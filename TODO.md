@@ -1,0 +1,30 @@
+# TODO
+
+Work that is deliberately deferred. Version 1 ships without these.
+
+## Later
+
+- [ ] **More mountains.** Grow the catalogue beyond the first eight, aiming
+      for every continent and a spread of session lengths (Ben Nevis,
+      Aconcagua, Denali, Mont Blanc, Kosciuszko, Toubkal, Kinabalu, Olympus,
+      Vinson...). Each needs a viewpoint, a real trail, an in-game clock and a
+      summit-height check (`tools/mountains`).
+- [ ] **More platforms.** iPhone and iPad Safari (the same Web Extension can
+      ship in an iOS app target), then possibly Chrome and Firefox builds of
+      the extension.
+- [ ] **Stopping screens.** A designed page shown when a blocked site is
+      opened mid-climb (the hiker on the trail, time left, a nudge back to
+      work), replacing Safari's plain "can't open the page" error.
+- [ ] **Punishments for failure.** Consequences for opening blocked sites or
+      quitting early, such as sliding back to the last camp or a storm that
+      costs altitude. Version 1 is a hard stop with no penalty.
+
+## Ideas parked for a later version
+
+- [ ] Expeditions: multi-session climbs (Everest over a week) with the real
+      camps as checkpoints.
+- [ ] macOS Focus filter: turning on a Work Focus starts a climb.
+- [ ] Shareable summit cards (export a stamp and scene as an image).
+- [ ] Sign with an Apple ID team so Safari stops resetting "Allow Unsigned
+      Extensions"; App Store distribution.
+- [ ] Ambient sound (wind, birdsong) in the container app.

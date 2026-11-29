@@ -1,0 +1,41 @@
+/* Summit design tokens. Shared by the popup, the full-tab app and dev pages. */
+:root {
+  --ink: #1f3446;
+  --ink-2: #3d566b;
+  --muted: #4c6a82;
+  --faint: #7a8b99;
+  --paper: #fffaf2;
+  --paper-2: #f6efe4;
+  --line: #d9cfbf;
+  --accent: #ff6b3d;
+  --accent-ink: #c94a22;
+  --sky-1: #b9daf1;
+  --sky-2: #e2edf3;
+  --sky-3: #f6efe4;
+  --ridge-far: #aac3d4;
+  --ridge-mid: #5f7f99;
+  --ridge-shade: #4f6f89;
+  --ridge-near: #2f4a5f;
+  --snow: #fdfdfb;
+
+  --font-label: "Avenir Next Condensed", "DIN Condensed", "Helvetica Neue", sans-serif;
+  --font-body: "Avenir Next", -apple-system, "Helvetica Neue", sans-serif;
+  --font-hand: "Bradley Hand", "Noteworthy", "Marker Felt", cursive;
+  --font-serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+  --shadow-card: 0 10px 30px rgba(20, 40, 60, 0.18);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.label {
+  font: 600 11px/1 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.num { font-variant-numeric: tabular-nums; }
