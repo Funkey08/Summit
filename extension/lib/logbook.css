@@ -1,0 +1,905 @@
+/*
+ * Summit: summit logbook (field notebook with passport stamps).
+ * Every selector is scoped under .logbook. Needs lib/tokens.css on the page.
+ */
+
+.logbook {
+  --lb-rule: 28px;
+  --lb-rows: 22;
+  --lb-pad-x: 30px;
+  --lb-when: 74px;
+  --lb-stamp: 128px;
+  --lb-stampcol: 122px;
+  --lb-sit: 6px;
+  --lb-hand-peak: 24px;
+  --lb-hand-line: 18px;
+  --lb-hand-day: 27px;
+
+  --lb-paper: var(--paper, #fffaf2);
+  --lb-pen: var(--ink, #1f3446);
+  --lb-pen-soft: var(--ink-2, #3d566b);
+  --lb-printed: var(--muted, #4c6a82);
+  --lb-pencil: #6a6f74;
+  --lb-rule-color: rgba(76, 106, 130, 0.17);
+  --lb-margin-color: rgba(168, 50, 45, 0.3);
+  --lb-cover: #22384a;
+  --lb-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.33  0 0 0 0 0.2  0 0 0 0.075 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  --lb-fibres: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.05' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.45  0 0 0 0 0.3  0 0 0 0.09 -0.02'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+
+  position: relative;
+  isolation: isolate;
+  padding: 0 0 30px;
+  color: var(--lb-pen);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.logbook *,
+.logbook *::before,
+.logbook *::after {
+  box-sizing: border-box;
+}
+
+.logbook[data-size="compact"] {
+  --lb-rule: 26px;
+  --lb-pad-x: 14px;
+  --lb-when: 52px;
+  --lb-stamp: 106px;
+  --lb-stampcol: 92px;
+  --lb-sit: 5px;
+  --lb-hand-peak: 20px;
+  --lb-hand-line: 16px;
+  --lb-hand-day: 22px;
+}
+
+.logbook p,
+.logbook h3,
+.logbook ol,
+.logbook dl,
+.logbook dd {
+  margin: 0;
+  padding: 0;
+}
+
+.logbook ol {
+  list-style: none;
+}
+
+.logbook__sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the book: cloth cover, page stack, gutter ---------- */
+
+.logbook__book {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 11px;
+  border-radius: 10px;
+  background-color: var(--lb-cover);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 3px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+    0 26px 44px -22px rgba(18, 28, 38, 0.6),
+    0 6px 14px -6px rgba(18, 28, 38, 0.35);
+}
+
+.logbook[data-layout="single"] .logbook__book {
+  max-width: 640px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 5px 11px 11px 5px;
+}
+
+.logbook[data-size="compact"] .logbook__book {
+  padding: 7px 7px 7px 12px;
+}
+
+.logbook__spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  perspective: 2600px;
+}
+
+.logbook[data-layout="single"] .logbook__spread {
+  grid-template-columns: 1fr;
+  perspective: 1800px;
+}
+
+.logbook[data-layout="single"] .logbook__spread > .logbook__page--b {
+  display: none;
+}
+
+.logbook__page {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--lb-paper);
+  background-image:
+    radial-gradient(ellipse 125% 95% at 50% 46%, transparent 64%, rgba(140, 104, 58, 0.11) 100%),
+    var(--lb-fibres),
+    var(--lb-grain);
+}
+
+.logbook__page--a {
+  border-radius: 5px 1px 1px 5px;
+  box-shadow: -1px 1px 0 #efe6d5, -2px 2px 0 #e2d6c1, -3px 3px 0 #ece2cf, -4px 4px 0 #d8cbb3;
+}
+
+.logbook__page--b {
+  border-radius: 1px 5px 5px 1px;
+  box-shadow: 1px 1px 0 #efe6d5, 2px 2px 0 #e2d6c1, 3px 3px 0 #ece2cf, 4px 4px 0 #d8cbb3;
+}
+
+/* Gutter: the paper curves into the binding. */
+.logbook__page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.logbook__page--a::after {
+  background:
+    linear-gradient(to left, rgba(74, 52, 24, 0.24), rgba(74, 52, 24, 0.08) 14px, rgba(74, 52, 24, 0.02) 46px, transparent 70px);
+}
+
+.logbook__page--b::after {
+  background:
+    linear-gradient(to right, rgba(74, 52, 24, 0.26), rgba(74, 52, 24, 0.09) 12px, rgba(74, 52, 24, 0.02) 42px, transparent 66px);
+}
+
+.logbook[data-layout="single"] .logbook__page--a {
+  border-radius: 1px 5px 5px 1px;
+  box-shadow: 1px 1px 0 #efe6d5, 2px 2px 0 #e2d6c1, 3px 3px 0 #ece2cf, 4px 4px 0 #d8cbb3;
+}
+
+.logbook[data-layout="single"] .logbook__page--a::after {
+  background: linear-gradient(to right, rgba(74, 52, 24, 0.16), rgba(74, 52, 24, 0.04) 12px, transparent 34px);
+}
+
+/* ---------- a sheet of ruled paper ---------- */
+
+.logbook__sheet {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(var(--lb-rule) * (var(--lb-rows) + 3));
+  padding: var(--lb-rule) var(--lb-pad-x) 0 0;
+}
+
+.logbook__cols,
+.logbook__body,
+.logbook__folio {
+  margin-right: calc(var(--lb-pad-x) * -1);
+  padding-right: var(--lb-pad-x);
+  background-image: linear-gradient(
+    to right,
+    transparent calc(var(--lb-when) - 1.5px),
+    var(--lb-margin-color) calc(var(--lb-when) - 1.5px),
+    var(--lb-margin-color) var(--lb-when),
+    transparent var(--lb-when)
+  );
+}
+
+.logbook__cols {
+  display: grid;
+  grid-template-columns: var(--lb-when) minmax(0, 1fr) var(--lb-stampcol);
+  align-items: end;
+  height: var(--lb-rule);
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(76, 106, 130, 0.42);
+  font: 600 9.5px/1 var(--font-label);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lb-printed);
+  opacity: 0.8;
+}
+
+.logbook__cols span:first-child {
+  padding-right: 12px;
+  text-align: right;
+}
+
+.logbook__cols span:nth-child(2) {
+  padding-left: 14px;
+}
+
+.logbook__cols span:last-child {
+  text-align: center;
+}
+
+.logbook__body {
+  position: relative;
+  flex: 1;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(var(--lb-when) - 1.5px),
+      var(--lb-margin-color) calc(var(--lb-when) - 1.5px),
+      var(--lb-margin-color) var(--lb-when),
+      transparent var(--lb-when)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--lb-rule) - 1px),
+      var(--lb-rule-color) calc(var(--lb-rule) - 1px),
+      var(--lb-rule-color) var(--lb-rule)
+    );
+  background-position: 0 0, 0 calc(var(--lb-sit) * -1);
+}
+
+.logbook__folio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--lb-rule) * 2);
+  font: 500 11px/1 var(--font-label);
+  letter-spacing: 0.2em;
+  color: var(--lb-printed);
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- printed masthead + handwritten tally (first page) ---------- */
+
+.logbook__masthead {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--lb-rule) * 5);
+  padding: 0 0 0 28px;
+}
+
+.logbook__masthead--empty {
+  height: calc(var(--lb-rule) * 2);
+}
+
+.logbook__title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(76, 106, 130, 0.55);
+  box-shadow: 0 3px 0 -2px rgba(76, 106, 130, 0.55);
+}
+
+.logbook__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 600 13px/1 var(--font-label);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--lb-printed);
+}
+
+.logbook__mark {
+  width: 22px;
+  height: 15px;
+  flex: none;
+  translate: 0 -1px;
+}
+
+.logbook__mark path {
+  fill: var(--lb-printed);
+}
+
+.logbook__mark .logbook__mark-snow {
+  fill: var(--lb-paper);
+}
+
+.logbook__edition {
+  font: 500 10px/1 var(--font-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lb-printed);
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.logbook__hand-inline {
+  font: 700 17px/1 var(--font-hand);
+  letter-spacing: 0;
+  color: var(--lb-pen);
+}
+
+.logbook__tally {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 16px;
+}
+
+.logbook__tally dt {
+  font: 600 9.5px/1 var(--font-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lb-printed);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.logbook__tally dd {
+  margin-top: 4px;
+  padding: 0 0 2px 4px;
+  border-bottom: 1.5px dotted rgba(76, 106, 130, 0.55);
+  font: 700 31px/1.15 var(--font-hand);
+  color: var(--lb-pen);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.logbook__tally dd small {
+  font-size: 0.5em;
+  color: var(--lb-pen-soft);
+}
+
+.logbook__tally .logbook__tally-note {
+  margin-left: 6px;
+  font-size: 15px;
+  color: var(--lb-printed);
+}
+
+.logbook[data-size="compact"] .logbook__masthead {
+  padding-left: 16px;
+}
+
+.logbook[data-size="compact"] .logbook__edition {
+  display: none;
+}
+
+.logbook[data-size="compact"] .logbook__tally {
+  gap: 12px;
+}
+
+.logbook[data-size="compact"] .logbook__tally dd {
+  font-size: 25px;
+}
+
+.logbook[data-size="compact"] .logbook__tally dt {
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+}
+
+.logbook[data-size="compact"] .logbook__tally .logbook__tally-note {
+  display: none;
+}
+
+/* ---------- month headings ---------- */
+
+.logbook__month-title {
+  height: calc(var(--lb-rule) * 2);
+  padding: var(--lb-rule) 0 0 calc(var(--lb-when) + 14px);
+  font: 700 25px/var(--lb-rule) var(--font-hand);
+  color: var(--lb-pen);
+  translate: 0 calc(var(--lb-sit) - 4px);
+}
+
+.logbook__month-title span {
+  position: relative;
+}
+
+.logbook__month-title > span {
+  display: inline-block;
+}
+
+.logbook__swash {
+  display: block;
+  width: 9em;
+  max-width: 100%;
+  height: 7px;
+  margin: -6px 0 0 -4px;
+  overflow: visible;
+}
+
+.logbook__month-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.logbook__swash path {
+  fill: none;
+  stroke: var(--lb-pen);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- entries ---------- */
+
+.logbook__entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--lb-when) minmax(0, 1fr) var(--lb-stampcol);
+  padding-bottom: var(--lb-rule);
+  font: 700 var(--lb-hand-line) / var(--lb-rule) var(--font-hand);
+}
+
+.logbook__when {
+  grid-column: 1;
+  padding-right: 11px;
+  text-align: right;
+  color: var(--lb-pen-soft);
+}
+
+.logbook__when time {
+  display: block;
+}
+
+.logbook__day,
+.logbook__dow {
+  display: block;
+  height: var(--lb-rule);
+}
+
+.logbook__day {
+  font-size: var(--lb-hand-day);
+  color: var(--lb-pen);
+}
+
+.logbook__dow {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.logbook__ditto {
+  display: block;
+  font: 400 20px/var(--lb-rule) "Hiragino Mincho ProN", var(--font-serif);
+  color: var(--lb-pen-soft);
+  padding-right: 4px;
+}
+
+.logbook__what {
+  grid-column: 2;
+  min-width: 0;
+  padding-left: 14px;
+}
+
+.logbook__entry--turned .logbook__what {
+  grid-column: 2 / 4;
+}
+
+.logbook__peak {
+  font-size: var(--lb-hand-peak);
+  line-height: var(--lb-rule);
+  color: var(--lb-pen);
+  text-wrap: pretty;
+}
+
+.logbook__local {
+  margin-left: 4px;
+  font-size: 0.66em;
+  font-weight: 400;
+  color: var(--lb-printed);
+}
+
+.logbook__tag {
+  margin-left: 4px;
+  font-size: 0.62em;
+  color: var(--lb-printed);
+  white-space: nowrap;
+}
+
+.logbook__tag::before {
+  content: "(";
+}
+
+.logbook__tag::after {
+  content: ")";
+}
+
+.logbook__line {
+  color: var(--lb-pen-soft);
+  text-wrap: pretty;
+}
+
+.logbook__aside {
+  color: var(--lb-printed);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.logbook__note {
+  color: var(--lb-printed);
+}
+
+.logbook__note::before {
+  content: "\2013\00a0";
+}
+
+.logbook__pencil {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--lb-pencil);
+  letter-spacing: 0.01em;
+}
+
+.logbook__flag {
+  flex: none;
+  width: 17px;
+  height: 19px;
+  translate: 0 3px;
+  align-self: flex-start;
+  margin-top: 3px;
+  overflow: visible;
+}
+
+.logbook__flag path {
+  fill: none;
+  stroke: var(--lb-pencil);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+.logbook__flag .logbook__flag-hatch {
+  stroke-width: 0.8;
+  opacity: 0.55;
+}
+
+/* ---------- stamps ---------- */
+
+.logbook__stamp {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - var(--lb-rule) / 2);
+  right: calc(var(--lb-stampcol) / 2 - var(--lb-stamp) / 2);
+  width: var(--lb-stamp);
+  height: var(--lb-stamp);
+  transform: translate(calc(var(--dx, 0px) + var(--stagger, 0px)), calc(-50% + var(--dy, 0px)));
+  mix-blend-mode: multiply;
+}
+
+/* Neighbouring stamps alternate sideways so they overlap like a passport, not a pile. */
+.logbook__entry--summited:nth-child(even) .logbook__stamp {
+  --stagger: calc(var(--lb-stamp) * -0.34);
+}
+
+.logbook__stamp-press {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+}
+
+.logbook__stamp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.logbook__stamp:hover .logbook__stamp-press {
+  transform: translateY(-3px) scale(1.035);
+}
+
+/* ---------- empty state ---------- */
+
+.logbook__empty {
+  padding: var(--lb-rule) 0 0 calc(var(--lb-when) + 14px);
+  translate: 0 calc(var(--lb-sit) - 4px);
+}
+
+.logbook__empty-text {
+  max-width: 17em;
+  font: 700 24px/var(--lb-rule) var(--font-hand);
+  color: var(--lb-pen);
+}
+
+.logbook__ghost {
+  display: block;
+  width: min(176px, 46%);
+  height: auto;
+  margin: calc(var(--lb-rule) * 1.5) 0 0 calc(var(--lb-rule) * 1.5);
+  rotate: -9deg;
+}
+
+.logbook__ghost circle,
+.logbook__ghost path {
+  fill: none;
+  stroke: var(--lb-printed);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.38;
+}
+
+/* ---------- page turning ---------- */
+
+.logbook__turn {
+  position: absolute;
+  z-index: 8;
+  bottom: 17px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: 700 19px/1 var(--font-hand);
+  color: var(--lb-printed);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.logbook__turn svg {
+  width: 34px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logbook__turn--prev {
+  left: 24px;
+}
+
+.logbook__turn--next {
+  right: 24px;
+}
+
+.logbook[data-layout="single"] .logbook__turn--prev {
+  left: 26px;
+}
+
+.logbook[data-size="compact"] .logbook__turn {
+  bottom: 9px;
+  font-size: 17px;
+  padding: 0 8px;
+}
+
+.logbook[data-size="compact"] .logbook__turn--prev {
+  left: 14px;
+}
+
+.logbook[data-size="compact"] .logbook__turn--next {
+  right: 10px;
+}
+
+.logbook__turn:hover {
+  color: var(--accent-ink, #c94a22);
+}
+
+.logbook__turn:focus-visible {
+  outline: 2px dashed var(--accent, #ff6b3d);
+  outline-offset: 1px;
+}
+
+.logbook__turn:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Dog-ear that lifts when you reach for the next page. */
+.logbook__corner {
+  position: absolute;
+  z-index: 7;
+  right: 11px;
+  bottom: 11px;
+  width: 0;
+  height: 0;
+  border-radius: 0 0 4px 0;
+  background: linear-gradient(135deg, #f6eedf 0%, #ece0ca 49.5%, #d9ccb4 50%, #e6dac4 100%);
+  box-shadow: -2px -2px 4px rgba(60, 40, 20, 0.14);
+  pointer-events: none;
+}
+
+.logbook[data-layout="single"] .logbook__corner {
+  right: 10px;
+  bottom: 10px;
+}
+
+.logbook[data-size="compact"] .logbook__corner {
+  right: 7px;
+  bottom: 7px;
+}
+
+.logbook__book:has(.logbook__turn--next:hover:not(:disabled)) .logbook__corner,
+.logbook__book:has(.logbook__turn--next:focus-visible) .logbook__corner {
+  width: 30px;
+  height: 30px;
+}
+
+/* Ribbon marker hanging out of the binding. */
+.logbook__ribbon {
+  position: absolute;
+  z-index: -1;
+  left: calc(50% + 26px);
+  bottom: -26px;
+  width: 13px;
+  height: 60px;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.12), transparent 40%, rgba(255, 255, 255, 0.08) 60%, rgba(0, 0, 0, 0.1)),
+    #c4512c;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+}
+
+.logbook[data-layout="single"] .logbook__ribbon {
+  left: auto;
+  right: 72px;
+}
+
+.logbook__leaf {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.logbook__leaf--fwd {
+  left: 50%;
+  transform-origin: 0 50%;
+}
+
+.logbook__leaf--back {
+  left: 0;
+  transform-origin: 100% 50%;
+}
+
+.logbook__leaf--single {
+  left: 0;
+  width: 100%;
+  transform-origin: 0 50%;
+}
+
+.logbook__leaf .logbook__face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.logbook__leaf .logbook__face--back {
+  transform: rotateY(180deg);
+}
+
+.logbook__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(40, 28, 12, 0.55), rgba(40, 28, 12, 0.18) 55%, rgba(40, 28, 12, 0.3));
+}
+
+/* ---------- motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .logbook__stamp-press {
+    transition: transform 240ms var(--ease-out, ease-out);
+  }
+
+  .logbook__turn svg {
+    transition: transform 240ms var(--ease-out, ease-out);
+  }
+
+  .logbook__turn--next:hover svg {
+    transform: translateX(3px);
+  }
+
+  .logbook__turn--prev:hover svg {
+    transform: translateX(-3px);
+  }
+
+  .logbook__corner {
+    transition: width 260ms var(--ease-out, ease-out), height 260ms var(--ease-out, ease-out);
+  }
+
+  /* A new entry is written in, line by line, then stamped. */
+  .logbook__entry.is-new .logbook__when,
+  .logbook__entry.is-new .logbook__what > * {
+    animation: logbook-write 480ms cubic-bezier(0.4, 0, 0.3, 1) both;
+  }
+
+  .logbook__entry.is-new .logbook__when { animation-delay: 150ms; }
+  .logbook__entry.is-new .logbook__what > :nth-child(1) { animation-delay: 380ms; }
+  .logbook__entry.is-new .logbook__what > :nth-child(2) { animation-delay: 680ms; }
+  .logbook__entry.is-new .logbook__what > :nth-child(3) { animation-delay: 940ms; }
+  .logbook__entry.is-new .logbook__what > :nth-child(4) { animation-delay: 1180ms; }
+
+  .logbook__stamp.is-new .logbook__stamp-press {
+    animation: logbook-thud 620ms cubic-bezier(0.3, 0.7, 0.35, 1) 1450ms both;
+  }
+
+  .logbook__stamp.is-new svg {
+    animation: logbook-ink 1700ms ease-out 1450ms both;
+  }
+
+  .logbook__page:has(.logbook__stamp.is-new) .logbook__sheet {
+    animation: logbook-paper 300ms ease-out 1660ms both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logbook__stamp.is-new svg {
+    animation: logbook-fade 300ms ease-out both;
+  }
+}
+
+@keyframes logbook-write {
+  from {
+    clip-path: inset(-6px 100% -6px 0);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(-6px -2px -6px 0);
+    opacity: 1;
+  }
+}
+
+@keyframes logbook-thud {
+  0% {
+    opacity: 0;
+    scale: 1.3;
+  }
+  38% {
+    opacity: 1;
+    scale: 0.955;
+  }
+  62% {
+    scale: 1.018;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes logbook-ink {
+  0% {
+    filter: blur(0.7px) saturate(1.5) brightness(0.78);
+  }
+  35% {
+    filter: blur(0.35px) saturate(1.3) brightness(0.86);
+  }
+  100% {
+    filter: blur(0) saturate(1) brightness(1);
+  }
+}
+
+@keyframes logbook-paper {
+  0% {
+    translate: 0 0;
+  }
+  35% {
+    translate: 0 1.5px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes logbook-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
