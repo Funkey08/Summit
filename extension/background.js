@@ -2,8 +2,12 @@
  * Summit background worker. Owns the session state, the block rules, the
  * end-of-climb alarm and the toolbar badge. Pages talk to it with
  * runtime.sendMessage({ type: ... }).
+ *
+ * Runs in two environments: Safari loads it as a non-persistent background
+ * page (manifest `background.scripts`, after lib/core.js), other browsers as a
+ * service worker that pulls core.js in with importScripts.
  */
-importScripts('lib/core.js');
+if (typeof importScripts === 'function' && !self.SummitCore) importScripts('lib/core.js');
 
 const C = self.SummitCore;
 const api = self.browser || self.chrome;

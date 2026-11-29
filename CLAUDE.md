@@ -70,9 +70,13 @@ xcodebuild -project app/Summit/Summit.xcodeproj -scheme Summit -configuration De
   `storage.onChanged`. Time is stored as absolute timestamps (`startedAt`,
   `endsAt`) so a suspended worker never loses the clock; `browser.alarms`
   ends the session, and every wake-up reconciles (`finalizeIfDue`).
-- **No ES modules in the worker.** `background.js` is a classic script that
-  pulls pure helpers from `lib/core.js` with `importScripts`. Pages use
-  `<script type="module">`.
+- **Background page in Safari, worker elsewhere.** The manifest lists both
+  `background.scripts` (`lib/core.js`, then `background.js`) and
+  `background.service_worker`. Safari uses the scripts form, a non-persistent
+  background page, because MV3 service workers have been reported not to
+  start in recent Safari builds; other browsers use the worker, which pulls
+  `lib/core.js` in with `importScripts`. `background.js` is a classic script
+  either way, and pages use `<script type="module">`.
 - **One renderer.** `lib/scene.js` draws every landscape (popup, climb view,
   picker preview, custom builder) from the schema in `docs/mountain-schema.md`.
   Real peaks and custom mountains differ only in where the JSON comes from.
