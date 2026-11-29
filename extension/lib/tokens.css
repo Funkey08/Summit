@@ -39,3 +39,9 @@
 }
 
 .num { font-variant-numeric: tabular-nums; }
+
+/* dev snapshots only (see lib/app-state.js) */
+html.static *, html.static *::before, html.static *::after {
+  transition: none !important;
+  animation: none !important;
+}
