@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Summit",
+  "short_name": "Summit",
+  "description": "Block distractions while you climb real mountains, one focus session at a time.",
+  "version": "0.1.0",
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png",
+    "256": "icons/icon-256.png",
+    "512": "icons/icon-512.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Summit",
+    "default_icon": {
+      "16": "icons/toolbar-16.png",
+      "19": "icons/toolbar-19.png",
+      "32": "icons/toolbar-32.png",
+      "38": "icons/toolbar-38.png",
+      "48": "icons/toolbar-48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["storage", "alarms", "declarativeNetRequest", "tabs"],
+  "browser_specific_settings": {
+    "safari": { "strict_min_version": "17.0" }
+  }
+}
