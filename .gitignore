@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+
+# Python / data caches
+__pycache__/
+.venv/
+.cache/
+
+# Node (if a build step is added later)
+node_modules/
