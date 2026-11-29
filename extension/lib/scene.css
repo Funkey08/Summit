@@ -1,0 +1,58 @@
+/* Scene renderer styles (lib/scene.js). */
+.summit-scene { display: block; width: 100%; height: 100%; }
+
+.summit-scene .trail-base,
+.summit-scene .trail-hidden,
+.summit-scene .trail-walked { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.summit-scene .trail-base { stroke: var(--trail-ink, rgba(255, 248, 236, 0.9)); stroke-width: 1.7; stroke-dasharray: 4 5; opacity: 0.8; }
+.summit-scene .trail-hidden { stroke: var(--trail-ink, rgba(255, 248, 236, 0.9)); stroke-width: 1.6; stroke-dasharray: 1.5 7; opacity: 0.4; }
+.summit-scene .trail-walked { stroke: #ff6b3d; stroke-width: 2.4; }
+.summit-scene .trail-walked.is-hidden { stroke-width: 2; opacity: 0.45; }
+.summit-scene.is-compact .trail-base { stroke-width: 3; stroke-dasharray: 7 8; }
+.summit-scene.is-compact .trail-walked { stroke-width: 4.2; }
+
+.summit-scene .camp-tent { fill: rgba(255, 250, 242, 0.92); stroke: rgba(31, 52, 70, 0.55); stroke-width: 1; }
+.summit-scene .camp.is-reached .camp-tent { fill: #ff6b3d; stroke: #fff; }
+.summit-scene .camp-label {
+  font: 600 13px/1 "Avenir Next Condensed", "DIN Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: var(--label-ink, #1f3446);
+  paint-order: stroke;
+  stroke: var(--label-halo, rgba(255, 250, 242, 0.75));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.summit-scene.is-compact .camp-tent { transform: scale(1.5); }
+
+.summit-scene .flag-pole { stroke: var(--label-ink, #1f3446); stroke-width: 1.6; }
+.summit-scene .flag-cloth { fill: rgba(255, 250, 242, 0.85); transform-box: fill-box; transform-origin: left center; }
+.summit-scene .flag.is-reached .flag-cloth { fill: #ff6b3d; }
+
+.summit-scene .hiker-dot { fill: #ff6b3d; stroke: #fff; }
+.summit-scene .hiker-ring { fill: #ff6b3d; opacity: 0.6; transform-box: fill-box; transform-origin: center; animation: summit-pulse 2.2s ease-out infinite; }
+.summit-scene .hiker.is-hidden .hiker-dot { opacity: 0.55; }
+.summit-scene .hiker .lamp { transition: opacity 2s ease; }
+
+.summit-scene .stars circle.twinkle { animation: summit-twinkle 5s ease-in-out infinite; }
+.summit-scene .cloud { animation: summit-drift 220s ease-in-out infinite alternate; }
+.summit-scene .ripples line { animation: summit-ripple 9s ease-in-out infinite alternate; }
+
+.summit-scene.is-celebrating .flag-cloth { animation: summit-wave 1.4s ease-in-out 3; }
+.summit-scene.is-celebrating .flag { animation: summit-raise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes summit-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(3); opacity: 0; } }
+@keyframes summit-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes summit-drift { from { transform: translateX(-70px); } to { transform: translateX(70px); } }
+@keyframes summit-ripple { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+@keyframes summit-wave { 0%, 100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-8deg) scaleX(0.86); } }
+@keyframes summit-raise { from { transform: translateY(18px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .summit-scene .hiker-ring,
+  .summit-scene .stars circle.twinkle,
+  .summit-scene .cloud,
+  .summit-scene .ripples line,
+  .summit-scene.is-celebrating .flag-cloth,
+  .summit-scene.is-celebrating .flag { animation: none; }
+}
