@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hero render</title>
+<link rel="stylesheet" href="../lib/tokens.css">
+<link rel="stylesheet" href="../lib/scene.css">
+<style>html, body { margin: 0; height: 100%; overflow: hidden; } #s { position: fixed; inset: 0; }</style>
+</head>
+<body>
+<div id="s"></div>
+<script type="module">
+  // Renders one scene full-bleed, for app artwork: ?id=matterhorn&p=0.9 or a custom mountain.
+  import { createScene } from '../lib/scene.js';
+  import { generateMountain } from '../lib/procedural.js';
+  const q = new URLSearchParams(location.search);
+  let m;
+  if (q.get('id')) m = await (await fetch('../data/mountains/' + q.get('id') + '.json')).json();
+  else m = generateMountain({ shape: 'horn', biome: 'alpine', water: true, summitAt: 'sunrise', height: 4400, seed: 3, name: 'Summit' });
+  createScene(document.getElementById('s'), { mountain: m, progress: Number(q.get('p') || 0.93), zoom: Number(q.get('zoom') || 1) });
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
