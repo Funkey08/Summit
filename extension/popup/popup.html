@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Summit</title>
+<link rel="stylesheet" href="../lib/tokens.css">
+<link rel="stylesheet" href="../lib/scene.css">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="pop-hero">
+  <div class="pop-scene" id="scene"></div>
+  <div class="pop-shade"></div>
+  <div class="pop-title">
+    <div class="label" id="where"></div>
+    <div class="name" id="name"></div>
+  </div>
+</div>
+
+<section id="idle" hidden>
+  <div class="label">How long do you want to focus?</div>
+  <div class="chips" id="durations" role="radiogroup" aria-label="Focus length"></div>
+  <ul class="peaks" id="peaks"></ul>
+  <button class="btn btn-primary block" id="begin">Begin climb</button>
+  <p class="note" id="note"></p>
+</section>
+
+<section id="climbing" hidden>
+  <div class="alt-row">
+    <div class="altitude"><span class="num" id="alt">0</span><small>m</small></div>
+    <div class="camp" id="camp"></div>
+  </div>
+  <div class="ticket">
+    <div><span class="label">Time left</span><b class="num" id="left">--:--</b></div>
+    <div><span class="label">Local time</span><b class="num" id="clock">--:--</b></div>
+    <div><span class="label">Summit</span><b class="num" id="summit">--</b></div>
+  </div>
+  <div class="row">
+    <button class="btn btn-ghost grow" id="open-climb">Full view</button>
+    <button class="btn btn-ghost grow hold" id="turnback"><span>Hold to turn back</span></button>
+  </div>
+</section>
+
+<section id="celebrate" hidden>
+  <div class="cele">
+    <div class="stamp" id="stamp"></div>
+    <div>
+      <div class="label">Summit reached</div>
+      <p id="cele-text"></p>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn btn-primary grow" id="cele-log">Logbook</button>
+    <button class="btn btn-ghost grow" id="cele-done">Done</button>
+  </div>
+</section>
+
+<nav class="links">
+  <a href="#" data-open="climb">Open Summit</a>
+  <a href="#" data-open="custom">Custom mountain</a>
+  <a href="#" data-open="logbook">Logbook</a>
+  <a href="#" data-open="settings">Blocklist</a>
+</nav>
+<script type="module" src="popup.js"></script>
+</body>
+</html>
