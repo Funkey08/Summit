@@ -136,9 +136,14 @@ class DEM:
 
     def source_at(self, lat, lon):
         """Name of the grid that supplies the height at one point."""
+        tile = (math.floor(lat), math.floor(lon))
         for g in self.grids:
             v = g.sample(np.array([lat]), np.array([lon]))[0]
             if not np.isnan(v):
+                if tile in getattr(g, "missing", ()):
+                    continue          # an open-ocean tile, filled with 0
+                if tile in getattr(g, "glo90", ()):
+                    return "Copernicus GLO-90 (GLO-30 tile withheld)"
                 return g.name
         return "sea level fill"
 
@@ -163,8 +168,55 @@ def _read_geotiff(path):
     return a, tags, gk
 
 
+GLO90 = "https://copernicus-dem-90m.s3.amazonaws.com"
+
+
+def _fill_from_glo90(mosaic, la, lo, r0, r1, c0, c1, dx, dy):
+    """Fill one missing GLO-30 tile from the GLO-90 tile, bilinearly resampled.
+
+    The public GLO-30 release withholds some land tiles (Armenia, Azerbaijan),
+    while GLO-90 has them. Returns the tile name, or None if GLO-90 lacks it too
+    (open ocean).
+    """
+    name = _cop_name(la, lo).replace("_COG_10_", "_COG_30_")
+    path = fetch.cache_path("copernicus90", name + ".tif")
+    try:
+        fetch.download(f"{GLO90}/{name}/{name}.tif", path)
+    except fetch.NotFound:
+        return None
+    a, tags, _ = _read_geotiff(path)
+    sx, sy = tags["ModelPixelScaleTag"][:2]
+    tlon, tlat = tags["ModelTiepointTag"][3:5]
+    # mosaic pixels whose centres fall inside this 1 x 1 degree tile
+    rr0 = max(math.ceil((90 - (la + 1)) / dy - 1e-9), r0)
+    rr1 = min(math.floor((90 - la) / dy + 1e-9), r1)
+    cc0 = max(math.ceil((lo + 180) / dx - 1e-9), c0)
+    cc1 = min(math.floor((lo + 1 + 180) / dx + 1e-9), c1)
+    if rr0 > rr1 or cc0 > cc1:
+        return name
+    lats = 90 - np.arange(rr0, rr1 + 1) * dy
+    lons = np.arange(cc0, cc1 + 1) * dx - 180
+    H, Wd = a.shape
+    fr = np.clip((tlat - lats) / sy, 0, H - 1)   # PixelIsPoint tie point
+    fc = np.clip((lons - tlon) / sx, 0, Wd - 1)
+    i0 = np.minimum(np.floor(fr).astype(int), H - 2)
+    j0 = np.minimum(np.floor(fc).astype(int), Wd - 2)
+    ti = (fr - i0)[:, None]
+    tj = (fc - j0)[None, :]
+    I, J = i0[:, None], j0[None, :]
+    v = ((1 - ti) * (1 - tj) * a[I, J] + (1 - ti) * tj * a[I, J + 1]
+         + ti * (1 - tj) * a[I + 1, J] + ti * tj * a[I + 1, J + 1])
+    mosaic[rr0 - r0:rr1 - r0 + 1, cc0 - c0:cc1 - c0 + 1] = v
+    return name
+
+
 def copernicus(bbox):
-    """Mosaic of Copernicus GLO-30 tiles covering bbox = (S, W, N, E)."""
+    """Mosaic of Copernicus GLO-30 tiles covering bbox = (S, W, N, E).
+
+    Tiles GLO-30 withholds come from GLO-90; tiles missing from both are open
+    ocean and read as sea level. `g.missing` lists those, and `g.glo90` the
+    tiles that came from GLO-90, so the build can refuse a summit in either.
+    """
     S, W, N, E = bbox
     lat_tiles = range(math.floor(S), math.floor(N) + 1)
     lon_tiles = range(math.floor(W), math.floor(E) + 1)
@@ -179,6 +231,8 @@ def copernicus(bbox):
     c1 = math.ceil((E + 180) / dx) + 2
     mosaic = np.zeros((r1 - r0 + 1, c1 - c0 + 1), dtype=np.float32)  # missing tiles = ocean
     used = []
+    missing = []
+    glo90 = []
     for la in lat_tiles:
         for lo in lon_tiles:
             name = _cop_name(la, lo)
@@ -186,6 +240,12 @@ def copernicus(bbox):
             try:
                 fetch.download(f"https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif", path)
             except fetch.NotFound:
+                n90 = _fill_from_glo90(mosaic, la, lo, r0, r1, c0, c1, dx, dy)
+                if n90:
+                    used.append(n90)
+                    glo90.append((la, lo))
+                else:
+                    missing.append((la, lo))
                 continue
             a, tags, gk = _read_geotiff(path)
             sx, sy = tags["ModelPixelScaleTag"][:2]
@@ -204,8 +264,10 @@ def copernicus(bbox):
     x0 = c0 * dx - 180
     y0 = 90 - r0 * dy
     res = dy * 111320
-    g = Grid(mosaic, x0, y0, dx, -dy, name="Copernicus GLO-30", res_m=res)
+    g = Grid(mosaic, x0, y0, dx, -dy, name="Copernicus GLO-30" + (" (GLO-90 where withheld)" if glo90 else ""), res_m=res)
     g.tiles = used
+    g.missing = missing
+    g.glo90 = glo90
     return g
 
 

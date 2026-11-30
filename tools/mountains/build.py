@@ -238,6 +238,9 @@ def build_peak(pid, cfg, out_dir=OUT_DIR):
     s_lat, s_lon, s_h = find_summit(D, cfg["lat"], cfg["lon"], cfg.get("summit_search_m", 180.0))
     report["summit_raw"] = s_h
     report["summit_source"] = D.source_at(s_lat, s_lon)
+    if report["summit_source"] == "sea level fill":
+        sys.exit(f"{pid}: no elevation data covers the summit ({cfg['lat']}, {cfg['lon']}); "
+                 "add a DEM source for this area instead of building a flat mountain")
     _, off = inverse(cfg["lat"], cfg["lon"], s_lat, s_lon)
     log(f"    summit in data: {s_h:.1f} m ({report['summit_source']}), surveyed {cfg['elevation']} m, "
         f"{float(off):.0f} m from the surveyed position")
