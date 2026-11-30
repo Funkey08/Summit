@@ -6,11 +6,15 @@ HTML file.
 - scenery-v3-blocks.html   block-art concepts: the v2 shell (data, palettes,
                            geometry, motion, controls) with the renderers and
                            concept list swapped for scenery-v3-blocks.part.js
+- selection-v1.html        notebook / map selection-screen concepts
+- polish-v1.html           crafted scenery, three app looks, four begin rituals
 
-    python3 design/concepts/build_board.py
+    python3 design/concepts/build_board.py [board names...]   # default: all
 """
+import base64
 import json
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -38,7 +42,12 @@ def read(name):
         return f.read()
 
 
+WANT = set(sys.argv[1:])
+
+
 def write(name, html):
+    if WANT and name.split(".")[0] not in WANT:
+        return
     out = os.path.join(HERE, name)
     with open(out, "w") as f:
         f.write(html)
@@ -90,3 +99,20 @@ sel = swap(sel, "/*CATALOG*/null", json.dumps(catalog, separators=(",", ":")))
 sel = swap(sel, "/*WORLD*/null", json.dumps(world, separators=(",", ":")))
 sel = swap(sel, "/*CORE*/", core + blocks + read("selection-v1.part.js"))
 write("selection-v1.html", sel)
+
+# polish round: crafted scenery prototype (four peaks), app looks and begin rituals.
+# The "before" frames are the shipped renderer at midday (assets/polish-before/).
+pol = read("polish-v1.template.html")
+pol_ids = ["fuji", "matterhorn", "kilimanjaro", "everest"]
+pol = swap(pol, "/*DATA*/null", json.dumps({k: all_data[k] for k in pol_ids}, separators=(",", ":")))
+before = {}
+for k in pol_ids:
+    with open(os.path.join(HERE, "assets", "polish-before", k + ".jpg"), "rb") as f:
+        before[k] = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
+pol = swap(pol, "/*BEFORE*/null", json.dumps(before))
+pol = swap(pol, "/*WORLD*/null", json.dumps(world, separators=(",", ":")))
+pol = swap(pol, "/*CATALOG*/null", json.dumps(catalog, separators=(",", ":")))
+with open(os.path.join(ROOT, "extension", "lib", "fonts", "caveat.woff2"), "rb") as f:
+    pol = swap(pol, "/*CAVEAT*/", base64.b64encode(f.read()).decode())
+pol = swap(pol, "/*PART*/", read("polish-v1.part.js"))
+write("polish-v1.html", pol)

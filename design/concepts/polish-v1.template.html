@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summit · polish round</title>
+<style>
+@font-face { font-family: "Summit Hand"; src: url(data:font/woff2;base64,/*CAVEAT*/) format("woff2"); font-weight: 400 700; font-display: block; }
+:root { --fg: var(--foreground, #1f2228); --mut: var(--muted-foreground, #6b6f78); --bd: var(--border, #d9d5cc); --acc: var(--accent, #ff6b3d); --card: var(--card, transparent); }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--fg); }
+.wrap { max-width: 960px; }
+h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 30px 0 4px; }
+.lead, .sub { color: var(--mut); font-size: 13.5px; line-height: 1.5; margin: 0 0 12px; max-width: 70ch; }
+.sub b { color: var(--fg); }
+button { font: inherit; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0 14px 8px 0; align-items: center; }
+.seg > span { font-size: 11px; color: var(--mut); text-transform: uppercase; letter-spacing: .08em; margin-right: 4px; }
+.seg button { border: 1px solid var(--bd); background: transparent; color: var(--fg); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--card, #fff); border-color: var(--fg); }
+.seg.is-off { opacity: .35; pointer-events: none; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; margin: 6px 0 4px; }
+.controls input[type=range] { width: 140px; accent-color: var(--acc); }
+#stage { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #cfd8dc; }
+#stage svg, #stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.note { font-size: 12.5px; color: var(--mut); margin: 6px 0 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.pick { border: 1.5px solid var(--bd); background: transparent; color: var(--fg); border-radius: 10px; padding: 9px 14px; cursor: pointer; text-align: left; font-size: 13px; line-height: 1.35; max-width: 440px; }
+.pick b { display: block; font-size: 13.5px; }
+.pick small { color: var(--mut); }
+.pick[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.rec { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--acc); margin-left: 6px; font-weight: 600; }
+
+/* ---------------- app looks ---------------- */
+.looks { display: grid; gap: 22px; }
+.look { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(220px, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 720px) { .look { grid-template-columns: 1fr; } }
+.meta h3 { margin: 2px 0 2px; font-size: 15px; }
+.meta .nod { font-size: 12px; color: var(--mut); margin: 0 0 8px; }
+.meta p { font-size: 13px; line-height: 1.5; margin: 0 0 8px; }
+.shot { position: relative; aspect-ratio: 16 / 10; container-type: inline-size; border-radius: 10px; overflow: hidden; }
+.shot svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* A: field guide */
+.look-a { background: #f7f3ea; color: #22252b; font-family: "Avenir Next", system-ui; }
+.a-top { display: flex; align-items: center; justify-content: space-between; padding: 2.6cqw 3.6cqw 0; }
+.a-word { font-weight: 700; font-size: 1.9cqw; letter-spacing: .22em; text-transform: uppercase; }
+.a-top nav { display: flex; gap: 2.6cqw; font-size: 1.5cqw; color: #6b6f78; }
+.a-top nav b { color: #22252b; font-weight: 600; border-bottom: .3cqw solid #ff6b3d; padding-bottom: .4cqw; }
+.a-body { display: grid; grid-template-columns: 1.08fr 1fr; gap: 3.4cqw; padding: 2.6cqw 3.6cqw; }
+.a-photo { position: relative; aspect-ratio: 4 / 3.1; border-radius: .9cqw; overflow: hidden; box-shadow: 0 0 0 .1cqw rgba(0,0,0,.08); }
+.a-cap { font-size: 1.35cqw; color: #6b6f78; margin: 1.1cqw 0 1.8cqw; }
+.a-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: .1cqw solid #e2dccf; padding-top: 1.4cqw; }
+.a-stats b { display: block; font-size: 1.9cqw; font-weight: 600; font-variant-numeric: tabular-nums; }
+.a-stats span { font-size: 1.05cqw; text-transform: uppercase; letter-spacing: .1em; color: #6b6f78; }
+.a-date { font-size: 1.3cqw; color: #6b6f78; text-transform: uppercase; letter-spacing: .12em; }
+.a-h { font-size: 3.4cqw; font-weight: 700; letter-spacing: -.02em; margin: .3cqw 0 1.6cqw; }
+.a-label { font-size: 1.1cqw; text-transform: uppercase; letter-spacing: .12em; color: #6b6f78; margin-bottom: .6cqw; }
+.a-task { font-family: "Summit Hand"; font-size: 2.9cqw; color: #27457a; border-bottom: .14cqw solid #22252b; padding-bottom: .3cqw; margin-bottom: 1.9cqw; }
+.a-seg { display: flex; gap: .5cqw; margin-bottom: 1.9cqw; align-items: center; }
+.a-seg span { font-size: 1.5cqw; padding: .55cqw 1.25cqw; border-radius: 99cqw; color: #22252b; background: #ece6d9; font-variant-numeric: tabular-nums; font-weight: 500; }
+.a-seg span.on { background: #22252b; color: #f7f3ea; }
+.a-seg em { font-style: normal; font-size: 1.2cqw; color: #6b6f78; margin-left: .4cqw; }
+.a-list { list-style: none; margin: 0 0 1.6cqw; padding: 0; columns: 2; column-gap: 2cqw; }
+.a-list li { display: grid; grid-template-columns: 2.4cqw 1fr auto; align-items: center; font-size: 1.42cqw; padding: .5cqw .6cqw; border-radius: .6cqw; break-inside: avoid; }
+.a-list li.on { background: #fff; box-shadow: 0 0 0 .14cqw #ff6b3d; font-weight: 600; }
+.a-list .e { color: #6b6f78; font-size: 1.15cqw; font-variant-numeric: tabular-nums; }
+.a-btn { display: inline-block; background: #ff6b3d; color: #fff; font-weight: 600; font-size: 1.6cqw; padding: 1.1cqw 2.6cqw; border-radius: .8cqw; }
+
+/* B: expedition (scene first) */
+.look-b { background: #22252b; color: #fff; font-family: "Avenir Next", system-ui; }
+.b-scene { position: absolute; inset: 0; }
+.b-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 2.4cqw 3cqw; }
+.b-word { font-weight: 700; font-size: 1.9cqw; letter-spacing: .22em; text-transform: uppercase; color: #fff; }
+.b-seg { display: flex; gap: .4cqw; background: rgba(20, 22, 30, .55); border-radius: 99cqw; padding: .45cqw; }
+.b-seg span { font-size: 1.4cqw; padding: .45cqw 1.15cqw; border-radius: 99cqw; color: #e9ecf2; font-variant-numeric: tabular-nums; }
+.b-seg span.on { background: #fff; color: #1f2228; font-weight: 600; }
+.b-top nav { display: flex; gap: 2.2cqw; font-size: 1.4cqw; color: #fff; }
+.b-card { position: absolute; left: 3cqw; bottom: 9.2cqw; width: 38cqw; background: #f7f3ea; color: #22252b; border-radius: 1.3cqw; padding: 2.2cqw 2.4cqw; box-shadow: 0 .6cqw 0 rgba(0,0,0,.18); }
+.b-kick { font-size: 1.25cqw; color: #6b6f78; text-transform: uppercase; letter-spacing: .1em; }
+.b-name { font-family: "Avenir Next Condensed", "Avenir Next", system-ui; font-weight: 700; font-size: 4.6cqw; letter-spacing: -.01em; line-height: 1; margin: .5cqw 0 1cqw; }
+.b-stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; font-size: 1.05cqw; text-transform: uppercase; letter-spacing: .08em; color: #6b6f78; margin-bottom: 1.4cqw; }
+.b-stats b { display: block; font-size: 1.75cqw; color: #22252b; letter-spacing: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.b-task { font-family: "Summit Hand"; font-size: 2.3cqw; color: #27457a; border-bottom: .12cqw solid #c9c2b2; padding-bottom: .2cqw; margin-bottom: 1.5cqw; }
+.b-btn { display: block; text-align: center; background: #ff6b3d; color: #fff; font-weight: 600; font-size: 1.6cqw; padding: 1.1cqw; border-radius: .8cqw; }
+.b-chips { position: absolute; left: 3cqw; right: 3cqw; bottom: 2.6cqw; display: flex; gap: .7cqw; overflow: hidden; }
+.chip { flex: none; font-size: 1.3cqw; padding: .6cqw 1.2cqw; border-radius: 99cqw; background: rgba(20, 22, 30, .55); color: #fff; }
+.chip.on { background: #fff; color: #1f2228; font-weight: 600; }
+
+/* C: atlas (map first) */
+.look-c { background: #efe8d8; color: #2b2f3a; font-family: "Avenir Next", system-ui; }
+.shot svg.c-map { position: absolute; inset: auto; left: 0; top: 5.4cqw; width: 100cqw; height: 36cqw; }
+.c-map .land rect { fill: #d6cbb3; }
+.c-map .grat path { stroke: #e2d9c4; stroke-width: .25; fill: none; }
+.c-map .pk text { font: 600 4px "Avenir Next", system-ui; fill: #2b2f3a; }
+.c-word { position: absolute; left: 3cqw; top: 2.4cqw; font-weight: 700; font-size: 1.9cqw; letter-spacing: .22em; text-transform: uppercase; }
+.c-scale { position: absolute; left: 3cqw; bottom: 3.4cqw; width: 30cqw; }
+.c-scale .bar { display: grid; grid-template-columns: repeat(6, 1fr); height: 1.3cqw; border: .14cqw solid #2b2f3a; }
+.c-scale .bar span:nth-child(odd) { background: #2b2f3a; }
+.c-scale .bar span.on { background: #ff6b3d !important; }
+.c-scale .ticks { display: grid; grid-template-columns: repeat(6, 1fr); font-size: 1.2cqw; margin-top: .5cqw; font-variant-numeric: tabular-nums; }
+.c-scale .lbl { font-size: 1.05cqw; text-transform: uppercase; letter-spacing: .12em; color: #6b6f78; margin-bottom: .6cqw; }
+.c-panel { position: absolute; right: 10cqw; bottom: 2.4cqw; width: 54cqw; height: 15.6cqw; background: #f8f4ea; border-radius: 1.1cqw; box-shadow: 0 0 0 .12cqw #d6cbb3; padding: 1.2cqw; display: grid; grid-template-columns: 21cqw 1fr; gap: 1.6cqw; }
+.c-photo { position: relative; border-radius: .7cqw; overflow: hidden; }
+.c-info { display: flex; flex-direction: column; min-width: 0; }
+.c-name { font-weight: 700; font-size: 2.4cqw; letter-spacing: -.02em; line-height: 1; }
+.c-sub { font-size: 1.15cqw; color: #6b6f78; margin: .5cqw 0 .9cqw; }
+.c-rows { font-size: 1.2cqw; display: grid; grid-template-columns: auto 1fr auto 1fr; gap: .4cqw 1cqw; margin-bottom: auto; }
+.c-rows span { color: #6b6f78; }
+.c-rows b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.c-btn { display: block; text-align: center; background: #2b2f3a; color: #fff; font-weight: 600; font-size: 1.35cqw; padding: .8cqw; border-radius: .7cqw; }
+
+/* ---------------- rituals ---------------- */
+.rituals { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 18px; }
+.ritual .r-stage { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #c9b89a; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.r-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 0 4px; }
+.r-status { font-size: 12.5px; color: var(--mut); margin: 0; }
+.ritual.is-done .r-status { color: var(--fg); font-weight: 600; }
+.r-reset, .autosign { border: 0; background: none; color: var(--acc); cursor: pointer; font-size: 12.5px; padding: 0; }
+.ritual .meta h3 { font-size: 14.5px; }
+
+/* 1. tear */
+.permit { display: flex; width: 86%; height: 62%; font-family: "Avenir Next", system-ui; color: #22252b; filter: none; }
+.p-main { position: relative; flex: 1; background: #f7f3ea; border-radius: 10px 0 0 10px; padding: 4.2% 5%; box-shadow: 0 4px 0 rgba(0,0,0,.14); }
+.p-kick { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #6b6f78; }
+.p-name { font-weight: 700; font-size: 26px; letter-spacing: -.02em; margin: 4px 0 0; }
+.p-sub { font-size: 12px; color: #6b6f78; margin-bottom: 12px; }
+.p-grid { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.p-grid b { display: block; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: #6b6f78; font-weight: 600; }
+.p-stamp { position: absolute; right: 16px; bottom: 12px; border: 2.5px solid #ff6b3d; color: #e8562a; font-weight: 700; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; padding: 5px 10px; transform: rotate(-8deg) scale(1.5); opacity: 0; transition: transform .25s cubic-bezier(.3,1.5,.5,1), opacity .2s; }
+.is-torn .p-stamp { opacity: 1; transform: rotate(-8deg) scale(1); }
+.p-main::after { content: ""; position: absolute; right: -6px; top: 0; bottom: 0; width: 6px; opacity: 0; background: linear-gradient(135deg, #f7f3ea 25%, transparent 25%) 0 0 / 6px 6px, linear-gradient(45deg, #f7f3ea 25%, transparent 25%) 0 0 / 6px 6px; }
+.is-torn .p-main::after { opacity: 1; }
+.tag { position: relative; width: 28%; background: #ff6b3d; color: #fff; border-radius: 0 10px 10px 0; padding: 5% 4%; cursor: grab; box-shadow: 0 4px 0 rgba(0,0,0,.14); border-left: 2px dashed rgba(255, 255, 255, calc(.35 + var(--strain, 0) * .65)); transform-origin: 0 50%; outline-offset: 3px; }
+.tag:active { cursor: grabbing; }
+.t-kick { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.t-big { font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
+.t-sub { font-size: 11px; opacity: .9; }
+.is-torn .tag { animation: fall .7s cubic-bezier(.4, 0, .8, .6) forwards; pointer-events: none; }
+@keyframes fall { to { transform: translate(60px, 260px) rotate(28deg); opacity: 0; } }
+
+/* 2. clip */
+.clip-svg { width: 100%; height: 100%; }
+.biner { cursor: grab; }
+.is-armed .bolt-ring { stroke: #ff6b3d; }
+
+/* 3. punch */
+.ticket { position: relative; width: 82%; height: 60%; background: #f4ecd8; border-radius: 8px; box-shadow: 0 4px 0 rgba(0,0,0,.14); font-family: "Avenir Next", system-ui; color: #22252b; display: grid; grid-template-columns: 1fr auto; overflow: hidden; }
+.tk-main { padding: 0 0 0 0; }
+.tk-band { background: #2f5b4d; color: #f4ecd8; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; font-size: 11px; padding: 8px 16px; }
+.tk-body { padding: 10px 16px; }
+.tk-route { font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+.tk-route small { display: block; font-weight: 500; font-size: 11.5px; color: #6b6f78; letter-spacing: 0; }
+.tk-cells { display: flex; gap: 6px; margin-top: 10px; }
+.tk-cells span { font-size: 10px; border: 1px solid #cdbf9f; border-radius: 4px; padding: 4px 6px; color: #6b6f78; font-variant-numeric: tabular-nums; }
+.tk-side { width: 96px; border-left: 2px dashed #cdbf9f; display: grid; place-items: center; position: relative; }
+.hole-spot { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed #cdbf9f; display: grid; place-items: center; font-size: 9px; letter-spacing: .1em; color: #6b6f78; text-transform: uppercase; background: conic-gradient(#ff6b3d calc(var(--press, 0) * 360deg), transparent 0); }
+.is-punched .hole-spot { background: #c9b89a; border: 2px solid #b6a585; color: transparent; }
+.chad { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: #f4ecd8; opacity: 0; }
+.is-punched .chad { animation: chad .8s cubic-bezier(.4, 0, .9, .5) forwards; }
+@keyframes chad { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(-20px, 160px) rotate(-60deg); } }
+.tk-valid { position: absolute; right: 108px; bottom: 10px; font-size: 11px; font-weight: 700; color: #e8562a; letter-spacing: .1em; text-transform: uppercase; opacity: 0; transition: opacity .3s .2s; }
+.is-punched .tk-valid { opacity: 1; }
+.punch { position: absolute; right: 14px; bottom: 12px; border: 0; border-radius: 999px; background: #22252b; color: #fff; font-size: 12px; font-weight: 600; padding: 8px 14px; cursor: pointer; }
+
+/* 4. sign */
+.register { width: 86%; height: auto; align-content: start; background: #f7f3ea; border-radius: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.14); font-family: "Avenir Next", system-ui; color: #22252b; padding: 12px 16px; display: grid; grid-template-rows: auto auto 1fr; }
+.rg-h { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #6b6f78; display: flex; justify-content: space-between; border-bottom: 1px solid #22252b; padding-bottom: 5px; }
+.rg-row { display: grid; grid-template-columns: 1.5fr 1.3fr .6fr; gap: 10px; align-items: end; border-bottom: 1px solid #e2dccf; padding: 3px 0; font-size: 11px; color: #6b6f78; }
+.rg-row .h { font-family: "Summit Hand"; font-size: 19px; line-height: 1.1; }
+.rg-me { border-bottom: 1px solid #22252b; }
+.pad { width: 100%; height: 62px; cursor: crosshair; touch-action: none; display: block; }
+.pad .ink { fill: none; stroke: #27457a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pad .ink.auto { stroke-dasharray: 420; stroke-dashoffset: 420; animation: sign 1.1s ease-out forwards; }
+@keyframes sign { to { stroke-dashoffset: 0; } }
+.pad .hint { font: 500 10px "Avenir Next", system-ui; fill: #b0aa9c; letter-spacing: .1em; text-transform: uppercase; }
+.is-armed .pad .hint, .is-signed .pad .hint { display: none; }
+.rg-out { font-family: "Summit Hand"; font-size: 19px; color: #27457a; opacity: 0; transition: opacity .4s .3s; }
+.is-signed .rg-out { opacity: 1; }
+
+.picks { margin: 30px 0 8px; padding: 14px 16px; border: 1.5px solid var(--bd); border-radius: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+#summary { font-size: 13px; margin: 0; flex: 1 1 320px; }
+#send { border: 0; background: var(--acc); color: #fff; font-weight: 600; border-radius: 10px; padding: 10px 18px; cursor: pointer; font-size: 13.5px; }
+#send:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0s !important; transition-duration: 0s !important; } }
+.static * { animation-duration: 0s !important; transition-duration: 0s !important; animation-delay: 0s !important; transition-delay: 0s !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Summit · polish round</h1>
+  <p class="lead">Three choices: how the landscapes are drawn, how the app is laid out, and the small ritual that starts a climb. Everything below is live: the scenes are drawn from the real ridge, snow and trail data, and every ritual can be tried.</p>
+
+  <h2>1 · Scenery, cleaned up</h2>
+  <p class="sub">Same flat Colour Block style, drawn by stricter rules: <b>stepped sky bands</b> instead of noise, <b>far ranges tinted toward the sky</b>, a <b>designed forest edge</b> instead of rows of stamped dots, <b>one clean reflection</b> with a few deliberate ripples, <b>stratus clouds</b> instead of clip-art puffs, and <b>one scale</b> for towns and trees. Compare with the current renderer using Before and After.</p>
+  <div class="controls">
+    <div class="seg"><span>Peak</span><button data-set="peak:fuji">Mt. Fuji</button><button data-set="peak:matterhorn">Matterhorn</button><button data-set="peak:kilimanjaro">Kilimanjaro</button><button data-set="peak:everest">Everest</button></div>
+    <div class="seg"><span>Show</span><button data-set="version:before">Before</button><button data-set="version:after">After</button></div>
+  </div>
+  <div class="controls">
+    <div class="seg" id="time-row"><span>Time</span><button data-set="time:night">Night</button><button data-set="time:dawn">Dawn</button><button data-set="time:day">Day</button><button data-set="time:dusk">Dusk</button>
+      <span style="margin-left:10px">Grain</span><button data-set="grain:true">On</button><button data-set="grain:false">Off</button>
+      <span style="margin-left:10px">Trail</span><input type="range" id="progress" min="0" max="100" value="42" aria-label="Trail progress"></div>
+  </div>
+  <div id="stage"><img alt="The current renderer" hidden><svg role="img" aria-label="Cleaned-up scene"></svg></div>
+  <p class="note" id="stage-note"></p>
+  <div class="choices">
+    <button class="pick" data-pick="scenery|crafted poster with print grain"><b>Crafted poster, with print grain<span class="rec">Recommended</span></b><small>A fine screen-print grain over the flat shapes. It reads as printed paper and hides nothing.</small></button>
+    <button class="pick" data-pick="scenery|crafted poster, clean"><b>Crafted poster, clean</b><small>The same shapes with perfectly flat colour, closer to a modern vector illustration.</small></button>
+  </div>
+
+  <h2>2 · The app's look</h2>
+  <p class="sub">The current notebook stacks too many props at once (tape, tabs in five colours, ruled lines through everything, handwriting for every number). Each option below keeps one idea and drops the rest. Handwriting is kept only for the words you write yourself.</p>
+  <div class="looks">
+    <div class="look">
+      <div class="shot look-a">
+        <div class="a-top"><span class="a-word">Summit</span><nav><b>Today</b><span>Map</span><span>Logbook</span><span>Rules</span></nav></div>
+        <div class="a-body">
+          <div>
+            <div class="a-photo" data-scene="fuji:dawn"></div>
+            <div class="a-cap">Mt. Fuji from Lake Kawaguchi · Yoshida Trail</div>
+            <div class="a-stats"><div><b>3,776 m</b><span>Summit</span></div><div><b>+1,471 m</b><span>Climb</span></div><div><b>21:40</b><span>Set off</span></div><div><b>04:40</b><span>Top</span></div></div>
+          </div>
+          <div>
+            <div class="a-date">Sunday 29 November</div>
+            <div class="a-h">Today's climb</div>
+            <div class="a-label">I'm working on</div>
+            <div class="a-task">Finish the STAT139 problem set</div>
+            <div class="a-label">For</div>
+            <div class="a-seg"><span>15</span><span>25</span><span class="on">45</span><span>60</span><span>90</span><span>120</span><em>min</em></div>
+            <div class="a-label">8 climbs of 45 minutes</div>
+            <ul class="a-list" data-peaks="Mt. Fuji"></ul>
+            <span class="a-btn">Begin the climb</span>
+          </div>
+        </div>
+      </div>
+      <div class="meta">
+        <h3>Field guide</h3>
+        <p class="nod">Closest to today's notebook, tidied. A nod to printed trail guides.</p>
+        <p>One clean sheet on one paper colour. The facts are typeset, so they scan at a glance, and the only handwriting is your own task.</p>
+        <p>It is the safest change: it keeps the notebook feeling you liked while removing the clutter.</p>
+        <button class="pick" data-pick="look|Field guide"><b>Use Field guide</b></button>
+      </div>
+    </div>
+
+    <div class="look">
+      <div class="shot look-b">
+        <div class="b-scene" data-scene="matterhorn:dawn"></div>
+        <div class="b-top"><span class="b-word">Summit</span><div class="b-seg"><span>15</span><span>25</span><span class="on">45</span><span>60</span><span>90</span><span>120</span></div><nav><span>Map</span><span>Logbook</span><span>Rules</span></nav></div>
+        <div class="b-card">
+          <div class="b-kick">🇨🇭 Switzerland · Hörnli Ridge</div>
+          <div class="b-name">Matterhorn</div>
+          <div class="b-stats"><div><b>4,478 m</b>Summit</div><div><b>+1,218 m</b>Climb</div><div><b>04:20</b>Set off</div><div><b>09:00</b>Top</div></div>
+          <div class="b-task">Finish the STAT139 problem set</div>
+          <span class="b-btn">Begin the climb</span>
+        </div>
+        <div class="b-chips" data-chips="Matterhorn"></div>
+      </div>
+      <div class="meta">
+        <h3>Expedition<span class="rec">Recommended</span></h3>
+        <p class="nod">Scene first, like a premium travel app. A nod to the full-screen flight map in FocusFlight, without its boarding pass.</p>
+        <p>The mountain fills the window from the first second, and one paper card holds the whole plan. The eight peaks of your chosen time sit in a row of flag chips along the bottom.</p>
+        <p>It shows off the scenery best, and the same card becomes the climb's status card, so the app feels like one continuous place.</p>
+        <button class="pick" data-pick="look|Expedition"><b>Use Expedition</b></button>
+      </div>
+    </div>
+
+    <div class="look">
+      <div class="shot look-c">
+        <svg class="c-map" id="atlas-map" viewBox="16 18 344 124" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="c-word">Summit</div>
+        <div class="c-scale"><div class="lbl">Time scale · minutes of focus</div><div class="bar"><span></span><span></span><span class="on"></span><span></span><span></span><span></span></div><div class="ticks"><span>15</span><span>25</span><span>45</span><span>60</span><span>90</span><span>120</span></div></div>
+        <div class="c-panel">
+          <div class="c-photo" data-scene="fuji:dusk"></div>
+          <div class="c-info">
+            <div class="c-name">Mt. Fuji</div>
+            <div class="c-sub">🇯🇵 Japan · Yoshida Trail · 45 min</div>
+            <div class="c-rows"><span>Summit</span><b>3,776 m</b><span>Set off</span><b>21:40</b><span>Climb</span><b>+1,471 m</b><span>Top</span><b>04:40</b></div>
+            <span class="c-btn">Plan this climb</span>
+          </div>
+        </div>
+      </div>
+      <div class="meta">
+        <h3>Atlas</h3>
+        <p class="nod">Map first. A nod to Swiss topographic maps and old atlases.</p>
+        <p>You open the app onto a paper map of the world. The time scale picks your session length, and the peaks that fit light up; a side panel holds the chosen route.</p>
+        <p>It makes the 48 peaks feel like a world to explore, but it puts one more step between opening the app and starting to focus.</p>
+        <button class="pick" data-pick="look|Atlas"><b>Use Atlas</b></button>
+      </div>
+    </div>
+  </div>
+
+  <h2>3 · Beginning the climb</h2>
+  <p class="sub">A small physical act that turns "I should focus" into "I am focusing", in the spirit of tearing a boarding pass. Each one takes about a second and works with the keyboard too (focus it and hold Space). Try them.</p>
+  <div class="rituals">
+    <div class="ritual" data-kind="tear">
+      <div class="r-stage">
+        <div class="permit">
+          <div class="p-main"><div class="p-kick">Trail permit · No. 0451</div><div class="p-name">Mt. Fuji</div><div class="p-sub">Yoshida Trail · 45 minutes of focus</div>
+            <div class="p-grid"><div><b>Set off</b>21:40</div><div><b>Summit</b>04:40</div><div><b>Valid</b>until the top</div></div><div class="p-stamp">Issued</div></div>
+          <div class="tag" tabindex="0" role="button" aria-label="Tear off the pack tag: drag it away, or hold Space"><div class="t-kick">Pack tag</div><div class="t-big">0451</div><div class="t-sub">Mt. Fuji · 29 Nov</div></div>
+        </div>
+      </div>
+      <div class="r-foot"><p class="r-status">Drag the orange tag off the permit.</p><button class="r-reset">Try again</button></div>
+      <div class="meta"><h3>Tear the permit tag<span class="rec">Recommended</span></h3><p class="nod">Closest to FocusFlight's boarding pass. Real wilderness permits have a tear-off tag you tie to your pack.</p>
+        <p>The torn tag is kept: it becomes the climb's entry in your logbook, so the ritual and the collection are one object.</p>
+        <button class="pick" data-pick="ritual|tear the permit tag"><b>Use this</b></button></div>
+    </div>
+
+    <div class="ritual" data-kind="clip">
+      <div class="r-stage" style="background:#8fa3a8">
+        <svg class="clip-svg" viewBox="0 0 400 250" aria-label="Drag the carabiner onto the bolt">
+          <path d="M220,0 L400,0 L400,250 L250,250 L232,170 L262,96 Z" fill="#6f7f84"/>
+          <path d="M262,96 L300,0 L400,0 L400,120 L330,150 Z" fill="#7d8e93"/>
+          <g transform="translate(300,64)">
+            <path d="M-13,-26 h26 a6,6 0 0 1 6,6 v30 a19,19 0 0 1 -38,0 v-30 a6,6 0 0 1 6,-6 Z" fill="#cfd4d6"/>
+            <path d="M-13,-26 h26 a6,6 0 0 1 6,6 v4 h-38 v-4 a6,6 0 0 1 6,-6 Z" fill="#e3e7e8"/>
+            <circle cx="0" cy="-12" r="5.5" fill="#9aa3a6"/><circle cx="0" cy="-12" r="2.2" fill="#6f7f84"/>
+            <circle class="bolt-ring" cx="0" cy="12" r="8.5" fill="#6f7f84" stroke="#b9c0c3" stroke-width="2"/>
+          </g>
+          <path class="rope" d="M30,200 L110,162" fill="none" stroke="#ff6b3d" stroke-width="6" stroke-linecap="round"/>
+          <g class="biner" tabindex="0" role="button" aria-label="Carabiner: drag it onto the bolt, or hold Space">
+            <rect x="-30" y="-44" width="60" height="96" rx="24" fill="transparent"/>
+            <path d="M-11,-20 C-11,-38 15,-40 17,-22 L21,24 C22,42 -8,44 -11,26" fill="none" stroke="#2b2f3a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <line class="gate" x1="-11" y1="-20" x2="-11" y2="26" stroke="#e8562a" stroke-width="5" stroke-linecap="round" transform="rotate(22 -11 26)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="r-foot"><p class="r-status">Drag the carabiner onto the bolt.</p><button class="r-reset">Try again</button></div>
+      <div class="meta"><h3>Clip in</h3><p class="nod">The most original: the first thing a climber does is clip into the rope.</p>
+        <p>The gate snaps shut and the rope goes taut. It is a satisfying gesture, but harder to make feel physical on a trackpad than a tear.</p>
+        <button class="pick" data-pick="ritual|clip in"><b>Use this</b></button></div>
+    </div>
+
+    <div class="ritual" data-kind="punch">
+      <div class="r-stage">
+        <div class="ticket">
+          <div class="tk-main"><div class="tk-band">Summit Line</div><div class="tk-body"><div class="tk-route">Trailhead → Summit<small>Single · 45 minutes · valid today only</small></div>
+            <div class="tk-cells"><span>29 NOV</span><span>21:40</span><span>CLASS 1</span><span>No. 0451</span></div></div></div>
+          <div class="tk-side"><div class="hole-spot">Punch</div><div class="chad"></div></div>
+          <div class="tk-valid">Valid until the summit</div>
+          <button class="punch">Hold to punch</button>
+        </div>
+      </div>
+      <div class="r-foot"><p class="r-status">Press and hold to punch the ticket.</p><button class="r-reset">Try again</button></div>
+      <div class="meta"><h3>Punch the ticket</h3><p class="nod">A nod to the paper tickets of mountain railways.</p>
+        <p>A short press-and-hold fills a ring, then the punch clicks through and the paper disc falls away. Easy on any input, and calm rather than dramatic.</p>
+        <button class="pick" data-pick="ritual|punch the ticket"><b>Use this</b></button></div>
+    </div>
+
+    <div class="ritual" data-kind="sign">
+      <div class="r-stage">
+        <div class="register">
+          <div class="rg-h"><span>Trailhead register</span><span>Yoshida Trail</span></div>
+          <div>
+            <div class="rg-row"><span class="h" style="color:#5b4a3a">M. Tanaka</span><span class="h" style="color:#5b4a3a">Summit, sunrise</span><span class="h" style="color:#5b4a3a">20:10</span></div>
+            <div class="rg-row"><span class="h" style="color:#2f5b4d;transform:rotate(-1deg)">J. &amp; R. Okafor</span><span class="h" style="color:#2f5b4d">8th Station</span><span class="h" style="color:#2f5b4d">21:05</span></div>
+            <div class="rg-row"><span class="h" style="color:#7a3b3b">S. Lindqvist</span><span class="h" style="color:#7a3b3b">Summit</span><span class="h" style="color:#7a3b3b">21:22</span></div>
+          </div>
+          <div class="rg-row rg-me">
+            <svg class="pad" viewBox="0 0 160 60" aria-label="Signature pad: sign with the pointer"><text class="hint" x="6" y="52">Sign here</text><path class="ink" d=""/></svg>
+            <span class="h" style="color:#27457a">Mt. Fuji summit</span><span class="rg-out">21:40</span>
+          </div>
+        </div>
+      </div>
+      <div class="r-foot"><p class="r-status">Sign your name in the register.</p><span><button class="autosign">Sign for me</button> · <button class="r-reset">Try again</button></span></div>
+      <div class="meta"><h3>Sign the register</h3><p class="nod">Trailheads keep a book where climbers sign out. Signing your name is a small promise.</p>
+        <p>The most personal and the strongest commitment, but the slowest of the four, and a scribble with a trackpad can feel clumsy.</p>
+        <button class="pick" data-pick="ritual|sign the register"><b>Use this</b></button></div>
+    </div>
+  </div>
+
+  <div class="picks"><p id="summary"></p><button id="send" disabled>Send my picks</button></div>
+</div>
+<script>window.__POLISH_DATA = /*DATA*/null; window.__POLISH_BEFORE = /*BEFORE*/null; window.__POLISH_WORLD = /*WORLD*/null; window.__POLISH_CATALOG = /*CATALOG*/null;</script>
+<script>/*PART*/</script>
+</body>
+</html>
