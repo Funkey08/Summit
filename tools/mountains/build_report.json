@@ -383,6 +383,111 @@
   ],
   "dem_note": "GLO-30 smooths High Peak's narrow summit ridge to 3,658 m; the Gaussian lift restores 3,724 m."
  },
+ "ararat": {
+  "id": "ararat",
+  "name": "Mount Ararat",
+  "notes": [
+   "camp Eli village: 80 m from route",
+   "camp Camp 1: placed where the route first reaches 3200 m",
+   "camp Camp 2: 3 m from route"
+  ],
+  "dem": [
+   "Copernicus GLO-30 (GLO-90 where withheld)"
+  ],
+  "summit_raw": 5107.1017301824495,
+  "summit_source": "Copernicus GLO-90 (GLO-30 tile withheld)",
+  "lift": {
+   "amount": 29.9,
+   "sigma_m": 180.0
+  },
+  "summit_data": 5137.0,
+  "view_ground": 1646.487652433635,
+  "snow_columns": 36,
+  "route_notes": [
+   "eli snapped 80 m",
+   "junction snapped 0 m",
+   "camp2 snapped 3 m",
+   "summit snapped 0 m"
+  ],
+  "trail_km": 12.723103043457037,
+  "trail_points": 198,
+  "visible_fraction": 1.0000000000000002,
+  "in_frame_fraction": 1.0000000000000002,
+  "trail_source": "OpenStreetMap",
+  "leg_kinds": [
+   "osm"
+  ],
+  "osm_fraction": 1.0000000000000002,
+  "file_kb": 18.0966796875,
+  "summit_xy": [
+   640.0000000000005,
+   295.0
+  ],
+  "peak_ridge_min": 295.1,
+  "projection": {
+   "azimuth": 52.94,
+   "fov": 42.0,
+   "pxPerDegX": 38.095,
+   "pxPerDegY": 49.68,
+   "horizonY": 650
+  },
+  "exaggeration": 1.3040871387024282,
+  "view": "Doğubayazıt",
+  "distance_km": 27.4166946682453,
+  "elevation": 5137,
+  "start_elevation": 2080,
+  "trail_start_elevation": 2081,
+  "camps": [
+   {
+    "name": "Eli village",
+    "elevation": 2080,
+    "t": 0.0
+   },
+   {
+    "name": "Camp 1",
+    "elevation": 3200,
+    "t": 0.5329
+   },
+   {
+    "name": "Camp 2",
+    "elevation": 4200,
+    "t": 0.7967
+   }
+  ],
+  "clock": [
+   [
+    0.0,
+    9.85
+   ],
+   [
+    0.5329,
+    14.35
+   ],
+   [
+    0.5339,
+    56.85
+   ],
+   [
+    0.7967,
+    60.85
+   ],
+   [
+    0.7977,
+    73.85
+   ],
+   [
+    1.0,
+    79.85
+   ]
+  ],
+  "seconds": 2.864716053009033,
+  "trail_sources": [
+   "OpenStreetMap paths of the southern route from Eliköy (Eli village): tracks and alpine_hiking paths to Camp 1 (ways 122028717, 122028719, 70544593, 70544516, 70544569, 70544469), the path past the Camp 1 sites to the Camp 2 path (ways 295652716, 46120394), and the summit path (ways 610437966, 70544489); about 12 km on the map, matching outestapp.com's 12 km (stages 6.6, 3.2, 2.3 km)",
+   "Heights: Camp 1 3,200 m and Camp 2 4,200 m (orientotravel.com, outestapp.com, kuluarclimbing.com); Camp 1 placed where the route first reaches 3,200 m, as outestapp.com ends its 6.6 km first stage at 3,191 m (the agency tent sites on OSM spread from about 3,220 to 3,400 m); Camp 2 at OSM node 'Camp 2'; Eli village from the DEM (published 'about 2,200 m', kuluarclimbing.com '2,000-2,200 m'); summit 5,137 m (Wikipedia)",
+   "Times (Turkey, UTC+3): day 1 leave Doğubayazıt about 09:00 (ararat-travel.com), an hour's drive to Eli (outestapp.com), then 4-5 h on foot to Camp 1 (outestapp.com, kuluarclimbing.com); day 2 acclimatisation hike towards Camp 2 and back, second night at Camp 1 (orientotravel.com); day 3 after breakfast about 4 h to Camp 2 (thinairtrips.com, tourhq.com); day 4 summit start around 02:00 (orientotravel.com, tourhq.com), 5-7 h to the top (araratpeak.com, extremetour.pro)"
+  ],
+  "dem_note": "Built from 90 m data: the public Copernicus GLO-30 release withholds every tile of this scene (N39E044, N39E045, N40E044, N40E045), so the mountain, the route and the viewpoint come from Copernicus GLO-90 (90 m), bilinearly resampled. The 90 m cells smooth the broad summit ice dome about 30 m low (raw 5,107 m); a wide Gaussian lift (sigma 180 m) restores the surveyed 5,137 m."
+ },
  "arthurs-seat": {
   "id": "arthurs-seat",
   "name": "Arthur's Seat",
@@ -3803,6 +3908,117 @@
    "Clock (NZDT, UTC+13, McMurdo's time zone): 15 minutes through town and 20 minutes up the summit trail on 29 December (H. Glazer, 2016); a 25-minute hike back in time for dinner (Glacier Explorer blog, 2013)"
   ],
   "dem_note": ""
+ },
+ "ojos-del-salado": {
+  "id": "ojos-del-salado",
+  "name": "Nevado Ojos del Salado",
+  "notes": [
+   "camp Refugio Atacama: 43 m from route",
+   "camp Refugio Tejos: 9 m from route",
+   "camp High Andes rescue hut: placed where the route first reaches 6100 m",
+   "camp Snowfield crossing: placed where the route first reaches 6540 m",
+   "camp Crater rim: placed where the route first reaches 6740 m"
+  ],
+  "dem": [
+   "Copernicus GLO-30"
+  ],
+  "summit_raw": 6886.567817596433,
+  "summit_source": "Copernicus GLO-30",
+  "lift": null,
+  "summit_data": 6886.567817596433,
+  "view_ground": 4329.574957031254,
+  "snow_columns": 0,
+  "water": "lake at 4327 m, far shore 1.31 km",
+  "route_notes": [
+   "atacama snapped 43 m",
+   "tejos snapped 12 m",
+   "summit snapped 23 m"
+  ],
+  "trail_km": 7.396914044054394,
+  "trail_points": 147,
+  "visible_fraction": 0.4665168835105968,
+  "in_frame_fraction": 1.0,
+  "trail_source": "OpenStreetMap",
+  "leg_kinds": [
+   "osm"
+  ],
+  "osm_fraction": 1.0,
+  "file_kb": 14.9248046875,
+  "summit_xy": [
+   1039.9999999999995,
+   290.0
+  ],
+  "peak_ridge_min": 290.1,
+  "projection": {
+   "azimuth": 198.89,
+   "fov": 24.0,
+   "pxPerDegX": 66.667,
+   "pxPerDegY": 73.992,
+   "horizonY": 690
+  },
+  "exaggeration": 1.109876626933068,
+  "view": "Laguna Verde",
+  "distance_km": 26.49546327826002,
+  "elevation": 6893,
+  "start_elevation": 5255,
+  "trail_start_elevation": 5249,
+  "camps": [
+   {
+    "name": "Refugio Atacama",
+    "elevation": 5255,
+    "t": 0.0
+   },
+   {
+    "name": "Refugio Tejos",
+    "elevation": 5825,
+    "t": 0.5139
+   },
+   {
+    "name": "High Andes rescue hut",
+    "elevation": 6100,
+    "t": 0.6698
+   },
+   {
+    "name": "Snowfield crossing",
+    "elevation": 6540,
+    "t": 0.8588
+   },
+   {
+    "name": "Crater rim",
+    "elevation": 6740,
+    "t": 0.9429
+   }
+  ],
+  "clock": [
+   [
+    0.0,
+    9.01
+   ],
+   [
+    0.5139,
+    12.01
+   ],
+   [
+    0.5149,
+    26.51
+   ],
+   [
+    0.9429,
+    34.01
+   ],
+   [
+    1.0,
+    35.01
+   ]
+  ],
+  "seconds": 0.8076579570770264,
+  "trail_sources": [
+   "OpenStreetMap: the 4x4 track from the Atacama Refuge to Refugio Tejos with the walkers' short cuts (ways 626729446, 458115463, 1120662602, 458122934), then the summit path up the north side and into the crater (ways 483534752, 411346029), as described by Bjørstad (prominent-mountains.no) and Wikiexplora. The last stretch to the notch between the Chilean and Argentine tops is an easy rock climb (UIAA II) and the crux slab to the Chilean summit YDS class 4, both with old fixed ropes (Bjørstad; Andeshandbook; Wikiexplora).",
+   "Laguna Verde to the Atacama Refuge (CH-31 and 20 km of sandy 4x4 track past Refugio Claudio Lucero) is a vehicle transfer (Andeshandbook, Madison Mountaineering), so the walked route starts at the refuge.",
+   "Heights: Refugio Atacama 5,255 m and Refugio Tejos 5,825 m (Madison Mountaineering, jtreks); High Andes rescue hut 6,100 m, snowfield crossing 6,540 m and crater rim 6,740 m (Wikiexplora), each placed where the route reaches that height",
+   "Times: Bjørstad 2011 and Andeshandbook (move to Tejos); Socorro Andino de Atacama on Andeshandbook, Cultura de Montaña 2025 and Bjørstad 2011 (summit day)"
+  ],
+  "dem_note": "GLO-30's highest cell (6,887 m) is on the Argentine top, 67 m ESE of the Chilean summit, which is a few centimetres higher (Andeshandbook); it is 6 m below the surveyed 6,893 m, so no lift is applied."
  },
  "pico-de-orizaba": {
   "id": "pico-de-orizaba",

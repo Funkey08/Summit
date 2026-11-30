@@ -1,0 +1,105 @@
+{
+ "id": "ararat",
+ "name": "Mount Ararat",
+ "notes": [
+  "camp Eli village: 80 m from route",
+  "camp Camp 1: placed where the route first reaches 3200 m",
+  "camp Camp 2: 3 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30 (GLO-90 where withheld)"
+ ],
+ "summit_raw": 5107.1017301824495,
+ "summit_source": "Copernicus GLO-90 (GLO-30 tile withheld)",
+ "lift": {
+  "amount": 29.9,
+  "sigma_m": 180.0
+ },
+ "summit_data": 5137.0,
+ "view_ground": 1646.487652433635,
+ "snow_columns": 36,
+ "route_notes": [
+  "eli snapped 80 m",
+  "junction snapped 0 m",
+  "camp2 snapped 3 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 12.723103043457037,
+ "trail_points": 198,
+ "visible_fraction": 1.0000000000000002,
+ "in_frame_fraction": 1.0000000000000002,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000002,
+ "file_kb": 18.0966796875,
+ "summit_xy": [
+  640.0000000000005,
+  295.0
+ ],
+ "peak_ridge_min": 295.1,
+ "projection": {
+  "azimuth": 52.94,
+  "fov": 42.0,
+  "pxPerDegX": 38.095,
+  "pxPerDegY": 49.68,
+  "horizonY": 650
+ },
+ "exaggeration": 1.3040871387024282,
+ "view": "Doğubayazıt",
+ "distance_km": 27.4166946682453,
+ "elevation": 5137,
+ "start_elevation": 2080,
+ "trail_start_elevation": 2081,
+ "camps": [
+  {
+   "name": "Eli village",
+   "elevation": 2080,
+   "t": 0.0
+  },
+  {
+   "name": "Camp 1",
+   "elevation": 3200,
+   "t": 0.5329
+  },
+  {
+   "name": "Camp 2",
+   "elevation": 4200,
+   "t": 0.7967
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   9.85
+  ],
+  [
+   0.5329,
+   14.35
+  ],
+  [
+   0.5339,
+   56.85
+  ],
+  [
+   0.7967,
+   60.85
+  ],
+  [
+   0.7977,
+   73.85
+  ],
+  [
+   1.0,
+   79.85
+  ]
+ ],
+ "seconds": 2.864716053009033,
+ "trail_sources": [
+  "OpenStreetMap paths of the southern route from Eliköy (Eli village): tracks and alpine_hiking paths to Camp 1 (ways 122028717, 122028719, 70544593, 70544516, 70544569, 70544469), the path past the Camp 1 sites to the Camp 2 path (ways 295652716, 46120394), and the summit path (ways 610437966, 70544489); about 12 km on the map, matching outestapp.com's 12 km (stages 6.6, 3.2, 2.3 km)",
+  "Heights: Camp 1 3,200 m and Camp 2 4,200 m (orientotravel.com, outestapp.com, kuluarclimbing.com); Camp 1 placed where the route first reaches 3,200 m, as outestapp.com ends its 6.6 km first stage at 3,191 m (the agency tent sites on OSM spread from about 3,220 to 3,400 m); Camp 2 at OSM node 'Camp 2'; Eli village from the DEM (published 'about 2,200 m', kuluarclimbing.com '2,000-2,200 m'); summit 5,137 m (Wikipedia)",
+  "Times (Turkey, UTC+3): day 1 leave Doğubayazıt about 09:00 (ararat-travel.com), an hour's drive to Eli (outestapp.com), then 4-5 h on foot to Camp 1 (outestapp.com, kuluarclimbing.com); day 2 acclimatisation hike towards Camp 2 and back, second night at Camp 1 (orientotravel.com); day 3 after breakfast about 4 h to Camp 2 (thinairtrips.com, tourhq.com); day 4 summit start around 02:00 (orientotravel.com, tourhq.com), 5-7 h to the top (araratpeak.com, extremetour.pro)"
+ ],
+ "dem_note": "Built from 90 m data: the public Copernicus GLO-30 release withholds every tile of this scene (N39E044, N39E045, N40E044, N40E045), so the mountain, the route and the viewpoint come from Copernicus GLO-90 (90 m), bilinearly resampled. The 90 m cells smooth the broad summit ice dome about 30 m low (raw 5,107 m); a wide Gaussian lift (sigma 180 m) restores the surveyed 5,137 m."
+}

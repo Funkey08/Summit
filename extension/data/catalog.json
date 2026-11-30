@@ -623,6 +623,24 @@
       "clockEnd": 101.84
     },
     {
+      "id": "ararat",
+      "name": "Mount Ararat",
+      "localName": "Ağrı Dağı",
+      "country": "Turkey",
+      "countryCode": "TR",
+      "region": "Asia",
+      "lat": 39.70193,
+      "lon": 44.2984,
+      "elevation": 5137,
+      "minutes": 90,
+      "trail": "Southern Route",
+      "startElevation": 2080,
+      "biome": "volcanic",
+      "view": "Doğubayazıt",
+      "clockStart": 9.85,
+      "clockEnd": 79.85
+    },
+    {
       "id": "pico-de-orizaba",
       "name": "Pico de Orizaba",
       "localName": "Citlaltépetl",
@@ -727,6 +745,23 @@
       "view": "Reflection Pond, Wonder Lake",
       "clockStart": 3.96,
       "clockEnd": 277.96
+    },
+    {
+      "id": "ojos-del-salado",
+      "name": "Nevado Ojos del Salado",
+      "country": "Chile",
+      "countryCode": "CL",
+      "region": "South America",
+      "lat": -27.10965,
+      "lon": -68.5422,
+      "elevation": 6893,
+      "minutes": 120,
+      "trail": "Ruta Normal",
+      "startElevation": 5255,
+      "biome": "desert",
+      "view": "Laguna Verde",
+      "clockStart": 9.01,
+      "clockEnd": 35.01
     },
     {
       "id": "aconcagua",

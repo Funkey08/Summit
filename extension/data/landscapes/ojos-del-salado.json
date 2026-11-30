@@ -1,0 +1,64 @@
+{
+ "note": "From the east shore of Laguna Verde (4,330 m), the hypersaline lake beside the road to Paso San Francisco: the emerald lake with a white salt crust along its far shore, bare rust-brown volcanic slopes (Volcán El Muerto nearer on the left, the east ridge of Cerro Mulas Muertas on the right) and Ojos del Salado's summit block between them with its permanent snowfield. The shore at the viewer's feet is pale gravel with pumice from Ojos del Salado's eruptions; nothing grows here. On the summit night other parties' headlamps climb from Refugio Tejos.",
+ "near": "soil",
+ "snowline": 0.11,
+ "plume": false,
+ "features": [
+  {
+   "type": "headlamps",
+   "every": 5
+  },
+  {
+   "type": "ground",
+   "y": 684,
+   "amp": 4,
+   "freq": 0.004,
+   "material": "desert",
+   "lit": false
+  },
+  {
+   "type": "ground",
+   "y": 700,
+   "amp": 2,
+   "freq": 0.012,
+   "material": "sand",
+   "lit": false
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 872,
+   "amp": 6,
+   "freq": 0.005,
+   "material": "desert",
+   "lip": 2
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "granite",
+   "at": [
+    [
+     170,
+     888,
+     9
+    ],
+    [
+     232,
+     894,
+     5
+    ],
+    [
+     1330,
+     892,
+     7
+    ],
+    [
+     1452,
+     886,
+     12
+    ]
+   ]
+  }
+ ]
+}

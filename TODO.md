@@ -4,10 +4,6 @@ Work that is deliberately deferred. Version 1 ships without these.
 
 ## Later
 
-- [ ] **The last two peaks.** 46 of 48 are built (eight each for 15, 25, 45
-      and 60 minutes). Ararat (90) is being rebuilt now that dem.py falls back to
-      GLO-90 for withheld tiles; Ojos del Salado replaces Mount Logan (120),
-      which has no public route geometry and no honest viewpoint.
 - [ ] **Renderer features the new peaks need** (requested while building them;
       fold into the renderer rebuild):
       - Trail: hide or clip points within a set distance of the viewer or below
@@ -41,7 +37,9 @@ Work that is deliberately deferred. Version 1 ships without these.
 - [ ] **Weak scenes to revisit.** Denali (the whole West Buttress is hidden
       from every honest viewpoint, so the hiker is always outlined), Mount
       Kenya (the hiker is off-frame for the first 77% of the session),
-      Aconcagua (7% of the route visible), Sigiriya (see dem.Lift above).
+      Aconcagua (7% of the route visible), Sigiriya (see dem.Lift above),
+      Ojos del Salado (nearer ridges hide all but the upper cone, as in the
+      real view from Laguna Verde), Ararat (built from 90 m data, so smoother).
 - [ ] **More platforms.** iPhone and iPad Safari (the same Web Extension can
       ship in an iOS app target), then possibly Chrome and Firefox builds of
       the extension.

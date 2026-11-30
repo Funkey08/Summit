@@ -1,0 +1,256 @@
+{
+ "note": "From an upper street of Doğubayazıt's south-west quarter, looking north-east: the town's apartment blocks with their metal roofs and poplars spread below, two mosque minarets at their real positions (Ahmed-i Hani mosque on the right, the 'Camii' mosque on the left), a strip of the Doğubayazıt plain's farmland beyond the town, then Ararat with its August ice cap and Little Ararat on the right. A dry summer slope in front. Rows sit at their projected distances (about 4, 3, 2.5, 1.6 and 1 km) with heights of 3- to 6-storey blocks; the left half of the town lies lower in the frame than the right.",
+ "near": "dry",
+ "snowline": 0.25,
+ "features": [
+  {
+   "type": "ground",
+   "y": 695,
+   "amp": 2,
+   "freq": 0.004,
+   "material": "farm",
+   "lit": false,
+   "haze": 0.12
+  },
+  {
+   "type": "ground",
+   "y": 709,
+   "tilt": -18,
+   "amp": 3,
+   "freq": 0.005,
+   "material": "dry",
+   "lit": false,
+   "haze": 0.06
+  },
+  {
+   "type": "town",
+   "style": "tin",
+   "from": -10,
+   "to": 730,
+   "seed": 3,
+   "haze": 0.06,
+   "rows": [
+    {
+     "y": 719,
+     "h": [
+      5,
+      10
+     ],
+     "density": 1,
+     "wide": 1.3,
+     "gap": 0.5,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.06,
+     "treeScale": 2.2
+    },
+    {
+     "y": 731,
+     "h": [
+      7,
+      15
+     ],
+     "density": 1,
+     "wide": 1.25,
+     "gap": 0.5,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.07,
+     "treeScale": 2.0
+    },
+    {
+     "y": 743,
+     "h": [
+      9,
+      19
+     ],
+     "density": 1,
+     "wide": 1.2,
+     "gap": 1,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.08,
+     "treeScale": 1.9
+    },
+    {
+     "y": 757,
+     "h": [
+      13,
+      28
+     ],
+     "density": 1,
+     "wide": 1.2,
+     "gap": 1.5,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.1,
+     "treeScale": 1.8
+    },
+    {
+     "y": 778,
+     "h": [
+      20,
+      44
+     ],
+     "density": 1,
+     "wide": 1.15,
+     "gap": 2.5,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 1.6
+    },
+    {
+     "y": 812,
+     "h": [
+      34,
+      58
+     ],
+     "density": 0.6,
+     "wide": 1.2,
+     "gap": 14,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.16,
+     "treeScale": 1.5
+    }
+   ],
+   "landmarks": [
+    {
+     "kind": "minaret",
+     "x": 314,
+     "h": 32,
+     "row": 2
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "tin",
+   "from": 730,
+   "to": 1610,
+   "seed": 7,
+   "haze": 0.06,
+   "rows": [
+    {
+     "y": 703,
+     "h": [
+      5,
+      9
+     ],
+     "density": 1,
+     "wide": 1.3,
+     "gap": 0.5,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.06,
+     "treeScale": 2.2
+    },
+    {
+     "y": 714,
+     "h": [
+      7,
+      14
+     ],
+     "density": 1,
+     "wide": 1.25,
+     "gap": 0.5,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.07,
+     "treeScale": 2.0
+    },
+    {
+     "y": 725,
+     "h": [
+      9,
+      19
+     ],
+     "density": 1,
+     "wide": 1.2,
+     "gap": 1,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.08,
+     "treeScale": 1.9
+    },
+    {
+     "y": 738,
+     "h": [
+      13,
+      28
+     ],
+     "density": 1,
+     "wide": 1.2,
+     "gap": 1.5,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.1,
+     "treeScale": 1.8
+    },
+    {
+     "y": 756,
+     "h": [
+      20,
+      44
+     ],
+     "density": 1,
+     "wide": 1.15,
+     "gap": 2.5,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 1.6
+    },
+    {
+     "y": 804,
+     "h": [
+      34,
+      58
+     ],
+     "density": 0.6,
+     "wide": 1.2,
+     "gap": 14,
+     "trees": [
+      "aspen"
+     ],
+     "treeChance": 0.16,
+     "treeScale": 1.5
+    }
+   ],
+   "landmarks": [
+    {
+     "kind": "minaret",
+     "x": 1242,
+     "h": 33,
+     "row": 2
+    }
+   ]
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 852,
+   "amp": 7,
+   "material": "dry"
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "dry",
+   "count": 18,
+   "h": 22
+  }
+ ]
+}

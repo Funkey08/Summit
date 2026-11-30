@@ -1,0 +1,111 @@
+{
+ "id": "ojos-del-salado",
+ "name": "Nevado Ojos del Salado",
+ "notes": [
+  "camp Refugio Atacama: 43 m from route",
+  "camp Refugio Tejos: 9 m from route",
+  "camp High Andes rescue hut: placed where the route first reaches 6100 m",
+  "camp Snowfield crossing: placed where the route first reaches 6540 m",
+  "camp Crater rim: placed where the route first reaches 6740 m"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 6886.567817596433,
+ "summit_source": "Copernicus GLO-30",
+ "lift": null,
+ "summit_data": 6886.567817596433,
+ "view_ground": 4329.574957031254,
+ "snow_columns": 0,
+ "water": "lake at 4327 m, far shore 1.31 km",
+ "route_notes": [
+  "atacama snapped 43 m",
+  "tejos snapped 12 m",
+  "summit snapped 23 m"
+ ],
+ "trail_km": 7.396914044054394,
+ "trail_points": 147,
+ "visible_fraction": 0.4665168835105968,
+ "in_frame_fraction": 1.0,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0,
+ "file_kb": 14.9248046875,
+ "summit_xy": [
+  1039.9999999999995,
+  290.0
+ ],
+ "peak_ridge_min": 290.1,
+ "projection": {
+  "azimuth": 198.89,
+  "fov": 24.0,
+  "pxPerDegX": 66.667,
+  "pxPerDegY": 73.992,
+  "horizonY": 690
+ },
+ "exaggeration": 1.109876626933068,
+ "view": "Laguna Verde",
+ "distance_km": 26.49546327826002,
+ "elevation": 6893,
+ "start_elevation": 5255,
+ "trail_start_elevation": 5249,
+ "camps": [
+  {
+   "name": "Refugio Atacama",
+   "elevation": 5255,
+   "t": 0.0
+  },
+  {
+   "name": "Refugio Tejos",
+   "elevation": 5825,
+   "t": 0.5139
+  },
+  {
+   "name": "High Andes rescue hut",
+   "elevation": 6100,
+   "t": 0.6698
+  },
+  {
+   "name": "Snowfield crossing",
+   "elevation": 6540,
+   "t": 0.8588
+  },
+  {
+   "name": "Crater rim",
+   "elevation": 6740,
+   "t": 0.9429
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   9.01
+  ],
+  [
+   0.5139,
+   12.01
+  ],
+  [
+   0.5149,
+   26.51
+  ],
+  [
+   0.9429,
+   34.01
+  ],
+  [
+   1.0,
+   35.01
+  ]
+ ],
+ "seconds": 0.8076579570770264,
+ "trail_sources": [
+  "OpenStreetMap: the 4x4 track from the Atacama Refuge to Refugio Tejos with the walkers' short cuts (ways 626729446, 458115463, 1120662602, 458122934), then the summit path up the north side and into the crater (ways 483534752, 411346029), as described by Bjørstad (prominent-mountains.no) and Wikiexplora. The last stretch to the notch between the Chilean and Argentine tops is an easy rock climb (UIAA II) and the crux slab to the Chilean summit YDS class 4, both with old fixed ropes (Bjørstad; Andeshandbook; Wikiexplora).",
+  "Laguna Verde to the Atacama Refuge (CH-31 and 20 km of sandy 4x4 track past Refugio Claudio Lucero) is a vehicle transfer (Andeshandbook, Madison Mountaineering), so the walked route starts at the refuge.",
+  "Heights: Refugio Atacama 5,255 m and Refugio Tejos 5,825 m (Madison Mountaineering, jtreks); High Andes rescue hut 6,100 m, snowfield crossing 6,540 m and crater rim 6,740 m (Wikiexplora), each placed where the route reaches that height",
+  "Times: Bjørstad 2011 and Andeshandbook (move to Tejos); Socorro Andino de Atacama on Andeshandbook, Cultura de Montaña 2025 and Bjørstad 2011 (summit day)"
+ ],
+ "dem_note": "GLO-30's highest cell (6,887 m) is on the Argentine top, 67 m ESE of the Chilean summit, which is a few centimetres higher (Andeshandbook); it is 6 m below the surveyed 6,893 m, so no lift is applied."
+}
