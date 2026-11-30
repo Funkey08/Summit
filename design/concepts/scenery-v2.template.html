@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summit scenery concepts</title>
+<style>
+  .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--muted-foreground)}
+  .bar .lab{min-width:44px}
+  .seg{display:inline-flex;border:1px solid var(--border,#d6d3cc);border-radius:8px;overflow:hidden}
+  .seg button{font:inherit;font-size:12.5px;padding:5px 11px;background:transparent;border:0;color:var(--foreground);cursor:pointer}
+  .seg button+button{border-left:1px solid var(--border,#d6d3cc)}
+  .seg button[aria-pressed="true"]{background:var(--accent,#ff6b3d);color:#fff}
+  .toggles label{display:inline-flex;gap:5px;align-items:center;cursor:pointer;color:var(--foreground);font-size:12.5px}
+  .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:24px 18px;margin-top:16px}
+  .card.big{grid-column:1/-1}
+  .shot{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:1px solid var(--border);cursor:zoom-in;background:#0b0f1a}
+  .card.big .shot{cursor:zoom-out}
+  .shot canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .shot canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+  .meta h3{margin:11px 0 0;font-size:15px;font-weight:600;color:var(--foreground)}
+  .meta .nod{display:block;margin-top:2px;font-size:12px;color:var(--muted-foreground)}
+  .meta p{margin:7px 0 11px;font-size:13px;line-height:1.5;color:var(--muted-foreground);text-wrap:pretty}
+  .meta button{font:inherit;font-size:12.5px;padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--foreground);cursor:pointer}
+  .meta button:hover,.meta button:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+  .hint{margin-top:16px;font-size:12px;color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+<div class="bar"><span class="lab">Peak</span><div class="seg" id="peaks"></div><span class="lab">Time</span><div class="seg" id="times"></div></div>
+<div class="bar toggles" id="motion"><span class="lab">Motion</span></div>
+<div class="board" id="board"></div>
+<p class="hint">Every scene is drawn live from the real ridge, snow, lake and trail data. Click a scene to enlarge it. The hiker walks the real trail on a 75-second loop, and the motion switches turn each moving detail on or off.</p>
+
+<script>const DATA = /*DATA*/null;</script>
+<script>
+(() => {
+'use strict';
+const W0 = 1600, H0 = 900;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ACCENT = [255, 107, 61];
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]].map(r => r.map(v => (v + 0.5) / 16));
+
+const PEAKS = [['matterhorn', 'Matterhorn'], ['fuji', 'Mt. Fuji'], ['rainier', 'Mount Rainier'], ['kilimanjaro', 'Kilimanjaro']];
+const TIMEKEYS = [['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']];
+const MOTION = [['birds', 'Birds'], ['clouds', 'Clouds'], ['water', 'Water shimmer'], ['plume', 'Summit snow plume'], ['stars', 'Stars'], ['grass', 'Reeds and grass']];
+const motion = { birds: true, clouds: true, water: true, plume: true, stars: true, grass: true };
+const Q = new URLSearchParams(location.search);
+let peakId = Q.get('peak') || 'matterhorn', timeKey = Q.get('time') || 'dawn';
+
+// ---------- small utilities ----------
+function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function noise1(seed) { const r = rng(seed); const p = Array.from({ length: 256 }, r); return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return p[i & 255] + (p[(i + 1) & 255] - p[i & 255]) * u; }; }
+function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function css(c, a) { return a == null ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`; }
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+function ridgeY(r, x) { const f = Math.max(0, Math.min(399.999, x / 4)); const i = Math.floor(f); return r[i] + (r[i + 1] - r[i]) * (f - i); }
+function snowAt(s, x) { if (!s) return -1; const i = Math.max(0, Math.min(400, Math.round(x / 4))); return s[i]; }
+
+// ---------- palettes ----------
+const TIMES = {
+  dawn:  { top: '#2c3a6c', mid: '#9a86b2', low: '#ffc6a2', haze: '#d6a9b6', light: '#ffd4b2', shade: '#454c86', orb: { x: 0.2, y: 0.6, c: '#fff1da', r: 9 }, sunSide: -1, stars: 0.25, water: '#4c5b8c', cloud: ['#ffd9c8', '#d4a2b4', '#9480aa'], bird: '#2b2b48', snowLit: '#ffe7dc', snowShade: '#a7a8d6' },
+  day:   { top: '#4b98e2', mid: '#93c8ef', low: '#e4f1f4', haze: '#bdd6e6', light: '#fff5e2', shade: '#5a7298', orb: { x: 0.82, y: 0.15, c: '#fffbea', r: 8 }, sunSide: 1, stars: 0, water: '#4b84ad', cloud: ['#ffffff', '#dfe9f2', '#b6c8da'], bird: '#33404f', snowLit: '#ffffff', snowShade: '#bccfe6' },
+  dusk:  { top: '#29305e', mid: '#c2718c', low: '#ffb272', haze: '#dfa08e', light: '#ffc28c', shade: '#4b3d72', orb: { x: 0.84, y: 0.64, c: '#ffe4b2', r: 10 }, sunSide: 1, stars: 0.3, water: '#584b78', cloud: ['#ffc59c', '#d48190', '#7f5f88'], bird: '#2a2240', snowLit: '#ffd4ba', snowShade: '#9c8fc6' },
+  night: { top: '#060a1a', mid: '#111d42', low: '#283864', haze: '#22325a', light: '#c4d2ff', shade: '#0e152f', orb: { x: 0.78, y: 0.17, c: '#f1edd8', r: 6, moon: true }, sunSide: 1, stars: 1, water: '#15214a', cloud: ['#56658f', '#35426a', '#212a4b'], bird: '#0b1024', snowLit: '#c6d3f0', snowShade: '#5c6a98' },
+};
+const BIOMES = {
+  alpine:  { rock: '#7b726c', forest: '#3c5946', meadow: '#6c8850' },
+  conifer: { rock: '#68586a', forest: '#2e4c3e', meadow: '#577648' },
+  savanna: { rock: '#86705c', forest: '#53643a', meadow: '#a38f52' },
+  glacier: { rock: '#6b6673', forest: '#4b5850', meadow: '#7a7466' },
+};
+const PAPER = hex('#efe6d2'), INDIGO = hex('#22304f');
+
+function palette(prep, tk, style) {
+  const T = TIMES[tk], B = BIOMES[prep.biome] || BIOMES.alpine, night = tk === 'night';
+  const haze = hex(T.haze), light = hex(T.light), shade = hex(T.shade);
+  const layers = prep.layers.map(L => {
+    let base = hex(L.kind === 'hero' ? B.rock : L.kind === 'near' ? B.forest : L.kind === 'mid' ? '#5f6a66' : '#6c7378');
+    if (L.kind === 'mid') base = mix(hex(B.rock), hex(B.forest), 0.45);
+    if (L.kind === 'far') base = mix(hex(B.rock), hex(B.forest), 0.55);
+    if (night) base = mix(base, shade, 0.55);
+    let lit = mix(base, light, night ? 0.1 : 0.26), sh = mix(base, shade, night ? 0.3 : 0.42);
+    lit = mix(lit, haze, L.haze); sh = mix(sh, haze, L.haze * 0.9);
+    const o = { lit, sh, litLow: mix(lit, haze, Math.min(1, 0.32 + L.haze * 0.4)), low: mix(sh, haze, Math.min(1, 0.32 + L.haze * 0.4)) };
+    if (style === 'wood') { for (const k in o) o[k] = mix(o[k], k.startsWith('lit') ? PAPER : INDIGO, 0.16); }
+    return o;
+  });
+  const hh = prep.layers[prep.peak].haze;
+  const p = {
+    T, night, haze, light, shade, layers, sunSide: T.sunSide,
+    top: hex(T.top), mid: hex(T.mid), low: hex(T.low), water: hex(T.water), bird: hex(T.bird),
+    cloud: T.cloud.map(hex), snowLit: mix(hex(T.snowLit), haze, hh * 0.6), snowSh: mix(hex(T.snowShade), haze, hh * 0.6),
+  };
+  if (style === 'wood') {
+    p.top = mix(p.top, INDIGO, 0.25); p.mid = mix(p.mid, PAPER, 0.18); p.low = mix(p.low, PAPER, 0.35);
+    p.snowLit = mix(p.snowLit, PAPER, 0.4); p.cloud = p.cloud.map(c => mix(c, PAPER, 0.45));
+  }
+  return p;
+}
+
+// ---------- scene geometry (style independent) ----------
+function facets(r, seed, minProm) {
+  const n = r.length, s = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let a = 0, c = 0; for (let k = -3; k <= 3; k++) { const j = i + k; if (j >= 0 && j < n) { a += r[j]; c++; } } s[i] = a / c; }
+  let peaks = [];
+  for (let i = 1; i < n - 1; i++) {
+    if (!(s[i] <= s[i - 1] && s[i] < s[i + 1])) continue;
+    let L = 0, R = 0, lb = false, rb = false;
+    for (let j = i - 1; j >= 0; j--) { if (s[j] < s[i]) { lb = true; break; } L = Math.max(L, s[j] - s[i]); }
+    for (let j = i + 1; j < n; j++) { if (s[j] < s[i]) { rb = true; break; } R = Math.max(R, s[j] - s[i]); }
+    const prom = lb && rb ? Math.min(L, R) : lb ? L : rb ? R : Math.max(L, R);
+    if (prom >= minProm) peaks.push(i);
+  }
+  const merged = [];
+  for (const p of peaks) { const k = merged.length - 1; if (k >= 0 && p - merged[k] < 10) { if (s[p] < s[merged[k]]) merged[k] = p; } else merged.push(p); }
+  peaks = merged;
+  const R_ = rng(seed), nz = noise1(seed + 11);
+  const valleys = [];
+  for (let k = 0; k < peaks.length - 1; k++) { let vi = peaks[k], vm = -1; for (let j = peaks[k]; j <= peaks[k + 1]; j++) if (s[j] > vm) { vm = s[j]; vi = j; } valleys.push(vi); }
+  const walk = (x0, y0, slant, wig, ph) => { const pts = []; let x = x0; for (let y = y0; y <= H0 + 6; y += 6) { pts.push(x); x += slant * 6 + (nz(ph + y * 0.02) - 0.5) * wig; } return { y0, pts }; };
+  const polys = [];
+  for (let k = 0; k < peaks.length; k++) {
+    const p = peaks[k], vl = k > 0 ? valleys[k - 1] : 0, vr = k < valleys.length ? valleys[k] : n - 1;
+    const slant = 0.45 * ((vr - p) - (p - vl)) / Math.max(1, vr - vl) + (R_() - 0.5) * 0.35;
+    if (k > 0) polys.push(walk(valleys[k - 1] * 4, s[valleys[k - 1]], 0, 2.5, 50 + k * 13));
+    polys.push(walk(p * 4, s[p], slant, 8, k * 17));
+  }
+  const at = (pl, y) => { if (y <= pl.y0) return pl.pts[0]; const f = (y - pl.y0) / 6, i = Math.floor(f); if (i >= pl.pts.length - 1) return pl.pts[pl.pts.length - 1]; return pl.pts[i] + (pl.pts[i + 1] - pl.pts[i]) * (f - i); };
+  const rows = [];
+  for (let y = 0; y <= H0; y += 3) { const b = [-2]; for (const pl of polys) b.push(Math.max(b[b.length - 1], at(pl, y))); b.push(1602); rows.push(b); }
+  return { rows, slants: polys.filter((_, i) => i % 2 === 0) };
+}
+function faceAt(fac, x, y) { const b = fac.rows[Math.max(0, Math.min(fac.rows.length - 1, Math.round(y / 3)))]; let j = 0; while (j < b.length - 1 && x >= b[j + 1]) j++; return j & 1; }
+function shadePolys(fac, sunSide) {
+  const want = sunSide < 0 ? 1 : 0, out = [], rows = fac.rows, nb = rows[0].length;
+  for (let j = 0; j < nb - 1; j++) {
+    if ((j & 1) !== want) continue;
+    const poly = [];
+    for (let i = 0; i < rows.length; i++) poly.push([rows[i][j], i * 3]);
+    for (let i = rows.length - 1; i >= 0; i--) poly.push([rows[i][j + 1], i * 3]);
+    out.push(poly);
+  }
+  return out;
+}
+const PREP = {};
+function prepare(id) {
+  if (PREP[id]) return PREP[id];
+  const d = DATA[id], n = d.ridges.length;
+  const smooth = (r, rad) => r.map((_, i) => { let a = 0, c = 0; for (let k = -rad; k <= rad; k++) { const j = i + k; if (j >= 0 && j < r.length) { a += r[j]; c++; } } return a / c; });
+  const layers = d.ridges.map((r0, i) => {
+    const kind = i === d.peak ? 'hero' : i > d.peak ? 'near' : i === d.peak - 1 ? 'mid' : 'far';
+    const r = kind === 'near' ? smooth(r0, 6) : r0;
+    const km = (d.km[i][0] + d.km[i][1]) / 2;
+    const haze = kind === 'near' ? Math.min(0.06, km / 40) : Math.min(0.82, 1 - Math.exp(-km / 26));
+    return { r, kind, haze, top: Math.min(...r), fac: facets(r, 101 + i * 37 + id.length * 13, kind === 'hero' ? 14 : kind === 'near' ? 1e9 : 9) };
+  });
+  return (PREP[id] = { id, layers, peak: d.peak, snow: d.snow, water: d.water, summit: d.summit, trail: d.trail, biome: d.biome, hz: d.hz, n });
+}
+function hikerAt(trail, p) {
+  for (let i = 1; i < trail.length; i++) {
+    if (trail[i][3] >= p) { const a = trail[i - 1], b = trail[i], f = (p - a[3]) / Math.max(1e-6, b[3] - a[3]); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, i]; }
+  }
+  const l = trail[trail.length - 1]; return [l[0], l[1], trail.length - 1];
+}
+
+// Snow cap from a per-peak snowline: deeper on gentle, high ground, thin on steep
+// faces, with low-frequency variation and a few short gullies (concept only).
+const SNOWFRAC = { matterhorn: 0.36, rainier: 0.56, kilimanjaro: 0.2, fuji: 0 };
+function snowLower(prep, L, x, nz) {
+  const f = SNOWFRAC[prep.id] || 0; if (!f) return -1;
+  const top = prep.summit[1], line = top + f * (prep.hz - top), yr = ridgeY(L.r, x);
+  if (yr >= line) return -1;
+  const slope = Math.abs(ridgeY(L.r, x + 8) - ridgeY(L.r, x - 8)) / 16, steep = Math.min(1, slope / 1.5);
+  let depth = (line - yr) * (0.35 + 0.5 * nz(x * 0.012) + 0.4 * nz(x * 0.045 + 20)) * (1 - 0.6 * steep);
+  const g = nz(x * 0.05 + 50); if (g > 0.7) depth += Math.min(34, (g - 0.7) * 160) * steep;
+  return depth > 2 ? yr + depth : -1;
+}
+
+// shared moving things, in frame units (1600 x 900), so every style moves in step
+function makeMovers(prep, seed) {
+  const r = rng(seed);
+  const top = Math.min(...prep.layers[prep.peak].r);
+  const horizon = Math.min(prep.hz, ...prep.layers.slice(0, prep.peak).map(L => L.top + 120));
+  const clouds = [];
+  for (let i = 0; i < 3; i++) clouds.push({ band: 'back', kind: 'cumulus', x: (i / 3 + r() * 0.2) * W0, y: 30 + r() * Math.max(50, top - 170), w: 170 + r() * 190, h: 62 + r() * 40, v: 5 + r() * 5 });
+  for (let i = 0; i < 3; i++) clouds.push({ band: 'mid', kind: 'stratus', x: (i / 3 + r() * 0.25) * W0, y: top + 90 + r() * Math.max(40, horizon - top - 120), w: 220 + r() * 260, h: 12 + r() * 10, v: 10 + r() * 8 });
+  const stars = Array.from({ length: 90 }, () => ({ x: r() * W0, y: r() * Math.min(520, horizon), b: r(), ph: r() * 6.28, sp: 0.6 + r() * 1.6 }));
+  return { clouds, stars };
+}
+function birdsAt(t) {
+  const cycle = 28, ph = (t % cycle) / cycle, out = [];
+  const x0 = ((ph * (W0 + 160) + 520) % (W0 + 160)) - 80, dir = 1;
+  const base = [[0, 0], [-26, 12], [-44, -6], [-60, 18], [-74, 4]];
+  base.forEach(([dx, dy], i) => out.push({ x: x0 + dx * dir, y: 150 + dy + Math.sin(t * 1.3 + i) * 5, f: (t * 7 + i * 1.7) % 4 }));
+  return out;
+}
+function plumeAt(t, summit) {
+  const out = [];
+  for (let i = 0; i < 26; i++) {
+    const age = ((t * 0.9 + i * 0.137) % 3.2) / 3.2;
+    const j = Math.sin(i * 12.9898) * 0.5 + 0.5;
+    out.push({ x: summit[0] + 6 + age * 120, y: summit[1] + 4 - age * 10 + (j - 0.5) * 16 * age, a: (1 - age) * 0.8 });
+  }
+  return out;
+}
+const progressAt = t => (t / 75) % 1;
+
+// ================= pixel renderer =================
+class PixelRenderer {
+  constructor(cv, o) { Object.assign(this, o); this.cv = cv; cv.width = this.W; cv.height = this.H; cv.classList.add('px'); this.ctx = cv.getContext('2d'); this.ctx.imageSmoothingEnabled = false; this.upper = canvas(this.W, this.H); }
+  setScene(prep, pal) {
+    const { W, H } = this; this.prep = prep; this.pal = pal; this.sx = W0 / W; this.sy = H0 / H;
+    this.movers = makeMovers(prep, 5);
+    this.sky = this.paintSky();
+    const far = canvas(W, H), front = canvas(W, H);
+    prep.layers.forEach((L, i) => (i < prep.peak ? far : front).getContext('2d').drawImage(this.paintLayer(L, i), 0, 0));
+    this.far = far; this.front = front;
+    const cr = rng(19);
+    this.cloudSprites = this.movers.clouds.map(c => this.cloudSprite(cr, Math.round(c.w / this.sx), Math.max(2, Math.round(c.h / this.sy)), c.kind));
+    const gr = rng(23); this.reeds = [];
+    const n = this.detail ? 26 : 12;
+    for (let i = 0; i < n; i++) {
+      const edge = prep.water ? (i < n / 2 ? gr() * W * 0.16 : W - gr() * W * 0.16) : gr() * W;
+      this.reeds.push({ x: Math.round(edge), h: Math.round((this.detail ? 4 : 2) + gr() * (this.detail ? 9 : 4)), ph: gr() * 6 });
+    }
+  }
+  paintSky() {
+    const { W, H, pal, prep } = this, img = new ImageData(W, H), d = img.data;
+    const hz = prep.hz / this.sy, N = this.detail ? 12 : 9, bands = [];
+    for (let k = 0; k < N; k++) { const f = k / (N - 1); bands.push(f < 0.55 ? mix(pal.top, pal.mid, f / 0.55) : mix(pal.mid, pal.low, (f - 0.55) / 0.45)); }
+    for (let y = 0; y < H; y++) {
+      const v = Math.min(1, y / hz) * (N - 1), k = Math.floor(v), fr = v - k;
+      for (let x = 0; x < W; x++) {
+        let kk = k;
+        if (k < N - 1 && (this.dither ? fr > BAYER[y & 3][x & 3] : fr > 0.5)) kk = k + 1;
+        const c = bands[kk], o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+      }
+    }
+    const orb = pal.T.orb, cx = orb.x * W, cy = orb.y * H, rr = orb.r * W / 320, oc = hex(orb.c);
+    for (let y = Math.max(0, Math.floor(cy - rr * 3)); y < Math.min(H, cy + rr * 3); y++) for (let x = Math.max(0, Math.floor(cx - rr * 3)); x < Math.min(W, cx + rr * 3); x++) {
+      const dd = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); let a = 0;
+      if (dd <= rr) a = 1;
+      else if (dd <= rr * 1.7) a = this.dither ? (BAYER[y & 3][x & 3] < 0.5 ? 0.5 : 0.22) : 0.3;
+      else if (dd <= rr * 2.7 && this.dither) a = BAYER[y & 3][x & 3] < 0.25 ? 0.25 : 0;
+      if (orb.moon && dd <= rr && Math.hypot(x + 0.5 - cx - rr * 0.45, y + 0.5 - cy + rr * 0.2) < rr * 0.85) a = 0;
+      if (a) { const o = (y * W + x) * 4; for (let q = 0; q < 3; q++) d[o + q] += (oc[q] - d[o + q]) * a; }
+    }
+    const c = canvas(W, H); c.getContext('2d').putImageData(img, 0, 0); return c;
+  }
+  paintLayer(L, li) {
+    const { W, H, sx, sy, pal, prep } = this, img = new ImageData(W, H), d = img.data, P = pal.layers[li];
+    const hero = li === prep.peak, nz = noise1(77 + li), nz2 = noise1(91 + li);
+    const ridge = new Float32Array(W);
+    for (let x = 0; x < W; x++) ridge[x] = ridgeY(L.r, (x + 0.5) * sx) / sy;
+    for (let x = 0; x < W; x++) {
+      const yr = ridge[x], fx = (x + 0.5) * sx;
+      let sl = -1;
+      if (hero) { const v = snowLower(prep, L, fx, nz); if (v > 0) sl = v / sy; }
+      for (let y = Math.max(0, Math.ceil(yr - 0.5)); y < H; y++) {
+        const fy = (y + 0.5) * sy, lit = (faceAt(L.fac, fx, fy) === 0) === (pal.sunSide < 0);
+        const depth = Math.min(1, (y - yr) / (H * 0.5));
+        let c;
+        if (sl > 0 && y <= sl) {
+          c = lit ? pal.snowLit : pal.snowSh;
+          if (this.dither && y > sl - 1.5 && BAYER[y & 3][x & 3] > 0.5) c = lit ? P.lit : P.sh;
+        } else {
+          const a = lit ? P.lit : P.sh, b = lit ? P.litLow : P.low;
+          if (this.dither) { const v = depth * 2.2, k = Math.min(2, Math.floor(v)); c = mix(a, b, Math.min(1, (k + ((v - k) > BAYER[y & 3][x & 3] ? 1 : 0)) / 2) * 0.85); }
+          else c = depth < 0.5 ? a : mix(a, b, 0.6);
+          if (this.detail && lit && y - yr < 1.2 && L.kind !== 'near') c = mix(c, pal.light, 0.45);
+          if (this.detail && hero && !lit && ((fx * 0.42 + fy + nz(x * 0.07) * 30) % 26) < 1.6 && BAYER[y & 3][x & 3] < 0.6) c = mix(c, [0, 0, 0], 0.18);
+        }
+        const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+      }
+    }
+    if (L.kind === 'near' || (L.kind === 'mid' && prep.biome !== 'glacier' && this.detail)) this.paintTrees(d, ridge, P, li, L.kind === 'mid');
+    const c = canvas(W, H); c.getContext('2d').putImageData(img, 0, 0); return c;
+  }
+  paintTrees(d, ridge, P, li, small) {
+    const { W, H, pal } = this, r = rng(900 + li);
+    const dark = mix(P.sh, [6, 12, 10], 0.25), lit = mix(P.lit, pal.light, 0.12);
+    const step = this.detail ? 2 : 3;
+    for (let x = 1; x < W - 1; x += step + (r() < 0.35 ? 1 : 0)) {
+      if (r() < (small ? 0.45 : 0.12)) continue;
+      const h = small ? 2 + Math.floor(r() * 2) : this.detail ? 3 + Math.floor(r() * 6) : 2 + Math.floor(r() * 3);
+      const base = Math.round(ridge[x]) + 1 + Math.floor(r() * 2);
+      for (let k = 0; k < h; k++) {
+        const y = base - h + k; if (y < 0 || y >= H) continue;
+        const half = Math.max(0, Math.floor(k * 0.5) - (this.detail && k % 3 === 0 && k > 1 ? 1 : 0));
+        for (let dx = -half; dx <= half; dx++) {
+          const xx = x + dx; if (xx < 0 || xx >= W) continue;
+          const c = half > 0 && dx === (pal.sunSide < 0 ? -half : half) ? lit : dark, o = (y * W + xx) * 4;
+          d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+        }
+      }
+    }
+    if (small || !this.detail) return;
+    const deep = mix(dark, [0, 0, 0], 0.2);
+    for (let i = 0; i < W * 1.4; i++) {
+      const x = Math.floor(r() * W), h = 3 + Math.floor(r() * 3), base = Math.round(ridge[x] + 4 + Math.pow(r(), 1.5) * H * 0.4);
+      for (let k = 0; k < h; k++) {
+        const y = base - h + k; if (y < 0 || y >= H || y < ridge[x] + 2) continue;
+        const half = Math.floor(k * 0.5);
+        for (let dx = -half; dx <= half; dx++) { const xx = x + dx; if (xx < 0 || xx >= W) continue; const c = (i & 1) ? dark : deep, o = (y * W + xx) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
+      }
+    }
+  }
+  cloudSprite(r, w, h, kind) {
+    const cv = canvas(w, h), g = cv.getContext('2d'), img = g.createImageData(w, h), d = img.data, pal = this.pal, sun = pal.sunSide < 0 ? 1 : -1;
+    const put = (x, y, c) => { const o = (y * w + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; };
+    if (kind === 'stratus') {
+      for (let y = 0; y < h; y++) {
+        const f = 1 - Math.abs((y + 0.5) / h - 0.62) * 1.5, half = Math.max(2, Math.round(w * 0.5 * Math.max(0.2, f)));
+        const cx = Math.round(w / 2 + (r() - 0.5) * w * 0.14);
+        for (let x = Math.max(0, cx - half); x < Math.min(w, cx + half); x++) put(x, y, y < h * 0.45 ? pal.cloud[0] : pal.cloud[1]);
+      }
+      g.putImageData(img, 0, 0); return cv;
+    }
+    const circles = [], n = 6 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) { const u = (i + 0.5 + (r() - 0.5) * 0.6) / n, cr = h * (0.2 + 0.34 * Math.sin(Math.PI * u)) * (0.88 + r() * 0.26); circles.push([u * w, h - cr * 0.6, cr]); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v = 9;
+      for (const [cx, cy, cr] of circles) { const nx = (x + 0.5 - cx) / cr, ny = (y + 0.5 - cy) / cr; if (nx * nx + ny * ny <= 1) v = Math.min(v, ny * 0.85 + nx * 0.4 * sun); }
+      if (v === 9) continue;
+      const th = this.dither ? (BAYER[y & 3][x & 3] - 0.5) * 0.2 : 0;
+      put(x, y, v + th < -0.3 ? pal.cloud[0] : v + th < 0.32 ? pal.cloud[1] : pal.cloud[2]);
+    }
+    g.putImageData(img, 0, 0); return cv;
+  }
+  frame(t) {
+    const { ctx, W, H, sx, sy, pal, prep } = this, u = this.upper.getContext('2d');
+    u.imageSmoothingEnabled = false;
+    u.drawImage(this.sky, 0, 0);
+    const dark = pal.T.stars;
+    if (motion.stars && dark > 0) {
+      for (const s of this.movers.stars) {
+        const tw = Math.sin(t * s.sp + s.ph) > 0.55 ? 1 : 0.45;
+        u.fillStyle = css([255, 248, 230], dark * tw * (0.35 + s.b * 0.65));
+        u.fillRect(Math.round(s.x / sx), Math.round(s.y / sy), 1, 1);
+      }
+      const ph = (t % 9) / 0.7;
+      if (ph < 1 && dark > 0.5) for (let k = 0; k < 5; k++) { u.fillStyle = css([255, 255, 240], (1 - k / 5) * (1 - ph)); u.fillRect(Math.round(W * 0.25 + ph * 40 - k), Math.round(H * 0.12 + ph * 14 - k * 0.35), 1, 1); }
+    }
+    const drawClouds = band => {
+      if (!motion.clouds && t > 0.1) { /* parked clouds stay still */ }
+      this.movers.clouds.forEach((c, i) => {
+        if (c.band !== band) return;
+        const spr = this.cloudSprites[i], span = W + spr.width;
+        const x = ((Math.round((c.x + (motion.clouds ? t * c.v : 0)) / sx) % span) + span) % span - spr.width;
+        u.drawImage(spr, x, Math.round(c.y / sy));
+      });
+    };
+    drawClouds('back');
+    u.drawImage(this.far, 0, 0);
+    drawClouds('mid');
+    u.drawImage(this.front, 0, 0);
+    if (motion.plume && SNOWFRAC[prep.id]) for (const q of plumeAt(t, prep.summit)) { u.fillStyle = css(pal.snowLit, q.a * 0.85); u.fillRect(Math.round(q.x / sx), Math.round(q.y / sy), 1, 1); }
+    // trail + hiker
+    const p = progressAt(t), hk = hikerAt(prep.trail, p), tr = prep.trail;
+    for (let i = 0; i < tr.length; i += this.detail ? 2 : 4) {
+      if (!tr[i][2]) continue;
+      u.fillStyle = i <= hk[2] ? css(ACCENT, 0.85) : css(mix(pal.light, pal.haze, 0.3), 0.6);
+      u.fillRect(Math.round(tr[i][0] / sx), Math.round(tr[i][1] / sy), 1, 1);
+    }
+    const hx = Math.round(hk[0] / sx), hy = Math.round(hk[1] / sy);
+    if (pal.night) { u.fillStyle = 'rgba(255,236,170,0.35)'; u.fillRect(hx - 1, hy - 2, 3, 3); }
+    u.fillStyle = css(pal.night ? [255, 240, 190] : ACCENT); u.fillRect(hx, hy - (this.detail ? 2 : 1), 1, this.detail ? 2 : 1);
+    if (motion.birds) for (const b of birdsAt(t)) this.bird(u, Math.round(b.x / sx), Math.round(b.y / sy), Math.floor(b.f));
+    ctx.drawImage(this.upper, 0, 0);
+    // water
+    if (prep.water) {
+      const wy = Math.round(prep.water / sy);
+      for (let y = wy; y < H; y++) {
+        const sy2 = 2 * wy - y - 1; if (sy2 < 0) break;
+        const amp = motion.water ? (this.detail ? Math.sin(y * 1.3 + t * 2.4) * (0.4 + (y - wy) * 0.05) : (Math.sin(y * 1.7 + t * 3) > 0.4 ? 1 : 0)) : 0;
+        ctx.drawImage(this.upper, 0, sy2, W, 1, 0, y, W, 1);
+        if (Math.round(amp)) ctx.drawImage(this.upper, 0, sy2, W, 1, Math.round(amp), y, W, 1);
+      }
+      ctx.fillStyle = css(pal.water, this.detail ? 0.4 : 0.5); ctx.fillRect(0, wy, W, H - wy);
+      ctx.fillStyle = css(mix(pal.low, [255, 255, 255], 0.3), 0.6); ctx.fillRect(0, wy, W, 1);
+      if (motion.water) {
+        const orbX = pal.T.orb.x * W, r = rng(Math.floor(t * 3));
+        for (let k = 0; k < (this.detail ? 14 : 5); k++) {
+          const yy = wy + 2 + Math.floor(r() * (H - wy - 3)), len = 1 + Math.floor(r() * (this.detail ? 5 : 3));
+          const xx = Math.round(orbX + (r() - 0.5) * W * 0.25);
+          ctx.fillStyle = css(mix(hex(pal.T.orb.c), pal.low, 0.2), 0.7); ctx.fillRect(xx, yy, len, 1);
+        }
+      }
+    }
+    // reeds / grass
+    if (motion.grass || t < 0.1) {
+      const col = mix(pal.layers[pal.layers.length - 1].sh, [0, 0, 0], 0.35);
+      ctx.fillStyle = css(col);
+      for (const rd of this.reeds) {
+        for (let k = 0; k < rd.h; k++) {
+          const sway = motion.grass ? Math.round(Math.sin(t * 1.6 + rd.ph) * (k / rd.h) * (this.detail ? 1.6 : 1)) : 0;
+          ctx.fillRect(rd.x + sway, H - 1 - k, 1, 1);
+        }
+        if (this.detail && rd.h > 8) ctx.fillRect(rd.x + (motion.grass ? Math.round(Math.sin(t * 1.6 + rd.ph) * 1.6) : 0), H - rd.h - 1, 1, 2);
+      }
+    }
+  }
+  bird(g, x, y, f) {
+    g.fillStyle = css(this.pal.bird);
+    const frames = this.detail
+      ? [[[-2, -1], [2, -1], [-1, 0], [1, 0], [0, 0]], [[-2, 0], [-1, 0], [1, 0], [2, 0], [0, 0]], [[-1, 0], [1, 0], [0, 0], [-2, 1], [2, 1]], [[-2, 0], [-1, 0], [1, 0], [2, 0], [0, 0]]]
+      : [[[-1, -1], [1, -1], [0, 0]], [[-1, 0], [0, 0], [1, 0]], [[-1, 0], [0, 0], [1, 0]], [[-1, 0], [0, 0], [1, 0]]];
+    for (const [dx, dy] of frames[f]) g.fillRect(x + dx, y + dy, 1, 1);
+  }
+}
+
+// ================= vector renderer (faceted poster and woodblock) =================
+class VectorRenderer {
+  constructor(cv, o) { Object.assign(this, o); this.cv = cv; this.ctx = cv.getContext('2d'); }
+  size() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(this.cv.clientWidth * dpr), h = Math.round(w * 9 / 16);
+    if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; }
+    this.dpr = dpr; this.k = w / W0; this.w = w; this.h = h;
+  }
+  setScene(prep, pal) {
+    this.size(); this.prep = prep; this.pal = pal; this.movers = makeMovers(prep, 5);
+    const { w, h } = this; const wood = this.style === 'wood';
+    this.sky = canvas(w, h); this.paintSky(this.sky.getContext('2d'));
+    this.far = canvas(w, h); this.front = canvas(w, h);
+    prep.layers.forEach((L, i) => this.paintLayer((i < prep.peak ? this.far : this.front).getContext('2d'), L, i));
+    this.upper = canvas(w, h);
+    const cr = rng(19);
+    this.cloudSprites = this.movers.clouds.map(c => wood ? this.bandSprite(cr, c.w * this.k * 1.3, Math.max(10, Math.min(c.h, 30)) * this.k * 0.8) : this.cloudSprite(cr, c.w * this.k, c.h * this.k, c.kind));
+    if (wood) this.grain = this.paintGrain();
+  }
+  paintSky(g) {
+    const { w, h, pal, prep, k } = this, hz = prep.hz * k;
+    if (this.style === 'wood') {
+      const steps = 7;
+      for (let i = 0; i < steps; i++) { const f = i / (steps - 1); g.fillStyle = css(f < 0.5 ? mix(pal.top, pal.mid, f / 0.5) : mix(pal.mid, pal.low, (f - 0.5) / 0.5)); g.fillRect(0, (i / steps) * hz, w, hz / steps + 1); }
+      g.fillStyle = css(pal.low); g.fillRect(0, hz, w, h - hz);
+      g.fillStyle = css(mix(pal.top, INDIGO, 0.35)); g.fillRect(0, 0, w, h * 0.045);
+    } else {
+      const gr = g.createLinearGradient(0, 0, 0, hz);
+      gr.addColorStop(0, css(pal.top)); gr.addColorStop(0.55, css(pal.mid)); gr.addColorStop(1, css(pal.low));
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+    const orb = pal.T.orb, cx = orb.x * w, cy = orb.y * h, r = orb.r * w / 320;
+    if (this.style !== 'wood') for (const [m, a] of [[2.6, 0.12], [1.75, 0.2]]) { g.fillStyle = css(hex(orb.c), a); g.beginPath(); g.arc(cx, cy, r * m, 0, 7); g.fill(); }
+    g.fillStyle = this.style === 'wood' && !orb.moon && timeKey !== 'day' ? '#e0563a' : orb.c;
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    if (orb.moon) { g.fillStyle = css(pal.top); g.beginPath(); g.arc(cx + r * 0.45, cy - r * 0.2, r * 0.85, 0, 7); g.fill(); }
+  }
+  silhouette(g, r) { const k = this.k; g.beginPath(); g.moveTo(-2, this.h + 2); for (let i = 0; i < r.length; i++) g.lineTo(i * 4 * k, r[i] * k); g.lineTo(this.w + 2, this.h + 2); g.closePath(); }
+  poly(g, pts) { const k = this.k; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k)); g.closePath(); }
+  paintLayer(g, L, li) {
+    const { k, pal, prep, w, h } = this, P = pal.layers[li], wood = this.style === 'wood', hero = li === prep.peak;
+    g.save(); this.silhouette(g, L.r); g.clip();
+    const top = L.top * k;
+    if (wood) { g.fillStyle = css(P.lit); g.fillRect(0, 0, w, h); }
+    else { const gr = g.createLinearGradient(0, top, 0, h); gr.addColorStop(0, css(P.lit)); gr.addColorStop(1, css(P.litLow)); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+    if (wood) g.fillStyle = css(P.sh);
+    else { const gs = g.createLinearGradient(0, top, 0, h); gs.addColorStop(0, css(P.sh)); gs.addColorStop(1, css(P.low)); g.fillStyle = gs; }
+    for (const pts of shadePolys(L.fac, pal.sunSide)) { this.poly(g, pts); g.fill(); }
+    if (hero) this.rockStrokes(g, L, P);
+    if (hero && SNOWFRAC[prep.id]) this.paintSnow(g, L);
+    if (wood && !hero && L.kind !== 'near') { g.fillStyle = css(pal.low, 0.18); for (let y = top + 18 * k; y < h; y += 7 * k) g.fillRect(0, y, w, 1.2 * this.dpr); }
+    if (L.kind === 'near' || (L.kind === 'mid' && prep.biome !== 'glacier')) this.trees(g, L, P, li, L.kind === 'mid');
+    g.restore();
+    if (L.kind !== 'far' || wood) {
+      g.save(); g.beginPath(); for (let i = 0; i < L.r.length; i++) i ? g.lineTo(i * 4 * k, L.r[i] * k) : g.moveTo(0, L.r[0] * k);
+      g.lineJoin = 'round';
+      if (wood) { g.strokeStyle = css(INDIGO, L.kind === 'far' ? 0.25 : L.kind === 'mid' ? 0.55 : 0.85); g.lineWidth = (L.kind === 'far' ? 0.8 : 1.5) * this.dpr; }
+      else { g.strokeStyle = css(mix(P.lit, pal.light, 0.6), 0.55); g.lineWidth = 1.1 * this.dpr; }
+      g.stroke(); g.restore();
+    }
+  }
+  rockStrokes(g, L, P) {
+    const r = rng(333), k = this.k;
+    g.strokeStyle = css(mix(P.sh, [0, 0, 0], 0.2), this.style === 'wood' ? 0.45 : 0.22); g.lineWidth = 0.9 * this.dpr; g.lineCap = 'round';
+    for (let i = 0; i < 70; i++) {
+      const x = 200 + r() * 1200, yr = ridgeY(L.r, x); if (yr > 820) continue;
+      const y = yr + 12 + r() * 230, len = 14 + r() * 40, sl = (r() - 0.5) * 0.9;
+      g.beginPath(); g.moveTo(x * k, y * k); g.lineTo((x + sl * len) * k, (y + len) * k); g.stroke();
+    }
+  }
+  paintSnow(g, L) {
+    const { k, pal, prep } = this, nz = noise1(77 + prep.peak);
+    const s = Array.from({ length: 401 }, (_, i) => snowLower(prep, L, i * 4, nz));
+    const runs = []; let cur = null;
+    for (let i = 0; i < s.length; i++) { if (s[i] > 0) { if (!cur) runs.push(cur = []); cur.push(i); } else cur = null; }
+    const lower = i => s[i];
+    const snowPath = () => { g.beginPath(); for (const run of runs) { run.forEach((i, j) => j ? g.lineTo(i * 4 * k, L.r[i] * k) : g.moveTo(i * 4 * k, L.r[i] * k)); for (let j = run.length - 1; j >= 0; j--) g.lineTo(run[j] * 4 * k, lower(run[j]) * k); g.closePath(); } };
+    g.save(); snowPath(); g.fillStyle = css(pal.snowLit); g.fill(); g.clip();
+    g.fillStyle = css(pal.snowSh); for (const pts of shadePolys(L.fac, pal.sunSide)) { this.poly(g, pts); g.fill(); }
+    g.restore();
+    if (this.style === 'wood') { g.save(); snowPath(); g.strokeStyle = css(INDIGO, 0.5); g.lineWidth = 0.9 * this.dpr; g.stroke(); g.restore(); }
+  }
+  trees(g, L, P, li, small) {
+    const r = rng(700 + li), k = this.k, sun = this.pal.sunSide;
+    const dark = mix(P.sh, [6, 12, 10], this.style === 'wood' ? 0.4 : 0.25), lit = mix(P.lit, this.pal.light, 0.1);
+    for (let x = 4; x < W0; x += small ? 7 : 9 + r() * 6) {
+      if (r() < (small ? 0.5 : 0.1)) continue;
+      const th = small ? 6 + r() * 5 : 12 + r() * 20, base = ridgeY(L.r, x) + 3 + r() * 4, hw = th * 0.32;
+      g.fillStyle = css(dark); g.beginPath(); g.moveTo(x * k, (base - th) * k); g.lineTo((x + hw) * k, base * k); g.lineTo((x - hw) * k, base * k); g.closePath(); g.fill();
+      if (!small) { g.fillStyle = css(lit); g.beginPath(); g.moveTo(x * k, (base - th) * k); g.lineTo((x + sun * hw) * k, base * k); g.lineTo(x * k, base * k); g.closePath(); g.fill(); }
+    }
+    if (small) return;
+    const deep = mix(dark, [0, 0, 0], 0.18);
+    for (let i = 0; i < 260; i++) {
+      const x = r() * W0, top = ridgeY(L.r, x), base = top + 14 + Math.pow(r(), 1.5) * 300, th = 9 + r() * 9, hw = th * 0.3;
+      g.fillStyle = css(i & 1 ? dark : deep); g.beginPath(); g.moveTo(x * k, (base - th) * k); g.lineTo((x + hw) * k, base * k); g.lineTo((x - hw) * k, base * k); g.closePath(); g.fill();
+    }
+  }
+  cloudSprite(r, w, h, kind) {
+    const cv = canvas(Math.ceil(w), Math.ceil(h)), g = cv.getContext('2d'), pal = this.pal, sd = pal.sunSide;
+    if (kind === 'stratus') {
+      const lens = () => { g.beginPath(); g.moveTo(0, h); g.bezierCurveTo(w * 0.18, h * 0.15, w * 0.72, -h * 0.05, w, h); g.closePath(); };
+      lens(); g.fillStyle = css(pal.cloud[1]); g.fill();
+      g.save(); lens(); g.clip(); g.fillStyle = css(pal.cloud[0]); g.fillRect(0, 0, w, h * 0.5); g.restore();
+      return cv;
+    }
+    const circles = [], n = 6 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) { const u = (i + 0.5 + (r() - 0.5) * 0.6) / n, cr = h * (0.2 + 0.34 * Math.sin(Math.PI * u)) * (0.88 + r() * 0.26); circles.push([u * w, h - cr * 0.6, cr]); }
+    const union = () => { g.beginPath(); for (const [cx, cy, cr] of circles) { g.moveTo(cx + cr, cy); g.arc(cx, cy, cr, 0, 7); } };
+    union(); g.fillStyle = css(pal.cloud[2]); g.fill();
+    g.save(); union(); g.clip();
+    for (const [tone, up, side, scale] of [[1, 0.14, 0.1, 0.94], [0, 0.34, 0.22, 0.72]]) {
+      g.fillStyle = css(pal.cloud[tone]); g.beginPath();
+      for (const [cx, cy, cr] of circles) { const x = cx + sd * side * cr, y = cy - up * cr; g.moveTo(x + cr * scale, y); g.arc(x, y, cr * scale, 0, 7); }
+      g.fill();
+    }
+    g.restore();
+    return cv;
+  }
+  bandSprite(r, w, h) {
+    const cv = canvas(Math.ceil(w) + 4, Math.ceil(h) + 4), g = cv.getContext('2d'), pal = this.pal, lw = 0.9 * this.dpr;
+    g.translate(2, 2);
+    const bumps = 4 + Math.floor(r() * 4), bw = (w - h) / bumps;
+    g.beginPath(); g.moveTo(h / 2, h);
+    g.arc(h / 2, h / 2, h / 2, Math.PI / 2, Math.PI * 1.5);
+    for (let i = 0; i < bumps; i++) { const x0 = h / 2 + i * bw; g.quadraticCurveTo(x0 + bw / 2, -h * (0.15 + r() * 0.35), x0 + bw, 0); }
+    g.arc(w - h / 2, h / 2, h / 2, -Math.PI / 2, Math.PI / 2); g.closePath();
+    g.fillStyle = css(pal.cloud[0]); g.fill(); g.strokeStyle = css(INDIGO, 0.55); g.lineWidth = lw; g.stroke();
+    g.beginPath(); g.moveTo(h * 0.7, h * 0.62); g.lineTo(w - h * 0.7, h * 0.62); g.strokeStyle = css(pal.cloud[2], 0.8); g.stroke();
+    return cv;
+  }
+  paintGrain() {
+    const c = canvas(this.w, this.h), g = c.getContext('2d'), img = g.createImageData(this.w, this.h), d = img.data, r = rng(5);
+    for (let i = 0; i < d.length; i += 4) { const v = r(); if (v < 0.12) { d[i] = 70; d[i + 1] = 55; d[i + 2] = 35; d[i + 3] = 22; } else if (v > 0.985) { d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = 30; } }
+    g.putImageData(img, 0, 0); return c;
+  }
+  frame(t) {
+    const { ctx, w, h, k, pal, prep, dpr } = this, u = this.upper.getContext('2d'), wood = this.style === 'wood';
+    u.drawImage(this.sky, 0, 0);
+    const dark = pal.T.stars;
+    if (motion.stars && dark > 0) {
+      for (const s of this.movers.stars) { const tw = 0.55 + 0.45 * Math.sin(t * s.sp + s.ph); u.fillStyle = css([255, 248, 230], dark * tw * (0.3 + s.b * 0.7)); u.fillRect(s.x * k, s.y * k, (s.b > 0.85 ? 2 : 1.2) * dpr, (s.b > 0.85 ? 2 : 1.2) * dpr); }
+      const ph = (t % 9) / 0.8;
+      if (ph < 1 && dark > 0.5) { u.strokeStyle = css([255, 255, 240], 1 - ph); u.lineWidth = 1.2 * dpr; u.beginPath(); u.moveTo((400 + ph * 160) * k, (110 + ph * 55) * k); u.lineTo((400 + ph * 160 - 40) * k, (110 + ph * 55 - 14) * k); u.stroke(); }
+    }
+    const drawClouds = band => this.movers.clouds.forEach((c, i) => {
+      if (c.band !== band) return;
+      const spr = this.cloudSprites[i], span = w + spr.width;
+      const x = (((c.x * k + (motion.clouds ? t * c.v * k : 0)) % span) + span) % span - spr.width;
+      u.drawImage(spr, x, c.y * k);
+    });
+    drawClouds('back'); u.drawImage(this.far, 0, 0); drawClouds('mid'); u.drawImage(this.front, 0, 0);
+    if (motion.plume && SNOWFRAC[prep.id]) for (const q of plumeAt(t, prep.summit)) { u.fillStyle = css(pal.snowLit, q.a * 0.7); u.fillRect(q.x * k, q.y * k, 2 * dpr, 1.2 * dpr); }
+    const p = progressAt(t), hk = hikerAt(prep.trail, p), tr = prep.trail;
+    const seg = (from, to, color, width, dash) => {
+      u.save(); u.strokeStyle = color; u.lineWidth = width; u.setLineDash(dash || []); u.lineCap = 'round'; u.lineJoin = 'round'; u.beginPath();
+      let pen = false;
+      for (let i = from; i <= to && i < tr.length; i++) { if (!tr[i][2]) { pen = false; continue; } if (pen) u.lineTo(tr[i][0] * k, tr[i][1] * k); else { u.moveTo(tr[i][0] * k, tr[i][1] * k); pen = true; } }
+      u.stroke(); u.restore();
+    };
+    seg(0, tr.length - 1, css(mix(pal.light, pal.haze, 0.25), 0.7), 1.2 * dpr, [2 * dpr, 3 * dpr]);
+    seg(0, hk[2] - 1, wood ? '#c8402f' : css(ACCENT), (wood ? 1.4 : 1.8) * dpr);
+    const hx = hk[0] * k, hy = hk[1] * k, ring = (t % 2) / 2;
+    if (!wood) { u.strokeStyle = css(ACCENT, 0.7 * (1 - ring)); u.lineWidth = 1.2 * dpr; u.beginPath(); u.arc(hx, hy, (3 + ring * 9) * dpr, 0, 7); u.stroke(); }
+    if (pal.night) { u.fillStyle = 'rgba(255,236,170,0.28)'; u.beginPath(); u.arc(hx, hy, 5 * dpr, 0, 7); u.fill(); }
+    u.fillStyle = pal.night ? '#fff0be' : wood ? '#c8402f' : css(ACCENT); u.beginPath(); u.arc(hx, hy, 2.6 * dpr, 0, 7); u.fill();
+    if (motion.birds) {
+      u.strokeStyle = css(pal.bird); u.lineWidth = (wood ? 1.5 : 1.3) * dpr; u.lineCap = 'round';
+      for (const b of birdsAt(t)) { const a = Math.sin(b.f / 4 * Math.PI * 2) * 4 + 1, bx = b.x * k, by = b.y * k, s = 5 * dpr; u.beginPath(); u.moveTo(bx - s, by - a * dpr * 0.6); u.quadraticCurveTo(bx - s * 0.45, by - a * dpr * 0.9, bx, by); u.quadraticCurveTo(bx + s * 0.45, by - a * dpr * 0.9, bx + s, by - a * dpr * 0.6); u.stroke(); }
+    }
+    ctx.drawImage(this.upper, 0, 0);
+    if (prep.water) {
+      const wy = Math.round(prep.water * k), step = Math.max(2, Math.round(2 * dpr));
+      for (let y = wy; y < h; y += step) {
+        const sy2 = 2 * wy - y - step; if (sy2 < 0) break;
+        const off = motion.water ? Math.sin(y * 0.09 / dpr + t * 1.8) * (1 + (y - wy) * 0.025) * dpr : 0;
+        ctx.drawImage(this.upper, 0, sy2, w, step, off, y, w, step);
+      }
+      ctx.fillStyle = css(pal.water, wood ? 0.55 : 0.42); ctx.fillRect(0, wy, w, h - wy);
+      ctx.fillStyle = css(mix(pal.low, [255, 255, 255], 0.35), 0.7); ctx.fillRect(0, wy, w, 1 * dpr);
+      if (wood) {
+        ctx.strokeStyle = css(PAPER, 0.45); ctx.lineWidth = 0.9 * dpr;
+        for (let y = wy + 8 * dpr, i = 0; y < h; y += 9 * dpr, i++) { ctx.beginPath(); for (let x = 0; x <= w; x += 6 * dpr) { const yy = y + Math.sin(x * 0.02 / dpr + i + (motion.water ? t * 0.8 : 0)) * 2 * dpr; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke(); }
+      } else if (motion.water) {
+        const r = rng(Math.floor(t * 2)), ox = pal.T.orb.x * w;
+        ctx.fillStyle = css(mix(hex(pal.T.orb.c), pal.low, 0.2), 0.65);
+        for (let i = 0; i < 16; i++) { const yy = wy + 3 * dpr + r() * (h - wy - 6 * dpr), len = (6 + r() * 26) * dpr; ctx.fillRect(ox + (r() - 0.5) * w * 0.3, yy, len, 1.1 * dpr); }
+      }
+    }
+    if (motion.grass || t < 0.1) {
+      const col = mix(pal.layers[pal.layers.length - 1].sh, [0, 0, 0], 0.35), r = rng(31);
+      ctx.strokeStyle = css(col); ctx.lineWidth = 1.2 * dpr; ctx.lineCap = 'round';
+      for (let i = 0; i < 34; i++) {
+        const x = prep.water ? (i < 17 ? r() * w * 0.15 : w - r() * w * 0.15) : r() * w, hh = (8 + r() * 26) * dpr, sw = motion.grass ? Math.sin(t * 1.4 + i) * hh * 0.18 : 0;
+        ctx.beginPath(); ctx.moveTo(x, h); ctx.quadraticCurveTo(x, h - hh * 0.6, x + sw, h - hh); ctx.stroke();
+      }
+    }
+    if (wood && this.grain) ctx.drawImage(this.grain, 0, 0);
+  }
+}
+
+// ================= board =================
+const CONCEPTS = [
+  { id: 'pixel', name: 'Pixel · Lakeside', nod: 'Closest to Cast n Chill', make: cv => new PixelRenderer(cv, { W: 320, H: 180, dither: true, detail: true, fps: 12 }),
+    text: 'The real ridgelines drawn at 320 by 180 pixels, with dithered skies, rim-lit rock, snow gullies and pine forests. Clouds are hard-edged sprites, birds flap in three frames, and the lake reflects everything with a pixel shimmer. This is the most detailed and the coziest option.' },
+  { id: 'pixel-min', name: 'Pixel · Postcard', nod: 'Closest to classic 16-colour pixel art', make: cv => new PixelRenderer(cv, { W: 160, H: 90, dither: false, detail: false, fps: 8 }),
+    text: 'The same real shapes at half the resolution, with a small flat palette and no dithering. It reads at a glance in the small toolbar popup and stays very calm. It is also the cheapest to animate.' },
+  { id: 'poster', name: 'Faceted · Poster', nod: 'Closest to national-park travel posters', make: cv => new VectorRenderer(cv, { style: 'flat', fps: 30 }),
+    text: 'Crisp vector shapes with no blur anywhere. Each ridge splits into a lit face and a shadow face along its arêtes, snow ends in sharp gullies, and conifers line the near shore. It is the closest to the current app, only much cleaner.' },
+  { id: 'wood', name: 'Woodblock', nod: 'Closest to shin-hanga prints (Kawase Hasui)', make: cv => new VectorRenderer(cv, { style: 'wood', fps: 24 }),
+    text: 'Flat inks, outlined ridges, stepped skies and long banded clouds on a faint paper grain, like a Japanese mountain print. It suits Fuji especially well. It is the most distinctive option, and the hardest to keep consistent across all eight peaks.' },
+];
+const board = document.getElementById('board'), cards = [];
+for (const c of CONCEPTS) {
+  const el = document.createElement('div'); el.className = 'card';
+  el.innerHTML = `<div class="shot"><canvas></canvas></div><div class="meta"><h3>${c.name}</h3><span class="nod">${c.nod}</span><p>${c.text}</p>` +
+    `<button data-hermes-send="Let's go with the ${c.name} scenery concept for Summit.">Use this style</button></div>`;
+  board.appendChild(el);
+  const cv = el.querySelector('canvas'), card = { el, cv, c, r: c.make(cv), last: 0, visible: true };
+  el.querySelector('.shot').addEventListener('click', () => { el.classList.toggle('big'); requestAnimationFrame(() => { if (card.r.style) refresh(card); draw(card, true); }); });
+  cards.push(card);
+}
+const t0 = performance.now();
+function refresh(card) { const prep = prepare(peakId); card.r.setScene(prep, palette(prep, timeKey, card.r.style || 'pixel')); }
+function draw(card, force) { const now = performance.now(); if (!force && now - card.last < 1000 / card.r.fps) return; card.last = now; card.r.frame(REDUCED ? 30 : (now - t0) / 1000); }
+function refreshAll() { cards.forEach(c => { refresh(c); draw(c, true); }); }
+
+function seg(id, items, get, set) {
+  const box = document.getElementById(id);
+  for (const [k, label] of items) { const b = document.createElement('button'); b.textContent = label; b.dataset.k = k; b.addEventListener('click', () => { set(k); [...box.children].forEach(x => x.setAttribute('aria-pressed', x.dataset.k === get())); refreshAll(); }); box.appendChild(b); }
+  [...box.children].forEach(x => x.setAttribute('aria-pressed', x.dataset.k === get()));
+}
+seg('peaks', PEAKS, () => peakId, k => (peakId = k));
+seg('times', TIMEKEYS, () => timeKey, k => (timeKey = k));
+const mbox = document.getElementById('motion');
+for (const [k, label] of MOTION) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" checked> ${label}`; l.querySelector('input').addEventListener('change', e => { motion[k] = e.target.checked; cards.forEach(c => draw(c, true)); }); mbox.appendChild(l); }
+
+const io = new IntersectionObserver(es => es.forEach(e => { const c = cards.find(x => x.el === e.target); if (c) c.visible = e.isIntersecting; }));
+cards.forEach(c => io.observe(c.el));
+let rz = null;
+new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => cards.forEach(c => { if (c.r.style) { refresh(c); draw(c, true); } }), 120); }).observe(board);
+
+refreshAll();
+window.__board = { cards: cards.length, ok: true };
+if (!REDUCED) { const loop = () => { cards.forEach(c => c.visible && draw(c)); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+})();
+</script>
+</body>
+</html>
