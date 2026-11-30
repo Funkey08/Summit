@@ -1,6 +1,6 @@
 # XcodeGen spec for the Summit Mac app and its Safari Web Extension.
 # Generate the project after editing this file (or after a new folder appears
-# under assets/):   cd app && xcodegen generate
+# under assets/):   app/generate.sh   (not plain `xcodegen generate`; see the script)
 # The generated app/Summit.xcodeproj is a build artefact of this file.
 name: Summit
 options:

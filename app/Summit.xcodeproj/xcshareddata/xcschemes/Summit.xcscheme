@@ -16,7 +16,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "ABA958FA185265DCF2621F4E"
+               BlueprintIdentifier = "D9201460B3766ABA8EEA09B8"
                BuildableName = "Summit.app"
                BlueprintName = "Summit"
                ReferencedContainer = "container:Summit.xcodeproj">
@@ -30,7 +30,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D5F46808F3DD6C45E40872D0"
+               BlueprintIdentifier = "EB6CDA2DC7E3724C54EF55A9"
                BuildableName = "Summit Extension.appex"
                BlueprintName = "Summit Extension"
                ReferencedContainer = "container:Summit.xcodeproj">
@@ -47,7 +47,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "ABA958FA185265DCF2621F4E"
+            BlueprintIdentifier = "D9201460B3766ABA8EEA09B8"
             BuildableName = "Summit.app"
             BlueprintName = "Summit"
             ReferencedContainer = "container:Summit.xcodeproj">
@@ -70,7 +70,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "ABA958FA185265DCF2621F4E"
+            BlueprintIdentifier = "D9201460B3766ABA8EEA09B8"
             BuildableName = "Summit.app"
             BlueprintName = "Summit"
             ReferencedContainer = "container:Summit.xcodeproj">
@@ -89,7 +89,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "ABA958FA185265DCF2621F4E"
+            BlueprintIdentifier = "D9201460B3766ABA8EEA09B8"
             BuildableName = "Summit.app"
             BlueprintName = "Summit"
             ReferencedContainer = "container:Summit.xcodeproj">

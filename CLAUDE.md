@@ -78,7 +78,7 @@ python3 tools/devserver.py 8766 extension &        # no-cache static server
 
 # generate the Xcode project after editing app/project.yml or adding/removing files
 # (brew install xcodegen; the .xcodeproj is generated, never edit it by hand)
-cd app && xcodegen generate && cd ..
+app/generate.sh      # wraps xcodegen; never run plain `xcodegen generate` (see the script header)
 
 # build the Mac app (ad-hoc signed, runs locally). Default DerivedData only.
 xcodebuild -project app/Summit.xcodeproj -scheme Summit -configuration Debug \
@@ -230,15 +230,19 @@ visual work.
   be added to the extension target in project.yml. `dev/` is deliberately not
   shipped. The app target bundles `extension/data` as `data`, and
   `assets/scenery`, `assets/flags`, `assets/sites` as folder references.
-- New Swift files need `xcodegen generate` before they compile. OneDrive can
-  turn a regenerated project into "Summit 2.xcodeproj" (sync conflict): check
-  `ls app` after generating. If `Summit.xcodeproj` is missing, rename
-  "Summit 2.xcodeproj" back to `Summit.xcodeproj` (do NOT delete the
-  project and regenerate: deleting and recreating the same name is exactly
-  what makes the file provider "bounce" it to "Summit 2"). If Xcode then reports
-  `missingTarget(guid:...)`, run `xcodebuild -resolvePackageDependencies` once.
-  Transient `*.fetch` files
-  from editors are excluded in project.yml; if a build copies one, regenerate.
+- New Swift files need `app/generate.sh` before they compile. It wraps
+  XcodeGen for two reasons. (1) OneDrive "bounces" a project folder that is
+  deleted and recreated under the same name ("Summit 2.xcodeproj"); the script
+  generates a twin and copies files into the existing project in place. If a
+  bounce still happens, rename "Summit 2.xcodeproj" back (never delete and
+  regenerate). (2) XcodeGen adds a plain folder reference to local packages;
+  the Xcode app (not xcodebuild) then refuses to open Packages/SummitKit as a
+  package ("already open as a Folder") and shows "Missing package product
+  'SummitCore'". The script deletes that folder reference. A successful
+  xcodebuild does not prove the Xcode app can open the project: check
+  `log show --last 5m --predicate 'process == "Xcode"' | grep "Failed to load container"`.
+  Transient `*.fetch` files from editors are excluded in project.yml; if a build
+  copies one, regenerate.
 - SwiftUI `Shape`/`Layout` types need `nonisolated` in the app target
   (default MainActor isolation, Swift 6).
 - Snapshot mode uses `NSHostingView.cacheDisplay` in an off-screen window;
