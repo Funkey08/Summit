@@ -6,6 +6,18 @@ Summit's UI-free Swift core (macOS 15+, Swift 6, no dependencies).
   phases of palette.js, noise.js, procedural.js, names.js), the Codable mountain
   schema (`docs/mountain-schema.md`), sessions, the logbook and `MountainLibrary`,
   which loads `extension/data`. No colours: themes turn `SkyState` into colours.
+- **SummitBlocking** (AppKit): `BlockPlan`, `AppBlocker` (hides blocked apps via
+  NSWorkspace, never quits them), `TrailClosedOverlay` (panel mechanics; the app
+  supplies the SwiftUI view), `AppGroups` (verified bundle ids), the `WebBlocker`
+  protocol with `HostsPFWebBlocker` (client of the root helper) and
+  `HelperInstaller` (one admin prompt via AppleScript).
+- **SummitBlockDaemonCore** (Foundation only): everything the root helper does —
+  request validation, the grow-only merge rules, the marked `/etc/hosts` section,
+  the pf anchor and `pf.conf` hook, expiry and the status file. Paths, commands
+  and the clock are injected, so tests never touch the real system.
+- **summit-blockd**: the LaunchDaemon (`--sandbox DIR` for a dry run without root).
+- **summit-blockctl**: a CLI for manual tests; see
+  `Sources/SummitBlocking/MANUAL_TEST.md`.
 
 ## Tests
 
