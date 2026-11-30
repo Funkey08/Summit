@@ -1,0 +1,87 @@
+{
+ "schema": 1,
+ "kinds": {
+  "tree.broadleaf": [
+   {
+    "file": "tree/broadleaf-a.svg",
+    "heightM": 11,
+    "ref": "Zelkova serrata / Prunus, Lake Kawaguchi shore"
+   },
+   {
+    "file": "tree/broadleaf-b.svg",
+    "heightM": 9,
+    "ref": "Acer palmatum (summer), Lake Kawaguchi"
+   },
+   {
+    "file": "tree/broadleaf-c.svg",
+    "heightM": 7,
+    "ref": "Prunus serrulata in leaf, Kawaguchiko north shore"
+   }
+  ],
+  "tree.acacia": [
+   {
+    "file": "tree/acacia-a.svg",
+    "heightM": 8,
+    "ref": "Vachellia tortilis (umbrella thorn), Kilimanjaro foothills"
+   },
+   {
+    "file": "tree/acacia-b.svg",
+    "heightM": 6.5,
+    "ref": "Vachellia tortilis, wind-flattened"
+   }
+  ],
+  "plant.banana": [
+   {
+    "file": "plant/banana-a.svg",
+    "heightM": 4,
+    "ref": "Musa (East African highland banana), Chagga home gardens"
+   },
+   {
+    "file": "plant/banana-b.svg",
+    "heightM": 3.4,
+    "ref": "Musa, young plant with a torn leaf"
+   }
+  ],
+  "house.moshi": [
+   {
+    "file": "house/moshi-a.svg",
+    "heightM": 5.2,
+    "ref": "Moshi and Kilimanjaro foothills: plastered single-storey houses under corrugated iron roofs"
+   },
+   {
+    "file": "house/moshi-b.svg",
+    "heightM": 5.6,
+    "ref": "Moshi and Kilimanjaro foothills: plastered single-storey houses under corrugated iron roofs"
+   },
+   {
+    "file": "house/moshi-c.svg",
+    "heightM": 4.6,
+    "ref": "Moshi and Kilimanjaro foothills: plastered single-storey houses under corrugated iron roofs (a duka: a small shop with a painted band)"
+   }
+  ],
+  "rock.boulder": [
+   {
+    "file": "rock/boulder-a.svg",
+    "heightM": 1.6,
+    "ref": "granite boulder"
+   },
+   {
+    "file": "rock/boulder-b.svg",
+    "heightM": 1.1,
+    "ref": "split boulder"
+   }
+  ],
+  "cloth.prayerflag": [
+   {
+    "file": "cloth/prayer-flag-a.svg",
+    "heightM": 0.3,
+    "ref": "lungta (Tibetan prayer flag), Khumbu"
+   },
+   {
+    "file": "cloth/prayer-flag-b.svg",
+    "heightM": 0.3,
+    "ref": "lungta, weathered and frayed"
+   }
+  ]
+ }
+}

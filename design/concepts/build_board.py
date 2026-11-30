@@ -116,3 +116,14 @@ with open(os.path.join(ROOT, "extension", "lib", "fonts", "caveat.woff2"), "rb")
     pol = swap(pol, "/*CAVEAT*/", base64.b64encode(f.read()).decode())
 pol = swap(pol, "/*PART*/", read("polish-v1.part.js"))
 write("polish-v1.html", pol)
+
+# asset sheet: the designed scenery assets placed into three real views
+import glob as _glob
+av = read("assets-v1.template.html")
+_assets = {}
+for _p in sorted(_glob.glob(os.path.join(ROOT, "assets", "scenery", "*", "*.svg"))):
+    _assets[os.path.relpath(_p, os.path.join(ROOT, "assets", "scenery"))[:-4]] = open(_p).read()
+av = swap(av, "/*ASSETS*/null", json.dumps(_assets))
+av = swap(av, "/*PEAKS*/null", json.dumps({k: all_data[k] for k in ["fuji", "kilimanjaro", "everest"]}, separators=(",", ":")))
+av = swap(av, "/*PART*/", read("assets-v1.part.js"))
+write("assets-v1.html", av)

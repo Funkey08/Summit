@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -54 68 56" data-kind="plant.banana" data-height-m="4" data-lighting="left" data-ref="Musa (East African highland banana), Chagga home gardens">
+  <path class="stem base" d="M -2.5,1.5 C -2.6,-8 -2.1,-16 -1.6,-22.5 L 1.6,-22.5 C 2.1,-16 2.6,-8 3,1.5 Z"/>
+  <path class="stem shade" d="M 0.6,-22 L 0.9,2 L 3.5,2 L 3,-22 Z"/>
+  <path class="leaf base" d="M 0,-22 C -6,-30 -12,-38 -14,-46 C -10,-44 -4,-36 1,-24 Z M 0,-22 C -10,-24 -22,-24 -30,-18 C -32,-14 -28,-14 -26,-16 C -22,-18 -20,-17 -17,-19.5 C -12,-21 -6,-22 0,-21 Z M 0,-22 C 10,-26 22,-26 30,-20 C 32,-16 28,-16 26,-18 C 18,-22 8,-22 1,-21 Z M 0,-23 C 6,-32 10,-40 16,-46 C 16,-42 10,-34 2,-22 Z M 0,-20 C 8,-18 16,-12 20,-4 L 18,-4 C 16,-8 14,-6 12,-10 C 9,-12 6,-14 0,-19 Z M -0.5,-23 C -2,-32 -1,-42 2,-51 C 4,-42 3,-32 1,-23 Z"/>
+  <path class="leaf shade" d="M -40,-20.5 L 40,-21.5 L 40,2 L -40,2 Z"/>
+  <path class="leaf lit" d="M -1,-24 C -2,-33 -1,-42 1.5,-50 C 1,-42 0.5,-33 0,-24 Z M -2,-25 C -7,-32 -11,-39 -13,-45 C -9,-40 -5,-33 -1,-25 Z"/>
+  <path class="leaf line" d="M 0,-22 C -10,-23 -20,-22 -28,-17 M 0,-22 C 10,-24 20,-24 28,-19 M 0,-23 C 5,-31 10,-38 15,-45" fill="none" stroke-width="0.7" stroke-linecap="round"/>
+</svg>

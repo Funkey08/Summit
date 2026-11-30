@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-19 -20 38 22" data-kind="house.moshi" data-height-m="5.2" data-lighting="left" data-ref="Moshi and Kilimanjaro foothills: plastered single-storey houses under corrugated iron roofs">
+  <path class="wall base" d="M -15,1.5 L -15,-10.6 L 5.5,-11.2 L 13.2,-9.4 L 13.4,0.8 L 5.8,1.5 Z"/>
+  <path class="wall shade" d="M 5.8,2 L 5.5,-11.4 L 14,-9.4 L 14,2 Z"/>
+  <path class="roof base" d="M -17,-10.2 L -9.5,-17.6 L 6.2,-18 L 7.6,-11.6 Z M 7.6,-11.6 L 6.2,-18 L 15,-9 Z"/>
+  <path class="roof shade" d="M 7.6,-11.6 L 6.2,-18 L 15,-9 Z"/>
+  <path class="roof line" d="M -12,-11.2 L -6.6,-17.3 M -7,-11.4 L -2.2,-17.5 M -2,-11.5 L 2.4,-17.7 M 3,-11.6 L 5.8,-17.6" fill="none" stroke-width="0.45" stroke-linecap="round"/>
+  <path class="opening base" d="M -3.5,1.5 L -3.6,-6.8 L -0.6,-6.9 L -0.5,1.5 Z M -12,-4.2 L -12,-7.6 L -8.6,-7.7 L -8.6,-4.3 Z M 8.4,-3.6 L 8.3,-6.6 L 10.6,-6.2 L 10.7,-3.3 Z"/>
+  <path class="opening glow" d="M -12,-4.2 L -12,-7.6 L -8.6,-7.7 L -8.6,-4.3 Z M 8.4,-3.6 L 8.3,-6.6 L 10.6,-6.2 L 10.7,-3.3 Z"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-23 -15 46 17" data-kind="house.moshi" data-height-m="4.6" data-lighting="left" data-ref="Moshi and Kilimanjaro foothills: plastered single-storey houses under corrugated iron roofs (a duka: a small shop with a painted band)">
+  <path class="wall base" d="M -20,1.5 L -20,-9.2 L 12,-9.8 L 17.6,-8.8 L 17.8,1 L 12.2,1.5 Z"/>
+  <path class="wall shade" d="M 12.2,2 L 12,-10 L 18,-8.8 L 18,2 Z"/>
+  <path class="paint base" d="M -20,-2.6 L 12.2,-2.9 L 12.2,1.5 L -20,1.5 Z"/>
+  <path class="roof base" d="M -21.6,-9 L -20.2,-12.6 L 13.4,-13.2 L 13.2,-9.8 Z M 13.2,-9.8 L 13.4,-13.2 L 19,-9.6 L 18.6,-8.6 Z"/>
+  <path class="roof shade" d="M 13.2,-9.8 L 13.4,-13.2 L 19,-9.6 L 18.6,-8.6 Z"/>
+  <path class="roof line" d="M -16,-9.1 L -15,-12.6 M -9,-9.3 L -8.2,-12.8 M -2,-9.5 L -1.4,-12.9 M 5,-9.6 L 5.6,-13" fill="none" stroke-width="0.45" stroke-linecap="round"/>
+  <path class="opening base" d="M -16,1.5 L -16,-6.4 L -11.6,-6.5 L -11.6,1.5 Z M -5,1.5 L -5,-6.6 L -0.8,-6.7 L -0.8,1.5 Z M 5,-4 L 5,-7 L 8.6,-7.1 L 8.6,-4.1 Z"/>
+  <path class="opening glow" d="M -16,1.5 L -16,-6.4 L -11.6,-6.5 L -11.6,1.5 Z M 5,-4 L 5,-7 L 8.6,-7.1 L 8.6,-4.1 Z"/>
+</svg>

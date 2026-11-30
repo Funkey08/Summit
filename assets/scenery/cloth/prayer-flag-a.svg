@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 13 14" data-kind="cloth.prayerflag" data-height-m="0.3" data-lighting="left" data-anchor="top" data-ref="lungta (Tibetan prayer flag), Khumbu">
+  <path class="cloth base" d="M 0,0 L 10,0.4 L 10.3,11 C 8.4,10.4 6.4,11.4 4.2,10.7 C 2.4,11.3 1.2,10.6 -0.2,11.1 Z"/>
+  <path class="cloth shade" d="M 6.5,0 L 11,0 L 11,12 L 7.6,12 C 8,8 7.4,4 6.5,0 Z"/>
+  <path class="cloth line" d="M 2,3.2 L 8.2,3.4 M 2,5.2 L 7.4,5.3 M 2.2,7.2 L 8,7.3" fill="none" stroke-width="0.45" stroke-linecap="round"/>
+</svg>

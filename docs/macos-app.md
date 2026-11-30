@@ -1,0 +1,79 @@
+# Summit for macOS: the native app
+
+Summit is now a native macOS app. The Safari extension (`extension/`) becomes
+one part of it: it enforces blocking inside Safari and shows a small status
+popup. The web-era app is preserved on the `safari-extension-v1` branch and the
+`v1-safari-extension` tag.
+
+## User decisions (2026-11-30)
+
+- Native app first; it takes precedence over the Safari extension.
+- Scenes drawn natively, and they must look natural, human-made and cozy:
+  designed assets, real variety, no copy-paste rows, no hard geometry. Each
+  place gets its real plants and buildings (no evergreens around Lake
+  Kawaguchi; prayer flags that hang at different angles and move; villages
+  that are not blocks).
+- Both menus: **Expedition** (scene first, one paper card holds the plan,
+  peaks of the chosen time as chips) and **Atlas** (map first, time scale,
+  route panel).
+- Begin a climb by **tearing the permit tag**, then a **Ready to go** button.
+- Block other browsers and distracting apps, not only Safari.
+- Target the latest macOS (27).
+- Map: every peak and label inside the map, peaks of the chosen time larger,
+  leader lines so labels never overlap, animated time choice, clicking a peak
+  zooms to it with its details while the map stays visible. No "N climbs on
+  M continents" line.
+- Sketch: tidy layout, animated controls, a distinctive Surprise control in a
+  better place, villages and trees standing on the ground.
+- Flags: clean rectangular flat-colour flag assets, no emoji.
+- Type: a regular typeface everywhere; handwriting only in the logbook.
+- Rules: a logo for every website.
+- Tab changes animate between notebook, map, logbook, rulebook and settings;
+  every interaction animates, but briefly and practically.
+- Map and data credits move to Settings > Legal, behind a button.
+
+## Architecture
+
+```
+app/                     Xcode project: the Mac app, the Safari extension target
+Packages/SummitKit/      Swift package, no UI
+  SummitCore             models (mountain schema, catalog, landscapes), session
+                         engine (progress, trail position, in-game clock, camps),
+                         solar position, durations, blocklist rules, logbook,
+                         custom-mountain generator and names. Ported from
+                         extension/lib with golden tests against the JS.
+  SummitScene            renderer-agnostic scene description (sky phase, sun,
+                         layers, trail state, placed features) and the asset
+                         library loader. A theme (Poster now, Pixel later)
+                         only draws a described scene.
+  SummitBlocking         app blocking and website blocking behind one protocol
+assets/scenery/          the designed SVG asset library, shared by every theme
+assets/flags/            flat rectangular country flags
+assets/sites/            website marks for the Rules page
+extension/data/          mountains, catalog, landscapes (shared by app and extension)
+```
+
+The backend never knows how anything looks: the app asks SummitCore for state
+and SummitScene for a scene description, and a theme draws it.
+
+## Assets
+
+Hand-authored SVG files. Every path carries role classes (material and tone,
+e.g. `class="foliage lit"`), so a theme recolours them for the time of day and
+season without editing the art. Each asset sets its anchor at the base centre
+(the point that touches the ground) and its real height in metres
+(`data-height-m`), so the placer can stand it on the terrain at the right
+scale for its distance. Variety comes from several hand-drawn variants per
+kind plus seeded scale, lean and tint; placement uses clumped, terrain-aware
+scattering, never rows.
+
+## Order of work
+
+1. Asset style and a first asset sheet, shown to the user before any screen.
+2. SummitKit core port with golden tests (in parallel with 1).
+3. Native scene renderer (Poster theme) on the real 48 peaks.
+4. App shell: tabs and transitions, Expedition, Atlas, permit tag, climb view.
+5. Sketch, Logbook, Rules (with logos), Settings with Legal.
+6. Blocking: apps, then websites in every browser, then the Safari extension
+   talking to the app.
+7. Signing, notarisation, App Store questions.

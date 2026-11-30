@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summit · scenery assets, first sheet</title>
+<style>
+:root { --fg: var(--foreground, #1f2228); --mut: var(--muted-foreground, #6b6f78); --bd: var(--border, #d9d5cc); --acc: var(--accent, #ff6b3d); --card: var(--card, #fff); }
+body { margin: 0; color: var(--fg); }
+.wrap { max-width: 960px; }
+h1 { font-size: 21px; margin: 0 0 4px; }
+h2 { font-size: 15.5px; margin: 22px 0 2px; }
+p { font-size: 13.5px; line-height: 1.5; color: var(--mut); margin: 0 0 10px; max-width: 72ch; }
+p b { color: var(--fg); }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 12px; }
+.bar span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); margin-right: 4px; }
+.bar button, .reseed { border: 1px solid var(--bd); background: transparent; color: var(--fg); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.bar button[aria-pressed="true"] { background: var(--fg); color: var(--card); border-color: var(--fg); }
+.scene { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #cfd8dc; }
+.cap { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 6px 0 0; }
+.cap p { margin: 0; font-size: 12.5px; }
+.go { margin: 26px 0 8px; padding: 14px 16px; border: 1.5px solid var(--bd); border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.go p { margin: 0; }
+.go button { border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+.go .yes { background: var(--acc); color: #fff; }
+.go .no { background: transparent; border: 1.5px solid var(--bd); color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Scenery assets · first sheet</h1>
+  <p>Every tree, plant, house, rock and flag below is a <b>hand-drawn vector asset</b> (14 so far, several variants of each kind), not a shape generated on the fly. The placer stands each one on the ground at its <b>real size for its distance</b>, gathers them into <b>clumps and villages</b> instead of rows, and recolours them for the time of day. The mountains are drawn from the real elevation data; their own rock and snow art comes in the next round.</p>
+  <div class="bar"><span>Time</span><button data-time="day">Day</button><button data-time="golden">Golden hour</button><button data-time="night">Night</button></div>
+
+  <h2>Mt. Fuji from the Lake Kawaguchi shore</h2>
+  <svg class="scene" id="v1" data-v="kawaguchi" data-seed="11" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mt. Fuji across Lake Kawaguchi"></svg>
+  <div class="cap"><p>Broadleaf only (zelkova, maple and cherry shapes in summer leaf), no evergreens. Trees clump along the shore; the far shore is a soft band of crowns.</p><button class="reseed" data-reseed="v1">Shuffle</button></div>
+
+  <h2>Kilimanjaro above the Moshi foothills</h2>
+  <svg class="scene" id="v2" data-v="moshi" data-seed="7" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Kilimanjaro above Moshi"></svg>
+  <div class="cap"><p>Three villages along a red-earth road: plastered houses under silver and rusted iron roofs, banana gardens, a few shade trees, umbrella-thorn acacias in the open fields. Everything shrinks with distance.</p><button class="reseed" data-reseed="v2">Shuffle</button></div>
+
+  <h2>Everest from Kala Patthar</h2>
+  <svg class="scene" id="v3" data-v="everest" data-seed="3" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Everest from Kala Patthar"></svg>
+  <div class="cap"><p>Prayer flags hang from the summit cairn on three strings. Each flag follows the sag of its string, twists in the wind, frays or fades a little, and the gusts come and go.</p><button class="reseed" data-reseed="v3">Shuffle</button></div>
+
+  <div class="go">
+    <p>Is this the right direction for the assets?</p>
+    <span><button class="yes" data-hermes-send="The asset direction is right. Keep going: build the full asset library and the native scenes.">Right direction, keep going</button>
+    <button class="no" data-hermes-send="The asset direction is not right yet. Here is what I'd change:">Not yet</button></span>
+  </div>
+</div>
+<script>window.__ASSETS = /*ASSETS*/null; window.__PEAKS = /*PEAKS*/null;</script>
+<script>/*PART*/</script>
+</body>
+</html>
