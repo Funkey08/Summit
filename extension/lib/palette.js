@@ -104,6 +104,22 @@ function blend(a, b, t) {
   return o;
 }
 
+// Warm and cool keyframes do not mix well: any blend of peach and sky blue is
+// beige. Between them each ink switches on its own, sky first and ground last,
+// so the light sweeps down the scene and every shape stays a pure poster colour.
+const SWEEP = ['sky', 'sun', 'glow', 'cloud', 'cloudShade', 'sky2', 'far', 'mid', 'snow', 'snowShade', 'hero', 'heroShade', 'label', 'bird', 'light', 'water', 'near'];
+const SMOOTH_PAIRS = new Set(['night:blue', 'blue:night', 'goldenAM:day', 'day:goldenAM', 'goldenPM:day', 'day:goldenPM']);
+function sweep(a, b, t) {
+  const o = {};
+  for (const f in a) {
+    if (!Array.isArray(a[f])) { o[f] = a[f] + (b[f] - a[f]) * t; continue; }
+    const i = SWEEP.indexOf(f);
+    const at = i < 0 ? 0.5 : (i + 0.5) / SWEEP.length;
+    o[f] = (t >= at ? b[f] : a[f]).slice();
+  }
+  return o;
+}
+
 // Sun-elevation stops. Between stops the colours hold still; inside the short
 // windows they cross-fade, so most of the climb is drawn in pure poster inks.
 function stops(evening) {
@@ -150,7 +166,8 @@ export function paletteAt(m, hour) {
     if (e <= st[i][0]) {
       const [e0, k0] = st[i - 1];
       const [e1, k1] = st[i];
-      p = blend(RGB[k0], RGB[k1], k0 === k1 ? 0 : smooth((e - e0) / (e1 - e0)));
+      const t = k0 === k1 ? 0 : smooth((e - e0) / (e1 - e0));
+      p = SMOOTH_PAIRS.has(k0 + ':' + k1) || k0 === k1 ? blend(RGB[k0], RGB[k1], t) : sweep(RGB[k0], RGB[k1], t);
       break;
     }
   }
