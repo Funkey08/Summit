@@ -29,7 +29,7 @@ Picked from `scenery-v3-blocks.html` ("Colour block" card, `ColorBlock` in
 - **Runner-up:** Pixel · Lakeside (`scenery-v2.html`), recorded in TODO.md as
   a possible later theme.
 
-## Selection screen: paper map or notebook (direction set, concept pending)
+## Selection screen: field notebook (chosen, built)
 
 The screen where a climb is planned should feel like a paper map or a field
 notebook. Everything about the climb lives inside one notebook or map entry:
@@ -43,3 +43,16 @@ It must match the Colour Block scenery (same flat palettes, crisp edges).
 Concepts: `selection-v1.html` (field notebook, trail map, climbing permit,
 planner page), built from `selection-v1.template.html` and `selection-v1.part.js`,
 which reuse the Colour Block renderer. URL params: `?peak=<id>&task=<text>`.
+
+The user picked the **Field notebook**, with the **Trail map** one page back
+("Back to the map"): a time scale bar as the timer that marks the peaks that
+fit. Built in `extension/pages/` and the popup. The handwriting is Caveat,
+chosen from a specimen of twelve open-licence hands for reading like a real
+fineliner with clear numerals (Kalam was the runner-up).
+
+## Landscapes (asked for with the notebook)
+
+Each real view gets the details that are really there: towns and cities,
+the right tree species, hills, trains, boats and flags (see
+`docs/mountain-schema.md`, "Landscapes"). Every scene is checked on
+`extension/dev/landscapes.html` at night, dawn, midday and dusk.

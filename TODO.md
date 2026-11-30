@@ -28,8 +28,10 @@ Work that is deliberately deferred. Version 1 ships without these.
       `scenery-v2.template.html`). Render at integer scales only; the popup
       would use a lower native resolution, not a squashed copy. Could ship as
       a selectable theme.
-- [ ] **Scenery polish from review.** Kilimanjaro needs savanna details
-      (acacias) in its empty foreground in every style.
+- [ ] **Scenery polish from review.** Moshi's rows of houses could be
+      denser with more garden trees; Half Dome's pines read a little like
+      bonsai; Fuji's lavender only shows in daylight (the climb is at night).
+      Halo-free text for camp names on the scene, if labels come back.
 
 ## Ideas parked for a later version
 
@@ -37,11 +39,9 @@ Work that is deliberately deferred. Version 1 ships without these.
       camps as checkpoints.
 - [ ] macOS Focus filter: turning on a Work Focus starts a climb.
 - [ ] Shareable summit cards (export a stamp and scene as an image).
-- [ ] Scenery polish found in review: Kilimanjaro's savanna foreground is a
-      flat, empty band; Half Dome's trailhead sits below the frame from
-      Glacier Point; snow is drawn only on the summit layer (no lower
-      snowfields, no snow on nearer peaks such as Nuptse); trailhead camp
-      labels overlap on Robson.
+- [ ] Scenery polish found in review (still open): Half Dome's trailhead
+      sits below the frame from Glacier Point; lower snowfields on the main
+      peak; trailhead camp labels overlap on Robson.
 - [ ] Replace Robson's upper route (a public GPS track with no stated
       licence) with an openly licensed track.
 - [ ] Menu bar timer in the Mac app (needs an App Group shared with the

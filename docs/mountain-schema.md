@@ -114,6 +114,41 @@ arrays, for pickers and the world map:
 }
 ```
 
+## Landscapes
+
+`extension/data/landscapes.json` is hand-authored, not built by the
+pipeline. `peaks.<id>` describes what is really in front of each view, and
+the app merges it into the mountain as `landscape`. All positions are frame
+units (1600 x 900).
+
+```jsonc
+{
+  "near": "rainforest",      // material of the nearest layer (palette.js MATERIALS)
+  "snowline": 0.2,           // snow cap depth as a fraction of summit-to-horizon; 0 = none
+  "nearSnow": 0.42,          // optional snow on a mountainous near layer (Nuptse)
+  "reflect": false,          // optional: no mirrored peak (wide bays)
+  "plume": false,            // optional: no summit snow plume
+  "features": [              // drawn in order; "front": true = in front of the lake
+    { "type": "canopy", "layer": "near", "kind": ["fir", "spruce"], "size": [12, 26], "rows": 4,
+      "top": 470, "bottom": "water", "depth": 26 },          // forest on a ridge or below a treeline
+    { "type": "town", "style": "tin", "rows": [{ "y": 750, "h": [7, 11], "trees": ["palm"] }],
+      "landmarks": [{ "kind": "minaret", "x": 1170, "h": 74, "row": 1 }] },
+    { "type": "rail", "path": [[x, y], ...], "loco": "trainRed", "colors": ["freight"], "cars": 14 }
+  ]
+}
+```
+
+Feature types: `canopy`, `band` (another material above a line within a
+layer), `scatter` (trees spread over a band), `trees` (placed trees),
+`ground`, `town` (styles `japan`, `tin`, `alpine`, `lodge`, `cape`), `city`
+(low-rise, a business district, cranes, landmarks), `flowers` (`lavender`,
+`lupine`, `paintbrush`, `cotton`, `meadow`), `boulders`, `fence`, `landmark`
+(`minaret`, `church`, `stadium`, `cairn`, `chorten`), and moving ones:
+`rail`, `boats`, `kites`, `flags` (prayer flags), `headlamps` (other
+climbers' lamps along the trail at night), `grass`. Tree kinds: `fir`,
+`spruce`, `cedar`, `pine`, `redpine`, `round`, `flame`, `jacaranda`,
+`blossom`, `aspen`, `acacia`, `palm`, `banana`, `shrub`, `kochia`, `restio`.
+
 ## Invariants (checked by `tools/mountains/validate.py` and `tests/`)
 
 - Every `ridge` and `snow.lower` has exactly 401 entries; all numbers are finite.
