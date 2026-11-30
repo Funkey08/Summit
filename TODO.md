@@ -25,6 +25,13 @@ Work that is deliberately deferred. Version 1 ships without these.
       camps as checkpoints.
 - [ ] macOS Focus filter: turning on a Work Focus starts a climb.
 - [ ] Shareable summit cards (export a stamp and scene as an image).
+- [ ] Scenery polish found in review: Kilimanjaro's savanna foreground is a
+      flat, empty band; Half Dome's trailhead sits below the frame from
+      Glacier Point; snow is drawn only on the summit layer (no lower
+      snowfields, no snow on nearer peaks such as Nuptse); trailhead camp
+      labels overlap on Robson.
+- [ ] Replace Robson's upper route (a public GPS track with no stated
+      licence) with an openly licensed track.
 - [ ] Menu bar timer in the Mac app (needs an App Group shared with the
       extension through native messaging).
 - [ ] End-of-climb notifications (Safari extensions have no notifications
