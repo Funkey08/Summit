@@ -1,6 +1,11 @@
-"""Builds design/concepts/scenery-v2.html: the scenery concept board, with real
-ridge, snow, water and trail data for four peaks inlined so the board is a
-single self-contained file.
+"""Builds the scenery concept boards in design/concepts/, inlining real ridge,
+snow, water and trail data for four peaks so each board is one self-contained
+HTML file.
+
+- scenery-v2.html          pixel, postcard, faceted and woodblock concepts
+- scenery-v3-blocks.html   block-art concepts: the v2 shell (data, palettes,
+                           geometry, motion, controls) with the renderers and
+                           concept list swapped for scenery-v3-blocks.part.js
 
     python3 design/concepts/build_board.py
 """
@@ -15,6 +20,7 @@ PEAKS = ["matterhorn", "fuji", "rainier", "kilimanjaro"]
 def slim(m):
     return {
         "name": m["name"],
+        "elevation": m["elevation"],
         "biome": m["biome"],
         "hz": m["projection"]["horizonY"],
         "peak": m["peakLayer"],
@@ -27,15 +33,38 @@ def slim(m):
     }
 
 
+def read(name):
+    with open(os.path.join(HERE, name)) as f:
+        return f.read()
+
+
+def write(name, html):
+    out = os.path.join(HERE, name)
+    with open(out, "w") as f:
+        f.write(html)
+    print("wrote", out, len(html) // 1024, "KB")
+
+
+def swap(src, old, new):
+    assert src.count(old) == 1, ("marker not unique", old[:70])
+    return src.replace(old, new)
+
+
 data = {}
 for pid in PEAKS:
     with open(os.path.join(ROOT, "extension", "data", "mountains", pid + ".json")) as f:
         data[pid] = slim(json.load(f))
+payload = json.dumps(data, separators=(",", ":"))
 
-with open(os.path.join(HERE, "scenery-v2.template.html")) as f:
-    html = f.read()
-html = html.replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
-out = os.path.join(HERE, "scenery-v2.html")
-with open(out, "w") as f:
-    f.write(html)
-print("wrote", out, len(html) // 1024, "KB")
+v2 = read("scenery-v2.template.html").replace("/*DATA*/null", payload)
+write("scenery-v2.html", v2)
+
+start, end = "// ================= vector renderer", "const board = document.getElementById('board'), cards = [];"
+i, j = v2.index(start), v2.index(end)
+v3 = v2[:i] + read("scenery-v3-blocks.part.js") + "\n" + v2[j:]
+v3 = swap(v3, "<title>Summit scenery concepts</title>", "<title>Summit block-art scenery concepts</title>")
+v3 = swap(v3, "grid-template-columns:repeat(auto-fill,minmax(380px,1fr))", "grid-template-columns:repeat(auto-fill,minmax(280px,1fr))")
+v3 = swap(v3, "Every scene is drawn live from the real ridge, snow, lake and trail data. Click a scene to enlarge it.",
+          "Six block-art directions, each drawn live from the real ridge, lake and trail data with crisp edges only. Click a scene to enlarge it.")
+v3 = v3.replace('scenery concept for Summit.">Use this style', 'block-art concept for Summit.">Use this style')
+write("scenery-v3-blocks.html", v3)
