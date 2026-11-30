@@ -1,0 +1,1002 @@
+{
+  "schema": 1,
+  "about": "Hand-placed landscape details for each real view, in 1600x900 frame units (docs/mountain-schema.md, 'Landscapes'). Drawn by lib/landscape.js.",
+  "peaks": {
+    "table-mountain": {
+      "note": "From Bloubergstrand across Table Bay: Cape Town's City Bowl suburbs and the CBD at the foot of the mountain, harbour cranes to the east (left), Cape Town Stadium below Signal Hill (right), ships in the bay, kitesurfers, a sandy beach with dune reeds.",
+      "near": "scrub",
+      "snowline": 0,
+      "features": [
+        {
+          "type": "town",
+          "style": "cape",
+          "from": 260,
+          "to": 1560,
+          "haze": 0.34,
+          "rows": [
+            {
+              "y": 648,
+              "h": [
+                3,
+                5
+              ],
+              "density": 0.75,
+              "wide": 1.6,
+              "gap": 1
+            }
+          ]
+        },
+        {
+          "type": "city",
+          "from": 240,
+          "to": 1500,
+          "y": 658,
+          "cbd": [
+            740,
+            1010
+          ],
+          "tall": 44,
+          "cranes": [
+            455,
+            492,
+            529,
+            566
+          ],
+          "craneH": 24,
+          "haze": 0.26,
+          "landmarks": [
+            {
+              "kind": "stadium",
+              "x": 1292,
+              "h": 34
+            }
+          ]
+        },
+        {
+          "type": "boats",
+          "kind": [
+            "ship",
+            "sail",
+            "sail"
+          ],
+          "lane": [
+            690,
+            735,
+            772
+          ],
+          "count": 3,
+          "size": 8,
+          "period": 260
+        },
+        {
+          "type": "kites",
+          "lane": [
+            826,
+            806,
+            842
+          ],
+          "x": [
+            120,
+            1480
+          ],
+          "count": 3,
+          "height": 80,
+          "size": 26,
+          "period": 70,
+          "reach": 40
+        },
+        {
+          "type": "ground",
+          "front": true,
+          "y": 856,
+          "amp": 4,
+          "freq": 0.004,
+          "material": "wetsand",
+          "lit": false
+        },
+        {
+          "type": "ground",
+          "front": true,
+          "y": 872,
+          "amp": 7,
+          "freq": 0.005,
+          "material": "sand",
+          "lip": 2
+        },
+        {
+          "type": "scatter",
+          "front": true,
+          "kind": [
+            "restio",
+            "shrub"
+          ],
+          "from": 0,
+          "to": 330,
+          "y": [
+            866,
+            900
+          ],
+          "count": 22,
+          "size": [
+            10,
+            26
+          ]
+        },
+        {
+          "type": "scatter",
+          "front": true,
+          "kind": [
+            "restio",
+            "shrub"
+          ],
+          "from": 1320,
+          "to": 1600,
+          "y": [
+            866,
+            900
+          ],
+          "count": 18,
+          "size": [
+            10,
+            26
+          ]
+        }
+      ],
+      "reflect": false
+    },
+    "half-dome": {
+      "note": "From Glacier Point: the granite rim with Jeffrey pines and red firs in front, Tenaya Canyon's forest below Half Dome, granite boulders.",
+      "near": "granite",
+      "snowline": 0,
+      "features": [
+        {
+          "type": "canopy",
+          "layer": "hero",
+          "top": 770,
+          "amp": 24,
+          "from": -10,
+          "to": 700,
+          "kind": [
+            "fir",
+            "pine"
+          ],
+          "size": [
+            10,
+            18
+          ],
+          "rows": 4,
+          "under": "forest"
+        },
+        {
+          "type": "canopy",
+          "layer": "near",
+          "from": 630,
+          "to": 1610,
+          "kind": [
+            "fir",
+            "pine",
+            "fir",
+            "fir"
+          ],
+          "size": [
+            14,
+            26
+          ],
+          "rows": 2,
+          "under": "forest",
+          "offset": 2,
+          "depth": 26
+        },
+        {
+          "type": "scatter",
+          "kind": [
+            "fir",
+            "pine",
+            "fir"
+          ],
+          "from": 700,
+          "to": 1600,
+          "y": [
+            740,
+            880
+          ],
+          "count": 16,
+          "size": [
+            20,
+            46
+          ]
+        },
+        {
+          "type": "boulders",
+          "front": true,
+          "material": "granite",
+          "at": [
+            [
+              1210,
+              903,
+              30
+            ],
+            [
+              1330,
+              900,
+              18
+            ],
+            [
+              980,
+              905,
+              22
+            ]
+          ]
+        },
+        {
+          "type": "trees",
+          "front": true,
+          "at": [
+            [
+              1500,
+              912,
+              330,
+              "pine"
+            ],
+            [
+              1395,
+              906,
+              170,
+              "fir"
+            ],
+            [
+              64,
+              914,
+              250,
+              "fir"
+            ],
+            [
+              146,
+              916,
+              140,
+              "fir"
+            ]
+          ]
+        }
+      ]
+    },
+    "fuji": {
+      "note": "From Oishi Park on Lake Kawaguchi's north shore: the lake, the town of Fujikawaguchiko and wooded hills on the far shore, lavender rows and kochia in the park, Japanese red pines. On the summer night climb the Yoshida Trail is a line of headlamps.",
+      "near": "leafDark",
+      "snowline": 0,
+      "plume": false,
+      "features": [
+        {
+          "type": "canopy",
+          "layer": "near",
+          "kind": [
+            "round",
+            "cedar",
+            "round"
+          ],
+          "size": [
+            8,
+            14
+          ],
+          "rows": 3,
+          "bottom": "water",
+          "under": "leafDark",
+          "haze": 0.08
+        },
+        {
+          "type": "town",
+          "style": "japan",
+          "from": 40,
+          "to": 1580,
+          "haze": 0.16,
+          "rows": [
+            {
+              "y": 655,
+              "h": [
+                3,
+                5
+              ],
+              "density": 0.55,
+              "wide": 1.5
+            },
+            {
+              "y": 661.5,
+              "h": [
+                4,
+                8
+              ],
+              "density": 0.8,
+              "trees": [
+                "round",
+                "cedar"
+              ],
+              "treeChance": 0.14,
+              "treeScale": 1.9
+            }
+          ]
+        },
+        {
+          "type": "boats",
+          "kind": "sail",
+          "lane": [
+            705,
+            748
+          ],
+          "count": 2,
+          "size": 9,
+          "period": 300
+        },
+        {
+          "type": "headlamps",
+          "every": 3
+        },
+        {
+          "type": "ground",
+          "front": true,
+          "y": 846,
+          "amp": 8,
+          "material": "meadow"
+        },
+        {
+          "type": "flowers",
+          "front": true,
+          "kind": "lavender",
+          "from": -10,
+          "to": 760,
+          "y": [
+            858,
+            902
+          ],
+          "rows": 7
+        },
+        {
+          "type": "scatter",
+          "front": true,
+          "kind": "kochia",
+          "from": 900,
+          "to": 1380,
+          "y": [
+            862,
+            900
+          ],
+          "count": 14,
+          "size": [
+            10,
+            22
+          ]
+        },
+        {
+          "type": "trees",
+          "front": true,
+          "at": [
+            [
+              96,
+              872,
+              230,
+              "redpine"
+            ],
+            [
+              1490,
+              880,
+              250,
+              "redpine"
+            ]
+          ]
+        }
+      ]
+    },
+    "matterhorn": {
+      "note": "From Riffelsee (2,757 m), above the treeline: the Riffelhorn's dark rock on the left, the lake, boulders and cotton grass on the shore, and the red Gornergrat cog railway crossing the slope on the right.",
+      "near": "alpine",
+      "snowline": 0.36,
+      "features": [
+        {
+          "type": "band",
+          "layer": "near",
+          "below": 640,
+          "amp": 26,
+          "material": "rock"
+        },
+        {
+          "type": "rail",
+          "path": [
+            [
+              1150,
+              716
+            ],
+            [
+              1300,
+              694
+            ],
+            [
+              1400,
+              662
+            ],
+            [
+              1500,
+              638
+            ],
+            [
+              1640,
+              590
+            ]
+          ],
+          "loco": "trainRed",
+          "colors": [
+            "trainRed"
+          ],
+          "band": "trainCream",
+          "cars": 2,
+          "carLen": 24,
+          "carH": 8,
+          "period": 48,
+          "duty": 0.55,
+          "reverse": true
+        },
+        {
+          "type": "ground",
+          "front": true,
+          "y": 852,
+          "amp": 9,
+          "material": "alpine"
+        },
+        {
+          "type": "boulders",
+          "front": true,
+          "material": "rock",
+          "at": [
+            [
+              120,
+              880,
+              30
+            ],
+            [
+              230,
+              872,
+              14
+            ],
+            [
+              1390,
+              878,
+              34
+            ],
+            [
+              1500,
+              868,
+              18
+            ],
+            [
+              760,
+              900,
+              12
+            ]
+          ]
+        },
+        {
+          "type": "flowers",
+          "front": true,
+          "kind": "cotton",
+          "from": 0,
+          "to": 1600,
+          "y": [
+            846,
+            900
+          ],
+          "count": 160
+        },
+        {
+          "type": "grass",
+          "front": true,
+          "material": "alpine",
+          "count": 26,
+          "h": 22
+        }
+      ]
+    },
+    "rainier": {
+      "note": "From Reflection Lakes: subalpine fir and mountain hemlock forest on the ridge in front, the lake, and a shore meadow of lupine and paintbrush framed by firs.",
+      "near": "forest",
+      "snowline": 0.56,
+      "features": [
+        {
+          "type": "canopy",
+          "layer": "near",
+          "kind": [
+            "fir",
+            "fir",
+            "spruce"
+          ],
+          "size": [
+            12,
+            26
+          ],
+          "rows": 5,
+          "bottom": "water",
+          "under": "fir"
+        },
+        {
+          "type": "ground",
+          "front": true,
+          "y": 854,
+          "amp": 8,
+          "material": "meadow"
+        },
+        {
+          "type": "flowers",
+          "front": true,
+          "kind": "lupine",
+          "from": 0,
+          "to": 1600,
+          "y": [
+            852,
+            900
+          ],
+          "count": 180
+        },
+        {
+          "type": "flowers",
+          "front": true,
+          "kind": "paintbrush",
+          "from": 200,
+          "to": 1400,
+          "y": [
+            856,
+            900
+          ],
+          "count": 60
+        },
+        {
+          "type": "trees",
+          "front": true,
+          "at": [
+            [
+              34,
+              910,
+              250,
+              "fir"
+            ],
+            [
+              118,
+              904,
+              170,
+              "fir"
+            ],
+            [
+              182,
+              900,
+              110,
+              "fir"
+            ],
+            [
+              1515,
+              910,
+              270,
+              "fir"
+            ],
+            [
+              1440,
+              904,
+              160,
+              "fir"
+            ],
+            [
+              1386,
+              900,
+              96,
+              "fir"
+            ]
+          ]
+        },
+        {
+          "type": "grass",
+          "front": true,
+          "count": 24
+        }
+      ]
+    },
+    "robson": {
+      "note": "From the Mount Robson Visitor Centre: spruce and fir forest up the lower slopes, the valley meadow with aspens, the CN mainline in the valley, and a split-rail fence on the visitor centre lawn.",
+      "near": "rock",
+      "snowline": 0.42,
+      "features": [
+        {
+          "type": "canopy",
+          "layer": "near",
+          "top": 470,
+          "amp": 34,
+          "kind": [
+            "spruce",
+            "fir",
+            "spruce"
+          ],
+          "size": [
+            10,
+            20
+          ],
+          "rows": 6,
+          "under": "spruce"
+        },
+        {
+          "type": "ground",
+          "y": 770,
+          "amp": 6,
+          "material": "meadow"
+        },
+        {
+          "type": "scatter",
+          "kind": [
+            "aspen",
+            "spruce",
+            "aspen"
+          ],
+          "y": [
+            760,
+            800
+          ],
+          "count": 26,
+          "size": [
+            16,
+            30
+          ]
+        },
+        {
+          "type": "rail",
+          "path": [
+            [
+              -60,
+              812
+            ],
+            [
+              1660,
+              798
+            ]
+          ],
+          "loco": "trainRed",
+          "colors": [
+            "freight",
+            "rail",
+            "freight",
+            "roofTeal"
+          ],
+          "freight": true,
+          "cars": 14,
+          "carLen": 26,
+          "carH": 9,
+          "period": 70,
+          "duty": 0.6
+        },
+        {
+          "type": "ground",
+          "front": true,
+          "y": 846,
+          "amp": 6,
+          "material": "grass"
+        },
+        {
+          "type": "fence",
+          "front": true,
+          "y": 878,
+          "from": -10,
+          "to": 1610,
+          "step": 34,
+          "h": 14
+        },
+        {
+          "type": "flowers",
+          "front": true,
+          "kind": "meadow",
+          "y": [
+            850,
+            900
+          ],
+          "count": 120
+        },
+        {
+          "type": "grass",
+          "front": true,
+          "count": 30
+        }
+      ]
+    },
+    "kilimanjaro": {
+      "note": "From Moshi: the montane rainforest belt on the lower slopes, farmland and acacias on the plain, then Moshi's corrugated tin roofs with palms, bananas and flowering flame trees (February), a mosque minaret and a church tower.",
+      "near": "rainforest",
+      "snowline": 0.2,
+      "features": [
+        {
+          "type": "canopy",
+          "layer": "near",
+          "kind": [
+            "round",
+            "round",
+            "cedar"
+          ],
+          "size": [
+            7,
+            12
+          ],
+          "rows": 3,
+          "bottom": 650,
+          "under": "rainforest",
+          "haze": 0.05
+        },
+        {
+          "type": "ground",
+          "y": 642,
+          "amp": 5,
+          "material": "farm",
+          "haze": 0.05
+        },
+        {
+          "type": "scatter",
+          "kind": "acacia",
+          "y": [
+            652,
+            700
+          ],
+          "count": 12,
+          "size": [
+            14,
+            26
+          ]
+        },
+        {
+          "type": "ground",
+          "y": 700,
+          "amp": 4,
+          "material": "grass",
+          "lit": false
+        },
+        {
+          "type": "town",
+          "style": "tin",
+          "from": -10,
+          "to": 1610,
+          "seed": 4,
+          "rows": [
+            {
+              "y": 712,
+              "h": [
+                4,
+                7
+              ],
+              "density": 0.85,
+              "trees": [
+                "palm",
+                "round",
+                "flame",
+                "round"
+              ],
+              "treeChance": 0.3,
+              "treeScale": 2.8
+            },
+            {
+              "y": 752,
+              "h": [
+                7,
+                11
+              ],
+              "density": 0.85,
+              "trees": [
+                "palm",
+                "banana",
+                "flame",
+                "round"
+              ],
+              "treeChance": 0.32,
+              "treeScale": 2.6
+            },
+            {
+              "y": 806,
+              "h": [
+                11,
+                18
+              ],
+              "density": 0.85,
+              "trees": [
+                "palm",
+                "banana",
+                "flame",
+                "round"
+              ],
+              "treeChance": 0.32,
+              "treeScale": 2.4
+            },
+            {
+              "y": 878,
+              "h": [
+                20,
+                32
+              ],
+              "density": 0.9,
+              "trees": [
+                "banana",
+                "palm",
+                "flame"
+              ],
+              "treeChance": 0.34,
+              "treeScale": 2.2,
+              "gap": 6
+            }
+          ],
+          "landmarks": [
+            {
+              "kind": "minaret",
+              "x": 1170,
+              "h": 74,
+              "row": 1,
+              "dome": true
+            },
+            {
+              "kind": "church",
+              "x": 410,
+              "h": 52,
+              "row": 1
+            }
+          ]
+        },
+        {
+          "type": "trees",
+          "front": true,
+          "at": [
+            [
+              70,
+              912,
+              240,
+              "palm"
+            ],
+            [
+              1530,
+              912,
+              130,
+              "banana"
+            ],
+            [
+              1586,
+              916,
+              100,
+              "banana"
+            ]
+          ]
+        }
+      ]
+    },
+    "everest": {
+      "note": "From Kala Patthar (5,644 m): Nuptse's snowy wall in front of Everest, the Khumbu Glacier's grey rubble below, and prayer flags strung over the summit rocks.",
+      "near": "rock",
+      "nearSnow": 0.42,
+      "snowline": 0.5,
+      "features": [
+        {
+          "type": "ground",
+          "y": 748,
+          "amp": 10,
+          "material": "moraine"
+        },
+        {
+          "type": "boulders",
+          "material": "snowfield",
+          "at": [
+            [
+              300,
+              760,
+              10
+            ],
+            [
+              520,
+              754,
+              14
+            ],
+            [
+              700,
+              762,
+              8
+            ],
+            [
+              980,
+              752,
+              12
+            ],
+            [
+              1180,
+              758,
+              9
+            ]
+          ]
+        },
+        {
+          "type": "ground",
+          "front": true,
+          "y": 842,
+          "amp": 14,
+          "edges": 46,
+          "material": "rock"
+        },
+        {
+          "type": "boulders",
+          "front": true,
+          "material": "rock",
+          "at": [
+            [
+              140,
+              876,
+              34
+            ],
+            [
+              300,
+              866,
+              18
+            ],
+            [
+              1300,
+              870,
+              26
+            ],
+            [
+              1480,
+              860,
+              38
+            ]
+          ]
+        },
+        {
+          "type": "landmark",
+          "kind": "cairn",
+          "x": 1180,
+          "y": 852,
+          "h": 34,
+          "front": true
+        },
+        {
+          "type": "flags",
+          "pole": [
+            1480,
+            840,
+            90
+          ],
+          "lines": [
+            {
+              "from": [
+                1480,
+                752
+              ],
+              "to": [
+                930,
+                846
+              ],
+              "sag": 22,
+              "n": 26,
+              "size": 11
+            },
+            {
+              "from": [
+                1480,
+                770
+              ],
+              "to": [
+                1660,
+                800
+              ],
+              "sag": 10,
+              "n": 8,
+              "size": 11
+            },
+            {
+              "from": [
+                -20,
+                780
+              ],
+              "to": [
+                360,
+                860
+              ],
+              "sag": 16,
+              "n": 18,
+              "size": 11
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

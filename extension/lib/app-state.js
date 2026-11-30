@@ -141,11 +141,29 @@ export function loadCatalog() {
   return catalogPromise;
 }
 
+let landscapesPromise = null;
+/** Hand-placed landscape details for the real peaks (data/landscapes.json). */
+export function loadLandscapes() {
+  if (!landscapesPromise) {
+    landscapesPromise = fetch(new URL('../data/landscapes.json', import.meta.url))
+      .then((r) => (r.ok ? r.json() : { peaks: {} }))
+      .then((d) => d.peaks || {})
+      .catch(() => ({}));
+  }
+  return landscapesPromise;
+}
+
 export async function loadMountain(id) {
   if (mountainCache.has(id)) return mountainCache.get(id);
-  const p = fetch(new URL('../data/mountains/' + id + '.json', import.meta.url)).then((r) => {
-    if (!r.ok) throw new Error('missing mountain ' + id);
-    return r.json();
+  const p = Promise.all([
+    fetch(new URL('../data/mountains/' + id + '.json', import.meta.url)).then((r) => {
+      if (!r.ok) throw new Error('missing mountain ' + id);
+      return r.json();
+    }),
+    loadLandscapes(),
+  ]).then(([m, lands]) => {
+    if (lands[id]) m.landscape = lands[id];
+    return m;
   });
   mountainCache.set(id, p);
   try { return await p; } catch (e) { mountainCache.delete(id); throw e; }
