@@ -1,0 +1,137 @@
+{
+ "note": "From Kala Patthar (5,644 m): Nuptse's snowy wall in front of Everest, the Khumbu Glacier's grey rubble below, and prayer flags strung over the summit rocks.",
+ "near": "rock",
+ "nearSnow": 0.42,
+ "snowline": 0.5,
+ "features": [
+  {
+   "type": "ground",
+   "y": 748,
+   "amp": 10,
+   "material": "moraine"
+  },
+  {
+   "type": "boulders",
+   "material": "snowfield",
+   "at": [
+    [
+     300,
+     760,
+     10
+    ],
+    [
+     520,
+     754,
+     14
+    ],
+    [
+     700,
+     762,
+     8
+    ],
+    [
+     980,
+     752,
+     12
+    ],
+    [
+     1180,
+     758,
+     9
+    ]
+   ]
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 842,
+   "amp": 14,
+   "edges": 46,
+   "material": "rock"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     140,
+     876,
+     34
+    ],
+    [
+     300,
+     866,
+     18
+    ],
+    [
+     1300,
+     870,
+     26
+    ],
+    [
+     1480,
+     860,
+     38
+    ]
+   ]
+  },
+  {
+   "type": "landmark",
+   "kind": "cairn",
+   "x": 1180,
+   "y": 852,
+   "h": 34,
+   "front": true
+  },
+  {
+   "type": "flags",
+   "pole": [
+    1480,
+    840,
+    90
+   ],
+   "lines": [
+    {
+     "from": [
+      1480,
+      752
+     ],
+     "to": [
+      930,
+      846
+     ],
+     "sag": 22,
+     "n": 26,
+     "size": 11
+    },
+    {
+     "from": [
+      1480,
+      770
+     ],
+     "to": [
+      1660,
+      800
+     ],
+     "sag": 10,
+     "n": 8,
+     "size": 11
+    },
+    {
+     "from": [
+      -20,
+      780
+     ],
+     "to": [
+      360,
+      860
+     ],
+     "sag": 16,
+     "n": 18,
+     "size": 11
+    }
+   ]
+  }
+ ]
+}

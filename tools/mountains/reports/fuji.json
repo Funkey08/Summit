@@ -1,0 +1,108 @@
+{
+ "id": "fuji",
+ "name": "Mt. Fuji",
+ "notes": [
+  "camp Fuji Subaru Line 5th Station: 6 m from route",
+  "camp 6th Station: placed where the route first reaches 2390 m",
+  "camp 7th Station: 6 m from route",
+  "camp 8th Station: 9 m from route",
+  "camp Hon-Hachigome: 2 m from route",
+  "camp Kusushi Shrine, crater rim: 7 m from route"
+ ],
+ "dem": [
+  "GSI dem5a",
+  "GSI dem",
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 3773.7340230492346,
+ "summit_source": "GSI dem5a",
+ "lift": null,
+ "summit_data": 3773.7340230492346,
+ "view_ground": 830.5,
+ "snow_columns": 0,
+ "water": "lake at 830 m, far shore 0.94 km",
+ "route_notes": [
+  "5th snapped 6 m",
+  "7th snapped 11 m",
+  "8th snapped 13 m",
+  "hon8 snapped 2 m",
+  "kusushi snapped 7 m",
+  "kengamine snapped 6 m"
+ ],
+ "trail_km": 8.126858542089844,
+ "trail_points": 185,
+ "visible_fraction": 0.8704855047719043,
+ "in_frame_fraction": 1.0000000000000002,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000002,
+ "file_kb": 15.93359375,
+ "summit_xy": [
+  800.0,
+  292.0
+ ],
+ "peak_ridge_min": 280.0,
+ "projection": {
+  "azimuth": 185.76,
+  "fov": 48.0,
+  "pxPerDegX": 33.333,
+  "pxPerDegY": 38.963,
+  "horizonY": 655
+ },
+ "exaggeration": 1.168904845532892,
+ "view": "Lake Kawaguchi",
+ "distance_km": 17.791008673824575,
+ "elevation": 3776,
+ "start_elevation": 2305,
+ "trail_start_elevation": 2304,
+ "camps": [
+  {
+   "name": "Fuji Subaru Line 5th Station",
+   "elevation": 2305,
+   "t": 0.0
+  },
+  {
+   "name": "6th Station",
+   "elevation": 2390,
+   "t": 0.2128
+  },
+  {
+   "name": "7th Station",
+   "elevation": 2700,
+   "t": 0.3973
+  },
+  {
+   "name": "8th Station",
+   "elevation": 3100,
+   "t": 0.5275
+  },
+  {
+   "name": "Hon-Hachigome",
+   "elevation": 3400,
+   "t": 0.6849
+  },
+  {
+   "name": "Kusushi Shrine, crater rim",
+   "elevation": 3715,
+   "t": 0.8521
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   21.66
+  ],
+  [
+   1.0,
+   28.66
+  ]
+ ],
+ "seconds": 9.44205904006958,
+ "trail_sources": [
+  "OpenStreetMap paths (吉田ルート「上り」 Yoshida ascent trail, お鉢巡り crater-rim path)",
+  "Station positions and heights: OpenStreetMap; 6th Station placed where the route reaches its published 2,390 m"
+ ],
+ "dem_note": ""
+}

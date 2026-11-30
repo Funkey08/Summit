@@ -76,4 +76,4 @@ export function timelapse(fn, seconds, from) {
   return () => cancelAnimationFrame(raf);
 }
 
-export const DURATIONS = [15, 25, 45, 50, 60, 75, 90, 120];
+export const DURATIONS = C.DURATIONS;   // defined in core.js with the other product rules

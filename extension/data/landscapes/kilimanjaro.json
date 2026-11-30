@@ -1,0 +1,163 @@
+{
+ "note": "From Moshi: the montane rainforest belt on the lower slopes, farmland and acacias on the plain, then Moshi's corrugated tin roofs with palms, bananas and flowering flame trees (February), a mosque minaret and a church tower.",
+ "near": "rainforest",
+ "snowline": 0.2,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "near",
+   "kind": [
+    "round",
+    "round",
+    "cedar"
+   ],
+   "size": [
+    7,
+    12
+   ],
+   "rows": 3,
+   "bottom": 650,
+   "under": "rainforest",
+   "haze": 0.05
+  },
+  {
+   "type": "ground",
+   "y": 642,
+   "amp": 5,
+   "material": "farm",
+   "haze": 0.05
+  },
+  {
+   "type": "scatter",
+   "kind": "acacia",
+   "y": [
+    652,
+    700
+   ],
+   "count": 12,
+   "size": [
+    14,
+    26
+   ]
+  },
+  {
+   "type": "ground",
+   "y": 700,
+   "amp": 4,
+   "material": "grass",
+   "lit": false
+  },
+  {
+   "type": "town",
+   "style": "tin",
+   "from": -10,
+   "to": 1610,
+   "seed": 4,
+   "rows": [
+    {
+     "y": 712,
+     "h": [
+      4,
+      7
+     ],
+     "density": 0.85,
+     "trees": [
+      "palm",
+      "round",
+      "flame",
+      "round"
+     ],
+     "treeChance": 0.3,
+     "treeScale": 2.8
+    },
+    {
+     "y": 752,
+     "h": [
+      7,
+      11
+     ],
+     "density": 0.85,
+     "trees": [
+      "palm",
+      "banana",
+      "flame",
+      "round"
+     ],
+     "treeChance": 0.32,
+     "treeScale": 2.6
+    },
+    {
+     "y": 806,
+     "h": [
+      11,
+      18
+     ],
+     "density": 0.85,
+     "trees": [
+      "palm",
+      "banana",
+      "flame",
+      "round"
+     ],
+     "treeChance": 0.32,
+     "treeScale": 2.4
+    },
+    {
+     "y": 878,
+     "h": [
+      20,
+      32
+     ],
+     "density": 0.9,
+     "trees": [
+      "banana",
+      "palm",
+      "flame"
+     ],
+     "treeChance": 0.34,
+     "treeScale": 2.2,
+     "gap": 6
+    }
+   ],
+   "landmarks": [
+    {
+     "kind": "minaret",
+     "x": 1170,
+     "h": 74,
+     "row": 1,
+     "dome": true
+    },
+    {
+     "kind": "church",
+     "x": 410,
+     "h": 52,
+     "row": 1
+    }
+   ]
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [
+     70,
+     912,
+     240,
+     "palm"
+    ],
+    [
+     1530,
+     912,
+     130,
+     "banana"
+    ],
+    [
+     1586,
+     916,
+     100,
+     "banana"
+    ]
+   ]
+  }
+ ]
+}

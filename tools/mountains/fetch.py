@@ -54,7 +54,7 @@ def download(url, path, timeout=180, tries=4, data=None, quiet=False):
                 print(f"    fetch {url[:110]}", flush=True)
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 body = r.read()
-            tmp = path + ".part"
+            tmp = f"{path}.{os.getpid()}.part"
             with open(tmp, "wb") as f:
                 f.write(body)
             os.replace(tmp, path)
@@ -96,9 +96,10 @@ def overpass(query, timeout=240):
             result = json.loads(body)
             if "remark" in result and "runtime error" in result["remark"]:
                 raise RuntimeError(result["remark"])
-            with open(path + ".part", "wb") as f:
+            tmp = f"{path}.{os.getpid()}.part"
+            with open(tmp, "wb") as f:
                 f.write(body)
-            os.replace(path + ".part", path)
+            os.replace(tmp, path)
             time.sleep(1.0)  # be polite to the public instances
             return result
         except Exception as e:

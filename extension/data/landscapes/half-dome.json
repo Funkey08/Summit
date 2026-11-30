@@ -1,0 +1,116 @@
+{
+ "note": "From Glacier Point: the granite rim with Jeffrey pines and red firs in front, Tenaya Canyon's forest below Half Dome, granite boulders.",
+ "near": "granite",
+ "snowline": 0,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "hero",
+   "top": 770,
+   "amp": 24,
+   "from": -10,
+   "to": 700,
+   "kind": [
+    "fir",
+    "pine"
+   ],
+   "size": [
+    10,
+    18
+   ],
+   "rows": 4,
+   "under": "forest"
+  },
+  {
+   "type": "canopy",
+   "layer": "near",
+   "from": 630,
+   "to": 1610,
+   "kind": [
+    "fir",
+    "pine",
+    "fir",
+    "fir"
+   ],
+   "size": [
+    14,
+    26
+   ],
+   "rows": 2,
+   "under": "forest",
+   "offset": 2,
+   "depth": 26
+  },
+  {
+   "type": "scatter",
+   "kind": [
+    "fir",
+    "pine",
+    "fir"
+   ],
+   "from": 700,
+   "to": 1600,
+   "y": [
+    740,
+    880
+   ],
+   "count": 16,
+   "size": [
+    20,
+    46
+   ]
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "granite",
+   "at": [
+    [
+     1210,
+     903,
+     30
+    ],
+    [
+     1330,
+     900,
+     18
+    ],
+    [
+     980,
+     905,
+     22
+    ]
+   ]
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [
+     1500,
+     912,
+     330,
+     "pine"
+    ],
+    [
+     1395,
+     906,
+     170,
+     "fir"
+    ],
+    [
+     64,
+     914,
+     250,
+     "fir"
+    ],
+    [
+     146,
+     916,
+     140,
+     "fir"
+    ]
+   ]
+  }
+ ]
+}

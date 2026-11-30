@@ -1,0 +1,106 @@
+{
+ "id": "half-dome",
+ "name": "Half Dome",
+ "notes": [
+  "camp Happy Isles: 0 m from route",
+  "camp Vernal Fall: 47 m from route",
+  "camp Nevada Fall: 17 m from route",
+  "camp Little Yosemite Valley: 7 m from route",
+  "camp Sub Dome: placed where the route first reaches 2400 m",
+  "camp Base of the cables: 3 m from route"
+ ],
+ "dem": [
+  "USGS 3DEP (3 m)",
+  "USGS 3DEP (10 m)",
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 2693.8930903635214,
+ "summit_source": "USGS 3DEP (3 m)",
+ "lift": null,
+ "summit_data": 2693.8930903635214,
+ "view_ground": 2200.359587018781,
+ "snow_columns": 0,
+ "route_notes": [
+  "happy_isles snapped 0 m",
+  "vernal snapped 47 m",
+  "nevada snapped 19 m",
+  "lyv snapped 7 m",
+  "subdome snapped 3 m",
+  "summit snapped 6 m"
+ ],
+ "trail_km": 12.750854405191545,
+ "trail_points": 348,
+ "visible_fraction": 0.11166942608804302,
+ "in_frame_fraction": 0.5071012449242285,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000004,
+ "file_kb": 20.9091796875,
+ "summit_xy": [
+  700.0,
+  318.0
+ ],
+ "peak_ridge_min": 310.5,
+ "projection": {
+  "azimuth": 66.85,
+  "fov": 42.5,
+  "pxPerDegX": 37.647,
+  "pxPerDegY": 40.083,
+  "horizonY": 600
+ },
+ "exaggeration": 1.0646980648695457,
+ "view": "Glacier Point",
+ "distance_km": 3.9741100969315135,
+ "elevation": 2694,
+ "start_elevation": 1230,
+ "trail_start_elevation": 1227,
+ "camps": [
+  {
+   "name": "Happy Isles",
+   "elevation": 1230,
+   "t": 0.0
+  },
+  {
+   "name": "Vernal Fall",
+   "elevation": 1540,
+   "t": 0.1944
+  },
+  {
+   "name": "Nevada Fall",
+   "elevation": 1810,
+   "t": 0.3667
+  },
+  {
+   "name": "Little Yosemite Valley",
+   "elevation": 1870,
+   "t": 0.5505
+  },
+  {
+   "name": "Sub Dome",
+   "elevation": 2400,
+   "t": 0.8853
+  },
+  {
+   "name": "Base of the cables",
+   "elevation": 2570,
+   "t": 0.9657
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   5.01
+  ],
+  [
+   1.0,
+   10.51
+  ]
+ ],
+ "seconds": 5.188934087753296,
+ "trail_sources": [
+  "OpenStreetMap paths (Mist Trail, John Muir Trail, Half Dome Trail, The Cables)"
+ ],
+ "dem_note": ""
+}

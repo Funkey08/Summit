@@ -1,0 +1,154 @@
+{
+ "id": "everest",
+ "name": "Mount Everest",
+ "notes": [
+  "camp Everest Base Camp: 0 m from route",
+  "camp Khumbu Icefall: placed where the route first reaches 5650 m",
+  "camp Camp 1: 0 m from route",
+  "camp Camp 2: 0 m from route",
+  "camp Camp 3: 0 m from route",
+  "camp South Col: 0 m from route",
+  "camp The Balcony: 0 m from route",
+  "camp South Summit: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 8737.503160690834,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 118.6,
+  "sigma_m": 220.0
+ },
+ "summit_data": 8849.19068395659,
+ "view_ground": 5601.75965625109,
+ "snow_columns": 228,
+ "route_notes": [],
+ "trail_km": 11.99883991196043,
+ "trail_points": 145,
+ "visible_fraction": 0.050932957466296856,
+ "in_frame_fraction": 0.9656448359655496,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line"
+ ],
+ "osm_fraction": 0.0,
+ "file_kb": 17.17578125,
+ "summit_xy": [
+  759.9999999999998,
+  245.0
+ ],
+ "peak_ridge_min": 243.9,
+ "projection": {
+  "azimuth": 96.71,
+  "fov": 72.0,
+  "pxPerDegX": 22.222,
+  "pxPerDegY": 24.255,
+  "horizonY": 700
+ },
+ "exaggeration": 1.0914577244939399,
+ "view": "Kala Patthar",
+ "distance_km": 9.537340795614401,
+ "elevation": 8849,
+ "start_elevation": 5364,
+ "trail_start_elevation": 5258,
+ "camps": [
+  {
+   "name": "Everest Base Camp",
+   "elevation": 5364,
+   "t": 0.0
+  },
+  {
+   "name": "Khumbu Icefall",
+   "elevation": 5650,
+   "t": 0.1307
+  },
+  {
+   "name": "Camp 1",
+   "elevation": 6065,
+   "t": 0.2917
+  },
+  {
+   "name": "Camp 2",
+   "elevation": 6400,
+   "t": 0.4849
+  },
+  {
+   "name": "Camp 3",
+   "elevation": 7162,
+   "t": 0.69
+  },
+  {
+   "name": "South Col",
+   "elevation": 7906,
+   "t": 0.8198
+  },
+  {
+   "name": "The Balcony",
+   "elevation": 8400,
+   "t": 0.9156
+  },
+  {
+   "name": "South Summit",
+   "elevation": 8749,
+   "t": 0.9619
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   3.1
+  ],
+  [
+   0.2917,
+   9.1
+  ],
+  [
+   0.2927,
+   29.6
+  ],
+  [
+   0.4849,
+   33.1
+  ],
+  [
+   0.4859,
+   54.1
+  ],
+  [
+   0.69,
+   60.1
+  ],
+  [
+   0.691,
+   78.1
+  ],
+  [
+   0.8198,
+   84.1
+  ],
+  [
+   0.8208,
+   93.1
+  ],
+  [
+   0.9156,
+   97.1
+  ],
+  [
+   0.9619,
+   101.1
+  ],
+  [
+   1.0,
+   102.6
+  ]
+ ],
+ "seconds": 1.7703499794006348,
+ "trail_sources": [
+  "No climbing route above Base Camp is mapped in OpenStreetMap: straight legs between published camp waypoints (OpenStreetMap camp nodes, cross-checked with the 7summits.com waypoint table), draped on the DEM",
+  "Khumbu Icefall stop placed mid-icefall where the route reaches 5,650 m",
+  "Camp heights: 7summits.com / Alan Arnette (Camp 3 7,162 m), South Col 7,906 m (Wikipedia)"
+ ],
+ "dem_note": "GLO-30 smears the summit into a broad dome about 120 m too low, 130 m off the surveyed point; the lift is centred on the surveyed summit with a wide falloff."
+}

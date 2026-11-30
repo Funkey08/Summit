@@ -1,0 +1,79 @@
+{
+ "id": "table-mountain",
+ "name": "Table Mountain",
+ "notes": [
+  "camp Tafelberg Road: 3 m from route",
+  "camp Top of Platteklip Gorge: 107 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 1082.3808758545536,
+ "summit_source": "Copernicus GLO-30",
+ "lift": null,
+ "summit_data": 1082.3808758545536,
+ "view_ground": 0.0,
+ "snow_columns": 0,
+ "water": "sea at 0 m, far shore 11.62 km",
+ "route_notes": [
+  "tafelberg snapped 3 m",
+  "plateau snapped 107 m",
+  "beacon snapped 4 m"
+ ],
+ "trail_km": 4.176132742112427,
+ "trail_points": 156,
+ "visible_fraction": 0.9999999999999998,
+ "in_frame_fraction": 0.9999999999999998,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999998,
+ "file_kb": 14.7509765625,
+ "summit_xy": [
+  640.0000000000007,
+  292.0
+ ],
+ "peak_ridge_min": 289.2,
+ "projection": {
+  "azimuth": 193.4,
+  "fov": 27.0,
+  "pxPerDegX": 59.259,
+  "pxPerDegY": 108.511,
+  "horizonY": 655
+ },
+ "exaggeration": 1.8311234155945308,
+ "view": "Bloubergstrand",
+ "distance_km": 18.100323812667757,
+ "elevation": 1086,
+ "start_elevation": 360,
+ "trail_start_elevation": 380,
+ "camps": [
+  {
+   "name": "Tafelberg Road",
+   "elevation": 360,
+   "t": 0.0
+  },
+  {
+   "name": "Top of Platteklip Gorge",
+   "elevation": 900,
+   "t": 0.3608
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   16.87
+  ],
+  [
+   1.0,
+   18.97
+  ]
+ ],
+ "seconds": 0.8227620124816895,
+ "trail_sources": [
+  "OpenStreetMap paths (Platteklip Gorge, plateau path to Maclear's Beacon)",
+  "Maclear's Beacon position: OpenStreetMap / Wikipedia"
+ ],
+ "dem_note": ""
+}

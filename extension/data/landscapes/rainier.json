@@ -1,0 +1,101 @@
+{
+ "note": "From Reflection Lakes: subalpine fir and mountain hemlock forest on the ridge in front, the lake, and a shore meadow of lupine and paintbrush framed by firs.",
+ "near": "forest",
+ "snowline": 0.56,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "near",
+   "kind": [
+    "fir",
+    "fir",
+    "spruce"
+   ],
+   "size": [
+    12,
+    26
+   ],
+   "rows": 5,
+   "bottom": "water",
+   "under": "fir"
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 854,
+   "amp": 8,
+   "material": "meadow"
+  },
+  {
+   "type": "flowers",
+   "front": true,
+   "kind": "lupine",
+   "from": 0,
+   "to": 1600,
+   "y": [
+    852,
+    900
+   ],
+   "count": 180
+  },
+  {
+   "type": "flowers",
+   "front": true,
+   "kind": "paintbrush",
+   "from": 200,
+   "to": 1400,
+   "y": [
+    856,
+    900
+   ],
+   "count": 60
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [
+     34,
+     910,
+     250,
+     "fir"
+    ],
+    [
+     118,
+     904,
+     170,
+     "fir"
+    ],
+    [
+     182,
+     900,
+     110,
+     "fir"
+    ],
+    [
+     1515,
+     910,
+     270,
+     "fir"
+    ],
+    [
+     1440,
+     904,
+     160,
+     "fir"
+    ],
+    [
+     1386,
+     900,
+     96,
+     "fir"
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "count": 24
+  }
+ ]
+}

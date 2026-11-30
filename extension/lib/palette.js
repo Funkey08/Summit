@@ -138,6 +138,7 @@ export const MATERIALS = {
   meadow: '#7f9a5a', grass: '#8fa565', alpine: '#7e8a6a', dry: '#b9a064', savanna: '#a99a5c', farm: '#9aa05a',
   scrub: '#6f7d55', rock: '#8f887e', granite: '#b3ab9d', moraine: '#8a8279', sand: '#e6d3a8', wetsand: '#cdb88f',
   soil: '#9b7b5a', desert: '#c9a27a', snowfield: '#f3f6f7',
+  ash: '#6f6862', cinder: '#5a4a44', moor: '#8b8a5c', heather: '#8d6f8a', tussock: '#b4a46a', ice: '#dfe9ee',
   wall: '#efe6d6', wall2: '#dccbb0', wall3: '#c9b79a', concrete: '#cfccc3', glass: '#8fb0c0', tower: '#b9c0c4',
   roofDark: '#3f4654', roofRust: '#a65a3e', roofTeal: '#4d8580', roofTin: '#aeb3b5', roofRed: '#b5473a', roofBlue: '#3d6d9b',
   roofBrown: '#6e4f3c', roofGreen: '#5e7d5a',

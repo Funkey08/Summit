@@ -1,0 +1,85 @@
+{
+ "id": "matterhorn",
+ "name": "Matterhorn",
+ "notes": [
+  "camp Hörnli Hut: 0 m from route",
+  "camp Solvay Hut: 0 m from route",
+  "camp The Shoulder: 0 m from route"
+ ],
+ "dem": [
+  "swissALTI3D 2 m",
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4476.976359211443,
+ "summit_source": "swissALTI3D 2 m",
+ "lift": null,
+ "summit_data": 4476.976359211443,
+ "view_ground": 2757.6,
+ "snow_columns": 107,
+ "water": "lake at 2757 m, far shore 0.12 km",
+ "route_notes": [],
+ "trail_km": 2.2270073982360254,
+ "trail_points": 155,
+ "visible_fraction": 1.0000000000000004,
+ "in_frame_fraction": 1.0000000000000004,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line"
+ ],
+ "osm_fraction": 0.0,
+ "file_kb": 16.9365234375,
+ "summit_xy": [
+  719.9999999999995,
+  255.0
+ ],
+ "peak_ridge_min": 254.6,
+ "projection": {
+  "azimuth": 266.86,
+  "fov": 46.0,
+  "pxPerDegX": 34.783,
+  "pxPerDegY": 35.561,
+  "horizonY": 680
+ },
+ "exaggeration": 1.02239239460578,
+ "view": "Riffelsee",
+ "distance_km": 8.093924692529063,
+ "elevation": 4478,
+ "start_elevation": 3260,
+ "trail_start_elevation": 3263,
+ "camps": [
+  {
+   "name": "Hörnli Hut",
+   "elevation": 3260,
+   "t": 0.0
+  },
+  {
+   "name": "Solvay Hut",
+   "elevation": 4003,
+   "t": 0.6754
+  },
+  {
+   "name": "The Shoulder",
+   "elevation": 4200,
+   "t": 0.8159
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   2.75
+  ],
+  [
+   0.6754,
+   5.02
+  ],
+  [
+   1.0,
+   7.42
+  ]
+ ],
+ "seconds": 8.865530014038086,
+ "trail_sources": [
+  "Hörnli ridge waypoints from OpenStreetMap nodes: Hörnlihütte (3260), Gelbes Band (3570), P3746, Solvayhütte (4003), Schulter (4200), summit (4478); straight legs draped on swissALTI3D"
+ ],
+ "dem_note": ""
+}

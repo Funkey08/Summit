@@ -1,14 +1,4 @@
-"""Per-peak configuration for build.py.
-
-Coordinates and heights come from the sources named in each `trail_sources`
-list and in README.md. Route legs:
-  ("osm",  [place, place, ...])  shortest path through the OSM path network,
-                                 forced through every listed place in order
-  ("line", [place, place, ...])  straight segments between published waypoints
-  ("gpx",  {url, from, [to]})    a published GPS track (ascent part only)
-Camps: (name, place | "@elev:<m>" | "summit", published elevation or None for DEM).
-Clock: (0 | 1 | camp name | (camp name, dt), civil hour or sun expression).
-"""
+"""The first eight peaks. See __init__.py for the config format."""
 
 ATTRIBUTION = {
     "copernicus": ("Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH "
@@ -27,7 +17,7 @@ PEAKS = {}
 
 # ---------------------------------------------------------------------------
 PEAKS["table-mountain"] = dict(
-    name="Table Mountain", country="South Africa", region="Africa",
+    name="Table Mountain", country="South Africa", country_code="ZA", region="Africa",
     # Maclear's Beacon, the highest point (OSM node; Wikipedia "Maclear's Beacon")
     lat=-33.9668, lon=18.4256, elevation=1086, minutes=15, biome="fynbos", start_elevation=360,
     view=dict(name="Bloubergstrand", lat=-33.8070, lon=18.4620, eye=2.0),
@@ -55,7 +45,7 @@ PEAKS["table-mountain"] = dict(
 
 # ---------------------------------------------------------------------------
 PEAKS["half-dome"] = dict(
-    name="Half Dome", country="United States", region="North America",
+    name="Half Dome", country="United States", country_code="US", region="North America",
     lat=37.7459, lon=-119.5332, elevation=2694, minutes=25, biome="granite", start_elevation=1230,
     view=dict(name="Glacier Point", lat=37.7306, lon=-119.5738, eye=2.0),
     frame=dict(fov=42.5, horizon_y=600, summit_y=318, summit_x=700),
@@ -88,7 +78,7 @@ PEAKS["half-dome"] = dict(
 
 # ---------------------------------------------------------------------------
 PEAKS["fuji"] = dict(
-    name="Mt. Fuji", localName="富士山", country="Japan", region="Asia",
+    name="Mt. Fuji", localName="富士山", country="Japan", country_code="JP", region="Asia",
     lat=35.3606, lon=138.7274, elevation=3776, minutes=45, biome="conifer", start_elevation=2305,
     view=dict(name="Lake Kawaguchi", lat=35.5199, lon=138.7470, eye=3.0),
     frame=dict(fov=48.0, horizon_y=655, summit_y=292, summit_x=800),
@@ -124,8 +114,8 @@ PEAKS["fuji"] = dict(
 
 # ---------------------------------------------------------------------------
 PEAKS["matterhorn"] = dict(
-    name="Matterhorn", localName="Matterhorn / Cervino", country="Switzerland", region="Europe",
-    lat=45.97639, lon=7.65861, elevation=4478, minutes=50, biome="alpine", start_elevation=3260,
+    name="Matterhorn", localName="Matterhorn / Cervino", country="Switzerland", country_code="CH", region="Europe",
+    lat=45.97639, lon=7.65861, elevation=4478, minutes=45, biome="alpine", start_elevation=3260,
     view=dict(name="Riffelsee", lat=45.98337, lon=7.76288, eye=1.7, ground=2757.6),   # east shore
     frame=dict(fov=46.0, horizon_y=680, summit_y=255, summit_x=720),
     bands=[0.1, 3.2, 13.0, 25.0, 60.0], soft=[0.3, 0.25, 0.25],
@@ -155,7 +145,7 @@ PEAKS["matterhorn"] = dict(
 
 # ---------------------------------------------------------------------------
 PEAKS["rainier"] = dict(
-    name="Mount Rainier", localName="Tahoma", country="United States", region="North America",
+    name="Mount Rainier", localName="Tahoma", country="United States", country_code="US", region="North America",
     lat=46.8529, lon=-121.7604, elevation=4392, minutes=60, biome="conifer", start_elevation=1646,
     view=dict(name="Reflection Lakes", lat=46.76865, lon=-121.73000, eye=1.7, ground=1481.5),   # south shore
     frame=dict(fov=70.0, horizon_y=700, summit_y=245, summit_x=820),
@@ -190,8 +180,8 @@ PEAKS["rainier"] = dict(
 
 # ---------------------------------------------------------------------------
 PEAKS["robson"] = dict(
-    name="Mount Robson", country="Canada", region="North America",
-    lat=53.1105, lon=-119.1566, elevation=3954, minutes=75, biome="conifer", start_elevation=850,
+    name="Mount Robson", country="Canada", country_code="CA", region="North America",
+    lat=53.1105, lon=-119.1566, elevation=3954, minutes=60, biome="conifer", start_elevation=850,
     view=dict(name="Mount Robson Visitor Centre", lat=53.03551, lon=-119.22906, eye=2.0),
     frame=dict(fov=66.0, horizon_y=700, summit_y=245, summit_x=820),
     bands=[0.1, 5.0, 16.0, 35.0, 80.0], soft=[0.3, 0.25, 0.25],
@@ -226,7 +216,7 @@ PEAKS["robson"] = dict(
 
 # ---------------------------------------------------------------------------
 PEAKS["kilimanjaro"] = dict(
-    name="Kilimanjaro", localName="Uhuru Peak", country="Tanzania", region="Africa",
+    name="Kilimanjaro", localName="Uhuru Peak", country="Tanzania", country_code="TZ", region="Africa",
     lat=-3.0758, lon=37.3533, elevation=5895, minutes=90, biome="savanna", start_elevation=1800,
     view=dict(name="Moshi", lat=-3.3350, lon=37.3400, eye=2.0),
     frame=dict(fov=56.0, horizon_y=660, summit_y=290, summit_x=1030),
@@ -267,7 +257,7 @@ PEAKS["kilimanjaro"] = dict(
 
 # ---------------------------------------------------------------------------
 PEAKS["everest"] = dict(
-    name="Mount Everest", localName="Sagarmatha / Chomolungma", country="Nepal", region="Asia",
+    name="Mount Everest", localName="Sagarmatha / Chomolungma", country="Nepal", country_code="NP", region="Asia",
     lat=27.9881, lon=86.9250, elevation=8849, minutes=120, biome="glacier", start_elevation=5364,
     view=dict(name="Kala Patthar", lat=27.9958, lon=86.8285, eye=2.0),
     frame=dict(fov=72.0, horizon_y=700, summit_y=245, summit_x=760),

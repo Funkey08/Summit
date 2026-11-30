@@ -30,12 +30,16 @@ the summit in view.
   "id": "fuji",                      // kebab-case, also the filename
   "name": "Mt. Fuji",
   "localName": "富士山",              // optional
-  "country": "Japan",
-  "region": "Asia",                  // Africa | Asia | Europe | North America | South America | Oceania | Antarctica
+  "country": "Japan",                // country of the standard route's start
+  "countryCode": "JP",               // ISO 3166-1 alpha-2 ("AQ" for Antarctica); UIs draw the flag from it
+  "region": "Asia",                  // geographic continent of the summit:
+                                     // Africa | Asia | Europe | North America | South America | Oceania | Antarctica
   "lat": 35.3606, "lon": 138.7274,   // summit
   "elevation": 3776,                 // surveyed summit height, metres
-  "minutes": 45,                     // session length this climb represents
-  "biome": "conifer",                // conifer | granite | alpine | savanna | fynbos | glacier | desert
+  "minutes": 45,                     // focus-session category: 15 | 25 | 45 | 60 | 90 | 120
+                                     // (DURATIONS in extension/lib/core.js and tools/mountains/peaks)
+  "biome": "conifer",                // conifer | granite | alpine | savanna | fynbos | glacier | desert |
+                                     // rainforest | volcanic | polar | temperate | highland
   "custom": false,
 
   "view": {                          // where the scene is "photographed" from
@@ -116,9 +120,12 @@ arrays, for pickers and the world map:
 
 ## Landscapes
 
-`extension/data/landscapes.json` is hand-authored, not built by the
-pipeline. `peaks.<id>` describes what is really in front of each view, and
-the app merges it into the mountain as `landscape`. All positions are frame
+`extension/data/landscapes/<id>.json` is hand-authored, not built by the
+pipeline. It describes what is really in front of each view, and the app
+merges it into the mountain as `landscape`. A peak without a file gets a
+landscape derived from its biome (`defaultLandscape` in lib/landscape.js).
+The vocabulary is semantic (a town in a given style, forests by species,
+railways, boats), so any visual theme can draw it in its own way. All positions are frame
 units (1600 x 900).
 
 ```jsonc

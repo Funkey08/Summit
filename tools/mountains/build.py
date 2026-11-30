@@ -30,7 +30,7 @@ import scene
 import sun
 import trail
 from geo import destination, elevation_angle, inverse, local_xy
-from peaks import ATTRIBUTION, PEAKS
+from peaks import ATTRIBUTION, BIOMES, BROKEN, DURATIONS, PEAKS, REGIONS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -38,6 +38,7 @@ OUT_DIR = os.path.join(ROOT, "extension", "data", "mountains")
 CATALOG = os.path.join(ROOT, "extension", "data", "catalog.json")
 REPORT_JSON = os.path.join(HERE, "build_report.json")
 REPORT_MD = os.path.join(HERE, "build_report.md")
+REPORT_DIR = os.path.join(HERE, "reports")      # one report per peak, merged by --index
 
 MAX_POINTS = 380
 LIFT_MIN_M = 8.0            # summits further than this from the surveyed height get a lift
@@ -461,6 +462,7 @@ def build_peak(pid, cfg, out_dir=OUT_DIR):
         m["localName"] = cfg["localName"]
     m.update({
         "country": cfg["country"],
+        "countryCode": cfg["country_code"],
         "region": cfg["region"],
         "lat": cfg["lat"],
         "lon": cfg["lon"],
@@ -482,8 +484,7 @@ def build_peak(pid, cfg, out_dir=OUT_DIR):
     })
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, pid + ".json")
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(m, f, ensure_ascii=False, separators=(",", ":"))
+    atomic_write(path, json.dumps(m, ensure_ascii=False, separators=(",", ":")))
     size = os.path.getsize(path)
     report.update({
         "file_kb": size / 1024.0,
@@ -511,6 +512,49 @@ def build_peak(pid, cfg, out_dir=OUT_DIR):
 # catalog and report
 
 
+def atomic_write(path, text):
+    """Write via a per-process temp file, so parallel builds never see half a file."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def check_config(pid, cfg):
+    """Product rules every config must meet before the slow build starts."""
+    errs = []
+    if cfg.get("minutes") not in DURATIONS:
+        errs.append(f"minutes {cfg.get('minutes')!r} must be one of {DURATIONS}")
+    if not re.fullmatch(r"[A-Z]{2}", str(cfg.get("country_code", ""))):
+        errs.append("country_code must be an ISO 3166-1 alpha-2 code such as 'NP' ('AQ' for Antarctica)")
+    if cfg.get("biome") not in BIOMES:
+        errs.append(f"biome {cfg.get('biome')!r} must be one of {BIOMES}")
+    if cfg.get("region") not in REGIONS:
+        errs.append(f"region {cfg.get('region')!r} must be one of {REGIONS}")
+    missing = [k for k in cfg.get("attribution", []) if k not in ATTRIBUTION]
+    if missing:
+        errs.append(f"attribution keys not defined: {missing}")
+    if errs:
+        sys.exit(f"{pid}: " + "; ".join(errs))
+
+
+def save_report(rep):
+    atomic_write(os.path.join(REPORT_DIR, rep["id"] + ".json"),
+                 json.dumps(rep, indent=1, ensure_ascii=False, default=float))
+
+
+def load_reports():
+    out = {}
+    if os.path.isdir(REPORT_DIR):
+        for name in sorted(os.listdir(REPORT_DIR)):
+            if name.endswith(".json"):
+                with open(os.path.join(REPORT_DIR, name), encoding="utf-8") as f:
+                    r = json.load(f)
+                out[r["id"]] = r
+    return out
+
+
 def write_catalog():
     entries = []
     for pid, cfg in PEAKS.items():
@@ -519,29 +563,25 @@ def write_catalog():
             continue
         with open(path, encoding="utf-8") as f:
             m = json.load(f)
-        entries.append({
-            "id": m["id"], "name": m["name"], "country": m["country"], "region": m["region"],
+        e = {"id": m["id"], "name": m["name"]}
+        if m.get("localName"):
+            e["localName"] = m["localName"]
+        e.update({
+            "country": m["country"], "countryCode": m["countryCode"], "region": m["region"],
             "lat": m["lat"], "lon": m["lon"], "elevation": m["elevation"], "minutes": m["minutes"],
             "trail": m["trail"]["name"], "startElevation": cfg["start_elevation"], "biome": m["biome"],
             "view": m["view"]["name"], "clockStart": m["trail"]["clock"][0][1],
             "clockEnd": m["trail"]["clock"][-1][1],
         })
-    entries.sort(key=lambda e: e["minutes"])
-    with open(CATALOG, "w", encoding="utf-8") as f:
-        json.dump({"schema": 1, "mountains": entries}, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+        entries.append(e)
+    entries.sort(key=lambda e: (e["minutes"], e["elevation"]))
+    atomic_write(CATALOG, json.dumps({"schema": 1, "mountains": entries}, ensure_ascii=False, indent=2) + "\n")
     log(f"\nwrote {os.path.relpath(CATALOG, ROOT)} ({len(entries)} peaks)")
 
 
-def write_report(reports):
-    old = {}
-    if os.path.exists(REPORT_JSON):
-        with open(REPORT_JSON) as f:
-            old = json.load(f)
-    old.update({r["id"]: r for r in reports})
-    os.makedirs(os.path.dirname(REPORT_JSON), exist_ok=True)
-    with open(REPORT_JSON, "w") as f:
-        json.dump(old, f, indent=1, ensure_ascii=False, default=float)
+def write_report():
+    old = load_reports()
+    atomic_write(REPORT_JSON, json.dumps(old, indent=1, ensure_ascii=False, default=float))
     rows = [old[p] for p in PEAKS if p in old]
     L = ["# Mountain data build report", "",
          f"Generated by `tools/mountains/build.py` on {datetime.date.today().isoformat()}. "
@@ -576,8 +616,7 @@ def write_report(reports):
               "- Camps: " + ", ".join(f"{c['name']} ({c['elevation']} m, t {c['t']})" for c in r["camps"]),
               "- Clock (solar hours): " + ", ".join(f"[{c[0]}, {c[1]}]" for c in r["clock"]),
               ""]
-    with open(REPORT_MD, "w", encoding="utf-8") as f:
-        f.write("\n".join(L))
+    atomic_write(REPORT_MD, "\n".join(L))
     log(f"wrote {os.path.relpath(REPORT_MD, ROOT)}")
 
 
@@ -585,17 +624,25 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("peaks", nargs="*", help="peak ids (default: all)")
     ap.add_argument("--out", default=OUT_DIR)
+    ap.add_argument("--no-index", action="store_true",
+                    help="write only these peaks' own files (mountain JSON and report); use for parallel builds")
+    ap.add_argument("--index", action="store_true",
+                    help="build nothing; regenerate catalog.json and the merged report from the files on disk")
     args = ap.parse_args()
-    ids = args.peaks or list(PEAKS)
-    reports = []
-    for pid in ids:
-        if pid not in PEAKS:
-            sys.exit(f"unknown peak {pid}; choose from {', '.join(PEAKS)}")
-        _, rep = build_peak(pid, PEAKS[pid], args.out)
-        reports.append(rep)
-    if args.out == OUT_DIR:
+    if not args.index:
+        ids = args.peaks or list(PEAKS)
+        for pid in ids:
+            if pid not in PEAKS:
+                broken = f" (modules that failed to import: {BROKEN})" if BROKEN else ""
+                sys.exit(f"unknown peak {pid}{broken}")
+            check_config(pid, PEAKS[pid])
+        for pid in ids:
+            _, rep = build_peak(pid, PEAKS[pid], args.out)
+            if args.out == OUT_DIR:
+                save_report(rep)
+    if args.out == OUT_DIR and not args.no_index:
         write_catalog()
-        write_report(reports)
+        write_report()
 
 
 if __name__ == "__main__":

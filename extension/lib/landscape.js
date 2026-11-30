@@ -754,7 +754,10 @@ export function hasMoving(features) {
 // custom mountains: a landscape from the biome
 // ---------------------------------------------------------------------------
 
-const BIOME_NEAR = { conifer: 'forest', alpine: 'alpine', glacier: 'moraine', granite: 'granite', savanna: 'savanna', fynbos: 'scrub', desert: 'desert' };
+const BIOME_NEAR = {
+  conifer: 'forest', alpine: 'alpine', glacier: 'moraine', granite: 'granite', savanna: 'savanna', fynbos: 'scrub', desert: 'desert',
+  rainforest: 'rainforest', volcanic: 'ash', polar: 'snowfield', temperate: 'leaf', highland: 'moor',
+};
 
 /** Landscape for a mountain with no hand-made entry (custom peaks). */
 export function defaultLandscape(m) {
@@ -788,16 +791,32 @@ export function defaultLandscape(m) {
     case 'desert':
       add({ type: 'scatter', kind: 'shrub', y: [nearMin + 40, 840], count: 16, size: [4, 9] });
       break;
+    case 'rainforest':
+      add({ type: 'canopy', layer: 'near', kind: 'round', size: [10, 18], rows: 3, under: 'rainforest' });
+      add({ type: 'scatter', kind: ['palm', 'banana'], y: [nearMin + 60, 820], count: 8, size: [24, 44] });
+      break;
+    case 'temperate':
+      add({ type: 'canopy', layer: 'near', kind: ['round', 'aspen'], size: [10, 18], rows: 2 });
+      break;
+    case 'highland':
+      add({ type: 'scatter', kind: 'shrub', y: [nearMin + 40, 840], count: 10, size: [4, 8] });
+      break;
+    case 'volcanic':
+      add({ type: 'scatter', kind: 'shrub', y: [nearMin + 60, 840], count: 6, size: [4, 8] });
+      break;
     default:
   }
   if (params.village) {
-    const style = { savanna: 'tin', glacier: 'lodge', desert: 'tin', fynbos: 'cape' }[biome] || 'alpine';
+    const style = { savanna: 'tin', glacier: 'lodge', desert: 'tin', fynbos: 'cape', rainforest: 'tin', polar: 'lodge', highland: 'lodge' }[biome] || 'alpine';
     const y = water != null ? water - 2 : Math.max(nearMin + 50, 700);
     add({ type: 'town', style, from: 180, to: 1420, rows: [{ y, h: [6, 10], density: 0.75 }], haze: 0.05 });
   }
-  const ground = { conifer: 'meadow', alpine: 'alpine', glacier: 'moraine', granite: 'granite', savanna: 'dry', fynbos: 'scrub', desert: 'desert' }[biome] || 'meadow';
+  const ground = {
+    conifer: 'meadow', alpine: 'alpine', glacier: 'moraine', granite: 'granite', savanna: 'dry', fynbos: 'scrub', desert: 'desert',
+    rainforest: 'leafDark', volcanic: 'cinder', polar: 'snowfield', temperate: 'meadow', highland: 'moor',
+  }[biome] || 'meadow';
   add({ type: 'ground', front: true, y: groundY, amp: 10, edges: 30, material: ground });
-  if (biome === 'alpine' || biome === 'glacier' || biome === 'granite') {
+  if (biome === 'alpine' || biome === 'glacier' || biome === 'granite' || biome === 'highland' || biome === 'volcanic' || biome === 'polar') {
     add({ type: 'boulders', front: true, material: biome === 'granite' ? 'granite' : 'rock', at: [[150, groundY + 30, 16], [1460, groundY + 24, 22], [1330, groundY + 36, 10]] });
   }
   if (biome === 'conifer') add({ type: 'trees', front: true, kind: 'spruce', at: [[60, H + 6, 150], [140, H + 8, 110], [1530, H + 6, 140]] });

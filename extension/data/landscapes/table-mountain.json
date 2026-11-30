@@ -1,0 +1,142 @@
+{
+ "note": "From Bloubergstrand across Table Bay: Cape Town's City Bowl suburbs and the CBD at the foot of the mountain, harbour cranes to the east (left), Cape Town Stadium below Signal Hill (right), ships in the bay, kitesurfers, a sandy beach with dune reeds.",
+ "near": "scrub",
+ "snowline": 0,
+ "features": [
+  {
+   "type": "town",
+   "style": "cape",
+   "from": 260,
+   "to": 1560,
+   "haze": 0.34,
+   "rows": [
+    {
+     "y": 648,
+     "h": [
+      3,
+      5
+     ],
+     "density": 0.75,
+     "wide": 1.6,
+     "gap": 1
+    }
+   ]
+  },
+  {
+   "type": "city",
+   "from": 240,
+   "to": 1500,
+   "y": 658,
+   "cbd": [
+    740,
+    1010
+   ],
+   "tall": 44,
+   "cranes": [
+    455,
+    492,
+    529,
+    566
+   ],
+   "craneH": 24,
+   "haze": 0.26,
+   "landmarks": [
+    {
+     "kind": "stadium",
+     "x": 1292,
+     "h": 34
+    }
+   ]
+  },
+  {
+   "type": "boats",
+   "kind": [
+    "ship",
+    "sail",
+    "sail"
+   ],
+   "lane": [
+    690,
+    735,
+    772
+   ],
+   "count": 3,
+   "size": 8,
+   "period": 260
+  },
+  {
+   "type": "kites",
+   "lane": [
+    826,
+    806,
+    842
+   ],
+   "x": [
+    120,
+    1480
+   ],
+   "count": 3,
+   "height": 80,
+   "size": 26,
+   "period": 70,
+   "reach": 40
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 856,
+   "amp": 4,
+   "freq": 0.004,
+   "material": "wetsand",
+   "lit": false
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 872,
+   "amp": 7,
+   "freq": 0.005,
+   "material": "sand",
+   "lip": 2
+  },
+  {
+   "type": "scatter",
+   "front": true,
+   "kind": [
+    "restio",
+    "shrub"
+   ],
+   "from": 0,
+   "to": 330,
+   "y": [
+    866,
+    900
+   ],
+   "count": 22,
+   "size": [
+    10,
+    26
+   ]
+  },
+  {
+   "type": "scatter",
+   "front": true,
+   "kind": [
+    "restio",
+    "shrub"
+   ],
+   "from": 1320,
+   "to": 1600,
+   "y": [
+    866,
+    900
+   ],
+   "count": 18,
+   "size": [
+    10,
+    26
+   ]
+  }
+ ],
+ "reflect": false
+}

@@ -23,6 +23,11 @@ export const LANDSCAPES = [
   { id: 'granite', label: 'Granite' },
   { id: 'savanna', label: 'Savanna' },
   { id: 'desert', label: 'Desert' },
+  { id: 'rainforest', label: 'Rainforest' },
+  { id: 'volcanic', label: 'Volcanic' },
+  { id: 'temperate', label: 'Woodland' },
+  { id: 'highland', label: 'Moorland' },
+  { id: 'polar', label: 'Polar' },
 ];
 
 export const SUMMIT_TIMES = [
@@ -32,7 +37,10 @@ export const SUMMIT_TIMES = [
   { id: 'starlight', label: 'Starlight' },
 ];
 
-const SNOWLINE = { glacier: 2300, alpine: 2900, conifer: 3200, granite: 3700, fynbos: 5200, savanna: 5300, desert: 5600 };
+const SNOWLINE = {
+  glacier: 2300, alpine: 2900, conifer: 3200, granite: 3700, fynbos: 5200, savanna: 5300, desert: 5600,
+  rainforest: 4800, volcanic: 4700, temperate: 2700, highland: 1300, polar: 0,
+};
 
 export function defaultParams(seed) {
   return {

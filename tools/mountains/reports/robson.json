@@ -1,0 +1,98 @@
+{
+ "id": "robson",
+ "name": "Mount Robson",
+ "notes": [
+  "camp Berg Lake Trailhead: 4 m from route",
+  "camp Kinney Lake: 3 m from route",
+  "camp Ralph Forster Hut: 1 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 3915.4617482199037,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 38.5,
+  "sigma_m": 110.0
+ },
+ "summit_data": 3954.0,
+ "view_ground": 822.7332021406303,
+ "snow_columns": 141,
+ "route_notes": [
+  "trailhead snapped 4 m",
+  "kinney snapped 3 m",
+  "turnoff snapped 54 m",
+  "GPX Mount_Robson_South_Face.gpx points 600..5713 (698 kept)"
+ ],
+ "trail_km": 13.233469197684126,
+ "trail_points": 323,
+ "visible_fraction": 0.3789486633930028,
+ "in_frame_fraction": 0.9999999999999998,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "gpx",
+  "osm"
+ ],
+ "osm_fraction": 0.4148200907135485,
+ "file_kb": 21.7646484375,
+ "summit_xy": [
+  819.9999999999998,
+  245.0
+ ],
+ "peak_ridge_min": 244.2,
+ "projection": {
+  "azimuth": 29.01,
+  "fov": 66.0,
+  "pxPerDegX": 24.242,
+  "pxPerDegY": 25.39,
+  "horizonY": 700
+ },
+ "exaggeration": 1.0473391458464347,
+ "view": "Mount Robson Visitor Centre",
+ "distance_km": 9.65691820138088,
+ "elevation": 3954,
+ "start_elevation": 850,
+ "trail_start_elevation": 851,
+ "camps": [
+  {
+   "name": "Berg Lake Trailhead",
+   "elevation": 850,
+   "t": 0.0
+  },
+  {
+   "name": "Kinney Lake",
+   "elevation": 985,
+   "t": 0.3336
+  },
+  {
+   "name": "Ralph Forster Hut",
+   "elevation": 2500,
+   "t": 0.7152
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   4.95
+  ],
+  [
+   0.7152,
+   13.95
+  ],
+  [
+   0.7162,
+   24.95
+  ],
+  [
+   1.0,
+   32.95
+  ]
+ ],
+ "seconds": 1.0153398513793945,
+ "trail_sources": [
+  "OpenStreetMap Berg Lake Trail from the trailhead past Kinney Lake",
+  "South Face climbers' route above Kinney Lake: published FKT GPS track (Michael Burke, 2024-09-05, fastestknowntime.com), ascent half only, thinned to 8 m spacing",
+  "Ralph Forster Hut: 2,500 m (Canadian Alpine Journal 1971: about 8,200 ft on the SSW ridge)"
+ ],
+ "dem_note": ""
+}

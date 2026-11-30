@@ -1,0 +1,125 @@
+{
+ "note": "From Oishi Park on Lake Kawaguchi's north shore: the lake, the town of Fujikawaguchiko and wooded hills on the far shore, lavender rows and kochia in the park, Japanese red pines. On the summer night climb the Yoshida Trail is a line of headlamps.",
+ "near": "leafDark",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "near",
+   "kind": [
+    "round",
+    "cedar",
+    "round"
+   ],
+   "size": [
+    8,
+    14
+   ],
+   "rows": 3,
+   "bottom": "water",
+   "under": "leafDark",
+   "haze": 0.08
+  },
+  {
+   "type": "town",
+   "style": "japan",
+   "from": 40,
+   "to": 1580,
+   "haze": 0.16,
+   "rows": [
+    {
+     "y": 655,
+     "h": [
+      3,
+      5
+     ],
+     "density": 0.55,
+     "wide": 1.5
+    },
+    {
+     "y": 661.5,
+     "h": [
+      4,
+      8
+     ],
+     "density": 0.8,
+     "trees": [
+      "round",
+      "cedar"
+     ],
+     "treeChance": 0.14,
+     "treeScale": 1.9
+    }
+   ]
+  },
+  {
+   "type": "boats",
+   "kind": "sail",
+   "lane": [
+    705,
+    748
+   ],
+   "count": 2,
+   "size": 9,
+   "period": 300
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 846,
+   "amp": 8,
+   "material": "meadow"
+  },
+  {
+   "type": "flowers",
+   "front": true,
+   "kind": "lavender",
+   "from": -10,
+   "to": 760,
+   "y": [
+    858,
+    902
+   ],
+   "rows": 7
+  },
+  {
+   "type": "scatter",
+   "front": true,
+   "kind": "kochia",
+   "from": 900,
+   "to": 1380,
+   "y": [
+    862,
+    900
+   ],
+   "count": 14,
+   "size": [
+    10,
+    22
+   ]
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [
+     96,
+     872,
+     230,
+     "redpine"
+    ],
+    [
+     1490,
+     880,
+     250,
+     "redpine"
+    ]
+   ]
+  }
+ ]
+}

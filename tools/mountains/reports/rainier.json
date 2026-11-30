@@ -1,0 +1,107 @@
+{
+ "id": "rainier",
+ "name": "Mount Rainier",
+ "notes": [
+  "camp Paradise: 14 m from route",
+  "camp Pebble Creek: placed where the route first reaches 2195 m",
+  "camp Camp Muir: 6 m from route",
+  "camp Ingraham Flats: 34 m from route",
+  "camp Disappointment Cleaver: 2 m from route"
+ ],
+ "dem": [
+  "USGS 3DEP (5 m)",
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4392.290810535423,
+ "summit_source": "USGS 3DEP (5 m)",
+ "lift": null,
+ "summit_data": 4392.290810535423,
+ "view_ground": 1481.5,
+ "snow_columns": 338,
+ "water": "lake at 1481 m, far shore 0.23 km",
+ "route_notes": [
+  "paradise snapped 14 m",
+  "muir snapped 6 m",
+  "ingraham snapped 57 m",
+  "summit snapped 9 m"
+ ],
+ "trail_km": 12.312178573279422,
+ "trail_points": 229,
+ "visible_fraction": 0.35045891428600945,
+ "in_frame_fraction": 0.9999999999999997,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999997,
+ "file_kb": 19.56640625,
+ "summit_xy": [
+  820.0,
+  245.0
+ ],
+ "peak_ridge_min": 228.0,
+ "projection": {
+  "azimuth": 345.22,
+  "fov": 70.0,
+  "pxPerDegX": 22.857,
+  "pxPerDegY": 27.193,
+  "horizonY": 700
+ },
+ "exaggeration": 1.1896812966647607,
+ "view": "Reflection Lakes",
+ "distance_km": 9.65543334988341,
+ "elevation": 4392,
+ "start_elevation": 1646,
+ "trail_start_elevation": 1655,
+ "camps": [
+  {
+   "name": "Paradise",
+   "elevation": 1646,
+   "t": 0.0
+  },
+  {
+   "name": "Pebble Creek",
+   "elevation": 2195,
+   "t": 0.2948
+  },
+  {
+   "name": "Camp Muir",
+   "elevation": 3105,
+   "t": 0.556
+  },
+  {
+   "name": "Ingraham Flats",
+   "elevation": 3360,
+   "t": 0.6852
+  },
+  {
+   "name": "Disappointment Cleaver",
+   "elevation": 3750,
+   "t": 0.7995
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   7.78
+  ],
+  [
+   0.556,
+   14.28
+  ],
+  [
+   0.557,
+   23.78
+  ],
+  [
+   1.0,
+   29.78
+  ]
+ ],
+ "seconds": 5.8704729080200195,
+ "trail_sources": [
+  "OpenStreetMap paths (Skyline Trail, Pebble Creek Trail, Camp Muir Route, Disappointment Cleaver Route)",
+  "Camp positions: OpenStreetMap, cross-checked against the Backpacker route guide UTM waypoints; Pebble Creek placed at its published 7,200 ft (NPS route brief)"
+ ],
+ "dem_note": ""
+}

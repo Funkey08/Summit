@@ -1,0 +1,171 @@
+{
+ "id": "kilimanjaro",
+ "name": "Kilimanjaro",
+ "notes": [
+  "camp Machame Gate: 4 m from route",
+  "camp Machame Camp: 10 m from route",
+  "camp Shira 2 Camp: 7 m from route",
+  "camp Lava Tower: 22 m from route",
+  "camp Barranco Camp: 1 m from route",
+  "camp Karanga Camp: 37 m from route",
+  "camp Barafu Camp: 23 m from route",
+  "camp Stella Point: 2 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 5886.438688049318,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 8.6,
+  "sigma_m": 90.0
+ },
+ "summit_data": 5895.0986139338875,
+ "view_ground": 873.173095703113,
+ "snow_columns": 21,
+ "route_notes": [
+  "gate snapped 4 m",
+  "machame snapped 10 m",
+  "shira2 snapped 7 m",
+  "lava snapped 23 m",
+  "barranco snapped 1 m",
+  "karanga snapped 37 m",
+  "barafu snapped 29 m",
+  "stella snapped 5 m",
+  "uhuru snapped 0 m"
+ ],
+ "trail_km": 39.21670427031033,
+ "trail_points": 250,
+ "visible_fraction": 0.6064310015192598,
+ "in_frame_fraction": 0.9999999999999974,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999974,
+ "file_kb": 19.94921875,
+ "summit_xy": [
+  1030.0000000000005,
+  290.0
+ ],
+ "peak_ridge_min": 288.8,
+ "projection": {
+  "azimuth": 354.96,
+  "fov": 56.0,
+  "pxPerDegX": 28.571,
+  "pxPerDegY": 37.832,
+  "horizonY": 660
+ },
+ "exaggeration": 1.3241340829711954,
+ "view": "Moshi",
+ "distance_km": 28.794519926542804,
+ "elevation": 5895,
+ "start_elevation": 1800,
+ "trail_start_elevation": 1805,
+ "camps": [
+  {
+   "name": "Machame Gate",
+   "elevation": 1800,
+   "t": 0.0
+  },
+  {
+   "name": "Machame Camp",
+   "elevation": 3000,
+   "t": 0.266
+  },
+  {
+   "name": "Shira 2 Camp",
+   "elevation": 3850,
+   "t": 0.428
+  },
+  {
+   "name": "Lava Tower",
+   "elevation": 4600,
+   "t": 0.5858
+  },
+  {
+   "name": "Barranco Camp",
+   "elevation": 3960,
+   "t": 0.6757
+  },
+  {
+   "name": "Karanga Camp",
+   "elevation": 4035,
+   "t": 0.7933
+  },
+  {
+   "name": "Barafu Camp",
+   "elevation": 4673,
+   "t": 0.8798
+  },
+  {
+   "name": "Stella Point",
+   "elevation": 5756,
+   "t": 0.9696
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   10.25
+  ],
+  [
+   0.266,
+   16.25
+  ],
+  [
+   0.267,
+   31.25
+  ],
+  [
+   0.428,
+   36.25
+  ],
+  [
+   0.429,
+   55.25
+  ],
+  [
+   0.5858,
+   59.25
+  ],
+  [
+   0.6757,
+   62.25
+  ],
+  [
+   0.6767,
+   79.25
+  ],
+  [
+   0.7933,
+   83.75
+  ],
+  [
+   0.7943,
+   103.25
+  ],
+  [
+   0.8798,
+   107.25
+  ],
+  [
+   0.8808,
+   118.75
+  ],
+  [
+   0.9696,
+   125.0
+  ],
+  [
+   1.0,
+   126.0
+  ]
+ ],
+ "seconds": 5.804639101028442,
+ "trail_sources": [
+  "OpenStreetMap paths of the Machame Route (Machame Gate to Uhuru Peak via the southern circuit)",
+  "Camp positions: OpenStreetMap; camp heights: Kilimanjaro National Park signboard values (Machame 3,000, Shira 2 3,850, Lava Tower 4,600, Barranco 3,960, Karanga 4,035, Barafu 4,673, Stella Point 5,756 m)"
+ ],
+ "dem_note": ""
+}

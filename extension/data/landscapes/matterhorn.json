@@ -1,0 +1,108 @@
+{
+ "note": "From Riffelsee (2,757 m), above the treeline: the Riffelhorn's dark rock on the left, the lake, boulders and cotton grass on the shore, and the red Gornergrat cog railway crossing the slope on the right.",
+ "near": "alpine",
+ "snowline": 0.36,
+ "features": [
+  {
+   "type": "band",
+   "layer": "near",
+   "below": 640,
+   "amp": 26,
+   "material": "rock"
+  },
+  {
+   "type": "rail",
+   "path": [
+    [
+     1150,
+     716
+    ],
+    [
+     1300,
+     694
+    ],
+    [
+     1400,
+     662
+    ],
+    [
+     1500,
+     638
+    ],
+    [
+     1640,
+     590
+    ]
+   ],
+   "loco": "trainRed",
+   "colors": [
+    "trainRed"
+   ],
+   "band": "trainCream",
+   "cars": 2,
+   "carLen": 24,
+   "carH": 8,
+   "period": 48,
+   "duty": 0.55,
+   "reverse": true
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 852,
+   "amp": 9,
+   "material": "alpine"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     120,
+     880,
+     30
+    ],
+    [
+     230,
+     872,
+     14
+    ],
+    [
+     1390,
+     878,
+     34
+    ],
+    [
+     1500,
+     868,
+     18
+    ],
+    [
+     760,
+     900,
+     12
+    ]
+   ]
+  },
+  {
+   "type": "flowers",
+   "front": true,
+   "kind": "cotton",
+   "from": 0,
+   "to": 1600,
+   "y": [
+    846,
+    900
+   ],
+   "count": 160
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "alpine",
+   "count": 26,
+   "h": 22
+  }
+ ]
+}

@@ -228,7 +228,7 @@ def usgs3dep(bbox, res_m):
         url = (f"{THREEDEP}?bbox={W},{S},{E},{N}&bboxSR=4326&imageSR=4326&size={width},{height}"
                f"&format=tiff&pixelType=F32&noData=-9999&interpolation=RSP_BilinearInterpolation"
                f"&compression=LZ77&f=json")
-        tmp = meta_path + ".tmp"
+        tmp = f"{meta_path}.{os.getpid()}.tmp"
         if os.path.exists(tmp):
             os.remove(tmp)
         fetch.download(url, tmp)

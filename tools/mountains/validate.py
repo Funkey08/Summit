@@ -17,9 +17,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 DATA = os.path.join(ROOT, "extension", "data")
 REPORT = os.path.join(HERE, "build_report.json")
+REPORT_DIR = os.path.join(HERE, "reports")
+# Product rules shared with build.py (peaks/__init__.py is stdlib-only).
+sys.path.insert(0, HERE)
+from peaks import BIOMES, DURATIONS, REGIONS  # noqa: E402
 
-REGIONS = {"Africa", "Asia", "Europe", "North America", "South America", "Oceania", "Antarctica"}
-BIOMES = {"conifer", "granite", "alpine", "savanna", "fynbos", "glacier", "desert"}
 SOURCES = {"OpenStreetMap", "waypoints"}
 N = 401
 W, H = 1600, 900
@@ -50,13 +52,15 @@ def validate_mountain(m, fname=None, report=None):
         ck(os.path.basename(fname) == f"{mid}.json", f"file name must be {mid}.json")
     for k in ("name", "country"):
         ck(isinstance(m.get(k), str) and m[k], f"{k} must be a non-empty string")
+    ck(isinstance(m.get("countryCode"), str) and re.fullmatch(r"[A-Z]{2}", m["countryCode"]) is not None,
+       "countryCode must be an ISO 3166-1 alpha-2 code")
     ck(m.get("region") in REGIONS, f"region {m.get('region')!r} not allowed")
     ck(m.get("biome") in BIOMES, f"biome {m.get('biome')!r} not allowed")
     ck(m.get("custom") is False, "custom must be false for shipped peaks")
     ck(finite(m.get("lat")) and -90 <= m["lat"] <= 90, "lat out of range")
     ck(finite(m.get("lon")) and -180 <= m["lon"] <= 180, "lon out of range")
     ck(finite(m.get("elevation")) and m["elevation"] > 0, "elevation must be positive")
-    ck(isinstance(m.get("minutes"), int) and m["minutes"] > 0, "minutes must be a positive integer")
+    ck(m.get("minutes") in DURATIONS, f"minutes must be one of {DURATIONS}")
 
     v = m.get("view") or {}
     ck(isinstance(v.get("name"), str) and v["name"], "view.name missing")
@@ -171,7 +175,7 @@ def validate_mountain(m, fname=None, report=None):
         ck(abs(r["summit_data"] - m["elevation"]) <= 0.015 * m["elevation"],
            f"corrected summit {r['summit_data']:.0f} m still more than 1.5 % from {m['elevation']} m")
     elif report is not None:
-        c.errors.append("no entry in build_report.json (summit height check)")
+        c.errors.append("no report in tools/mountains/reports/ (summit height check)")
     return c.errors
 
 
@@ -182,7 +186,7 @@ def validate_catalog(cat, mountains):
     entries = cat.get("mountains")
     if not isinstance(entries, list) or not entries:
         return errs + ["catalog.mountains must be a non-empty list"]
-    keys = ("id", "name", "country", "region", "lat", "lon", "elevation", "minutes", "trail", "startElevation",
+    keys = ("id", "name", "country", "countryCode", "region", "lat", "lon", "elevation", "minutes", "trail", "startElevation",
             "biome", "view", "clockStart", "clockEnd")
     ids = [e.get("id") for e in entries]
     if len(set(ids)) != len(ids):
@@ -196,7 +200,7 @@ def validate_catalog(cat, mountains):
         if m is None:
             errs.append(f"catalog {pid}: no mountains/{pid}.json")
             continue
-        same = {"name": m["name"], "country": m["country"], "region": m["region"], "lat": m["lat"], "lon": m["lon"],
+        same = {"name": m["name"], "country": m["country"], "countryCode": m["countryCode"], "region": m["region"], "lat": m["lat"], "lon": m["lon"],
                 "elevation": m["elevation"], "minutes": m["minutes"], "trail": m["trail"]["name"],
                 "biome": m["biome"], "view": m["view"]["name"], "clockStart": m["trail"]["clock"][0][1],
                 "clockEnd": m["trail"]["clock"][-1][1]}
@@ -216,11 +220,15 @@ def validate_catalog(cat, mountains):
 def main():
     files = sys.argv[1:]
     report = None
-    if os.path.exists(REPORT):
-        with open(REPORT, encoding="utf-8") as f:
-            report = json.load(f)
+    if os.path.isdir(REPORT_DIR):
+        report = {}
+        for name in os.listdir(REPORT_DIR):
+            if name.endswith(".json"):
+                with open(os.path.join(REPORT_DIR, name), encoding="utf-8") as f:
+                    r = json.load(f)
+                report[r["id"]] = r
     else:
-        print("note: build_report.json not found; skipping the summit-height check")
+        print("note: tools/mountains/reports/ not found; skipping the summit-height check")
     if not files:
         mdir = os.path.join(DATA, "mountains")
         files = sorted(os.path.join(mdir, f) for f in os.listdir(mdir) if f.endswith(".json"))

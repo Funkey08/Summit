@@ -268,6 +268,31 @@
   }
 
   /** Catalog entries sorted by how close their session length is to `minutes`. */
+  /** Focus-session lengths. Every shipped peak belongs to exactly one. */
+  const DURATIONS = [15, 25, 45, 60, 90, 120];
+
+  /** The category nearest to any number of minutes. */
+  function durationCategory(minutes) {
+    let best = DURATIONS[0];
+    for (const d of DURATIONS) if (Math.abs(d - minutes) < Math.abs(best - minutes)) best = d;
+    return best;
+  }
+
+  /** The peaks of one category, shortest climb first (by height gained, then height). */
+  function peaksForDuration(mountains, minutes) {
+    return (mountains || []).filter((m) => m.minutes === minutes).sort((a, b) =>
+      ((a.elevation - (a.startElevation || 0)) - (b.elevation - (b.startElevation || 0))) || a.elevation - b.elevation);
+  }
+
+  /**
+   * A flag emoji from an ISO 3166-1 alpha-2 code ('NP' gives the Nepal flag).
+   * Presentation layers may draw their own flags from the same code instead.
+   */
+  function flagEmoji(code) {
+    if (!/^[A-Za-z]{2}$/.test(code || '')) return '';
+    return String.fromCodePoint(...code.toUpperCase().split('').map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+  }
+
   function rankByDuration(mountains, minutes) {
     return (mountains || []).slice().sort((a, b) => {
       const da = Math.abs(a.minutes - minutes);
@@ -294,6 +319,7 @@
     clamp, progressAt, remainingMs, isDue, formatRemaining, badgeText,
     clockHourAt, formatClock, trailPointAt, nextCamp, lastCamp,
     makeLogEntry, logbookStats, rankByDuration, formatElevation, formatMinutes,
+    DURATIONS, durationCategory, peaksForDuration, flagEmoji,
   };
 
   root.SummitCore = api;

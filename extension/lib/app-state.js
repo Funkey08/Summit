@@ -119,38 +119,22 @@ export function onStateChange(cb) {
 let catalogPromise = null;
 const mountainCache = new Map();
 
-// Used only until data/catalog.json has been built by tools/mountains.
-const FALLBACK_CATALOG = [
-  { id: 'table-mountain', name: 'Table Mountain', country: 'South Africa', region: 'Africa', lat: -33.9668, lon: 18.4256, elevation: 1086, minutes: 15, trail: 'Platteklip Gorge', startElevation: 360, biome: 'fynbos' },
-  { id: 'half-dome', name: 'Half Dome', country: 'United States', region: 'North America', lat: 37.7459, lon: -119.5332, elevation: 2694, minutes: 25, trail: 'Half Dome Trail', startElevation: 1230, biome: 'granite' },
-  { id: 'fuji', name: 'Mt. Fuji', country: 'Japan', region: 'Asia', lat: 35.3606, lon: 138.7274, elevation: 3776, minutes: 45, trail: 'Yoshida Trail', startElevation: 2305, biome: 'conifer' },
-  { id: 'matterhorn', name: 'Matterhorn', country: 'Switzerland', region: 'Europe', lat: 45.97639, lon: 7.65861, elevation: 4478, minutes: 50, trail: 'Hörnli Ridge', startElevation: 3260, biome: 'alpine' },
-  { id: 'rainier', name: 'Mount Rainier', country: 'United States', region: 'North America', lat: 46.8529, lon: -121.7604, elevation: 4392, minutes: 60, trail: 'Disappointment Cleaver', startElevation: 1646, biome: 'conifer' },
-  { id: 'robson', name: 'Mount Robson', country: 'Canada', region: 'North America', lat: 53.1105, lon: -119.1566, elevation: 3954, minutes: 75, trail: 'South Face', startElevation: 850, biome: 'conifer' },
-  { id: 'kilimanjaro', name: 'Kilimanjaro', country: 'Tanzania', region: 'Africa', lat: -3.0758, lon: 37.3533, elevation: 5895, minutes: 90, trail: 'Machame Route', startElevation: 1800, biome: 'savanna' },
-  { id: 'everest', name: 'Mount Everest', country: 'Nepal', region: 'Asia', lat: 27.9881, lon: 86.925, elevation: 8849, minutes: 120, trail: 'South Col Route', startElevation: 5364, biome: 'glacier' },
-];
 
 export function loadCatalog() {
   if (!catalogPromise) {
     catalogPromise = fetch(new URL('../data/catalog.json', import.meta.url))
       .then((r) => (r.ok ? r.json() : { mountains: [] }))
-      .then((c) => (c.mountains && c.mountains.length ? c.mountains : FALLBACK_CATALOG))
-      .catch(() => FALLBACK_CATALOG);
+      .then((c) => c.mountains || [])
+      .catch(() => []);
   }
   return catalogPromise;
 }
 
-let landscapesPromise = null;
-/** Hand-placed landscape details for the real peaks (data/landscapes.json). */
-export function loadLandscapes() {
-  if (!landscapesPromise) {
-    landscapesPromise = fetch(new URL('../data/landscapes.json', import.meta.url))
-      .then((r) => (r.ok ? r.json() : { peaks: {} }))
-      .then((d) => d.peaks || {})
-      .catch(() => ({}));
-  }
-  return landscapesPromise;
+/** Hand-placed landscape details for a real peak (data/landscapes/<id>.json), or null. */
+export function loadLandscape(id) {
+  return fetch(new URL('../data/landscapes/' + id + '.json', import.meta.url))
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
 }
 
 export async function loadMountain(id) {
@@ -160,9 +144,9 @@ export async function loadMountain(id) {
       if (!r.ok) throw new Error('missing mountain ' + id);
       return r.json();
     }),
-    loadLandscapes(),
-  ]).then(([m, lands]) => {
-    if (lands[id]) m.landscape = lands[id];
+    loadLandscape(id),
+  ]).then(([m, landscape]) => {
+    if (landscape) m.landscape = landscape;
     return m;
   });
   mountainCache.set(id, p);

@@ -1,0 +1,104 @@
+{
+ "note": "From the Mount Robson Visitor Centre: spruce and fir forest up the lower slopes, the valley meadow with aspens, the CN mainline in the valley, and a split-rail fence on the visitor centre lawn.",
+ "near": "rock",
+ "snowline": 0.42,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "near",
+   "top": 470,
+   "amp": 34,
+   "kind": [
+    "spruce",
+    "fir",
+    "spruce"
+   ],
+   "size": [
+    10,
+    20
+   ],
+   "rows": 6,
+   "under": "spruce"
+  },
+  {
+   "type": "ground",
+   "y": 770,
+   "amp": 6,
+   "material": "meadow"
+  },
+  {
+   "type": "scatter",
+   "kind": [
+    "aspen",
+    "spruce",
+    "aspen"
+   ],
+   "y": [
+    760,
+    800
+   ],
+   "count": 26,
+   "size": [
+    16,
+    30
+   ]
+  },
+  {
+   "type": "rail",
+   "path": [
+    [
+     -60,
+     812
+    ],
+    [
+     1660,
+     798
+    ]
+   ],
+   "loco": "trainRed",
+   "colors": [
+    "freight",
+    "rail",
+    "freight",
+    "roofTeal"
+   ],
+   "freight": true,
+   "cars": 14,
+   "carLen": 26,
+   "carH": 9,
+   "period": 70,
+   "duty": 0.6
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 846,
+   "amp": 6,
+   "material": "grass"
+  },
+  {
+   "type": "fence",
+   "front": true,
+   "y": 878,
+   "from": -10,
+   "to": 1610,
+   "step": 34,
+   "h": 14
+  },
+  {
+   "type": "flowers",
+   "front": true,
+   "kind": "meadow",
+   "y": [
+    850,
+    900
+   ],
+   "count": 120
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "count": 30
+  }
+ ]
+}

@@ -1,4 +1,266 @@
 {
+ "everest": {
+  "id": "everest",
+  "name": "Mount Everest",
+  "notes": [
+   "camp Everest Base Camp: 0 m from route",
+   "camp Khumbu Icefall: placed where the route first reaches 5650 m",
+   "camp Camp 1: 0 m from route",
+   "camp Camp 2: 0 m from route",
+   "camp Camp 3: 0 m from route",
+   "camp South Col: 0 m from route",
+   "camp The Balcony: 0 m from route",
+   "camp South Summit: 0 m from route"
+  ],
+  "dem": [
+   "Copernicus GLO-30"
+  ],
+  "summit_raw": 8737.503160690834,
+  "summit_source": "Copernicus GLO-30",
+  "lift": {
+   "amount": 118.6,
+   "sigma_m": 220.0
+  },
+  "summit_data": 8849.19068395659,
+  "view_ground": 5601.75965625109,
+  "snow_columns": 228,
+  "route_notes": [],
+  "trail_km": 11.99883991196043,
+  "trail_points": 145,
+  "visible_fraction": 0.050932957466296856,
+  "in_frame_fraction": 0.9656448359655496,
+  "trail_source": "waypoints",
+  "leg_kinds": [
+   "line"
+  ],
+  "osm_fraction": 0.0,
+  "file_kb": 17.17578125,
+  "summit_xy": [
+   759.9999999999998,
+   245.0
+  ],
+  "peak_ridge_min": 243.9,
+  "projection": {
+   "azimuth": 96.71,
+   "fov": 72.0,
+   "pxPerDegX": 22.222,
+   "pxPerDegY": 24.255,
+   "horizonY": 700
+  },
+  "exaggeration": 1.0914577244939399,
+  "view": "Kala Patthar",
+  "distance_km": 9.537340795614401,
+  "elevation": 8849,
+  "start_elevation": 5364,
+  "trail_start_elevation": 5258,
+  "camps": [
+   {
+    "name": "Everest Base Camp",
+    "elevation": 5364,
+    "t": 0.0
+   },
+   {
+    "name": "Khumbu Icefall",
+    "elevation": 5650,
+    "t": 0.1307
+   },
+   {
+    "name": "Camp 1",
+    "elevation": 6065,
+    "t": 0.2917
+   },
+   {
+    "name": "Camp 2",
+    "elevation": 6400,
+    "t": 0.4849
+   },
+   {
+    "name": "Camp 3",
+    "elevation": 7162,
+    "t": 0.69
+   },
+   {
+    "name": "South Col",
+    "elevation": 7906,
+    "t": 0.8198
+   },
+   {
+    "name": "The Balcony",
+    "elevation": 8400,
+    "t": 0.9156
+   },
+   {
+    "name": "South Summit",
+    "elevation": 8749,
+    "t": 0.9619
+   }
+  ],
+  "clock": [
+   [
+    0.0,
+    3.1
+   ],
+   [
+    0.2917,
+    9.1
+   ],
+   [
+    0.2927,
+    29.6
+   ],
+   [
+    0.4849,
+    33.1
+   ],
+   [
+    0.4859,
+    54.1
+   ],
+   [
+    0.69,
+    60.1
+   ],
+   [
+    0.691,
+    78.1
+   ],
+   [
+    0.8198,
+    84.1
+   ],
+   [
+    0.8208,
+    93.1
+   ],
+   [
+    0.9156,
+    97.1
+   ],
+   [
+    0.9619,
+    101.1
+   ],
+   [
+    1.0,
+    102.6
+   ]
+  ],
+  "seconds": 1.7703499794006348,
+  "trail_sources": [
+   "No climbing route above Base Camp is mapped in OpenStreetMap: straight legs between published camp waypoints (OpenStreetMap camp nodes, cross-checked with the 7summits.com waypoint table), draped on the DEM",
+   "Khumbu Icefall stop placed mid-icefall where the route reaches 5,650 m",
+   "Camp heights: 7summits.com / Alan Arnette (Camp 3 7,162 m), South Col 7,906 m (Wikipedia)"
+  ],
+  "dem_note": "GLO-30 smears the summit into a broad dome about 120 m too low, 130 m off the surveyed point; the lift is centred on the surveyed summit with a wide falloff."
+ },
+ "fuji": {
+  "id": "fuji",
+  "name": "Mt. Fuji",
+  "notes": [
+   "camp Fuji Subaru Line 5th Station: 6 m from route",
+   "camp 6th Station: placed where the route first reaches 2390 m",
+   "camp 7th Station: 6 m from route",
+   "camp 8th Station: 9 m from route",
+   "camp Hon-Hachigome: 2 m from route",
+   "camp Kusushi Shrine, crater rim: 7 m from route"
+  ],
+  "dem": [
+   "GSI dem5a",
+   "GSI dem",
+   "Copernicus GLO-30"
+  ],
+  "summit_raw": 3773.7340230492346,
+  "summit_source": "GSI dem5a",
+  "lift": null,
+  "summit_data": 3773.7340230492346,
+  "view_ground": 830.5,
+  "snow_columns": 0,
+  "water": "lake at 830 m, far shore 0.94 km",
+  "route_notes": [
+   "5th snapped 6 m",
+   "7th snapped 11 m",
+   "8th snapped 13 m",
+   "hon8 snapped 2 m",
+   "kusushi snapped 7 m",
+   "kengamine snapped 6 m"
+  ],
+  "trail_km": 8.126858542089844,
+  "trail_points": 185,
+  "visible_fraction": 0.8704855047719043,
+  "in_frame_fraction": 1.0000000000000002,
+  "trail_source": "OpenStreetMap",
+  "leg_kinds": [
+   "osm"
+  ],
+  "osm_fraction": 1.0000000000000002,
+  "file_kb": 15.93359375,
+  "summit_xy": [
+   800.0,
+   292.0
+  ],
+  "peak_ridge_min": 280.0,
+  "projection": {
+   "azimuth": 185.76,
+   "fov": 48.0,
+   "pxPerDegX": 33.333,
+   "pxPerDegY": 38.963,
+   "horizonY": 655
+  },
+  "exaggeration": 1.168904845532892,
+  "view": "Lake Kawaguchi",
+  "distance_km": 17.791008673824575,
+  "elevation": 3776,
+  "start_elevation": 2305,
+  "trail_start_elevation": 2304,
+  "camps": [
+   {
+    "name": "Fuji Subaru Line 5th Station",
+    "elevation": 2305,
+    "t": 0.0
+   },
+   {
+    "name": "6th Station",
+    "elevation": 2390,
+    "t": 0.2128
+   },
+   {
+    "name": "7th Station",
+    "elevation": 2700,
+    "t": 0.3973
+   },
+   {
+    "name": "8th Station",
+    "elevation": 3100,
+    "t": 0.5275
+   },
+   {
+    "name": "Hon-Hachigome",
+    "elevation": 3400,
+    "t": 0.6849
+   },
+   {
+    "name": "Kusushi Shrine, crater rim",
+    "elevation": 3715,
+    "t": 0.8521
+   }
+  ],
+  "clock": [
+   [
+    0.0,
+    21.66
+   ],
+   [
+    1.0,
+    28.66
+   ]
+  ],
+  "seconds": 9.44205904006958,
+  "trail_sources": [
+   "OpenStreetMap paths (吉田ルート「上り」 Yoshida ascent trail, お鉢巡り crater-rim path)",
+   "Station positions and heights: OpenStreetMap; 6th Station placed where the route reaches its published 2,390 m"
+  ],
+  "dem_note": ""
+ },
  "half-dome": {
   "id": "half-dome",
   "name": "Half Dome",
@@ -38,7 +300,7 @@
    "osm"
   ],
   "osm_fraction": 1.0000000000000004,
-  "file_kb": 20.890625,
+  "file_kb": 20.9091796875,
   "summit_xy": [
    700.0,
    318.0
@@ -99,214 +361,9 @@
     10.51
    ]
   ],
-  "seconds": 3.9839718341827393,
+  "seconds": 5.188934087753296,
   "trail_sources": [
    "OpenStreetMap paths (Mist Trail, John Muir Trail, Half Dome Trail, The Cables)"
-  ],
-  "dem_note": ""
- },
- "rainier": {
-  "id": "rainier",
-  "name": "Mount Rainier",
-  "notes": [
-   "camp Paradise: 14 m from route",
-   "camp Pebble Creek: placed where the route first reaches 2195 m",
-   "camp Camp Muir: 6 m from route",
-   "camp Ingraham Flats: 34 m from route",
-   "camp Disappointment Cleaver: 2 m from route"
-  ],
-  "dem": [
-   "USGS 3DEP (5 m)",
-   "Copernicus GLO-30"
-  ],
-  "summit_raw": 4392.290810535423,
-  "summit_source": "USGS 3DEP (5 m)",
-  "lift": null,
-  "summit_data": 4392.290810535423,
-  "view_ground": 1481.5,
-  "snow_columns": 338,
-  "water": "lake at 1481 m, far shore 0.23 km",
-  "route_notes": [
-   "paradise snapped 14 m",
-   "muir snapped 6 m",
-   "ingraham snapped 57 m",
-   "summit snapped 9 m"
-  ],
-  "trail_km": 12.312178573279422,
-  "trail_points": 229,
-  "visible_fraction": 0.35045891428600945,
-  "in_frame_fraction": 0.9999999999999997,
-  "trail_source": "OpenStreetMap",
-  "leg_kinds": [
-   "osm"
-  ],
-  "osm_fraction": 0.9999999999999997,
-  "file_kb": 19.5478515625,
-  "summit_xy": [
-   820.0,
-   245.0
-  ],
-  "peak_ridge_min": 228.0,
-  "projection": {
-   "azimuth": 345.22,
-   "fov": 70.0,
-   "pxPerDegX": 22.857,
-   "pxPerDegY": 27.193,
-   "horizonY": 700
-  },
-  "exaggeration": 1.1896812966647607,
-  "view": "Reflection Lakes",
-  "distance_km": 9.65543334988341,
-  "elevation": 4392,
-  "start_elevation": 1646,
-  "trail_start_elevation": 1655,
-  "camps": [
-   {
-    "name": "Paradise",
-    "elevation": 1646,
-    "t": 0.0
-   },
-   {
-    "name": "Pebble Creek",
-    "elevation": 2195,
-    "t": 0.2948
-   },
-   {
-    "name": "Camp Muir",
-    "elevation": 3105,
-    "t": 0.556
-   },
-   {
-    "name": "Ingraham Flats",
-    "elevation": 3360,
-    "t": 0.6852
-   },
-   {
-    "name": "Disappointment Cleaver",
-    "elevation": 3750,
-    "t": 0.7995
-   }
-  ],
-  "clock": [
-   [
-    0.0,
-    7.78
-   ],
-   [
-    0.556,
-    14.28
-   ],
-   [
-    0.557,
-    23.78
-   ],
-   [
-    1.0,
-    29.78
-   ]
-  ],
-  "seconds": 4.796377182006836,
-  "trail_sources": [
-   "OpenStreetMap paths (Skyline Trail, Pebble Creek Trail, Camp Muir Route, Disappointment Cleaver Route)",
-   "Camp positions: OpenStreetMap, cross-checked against the Backpacker route guide UTM waypoints; Pebble Creek placed at its published 7,200 ft (NPS route brief)"
-  ],
-  "dem_note": ""
- },
- "robson": {
-  "id": "robson",
-  "name": "Mount Robson",
-  "notes": [
-   "camp Berg Lake Trailhead: 4 m from route",
-   "camp Kinney Lake: 3 m from route",
-   "camp Ralph Forster Hut: 1 m from route"
-  ],
-  "dem": [
-   "Copernicus GLO-30"
-  ],
-  "summit_raw": 3915.4617482199037,
-  "summit_source": "Copernicus GLO-30",
-  "lift": {
-   "amount": 38.5,
-   "sigma_m": 110.0
-  },
-  "summit_data": 3954.0,
-  "view_ground": 822.7332021406303,
-  "snow_columns": 141,
-  "route_notes": [
-   "trailhead snapped 4 m",
-   "kinney snapped 3 m",
-   "turnoff snapped 54 m",
-   "GPX Mount_Robson_South_Face.gpx points 600..5713 (698 kept)"
-  ],
-  "trail_km": 13.233469197684126,
-  "trail_points": 323,
-  "visible_fraction": 0.3789486633930028,
-  "in_frame_fraction": 0.9999999999999998,
-  "trail_source": "waypoints",
-  "leg_kinds": [
-   "gpx",
-   "osm"
-  ],
-  "osm_fraction": 0.4148200907135485,
-  "file_kb": 21.74609375,
-  "summit_xy": [
-   819.9999999999998,
-   245.0
-  ],
-  "peak_ridge_min": 244.2,
-  "projection": {
-   "azimuth": 29.01,
-   "fov": 66.0,
-   "pxPerDegX": 24.242,
-   "pxPerDegY": 25.39,
-   "horizonY": 700
-  },
-  "exaggeration": 1.0473391458464347,
-  "view": "Mount Robson Visitor Centre",
-  "distance_km": 9.65691820138088,
-  "elevation": 3954,
-  "start_elevation": 850,
-  "trail_start_elevation": 851,
-  "camps": [
-   {
-    "name": "Berg Lake Trailhead",
-    "elevation": 850,
-    "t": 0.0
-   },
-   {
-    "name": "Kinney Lake",
-    "elevation": 985,
-    "t": 0.3336
-   },
-   {
-    "name": "Ralph Forster Hut",
-    "elevation": 2500,
-    "t": 0.7152
-   }
-  ],
-  "clock": [
-   [
-    0.0,
-    4.95
-   ],
-   [
-    0.7152,
-    13.95
-   ],
-   [
-    0.7162,
-    24.95
-   ],
-   [
-    1.0,
-    32.95
-   ]
-  ],
-  "seconds": 2.05073618888855,
-  "trail_sources": [
-   "OpenStreetMap Berg Lake Trail from the trailhead past Kinney Lake",
-   "South Face climbers' route above Kinney Lake: published FKT GPS track (Michael Burke, 2024-09-05, fastestknowntime.com), ascent half only, thinned to 8 m spacing",
-   "Ralph Forster Hut: 2,500 m (Canadian Alpine Journal 1971: about 8,200 ft on the SSW ridge)"
   ],
   "dem_note": ""
  },
@@ -355,7 +412,7 @@
    "osm"
   ],
   "osm_fraction": 0.9999999999999974,
-  "file_kb": 19.9306640625,
+  "file_kb": 19.94921875,
   "summit_xy": [
    1030.0000000000005,
    290.0
@@ -474,351 +531,10 @@
     126.0
    ]
   ],
-  "seconds": 3.6271488666534424,
+  "seconds": 5.804639101028442,
   "trail_sources": [
    "OpenStreetMap paths of the Machame Route (Machame Gate to Uhuru Peak via the southern circuit)",
    "Camp positions: OpenStreetMap; camp heights: Kilimanjaro National Park signboard values (Machame 3,000, Shira 2 3,850, Lava Tower 4,600, Barranco 3,960, Karanga 4,035, Barafu 4,673, Stella Point 5,756 m)"
-  ],
-  "dem_note": ""
- },
- "everest": {
-  "id": "everest",
-  "name": "Mount Everest",
-  "notes": [
-   "camp Everest Base Camp: 0 m from route",
-   "camp Khumbu Icefall: placed where the route first reaches 5650 m",
-   "camp Camp 1: 0 m from route",
-   "camp Camp 2: 0 m from route",
-   "camp Camp 3: 0 m from route",
-   "camp South Col: 0 m from route",
-   "camp The Balcony: 0 m from route",
-   "camp South Summit: 0 m from route"
-  ],
-  "dem": [
-   "Copernicus GLO-30"
-  ],
-  "summit_raw": 8737.503160690834,
-  "summit_source": "Copernicus GLO-30",
-  "lift": {
-   "amount": 118.6,
-   "sigma_m": 220.0
-  },
-  "summit_data": 8849.19068395659,
-  "view_ground": 5601.75965625109,
-  "snow_columns": 228,
-  "route_notes": [],
-  "trail_km": 11.99883991196043,
-  "trail_points": 145,
-  "visible_fraction": 0.050932957466296856,
-  "in_frame_fraction": 0.9656448359655496,
-  "trail_source": "waypoints",
-  "leg_kinds": [
-   "line"
-  ],
-  "osm_fraction": 0.0,
-  "file_kb": 17.1572265625,
-  "summit_xy": [
-   759.9999999999998,
-   245.0
-  ],
-  "peak_ridge_min": 243.9,
-  "projection": {
-   "azimuth": 96.71,
-   "fov": 72.0,
-   "pxPerDegX": 22.222,
-   "pxPerDegY": 24.255,
-   "horizonY": 700
-  },
-  "exaggeration": 1.0914577244939399,
-  "view": "Kala Patthar",
-  "distance_km": 9.537340795614401,
-  "elevation": 8849,
-  "start_elevation": 5364,
-  "trail_start_elevation": 5258,
-  "camps": [
-   {
-    "name": "Everest Base Camp",
-    "elevation": 5364,
-    "t": 0.0
-   },
-   {
-    "name": "Khumbu Icefall",
-    "elevation": 5650,
-    "t": 0.1307
-   },
-   {
-    "name": "Camp 1",
-    "elevation": 6065,
-    "t": 0.2917
-   },
-   {
-    "name": "Camp 2",
-    "elevation": 6400,
-    "t": 0.4849
-   },
-   {
-    "name": "Camp 3",
-    "elevation": 7162,
-    "t": 0.69
-   },
-   {
-    "name": "South Col",
-    "elevation": 7906,
-    "t": 0.8198
-   },
-   {
-    "name": "The Balcony",
-    "elevation": 8400,
-    "t": 0.9156
-   },
-   {
-    "name": "South Summit",
-    "elevation": 8749,
-    "t": 0.9619
-   }
-  ],
-  "clock": [
-   [
-    0.0,
-    3.1
-   ],
-   [
-    0.2917,
-    9.1
-   ],
-   [
-    0.2927,
-    29.6
-   ],
-   [
-    0.4849,
-    33.1
-   ],
-   [
-    0.4859,
-    54.1
-   ],
-   [
-    0.69,
-    60.1
-   ],
-   [
-    0.691,
-    78.1
-   ],
-   [
-    0.8198,
-    84.1
-   ],
-   [
-    0.8208,
-    93.1
-   ],
-   [
-    0.9156,
-    97.1
-   ],
-   [
-    0.9619,
-    101.1
-   ],
-   [
-    1.0,
-    102.6
-   ]
-  ],
-  "seconds": 1.5100595951080322,
-  "trail_sources": [
-   "No climbing route above Base Camp is mapped in OpenStreetMap: straight legs between published camp waypoints (OpenStreetMap camp nodes, cross-checked with the 7summits.com waypoint table), draped on the DEM",
-   "Khumbu Icefall stop placed mid-icefall where the route reaches 5,650 m",
-   "Camp heights: 7summits.com / Alan Arnette (Camp 3 7,162 m), South Col 7,906 m (Wikipedia)"
-  ],
-  "dem_note": "GLO-30 smears the summit into a broad dome about 120 m too low, 130 m off the surveyed point; the lift is centred on the surveyed summit with a wide falloff."
- },
- "table-mountain": {
-  "id": "table-mountain",
-  "name": "Table Mountain",
-  "notes": [
-   "camp Tafelberg Road: 3 m from route",
-   "camp Top of Platteklip Gorge: 107 m from route"
-  ],
-  "dem": [
-   "Copernicus GLO-30"
-  ],
-  "summit_raw": 1082.3808758545536,
-  "summit_source": "Copernicus GLO-30",
-  "lift": null,
-  "summit_data": 1082.3808758545536,
-  "view_ground": 0.0,
-  "snow_columns": 0,
-  "water": "sea at 0 m, far shore 11.62 km",
-  "route_notes": [
-   "tafelberg snapped 3 m",
-   "plateau snapped 107 m",
-   "beacon snapped 4 m"
-  ],
-  "trail_km": 4.176132742112427,
-  "trail_points": 156,
-  "visible_fraction": 0.9999999999999998,
-  "in_frame_fraction": 0.9999999999999998,
-  "trail_source": "OpenStreetMap",
-  "leg_kinds": [
-   "osm"
-  ],
-  "osm_fraction": 0.9999999999999998,
-  "file_kb": 14.732421875,
-  "summit_xy": [
-   640.0000000000007,
-   292.0
-  ],
-  "peak_ridge_min": 289.2,
-  "projection": {
-   "azimuth": 193.4,
-   "fov": 27.0,
-   "pxPerDegX": 59.259,
-   "pxPerDegY": 108.511,
-   "horizonY": 655
-  },
-  "exaggeration": 1.8311234155945308,
-  "view": "Bloubergstrand",
-  "distance_km": 18.100323812667757,
-  "elevation": 1086,
-  "start_elevation": 360,
-  "trail_start_elevation": 380,
-  "camps": [
-   {
-    "name": "Tafelberg Road",
-    "elevation": 360,
-    "t": 0.0
-   },
-   {
-    "name": "Top of Platteklip Gorge",
-    "elevation": 900,
-    "t": 0.3608
-   }
-  ],
-  "clock": [
-   [
-    0.0,
-    16.87
-   ],
-   [
-    1.0,
-    18.97
-   ]
-  ],
-  "seconds": 0.7766079902648926,
-  "trail_sources": [
-   "OpenStreetMap paths (Platteklip Gorge, plateau path to Maclear's Beacon)",
-   "Maclear's Beacon position: OpenStreetMap / Wikipedia"
-  ],
-  "dem_note": ""
- },
- "fuji": {
-  "id": "fuji",
-  "name": "Mt. Fuji",
-  "notes": [
-   "camp Fuji Subaru Line 5th Station: 6 m from route",
-   "camp 6th Station: placed where the route first reaches 2390 m",
-   "camp 7th Station: 6 m from route",
-   "camp 8th Station: 9 m from route",
-   "camp Hon-Hachigome: 2 m from route",
-   "camp Kusushi Shrine, crater rim: 7 m from route"
-  ],
-  "dem": [
-   "GSI dem5a",
-   "GSI dem",
-   "Copernicus GLO-30"
-  ],
-  "summit_raw": 3773.7340230492346,
-  "summit_source": "GSI dem5a",
-  "lift": null,
-  "summit_data": 3773.7340230492346,
-  "view_ground": 830.5,
-  "snow_columns": 0,
-  "water": "lake at 830 m, far shore 0.94 km",
-  "route_notes": [
-   "5th snapped 6 m",
-   "7th snapped 11 m",
-   "8th snapped 13 m",
-   "hon8 snapped 2 m",
-   "kusushi snapped 7 m",
-   "kengamine snapped 6 m"
-  ],
-  "trail_km": 8.126858542089844,
-  "trail_points": 185,
-  "visible_fraction": 0.8704855047719043,
-  "in_frame_fraction": 1.0000000000000002,
-  "trail_source": "OpenStreetMap",
-  "leg_kinds": [
-   "osm"
-  ],
-  "osm_fraction": 1.0000000000000002,
-  "file_kb": 15.9150390625,
-  "summit_xy": [
-   800.0,
-   292.0
-  ],
-  "peak_ridge_min": 280.0,
-  "projection": {
-   "azimuth": 185.76,
-   "fov": 48.0,
-   "pxPerDegX": 33.333,
-   "pxPerDegY": 38.963,
-   "horizonY": 655
-  },
-  "exaggeration": 1.168904845532892,
-  "view": "Lake Kawaguchi",
-  "distance_km": 17.791008673824575,
-  "elevation": 3776,
-  "start_elevation": 2305,
-  "trail_start_elevation": 2304,
-  "camps": [
-   {
-    "name": "Fuji Subaru Line 5th Station",
-    "elevation": 2305,
-    "t": 0.0
-   },
-   {
-    "name": "6th Station",
-    "elevation": 2390,
-    "t": 0.2128
-   },
-   {
-    "name": "7th Station",
-    "elevation": 2700,
-    "t": 0.3973
-   },
-   {
-    "name": "8th Station",
-    "elevation": 3100,
-    "t": 0.5275
-   },
-   {
-    "name": "Hon-Hachigome",
-    "elevation": 3400,
-    "t": 0.6849
-   },
-   {
-    "name": "Kusushi Shrine, crater rim",
-    "elevation": 3715,
-    "t": 0.8521
-   }
-  ],
-  "clock": [
-   [
-    0.0,
-    21.66
-   ],
-   [
-    1.0,
-    28.66
-   ]
-  ],
-  "seconds": 5.735253810882568,
-  "trail_sources": [
-   "OpenStreetMap paths (吉田ルート「上り」 Yoshida ascent trail, お鉢巡り crater-rim path)",
-   "Station positions and heights: OpenStreetMap; 6th Station placed where the route reaches its published 2,390 m"
   ],
   "dem_note": ""
  },
@@ -851,7 +567,7 @@
    "line"
   ],
   "osm_fraction": 0.0,
-  "file_kb": 16.91796875,
+  "file_kb": 16.9365234375,
   "summit_xy": [
    719.9999999999995,
    255.0
@@ -901,9 +617,293 @@
     7.42
    ]
   ],
-  "seconds": 8.85464596748352,
+  "seconds": 8.865530014038086,
   "trail_sources": [
    "Hörnli ridge waypoints from OpenStreetMap nodes: Hörnlihütte (3260), Gelbes Band (3570), P3746, Solvayhütte (4003), Schulter (4200), summit (4478); straight legs draped on swissALTI3D"
+  ],
+  "dem_note": ""
+ },
+ "rainier": {
+  "id": "rainier",
+  "name": "Mount Rainier",
+  "notes": [
+   "camp Paradise: 14 m from route",
+   "camp Pebble Creek: placed where the route first reaches 2195 m",
+   "camp Camp Muir: 6 m from route",
+   "camp Ingraham Flats: 34 m from route",
+   "camp Disappointment Cleaver: 2 m from route"
+  ],
+  "dem": [
+   "USGS 3DEP (5 m)",
+   "Copernicus GLO-30"
+  ],
+  "summit_raw": 4392.290810535423,
+  "summit_source": "USGS 3DEP (5 m)",
+  "lift": null,
+  "summit_data": 4392.290810535423,
+  "view_ground": 1481.5,
+  "snow_columns": 338,
+  "water": "lake at 1481 m, far shore 0.23 km",
+  "route_notes": [
+   "paradise snapped 14 m",
+   "muir snapped 6 m",
+   "ingraham snapped 57 m",
+   "summit snapped 9 m"
+  ],
+  "trail_km": 12.312178573279422,
+  "trail_points": 229,
+  "visible_fraction": 0.35045891428600945,
+  "in_frame_fraction": 0.9999999999999997,
+  "trail_source": "OpenStreetMap",
+  "leg_kinds": [
+   "osm"
+  ],
+  "osm_fraction": 0.9999999999999997,
+  "file_kb": 19.56640625,
+  "summit_xy": [
+   820.0,
+   245.0
+  ],
+  "peak_ridge_min": 228.0,
+  "projection": {
+   "azimuth": 345.22,
+   "fov": 70.0,
+   "pxPerDegX": 22.857,
+   "pxPerDegY": 27.193,
+   "horizonY": 700
+  },
+  "exaggeration": 1.1896812966647607,
+  "view": "Reflection Lakes",
+  "distance_km": 9.65543334988341,
+  "elevation": 4392,
+  "start_elevation": 1646,
+  "trail_start_elevation": 1655,
+  "camps": [
+   {
+    "name": "Paradise",
+    "elevation": 1646,
+    "t": 0.0
+   },
+   {
+    "name": "Pebble Creek",
+    "elevation": 2195,
+    "t": 0.2948
+   },
+   {
+    "name": "Camp Muir",
+    "elevation": 3105,
+    "t": 0.556
+   },
+   {
+    "name": "Ingraham Flats",
+    "elevation": 3360,
+    "t": 0.6852
+   },
+   {
+    "name": "Disappointment Cleaver",
+    "elevation": 3750,
+    "t": 0.7995
+   }
+  ],
+  "clock": [
+   [
+    0.0,
+    7.78
+   ],
+   [
+    0.556,
+    14.28
+   ],
+   [
+    0.557,
+    23.78
+   ],
+   [
+    1.0,
+    29.78
+   ]
+  ],
+  "seconds": 5.8704729080200195,
+  "trail_sources": [
+   "OpenStreetMap paths (Skyline Trail, Pebble Creek Trail, Camp Muir Route, Disappointment Cleaver Route)",
+   "Camp positions: OpenStreetMap, cross-checked against the Backpacker route guide UTM waypoints; Pebble Creek placed at its published 7,200 ft (NPS route brief)"
+  ],
+  "dem_note": ""
+ },
+ "robson": {
+  "id": "robson",
+  "name": "Mount Robson",
+  "notes": [
+   "camp Berg Lake Trailhead: 4 m from route",
+   "camp Kinney Lake: 3 m from route",
+   "camp Ralph Forster Hut: 1 m from route"
+  ],
+  "dem": [
+   "Copernicus GLO-30"
+  ],
+  "summit_raw": 3915.4617482199037,
+  "summit_source": "Copernicus GLO-30",
+  "lift": {
+   "amount": 38.5,
+   "sigma_m": 110.0
+  },
+  "summit_data": 3954.0,
+  "view_ground": 822.7332021406303,
+  "snow_columns": 141,
+  "route_notes": [
+   "trailhead snapped 4 m",
+   "kinney snapped 3 m",
+   "turnoff snapped 54 m",
+   "GPX Mount_Robson_South_Face.gpx points 600..5713 (698 kept)"
+  ],
+  "trail_km": 13.233469197684126,
+  "trail_points": 323,
+  "visible_fraction": 0.3789486633930028,
+  "in_frame_fraction": 0.9999999999999998,
+  "trail_source": "waypoints",
+  "leg_kinds": [
+   "gpx",
+   "osm"
+  ],
+  "osm_fraction": 0.4148200907135485,
+  "file_kb": 21.7646484375,
+  "summit_xy": [
+   819.9999999999998,
+   245.0
+  ],
+  "peak_ridge_min": 244.2,
+  "projection": {
+   "azimuth": 29.01,
+   "fov": 66.0,
+   "pxPerDegX": 24.242,
+   "pxPerDegY": 25.39,
+   "horizonY": 700
+  },
+  "exaggeration": 1.0473391458464347,
+  "view": "Mount Robson Visitor Centre",
+  "distance_km": 9.65691820138088,
+  "elevation": 3954,
+  "start_elevation": 850,
+  "trail_start_elevation": 851,
+  "camps": [
+   {
+    "name": "Berg Lake Trailhead",
+    "elevation": 850,
+    "t": 0.0
+   },
+   {
+    "name": "Kinney Lake",
+    "elevation": 985,
+    "t": 0.3336
+   },
+   {
+    "name": "Ralph Forster Hut",
+    "elevation": 2500,
+    "t": 0.7152
+   }
+  ],
+  "clock": [
+   [
+    0.0,
+    4.95
+   ],
+   [
+    0.7152,
+    13.95
+   ],
+   [
+    0.7162,
+    24.95
+   ],
+   [
+    1.0,
+    32.95
+   ]
+  ],
+  "seconds": 1.0153398513793945,
+  "trail_sources": [
+   "OpenStreetMap Berg Lake Trail from the trailhead past Kinney Lake",
+   "South Face climbers' route above Kinney Lake: published FKT GPS track (Michael Burke, 2024-09-05, fastestknowntime.com), ascent half only, thinned to 8 m spacing",
+   "Ralph Forster Hut: 2,500 m (Canadian Alpine Journal 1971: about 8,200 ft on the SSW ridge)"
+  ],
+  "dem_note": ""
+ },
+ "table-mountain": {
+  "id": "table-mountain",
+  "name": "Table Mountain",
+  "notes": [
+   "camp Tafelberg Road: 3 m from route",
+   "camp Top of Platteklip Gorge: 107 m from route"
+  ],
+  "dem": [
+   "Copernicus GLO-30"
+  ],
+  "summit_raw": 1082.3808758545536,
+  "summit_source": "Copernicus GLO-30",
+  "lift": null,
+  "summit_data": 1082.3808758545536,
+  "view_ground": 0.0,
+  "snow_columns": 0,
+  "water": "sea at 0 m, far shore 11.62 km",
+  "route_notes": [
+   "tafelberg snapped 3 m",
+   "plateau snapped 107 m",
+   "beacon snapped 4 m"
+  ],
+  "trail_km": 4.176132742112427,
+  "trail_points": 156,
+  "visible_fraction": 0.9999999999999998,
+  "in_frame_fraction": 0.9999999999999998,
+  "trail_source": "OpenStreetMap",
+  "leg_kinds": [
+   "osm"
+  ],
+  "osm_fraction": 0.9999999999999998,
+  "file_kb": 14.7509765625,
+  "summit_xy": [
+   640.0000000000007,
+   292.0
+  ],
+  "peak_ridge_min": 289.2,
+  "projection": {
+   "azimuth": 193.4,
+   "fov": 27.0,
+   "pxPerDegX": 59.259,
+   "pxPerDegY": 108.511,
+   "horizonY": 655
+  },
+  "exaggeration": 1.8311234155945308,
+  "view": "Bloubergstrand",
+  "distance_km": 18.100323812667757,
+  "elevation": 1086,
+  "start_elevation": 360,
+  "trail_start_elevation": 380,
+  "camps": [
+   {
+    "name": "Tafelberg Road",
+    "elevation": 360,
+    "t": 0.0
+   },
+   {
+    "name": "Top of Platteklip Gorge",
+    "elevation": 900,
+    "t": 0.3608
+   }
+  ],
+  "clock": [
+   [
+    0.0,
+    16.87
+   ],
+   [
+    1.0,
+    18.97
+   ]
+  ],
+  "seconds": 0.8227620124816895,
+  "trail_sources": [
+   "OpenStreetMap paths (Platteklip Gorge, plateau path to Maclear's Beacon)",
+   "Maclear's Beacon position: OpenStreetMap / Wikipedia"
   ],
   "dem_note": ""
  }
