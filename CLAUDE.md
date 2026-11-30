@@ -177,6 +177,11 @@ visual work.
   folder references, so new files inside them ship automatically. A new
   top-level file or folder must be added to the extension target's resources
   by hand. `dev/` is deliberately not shipped.
+- After a rebuild, Safari keeps running the extension it loaded at launch,
+  even if the extension is toggled off and on. Quit Safari fully (Cmd-Q),
+  reopen it, turn on Develop > Allow Unsigned Extensions again, and close any
+  old Summit tabs. Check which copy is registered with
+  `pluginkit -mAvvv -p com.apple.Safari.web-extension`.
 - WebKit caches aggressively. Use `tools/devserver.py` (it sends no-store)
   for snapshots; a plain `python3 -m http.server` can serve stale CSS.
 - Safari toolbar icons are drawn as template images (alpha only).
