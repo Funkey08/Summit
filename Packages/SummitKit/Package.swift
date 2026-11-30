@@ -14,6 +14,9 @@ let package = Package(
         .library(name: "SummitBlockDaemonCore", targets: ["SummitBlockDaemonCore"]),
         .executable(name: "summit-blockd", targets: ["summit-blockd"]),
         .executable(name: "summit-blockctl", targets: ["summit-blockctl"]),
+        .library(name: "SummitScene", targets: ["SummitScene"]),
+        .library(name: "SummitPosterTheme", targets: ["SummitPosterTheme"]),
+        .executable(name: "summit-scene-snap", targets: ["summit-scene-snap"]),
     ],
     targets: [
         .target(
@@ -43,6 +46,29 @@ let package = Package(
         .executableTarget(
             name: "summit-blockctl",
             dependencies: ["SummitBlocking"],
+            swiftSettings: swift6
+        ),
+        // Renderer-agnostic scene description and the SVG asset library (Foundation + CoreGraphics).
+        .target(
+            name: "SummitScene",
+            dependencies: ["SummitCore"],
+            swiftSettings: swift6
+        ),
+        // The Poster (Colour Block) theme: draws a scene description with CoreGraphics / SwiftUI Canvas.
+        .target(
+            name: "SummitPosterTheme",
+            dependencies: ["SummitCore", "SummitScene"],
+            swiftSettings: swift6
+        ),
+        // Renders scenes to PNG for visual checks and contact sheets.
+        .executableTarget(
+            name: "summit-scene-snap",
+            dependencies: ["SummitCore", "SummitScene", "SummitPosterTheme"],
+            swiftSettings: swift6
+        ),
+        .testTarget(
+            name: "SummitSceneTests",
+            dependencies: ["SummitScene", "SummitPosterTheme", "SummitCore"],
             swiftSettings: swift6
         ),
         .testTarget(

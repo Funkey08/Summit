@@ -18,6 +18,32 @@ Summit's UI-free Swift core (macOS 15+, Swift 6, no dependencies).
 - **summit-blockd**: the LaunchDaemon (`--sandbox DIR` for a dry run without root).
 - **summit-blockctl**: a CLI for manual tests; see
   `Sources/SummitBlocking/MANUAL_TEST.md`.
+- **SummitScene** (Foundation + CoreGraphics): the renderer-agnostic scene layer.
+  `AssetLibrary(directory:)` loads the designed SVG assets (`assets/scenery`,
+  plus `biomes.json` and `materials.json` when present) through a small SVG
+  reader (`SVGPath.parse`: M/L/H/V/C/S/Q/T/A/Z, absolute and relative).
+  `SceneBuilder(assets:).build(mountain:landscape:progress:hour:season:seed:size:)`
+  returns a deterministic `SceneModel`: sky state, sun and moon, RDP ridge layers
+  with one shaded face per real summit and snow caps from the landscape's
+  `snowline`, water with reflection, wind lines and glitter, depth-sorted asset
+  instances standing on named ground surfaces, clouds at their real altitude,
+  birds, prayer-flag strings with supported ends, the trail and hiker.
+  `FeatureMapping` maps landscape vocabulary and biomes onto asset families
+  (biomes.json first, then built-in tables; unknown kinds are skipped and listed
+  in `SceneModel.skipped`). Lake Kawaguchi never gets evergreens.
+- **SummitPosterTheme** (SwiftUI + CoreGraphics): the Colour Block theme.
+  `PosterRenderer` draws a `SceneModel` into any y-down `CGContext` (static
+  layers cached by `PosterLayerCache`); `PosterPalette` holds the inks per sky
+  phase and blends them like palette.js (OKLab for smooth pairs, ink by ink for
+  warm-cool changes). Views: `MountainSceneView(scene:assets:)`,
+  `ClimbSceneView(library:assets:mountainID:progress:now:season:)` (TimelineView,
+  still under Reduce Motion) and `MountainSceneThumbnail`.
+- **summit-scene-snap**: renders PNGs for visual review, e.g.
+  `summit-scene-snap --peaks fuji,everest --hours 5,12,19.2 --progress 0.4 --out DIR --size 1600x900`
+  or a contact sheet of every peak: `--sheet --hours 12 --size 400x225 --cols 6`
+  (`--dump` lists instances, clouds and flag strings).
+
+Build with `--scratch-path ~/.hermes/cache/scratch/...` so `.build` stays out of OneDrive.
 
 ## Tests
 

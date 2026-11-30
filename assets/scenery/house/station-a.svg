@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-23 -24 45 26" data-kind="house.station" data-height-m="5" data-lighting="left" data-tint="paint" data-ref="McMurdo Station: long, low insulated buildings in painted metal cladding, raised off the scree">
+  <path class="paint base" d="M 13.8,-1.6 L 14.1,-20.1 L 19.9,-19.3 L 20.1,-1.4 Z"/>
+  <path class="paint base" d="M -19.8,-1.4 L -20.2,-20.1 L 14.0,-20.4 L 13.9,-1.7 Z"/>
+  <path class="paint shade" d="M 13.8,-1.6 L 14.1,-20.1 L 19.9,-19.3 L 20.1,-1.4 Z"/>
+  <path class="paint base" d="M 14.0,-1.7 L 13.9,-20.4 L 19.8,-19.4 L 19.9,-1.6 Z"/>
+  <path class="roof base" d="M -20.7,-21.3 L 14.6,-21.6 L 20.2,-20.8 L 20.3,-19.6 L 14.5,-20.4 L -20.8,-19.9 Z"/>
+  <path class="metal base" d="M -18.9,1.7 L -19.0,-1.8 L -18.1,-1.7 L -18.3,1.4 Z M -9.5,1.4 L -9.6,-2.0 L -8.8,-1.6 L -8.9,1.6 Z M -0.4,1.4 L -0.7,-1.8 L 0.4,-1.8 L 0.3,1.7 Z M 8.6,1.7 L 8.7,-2.0 L 9.4,-1.7 L 9.6,1.5 Z M 18.1,1.5 L 17.8,-1.9 L 18.7,-2.0 L 18.9,1.4 Z"/>
+  <path class="paint line" d="M -14.0,-19.0 L -14.0,-2.0 M -8.0,-19.0 L -8.0,-2.0 M -2.0,-19.0 L -2.0,-2.0 M 4.0,-19.0 L 4.0,-2.0 M 10.0,-19.0 L 10.0,-2.0" fill="none" stroke-width="0.3" stroke-linecap="round"/>
+  <path class="opening base" d="M -18.0,-17.1 L -15.6,-16.9 L -15.4,-14.8 L -18.0,-14.8 Z M -11.8,-17.0 L -9.3,-16.8 L -9.4,-14.8 L -11.8,-14.8 Z M -5.0,-17.1 L -2.7,-17.0 L -2.5,-14.8 L -5.0,-14.9 Z M 0.9,-17.0 L 3.3,-17.1 L 3.4,-14.8 L 0.9,-14.8 Z M 7.7,-17.1 L 10.0,-17.2 L 9.9,-15.0 L 7.7,-14.9 Z"/>
+  <path class="opening glow" d="M -18.0,-17.1 L -15.6,-16.9 L -15.4,-14.8 L -18.0,-14.8 Z M -11.8,-17.0 L -9.3,-16.8 L -9.4,-14.8 L -11.8,-14.8 Z M -5.0,-17.1 L -2.7,-17.0 L -2.5,-14.8 L -5.0,-14.9 Z M 0.9,-17.0 L 3.3,-17.1 L 3.4,-14.8 L 0.9,-14.8 Z M 7.7,-17.1 L 10.0,-17.2 L 9.9,-15.0 L 7.7,-14.9 Z"/>
+  <path class="opening base" d="M 10.1,-1.5 L 10.0,-11.2 L 12.5,-10.8 L 12.3,-1.5 Z"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-23 -46 46 48" data-kind="boat.sail" data-height-m="11" data-lighting="left" data-tip="0 -44" data-tint="livery" data-ref="Small sloop (cruising yacht), Lake Kawaguchi, Table Bay, Burrard Inlet, Pucón">
+  <path class="livery base" d="M -16.0,-3.6 C -10.9,-4.3 11.2,-5.0 16.0,-4.4 C 20.8,-3.8 14.7,-1.2 13.0,-0.2 C 11.3,0.8 9.8,1.3 6.0,1.6 C 2.2,1.9 -6.6,1.9 -10.0,1.6 C -13.4,1.3 -13.6,0.5 -14.6,-0.4 C -15.6,-1.3 -21.1,-2.9 -16.0,-3.6 Z"/>
+  <path class="livery shade" d="M -20.0,-0.8 L 20.0,-1.4 L 20.0,2.0 L -20.0,2.0 Z"/>
+  <path class="wood base" d="M -4.9,-5.9 L 5.6,-6.2 L 6.0,-4.4 L -6.1,-4.0 Z"/>
+  <path class="pole base" d="M -0.6,-4.2 L -0.4,-44.0 L 0.4,-44.0 L 0.6,-4.2 Z"/>
+  <path class="sail base" d="M 0.9,-42.6 C 1.1,-43.6 1.3,-39.8 2.6,-36.0 C 4.0,-32.2 7.1,-24.7 9.0,-20.0 C 10.9,-15.3 15.3,-9.9 14.2,-7.8 C 13.1,-5.7 4.4,-6.6 2.4,-7.6 C 0.4,-8.6 2.4,-10.3 2.2,-14.0 C 2.0,-17.7 1.6,-25.2 1.4,-30.0 C 1.2,-34.8 0.7,-41.6 0.9,-42.6 Z M -0.9,-40.0 L -1.2,-7.4 L -13.6,-7.0 Z"/>
+  <path class="sail shade" d="M -0.9,-40.0 L -1.2,-7.4 L -13.6,-7.0 Z"/>
+  <path class="sail lit" d="M 2.4,-30.0 L 4.0,-8.0 L 2.4,-8.0 L 1.2,-40.0 Z"/>
+</svg>

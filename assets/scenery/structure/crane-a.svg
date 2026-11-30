@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -52 50 54" data-kind="structure.crane" data-height-m="60" data-lighting="left" data-tint="livery" data-ref="Ship-to-shore container crane, Cape Town harbour">
+  <path class="metal base" d="M -12.0,1.5 L -11.0,-34.0 L -9.4,-34.0 L -9.8,1.5 Z M 6.0,1.5 L 5.0,-34.0 L 6.6,-34.0 L 7.8,1.5 Z M -14.0,-37.2 L 30.0,-37.6 L 30.0,-34.4 L -14.0,-34.0 Z M -14.0,-34.0 L -16.0,-35.0 L -16.0,-37.0 L -14.0,-37.2 Z M -2.0,-37.2 L -1.4,-50.0 L 0.0,-50.0 L 0.6,-37.4 Z M -0.6,-50.2 L 29.1,-37.8 L 28.9,-37.4 L -0.8,-49.8 Z M -0.5,-49.8 L -14.8,-36.8 L -15.2,-37.2 L -0.9,-50.2 Z M -11.0,-10.0 L 6.6,-10.0 L 6.6,-8.4 L -11.0,-8.4 Z"/>
+  <path class="metal shade" d="M -10.0,1.5 L -9.4,-34.0 L -9.0,-34.0 L -9.6,1.5 Z"/>
+  <path class="livery base" d="M -4.0,-34.0 L 2.0,-34.0 L 2.0,-30.0 L -4.0,-30.0 Z"/>
+</svg>

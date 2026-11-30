@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 -13 54 15" data-kind="tent.tunnel" data-height-m="1.2" data-lighting="left" data-tint="cloth" data-ref="Tunnel tent, low and long, pitched end-on to the wind">
+  <path class="cloth base" d="M -20.0,1.5 C -26.0,0.4 -19.3,-3.2 -18.0,-5.0 C -16.7,-6.8 -16.0,-8.7 -12.0,-9.6 C -8.0,-10.5 1.7,-10.8 6.0,-10.4 C 10.3,-10.0 12.0,-9.0 14.0,-7.0 C 16.0,-5.0 23.7,0.1 18.0,1.5 C 12.3,2.0 -14.0,2.0 -20.0,1.5 Z"/>
+  <path class="cloth shade" d="M 6.0,-12.0 L 20.0,-12.0 L 20.0,2.0 L 10.0,2.0 Z"/>
+  <path class="cloth line" d="M -12,-9.4 C -14,-4 -14,0 -13,1.4 M -3,-10 C -5,-4 -5,0 -4,1.4 M 6,-10.2 C 4,-4 4,0 5,1.4" fill="none" stroke-width="0.45" stroke-linecap="round"/>
+</svg>

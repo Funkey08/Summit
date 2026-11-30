@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -18 52 20" data-kind="vehicle.train" data-height-m="3.6" data-lighting="left" data-tint="livery" data-ref="Second car of the red railcar (couple behind railcar-a)">
+  <path class="livery base" d="M -23.9,-2.7 L -23.9,-15.4 L 24.1,-15.6 L 24.1,-2.5 Z"/>
+  <path class="livery shade" d="M -30.0,-5.2 L 30.0,-5.4 L 30.0,2.0 L -30.0,2.0 Z"/>
+  <path class="livery lit" d="M -24.0,-15.4 L 24.0,-15.6 L 24.0,-14.2 L -24.0,-14.0 Z"/>
+  <path class="opening base" d="M -21.0,-12.6 L -16.0,-12.6 L -16.0,-8.0 L -21.0,-8.0 Z M -14.0,-12.6 L -9.0,-12.6 L -9.0,-8.0 L -14.0,-8.0 Z M -7.0,-12.6 L -2.0,-12.6 L -2.0,-8.0 L -7.0,-8.0 Z M 0.0,-12.6 L 5.0,-12.6 L 5.0,-8.0 L 0.0,-8.0 Z M 7.0,-12.6 L 12.0,-12.6 L 12.0,-8.0 L 7.0,-8.0 Z M 14.0,-12.6 L 19.0,-12.6 L 19.0,-8.0 L 14.0,-8.0 Z"/>
+  <path class="opening glow" d="M -21.0,-12.6 L -16.0,-12.6 L -16.0,-8.0 L -21.0,-8.0 Z M -7.0,-12.6 L -2.0,-12.6 L -2.0,-8.0 L -7.0,-8.0 Z M 7.0,-12.6 L 12.0,-12.6 L 12.0,-8.0 L 7.0,-8.0 Z M 14.0,-12.6 L 19.0,-12.6 L 19.0,-8.0 L 14.0,-8.0 Z"/>
+  <path class="metal base" d="M -13.0,-2.8 L -13.0,1.5 L -19.0,1.5 L -19.0,-2.8 Z M 19.0,-2.8 L 19.0,1.5 L 13.0,1.5 L 13.0,-2.8 Z"/>
+</svg>

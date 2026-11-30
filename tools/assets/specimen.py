@@ -1,102 +1,167 @@
-"""Specimen sheet for assets/scenery: every asset at three times of day, with
-the role colours a Poster theme would use. Output: an HTML file (argv[1]).
-Clips lit/shade tones to their material's base path, as the renderer does."""
+"""Specimen sheet for assets/scenery: every asset at one or all times of day,
+coloured with the suggested material colours (assets/scenery/materials.json)
+and leaf/flower keys (assets/scenery/biomes.json), the way a Poster theme
+would draw them. lit/shade tones are clipped to their material's base path
+(all base paths of that material together), as the renderer does. Each section
+scales assets by real height; a strip at the end draws every asset at 24 px
+tall to check that it still reads.
+
+Usage: python3 tools/assets/specimen.py OUT.html [--time day|golden|night|all]
+       [--only tree,plant,...] [--root assets/scenery]
+"""
+import argparse
 import glob
 import json
 import os
 import re
-import sys
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "scenery")
-ROOT = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.abspath(
-    "/Users/fmava/Library/CloudStorage/OneDrive-HarvardUniversity/Coding Projects for Fun/Summit/assets/scenery")
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "assets", "scenery"))
 
-# role colours per time: material -> (base, lit, shade, line)
-PAL = {
-    "day": {
-        "foliage": ("#6f8f4e", "#93ad62", "#4f6d3e", "#4a6439"), "trunk": ("#6b5443", "#7d6552", "#54412f", "#46362a"),
-        "leaf": ("#7aa04c", "#9cbd62", "#5a7d3a", "#4f6f34"), "stem": ("#8aa35a", "#9cb468", "#6d8746", "#5e7740"),
-        "wall": ("#ece2cf", "#f6eee0", "#c9bca3", "#a8987c"), "paint": ("#3f7f8a", "#4f939e", "#326870", "#2a5a61"),
-        "roof": ("#a9a39a", "#c4beb3", "#8a847b", "#7d776e"), "opening": ("#4a4038", "#4a4038", "#3a322b", "#3a322b"),
-        "rock": ("#a59a8c", "#c2b8a9", "#82786c", "#71675c"), "cloth": ("#3b72b0", "#4a82c0", "#2f5f95", "#e8e2d2"),
-        "glow": "none", "sky": "#bcd7df", "ground": "#a7a46e",
-    },
-    "golden": {
-        "foliage": ("#7a8a46", "#b3a75a", "#4e5e3c", "#4a5636"), "trunk": ("#6e4f3a", "#9a6a46", "#4e3a2c", "#432f24"),
-        "leaf": ("#8a9a44", "#c0b058", "#5c6c3c", "#53622f"), "stem": ("#94984f", "#b9ac5f", "#6c7444", "#5f6a3c"),
-        "wall": ("#f0d6b2", "#ffe3bd", "#b9a08a", "#9c846f"), "paint": ("#4c7a78", "#6a8f80", "#35575e", "#2e4d53"),
-        "roof": ("#b49a84", "#e0b58c", "#7e7280", "#6e6272"), "opening": ("#4a3a34", "#4a3a34", "#3a2e2a", "#3a2e2a"),
-        "rock": ("#b39a84", "#e0b897", "#7c6e74", "#6c5f66"), "cloth": ("#4a72a8", "#6a8cb8", "#38578a", "#f0dcc0"),
-        "glow": "none", "sky": "#f2c08e", "ground": "#b09a62",
-    },
-    "night": {
-        "foliage": ("#22324a", "#2c3e5a", "#18243a", "#16213a"), "trunk": ("#1c2436", "#232d42", "#141b2a", "#121827"),
-        "leaf": ("#243652", "#2e4462", "#1a2840", "#18253c"), "stem": ("#26364e", "#2e4058", "#1c2a3e", "#1a273a"),
-        "wall": ("#4a5674", "#58668a", "#36405a", "#323b54"), "paint": ("#2c4256", "#324a60", "#223444", "#203040"),
-        "roof": ("#3e4a66", "#4c5a7a", "#2c3650", "#2a334c"), "opening": ("#1a2030", "#1a2030", "#141826", "#141826"),
-        "rock": ("#3a4460", "#4a5676", "#2a3248", "#283044"), "cloth": ("#2e4470", "#3a5482", "#24365a", "#5a668a"),
-        "glow": "#ffd98a", "sky": "#1b2747", "ground": "#1f2a40",
-    },
-}
+# px per metre per section (sections are the folder names)
+SCALE = {"tree": 5.0, "plant": 22, "shrub": 30, "house": 9, "city": 1.6, "structure": 5, "boat": 7, "vehicle": 9,
+         "tent": 34, "rock": 30, "cloth": 120, "cloud": 0.12}
+SKY = {"day": "#bcd7df", "golden": "#f2c08e", "night": "#1b2747"}
+GROUND = {"day": "#a7a46e", "golden": "#b09a62", "night": "#1f2a40"}
+TINTS = ["#c8402e", "#2f6fb0", "#3f8a5a", "#e0a630", "#7a4fa0", "#e06a2a"]
 
 
-def load():
-    out = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "*", "*.svg"))):
-        txt = open(path).read()
-        name = os.path.relpath(path, ROOT)[:-4]
-        out.append((name, txt))
-    return out
+def hx(c):
+    c = c.lstrip("#")
+    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
 
 
-def colourise(name, txt, time, uid):
-    pal = PAL[time]
+def mix(a, b, t):
+    A, B = hx(a), hx(b)
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(A, B))
+
+
+def at_time(c, time, tone):
+    if time == "day":
+        return c
+    if time == "golden":
+        warm = "#ff9a4a" if tone in ("lit", "base") else "#6a4a7a"
+        return mix(c, warm, 0.24 if tone == "lit" else 0.16)
+    return mix(c, "#1c2846", 0.8 if tone != "lit" else 0.74)
+
+
+def load_tables(root):
+    mats = json.load(open(os.path.join(root, "materials.json")))["materials"]
+    leaf, flower = {}, {}
+    bp = os.path.join(root, "biomes.json")
+    if os.path.exists(bp):
+        b = json.load(open(bp))
+        leaf, flower = b.get("leaf", {}), b.get("flower", {})
+    return mats, leaf, flower
+
+
+def colourise(txt, time, uid, mats, leaf, flower, tint):
     box = re.search(r'viewBox="([^"]+)"', txt).group(1)
+    lk = (re.search(r'data-leaf="([^"]+)"', txt) or [None, None])[1]
+    fk = (re.search(r'data-flower="([^"]+)"', txt) or [None, None])[1]
+    bark_red = 'data-bark="red"' in txt
     paths = re.findall(r'<path class="(\w+) (\w+)" d="([^"]+)"([^>]*)/>', txt)
+    bases = {}
+    for m, t, d, _ in paths:
+        if t == "base":
+            bases[m] = bases.get(m, "") + " " + d
     defs, body = [], []
-    bases = {m: d for m, t, d, _ in paths if t == "base"}
+    idx = {"base": 0, "lit": 1, "shade": 2, "line": 3}
     for mat, tone, d, rest in paths:
         if tone == "glow":
-            if pal["glow"] != "none":
-                body.append(f'<path d="{d}" fill="{pal["glow"]}"/>')
+            if time == "night":
+                body.append(f'<path d="{d}" fill="#ffd98a"/>')
             continue
-        cols = pal.get(mat, ("#f0f", "#f0f", "#f0f", "#f0f"))
-        idx = {"base": 0, "lit": 1, "shade": 2, "line": 3}[tone]
+        cols = mats.get(mat, {}).get("day", ["#ff00ff"] * 4)
+        if mat in ("foliage", "leaf") and lk in leaf:
+            k = leaf[lk]
+            cols = [k[0], k[1], k[2], mix(k[2], "#000000", 0.15)]
+        if mat == "flower" and fk in flower:
+            k = flower[fk]
+            cols = [k[0], k[1], k[2], k[2]]
+        if mat == "bark" and bark_red:
+            cols = ["#b0583a", "#c87050", "#8a4229", "#6a3220"]
+        tinted = (re.search(r'data-tint="([^"]+)"', txt) or [None, None])[1]
+        if tint and (mat == tinted or (mat in ("cloth", "livery") and mats.get(mat, {}).get("tint"))):
+            cols = [tint, mix(tint, "#ffffff", 0.2), mix(tint, "#000000", 0.22), mix(tint, "#000000", 0.35)]
+        c = at_time(cols[idx[tone]], time, tone)
         if tone == "line":
             sw = re.search(r'stroke-width="([\d.]+)"', rest)
-            body.append(f'<path d="{d}" fill="none" stroke="{cols[3]}" stroke-width="{sw.group(1) if sw else 1}" stroke-linecap="round"/>')
+            body.append(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{sw.group(1) if sw else 1}" stroke-linecap="round"/>')
         elif tone == "base":
-            body.append(f'<path d="{d}" fill="{cols[0]}"/>')
+            body.append(f'<path d="{d}" fill="{c}"/>')
         else:
             cid = f"{uid}-{mat}"
             if mat in bases and not any(x.startswith(f'<clipPath id="{cid}"') for x in defs):
                 defs.append(f'<clipPath id="{cid}"><path d="{bases[mat]}"/></clipPath>')
-            body.append(f'<path d="{d}" fill="{cols[idx]}" clip-path="url(#{cid})"/>')
-    return f'<svg viewBox="{box}" class="a"><defs>{"".join(defs)}</defs>{"".join(body)}</svg>'
+            body.append(f'<path d="{d}" fill="{c}" clip-path="url(#{cid})"/>')
+    return box, f'<defs>{"".join(defs)}</defs>{"".join(body)}'
 
 
-assets = load()
-cells = []
-n = 0
-for time in ("day", "golden", "night"):
-    row = [f'<h2>{time}</h2><div class="row" style="background:{PAL[time]["sky"]}">']
-    for name, txt in assets:
-        n += 1
-        h = float(re.search(r'data-height-m="([\d.]+)"', txt).group(1))
-        row.append(f'<figure><div class="slot" style="--h:{max(28, min(150, h * 13))}px">{colourise(name, txt, time, "u" + str(n))}</div>'
-                   f'<div class="gr" style="background:{PAL[time]["ground"]}"></div><figcaption>{name}<br>{h} m</figcaption></figure>')
-    row.append("</div>")
-    cells.append("".join(row))
-
-html = """<!doctype html><meta charset="utf-8"><style>
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--time", default="all")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--root", default=DEFAULT_ROOT)
+    ap.add_argument("--fixed", type=int, default=0, help="draw every asset at this height (review mode)")
+    ap.add_argument("--names", default="", help="comma-separated name prefixes to include, e.g. tree/spruce,house/")
+    a = ap.parse_args()
+    mats, leaf, flower = load_tables(a.root)
+    only = [s for s in a.only.split(",") if s]
+    assets = []
+    for path in sorted(glob.glob(os.path.join(a.root, "*", "*.svg"))):
+        name = os.path.relpath(path, a.root)[:-4]
+        if only and name.split("/")[0] not in only:
+            continue
+        if a.names and not any(name.startswith(p) for p in a.names.split(",")):
+            continue
+        assets.append((name, open(path).read()))
+    times = ["day", "golden", "night"] if a.time == "all" else [a.time]
+    out = []
+    n = 0
+    for time in times:
+        out.append(f'<h1>{time}</h1>')
+        sections = {}
+        for name, txt in assets:
+            sections.setdefault(name.split("/")[0], []).append((name, txt))
+        for sec, items in sections.items():
+            out.append(f'<h2>{sec} <small>({len(items)})</small></h2><div class="row" style="background:{SKY[time]}">')
+            for i, (name, txt) in enumerate(items):
+                n += 1
+                h = float(re.search(r'data-height-m="([\d.]+)"', txt).group(1))
+                box, inner = colourise(txt, time, f"u{n}", mats, leaf, flower, TINTS[i % len(TINTS)])
+                px = max(18, min(120 if sec == "cloth" else 300, h * SCALE.get(sec, 10)))
+                if 'data-anchor="top"' in txt:
+                    px = max(18, min(120, h * SCALE.get(sec, 10)))
+                if a.fixed:
+                    px = a.fixed
+                vb = [float(v) for v in box.split()]
+                out.append(f'<figure><div class="slot"><svg viewBox="{box}" style="height:{px:.0f}px;width:{px * vb[2] / vb[3]:.0f}px">{inner}</svg></div>'
+                           f'<div class="gr" style="background:{GROUND[time]}"></div><figcaption>{name.split("/")[1]}<br>{h:g} m</figcaption></figure>')
+            out.append("</div>")
+        out.append(f'<h2>small size (24 px tall)</h2><div class="row small" style="background:{SKY[time]}">')
+        for i, (name, txt) in enumerate(assets):
+            n += 1
+            box, inner = colourise(txt, time, f"s{n}", mats, leaf, flower, TINTS[i % len(TINTS)])
+            vb = [float(v) for v in box.split()]
+            out.append(f'<svg viewBox="{box}" style="height:24px;width:{24 * vb[2] / vb[3]:.0f}px">{inner}</svg>')
+        out.append("</div>")
+    html = """<!doctype html><meta charset="utf-8"><style>
 body{margin:16px;font:12px -apple-system,system-ui;color:#333;background:#f4efe6}
-h2{font-size:13px;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.1em}
-.row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:16px 12px 8px;border-radius:8px}
+h1{font-size:15px;margin:18px 0 2px;text-transform:uppercase;letter-spacing:.12em}
+h2{font-size:12px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.1em}
+.row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 14px;padding:14px 12px 8px;border-radius:8px}
+.row.small{gap:6px;padding:10px}
 figure{margin:0;display:flex;flex-direction:column;align-items:center}
-.slot{height:160px;display:flex;align-items:flex-end}
-.slot svg{height:var(--h);width:auto;overflow:visible}
-.gr{width:100%;min-width:60px;height:6px;border-radius:2px}
-figcaption{font-size:10px;text-align:center;margin-top:4px;color:#555;background:#f4efe6c0;padding:1px 4px;border-radius:3px}
-</style>""" + "".join(cells)
-open(sys.argv[1], "w").write(html)
-print("wrote", sys.argv[1], len(assets), "assets")
+.slot{display:flex;align-items:flex-end;min-height:20px}
+.slot svg{overflow:visible}
+.gr{width:100%;min-width:50px;height:5px;border-radius:2px}
+figcaption{font-size:10px;text-align:center;margin-top:3px;color:#444;background:#f4efe6d0;padding:1px 4px;border-radius:3px}
+</style>""" + "".join(out)
+    open(a.out, "w").write(html)
+    print("wrote", a.out, len(assets), "assets")
+
+
+if __name__ == "__main__":
+    main()

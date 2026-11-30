@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -17 32 19" data-kind="rock.limestone" data-height-m="2.2" data-lighting="left" data-rock="limestone" data-ref="Grey limestone block with sharp karst edges (Carstensz, Lakes Valley)">
+  <path class="rock base" d="M -14.2,1.7 L -12.3,-7.9 L -9.0,-12.0 L -1.8,-14.7 L 4.0,-11.9 L 8.9,-13.8 L 12.7,-6.2 L 13.9,1.6 Z"/>
+  <path class="rock lit" d="M -11.9,-8.0 L -9.1,-12.0 L -1.9,-14.6 L -3.9,-9.0 L -10.0,-6.0 Z"/>
+  <path class="rock shade" d="M 4.1,-12.0 L 9.1,-14.1 L 13.0,-6.0 L 15.0,1.9 L 4.9,1.9 L 5.9,-6.0 Z"/>
+  <path class="rock line" d="M -4.0,-10.0 L -2.0,-3.0 M 2.0,-12.0 L 3.0,-6.0" fill="none" stroke-width="0.5" stroke-linecap="round"/>
+</svg>

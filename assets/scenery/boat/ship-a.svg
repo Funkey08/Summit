@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-62 -42 124 44" data-kind="boat.ship" data-height-m="40" data-lighting="left" data-tint="livery" data-ref="Bulk carrier or container ship at anchor (Table Bay, Burrard Inlet, Victoria Harbour)">
+  <path class="livery base" d="M -59.9,-12.2 L 52.1,-12.3 L 59.9,-16.0 L 55.9,-1.8 L 48.1,1.4 L -55.9,1.6 L -60.2,-4.0 Z"/>
+  <path class="livery shade" d="M -64.0,-5.0 L 64.0,-6.0 L 64.0,2.0 L -64.0,2.0 Z"/>
+  <path class="wall base" d="M -54.0,-11.9 L -54.1,-30.1 L -37.9,-30.4 L -38.1,-12.0 Z M -52.0,-30.4 L -51.9,-34.1 L -41.9,-34.2 L -42.1,-30.4 Z"/>
+  <path class="wall shade" d="M -42.0,-12.0 L -42.0,-30.4 L -38.0,-30.4 L -38.0,-12.0 Z"/>
+  <path class="paint base" d="M -34.0,-11.9 L -34.0,-19.0 L -26.0,-18.9 L -26.0,-12.0 Z M -25.0,-12.1 L -24.9,-21.0 L -17.0,-21.0 L -17.0,-12.0 Z M -16.1,-12.0 L -16.0,-18.9 L -8.1,-18.9 L -8.1,-11.9 Z M -6.9,-12.1 L -6.9,-21.0 L 1.0,-21.0 L 1.0,-12.0 Z M 1.9,-12.0 L 2.1,-18.0 L 10.0,-17.9 L 10.0,-12.1 Z M 11.0,-12.0 L 11.0,-21.0 L 19.1,-21.0 L 19.0,-12.0 Z M 20.1,-12.1 L 19.9,-18.9 L 28.1,-19.1 L 27.9,-12.0 Z M 28.9,-12.0 L 28.9,-17.0 L 36.9,-17.0 L 37.0,-12.1 Z"/>
+  <path class="paint shade" d="M -40.0,-13.0 L 60.0,-13.0 L 60.0,-9.0 L -40.0,-9.0 Z"/>
+  <path class="opening glow" d="M -52.0,-26.0 L -40.0,-26.0 L -40.0,-24.8 L -52.0,-24.8 Z M -52.0,-21.0 L -40.0,-21.0 L -40.0,-19.8 L -52.0,-19.8 Z M -52.0,-16.0 L -40.0,-16.0 L -40.0,-14.8 L -52.0,-14.8 Z"/>
+  <path class="metal base" d="M -48.0,-34.0 L -47.4,-40.0 L -46.6,-40.0 L -46.4,-34.0 Z"/>
+</svg>

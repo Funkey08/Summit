@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-19 -35 39 37" data-kind="house.chalet" data-height-m="9" data-lighting="left" data-flower="geranium" data-ref="Valais chalet (Zermatt): a stone ground floor, dark larch timber above, a wide low gable with stone slabs">
+  <path class="wood base" d="M 11.8,1.4 L 12.2,-24.1 L 15.9,-22.2 L 16.1,0.9 Z"/>
+  <path class="stone base" d="M -11.9,1.6 L -12.0,-10.0 L 12.2,-10.1 L 12.0,1.3 Z"/>
+  <path class="wood base" d="M -12.0,-10.0 L -12.1,-24.0 L 0.1,-31.2 L 11.9,-24.4 L 12.1,-10.3 Z"/>
+  <path class="wood shade" d="M 11.8,1.4 L 12.2,-24.1 L 15.9,-22.2 L 16.1,0.9 Z"/>
+  <path class="slate base" d="M -15.9,-21.9 L 0.0,-33.2 L 16.1,-22.2 L 15.0,-21.3 L -0.2,-31.6 L -15.1,-20.9 Z"/>
+  <path class="slate lit" d="M -16.0,-22.1 L -0.1,-32.9 L -0.8,-31.4 L -15.0,-20.9 Z"/>
+  <path class="wood line" d="M -12.0,-15.0 L 12.0,-15.2 M -12.0,-20.0 L 12.0,-20.2" fill="none" stroke-width="0.35" stroke-linecap="round"/>
+  <path class="wood base" d="M -14.0,-15.7 L 14.0,-15.9 L 14.2,-14.7 L -14.1,-14.2 Z"/>
+  <path class="flower base" d="M -13.0,-15.4 C -17.2,-15.7 -12.7,-17.0 -12.0,-17.2 C -11.3,-17.4 -10.0,-16.5 -9.0,-16.6 C -8.0,-16.7 -7.2,-17.6 -6.0,-17.6 C -4.8,-17.6 -3.3,-16.8 -2.0,-16.8 C -0.7,-16.8 0.7,-17.6 2.0,-17.6 C 3.3,-17.6 4.7,-16.7 6.0,-16.7 C 7.3,-16.7 8.4,-17.5 9.6,-17.5 C 10.8,-17.5 12.4,-17.1 13.0,-16.8 C 13.6,-16.5 17.7,-15.8 13.4,-15.6 C 9.1,-15.4 -8.8,-15.1 -13.0,-15.4 Z"/>
+  <path class="opening base" d="M -8.9,-23.0 L -5.5,-22.9 L -5.6,-19.0 L -9.0,-19.0 Z M -1.6,-26.1 L 1.6,-25.9 L 1.5,-22.0 L -1.6,-22.0 Z M 5.6,-23.0 L 9.0,-23.1 L 9.0,-19.1 L 5.6,-18.9 Z M -9.0,-12.8 L -5.7,-12.9 L -5.6,-10.5 L -9.0,-10.4 Z M 5.6,-12.6 L 9.1,-12.7 L 8.8,-10.3 L 5.6,-10.2 Z"/>
+  <path class="opening glow" d="M -8.9,-23.0 L -5.5,-22.9 L -5.6,-19.0 L -9.0,-19.0 Z M -1.6,-26.1 L 1.6,-25.9 L 1.5,-22.0 L -1.6,-22.0 Z M 5.6,-23.0 L 9.0,-23.1 L 9.0,-19.1 L 5.6,-18.9 Z M -9.0,-12.8 L -5.7,-12.9 L -5.6,-10.5 L -9.0,-10.4 Z M 5.6,-12.6 L 9.1,-12.7 L 8.8,-10.3 L 5.6,-10.2 Z"/>
+  <path class="opening base" d="M -2.0,1.6 L -2.0,-7.5 L 1.9,-7.7 L 1.9,1.6 Z"/>
+</svg>

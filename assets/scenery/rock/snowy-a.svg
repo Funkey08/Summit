@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -16 31 18" data-kind="rock.snowy" data-height-m="2" data-lighting="left" data-ref="Boulder with a snow cap (glacier and polar views)">
+  <path class="rock base" d="M -12.9,1.5 L -11.7,-6.9 L -5.7,-11.9 L 2.8,-13.1 L 10.1,-9.0 L 13.9,1.5 Z"/>
+  <path class="rock shade" d="M 3.0,-13.0 L 10.0,-9.0 L 14.9,2.0 L 4.0,2.0 L 5.0,-6.0 Z"/>
+  <path class="snow base" d="M -12.4,-6.6 C -11.9,-7.7 -8.6,-11.3 -6.0,-12.4 C -3.4,-13.5 0.3,-13.9 3.0,-13.4 C 5.7,-12.9 9.6,-10.2 10.4,-9.2 C 11.2,-8.2 9.1,-7.7 8.0,-7.6 C 6.9,-7.5 5.3,-8.6 4.0,-8.6 C 2.7,-8.6 1.5,-7.4 0.0,-7.4 C -1.5,-7.4 -3.5,-8.9 -5.0,-8.6 C -6.5,-8.3 -7.8,-5.9 -9.0,-5.6 C -10.2,-5.3 -12.9,-5.5 -12.4,-6.6 Z"/>
+  <path class="snow shade" d="M 3.0,-15.0 L 12.0,-15.0 L 12.0,-6.0 L 4.0,-7.0 Z"/>
+</svg>

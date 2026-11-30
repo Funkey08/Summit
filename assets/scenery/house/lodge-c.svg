@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -18 31 20" data-kind="house.lodge" data-height-m="5" data-lighting="left" data-tint="roof" data-trim="paint" data-ref="Manaslu circuit: a single-storey stone house, a stack of firewood under the eaves">
+  <path class="roof base" d="M 7.9,-15.4 L 12.6,-10.5 L 7.0,-10.3 Z"/>
+  <path class="stone base" d="M 6.0,1.3 L 6.1,-10.9 L 11.1,-10.2 L 11.0,1.2 Z"/>
+  <path class="stone base" d="M -12.1,1.5 L -11.9,-10.7 L 6.1,-10.8 L 5.9,1.5 Z"/>
+  <path class="stone shade" d="M 6.0,1.3 L 6.1,-10.9 L 11.1,-10.2 L 11.0,1.2 Z"/>
+  <path class="stone line" d="M -12.0,-5.0 L 6.0,-5.2 M -6.0,1.5 L -6.0,-5.0" fill="none" stroke-width="0.35" stroke-linecap="round"/>
+  <path class="roof base" d="M -14.2,-10.4 L -7.9,-15.6 L 8.0,-15.4 L 12.7,-10.5 L 11.8,-9.5 L -13.3,-9.7 Z"/>
+  <path class="roof lit" d="M -14.1,-10.3 L -7.9,-15.3 L -4.4,-15.2 L -10.5,-9.8 Z"/>
+  <path class="roof shade" d="M 7.9,-15.4 L 12.6,-10.5 L 7.0,-10.3 Z"/>
+  <path class="wood base" d="M 6.7,1.6 L 6.7,-5.7 L 10.7,-5.2 L 10.5,1.4 Z"/>
+  <path class="wood line" d="M 6.6,-1.6 L 10.6,-1.4 M 6.6,-3.6 L 10.6,-3.4" fill="none" stroke-width="0.4" stroke-linecap="round"/>
+  <path class="opening base" d="M -9.7,-8.7 L -6.3,-8.7 L -6.2,-5.3 L -9.6,-5.2 Z"/>
+  <path class="opening glow" d="M -9.7,-8.7 L -6.3,-8.7 L -6.2,-5.3 L -9.6,-5.2 Z"/>
+  <path class="opening base" d="M -1.7,1.5 L -1.4,-6.4 L 1.3,-6.7 L 1.4,1.4 Z"/>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -15 48 17" data-kind="cloth.kite" data-height-m="4.5" data-lighting="left" data-anchor="free" data-tint="cloth" data-lines-from="-20.5 3.2, 20.5 3.2" data-ref="Kitesurf kite (leading-edge inflatable) over Bloubergstrand; lines run from data-tip to the rider">
+  <path class="cloth base" d="M -22.0,4.0 C -22.2,3.2 -20.3,-3.3 -18.0,-6.0 C -15.7,-8.7 -11.0,-10.8 -8.0,-12.0 C -5.0,-13.2 -2.7,-13.4 0.0,-13.4 C 2.7,-13.4 5.0,-13.2 8.0,-12.0 C 11.0,-10.8 15.7,-8.7 18.0,-6.0 C 20.3,-3.3 22.2,3.2 22.0,4.0 C 21.8,4.8 19.3,0.6 17.0,-1.0 C 14.7,-2.6 10.8,-4.7 8.0,-5.6 C 5.2,-6.5 2.7,-6.6 0.0,-6.6 C -2.7,-6.6 -5.2,-6.5 -8.0,-5.6 C -10.8,-4.7 -14.7,-2.6 -17.0,-1.0 C -19.3,0.6 -21.8,4.8 -22.0,4.0 Z"/>
+  <path class="cloth shade" d="M 4.0,-16.0 L 26.0,-16.0 L 26.0,6.0 L 4.0,6.0 Z"/>
+  <path class="cloth line" d="M -18,-5 L -15,-1.6 M -8,-11 L -7,-6 M 0,-12.6 L 0,-7 M 8,-11 L 7,-6 M 18,-5 L 15,-1.6" fill="none" stroke-width="0.4" stroke-linecap="round"/>
+</svg>

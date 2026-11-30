@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -19 52 21" data-kind="vehicle.train" data-height-m="4.2" data-lighting="left" data-tint="livery" data-ref="Freight car (boxcar / covered hopper) for a long mixed train">
+  <path class="livery base" d="M -24.0,-3.4 L -24.1,-17.0 L 24.0,-17.3 L 23.9,-3.3 Z"/>
+  <path class="livery shade" d="M -30.0,-7.0 L 30.0,-7.2 L 30.0,2.0 L -30.0,2.0 Z"/>
+  <path class="livery line" d="M -12.0,-16.6 L -12.0,-4.0 M 0.0,-16.8 L 0.0,-4.0 M 12.0,-16.8 L 12.0,-4.0" fill="none" stroke-width="0.4" stroke-linecap="round"/>
+  <path class="metal base" d="M -13.0,-3.6 L -13.0,1.5 L -22.0,1.5 L -22.0,-3.6 Z M 22.0,-3.6 L 22.0,1.5 L 13.0,1.5 L 13.0,-3.6 Z"/>
+</svg>

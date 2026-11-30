@@ -1,0 +1,4145 @@
+{
+ "schema": 1,
+ "note": "Mapping from biome, peak and landscape feature to scenery assets. Rows are [assetPrefix, leafKey, weight]; an assetPrefix matches every variant whose name starts with it. Look up a feature as places.<peak>.kinds['<type>.<kind>'] first, then features['<type>.<kind>'], then features['<type>']. Seasons (where given) replace places.<peak>.trees for that season. tints give per-instance colours for tinted materials (data-tint).",
+ "biomes": {
+  "alpine": {
+   "trees": [
+    [
+     "tree/larch",
+     "larchGreen",
+     2
+    ],
+    [
+     "tree/stone-pine",
+     "conifer",
+     2
+    ],
+    [
+     "tree/spruce-a",
+     "conifer",
+     1
+    ],
+    [
+     "tree/spruce-b",
+     "conifer",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     3
+    ],
+    [
+     "plant/wildflowers-b",
+     "meadow",
+     1
+    ],
+    [
+     "shrub/heather",
+     "heather",
+     1
+    ]
+   ],
+   "ground": "alpine",
+   "notes": "Above or at the treeline: few trees, mostly grass, flowers and boulders."
+  },
+  "conifer": {
+   "trees": [
+    [
+     "tree/fir-a",
+     "conifer",
+     3
+    ],
+    [
+     "tree/fir-b",
+     "conifer",
+     2
+    ],
+    [
+     "tree/spruce-c",
+     "conifer",
+     2
+    ],
+    [
+     "tree/douglas-fir",
+     "conifer",
+     2
+    ],
+    [
+     "tree/cedar",
+     "conifer",
+     2
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-c",
+     "leafDark",
+     2
+    ],
+    [
+     "plant/lupine",
+     "meadow",
+     1
+    ]
+   ],
+   "ground": "forest"
+  },
+  "desert": {
+   "trees": [],
+   "shrubs": [
+    [
+     "shrub/desert",
+     "sage",
+     3
+    ],
+    [
+     "plant/tussock-c",
+     "ichu",
+     1
+    ]
+   ],
+   "ground": "desert",
+   "notes": "No trees; sparse shrubs and stones."
+  },
+  "fynbos": {
+   "trees": [
+    [
+     "tree/pine-a",
+     "pine",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/restio",
+     "fynbos",
+     3
+    ],
+    [
+     "shrub/protea",
+     "fynbos",
+     2
+    ],
+    [
+     "shrub/fynbos-a",
+     "fynbos",
+     3
+    ]
+   ],
+   "ground": "scrub"
+  },
+  "glacier": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "ground": "moraine",
+   "notes": "Ice, moraine and rock: boulders, scree, cairns; no trees."
+  },
+  "granite": {
+   "trees": [
+    [
+     "tree/jeffrey-pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "conifer",
+     2
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/sagebrush",
+     "sage",
+     2
+    ]
+   ],
+   "ground": "granite"
+  },
+  "highland": {
+   "trees": [
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     2
+    ],
+    [
+     "tree/birch",
+     "leafGreen",
+     2
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/gorse",
+     "gorse",
+     2
+    ],
+    [
+     "shrub/heather",
+     "heather",
+     2
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "ground": "moor"
+  },
+  "polar": {
+   "trees": [],
+   "shrubs": [],
+   "ground": "snowfield",
+   "notes": "Nothing grows: snow, ice, dark scree."
+  },
+  "rainforest": {
+   "trees": [
+    [
+     "tree/rainforest",
+     "leafDark",
+     4
+    ],
+    [
+     "tree/tree-fern",
+     "fern",
+     2
+    ],
+    [
+     "tree/banyan",
+     "leafDark",
+     1
+    ],
+    [
+     "tree/areca-palm",
+     "palm",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-c",
+     "leafDark",
+     2
+    ],
+    [
+     "plant/banana",
+     "banana",
+     1
+    ]
+   ],
+   "ground": "leafDark"
+  },
+  "savanna": {
+   "trees": [
+    [
+     "tree/acacia",
+     "dryGreen",
+     4
+    ],
+    [
+     "tree/mango",
+     "leafDark",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-b",
+     "dryGreen",
+     2
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "ground": "dry"
+  },
+  "temperate": {
+   "trees": [
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     3
+    ],
+    [
+     "tree/maple",
+     "leafGreen",
+     2
+    ],
+    [
+     "tree/cryptomeria",
+     "conifer",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-a",
+     "leafGreen",
+     2
+    ],
+    [
+     "plant/silvergrass",
+     "tussockGold",
+     1
+    ]
+   ],
+   "ground": "meadow"
+  },
+  "volcanic": {
+   "trees": [
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     2
+    ],
+    [
+     "tree/pine-a",
+     "pine",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-b",
+     "dryGreen",
+     2
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "ground": "cinder"
+  }
+ },
+ "places": {
+  "observation-hill": {
+   "trees": [],
+   "shrubs": [],
+   "buildings": [
+    "house/station"
+   ],
+   "notes": "McMurdo Station: long low painted buildings (blue, green, tan); dark volcanic scree; no plants.",
+   "kinds": {
+    "town.lodge": [
+     [
+      "house/station",
+      null,
+      1
+     ]
+    ],
+    "boulders.cinder": [
+     [
+      "rock/lava",
+      null,
+      2
+     ],
+     [
+      "rock/scree",
+      null,
+      2
+     ]
+    ]
+   },
+   "tints": {
+    "paint": [
+     "#3a6f9a",
+     "#4f7d54",
+     "#b08850",
+     "#8a4a3a"
+    ]
+   }
+  },
+  "diamond-head": {
+   "trees": [
+    [
+     "tree/coconut",
+     "palm",
+     5
+    ],
+    [
+     "tree/kiawe",
+     "dryGreen",
+     2
+    ],
+    [
+     "tree/banyan",
+     "leafDark",
+     1
+    ],
+    [
+     "tree/broadleaf-a",
+     "leafGreen",
+     1
+    ],
+    [
+     "tree/frangipani",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "city/highrise-c"
+   ],
+   "notes": "Waikīkī: coconut palms on the sand, monkeypod and banyan in Kapiʻolani Park, kiawe scrub on Lēʻahi's dry slopes; catamarans off the beach.",
+   "kinds": {
+    "canopy.round": [
+     [
+      "tree/banyan",
+      "leafDark",
+      1
+     ],
+     [
+      "tree/broadleaf-a",
+      "leafGreen",
+      2
+     ],
+     [
+      "tree/kiawe",
+      "dryGreen",
+      2
+     ]
+    ],
+    "boats.sail": [
+     [
+      "boat/catamaran",
+      null,
+      1
+     ]
+    ]
+   }
+  },
+  "arthurs-seat": {
+   "trees": [
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     4
+    ],
+    [
+     "tree/birch",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/gorse",
+     "gorse",
+     4
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Calton Hill and Holyrood Park: sycamore, beech and ash below the road, gorse (whin) in yellow flower on the crags."
+  },
+  "sigiriya": {
+   "trees": [
+    [
+     "tree/rainforest",
+     "leafDark",
+     3
+    ],
+    [
+     "tree/banyan",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/mango",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/frangipani",
+     "leafGreen",
+     1
+    ],
+    [
+     "tree/areca-palm",
+     "palm",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-c",
+     "leafDark",
+     2
+    ]
+   ],
+   "buildings": [],
+   "notes": "Dry-zone forest around Lion Rock, shade trees (mango, banyan, frangipani) and palms in the water gardens.",
+   "kinds": {
+    "canopy.round": [
+     [
+      "tree/rainforest",
+      "leafDark",
+      3
+     ],
+     [
+      "tree/banyan",
+      "leafDark",
+      1
+     ],
+     [
+      "tree/mango",
+      "leafDark",
+      2
+     ]
+    ]
+   }
+  },
+  "victoria-peak": {
+   "trees": [
+    [
+     "tree/rainforest-b",
+     "leafDark",
+     3
+    ],
+    [
+     "tree/banyan",
+     "leafDark",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "city/highrise",
+    "city/block-c"
+   ],
+   "notes": "Victoria Harbour: Central and Admiralty towers; the Star Ferry and ships; secondary forest on the Peak above the towers.",
+   "kinds": {
+    "boats.ship": [
+     [
+      "boat/ferry",
+      null,
+      2
+     ],
+     [
+      "boat/ship",
+      null,
+      1
+     ]
+    ],
+    "city": [
+     [
+      "city/highrise",
+      null,
+      3
+     ],
+     [
+      "city/block-c",
+      null,
+      1
+     ]
+    ]
+   }
+  },
+  "table-mountain": {
+   "trees": [
+    [
+     "tree/broadleaf-a",
+     "leafGreen",
+     1
+    ],
+    [
+     "tree/pine-a",
+     "pine",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/restio",
+     "fynbos",
+     3
+    ],
+    [
+     "shrub/protea",
+     "fynbos",
+     2
+    ],
+    [
+     "shrub/fynbos-a",
+     "fynbos",
+     2
+    ]
+   ],
+   "buildings": [
+    "house/cape-a",
+    "house/cape-b",
+    "house/cape-dutch",
+    "city/block-a",
+    "city/block-b",
+    "city/highrise-d",
+    "structure/crane"
+   ],
+   "notes": "City Bowl houses and the CBD; harbour cranes; dune reeds and restios at Bloubergstrand; kitesurfers; fynbos on the lower slopes.",
+   "kinds": {
+    "scatter.shrub": [
+     [
+      "shrub/protea",
+      "fynbos",
+      1
+     ],
+     [
+      "shrub/fynbos-a",
+      "fynbos",
+      2
+     ]
+    ],
+    "scatter.restio": [
+     [
+      "shrub/restio",
+      "fynbos",
+      2
+     ],
+     [
+      "plant/reeds-b",
+      "reed",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "roof": [
+     "#c8402e",
+     "#8a8f94",
+     "#3f6f8a"
+    ],
+    "cloth": [
+     "#e04a3a",
+     "#2f6fb0",
+     "#e0a630",
+     "#3fae8a"
+    ]
+   }
+  },
+  "grouse-mountain": {
+   "trees": [
+    [
+     "tree/douglas-fir",
+     "conifer",
+     3
+    ],
+    [
+     "tree/cedar",
+     "conifer",
+     3
+    ],
+    [
+     "tree/fir-a",
+     "conifer",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/westcoast"
+   ],
+   "notes": "North Shore: Douglas-fir and western redcedar forest; timber houses and low mid-rises on the waterfront; freighters in Burrard Inlet.",
+   "kinds": {
+    "town.cape": [
+     [
+      "house/westcoast",
+      null,
+      1
+     ]
+    ],
+    "town.trees.cedar": [
+     [
+      "tree/cedar",
+      "conifer",
+      1
+     ]
+    ],
+    "town.trees.fir": [
+     [
+      "tree/douglas-fir",
+      "conifer",
+      1
+     ]
+    ]
+   }
+  },
+  "huayna-picchu": {
+   "trees": [
+    [
+     "tree/rainforest-c",
+     "leafDark",
+     3
+    ],
+    [
+     "tree/tree-fern",
+     "fern",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/inca"
+   ],
+   "notes": "Machu Picchu: roofless Inca granite buildings and terraces below cloud forest. The landscape's town.city rows here are ruins.",
+   "kinds": {
+    "town.city": [
+     [
+      "house/inca",
+      null,
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/rainforest-c",
+      "leafDark",
+      3
+     ],
+     [
+      "tree/tree-fern",
+      "fern",
+      1
+     ]
+    ]
+   }
+  },
+  "ben-nevis": {
+   "trees": [
+    [
+     "tree/birch",
+     "leafGreen",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     2
+    ],
+    [
+     "tree/stone-pine-a",
+     "conifer",
+     0.5
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/heather",
+     "heather",
+     3
+    ],
+    [
+     "shrub/gorse",
+     "gorse",
+     1
+    ]
+   ],
+   "buildings": [
+    "house/highland"
+   ],
+   "notes": "Corpach and Caol: white harled houses with slate roofs; birch and alder by the water; heather moor on Ben Nevis's flanks. (Scots pine stands in for the stone pine.)",
+   "kinds": {
+    "town": [
+     [
+      "house/highland",
+      null,
+      1
+     ]
+    ]
+   }
+  },
+  "mount-batur": {
+   "trees": [
+    [
+     "plant/banana",
+     "banana",
+     3
+    ],
+    [
+     "tree/banyan",
+     "leafDark",
+     1
+    ],
+    [
+     "tree/coconut",
+     "palm",
+     1
+    ],
+    [
+     "tree/mango",
+     "leafDark",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/tin-b"
+   ],
+   "notes": "Toya Bungkah and Trunyan: rendered houses with tin roofs in gardens of banana, coconut and mango; a banyan on the shore; jukung outriggers on the lake.",
+   "kinds": {
+    "town.tin": [
+     [
+      "house/tin-b",
+      null,
+      1
+     ]
+    ],
+    "boats.ship": [
+     [
+      "boat/jukung",
+      null,
+      2
+     ],
+     [
+      "boat/rowing",
+      null,
+      1
+     ]
+    ],
+    "trees.round": [
+     [
+      "tree/banyan",
+      "leafDark",
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/mango",
+      "leafDark",
+      2
+     ],
+     [
+      "tree/rainforest-b",
+      "leafDark",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "roof": [
+     "#2f6fb0",
+     "#3f8a5a",
+     "#c8402e",
+     "#3f8f9a",
+     "#a9a39a"
+    ]
+   }
+  },
+  "hallasan": {
+   "trees": [
+    [
+     "tree/cryptomeria",
+     "conifer",
+     2
+    ],
+    [
+     "tree/maple",
+     "mapleRed",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "zelkovaRust",
+     2
+    ],
+    [
+     "tree/zelkova",
+     "mapleOrange",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/silvergrass",
+     "tussockGold",
+     4
+    ]
+   ],
+   "buildings": [],
+   "notes": "Sangumburi in autumn: Japanese cedar plantations and broadleaf woods (maple, zelkova, oak) turning; the silver-grass field.",
+   "kinds": {
+    "canopy.cedar": [
+     [
+      "tree/cryptomeria",
+      "conifer",
+      1
+     ]
+    ],
+    "trees.cedar": [
+     [
+      "tree/cryptomeria",
+      "conifer",
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/maple",
+      "mapleRed",
+      2
+     ],
+     [
+      "tree/broadleaf",
+      "zelkovaRust",
+      2
+     ],
+     [
+      "tree/zelkova",
+      "mapleOrange",
+      1
+     ],
+     [
+      "tree/broadleaf",
+      "leafGreen",
+      1
+     ]
+    ],
+    "grass": [
+     [
+      "plant/silvergrass",
+      "tussockGold",
+      1
+     ]
+    ]
+   }
+  },
+  "kosciuszko": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     4
+    ],
+    [
+     "plant/wildflowers-a",
+     "meadow",
+     2
+    ],
+    [
+     "plant/wildflowers-c",
+     "meadow",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Above the treeline: snow grass, billy buttons and snow daisies, granite boulders. No trees (snow gums only lower down).",
+   "kinds": {
+    "boulders.granite": [
+     [
+      "rock/boulder-c",
+      null,
+      2
+     ],
+     [
+      "rock/granite-pile-b",
+      null,
+      1
+     ]
+    ]
+   }
+  },
+  "mount-sinai": {
+   "trees": [
+    [
+     "tree/date-palm",
+     "palmDusty",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/desert",
+     "sage",
+     3
+    ]
+   ],
+   "buildings": [
+    "structure/monastery"
+   ],
+   "notes": "Bare granite with a few desert shrubs; St Catherine's Monastery and its garden date palms lie below the frame.",
+   "kinds": {
+    "scatter.shrub": [
+     [
+      "shrub/desert",
+      "sage",
+      1
+     ]
+    ],
+    "boulders.desert": [
+     [
+      "rock/granite-pile",
+      null,
+      1
+     ],
+     [
+      "rock/boulder-a",
+      null,
+      1
+     ]
+    ]
+   }
+  },
+  "half-dome": {
+   "trees": [
+    [
+     "tree/jeffrey-pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "conifer",
+     3
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-b",
+     "dryGreen",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Glacier Point: Jeffrey pines and red firs on granite; Tenaya Canyon forest below.",
+   "kinds": {
+    "canopy.fir": [
+     [
+      "tree/red-fir",
+      "conifer",
+      1
+     ]
+    ],
+    "canopy.pine": [
+     [
+      "tree/jeffrey-pine",
+      "pine",
+      1
+     ]
+    ],
+    "scatter.fir": [
+     [
+      "tree/red-fir",
+      "conifer",
+      1
+     ]
+    ],
+    "scatter.pine": [
+     [
+      "tree/jeffrey-pine",
+      "pine",
+      1
+     ]
+    ],
+    "trees.fir": [
+     [
+      "tree/red-fir",
+      "conifer",
+      1
+     ]
+    ],
+    "trees.pine": [
+     [
+      "tree/jeffrey-pine",
+      "pine",
+      1
+     ]
+    ]
+   }
+  },
+  "nevado-de-toluca": {
+   "trees": [
+    [
+     "tree/hartweg-pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/eucalyptus",
+     "eucalyptus",
+     2
+    ],
+    [
+     "tree/jacaranda",
+     "jacaranda",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     2
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/mexico"
+   ],
+   "notes": "Metepec: flat-roofed painted houses with ash, jacaranda and eucalyptus; farmland; Hartweg's pine forest on the volcano.",
+   "kinds": {
+    "canopy.pine": [
+     [
+      "tree/hartweg-pine",
+      "pine",
+      1
+     ]
+    ],
+    "town.cape": [
+     [
+      "house/mexico",
+      null,
+      1
+     ]
+    ],
+    "scatter.round": [
+     [
+      "tree/broadleaf",
+      "leafGreen",
+      2
+     ],
+     [
+      "tree/eucalyptus",
+      "eucalyptus",
+      1
+     ]
+    ],
+    "town.trees.round": [
+     [
+      "tree/jacaranda",
+      "jacaranda",
+      1
+     ],
+     [
+      "tree/broadleaf",
+      "leafGreen",
+      2
+     ]
+    ]
+   },
+   "tints": {
+    "paint": [
+     "#c8504a",
+     "#e0a630",
+     "#3f7f8a",
+     "#7a4fa0",
+     "#e8d8b8"
+    ]
+   }
+  },
+  "rucu-pichincha": {
+   "trees": [
+    [
+     "tree/eucalyptus",
+     "eucalyptus",
+     4
+    ],
+    [
+     "tree/pine-a",
+     "pine",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/tussock-c",
+     "ichu",
+     2
+    ]
+   ],
+   "buildings": [
+    "house/andean",
+    "city/highrise-d",
+    "city/block-a",
+    "city/block-b"
+   ],
+   "notes": "Quito: low-rise blocks, colonial roofs and the north-centre towers; eucalyptus and pine plantations; páramo above.",
+   "kinds": {
+    "town.cape": [
+     [
+      "house/andean",
+      null,
+      3
+     ],
+     [
+      "house/mexico-a",
+      null,
+      1
+     ]
+    ],
+    "city": [
+     [
+      "city/highrise-d",
+      null,
+      2
+     ],
+     [
+      "city/block-a",
+      null,
+      2
+     ],
+     [
+      "city/block-b",
+      null,
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/eucalyptus",
+      "eucalyptus",
+      1
+     ]
+    ],
+    "canopy.pine": [
+     [
+      "tree/pine",
+      "pine",
+      1
+     ]
+    ],
+    "trees.round": [
+     [
+      "tree/eucalyptus",
+      "eucalyptus",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "paint": [
+     "#3f7f8a",
+     "#c8504a",
+     "#e0c060",
+     "#e8d8b8"
+    ]
+   }
+  },
+  "taranaki": {
+   "trees": [
+    [
+     "tree/podocarp",
+     "conifer",
+     2
+    ],
+    [
+     "tree/tree-fern",
+     "fern",
+     2
+    ],
+    [
+     "tree/broadleaf-b",
+     "leafDark",
+     2
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/tussock-d",
+     "tussockRed",
+     4
+    ],
+    [
+     "shrub/shrub-c",
+     "leafDark",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Pouākai: red tussock around the tarn, leatherwood scrub, kāmahi and podocarp forest on the lower slopes.",
+   "kinds": {
+    "canopy.cedar": [
+     [
+      "tree/podocarp",
+      "conifer",
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/broadleaf-b",
+      "leafDark",
+      2
+     ],
+     [
+      "tree/tree-fern",
+      "fern",
+      1
+     ]
+    ],
+    "scatter.shrub": [
+     [
+      "shrub/shrub-c",
+      "leafDark",
+      1
+     ],
+     [
+      "plant/tussock-d",
+      "tussockRed",
+      2
+     ]
+    ],
+    "grass.tussock": [
+     [
+      "plant/tussock-d",
+      "tussockRed",
+      1
+     ]
+    ]
+   }
+  },
+  "villarrica": {
+   "trees": [
+    [
+     "tree/broadleaf",
+     "leafDark",
+     3
+    ],
+    [
+     "tree/podocarp-b",
+     "conifer",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/chalet-b"
+   ],
+   "notes": "Pucón: southern beech (coigüe) forest, timber chalets at the marina, sailing boats on La Poza.",
+   "kinds": {
+    "town.alpine": [
+     [
+      "house/chalet-b",
+      null,
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/broadleaf",
+      "leafDark",
+      1
+     ]
+    ]
+   }
+  },
+  "teide": {
+   "trees": [
+    [
+     "tree/canary-pine",
+     "pine",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/retama",
+     "retama",
+     5
+    ],
+    [
+     "plant/tajinaste",
+     "silver",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Las Cañadas: retama domes on pumice, a few tajinaste spikes, dark lava blocks. Canary pines only on the lower slopes, outside this view.",
+   "kinds": {
+    "scatter.shrub": [
+     [
+      "shrub/retama",
+      "retama",
+      5
+     ],
+     [
+      "plant/tajinaste",
+      "silver",
+      1
+     ]
+    ],
+    "boulders.desert": [
+     [
+      "rock/lava",
+      null,
+      1
+     ]
+    ]
+   }
+  },
+  "fuji": {
+   "trees": [
+    [
+     "tree/maple",
+     "leafGreen",
+     3
+    ],
+    [
+     "tree/sakura",
+     "leafGreen",
+     2
+    ],
+    [
+     "tree/zelkova",
+     "leafGreen",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     2
+    ],
+    [
+     "tree/ginkgo",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/kochia",
+     "kochiaGreen",
+     3
+    ],
+    [
+     "plant/lavender",
+     "lavender",
+     3
+    ]
+   ],
+   "buildings": [
+    "house/japan",
+    "structure/torii"
+   ],
+   "notes": "Lake Kawaguchi: NO evergreens (the user's rule) even where the landscape file says cedar or redpine: maples, cherries, zelkova and ginkgo. Lavender rows and kochia in Oishi Park; houses with kawara roofs; sailboats and hire boats.",
+   "kinds": {
+    "canopy.cedar": [
+     [
+      "tree/zelkova",
+      "leafGreen",
+      1
+     ],
+     [
+      "tree/broadleaf",
+      "leafGreen",
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/maple",
+      "leafGreen",
+      2
+     ],
+     [
+      "tree/sakura",
+      "leafGreen",
+      1
+     ],
+     [
+      "tree/broadleaf",
+      "leafGreen",
+      2
+     ]
+    ],
+    "trees.redpine": [
+     [
+      "tree/zelkova",
+      "leafGreen",
+      1
+     ],
+     [
+      "tree/maple-a",
+      "leafGreen",
+      1
+     ]
+    ],
+    "trees.cedar": [
+     [
+      "tree/zelkova",
+      "leafGreen",
+      1
+     ]
+    ],
+    "town.trees.cedar": [
+     [
+      "tree/ginkgo",
+      "leafGreen",
+      1
+     ],
+     [
+      "tree/zelkova",
+      "leafGreen",
+      1
+     ]
+    ],
+    "town.trees.round": [
+     [
+      "tree/maple",
+      "leafGreen",
+      1
+     ],
+     [
+      "tree/sakura",
+      "leafGreen",
+      1
+     ]
+    ],
+    "boats.sail": [
+     [
+      "boat/sail",
+      null,
+      3
+     ],
+     [
+      "boat/rowing",
+      null,
+      1
+     ]
+    ]
+   },
+   "seasons": {
+    "spring": [
+     [
+      "tree/sakura",
+      "sakura",
+      5
+     ],
+     [
+      "tree/maple",
+      "leafSpring",
+      2
+     ],
+     [
+      "tree/zelkova",
+      "leafSpring",
+      2
+     ],
+     [
+      "tree/ginkgo",
+      "leafSpring",
+      1
+     ]
+    ],
+    "summer": [
+     [
+      "tree/maple",
+      "leafGreen",
+      3
+     ],
+     [
+      "tree/sakura",
+      "leafGreen",
+      2
+     ],
+     [
+      "tree/zelkova",
+      "leafGreen",
+      2
+     ],
+     [
+      "tree/ginkgo",
+      "leafGreen",
+      1
+     ]
+    ],
+    "autumn": [
+     [
+      "tree/maple",
+      "mapleRed",
+      4
+     ],
+     [
+      "tree/maple",
+      "mapleOrange",
+      2
+     ],
+     [
+      "tree/ginkgo",
+      "ginkgoGold",
+      2
+     ],
+     [
+      "tree/zelkova",
+      "zelkovaRust",
+      2
+     ],
+     [
+      "tree/broadleaf",
+      "leafGreen",
+      1
+     ]
+    ],
+    "winter": [
+     [
+      "tree/zelkova",
+      "zelkovaRust",
+      1
+     ],
+     [
+      "tree/broadleaf",
+      "olive",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "paint": [
+     "#c8442e"
+    ]
+   }
+  },
+  "kinabalu": {
+   "trees": [
+    [
+     "tree/pine",
+     "pine",
+     3
+    ],
+    [
+     "plant/banana",
+     "banana",
+     2
+    ],
+    [
+     "tree/rainforest",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/tree-fern",
+     "fern",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/tin-a"
+   ],
+   "notes": "Kundasang: farmed hills, coloured tin roofs, pines on the hill, montane rainforest on Kinabalu's slopes.",
+   "kinds": {
+    "town.tin": [
+     [
+      "house/tin-a",
+      null,
+      1
+     ]
+    ],
+    "trees.pine": [
+     [
+      "tree/pine",
+      "pine",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "roof": [
+     "#2f6fb0",
+     "#3f8a5a",
+     "#c8402e",
+     "#3f8f9a",
+     "#a9a39a"
+    ]
+   }
+  },
+  "toubkal": {
+   "trees": [
+    [
+     "tree/walnut",
+     "leafGreen",
+     4
+    ],
+    [
+     "tree/juniper",
+     "juniper",
+     1
+    ],
+    [
+     "tree/poplar",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-b",
+     "dryGreen",
+     1
+    ]
+   ],
+   "buildings": [
+    "house/berber"
+   ],
+   "notes": "Imlil and Aroumd: rammed-earth flat-roofed houses stepped up the slope, walnut groves on the valley floor, junipers higher up.",
+   "kinds": {
+    "town.cape": [
+     [
+      "house/berber",
+      null,
+      1
+     ]
+    ],
+    "scatter.round": [
+     [
+      "tree/walnut",
+      "leafGreen",
+      1
+     ]
+    ],
+    "trees.round": [
+     [
+      "tree/walnut",
+      "leafGreen",
+      1
+     ]
+    ],
+    "town.trees.round": [
+     [
+      "tree/walnut",
+      "leafGreen",
+      2
+     ],
+     [
+      "tree/poplar",
+      "leafGreen",
+      1
+     ]
+    ]
+   }
+  },
+  "mount-whitney": {
+   "trees": [],
+   "shrubs": [
+    [
+     "shrub/sagebrush",
+     "sage",
+     5
+    ],
+    [
+     "shrub/desert-a",
+     "sage",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Alabama Hills: rounded granite tors and sagebrush; no trees in front (the Sierra's pines are far up the slope).",
+   "kinds": {
+    "scatter.shrub": [
+     [
+      "shrub/sagebrush",
+      "sage",
+      1
+     ]
+    ],
+    "boulders.granite": [
+     [
+      "rock/granite-pile",
+      null,
+      3
+     ],
+     [
+      "rock/boulder-c",
+      null,
+      1
+     ]
+    ]
+   }
+  },
+  "matterhorn": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/cottongrass",
+     "sedge",
+     3
+    ],
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     2
+    ]
+   ],
+   "buildings": [],
+   "notes": "Riffelsee, above the treeline: cotton grass, alpine grass, boulders, the red Gornergrat railcars.",
+   "kinds": {
+    "rail": [
+     [
+      "vehicle/railcar-a",
+      null,
+      1
+     ],
+     [
+      "vehicle/railcar-b",
+      null,
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "livery": [
+     "#c8402e"
+    ]
+   }
+  },
+  "aoraki": {
+   "trees": [
+    [
+     "tree/podocarp",
+     "conifer",
+     4
+    ],
+    [
+     "tree/tree-fern",
+     "fern",
+     2
+    ],
+    [
+     "tree/broadleaf-b",
+     "leafDark",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [],
+   "notes": "Lake Matheson: kahikatea and rimu around the mirror lake, tree ferns at the water's edge.",
+   "kinds": {
+    "canopy.cedar": [
+     [
+      "tree/podocarp",
+      "conifer",
+      1
+     ]
+    ],
+    "trees.cedar": [
+     [
+      "tree/podocarp-a",
+      "conifer",
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/broadleaf-b",
+      "leafDark",
+      2
+     ],
+     [
+      "tree/tree-fern",
+      "fern",
+      1
+     ]
+    ]
+   }
+  },
+  "robson": {
+   "trees": [
+    [
+     "tree/spruce-c",
+     "conifer",
+     4
+    ],
+    [
+     "tree/fir-a",
+     "conifer",
+     2
+    ],
+    [
+     "tree/aspen",
+     "leafGreen",
+     2
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/wildflowers-b",
+     "meadow",
+     2
+    ]
+   ],
+   "buildings": [],
+   "notes": "Interior spruce and subalpine fir forest, an aspen meadow, the CN mainline with a long red freight, a split-rail fence at the visitor centre.",
+   "kinds": {
+    "rail": [
+     [
+      "vehicle/loco-a",
+      null,
+      1
+     ],
+     [
+      "vehicle/freight-a",
+      null,
+      6
+     ]
+    ],
+    "fence": [
+     [
+      "structure/fence-a",
+      null,
+      2
+     ],
+     [
+      "structure/fence-b",
+      null,
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "livery": [
+     "#c8402e",
+     "#3a3a3a",
+     "#8a4a3a",
+     "#3f6f8a"
+    ]
+   }
+  },
+  "rainier": {
+   "trees": [
+    [
+     "tree/fir-a",
+     "conifer",
+     4
+    ],
+    [
+     "tree/fir-b",
+     "conifer",
+     2
+    ],
+    [
+     "tree/spruce-c",
+     "coniferBlue",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/lupine",
+     "meadow",
+     2
+    ],
+    [
+     "plant/paintbrush",
+     "meadow",
+     2
+    ]
+   ],
+   "buildings": [],
+   "notes": "Reflection Lakes: subalpine fir and mountain hemlock, lupine and paintbrush meadows.",
+   "kinds": {
+    "canopy.spruce": [
+     [
+      "tree/spruce-c",
+      "coniferBlue",
+      1
+     ]
+    ],
+    "trees.fir": [
+     [
+      "tree/fir-a",
+      "conifer",
+      1
+     ]
+    ]
+   }
+  },
+  "mont-blanc": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     3
+    ],
+    [
+     "plant/wildflowers-b",
+     "meadow",
+     1
+    ]
+   ],
+   "buildings": [
+    "house/refuge-a"
+   ],
+   "notes": "Refuge du Lac Blanc terrace: gneiss boulders, alpine grass; larch and stone pine only far below."
+  },
+  "mount-kenya": {
+   "trees": [],
+   "shrubs": [
+    [
+     "shrub/everlasting",
+     "silver",
+     3
+    ],
+    [
+     "plant/groundsel",
+     "groundsel",
+     2
+    ],
+    [
+     "plant/lobelia",
+     "lobelia",
+     2
+    ],
+    [
+     "plant/tussock-e",
+     "sedge",
+     3
+    ]
+   ],
+   "buildings": [],
+   "notes": "Mackinder Valley: tussock moorland, everlasting bushes, giant groundsels and giant lobelias (now drawn), moraine boulders.",
+   "kinds": {
+    "scatter.shrub": [
+     [
+      "shrub/everlasting",
+      "silver",
+      3
+     ],
+     [
+      "plant/groundsel",
+      "groundsel",
+      2
+     ],
+     [
+      "plant/lobelia",
+      "lobelia",
+      2
+     ]
+    ],
+    "grass": [
+     [
+      "plant/tussock-e",
+      "sedge",
+      1
+     ]
+    ]
+   }
+  },
+  "damavand": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/tussock-c",
+     "ichu",
+     2
+    ],
+    [
+     "shrub/desert-a",
+     "sage",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Lar valley in summer: bare steppe with grass tussocks and thorn cushions; no trees.",
+   "kinds": {
+    "grass.alpine": [
+     [
+      "plant/tussock-c",
+      "ichu",
+      1
+     ]
+    ]
+   }
+  },
+  "elbrus": {
+   "trees": [],
+   "shrubs": [],
+   "buildings": [],
+   "notes": "Peak of Three Seas: rock and scree only; the pines of the Baksan valley are out of view."
+  },
+  "cotopaxi": {
+   "trees": [
+    [
+     "tree/polylepis",
+     "leafDark",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/tussock-c",
+     "ichu",
+     4
+    ],
+    [
+     "plant/reeds-a",
+     "reed",
+     2
+    ]
+   ],
+   "buildings": [],
+   "notes": "Limpiopungo: golden páramo bunchgrass, reed beds at the lagoon, a rare queñua.",
+   "kinds": {
+    "scatter.restio": [
+     [
+      "plant/tussock-c",
+      "ichu",
+      3
+     ],
+     [
+      "plant/reeds-a",
+      "reed",
+      1
+     ]
+    ],
+    "grass.tussock": [
+     [
+      "plant/tussock-c",
+      "ichu",
+      1
+     ]
+    ]
+   }
+  },
+  "carstensz": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     2
+    ],
+    [
+     "plant/tussock-e",
+     "sedge",
+     2
+    ]
+   ],
+   "buildings": [],
+   "notes": "Lakes Valley at 4,200 m: limestone boulders, tussock grass; no trees.",
+   "kinds": {
+    "boulders.rock": [
+     [
+      "rock/limestone",
+      null,
+      1
+     ]
+    ]
+   }
+  },
+  "kazbek": {
+   "trees": [
+    [
+     "tree/birch",
+     "leafGreen",
+     4
+    ],
+    [
+     "tree/aspen",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/wildflowers-b",
+     "meadow",
+     3
+    ]
+   ],
+   "buildings": [
+    "structure/gergeti",
+    "house/tin-c"
+   ],
+   "notes": "Gergeti Trinity Church on its hill, the birch wood below it, Gergeti's stone houses with tin roofs, a July meadow.",
+   "kinds": {
+    "canopy.aspen": [
+     [
+      "tree/birch",
+      "leafGreen",
+      1
+     ]
+    ],
+    "town.lodge": [
+     [
+      "house/tin-c",
+      null,
+      1
+     ]
+    ],
+    "landmark.church": [
+     [
+      "structure/gergeti",
+      null,
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "roof": [
+     "#a9a39a",
+     "#8a4a3a",
+     "#3f6f8a",
+     "#5a7a4a"
+    ]
+   }
+  },
+  "mount-stanley": {
+   "trees": [
+    [
+     "tree/giant-heather",
+     "moss",
+     3
+    ]
+   ],
+   "shrubs": [
+    [
+     "plant/groundsel-b",
+     "groundsel",
+     2
+    ],
+    [
+     "plant/lobelia-b",
+     "lobelia",
+     1
+    ],
+    [
+     "plant/tussock-e",
+     "sedge",
+     3
+    ]
+   ],
+   "buildings": [],
+   "notes": "Bujuku valley: moss-hung giant heather, giant groundsels and lobelias in the bog, tussock sedge.",
+   "kinds": {
+    "scatter.shrub": [
+     [
+      "tree/giant-heather",
+      "moss",
+      2
+     ],
+     [
+      "plant/groundsel",
+      "groundsel",
+      2
+     ],
+     [
+      "plant/lobelia-b",
+      "lobelia",
+      1
+     ]
+    ]
+   }
+  },
+  "ararat": {
+   "trees": [
+    [
+     "tree/poplar",
+     "leafGreen",
+     4
+    ],
+    [
+     "tree/broadleaf-c",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/apartment",
+    "house/tin-c",
+    "structure/minaret"
+   ],
+   "notes": "Doğubayazıt: apartment blocks with metal roofs, Lombardy poplars, two minarets; dry steppe beyond.",
+   "kinds": {
+    "town.tin": [
+     [
+      "house/apartment",
+      null,
+      3
+     ],
+     [
+      "house/tin-c",
+      null,
+      2
+     ]
+    ],
+    "town.trees.aspen": [
+     [
+      "tree/poplar",
+      "leafGreen",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "roof": [
+     "#a9a39a",
+     "#8a4a3a",
+     "#c8402e",
+     "#3f6f8a"
+    ]
+   }
+  },
+  "pico-de-orizaba": {
+   "trees": [
+    [
+     "tree/hartweg-pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "conifer",
+     1
+    ],
+    [
+     "tree/eucalyptus",
+     "eucalyptus",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/mexico"
+   ],
+   "notes": "Tlachichuca: flat-roofed houses and trees at the edge of town, farmland, pine and sacred-fir forest on the foothills.",
+   "kinds": {
+    "town.cape": [
+     [
+      "house/mexico",
+      null,
+      1
+     ]
+    ],
+    "canopy.pine": [
+     [
+      "tree/hartweg-pine",
+      "pine",
+      1
+     ]
+    ],
+    "canopy.fir": [
+     [
+      "tree/red-fir",
+      "conifer",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "paint": [
+     "#c8504a",
+     "#e0a630",
+     "#3f7f8a",
+     "#e8d8b8"
+    ]
+   }
+  },
+  "kilimanjaro": {
+   "trees": [
+    [
+     "plant/banana",
+     "banana",
+     4
+    ],
+    [
+     "tree/mango",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/jacaranda",
+     "jacaranda",
+     1
+    ],
+    [
+     "tree/flame",
+     "flame",
+     1
+    ],
+    [
+     "tree/acacia",
+     "dryGreen",
+     2
+    ],
+    [
+     "tree/areca-palm",
+     "palm",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/coffee",
+     "coffee",
+     3
+    ],
+    [
+     "shrub/shrub-b",
+     "dryGreen",
+     1
+    ]
+   ],
+   "buildings": [
+    "house/moshi",
+    "structure/church-tower",
+    "structure/minaret"
+   ],
+   "notes": "Moshi: tin roofs among banana, mango, jacaranda and flame trees, coffee under the bananas, acacias on the plain, montane forest above; a church tower and a minaret.",
+   "kinds": {
+    "canopy.round": [
+     [
+      "tree/rainforest-b",
+      "leafDark",
+      3
+     ]
+    ],
+    "canopy.cedar": [
+     [
+      "tree/juniper-a",
+      "juniper",
+      1
+     ],
+     [
+      "tree/rainforest-b",
+      "leafDark",
+      2
+     ]
+    ],
+    "town.tin": [
+     [
+      "house/moshi",
+      null,
+      1
+     ]
+    ],
+    "trees.palm": [
+     [
+      "tree/areca-palm",
+      "palm",
+      1
+     ],
+     [
+      "tree/coconut-c",
+      "palm",
+      1
+     ]
+    ]
+   }
+  },
+  "huayna-potosi": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/tussock-c",
+     "ichu",
+     4
+    ]
+   ],
+   "buildings": [],
+   "notes": "Laguna Milluni: ichu bunchgrass and rust-stained stones; no trees.",
+   "kinds": {
+    "grass": [
+     [
+      "plant/tussock-c",
+      "ichu",
+      1
+     ]
+    ]
+   }
+  },
+  "ama-dablam": {
+   "trees": [
+    [
+     "tree/himalayan-fir",
+     "conifer",
+     3
+    ],
+    [
+     "tree/rhododendron",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/juniper",
+     "juniper",
+     1
+    ],
+    [
+     "tree/birch",
+     "leafGreen",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "tree/juniper-c",
+     "juniper",
+     2
+    ],
+    [
+     "tree/rhododendron-b",
+     "leafDark",
+     1
+    ]
+   ],
+   "buildings": [
+    "house/lodge",
+    "structure/chorten",
+    "structure/darchor"
+   ],
+   "notes": "Tengboche: fir, rhododendron and birch forest, lodges with blue and green tin roofs, the whitewashed chorten, prayer flags.",
+   "kinds": {
+    "canopy.fir": [
+     [
+      "tree/himalayan-fir",
+      "conifer",
+      1
+     ]
+    ],
+    "canopy.round": [
+     [
+      "tree/rhododendron",
+      "leafDark",
+      2
+     ],
+     [
+      "tree/birch",
+      "leafGreen",
+      1
+     ]
+    ],
+    "trees.fir": [
+     [
+      "tree/himalayan-fir",
+      "conifer",
+      1
+     ]
+    ],
+    "scatter.round": [
+     [
+      "tree/rhododendron-b",
+      "leafDark",
+      1
+     ],
+     [
+      "tree/juniper-c",
+      "juniper",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "roof": [
+     "#2f6fb0",
+     "#3f8a5a",
+     "#c8402e",
+     "#3f8f9a",
+     "#a9a39a"
+    ],
+    "cloth": [
+     "#2f6fb0",
+     "#f2eee4",
+     "#c8402e",
+     "#3f8a5a",
+     "#e0b430"
+    ]
+   }
+  },
+  "vinson": {
+   "trees": [],
+   "shrubs": [],
+   "buildings": [],
+   "notes": "Nimitz Glacier: ice and rock, nothing living; at most a snow-capped boulder."
+  },
+  "denali": {
+   "trees": [
+    [
+     "tree/spruce-d",
+     "conifer",
+     3
+    ],
+    [
+     "tree/spruce-e",
+     "conifer",
+     2
+    ],
+    [
+     "tree/spruce-c",
+     "conifer",
+     1
+    ]
+   ],
+   "shrubs": [
+    [
+     "shrub/shrub-b",
+     "dryGreen",
+     2
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Wonder Lake lowlands: thin black and white spruce taiga, dwarf birch and willow tundra.",
+   "kinds": {
+    "scatter.spruce": [
+     [
+      "tree/spruce-d",
+      "conifer",
+      2
+     ],
+     [
+      "tree/spruce-e",
+      "conifer",
+      2
+     ]
+    ],
+    "trees.spruce": [
+     [
+      "tree/spruce-d",
+      "conifer",
+      1
+     ]
+    ]
+   }
+  },
+  "ojos-del-salado": {
+   "trees": [],
+   "shrubs": [],
+   "buildings": [],
+   "notes": "Laguna Verde: bare volcanic slopes and salt; no plants."
+  },
+  "aconcagua": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/tussock-c",
+     "ichu",
+     3
+    ],
+    [
+     "shrub/desert-b",
+     "sage",
+     1
+    ]
+   ],
+   "buildings": [],
+   "notes": "Horcones: coirón tussocks and low cushion shrubs between moraine stones."
+  },
+  "manaslu": {
+   "trees": [
+    [
+     "tree/blue-pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/himalayan-fir",
+     "conifer",
+     3
+    ],
+    [
+     "tree/rhododendron",
+     "leafDark",
+     1
+    ]
+   ],
+   "shrubs": [],
+   "buildings": [
+    "house/lodge",
+    "structure/chorten",
+    "structure/darchor"
+   ],
+   "notes": "Lho: blue pine and fir forest, stone lodges with coloured tin roofs, a chorten and prayer flags.",
+   "kinds": {
+    "canopy.pine": [
+     [
+      "tree/blue-pine",
+      "pine",
+      1
+     ]
+    ],
+    "canopy.fir": [
+     [
+      "tree/himalayan-fir",
+      "conifer",
+      1
+     ]
+    ],
+    "trees.pine": [
+     [
+      "tree/blue-pine",
+      "pine",
+      1
+     ]
+    ],
+    "trees.fir": [
+     [
+      "tree/himalayan-fir",
+      "conifer",
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "roof": [
+     "#2f6fb0",
+     "#3f8a5a",
+     "#c8402e",
+     "#3f8f9a",
+     "#a9a39a"
+    ],
+    "cloth": [
+     "#2f6fb0",
+     "#f2eee4",
+     "#c8402e",
+     "#3f8a5a",
+     "#e0b430"
+    ]
+   }
+  },
+  "cho-oyu": {
+   "trees": [],
+   "shrubs": [
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "buildings": [
+    "house/tibetan",
+    "structure/darchor"
+   ],
+   "notes": "Tingri: whitewashed flat-roofed Tibetan houses, darchor poles and prayer flags on the open plateau; no trees.",
+   "kinds": {
+    "town.cape": [
+     [
+      "house/tibetan",
+      null,
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "cloth": [
+     "#2f6fb0",
+     "#f2eee4",
+     "#c8402e",
+     "#3f8a5a",
+     "#e0b430"
+    ]
+   }
+  },
+  "k2": {
+   "trees": [],
+   "shrubs": [],
+   "buildings": [
+    "tent/dome",
+    "tent/tunnel",
+    "tent/mess"
+   ],
+   "notes": "Concordia: moraine, a summit-style cairn, expedition tents of the camp; no plants.",
+   "kinds": {
+    "boulders.rock": [
+     [
+      "rock/scree",
+      null,
+      2
+     ],
+     [
+      "rock/boulder-a",
+      null,
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "cloth": [
+     "#e0a630",
+     "#d0582c",
+     "#c8402e",
+     "#2f6fb0",
+     "#3f8a5a"
+    ]
+   }
+  },
+  "everest": {
+   "trees": [],
+   "shrubs": [],
+   "buildings": [
+    "rock/cairn"
+   ],
+   "notes": "Kala Patthar: no trees; boulders, the summit cairn and prayer flags strung over the rocks.",
+   "kinds": {
+    "boulders.rock": [
+     [
+      "rock/boulder",
+      null,
+      2
+     ],
+     [
+      "rock/scree",
+      null,
+      1
+     ]
+    ]
+   },
+   "tints": {
+    "cloth": [
+     "#2f6fb0",
+     "#f2eee4",
+     "#c8402e",
+     "#3f8a5a",
+     "#e0b430"
+    ]
+   }
+  }
+ },
+ "features": {
+  "canopy": [
+   [
+    "tree/broadleaf",
+    "leafGreen",
+    3
+   ],
+   [
+    "tree/fir-a",
+    "conifer",
+    1
+   ]
+  ],
+  "canopy.round": [
+   [
+    "tree/broadleaf",
+    "leafGreen",
+    4
+   ],
+   [
+    "tree/mango",
+    "leafDark",
+    1
+   ],
+   [
+    "tree/walnut",
+    "leafGreen",
+    1
+   ]
+  ],
+  "canopy.cedar": [
+   [
+    "tree/cedar",
+    "conifer",
+    3
+   ],
+   [
+    "tree/cryptomeria",
+    "conifer",
+    1
+   ]
+  ],
+  "canopy.fir": [
+   [
+    "tree/fir-a",
+    "conifer",
+    3
+   ],
+   [
+    "tree/fir-b",
+    "conifer",
+    2
+   ],
+   [
+    "tree/red-fir",
+    "conifer",
+    1
+   ]
+  ],
+  "canopy.spruce": [
+   [
+    "tree/spruce-c",
+    "conifer",
+    3
+   ],
+   [
+    "tree/spruce-a",
+    "conifer",
+    1
+   ]
+  ],
+  "canopy.pine": [
+   [
+    "tree/pine-a",
+    "pine",
+    2
+   ],
+   [
+    "tree/pine-b",
+    "pine",
+    2
+   ]
+  ],
+  "canopy.aspen": [
+   [
+    "tree/aspen",
+    "leafGreen",
+    3
+   ],
+   [
+    "tree/birch",
+    "leafGreen",
+    1
+   ]
+  ],
+  "canopy.banana": [
+   [
+    "plant/banana",
+    "banana",
+    1
+   ]
+  ],
+  "canopy.palm": [
+   [
+    "tree/coconut",
+    "palm",
+    3
+   ],
+   [
+    "tree/areca-palm",
+    "palm",
+    1
+   ]
+  ],
+  "scatter": [
+   [
+    "shrub/shrub-a",
+    "leafGreen",
+    1
+   ]
+  ],
+  "scatter.acacia": [
+   [
+    "tree/acacia",
+    "dryGreen",
+    1
+   ]
+  ],
+  "scatter.aspen": [
+   [
+    "tree/aspen",
+    "leafGreen",
+    1
+   ]
+  ],
+  "scatter.fir": [
+   [
+    "tree/fir-a",
+    "conifer",
+    2
+   ],
+   [
+    "tree/red-fir",
+    "conifer",
+    1
+   ]
+  ],
+  "scatter.kochia": [
+   [
+    "plant/kochia-a",
+    "kochiaGreen",
+    2
+   ],
+   [
+    "plant/kochia-c",
+    "kochiaGreen",
+    2
+   ],
+   [
+    "plant/kochia-b",
+    "kochiaRed",
+    1
+   ]
+  ],
+  "scatter.pine": [
+   [
+    "tree/pine",
+    "pine",
+    1
+   ]
+  ],
+  "scatter.restio": [
+   [
+    "shrub/restio",
+    "fynbos",
+    1
+   ]
+  ],
+  "scatter.round": [
+   [
+    "tree/broadleaf",
+    "leafGreen",
+    2
+   ],
+   [
+    "shrub/shrub-a",
+    "leafGreen",
+    1
+   ]
+  ],
+  "scatter.shrub": [
+   [
+    "shrub/shrub-a",
+    "leafGreen",
+    1
+   ],
+   [
+    "shrub/shrub-b",
+    "dryGreen",
+    1
+   ]
+  ],
+  "scatter.spruce": [
+   [
+    "tree/spruce-c",
+    "conifer",
+    2
+   ],
+   [
+    "tree/spruce-d",
+    "conifer",
+    1
+   ]
+  ],
+  "trees": [
+   [
+    "tree/broadleaf",
+    "leafGreen",
+    1
+   ]
+  ],
+  "trees.banana": [
+   [
+    "plant/banana",
+    "banana",
+    1
+   ]
+  ],
+  "trees.cedar": [
+   [
+    "tree/cedar",
+    "conifer",
+    1
+   ]
+  ],
+  "trees.fir": [
+   [
+    "tree/fir-a",
+    "conifer",
+    1
+   ]
+  ],
+  "trees.palm": [
+   [
+    "tree/coconut",
+    "palm",
+    1
+   ]
+  ],
+  "trees.pine": [
+   [
+    "tree/pine",
+    "pine",
+    1
+   ]
+  ],
+  "trees.redpine": [
+   [
+    "tree/red-pine",
+    "pine",
+    1
+   ]
+  ],
+  "trees.round": [
+   [
+    "tree/broadleaf",
+    "leafGreen",
+    1
+   ]
+  ],
+  "trees.spruce": [
+   [
+    "tree/spruce-c",
+    "conifer",
+    1
+   ]
+  ],
+  "town.trees.aspen": [
+   [
+    "tree/poplar",
+    "leafGreen",
+    2
+   ],
+   [
+    "tree/aspen",
+    "leafGreen",
+    1
+   ]
+  ],
+  "town.trees.banana": [
+   [
+    "plant/banana",
+    "banana",
+    1
+   ]
+  ],
+  "town.trees.cedar": [
+   [
+    "tree/cedar",
+    "conifer",
+    1
+   ]
+  ],
+  "town.trees.fir": [
+   [
+    "tree/douglas-fir",
+    "conifer",
+    1
+   ]
+  ],
+  "town.trees.flame": [
+   [
+    "tree/flame",
+    "flame",
+    1
+   ]
+  ],
+  "town.trees.palm": [
+   [
+    "tree/areca-palm",
+    "palm",
+    1
+   ],
+   [
+    "tree/coconut",
+    "palm",
+    1
+   ]
+  ],
+  "town.trees.pine": [
+   [
+    "tree/pine",
+    "pine",
+    1
+   ]
+  ],
+  "town.trees.round": [
+   [
+    "tree/broadleaf",
+    "leafGreen",
+    1
+   ]
+  ],
+  "town": [
+   [
+    "house/highland",
+    null,
+    1
+   ]
+  ],
+  "town.alpine": [
+   [
+    "house/chalet",
+    null,
+    1
+   ]
+  ],
+  "town.cape": [
+   [
+    "house/cape-a",
+    null,
+    3
+   ],
+   [
+    "house/cape-b",
+    null,
+    1
+   ],
+   [
+    "house/cape-dutch",
+    null,
+    1
+   ]
+  ],
+  "town.city": [
+   [
+    "city/block",
+    null,
+    1
+   ]
+  ],
+  "town.japan": [
+   [
+    "house/japan",
+    null,
+    6
+   ],
+   [
+    "structure/torii",
+    null,
+    1
+   ]
+  ],
+  "town.lodge": [
+   [
+    "house/lodge",
+    null,
+    1
+   ]
+  ],
+  "town.tin": [
+   [
+    "house/tin",
+    null,
+    2
+   ],
+   [
+    "house/moshi",
+    null,
+    1
+   ]
+  ],
+  "city": [
+   [
+    "city/block",
+    null,
+    3
+   ],
+   [
+    "city/highrise",
+    null,
+    1
+   ]
+  ],
+  "boats": [
+   [
+    "boat/sail",
+    null,
+    1
+   ]
+  ],
+  "boats.sail": [
+   [
+    "boat/sail",
+    null,
+    3
+   ],
+   [
+    "boat/catamaran",
+    null,
+    1
+   ]
+  ],
+  "boats.ship": [
+   [
+    "boat/ship",
+    null,
+    2
+   ],
+   [
+    "boat/ferry",
+    null,
+    1
+   ]
+  ],
+  "kites": [
+   [
+    "cloth/kite",
+    null,
+    1
+   ]
+  ],
+  "rail": [
+   [
+    "vehicle/railcar",
+    null,
+    1
+   ]
+  ],
+  "fence": [
+   [
+    "structure/fence",
+    null,
+    1
+   ]
+  ],
+  "flags": [
+   [
+    "cloth/prayer-flag",
+    null,
+    4
+   ],
+   [
+    "structure/flag-pole",
+    null,
+    1
+   ],
+   [
+    "structure/darchor",
+    null,
+    1
+   ]
+  ],
+  "headlamps": [],
+  "landmark": [
+   [
+    "rock/cairn",
+    null,
+    1
+   ]
+  ],
+  "landmark.cairn": [
+   [
+    "rock/cairn",
+    null,
+    1
+   ]
+  ],
+  "landmark.chorten": [
+   [
+    "structure/chorten",
+    null,
+    1
+   ]
+  ],
+  "landmark.church": [
+   [
+    "structure/gergeti",
+    null,
+    1
+   ]
+  ],
+  "flowers": [
+   [
+    "plant/wildflowers",
+    "meadow",
+    1
+   ]
+  ],
+  "flowers.cotton": [
+   [
+    "plant/cottongrass",
+    "sedge",
+    1
+   ]
+  ],
+  "flowers.lavender": [
+   [
+    "plant/lavender",
+    "lavender",
+    1
+   ]
+  ],
+  "flowers.lupine": [
+   [
+    "plant/lupine",
+    "meadow",
+    1
+   ]
+  ],
+  "flowers.meadow": [
+   [
+    "plant/wildflowers-b",
+    "meadow",
+    2
+   ],
+   [
+    "plant/wildflowers-c",
+    "meadow",
+    1
+   ]
+  ],
+  "flowers.paintbrush": [
+   [
+    "plant/paintbrush",
+    "meadow",
+    1
+   ]
+  ],
+  "flowers.wild": [
+   [
+    "plant/wildflowers-a",
+    "meadow",
+    2
+   ],
+   [
+    "plant/wildflowers-c",
+    "meadow",
+    1
+   ]
+  ],
+  "grass": [
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    1
+   ]
+  ],
+  "grass.alpine": [
+   [
+    "plant/tussock-b",
+    "snowGrass",
+    2
+   ],
+   [
+    "plant/cottongrass",
+    "sedge",
+    1
+   ]
+  ],
+  "grass.dry": [
+   [
+    "plant/tussock-c",
+    "ichu",
+    1
+   ]
+  ],
+  "grass.meadow": [
+   [
+    "plant/tussock-b",
+    "meadow",
+    2
+   ],
+   [
+    "plant/wildflowers-b",
+    "meadow",
+    1
+   ]
+  ],
+  "grass.moor": [
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    2
+   ],
+   [
+    "shrub/heather",
+    "heather",
+    1
+   ]
+  ],
+  "grass.tussock": [
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    2
+   ],
+   [
+    "plant/tussock-c",
+    "ichu",
+    1
+   ]
+  ],
+  "boulders": [
+   [
+    "rock/boulder",
+    null,
+    1
+   ]
+  ],
+  "boulders.cinder": [
+   [
+    "rock/lava",
+    null,
+    2
+   ],
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "boulders.desert": [
+   [
+    "rock/granite-pile",
+    null,
+    1
+   ],
+   [
+    "rock/boulder-a",
+    null,
+    1
+   ]
+  ],
+  "boulders.granite": [
+   [
+    "rock/granite-pile",
+    null,
+    2
+   ],
+   [
+    "rock/boulder-c",
+    null,
+    2
+   ],
+   [
+    "rock/boulder-a",
+    null,
+    1
+   ]
+  ],
+  "boulders.rock": [
+   [
+    "rock/boulder-a",
+    null,
+    2
+   ],
+   [
+    "rock/boulder-b",
+    null,
+    2
+   ],
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "boulders.snowfield": [
+   [
+    "rock/snowy",
+    null,
+    1
+   ]
+  ],
+  "boulders.soil": [
+   [
+    "rock/boulder-b",
+    null,
+    2
+   ],
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "ground.alpine": [
+   [
+    "plant/tussock-b",
+    "snowGrass",
+    1
+   ]
+  ],
+  "band.alpine": [
+   [
+    "plant/tussock-b",
+    "snowGrass",
+    1
+   ]
+  ],
+  "ground.cinder": [
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "band.cinder": [
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "ground.concrete": [],
+  "band.concrete": [],
+  "ground.desert": [
+   [
+    "shrub/desert-b",
+    "sage",
+    1
+   ]
+  ],
+  "band.desert": [
+   [
+    "shrub/desert-b",
+    "sage",
+    1
+   ]
+  ],
+  "ground.dry": [
+   [
+    "plant/tussock-c",
+    "ichu",
+    1
+   ]
+  ],
+  "band.dry": [
+   [
+    "plant/tussock-c",
+    "ichu",
+    1
+   ]
+  ],
+  "ground.farm": [
+   [
+    "shrub/shrub-b",
+    "dryGreen",
+    1
+   ]
+  ],
+  "band.farm": [
+   [
+    "shrub/shrub-b",
+    "dryGreen",
+    1
+   ]
+  ],
+  "ground.grass": [
+   [
+    "plant/tussock-b",
+    "meadow",
+    1
+   ]
+  ],
+  "band.grass": [
+   [
+    "plant/tussock-b",
+    "meadow",
+    1
+   ]
+  ],
+  "ground.ice": [],
+  "band.ice": [],
+  "ground.leafDark": [
+   [
+    "shrub/shrub-c",
+    "leafDark",
+    1
+   ]
+  ],
+  "band.leafDark": [
+   [
+    "shrub/shrub-c",
+    "leafDark",
+    1
+   ]
+  ],
+  "ground.meadow": [
+   [
+    "plant/wildflowers-b",
+    "meadow",
+    1
+   ]
+  ],
+  "band.meadow": [
+   [
+    "plant/wildflowers-b",
+    "meadow",
+    1
+   ]
+  ],
+  "ground.moor": [
+   [
+    "shrub/heather",
+    "heather",
+    1
+   ]
+  ],
+  "band.moor": [
+   [
+    "shrub/heather",
+    "heather",
+    1
+   ]
+  ],
+  "ground.moraine": [
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "band.moraine": [
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "ground.rock": [
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "band.rock": [
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "ground.sand": [
+   [
+    "plant/reeds-b",
+    "reed",
+    1
+   ]
+  ],
+  "band.sand": [
+   [
+    "plant/reeds-b",
+    "reed",
+    1
+   ]
+  ],
+  "ground.snowfield": [
+   [
+    "rock/snowy",
+    null,
+    1
+   ]
+  ],
+  "band.snowfield": [
+   [
+    "rock/snowy",
+    null,
+    1
+   ]
+  ],
+  "ground.soil": [
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "band.soil": [
+   [
+    "rock/scree",
+    null,
+    1
+   ]
+  ],
+  "ground.tussock": [
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    1
+   ]
+  ],
+  "band.tussock": [
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    1
+   ]
+  ],
+  "ground.wetsand": [],
+  "band.wetsand": [],
+  "ground.granite": [
+   [
+    "rock/boulder-c",
+    null,
+    1
+   ]
+  ],
+  "band.granite": [
+   [
+    "rock/boulder-c",
+    null,
+    1
+   ]
+  ],
+  "ground.forest": [
+   [
+    "shrub/shrub-c",
+    "leafDark",
+    1
+   ]
+  ],
+  "band.forest": [
+   [
+    "shrub/shrub-c",
+    "leafDark",
+    1
+   ]
+  ],
+  "ground.scrub": [
+   [
+    "shrub/fynbos-a",
+    "fynbos",
+    1
+   ]
+  ],
+  "band.scrub": [
+   [
+    "shrub/fynbos-a",
+    "fynbos",
+    1
+   ]
+  ],
+  "ground": [],
+  "band": []
+ },
+ "leaf": {
+  "leafGreen": [
+   "#6f8f4e",
+   "#93ad62",
+   "#4f6d3e"
+  ],
+  "leafSpring": [
+   "#8fae58",
+   "#b0c972",
+   "#6c8c44"
+  ],
+  "leafDark": [
+   "#3f6b45",
+   "#5a8752",
+   "#2c4e36"
+  ],
+  "dryGreen": [
+   "#7f8f4a",
+   "#9fae62",
+   "#5f6d3a"
+  ],
+  "olive": [
+   "#7d8a5a",
+   "#9aa874",
+   "#5e6b44"
+  ],
+  "eucalyptus": [
+   "#7d927a",
+   "#9aae94",
+   "#5e7360"
+  ],
+  "juniper": [
+   "#4f6a50",
+   "#68856a",
+   "#384e3c"
+  ],
+  "moss": [
+   "#6b7d3c",
+   "#86984f",
+   "#4f5e2c"
+  ],
+  "conifer": [
+   "#3d5e48",
+   "#557a5a",
+   "#2a4536"
+  ],
+  "coniferBlue": [
+   "#3b5a5a",
+   "#52746f",
+   "#29413f"
+  ],
+  "pine": [
+   "#55704a",
+   "#738d5c",
+   "#3c5238"
+  ],
+  "larchGreen": [
+   "#7a9a52",
+   "#9ab868",
+   "#5a7840"
+  ],
+  "larchGold": [
+   "#c9a04a",
+   "#e0bd62",
+   "#9c7a34"
+  ],
+  "mapleRed": [
+   "#b8452e",
+   "#d8613f",
+   "#8a3226"
+  ],
+  "mapleOrange": [
+   "#d0742e",
+   "#e8944a",
+   "#a45724"
+  ],
+  "ginkgoGold": [
+   "#e0b23a",
+   "#f0cc5a",
+   "#b48a2a"
+  ],
+  "zelkovaRust": [
+   "#b0683a",
+   "#c98450",
+   "#86502c"
+  ],
+  "birchGold": [
+   "#d8b84a",
+   "#ecd070",
+   "#a88c34"
+  ],
+  "sakura": [
+   "#f0b9c4",
+   "#f9d3da",
+   "#d796a6"
+  ],
+  "jacaranda": [
+   "#8a74c0",
+   "#a592d4",
+   "#6a589c"
+  ],
+  "flame": [
+   "#d9532c",
+   "#ec7444",
+   "#a83e22"
+  ],
+  "palm": [
+   "#5f8a3e",
+   "#82a852",
+   "#44682e"
+  ],
+  "palmDusty": [
+   "#7a8a5a",
+   "#98a874",
+   "#5c6c44"
+  ],
+  "banana": [
+   "#7aa04c",
+   "#9cbd62",
+   "#5a7d3a"
+  ],
+  "fern": [
+   "#5a8a3e",
+   "#7aa652",
+   "#40682c"
+  ],
+  "groundsel": [
+   "#6f8a58",
+   "#8ca670",
+   "#526a42"
+  ],
+  "lobelia": [
+   "#8a9a7a",
+   "#a8b898",
+   "#6a7a5c"
+  ],
+  "cactus": [
+   "#6f8a5c",
+   "#8ea876",
+   "#52694a"
+  ],
+  "sage": [
+   "#9aa58a",
+   "#b8c2a6",
+   "#77826a"
+  ],
+  "silver": [
+   "#a9b0a0",
+   "#c6ccbc",
+   "#868d7e"
+  ],
+  "fynbos": [
+   "#6e7a4a",
+   "#8a9660",
+   "#525c36"
+  ],
+  "gorse": [
+   "#4e6a3a",
+   "#66844a",
+   "#3a502c"
+  ],
+  "heather": [
+   "#5d6b3e",
+   "#76854f",
+   "#46512e"
+  ],
+  "retama": [
+   "#8fa060",
+   "#acbc7a",
+   "#6c7c46"
+  ],
+  "kochiaGreen": [
+   "#8db24a",
+   "#a8c866",
+   "#6c8c36"
+  ],
+  "kochiaRed": [
+   "#c0443a",
+   "#d8604e",
+   "#92302a"
+  ],
+  "lavender": [
+   "#8a9a84",
+   "#a6b49e",
+   "#6a7864"
+  ],
+  "tussockGold": [
+   "#c4a55a",
+   "#dcc07a",
+   "#9c8244"
+  ],
+  "tussockRed": [
+   "#b0703e",
+   "#c88a54",
+   "#86522e"
+  ],
+  "snowGrass": [
+   "#a8a868",
+   "#c2c084",
+   "#86864c"
+  ],
+  "ichu": [
+   "#c8b070",
+   "#dcc890",
+   "#a08a50"
+  ],
+  "sedge": [
+   "#7a8a4a",
+   "#96a660",
+   "#5c6a36"
+  ],
+  "reed": [
+   "#9a9a5a",
+   "#b4b474",
+   "#787842"
+  ],
+  "meadow": [
+   "#7aa04c",
+   "#9cbd62",
+   "#5a7d3a"
+  ],
+  "coffee": [
+   "#3e6a3a",
+   "#56844c",
+   "#2c4e2a"
+  ]
+ },
+ "flower": {
+  "gorse": [
+   "#e8c03a",
+   "#f4d868",
+   "#c49a2a"
+  ],
+  "heather": [
+   "#a86a9a",
+   "#c084b2",
+   "#84507a"
+  ],
+  "protea": [
+   "#e08a9a",
+   "#f0a8b4",
+   "#b86878"
+  ],
+  "lavender": [
+   "#8a78c0",
+   "#a492d4",
+   "#6a5a9c"
+  ],
+  "rhododendron": [
+   "#c83a3a",
+   "#e05656",
+   "#9c2a2c"
+  ],
+  "tajinaste": [
+   "#c0394a",
+   "#d85a66",
+   "#922a38"
+  ],
+  "frangipani": [
+   "#f4efe0",
+   "#ffffff",
+   "#e0d6b8"
+  ],
+  "lupine": [
+   "#6a6ac8",
+   "#8888dc",
+   "#4e4e9c"
+  ],
+  "paintbrush": [
+   "#d8483a",
+   "#ec6650",
+   "#a8342c"
+  ],
+  "billyButton": [
+   "#e8c040",
+   "#f4d866",
+   "#c09a2c"
+  ],
+  "daisy": [
+   "#f2efe4",
+   "#ffffff",
+   "#d6d0c0"
+  ],
+  "cotton": [
+   "#f6f4ec",
+   "#ffffff",
+   "#dcd8cc"
+  ],
+  "retama": [
+   "#f4f0e4",
+   "#ffffff",
+   "#dcd4c0"
+  ],
+  "everlasting": [
+   "#e8e0c8",
+   "#f6f0dc",
+   "#c8c0a4"
+  ],
+  "coffee": [
+   "#b03a2e",
+   "#c8524a",
+   "#882a22"
+  ],
+  "meadow": [
+   "#e8d04a",
+   "#f4e070",
+   "#c4aa34"
+  ],
+  "kochia": [
+   "#c0443a",
+   "#d8604e",
+   "#92302a"
+  ],
+  "fireweed": [
+   "#c8508a",
+   "#dc6ea2",
+   "#a0386c"
+  ],
+  "geranium": [
+   "#d0383a",
+   "#e45a52",
+   "#a02a2c"
+  ]
+ },
+ "assetLeaf": {
+  "tree/broadleaf": "leafGreen",
+  "tree/maple": "leafGreen",
+  "tree/sakura": "sakura",
+  "tree/ginkgo": "leafGreen",
+  "tree/jacaranda": "jacaranda",
+  "tree/flame": "flame",
+  "tree/mango": "leafDark",
+  "tree/acacia": "dryGreen",
+  "plant/banana": "banana"
+ },
+ "assetLeafNote": "Default leaf keys for the v1/v2 assets, which predate data-leaf. v3 assets carry data-leaf (and data-flower) themselves."
+}

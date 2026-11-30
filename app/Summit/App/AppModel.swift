@@ -1,0 +1,365 @@
+import Foundation
+import Observation
+import SummitBlocking
+import SummitCore
+
+/// The app's sections. Expedition and Atlas are the two planning menus.
+enum AppTab: String, CaseIterable, Identifiable, Hashable {
+    case expedition, atlas, sketch, logbook, rules, settings
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .expedition: "Climb"
+        case .atlas: "Map"
+        case .sketch: "Sketch"
+        case .logbook: "Logbook"
+        case .rules: "Rules"
+        case .settings: "Settings"
+        }
+    }
+
+    /// Whether the section is drawn on a scene (light top bar) or on paper.
+    var onScene: Bool { self == .expedition }
+}
+
+/// Side effects of a climb (timers, app and website blocking). The real one is
+/// ``ClimbController``; snapshots use none, so they never touch the system.
+@MainActor
+protocol ClimbEffects: AnyObject {
+    func climbDidStart(_ session: Session, sites: [String], apps: [String])
+    /// The blocklist grew during the climb.
+    func blocklistDidGrow(_ session: Session, sites: [String], apps: [String])
+    func climbDidEnd()
+}
+
+/// What the permit is being issued for: a catalog peak or a sketched mountain.
+struct PendingClimb: Equatable {
+    var mountain: Mountain
+    var minutes: Int
+}
+
+/// The app's state: library, plan, session, logbook, rules and settings.
+/// Views read it; ``ClimbController`` performs the climb's side effects.
+@MainActor
+@Observable
+final class AppModel {
+    let library: MountainLibrary?
+    let loadError: String?
+    let entries: [CatalogEntry]
+
+    private(set) var state: StoredState
+    @ObservationIgnored private let store: StateStore
+    @ObservationIgnored weak var effects: ClimbEffects?
+    @ObservationIgnored private var mountainCache: [String: Mountain] = [:]
+
+    var tab: AppTab
+    /// The direction of the last tab change (for the slide).
+    var tabForward = true
+    /// The permit being torn, if open.
+    var pending: PendingClimb?
+    /// The current time, ticked once a second during a climb.
+    var now = Date()
+    /// The peak inspected on the Atlas (may be outside the chosen time).
+    var atlasFocus: String?
+    /// The mountain being sketched.
+    var sketch: CustomMountainParams
+    /// Website helper status, refreshed when Rules or Settings appear.
+    var webStatus: WebBlockerStatus = .notInstalled
+    var helperMessage: String?
+    /// Installs the website helper (set by ``ClimbController``; nil in snapshots).
+    @ObservationIgnored var installHelper: (() -> Void)?
+    @ObservationIgnored var refreshHelper: (() -> Void)?
+    /// Whether the app can install the helper (its binary is bundled).
+    var helperBundled = false
+
+    init(store: StateStore, dataDirectory: URL?) {
+        self.store = store
+        var loaded = store.load()
+        var lib: MountainLibrary?
+        var err: String?
+        if let dir = dataDirectory {
+            do { lib = try MountainLibrary(directory: dir) } catch { err = "Could not read the mountain data: \(error.localizedDescription)" }
+        } else {
+            err = "The mountain data is missing from the app bundle."
+        }
+        library = lib
+        loadError = err
+        entries = lib?.entries ?? []
+        loaded.blocklist = Blocklist.migrate(loaded.blocklist, version: loaded.blocklistVersion)
+        loaded.blocklistVersion = Blocklist.version
+        if loaded.appBlocklist == nil { loaded.appBlocklist = AppGroups.defaultBundleIDs }
+        if loaded.plan == nil || lib?.entry(id: loaded.plan!.peakID) == nil {
+            let first = lib.map { Durations.peaks($0.entries, for: 45) }?.first
+            let fuji = lib?.entry(id: "fuji")
+            loaded.plan = StoredPlan(minutes: 45, peakID: (fuji ?? first)?.id ?? "", task: "")
+        }
+        state = loaded
+        tab = loaded.settings.menu == .atlas ? .atlas : .expedition
+        sketch = Procedural.defaultParams()
+    }
+
+    private func save() { store.save(state) }
+
+    // MARK: Catalog
+
+    func entry(_ id: String) -> CatalogEntry? { entries.first { $0.id == id } }
+
+    /// The full mountain for a catalog id (cached).
+    func mountain(_ id: String) -> Mountain? {
+        if let m = mountainCache[id] { return m }
+        guard let m = try? library?.mountainWithLandscape(id: id) else { return nil }
+        mountainCache[id] = m
+        return m
+    }
+
+    /// Peaks of one session length, shortest climb first.
+    func peaks(for minutes: Int) -> [CatalogEntry] { Durations.peaks(entries, for: minutes) }
+
+    // MARK: Plan
+
+    var plan: StoredPlan { state.plan ?? StoredPlan(minutes: 45, peakID: "", task: "") }
+    var planEntry: CatalogEntry? { entry(plan.peakID) }
+    var planMountain: Mountain? { mountain(plan.peakID) }
+
+    var task: String {
+        get { plan.task }
+        set {
+            state.plan?.task = String(newValue.prefix(140))
+            save()
+        }
+    }
+
+    /// Chooses a session length; keeps the peak if it fits, else picks the first that does.
+    func selectDuration(_ minutes: Int) {
+        guard var p = state.plan, p.minutes != minutes else { return }
+        p.minutes = minutes
+        if entry(p.peakID)?.minutes != minutes, let first = peaks(for: minutes).first { p.peakID = first.id }
+        state.plan = p
+        if let f = atlasFocus, entry(f)?.minutes != minutes { atlasFocus = nil }
+        save()
+    }
+
+    /// Chooses a peak of the current length. A peak of another length is only
+    /// inspected (on the Atlas): clicking a peak never switches the time.
+    func selectPeak(_ id: String) {
+        guard let e = entry(id) else { return }
+        if e.minutes == plan.minutes {
+            state.plan?.peakID = id
+            save()
+        }
+    }
+
+    // MARK: Tabs
+
+    func show(_ t: AppTab) {
+        guard t != tab else { return }
+        let all = AppTab.allCases
+        tabForward = (all.firstIndex(of: t) ?? 0) > (all.firstIndex(of: tab) ?? 0)
+        tab = t
+    }
+
+    var menu: MenuStyle {
+        get { state.settings.menu }
+        set { state.settings.menu = newValue; save() }
+    }
+
+    var settings: StoredSettings {
+        get { state.settings }
+        set { state.settings = newValue; save() }
+    }
+
+    // MARK: Permit and climb
+
+    /// Opens the permit for the planned peak.
+    func openPermitForPlan() {
+        guard session == nil, let m = planMountain else { return }
+        pending = PendingClimb(mountain: m, minutes: m.minutes)
+    }
+
+    /// Opens the permit for the mountain being sketched (lasts exactly its minutes).
+    func openPermitForSketch() {
+        guard session == nil else { return }
+        let m = Procedural.generateMountain(sketch)
+        pending = PendingClimb(mountain: m, minutes: Int(sketch.minutes.rounded()))
+    }
+
+    func cancelPermit() { pending = nil }
+
+    var session: Session? { state.session }
+
+    /// The full mountain of the running climb.
+    var climbMountain: Mountain? {
+        guard let s = state.session else { return nil }
+        return resolve(s.mountain)
+    }
+
+    func resolve(_ snap: MountainSnapshot) -> Mountain? {
+        if snap.custom, let p = snap.params { return Procedural.generateMountain(p) }
+        return mountain(snap.id)
+    }
+
+    /// "Ready to go": starts the climb on the pending permit.
+    @discardableResult
+    func startClimb(at date: Date = Date()) -> Bool {
+        guard state.session == nil, let p = pending else { return false }
+        let ms = date.timeIntervalSince1970 * 1000
+        guard let s = Session.start(mountain: MountainSnapshot(p.mountain), minutes: Double(p.minutes),
+                                    task: plan.task, now: ms) else { return false }
+        state.session = s
+        state.celebrate = nil
+        pending = nil
+        now = date
+        save()
+        effects?.climbDidStart(s, sites: blocklist, apps: appBlocklist)
+        return true
+    }
+
+    func progress(at date: Date? = nil) -> Double {
+        guard let s = state.session else { return 0 }
+        return s.progress(at: (date ?? now).timeIntervalSince1970 * 1000)
+    }
+
+    /// Ends the climb at the summit if its time is up.
+    func finishIfDue() {
+        guard let s = state.session, s.isDue(at: now.timeIntervalSince1970 * 1000) else { return }
+        end(status: .summited, at: s.endsAt)
+    }
+
+    /// Turns back early: the log records the height reached and the in-game time.
+    func turnBack() {
+        guard let s = state.session else { return }
+        let t = min(now.timeIntervalSince1970 * 1000, s.endsAt)
+        let p = s.progress(at: t)
+        let m = resolve(s.mountain)
+        let reached = m?.trail.position(at: p)?.elevation
+        let clock = m.map { SummitFormat.clock($0.trail.hour(at: p)) }
+        end(status: .turnedBack, at: t, reached: reached, gameTime: clock)
+    }
+
+    private func end(status: ClimbStatus, at t: Double, reached: Double? = nil, gameTime: String? = nil) {
+        guard let s = state.session else { return }
+        lastClimbed = resolve(s.mountain)
+        let e = Logbook.makeEntry(session: s, now: t, status: status, reachedElevation: reached, gameTime: gameTime)
+        state.logbook.insert(e, at: 0)
+        state.session = nil
+        state.celebrate = status == .summited ? e.id : nil
+        save()
+        effects?.climbDidEnd()
+    }
+
+    /// The finished climb to celebrate (summit screen), if any.
+    var celebrated: LogEntry? {
+        guard let id = state.celebrate else { return nil }
+        return state.logbook.first { $0.id == id }
+    }
+
+    func dismissSummit(goTo t: AppTab? = nil) {
+        state.celebrate = nil
+        save()
+        if let t { show(t) }
+    }
+
+    var logbook: [LogEntry] { state.logbook }
+
+    /// The mountain of the climb that just ended (sketched mountains are not in the catalog).
+    var lastClimbed: Mountain?
+
+    // MARK: Rules (grow-only during a climb)
+
+    var blocklist: [String] { state.blocklist ?? Blocklist.defaultList }
+    var appBlocklist: [String] { state.appBlocklist ?? AppGroups.defaultBundleIDs }
+
+    /// The lists as they were when the climb started (or last grew): these can't be removed now.
+    var isClimbing: Bool { state.session != nil }
+
+    func isSiteBlocked(_ domain: String) -> Bool { blocklist.contains(domain) }
+    func isAppBlocked(_ id: String) -> Bool { appBlocklist.contains(id) }
+
+    /// Whether a rule can be switched off now (never during a climb).
+    func canRemove(site domain: String) -> Bool { !(isClimbing && isSiteBlocked(domain)) }
+    func canRemove(app id: String) -> Bool { !(isClimbing && isAppBlocked(id)) }
+
+    func setSite(_ domain: String, blocked: Bool) { setSites([domain], blocked: blocked) }
+
+    func setSites(_ domains: [String], blocked: Bool) {
+        var list = blocklist
+        if blocked {
+            for d in domains where !list.contains(d) { list.append(d) }
+        } else {
+            guard !isClimbing else { return }
+            list.removeAll { domains.contains($0) }
+        }
+        applySites(list)
+    }
+
+    /// Adds a typed site ("https://www.chess.com/play" -> "chess.com"). Returns an error message when invalid.
+    func addSite(_ input: String) -> String? {
+        guard let d = Blocklist.normalizeDomain(input) else { return "That doesn't look like a website address." }
+        if blocklist.contains(d) { return "\(d) is already on the list." }
+        applySites(blocklist + [d])
+        return nil
+    }
+
+    private func applySites(_ proposed: [String]) {
+        let next = isClimbing ? Blocklist.mergeDuringClimb(current: blocklist, proposed: proposed) : proposed
+        let grew = next.contains { !blocklist.contains($0) }
+        state.blocklist = next
+        state.blocklistVersion = Blocklist.version
+        save()
+        if grew, let s = state.session { effects?.blocklistDidGrow(s, sites: next, apps: appBlocklist) }
+    }
+
+    func setApps(_ ids: [String], blocked: Bool) {
+        var list = appBlocklist
+        if blocked {
+            for id in ids where !list.contains(id) { list.append(id) }
+        } else {
+            guard !isClimbing else { return }
+            list.removeAll { ids.contains($0) }
+        }
+        let grew = list.contains { !appBlocklist.contains($0) }
+        state.appBlocklist = list
+        save()
+        if grew, let s = state.session { effects?.blocklistDidGrow(s, sites: blocklist, apps: list) }
+    }
+
+    /// The user's own sites: those not in any curated group.
+    var ownSites: [String] {
+        let curated = Set(Blocklist.siteGroups.flatMap { $0.sites.map(\.domain) })
+        return blocklist.filter { !curated.contains($0) }
+    }
+
+    // MARK: Sketch
+
+    func surpriseSketch() {
+        let seed = Double(UInt32.random(in: 1...999_999))
+        sketch = Procedural.randomParams(seed: seed, minutes: sketch.minutes)
+    }
+
+    func redrawRidges() {
+        sketch.seed = Double(UInt32.random(in: 1...999_999))
+    }
+
+    func saveSketch() {
+        var m = Procedural.generateMountain(sketch)
+        m.id = "custom-\(Int(sketch.seed))"
+        state.customMountains.removeAll { $0.id == m.id }
+        state.customMountains.insert(m, at: 0)
+        if state.customMountains.count > 50 { state.customMountains.removeLast(state.customMountains.count - 50) }
+        save()
+    }
+
+    var savedSketches: [Mountain] { state.customMountains }
+
+    // MARK: Snapshot and preview support
+
+    /// Snapshot-only: show the permit already torn, and the credits revealed.
+    @ObservationIgnored var snapshotPermitTorn = false
+    @ObservationIgnored var snapshotCreditsShown = false
+
+    /// Replaces the stored state (snapshots and previews only; never saved to disk by the memory store).
+    func overwriteForSnapshot(_ edit: (inout StoredState) -> Void) {
+        edit(&state)
+    }
+}

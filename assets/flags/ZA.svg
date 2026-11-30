@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" data-country="ZA" data-name="South Africa" data-ratio="2:3">
+  <path fill="#E03C31" d="M 0,0 L 900,0 L 900,300 L 450,300 Z"/>
+  <path fill="#001489" d="M 0,600 L 900,600 L 900,300 L 450,300 Z"/>
+  <path fill="#FFFFFF" d="M 400,400 L 900,400 L 900,200 L 400,200 Z"/>
+  <path fill="#FFFFFF" d="M 0,0 L 0,120.185 L 436.132,410.94 L 547.073,244.53 L 180.278,0 Z"/>
+  <path fill="#FFFFFF" d="M 0,600 L 180.278,600 L 547.073,355.47 L 436.132,189.06 L 0,479.815 Z"/>
+  <path fill="#FFB81C" d="M 0,0 L 450,300 L 0,600 Z"/>
+  <path fill="#000000" d="M 0,120.185 L 269.722,300 L 0,479.815 Z"/>
+  <path fill="#007749" d="M 410,360 L 900,360 L 900,240 L 410,240 Z"/>
+  <path fill="#007749" d="M 0,0 L 0,72.111 L 450,372.111 L 516.564,272.265 L 108.167,0 Z"/>
+  <path fill="#007749" d="M 0,600 L 108.167,600 L 516.564,327.735 L 450,227.889 L 0,527.889 Z"/>
+</svg>

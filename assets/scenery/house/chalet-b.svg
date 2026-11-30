@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -29 37 31" data-kind="house.chalet" data-height-m="7" data-lighting="left" data-ref="Pucón and the Lake District of Chile: a timber chalet with a steep shingled roof">
+  <path class="slate base" d="M 6.0,-26.5 L 18.9,-10.2 L 13.5,-10.8 L -0.1,-26.9 Z"/>
+  <path class="wood base" d="M 11.1,1.4 L 11.1,-12.3 L 17.1,-11.4 L 16.9,0.9 Z"/>
+  <path class="wood base" d="M -11.0,1.3 L -10.9,-12.0 L 0.2,-25.2 L 10.8,-12.2 L 11.1,1.7 Z"/>
+  <path class="wood shade" d="M 11.1,1.4 L 11.1,-12.3 L 17.1,-11.4 L 16.9,0.9 Z"/>
+  <path class="slate base" d="M -13.6,-10.4 L 0.2,-27.2 L 13.7,-10.6 L 12.9,-9.9 L -0.1,-24.9 L -12.9,-9.7 Z"/>
+  <path class="slate base" d="M 5.9,-26.3 L 18.8,-10.0 L 13.5,-10.6 L -0.1,-26.8 Z"/>
+  <path class="slate shade" d="M 6.0,-26.5 L 18.9,-10.2 L 13.5,-10.8 L -0.1,-26.9 Z"/>
+  <path class="wood line" d="M -11.0,-4.0 L 11.0,-4.2 M -11.0,-8.0 L 11.0,-8.2" fill="none" stroke-width="0.35" stroke-linecap="round"/>
+  <path class="opening base" d="M -8.1,-10.0 L -3.9,-9.9 L -3.9,-5.4 L -7.9,-5.4 Z M 3.0,-10.2 L 7.0,-10.2 L 6.9,-5.7 L 3.0,-5.5 Z M -1.7,-19.1 L 1.8,-18.9 L 1.8,-15.0 L -1.8,-15.1 Z"/>
+  <path class="opening glow" d="M -8.1,-10.0 L -3.9,-9.9 L -3.9,-5.4 L -7.9,-5.4 Z M 3.0,-10.2 L 7.0,-10.2 L 6.9,-5.7 L 3.0,-5.5 Z M -1.7,-19.1 L 1.8,-18.9 L 1.8,-15.0 L -1.8,-15.1 Z"/>
+  <path class="opening base" d="M 12.5,1.3 L 12.5,-6.5 L 14.8,-6.2 L 14.9,1.1 Z"/>
+</svg>

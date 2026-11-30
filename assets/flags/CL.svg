@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" data-country="CL" data-name="Chile" data-ratio="2:3">
+  <path fill="#FFFFFF" d="M 0,0 L 900,0 L 900,300 L 0,300 Z"/>
+  <path fill="#DA291C" d="M 0,300 L 900,300 L 900,600 L 0,600 Z"/>
+  <path fill="#0032A0" d="M 0,0 L 300,0 L 300,300 L 0,300 Z"/>
+  <path fill="#FFFFFF" d="M 150,75 L 166.839,126.824 L 221.329,126.824 L 177.245,158.853 L 194.084,210.676 L 150,178.647 L 105.916,210.676 L 122.755,158.853 L 78.671,126.824 L 133.161,126.824 Z"/>
+</svg>

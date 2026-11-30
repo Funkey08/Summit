@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -31 46 33" data-kind="house.hut" data-height-m="8" data-lighting="left" data-ref="Refuge du Lac Blanc: a timber refuge on a stone base, with a sun terrace">
+  <path class="slate base" d="M 2.8,-28.2 L 18.5,-18.5 L 12.5,-19.2 L -3.1,-28.6 Z"/>
+  <path class="wood base" d="M 10.2,1.3 L 9.8,-20.2 L 15.8,-19.6 L 16.1,1.1 Z"/>
+  <path class="stone base" d="M -16.1,1.5 L -15.9,-8.1 L 9.9,-8.3 L 9.9,1.7 Z"/>
+  <path class="wood base" d="M -15.8,-8.0 L -15.9,-19.8 L -2.9,-27.0 L 10.0,-20.4 L 9.9,-8.0 Z"/>
+  <path class="wood shade" d="M 10.2,1.3 L 9.8,-20.2 L 15.8,-19.6 L 16.1,1.1 Z"/>
+  <path class="slate base" d="M -18.7,-19.1 L -3.0,-28.4 L 12.4,-19.1 L 11.9,-18.6 L -3.1,-26.9 L -17.7,-18.4 Z"/>
+  <path class="slate base" d="M 3.0,-27.9 L 18.5,-18.6 L 12.5,-19.2 L -2.9,-28.6 Z"/>
+  <path class="slate shade" d="M 2.8,-28.2 L 18.5,-18.5 L 12.5,-19.2 L -3.1,-28.6 Z"/>
+  <path class="wood base" d="M -24.1,-7.7 L -16.1,-7.8 L -16.1,-6.5 L -24.0,-6.3 Z M -23.7,-6.7 L -22.7,-6.8 L -23.0,1.5 L -23.8,1.6 Z"/>
+  <path class="wood line" d="M -24.0,-10.6 L -16.0,-10.8 M -23.4,-10.6 L -23.4,-7.6" fill="none" stroke-width="0.4" stroke-linecap="round"/>
+  <path class="opening base" d="M -13.1,-17.0 L -9.5,-17.0 L -9.3,-12.9 L -13.0,-13.0 Z M -5.0,-21.0 L -1.4,-21.0 L -1.5,-17.0 L -5.0,-17.0 Z M 3.0,-17.1 L 6.5,-17.2 L 6.7,-13.2 L 3.0,-13.2 Z M -12.0,-5.6 L -9.0,-5.6 L -9.1,-2.6 L -12.0,-2.7 Z M 3.0,-5.6 L 6.0,-5.5 L 6.1,-2.6 L 2.9,-2.6 Z"/>
+  <path class="opening glow" d="M -13.1,-17.0 L -9.5,-17.0 L -9.3,-12.9 L -13.0,-13.0 Z M -5.0,-21.0 L -1.4,-21.0 L -1.5,-17.0 L -5.0,-17.0 Z M 3.0,-17.1 L 6.5,-17.2 L 6.7,-13.2 L 3.0,-13.2 Z M -12.0,-5.6 L -9.0,-5.6 L -9.1,-2.6 L -12.0,-2.7 Z M 3.0,-5.6 L 6.0,-5.5 L 6.1,-2.6 L 2.9,-2.6 Z"/>
+  <path class="opening base" d="M -6.1,1.4 L -5.8,-6.2 L -2.8,-5.9 L -2.4,1.3 Z"/>
+</svg>

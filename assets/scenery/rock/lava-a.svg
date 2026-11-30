@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -14 30 16" data-kind="rock.lava" data-height-m="1.5" data-lighting="left" data-rock="lava" data-ref="Angular block of dark lava (Teide's Las Cañadas, Batur)">
+  <path class="rock base" d="M -12.2,1.6 L -13.3,-4.0 L -8.0,-10.2 L -0.8,-11.8 L 5.8,-8.7 L 11.0,-9.5 L 13.2,1.3 Z"/>
+  <path class="rock lit" d="M -12.9,-4.0 L -8.1,-10.0 L -0.9,-11.7 L -2.9,-8.0 L -8.9,-6.0 Z"/>
+  <path class="rock shade" d="M 6.0,-8.5 L 11.0,-9.5 L 14.0,2.0 L 4.0,2.0 L 2.9,-3.9 Z"/>
+</svg>

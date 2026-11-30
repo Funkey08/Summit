@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -34 33 36" data-kind="boat.sail" data-height-m="8" data-lighting="left" data-tip="3.4 -32" data-tint="livery" data-ref="Dinghy or small day-sailer with one sail, heeling a little">
+  <path class="livery base" d="M -10.0,-2.6 C -6.7,-3.1 7.0,-3.6 10.0,-3.2 C 13.0,-2.8 9.2,-0.8 8.0,0.0 C 6.8,0.8 5.5,1.2 3.0,1.4 C 0.5,1.6 -4.9,1.7 -7.0,1.4 C -9.1,1.1 -9.1,0.5 -9.6,-0.2 C -10.1,-0.9 -13.3,-2.1 -10.0,-2.6 Z"/>
+  <path class="livery shade" d="M -14.0,-0.4 L 14.0,-1.0 L 14.0,2.0 L -14.0,2.0 Z"/>
+  <path class="pole base" d="M -0.4,-3.0 L 3.2,-32.0 L 3.6,-32.0 L 0.4,-3.0 Z"/>
+  <path class="sail base" d="M 3.6,-31.0 C 4.7,-30.3 9.1,-20.2 11.0,-16.0 C 12.9,-11.8 16.0,-7.4 15.0,-5.8 C 14.0,-4.2 6.7,-4.2 5.0,-6.6 C 3.3,-9.0 4.8,-15.9 4.6,-20.0 C 4.4,-24.1 2.5,-31.7 3.6,-31.0 Z"/>
+  <path class="sail shade" d="M 8.0,-30.0 L 16.0,-30.0 L 16.0,-5.0 L 10.0,-5.6 L 9.0,-16.0 Z"/>
+</svg>

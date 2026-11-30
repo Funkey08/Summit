@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -9 24 11" data-kind="rock.lava" data-height-m="0.8" data-lighting="left" data-rock="lava" data-ref="Small lava blocks and clinker">
+  <path class="rock base" d="M -10.1,1.7 L -8.9,-4.1 L -3.9,-6.3 L -0.2,-4.2 L 3.2,-6.9 L 8.3,-5.1 L 10.2,1.8 Z"/>
+  <path class="rock lit" d="M -8.9,-3.9 L -3.9,-6.5 L -3.1,-4.1 L -6.9,-2.5 Z"/>
+  <path class="rock shade" d="M 3.1,-7.0 L 8.1,-5.1 L 10.9,2.0 L 4.1,1.9 Z"/>
+</svg>

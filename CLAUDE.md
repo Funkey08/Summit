@@ -6,8 +6,9 @@ same commit.
 
 ## What Summit is
 
-A Safari Web Extension wrapped in a macOS app. It blocks distracting websites
-during focus sessions. Each session is a climb up a real mountain along its
+A native macOS app (SwiftUI, `app/`) with a Safari Web Extension inside it
+(`extension/`). It blocks distracting websites and apps during focus sessions.
+Decisions for the native app live in `docs/macos-app.md`. Each session is a climb up a real mountain along its
 real trail: the hiker moves, the altitude rises and the in-game sky moves
 through the hours of the real climb (Fuji's overnight push to a sunrise
 summit, for example). Finished climbs are stamped into a summit logbook.
@@ -33,7 +34,16 @@ extension/            Safari Web Extension (Manifest V3), plain JS, no bundler
   data/               catalog.json, mountains/<id>.json, landscapes.json, world-dots.json
   dev/                harness pages for visual checks (not linked from the UI);
                       dev/landscapes.html is the scenery contact sheet
-app/                  Xcode project made by safari-web-extension-converter (references extension/)
+app/                  the Mac app: XcodeGen spec project.yml -> generated Summit.xcodeproj
+  Summit/             app sources by feature: App/ (entry, AppModel, ClimbController,
+                      persistence, fonts), Root/ (tabs, top bar), Plan/Expedition, Atlas,
+                      Permit, Climb (climb, summit, trail-closed), Sketch, Logbook, Rules,
+                      Settings, Shared/ (Design system, Scene/SceneHost, Flags, Sites),
+                      Debug/ (snapshot mode), Resources/ (asset catalog)
+  Extension/          Safari Web Extension target: SafariWebExtensionHandler + Info.plist;
+                      its resources are extension/ itself (folder references)
+Packages/SummitKit/   Swift package, no UI: SummitCore, SummitBlocking (+ scene renderer)
+assets/               scenery/, flags/<CC>.svg, sites/<domain>.svg (bundled by the app)
 tools/mountains/      offline Python pipeline that builds data/mountains from elevation data + OSM
 tests/                Node unit tests (node:test) for pure logic
 docs/                 mountain-schema.md is the contract between the pipeline, the procedural
@@ -66,9 +76,19 @@ python3 tools/devserver.py 8766 extension &        # no-cache static server
 # while one runs), #map, #custom, #logbook, #settings, #summit.
 # Scenery contact sheet: dev/landscapes.html?peaks=fuji,custom:alpine:1:0&hours=2,6,12,19&p=0.4&cols=4
 
-# build the Mac app (ad-hoc signed, runs locally)
-xcodebuild -project app/Summit/Summit.xcodeproj -scheme Summit -configuration Debug \
+# generate the Xcode project after editing app/project.yml or adding/removing files
+# (brew install xcodegen; the .xcodeproj is generated, never edit it by hand)
+cd app && xcodegen generate && cd ..
+
+# build the Mac app (ad-hoc signed, runs locally). Default DerivedData only.
+xcodebuild -project app/Summit.xcodeproj -scheme Summit -configuration Debug \
   CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build
+APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/Summit-*/Build/Products/Debug/Summit.app | head -1)
+open "$APP"                                   # or Xcode: Summit scheme, My Mac, Cmd-R
+
+# render every screen to PNGs at 1280x820 and quit (Debug builds; in-memory sample data,
+# no blocking, no window). SUMMIT_SNAPSHOT_ONLY=01,04 limits it to some screens.
+"$APP/Contents/MacOS/Summit" --snapshot ~/.hermes/cache/scratch/summit-snapshots
 ```
 
 ## Architecture decisions
@@ -170,14 +190,59 @@ visual work.
   the ink stamp on Begin, the dashed trail whose walked part turns solid
   accent, the hiker dot (outlined while behind a ridge).
 
+## Native app (app/)
+
+- **One app model, one effects object.** `AppModel` (@Observable) holds the
+  library, plan (task, minutes, peak), session, logbook, rules and settings and
+  persists them to `~/Library/Application Support/Summit/state.json` in the
+  extension's storage shapes (`session`, `logbook`, `blocklist`,
+  `blocklistVersion`, `settings`, `customMountains`, `celebrate`; plus app-only
+  `appBlocklist` and `plan`). `ClimbController` does the side effects: the
+  1 s tick, ending at the summit, `AppBlocker` + `TrailClosedOverlay`, and
+  `HostsPFWebBlocker` only when the helper is installed. Snapshots run the model
+  with no effects, so they never block anything.
+- **Hard stop in the UI too.** During a climb the model refuses removals
+  (`Blocklist.mergeDuringClimb`), rule switches show a lock, and growth is sent
+  to the blockers (`blocklistDidGrow`).
+- **Durations:** 6 categories (`Durations.all`). Clicking a peak never changes
+  the time: in the Atlas a peak of another length is only inspected (zoom +
+  route panel) and the panel offers "Choose N min" as an explicit action.
+- **Placeholders behind one file each:** scenes go through
+  `Shared/Scene/SceneHost.swift` (swap in SummitScene's `ClimbSceneView` there),
+  flags through `Shared/Flags/FlagView.swift` (assets/flags/<CC>.svg via
+  NSImage, which renders SVG natively), site logos through
+  `Shared/Sites/SiteLogoView.swift` (assets/sites/<domain>.svg, else a monogram).
+- **Not sandboxed (app target only):** AppBlocker watches other apps and the
+  helper inbox is in /Library/Application Support/SummitBlock. The Safari
+  extension target stays sandboxed. A script phase builds `summit-blockd` from
+  the package into `Summit.app/Contents/Helpers` (ad-hoc signed) for
+  Rules/Settings > "Install the helper…" (one admin prompt; never run it from
+  an agent).
+- **Type:** Avenir Next everywhere (`Typo.body`), Avenir Next Condensed for
+  names and readouts (`Typo.display`); Caveat (`Typo.hand`, registered from the
+  bundled WOFF2 at launch) only in Logbook views.
+
 ## Gotchas
 
-- `xcrun safari-web-extension-converter` was run without `--copy-resources`,
-  so the Xcode project (Xcode 27's JSON `project.xcproj`) references
-  `extension/` directly: `popup/`, `lib/`, `data/`, `pages/` and `icons/` are
-  folder references, so new files inside them ship automatically. A new
-  top-level file or folder must be added to the extension target's resources
-  by hand. `dev/` is deliberately not shipped.
+- The extension target references `extension/` directly (app/project.yml):
+  `popup/`, `lib/`, `data/`, `pages/` and `icons/` are folder references, so
+  new files inside them ship automatically. A new top-level file or folder must
+  be added to the extension target in project.yml. `dev/` is deliberately not
+  shipped. The app target bundles `extension/data` as `data`, and
+  `assets/scenery`, `assets/flags`, `assets/sites` as folder references.
+- New Swift files need `xcodegen generate` before they compile. OneDrive can
+  turn a regenerated project into "Summit 2.xcodeproj" (sync conflict): check
+  `ls app` after generating. If `Summit.xcodeproj` is missing, rename
+  "Summit 2.xcodeproj" back to `Summit.xcodeproj` (do NOT delete the
+  project and regenerate: deleting and recreating the same name is exactly
+  what makes the file provider "bounce" it to "Summit 2"). If Xcode then reports
+  `missingTarget(guid:...)`, run `xcodebuild -resolvePackageDependencies` once.
+  Transient `*.fetch` files
+  from editors are excluded in project.yml; if a build copies one, regenerate.
+- SwiftUI `Shape`/`Layout` types need `nonisolated` in the app target
+  (default MainActor isolation, Swift 6).
+- Snapshot mode uses `NSHostingView.cacheDisplay` in an off-screen window;
+  `Slider(step:)` draws its tick marks, so round in the binding instead.
 - After a rebuild, Safari keeps running the extension it loaded at launch,
   even if the extension is toggled off and on. Quit Safari fully (Cmd-Q),
   reopen it, tick Safari > Settings > Developer > "Allow unsigned

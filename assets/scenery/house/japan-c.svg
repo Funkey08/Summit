@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -30 36 32" data-kind="house.japan" data-height-m="7.0" data-lighting="left" data-ref="Fujikawaguchiko: two-storey houses with plaster and timber walls under grey kawara-tiled hip and gable roofs (a gable end to the street, with a balcony)">
+  <path class="slate base" d="M 6.6,-28.0 L 18.8,-19.6 L 10.8,-20.4 L -0.9,-28.4 Z"/>
+  <path class="wall base" d="M 9.1,1.7 L 9.0,-21.1 L 17.2,-20.3 L 17.2,1.2 Z"/>
+  <path class="wall base" d="M -11.1,1.4 L -10.9,-20.8 L -0.8,-26.9 L 9.0,-21.0 L 9.2,1.7 Z"/>
+  <path class="wall shade" d="M 9.1,1.7 L 9.0,-21.1 L 17.2,-20.3 L 17.2,1.2 Z"/>
+  <path class="slate base" d="M -13.2,-20.2 L -0.9,-28.4 L 11.0,-20.3 L 10.7,-19.4 L -0.9,-26.9 L -12.4,-19.1 Z"/>
+  <path class="slate base" d="M 6.3,-27.8 L 18.5,-19.7 L 11.1,-20.3 L -1.2,-28.5 Z"/>
+  <path class="slate shade" d="M 6.6,-28.0 L 18.8,-19.6 L 10.8,-20.4 L -0.9,-28.4 Z"/>
+  <path class="wood base" d="M -12.0,-10.3 L 10.0,-10.5 L 10.0,-9.1 L -12.2,-9.1 Z"/>
+  <path class="wood line" d="M -12.0,-13.6 L 10.0,-13.8 M -10.0,-13.6 L -10.0,-10.0 M -4.0,-13.6 L -4.0,-10.0 M 2.0,-13.6 L 2.0,-10.0 M 8.0,-13.8 L 8.0,-10.2" fill="none" stroke-width="0.5" stroke-linecap="round"/>
+  <path class="opening base" d="M -7.9,-19.6 L -3.6,-19.7 L -3.5,-15.0 L -8.0,-14.9 Z M 1.6,-19.8 L 6.0,-19.8 L 6.0,-15.3 L 1.5,-15.2 Z M -8.6,-7.2 L -0.7,-7.2 L -0.7,-2.1 L -8.6,-2.1 Z M 11.6,-16.6 L 14.7,-16.7 L 14.9,-12.9 L 11.6,-13.0 Z M 11.6,-6.9 L 15.0,-6.8 L 14.9,-3.2 L 11.7,-3.2 Z"/>
+  <path class="opening glow" d="M -7.9,-19.6 L -3.6,-19.7 L -3.5,-15.0 L -8.0,-14.9 Z M 1.6,-19.8 L 6.0,-19.8 L 6.0,-15.3 L 1.5,-15.2 Z M -8.6,-7.2 L -0.7,-7.2 L -0.7,-2.1 L -8.6,-2.1 Z M 11.6,-16.6 L 14.7,-16.7 L 14.9,-12.9 L 11.6,-13.0 Z M 11.6,-6.9 L 15.0,-6.8 L 14.9,-3.2 L 11.7,-3.2 Z"/>
+  <path class="opening base" d="M 2.5,1.6 L 2.8,-7.1 L 6.4,-7.1 L 6.3,1.5 Z"/>
+</svg>

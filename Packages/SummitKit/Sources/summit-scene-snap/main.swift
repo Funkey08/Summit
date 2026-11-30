@@ -1,0 +1,170 @@
+// summit-scene-snap: renders Poster-theme scenes to PNG for visual checks.
+//
+//   summit-scene-snap --peaks fuji,everest --hours 5,12,19.2 --progress 0.4 --out DIR --size 1600x900
+//   summit-scene-snap --sheet --hours 12 --out DIR [--size 480x270] [--cols 6]     # every catalog peak on one sheet
+//   options: --data DIR (extension/data), --assets DIR (assets/scenery), --season spring|summer|autumn|winter,
+//            --seed N, --time T (animation seconds), --no-trail, --custom (adds a few generated custom mountains)
+import CoreGraphics
+import Foundation
+import ImageIO
+import SummitCore
+import SummitPosterTheme
+import SummitScene
+import UniformTypeIdentifiers
+
+struct Options {
+    var peaks: [String] = []
+    var hours: [Double?] = [nil]
+    var progress = 0.4
+    var out = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+    var size = CGSize(width: 1600, height: 900)
+    var sheet = false
+    var cols = 6
+    var data: URL?
+    var assets: URL?
+    var season: Season?
+    var seed: UInt32 = 0
+    var time = 0.0
+    var trail = true
+    var custom = false
+    var dump = false
+}
+
+func parse() -> Options {
+    var o = Options()
+    var args = Array(CommandLine.arguments.dropFirst())
+    func value() -> String { args.isEmpty ? "" : args.removeFirst() }
+    while !args.isEmpty {
+        let a = args.removeFirst()
+        switch a {
+        case "--peaks": o.peaks = value().split(separator: ",").map(String.init)
+        case "--hours": o.hours = value().split(separator: ",").map { $0 == "auto" ? nil : Double($0) }
+        case "--progress": o.progress = Double(value()) ?? 0.4
+        case "--out": o.out = URL(fileURLWithPath: value())
+        case "--size":
+            let p = value().split(separator: "x").compactMap { Double($0) }
+            if p.count == 2 { o.size = CGSize(width: p[0], height: p[1]) }
+        case "--sheet": o.sheet = true
+        case "--cols": o.cols = Int(value()) ?? 6
+        case "--data": o.data = URL(fileURLWithPath: value())
+        case "--assets": o.assets = URL(fileURLWithPath: value())
+        case "--season": o.season = Season(rawValue: value())
+        case "--seed": o.seed = UInt32(value()) ?? 0
+        case "--time": o.time = Double(value()) ?? 0
+        case "--no-trail": o.trail = false
+        case "--custom": o.custom = true
+        case "--dump": o.dump = true
+        case "-h", "--help":
+            print("usage: summit-scene-snap [--peaks a,b] [--hours 5,12] [--progress 0.4] [--size WxH] [--out DIR] [--sheet] [--cols N] [--season S] [--seed N] [--time T] [--no-trail] [--custom]")
+            exit(0)
+        default:
+            FileHandle.standardError.write(Data("unknown option \(a)\n".utf8))
+            exit(2)
+        }
+    }
+    return o
+}
+
+func repoRoot() -> URL? {
+    var dir = URL(fileURLWithPath: #filePath)
+    for _ in 0..<8 {
+        dir = dir.deletingLastPathComponent()
+        if FileManager.default.fileExists(atPath: dir.appendingPathComponent("extension/data/catalog.json").path) { return dir }
+    }
+    var cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+    for _ in 0..<8 {
+        if FileManager.default.fileExists(atPath: cwd.appendingPathComponent("extension/data/catalog.json").path) { return cwd }
+        cwd = cwd.deletingLastPathComponent()
+    }
+    return nil
+}
+
+func writePNG(_ img: CGImage, _ url: URL) throws {
+    guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+        throw NSError(domain: "snap", code: 1, userInfo: [NSLocalizedDescriptionKey: "cannot write \(url.path)"])
+    }
+    CGImageDestinationAddImage(dest, img, nil)
+    guard CGImageDestinationFinalize(dest) else { throw NSError(domain: "snap", code: 2) }
+}
+
+func hourLabel(_ h: Double?) -> String { h.map { String(format: "%05.2f", $0) } ?? "auto" }
+
+let o = parse()
+guard let root = repoRoot() ?? o.data?.deletingLastPathComponent().deletingLastPathComponent() else {
+    FileHandle.standardError.write(Data("cannot find the repo (extension/data); pass --data and --assets\n".utf8))
+    exit(1)
+}
+let dataDir = o.data ?? root.appendingPathComponent("extension/data")
+let assetDir = o.assets ?? root.appendingPathComponent("assets/scenery")
+let library = try MountainLibrary(directory: dataDir)
+let assets = try AssetLibrary(directory: assetDir)
+for (n, e) in assets.failures { FileHandle.standardError.write(Data("asset \(n) skipped: \(e)\n".utf8)) }
+try FileManager.default.createDirectory(at: o.out, withIntermediateDirectories: true)
+let builder = SceneBuilder(assets: assets)
+
+var mountains: [Mountain] = []
+let ids = o.peaks.isEmpty ? library.entries.map(\.id) : o.peaks
+for id in ids {
+    do { mountains.append(try library.mountainWithLandscape(id: id)) } catch { FileHandle.standardError.write(Data("\(id): \(error)\n".utf8)) }
+}
+if o.custom {
+    for (i, biome) in ["alpine", "savanna", "conifer", "desert", "fynbos", "glacier"].enumerated() {
+        var p = Procedural.randomParams(seed: Double(11 + i * 7))
+        p.biome = biome
+        p.water = i % 2 == 0
+        p.village = i % 3 != 2
+        mountains.append(Procedural.generateMountain(p))
+    }
+}
+
+var skippedAll = Set<String>()
+let started = Date()
+if o.sheet {
+    for h in o.hours {
+        let cols = max(1, o.cols)
+        let rows = (mountains.count + cols - 1) / cols
+        let cw = Int(o.size.width), ch = Int(o.size.height), pad = 6
+        let W = cols * cw + (cols + 1) * pad, H = rows * ch + (rows + 1) * pad
+        guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let sheet = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: cs,
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
+        sheet.setFillColor(CGColor(srgbRed: 0.16, green: 0.17, blue: 0.2, alpha: 1))
+        sheet.fill(CGRect(x: 0, y: 0, width: W, height: H))
+        for (i, m) in mountains.enumerated() {
+            let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: o.size)
+            skippedAll.formUnion(scene.skipped)
+            let r = PosterRenderer(scene: scene, assets: assets, showsTrail: o.trail)
+            guard let img = r.image(pixelSize: o.size, time: o.time) else { continue }
+            let c = i % cols, row = i / cols
+            let x = pad + c * (cw + pad), y = H - (pad + row * (ch + pad)) - ch
+            sheet.draw(img, in: CGRect(x: x, y: y, width: cw, height: ch))
+        }
+        if let img = sheet.makeImage() {
+            let url = o.out.appendingPathComponent("sheet-h\(hourLabel(h))-p\(o.progress).png")
+            try writePNG(img, url)
+            print("wrote \(url.path)  (\(mountains.count) peaks, order: \(mountains.map(\.id).joined(separator: ",")))")
+        }
+    }
+} else {
+    for m in mountains {
+        for h in o.hours {
+            let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: o.size)
+            skippedAll.formUnion(scene.skipped)
+            let r = PosterRenderer(scene: scene, assets: assets, showsTrail: o.trail)
+            guard let img = r.image(pixelSize: o.size, time: o.time) else { continue }
+            let url = o.out.appendingPathComponent("\(m.id)-h\(hourLabel(h))-p\(o.progress).png")
+            try writePNG(img, url)
+            if o.dump {
+                for i in scene.instances {
+                    print(String(format: "  %@ at %.0f,%.0f  h=%.1f  haze %.2f  %@ %@", i.asset, Double(i.anchor.x), Double(i.anchor.y),
+                                 (assets[i.asset]?.heightM ?? 0) * i.pxPerMetre, i.haze, "\(i.support)", i.tints.description))
+                }
+                for c in scene.backClouds + scene.frontClouds { print("  cloud \(c.asset) at \(Int(c.anchor.x)),\(Int(c.anchor.y)) alt \(Int(c.altitude)) f \(c.distance)") }
+                for f in scene.flagStrings { print("  flags \(f.from) -> \(f.to) \(f.fromSupport) / \(f.toSupport) n=\(f.flags.count)") }
+            }
+            print("wrote \(url.lastPathComponent)  hour \(String(format: "%.2f", scene.hour)) phase \(scene.sky.from.rawValue)->\(scene.sky.to.rawValue) \(String(format: "%.2f", scene.sky.blend)) instances \(scene.instances.count) flags \(scene.flagStrings.count) unsupported \(scene.unsupportedFlagEnds(assets: assets))")
+        }
+    }
+}
+if !skippedAll.isEmpty { print("skipped (no asset/handler): \(skippedAll.sorted().joined(separator: ", "))") }
+print(String(format: "done in %.1fs", Date().timeIntervalSince(started)))

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-27 -46 52 48" data-kind="boat.catamaran" data-height-m="12" data-lighting="left" data-tip="-0.8 -44" data-tint="livery" data-ref="Waikīkī beach catamaran (the sailing tour boats off the Royal Hawaiian)">
+  <path class="livery base" d="M -20.0,-3.0 C -14.5,-3.8 9.3,-3.8 16.0,-3.6 C 22.7,-3.4 20.5,-2.8 20.0,-2.0 C 19.5,-1.2 19.2,0.8 13.0,1.4 C 6.8,2.0 -11.5,2.0 -17.0,1.4 C -22.5,0.7 -25.5,-2.2 -20.0,-3.0 Z"/>
+  <path class="livery shade" d="M -24.0,-0.4 L 24.0,-1.0 L 24.0,2.0 L -24.0,2.0 Z"/>
+  <path class="wood base" d="M -18.1,-4.9 L 16.0,-5.3 L 16.0,-3.8 L -18.1,-3.4 Z"/>
+  <path class="pole base" d="M -1.4,-5.0 L -1.2,-44.0 L -0.4,-44.0 L -0.2,-5.0 Z"/>
+  <path class="sail base" d="M -0.3,-43.0 C 1.2,-42.3 6.7,-29.7 9.6,-24.0 C 12.5,-18.3 18.3,-11.3 17.0,-8.6 C 15.7,-5.9 4.3,-4.8 1.6,-8.0 C -1.1,-11.2 0.9,-22.2 0.6,-28.0 C 0.3,-33.8 -1.8,-43.7 -0.3,-43.0 Z M -1.4,-38.0 L -1.6,-8.0 L -13.0,-8.0 Z"/>
+  <path class="sail shade" d="M -1.4,-38.0 L -1.6,-8.0 L -13.0,-8.0 Z"/>
+  <path class="sail lit" d="M 1.4,-28.0 L 3.4,-9.0 L 1.6,-9.0 L -0.2,-40.0 Z"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -19 38 21" data-kind="house.flatroof" data-height-m="4" data-lighting="left" data-tint="paint" data-ref="Metepec and Tlachichuca: a single-storey house with a parapet and a walled yard">
+  <path class="wall base" d="M 4.1,1.6 L 4.0,-13.2 L 8.9,-12.9 L 8.9,1.1 Z"/>
+  <path class="wall base" d="M -14.0,1.6 L -14.2,-12.9 L 4.0,-13.3 L 3.9,1.6 Z"/>
+  <path class="wall shade" d="M 4.1,1.6 L 4.0,-13.2 L 8.9,-12.9 L 8.9,1.1 Z"/>
+  <path class="wall base" d="M 8.9,1.6 L 9.1,-5.4 L 19.9,-5.9 L 20.1,1.4 Z"/>
+  <path class="paint base" d="M -14.4,-14.2 L 4.2,-14.9 L 4.5,-13.3 L -14.4,-13.1 Z"/>
+  <path class="metal line" d="M -12.0,-14.4 L -12.0,-17.0 M 2.8,-14.8 L 2.8,-17.2" fill="none" stroke-width="0.5" stroke-linecap="round"/>
+  <path class="opening base" d="M -11.0,-10.0 L -6.6,-10.1 L -6.4,-5.6 L -11.0,-5.6 Z M -3.1,-10.2 L 1.4,-10.2 L 1.5,-5.8 L -2.9,-5.8 Z"/>
+  <path class="opening glow" d="M -11.0,-10.0 L -6.6,-10.1 L -6.4,-5.6 L -11.0,-5.6 Z M -3.1,-10.2 L 1.4,-10.2 L 1.5,-5.8 L -2.9,-5.8 Z"/>
+  <path class="opening base" d="M 12.1,1.4 L 12.0,-4.2 L 15.9,-4.4 L 16.2,1.5 Z"/>
+</svg>

@@ -72,6 +72,19 @@ Work that is deliberately deferred. Version 1 ships without these.
       bonsai; Fuji's lavender only shows in daylight (the climb is at night).
       Halo-free text for camp names on the scene, if labels come back.
 
+## Native app follow-ups
+
+- [ ] Swap `SceneHost` (app/Summit/Shared/Scene/SceneHost.swift) to SummitScene's
+      `ClimbSceneView` / `MountainSceneView` and uncomment the products in
+      app/project.yml; the placeholder draws ridges, snow, water and the trail only.
+- [ ] Share state with the Safari extension (App Group or native messaging) so
+      Safari's DNR rules follow the app's climb; today the app writes the same
+      JSON shapes to Application Support but the extension still keeps its own.
+- [ ] Menu bar timer and end-of-climb notification from the app.
+- [ ] Uninstall button for the website helper in Settings (HelperInstaller.uninstall).
+- [ ] Clip trail points that leave the frame in the placeholder/real scene
+      (Carstensz, Kilimanjaro draw lines off the left edge).
+
 ## Ideas parked for a later version
 
 - [ ] Expeditions: multi-session climbs (Everest over a week) with the real

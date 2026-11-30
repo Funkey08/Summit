@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -25 37 27" data-kind="house.highland" data-height-m="6" data-lighting="left" data-ref="West Highland cottage: white harled walls, slate roof, chimneys on both gables (Caol, Corpach)">
+  <path class="wall base" d="M -10.0,-16.0 L -9.9,-21.6 L -8.6,-21.5 L -8.2,-16.8 Z M 13.0,-17.6 L 12.8,-21.9 L 14.1,-22.0 L 14.0,-17.2 Z"/>
+  <path class="wall base" d="M 9.0,1.4 L 8.8,-10.2 L 15.8,-16.5 L 16.5,1.1 Z"/>
+  <path class="wall base" d="M -14.9,1.5 L -14.8,-10.0 L 9.0,-10.5 L 9.2,1.5 Z"/>
+  <path class="wall shade" d="M 9.0,1.4 L 8.8,-10.2 L 15.8,-16.5 L 16.5,1.1 Z"/>
+  <path class="slate base" d="M -16.0,-9.6 L -9.7,-17.5 L 12.8,-17.8 L 16.6,-16.7 L 9.6,-9.4 Z"/>
+  <path class="slate lit" d="M -16.0,-9.7 L -9.7,-17.6 L -6.0,-17.7 L -12.0,-9.5 Z"/>
+  <path class="wall base" d="M -11.5,-15.0 L -11.8,-21.7 L -8.5,-21.7 L -8.5,-16.8 Z M 10.9,-17.2 L 11.0,-21.9 L 14.2,-21.9 L 14.2,-17.5 Z"/>
+  <path class="wall shade" d="M -10.0,-16.0 L -9.9,-21.6 L -8.6,-21.5 L -8.2,-16.8 Z M 13.0,-17.6 L 12.8,-21.9 L 14.1,-22.0 L 14.0,-17.2 Z"/>
+  <path class="slate base" d="M -12.2,-22.5 L -8.1,-22.3 L -8.1,-21.4 L -12.0,-21.3 Z M 10.7,-22.9 L 14.8,-22.9 L 14.8,-21.8 L 10.5,-21.6 Z"/>
+  <path class="opening base" d="M -12.4,-7.6 L -8.7,-7.6 L -8.7,-3.3 L -12.3,-3.2 Z M 4.0,-7.8 L 7.6,-7.7 L 7.5,-3.5 L 4.0,-3.4 Z M -3.5,-14.7 L -0.4,-14.5 L -0.3,-11.6 L -3.3,-11.6 Z"/>
+  <path class="opening glow" d="M -12.4,-7.6 L -8.7,-7.6 L -8.7,-3.3 L -12.3,-3.2 Z M 4.0,-7.8 L 7.6,-7.7 L 7.5,-3.5 L 4.0,-3.4 Z M -3.5,-14.7 L -0.4,-14.5 L -0.3,-11.6 L -3.3,-11.6 Z"/>
+  <path class="opening base" d="M -4.8,1.5 L -4.9,-7.3 L -1.8,-7.5 L -2.2,1.6 Z"/>
+</svg>

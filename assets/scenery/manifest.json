@@ -69,6 +69,21 @@
     "file": "rock/boulder-b.svg",
     "heightM": 1.1,
     "ref": "split boulder"
+   },
+   {
+    "file": "rock/granite-pile-a.svg",
+    "heightM": 4,
+    "ref": "Weathered granite tors (Alabama Hills, the Sierra)"
+   },
+   {
+    "file": "rock/granite-pile-b.svg",
+    "heightM": 2.5,
+    "ref": "Rounded granite boulders, two leaning together"
+   },
+   {
+    "file": "rock/boulder-c.svg",
+    "heightM": 1.4,
+    "ref": "Rounded granite boulder (Kosciuszko, Ramshead Range)"
    }
   ],
   "cloth.prayerflag": [
@@ -170,6 +185,1409 @@
     "file": "cloud/stratus-b.svg",
     "heightM": 479,
     "ref": "shorter, broken piece of a cloud belt"
+   }
+  ],
+  "tree.spruce": [
+   {
+    "file": "tree/spruce-a.svg",
+    "heightM": 30,
+    "ref": "Picea abies (Norway spruce), Alpine valleys",
+    "species": "spruce",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/spruce-b.svg",
+    "heightM": 22,
+    "ref": "Picea abies, younger, ragged",
+    "species": "spruce",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/spruce-c.svg",
+    "heightM": 32,
+    "ref": "Picea engelmannii x glauca (interior spruce), Robson valley",
+    "species": "spruce",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/spruce-d.svg",
+    "heightM": 8,
+    "ref": "Picea mariana (black spruce), Denali taiga: thin with a top club",
+    "species": "spruce",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/spruce-e.svg",
+    "heightM": 6,
+    "ref": "Picea mariana, leaning over permafrost",
+    "species": "spruce",
+    "leaf": "conifer"
+   }
+  ],
+  "tree.fir": [
+   {
+    "file": "tree/fir-a.svg",
+    "heightM": 20,
+    "ref": "Abies lasiocarpa (subalpine fir), Paradise meadows",
+    "species": "fir",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/fir-b.svg",
+    "heightM": 12,
+    "ref": "Abies lasiocarpa, short and snow-pruned",
+    "species": "fir",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/douglas-fir-a.svg",
+    "heightM": 55,
+    "ref": "Pseudotsuga menziesii (coast Douglas-fir), North Shore forest",
+    "species": "douglas-fir",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/douglas-fir-b.svg",
+    "heightM": 40,
+    "ref": "Pseudotsuga menziesii, younger, flat-topped by wind",
+    "species": "douglas-fir",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/red-fir-a.svg",
+    "heightM": 40,
+    "ref": "Abies magnifica (California red fir), Glacier Point",
+    "species": "fir",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/himalayan-fir-a.svg",
+    "heightM": 30,
+    "ref": "Abies spectabilis (East Himalayan fir), Tengboche forest",
+    "species": "fir",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/himalayan-fir-b.svg",
+    "heightM": 18,
+    "ref": "Abies spectabilis, wind-torn",
+    "species": "fir",
+    "leaf": "conifer"
+   }
+  ],
+  "tree.cedar": [
+   {
+    "file": "tree/cedar-a.svg",
+    "heightM": 45,
+    "ref": "Thuja plicata (western redcedar), Stanley Park and the North Shore",
+    "species": "cedar",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/cedar-b.svg",
+    "heightM": 30,
+    "ref": "Thuja plicata, younger shoreline tree",
+    "species": "cedar",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/cryptomeria-a.svg",
+    "heightM": 30,
+    "ref": "Cryptomeria japonica (sugi), Jeju mid-slope plantations",
+    "species": "cryptomeria",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/cryptomeria-b.svg",
+    "heightM": 22,
+    "ref": "Cryptomeria japonica, younger, uneven tufts",
+    "species": "cryptomeria",
+    "leaf": "conifer"
+   }
+  ],
+  "tree.podocarp": [
+   {
+    "file": "tree/podocarp-a.svg",
+    "heightM": 50,
+    "ref": "Dacrycarpus dacrydioides (kahikatea), Lake Matheson swamp forest",
+    "species": "kahikatea",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/podocarp-b.svg",
+    "heightM": 35,
+    "ref": "Dacrydium cupressinum (rimu), weeping branchlets",
+    "species": "rimu",
+    "leaf": "conifer"
+   }
+  ],
+  "tree.larch": [
+   {
+    "file": "tree/larch-a.svg",
+    "heightM": 25,
+    "ref": "Larix decidua (European larch), Zermatt and Chamonix slopes",
+    "species": "larch",
+    "leaf": "larchGreen"
+   },
+   {
+    "file": "tree/larch-b.svg",
+    "heightM": 18,
+    "ref": "Larix decidua, leaning old tree near the treeline",
+    "species": "larch",
+    "leaf": "larchGreen"
+   }
+  ],
+  "tree.pine": [
+   {
+    "file": "tree/stone-pine-a.svg",
+    "heightM": 20,
+    "ref": "Pinus cembra (Arolla pine), Riffelalp and Aiguilles Rouges",
+    "species": "stone-pine",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/stone-pine-b.svg",
+    "heightM": 12,
+    "ref": "Pinus cembra, storm-broken twin top at the treeline",
+    "species": "stone-pine",
+    "leaf": "conifer"
+   },
+   {
+    "file": "tree/jeffrey-pine-a.svg",
+    "heightM": 40,
+    "ref": "Pinus jeffreyi (Jeffrey pine), Glacier Point granite rim",
+    "species": "jeffrey-pine",
+    "leaf": "pine"
+   },
+   {
+    "file": "tree/jeffrey-pine-b.svg",
+    "heightM": 22,
+    "ref": "Pinus jeffreyi, wind-shaped on granite",
+    "species": "jeffrey-pine",
+    "leaf": "pine"
+   },
+   {
+    "file": "tree/blue-pine-a.svg",
+    "heightM": 30,
+    "ref": "Pinus wallichiana (blue pine), Manaslu valleys around Lho",
+    "species": "blue-pine",
+    "leaf": "pine"
+   },
+   {
+    "file": "tree/blue-pine-b.svg",
+    "heightM": 20,
+    "ref": "Pinus wallichiana, younger with gaps",
+    "species": "blue-pine",
+    "leaf": "pine"
+   },
+   {
+    "file": "tree/canary-pine-a.svg",
+    "heightM": 30,
+    "ref": "Pinus canariensis (Canary Island pine), Teide's lower slopes",
+    "species": "canary-pine",
+    "leaf": "pine"
+   },
+   {
+    "file": "tree/red-pine-a.svg",
+    "heightM": 15,
+    "ref": "Pinus densiflora (Japanese red pine), lakeside parks",
+    "species": "red-pine",
+    "leaf": "pine"
+   },
+   {
+    "file": "tree/hartweg-pine-a.svg",
+    "heightM": 25,
+    "ref": "Pinus hartwegii, the high pine of the Mexican volcanoes",
+    "species": "hartweg-pine",
+    "leaf": "pine"
+   },
+   {
+    "file": "tree/pine-a.svg",
+    "heightM": 28,
+    "ref": "Pinus radiata / P. patula plantations, Andes and Kundasang hills",
+    "species": "pine",
+    "leaf": "pine"
+   },
+   {
+    "file": "tree/pine-b.svg",
+    "heightM": 20,
+    "ref": "Pinus patula, slender plantation tree",
+    "species": "pine",
+    "leaf": "pine"
+   }
+  ],
+  "tree.poplar": [
+   {
+    "file": "tree/poplar-a.svg",
+    "heightM": 25,
+    "ref": "Populus nigra 'Italica' (Lombardy poplar), eastern Anatolia",
+    "species": "poplar",
+    "leaf": "leafGreen"
+   },
+   {
+    "file": "tree/poplar-b.svg",
+    "heightM": 18,
+    "ref": "Populus nigra 'Italica', younger",
+    "species": "poplar",
+    "leaf": "leafGreen"
+   }
+  ],
+  "tree.aspen": [
+   {
+    "file": "tree/aspen-a.svg",
+    "heightM": 18,
+    "ref": "Populus tremuloides (trembling aspen), Robson valley meadow",
+    "species": "aspen",
+    "leaf": "leafGreen"
+   },
+   {
+    "file": "tree/aspen-b.svg",
+    "heightM": 14,
+    "ref": "Populus tremuloides, a slim stem in a clone",
+    "species": "aspen",
+    "leaf": "leafGreen"
+   }
+  ],
+  "tree.birch": [
+   {
+    "file": "tree/birch-a.svg",
+    "heightM": 15,
+    "ref": "Betula litwinowii (Caucasian birch), the Gergeti wood below Trinity Church",
+    "species": "birch",
+    "leaf": "leafGreen"
+   }
+  ],
+  "tree.walnut": [
+   {
+    "file": "tree/walnut-a.svg",
+    "heightM": 18,
+    "ref": "Juglans regia (walnut), Imlil and the Mizane valley floor",
+    "species": "walnut",
+    "leaf": "leafGreen"
+   },
+   {
+    "file": "tree/walnut-b.svg",
+    "heightM": 12,
+    "ref": "Juglans regia, younger, by a terrace wall",
+    "species": "walnut",
+    "leaf": "leafGreen"
+   }
+  ],
+  "tree.zelkova": [
+   {
+    "file": "tree/zelkova-a.svg",
+    "heightM": 15,
+    "ref": "Zelkova serrata (keyaki), vase-shaped street tree, Fujikawaguchiko",
+    "species": "zelkova",
+    "leaf": "leafGreen"
+   }
+  ],
+  "tree.juniper": [
+   {
+    "file": "tree/juniper-a.svg",
+    "heightM": 8,
+    "ref": "Juniperus thurifera (Atlas juniper), High Atlas above Imlil",
+    "species": "juniper",
+    "leaf": "juniper"
+   },
+   {
+    "file": "tree/juniper-b.svg",
+    "heightM": 6,
+    "ref": "Juniperus excelsa (Grecian juniper), Alborz slopes around Damavand",
+    "species": "juniper",
+    "leaf": "juniper"
+   },
+   {
+    "file": "tree/juniper-c.svg",
+    "heightM": 4,
+    "ref": "Juniperus, a low wind-sculpted bush-tree",
+    "species": "juniper",
+    "leaf": "juniper"
+   }
+  ],
+  "tree.eucalyptus": [
+   {
+    "file": "tree/eucalyptus-a.svg",
+    "heightM": 40,
+    "ref": "Eucalyptus globulus (blue gum), plantations above Quito",
+    "species": "eucalyptus",
+    "leaf": "eucalyptus"
+   },
+   {
+    "file": "tree/eucalyptus-b.svg",
+    "heightM": 28,
+    "ref": "Eucalyptus globulus, younger, thin crown",
+    "species": "eucalyptus",
+    "leaf": "eucalyptus"
+   },
+   {
+    "file": "tree/snow-gum-a.svg",
+    "heightM": 7,
+    "ref": "Eucalyptus pauciflora subsp. niphophila (snow gum), below Kosciuszko",
+    "species": "snow-gum",
+    "leaf": "eucalyptus"
+   },
+   {
+    "file": "tree/snow-gum-b.svg",
+    "heightM": 5,
+    "ref": "Eucalyptus pauciflora, single crooked stem",
+    "species": "snow-gum",
+    "leaf": "eucalyptus"
+   }
+  ],
+  "tree.rhododendron": [
+   {
+    "file": "tree/rhododendron-a.svg",
+    "heightM": 8,
+    "ref": "Rhododendron arboreum (lali guras), Tengboche forest in flower",
+    "species": "rhododendron",
+    "leaf": "leafDark",
+    "flower": "rhododendron"
+   },
+   {
+    "file": "tree/rhododendron-b.svg",
+    "heightM": 5,
+    "ref": "Rhododendron arboreum, a bushy young tree",
+    "species": "rhododendron",
+    "leaf": "leafDark",
+    "flower": "rhododendron"
+   }
+  ],
+  "tree.heather": [
+   {
+    "file": "tree/giant-heather-a.svg",
+    "heightM": 9,
+    "ref": "Erica trimera (giant heather), moss-hung, Bujuku valley, Rwenzori",
+    "species": "giant-heather",
+    "leaf": "moss"
+   },
+   {
+    "file": "tree/giant-heather-b.svg",
+    "heightM": 6,
+    "ref": "Erica trimera, younger, bearded with Usnea",
+    "species": "giant-heather",
+    "leaf": "moss"
+   }
+  ],
+  "tree.polylepis": [
+   {
+    "file": "tree/polylepis-a.svg",
+    "heightM": 5,
+    "ref": "Polylepis (queñua), high Andean woodland patches",
+    "species": "polylepis",
+    "leaf": "leafDark"
+   }
+  ],
+  "tree.kiawe": [
+   {
+    "file": "tree/kiawe-a.svg",
+    "heightM": 9,
+    "ref": "Prosopis pallida (kiawe), the dry slopes of Lēʻahi",
+    "species": "kiawe",
+    "leaf": "dryGreen"
+   }
+  ],
+  "tree.banyan": [
+   {
+    "file": "tree/banyan-a.svg",
+    "heightM": 20,
+    "ref": "Ficus benghalensis (banyan), village and temple tree, Bali and Sri Lanka",
+    "species": "banyan",
+    "leaf": "leafDark"
+   }
+  ],
+  "tree.frangipani": [
+   {
+    "file": "tree/frangipani-a.svg",
+    "heightM": 5,
+    "ref": "Plumeria (frangipani, araliya), Sigiriya water gardens",
+    "species": "frangipani",
+    "leaf": "leafGreen",
+    "flower": "frangipani"
+   }
+  ],
+  "tree.rainforest": [
+   {
+    "file": "tree/rainforest-a.svg",
+    "heightM": 45,
+    "ref": "Dipterocarp emergent (Shorea / Dryobalanops), Kinabalu foothills",
+    "species": "rainforest",
+    "leaf": "leafDark"
+   },
+   {
+    "file": "tree/rainforest-b.svg",
+    "heightM": 30,
+    "ref": "Montane rainforest canopy tree, Kilimanjaro and Mount Kenya forest belt",
+    "species": "rainforest",
+    "leaf": "leafDark"
+   },
+   {
+    "file": "tree/rainforest-c.svg",
+    "heightM": 25,
+    "ref": "Cloud-forest tree with epiphytes, Machu Picchu and Carstensz foothills",
+    "species": "rainforest",
+    "leaf": "leafDark"
+   }
+  ],
+  "tree.palm": [
+   {
+    "file": "tree/coconut-a.svg",
+    "heightM": 20,
+    "ref": "Cocos nucifera, Waikīkī beach",
+    "species": "coconut",
+    "leaf": "palm"
+   },
+   {
+    "file": "tree/coconut-b.svg",
+    "heightM": 15,
+    "ref": "Cocos nucifera, leaning over the sand",
+    "species": "coconut",
+    "leaf": "palm"
+   },
+   {
+    "file": "tree/coconut-c.svg",
+    "heightM": 12,
+    "ref": "Cocos nucifera, younger, upright",
+    "species": "coconut",
+    "leaf": "palm"
+   },
+   {
+    "file": "tree/date-palm-a.svg",
+    "heightM": 18,
+    "ref": "Phoenix dactylifera, the monastery garden at St Catherine's",
+    "species": "date-palm",
+    "leaf": "palmDusty"
+   },
+   {
+    "file": "tree/date-palm-b.svg",
+    "heightM": 10,
+    "ref": "Phoenix dactylifera, young, with old fronds hanging",
+    "species": "date-palm",
+    "leaf": "palmDusty"
+   },
+   {
+    "file": "tree/areca-palm-a.svg",
+    "heightM": 12,
+    "ref": "Areca catechu / Roystonea, garden palms in Sri Lanka and Moshi",
+    "species": "areca",
+    "leaf": "palm"
+   }
+  ],
+  "tree.treefern": [
+   {
+    "file": "tree/tree-fern-a.svg",
+    "heightM": 6,
+    "ref": "Cyathea (tree fern), Kinabalu and Kilimanjaro montane forest",
+    "species": "tree-fern",
+    "leaf": "fern"
+   },
+   {
+    "file": "tree/tree-fern-b.svg",
+    "heightM": 4,
+    "ref": "Cyathea / Dicksonia, a younger fern by a stream (Taranaki, Lake Matheson)",
+    "species": "tree-fern",
+    "leaf": "fern"
+   }
+  ],
+  "plant.groundsel": [
+   {
+    "file": "plant/groundsel-a.svg",
+    "heightM": 5,
+    "ref": "Dendrosenecio kilimanjari (giant groundsel), Barranco and Kibo's moorland",
+    "species": "groundsel",
+    "leaf": "groundsel"
+   },
+   {
+    "file": "plant/groundsel-b.svg",
+    "heightM": 3.5,
+    "ref": "Dendrosenecio adnivalis, Rwenzori: a two-headed stem in the bog",
+    "species": "groundsel",
+    "leaf": "groundsel"
+   },
+   {
+    "file": "plant/groundsel-c.svg",
+    "heightM": 2,
+    "ref": "Dendrosenecio keniodendron, Mount Kenya: a young single rosette on a short stem",
+    "species": "groundsel",
+    "leaf": "groundsel"
+   }
+  ],
+  "plant.lobelia": [
+   {
+    "file": "plant/lobelia-a.svg",
+    "heightM": 2.5,
+    "ref": "Lobelia deckenii (giant lobelia), Mount Kenya and Kilimanjaro",
+    "species": "lobelia",
+    "leaf": "lobelia"
+   },
+   {
+    "file": "plant/lobelia-b.svg",
+    "heightM": 1.6,
+    "ref": "Lobelia telekii, a slimmer woolly spike",
+    "species": "lobelia",
+    "leaf": "lobelia"
+   }
+  ],
+  "plant.cactus": [
+   {
+    "file": "plant/cardon-a.svg",
+    "heightM": 6,
+    "ref": "Echinopsis atacamensis (cardón), Andean puna and the Aconcagua approaches",
+    "species": "cardon",
+    "leaf": "cactus"
+   },
+   {
+    "file": "plant/cardon-b.svg",
+    "heightM": 3,
+    "ref": "Echinopsis, young cardón with one arm",
+    "species": "cardon",
+    "leaf": "cactus"
+   }
+  ],
+  "plant.tussock": [
+   {
+    "file": "plant/tussock-a.svg",
+    "heightM": 0.6,
+    "ref": "Tussock grass clump (Festuca / Chionochloa), moorland and páramo",
+    "species": "tussock",
+    "leaf": "tussockGold"
+   },
+   {
+    "file": "plant/tussock-b.svg",
+    "heightM": 0.45,
+    "ref": "Poa (snow grass), Kosciuszko herbfield",
+    "species": "tussock",
+    "leaf": "snowGrass"
+   },
+   {
+    "file": "plant/tussock-c.svg",
+    "heightM": 0.9,
+    "ref": "Jarava ichu (ichu bunchgrass), Andean puna and páramo",
+    "species": "tussock",
+    "leaf": "ichu"
+   },
+   {
+    "file": "plant/tussock-d.svg",
+    "heightM": 0.8,
+    "ref": "Chionochloa rubra (red tussock), Pouākai Range",
+    "species": "tussock",
+    "leaf": "tussockRed"
+   },
+   {
+    "file": "plant/tussock-e.svg",
+    "heightM": 0.5,
+    "ref": "Carex runssoroensis (tussock sedge), Rwenzori and Mount Kenya bogs",
+    "species": "tussock",
+    "leaf": "sedge"
+   }
+  ],
+  "plant.silvergrass": [
+   {
+    "file": "plant/silvergrass-a.svg",
+    "heightM": 1.6,
+    "ref": "Miscanthus sinensis (susuki / eogsae), the silver-grass field at Sangumburi",
+    "species": "silvergrass",
+    "leaf": "tussockGold",
+    "flower": "cotton"
+   },
+   {
+    "file": "plant/silvergrass-b.svg",
+    "heightM": 1.2,
+    "ref": "Miscanthus sinensis (susuki / eogsae), the silver-grass field at Sangumburi",
+    "species": "silvergrass",
+    "leaf": "tussockGold",
+    "flower": "cotton"
+   }
+  ],
+  "plant.reeds": [
+   {
+    "file": "plant/reeds-a.svg",
+    "heightM": 1.8,
+    "ref": "Reed bed (Schoenoplectus californicus, totora), Limpiopungo lagoon",
+    "species": "reed",
+    "leaf": "reed"
+   },
+   {
+    "file": "plant/reeds-b.svg",
+    "heightM": 1.0,
+    "ref": "Dune reeds and restios (Thamnochortus), Bloubergstrand",
+    "species": "reed",
+    "leaf": "reed"
+   }
+  ],
+  "shrub.restio": [
+   {
+    "file": "shrub/restio-a.svg",
+    "heightM": 1.2,
+    "ref": "Restionaceae (Cape reeds: Elegia, Thamnochortus), Table Mountain fynbos",
+    "species": "restio",
+    "leaf": "fynbos"
+   },
+   {
+    "file": "shrub/restio-b.svg",
+    "heightM": 0.8,
+    "ref": "Restionaceae (Cape reeds: Elegia, Thamnochortus), Table Mountain fynbos",
+    "species": "restio",
+    "leaf": "fynbos"
+   }
+  ],
+  "plant.kochia": [
+   {
+    "file": "plant/kochia-a.svg",
+    "heightM": 0.9,
+    "ref": "Bassia scoparia (kochia, hōkigi), Oishi Park, Lake Kawaguchi",
+    "species": "kochia",
+    "leaf": "kochiaGreen"
+   },
+   {
+    "file": "plant/kochia-b.svg",
+    "heightM": 0.7,
+    "ref": "Bassia scoparia (kochia, hōkigi), Oishi Park, Lake Kawaguchi",
+    "species": "kochia",
+    "leaf": "kochiaRed"
+   },
+   {
+    "file": "plant/kochia-c.svg",
+    "heightM": 1.0,
+    "ref": "Bassia scoparia (kochia, hōkigi), Oishi Park, Lake Kawaguchi",
+    "species": "kochia",
+    "leaf": "kochiaGreen"
+   }
+  ],
+  "plant.lavender": [
+   {
+    "file": "plant/lavender-a.svg",
+    "heightM": 0.6,
+    "ref": "Lavandula (lavender rows), Oishi Park and Yagisaki Park",
+    "species": "lavender",
+    "leaf": "lavender",
+    "flower": "lavender"
+   },
+   {
+    "file": "plant/lavender-b.svg",
+    "heightM": 0.5,
+    "ref": "Lavandula (lavender rows), Oishi Park and Yagisaki Park",
+    "species": "lavender",
+    "leaf": "lavender",
+    "flower": "lavender"
+   }
+  ],
+  "shrub.low": [
+   {
+    "file": "shrub/shrub-a.svg",
+    "heightM": 1.2,
+    "ref": "Low broadleaf shrub (generic)",
+    "leaf": "leafGreen"
+   },
+   {
+    "file": "shrub/shrub-b.svg",
+    "heightM": 0.8,
+    "ref": "Dry-country shrub, spreading",
+    "leaf": "dryGreen"
+   },
+   {
+    "file": "shrub/shrub-c.svg",
+    "heightM": 1.6,
+    "ref": "Upright evergreen shrub (forest edge)",
+    "leaf": "leafDark"
+   }
+  ],
+  "shrub.fynbos": [
+   {
+    "file": "shrub/fynbos-a.svg",
+    "heightM": 1.0,
+    "ref": "Mixed fynbos shrubs (Erica, Phylica), Cape lowlands",
+    "leaf": "fynbos"
+   }
+  ],
+  "shrub.protea": [
+   {
+    "file": "shrub/protea-a.svg",
+    "heightM": 1.4,
+    "ref": "Protea repens (sugarbush), Table Mountain fynbos",
+    "species": "protea",
+    "leaf": "fynbos",
+    "flower": "protea"
+   },
+   {
+    "file": "shrub/protea-b.svg",
+    "heightM": 1.0,
+    "ref": "Protea repens (sugarbush), Table Mountain fynbos",
+    "species": "protea",
+    "leaf": "fynbos",
+    "flower": "protea"
+   }
+  ],
+  "shrub.gorse": [
+   {
+    "file": "shrub/gorse-a.svg",
+    "heightM": 1.5,
+    "ref": "Ulex europaeus (gorse, whin), Holyrood Park",
+    "species": "gorse",
+    "leaf": "gorse",
+    "flower": "gorse"
+   },
+   {
+    "file": "shrub/gorse-b.svg",
+    "heightM": 1.0,
+    "ref": "Ulex europaeus (gorse, whin), Holyrood Park",
+    "species": "gorse",
+    "leaf": "gorse",
+    "flower": "gorse"
+   }
+  ],
+  "shrub.heather": [
+   {
+    "file": "shrub/heather-a.svg",
+    "heightM": 0.5,
+    "ref": "Calluna vulgaris (ling heather), Highland moor",
+    "species": "heather",
+    "leaf": "heather",
+    "flower": "heather"
+   },
+   {
+    "file": "shrub/heather-b.svg",
+    "heightM": 0.4,
+    "ref": "Calluna vulgaris (ling heather), Highland moor",
+    "species": "heather",
+    "leaf": "heather",
+    "flower": "heather"
+   }
+  ],
+  "shrub.sagebrush": [
+   {
+    "file": "shrub/sagebrush-a.svg",
+    "heightM": 1.0,
+    "ref": "Artemisia tridentata (big sagebrush), Owens Valley and the Alabama Hills",
+    "species": "sagebrush",
+    "leaf": "sage"
+   },
+   {
+    "file": "shrub/sagebrush-b.svg",
+    "heightM": 0.7,
+    "ref": "Artemisia tridentata (big sagebrush), Owens Valley and the Alabama Hills",
+    "species": "sagebrush",
+    "leaf": "sage"
+   }
+  ],
+  "shrub.retama": [
+   {
+    "file": "shrub/retama-a.svg",
+    "heightM": 2.0,
+    "ref": "Spartocytisus supranubius (retama del Teide), Las Cañadas",
+    "species": "retama",
+    "leaf": "retama",
+    "flower": "retama"
+   },
+   {
+    "file": "shrub/retama-b.svg",
+    "heightM": 1.3,
+    "ref": "Spartocytisus supranubius (retama del Teide), Las Cañadas",
+    "species": "retama",
+    "leaf": "retama",
+    "flower": "retama"
+   }
+  ],
+  "shrub.everlasting": [
+   {
+    "file": "shrub/everlasting-a.svg",
+    "heightM": 1.0,
+    "ref": "Helichrysum (everlasting), Mackinder and Teleki valleys",
+    "species": "everlasting",
+    "leaf": "silver",
+    "flower": "everlasting"
+   },
+   {
+    "file": "shrub/everlasting-b.svg",
+    "heightM": 0.7,
+    "ref": "Helichrysum, a small cushion between boulders",
+    "species": "everlasting",
+    "leaf": "silver",
+    "flower": "everlasting"
+   }
+  ],
+  "shrub.desert": [
+   {
+    "file": "shrub/desert-a.svg",
+    "heightM": 0.6,
+    "ref": "Desert shrubs of the Sinai granite (Artemisia judaica, Zilla spinosa)",
+    "species": "desert-shrub",
+    "leaf": "sage"
+   },
+   {
+    "file": "shrub/desert-b.svg",
+    "heightM": 0.4,
+    "ref": "Desert shrubs of the Sinai granite (Artemisia judaica, Zilla spinosa)",
+    "species": "desert-shrub",
+    "leaf": "sage"
+   }
+  ],
+  "shrub.coffee": [
+   {
+    "file": "shrub/coffee-a.svg",
+    "heightM": 2.2,
+    "ref": "Coffea arabica, Chagga home gardens on Kilimanjaro's lower slopes",
+    "species": "coffee",
+    "leaf": "coffee",
+    "flower": "coffee"
+   },
+   {
+    "file": "shrub/coffee-b.svg",
+    "heightM": 1.5,
+    "ref": "Coffea arabica, young bush",
+    "species": "coffee",
+    "leaf": "coffee",
+    "flower": "coffee"
+   }
+  ],
+  "plant.tajinaste": [
+   {
+    "file": "plant/tajinaste-a.svg",
+    "heightM": 2.5,
+    "ref": "Echium wildpretii (tajinaste rojo), Teide National Park",
+    "species": "tajinaste",
+    "leaf": "silver",
+    "flower": "tajinaste"
+   },
+   {
+    "file": "plant/tajinaste-b.svg",
+    "heightM": 1.8,
+    "ref": "Echium wildpretii (tajinaste rojo), Teide National Park",
+    "species": "tajinaste",
+    "leaf": "silver",
+    "flower": "tajinaste"
+   }
+  ],
+  "plant.cottongrass": [
+   {
+    "file": "plant/cottongrass-a.svg",
+    "heightM": 0.35,
+    "ref": "Eriophorum scheuchzeri (cotton grass), Riffelsee shore",
+    "species": "cottongrass",
+    "leaf": "sedge",
+    "flower": "cotton"
+   }
+  ],
+  "plant.lupine": [
+   {
+    "file": "plant/lupine-a.svg",
+    "heightM": 0.6,
+    "ref": "Lupinus latifolius (broadleaf lupine), Paradise meadows",
+    "species": "lupine",
+    "leaf": "meadow",
+    "flower": "lupine"
+   }
+  ],
+  "plant.paintbrush": [
+   {
+    "file": "plant/paintbrush-a.svg",
+    "heightM": 0.5,
+    "ref": "Castilleja (scarlet and magenta paintbrush), Mount Rainier",
+    "species": "paintbrush",
+    "leaf": "meadow",
+    "flower": "paintbrush"
+   }
+  ],
+  "plant.wildflowers": [
+   {
+    "file": "plant/wildflowers-a.svg",
+    "heightM": 0.3,
+    "ref": "Craspedia (billy buttons) and Celmisia (snow daisies), Kosciuszko herbfield",
+    "species": "wildflowers",
+    "leaf": "meadow",
+    "flower": "billyButton"
+   },
+   {
+    "file": "plant/wildflowers-b.svg",
+    "heightM": 0.4,
+    "ref": "Alpine meadow flowers (buttercups, arnica), Kazbek and Robson meadows",
+    "species": "wildflowers",
+    "leaf": "meadow",
+    "flower": "meadow"
+   },
+   {
+    "file": "plant/wildflowers-c.svg",
+    "heightM": 0.3,
+    "ref": "Celmisia (snow daisies), Kosciuszko; ox-eye daisies elsewhere",
+    "species": "wildflowers",
+    "leaf": "meadow",
+    "flower": "daisy"
+   }
+  ],
+  "house.japan": [
+   {
+    "file": "house/japan-a.svg",
+    "heightM": 7.5,
+    "ref": "Fujikawaguchiko: two-storey houses with plaster and timber walls under grey kawara-tiled hip and gable roofs"
+   },
+   {
+    "file": "house/japan-b.svg",
+    "heightM": 5.0,
+    "ref": "Fujikawaguchiko: two-storey houses with plaster and timber walls under grey kawara-tiled hip and gable roofs (a single-storey house with an irimoya gable roof)"
+   },
+   {
+    "file": "house/japan-c.svg",
+    "heightM": 7.0,
+    "ref": "Fujikawaguchiko: two-storey houses with plaster and timber walls under grey kawara-tiled hip and gable roofs (a gable end to the street, with a balcony)"
+   }
+  ],
+  "structure.torii": [
+   {
+    "file": "structure/torii-a.svg",
+    "heightM": 6,
+    "ref": "Torii (shrine gate) of a small local Shinto shrine, Kawaguchiko"
+   }
+  ],
+  "house.cape": [
+   {
+    "file": "house/cape-dutch-a.svg",
+    "heightM": 7,
+    "ref": "Cape Dutch homestead: whitewashed walls, thatched roof, a curvilinear holbol gable, green shutters"
+   },
+   {
+    "file": "house/cape-a.svg",
+    "heightM": 5,
+    "ref": "Cape Town suburb: a plastered bungalow under a corrugated roof, with a stoep"
+   },
+   {
+    "file": "house/cape-b.svg",
+    "heightM": 8,
+    "ref": "Cape Town: a two-storey Victorian terrace with a cast-iron veranda (Bo-Kaap and Woodstock)"
+   }
+  ],
+  "house.westcoast": [
+   {
+    "file": "house/westcoast-a.svg",
+    "heightM": 8,
+    "ref": "North Vancouver: a timber-sided West Coast house with a low gable and deep eaves"
+   },
+   {
+    "file": "house/westcoast-b.svg",
+    "heightM": 12,
+    "ref": "North Vancouver waterfront: a low mid-rise with stepped flat roofs"
+   }
+  ],
+  "house.highland": [
+   {
+    "file": "house/highland-a.svg",
+    "heightM": 6,
+    "ref": "West Highland cottage: white harled walls, slate roof, chimneys on both gables (Caol, Corpach)"
+   },
+   {
+    "file": "house/highland-b.svg",
+    "heightM": 8,
+    "ref": "Fort William and Inverlochy: a two-storey harled house with dormers"
+   }
+  ],
+  "house.flatroof": [
+   {
+    "file": "house/mexico-a.svg",
+    "heightM": 6,
+    "ref": "Toluca valley and Tlachichuca: a two-storey flat-roofed block house, painted, with a black water tank (tinaco) and rebar stubs"
+   },
+   {
+    "file": "house/mexico-b.svg",
+    "heightM": 4,
+    "ref": "Metepec and Tlachichuca: a single-storey house with a parapet and a walled yard"
+   }
+  ],
+  "house.andean": [
+   {
+    "file": "house/andean-a.svg",
+    "heightM": 7,
+    "ref": "Quito: a colonial-style house, whitewashed, with a terracotta roof and a painted wooden balcony"
+   },
+   {
+    "file": "house/andean-b.svg",
+    "heightM": 9,
+    "ref": "Quito: a three-storey block with a flat roof and a roof terrace (the hillside barrios)"
+   }
+  ],
+  "house.berber": [
+   {
+    "file": "house/berber-a.svg",
+    "heightM": 8,
+    "ref": "High Atlas village (Aroumd, Imlil): rammed-earth houses with flat roofs, stepped up the slope"
+   },
+   {
+    "file": "house/berber-b.svg",
+    "heightM": 6,
+    "ref": "High Atlas: a smaller earth house with a roof terrace and a parapet"
+   }
+  ],
+  "house.tibetan": [
+   {
+    "file": "house/tibetan-a.svg",
+    "heightM": 6,
+    "ref": "Tingri, Tibet: a whitewashed flat-roofed house with tapering walls, black window surrounds and a dark parapet"
+   },
+   {
+    "file": "house/tibetan-b.svg",
+    "heightM": 5,
+    "ref": "Tingri: a long single-storey farmhouse with a walled yard"
+   }
+  ],
+  "house.tin": [
+   {
+    "file": "house/tin-a.svg",
+    "heightM": 5.5,
+    "ref": "Kundasang, Sabah: a timber house on short stilts under a coloured corrugated roof"
+   },
+   {
+    "file": "house/tin-b.svg",
+    "heightM": 5,
+    "ref": "Toya Bungkah, Lake Batur: a rendered house with a hipped tin roof and red-brick corners (Bali highlands)"
+   },
+   {
+    "file": "house/tin-c.svg",
+    "heightM": 7,
+    "ref": "Doğubayazıt and Gergeti: a two-storey block house under a low metal hip roof"
+   }
+  ],
+  "house.apartment": [
+   {
+    "file": "house/apartment-a.svg",
+    "heightM": 16,
+    "ref": "Doğubayazıt: a five-storey apartment block with balconies and a metal hip roof"
+   },
+   {
+    "file": "house/apartment-b.svg",
+    "heightM": 12,
+    "ref": "Doğubayazıt: a four-storey block, older, flat roof with tanks"
+   }
+  ],
+  "house.lodge": [
+   {
+    "file": "house/lodge-a.svg",
+    "heightM": 7.5,
+    "ref": "Tengboche and Lho: a two-storey stone lodge (teahouse) with a coloured tin roof and painted window frames"
+   },
+   {
+    "file": "house/lodge-b.svg",
+    "heightM": 6.5,
+    "ref": "Khumbu teahouse: stone ground floor, a long dining room with big windows"
+   },
+   {
+    "file": "house/lodge-c.svg",
+    "heightM": 5,
+    "ref": "Manaslu circuit: a single-storey stone house, a stack of firewood under the eaves"
+   }
+  ],
+  "house.chalet": [
+   {
+    "file": "house/chalet-a.svg",
+    "heightM": 9,
+    "ref": "Valais chalet (Zermatt): a stone ground floor, dark larch timber above, a wide low gable with stone slabs",
+    "flower": "geranium"
+   },
+   {
+    "file": "house/chalet-b.svg",
+    "heightM": 7,
+    "ref": "Pucón and the Lake District of Chile: a timber chalet with a steep shingled roof"
+   }
+  ],
+  "house.hut": [
+   {
+    "file": "house/hut-a.svg",
+    "heightM": 12,
+    "ref": "Mountain hut in the style of the Hörnlihütte: rubble-stone storeys, rows of small shuttered windows, a low-pitched roof"
+   },
+   {
+    "file": "house/refuge-a.svg",
+    "heightM": 8,
+    "ref": "Refuge du Lac Blanc: a timber refuge on a stone base, with a sun terrace"
+   }
+  ],
+  "house.station": [
+   {
+    "file": "house/station-a.svg",
+    "heightM": 5,
+    "ref": "McMurdo Station: long, low insulated buildings in painted metal cladding, raised off the scree"
+   },
+   {
+    "file": "house/station-b.svg",
+    "heightM": 7,
+    "ref": "McMurdo Station: long, low insulated buildings in painted metal cladding, raised off the scree"
+   }
+  ],
+  "city.block": [
+   {
+    "file": "city/block-a.svg",
+    "heightM": 45,
+    "ref": "City block: a stepped cluster of mid-rise buildings (Quito's centre-north, Cape Town City Bowl)"
+   },
+   {
+    "file": "city/block-b.svg",
+    "heightM": 28,
+    "ref": "Low city block: four- to eight-storey buildings with roof tanks and stair towers"
+   },
+   {
+    "file": "city/block-c.svg",
+    "heightM": 65,
+    "ref": "Central business district block: offices of different heights"
+   },
+   {
+    "file": "city/block-d.svg",
+    "heightM": 22,
+    "ref": "Low-rise district: three- to six-storey buildings, the edge of town"
+   }
+  ],
+  "city.highrise": [
+   {
+    "file": "city/highrise-a.svg",
+    "heightM": 180,
+    "ref": "Office tower with setbacks and a glass curtain wall (Central, Hong Kong)"
+   },
+   {
+    "file": "city/highrise-b.svg",
+    "heightM": 300,
+    "ref": "Faceted landmark tower with a twin-mast crown (in the spirit of the Bank of China Tower)"
+   },
+   {
+    "file": "city/highrise-c.svg",
+    "heightM": 110,
+    "ref": "Residential and hotel tower with balcony bands (Waikīkī, Kowloon)"
+   },
+   {
+    "file": "city/highrise-d.svg",
+    "heightM": 70,
+    "ref": "Slim apartment tower with a stepped top (Quito's north-centre, Kowloon)"
+   }
+  ],
+  "structure.minaret": [
+   {
+    "file": "structure/minaret-a.svg",
+    "heightM": 30,
+    "ref": "Minaret: a slender shaft with a balcony and a conical cap (Moshi, Doğubayazıt)"
+   }
+  ],
+  "structure.church": [
+   {
+    "file": "structure/church-tower-a.svg",
+    "heightM": 25,
+    "ref": "Church with a bell tower and a pitched nave roof (Moshi's Lutheran and Catholic churches)"
+   },
+   {
+    "file": "structure/gergeti-a.svg",
+    "heightM": 18,
+    "ref": "Gergeti Trinity Church (Tsminda Sameba), 14th c.: a cross-domed stone church with a conical drum roof and a detached bell tower"
+   }
+  ],
+  "structure.chorten": [
+   {
+    "file": "structure/chorten-a.svg",
+    "heightM": 7,
+    "ref": "Chorten (stupa), whitewashed, Tengboche and the Manaslu circuit"
+   },
+   {
+    "file": "structure/chorten-b.svg",
+    "heightM": 4,
+    "ref": "Chorten (stupa), whitewashed, Tengboche and the Manaslu circuit"
+   }
+  ],
+  "structure.darchor": [
+   {
+    "file": "structure/darchor-a.svg",
+    "heightM": 8,
+    "ref": "Darchor: a tall pole wrapped in a vertical prayer-flag banner, on a stone base"
+   }
+  ],
+  "structure.monastery": [
+   {
+    "file": "structure/monastery-a.svg",
+    "heightM": 20,
+    "ref": "St Catherine's Monastery, Sinai: 6th-century granite walls with the basilica's bell tower and the Fatimid mosque's minaret"
+   }
+  ],
+  "structure.crane": [
+   {
+    "file": "structure/crane-a.svg",
+    "heightM": 60,
+    "ref": "Ship-to-shore container crane, Cape Town harbour"
+   }
+  ],
+  "structure.fence": [
+   {
+    "file": "structure/fence-a.svg",
+    "heightM": 1.2,
+    "ref": "Split-rail fence: three rails between posts (a 3 m panel; tile it, sharing end posts)"
+   },
+   {
+    "file": "structure/fence-b.svg",
+    "heightM": 1.2,
+    "ref": "Snake (zig-zag) rail fence, a weathered run of three bays"
+   }
+  ],
+  "boat.sail": [
+   {
+    "file": "boat/sail-a.svg",
+    "heightM": 11,
+    "ref": "Small sloop (cruising yacht), Lake Kawaguchi, Table Bay, Burrard Inlet, Pucón"
+   },
+   {
+    "file": "boat/sail-b.svg",
+    "heightM": 8,
+    "ref": "Dinghy or small day-sailer with one sail, heeling a little"
+   }
+  ],
+  "boat.catamaran": [
+   {
+    "file": "boat/catamaran-a.svg",
+    "heightM": 12,
+    "ref": "Waikīkī beach catamaran (the sailing tour boats off the Royal Hawaiian)"
+   }
+  ],
+  "boat.rowing": [
+   {
+    "file": "boat/rowing-a.svg",
+    "heightM": 1.2,
+    "ref": "Wooden rowing boat (hire boats on Lake Kawaguchi, Lake Batur)"
+   }
+  ],
+  "boat.jukung": [
+   {
+    "file": "boat/jukung-a.svg",
+    "heightM": 1.5,
+    "ref": "Jukung (Balinese outrigger canoe) on Lake Batur"
+   }
+  ],
+  "boat.ship": [
+   {
+    "file": "boat/ship-a.svg",
+    "heightM": 40,
+    "ref": "Bulk carrier or container ship at anchor (Table Bay, Burrard Inlet, Victoria Harbour)"
+   }
+  ],
+  "boat.ferry": [
+   {
+    "file": "boat/ferry-a.svg",
+    "heightM": 10,
+    "ref": "Star Ferry (Victoria Harbour): a green-and-white double-ended ferry"
+   }
+  ],
+  "vehicle.train": [
+   {
+    "file": "vehicle/railcar-a.svg",
+    "heightM": 3.6,
+    "ref": "Gornergrat Bahn railcar (red, articulated), the cog railway above Zermatt; a generic small red train"
+   },
+   {
+    "file": "vehicle/railcar-b.svg",
+    "heightM": 3.6,
+    "ref": "Second car of the red railcar (couple behind railcar-a)"
+   },
+   {
+    "file": "vehicle/loco-a.svg",
+    "heightM": 4.6,
+    "ref": "CN diesel locomotive (red, black and white), Yellowhead mainline below Mount Robson"
+   },
+   {
+    "file": "vehicle/freight-a.svg",
+    "heightM": 4.2,
+    "ref": "Freight car (boxcar / covered hopper) for a long mixed train"
+   }
+  ],
+  "tent.dome": [
+   {
+    "file": "tent/dome-a.svg",
+    "heightM": 1.3,
+    "ref": "Expedition dome tent (two-person), base camps from Everest to Concordia"
+   },
+   {
+    "file": "tent/dome-b.svg",
+    "heightM": 1.5,
+    "ref": "Three-person geodesic tent with a vestibule, guyed down"
+   }
+  ],
+  "tent.tunnel": [
+   {
+    "file": "tent/tunnel-a.svg",
+    "heightM": 1.2,
+    "ref": "Tunnel tent, low and long, pitched end-on to the wind"
+   }
+  ],
+  "tent.mess": [
+   {
+    "file": "tent/mess-a.svg",
+    "heightM": 2.4,
+    "ref": "Mess or kitchen tent at a base camp: a big ridge tent with a rock-weighted skirt"
+   }
+  ],
+  "rock.lava": [
+   {
+    "file": "rock/lava-a.svg",
+    "heightM": 1.5,
+    "ref": "Angular block of dark lava (Teide's Las Cañadas, Batur)"
+   },
+   {
+    "file": "rock/lava-b.svg",
+    "heightM": 0.8,
+    "ref": "Small lava blocks and clinker"
+   }
+  ],
+  "rock.limestone": [
+   {
+    "file": "rock/limestone-a.svg",
+    "heightM": 2.2,
+    "ref": "Grey limestone block with sharp karst edges (Carstensz, Lakes Valley)"
+   }
+  ],
+  "rock.scree": [
+   {
+    "file": "rock/scree-a.svg",
+    "heightM": 0.6,
+    "ref": "A scatter of moraine stones (Khumbu, Concordia, Elbrus)"
+   }
+  ],
+  "rock.snowy": [
+   {
+    "file": "rock/snowy-a.svg",
+    "heightM": 2,
+    "ref": "Boulder with a snow cap (glacier and polar views)"
+   }
+  ],
+  "rock.cairn": [
+   {
+    "file": "rock/cairn-a.svg",
+    "heightM": 1.6,
+    "ref": "Stone cairn (summit and route markers: Kala Patthar, Concordia, Kosciuszko)"
+   },
+   {
+    "file": "rock/cairn-b.svg",
+    "heightM": 2.4,
+    "ref": "Stone cairn (summit and route markers: Kala Patthar, Concordia, Kosciuszko)"
+   },
+   {
+    "file": "rock/cairn-c.svg",
+    "heightM": 0.9,
+    "ref": "Stone cairn (summit and route markers: Kala Patthar, Concordia, Kosciuszko)"
+   }
+  ],
+  "cloth.kite": [
+   {
+    "file": "cloth/kite-a.svg",
+    "heightM": 4.5,
+    "ref": "Kitesurf kite (leading-edge inflatable) over Bloubergstrand; lines run from data-tip to the rider",
+    "anchor": "free"
+   }
+  ],
+  "house.inca": [
+   {
+    "file": "house/inca-a.svg",
+    "heightM": 5,
+    "ref": "Machu Picchu: roofless Inca granite walls with gable ends and trapezoidal niches and doorways"
+   },
+   {
+    "file": "house/inca-b.svg",
+    "heightM": 3.2,
+    "ref": "Machu Picchu: roofless Inca granite walls with gable ends and trapezoidal niches and doorways"
+   }
+  ],
+  "structure.flagpole": [
+   {
+    "file": "structure/flag-pole-a.svg",
+    "heightM": 4.5,
+    "ref": "bamboo prayer-flag pole on a summit cairn, Khumbu"
    }
   ]
  }
