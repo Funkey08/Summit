@@ -8,6 +8,7 @@
   const H = 900;
   const ASSETS = window.__ASSETS;          // name -> svg text
   const PEAKS = window.__PEAKS;            // id -> slim mountain
+  const LAND = window.__SNOWLINES;         // id -> snowline fraction from data/landscapes
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- helpers ----------
@@ -49,24 +50,25 @@
     const box = t.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
     const paths = [...t.matchAll(/<path class="(\w+) (\w+)" d="([^"]+)"([^>]*)\/>/g)].map((m) => ({ mat: m[1], tone: m[2], d: m[3], sw: (m[4].match(/stroke-width="([\d.]+)"/) || [])[1] }));
     const h = Number(t.match(/data-height-m="([\d.]+)"/)[1]);
-    LIB[name] = { box, paths, h, top: t.includes('data-anchor="top"') };
+    const tip = (t.match(/data-tip="([^"]+)"/) || [])[1];
+    LIB[name] = { box, paths, h, top: t.includes('data-anchor="top"'), tip: tip ? tip.split(/[ ,]+/).map(Number) : null };
   }
   const variants = (prefix) => Object.keys(LIB).filter((k) => k.startsWith(prefix));
 
   // ---------- palettes per time (role colours; a theme owns these) ----------
   const TIME = {
     day: { sky: ['#9fc8d8', '#b3d4df', '#c6dfe3', '#d7e7e3'], haze: '#cfe1e2', sun: '#fffaf0', rockLit: null, light: 0, night: 0,
-      M: { foliage: ['#6f8f4e', '#93ad62', '#4f6d3e'], trunk: ['#6b5443', '#7d6552', '#54412f'], leaf: ['#7aa04c', '#9cbd62', '#5a7d3a'], stem: ['#8aa35a', '#9cb468', '#6d8746'],
+      M: { pole: ['#c8b48a', '#d9c69e', '#a08c66'], foliage: ['#6f8f4e', '#93ad62', '#4f6d3e'], trunk: ['#6b5443', '#7d6552', '#54412f'], leaf: ['#7aa04c', '#9cbd62', '#5a7d3a'], stem: ['#8aa35a', '#9cb468', '#6d8746'],
         wall: ['#ece2cf', '#f6eee0', '#c9bca3'], paint: ['#3f7f8a', '#4f939e', '#326870'], roof: ['#a9a39a', '#c4beb3', '#8a847b'], rust: ['#a4674a', '#bb7c58', '#7e4e3a'], opening: ['#4a4038', '#4a4038', '#3a322b'],
         rock: ['#a59a8c', '#c2b8a9', '#82786c'], cloth: ['#3b72b0', '#4a82c0', '#2f5f95'], line: '#00000026' },
       ground: ['#a9a86c', '#9a9a62', '#8c905a', '#b3ac76'], field: ['#b9b071', '#8fa05a', '#c4b27a', '#a0a866'], water: '#79a9ba', ripple: '#b7d6dd', road: '#c9b38c' },
     golden: { sky: ['#e9b07e', '#f1c08e', '#f6d0a0', '#f8dcb2'], haze: '#f1d0ac', sun: '#fff0c8', light: 0.35, night: 0,
-      M: { foliage: ['#7a8a46', '#b3a75a', '#4e5e3c'], trunk: ['#6e4f3a', '#9a6a46', '#4e3a2c'], leaf: ['#8a9a44', '#c0b058', '#5c6c3c'], stem: ['#94984f', '#b9ac5f', '#6c7444'],
+      M: { pole: ['#d4b086', '#ecc896', '#9a7c62'], foliage: ['#7a8a46', '#b3a75a', '#4e5e3c'], trunk: ['#6e4f3a', '#9a6a46', '#4e3a2c'], leaf: ['#8a9a44', '#c0b058', '#5c6c3c'], stem: ['#94984f', '#b9ac5f', '#6c7444'],
         wall: ['#f0d6b2', '#ffe3bd', '#b9a08a'], paint: ['#4c7a78', '#6a8f80', '#35575e'], roof: ['#b49a84', '#e0b58c', '#7e7280'], rust: ['#b86a44', '#d88a5a', '#7e4c40'], opening: ['#4a3a34', '#4a3a34', '#3a2e2a'],
         rock: ['#b39a84', '#e0b897', '#7c6e74'], cloth: ['#4a72a8', '#6a8cb8', '#38578a'], line: '#00000026' },
       ground: ['#b8a066', '#a8925c', '#9a8656', '#c4ac72'], field: ['#c9ad6c', '#a29a58', '#d4b678', '#b2a262'], water: '#9a9aa6', ripple: '#f0c79a', road: '#d6b88c' },
     night: { sky: ['#0f1834', '#142042', '#19284e', '#1f3058'], haze: '#22325a', sun: '#efe8cf', light: 0, night: 1,
-      M: { foliage: ['#22324a', '#2c3e5a', '#18243a'], trunk: ['#1c2436', '#232d42', '#141b2a'], leaf: ['#243652', '#2e4462', '#1a2840'], stem: ['#26364e', '#2e4058', '#1c2a3e'],
+      M: { pole: ['#3a4462', '#46506e', '#2c344c'], foliage: ['#22324a', '#2c3e5a', '#18243a'], trunk: ['#1c2436', '#232d42', '#141b2a'], leaf: ['#243652', '#2e4462', '#1a2840'], stem: ['#26364e', '#2e4058', '#1c2a3e'],
         wall: ['#4a5674', '#58668a', '#36405a'], paint: ['#2c4256', '#324a60', '#223444'], roof: ['#3e4a66', '#4c5a7a', '#2c3650'], rust: ['#43445e', '#525472', '#30314a'], opening: ['#1a2030', '#1a2030', '#141826'],
         rock: ['#3a4460', '#4a5676', '#2a3248'], cloth: ['#2e4470', '#3a5482', '#24365a'], line: '#00000040', glow: '#ffd98a' },
       ground: ['#1f2a42', '#1c263c', '#192236', '#222e48'], field: ['#222e46', '#1e2a40', '#26324c', '#202c44'], water: '#1a2850', ripple: '#3c5590', road: '#2e3a56' },
@@ -103,61 +105,165 @@
     return outer;
   }
 
-  // ---------- the mountain itself (kept simple here; the assets are the subject) ----------
-  function mountain(svg, d, T, sunLeft, nearRock) {
+  // ---------- the mountain: real ridges, a little block shading, a real snow cap ----------
+  // One shaded face behind each real summit of a ridge: bounded by the ridge
+  // down to the next col and a spine falling from the summit, away from the sun.
+  function faces(ridge, away, seed, minProm, bottom) {
+    const pts = rdp(ridge.map((y, j) => [j * 4, y]), 4);
+    const out = [];
+    const r = rng(seed);
+    for (let i = 1; i < pts.length - 1; i++) {
+      if (!(pts[i][1] < pts[i - 1][1] && pts[i][1] < pts[i + 1][1])) continue;
+      let l = i; while (l > 0 && pts[l - 1][1] >= pts[l][1]) l--;
+      let k = i; while (k < pts.length - 1 && pts[k + 1][1] >= pts[k][1]) k++;
+      if (Math.min(pts[l][1], pts[k][1]) - pts[i][1] < minProm) continue;
+      const edge = [pts[i]];
+      let j = i;
+      while (j + away >= 0 && j + away < pts.length && pts[j + away][1] >= pts[j][1]) { j += away; edge.push(pts[j]); }
+      const [px, py] = pts[i];
+      const depth = Math.max(60, bottom - py);
+      const spine = [[px, py]];
+      let x = px;
+      for (let y = py + 20; y < bottom + 30; y += 22) { x += away * (2.5 + r() * 4) * (depth / 420) + (r() - 0.5) * 5; spine.push([x, y]); }
+      const last = edge[edge.length - 1];
+      const valley = [last[0] + away * (bottom - last[1]) * 0.55, bottom + 40];
+      out.push(poly([...edge, valley, ...spine.slice().reverse()]));
+    }
+    return out;
+  }
+
+  // snow from the landscape's snowline fraction: an irregular lower edge with
+  // streaks down the gullies, never a band of constant depth
+  function snowCap(ridge, summitY, base, frac, seed) {
+    if (!frac) return [];
+    const r = rng(seed);
+    const line = summitY + frac * (base - summitY);
+    const ph = [r() * 6, r() * 6];
+    const streaks = [];
+    for (let n = 0; n < 5; n++) streaks.push({ j: r() * 400, w: 2 + r() * 5, len: (18 + r() * 60) * frac / 0.25 });
+    const edge = [];
+    for (let j = 0; j < 401; j++) {
+      let e = line + 12 * Math.sin(j / 23 + ph[0]) + 5 * Math.sin(j / 7.7 + ph[1]);
+      for (const st of streaks) { const u = Math.abs(j - st.j) / st.w; if (u < 1) e += st.len * (1 - u * u); }
+      edge.push(e);
+    }
+    const shapes = [];
+    let run = null;
+    for (let j = 0; j <= 401; j++) {
+      const on = j < 401 && edge[j] > ridge[j] + 4;
+      if (on) { if (!run) run = []; run.push(j); }
+      else if (run) {
+        if (run.length > 2) shapes.push(poly([...rdp(run.map((q) => [q * 4, ridge[q] - 2]), 1), ...rdp(run.map((q) => [q * 4, edge[q]]).reverse(), 1.4)]));
+        run = null;
+      }
+    }
+    return shapes;
+  }
+
+  function mountain(svg, d, T, sunLeft, opts) {
+    opts = opts || {};
     const hz = d.hz;
     const tones = [T.sky[0], mix(T.sky[0], T.sky[1], 0.5), T.sky[1], mix(T.sky[1], T.sky[2], 0.5), T.sky[2], mix(T.sky[2], T.sky[3], 0.5), T.sky[3]];
     const top = hz - 470; const cuts = [0, 0.34, 0.52, 0.66, 0.77, 0.86, 0.93];
     tones.forEach((c, i) => el('rect', { x: 0, y: i ? (top + (hz - top) * cuts[i]).toFixed(1) : 0, width: W, height: H, fill: c }, svg));
-    if (T.night) { const r = rng(9); for (let i = 0; i < 90; i++) el('circle', { cx: r() * W, cy: r() * (hz - 280), r: 0.7 + r() * 1.2, fill: '#e8ecff', opacity: 0.35 + r() * 0.6 }, svg); }
-    const rock = T.night ? ['#2c3858', '#1e2742'] : T.light ? ['#b89482', '#6e6680'] : ['#8a8f99', '#626774'];
-    for (let i = 0; i < d.peak; i++) el('path', { d: poly([[0, H], ...rdp(d.ridges[i].map((y, j) => [j * 4, y]), 3), [W, H]]), fill: mix(T.sky[3], rock[1], 0.25 + 0.2 * i / Math.max(1, d.peak - 1)) }, svg);
-    const hero = rdp(d.ridges[d.peak].map((y, j) => [j * 4, y]), 1.1);
+    // sun or moon on the lit side
+    const sun = { x: sunLeft ? 300 : 1300, y: T.night ? 140 : T.light ? hz - 230 : 130, low: !!T.light, night: !!T.night };
+    if (T.night) {
+      const r = rng(9); for (let i = 0; i < 90; i++) el('circle', { cx: r() * W, cy: r() * (hz - 280), r: 0.7 + r() * 1.2, fill: '#e8ecff', opacity: 0.35 + r() * 0.6 }, svg);
+      el('circle', { cx: sun.x, cy: sun.y, r: 26, fill: T.sun }, svg); el('circle', { cx: sun.x + 11, cy: sun.y - 7, r: 23, fill: T.sky[0] }, svg);
+    } else if (T.light) {
+      el('circle', { cx: sun.x, cy: sun.y, r: 92, fill: mix(T.sky[3], T.sun, 0.45) }, svg); el('circle', { cx: sun.x, cy: sun.y, r: 56, fill: T.sun }, svg);
+    } else el('circle', { cx: sun.x, cy: sun.y, r: 26, fill: T.sun }, svg);
+
+    const rock = T.night ? ['#2c3858', '#1e2742', '#253050'] : T.light ? ['#c09a84', '#6e6680', '#957f84'] : ['#8d929c', '#626774', '#777c88'];
+    const away = sunLeft ? 1 : -1;
+    const base = d.water != null ? d.water : H;
+    for (let i = 0; i < d.peak; i++) {
+      const t = 0.22 + 0.2 * i / Math.max(1, d.peak - 1);
+      const P = poly([[0, H], ...rdp(d.ridges[i].map((y, j) => [j * 4, y]), 3), [W, H]]);
+      el('path', { d: P, fill: mix(T.sky[3], rock[0], t) }, svg);
+      const id = 'far' + i + svg.id; const cp = el('clipPath', { id }, svg); el('path', { d: P }, cp);
+      const g = el('g', { 'clip-path': `url(#${id})` }, svg);
+      for (const f of faces(d.ridges[i], away, 31 + i, 28, base)) el('path', { d: f, fill: mix(T.sky[3], rock[1], t) }, g);
+    }
+    const heroR = d.ridges[d.peak];
+    const hero = rdp(heroR.map((y, j) => [j * 4, y]), 1.1);
     const heroD = poly([[0, H], ...hero, [W, H]]);
     el('path', { d: heroD, fill: rock[0] }, svg);
-    const cp = el('clipPath', { id: 'hero' + svg.id }, svg); el('path', { d: heroD }, cp);
-    const g = el('g', { 'clip-path': `url(#hero${svg.id})` }, svg);
-    const [sx, sy] = d.summit; const away = sunLeft ? 1 : -1;
-    const spine = [[sx, sy]]; const r = rng(5); let x = sx;
-    for (let y = sy + 24; y < H + 30; y += 24) { x += away * (4 + r() * 5) + (r() - 0.5) * 6; spine.push([x, y]); }
-    el('path', { d: poly([...spine, [away > 0 ? W + 20 : -20, H + 30], [away > 0 ? W + 20 : -20, sy - 10]]), fill: rock[1] }, g);
-    if (d.snow) {
-      const runs = []; let cur = null;
-      d.snow.forEach((v, j) => { if (v >= 0 && v > d.ridges[d.peak][j] + 0.5) { if (!cur) { cur = []; runs.push(cur); } cur.push(j); } else cur = null; });
-      const snow = T.night ? ['#aebde0', '#7083b4'] : T.light ? ['#ffe6cc', '#b7a6c2'] : ['#fbfaf5', '#c3d4e3'];
-      for (const run of runs) {
-        if (run.length < 3) continue;
-        const topE = run.map((j) => [j * 4, d.ridges[d.peak][j] - 2]);
-        const low = run.map((j, i) => { let s = 0; let n = 0; for (let q = -3; q <= 3; q++) { s += d.snow[run[Math.max(0, Math.min(run.length - 1, i + q))]]; n++; } return [j * 4, s / n]; });
-        el('path', { d: poly([...rdp(topE, 1), ...rdp(low.reverse(), 2.6)]), fill: snow[0] }, g);
-      }
-    }
+    const hid = 'hero' + svg.id; const cp = el('clipPath', { id: hid }, svg); el('path', { d: heroD }, cp);
+    const g = el('g', { 'clip-path': `url(#${hid})` }, svg);
+    const minor = faces(heroR, away, 77, 12, base);
+    const major = faces(heroR, away, 5, 40, base);
+    for (const f of minor) el('path', { d: f, fill: rock[2] }, g);   // a few small mid-tone facets
+    for (const f of major) el('path', { d: f, fill: rock[1] }, g);   // one shaded face per real summit
+    const sid = 'shd' + svg.id; const scp = el('clipPath', { id: sid }, svg); for (const f of major) el('path', { d: f }, scp);
+    const snowCol = T.night ? ['#b6c5e6', '#7f91c0'] : T.light ? ['#ffe2c6', '#b4a3c0'] : ['#fbfaf5', '#c3d4e3'];
+    const snow = snowCap(heroR, d.summit[1], base, opts.snowline, 41);
+    for (const sh of snow) { el('path', { d: sh, fill: snowCol[0] }, g); el('path', { d: sh, fill: snowCol[1], 'clip-path': `url(#${sid})` }, g); }
     for (let i = d.peak + 1; i < d.ridges.length; i++) {
       const pts = rdp(d.ridges[i].map((y, j) => [j * 4, y]), 2);
-      el('path', { d: poly([[0, H], ...pts, [W, H]]), fill: nearRock ? mix(rock[1], '#000000', 0.06) : mix(rock[1], T.ground[2], 0.55) }, svg);
-      if (nearRock) {
-        const snow = T.night ? '#8ea0c8' : T.light ? '#f2d4c0' : '#eef2f4';
-        const low = Math.max(...d.ridges[i]);
-        const cap = []; for (let j = 0; j < 401; j += 2) { const y = d.ridges[i][j]; const patch = Math.max(0, 0.55 + 0.5 * Math.sin(j / 7.3 + 1) + 0.3 * Math.sin(j / 2.9)); cap.push([j * 4, y + Math.max(0, (low - y) * 0.34 - 6) * Math.min(1.2, patch)]); }
-        el('path', { d: poly([...pts, ...rdp(cap, 2).reverse()]), fill: snow }, svg);
+      const P = poly([[0, H], ...pts, [W, H]]);
+      el('path', { d: P, fill: opts.nearRock ? mix(rock[0], '#000000', 0.12) : mix(rock[1], T.ground[2], 0.55) }, svg);
+      if (opts.nearRock) {
+        const id = 'near' + i + svg.id; const ncp = el('clipPath', { id }, svg); el('path', { d: P }, ncp);
+        const ng = el('g', { 'clip-path': `url(#${id})` }, svg);
+        const nf = faces(d.ridges[i], away, 13, 30, H);
+        for (const f of nf) el('path', { d: f, fill: mix(rock[1], '#000000', 0.12) }, ng);
+        const nid = 'nsh' + i + svg.id; const ns = el('clipPath', { id: nid }, svg); for (const f of nf) el('path', { d: f }, ns);
+        for (const sh of snowCap(d.ridges[i], Math.min(...d.ridges[i]), H, opts.nearSnow || 0.3, 57)) { el('path', { d: sh, fill: snowCol[0] }, ng); el('path', { d: sh, fill: snowCol[1], 'clip-path': `url(#${nid})` }, ng); }
       }
     }
+    return { sun, heroD, major, minor, snow, rock, snowCol, summitY: d.summit[1] };
+  }
+
+  // the mountain and the sky mirrored in still water, with the sun's or moon's glitter path
+  function reflect(svg, M, T, wy) {
+    const id = 'water' + svg.id; const cp = el('clipPath', { id }, svg); el('rect', { x: 0, y: wy, width: W, height: H - wy }, cp);
+    const g = el('g', { 'clip-path': `url(#${id})` }, svg);
+    const fit = Math.min(1, ((H - wy) * 0.92) / Math.max(1, wy - M.summitY));
+    const m = el('g', { transform: `translate(0,${wy}) scale(1,${-fit}) translate(0,${-wy})` }, g);
+    g.dataset.fit = fit.toFixed(2);
+    const k = 0.34;   // water tints the reflection
+    el('path', { d: M.heroD, fill: mix(M.rock[0], T.water, k) }, m);
+    const hid = 'rh' + svg.id; const hcp = el('clipPath', { id: hid }, svg); el('path', { d: M.heroD }, hcp);
+    const mg = el('g', { 'clip-path': `url(#${hid})` }, m);
+    for (const f of M.minor) el('path', { d: f, fill: mix(M.rock[2], T.water, k) }, mg);
+    for (const f of M.major) el('path', { d: f, fill: mix(M.rock[1], T.water, k) }, mg);
+    for (const sh of M.snow) el('path', { d: sh, fill: mix(M.snowCol[0], T.water, k + 0.08) }, mg);
+    // wind lines break the mirror, closer together near the far shore
+    const r = rng(23);
+    for (let i = 0; i < 9; i++) {
+      const y = wy + 10 + i * i * 2.6 + r() * 3;
+      for (let x = -40 + r() * 200; x < W; x += 260 + r() * 240) el('rect', { x: x.toFixed(0), y: y.toFixed(1), width: (90 + r() * 200).toFixed(0), height: 2 + i * 0.3, rx: 1, fill: T.water, opacity: 0.85 }, g);
+    }
+    // glitter: long and bright under a low sun or the moon, a soft sheen under a high sun
+    const S = M.sun;
+    const col = S.night ? '#c9d3f2' : mix(T.sun, '#ffffff', 0.2);
+    const reach = S.night ? 0.8 : S.low ? 1 : 0.35;
+    for (let i = 0; i < 26 * reach; i++) {
+      const t = i / 26;
+      const y = wy + 4 + (H - wy) * t * t * 1.05;
+      const w = (10 + 140 * t) * (S.low ? 1 : 0.6) * (0.5 + r());
+      el('rect', { x: (S.x - w / 2 + (r() - 0.5) * 30 * t).toFixed(1), y: y.toFixed(1), width: w.toFixed(1), height: (1.2 + 2.5 * t).toFixed(1), rx: 1, fill: col, opacity: (S.night ? 0.6 : S.low ? 1 : 0.55) * (1 - 0.4 * t) }, g);
+    }
+    return g;
   }
 
   // ---------- vignette 1: Lake Kawaguchi shore ----------
   function kawaguchi(svg, T, seed) {
     const d = PEAKS.fuji;
-    mountain(svg, d, T, true);
+    const M = mountain(svg, d, T, true, { snowline: LAND.fuji });
     const wy = d.water || 760;
     el('rect', { x: 0, y: wy, width: W, height: H - wy, fill: T.water }, svg);
+    const wg = reflect(svg, M, T, wy);
     // far shore: a soft band of broadleaf forest, drawn as one lumpy silhouette with a few crowns standing out
     const r = rng(seed);
     const far = []; for (let x = -20; x <= W + 20; x += 26) far.push([x, wy - 10 - 8 * Math.sin(x / 180) - r() * 7]);
-    el('path', { d: smooth([[-20, wy + 2], ...far, [W + 20, wy + 2]], false) + `L${W + 20},${wy + 2}L-20,${wy + 2}Z`, fill: mix(T.M.foliage[2], T.haze, 0.45) }, svg);
+    const farD = smooth([[-20, wy + 2], ...far, [W + 20, wy + 2]], false) + `L${W + 20},${wy + 2}L-20,${wy + 2}Z`;
+    el('path', { d: farD, fill: mix(T.M.foliage[2], T.haze, 0.45) }, svg);
+    el('path', { d: farD, fill: mix(mix(T.M.foliage[2], T.haze, 0.45), T.water, 0.4), transform: `translate(0,${wy}) scale(1,${-Number(wg.dataset.fit)}) translate(0,${-wy})` }, wg);
     const farG = el('g', {}, svg);
     for (let i = 0; i < 26; i++) { const x = r() * W; put(farG, variants('tree/broadleaf')[i % 3], x, wy + 1, 0.85 + r() * 0.5, { T, haze: 0.42 }); }
-    // ripples under the mountain
-    for (let i = 0; i < 6; i++) { const y = wy + 26 + i * (8 + i * 3); const w = 140 - i * 10 + r() * 40; el('rect', { x: d.summit[0] - w / 2 + (i % 2 ? 14 : -14), y, width: w, height: 2.5, rx: 1.2, fill: T.ripple, opacity: 0.8 }, svg); }
     // near shore: grassy bank with a clump of broadleaf trees on the left and a lone tree on the right
     const bank = [[-20, 812], [140, 806], [300, 818], [460, 838], [620, 860], [800, 872], [1000, 868], [1200, 852], [1380, 836], [1620, 828]];
     el('path', { d: smooth(bank, false) + `L${W + 20},${H + 10}L-20,${H + 10}Z`, fill: T.ground[1] }, svg);
@@ -173,7 +279,7 @@
   // ---------- vignette 2: Kilimanjaro above the Moshi foothills ----------
   function moshi(svg, T, seed) {
     const d = PEAKS.kilimanjaro;
-    mountain(svg, d, T, true);
+    mountain(svg, d, T, true, { snowline: LAND.kilimanjaro });
     const r = rng(seed);
     // the plain as depth: d=0 at the far edge (y0), d=1 at the bottom of the frame
     const y0 = 690; const y1 = H + 40;
@@ -226,7 +332,7 @@
   const flagLines = [];
   function everest(svg, T, seed) {
     const d = PEAKS.everest;
-    mountain(svg, d, T, false, true);
+    mountain(svg, d, T, false, { snowline: LAND.everest, nearRock: true, nearSnow: 0.3 });
     const r = rng(seed);
     // the rocky top of Kala Patthar in front
     const crest = [[-20, 790], [140, 760], [260, 742], [330, 738], [420, 752], [600, 790], [820, 820], [1100, 840], [1400, 846], [1620, 840]];
@@ -236,10 +342,18 @@
     // the summit cairn: stacked boulders of decreasing size, slightly off-axis
     let cy = 786; const cx = 300;
     for (const [s, off] of [[46, 0], [36, 10], [29, -8], [22, 5], [16, -3]]) { items.push({ name: 'rock/boulder-' + (s > 30 ? 'b' : 'a'), x: cx + off, y: cy, s, top: true }); cy -= s * (s > 30 ? 0.95 : 1.4); }
-    items.sort((a, b) => a.y - b.y).forEach((it) => put(svg, it.name, it.x, it.y, it.s, { T }));
-    // three strings of lungta from the cairn: catenaries to off-frame anchors
+    // a bamboo pole on the crest carries the far end of one string
+    const poleX = 1060; const poleY = crestAt(crest, poleX) + 4; const poleS = 42;
+    items.push({ name: 'structure/flag-pole-a', x: poleX, y: poleY, s: poleS, rot: 4 });
+    items.push({ name: 'rock/boulder-b', x: poleX - 6, y: poleY + 6, s: 8 }); items.push({ name: 'rock/boulder-a', x: poleX + 12, y: poleY + 8, s: 6 });
+    items.sort((a, b) => a.y - b.y).forEach((it) => put(svg, it.name, it.x, it.y, it.s, { T, rot: it.rot }));
+    const poleTop = tipOf('structure/flag-pole-a', poleX, poleY, poleS, 4);
+    const anchors = [[cx, cy + 8], [cx + 6, cy + 6], [cx - 4, cy + 10], poleTop];
+    // three strings of lungta from the cairn: to off-frame anchors and to the pole
     const g = el('g', { class: 'flags' }, svg);
-    const strings = [[cx, cy + 8, -40, 560, 60], [cx + 6, cy + 6, 1010, 760, 90], [cx - 4, cy + 10, 60, 960, 40]];
+    const strings = [[cx, cy + 8, -40, 560, 60], [cx + 6, cy + 6, poleTop[0], poleTop[1], 70], [cx - 4, cy + 10, 60, 960, 40]];
+    const supported = (x, y) => x < 0 || x > W || y > H || anchors.some(([ax, ay]) => Math.hypot(ax - x, ay - y) < 3);
+    unsupported += strings.filter(([x1, y1, x2, y2]) => !supported(x1, y1) || !supported(x2, y2)).length;
     strings.forEach(([x1, y1, x2, y2, sag], si) => flagLines.push({ g: el('g', {}, g), x1, y1, x2, y2, sag, seed: seed + si * 17, T, n: Math.round(Math.hypot(x2 - x1, y2 - y1) / 46) }));
   }
   function drawFlags(time) {
@@ -264,10 +378,20 @@
     }
   }
 
+  function crestAt(pts, x) { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const t = (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t; } return pts[pts.length - 1][1]; }
+  // top point of a placed asset (its viewBox top centre, after scale and rotation)
+  function tipOf(name, x, y, s, rot) {
+    const a = LIB[name]; const unitH = -a.box[1] - 2; const k = (a.h * s) / unitH;
+    const tx = (a.tip ? a.tip[0] : 0) * k; const ty = (a.tip ? a.tip[1] : a.box[1] + 2) * k;
+    const c = Math.cos(rot * Math.PI / 180); const sn = Math.sin(rot * Math.PI / 180);
+    return [x + tx * c - ty * sn, y + tx * sn + ty * c];
+  }
+  let unsupported = 0;
+
   // ---------- board ----------
   const state = { time: 'day' };
   function render() {
-    flagLines.length = 0;
+    flagLines.length = 0; unsupported = 0;
     document.querySelectorAll('svg.scene').forEach((svg) => {
       svg.textContent = '';
       const T = TIME[state.time];
@@ -284,5 +408,5 @@
   if (q.get('time')) state.time = q.get('time');
   render();
   if (!REDUCED && !q.has('static')) { const t0 = performance.now(); const tick = (now) => { drawFlags((now - t0) / 1000); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
-  window.__assets = { scenes: document.querySelectorAll('svg.scene path').length > 100, assets: Object.keys(LIB).length };
+  window.__assets = { scenes: document.querySelectorAll('svg.scene path').length > 100, assets: Object.keys(LIB).length, unsupportedStrings: unsupported };
 })();

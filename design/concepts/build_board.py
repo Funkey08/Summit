@@ -125,5 +125,10 @@ for _p in sorted(_glob.glob(os.path.join(ROOT, "assets", "scenery", "*", "*.svg"
     _assets[os.path.relpath(_p, os.path.join(ROOT, "assets", "scenery"))[:-4]] = open(_p).read()
 av = swap(av, "/*ASSETS*/null", json.dumps(_assets))
 av = swap(av, "/*PEAKS*/null", json.dumps({k: all_data[k] for k in ["fuji", "kilimanjaro", "everest"]}, separators=(",", ":")))
+_snow = {}
+for _k in ["fuji", "kilimanjaro", "everest"]:
+    with open(os.path.join(ROOT, "extension", "data", "landscapes", _k + ".json")) as _f:
+        _snow[_k] = json.load(_f).get("snowline", 0)
+av = swap(av, "/*SNOW*/null", json.dumps(_snow))
 av = swap(av, "/*PART*/", read("assets-v1.part.js"))
 write("assets-v1.html", av)
