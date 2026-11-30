@@ -1,0 +1,78 @@
+{
+ "note": "From the south-west slope of Jebel ed-Deir, near the hermitage of Saints Galakteon and Episteme: Jebel Musa's granite opposite with the Camel Path climbing its flank, bare rock and a few desert shrubs in front, and on the night climb the pilgrims' torches all the way up to the summit. St Catherine's Monastery lies in the valley below, under the bottom of the frame.",
+ "near": "desert",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "scatter",
+   "kind": "shrub",
+   "from": 620,
+   "to": 1580,
+   "y": [
+    760,
+    850
+   ],
+   "count": 10,
+   "size": [
+    5,
+    9
+   ]
+  },
+  {
+   "type": "headlamps",
+   "every": 2
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 872,
+   "amp": 9,
+   "edges": 24,
+   "material": "soil"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "soil",
+   "at": [
+    [
+     130,
+     890,
+     28
+    ],
+    [
+     260,
+     880,
+     12
+    ],
+    [
+     1360,
+     886,
+     30
+    ],
+    [
+     1490,
+     874,
+     16
+    ]
+   ]
+  },
+  {
+   "type": "scatter",
+   "front": true,
+   "kind": "shrub",
+   "from": 380,
+   "to": 1260,
+   "y": [
+    872,
+    896
+   ],
+   "count": 6,
+   "size": [
+    8,
+    14
+   ]
+  }
+ ]
+}

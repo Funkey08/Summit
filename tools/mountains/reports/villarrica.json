@@ -1,0 +1,95 @@
+{
+ "id": "villarrica",
+ "name": "Volcán Villarrica",
+ "notes": [
+  "camp Centro de Ski Pucón: 0 m from route",
+  "camp La Capilla: 31 m from route",
+  "camp El Tubo: placed where the route first reaches 2400 m",
+  "camp La Colada: placed where the route first reaches 2600 m"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 2856.5996403713957,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": -11.9,
+  "sigma_m": 90.0
+ },
+ "summit_data": 2847.983536434389,
+ "view_ground": 213.0,
+ "snow_columns": 106,
+ "water": "lake at 213 m, far shore 0.37 km",
+ "route_notes": [
+  "parking snapped 0 m",
+  "capilla snapped 31 m",
+  "rim snapped 0 m"
+ ],
+ "trail_km": 4.610786379676703,
+ "trail_points": 121,
+ "visible_fraction": 0.896100778246948,
+ "in_frame_fraction": 1.0000000000000002,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000002,
+ "file_kb": 16.0244140625,
+ "summit_xy": [
+  800.0,
+  285.0
+ ],
+ "peak_ridge_min": 282.9,
+ "projection": {
+  "azimuth": 167.18,
+  "fov": 44.0,
+  "pxPerDegX": 36.364,
+  "pxPerDegY": 42.079,
+  "horizonY": 665
+ },
+ "exaggeration": 1.157159934509957,
+ "view": "La Poza, Pucón",
+ "distance_km": 16.45023657652047,
+ "elevation": 2847,
+ "start_elevation": 1400,
+ "trail_start_elevation": 1428,
+ "camps": [
+  {
+   "name": "Centro de Ski Pucón",
+   "elevation": 1400,
+   "t": 0.0
+  },
+  {
+   "name": "La Capilla",
+   "elevation": 2000,
+   "t": 0.4854
+  },
+  {
+   "name": "El Tubo",
+   "elevation": 2400,
+   "t": 0.7279
+  },
+  {
+   "name": "La Colada",
+   "elevation": 2600,
+   "t": 0.8528
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   6.02
+  ],
+  [
+   1.0,
+   10.52
+  ]
+ ],
+ "seconds": 18.774466037750244,
+ "trail_sources": [
+  "OpenStreetMap paths from the Centro de Ski Pucón car park past La Capilla to the crater rim (the single authorised CONAF route on the north face)",
+  "Stops and heights from the Sol y Nieve Pucón route profile: base 1,400 m, La Capilla 2,000 m, El Tubo 2,400 m, La Colada 2,600 m, crater 2,847 m; El Tubo and La Colada placed where the route reaches those heights",
+  "Times: Sol y Nieve Pucón (leave Pucón 7:00, 4-5 h up from the base)"
+ ],
+ "dem_note": "GLO-30 puts the crater rim at 2,857 m, 10 m above the surveyed 2,847 m (the active crater's rim changes with eruptions); the summit is lowered to the surveyed height."
+}

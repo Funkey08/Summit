@@ -1,0 +1,123 @@
+{
+ "id": "ama-dablam",
+ "name": "Ama Dablam",
+ "notes": [
+  "camp Ama Dablam Base Camp: 0 m from route",
+  "camp Yak Camp: 1 m from route",
+  "camp Camp 1: 6 m from route",
+  "camp Camp 2: 1 m from route",
+  "camp Camp 3: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 6661.212934245523,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 150.8,
+  "sigma_m": 90.0
+ },
+ "summit_data": 6812.0,
+ "view_ground": 3854.6176739335333,
+ "snow_columns": 25,
+ "route_notes": [
+  "bc snapped 0 m",
+  "yak snapped 1 m",
+  "c1 snapped 6 m",
+  "c2 snapped 1 m",
+  "c3 snapped 0 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 7.608120567648838,
+ "trail_points": 147,
+ "visible_fraction": 0.26306445403631395,
+ "in_frame_fraction": 1.0000000000000004,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000004,
+ "file_kb": 16.8271484375,
+ "summit_xy": [
+  760.0000000000003,
+  235.0
+ ],
+ "peak_ridge_min": 234.8,
+ "projection": {
+  "azimuth": 74.51,
+  "fov": 58.0,
+  "pxPerDegX": 27.586,
+  "pxPerDegY": 27.999,
+  "horizonY": 700
+ },
+ "exaggeration": 1.0149477316626219,
+ "view": "Tengboche",
+ "distance_km": 9.886206878389377,
+ "elevation": 6812,
+ "start_elevation": 4600,
+ "trail_start_elevation": 4575,
+ "camps": [
+  {
+   "name": "Ama Dablam Base Camp",
+   "elevation": 4600,
+   "t": 0.0
+  },
+  {
+   "name": "Yak Camp",
+   "elevation": 5030,
+   "t": 0.3786
+  },
+  {
+   "name": "Camp 1",
+   "elevation": 5800,
+   "t": 0.7321
+  },
+  {
+   "name": "Camp 2",
+   "elevation": 6000,
+   "t": 0.8125
+  },
+  {
+   "name": "Camp 3",
+   "elevation": 6300,
+   "t": 0.9
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   7.31
+  ],
+  [
+   0.7321,
+   13.31
+  ],
+  [
+   0.7331,
+   32.31
+  ],
+  [
+   0.8125,
+   35.81
+  ],
+  [
+   0.8135,
+   50.31
+  ],
+  [
+   0.9,
+   53.81
+  ],
+  [
+   1.0,
+   57.81
+  ]
+ ],
+ "seconds": 1.694178819656372,
+ "trail_sources": [
+  "OpenStreetMap paths: Southwest Ridge Route (ways 457217876, 1481557400, 1456531349) from Ama Dablam Base Camp past Yak Camp and Camps 1 to 3 to the summit",
+  "Camp positions: OpenStreetMap; heights: base camp 4,600 m (OpenStreetMap, SummitPost), Camp 1 5,800 m and Camp 2 6,000 m (Wikipedia, treknepalhimalayas.com), Camp 3 6,300 m (nepaltrekkingtour.com); Yak Camp height from the DEM",
+  "Times: SummitPost SW Ridge route guide (base camp to Camp 1 4-8 h, Camp 1 to Camp 2 2-5 h), treknepalhimalayas.com (leave Camp 2 about 02:00, summit 6-8 h later)"
+ ],
+ "dem_note": ""
+}

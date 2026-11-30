@@ -1,0 +1,40 @@
+{
+ "note": "From Sangumburi crater park in autumn: Hallasan's broad shield rising behind the woods of the eastern mid-slopes, Japanese cedar and broadleaf trees on the near ridge, and the silver-grass field in front.",
+ "near": "leafDark",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "near",
+   "kind": ["cedar", "round", "round", "cedar"],
+   "size": [7, 12],
+   "rows": 2,
+   "under": "leafDark",
+   "depth": 28,
+   "haze": 0.04
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 846,
+   "amp": 8,
+   "material": "tussock"
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [58, 906, 236, "cedar"],
+    [134, 902, 150, "cedar"]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "tussock",
+   "count": 64,
+   "h": 44
+  }
+ ]
+}

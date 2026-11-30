@@ -1,0 +1,93 @@
+{
+ "note": "From Hut Point Ridge above Discovery Hut, late December: the dark volcanic scree of the ridge in front, McMurdo Station's long, low painted buildings along the foot of Observation Hill (Main Street runs straight away from the viewer, so the town is split around it), and the flat McMurdo Ice Shelf on the horizon.",
+ "near": "cinder",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "town",
+   "style": "lodge",
+   "from": 200,
+   "to": 335,
+   "seed": 3,
+   "haze": 0.05,
+   "rows": [
+    {
+     "y": 712,
+     "h": [
+      14,
+      20
+     ],
+     "density": 0.7,
+     "wide": 2.2,
+     "gap": 14
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "lodge",
+   "from": 440,
+   "to": 1300,
+   "seed": 11,
+   "haze": 0.03,
+   "rows": [
+    {
+     "y": 728,
+     "h": [
+      14,
+      20
+     ],
+     "density": 0.6,
+     "wide": 2.8,
+     "gap": 18
+    },
+    {
+     "y": 764,
+     "h": [
+      20,
+      30
+     ],
+     "density": 0.55,
+     "wide": 2.6,
+     "gap": 26
+    }
+   ]
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 864,
+   "amp": 10,
+   "edges": 24,
+   "material": "cinder"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "cinder",
+   "at": [
+    [
+     110,
+     886,
+     26
+    ],
+    [
+     236,
+     878,
+     12
+    ],
+    [
+     1420,
+     882,
+     30
+    ],
+    [
+     1530,
+     872,
+     16
+    ]
+   ]
+  }
+ ]
+}

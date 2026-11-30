@@ -1,0 +1,48 @@
+{
+ "note": "From the Lakes Valley (about 4,240 m) below the north face: the bare grey limestone wall and scree of Carstensz with its jagged ridge, the tussock-grass valley floor with limestone boulders, no trees at this height. The near band repaints the valley floor over the rock band.",
+ "near": "moor",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "band",
+   "layer": "hero",
+   "below": 910,
+   "amp": 0,
+   "material": "rock",
+   "haze": 0.06
+  },
+  {
+   "type": "band",
+   "layer": "near",
+   "below": 910,
+   "amp": 0,
+   "material": "moor"
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 852,
+   "amp": 9,
+   "material": "tussock"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [150, 884, 30],
+    [270, 876, 13],
+    [1330, 880, 24],
+    [1468, 870, 36]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "tussock",
+   "count": 40,
+   "h": 30
+  }
+ ]
+}

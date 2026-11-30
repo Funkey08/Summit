@@ -1,0 +1,42 @@
+{
+ "note": "From the north shore of Reflection Pond beside the park road at Wonder Lake: the kettle pond mirroring Denali, the spruce taiga and tundra of the McKinley River lowlands, and the snow-covered north side of the massif behind the foothills.",
+ "near": "alpine",
+ "snowline": 0.6,
+ "features": [
+  {
+   "type": "scatter",
+   "kind": "spruce",
+   "y": [690, 790],
+   "count": 34,
+   "size": [5, 13],
+   "haze": 0.06
+  },
+  {
+   "type": "scatter",
+   "kind": "spruce",
+   "y": [796, 830],
+   "count": 18,
+   "size": [12, 22]
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 884,
+   "amp": 5,
+   "edges": 52,
+   "material": "meadow"
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [[46, 906, 190, "spruce"], [120, 900, 120, "spruce"], [1548, 906, 210, "spruce"], [1470, 898, 104, "spruce"]]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "meadow",
+   "count": 22,
+   "h": 22
+  }
+ ]
+}

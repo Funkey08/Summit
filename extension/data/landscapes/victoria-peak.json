@@ -1,0 +1,35 @@
+{
+ "note": "From the Avenue of Stars on the Tsim Sha Tsui waterfront, across Victoria Harbour: Admiralty with the Bank of China Tower group on the left, Central's towers below the Peak, the Two IFC group right of the summit, The Center and Sheung Wan further right, Western at the edge. Positions follow the real towers (OSM); heights are scaled to about 55 to 65 % of true so the ridge and summit stay clear (in reality Two IFC and BOC rise above the ridge), and the towers in front of the lower Old Peak Road are kept low. Star Ferries cross the harbour; the promenade edge is in front.",
+ "near": "concrete",
+ "snowline": 0,
+ "plume": false,
+ "reflect": false,
+ "features": [
+  { "type": "city", "from": -20, "to": 240, "y": 664, "cbd": [-20, 240], "tall": 165, "haze": 0.12 },
+  { "type": "city", "from": 240, "to": 330, "y": 664, "cbd": [236, 332], "tall": 310, "haze": 0.1 },
+  { "type": "city", "from": 330, "to": 425, "y": 664, "cbd": [330, 425], "tall": 215, "haze": 0.12 },
+  { "type": "city", "from": 425, "to": 610, "y": 664, "cbd": [425, 610], "tall": 95, "haze": 0.14 },
+  { "type": "city", "from": 610, "to": 930, "y": 664, "cbd": [610, 930], "tall": 150, "haze": 0.12 },
+  { "type": "city", "from": 930, "to": 1066, "y": 664, "cbd": [930, 1066], "tall": 320, "haze": 0.08 },
+  { "type": "city", "from": 1066, "to": 1196, "y": 664, "cbd": [1100, 1196], "tall": 240, "haze": 0.1 },
+  { "type": "city", "from": 1196, "to": 1400, "y": 664, "cbd": [1196, 1400], "tall": 125, "haze": 0.14 },
+  { "type": "city", "from": 1400, "to": 1620, "y": 664, "cbd": [1400, 1620], "tall": 95, "haze": 0.16 },
+  {
+   "type": "boats",
+   "kind": ["ship", "ship", "ship"],
+   "hull": "roofGreen",
+   "lane": [712, 748, 796],
+   "count": 3,
+   "size": 11,
+   "period": 210
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 884,
+   "amp": 0,
+   "material": "concrete",
+   "lip": 2
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "note": "From the Road to the Isles at Annat, the west end of Corpach, across the head of Loch Linnhe: Caol's white harled houses on the far shore to the left, the low ground at the mouth of the River Lochy, Inverlochy and Fort William along the water to the right, the moorland flanks of Meall an t-Suidhe and Ben Nevis above, and the shingle shore and grass verge in front. House positions follow OpenStreetMap building footprints (Caol 2.0-2.9 km, Fort William 3.1-3.6 km).",
+ "near": "moor",
+ "snowline": 0,
+ "features": [
+  {
+   "type": "town",
+   "from": -10,
+   "to": 390,
+   "seed": 4,
+   "rows": [
+    {
+     "y": 673,
+     "h": [
+      5,
+      9
+     ],
+     "density": 0.75,
+     "wide": 1.5,
+     "gap": 1.5
+    }
+   ],
+   "haze": 0.18
+  },
+  {
+   "type": "town",
+   "from": 600,
+   "to": 1000,
+   "seed": 8,
+   "rows": [
+    {
+     "y": 671,
+     "h": [
+      4,
+      7
+     ],
+     "density": 0.4,
+     "wide": 1.6,
+     "gap": 3
+    }
+   ],
+   "haze": 0.22
+  },
+  {
+   "type": "town",
+   "from": 1000,
+   "to": 1610,
+   "seed": 12,
+   "rows": [
+    {
+     "y": 670.5,
+     "h": [
+      4,
+      7
+     ],
+     "density": 0.65,
+     "wide": 1.5,
+     "gap": 2
+    }
+   ],
+   "haze": 0.22
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 862,
+   "amp": 3,
+   "freq": 0.004,
+   "material": "rock",
+   "lit": false
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 880,
+   "amp": 6,
+   "freq": 0.005,
+   "material": "moor",
+   "lip": 2
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     150,
+     866,
+     12
+    ],
+    [
+     470,
+     864,
+     8
+    ],
+    [
+     1210,
+     866,
+     14
+    ],
+    [
+     1290,
+     864,
+     7
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "moor",
+   "count": 18,
+   "h": 16
+  }
+ ]
+}

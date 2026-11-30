@@ -1,0 +1,45 @@
+{
+ "note": "From Mirador Horcones (2,990 m), the lookout on the Laguna de Horcones trail at the park entrance: bare moraine slopes on both sides of the Horcones valley, the trail setting off up the valley floor, and Aconcagua's glaciated south face at the head of the valley. Tussock grass and stones in front.",
+ "near": "soil",
+ "snowline": 0.4,
+ "features": [
+  {
+   "type": "ground",
+   "front": true,
+   "y": 878,
+   "amp": 6,
+   "freq": 0.005,
+   "material": "dry",
+   "lip": 2
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     1250,
+     896,
+     18
+    ],
+    [
+     1340,
+     900,
+     10
+    ],
+    [
+     1500,
+     892,
+     26
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "tussock",
+   "count": 22,
+   "h": 26
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "note": "From Waikīkī Beach in front of the Royal Hawaiian: the sea off Kuhio Beach with a sailing catamaran, the trees of Kapiʻolani Park and Queen's Beach along the far shore at the foot of Lēʻahi, coconut palms on the sand. The Kapahulu hotel towers left of the crater are real but left out: the town and city painters can only draw them as needles or as one solid wall.",
+ "near": "leafDark",
+ "snowline": 0,
+ "plume": false,
+ "reflect": false,
+ "features": [
+  { "type": "canopy", "layer": "near", "kind": ["round", "round", "palm"], "size": [22, 40], "rows": 2,
+    "bottom": "water", "under": "leafDark", "haze": 0.08 },
+  { "type": "boats", "kind": "sail", "lane": [668, 700], "count": 2, "size": 12, "period": 420 },
+  { "type": "ground", "front": true, "y": 860, "amp": 4, "freq": 0.004, "material": "wetsand", "lit": false },
+  { "type": "ground", "front": true, "y": 874, "amp": 6, "freq": 0.005, "material": "sand", "lip": 2 },
+  { "type": "trees", "front": true, "at": [[70, 908, 300, "palm"], [178, 902, 210, "palm"], [1528, 906, 250, "palm"]] }
+ ]
+}

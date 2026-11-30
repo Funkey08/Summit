@@ -1,0 +1,80 @@
+{
+ "id": "rucu-pichincha",
+ "name": "Rucu Pichincha",
+ "notes": [
+  "camp Cruz Loma (TelefériQo): 18 m from route",
+  "camp The arenal: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4680.569525667752,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 17.4,
+  "sigma_m": 90.0
+ },
+ "summit_data": 4698.249701533418,
+ "view_ground": 2858.455196468473,
+ "snow_columns": 0,
+ "route_notes": [
+  "cruz_loma snapped 22 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 5.496577721209135,
+ "trail_points": 157,
+ "visible_fraction": 0.7841854812820556,
+ "in_frame_fraction": 0.9999999999999996,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999996,
+ "file_kb": 14.8974609375,
+ "summit_xy": [
+  760.0000000000007,
+  290.0
+ ],
+ "peak_ridge_min": 289.6,
+ "projection": {
+  "azimuth": 287.57,
+  "fov": 56.0,
+  "pxPerDegX": 28.571,
+  "pxPerDegY": 37.635,
+  "horizonY": 650
+ },
+ "exaggeration": 1.3172144857737866,
+ "view": "Bellavista, Quito",
+ "distance_km": 10.857697512506567,
+ "elevation": 4698,
+ "start_elevation": 3945,
+ "trail_start_elevation": 3929,
+ "camps": [
+  {
+   "name": "Cruz Loma (TelefériQo)",
+   "elevation": 3945,
+   "t": 0.0
+  },
+  {
+   "name": "The arenal",
+   "elevation": 4490,
+   "t": 0.905
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   8.17
+  ],
+  [
+   1.0,
+   11.67
+  ]
+ ],
+ "seconds": 10.89385986328125,
+ "trail_sources": [
+  "OpenStreetMap paths 'Sendero Cumbre Rucu Pichincha', 'Arenal Subida' and the last metres of 'Arenal Bajada' from Cruz Loma to the summit",
+  "Cruz Loma 3,945 m: OpenStreetMap and the TelefériQo; 3 to 4 hours up from Cruz Loma, páramo then a sandy slope and a final scramble: marcaecuador.com and perladelamontana.com; start after the first cable cars (hikers advised to arrive before 08:00, TripAdvisor reviews); June-September dry season"
+ ],
+ "dem_note": ""
+}

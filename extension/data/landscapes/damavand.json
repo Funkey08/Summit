@@ -1,0 +1,43 @@
+{
+ "note": "From the south shore of the Lar Dam reservoir in Lar National Park: the lake, the bare summer steppe of the valley sides, and Damavand's cone with its last snow. A grassy, stony shore in front.",
+ "near": "alpine",
+ "snowline": 0.16,
+ "features": [
+  {
+   "type": "ground",
+   "front": true,
+   "y": 874,
+   "amp": 6,
+   "material": "alpine"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     150,
+     886,
+     20
+    ],
+    [
+     1420,
+     884,
+     24
+    ],
+    [
+     1530,
+     876,
+     12
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "alpine",
+   "count": 22,
+   "h": 22
+  }
+ ]
+}

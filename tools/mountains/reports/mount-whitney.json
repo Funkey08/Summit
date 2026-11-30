@@ -1,0 +1,100 @@
+{
+ "id": "mount-whitney",
+ "name": "Mount Whitney",
+ "notes": [
+  "camp Whitney Portal: 2 m from route",
+  "camp Outpost Camp: 11 m from route",
+  "camp Trail Camp: 13 m from route",
+  "camp Trail Crest: 3 m from route"
+ ],
+ "dem": [
+  "USGS 3DEP (5 m)",
+  "USGS 3DEP (10 m)",
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4418.869610413994,
+ "summit_source": "USGS 3DEP (5 m)",
+ "lift": null,
+ "summit_data": 4418.869610413994,
+ "view_ground": 1472.5244495693873,
+ "snow_columns": 0,
+ "route_notes": [
+  "portal snapped 2 m",
+  "outpost snapped 11 m",
+  "trailcamp snapped 15 m",
+  "crest snapped 3 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 17.2174604956044,
+ "trail_points": 314,
+ "visible_fraction": 0.4768380038513599,
+ "in_frame_fraction": 1.0000000000000013,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000013,
+ "file_kb": 19.453125,
+ "summit_xy": [
+  750.0,
+  240.0
+ ],
+ "peak_ridge_min": 230.7,
+ "projection": {
+  "azimuth": 250.05,
+  "fov": 36.0,
+  "pxPerDegX": 44.444,
+  "pxPerDegY": 45.364,
+  "horizonY": 700
+ },
+ "exaggeration": 1.020683054297685,
+ "view": "Movie Road, Alabama Hills",
+ "distance_km": 16.360256070505976,
+ "elevation": 4421,
+ "start_elevation": 2548,
+ "trail_start_elevation": 2544,
+ "camps": [
+  {
+   "name": "Whitney Portal",
+   "elevation": 2548,
+   "t": 0.0
+  },
+  {
+   "name": "Outpost Camp",
+   "elevation": 3158,
+   "t": 0.3596
+  },
+  {
+   "name": "Trail Camp",
+   "elevation": 3658,
+   "t": 0.5795
+  },
+  {
+   "name": "Trail Crest",
+   "elevation": 4161,
+   "t": 0.8167
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   2.04
+  ],
+  [
+   0.5795,
+   5.2
+  ],
+  [
+   1.0,
+   10.04
+  ]
+ ],
+ "seconds": 23.089923858642578,
+ "trail_sources": [
+  "OpenStreetMap paths (Mount Whitney Trail from Whitney Portal, John Muir Trail to the summit)",
+  "Camp positions: OpenStreetMap, cross-checked with the Backpacker route waypoints MWT001-MWT010 (R. Jain); Trail Crest from Backpacker MWT007",
+  "Heights: Whitney Portal 8,360 ft, Outpost Camp 10,360 ft, Trail Camp 12,000 ft (Hiking Project, SummitPost route page), Trail Crest 13,650 ft (Backpacker)",
+  "Clock: day hikers leave the Portal before 3 a.m. (Backpacker), reach Trail Camp around sunrise and top out late morning (Guidepole Whitney day-hike guide: 2-4 a.m. starts, summit around midday)"
+ ],
+ "dem_note": ""
+}

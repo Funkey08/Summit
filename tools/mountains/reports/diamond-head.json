@@ -1,0 +1,81 @@
+{
+ "id": "diamond-head",
+ "name": "Diamond Head",
+ "notes": [
+  "camp Trailhead, crater floor: 1 m from route",
+  "camp Tunnel and stairs: 0 m from route"
+ ],
+ "dem": [
+  "USGS 3DEP (3 m)",
+  "USGS 3DEP (10 m)",
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 231.51790180799463,
+ "summit_source": "USGS 3DEP (3 m)",
+ "lift": null,
+ "summit_data": 231.51790180799463,
+ "view_ground": 2.4323942287692106,
+ "snow_columns": 0,
+ "water": "sea at 0 m, far shore 0.84 km",
+ "route_notes": [
+  "trailhead snapped 1 m",
+  "tunnel snapped 0 m",
+  "summit snapped 3 m"
+ ],
+ "trail_km": 1.4602812734618194,
+ "trail_points": 131,
+ "visible_fraction": 0.02223563359350373,
+ "in_frame_fraction": 1.0000000000000004,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000004,
+ "file_kb": 14.041015625,
+ "summit_xy": [
+  1040.0000000000005,
+  315.0
+ ],
+ "peak_ridge_min": 314.9,
+ "projection": {
+  "azimuth": 130.48,
+  "fov": 37.0,
+  "pxPerDegX": 43.243,
+  "pxPerDegY": 58.214,
+  "horizonY": 605
+ },
+ "exaggeration": 1.3461930666325665,
+ "view": "Waikīkī Beach",
+ "distance_km": 2.6033466306646393,
+ "elevation": 232,
+ "start_elevation": 61,
+ "trail_start_elevation": 66,
+ "camps": [
+  {
+   "name": "Trailhead, crater floor",
+   "elevation": 61,
+   "t": 0.0
+  },
+  {
+   "name": "Tunnel and stairs",
+   "elevation": 180,
+   "t": 0.8561
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   5.57
+  ],
+  [
+   1.0,
+   6.4
+  ]
+ ],
+ "seconds": 3.4170522689819336,
+ "trail_sources": [
+  "OpenStreetMap: Diamond Head Summit Trail (way 38547437), its tunnel and stairs to the summit (ways 342106396, 342106398, 342106401)",
+  "Hawaiʻi Division of State Parks: 0.8 mi from the trailhead to the 761 ft summit, gaining 560 ft from the crater floor (trailhead about 201 ft / 61 m); gates open 06:00; allow 1.5-2 h round trip (DLNR park page), 60-90 min (gostateparks.hawaii.gov FAQ)"
+ ],
+ "dem_note": ""
+}

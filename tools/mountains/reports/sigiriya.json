@@ -1,0 +1,88 @@
+{
+ "id": "sigiriya",
+ "name": "Sigiriya",
+ "notes": [
+  "camp Western entrance: 0 m from route",
+  "camp Boulder gardens: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 300.45246802392063,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 83.4,
+  "sigma_m": 110.0
+ },
+ "summit_data": 349.78342465939625,
+ "view_ground": 199.23229083265986,
+ "snow_columns": 0,
+ "route_notes": [
+  "west snapped 0 m",
+  "boulder snapped 0 m",
+  "wall snapped 0 m",
+  "paw snapped 0 m",
+  "summit snapped 11 m"
+ ],
+ "trail_km": 1.4195345068378746,
+ "trail_points": 122,
+ "visible_fraction": 0.950523634795597,
+ "in_frame_fraction": 0.9999999999999997,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999997,
+ "file_kb": 13.7880859375,
+ "summit_xy": [
+  800.0,
+  270.0
+ ],
+ "peak_ridge_min": 270.7,
+ "projection": {
+  "azimuth": 97.93,
+  "fov": 56.0,
+  "pxPerDegX": 28.571,
+  "pxPerDegY": 49.268,
+  "horizonY": 690
+ },
+ "exaggeration": 1.7243683117888393,
+ "view": "Sigiriya water gardens, western entrance",
+ "distance_km": 0.9925897124341619,
+ "elevation": 349,
+ "start_elevation": 198,
+ "trail_start_elevation": 198,
+ "camps": [
+  {
+   "name": "Western entrance",
+   "elevation": 198,
+   "t": 0.0
+  },
+  {
+   "name": "Boulder gardens",
+   "elevation": 200,
+   "t": 0.4339
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   6.64
+  ],
+  [
+   0.4339,
+   6.89
+  ],
+  [
+   1.0,
+   7.84
+  ]
+ ],
+ "seconds": 0.7890899181365967,
+ "trail_sources": [
+  "OpenStreetMap paths and steps from the western entrance along the water-garden axis, through the boulder gardens, up the Mirror Wall gallery to the Lion's Paw Terrace and the summit palace (the visitor route described by sigiriya.com)",
+  "Western entrance height from the DEM (198 m); summit 349 m (Wikipedia)",
+  "Times: traveltriangle.com stop-by-stop times from the gate; opening hours from sigiriya.com"
+ ],
+ "dem_note": "GLO-30 smears the sheer-sided granite inselberg into a low dome (293 m against 349 m, highest point on the north side); the lift is centred on the surveyed summit with a wide falloff."
+}

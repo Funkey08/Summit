@@ -1,0 +1,78 @@
+{
+ "note": "From the north shore of Laguna de Limpiopungo: the lagoon with its reed beds, the golden páramo grassland of the plain, and Cotopaxi's glacier cap. On summit night the climbers' headlamps climb the north flank.",
+ "near": "tussock",
+ "snowline": 0.4,
+ "features": [
+  {
+   "type": "scatter",
+   "kind": [
+    "restio"
+   ],
+   "from": 120,
+   "to": 1480,
+   "y": [
+    686,
+    694
+   ],
+   "count": 50,
+   "size": [
+    4,
+    8
+   ]
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 874,
+   "amp": 6,
+   "material": "tussock"
+  },
+  {
+   "type": "scatter",
+   "front": true,
+   "kind": [
+    "restio"
+   ],
+   "from": -10,
+   "to": 420,
+   "y": [
+    856,
+    900
+   ],
+   "count": 34,
+   "size": [
+    14,
+    30
+   ]
+  },
+  {
+   "type": "scatter",
+   "front": true,
+   "kind": [
+    "restio"
+   ],
+   "from": 1220,
+   "to": 1610,
+   "y": [
+    856,
+    900
+   ],
+   "count": 30,
+   "size": [
+    14,
+    30
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "tussock",
+   "count": 22,
+   "h": 24
+  }
+ ]
+}

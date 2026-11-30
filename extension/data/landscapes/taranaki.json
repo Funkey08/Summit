@@ -1,0 +1,14 @@
+{
+ "note": "From the Pouākai Mirror Reflection viewpoint on the Pouākai Range (about 1,150 m) in February: the small Pouākai Reflective Tarn at your feet with red tussock banks, the open Ahukawakawa wetland below, the forest on the mountain's lower slopes, and the bare scoria cone above, snow-free in late summer apart from the crater.",
+ "near": "tussock",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  { "type": "canopy", "layer": "hero", "kind": ["round", "round", "cedar"], "size": [4, 7], "rows": 1,
+    "top": 640, "amp": 6, "bottom": 722, "under": "rainforest", "haze": 0.18 },
+  { "type": "ground", "front": true, "y": 884, "amp": 5, "edges": 96, "material": "tussock" },
+  { "type": "scatter", "front": true, "kind": "shrub", "from": 0, "to": 220, "y": [800, 890], "count": 9, "size": [12, 24] },
+  { "type": "scatter", "front": true, "kind": "shrub", "from": 1390, "to": 1600, "y": [800, 890], "count": 8, "size": [12, 24] },
+  { "type": "grass", "front": true, "material": "tussock", "count": 30 }
+ ]
+}

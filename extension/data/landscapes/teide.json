@@ -1,0 +1,14 @@
+{
+ "note": "From El Portillo across the north-east end of Las Cañadas in August: pale pumice ground (the 'zahorra' trail 6 crosses) dotted with retama del Teide bushes, a few dark lava blocks in front, Montaña Blanca and the cone behind. Climbers' headlamps on the route before the summit sunrise.",
+ "near": "desert",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  { "type": "scatter", "kind": "shrub", "from": 0, "to": 1600, "y": [606, 760], "count": 34, "size": [6, 14] },
+  { "type": "headlamps", "every": 4 },
+  { "type": "ground", "front": true, "y": 856, "amp": 8, "material": "desert", "lip": 3 },
+  { "type": "scatter", "front": true, "kind": "shrub", "from": 0, "to": 330, "y": [868, 900], "count": 5, "size": [26, 40] },
+  { "type": "scatter", "front": true, "kind": "shrub", "from": 1300, "to": 1600, "y": [868, 900], "count": 4, "size": [26, 40] },
+  { "type": "boulders", "front": true, "material": "cinder", "at": [ [420, 892, 14], [1180, 886, 18], [1240, 894, 9] ] }
+ ]
+}

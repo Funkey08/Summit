@@ -1,0 +1,168 @@
+{
+ "id": "aconcagua",
+ "name": "Aconcagua",
+ "notes": [
+  "camp Horcones: 0 m from route",
+  "camp Confluencia: 102 m from route",
+  "camp Plaza de Mulas: 6 m from route",
+  "camp Plaza Canadá: 2 m from route",
+  "camp Nido de Cóndores: 19 m from route",
+  "camp Cólera: 1 m from route",
+  "camp Independencia: 2 m from route",
+  "camp La Cueva, foot of the Canaleta: 1 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 6915.404360006081,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 45.6,
+  "sigma_m": 90.0
+ },
+ "summit_data": 6961.0,
+ "view_ground": 2990.0646378594,
+ "snow_columns": 355,
+ "route_notes": [
+  "horcones snapped 0 m",
+  "confluencia snapped 110 m",
+  "mulas snapped 26 m",
+  "canada snapped 6 m",
+  "nido snapped 22 m",
+  "colera snapped 1 m",
+  "independencia snapped 2 m",
+  "cueva snapped 1 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 33.424052205161665,
+ "trail_points": 348,
+ "visible_fraction": 0.07272443336874031,
+ "in_frame_fraction": 0.9748446033605042,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999998,
+ "file_kb": 23.1494140625,
+ "summit_xy": [
+  800.0,
+  265.0
+ ],
+ "peak_ridge_min": 265.0,
+ "projection": {
+  "azimuth": 338.67,
+  "fov": 54.0,
+  "pxPerDegX": 29.63,
+  "pxPerDegY": 34.631,
+  "horizonY": 690
+ },
+ "exaggeration": 1.1687973742147464,
+ "view": "Mirador Horcones",
+ "distance_km": 18.143714933798766,
+ "elevation": 6961,
+ "start_elevation": 2950,
+ "trail_start_elevation": 2948,
+ "camps": [
+  {
+   "name": "Horcones",
+   "elevation": 2950,
+   "t": 0.0
+  },
+  {
+   "name": "Confluencia",
+   "elevation": 3390,
+   "t": 0.2034
+  },
+  {
+   "name": "Plaza de Mulas",
+   "elevation": 4300,
+   "t": 0.7328
+  },
+  {
+   "name": "Plaza Canadá",
+   "elevation": 5050,
+   "t": 0.8069
+  },
+  {
+   "name": "Nido de Cóndores",
+   "elevation": 5560,
+   "t": 0.8626
+  },
+  {
+   "name": "Cólera",
+   "elevation": 5970,
+   "t": 0.9111
+  },
+  {
+   "name": "Independencia",
+   "elevation": 6380,
+   "t": 0.9514
+  },
+  {
+   "name": "La Cueva, foot of the Canaleta",
+   "elevation": 6650,
+   "t": 0.9801
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   8.18
+  ],
+  [
+   0.2034,
+   12.18
+  ],
+  [
+   0.2044,
+   54.18
+  ],
+  [
+   0.7328,
+   62.68
+  ],
+  [
+   0.7338,
+   151.18
+  ],
+  [
+   0.8069,
+   156.68
+  ],
+  [
+   0.8079,
+   175.68
+  ],
+  [
+   0.8626,
+   179.18
+  ],
+  [
+   0.8636,
+   223.18
+  ],
+  [
+   0.9111,
+   225.68
+  ],
+  [
+   0.9121,
+   243.18
+  ],
+  [
+   0.9514,
+   245.68
+  ],
+  [
+   1.0,
+   250.68
+  ]
+ ],
+ "seconds": 31.772674083709717,
+ "trail_sources": [
+  "OpenStreetMap paths of the Normal Route: Horcones valley to Confluencia, Playa Ancha to Plaza de Mulas, the high camps, the Travesía, the Canaleta and the Filo del Guanaco",
+  "Camp positions: OpenStreetMap nodes, cross-checked with the 7summits.com waypoint table; camp heights from The Natural Adventure itinerary (Horcones 2,950, Confluencia 3,390, Plaza de Mulas 4,300, Canadá 5,050, Nido de Cóndores 5,560, Cólera 5,970, Independencia 6,380 m); La Cueva 6,650 m (OpenStreetMap, 7summits.com)",
+  "Times: The Natural Adventure itinerary and the shikhar.com summit-day table"
+ ],
+ "dem_note": "GLO-30 smooths the summit to 6,915 m, 46 m below the surveyed 6,961 m; lifted."
+}

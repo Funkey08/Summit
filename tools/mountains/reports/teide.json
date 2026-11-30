@@ -1,0 +1,102 @@
+{
+ "id": "teide",
+ "name": "Pico del Teide",
+ "notes": [
+  "camp Montaña Blanca trailhead: 0 m from route",
+  "camp Altavista Refuge: 1 m from route",
+  "camp La Rambleta: 1 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 3705.5510185954404,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 9.4,
+  "sigma_m": 90.0
+ },
+ "summit_data": 3715.0,
+ "view_ground": 2114.125406496263,
+ "snow_columns": 0,
+ "route_notes": [
+  "trailhead snapped 0 m",
+  "altavista snapped 1 m",
+  "rambleta snapped 1 m",
+  "summit snapped 6 m"
+ ],
+ "trail_km": 8.961771693006334,
+ "trail_points": 244,
+ "visible_fraction": 0.6254201812415981,
+ "in_frame_fraction": 1.0000000000000007,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000007,
+ "file_kb": 17.3759765625,
+ "summit_xy": [
+  1000.0,
+  270.0
+ ],
+ "peak_ridge_min": 268.9,
+ "projection": {
+  "azimuth": 237.38,
+  "fov": 60.0,
+  "pxPerDegX": 26.667,
+  "pxPerDegY": 32.701,
+  "horizonY": 690
+ },
+ "exaggeration": 1.2262956896156416,
+ "view": "El Portillo",
+ "distance_km": 6.998124919433973,
+ "elevation": 3715,
+ "start_elevation": 2348,
+ "trail_start_elevation": 2351,
+ "camps": [
+  {
+   "name": "Montaña Blanca trailhead",
+   "elevation": 2348,
+   "t": 0.0
+  },
+  {
+   "name": "Altavista Refuge",
+   "elevation": 3260,
+   "t": 0.725
+  },
+  {
+   "name": "La Rambleta",
+   "elevation": 3555,
+   "t": 0.9208
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   10.32
+  ],
+  [
+   0.725,
+   14.82
+  ],
+  [
+   0.726,
+   27.82
+  ],
+  [
+   0.9208,
+   28.82
+  ],
+  [
+   1.0,
+   29.42
+  ]
+ ],
+ "seconds": 1.115178108215332,
+ "trail_sources": [
+  "OpenStreetMap paths: PNT 7 Montaña Blanca track and path to La Rambleta (ways 551008899, 10714321, 25423205, 10714320), PNT 10 Telesforo Bravo to the summit",
+  "Place positions: OpenStreetMap (Refugio de Altavista, La Rambleta, Teide)",
+  "Heights: trailhead 2,348 m at TF-21 km 40.2 (teideinolvidable.com PNT 07 guide), Altavista 3,260 m and La Rambleta 3,555 m (OpenStreetMap ele tags), summit 3,715 m (IGN)",
+  "Times: refuge opens at 17:00, almost everyone leaves it at 06:00 for the summit sunrise (Wikiloc trail 7647052 report); refuge stays include summit access 06:00-09:00 (thesummitgoat.com Teide guide); La Rambleta to the summit 40-50 min"
+ ],
+ "dem_note": ""
+}

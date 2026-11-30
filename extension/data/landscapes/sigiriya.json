@@ -1,0 +1,84 @@
+{
+ "note": "From the western entrance to Sigiriya's royal gardens: the bare granite of Lion Rock above the forest of the boulder gardens, the shade trees and lawns of the water gardens, and the brick-edged path running straight to the rock.",
+ "near": "leafDark",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "band",
+   "layer": "hero",
+   "below": 600,
+   "amp": 10,
+   "material": "soil"
+  },
+  {
+   "type": "canopy",
+   "layer": "hero",
+   "top": 560,
+   "amp": 18,
+   "kind": [
+    "round",
+    "round",
+    "round"
+   ],
+   "size": [
+    10,
+    18
+   ],
+   "rows": 4,
+   "under": "rainforest"
+  },
+  {
+   "type": "canopy",
+   "layer": "near",
+   "kind": [
+    "round",
+    "round"
+   ],
+   "size": [
+    14,
+    24
+   ],
+   "rows": 2,
+   "under": "leafDark"
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 836,
+   "amp": 3,
+   "freq": 0.003,
+   "material": "grass"
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [
+     90,
+     900,
+     260,
+     "round"
+    ],
+    [
+     260,
+     888,
+     150,
+     "round"
+    ],
+    [
+     1380,
+     892,
+     170,
+     "round"
+    ],
+    [
+     1530,
+     904,
+     250,
+     "round"
+    ]
+   ]
+  }
+ ]
+}

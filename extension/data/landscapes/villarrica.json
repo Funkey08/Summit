@@ -1,0 +1,85 @@
+{
+ "note": "From the pier on La Poza, Pucón's sheltered bay of Lake Villarrica: sailing boats on the bay, the wooded far shore with a few timber chalets by the marina, forest on the foothills below the volcano, and the dark volcanic sand of the shore.",
+ "near": "leafDark",
+ "snowline": 0.32,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "near",
+   "kind": [
+    "round",
+    "round",
+    "round"
+   ],
+   "size": [
+    8,
+    14
+   ],
+   "rows": 3,
+   "bottom": "water",
+   "under": "leafDark",
+   "haze": 0.1
+  },
+  {
+   "type": "canopy",
+   "kind": [
+    "round",
+    "round"
+   ],
+   "top": 606,
+   "amp": 26,
+   "size": [
+    24,
+    42
+   ],
+   "rows": 2,
+   "bottom": "water",
+   "under": "leafDark",
+   "seed": 5
+  },
+  {
+   "type": "town",
+   "style": "alpine",
+   "from": 430,
+   "to": 1280,
+   "seed": 6,
+   "rows": [
+    {
+     "y": 677,
+     "h": [
+      14,
+      22
+     ],
+     "wide": 1.6,
+     "density": 0.3,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.5,
+     "treeScale": 2.6,
+     "gap": 10
+    }
+   ]
+  },
+  {
+   "type": "boats",
+   "kind": "sail",
+   "lane": [
+    686,
+    698
+   ],
+   "count": 2,
+   "size": 18,
+   "period": 420
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 880,
+   "amp": 5,
+   "freq": 0.005,
+   "material": "cinder",
+   "lip": 2
+  }
+ ]
+}

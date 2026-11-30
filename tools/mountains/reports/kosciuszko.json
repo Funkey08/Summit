@@ -1,0 +1,101 @@
+{
+ "id": "kosciuszko",
+ "name": "Mount Kosciuszko",
+ "notes": [
+  "camp Eagles Nest, Thredbo top station: 58 m from route",
+  "camp Kosciuszko Lookout: 0 m from route",
+  "camp Cootapatamba Lookout: 25 m from route",
+  "camp Rawson Pass: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 2226.403113659789,
+ "summit_source": "Copernicus GLO-30",
+ "lift": null,
+ "summit_data": 2226.403113659789,
+ "view_ground": 2061.2602142187898,
+ "snow_columns": 0,
+ "route_notes": [
+  "eagles_nest snapped 58 m",
+  "lookout snapped 0 m",
+  "cootapatamba snapped 33 m",
+  "rawson snapped 0 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 6.656405405623084,
+ "trail_points": 290,
+ "visible_fraction": 0.2592680587526608,
+ "in_frame_fraction": 0.6122813555900085,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000013,
+ "file_kb": 19.201171875,
+ "summit_xy": [
+  800.0,
+  318.0
+ ],
+ "peak_ridge_min": 317.5,
+ "projection": {
+  "azimuth": 334.0,
+  "fov": 28.0,
+  "pxPerDegX": 57.143,
+  "pxPerDegY": 87.768,
+  "horizonY": 600
+ },
+ "exaggeration": 1.5359455851561594,
+ "view": "Kosciuszko Lookout",
+ "distance_km": 2.9012953527998935,
+ "elevation": 2228,
+ "start_elevation": 1937,
+ "trail_start_elevation": 1897,
+ "camps": [
+  {
+   "name": "Eagles Nest, Thredbo top station",
+   "elevation": 1937,
+   "t": 0.0
+  },
+  {
+   "name": "Kosciuszko Lookout",
+   "elevation": 2060,
+   "t": 0.318
+  },
+  {
+   "name": "Cootapatamba Lookout",
+   "elevation": 2070,
+   "t": 0.5077
+  },
+  {
+   "name": "Rawson Pass",
+   "elevation": 2124,
+   "t": 0.7459
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   7.95
+  ],
+  [
+   0.318,
+   8.45
+  ],
+  [
+   0.7459,
+   9.45
+  ],
+  [
+   1.0,
+   10.12
+  ]
+ ],
+ "seconds": 1.3284921646118164,
+ "trail_sources": [
+  "OpenStreetMap: Kosciuszko Walk (Kunama Namadgi Walk) from the top of the Kosciuszko Express past Kosciusko and Cootapatamba lookouts to Rawson Pass and the summit",
+  "Eagles Nest top station: 7summits.com waypoint table (-36.49207, 148.28885, 1,937 m)",
+  "Distances and times: NSW National Parks Thredbo-Perisher walks brochure (lookout 2 km, Rawson Pass 5 km, summit 6.5 km; Rawson Pass to the summit 1.7 km, 40 min; 4-5 h return); chairlift 09:00, 15 min (Thredbo)"
+ ],
+ "dem_note": ""
+}

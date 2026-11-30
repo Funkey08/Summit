@@ -1,0 +1,97 @@
+{
+ "note": "From the upper Mackinder Valley on the Sirimon route in February: tussock moorland and scattered everlasting (Helichrysum) bushes and moraine boulders on the valley floor, the rock walls of Batian and Nelion's north face on the right, Point Lenana at the head of the valley. Giant groundsels and giant lobelias grow on this valley floor but have no shape in the renderer yet, so they are left out; the montane forest is far below, behind the viewer.",
+ "near": "moor",
+ "snowline": 0,
+ "nearFacets": false,
+ "features": [
+  {
+   "type": "band",
+   "layer": "near",
+   "below": 450,
+   "amp": 50,
+   "material": "rock"
+  },
+  {
+   "type": "scatter",
+   "kind": "shrub",
+   "from": 0,
+   "to": 1600,
+   "y": [
+    660,
+    830
+   ],
+   "count": 26,
+   "size": [
+    6,
+    14
+   ]
+  },
+  {
+   "type": "boulders",
+   "material": "rock",
+   "at": [
+    [
+     520,
+     742,
+     9
+    ],
+    [
+     1010,
+     770,
+     12
+    ],
+    [
+     1240,
+     716,
+     7
+    ],
+    [
+     760,
+     806,
+     10
+    ]
+   ]
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 866,
+   "amp": 8,
+   "material": "tussock"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     180,
+     894,
+     26
+    ],
+    [
+     300,
+     890,
+     12
+    ],
+    [
+     1330,
+     892,
+     34
+    ],
+    [
+     1450,
+     884,
+     16
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "tussock",
+   "count": 24,
+   "h": 22
+  }
+ ]
+}

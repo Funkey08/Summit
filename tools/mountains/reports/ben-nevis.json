@@ -1,0 +1,85 @@
+{
+ "id": "ben-nevis",
+ "name": "Ben Nevis",
+ "notes": [
+  "camp Glen Nevis Visitor Centre: 0 m from route",
+  "camp Halfway Lochan: 1 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 1342.5975536792869,
+ "summit_source": "Copernicus GLO-30",
+ "lift": null,
+ "summit_data": 1342.5975536792869,
+ "view_ground": 7.939488090459479,
+ "snow_columns": 0,
+ "water": "sea at 0 m, far shore 2.62 km",
+ "route_notes": [
+  "vc snapped 0 m",
+  "yhjunction snapped 0 m",
+  "lochan snapped 1 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 8.03556416612168,
+ "trail_points": 164,
+ "visible_fraction": 0.38057279474271927,
+ "in_frame_fraction": 1.0000000000000007,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000007,
+ "file_kb": 15.013671875,
+ "summit_xy": [
+  720.0,
+  300.0
+ ],
+ "peak_ridge_min": 291.6,
+ "projection": {
+  "azimuth": 124.79,
+  "fov": 50.0,
+  "pxPerDegX": 32.0,
+  "pxPerDegY": 46.119,
+  "horizonY": 660
+ },
+ "exaggeration": 1.441214791188404,
+ "view": "Corpach, Annat shore",
+ "distance_km": 9.676727949696794,
+ "elevation": 1345,
+ "start_elevation": 20,
+ "trail_start_elevation": 17,
+ "camps": [
+  {
+   "name": "Glen Nevis Visitor Centre",
+   "elevation": 20,
+   "t": 0.0
+  },
+  {
+   "name": "Halfway Lochan",
+   "elevation": 570,
+   "t": 0.4761
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   6.57
+  ],
+  [
+   0.4761,
+   8.32
+  ],
+  [
+   1.0,
+   10.82
+  ]
+ ],
+ "seconds": 0.7021448612213135,
+ "trail_sources": [
+  "OpenStreetMap: the \"Ben Nevis Mountain Path\" ways from the Glen Nevis Visitor Centre footbridge over the River Nevis, past the Youth Hostel path junction and the Halfway Lochan junction (where the North Face path branches off), up the zigzags to the summit trig point",
+  "Heights: Ordnance Survey 1,345 m summit; visitor centre 20 m and the Halfway Lochan junction 570 m (lovefromscotland.co.uk and globalsummitguide.com route guides)",
+  "Clock (BST, summer): start 08:00 (the visitor centre car park fills by 8 am on summer weekends), 1.5-2 h to the Halfway Lochan, about 4-4.5 h to the summit (lovefromscotland.co.uk, 'Climbing Ben Nevis', stage times)"
+ ],
+ "dem_note": ""
+}

@@ -1,0 +1,83 @@
+{
+ "id": "huayna-picchu",
+ "name": "Huayna Picchu",
+ "notes": [
+  "camp City Gate: 0 m from route",
+  "camp Sacred Rock: 7 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 2553.8378517961105,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 226.1,
+  "sigma_m": 120.0
+ },
+ "summit_data": 2693.3776746871004,
+ "view_ground": 2496.158240234169,
+ "snow_columns": 0,
+ "route_notes": [
+  "city_gate snapped 0 m",
+  "sacred_plaza snapped 4 m",
+  "sacred_rock snapped 7 m",
+  "control snapped 0 m",
+  "summit snapped 5 m"
+ ],
+ "trail_km": 1.4178689688754005,
+ "trail_points": 132,
+ "visible_fraction": 0.7826371300862348,
+ "in_frame_fraction": 0.6966688122706788,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999999,
+ "file_kb": 14.1865234375,
+ "summit_xy": [
+  860.0000000000006,
+  315.0
+ ],
+ "peak_ridge_min": 311.9,
+ "projection": {
+  "azimuth": 348.49,
+  "fov": 66.0,
+  "pxPerDegX": 24.242,
+  "pxPerDegY": 27.717,
+  "horizonY": 610
+ },
+ "exaggeration": 1.143307374177784,
+ "view": "Guardhouse, Machu Picchu",
+ "distance_km": 1.0399904771727992,
+ "elevation": 2693,
+ "start_elevation": 2460,
+ "trail_start_elevation": 2459,
+ "camps": [
+  {
+   "name": "City Gate",
+   "elevation": 2460,
+   "t": 0.0
+  },
+  {
+   "name": "Sacred Rock",
+   "elevation": 2440,
+   "t": 0.3314
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   7.07
+  ],
+  [
+   1.0,
+   8.07
+  ]
+ ],
+ "seconds": 5.41897988319397,
+ "trail_sources": [
+  "OpenStreetMap footways from the City Gate across the Sacred Plaza to the Sacred Rock, then the stepped Huayna Picchu trail past the control (OSM ways 42871036, 629542957) to the summit. The walk from the City Gate is included because the stairs alone (0.9 km) are too short for the schema's 120 trail points.",
+  "Summit 2,693 m, the 07:00-08:00 entry slot, the one-hour climb and the May-September dry season: Wikipedia 'Huayna Picchu'. Camp heights from the DEM."
+ ],
+ "dem_note": "GLO-30 loses the steep granite horn: its highest point near the summit is 2,554 m, 159 m north of the surveyed top, and the surveyed point itself sits at about 2,460 m. The lift is centred on the surveyed summit (sigma 120 m), so the upper part of the peak's shape is a smooth reconstruction."
+}

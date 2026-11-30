@@ -1,0 +1,135 @@
+{
+ "id": "mount-stanley",
+ "name": "Mount Stanley",
+ "notes": [
+  "camp Nyakalengija: 10 m from route",
+  "camp Nyabitaba Hut: 15 m from route",
+  "camp John Matte Hut: 23 m from route",
+  "camp Bujuku Hut: 18 m from route",
+  "camp Elena Hut: 1 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 5024.105368213284,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 84.9,
+  "sigma_m": 90.0
+ },
+ "summit_data": 5109.0,
+ "view_ground": 3416.0059320315,
+ "snow_columns": 180,
+ "route_notes": [
+  "nyakalengija snapped 10 m",
+  "nyabitaba snapped 17 m",
+  "johnmatte snapped 26 m",
+  "bujuku snapped 25 m",
+  "elena snapped 1 m",
+  "summit snapped 1 m"
+ ],
+ "trail_km": 27.113975766581184,
+ "trail_points": 349,
+ "visible_fraction": 0.1157199232006023,
+ "in_frame_fraction": 0.4194572221150485,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999989,
+ "file_kb": 23.12109375,
+ "summit_xy": [
+  800.0,
+  260.0
+ ],
+ "peak_ridge_min": 259.6,
+ "projection": {
+  "azimuth": 272.29,
+  "fov": 58.0,
+  "pxPerDegX": 27.586,
+  "pxPerDegY": 29.573,
+  "horizonY": 700
+ },
+ "exaggeration": 1.0720041200407378,
+ "view": "John Matte Hut",
+ "distance_km": 6.354378785115137,
+ "elevation": 5109,
+ "start_elevation": 1615,
+ "trail_start_elevation": 1604,
+ "camps": [
+  {
+   "name": "Nyakalengija",
+   "elevation": 1615,
+   "t": 0.0
+  },
+  {
+   "name": "Nyabitaba Hut",
+   "elevation": 2651,
+   "t": 0.317
+  },
+  {
+   "name": "John Matte Hut",
+   "elevation": 3430,
+   "t": 0.5809
+  },
+  {
+   "name": "Bujuku Hut",
+   "elevation": 3962,
+   "t": 0.7939
+  },
+  {
+   "name": "Elena Hut",
+   "elevation": 4541,
+   "t": 0.9004
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   7.84
+  ],
+  [
+   0.317,
+   12.84
+  ],
+  [
+   0.318,
+   30.84
+  ],
+  [
+   0.5809,
+   37.34
+  ],
+  [
+   0.5819,
+   54.84
+  ],
+  [
+   0.7939,
+   60.34
+  ],
+  [
+   0.7949,
+   78.84
+  ],
+  [
+   0.9004,
+   84.84
+  ],
+  [
+   0.9014,
+   96.84
+  ],
+  [
+   1.0,
+   101.84
+  ]
+ ],
+ "seconds": 2.3136141300201416,
+ "trail_sources": [
+  "OpenStreetMap paths of the Central Circuit: Nyakalengija - Nyabitaba - Kurt Schafer Bridge - John Matte - Bigo Bog - Bujuku - Elena Hut, and the GPS-surveyed Stanley Plateau path from Elena Hut to Margherita (OSM ways 138711163 to 138711177)",
+  "Hut positions: OpenStreetMap nodes; hut heights from the Rwenzori Mountaineering Services Central Circuit itinerary (rwenzoriexpeditions.com: Nyabitaba 2,651, Bujuku 3,962, Elena 4,541, Margherita 5,109 m); John Matte 3,430 m from its OpenStreetMap ele tag (itineraries quote 3,380 to 3,505 m; the DEM gives 3,416 m at the hut); Nyakalengija 1,615 m (extremetour.pro Central Circuit programme)",
+  "Times: rwenzoritrekkingexpeditions.com 7-day Central Circuit (daily walking hours; summit departure from Elena between midnight and 02:00, Margherita between 05:00 and 08:00)"
+ ],
+ "dem_note": ""
+}

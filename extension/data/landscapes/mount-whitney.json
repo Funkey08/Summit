@@ -1,0 +1,57 @@
+{
+ "note": "From Movie Road in the Alabama Hills: piles of rounded, weathered granite boulders and sagebrush in front, the sagebrush fan of the Owens Valley rising to the foot of the Sierra, and the Whitney crest above it. On the pre-dawn start the Mount Whitney Trail is a line of headlamps.",
+ "near": "moor",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "scatter",
+   "kind": "shrub",
+   "y": [624, 730],
+   "count": 54,
+   "size": [2.5, 7],
+   "haze": 0.1
+  },
+  {
+   "type": "boulders",
+   "material": "desert",
+   "haze": 0.05,
+   "at": [[150, 760, 44], [222, 754, 30], [282, 762, 20], [1090, 758, 34], [1165, 750, 50], [1240, 760, 26]]
+  },
+  {
+   "type": "scatter",
+   "kind": "shrub",
+   "y": [770, 846],
+   "count": 26,
+   "size": [6, 12]
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 866,
+   "amp": 6,
+   "edges": 30,
+   "material": "sand"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "desert",
+   "at": [[30, 918, 120], [175, 906, 66], [262, 912, 36], [1470, 920, 130], [1330, 910, 58], [1585, 902, 56]]
+  },
+  {
+   "type": "scatter",
+   "front": true,
+   "kind": "shrub",
+   "from": 330,
+   "to": 1250,
+   "y": [876, 904],
+   "count": 14,
+   "size": [10, 18]
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "id": "cotopaxi",
+ "name": "Cotopaxi",
+ "notes": [
+  "camp Parking: 0 m from route",
+  "camp Refugio José Rivas: 11 m from route",
+  "camp Glacier edge: placed where the route first reaches 5000 m",
+  "camp Yanasacha: placed where the route first reaches 5600 m"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 5882.991770456319,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 14.0,
+  "sigma_m": 90.0
+ },
+ "summit_data": 5897.049789244963,
+ "view_ground": 3855.470038671872,
+ "snow_columns": 132,
+ "water": "lake at 3853 m, far shore 0.24 km",
+ "route_notes": [
+  "parking snapped 0 m",
+  "refuge snapped 13 m",
+  "upper snapped 1 m",
+  "summit snapped 15 m"
+ ],
+ "trail_km": 3.4720852795723385,
+ "trail_points": 214,
+ "visible_fraction": 1.0,
+ "in_frame_fraction": 1.0,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0,
+ "file_kb": 18.669921875,
+ "summit_xy": [
+  820.0000000000002,
+  270.0
+ ],
+ "peak_ridge_min": 270.1,
+ "projection": {
+  "azimuth": 151.11,
+  "fov": 64.0,
+  "pxPerDegX": 25.0,
+  "pxPerDegY": 29.476,
+  "horizonY": 660
+ },
+ "exaggeration": 1.1790470112379934,
+ "view": "Limpiopungo Lagoon",
+ "distance_km": 8.65418840414574,
+ "elevation": 5897,
+ "start_elevation": 4600,
+ "trail_start_elevation": 4624,
+ "camps": [
+  {
+   "name": "Parking",
+   "elevation": 4600,
+   "t": 0.0
+  },
+  {
+   "name": "Refugio José Rivas",
+   "elevation": 4864,
+   "t": 0.2305
+  },
+  {
+   "name": "Glacier edge",
+   "elevation": 5000,
+   "t": 0.3365
+  },
+  {
+   "name": "Yanasacha",
+   "elevation": 5600,
+   "t": 0.7798
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   14.65
+  ],
+  [
+   0.2305,
+   15.65
+  ],
+  [
+   0.2315,
+   24.15
+  ],
+  [
+   1.0,
+   30.15
+  ]
+ ],
+ "seconds": 11.52408504486084,
+ "trail_sources": [
+  "OpenStreetMap paths from the upper parking past Refugio José Rivas and up the north flank to the crater rim",
+  "Parking about 4,600 m, 45-60 minutes to the refuge (4,864 m), glacier edge about 5,000 m, departure around midnight, 6 to 8 hours up: volcano-guide.com and expedreview.com; start around 00:30 and summit by about 06:30-07:30: Wikipedia 'Cotopaxi'; Yanasacha rock wall about 5,600 m: mountainplanet.com; December-January dry season: cotopaxidaytours.com"
+ ],
+ "dem_note": ""
+}

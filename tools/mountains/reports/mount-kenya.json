@@ -1,0 +1,106 @@
+{
+ "id": "mount-kenya",
+ "name": "Mount Kenya",
+ "notes": [
+  "camp Sirimon Gate: 0 m from route",
+  "camp Old Moses Camp: 16 m from route",
+  "camp Shipton's Camp: 5 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4970.141344333544,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 14.9,
+  "sigma_m": 90.0
+ },
+ "summit_data": 4985.0,
+ "view_ground": 4006.392333984138,
+ "snow_columns": 23,
+ "route_notes": [
+  "gate snapped 0 m",
+  "oldmoses snapped 16 m",
+  "shipton snapped 5 m",
+  "summit snapped 1 m"
+ ],
+ "trail_km": 24.71108794975783,
+ "trail_points": 370,
+ "visible_fraction": 0.23376700168062517,
+ "in_frame_fraction": 0.2336771947813657,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999999,
+ "file_kb": 23.3447265625,
+ "summit_xy": [
+  639.9999999999997,
+  290.0
+ ],
+ "peak_ridge_min": 290.0,
+ "projection": {
+  "azimuth": 150.33,
+  "fov": 58.0,
+  "pxPerDegX": 27.586,
+  "pxPerDegY": 30.861,
+  "horizonY": 610
+ },
+ "exaggeration": 1.118716199389968,
+ "view": "Mackinder Valley",
+ "distance_km": 5.326776492129596,
+ "elevation": 4985,
+ "start_elevation": 2650,
+ "trail_start_elevation": 2647,
+ "camps": [
+  {
+   "name": "Sirimon Gate",
+   "elevation": 2650,
+   "t": 0.0
+  },
+  {
+   "name": "Old Moses Camp",
+   "elevation": 3300,
+   "t": 0.3601
+  },
+  {
+   "name": "Shipton's Camp",
+   "elevation": 4200,
+   "t": 0.9069
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   10.26
+  ],
+  [
+   0.3601,
+   13.76
+  ],
+  [
+   0.3611,
+   31.26
+  ],
+  [
+   0.9069,
+   38.26
+  ],
+  [
+   0.9079,
+   50.26
+  ],
+  [
+   1.0,
+   53.76
+  ]
+ ],
+ "seconds": 1.0937447547912598,
+ "trail_sources": [
+  "OpenStreetMap: the Sirimon park road from the gate to Old Moses (way 230359296), then the unnamed footpaths over the moorland and up the Mackinder Valley to Shipton's Camp and the north-side path to Point Lenana",
+  "Sirimon Gate placed at the end of the public Sirimon road where the paved park road begins: DEM 2,647 m against the published 2,650 m, 8.6 km below Old Moses (published about 9 km)",
+  "Camp heights: Sirimon Gate 2,650 m, Old Moses 3,300 m, Shipton's Camp 4,200 m, Point Lenana 4,985 m (kenyaexperience.org Sirimon route; bushtroop-safaris.com 3-day Sirimon itinerary)",
+  "Times: gate to Old Moses 3-4 h; Old Moses to Shipton's 6-7 h; wake 02:30, leave 03:00, Point Lenana about 06:30 (bushtroop-safaris.com; mountkenyahiking.com)"
+ ],
+ "dem_note": ""
+}

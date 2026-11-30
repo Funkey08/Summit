@@ -1,0 +1,93 @@
+{
+ "id": "taranaki",
+ "name": "Taranaki Maunga",
+ "notes": [
+  "camp North Egmont: 18 m from route",
+  "camp Tahurangi Lodge: 8 m from route",
+  "camp Top of the stairs: 1 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 2489.62417966507,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 28.4,
+  "sigma_m": 90.0
+ },
+ "summit_data": 2518.0,
+ "view_ground": 1146.1748491796934,
+ "snow_columns": 0,
+ "water": "lake at 1146 m, far shore 0.03 km",
+ "route_notes": [
+  "vc snapped 18 m",
+  "tahurangi snapped 9 m",
+  "stairs snapped 1 m",
+  "summit snapped 1 m"
+ ],
+ "trail_km": 6.359971322114442,
+ "trail_points": 162,
+ "visible_fraction": 0.4900204300938724,
+ "in_frame_fraction": 0.756025774583474,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999999,
+ "file_kb": 15.087890625,
+ "summit_xy": [
+  800.0,
+  285.0
+ ],
+ "peak_ridge_min": 285.1,
+ "projection": {
+  "azimuth": 168.74,
+  "fov": 52.0,
+  "pxPerDegX": 30.769,
+  "pxPerDegY": 34.408,
+  "horizonY": 660
+ },
+ "exaggeration": 1.118270989396844,
+ "view": "Pouākai Tarns",
+ "distance_km": 7.098081846039123,
+ "elevation": 2518,
+ "start_elevation": 946,
+ "trail_start_elevation": 940,
+ "camps": [
+  {
+   "name": "North Egmont",
+   "elevation": 946,
+   "t": 0.0
+  },
+  {
+   "name": "Tahurangi Lodge",
+   "elevation": 1492,
+   "t": 0.6117
+  },
+  {
+   "name": "Top of the stairs",
+   "elevation": 1700,
+   "t": 0.7076
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   5.36
+  ],
+  [
+   0.6117,
+   7.11
+  ],
+  [
+   1.0,
+   10.61
+  ]
+ ],
+ "seconds": 1.9609169960021973,
+ "trail_sources": [
+  "OpenStreetMap: Translator Road from North Egmont to Tahurangi Lodge, then the Northern Summit Route (poled route, Hongi Valley stairs, scoria slope, the Lizard, crater) to the summit",
+  "Heights and times: Department of Conservation, Taranaki Maunga Summit Climb (North Egmont 946 m, Tahurangi Lodge 1,492 m, summit 2,518 m; 1 h 30 - 2 h and 3-4 h; best January to April)"
+ ],
+ "dem_note": "GLO-30 rounds off the summit rocks above the crater (2,490 m); the Gaussian lift restores 2,518 m."
+}

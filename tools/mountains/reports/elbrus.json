@@ -1,0 +1,123 @@
+{
+ "id": "elbrus",
+ "name": "Mount Elbrus",
+ "notes": [
+  "camp Azau: 0 m from route",
+  "camp Mir station: 0 m from route",
+  "camp The Barrels (Garabashi): 0 m from route",
+  "camp Diesel Hut: 9 m from route",
+  "camp Pastukhov Rocks: placed where the route first reaches 4700 m",
+  "camp Saddle: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 5631.563098661961,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 10.4,
+  "sigma_m": 90.0
+ },
+ "summit_data": 5642.2106880282345,
+ "view_ground": 3478.8211886251656,
+ "snow_columns": 346,
+ "route_notes": [
+  "barrels snapped 8 m",
+  "garabashi snapped 1 m",
+  "diesel snapped 9 m",
+  "south_top snapped 0 m",
+  "traverse snapped 0 m",
+  "saddle snapped 0 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 12.577047407051822,
+ "trail_points": 167,
+ "visible_fraction": 0.8387877390976041,
+ "in_frame_fraction": 0.7976868056902956,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line",
+  "osm"
+ ],
+ "osm_fraction": 0.6464794673601052,
+ "file_kb": 17.7919921875,
+ "summit_xy": [
+  600.0,
+  285.0
+ ],
+ "peak_ridge_min": 279.5,
+ "projection": {
+  "azimuth": 19.21,
+  "fov": 70.0,
+  "pxPerDegX": 22.857,
+  "pxPerDegY": 33.262,
+  "horizonY": 660
+ },
+ "exaggeration": 1.4552095061734065,
+ "view": "Peak of Three Seas, Azau",
+ "distance_km": 10.80218766371553,
+ "elevation": 5642,
+ "start_elevation": 2350,
+ "trail_start_elevation": 2349,
+ "camps": [
+  {
+   "name": "Azau",
+   "elevation": 2350,
+   "t": 0.0
+  },
+  {
+   "name": "Mir station",
+   "elevation": 3500,
+   "t": 0.2645
+  },
+  {
+   "name": "The Barrels (Garabashi)",
+   "elevation": 3750,
+   "t": 0.3535
+  },
+  {
+   "name": "Diesel Hut",
+   "elevation": 4130,
+   "t": 0.5123
+  },
+  {
+   "name": "Pastukhov Rocks",
+   "elevation": 4700,
+   "t": 0.6955
+  },
+  {
+   "name": "Saddle",
+   "elevation": 5373,
+   "t": 0.8931
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   9.73
+  ],
+  [
+   0.3535,
+   10.73
+  ],
+  [
+   0.3545,
+   73.73
+  ],
+  [
+   0.6955,
+   77.23
+  ],
+  [
+   1.0,
+   81.73
+  ]
+ ],
+ "seconds": 3.264179229736328,
+ "trail_sources": [
+  "Cable car and chairlift from Azau via Mir station to the Barrels: straight legs between the OpenStreetMap station nodes; above the Barrels, OpenStreetMap paths (South trail, the traverse 'Kosaya polka', the saddle and the final slope to the West summit)",
+  "Heights: Mir 3,500 m, Garabashi 3,750 m (Alpindustria route PDF), Diesel Hut 4,130 m and the saddle 5,373 m (OSM ele tags), Pastukhov Rocks 4,700 m (Russia Discovery; placed where the route first reaches 4,700 m), summit 5,642 m (Wikipedia); Azau from the DEM",
+  "Times: cable car to the Barrels in the morning; acclimatisation hike and rest day; summit push leaves the huts at 02:00 (MountainFYI, Russia Discovery), Barrels to Pastukhov Rocks about 3.5 h (Alpindustria), summit about 8 h after leaving (7summits.com: 6 to 9 h on foot)"
+ ],
+ "dem_note": ""
+}

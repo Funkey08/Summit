@@ -1,0 +1,90 @@
+{
+ "id": "victoria-peak",
+ "name": "Victoria Peak",
+ "notes": [
+  "camp Robinson Road: 1 m from route",
+  "camp Victoria Gap: 0 m from route",
+  "camp Victoria Peak Garden: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 546.9887489703391,
+ "summit_source": "Copernicus GLO-30",
+ "lift": null,
+ "summit_data": 546.9887489703391,
+ "view_ground": 0.6453460273768468,
+ "snow_columns": 0,
+ "water": "sea at 0 m, far shore 1.48 km",
+ "route_notes": [
+  "robinson snapped 1 m",
+  "gap snapped 0 m",
+  "garden snapped 0 m"
+ ],
+ "trail_km": 3.3211564328145955,
+ "trail_points": 160,
+ "visible_fraction": 0.7000456369824464,
+ "in_frame_fraction": 0.9999999999999996,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999996,
+ "file_kb": 14.8662109375,
+ "summit_xy": [
+  879.9999999999995,
+  300.0
+ ],
+ "peak_ridge_min": 299.4,
+ "projection": {
+  "azimuth": 235.28,
+  "fov": 44.0,
+  "pxPerDegX": 36.364,
+  "pxPerDegY": 41.178,
+  "horizonY": 660
+ },
+ "exaggeration": 1.1323932654069548,
+ "view": "Tsim Sha Tsui waterfront",
+ "distance_km": 3.5341730794422137,
+ "elevation": 552,
+ "start_elevation": 120,
+ "trail_start_elevation": 115,
+ "camps": [
+  {
+   "name": "Robinson Road",
+   "elevation": 120,
+   "t": 0.0
+  },
+  {
+   "name": "Victoria Gap",
+   "elevation": 395,
+   "t": 0.5328
+  },
+  {
+   "name": "Victoria Peak Garden",
+   "elevation": 530,
+   "t": 0.9535
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   16.34
+  ],
+  [
+   0.5328,
+   17.19
+  ],
+  [
+   1.0,
+   17.64
+  ]
+ ],
+ "seconds": 0.6136860847473145,
+ "trail_sources": [
+  "OpenStreetMap ways: 舊山頂道 Old Peak Road from Robinson Road to Victoria Gap, 柯士甸山道 Mount Austin Road to Victoria Peak Garden",
+  "Victoria Gap 395 m (OSM saddle node); summit 552 m (OSM / Wikipedia). The summit itself is fenced (radio station): the walk ends at Victoria Peak Garden, about 140 m away",
+  "Walking time: 45 to 60 min for Old Peak Road (about.travel; Tripadvisor reports), plus Mount Austin Road; timed for sunset (about 17:41 HKT on 20 November)"
+ ],
+ "dem_note": ""
+}

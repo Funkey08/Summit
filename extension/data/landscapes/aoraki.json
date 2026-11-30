@@ -1,0 +1,11 @@
+{
+ "note": "From Reflection Island on Lake Matheson, the West Coast mirror lake: the dark lake with the reflection, tall kahikatea and rimu podocarp forest around the shore, and the snowy main divide behind with Aoraki and Mt Tasman in late November.",
+ "near": "forest",
+ "snowline": 0.4,
+ "features": [
+  { "type": "canopy", "layer": "near", "kind": ["cedar", "round", "cedar"], "size": [10, 22], "rows": 3,
+    "bottom": "water", "under": "forest", "haze": 0.04 },
+  { "type": "ground", "front": true, "y": 886, "amp": 4, "edges": 70, "material": "leafDark" },
+  { "type": "trees", "front": true, "at": [[34, 902, 330, "cedar"], [112, 898, 210, "cedar"], [1566, 902, 300, "cedar"]] }
+ ]
+}

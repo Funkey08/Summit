@@ -1,0 +1,112 @@
+{
+ "id": "toubkal",
+ "name": "Jbel Toubkal",
+ "notes": [
+  "camp Imlil: 11 m from route",
+  "camp Aroumd: 19 m from route",
+  "camp Sidi Chamharouch: 12 m from route",
+  "camp Toubkal Refuge: 18 m from route",
+  "camp Tizi n'Toubkal: 6 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4157.81142626471,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 9.2,
+  "sigma_m": 90.0
+ },
+ "summit_data": 4167.0,
+ "view_ground": 1781.6421718750914,
+ "snow_columns": 0,
+ "route_notes": [
+  "imlil snapped 11 m",
+  "aroumd snapped 19 m",
+  "sidi snapped 12 m",
+  "refuge snapped 18 m",
+  "tizi snapped 6 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 14.66432781990429,
+ "trail_points": 350,
+ "visible_fraction": 0.17046578966200485,
+ "in_frame_fraction": 1.0000000000000007,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000007,
+ "file_kb": 20.5458984375,
+ "summit_xy": [
+  760.0000000000002,
+  250.0
+ ],
+ "peak_ridge_min": 250.0,
+ "projection": {
+  "azimuth": 179.69,
+  "fov": 54.0,
+  "pxPerDegX": 29.63,
+  "pxPerDegY": 30.798,
+  "horizonY": 700
+ },
+ "exaggeration": 1.0394416325882023,
+ "view": "Imlil",
+ "distance_km": 9.120730223346625,
+ "elevation": 4167,
+ "start_elevation": 1740,
+ "trail_start_elevation": 1723,
+ "camps": [
+  {
+   "name": "Imlil",
+   "elevation": 1740,
+   "t": 0.0
+  },
+  {
+   "name": "Aroumd",
+   "elevation": 1900,
+   "t": 0.1127
+  },
+  {
+   "name": "Sidi Chamharouch",
+   "elevation": 2350,
+   "t": 0.3865
+  },
+  {
+   "name": "Toubkal Refuge",
+   "elevation": 3207,
+   "t": 0.7607
+  },
+  {
+   "name": "Tizi n'Toubkal",
+   "elevation": 3950,
+   "t": 0.948
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   8.47
+  ],
+  [
+   0.7607,
+   14.47
+  ],
+  [
+   0.7617,
+   27.47
+  ],
+  [
+   1.0,
+   30.97
+  ]
+ ],
+ "seconds": 1.4709258079528809,
+ "trail_sources": [
+  "OpenStreetMap paths: mule track Imlil - Aroumd - Sidi Chamharouch - CAF refuge ('Arumd-Sidi Chamarouch-CAF Refuge'), then the South Cirque (Ikhibi Sud) path to Tizi n'Toubkal and the summit ridge",
+  "Place positions: OpenStreetMap nodes (Imlil, Aroumd, Sidi Chamarouch, Refuge CAF du Toubkal, Tizi n'Toubkal, Jbel Toubkal)",
+  "Heights: Imlil 1,740 m, Aroumd 1,900 m, Sidi Chamharouch 2,350 m, refuge 3,207 m, Tizi n'Toubkal 3,950 m (trailandpass.com Toubkal route guide; refuge and Sidi Chamharouch also on OSM)",
+  "Times: Imlil to the refuge 5-6 h; breakfast 04:30, walking by 05:00, refuge to summit 3-4 h (moroccotravelinsider.com Toubkal guide)"
+ ],
+ "dem_note": ""
+}

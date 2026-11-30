@@ -1,0 +1,130 @@
+{
+ "id": "cho-oyu",
+ "name": "Cho Oyu",
+ "notes": [
+  "camp Advanced Base Camp: 0 m from route",
+  "camp Camp 1: 0 m from route",
+  "camp Ice cliff: placed where the route first reaches 6700 m",
+  "camp Camp 2: 0 m from route",
+  "camp Camp 3: 0 m from route",
+  "camp Summit plateau: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 8098.404758823155,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 67.8,
+  "sigma_m": 90.0
+ },
+ "summit_data": 8188.551993126658,
+ "view_ground": 4328.936914062511,
+ "snow_columns": 344,
+ "route_notes": [],
+ "trail_km": 7.736791169379019,
+ "trail_points": 227,
+ "visible_fraction": 0.312149024524042,
+ "in_frame_fraction": 1.0000000000000009,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line"
+ ],
+ "osm_fraction": 0.0,
+ "file_kb": 19.677734375,
+ "summit_xy": [
+  840.0,
+  260.0
+ ],
+ "peak_ridge_min": 260.0,
+ "projection": {
+  "azimuth": 174.3,
+  "fov": 20.0,
+  "pxPerDegX": 80.0,
+  "pxPerDegY": 111.184,
+  "horizonY": 690
+ },
+ "exaggeration": 1.3897986427423235,
+ "view": "Tingri",
+ "distance_km": 54.10627386768875,
+ "elevation": 8188,
+ "start_elevation": 5730,
+ "trail_start_elevation": 5697,
+ "camps": [
+  {
+   "name": "Advanced Base Camp",
+   "elevation": 5730,
+   "t": 0.0
+  },
+  {
+   "name": "Camp 1",
+   "elevation": 6430,
+   "t": 0.4222
+  },
+  {
+   "name": "Ice cliff",
+   "elevation": 6700,
+   "t": 0.5609
+  },
+  {
+   "name": "Camp 2",
+   "elevation": 7129,
+   "t": 0.6762
+  },
+  {
+   "name": "Camp 3",
+   "elevation": 7522,
+   "t": 0.7859
+  },
+  {
+   "name": "Summit plateau",
+   "elevation": 8100,
+   "t": 0.9702
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   8.17
+  ],
+  [
+   0.4222,
+   11.67
+  ],
+  [
+   0.4232,
+   32.17
+  ],
+  [
+   0.6762,
+   37.17
+  ],
+  [
+   0.6772,
+   57.17
+  ],
+  [
+   0.7859,
+   60.17
+  ],
+  [
+   0.7869,
+   73.17
+  ],
+  [
+   0.9702,
+   78.67
+  ],
+  [
+   1.0,
+   80.17
+  ]
+ ],
+ "seconds": 1.9495842456817627,
+ "trail_sources": [
+  "No climbing route is mapped in OpenStreetMap: straight legs between the GPS fixes of Advanced Base Camp and Camps 1-3 published by G. Dargaud (Roma 8000 expedition, 2000), draped on the DEM",
+  "Ice cliff placed where the route reaches 6,700 m (globalsummitguide.com: ~100 m ice cliff at about 6,700 m); summit plateau at Dargaud's GPS high point; summit from OpenStreetMap",
+  "Times in Nepal time, which Tibet-side expeditions keep (SummitClimb 2011, Adventure Peaks 2009 dispatches): ABC to Camp 1 3 h 15, Camp 1 to Camp 2 5 h, Camp 2 to Camp 3 3 h (Dargaud); leave Camp 3 about 01:00, summit 07:00-10:00 (Satori Adventures), plateau to summit about an hour (SummitClimb 2011)"
+ ],
+ "dem_note": ""
+}

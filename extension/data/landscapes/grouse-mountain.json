@@ -1,0 +1,38 @@
+{
+ "note": "From the Stanley Park seawall at Brockton Point, looking north across Burrard Inlet: a freighter and sailboats in the harbour, the North Vancouver waterfront with low buildings among Douglas-firs and redcedars, and the forested North Shore mountains above, with the Grouse Grind climbing the face of Grouse Mountain.",
+ "near": "forest",
+ "snowline": 0,
+ "plume": false,
+ "reflect": false,
+ "features": [
+  {
+   "type": "town",
+   "style": "cape",
+   "from": -10,
+   "to": 1610,
+   "seed": 11,
+   "rows": [
+    { "y": 652, "h": [3, 5], "density": 0.55, "wide": 1.6, "gap": 2, "trees": ["fir", "cedar"], "treeChance": 0.35, "treeScale": 2.6 },
+    { "y": 665, "h": [4, 8], "density": 0.6, "wide": 1.8, "gap": 3, "trees": ["fir", "cedar"], "treeChance": 0.2, "treeScale": 2.2 }
+   ],
+   "haze": 0.12
+  },
+  {
+   "type": "boats",
+   "kind": ["ship", "sail", "sail"],
+   "lane": [702, 748, 800],
+   "count": 3,
+   "size": 13,
+   "period": 280
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 874,
+   "amp": 1.5,
+   "freq": 0.003,
+   "material": "concrete",
+   "lip": 3
+  }
+ ]
+}

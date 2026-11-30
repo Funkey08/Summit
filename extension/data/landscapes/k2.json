@@ -1,0 +1,81 @@
+{
+ "note": "From Concordia (4,600 m), the glacier junction below K2: Broad Peak's snowy wall on the right and the dark ridges of the Godwin-Austen Glacier on the left, the ice of the glacier running up to K2, and the rocky moraine of the campsite. On the summit-push nights a line of headlamps climbs the Abruzzi Spur.",
+ "near": "rock",
+ "nearSnow": 0.3,
+ "snowline": 0.55,
+ "features": [
+  {
+   "type": "ground",
+   "y": 652,
+   "amp": 5,
+   "freq": 0.004,
+   "material": "ice",
+   "lit": false
+  },
+  {
+   "type": "ground",
+   "y": 676,
+   "amp": 8,
+   "freq": 0.006,
+   "material": "moraine",
+   "lit": false
+  },
+  {
+   "type": "headlamps",
+   "every": 4
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 842,
+   "amp": 12,
+   "edges": 40,
+   "material": "moraine"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     110,
+     880,
+     30
+    ],
+    [
+     260,
+     868,
+     14
+    ],
+    [
+     520,
+     884,
+     10
+    ],
+    [
+     1180,
+     872,
+     12
+    ],
+    [
+     1360,
+     878,
+     26
+    ],
+    [
+     1500,
+     864,
+     36
+    ]
+   ]
+  },
+  {
+   "type": "landmark",
+   "kind": "cairn",
+   "front": true,
+   "x": 1430,
+   "y": 858,
+   "h": 30
+  }
+ ]
+}

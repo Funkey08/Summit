@@ -1,0 +1,92 @@
+{
+ "id": "pico-de-orizaba",
+ "name": "Pico de Orizaba",
+ "notes": [
+  "camp Piedra Grande hut: 1 m from route",
+  "camp End of the Labyrinth: placed where the route first reaches 4900 m",
+  "camp Jamapa Glacier: placed where the route first reaches 5050 m",
+  "camp Crater rim: placed where the route first reaches 5582 m"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 5591.5147391474275,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 44.5,
+  "sigma_m": 90.0
+ },
+ "summit_data": 5636.0,
+ "view_ground": 2610.1432042110105,
+ "snow_columns": 37,
+ "route_notes": [
+  "piedra_grande snapped 1 m",
+  "summit snapped 4 m"
+ ],
+ "trail_km": 3.8310088373204363,
+ "trail_points": 208,
+ "visible_fraction": 0.3220391019169933,
+ "in_frame_fraction": 0.9999999999999996,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999996,
+ "file_kb": 18.427734375,
+ "summit_xy": [
+  800.0,
+  280.0
+ ],
+ "peak_ridge_min": 279.9,
+ "projection": {
+  "azimuth": 121.01,
+  "fov": 44.0,
+  "pxPerDegX": 36.364,
+  "pxPerDegY": 40.716,
+  "horizonY": 660
+ },
+ "exaggeration": 1.119699108980559,
+ "view": "Tlachichuca",
+ "distance_km": 18.260873038317243,
+ "elevation": 5636,
+ "start_elevation": 4260,
+ "trail_start_elevation": 4238,
+ "camps": [
+  {
+   "name": "Piedra Grande hut",
+   "elevation": 4260,
+   "t": 0.0
+  },
+  {
+   "name": "End of the Labyrinth",
+   "elevation": 4900,
+   "t": 0.5028
+  },
+  {
+   "name": "Jamapa Glacier",
+   "elevation": 5050,
+   "t": 0.6036
+  },
+  {
+   "name": "Crater rim",
+   "elevation": 5582,
+   "t": 0.9292
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   0.58
+  ],
+  [
+   1.0,
+   7.58
+  ]
+ ],
+ "seconds": 12.036884069442749,
+ "trail_sources": [
+  "OpenStreetMap path 'Ruta normal (F)' (way 315838303) from Piedra Grande to the summit",
+  "Heights along the route (hut 4,260 m, end of the Labyrinth about 4,900 m, glacier about 5,050 m, crater rim 5,582 m): outdooractive 'Pico de Orizaba 5636 m, north route'; departure around 1 a.m. and 6 to 9 hours to the summit: globalsummitguide.com, kuluarclimbing.com; November-February season"
+ ],
+ "dem_note": ""
+}

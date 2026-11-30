@@ -1,0 +1,86 @@
+{
+ "note": "From the Church of Elijah the Prophet above Stepantsminda: Gergeti Trinity Church on its grassy hilltop, the birch wood on the slope below it that the path climbs through, the houses of Gergeti across the Terek, and Kazbek's glaciers behind. A July meadow in front.",
+ "near": "meadow",
+ "snowline": 0.36,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "near",
+   "kind": [
+    "aspen"
+   ],
+   "size": [
+    7,
+    12
+   ],
+   "rows": 6,
+   "top": 648,
+   "amp": 14,
+   "from": 570,
+   "to": 795,
+   "depth": 22,
+   "under": "aspen",
+   "seed": 5
+  },
+  {
+   "type": "landmark",
+   "kind": "church",
+   "x": 682,
+   "y": 579,
+   "h": 16
+  },
+  {
+   "type": "town",
+   "style": "lodge",
+   "from": 660,
+   "to": 880,
+   "seed": 6,
+   "rows": [
+    {
+     "y": 804,
+     "h": [
+      3,
+      5
+     ],
+     "density": 0.6,
+     "wide": 1.4,
+     "jitter": 8
+    },
+    {
+     "y": 818,
+     "h": [
+      4,
+      6
+     ],
+     "density": 0.65,
+     "wide": 1.4,
+     "jitter": 8
+    }
+   ]
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 868,
+   "amp": 7,
+   "material": "meadow"
+  },
+  {
+   "type": "flowers",
+   "front": true,
+   "kind": "meadow",
+   "from": 0,
+   "to": 1600,
+   "y": [
+    870,
+    900
+   ],
+   "count": 70
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "count": 24
+  }
+ ]
+}

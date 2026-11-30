@@ -1,0 +1,528 @@
+{
+ "note": "From the terraces beside the Guardhouse at Machu Picchu: the grass and grey granite of the citadel's northern end below Huayna Picchu, the Sacred Rock where the stairs begin, cloud forest on the peak's lower flanks, and the agricultural terraces at your feet.",
+ "near": "granite",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "hero",
+   "top": 480,
+   "amp": 30,
+   "kind": [
+    "round"
+   ],
+   "size": [
+    9,
+    15
+   ],
+   "rows": 4,
+   "under": "rainforest",
+   "haze": 0.04
+  },
+  {
+   "type": "band",
+   "layer": "near",
+   "below": 912,
+   "amp": 0,
+   "material": "granite"
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 466,
+   "to": 610,
+   "seed": 40,
+   "rows": [
+    {
+     "y": 806.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 458,
+   "to": 624.0,
+   "seed": 41,
+   "rows": [
+    {
+     "y": 813.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 446,
+   "to": 624.0,
+   "seed": 42,
+   "rows": [
+    {
+     "y": 820.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 438,
+   "to": 624.0,
+   "seed": 43,
+   "rows": [
+    {
+     "y": 827.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 430,
+   "to": 624.0,
+   "seed": 44,
+   "rows": [
+    {
+     "y": 834.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 418,
+   "to": 633.5,
+   "seed": 45,
+   "rows": [
+    {
+     "y": 841.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 410,
+   "to": 633.5,
+   "seed": 46,
+   "rows": [
+    {
+     "y": 848.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 398,
+   "to": 633.5,
+   "seed": 47,
+   "rows": [
+    {
+     "y": 855.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 829.0,
+   "to": 858,
+   "seed": 48,
+   "rows": [
+    {
+     "y": 855.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 386,
+   "to": 641.0,
+   "seed": 49,
+   "rows": [
+    {
+     "y": 862.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 837.3,
+   "to": 878,
+   "seed": 50,
+   "rows": [
+    {
+     "y": 862.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 374,
+   "to": 634.7,
+   "seed": 51,
+   "rows": [
+    {
+     "y": 869.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 837.3,
+   "to": 914,
+   "seed": 52,
+   "rows": [
+    {
+     "y": 869.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 362,
+   "to": 634.7,
+   "seed": 53,
+   "rows": [
+    {
+     "y": 876.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 837.3,
+   "to": 930,
+   "seed": 54,
+   "rows": [
+    {
+     "y": 876.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 354,
+   "to": 592.5,
+   "seed": 55,
+   "rows": [
+    {
+     "y": 883.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 843.6,
+   "to": 950,
+   "seed": 56,
+   "rows": [
+    {
+     "y": 883.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 346,
+   "to": 592.5,
+   "seed": 57,
+   "rows": [
+    {
+     "y": 890.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 843.6,
+   "to": 966,
+   "seed": 58,
+   "rows": [
+    {
+     "y": 890.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 334,
+   "to": 592.5,
+   "seed": 59,
+   "rows": [
+    {
+     "y": 897.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "town",
+   "style": "city",
+   "from": 846.0,
+   "to": 982,
+   "seed": 60,
+   "rows": [
+    {
+     "y": 897.0,
+     "h": [
+      2.2,
+      3.0
+     ],
+     "density": 0.85,
+     "wide": 2.4,
+     "gap": 2.5,
+     "jitter": 3
+    }
+   ]
+  },
+  {
+   "type": "boulders",
+   "material": "granite",
+   "at": [
+    [
+     628,
+     830,
+     10
+    ]
+   ]
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "from": -10,
+   "to": 400,
+   "y": 846,
+   "amp": 2,
+   "tilt": 36,
+   "material": "meadow",
+   "lip": 4
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "from": -10,
+   "to": 430,
+   "y": 866,
+   "amp": 2,
+   "tilt": 36,
+   "material": "meadow",
+   "lip": 4
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "from": -10,
+   "to": 460,
+   "y": 886,
+   "amp": 2,
+   "tilt": 36,
+   "material": "meadow",
+   "lip": 4
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "from": 1100,
+   "to": 1610,
+   "y": 840,
+   "amp": 2,
+   "tilt": -36,
+   "material": "meadow",
+   "lip": 4
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "from": 1060,
+   "to": 1610,
+   "y": 860,
+   "amp": 2,
+   "tilt": -36,
+   "material": "meadow",
+   "lip": 4
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "from": 1020,
+   "to": 1610,
+   "y": 880,
+   "amp": 2,
+   "tilt": -36,
+   "material": "meadow",
+   "lip": 4
+  }
+ ]
+}

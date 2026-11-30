@@ -1,0 +1,154 @@
+{
+ "id": "k2",
+ "name": "K2",
+ "notes": [
+  "camp K2 Base Camp: 40 m from route",
+  "camp Advanced Base Camp: placed where the route first reaches 5400 m",
+  "camp Camp 1: 0 m from route",
+  "camp Camp 2: placed where the route first reaches 6700 m",
+  "camp Camp 3: placed where the route first reaches 7200 m",
+  "camp Camp 4, the Shoulder: placed where the route first reaches 7600 m",
+  "camp The Bottleneck: placed where the route first reaches 8200 m"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 8567.011335607978,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 42.9,
+  "sigma_m": 90.0
+ },
+ "summit_data": 8611.019682963877,
+ "view_ground": 4565.461843062489,
+ "snow_columns": 187,
+ "route_notes": [
+  "bc snapped 55 m",
+  "abc snapped 0 m",
+  "c1 snapped 75 m"
+ ],
+ "trail_km": 9.751745215642778,
+ "trail_points": 239,
+ "visible_fraction": 0.42388371544134634,
+ "in_frame_fraction": 0.9999999999999994,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line",
+  "osm"
+ ],
+ "osm_fraction": 0.5859032070188928,
+ "file_kb": 19.734375,
+ "summit_xy": [
+  759.9999999999997,
+  240.0
+ ],
+ "peak_ridge_min": 239.8,
+ "projection": {
+  "azimuth": 1.58,
+  "fov": 52.0,
+  "pxPerDegX": 30.769,
+  "pxPerDegY": 31.545,
+  "horizonY": 700
+ },
+ "exaggeration": 1.0252221262625905,
+ "view": "Concordia",
+ "distance_km": 15.480349816768872,
+ "elevation": 8611,
+ "start_elevation": 4965,
+ "trail_start_elevation": 4955,
+ "camps": [
+  {
+   "name": "K2 Base Camp",
+   "elevation": 4965,
+   "t": 0.0
+  },
+  {
+   "name": "Advanced Base Camp",
+   "elevation": 5400,
+   "t": 0.475
+  },
+  {
+   "name": "Camp 1",
+   "elevation": 6050,
+   "t": 0.5961
+  },
+  {
+   "name": "Camp 2",
+   "elevation": 6700,
+   "t": 0.6935
+  },
+  {
+   "name": "Camp 3",
+   "elevation": 7200,
+   "t": 0.7647
+  },
+  {
+   "name": "Camp 4, the Shoulder",
+   "elevation": 7600,
+   "t": 0.8281
+  },
+  {
+   "name": "The Bottleneck",
+   "elevation": 8200,
+   "t": 0.9268
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   4.0
+  ],
+  [
+   0.475,
+   6.5
+  ],
+  [
+   0.5961,
+   11.5
+  ],
+  [
+   0.5971,
+   28.0
+  ],
+  [
+   0.6935,
+   34.0
+  ],
+  [
+   0.6945,
+   54.0
+  ],
+  [
+   0.7647,
+   57.0
+  ],
+  [
+   0.7657,
+   78.0
+  ],
+  [
+   0.8281,
+   81.0
+  ],
+  [
+   0.8291,
+   95.5
+  ],
+  [
+   0.9268,
+   100.0
+  ],
+  [
+   1.0,
+   106.0
+  ]
+ ],
+ "seconds": 1.8602962493896484,
+ "trail_sources": [
+  "OpenStreetMap paths from K2 Base Camp up the Godwin-Austen Glacier to the foot of the spur and 'ABC to Camp 1' (ways 1578270491, 896493445)",
+  "Above Camp 1 no route is mapped: straight legs through the OpenStreetMap camp nodes (Camps 1-3) to the summit, draped on the DEM",
+  "Heights: base camp 4,965 m (OpenStreetMap); Advanced Base Camp where the spur begins at 5,400 m (Wikipedia, K2); Camp 1 6,050 m, Camp 2 6,700 m, Camp 3 7,200 m, Camp 4 7,600 m (alanarnette.com); Bottleneck 8,200 m (chogoriadventure.com). Camps 2-4 and the Bottleneck are placed where the route reaches those heights, because the DEM reads about 270 m lower at the mapped Camp 2 and 3 nodes",
+  "Times: chogoriadventure.com Abruzzi section times and summit-day example; E. Gilbertson, cascadeclimbers.com trip report, 28 July 2022"
+ ],
+ "dem_note": ""
+}

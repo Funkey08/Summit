@@ -1,0 +1,95 @@
+{
+ "id": "mount-batur",
+ "name": "Mount Batur",
+ "notes": [
+  "camp Toya Bungkah: 0 m from route",
+  "camp Trailhead car park: 0 m from route",
+  "camp Sunrise Point: 3 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 1697.7380220234775,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 19.3,
+  "sigma_m": 90.0
+ },
+ "summit_data": 1717.0342455483546,
+ "view_ground": 1031.750219726491,
+ "snow_columns": 0,
+ "water": "lake at 1030 m, far shore 2.26 km",
+ "route_notes": [
+  "toya snapped 0 m",
+  "trailhead snapped 0 m",
+  "sunrise snapped 7 m",
+  "summit snapped 17 m"
+ ],
+ "trail_km": 3.978004841896406,
+ "trail_points": 166,
+ "visible_fraction": 0.9999999999999998,
+ "in_frame_fraction": 0.9999999999999998,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999998,
+ "file_kb": 15.189453125,
+ "summit_xy": [
+  820.0,
+  300.0
+ ],
+ "peak_ridge_min": 299.1,
+ "projection": {
+  "azimuth": 287.14,
+  "fov": 40.0,
+  "pxPerDegX": 40.0,
+  "pxPerDegY": 51.159,
+  "horizonY": 660
+ },
+ "exaggeration": 1.2789697775732332,
+ "view": "Trunyan, Lake Batur",
+ "distance_km": 5.518571076266636,
+ "elevation": 1717,
+ "start_elevation": 1050,
+ "trail_start_elevation": 1072,
+ "camps": [
+  {
+   "name": "Toya Bungkah",
+   "elevation": 1050,
+   "t": 0.0
+  },
+  {
+   "name": "Trailhead car park",
+   "elevation": 1120,
+   "t": 0.1388
+  },
+  {
+   "name": "Sunrise Point",
+   "elevation": 1560,
+   "t": 0.7929
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   3.78
+  ],
+  [
+   0.7929,
+   5.53
+  ],
+  [
+   1.0,
+   5.83
+  ]
+ ],
+ "seconds": 0.6102619171142578,
+ "trail_sources": [
+  "OpenStreetMap: lane from Toya Bungkah to the car park, path Jalur Daki Batur to Sunrise Point, crater-rim path to the summit",
+  "Toya Bungkah trailhead 1,050 m (Gunung Bagging, quoted by surfspotguide.com; thebaliguideline.com)",
+  "Summit position: Peakbagger / Gunung Bagging",
+  "Start about 04:00 WITA, 1.5 to 2 h up, at the top before sunrise (about 06:12 on 15 September) (thebaliguideline.com, surfspotguide.com, volcano-guide.com)"
+ ],
+ "dem_note": "GLO-30 puts the north-rim high point at 1,698 m, 19 m low; lifted to the surveyed 1,717 m."
+}

@@ -1,0 +1,90 @@
+{
+ "id": "nevado-de-toluca",
+ "name": "Nevado de Toluca",
+ "notes": [
+  "camp Parking, end of the park road: 1 m from route",
+  "camp Laguna de la Luna: 102 m from route",
+  "camp Laguna del Sol: 2 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4658.3332433803325,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 21.7,
+  "sigma_m": 90.0
+ },
+ "summit_data": 4680.309899708628,
+ "view_ground": 2702.789188015612,
+ "snow_columns": 0,
+ "route_notes": [
+  "parking snapped 1 m",
+  "luna snapped 102 m",
+  "sol snapped 7 m",
+  "fraile_path snapped 0 m",
+  "fraile snapped 12 m"
+ ],
+ "trail_km": 4.360938427198302,
+ "trail_points": 120,
+ "visible_fraction": 0.370850725263454,
+ "in_frame_fraction": 0.9999999999999991,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999991,
+ "file_kb": 13.931640625,
+ "summit_xy": [
+  800.0,
+  300.0
+ ],
+ "peak_ridge_min": 296.6,
+ "projection": {
+  "azimuth": 226.35,
+  "fov": 36.0,
+  "pxPerDegX": 44.444,
+  "pxPerDegY": 70.249,
+  "horizonY": 630
+ },
+ "exaggeration": 1.5805961819212109,
+ "view": "Cerro del Calvario, Metepec",
+ "distance_km": 23.579118880052608,
+ "elevation": 4680,
+ "start_elevation": 4160,
+ "trail_start_elevation": 4154,
+ "camps": [
+  {
+   "name": "Parking, end of the park road",
+   "elevation": 4160,
+   "t": 0.0
+  },
+  {
+   "name": "Laguna de la Luna",
+   "elevation": 4200,
+   "t": 0.31
+  },
+  {
+   "name": "Laguna del Sol",
+   "elevation": 4200,
+   "t": 0.6801
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   8.21
+  ],
+  [
+   1.0,
+   11.46
+  ]
+ ],
+ "seconds": 16.632617950439453,
+ "trail_sources": [
+  "OpenStreetMap paths from the parking at the end of the park road over the north rim into the crater, past Laguna de la Luna and the west shore of Laguna del Sol, then the path 'Route Up Nevado de Toluca' (way 496255939) up the sandy west wall to Pico del Fraile",
+  "Parking position and 4,160 m: outdooractive route 'Nevado de Toluca 4680m: Travesía por el Pico del Fraile' (Alpenverein Braunau); crater lakes at about 4,200 m: Wikipedia",
+  "Schedule: Ecotura guided day (walking from 08:45, Pico del Fraile around noon); dry season"
+ ],
+ "dem_note": ""
+}

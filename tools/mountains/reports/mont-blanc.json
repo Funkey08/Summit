@@ -1,0 +1,123 @@
+{
+ "id": "mont-blanc",
+ "name": "Mont Blanc",
+ "notes": [
+  "camp Nid d'Aigle: 14 m from route",
+  "camp Tête Rousse Hut: 4 m from route",
+  "camp Goûter Hut: 7 m from route",
+  "camp Dôme du Goûter: 165 m from route",
+  "camp Vallot Refuge: 7 m from route",
+  "camp Arête des Bosses: 17 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4810.565349463258,
+ "summit_source": "Copernicus GLO-30",
+ "lift": null,
+ "summit_data": 4810.565349463258,
+ "view_ground": 2358.4642949219447,
+ "snow_columns": 278,
+ "route_notes": [
+  "nid snapped 14 m",
+  "teterousse snapped 4 m",
+  "couloir snapped 25 m",
+  "gouter snapped 7 m",
+  "vallot snapped 8 m",
+  "bosses snapped 17 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 9.96549222302394,
+ "trail_points": 181,
+ "visible_fraction": 0.5612117498593515,
+ "in_frame_fraction": 0.9999999999999994,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999994,
+ "file_kb": 18.14453125,
+ "summit_xy": [
+  700.0,
+  300.0
+ ],
+ "peak_ridge_min": 300.0,
+ "projection": {
+  "azimuth": 190.75,
+  "fov": 56.0,
+  "pxPerDegX": 28.571,
+  "pxPerDegY": 41.023,
+  "horizonY": 640
+ },
+ "exaggeration": 1.4358129769669918,
+ "view": "Refuge du Lac Blanc",
+ "distance_km": 16.690998008607426,
+ "elevation": 4807,
+ "start_elevation": 2412,
+ "trail_start_elevation": 2416,
+ "camps": [
+  {
+   "name": "Nid d'Aigle",
+   "elevation": 2412,
+   "t": 0.0
+  },
+  {
+   "name": "Tête Rousse Hut",
+   "elevation": 3165,
+   "t": 0.3212
+  },
+  {
+   "name": "Goûter Hut",
+   "elevation": 3815,
+   "t": 0.5112
+  },
+  {
+   "name": "Dôme du Goûter",
+   "elevation": 4304,
+   "t": 0.7297
+  },
+  {
+   "name": "Vallot Refuge",
+   "elevation": 4362,
+   "t": 0.8118
+  },
+  {
+   "name": "Arête des Bosses",
+   "elevation": 4513,
+   "t": 0.8633
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   6.46
+  ],
+  [
+   0.3212,
+   8.46
+  ],
+  [
+   0.5112,
+   10.96
+  ],
+  [
+   0.5122,
+   25.36
+  ],
+  [
+   0.7297,
+   26.86
+  ],
+  [
+   1.0,
+   29.86
+  ]
+ ],
+ "seconds": 1.8514130115509033,
+ "trail_sources": [
+  "OpenStreetMap paths of the Goûter route: Nid d'Aigle, the Rognes path to Tête Rousse, the Grand Couloir and the Goûter ridge to the Goûter Hut, the glacier route past the Dôme du Goûter and the Vallot hut, and the path \"Les Bosses\" to the summit",
+  "Hut positions and heights: OpenStreetMap, cross-checked with the FFCAM hut pages (Tête Rousse 3,165 m, Goûter 3,815 m); Dôme du Goûter 4,304 m and Grande Bosse 4,513 m from OSM; Vallot hut 4,362 m (published guides); Nid d'Aigle terminus and refuge 2,412 m (Tramway du Mont-Blanc, 2026)",
+  "Clock (CEST): the climbers' tram reaches the Nid d'Aigle at 08:05 (Tramway du Mont-Blanc 2026 timetable; Petzl Foundation: climbers leave the Nid d'Aigle around 8 am); 2 h to Tête Rousse and 4 h 30 to the Goûter Hut, then leave the hut at 03:00, Dôme du Goûter 1 h 30 later and the summit 4 h 30 after leaving (barrabes.com route guide)"
+ ],
+ "dem_note": ""
+}

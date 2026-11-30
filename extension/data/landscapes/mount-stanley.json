@@ -1,0 +1,13 @@
+{
+ "note": "From John Matte Hut up the Bujuku valley in January: the dark, moss-hung heather forest on the lower walls of Mount Baker (left) and Mount Speke (right) with bare rock above, heather bushes on the valley floor towards Bigo Bog, tussock sedge and boulders by the hut, and the glaciers of Stanley Plateau at the head of the valley. Giant groundsels and lobelias grow here too but have no shape in the renderer yet, so they are left out.",
+ "near": "rainforest",
+ "snowline": 0.3,
+ "features": [
+  { "type": "band", "layer": "near", "below": 380, "amp": 40, "material": "rock" },
+  { "type": "scatter", "kind": "shrub", "from": 0, "to": 640, "y": [560, 760], "count": 18, "size": [10, 22] },
+  { "type": "scatter", "kind": "shrub", "from": 980, "to": 1600, "y": [560, 760], "count": 18, "size": [10, 22] },
+  { "type": "ground", "front": true, "y": 872, "amp": 7, "material": "tussock" },
+  { "type": "boulders", "front": true, "material": "rock", "at": [ [150, 892, 24], [1380, 890, 30], [1470, 884, 14] ] },
+  { "type": "grass", "front": true, "material": "tussock", "count": 26, "h": 24 }
+ ]
+}

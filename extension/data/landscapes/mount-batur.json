@@ -1,0 +1,61 @@
+{
+ "note": "From the lakeshore at Trunyan, across Lake Batur: Toya Bungkah's houses and gardens on the far shore at the foot of the trail, the bare volcanic cone above, small boats on the lake, a dark-sand shore with a banyan and bananas in front. On the pre-dawn trek the trail is a line of headlamps.",
+ "near": "cinder",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "hero",
+   "from": 300,
+   "to": 620,
+   "top": 648,
+   "amp": 5,
+   "kind": ["round", "banana", "round"],
+   "size": [4, 7],
+   "rows": 2,
+   "bottom": "water",
+   "under": "leafDark",
+   "haze": 0.08
+  },
+  {
+   "type": "town",
+   "style": "tin",
+   "from": 350,
+   "to": 580,
+   "haze": 0.08,
+   "rows": [
+    { "y": 662, "h": [3, 5], "density": 0.75, "trees": ["round", "banana"], "treeChance": 0.22, "treeScale": 2.0 }
+   ]
+  },
+  {
+   "type": "boats",
+   "kind": ["ship", "ship"],
+   "lane": [702, 748],
+   "count": 2,
+   "size": 5,
+   "period": 260
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 872,
+   "amp": 6,
+   "material": "cinder",
+   "lip": 2
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [74, 912, 250, "round"],
+    [1522, 908, 150, "banana"],
+    [1586, 912, 112, "banana"]
+   ]
+  }
+ ]
+}

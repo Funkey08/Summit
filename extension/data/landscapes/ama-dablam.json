@@ -1,0 +1,155 @@
+{
+ "note": "From Tengboche (3,867 m): the forested slopes of fir and rhododendron falling to the Imja Khola, rock and Kangtega's snow on the right, the meadow by the monastery with its whitewashed chorten, prayer flags and the lodges' coloured tin roofs.",
+ "near": "forest",
+ "nearSnow": 0.16,
+ "snowline": 0.5,
+ "features": [
+  {
+   "type": "band",
+   "layer": "near",
+   "below": 455,
+   "amp": 22,
+   "material": "alpine"
+  },
+  {
+   "type": "canopy",
+   "layer": "near",
+   "top": 470,
+   "amp": 26,
+   "kind": [
+    "fir",
+    "fir",
+    "round"
+   ],
+   "size": [
+    9,
+    18
+   ],
+   "rows": 5,
+   "under": "fir"
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 848,
+   "amp": 7,
+   "material": "meadow"
+  },
+  {
+   "type": "town",
+   "style": "lodge",
+   "front": true,
+   "from": 170,
+   "to": 590,
+   "seed": 6,
+   "rows": [
+    {
+     "y": 852,
+     "h": [
+      16,
+      24
+     ],
+     "density": 0.9,
+     "wide": 1.6,
+     "gap": 6
+    }
+   ]
+  },
+  {
+   "type": "landmark",
+   "kind": "chorten",
+   "front": true,
+   "x": 1260,
+   "y": 862,
+   "h": 70
+  },
+  {
+   "type": "flags",
+   "pole": [
+    1420,
+    866,
+    96
+   ],
+   "lines": [
+    {
+     "from": [
+      1420,
+      772
+     ],
+     "to": [
+      1262,
+      802
+     ],
+     "sag": 12,
+     "n": 12,
+     "size": 10
+    },
+    {
+     "from": [
+      1420,
+      780
+     ],
+     "to": [
+      1640,
+      742
+     ],
+     "sag": 14,
+     "n": 12,
+     "size": 10
+    }
+   ]
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [
+     30,
+     912,
+     300,
+     "fir"
+    ],
+    [
+     110,
+     904,
+     180,
+     "fir"
+    ],
+    [
+     620,
+     870,
+     120,
+     "fir"
+    ],
+    [
+     1560,
+     910,
+     220,
+     "fir"
+    ],
+    [
+     1490,
+     904,
+     130,
+     "fir"
+    ]
+   ]
+  },
+  {
+   "type": "scatter",
+   "front": true,
+   "kind": "round",
+   "from": 600,
+   "to": 1160,
+   "y": [
+    874,
+    900
+   ],
+   "count": 8,
+   "size": [
+    12,
+    20
+   ]
+  }
+ ]
+}

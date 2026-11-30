@@ -1,0 +1,108 @@
+{
+ "id": "hallasan",
+ "name": "Hallasan",
+ "notes": [
+  "camp Seongpanak: 15 m from route",
+  "camp Sokbat Shelter: 6 m from route",
+  "camp Jindallaebat Shelter: 15 m from route",
+  "camp Baengnokdam east rim: 7 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 1919.423418944247,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 27.6,
+  "sigma_m": 90.0
+ },
+ "summit_data": 1947.117636886244,
+ "view_ground": 407.70316775780253,
+ "snow_columns": 0,
+ "route_notes": [
+  "seongpanak snapped 15 m",
+  "sokbat snapped 9 m",
+  "jindallae snapped 15 m",
+  "dongneung snapped 7 m"
+ ],
+ "trail_km": 9.934403945953138,
+ "trail_points": 185,
+ "visible_fraction": 0.7715040191377176,
+ "in_frame_fraction": 1.0000000000000013,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000013,
+ "file_kb": 15.7509765625,
+ "summit_xy": [
+  939.9999999999998,
+  300.0
+ ],
+ "peak_ridge_min": 295.4,
+ "projection": {
+  "azimuth": 238.29,
+  "fov": 34.0,
+  "pxPerDegX": 47.059,
+  "pxPerDegY": 73.907,
+  "horizonY": 680
+ },
+ "exaggeration": 1.5705331695465774,
+ "view": "Sangumburi",
+ "distance_km": 16.870417173331305,
+ "elevation": 1947,
+ "start_elevation": 750,
+ "trail_start_elevation": 757,
+ "camps": [
+  {
+   "name": "Seongpanak",
+   "elevation": 750,
+   "t": 0.0
+  },
+  {
+   "name": "Sokbat Shelter",
+   "elevation": 1090,
+   "t": 0.394
+  },
+  {
+   "name": "Jindallaebat Shelter",
+   "elevation": 1500,
+   "t": 0.7141
+  },
+  {
+   "name": "Baengnokdam east rim",
+   "elevation": 1929,
+   "t": 0.9442
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   7.53
+  ],
+  [
+   0.394,
+   8.7
+  ],
+  [
+   0.7141,
+   10.37
+  ],
+  [
+   0.9442,
+   11.87
+  ],
+  [
+   1.0,
+   12.0
+  ]
+ ],
+ "seconds": 0.7128181457519531,
+ "trail_sources": [
+  "OpenStreetMap paths of the Seongpanak Trail through the Sokbat and Jindallaebat shelters to the east rim of Baengnokdam",
+  "Seongpanak 750 m, Jindallaebat Shelter 1,500 m, 9.6 km to the rim (Hallasan National Park figures quoted by roowanders.com, jeju-escape.com, greatwideopen.blog)",
+  "East rim 1,929 m, the highest point open to hikers; summit 1,947 m on the closed west rim (NGII 2008; Dong-A Ilbo 2022-10-25). The trail ends on the east rim; the last 0.6 km to the closed west-rim summit is the pipeline's straight final leg",
+  "Times from an AllTrails trip report: start 07:50, Sokbat Shelter 09:00, Jindallaebat Shelter 10:40, rim 12:10; consistent with the park's figures (about 3 h to Jindallaebat, 1 h 30 min to the rim; greatwideopen.blog) and the Jindallaebat cut-off"
+ ],
+ "dem_note": "GLO-30 has the west rim at 1,919 m, 28 m low; lifted to the NGII height (1,947.27 m, rounded)."
+}

@@ -1,0 +1,109 @@
+{
+ "id": "vinson",
+ "name": "Mount Vinson",
+ "notes": [
+  "camp Vinson Base Camp: 0 m from route",
+  "camp Low Camp: 0 m from route",
+  "camp Fixed ropes: 0 m from route",
+  "camp High Camp: 0 m from route",
+  "camp Summit Saddle: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4894.500990770333,
+ "summit_source": "Copernicus GLO-30",
+ "lift": null,
+ "summit_data": 4894.500990770333,
+ "view_ground": 2006.4034105312294,
+ "snow_columns": 352,
+ "route_notes": [],
+ "trail_km": 13.952481402065805,
+ "trail_points": 246,
+ "visible_fraction": 0.40638027275642064,
+ "in_frame_fraction": 0.9999999999999987,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line"
+ ],
+ "osm_fraction": 0.0,
+ "file_kb": 19.908203125,
+ "summit_xy": [
+  820.0000000000002,
+  320.0
+ ],
+ "peak_ridge_min": 317.1,
+ "projection": {
+  "azimuth": 79.4,
+  "fov": 42.0,
+  "pxPerDegX": 38.095,
+  "pxPerDegY": 54.638,
+  "horizonY": 640
+ },
+ "exaggeration": 1.4342560267421414,
+ "view": "Nimitz Glacier",
+ "distance_km": 27.630891322627345,
+ "elevation": 4892,
+ "start_elevation": 2110,
+ "trail_start_elevation": 2142,
+ "camps": [
+  {
+   "name": "Vinson Base Camp",
+   "elevation": 2110,
+   "t": 0.0
+  },
+  {
+   "name": "Low Camp",
+   "elevation": 2780,
+   "t": 0.4103
+  },
+  {
+   "name": "Fixed ropes",
+   "elevation": 3100,
+   "t": 0.5345
+  },
+  {
+   "name": "High Camp",
+   "elevation": 3770,
+   "t": 0.6541
+  },
+  {
+   "name": "Summit Saddle",
+   "elevation": 4600,
+   "t": 0.9617
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   8.38
+  ],
+  [
+   0.4103,
+   13.38
+  ],
+  [
+   0.4113,
+   31.38
+  ],
+  [
+   0.6541,
+   36.88
+  ],
+  [
+   0.6551,
+   54.88
+  ],
+  [
+   1.0,
+   60.88
+  ]
+ ],
+ "seconds": 1.9372241497039795,
+ "trail_sources": [
+  "No route is mapped in OpenStreetMap: straight legs between the 7summits.com Normal route waypoints (Base Camp, Low Camp, Fixed Ropes Start and Top, High Camp, Summit Saddle, summit), draped on Copernicus GLO-30",
+  "Camp heights: 7summits.com route guide (Base Camp ~2,110 m, Low Camp ~2,780 m, High Camp ~3,770 m, fixed ropes 3,100 m, Summit Saddle 4,600 m)",
+  "Clock (Chilean time, UTC-3, as used by the Antarctic camps): Base Camp left mid-morning and Low Camp reached in about 5 h (Monkey's Tale 2019: 4.5-5 h; Sultan of Snow 2010: 4.5 h); Low to High Camp 5.5 h (Sultan of Snow 2010); summit day leaves High Camp at 09:30 (Sultan of Snow 2010) and takes about six hours up (Madison Mountaineering 2024/25; summit at 15:25 local time, Madison 2025)"
+ ],
+ "dem_note": ""
+}

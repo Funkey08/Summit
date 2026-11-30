@@ -1,0 +1,286 @@
+{
+ "note": "From Tlachichuca, the climbers' town on the plain north-west of the volcano: flat-roofed houses and trees at the edge of town, farmland rising to the forested foothills, and the Jamapa Glacier on the north side. On summit night the climbers' headlamps climb from Piedra Grande.",
+ "near": "farm",
+ "snowline": 0.25,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "hero",
+   "top": 456,
+   "amp": 18,
+   "kind": [
+    "pine",
+    "fir"
+   ],
+   "size": [
+    5,
+    8
+   ],
+   "rows": 3,
+   "under": "forest",
+   "haze": 0.26,
+   "bottom": 598
+  },
+  {
+   "type": "ground",
+   "y": 606,
+   "amp": 3,
+   "material": "farm",
+   "haze": 0.05,
+   "lit": false
+  },
+  {
+   "type": "scatter",
+   "kind": [
+    "round"
+   ],
+   "y": [
+    604,
+    646
+   ],
+   "count": 26,
+   "size": [
+    5,
+    9
+   ],
+   "haze": 0.06
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "town",
+   "style": "cape",
+   "from": -10,
+   "to": 1610,
+   "seed": 11,
+   "rows": [
+    {
+     "y": 684,
+     "h": [
+      1.8,
+      2.8
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 0.5,
+     "jitter": 7.5,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 689.8,
+     "h": [
+      1.8,
+      2.8
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 0.5,
+     "jitter": 7.5,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 695.5,
+     "h": [
+      2.1,
+      3.3
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 0.5,
+     "jitter": 8.9,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 702.3,
+     "h": [
+      2.5,
+      3.9
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 0.5,
+     "jitter": 10.6,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 710.5,
+     "h": [
+      3.0,
+      4.6
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 0.6,
+     "jitter": 12.6,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 720.2,
+     "h": [
+      3.6,
+      5.5
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 0.7,
+     "jitter": 15.0,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 731.7,
+     "h": [
+      4.3,
+      6.6
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 0.9,
+     "jitter": 17.9,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 745.5,
+     "h": [
+      5.1,
+      7.9
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 1.0,
+     "jitter": 21.3,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 761.9,
+     "h": [
+      6.1,
+      9.4
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 1.2,
+     "jitter": 25.4,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 781.5,
+     "h": [
+      7.3,
+      11.2
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 1.5,
+     "jitter": 30.3,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 804.8,
+     "h": [
+      8.7,
+      13.3
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 1.7,
+     "jitter": 36.1,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 832.6,
+     "h": [
+      10.4,
+      15.9
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 2.1,
+     "jitter": 43.1,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 865.7,
+     "h": [
+      12.3,
+      18.9
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 2.5,
+     "jitter": 51.3,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    },
+    {
+     "y": 905.2,
+     "h": [
+      14.7,
+      22.6
+     ],
+     "density": 0.8,
+     "wide": 1.6,
+     "gap": 2.9,
+     "jitter": 61.2,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.24,
+     "treeScale": 2.0
+    }
+   ]
+  }
+ ]
+}

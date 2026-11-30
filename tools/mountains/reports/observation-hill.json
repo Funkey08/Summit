@@ -1,0 +1,81 @@
+{
+ "id": "observation-hill",
+ "name": "Observation Hill",
+ "notes": [
+  "camp McMurdo Station, Main Street: 0 m from route",
+  "camp Ob Hill trailhead: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 218.1196270388956,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 11.9,
+  "sigma_m": 90.0
+ },
+ "summit_data": 230.17359504167902,
+ "view_ground": 54.89440520797249,
+ "snow_columns": 0,
+ "route_notes": [
+  "mainst snapped 0 m",
+  "trailhead snapped 0 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 1.3554003287515561,
+ "trail_points": 125,
+ "visible_fraction": 1.0000000000000009,
+ "in_frame_fraction": 1.0000000000000009,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000009,
+ "file_kb": 13.759765625,
+ "summit_xy": [
+  879.9999999999995,
+  290.0
+ ],
+ "peak_ridge_min": 289.0,
+ "projection": {
+  "azimuth": 130.69,
+  "fov": 44.0,
+  "pxPerDegX": 36.364,
+  "pxPerDegY": 54.518,
+  "horizonY": 640
+ },
+ "exaggeration": 1.4992396018937282,
+ "view": "Hut Point Ridge",
+ "distance_km": 1.541209834620218,
+ "elevation": 230,
+ "start_elevation": 30,
+ "trail_start_elevation": 30,
+ "camps": [
+  {
+   "name": "McMurdo Station, Main Street",
+   "elevation": 30,
+   "t": 0.0
+  },
+  {
+   "name": "Ob Hill trailhead",
+   "elevation": 40,
+   "t": 0.4831
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   14.57
+  ],
+  [
+   1.0,
+   15.15
+  ]
+ ],
+ "seconds": 0.5490710735321045,
+ "trail_sources": [
+  "OpenStreetMap: Main Street through McMurdo Station (\"a 0.5 mile walk down the main street\", SummitPost), then the footway \"Observation Hill Trail\" from behind the Byrd Field Center to the summit cross",
+  "Clock (NZDT, UTC+13, McMurdo's time zone): 15 minutes through town and 20 minutes up the summit trail on 29 December (H. Glazer, 2016); a 25-minute hike back in time for dinner (Glacier Explorer blog, 2013)"
+ ],
+ "dem_note": ""
+}

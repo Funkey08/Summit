@@ -1,0 +1,89 @@
+{
+ "id": "mount-sinai",
+ "name": "Mount Sinai",
+ "notes": [
+  "camp St Catherine's Monastery: 0 m from route",
+  "camp Elijah's Basin: 1 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 2251.887898395518,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 33.1,
+  "sigma_m": 90.0
+ },
+ "summit_data": 2285.1129487132293,
+ "view_ground": 1932.0061572267905,
+ "snow_columns": 0,
+ "route_notes": [
+  "monastery snapped 0 m",
+  "camel_e snapped 0 m",
+  "camel_s snapped 0 m",
+  "elijah snapped 1 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 4.284771877254182,
+ "trail_points": 225,
+ "visible_fraction": 0.9401953649483169,
+ "in_frame_fraction": 0.6445179867224473,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000002,
+ "file_kb": 16.880859375,
+ "summit_xy": [
+  640.0000000000001,
+  315.0
+ ],
+ "peak_ridge_min": 313.5,
+ "projection": {
+  "azimuth": 206.58,
+  "fov": 66.0,
+  "pxPerDegX": 24.242,
+  "pxPerDegY": 33.901,
+  "horizonY": 610
+ },
+ "exaggeration": 1.3984257195611656,
+ "view": "Jebel ed-Deir",
+ "distance_km": 2.29168186373023,
+ "elevation": 2285,
+ "start_elevation": 1570,
+ "trail_start_elevation": 1566,
+ "camps": [
+  {
+   "name": "St Catherine's Monastery",
+   "elevation": 1570,
+   "t": 0.0
+  },
+  {
+   "name": "Elijah's Basin",
+   "elevation": 2070,
+   "t": 0.836
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   2.13
+  ],
+  [
+   0.836,
+   4.38
+  ],
+  [
+   1.0,
+   5.45
+  ]
+ ],
+ "seconds": 1.105630874633789,
+ "trail_sources": [
+  "OpenStreetMap paths: Wadi El Deir and the Camel Path (Siket El Basha, camel=yes) from the monastery to Elijah's Basin, then the 750 steps (camel=no) to the summit",
+  "Summit 2,285 m (OSM node, Wikipedia); trailhead at the monastery 1,570 m (Noble Travel and sinaihikes.com); Elijah's Basin height from the DEM",
+  "Times: start 01:30-02:00, Elijah's Basin 04:00-04:30, summit 30-45 min before sunrise (thisis-egypt.com sunrise guide; nobletravel.com.au)",
+  "Viewpoint: hermitage of Galakteon and Episteme on Jebel ed-Deir, 'a commanding view of the summit of Sinai opposite' (sinaimonastery.com); position from the DEM"
+ ],
+ "dem_note": ""
+}

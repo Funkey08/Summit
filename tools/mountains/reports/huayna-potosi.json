@@ -1,0 +1,97 @@
+{
+ "id": "huayna-potosi",
+ "name": "Huayna Potosí",
+ "notes": [
+  "camp Paso Zongo: 11 m from route",
+  "camp Campo Alto Roca: 7 m from route",
+  "camp Foot of the summit wall: placed where the route first reaches 5890 m"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 6064.840123926784,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 23.2,
+  "sigma_m": 90.0
+ },
+ "summit_data": 6088.0717756507365,
+ "view_ground": 4533.0,
+ "snow_columns": 308,
+ "water": "lake at 4532 m, far shore 1.63 km",
+ "route_notes": [
+  "zongo snapped 13 m",
+  "roca snapped 10 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 5.622830796478644,
+ "trail_points": 139,
+ "visible_fraction": 0.2059815156621714,
+ "in_frame_fraction": 0.9999999999999993,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999993,
+ "file_kb": 16.7744140625,
+ "summit_xy": [
+  620.0000000000002,
+  290.0
+ ],
+ "peak_ridge_min": 290.0,
+ "projection": {
+  "azimuth": 11.72,
+  "fov": 42.0,
+  "pxPerDegX": 38.095,
+  "pxPerDegY": 49.81,
+  "horizonY": 665
+ },
+ "exaggeration": 1.3075120470473478,
+ "view": "Laguna Milluni",
+ "distance_km": 11.683154419973667,
+ "elevation": 6088,
+ "start_elevation": 4700,
+ "trail_start_elevation": 4734,
+ "camps": [
+  {
+   "name": "Paso Zongo",
+   "elevation": 4700,
+   "t": 0.0
+  },
+  {
+   "name": "Campo Alto Roca",
+   "elevation": 5130,
+   "t": 0.4414
+  },
+  {
+   "name": "Foot of the summit wall",
+   "elevation": 5890,
+   "t": 0.9013
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   12.37
+  ],
+  [
+   0.4414,
+   15.87
+  ],
+  [
+   0.4424,
+   24.62
+  ],
+  [
+   1.0,
+   30.4
+  ]
+ ],
+ "seconds": 19.034507989883423,
+ "trail_sources": [
+  "OpenStreetMap paths: Paso Zongo to Campo Alto Roca, then 'Sendero a la Cumbre del Huayna Potosí' over the glacier to the summit",
+  "Paso Zongo 4,700 m and Campamento Roca: Andeshandbook (Ruta Normal); Campo Alto Roca 5,130 m: OpenStreetMap and turismolapaz.com; foot of the 200 m summit wall (Andeshandbook) placed where the route reaches 5,890 m",
+  "Times: turismolapaz.com 3-day programme (after lunch, 3-4 h to high camp; leave about 1:00-1:30, top around sunrise)"
+ ],
+ "dem_note": "GLO-30 smooths the summit ridge to 6,065 m, 23 m below the surveyed 6,088 m; lifted."
+}

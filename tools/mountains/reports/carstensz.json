@@ -1,0 +1,110 @@
+{
+ "id": "carstensz",
+ "name": "Carstensz Pyramid",
+ "notes": [
+  "camp Lakes Valley camp: 1 m from route",
+  "camp Col: 0 m from route",
+  "camp Yellow Valley Base Camp: 0 m from route",
+  "camp Foot of the north face: 0 m from route",
+  "camp Summit ridge: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4790.097213084554,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 93.9,
+  "sigma_m": 90.0
+ },
+ "summit_data": 4884.0,
+ "view_ground": 4241.028825077617,
+ "snow_columns": 0,
+ "route_notes": [
+  "lakes snapped 1 m",
+  "col snapped 0 m",
+  "bc snapped 17 m"
+ ],
+ "trail_km": 2.8552787434442504,
+ "trail_points": 163,
+ "visible_fraction": 0.41611299889279013,
+ "in_frame_fraction": 0.9396540838965017,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line",
+  "osm"
+ ],
+ "osm_fraction": 0.5377458679892556,
+ "file_kb": 15.376953125,
+ "summit_xy": [
+  1038.0,
+  230.00000000000006
+ ],
+ "peak_ridge_min": 229.7,
+ "projection": {
+  "azimuth": 197.06,
+  "fov": 88.0,
+  "pxPerDegX": 18.182,
+  "pxPerDegY": 18.332,
+  "horizonY": 700
+ },
+ "exaggeration": 1.0082628087333527,
+ "view": "Lakes Valley",
+ "distance_km": 1.335273187285888,
+ "elevation": 4884,
+ "start_elevation": 4250,
+ "trail_start_elevation": 4237,
+ "camps": [
+  {
+   "name": "Lakes Valley camp",
+   "elevation": 4250,
+   "t": 0.0
+  },
+  {
+   "name": "Col",
+   "elevation": 4340,
+   "t": 0.2333
+  },
+  {
+   "name": "Yellow Valley Base Camp",
+   "elevation": 4270,
+   "t": 0.5435
+  },
+  {
+   "name": "Foot of the north face",
+   "elevation": 4350,
+   "t": 0.6314
+  },
+  {
+   "name": "Summit ridge",
+   "elevation": 4730,
+   "t": 0.8475
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   1.07
+  ],
+  [
+   0.5435,
+   2.07
+  ],
+  [
+   0.8475,
+   6.07
+  ],
+  [
+   1.0,
+   7.57
+  ]
+ ],
+ "seconds": 0.38187217712402344,
+ "trail_sources": [
+  "Old track from the Lakes Valley camp over the col to the Yellow Valley: OpenStreetMap path (way 507053841), matching the 7summits.com description (about 1.5 km, col at about 4,340 m, tarns at about 4,250 m)",
+  "North face and summit ridge: no climbing route is mapped in OpenStreetMap; straight legs between the published waypoints of the Normal (Harrer) Route (7summits.com waypoint table, derived from seven recorded GPS tracks), draped on the DEM",
+  "Yellow Valley Base Camp 4,270 m (7summits.com: two terrain models and the median of seven climbers' barometers)",
+  "Times: the Lakes camp adds about an hour to the walk to the face (Alan Arnette, Carstensz FAQ, quoted in search results); from the Yellow Valley, headlamps on at 02:00, the ridge at sunrise, summit 07:30 (M. Milewski, UConn Magazine 2020, climb of 15 August 2019)"
+ ],
+ "dem_note": "GLO-30 smears the steep limestone summit ridge to 4,790 m, 94 m low (24 m from the surveyed point); lifted to 4,884 m. The ridge's towers and notches are below the grid's resolution."
+}

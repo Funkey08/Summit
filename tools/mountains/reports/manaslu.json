@@ -1,0 +1,130 @@
+{
+ "id": "manaslu",
+ "name": "Manaslu",
+ "notes": [
+  "camp Manaslu Base Camp: 130 m from route",
+  "camp Camp 1: placed where the route first reaches 5700 m",
+  "camp Camp 2: placed where the route first reaches 6400 m",
+  "camp Camp 3: placed where the route first reaches 6800 m",
+  "camp Camp 4: placed where the route first reaches 7400 m"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 8043.790435904821,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 119.2,
+  "sigma_m": 90.0
+ },
+ "summit_data": 8163.0,
+ "view_ground": 3161.8521525197084,
+ "snow_columns": 218,
+ "route_notes": [
+  "GPX Apu_Manaslu_.gpx points 137..35911 (1294 kept)"
+ ],
+ "trail_km": 11.996884560860757,
+ "trail_points": 197,
+ "visible_fraction": 0.4569308794750184,
+ "in_frame_fraction": 1.0000000000000007,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "gpx"
+ ],
+ "osm_fraction": 0.0,
+ "file_kb": 18.564453125,
+ "summit_xy": [
+  800.0,
+  240.0
+ ],
+ "peak_ridge_min": 240.0,
+ "projection": {
+  "azimuth": 259.55,
+  "fov": 68.0,
+  "pxPerDegX": 23.529,
+  "pxPerDegY": 23.756,
+  "horizonY": 700
+ },
+ "exaggeration": 1.009611313165826,
+ "view": "Lho",
+ "distance_km": 14.185365964978466,
+ "elevation": 8163,
+ "start_elevation": 4800,
+ "trail_start_elevation": 4846,
+ "camps": [
+  {
+   "name": "Manaslu Base Camp",
+   "elevation": 4800,
+   "t": 0.0
+  },
+  {
+   "name": "Camp 1",
+   "elevation": 5700,
+   "t": 0.3497
+  },
+  {
+   "name": "Camp 2",
+   "elevation": 6400,
+   "t": 0.5424
+  },
+  {
+   "name": "Camp 3",
+   "elevation": 6800,
+   "t": 0.6403
+  },
+  {
+   "name": "Camp 4",
+   "elevation": 7400,
+   "t": 0.7911
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   6.05
+  ],
+  [
+   0.3497,
+   12.05
+  ],
+  [
+   0.3507,
+   31.05
+  ],
+  [
+   0.5424,
+   35.05
+  ],
+  [
+   0.5434,
+   55.05
+  ],
+  [
+   0.6403,
+   58.05
+  ],
+  [
+   0.6413,
+   79.05
+  ],
+  [
+   0.7911,
+   83.05
+  ],
+  [
+   0.7921,
+   97.05
+  ],
+  [
+   1.0,
+   104.55
+  ]
+ ],
+ "seconds": 2.1018669605255127,
+ "trail_sources": [
+  "Ascent half of the published FKT GPS track of the normal route (T. Andrews, 19 Sept 2024, fastestknowntime.com), Base Camp to summit, thinned to 8 m spacing, draped on the DEM",
+  "Base Camp: OpenStreetMap node 5255108622 (4,800 m); Camps 1-4 placed where the route reaches their published heights of 5,700, 6,400, 6,800 and 7,400 m (fastestknowntime.com route description, nepaltreksandtour.com)",
+  "Times: nepaltreksandtour.com section times; summit day from makaluadventure.com and excellenttrek.com (leave Camp 4 at 01:00, summit 07:00-10:00); earlier departures assumed at 06:00-07:00"
+ ],
+ "dem_note": ""
+}

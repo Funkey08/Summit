@@ -1,0 +1,15 @@
+{
+ "note": "From the Nimitz Glacier west of the Vinson Massif in December: flat glacier ice in front, the Sentinel Range's west side with snow on the ridges and dark rock on its steep faces, and no human trace between.",
+ "near": "snowfield",
+ "snowline": 0.62,
+ "features": [
+  {
+   "type": "ground",
+   "front": true,
+   "y": 872,
+   "amp": 5,
+   "freq": 0.004,
+   "material": "snowfield"
+  }
+ ]
+}

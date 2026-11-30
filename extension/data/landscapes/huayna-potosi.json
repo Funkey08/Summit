@@ -1,0 +1,54 @@
+{
+ "note": "From the south shore of Laguna Milluni (4,530 m) on the road from El Alto to Paso Zongo: the lake, puna hills of ichu bunchgrass, and the rust-stained stones of the shore below Huayna Potosí's glaciers. On the summit night, roped teams' headlamps move up the glacier.",
+ "near": "tussock",
+ "snowline": 0.48,
+ "features": [
+  {
+   "type": "headlamps",
+   "every": 4
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 872,
+   "amp": 6,
+   "freq": 0.005,
+   "material": "soil",
+   "lip": 2
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "soil",
+   "at": [
+    [
+     150,
+     892,
+     16
+    ],
+    [
+     236,
+     896,
+     9
+    ],
+    [
+     1320,
+     890,
+     12
+    ],
+    [
+     1452,
+     894,
+     20
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "tussock",
+   "count": 26,
+   "h": 30
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+{
+ "id": "denali",
+ "name": "Denali",
+ "notes": [
+  "camp Kahiltna Base Camp: 0 m from route",
+  "camp Camp 1, Ski Hill: 0 m from route",
+  "camp Kahiltna Pass: 0 m from route",
+  "camp 11,000 ft Camp: 0 m from route",
+  "camp Windy Corner: 0 m from route",
+  "camp 14,200 ft Camp: 0 m from route",
+  "camp High Camp: 0 m from route",
+  "camp Denali Pass: 0 m from route",
+  "camp Football Field: 0 m from route"
+ ],
+ "dem": [
+  "USGS 3DEP (5 m)",
+  "USGS 3DEP (10 m)",
+  "USGS 3DEP (10 m)",
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 6167.364986238614,
+ "summit_source": "USGS 3DEP (5 m)",
+ "lift": {
+  "amount": 22.6,
+  "sigma_m": 90.0
+ },
+ "summit_data": 6190.048688550599,
+ "view_ground": 713.0847874450362,
+ "snow_columns": 389,
+ "water": "lake at 711 m, far shore 0.09 km",
+ "route_notes": [],
+ "trail_km": 24.212197851567414,
+ "trail_points": 128,
+ "visible_fraction": 0.003627773309577757,
+ "in_frame_fraction": 0.9999999999999994,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line"
+ ],
+ "osm_fraction": 0.0,
+ "file_kb": 17.1494140625,
+ "summit_xy": [
+  720.0000000000002,
+  270.0
+ ],
+ "peak_ridge_min": 261.6,
+ "projection": {
+  "azimuth": 191.47,
+  "fov": 32.0,
+  "pxPerDegX": 50.0,
+  "pxPerDegY": 63.477,
+  "horizonY": 690
+ },
+ "exaggeration": 1.269533980774452,
+ "view": "Reflection Pond, Wonder Lake",
+ "distance_km": 45.95828161801507,
+ "elevation": 6190,
+ "start_elevation": 2195,
+ "trail_start_elevation": 2121,
+ "camps": [
+  {
+   "name": "Kahiltna Base Camp",
+   "elevation": 2195,
+   "t": 0.0
+  },
+  {
+   "name": "Camp 1, Ski Hill",
+   "elevation": 2377,
+   "t": 0.3018
+  },
+  {
+   "name": "Kahiltna Pass",
+   "elevation": 3060,
+   "t": 0.5226
+  },
+  {
+   "name": "11,000 ft Camp",
+   "elevation": 3353,
+   "t": 0.5723
+  },
+  {
+   "name": "Windy Corner",
+   "elevation": 4115,
+   "t": 0.6635
+  },
+  {
+   "name": "14,200 ft Camp",
+   "elevation": 4328,
+   "t": 0.7407
+  },
+  {
+   "name": "High Camp",
+   "elevation": 5243,
+   "t": 0.8326
+  },
+  {
+   "name": "Denali Pass",
+   "elevation": 5547,
+   "t": 0.8959
+  },
+  {
+   "name": "Football Field",
+   "elevation": 5913,
+   "t": 0.9623
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   3.96
+  ],
+  [
+   0.3018,
+   8.46
+  ],
+  [
+   0.3028,
+   52.96
+  ],
+  [
+   0.5723,
+   59.46
+  ],
+  [
+   0.5733,
+   125.96
+  ],
+  [
+   0.7407,
+   131.96
+  ],
+  [
+   0.7417,
+   222.96
+  ],
+  [
+   0.8326,
+   228.96
+  ],
+  [
+   0.8336,
+   270.96
+  ],
+  [
+   1.0,
+   277.96
+  ]
+ ],
+ "seconds": 21.725401163101196,
+ "trail_sources": [
+  "No West Buttress route is mapped in OpenStreetMap: straight legs between the 25 published GPS waypoints of the Backpacker route (WBR001-WBR025, Mike Haugen, 2013), draped on the DEM",
+  "Camp positions cross-checked against OpenStreetMap camp ways and the 7summits.com waypoint table; camp heights from 7summits.com (Base Camp 7,200 ft, Camp 1 7,800 ft, 11,000 ft camp, Windy Corner 13,500 ft, 14,200 ft camp, High Camp 17,200 ft, Denali Pass 18,200 ft) and mountainplanet.com (Football Field 19,400 ft)",
+  "Clock: Mountain Trip International itinerary (move days 3, 5, 8, 12, summit day 14); an early start from Base Camp (7summits.com: travel the lower glacier at night or early morning); leaving High Camp at 9 a.m. (guides: 7-10 a.m.); leg durations are mid-range 7summits.com stage averages"
+ ],
+ "dem_note": "The 3DEP Alaska IfSAR terrain model (5 m) puts the summit snow dome 23 m below the 2015 GPS survey (20,310 ft); the summit is lifted with a 90 m falloff. Base Camp reads 2,121 m against its published 7,200 ft (IfSAR on snow runs low)."
+}

@@ -1,0 +1,88 @@
+{
+ "id": "arthurs-seat",
+ "name": "Arthur's Seat",
+ "notes": [
+  "camp Holyrood Palace: 10 m from route",
+  "camp The Dry Dam: 19 m from route",
+  "camp Summit saddle: 5 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 231.7194258076703,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 19.3,
+  "sigma_m": 60.0
+ },
+ "summit_data": 251.0,
+ "view_ground": 62.37950207493835,
+ "snow_columns": 0,
+ "route_notes": [
+  "palace snapped 10 m",
+  "drydam snapped 19 m",
+  "col snapped 5 m",
+  "summit snapped 4 m"
+ ],
+ "trail_km": 1.7696024428019075,
+ "trail_points": 141,
+ "visible_fraction": 0.8502889963053588,
+ "in_frame_fraction": 0.9999999999999997,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999997,
+ "file_kb": 14.189453125,
+ "summit_xy": [
+  760.0,
+  320.0
+ ],
+ "peak_ridge_min": 320.1,
+ "projection": {
+  "azimuth": 136.78,
+  "fov": 60.0,
+  "pxPerDegX": 26.667,
+  "pxPerDegY": 41.495,
+  "horizonY": 620
+ },
+ "exaggeration": 1.5560542253893344,
+ "view": "Regent Road, Calton Hill",
+ "distance_km": 1.4722926467982789,
+ "elevation": 251,
+ "start_elevation": 40,
+ "trail_start_elevation": 37,
+ "camps": [
+  {
+   "name": "Holyrood Palace",
+   "elevation": 40,
+   "t": 0.0
+  },
+  {
+   "name": "The Dry Dam",
+   "elevation": 110,
+   "t": 0.6093
+  },
+  {
+   "name": "Summit saddle",
+   "elevation": 190,
+   "t": 0.8599
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   17.49
+  ],
+  [
+   1.0,
+   18.24
+  ]
+ ],
+ "seconds": 0.43824195861816406,
+ "trail_sources": [
+  "OpenStreetMap paths of the Dry Dam route (Historic Environment Scotland, Holyrood Park plan: \"the principal route to the summit\"): from the Palace past St Margaret's Loch, up the Dry Dam to the saddle and the summit rocks",
+  "Clock: 45 minutes from the Palace to the summit (tourli.com, cityexplorerstours.com), timed to reach the top at sunset, a popular Edinburgh evening walk"
+ ],
+ "dem_note": "GLO-30 smooths the 251 m summit knob to about 232 m; the lift is centred on the data's summit 20 m from the surveyed point, with a 60 m falloff so the Nether Hill to the south is untouched."
+}

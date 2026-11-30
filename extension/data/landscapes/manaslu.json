@@ -1,0 +1,18 @@
+{
+ "note": "From Lho (3,170 m) on the Manaslu circuit: pine and fir forest on the slopes in front, the snow of the high ridge on the left, the village's lodges with coloured tin roofs, a whitewashed chorten and prayer flags.",
+ "near": "forest",
+ "nearSnow": 0.2,
+ "snowline": 0.5,
+ "features": [
+  {"type": "band", "layer": "near", "below": 360, "amp": 24, "material": "alpine"},
+  {"type": "canopy", "layer": "near", "top": 380, "amp": 26, "kind": ["pine", "fir", "fir"], "size": [9, 18], "rows": 5, "under": "pine"},
+  {"type": "ground", "front": true, "y": 846, "amp": 8, "material": "meadow"},
+  {"type": "town", "style": "lodge", "front": true, "from": 980, "to": 1600, "seed": 8,
+   "rows": [{"y": 856, "h": [16, 24], "density": 0.9, "wide": 1.6, "gap": 6}]},
+  {"type": "landmark", "kind": "chorten", "front": true, "x": 340, "y": 866, "h": 74},
+  {"type": "flags", "pole": [200, 870, 100], "lines": [
+   {"from": [200, 772], "to": [338, 806], "sag": 10, "n": 10, "size": 10},
+   {"from": [200, 778], "to": [-40, 760], "sag": 12, "n": 10, "size": 10}]},
+  {"type": "trees", "front": true, "at": [[60, 912, 230, "pine"], [130, 904, 140, "pine"], [900, 880, 110, "fir"]]}
+ ]
+}

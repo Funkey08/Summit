@@ -1,0 +1,91 @@
+{
+ "id": "damavand",
+ "name": "Damavand",
+ "notes": [
+  "camp Goosfand Sara: 0 m from route",
+  "camp Bargah-e Sevom: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 5598.476900850235,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 11.5,
+  "sigma_m": 90.0
+ },
+ "summit_data": 5610.0,
+ "view_ground": 2488.5,
+ "snow_columns": 64,
+ "water": "lake at 2488 m, far shore 1.74 km",
+ "route_notes": [
+  "goosfand snapped 0 m",
+  "bargah3 snapped 0 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 9.184390381443206,
+ "trail_points": 150,
+ "visible_fraction": 0.48322275090748,
+ "in_frame_fraction": 1.0000000000000009,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000009,
+ "file_kb": 16.736328125,
+ "summit_xy": [
+  640.0000000000001,
+  262.0
+ ],
+ "peak_ridge_min": 260.5,
+ "projection": {
+  "azimuth": 70.98,
+  "fov": 56.0,
+  "pxPerDegX": 28.571,
+  "pxPerDegY": 38.756,
+  "horizonY": 690
+ },
+ "exaggeration": 1.3564712737237175,
+ "view": "Lar Lake",
+ "distance_km": 15.896972905168699,
+ "elevation": 5610,
+ "start_elevation": 3050,
+ "trail_start_elevation": 3015,
+ "camps": [
+  {
+   "name": "Goosfand Sara",
+   "elevation": 3050,
+   "t": 0.0
+  },
+  {
+   "name": "Bargah-e Sevom",
+   "elevation": 4250,
+   "t": 0.4518
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   8.87
+  ],
+  [
+   0.4518,
+   13.87
+  ],
+  [
+   0.4528,
+   28.87
+  ],
+  [
+   1.0,
+   35.87
+  ]
+ ],
+ "seconds": 1.5807950496673584,
+ "trail_sources": [
+  "OpenStreetMap paths: Khomeh Spur (یال خومه) from Goosfand Sara to Bargah-e Sevom, South Spur (یال جنوبی) to the summit",
+  "Heights: Goosfand Sara 3,050 m and Bargah-e Sevom new hut 4,250 m (damavand-guide.com itinerary), summit 5,610 m (Wikipedia)",
+  "Times: 4 to 6 hours from Goosfand Sara to Bargah-e Sevom; summit day starts about 05:00 and reaches the top around midday (damavand-guide.com, damawand.de itineraries)"
+ ],
+ "dem_note": ""
+}

@@ -1,0 +1,93 @@
+{
+ "id": "aoraki",
+ "name": "Aoraki / Mount Cook",
+ "notes": [
+  "camp Plateau Hut: 0 m from route",
+  "camp Linda Shelf: 0 m from route",
+  "camp Summit Rocks: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 3657.641819935087,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 66.4,
+  "sigma_m": 90.0
+ },
+ "summit_data": 3724.0,
+ "view_ground": 103.0,
+ "snow_columns": 198,
+ "water": "lake at 103 m, far shore 0.54 km",
+ "route_notes": [],
+ "trail_km": 5.489865313974537,
+ "trail_points": 214,
+ "visible_fraction": 0.10785431478721964,
+ "in_frame_fraction": 0.9999999999999999,
+ "trail_source": "waypoints",
+ "leg_kinds": [
+  "line"
+ ],
+ "osm_fraction": 0.0,
+ "file_kb": 18.8232421875,
+ "summit_xy": [
+  819.9999999999994,
+  232.0
+ ],
+ "peak_ridge_min": 232.0,
+ "projection": {
+  "azimuth": 140.18,
+  "fov": 31.0,
+  "pxPerDegX": 51.613,
+  "pxPerDegY": 52.133,
+  "horizonY": 700
+ },
+ "exaggeration": 1.0100808518996198,
+ "view": "Lake Matheson",
+ "distance_km": 22.68838338349729,
+ "elevation": 3724,
+ "start_elevation": 2200,
+ "trail_start_elevation": 2194,
+ "camps": [
+  {
+   "name": "Plateau Hut",
+   "elevation": 2200,
+   "t": 0.0
+  },
+  {
+   "name": "Linda Shelf",
+   "elevation": 3080,
+   "t": 0.7752
+  },
+  {
+   "name": "Summit Rocks",
+   "elevation": 3360,
+   "t": 0.8825
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   23.55
+  ],
+  [
+   0.7752,
+   27.55
+  ],
+  [
+   0.8825,
+   28.8
+  ],
+  [
+   1.0,
+   32.05
+  ]
+ ],
+ "seconds": 1.9320898056030273,
+ "trail_sources": [
+  "Grand Plateau crossing: straight leg from Plateau Hut (OpenStreetMap; DOC NZTM E1372623 N5170577) west to the foot of the Linda Glacier",
+  "Linda Glacier route: points every ~100 m along the descent of the published FKT GPS track of the Aoraki/Mt Cook Grand Traverse (fastestknowntime.com), joined by straight legs and draped on the DEM; the track meets Zurbriggen Ridge (OSM way 697280818) at the base of the Summit Rocks",
+  "Route description: ClimbNZ (Linda Glacier, 4.29); Plateau Hut 2,200 m (DOC rock avalanche assessment 2022); times: Alpine Guides (leave about 01:00, Summit Rocks just after dawn, 8-10 h to the summit), E. Gilbertson 2012 (Linda Shelf around 05:00)"
+ ],
+ "dem_note": "GLO-30 smooths High Peak's narrow summit ridge to 3,658 m; the Gaussian lift restores 3,724 m."
+}

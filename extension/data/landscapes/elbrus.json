@@ -1,0 +1,42 @@
+{
+ "note": "From the Peak of Three Seas on the ridge south-west of Azau: Elbrus's twin summits and glaciers across the Azau valley, the dark rock of Azaubashi's ridge in front, and scree with boulders at your feet.",
+ "near": "rock",
+ "snowline": 0.6,
+ "features": [
+  {
+   "type": "ground",
+   "front": true,
+   "y": 860,
+   "amp": 10,
+   "edges": 36,
+   "material": "moraine"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     110,
+     882,
+     30
+    ],
+    [
+     250,
+     874,
+     14
+    ],
+    [
+     1380,
+     880,
+     26
+    ],
+    [
+     1500,
+     866,
+     34
+    ]
+   ]
+  }
+ ]
+}

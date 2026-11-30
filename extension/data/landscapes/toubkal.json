@@ -1,0 +1,19 @@
+{
+ "note": "From the north edge of Imlil up the Mizane valley in June: ochre valley walls with grey rock and scree above, walnut groves on the valley floor, the flat-roofed houses of Aroumd on their spur below the massif, the hamlet of Targa Imoula on the left slope and Imlil's own houses and walnuts in front.",
+ "near": "soil",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  { "type": "band", "layer": "near", "below": 330, "amp": 60, "material": "rock" },
+  { "type": "scatter", "kind": "round", "from": 470, "to": 1160, "y": [606, 704], "count": 60, "size": [16, 26] },
+  { "type": "town", "style": "cape", "from": 696, "to": 800, "seed": 7,
+    "rows": [ { "y": 510, "h": [4, 6], "density": 0.95, "wide": 1.5, "gap": 0.6 },
+              { "y": 520, "h": [4, 7], "density": 0.95, "wide": 1.5, "gap": 0.6 } ] },
+  { "type": "town", "style": "cape", "from": 330, "to": 420, "seed": 2,
+    "rows": [ { "y": 662, "h": [6, 9], "density": 0.9, "wide": 1.4, "gap": 1, "trees": ["round"], "treeChance": 0.25, "treeScale": 2.2 } ] },
+  { "type": "town", "style": "cape", "from": 1150, "to": 1610, "seed": 5,
+    "rows": [ { "y": 842, "h": [12, 18], "density": 0.9, "wide": 1.5, "gap": 2, "trees": ["round"], "treeChance": 0.28, "treeScale": 2.0 },
+              { "y": 884, "h": [18, 26], "density": 0.9, "wide": 1.5, "gap": 3, "trees": ["round"], "treeChance": 0.25, "treeScale": 1.9 } ] },
+  { "type": "trees", "front": true, "at": [ [96, 916, 250, "round"], [222, 910, 150, "round"] ] }
+ ]
+}

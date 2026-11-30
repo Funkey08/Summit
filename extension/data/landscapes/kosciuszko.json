@@ -1,0 +1,13 @@
+{
+ "note": "From Kosciuszko Lookout on the Kosciuszko Walk (about 2,060 m, above the tree line): alpine herbfield and snow grass running down to the Snowy River headwaters, granite boulders of the Ramshead Range at the lookout, and January's yellow billy buttons and white snow daisies. No trees: snow gums stop well below this height.",
+ "near": "alpine",
+ "nearFacets": false,
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  { "type": "ground", "front": true, "y": 858, "amp": 10, "edges": 26, "material": "alpine" },
+  { "type": "flowers", "front": true, "kind": "wild", "from": 0, "to": 1600, "y": [862, 900], "count": 140 },
+  { "type": "boulders", "front": true, "material": "granite", "at": [[90, 884, 40], [210, 880, 18], [1440, 878, 30], [1540, 890, 46]] },
+  { "type": "grass", "front": true, "material": "tussock", "count": 30 }
+ ]
+}

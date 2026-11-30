@@ -1,0 +1,56 @@
+{
+ "note": "From the terrace of the Refuge du Lac Blanc (2,352 m) in July: the gneiss slopes of the Aiguilles Rouges on the right, the Chamonix valley hidden far below, the glaciated massif with Mont Blanc's dome and the Aiguilles de Chamonix, and boulders and grass by the hut.",
+ "near": "alpine",
+ "snowline": 0.55,
+ "features": [
+  {
+   "type": "band",
+   "layer": "near",
+   "below": 610,
+   "amp": 34,
+   "material": "rock"
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 866,
+   "amp": 9,
+   "edges": 26,
+   "material": "alpine"
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     120,
+     884,
+     30
+    ],
+    [
+     250,
+     876,
+     14
+    ],
+    [
+     1380,
+     880,
+     34
+    ],
+    [
+     1500,
+     870,
+     18
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "alpine",
+   "count": 22,
+   "h": 20
+  }
+ ]
+}

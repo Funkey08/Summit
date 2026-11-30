@@ -1,0 +1,117 @@
+{
+ "note": "From Tingri on the Tibetan plateau, 54 km north: Cho Oyu's broad snow massif above bare brown foothills, the open Tingri plain, a row of flat-roofed whitewashed Tibetan houses and prayer flags.",
+ "near": "soil",
+ "snowline": 0.45,
+ "features": [
+  {
+   "type": "ground",
+   "y": 612,
+   "amp": 3,
+   "freq": 0.003,
+   "material": "dry",
+   "lit": false
+  },
+  {
+   "type": "ground",
+   "y": 700,
+   "amp": 4,
+   "freq": 0.004,
+   "material": "tussock",
+   "lit": false
+  },
+  {
+   "type": "ground",
+   "front": true,
+   "y": 846,
+   "amp": 6,
+   "material": "dry"
+  },
+  {
+   "type": "town",
+   "style": "cape",
+   "front": true,
+   "from": 1000,
+   "to": 1610,
+   "seed": 3,
+   "rows": [
+    {
+     "y": 852,
+     "h": [
+      18,
+      26
+     ],
+     "density": 0.9,
+     "wide": 1.9,
+     "gap": 5
+    }
+   ]
+  },
+  {
+   "type": "flags",
+   "pole": [
+    1080,
+    830,
+    70
+   ],
+   "lines": [
+    {
+     "from": [
+      1080,
+      760
+     ],
+     "to": [
+      880,
+      812
+     ],
+     "sag": 12,
+     "n": 12,
+     "size": 11
+    },
+    {
+     "from": [
+      1080,
+      764
+     ],
+     "to": [
+      1300,
+      800
+     ],
+     "sag": 10,
+     "n": 12,
+     "size": 11
+    }
+   ]
+  },
+  {
+   "type": "boulders",
+   "front": true,
+   "material": "rock",
+   "at": [
+    [
+     180,
+     884,
+     16
+    ],
+    [
+     330,
+     876,
+     10
+    ],
+    [
+     620,
+     892,
+     9
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "front": true,
+   "material": "dry",
+   "count": 24,
+   "h": 20,
+   "from": 0,
+   "to": 900
+  }
+ ]
+}

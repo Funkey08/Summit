@@ -1,0 +1,26 @@
+{
+ "note": "From Regent Road on the south flank of Calton Hill: the wooded slope below the road framed by two broadleaf trees, Holyrood Park's grass rising to the summit, and Salisbury Crags on the right. The stone roofs of Holyrood between them are left out: no town style yet draws Edinburgh's sandstone and slate.",
+ "near": "leaf",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [
+     30,
+     948,
+     310,
+     "round"
+    ],
+    [
+     1556,
+     944,
+     250,
+     "round"
+    ]
+   ]
+  }
+ ]
+}

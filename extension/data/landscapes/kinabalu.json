@@ -1,0 +1,35 @@
+{
+ "note": "From the Perkasa hill above Kundasang: Kinabalu's bare granite summit massif above its forested slopes, Kundasang's farmed hills in front, the town's coloured tin roofs in the valley below, and pines on the hill.",
+ "near": "farm",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "band",
+   "layer": "hero",
+   "below": 376,
+   "amp": 16,
+   "material": "rock",
+   "haze": 0.12
+  },
+  {
+   "type": "town",
+   "style": "tin",
+   "from": 250,
+   "to": 700,
+   "seed": 5,
+   "rows": [
+    { "y": 838, "h": [7, 11], "density": 0.8, "trees": ["pine", "round"], "treeChance": 0.16, "treeScale": 2.4 },
+    { "y": 870, "h": [10, 15], "density": 0.8, "trees": ["pine", "round", "banana"], "treeChance": 0.18, "treeScale": 2.3 }
+   ]
+  },
+  {
+   "type": "trees",
+   "front": true,
+   "at": [
+    [70, 914, 270, "pine"],
+    [1530, 912, 210, "pine"]
+   ]
+  }
+ ]
+}

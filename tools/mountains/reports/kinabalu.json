@@ -1,0 +1,109 @@
+{
+ "id": "kinabalu",
+ "name": "Mount Kinabalu",
+ "notes": [
+  "camp Timpohon Gate: 1 m from route",
+  "camp Pondok Layang-Layang: 1 m from route",
+  "camp Laban Rata: 2 m from route",
+  "camp Sayat-Sayat: 3 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 4045.656452859036,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 49.3,
+  "sigma_m": 90.0
+ },
+ "summit_data": 4095.0,
+ "view_ground": 1440.0811002030953,
+ "snow_columns": 0,
+ "route_notes": [
+  "timpohon snapped 1 m",
+  "layang snapped 1 m",
+  "laban_rata snapped 2 m",
+  "ranau snapped 0 m",
+  "sayat snapped 13 m",
+  "lows snapped 0 m"
+ ],
+ "trail_km": 8.652650190040987,
+ "trail_points": 176,
+ "visible_fraction": 0.7071832276800968,
+ "in_frame_fraction": 0.9999999999999998,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 0.9999999999999998,
+ "file_kb": 15.5234375,
+ "summit_xy": [
+  860.0000000000006,
+  290.0
+ ],
+ "peak_ridge_min": 270.3,
+ "projection": {
+  "azimuth": 345.57,
+  "fov": 63.5,
+  "pxPerDegX": 25.197,
+  "pxPerDegY": 25.265,
+  "horizonY": 630
+ },
+ "exaggeration": 1.0027028042220507,
+ "view": "Kundasang",
+ "distance_km": 11.051678112220717,
+ "elevation": 4095,
+ "start_elevation": 1866,
+ "trail_start_elevation": 1842,
+ "camps": [
+  {
+   "name": "Timpohon Gate",
+   "elevation": 1866,
+   "t": 0.0
+  },
+  {
+   "name": "Pondok Layang-Layang",
+   "elevation": 2702,
+   "t": 0.4439
+  },
+  {
+   "name": "Laban Rata",
+   "elevation": 3272,
+   "t": 0.6646
+  },
+  {
+   "name": "Sayat-Sayat",
+   "elevation": 3668,
+   "t": 0.8054
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   9.77
+  ],
+  [
+   0.6646,
+   14.77
+  ],
+  [
+   0.6656,
+   26.27
+  ],
+  [
+   0.8054,
+   27.52
+  ],
+  [
+   1.0,
+   29.44
+  ]
+ ],
+ "seconds": 0.6395020484924316,
+ "trail_sources": [
+  "OpenStreetMap paths: Timpohon Summit Trail, Summit Trail to Panalaban, Ranau Trail, Kinabalu Summit Trail to Low's Peak",
+  "Heights: Timpohon Gate 1,866 m, Laban Rata 3,272 m, Sayat-Sayat 3,668 m, Low's Peak 4,095.2 m (Sabah Parks figures quoted by mountkinabalutours.com, sohikers.com); Pondok Layang-Layang 2,702 m (OSM)",
+  "Day 1: start about 10:00, about 5 h to Laban Rata; day 2: leave 02:30, Sayat-Sayat (\"about an hour above the huts\") about 03:45, Low's Peak about 05:30 to 06:00, before sunrise (sohikers.com, outestapp.com, river-junkie.com, mountkinabalutours.com)"
+ ],
+ "dem_note": "GLO-30 smooths the granite summit: Low's Peak comes out at 4,046 m, 49 m low, 79 m from the surveyed point; lifted to 4,095 m."
+}

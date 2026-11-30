@@ -1,0 +1,330 @@
+{
+ "note": "From the Cerro del Calvario above Metepec: the town's flat-roofed houses and trees, the farmland of the Toluca valley, and pine forest on the volcano's lower slopes below the bare crater rim.",
+ "near": "farm",
+ "snowline": 0,
+ "plume": false,
+ "features": [
+  {
+   "type": "canopy",
+   "layer": "hero",
+   "top": 445,
+   "amp": 18,
+   "kind": [
+    "pine"
+   ],
+   "size": [
+    5,
+    8
+   ],
+   "rows": 3,
+   "under": "forest",
+   "haze": 0.2,
+   "bottom": 604
+  },
+  {
+   "type": "ground",
+   "y": 606,
+   "amp": 3,
+   "material": "farm",
+   "haze": 0.06,
+   "lit": false
+  },
+  {
+   "type": "scatter",
+   "kind": [
+    "round"
+   ],
+   "y": [
+    608,
+    650
+   ],
+   "count": 30,
+   "size": [
+    4,
+    7
+   ],
+   "haze": 0.1
+  },
+  {
+   "type": "town",
+   "style": "cape",
+   "from": -10,
+   "to": 1610,
+   "seed": 3,
+   "rows": [
+    {
+     "y": 664,
+     "h": [
+      1.9,
+      2.9
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 0.5,
+     "jitter": 6.3,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 668.8,
+     "h": [
+      2.2,
+      3.4
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 0.5,
+     "jitter": 7.2,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 674.4,
+     "h": [
+      2.5,
+      3.8
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 0.5,
+     "jitter": 8.2,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 680.7,
+     "h": [
+      2.9,
+      4.4
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 0.6,
+     "jitter": 9.4,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 687.9,
+     "h": [
+      3.3,
+      5.0
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 0.7,
+     "jitter": 10.7,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 696.2,
+     "h": [
+      3.7,
+      5.7
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 0.7,
+     "jitter": 12.3,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 705.6,
+     "h": [
+      4.3,
+      6.5
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 0.9,
+     "jitter": 14.0,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 716.4,
+     "h": [
+      4.9,
+      7.5
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 1.0,
+     "jitter": 16.0,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 728.7,
+     "h": [
+      5.6,
+      8.5
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 1.1,
+     "jitter": 18.3,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 742.8,
+     "h": [
+      6.3,
+      9.7
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 1.3,
+     "jitter": 20.9,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 758.8,
+     "h": [
+      7.2,
+      11.1
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 1.4,
+     "jitter": 23.9,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 777.2,
+     "h": [
+      8.3,
+      12.7
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 1.7,
+     "jitter": 27.3,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 798.2,
+     "h": [
+      9.5,
+      14.5
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 1.9,
+     "jitter": 31.2,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 822.1,
+     "h": [
+      10.8,
+      16.6
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 2.2,
+     "jitter": 35.6,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 849.5,
+     "h": [
+      12.3,
+      18.9
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 2.5,
+     "jitter": 40.7,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 880.8,
+     "h": [
+      14.1,
+      21.6
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 2.8,
+     "jitter": 46.5,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    },
+    {
+     "y": 916.5,
+     "h": [
+      16.1,
+      24.7
+     ],
+     "density": 0.95,
+     "wide": 1.7,
+     "gap": 3.2,
+     "jitter": 53.1,
+     "trees": [
+      "round"
+     ],
+     "treeChance": 0.12,
+     "treeScale": 2.0
+    }
+   ]
+  }
+ ]
+}

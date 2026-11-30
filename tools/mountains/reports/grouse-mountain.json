@@ -1,0 +1,108 @@
+{
+ "id": "grouse-mountain",
+ "name": "Grouse Mountain",
+ "notes": [
+  "camp Grouse Grind trailhead: 0 m from route",
+  "camp Quarter mark: 0 m from route",
+  "camp Halfway mark: 0 m from route",
+  "camp Three-quarter mark: 0 m from route",
+  "camp Top of the Grind, Peak Chalet: 1 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 1222.6553621903038,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 8.3,
+  "sigma_m": 90.0
+ },
+ "summit_data": 1231.0,
+ "view_ground": 4.402346966540227,
+ "snow_columns": 0,
+ "water": "sea at 0 m, far shore 1.16 km",
+ "route_notes": [
+  "base snapped 0 m",
+  "quarter snapped 0 m",
+  "half snapped 0 m",
+  "threeq snapped 0 m",
+  "top snapped 1 m",
+  "summit snapped 16 m"
+ ],
+ "trail_km": 3.6396974585232473,
+ "trail_points": 147,
+ "visible_fraction": 0.7185012848887967,
+ "in_frame_fraction": 1.0,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0,
+ "file_kb": 14.6953125,
+ "summit_xy": [
+  800.0,
+  290.0
+ ],
+ "peak_ridge_min": 286.8,
+ "projection": {
+  "azimuth": 17.41,
+  "fov": 40.0,
+  "pxPerDegX": 40.0,
+  "pxPerDegY": 52.929,
+  "horizonY": 660
+ },
+ "exaggeration": 1.3232219628267878,
+ "view": "Brockton Point, Stanley Park",
+ "distance_km": 9.932286114180311,
+ "elevation": 1231,
+ "start_elevation": 290,
+ "trail_start_elevation": 321,
+ "camps": [
+  {
+   "name": "Grouse Grind trailhead",
+   "elevation": 290,
+   "t": 0.0
+  },
+  {
+   "name": "Quarter mark",
+   "elevation": 500,
+   "t": 0.2199
+  },
+  {
+   "name": "Halfway mark",
+   "elevation": 700,
+   "t": 0.3299
+  },
+  {
+   "name": "Three-quarter mark",
+   "elevation": 900,
+   "t": 0.4498
+  },
+  {
+   "name": "Top of the Grind, Peak Chalet",
+   "elevation": 1090,
+   "t": 0.5464
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   5.7
+  ],
+  [
+   0.5464,
+   7.7
+  ],
+  [
+   1.0,
+   8.2
+  ]
+ ],
+ "seconds": 4.394529104232788,
+ "trail_sources": [
+  "OpenStreetMap paths (Grouse Grind, then the Peak Trail from the Peak Chalet to the summit)",
+  "Grind markers and quarter-mark heights (500, 700, 900 m): OpenStreetMap nodes; trailhead 290 m and top of the Grind 1,090 m: Grouse Mountain Resort trail facts",
+  "Clock: the trail opens at 7:00 (Metro Vancouver, 2024 reopening release); the Grind takes about two hours on average (North Shore News; Grouse Mountain: 2 to 2.5 h); the walk from the Peak Chalet to the summit takes 20 to 35 minutes (SummitPost; vancouvertripguide.com), here 30"
+ ],
+ "dem_note": "GLO-30 is a 30 m surface model: it rounds the summit dome 8 m low (small Gaussian lift) and includes the forest canopy, so the trailhead reads about 30 m above its published 290 m."
+}

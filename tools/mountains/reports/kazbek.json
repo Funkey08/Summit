@@ -1,0 +1,121 @@
+{
+ "id": "kazbek",
+ "name": "Kazbek",
+ "notes": [
+  "camp Gergeti, Stepantsminda: 12 m from route",
+  "camp Gergeti Trinity Church: 0 m from route",
+  "camp Sabertse Pass: 0 m from route",
+  "camp AltiHut: 27 m from route",
+  "camp Bethlemi Hut (Meteo Station): 9 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 5025.038619286585,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 29.0,
+  "sigma_m": 90.0
+ },
+ "summit_data": 5054.0,
+ "view_ground": 1990.479466583908,
+ "snow_columns": 230,
+ "route_notes": [
+  "gergeti snapped 12 m",
+  "church snapped 0 m",
+  "sabertse snapped 0 m",
+  "altihut snapped 27 m",
+  "bethlemi snapped 9 m",
+  "plateau snapped 0 m",
+  "saddle snapped 0 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 17.292274393198355,
+ "trail_points": 308,
+ "visible_fraction": 0.4856148385697441,
+ "in_frame_fraction": 1.0000000000000016,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000016,
+ "file_kb": 21.56640625,
+ "summit_xy": [
+  980.0,
+  255.0
+ ],
+ "peak_ridge_min": 254.5,
+ "projection": {
+  "azimuth": 283.99,
+  "fov": 60.0,
+  "pxPerDegX": 26.667,
+  "pxPerDegY": 31.419,
+  "horizonY": 690
+ },
+ "exaggeration": 1.1782029351493557,
+ "view": "Stepantsminda, Elijah church",
+ "distance_km": 12.379475785290598,
+ "elevation": 5054,
+ "start_elevation": 1830,
+ "trail_start_elevation": 1830,
+ "camps": [
+  {
+   "name": "Gergeti, Stepantsminda",
+   "elevation": 1830,
+   "t": 0.0
+  },
+  {
+   "name": "Gergeti Trinity Church",
+   "elevation": 2170,
+   "t": 0.0864
+  },
+  {
+   "name": "Sabertse Pass",
+   "elevation": 2940,
+   "t": 0.346
+  },
+  {
+   "name": "AltiHut",
+   "elevation": 3014,
+   "t": 0.4264
+  },
+  {
+   "name": "Bethlemi Hut (Meteo Station)",
+   "elevation": 3650,
+   "t": 0.627
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   6.86
+  ],
+  [
+   0.4264,
+   13.36
+  ],
+  [
+   0.4274,
+   31.36
+  ],
+  [
+   0.627,
+   35.36
+  ],
+  [
+   0.628,
+   72.86
+  ],
+  [
+   1.0,
+   80.86
+  ]
+ ],
+ "seconds": 1.0190949440002441,
+ "trail_sources": [
+  "OpenStreetMap paths from Gergeti (Stepantsminda) past Gergeti Trinity Church, over the Sabertse Pass and the Gergeti glacier to the Bethlemi hut, and the glacier route to the summit",
+  "Heights: Gergeti Trinity Church 2,170 m (maspindzeli.ge), Sabertse Pass 2,940 m and Bethlemi Hut 3,650 m (OSM ele tags; KE Adventure), AltiHut 3,014 m (KE Adventure), summit 5,054 m; Gergeti from the DEM",
+  "Times: day 1 Stepantsminda through the birch forest and over the Sabertse Pass to AltiHut, day 2 AltiHut to the Bethlemi hut, day 3 acclimatisation, day 4 summit push leaving at 02:00 (Kandoo Adventures itinerary) and reaching the top about 10:00 (georgia-spirit.com, Georgia Adventure Club); walking times from maspindzeli.ge (church to hut 6 to 8 h)"
+ ],
+ "dem_note": ""
+}
