@@ -119,7 +119,8 @@ xcodebuild -project app/Summit/Summit.xcodeproj -scheme Summit -configuration De
   lidar (swissALTI3D, USGS 3DEP) where available and otherwise lifts the
   summit to its surveyed height. Elevation data never ships in the app.
 - **Signing.** No Apple ID is configured in Xcode yet, so builds are ad-hoc
-  signed. Safari then requires Develop > Allow Unsigned Extensions, which
+  signed. Safari then requires "Allow unsigned extensions" (Safari >
+  Settings > Developer), which
   resets every time Safari launches. Signing with a free Apple ID team fixes
   that; App Store distribution needs the paid programme.
 
@@ -179,9 +180,16 @@ visual work.
   by hand. `dev/` is deliberately not shipped.
 - After a rebuild, Safari keeps running the extension it loaded at launch,
   even if the extension is toggled off and on. Quit Safari fully (Cmd-Q),
-  reopen it, turn on Develop > Allow Unsigned Extensions again, and close any
-  old Summit tabs. Check which copy is registered with
-  `pluginkit -mAvvv -p com.apple.Safari.web-extension`.
+  reopen it, tick Safari > Settings > Developer > "Allow unsigned
+  extensions" again, and close any old Summit tabs.
+- Every build registers its copy of the app with macOS, and all builds share
+  one bundle ID and version, so Safari may load any of them. Build only into
+  Xcode's default DerivedData; never `xcodebuild -derivedDataPath` into a
+  scratch folder. If Safari shows stale code, list the copies with
+  `lsregister -dump | grep -E "^path:.*Summit"` (lsregister lives in
+  CoreServices.framework/.../LaunchServices.framework/Support), then remove
+  the extras with `pluginkit -r <appex>`, `lsregister -u <app>` and delete
+  them.
 - WebKit caches aggressively. Use `tools/devserver.py` (it sends no-store)
   for snapshots; a plain `python3 -m http.server` can serve stale CSS.
 - Safari toolbar icons are drawn as template images (alpha only).
