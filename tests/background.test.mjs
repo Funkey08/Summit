@@ -74,23 +74,48 @@ function makeEnv(startNow) {
     advance(ms) { now += ms; },
     fireAlarm: async (name) => { for (const f of listeners.alarm) await f({ name }); },
     install: async () => { for (const f of listeners.installed) await f(); },
+    seed(obj) { Object.assign(store, structuredClone(obj)); },
   };
 }
 
 const fuji = { id: 'fuji', name: 'Mt. Fuji', country: 'Japan', elevation: 3776, startElevation: 2305, trail: 'Yoshida Trail', clockEnd: 28.75 };
 
-test('install seeds the YouTube blocklist and no rules', async () => {
+test('install seeds the social-media blocklist and no rules', async () => {
   const env = makeEnv(1_000_000);
   await env.install();
-  assert.deepEqual(env.store.blocklist, ['youtube.com']);
+  for (const d of ['instagram.com', 'tiktok.com', 'x.com', 'facebook.com', 'reddit.com', 'youtube.com']) {
+    assert.ok(env.store.blocklist.includes(d), d);
+  }
+  assert.equal(env.store.blocklistVersion, 2);
   assert.equal(env.rules.length, 0);
 });
 
-test('a full climb blocks YouTube, then summits into the logbook', async () => {
+test('an untouched version-1 install moves to the social-media default', async () => {
+  const env = makeEnv(1_000_000);
+  env.seed({ blocklist: ['youtube.com'] });
+  await env.install();
+  assert.ok(env.store.blocklist.includes('instagram.com'));
+  assert.equal(env.store.blocklistVersion, 2);
+});
+
+test('an edited version-1 blocklist is kept as the user left it', async () => {
+  const env = makeEnv(1_000_000);
+  env.seed({ blocklist: ['youtube.com', 'news.ycombinator.com'] });
+  await env.install();
+  assert.deepEqual(env.store.blocklist, ['youtube.com', 'news.ycombinator.com']);
+  // and a later update does not touch it again
+  env.seed({ blocklist: ['youtube.com'] });
+  await env.install();
+  assert.deepEqual(env.store.blocklist, ['youtube.com']);
+});
+
+test('a full climb blocks social media, then summits into the logbook', async () => {
   const env = makeEnv(1_000_000);
   await env.install();
-  const r = await env.send({ type: 'start', mountain: fuji, minutes: 45 });
+  env.seed({ blocklist: ['youtube.com'] });
+  const r = await env.send({ type: 'start', mountain: fuji, minutes: 45, task: '  Finish the   problem set  ' });
   assert.equal(r.ok, true);
+  assert.equal(r.session.task, 'Finish the problem set');
   assert.ok(env.rules.some((x) => x.condition.urlFilter === '||youtube.com^' && x.action.type === 'block'));
   assert.ok(env.rules.some((x) => x.condition.urlFilter === '||googlevideo.com^'));
   assert.equal(env.badge.text, '45');
@@ -119,6 +144,7 @@ test('a full climb blocks YouTube, then summits into the logbook', async () => {
   assert.equal(env.store.logbook.length, 1);
   assert.equal(env.store.logbook[0].status, 'summited');
   assert.equal(env.store.logbook[0].gameTime, '04:45');
+  assert.equal(env.store.logbook[0].task, 'Finish the problem set');
   assert.equal(env.store.celebrate, env.store.logbook[0].id);
   assert.equal(env.tabsCreated.length, 1);
 });

@@ -6,7 +6,36 @@
 (function (root) {
   'use strict';
 
-  const DEFAULT_BLOCKLIST = ['youtube.com'];
+  /**
+   * Sites offered in Settings, grouped. A group with `defaultOn` is blocked on a
+   * fresh install. Users can toggle any site and add their own.
+   */
+  const SITE_GROUPS = [
+    { id: 'social', label: 'Social media', defaultOn: true, sites: [
+      ['instagram.com', 'Instagram'], ['tiktok.com', 'TikTok'], ['x.com', 'X (Twitter)'],
+      ['facebook.com', 'Facebook'], ['reddit.com', 'Reddit'], ['youtube.com', 'YouTube'],
+      ['snapchat.com', 'Snapchat'], ['threads.net', 'Threads'], ['pinterest.com', 'Pinterest'],
+      ['linkedin.com', 'LinkedIn'], ['tumblr.com', 'Tumblr'], ['bsky.app', 'Bluesky'],
+      ['mastodon.social', 'Mastodon'], ['discord.com', 'Discord'],
+    ] },
+    { id: 'video', label: 'Video and streaming', sites: [
+      ['netflix.com', 'Netflix'], ['twitch.tv', 'Twitch'], ['primevideo.com', 'Prime Video'],
+      ['disneyplus.com', 'Disney+'], ['max.com', 'Max'], ['hulu.com', 'Hulu'],
+    ] },
+    { id: 'news', label: 'News', sites: [
+      ['news.ycombinator.com', 'Hacker News'], ['nytimes.com', 'New York Times'], ['cnn.com', 'CNN'],
+      ['bbc.com', 'BBC'], ['theguardian.com', 'The Guardian'], ['cbc.ca', 'CBC'],
+    ] },
+    { id: 'shopping', label: 'Shopping', sites: [
+      ['amazon.com', 'Amazon'], ['ebay.com', 'eBay'], ['etsy.com', 'Etsy'],
+      ['temu.com', 'Temu'], ['shein.com', 'Shein'], ['aliexpress.com', 'AliExpress'],
+    ] },
+  ];
+
+  const DEFAULT_BLOCKLIST = [].concat(...SITE_GROUPS.filter((g) => g.defaultOn).map((g) => g.sites.map((s) => s[0])));
+  /** Version 1 shipped with YouTube alone as the default. */
+  const LEGACY_DEFAULT_BLOCKLIST = ['youtube.com'];
+  const BLOCKLIST_VERSION = 2;
 
   /** Domains that must be blocked together for a site to be truly unreachable. */
   const ALIASES = {
@@ -15,9 +44,32 @@
     'x.com': ['x.com', 'twitter.com', 't.co'],
     'reddit.com': ['reddit.com', 'redd.it', 'redditmedia.com'],
     'instagram.com': ['instagram.com', 'cdninstagram.com'],
-    'facebook.com': ['facebook.com', 'fb.com', 'fbcdn.net'],
+    'facebook.com': ['facebook.com', 'fb.com', 'fbcdn.net', 'messenger.com'],
     'tiktok.com': ['tiktok.com', 'tiktokcdn.com', 'tiktokv.com'],
+    'threads.net': ['threads.net', 'threads.com'],
+    'pinterest.com': ['pinterest.com', 'pinimg.com'],
+    'bsky.app': ['bsky.app', 'bsky.social'],
+    'discord.com': ['discord.com', 'discord.gg', 'discordapp.com'],
+    'twitch.tv': ['twitch.tv', 'ttvnw.net'],
   };
+
+  /**
+   * Upgrade a stored blocklist to the current defaults. Untouched installs of
+   * version 1 (YouTube only) move to the social-media default; anything the
+   * user edited is kept as it is.
+   */
+  function migrateBlocklist(stored, version) {
+    if (!Array.isArray(stored)) return DEFAULT_BLOCKLIST.slice();
+    if ((version || 1) < 2 && stored.length === LEGACY_DEFAULT_BLOCKLIST.length
+      && stored.every((d, i) => d === LEGACY_DEFAULT_BLOCKLIST[i])) return DEFAULT_BLOCKLIST.slice();
+    return stored.slice();
+  }
+
+  /** A short, single-line task for the notebook entry ('' when absent). */
+  function cleanTask(task) {
+    if (typeof task !== 'string') return '';
+    return task.replace(/\s+/g, ' ').trim().slice(0, 140);
+  }
 
   const RESOURCE_TYPES = [
     'main_frame', 'sub_frame', 'stylesheet', 'script', 'image', 'font',
@@ -198,6 +250,7 @@
       reachedElevation: summited ? m.elevation : Math.round(x.reachedElevation != null ? x.reachedElevation : m.startElevation),
       gameTime: x.gameTime || (summited && m.clockEnd != null ? formatClock(m.clockEnd) : undefined),
       custom: !!m.custom,
+      task: session.task || undefined,
     };
   }
 
@@ -235,7 +288,8 @@
   }
 
   const api = {
-    DEFAULT_BLOCKLIST, ALIASES, RESOURCE_TYPES,
+    DEFAULT_BLOCKLIST, LEGACY_DEFAULT_BLOCKLIST, BLOCKLIST_VERSION, SITE_GROUPS, ALIASES, RESOURCE_TYPES,
+    migrateBlocklist, cleanTask,
     normalizeDomain, expandBlocklist, buildBlockRules, mergeBlocklistDuringClimb,
     clamp, progressAt, remainingMs, isDue, formatRemaining, badgeText,
     clockHourAt, formatClock, trailPointAt, nextCamp, lastCamp,

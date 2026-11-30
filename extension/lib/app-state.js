@@ -20,7 +20,7 @@ function createMock() {
   const state = {
     session: null,
     logbook: [],
-    blocklist: ['youtube.com', 'reddit.com'],
+    blocklist: C.DEFAULT_BLOCKLIST.slice(),
     settings: { openTabOnSummit: true },
     customMountains: [],
     celebrate: null,
@@ -32,6 +32,7 @@ function createMock() {
     state.session = {
       id: 'mock-' + mountain,
       mountain: { id: mountain, name: q.get('name') || 'Mt. Fuji', country: 'Japan', elevation: 3776, startElevation: 2305, trail: 'Yoshida Trail', clockEnd: 28.7 },
+      task: q.get('task') == null ? 'Finish the STAT139 problem set' : q.get('task'),
       minutes,
       startedAt: now - p * minutes * 60000,
       endsAt: now + (1 - p) * minutes * 60000,
@@ -47,6 +48,7 @@ function createMock() {
       id: 'e' + i, mountainId: x[0], name: x[1], country: x[2], elevation: x[3], startElevation: x[4], trail: x[5],
       minutes: x[6], startedAt: now - (i + 1) * 86400000, endedAt: now - (i + 1) * 86400000 + x[6] * 60000,
       status: 'summited', reachedElevation: x[3], gameTime: x[7], custom: false,
+      task: ['Finish the STAT139 problem set', 'Read chapter 4', 'Draft the cover letter'][i],
     }));
     if (q.get('mock') === 'summit') state.celebrate = 'e0';
   }
@@ -59,10 +61,16 @@ function createMock() {
   return {
     async send(msg) {
       const t = Date.now();
+      // fill the mock climb's labels from the real catalogue (was hard-wired to Fuji)
+      if (state.session && !state.session.filled) {
+        const e = (await loadCatalog()).find((x) => x.id === state.session.mountain.id);
+        if (e) Object.assign(state.session.mountain, { name: e.name, country: e.country, region: e.region, elevation: e.elevation, startElevation: e.startElevation, trail: e.trail, clockStart: e.clockStart, clockEnd: e.clockEnd });
+        state.session.filled = true;
+      }
       switch (msg.type) {
         case 'getState': return { ok: true, state: JSON.parse(JSON.stringify(state)), now: t };
         case 'start': {
-          const session = { id: 'mock-' + t, mountain: msg.mountain, minutes: msg.minutes, startedAt: t, endsAt: t + msg.minutes * 60000 };
+          const session = { id: 'mock-' + t, mountain: msg.mountain, task: C.cleanTask(msg.task) || undefined, minutes: msg.minutes, startedAt: t, endsAt: t + msg.minutes * 60000 };
           set({ session, celebrate: null });
           return { ok: true, session };
         }
@@ -174,8 +182,8 @@ export function snapshotOf(m) {
   };
 }
 
-export async function startClimb(mountain, minutes) {
-  return send('start', { mountain: snapshotOf(mountain), minutes: minutes || mountain.minutes });
+export async function startClimb(mountain, minutes, task) {
+  return send('start', { mountain: snapshotOf(mountain), minutes: minutes || mountain.minutes, task: C.cleanTask(task) });
 }
 
 export function openPage(hash) {

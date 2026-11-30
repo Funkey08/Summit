@@ -101,3 +101,25 @@ test('rankByDuration orders by closeness', () => {
   const list = [{ id: 'a', minutes: 15 }, { id: 'b', minutes: 45 }, { id: 'c', minutes: 60 }];
   assert.deepEqual(C.rankByDuration(list, 50).map((m) => m.id), ['b', 'c', 'a']);
 });
+
+test('site groups: social media is the default, every site normalises', () => {
+  const social = C.SITE_GROUPS.find((g) => g.id === 'social');
+  assert.ok(social.defaultOn);
+  assert.deepEqual(C.DEFAULT_BLOCKLIST, social.sites.map((s) => s[0]));
+  for (const g of C.SITE_GROUPS) for (const [d] of g.sites) assert.equal(C.normalizeDomain(d), d);
+  assert.ok(C.expandBlocklist(['threads.net']).includes('threads.com'));
+});
+
+test('migrateBlocklist upgrades only the untouched version-1 default', () => {
+  assert.deepEqual(C.migrateBlocklist(undefined, 0), C.DEFAULT_BLOCKLIST);
+  assert.deepEqual(C.migrateBlocklist(['youtube.com'], undefined), C.DEFAULT_BLOCKLIST);
+  assert.deepEqual(C.migrateBlocklist(['youtube.com'], 2), ['youtube.com']);
+  assert.deepEqual(C.migrateBlocklist(['reddit.com'], 1), ['reddit.com']);
+  assert.deepEqual(C.migrateBlocklist([], 1), []);
+});
+
+test('cleanTask trims, collapses spaces and caps the length', () => {
+  assert.equal(C.cleanTask('  read   ch. 4 \n notes '), 'read ch. 4 notes');
+  assert.equal(C.cleanTask(42), '');
+  assert.equal(C.cleanTask('x'.repeat(300)).length, 140);
+});

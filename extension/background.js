@@ -59,6 +59,7 @@ async function startClimb(msg) {
   const session = {
     id: new Date(now).toISOString() + '-' + msg.mountain.id,
     mountain: msg.mountain,
+    task: C.cleanTask(msg.task) || undefined,
     minutes,
     startedAt: now,
     endsAt: now + minutes * 60000,
@@ -195,7 +196,11 @@ api.alarms.onAlarm.addListener(async (alarm) => {
 
 api.runtime.onStartup.addListener(() => { reconcile(); });
 api.runtime.onInstalled.addListener(async () => {
-  const { blocklist } = await api.storage.local.get('blocklist');
-  if (!Array.isArray(blocklist)) await api.storage.local.set({ blocklist: C.DEFAULT_BLOCKLIST.slice() });
+  // Seed the default blocklist on a fresh install, and move untouched version-1
+  // installs (YouTube only) to the social-media default.
+  const { blocklist, blocklistVersion } = await api.storage.local.get(['blocklist', 'blocklistVersion']);
+  if ((blocklistVersion || 0) < C.BLOCKLIST_VERSION) {
+    await api.storage.local.set({ blocklist: C.migrateBlocklist(blocklist, blocklistVersion), blocklistVersion: C.BLOCKLIST_VERSION });
+  }
   await reconcile();
 });
