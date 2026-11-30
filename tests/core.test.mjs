@@ -123,3 +123,25 @@ test('cleanTask trims, collapses spaces and caps the length', () => {
   assert.equal(C.cleanTask(42), '');
   assert.equal(C.cleanTask('x'.repeat(300)).length, 140);
 });
+
+test('site groups: social media is on by default and every domain is normalized', () => {
+  const social = C.SITE_GROUPS.find((g) => g.id === 'social');
+  assert.ok(social && social.defaultOn);
+  assert.deepEqual(C.DEFAULT_BLOCKLIST, social.sites.map((s) => s[0]));
+  for (const g of C.SITE_GROUPS) for (const [d] of g.sites) assert.equal(C.normalizeDomain(d), d);
+  const all = C.SITE_GROUPS.flatMap((g) => g.sites.map((s) => s[0]));
+  assert.equal(new Set(all).size, all.length, 'no domain in two groups');
+});
+
+test('migrateBlocklist upgrades only an untouched old default', () => {
+  assert.deepEqual(C.migrateBlocklist(['youtube.com'], 1), C.DEFAULT_BLOCKLIST);
+  assert.deepEqual(C.migrateBlocklist(undefined, undefined), C.DEFAULT_BLOCKLIST);
+  assert.deepEqual(C.migrateBlocklist(['youtube.com', 'cnn.com'], 1), ['youtube.com', 'cnn.com']);
+  assert.deepEqual(C.migrateBlocklist(['youtube.com'], C.BLOCKLIST_VERSION), ['youtube.com']);
+});
+
+test('cleanTask collapses whitespace and caps the length', () => {
+  assert.equal(C.cleanTask('  Finish   the\nSTAT139 set  '), 'Finish the STAT139 set');
+  assert.equal(C.cleanTask(undefined), '');
+  assert.equal(C.cleanTask('x'.repeat(300)).length, 140);
+});
