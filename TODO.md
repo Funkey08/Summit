@@ -18,6 +18,18 @@ Work that is deliberately deferred. Version 1 ships without these.
 - [ ] **Punishments for failure.** Consequences for opening blocked sites or
       quitting early, such as sliding back to the last camp or a storm that
       costs altitude. Version 1 is a hard stop with no penalty.
+- [ ] **Pixel · Lakeside theme.** The user's second-favourite scenery style,
+      kept for later (Colour Block is the main style now). Detailed pixel art
+      in the spirit of Cast n Chill: the real ridgelines at 320x180 with
+      dithered skies, rim-lit rock, snow gullies, pine forests, hard-edged
+      sprite clouds, three-frame birds and a shimmering pixel lake. Working
+      prototype: the "Pixel · Lakeside" card in
+      `design/concepts/scenery-v2.html` (`PixelRenderer` in
+      `scenery-v2.template.html`). Render at integer scales only; the popup
+      would use a lower native resolution, not a squashed copy. Could ship as
+      a selectable theme.
+- [ ] **Scenery polish from review.** Kilimanjaro needs savanna details
+      (acacias) in its empty foreground in every style.
 
 ## Ideas parked for a later version
 

@@ -44,9 +44,13 @@ TODO.md               deferred work
 # unit tests (Node 22+; Hermes ships Node in ~/.hermes/tools)
 node --test tests/
 
-# rebuild mountain data (needs network; caches elevation tiles in tools/mountains/.cache)
-cd tools/mountains && uv run --with numpy --with pillow --with tifffile --with imagecodecs python build.py
-uv run --with numpy python validate.py
+# rebuild mountain data (first run needs network; caches ~1 GB in ~/Library/Caches/Summit,
+# outside the OneDrive-synced repo). Debug helpers: debug_route.py, probe_view.py, view_search.py
+cd tools/mountains && uv run --with numpy --with pillow --with tifffile --with imagecodecs --with pyproj python build.py [ids...]
+python3 validate.py     # stdlib only; exits 1 on any schema or summit-height violation
+
+# rebuild the design concept boards in design/concepts/
+python3 design/concepts/build_board.py
 
 # visual check of any page in the Safari engine with macOS fonts.
 # Pages use ES modules and fetch(), which WebKit blocks on file://, so serve extension/ first.
@@ -112,20 +116,30 @@ xcodebuild -project app/Summit/Summit.xcodeproj -scheme Summit -configuration De
 
 ## Design system
 
-Tokens live in `extension/lib/tokens.css`.
+Tokens live in `extension/lib/tokens.css`. Design decisions and the concept
+boards they came from are recorded in `design/README.md`; read it before any
+visual work.
 
+- **Scenery style: Colour Block** (user's choice). Crisp edges only: no blur
+  filters, soft glows or smooth terrain gradients. Few flat colours per time
+  of day (warm mid-century poster palettes), RDP-simplified real silhouettes
+  (tighter on the main peak), one shadow face and a flat snow cap on the main
+  peak, flat water with a simplified mirrored peak, crisp moving details
+  (flat drifting clouds, angular birds, snow plume, stars, grass, headlamp).
+  Reference implementation: `ColorBlock` in
+  `design/concepts/scenery-v3-blocks.part.js`. Pixel · Lakeside is the
+  runner-up, parked in TODO.md.
+- **Selection screen: paper map or field notebook.** The task to get done,
+  the session time, the mountain, its altitude and trail, and the in-game
+  set-off and summit times all sit inside one notebook or map entry, in the
+  same flat palette.
 - Type: Avenir Next Condensed for labels, altitude numerals (tabular figures)
   and tickets; Avenir Next for body; a handwriting face (Bradley Hand, then
-  Noteworthy) only in the logbook.
+  Noteworthy) for the logbook and for user-written notebook entries.
 - Ink `#1f3446`, muted `#4c6a82`, paper `#fffaf2`, accent `#ff6b3d` (walked
   trail, hiker, flags, primary buttons).
-- Scenery is multi-hue and time-driven: layer colours are biome base colours
-  blended toward the current sky horizon colour by distance (aerial
-  perspective), darkened and cooled at night, with alpenglow on snow near
-  sunrise and sunset.
 - Signature components: the large condensed altitude readout with a small
-  "m"; the boarding-pass ticket strip with dashed dividers; the dashed trail
-  whose walked part turns solid accent; the hiker dot with a pulsing ring.
+  "m"; the dashed trail whose walked part turns solid accent; the hiker dot.
 
 ## Gotchas
 
