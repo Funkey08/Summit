@@ -4,6 +4,14 @@ Work that is deliberately deferred. Version 1 ships without these.
 
 ## Later
 
+- [ ] **Network Extension website filter (option 3).** Once the user has a
+      paid Apple Developer Program membership: sign with the team, add a
+      content-filter system extension (`NEFilterDataProvider`, entitlement
+      `com.apple.developer.networking.networkextension` = content-filter-provider)
+      that blocks the climb's domains in every browser, and retire the root
+      helper (`/etc/hosts` + `pf`) behind the same SummitBlocking protocol.
+      The same membership enables App Groups between the app and the Safari
+      extension, notarisation, and sharing or App Store distribution.
 - [ ] **Renderer features the new peaks need** (requested while building them;
       fold into the renderer rebuild):
       - Trail: hide or clip points within a set distance of the viewer or below

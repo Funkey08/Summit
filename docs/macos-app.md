@@ -32,6 +32,27 @@ popup. The web-era app is preserved on the `safari-extension-v1` branch and the
   every interaction animates, but briefly and practically.
 - Map and data credits move to Settings > Legal, behind a button.
 
+## Blocking (decided 2026-11-30)
+
+Apple's Screen Time blocking (ManagedSettingsStore, AuthorizationCenter, the
+shield) is unavailable to Mac apps; it exists on iPhone and iPad only. So:
+
+1. **Apps (now).** SummitBlocking watches app launches and activations
+   (NSWorkspace). A blocked app is hidden and the **trail-closed screen**
+   covers it: the hiker on the trail, the time left, and a way back to work.
+   No special permissions or signing needed.
+2. **Websites in every browser (now).** A small root helper, installed once
+   with the administrator password (the approach SelfControl uses), blocks
+   the climb's domains for the whole Mac through `/etc/hosts` and a `pf`
+   anchor, and lifts them itself when the climb's end time passes, even if
+   Summit has quit. During a climb it accepts only additions, never removals,
+   so the hard stop holds. The Safari extension keeps its own rules too.
+3. **Later: a Network Extension content filter.** The clean, sanctioned way to
+   filter websites system-wide, and the route to sharing the app or the App
+   Store. It needs the paid Apple Developer Program. When the user joins,
+   replace option 2's helper with an `NEFilterDataProvider` system extension
+   behind the same SummitBlocking protocol (see TODO.md).
+
 ## Architecture
 
 ```
