@@ -113,10 +113,10 @@ const mountainCache = new Map();
 
 // Used only until data/catalog.json has been built by tools/mountains.
 const FALLBACK_CATALOG = [
-  { id: 'table-mountain', name: 'Table Mountain', country: 'South Africa', region: 'Africa', lat: -33.9575, lon: 18.4036, elevation: 1086, minutes: 15, trail: 'Platteklip Gorge', startElevation: 360, biome: 'fynbos' },
+  { id: 'table-mountain', name: 'Table Mountain', country: 'South Africa', region: 'Africa', lat: -33.9668, lon: 18.4256, elevation: 1086, minutes: 15, trail: 'Platteklip Gorge', startElevation: 360, biome: 'fynbos' },
   { id: 'half-dome', name: 'Half Dome', country: 'United States', region: 'North America', lat: 37.7459, lon: -119.5332, elevation: 2694, minutes: 25, trail: 'Half Dome Trail', startElevation: 1230, biome: 'granite' },
   { id: 'fuji', name: 'Mt. Fuji', country: 'Japan', region: 'Asia', lat: 35.3606, lon: 138.7274, elevation: 3776, minutes: 45, trail: 'Yoshida Trail', startElevation: 2305, biome: 'conifer' },
-  { id: 'matterhorn', name: 'Matterhorn', country: 'Switzerland', region: 'Europe', lat: 45.9763, lon: 7.6586, elevation: 4478, minutes: 50, trail: 'Hörnli Ridge', startElevation: 3260, biome: 'alpine' },
+  { id: 'matterhorn', name: 'Matterhorn', country: 'Switzerland', region: 'Europe', lat: 45.97639, lon: 7.65861, elevation: 4478, minutes: 50, trail: 'Hörnli Ridge', startElevation: 3260, biome: 'alpine' },
   { id: 'rainier', name: 'Mount Rainier', country: 'United States', region: 'North America', lat: 46.8529, lon: -121.7604, elevation: 4392, minutes: 60, trail: 'Disappointment Cleaver', startElevation: 1646, biome: 'conifer' },
   { id: 'robson', name: 'Mount Robson', country: 'Canada', region: 'North America', lat: 53.1105, lon: -119.1566, elevation: 3954, minutes: 75, trail: 'South Face', startElevation: 850, biome: 'conifer' },
   { id: 'kilimanjaro', name: 'Kilimanjaro', country: 'Tanzania', region: 'Africa', lat: -3.0758, lon: 37.3533, elevation: 5895, minutes: 90, trail: 'Machame Route', startElevation: 1800, biome: 'savanna' },
