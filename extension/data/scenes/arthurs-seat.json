@@ -1,0 +1,383 @@
+{
+ "note": "Arthur's Seat from Regent Road on the south flank of Calton Hill, over the trees below the road: the grass of Holyrood Park rising to the rocky Lion's Head summit, Salisbury Crags' cliff band on the right and Whinny Hill on the left; below, the sandstone and slate roofs of Calton Road and the Canongate peeping over a wooded slope of sycamore, beech and ash (gold and rust in September, when the climb is set); the stone parapet of Regent Road in front, a sycamore framing the right edge; fair-weather cumulus far off over the Firth, herring gulls and jackdaws, a kestrel over the crags.",
+ "mountain": {
+  "material": "meadow",
+  "materialHaze": 0.08,
+  "snow": {
+   "line": 0
+  },
+  "faceProminence": 60,
+  "near": {
+   "material": "leaf",
+   "rock": false
+  }
+ },
+ "species": {
+  "wood": {
+   "spring": [
+    [
+     "tree/broadleaf",
+     "leafSpring",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     1.5
+    ],
+    [
+     "tree/birch",
+     "leafSpring",
+     0.6
+    ]
+   ],
+   "summer": [
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/birch",
+     "leafGreen",
+     0.6
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/broadleaf",
+     "birchGold",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "zelkovaRust",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     1.2
+    ],
+    [
+     "tree/broadleaf",
+     "mapleOrange",
+     1
+    ],
+    [
+     "tree/birch",
+     "birchGold",
+     0.6
+    ]
+   ],
+   "winter": [
+    [
+     "tree/broadleaf",
+     "winterBare",
+     3
+    ],
+    [
+     "tree/birch",
+     "winterBare",
+     0.6
+    ]
+   ]
+  },
+  "sycamore": {
+   "spring": [
+    [
+     "tree/broadleaf-a",
+     "leafSpring",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/broadleaf-a",
+     "leafGreen",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/broadleaf-a",
+     "birchGold",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/broadleaf-a",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "town": [
+   [
+    "house/edinburgh-tenement-a",
+    null,
+    3
+   ],
+   [
+    "house/edinburgh-gable-a",
+    null,
+    0.8
+   ],
+   [
+    "house/edinburgh-row-a",
+    null,
+    2
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 1200,
+   "f": 8,
+   "x": 1180,
+   "night": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 1500,
+   "f": 11,
+   "x": 330,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 1400,
+   "f": 14,
+   "x": 1480
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1180,
+   "cy": 300,
+   "R": 60,
+   "om": 0.22,
+   "a0": 0.3,
+   "w": 16
+  },
+  {
+   "kind": "soar",
+   "cx": 980,
+   "cy": 230,
+   "R": 120,
+   "om": -0.1,
+   "a0": 2.1,
+   "w": 22
+  },
+  {
+   "kind": "flock",
+   "n": 9,
+   "x0": 300,
+   "y0": 520,
+   "v": 40,
+   "spread": 30,
+   "w": 8,
+   "seed": 5
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 398,
+    "amp": 12,
+    "material": "rock",
+    "haze": 0.05
+   }
+  },
+  {
+   "type": "bank",
+   "name": "town",
+   "stage": "mid",
+   "ink": "mat.leaf",
+   "mix": [
+    "rock1",
+    0.25
+   ],
+   "points": [
+    [
+     -20,
+     800
+    ],
+    [
+     500,
+     792
+    ],
+    [
+     640,
+     776
+    ],
+    [
+     760,
+     768
+    ],
+    [
+     900,
+     764
+    ],
+    [
+     1020,
+     764
+    ],
+    [
+     1140,
+     770
+    ],
+    [
+     1260,
+     786
+    ],
+    [
+     1400,
+     792
+    ],
+    [
+     1620,
+     790
+    ]
+   ]
+  },
+  {
+   "type": "village",
+   "on": "town",
+   "houses": "town",
+   "at": [
+    [
+     700,
+     7
+    ],
+    [
+     1010,
+     6
+    ],
+    [
+     1260,
+     3
+    ],
+    [
+     300,
+     4
+    ]
+   ],
+   "scale": 3.2,
+   "spread": [
+    50,
+    0
+   ],
+   "gap": 12,
+   "sink": 2,
+   "haze": 0.12
+  },
+  {
+   "type": "bank",
+   "name": "slope",
+   "ink": "leaf.leafDark.2",
+   "mix": [
+    "ground2",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     836
+    ],
+    [
+     300,
+     830
+    ],
+    [
+     700,
+     838
+    ],
+    [
+     1100,
+     832
+    ],
+    [
+     1400,
+     828
+    ],
+    [
+     1620,
+     832
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 1000,
+   "n": 11,
+   "spread": 150,
+   "scale": 11,
+   "sink": [
+    14,
+    56
+   ],
+   "species": "wood"
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 640,
+   "n": 6,
+   "spread": 80,
+   "scale": 10.5,
+   "sink": [
+    14,
+    56
+   ],
+   "species": "wood"
+  },
+  {
+   "type": "framing",
+   "on": "slope",
+   "side": "right",
+   "inset": 30,
+   "species": "sycamore",
+   "scale": 26
+  },
+  {
+   "type": "bank",
+   "name": "parapet",
+   "ink": "mat.granite",
+   "points": [
+    [
+     -20,
+     884
+    ],
+    [
+     400,
+     883
+    ],
+    [
+     800,
+     884.5
+    ],
+    [
+     1200,
+     883
+    ],
+    [
+     1620,
+     884
+    ]
+   ]
+  }
+ ]
+}

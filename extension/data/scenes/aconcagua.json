@@ -1,0 +1,495 @@
+{
+ "note": "Aconcagua from Mirador Horcones (2,990 m), the lookout on the Laguna de Horcones trail at the park entrance: bare moraine walls close the Horcones valley on both sides, the valley floor runs up toward Confluencia with the trail and the milky river along it, green vegas by the water, and the glaciated south face fills the head of the valley with its summit plume. In front: coirón tussocks and cushion shrubs between moraine stones, a pair of guanacos on the slope, a big boulder at the right edge. Condors circle.",
+ "mountain": {
+  "snow": {
+   "line": 0.16,
+   "seed": 17,
+   "streaks": 8,
+   "streakLength": 2.0,
+   "wander": 9
+  },
+  "faceProminence": 24,
+  "near": {
+   "material": "soil",
+   "rock": true
+  }
+ },
+ "species": {
+  "coiron": [
+   [
+    "plant/tussock-c",
+    "tussockGold",
+    3
+   ],
+   [
+    "plant/tussock-a",
+    "ichu",
+    2
+   ],
+   [
+    "plant/tussock-b",
+    "tussockGold",
+    1
+   ]
+  ],
+  "cushion": [
+   [
+    "shrub/desert-b",
+    "sage",
+    2
+   ],
+   [
+    "shrub/desert-a",
+    "sage",
+    1
+   ],
+   [
+    "shrub/sagebrush",
+    "sage",
+    0.8
+   ]
+  ],
+  "guanacos": [
+   [
+    "animal/guanaco-a",
+    null,
+    1.4
+   ],
+   [
+    "animal/guanaco-b",
+    null,
+    1
+   ]
+  ],
+  "moraine": [
+   [
+    "rock/boulder-a",
+    null,
+    1
+   ],
+   [
+    "rock/boulder-c",
+    null,
+    1.2
+   ],
+   [
+    "rock/scree-a",
+    null,
+    1
+   ],
+   [
+    "rock/boulder-b",
+    null,
+    0.6
+   ]
+  ]
+ },
+ "clouds": [],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1080,
+   "cy": 420,
+   "R": 120,
+   "om": 0.08,
+   "a0": 1.0,
+   "w": 34
+  },
+  {
+   "kind": "soar",
+   "cx": 980,
+   "cy": 470,
+   "R": 80,
+   "om": -0.11,
+   "a0": 3.0,
+   "w": 26
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "near",
+    "below": 905,
+    "amp": 0,
+    "material": "soil"
+   }
+  },
+  {
+   "type": "bank",
+   "name": "talus",
+   "stage": "mid",
+   "ink": "mat.moraine",
+   "mix": [
+    "mat.sand",
+    0.28
+   ],
+   "points": [
+    [
+     -20,
+     612
+    ],
+    [
+     40,
+     590
+    ],
+    [
+     100,
+     566
+    ],
+    [
+     160,
+     542
+    ],
+    [
+     205,
+     522
+    ],
+    [
+     222,
+     515
+    ],
+    [
+     240,
+     522
+    ],
+    [
+     290,
+     548
+    ],
+    [
+     340,
+     574
+    ],
+    [
+     390,
+     600
+    ],
+    [
+     440,
+     626
+    ],
+    [
+     500,
+     656
+    ],
+    [
+     560,
+     700
+    ],
+    [
+     960,
+     700
+    ],
+    [
+     1020,
+     660
+    ],
+    [
+     1070,
+     626
+    ],
+    [
+     1120,
+     592
+    ],
+    [
+     1170,
+     560
+    ],
+    [
+     1214,
+     532
+    ],
+    [
+     1232,
+     526
+    ],
+    [
+     1250,
+     533
+    ],
+    [
+     1300,
+     552
+    ],
+    [
+     1350,
+     570
+    ],
+    [
+     1400,
+     586
+    ],
+    [
+     1450,
+     580
+    ],
+    [
+     1500,
+     572
+    ],
+    [
+     1540,
+     566
+    ],
+    [
+     1620,
+     578
+    ]
+   ]
+  },
+  {
+   "type": "plain",
+   "name": "floor",
+   "stage": "mid",
+   "y0": 575,
+   "y1": 980,
+   "power": 1.3,
+   "wobble": 3,
+   "scale": [
+    0.5,
+    8
+   ],
+   "ink": "mat.moraine",
+   "mix": [
+    "mat.scrub",
+    0.38
+   ],
+   "edge": [
+    [
+     -20,
+     736
+    ],
+    [
+     120,
+     700
+    ],
+    [
+     300,
+     646
+    ],
+    [
+     480,
+     604
+    ],
+    [
+     640,
+     584
+    ],
+    [
+     760,
+     576
+    ],
+    [
+     860,
+     580
+    ],
+    [
+     960,
+     602
+    ],
+    [
+     1100,
+     652
+    ],
+    [
+     1260,
+     722
+    ],
+    [
+     1400,
+     790
+    ],
+    [
+     1620,
+     866
+    ]
+   ]
+  },
+  {
+   "type": "road",
+   "on": "floor",
+   "points": [
+    [
+     820,
+     0.0
+    ],
+    [
+     760,
+     0.04
+    ],
+    [
+     690,
+     0.08
+    ],
+    [
+     740,
+     0.12
+    ],
+    [
+     620,
+     0.18
+    ],
+    [
+     520,
+     0.26
+    ]
+   ],
+   "width": [
+    1.0,
+    5.0
+   ],
+   "ink": "water",
+   "mix": [
+    "glitter",
+    0.2
+   ]
+  },
+  {
+   "type": "headlamps",
+   "every": 4
+  },
+  {
+   "type": "bank",
+   "name": "crest",
+   "ink": "mat.soil",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     800
+    ],
+    [
+     200,
+     792
+    ],
+    [
+     420,
+     806
+    ],
+    [
+     640,
+     822
+    ],
+    [
+     860,
+     816
+    ],
+    [
+     1040,
+     796
+    ],
+    [
+     1200,
+     772
+    ],
+    [
+     1340,
+     760
+    ],
+    [
+     1460,
+     766
+    ],
+    [
+     1620,
+     782
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "crest",
+   "x": 980,
+   "n": 2,
+   "spread": 40,
+   "scale": 22,
+   "sink": [
+    0,
+    6
+   ],
+   "species": "guanacos"
+  },
+  {
+   "type": "clump",
+   "on": "crest",
+   "x": 760,
+   "n": 5,
+   "spread": 90,
+   "scale": 30,
+   "sink": [
+    4,
+    40
+   ],
+   "species": "coiron"
+  },
+  {
+   "type": "clump",
+   "on": "crest",
+   "x": 1180,
+   "n": 7,
+   "spread": 90,
+   "scale": 40,
+   "sink": [
+    4,
+    60
+   ],
+   "species": "coiron"
+  },
+  {
+   "type": "clump",
+   "on": "crest",
+   "x": 1060,
+   "n": 3,
+   "spread": 60,
+   "scale": 40,
+   "sink": [
+    10,
+    50
+   ],
+   "species": "cushion"
+  },
+  {
+   "type": "rocks",
+   "on": "crest",
+   "species": "moraine",
+   "tint": "mat.moraine",
+   "at": [
+    [
+     640,
+     16
+    ],
+    [
+     860,
+     22
+    ],
+    [
+     1110,
+     30
+    ],
+    [
+     1290,
+     20
+    ]
+   ],
+   "sink": [
+    6,
+    44
+   ]
+  },
+  {
+   "type": "framing",
+   "on": "crest",
+   "side": "right",
+   "inset": 40,
+   "asset": "rock/boulder-c",
+   "scale": 110,
+   "drop": 30
+  }
+ ]
+}

@@ -1,0 +1,427 @@
+{
+ "note": "Huayna Potosí from the south shore of Laguna Milluni (4,530 m) on the road from El Alto to the Zongo pass: the lake mirrors the glaciated pyramid; puna hills of ichu bunchgrass close the view on both sides; on the near shore, rust-stained stones from the old Milluni mines, tussocks, a herder's adobe hut and a herd of llamas and alpacas grazing; a big llama frames the right edge. Andean gulls cross the lake. On the summit night, roped teams' headlamps move up the glacier.",
+ "mountain": {
+  "snow": {
+   "line": 0.5,
+   "seed": 7,
+   "streaks": 6,
+   "streakLength": 1.45,
+   "wander": 24
+  },
+  "faceProminence": 60,
+  "near": {
+   "material": "tussock",
+   "rock": false
+  }
+ },
+ "water": {
+  "reflect": true,
+  "wind": 8
+ },
+ "species": {
+  "ichu": [
+   [
+    "plant/tussock-c",
+    "ichu",
+    4
+   ],
+   [
+    "plant/tussock-a",
+    "ichu",
+    2
+   ],
+   [
+    "plant/tussock-c",
+    "tussockGold",
+    1.5
+   ],
+   [
+    "plant/tussock-b",
+    "ichu",
+    1
+   ]
+  ],
+  "herd": [
+   [
+    "animal/llama-c",
+    null,
+    2
+   ],
+   [
+    "animal/llama-b",
+    null,
+    2
+   ],
+   [
+    "animal/llama-d",
+    null,
+    1.2
+   ],
+   [
+    "animal/alpaca-a",
+    null,
+    1.5
+   ],
+   [
+    "animal/alpaca-b",
+    null,
+    1
+   ]
+  ],
+  "stones": [
+   [
+    "rock/boulder-a",
+    null,
+    1
+   ],
+   [
+    "rock/boulder-c",
+    null,
+    1
+   ],
+   [
+    "rock/scree-a",
+    null,
+    1.4
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 6900,
+   "f": 2.6,
+   "x": 1150,
+   "day": true
+  },
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 5450,
+   "f": 1.2,
+   "x": 1020,
+   "front": true,
+   "mirror": true,
+   "night": true,
+   "scale": 0.6
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 5600,
+   "f": 3.4,
+   "x": 120
+  }
+ ],
+ "birds": [
+  {
+   "kind": "flock",
+   "n": 7,
+   "x0": 700,
+   "y0": 640,
+   "v": 30,
+   "spread": 28,
+   "w": 8,
+   "seed": 11
+  },
+  {
+   "kind": "soar",
+   "cx": 1080,
+   "cy": 430,
+   "R": 110,
+   "om": 0.1,
+   "a0": 2.1,
+   "w": 30
+  }
+ ],
+ "elements": [
+  {
+   "type": "farBand",
+   "name": "farshore",
+   "along": "water",
+   "leaf": "ichu",
+   "tone": 2,
+   "haze": 0.35,
+   "height": 3,
+   "amp": 2,
+   "jitter": 2,
+   "step": 26,
+   "crowns": 0
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "bank",
+   "name": "shore",
+   "ink": "mat.tussock",
+   "mix": [
+    "ground1",
+    0.25
+   ],
+   "points": [
+    [
+     -20,
+     792
+    ],
+    [
+     200,
+     788
+    ],
+    [
+     420,
+     800
+    ],
+    [
+     640,
+     814
+    ],
+    [
+     820,
+     816
+    ],
+    [
+     1000,
+     806
+    ],
+    [
+     1160,
+     794
+    ],
+    [
+     1320,
+     786
+    ],
+    [
+     1620,
+     794
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "front",
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.4
+   ],
+   "points": [
+    [
+     -20,
+     940
+    ],
+    [
+     500,
+     930
+    ],
+    [
+     760,
+     905
+    ],
+    [
+     960,
+     872
+    ],
+    [
+     1120,
+     846
+    ],
+    [
+     1260,
+     832
+    ],
+    [
+     1420,
+     836
+    ],
+    [
+     1620,
+     850
+    ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "shore",
+   "species": "stones",
+   "tint": "mat.soil",
+   "at": [
+    [
+     612,
+     9
+    ],
+    [
+     700,
+     6
+    ],
+    [
+     905,
+     11
+    ],
+    [
+     1080,
+     7
+    ]
+   ],
+   "sink": [
+    0,
+    16
+   ]
+  },
+  {
+   "type": "village",
+   "on": "shore",
+   "houses": [
+    [
+     "house/puna-hut-a",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     1190,
+     1
+    ]
+   ],
+   "scale": 11,
+   "sink": 2,
+   "spread": [
+    10,
+    10
+   ],
+   "gap": 30
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 980,
+   "n": 5,
+   "spread": 45,
+   "scale": 17,
+   "sink": [
+    4,
+    30
+   ],
+   "species": "herd"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1110,
+   "n": 2,
+   "spread": 20,
+   "scale": 18,
+   "sink": [
+    18,
+    34
+   ],
+   "species": "herd"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 700,
+   "n": 2,
+   "spread": 40,
+   "scale": 15,
+   "sink": [
+    2,
+    10
+   ],
+   "species": "herd"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 560,
+   "n": 6,
+   "spread": 110,
+   "scale": 20,
+   "sink": [
+    6,
+    40
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1260,
+   "n": 4,
+   "spread": 50,
+   "scale": 22,
+   "sink": [
+    6,
+    30
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "clump",
+   "on": "front",
+   "x": 1200,
+   "n": 8,
+   "spread": 120,
+   "scale": 52,
+   "sink": [
+    4,
+    40
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "clump",
+   "on": "front",
+   "x": 1010,
+   "n": 2,
+   "spread": 30,
+   "scale": 34,
+   "sink": [
+    6,
+    16
+   ],
+   "species": [
+    [
+     "animal/llama-b",
+     null,
+     1
+    ],
+    [
+     "animal/alpaca-a",
+     null,
+     1
+    ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "front",
+   "species": "stones",
+   "tint": "mat.soil",
+   "at": [
+    [
+     880,
+     38
+    ],
+    [
+     1330,
+     50
+    ]
+   ],
+   "sink": [
+    12,
+    26
+   ]
+  },
+  {
+   "type": "framing",
+   "on": "front",
+   "side": "right",
+   "inset": 110,
+   "asset": "animal/llama-c",
+   "scale": 62,
+   "drop": 4
+  }
+ ]
+}

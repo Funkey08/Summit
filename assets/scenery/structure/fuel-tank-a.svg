@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-27 -48 54 50" data-kind="structure.tank" data-height-m="12" data-lighting="left" data-ref="McMurdo Station's fuel tank farm on the slope below Observation Hill: squat welded steel tanks, painted white">
+  <path class="wall base" d="M 8.0,1.6 L 9.1,-36.0 L 24.2,-36.0 L 23.9,1.4 Z"/>
+  <path class="wall base" d="M -24.1,1.6 L -24.1,-35.9 L 24.1,-36.0 L 23.9,1.5 Z"/>
+  <path class="wall shade" d="M 8.0,1.6 L 9.1,-36.0 L 24.2,-36.0 L 23.9,1.4 Z"/>
+  <path class="wall lit" d="M -24.0,1.6 L -24.2,-36.1 L -16.9,-36.1 L -17.6,1.4 Z"/>
+  <path class="wall base" d="M -25.0,-35.5 L -11.9,-40.9 L 0.0,-42.5 L 11.9,-40.9 L 24.9,-35.3 L 24.3,-34.5 L -24.3,-34.7 Z"/>
+  <path class="wall lit" d="M -25.1,-35.4 L -11.9,-41.0 L 0.1,-42.7 L -2.1,-40.5 L -13.9,-38.5 L -24.6,-34.7 Z"/>
+  <path class="metal line" d="M -24.0,-12.2 L 24.0,-12.2 M -24.1,-24.2 L 24.1,-24.2" fill="none" stroke-width="0.35" stroke-linecap="round"/>
+  <path class="metal base" d="M -14.0,1.6 L 14.0,-35.4 L 16.1,-35.5 L -11.6,1.5 Z"/>
+  <path class="metal line" d="M -13.4,0 L 14.6,-36.6 M -13,-3.6 L 15.2,-40" fill="none" stroke-width="0.4" stroke-linecap="round"/>
+  <path class="metal base" d="M -3.0,-42.3 L -3.0,-45.5 L 3.0,-45.7 L 3.1,-42.4 Z"/>
+</svg>

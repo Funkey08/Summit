@@ -1,0 +1,127 @@
+{
+  "note": "Lēʻahi (Diamond Head) from Waikīkī Beach by the Royal Hawaiian, across the water off Kūhiō Beach: the tuff cone's ribbed, dry-scrub slopes with kiawe in the gullies; the trees of Kapiʻolani Park (monkeypod, banyan, ironwood) and coconut palms along the far shore at its foot; the Gold Coast condominiums under the seaward slope on the right; a sailing catamaran and outrigger canoes on the water; trade-wind cumulus over the cone; frigatebirds. A strip of sand in front with leaning coconut palms framing the right of the view.",
+  "mountain": {
+    "material": "moor",
+    "materialHaze": 0.12,
+    "snow": { "line": 0 },
+    "faceProminence": 14,
+    "near": { "material": "leafDark", "rock": false }
+  },
+  "water": { "reflect": false, "wind": 12 },
+  "species": {
+    "park": [
+      ["tree/banyan", "leafDark", 2],
+      ["tree/broadleaf-c", "leafGreen", 3],
+      ["tree/kiawe", "dryGreen", 1.5],
+      ["tree/coconut", "palm", 2]
+    ],
+    "palms": [["tree/coconut", "palm", 1]],
+    "beach": [["tree/coconut", "palm", 3], ["tree/frangipani", "leafGreen", 1]]
+  },
+  "clouds": [
+    { "asset": "cloud/cumulus-a", "alt": 800, "f": 4.2, "x": 330, "day": true, "scale": 0.55 },
+    { "asset": "cloud/cumulus-c", "alt": 950, "f": 5.0, "x": 1440, "scale": 0.5 },
+    { "asset": "cloud/cumulus-b", "alt": 700, "f": 3.6, "x": 1240, "night": true, "scale": 0.45 }
+  ],
+  "birds": [
+    { "kind": "soar", "cx": 900, "cy": 250, "R": 140, "om": 0.08, "a0": 0.4, "w": 32 },
+    { "kind": "soar", "cx": 1220, "cy": 300, "R": 90, "om": -0.11, "a0": 2.0, "w": 26 }
+  ],
+  "elements": [
+    {
+      "type": "farBand",
+      "name": "kapiolani",
+      "along": "water",
+      "height": 12,
+      "amp": 7,
+      "jitter": 6,
+      "step": 20,
+      "leaf": "leafDark",
+      "tone": 2,
+      "haze": 0.22,
+      "species": "park",
+      "crowns": 34,
+      "scale": [2.2, 3.2],
+      "crownHaze": 0.18
+    },
+    {
+      "type": "skyline",
+      "name": "goldcoast",
+      "y": 621,
+      "from": 1330,
+      "to": 1560,
+      "lights": 0.3,
+      "tones": [["wall.white", 3], ["wall.cream", 2], ["wall.concrete", 1.5], ["wall.peach", 0.6]],
+      "layers": [
+        {
+          "haze": 0.26,
+          "height": [14, 34],
+          "width": [12, 26],
+          "gap": [2, 14],
+          "lift": 1,
+          "tall": 0.15,
+          "detail": 1,
+          "lit": 0.7,
+          "windows": 0.8,
+          "roofs": { "flat": 0.8, "setback": 0.2 }
+        }
+      ],
+      "landmarks": []
+    },
+    {
+      "type": "boats",
+      "lanes": [
+        { "asset": "boat/catamaran-a", "y": 672, "size": 22, "period": 420, "offset": 180 },
+        { "asset": "boat/sail-a", "y": 642, "size": 10, "period": 520, "reverse": true, "offset": 60 },
+        { "asset": "boat/outrigger-canoe-a", "y": 740, "size": 9, "period": 160, "reverse": true, "offset": 20 }
+      ]
+    },
+    { "type": "headlamps", "every": 4 },
+    {
+      "type": "bank",
+      "name": "beach",
+      "ink": "mat.sand",
+      "points": [[-20, 842], [300, 846], [600, 856], [860, 866], [1060, 862], [1240, 846], [1400, 826], [1620, 816]]
+    },
+    {
+      "type": "bank",
+      "name": "wetsand",
+      "ink": "mat.wetsand",
+      "depth": -2,
+      "points": [[-20, 836], [300, 840], [600, 850], [860, 860], [1060, 856], [1240, 840], [1400, 820], [1620, 810]]
+    },
+    {
+      "type": "clump",
+      "on": "beach",
+      "x": 1180,
+      "n": 2,
+      "spread": 40,
+      "scale": 13,
+      "species": "palms",
+      "sink": [4, 12],
+      "lean": 10
+    },
+    { "type": "landmark", "asset": "boat/outrigger-canoe-a", "on": "beach", "x": 960, "h": 16, "sink": 10 },
+    {
+      "type": "framing",
+      "on": "beach",
+      "side": "right",
+      "inset": 40,
+      "scale": 19,
+      "species": "palms",
+      "rotation": -9,
+      "companions": 1
+    },
+    {
+      "type": "clump",
+      "on": "beach",
+      "x": 300,
+      "n": 3,
+      "spread": 50,
+      "scale": 14,
+      "species": "beach",
+      "sink": [2, 10],
+      "lean": 8
+    }
+  ]
+}

@@ -1,0 +1,508 @@
+{
+ "note": "Sigiriya (Lion Rock) from the western entrance to the royal gardens: the sheer granite monolith with its dark streaks rising over the forest of the boulder gardens; in front, the straight path of the water gardens between long brick-edged pools, lawns, frangipani, mango and banyan shade trees, palms by the moat. Swifts circle the rock and a serpent eagle soars over it.",
+ "mountain": {
+  "material": "soil",
+  "materialHaze": 0.1,
+  "snow": {
+   "line": 0
+  },
+  "faceProminence": 40,
+  "near": {
+   "material": "hills",
+   "rock": false
+  }
+ },
+ "species": {
+  "forest": [
+   [
+    "tree/mango",
+    "mango",
+    3
+   ],
+   [
+    "tree/broadleaf",
+    "deep",
+    2
+   ],
+   [
+    "tree/rainforest-b",
+    "leafDark",
+    1
+   ]
+  ],
+  "shade": [
+   [
+    "tree/mango",
+    "mango",
+    2
+   ],
+   [
+    "tree/broadleaf",
+    "green",
+    1
+   ],
+   [
+    "tree/broadleaf",
+    "deep",
+    1
+   ]
+  ],
+  "frangipani": [
+   [
+    "tree/frangipani",
+    "leafGreen",
+    1
+   ]
+  ],
+  "palms": [
+   [
+    "tree/areca-palm",
+    "palm",
+    1.4
+   ],
+   [
+    "tree/coconut",
+    "palm",
+    1
+   ]
+  ],
+  "banyan": [
+   [
+    "tree/banyan",
+    "leafDark",
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 880,
+   "f": 4.5,
+   "x": 330,
+   "day": true,
+   "scale": 0.17
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 760,
+   "f": 5.5,
+   "x": 1120,
+   "scale": 0.15
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 820,
+   "f": 5,
+   "x": 1380,
+   "night": true,
+   "scale": 0.16
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1020,
+   "cy": 330,
+   "R": 90,
+   "om": 0.13,
+   "a0": 0.4,
+   "w": 22
+  },
+  {
+   "kind": "flock",
+   "n": 8,
+   "x0": 600,
+   "y0": 420,
+   "v": 52,
+   "spread": 30,
+   "w": 7,
+   "seed": 7
+  }
+ ],
+ "elements": [
+  {
+   "type": "farBand",
+   "name": "boulderwood",
+   "along": "y",
+   "y": 646,
+   "height": 0,
+   "amp": 14,
+   "jitter": 10,
+   "step": 30,
+   "depth": 0,
+   "leaf": "deep",
+   "tone": 2,
+   "haze": 0.15,
+   "species": "forest",
+   "crowns": 30,
+   "scale": [
+    2.6,
+    3.8
+   ],
+   "crownHaze": 0.12,
+   "sink": 26
+  },
+  {
+   "type": "bank",
+   "name": "lawn",
+   "stage": "mid",
+   "ink": "mat.grass",
+   "mix": [
+    "ground1",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     726
+    ],
+    [
+     300,
+     728
+    ],
+    [
+     600,
+     730
+    ],
+    [
+     900,
+     729
+    ],
+    [
+     1200,
+     727
+    ],
+    [
+     1620,
+     726
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "poolL",
+   "stage": "mid",
+   "ink": "water",
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     430,
+     960
+    ],
+    [
+     436,
+     900
+    ],
+    [
+     442,
+     800
+    ],
+    [
+     450,
+     779
+    ],
+    [
+     560,
+     776
+    ],
+    [
+     680,
+     776
+    ],
+    [
+     702,
+     779
+    ],
+    [
+     706,
+     800
+    ],
+    [
+     712,
+     900
+    ],
+    [
+     718,
+     960
+    ],
+    [
+     1620,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "poolR",
+   "stage": "mid",
+   "ink": "water",
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     896,
+     960
+    ],
+    [
+     902,
+     900
+    ],
+    [
+     908,
+     800
+    ],
+    [
+     914,
+     779
+    ],
+    [
+     940,
+     776
+    ],
+    [
+     1080,
+     776
+    ],
+    [
+     1190,
+     779
+    ],
+    [
+     1200,
+     800
+    ],
+    [
+     1214,
+     900
+    ],
+    [
+     1222,
+     960
+    ],
+    [
+     1620,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "terrace",
+   "stage": "mid",
+   "ink": "mat.grass",
+   "mix": [
+    "ground1",
+    0.3
+   ],
+   "depth": 40,
+   "points": [
+    [
+     -20,
+     790
+    ],
+    [
+     400,
+     792
+    ],
+    [
+     800,
+     794
+    ],
+    [
+     1200,
+     792
+    ],
+    [
+     1620,
+     790
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "path",
+   "stage": "mid",
+   "ink": "road",
+   "mix": [
+    "ground3",
+    0.2
+   ],
+   "depth": 160,
+   "points": [
+    [
+     -20,
+     912
+    ],
+    [
+     748.0,
+     912.0
+    ],
+    [
+     756.5,
+     882.0
+    ],
+    [
+     765.0,
+     852.0
+    ],
+    [
+     773.5,
+     822.0
+    ],
+    [
+     782.0,
+     792.0
+    ],
+    [
+     790.5,
+     762.0
+    ],
+    [
+     799.0,
+     732.0
+    ],
+    [
+     807,
+     729
+    ],
+    [
+     815.0,
+     732.0
+    ],
+    [
+     823.5,
+     762.0
+    ],
+    [
+     832.0,
+     792.0
+    ],
+    [
+     840.5,
+     822.0
+    ],
+    [
+     849.0,
+     852.0
+    ],
+    [
+     857.5,
+     882.0
+    ],
+    [
+     866.0,
+     912.0
+    ],
+    [
+     1620,
+     912
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "lawn",
+   "x": 1150,
+   "n": 4,
+   "spread": 70,
+   "scale": 6.5,
+   "sink": [
+    1,
+    12
+   ],
+   "species": "shade"
+  },
+  {
+   "type": "clump",
+   "on": "lawn",
+   "x": 1400,
+   "n": 3,
+   "spread": 40,
+   "scale": 6,
+   "sink": [
+    1,
+    10
+   ],
+   "species": "palms"
+  },
+  {
+   "type": "clump",
+   "on": "lawn",
+   "x": 620,
+   "n": 2,
+   "spread": 50,
+   "scale": 6,
+   "sink": [
+    1,
+    8
+   ],
+   "species": "shade"
+  },
+  {
+   "type": "clump",
+   "on": "terrace",
+   "x": 1330,
+   "n": 2,
+   "spread": 30,
+   "scale": 13,
+   "sink": [
+    4,
+    14
+   ],
+   "species": "frangipani"
+  },
+  {
+   "type": "clump",
+   "on": "terrace",
+   "x": 1000,
+   "n": 1,
+   "spread": 10,
+   "scale": 12,
+   "sink": [
+    6,
+    10
+   ],
+   "species": "frangipani"
+  },
+  {
+   "type": "framing",
+   "on": "terrace",
+   "side": "right",
+   "inset": 40,
+   "scale": 13,
+   "species": "banyan"
+  },
+  {
+   "type": "clump",
+   "on": "terrace",
+   "x": 620,
+   "n": 2,
+   "spread": 40,
+   "scale": 9,
+   "sink": [
+    2,
+    8
+   ],
+   "species": "palms"
+  },
+  {
+   "type": "clump",
+   "on": "lawn",
+   "x": 1000,
+   "n": 2,
+   "spread": 30,
+   "scale": 6,
+   "sink": [
+    2,
+    10
+   ],
+   "species": "frangipani"
+  }
+ ]
+}

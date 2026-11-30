@@ -1,0 +1,608 @@
+{
+ "note": "Hallasan from Sangumburi crater, eastern Jeju, looking west-south-west across the mid-slope grasslands: the broad, gentle shield of Hallasan, hazy blue-green with forest and paler Sasa (dwarf bamboo) slopes near its summit dome; the woods of the eastern mid-slopes in front (Japanese cedar plantations and broadleaf trees that turn red, orange and rust in autumn); a pasture with cedar windbreaks; and the silver-grass (eulalia, Miscanthus) on the crater rim right in front, silver plumes in autumn. A cloud belt sits on Hallasan's flank at about 1,300-1,500 m.",
+ "mountain": {
+  "material": "forest",
+  "materialHaze": 0.4,
+  "snow": {
+   "line": 0
+  },
+  "faceProminence": 9,
+  "near": {
+   "material": "hills",
+   "rock": false
+  }
+ },
+ "species": {
+  "woods": {
+   "spring": [
+    [
+     "tree/cryptomeria",
+     "conifer",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "fresh",
+     2
+    ],
+    [
+     "tree/sakura",
+     "sakura",
+     1.4
+    ],
+    [
+     "tree/zelkova",
+     "fresh",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/cryptomeria",
+     "conifer",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "deep",
+     2
+    ],
+    [
+     "tree/zelkova",
+     "green",
+     1.2
+    ],
+    [
+     "tree/maple",
+     "green",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/cryptomeria",
+     "conifer",
+     2.2
+    ],
+    [
+     "tree/maple",
+     "mapleRed",
+     1.4
+    ],
+    [
+     "tree/zelkova",
+     "zelkovaAutumn",
+     1.4
+    ],
+    [
+     "tree/broadleaf",
+     "mapleOrange",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "deep",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/cryptomeria",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "winterBare",
+     2
+    ],
+    [
+     "tree/zelkova",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "cedar": [
+   [
+    "tree/cryptomeria",
+    "conifer",
+    1
+   ]
+  ],
+  "framer": {
+   "spring": [
+    [
+     "tree/sakura",
+     "sakura",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/maple",
+     "green",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/maple",
+     "mapleRed",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/maple",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "showy": {
+   "spring": [
+    [
+     "tree/sakura",
+     "sakura",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "fresh",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/maple",
+     "green",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "deep",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/maple",
+     "mapleRed",
+     2
+    ],
+    [
+     "tree/maple",
+     "mapleOrange",
+     1.5
+    ],
+    [
+     "tree/zelkova",
+     "zelkovaAutumn",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/maple",
+     "winterBare",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "susuki": {
+   "spring": [
+    [
+     "plant/tussock-e",
+     "fresh",
+     2
+    ],
+    [
+     "plant/tussock-c",
+     "fresh",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "plant/tussock-e",
+     "green",
+     2
+    ],
+    [
+     "plant/susuki-drift",
+     "green",
+     0.8
+    ]
+   ],
+   "autumn": [
+    [
+     "plant/susuki-drift",
+     "tussockGold",
+     2.2
+    ],
+    [
+     "plant/silvergrass",
+     "tussockGold",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "plant/susuki-drift",
+     "restio",
+     2
+    ],
+    [
+     "plant/silvergrass",
+     "restio",
+     1
+    ]
+   ]
+  }
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 2700,
+   "f": 2.4,
+   "x": 330,
+   "day": true,
+   "scale": 0.55
+  },
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 1250,
+   "f": 1,
+   "x": 520,
+   "front": true,
+   "scale": 0.5
+  },
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 1450,
+   "f": 1.05,
+   "x": 1290,
+   "flip": true,
+   "front": true,
+   "night": true,
+   "scale": 0.45
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 2300,
+   "f": 3,
+   "x": 1500,
+   "scale": 0.6
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1160,
+   "cy": 520,
+   "R": 110,
+   "om": 0.12,
+   "a0": 0.8,
+   "w": 22
+  },
+  {
+   "kind": "flock",
+   "n": 7,
+   "x0": 200,
+   "y0": 640,
+   "v": 38,
+   "spread": 24,
+   "w": 8,
+   "seed": 6
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 385,
+    "amp": 22,
+    "material": "scrub",
+    "haze": 0.38
+   }
+  },
+  {
+   "type": "farBand",
+   "name": "woods",
+   "along": "near",
+   "height": 6,
+   "amp": 6,
+   "jitter": 6,
+   "step": 28,
+   "leaf": {
+    "spring": "cedar",
+    "summer": "cedar",
+    "autumn": "cedar",
+    "winter": "coniferWinter"
+   },
+   "tone": 2,
+   "haze": 0.3,
+   "species": "woods",
+   "crowns": 26,
+   "scale": [
+    1.4,
+    2.2
+   ],
+   "crownHaze": 0.28,
+   "sink": 10
+  },
+  {
+   "type": "plain",
+   "name": "pasture",
+   "y0": 648,
+   "y1": 940,
+   "power": 1.5,
+   "wobble": 2,
+   "scale": [
+    1.5,
+    14
+   ],
+   "ink": "ground0",
+   "edge": [
+    [
+     -20,
+     644
+    ],
+    [
+     220,
+     640
+    ],
+    [
+     460,
+     645
+    ],
+    [
+     700,
+     641
+    ],
+    [
+     900,
+     646
+    ],
+    [
+     1080,
+     641
+    ],
+    [
+     1260,
+     637
+    ],
+    [
+     1460,
+     641
+    ],
+    [
+     1620,
+     638
+    ]
+   ]
+  },
+  {
+   "type": "village",
+   "on": "pasture",
+   "houses": [
+    [
+     "house/jeju-a",
+     null,
+     2
+    ],
+    [
+     "house/jeju-b",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     1060,
+     0.2,
+     3
+    ],
+    [
+     1240,
+     0.26,
+     2
+    ],
+    [
+     880,
+     0.12,
+     2
+    ]
+   ],
+   "roofs": {
+    "roof.blue": 0.35,
+    "roof.teal": 0.2,
+    "roof.rust": 0.3,
+    "roof.red": 0.15
+   },
+   "gardens": "cedar",
+   "garden": [
+    0,
+    1
+   ],
+   "shade": "showy",
+   "shadeChance": 0.4,
+   "spread": [
+    30,
+    80
+   ],
+   "gap": 34,
+   "haze": 0.12,
+   "tSpread": 0.02
+  },
+  {
+   "type": "clump",
+   "on": "pasture",
+   "x": 1200,
+   "t": 0.025,
+   "tSpread": 0.01,
+   "n": 10,
+   "spread": 70,
+   "species": "cedar"
+  },
+  {
+   "type": "clump",
+   "on": "pasture",
+   "x": 900,
+   "t": 0.03,
+   "tSpread": 0.012,
+   "n": 7,
+   "spread": 55,
+   "species": "woods"
+  },
+  {
+   "type": "clump",
+   "on": "pasture",
+   "x": 640,
+   "t": 0.03,
+   "tSpread": 0.01,
+   "n": 4,
+   "spread": 30,
+   "species": "woods"
+  },
+  {
+   "type": "clump",
+   "on": "pasture",
+   "x": 1040,
+   "t": 0.16,
+   "tSpread": 0.02,
+   "n": 2,
+   "spread": 20,
+   "species": "showy"
+  },
+  {
+   "type": "clump",
+   "on": "pasture",
+   "x": 1390,
+   "t": 0.07,
+   "tSpread": 0.02,
+   "n": 3,
+   "spread": 30,
+   "species": "woods"
+  },
+  {
+   "type": "bank",
+   "name": "rim",
+   "ink": "ground3",
+   "mix": [
+    "mat.tussock",
+    0.4
+   ],
+   "points": [
+    [
+     -20,
+     800
+    ],
+    [
+     200,
+     806
+    ],
+    [
+     420,
+     818
+    ],
+    [
+     640,
+     826
+    ],
+    [
+     860,
+     832
+    ],
+    [
+     1040,
+     826
+    ],
+    [
+     1200,
+     812
+    ],
+    [
+     1380,
+     800
+    ],
+    [
+     1620,
+     796
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "rim",
+   "x": 1120,
+   "n": 9,
+   "spread": 90,
+   "scale": 46,
+   "sink": [
+    8,
+    56
+   ],
+   "species": "susuki",
+   "lean": 4
+  },
+  {
+   "type": "clump",
+   "on": "rim",
+   "x": 930,
+   "n": 3,
+   "spread": 50,
+   "scale": 30,
+   "sink": [
+    2,
+    12
+   ],
+   "species": "susuki",
+   "lean": 4
+  },
+  {
+   "type": "clump",
+   "on": "rim",
+   "x": 700,
+   "n": 3,
+   "spread": 40,
+   "scale": 38,
+   "sink": [
+    10,
+    40
+   ],
+   "species": "susuki",
+   "lean": 4
+  },
+  {
+   "type": "clump",
+   "on": "rim",
+   "x": 260,
+   "n": 6,
+   "spread": 120,
+   "scale": 42,
+   "sink": [
+    8,
+    56
+   ],
+   "species": "susuki",
+   "lean": 4
+  },
+  {
+   "type": "framing",
+   "on": "rim",
+   "side": "right",
+   "inset": 26,
+   "scale": 30,
+   "species": "framer"
+  }
+ ]
+}

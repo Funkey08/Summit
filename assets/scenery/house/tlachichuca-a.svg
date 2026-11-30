@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -21 27 23" data-kind="house.flatroof" data-height-m="4.4" data-lighting="left" data-ref="Tlachichuca, Puebla: a one-storey painted block house with a red dado, a parapet, a black water tank and rebar stubs">
+  <path class="wall base" d="M -12.9,1.3 L -12.9,-13.5 L 5.9,-13.9 L 6.1,1.5 Z"/>
+  <path class="wall base" d="M 6.0,1.6 L 6.0,-14.0 L 10.0,-13.6 L 10.1,1.3 Z"/>
+  <path class="wall shade" d="M 6.2,1.6 L 6.1,-13.9 L 9.9,-13.4 L 10.1,1.4 Z"/>
+  <path class="wall lit" d="M -13.6,-14.8 L 6.4,-15.2 L 6.4,-14.0 L -13.7,-13.6 Z"/>
+  <path class="livery base" d="M -13.2,1.5 L -13.0,-3.7 L 5.9,-4.0 L 6.1,1.5 Z M 5.8,1.5 L 6.1,-3.9 L 10.2,-3.5 L 10.0,1.4 Z"/>
+  <path class="livery shade" d="M 5.9,1.3 L 6.0,-3.9 L 10.2,-3.7 L 9.9,1.3 Z"/>
+  <path class="opening base" d="M -10.7,-10.4 L -6.6,-10.4 L -6.7,-6.2 L -10.6,-6.3 Z M -1.2,-10.6 L 2.8,-10.6 L 2.8,-6.4 L -1.2,-6.4 Z M -5.6,1.5 L -5.6,-8.2 L -2.6,-8.3 L -2.6,1.5 Z"/>
+  <path class="opening glow" d="M -10.2,-10.0 L -7.0,-10.0 L -7.0,-6.6 L -10.2,-6.6 Z M -0.8,-10.2 L 2.4,-10.2 L 2.4,-6.8 L -0.8,-6.8 Z"/>
+  <path class="opening base" d="M 1.0,-15.0 C 0.3,-15.4 0.8,-16.8 0.9,-17.4 C 1.0,-18.0 1.4,-18.2 1.8,-18.4 C 2.1,-18.6 2.6,-18.7 3.0,-18.7 C 3.4,-18.7 3.9,-18.6 4.2,-18.4 C 4.5,-18.2 5.0,-18.0 5.1,-17.4 C 5.2,-16.8 5.7,-15.4 5.0,-15.0 C 4.3,-14.6 1.7,-14.6 1.0,-15.0 Z"/>
+  <path class="metal line" d="M -12.0,-15.0 L -12.0,-17.6 M -7.6,-15.1 L -7.6,-17.2 M 8.8,-13.6 L 8.8,-16.4" fill="none" stroke-width="0.45" stroke-linecap="round"/>
+</svg>

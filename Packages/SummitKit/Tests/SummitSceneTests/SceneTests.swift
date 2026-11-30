@@ -156,7 +156,8 @@ struct AssetTests {
         var f = Repo.library.entries.first.flatMap { try? Repo.library.mountainWithLandscape(id: $0.id) }!
         f.landscape = Landscape(fields: ["features": .array([.object(["type": .string("ufo"), "x": .number(3)]),
                                                              .object(["type": .string("trees"), "at": .array([.array([.number(100), .number(880), .number(40), .string("moonTree")])])])])])
-        let scene = SceneBuilder(assets: Repo.assets).build(mountain: f, progress: 0.3)
+        // the old landscape path (no composition), whichever peak comes first in the catalog
+        let scene = SceneBuilder(assets: Repo.assets, compositions: [:]).build(mountain: f, progress: 0.3)
         #expect(scene.skipped.contains("feature.ufo"))
     }
 }
@@ -326,9 +327,10 @@ struct CompositionTests {
     }
 
     @Test func fallsBackToTheLandscapeWithoutAComposition() throws {
+        // every catalog peak now has a composition; the fallback is the builder without one
         let m = try Repo.library.mountainWithLandscape(id: "matterhorn")
-        #expect(Repo.assets.compositions["matterhorn"] == nil)
-        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        #expect(SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12).composed)
+        let s = SceneBuilder(assets: Repo.assets, compositions: [:]).build(mountain: m, progress: 0.4, hour: 12)
         #expect(!s.composed)
         let fuji = try Repo.library.mountainWithLandscape(id: "fuji")
         #expect(!SceneBuilder(assets: Repo.assets, compositions: [:]).build(mountain: fuji, progress: 0.4, hour: 12).composed)

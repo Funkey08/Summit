@@ -1,0 +1,263 @@
+{
+  "note": "Denali from the north shore of Reflection Pond by Wonder Lake: the snow-covered north side of the massif above the brown-grey outer foothills; the McKinley River lowlands as open taiga (thin black spruce, dwarf birch and willow tundra already turning red and gold in late August); the kettle pond mirroring the mountain; a cloud belt low on the massif, the summit clear; ravens and a skein of sandhill cranes.",
+  "mountain": {
+    "snow": { "line": 0.46, "seed": 41, "streaks": 2, "wander": 16, "streakLength": 1.0 },
+    "faceProminence": 20,
+    "near": { "material": "hills", "rock": false }
+  },
+  "water": { "reflect": true, "wind": 4 },
+  "species": {
+    "spruce": [["tree/black-spruce", "conifer", 1]],
+    "tundra": [
+      ["shrub/shrub-b", "dryGreen", 3],
+      ["shrub/shrub-a", "olive", 2],
+      ["shrub/shrub-b", "mapleRed", 1.2],
+      ["shrub/shrub-b", "birchGold", 1],
+      ["plant/tussock-a", null, 1.5]
+    ],
+    "sedge": [["plant/tussock-a", null, 2], ["plant/tussock-b", null, 2], ["plant/cottongrass-a", null, 1]],
+    "shore": [
+      ["shrub/shrub-b", "dryGreen", 3],
+      ["shrub/shrub-a", "olive", 2],
+      ["shrub/shrub-b", "mapleRed", 1.4],
+      ["shrub/shrub-b", "birchGold", 1.2]
+    ],
+    "whitespruce": [["tree/white-spruce", "conifer", 2], ["tree/black-spruce-c", "conifer", 1]]
+  },
+  "clouds": [
+    {
+      "asset": "cloud/stratus-a",
+      "alt": 2900,
+      "f": 1.0,
+      "x": 1060,
+      "front": true,
+      "mirror": true,
+      "night": true
+    },
+    { "asset": "cloud/stratus-b", "alt": 2500, "f": 1.1, "x": 380, "flip": true, "front": true, "day": true },
+    { "asset": "cloud/cumulus-c", "alt": 5200, "f": 2.4, "x": 1450, "day": true },
+    { "asset": "cloud/cumulus-a", "alt": 4800, "f": 2.8, "x": 120 }
+  ],
+  "birds": [
+    { "kind": "soar", "cx": 1120, "cy": 560, "R": 90, "om": 0.13, "a0": 0.8, "w": 20 },
+    { "kind": "flock", "n": 7, "x0": 200, "y0": 430, "v": 26, "spread": 30, "w": 11, "seed": 12 }
+  ],
+  "elements": [
+    {
+      "type": "plain",
+      "name": "tundra",
+      "y0": 688,
+      "y1": 940,
+      "power": 1.6,
+      "wobble": 5,
+      "scale": [0.9, 16],
+      "ink": "ground0",
+      "edge": [[-20, 690], [220, 684], [480, 694], [760, 686], [1040, 692], [1300, 682], [1620, 690]]
+    },
+    {
+      "type": "fields",
+      "on": "tundra",
+      "rows": 5,
+      "density": 0.38,
+      "t": [0.16, 0.68],
+      "inks": ["mat.moor.1", "mat.tussock.0", "mat.roofRust.3", "mat.dry.2", "mat.moor.3"]
+    },
+    {
+      "type": "farBand",
+      "name": "taiga",
+      "along": "y",
+      "y": 702,
+      "depth": 10,
+      "height": 5,
+      "amp": 3,
+      "jitter": 6,
+      "step": 11,
+      "leaf": "conifer",
+      "tone": 2,
+      "haze": 0.34,
+      "species": "whitespruce",
+      "crowns": 0,
+      "scale": [1.0, 1.5],
+      "crownHaze": 0.32,
+      "sink": 4
+    },
+    {
+      "type": "clump",
+      "on": "tundra",
+      "x": 1220,
+      "t": 0.34,
+      "tSpread": 0.025,
+      "n": 6,
+      "spread": 55,
+      "species": "spruce"
+    },
+    {
+      "type": "clump",
+      "on": "tundra",
+      "x": 1440,
+      "t": 0.46,
+      "tSpread": 0.02,
+      "n": 3,
+      "spread": 30,
+      "species": "spruce"
+    },
+    {
+      "type": "road",
+      "on": "tundra",
+      "ink": "ripple",
+      "width": [1.4, 1.4],
+      "points": [[-30, 0.13], [200, 0.14], [430, 0.125], [700, 0.145], [980, 0.128], [1250, 0.142], [1640, 0.13]]
+    },
+    {
+      "type": "farBand",
+      "name": "pondshore",
+      "along": "water",
+      "height": 14,
+      "amp": 6,
+      "jitter": 6,
+      "step": 20,
+      "leaf": "acacia",
+      "tone": 2,
+      "haze": 0.04,
+      "species": "shore",
+      "crowns": 0,
+      "scale": [16, 22],
+      "crownHaze": 0.0
+    },
+    {
+      "type": "farBand",
+      "name": "shrubsA",
+      "along": "water",
+      "from": 560,
+      "to": 760,
+      "height": 3,
+      "amp": 2,
+      "jitter": 2,
+      "step": 14,
+      "leaf": "acacia",
+      "tone": 2,
+      "haze": 0.04,
+      "species": "shore",
+      "crowns": 7,
+      "scale": [16, 22],
+      "crownHaze": 0.0
+    },
+    {
+      "type": "farBand",
+      "name": "shrubsB",
+      "along": "water",
+      "from": 1080,
+      "to": 1180,
+      "height": 3,
+      "amp": 2,
+      "jitter": 2,
+      "step": 14,
+      "leaf": "acacia",
+      "tone": 2,
+      "haze": 0.04,
+      "species": "shore",
+      "crowns": 3,
+      "scale": [16, 22],
+      "crownHaze": 0.0
+    },
+    {
+      "type": "farBand",
+      "name": "shrubsC",
+      "along": "water",
+      "from": 1290,
+      "to": 1440,
+      "height": 3,
+      "amp": 2,
+      "jitter": 2,
+      "step": 14,
+      "leaf": "acacia",
+      "tone": 2,
+      "haze": 0.04,
+      "species": "shore",
+      "crowns": 5,
+      "scale": [16, 22],
+      "crownHaze": 0.0
+    },
+    {
+      "type": "farBand",
+      "name": "shrubsD",
+      "along": "water",
+      "from": 180,
+      "to": 300,
+      "height": 3,
+      "amp": 2,
+      "jitter": 2,
+      "step": 14,
+      "leaf": "acacia",
+      "tone": 2,
+      "haze": 0.04,
+      "species": "shore",
+      "crowns": 3,
+      "scale": [16, 22],
+      "crownHaze": 0.0
+    },
+    {
+      "type": "farBand",
+      "name": "shoreSpruce",
+      "along": "water",
+      "from": 930,
+      "to": 1000,
+      "height": 3,
+      "amp": 2,
+      "jitter": 2,
+      "step": 14,
+      "leaf": "conifer",
+      "tone": 2,
+      "haze": 0.02,
+      "species": "spruce",
+      "crowns": 6,
+      "scale": [6.5, 11],
+      "crownHaze": 0.0
+    },
+    {
+      "type": "farBand",
+      "name": "shoreSpruce2",
+      "along": "water",
+      "from": 1150,
+      "to": 1185,
+      "height": 3,
+      "amp": 2,
+      "jitter": 2,
+      "step": 14,
+      "leaf": "conifer",
+      "tone": 2,
+      "haze": 0.02,
+      "species": "spruce",
+      "crowns": 2,
+      "scale": [5, 7],
+      "crownHaze": 0.0
+    },
+    { "type": "headlamps", "every": 4 },
+    {
+      "type": "bank",
+      "name": "hummock",
+      "ink": "ground1",
+      "mix": ["ground2", 0.3],
+      "points": [[960, 912], [1100, 890], [1240, 866], [1360, 856], [1480, 858], [1620, 866]]
+    },
+    {
+      "type": "clump",
+      "on": "hummock",
+      "x": 1300,
+      "n": 6,
+      "spread": 60,
+      "scale": 34,
+      "species": "sedge",
+      "sink": [2, 18]
+    },
+    {
+      "type": "framing",
+      "on": "hummock",
+      "side": "right",
+      "inset": 40,
+      "scale": 30,
+      "species": "spruce",
+      "companions": 2
+    }
+  ]
+}

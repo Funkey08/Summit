@@ -1,0 +1,572 @@
+{
+ "note": "Cotopaxi from the north shore of Laguna de Limpiopungo (3,855 m): the lagoon with its totora reed beds, the golden páramo of ichu bunchgrass on the plain beyond, the dark ash slopes at the volcano's foot and its glacier cap with long tongues. On the near bank: ichu tussocks, chuquiragua in flower, lupines, lahar boulders, a few of the park's wild horses grazing; a big tussock and a boulder frame the right edge. An Andean condor circles; gulls cross the lagoon.",
+ "mountain": {
+  "snow": {
+   "line": 0.44,
+   "seed": 23,
+   "streaks": 6,
+   "streakLength": 1.35,
+   "wander": 14
+  },
+  "faceProminence": 60,
+  "near": {
+   "material": "tussock",
+   "rock": false
+  }
+ },
+ "water": {
+  "reflect": true,
+  "wind": 7
+ },
+ "species": {
+  "ichu": [
+   [
+    "plant/tussock-c",
+    "ichu",
+    4
+   ],
+   [
+    "plant/tussock-a",
+    "ichu",
+    2
+   ],
+   [
+    "plant/tussock-c",
+    "tussockGold",
+    1.5
+   ],
+   [
+    "plant/tussock-b",
+    "ichu",
+    1
+   ]
+  ],
+  "ichuBig": [
+   [
+    "plant/tussock-c",
+    "ichu",
+    3
+   ],
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    1
+   ]
+  ],
+  "reeds": [
+   [
+    "plant/reeds-a",
+    "reed",
+    2
+   ],
+   [
+    "plant/reeds-b",
+    "reed",
+    1.4
+   ]
+  ],
+  "flowers": [
+   [
+    "plant/chuquiragua",
+    null,
+    3
+   ],
+   [
+    "plant/lupine",
+    "fern",
+    1.2
+   ],
+   [
+    "plant/tussock-c",
+    "ichu",
+    2
+   ]
+  ],
+  "horses": [
+   [
+    "animal/paramo-horse-b",
+    null,
+    2
+   ],
+   [
+    "animal/paramo-horse-c",
+    null,
+    1.2
+   ],
+   [
+    "animal/paramo-horse-a",
+    null,
+    1
+   ]
+  ],
+  "boulders": [
+   [
+    "rock/lava-a",
+    null,
+    1
+   ],
+   [
+    "rock/lava-b",
+    null,
+    1.2
+   ],
+   [
+    "rock/boulder-c",
+    null,
+    0.6
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 4650,
+   "f": 1.1,
+   "x": 520,
+   "front": true,
+   "mirror": true,
+   "night": true
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 5900,
+   "f": 2.4,
+   "x": 1240,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 4600,
+   "f": 3.2,
+   "x": 120
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1130,
+   "cy": 420,
+   "R": 130,
+   "om": 0.09,
+   "a0": 0.6,
+   "w": 34
+  },
+  {
+   "kind": "flock",
+   "n": 6,
+   "x0": 520,
+   "y0": 650,
+   "v": 28,
+   "spread": 26,
+   "w": 8,
+   "seed": 5
+  }
+ ],
+ "elements": [
+  {
+   "type": "plain",
+   "name": "paramo",
+   "y0": 575,
+   "y1": 960,
+   "power": 1.4,
+   "wobble": 2,
+   "scale": [
+    0.5,
+    6
+   ],
+   "ink": "mat.tussock",
+   "mix": [
+    "ground3",
+    0.25
+   ],
+   "edge": [
+    [
+     -20,
+     650
+    ],
+    [
+     240,
+     616
+    ],
+    [
+     330,
+     622
+    ],
+    [
+     480,
+     608
+    ],
+    [
+     640,
+     601
+    ],
+    [
+     760,
+     586
+    ],
+    [
+     900,
+     576
+    ],
+    [
+     1040,
+     581
+    ],
+    [
+     1140,
+     566
+    ],
+    [
+     1280,
+     593
+    ],
+    [
+     1440,
+     603
+    ],
+    [
+     1620,
+     617
+    ]
+   ]
+  },
+  {
+   "type": "road",
+   "on": "paramo",
+   "points": [
+    [
+     690,
+     0.04
+    ],
+    [
+     640,
+     0.1
+    ],
+    [
+     720,
+     0.17
+    ],
+    [
+     820,
+     0.24
+    ],
+    [
+     760,
+     0.31
+    ],
+    [
+     880,
+     0.4
+    ]
+   ],
+   "width": [
+    0.6,
+    2.6
+   ],
+   "ink": "road"
+  },
+  {
+   "type": "farBand",
+   "name": "reedfringe",
+   "along": "water",
+   "leaf": "reed",
+   "tone": 2,
+   "haze": 0.25,
+   "height": 3,
+   "amp": 2.5,
+   "jitter": 3,
+   "step": 22,
+   "crowns": 0
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "bank",
+   "name": "shore",
+   "ink": "mat.tussock",
+   "mix": [
+    "ground1",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     800
+    ],
+    [
+     160,
+     796
+    ],
+    [
+     360,
+     804
+    ],
+    [
+     560,
+     816
+    ],
+    [
+     760,
+     822
+    ],
+    [
+     940,
+     818
+    ],
+    [
+     1100,
+     808
+    ],
+    [
+     1300,
+     800
+    ],
+    [
+     1620,
+     806
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "front",
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.42
+   ],
+   "points": [
+    [
+     -20,
+     930
+    ],
+    [
+     400,
+     925
+    ],
+    [
+     700,
+     905
+    ],
+    [
+     900,
+     880
+    ],
+    [
+     1060,
+     858
+    ],
+    [
+     1200,
+     836
+    ],
+    [
+     1330,
+     822
+    ],
+    [
+     1460,
+     826
+    ],
+    [
+     1620,
+     840
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 560,
+   "n": 10,
+   "spread": 44,
+   "scale": 15,
+   "sink": [
+    0,
+    3
+   ],
+   "species": "reeds"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 820,
+   "n": 5,
+   "spread": 26,
+   "scale": 13,
+   "sink": [
+    0,
+    2
+   ],
+   "species": "reeds"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1240,
+   "n": 4,
+   "spread": 30,
+   "scale": 12,
+   "sink": [
+    0,
+    2
+   ],
+   "species": "reeds"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 940,
+   "n": 2,
+   "spread": 40,
+   "scale": 22,
+   "sink": [
+    4,
+    14
+   ],
+   "species": "horses"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 700,
+   "n": 6,
+   "spread": 70,
+   "scale": 20,
+   "sink": [
+    6,
+    30
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1150,
+   "n": 6,
+   "spread": 60,
+   "scale": 22,
+   "sink": [
+    6,
+    24
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 300,
+   "n": 6,
+   "spread": 90,
+   "scale": 22,
+   "sink": [
+    10,
+    40
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "rocks",
+   "on": "shore",
+   "species": "boulders",
+   "at": [
+    [
+     900,
+     12
+    ],
+    [
+     470,
+     11
+    ]
+   ],
+   "sink": [
+    8,
+    24
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "front",
+   "x": 1240,
+   "n": 9,
+   "spread": 110,
+   "scale": 56,
+   "sink": [
+    2,
+    30
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "clump",
+   "on": "front",
+   "x": 1080,
+   "n": 4,
+   "spread": 50,
+   "scale": 52,
+   "sink": [
+    4,
+    22
+   ],
+   "species": "flowers"
+  },
+  {
+   "type": "clump",
+   "on": "front",
+   "x": 860,
+   "n": 4,
+   "spread": 70,
+   "scale": 46,
+   "sink": [
+    6,
+    30
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "rocks",
+   "on": "front",
+   "species": "boulders",
+   "at": [
+    [
+     1150,
+     40
+    ]
+   ],
+   "sink": [
+    14,
+    20
+   ]
+  },
+  {
+   "type": "framing",
+   "on": "front",
+   "side": "right",
+   "inset": 24,
+   "species": "ichuBig",
+   "scale": 150,
+   "drop": 10
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1110,
+   "n": 1,
+   "spread": 10,
+   "scale": 21,
+   "sink": [
+    10,
+    12
+   ],
+   "species": [
+    [
+     "animal/paramo-horse-a",
+     null,
+     1
+    ]
+   ]
+  }
+ ]
+}

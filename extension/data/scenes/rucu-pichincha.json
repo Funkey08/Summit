@@ -1,0 +1,764 @@
+{
+ "note": "Rucu Pichincha from the Bellavista lookout above Quito: the city fills the valley floor and climbs the mountain's lower slopes in low-rise barrios (whitewashed and peach walls, terracotta roofs), the towers of the modern north-centre stand to the right, eucalyptus and pine plantations darken the lower slopes, golden páramo grass covers the upper mountain and Rucu's dark crags make the summit. On the near slope: eucalyptus groves of the Parque Metropolitano and a few houses. At night the city is a field of lights.",
+ "mountain": {
+  "snow": {
+   "line": 0
+  },
+  "faceProminence": 40,
+  "near": {
+   "material": "hills",
+   "rock": false
+  }
+ },
+ "species": {
+  "euc": [
+   [
+    "tree/eucalyptus",
+    "eucalyptus",
+    3
+   ],
+   [
+    "tree/pine",
+    "pine",
+    1
+   ]
+  ],
+  "houses": [
+   [
+    "house/andean",
+    null,
+    2
+   ],
+   [
+    "house/mexico-b",
+    null,
+    0.6
+   ]
+  ],
+  "garden": [
+   [
+    "tree/broadleaf",
+    "green",
+    1
+   ],
+   [
+    "shrub/shrub",
+    null,
+    1
+   ]
+  ],
+  "penco": [
+   [
+    "plant/maguey-a",
+    "sage",
+    2
+   ],
+   [
+    "plant/maguey-b",
+    "sage",
+    1.4
+   ]
+  ],
+  "scrub": [
+   [
+    "shrub/retama",
+    null,
+    1
+   ],
+   [
+    "shrub/shrub",
+    null,
+    1
+   ],
+   [
+    "plant/tussock-c",
+    "ichu",
+    1
+   ]
+  ],
+  "citytrees": [
+   [
+    "tree/eucalyptus",
+    "eucalyptus",
+    1.2
+   ],
+   [
+    "tree/jacaranda",
+    "jacaranda",
+    0.5
+   ],
+   [
+    "tree/broadleaf",
+    "green",
+    1
+   ],
+   [
+    "tree/pine",
+    "pine",
+    0.4
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 4300,
+   "f": 1.3,
+   "x": 1180,
+   "front": true,
+   "day": true
+  },
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 3700,
+   "f": 1.1,
+   "x": 300,
+   "front": true,
+   "night": true,
+   "scale": 0.8
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 5200,
+   "f": 2.4,
+   "x": 1450
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1000,
+   "cy": 430,
+   "R": 100,
+   "om": 0.12,
+   "a0": 0.5,
+   "w": 22
+  },
+  {
+   "kind": "flock",
+   "n": 6,
+   "x0": 500,
+   "y0": 560,
+   "v": 36,
+   "spread": 26,
+   "w": 8,
+   "seed": 21
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "near",
+    "below": 905,
+    "amp": 0,
+    "material": "wall3",
+    "haze": 0.3
+   }
+  },
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 610,
+    "amp": 26,
+    "material": "pine",
+    "haze": 0.18
+   }
+  },
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 520,
+    "amp": 30,
+    "material": "tussock",
+    "haze": 0.1
+   }
+  },
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 338,
+    "amp": 10,
+    "material": "rock"
+   }
+  },
+  {
+   "type": "farBand",
+   "name": "plantations",
+   "along": "y",
+   "y": 616,
+   "leaf": "eucalyptus",
+   "tone": 2,
+   "haze": 0.3,
+   "height": 4,
+   "amp": 6,
+   "jitter": 6,
+   "step": 40,
+   "depth": 6,
+   "crowns": 24,
+   "species": "euc",
+   "scale": [
+    0.3,
+    0.45
+   ],
+   "crownHaze": 0.3,
+   "sink": 4
+  },
+  {
+   "type": "skyline",
+   "name": "quito",
+   "y": 664,
+   "from": -20,
+   "to": 1620,
+   "lights": 0.9,
+   "tones": [
+    [
+     "wall.cream",
+     3
+    ],
+    [
+     "wall.white",
+     3
+    ],
+    [
+     "wall.peach",
+     2
+    ],
+    [
+     "wall.ochre",
+     1.2
+    ],
+    [
+     "wall.mint",
+     0.6
+    ],
+    [
+     "wall.concrete",
+     1
+    ]
+   ],
+   "layers": [
+    {
+     "haze": 0.26,
+     "slope": {
+      "rows": 4,
+      "reach": 0.2
+     },
+     "height": [
+      5,
+      9
+     ],
+     "width": [
+      8,
+      15
+     ],
+     "gap": [
+      2,
+      10
+     ],
+     "lift": 2,
+     "windows": 1.8,
+     "roofs": {
+      "flat": 0.7,
+      "slant": 0.3
+     }
+    },
+    {
+     "haze": 0.24,
+     "mass": true,
+     "height": [
+      9,
+      16
+     ],
+     "width": [
+      14,
+      30
+     ],
+     "gap": [
+      -5,
+      -1
+     ],
+     "lift": 3,
+     "windows": 1.4,
+     "tones": [
+      [
+       "wall.cream",
+       1
+      ]
+     ]
+    },
+    {
+     "haze": 0.14,
+     "detail": 0.6,
+     "height": [
+      6,
+      13
+     ],
+     "width": [
+      16,
+      30
+     ],
+     "gap": [
+      4,
+      18
+     ],
+     "lift": 1.2,
+     "windows": 1.8,
+     "roofs": {
+      "flat": 0.7,
+      "boxes": 0.3
+     }
+    },
+    {
+     "haze": 0.1,
+     "from": 1040,
+     "to": 1560,
+     "profile": [
+      [
+       1040,
+       24
+      ],
+      [
+       1180,
+       40
+      ],
+      [
+       1330,
+       62
+      ],
+      [
+       1440,
+       48
+      ],
+      [
+       1560,
+       26
+      ]
+     ],
+     "width": [
+      12,
+      22
+     ],
+     "gap": [
+      8,
+      22
+     ],
+     "lift": 0.6,
+     "tall": 0.2,
+     "windows": 1.2,
+     "roofs": {
+      "flat": 0.45,
+      "setback": 0.3,
+      "boxes": 0.2,
+      "mast": 0.05
+     }
+    }
+   ]
+  },
+  {
+   "type": "skyline",
+   "name": "centro",
+   "y": 724,
+   "lights": 1.0,
+   "tones": [
+    [
+     "wall.cream",
+     3
+    ],
+    [
+     "wall.white",
+     3
+    ],
+    [
+     "wall.peach",
+     2
+    ],
+    [
+     "wall.ochre",
+     1.2
+    ],
+    [
+     "wall.mint",
+     0.6
+    ],
+    [
+     "wall.concrete",
+     1
+    ]
+   ],
+   "layers": [
+    {
+     "haze": 0.2,
+     "mass": true,
+     "height": [
+      12,
+      20
+     ],
+     "width": [
+      20,
+      40
+     ],
+     "gap": [
+      -6,
+      -2
+     ],
+     "lift": 6,
+     "windows": 1.8,
+     "tones": [
+      [
+       "wall.cream",
+       1
+      ]
+     ]
+    },
+    {
+     "haze": 0.12,
+     "height": [
+      11,
+      22
+     ],
+     "width": [
+      18,
+      40
+     ],
+     "gap": [
+      -2,
+      8
+     ],
+     "lift": 4,
+     "windows": 2.0,
+     "roofs": {
+      "flat": 0.5,
+      "boxes": 0.3,
+      "slant": 0.2
+     }
+    },
+    {
+     "haze": 0.04,
+     "from": -20,
+     "to": 1100,
+     "height": [
+      9,
+      17
+     ],
+     "width": [
+      20,
+      40
+     ],
+     "gap": [
+      4,
+      26
+     ],
+     "lift": 0,
+     "windows": 2.0,
+     "roofs": {
+      "flat": 0.7,
+      "boxes": 0.3
+     }
+    }
+   ]
+  },
+  {
+   "type": "farBand",
+   "name": "citytrees",
+   "along": "y",
+   "y": 736,
+   "leaf": "green",
+   "tone": 1,
+   "haze": 0.12,
+   "height": 2,
+   "amp": 2,
+   "jitter": 20,
+   "step": 120,
+   "depth": 2,
+   "crowns": 14,
+   "species": "citytrees",
+   "scale": [
+    0.3,
+    0.5
+   ],
+   "crownHaze": 0.12,
+   "sink": 2
+  },
+  {
+   "type": "skyline",
+   "name": "barrios",
+   "y": 786,
+   "lights": 1.0,
+   "from": -20,
+   "to": 900,
+   "tones": [
+    [
+     "wall.cream",
+     3
+    ],
+    [
+     "wall.white",
+     3
+    ],
+    [
+     "wall.peach",
+     2
+    ],
+    [
+     "wall.ochre",
+     1.2
+    ],
+    [
+     "wall.mint",
+     0.6
+    ],
+    [
+     "wall.concrete",
+     1
+    ]
+   ],
+   "layers": [
+    {
+     "haze": 0.08,
+     "mass": true,
+     "height": [
+      12,
+      22
+     ],
+     "width": [
+      20,
+      40
+     ],
+     "gap": [
+      -6,
+      -2
+     ],
+     "lift": 5,
+     "windows": 2,
+     "tones": [
+      [
+       "wall.peach",
+       1
+      ]
+     ]
+    },
+    {
+     "haze": 0.02,
+     "height": [
+      12,
+      22
+     ],
+     "width": [
+      18,
+      40
+     ],
+     "gap": [
+      -2,
+      10
+     ],
+     "lift": 0,
+     "windows": 2.2,
+     "roofs": {
+      "flat": 0.5,
+      "boxes": 0.3,
+      "slant": 0.2
+     }
+    }
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "slope",
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.45
+   ],
+   "points": [
+    [
+     -20,
+     808
+    ],
+    [
+     300,
+     800
+    ],
+    [
+     600,
+     790
+    ],
+    [
+     820,
+     770
+    ],
+    [
+     1000,
+     744
+    ],
+    [
+     1160,
+     722
+    ],
+    [
+     1320,
+     708
+    ],
+    [
+     1470,
+     706
+    ],
+    [
+     1620,
+     716
+    ]
+   ]
+  },
+  {
+   "type": "village",
+   "on": "slope",
+   "houses": [
+    [
+     "house/andean-a",
+     null,
+     1.4
+    ],
+    [
+     "house/andean-b",
+     null,
+     0.8
+    ],
+    [
+     "house/mexico-b",
+     null,
+     0.8
+    ],
+    [
+     "house/tlachichuca-a",
+     null,
+     0.6
+    ]
+   ],
+   "at": [
+    [
+     1080,
+     4
+    ]
+   ],
+   "scale": 10,
+   "sink": 3,
+   "spread": [
+    70,
+    70
+   ],
+   "gap": 26,
+   "roofs": {
+    "roof.red": 0.5,
+    "roof.rust": 0.3
+   },
+   "walls": [
+    "wall.white",
+    "wall.peach",
+    "wall.cream",
+    "wall.ochre",
+    "wall.mint"
+   ],
+   "wallChance": 0.75,
+   "gardens": "garden",
+   "garden": [
+    0,
+    1
+   ],
+   "shade": [
+    [
+     "tree/broadleaf",
+     "green",
+     1
+    ],
+    [
+     "tree/jacaranda",
+     "jacaranda",
+     0.6
+    ]
+   ],
+   "shadeChance": 0.5
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 1330,
+   "n": 7,
+   "spread": 70,
+   "scale": 7,
+   "sink": [
+    2,
+    30
+   ],
+   "species": "euc"
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 700,
+   "n": 3,
+   "spread": 50,
+   "scale": 6,
+   "sink": [
+    4,
+    30
+   ],
+   "species": "euc"
+  },
+  {
+   "type": "framing",
+   "on": "slope",
+   "side": "right",
+   "inset": 20,
+   "asset": "tree/eucalyptus-a",
+   "scale": 9,
+   "drop": 10,
+   "companions": 2
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 1150,
+   "n": 4,
+   "spread": 60,
+   "scale": 26,
+   "sink": [
+    40,
+    120
+   ],
+   "species": "penco"
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 880,
+   "n": 4,
+   "spread": 70,
+   "scale": 20,
+   "sink": [
+    20,
+    80
+   ],
+   "species": "scrub"
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 1260,
+   "n": 3,
+   "spread": 40,
+   "scale": 30,
+   "sink": [
+    60,
+    140
+   ],
+   "species": "scrub"
+  }
+ ]
+}

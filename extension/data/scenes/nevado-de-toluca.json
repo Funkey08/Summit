@@ -1,0 +1,166 @@
+{
+  "note": "Nevado de Toluca (Xinantécatl) from the Cerro del Calvario above Metepec: the volcano's jagged crater rim (Pico del Fraile, El Águila) with a dusting of snow, Hartweg's pine forest up its lower slopes to the treeline; the broad Toluca valley of maize fields and villages; Metepec below the hill in clusters of flat-roofed painted houses with water tanks, ash, eucalyptus and purple jacarandas, its parish church's tiled dome; afternoon cumulus over the volcano; black vultures circling.",
+  "mountain": {
+    "material": "farm",
+    "materialHaze": 0.34,
+    "snow": { "line": 0.045, "seed": 23, "streaks": 5, "wander": 6, "streakLength": 2.2 },
+    "faceProminence": 40,
+    "near": { "material": "farm", "rock": false }
+  },
+  "species": {
+    "houses": [["house/mexico-a", null, 2], ["house/mexico-b", null, 3]],
+    "shade": [["tree/jacaranda", "jacaranda", 1], ["tree/broadleaf", "leafGreen", 1.4], ["tree/eucalyptus", "eucalyptus", 0.8]],
+    "gardens": [["shrub/shrub-a", "green", 1], ["shrub/shrub-b", "dryGreen", 1], ["plant/banana", null, 0.3]],
+    "fieldtrees": [
+      ["tree/eucalyptus", "eucalyptus", 1],
+      ["tree/broadleaf", "leafGreen", 2],
+      ["tree/poplar", "green", 1.2],
+      ["tree/hartweg-pine", "pine", 0.6]
+    ],
+    "jacaranda": [["tree/jacaranda", "jacaranda", 1]],
+    "maguey": [["plant/maguey", null, 1]],
+    "hill": [
+      ["shrub/shrub-b", "dryGreen", 2],
+      ["shrub/shrub-a", "olive", 1],
+      ["plant/tussock-a", null, 1.5],
+      ["plant/maguey", null, 1]
+    ]
+  },
+  "clouds": [
+    { "asset": "cloud/cumulus-b", "alt": 5600, "f": 1.8, "x": 1180, "day": true, "scale": 0.8 },
+    { "asset": "cloud/cumulus-a", "alt": 5900, "f": 2.6, "x": 260, "scale": 0.7 },
+    { "asset": "cloud/stratus-b", "alt": 3900, "f": 1.0, "x": 470, "front": true, "night": true, "scale": 0.6 }
+  ],
+  "birds": [
+    { "kind": "soar", "cx": 1080, "cy": 520, "R": 110, "om": 0.1, "a0": 0.4, "w": 24 },
+    { "kind": "soar", "cx": 1180, "cy": 470, "R": 70, "om": -0.15, "a0": 2.1, "w": 20 },
+    { "kind": "soar", "cx": 980, "cy": 560, "R": 55, "om": 0.19, "a0": 4.0, "w": 16 }
+  ],
+  "elements": [
+    {
+      "type": "feature",
+      "feature": { "type": "band", "layer": "hero", "below": 505, "amp": 26, "material": "pine", "haze": 0.1 }
+    },
+    {
+      "type": "feature",
+      "feature": { "type": "band", "layer": "hero", "below": 408, "amp": 22, "material": "rock", "haze": 0.06 }
+    },
+    {
+      "type": "plain",
+      "name": "valley",
+      "y0": 640,
+      "y1": 940,
+      "power": 1.7,
+      "wobble": 6,
+      "scale": [0.9, 15],
+      "ink": "field1",
+      "edge": [[-20, 644], [300, 638], [600, 646], [900, 636], [1200, 642], [1620, 638]]
+    },
+    {
+      "type": "fields",
+      "on": "valley",
+      "rows": 6,
+      "density": 0.5,
+      "t": [0.0, 0.4],
+      "inks": ["mat.farm.1", "mat.farm.3", "mat.dry.2", "mat.tussock.0", "mat.farm.0"]
+    },
+    {
+      "type": "road",
+      "on": "valley",
+      "ink": "road",
+      "width": [1.0, 10],
+      "points": [[860, 0.0], [820, 0.15], [920, 0.3], [1080, 0.45], [1180, 0.62]]
+    },
+    {
+      "type": "scatter",
+      "on": "valley",
+      "species": "fieldtrees",
+      "n": 20,
+      "power": 1.5,
+      "t": [0.02, 0.42],
+      "haze": 0.25,
+      "avoid": [[1130, 0.22, 200], [760, 0.38, 200], [1380, 0.5, 180]]
+    },
+    {
+      "type": "village",
+      "on": "valley",
+      "houses": "houses",
+      "at": [[1130, 0.2, 12], [420, 0.12, 7], [760, 0.34, 11], [1390, 0.44, 8], [260, 0.4, 5], [980, 0.52, 6]],
+      "roofs": {},
+      "walls": ["wall.white", "wall.ochre", "wall.peach", "wall.mint", "wall.cream"],
+      "wallChance": 0.7,
+      "gardens": "gardens",
+      "garden": [1, 2],
+      "shade": "shade",
+      "shadeChance": 0.7,
+      "spread": [30, 90],
+      "gap": 10,
+      "tSpread": 0.03
+    },
+    {
+      "type": "landmark",
+      "asset": "structure/mexican-church-a",
+      "on": "valley",
+      "x": 1060,
+      "t": 0.28,
+      "tint": "paint"
+    },
+    {
+      "type": "bank",
+      "name": "calvario",
+      "ink": "ground2",
+      "mix": ["ground3", 0.3],
+      "points": [[-20, 812], [260, 806], [520, 800], [760, 792], [980, 778], [1180, 762], [1360, 752], [1500, 748], [1620, 746]]
+    },
+    { "type": "headlamps", "every": 4 },
+    {
+      "type": "clump",
+      "on": "calvario",
+      "x": 700,
+      "n": 5,
+      "spread": 90,
+      "scale": 20,
+      "species": "hill",
+      "sink": [6, 30]
+    },
+    {
+      "type": "clump",
+      "on": "calvario",
+      "x": 1040,
+      "n": 3,
+      "spread": 40,
+      "scale": 22,
+      "species": "maguey",
+      "sink": [6, 30]
+    },
+    {
+      "type": "clump",
+      "on": "calvario",
+      "x": 1250,
+      "n": 4,
+      "spread": 60,
+      "scale": 22,
+      "species": "hill",
+      "sink": [6, 30]
+    },
+    {
+      "type": "framing",
+      "on": "calvario",
+      "side": "right",
+      "inset": 30,
+      "species": "jacaranda",
+      "scale": 20,
+      "companions": 1
+    },
+    {
+      "type": "clump",
+      "on": "calvario",
+      "x": 420,
+      "n": 3,
+      "spread": 60,
+      "scale": 20,
+      "species": "hill",
+      "sink": [10, 40]
+    }
+  ]
+}

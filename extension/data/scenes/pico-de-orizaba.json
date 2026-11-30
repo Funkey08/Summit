@@ -1,0 +1,420 @@
+{
+ "note": "Pico de Orizaba (Citlaltépetl) from Tlachichuca, the climbers' town on the plain north-west of the volcano: farmland of maize, barley and potatoes with magueys along the field edges, dirt roads, clusters of flat-roofed houses in painted colours with the parish church's tower and tiled dome, eucalyptus and capulín trees, Hartweg pine and sacred-fir forest on the foothills, and the Jamapa Glacier on the north side above. A flowering maguey frames the right edge. On summit night the climbers' headlamps climb from Piedra Grande.",
+ "mountain": {
+  "snow": {
+   "line": 0.16,
+   "seed": 41,
+   "streaks": 6,
+   "streakLength": 1.5,
+   "wander": 10
+  },
+  "faceProminence": 60,
+  "near": {
+   "material": "farm",
+   "rock": false
+  }
+ },
+ "species": {
+  "forest": [
+   [
+    "tree/hartweg-pine",
+    "pine",
+    3
+   ],
+   [
+    "tree/red-fir",
+    "conifer",
+    1.2
+   ]
+  ],
+  "maguey": [
+   [
+    "plant/maguey-a",
+    "sage",
+    2
+   ],
+   [
+    "plant/maguey-b",
+    "cactus",
+    1.6
+   ]
+  ],
+  "shade": [
+   [
+    "tree/eucalyptus",
+    "eucalyptus",
+    1.4
+   ],
+   [
+    "tree/broadleaf",
+    "green",
+    1
+   ],
+   [
+    "tree/broadleaf",
+    "deep",
+    0.6
+   ],
+   [
+    "tree/pine",
+    "pine",
+    0.4
+   ]
+  ],
+  "lone": [
+   [
+    "tree/eucalyptus",
+    "eucalyptus",
+    1.4
+   ],
+   [
+    "tree/broadleaf",
+    "green",
+    1
+   ],
+   [
+    "tree/broadleaf",
+    "deep",
+    0.5
+   ]
+  ],
+  "houses": [
+   [
+    "house/mexico-a",
+    null,
+    0.8
+   ],
+   [
+    "house/mexico-b",
+    null,
+    1.2
+   ],
+   [
+    "house/tlachichuca-a",
+    null,
+    1.2
+   ],
+   [
+    "house/tlachichuca-b",
+    null,
+    0.9
+   ],
+   [
+    "house/tlachichuca-c",
+    null,
+    0.7
+   ]
+  ],
+  "farm": [
+   [
+    "house/tlachichuca-c",
+    null,
+    2
+   ],
+   [
+    "house/mexico-b",
+    null,
+    1
+   ],
+   [
+    "house/tlachichuca-a",
+    null,
+    0.6
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 4300,
+   "f": 1.05,
+   "x": 1080,
+   "front": true,
+   "night": true,
+   "scale": 0.8
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 3600,
+   "f": 2.6,
+   "x": 220,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 4800,
+   "f": 3.0,
+   "x": 1460
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1100,
+   "cy": 470,
+   "R": 110,
+   "om": 0.12,
+   "a0": 0.4,
+   "w": 24
+  },
+  {
+   "kind": "flock",
+   "n": 8,
+   "x0": 200,
+   "y0": 620,
+   "v": 40,
+   "spread": 30,
+   "w": 8,
+   "seed": 12
+  }
+ ],
+ "elements": [
+  {
+   "type": "farBand",
+   "name": "forest",
+   "along": "near",
+   "leaf": "pine",
+   "tone": 2,
+   "haze": 0.36,
+   "height": 56,
+   "amp": 14,
+   "jitter": 8,
+   "step": 34,
+   "depth": 12,
+   "crowns": 26,
+   "species": "forest",
+   "scale": [
+    0.3,
+    0.5
+   ],
+   "crownHaze": 0.36,
+   "sink": 10
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "plain",
+   "name": "plain",
+   "y0": 608,
+   "y1": 940,
+   "power": 1.5,
+   "wobble": 6,
+   "scale": [
+    1.4,
+    13
+   ],
+   "ink": "field3",
+   "edge": [
+    [
+     -20,
+     604
+    ],
+    [
+     300,
+     600
+    ],
+    [
+     620,
+     606
+    ],
+    [
+     900,
+     598
+    ],
+    [
+     1200,
+     604
+    ],
+    [
+     1620,
+     600
+    ]
+   ],
+   "mix": [
+    "field0",
+    0.4
+   ]
+  },
+  {
+   "type": "fields",
+   "on": "plain",
+   "rows": 4,
+   "density": 0.7,
+   "inks": [
+    "field0",
+    "field2",
+    "mat.soil.1",
+    "field3"
+   ],
+   "t": [
+    0.0,
+    0.42
+   ]
+  },
+  {
+   "type": "road",
+   "on": "plain",
+   "x": 980,
+   "swing": 220,
+   "freq": 2.4,
+   "drift": -260,
+   "width": [
+    1.0,
+    24
+   ],
+   "ink": "road"
+  },
+  {
+   "type": "village",
+   "on": "plain",
+   "houses": "houses",
+   "at": [
+    [
+     900,
+     0.2,
+     16
+    ],
+    [
+     420,
+     0.34,
+     5
+    ],
+    [
+     1250,
+     0.46,
+     4
+    ]
+   ],
+   "walls": [
+    "wall.white",
+    "wall.peach",
+    "wall.ochre",
+    "wall.mint",
+    "wall.peach",
+    "wall.ochre"
+   ],
+   "wallChance": 0.8,
+   "gardens": "maguey",
+   "garden": [
+    0,
+    2
+   ],
+   "shade": "shade",
+   "shadeChance": 0.55,
+   "spread": [
+    34,
+    110
+   ],
+   "gap": 18,
+   "tSpread": 0.04
+  },
+  {
+   "type": "village",
+   "on": "plain",
+   "houses": "farm",
+   "at": [
+    [
+     700,
+     0.72,
+     3
+    ]
+   ],
+   "walls": [
+    "wall.white",
+    "wall.peach",
+    "wall.ochre"
+   ],
+   "wallChance": 0.6,
+   "gardens": "maguey",
+   "garden": [
+    1,
+    2
+   ],
+   "shade": "shade",
+   "shadeChance": 0.8,
+   "spread": [
+    40,
+    60
+   ],
+   "gap": 30
+  },
+  {
+   "type": "landmark",
+   "on": "plain",
+   "asset": "structure/parish-church-mexico-a",
+   "x": 960,
+   "t": 0.19,
+   "scale": 3.0
+  },
+  {
+   "type": "scatter",
+   "on": "plain",
+   "species": "lone",
+   "n": 10,
+   "power": 1.5,
+   "t": [
+    0.02,
+    0.72
+   ],
+   "haze": 0.25,
+   "avoid": [
+    [
+     900,
+     0.2,
+     200
+    ],
+    [
+     1250,
+     0.46,
+     120
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "plain",
+   "x": 1120,
+   "t": 0.62,
+   "n": 5,
+   "spread": 90,
+   "species": "maguey"
+  },
+  {
+   "type": "clump",
+   "on": "plain",
+   "x": 560,
+   "t": 0.5,
+   "n": 4,
+   "spread": 70,
+   "species": "maguey"
+  },
+  {
+   "type": "clump",
+   "on": "plain",
+   "x": "right-170",
+   "t": 0.9,
+   "n": 3,
+   "spread": 50,
+   "species": "maguey"
+  },
+  {
+   "type": "landmark",
+   "on": "plain",
+   "asset": "plant/maguey-c",
+   "x": "right-120",
+   "t": 0.86,
+   "scale": 16
+  },
+  {
+   "type": "framing",
+   "on": "plain",
+   "side": "right",
+   "inset": 30,
+   "asset": "plant/maguey-a",
+   "scale": 90,
+   "drop": -12
+  }
+ ]
+}

@@ -1,0 +1,487 @@
+{
+ "note": "Observation Hill from Hut Point Ridge, McMurdo Station, late December under the midnight sun. The dark volcanic cone of Observation Hill (230 m) with its summit cross, McMurdo's long, low buildings in painted metal cladding (blue, green, brown, tan) along the flat at its foot, the white fuel tanks on the slope below the ridge, the flat McMurdo Ice Shelf and the islands beyond on the right. In front: the ridge's dark scoria and scree with a few snow patches and boulders. South polar skuas circle; no plants.",
+ "mountain": {
+  "snow": {
+   "line": 0.0
+  },
+  "material": "cinder",
+  "materialHaze": 0.05,
+  "faceProminence": 60,
+  "plume": false,
+  "near": {
+   "material": "cinder",
+   "rock": false
+  }
+ },
+ "species": {
+  "station": [
+   [
+    "house/mcmurdo",
+    null,
+    1
+   ]
+  ],
+  "tanks": [
+   [
+    "structure/fuel-tank",
+    null,
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 1400,
+   "f": 34,
+   "x": 1250,
+   "night": true
+  },
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 1700,
+   "f": 40,
+   "x": 420,
+   "flip": true
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 1900,
+   "f": 30,
+   "x": 1500,
+   "day": true
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1060,
+   "cy": 520,
+   "R": 80,
+   "om": 0.14,
+   "a0": 0.6,
+   "w": 22
+  },
+  {
+   "kind": "soar",
+   "cx": 1240,
+   "cy": 600,
+   "R": 50,
+   "om": -0.2,
+   "a0": 2.4,
+   "w": 16
+  }
+ ],
+ "elements": [
+  {
+   "type": "plain",
+   "name": "flat",
+   "stage": "mid",
+   "y0": 694,
+   "y1": 940,
+   "power": 1.3,
+   "wobble": 2,
+   "scale": [
+    2.6,
+    9
+   ],
+   "ink": "mat.moraine",
+   "mix": [
+    "road",
+    0.25
+   ],
+   "edge": [
+    [
+     -20,
+     702
+    ],
+    [
+     200,
+     694
+    ],
+    [
+     420,
+     690
+    ],
+    [
+     640,
+     694
+    ],
+    [
+     820,
+     690
+    ],
+    [
+     1000,
+     696
+    ],
+    [
+     1200,
+     700
+    ],
+    [
+     1400,
+     694
+    ],
+    [
+     1620,
+     700
+    ]
+   ]
+  },
+  {
+   "type": "village",
+   "on": "flat",
+   "houses": "station",
+   "at": [
+    [
+     1020,
+     0.1,
+     6
+    ],
+    [
+     1260,
+     0.16,
+     5
+    ],
+    [
+     760,
+     0.08,
+     4
+    ],
+    [
+     1460,
+     0.2,
+     3
+    ]
+   ],
+   "roofs": {
+    "roof.blue": 0.34,
+    "roof.green": 0.22,
+    "roof.brown": 0.2,
+    "roof.teal": 0.1,
+    "roof.tin": 0.08
+   },
+   "spread": [
+    50,
+    160
+   ],
+   "gap": 40,
+   "tSpread": 0.05,
+   "haze": 0.04,
+   "size": 1.35
+  },
+  {
+   "type": "clump",
+   "on": "flat",
+   "x": 1340,
+   "t": 0.34,
+   "tSpread": 0.02,
+   "n": 3,
+   "spread": 46,
+   "species": "tanks",
+   "lean": 0
+  },
+  {
+   "type": "bank",
+   "name": "ridge",
+   "ink": "mat.cinder",
+   "mix": [
+    "rock1",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     738.2
+    ],
+    [
+     25.3,
+     740.4
+    ],
+    [
+     73.0,
+     740.0
+    ],
+    [
+     116.3,
+     744.0
+    ],
+    [
+     156.3,
+     745.8
+    ],
+    [
+     192.1,
+     743.3
+    ],
+    [
+     219.3,
+     748.6
+    ],
+    [
+     264.5,
+     754.1
+    ],
+    [
+     299.5,
+     753.8
+    ],
+    [
+     343.5,
+     764.7
+    ],
+    [
+     380.1,
+     765.5
+    ],
+    [
+     427.3,
+     762.8
+    ],
+    [
+     472.8,
+     764.5
+    ],
+    [
+     503.3,
+     763.9
+    ],
+    [
+     530.3,
+     767.2
+    ],
+    [
+     561.5,
+     764.5
+    ],
+    [
+     608.7,
+     766.7
+    ],
+    [
+     643.5,
+     767.1
+    ],
+    [
+     687.5,
+     766.3
+    ],
+    [
+     733.0,
+     767.8
+    ],
+    [
+     780.8,
+     772.2
+    ],
+    [
+     819.4,
+     770.2
+    ],
+    [
+     864.9,
+     778.2
+    ],
+    [
+     901.1,
+     783.1
+    ],
+    [
+     940.9,
+     785.3
+    ],
+    [
+     972.7,
+     786.4
+    ],
+    [
+     1004.1,
+     789.8
+    ],
+    [
+     1041.3,
+     791.6
+    ],
+    [
+     1090.3,
+     800.6
+    ],
+    [
+     1123.6,
+     808.8
+    ],
+    [
+     1164.8,
+     815.2
+    ],
+    [
+     1194.0,
+     816.1
+    ],
+    [
+     1220.8,
+     817.4
+    ],
+    [
+     1264.0,
+     828.1
+    ],
+    [
+     1312.5,
+     845.2
+    ],
+    [
+     1354.3,
+     856.7
+    ],
+    [
+     1381.3,
+     861.7
+    ],
+    [
+     1425.7,
+     864.2
+    ],
+    [
+     1461.5,
+     880.3
+    ],
+    [
+     1495.4,
+     894.9
+    ],
+    [
+     1537.6,
+     899.9
+    ],
+    [
+     1581.2,
+     908.6
+    ],
+    [
+     1607.9,
+     912.3
+    ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "ridge",
+   "species": [
+    [
+     "rock/lava",
+     null,
+     3
+    ],
+    [
+     "rock/scree",
+     null,
+     2
+    ],
+    [
+     "rock/snowy",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     560,
+     14
+    ],
+    [
+     700,
+     22
+    ],
+    [
+     820,
+     12
+    ],
+    [
+     960,
+     26
+    ],
+    [
+     1080,
+     16
+    ],
+    [
+     1240,
+     30
+    ],
+    [
+     1320,
+     18
+    ],
+    [
+     640,
+     9
+    ],
+    [
+     900,
+     10
+    ],
+    [
+     1010,
+     44
+    ],
+    [
+     760,
+     36
+    ],
+    [
+     1180,
+     12
+    ]
+   ],
+   "sink": [
+    6,
+    90
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "ridge",
+   "seed": 4,
+   "species": [
+    [
+     "rock/snowy",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     600,
+     16
+    ],
+    [
+     880,
+     24
+    ],
+    [
+     1150,
+     13
+    ],
+    [
+     1300,
+     30
+    ]
+   ],
+   "sink": [
+    20,
+    90
+   ]
+  },
+  {
+   "type": "framing",
+   "on": "ridge",
+   "side": "right",
+   "inset": 30,
+   "asset": "rock/lava-a",
+   "scale": 90,
+   "rotation": -3
+  }
+ ]
+}

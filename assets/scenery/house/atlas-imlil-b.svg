@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -19 30 21" data-kind="house.atlas" data-height-m="6" data-lighting="left" data-trim="paint" data-ref="High Atlas village house, Imlil and Aroumd: rubble stone below, pise above, flat roof with poplar beams">
+  <path class="earth base" d="M -10.6,1.5 L -10.4,-17.2 L -2.0,-17.0 L 10.0,-17.2 L 15.1,-15.6 L 15.4,1.2 Z"/>
+  <path class="earth shade" d="M 10.0,-19.0 L 17.1,-19.0 L 17.1,2.0 L 10.0,2.0 Z"/>
+  <path class="earth lit" d="M -11.0,-16.6 L -5.6,-16.4 L -6.8,-8.5 L -11.0,-7.6 Z"/>
+  <path class="stone base" d="M -10.6,1.5 L -10.6,-7.2 L -7.2,-6.6 L -4.2,-6.5 L -1.7,-5.7 L 0.7,-7.1 L 2.9,-7.0 L 5.8,-5.5 L 8.7,-7.4 L 11.4,-4.1 L 13.7,-5.0 L 15.4,-4.9 L 15.4,1.2 Z"/>
+  <path class="stone shade" d="M 10.0,-9.5 L 17.1,-9.5 L 17.1,2.0 L 10.0,2.0 Z"/>
+  <path class="trunk base" d="M -7.7,-16.2 L -7.0,-16.3 L -6.9,-15.5 L -7.7,-15.4 Z M -3.7,-16.2 L -3.0,-16.3 L -2.9,-15.5 L -3.7,-15.4 Z M 1.1,-16.2 L 1.8,-16.3 L 1.9,-15.5 L 1.1,-15.4 Z M 5.4,-16.2 L 6.1,-16.3 L 6.2,-15.5 L 5.4,-15.4 Z"/>
+  <path class="paint base" d="M 4.1,-12.4 L 6.8,-12.4 L 6.8,-9.3 L 4.1,-9.3 Z M -1.7,-14.1 L 1.7,-14.1 L 1.7,-10.7 L -1.7,-10.7 Z M 0.2,1.5 L 0.2,-5.1 L 4.5,-5.3 L 4.5,1.5 Z"/>
+  <path class="opening base" d="M 4.6,-11.9 L 6.3,-11.8 L 6.2,-9.8 L 4.7,-9.8 Z M -1.2,-13.6 L 1.2,-13.5 L 1.1,-11.2 L -1.1,-11.2 Z M 0.7,1.5 L 0.7,-4.5 L 3.9,-4.7 L 4.0,1.5 Z"/>
+  <path class="opening glow" d="M 4.6,-11.9 L 6.3,-11.8 L 6.2,-9.8 L 4.7,-9.8 Z M -1.2,-13.6 L 1.2,-13.5 L 1.1,-11.2 L -1.1,-11.2 Z"/>
+</svg>

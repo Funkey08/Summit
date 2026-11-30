@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -29 37 31" data-kind="house.inca" data-height-m="6.5" data-lighting="left" data-ref="Machu Picchu: a restored Inca house (the Guardhouse) with granite walls, stone gables and a steep ichu-thatch roof">
+  <path class="stone base" d="M 8.6,1.5 L 8.5,-10.9 L 11.8,-23.7 L 15.3,-10.6 L 15.1,1.4 Z"/>
+  <path class="stone shade" d="M 8.6,1.5 L 8.5,-10.9 L 11.8,-23.7 L 15.3,-10.6 L 15.1,1.4 Z"/>
+  <path class="stone base" d="M -16.1,1.4 L -15.8,-10.4 L 8.4,-10.9 L 8.5,1.4 Z"/>
+  <path class="stone lit" d="M -15.8,-10.4 L 8.4,-10.8 L 8.4,-9.6 L -15.8,-9.2 Z"/>
+  <path class="stone line" d="M -15.6,-2.6 L 8.4,-2.9 M -15.6,-6.2 L 8.4,-6.5 M 9.0,-4.0 L 15.0,-4.2 M 9.4,-8.0 L 14.6,-8.2 M 10.2,-12.0 L 13.6,-12.2 M 10.8,-16.0 L 12.8,-16.2" fill="none" stroke-width="0.3" stroke-linecap="round"/>
+  <path class="opening base" d="M -5.3,1.6 L -4.6,-7.4 L -1.5,-7.4 L -0.6,1.4 Z M 3.2,-4.4 L 3.5,-7.6 L 5.3,-7.6 L 5.6,-4.4 Z"/>
+  <path class="opening glow" d="M 3.4,-4.6 L 3.6,-7.3 L 5.1,-7.3 L 5.4,-4.6 Z"/>
+  <path class="thatch base" d="M -12.6,-24.2 L 12.6,-23.8 L 10.4,-9.6 L 8.8,-8.6 L 7.3,-8.8 L 5.3,-9.0 L 3.1,-8.6 L 1.2,-8.4 L -0.6,-8.5 L -2.1,-9.2 L -4.3,-9.4 L -6.5,-8.6 L -8.1,-9.1 L -10.2,-8.4 L -11.8,-9.6 L -14.1,-8.5 L -15.5,-9.0 L -17.9,-8.3 Z"/>
+  <path class="thatch lit" d="M -12.7,-24.1 L -3.1,-24.2 L -6.3,-15.1 L -15.5,-10.7 Z"/>
+  <path class="thatch shade" d="M -17.4,-11.4 L 10.4,-12.0 L 10.6,-9.8 L -17.8,-9.4 Z"/>
+  <path class="thatch line" d="M -8.0,-22.0 L -11.0,-12.0 M -1.0,-22.0 L -3.0,-12.4 M 6.0,-22.4 L 5.0,-12.6 M 10.0,-22.8 L 9.6,-13.0" fill="none" stroke-width="0.35" stroke-linecap="round"/>
+  <path class="pole base" d="M 11.6,-23.4 L 13.2,-26.6 L 13.8,-26.2 L 12.4,-23.2 Z M -12.4,-23.8 L -14.2,-26.8 L -13.6,-27.2 L -11.6,-24.0 Z"/>
+</svg>

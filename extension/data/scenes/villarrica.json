@@ -1,0 +1,968 @@
+{
+ "note": "Volcán Villarrica from the pier on La Poza, Pucón's sheltered bay on Lake Villarrica: sailing boats and a rowing boat on the bay; the far shore with timber chalets among southern beech (coigüe), Lombardy poplars and a few araucarias; mixed forest on the foothills turning with the seasons (notro red in spring, raulí and roble orange in autumn, bare in winter); the glacier cap of the cone above. Dark volcanic sand at the near shore; a tall araucaria frames the right edge.",
+ "mountain": {
+  "snow": {
+   "line": 0.31,
+   "seed": 41,
+   "streaks": 6,
+   "streakLength": 1.3,
+   "wander": 15
+  },
+  "faceProminence": 60,
+  "near": {
+   "material": "leafDark",
+   "rock": false
+  }
+ },
+ "water": {
+  "reflect": true,
+  "wind": 8
+ },
+ "species": {
+  "shore": {
+   "spring": [
+    [
+     "tree/broadleaf",
+     "fresh",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "flame",
+     1
+    ],
+    [
+     "tree/poplar",
+     "fresh",
+     1.6
+    ]
+   ],
+   "summer": [
+    [
+     "tree/broadleaf",
+     "deep",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "green",
+     1
+    ],
+    [
+     "tree/poplar",
+     "green",
+     1.6
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/broadleaf",
+     "mapleOrange",
+     2.4
+    ],
+    [
+     "tree/broadleaf",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "mapleRed",
+     1
+    ],
+    [
+     "tree/poplar",
+     "ginkgo",
+     2
+    ]
+   ],
+   "winter": [
+    [
+     "tree/broadleaf",
+     "winterBare",
+     3
+    ],
+    [
+     "tree/broadleaf",
+     "coniferWinter",
+     1.6
+    ],
+    [
+     "tree/poplar",
+     "winterBare",
+     2
+    ]
+   ]
+  },
+  "hills": {
+   "spring": [
+    [
+     "tree/coigue",
+     "leafDark",
+     3
+    ],
+    [
+     "tree/araucaria",
+     "conifer",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "fresh",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/coigue",
+     "leafDark",
+     3
+    ],
+    [
+     "tree/araucaria",
+     "conifer",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "deep",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/coigue",
+     "leafDark",
+     2
+    ],
+    [
+     "tree/araucaria",
+     "conifer",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "mapleOrange",
+     1.4
+    ],
+    [
+     "tree/broadleaf",
+     "mapleRed",
+     0.8
+    ]
+   ],
+   "winter": [
+    [
+     "tree/coigue",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/araucaria",
+     "coniferWinter",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "winterBare",
+     1.4
+    ]
+   ]
+  },
+  "chalets": [
+   [
+    "house/chalet-b",
+    null,
+    3
+   ],
+   [
+    "house/lodge-c",
+    null,
+    1
+   ],
+   [
+    "house/chalet-a",
+    null,
+    0.6
+   ]
+  ],
+  "beach": {
+   "spring": [
+    [
+     "tree/broadleaf",
+     "fresh",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "leafDark",
+     1.4
+    ],
+    [
+     "tree/broadleaf",
+     "flame",
+     1.2
+    ]
+   ],
+   "summer": [
+    [
+     "tree/broadleaf",
+     "deep",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "leafDark",
+     1.4
+    ],
+    [
+     "tree/broadleaf",
+     "green",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/broadleaf",
+     "mapleOrange",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "leafDark",
+     1.2
+    ],
+    [
+     "tree/broadleaf",
+     "mapleRed",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/broadleaf",
+     "winterBare",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "coniferWinter",
+     1
+    ]
+   ]
+  },
+  "hills2": {
+   "spring": [
+    [
+     "tree/broadleaf",
+     "fresh",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "flame",
+     0.8
+    ],
+    [
+     "tree/poplar",
+     "fresh",
+     1.4
+    ],
+    [
+     "tree/coigue",
+     "leafDark",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/broadleaf",
+     "green",
+     2
+    ],
+    [
+     "tree/poplar",
+     "green",
+     1.4
+    ],
+    [
+     "tree/coigue",
+     "leafDark",
+     1.4
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/broadleaf",
+     "mapleOrange",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "mapleRed",
+     1
+    ],
+    [
+     "tree/poplar",
+     "ginkgo",
+     1.6
+    ],
+    [
+     "tree/coigue",
+     "leafDark",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/broadleaf",
+     "winterBare",
+     2
+    ],
+    [
+     "tree/poplar",
+     "winterBare",
+     1.6
+    ],
+    [
+     "tree/coigue",
+     "coniferWinter",
+     1.4
+    ]
+   ]
+  },
+  "poplars": {
+   "spring": [
+    [
+     "tree/poplar",
+     "fresh",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/poplar",
+     "green",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/poplar",
+     "ginkgo",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/poplar",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "ridge": [
+   [
+    "tree/araucaria",
+    "conifer",
+    2
+   ],
+   [
+    "tree/coigue",
+    "leafDark",
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 1500,
+   "f": 1.05,
+   "x": 420,
+   "front": true,
+   "mirror": true,
+   "night": true,
+   "scale": 0.8
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 2600,
+   "f": 2.2,
+   "x": 1330,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 2100,
+   "f": 3.0,
+   "x": 120
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1120,
+   "cy": 470,
+   "R": 90,
+   "om": 0.14,
+   "a0": 0.8,
+   "w": 22
+  },
+  {
+   "kind": "flock",
+   "n": 7,
+   "x0": 600,
+   "y0": 640,
+   "v": 36,
+   "spread": 26,
+   "w": 8,
+   "seed": 7
+  }
+ ],
+ "elements": [
+  {
+   "type": "farBand",
+   "name": "foothills",
+   "along": "near",
+   "leaf": {
+    "spring": "leafDark",
+    "summer": "deep",
+    "autumn": "olive",
+    "winter": "coniferWinter"
+   },
+   "tone": 2,
+   "haze": 0.34,
+   "height": 4,
+   "amp": 5,
+   "jitter": 5,
+   "step": 32,
+   "depth": 44,
+   "crowns": 18,
+   "species": "ridge",
+   "scale": [
+    0.4,
+    0.62
+   ],
+   "crownHaze": 0.36,
+   "sink": 4
+  },
+  {
+   "type": "bank",
+   "name": "hill1",
+   "stage": "mid",
+   "ink": "leaf.deep.0",
+   "mix": [
+    "haze",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     566
+    ],
+    [
+     120,
+     552
+    ],
+    [
+     260,
+     548
+    ],
+    [
+     400,
+     560
+    ],
+    [
+     540,
+     574
+    ],
+    [
+     660,
+     598
+    ],
+    [
+     760,
+     630
+    ],
+    [
+     860,
+     672
+    ],
+    [
+     960,
+     720
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "hill2",
+   "stage": "mid",
+   "ink": "leaf.leafDark.0",
+   "mix": [
+    "haze",
+    0.2
+   ],
+   "points": [
+    [
+     380,
+     720
+    ],
+    [
+     520,
+     660
+    ],
+    [
+     640,
+     626
+    ],
+    [
+     780,
+     604
+    ],
+    [
+     920,
+     592
+    ],
+    [
+     1080,
+     586
+    ],
+    [
+     1240,
+     594
+    ],
+    [
+     1400,
+     584
+    ],
+    [
+     1520,
+     592
+    ],
+    [
+     1620,
+     588
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "clearing",
+   "stage": "mid",
+   "ink": "field1",
+   "mix": [
+    "haze",
+    0.16
+   ],
+   "points": [
+    [
+     -20,
+     720
+    ],
+    [
+     700,
+     720
+    ],
+    [
+     780,
+     690
+    ],
+    [
+     880,
+     640
+    ],
+    [
+     980,
+     630
+    ],
+    [
+     1120,
+     634
+    ],
+    [
+     1220,
+     648
+    ],
+    [
+     1300,
+     690
+    ],
+    [
+     1360,
+     720
+    ],
+    [
+     1620,
+     720
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "hill1",
+   "x": 110,
+   "n": 12,
+   "spread": 70,
+   "scale": 1.6,
+   "sink": [
+    6,
+    30
+   ],
+   "haze": 0.28,
+   "species": "hills2"
+  },
+  {
+   "type": "clump",
+   "on": "hill1",
+   "x": 470,
+   "n": 7,
+   "spread": 45,
+   "scale": 1.5,
+   "sink": [
+    6,
+    26
+   ],
+   "haze": 0.28,
+   "species": "hills2"
+  },
+  {
+   "type": "clump",
+   "on": "hill2",
+   "x": 690,
+   "n": 5,
+   "spread": 30,
+   "scale": 1.8,
+   "sink": [
+    6,
+    22
+   ],
+   "haze": 0.2,
+   "species": "hills2"
+  },
+  {
+   "type": "clump",
+   "on": "hill2",
+   "x": 1300,
+   "n": 12,
+   "spread": 80,
+   "scale": 1.8,
+   "sink": [
+    6,
+    30
+   ],
+   "haze": 0.2,
+   "species": "hills2"
+  },
+  {
+   "type": "clump",
+   "on": "hill2",
+   "x": 1540,
+   "n": 8,
+   "spread": 50,
+   "scale": 1.8,
+   "sink": [
+    6,
+    26
+   ],
+   "haze": 0.2,
+   "species": "hills2"
+  },
+  {
+   "type": "clump",
+   "on": "clearing",
+   "x": 1060,
+   "n": 6,
+   "spread": 110,
+   "scale": 1.4,
+   "sink": [
+    4,
+    30
+   ],
+   "haze": 0.14,
+   "species": "poplars"
+  },
+  {
+   "type": "farBand",
+   "name": "farshore",
+   "along": "water",
+   "leaf": {
+    "spring": "fresh",
+    "summer": "deep",
+    "autumn": "zelkovaAutumn",
+    "winter": "olive"
+   },
+   "tone": 2,
+   "haze": 0.24,
+   "height": 22,
+   "amp": 7,
+   "jitter": 8,
+   "step": 28,
+   "crowns": 16,
+   "species": "shore",
+   "scale": [
+    1.3,
+    2.1
+   ],
+   "crownHaze": 0.14
+  },
+  {
+   "type": "bank",
+   "name": "marina",
+   "stage": "mid",
+   "ink": "mat.cinder",
+   "mix": [
+    "ground2",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     690
+    ],
+    [
+     300,
+     689
+    ],
+    [
+     600,
+     688
+    ],
+    [
+     860,
+     676.5
+    ],
+    [
+     1000,
+     675.8
+    ],
+    [
+     1180,
+     676.2
+    ],
+    [
+     1300,
+     677
+    ],
+    [
+     1460,
+     689
+    ],
+    [
+     1620,
+     690
+    ]
+   ]
+  },
+  {
+   "type": "village",
+   "on": "marina",
+   "houses": "chalets",
+   "at": [
+    [
+     930,
+     3
+    ],
+    [
+     1120,
+     3
+    ],
+    [
+     1240,
+     2
+    ]
+   ],
+   "scale": 5.2,
+   "sink": 0.5,
+   "spread": [
+    34,
+    60
+   ],
+   "gap": 40,
+   "roofs": {
+    "roof.dark": 0.35,
+    "roof.red": 0.3,
+    "roof.green": 0.2
+   },
+   "walls": [
+    "wall.wood",
+    "wall.cream"
+   ],
+   "wallChance": 0.5
+  },
+  {
+   "type": "boats",
+   "lanes": [
+    {
+     "asset": "boat/sail-a",
+     "y": 712,
+     "size": 20,
+     "period": 420,
+     "offset": 40
+    },
+    {
+     "asset": "boat/sail-b",
+     "y": 696,
+     "size": 13,
+     "period": 560,
+     "offset": 300,
+     "reverse": true
+    },
+    {
+     "asset": "boat/rowing-a",
+     "y": 750,
+     "size": 7,
+     "period": 300,
+     "offset": 120
+    }
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "beach",
+   "ink": "mat.cinder",
+   "mix": [
+    "ground1",
+    0.18
+   ],
+   "points": [
+    [
+     -20,
+     812
+    ],
+    [
+     200,
+     806
+    ],
+    [
+     420,
+     816
+    ],
+    [
+     640,
+     834
+    ],
+    [
+     860,
+     842
+    ],
+    [
+     1040,
+     832
+    ],
+    [
+     1200,
+     814
+    ],
+    [
+     1340,
+     800
+    ],
+    [
+     1460,
+     804
+    ],
+    [
+     1620,
+     816
+    ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "beach",
+   "species": [
+    [
+     "rock/lava-a",
+     null,
+     1
+    ],
+    [
+     "rock/lava-b",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     760,
+     9
+    ],
+    [
+     905,
+     11
+    ],
+    [
+     1050,
+     8
+    ]
+   ],
+   "sink": [
+    2,
+    10
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "beach",
+   "x": 1160,
+   "n": 3,
+   "spread": 50,
+   "scale": 14,
+   "sink": [
+    2,
+    14
+   ],
+   "species": "beach"
+  },
+  {
+   "type": "clump",
+   "on": "beach",
+   "x": 250,
+   "n": 3,
+   "spread": 70,
+   "scale": 15,
+   "sink": [
+    2,
+    14
+   ],
+   "species": "beach"
+  },
+  {
+   "type": "landmark",
+   "on": "beach",
+   "asset": "tree/araucaria-a",
+   "x": 1010,
+   "scale": 7.2,
+   "sink": 6
+  },
+  {
+   "type": "landmark",
+   "on": "beach",
+   "asset": "tree/araucaria-b",
+   "x": 1085,
+   "scale": 6.0,
+   "sink": 3
+  },
+  {
+   "type": "framing",
+   "on": "beach",
+   "side": "right",
+   "inset": 14,
+   "species": "beach",
+   "scale": 30,
+   "drop": 10
+  }
+ ]
+}

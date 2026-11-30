@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -17 34 19" data-kind="house.adobe" data-height-m="4.0" data-lighting="left" data-ref="Tlachichuca, Puebla: an older adobe farmhouse under a low terracotta-tiled roof, with a timber door">
+  <path class="earth base" d="M -14.0,1.4 L -13.7,-9.8 L 8.0,-10.4 L 8.1,1.5 Z"/>
+  <path class="earth base" d="M 8.2,1.4 L 7.9,-10.3 L 12.5,-9.5 L 12.7,1.0 Z"/>
+  <path class="earth shade" d="M 8.1,1.5 L 7.8,-10.3 L 12.4,-9.8 L 12.6,1.0 Z"/>
+  <path class="earth line" d="M -13.6,-3.4 L 7.8,-3.6 M -13.6,-6.8 L 7.8,-7.0" fill="none" stroke-width="0.3" stroke-linecap="round"/>
+  <path class="tile base" d="M -15.7,-9.3 L -12.4,-15.3 L 10.7,-15.5 L 13.7,-9.4 L 8.9,-9.7 Z"/>
+  <path class="tile lit" d="M -15.6,-9.4 L -12.4,-15.2 L -8.6,-15.2 L -12.0,-9.6 Z"/>
+  <path class="tile shade" d="M 10.6,-15.6 L 13.8,-9.4 L 9.6,-9.6 Z"/>
+  <path class="tile line" d="M -9.0,-9.8 L -6.8,-15.2 M -5.0,-9.8 L -2.8,-15.2 M -1.0,-9.8 L 1.2,-15.2 M 3.0,-9.8 L 5.2,-15.2 M 7.0,-9.8 L 9.2,-15.2" fill="none" stroke-width="0.3" stroke-linecap="round"/>
+  <path class="wood base" d="M -4.8,1.5 L -4.9,-7.0 L -1.4,-7.1 L -1.5,1.5 Z"/>
+  <path class="opening base" d="M 1.9,-7.2 L 5.0,-7.2 L 5.0,-4.2 L 1.8,-4.3 Z"/>
+  <path class="opening glow" d="M 2.1,-6.9 L 4.6,-6.8 L 4.7,-4.5 L 2.1,-4.5 Z"/>
+</svg>

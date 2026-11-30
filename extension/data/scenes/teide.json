@@ -1,0 +1,352 @@
+{
+ "note": "Pico del Teide from El Portillo across the north-east end of Las Cañadas: the dark lava cone with its pale pumice summit cap and Montaña Blanca's light slopes at its foot; the caldera floor of pale pumice gravel (the 'zahorra' trail 6 crosses) dotted with domes of retama del Teide, a few dark lava blocks, and tajinaste rojo spikes that flower red in May and June; one big retama framing the right edge; fair-weather heaps beside the cone by day, the clearest sky in Spain by night with climbers' headlamps on the route; a raven and a kestrel.",
+ "mountain": {
+  "material": "cinder",
+  "materialHaze": 0.12,
+  "snow": {
+   "line": 0
+  },
+  "faceProminence": 40,
+  "near": {
+   "material": "desert",
+   "rock": false
+  }
+ },
+ "species": {
+  "retama": {
+   "spring": [
+    [
+     "shrub/retama",
+     "silver",
+     2.5
+    ],
+    [
+     "shrub/retama",
+     "sakura",
+     0.8
+    ],
+    [
+     "shrub/retama",
+     "retama",
+     1.2
+    ]
+   ],
+   "summer": [
+    [
+     "shrub/retama",
+     "retama",
+     3
+    ],
+    [
+     "shrub/retama",
+     "olive",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "shrub/retama",
+     "olive",
+     2
+    ],
+    [
+     "shrub/retama",
+     "dryGreen",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "shrub/retama",
+     "olive",
+     2
+    ],
+    [
+     "shrub/retama",
+     "sage",
+     1
+    ]
+   ]
+  },
+  "spikes": {
+   "spring": [
+    [
+     "plant/tajinaste",
+     "silver",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "shrub/retama",
+     "retama",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "shrub/retama",
+     "olive",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "shrub/retama",
+     "olive",
+     1
+    ]
+   ]
+  },
+  "bigretama": {
+   "spring": [
+    [
+     "shrub/retama-a",
+     "silver",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "shrub/retama-a",
+     "retama",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "shrub/retama-a",
+     "olive",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "shrub/retama-a",
+     "olive",
+     1
+    ]
+   ]
+  },
+  "lava": [
+   [
+    "rock/lava",
+    null,
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 3600,
+   "f": 1.7,
+   "x": 1290,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 3900,
+   "f": 2.6,
+   "x": 520
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 3000,
+   "f": 3.6,
+   "x": 160,
+   "day": true
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1180,
+   "cy": 380,
+   "R": 110,
+   "om": 0.12,
+   "a0": 1.1,
+   "w": 24
+  },
+  {
+   "kind": "soar",
+   "cx": 760,
+   "cy": 540,
+   "R": 50,
+   "om": -0.3,
+   "a0": 3.1,
+   "w": 13
+  }
+ ],
+ "elements": [
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "plain",
+   "name": "canadas",
+   "y0": 636,
+   "y1": 960,
+   "power": 1.7,
+   "wobble": 5,
+   "scale": [
+    2.2,
+    40
+   ],
+   "ink": "mat.sand",
+   "mix": [
+    "mat.desert",
+    0.35
+   ],
+   "edge": [
+    [
+     -20,
+     628
+    ],
+    [
+     200,
+     632
+    ],
+    [
+     480,
+     638
+    ],
+    [
+     760,
+     630
+    ],
+    [
+     1000,
+     636
+    ],
+    [
+     1240,
+     640
+    ],
+    [
+     1460,
+     634
+    ],
+    [
+     1620,
+     638
+    ]
+   ]
+  },
+  {
+   "type": "farBand",
+   "name": "farscrub",
+   "along": "y",
+   "y": 641,
+   "depth": 8,
+   "height": 3,
+   "amp": 3,
+   "jitter": 4,
+   "step": 20,
+   "leaf": "olive",
+   "tone": 0,
+   "haze": 0.35,
+   "species": "retama",
+   "crowns": 0
+  },
+  {
+   "type": "scatter",
+   "on": "canadas",
+   "species": "retama",
+   "n": 56,
+   "power": 1.35,
+   "t": [
+    0.1,
+    0.85
+   ],
+   "haze": 0.3
+  },
+  {
+   "type": "rocks",
+   "on": "canadas",
+   "species": "lava",
+   "tint": "mat.cinder",
+   "at": [
+    [
+     860,
+     0.55,
+     30
+    ],
+    [
+     905,
+     0.57,
+     18
+    ],
+    [
+     820,
+     0.6,
+     14
+    ],
+    [
+     1180,
+     0.42,
+     22
+    ],
+    [
+     1215,
+     0.41,
+     12
+    ],
+    [
+     640,
+     0.72,
+     34
+    ],
+    [
+     585,
+     0.75,
+     20
+    ],
+    [
+     1330,
+     0.86,
+     40
+    ],
+    [
+     300,
+     0.5,
+     24
+    ],
+    [
+     340,
+     0.52,
+     14
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "canadas",
+   "x": 1060,
+   "t": 0.62,
+   "tSpread": 0.05,
+   "n": 4,
+   "spread": 60,
+   "species": "spikes"
+  },
+  {
+   "type": "clump",
+   "on": "canadas",
+   "x": 760,
+   "t": 0.85,
+   "tSpread": 0.04,
+   "n": 3,
+   "spread": 50,
+   "species": "retama"
+  },
+  {
+   "type": "framing",
+   "on": "canadas",
+   "side": "right",
+   "inset": 70,
+   "species": "bigretama",
+   "scale": 70
+  }
+ ]
+}

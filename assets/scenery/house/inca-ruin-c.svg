@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-9 -20 24 22" data-kind="house.inca" data-height-m="4.4" data-lighting="left" data-ref="Machu Picchu: a small roofless Inca room seen end-on, a granite gable with a trapezoid doorway and window">
+  <path class="stone base" d="M 7.0,1.5 L 6.9,-9.2 L 13.1,-8.5 L 13.0,1.1 Z"/>
+  <path class="stone shade" d="M 7.0,1.5 L 6.9,-9.2 L 13.1,-8.5 L 13.0,1.1 Z"/>
+  <path class="stone base" d="M -7.0,1.5 L -7.0,-9.1 L 0.0,-17.7 L 7.1,-9.3 L 7.0,1.6 Z"/>
+  <path class="stone lit" d="M -7.0,-9.2 L 0.0,-17.6 L 0.6,-16.4 L -6.2,-8.6 Z"/>
+  <path class="stone line" d="M -6.6,-3.0 L 6.6,-3.1 M -6.6,-6.4 L 6.6,-6.5 M -4.6,-11.6 L 4.6,-11.7 M 7.4,-3.0 L 12.6,-3.0 M 7.4,-6.2 L 12.6,-6.0" fill="none" stroke-width="0.28" stroke-linecap="round"/>
+  <path class="opening base" d="M -2.2,1.5 L -1.6,-7.2 L 1.6,-7.2 L 2.2,1.5 Z M -0.9,-10.6 L -0.7,-12.8 L 0.7,-12.8 L 0.9,-10.6 Z"/>
+</svg>

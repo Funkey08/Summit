@@ -1,0 +1,371 @@
+{
+ "note": "Cho Oyu from Tingri (4,330 m) on the Tibetan plateau, 54 km to the south: the broad snow massif of Cho Oyu over bare brown foothills, the wide Tingri plain of tawny grass and tussock, the dirt track toward Cho Oyu base camp, Tingri's flat-roofed whitewashed houses in clusters, darchor poles and a lhatse cairn strung with prayer flags, yaks grazing, an upland buzzard circling and bar-headed geese crossing. No trees: it is the plateau.",
+ "mountain": {
+  "snow": {
+   "line": 0.42,
+   "seed": 7,
+   "streaks": 2,
+   "wander": 15,
+   "streakLength": 0.7
+  },
+  "faceProminence": 40,
+  "facets": false,
+  "near": {
+   "material": "soil",
+   "rock": false
+  }
+ },
+ "species": {
+  "houses": [
+   [
+    "house/tingri",
+    null,
+    1
+   ]
+  ],
+  "yak": [
+   [
+    "livestock/yak",
+    null,
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 7100,
+   "f": 1.4,
+   "x": 1420,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 7300,
+   "f": 2.2,
+   "x": 300
+  },
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 6600,
+   "f": 1.0,
+   "x": 1130,
+   "front": true,
+   "night": true,
+   "scale": 0.8
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1130,
+   "cy": 560,
+   "R": 90,
+   "om": 0.12,
+   "a0": 1.2,
+   "w": 22
+  },
+  {
+   "kind": "flock",
+   "n": 9,
+   "x0": 200,
+   "y0": 330,
+   "v": 40,
+   "spread": 26,
+   "w": 11,
+   "seed": 21
+  }
+ ],
+ "elements": [
+  {
+   "type": "plain",
+   "name": "plain",
+   "y0": 692,
+   "y1": 940,
+   "power": 1.7,
+   "wobble": 4,
+   "scale": [
+    0.5,
+    13
+   ],
+   "ink": "mat.tussock",
+   "edge": [
+    [
+     -20,
+     690
+    ],
+    [
+     300,
+     686
+    ],
+    [
+     600,
+     692
+    ],
+    [
+     900,
+     688
+    ],
+    [
+     1200,
+     684
+    ],
+    [
+     1620,
+     690
+    ]
+   ]
+  },
+  {
+   "type": "road",
+   "on": "plain",
+   "points": [
+    [
+     820,
+     0.0
+    ],
+    [
+     860,
+     0.12
+    ],
+    [
+     930,
+     0.28
+    ],
+    [
+     880,
+     0.45
+    ],
+    [
+     760,
+     0.62
+    ],
+    [
+     700,
+     0.8
+    ],
+    [
+     760,
+     1.0
+    ]
+   ],
+   "width": [
+    0.8,
+    18
+   ],
+   "ink": "road"
+  },
+  {
+   "type": "village",
+   "on": "plain",
+   "houses": "houses",
+   "at": [
+    [
+     1180,
+     0.5,
+     7
+    ],
+    [
+     1420,
+     0.72,
+     4
+    ],
+    [
+     960,
+     0.34,
+     3
+    ],
+    [
+     640,
+     0.18,
+     2
+    ]
+   ],
+   "walls": [
+    "wall.white",
+    "wall.cream"
+   ],
+   "wallChance": 0.4,
+   "roofs": {},
+   "spread": [
+    30,
+    120
+   ],
+   "gap": 30,
+   "haze": 0.08
+  },
+  {
+   "type": "landmark",
+   "asset": "structure/darchor-a",
+   "on": "plain",
+   "x": 1240,
+   "t": 0.58,
+   "scale": 7
+  },
+  {
+   "type": "landmark",
+   "asset": "structure/darchor-a",
+   "on": "plain",
+   "x": 990,
+   "t": 0.4,
+   "scale": 5
+  },
+  {
+   "type": "pole",
+   "name": "pole",
+   "on": "plain",
+   "x": 1050,
+   "t": 0.66,
+   "scale": 12,
+   "rotation": 2,
+   "sink": 3
+  },
+  {
+   "type": "pole",
+   "name": "pole2",
+   "on": "plain",
+   "x": 1320,
+   "t": 0.7,
+   "scale": 13,
+   "rotation": -3,
+   "sink": 3
+  },
+  {
+   "type": "cairn",
+   "name": "lhatse",
+   "on": "plain",
+   "x": "right-90",
+   "t": 0.96,
+   "size": 0.7,
+   "sink": 10
+  },
+  {
+   "type": "flagStrings",
+   "strings": [
+    {
+     "from": "pole",
+     "to": "pole2",
+     "sag": 18,
+     "size": 56,
+     "spacing": 22
+    },
+    {
+     "from": "pole",
+     "fromOffset": [
+      0,
+      2
+     ],
+     "to": [
+      860,
+      960
+     ],
+     "sag": 10,
+     "size": 56,
+     "spacing": 24
+    },
+    {
+     "from": "lhatse",
+     "to": "pole2",
+     "sag": 30,
+     "size": 80,
+     "spacing": 30
+    },
+    {
+     "from": "lhatse",
+     "fromOffset": [
+      2,
+      3
+     ],
+     "to": [
+      1660,
+      820
+     ],
+     "sag": 16,
+     "size": 90,
+     "spacing": 32
+    }
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "plain",
+   "x": 700,
+   "t": 0.42,
+   "tSpread": 0.04,
+   "n": 5,
+   "spread": 50,
+   "species": "yak",
+   "lean": 0
+  },
+  {
+   "type": "clump",
+   "on": "plain",
+   "x": 880,
+   "t": 0.78,
+   "tSpread": 0.02,
+   "n": 2,
+   "spread": 30,
+   "species": "yak",
+   "lean": 0,
+   "seed": 2
+  },
+  {
+   "type": "clump",
+   "on": "plain",
+   "x": 1450,
+   "t": 0.3,
+   "tSpread": 0.03,
+   "n": 3,
+   "spread": 30,
+   "species": "yak",
+   "lean": 0,
+   "seed": 3
+  },
+  {
+   "type": "rocks",
+   "on": "plain",
+   "species": [
+    [
+     "rock/boulder",
+     null,
+     1
+    ],
+    [
+     "rock/scree",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     640,
+     0.9,
+     10
+    ],
+    [
+     1000,
+     0.95,
+     14
+    ],
+    [
+     1180,
+     0.86,
+     8
+    ],
+    [
+     600,
+     0.7,
+     6
+    ]
+   ]
+  },
+  {
+   "type": "grass",
+   "material": "tussock",
+   "count": 30,
+   "h": 20,
+   "from": 520,
+   "to": 1500
+  }
+ ]
+}

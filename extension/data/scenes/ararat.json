@@ -1,0 +1,50 @@
+{
+  "note": "Mount Ararat from an upper street of Doğubayazıt's south-west quarter in early August, looking north-east: Ararat's ice cap with its snow fingers above a midday cloud belt on the flanks, Little Ararat's cone at the right edge, the golden wheat stubble and green irrigated strips of the Doğubayazıt plain at its foot, then the town: concrete apartment blocks under tin roofs, stepping up from left to right, with rows of Lombardy poplars between them and two minarets (the Camii on the left, Ahmed-i Hani's on the right). A dry summer slope with thorn cushions in front, one tall poplar framing the right edge. White storks circle over the town.",
+  "mountain": {
+    "snow": {"line": 0.15, "seed": 41, "streaks": 5, "wander": 10, "streakLength": 2.0},
+    "faceProminence": 100,
+    "near": {"material": "dry", "rock": false}
+  },
+  "species": {
+    "poplar": {"spring": [["tree/poplar", "fresh", 1]], "summer": [["tree/poplar", "green", 2], ["tree/poplar", "deep", 1]], "autumn": [["tree/poplar", "aspenGold", 2], ["tree/poplar", "zelkovaAutumn", 0.6]], "winter": [["tree/poplar", "winterBare", 1]]},
+    "street": {"spring": [["tree/poplar", "fresh", 3], ["tree/broadleaf", "fresh", 1]], "summer": [["tree/poplar", "green", 3], ["tree/broadleaf", "green", 1]], "autumn": [["tree/poplar", "aspenGold", 3], ["tree/broadleaf", "zelkovaAutumn", 1]], "winter": [["tree/poplar", "winterBare", 3], ["tree/broadleaf", "winterBare", 1]]},
+    "steppe": {"spring": [["plant/tussock-b", "meadow", 2], ["shrub/astragalus", "sage", 1.4], ["plant/wildflowers-b", null, 0.8]], "summer": [["plant/tussock-c", "ichu", 2], ["shrub/astragalus", "sage", 1.6], ["plant/tussock-b", "tussockGold", 1]], "autumn": [["plant/tussock-c", "ichu", 2], ["shrub/astragalus", "sage", 1.6], ["plant/tussock-d", "tussockRed", 1]], "winter": [["plant/tussock-c", "winterBare", 2], ["shrub/astragalus", "sage", 1.6]]}
+  },
+  "clouds": [
+    {"asset": "cloud/stratus-a", "alt": 3900, "f": 1.0, "x": 860, "front": true, "night": true, "scale": 0.7},
+    {"asset": "cloud/cumulus-b", "alt": 3500, "f": 1.05, "x": 360, "front": true, "day": true, "scale": 0.6},
+    {"asset": "cloud/cumulus-a", "alt": 4300, "f": 1.3, "x": 1210, "front": true, "day": true, "scale": 0.45},
+    {"asset": "cloud/cumulus-c", "alt": 7600, "f": 2.4, "x": 1180, "scale": 0.4}
+  ],
+  "birds": [
+    {"kind": "soar", "cx": 1020, "cy": 540, "R": 110, "om": 0.11, "a0": 0.5, "w": 28},
+    {"kind": "soar", "cx": 1180, "cy": 590, "R": 70, "om": -0.15, "a0": 2.2, "w": 24},
+    {"kind": "flock", "n": 8, "x0": 600, "y0": 620, "v": 40, "spread": 20, "w": 8, "seed": 2}
+  ],
+  "elements": [
+    {"type": "plain", "name": "plain", "y0": 640, "y1": 960, "power": 1, "wobble": 2, "scale": [0.2, 7.75], "ink": "field0", "mix": ["ground3", 0.25], "edge": [[-20, 646], [300, 642], [640, 638], [1000, 639], [1300, 642], [1620, 645]]},
+    {"type": "bank", "name": "irrigated", "ink": "field1", "mix": ["ground1", 0.3], "points": [[-20, 662.9], [85, 660.4], [180, 659.2], [284, 660.4], [380, 664.3], [448, 660.1], [520, 659.2], [611, 659.3], [700, 660.9], [789, 657.4], [880, 658.0], [975, 657.2], [1060, 659.9], [1157, 657.4], [1260, 655.1], [1360, 656.5], [1460, 658.8], [1545, 656.7], [1620, 657.1]]},
+    {"type": "bank", "name": "townground", "ink": "ground1", "mix": ["mat.soil", 0.35], "points": [[-20, 675.5], [91, 673.9], [200, 674.2], [312, 674.9], [420, 676.0], [534, 673.6], [640, 671.5], [756, 669.8], [860, 670.7], [970, 669.0], [1080, 670.3], [1192, 667.2], [1300, 667.0], [1403, 666.0], [1500, 667.1], [1563, 665.6], [1620, 665.6]]},
+    {"type": "skyline", "name": "townA", "y": 682, "from": -20, "to": 1620, "lights": 0.16, "tones": [["wall.concrete", 3], ["wall.stone", 1.6], ["wall.peach", 1.2], ["wall.ochre", 1.0], ["wall.cream", 1.0], ["wall.mint", 0.4]], "layers": [{"haze": 0.3, "height": [6, 12], "width": [10, 24], "gap": [-3, 0], "lift": 0, "tall": 0.1, "lit": 0.4, "windows": 1, "roofs": {"flat": 1, "slant": 0.8}, "mass": true, "tones": [["wall.concrete", 1]]}]},
+    {"type": "skyline", "name": "townB1", "y": 704, "from": -20, "to": 760, "lights": 0.16, "tones": [["wall.concrete", 3], ["wall.stone", 1.6], ["wall.peach", 1.2], ["wall.ochre", 1.0], ["wall.cream", 1.0], ["wall.mint", 0.4]], "layers": [{"haze": 0.18, "height": [12, 20], "width": [14, 30], "gap": [0, 4], "lift": 0, "tall": 0.1, "lit": 0.6, "windows": 1, "roofs": {"flat": 1, "slant": 1.1, "setback": 0.12, "mast": 0.03}}], "landmarks": [{"asset": "structure/minaret-a", "x": 560, "h": 40, "layer": 0}]},
+    {"type": "skyline", "name": "townB2", "y": 697, "from": 740, "to": 1620, "lights": 0.16, "tones": [["wall.concrete", 3], ["wall.stone", 1.6], ["wall.peach", 1.2], ["wall.ochre", 1.0], ["wall.cream", 1.0], ["wall.mint", 0.4]], "layers": [{"haze": 0.18, "height": [12, 20], "width": [14, 30], "gap": [0, 4], "lift": 0, "tall": 0.1, "lit": 0.6, "windows": 1, "roofs": {"flat": 1, "slant": 1.1, "setback": 0.12, "mast": 0.03}}], "landmarks": [{"asset": "structure/minaret-a", "x": 1242, "h": 44, "layer": 0}]},
+    {"type": "skyline", "name": "townC1", "y": 726, "from": 560, "to": 860, "lights": 0.16, "tones": [["wall.concrete", 3], ["wall.stone", 1.6], ["wall.peach", 1.2], ["wall.ochre", 1.0], ["wall.cream", 1.0], ["wall.mint", 0.4]], "layers": [{"haze": 0.1, "height": [18, 30], "width": [22, 44], "gap": [2, 10], "lift": 0, "tall": 0.1, "lit": 0.7, "windows": 1, "roofs": {"flat": 1, "slant": 1.1, "setback": 0.12, "mast": 0.03}}]},
+    {"type": "skyline", "name": "townC2", "y": 722, "from": 1020, "to": 1330, "lights": 0.16, "tones": [["wall.concrete", 3], ["wall.stone", 1.6], ["wall.peach", 1.2], ["wall.ochre", 1.0], ["wall.cream", 1.0], ["wall.mint", 0.4]], "layers": [{"haze": 0.1, "height": [18, 30], "width": [22, 44], "gap": [2, 10], "lift": 0, "tall": 0.1, "lit": 0.7, "windows": 1, "roofs": {"flat": 1, "slant": 1.1, "setback": 0.12, "mast": 0.03}}]},
+    {"type": "clump", "on": "plain", "x": 980, "t": 0.17, "n": 7, "spread": 40, "tSpread": 0.006, "species": "street"},
+    {"type": "clump", "on": "plain", "x": 1340, "t": 0.165, "n": 6, "spread": 30, "tSpread": 0.006, "species": "street"},
+    {"type": "clump", "on": "plain", "x": 700, "t": 0.18, "n": 5, "spread": 34, "tSpread": 0.006, "species": "street"},
+    {"type": "clump", "on": "plain", "x": 1120, "t": 0.245, "n": 5, "spread": 26, "tSpread": 0.006, "species": "poplar"},
+    {"type": "clump", "on": "plain", "x": 830, "t": 0.25, "n": 4, "spread": 24, "tSpread": 0.006, "species": "street"},
+    {"type": "clump", "on": "plain", "x": 1450, "t": 0.255, "n": 4, "spread": 30, "tSpread": 0.006, "species": "poplar"},
+    {"type": "clump", "on": "plain", "x": 700, "t": 0.285, "n": 6, "spread": 60, "tSpread": 0.006, "species": "street"},
+    {"type": "clump", "on": "plain", "x": 930, "t": 0.275, "n": 7, "spread": 50, "tSpread": 0.006, "species": "street"},
+    {"type": "clump", "on": "plain", "x": 1180, "t": 0.29, "n": 6, "spread": 70, "tSpread": 0.006, "species": "street"},
+    {"type": "clump", "on": "plain", "x": 1400, "t": 0.28, "n": 5, "spread": 40, "tSpread": 0.006, "species": "poplar"},
+    {"type": "clump", "on": "plain", "x": 560, "t": 0.2, "n": 4, "spread": 40, "tSpread": 0.006, "species": "street"},
+    {"type": "bank", "name": "slope", "ink": "mat.dry", "mix": ["ground2", 0.25], "scale": 26, "points": [[-20, 808.5], [93, 800.8], [200, 803.8], [313, 795.3], [420, 796.1], [530, 789.2], [640, 790.6], [735, 783.5], [820, 779.9], [907, 771.8], [1000, 770.3], [1074, 764.1], [1160, 761.1], [1235, 754.9], [1300, 754.6], [1374, 752.4], [1440, 752.5], [1526, 753.0], [1620, 757.5]]},
+    {"type": "rocks", "on": "slope", "at": [[760, 14], [900, 20], [1060, 12], [1220, 16]], "sink": [4, 30]},
+    {"type": "clump", "on": "slope", "x": 1000, "n": 12, "spread": 170, "scale": 44, "sink": [4, 70], "species": "steppe"},
+    {"type": "framing", "on": "slope", "side": "right", "inset": 50, "species": "poplar", "scale": 16, "companions": 2},
+    {"type": "grass", "count": 16, "h": 20, "material": "dry"}
+  ]
+}

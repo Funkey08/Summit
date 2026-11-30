@@ -1,0 +1,218 @@
+{
+  "note": "Grouse Mountain from the Stanley Park seawall at Brockton Point, looking north across Burrard Inlet: the forested North Shore mountains with Grouse in the middle (the Grind climbs its face), houses among Douglas-firs and redcedars on the lower slopes, a low waterfront at the inlet's far shore, a freighter and sailboats in the harbour; the seawall's stone edge in front, a lawn with redcedars, a Douglas-fir and a bigleaf maple; a bald eagle and gulls. At night the North Shore's lights climb the lower slopes.",
+  "mountain": {
+    "material": "fir",
+    "materialHaze": 0.38,
+    "snow": { "line": 0 },
+    "faceProminence": 22,
+    "near": { "material": "forest", "rock": false }
+  },
+  "water": { "reflect": false, "wind": 10 },
+  "species": {
+    "park": {
+      "summer": [
+        ["tree/cedar", "cedar", 3],
+        ["tree/douglas-fir", "conifer", 2],
+        ["tree/western-hemlock", "conifer", 1.5],
+        ["tree/maple", "green", 1.2]
+      ],
+      "autumn": [
+        ["tree/cedar", "cedar", 3],
+        ["tree/douglas-fir", "conifer", 2],
+        ["tree/western-hemlock", "conifer", 1.5],
+        ["tree/maple", "ginkgo", 1.4]
+      ],
+      "winter": [
+        ["tree/cedar", "coniferWinter", 3],
+        ["tree/douglas-fir", "coniferWinter", 2],
+        ["tree/western-hemlock", "coniferWinter", 1.5],
+        ["tree/maple", "winterBare", 1]
+      ],
+      "spring": [
+        ["tree/cedar", "cedar", 3],
+        ["tree/douglas-fir", "conifer", 2],
+        ["tree/western-hemlock", "conifer", 1.5],
+        ["tree/maple", "fresh", 1.2],
+        ["tree/sakura", "sakura", 0.8]
+      ]
+    },
+    "shoreTrees": {
+      "summer": [["tree/douglas-fir", "conifer", 2], ["tree/cedar", "cedar", 2], ["tree/broadleaf", "green", 1]],
+      "autumn": [["tree/douglas-fir", "conifer", 2], ["tree/cedar", "cedar", 2], ["tree/broadleaf", "zelkovaAutumn", 1]],
+      "winter": [["tree/douglas-fir", "coniferWinter", 2], ["tree/cedar", "coniferWinter", 2], ["tree/broadleaf", "winterBare", 1]]
+    },
+    "cedar": { "summer": [["tree/cedar-a", "cedar", 1]], "winter": [["tree/cedar-a", "coniferWinter", 1]] },
+    "nvhouses": [["house/westcoast-a", null, 3], ["house/westcoast-b", null, 1.2]],
+    "nvshade": {
+      "summer": [["tree/broadleaf", "green", 1], ["tree/maple", "green", 1], ["tree/cedar-b", "cedar", 1]],
+      "autumn": [["tree/broadleaf", "zelkovaAutumn", 1], ["tree/maple", "ginkgo", 1], ["tree/cedar-b", "cedar", 1]],
+      "winter": [["tree/broadleaf", "winterBare", 1], ["tree/maple", "winterBare", 1], ["tree/cedar-b", "coniferWinter", 1]],
+      "spring": [["tree/sakura", "sakura", 1], ["tree/maple", "fresh", 1], ["tree/cedar-b", "cedar", 1]]
+    },
+    "grove": {
+      "spring": [["tree/sakura", "sakura", 3], ["tree/maple", "fresh", 1]],
+      "summer": [["tree/maple", "green", 2], ["tree/sakura", "deep", 1.5], ["tree/broadleaf", "green", 1]],
+      "autumn": [["tree/maple", "ginkgo", 2], ["tree/maple", "mapleOrange", 1.4], ["tree/sakura", "sakuraAutumn", 1.4]],
+      "winter": [["tree/maple", "winterBare", 2], ["tree/sakura", "winterBare", 1.5]]
+    }
+  },
+  "clouds": [
+    { "asset": "cloud/stratus-b", "alt": 640, "f": 1.0, "x": 1160, "front": true, "night": true, "scale": 0.32 },
+    {
+      "asset": "cloud/stratus-a",
+      "alt": 820,
+      "f": 1.1,
+      "x": 330,
+      "front": true,
+      "flip": true,
+      "day": true,
+      "scale": 0.28
+    },
+    { "asset": "cloud/cumulus-b", "alt": 2100, "f": 1.8, "x": 250, "day": true, "scale": 0.6 },
+    { "asset": "cloud/cumulus-c", "alt": 2500, "f": 2.6, "x": 1420, "scale": 0.6 }
+  ],
+  "birds": [
+    { "kind": "soar", "cx": 1060, "cy": 520, "R": 120, "om": 0.11, "a0": 0.3, "w": 30 },
+    { "kind": "flock", "n": 5, "x0": 250, "y0": 720, "v": 40, "spread": 24, "w": 10, "seed": 3 }
+  ],
+  "elements": [
+    {
+      "type": "farBand",
+      "name": "northshore",
+      "along": "water",
+      "height": 10,
+      "amp": 6,
+      "jitter": 6,
+      "step": 24,
+      "leaf": { "summer": "cedar", "winter": "coniferWinter" },
+      "tone": 2,
+      "haze": 0.28,
+      "species": "nvshade",
+      "crowns": 18,
+      "scale": [1.6, 2.2],
+      "crownHaze": 0.26
+    },
+    {
+      "type": "bank",
+      "name": "farshore",
+      "stage": "mid",
+      "ink": "leaf.cedar.2",
+      "mix": ["haze", 0.3],
+      "points": [[-20, 676], [300, 673], [620, 675], [900, 671], [1200, 674], [1450, 670], [1620, 673]]
+    },
+    {
+      "type": "plain",
+      "name": "lowerslopes",
+      "stage": "mid",
+      "y0": 640,
+      "y1": 676,
+      "power": 1.0,
+      "wobble": 3,
+      "scale": [0.9, 1.55],
+      "ink": "leaf.cedar.0",
+      "edge": [[-20, 652], [240, 644], [480, 650], [700, 641], [960, 647], [1180, 639], [1420, 646], [1620, 642]]
+    },
+    {
+      "type": "village",
+      "on": "lowerslopes",
+      "houses": "nvhouses",
+      "at": [
+        [560, 0.62, 7],
+        [700, 0.3, 5],
+        [990, 0.5, 6],
+        [1250, 0.75, 9],
+        [1390, 0.32, 6],
+        [870, 0.88, 4],
+        [330, 0.7, 4],
+        [1120, 0.2, 4],
+        [460, 0.35, 3]
+      ],
+      "roofs": { "roof.dark": 0.5, "roof.grey": 0.3, "roof.green": 0.2 },
+      "walls": ["wall.white", "wall.cream", "wall.wood", "wall.mint"],
+      "wallChance": 0.6,
+      "shade": "nvshade",
+      "shadeChance": 0.55,
+      "spread": [30, 40],
+      "tSpread": 0.05,
+      "gap": 16,
+      "haze": 0.35
+    },
+    {
+      "type": "village",
+      "on": "farshore",
+      "houses": "nvhouses",
+      "at": [[620, 4], [1320, 5]],
+      "scale": 1.6,
+      "roofs": { "roof.dark": 0.5, "roof.grey": 0.5 },
+      "walls": ["wall.white", "wall.cream", "wall.concrete"],
+      "wallChance": 0.6,
+      "shade": "nvshade",
+      "shadeChance": 0.3,
+      "spread": [50, 0],
+      "gap": 16,
+      "haze": 0.28,
+      "sink": 0
+    },
+    {
+      "type": "boats",
+      "lanes": [
+        { "asset": "boat/ship-a", "y": 688, "size": 18, "period": 700, "offset": 260 },
+        { "asset": "boat/sail-a", "y": 716, "size": 14, "period": 300, "reverse": true, "offset": 40 },
+        { "asset": "boat/sail-b", "y": 760, "size": 18, "period": 240, "offset": 150 }
+      ]
+    },
+    { "type": "headlamps", "every": 4 },
+    {
+      "type": "bank",
+      "name": "seawall",
+      "ink": "mat.concrete",
+      "mix": ["rock1", 0.25],
+      "points": [[-20, 868], [300, 866], [620, 870], [900, 868], [1120, 866], [1300, 862], [1460, 858], [1620, 860]]
+    },
+    {
+      "type": "bank",
+      "name": "lawn",
+      "ink": "ground1",
+      "mix": ["ground2", 0.2],
+      "points": [[-20, 930], [600, 912], [820, 892], [980, 868], [1120, 850], [1260, 836], [1400, 828], [1620, 834]]
+    },
+    {
+      "type": "clump",
+      "on": "lawn",
+      "x": 990,
+      "n": 3,
+      "spread": 55,
+      "scale": 13,
+      "species": "grove",
+      "sink": [6, 18]
+    },
+    {
+      "type": "clump",
+      "on": "lawn",
+      "x": 1320,
+      "n": 1,
+      "spread": 10,
+      "scale": 6,
+      "species": "grove",
+      "sink": [4, 8]
+    },
+    {
+      "type": "landmark",
+      "asset": "structure/lighthouse-brockton-a",
+      "on": "lawn",
+      "x": 1215,
+      "h": 118,
+      "sink": 6
+    },
+    {
+      "type": "framing",
+      "on": "lawn",
+      "side": "right",
+      "inset": 20,
+      "scale": 9,
+      "species": "cedar",
+      "companions": 0
+    },
+    { "type": "rocks", "on": "seawall", "at": [[1020, 6], [1060, 4]], "sink": [2, 6] }
+  ]
+}

@@ -1,0 +1,539 @@
+{
+ "note": "Mont Blanc from the terrace of the Refuge du Lac Blanc (2,352 m) on the Aiguilles Rouges, looking south across the Chamonix valley, which lies hidden far below: the glaciated massif from the Aiguilles de Chamonix's dark granite needles on the left to Mont Blanc's white dome and the Goûter ridge on the right, glacier tongues reaching down toward the valley; the gneiss slopes of the Aiguilles Rouges rising on the right; morning mist in the valley, an afternoon heap building beside the dome; in front, the rocky terrace with gneiss boulders, alpine grass, alpenrose in bloom in July, and choughs and a golden eagle.",
+ "mountain": {
+  "snow": {
+   "line": 0.22,
+   "seed": 19,
+   "streaks": 7,
+   "wander": 34,
+   "streakLength": 2.2
+  },
+  "faceProminence": 30,
+  "facets": false,
+  "near": {
+   "material": "meadow",
+   "rock": false
+  }
+ },
+ "species": {
+  "grass": {
+   "spring": [
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     3
+    ],
+    [
+     "plant/wildflowers-b",
+     "meadow",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     3
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ],
+    [
+     "plant/wildflowers-b",
+     "meadow",
+     0.5
+    ]
+   ],
+   "autumn": [
+    [
+     "plant/tussock-b",
+     "tussockGold",
+     3
+    ],
+    [
+     "plant/tussock-d",
+     "tussockRed",
+     2
+    ]
+   ],
+   "winter": [
+    [
+     "plant/tussock-b",
+     "winterBare",
+     2
+    ]
+   ]
+  },
+  "heath": {
+   "spring": [
+    [
+     "shrub/heather",
+     "heather",
+     2
+    ],
+    [
+     "shrub/heather",
+     "dryGreen",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "shrub/heather",
+     "heather",
+     2
+    ],
+    [
+     "shrub/heather",
+     "moss",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "shrub/heather",
+     "mapleRed",
+     2
+    ],
+    [
+     "shrub/heather",
+     "mapleOrange",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "shrub/heather",
+     "tussockRed",
+     1
+    ],
+    [
+     "shrub/heather",
+     "moss",
+     1
+    ]
+   ]
+  },
+  "stones": {
+   "summer": [
+    [
+     "rock/boulder-a",
+     null,
+     2
+    ],
+    [
+     "rock/boulder-b",
+     null,
+     2
+    ],
+    [
+     "rock/boulder-c",
+     null,
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "rock/boulder-a",
+     null,
+     2
+    ],
+    [
+     "rock/boulder-c",
+     null,
+     1
+    ]
+   ]
+  },
+  "valleyforest": {
+   "summer": [
+    [
+     "tree/spruce-a",
+     "conifer",
+     3
+    ],
+    [
+     "tree/spruce-b",
+     "conifer",
+     2
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/spruce-a",
+     "conifer",
+     3
+    ],
+    [
+     "tree/larch-a",
+     "larchGold",
+     1.5
+    ]
+   ],
+   "winter": [
+    [
+     "tree/spruce-a",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/spruce-b",
+     "coniferWinter",
+     2
+    ]
+   ]
+  },
+  "bigstone": {
+   "summer": [
+    [
+     "rock/boulder-b",
+     null,
+     1
+    ]
+   ]
+  }
+ },
+ "clouds": [
+  {
+   "asset": "cloud/fog-b",
+   "alt": 1950,
+   "f": 1.25,
+   "x": 640,
+   "front": true,
+   "night": true,
+   "scale": 1.0
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 4250,
+   "f": 1.6,
+   "x": 1040,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 4400,
+   "f": 3.4,
+   "x": 1330
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 4700,
+   "f": 3.0,
+   "x": 180,
+   "day": true
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1020,
+   "cy": 560,
+   "R": 120,
+   "om": 0.1,
+   "a0": 0.4,
+   "w": 26
+  },
+  {
+   "kind": "flock",
+   "n": 6,
+   "x0": 600,
+   "y0": 640,
+   "v": 28,
+   "spread": 34,
+   "w": 9,
+   "seed": 3
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "near",
+    "below": 630,
+    "amp": 26,
+    "material": "moraine"
+   }
+  },
+  {
+   "type": "farBand",
+   "name": "valleyforest",
+   "along": "y",
+   "y": 710,
+   "from": -20,
+   "to": 1062,
+   "height": 10,
+   "amp": 9,
+   "jitter": 9,
+   "step": 16,
+   "leaf": {
+    "summer": "conifer",
+    "autumn": "conifer",
+    "winter": "coniferWinter"
+   },
+   "tone": 0,
+   "haze": 0.3,
+   "species": "valleyforest",
+   "crowns": 12,
+   "scale": [
+    1.3,
+    1.9
+   ],
+   "crownHaze": 0.36,
+   "sink": 9
+  },
+  {
+   "type": "bank",
+   "name": "rim",
+   "ink": "mat.meadow",
+   "mix": [
+    "rock1",
+    0.25
+   ],
+   "points": [
+    [
+     -20,
+     899
+    ],
+    [
+     400,
+     899
+    ],
+    [
+     440,
+     887
+    ],
+    [
+     480,
+     873
+    ],
+    [
+     520,
+     858
+    ],
+    [
+     560,
+     844
+    ],
+    [
+     600,
+     829
+    ],
+    [
+     640,
+     814
+    ],
+    [
+     680,
+     799
+    ],
+    [
+     720,
+     783
+    ],
+    [
+     760,
+     775
+    ],
+    [
+     800,
+     773
+    ],
+    [
+     840,
+     775
+    ],
+    [
+     880,
+     774
+    ],
+    [
+     920,
+     761
+    ],
+    [
+     960,
+     742
+    ],
+    [
+     1000,
+     723
+    ],
+    [
+     1030,
+     710
+    ],
+    [
+     1050,
+     700
+    ],
+    [
+     1066,
+     694
+    ],
+    [
+     1090,
+     720
+    ],
+    [
+     1130,
+     790
+    ],
+    [
+     1200,
+     850
+    ],
+    [
+     1620,
+     850
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "terrace",
+   "ink": "ground2",
+   "mix": [
+    "rock0",
+    0.25
+   ],
+   "points": [
+    [
+     -20,
+     874
+    ],
+    [
+     260,
+     872
+    ],
+    [
+     520,
+     862
+    ],
+    [
+     720,
+     850
+    ],
+    [
+     900,
+     846
+    ],
+    [
+     1060,
+     852
+    ],
+    [
+     1200,
+     862
+    ],
+    [
+     1340,
+     858
+    ],
+    [
+     1480,
+     850
+    ],
+    [
+     1620,
+     846
+    ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "terrace",
+   "species": "stones",
+   "tint": "mat.granite",
+   "at": [
+    [
+     600,
+     22
+    ],
+    [
+     1130,
+     40
+    ],
+    [
+     1255,
+     30
+    ],
+    [
+     880,
+     16
+    ]
+   ],
+   "sink": [
+    4,
+    26
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "terrace",
+   "x": 690,
+   "n": 4,
+   "spread": 130,
+   "scale": 54,
+   "sink": [
+    4,
+    24
+   ],
+   "species": "heath"
+  },
+  {
+   "type": "clump",
+   "on": "terrace",
+   "x": 880,
+   "n": 3,
+   "spread": 60,
+   "scale": 100,
+   "sink": [
+    6,
+    34
+   ],
+   "species": "grass"
+  },
+  {
+   "type": "clump",
+   "on": "terrace",
+   "x": 1190,
+   "n": 3,
+   "spread": 40,
+   "scale": 100,
+   "sink": [
+    14,
+    40
+   ],
+   "species": "grass"
+  },
+  {
+   "type": "landmark",
+   "asset": "animal/ibex-a",
+   "on": "terrace",
+   "x": 1060,
+   "scale": 40,
+   "sink": 4
+  },
+  {
+   "type": "landmark",
+   "asset": "animal/ibex-b",
+   "on": "terrace",
+   "x": 1160,
+   "scale": 30,
+   "sink": 14
+  },
+  {
+   "type": "framing",
+   "on": "terrace",
+   "side": "right",
+   "inset": 40,
+   "species": "bigstone",
+   "scale": 110,
+   "drop": 30
+  }
+ ]
+}

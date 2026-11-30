@@ -1,0 +1,199 @@
+{
+ "note": "Mount Elbrus from the Peak of Three Seas on the ridge south-west of Azau (3,479 m): the twin snow domes, the West summit on the left and the East on the right, and their glaciers across the Azau valley; the dark rock of Azaubashi's ridge in front with old snow lying in its gullies; afternoon cloud filling the head of the Azau valley below and a heap building beside the domes; at your feet a scree crest with boulders and a small cairn; alpine choughs and a griffon vulture.",
+ "mountain": {
+  "snow": {
+   "line": 0.42,
+   "seed": 19,
+   "streaks": 5,
+   "wander": 20,
+   "streakLength": 1.4
+  },
+  "faceProminence": 100,
+  "near": {
+   "rock": true,
+   "snow": 0,
+   "material": "rock"
+  },
+  "facets": false
+ },
+ "clouds": [
+  {
+   "asset": "cloud/fog-a",
+   "alt": 2950,
+   "f": 1.4,
+   "x": 1420,
+   "front": true,
+   "night": true,
+   "scale": 0.4
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 5000,
+   "f": 1.6,
+   "x": 1040,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 5400,
+   "f": 3.2,
+   "x": 1420
+  },
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 3150,
+   "f": 2.6,
+   "x": 160,
+   "front": true,
+   "flip": true
+  },
+  {
+   "asset": "cloud/lenticular-a",
+   "alt": 5900,
+   "f": 1.3,
+   "x": 900,
+   "day": true
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1040,
+   "cy": 470,
+   "R": 140,
+   "om": 0.08,
+   "a0": 0.6,
+   "w": 32
+  },
+  {
+   "kind": "soar",
+   "cx": 900,
+   "cy": 650,
+   "R": 60,
+   "om": 0.28,
+   "a0": 2.0,
+   "w": 13
+  },
+  {
+   "kind": "soar",
+   "cx": 860,
+   "cy": 620,
+   "R": 45,
+   "om": -0.34,
+   "a0": 4.1,
+   "w": 12
+  }
+ ],
+ "elements": [
+  {
+   "type": "bank",
+   "name": "crest",
+   "ink": "M.rock.2",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     860
+    ],
+    [
+     240,
+     866
+    ],
+    [
+     520,
+     858
+    ],
+    [
+     760,
+     846
+    ],
+    [
+     940,
+     828
+    ],
+    [
+     1080,
+     808
+    ],
+    [
+     1200,
+     796
+    ],
+    [
+     1300,
+     800
+    ],
+    [
+     1420,
+     812
+    ],
+    [
+     1620,
+     826
+    ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "crest",
+   "at": [
+    [
+     640,
+     12
+    ],
+    [
+     760,
+     18
+    ],
+    [
+     880,
+     11
+    ],
+    [
+     990,
+     20
+    ],
+    [
+     1120,
+     14
+    ],
+    [
+     1380,
+     22
+    ],
+    [
+     1480,
+     16
+    ],
+    [
+     560,
+     10
+    ]
+   ],
+   "sink": [
+    10,
+    70
+   ]
+  },
+  {
+   "type": "cairn",
+   "name": "cairn",
+   "on": "crest",
+   "x": 1205,
+   "size": 0.75,
+   "sink": 30
+  },
+  {
+   "type": "framing",
+   "on": "crest",
+   "side": "right",
+   "inset": 30,
+   "asset": "rock/boulder-a",
+   "scale": 90,
+   "drop": 20
+  }
+ ]
+}

@@ -1,0 +1,220 @@
+{
+  "note": "Mount Robson's south face from the visitor centre lawn: the layered sedimentary bands of the highest peak of the Canadian Rockies with snow on its ledges and the summit ice cap; interior spruce and subalpine fir forest up the lower slopes and the valley walls; the valley meadow with trembling aspens (gold in autumn), the CN mainline crossing it with a long freight, and the split-rail fence of the visitor centre lawn in front; a cloud banner on the flank; ravens.",
+  "mountain": {
+    "snow": { "line": 0.15, "seed": 7, "streaks": 6, "wander": 10, "streakLength": 1.5 },
+    "faceProminence": 40,
+    "near": { "material": "spruce", "rock": false },
+    "material": "spruce",
+    "materialHaze": 0.22
+  },
+  "species": {
+    "spruce": {
+      "summer": [["tree/spruce-c", "conifer", 3], ["tree/fir-a", "conifer", 2], ["tree/white-spruce", "conifer", 1]],
+      "winter": [["tree/spruce-c", "coniferWinter", 3], ["tree/fir-a", "coniferWinter", 2], ["tree/white-spruce", "coniferWinter", 1]]
+    },
+    "aspen": {
+      "summer": [["tree/aspen", "leafGreen", 3], ["tree/aspen", "fresh", 1]],
+      "autumn": [["tree/aspen", "aspenGold", 3], ["tree/aspen", "ginkgo", 1]],
+      "winter": [["tree/aspen", "winterBare", 1]],
+      "spring": [["tree/aspen", "fresh", 1]]
+    },
+    "meadow": {
+      "summer": [
+        ["plant/wildflowers-b", null, 2],
+        ["plant/lupine", null, 1],
+        ["plant/paintbrush", null, 1],
+        ["plant/tussock-b", null, 1]
+      ],
+      "autumn": [["plant/tussock-a", null, 2], ["plant/tussock-d", null, 1]],
+      "winter": [["plant/tussock-b", null, 1]],
+      "spring": [["plant/wildflowers-c", null, 2], ["plant/tussock-b", null, 1]]
+    }
+  },
+  "clouds": [
+    { "asset": "cloud/stratus-b", "alt": 2900, "f": 1.0, "x": 1060, "front": true, "night": true, "scale": 0.7 },
+    { "asset": "cloud/cumulus-c", "alt": 4600, "f": 2.4, "x": 320, "day": true },
+    { "asset": "cloud/cumulus-a", "alt": 4300, "f": 3.0, "x": 1450 }
+  ],
+  "birds": [
+    { "kind": "soar", "cx": 1000, "cy": 470, "R": 100, "om": 0.12, "a0": 0.6, "w": 22 },
+    { "kind": "flock", "n": 5, "x0": 300, "y0": 600, "v": 36, "spread": 22, "w": 8, "seed": 5 }
+  ],
+  "elements": [
+    {
+      "type": "feature",
+      "feature": { "type": "band", "layer": "near", "below": 405, "amp": 40, "material": "rock", "haze": 0.08 }
+    },
+    {
+      "type": "feature",
+      "feature": { "type": "band", "layer": "hero", "below": 478, "amp": 22, "material": "rock", "haze": 0.04 }
+    },
+    {
+      "type": "plain",
+      "name": "valley",
+      "y0": 700,
+      "y1": 940,
+      "power": 1.4,
+      "wobble": 5,
+      "scale": [3, 18],
+      "ink": "ground1",
+      "edge": [[-20, 706], [260, 698], [540, 704], [800, 696], [1080, 702], [1360, 694], [1620, 700]]
+    },
+    {
+      "type": "farBand",
+      "name": "taiga",
+      "along": "y",
+      "y": 704,
+      "depth": 10,
+      "height": 9,
+      "amp": 7,
+      "jitter": 10,
+      "step": 16,
+      "leaf": { "summer": "conifer", "winter": "coniferWinter" },
+      "tone": 3,
+      "haze": 0.06,
+      "species": "spruce",
+      "crowns": 80,
+      "scale": [1.2, 2.6],
+      "crownHaze": 0.05,
+      "sink": 6
+    },
+    {
+      "type": "road",
+      "on": "valley",
+      "ink": "ripple",
+      "width": [1.2, 9],
+      "points": [[1000, 0.0], [960, 0.1], [1060, 0.2], [1180, 0.3], [1100, 0.42], [930, 0.5], [880, 0.62], [1000, 0.75]]
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1080,
+      "t": 0.38,
+      "tSpread": 0.06,
+      "n": 5,
+      "spread": 60,
+      "species": [["shrub/shrub-a", "green", 1], ["shrub/shrub-b", "olive", 1]]
+    },
+    {
+      "type": "feature",
+      "feature": {
+        "type": "rail",
+        "path": [[-60, 742], [1660, 730]],
+        "loco": "trainRed",
+        "colors": ["freight", "rail", "freight", "roofTeal"],
+        "freight": true,
+        "cars": 16,
+        "carLen": 22,
+        "carH": 8,
+        "period": 80,
+        "duty": 0.55
+      }
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 230,
+      "t": 0.24,
+      "tSpread": 0.06,
+      "n": 7,
+      "spread": 55,
+      "species": "aspen"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 400,
+      "t": 0.42,
+      "tSpread": 0.05,
+      "n": 3,
+      "spread": 30,
+      "species": "aspen"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1130,
+      "t": 0.18,
+      "tSpread": 0.05,
+      "n": 8,
+      "spread": 50,
+      "species": "aspen"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1290,
+      "t": 0.34,
+      "tSpread": 0.04,
+      "n": 3,
+      "spread": 26,
+      "species": "aspen"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 760,
+      "t": 0.56,
+      "tSpread": 0.02,
+      "n": 2,
+      "spread": 20,
+      "species": "aspen"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 620,
+      "t": 0.12,
+      "tSpread": 0.02,
+      "n": 6,
+      "spread": 40,
+      "species": "spruce"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1420,
+      "t": 0.4,
+      "tSpread": 0.03,
+      "n": 4,
+      "spread": 50,
+      "species": "spruce"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 900,
+      "t": 0.82,
+      "tSpread": 0.05,
+      "n": 10,
+      "spread": 110,
+      "scale": 30,
+      "species": "meadow"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1240,
+      "t": 0.76,
+      "tSpread": 0.04,
+      "n": 6,
+      "spread": 80,
+      "scale": 26,
+      "species": "meadow"
+    },
+    { "type": "headlamps", "every": 4 },
+    {
+      "type": "feature",
+      "feature": { "type": "fence", "front": true, "y": 872, "from": 560, "to": 1620, "h": 16 }
+    },
+    {
+      "type": "framing",
+      "on": "valley",
+      "side": "right",
+      "inset": 30,
+      "scale": 14,
+      "species": "aspen",
+      "companions": 2
+    }
+  ]
+}

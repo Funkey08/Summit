@@ -1,0 +1,689 @@
+{
+ "note": "Kazbek from the Church of Elijah the Prophet above Stepantsminda, looking west across the Terek: Gergeti Trinity Church alone on its grassy hilltop, the birch wood on the slope below it that the path climbs through, the stone houses of Gergeti with their red, green and blue tin roofs on the slope across the river, and Kazbek's white cone and glaciers behind, with a cloud belt on its lower flanks; a July meadow in front with wildflowers and a Caucasian birch framing the right edge; a griffon vulture circling, swifts.",
+ "mountain": {
+  "snow": {
+   "line": 0.26,
+   "seed": 41,
+   "streaks": 5,
+   "wander": 14,
+   "streakLength": 1.4
+  },
+  "faceProminence": 40,
+  "near": {
+   "material": "meadow",
+   "rock": false
+  },
+  "facets": false
+ },
+ "species": {
+  "birchwood": {
+   "spring": [
+    [
+     "tree/birch",
+     "leafSpring",
+     3
+    ],
+    [
+     "tree/aspen",
+     "leafSpring",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/birch",
+     "leafGreen",
+     3
+    ],
+    [
+     "tree/aspen",
+     "leafGreen",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/birch",
+     "birchGold",
+     3
+    ],
+    [
+     "tree/aspen",
+     "aspenGold",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/birch",
+     "winterBare",
+     3
+    ],
+    [
+     "tree/aspen",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "meadow": {
+   "spring": [
+    [
+     "plant/wildflowers-a",
+     "meadow",
+     2
+    ],
+    [
+     "plant/tussock-b",
+     "leafSpring",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "plant/wildflowers-b",
+     "meadow",
+     2
+    ],
+    [
+     "plant/wildflowers-c",
+     "meadow",
+     1.5
+    ],
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     1.5
+    ]
+   ],
+   "autumn": [
+    [
+     "plant/tussock-b",
+     "tussockGold",
+     2
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "plant/tussock-b",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "houses": [
+   [
+    "house/tin-c",
+    null,
+    3
+   ],
+   [
+    "house/tin-b",
+    null,
+    1.5
+   ],
+   [
+    "house/tin-a",
+    null,
+    0.6
+   ]
+  ],
+  "shade": [
+   [
+    "tree/birch",
+    "leafGreen",
+    1
+   ],
+   [
+    "tree/broadleaf",
+    "leafGreen",
+    1
+   ]
+  ],
+  "wood": {
+   "spring": [
+    [
+     "tree/broadleaf",
+     "leafSpring",
+     2
+    ],
+    [
+     "tree/birch",
+     "leafSpring",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/broadleaf",
+     "leafGreen",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "leafDark",
+     1
+    ],
+    [
+     "tree/birch",
+     "leafGreen",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/broadleaf",
+     "birchGold",
+     2
+    ],
+    [
+     "tree/broadleaf",
+     "aspenGold",
+     1
+    ],
+    [
+     "tree/birch",
+     "birchGold",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/broadleaf",
+     "winterBare",
+     2
+    ],
+    [
+     "tree/birch",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "cows": [
+   [
+    "animal/cow-kazbegi-a",
+    null,
+    1.4
+   ],
+   [
+    "animal/cow-kazbegi-b",
+    null,
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 3250,
+   "f": 1.05,
+   "x": 1300,
+   "front": true,
+   "night": true,
+   "scale": 0.8
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 4300,
+   "f": 1.8,
+   "x": 1330,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 4600,
+   "f": 3.2,
+   "x": 300
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1150,
+   "cy": 520,
+   "R": 120,
+   "om": 0.1,
+   "a0": 0.2,
+   "w": 28
+  },
+  {
+   "kind": "flock",
+   "n": 8,
+   "x0": 300,
+   "y0": 560,
+   "v": 52,
+   "spread": 40,
+   "w": 7,
+   "seed": 8
+  }
+ ],
+ "elements": [
+  {
+   "type": "bank",
+   "name": "hill",
+   "stage": "mid",
+   "ink": "mat.meadow",
+   "mix": [
+    "rock1",
+    0.25
+   ],
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     430,
+     960
+    ],
+    [
+     500,
+     700
+    ],
+    [
+     520,
+     649
+    ],
+    [
+     560,
+     655
+    ],
+    [
+     600,
+     620
+    ],
+    [
+     640,
+     592
+    ],
+    [
+     680,
+     578
+    ],
+    [
+     720,
+     589
+    ],
+    [
+     760,
+     591
+    ],
+    [
+     800,
+     601
+    ],
+    [
+     840,
+     617
+    ],
+    [
+     880,
+     639
+    ],
+    [
+     920,
+     659
+    ],
+    [
+     960,
+     683
+    ],
+    [
+     1000,
+     701
+    ],
+    [
+     1040,
+     708
+    ],
+    [
+     1080,
+     727
+    ],
+    [
+     1120,
+     745
+    ],
+    [
+     1160,
+     751
+    ],
+    [
+     1200,
+     760
+    ],
+    [
+     1260,
+     960
+    ],
+    [
+     1620,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "landmark",
+   "asset": "structure/gergeti-a",
+   "on": "hill",
+   "x": 684,
+   "h": 30,
+   "sink": 2
+  },
+  {
+   "type": "bank",
+   "name": "wood",
+   "stage": "mid",
+   "ink": "leaf.leafGreen.2",
+   "mix": [
+    "haze",
+    0.22
+   ],
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     520,
+     960
+    ],
+    [
+     548,
+     800
+    ],
+    [
+     566,
+     720
+    ],
+    [
+     586,
+     684
+    ],
+    [
+     612,
+     668
+    ],
+    [
+     640,
+     676
+    ],
+    [
+     668,
+     662
+    ],
+    [
+     700,
+     670
+    ],
+    [
+     730,
+     660
+    ],
+    [
+     760,
+     672
+    ],
+    [
+     790,
+     664
+    ],
+    [
+     818,
+     680
+    ],
+    [
+     840,
+     716
+    ],
+    [
+     858,
+     790
+    ],
+    [
+     870,
+     960
+    ],
+    [
+     1620,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "wood",
+   "x": 690,
+   "n": 22,
+   "spread": 80,
+   "scale": 2.3,
+   "sink": [
+    0,
+    16
+   ],
+   "species": "wood",
+   "haze": 0.16,
+   "lean": 2
+  },
+  {
+   "type": "clump",
+   "on": "wood",
+   "x": 600,
+   "n": 6,
+   "spread": 24,
+   "scale": 2.2,
+   "sink": [
+    14,
+    50
+   ],
+   "species": "wood",
+   "haze": 0.16,
+   "lean": 2
+  },
+  {
+   "type": "bank",
+   "name": "gergeti",
+   "stage": "mid",
+   "ink": "mat.meadow",
+   "mix": [
+    "rock1",
+    0.25
+   ],
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     560,
+     960
+    ],
+    [
+     600,
+     812
+    ],
+    [
+     660,
+     800
+    ],
+    [
+     740,
+     806
+    ],
+    [
+     820,
+     812
+    ],
+    [
+     900,
+     820
+    ],
+    [
+     960,
+     834
+    ],
+    [
+     1000,
+     960
+    ],
+    [
+     1620,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "village",
+   "on": "gergeti",
+   "houses": "houses",
+   "at": [
+    [
+     700,
+     6
+    ],
+    [
+     830,
+     4
+    ],
+    [
+     935,
+     2
+    ]
+   ],
+   "scale": 3.2,
+   "roofs": {
+    "roof.rust": 0.35,
+    "roof.green": 0.2,
+    "roof.blue": 0.2,
+    "roof.tin": 0.25
+   },
+   "walls": [
+    "wall.stone",
+    "wall.cream"
+   ],
+   "wallChance": 0.6,
+   "shade": "shade",
+   "shadeChance": 0.4,
+   "spread": [
+    44,
+    0
+   ],
+   "gap": 20,
+   "sink": 4
+  },
+  {
+   "type": "bank",
+   "name": "meadow",
+   "ink": "ground1",
+   "mix": [
+    "field1",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     866
+    ],
+    [
+     300,
+     872
+    ],
+    [
+     600,
+     880
+    ],
+    [
+     900,
+     878
+    ],
+    [
+     1120,
+     868
+    ],
+    [
+     1300,
+     860
+    ],
+    [
+     1460,
+     858
+    ],
+    [
+     1620,
+     862
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "meadow",
+   "x": 1000,
+   "n": 7,
+   "spread": 120,
+   "scale": 60,
+   "sink": [
+    4,
+    26
+   ],
+   "species": "meadow"
+  },
+  {
+   "type": "clump",
+   "on": "meadow",
+   "x": 680,
+   "n": 4,
+   "spread": 70,
+   "scale": 56,
+   "sink": [
+    4,
+    22
+   ],
+   "species": "meadow"
+  },
+  {
+   "type": "framing",
+   "on": "meadow",
+   "side": "right",
+   "inset": 50,
+   "species": "birchwood",
+   "scale": 30,
+   "companions": 1
+  },
+  {
+   "type": "landmark",
+   "asset": "structure/haystack-kazbegi-a",
+   "on": "meadow",
+   "x": 1135,
+   "scale": 20,
+   "sink": 10
+  },
+  {
+   "type": "landmark",
+   "asset": "structure/haystack-kazbegi-b",
+   "on": "meadow",
+   "x": 1195,
+   "scale": 17,
+   "sink": 4
+  },
+  {
+   "type": "clump",
+   "on": "meadow",
+   "x": 880,
+   "n": 3,
+   "spread": 70,
+   "scale": 21,
+   "sink": [
+    2,
+    16
+   ],
+   "species": "cows",
+   "lean": 0
+  }
+ ]
+}

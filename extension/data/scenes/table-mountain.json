@@ -1,0 +1,44 @@
+{
+  "note": "Table Mountain from Bloubergstrand across Table Bay on a January afternoon: the flat-topped sandstone massif with Devil's Peak on the left and the slopes running down to Kloof Nek and Signal Hill on the right (Lion's Head just beyond the view), its lower slopes in olive fynbos and pine, the City Bowl's houses climbing toward it, the CBD's few towers at its foot, the container cranes of the harbour to the left and Cape Town Stadium under Signal Hill to the right. Ships at anchor and a yacht on the bay, which mirrors the mountain on a calm day; then the beach: a line of surf, wet and dry sand, dune restios, sour figs and a granite boulder pile. Cape cormorants stream low over the water; kelp gulls wheel.",
+  "mountain": {
+    "snow": {"line": 0},
+    "faceProminence": 55,
+    "near": {"material": "hills", "rock": false},
+    "facets": false,
+    "material": "granite",
+    "materialHaze": 0.14
+  },
+  "water": {
+    "reflect": true,
+    "wind": 12,
+    "glitter": true
+  },
+  "species": {
+    "dune": {"spring": [["shrub/restio", "restio", 2], ["plant/wildflowers-c", null, 1.6], ["plant/wildflowers-b", null, 1], ["plant/tussock-c", "tussockGold", 0.8]], "summer": [["shrub/restio", "restio", 3], ["plant/tussock-c", "tussockGold", 1.4], ["plant/tussock-b", "ichu", 1]], "autumn": [["shrub/restio", "restio", 3], ["plant/tussock-c", "ichu", 1.2], ["plant/tussock-b", "tussockGold", 0.8]], "winter": [["shrub/restio", "fynbos", 3], ["plant/tussock-e", "sedge", 1.4], ["plant/tussock-b", "sedge", 0.8]]},
+    "restio": {"winter": [["shrub/restio", "fynbos", 1]], "summer": [["shrub/restio", "restio", 1]]}
+  },
+  "clouds": [
+    {"asset": "cloud/cumulus-b", "alt": 1900, "f": 2.4, "x": 1330, "day": true, "scale": 0.55},
+    {"asset": "cloud/cumulus-a", "alt": 2600, "f": 3.0, "x": 160, "scale": 0.5},
+    {"asset": "cloud/stratus-b", "alt": 700, "f": 2.2, "x": 1480, "night": true, "scale": 0.45}
+  ],
+  "birds": [
+    {"kind": "flock", "n": 11, "x0": 640, "y0": 706, "v": 40, "spread": 18, "w": 8, "seed": 3},
+    {"kind": "soar", "cx": 1160, "cy": 600, "R": 80, "om": 0.16, "a0": 0.4, "w": 18},
+    {"kind": "soar", "cx": 1260, "cy": 560, "R": 50, "om": -0.22, "a0": 2.1, "w": 15}
+  ],
+  "elements": [
+    {"type": "bank", "name": "slopes", "ink": "leaf.fynbos.2", "mix": ["rock0", 0.42], "stage": "mid", "points": [[-20, 626], [32, 615], [80, 612], [122, 592], [170, 586], [210, 565], [250, 554], [284, 541], [330, 535], [370, 525], [420, 526], [457, 530], [500, 539], [543, 526], [580, 529], [614, 520], [660, 520], [705, 511], [760, 515], [806, 508], [860, 510], [915, 509], [960, 514], [1008, 513], [1060, 518], [1094, 512], [1140, 514], [1178, 508], [1210, 509], [1245, 503], [1270, 514], [1306, 513], [1340, 524], [1380, 524], [1420, 532], [1475, 531], [1520, 539], [1568, 542], [1620, 551]]},
+    {"type": "skyline", "name": "capetown", "y": 659, "from": 240, "to": 1500, "lights": 0.2, "tones": [["wall.white", 3], ["wall.cream", 3], ["wall.concrete", 2], ["glass", 1.2], ["wall.peach", 0.6], ["wall.stone", 0.8]], "layers": [{"haze": 0.38, "from": 470, "to": 1290, "mass": true, "height": [5, 12], "width": [10, 26], "gap": [-5, 0], "lift": 2.2, "tall": 0.04, "tones": [["wall.cream", 1]], "lit": 0.5, "roofs": {"flat": 1, "slant": 0.5, "setback": 0.1}}, {"haze": 0.24, "from": 740, "to": 1010, "profile": [[740, 12], [790, 22], [840, 34], [875, 42], [905, 36], [950, 28], [1010, 14]], "width": [8, 18], "gap": [2, 9], "lift": 1.4, "tall": 0.08, "lit": 0.8}, {"haze": 0.12, "height": [2.5, 7], "width": [14, 46], "gap": [6, 40], "lift": 0.6, "tall": 0, "lit": 0.6, "roofs": {"flat": 1, "slant": 0.3}}, {"haze": 0.06, "height": [1.2, 2.2], "width": [60, 170], "gap": [0, 0], "lift": 0, "detail": 0, "lit": 0, "tall": 0, "tones": [["wall.stone", 1]], "roofs": {"flat": 1}}], "landmarks": [{"asset": "structure/crane-a", "x": 458, "h": 22, "layer": 2}, {"asset": "structure/crane-a", "x": 489, "h": 24, "layer": 2}, {"asset": "structure/crane-a", "x": 531, "h": 21, "layer": 2}, {"asset": "structure/stadium-green-point-a", "x": 1290, "h": 16, "layer": 2}]},
+    {"type": "boats", "lanes": [{"asset": "boat/ship-a", "y": 676, "size": 6, "period": 1400}, {"asset": "boat/ship-a", "y": 668, "size": 4.5, "period": 1900, "reverse": true, "offset": 700}, {"asset": "boat/sail-a", "y": 724, "size": 10, "period": 300, "offset": 120}, {"asset": "boat/catamaran-a", "y": 700, "size": 8, "period": 380, "reverse": true, "offset": 40}]},
+    {"type": "bank", "name": "surf", "ink": "ripple", "mix": ["snow0", 0.5], "points": [[-20, 838], [260, 834], [560, 840], [860, 836], [1160, 840], [1400, 836], [1620, 840]]},
+    {"type": "bank", "name": "wetsand", "ink": "mat.wetsand", "points": [[-20, 845], [300, 842], [620, 848], [900, 845], [1200, 849], [1450, 845], [1620, 848]]},
+    {"type": "bank", "name": "beach", "ink": "mat.sand", "points": [[-20, 872], [200, 866], [420, 874], [700, 880], [900, 877], [1060, 870], [1200, 864], [1340, 860], [1480, 858], [1620, 862]]},
+    {"type": "bank", "name": "dune", "ink": "mat.sand", "mix": ["leaf.fynbos.0", 0.3], "scale": 30, "points": [[1080, 940], [1170, 905], [1250, 874], [1320, 852], [1400, 840], [1500, 836], [1620, 842]]},
+    {"type": "rocks", "on": "beach", "species": [["rock/granite-pile", null, 1], ["rock/boulder-c", null, 1]], "at": [[880, 26], [930, 14], [1010, 18], [640, 10], [760, 8]], "sink": [0, 12]},
+    {"type": "clump", "on": "dune", "x": 1330, "n": 9, "spread": 80, "scale": 34, "sink": [6, 40], "species": "dune"},
+    {"type": "clump", "on": "beach", "x": 980, "n": 3, "spread": 40, "scale": 22, "sink": [3, 16], "species": "dune"},
+    {"type": "framing", "on": "dune", "side": "right", "inset": 40, "species": "restio", "scale": 120, "companions": 2},
+    {"type": "grass", "count": 10, "h": 16, "material": "restio"}
+  ]
+}

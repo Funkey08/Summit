@@ -1,0 +1,710 @@
+{
+ "note": "Carstensz Pyramid (Puncak Jaya) from the Lakes Valley at about 4,240 m, below the north face: the sheer grey limestone wall and its jagged summit ridge, streaked and fluted, scree fans at its foot, cloud gathering on the wall by late morning; in front, the valley floor of yellow tussock grass, mosses and grey karst boulders around a small tarn, and the expedition's dome tents of base camp. No trees at this height.",
+ "mountain": {
+  "snow": {
+   "line": 0
+  },
+  "faceProminence": 40,
+  "near": {
+   "material": "moor",
+   "rock": false
+  }
+ },
+ "species": {
+  "tussock": [
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    2
+   ],
+   [
+    "plant/tussock-e",
+    "sedge",
+    1.5
+   ],
+   [
+    "plant/tussock-c",
+    "tussockGold",
+    1
+   ]
+  ],
+  "limestone": [
+   [
+    "rock/limestone",
+    null,
+    2
+   ],
+   [
+    "rock/boulder-c",
+    null,
+    1
+   ],
+   [
+    "rock/scree",
+    null,
+    0.6
+   ]
+  ],
+  "tents": [
+   [
+    "tent/camp-a",
+    null,
+    1.4
+   ],
+   [
+    "tent/camp-b",
+    null,
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 4700,
+   "f": 1.1,
+   "x": 640,
+   "front": true,
+   "day": true,
+   "scale": 0.28
+  },
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 4520,
+   "f": 1.2,
+   "x": 1380,
+   "front": true,
+   "night": true,
+   "scale": 0.24
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 5600,
+   "f": 2.5,
+   "x": 260,
+   "scale": 0.35
+  }
+ ],
+ "birds": [
+  {
+   "kind": "flock",
+   "n": 4,
+   "x0": 700,
+   "y0": 600,
+   "v": 30,
+   "spread": 16,
+   "w": 7,
+   "seed": 5
+  }
+ ],
+ "elements": [
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "bank",
+   "name": "scree1",
+   "stage": "mid",
+   "depth": -200,
+   "ink": "rock0",
+   "mix": [
+    "rock2",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     930
+    ],
+    [
+     481.0,
+     930
+    ],
+    [
+     491.0,
+     620
+    ],
+    [
+     538.0,
+     598
+    ],
+    [
+     579.5,
+     578
+    ],
+    [
+     613.6,
+     560
+    ],
+    [
+     642.0,
+     544
+    ],
+    [
+     664.9,
+     530
+    ],
+    [
+     680.3,
+     520
+    ],
+    [
+     690.0,
+     512
+    ],
+    [
+     697.4,
+     522
+    ],
+    [
+     709.4,
+     532
+    ],
+    [
+     727.5,
+     546
+    ],
+    [
+     750.4,
+     562
+    ],
+    [
+     777.8,
+     580
+    ],
+    [
+     811.6,
+     600
+    ],
+    [
+     850.1,
+     622
+    ],
+    [
+     860.1,
+     930
+    ],
+    [
+     1620,
+     930
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "scree2",
+   "stage": "mid",
+   "depth": -200,
+   "ink": "rock0",
+   "mix": [
+    "rock2",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     930
+    ],
+    [
+     1028.5,
+     930
+    ],
+    [
+     1038.5,
+     636
+    ],
+    [
+     1074.8,
+     614
+    ],
+    [
+     1106.7,
+     594
+    ],
+    [
+     1132.7,
+     576
+    ],
+    [
+     1154.3,
+     560
+    ],
+    [
+     1171.5,
+     546
+    ],
+    [
+     1182.9,
+     536
+    ],
+    [
+     1190.0,
+     528
+    ],
+    [
+     1197.2,
+     538
+    ],
+    [
+     1208.5,
+     548
+    ],
+    [
+     1225.5,
+     562
+    ],
+    [
+     1246.7,
+     578
+    ],
+    [
+     1272.0,
+     596
+    ],
+    [
+     1302.8,
+     616
+    ],
+    [
+     1337.8,
+     638
+    ],
+    [
+     1347.8,
+     930
+    ],
+    [
+     1620,
+     930
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "slope",
+   "stage": "mid",
+   "ink": "mat.moor",
+   "mix": [
+    "rock1",
+    0.25
+   ],
+   "points": [
+    [
+     0,
+     638.3
+    ],
+    [
+     48,
+     649.1
+    ],
+    [
+     96,
+     668.1
+    ],
+    [
+     144,
+     685.2
+    ],
+    [
+     192,
+     658.4
+    ],
+    [
+     240,
+     626.9
+    ],
+    [
+     288,
+     596.9
+    ],
+    [
+     336,
+     569.8
+    ],
+    [
+     384,
+     548.2
+    ],
+    [
+     432,
+     535.0
+    ],
+    [
+     480,
+     531.4
+    ],
+    [
+     528,
+     543.6
+    ],
+    [
+     576,
+     560.7
+    ],
+    [
+     624,
+     586.1
+    ],
+    [
+     672,
+     607.2
+    ],
+    [
+     720,
+     620.1
+    ],
+    [
+     768,
+     629.3
+    ],
+    [
+     816,
+     632.6
+    ],
+    [
+     864,
+     636.3
+    ],
+    [
+     912,
+     639.3
+    ],
+    [
+     960,
+     641.0
+    ],
+    [
+     1008,
+     638.8
+    ],
+    [
+     1056,
+     636.2
+    ],
+    [
+     1104,
+     630.8
+    ],
+    [
+     1152,
+     624.0
+    ],
+    [
+     1200,
+     617.5
+    ],
+    [
+     1248,
+     615.0
+    ],
+    [
+     1296,
+     618.9
+    ],
+    [
+     1344,
+     625.1
+    ],
+    [
+     1392,
+     638.0
+    ],
+    [
+     1440,
+     637.7
+    ],
+    [
+     1488,
+     627.4
+    ],
+    [
+     1536,
+     616.8
+    ],
+    [
+     1584,
+     605.8
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "floor",
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     742
+    ],
+    [
+     300,
+     748
+    ],
+    [
+     600,
+     756
+    ],
+    [
+     900,
+     760
+    ],
+    [
+     1150,
+     752
+    ],
+    [
+     1400,
+     744
+    ],
+    [
+     1620,
+     740
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "tarn",
+   "ink": "water",
+   "points": [
+    [
+     560,
+     960
+    ],
+    [
+     640,
+     800
+    ],
+    [
+     760,
+     791
+    ],
+    [
+     920,
+     788
+    ],
+    [
+     1080,
+     789
+    ],
+    [
+     1220,
+     793
+    ],
+    [
+     1340,
+     802
+    ],
+    [
+     1420,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "shore",
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.42
+   ],
+   "points": [
+    [
+     -20,
+     770
+    ],
+    [
+     560,
+     776
+    ],
+    [
+     680,
+     800
+    ],
+    [
+     800,
+     812
+    ],
+    [
+     960,
+     818
+    ],
+    [
+     1120,
+     815
+    ],
+    [
+     1260,
+     806
+    ],
+    [
+     1360,
+     790
+    ],
+    [
+     1460,
+     772
+    ],
+    [
+     1620,
+     768
+    ]
+   ],
+   "depth": 32
+  },
+  {
+   "type": "rocks",
+   "on": "slope",
+   "stage": "mid",
+   "species": "limestone",
+   "at": [
+    [
+     620,
+     9
+    ],
+    [
+     1190,
+     8
+    ],
+    [
+     1480,
+     10
+    ]
+   ],
+   "sink": [
+    20,
+    60
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 1150,
+   "n": 4,
+   "spread": 200,
+   "scale": 10,
+   "sink": [
+    20,
+    80
+   ],
+   "species": "tussock"
+  },
+  {
+   "type": "clump",
+   "on": "floor",
+   "x": 1210,
+   "n": 3,
+   "spread": 36,
+   "scale": 10,
+   "sink": [
+    2,
+    12
+   ],
+   "species": "tents"
+  },
+  {
+   "type": "rocks",
+   "on": "floor",
+   "species": "limestone",
+   "at": [
+    [
+     640,
+     9
+    ],
+    [
+     900,
+     6
+    ],
+    [
+     1480,
+     12
+    ],
+    [
+     1030,
+     5
+    ]
+   ],
+   "sink": [
+    2,
+    22
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "floor",
+   "x": 1000,
+   "n": 10,
+   "spread": 220,
+   "scale": 16,
+   "sink": [
+    4,
+    26
+   ],
+   "species": "tussock",
+   "lean": 6
+  },
+  {
+   "type": "rocks",
+   "on": "shore",
+   "species": "limestone",
+   "at": [
+    [
+     1180,
+     20
+    ],
+    [
+     1080,
+     11
+    ],
+    [
+     850,
+     14
+    ],
+    [
+     1320,
+     26
+    ]
+   ],
+   "sink": [
+    16,
+    60
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1050,
+   "n": 10,
+   "spread": 200,
+   "scale": 46,
+   "sink": [
+    30,
+    100
+   ],
+   "species": "tussock",
+   "lean": 8
+  },
+  {
+   "type": "framing",
+   "on": "shore",
+   "side": "right",
+   "inset": 30,
+   "scale": 34,
+   "asset": "rock/limestone-a"
+  },
+  {
+   "type": "cairn",
+   "name": "cairn",
+   "on": "floor",
+   "x": 880,
+   "size": 0.32,
+   "sink": 14
+  }
+ ]
+}

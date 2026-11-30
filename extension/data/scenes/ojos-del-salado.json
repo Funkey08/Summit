@@ -1,0 +1,527 @@
+{
+ "note": "Ojos del Salado from the east shore of Laguna Verde (4,330 m), the hypersaline lake beside the road to Paso San Francisco: an emerald lake with a white salt crust along its far shore, bare rust-brown volcanic slopes (Volcán El Muerto nearer on the left, the ridge of Cerro Mulas Muertas on the right) and the summit block between them with its permanent snowfield. On the near shore: pale gravel and pumice, the stone shelter of the hot springs, a few vicuñas, a big volcanic boulder at the right edge. Nothing grows. On the summit night other parties' headlamps climb from Refugio Tejos.",
+ "mountain": {
+  "snow": {
+   "line": 0.13,
+   "seed": 41,
+   "streaks": 3,
+   "wander": 6
+  },
+  "faceProminence": 50,
+  "near": {
+   "material": "soil",
+   "rock": true,
+   "snow": 0.06,
+   "streaks": 2,
+   "faceDepth": 80
+  }
+ },
+ "water": {
+  "reflect": true,
+  "wind": 6
+ },
+ "species": {
+  "vicunas": [
+   [
+    "animal/vicuna-a",
+    null,
+    2
+   ],
+   [
+    "animal/vicuna-b",
+    null,
+    1.6
+   ]
+  ],
+  "pumice": [
+   [
+    "rock/scree-a",
+    null,
+    2
+   ],
+   [
+    "rock/boulder-c",
+    null,
+    1
+   ],
+   [
+    "rock/boulder-a",
+    null,
+    0.6
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 7600,
+   "f": 3.0,
+   "x": 380,
+   "day": true,
+   "scale": 0.8
+  }
+ ],
+ "birds": [
+  {
+   "kind": "flock",
+   "n": 3,
+   "x0": 820,
+   "y0": 650,
+   "v": 26,
+   "spread": 20,
+   "w": 8,
+   "seed": 3
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "near",
+    "below": 905,
+    "amp": 0,
+    "material": "soil"
+   }
+  },
+  {
+   "type": "bank",
+   "name": "apron",
+   "stage": "mid",
+   "ink": "mat.desert",
+   "mix": [
+    "haze",
+    0.22
+   ],
+   "points": [
+    [
+     -20,
+     640
+    ],
+    [
+     90,
+     628
+    ],
+    [
+     170,
+     598
+    ],
+    [
+     260,
+     626
+    ],
+    [
+     380,
+     640
+    ],
+    [
+     480,
+     630
+    ],
+    [
+     560,
+     604
+    ],
+    [
+     650,
+     628
+    ],
+    [
+     780,
+     642
+    ],
+    [
+     900,
+     632
+    ],
+    [
+     980,
+     606
+    ],
+    [
+     1070,
+     630
+    ],
+    [
+     1200,
+     638
+    ],
+    [
+     1270,
+     622
+    ],
+    [
+     1330,
+     594
+    ],
+    [
+     1420,
+     620
+    ],
+    [
+     1520,
+     634
+    ],
+    [
+     1620,
+     628
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "salt",
+   "stage": "mid",
+   "ink": "mat.sand",
+   "mix": [
+    "snow0",
+    0.55
+   ],
+   "points": [
+    [
+     -20,
+     700
+    ],
+    [
+     140,
+     694
+    ],
+    [
+     300,
+     699
+    ],
+    [
+     430,
+     684
+    ],
+    [
+     560,
+     690
+    ],
+    [
+     700,
+     700
+    ],
+    [
+     860,
+     697
+    ],
+    [
+     1000,
+     688
+    ],
+    [
+     1120,
+     680
+    ],
+    [
+     1260,
+     692
+    ],
+    [
+     1420,
+     700
+    ],
+    [
+     1620,
+     696
+    ]
+   ]
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "bank",
+   "name": "shore",
+   "ink": "mat.sand",
+   "mix": [
+    "rock0",
+    0.4
+   ],
+   "points": [
+    [
+     -20,
+     800
+    ],
+    [
+     220,
+     794
+    ],
+    [
+     480,
+     806
+    ],
+    [
+     700,
+     818
+    ],
+    [
+     900,
+     814
+    ],
+    [
+     1080,
+     800
+    ],
+    [
+     1260,
+     788
+    ],
+    [
+     1420,
+     792
+    ],
+    [
+     1620,
+     804
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "pool",
+   "ink": "water",
+   "mix": [
+    "glitter",
+    0.12
+   ],
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     1196,
+     960
+    ],
+    [
+     1214,
+     804
+    ],
+    [
+     1250,
+     798
+    ],
+    [
+     1320,
+     797
+    ],
+    [
+     1352,
+     801
+    ],
+    [
+     1366,
+     960
+    ],
+    [
+     1620,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "poolrim",
+   "ink": "mat.sand",
+   "mix": [
+    "rock0",
+    0.4
+   ],
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     1192,
+     960
+    ],
+    [
+     1208,
+     810
+    ],
+    [
+     1260,
+     812
+    ],
+    [
+     1320,
+     814
+    ],
+    [
+     1356,
+     808
+    ],
+    [
+     1372,
+     960
+    ],
+    [
+     1620,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "front",
+   "ink": "mat.sand",
+   "mix": [
+    "rock1",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     950
+    ],
+    [
+     600,
+     935
+    ],
+    [
+     860,
+     900
+    ],
+    [
+     1060,
+     868
+    ],
+    [
+     1240,
+     846
+    ],
+    [
+     1420,
+     840
+    ],
+    [
+     1620,
+     852
+    ]
+   ]
+  },
+  {
+   "type": "village",
+   "on": "shore",
+   "houses": [
+    [
+     "house/puna-hut-b",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     1160,
+     1
+    ]
+   ],
+   "scale": 10,
+   "sink": 2,
+   "spread": [
+    10,
+    10
+   ],
+   "gap": 30,
+   "roofs": {
+    "roof.tin": 0.7,
+    "roof.rust": 0.3
+   }
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 960,
+   "n": 3,
+   "spread": 60,
+   "scale": 18,
+   "sink": [
+    4,
+    26
+   ],
+   "species": "vicunas"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1075,
+   "n": 1,
+   "spread": 10,
+   "scale": 19,
+   "sink": [
+    16,
+    22
+   ],
+   "species": "vicunas"
+  },
+  {
+   "type": "rocks",
+   "on": "shore",
+   "species": "pumice",
+   "tint": "mat.sand",
+   "at": [
+    [
+     640,
+     8
+    ],
+    [
+     760,
+     10
+    ],
+    [
+     880,
+     7
+    ],
+    [
+     1050,
+     11
+    ],
+    [
+     1230,
+     9
+    ]
+   ],
+   "sink": [
+    2,
+    24
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "front",
+   "species": "pumice",
+   "tint": "mat.sand",
+   "at": [
+    [
+     900,
+     30
+    ],
+    [
+     1060,
+     26
+    ],
+    [
+     1180,
+     34
+    ]
+   ],
+   "sink": [
+    8,
+    30
+   ]
+  },
+  {
+   "type": "framing",
+   "on": "front",
+   "side": "right",
+   "inset": 70,
+   "asset": "rock/lava-a",
+   "scale": 95,
+   "drop": 24
+  }
+ ]
+}

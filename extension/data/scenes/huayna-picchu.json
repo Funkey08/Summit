@@ -1,0 +1,851 @@
+{
+ "note": "Machu Picchu from the terraces beside the Guardhouse: the agricultural terraces at your feet with llamas on them, the grass plazas and roofless grey-granite houses of the citadel below, a few restored thatched houses, and Huayna Picchu rising behind in cloud forest with its granite summit terraces. Cloud forest and granite cliffs of Putucusi and the Urubamba gorge on either side, cloud wisps hanging in the gorge.",
+ "mountain": {
+  "material": "rainforest",
+  "materialHaze": 0.05,
+  "faceProminence": 50,
+  "snow": {
+   "line": 0
+  },
+  "near": {
+   "material": "grass",
+   "rock": false
+  }
+ },
+ "species": {
+  "ruins": [
+   [
+    "house/inca-ruin-a",
+    null,
+    2
+   ],
+   [
+    "house/inca-ruin-c",
+    null,
+    1.6
+   ],
+   [
+    "house/inca-ruin-b",
+    null,
+    1.2
+   ],
+   [
+    "house/inca-a",
+    null,
+    0.8
+   ],
+   [
+    "house/inca-b",
+    null,
+    0.6
+   ]
+  ],
+  "thatch": [
+   [
+    "house/inca-thatch-a",
+    null,
+    1
+   ]
+  ],
+  "llamas": [
+   [
+    "animal/llama-a",
+    null,
+    1
+   ],
+   [
+    "animal/llama-b",
+    null,
+    1
+   ],
+   [
+    "animal/llama-c",
+    null,
+    1
+   ],
+   [
+    "animal/llama-d",
+    null,
+    0.6
+   ]
+  ],
+  "ichu": [
+   [
+    "plant/tussock-c",
+    "ichu",
+    1
+   ],
+   [
+    "plant/tussock-d",
+    "ichu",
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/fog-a",
+   "alt": 2250,
+   "f": 0.9,
+   "x": 150,
+   "front": true,
+   "scale": 0.28
+  },
+  {
+   "asset": "cloud/fog-b",
+   "alt": 2600,
+   "f": 1.4,
+   "x": 1330,
+   "front": true,
+   "scale": 0.26,
+   "night": true
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 4200,
+   "f": 4,
+   "x": 420
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1080,
+   "cy": 360,
+   "R": 90,
+   "om": 0.1,
+   "a0": 0.6,
+   "w": 22
+  },
+  {
+   "kind": "flock",
+   "n": 5,
+   "x0": 300,
+   "y0": 520,
+   "v": 36,
+   "spread": 22,
+   "w": 7,
+   "seed": 31
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": 1,
+    "below": 905,
+    "amp": 0,
+    "material": "rainforest",
+    "haze": 0.34
+   }
+  },
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": 1,
+    "below": 410,
+    "amp": 46,
+    "material": "granite",
+    "haze": 0.3
+   }
+  },
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 338,
+    "amp": 24,
+    "material": "granite",
+    "haze": 0.06
+   }
+  },
+  {
+   "type": "feature",
+   "feature": {
+    "type": "canopy",
+    "layer": "hero",
+    "top": 520,
+    "amp": 40,
+    "kind": [
+     "round"
+    ],
+    "size": [
+     6,
+     10
+    ],
+    "rows": 3,
+    "under": "rainforest",
+    "haze": 0.04
+   }
+  },
+  {
+   "type": "plain",
+   "name": "citadel",
+   "y0": 790,
+   "y1": 905,
+   "power": 1.2,
+   "wobble": 4,
+   "scale": [
+    3,
+    9
+   ],
+   "ink": "mat.grass",
+   "mix": [
+    "field1",
+    0.3
+   ],
+   "edge": [
+    [
+     300,
+     905
+    ],
+    [
+     330,
+     840
+    ],
+    [
+     360,
+     806
+    ],
+    [
+     400,
+     798
+    ],
+    [
+     500,
+     794
+    ],
+    [
+     600,
+     792
+    ],
+    [
+     700,
+     794
+    ],
+    [
+     800,
+     796
+    ],
+    [
+     900,
+     800
+    ],
+    [
+     980,
+     806
+    ],
+    [
+     1030,
+     830
+    ],
+    [
+     1070,
+     905
+    ]
+   ]
+  },
+  {
+   "type": "village",
+   "on": "citadel",
+   "houses": "ruins",
+   "at": [
+    [
+     470,
+     0.15,
+     3
+    ],
+    [
+     600,
+     0.1,
+     4
+    ],
+    [
+     720,
+     0.12,
+     3
+    ],
+    [
+     860,
+     0.2,
+     3
+    ],
+    [
+     540,
+     0.45,
+     3
+    ],
+    [
+     700,
+     0.5,
+     4
+    ],
+    [
+     880,
+     0.55,
+     2
+    ],
+    [
+     620,
+     0.8,
+     2
+    ]
+   ],
+   "scale": 5.4,
+   "spread": [
+    30,
+    60
+   ],
+   "gap": 6,
+   "tSpread": 0.03
+  },
+  {
+   "type": "village",
+   "on": "citadel",
+   "houses": "thatch",
+   "at": [
+    [
+     400,
+     0.3,
+     1
+    ],
+    [
+     960,
+     0.35,
+     1
+    ]
+   ],
+   "scale": 5.4,
+   "spread": [
+    10,
+    10
+   ],
+   "gap": 10
+  },
+  {
+   "type": "bank",
+   "name": "riser0",
+   "ink": "mat.granite",
+   "mix": [
+    "haze",
+    0.04
+   ],
+   "points": [
+    [
+     -20,
+     742.0
+    ],
+    [
+     30,
+     742.4
+    ],
+    [
+     80,
+     750.0
+    ],
+    [
+     130,
+     763.1
+    ],
+    [
+     180,
+     781.2
+    ],
+    [
+     230,
+     803.9
+    ],
+    [
+     280,
+     830.9
+    ],
+    [
+     330,
+     862.0
+    ],
+    [
+     360,
+     905
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "terrace0",
+   "ink": "mat.grass",
+   "mix": [
+    "field1",
+    0.15
+   ],
+   "points": [
+    [
+     -20,
+     749.0
+    ],
+    [
+     30,
+     749.4
+    ],
+    [
+     80,
+     757.0
+    ],
+    [
+     130,
+     770.1
+    ],
+    [
+     180,
+     788.2
+    ],
+    [
+     230,
+     810.9
+    ],
+    [
+     280,
+     837.9
+    ],
+    [
+     330,
+     869.0
+    ],
+    [
+     360,
+     912
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "riser1",
+   "ink": "mat.granite",
+   "mix": [
+    "haze",
+    0.04
+   ],
+   "points": [
+    [
+     -20,
+     770.0
+    ],
+    [
+     26,
+     770.0
+    ],
+    [
+     71,
+     776.7
+    ],
+    [
+     117,
+     788.6
+    ],
+    [
+     163,
+     805.1
+    ],
+    [
+     209,
+     826.0
+    ],
+    [
+     254,
+     851.1
+    ],
+    [
+     300,
+     880.0
+    ],
+    [
+     330,
+     905
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "terrace1",
+   "ink": "mat.grass",
+   "mix": [
+    "field3",
+    0.2
+   ],
+   "points": [
+    [
+     -20,
+     777.0
+    ],
+    [
+     26,
+     777.0
+    ],
+    [
+     71,
+     783.7
+    ],
+    [
+     117,
+     795.6
+    ],
+    [
+     163,
+     812.1
+    ],
+    [
+     209,
+     833.0
+    ],
+    [
+     254,
+     858.1
+    ],
+    [
+     300,
+     887.0
+    ],
+    [
+     330,
+     912
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "riser2",
+   "ink": "mat.granite",
+   "mix": [
+    "haze",
+    0.04
+   ],
+   "points": [
+    [
+     -20,
+     798.0
+    ],
+    [
+     20,
+     797.4
+    ],
+    [
+     60,
+     802.8
+    ],
+    [
+     100,
+     813.0
+    ],
+    [
+     140,
+     827.4
+    ],
+    [
+     180,
+     845.9
+    ],
+    [
+     220,
+     868.1
+    ],
+    [
+     260,
+     894.0
+    ],
+    [
+     290,
+     905
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "terrace2",
+   "ink": "mat.grass",
+   "mix": [
+    "field1",
+    0.15
+   ],
+   "points": [
+    [
+     -20,
+     805.0
+    ],
+    [
+     20,
+     804.4
+    ],
+    [
+     60,
+     809.8
+    ],
+    [
+     100,
+     820.0
+    ],
+    [
+     140,
+     834.4
+    ],
+    [
+     180,
+     852.9
+    ],
+    [
+     220,
+     875.1
+    ],
+    [
+     260,
+     901.0
+    ],
+    [
+     290,
+     912
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "riser3",
+   "ink": "mat.granite",
+   "mix": [
+    "haze",
+    0.04
+   ],
+   "points": [
+    [
+     -20,
+     826.0
+    ],
+    [
+     14,
+     824.7
+    ],
+    [
+     49,
+     828.6
+    ],
+    [
+     83,
+     836.8
+    ],
+    [
+     117,
+     848.9
+    ],
+    [
+     151,
+     864.5
+    ],
+    [
+     186,
+     883.6
+    ],
+    [
+     220,
+     906.0
+    ],
+    [
+     250,
+     905
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "terrace3",
+   "ink": "mat.grass",
+   "mix": [
+    "field3",
+    0.2
+   ],
+   "points": [
+    [
+     -20,
+     833.0
+    ],
+    [
+     14,
+     831.7
+    ],
+    [
+     49,
+     835.6
+    ],
+    [
+     83,
+     843.8
+    ],
+    [
+     117,
+     855.9
+    ],
+    [
+     151,
+     871.5
+    ],
+    [
+     186,
+     890.6
+    ],
+    [
+     220,
+     913.0
+    ],
+    [
+     250,
+     912
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "riser4",
+   "ink": "mat.granite",
+   "mix": [
+    "haze",
+    0.04
+   ],
+   "points": [
+    [
+     -20,
+     856.0
+    ],
+    [
+     7,
+     853.6
+    ],
+    [
+     34,
+     855.4
+    ],
+    [
+     61,
+     860.6
+    ],
+    [
+     89,
+     869.1
+    ],
+    [
+     116,
+     880.5
+    ],
+    [
+     143,
+     894.9
+    ],
+    [
+     170,
+     912.0
+    ],
+    [
+     200,
+     905
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "terrace4",
+   "ink": "mat.grass",
+   "mix": [
+    "field1",
+    0.15
+   ],
+   "points": [
+    [
+     -20,
+     863.0
+    ],
+    [
+     7,
+     860.6
+    ],
+    [
+     34,
+     862.4
+    ],
+    [
+     61,
+     867.6
+    ],
+    [
+     89,
+     876.1
+    ],
+    [
+     116,
+     887.5
+    ],
+    [
+     143,
+     901.9
+    ],
+    [
+     170,
+     919.0
+    ],
+    [
+     200,
+     912
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "terrace1",
+   "x": 110,
+   "n": 2,
+   "spread": 40,
+   "scale": 11.9,
+   "sink": [
+    1,
+    3
+   ],
+   "species": "llamas"
+  },
+  {
+   "type": "clump",
+   "on": "terrace3",
+   "x": 60,
+   "n": 1,
+   "spread": 10,
+   "scale": 15.3,
+   "sink": [
+    1,
+    3
+   ],
+   "species": "llamas"
+  },
+  {
+   "type": "clump",
+   "on": "terrace0",
+   "x": 250,
+   "n": 3,
+   "spread": 40,
+   "scale": 5,
+   "sink": [
+    0,
+    6
+   ],
+   "species": "ichu"
+  },
+  {
+   "type": "clump",
+   "on": "terrace4",
+   "x": 150,
+   "n": 3,
+   "spread": 30,
+   "scale": 9,
+   "sink": [
+    0,
+    6
+   ],
+   "species": "ichu"
+  }
+ ]
+}

@@ -1,0 +1,405 @@
+{
+ "note": "Mount Batur from the lakeshore at Trunyan, across Lake Batur in Bali's caldera: the bare, dark volcanic cone with its old lava fields, the green wall of the outer caldera behind, Toya Bungkah's houses and gardens (coconut palms, bananas, mango) on the far shore at the foot of the trail, jukung outriggers on the lake, and Trunyan's dark-sand shore in front with coconut palms leaning over the water, bananas and a frangipani. Before dawn the trekkers' headlamps climb the cone and the village lights shimmer in the lake.",
+ "mountain": {
+  "material": "scrub",
+  "materialHaze": 0.18,
+  "snow": {
+   "line": 0
+  },
+  "faceProminence": 8,
+  "near": {
+   "material": "hills",
+   "rock": false
+  }
+ },
+ "water": {
+  "reflect": true,
+  "wind": 9,
+  "glitter": true
+ },
+ "species": {
+  "farshore": [
+   [
+    "tree/coconut",
+    "palm",
+    3
+   ],
+   [
+    "plant/banana",
+    "banana",
+    2
+   ],
+   [
+    "tree/mango",
+    "mango",
+    1.5
+   ],
+   [
+    "tree/banyan",
+    "leafDark",
+    0.6
+   ]
+  ],
+  "palms": [
+   [
+    "tree/coconut",
+    "palm",
+    1
+   ]
+  ],
+  "garden": [
+   [
+    "plant/banana",
+    "banana",
+    3
+   ],
+   [
+    "tree/frangipani",
+    "leafGreen",
+    1
+   ],
+   [
+    "tree/mango",
+    "mango",
+    1
+   ]
+  ],
+  "banana": [
+   [
+    "plant/banana",
+    "banana",
+    1
+   ]
+  ],
+  "temple": [
+   [
+    "structure/meru-a",
+    null,
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 2100,
+   "f": 2.6,
+   "x": 230,
+   "day": true,
+   "scale": 0.45
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 2050,
+   "f": 2.8,
+   "x": 1240,
+   "scale": 0.4
+  },
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 1450,
+   "f": 2.2,
+   "x": 1350,
+   "night": true,
+   "scale": 0.4
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1120,
+   "cy": 470,
+   "R": 90,
+   "om": 0.14,
+   "a0": 0.6,
+   "w": 20
+  },
+  {
+   "kind": "flock",
+   "n": 5,
+   "x0": 600,
+   "y0": 700,
+   "v": 30,
+   "spread": 18,
+   "w": 10,
+   "seed": 3
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 560,
+    "amp": 34,
+    "material": "ash",
+    "haze": 0.1
+   }
+  },
+  {
+   "type": "farBand",
+   "name": "farshore-trees",
+   "species": "farshore",
+   "crowns": 30,
+   "scale": [
+    1.5,
+    2.3
+   ],
+   "height": 8,
+   "amp": 5,
+   "leaf": "palm",
+   "tone": 2,
+   "haze": 0.35,
+   "crownHaze": 0.3
+  },
+  {
+   "type": "bank",
+   "name": "farshore",
+   "stage": "mid",
+   "ink": "leaf.palm.2",
+   "mix": [
+    "haze",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     662.5
+    ],
+    [
+     400,
+     662
+    ],
+    [
+     800,
+     662.5
+    ],
+    [
+     1200,
+     662
+    ],
+    [
+     1620,
+     662.5
+    ]
+   ],
+   "scale": 1.7
+  },
+  {
+   "type": "village",
+   "on": "farshore",
+   "houses": "house/tin-b",
+   "at": [
+    [
+     600,
+     4
+    ],
+    [
+     700,
+     6
+    ],
+    [
+     1240,
+     5
+    ]
+   ],
+   "roofs": {
+    "roof.rust": 0.35,
+    "roof.blue": 0.25,
+    "roof.red": 0.2,
+    "roof.tin": 0.2
+   },
+   "walls": [
+    "wall.cream",
+    "wall.white",
+    "wall.peach"
+   ],
+   "wallChance": 0.5,
+   "gardens": "banana",
+   "garden": [
+    0,
+    1
+   ],
+   "shade": "palms",
+   "shadeChance": 0.5,
+   "spread": [
+    30,
+    60
+   ],
+   "gap": 9,
+   "haze": 0.22,
+   "sink": 0
+  },
+  {
+   "type": "headlamps",
+   "every": 3
+  },
+  {
+   "type": "boats",
+   "lanes": [
+    {
+     "asset": "boat/jukung-a",
+     "y": 698,
+     "size": 4,
+     "period": 300
+    },
+    {
+     "asset": "boat/jukung-a",
+     "y": 742,
+     "size": 7,
+     "period": 240,
+     "reverse": true,
+     "offset": 90
+    },
+    {
+     "asset": "boat/jukung-a",
+     "y": 800,
+     "size": 12,
+     "period": 330,
+     "offset": 40
+    }
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "shore",
+   "ink": "mat.cinder",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     852
+    ],
+    [
+     200,
+     850
+    ],
+    [
+     420,
+     856
+    ],
+    [
+     640,
+     860
+    ],
+    [
+     820,
+     856
+    ],
+    [
+     980,
+     840
+    ],
+    [
+     1140,
+     824
+    ],
+    [
+     1300,
+     812
+    ],
+    [
+     1460,
+     806
+    ],
+    [
+     1620,
+     802
+    ]
+   ]
+  },
+  {
+   "type": "landmark",
+   "on": "shore",
+   "asset": "structure/meru-a",
+   "x": 1040,
+   "scale": 14,
+   "sink": 6
+  },
+  {
+   "type": "landmark",
+   "on": "shore",
+   "asset": "structure/meru-b",
+   "x": 1112,
+   "scale": 13,
+   "sink": 10
+  },
+  {
+   "type": "landmark",
+   "on": "shore",
+   "asset": "boat/jukung-a",
+   "x": 830,
+   "scale": 15,
+   "sink": 4
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1240,
+   "n": 5,
+   "spread": 70,
+   "scale": 16,
+   "sink": [
+    2,
+    16
+   ],
+   "species": "garden"
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 900,
+   "n": 2,
+   "spread": 30,
+   "scale": 14,
+   "sink": [
+    2,
+    8
+   ],
+   "species": "banana"
+  },
+  {
+   "type": "framing",
+   "on": "shore",
+   "side": "right",
+   "inset": 70,
+   "scale": 15,
+   "species": "palms",
+   "rotation": -10,
+   "companions": 1
+  },
+  {
+   "type": "rocks",
+   "on": "shore",
+   "species": [
+    [
+     "rock/lava",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     650,
+     10
+    ],
+    [
+     860,
+     8
+    ],
+    [
+     1130,
+     12
+    ]
+   ],
+   "sink": [
+    4,
+    14
+   ]
+  }
+ ]
+}

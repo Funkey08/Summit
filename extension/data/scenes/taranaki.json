@@ -1,0 +1,278 @@
+{
+ "note": "Taranaki Maunga from the Pouākai Tarns (about 1,150 m) in February: the near-perfect cone reflected in the small tarn at your feet, bare scoria above, the olive band of subalpine scrub and tussock below it, and the dark goblin forest of kāmahi and podocarp on the lower slopes with the forest line as level as a contour; snow lingers only around the crater in late summer; a collar of cloud on the flank, mirrored in the tarn; the open Ahukawakawa wetland and red tussock on the far shore; red tussock, leatherwood and a weathered boardwalk end on the near bank; a kāhu (swamp harrier) quartering.",
+ "mountain": {
+  "material": "rainforest",
+  "materialHaze": 0.22,
+  "snow": {
+   "line": 0.06,
+   "seed": 41,
+   "streaks": 3,
+   "wander": 6,
+   "streakLength": 0.8
+  },
+  "faceProminence": 40,
+  "near": {
+   "material": "tussock",
+   "rock": false
+  }
+ },
+ "water": {
+  "reflect": true,
+  "wind": 4,
+  "glitter": true
+ },
+ "species": {
+  "tussock": {
+   "spring": [
+    [
+     "plant/tussock-d",
+     "tussockRed",
+     3
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "plant/tussock-d",
+     "tussockRed",
+     3
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1.2
+    ]
+   ],
+   "autumn": [
+    [
+     "plant/tussock-d",
+     "tussockRed",
+     3
+    ],
+    [
+     "plant/tussock-a",
+     "tussockGold",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "plant/tussock-d",
+     "tussockRed",
+     2
+    ],
+    [
+     "plant/tussock-c",
+     "tussockGold",
+     1
+    ]
+   ]
+  },
+  "scrub": [
+   [
+    "shrub/shrub-c",
+    "leafDark",
+    2
+   ],
+   [
+    "shrub/shrub-b",
+    "olive",
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 1600,
+   "f": 1.05,
+   "x": 1010,
+   "front": true,
+   "mirror": true,
+   "night": true,
+   "scale": 0.42
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 2300,
+   "f": 2.2,
+   "x": 1330,
+   "day": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 2600,
+   "f": 3.2,
+   "x": 260
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1080,
+   "cy": 520,
+   "R": 100,
+   "om": 0.12,
+   "a0": 1.4,
+   "w": 24
+  }
+ ],
+ "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 606,
+    "amp": 7,
+    "material": "scrub",
+    "haze": 0.12
+   }
+  },
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 548,
+    "amp": 6,
+    "material": "rock",
+    "haze": 0.06
+   }
+  },
+  {
+   "type": "farBand",
+   "name": "farshore",
+   "along": "water",
+   "height": 6,
+   "amp": 3,
+   "jitter": 3,
+   "step": 20,
+   "species": "scrub",
+   "crowns": 0,
+   "scale": [
+    4.5,
+    6
+   ],
+   "leaf": "tussockRed",
+   "tone": 2,
+   "haze": 0.12,
+   "crownHaze": 0.1
+  },
+  {
+   "type": "bank",
+   "name": "bank",
+   "ink": "leaf.tussockRed.0",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     836
+    ],
+    [
+     200,
+     842
+    ],
+    [
+     420,
+     852
+    ],
+    [
+     560,
+     866
+    ],
+    [
+     660,
+     884
+    ],
+    [
+     740,
+     902
+    ],
+    [
+     860,
+     910
+    ],
+    [
+     960,
+     900
+    ],
+    [
+     1040,
+     880
+    ],
+    [
+     1140,
+     862
+    ],
+    [
+     1280,
+     850
+    ],
+    [
+     1440,
+     842
+    ],
+    [
+     1620,
+     838
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "bank",
+   "x": 1180,
+   "n": 8,
+   "spread": 80,
+   "scale": 70,
+   "sink": [
+    2,
+    22
+   ],
+   "species": "tussock"
+  },
+  {
+   "type": "clump",
+   "on": "bank",
+   "x": 560,
+   "n": 4,
+   "spread": 40,
+   "scale": 64,
+   "sink": [
+    2,
+    16
+   ],
+   "species": "tussock"
+  },
+  {
+   "type": "clump",
+   "on": "bank",
+   "x": 1330,
+   "n": 3,
+   "spread": 50,
+   "scale": 46,
+   "sink": [
+    4,
+    18
+   ],
+   "species": "scrub"
+  },
+  {
+   "type": "framing",
+   "on": "bank",
+   "side": "right",
+   "inset": 40,
+   "species": "scrub",
+   "scale": 70,
+   "companions": 1
+  }
+ ]
+}

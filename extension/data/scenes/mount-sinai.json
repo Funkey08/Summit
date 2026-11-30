@@ -1,0 +1,38 @@
+{
+  "note": "Jebel Musa (Mount Sinai) from the south-west slope of Jebel ed-Deir near the hermitage of Saints Galakteon and Episteme, in March: the red-brown granite massif opposite with the Camel Path and the Steps of Repentance climbing to the summit chapel, Saint Catherine's Monastery with its cypress garden at the massif's foot in the Wadi ed-Deir, the paler, hazier ranges of the high Sinai (Jebel Katherina's group) behind, and in front the bare granite of Jebel ed-Deir: slabs, rounded boulder piles and a few grey desert bushes (Artemisia, Zilla). On the night climb the pilgrims' torches string up the path to the summit. Tristram's starlings and fan-tailed ravens.",
+  "mountain": {
+    "snow": {"line": 0},
+    "material": "roofRust",
+    "materialHaze": 0.22,
+    "faceProminence": 100,
+    "near": {"material": "desert", "rock": true, "faceDepth": 120}
+  },
+  "species": {
+    "desert": [["shrub/desert", "sage", 3], ["shrub/retama", "sage", 0.5]],
+    "rocks": [["rock/granite-pile", null, 2], ["rock/boulder-c", null, 1.4], ["rock/boulder-a", null, 1], ["rock/scree", null, 0.8]]
+  },
+  "clouds": [
+    {"asset": "cloud/cumulus-a", "alt": 3700, "f": 3.0, "x": 1240, "day": true, "scale": 0.36},
+    {"asset": "cloud/stratus-b", "alt": 3300, "f": 3.2, "x": 260, "scale": 0.5, "night": true}
+  ],
+  "birds": [
+    {"kind": "flock", "n": 7, "x0": 760, "y0": 520, "v": 38, "spread": 22, "w": 9, "seed": 12},
+    {"kind": "soar", "cx": 900, "cy": 400, "R": 90, "om": 0.15, "a0": 0.2, "w": 20},
+    {"kind": "soar", "cx": 1180, "cy": 330, "R": 60, "om": -0.2, "a0": 2.6, "w": 16}
+  ],
+  "elements": [
+    {"type": "headlamps", "every": 3},
+    {"type": "bank", "name": "wadi", "ink": "mat.desert", "mix": ["mat.sand", 0.4], "scale": 1.6, "points": [[-20, 990], [500, 990], [620, 850], [700, 770], [770, 734], [840, 725.9], [888, 723.6], [940, 722.6], [994, 721.7], [1060, 723.6], [1105, 723.7], [1160, 726.2], [1204, 727.4], [1260, 730.3], [1340, 738], [1420, 760], [1500, 800], [1620, 870]]},
+    {"type": "landmark", "on": "wadi", "asset": "structure/st-catherine-a", "x": 1020, "h": 38},
+    {"type": "clump", "on": "wadi", "x": 880, "n": 5, "spread": 70, "scale": 1.6, "sink": [1, 8], "species": "desert"},
+    {"type": "clump", "on": "wadi", "x": 1180, "n": 4, "spread": 60, "scale": 1.6, "sink": [1, 8], "species": "desert"},
+    {"type": "bank", "name": "ledge", "ink": "mat.soil", "mix": ["mat.desert", 0.45], "points": [[-20, 900], [380, 890], [560, 852], [700, 806], [820, 782], [940, 776], [1060, 770], [1160, 784], [1260, 812], [1360, 806], [1460, 790], [1620, 784]]},
+    {"type": "bank", "name": "slab", "ink": "mat.granite", "mix": ["mat.soil", 0.35], "scale": 30, "points": [[900, 960], [960, 900], [1040, 862], [1140, 842], [1250, 846], [1340, 856], [1440, 848], [1620, 840]]},
+    {"type": "rocks", "on": "ledge", "species": "rocks", "at": [[640, 10], [760, 16], [880, 12], [1010, 22], [1120, 14], [1300, 18]], "sink": [4, 30]},
+    {"type": "rocks", "on": "slab", "species": "rocks", "at": [[1080, 30], [1190, 22], [1260, 40]], "sink": [4, 30]},
+    {"type": "clump", "on": "ledge", "x": 960, "n": 5, "spread": 90, "scale": 26, "sink": [8, 60], "species": "desert"},
+    {"type": "clump", "on": "ledge", "x": 700, "n": 3, "spread": 60, "scale": 22, "sink": [6, 40], "species": "desert"},
+    {"type": "clump", "on": "slab", "x": 1380, "n": 3, "spread": 60, "scale": 40, "sink": [6, 30], "species": "desert"},
+    {"type": "framing", "on": "slab", "side": "right", "inset": 30, "asset": "rock/granite-pile-a", "scale": 46}
+  ]
+}

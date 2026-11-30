@@ -1,0 +1,165 @@
+{
+  "note": "Mount Whitney from Movie Road in the Alabama Hills: the Sierra crest's granite pinnacles with snow in the couloirs, Lone Pine Peak's shoulder on the left; the sagebrush fan of the Owens Valley rising to the foot of the escarpment; cottonwoods along Lone Pine Creek; in front, the rounded, weathered tan granite tors of the Alabama Hills among sagebrush and rabbitbrush (gold in autumn), the dirt road winding through them; a Sierra wave cloud standing over the crest; ravens and a red-tailed hawk. On the pre-dawn start the trail is a line of headlamps.",
+  "mountain": {
+    "faceProminence": 60,
+    "facets": false,
+    "material": "moraine",
+    "materialHaze": 0.2,
+    "snow": { "line": 0.03, "seed": 17, "streaks": 8, "wander": 5, "streakLength": 3.0 },
+    "near": { "material": "savanna", "rock": false }
+  },
+  "species": {
+    "sage": {
+      "summer": [["shrub/sagebrush", "sage", 4], ["shrub/desert-a", "sage", 1], ["shrub/desert-b", "sage", 1]],
+      "autumn": [["shrub/sagebrush", "sage", 3], ["shrub/sagebrush", "birchGold", 1.6], ["shrub/desert-a", "sage", 1]],
+      "spring": [["shrub/sagebrush", "sage", 3], ["shrub/desert-a", "sage", 1], ["plant/wildflowers-a", null, 0.8]]
+    },
+    "tors": [["rock/granite-pile", null, 3], ["rock/boulder-c", null, 1.5], ["rock/boulder-b", null, 0.6]],
+    "cottonwood": {
+      "summer": [["tree/poplar", "green", 2], ["tree/broadleaf", "green", 1]],
+      "autumn": [["tree/poplar", "ginkgo", 2], ["tree/broadleaf", "ginkgo", 1]],
+      "winter": [["tree/poplar", "winterBare", 2], ["tree/broadleaf", "winterBare", 1]],
+      "spring": [["tree/poplar", "fresh", 2], ["tree/broadleaf", "fresh", 1]]
+    }
+  },
+  "clouds": [
+    { "asset": "cloud/stratus-a", "alt": 5600, "f": 1.5, "x": 1230, "night": true, "scale": 0.8 },
+    { "asset": "cloud/cumulus-b", "alt": 4800, "f": 2.2, "x": 220, "day": true, "scale": 0.7 }
+  ],
+  "birds": [
+    { "kind": "soar", "cx": 1040, "cy": 520, "R": 120, "om": 0.12, "a0": 0.5, "w": 24 },
+    { "kind": "soar", "cx": 1250, "cy": 420, "R": 70, "om": -0.18, "a0": 2.4, "w": 17 }
+  ],
+  "elements": [
+    {
+      "type": "feature",
+      "feature": { "type": "band", "layer": "hero", "below": 505, "amp": 16, "material": "granite", "haze": 0.12 }
+    },
+    {
+      "type": "plain",
+      "name": "flats",
+      "y0": 636,
+      "y1": 940,
+      "power": 1.5,
+      "wobble": 6,
+      "scale": [1.0, 16],
+      "ink": "mat.dry",
+      "edge": [[-20, 638], [260, 632], [520, 642], [820, 634], [1100, 640], [1380, 630], [1620, 636]]
+    },
+    {
+      "type": "road",
+      "on": "flats",
+      "ink": "mat.sand",
+      "width": [1.0, 30],
+      "points": [[930, 0.0], [880, 0.12], [990, 0.26], [1120, 0.42], [1010, 0.6], [840, 0.8], [760, 1.0]]
+    },
+    {
+      "type": "clump",
+      "name": "creekTrees",
+      "on": "flats",
+      "x": 1040,
+      "t": 0.08,
+      "tSpread": 0.015,
+      "n": 9,
+      "spread": 120,
+      "species": "cottonwood"
+    },
+    {
+      "type": "clump",
+      "name": "creekTrees2",
+      "on": "flats",
+      "x": 620,
+      "t": 0.05,
+      "tSpread": 0.01,
+      "n": 5,
+      "spread": 60,
+      "species": "cottonwood"
+    },
+    {
+      "type": "rocks",
+      "on": "flats",
+      "species": "tors",
+      "at": [
+        [300, 0.12, 7],
+        [340, 0.13, 5],
+        [1210, 0.1, 7],
+        [1260, 0.12, 6],
+        [1290, 0.13, 5],
+        [700, 0.2, 8],
+        [740, 0.22, 6],
+        [1460, 0.24, 11],
+        [1420, 0.26, 8],
+        [560, 0.34, 14],
+        [610, 0.36, 9],
+        [1330, 0.42, 18],
+        [1390, 0.45, 12],
+        [640, 0.58, 26],
+        [1180, 0.66, 28],
+        [420, 0.72, 34],
+        [880, 0.4, 12]
+      ],
+      "tint": "mat.desert"
+    },
+    {
+      "type": "clump",
+      "on": "flats",
+      "x": 1080,
+      "t": 0.84,
+      "tSpread": 0.05,
+      "n": 7,
+      "spread": 80,
+      "species": "sage",
+      "scale": 24
+    },
+    {
+      "type": "clump",
+      "on": "flats",
+      "x": 700,
+      "t": 0.9,
+      "tSpread": 0.04,
+      "n": 5,
+      "spread": 60,
+      "species": "sage",
+      "scale": 30
+    },
+    {
+      "type": "clump",
+      "on": "flats",
+      "x": 1300,
+      "t": 0.78,
+      "tSpread": 0.04,
+      "n": 4,
+      "spread": 50,
+      "species": "sage",
+      "scale": 24
+    },
+    {
+      "type": "clump",
+      "on": "flats",
+      "x": 900,
+      "t": 0.6,
+      "tSpread": 0.05,
+      "n": 6,
+      "spread": 90,
+      "species": "sage",
+      "scale": 12
+    },
+    { "type": "headlamps", "every": 3 },
+    {
+      "type": "rocks",
+      "name": "framingTor",
+      "on": "flats",
+      "species": [["rock/granite-pile-a", null, 1]],
+      "tint": "mat.desert",
+      "at": [[1360, 0.97, 64]]
+    },
+    {
+      "type": "rocks",
+      "name": "framingTor2",
+      "on": "flats",
+      "species": [["rock/boulder-c", null, 1]],
+      "tint": "mat.desert",
+      "at": [[1250, 0.99, 40]]
+    }
+  ]
+}

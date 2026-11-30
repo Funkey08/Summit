@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -47 50 49" data-kind="house.station" data-height-m="9.5" data-lighting="left" data-tint="roof" data-ref="McMurdo Station, Ross Island: insulated buildings in painted metal cladding (blue, green, tan, brown), raised a little off the volcanic scree; a vehicle shop with a roll-up door and a vent stack">
+  <path class="metal base" d="M 16.5,-34.3 L 16.7,-43.1 L 17.4,-43.3 L 17.6,-34.2 Z"/>
+  <path class="roof base" d="M 12.1,1.6 L 11.9,-35.3 L 22.2,-33.8 L 22.4,1.3 Z"/>
+  <path class="roof base" d="M -24.2,1.5 L -23.9,-33.8 L 12.1,-35.5 L 12.2,1.4 Z"/>
+  <path class="roof shade" d="M 12.1,1.6 L 11.9,-35.3 L 22.2,-33.8 L 22.4,1.3 Z"/>
+  <path class="roof lit" d="M -24.8,-35.7 L 12.1,-37.1 L 22.4,-35.3 L 22.8,-33.6 L 12.2,-35.4 L -25.1,-33.8 Z"/>
+  <path class="opening base" d="M -17.2,1.6 L -16.9,-20.5 L -0.4,-20.9 L -0.8,1.5 Z"/>
+  <path class="roof line" d="M -16.4,-16.6 L -1.2,-16.8 M -16.4,-12.4 L -1.2,-12.6 M -16.4,-8.0 L -1.2,-8.2" fill="none" stroke-width="0.45" stroke-linecap="round"/>
+  <path class="opening base" d="M 4.3,1.5 L 4.4,-9.6 L 7.9,-9.5 L 8.1,1.4 Z"/>
+  <path class="opening base" d="M 3.7,-27.3 L 7.6,-27.6 L 7.5,-24.3 L 3.6,-24.0 Z"/>
+  <path class="opening glow" d="M 3.7,-27.3 L 7.5,-27.7 L 7.6,-24.3 L 3.7,-24.1 Z"/>
+  <path class="metal base" d="M 15.4,-34.3 L 15.7,-43.1 L 17.3,-43.3 L 17.7,-34.3 Z"/>
+  <path class="metal shade" d="M 16.5,-34.3 L 16.7,-43.1 L 17.4,-43.3 L 17.6,-34.2 Z"/>
+  <path class="metal base" d="M 15.1,-44.4 L 18.1,-44.6 L 18.2,-43.5 L 14.8,-43.3 Z"/>
+</svg>
