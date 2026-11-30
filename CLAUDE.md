@@ -48,9 +48,13 @@ node --test tests/
 cd tools/mountains && uv run --with numpy --with pillow --with tifffile --with imagecodecs python build.py
 uv run --with numpy python validate.py
 
-# visual check of any page in the Safari engine with macOS fonts
-~/.hermes/cache/webkit_snapshot <file.html> <out.png> [width] [height] [delay_s] [js_probe]
+# visual check of any page in the Safari engine with macOS fonts.
+# Pages use ES modules and fetch(), which WebKit blocks on file://, so serve extension/ first.
+python3 tools/devserver.py 8766 extension &        # no-cache static server
+~/.hermes/cache/webkit_snapshot "http://127.0.0.1:8766/pages/summit.html?mock=climbing&p=0.4&static" out.png 1280 820 5
 #   (build it once: swiftc -O <claude-design skill>/scripts/webkit_snapshot.swift -o ~/.hermes/cache/webkit_snapshot)
+# Mock states outside Safari (lib/app-state.js): ?mock=climbing&p=0.6, ?mock=summit, ?logbook=1;
+# add &static to disable transitions. Routes: #climb, #custom, #logbook, #settings, #summit.
 
 # build the Mac app (ad-hoc signed, runs locally)
 xcodebuild -project app/Summit/Summit.xcodeproj -scheme Summit -configuration Debug \
@@ -126,7 +130,12 @@ Tokens live in `extension/lib/tokens.css`.
 ## Gotchas
 
 - `xcrun safari-web-extension-converter` was run without `--copy-resources`,
-  so the Xcode project references files in `extension/` directly. New files
-  under `extension/` may need adding to the extension target's Resources.
+  so the Xcode project (Xcode 27's JSON `project.xcproj`) references
+  `extension/` directly: `popup/`, `lib/`, `data/`, `pages/` and `icons/` are
+  folder references, so new files inside them ship automatically. A new
+  top-level file or folder must be added to the extension target's resources
+  by hand. `dev/` is deliberately not shipped.
+- WebKit caches aggressively. Use `tools/devserver.py` (it sends no-store)
+  for snapshots; a plain `python3 -m http.server` can serve stale CSS.
 - Safari toolbar icons are drawn as template images (alpha only).
 - `uv run --with ...` provides numpy/pillow; the system Python 3.9 has neither.

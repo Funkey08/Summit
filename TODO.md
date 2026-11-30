@@ -25,6 +25,10 @@ Work that is deliberately deferred. Version 1 ships without these.
       camps as checkpoints.
 - [ ] macOS Focus filter: turning on a Work Focus starts a climb.
 - [ ] Shareable summit cards (export a stamp and scene as an image).
+- [ ] Menu bar timer in the Mac app (needs an App Group shared with the
+      extension through native messaging).
+- [ ] End-of-climb notifications (Safari extensions have no notifications
+      API, so these must come from the Mac app).
 - [ ] Sign with an Apple ID team so Safari stops resetting "Allow Unsigned
       Extensions"; App Store distribution.
 - [ ] Ambient sound (wind, birdsong) in the container app.
