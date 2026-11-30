@@ -40,4 +40,6 @@ notebook. Everything about the climb lives inside one notebook or map entry:
 - the in-game set-off and summit times.
 
 It must match the Colour Block scenery (same flat palettes, crisp edges).
-Concepts: `selection-v1.html`.
+Concepts: `selection-v1.html` (field notebook, trail map, climbing permit,
+planner page), built from `selection-v1.template.html` and `selection-v1.part.js`,
+which reuse the Colour Block renderer. URL params: `?peak=<id>&task=<text>`.

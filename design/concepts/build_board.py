@@ -29,7 +29,7 @@ def slim(m):
         "snow": [(-1 if v is None else round(v, 1)) for v in m["snow"]["lower"]] if m.get("snow") else None,
         "water": round(m["water"]["y"], 1) if m.get("water") else None,
         "summit": [m["summit"]["x"], m["summit"]["y"]],
-        "trail": [[round(p[0], 1), round(p[1], 1), p[3], round(p[4], 4)] for p in m["trail"]["points"]],
+        "trail": [[round(p[0], 1), round(p[1], 1), p[3], round(p[4], 4), round(p[2])] for p in m["trail"]["points"]],
     }
 
 
@@ -68,3 +68,25 @@ v3 = swap(v3, "Every scene is drawn live from the real ridge, snow, lake and tra
           "Six block-art directions, each drawn live from the real ridge, lake and trail data with crisp edges only. Click a scene to enlarge it.")
 v3 = v3.replace('scenery concept for Summit.">Use this style', 'block-art concept for Summit.">Use this style')
 write("scenery-v3-blocks.html", v3)
+
+# selection-screen concepts: shared core (utilities, palettes, geometry, motion) + block
+# renderers (for ColorBlock) + the selection board, with all eight peaks, the catalog
+# and the world dot map inlined
+with open(os.path.join(ROOT, "extension", "data", "catalog.json")) as f:
+    catalog = json.load(f)["mountains"]
+with open(os.path.join(ROOT, "extension", "data", "world-dots.json")) as f:
+    world = json.load(f)
+all_data = {}
+for m in catalog:
+    with open(os.path.join(ROOT, "extension", "data", "mountains", m["id"] + ".json")) as f:
+        all_data[m["id"]] = slim(json.load(f))
+shell = read("scenery-v2.template.html")
+core = shell[shell.index("const W0 = 1600, H0 = 900;"):shell.index("// ================= pixel renderer")]
+blocks = read("scenery-v3-blocks.part.js")
+blocks = blocks[:blocks.index("// ================= board =================")]
+sel = read("selection-v1.template.html")
+sel = swap(sel, "/*DATA*/null", json.dumps(all_data, separators=(",", ":")))
+sel = swap(sel, "/*CATALOG*/null", json.dumps(catalog, separators=(",", ":")))
+sel = swap(sel, "/*WORLD*/null", json.dumps(world, separators=(",", ":")))
+sel = swap(sel, "/*CORE*/", core + blocks + read("selection-v1.part.js"))
+write("selection-v1.html", sel)
