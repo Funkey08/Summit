@@ -82,6 +82,95 @@
     "heightM": 0.3,
     "ref": "lungta, weathered and frayed"
    }
+  ],
+  "tree.maple": [
+   {
+    "file": "tree/maple-a.svg",
+    "heightM": 6,
+    "ref": "Acer palmatum, layered crown, Kawaguchiko momiji corridor",
+    "species": "maple"
+   },
+   {
+    "file": "tree/maple-b.svg",
+    "heightM": 4.5,
+    "ref": "Acer palmatum, young rounded tree",
+    "species": "maple"
+   }
+  ],
+  "tree.sakura": [
+   {
+    "file": "tree/sakura-a.svg",
+    "heightM": 7,
+    "ref": "Prunus x yedoensis (Somei-yoshino), lakeside promenade",
+    "species": "sakura"
+   },
+   {
+    "file": "tree/sakura-b.svg",
+    "heightM": 5.5,
+    "ref": "Prunus serrulata, smaller, leaning toward the water",
+    "species": "sakura"
+   }
+  ],
+  "tree.ginkgo": [
+   {
+    "file": "tree/ginkgo-a.svg",
+    "heightM": 12,
+    "ref": "Ginkgo biloba, Fujikawaguchiko town",
+    "species": "ginkgo"
+   }
+  ],
+  "tree.jacaranda": [
+   {
+    "file": "tree/jacaranda-a.svg",
+    "heightM": 9,
+    "ref": "Jacaranda mimosifolia, street tree in Moshi",
+    "species": "jacaranda"
+   }
+  ],
+  "tree.flame": [
+   {
+    "file": "tree/flame-a.svg",
+    "heightM": 8,
+    "ref": "Delonix regia, flowering, Kilimanjaro region",
+    "species": "flame"
+   }
+  ],
+  "tree.mango": [
+   {
+    "file": "tree/mango-a.svg",
+    "heightM": 11,
+    "ref": "Mangifera indica, village shade tree",
+    "species": "mango"
+   }
+  ],
+  "cloud.cumulus": [
+   {
+    "file": "cloud/cumulus-a.svg",
+    "heightM": 713,
+    "ref": "fair-weather cumulus, flat base"
+   },
+   {
+    "file": "cloud/cumulus-b.svg",
+    "heightM": 412,
+    "ref": "small cumulus"
+   },
+   {
+    "file": "cloud/cumulus-c.svg",
+    "heightM": 1159,
+    "ref": "towering cumulus (cumulus congestus)"
+   }
+  ],
+  "cloud.stratocumulus": [
+   {
+    "file": "cloud/stratus-a.svg",
+    "heightM": 618,
+    "ref": "cloud belt on a mountain flank: a long base with uneven heaps on top"
+   },
+   {
+    "file": "cloud/stratus-b.svg",
+    "heightM": 479,
+    "ref": "shorter, broken piece of a cloud belt"
+   }
   ]
  }
 }

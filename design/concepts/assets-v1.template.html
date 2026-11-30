@@ -30,15 +30,15 @@ p b { color: var(--fg); }
 <div class="wrap">
   <h1>Scenery assets · first sheet</h1>
   <p>Every tree, plant, house, rock and flag below is a <b>hand-drawn vector asset</b> (14 so far, several variants of each kind), not a shape generated on the fly. The placer stands each one on the ground at its <b>real size for its distance</b>, gathers them into <b>clumps and villages</b> instead of rows, and recolours them for the time of day. The mountains are drawn from the real elevation data; their own rock and snow art comes in the next round.</p>
-  <div class="bar"><span>Time</span><button data-time="day">Day</button><button data-time="golden">Golden hour</button><button data-time="night">Night</button></div>
+  <div class="bar"><span>Time</span><button data-time="day">Day</button><button data-time="golden">Golden hour</button><button data-time="night">Night</button><span style="margin-left:14px">Season at Kawaguchi</span><button data-season="spring">Spring</button><button data-season="summer">Summer</button><button data-season="autumn">Autumn</button></div>
 
   <h2>Mt. Fuji from the Lake Kawaguchi shore</h2>
   <svg class="scene" id="v1" data-v="kawaguchi" data-seed="11" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mt. Fuji across Lake Kawaguchi"></svg>
-  <div class="cap"><p>Broadleaf only (zelkova, maple and cherry shapes in summer leaf), no evergreens. Trees clump along the shore; the far shore is a soft band of crowns.</p><button class="reseed" data-reseed="v1">Shuffle</button></div>
+  <div class="cap"><p>No evergreens here: Japanese maples, cherries, ginkgo and zelkova, coloured by the season. A cloud belt hangs on Fuji's flank at its real altitude; black kites circle over the lake.</p><button class="reseed" data-reseed="v1">Shuffle</button></div>
 
   <h2>Kilimanjaro above the Moshi foothills</h2>
   <svg class="scene" id="v2" data-v="moshi" data-seed="7" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Kilimanjaro above Moshi"></svg>
-  <div class="cap"><p>Three villages along a red-earth road: plastered houses under silver and rusted iron roofs, banana gardens, a few shade trees, umbrella-thorn acacias in the open fields. Everything shrinks with distance.</p><button class="reseed" data-reseed="v2">Shuffle</button></div>
+  <div class="cap"><p>Three villages along a red-earth road: plastered houses under silver and rusted iron roofs, banana gardens, a few shade trees, umbrella-thorn acacias in the open fields. Mango, jacaranda and flame trees shade the yards. The cloud belt sits on the forest zone at about 2,500 m, with Kibo's snow above it.</p><button class="reseed" data-reseed="v2">Shuffle</button></div>
 
   <h2>Everest from Kala Patthar</h2>
   <svg class="scene" id="v3" data-v="everest" data-seed="3" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Everest from Kala Patthar"></svg>
@@ -50,7 +50,7 @@ p b { color: var(--fg); }
     <button class="no" data-hermes-send="The asset direction is not right yet. Here is what I'd change:">Not yet</button></span>
   </div>
 </div>
-<script>window.__ASSETS = /*ASSETS*/null; window.__PEAKS = /*PEAKS*/null; window.__SNOWLINES = /*SNOW*/null;</script>
+<script>window.__ASSETS = /*ASSETS*/null; window.__PEAKS = /*PEAKS*/null; window.__SNOWLINES = /*SNOW*/null; window.__META = /*META*/null;</script>
 <script>/*PART*/</script>
 </body>
 </html>

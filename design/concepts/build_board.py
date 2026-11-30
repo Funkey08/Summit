@@ -130,5 +130,11 @@ for _k in ["fuji", "kilimanjaro", "everest"]:
     with open(os.path.join(ROOT, "extension", "data", "landscapes", _k + ".json")) as _f:
         _snow[_k] = json.load(_f).get("snowline", 0)
 av = swap(av, "/*SNOW*/null", json.dumps(_snow))
+_meta = {}
+for _k in ["fuji", "kilimanjaro", "everest"]:
+    with open(os.path.join(ROOT, "extension", "data", "mountains", _k + ".json")) as _f:
+        _m = json.load(_f)
+    _meta[_k] = {"elev": _m["elevation"], "view": _m["view"]["elevation"]}
+av = swap(av, "/*META*/null", json.dumps(_meta))
 av = swap(av, "/*PART*/", read("assets-v1.part.js"))
 write("assets-v1.html", av)
