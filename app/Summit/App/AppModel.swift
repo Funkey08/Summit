@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import SummitBlocking
 import SummitCore
+import SummitScene
 
 /// The app's sections. Expedition and Atlas are the two planning menus.
 enum AppTab: String, CaseIterable, Identifiable, Hashable {
@@ -21,6 +22,8 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
 
     /// Whether the section is drawn on a scene (light top bar) or on paper.
     var onScene: Bool { self == .expedition }
+    /// Whether the section lies on the kraft desk (logbook, sketchbook) rather than the map sheet.
+    var onDesk: Bool { self == .logbook || self == .sketch }
 }
 
 /// Side effects of a climb (timers, app and website blocking). The real one is
@@ -33,10 +36,12 @@ protocol ClimbEffects: AnyObject {
     func climbDidEnd()
 }
 
-/// What the permit is being issued for: a catalog peak or a sketched mountain.
+/// What the permit is being issued for: a catalog peak or a sketched mountain,
+/// in the chosen look (set-off time and season).
 struct PendingClimb: Equatable {
     var mountain: Mountain
     var minutes: Int
+    var look: SceneLook = .real
 }
 
 /// The app's state: library, plan, session, logbook, rules and settings.
@@ -62,8 +67,14 @@ final class AppModel {
     var now = Date()
     /// The peak inspected on the Atlas (may be outside the chosen time).
     var atlasFocus: String?
+    /// The peak shown large in the poster view (opened from the Atlas route panel), if any.
+    var poster: String?
     /// The mountain being sketched.
     var sketch: CustomMountainParams
+    /// The season chosen on the Sketch page (nil = any season). Surprise me keeps to it.
+    var sketchSeasonChoice: Season?
+    /// The season Surprise me drew while the choice is "any".
+    var sketchDrawnSeason: Season?
     /// Website helper status, refreshed when Rules or Settings appear.
     var webStatus: WebBlockerStatus = .notInstalled
     var helperMessage: String?
@@ -130,6 +141,15 @@ final class AppModel {
         }
     }
 
+    /// The chosen set-off time and season (the route's real ones by default).
+    var look: SceneLook {
+        get { plan.look ?? .real }
+        set {
+            state.plan?.look = newValue.isReal ? nil : newValue
+            save()
+        }
+    }
+
     /// Chooses a session length; keeps the peak if it fits, else picks the first that does.
     func selectDuration(_ minutes: Int) {
         guard var p = state.plan, p.minutes != minutes else { return }
@@ -154,6 +174,7 @@ final class AppModel {
 
     func show(_ t: AppTab) {
         guard t != tab else { return }
+        poster = nil
         let all = AppTab.allCases
         tabForward = (all.firstIndex(of: t) ?? 0) > (all.firstIndex(of: tab) ?? 0)
         tab = t
@@ -174,14 +195,14 @@ final class AppModel {
     /// Opens the permit for the planned peak.
     func openPermitForPlan() {
         guard session == nil, let m = planMountain else { return }
-        pending = PendingClimb(mountain: m, minutes: m.minutes)
+        pending = PendingClimb(mountain: m, minutes: m.minutes, look: look)
     }
 
     /// Opens the permit for the mountain being sketched (lasts exactly its minutes).
     func openPermitForSketch() {
         guard session == nil else { return }
         let m = Procedural.generateMountain(sketch)
-        pending = PendingClimb(mountain: m, minutes: Int(sketch.minutes.rounded()))
+        pending = PendingClimb(mountain: m, minutes: Int(sketch.minutes.rounded()), look: SceneLook(season: sketchSeason))
     }
 
     func cancelPermit() { pending = nil }
@@ -193,6 +214,15 @@ final class AppModel {
         guard let s = state.session else { return nil }
         return resolve(s.mountain)
     }
+
+    /// The look of the running climb (its in-game clock is shifted by the chosen set-off time).
+    var climbLook: SceneLook { state.sessionLook ?? .real }
+
+    /// The look a finished climb was made in.
+    func look(of entry: LogEntry) -> SceneLook { state.logLooks[entry.id] ?? .real }
+
+    /// The in-game hour of the running climb at a progress, in its look.
+    func climbHour(_ m: Mountain, at p: Double) -> Double { climbLook.hour(m, at: p) }
 
     func resolve(_ snap: MountainSnapshot) -> Mountain? {
         if snap.custom, let p = snap.params { return Procedural.generateMountain(p) }
@@ -207,6 +237,7 @@ final class AppModel {
         guard let s = Session.start(mountain: MountainSnapshot(p.mountain), minutes: Double(p.minutes),
                                     task: plan.task, now: ms) else { return false }
         state.session = s
+        state.sessionLook = p.look.isReal ? nil : p.look
         state.celebrate = nil
         pending = nil
         now = date
@@ -233,15 +264,21 @@ final class AppModel {
         let p = s.progress(at: t)
         let m = resolve(s.mountain)
         let reached = m?.trail.position(at: p)?.elevation
-        let clock = m.map { SummitFormat.clock($0.trail.hour(at: p)) }
+        let clock = m.map { SummitFormat.clock(climbHour($0, at: p)) }
         end(status: .turnedBack, at: t, reached: reached, gameTime: clock)
     }
 
     private func end(status: ClimbStatus, at t: Double, reached: Double? = nil, gameTime: String? = nil) {
         guard let s = state.session else { return }
-        lastClimbed = resolve(s.mountain)
-        let e = Logbook.makeEntry(session: s, now: t, status: status, reachedElevation: reached, gameTime: gameTime)
+        let m = resolve(s.mountain)
+        lastClimbed = m
+        // A shifted clock reaches the top at its own time.
+        var time = gameTime
+        if time == nil, status == .summited, let m, climbLook.timeOfDay != .real { time = SummitFormat.clock(climbHour(m, at: 1)) }
+        let e = Logbook.makeEntry(session: s, now: t, status: status, reachedElevation: reached, gameTime: time)
         state.logbook.insert(e, at: 0)
+        if let look = state.sessionLook { state.logLooks[e.id] = look }
+        state.sessionLook = nil
         state.session = nil
         state.celebrate = status == .summited ? e.id : nil
         save()
@@ -332,9 +369,36 @@ final class AppModel {
 
     // MARK: Sketch
 
+    /// The season the sketch is drawn in (chosen, or drawn by Surprise me; nil = its usual summer).
+    var sketchSeason: Season? { sketchSeasonChoice ?? sketchDrawnSeason }
+
+    /// Chooses the sketch season (nil = any): the preview follows at once and
+    /// Surprise me keeps to it.
+    func chooseSketchSeason(_ s: Season?) {
+        sketchSeasonChoice = s
+        sketchDrawnSeason = nil
+    }
+
+    /// "Surprise me": a random mountain. With a season chosen, only landscapes
+    /// that suit it are drawn; with any season, a fitting season is drawn too.
     func surpriseSketch() {
-        let seed = Double(UInt32.random(in: 1...999_999))
-        sketch = Procedural.randomParams(seed: seed, minutes: sketch.minutes)
+        var p = Procedural.randomParams(seed: Double(UInt32.random(in: 1...999_999)), minutes: sketch.minutes)
+        if let want = sketchSeasonChoice {
+            for _ in 0..<60 where !SeasonRule.suits(biome: p.biome, want) {
+                p = Procedural.randomParams(seed: Double(UInt32.random(in: 1...999_999)), minutes: sketch.minutes)
+            }
+        } else {
+            sketchDrawnSeason = Season.allCases.filter { SeasonRule.suits(biome: p.biome, $0) }.randomElement()
+        }
+        sketch = p
+    }
+
+    /// Opens a saved sketch, with the season it was saved in.
+    func openSketch(_ m: Mountain) {
+        guard let p = m.params else { return }
+        sketch = p
+        sketchSeasonChoice = state.sketchSeasons[m.id]
+        sketchDrawnSeason = nil
     }
 
     func redrawRidges() {
@@ -346,6 +410,7 @@ final class AppModel {
         m.id = "custom-\(Int(sketch.seed))"
         state.customMountains.removeAll { $0.id == m.id }
         state.customMountains.insert(m, at: 0)
+        state.sketchSeasons[m.id] = sketchSeason
         if state.customMountains.count > 50 { state.customMountains.removeLast(state.customMountains.count - 50) }
         save()
     }

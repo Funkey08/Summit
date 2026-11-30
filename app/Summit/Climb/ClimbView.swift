@@ -11,7 +11,7 @@ struct ClimbView: View {
         if let s = model.session, let m = model.climbMountain {
             let p = model.progress()
             ZStack(alignment: .bottomLeading) {
-                SceneHost(mountain: m, progress: p, now: model.now, focusX: 0.64)
+                SceneHost(mountain: m, progress: p, now: model.now, focusX: 0.64, look: model.climbLook)
                     .ignoresSafeArea()
                 HStack {
                     Wordmark(color: .white)
@@ -67,7 +67,7 @@ struct TrailCard: View {
 
     var body: some View {
         let pos = mountain.trail.position(at: progress)
-        let hour = mountain.trail.hour(at: progress)
+        let hour = model.climbHour(mountain, at: progress)
         let next = mountain.trail.nextCamp(after: progress)
         let left = session.remainingMs(at: model.now.timeIntervalSince1970 * 1000)
         PaperCard(padding: 24) {
@@ -201,7 +201,7 @@ struct TrailClosedView: View {
             VStack(spacing: 0) {
                 if let s = model.session, let m = model.climbMountain {
                     let p = s.progress(at: model.now.timeIntervalSince1970 * 1000)
-                    SceneHost(mountain: m, progress: p, now: model.now)
+                    SceneHost(mountain: m, progress: p, now: model.now, look: model.climbLook)
                         .frame(width: 520, height: 260)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     Text("Trail closed").kickerStyle(Palette.accent, size: 12).padding(.top, 28)

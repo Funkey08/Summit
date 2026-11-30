@@ -119,6 +119,17 @@ placer may pass another one (season, place). v1/v2 assets have no
 - **Side walls are part of the silhouette.** Shade is clipped to the base, so
   a building's side wall appears in both `wall base` and `wall shade`.
 
+## City assets (redrawn)
+
+`city/block-*` and `city/highrise-a/c/d` were redrawn without window stripes (the user
+rejected the Lego look): flat facades with a shaded side and a thin lit edge, and at night
+only a sparse, irregular scatter of lit windows (`opening glow`). Hong Kong's landmarks are
+`city/highrise-b` (Bank of China Tower), `city/ifc-a` (Two IFC) and `city/the-center-a`
+(The Center). They come from `city()` in `_v3_buildings.py`; rerun `_exemplars_v3.py` after a
+change (it rewrites the v3 files and merges the manifest). A whole city seen across water is
+not drawn from these blocks but by the composition's `skyline` element
+(docs/scene-composition.md), which uses them only as a few landmarks.
+
 ## Inventory and mapping
 
 `manifest.json` lists every file by kind with its real height and reference.

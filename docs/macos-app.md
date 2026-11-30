@@ -20,9 +20,8 @@ popup. The web-era app is preserved on the `safari-extension-v1` branch and the
 - Block other browsers and distracting apps, not only Safari.
 - Target the latest macOS (27).
 - Map: every peak and label inside the map, peaks of the chosen time larger,
-  leader lines so labels never overlap, animated time choice, clicking a peak
-  zooms to it with its details while the map stays visible. No "N climbs on
-  M continents" line.
+  leader lines so labels never overlap, animated time choice. No "N climbs on
+  M continents" line. (Clicking a peak no longer zooms: see the second round below.)
 - Sketch: tidy layout, animated controls, a distinctive Surprise control in a
   better place, villages and trees standing on the ground.
 - Flags: clean rectangular flat-colour flag assets, no emoji.
@@ -31,6 +30,28 @@ popup. The web-era app is preserved on the `safari-extension-v1` branch and the
 - Tab changes animate between notebook, map, logbook, rulebook and settings;
   every interaction animates, but briefly and practically.
 - Map and data credits move to Settings > Legal, behind a button.
+
+## User decisions, second round (2026-11-30)
+
+- **Sketch looks like a postcard on a desk with a notebook.** The preview is a
+  postcard (paper border, the name set like a travel poster, a caption with
+  height, shape, time and season, a stamp and postmark); the controls sit on a
+  ruled notebook page (regular typeface; handwriting stays in the logbook).
+- **Seasonal Surprise:** a season choice (Any, Spring, Summer, Autumn, Winter)
+  sets the preview's season and limits Surprise me to landscapes that suit it.
+- **Map:** smooth, with labels that never move when the time changes (placed
+  once for all peaks; only marker size and colour change). Clicking a peak or a
+  label selects it and fills the route panel without zooming. Clicking the
+  route panel's scene card opens a large poster of the mountain's art.
+- **Time of day and season for real peaks:** on the Expedition card and in the
+  poster, a set-off choice (Real schedule by default, or Dawn, Morning,
+  Afternoon, Evening, Night) and a season choice shown only where seasons
+  visibly change the view (temperate latitudes, not tropical, polar, desert or
+  glacier views). The scene previews it at once with a crossfade; it is stored
+  with the plan, shifts the climb's in-game clock, dresses the climb and summit
+  scenes and is noted in the logbook.
+- The "village below" toggle (and every other Sketch control) must redraw the
+  preview at once.
 
 ## Blocking (decided 2026-11-30)
 

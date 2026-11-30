@@ -49,6 +49,7 @@ struct RootView: View {
 struct SectionsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var posterNS
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -56,7 +57,14 @@ struct SectionsView: View {
                 .id(model.tab)
                 .transition(pageTransition)
             TopBar()
+            // The poster sits over everything, the top bar included.
+            if let id = model.poster {
+                PosterView(id: id)
+                    .transition(.opacity)
+                    .zIndex(5)
+            }
         }
+        .environment(\.posterNamespace, posterNS)
         .animation(Motion.respecting(reduceMotion, Motion.page), value: model.tab)
         .clipped()
     }
@@ -109,7 +117,7 @@ struct TopBar: View {
         .padding(.leading, Self.leading)
         .padding(.trailing, 24)
         .frame(height: Self.height)
-        .background(onScene ? Color.clear : (model.tab == .logbook ? Palette.kraft : Palette.sand))
+        .background(onScene ? Color.clear : (model.tab.onDesk ? Palette.kraft : Palette.sand))
     }
 
     private func tabButton(_ t: AppTab, onScene: Bool) -> some View {

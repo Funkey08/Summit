@@ -90,7 +90,7 @@ struct LogbookView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { i, e in
-                            LogRow(entry: e)
+                            LogRow(entry: e, look: model.look(of: e))
                                 .offset(y: appeared ? 0 : 10)
                                 .opacity(appeared ? 1 : 0)
                                 .animation(Motion.respecting(reduceMotion, (Motion.standard).delay(Double(min(i, 10)) * 0.03)), value: appeared)
@@ -111,6 +111,8 @@ struct LogbookView: View {
 /// One handwritten logbook line on a ruled row.
 struct LogRow: View {
     var entry: LogEntry
+    /// The set-off time and season the climb was made in (shown when not the real ones).
+    var look: SceneLook = .real
 
     var body: some View {
         let date = Date(timeIntervalSince1970: entry.startedAt / 1000)
@@ -124,6 +126,9 @@ struct LogRow: View {
                     Text(entry.name).font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
                     if entry.status == .turnedBack {
                         Text("turned back").font(Typo.hand(19)).foregroundStyle(Palette.accentDeep)
+                    }
+                    if let note = look.note {
+                        Text(note).font(Typo.hand(19)).foregroundStyle(Palette.pen.opacity(0.6)).lineLimit(1)
                     }
                 }
                 Text([entry.task, entry.trail.map { "\($0), \(SummitFormat.minutes(entry.minutes))" }].compactMap { $0 }.joined(separator: " · "))

@@ -1,53 +1,58 @@
+import AppKit
 import SummitCore
 import SwiftUI
 
 /// Atlas: the map first. Every peak sits on a dot-matrix world with its label
-/// inside the map (leader lines keep labels apart); the chosen time's peaks are
-/// drawn larger. A time scale chooses the length; clicking a peak zooms to it
-/// and the route panel shows its details while the map stays in view.
+/// inside the map. Labels are placed once for all peaks (leader lines keep them
+/// apart) and never move: choosing a time only grows, shrinks and recolours the
+/// markers. Clicking a peak or its label inspects it in the route panel; the map
+/// itself never zooms. Clicking the panel's scene card opens the poster.
+///
+/// Drawing is split by how often things change: the land dots are one cached
+/// path in a layer that redraws only when the map size changes; the markers are
+/// a small Canvas animated by one value; the labels are plain text views at fixed
+/// positions whose colour alone animates.
 struct AtlasView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var world: [(Double, Double)] = []
-    @State private var zoom: CGFloat = 1
-    @State private var focus = CGPoint(x: 0, y: 0) // lon, lat
-    @State private var emphasis: Double = 0
-    @State private var emphasisTarget: Int = 0
-    @State private var fromMinutes: Int = 45
+    @State private var cache = AtlasLayoutCache()
     @State private var hovered: String?
+    /// Marker emphasis animates from `from` to the current state: `emphasis` runs
+    /// from `emphasisTarget - 1` to `emphasisTarget`.
+    @State private var from = MarkerState(minutes: 0, selected: "", focused: nil)
+    @State private var emphasis: Double = 1
+    @State private var emphasisTarget = 1
+
+    nonisolated static let space = "atlas-map"
 
     var body: some View {
+        let state = MarkerState(minutes: model.plan.minutes, selected: model.plan.peakID, focused: model.atlasFocus)
         VStack(spacing: 0) {
             Color.clear.frame(height: TopBar.height)
             GeometryReader { geo in
-                let rect = mapRect(in: geo.size)
-                ZStack(alignment: .topTrailing) {
-                    AtlasCanvas(
-                        world: world, peaks: model.entries, minutes: model.plan.minutes, fromMinutes: fromMinutes,
-                        selected: model.plan.peakID, focused: model.atlasFocus, hovered: hovered,
-                        mapRect: rect, zoom: zoom, focusLon: focus.x, focusLat: focus.y,
-                        emphasis: emphasis, emphasisTarget: emphasisTarget
-                    )
-                    .contentShape(Rectangle())
-                    .onTapGesture { loc in tap(at: loc, rect: rect) }
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active(let loc): hovered = hit(loc, rect: rect)
-                        case .ended: hovered = nil
-                        }
-                    }
-                    if zoom > 1.01 {
-                        Button {
-                            zoomOut()
-                        } label: {
-                            Label("Whole world", systemImage: "globe.europe.africa")
-                                .font(Typo.body(12.5, .semibold))
-                        }
-                        .buttonStyle(OutlineButtonStyle(height: 30))
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Palette.panel))
-                        .padding(.top, rect.minY + 10)
-                        .padding(.trailing, geo.size.width - rect.maxX + 10)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                let rect = Self.mapRect(in: geo.size)
+                let labels = cache.layout(peaks: model.entries, rect: rect)
+                ZStack(alignment: .topLeading) {
+                    AtlasLandLayer(path: cache.land(world, rect: rect), rect: rect, dots: world.count)
+                        .equatable()
+                    AtlasMarkers(labels: labels, from: from, to: state, hovered: hovered,
+                                 emphasis: emphasis, target: emphasisTarget, rect: rect)
+                    AtlasLabels(labels: labels, state: state, hovered: hovered)
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .coordinateSpace(.named(Self.space))
+                .contentShape(Rectangle())
+                .onTapGesture { loc in tap(at: loc) }
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let loc):
+                        let h = cache.hit(loc)
+                        if h != hovered { hovered = h }
+                        (h == nil ? NSCursor.arrow : NSCursor.pointingHand).set()
+                    case .ended:
+                        if hovered != nil { hovered = nil }
+                        NSCursor.arrow.set()
                     }
                 }
             }
@@ -58,7 +63,7 @@ struct AtlasView: View {
                 .frame(width: 360)
                 .padding(.top, 14)
                 Spacer(minLength: 0)
-                RoutePanel(zoomOut: zoomOut)
+                RoutePanel()
             }
             .padding(.horizontal, 32)
             .padding(.bottom, 24)
@@ -67,24 +72,21 @@ struct AtlasView: View {
         .background(Palette.sand)
         .onAppear {
             if world.isEmpty { world = WorldDots.load(from: model.library?.directory)?.cells() ?? [] }
-            fromMinutes = model.plan.minutes
-            if let f = model.atlasFocus, let e = model.entry(f) {
-                zoom = 2.4
-                focus = CGPoint(x: e.lon, y: e.lat)
+            from = state
+        }
+        .onChange(of: state) { old, _ in
+            from = old
+            emphasisTarget += 1
+            if reduceMotion {
+                emphasis = Double(emphasisTarget)
+            } else {
+                withAnimation(.smooth(duration: 0.38)) { emphasis = Double(emphasisTarget) }
             }
         }
-        .onChange(of: model.plan.minutes) { old, _ in
-            fromMinutes = old
-            emphasis = Double(emphasisTarget)
-            emphasisTarget += 1
-            withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.45))) { emphasis = Double(emphasisTarget) }
-            if model.atlasFocus == nil, zoom > 1 { zoomOut() }
-        }
-        .animation(Motion.quick, value: zoom > 1.01)
     }
 
     /// The equirectangular map, fitted to the space and centred.
-    private func mapRect(in size: CGSize) -> CGRect {
+    static func mapRect(in size: CGSize) -> CGRect {
         let latSpan = WorldDots.latTop - WorldDots.latBottom
         let aspect = 360 / latSpan
         let avail = CGRect(x: 32, y: 4, width: size.width - 64, height: size.height - 8)
@@ -93,155 +95,63 @@ struct AtlasView: View {
         return CGRect(x: avail.midX - w / 2, y: avail.minY + (avail.height - h) / 2, width: w, height: h)
     }
 
-    private func tap(at loc: CGPoint, rect: CGRect) {
-        if let id = hit(loc, rect: rect) {
-            focusOn(id)
-        } else if zoom > 1.01 {
-            zoomOut()
-        }
-    }
-
-    private func hit(_ loc: CGPoint, rect: CGRect) -> String? {
-        let proj = AtlasProjection(rect: rect, zoom: zoom, focusLon: focus.x, focusLat: focus.y)
-        var best: (String, CGFloat)?
-        for e in model.entries {
-            let p = proj.point(lon: e.lon, lat: e.lat)
-            let d = hypot(p.x - loc.x, p.y - loc.y)
-            if d < 14, d < (best?.1 ?? .infinity) { best = (e.id, d) }
-        }
-        if let best { return best.0 }
-        // Labels are hit targets too.
-        let layout = AtlasCanvas.layout(peaks: model.entries, minutes: model.plan.minutes, selected: model.plan.peakID,
-                                        focused: model.atlasFocus, proj: proj, emphasisT: 1, fromMinutes: model.plan.minutes)
-        return layout.labels.first { $0.value.rect.insetBy(dx: -3, dy: -3).contains(loc) }?.key
-    }
-
-    private func focusOn(_ id: String) {
-        guard let e = model.entry(id) else { return }
-        model.selectPeak(id)
-        withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.55))) {
-            model.atlasFocus = id
-            zoom = 2.4
-            focus = CGPoint(x: e.lon, y: e.lat)
-        }
-    }
-
-    private func zoomOut() {
-        withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.5))) {
-            model.atlasFocus = nil
-            zoom = 1
-            focus = .zero
+    /// A click on a peak or its label inspects it (and chooses it if it fits the
+    /// time); a click on open map goes back to the chosen climb. Never zooms.
+    private func tap(at loc: CGPoint) {
+        let anim = Motion.respecting(reduceMotion, Motion.standard)
+        if let id = cache.hit(loc), let e = model.entry(id) {
+            withAnimation(anim) {
+                model.selectPeak(id)
+                model.atlasFocus = e.minutes == model.plan.minutes ? nil : id
+            }
+        } else if model.atlasFocus != nil {
+            withAnimation(anim) { model.atlasFocus = nil }
         }
     }
 }
 
-/// Lon/lat to view points, with zoom about a focus (clamped so the map always fills its frame).
+/// Lon/lat to view points on the map rect (equirectangular, no zoom).
 struct AtlasProjection {
     var rect: CGRect
-    var zoom: CGFloat
-    var focusLon: Double
-    var focusLat: Double
-
-    private var base: (CGFloat, CGFloat) {
-        let latSpan = WorldDots.latTop - WorldDots.latBottom
-        return (rect.width / 360, rect.height / CGFloat(latSpan))
-    }
-
-    func unzoomed(lon: Double, lat: Double) -> CGPoint {
-        let (sx, sy) = base
-        return CGPoint(x: rect.minX + CGFloat(lon + 180) * sx, y: rect.minY + CGFloat(WorldDots.latTop - lat) * sy)
-    }
-
-    /// The point of the focus after clamping, so the zoomed map never shows past its edges.
-    private var center: CGPoint {
-        let f = unzoomed(lon: focusLon, lat: focusLat)
-        guard zoom > 1 else { return CGPoint(x: rect.midX, y: rect.midY) }
-        let halfW = rect.width / 2 / zoom, halfH = rect.height / 2 / zoom
-        return CGPoint(x: min(max(f.x, rect.minX + halfW), rect.maxX - halfW),
-                       y: min(max(f.y, rect.minY + halfH), rect.maxY - halfH))
-    }
 
     func point(lon: Double, lat: Double) -> CGPoint {
-        let p = unzoomed(lon: lon, lat: lat)
-        let c = zoom > 1 ? center : CGPoint(x: rect.midX, y: rect.midY)
-        // Interpolate the centre as zoom grows from 1, so zooming in is smooth.
-        let t = min(1, max(0, (zoom - 1) / 1.4))
-        let cx = rect.midX + (c.x - rect.midX) * t
-        let cy = rect.midY + (c.y - rect.midY) * t
-        return CGPoint(x: rect.midX + (p.x - cx) * zoom, y: rect.midY + (p.y - cy) * zoom)
+        let latSpan = WorldDots.latTop - WorldDots.latBottom
+        return CGPoint(x: rect.minX + CGFloat(lon + 180) * rect.width / 360,
+                       y: rect.minY + CGFloat(WorldDots.latTop - lat) * rect.height / CGFloat(latSpan))
     }
 }
 
-/// The map itself, redrawn every animation frame (zoom, focus and time emphasis are animatable).
-struct AtlasCanvas: View, Animatable {
-    var world: [(Double, Double)]
-    var peaks: [CatalogEntry]
+/// What the markers show: the chosen time, the chosen peak and the inspected one.
+struct MarkerState: Equatable {
     var minutes: Int
-    var fromMinutes: Int
     var selected: String
     var focused: String?
-    var hovered: String?
-    var mapRect: CGRect
-    var zoom: CGFloat
-    var focusLon: Double
-    var focusLat: Double
-    var emphasis: Double
-    var emphasisTarget: Int
 
-    var animatableData: AnimatablePair<AnimatablePair<CGFloat, Double>, AnimatablePair<Double, Double>> {
-        get { AnimatablePair(AnimatablePair(zoom, focusLon), AnimatablePair(focusLat, emphasis)) }
-        set {
-            zoom = newValue.first.first
-            focusLon = newValue.first.second
-            focusLat = newValue.second.first
-            emphasis = newValue.second.second
-        }
+    /// Marker half-size, fill and outline for a peak.
+    func style(_ l: AtlasLabel) -> (size: CGFloat, fill: RGB, outline: Double, ring: Double) {
+        let fits = l.minutes == minutes
+        if l.id == selected && fits { return (8.5, Self.accent, 0, 0) }
+        if l.id == focused { return (7.5, Self.accent, 0, 1) }
+        if fits { return (6, Self.ink, 0, 0) }
+        return (3.8, Self.panel, 1, 0)
     }
 
-    struct Layout {
-        var peaks: [MapPeak]
-        var labels: [String: LabelPlacement]
-    }
+    static let accent = RGB(0xFF6B3D)
+    static let ink = RGB(0x2B2F3A)
+    static let panel = RGB(0xF8F4EA)
+}
 
-    /// Marker size for a peak: chosen > fits the time > other.
-    static func markerSize(_ e: CatalogEntry, minutes: Int, selected: String, focused: String?) -> CGFloat {
-        if e.id == selected && e.minutes == minutes { return 9 }
-        if e.id == focused { return 8 }
-        return e.minutes == minutes ? 6.5 : 3.6
-    }
+/// Graticule and land dots: one cached path, redrawn only when the map size changes.
+nonisolated struct AtlasLandLayer: View, Equatable {
+    var path: Path
+    var rect: CGRect
+    var dots: Int
 
-    static func layout(peaks: [CatalogEntry], minutes: Int, selected: String, focused: String?, proj: AtlasProjection,
-                       emphasisT: Double, fromMinutes: Int) -> Layout {
-        var list: [MapPeak] = []
-        let bounds = proj.rect
-        for e in peaks {
-            let p = proj.point(lon: e.lon, lat: e.lat)
-            guard bounds.insetBy(dx: 2, dy: 2).contains(p) else { continue }
-            let to = markerSize(e, minutes: minutes, selected: selected, focused: focused)
-            let from = markerSize(e, minutes: fromMinutes, selected: selected, focused: focused)
-            let size = from + (to - from) * CGFloat(emphasisT)
-            let fits = e.minutes == minutes
-            let isSel = e.id == selected && fits
-            let isFocus = e.id == focused
-            let name = PeakFacts.shortName(e.name)
-            let label = (isSel || isFocus) ? "\(name) · \(SummitFormat.elevation(e.elevation)) m" : name
-            let priority = isFocus ? 0 : (isSel ? 1 : (fits ? 2 : 3))
-            let font: CGFloat = (isSel || isFocus) ? 13 : (fits ? 12 : 10)
-            list.append(MapPeak(id: e.id, point: p, label: label, marker: size, fontSize: font,
-                                bold: fits || isFocus, priority: priority))
-        }
-        // Keep labels clear of the "Whole world" button while zoomed.
-        let button = CGRect(x: bounds.maxX - 150, y: bounds.minY, width: 150, height: 52)
-        return Layout(peaks: list, labels: AtlasLabelLayout.place(list, in: bounds, avoiding: proj.zoom > 1.01 ? [button] : []))
-    }
+    static func == (a: Self, b: Self) -> Bool { a.rect == b.rect && a.dots == b.dots }
 
     var body: some View {
         Canvas(rendersAsynchronously: false) { ctx, _ in
-            let proj = AtlasProjection(rect: mapRect, zoom: zoom, focusLon: focusLon, focusLat: focusLat)
-            let t = min(1, max(0, 1 - (Double(emphasisTarget) - emphasis)))
-            ctx.clip(to: Path(roundedRect: mapRect.insetBy(dx: -2, dy: -2), cornerRadius: 6))
-
-            // Graticule every 30 degrees.
+            let proj = AtlasProjection(rect: rect)
             var grat = Path()
             for lon in stride(from: -150.0, through: 150, by: 30) {
                 grat.move(to: proj.point(lon: lon, lat: WorldDots.latTop))
@@ -251,68 +161,127 @@ struct AtlasCanvas: View, Animatable {
                 grat.move(to: proj.point(lon: -180, lat: lat))
                 grat.addLine(to: proj.point(lon: 180, lat: lat))
             }
-            ctx.stroke(grat, with: .color(Palette.graticule), lineWidth: 1)
+            ctx.stroke(grat, with: .color(Color(hex: 0xE2D9C4)), lineWidth: 1)
+            ctx.fill(path, with: .color(Color(hex: 0xD6CBB3)))
+        }
+        .allowsHitTesting(false)
+    }
+}
 
-            // Land dots.
-            let a = proj.point(lon: 0, lat: 0), b = proj.point(lon: 2, lat: 0)
-            let cell = max(1.2, (b.x - a.x) * (zoom > 1.5 ? 0.62 : 0.72))
-            var land = Path()
-            for (lon, lat) in world {
-                let p = proj.point(lon: lon, lat: lat)
-                guard mapRect.insetBy(dx: -cell, dy: -cell).contains(p) else { continue }
-                land.addRect(CGRect(x: p.x - cell / 2, y: p.y - cell / 2, width: cell, height: cell))
-            }
-            ctx.fill(land, with: .color(Palette.land))
+/// Leader lines and peak markers. Only `emphasis` animates: each marker eases
+/// from its old size and colour to its new ones.
+struct AtlasMarkers: View, Animatable {
+    var labels: [AtlasLabel]
+    var from: MarkerState
+    var to: MarkerState
+    var hovered: String?
+    var emphasis: Double
+    var target: Int
+    var rect: CGRect
 
-            let lay = Self.layout(peaks: peaks, minutes: minutes, selected: selected, focused: focused, proj: proj,
-                                  emphasisT: t, fromMinutes: fromMinutes)
-            let byID = Dictionary(uniqueKeysWithValues: peaks.map { ($0.id, $0) })
+    var animatableData: Double {
+        get { emphasis }
+        set { emphasis = newValue }
+    }
 
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { ctx, _ in
+            let t = CGFloat(min(1, max(0, 1 - (Double(target) - emphasis))))
             // Leader lines under everything else.
-            for p in lay.peaks {
-                guard let l = lay.labels[p.id], l.leader else { continue }
-                var line = Path()
-                line.move(to: CGPoint(x: p.point.x, y: p.point.y - p.marker * 0.2))
-                line.addLine(to: l.anchor)
-                ctx.stroke(line, with: .color(Palette.ink2.opacity(0.6)), lineWidth: 0.9)
+            var leaders = Path()
+            for l in labels where l.leader {
+                leaders.move(to: CGPoint(x: l.point.x, y: l.point.y - 2))
+                leaders.addLine(to: l.anchor)
             }
+            ctx.stroke(leaders, with: .color(Palette.ink2.opacity(0.5)), lineWidth: 0.9)
 
-            // Markers: others first, the chosen one on top.
-            for p in lay.peaks.sorted(by: { $0.priority > $1.priority }) {
-                guard let e = byID[p.id] else { continue }
-                let fits = e.minutes == minutes
-                let isSel = e.id == selected && fits
-                let s = p.marker
+            let styled = labels.map { l -> (AtlasLabel, CGFloat, RGB, Double, Double) in
+                let a = from.style(l), b = to.style(l)
+                return (l, a.size + (b.size - a.size) * t, a.fill.mixed(b.fill, Double(t)),
+                        a.outline + (b.outline - a.outline) * Double(t), a.ring + (b.ring - a.ring) * Double(t))
+            }
+            // Small markers first, the chosen one on top.
+            for (l, s, fill, outline, ring) in styled.sorted(by: { $0.1 < $1.1 }) {
+                let c = l.point
                 var tri = Path()
-                tri.move(to: CGPoint(x: p.point.x - s, y: p.point.y + s * 0.7))
-                tri.addLine(to: CGPoint(x: p.point.x, y: p.point.y - s))
-                tri.addLine(to: CGPoint(x: p.point.x + s, y: p.point.y + s * 0.7))
+                tri.move(to: CGPoint(x: c.x - s, y: c.y + s * 0.7))
+                tri.addLine(to: CGPoint(x: c.x, y: c.y - s))
+                tri.addLine(to: CGPoint(x: c.x + s, y: c.y + s * 0.7))
                 tri.closeSubpath()
-                if isSel || e.id == focused {
-                    ctx.fill(tri, with: .color(Palette.accent))
-                } else if fits {
-                    ctx.fill(tri, with: .color(Palette.ink2))
-                } else {
-                    ctx.fill(tri, with: .color(Palette.panel))
-                    ctx.stroke(tri, with: .color(Palette.ink2.opacity(0.75)), lineWidth: 0.9)
+                ctx.fill(tri, with: .color(fill.color))
+                if outline > 0.01 {
+                    ctx.stroke(tri, with: .color(Palette.ink2.opacity(0.75 * outline)), lineWidth: 0.9)
                 }
-            }
-
-            // Labels.
-            for p in lay.peaks {
-                guard let l = lay.labels[p.id], let e = byID[p.id] else { continue }
-                let fits = e.minutes == minutes
-                let strong = (e.id == selected && fits) || e.id == focused || e.id == hovered
-                let color = strong ? Palette.ink : (fits ? Palette.ink2 : Palette.muted)
-                if strong {
-                    ctx.fill(Path(roundedRect: l.rect.insetBy(dx: -4, dy: -1), cornerRadius: 4), with: .color(Palette.panel.opacity(0.92)))
+                if ring > 0.01 {
+                    let r = s + 6
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r * 0.82, width: r * 2, height: r * 2)),
+                               with: .color(Palette.accent.opacity(0.85 * ring)), lineWidth: 1.4)
                 }
-                let text = Text(p.label)
-                    .font(Typo.body(p.fontSize, p.bold ? .semibold : .medium))
-                    .foregroundStyle(color)
-                ctx.draw(text, at: CGPoint(x: l.rect.minX + 2, y: l.rect.midY), anchor: .leading)
+                if l.id == hovered {
+                    let r = s + 4
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r * 0.82, width: r * 2, height: r * 2)),
+                               with: .color(Palette.ink2.opacity(0.35)), lineWidth: 1)
+                }
             }
         }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Peak names at their fixed spots. Fitting the chosen time makes a label ink and
+/// semibold; the chosen, inspected or hovered peak gets a paper chip. Nothing moves.
+struct AtlasLabels: View {
+    var labels: [AtlasLabel]
+    var state: MarkerState
+    var hovered: String?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(labels) { l in
+                let fits = l.minutes == state.minutes
+                let chosen = (l.id == state.selected && fits) || l.id == state.focused
+                let strong = chosen || l.id == hovered
+                Text(l.label)
+                    .font(Typo.body(AtlasLayoutCache.fontSize, fits || chosen ? .semibold : .medium))
+                    .foregroundStyle(strong ? Palette.ink : (fits ? Palette.ink2 : Palette.muted))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.leading, 2)
+                    .frame(width: l.rect.width, height: l.rect.height, alignment: .leading)
+                    .background {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Palette.panel.opacity(strong ? 0.95 : 0))
+                            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .strokeBorder(Palette.accent.opacity(chosen ? 0.7 : 0), lineWidth: 1))
+                            .padding(.horizontal, -4)
+                            .padding(.vertical, -1)
+                    }
+                    .atlasDebugFrame(l.id)
+                    .position(x: l.rect.midX, y: l.rect.midY)
+                    .animation(Motion.quick, value: strong)
+                    .animation(Motion.standard, value: fits)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+#if DEBUG
+/// Snapshot support: the frames the labels were actually laid out at.
+enum AtlasDebug {
+    static var frames: [String: CGRect] = [:]
+}
+#endif
+
+extension View {
+    /// Debug builds record each label's laid-out frame (snapshot mode compares
+    /// them across chosen times); release builds do nothing.
+    @ViewBuilder func atlasDebugFrame(_ id: String) -> some View {
+        #if DEBUG
+        onGeometryChange(for: CGRect.self) { $0.frame(in: .named(AtlasView.space)) } action: { AtlasDebug.frames[id] = $0 }
+        #else
+        self
+        #endif
     }
 }
 
@@ -383,11 +352,15 @@ struct TimeScale: View {
     }
 }
 
-/// The route panel: the chosen (or inspected) peak with its scene and facts.
+/// The route panel: the chosen (or inspected) peak with its scene card and facts.
+/// The scene card opens the poster (a large postcard of the art).
 struct RoutePanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var zoomOut: () -> Void
+    @Environment(\.posterNamespace) private var posterNS
+    @State private var cardHover = false
+
+    static let card = CGSize(width: 236, height: 176)
 
     var body: some View {
         @Bindable var model = model
@@ -395,17 +368,38 @@ struct RoutePanel: View {
         let m = model.mountain(id)
         HStack(alignment: .top, spacing: 18) {
             ZStack {
-                if let m {
-                    SceneHost(mountain: m, progress: 0.97)
-                        .id(m.id)
-                        .transition(.opacity)
+                if let m, model.poster != m.id {
+                    Button {
+                        withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.42))) { model.poster = m.id }
+                    } label: {
+                        ScaledScene(renderSize: Self.card, scene: SceneHost(mountain: m, progress: 0, look: model.look))
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(alignment: .bottomTrailing) {
+                                Label("Poster", systemImage: "arrow.up.left.and.arrow.down.right")
+                                    .font(Typo.body(11.5, .semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 9)
+                                    .frame(height: 24)
+                                    .background(Capsule().fill(Palette.glass))
+                                    .padding(8)
+                                    .opacity(cardHover ? 1 : 0)
+                                    .scaleEffect(cardHover ? 1 : 0.92, anchor: .bottomTrailing)
+                            }
+                            .scaleEffect(cardHover ? 1.015 : 1)
+                    }
+                    .buttonStyle(PressableStyle())
+                    .onHover { h in withAnimation(Motion.quick) { cardHover = h } }
+                    .help("Open the poster")
+                    .accessibilityLabel("Open the poster of \(m.name)")
+                    .posterMatch(m.id, in: posterNS)
+                    .id(m.id)
+                    .transition(.opacity)
                 }
             }
-            .frame(width: 236, height: 176)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .frame(width: Self.card.width, height: Self.card.height)
 
             if let m {
-                let f = PeakFacts(mountain: m)
+                let f = PeakFacts(mountain: m, look: model.look)
                 let fits = m.minutes == model.plan.minutes
                 VStack(alignment: .leading, spacing: 0) {
                     Text(m.name)
@@ -484,5 +478,6 @@ struct RoutePanel: View {
 
     private func rowValue(_ s: String) -> some View {
         Text(s).font(Typo.body(12.5, .semibold)).monospacedDigit().foregroundStyle(Palette.ink).gridColumnAlignment(.trailing)
+            .contentTransition(.numericText())
     }
 }

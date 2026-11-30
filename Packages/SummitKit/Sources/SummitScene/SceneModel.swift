@@ -43,6 +43,10 @@ public struct SceneModel: Sendable {
     public var size: CGSize
     /// The visible part of the frame.
     public var viewport: CGRect
+    /// Where the summit sits across the view (0...1) when the frame is wider than the view; nil = centred.
+    public var focusX: Double?
+    /// True when the scene was drawn from a hand-made composition (`data/scenes/<id>.json`).
+    public var composed: Bool
     public var seed: UInt32
     /// In-game hour and progress the scene was built for.
     public var hour: Double
@@ -157,8 +161,38 @@ public struct DepthItem: Sendable {
         case tower(TowerBlock)
         case fence(FenceSpec)
         case track([CGPoint])
+        /// One depth layer of a distant city skyline (composition `skyline`).
+        case skyline(SkylineLayer)
     }
 }
+
+/// One depth layer of a city seen across water or a plain: irregular stepped buildings,
+/// hazed by distance, with sparse lit windows at night (never uniform stripes).
+public struct SkylineLayer: Sendable {
+    /// 0 = farthest layer.
+    public var index: Int
+    public var buildings: [SkylineBuilding]
+    /// Haze toward the horizon colour, 0...1.
+    public var haze: Double
+}
+
+public struct SkylineBuilding: Sendable {
+    /// The silhouette (closed polygon, base on the ground line), masts and roof boxes included.
+    public var outline: [CGPoint]
+    /// The side away from the light (clipped to the outline by the theme).
+    public var shade: [CGPoint]
+    /// A thin sunlit edge along the roof line toward the light (clipped to the outline).
+    public var lit: [CGPoint]
+    /// Palette key of the facade (`wall.cream`, `wall.concrete`, `glass`...).
+    public var tone: String
+    /// A small colour shift, -1...1.
+    public var variation: Double
+    /// Lit windows at night (frame units), sparse and irregular.
+    public var windows: [CGRect]
+    /// Up to a few warm neon or crown lights at night (landmark tops).
+    public var crown: [CGRect]
+}
+
 
 /// A filled piece of ground: a polygon whose top edge is the terrain line.
 public struct GroundShape: Sendable {
@@ -174,6 +208,11 @@ public struct GroundShape: Sendable {
     public var surface: Int
     /// Also mirrored in the lake (a far-shore forest).
     public var reflect: Bool = false
+    /// A theme ink (`ground1`, `road`, `field2`, `leaf.mapleRed`) used instead of ``material``;
+    /// composed grounds keep their colour (no automatic darkening of the nearest band).
+    public var ink: String? = nil
+    /// Mix toward another ink by an amount (`["haze", 0.45]`): far bands fade into the air.
+    public var inkMix: (String, Double)? = nil
 }
 
 /// Hand-drawn field patches on a plain (board style).
@@ -334,6 +373,8 @@ public struct WaterModel: Sendable {
     public var glitter: [GlitterBar]
     /// True when the glitter is moonlight.
     public var moonlit: Bool
+    /// City lights mirrored in the water at night (short warm dashes under a skyline).
+    public var lights: [GlitterBar] = []
 }
 
 public struct GlitterBar: Sendable {

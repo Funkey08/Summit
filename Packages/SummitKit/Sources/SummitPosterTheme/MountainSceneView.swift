@@ -47,7 +47,7 @@ final class RendererHolder {
     private var key = ""
 
     func renderer(scene: SceneModel, assets: AssetLibrary, showsTrail: Bool) -> PosterRenderer {
-        let k = "\(scene.mountainID)|\(scene.hour)|\(scene.progress)|\(scene.seed)|\(scene.season.rawValue)|\(scene.size.width)x\(scene.size.height)|\(showsTrail)"
+        let k = "\(scene.mountainID)|\(scene.hour)|\(scene.progress)|\(scene.seed)|\(scene.season.rawValue)|\(scene.size.width)x\(scene.size.height)|\(scene.viewport.debugDescription)|\(showsTrail)"
         if let current, k == key { return current }
         let r = PosterRenderer(scene: scene, assets: assets, showsTrail: showsTrail)
         if current?.scene.mountainID != scene.mountainID || current?.scene.hour != scene.hour { cache.invalidate() }
@@ -67,10 +67,12 @@ public struct ClimbSceneView: View {
     public let now: Date
     public let season: Season?
     public var showsTrail: Bool
+    /// Where the summit sits across the view (0...1); nil = centred.
+    public var focusX: CGFloat?
     @State private var builder = SceneMemo()
 
     public init(library: MountainLibrary, assets: AssetLibrary, mountainID: String, progress: Double, now: Date = Date(),
-                season: Season? = nil, showsTrail: Bool = true) {
+                season: Season? = nil, showsTrail: Bool = true, focusX: CGFloat? = nil) {
         self.library = library
         self.assets = assets
         self.mountainID = mountainID
@@ -78,11 +80,13 @@ public struct ClimbSceneView: View {
         self.now = now
         self.season = season
         self.showsTrail = showsTrail
+        self.focusX = focusX
     }
 
     public var body: some View {
         GeometryReader { geo in
-            if let scene = builder.scene(library: library, assets: assets, id: mountainID, progress: progress, season: season, size: geo.size) {
+            if let scene = builder.scene(library: library, assets: assets, id: mountainID, progress: progress, season: season, size: geo.size,
+                                         focusX: focusX) {
                 MountainSceneView(scene: scene, assets: assets, animated: true, showsTrail: showsTrail, start: now)
             } else {
                 Color(red: 0.62, green: 0.78, blue: 0.85)
@@ -98,14 +102,15 @@ final class SceneMemo {
     private var cached: SceneModel?
     private var mountain: Mountain?
 
-    func scene(library: MountainLibrary, assets: AssetLibrary, id: String, progress: Double, season: Season?, size: CGSize) -> SceneModel? {
+    func scene(library: MountainLibrary, assets: AssetLibrary, id: String, progress: Double, season: Season?, size: CGSize,
+               focusX: CGFloat? = nil) -> SceneModel? {
         guard size.width > 1, size.height > 1 else { return cached }
         if mountain?.id != id { mountain = try? library.mountainWithLandscape(id: id) }
         guard let m = mountain else { return nil }
         let hour = m.trail.hour(at: progress)
-        let k = "\(id)|\(Int((hour * 20).rounded()))|\(Int((progress * 2000).rounded()))|\(season?.rawValue ?? "-")|\(Int(size.width))x\(Int(size.height))"
+        let k = "\(id)|\(Int((hour * 20).rounded()))|\(Int((progress * 2000).rounded()))|\(season?.rawValue ?? "-")|\(Int(size.width))x\(Int(size.height))|\(focusX.map { "\($0)" } ?? "-")"
         if k == key, let cached { return cached }
-        let s = SceneBuilder(assets: assets).build(mountain: m, progress: progress, hour: hour, season: season, size: size)
+        let s = SceneBuilder(assets: assets).build(mountain: m, progress: progress, hour: hour, season: season, size: size, focusX: focusX)
         key = k
         cached = s
         return s
@@ -120,22 +125,25 @@ public struct MountainSceneThumbnail: View {
     public let progress: Double
     public let hour: Double?
     public let season: Season?
+    public var focusX: CGFloat?
     @State private var memo = ThumbnailMemo()
 
-    public init(library: MountainLibrary, assets: AssetLibrary, mountainID: String, progress: Double = 0.4, hour: Double? = nil, season: Season? = nil) {
+    public init(library: MountainLibrary, assets: AssetLibrary, mountainID: String, progress: Double = 0.4, hour: Double? = nil, season: Season? = nil,
+                focusX: CGFloat? = nil) {
         self.library = library
         self.assets = assets
         self.mountainID = mountainID
         self.progress = progress
         self.hour = hour
         self.season = season
+        self.focusX = focusX
     }
 
     public var body: some View {
         GeometryReader { geo in
             Canvas(opaque: true) { ctx, size in
                 guard let img = memo.image(library: library, assets: assets, id: mountainID, progress: progress, hour: hour,
-                                           season: season, size: size, scale: 2) else { return }
+                                           season: season, size: size, scale: 2, focusX: focusX) else { return }
                 ctx.draw(Image(decorative: img, scale: 2), in: CGRect(origin: .zero, size: size))
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -147,12 +155,13 @@ final class ThumbnailMemo {
     private var key = ""
     private var img: CGImage?
 
-    func image(library: MountainLibrary, assets: AssetLibrary, id: String, progress: Double, hour: Double?, season: Season?, size: CGSize, scale: CGFloat) -> CGImage? {
-        let k = "\(id)|\(progress)|\(hour ?? -1)|\(season?.rawValue ?? "-")|\(Int(size.width))x\(Int(size.height))"
+    func image(library: MountainLibrary, assets: AssetLibrary, id: String, progress: Double, hour: Double?, season: Season?, size: CGSize, scale: CGFloat,
+               focusX: CGFloat? = nil) -> CGImage? {
+        let k = "\(id)|\(progress)|\(hour ?? -1)|\(season?.rawValue ?? "-")|\(Int(size.width))x\(Int(size.height))|\(focusX.map { "\($0)" } ?? "-")"
         if k == key { return img }
         key = k
         img = PosterRenderer.thumbnail(library: library, assets: assets, mountainID: id, progress: progress, hour: hour, season: season,
-                                       pixelSize: CGSize(width: size.width * scale, height: size.height * scale))
+                                       pixelSize: CGSize(width: size.width * scale, height: size.height * scale), focusX: focusX)
         return img
     }
 }
@@ -160,9 +169,9 @@ final class ThumbnailMemo {
 extension PosterRenderer {
     /// A still image of a peak (for maps and postcards); nil when the peak cannot be loaded.
     public static func thumbnail(library: MountainLibrary, assets: AssetLibrary, mountainID: String, progress: Double = 0.4, hour: Double? = nil,
-                                 season: Season? = nil, pixelSize: CGSize, showsTrail: Bool = false) -> CGImage? {
+                                 season: Season? = nil, pixelSize: CGSize, showsTrail: Bool = false, focusX: CGFloat? = nil) -> CGImage? {
         guard let m = try? library.mountainWithLandscape(id: mountainID) else { return nil }
-        let scene = SceneBuilder(assets: assets).build(mountain: m, progress: progress, hour: hour, season: season, size: pixelSize)
+        let scene = SceneBuilder(assets: assets).build(mountain: m, progress: progress, hour: hour, season: season, size: pixelSize, focusX: focusX)
         return PosterRenderer(scene: scene, assets: assets, showsTrail: showsTrail).image(pixelSize: pixelSize)
     }
 }

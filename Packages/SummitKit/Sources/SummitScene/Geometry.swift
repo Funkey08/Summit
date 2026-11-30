@@ -170,8 +170,10 @@ enum MountainShapes {
             var x = px
             var y = py + 20
             while y < bottom + 30 {
-                // the shadow edge leans away from the light (15-25 degrees), like a real ridge line, never a plumb line
-                x += Double(away) * (5.5 + r.next() * 4) * max(0.75, min(1.2, depth / 420)) + (r.next() - 0.5) * 5
+                // the shadow edge follows a ridge that leaves the summit steeply and bends outward as it
+                // descends (about 10 degrees off vertical at the top, 25 below): never a plumb line
+                let t = min(1, (y - py) / depth)
+                x += Double(away) * (3.5 + r.next() * 3.5) * max(0.6, min(1.1, depth / 420)) * (0.7 + 0.8 * t) + (r.next() - 0.5) * 4
                 spine.append(CGPoint(x: x, y: y))
                 y += 22
             }
@@ -191,37 +193,44 @@ enum MountainShapes {
         return out
     }
 
-    /// Snow from a snowline fraction (summit to `base`): an irregular lower edge with
-    /// streaks down the gullies, never a band of constant depth.
-    static func snowCap(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32) -> [[CGPoint]] {
+    /// Snow from a snowline fraction (summit to `base`): a calm, irregular lower edge (two slow
+    /// sines, as the assets-v1 board) with a few gully streaks of different widths and lengths,
+    /// rounded at the tip. Never teeth: no depth-scaled wander, no comb of evenly spaced streaks.
+    /// - Parameters:
+    ///   - streaks: number of gullies (the board's 5); they are spread over the snow-covered columns.
+    ///   - wander: amplitude of the slow sine of the edge (the board's 12 frame units).
+    static func snowCap(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
+                        streaks streakCount: Int? = nil, wander: Double = 12, streakLength: Double = 1) -> [[CGPoint]] {
         guard fraction > 0 else { return [] }
         var r = SceneRNG(seed)
         let line = summitY + fraction * (base - summitY)
         let ph = [r.next() * 6, r.next() * 6]
         var streaks: [(j: Double, w: Double, len: Double)] = []
-        let lenScale = min(fraction, 0.32) / 0.25
-        // gullies only where there is snow to streak: spread along the snow-covered part of the ridge
-        let snowy = ridge.indices.filter { ridge[$0] < line - 8 }
-        if let lo = snowy.first, let hi = snowy.last {
-            let n = max(4, min(9, (hi - lo) / 14))
-            for k in 0..<n {
-                let j = Double(lo) + (Double(hi - lo)) * (Double(k) + 0.2 + 0.6 * r.next()) / Double(n)
-                streaks.append((j, 2 + r.next() * 4.5, (14 + r.next() * 52) * lenScale))
+        let lenScale = min(fraction, 0.34) / 0.25 * streakLength
+        // gullies where there is snow to streak, at uneven spacing
+        let snowy = ridge.indices.filter { ridge[$0] < line - 6 }
+        // about one gully per 40 snow-covered columns (the board's five spread over the whole ridge land 1-3 on a cap)
+        let count = streakCount ?? max(2, min(5, Int((Double(snowy.count) / 55).rounded())))
+        if let lo = snowy.first, let hi = snowy.last, count > 0 {
+            for k in 0..<count {
+                let j = Double(lo) + Double(hi - lo) * (Double(k) + 0.12 + 0.76 * r.next()) / Double(count)
+                // one long gully, the others shorter: never a comb of equal teeth. A gully is at most
+                // ~40% of the cap's own depth there, so on a narrow spire it stays a notch, never a drip.
+                let jc = max(0, min(ridge.count - 1, Int(j.rounded())))
+                let depth = max(0, line - ridge[jc])
+                let long = r.next()
+                let len = min((10 + long * long * 60) * lenScale, 6 + 0.4 * depth)
+                streaks.append((j, 3 + r.next() * 5, len))
             }
         }
-        let bays = Noise1D(seed: seed &+ 911)
         var edge: [Double] = []
         for j in 0..<ridge.count {
             let jd = Double(j)
-            // where the cap is deep (a broad massif) its edge wanders more, so it never reads as a band
-            let depth = max(0, line - ridge[j])
-            let amp = 12 + 0.22 * depth
-            var e = line + amp * (0.6 * sin(jd / 23 + ph[0]) + 0.3 * sin(jd / 7.7 + ph[1])) + 4.5 * sin(jd / 3.3 + ph[1] * 2)
-            e += 0.5 * depth * (bays(jd / 34) - 0.5) * 2
-            // gullies: streaks that taper to a point
+            var e = line + wander * sin(jd / 23 + ph[0]) + 5 * sin(jd / 7.7 + ph[1])
             for st in streaks {
+                // tapered like a gully (a narrow wedge), not a rounded drip
                 let u = abs(jd - st.j) / st.w
-                if u < 1 { e += st.len * pow(1 - u, 1.6) }
+                if u < 1 { e += st.len * pow(1 - u, 1.7) }
             }
             edge.append(e)
         }

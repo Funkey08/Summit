@@ -87,7 +87,12 @@ APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/Summit-*/Build/Products/Debug/
 open "$APP"                                   # or Xcode: Summit scheme, My Mac, Cmd-R
 
 # render every screen to PNGs at 1280x820 and quit (Debug builds; in-memory sample data,
-# no blocking, no window). SUMMIT_SNAPSHOT_ONLY=01,04 limits it to some screens.
+# no blocking, no window). SUMMIT_SNAPSHOT_ONLY=01,04 limits it to some screens (prefix match).
+# 16-18 Expedition set-off time/season, 19/20 Atlas at 45 and 90 min (writes
+# atlas-label-check.txt: label frames must not move), 21 poster, 22/23 Sketch postcard + notebook,
+# 24-26 climb/summit/permit in a chosen look, 27-29 live changes in one view (sketch village toggle,
+# look crossfade, Atlas time change -> atlas-label-check-live.txt). It also prints and writes
+# persistence-check.txt (look keys survive a JSON round trip) and scene build timings.
 "$APP/Contents/MacOS/Summit" --snapshot ~/.hermes/cache/scratch/summit-snapshots
 ```
 
@@ -205,8 +210,37 @@ visual work.
   (`Blocklist.mergeDuringClimb`), rule switches show a lock, and growth is sent
   to the blockers (`blocklistDidGrow`).
 - **Durations:** 6 categories (`Durations.all`). Clicking a peak never changes
-  the time: in the Atlas a peak of another length is only inspected (zoom +
-  route panel) and the panel offers "Choose N min" as an explicit action.
+  the time: in the Atlas a peak of another length is only inspected (route
+  panel; the map never zooms) and the panel offers "Choose N min" as an explicit action.
+- **Look: set-off time and season** (`Shared/Scene/SceneLook.swift`). `TimeOfDay`
+  (Real schedule, Dawn, Morning, Afternoon, Evening, Night; set-off hours from the
+  sun at the peak's latitude and date) shifts EVERY trail-clock keyframe by one
+  offset (`SceneLook.hourShift`), so the climb keeps its length; the season is drawn
+  only where `SeasonRule.applies` (|lat| 23.5-66 and biome not glacier/polar/desert;
+  sketches always). The plan stores it (`plan.look`), the permit copies it, the
+  running climb and each log entry keep it, and the logbook notes it. In the shared
+  JSON shapes it only adds two optional keys, `timeOfDay` and `season`, inside the
+  `session` object, each `logbook` entry and each saved sketch (`WithLook` /
+  `LookFields` in Persistence; JSONEncoder lets two encoders write one object).
+- **SceneHost** takes `hourShift`/`season` (or `look:`). Its memo keys on a hash of the
+  whole `Mountain` (so every sketch toggle, the village included, rebuilds at once)
+  plus the look; a change of content or look crossfades (old scene under, new one
+  fading in, driven by a paused-when-idle TimelineView). Hiker progress never fades.
+- **Atlas:** labels are placed once per map size for all peaks (`AtlasLayoutCache`,
+  highest peaks first) and never move; a time or selection change only animates
+  marker size and colour (`AtlasMarkers`, one animatable value). Land dots are one
+  cached path in an `Equatable` layer; labels are plain text views at fixed spots.
+  Clicking a peak or label selects/inspects it without zooming. The route panel's
+  scene card opens the poster (`Atlas/PosterView.swift`, `model.poster`): a large
+  `Postcard` over everything, the art growing out of the card by matched geometry
+  on a `ScaledScene` (rendered once at the final size, only scaled), with the
+  look controls; click, close button or Esc puts it away.
+- **Sketch:** the preview is a `Postcard` (paper mat, travel-poster title, caption,
+  stamp and postmark) on the kraft desk; Surprise me sits with the season choice
+  (Any/Spring/Summer/Autumn/Winter; with a season chosen only suitable landscapes
+  are drawn, with Any a fitting season is drawn) on a paper strip under it. The
+  form is a ruled `NotebookPage`: `RuledColumn` puts every row on whole rules
+  (30 pt), so labels and pills sit on the lines.
 - **Placeholders behind one file each:** scenes go through
   `Shared/Scene/SceneHost.swift` (swap in SummitScene's `ClimbSceneView` there),
   flags through `Shared/Flags/FlagView.swift` (assets/flags/<CC>.svg via
@@ -244,7 +278,15 @@ visual work.
   Transient `*.fetch` files from editors are excluded in project.yml; if a build
   copies one, regenerate.
 - SwiftUI `Shape`/`Layout` types need `nonisolated` in the app target
-  (default MainActor isolation, Swift 6).
+  (default MainActor isolation, Swift 6); so do `Equatable` views used with
+  `.equatable()` and static constants read inside `onGeometryChange` closures.
+- SummitPosterTheme's `RendererHolder` caches its renderer by peak id, hour,
+  progress, season and size only, not by scene content: a new SceneModel for the
+  same sketch id (village toggled) would draw stale. SceneHost gives the
+  `MountainSceneView` a new `.id` per content hash to force a fresh renderer.
+- Snapshot captures (`cacheDisplay`) show the end state of SwiftUI opacity
+  animations, not a mid-fade frame; check crossfades with the memo test the
+  snapshot runner prints ("crossfade: ...").
 - Snapshot mode uses `NSHostingView.cacheDisplay` in an off-screen window;
   `Slider(step:)` draws its tick marks, so round in the binding instead.
 - After a rebuild, Safari keeps running the extension it loaded at launch,

@@ -93,6 +93,87 @@ struct LabelPlacement {
     var leader: Bool
 }
 
+/// One placed peak on the map: where its marker sits and where its label goes.
+/// Computed once per map size for ALL peaks, so labels never move when the
+/// chosen time or the selection changes (only marker size and colour do).
+struct AtlasLabel: Identifiable {
+    var id: String
+    var label: String
+    var minutes: Int
+    var point: CGPoint
+    var rect: CGRect
+    var anchor: CGPoint
+    var leader: Bool
+}
+
+/// Caches the static map layout (label placement and the land-dot path) by map rect.
+final class AtlasLayoutCache {
+    /// Label type: one size and weight for every label (colour changes only).
+    static let fontSize: CGFloat = 11
+    /// Markers grow up to this half-size; labels keep clear of the largest marker.
+    static let markerRoom: CGFloat = 8.5
+
+    private var key = ""
+    private(set) var labels: [AtlasLabel] = []
+    private(set) var byID: [String: AtlasLabel] = [:]
+    private var landKey = ""
+    private var landPath = Path()
+
+    func layout(peaks: [CatalogEntry], rect: CGRect) -> [AtlasLabel] {
+        let k = "\(Int(rect.minX))|\(Int(rect.minY))|\(Int(rect.width))x\(Int(rect.height))|\(peaks.count)"
+        if k == key { return labels }
+        let proj = AtlasProjection(rect: rect)
+        // Placement order: highest peaks first, so the great summits get the nearest spots.
+        let ranked = peaks.sorted { $0.elevation > $1.elevation }
+        var list: [MapPeak] = []
+        for (i, e) in ranked.enumerated() {
+            let p = proj.point(lon: e.lon, lat: e.lat)
+            guard rect.insetBy(dx: 2, dy: 2).contains(p) else { continue }
+            list.append(MapPeak(id: e.id, point: p, label: PeakFacts.shortName(e.name), marker: Self.markerRoom,
+                                fontSize: Self.fontSize, bold: true, priority: i))
+        }
+        let placed = AtlasLabelLayout.place(list, in: rect)
+        let minutes = Dictionary(uniqueKeysWithValues: peaks.map { ($0.id, $0.minutes) })
+        labels = list.compactMap { p in
+            guard let l = placed[p.id] else { return nil }
+            return AtlasLabel(id: p.id, label: p.label, minutes: minutes[p.id] ?? 0, point: p.point, rect: l.rect,
+                              anchor: l.anchor, leader: l.leader)
+        }
+        byID = Dictionary(uniqueKeysWithValues: labels.map { ($0.id, $0) })
+        key = k
+        return labels
+    }
+
+    /// The land dots as one path (built once per map size).
+    func land(_ world: [(Double, Double)], rect: CGRect) -> Path {
+        let k = "\(rect.minX)|\(rect.minY)|\(rect.width)|\(rect.height)|\(world.count)"
+        if k == landKey { return landPath }
+        let proj = AtlasProjection(rect: rect)
+        let a = proj.point(lon: 0, lat: 0), b = proj.point(lon: 2, lat: 0)
+        let cell = max(1.2, (b.x - a.x) * 0.72)
+        var path = Path()
+        for (lon, lat) in world {
+            let p = proj.point(lon: lon, lat: lat)
+            guard rect.insetBy(dx: -cell, dy: -cell).contains(p) else { continue }
+            path.addRect(CGRect(x: p.x - cell / 2, y: p.y - cell / 2, width: cell, height: cell))
+        }
+        landPath = path
+        landKey = k
+        return path
+    }
+
+    /// The peak under a point: a marker within reach, else a label.
+    func hit(_ loc: CGPoint) -> String? {
+        var best: (String, CGFloat)?
+        for l in labels {
+            let d = hypot(l.point.x - loc.x, l.point.y - loc.y)
+            if d < 12, d < (best?.1 ?? .infinity) { best = (l.id, d) }
+        }
+        if let best { return best.0 }
+        return labels.first { $0.rect.insetBy(dx: -4, dy: -3).contains(loc) }?.id
+    }
+}
+
 /// Greedy label placement: each label tries the four spots beside its marker,
 /// then rings of spots further out (drawn with a leader line), and takes the
 /// first that stays inside the map and overlaps no placed label and no marker.

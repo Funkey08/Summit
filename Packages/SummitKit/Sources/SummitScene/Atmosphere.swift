@@ -65,6 +65,20 @@ struct CloudPlanner {
         var dayOnly = false
         var mirror = false
         var front = false
+        /// Kept at night (night clouds are fewer: only the ones marked or the first few).
+        var night: Bool? = nil
+        var scale = 1.0
+    }
+
+    /// Clouds of a composition: `[{"asset": "cloud/stratus-a", "alt": 2250, "f": 1, "x": 1010, "front": true,
+    /// "mirror": true, "day": true, "night": false, "flip": true, "scale": 0.9}]`.
+    func composed(_ list: [JSONValue]) -> [Spec] {
+        list.compactMap { c in
+            guard let fam = (c["asset"] ?? c["family"])?.string, let alt = c["alt"]?.number else { return nil }
+            return Spec(family: fam, alt: alt, f: max(0.3, c["f"]?.number ?? 1), x: ctx.xValue(c["x"], 800), flip: c["flip"]?.bool ?? false,
+                        dayOnly: c["day"]?.bool ?? false, mirror: c["mirror"]?.bool ?? false, front: c["front"]?.bool ?? false,
+                        night: c["night"]?.bool, scale: c["scale"]?.number ?? 1)
+        }
     }
 
     /// Hand-set cloud climatology for the reference views (assets-v1 board).
@@ -95,8 +109,30 @@ struct CloudPlanner {
 
     func plan() -> ([CloudInstance], [CloudInstance]) {
         let m = ctx.m
-        var specs = Self.presets(m.id) ?? generic()
-        if ctx.sky.night > 0.5 { specs.removeAll { $0.dayOnly } }
+        var specs: [Spec]
+        if let list = ctx.composition?["clouds"]?.array { specs = composed(list) } else { specs = Self.presets(m.id) ?? generic() }
+        let night = ctx.sky.night
+        if night > 0.5 {
+            // night clouds: fewer and smaller, so a moonlit belt never reads as a slab
+            specs.removeAll { $0.dayOnly || $0.night == false }
+            // one belt piece: the one marked `"night": true`, else the first
+            let markedBelt = specs.contains { $0.night == true && $0.family.contains("stratus") }
+            var kept: [Spec] = []
+            var belt = 0
+            for s in specs {
+                let isBelt = s.family.contains("stratus")
+                if isBelt {
+                    if markedBelt ? s.night != true : belt >= 1 { continue }
+                    belt += 1
+                    kept.append(s)
+                    continue
+                }
+                kept.append(s)
+            }
+            // at most three: drop unmarked heaps from the end, never the belt
+            while kept.count > 3, let i = kept.lastIndex(where: { !$0.family.contains("stratus") && $0.night != true }) { kept.remove(at: i) }
+            specs = kept
+        }
         var back: [CloudInstance] = []
         var front: [CloudInstance] = []
         var r = ctx.rng("cloud-pick")
@@ -107,9 +143,12 @@ struct CloudPlanner {
             guard let a = ctx.assets[name] else { continue }
             let perM = ctx.pxPerM / s.f
             let y = ctx.hz - (s.alt - m.view.elevation) * perM
-            let scale = perM * a.heightM / Double(a.unitHeight)
+            // night: smaller and softer (more haze toward the night air), never a heavy slab
+            let nightK = night > 0.5 ? 0.82 : 1
+            let scale = perM * a.heightM / Double(a.unitHeight) * s.scale * nightK
+            let haze = min(0.5, max(0, (s.f - 1) * 0.22)) + (night > 0.5 ? 0.38 : night > 0.2 ? 0.15 : 0)
             let inst = CloudInstance(asset: name, anchor: CGPoint(x: s.x, y: y), scale: scale, flip: s.flip,
-                                     haze: min(0.5, max(0, (s.f - 1) * 0.22)), speed: 2.2 / s.f, altitude: s.alt, distance: s.f,
+                                     haze: min(0.75, haze), speed: 2.2 / s.f, altitude: s.alt, distance: s.f,
                                      mirrored: s.mirror && ctx.wy != nil)
             if s.front { front.append(inst) } else { back.append(inst) }
         }
@@ -195,6 +234,17 @@ struct BirdPlanner {
     func plan() -> [BirdSpec] {
         let m = ctx.m
         var r = ctx.rng("birds")
+        if let list = ctx.composition?["birds"]?.array {
+            return list.compactMap { b -> BirdSpec? in
+                if b["kind"]?.string == "flock" {
+                    var fr = ctx.rng("flock:\(b["seed"]?.number ?? 3)")
+                    return flock(ctx.xValue(b["x0"] ?? b["x"], 300), b["y0"]?.number ?? b["y"]?.number ?? 600, Int(b["n"]?.number ?? 6),
+                                 b["v"]?.number ?? 34, b["spread"]?.number ?? 26, b["w"]?.number ?? 9, &fr)
+                }
+                return soar(ctx.xValue(b["cx"] ?? b["x"], 800), b["cy"]?.number ?? b["y"]?.number ?? 500, b["R"]?.number ?? 100,
+                            b["om"]?.number ?? 0.16, b["a0"]?.number ?? 0, b["w"]?.number ?? 24)
+            }
+        }
         if m.id == "fuji" {
             return [soar(1010, 560, 130, 0.16, 0.4, 26), soar(1180, 500, 80, -0.21, 2.2, 19), flock(300, 712, 6, 34, 26, 9, &r)]
         }

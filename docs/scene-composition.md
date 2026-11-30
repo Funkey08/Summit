@@ -1,0 +1,305 @@
+# Scene composition (extension/data/scenes/&lt;id&gt;.json)
+
+A **composition** is a hand-made scene for one peak: a few deliberate elements, placed by
+eye in the 1600 x 900 design frame, drawn with the designed assets in `assets/scenery/`.
+It replaces the old landscape rows (`canopy`, `town`, `city`, `scatter`...) of
+`extension/data/landscapes/<id>.json`, which were written for the old web renderer and turn
+into speckle, Lego skylines and walls of identical shapes in the asset renderer.
+
+The bar is the approved concept board, `design/concepts/assets-v1.part.js` (`kawaguchi()`,
+`moshi()`, `everest()`). The vocabulary below is that board's code, made data. The reference
+compositions are `fuji.json`, `kilimanjaro.json`, `everest.json` and `victoria-peak.json`;
+copy the one closest to your view and change it.
+
+- The app loads `data/scenes/*.json` next to the `scenery` folder (the app bundles
+  `extension/data` as `data`); `summit-scene-snap` and the tests read `extension/data/scenes`.
+- A peak **with** a composition is drawn from it only: its landscape's features are ignored
+  (the landscape's `snowline`, `near` and `reflect` still serve as defaults). A peak
+  **without** one falls back to the landscape features. Custom (sketched) mountains never
+  use compositions.
+- Ridges, the trail, the sky, sun, moon and stars come from the mountain data, never from
+  the composition. The composition adds everything else.
+
+## Coordinates and the app's crop
+
+Everything is in frame units: x 0...1600, y 0...900, y down. `summit.x/y`, `water.y` and
+`projection.horizonY` are in the mountain file. The app never shows the whole frame:
+Expedition is a 1280 x 820 window, so it shows a 1405 x 900 slice with the summit at 66 %
+across (`focusX` 0.66; the climb uses 0.64, the summit screen 0.7), and the plan card
+covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
+
+- Put the composition's interest **right of the card and around the summit**. Elements
+  under the card are never seen in Expedition (they are in the climb view, where the card is
+  smaller).
+- Place framing elements relative to the visible view, not the frame: `"x": "right-30"`,
+  `"left+40"`, `"center"`, `"summit+200"` are resolved against the actual crop.
+- Check with `summit-scene-snap --compare --card` (below), never only at 1600 x 900.
+
+## File
+
+```json
+{
+  "note": "Which view this is and what is really there (the author's reference).",
+  "mountain": { ... },
+  "water": { ... },
+  "species": { "name": table, ... },
+  "clouds": [ ... ],
+  "birds": [ ... ],
+  "elements": [ ... ]
+}
+```
+
+### `mountain` (all optional)
+
+| key | meaning | default |
+|---|---|---|
+| `snow.line` | snow cap depth as a fraction from the summit to the water (or the frame bottom) | landscape `snowline`, else 0.3 for a snowy peak |
+| `snow.streaks` | number of gully streaks (one long, the rest shorter) | 1 per 40 snowy columns, 2-6 |
+| `snow.wander` | amplitude of the slow edge wave | 12 |
+| `snow.streakLength` | streak length factor | 1 |
+| `snow.seed` | varies the edge | 41 |
+| `faceProminence` | min prominence for a shaded face on the hero | 40 |
+| `facets` | `false` removes the small mid-tone facets | true |
+| `material` | repaint the hero in a material (a forested peak: `"leaf"`, `"rainforest"`), with `materialHaze` | rock |
+| `near.material` | the nearest ridge layer: `"hills"` = the board's calm olive-grey band; any palette material | landscape `near` |
+| `near.rock` | draw the nearest layer as rock with faces (Nuptse) | from the material |
+| `near.snow` | patchy snow on a rocky near layer, fraction | 0 |
+| `near.streaks` | gully streaks on that snow | auto |
+| `near.faceDepth` | stop near-layer faces this far below their top | full height when `rock: true` |
+| `plume` | summit snow plume (only peaks over 4500 m with snow) | landscape `plume` |
+
+### `water` (lakes and harbours; the mountain file decides whether there is water)
+
+`{"reflect": true, "wind": 9, "glitter": true}`: the mirrored peak (switch it off for a busy
+harbour), the number of wind-line rows, the sun or moon glitter path.
+
+### `species`: named tables
+
+A table is a weighted list of `[asset prefix, leaf key, weight]` (`"tree/maple"` matches
+`tree/maple-a`, `-b`...; leaf keys are `PosterPalette.leaf` / biomes.json `leaf`). A
+**seasonal** table is an object `{"spring": [...], "summer": [...], "autumn": [...],
+"winter": [...]}`; a missing season falls back (winter → autumn → summer). Elements name a
+table (`"species": "shore"`) or give one inline.
+
+```json
+"shore": {
+  "spring": [["tree/sakura", "sakura", 5], ["tree/broadleaf", "fresh", 3], ["tree/maple", "fresh", 1.5]],
+  "autumn": [["tree/maple", "mapleRed", 3], ["tree/maple", "mapleOrange", 2.4], ["tree/ginkgo", "ginkgo", 1.4]]
+}
+```
+
+### `clouds`: at their real altitude
+
+`{"asset": "cloud/stratus-a", "alt": 2250, "f": 1, "x": 1010, "front": true, "mirror": true,
+"flip": false, "day": false, "night": true, "scale": 1}`
+
+- `alt` metres; `f` distance factor (1 = the mountain's distance, larger = farther, so lower,
+  smaller and hazier). The builder puts it at `horizonY - (alt - view.elevation) * pxPerM / f`.
+- `front`: between the mountain and the land (a belt on the flank, a cloud sea in the valley);
+  otherwise behind the hero. `mirror`: also in the lake.
+- At night clouds are fewer (one belt piece, at most three in all; `"night": true` keeps one,
+  `"day": true` drops one), 18 % smaller, soft and moonlit. Mark the belt piece you want at
+  night with `"night": true`.
+- Use real cloud levels: Fuji's flank belt 2200-2500 m, Kilimanjaro's belt on the forest zone
+  2500-2900 m with Kibo's snow above, a valley cloud sea below a high viewpoint (Everest
+  4950-5050 m). Never over the summit.
+
+### `birds`
+
+`{"kind": "soar", "cx": 1010, "cy": 560, "R": 130, "om": 0.16, "a0": 0.4, "w": 26}` (a raptor
+circling; kites, lammergeiers) or `{"kind": "flock", "n": 6, "x0": 300, "y0": 712, "v": 34,
+"spread": 26, "w": 9, "seed": 4}` (small birds crossing). No birds at night (automatic).
+Local species: black kites over Kawaguchi, choughs and a lammergeier at Everest.
+
+## Elements
+
+Drawn in order and depth-sorted by their ground line. Things standing at or behind the
+lake's shore are mid ground (behind the water and the trail); the rest is in front.
+
+### Ground
+
+**`bank`**: a hand-drawn ground line filled to the frame bottom (a lake bank, a crest, a
+promenade). Smoothed through the points; extended to the frame sides.
+```json
+{ "type": "bank", "name": "bank", "ink": "ground1",
+  "points": [[-20, 812], [140, 806], [300, 818], [460, 838], [620, 860], [800, 872], [1000, 868], [1200, 852], [1380, 836], [1620, 828]] }
+```
+`ink` is a theme ink: `ground0-3`, `field0-3`, `road`, `rock0-2`, `M.rock.2` (asset rock),
+`mat.concrete` (a landscape material), `leaf.<key>.<0-2>`. `"mix": ["ground2", 0.5]` blends a
+second ink. `scale` sets the default frame units per metre for things on it (12).
+Draw the line by hand: a gentle rise toward one side, a dip; never a ruler line, never noise.
+
+**`plain`**: flat land seen in depth (savanna, farmland, a valley floor). `t` = 0 at the far
+edge `y0`, 1 below the frame (`y1`); `y = y0 + (y1-y0) * t^power + wobble`. `scale: [far, near]`
+frame units per metre at t = 0 and t = 1 (the board's Moshi: `[1.6, 13.6]`). `edge` points
+draw its far edge (default: a soft wave). Elements on a plain use `t` instead of y.
+```json
+{ "type": "plain", "name": "plain", "y0": 690, "y1": 940, "power": 1.5, "wobble": 8, "scale": [1.6, 13.6], "ink": "ground0" }
+```
+
+**`fields`**: hand-drawn field patches on a plain, larger and fewer toward the viewer
+(`rows` 7, `density` 0.62, `t` range, `inks`).
+
+**`road`**: a road winding toward the viewer on a plain, widening as it nears (`width:
+[far, near]`). Either the board's curve (`x`, `swing`, `freq`, `drift`) or `points: [[x, t], ...]`.
+
+**`farBand`**: a soft lumpy silhouette in a hazed leaf colour with a few standout crowns,
+never thousands of trees. `along: "water"` (a lake's far shore; mirrored), `"near"` (the
+foot of the mountain, on the nearest ridge line; `depth` makes it a strip) or a fixed `y`.
+`leaf` (seasonal object allowed) and `tone` (0 base, 1 lit, 2 shade) pick the colour, `haze`
+fades it; `crowns` (about 20-35), `species`, `scale: [min, max]` frame units per metre,
+`crownHaze`. `height`, `amp`, `jitter`, `step` shape the lumps.
+
+### Plants and trees
+
+**`clump`**: n trees of a table around x with a gaussian `spread`. On a bank: `scale` frame
+units per metre and `sink: [min, max]` below the bank line (2-12; the spread in depth is what
+keeps a clump from being a row). On a plain: `t` and `tSpread`, the scale comes from the plain.
+```json
+{ "type": "clump", "on": "bank", "x": 140, "n": 8, "spread": 110, "scale": 19, "species": "shore" }
+```
+**`framing`**: one big tree (or rock, `asset`) at an edge of the *visible* view, partly
+cropped, the nearest thing in the scene. `side`, `inset`, `scale` (the board: 34 for a 10 m
+tree on a lake bank, 20 for an acacia on a plain), `companions` for a few smaller ones.
+
+**`scatter`**: lone trees in the open on a plain, more of them far away (`t = u^power * tMax`),
+with a minimum distance (never a row). `avoid: [[x, t, dx]]` keeps them off a village.
+
+### People's places
+
+**`village`**: clusters of houses on a plain or along a bank, each house with a garden
+(bananas, vegetables) and now and then a shade tree; sizes follow depth; a `gap` keeps houses
+apart so they never stack into a block.
+```json
+{ "type": "village", "on": "plain", "houses": "house/moshi",
+  "at": [[860, 0.16, 8], [330, 0.34, 7], [1250, 0.52, 6], [620, 0.74, 4]],
+  "roofs": { "roof.rust": 0.55 }, "walls": ["wall.peach", "wall.mint", "wall.ochre"], "wallChance": 0.35,
+  "gardens": "banana", "garden": [1, 3], "shade": "shade", "shadeChance": 0.6, "spread": [60, 220], "gap": 24 }
+```
+On a plain each cluster is `[x, t, n]`; on a bank `[x, n]` (with `scale`). Roof keys:
+`roof.rust|tin|teal|red|blue|green|dark|brown|grey`; wall keys:
+`wall.white|cream|peach|mint|ochre|wood|stone|concrete`. Use the region's houses
+(`house/japan`, `house/moshi`, `house/tibetan`, `house/chalet`, `house/andean`...).
+
+**`skyline`**: a city across water or a plain, drawn as stepped silhouettes in depth
+layers, hazed by distance, sparse warm windows at night (and their broken reflections in the
+water), with a few landmark towers from the asset library.
+```json
+{ "type": "skyline", "y": 664.5, "from": -20, "to": 1620, "lights": 0.22,
+  "tones": [["wall.cream", 3], ["wall.concrete", 3], ["glass", 2.4], ["wall.stone", 1.4]],
+  "layers": [
+    { "haze": 0.42, "slope": { "rows": 4, "reach": 0.3 }, "mass": true, "height": [16, 34], "width": [8, 16], "gap": [-4, 1], "lift": 3, "tones": [["glass", 1]] },
+    { "haze": 0.22, "profile": [[-20, 34], [620, 70], [960, 80], [1620, 28]], "width": [10, 24], "gap": [3, 14], "lift": 1.5 },
+    { "haze": 0.06, "height": [7, 16], "width": [20, 52], "gap": [16, 70], "lift": 1.2 },
+    { "haze": 0.04, "height": [1.4, 2.6], "width": [60, 170], "gap": [0, 0], "lift": 0, "detail": 0, "lit": 0, "tones": [["wall.stone", 1]] }
+  ],
+  "landmarks": [ { "asset": "city/highrise-b", "x": 277, "h": 132, "layer": 1 } ] }
+```
+Per layer: `height: [min, max]` (frame units), or `profile: [[x, h]...]` (a skyline that
+peaks where the real towers are), or `climb` (a fraction of the hero's height above the base),
+or `slope: {rows, reach}` (rows of buildings standing on the hero's slope up to `reach` of the
+way; Hong Kong's Mid-Levels). `mass: true` draws a layer as one flat-toned stepped mass (the
+city behind the city). `width`, `gap` (negative = overlapping), `lift` (frame units above the
+base: farther layers higher), `tall` (share of 20-45 % taller buildings), `windows` (window
+size), `detail` (0 = no shade/lit edge), `lit` (share of buildings lit at night),
+`roofs` (weights of `flat`, `setback`, `boxes`, `slant`, `mast`, `crown`, `twin`), `tones`.
+Neighbours share a tone for a few buildings (one block, one era), so streets read as runs.
+Landmarks: `city/highrise-b` (Bank of China Tower), `city/ifc-a` (Two IFC),
+`city/the-center-a` (The Center), `city/highrise-a/c/d` and `city/block-a..d` (generic).
+**Scale towers by real distance and keep the mountain dominant**: the hero's slope must stay
+readable above the city; scale landmark heights down (Hong Kong uses 55-65 % of true).
+
+**`landmark`**: one named asset (`asset` or `kind`: torii, chorten, church, minaret,
+monastery, gergeti, darchor) at `x` on a bank or plain, `h` frame units tall (or `scale`).
+
+**`boats`**: `{"lanes": [{"asset": "boat/ferry-a", "y": 712, "size": 9, "period": 230,
+"reverse": false, "offset": 0}]}`, sizes by distance (farther lanes higher and smaller).
+
+### Rocks, cairns and flags (everything that hangs is held)
+
+**`rocks`**: boulders `at: [[x, scale], ...]` on a bank (or `[[x, t, scale]]` on a plain), or
+`n` random ones in `from`/`to` with `scale: [min, max]`; `sink` (number or `[min, max]`)
+spreads them in depth below the bank line.
+
+**`cairn`**: stacked boulders of decreasing size, slightly off-axis (`stones: [[scale,
+offset]...]`, the board's five by default; `size` scales it, `sink` pushes the base into the
+ground). Its top is an anchor named `name` (default `"cairn"`).
+
+**`pole`**: a prayer-flag pole steadied by two stones (`scale` 42, `rotation`); its tip is an
+anchor named `name` (default `"pole"`).
+
+**`flagStrings`**: `{"strings": [{"from": "cairn", "to": "pole", "sag": 70}, {"from": "cairn",
+"fromOffset": [3, 4], "to": [1540, 960], "sag": 40}]}`. Each end is an anchor name or a point
+**outside the frame** (x < 0, x > 1600 or y > 900). Any other end makes the builder drop the
+string (listed in `SceneModel.skipped` as `flags.unsupported`). `fromOffset`/`toOffset`
+(at most 5 units) ties a string a little lower on the stone or shaft. Flags flutter along a
+catenary, each at its own angle, with gusts.
+
+### Other
+
+`headlamps` (`every`: climbers' lamps along the trail at night), `grass` (swaying tufts at the
+bottom edge, `count`, `h`, `material`), and `feature` (`{"type": "feature", "feature": {...}}`
+embeds one old landscape feature, such as a `rail` or `lavender` rows, for things the
+vocabulary does not cover yet. Use sparingly and check it.)
+
+## Art rules: human-made, not AI copy-paste
+
+1. **One focal point.** The summit. Everything else leads to it or frames it. The mountain
+   dominates: no tower, tree or cloud competes with the peak's silhouette.
+2. **Foreground framing.** One big element cropped by an edge of the view (a tree, an acacia,
+   a cairn), a near bank or crest, then the middle distance. The board's scenes all do this.
+3. **Clusters with gaps.** Trees grow in clumps of different sizes (8, 3, 4, 2: never 4, 4,
+   4, 4); houses gather in villages along a road with gardens and open ground between them.
+   Leave empty space; emptiness is what makes the clusters read.
+4. **Size by distance.** Scale from the depth (`plain` scales) or a deliberate `scale` per
+   clump; farther = smaller, hazier, higher on the page. Nothing big in the far distance.
+5. **Restraint.** About 20-60 placed assets in a lake or mountain scene, up to about 150
+   in a village plain; a far shore is one silhouette plus about 30 crowns, never a carpet.
+   The mountain gets a little block shading (one shaded face per real summit), never texture.
+6. **Varied silhouettes.** Mix species and variants in a weighted table; let the season drive
+   the colour (maples red in autumn, sakura pink in spring); a skyline steps irregularly with
+   a few landmarks, flat tops mostly, rare masts and crowns.
+7. **No uniform repetition.** No rows of identical shapes, no evenly spaced anything, no
+   window stripes, no comb of equal snow streaks.
+8. **No noise speckle.** A tree smaller than about 6 px in the app crop is noise: draw a
+   band instead.
+9. **No Lego.** No boxes in the foreground, no big beige blocks; a city across water is hazed
+   and small, with its windows lit sparsely at night.
+10. **Real things.** Local species and buildings only (no evergreens at Lake Kawaguchi,
+    acacias and bananas at Moshi, lungta on a Khumbu cairn); clouds at their real altitude;
+    reflections and glitter under the real sun or moon (automatic).
+11. **Everything stands or hangs on something.** Strings end on anchors or off-frame; houses
+    and trees stand on a bank or plain (the builder's ground check enforces it).
+
+## Checklist for each peak
+
+1. Read the mountain file (summit, water, horizon, layers) and the old landscape note: what is
+   really in this view? Pick the board vignette closest to it (lake: `fuji.json`; plain with
+   villages: `kilimanjaro.json`; high rocky viewpoint: `everest.json`; city: `victoria-peak.json`).
+2. Write the composition: mountain options (snow cap present on every snowy peak), the near
+   bank or plain, one framing element, 2-5 clumps or villages, a far band if there is a far
+   shore, clouds at real altitudes, local birds.
+3. Render the app crop at four hours and the seasons:
+   ```bash
+   summit-scene-snap --compare --card --peaks <id> --out DIR                # 6, 12, 18, 22 h, focus 0.66
+   summit-scene-snap --compare --card --peaks <id> --season spring --out DIR
+   summit-scene-snap --peaks <id> --hours 12 --size 1600x900 --out DIR      # the whole frame
+   ```
+4. Look at every tile as a harsh art director: *could this pass for an AI-generated
+   copy-paste asset?* Check: focal point clear and visible right of the card; a framing
+   element; clusters with gaps; no rows, stripes, speckle or Lego; snow cap calm with a few
+   gullies of different lengths; night clouds soft; sun or moon glitter under the disc; no
+   floating or unsupported things (`unsupported 0` in the tool's output); nothing in
+   `skipped`.
+5. Iterate until it is at least as good as the board. Run `swift test` (every composition is
+   built at four hours and checked for grounded instances and supported strings).
+
+## Tools
+
+- `summit-scene-snap --compare [--card] [--focus 0.66] [--hours 6,12,18,22] [--season S]
+  [--tile 640x410] --peaks a,b --out DIR`: one sheet per run, rows = peaks, columns = hours, at
+  the Expedition crop (1280 x 820, summit at 66 %); `--card` shades the plan card's area. The
+  full-size tiles are written next to it as `<id>-h<hour>[-season]-app.png`.
+- `--focus F` and `--season S` also work for single renders and `--sheet`; `--no-scenes`
+  renders the old landscape features for a before/after.
+- `--dump` lists every placed instance, cloud and flag string.

@@ -1,0 +1,48 @@
+{
+  "note": "Mt. Fuji from the Lake Kawaguchi north shore (Oishi Park), as the assets-v1 board: no evergreens, maples, cherries, ginkgo and zelkova by season; a soft far-shore band with a few standout crowns and the lakeside town; a cloud belt on Fuji's flank at its real altitude, mirrored in the lake; black kites; a grassy near bank with clumps of trees and one big tree framing the right edge of the view.",
+  "mountain": {
+    "snow": { "line": 0.24, "seed": 41 },
+    "near": { "material": "hills", "rock": false }
+  },
+  "water": { "reflect": true, "wind": 9 },
+  "species": {
+    "shore": {
+      "spring": [["tree/sakura", "sakura", 5], ["tree/broadleaf", "fresh", 3], ["tree/maple", "fresh", 1.5], ["tree/ginkgo", "fresh", 0.6]],
+      "summer": [["tree/broadleaf", "green", 3], ["tree/broadleaf", "deep", 1.5], ["tree/maple", "fresh", 1.4], ["tree/maple", "mapleNomura", 1.8], ["tree/sakura", "deep", 1.4], ["tree/ginkgo", "fresh", 1], ["tree/zelkova", "green", 0.8]],
+      "autumn": [["tree/maple", "mapleRed", 3], ["tree/maple", "mapleOrange", 2.4], ["tree/ginkgo", "ginkgo", 1.4], ["tree/broadleaf", "zelkovaAutumn", 2], ["tree/broadleaf", "green", 1], ["tree/sakura", "sakuraAutumn", 1.4]],
+      "winter": [["tree/broadleaf", "winterBare", 3], ["tree/maple", "winterBare", 2], ["tree/sakura", "winterBare", 1.5], ["tree/ginkgo", "winterBare", 0.6]]
+    },
+    "showy": {
+      "spring": [["tree/sakura", "sakura", 1]],
+      "summer": [["tree/maple", "mapleNomura", 1], ["tree/broadleaf", "deep", 1]],
+      "autumn": [["tree/maple", "mapleRed", 2], ["tree/ginkgo", "ginkgo", 1]],
+      "winter": [["tree/broadleaf", "winterBare", 1]]
+    }
+  },
+  "clouds": [
+    { "asset": "cloud/cumulus-c", "alt": 2700, "f": 1.9, "x": 1290 },
+    { "asset": "cloud/cumulus-a", "alt": 2300, "f": 1.5, "x": 170, "day": true },
+    { "asset": "cloud/cumulus-b", "alt": 1900, "f": 3.2, "x": 1500 },
+    { "asset": "cloud/stratus-a", "alt": 2250, "f": 1, "x": 1010, "front": true, "mirror": true, "night": true },
+    { "asset": "cloud/stratus-b", "alt": 2450, "f": 1.1, "x": 560, "flip": true, "front": true, "mirror": true }
+  ],
+  "birds": [
+    { "kind": "soar", "cx": 1010, "cy": 560, "R": 130, "om": 0.16, "a0": 0.4, "w": 26 },
+    { "kind": "soar", "cx": 1180, "cy": 500, "R": 80, "om": -0.21, "a0": 2.2, "w": 19 },
+    { "kind": "flock", "n": 6, "x0": 300, "y0": 712, "v": 34, "spread": 26, "w": 9, "seed": 4 }
+  ],
+  "elements": [
+    { "type": "farBand", "name": "farshore", "species": "shore", "crowns": 30, "scale": [0.85, 1.35],
+      "leaf": { "spring": "fresh", "summer": "deep", "autumn": "zelkovaAutumn", "winter": "winterBare" }, "haze": 0.45 },
+    { "type": "headlamps", "every": 3 },
+    { "type": "bank", "name": "bank", "ink": "ground1",
+      "points": [[-20, 812], [140, 806], [300, 818], [460, 838], [620, 860], [800, 872], [1000, 868], [1200, 852], [1380, 836], [1620, 828]] },
+    { "type": "clump", "on": "bank", "x": 140, "n": 8, "spread": 110, "scale": 19, "species": "shore" },
+    { "type": "clump", "on": "bank", "x": 470, "n": 3, "spread": 60, "scale": 15, "species": "shore" },
+    { "type": "clump", "on": "bank", "x": 620, "n": 2, "spread": 40, "scale": 13, "species": "showy" },
+    { "type": "clump", "on": "bank", "x": 1190, "n": 5, "spread": 80, "scale": 18, "species": "shore" },
+    { "type": "clump", "on": "bank", "x": 940, "n": 1, "spread": 20, "scale": 11, "species": "showy" },
+    { "type": "framing", "on": "bank", "side": "right", "inset": 10, "scale": 34, "species": "shore" },
+    { "type": "rocks", "on": "bank", "at": [[700, 9], [905, 9], [1060, 8]] }
+  ]
+}

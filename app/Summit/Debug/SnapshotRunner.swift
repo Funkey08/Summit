@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import SummitCore
+import SummitScene
 import SwiftUI
 
 /// `Summit --snapshot <dir>`: renders every screen at 1280x820 into PNGs and
@@ -25,13 +26,17 @@ enum SnapshotRunner {
         let m = AppModel(store: .memory, dataDirectory: AppResources.dataDirectory)
         m.overwriteForSnapshot { s in
             s.plan = StoredPlan(minutes: 45, peakID: "fuji", task: "Finish the STAT139 problem set")
-            s.logbook = sampleLog(m)
+        }
+        let (log, looks) = sampleLog(m)
+        m.overwriteForSnapshot { s in
+            s.logbook = log
+            s.logLooks = looks
         }
         m.helperBundled = true
         return m
     }
 
-    private static func sampleLog(_ m: AppModel) -> [LogEntry] {
+    private static func sampleLog(_ m: AppModel) -> ([LogEntry], [String: SceneLook]) {
         let day = 86_400_000.0
         let now = Date().timeIntervalSince1970 * 1000
         let rows: [(String, Int, String?, Bool)] = [
@@ -44,11 +49,19 @@ enum SnapshotRunner {
             ("everest", 11, "Thesis chapter 2", true),
         ]
         var out: [LogEntry] = []
+        var looks: [String: SceneLook] = [:]
         for (id, ago, task, ok) in rows {
             guard let mt = m.mountain(id) else { continue }
             let start = now - Double(ago) * day
             guard let s = Session.start(mountain: MountainSnapshot(mt), minutes: Double(mt.minutes), task: task, now: start) else { continue }
-            if ok {
+            if ok, id == "fuji" {
+                // One climb made at dawn in autumn: the logbook notes the look and the shifted summit time.
+                let look = SceneLook(timeOfDay: .dawn, season: .autumn)
+                let e = Logbook.makeEntry(session: s, now: s.endsAt, status: .summited,
+                                          gameTime: SummitFormat.clock(look.hour(mt, at: 1)))
+                out.append(e)
+                looks[e.id] = look
+            } else if ok {
                 out.append(Logbook.makeEntry(session: s, now: s.endsAt, status: .summited))
             } else {
                 let p = 0.55
@@ -57,7 +70,7 @@ enum SnapshotRunner {
                                              gameTime: SummitFormat.clock(mt.trail.hour(at: p))))
             }
         }
-        return out
+        return (out, looks)
     }
 
     private static func renderAll(to dir: URL) async {
@@ -89,16 +102,80 @@ enum SnapshotRunner {
             ("12-rules", { m in m.tab = .rules }),
             ("13-settings", { m in m.tab = .settings }),
             ("14-settings-legal", { m in m.tab = .settings; m.snapshotCreditsShown = true }),
+            // Set-off time and season on the Expedition (two settings, and a tropical peak without seasons).
+            ("16-expedition-look-dawn-autumn", { m in m.look = SceneLook(timeOfDay: .dawn, season: .autumn) }),
+            ("17-expedition-look-night-winter", { m in
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night, season: .winter)
+            }),
+            ("18-expedition-look-evening-tropical", { m in
+                m.selectDuration(90)
+                m.selectPeak("kilimanjaro")
+                m.look = SceneLook(timeOfDay: .evening, season: .winter)
+            }),
+            // The Atlas with a chosen peak at two different times: the labels must not move.
+            ("19-atlas-selected-45", { m in m.tab = .atlas; m.selectPeak("matterhorn") }),
+            ("20-atlas-selected-90", { m in m.tab = .atlas; m.selectDuration(90); m.selectPeak("kilimanjaro") }),
+            ("21-atlas-poster", { m in
+                m.tab = .atlas
+                m.look = SceneLook(timeOfDay: .evening, season: .autumn)
+                m.poster = "fuji"
+            }),
+            ("22-sketch-village-winter", { m in
+                m.tab = .sketch
+                m.saveSketch()
+                m.sketch = CustomMountainParams(name: "Hollow Crown", minutes: 45, height: 2650, shape: "ridge", biome: "temperate",
+                                                water: true, village: true, summitAt: "sunset", seed: 4242)
+                m.chooseSketchSeason(.winter)
+            }),
+            ("23-sketch-village-autumn", { m in
+                m.tab = .sketch
+                m.sketch = CustomMountainParams(name: "Larch Horn", minutes: 25, height: 3300, shape: "horn", biome: "alpine",
+                                                water: false, village: true, summitAt: "midday", seed: 917)
+                m.chooseSketchSeason(.autumn)
+            }),
+            // A climb set off at dawn in autumn: the in-game clock is shifted, the scene is autumnal.
+            ("24-climb-look-dawn-autumn", { m in
+                m.look = SceneLook(timeOfDay: .dawn, season: .autumn)
+                m.openPermitForPlan()
+                if let mt = m.planMountain {
+                    m.startClimb(at: Date().addingTimeInterval(-0.3 * Double(mt.minutes) * 60))
+                    m.now = Date()
+                }
+            }),
+            ("25-summit-look-dawn-autumn", { m in
+                m.look = SceneLook(timeOfDay: .dawn, season: .autumn)
+                m.openPermitForPlan()
+                if let mt = m.planMountain {
+                    m.startClimb(at: Date().addingTimeInterval(-Double(mt.minutes) * 60 - 2))
+                    m.now = Date()
+                    m.finishIfDue()
+                }
+            }),
+            ("26-permit-look", { m in
+                m.look = SceneLook(timeOfDay: .evening, season: .winter)
+                m.openPermitForPlan()
+            }),
         ]
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
             let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]!.split(separator: ",").map(String.init)
             shots = shots.filter { s in only.contains { s.0.hasPrefix($0) } }
         }
+        persistenceCheck(dir: dir)
+        sceneTiming()
+        var atlasFrames: [String: [String: CGRect]] = [:]
         for (name, setup) in shots {
             let model = freshModel()
             setup(model)
+            AtlasDebug.frames = [:]
             await render(RootView().environment(model), name: name, dir: dir)
+            if name.hasPrefix("19-") || name.hasPrefix("20-") { atlasFrames[name] = AtlasDebug.frames }
         }
+        if let a = atlasFrames.first(where: { $0.key.hasPrefix("19-") })?.value,
+           let b = atlasFrames.first(where: { $0.key.hasPrefix("20-") })?.value {
+            compareLabels(a, b, dir: dir)
+        }
+        await renderLive(dir: dir)
         // The trail-closed overlay, as it covers a blocked app.
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"].map({ $0.contains("15") }) ?? true {
             let model = freshModel()
@@ -109,7 +186,148 @@ enum SnapshotRunner {
         }
     }
 
-    private static func render<V: View>(_ view: V, name: String, dir: URL) async {
+    /// A change made while a screen is up (one live view, captured before, during and after).
+    private struct Step {
+        var action: (AppModel) -> Void
+        var captures: [(ms: Int, suffix: String)]
+    }
+
+    /// Live interactions: a sketch toggle updates the preview at once (the village bug), a new
+    /// set-off time crossfades the scene, and a new time on the Atlas moves no label.
+    private static func renderLive(dir: URL) async {
+        let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]?.split(separator: ",").map(String.init)
+        let live: [(String, (AppModel) -> Void, Step)] = [
+            ("27-sketch-live-village", { m in
+                m.tab = .sketch
+                m.sketch = CustomMountainParams(name: "Hollow Crown", minutes: 45, height: 2650, shape: "ridge", biome: "temperate",
+                                                water: true, village: false, summitAt: "midday", seed: 4242)
+            }, Step(action: { $0.sketch.village = true }, captures: [(900, "b-village-on")])),
+            ("28-expedition-live-crossfade", { _ in }, Step(action: { $0.look = SceneLook(timeOfDay: .evening) },
+                                                            captures: [(170, "b-midfade"), (700, "c-done")])),
+            ("29-atlas-live-time", { m in m.tab = .atlas; m.selectPeak("matterhorn") },
+             Step(action: { m in m.selectDuration(90) }, captures: [(140, "b-mid"), (700, "c-done")])),
+        ]
+        for (name, setup, step) in live where only.map({ o in o.contains { name.hasPrefix($0) } }) ?? true {
+            let model = freshModel()
+            setup(model)
+            AtlasDebug.frames = [:]
+            await render(RootView().environment(model), name: name + "-a", dir: dir, then: { host, window in
+                let before = AtlasDebug.frames
+                step.action(model)
+                var elapsed = 0
+                for c in step.captures {
+                    while elapsed < c.ms {
+                        host.layoutSubtreeIfNeeded()
+                        try? await Task.sleep(for: .milliseconds(20))
+                        elapsed += 20
+                    }
+                    capture(host, name: name + "-" + c.suffix, dir: dir)
+                }
+                if name.hasPrefix("29-") { compareLabels(before, AtlasDebug.frames, dir: dir, file: "atlas-label-check-live.txt") }
+            })
+        }
+    }
+
+    /// Labels must sit at the same frames whatever time is chosen.
+    private static func compareLabels(_ a: [String: CGRect], _ b: [String: CGRect], dir: URL, file: String = "atlas-label-check.txt") {
+        var maxMove: CGFloat = 0
+        var worst = "-"
+        var missing: [String] = []
+        for (id, ra) in a {
+            guard let rb = b[id] else { missing.append(id); continue }
+            let d = max(abs(ra.minX - rb.minX), abs(ra.minY - rb.minY), abs(ra.width - rb.width), abs(ra.height - rb.height))
+            if d > maxMove { maxMove = d; worst = id }
+        }
+        missing += b.keys.filter { a[$0] == nil }
+        let report = "atlas labels: \(a.count) at 45 min, \(b.count) at 90 min, max movement = \(maxMove) pt (worst: \(worst)), missing: \(missing.sorted())\n"
+            + a.keys.sorted().map { id in "\(id)\t\(a[id].map { "\($0)" } ?? "-")\t\(b[id].map { "\($0)" } ?? "-")" }.joined(separator: "\n")
+        try? report.write(to: dir.appendingPathComponent(file), atomically: true, encoding: .utf8)
+        print(report.split(separator: "\n").first.map(String.init) ?? "")
+    }
+
+    /// The look rides inside the shared JSON objects and survives a round trip.
+    private static func persistenceCheck(dir: URL) {
+        let m = freshModel()
+        let look = SceneLook(timeOfDay: .night, season: .winter)
+        m.look = look
+        m.openPermitForPlan()
+        m.startClimb()
+        guard let s = m.session else { print("persistence: no session"); return }
+        m.overwriteForSnapshot { st in
+            st.customMountains = [Procedural.generateMountain(Procedural.defaultParams())]
+            if let id = st.customMountains.first?.id { st.sketchSeasons[id] = .spring }
+        }
+        do {
+            let enc = JSONEncoder()
+            enc.outputFormatting = [.sortedKeys]
+            var state = StoredState()
+            m.overwriteForSnapshot { state = $0 }
+            let data = try enc.encode(state)
+            let back = try JSONDecoder().decode(StoredState.self, from: data)
+            let sessionJSON = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+            let sess = sessionJSON?["session"] as? [String: Any]
+            let ok = back.sessionLook == look && back.session?.id == s.id && back.plan?.look == look
+                && back.sketchSeasons == state.sketchSeasons && back.logLooks == state.logLooks && back == state
+            let line = "persistence: \(ok ? "ok" : "MISMATCH") (session keys timeOfDay=\(sess?["timeOfDay"] ?? "-"), season=\(sess?["season"] ?? "-"); "
+                + "\(state.logLooks.count) log looks; sketch seasons \(back.sketchSeasons.count))"
+            print(line)
+            try? line.write(to: dir.appendingPathComponent("persistence-check.txt"), atomically: true, encoding: .utf8)
+        } catch {
+            print("persistence: error \(error)")
+        }
+    }
+
+    /// How long one scene build takes (the poster and sketch previews build on demand).
+    private static func sceneTiming() {
+        guard let assets = SceneLibraries.bundledAssets, let dir = AppResources.dataDirectory,
+              let lib = try? MountainLibrary(directory: dir), let fuji = try? lib.mountainWithLandscape(id: "fuji") else { return }
+        let custom = Procedural.generateMountain(Procedural.defaultParams())
+        for (label, mt, size) in [("fuji 1280x820", fuji, CGSize(width: 1280, height: 820)),
+                                  ("fuji 1068x601", fuji, CGSize(width: 1068, height: 601)),
+                                  ("sketch 740x430", custom, CGSize(width: 740, height: 430))] {
+            let t0 = Date()
+            for _ in 0..<5 { _ = SceneBuilder(assets: assets).build(mountain: mt, progress: 0.3, size: size) }
+            print("scene build \(label): \(Int(Date().timeIntervalSince(t0) / 5 * 1000)) ms")
+        }
+        // The season reaches the scene: tree leaf palettes of a sketched woodland per season.
+        let wood = Procedural.generateMountain(CustomMountainParams(name: "Hollow Crown", minutes: 45, height: 2650, shape: "ridge",
+                                                                    biome: "temperate", water: true, village: true,
+                                                                    summitAt: "sunset", seed: 4242))
+        for season in Season.allCases {
+            let sc = SceneBuilder(assets: assets).build(mountain: wood, progress: 0.9, season: season, size: CGSize(width: 740, height: 430))
+            var leaves: [String: Int] = [:]
+            var houses = 0
+            for item in sc.mid + sc.fore {
+                if case .instance(let i) = item.kind {
+                    if i.asset.hasPrefix("tree/") { for v in i.tints.values { leaves[v, default: 0] += 1 } }
+                    if !i.asset.hasPrefix("tree/"), !i.asset.hasPrefix("plant/") { houses += 1 }
+                }
+            }
+            print("season \(season.rawValue): scene.season=\(sc.season.rawValue) buildings=\(houses) leaves=\(leaves.sorted { $0.value > $1.value }.prefix(4))")
+        }
+        var noVillage = wood.params!
+        noVillage.village = false
+        let bare = SceneBuilder(assets: assets).build(mountain: Procedural.generateMountain(noVillage), progress: 0.9, size: CGSize(width: 740, height: 430))
+        let count = (bare.mid + bare.fore).filter { if case .instance(let i) = $0.kind { return !i.asset.hasPrefix("tree/") && !i.asset.hasPrefix("plant/") } else { return false } }.count
+        var h1 = Hasher(); h1.combine(wood); var h2 = Hasher(); h2.combine(Procedural.generateMountain(noVillage))
+        print("village off: buildings=\(count); content hash differs: \(h1.finalize() != h2.finalize())")
+        // SceneHost's memo: a new look starts a crossfade; the hiker moving never does.
+        let memo = SceneHostMemo()
+        let small = CGSize(width: 400, height: 225)
+        _ = memo.scene(mountain: fuji, library: lib, assets: assets, progress: 0, size: small, focusX: nil, hourShift: 0, season: nil, fades: true)
+        _ = memo.scene(mountain: fuji, library: lib, assets: assets, progress: 0.4, size: small, focusX: nil, hourShift: 0, season: nil, fades: true)
+        let movedFades = memo.fadeStart != nil
+        let shift = SceneLook(timeOfDay: .evening).hourShift(for: fuji)
+        let evening = memo.scene(mountain: fuji, library: lib, assets: assets, progress: 0.4, size: small, focusX: nil, hourShift: shift,
+                                 season: .autumn, fades: true)
+        let t0 = memo.fadeStart ?? .distantPast
+        print("crossfade: hiker move fades=\(movedFades); new look fades=\(memo.under != nil) "
+              + "alpha 0/0.17/0.5 s = \(memo.fadeAlpha(at: t0))/\(String(format: "%.2f", memo.fadeAlpha(at: t0 + 0.17)))/\(memo.fadeAlpha(at: t0 + 0.5)); "
+              + "scene hour \(String(format: "%.2f", evening?.hour ?? -1)) season \(evening?.season.rawValue ?? "-")")
+    }
+
+    private static func render<V: View>(_ view: V, name: String, dir: URL,
+                                        then: ((NSView, NSWindow) async -> Void)? = nil) async {
         let root = view
             .frame(width: size.width, height: size.height)
             .environment(\.colorScheme, .light)
@@ -126,6 +344,13 @@ enum SnapshotRunner {
             host.layoutSubtreeIfNeeded()
             try? await Task.sleep(for: .milliseconds(120))
         }
+        capture(host, name: name, dir: dir)
+        if let then { await then(host, window) }
+        window.orderOut(nil)
+        window.contentView = nil
+    }
+
+    private static func capture(_ host: NSView, name: String, dir: URL) {
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)
         let url = dir.appendingPathComponent(name + ".png")
@@ -133,8 +358,6 @@ enum SnapshotRunner {
             try? data.write(to: url)
             print("snapshot: \(url.path)")
         }
-        window.orderOut(nil)
-        window.contentView = nil
     }
 }
 

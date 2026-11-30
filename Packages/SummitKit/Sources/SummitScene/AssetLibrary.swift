@@ -119,6 +119,9 @@ public final class AssetLibrary: Sendable {
     public let failures: [(String, String)]
     /// Where the assets came from (nil when built in memory).
     public let directory: URL?
+    /// Hand-composed scenes by peak id (`data/scenes/<id>.json` beside the asset folder in the app
+    /// bundle, `extension/data/scenes` in the repo); see docs/scene-composition.md.
+    public let compositions: [String: SceneComposition]
 
     /// Loads every `*.svg` below `directory` (one level of kind folders or deeper) and `biomes.json`.
     public init(directory: URL) throws {
@@ -153,14 +156,21 @@ public final class AssetLibrary: Sendable {
             m.addMaterials(json: data)
             mapping = m
         }
+        var compositions: [String: SceneComposition] = [:]
+        if let dir = SceneComposition.directory(nextTo: directory) {
+            let loaded = SceneComposition.loadAll(from: dir)
+            compositions = loaded.compositions
+            failures += loaded.failures
+        }
         self.assets = assets
         self.names = assets.keys.sorted()
         self.mapping = mapping
         self.failures = failures
+        self.compositions = compositions
     }
 
     /// A library from already-parsed assets (tests, previews).
-    public init(assets: [SceneryAsset], mapping: BiomeMapping? = nil) {
+    public init(assets: [SceneryAsset], mapping: BiomeMapping? = nil, compositions: [String: SceneComposition] = [:]) {
         var d: [String: SceneryAsset] = [:]
         for a in assets { d[a.name] = a }
         self.assets = d
@@ -168,6 +178,12 @@ public final class AssetLibrary: Sendable {
         self.mapping = mapping
         self.failures = []
         self.directory = nil
+        self.compositions = compositions
+    }
+
+    /// The same assets with other compositions (tests, the scene editor).
+    public func with(compositions: [String: SceneComposition]) -> AssetLibrary {
+        AssetLibrary(assets: Array(assets.values), mapping: mapping, compositions: compositions)
     }
 
     /// The asset named `name`.

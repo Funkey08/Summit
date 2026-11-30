@@ -1,6 +1,7 @@
 import Foundation
 import SummitBlocking
 import SummitCore
+import SummitScene
 
 /// Which planning menu opens first.
 enum MenuStyle: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -28,17 +29,25 @@ struct StoredSettings: Codable, Equatable, Sendable {
     }
 }
 
-/// The plan being written (task, time, peak); kept between launches.
+/// The plan being written (task, time, peak, and the chosen set-off time and
+/// season); kept between launches.
 struct StoredPlan: Codable, Equatable, Sendable {
     var minutes: Int
     var peakID: String
     var task: String
+    /// Set-off time and season for the climb (nil = the route's real timing and season).
+    var look: SceneLook? = nil
 }
 
 /// Everything Summit keeps, in the JSON shapes the extension uses in
 /// `browser.storage.local` (`session`, `logbook`, `blocklist`,
 /// `blocklistVersion`, `settings`, `customMountains`, `celebrate`), so the
 /// extension can share it later. `appBlocklist` and `plan` are app-only.
+///
+/// A chosen look (set-off time, season) rides inside the objects it belongs to
+/// as two extra optional keys, `timeOfDay` and `season`: on the running
+/// `session`, on each `logbook` entry and on each saved sketch in
+/// `customMountains`. Readers that don't know them ignore them.
 struct StoredState: Codable, Equatable, Sendable {
     var session: Session?
     var logbook: [LogEntry] = []
@@ -49,8 +58,18 @@ struct StoredState: Codable, Equatable, Sendable {
     var celebrate: String?
     var appBlocklist: [String]?
     var plan: StoredPlan?
+    /// The look of the running climb (stored on `session`).
+    var sessionLook: SceneLook?
+    /// Looks of finished climbs by log entry id (stored on each entry).
+    var logLooks: [String: SceneLook] = [:]
+    /// Seasons of saved sketches by mountain id (stored on each sketch).
+    var sketchSeasons: [String: Season] = [:]
 
     init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case session, logbook, blocklist, blocklistVersion, settings, customMountains, celebrate, appBlocklist, plan
+    }
 
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -63,6 +82,32 @@ struct StoredState: Codable, Equatable, Sendable {
         celebrate = try c.decodeIfPresent(String.self, forKey: .celebrate)
         appBlocklist = try c.decodeIfPresent([String].self, forKey: .appBlocklist)
         plan = try c.decodeIfPresent(StoredPlan.self, forKey: .plan)
+        // The extra look keys, read back from the same objects.
+        if session != nil, let f = try? c.decodeIfPresent(LookFields.self, forKey: .session), !f.look.isReal {
+            sessionLook = f.look
+        }
+        for f in (try? c.decodeIfPresent([LookFields].self, forKey: .logbook)) ?? [] {
+            if let id = f.id, !f.look.isReal { logLooks[id] = f.look }
+        }
+        if !customMountains.isEmpty {
+            for f in (try? c.decodeIfPresent([LookFields].self, forKey: .customMountains)) ?? [] {
+                if let id = f.id, let season = f.look.season { sketchSeasons[id] = season }
+            }
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(session.map { WithLook(base: $0, look: sessionLook) }, forKey: .session)
+        try c.encode(logbook.map { WithLook(base: $0, look: logLooks[$0.id]) }, forKey: .logbook)
+        try c.encodeIfPresent(blocklist, forKey: .blocklist)
+        try c.encodeIfPresent(blocklistVersion, forKey: .blocklistVersion)
+        try c.encode(settings, forKey: .settings)
+        try c.encode(customMountains.map { m in WithLook(base: m, look: sketchSeasons[m.id].map { SceneLook(season: $0) }) },
+                     forKey: .customMountains)
+        try c.encodeIfPresent(celebrate, forKey: .celebrate)
+        try c.encodeIfPresent(appBlocklist, forKey: .appBlocklist)
+        try c.encodeIfPresent(plan, forKey: .plan)
     }
 }
 

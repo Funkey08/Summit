@@ -1,0 +1,30 @@
+{
+  "note": "Everest from Kala Patthar, as the assets-v1 board but mirrored for the app (its cards cover the lower left): Nuptse's rock wall with patchy snow in front of Everest, a sea of cloud in the valley below the viewpoint and an afternoon cloud on Nuptse's flank, the rocky crest of Kala Patthar in front with a cairn on its high point, three strings of lungta tied to the cairn, a bamboo pole and beyond the frame, boulders, a lammergeier and choughs.",
+  "mountain": {
+    "snow": { "line": 0.5, "seed": 41 },
+    "near": { "rock": true, "snow": 0.3, "streaks": 3 }
+  },
+  "clouds": [
+    { "asset": "cloud/cumulus-a", "alt": 6600, "f": 2.2, "x": 150, "day": true },
+    { "asset": "cloud/cumulus-b", "alt": 6250, "f": 1.1, "x": 1010, "front": true, "day": true },
+    { "asset": "cloud/stratus-a", "alt": 4950, "f": 1.25, "x": 800, "front": true, "night": true },
+    { "asset": "cloud/stratus-b", "alt": 5050, "f": 1.5, "x": 100, "flip": true, "front": true }
+  ],
+  "birds": [
+    { "kind": "soar", "cx": 420, "cy": 400, "R": 150, "om": 0.09, "a0": 0.3, "w": 34 },
+    { "kind": "soar", "cx": 1040, "cy": 640, "R": 70, "om": 0.3, "a0": 1.7, "w": 15 },
+    { "kind": "soar", "cx": 1000, "cy": 610, "R": 50, "om": -0.36, "a0": 4, "w": 14 }
+  ],
+  "elements": [
+    { "type": "bank", "name": "crest", "ink": "M.rock.2", "mix": ["ground2", 0.5],
+      "points": [[-20, 840], [200, 846], [500, 840], [780, 820], [1000, 790], [1180, 752], [1270, 738], [1340, 742], [1460, 760], [1620, 790]] },
+    { "type": "rocks", "on": "crest", "at": [[760, 12], [880, 17], [960, 11], [1060, 19], [1420, 14], [1500, 20], [640, 10], [1150, 13], [420, 15]], "sink": [12, 90] },
+    { "type": "cairn", "name": "cairn", "on": "crest", "x": 1290, "sink": 46 },
+    { "type": "pole", "name": "pole", "on": "crest", "x": 540, "scale": 42, "rotation": -4 },
+    { "type": "flagStrings", "strings": [
+      { "from": "cairn", "to": [1660, 560], "sag": 60 },
+      { "from": "cairn", "fromOffset": [-4, 2], "to": "pole", "sag": 70 },
+      { "from": "cairn", "fromOffset": [3, 4], "to": [1540, 960], "sag": 40 }
+    ] }
+  ]
+}

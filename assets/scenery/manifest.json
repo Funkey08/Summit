@@ -1339,19 +1339,29 @@
     "ref": "Office tower with setbacks and a glass curtain wall (Central, Hong Kong)"
    },
    {
-    "file": "city/highrise-b.svg",
-    "heightM": 300,
-    "ref": "Faceted landmark tower with a twin-mast crown (in the spirit of the Bank of China Tower)"
-   },
-   {
     "file": "city/highrise-c.svg",
     "heightM": 110,
-    "ref": "Residential and hotel tower with balcony bands (Waikīkī, Kowloon)"
+    "ref": "Residential tower, plaster with a shaded side (Waikīkī, Kowloon)"
    },
    {
     "file": "city/highrise-d.svg",
     "heightM": 70,
     "ref": "Slim apartment tower with a stepped top (Quito's north-centre, Kowloon)"
+   },
+   {
+    "file": "city/highrise-b.svg",
+    "heightM": 367,
+    "ref": "Bank of China Tower, Hong Kong: a prism of triangular facets, X-braced, with two masts"
+   },
+   {
+    "file": "city/ifc-a.svg",
+    "heightM": 412,
+    "ref": "Two International Finance Centre, Hong Kong: a tapering glass shaft with ribs and a crown of fins"
+   },
+   {
+    "file": "city/the-center-a.svg",
+    "heightM": 346,
+    "ref": "The Center, Hong Kong: a square tower stepping in through lit tiers to a mast"
    }
   ],
   "structure.minaret": [

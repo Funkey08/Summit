@@ -2,9 +2,14 @@
 //
 //   summit-scene-snap --peaks fuji,everest --hours 5,12,19.2 --progress 0.4 --out DIR --size 1600x900
 //   summit-scene-snap --sheet --hours 12 --out DIR [--size 480x270] [--cols 6]     # every catalog peak on one sheet
+//   summit-scene-snap --compare --peaks fuji,kilimanjaro --out DIR [--hours 6,12,18,22] [--focus 0.66] [--card]
+//                     # what Expedition shows: 1280x820 renders with the summit at 66 % across, one row per peak
 //   options: --data DIR (extension/data), --assets DIR (assets/scenery), --season spring|summer|autumn|winter,
-//            --seed N, --time T (animation seconds), --no-trail, --custom (adds a few generated custom mountains)
+//            --seed N, --time T (animation seconds), --no-trail, --custom (adds a few generated custom mountains),
+//            --focus F (summit position across the view, 0...1, as the app's SceneHost), --tile WxH (compare tile size),
+//            --card (shade the area the Expedition plan card covers), --no-scenes (ignore data/scenes compositions)
 import CoreGraphics
+import CoreText
 import Foundation
 import ImageIO
 import SummitCore
@@ -28,6 +33,11 @@ struct Options {
     var trail = true
     var custom = false
     var dump = false
+    var focus: CGFloat?
+    var compare = false
+    var tile = CGSize(width: 640, height: 410)
+    var card = false
+    var noScenes = false
 }
 
 func parse() -> Options {
@@ -54,8 +64,15 @@ func parse() -> Options {
         case "--no-trail": o.trail = false
         case "--custom": o.custom = true
         case "--dump": o.dump = true
+        case "--focus": o.focus = Double(value()).map { CGFloat($0) }
+        case "--compare": o.compare = true
+        case "--card": o.card = true
+        case "--no-scenes": o.noScenes = true
+        case "--tile":
+            let p = value().split(separator: "x").compactMap { Double($0) }
+            if p.count == 2 { o.tile = CGSize(width: p[0], height: p[1]) }
         case "-h", "--help":
-            print("usage: summit-scene-snap [--peaks a,b] [--hours 5,12] [--progress 0.4] [--size WxH] [--out DIR] [--sheet] [--cols N] [--season S] [--seed N] [--time T] [--no-trail] [--custom]")
+            print("usage: summit-scene-snap [--peaks a,b] [--hours 5,12] [--progress 0.4] [--size WxH] [--out DIR] [--sheet] [--cols N] [--season S] [--seed N] [--time T] [--no-trail] [--custom] [--focus F] [--compare [--tile WxH] [--card]] [--no-scenes]")
             exit(0)
         default:
             FileHandle.standardError.write(Data("unknown option \(a)\n".utf8))
@@ -100,7 +117,21 @@ let library = try MountainLibrary(directory: dataDir)
 let assets = try AssetLibrary(directory: assetDir)
 for (n, e) in assets.failures { FileHandle.standardError.write(Data("asset \(n) skipped: \(e)\n".utf8)) }
 try FileManager.default.createDirectory(at: o.out, withIntermediateDirectories: true)
-let builder = SceneBuilder(assets: assets)
+let builder = SceneBuilder(assets: assets, compositions: o.noScenes ? [:] : nil)
+for (n, e) in assets.failures where n.hasPrefix("scenes/") { FileHandle.standardError.write(Data("\(n): \(e)\n".utf8)) }
+
+/// Draws a small label (white on a dark tab) at the top-left of a rect in a y-up bitmap context.
+func label(_ text: String, in cg: CGContext, at rect: CGRect) {
+    let font = CTFontCreateWithName("Avenir Next Demi Bold" as CFString, 15, nil)
+    let attrs: [NSAttributedString.Key: Any] = [NSAttributedString.Key(kCTFontAttributeName as String): font,
+                                                NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1)]
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attrs))
+    let w = CTLineGetTypographicBounds(line, nil, nil, nil)
+    cg.setFillColor(CGColor(srgbRed: 0.1, green: 0.11, blue: 0.14, alpha: 0.78))
+    cg.fill(CGRect(x: rect.minX + 6, y: rect.maxY - 28, width: CGFloat(w) + 14, height: 22))
+    cg.textPosition = CGPoint(x: rect.minX + 13, y: rect.maxY - 22)
+    CTLineDraw(line, cg)
+}
 
 var mountains: [Mountain] = []
 let ids = o.peaks.isEmpty ? library.entries.map(\.id) : o.peaks
@@ -119,7 +150,44 @@ if o.custom {
 
 var skippedAll = Set<String>()
 let started = Date()
-if o.sheet {
+if o.compare {
+    // Expedition's crop: a 1280x820 window with the summit at `focus` across (default 0.66), one row per peak
+    let hours: [Double?] = o.hours == [nil] ? [6, 12, 18, 22] : o.hours
+    let size = CGSize(width: 1280, height: 820)
+    let focus = o.focus ?? 0.66
+    let tw = Int(o.tile.width), th = Int(o.tile.height), pad = 8
+    let W = hours.count * tw + (hours.count + 1) * pad, H = mountains.count * th + (mountains.count + 1) * pad
+    guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+          let sheet = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: cs,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
+    sheet.setFillColor(CGColor(srgbRed: 0.16, green: 0.17, blue: 0.2, alpha: 1))
+    sheet.fill(CGRect(x: 0, y: 0, width: W, height: H))
+    sheet.interpolationQuality = .high
+    for (row, m) in mountains.enumerated() {
+        for (col, h) in hours.enumerated() {
+            let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: size, focusX: focus)
+            skippedAll.formUnion(scene.skipped)
+            guard let img = PosterRenderer(scene: scene, assets: assets, showsTrail: o.trail).image(pixelSize: size, time: o.time) else { continue }
+            let tag = "\(m.id)-h\(hourLabel(h))\(o.season.map { "-" + $0.rawValue } ?? "")"
+            try writePNG(img, o.out.appendingPathComponent("\(tag)-app.png"))
+            let x = pad + col * (tw + pad), y = H - (pad + row * (th + pad)) - th
+            let r = CGRect(x: x, y: y, width: tw, height: th)
+            sheet.draw(img, in: r)
+            if o.card {
+                // the plan card of Expedition (left 4-38 % across, 41-87 % down)
+                sheet.setFillColor(CGColor(srgbRed: 0.97, green: 0.95, blue: 0.91, alpha: 0.86))
+                sheet.fill(CGRect(x: r.minX + r.width * 0.044, y: r.minY + r.height * 0.13, width: r.width * 0.336, height: r.height * 0.46))
+            }
+            label("\(m.id)  \(String(format: "%.1f", scene.hour)) h  \(scene.sky.from.rawValue)\(scene.composed ? "  composed" : "")", in: sheet, at: r)
+            print("\(tag): phase \(scene.sky.from.rawValue)->\(scene.sky.to.rawValue) instances \(scene.instances.count) composed \(scene.composed) unsupported \(scene.unsupportedFlagEnds(assets: assets))")
+        }
+    }
+    if let img = sheet.makeImage() {
+        let url = o.out.appendingPathComponent("compare\(o.season.map { "-" + $0.rawValue } ?? "").png")
+        try writePNG(img, url)
+        print("wrote \(url.path)")
+    }
+} else if o.sheet {
     for h in o.hours {
         let cols = max(1, o.cols)
         let rows = (mountains.count + cols - 1) / cols
@@ -131,7 +199,7 @@ if o.sheet {
         sheet.setFillColor(CGColor(srgbRed: 0.16, green: 0.17, blue: 0.2, alpha: 1))
         sheet.fill(CGRect(x: 0, y: 0, width: W, height: H))
         for (i, m) in mountains.enumerated() {
-            let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: o.size)
+            let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: o.size, focusX: o.focus)
             skippedAll.formUnion(scene.skipped)
             let r = PosterRenderer(scene: scene, assets: assets, showsTrail: o.trail)
             guard let img = r.image(pixelSize: o.size, time: o.time) else { continue }
@@ -148,11 +216,11 @@ if o.sheet {
 } else {
     for m in mountains {
         for h in o.hours {
-            let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: o.size)
+            let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: o.size, focusX: o.focus)
             skippedAll.formUnion(scene.skipped)
             let r = PosterRenderer(scene: scene, assets: assets, showsTrail: o.trail)
             guard let img = r.image(pixelSize: o.size, time: o.time) else { continue }
-            let url = o.out.appendingPathComponent("\(m.id)-h\(hourLabel(h))-p\(o.progress).png")
+            let url = o.out.appendingPathComponent("\(m.id)-h\(hourLabel(h))-p\(o.progress)\(o.season.map { "-" + $0.rawValue } ?? "").png")
             try writePNG(img, url)
             if o.dump {
                 for i in scene.instances {

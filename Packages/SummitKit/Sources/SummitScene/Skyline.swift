@@ -1,0 +1,331 @@
+import CoreGraphics
+import Foundation
+import SummitCore
+
+// `skyline`: a city seen across water or a plain. Distant, hazed, irregular stepped
+// silhouettes in a few depth layers (the back one can climb the hero's slope, like Hong Kong's
+// Mid-Levels), varied roof tops (setbacks, tanks, slants, masts, a few pointed crowns), a few
+// landmark towers from the asset library, and at night sparse warm window lights mirrored as
+// short dashes in the water. Never uniform window stripes, never a wall of identical boxes.
+
+struct SkylineLayerSpec {
+    var haze: Double
+    var heights: (Double, Double)?
+    var profile: [CGPoint]
+    var climb: Double?
+    var width: (Double, Double)
+    var gap: (Double, Double)
+    var lift: Double
+    var tall: Double
+    var tones: [(String, Double)]
+    var windowScale: Double
+    var roofs: [String: Double]
+    /// 0 = a flat hazed silhouette (no shade, no lit edge), 1 = full detail.
+    var detail: Double
+    /// Share of buildings that light up at night.
+    var lit: Double
+    /// Rows of buildings standing on the hero's slope behind the city (Mid-Levels), top row first:
+    /// (rows, reach = how far up the slope the top row stands, 0...1).
+    var slope: (Int, Double)?
+    /// One stepped mass in a single tone (no shade, no lit edge, no gaps): the city behind the city.
+    var mass: Bool
+}
+
+extension BuildContext {
+    func skylineElement(_ e: SceneComposition.Element, _ r: inout SceneRNG) {
+        let base = e.num("y") ?? wy ?? (hz + 4)
+        let x0 = xValue(e["from"], -20), x1 = xValue(e["to"], 1620)
+        let lightsK = e.num("lights") ?? 0.14
+        let defaultTones = parseTones(e["tones"]) ?? [("wall.cream", 3), ("wall.concrete", 3), ("wall.white", 2), ("glass", 2),
+                                                       ("wall.stone", 1), ("wall.peach", 0.5), ("wall.mint", 0.4)]
+        let layerList = e["layers"]?.array ?? [.object(["haze": .number(0.42), "climb": .number(0.3), "width": .array([.number(6), .number(11)])]),
+                                                .object(["haze": .number(0.2), "height": .array([.number(30), .number(90)])]),
+                                                .object(["haze": .number(0.08), "height": .array([.number(10), .number(24)]),
+                                                         "width": .array([.number(16), .number(40)]), "gap": .array([.number(2), .number(12)])])]
+        let n = layerList.count
+        let stage = stageFor(base, e)
+        // the ground the city stands on (landmark towers need a surface)
+        let si = addSurface(Surface(kind: .ground, name: e.str("name") ?? "city", top: sampleTop { _ in base - Double(n) - 1 },
+                                    bottom: base + 2, xRange: max(-40, x0)...min(1640, max(x0 + 1, x1))), stage: stage)
+        var lights: [GlitterBar] = []
+        for (li, L) in layerList.enumerated() {
+            let spec = SkylineLayerSpec(
+                haze: L["haze"]?.number ?? 0.2,
+                heights: pairOf(L["height"]),
+                profile: (L["profile"]?.array ?? []).compactMap { $0.array?.compactMap(\.number) }.filter { $0.count >= 2 }
+                    .map { CGPoint(x: $0[0], y: $0[1]) }.sorted { $0.x < $1.x },
+                climb: L["climb"]?.number,
+                width: pairOf(L["width"]) ?? (10, 22),
+                gap: pairOf(L["gap"]) ?? (0, 3),
+                lift: L["lift"]?.number ?? Double(n - 1 - li),
+                tall: L["tall"]?.number ?? 0.1,
+                tones: parseTones(L["tones"]) ?? defaultTones,
+                windowScale: L["windows"]?.number ?? (0.7 + 0.3 * Double(li) / Double(max(1, n - 1))),
+                roofs: (L["roofs"]?.object ?? [:]).compactMapValues(\.number),
+                detail: L["detail"]?.number ?? 1,
+                lit: L["lit"]?.number ?? 1,
+                slope: L["slope"].map { (Int($0["rows"]?.number ?? 4), $0["reach"]?.number ?? 0.33) },
+                mass: L["mass"]?.bool ?? false)
+            let yb = base - spec.lift
+            let from = xValue(L["from"], x0), to = xValue(L["to"], x1)
+            if let (rows, reach) = spec.slope {
+                // buildings standing on the hillside in rows, the farther (higher) rows first and sparser
+                for k in 0..<max(1, rows) {
+                    // the last row stands at the shore, the first `reach` of the way up the slope
+                    let f = reach * (1 - Double(k) / Double(max(1, rows - 1)))
+                    var buildings: [SkylineBuilding] = []
+                    var x = from - r.next() * spec.width.1
+                    var guardN = 0
+                    // the top row thins out into the trees
+                    let sparse = f / max(0.01, reach)
+                    var runTone = pickTone(spec.tones, &r), runLeft = 0
+                    while x < to && guardN < 600 {
+                        guardN += 1
+                        let w = r.range(spec.width.0, spec.width.1)
+                        let rise = yb - ridgeY(peak, x + w / 2)
+                        let bx = x
+                        x += w + r.range(spec.gap.0, spec.gap.1) + (k == 0 ? r.range(0, 2.5) * w * sparse : 0)
+                        guard rise > (k == rows - 1 ? 0 : 60) else { continue }
+                        let by = yb - f * rise + r.range(-3, 3)
+                        let (h0, h1) = spec.heights ?? (12, 30)
+                        let h = r.range(h0, h1) * (1 - 0.25 * f / max(0.01, reach))
+                        // never above the slope's own line
+                        guard by - h > ridgeY(peak, bx + w / 2) + 12 else { continue }
+                        if runLeft <= 0 { runTone = pickTone(spec.tones, &r); runLeft = 2 + r.int(4) }
+                        runLeft -= 1
+                        var b = building(x: bx, w: w, h: h, yb: by, spec: spec, lightsK: lightsK, r: &r)
+                        if r.chance(0.75) { b.tone = runTone }
+                        if spec.mass { b.tone = spec.tones.first?.0 ?? b.tone; b.variation = 0 }
+                        if spec.detail < 0.5 || spec.mass { b.shade = []; b.lit = [] }
+                        if !r.chance(spec.lit) { b.windows = Array(b.windows.prefix(b.windows.count / 5)) }
+                        buildings.append(b)
+                    }
+                    append(DepthItem(depth: yb - 0.9 + Double(k) * 0.01, kind: .skyline(SkylineLayer(index: li, buildings: buildings,
+                                                                                                    haze: spec.haze * (1 + 0.25 * f)))), stage)
+                }
+                continue
+            }
+            var buildings: [SkylineBuilding] = []
+            var x = from - r.next() * spec.width.1
+            var guardN = 0
+            // neighbours share a tone family for a few buildings (a block of one developer, one era),
+            // so the street reads as runs of colour rather than speckle
+            var runTone = pickTone(spec.tones, &r), runLeft = 0
+            while x < to && guardN < 900 {
+                guardN += 1
+                if runLeft <= 0 { runTone = pickTone(spec.tones, &r); runLeft = 2 + r.int(4) }
+                runLeft -= 1
+                let w = r.range(spec.width.0, spec.width.1) * (r.chance(0.15) ? 1.5 : 1)
+                var hT: Double
+                if let climb = spec.climb {
+                    hT = climb * max(0, yb - ridgeY(peak, x + w / 2))
+                } else if !spec.profile.isEmpty {
+                    hT = Geo.yAt(spec.profile, x + w / 2)
+                } else if let (h0, h1) = spec.heights {
+                    hT = r.range(h0, h1)
+                } else {
+                    hT = 40
+                }
+                // a climbing band keeps its line (0.72-1); a district varies more (0.6-1)
+                var h = hT * (spec.climb != nil ? r.range(0.72, 1.0) : !spec.profile.isEmpty ? r.range(0.6, 1.0) : 1)
+                if r.chance(spec.tall) { h *= r.range(1.2, 1.45) }
+                if let (h0, _) = spec.heights { h = max(h, h0 * 0.7) }
+                if h > 1 {
+                    var b = building(x: x, w: w, h: h, yb: yb, spec: spec, lightsK: lightsK, r: &r)
+                    if r.chance(0.75) { b.tone = runTone }
+                    if spec.mass { b.tone = spec.tones.first?.0 ?? b.tone; b.variation = 0 }
+                    if spec.detail < 0.5 || spec.mass { b.shade = []; b.lit = [] }
+                    if !r.chance(spec.lit) { b.windows = Array(b.windows.prefix(b.windows.count / 5)) }
+                    buildings.append(b)
+                }
+                x += w + r.range(spec.gap.0, spec.gap.1)
+            }
+            append(DepthItem(depth: yb - 0.5, kind: .skyline(SkylineLayer(index: li, buildings: buildings, haze: spec.haze))), stage)
+            // the busiest buildings of the nearer layers throw broken streaks of light on the water
+            if li >= n - 2, let wy, abs(base - wy) < 6 {
+                for b in buildings where b.windows.count > 6 && r.chance(0.4) {
+                    let xs = b.windows.map { Double($0.midX) }
+                    var cx = xs[r.int(xs.count)]
+                    let k = 3 + r.int(6)
+                    var yy = wy + 2 + r.next() * 3
+                    for j in 0..<k {
+                        if yy > H { break }
+                        if !r.chance(0.18) {
+                            let ww = r.range(1.4, 5) * (1 + Double(j) * 0.1)
+                            lights.append(GlitterBar(rect: CGRect(x: cx - ww / 2, y: yy, width: ww, height: r.range(0.8, 1.4)),
+                                                     opacity: r.range(0.45, 0.85) * (1 - Double(j) / Double(k + 2)), phase: r.next() * 6.28))
+                        }
+                        yy += r.range(2, 6) + Double(j) * 0.9
+                        cx += r.range(-1.6, 1.6)
+                    }
+                }
+            }
+        }
+        harbourLights += lights
+        // landmark towers from the asset library, in their layer
+        for lm in e["landmarks"]?.array ?? [] {
+            guard let name = lm["asset"]?.string, let a = assets[name] ?? assets[assets.variants(name).first ?? ""] else {
+                skipped.insert("skyline.\(lm["asset"]?.string ?? "?")"); continue
+            }
+            let li = Int(lm["layer"]?.number ?? Double(n - 2))
+            let lift = layerList.indices.contains(li) ? (layerList[li]["lift"]?.number ?? Double(n - 1 - li)) : 0
+            let h = lm["h"]?.number ?? 120
+            let hazeL = layerList.indices.contains(li) ? (layerList[li]["haze"]?.number ?? 0.2) : 0.2
+            place(a.name, x: xValue(lm["x"], 800), y: base - lift, perMetre: h / a.heightM, stage: stage,
+                  tints: (lm["tint"]?.string).map { ["glass": $0, "wall": $0] } ?? [:], haze: lm["haze"]?.number ?? hazeL,
+                  support: .ground(si), r: &r)
+        }
+    }
+
+    func pickTone(_ tones: [(String, Double)], _ r: inout SceneRNG) -> String {
+        let tot = tones.reduce(0) { $0 + $1.1 }
+        var u = r.next() * tot
+        for (k, w) in tones { u -= w; if u <= 0 { return k } }
+        return tones.first?.0 ?? "wall.cream"
+    }
+
+    func pairOf(_ v: JSONValue?) -> (Double, Double)? {
+        guard let a = v?.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+        return (x, y)
+    }
+
+    func parseTones(_ v: JSONValue?) -> [(String, Double)]? {
+        guard let a = v?.array, !a.isEmpty else { return nil }
+        return a.compactMap { t in
+            if let s = t.string { return (s, 1) }
+            if let p = t.array, let s = p.first?.string { return (s, p.count > 1 ? (p[1].number ?? 1) : 1) }
+            return nil
+        }
+    }
+
+    /// One building: an irregular stepped silhouette (body + setback tiers, roof boxes, a slant or a
+    /// mast or a pointed crown), a slight lean, a shaded side away from the light, and sparse night windows.
+    func building(x: Double, w: Double, h: Double, yb: Double, spec: SkylineLayerSpec, lightsK: Double, r: inout SceneRNG) -> SkylineBuilding {
+        // roof kind by weight
+        // mostly flat tops with setbacks and roof boxes; spires and masts are rare, so the few landmarks lead
+        var weights: [String: Double] = ["flat": 0.34, "setback": 0.26, "boxes": 0.24, "slant": 0.07, "mast": 0.05, "crown": 0.03, "twin": 0.01]
+        for (k, v) in spec.roofs { weights[k] = v }
+        if h < 14 { weights["crown"] = 0; weights["mast"] = (weights["mast"] ?? 0) * 0.3; weights["twin"] = 0 }
+        let kinds = weights.keys.sorted()
+        let tot = kinds.reduce(0) { $0 + max(0, weights[$1] ?? 0) }
+        var u = r.next() * tot
+        var kind = "flat"
+        for k in kinds { u -= max(0, weights[k] ?? 0); if u <= 0 { kind = k; break } }
+        // blocks: (xL, xR, top at xL, top at xR)
+        let top = yb - h
+        var blocks: [(Double, Double, Double, Double)] = []
+        let tilt = r.range(-0.35, 0.35)
+        switch kind {
+        case "slant":
+            let d = min(h * 0.18, r.range(2.5, 8))
+            blocks.append(r.chance(0.5) ? (x, x + w, top, top + d) : (x, x + w, top + d, top))
+        case "crown":
+            let ph = min(h * 0.16, w * r.range(0.5, 0.9))
+            blocks.append((x, x + w, top + tilt, top - tilt))
+            let a = x + w * r.range(0.1, 0.2), b = x + w * r.range(0.8, 0.9)
+            let mid = (a + b) / 2 + r.range(-0.5, 0.5)
+            blocks.append((a, mid, top, top - ph))
+            blocks.append((mid, b, top - ph, top))
+            blocks.append((mid - 0.35, mid + 0.35, top - ph - h * 0.05, top - ph - h * 0.05))
+        default:
+            blocks.append((x, x + w, top + tilt, top - tilt))
+        }
+        if kind == "setback" {
+            var xl = x, xr = x + w, t = top
+            for _ in 0..<(1 + (r.chance(0.35) ? 1 : 0)) {
+                let nw = (xr - xl) * r.range(0.55, 0.8)
+                let off = r.range(0, (xr - xl) - nw)
+                let th = min(h * 0.22, r.range(3, 3 + h * 0.12))
+                xl += off; xr = xl + nw; t -= th
+                blocks.append((xl, xr, t, t))
+            }
+        }
+        if h > 6 && (kind == "boxes" || (kind == "flat" && r.chance(0.35))) {
+            for _ in 0..<(1 + r.int(2)) {
+                let bw = w * r.range(0.14, 0.3), bh = r.range(1.4, 3.6)
+                let bx = x + r.range(0.08, 0.9 - 0.3) * w
+                blocks.append((bx, bx + bw, top - bh, top - bh))
+            }
+        }
+        if kind == "mast" || kind == "twin" {
+            let mh = h * r.range(0.1, 0.24)
+            let mx = x + w * r.range(0.3, 0.7)
+            blocks.append((mx - 0.35, mx + 0.35, top - mh, top - mh))
+            if kind == "twin" { blocks.append((mx + w * 0.18 - 0.35, mx + w * 0.18 + 0.35, top - mh * 0.8, top - mh * 0.8)) }
+        }
+        // the upper envelope of the blocks, as one outline
+        var xs = Set<Double>()
+        for b in blocks { xs.insert(b.0); xs.insert(b.1) }
+        let sorted = xs.sorted()
+        func topAt(_ xx: Double, _ side: Int) -> Double {
+            var best = yb
+            for b in blocks {
+                let inside = side < 0 ? (xx > b.0 + 1e-6 && xx <= b.1 + 1e-6) : (xx >= b.0 - 1e-6 && xx < b.1 - 1e-6)
+                if inside {
+                    let t = b.1 > b.0 ? (xx - b.0) / (b.1 - b.0) : 0
+                    best = min(best, b.2 + (b.3 - b.2) * t)
+                }
+            }
+            return best
+        }
+        let lean = r.range(-0.006, 0.006)
+        func sk(_ p: CGPoint) -> CGPoint { CGPoint(x: Double(p.x) + (yb - Double(p.y)) * lean, y: p.y) }
+        var outline: [CGPoint] = [CGPoint(x: x, y: yb + 1.5)]
+        for xx in sorted {
+            let l = topAt(xx, -1), rr = topAt(xx, 1)
+            if xx > x - 1e-6 { outline.append(sk(CGPoint(x: xx, y: l))) }
+            if xx < x + w + 1e-6 { outline.append(sk(CGPoint(x: xx, y: rr))) }
+        }
+        outline.append(CGPoint(x: x + w, y: yb + 1.5))
+        // dedupe consecutive points
+        var clean: [CGPoint] = []
+        for p in outline where clean.last.map({ abs($0.x - p.x) > 0.01 || abs($0.y - p.y) > 0.01 }) ?? true { clean.append(p) }
+        let highest = clean.map { Double($0.y) }.min() ?? top
+        // shade on the side away from the light, a thin lit edge on the other
+        let sf = r.range(0.22, 0.4)
+        let shade: [CGPoint]
+        let lit: [CGPoint]
+        if lightFromLeft {
+            let sx = x + w * (1 - sf)
+            shade = [sk(CGPoint(x: sx, y: yb + 2)), sk(CGPoint(x: sx, y: highest - 30)), CGPoint(x: x + w + 40, y: highest - 30), CGPoint(x: x + w + 40, y: yb + 2)]
+            lit = [sk(CGPoint(x: x - 2, y: yb + 2)), sk(CGPoint(x: x - 2, y: highest - 30)), sk(CGPoint(x: x + max(0.9, w * 0.09), y: highest - 30)),
+                   sk(CGPoint(x: x + max(0.9, w * 0.09), y: yb + 2))]
+        } else {
+            let sx = x + w * sf
+            shade = [CGPoint(x: x - 40, y: yb + 2), CGPoint(x: x - 40, y: highest - 30), sk(CGPoint(x: sx, y: highest - 30)), sk(CGPoint(x: sx, y: yb + 2))]
+            lit = [sk(CGPoint(x: x + w - max(0.9, w * 0.09), y: yb + 2)), sk(CGPoint(x: x + w - max(0.9, w * 0.09), y: highest - 30)),
+                   sk(CGPoint(x: x + w + 2, y: highest - 30)), sk(CGPoint(x: x + w + 2, y: yb + 2))]
+        }
+        // tone
+        let tot2 = spec.tones.reduce(0) { $0 + $1.1 }
+        var u2 = r.next() * tot2
+        var tone = spec.tones.first?.0 ?? "wall.cream"
+        for (k, wgt) in spec.tones { u2 -= wgt; if u2 <= 0 { tone = k; break } }
+        // night windows: sparse, irregular; some buildings dark, some busy, some floors brighter
+        var windows: [CGRect] = []
+        let ws = spec.windowScale
+        let floorH = 2.7 * ws, colW = 2.3 * ws
+        let mood = r.next()
+        let p0 = lightsK / 0.14 * (mood < 0.22 ? 0.03 : mood < 0.75 ? r.range(0.08, 0.2) : r.range(0.26, 0.42))
+        var fy = yb - 3 * ws
+        let minY = top + 2.5 * ws
+        while fy > minY {
+            let floorK = r.chance(0.18) ? 2.2 : (r.chance(0.25) ? 0.3 : 1)
+            var fx = x + 1.2 * ws + r.next() * colW * 0.5
+            while fx < x + w - 1.4 * ws {
+                if r.next() < p0 * floorK {
+                    windows.append(CGRect(x: fx + (yb - fy) * lean, y: fy, width: 1.05 * ws, height: 0.85 * ws))
+                }
+                fx += colW
+            }
+            fy -= floorH
+        }
+        if windows.count > 160 { windows = Array(windows.prefix(160)) }
+        var crown: [CGRect] = []
+        if kind == "crown" || (kind == "setback" && h > 70 && r.chance(0.5)) {
+            crown.append(CGRect(x: x + w * 0.25, y: top - 0.6, width: w * 0.5, height: 0.7))
+        }
+        if kind == "mast" || kind == "twin" { crown.append(CGRect(x: x + w * 0.5 - 0.5, y: highest - 0.5, width: 1, height: 1)) }
+        return SkylineBuilding(outline: clean, shade: shade, lit: lit, tone: tone, variation: r.range(-1, 1), windows: windows, crown: crown)
+    }
+}

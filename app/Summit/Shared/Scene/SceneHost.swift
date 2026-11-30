@@ -5,12 +5,16 @@ import SwiftUI
 
 // SceneHost: the ONE place the app draws a mountain scene.
 //
-// Every screen (Expedition, Atlas route panel, permit, climb, summit, Sketch,
-// trail-closed overlay) shows scenes through `SceneHost`. It builds a
+// Every screen (Expedition, Atlas route panel and poster, permit, climb, summit,
+// Sketch, trail-closed overlay) shows scenes through `SceneHost`. It builds a
 // renderer-agnostic `SceneModel` with SummitScene and draws it with the Poster
 // theme (SummitPosterTheme). A different theme (pixel art, say) would only
-// replace the `MountainSceneView` call below. If the asset library failed to
+// replace the `MountainSceneView` calls below. If the asset library failed to
 // load, a plain placeholder drawn from the mountain data is shown instead.
+//
+// A change of what the scene shows (another mountain, a sketch toggle, another
+// set-off time or season) crossfades: the new scene fades in over the old one.
+// The hiker moving along the trail never fades.
 
 /// What the scene renderer needs from the app besides the mountain.
 struct SceneLibraries {
@@ -47,72 +51,156 @@ struct SceneHost: View {
     var showTrail: Bool = true
     /// Shows the poster label (peak name in condensed capitals) in a corner.
     var posterLabel: Bool = false
+    /// Hours added to the trail clock (a chosen set-off time); 0 = the route's real timing.
+    var hourShift: Double = 0
+    /// The season drawn; nil = the season of the route's real climbing date.
+    var season: Season? = nil
+
+    init(mountain: Mountain, progress: Double, now: Date = .now, focusX: CGFloat? = nil, showTrail: Bool = true,
+         posterLabel: Bool = false, hourShift: Double = 0, season: Season? = nil) {
+        self.mountain = mountain
+        self.progress = progress
+        self.now = now
+        self.focusX = focusX
+        self.showTrail = showTrail
+        self.posterLabel = posterLabel
+        self.hourShift = hourShift
+        self.season = season
+    }
+
+    /// A scene in a chosen look (set-off time and season; the season only where seasons show).
+    init(mountain: Mountain, progress: Double, now: Date = .now, focusX: CGFloat? = nil, showTrail: Bool = true,
+         posterLabel: Bool = false, look: SceneLook) {
+        self.init(mountain: mountain, progress: progress, now: now, focusX: focusX, showTrail: showTrail,
+                  posterLabel: posterLabel, hourShift: look.hourShift(for: mountain), season: look.season(for: mountain))
+    }
 
     @Environment(\.sceneLibraries) private var libs
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var memo = SceneHostMemo()
     @State private var start = Date()
+    /// Bumped when a crossfade ends, so the old scene is dropped.
+    @State private var fadeDone = 0
 
     var body: some View {
+        let _ = fadeDone
         Group {
             if let assets = libs.assets {
                 GeometryReader { geo in
-                    if let scene = memo.scene(mountain: mountain, library: libs.library, assets: assets,
-                                              progress: progress, size: geo.size, focusX: focusX) {
-                        MountainSceneView(scene: scene, assets: assets, animated: true, showsTrail: showTrail, start: start)
-                            .overlay(alignment: .topTrailing) {
-                                if posterLabel {
-                                    Text(mountain.name.uppercased())
-                                        .font(Typo.display(max(14, min(34, geo.size.width / 28))))
-                                        .tracking(2)
-                                        .foregroundStyle(.white.opacity(0.92))
-                                        .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
-                                        .padding(.top, 26).padding(.trailing, 28)
+                    if let scene = memo.scene(mountain: mountain, library: libs.library, assets: assets, progress: progress,
+                                              size: geo.size, focusX: focusX, hourShift: hourShift, season: season,
+                                              fades: !reduceMotion) {
+                        let fadeStart = memo.fadeStart
+                        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: fadeStart == nil)) { tl in
+                            let a = memo.fadeAlpha(at: tl.date)
+                            ZStack {
+                                if let under = memo.under, a < 1 {
+                                    MountainSceneView(scene: under, assets: assets, animated: true, showsTrail: showTrail, start: start)
+                                        .id(memo.underID)
                                 }
+                                // A new content id means a new view (and a fresh renderer and layer cache):
+                                // the theme's renderer cache only keys on the peak id, hour and progress.
+                                MountainSceneView(scene: scene, assets: assets, animated: true, showsTrail: showTrail, start: start)
+                                    .id(memo.contentID)
+                                    .opacity(a)
                             }
+                        }
+                        .task(id: fadeStart) {
+                            guard fadeStart != nil else { return }
+                            try? await Task.sleep(for: .seconds(SceneHostMemo.fadeDuration + 0.05))
+                            guard !Task.isCancelled else { return }
+                            memo.endFade()
+                            fadeDone &+= 1
+                        }
+                        .overlay(alignment: .topTrailing) {
+                            if posterLabel {
+                                Text(mountain.name.uppercased())
+                                    .font(Typo.display(max(14, min(34, geo.size.width / 28))))
+                                    .tracking(2)
+                                    .foregroundStyle(.white.opacity(0.92))
+                                    .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
+                                    .padding(.top, 26).padding(.trailing, 28)
+                            }
+                        }
                     } else {
-                        PlaceholderScene(mountain: mountain, progress: progress, now: now, focusX: focusX,
-                                         showTrail: showTrail, posterLabel: posterLabel)
+                        placeholder
                     }
                 }
             } else {
-                PlaceholderScene(mountain: mountain, progress: progress, now: now, focusX: focusX,
-                                 showTrail: showTrail, posterLabel: posterLabel)
+                placeholder
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(mountain.name), \(mountain.trail.name)")
     }
+
+    private var placeholder: some View {
+        PlaceholderScene(mountain: mountain, progress: progress, now: now, focusX: focusX,
+                         showTrail: showTrail, posterLabel: posterLabel, hourShift: hourShift)
+    }
 }
 
-/// Rebuilds the scene only when something visible changes: the peak, the size,
-/// the in-game light (every 3 game minutes) or the hiker's position.
+/// Rebuilds the scene only when something visible changes: the mountain's
+/// content (any sketch parameter or landscape), the look (set-off time, season),
+/// the size, the in-game light (every 3 game minutes) or the hiker's position.
+/// A change of content or look starts a short crossfade from the old scene.
 final class SceneHostMemo {
+    static let fadeDuration = 0.42
+
     private var key = ""
     private var cached: SceneModel?
     private var withLandscape: (id: String, mountain: Mountain)?
+    /// Identity of what the scene shows (mountain content + look), not of the clock or size.
+    private(set) var contentID = 0
+    /// The previous scene while a crossfade runs.
+    private(set) var under: SceneModel?
+    private(set) var underID = 0
+    private(set) var fadeStart: Date?
 
     func scene(mountain: Mountain, library: MountainLibrary?, assets: AssetLibrary, progress: Double,
-               size: CGSize, focusX: CGFloat?) -> SceneModel? {
+               size: CGSize, focusX: CGFloat?, hourShift: Double, season: Season?, fades: Bool) -> SceneModel? {
         guard size.width > 1, size.height > 1 else { return cached }
+        var hasher = Hasher()
+        hasher.combine(mountain)
+        hasher.combine(season)
+        hasher.combine(Int((hourShift * 100).rounded()))
+        let content = hasher.finalize()
+
         var m = mountain
         if m.landscape == nil, !m.custom, let library {
             if withLandscape?.id != m.id, let full = try? library.mountainWithLandscape(id: m.id) { withLandscape = (m.id, full) }
-            if let full = withLandscape, full.id == m.id { m = full.mountain }
+            if let full = withLandscape, full.id == m.id { m.landscape = full.mountain.landscape }
         }
         let p = max(0, min(1, progress))
-        let hour = m.trail.hour(at: p)
-        let k = "\(m.id)|\(m.name)|\(Int((hour * 20).rounded()))|\(Int((p * 2000).rounded()))|\(Int(size.width))x\(Int(size.height))|\(focusX.map { "\($0)" } ?? "-")"
+        let hour = m.trail.hour(at: p) + hourShift
+        let k = "\(content)|\(Int((hour * 20).rounded()))|\(Int((p * 2000).rounded()))|\(Int(size.width))x\(Int(size.height))|\(focusX.map { "\($0)" } ?? "-")"
         if k == key, let cached { return cached }
-        var s = SceneBuilder(assets: assets).build(mountain: m, progress: p, hour: hour, size: size)
-        if let fx = focusX {
-            // Keep the summit at `fx` across the view (the plan card sits on the left).
-            var vb = s.viewport
-            vb.origin.x = max(0, min(SceneModel.frame.width - vb.width, CGFloat(m.summit.x) - fx * vb.width))
-            s.viewport = vb
+        let s = SceneBuilder(assets: assets).build(mountain: m, progress: p, hour: hour, season: season, size: size,
+                                                   focusX: focusX)
+        if content != contentID {
+            if fades, let old = cached, old.size == s.size {
+                under = old
+                underID = contentID
+                fadeStart = Date()
+            }
+            contentID = content
         }
         key = k
         cached = s
         return s
+    }
+
+    /// Opacity of the new scene during a crossfade (1 when none runs).
+    func fadeAlpha(at date: Date) -> Double {
+        guard let t0 = fadeStart, under != nil else { return 1 }
+        let x = min(1, max(0, date.timeIntervalSince(t0) / Self.fadeDuration))
+        return x * x * (3 - 2 * x)
+    }
+
+    func endFade() {
+        guard let t0 = fadeStart, Date().timeIntervalSince(t0) >= Self.fadeDuration else { return }
+        under = nil
+        fadeStart = nil
     }
 }
 
@@ -178,6 +266,7 @@ private struct PlaceholderScene: View {
     var focusX: CGFloat?
     var showTrail: Bool
     var posterLabel: Bool
+    var hourShift: Double = 0
 
     private static let frameW: CGFloat = 1600
     private static let frameH: CGFloat = 900
@@ -190,7 +279,7 @@ private struct PlaceholderScene: View {
 
     private func draw(_ ctx: inout GraphicsContext, _ size: CGSize) {
         let m = mountain
-        let hour = m.trail.hour(at: progress)
+        let hour = m.trail.hour(at: progress) + hourShift
         let sky = SkyState(mountain: m, hour: hour)
         let ink = Inks.of(sky)
 

@@ -106,7 +106,7 @@ public final class PosterRenderer {
         case .fore:
             // the nearest ground is a shade deeper, so the bands step forward like a poster
             for item in scene.fore {
-                if case .ground = item.kind { drawItem(cg, item, unit: unit, filter: { $0.darken(0.16) }) } else { drawItem(cg, item, unit: unit) }
+                if case .ground(let g) = item.kind, g.ink == nil { drawItem(cg, item, unit: unit, filter: { $0.darken(0.16) }) } else { drawItem(cg, item, unit: unit) }
             }
         }
     }
@@ -215,6 +215,8 @@ public final class PosterRenderer {
     // MARK: ridges
 
     func nearColor(_ r: RidgeLayer) -> RGB {
+        // the board's near hills: rock shade mixed with the ground (a calm olive-grey band)
+        if r.material == "hills" { return palette.ink("rock1").mix(palette.ink("ground2"), 0.55) }
         let mat = palette.material(r.material ?? "forest")
         if r.rocky { return palette.ink("rock0").darken(0.12).mixLab(mat, 0.35) }
         return mat.mixLab(palette.ink("rock1"), 0.25)
@@ -278,7 +280,9 @@ public final class PosterRenderer {
         let f = filter ?? { $0 }
         switch item.kind {
         case .ground(let g):
-            var c = palette.material(g.material, haze: g.haze)
+            var c = g.ink.map { inkColor($0) } ?? palette.material(g.material, haze: g.haze)
+            if let (k, a) = g.inkMix { c = c.mix(inkColor(k), a) }
+            if g.ink != nil && g.haze > 0 { c = c.mix(palette.ink("haze"), g.haze * (1 - 0.5 * palette.night)) }
             if g.shade > 0 { c = c.darken(g.shade) }
             fill(cg, g.polygon, f(c))
             if let lip = g.lip {
@@ -303,6 +307,8 @@ public final class PosterRenderer {
             drawFlowers(cg, bed, filter: f)
         case .tower(let tb):
             drawTower(cg, tb, filter: f)
+        case .skyline(let layer):
+            drawSkyline(cg, layer, filter: f)
         case .fence(let fe):
             let c = f(palette.material("fence"))
             cg.setFillColor(c.cgColor)
@@ -320,6 +326,61 @@ public final class PosterRenderer {
             cg.beginPath()
             cg.addLines(between: pts)
             cg.strokePath()
+        }
+    }
+
+    /// A composition ink: a palette ink (`ground1`, `road`, `field2`, `rock1`, `haze`), a leaf tone
+    /// (`leaf.mapleRed` = its shade, `leaf.deep.0` = base), a material (`mat.meadow`) or an asset material (`M.rock.2`).
+    func inkColor(_ key: String) -> RGB {
+        if key.hasPrefix("leaf.") {
+            let parts = key.split(separator: ".").map(String.init)
+            let k = parts.count > 2 ? max(0, min(2, Int(parts[2]) ?? 2)) : 2
+            return palette.tones(material: "foliage", tint: "leaf." + (parts.count > 1 ? parts[1] : "green"))[k]
+        }
+        if key.hasPrefix("mat.") { return palette.material(String(key.dropFirst(4))) }
+        return palette.ink(key)
+    }
+
+    /// A city skyline layer: flat facades, a shaded side, a thin lit edge by day, sparse warm windows at night.
+    func drawSkyline(_ cg: CGContext, _ layer: SkylineLayer, filter f: (RGB) -> RGB) {
+        let night = palette.night
+        let hazeCol = palette.ink("haze")
+        let haze = layer.haze * (1 - 0.45 * night)
+        for b in layer.buildings where b.outline.count > 2 {
+            let tones: [RGB] = b.tone.hasPrefix("wall.") || b.tone.hasPrefix("roof.")
+                ? palette.tones(material: String(b.tone.split(separator: ".")[0]), tint: b.tone)
+                : palette.tones(material: b.tone, tint: nil)
+            func ink(_ c: RGB) -> RGB {
+                var x = b.variation > 0 ? c.lighten(0.04 * b.variation) : c.darken(-0.04 * b.variation)
+                // at night the towers are dark shapes for their lights, never pale ghosts
+                if night > 0.3 { x = x.darken(0.3 * min(1, (night - 0.3) / 0.5)) }
+                if haze > 0 { x = x.mix(hazeCol, haze) }
+                return f(x)
+            }
+            let outline = CGMutablePath()
+            outline.addLines(between: b.outline)
+            outline.closeSubpath()
+            cg.addPath(outline)
+            cg.setFillColor(ink(tones[0]).cgColor)
+            cg.fillPath()
+            cg.saveGState()
+            cg.addPath(outline)
+            cg.clip()
+            fill(cg, b.shade, ink(tones[2]))
+            if night < 0.35 { fill(cg, b.lit, ink(tones[1])) }
+            cg.restoreGState()
+            if night > 0.35, !b.windows.isEmpty || !b.crown.isEmpty {
+                let lamp = palette.ink("lamp")
+                let k = min(1, (night - 0.35) / 0.4)
+                for (i, w) in b.windows.enumerated() {
+                    // warm, slightly uneven lights (a few cooler ones), never a grid of identical dots
+                    let c = i % 7 == 3 ? lamp.mix(RGB(232, 238, 255), 0.55) : (i % 5 == 1 ? lamp.mix(RGB(255, 190, 120), 0.35) : lamp)
+                    cg.setFillColor(f(c.mix(hazeCol, layer.haze * 0.5)).alpha((0.55 + 0.4 * Double((i * 37) % 10) / 10) * k).cgColor)
+                    cg.fill(w)
+                }
+                cg.setFillColor(f(lamp.mix(RGB(255, 255, 255), 0.3)).alpha(0.9 * k).cgColor)
+                for c in b.crown { cg.fill(c) }
+            }
         }
     }
 
@@ -465,7 +526,20 @@ public final class PosterRenderer {
 
     func drawCloud(_ cg: CGContext, _ c: CloudInstance, _ t: Double, filter: ((RGB) -> RGB)? = nil) {
         guard let a = assets[c.asset] else { return }
-        drawAsset(cg, a, transform: cloudTransform(c, x: c.x(at: t)), tints: [:], haze: c.haze, variation: 0, filter: filter)
+        // at night a cloud is moonlit and soft: its three tones close together, its base never darker
+        // than the mountain behind it (a dark lens reads as a heavy slab)
+        let n = palette.night
+        var override: ((String) -> [RGB]?)?
+        if n > 0.3 {
+            let k = min(1, (n - 0.3) / 0.5)
+            let tn = palette.tones(material: "cloud", tint: nil)
+            let floor = palette.ink("rock0").lighten(0.06)
+            let base = tn[0].mix(tn[1], 0.25 * k), shade = tn[2].mix(base, 0.55 * k)
+            let lifted = shade.mix(floor, 0.5 * k)
+            override = { $0 == "cloud" ? [base, tn[1], lifted] : nil }
+        }
+        drawAsset(cg, a, transform: cloudTransform(c, x: c.x(at: t)), tints: [:], haze: c.haze, variation: 0, filter: filter,
+                  toneOverride: override)
     }
 
     func drawPlume(_ cg: CGContext, _ t: Double, unit: Double) {
@@ -529,6 +603,16 @@ public final class PosterRenderer {
             let p = CGPath(roundedRect: r.offsetBy(dx: dx, dy: 0), cornerWidth: 1, cornerHeight: min(1, r.height / 2), transform: nil)
             cg.addPath(p)
             cg.fillPath()
+        }
+        // city lights mirrored at night: short warm dashes that shimmer
+        if palette.night > 0.35, !w.lights.isEmpty {
+            let lamp = palette.ink("lamp")
+            for (i, g) in w.lights.enumerated() {
+                let shimmer = t == 0 ? 1 : 0.6 + 0.4 * sin(t * 2.6 + g.phase)
+                let dx = t == 0 ? 0 : sin(t * 1.7 + g.phase * 2) * 1.2
+                cg.setFillColor((i % 6 == 2 ? lamp.mix(RGB(255, 170, 120), 0.4) : lamp).alpha(g.opacity * shimmer * min(1, (palette.night - 0.35) / 0.4)).cgColor)
+                cg.fill(g.rect.offsetBy(dx: dx, dy: 0))
+            }
         }
         let col = w.moonlit ? palette.ink("glitter") : palette.ink("sun").mix(RGB(255, 255, 255), 0.2)
         for g in w.glitter {

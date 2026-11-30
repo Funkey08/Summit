@@ -76,6 +76,9 @@ struct PeakChip: View {
 struct ChoicePill: View {
     var label: String
     var selected: Bool
+    /// Fill when not chosen (paper on the ruled notebook page, so rules never run through a label).
+    var fill: Color = .clear
+    var height: CGFloat = 28
     var action: () -> Void
 
     var body: some View {
@@ -83,10 +86,10 @@ struct ChoicePill: View {
             Text(label)
                 .font(Typo.body(12.5, selected ? .semibold : .medium))
                 .foregroundStyle(selected ? .white : Palette.ink)
-                .padding(.horizontal, 12)
-                .frame(height: 28)
+                .padding(.horizontal, height < 26 ? 11 : 12)
+                .frame(height: height)
                 .background(
-                    Capsule().fill(selected ? Palette.ink : Color.clear)
+                    Capsule().fill(selected ? Palette.ink : fill)
                 )
                 .overlay(Capsule().inset(by: 0.5).stroke(selected ? Color.clear : Palette.ink.opacity(0.22), lineWidth: 1))
                 .contentShape(Capsule())

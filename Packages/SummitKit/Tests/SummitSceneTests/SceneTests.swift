@@ -243,13 +243,16 @@ struct BuilderTests {
 
     @Test func noEvergreensAroundLakeKawaguchi() throws {
         let m = try Repo.library.mountainWithLandscape(id: "fuji")
-        for season in Season.allCases {
-            let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12, season: season)
-            let conifers = s.instances.filter { i in
-                ["fir", "spruce", "pine", "cedar", "cryptomeria", "larch", "juniper", "conifer"].contains { i.asset.contains($0) }
+        // both the composition and the old landscape fallback
+        for builder in [SceneBuilder(assets: Repo.assets), SceneBuilder(assets: Repo.assets, compositions: [:])] {
+            for season in Season.allCases {
+                let s = builder.build(mountain: m, progress: 0.4, hour: 12, season: season)
+                let conifers = s.instances.filter { i in
+                    ["fir", "spruce", "pine", "cedar", "cryptomeria", "larch", "juniper", "conifer"].contains { i.asset.contains($0) }
+                }
+                #expect(conifers.isEmpty, "\(season): \(conifers.map(\.asset))")
+                #expect(s.instances.contains { $0.asset.hasPrefix("tree/") })
             }
-            #expect(conifers.isEmpty, "\(season): \(conifers.map(\.asset))")
-            #expect(s.instances.contains { $0.asset.hasPrefix("tree/") })
         }
     }
 
@@ -286,6 +289,148 @@ struct BuilderTests {
                 if case .ground(let k) = i.support { #expect(s.surfaces[k].supports(i.anchor, tolerance: 3), "\(biome) \(i.asset)") }
             }
         }
+    }
+}
+
+// MARK: compositions
+
+@Suite("Scene compositions")
+struct CompositionTests {
+    static let composed = ["fuji", "kilimanjaro", "everest", "victoria-peak"]
+
+    @Test func compositionsLoadFromTheRepo() {
+        for id in Self.composed { #expect(Repo.assets.compositions[id] != nil, "\(id)") }
+        #expect(!Repo.assets.failures.contains { $0.0.hasPrefix("scenes/") }, "\(Repo.assets.failures)")
+        for (id, c) in Repo.assets.compositions {
+            #expect(!c.elements.isEmpty, "\(id) has no elements")
+            #expect(Repo.library.entry(id: id) != nil, "scenes/\(id).json names no catalog peak")
+        }
+    }
+
+    @Test func composedScenesAreRestrainedAndComplete() throws {
+        let b = SceneBuilder(assets: Repo.assets)
+        for id in Self.composed {
+            let m = try Repo.library.mountainWithLandscape(id: id)
+            for h in Repo.hours {
+                let s = b.build(mountain: m, progress: 0.4, hour: h, size: CGSize(width: 1280, height: 820), focusX: 0.66)
+                #expect(s.composed, "\(id)")
+                // every vocabulary word and asset resolved
+                #expect(s.skipped.isEmpty, "\(id) at \(String(describing: h)): \(s.skipped)")
+                // restraint: a scene is a few deliberate things, never a carpet of thousands
+                #expect(s.instances.count < 220, "\(id): \(s.instances.count) instances")
+                // no old-style tower boxes or block rows
+                for item in s.mid + s.fore { if case .tower = item.kind { Issue.record("\(id): tower block") } }
+                #expect(!s.instances.contains { $0.asset.hasPrefix("city/block") }, "\(id)")
+            }
+        }
+    }
+
+    @Test func fallsBackToTheLandscapeWithoutAComposition() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "matterhorn")
+        #expect(Repo.assets.compositions["matterhorn"] == nil)
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        #expect(!s.composed)
+        let fuji = try Repo.library.mountainWithLandscape(id: "fuji")
+        #expect(!SceneBuilder(assets: Repo.assets, compositions: [:]).build(mountain: fuji, progress: 0.4, hour: 12).composed)
+    }
+
+    @Test func focusPutsTheSummitWhereTheAppDoes() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "victoria-peak")
+        let size = CGSize(width: 1280, height: 820)
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0, hour: 12, size: size, focusX: 0.66)
+        let vb = s.viewport
+        #expect(abs(Double(vb.height) - 900) < 0.01 && abs(Double(vb.width) - 900 * 1280 / 820) < 0.01)
+        // SceneHost's formula: origin.x = clamp(summit.x - fx * width, 0, 1600 - width)
+        let expected = max(0, min(1600 - Double(vb.width), m.summit.x - 0.66 * Double(vb.width)))
+        #expect(abs(Double(vb.minX) - expected) < 0.01)
+        #expect(s.focusX == 0.66)
+        // without focus the summit is centred (as before)
+        let c = SceneBuilder.viewport(for: size, summit: CGPoint(x: m.summit.x, y: m.summit.y))
+        #expect(abs(Double(c.midX) - max(Double(c.width) / 2, min(1600 - Double(c.width) / 2, m.summit.x))) < 0.01)
+    }
+
+    @Test func framingTreeSitsAtTheVisibleEdge() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "fuji")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0, hour: 12, size: CGSize(width: 1280, height: 820), focusX: 0.66)
+        let right = Double(s.viewport.maxX)
+        #expect(s.instances.contains { abs(Double($0.anchor.x) - (right - 10)) < 1 && $0.pxPerMetre > 30 }, "no framing tree at x \(right - 10)")
+    }
+
+    @Test func snowCapIsCalmNotTeeth() throws {
+        // the lower edge of Fuji's cap: a few gullies of different lengths, never a comb or a saw
+        let m = try Repo.library.mountainWithLandscape(id: "fuji")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        let hero = try #require(s.ridges.first { $0.role == .hero })
+        #expect(!hero.snow.isEmpty)
+        let line = m.summit.y + 0.24 * (m.water!.y - m.summit.y)
+        var teeth = 0
+        for poly in hero.snow {
+            var inTooth = false
+            for p in poly {
+                let deep = Double(p.y) > line + 26
+                if deep && !inTooth { teeth += 1 }
+                inTooth = deep
+            }
+            // the cap covers the top quarter: nothing hangs far below the snowline
+            #expect(poly.allSatisfy { Double($0.y) < line + 100 })
+        }
+        #expect(teeth <= 5, "\(teeth) teeth")
+        // the cap edge never wanders by more than the board's two sines between gullies
+        let caps = MountainShapes.snowCap(m.layers[m.peakLayer].ridge, summitY: m.summit.y, base: m.water!.y, fraction: 0.24, seed: 41, streaks: 0)
+        for poly in caps { #expect(poly.allSatisfy { Double($0.y) < line + 18 }) }
+    }
+
+    @Test func nightCloudsAreFewAndSoft() throws {
+        for id in Self.composed {
+            let m = try Repo.library.mountainWithLandscape(id: id)
+            let day = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+            let night = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 1.5)
+            let n = night.backClouds + night.frontClouds
+            #expect(n.count <= 3, "\(id): \(n.count) night clouds")
+            #expect(n.filter { $0.asset.contains("stratus") }.count <= 1, "\(id): more than one belt piece at night")
+            for c in n {
+                let twin = (day.backClouds + day.frontClouds).first { $0.asset == c.asset && $0.altitude == c.altitude }
+                if let twin { #expect(c.scale < twin.scale && c.haze > twin.haze, "\(id) \(c.asset)") }
+            }
+        }
+    }
+
+    @Test func skylineIsHazedVariedAndLitSparsely() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "victoria-peak")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0, hour: 22, size: CGSize(width: 1280, height: 820), focusX: 0.66)
+        var layers: [SkylineLayer] = []
+        for item in s.mid + s.fore { if case .skyline(let l) = item.kind { layers.append(l) } }
+        #expect(layers.count >= 3)
+        let buildings = layers.flatMap(\.buildings)
+        #expect(buildings.count > 80)
+        // varied: many distinct heights and widths, several tones
+        let heights = Set(buildings.map { b in Int((b.outline.map { Double($0.y) }.max()! - b.outline.map { Double($0.y) }.min()!) / 3) })
+        #expect(heights.count > 12)
+        #expect(Set(buildings.map(\.tone)).count >= 4)
+        // sparse lights: well under a third of the window grid, and some buildings dark
+        var cells = 0.0, lit = 0.0
+        for b in buildings {
+            let xs = b.outline.map { Double($0.x) }, ys = b.outline.map { Double($0.y) }
+            cells += (xs.max()! - xs.min()!) * (ys.max()! - ys.min()!) / (2.3 * 2.7)
+            lit += Double(b.windows.count)
+        }
+        #expect(lit / cells < 0.3, "window density \(lit / cells)")
+        #expect(buildings.filter { $0.windows.isEmpty }.count > 3)
+        // lights mirrored in the harbour, and the Peak dominates: no building reaches half way up the slope
+        #expect(!(s.water?.lights.isEmpty ?? true))
+        let summitY = m.summit.y, base = m.water!.y
+        #expect(buildings.allSatisfy { b in b.outline.allSatisfy { Double($0.y) > summitY + 0.5 * (base - summitY) } })
+        // the landmark towers
+        for name in ["city/highrise-b", "city/ifc-a", "city/the-center-a"] { #expect(s.instances.contains { $0.asset == name }, "\(name)") }
+    }
+
+    @Test func everestFlagsHangFromTheCairnAndThePole() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "everest")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        #expect(s.flagStrings.count == 3)
+        #expect(s.unsupportedFlagEnds(assets: Repo.assets) == 0)
+        #expect(s.flagStrings.contains { if case .poleTip = $0.toSupport { return true } else { return false } })
+        #expect(s.flagStrings.allSatisfy { if case .cairn = $0.fromSupport { return true } else { return false } })
     }
 }
 

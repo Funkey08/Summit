@@ -2,7 +2,9 @@ import SummitCore
 import SwiftUI
 
 /// Expedition: the scene first. One paper card holds the plan (task, time,
-/// peak); the peaks of the chosen time sit along the bottom as flag chips.
+/// peak, and when to set off and in which season); the peaks of the chosen time
+/// sit along the bottom as flag chips. The scene previews the set-off time and
+/// season at once (SceneHost crossfades).
 struct ExpeditionView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -10,7 +12,7 @@ struct ExpeditionView: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             if let m = model.planMountain {
-                SceneHost(mountain: m, progress: 0, focusX: 0.66)
+                SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
                     .id(m.id)
                     .transition(.opacity)
                     .ignoresSafeArea()
@@ -41,7 +43,7 @@ struct PlanCard: View {
     var body: some View {
         @Bindable var model = model
         let m = model.planMountain
-        let facts = m.map(PeakFacts.init)
+        let facts = m.map { PeakFacts(mountain: $0, look: model.look) }
         PaperCard(padding: 24) {
             VStack(alignment: .leading, spacing: 0) {
                 // Task first: what the climb is for.
@@ -93,7 +95,9 @@ struct PlanCard: View {
                         StatCell(value: facts.top, caption: "Top")
                     }
                     .padding(.top, 12)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 16)
+                    LookControls(mountain: m, look: $model.look)
+                        .padding(.bottom, 20)
                 }
 
                 Button {

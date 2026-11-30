@@ -1,0 +1,40 @@
+{
+  "note": "Kilimanjaro over the Moshi foothills, as the assets-v1 board: the forest belt as a soft lumpy band with a few standout crowns, a cloud belt on it with Kibo's snow above, a plain of hand-drawn fields with a red-earth road winding toward the viewer, villages in clusters along it (tin and tile roofs, banana gardens, mango, jacaranda and flame trees), umbrella thorns in the open, one big acacia framing the right edge of the view.",
+  "mountain": {
+    "snow": { "line": 0.19, "seed": 41 },
+    "near": { "material": "hills", "rock": false }
+  },
+  "species": {
+    "forest": [["tree/broadleaf", "deep", 3], ["tree/broadleaf", "green", 1.5], ["tree/mango", "mango", 1]],
+    "acacia": [["tree/acacia", "acacia", 1]],
+    "banana": [["plant/banana", null, 1]],
+    "shade": [["tree/mango", "mango", 0.45], ["tree/jacaranda", "jacaranda", 0.27], ["tree/flame", "flame", 0.18], ["tree/broadleaf", "green", 0.1]]
+  },
+  "clouds": [
+    { "asset": "cloud/cumulus-a", "alt": 3200, "f": 1.6, "x": 230, "day": true },
+    { "asset": "cloud/cumulus-c", "alt": 2400, "f": 2.6, "x": 1460 },
+    { "asset": "cloud/stratus-a", "alt": 2500, "f": 1, "x": 640, "front": true },
+    { "asset": "cloud/stratus-b", "alt": 2750, "f": 1.05, "x": 1330, "flip": true, "front": true, "night": true },
+    { "asset": "cloud/cumulus-b", "alt": 2900, "f": 1, "x": 960, "front": true, "day": true }
+  ],
+  "birds": [
+    { "kind": "flock", "n": 10, "x0": 100, "y0": 610, "v": 46, "spread": 34, "w": 8, "seed": 9 },
+    { "kind": "soar", "cx": 1180, "cy": 450, "R": 100, "om": 0.13, "a0": 1, "w": 22 }
+  ],
+  "elements": [
+    { "type": "farBand", "name": "forest", "along": "near", "depth": 34, "height": 4, "amp": 5, "jitter": 5, "step": 30,
+      "leaf": "deep", "tone": 2, "haze": 0.42, "species": "forest", "crowns": 22, "scale": [0.7, 1.1], "crownHaze": 0.42, "sink": 10 },
+    { "type": "farBand", "name": "foothills", "along": "y", "y": 684, "depth": 14, "height": 3, "amp": 4, "jitter": 6, "step": 34,
+      "leaf": "mango", "tone": 0, "haze": 0.3, "species": "forest", "crowns": 30, "scale": [1.2, 1.8], "crownHaze": 0.28, "sink": 6 },
+    { "type": "plain", "name": "plain", "y0": 690, "y1": 940, "power": 1.5, "wobble": 8, "scale": [1.6, 13.6], "ink": "ground0" },
+    { "type": "fields", "on": "plain", "rows": 7, "density": 0.62 },
+    { "type": "road", "on": "plain", "x": 900, "swing": 260, "freq": 2.6, "drift": -300, "width": [1.2, 26], "ink": "road" },
+    { "type": "village", "on": "plain", "houses": "house/moshi",
+      "at": [[860, 0.16, 8], [330, 0.34, 7], [1250, 0.52, 6], [620, 0.74, 4], [1420, 0.24, 4]],
+      "roofs": { "roof.rust": 0.55 }, "walls": ["wall.peach", "wall.mint", "wall.ochre"], "wallChance": 0.35,
+      "gardens": "banana", "garden": [1, 3], "shade": "shade", "shadeChance": 0.6, "spread": [60, 220], "gap": 24 },
+    { "type": "scatter", "on": "plain", "species": "acacia", "n": 16, "power": 1.6, "t": [0, 0.9], "haze": 0.25 },
+    { "type": "clump", "on": "plain", "x": "right-110", "t": 0.9, "n": 5, "spread": 70, "species": "banana" },
+    { "type": "framing", "on": "plain", "side": "right", "inset": 20, "asset": "tree/acacia-a", "scale": 20 }
+  ]
+}

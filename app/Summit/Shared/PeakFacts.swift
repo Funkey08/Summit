@@ -1,15 +1,28 @@
 import Foundation
 import SummitCore
 
-/// Display facts for a mountain, shared by the plan card, the route panel and the permit.
+/// Display facts for a mountain, shared by the plan card, the route panel, the
+/// poster and the permit. `shift` moves the in-game clock (a chosen set-off time).
 struct PeakFacts {
     let mountain: Mountain
+    var shift: Double = 0
+
+    /// Facts in a chosen look.
+    init(mountain: Mountain, look: SceneLook) {
+        self.mountain = mountain
+        shift = look.hourShift(for: mountain)
+    }
+
+    init(mountain: Mountain, shift: Double = 0) {
+        self.mountain = mountain
+        self.shift = shift
+    }
 
     var start: Double { mountain.startElevation ?? mountain.trail.points.first?.elevation ?? 0 }
     var summit: String { SummitFormat.elevation(mountain.elevation) + " m" }
     var gain: String { "+" + SummitFormat.elevation(max(0, mountain.elevation - start)) + " m" }
-    var setOff: String { SummitFormat.clock(mountain.trail.hour(at: 0)) }
-    var top: String { SummitFormat.clock(mountain.trail.hour(at: 1)) }
+    var setOff: String { SummitFormat.clock(mountain.trail.hour(at: 0) + shift) }
+    var top: String { SummitFormat.clock(mountain.trail.hour(at: 1) + shift) }
     var minutes: String { SummitFormat.minutes(mountain.minutes) }
 
     /// "Japan · Yoshida Trail".

@@ -59,7 +59,7 @@ struct SummitView: View {
             let m = model.mountain(e.mountainId) ?? model.lastClimbed
             ZStack(alignment: .leading) {
                 if let m {
-                    SceneHost(mountain: m, progress: 1, now: model.now, focusX: 0.7)
+                    SceneHost(mountain: m, progress: 1, now: model.now, focusX: 0.7, look: model.look(of: e))
                         .ignoresSafeArea()
                 } else {
                     Palette.ink2.ignoresSafeArea()

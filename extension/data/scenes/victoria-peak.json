@@ -1,0 +1,399 @@
+{
+  "note": "Victoria Peak from the Avenue of Stars, Tsim Sha Tsui, across Victoria Harbour. The Peak dominates: its forested slope rises over a dense, hazed band of towers at its foot (Mid-Levels climbing about a third of the way up behind Central, Admiralty and Sheung Wan), the Bank of China Tower on the left, Two IFC right of the summit and The Center further right, scaled down from their true heights so the ridge stays clear. Low waterfront buildings at the shore; Star Ferries cross; black kites circle over the harbour. At night the towers light up sparsely and their lights shimmer in the water.",
+  "mountain": {
+    "material": "leaf",
+    "materialHaze": 0.3,
+    "snow": {
+      "line": 0
+    },
+    "faceProminence": 40,
+    "near": {
+      "material": "hills",
+      "rock": false
+    }
+  },
+  "water": {
+    "reflect": false,
+    "wind": 10
+  },
+  "species": {
+    "banyan": [
+      [
+        "tree/banyan",
+        "leafDark",
+        1
+      ]
+    ]
+  },
+  "clouds": [
+    {
+      "asset": "cloud/cumulus-b",
+      "alt": 2600,
+      "f": 4.5,
+      "x": 260,
+      "day": true
+    },
+    {
+      "asset": "cloud/cumulus-a",
+      "alt": 3000,
+      "f": 5,
+      "x": 1380
+    },
+    {
+      "asset": "cloud/stratus-b",
+      "alt": 1100,
+      "f": 3.2,
+      "x": 640,
+      "flip": true,
+      "night": true
+    }
+  ],
+  "birds": [
+    {
+      "kind": "soar",
+      "cx": 720,
+      "cy": 520,
+      "R": 120,
+      "om": 0.12,
+      "a0": 0.5,
+      "w": 22
+    },
+    {
+      "kind": "soar",
+      "cx": 1180,
+      "cy": 470,
+      "R": 90,
+      "om": -0.17,
+      "a0": 2.0,
+      "w": 18
+    },
+    {
+      "kind": "soar",
+      "cx": 1030,
+      "cy": 610,
+      "R": 60,
+      "om": 0.2,
+      "a0": 1.0,
+      "w": 14
+    }
+  ],
+  "elements": [
+    {
+      "type": "skyline",
+      "name": "hongkong",
+      "y": 664.5,
+      "from": -20,
+      "to": 1620,
+      "lights": 0.22,
+      "tones": [
+        [
+          "wall.cream",
+          3
+        ],
+        [
+          "wall.concrete",
+          3
+        ],
+        [
+          "wall.white",
+          2
+        ],
+        [
+          "glass",
+          2.4
+        ],
+        [
+          "wall.stone",
+          1.4
+        ],
+        [
+          "wall.peach",
+          0.6
+        ],
+        [
+          "wall.mint",
+          0.5
+        ],
+        [
+          "roof.dark",
+          0.7
+        ]
+      ],
+      "layers": [
+        {
+          "haze": 0.42,
+          "slope": {
+            "rows": 4,
+            "reach": 0.3
+          },
+          "mass": true,
+          "height": [
+            16,
+            34
+          ],
+          "width": [
+            8,
+            16
+          ],
+          "gap": [
+            -4,
+            1
+          ],
+          "lift": 3,
+          "tall": 0.05,
+          "windows": 0.6,
+          "lit": 0.55,
+          "tones": [
+            [
+              "glass",
+              1
+            ]
+          ],
+          "roofs": {
+            "crown": 0,
+            "twin": 0,
+            "mast": 0.02,
+            "boxes": 0.4,
+            "setback": 0.2
+          }
+        },
+        {
+          "haze": 0.22,
+          "width": [
+            10,
+            24
+          ],
+          "gap": [
+            3,
+            14
+          ],
+          "lift": 1.5,
+          "tall": 0.06,
+          "windows": 0.8,
+          "lit": 0.8,
+          "profile": [
+            [
+              -20,
+              34
+            ],
+            [
+              120,
+              44
+            ],
+            [
+              230,
+              62
+            ],
+            [
+              300,
+              52
+            ],
+            [
+              420,
+              66
+            ],
+            [
+              520,
+              54
+            ],
+            [
+              620,
+              70
+            ],
+            [
+              740,
+              76
+            ],
+            [
+              860,
+              70
+            ],
+            [
+              960,
+              80
+            ],
+            [
+              1060,
+              64
+            ],
+            [
+              1160,
+              56
+            ],
+            [
+              1280,
+              44
+            ],
+            [
+              1420,
+              36
+            ],
+            [
+              1620,
+              28
+            ]
+          ]
+        },
+        {
+          "haze": 0.06,
+          "height": [
+            7,
+            16
+          ],
+          "width": [
+            18,
+            46
+          ],
+          "gap": [
+            16,
+            70
+          ],
+          "lift": 1.2,
+          "tall": 0.04,
+          "windows": 1,
+          "lit": 0.7,
+          "tones": [
+            [
+              "wall.cream",
+              2
+            ],
+            [
+              "wall.peach",
+              1
+            ],
+            [
+              "wall.stone",
+              1
+            ],
+            [
+              "glass",
+              1
+            ]
+          ],
+          "roofs": {
+            "crown": 0,
+            "twin": 0,
+            "mast": 0.02,
+            "slant": 0.2,
+            "setback": 0.1
+          }
+        },
+        {
+          "haze": 0.04,
+          "height": [
+            1.4,
+            2.6
+          ],
+          "width": [
+            60,
+            170
+          ],
+          "gap": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "detail": 0,
+          "lit": 0,
+          "tall": 0,
+          "tones": [
+            [
+              "wall.stone",
+              1
+            ]
+          ],
+          "roofs": {
+            "flat": 1,
+            "setback": 0,
+            "boxes": 0,
+            "slant": 0,
+            "mast": 0,
+            "crown": 0,
+            "twin": 0
+          }
+        }
+      ],
+      "landmarks": [
+        {
+          "asset": "city/highrise-b",
+          "x": 277,
+          "h": 132,
+          "layer": 1
+        },
+        {
+          "asset": "city/ifc-a",
+          "x": 990,
+          "h": 150,
+          "layer": 1
+        },
+        {
+          "asset": "city/the-center-a",
+          "x": 1164,
+          "h": 104,
+          "layer": 1
+        }
+      ]
+    },
+    {
+      "type": "boats",
+      "lanes": [
+        {
+          "asset": "boat/ferry-a",
+          "y": 712,
+          "size": 9,
+          "period": 230
+        },
+        {
+          "asset": "boat/ferry-a",
+          "y": 772,
+          "size": 13,
+          "period": 190,
+          "reverse": true,
+          "offset": 70
+        },
+        {
+          "asset": "boat/ship-a",
+          "y": 684,
+          "size": 5,
+          "period": 520,
+          "offset": 200
+        }
+      ]
+    },
+    {
+      "type": "bank",
+      "name": "promenade",
+      "ink": "mat.concrete",
+      "points": [
+        [
+          -20,
+          884
+        ],
+        [
+          400,
+          882
+        ],
+        [
+          800,
+          883
+        ],
+        [
+          1200,
+          881
+        ],
+        [
+          1620,
+          882
+        ]
+      ]
+    },
+    {
+      "type": "framing",
+      "on": "promenade",
+      "side": "right",
+      "inset": 30,
+      "species": "banyan",
+      "scale": 9
+    }
+  ]
+}

@@ -6,8 +6,13 @@ import SummitCore
 /// Deterministic: the same inputs and seed give the same scene.
 public struct SceneBuilder: Sendable {
     public let assets: AssetLibrary
+    /// Hand-made compositions by peak id; nil = the asset library's (`data/scenes`).
+    public let compositions: [String: SceneComposition]?
 
-    public init(assets: AssetLibrary) { self.assets = assets }
+    public init(assets: AssetLibrary, compositions: [String: SceneComposition]? = nil) {
+        self.assets = assets
+        self.compositions = compositions
+    }
 
     /// Builds the scene.
     /// - Parameters:
@@ -18,27 +23,35 @@ public struct SceneBuilder: Sendable {
     ///   - season: nil = typical for the climbing date and latitude.
     ///   - seed: varies placement (0 = the canonical scene).
     ///   - size: output size; sets the visible crop and the level of detail.
+    ///   - focusX: where the summit sits across the view (0...1) when the frame is wider than the view
+    ///     (the app's Expedition uses 0.66); nil = centred. Compositions frame the visible edges.
     public func build(mountain: Mountain, landscape: Landscape? = nil, progress: Double, hour: Double? = nil,
-                      season: Season? = nil, seed: UInt32 = 0, size: CGSize = SceneModel.frame) -> SceneModel {
+                      season: Season? = nil, seed: UInt32 = 0, size: CGSize = SceneModel.frame,
+                      focusX: CGFloat? = nil) -> SceneModel {
+        let comp = mountain.custom ? nil : (compositions ?? assets.compositions)[mountain.id]
         let ctx = BuildContext(assets: assets, mountain: mountain, landscape: landscape, progress: progress, hour: hour,
-                               season: season, seed: seed, size: size)
+                               season: season, seed: seed, size: size, focusX: focusX.map(Double.init), composition: comp)
         return ctx.run()
     }
 
     /// Convenience: build with a library.
     public static func build(assets: AssetLibrary, mountain: Mountain, landscape: Landscape? = nil, progress: Double,
-                             hour: Double? = nil, season: Season? = nil, seed: UInt32 = 0, size: CGSize = SceneModel.frame) -> SceneModel {
+                             hour: Double? = nil, season: Season? = nil, seed: UInt32 = 0, size: CGSize = SceneModel.frame,
+                             focusX: CGFloat? = nil) -> SceneModel {
         SceneBuilder(assets: assets).build(mountain: mountain, landscape: landscape, progress: progress, hour: hour,
-                                          season: season, seed: seed, size: size)
+                                          season: season, seed: seed, size: size, focusX: focusX)
     }
 
     /// The visible crop of the 1600 x 900 frame for an output size (keeps the summit in view, as scene.js).
-    public static func viewport(for size: CGSize, summit: CGPoint) -> CGRect {
+    /// With `focusX` the summit sits at that fraction of the view's width (clamped to the frame), exactly as
+    /// the app's SceneHost crops for Expedition (0.66), the climb (0.64) and the summit (0.7).
+    public static func viewport(for size: CGSize, summit: CGPoint, focusX: CGFloat? = nil) -> CGRect {
         let W = 1600.0, H = 900.0
         let aspect = max(0.2, Double(size.width) / max(1, Double(size.height)))
         var vbW: Double, vbH: Double
         if aspect >= W / H { vbW = W; vbH = W / aspect } else { vbH = H; vbW = H * aspect }
-        let vx = max(0, min(W - vbW, Double(summit.x) - vbW / 2))
+        let fx = focusX.map { max(0, min(1, Double($0))) } ?? 0.5
+        let vx = max(0, min(W - vbW, Double(summit.x) - fx * vbW))
         let vy = max(0, min(H - vbH, min(Double(summit.y) - 0.2 * vbH, H - vbH)))
         return CGRect(x: vx, y: vy, width: vbW, height: vbH)
     }
@@ -64,6 +77,10 @@ final class BuildContext {
     let peak: Int
     let pxPerM: Double
     let detail: Double
+    let focusX: Double?
+    /// The visible part of the frame (compositions place framing elements at its edges).
+    let viewport: CGRect
+    let composition: SceneComposition?
     let W = Geo.W
     let H = Geo.H
 
@@ -80,13 +97,24 @@ final class BuildContext {
     var trains: [TrainSpec] = []
     var headlamps: [CGPoint] = []
     var reflectShore = false
+    /// City lights mirrored in the water (skyline at night).
+    var harbourLights: [GlitterBar] = []
+    /// Named anchor points of a composition (`cairn`, `pole`...), for flag strings.
+    var anchors: [String: CGPoint] = [:]
+    /// Named plains and banks of a composition.
+    var plains: [String: Plain] = [:]
+    var banks: [String: Bank] = [:]
 
     enum Stage { case ridge, mid, fore }
 
     init(assets: AssetLibrary, mountain: Mountain, landscape: Landscape?, progress: Double, hour: Double?, season: Season?,
-         seed: UInt32, size: CGSize) {
+         seed: UInt32, size: CGSize, focusX: Double? = nil, composition: SceneComposition? = nil) {
         self.assets = assets
         m = mountain
+        self.focusX = focusX
+        self.composition = composition
+        viewport = SceneBuilder.viewport(for: size, summit: CGPoint(x: mountain.summit.x, y: mountain.summit.y),
+                                         focusX: focusX.map { CGFloat($0) })
         land = landscape ?? mountain.landscape ?? DefaultLandscape.make(for: mountain)
         self.progress = max(0, min(1, progress.isFinite ? progress : 0))
         let h = hour ?? mountain.trail.hour(at: self.progress)
@@ -127,7 +155,7 @@ final class BuildContext {
         let (sun, moon) = celestials()
         let stars = makeStars()
         buildRidges()
-        placeFeatures()
+        if let composition { compose(composition) } else { placeFeatures() }
         let water = makeWater(sun: sun, moon: moon)
         let (back, front) = CloudPlanner(ctx: self).plan()
         let birds = sky.night < 0.5 ? BirdPlanner(ctx: self).plan() : []
@@ -137,7 +165,7 @@ final class BuildContext {
         fore.sort { $0.depth < $1.depth }
         return SceneModel(
             mountainID: m.id, mountainName: m.name, size: size,
-            viewport: SceneBuilder.viewport(for: size, summit: CGPoint(x: m.summit.x, y: m.summit.y)),
+            viewport: viewport, focusX: focusX, composed: composition != nil,
             seed: seed, hour: hour, progress: progress, sky: sky, season: season, lightFromLeft: lightFromLeft,
             horizonY: hz, pxPerMetre: pxPerM, sun: sun, moon: moon, stars: stars, ridges: ridges, peakLayer: peak,
             backClouds: back, frontClouds: front, plume: plume, mid: mid, water: water, trail: trail, fore: fore,
@@ -152,8 +180,10 @@ final class BuildContext {
         let e = sky.sun.elevation
         let relAz = Self.wrap180(sky.sun.azimuth - proj.azimuth)
         var sun: Celestial?
+        // keep the discs inside the visible crop (a sun cut off by the view's edge would leave its glitter orphaned)
+        let lo = max(150, Double(viewport.minX) + 110), hi = min(W - 150, Double(viewport.maxX) - 110)
         if e > -1.5 && abs(relAz) < 100 {
-            let x = max(150, min(W - 150, W / 2 + relAz * proj.pxPerDegX))
+            let x = max(lo, min(hi, W / 2 + relAz * proj.pxPerDegX))
             let y = max(110, min(hz - 30, hz - e * proj.pxPerDegY))
             let low = e < 10
             sun = Celestial(center: CGPoint(x: x, y: y), radius: low ? 52 : 26, low: low)
@@ -163,7 +193,7 @@ final class BuildContext {
             let s = ((sky.solarHour + 12).truncatingRemainder(dividingBy: 24)) - 12
             let mx = (m.summit.x < W / 2 ? W * 0.78 : W * 0.22) + s * 10
             let my = 120 + abs(s) * 7
-            moon = Celestial(center: CGPoint(x: mx, y: min(my, hz - 220)), radius: 26, low: false)
+            moon = Celestial(center: CGPoint(x: max(lo, min(hi, mx)), y: min(my, hz - 220)), radius: 26, low: false)
         }
         return (sun, moon)
     }
@@ -181,8 +211,14 @@ final class BuildContext {
 
     static let rockyNear: Set<String> = ["rock", "moraine", "granite", "snowfield", "ice", "ash", "cinder", "soil", "desert"]
 
+    /// The composition's `mountain` options (snow, near layer, hero material).
+    var mountainOptions: JSONValue? { composition?["mountain"] }
+
     func buildRidges() {
         let layers = m.layers
+        let mo = mountainOptions
+        let snowOpt = mo?["snow"]
+        let nearOpt = mo?["near"]
         for (i, L) in layers.enumerated() {
             guard L.ridge.count >= 3 else { continue }
             let ridge = L.ridge.map { $0.isFinite ? $0 : 900 }
@@ -195,22 +231,36 @@ final class BuildContext {
                                    facets: [], snow: [], bands: [])
             } else if i == peak {
                 let pts = Geo.rdp(Geo.ridgePoints(ridge), 1.1)
-                let snowline = land.snowline ?? (m.snow != nil ? 0.3 : 0)
+                let snowline = snowOpt?["line"]?.number ?? snowOpt?.number ?? land.snowline ?? (m.snow != nil ? 0.3 : 0)
+                let snowBase = snowOpt?["base"]?.number ?? base
                 layer = RidgeLayer(index: i, role: .hero, points: pts, distanceTone: 1, material: nil, rocky: true,
-                                   faces: MountainShapes.faces(ridge, away: away, seed: 5, minProminence: 40, bottom: base),
-                                   facets: MountainShapes.faces(ridge, away: away, seed: 77, minProminence: 12, bottom: base),
-                                   snow: MountainShapes.snowCap(ridge, summitY: m.summit.y, base: base, fraction: snowline, seed: 41),
+                                   faces: MountainShapes.faces(ridge, away: away, seed: 5, minProminence: mo?["faceProminence"]?.number ?? 40, bottom: base),
+                                   facets: mo?["facets"]?.bool == false ? [] : MountainShapes.faces(ridge, away: away, seed: 77, minProminence: 12, bottom: base),
+                                   snow: MountainShapes.snowCap(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
+                                                                seed: UInt32(snowOpt?["seed"]?.number ?? 41),
+                                                                streaks: snowOpt?["streaks"]?.number.map { Int($0) },
+                                                                wander: snowOpt?["wander"]?.number ?? 12,
+                                                                streakLength: snowOpt?["streakLength"]?.number ?? 1),
                                    bands: [])
+                // a vegetated or differently coloured peak (Victoria Peak's forest): one material over the rock
+                if let mat = mo?["material"]?.string {
+                    layer.bands.append(RidgeBand(polygon: [CGPoint(x: -10, y: -10), CGPoint(x: 1610, y: -10), CGPoint(x: 1610, y: 910), CGPoint(x: -10, y: 910)],
+                                                 material: mat, haze: mo?["materialHaze"]?.number ?? 0))
+                }
             } else {
                 let pts = Geo.rdp(Geo.ridgePoints(ridge), 2)
-                let material = land.near ?? "forest"
+                let material = nearOpt?["material"]?.string ?? land.near ?? "forest"
                 let top = ridge.min() ?? H
                 let relief = min(H, ridge.max() ?? H) - top
-                let rocky = Self.rockyNear.contains(material) || land.nearSnow != nil || (relief > 260 && top < hz - 120)
+                let rocky = nearOpt?["rock"]?.bool ?? (Self.rockyNear.contains(material) || land.nearSnow != nil || (relief > 260 && top < hz - 120))
+                // composed scenes keep the board's full faces on a rocky near wall (Nuptse); others a touch of shade
+                let faceDepth: Double? = nearOpt?["faceDepth"]?.number ?? (nearOpt?["rock"]?.bool == true ? nil : max(50, min(150, relief * 0.35)))
                 let faces = rocky ? MountainShapes.faces(ridge, away: away, seed: 13 + UInt32(i), minProminence: 30, bottom: H,
-                                                         maxDepth: max(50, min(150, relief * 0.35))) : []
-                let snow = (land.nearSnow ?? 0) > 0 && i == layers.count - 1
-                    ? MountainShapes.snowCap(ridge, summitY: top, base: H, fraction: (land.nearSnow ?? 0.3) * 0.72, seed: 57) : []
+                                                         maxDepth: faceDepth) : []
+                let nearSnow = nearOpt?["snow"]?.number ?? (land.nearSnow ?? 0) * 0.72
+                let snow = nearSnow > 0 && i == layers.count - 1
+                    ? MountainShapes.snowCap(ridge, summitY: top, base: H, fraction: nearSnow, seed: 57,
+                                             streaks: nearOpt?["streaks"]?.number.map { Int($0) }) : []
                 layer = RidgeLayer(index: i, role: .near, points: pts, distanceTone: 1, material: material, rocky: rocky,
                                    faces: faces, facets: [], snow: snow, bands: [])
             }
@@ -336,11 +386,12 @@ final class BuildContext {
 
     func makeWater(sun: Celestial?, moon: Celestial?) -> WaterModel? {
         guard let wy else { return nil }
-        let reflect = land.reflect != false
+        let wo = composition?["water"]
+        let reflect = wo?["reflect"]?.bool ?? (land.reflect != false)
         let fit = min(1, ((H - wy) * 0.92) / max(1, wy - m.summit.y))
         var r = rng("water")
         var lines: [CGRect] = []
-        for i in 0..<9 {
+        for i in 0..<Int(wo?["wind"]?.number ?? 9) {
             let y = wy + 10 + Double(i * i) * 2.6 + r.next() * 3
             if y > H { break }
             var x = -40 + r.next() * 200
@@ -365,9 +416,10 @@ final class BuildContext {
                 glitter.append(GlitterBar(rect: CGRect(x: x, y: y, width: w, height: 1.2 + 2.5 * t), opacity: op, phase: r.next() * 6.28))
             }
         }
+        if wo?["glitter"]?.bool == false { glitter = [] }
         let reflected = ridges.filter { $0.role == .hero || $0.role == .near }.map(\.index)
         return WaterModel(y: wy, reflect: reflect, fit: fit, reflectedRidges: reflect ? reflected : [], windLines: lines,
-                          glitter: glitter, moonlit: moonlit)
+                          glitter: glitter, moonlit: moonlit, lights: harbourLights)
     }
 
     // MARK: trail
@@ -386,7 +438,7 @@ final class BuildContext {
     }
 
     func makePlume() -> Plume? {
-        guard land.plume != false, m.elevation > 4500, let hero = ridges.first(where: { $0.role == .hero }), !hero.snow.isEmpty else { return nil }
+        guard (mountainOptions?["plume"]?.bool ?? land.plume) != false, m.elevation > 4500, let hero = ridges.first(where: { $0.role == .hero }), !hero.snow.isEmpty else { return nil }
         return Plume(origin: CGPoint(x: m.summit.x, y: m.summit.y), direction: lightFromLeft ? 1 : -1)
     }
 }

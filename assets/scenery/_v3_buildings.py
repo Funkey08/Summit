@@ -425,6 +425,24 @@ def mountain():
 
 
 # ============================================================ cities: stepped skylines and towers
+# Redrawn (v4 of the city set): no window stripes. Facades are flat with a shaded side and a
+# thin lit edge; at night only a sparse, irregular scatter of lit windows shows (glow tone),
+# never rows. Hong Kong's three landmark towers are drawn as recognisable silhouettes.
+def sparse_lights(x0, x1, y_top, y_bot, density, cell=(2.4, 3.0), size=(1.0, 0.9)):
+    """Night windows: a jittered grid thinned at random, with brighter and darker floors."""
+    out = []
+    y = y_bot - cell[1]
+    while y > y_top + cell[1] * 0.6:
+        floor_k = 2.0 if R.random() < 0.18 else (0.3 if R.random() < 0.25 else 1.0)
+        x = x0 + R.uniform(0.6, 1.4)
+        while x < x1 - size[0] - 0.6:
+            if R.random() < density * floor_k:
+                out.append(J([(x, y), (x + size[0], y), (x + size[0], y + size[1]), (x, y + size[1])], 0.05))
+            x += cell[0]
+        y -= cell[1]
+    return " ".join(out)
+
+
 def city():
     global R
     specs = {
@@ -440,48 +458,79 @@ def city():
     heights = {"a": 45, "b": 28, "c": 65, "d": 22}
     for k, key in enumerate("abcd"):
         R = random.Random(481 + k)
-        base, shade, lit, win_rows, roofs = [], [], [], [], []
+        base, shade, lit, roofs, glow = [], [], [], [], []
         for x0, x1, hh in specs[key]:
+            hh = hh * R.uniform(0.9, 1.08)
             top = -hh
-            base.append(J([(x0, 1.5), (x0, top), (x1, top + R.uniform(-0.4, 0.4)), (x1, 1.5)], 0.15))
-            shade.append(J([(x1 - (x1 - x0) * 0.28, 1.5), (x1 - (x1 - x0) * 0.28, top + 0.2), (x1 + 0.2, top), (x1 + 0.2, 1.5)], 0.1))
-            if R.random() < 0.6:  # a roof box, tank or stair tower
-                cx = R.uniform(x0 + 2, x1 - 4)
-                roofs.append(J([(cx, top), (cx, top - R.uniform(1.6, 3.4)), (cx + R.uniform(2, 3.4), top - R.uniform(1.6, 3.4)), (cx + 3, top)], 0.1))
-            lit.append(J([(x0, top - 0.1), (x1, top - 0.1), (x1, top + 0.9), (x0, top + 0.9)], 0.05))
-            for y in range(int(top) + 4, -2, 4):
-                if R.random() < 0.85:
-                    win_rows.append(J([(x0 + 1.2, y), (x1 - 1.2, y), (x1 - 1.2, y + 1.3), (x0 + 1.2, y + 1.3)], 0.05))
+            lean = R.uniform(-0.25, 0.25)
+            base.append(J([(x0, 1.5), (x0 + lean, top), (x1 + lean, top + R.uniform(-0.5, 0.5)), (x1, 1.5)], 0.15))
+            sw = (x1 - x0) * R.uniform(0.22, 0.36)
+            shade.append(J([(x1 - sw, 1.5), (x1 - sw + lean, top + 0.2), (x1 + lean + 0.2, top), (x1 + 0.2, 1.5)], 0.1))
+            if R.random() < 0.65:  # a roof box, tank or stair tower, never centred
+                cx = R.uniform(x0 + 1.5, x1 - 4)
+                bh = R.uniform(1.6, 3.6)
+                roofs.append(J([(cx + lean, top + 0.3), (cx + lean, top - bh), (cx + lean + R.uniform(2, 3.6), top - bh + R.uniform(-0.3, 0.3)), (cx + lean + 3, top + 0.3)], 0.1))
+            lit.append(J([(x0 - 0.2, 1.5), (x0 + lean - 0.2, top), (x0 + lean + max(0.8, (x1 - x0) * 0.1), top), (x0 + max(0.8, (x1 - x0) * 0.1), 1.5)], 0.05))
+            glow.append(sparse_lights(x0 + 0.4, x1 - 0.4, top + 2, -1, R.uniform(0.05, 0.3), cell=(2.6, 3.4), size=(1.1, 1.0)))
         add(f"city/block-{key}", "city.block", heights[key], refs[key],
             [("wall base", " ".join(base + roofs)), ("wall shade", " ".join(shade)), ("wall lit", " ".join(lit)),
-             ("opening base", " ".join(win_rows)), ("opening glow", " ".join(g for i, g in enumerate(win_rows) if (i * 7) % 5 < 3))])
+             ("opening glow", " ".join(g for g in glow if g))])
+    # generic towers (other cities): flat glass or plaster, a shaded side, a few setbacks, sparse night windows
     R = random.Random(491)
     add("city/highrise-a", "city.highrise", 180, "Office tower with setbacks and a glass curtain wall (Central, Hong Kong)",
         [("glass base", J([(-10, 1.5), (-10, -90), (-8, -90), (-8, -112), (-5, -112), (-5, -126), (4, -126), (4, -112), (7, -112), (7, -90), (9, -90), (9, 1.5)], 0.1)),
          ("glass shade", J([(3, 1.5), (3, -126), (9.2, -90), (9.2, 1.5)], 0.05)),
-         ("glass lit", J([(-10, -90), (-8, -90), (-8, -112), (-5, -112), (-5, -126), (-3.6, -126), (-3.6, 1.5), (-10, 1.5)], 0.05)),
+         ("glass lit", J([(-10.2, 1.5), (-10.2, -90), (-8.2, -90), (-8.2, -112), (-5.2, -112), (-5.2, -126), (-4.2, -126), (-4.2, 1.5)], 0.05)),
          ("metal base", J([(-0.4, -126), (-0.2, -138), (0.4, -138), (0.6, -126)], 0.05)),
-         ("opening glow", " ".join(J([(-8.6, y), (8, y), (8, y + 0.8), (-8.6, y + 0.8)], 0.03) for y in range(-86, -4, 7)))])
-    R = random.Random(492)
-    add("city/highrise-b", "city.highrise", 300, "Faceted landmark tower with a twin-mast crown (in the spirit of the Bank of China Tower)",
-        [("glass base", J([(-11, 1.5), (-11, -120), (-6, -140), (-1, -160), (0.5, -178), (2, -160), (7, -140), (10, -120), (10, 1.5)], 0.1)),
-         ("glass shade", J([(0.5, -178), (2, -160), (7, -140), (10, -120), (10, 1.5), (0.5, 1.5)], 0.05)),
-         ("glass line", lines((-11, -120, 10, 1.5), (10, -120, -11, 1.5), (-11, -60, 10, -120), (-6, -140, 10, -60)), 0.5),
-         ("metal base", J([(-1, -178), (-0.8, -196), (-0.2, -196), (0, -178)], 0.05) + " " + J([(1.2, -176), (1.4, -192), (2, -192), (2.2, -176)], 0.05)),
-         ("opening glow", " ".join(J([(-9.6, y), (8.6, y), (8.6, y + 0.8), (-9.6, y + 0.8)], 0.03) for y in range(-112, -4, 9)))])
+         ("opening glow", sparse_lights(-9, 8, -88, -2, 0.16, cell=(2.4, 3.2)))])
     R = random.Random(493)
-    add("city/highrise-c", "city.highrise", 110, "Residential and hotel tower with balcony bands (Waikīkī, Kowloon)",
+    add("city/highrise-c", "city.highrise", 110, "Residential tower, plaster with a shaded side (Waikīkī, Kowloon)",
         [("wall base", J([(-12, 1.5), (-12, -96), (-9, -98), (8, -98.4), (11, -96), (11, 1.5)], 0.1)),
          ("wall shade", J([(5, 1.5), (5, -98.2), (11.2, -96), (11.2, 1.5)], 0.05)),
-         ("paint base", " ".join(J([(-12.6, y), (11.6, y - 0.1), (11.6, y + 1.2), (-12.6, y + 1.3)], 0.03) for y in range(-90, -4, 6))),
-         ("opening glow", " ".join(J([(-10.6, y + 1.5), (9.6, y + 1.4), (9.6, y + 3.6), (-10.6, y + 3.7)], 0.03) for y in range(-90, -4, 6) if R.random() < 0.6))],
+         ("wall lit", J([(-12.2, 1.5), (-12.2, -96), (-10.6, -97.2), (-10.6, 1.5)], 0.05)),
+         ("wall base", J([(-4, -98.2), (-4, -101.5), (1.5, -101.6), (1.5, -98.2)], 0.1)),
+         ("opening glow", sparse_lights(-11, 10, -94, -2, 0.2, cell=(2.4, 3.0)))],
         extra={"tint": "paint"})
     R = random.Random(494)
     add("city/highrise-d", "city.highrise", 70, "Slim apartment tower with a stepped top (Quito's north-centre, Kowloon)",
         [("wall base", J([(-8, 1.5), (-8, -60), (-6, -60), (-6, -68), (5, -68.4), (5, -60), (7, -60), (7, 1.5)], 0.1)),
          ("wall shade", J([(3, 1.5), (3, -68.2), (7.2, -60), (7.2, 1.5)], 0.05)),
-         ("opening base", " ".join(J([(-6.6, y), (5.6, y), (5.6, y + 1.4), (-6.6, y + 1.4)], 0.03) for y in range(-56, -4, 5))),
-         ("opening glow", " ".join(J([(-6.6, y), (5.6, y), (5.6, y + 1.4), (-6.6, y + 1.4)], 0.03) for y in range(-56, -4, 5) if R.random() < 0.55))])
+         ("wall lit", J([(-8.2, 1.5), (-8.2, -60), (-7, -60), (-7, 1.5)], 0.05)),
+         ("opening glow", sparse_lights(-7, 6, -58, -2, 0.22, cell=(2.2, 3.0)))])
+    # Hong Kong's landmark towers, seen from Tsim Sha Tsui
+    R = random.Random(492)
+    # Bank of China Tower: a prism cut by sloping planes, X-braced, with two masts
+    boc = [(-12, 1.5), (-12, -104), (-3, -128), (-3, -134), (4.5, -152), (9.5, -146), (9.5, -120), (12, -112), (12, 1.5)]
+    add("city/highrise-b", "city.highrise", 367, "Bank of China Tower, Hong Kong: a prism of triangular facets, X-braced, with two masts",
+        [("glass base", J(boc, 0.08)),
+         ("glass shade", J([(1.5, 1.5), (1.5, -140), (4.5, -152), (9.5, -146), (9.5, -120), (12.2, -112), (12.2, 1.5)], 0.05)),
+         ("glass lit", J([(-12.2, 1.5), (-12.2, -104), (-3.2, -128), (-3.2, -134), (-1.6, -138), (-6, -112), (-10, -100), (-10, 1.5)], 0.05)),
+         ("glass line", lines((-12, -104, 12, -48), (12, -112, -12, -48), (-12, -48, 12, 1), (12, -48, -12, 1), (-3, -128, 9.5, -120)), 0.45),
+         ("metal base", J([(3.6, -150), (3.8, -170), (4.4, -170), (4.6, -150)], 0.04) + " " + J([(7.6, -147), (7.8, -164), (8.3, -164), (8.5, -147)], 0.04)),
+         ("opening glow", sparse_lights(-11, 11, -100, -2, 0.12, cell=(2.6, 3.4)) + " "
+          + J([(-12, -104.6), (-3, -128.6), (-3, -127.4), (-12, -103.4)], 0.02))])
+    R = random.Random(495)
+    # Two IFC: a tall glass shaft with vertical ribs, stepping in near the top to a crown of jagged fins
+    ifc = [(-11, 1.5), (-11, -132), (-9.5, -132), (-9.5, -146), (-7.6, -146), (-7.6, -156), (-6, -156), (-5.2, -166), (-3.6, -158),
+           (-2.4, -170), (-0.6, -160), (0.8, -171), (2.4, -160), (3.6, -167), (4.8, -156), (6.6, -156), (6.6, -146), (8.6, -146), (8.6, -132), (10, -132), (10, 1.5)]
+    add("city/ifc-a", "city.highrise", 412, "Two International Finance Centre, Hong Kong: a tapering glass shaft with ribs and a crown of fins",
+        [("glass base", J(ifc, 0.06)),
+         ("glass shade", J([(3.4, 1.5), (3.4, -160), (4.8, -156), (6.6, -156), (6.6, -146), (8.6, -146), (8.6, -132), (10.2, -132), (10.2, 1.5)], 0.04)),
+         ("glass lit", J([(-11.2, 1.5), (-11.2, -132), (-9.7, -132), (-9.7, -146), (-7.8, -146), (-7.8, -156), (-6.6, -156), (-6.6, 1.5)], 0.04)),
+         ("glass line", lines((-3.8, -150, -3.8, 1), (0.2, -152, 0.2, 1)), 0.35),
+         ("opening glow", sparse_lights(-10, 9, -128, -2, 0.1, cell=(2.4, 3.4))
+          + " " + J([(-5.6, -157), (6.2, -157), (6.2, -155.8), (-5.6, -155.8)], 0.02))])
+    R = random.Random(496)
+    # The Center: a square tower whose top steps in through four tiers to a mast, outlined in light at night
+    tiers = [(-10, 10, -124), (-8, 8, -131), (-6, 6, -138), (-4, 4, -145)]
+    outline = [(-10, 1.5), (-10, -124), (-8, -124), (-8, -131), (-6, -131), (-6, -138), (-4, -138), (-4, -145), (-0.4, -145), (-0.3, -162), (0.3, -162),
+               (0.4, -145), (4, -145), (4, -138), (6, -138), (6, -131), (8, -131), (8, -124), (10, -124), (10, 1.5)]
+    add("city/the-center-a", "city.highrise", 346, "The Center, Hong Kong: a square tower stepping in through lit tiers to a mast",
+        [("glass base", J(outline, 0.06)),
+         ("glass shade", J([(3.2, 1.5), (3.2, -145), (4, -145), (4, -138), (6, -138), (6, -131), (8, -131), (8, -124), (10.2, -124), (10.2, 1.5)], 0.04)),
+         ("glass lit", J([(-10.2, 1.5), (-10.2, -124), (-8.2, -124), (-8.2, -131), (-7.2, -131), (-7.2, 1.5)], 0.04)),
+         ("opening glow", sparse_lights(-9, 9, -120, -2, 0.1, cell=(2.4, 3.4)) + " "
+          + " ".join(J([(xl + 0.4, y + 0.2), (xr - 0.4, y + 0.2), (xr - 0.4, y + 1.1), (xl + 0.4, y + 1.1)], 0.02) for xl, xr, y in tiers))])
 
 
 # ============================================================ towers, landmarks, small structures

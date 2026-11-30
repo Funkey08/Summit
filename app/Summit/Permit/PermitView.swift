@@ -20,10 +20,10 @@ struct PermitView: View {
 
     var body: some View {
         let m = pending.mountain
-        let facts = PeakFacts(mountain: m)
+        let facts = PeakFacts(mountain: m, look: pending.look)
         let number = PermitNumber.make(m.id + model.plan.task)
         ZStack {
-            SceneHost(mountain: m, progress: 0, focusX: 0.6)
+            SceneHost(mountain: m, progress: 0, focusX: 0.6, look: pending.look)
                 .ignoresSafeArea()
             Palette.ink.opacity(0.55).ignoresSafeArea()
                 .onTapGesture { if !torn { model.cancelPermit() } }
@@ -101,7 +101,11 @@ struct PermitView: View {
                 HStack(alignment: .top, spacing: 28) {
                     field("Set off", facts.setOff)
                     field("Summit", facts.top)
-                    field("Valid", "until the top")
+                    if let s = pending.look.season(for: m) {
+                        field("Season", s.lookLabel)
+                    } else {
+                        field("Valid", "until the top")
+                    }
                 }
                 .padding(.top, 18)
                 Spacer(minLength: 10)
