@@ -49,21 +49,26 @@ async function renderIdle() {
   const box = $('durations');
   if (!box.children.length) {
     for (const d of DURATIONS) {
-      box.appendChild(h('button', { type: 'button', role: 'radio', 'data-min': d, onclick: () => { plan.minutes = d; plan.id = C.rankByDuration(catalog, d)[0].id; save(); renderIdle(); } }, String(d)));
+      box.appendChild(h('button', { type: 'button', role: 'radio', 'data-min': d, onclick: () => {
+        plan.minutes = d;
+        const inCat = C.peaksForDuration(catalog, d);
+        if (!inCat.find((m) => m.id === plan.id)) plan.id = inCat[0] ? inCat[0].id : null;
+        save(); renderIdle();
+      } }, String(d)));
     }
     $('task').value = plan.task || '';
     $('task').addEventListener('input', (e) => { plan.task = e.target.value; save(); });
   }
   box.querySelectorAll('button').forEach((c) => c.setAttribute('aria-checked', String(Number(c.dataset.min) === plan.minutes)));
-  const ranked = C.rankByDuration(catalog, plan.minutes);
-  if (!catalog.find((m) => m.id === plan.id)) plan.id = ranked[0] && ranked[0].id;
-  const top = ranked.slice(0, 3);
-  if (!top.find((m) => m.id === plan.id)) top[2] = catalog.find((m) => m.id === plan.id);
+  plan.minutes = C.durationCategory(plan.minutes || 45);
+  const inCat = C.peaksForDuration(catalog, plan.minutes);
+  if (!inCat.find((m) => m.id === plan.id)) plan.id = inCat[0] ? inCat[0].id : null;
   const ul = $('peaks');
   ul.textContent = '';
-  for (const m of top) {
-    ul.appendChild(h('li', null, h('button', { type: 'button', 'aria-pressed': String(m.id === plan.id), onclick: () => { plan.id = m.id; plan.minutes = m.minutes; save(); renderIdle(); } },
-      h('span', { class: 'box', 'aria-hidden': 'true' }), m.name, h('small', null, m.minutes + ' min'))));
+  for (const m of inCat) {
+    // picking a peak keeps the chosen time
+    ul.appendChild(h('li', null, h('button', { type: 'button', 'aria-pressed': String(m.id === plan.id), onclick: () => { plan.id = m.id; save(); renderIdle(); } },
+      h('span', { class: 'box', 'aria-hidden': 'true' }), h('span', { class: 'flag', role: 'img', 'aria-label': m.country }, C.flagEmoji(m.countryCode)), m.name)));
   }
   const entry = catalog.find((m) => m.id === plan.id);
   if (!entry) return;

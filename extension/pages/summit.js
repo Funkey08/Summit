@@ -4,7 +4,7 @@
 // scene with a paper card clipped to it.
 import '../lib/core.js';
 import { createScene } from '../lib/scene.js';
-import { generateMountain, defaultParams, SHAPES, LANDSCAPES, SUMMIT_TIMES } from '../lib/procedural.js';
+import { generateMountain, defaultParams, randomParams, SHAPES, LANDSCAPES, SUMMIT_TIMES } from '../lib/procedural.js';
 import { getState, send, onStateChange, loadCatalog, loadMountain, resolveMountain, startClimb } from '../lib/app-state.js';
 import { holdButton, h, fmt, DURATIONS } from '../lib/ui.js';
 
@@ -40,7 +40,12 @@ function sceneIn(key, container, mountain, progress, opts) {
   return ui.scenes[key];
 }
 
-const entryFor = (id) => catalog.find((m) => m.id === id) || C.rankByDuration(catalog, ui.plan.minutes)[0];
+/** The chosen peak if it belongs to the chosen time, else that time's first peak. */
+const entryFor = (id) => {
+  const inCat = C.peaksForDuration(catalog, ui.plan.minutes);
+  return inCat.find((m) => m.id === id) || inCat[0] || catalog.find((m) => m.id === id) || catalog[0];
+};
+const flagged = (m) => h('span', { class: 'flag', role: 'img', 'aria-label': m.country }, C.flagEmoji(m.countryCode));
 const blockedSummary = () => {
   const names = new Map();
   for (const g of C.SITE_GROUPS) for (const [d, n] of g.sites) names.set(d, n);
@@ -119,15 +124,15 @@ function buildPlan() {
 
 function chooseMinutes(min) {
   ui.plan.minutes = min;
-  ui.plan.id = C.rankByDuration(catalog, min)[0].id;
+  const inCat = C.peaksForDuration(catalog, min);
+  if (!inCat.find((m) => m.id === ui.plan.id)) ui.plan.id = inCat[0] ? inCat[0].id : null;
   savePlan();
   render();
 }
+/** Choosing a peak never changes the time: every listed peak already fits it. */
 function choosePeak(id) {
-  const e = catalog.find((m) => m.id === id);
-  if (!e) return;
+  if (!catalog.find((m) => m.id === id)) return;
   ui.plan.id = id;
-  ui.plan.minutes = e.minutes;
   savePlan();
   render();
 }
@@ -138,15 +143,13 @@ async function showPlan() {
   if (!entry) return;
   ui.plan.id = entry.id;
   document.querySelectorAll('#plan-durations button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.min) === ui.plan.minutes)));
-  $('plan-fits-label').textContent = 'Climbs of about ' + ui.plan.minutes + ' min';
-  const ranked = C.rankByDuration(catalog, ui.plan.minutes);
-  const top = ranked.slice(0, 3);
-  if (!top.find((m) => m.id === entry.id)) top[2] = entry;
+  const inCat = C.peaksForDuration(catalog, ui.plan.minutes);
+  $('plan-fits-label').textContent = inCat.length + ' climbs of ' + ui.plan.minutes + ' minutes';
   const ul = $('plan-fits');
   ul.textContent = '';
-  for (const m of top) {
+  for (const m of inCat) {
     ul.appendChild(h('li', null, h('button', { type: 'button', 'aria-pressed': String(m.id === entry.id), onclick: () => choosePeak(m.id) },
-      h('span', { class: 'box', 'aria-hidden': 'true' }), m.name, h('small', null, m.minutes + ' min'))));
+      h('span', { class: 'box', 'aria-hidden': 'true' }), flagged(m), m.name, h('small', null, fmt.m(m.elevation) + ' m'))));
   }
   const m = await resolveMountain(entry);
   if (ui.view !== 'plan') return;
@@ -154,7 +157,7 @@ async function showPlan() {
   const clock = m.trail.clock;
   const start = m.trail.points[0][2];
   $('plan-caption').textContent = m.name + ', from ' + (m.view && m.view.name ? m.view.name : 'the valley');
-  $('plan-name').textContent = m.name;
+  $('plan-name').replaceChildren(flagged(m), document.createTextNode(m.name));
   $('plan-sub').textContent = [m.country, m.trail.name, m.minutes + ' minutes of focus'].filter(Boolean).join(' · ');
   const stats = [[fmt.m(m.elevation) + ' m', 'Summit'], ['+' + fmt.m(m.elevation - start) + ' m', 'Climb'], [fmt.clock(clock[0][1]), 'Set off'], [fmt.clock(clock[clock.length - 1][1]), 'Summit at']];
   $('plan-stats').replaceChildren(...stats.map(([v, l]) => h('div', null, h('b', null, v), h('span', { class: 'lab' }, l))));
@@ -235,11 +238,17 @@ async function buildMap() {
   const bar = $('map-bar');
   const ticks = $('map-ticks');
   for (const d of DURATIONS) {
-    bar.appendChild(h('button', { type: 'button', role: 'radio', 'data-min': d, 'aria-label': d + ' minutes', onclick: () => { ui.plan.minutes = d; ui.plan.id = C.rankByDuration(catalog, d)[0].id; savePlan(); showMap(); } }));
+    bar.appendChild(h('button', { type: 'button', role: 'radio', 'data-min': d, 'aria-label': d + ' minutes', onclick: () => {
+      ui.plan.minutes = d;
+      const inCat = C.peaksForDuration(catalog, d);
+      if (!inCat.find((m) => m.id === ui.plan.id)) ui.plan.id = inCat[0] ? inCat[0].id : null;
+      savePlan(); showMap();
+    } }));
     ticks.appendChild(h('span', { 'data-min': d }, String(d)));
   }
 }
 
+/** On the map every peak is shown; picking one from another time switches the time bar to it. */
 function selectOnMap(id) {
   const e = catalog.find((m) => m.id === id);
   if (!e) return;
@@ -258,26 +267,26 @@ async function showMap() {
     const x = m.lon + 180;
     const y = 90 - m.lat;
     const isSel = m.id === sel.id;
-    const fit = Math.abs(m.minutes - ui.plan.minutes) <= 10;
+    const fit = m.minutes === ui.plan.minutes;
     const s = isSel ? 3.6 : 2.3;
     const fill = isSel ? '#ff6b3d' : fit ? '#2b2f3a' : '#f8f1e4';
     const left = x > 250 || (m.lon < -100 && !isSel);
     const tx = left ? x - s - 1.6 : x + s + 1.6;
     const name = m.name.replace(/^(Mt\.|Mount) /, '');
-    const label = esc(name) + (isSel ? ' · ' + fmt.m(m.elevation) + ' m' : '') + ' <tspan>' + m.minutes + '′</tspan>';
+    const label = fit ? esc(name) + (isSel ? ' · ' + fmt.m(m.elevation) + ' m' : '') : '';
     return '<g class="pk' + (isSel ? ' sel' : '') + '" data-id="' + m.id + '" tabindex="0" role="button" aria-pressed="' + isSel + '" aria-label="' + esc(m.name) + ', ' + m.minutes + ' minutes">' +
       '<path d="M' + (x - s) + ',' + (y + s * 0.7) + ' L' + x + ',' + (y - s) + ' L' + (x + s) + ',' + (y + s * 0.7) + ' Z" fill="' + fill + '"/>' +
       '<text x="' + tx + '" y="' + (y + 1.4) + '" text-anchor="' + (left ? 'end' : 'start') + '">' + label + '</text></g>';
   }).join('');
   document.querySelectorAll('#map-bar button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.min) === ui.plan.minutes)));
   document.querySelectorAll('#map-ticks span').forEach((s) => s.classList.toggle('on', Number(s.dataset.min) === ui.plan.minutes));
-  const near = C.rankByDuration(catalog, ui.plan.minutes).filter((m) => Math.abs(m.minutes - ui.plan.minutes) <= 10).map((m) => m.name);
-  $('map-note').textContent = ui.plan.minutes + ' minutes reaches ' + (near.length ? near.join(' or ') : 'no peak exactly; sketch your own') + '.';
+  const near = C.peaksForDuration(catalog, ui.plan.minutes).length;
+  $('map-note').textContent = ui.plan.minutes + ' minutes: ' + near + ' climbs on ' + new Set(C.peaksForDuration(catalog, ui.plan.minutes).map((m) => m.region)).size + ' continents.';
   const m = await resolveMountain(sel);
   if (ui.view !== 'map') return;
   const start = m.trail.points[0][2];
   const clock = m.trail.clock;
-  $('map-peak').textContent = m.name + ', ' + m.country;
+  $('map-peak').replaceChildren(flagged(m), document.createTextNode(m.name + ', ' + m.country));
   $('map-alt').textContent = fmt.m(m.elevation) + ' m';
   $('map-gain').textContent = '+' + fmt.m(m.elevation - start) + ' m';
   $('map-trail').textContent = m.trail.name;
@@ -372,6 +381,12 @@ async function showCustom() {
       updateCustom(t.name === 'name' || t.name === 'minutes');
     });
     $('custom-reroll').addEventListener('click', () => { ui.custom.seed = Math.floor(Math.random() * 1e6); updateCustom(); });
+    $('custom-surprise').addEventListener('click', () => {
+      // a brand-new mountain (new id too, so saving it never overwrites the last one)
+      ui.custom = Object.assign(randomParams(Math.floor(Math.random() * 1e9), { minutes: ui.custom.minutes }),
+        { id: 'custom-' + Date.now().toString(36) });
+      showCustom();
+    });
     $('custom-scrub').addEventListener('input', scrubCustom);
     const save = async () => {
       const m = generateMountain(ui.custom);
@@ -547,7 +562,8 @@ function buildMiniTabs() {
 async function init() {
   catalog = await loadCatalog();
   state = await getState();
-  if (!ui.plan.id) ui.plan.id = C.rankByDuration(catalog, ui.plan.minutes)[0].id;
+  ui.plan.minutes = C.durationCategory(ui.plan.minutes || 45);   // plans saved before the six categories
+  ui.plan.id = entryFor(ui.plan.id) ? entryFor(ui.plan.id).id : null;
   buildMiniTabs();
   holdButton($('climb-turnback'), 1600, async () => {
     const st = ui.climbState || {};

@@ -2,6 +2,7 @@
 // as the real peaks (docs/mountain-schema.md), so the renderer treats them alike.
 import { rng, valueNoise, fbm, ridged } from './noise.js';
 import { dayOfYear, solarPosition, sunriseHour, sunsetHour } from './sky.js';
+import { mountainName } from './names.js';
 
 const W = 1600;
 const N = 401;
@@ -52,6 +53,38 @@ export function defaultParams(seed) {
     water: true,
     summitAt: 'sunrise',
     seed: seed == null ? 7 : seed,
+  };
+}
+
+// Plausible summit heights for each landscape, for "Surprise me".
+const HEIGHTS = {
+  glacier: [3200, 8800], alpine: [2600, 4800], conifer: [1600, 4400], granite: [1200, 3200], savanna: [1500, 5900],
+  fynbos: [600, 1700], desert: [1200, 4200], rainforest: [900, 4100], volcanic: [1500, 6000], polar: [1200, 4900],
+  temperate: [700, 2400], highland: [600, 1400],
+};
+
+/**
+ * A completely new sketch: shape, landscape, height, time of day, lake,
+ * village, ridges and name all drawn from `seed`. Only `keep.minutes` (the
+ * session length the climber asked for) carries over.
+ */
+export function randomParams(seed, keep = {}) {
+  const r = rng('surprise:' + seed);
+  const choose = (list) => list[Math.floor(r() * list.length) % list.length];
+  const shape = choose(SHAPES).id;
+  const biome = choose(LANDSCAPES).id;
+  const [lo, hi] = HEIGHTS[biome] || [1500, 4500];
+  const ridgeSeed = Math.floor(r() * 1e6);
+  return {
+    name: mountainName(ridgeSeed, { shape, biome }),
+    minutes: keep.minutes || 45,
+    height: Math.round((lo + r() * (hi - lo)) / 10) * 10,
+    shape,
+    biome,
+    water: r() < 0.45,
+    village: r() < 0.4,
+    summitAt: choose(SUMMIT_TIMES).id,
+    seed: ridgeSeed,
   };
 }
 
