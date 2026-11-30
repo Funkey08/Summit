@@ -1,26 +1,25 @@
-// Summit full-tab app: plan a climb, climb it, celebrate, build custom
-// mountains, read the logbook, manage the blocklist.
+// Summit full-tab app, a field notebook: today's entry (the plan), the trail
+// map one page back, the sketchbook for custom mountains, the logbook and the
+// rules of the trail (what is blocked). The climb and the summit are the live
+// scene with a paper card clipped to it.
 import '../lib/core.js';
 import { createScene } from '../lib/scene.js';
 import { generateMountain, defaultParams, SHAPES, LANDSCAPES, SUMMIT_TIMES } from '../lib/procedural.js';
 import { getState, send, onStateChange, loadCatalog, loadMountain, resolveMountain, startClimb } from '../lib/app-state.js';
-import { createWorldMap } from '../lib/worldmap.js';
-import { holdButton, h, fmt, timelapse, DURATIONS } from '../lib/ui.js';
+import { holdButton, h, fmt, DURATIONS } from '../lib/ui.js';
 
 const C = globalThis.SummitCore;
 const $ = (id) => document.getElementById(id);
+const BOOK_VIEWS = ['plan', 'map', 'custom', 'logbook', 'settings'];
+const VIEWS = BOOK_VIEWS.concat(['climb', 'summit']);
 
 let state = null;
 let catalog = [];
-const views = ['plan', 'climb', 'summit', 'custom', 'logbook', 'settings'];
 const ui = {
   scenes: {},
-  stopLapse: null,
-  map: null,
-  plan: loadJSON('summit.plan', { minutes: 45, id: null }),
+  plan: Object.assign({ minutes: 45, id: null, task: '' }, loadJSON('summit.plan', {})),
   custom: loadJSON('summit.custom', null),
-  climbMountain: null,
-  logbook: null,
+  view: null,
   idleTimer: 0,
 };
 
@@ -30,148 +29,283 @@ function loadJSON(key, fallback) {
 function saveJSON(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
 }
+const savePlan = () => saveJSON('summit.plan', ui.plan);
 
-function sceneIn(key, container, mountain, progress, mode) {
+/** One scene per slot, reused across peaks. */
+function sceneIn(key, container, mountain, progress, opts) {
   const s = ui.scenes[key];
-  if (s && s.mountain === mountain) return s;
-  if (s && s.mountain && mountain && s.mountain.id === mountain.id && !mountain.custom) return s;
+  if (s && s.mountain === mountain) { s.setProgress(progress); return s; }
   if (s) { s.setMountain(mountain, progress); return s; }
-  ui.scenes[key] = createScene(container, { mountain, progress, mode });
+  ui.scenes[key] = createScene(container, Object.assign({ mountain, progress }, opts || {}));
   return ui.scenes[key];
 }
 
-function show(view) {
-  for (const v of views) $('view-' + v).hidden = v !== view;
-  document.body.classList.toggle('on-scene', view === 'plan' || view === 'climb' || view === 'summit');
-  document.body.dataset.view = view;
-  if (view !== 'plan' && ui.stopLapse) { ui.stopLapse(); ui.stopLapse = null; }
+const entryFor = (id) => catalog.find((m) => m.id === id) || C.rankByDuration(catalog, ui.plan.minutes)[0];
+const blockedSummary = () => {
+  const names = new Map();
+  for (const g of C.SITE_GROUPS) for (const [d, n] of g.sites) names.set(d, n);
+  const bl = (state.blocklist || []).map((d) => names.get(d) || d);
+  if (!bl.length) return 'Nothing is on your rules list yet';
+  if (bl.length <= 3) return bl.join(', ');
+  return bl.slice(0, 2).join(', ') + ' and ' + (bl.length - 2) + ' more';
+};
+
+// ---------------- routing ----------------
+function routeOf() {
+  const r = (location.hash || '#climb').slice(1);
+  if (r === 'map' || r === 'custom' || r === 'logbook' || r === 'settings') return r;
+  if (state.session) return 'climb';
+  if (state.celebrate) return 'summit';
+  return 'plan';
 }
 
-function setActiveTab(tab) {
-  document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('is-active', a.dataset.tab === tab));
+function show(view) {
+  const prev = ui.view;
+  ui.view = view;
+  for (const v of VIEWS) $('view-' + v).hidden = v !== view;
+  const scene = view === 'climb' || view === 'summit';
+  document.body.classList.toggle('on-scene', scene);
+  document.body.dataset.view = view;
+  $('book').classList.toggle('is-bare', view === 'logbook');
+  const tab = view === 'plan' ? 'climb' : view;
+  document.querySelectorAll('.tabs a, .mini-tabs a').forEach((a) => a.classList.toggle('is-active', a.dataset.tab === tab));
+  // page turns: the map is one page back from today's entry
+  const el = $('view-' + view);
+  el.classList.remove('turn-back', 'turn-fwd');
+  if (prev && prev !== view && BOOK_VIEWS.includes(view) && BOOK_VIEWS.includes(prev)) {
+    void el.offsetWidth;
+    el.classList.add(BOOK_VIEWS.indexOf(view) < BOOK_VIEWS.indexOf(prev) ? 'turn-back' : 'turn-fwd');
+  }
 }
 
 async function render() {
-  const route = (location.hash || '#climb').slice(1);
-  const tab = ['custom', 'logbook', 'settings'].includes(route) ? route : 'climb';
-  setActiveTab(tab);
-  renderStatus(route);
-  if (tab === 'climb') {
-    if (state.session) await showClimb();
-    else if (state.celebrate) await showSummit();
-    else await showPlan();
-  } else if (tab === 'custom') {
-    show('custom');
-    await showCustom();
-  } else if (tab === 'logbook') {
-    show('logbook');
-    await showLogbook();
-  } else {
-    show('settings');
-    showSettings();
-  }
+  const view = routeOf();
+  show(view);
+  renderStatus(view);
+  if (view === 'plan') await showPlan();
+  else if (view === 'map') await showMap();
+  else if (view === 'climb') await showClimb();
+  else if (view === 'summit') await showSummit();
+  else if (view === 'custom') await showCustom();
+  else if (view === 'logbook') await showLogbook();
+  else showSettings();
 }
 
-function renderStatus(route) {
+function renderStatus(view) {
   const el = $('status');
   el.textContent = '';
-  if (state.session && route !== 'climb' && route !== '') {
+  if (state.session && view !== 'climb') {
     const left = C.remainingMs(state.session, Date.now());
-    el.appendChild(h('a', { href: '#climb' }, 'Climbing ' + state.session.mountain.name + ' · ' + fmt.remaining(left)));
+    el.appendChild(h('a', { href: '#climb' }, 'Climbing ' + state.session.mountain.name + ' · ' + fmt.remaining(left) + ' left'));
   }
 }
 
-// ---------------- plan ----------------
-async function showPlan() {
-  show('plan');
-  if (!ui.planBuilt) buildPlan();
-  await selectPeak(ui.plan.id, false);
-}
-
+// ---------------- today's entry ----------------
 function buildPlan() {
   ui.planBuilt = true;
-  const chips = $('plan-durations');
+  const durs = $('plan-durations');
   for (const d of DURATIONS) {
-    chips.appendChild(h('button', {
-      class: 'chip', role: 'radio', 'aria-checked': String(d === ui.plan.minutes), 'data-min': d,
-      onclick: () => {
-        ui.plan.minutes = d;
-        const best = C.rankByDuration(catalog, d)[0];
-        selectPeak(best && best.id, true);
-      },
-    }, String(d), h('small', null, 'min')));
+    durs.appendChild(h('button', { type: 'button', role: 'radio', 'data-min': d, onclick: () => chooseMinutes(d) }, String(d)));
   }
-  $('plan-begin').addEventListener('click', async () => {
-    const m = ui.planMountain;
-    if (!m) return;
-    $('plan-begin').disabled = true;
-    const r = await startClimb(m, m.minutes);
-    $('plan-begin').disabled = false;
-    if (r && r.ok) { location.hash = '#climb'; await refresh(); }
-  });
-  createWorldMap($('plan-map'), { mountains: catalog, onSelect: (id) => selectPeak(id, true) }).then((map) => {
-    ui.map = map;
-    map.update(ui.plan.id, ui.plan.minutes);
-  });
+  durs.appendChild(h('span', { class: 'unit', 'aria-hidden': 'true' }, 'min'));
+  const task = $('plan-task');
+  task.value = ui.plan.task || '';
+  task.addEventListener('input', () => { ui.plan.task = task.value; savePlan(); });
+  task.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('plan-begin').focus(); } });
+  $('plan-begin').addEventListener('click', beginPlanned);
+  const d = new Date();
+  $('plan-date').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-async function selectPeak(id, userAction) {
-  if (!catalog.length) return;
-  let entry = catalog.find((m) => m.id === id) || C.rankByDuration(catalog, ui.plan.minutes)[0];
+function chooseMinutes(min) {
+  ui.plan.minutes = min;
+  ui.plan.id = C.rankByDuration(catalog, min)[0].id;
+  savePlan();
+  render();
+}
+function choosePeak(id) {
+  const e = catalog.find((m) => m.id === id);
+  if (!e) return;
+  ui.plan.id = id;
+  ui.plan.minutes = e.minutes;
+  savePlan();
+  render();
+}
+
+async function showPlan() {
+  if (!ui.planBuilt) buildPlan();
+  const entry = entryFor(ui.plan.id);
+  if (!entry) return;
   ui.plan.id = entry.id;
-  saveJSON('summit.plan', ui.plan);
-
-  document.querySelectorAll('#plan-durations .chip').forEach((c) => c.setAttribute('aria-checked', String(Number(c.dataset.min) === ui.plan.minutes)));
-  if (ui.map) ui.map.update(entry.id, ui.plan.minutes);
-
-  const list = $('plan-peaks');
-  list.textContent = '';
-  for (const m of C.rankByDuration(catalog, ui.plan.minutes)) {
-    list.appendChild(h('li', null, h('button', {
-      class: 'peak' + (m.id === entry.id ? ' is-selected' : '') + (Math.abs(m.minutes - ui.plan.minutes) > 15 ? ' is-far' : ''),
-      'aria-pressed': String(m.id === entry.id),
-      onclick: () => selectPeak(m.id, true),
-    },
-    h('span', { class: 'peak-min' }, String(m.minutes), h('small', null, 'min')),
-    h('span', null, h('span', { class: 'peak-name' }, m.name), h('span', { class: 'peak-where' }, m.country + ' · ' + m.trail)),
-    h('span', { class: 'peak-elev' }, fmt.m(m.elevation) + ' m'))));
+  document.querySelectorAll('#plan-durations button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.min) === ui.plan.minutes)));
+  $('plan-fits-label').textContent = 'Climbs of about ' + ui.plan.minutes + ' min';
+  const ranked = C.rankByDuration(catalog, ui.plan.minutes);
+  const top = ranked.slice(0, 3);
+  if (!top.find((m) => m.id === entry.id)) top[2] = entry;
+  const ul = $('plan-fits');
+  ul.textContent = '';
+  for (const m of top) {
+    ul.appendChild(h('li', null, h('button', { type: 'button', 'aria-pressed': String(m.id === entry.id), onclick: () => choosePeak(m.id) },
+      h('span', { class: 'box', 'aria-hidden': 'true' }), m.name, h('small', null, m.minutes + ' min'))));
   }
-
   const m = await resolveMountain(entry);
+  if (ui.view !== 'plan') return;
   ui.planMountain = m;
   const clock = m.trail.clock;
-  $('plan-where').textContent = [m.country, m.region].filter(Boolean).join(' · ');
+  const start = m.trail.points[0][2];
+  $('plan-caption').textContent = m.name + ', from ' + (m.view && m.view.name ? m.view.name : 'the valley');
   $('plan-name').textContent = m.name;
-  const startEl = m.trail.points[0][2];
-  $('plan-sub').textContent = m.trail.name + ' · ' + fmt.m(startEl) + ' → ' + fmt.m(m.elevation) + ' m';
-  $('plan-times').textContent = 'Set off ' + fmt.clock(clock[0][1]) + ' · Summit ' + fmt.clock(clock[clock.length - 1][1]) + ' local time';
-  $('plan-begin').textContent = 'Begin ' + m.minutes + '-min climb';
-  const bl = state.blocklist || [];
-  $('plan-note').textContent = bl.length ? bl.slice(0, 2).join(', ') + (bl.length > 2 ? ' and ' + (bl.length - 2) + ' more' : '') + ' will be blocked' : 'Nothing is on your blocklist yet';
-
-  const scene = sceneIn('plan', $('plan-scene'), m, 0.15, 'full');
-  if (ui.stopLapse) ui.stopLapse();
-  ui.stopLapse = timelapse((p) => scene.setProgress(p), 28, 0.15);
-  if (userAction) $('plan-scene').animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' });
+  $('plan-sub').textContent = [m.country, m.trail.name, m.minutes + ' minutes of focus'].filter(Boolean).join(' · ');
+  const stats = [[fmt.m(m.elevation) + ' m', 'Summit'], ['+' + fmt.m(m.elevation - start) + ' m', 'Climb'], [fmt.clock(clock[0][1]), 'Set off'], [fmt.clock(clock[clock.length - 1][1]), 'Summit at']];
+  $('plan-stats').replaceChildren(...stats.map(([v, l]) => h('div', null, h('b', null, v), h('span', { class: 'lab' }, l))));
+  $('plan-profile').innerHTML = profileSVG(m);
+  const stops = $('plan-stops');
+  stops.textContent = '';
+  const camps = (m.trail.camps || []).slice(0, 6);
+  for (const c of camps) {
+    stops.appendChild(h('li', null, h('time', null, fmt.clock(C.clockHourAt(clock, c.t))), h('span', null, c.name), h('em', null, fmt.m(c.elevation) + ' m')));
+  }
+  stops.appendChild(h('li', null, h('time', null, fmt.clock(clock[clock.length - 1][1])), h('span', null, 'The summit'), h('em', null, fmt.m(m.elevation) + ' m')));
+  $('plan-begin').disabled = false;
+  $('plan-begin').textContent = 'Begin the climb';
+  const note = $('plan-note');
+  note.textContent = '';
+  note.append(blockedSummary() + ' will be unreachable until the summit. ', h('a', { href: '#settings' }, 'Change the rules'));
+  $('plan-stamp').textContent = 'On the trail · ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
+  sceneIn('plan', $('plan-scene'), m, 0.97, { label: true });
 }
+
+async function beginPlanned() {
+  const m = ui.planMountain;
+  if (!m || state.session) return;
+  $('plan-begin').disabled = true;
+  const r = await startClimb(m, m.minutes, ui.plan.task);
+  if (r && r.ok) {
+    $('plan-stamp').classList.add('is-stamped');
+    await new Promise((res) => setTimeout(res, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650));
+    $('plan-stamp').classList.remove('is-stamped');
+    location.hash = '#climb';
+    await refresh();
+  } else {
+    $('plan-begin').disabled = false;
+  }
+}
+
+/** The real trail's elevation, as a pencil sketch with the camps marked. */
+function profileSVG(m) {
+  const pts = m.trail.points;
+  const els = pts.map((p) => p[2]);
+  const lo = Math.min(...els);
+  const hi = Math.max(...els);
+  const W = 300;
+  const H = 70;
+  const y = (e) => H - 4 - ((e - lo) / Math.max(1, hi - lo)) * (H - 10);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + (p[4] * W).toFixed(1) + ',' + y(p[2]).toFixed(1)).join('');
+  const camps = (m.trail.camps || []).map((c) => '<circle class="camp" cx="' + (c.t * W).toFixed(1) + '" cy="' + y(c.elevation).toFixed(1) + '" r="2.2"/>').join('');
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><path class="fill" d="' + d + 'L' + W + ',' + H + 'L0,' + H + 'Z"/><path class="line" d="' + d + '"/>' + camps + '</svg>';
+}
+
+// ---------------- the trail map ----------------
+let worldPromise = null;
+function loadWorld() {
+  if (!worldPromise) worldPromise = fetch(new URL('../data/world-dots.json', import.meta.url)).then((r) => r.json());
+  return worldPromise;
+}
+
+async function buildMap() {
+  ui.mapBuilt = true;
+  const world = await loadWorld();
+  const step = world.step;
+  let land = '';
+  world.rows.forEach((row, i) => {
+    const lat = world.latMax - i * step;
+    if (lat < -58) return;
+    for (let j = 0; j < row.length; j++) {
+      if (row[j] !== '1') continue;
+      const lon = world.lonMin + j * step;
+      land += '<rect x="' + (lon + 180 - step * 0.34).toFixed(1) + '" y="' + (90 - lat - step * 0.34).toFixed(1) + '" width="' + (step * 0.68).toFixed(2) + '" height="' + (step * 0.68).toFixed(2) + '"/>';
+    }
+  });
+  let grat = '';
+  for (let lon = -150; lon <= 150; lon += 30) grat += '<path d="M' + (lon + 180) + ',14 V150"/>';
+  for (let lat = 60; lat >= -45; lat -= 30) grat += '<path d="M0,' + (90 - lat) + ' H360"/>';
+  $('map-world').innerHTML = '<svg viewBox="24 16 306 128" role="group" aria-label="World map of mountains"><g class="grat">' + grat + '</g><g class="land">' + land + '</g><g class="pks" id="map-pks"></g></svg>';
+  $('map-pks').addEventListener('click', (e) => { const g = e.target.closest('.pk'); if (g) selectOnMap(g.dataset.id); });
+  $('map-pks').addEventListener('keydown', (e) => { const g = e.target.closest('.pk'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectOnMap(g.dataset.id); } });
+  const bar = $('map-bar');
+  const ticks = $('map-ticks');
+  for (const d of DURATIONS) {
+    bar.appendChild(h('button', { type: 'button', role: 'radio', 'data-min': d, 'aria-label': d + ' minutes', onclick: () => { ui.plan.minutes = d; ui.plan.id = C.rankByDuration(catalog, d)[0].id; savePlan(); showMap(); } }));
+    ticks.appendChild(h('span', { 'data-min': d }, String(d)));
+  }
+}
+
+function selectOnMap(id) {
+  const e = catalog.find((m) => m.id === id);
+  if (!e) return;
+  ui.plan.id = id;
+  ui.plan.minutes = e.minutes;
+  savePlan();
+  showMap();
+}
+
+async function showMap() {
+  if (!ui.mapBuilt) await buildMap();
+  const sel = entryFor(ui.plan.id);
+  if (!sel) return;
+  const order = catalog.slice().sort((a, b) => (a.id === sel.id) - (b.id === sel.id));
+  $('map-pks').innerHTML = order.map((m) => {
+    const x = m.lon + 180;
+    const y = 90 - m.lat;
+    const isSel = m.id === sel.id;
+    const fit = Math.abs(m.minutes - ui.plan.minutes) <= 10;
+    const s = isSel ? 3.6 : 2.3;
+    const fill = isSel ? '#ff6b3d' : fit ? '#2b2f3a' : '#f8f1e4';
+    const left = x > 250 || (m.lon < -100 && !isSel);
+    const tx = left ? x - s - 1.6 : x + s + 1.6;
+    const name = m.name.replace(/^(Mt\.|Mount) /, '');
+    const label = esc(name) + (isSel ? ' · ' + fmt.m(m.elevation) + ' m' : '') + ' <tspan>' + m.minutes + '′</tspan>';
+    return '<g class="pk' + (isSel ? ' sel' : '') + '" data-id="' + m.id + '" tabindex="0" role="button" aria-pressed="' + isSel + '" aria-label="' + esc(m.name) + ', ' + m.minutes + ' minutes">' +
+      '<path d="M' + (x - s) + ',' + (y + s * 0.7) + ' L' + x + ',' + (y - s) + ' L' + (x + s) + ',' + (y + s * 0.7) + ' Z" fill="' + fill + '"/>' +
+      '<text x="' + tx + '" y="' + (y + 1.4) + '" text-anchor="' + (left ? 'end' : 'start') + '">' + label + '</text></g>';
+  }).join('');
+  document.querySelectorAll('#map-bar button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.min) === ui.plan.minutes)));
+  document.querySelectorAll('#map-ticks span').forEach((s) => s.classList.toggle('on', Number(s.dataset.min) === ui.plan.minutes));
+  const near = C.rankByDuration(catalog, ui.plan.minutes).filter((m) => Math.abs(m.minutes - ui.plan.minutes) <= 10).map((m) => m.name);
+  $('map-note').textContent = ui.plan.minutes + ' minutes reaches ' + (near.length ? near.join(' or ') : 'no peak exactly; sketch your own') + '.';
+  const m = await resolveMountain(sel);
+  if (ui.view !== 'map') return;
+  const start = m.trail.points[0][2];
+  const clock = m.trail.clock;
+  $('map-peak').textContent = m.name + ', ' + m.country;
+  $('map-alt').textContent = fmt.m(m.elevation) + ' m';
+  $('map-gain').textContent = '+' + fmt.m(m.elevation - start) + ' m';
+  $('map-trail').textContent = m.trail.name;
+  $('map-time').textContent = m.minutes + ' min of focus';
+  $('map-local').textContent = fmt.clock(clock[0][1]) + ' to ' + fmt.clock(clock[clock.length - 1][1]);
+  $('map-go').textContent = state.session ? 'Back to the climb ›' : 'Plan this climb ›';
+  $('map-profile').innerHTML = profileSVG(m);
+  sceneIn('map', $('map-scene'), m, 0.97, { mode: 'compact' });
+}
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------------- climb ----------------
 async function showClimb() {
-  show('climb');
   const s = state.session;
   if (!ui.climbMountain || ui.climbMountain.id !== s.mountain.id) ui.climbMountain = await resolveMountain(s.mountain);
-  sceneIn('climb', $('climb-scene'), ui.climbMountain, C.progressAt(s, Date.now()), 'full');
+  sceneIn('climb', $('climb-scene'), ui.climbMountain, C.progressAt(s, Date.now()));
   $('climb-route').textContent = s.mountain.name + ' · ' + (ui.climbMountain.trail.name || '');
+  $('climb-task').textContent = s.task || '';
   $('climb-summit').textContent = fmt.m(ui.climbMountain.elevation) + ' m';
-  const bl = state.blocklist || [];
-  $('climb-blocked').textContent = bl.length ? bl[0] + (bl.length > 1 ? ' +' + (bl.length - 1) : '') : 'none';
+  $('climb-blocked').textContent = blockedSummary() + ' stay blocked until the summit.';
   tickClimb();
 }
 
 function tickClimb() {
   const s = state && state.session;
   const scene = ui.scenes.climb;
-  if (!s || !scene || $('view-climb').hidden) return;
+  if (!s || !scene || ui.view !== 'climb') return;
   const now = Date.now();
   const p = C.progressAt(s, now);
   const st = scene.setProgress(p);
@@ -179,8 +313,7 @@ function tickClimb() {
   $('climb-alt').textContent = fmt.m(st.elevation);
   $('climb-left').textContent = fmt.remaining(C.remainingMs(s, now));
   $('climb-clock').textContent = st.clock;
-  $('climb-camp').textContent = st.nextCamp ? 'Next: ' + st.nextCamp.name + ' · ' + fmt.m(st.nextCamp.elevation) + ' m' : 'Final push to the summit';
-  $('view-climb').classList.toggle('is-night', st.level < 0.5);
+  $('climb-camp').textContent = st.nextCamp ? 'Next: ' + st.nextCamp.name + ', ' + fmt.m(st.nextCamp.elevation) + ' m' : 'The final push to the summit';
   if (p >= 1 && !ui.finishing) {
     ui.finishing = true;
     send('getState').then(refresh).finally(() => { ui.finishing = false; });
@@ -189,7 +322,6 @@ function tickClimb() {
 
 // ---------------- summit ----------------
 async function showSummit() {
-  show('summit');
   const entry = state.logbook.find((e) => e.id === state.celebrate) || state.logbook[0];
   if (!entry) { location.hash = '#climb'; return; }
   let ref = { id: entry.mountainId, name: entry.name, elevation: entry.elevation, minutes: entry.minutes };
@@ -198,23 +330,21 @@ async function showSummit() {
     ref = saved ? { id: saved.id, custom: true, params: saved.params } : { id: entry.mountainId, custom: true, params: { name: entry.name, height: entry.elevation, minutes: entry.minutes } };
   }
   const m = await resolveMountain(ref);
-  const scene = sceneIn('summit', $('summit-scene'), m, 1, 'full');
-  scene.setProgress(1);
+  const scene = sceneIn('summit', $('summit-scene'), m, 1);
   scene.celebrate();
   $('summit-where').textContent = [entry.country, fmt.m(entry.elevation) + ' m'].filter(Boolean).join(' · ');
   $('summit-title').textContent = entry.name + '.';
-  $('summit-text').textContent = 'You reached the top' + (entry.gameTime ? ' at ' + entry.gameTime + ' local time' : '') + ', after ' + fmt.min(entry.minutes) + ' of focus. It is stamped in your logbook.';
-  const stampBox = $('summit-stamp');
-  stampBox.textContent = '';
+  $('summit-task').textContent = entry.task || '';
+  $('summit-text').textContent = 'You reached the top' + (entry.gameTime ? ' at ' + entry.gameTime + ' local time' : '') + ', after ' + fmt.min(entry.minutes) + ' of focus. The climb is stamped in your logbook.';
   try {
     const { stampSVG } = await import('../lib/stamps.js');
-    stampBox.innerHTML = stampSVG(entry, { size: 180 });
+    $('summit-stamp').innerHTML = stampSVG(entry, { size: 170 });
   } catch (e) {
-    stampBox.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#a8322d" stroke-width="3"/><text x="50" y="56" text-anchor="middle" font-size="14" fill="#a8322d" font-family="Avenir Next Condensed">SUMMIT</text></svg>';
+    $('summit-stamp').textContent = '';
   }
 }
 
-// ---------------- custom ----------------
+// ---------------- sketch (custom) ----------------
 function customParams() {
   if (!ui.custom) ui.custom = Object.assign(defaultParams(Math.floor(Math.random() * 1e6)), { id: 'custom-' + Date.now().toString(36) });
   return ui.custom;
@@ -227,12 +357,9 @@ async function showCustom() {
     ui.customBuilt = true;
     const segs = { shape: SHAPES, biome: LANDSCAPES, summitAt: SUMMIT_TIMES };
     for (const name in segs) {
-      const box = form.querySelector('.seg[data-name="' + name + '"]');
+      const box = form.querySelector('.circle-choice[data-name="' + name + '"]');
       for (const o of segs[name]) {
-        box.appendChild(h('button', {
-          type: 'button', 'data-value': o.id, 'aria-pressed': 'false',
-          onclick: () => { ui.custom[name] = o.id; updateCustom(); },
-        }, o.label));
+        box.appendChild(h('button', { type: 'button', 'data-value': o.id, 'aria-pressed': 'false', onclick: () => { ui.custom[name] = o.id; updateCustom(); } }, o.label));
       }
     }
     form.addEventListener('input', (e) => {
@@ -241,23 +368,27 @@ async function showCustom() {
       if (t.name === 'minutes') ui.custom.minutes = Math.max(1, Math.min(600, Number(t.value) || 1));
       if (t.name === 'height') ui.custom.height = Number(t.value);
       if (t.name === 'water') ui.custom.water = t.checked;
+      if (t.name === 'village') ui.custom.village = t.checked;
       updateCustom(t.name === 'name' || t.name === 'minutes');
     });
     $('custom-reroll').addEventListener('click', () => { ui.custom.seed = Math.floor(Math.random() * 1e6); updateCustom(); });
-    $('custom-scrub').addEventListener('input', () => scrubCustom());
-    $('custom-save').addEventListener('click', async () => {
+    $('custom-scrub').addEventListener('input', scrubCustom);
+    const save = async () => {
       const m = generateMountain(ui.custom);
       await send('saveCustom', { mountain: { id: ui.custom.id, name: m.name, minutes: m.minutes, elevation: m.elevation, params: ui.custom } });
+      return m;
+    };
+    $('custom-save').addEventListener('click', async () => {
+      await save();
       $('custom-save').textContent = 'Saved';
-      setTimeout(() => { $('custom-save').textContent = 'Save mountain'; }, 1400);
+      setTimeout(() => { $('custom-save').textContent = 'Save it'; }, 1400);
       await refresh();
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (state.session) { location.hash = '#climb'; return; }
-      const m = generateMountain(ui.custom);
-      await send('saveCustom', { mountain: { id: ui.custom.id, name: m.name, minutes: m.minutes, elevation: m.elevation, params: ui.custom } });
-      const r = await startClimb(m, m.minutes);
+      const m = await save();
+      const r = await startClimb(m, m.minutes, ui.plan.task);
       if (r && r.ok) { location.hash = '#climb'; await refresh(); }
     });
   }
@@ -265,7 +396,8 @@ async function showCustom() {
   form.elements.minutes.value = p.minutes;
   form.elements.height.value = p.height;
   form.elements.water.checked = !!p.water;
-  $('custom-begin').textContent = state.session ? 'Climb in progress' : 'Begin climb';
+  form.elements.village.checked = !!p.village;
+  $('custom-begin').textContent = state.session ? 'Climb in progress' : 'Begin the climb';
   renderSaved();
   updateCustom();
 }
@@ -273,29 +405,18 @@ async function showCustom() {
 function updateCustom(textOnly) {
   const p = ui.custom;
   saveJSON('summit.custom', p);
-  const form = $('custom-form');
-  form.querySelectorAll('.seg').forEach((box) => {
-    const name = box.dataset.name;
-    box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === p[name])));
+  $('custom-form').querySelectorAll('.circle-choice').forEach((box) => {
+    box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === p[box.dataset.name])));
   });
   $('custom-height-out').textContent = fmt.m(p.height) + ' m';
   const m = generateMountain(p);
-  ui.customMountain = m;
-  $('custom-title').textContent = m.name;
-  $('custom-where').textContent = 'Custom mountain · ' + fmt.m(m.elevation) + ' m';
   const clock = m.trail.clock;
-  $('custom-times').textContent = fmt.min(m.minutes) + ' · Set off ' + fmt.clock(clock[0][1]) + ' · Summit ' + fmt.clock(clock[1][1]);
+  $('custom-times').textContent = m.name + ': ' + fmt.min(m.minutes) + ', set off at ' + fmt.clock(clock[0][1]) + ' and reach the top at ' + fmt.clock(clock[1][1]) + '.';
   if (textOnly && ui.scenes.custom) return;
-  if (!ui.scenes.custom) {
-    ui.scenes.custom = createScene($('custom-scene'), { mountain: m, progress: Number($('custom-scrub').value) / 1000 });
-    scrubCustom();
-    return;
-  }
+  if (!ui.scenes.custom) { sceneIn('custom', $('custom-scene'), m, Number($('custom-scrub').value) / 1000); scrubCustom(); return; }
   cancelAnimationFrame(ui.customRaf);
   ui.customRaf = requestAnimationFrame(() => {
-    const scene = ui.scenes.custom;
-    if (scene) scene.setMountain(m, Number($('custom-scrub').value) / 1000);
-    else ui.scenes.custom = createScene($('custom-scene'), { mountain: m, progress: Number($('custom-scrub').value) / 1000 });
+    sceneIn('custom', $('custom-scene'), m, Number($('custom-scrub').value) / 1000);
     scrubCustom();
   });
 }
@@ -312,17 +433,13 @@ function renderSaved() {
   box.textContent = '';
   const list = state.customMountains || [];
   if (!list.length) return;
-  box.appendChild(h('h3', null, 'Your mountains'));
-  const ul = h('ul');
-  for (const c of list) {
-    ul.appendChild(h('li', null,
-      h('b', null, c.name),
-      h('span', null, fmt.min(c.minutes) + ' · ' + fmt.m(c.elevation) + ' m'),
-      h('span', { class: 'row' },
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { ui.custom = Object.assign({}, c.params, { id: c.id }); showCustom(); } }, 'Edit'),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: async () => { await send('deleteCustom', { id: c.id }); await refresh(); } }, 'Delete'))));
-  }
-  box.appendChild(ul);
+  box.appendChild(h('h3', { class: 'lab' }, 'Your mountains'));
+  box.appendChild(h('ul', null, list.map((c) => h('li', null,
+    h('b', null, c.name),
+    h('span', null, fmt.min(c.minutes) + ' · ' + fmt.m(c.elevation) + ' m'),
+    h('span', { class: 'row' },
+      h('button', { type: 'button', class: 'pencil-btn', onclick: () => { ui.custom = Object.assign({}, c.params, { id: c.id }); showCustom(); } }, 'Edit'),
+      h('button', { type: 'button', class: 'pencil-btn', onclick: async () => { await send('deleteCustom', { id: c.id }); await refresh(); } }, 'Delete'))))));
 }
 
 // ---------------- logbook ----------------
@@ -338,17 +455,48 @@ async function showLogbook() {
   }
 }
 
-// ---------------- settings ----------------
+// ---------------- rules (settings) ----------------
+function setBlocked(domains, on) {
+  let next = state.blocklist.slice();
+  if (on) for (const d of domains) { if (!next.includes(d)) next.push(d); }
+  else next = next.filter((d) => !domains.includes(d));
+  return send('setBlocklist', { blocklist: next }).then(refresh);
+}
+
 function showSettings() {
   const locked = !!state.session;
-  const ul = $('blocklist');
+  const bl = new Set(state.blocklist);
+  $('settings-lock').textContent = locked
+    ? 'You are on the trail: you can add rules now, and take them away at the summit.'
+    : 'Everything ticked is unreachable while you climb.';
+  $('site-groups').textContent = '';
+  $('site-groups-2').textContent = '';
+  C.SITE_GROUPS.forEach((g, gi) => {
+    const groups = $(gi < 2 ? 'site-groups' : 'site-groups-2');
+    const domains = g.sites.map((s) => s[0]);
+    const on = domains.filter((d) => bl.has(d)).length;
+    const all = on === domains.length;
+    const head = h('label', { class: all ? 'is-on' : '' },
+      h('input', { type: 'checkbox', class: 'sr', checked: all, disabled: locked && on > 0, onchange: (e) => setBlocked(domains, e.target.checked) }),
+      h('span', { class: 'box', 'aria-hidden': 'true' }), g.label, h('small', null, on + ' of ' + domains.length));
+    const sites = h('div', { class: 'sites' }, g.sites.map(([d, name]) => {
+      const isOn = bl.has(d);
+      return h('label', { class: (isOn ? 'is-on' : '') + (locked && isOn ? ' is-locked' : ''), title: d },
+        h('input', { type: 'checkbox', class: 'sr', checked: isOn, disabled: locked && isOn, onchange: (e) => setBlocked([d], e.target.checked) }),
+        h('span', { class: 'box', 'aria-hidden': 'true' }), name);
+    }));
+    groups.appendChild(h('div', { class: 'site-group checklist' }, head, sites));
+  });
+  const known = new Set([].concat(...C.SITE_GROUPS.map((g) => g.sites.map((s) => s[0]))));
+  const own = state.blocklist.filter((d) => !known.has(d));
+  const ul = $('own-sites');
   ul.textContent = '';
-  for (const d of state.blocklist) {
-    ul.appendChild(h('li', null, h('span', null, d), locked
-      ? h('span', { class: 'lock', title: 'Locked until you reach the summit' }, 'Locked')
-      : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => send('setBlocklist', { blocklist: state.blocklist.filter((x) => x !== d) }).then(refresh) }, 'Remove')));
+  for (const d of own) {
+    ul.appendChild(h('li', null, h('label', { class: 'is-on' }, h('span', { class: 'box', 'aria-hidden': 'true' }), d,
+      locked ? h('span', { class: 'lock-badge' }, 'Locked until the summit')
+        : h('button', { type: 'button', class: 'remove', onclick: () => setBlocked([d], false) }, 'Remove'))));
   }
-  if (!state.blocklist.length) ul.appendChild(h('li', null, h('span', { class: 'muted' }, 'Nothing blocked yet.')));
+  if (!own.length) ul.appendChild(h('li', { class: 'pencil-note' }, 'None yet.'));
   $('opt-open-tab').checked = !!state.settings.openTabOnSummit;
   if (!ui.settingsBuilt) {
     ui.settingsBuilt = true;
@@ -358,9 +506,8 @@ function showSettings() {
       const d = C.normalizeDomain(input.value);
       $('add-site-error').textContent = d ? '' : 'That does not look like a website address.';
       if (!d) return;
-      await send('setBlocklist', { blocklist: state.blocklist.concat([d]) });
       input.value = '';
-      await refresh();
+      await setBlocked([d], true);
     });
     $('opt-open-tab').addEventListener('change', (e) => send('setSettings', { settings: { openTabOnSummit: e.target.checked } }));
     renderCredits();
@@ -368,13 +515,11 @@ function showSettings() {
 }
 
 async function renderCredits() {
-  const lines = new Set(['World map: Natural Earth (public domain)']);
+  const lines = new Set(['World map: Natural Earth (public domain)', 'Handwriting: Caveat by Pablo Impallari (SIL Open Font License)']);
   for (const c of catalog) {
     try { (await loadMountain(c.id)).attribution.forEach((a) => lines.add(a)); } catch (e) { /* not built yet */ }
   }
-  const ul = $('credits');
-  ul.textContent = '';
-  lines.forEach((l) => ul.appendChild(h('li', null, l)));
+  $('credits').replaceChildren(...[...lines].map((l) => h('li', null, l)));
 }
 
 // ---------------- wiring ----------------
@@ -386,22 +531,24 @@ async function refresh() {
 function setupIdle() {
   const wake = () => {
     document.body.classList.remove('is-idle');
-    $('view-climb').classList.remove('is-idle');
     clearTimeout(ui.idleTimer);
-    ui.idleTimer = setTimeout(() => {
-      if (document.body.dataset.view === 'climb') {
-        document.body.classList.add('is-idle');
-        $('view-climb').classList.add('is-idle');
-      }
-    }, 6000);
+    ui.idleTimer = setTimeout(() => { if (ui.view === 'climb') document.body.classList.add('is-idle'); }, 6000);
   };
   ['mousemove', 'keydown', 'pointerdown'].forEach((e) => window.addEventListener(e, wake, { passive: true }));
   wake();
 }
 
+function buildMiniTabs() {
+  const nav = h('nav', { class: 'mini-tabs', 'aria-label': 'Notebook sections' },
+    [['climb', 'Climb'], ['map', 'Map'], ['logbook', 'Logbook'], ['settings', 'Rules']].map(([t, label]) => h('a', { href: '#' + t, 'data-tab': t }, label)));
+  $('masthead').insertBefore(nav, $('status'));
+}
+
 async function init() {
   catalog = await loadCatalog();
   state = await getState();
+  if (!ui.plan.id) ui.plan.id = C.rankByDuration(catalog, ui.plan.minutes)[0].id;
+  buildMiniTabs();
   holdButton($('climb-turnback'), 1600, async () => {
     const st = ui.climbState || {};
     await send('turnBack', { reachedElevation: st.elevation, gameTime: st.clock });
@@ -411,10 +558,7 @@ async function init() {
   $('summit-log').addEventListener('click', () => { send('clearCelebrate'); });
   onStateChange(() => refresh());
   window.addEventListener('hashchange', render);
-  setInterval(() => {
-    tickClimb();
-    renderStatus((location.hash || '#climb').slice(1));
-  }, 1000);
+  setInterval(() => { tickClimb(); renderStatus(ui.view); }, 1000);
   setupIdle();
   await render();
   document.body.dataset.ready = '1';

@@ -10,169 +10,214 @@
 <link rel="stylesheet" href="summit.css">
 </head>
 <body>
-<header class="topbar" id="topbar">
-  <a class="wordmark" href="#climb" aria-label="Summit home">
-    <svg viewBox="0 0 28 18" aria-hidden="true"><path d="M1 17 L10 4 L14 9 L18 2 L27 17 Z"/></svg>
-    <span>Summit</span>
-  </a>
-  <nav class="tabs" aria-label="Sections">
-    <a href="#climb" data-tab="climb">Climb</a>
-    <a href="#custom" data-tab="custom">Custom</a>
-    <a href="#logbook" data-tab="logbook">Logbook</a>
-    <a href="#settings" data-tab="settings">Settings</a>
-  </nav>
-  <div class="status" id="status" aria-live="polite"></div>
-</header>
+<div class="desk" id="desk">
+  <header class="masthead" id="masthead">
+    <a class="wordmark" href="#climb" aria-label="Summit, today's entry">
+      <svg viewBox="0 0 28 18" aria-hidden="true"><path d="M1 17 L10 4 L14 9 L18 2 L27 17 Z"/></svg>
+      <span>Summit</span>
+    </a>
+    <div class="status" id="status" aria-live="polite"></div>
+  </header>
 
-<main>
-  <!-- PLAN: choose a mountain by how long you want to focus -->
-  <section class="view view-plan" id="view-plan" hidden>
-    <div class="hero">
-      <div class="hero-scene" id="plan-scene"></div>
-      <div class="hero-shade"></div>
-      <div class="hero-meta">
-        <div class="label" id="plan-where"></div>
-        <h1 id="plan-name"></h1>
-        <p class="hero-sub" id="plan-sub"></p>
-        <p class="hero-times" id="plan-times"></p>
-      </div>
-      <div class="hero-action">
-        <button class="btn btn-primary btn-lg" id="plan-begin">Begin climb</button>
-        <p class="hero-note" id="plan-note"></p>
-      </div>
-    </div>
-    <div class="plan">
-      <div class="plan-head">
-        <div>
-          <h2>How long do you want to focus?</h2>
-          <p class="muted">Pick a time and we'll find a mountain that takes about that long. For an exact time, build a <a href="#custom">custom mountain</a>.</p>
+  <div class="book-wrap">
+    <!-- index tabs down the notebook's edge -->
+    <nav class="tabs" aria-label="Notebook sections">
+      <a href="#climb" data-tab="climb" style="--tab:#e7b73b">Today</a>
+      <a href="#map" data-tab="map" style="--tab:#8fb3ad">Map</a>
+      <a href="#custom" data-tab="custom" style="--tab:#d48672">Sketch</a>
+      <a href="#logbook" data-tab="logbook" style="--tab:#a6849c">Logbook</a>
+      <a href="#settings" data-tab="settings" style="--tab:#77a0aa">Rules</a>
+    </nav>
+
+    <main class="book" id="book">
+      <!-- TODAY: one notebook entry holds the whole climb -->
+      <section class="spread view-plan" id="view-plan" hidden aria-labelledby="plan-title">
+        <div class="page page-left">
+          <a class="back" href="#map" id="plan-back"><span aria-hidden="true">‹</span> Back to the map</a>
+          <figure class="postcard">
+            <i class="tape t1" aria-hidden="true"></i><i class="tape t2" aria-hidden="true"></i>
+            <div class="scene" id="plan-scene"></div>
+          </figure>
+          <p class="caption hand" id="plan-caption"></p>
+          <div class="fits">
+            <div class="lab" id="plan-fits-label">Climbs of about 45 min</div>
+            <ul class="checklist" id="plan-fits"></ul>
+          </div>
+          <p class="pencil-note left-note">Looking for another peak? Turn back a page to <a href="#map">the map</a>, or <a href="#custom">sketch your own mountain</a> that lasts exactly as long as you need.</p>
         </div>
-        <div class="chips" id="plan-durations" role="radiogroup" aria-label="Focus length"></div>
-      </div>
-      <div class="plan-body">
-        <div class="map-card"><div id="plan-map"></div></div>
-        <ol class="peaks" id="plan-peaks"></ol>
-      </div>
-    </div>
-  </section>
+        <div class="page page-right ruled">
+          <h1 class="sr" id="plan-title">Today's entry</h1>
+          <div class="lab date" id="plan-date"></div>
+          <label class="lab" for="plan-task">Today I'm working on</label>
+          <input class="hand task" id="plan-task" maxlength="140" autocomplete="off" spellcheck="true" placeholder="write the task you want to finish">
+          <div class="entry-row">
+            <span class="lab">For</span>
+            <div class="durs" id="plan-durations" role="radiogroup" aria-label="Focus time in minutes"></div>
+          </div>
+          <div class="entry-row">
+            <span class="lab">So I'll climb</span>
+            <div class="peak-name hand" id="plan-name"></div>
+            <div class="peak-sub" id="plan-sub"></div>
+          </div>
+          <div class="stats" id="plan-stats"></div>
+          <div class="itinerary">
+            <div class="lab">Along the way</div>
+            <ol class="stops hand" id="plan-stops"></ol>
+          </div>
+          <div class="entry-foot">
+            <div class="profile" id="plan-profile" aria-hidden="true"></div>
+            <button class="stamp-btn" id="plan-begin" type="button">Begin the climb</button>
+          </div>
+          <p class="pencil-note" id="plan-note"></p>
+          <div class="ink-stamp" id="plan-stamp" aria-hidden="true">On the trail</div>
+        </div>
+      </section>
 
-  <!-- CLIMB: full-bleed live scene -->
-  <section class="view view-climb" id="view-climb" hidden>
+      <!-- MAP: choose a time on the scale bar, see which peaks fit -->
+      <section class="spread view-map" id="view-map" hidden aria-labelledby="map-title">
+        <div class="map-sheet">
+          <div class="cartouche"><b id="map-title">Summit · Trail map of the world</b><span class="lab">Choose a stretch of time</span></div>
+          <div class="world" id="map-world"></div>
+          <p class="hand map-note" id="map-note"></p>
+          <div class="map-foot">
+            <svg class="compass" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="1"/><path d="M20 6 L24 22 L20 19 L16 22 Z" fill="currentColor"/><path d="M20 38 L24 22 L20 25 L16 22 Z" fill="none" stroke="currentColor" stroke-width="1"/><text x="20" y="5" text-anchor="middle">N</text></svg>
+            <div class="scale">
+              <div class="lab">Time scale · minutes of focus · choose a stretch</div>
+              <div class="scale-bar" id="map-bar" role="radiogroup" aria-label="Focus time"></div>
+              <div class="scale-ticks" id="map-ticks" aria-hidden="true"></div>
+              <a class="pencil-link" href="#custom">Need an exact time? Sketch your own mountain.</a>
+            </div>
+            <dl class="legend" aria-label="Legend">
+              <dt><svg viewBox="-4 -4 8 7"><path d="M-3.4,2.4 L0,-3.4 L3.4,2.4 Z" fill="#ff6b3d" stroke="#2b2f3a" stroke-width="0.5"/></svg></dt><dd>Chosen climb</dd>
+              <dt><svg viewBox="-4 -4 8 7"><path d="M-3,2.1 L0,-3 L3,2.1 Z" fill="#2b2f3a"/></svg></dt><dd>Fits your time</dd>
+              <dt><svg viewBox="-4 -4 8 7"><path d="M-3,2.1 L0,-3 L3,2.1 Z" fill="#f8f1e4" stroke="#2b2f3a" stroke-width="0.5"/></svg></dt><dd>Other peaks</dd>
+            </dl>
+          </div>
+        </div>
+        <aside class="route-card" aria-label="Route card">
+          <h2 class="lab">Route card</h2>
+          <div class="scene thumb" id="map-scene"></div>
+          <dl class="route">
+            <dt>Peak</dt><dd class="hand" id="map-peak"></dd>
+            <dt>Summit</dt><dd class="hand" id="map-alt"></dd>
+            <dt>Climb</dt><dd class="hand" id="map-gain"></dd>
+            <dt>Trail</dt><dd class="hand" id="map-trail"></dd>
+            <dt>Time</dt><dd class="hand" id="map-time"></dd>
+            <dt>Local</dt><dd class="hand" id="map-local"></dd>
+          </dl>
+          <div class="profile" id="map-profile" aria-hidden="true"></div>
+          <a class="stamp-btn solid" href="#climb" id="map-go">Plan this climb ›</a>
+        </aside>
+      </section>
+
+      <!-- SKETCH: a custom mountain that lasts exactly as long as you choose -->
+      <section class="spread view-custom" id="view-custom" hidden aria-labelledby="custom-title">
+        <div class="page page-left">
+          <figure class="postcard tall">
+            <i class="tape t1" aria-hidden="true"></i><i class="tape t2" aria-hidden="true"></i>
+            <div class="scene" id="custom-scene"></div>
+          </figure>
+          <label class="scrub">
+            <span class="lab">Preview the climb</span>
+            <input type="range" min="0" max="1000" value="920" id="custom-scrub" aria-label="Preview progress">
+            <b class="hand" id="custom-scrub-clock">--:--</b>
+          </label>
+          <p class="caption hand" id="custom-times"></p>
+          <div class="saved" id="custom-saved"></div>
+        </div>
+        <form class="page page-right ruled custom-form" id="custom-form" autocomplete="off">
+          <h1 class="hand page-title" id="custom-title">Sketch your own mountain</h1>
+          <p class="pencil-note">It takes exactly as long as you choose.</p>
+          <label class="field"><span class="lab">Name</span><input class="hand line-input" type="text" name="name" maxlength="40" required></label>
+          <div class="field-row">
+            <label class="field"><span class="lab">Minutes</span><input class="hand line-input short" type="number" name="minutes" min="1" max="600" step="1" required></label>
+            <label class="field grow"><span class="lab">Summit height <b class="hand" id="custom-height-out"></b></span>
+              <input type="range" name="height" min="500" max="8849" step="1" class="pencil-range"></label>
+          </div>
+          <fieldset class="field"><legend class="lab">Shape</legend><div class="circle-choice" data-name="shape"></div></fieldset>
+          <fieldset class="field"><legend class="lab">Landscape</legend><div class="circle-choice" data-name="biome"></div></fieldset>
+          <fieldset class="field"><legend class="lab">Reach the top at</legend><div class="circle-choice" data-name="summitAt"></div></fieldset>
+          <div class="field-row ticks">
+            <label class="tick"><input type="checkbox" name="water"><span></span>A lake in front</label>
+            <label class="tick"><input type="checkbox" name="village"><span></span>A village below</label>
+            <button type="button" class="pencil-btn" id="custom-reroll">Redraw the ridges</button>
+          </div>
+          <div class="form-foot">
+            <button type="button" class="pencil-btn" id="custom-save">Save it</button>
+            <button type="submit" class="stamp-btn" id="custom-begin">Begin the climb</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- LOGBOOK -->
+      <section class="view-logbook" id="view-logbook" hidden aria-label="Summit logbook">
+        <div id="logbook-root" class="logbook-root"></div>
+      </section>
+
+      <!-- RULES: what is blocked while you climb -->
+      <section class="spread view-settings" id="view-settings" hidden aria-labelledby="settings-title">
+        <div class="page page-left ruled">
+          <h1 class="hand page-title" id="settings-title">Rules of the trail</h1>
+          <p class="pencil-note" id="settings-lock">Everything ticked is unreachable while you climb.</p>
+          <div class="site-groups" id="site-groups"></div>
+        </div>
+        <div class="page page-right ruled">
+          <div class="site-groups" id="site-groups-2"></div>
+          <h2 class="lab">Your own sites</h2>
+          <form class="add-site" id="add-site">
+            <input class="hand line-input" type="text" name="site" placeholder="add a site, e.g. chess.com" aria-label="Site to block" autocomplete="off">
+            <button class="pencil-btn" type="submit">Add</button>
+          </form>
+          <p class="form-error" id="add-site-error" role="alert"></p>
+          <ul class="checklist own-sites" id="own-sites"></ul>
+          <h2 class="lab">At the summit</h2>
+          <label class="tick"><input type="checkbox" id="opt-open-tab"><span></span>Open this notebook to celebrate</label>
+          <h2 class="lab">Maps and data</h2>
+          <p class="pencil-note">Mountain shapes are traced from real elevation data, and trails from OpenStreetMap.</p>
+          <ul class="credits" id="credits"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CLIMB: the live scene, with today's entry clipped to it -->
+  <section class="view-climb" id="view-climb" hidden aria-label="Climbing">
     <div class="climb-scene" id="climb-scene"></div>
-    <div class="hud hud-top">
-      <div class="label" id="climb-route"></div>
+    <div class="trail-card" id="trail-card">
+      <i class="tape t1" aria-hidden="true"></i>
+      <div class="lab" id="climb-route"></div>
+      <p class="hand card-task" id="climb-task"></p>
       <div class="altitude"><span class="num" id="climb-alt">0</span><small>m</small></div>
-      <div class="hud-sub" id="climb-camp"></div>
-    </div>
-    <div class="hud hud-bottom">
-      <div class="ticket">
-        <div><span class="label">Time left</span><b class="num" id="climb-left">--:--</b></div>
-        <div><span class="label">Local time</span><b class="num" id="climb-clock">--:--</b></div>
-        <div><span class="label">Summit</span><b class="num" id="climb-summit">--</b></div>
-        <div><span class="label">Blocked</span><b id="climb-blocked">--</b></div>
+      <div class="hand card-camp" id="climb-camp"></div>
+      <div class="card-stats">
+        <div><span class="lab">Time left</span><b class="num" id="climb-left">--:--</b></div>
+        <div><span class="lab">Local time</span><b class="num" id="climb-clock">--:--</b></div>
+        <div><span class="lab">Summit</span><b class="num" id="climb-summit">--</b></div>
       </div>
-      <button class="btn btn-ghost hold" id="climb-turnback"><span>Hold to turn back</span></button>
+      <p class="pencil-note" id="climb-blocked"></p>
+      <button class="pencil-btn hold" id="climb-turnback" type="button"><span>Hold to turn back</span></button>
     </div>
   </section>
 
   <!-- SUMMIT: celebration after a finished climb -->
-  <section class="view view-summit" id="view-summit" hidden>
+  <section class="view-summit" id="view-summit" hidden aria-label="Summit reached">
     <div class="climb-scene" id="summit-scene"></div>
     <div class="summit-card" role="dialog" aria-labelledby="summit-title">
+      <i class="tape t1" aria-hidden="true"></i><i class="tape t2" aria-hidden="true"></i>
       <div class="summit-stamp" id="summit-stamp"></div>
-      <div>
-        <div class="label" id="summit-where"></div>
-        <h1 id="summit-title">Summit.</h1>
-        <p id="summit-text"></p>
+      <div class="summit-words">
+        <div class="lab" id="summit-where"></div>
+        <h1 class="hand" id="summit-title">Summit.</h1>
+        <p class="done hand" id="summit-task"></p>
+        <p class="summit-text" id="summit-text"></p>
         <div class="row">
-          <a class="btn btn-primary" href="#logbook" id="summit-log">Open logbook</a>
-          <button class="btn btn-ghost" id="summit-next">Plan the next climb</button>
+          <a class="stamp-btn solid" href="#logbook" id="summit-log">Open the logbook</a>
+          <button class="pencil-btn" id="summit-next" type="button">Plan the next climb</button>
         </div>
       </div>
     </div>
   </section>
-
-  <!-- CUSTOM -->
-  <section class="view view-custom" id="view-custom" hidden>
-    <div class="custom-grid">
-      <div class="custom-stage">
-        <div class="custom-scene" id="custom-scene"></div>
-        <div class="custom-overlay">
-          <div class="label" id="custom-where">Custom mountain</div>
-          <h1 id="custom-title"></h1>
-          <p class="hero-times" id="custom-times"></p>
-        </div>
-        <label class="scrub">
-          <span class="label">Preview the climb</span>
-          <input type="range" min="0" max="1000" value="920" id="custom-scrub" aria-label="Preview progress">
-          <b class="num" id="custom-scrub-clock">--:--</b>
-        </label>
-      </div>
-      <form class="custom-form" id="custom-form" autocomplete="off">
-        <h2>Build your own mountain</h2>
-        <p class="muted">The climb lasts exactly as long as you choose.</p>
-        <label class="field"><span class="label">Name</span><input type="text" name="name" maxlength="40" required></label>
-        <div class="field-row">
-          <label class="field"><span class="label">Focus time</span>
-            <span class="input-unit"><input type="number" name="minutes" min="1" max="600" step="1" required><em>min</em></span>
-          </label>
-          <label class="field grow"><span class="label">Summit height <b class="num" id="custom-height-out"></b></span>
-            <input type="range" name="height" min="500" max="8849" step="1">
-          </label>
-        </div>
-        <fieldset class="field"><legend class="label">Shape</legend><div class="seg" data-name="shape"></div></fieldset>
-        <fieldset class="field"><legend class="label">Landscape</legend><div class="seg" data-name="biome"></div></fieldset>
-        <fieldset class="field"><legend class="label">Reach the top at</legend><div class="seg" data-name="summitAt"></div></fieldset>
-        <div class="field-row">
-          <label class="toggle"><input type="checkbox" name="water"><span></span>Lake in the foreground</label>
-          <button type="button" class="btn btn-ghost" id="custom-reroll">Reroll terrain</button>
-        </div>
-        <div class="row end">
-          <button type="button" class="btn btn-ghost" id="custom-save">Save mountain</button>
-          <button type="submit" class="btn btn-primary" id="custom-begin">Begin climb</button>
-        </div>
-        <div class="saved" id="custom-saved"></div>
-      </form>
-    </div>
-  </section>
-
-  <!-- LOGBOOK -->
-  <section class="view view-logbook" id="view-logbook" hidden>
-    <div class="page-head">
-      <h2>Summit logbook</h2>
-      <p class="muted">Every finished climb is stamped here.</p>
-    </div>
-    <div id="logbook-root" class="logbook-root"></div>
-  </section>
-
-  <!-- SETTINGS -->
-  <section class="view view-settings" id="view-settings" hidden>
-    <div class="page-head">
-      <h2>Settings</h2>
-    </div>
-    <div class="settings-grid">
-      <div class="card">
-        <h3>Blocked during a climb</h3>
-        <p class="muted">These sites can't be opened at all while you climb. You can add sites mid-climb, but you can't remove them until you reach the top.</p>
-        <ul class="blocklist" id="blocklist"></ul>
-        <form class="add-site" id="add-site">
-          <input type="text" name="site" placeholder="Add a site, e.g. reddit.com" aria-label="Site to block">
-          <button class="btn btn-primary" type="submit">Add</button>
-        </form>
-        <p class="form-error" id="add-site-error" role="alert"></p>
-      </div>
-      <div class="card">
-        <h3>When you reach the summit</h3>
-        <label class="toggle"><input type="checkbox" id="opt-open-tab"><span></span>Open this page to celebrate</label>
-      </div>
-      <div class="card">
-        <h3>Data and credits</h3>
-        <p class="muted">Mountain shapes are traced from real elevation data, and trails from OpenStreetMap.</p>
-        <ul class="credits" id="credits"></ul>
-      </div>
-    </div>
-  </section>
-</main>
+</div>
 
 <script type="module" src="summit.js"></script>
 </body>

@@ -454,6 +454,9 @@ export function createScene(container, opts) {
       }
     };
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    // the route behind ridges: sparse dots, so the way to the top reads as one line
+    g.fillStyle = css(P.label, 0.4);
+    for (let i = 0; i < pts.length; i += 2) if (!pts[i][3]) g.fillRect(pts[i][0] - 0.8 * px, pts[i][1] - 0.8 * px, 1.6 * px, 1.6 * px);
     g.strokeStyle = css(P.label, 0.72); g.lineWidth = 1.4 * px; g.setLineDash([2.5 * px, 3.5 * px]);
     runs(1.01); g.stroke();
     g.setLineDash([]); g.strokeStyle = css(ACCENT); g.lineWidth = 2.2 * px;
@@ -473,12 +476,17 @@ export function createScene(container, opts) {
     g.beginPath(); g.moveTo(m.summit.x, m.summit.y); g.lineTo(m.summit.x, m.summit.y - 16 * fs); g.stroke();
     g.fillStyle = reached ? css(ACCENT) : css(P.label, 0.85);
     g.beginPath(); g.moveTo(m.summit.x, m.summit.y - 16 * fs); g.lineTo(m.summit.x + 10 * fs, m.summit.y - 13 * fs); g.lineTo(m.summit.x, m.summit.y - 10 * fs); g.closePath(); g.fill();
-    // hiker
-    if (pos && pos.visible) {
+    // hiker: a solid dot in view, an outlined dot while behind a ridge
+    if (pos) {
       const r = (compact ? 3.6 : 4.4) * px;
-      if (P.night > 0.4) { g.fillStyle = css(env.lampColor, 0.3); g.beginPath(); g.arc(pos.x, pos.y, r * 2.3, 0, Math.PI * 2); g.fill(); }
-      g.fillStyle = css(P.label); g.beginPath(); g.arc(pos.x, pos.y, r + 1.6 * px, 0, Math.PI * 2); g.fill();
-      g.fillStyle = css(ACCENT); g.beginPath(); g.arc(pos.x, pos.y, r, 0, Math.PI * 2); g.fill();
+      if (pos.visible) {
+        if (P.night > 0.4) { g.fillStyle = css(env.lampColor, 0.3); g.beginPath(); g.arc(pos.x, pos.y, r * 2.3, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = css(P.label); g.beginPath(); g.arc(pos.x, pos.y, r + 1.6 * px, 0, Math.PI * 2); g.fill();
+        g.fillStyle = css(ACCENT); g.beginPath(); g.arc(pos.x, pos.y, r, 0, Math.PI * 2); g.fill();
+      } else {
+        g.strokeStyle = css(ACCENT); g.lineWidth = 2 * px; g.setLineDash([]);
+        g.beginPath(); g.arc(pos.x, pos.y, r, 0, Math.PI * 2); g.stroke();
+      }
     }
     g.restore();
   }

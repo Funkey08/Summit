@@ -238,6 +238,7 @@ export function renderLogbook(container, {
       lines += `<p class="logbook__line logbook__pencil">${PENCIL_FLAG}` +
         `<span>Turned back at ${fmt(e.reachedElevation)} m. ${gentle}</span></p>`;
     }
+    if (e.task) lines += `<p class="logbook__line logbook__note logbook__task">${esc(e.task)}</p>`;
     if (e.note) lines += `<p class="logbook__line logbook__note">${esc(e.note)}</p>`;
 
     let stamp = '';

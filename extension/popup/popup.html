@@ -8,58 +8,60 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-<div class="pop-hero">
-  <div class="pop-scene" id="scene"></div>
-  <div class="pop-shade"></div>
-  <div class="pop-title">
-    <div class="label" id="where"></div>
-    <div class="name" id="name"></div>
-  </div>
-</div>
+<div class="pop-scene" id="scene"></div>
 
-<section id="idle" hidden>
-  <div class="label">How long do you want to focus?</div>
-  <div class="chips" id="durations" role="radiogroup" aria-label="Focus length"></div>
-  <ul class="peaks" id="peaks"></ul>
-  <button class="btn btn-primary block" id="begin">Begin climb</button>
+<section class="sheet" id="idle" hidden>
+  <label class="lab" for="task">Today I'm working on</label>
+  <input class="hand task" id="task" maxlength="140" autocomplete="off" placeholder="write the task you want to finish">
+  <div class="lab">For</div>
+  <div class="durs" id="durations" role="radiogroup" aria-label="Focus time in minutes"></div>
+  <ul class="checklist" id="peaks"></ul>
+  <p class="hand facts" id="facts"></p>
+  <div class="go">
+    <button class="stamp-btn" id="begin" type="button">Begin the climb</button>
+  </div>
   <p class="note" id="note"></p>
 </section>
 
-<section id="climbing" hidden>
+<section class="sheet" id="climbing" hidden>
+  <div class="lab" id="route"></div>
+  <p class="hand card-task" id="climb-task"></p>
   <div class="alt-row">
     <div class="altitude"><span class="num" id="alt">0</span><small>m</small></div>
-    <div class="camp" id="camp"></div>
+    <div class="hand camp" id="camp"></div>
   </div>
-  <div class="ticket">
-    <div><span class="label">Time left</span><b class="num" id="left">--:--</b></div>
-    <div><span class="label">Local time</span><b class="num" id="clock">--:--</b></div>
-    <div><span class="label">Summit</span><b class="num" id="summit">--</b></div>
+  <div class="card-stats">
+    <div><span class="lab">Time left</span><b class="num" id="left">--:--</b></div>
+    <div><span class="lab">Local time</span><b class="num" id="clock">--:--</b></div>
+    <div><span class="lab">Summit</span><b class="num" id="summit">--</b></div>
   </div>
   <div class="row">
-    <button class="btn btn-ghost grow" id="open-climb">Full view</button>
-    <button class="btn btn-ghost grow hold" id="turnback"><span>Hold to turn back</span></button>
+    <button class="pencil-btn grow" id="open-climb" type="button">Full view</button>
+    <button class="pencil-btn grow hold" id="turnback" type="button"><span>Hold to turn back</span></button>
   </div>
 </section>
 
-<section id="celebrate" hidden>
+<section class="sheet" id="celebrate" hidden>
   <div class="cele">
     <div class="stamp" id="stamp"></div>
     <div>
-      <div class="label">Summit reached</div>
-      <p id="cele-text"></p>
+      <div class="lab">Summit reached</div>
+      <p class="hand cele-name" id="cele-name"></p>
+      <p class="done hand" id="cele-task"></p>
+      <p class="note" id="cele-text"></p>
     </div>
   </div>
   <div class="row">
-    <button class="btn btn-primary grow" id="cele-log">Logbook</button>
-    <button class="btn btn-ghost grow" id="cele-done">Done</button>
+    <button class="stamp-btn solid grow" id="cele-log" type="button">Logbook</button>
+    <button class="pencil-btn grow" id="cele-done" type="button">Done</button>
   </div>
 </section>
 
-<nav class="links">
-  <a href="#" data-open="climb">Open Summit</a>
-  <a href="#" data-open="custom">Custom mountain</a>
+<nav class="links" aria-label="Open the notebook">
+  <a href="#" data-open="map">Map</a>
+  <a href="#" data-open="custom">Sketch</a>
   <a href="#" data-open="logbook">Logbook</a>
-  <a href="#" data-open="settings">Blocklist</a>
+  <a href="#" data-open="settings">Rules</a>
 </nav>
 <script type="module" src="popup.js"></script>
 </body>

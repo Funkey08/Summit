@@ -1,4 +1,15 @@
 /* Summit design tokens. Shared by the popup, the full-tab app and dev pages. */
+
+/* Caveat (SIL Open Font License, lib/fonts/OFL-Caveat.txt), subset to Latin.
+   The handwriting of every notebook entry, the logbook and the stamps' notes. */
+@font-face {
+  font-family: "Summit Hand";
+  src: url("fonts/caveat.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
+
 :root {
   --ink: #1f3446;
   --ink-2: #3d566b;
@@ -9,18 +20,25 @@
   --line: #d9cfbf;
   --accent: #ff6b3d;
   --accent-ink: #c94a22;
-  --sky-1: #b9daf1;
-  --sky-2: #e2edf3;
-  --sky-3: #f6efe4;
-  --ridge-far: #aac3d4;
-  --ridge-mid: #5f7f99;
-  --ridge-shade: #4f6f89;
-  --ridge-near: #2f4a5f;
   --snow: #fdfdfb;
+
+  /* field notebook */
+  --desk: #c9b28e;
+  --desk-2: #b89f7a;
+  --sheet: #f8f1e4;
+  --sheet-2: #efe5d2;
+  --sheet-edge: #e3d6bd;
+  --pen: #27457a;
+  --pencil: #6a645c;
+  --print: #2b2f3a;
+  --rule: rgba(43, 47, 58, 0.12);
+  --margin-red: rgba(200, 72, 60, 0.42);
+  --tape: rgba(232, 210, 150, 0.82);
+  --shadow-paper: 0.6rem 0.6rem 0 rgba(70, 45, 20, 0.22);
 
   --font-label: "Avenir Next Condensed", "DIN Condensed", "Helvetica Neue", sans-serif;
   --font-body: "Avenir Next", -apple-system, "Helvetica Neue", sans-serif;
-  --font-hand: "Bradley Hand", "Noteworthy", "Marker Felt", cursive;
+  --font-hand: "Summit Hand", "Bradley Hand", "Noteworthy", cursive;
   --font-serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
 
   --radius-s: 6px;
