@@ -1,14 +1,28 @@
 {
- "note": "Cho Oyu from Tingri (4,330 m) on the Tibetan plateau, 54 km to the south: the broad snow massif of Cho Oyu over bare brown foothills, the wide Tingri plain of tawny grass and tussock, the dirt track toward Cho Oyu base camp, Tingri's flat-roofed whitewashed houses in clusters, darchor poles and a lhatse cairn strung with prayer flags, yaks grazing, an upland buzzard circling and bar-headed geese crossing. No trees: it is the plateau.",
+ "note": "Cho Oyu from Tingri (4,330 m) on the Tibetan plateau, 54 km to the south: the broad snow massif of Cho Oyu with Gyachung Kang on its left shoulder, above bare brown foothills; the wide Tingri plain of tawny grass, the braided Ra Chu wandering across it, the dirt track toward Cho Oyu base camp, Tingri's flat-roofed whitewashed houses in clusters with darchor poles, yaks grazing. In front: a lhatse (a stone cairn heaped with flags) on a low rise, strings of lungta running from it, mani stones and tussock grass, a yak close by. An upland buzzard circles, bar-headed geese cross. No trees: it is the plateau.",
  "mountain": {
   "snow": {
-   "line": 0.42,
+   "line": 0.3,
    "seed": 7,
-   "streaks": 2,
-   "wander": 15,
-   "streakLength": 0.7
+   "streaks": 4,
+   "wander": 14,
+   "streakLength": 0.8
   },
-  "faceProminence": 40,
+  "shade": 0.4,
+  "faces": [
+   {
+    "x": 840,
+    "side": "auto",
+    "strength": 0.42,
+    "depth": 0.55
+   },
+   {
+    "x": 150,
+    "side": "auto",
+    "strength": 0.3,
+    "depth": 0.55
+   }
+  ],
   "facets": false,
   "near": {
    "material": "soil",
@@ -27,6 +41,18 @@
    [
     "livestock/yak",
     null,
+    1
+   ]
+  ],
+  "tussock": [
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    2
+   ],
+   [
+    "plant/tussock-c",
+    "ichu",
     1
    ]
   ]
@@ -117,35 +143,142 @@
    ]
   },
   {
+   "type": "bank",
+   "name": "hills2",
+   "stage": "mid",
+   "ink": "mat.soil",
+   "mix": [
+    "ground2",
+    0.25
+   ],
+   "points": [
+    [
+     -20,
+     640
+    ],
+    [
+     160,
+     628
+    ],
+    [
+     330,
+     600
+    ],
+    [
+     470,
+     588
+    ],
+    [
+     600,
+     604
+    ],
+    [
+     760,
+     636
+    ],
+    [
+     880,
+     646
+    ],
+    [
+     1000,
+     628
+    ],
+    [
+     1120,
+     596
+    ],
+    [
+     1230,
+     580
+    ],
+    [
+     1340,
+     592
+    ],
+    [
+     1480,
+     618
+    ],
+    [
+     1620,
+     630
+    ]
+   ]
+  },
+  {
+   "type": "river",
+   "on": "plain",
+   "points": [
+    [
+     640,
+     0.0
+    ],
+    [
+     720,
+     0.06
+    ],
+    [
+     690,
+     0.14
+    ],
+    [
+     600,
+     0.26
+    ],
+    [
+     650,
+     0.42
+    ],
+    [
+     560,
+     0.62
+    ],
+    [
+     470,
+     0.85
+    ],
+    [
+     420,
+     1.0
+    ]
+   ],
+   "width": [
+    1.5,
+    46
+   ],
+   "reflect": true
+  },
+  {
    "type": "road",
    "on": "plain",
    "points": [
     [
-     820,
+     900,
      0.0
     ],
     [
-     860,
-     0.12
+     960,
+     0.14
     ],
     [
-     930,
-     0.28
+     1040,
+     0.3
     ],
     [
-     880,
-     0.45
+     990,
+     0.48
     ],
     [
-     760,
-     0.62
+     900,
+     0.68
     ],
     [
-     700,
-     0.8
+     940,
+     0.86
     ],
     [
-     760,
+     1010,
      1.0
     ]
    ],
@@ -161,23 +294,23 @@
    "houses": "houses",
    "at": [
     [
-     1180,
-     0.5,
-     7
+     1080,
+     0.44,
+     6
     ],
     [
-     1420,
-     0.72,
-     4
-    ],
-    [
-     960,
-     0.34,
+     780,
+     0.22,
      3
     ],
     [
-     640,
-     0.18,
+     1220,
+     0.2,
+     4
+    ],
+    [
+     930,
+     0.1,
      2
     ]
    ],
@@ -189,130 +322,52 @@
    "roofs": {},
    "spread": [
     30,
-    120
+    110
    ],
-   "gap": 30,
+   "gap": 28,
    "haze": 0.08
   },
   {
    "type": "landmark",
    "asset": "structure/darchor-a",
    "on": "plain",
-   "x": 1240,
-   "t": 0.58,
-   "scale": 7
+   "x": 1160,
+   "t": 0.5,
+   "scale": 6
   },
   {
    "type": "landmark",
    "asset": "structure/darchor-a",
    "on": "plain",
-   "x": 990,
-   "t": 0.4,
-   "scale": 5
+   "x": 1080,
+   "t": 0.27,
+   "scale": 4
   },
   {
    "type": "pole",
    "name": "pole",
    "on": "plain",
-   "x": 1050,
-   "t": 0.66,
-   "scale": 12,
-   "rotation": 2,
+   "x": 880,
+   "t": 0.6,
+   "scale": 16,
+   "rotation": 3,
    "sink": 3
-  },
-  {
-   "type": "pole",
-   "name": "pole2",
-   "on": "plain",
-   "x": 1320,
-   "t": 0.7,
-   "scale": 13,
-   "rotation": -3,
-   "sink": 3
-  },
-  {
-   "type": "cairn",
-   "name": "lhatse",
-   "on": "plain",
-   "x": "right-90",
-   "t": 0.96,
-   "size": 0.7,
-   "sink": 10
-  },
-  {
-   "type": "flagStrings",
-   "strings": [
-    {
-     "from": "pole",
-     "to": "pole2",
-     "sag": 18,
-     "size": 56,
-     "spacing": 22
-    },
-    {
-     "from": "pole",
-     "fromOffset": [
-      0,
-      2
-     ],
-     "to": [
-      860,
-      960
-     ],
-     "sag": 10,
-     "size": 56,
-     "spacing": 24
-    },
-    {
-     "from": "lhatse",
-     "to": "pole2",
-     "sag": 30,
-     "size": 80,
-     "spacing": 30
-    },
-    {
-     "from": "lhatse",
-     "fromOffset": [
-      2,
-      3
-     ],
-     "to": [
-      1660,
-      820
-     ],
-     "sag": 16,
-     "size": 90,
-     "spacing": 32
-    }
-   ]
   },
   {
    "type": "clump",
    "on": "plain",
    "x": 700,
-   "t": 0.42,
+   "t": 0.36,
    "tSpread": 0.04,
    "n": 5,
-   "spread": 50,
+   "spread": 46,
    "species": "yak",
    "lean": 0
   },
   {
    "type": "clump",
    "on": "plain",
-   "x": 880,
-   "t": 0.78,
-   "tSpread": 0.02,
-   "n": 2,
-   "spread": 30,
-   "species": "yak",
-   "lean": 0,
-   "seed": 2
-  },
-  {
-   "type": "clump",
-   "on": "plain",
-   "x": 1450,
+   "x": 1340,
    "t": 0.3,
    "tSpread": 0.03,
    "n": 3,
@@ -320,6 +375,18 @@
    "species": "yak",
    "lean": 0,
    "seed": 3
+  },
+  {
+   "type": "clump",
+   "on": "plain",
+   "x": 760,
+   "t": 0.7,
+   "tSpread": 0.02,
+   "n": 2,
+   "spread": 24,
+   "species": "yak",
+   "lean": 0,
+   "seed": 2
   },
   {
    "type": "rocks",
@@ -338,34 +405,166 @@
    ],
    "at": [
     [
-     640,
+     860,
      0.9,
      10
     ],
     [
-     1000,
-     0.95,
-     14
-    ],
-    [
-     1180,
-     0.86,
-     8
-    ],
-    [
-     600,
-     0.7,
-     6
+     700,
+     0.8,
+     7
     ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "plain",
+   "x": 820,
+   "t": 0.85,
+   "tSpread": 0.08,
+   "n": 7,
+   "spread": 120,
+   "species": "tussock",
+   "lean": 4,
+   "seed": 9
+  },
+  {
+   "type": "foreground",
+   "side": "right",
+   "rise": 100,
+   "reach": 0.36,
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "points": [
+    [
+     -60,
+     122
+    ],
+    [
+     0,
+     120
+    ],
+    [
+     80,
+     116
+    ],
+    [
+     170,
+     104
+    ],
+    [
+     260,
+     82
+    ],
+    [
+     350,
+     52
+    ],
+    [
+     430,
+     22
+    ],
+    [
+     500,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "kind": "cairn",
+     "x": 130,
+     "size": 1.2,
+     "name": "lhatse",
+     "sink": 16
+    },
+    {
+     "asset": "rock/granite-pile-b",
+     "h": 104,
+     "x": 16
+    },
+    {
+     "asset": "livestock/yak-b",
+     "h": 92,
+     "x": 330
+    },
+    {
+     "species": "tussock",
+     "h": 44,
+     "x": 230,
+     "n": 3,
+     "spread": 60
+    },
+    {
+     "asset": "rock/scree-a",
+     "h": 18,
+     "x": 380
+    }
+   ]
+  },
+  {
+   "type": "flagStrings",
+   "strings": [
+    {
+     "from": "lhatse",
+     "to": "pole",
+     "sag": 34,
+     "size": 84,
+     "spacing": 32
+    },
+    {
+     "from": "lhatse",
+     "fromOffset": [
+      2,
+      3
+     ],
+     "to": [
+      1680,
+      560
+     ],
+     "sag": 40,
+     "size": 92,
+     "spacing": 34
+    },
+    {
+     "from": "lhatse",
+     "fromOffset": [
+      -2,
+      4
+     ],
+     "to": [
+      1110,
+      960
+     ],
+     "sag": 14,
+     "size": 96,
+     "spacing": 34
+    },
+    {
+     "from": "pole",
+     "fromOffset": [
+      0,
+      2
+     ],
+     "to": [
+      760,
+      960
+     ],
+     "sag": 8,
+     "size": 70,
+     "spacing": 28
+    }
    ]
   },
   {
    "type": "grass",
    "material": "tussock",
-   "count": 30,
-   "h": 20,
-   "from": 520,
-   "to": 1500
+   "count": 18,
+   "h": 22,
+   "from": 560,
+   "to": 1300
   }
  ]
 }

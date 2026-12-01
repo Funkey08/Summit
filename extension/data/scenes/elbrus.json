@@ -2,18 +2,28 @@
  "note": "Mount Elbrus from the Peak of Three Seas on the ridge south-west of Azau (3,479 m): the twin snow domes, the West summit on the left and the East on the right, and their glaciers across the Azau valley; the dark rock of Azaubashi's ridge in front with old snow lying in its gullies; afternoon cloud filling the head of the Azau valley below and a heap building beside the domes; at your feet a scree crest with boulders and a small cairn; alpine choughs and a griffon vulture.",
  "mountain": {
   "snow": {
-   "line": 0.42,
+   "line": 0.44,
    "seed": 19,
-   "streaks": 5,
-   "wander": 20,
-   "streakLength": 1.4
+   "streaks": 3,
+   "wander": 14,
+   "streakLength": 0.9
   },
-  "faceProminence": 100,
+  "shade": 0.32,
+  "faces": [
+   {
+    "x": 600,
+    "side": "auto",
+    "strength": 0.28,
+    "depth": 0.38
+   }
+  ],
   "near": {
-   "rock": true,
+   "rock": false,
    "snow": 0,
-   "material": "rock"
+   "material": "cinder",
+   "shade": 0.4
   },
+  "farShade": 0.3,
   "facets": false
  },
  "clouds": [
@@ -66,25 +76,73 @@
    "w": 32
   },
   {
-   "kind": "soar",
-   "cx": 900,
-   "cy": 650,
-   "R": 60,
-   "om": 0.28,
-   "a0": 2.0,
-   "w": 13
-  },
-  {
-   "kind": "soar",
-   "cx": 860,
-   "cy": 620,
-   "R": 45,
-   "om": -0.34,
-   "a0": 4.1,
-   "w": 12
+   "kind": "flock",
+   "n": 4,
+   "x0": 760,
+   "y0": 600,
+   "v": 30,
+   "spread": 24,
+   "w": 10,
+   "seed": 11
   }
  ],
  "elements": [
+  {
+   "type": "bank",
+   "name": "scree",
+   "stage": "mid",
+   "ink": "mat.moraine",
+   "mix": [
+    "rock2",
+    0.3
+   ],
+   "points": [
+    [
+     -20,
+     846
+    ],
+    [
+     200,
+     836
+    ],
+    [
+     420,
+     818
+    ],
+    [
+     600,
+     796
+    ],
+    [
+     760,
+     772
+    ],
+    [
+     900,
+     748
+    ],
+    [
+     1020,
+     732
+    ],
+    [
+     1140,
+     728
+    ],
+    [
+     1260,
+     736
+    ],
+    [
+     1420,
+     752
+    ],
+    [
+     1620,
+     766
+    ]
+   ]
+  },
   {
    "type": "bank",
    "name": "crest",
@@ -96,15 +154,15 @@
    "points": [
     [
      -20,
-     860
+     852
     ],
     [
      240,
-     866
+     860
     ],
     [
      520,
-     858
+     856
     ],
     [
      760,
@@ -112,28 +170,70 @@
     ],
     [
      940,
-     828
+     834
     ],
     [
      1080,
-     808
+     822
     ],
     [
      1200,
-     796
+     816
     ],
     [
      1300,
-     800
+     820
     ],
     [
      1420,
-     812
+     828
     ],
     [
      1620,
-     826
+     836
     ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "scree",
+   "at": [
+    [
+     640,
+     9
+    ],
+    [
+     905,
+     13
+    ],
+    [
+     960,
+     6
+    ],
+    [
+     1060,
+     10
+    ],
+    [
+     1150,
+     5
+    ],
+    [
+     800,
+     7
+    ],
+    [
+     1000,
+     16
+    ],
+    [
+     720,
+     12
+    ]
+   ],
+   "sink": [
+    4,
+    70
    ]
   },
   {
@@ -141,59 +241,102 @@
    "on": "crest",
    "at": [
     [
-     640,
+     760,
      12
     ],
     [
-     760,
-     18
-    ],
-    [
-     880,
-     11
-    ],
-    [
-     990,
-     20
-    ],
-    [
-     1120,
-     14
-    ],
-    [
-     1380,
-     22
-    ],
-    [
-     1480,
-     16
-    ],
-    [
-     560,
-     10
+     1010,
+     9
     ]
    ],
    "sink": [
-    10,
-    70
+    6,
+    30
    ]
   },
   {
-   "type": "cairn",
-   "name": "cairn",
-   "on": "crest",
-   "x": 1205,
-   "size": 0.75,
-   "sink": 30
+   "type": "foreground",
+   "side": "right",
+   "rise": 150,
+   "reach": 0.42,
+   "ink": "M.rock.2",
+   "mix": [
+    "ground2",
+    0.3
+   ],
+   "points": [
+    [
+     -60,
+     160
+    ],
+    [
+     0,
+     156
+    ],
+    [
+     70,
+     150
+    ],
+    [
+     150,
+     132
+    ],
+    [
+     230,
+     118
+    ],
+    [
+     300,
+     92
+    ],
+    [
+     380,
+     70
+    ],
+    [
+     470,
+     40
+    ],
+    [
+     560,
+     12
+    ],
+    [
+     640,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/granite-pile-a",
+     "h": 190,
+     "x": 50,
+     "sink": 34
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 70,
+     "x": 196,
+     "sink": 12
+    },
+    {
+     "kind": "cairn",
+     "x": 330,
+     "size": 1.3,
+     "sink": 12,
+     "name": "cairn"
+    },
+    {
+     "asset": "rock/scree-a",
+     "h": 40,
+     "x": 460,
+     "sink": 8
+    }
+   ]
   },
   {
-   "type": "framing",
-   "on": "crest",
-   "side": "right",
-   "inset": 30,
-   "asset": "rock/boulder-a",
-   "scale": 90,
-   "drop": 20
+   "type": "headlamps",
+   "every": 4
   }
  ]
 }

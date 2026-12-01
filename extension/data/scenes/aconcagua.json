@@ -11,8 +11,11 @@
   "faceProminence": 24,
   "near": {
    "material": "soil",
-   "rock": true
-  }
+   "rock": true,
+   "faceDepth": 420,
+   "shade": 0.36
+  },
+  "shade": 0.45
  },
  "species": {
   "coiron": [
@@ -84,7 +87,16 @@
    ]
   ]
  },
- "clouds": [],
+ "clouds": [
+  {
+   "asset": "cloud/lenticular-a",
+   "alt": 7400,
+   "f": 0.9,
+   "x": 1080,
+   "day": true,
+   "scale": 0.7
+  }
+ ],
  "birds": [
   {
    "kind": "soar",
@@ -403,9 +415,103 @@
    ]
   },
   {
+   "type": "bank",
+   "name": "pool",
+   "ink": "water",
+   "mix": [
+    "mat.moraine",
+    0.18
+   ],
+   "points": [
+    [
+     -20,
+     990
+    ],
+    [
+     560,
+     990
+    ],
+    [
+     604,
+     822
+    ],
+    [
+     690,
+     812
+    ],
+    [
+     800,
+     809
+    ],
+    [
+     900,
+     812
+    ],
+    [
+     956,
+     822
+    ],
+    [
+     1000,
+     990
+    ],
+    [
+     1620,
+     990
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "poolrim",
+   "ink": "mat.soil",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     990
+    ],
+    [
+     540,
+     990
+    ],
+    [
+     590,
+     842
+    ],
+    [
+     700,
+     836
+    ],
+    [
+     820,
+     834
+    ],
+    [
+     930,
+     838
+    ],
+    [
+     975,
+     846
+    ],
+    [
+     1020,
+     990
+    ],
+    [
+     1620,
+     990
+    ]
+   ]
+  },
+  {
    "type": "clump",
    "on": "crest",
-   "x": 980,
+   "x": 1000,
    "n": 2,
    "spread": 40,
    "scale": 22,
@@ -418,7 +524,7 @@
   {
    "type": "clump",
    "on": "crest",
-   "x": 760,
+   "x": 500,
    "n": 5,
    "spread": 90,
    "scale": 30,
@@ -461,15 +567,15 @@
    "tint": "mat.moraine",
    "at": [
     [
-     640,
+     470,
      16
     ],
     [
-     860,
+     1010,
      22
     ],
     [
-     1110,
+     1130,
      30
     ],
     [
@@ -483,13 +589,104 @@
    ]
   },
   {
-   "type": "framing",
-   "on": "crest",
+   "type": "foreground",
    "side": "right",
-   "inset": 40,
-   "asset": "rock/boulder-c",
-   "scale": 110,
-   "drop": 30
+   "rise": 120,
+   "reach": 0.36,
+   "ink": "mat.soil",
+   "mix": [
+    "ground2",
+    0.4
+   ],
+   "points": [
+    [
+     -60,
+     124
+    ],
+    [
+     0,
+     120
+    ],
+    [
+     90,
+     114
+    ],
+    [
+     180,
+     100
+    ],
+    [
+     270,
+     78
+    ],
+    [
+     370,
+     50
+    ],
+    [
+     470,
+     26
+    ],
+    [
+     570,
+     8
+    ],
+    [
+     650,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": [
+      [
+       "rock/boulder-c",
+       null,
+       1
+      ]
+     ],
+     "h": 118,
+     "x": 60
+    },
+    {
+     "species": [
+      [
+       "plant/tussock-c",
+       "tussockGold",
+       2
+      ],
+      [
+       "plant/tussock-a",
+       "ichu",
+       1
+      ]
+     ],
+     "h": 150,
+     "x": 200
+    },
+    {
+     "species": [
+      [
+       "shrub/desert-b",
+       "sage",
+       1
+      ]
+     ],
+     "h": 58,
+     "x": 300
+    },
+    {
+     "species": [
+      [
+       "plant/tussock-c",
+       "tussockGold",
+       1
+      ]
+     ],
+     "h": 80,
+     "x": 400
+    }
+   ]
   }
  ]
 }

@@ -3,17 +3,47 @@
  "mountain": {
   "snow": {
    "line": 0.5,
-   "seed": 31,
-   "streaks": 5,
-   "wander": 22,
-   "streakLength": 1.4
+   "seed": 37,
+   "streaks": 3,
+   "wander": 30,
+   "streakLength": 0.7
   },
-  "faceProminence": 30,
   "facets": false,
   "near": {
    "material": "forest",
    "rock": false
-  }
+  },
+  "forest": {
+   "layer": "hero",
+   "from": 0.6,
+   "to": 1.0,
+   "leaf": "leafDark",
+   "crown": 10,
+   "grow": 0.12,
+   "wander": 9,
+   "haze": 0.3
+  },
+  "shade": 0.42,
+  "faces": [
+   {
+    "x": 820,
+    "side": "auto",
+    "strength": 0.46,
+    "depth": 0.6
+   },
+   {
+    "x": 410,
+    "side": "auto",
+    "strength": 0.36,
+    "depth": 0.5
+   },
+   {
+    "x": 1190,
+    "side": "auto",
+    "strength": 0.24,
+    "depth": 0.35
+   }
+  ]
  },
  "water": {
   "reflect": true,
@@ -111,6 +141,13 @@
     "leafDark",
     1
    ]
+  ],
+  "kahikatea": [
+   [
+    "tree/kahikatea",
+    "conifer",
+    1
+   ]
   ]
  },
  "clouds": [
@@ -159,15 +196,15 @@
    "name": "hills",
    "along": "near",
    "depth": 60,
-   "height": 70,
-   "amp": 14,
+   "height": 46,
+   "amp": 12,
    "jitter": 10,
    "step": 30,
    "leaf": "conifer",
    "tone": 2,
    "haze": 0.2,
    "species": "far",
-   "crowns": 150,
+   "crowns": 0,
    "scale": [
     1.5,
     2.8
@@ -179,16 +216,16 @@
    "type": "farBand",
    "name": "farshore",
    "species": "shoreline",
-   "crowns": 50,
+   "crowns": 6,
    "scale": [
-    2.0,
-    3.4
+    3.6,
+    5.2
    ],
    "leaf": "conifer",
    "tone": 2,
    "haze": 0.06,
-   "height": 22,
-   "amp": 8,
+   "height": 26,
+   "amp": 10,
    "jitter": 10,
    "step": 22,
    "crownHaze": 0.06
@@ -469,7 +506,13 @@
     2,
     10
    ],
-   "species": "fern"
+   "species": [
+    [
+     "tree/tree-fern",
+     "leafDark",
+     1
+    ]
+   ]
   },
   {
    "type": "clump",
@@ -482,16 +525,105 @@
     2,
     10
    ],
-   "species": "fern"
+   "species": [
+    [
+     "tree/tree-fern",
+     "leafDark",
+     1
+    ]
+   ]
   },
   {
-   "type": "framing",
-   "on": "bank",
+   "type": "foreground",
+   "name": "rainforest",
    "side": "right",
-   "inset": 50,
-   "scale": 34,
-   "species": "fern",
-   "companions": 1
+   "rise": 104,
+   "reach": 0.3,
+   "ink": "leaf.fern.2",
+   "mix": [
+    "ground2",
+    0.45
+   ],
+   "points": [
+    [
+     -60,
+     116
+    ],
+    [
+     0,
+     112
+    ],
+    [
+     90,
+     106
+    ],
+    [
+     180,
+     92
+    ],
+    [
+     270,
+     68
+    ],
+    [
+     360,
+     40
+    ],
+    [
+     440,
+     10
+    ],
+    [
+     520,
+     -24
+    ]
+   ],
+   "items": [
+    {
+     "asset": "tree/broadleaf-b",
+     "leaf": "leafDark",
+     "h": 290,
+     "x": 14
+    },
+    {
+     "asset": "tree/tree-fern-b",
+     "leaf": "leafDark",
+     "h": 150,
+     "x": 176
+    },
+    {
+     "asset": "plant/harakeke-a",
+     "leaf": "olive",
+     "h": 78,
+     "x": 262
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "ferns",
+   "side": "left",
+   "rise": 58,
+   "reach": 0.42,
+   "ink": "leaf.fern.2",
+   "mix": [
+    "ground2",
+    0.5
+   ],
+   "items": [
+    {
+     "asset": "tree/tree-fern-a",
+     "leaf": "leafDark",
+     "h": 140,
+     "x": 60
+    },
+    {
+     "asset": "plant/harakeke-b",
+     "leaf": "olive",
+     "h": 64,
+     "x": 250
+    }
+   ]
   }
  ]
 }

@@ -1,16 +1,47 @@
 {
- "note": "Hallasan from Sangumburi crater, eastern Jeju, looking west-south-west across the mid-slope grasslands: the broad, gentle shield of Hallasan, hazy blue-green with forest and paler Sasa (dwarf bamboo) slopes near its summit dome; the woods of the eastern mid-slopes in front (Japanese cedar plantations and broadleaf trees that turn red, orange and rust in autumn); a pasture with cedar windbreaks; and the silver-grass (eulalia, Miscanthus) on the crater rim right in front, silver plumes in autumn. A cloud belt sits on Hallasan's flank at about 1,300-1,500 m.",
- "mountain": {"forest": {"from": 0.45, "to": 1.0, "leaf": {"default": "conifer", "winter": "coniferBlue"}, "crown": 8, "haze": 0.35}, 
+ "note": "Hallasan from Sangumburi crater, eastern Jeju, looking west-south-west across the mid-slope grasslands: the broad, gentle shield of Hallasan, hazy blue-green with forest and paler Sasa (dwarf bamboo) slopes near its summit dome; the woods of the eastern mid-slopes in front (Japanese cedar plantations and broadleaf trees that turn red, orange and rust in autumn); a pasture with cedar windbreaks; and the silver-grass (eulalia, Miscanthus) on the crater rim right in front, silver plumes in autumn. A cloud belt sits on Hallasan's flank at about 1,300-1,500 m. In winter Hallasan carries a real snow cap down its upper shield (the Sasa slopes and the crater rim white from December to March) and the mid-slope grass turns straw; in spring the last snow lies in the summit crater.",
+ "mountain": {
+  "forest": {
+   "from": 0.3,
+   "to": 1.0,
+   "leaf": {
+    "default": "conifer",
+    "autumn": "conifer",
+    "winter": "coniferWinter"
+   },
+   "crown": 14,
+   "grow": 0.12,
+   "wander": 22,
+   "haze": 0.35
+  },
   "material": "forest",
   "materialHaze": 0.4,
   "snow": {
-   "line": 0
+   "line": {
+    "winter": 0.2,
+    "spring": 0.05,
+    "default": 0
+   },
+   "streaks": {
+    "winter": 4,
+    "default": 2
+   },
+   "wander": 22,
+   "seed": 23
   },
-  "faceProminence": 9,
   "near": {
    "material": "hills",
    "rock": false
-  }
+  },
+  "faces": [
+   {
+    "x": 940,
+    "side": "auto",
+    "strength": 0.32
+   }
+  ],
+  "facets": false,
+  "farShade": 0.2
  },
  "species": {
   "woods": {
@@ -134,8 +165,8 @@
    ],
    "winter": [
     [
-     "tree/maple",
-     "winterBare",
+     "tree/broadleaf",
+     "deep",
      1
     ]
    ]
@@ -391,6 +422,58 @@
    ]
   },
   {
+   "type": "clump",
+   "on": "pasture",
+   "x": 800,
+   "t": 0.5,
+   "tSpread": 0.06,
+   "n": 4,
+   "spread": 90,
+   "species": [
+    [
+     "animal/jeju-horse-a",
+     null,
+     2
+    ],
+    [
+     "animal/jeju-horse-b",
+     null,
+     1.5
+    ]
+   ]
+  },
+  {
+   "type": "road",
+   "on": "pasture",
+   "points": [
+    [
+     1180,
+     0.03
+    ],
+    [
+     1120,
+     0.12
+    ],
+    [
+     1240,
+     0.24
+    ],
+    [
+     1380,
+     0.4
+    ],
+    [
+     1500,
+     0.6
+    ]
+   ],
+   "width": [
+    1.2,
+    14
+   ],
+   "ink": "road"
+  },
+  {
    "type": "village",
    "on": "pasture",
    "houses": [
@@ -449,8 +532,8 @@
    "x": 1200,
    "t": 0.025,
    "tSpread": 0.01,
-   "n": 10,
-   "spread": 70,
+   "n": 7,
+   "spread": 110,
    "species": "cedar"
   },
   {
@@ -504,66 +587,52 @@
    "points": [
     [
      -20,
-     800
-    ],
-    [
-     200,
      806
     ],
     [
+     200,
+     810
+    ],
+    [
      420,
-     818
+     820
     ],
     [
      640,
-     826
+     828
     ],
     [
      860,
-     832
+     834
     ],
     [
      1040,
-     826
+     830
     ],
     [
      1200,
-     812
+     818
     ],
     [
      1380,
-     800
+     808
     ],
     [
      1620,
-     796
+     804
     ]
    ]
   },
   {
    "type": "clump",
    "on": "rim",
-   "x": 1120,
-   "n": 9,
-   "spread": 90,
-   "scale": 46,
-   "sink": [
-    8,
-    56
-   ],
-   "species": "susuki",
-   "lean": 4
-  },
-  {
-   "type": "clump",
-   "on": "rim",
    "x": 930,
    "n": 3,
-   "spread": 50,
-   "scale": 30,
+   "spread": 60,
+   "scale": 26,
    "sink": [
-    2,
-    12
+    0,
+    8
    ],
    "species": "susuki",
    "lean": 4
@@ -571,13 +640,13 @@
   {
    "type": "clump",
    "on": "rim",
-   "x": 700,
-   "n": 3,
-   "spread": 40,
-   "scale": 38,
+   "x": 660,
+   "n": 4,
+   "spread": 70,
+   "scale": 44,
    "sink": [
-    10,
-    40
+    30,
+    70
    ],
    "species": "susuki",
    "lean": 4
@@ -585,10 +654,10 @@
   {
    "type": "clump",
    "on": "rim",
-   "x": 260,
-   "n": 6,
+   "x": 240,
+   "n": 5,
    "spread": 120,
-   "scale": 42,
+   "scale": 40,
    "sink": [
     8,
     56
@@ -597,12 +666,70 @@
    "lean": 4
   },
   {
-   "type": "framing",
-   "on": "rim",
+   "type": "foreground",
    "side": "right",
-   "inset": 26,
-   "scale": 30,
-   "species": "framer"
+   "rise": 120,
+   "reach": 0.38,
+   "ink": "ground3",
+   "mix": [
+    "mat.tussock",
+    0.45
+   ],
+   "points": [
+    [
+     0,
+     124
+    ],
+    [
+     90,
+     118
+    ],
+    [
+     200,
+     96
+    ],
+    [
+     320,
+     60
+    ],
+    [
+     440,
+     24
+    ],
+    [
+     540,
+     0
+    ]
+   ],
+   "items": [
+    {
+     "species": "framer",
+     "h": 250,
+     "x": 40
+    },
+    {
+     "species": "susuki",
+     "h": 90,
+     "x": 170,
+     "n": 4,
+     "spread": 60,
+     "lean": 5
+    },
+    {
+     "species": "susuki",
+     "h": 64,
+     "x": 330,
+     "n": 3,
+     "spread": 50,
+     "lean": 5
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 40,
+     "x": 250
+    }
+   ]
   }
- ]
+ ],
+ "winterGround": "straw"
 }

@@ -1,43 +1,666 @@
 {
-  "note": "Jbel Toubkal's massif from the north edge of Imlil (1782 m) up the Mizane valley in June: the grey summit rocks at the head of the valley, bare of snow by mid-June, bare ochre and grey upper walls, the lower slopes dotted with thuriferous junipers, Aroumd's flat-roofed rammed-earth houses stacked on their spur at the valley head, the Kasbah du Toubkal on its knoll (moved a little right of its true bearing so it clears the plan card), then the valley floor of Imlil: walnut groves and poplars along the Mizane, terraced barley and maize, a few Imlil houses, one big walnut framing the right edge. Afternoon cumulus builds behind the massif; red-billed choughs and a booted eagle.",
+  "note": "Jbel Toubkal's massif from the north edge of Imlil (1782 m) up the Mizane valley in June: the grey summit rocks at the head of the valley, bare of snow by mid-June, bare ochre and grey upper walls, the lower slopes dotted with thuriferous junipers, Aroumd's flat-roofed rammed-earth houses stacked on their spur at the valley head, the Kasbah du Toubkal on its knoll (moved a little right of its true bearing so it clears the plan card), then the valley floor of Imlil: walnut groves and poplars along the Mizane, terraced barley and maize, a few Imlil houses, a near terrace on the right with a big walnut and a poplar framing the view. Afternoon cumulus builds behind the massif; red-billed choughs and a booted eagle. Seasons: snow on the massif from December to April (Imlil frosted in winter), cherry orchards in blossom in April, walnuts gold in October.",
   "mountain": {
-    "snow": {"line": 0},
-    "faceProminence": 25,
-    "near": {"material": "granite", "rock": false}
+    "snow": {
+      "line": {
+        "winter": 0.46,
+        "spring": 0.3,
+        "autumn": 0.04,
+        "default": 0.1
+      },
+      "seed": 37,
+      "streaks": {
+        "winter": 5,
+        "spring": 5,
+        "default": 5
+      },
+      "wander": 22,
+      "streakLength": 1.6
+    },
+    "exaggeration": 1.4,
+    "shade": 0.42,
+    "faceProminence": 70,
+    "farShade": 0.35,
+    "near": {
+      "material": "soil",
+      "rock": true,
+      "shade": 0.22,
+      "faceDepth": 120,
+      "snow": {
+        "winter": 0.22,
+        "spring": 0.08,
+        "default": 0
+      },
+      "streaks": 5
+    }
   },
   "species": {
-    "walnut": {"spring": [["tree/walnut", "fresh", 1]], "summer": [["tree/walnut", "green", 2], ["tree/walnut", "deep", 1]], "autumn": [["tree/walnut", "aspenGold", 2], ["tree/walnut", "zelkovaAutumn", 1], ["tree/walnut", "green", 0.6]], "winter": [["tree/walnut", "winterBare", 1]]},
-    "grove": {"spring": [["tree/walnut", "fresh", 2], ["tree/sakura", "sakura", 2], ["tree/poplar", "fresh", 1.4], ["tree/broadleaf", "fresh", 1.2]], "summer": [["tree/walnut", "green", 2], ["tree/broadleaf", "deep", 1.6], ["tree/poplar", "green", 1.4], ["tree/broadleaf", "fresh", 1]], "autumn": [["tree/walnut", "aspenGold", 2], ["tree/poplar", "aspenGold", 1.4], ["tree/broadleaf", "zelkovaAutumn", 1], ["tree/broadleaf", "green", 0.7]], "winter": [["tree/walnut", "winterBare", 2], ["tree/broadleaf", "winterBare", 1.4], ["tree/poplar", "winterBare", 1.2]]},
-    "poplar": {"spring": [["tree/poplar", "fresh", 1]], "summer": [["tree/poplar", "green", 1]], "autumn": [["tree/poplar", "aspenGold", 1]], "winter": [["tree/poplar", "winterBare", 1]]},
-    "juniper": [["tree/juniper", "juniper", 1]],
-    "houses": [["house/atlas-imlil", null, 1]]
+    "walnut": {
+      "spring": [
+        [
+          "tree/walnut",
+          "fresh",
+          1
+        ]
+      ],
+      "summer": [
+        [
+          "tree/walnut",
+          "green",
+          2
+        ],
+        [
+          "tree/walnut",
+          "deep",
+          1
+        ]
+      ],
+      "autumn": [
+        [
+          "tree/walnut",
+          "aspenGold",
+          2
+        ],
+        [
+          "tree/walnut",
+          "zelkovaAutumn",
+          1
+        ],
+        [
+          "tree/walnut",
+          "green",
+          0.6
+        ]
+      ],
+      "winter": [
+        [
+          "tree/walnut",
+          "winterBare",
+          1
+        ]
+      ]
+    },
+    "grove": {
+      "spring": [
+        [
+          "tree/walnut",
+          "fresh",
+          2
+        ],
+        [
+          "tree/sakura",
+          "sakura",
+          2.4
+        ],
+        [
+          "tree/poplar",
+          "fresh",
+          1.4
+        ]
+      ],
+      "summer": [
+        [
+          "tree/walnut",
+          "green",
+          2
+        ],
+        [
+          "tree/broadleaf",
+          "deep",
+          1.6
+        ],
+        [
+          "tree/poplar",
+          "green",
+          1.4
+        ],
+        [
+          "tree/broadleaf",
+          "fresh",
+          1
+        ]
+      ],
+      "autumn": [
+        [
+          "tree/walnut",
+          "aspenGold",
+          2
+        ],
+        [
+          "tree/poplar",
+          "aspenGold",
+          1.4
+        ],
+        [
+          "tree/broadleaf",
+          "zelkovaAutumn",
+          1
+        ],
+        [
+          "tree/broadleaf",
+          "green",
+          0.7
+        ]
+      ],
+      "winter": [
+        [
+          "tree/walnut",
+          "winterBare",
+          2
+        ],
+        [
+          "tree/broadleaf",
+          "winterBare",
+          1.4
+        ],
+        [
+          "tree/poplar",
+          "winterBare",
+          1.2
+        ]
+      ]
+    },
+    "poplar": {
+      "spring": [
+        [
+          "tree/poplar",
+          "fresh",
+          1
+        ]
+      ],
+      "summer": [
+        [
+          "tree/poplar",
+          "green",
+          1
+        ]
+      ],
+      "autumn": [
+        [
+          "tree/poplar",
+          "aspenGold",
+          1
+        ]
+      ],
+      "winter": [
+        [
+          "tree/poplar",
+          "winterBare",
+          1
+        ]
+      ]
+    },
+    "juniper": [
+      [
+        "tree/juniper",
+        "juniper",
+        1
+      ]
+    ],
+    "houses": [
+      [
+        "house/atlas-imlil",
+        null,
+        1
+      ]
+    ]
   },
   "clouds": [
-    {"asset": "cloud/cumulus-b", "alt": 5000, "f": 1.4, "x": 1010, "day": true, "scale": 0.7},
-    {"asset": "cloud/cumulus-a", "alt": 4600, "f": 1.6, "x": 1240, "front": true, "day": true, "scale": 0.55},
-    {"asset": "cloud/stratus-b", "alt": 3600, "f": 1.2, "x": 300, "front": true, "night": true, "scale": 0.5}
+    {
+      "asset": "cloud/cumulus-b",
+      "alt": 5000,
+      "f": 1.4,
+      "x": 1010,
+      "day": true,
+      "scale": 0.7
+    },
+    {
+      "asset": "cloud/cumulus-a",
+      "alt": 4600,
+      "f": 1.6,
+      "x": 1240,
+      "front": true,
+      "day": true,
+      "scale": 0.55
+    },
+    {
+      "asset": "cloud/stratus-b",
+      "alt": 3600,
+      "f": 1.2,
+      "x": 300,
+      "front": true,
+      "night": true,
+      "scale": 0.5
+    }
   ],
   "birds": [
-    {"kind": "flock", "n": 8, "x0": 600, "y0": 430, "v": 36, "spread": 26, "w": 9, "seed": 6},
-    {"kind": "soar", "cx": 1080, "cy": 400, "R": 90, "om": 0.14, "a0": 0.9, "w": 20}
+    {
+      "kind": "flock",
+      "n": 8,
+      "x0": 600,
+      "y0": 430,
+      "v": 36,
+      "spread": 26,
+      "w": 9,
+      "seed": 6
+    },
+    {
+      "kind": "soar",
+      "cx": 1080,
+      "cy": 400,
+      "R": 90,
+      "om": 0.14,
+      "a0": 0.9,
+      "w": 20
+    }
   ],
   "elements": [
-    {"type": "bank", "name": "scree", "ink": "mat.soil", "mix": ["mat.desert", 0.25], "stage": "mid", "points": [[-20, 249.6], [38, 255.2], [100, 271.7], [154, 278.0], [220, 304.0], [275, 312.7], [340, 339.2], [394, 351.7], [460, 378.0], [509, 385.6], [560, 406.6], [597, 413.3], [640, 424.1], [685, 410.5], [720, 412.7], [754, 391.5], [790, 384.0], [822, 385.0], [860, 398.3], [899, 404.5], [940, 417.7], [987, 407.3], [1040, 407.1], [1086, 378.7], [1140, 373.8], [1185, 344.7], [1240, 329.9], [1284, 304.5], [1340, 294.1], [1385, 269.4], [1440, 258.2], [1531, 242.6], [1620, 237.0]]},
-    {"type": "bank", "name": "slopes", "ink": "mat.soil", "mix": ["leaf.juniper.2", 0.38], "stage": "mid", "points": [[-20, 438.4], [55, 446.0], [140, 457.9], [215, 470.0], [300, 490.5], [384, 498.2], [460, 518.3], [530, 531.6], [600, 548.0], [655, 556.9], [720, 572.6], [784, 571.0], [840, 585.8], [896, 578.5], [960, 580.8], [1013, 564.7], [1060, 564.3], [1105, 542.0], [1160, 533.0], [1210, 513.1], [1260, 499.8], [1305, 480.3], [1360, 476.2], [1411, 461.5], [1460, 458.5], [1541, 441.6], [1620, 442.1]]},
-    {"type": "clump", "on": "slopes", "x": 1240, "n": 7, "spread": 110, "scale": 2.8, "sink": [6, 60], "species": "juniper"},
-    {"type": "clump", "on": "slopes", "x": 660, "n": 4, "spread": 70, "scale": 2.8, "sink": [6, 40], "species": "juniper"},
-    {"type": "bank", "name": "spur", "ink": "mat.soil", "mix": ["field1", 0.35], "stage": "mid", "points": [[760, 700], [820, 612], [870, 590], [920, 584], [970, 590], [1030, 612], [1090, 700]]},
-    {"type": "village", "on": "spur", "houses": "houses", "at": [[905, 8], [960, 4]], "scale": 1.3, "sink": 2, "gap": 16, "spread": [34, 0], "shade": "walnut", "shadeChance": 0.35, "roofs": {}},
-    {"type": "plain", "name": "valley", "y0": 618, "y1": 960, "power": 1.45, "wobble": 5, "scale": [1.5, 24], "ink": "field1", "mix": ["ground0", 0.4], "edge": [[-20, 646], [240, 636], [520, 624], [760, 616], [1000, 618], [1240, 628], [1460, 640], [1620, 650]]},
-    {"type": "clump", "on": "valley", "x": 760, "t": 0.12, "n": 9, "spread": 70, "tSpread": 0.03, "species": "grove"},
-    {"type": "clump", "on": "valley", "x": 1060, "t": 0.2, "n": 11, "spread": 90, "tSpread": 0.04, "species": "grove"},
-    {"type": "clump", "on": "valley", "x": 1330, "t": 0.36, "n": 6, "spread": 60, "tSpread": 0.04, "species": "grove"},
-    {"type": "clump", "on": "valley", "x": 880, "t": 0.44, "n": 3, "spread": 40, "species": "poplar"},
-    {"type": "bank", "name": "knoll", "ink": "field1", "mix": ["ground2", 0.45], "points": [[280, 960], [380, 770], [450, 700], [520, 668], [580, 660], [650, 668], [740, 706], [840, 790], [930, 960]]},
-    {"type": "landmark", "on": "knoll", "asset": "structure/kasbah-toubkal-a", "x": 585, "h": 46},
-    {"type": "clump", "on": "knoll", "x": 630, "n": 2, "spread": 20, "scale": 2.6, "sink": [4, 14], "species": "walnut"},
-    {"type": "village", "on": "valley", "houses": "houses", "at": [[1180, 0.46, 4], [760, 0.6, 2]], "gap": 34, "spread": [40, 80], "shade": "grove", "shadeChance": 0.5, "garden": [0, 0], "roofs": {}, "walls": []},
-    {"type": "framing", "on": "valley", "side": "right", "inset": 40, "species": "walnut", "scale": 22, "companions": 1},
-    {"type": "grass", "count": 12, "h": 16, "material": "meadow"}
-  ]
+    {
+      "type": "bank",
+      "name": "slopes",
+      "ink": "mat.soil",
+      "mix": [
+        "mat.desert",
+        0.3
+      ],
+      "stage": "mid",
+      "points": [
+        [
+          -20,
+          446
+        ],
+        [
+          120,
+          458
+        ],
+        [
+          250,
+          478
+        ],
+        [
+          380,
+          500
+        ],
+        [
+          500,
+          526
+        ],
+        [
+          620,
+          552
+        ],
+        [
+          720,
+          570
+        ],
+        [
+          820,
+          580
+        ],
+        [
+          920,
+          578
+        ],
+        [
+          1020,
+          566
+        ],
+        [
+          1120,
+          545
+        ],
+        [
+          1230,
+          515
+        ],
+        [
+          1350,
+          486
+        ],
+        [
+          1480,
+          462
+        ],
+        [
+          1620,
+          450
+        ]
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "slopes",
+      "x": 1240,
+      "n": 7,
+      "spread": 110,
+      "scale": 3.6,
+      "sink": [
+        6,
+        60
+      ],
+      "species": "juniper"
+    },
+    {
+      "type": "clump",
+      "on": "slopes",
+      "x": 660,
+      "n": 4,
+      "spread": 70,
+      "scale": 3.6,
+      "sink": [
+        6,
+        40
+      ],
+      "species": "juniper"
+    },
+    {
+      "type": "bank",
+      "name": "spur",
+      "ink": "mat.soil",
+      "mix": [
+        "field1",
+        0.35
+      ],
+      "stage": "mid",
+      "points": [
+        [
+          760,
+          700
+        ],
+        [
+          820,
+          612
+        ],
+        [
+          870,
+          590
+        ],
+        [
+          920,
+          584
+        ],
+        [
+          970,
+          590
+        ],
+        [
+          1030,
+          612
+        ],
+        [
+          1090,
+          700
+        ]
+      ]
+    },
+    {
+      "type": "village",
+      "on": "spur",
+      "houses": "houses",
+      "at": [
+        [
+          905,
+          8
+        ],
+        [
+          960,
+          4
+        ]
+      ],
+      "scale": 1.3,
+      "sink": 2,
+      "gap": 16,
+      "spread": [
+        34,
+        0
+      ],
+      "shade": "walnut",
+      "shadeChance": 0.35,
+      "roofs": {}
+    },
+    {
+      "type": "plain",
+      "name": "valley",
+      "y0": 618,
+      "y1": 960,
+      "power": 1.45,
+      "wobble": 5,
+      "scale": [
+        1.5,
+        24
+      ],
+      "ink": "field1",
+      "mix": [
+        "ground0",
+        0.4
+      ],
+      "edge": [
+        [
+          -20,
+          646
+        ],
+        [
+          240,
+          636
+        ],
+        [
+          520,
+          624
+        ],
+        [
+          760,
+          616
+        ],
+        [
+          1000,
+          618
+        ],
+        [
+          1240,
+          628
+        ],
+        [
+          1460,
+          640
+        ],
+        [
+          1620,
+          650
+        ]
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 760,
+      "t": 0.12,
+      "n": 9,
+      "spread": 70,
+      "tSpread": 0.03,
+      "species": "grove"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1060,
+      "t": 0.2,
+      "n": 11,
+      "spread": 90,
+      "tSpread": 0.04,
+      "species": "grove"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1330,
+      "t": 0.36,
+      "n": 6,
+      "spread": 60,
+      "tSpread": 0.04,
+      "species": "grove"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 880,
+      "t": 0.44,
+      "n": 3,
+      "spread": 40,
+      "species": "poplar"
+    },
+    {
+      "type": "bank",
+      "name": "knoll",
+      "ink": "field1",
+      "mix": [
+        "ground2",
+        0.45
+      ],
+      "points": [
+        [
+          280,
+          960
+        ],
+        [
+          380,
+          770
+        ],
+        [
+          450,
+          700
+        ],
+        [
+          520,
+          668
+        ],
+        [
+          580,
+          660
+        ],
+        [
+          650,
+          668
+        ],
+        [
+          740,
+          706
+        ],
+        [
+          840,
+          790
+        ],
+        [
+          930,
+          960
+        ]
+      ]
+    },
+    {
+      "type": "landmark",
+      "on": "knoll",
+      "asset": "structure/kasbah-toubkal-a",
+      "x": 585,
+      "h": 46
+    },
+    {
+      "type": "clump",
+      "on": "knoll",
+      "x": 630,
+      "n": 2,
+      "spread": 20,
+      "scale": 2.6,
+      "sink": [
+        4,
+        14
+      ],
+      "species": "walnut"
+    },
+    {
+      "type": "village",
+      "on": "valley",
+      "houses": "houses",
+      "at": [
+        [
+          1150,
+          0.3,
+          3
+        ],
+        [
+          1330,
+          0.22,
+          2
+        ]
+      ],
+      "gap": 40,
+      "spread": [
+        40,
+        80
+      ],
+      "shade": "grove",
+      "shadeChance": 0.5,
+      "garden": [
+        0,
+        0
+      ],
+      "roofs": {},
+      "walls": []
+    },
+    {
+      "type": "foreground",
+      "side": "right",
+      "rise": 84,
+      "reach": 0.38,
+      "ink": "field1",
+      "mix": [
+        "ground2",
+        0.4
+      ],
+      "points": [
+        [
+          0,
+          104
+        ],
+        [
+          150,
+          94
+        ],
+        [
+          290,
+          66
+        ],
+        [
+          420,
+          30
+        ],
+        [
+          540,
+          0
+        ]
+      ],
+      "items": [
+        {
+          "species": "walnut",
+          "h": 330,
+          "x": 90
+        },
+        {
+          "species": "poplar",
+          "h": 220,
+          "x": 300
+        },
+        {
+          "species": "grove",
+          "h": 110,
+          "x": 400
+        }
+      ]
+    },
+    {
+      "type": "grass",
+      "count": 10,
+      "h": 16,
+      "material": "meadow"
+    }
+  ],
+  "winterGround": "frost"
 }

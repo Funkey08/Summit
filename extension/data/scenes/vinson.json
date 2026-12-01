@@ -2,20 +2,34 @@
  "note": "Mount Vinson from the Nimitz Glacier on the west side of the Vinson Massif, December, under the midnight sun: the Sentinel Range's west wall, snow and ice on the ridges with dark rock bands on its steep lower faces, a wind plume off the summit, a thin cloud on the right shoulder. In front: the wide, wind-polished glacier with patches of blue ice and sastrugi, and snow-capped rock outcrops breaking through at the right. No plants, no birds, no people this side of the massif.",
  "mountain": {
   "snow": {
-   "line": 0.47,
-   "seed": 13,
+   "line": 0.4,
+   "seed": 19,
    "streaks": 3,
-   "wander": 20,
-   "streakLength": 0.8
+   "wander": 24,
+   "streakLength": 1.0
   },
-  "faceProminence": 38,
   "facets": false,
   "near": {
    "rock": true,
    "snow": 0.55,
    "streaks": 3,
    "faceDepth": 60
-  }
+  },
+  "shade": 0.36,
+  "faces": [
+   {
+    "x": 820,
+    "side": "auto",
+    "strength": 0.46,
+    "depth": 0.6
+   },
+   {
+    "x": 380,
+    "side": "auto",
+    "strength": 0.22,
+    "depth": 0.4
+   }
+  ]
  },
  "clouds": [
   {
@@ -33,6 +47,14 @@
    "f": 2.6,
    "x": 220,
    "front": true
+  },
+  {
+   "asset": "cloud/lenticular-a",
+   "alt": 6100,
+   "f": 1.6,
+   "x": 900,
+   "day": true,
+   "scale": 1.2
   }
  ],
  "birds": [],
@@ -173,6 +195,43 @@
    ]
   },
   {
+   "type": "rocks",
+   "on": "glacier",
+   "species": "sastrugi",
+   "at": [
+    [
+     880,
+     0.3,
+     13
+    ],
+    [
+     935,
+     0.33,
+     11
+    ],
+    [
+     1250,
+     0.42,
+     14
+    ],
+    [
+     1310,
+     0.46,
+     12
+    ],
+    [
+     620,
+     0.5,
+     15
+    ],
+    [
+     1060,
+     0.62,
+     18
+    ]
+   ]
+  },
+  {
    "type": "bank",
    "name": "drift1",
    "ink": "snow0",
@@ -276,101 +335,6 @@
     [
      1588.4,
      697.3
-    ]
-   ]
-  },
-  {
-   "type": "bank",
-   "name": "drift2",
-   "ink": "snow0",
-   "mix": [
-    "snow1",
-    0.32
-   ],
-   "points": [
-    [
-     -20,
-     757.5
-    ],
-    [
-     47.4,
-     756.2
-    ],
-    [
-     120.5,
-     759.6
-    ],
-    [
-     222.6,
-     761.7
-    ],
-    [
-     284.5,
-     764.4
-    ],
-    [
-     377.7,
-     766.5
-    ],
-    [
-     441.4,
-     768.0
-    ],
-    [
-     523.6,
-     767.6
-    ],
-    [
-     624.6,
-     772.5
-    ],
-    [
-     702.8,
-     771.1
-    ],
-    [
-     772.7,
-     771.0
-    ],
-    [
-     842.1,
-     769.9
-    ],
-    [
-     925.8,
-     766.3
-    ],
-    [
-     993.7,
-     766.1
-    ],
-    [
-     1093.2,
-     757.5
-    ],
-    [
-     1166.9,
-     755.9
-    ],
-    [
-     1239.4,
-     753.7
-    ],
-    [
-     1311.9,
-     752.9
-    ],
-    [
-     1407.4,
-     751.7
-    ],
-    [
-     1464.1,
-     749.8
-    ],
-    [
-     1552.3,
-     748.1
     ]
    ]
   },
@@ -575,13 +539,105 @@
    ]
   },
   {
-   "type": "framing",
-   "on": "drift3",
+   "type": "foreground",
+   "name": "nunatak",
    "side": "right",
-   "inset": 20,
-   "asset": "rock/limestone-a",
-   "scale": 70,
-   "rotation": -2
+   "rise": 112,
+   "reach": 0.33,
+   "ink": "snow0",
+   "mix": [
+    "snow1",
+    0.25
+   ],
+   "points": [
+    [
+     -60,
+     124
+    ],
+    [
+     0,
+     120
+    ],
+    [
+     80,
+     114
+    ],
+    [
+     170,
+     98
+    ],
+    [
+     260,
+     74
+    ],
+    [
+     350,
+     46
+    ],
+    [
+     440,
+     16
+    ],
+    [
+     520,
+     -24
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/lava-b",
+     "h": 150,
+     "x": 70
+    },
+    {
+     "asset": "rock/snowy-a",
+     "h": 82,
+     "x": 190
+    },
+    {
+     "asset": "rock/sastrugi-a",
+     "h": 34,
+     "x": 330
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "drift",
+   "side": "left",
+   "rise": 56,
+   "reach": 0.46,
+   "ink": "snow0",
+   "mix": [
+    "snow1",
+    0.18
+   ],
+   "items": [
+    {
+     "asset": "rock/sastrugi-a",
+     "h": 30,
+     "x": 150
+    },
+    {
+     "asset": "rock/sastrugi-b",
+     "h": 24,
+     "x": 380
+    }
+   ]
   }
- ]
+ ],
+ "species": {
+  "sastrugi": [
+   [
+    "rock/sastrugi-a",
+    null,
+    1.4
+   ],
+   [
+    "rock/sastrugi-b",
+    null,
+    1
+   ]
+  ]
+ }
 }

@@ -1,220 +1,642 @@
 {
-  "note": "Half Dome from Glacier Point, 900 m above Yosemite Valley: the dome's sheer northwest face in profile on the left with Tenaya Canyon below it and Clouds Rest behind; the forested valley floor deep in the canyon (ponderosa pine, incense cedar, black oaks that turn gold in autumn); the granite shoulder below Glacier Point on the right with a few pines on its crest; in front, the bare granite of the point with Jeffrey pines, a red fir, manzanita and boulders; summer cumulus over the High Sierra; ravens and white-throated swifts.",
-  "mountain": { "snow": { "line": 0 }, "faceProminence": 40, "near": { "material": "pine", "rock": false } },
-  "species": {
-    "valley": {
-      "summer": [["tree/pine", "pine", 3], ["tree/red-fir", "conifer", 1.5], ["tree/broadleaf", "green", 1]],
-      "autumn": [
-        ["tree/pine", "pine", 3],
-        ["tree/red-fir", "conifer", 1.5],
-        ["tree/broadleaf", "ginkgo", 1.2],
-        ["tree/maple", "mapleRed", 0.4]
-      ],
-      "winter": [["tree/pine", "coniferWinter", 3], ["tree/red-fir", "coniferWinter", 1.5], ["tree/broadleaf", "winterBare", 1]],
-      "spring": [
-        ["tree/pine", "pine", 3],
-        ["tree/red-fir", "conifer", 1.5],
-        ["tree/broadleaf", "fresh", 1],
-        ["tree/sakura", "sakura", 0.25]
-      ]
-    },
-    "crest": [["tree/jeffrey-pine", "pine", 2], ["tree/red-fir", "conifer", 1.5]],
-    "jeffrey": [["tree/jeffrey-pine", "pine", 1]],
-    "rim": [["tree/jeffrey-pine", "pine", 2], ["tree/red-fir", "conifer", 1.2]],
-    "manzanita": [["shrub/shrub-b", "olive", 2], ["shrub/shrub-a", "olive", 1]],
-    "granite": [["rock/granite-pile", null, 2], ["rock/boulder-c", null, 1], ["rock/boulder-a", null, 1]],
-    "oaks": {
-      "summer": [["tree/broadleaf", "green", 2], ["tree/broadleaf-c", "deep", 1]],
-      "autumn": [["tree/broadleaf", "ginkgo", 2], ["tree/broadleaf-c", "zelkovaAutumn", 1]],
-      "winter": [["tree/broadleaf", "winterBare", 2], ["tree/broadleaf-c", "winterBare", 1]],
-      "spring": [["tree/broadleaf", "fresh", 2], ["tree/sakura", "sakura", 0.6]]
-    }
+ "note": "Half Dome from Glacier Point, 900 m above Yosemite Valley: the dome's sheer northwest face in profile on the left with Tenaya Canyon below it and Clouds Rest behind; the forested valley floor deep in the canyon (ponderosa pine, incense cedar, black oaks that turn gold in autumn); the granite shoulder below Glacier Point on the right with a few pines on its crest; in front, the bare granite of the point with Jeffrey pines, a red fir, manzanita and boulders; summer cumulus over the High Sierra; ravens and white-throated swifts.",
+ "mountain": {
+  "material": "concrete",
+  "materialHaze": 0.08,
+  "snow": {
+   "line": {
+    "winter": 0.13,
+    "default": 0
+   },
+   "seed": 9,
+   "streaks": {
+    "winter": 4,
+    "default": 2
+   },
+   "wander": 8,
+   "streakLength": 1.4
   },
-  "clouds": [
-    { "asset": "cloud/cumulus-c", "alt": 4300, "f": 2.6, "x": 1300, "day": true, "scale": 0.6 },
-    { "asset": "cloud/cumulus-a", "alt": 3900, "f": 3.2, "x": 300, "scale": 0.7 },
-    { "asset": "cloud/cumulus-b", "alt": 3500, "f": 2.0, "x": 1060, "night": true, "scale": 0.5 }
+  "shade": 0.45,
+  "farShade": 0.3,
+  "faces": [
+   {
+    "x": 640,
+    "side": "left",
+    "strength": 0.55,
+    "depth": 0.5
+   }
   ],
-  "birds": [
-    { "kind": "soar", "cx": 360, "cy": 470, "R": 110, "om": 0.12, "a0": 0.4, "w": 26 },
-    { "kind": "flock", "n": 6, "x0": 900, "y0": 440, "v": 60, "spread": 30, "w": 8, "seed": 21 }
+  "near": {
+   "material": "granite",
+   "rock": false,
+   "shade": 0.3
+  },
+  "forest": {
+   "layer": "hero",
+   "from": 0.56,
+   "to": 1.0,
+   "x": [
+    -20,
+    1180
+   ],
+   "leaf": {
+    "winter": "coniferWinter",
+    "default": "pine"
+   },
+   "crown": 14,
+   "grow": 0.3,
+   "wander": 40,
+   "haze": 0.22
+  }
+ },
+ "species": {
+  "valley": {
+   "summer": [
+    [
+     "tree/pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "conifer",
+     1.5
+    ],
+    [
+     "tree/broadleaf",
+     "green",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "conifer",
+     1.5
+    ],
+    [
+     "tree/broadleaf",
+     "ginkgo",
+     1.2
+    ],
+    [
+     "tree/maple",
+     "mapleRed",
+     0.4
+    ]
+   ],
+   "winter": [
+    [
+     "tree/pine",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "coniferWinter",
+     1.5
+    ],
+    [
+     "tree/broadleaf",
+     "winterBare",
+     1
+    ]
+   ],
+   "spring": [
+    [
+     "tree/pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "conifer",
+     1.5
+    ],
+    [
+     "tree/broadleaf",
+     "fresh",
+     1
+    ],
+    [
+     "tree/sakura",
+     "sakura",
+     0.25
+    ]
+   ]
+  },
+  "crest": {
+   "default": [
+    [
+     "tree/jeffrey-pine",
+     "pine",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "conifer",
+     0.8
+    ],
+    [
+     "tree/pine",
+     "pine",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/jeffrey-pine",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/red-fir",
+     "coniferWinter",
+     0.8
+    ],
+    [
+     "tree/pine",
+     "coniferWinter",
+     1
+    ]
+   ]
+  },
+  "jeffrey": [
+   [
+    "tree/jeffrey-pine",
+    "pine",
+    1
+   ]
   ],
-  "elements": [
+  "rim": [
+   [
+    "tree/jeffrey-pine",
+    "pine",
+    2
+   ],
+   [
+    "tree/red-fir",
+    "conifer",
+    1.2
+   ]
+  ],
+  "manzanita": {
+   "default": [
+    [
+     "shrub/shrub-b",
+     "olive",
+     2
+    ],
+    [
+     "shrub/shrub-a",
+     "olive",
+     1
+    ]
+   ],
+   "spring": [
+    [
+     "shrub/shrub-b",
+     "olive",
+     2
+    ],
+    [
+     "shrub/shrub-a",
+     "fresh",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "shrub/shrub-b",
+     "coniferWinter",
+     2
+    ],
+    [
+     "shrub/shrub-a",
+     "olive",
+     1
+    ]
+   ]
+  },
+  "granite": [
+   [
+    "rock/granite-pile",
+    null,
+    2
+   ],
+   [
+    "rock/boulder-c",
+    null,
+    1
+   ],
+   [
+    "rock/boulder-a",
+    null,
+    1
+   ]
+  ],
+  "oaks": {
+   "summer": [
+    [
+     "tree/broadleaf",
+     "green",
+     2
+    ],
+    [
+     "tree/broadleaf-c",
+     "deep",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/broadleaf",
+     "ginkgo",
+     2
+    ],
+    [
+     "tree/broadleaf-c",
+     "zelkovaAutumn",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/broadleaf",
+     "winterBare",
+     2
+    ],
+    [
+     "tree/broadleaf-c",
+     "winterBare",
+     1
+    ]
+   ],
+   "spring": [
+    [
+     "tree/broadleaf",
+     "fresh",
+     2
+    ],
+    [
+     "tree/sakura",
+     "sakura",
+     0.6
+    ]
+   ]
+  },
+  "fg": {
+   "default": [
+    [
+     "tree/jeffrey-pine",
+     "pine",
+     2
+    ],
+    [
+     "tree/red-fir",
+     "conifer",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/jeffrey-pine",
+     "coniferWinter",
+     2
+    ],
+    [
+     "tree/red-fir",
+     "coniferWinter",
+     1
+    ]
+   ]
+  }
+ },
+ "clouds": [
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 4300,
+   "f": 2.6,
+   "x": 1300,
+   "day": true,
+   "scale": 0.6
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 3900,
+   "f": 3.2,
+   "x": 300,
+   "scale": 0.7
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 3500,
+   "f": 2.0,
+   "x": 1060,
+   "night": true,
+   "scale": 0.5
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 360,
+   "cy": 470,
+   "R": 110,
+   "om": 0.12,
+   "a0": 0.4,
+   "w": 26
+  },
+  {
+   "kind": "flock",
+   "n": 6,
+   "x0": 900,
+   "y0": 440,
+   "v": 60,
+   "spread": 30,
+   "w": 8,
+   "seed": 21
+  }
+ ],
+ "elements": [
+  {
+   "type": "headlamps",
+   "every": 4
+  },
+  {
+   "type": "farBand",
+   "name": "oaks",
+   "along": "near",
+   "from": 760,
+   "to": 980,
+   "depth": 2,
+   "height": 1,
+   "amp": 1,
+   "jitter": 3,
+   "step": 20,
+   "leaf": "pine",
+   "tone": 2,
+   "haze": 0.06,
+   "species": "oaks",
+   "crowns": 6,
+   "scale": [
+    2.6,
+    3.4
+   ],
+   "crownHaze": 0.04,
+   "sink": 30
+  },
+  {
+   "type": "farBand",
+   "name": "hillcrest",
+   "along": "near",
+   "from": 700,
+   "to": 1640,
+   "depth": 46,
+   "height": 12,
+   "amp": 8,
+   "jitter": 6,
+   "step": 24,
+   "leaf": {
+    "winter": "coniferWinter",
+    "default": "pine"
+   },
+   "tone": 2,
+   "haze": 0.08,
+   "species": "crest",
+   "crowns": 13,
+   "scale": [
+    2.0,
+    3.6
+   ],
+   "crownHaze": 0.06,
+   "sink": 50
+  },
+  {
+   "type": "bank",
+   "name": "point",
+   "ink": {
+    "winter": "mat.snowfield",
+    "default": "M.rock.0"
+   },
+   "mix": [
+    "rock0",
+    0.35
+   ],
+   "points": [
+    [
+     -20,
+     884
+    ],
+    [
+     300,
+     880
+    ],
+    [
+     560,
+     882
+    ],
+    [
+     720,
+     866
+    ],
+    [
+     860,
+     836
+    ],
+    [
+     980,
+     800
+    ],
+    [
+     1100,
+     774
+    ],
+    [
+     1240,
+     756
+    ],
+    [
+     1400,
+     748
+    ],
+    [
+     1620,
+     752
+    ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "point",
+   "species": "granite",
+   "at": [
+    [
+     760,
+     10
+    ],
+    [
+     880,
+     16
+    ],
+    [
+     1050,
+     12
+    ],
+    [
+     1150,
+     24
+    ],
+    [
+     990,
+     8
+    ]
+   ],
+   "sink": [
+    10,
+    40
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "point",
+   "x": 960,
+   "n": 3,
+   "spread": 46,
+   "scale": 22,
+   "species": "manzanita",
+   "sink": [
+    8,
+    36
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "point",
+   "x": 1210,
+   "n": 2,
+   "spread": 30,
+   "scale": 26,
+   "species": "manzanita",
+   "sink": [
+    14,
+    40
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "point",
+   "x": 1040,
+   "n": 1,
+   "spread": 10,
+   "scale": 4.2,
+   "species": "rim",
+   "sink": [
+    6,
+    10
+   ]
+  },
+  {
+   "type": "foreground",
+   "side": "right",
+   "rise": 170,
+   "reach": 0.46,
+   "ink": {
+    "winter": "mat.snowfield",
+    "default": "mat.granite"
+   },
+   "mix": [
+    "rock1",
+    0.3
+   ],
+   "points": [
+    [
+     0,
+     168
+    ],
+    [
+     110,
+     172
+    ],
+    [
+     210,
+     162
+    ],
+    [
+     290,
+     140
+    ],
+    [
+     340,
+     124
+    ],
+    [
+     400,
+     116
+    ],
+    [
+     460,
+     92
+    ],
+    [
+     520,
+     58
+    ],
+    [
+     590,
+     30
+    ],
+    [
+     660,
+     10
+    ],
+    [
+     720,
+     0
+    ]
+   ],
+   "items": [
     {
-      "type": "bank",
-      "name": "valley",
-      "stage": "mid",
-      "ink": "leaf.pine.2",
-      "mix": ["haze", 0.42],
-      "points": [[-20, 800], [200, 804], [380, 812], [480, 830], [540, 860], [580, 930]]
+     "asset": "tree/jeffrey-pine-a",
+     "h": 360,
+     "x": 70,
+     "lean": -3
     },
     {
-      "type": "clump",
-      "on": "valley",
-      "x": 120,
-      "n": 7,
-      "spread": 70,
-      "scale": 1.1,
-      "species": "valley",
-      "sink": [0, 8],
-      "haze": 0.3
+     "asset": "rock/granite-pile-b",
+     "h": 80,
+     "x": 230
     },
     {
-      "type": "clump",
-      "on": "valley",
-      "x": 300,
-      "n": 4,
-      "spread": 40,
-      "scale": 1.2,
-      "species": "valley",
-      "sink": [0, 8],
-      "haze": 0.3
+     "asset": "rock/boulder-c",
+     "h": 30,
+     "x": 470
     },
     {
-      "type": "farBand",
-      "name": "slope",
-      "along": "near",
-      "depth": 0,
-      "height": 2,
-      "amp": 3,
-      "jitter": 3,
-      "step": 18,
-      "leaf": { "summer": "pine", "winter": "coniferWinter" },
-      "tone": 2,
-      "haze": 0.16,
-      "species": "crest",
-      "crowns": 16,
-      "scale": [1.6, 2.4],
-      "crownHaze": 0.14,
-      "sink": 10,
-      "from": 720,
-      "to": 1640
+     "asset": "rock/granite-pile-a",
+     "h": 46,
+     "x": 560
     },
     {
-      "type": "farBand",
-      "name": "crestB",
-      "along": "near",
-      "from": 820,
-      "to": 1080,
-      "depth": 6,
-      "height": 1,
-      "amp": 1,
-      "jitter": 1,
-      "step": 20,
-      "leaf": "pine",
-      "tone": 2,
-      "haze": 0.16,
-      "species": "crest",
-      "crowns": 9,
-      "scale": [1.8, 2.6],
-      "crownHaze": 0.14,
-      "sink": 6
+     "species": "fg",
+     "h": 170,
+     "x": 300,
+     "n": 1
     },
     {
-      "type": "farBand",
-      "name": "crestC",
-      "along": "near",
-      "from": 1230,
-      "to": 1420,
-      "depth": 6,
-      "height": 1,
-      "amp": 1,
-      "jitter": 1,
-      "step": 20,
-      "leaf": "pine",
-      "tone": 2,
-      "haze": 0.14,
-      "species": "crest",
-      "crowns": 5,
-      "scale": [2.2, 3.0],
-      "crownHaze": 0.12,
-      "sink": 8
-    },
-    { "type": "headlamps", "every": 4 },
-    {
-      "type": "farBand",
-      "name": "oaks",
-      "along": "near",
-      "from": 1100,
-      "to": 1300,
-      "depth": 4,
-      "height": 1,
-      "amp": 1,
-      "jitter": 1,
-      "step": 20,
-      "leaf": "pine",
-      "tone": 2,
-      "haze": 0.12,
-      "species": "oaks",
-      "crowns": 4,
-      "scale": [2.4, 3.2],
-      "crownHaze": 0.1,
-      "sink": 40
-    },
-    {
-      "type": "bank",
-      "name": "point",
-      "ink": "M.rock.0",
-      "mix": ["rock0", 0.35],
-      "points": [
-        [-20, 884],
-        [300, 880],
-        [560, 884],
-        [760, 872],
-        [900, 852],
-        [1020, 822],
-        [1140, 800],
-        [1280, 786],
-        [1420, 782],
-        [1620, 790]
-      ]
-    },
-    {
-      "type": "rocks",
-      "on": "point",
-      "species": "granite",
-      "at": [[880, 13], [1070, 18], [1210, 11], [1370, 15], [760, 9]],
-      "sink": [8, 40]
-    },
-    {
-      "type": "clump",
-      "on": "point",
-      "x": 1000,
-      "n": 3,
-      "spread": 40,
-      "scale": 24,
-      "species": "manzanita",
-      "sink": [10, 40]
-    },
-    {
-      "type": "clump",
-      "on": "point",
-      "x": 1290,
-      "n": 4,
-      "spread": 50,
-      "scale": 24,
-      "species": "manzanita",
-      "sink": [6, 30]
-    },
-    {
-      "type": "clump",
-      "on": "point",
-      "x": 1160,
-      "n": 1,
-      "spread": 10,
-      "scale": 3.0,
-      "species": "rim",
-      "sink": [6, 10]
-    },
-    {
-      "type": "framing",
-      "on": "point",
-      "side": "right",
-      "inset": 50,
-      "scale": 9.5,
-      "rotation": -5,
-      "companions": 0,
-      "asset": "tree/jeffrey-pine-a"
+     "species": "manzanita",
+     "h": 44,
+     "x": 330,
+     "n": 3,
+     "spread": 70
     }
-  ]
+   ]
+  }
+ ],
+ "winterGround": "snow"
 }

@@ -4,13 +4,27 @@
   "material": "cinder",
   "materialHaze": 0.12,
   "snow": {
-   "line": 0
+   "line": {
+    "winter": 0.36,
+    "spring": 0.12,
+    "default": 0
+   },
+   "seed": 7,
+   "streaks": 3,
+   "wander": 26,
+   "streakLength": 1.1
   },
-  "faceProminence": 40,
   "near": {
-   "material": "desert",
+   "material": "cinder",
    "rock": false
-  }
+  },
+  "faces": [
+   {
+    "x": 1000,
+    "side": "auto",
+    "depth": 0.5
+   }
+  ]
  },
  "species": {
   "retama": {
@@ -180,6 +194,17 @@
  ],
  "elements": [
   {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 294,
+    "amp": 9,
+    "material": "desert",
+    "haze": 0.06
+   }
+  },
+  {
    "type": "headlamps",
    "every": 3
   },
@@ -235,6 +260,36 @@
    ]
   },
   {
+   "type": "road",
+   "on": "canadas",
+   "points": [
+    [
+     1520,
+     1.0
+    ],
+    [
+     1330,
+     0.62
+    ],
+    [
+     1150,
+     0.34
+    ],
+    [
+     960,
+     0.15
+    ],
+    [
+     820,
+     0.03
+    ]
+   ],
+   "width": [
+    2,
+    30
+   ]
+  },
+  {
    "type": "farBand",
    "name": "farscrub",
    "along": "y",
@@ -254,11 +309,11 @@
    "type": "scatter",
    "on": "canadas",
    "species": "retama",
-   "n": 56,
-   "power": 1.35,
+   "n": 22,
+   "power": 1.7,
    "t": [
-    0.1,
-    0.85
+    0.06,
+    0.7
    ],
    "haze": 0.3
   },
@@ -317,6 +372,16 @@
      340,
      0.52,
      14
+    ],
+    [
+     1060,
+     0.84,
+     46
+    ],
+    [
+     1112,
+     0.86,
+     22
     ]
    ]
   },
@@ -341,12 +406,30 @@
    "species": "retama"
   },
   {
-   "type": "framing",
-   "on": "canadas",
+   "type": "foreground",
+   "name": "lapilli",
    "side": "right",
-   "inset": 70,
-   "species": "bigretama",
-   "scale": 70
+   "rise": 80,
+   "reach": 0.36,
+   "ink": "mat.sand",
+   "mix": [
+    "mat.desert",
+    0.45
+   ],
+   "items": [
+    {
+     "species": "bigretama",
+     "h": 160,
+     "x": 90
+    },
+    {
+     "species": "retama",
+     "h": 84,
+     "x": 300,
+     "n": 3,
+     "spread": 70
+    }
+   ]
   }
  ]
 }

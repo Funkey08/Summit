@@ -3,9 +3,28 @@
  "mountain": {
   "material": "rainforest",
   "materialHaze": 0.05,
-  "faceProminence": 50,
   "snow": {
    "line": 0
+  },
+  "shade": 0.4,
+  "farShade": 0.22,
+  "faces": [
+   {
+    "x": 860,
+    "side": "auto",
+    "strength": 0.4,
+    "depth": 0.55
+   }
+  ],
+  "forest": {
+   "layer": "hero",
+   "from": 0.12,
+   "to": 1.0,
+   "leaf": "leafDark",
+   "crown": 11,
+   "grow": 0.3,
+   "wander": 18,
+   "haze": 0.06
   },
   "near": {
    "material": "grass",
@@ -80,31 +99,64 @@
     "ichu",
     1
    ]
+  ],
+  "ruinsNear": [
+   [
+    "house/inca-ruin-a",
+    null,
+    2
+   ],
+   [
+    "house/inca-ruin-c",
+    null,
+    1.6
+   ],
+   [
+    "house/inca-ruin-b",
+    null,
+    1.4
+   ]
+  ],
+  "guard": [
+   [
+    "tree/polylepis",
+    "leafDark",
+    1
+   ]
   ]
  },
  "clouds": [
   {
    "asset": "cloud/fog-a",
-   "alt": 2250,
+   "alt": 2150,
    "f": 0.9,
-   "x": 150,
+   "x": 140,
    "front": true,
-   "scale": 0.28
+   "scale": 0.2
   },
   {
    "asset": "cloud/fog-b",
-   "alt": 2600,
-   "f": 1.4,
-   "x": 1330,
+   "alt": 2250,
+   "f": 1.3,
+   "x": 1380,
    "front": true,
-   "scale": 0.26,
+   "scale": 0.17,
    "night": true
   },
   {
    "asset": "cloud/cumulus-c",
-   "alt": 4200,
+   "alt": 4300,
    "f": 4,
-   "x": 420
+   "x": 420,
+   "scale": 0.8
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 4600,
+   "f": 4.5,
+   "x": 1250,
+   "day": true,
+   "scale": 0.6
   }
  ],
  "birds": [
@@ -160,25 +212,6 @@
     "amp": 24,
     "material": "granite",
     "haze": 0.06
-   }
-  },
-  {
-   "type": "feature",
-   "feature": {
-    "type": "canopy",
-    "layer": "hero",
-    "top": 520,
-    "amp": 40,
-    "kind": [
-     "round"
-    ],
-    "size": [
-     6,
-     10
-    ],
-    "rows": 3,
-    "under": "rainforest",
-    "haze": 0.04
    }
   },
   {
@@ -255,52 +288,52 @@
    "at": [
     [
      470,
-     0.15,
-     3
-    ],
-    [
-     600,
-     0.1,
+     0.22,
      4
     ],
     [
-     720,
-     0.12,
-     3
+     610,
+     0.15,
+     6
     ],
     [
-     860,
+     740,
      0.2,
      3
     ],
     [
-     540,
-     0.45,
-     3
-    ],
-    [
-     700,
-     0.5,
+     880,
+     0.32,
      4
     ],
     [
-     880,
-     0.55,
+     540,
+     0.42,
+     4
+    ],
+    [
+     720,
+     0.48,
+     5
+    ],
+    [
+     900,
+     0.56,
      2
     ],
     [
-     620,
-     0.8,
-     2
+     640,
+     0.78,
+     3
     ]
    ],
-   "scale": 5.4,
+   "scale": 6.4,
    "spread": [
-    30,
-    60
+    24,
+    70
    ],
-   "gap": 6,
-   "tSpread": 0.03
+   "gap": 8,
+   "tSpread": 0.05
   },
   {
    "type": "village",
@@ -318,7 +351,7 @@
      1
     ]
    ],
-   "scale": 5.4,
+   "scale": 6.4,
    "spread": [
     10,
     10
@@ -846,6 +879,71 @@
     6
    ],
    "species": "ichu"
+  },
+  {
+   "type": "foreground",
+   "side": "right",
+   "rise": 130,
+   "reach": 0.32,
+   "ink": "mat.grass",
+   "mix": [
+    "field1",
+    0.25
+   ],
+   "points": [
+    [
+     0,
+     130
+    ],
+    [
+     90,
+     132
+    ],
+    [
+     170,
+     120
+    ],
+    [
+     250,
+     96
+    ],
+    [
+     330,
+     62
+    ],
+    [
+     400,
+     28
+    ],
+    [
+     450,
+     0
+    ]
+   ],
+   "items": [
+    {
+     "asset": "house/inca-thatch-a",
+     "h": 210,
+     "x": 60
+    },
+    {
+     "asset": "animal/llama-a",
+     "h": 58,
+     "x": 300
+    },
+    {
+     "asset": "animal/llama-c",
+     "h": 50,
+     "x": 372
+    },
+    {
+     "species": "ichu",
+     "h": 40,
+     "x": 190,
+     "n": 4,
+     "spread": 70
+    }
+   ]
   }
  ]
 }

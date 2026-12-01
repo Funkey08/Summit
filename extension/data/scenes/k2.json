@@ -1,5 +1,5 @@
 {
- "note": "K2 from Concordia (4,600 m), the junction of the Baltoro and Godwin-Austen glaciers. K2's pyramid stands at the head of the Godwin-Austen glacier between the dark, snow-streaked walls of Crystal and Marble Peaks on the left and Broad Peak's flank on the right. The glacier runs toward it, pale ice with dark medial moraines converging on the mountain's foot; an afternoon cloud clings to Broad Peak's flank. In front: the rubble of the Concordia camp with expedition tents on the moraine, a stone cairn, boulders, alpine choughs; on summit-push nights a line of headlamps climbs the Abruzzi Spur.",
+ "note": "K2 from Concordia (4,600 m), the junction of the Baltoro and Godwin-Austen glaciers. K2's pyramid stands at the head of the Godwin-Austen glacier between the dark, snow-streaked walls of Crystal and Marble Peaks on the left and Broad Peak's flank on the right. The glacier runs toward it, pale ice with dark medial moraines converging on the mountain's foot; an afternoon cloud clings to Broad Peak's flank. In front: the rubble-covered ice of the Concordia camp, a big granite block and a lone ice sail on the near crest, expedition tents in two groups on the moraine, a route cairn, boulders, alpine choughs; on summit-push nights a line of headlamps climbs the Abruzzi Spur.",
  "mountain": {
   "snow": {
    "line": 0.32,
@@ -7,11 +7,21 @@
    "streaks": 3,
    "wander": 10
   },
-  "faceProminence": 60,
+  "shade": 0.42,
+  "faces": [
+   {
+    "x": 760,
+    "side": "auto",
+    "strength": 0.48,
+    "depth": 0.7
+   }
+  ],
   "near": {
    "rock": true,
-   "snow": 0.42,
-   "streaks": 4
+   "material": "granite",
+   "snow": 0.34,
+   "streaks": 6,
+   "shade": 0.3
   }
  },
  "species": {
@@ -31,12 +41,12 @@
    [
     "tent/tunnel",
     null,
-    1
+    1.2
    ],
    [
     "tent/mess",
     null,
-    0.8
+    0.6
    ]
   ]
  },
@@ -147,7 +157,7 @@
      0.0
     ],
     [
-     838,
+     834,
      0.05
     ],
     [
@@ -155,32 +165,36 @@
      0.1
     ],
     [
-     804,
-     0.16
+     806,
+     0.15
     ],
     [
      770,
-     0.22
+     0.21
     ],
     [
-     752,
-     0.28
+     758,
+     0.27
     ],
     [
-     700,
-     0.36
+     706,
+     0.34
     ],
     [
-     664,
-     0.44
+     672,
+     0.41
     ],
     [
-     590,
-     0.52
+     600,
+     0.48
     ],
     [
-     520,
-     0.6
+     548,
+     0.55
+    ],
+    [
+     470,
+     0.62
     ],
     [
      400,
@@ -188,10 +202,14 @@
     ]
    ],
    "width": [
-    1.2,
-    30
+    2,
+    64
    ],
-   "ink": "mat.moraine"
+   "ink": "mat.moraine",
+   "mix": [
+    "rock1",
+    0.2
+   ]
   },
   {
    "type": "road",
@@ -202,37 +220,37 @@
      0.0
     ],
     [
-     880,
+     884,
      0.08
     ],
     [
-     896,
-     0.15
+     900,
+     0.16
     ],
     [
-     902,
-     0.24
+     912,
+     0.25
     ],
     [
-     930,
-     0.33
+     940,
+     0.34
     ],
     [
-     946,
-     0.42
-    ],
-    [
-     990,
-     0.52
+     970,
+     0.43
     ],
     [
      1010,
-     0.6
+     0.53
+    ],
+    [
+     1060,
+     0.62
     ]
    ],
    "width": [
-    0.5,
-    8
+    1,
+    22
    ],
    "ink": "mat.moraine.1"
   },
@@ -241,15 +259,15 @@
    "on": "glacier",
    "points": [
     [
-     900,
+     905,
      0.02
     ],
     [
-     940,
+     950,
      0.07
     ],
     [
-     1000,
+     1010,
      0.12
     ],
     [
@@ -257,7 +275,7 @@
      0.18
     ],
     [
-     1170,
+     1180,
      0.24
     ],
     [
@@ -265,13 +283,13 @@
      0.3
     ],
     [
-     1400,
-     0.36
+     1420,
+     0.37
     ]
    ],
    "width": [
-    0.6,
-    9
+    1,
+    26
    ],
    "ink": "mat.moraine"
   },
@@ -424,21 +442,6 @@
    ]
   },
   {
-   "type": "clump",
-   "on": "rubble",
-   "x": 300,
-   "n": 4,
-   "spread": 70,
-   "scale": 5.5,
-   "sink": [
-    6,
-    22
-   ],
-   "species": "sails",
-   "lean": 6,
-   "seed": 5
-  },
-  {
    "type": "rocks",
    "on": "rubble",
    "seed": 9,
@@ -465,10 +468,6 @@
      5
     ],
     [
-     200,
-     9
-    ],
-    [
      460,
      6
     ],
@@ -487,61 +486,11 @@
     [
      1180,
      5
-    ],
-    [
-     1510,
-     8
     ]
    ],
    "sink": [
     4,
     40
-   ]
-  },
-  {
-   "type": "rocks",
-   "on": "rubble",
-   "species": [
-    [
-     "rock/boulder",
-     null,
-     2
-    ],
-    [
-     "rock/scree",
-     null,
-     2
-    ]
-   ],
-   "at": [
-    [
-     620,
-     4
-    ],
-    [
-     700,
-     6
-    ],
-    [
-     900,
-     5
-    ],
-    [
-     1120,
-     7
-    ],
-    [
-     1300,
-     5
-    ],
-    [
-     1420,
-     6
-    ]
-   ],
-   "sink": [
-    4,
-    30
    ]
   },
   {
@@ -726,9 +675,9 @@
   {
    "type": "clump",
    "on": "moraine",
-   "x": 1150,
-   "n": 5,
-   "spread": 70,
+   "x": 1000,
+   "n": 6,
+   "spread": 55,
    "scale": 13,
    "sink": [
     6,
@@ -740,13 +689,13 @@
   {
    "type": "clump",
    "on": "moraine",
-   "x": 960,
+   "x": 735,
    "n": 2,
-   "spread": 30,
-   "scale": 14,
+   "spread": 24,
+   "scale": 12,
    "sink": [
-    20,
-    40
+    14,
+    30
    ],
    "species": "tents",
    "lean": 0,
@@ -778,36 +727,28 @@
      9
     ],
     [
-     760,
-     14
+     800,
+     12
     ],
     [
      880,
      8
     ],
     [
-     1040,
-     18
-    ],
-    [
-     1270,
-     11
-    ],
-    [
-     1360,
-     24
-    ],
-    [
-     1480,
+     1120,
      16
     ],
     [
-     700,
+     660,
      6
     ],
     [
-     1110,
+     1080,
      7
+    ],
+    [
+     930,
+     18
     ]
    ],
    "sink": [
@@ -819,18 +760,82 @@
    "type": "cairn",
    "name": "cairn",
    "on": "moraine",
-   "x": 1290,
-   "size": 0.62,
-   "sink": 16
+   "x": 860,
+   "size": 0.36,
+   "sink": 18
   },
   {
-   "type": "framing",
-   "on": "moraine",
+   "type": "foreground",
    "side": "right",
-   "inset": 40,
-   "asset": "rock/boulder-b",
-   "scale": 70,
-   "rotation": -4
+   "rise": 120,
+   "reach": 0.34,
+   "ink": "mat.moraine",
+   "mix": [
+    "ground2",
+    0.2
+   ],
+   "points": [
+    [
+     -60,
+     146
+    ],
+    [
+     0,
+     144
+    ],
+    [
+     90,
+     136
+    ],
+    [
+     170,
+     118
+    ],
+    [
+     250,
+     92
+    ],
+    [
+     330,
+     62
+    ],
+    [
+     410,
+     30
+    ],
+    [
+     480,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/granite-pile-a",
+     "h": 176,
+     "x": 26
+    },
+    {
+     "asset": "rock/ice-sail-a",
+     "h": 132,
+     "x": 236,
+     "lean": -2
+    },
+    {
+     "asset": "tent/dome-b",
+     "h": 52,
+     "x": 320
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 34,
+     "x": 140
+    },
+    {
+     "asset": "rock/scree-a",
+     "h": 18,
+     "x": 400
+    }
+   ]
   }
  ]
 }

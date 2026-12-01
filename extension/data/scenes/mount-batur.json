@@ -1,20 +1,28 @@
 {
- "note": "Mount Batur from the lakeshore at Trunyan, across Lake Batur in Bali's caldera: the bare, dark volcanic cone with its old lava fields, the green wall of the outer caldera behind, Toya Bungkah's houses and gardens (coconut palms, bananas, mango) on the far shore at the foot of the trail, jukung outriggers on the lake, and Trunyan's dark-sand shore in front with coconut palms leaning over the water, bananas and a frangipani. Before dawn the trekkers' headlamps climb the cone and the village lights shimmer in the lake.",
+ "note": "Mount Batur from the lakeshore at Trunyan, across Lake Batur in Bali's caldera: the bare, dark volcanic cone with its old lava fields, the green wall of the outer caldera behind, Toya Bungkah's houses and gardens (coconut palms, bananas, mango) on the far shore at the foot of the trail, jukung outriggers on the lake, and Trunyan's dark-sand shore in front with coconut palms leaning over the water, bananas and a frangipani. Before dawn the trekkers' headlamps climb the cone and the village lights shimmer in the lake. The cone carries a little shading on its far side and the black 1963 and 2000 lava fields along its foot; Trunyan's sacred taru menyan tree (a great banyan-like tree) frames the right edge.",
  "mountain": {
   "material": "scrub",
-  "materialHaze": 0.18,
+  "materialHaze": 0.16,
   "snow": {
    "line": 0
   },
-  "faceProminence": 8,
   "near": {
    "material": "hills",
    "rock": false
-  }
+  },
+  "faces": [
+   {
+    "x": 820,
+    "side": "auto",
+    "strength": 0.2
+   }
+  ],
+  "facets": false,
+  "farShade": 0.25
  },
  "water": {
   "reflect": true,
-  "wind": 9,
+  "wind": 5,
   "glitter": true
  },
  "species": {
@@ -77,6 +85,20 @@
     null,
     1
    ]
+  ],
+  "menyan": [
+   [
+    "tree/banyan",
+    "leafDark",
+    1
+   ]
+  ],
+  "frangipani": [
+   [
+    "tree/frangipani",
+    "leafGreen",
+    1
+   ]
   ]
  },
  "clouds": [
@@ -134,17 +156,17 @@
     "below": 560,
     "amp": 34,
     "material": "ash",
-    "haze": 0.1
+    "haze": 0.06
    }
   },
   {
    "type": "farBand",
    "name": "farshore-trees",
    "species": "farshore",
-   "crowns": 30,
+   "crowns": 16,
    "scale": [
-    1.5,
-    2.3
+    1.2,
+    2.4
    ],
    "height": 8,
    "amp": 5,
@@ -192,16 +214,24 @@
    "houses": "house/tin-b",
    "at": [
     [
-     600,
-     4
+     560,
+     5
     ],
     [
-     700,
+     640,
+     3
+    ],
+    [
+     720,
      6
     ],
     [
-     1240,
-     5
+     1180,
+     3
+    ],
+    [
+     1260,
+     4
     ]
    ],
    "roofs": {
@@ -227,7 +257,7 @@
     30,
     60
    ],
-   "gap": 9,
+   "gap": 7,
    "haze": 0.22,
    "sink": 0
   },
@@ -316,7 +346,7 @@
    "type": "landmark",
    "on": "shore",
    "asset": "structure/meru-a",
-   "x": 1040,
+   "x": 930,
    "scale": 14,
    "sink": 6
   },
@@ -324,7 +354,7 @@
    "type": "landmark",
    "on": "shore",
    "asset": "structure/meru-b",
-   "x": 1112,
+   "x": 1000,
    "scale": 13,
    "sink": 10
   },
@@ -339,19 +369,6 @@
   {
    "type": "clump",
    "on": "shore",
-   "x": 1240,
-   "n": 5,
-   "spread": 70,
-   "scale": 16,
-   "sink": [
-    2,
-    16
-   ],
-   "species": "garden"
-  },
-  {
-   "type": "clump",
-   "on": "shore",
    "x": 900,
    "n": 2,
    "spread": 30,
@@ -361,16 +378,6 @@
     8
    ],
    "species": "banana"
-  },
-  {
-   "type": "framing",
-   "on": "shore",
-   "side": "right",
-   "inset": 70,
-   "scale": 15,
-   "species": "palms",
-   "rotation": -10,
-   "companions": 1
   },
   {
    "type": "rocks",
@@ -399,6 +406,70 @@
    "sink": [
     4,
     14
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1250,
+   "n": 3,
+   "spread": 50,
+   "scale": 15,
+   "sink": [
+    2,
+    14
+   ],
+   "species": "garden"
+  },
+  {
+   "type": "foreground",
+   "side": "right",
+   "rise": 96,
+   "reach": 0.32,
+   "ink": "mat.cinder",
+   "mix": [
+    "ground2",
+    0.4
+   ],
+   "points": [
+    [
+     0,
+     98
+    ],
+    [
+     110,
+     92
+    ],
+    [
+     220,
+     70
+    ],
+    [
+     330,
+     36
+    ],
+    [
+     440,
+     0
+    ]
+   ],
+   "items": [
+    {
+     "species": "menyan",
+     "h": 330,
+     "x": 70
+    },
+    {
+     "species": "palms",
+     "h": 300,
+     "x": 150,
+     "lean": -8
+    },
+    {
+     "species": "banana",
+     "h": 90,
+     "x": 330
+    }
    ]
   }
  ]

@@ -1,6 +1,7 @@
 {
  "note": "Ojos del Salado from the east shore of Laguna Verde (4,330 m), the hypersaline lake beside the road to Paso San Francisco: an emerald lake with a white salt crust along its far shore, bare rust-brown volcanic slopes (Volcán El Muerto nearer on the left, the ridge of Cerro Mulas Muertas on the right) and the summit block between them with its permanent snowfield. On the near shore: pale gravel and pumice, the stone shelter of the hot springs, a few vicuñas, a big volcanic boulder at the right edge. Nothing grows. On the summit night other parties' headlamps climb from Refugio Tejos.",
- "mountain": {"exaggeration": 1.5, 
+ "mountain": {
+  "exaggeration": 1.5,
   "snow": {
    "line": 0.13,
    "seed": 41,
@@ -11,10 +12,12 @@
   "near": {
    "material": "soil",
    "rock": true,
-   "snow": 0.06,
-   "streaks": 2,
-   "faceDepth": 80
-  }
+   "snow": 0.04,
+   "streaks": 4,
+   "faceDepth": 260,
+   "shade": 0.3
+  },
+  "shade": 0.42
  },
  "water": {
   "reflect": true,
@@ -86,85 +89,73 @@
   },
   {
    "type": "bank",
-   "name": "apron",
+   "name": "fan",
    "stage": "mid",
    "ink": "mat.desert",
    "mix": [
     "haze",
-    0.22
+    0.06
    ],
    "points": [
     [
      -20,
-     640
+     508
     ],
     [
-     90,
-     628
+     80,
+     512
     ],
     [
-     170,
-     598
+     190,
+     528
     ],
     [
-     260,
-     626
+     300,
+     552
     ],
     [
-     380,
-     640
+     420,
+     582
     ],
     [
-     480,
-     630
-    ],
-    [
-     560,
+     540,
      604
     ],
     [
-     650,
-     628
+     660,
+     618
     ],
     [
      780,
-     642
+     626
     ],
     [
      900,
-     632
-    ],
-    [
-     980,
-     606
-    ],
-    [
-     1070,
      630
     ],
     [
-     1200,
-     638
+     1040,
+     626
     ],
     [
-     1270,
-     622
+     1160,
+     616
     ],
     [
-     1330,
-     594
+     1260,
+     598
     ],
     [
-     1420,
-     620
+     1350,
+     590
     ],
     [
-     1520,
-     634
+     1450,
+     600
     ],
     [
      1620,
-     628
+     612
     ]
    ]
   },
@@ -515,13 +506,99 @@
    ]
   },
   {
-   "type": "framing",
-   "on": "front",
+   "type": "foreground",
    "side": "right",
-   "inset": 70,
-   "asset": "rock/lava-a",
-   "scale": 95,
-   "drop": 24
+   "rise": 120,
+   "reach": 0.34,
+   "ink": "mat.desert",
+   "mix": [
+    "rock1",
+    0.3
+   ],
+   "points": [
+    [
+     -60,
+     124
+    ],
+    [
+     0,
+     120
+    ],
+    [
+     80,
+     114
+    ],
+    [
+     170,
+     98
+    ],
+    [
+     260,
+     74
+    ],
+    [
+     360,
+     46
+    ],
+    [
+     460,
+     22
+    ],
+    [
+     560,
+     8
+    ],
+    [
+     640,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": [
+      [
+       "rock/boulder-b",
+       null,
+       1
+      ]
+     ],
+     "h": 92,
+     "x": 50
+    },
+    {
+     "species": [
+      [
+       "rock/boulder-a",
+       null,
+       1
+      ]
+     ],
+     "h": 48,
+     "x": 170
+    },
+    {
+     "species": [
+      [
+       "rock/scree-a",
+       null,
+       1
+      ]
+     ],
+     "h": 28,
+     "x": 250
+    },
+    {
+     "species": [
+      [
+       "rock/boulder-c",
+       null,
+       1
+      ]
+     ],
+     "h": 36,
+     "x": 330
+    }
+   ]
   }
  ]
 }

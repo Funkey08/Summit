@@ -4,11 +4,25 @@
   "snow": {
    "line": 0
   },
-  "faceProminence": 40,
   "near": {
    "material": "moor",
    "rock": false
-  }
+  },
+  "shade": 0.4,
+  "faces": [
+   {
+    "x": 1038,
+    "side": "auto",
+    "strength": 0.42,
+    "depth": 0.7
+   },
+   {
+    "x": 1350,
+    "side": "auto",
+    "strength": 0.26,
+    "depth": 0.4
+   }
+  ]
  },
  "species": {
   "tussock": [
@@ -30,14 +44,19 @@
   ],
   "limestone": [
    [
-    "rock/limestone",
+    "rock/karst-b",
+    null,
+    1.2
+   ],
+   [
+    "rock/karst-c",
     null,
     2
    ],
    [
-    "rock/boulder-c",
+    "rock/limestone",
     null,
-    1
+    1.4
    ],
    [
     "rock/scree",
@@ -55,6 +74,11 @@
     "tent/camp-b",
     null,
     1
+   ],
+   [
+    "tent/mess-a",
+    null,
+    0.35
    ]
   ]
  },
@@ -598,13 +622,13 @@
   {
    "type": "clump",
    "on": "floor",
-   "x": 1210,
-   "n": 3,
-   "spread": 36,
-   "scale": 10,
+   "x": 1230,
+   "n": 4,
+   "spread": 52,
+   "scale": 12,
    "sink": [
     2,
-    12
+    16
    ],
    "species": "tents"
   },
@@ -679,10 +703,10 @@
   {
    "type": "clump",
    "on": "shore",
-   "x": 1050,
-   "n": 10,
-   "spread": 200,
-   "scale": 46,
+   "x": 1000,
+   "n": 7,
+   "spread": 170,
+   "scale": 40,
    "sink": [
     30,
     100
@@ -691,20 +715,103 @@
    "lean": 8
   },
   {
-   "type": "framing",
-   "on": "shore",
-   "side": "right",
-   "inset": 30,
-   "scale": 34,
-   "asset": "rock/limestone-a"
-  },
-  {
    "type": "cairn",
    "name": "cairn",
    "on": "floor",
    "x": 880,
    "size": 0.32,
    "sink": 14
+  },
+  {
+   "type": "foreground",
+   "name": "karst",
+   "side": "right",
+   "rise": 116,
+   "reach": 0.32,
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.45
+   ],
+   "points": [
+    [
+     -60,
+     128
+    ],
+    [
+     0,
+     124
+    ],
+    [
+     80,
+     118
+    ],
+    [
+     170,
+     102
+    ],
+    [
+     260,
+     76
+    ],
+    [
+     350,
+     46
+    ],
+    [
+     440,
+     16
+    ],
+    [
+     520,
+     -24
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/karst-a",
+     "h": 186,
+     "x": 74
+    },
+    {
+     "species": "tussock",
+     "h": 72,
+     "x": 220,
+     "n": 3,
+     "spread": 56
+    },
+    {
+     "asset": "rock/karst-c",
+     "h": 46,
+     "x": 330
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "moor",
+   "side": "left",
+   "rise": 62,
+   "reach": 0.44,
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.5
+   ],
+   "items": [
+    {
+     "asset": "rock/karst-b",
+     "h": 92,
+     "x": 80
+    },
+    {
+     "species": "tussock",
+     "h": 58,
+     "x": 260,
+     "n": 3,
+     "spread": 60
+    }
+   ]
   }
  ]
 }

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-33 -40 66 42" data-kind="rock.limestone" data-height-m="4.0" data-lighting="left" data-rock="limestone" data-ref="Fluted limestone blocks of the Lakes Valley below Carstensz Pyramid">
+  <path class="rock base" d="M -29.8,1.5 L -31.1,-12.5 L -29.3,-24.1 L -25.9,-31.4 L -21.2,-33.0 L -17.6,-30.2 L -14.2,-34.6 L -9.6,-33.5 L -6.3,-37.7 L -2.0,-34.8 L 2.9,-35.7 L 5.6,-33.2 L 10.6,-34.8 L 16.6,-32.1 L 22.0,-33.2 L 27.0,-27.5 L 28.9,-14.1 L 31.3,1.5 Z"/>
+  <path class="rock shade" d="M 60.0,-43.7 L 60.0,2.0 L -3.1,2.0 L -5.5,-9.4 L -3.8,-22.6 L -6.3,-37.7 Z"/>
+  <path class="rock lit" d="M -31.1,-12.5 L -29.3,-24.1 L -25.9,-31.4 L -21.2,-33.0 L -17.6,-30.2 L -16.6,-24.2 L -27.3,-15.1 Z"/>
+  <path class="rock line" d="M -24.6,-4.0 L -24.4,-1.9 M -17.7,-28.2 L -17.4,-14.8 M -17.6,-28.2 L -18.2,-9.0 M 14.2,-30.1 L 15.0,-12.7 M 20.5,-30.1 L 19.8,-16.3" fill="none" stroke-width="0.55" stroke-linecap="round"/>
+</svg>

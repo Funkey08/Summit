@@ -1,45 +1,613 @@
 {
-  "note": "Point Lenana from the upper Mackinder Valley (4006 m) on the Sirimon route in February: Lenana's rock pyramid with a few snow patches at the head of the valley, the dark north walls of Batian and Nelion close on the right with ice in their gullies, the moorland valley floor in front: tussock sedge, silver everlasting (Helichrysum) bushes, giant groundsel (Dendrosenecio keniodendron) groves along the stream and giant lobelias (Lobelia telekii) on the drier slopes, moraine boulders. Afternoon cloud creeps over the walls; white-necked ravens and an augur buzzard.",
+  "note": "Point Lenana from the upper Mackinder Valley (4006 m) on the Sirimon route in February: Lenana's rock pyramid with its snow patches at the head of the valley, the dark north walls of Batian and Nelion close on the right with ice in their gullies, Shipton's Camp (a stone hut and a few tents) at the valley head, the Liki North stream winding down the moorland floor between groves of giant groundsel (Dendrosenecio keniodendron, candelabras with cabbage rosettes and skirts of dead leaves), giant lobelias (Lobelia telekii) on the drier slopes, tussock sedge, silver everlasting (Helichrysum) and moraine boulders. A big groundsel and a lobelia frame the right edge. Afternoon cloud creeps over the walls; white-necked ravens and an augur buzzard; climbers' headlamps on the pre-dawn push to Lenana.",
   "mountain": {
-    "snow": {"line": 0.09, "seed": 23, "streaks": 2, "wander": 6, "streakLength": 0.8},
-    "faceProminence": 60,
-    "near": {"material": "moraine", "rock": true, "snow": 0.08, "streaks": 3, "faceDepth": 260}
+    "snow": {
+      "line": 0.1,
+      "seed": 23,
+      "streaks": 2,
+      "wander": 6,
+      "streakLength": 0.8
+    },
+    "shade": 0.42,
+    "faces": [
+      {
+        "x": 640,
+        "side": "auto",
+        "strength": 0.45,
+        "depth": 0.55
+      }
+    ],
+    "near": {
+      "material": "ash",
+      "rock": true,
+      "faceDepth": 260,
+      "shade": 0.42
+    }
   },
   "species": {
-    "groundsel": [["plant/groundsel", "groundsel", 1]],
-    "lobelia": [["plant/lobelia", "lobelia", 1]],
-    "moor": [["plant/tussock-e", "sedge", 3], ["plant/tussock-b", "tussockGold", 1.5], ["shrub/everlasting", "silver", 2]],
-    "everlasting": [["shrub/everlasting", "silver", 1]],
-    "mixed": [["plant/groundsel", "groundsel", 2], ["plant/lobelia", "lobelia", 1.2], ["shrub/everlasting", "silver", 1.5], ["plant/tussock-e", "sedge", 2]],
-    "tussock": [["plant/tussock-e", "sedge", 3], ["plant/tussock-b", "tussockGold", 1.4], ["plant/tussock-c", "tussockGold", 1]]
+    "groundsel": [
+      [
+        "plant/dendrosenecio-a",
+        "groundsel",
+        2
+      ],
+      [
+        "plant/dendrosenecio-b",
+        "groundsel",
+        2.2
+      ],
+      [
+        "plant/dendrosenecio-c",
+        "groundsel",
+        1.4
+      ],
+      [
+        "plant/dendrosenecio-d",
+        "groundsel",
+        0.5
+      ]
+    ],
+    "young": [
+      [
+        "plant/dendrosenecio-c",
+        "groundsel",
+        2
+      ],
+      [
+        "plant/dendrosenecio-b",
+        "groundsel",
+        1
+      ]
+    ],
+    "lobelia": [
+      [
+        "plant/lobelia",
+        "lobelia",
+        1
+      ]
+    ],
+    "moor": [
+      [
+        "plant/tussock-e",
+        "sedge",
+        3
+      ],
+      [
+        "plant/tussock-b",
+        "tussockGold",
+        1.5
+      ],
+      [
+        "shrub/everlasting",
+        "silver",
+        2
+      ]
+    ],
+    "everlasting": [
+      [
+        "shrub/everlasting",
+        "silver",
+        1
+      ]
+    ],
+    "tussock": [
+      [
+        "plant/tussock-e",
+        "sedge",
+        3
+      ],
+      [
+        "plant/tussock-b",
+        "tussockGold",
+        1.4
+      ],
+      [
+        "plant/tussock-c",
+        "tussockGold",
+        1
+      ]
+    ],
+    "rocks": [
+      [
+        "rock/boulder-a",
+        null,
+        1
+      ],
+      [
+        "rock/boulder-b",
+        null,
+        1
+      ],
+      [
+        "rock/granite-pile",
+        null,
+        0.6
+      ]
+    ]
   },
   "clouds": [
-    {"asset": "cloud/stratus-b", "alt": 4760, "f": 1.0, "x": 1250, "front": true, "scale": 0.3, "flip": true, "night": true},
-    {"asset": "cloud/cumulus-c", "alt": 5600, "f": 1.6, "x": 1500, "front": true, "day": true, "scale": 0.26}
+    {
+      "asset": "cloud/stratus-b",
+      "alt": 4760,
+      "f": 1.0,
+      "x": 1250,
+      "front": true,
+      "scale": 0.3,
+      "flip": true,
+      "night": true
+    },
+    {
+      "asset": "cloud/cumulus-c",
+      "alt": 5600,
+      "f": 1.6,
+      "x": 1500,
+      "front": true,
+      "day": true,
+      "scale": 0.26
+    },
+    {
+      "asset": "cloud/stratus-a",
+      "alt": 4550,
+      "f": 1.3,
+      "x": 420,
+      "front": true,
+      "day": true,
+      "scale": 0.22
+    }
   ],
   "birds": [
-    {"kind": "soar", "cx": 900, "cy": 330, "R": 120, "om": 0.11, "a0": 0.6, "w": 24},
-    {"kind": "soar", "cx": 520, "cy": 250, "R": 60, "om": -0.2, "a0": 2.5, "w": 15}
+    {
+      "kind": "soar",
+      "cx": 900,
+      "cy": 330,
+      "R": 120,
+      "om": 0.11,
+      "a0": 0.6,
+      "w": 24
+    },
+    {
+      "kind": "soar",
+      "cx": 520,
+      "cy": 250,
+      "R": 60,
+      "om": -0.2,
+      "a0": 2.5,
+      "w": 15
+    },
+    {
+      "kind": "flock",
+      "n": 3,
+      "x0": 700,
+      "y0": 470,
+      "v": 30,
+      "spread": 30,
+      "w": 12,
+      "seed": 5
+    }
   ],
   "elements": [
-    {"type": "bank", "name": "scree", "ink": "mat.moraine", "mix": ["rock0", 0.35], "stage": "mid", "points": [[640, 560], [800, 520], [940, 466], [1060, 420], [1180, 372], [1300, 330], [1420, 298], [1520, 276], [1620, 262]]},
-    {"type": "bank", "name": "slopes", "ink": "mat.moor", "mix": ["mat.tussock", 0.2], "stage": "mid", "points": [[-20, 428], [140, 432], [300, 446], [460, 466], [620, 478], [780, 480], [940, 466], [1080, 440], [1200, 410], [1320, 382], [1440, 356], [1620, 330]]},
-    {"type": "plain", "name": "valley", "y0": 540, "y1": 960, "power": 1.35, "wobble": 6, "scale": [3, 40], "ink": "mat.moor", "edge": [[-20, 552], [240, 544], [520, 536], [760, 534], [1000, 541], [1240, 556], [1440, 572], [1620, 588]]},
-    {"type": "road", "on": "valley", "ink": "ripple", "width": [1.0, 8], "points": [[1060, 0], [1010, 0.12], [930, 0.25], [960, 0.38], [1080, 0.52], [1150, 0.66], [1080, 0.82], [990, 1]]},
-    {"type": "clump", "on": "slopes", "x": 840, "n": 10, "spread": 55, "scale": 2.4, "sink": [6, 40], "species": "groundsel"},
-    {"type": "clump", "on": "slopes", "x": 1170, "n": 5, "spread": 40, "scale": 2.6, "sink": [10, 50], "species": "groundsel"},
-    {"type": "clump", "on": "valley", "x": 975, "t": 0.16, "n": 12, "spread": 50, "tSpread": 0.04, "species": "groundsel"},
-    {"type": "clump", "on": "valley", "x": 1230, "t": 0.5, "n": 14, "spread": 70, "tSpread": 0.06, "species": "groundsel"},
-    {"type": "clump", "on": "valley", "x": 820, "t": 0.42, "n": 5, "spread": 40, "tSpread": 0.04, "species": "groundsel"},
-    {"type": "clump", "on": "valley", "x": 690, "t": 0.62, "n": 3, "spread": 40, "species": "lobelia"},
-    {"type": "scatter", "on": "valley", "species": "lobelia", "n": 6, "power": 1.2, "t": [0.1, 0.7], "from": 560, "to": 1420, "haze": 0.1},
-    {"type": "scatter", "on": "valley", "species": "tussock", "n": 34, "power": 0.6, "t": [0.45, 0.98], "from": 520, "to": 1500, "haze": 0},
-    {"type": "clump", "on": "valley", "x": 1050, "t": 0.84, "n": 3, "spread": 50, "species": "everlasting"},
-    {"type": "clump", "on": "valley", "x": 760, "t": 0.92, "n": 4, "spread": 60, "species": "everlasting"},
-    {"type": "rocks", "on": "valley", "at": [[700, 0.3, 6], [1330, 0.22, 5], [880, 0.72, 14], [620, 0.88, 18], [1100, 0.97, 26]]},
-    {"type": "clump", "on": "valley", "x": 640, "t": 0.5, "n": 7, "spread": 60, "tSpread": 0.05, "species": "moor"},
-    {"type": "clump", "on": "valley", "x": 1360, "t": 0.66, "n": 6, "spread": 50, "tSpread": 0.05, "species": "moor"},
-    {"type": "framing", "on": "valley", "side": "right", "inset": 110, "species": "groundsel", "scale": 62, "companions": 2},
-    {"type": "grass", "count": 26, "h": 24, "material": "tussock"}
+    {
+      "type": "headlamps",
+      "every": 3
+    },
+    {
+      "type": "bank",
+      "name": "slopes",
+      "ink": "mat.moor",
+      "mix": [
+        "mat.tussock",
+        0.2
+      ],
+      "stage": "mid",
+      "points": [
+        [
+          -20,
+          430
+        ],
+        [
+          160,
+          436
+        ],
+        [
+          330,
+          452
+        ],
+        [
+          480,
+          470
+        ],
+        [
+          620,
+          480
+        ],
+        [
+          760,
+          484
+        ],
+        [
+          900,
+          472
+        ],
+        [
+          1030,
+          450
+        ],
+        [
+          1150,
+          420
+        ],
+        [
+          1290,
+          388
+        ],
+        [
+          1430,
+          360
+        ],
+        [
+          1620,
+          336
+        ]
+      ]
+    },
+    {
+      "type": "plain",
+      "name": "valley",
+      "y0": 540,
+      "y1": 960,
+      "power": 1.35,
+      "wobble": 6,
+      "scale": [
+        3,
+        40
+      ],
+      "ink": "mat.tussock",
+      "mix": [
+        "mat.moor",
+        0.4
+      ],
+      "edge": [
+        [
+          -20,
+          552
+        ],
+        [
+          240,
+          544
+        ],
+        [
+          520,
+          536
+        ],
+        [
+          760,
+          534
+        ],
+        [
+          1000,
+          541
+        ],
+        [
+          1240,
+          556
+        ],
+        [
+          1440,
+          572
+        ],
+        [
+          1620,
+          588
+        ]
+      ]
+    },
+    {
+      "type": "river",
+      "on": "valley",
+      "points": [
+        [
+          1060,
+          0
+        ],
+        [
+          1010,
+          0.12
+        ],
+        [
+          930,
+          0.25
+        ],
+        [
+          965,
+          0.38
+        ],
+        [
+          1085,
+          0.52
+        ],
+        [
+          1150,
+          0.66
+        ],
+        [
+          1075,
+          0.82
+        ],
+        [
+          990,
+          1
+        ]
+      ],
+      "width": [
+        1.5,
+        26
+      ],
+      "reflect": true
+    },
+    {
+      "type": "landmark",
+      "on": "valley",
+      "asset": "house/refuge-a",
+      "x": 1110,
+      "t": 0.09,
+      "h": 12
+    },
+    {
+      "type": "landmark",
+      "on": "valley",
+      "asset": "tent/dome-a",
+      "x": 1150,
+      "t": 0.1,
+      "h": 5
+    },
+    {
+      "type": "landmark",
+      "on": "valley",
+      "asset": "tent/dome-b",
+      "x": 1172,
+      "t": 0.11,
+      "h": 5
+    },
+    {
+      "type": "landmark",
+      "on": "valley",
+      "asset": "tent/dome-a",
+      "x": 1072,
+      "t": 0.095,
+      "h": 4.5
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 985,
+      "t": 0.15,
+      "n": 8,
+      "spread": 46,
+      "tSpread": 0.04,
+      "species": "groundsel"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1235,
+      "t": 0.48,
+      "n": 13,
+      "spread": 80,
+      "tSpread": 0.07,
+      "species": "groundsel"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 860,
+      "t": 0.36,
+      "n": 3,
+      "spread": 34,
+      "tSpread": 0.03,
+      "species": "groundsel"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1390,
+      "t": 0.26,
+      "n": 2,
+      "spread": 30,
+      "species": "young"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 700,
+      "t": 0.6,
+      "n": 3,
+      "spread": 50,
+      "species": "lobelia"
+    },
+    {
+      "type": "scatter",
+      "on": "valley",
+      "species": "lobelia",
+      "n": 7,
+      "power": 1.2,
+      "t": [
+        0.1,
+        0.7
+      ],
+      "from": 560,
+      "to": 1460,
+      "haze": 0.1
+    },
+    {
+      "type": "scatter",
+      "on": "valley",
+      "species": "tussock",
+      "n": 30,
+      "power": 0.6,
+      "t": [
+        0.45,
+        0.98
+      ],
+      "from": 520,
+      "to": 1500,
+      "haze": 0
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1040,
+      "t": 0.86,
+      "n": 3,
+      "spread": 50,
+      "species": "everlasting"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 790,
+      "t": 0.9,
+      "n": 5,
+      "spread": 70,
+      "species": "everlasting"
+    },
+    {
+      "type": "rocks",
+      "on": "valley",
+      "species": "rocks",
+      "at": [
+        [
+          700,
+          0.3,
+          6
+        ],
+        [
+          1330,
+          0.22,
+          5
+        ],
+        [
+          880,
+          0.72,
+          14
+        ],
+        [
+          640,
+          0.86,
+          20
+        ]
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 820,
+      "t": 0.62,
+      "n": 4,
+      "spread": 40,
+      "tSpread": 0.04,
+      "species": "young"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 900,
+      "t": 0.78,
+      "n": 6,
+      "spread": 70,
+      "tSpread": 0.05,
+      "species": "moor"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 640,
+      "t": 0.5,
+      "n": 7,
+      "spread": 60,
+      "tSpread": 0.05,
+      "species": "moor"
+    },
+    {
+      "type": "clump",
+      "on": "valley",
+      "x": 1380,
+      "t": 0.66,
+      "n": 5,
+      "spread": 50,
+      "tSpread": 0.05,
+      "species": "moor"
+    },
+    {
+      "type": "foreground",
+      "side": "right",
+      "rise": 120,
+      "reach": 0.36,
+      "ink": "mat.tussock",
+      "mix": [
+        "ground2",
+        0.45
+      ],
+      "points": [
+        [
+          0,
+          150
+        ],
+        [
+          120,
+          132
+        ],
+        [
+          240,
+          96
+        ],
+        [
+          360,
+          52
+        ],
+        [
+          470,
+          18
+        ],
+        [
+          520,
+          0
+        ]
+      ],
+      "items": [
+        {
+          "asset": "plant/dendrosenecio-a",
+          "h": 330,
+          "x": 70
+        },
+        {
+          "asset": "plant/dendrosenecio-c",
+          "h": 150,
+          "x": 230
+        },
+        {
+          "asset": "plant/lobelia-a",
+          "h": 140,
+          "x": 320
+        },
+        {
+          "asset": "rock/boulder-b",
+          "h": 54,
+          "x": 165
+        },
+        {
+          "species": "moor",
+          "h": 40,
+          "x": 390,
+          "n": 3,
+          "spread": 50
+        }
+      ]
+    },
+    {
+      "type": "grass",
+      "count": 22,
+      "h": 24,
+      "material": "tussock"
+    }
   ]
 }

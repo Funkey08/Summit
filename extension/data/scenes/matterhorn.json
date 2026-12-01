@@ -2,17 +2,32 @@
  "note": "The Matterhorn from the north-east shore of the Riffelsee (2,757 m), above the treeline, the classic mirror view: the east face and the Hörnli ridge lit, the north face in shade, snow in the gullies and on the summit; the dark serpentine of the Riffelhorn on the left; the lake with the peak reflected in it; a low rocky lip on the far shore; glacier-polished boulders, cotton grass, sedge and a few yellow alpine flowers on the near shore, a walkers' cairn by the path; the red Gornergrat cog railway crossing the slope on the right; a small banner cloud streaming off the lee side of the summit, cumulus over the far ranges; alpine choughs and a bearded vulture.",
  "mountain": {
   "snow": {
-   "line": 0.25,
+   "line": {
+    "winter": 0.62,
+    "spring": 0.45,
+    "default": 0.3
+   },
    "seed": 41,
-   "streaks": 3,
-   "wander": 13,
-   "streakLength": 1.6
+   "streaks": {
+    "winter": 6,
+    "default": 4
+   },
+   "wander": 12,
+   "streakLength": 1.8
   },
-  "faceProminence": 60,
   "near": {
    "material": "alpine",
    "rock": false
-  }
+  },
+  "shade": 0.42,
+  "faces": [
+   {
+    "x": 720,
+    "side": "auto",
+    "strength": 0.5,
+    "depth": 0.78
+   }
+  ]
  },
  "water": {
   "reflect": true,
@@ -478,14 +493,84 @@
    "species": "turf"
   },
   {
-   "type": "framing",
-   "on": "shore",
+   "type": "foreground",
+   "name": "lip",
    "side": "right",
-   "inset": 60,
-   "scale": 120,
-   "rotation": 0,
-   "drop": 34,
-   "species": "bigstone"
+   "reach": 0.34,
+   "points": [
+    [
+     -60,
+     104
+    ],
+    [
+     0,
+     100
+    ],
+    [
+     50,
+     97
+    ],
+    [
+     110,
+     90
+    ],
+    [
+     170,
+     76
+    ],
+    [
+     230,
+     66
+    ],
+    [
+     290,
+     50
+    ],
+    [
+     350,
+     36
+    ],
+    [
+     420,
+     16
+    ],
+    [
+     500,
+     -14
+    ]
+   ],
+   "ink": "ground1",
+   "mix": [
+    "rock0",
+    0.3
+   ],
+   "items": [
+    {
+     "asset": "rock/boulder-b",
+     "h": 118,
+     "x": 66
+    },
+    {
+     "asset": "rock/boulder-a",
+     "h": 64,
+     "x": 250
+    },
+    {
+     "species": "cotton",
+     "h": 44,
+     "x": 300,
+     "n": 5,
+     "spread": 70
+    },
+    {
+     "species": "turf",
+     "h": 38,
+     "x": 190,
+     "n": 3,
+     "spread": 50
+    }
+   ]
   }
- ]
+ ],
+ "winterGround": "snow"
 }

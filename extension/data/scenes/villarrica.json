@@ -2,9 +2,17 @@
  "note": "Volcán Villarrica from the pier on La Poza, Pucón's sheltered bay on Lake Villarrica: sailing boats and a rowing boat on the bay; the far shore with timber chalets among southern beech (coigüe), Lombardy poplars and a few araucarias; mixed forest on the foothills turning with the seasons (notro red in spring, raulí and roble orange in autumn, bare in winter); the glacier cap of the cone above. Dark volcanic sand at the near shore; a tall araucaria frames the right edge.",
  "mountain": {
   "snow": {
-   "line": 0.31,
+   "line": {
+    "winter": 0.52,
+    "spring": 0.4,
+    "autumn": 0.27,
+    "default": 0.24
+   },
    "seed": 41,
-   "streaks": 6,
+   "streaks": {
+    "winter": 8,
+    "default": 6
+   },
    "streakLength": 1.3,
    "wander": 15
   },
@@ -612,83 +620,53 @@
   {
    "type": "clump",
    "on": "hill1",
-   "x": 110,
-   "n": 12,
-   "spread": 70,
-   "scale": 1.6,
+   "x": 150,
+   "n": 3,
+   "spread": 60,
+   "scale": 2.6,
    "sink": [
-    6,
-    30
+    2,
+    8
    ],
-   "haze": 0.28,
-   "species": "hills2"
-  },
-  {
-   "type": "clump",
-   "on": "hill1",
-   "x": 470,
-   "n": 7,
-   "spread": 45,
-   "scale": 1.5,
-   "sink": [
-    6,
-    26
-   ],
-   "haze": 0.28,
-   "species": "hills2"
+   "haze": 0.26,
+   "species": [
+    [
+     "tree/araucaria",
+     "conifer",
+     1
+    ]
+   ]
   },
   {
    "type": "clump",
    "on": "hill2",
-   "x": 690,
-   "n": 5,
-   "spread": 30,
-   "scale": 1.8,
+   "x": 1430,
+   "n": 2,
+   "spread": 40,
+   "scale": 2.8,
    "sink": [
-    6,
-    22
+    2,
+    8
    ],
    "haze": 0.2,
-   "species": "hills2"
-  },
-  {
-   "type": "clump",
-   "on": "hill2",
-   "x": 1300,
-   "n": 12,
-   "spread": 80,
-   "scale": 1.8,
-   "sink": [
-    6,
-    30
-   ],
-   "haze": 0.2,
-   "species": "hills2"
-  },
-  {
-   "type": "clump",
-   "on": "hill2",
-   "x": 1540,
-   "n": 8,
-   "spread": 50,
-   "scale": 1.8,
-   "sink": [
-    6,
-    26
-   ],
-   "haze": 0.2,
-   "species": "hills2"
+   "species": [
+    [
+     "tree/araucaria",
+     "conifer",
+     1
+    ]
+   ]
   },
   {
    "type": "clump",
    "on": "clearing",
-   "x": 1060,
+   "x": 1040,
    "n": 6,
-   "spread": 110,
+   "spread": 70,
    "scale": 1.4,
    "sink": [
-    4,
-    30
+    2,
+    12
    ],
    "haze": 0.14,
    "species": "poplars"
@@ -833,8 +811,8 @@
    "name": "beach",
    "ink": "mat.cinder",
    "mix": [
-    "ground1",
-    0.18
+    "rock2",
+    0.22
    ],
    "points": [
     [
@@ -880,6 +858,14 @@
    ]
   },
   {
+   "type": "landmark",
+   "on": "beach",
+   "asset": "boat/rowing-a",
+   "x": 880,
+   "scale": 9,
+   "sink": 4
+  },
+  {
    "type": "rocks",
    "on": "beach",
    "species": [
@@ -896,21 +882,29 @@
    ],
    "at": [
     [
-     760,
-     9
+     700,
+     7
     ],
     [
-     905,
+     760,
      11
     ],
     [
+     905,
+     14
+    ],
+    [
      1050,
-     8
+     9
+    ],
+    [
+     1240,
+     18
     ]
    ],
    "sink": [
     2,
-    10
+    40
    ]
   },
   {
@@ -963,6 +957,14 @@
    "species": "beach",
    "scale": 30,
    "drop": 10
+  },
+  {
+   "type": "landmark",
+   "on": "beach",
+   "asset": "boat/rowing-a",
+   "x": 560,
+   "scale": 11,
+   "sink": 22
   }
  ]
 }

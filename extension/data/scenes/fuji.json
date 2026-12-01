@@ -1,14 +1,51 @@
 {
- "note": "Mt. Fuji from the Lake Kawaguchi north shore (Oishi Park), as the assets-v1 board: no evergreens, maples, cherries, ginkgo and zelkova by season; a soft far-shore band with a few standout crowns and the lakeside town; a cloud belt on Fuji's flank at its real altitude, mirrored in the lake; black kites; a grassy near bank with clumps of trees and one big tree framing the right edge of the view.",
- "mountain": {"shade": 0.9, 
+ "note": "Mt. Fuji from the Lake Kawaguchi north shore (Oishi Park), as the assets-v1 board: no evergreens, maples, cherries, ginkgo and zelkova by season; a soft far-shore band with a few standout crowns and the lakeside town; a cloud belt on Fuji's flank at its real altitude, mirrored in the lake; black kites; a grassy near bank with clumps of trees and one big tree framing the right edge of the view. The snow follows the season: down to about 1,800 m in winter, a deep spring cap, the thin late-summer remnant gullies, the first autumn snow. In winter the bank is straw and the trees are bare.",
+ "mountain": {
+  "shade": 0.72,
   "snow": {
-   "line": 0.24,
-   "seed": 41
+   "line": {
+    "winter": 0.44,
+    "spring": 0.3,
+    "autumn": 0.2,
+    "summer": 0.16
+   },
+   "seed": 17,
+   "wander": 7,
+   "streaks": {
+    "winter": 5,
+    "default": 4
+   },
+   "streakLength": 0.8
   },
   "near": {
    "material": "hills",
    "rock": false
-  }
+  },
+  "faces": [
+   {
+    "x": 800,
+    "side": "right",
+    "strength": 0.0,
+    "depth": 0.05
+   },
+   {
+    "x": 800,
+    "side": "right",
+    "strength": 0.0,
+    "depth": 0.05
+   },
+   {
+    "x": 800,
+    "side": "right",
+    "strength": 0.0,
+    "depth": 0.05
+   },
+   {
+    "x": 800,
+    "side": "auto",
+    "strength": 0.7
+   }
+  ]
  },
  "water": {
   "reflect": true,
@@ -109,24 +146,19 @@
    ],
    "winter": [
     [
-     "tree/broadleaf",
+     "tree/bare-deciduous-a",
      "winterBare",
      3
     ],
     [
-     "tree/maple",
+     "tree/bare-deciduous-b",
      "winterBare",
      2
     ],
     [
-     "tree/sakura",
+     "tree/bare-deciduous-c",
      "winterBare",
      1.5
-    ],
-    [
-     "tree/ginkgo",
-     "winterBare",
-     0.6
     ]
    ]
   },
@@ -164,7 +196,12 @@
    ],
    "winter": [
     [
-     "tree/broadleaf",
+     "tree/bare-deciduous-c",
+     "winterBare",
+     1
+    ],
+    [
+     "tree/bare-deciduous-a",
      "winterBare",
      1
     ]
@@ -263,7 +300,7 @@
    "name": "kawaguchiko",
    "from": 120,
    "to": 840,
-   "lights": 0.7,
+   "lights": 1.0,
    "tones": [
     [
      "roof.dark",
@@ -299,8 +336,8 @@
      ],
      "lift": 1.4,
      "tall": 0.1,
-     "windows": 0.55,
-     "lit": 0.85,
+     "windows": 0.85,
+     "lit": 1.0,
      "detail": 0.3,
      "roofs": {
       "flat": 0.5,
@@ -328,8 +365,8 @@
      ],
      "lift": 0,
      "tall": 0.15,
-     "windows": 0.6,
-     "lit": 0.95,
+     "windows": 0.85,
+     "lit": 1.0,
      "detail": 0.4,
      "roofs": {
       "flat": 0.6,
@@ -348,7 +385,7 @@
    "name": "nagahama",
    "from": 1020,
    "to": 1260,
-   "lights": 0.4,
+   "lights": 0.7,
    "tones": [
     [
      "roof.dark",
@@ -380,8 +417,8 @@
      ],
      "lift": 0,
      "tall": 0,
-     "windows": 0.45,
-     "lit": 0.6,
+     "windows": 0.85,
+     "lit": 1.0,
      "detail": 0.3,
      "roofs": {
       "flat": 0.3,
@@ -450,54 +487,75 @@
    "type": "clump",
    "on": "bank",
    "x": 140,
-   "n": 8,
-   "spread": 110,
+   "n": 6,
+   "spread": 120,
    "scale": 19,
-   "species": "shore"
+   "species": "shore",
+   "sink": [
+    2,
+    30
+   ]
   },
   {
    "type": "clump",
    "on": "bank",
    "x": 470,
-   "n": 3,
-   "spread": 60,
-   "scale": 15,
-   "species": "shore"
+   "n": 2,
+   "spread": 50,
+   "scale": 16,
+   "species": "shore",
+   "sink": [
+    4,
+    26
+   ]
   },
   {
    "type": "clump",
    "on": "bank",
-   "x": 620,
+   "x": 660,
+   "n": 1,
+   "spread": 40,
+   "scale": 12,
+   "species": "showy",
+   "sink": [
+    10,
+    14
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "bank",
+   "x": 1170,
+   "n": 4,
+   "spread": 110,
+   "scale": 21,
+   "species": "shore",
+   "sink": [
+    4,
+    44
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "bank",
+   "x": 900,
    "n": 2,
    "spread": 40,
-   "scale": 13,
-   "species": "showy"
-  },
-  {
-   "type": "clump",
-   "on": "bank",
-   "x": 1190,
-   "n": 5,
-   "spread": 80,
-   "scale": 18,
-   "species": "shore"
-  },
-  {
-   "type": "clump",
-   "on": "bank",
-   "x": 940,
-   "n": 1,
-   "spread": 20,
-   "scale": 11,
-   "species": "showy"
+   "scale": 10,
+   "species": "showy",
+   "sink": [
+    16,
+    30
+   ]
   },
   {
    "type": "framing",
    "on": "bank",
    "side": "right",
    "inset": 10,
-   "scale": 34,
-   "species": "shore"
+   "scale": 36,
+   "species": "shore",
+   "companions": 1
   },
   {
    "type": "rocks",
@@ -517,5 +575,6 @@
     ]
    ]
   }
- ]
+ ],
+ "winterGround": "straw"
 }

@@ -12,6 +12,17 @@
   "near": {
    "material": "farm",
    "rock": false
+  },
+  "shade": 0.45,
+  "forest": {
+   "layer": "hero",
+   "from": 0.44,
+   "to": 1.0,
+   "leaf": "pine",
+   "crown": 11,
+   "grow": 0.3,
+   "wander": 30,
+   "haze": 0.38
   }
  },
  "species": {
@@ -41,40 +52,35 @@
   ],
   "shade": [
    [
-    "tree/eucalyptus",
-    "eucalyptus",
+    "tree/pirul",
+    "leafGreen",
     1.4
    ],
    [
-    "tree/broadleaf",
-    "green",
-    1
+    "tree/eucalyptus",
+    "eucalyptus",
+    1.2
    ],
    [
     "tree/broadleaf",
     "deep",
     0.6
-   ],
-   [
-    "tree/pine",
-    "pine",
-    0.4
    ]
   ],
   "lone": [
    [
     "tree/eucalyptus",
     "eucalyptus",
-    1.4
+    0.8
+   ],
+   [
+    "tree/pirul",
+    "leafGreen",
+    2.2
    ],
    [
     "tree/broadleaf",
     "green",
-    1
-   ],
-   [
-    "tree/broadleaf",
-    "deep",
     0.5
    ]
   ],
@@ -120,6 +126,23 @@
     "house/tlachichuca-a",
     null,
     0.6
+   ]
+  ],
+  "edge": [
+   [
+    "plant/maguey-a",
+    "sage",
+    2
+   ],
+   [
+    "plant/maguey-b",
+    "cactus",
+    1.4
+   ],
+   [
+    "plant/nopal",
+    null,
+    1
    ]
   ]
  },
@@ -205,7 +228,7 @@
     1.4,
     13
    ],
-   "ink": "field3",
+   "ink": "field2",
    "edge": [
     [
      -20,
@@ -233,24 +256,27 @@
     ]
    ],
    "mix": [
-    "field0",
-    0.4
+    "mat.tussock",
+    0.35
    ]
   },
   {
-   "type": "fields",
+   "type": "scatter",
    "on": "plain",
-   "rows": 4,
-   "density": 0.7,
-   "inks": [
-    "field0",
-    "field2",
-    "mat.soil.1",
-    "field3"
-   ],
+   "species": "lone",
+   "n": 9,
+   "power": 2.0,
    "t": [
     0.0,
-    0.42
+    0.14
+   ],
+   "haze": 0.3,
+   "avoid": [
+    [
+     900,
+     0.18,
+     200
+    ]
    ]
   },
   {
@@ -273,17 +299,22 @@
    "at": [
     [
      900,
-     0.2,
-     16
+     0.18,
+     18
     ],
     [
-     420,
-     0.34,
-     5
+     400,
+     0.3,
+     7
     ],
     [
      1250,
-     0.46,
+     0.42,
+     6
+    ],
+    [
+     560,
+     0.56,
      4
     ]
    ],
@@ -304,8 +335,8 @@
    "shade": "shade",
    "shadeChance": 0.55,
    "spread": [
-    34,
-    110
+    40,
+    140
    ],
    "gap": 18,
    "tSpread": 0.04
@@ -352,22 +383,32 @@
    "type": "scatter",
    "on": "plain",
    "species": "lone",
-   "n": 10,
+   "n": 8,
    "power": 1.5,
    "t": [
-    0.02,
-    0.72
+    0.05,
+    0.42
    ],
    "haze": 0.25,
    "avoid": [
     [
      900,
-     0.2,
-     200
+     0.18,
+     220
     ],
     [
      1250,
-     0.46,
+     0.42,
+     140
+    ],
+    [
+     560,
+     0.56,
+     120
+    ],
+    [
+     700,
+     0.72,
      120
     ]
    ]
@@ -379,7 +420,7 @@
    "t": 0.62,
    "n": 5,
    "spread": 90,
-   "species": "maguey"
+   "species": "edge"
   },
   {
    "type": "clump",
@@ -388,33 +429,72 @@
    "t": 0.5,
    "n": 4,
    "spread": 70,
-   "species": "maguey"
+   "species": "edge"
   },
   {
-   "type": "clump",
-   "on": "plain",
-   "x": "right-170",
-   "t": 0.9,
-   "n": 3,
-   "spread": 50,
-   "species": "maguey"
-  },
-  {
-   "type": "landmark",
-   "on": "plain",
-   "asset": "plant/maguey-c",
-   "x": "right-120",
-   "t": 0.86,
-   "scale": 16
-  },
-  {
-   "type": "framing",
-   "on": "plain",
+   "type": "foreground",
    "side": "right",
-   "inset": 30,
-   "asset": "plant/maguey-a",
-   "scale": 90,
-   "drop": -12
+   "rise": 120,
+   "reach": 0.34,
+   "ink": "field3",
+   "mix": [
+    "ground2",
+    0.5
+   ],
+   "points": [
+    [
+     0,
+     120
+    ],
+    [
+     90,
+     124
+    ],
+    [
+     180,
+     110
+    ],
+    [
+     270,
+     84
+    ],
+    [
+     350,
+     52
+    ],
+    [
+     420,
+     22
+    ],
+    [
+     470,
+     0
+    ]
+   ],
+   "items": [
+    {
+     "asset": "tree/pirul-b",
+     "h": 300,
+     "x": 50
+    },
+    {
+     "asset": "plant/maguey-c",
+     "h": 150,
+     "x": 230
+    },
+    {
+     "asset": "plant/nopal-b",
+     "h": 84,
+     "x": 330
+    },
+    {
+     "species": "edge",
+     "h": 40,
+     "x": 400,
+     "n": 2,
+     "spread": 40
+    }
+   ]
   }
  ]
 }

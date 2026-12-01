@@ -1,12 +1,27 @@
 {
- "note": "Sigiriya (Lion Rock) from the western entrance to the royal gardens: the sheer granite monolith with its dark streaks rising over the forest of the boulder gardens; in front, the straight path of the water gardens between long brick-edged pools, lawns, frangipani, mango and banyan shade trees, palms by the moat. Swifts circle the rock and a serpent eagle soars over it.",
+ "note": "Sigiriya (Lion Rock) from the western entrance to the royal gardens: the granite monolith, bare and streaked above a skirt of dry-zone forest over the boulder gardens; in front the axial path of the water gardens runs between long brick-edged pools and lawns toward the rock, with frangipani, mango and palms, a big banyan by the entrance framing the right edge and a mango on the left. Swifts circle the rock and a crested serpent eagle soars over it. Clouds are small fair-weather cumulus at their real height (a few hundred metres above the plain).",
  "mountain": {
   "material": "soil",
-  "materialHaze": 0.1,
+  "materialHaze": 0.12,
   "snow": {
    "line": 0
   },
-  "faceProminence": 40,
+  "faces": [
+   {
+    "x": 800,
+    "side": "auto",
+    "strength": 0.42
+   }
+  ],
+  "forest": {
+   "from": 0.34,
+   "to": 1.0,
+   "leaf": "leafDark",
+   "crown": 17,
+   "grow": 0.12,
+   "wander": 28,
+   "haze": 0.12
+  },
   "near": {
    "material": "hills",
    "rock": false
@@ -70,6 +85,13 @@
    [
     "tree/banyan",
     "leafDark",
+    1
+   ]
+  ],
+  "mango": [
+   [
+    "tree/mango-a",
+    "mango",
     1
    ]
   ]
@@ -159,11 +181,11 @@
     ],
     [
      300,
-     728
+     729
     ],
     [
      600,
-     730
+     731
     ],
     [
      900,
@@ -171,11 +193,63 @@
     ],
     [
      1200,
-     727
+     726
     ],
     [
      1620,
-     726
+     724
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "brickL",
+   "stage": "mid",
+   "ink": "mat.roofRust",
+   "mix": [
+    "ground2",
+    0.2
+   ],
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     322,
+     960
+    ],
+    [
+     325.2,
+     797
+    ],
+    [
+     330,
+     749
+    ],
+    [
+     336,
+     747
+    ],
+    [
+     736,
+     747
+    ],
+    [
+     742,
+     749
+    ],
+    [
+     746.8,
+     797
+    ],
+    [
+     750,
+     960
+    ],
+    [
+     1620,
+     960
     ]
    ]
   },
@@ -190,43 +264,87 @@
      960
     ],
     [
-     430,
+     322,
      960
     ],
     [
-     436,
-     900
-    ],
-    [
-     442,
+     325.2,
      800
     ],
     [
-     450,
-     779
+     330,
+     752
     ],
     [
-     560,
-     776
+     336,
+     750
     ],
     [
-     680,
-     776
+     736,
+     750
     ],
     [
-     702,
-     779
+     742,
+     752
     ],
     [
-     706,
+     746.8,
      800
     ],
     [
-     712,
-     900
+     750,
+     960
     ],
     [
-     718,
+     1620,
+     960
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "brickR",
+   "stage": "mid",
+   "ink": "mat.roofRust",
+   "mix": [
+    "ground2",
+    0.2
+   ],
+   "points": [
+    [
+     -20,
+     960
+    ],
+    [
+     864,
+     960
+    ],
+    [
+     867.2,
+     797
+    ],
+    [
+     872,
+     749
+    ],
+    [
+     878,
+     747
+    ],
+    [
+     1294,
+     747
+    ],
+    [
+     1300,
+     749
+    ],
+    [
+     1304.8,
+     797
+    ],
+    [
+     1308,
      960
     ],
     [
@@ -246,43 +364,35 @@
      960
     ],
     [
-     896,
+     864,
      960
     ],
     [
-     902,
-     900
-    ],
-    [
-     908,
+     867.2,
      800
     ],
     [
-     914,
-     779
+     872,
+     752
     ],
     [
-     940,
-     776
+     878,
+     750
     ],
     [
-     1080,
-     776
+     1294,
+     750
     ],
     [
-     1190,
-     779
+     1300,
+     752
     ],
     [
-     1200,
+     1304.8,
      800
     ],
     [
-     1214,
-     900
-    ],
-    [
-     1222,
+     1308,
      960
     ],
     [
@@ -304,23 +414,23 @@
    "points": [
     [
      -20,
-     790
+     796
     ],
     [
      400,
-     792
+     799
     ],
     [
      800,
-     794
+     801
     ],
     [
      1200,
-     792
+     798
     ],
     [
      1620,
-     790
+     795
     ]
    ]
   },
@@ -337,93 +447,85 @@
    "points": [
     [
      -20,
+     990
+    ],
+    [
+     700,
+     990
+    ],
+    [
+     728,
      912
     ],
     [
-     748.0,
-     912.0
+     760,
+     860
     ],
     [
-     756.5,
-     882.0
+     776,
+     800
     ],
     [
-     765.0,
-     852.0
+     790,
+     748
     ],
     [
-     773.5,
-     822.0
+     798,
+     733
     ],
     [
-     782.0,
-     792.0
+     804,
+     731
     ],
     [
-     790.5,
-     762.0
+     812,
+     733
     ],
     [
-     799.0,
-     732.0
+     820,
+     748
     ],
     [
-     807,
-     729
+     834,
+     800
     ],
     [
-     815.0,
-     732.0
+     850,
+     860
     ],
     [
-     823.5,
-     762.0
+     882,
+     912
     ],
     [
-     832.0,
-     792.0
-    ],
-    [
-     840.5,
-     822.0
-    ],
-    [
-     849.0,
-     852.0
-    ],
-    [
-     857.5,
-     882.0
-    ],
-    [
-     866.0,
-     912.0
+     910,
+     990
     ],
     [
      1620,
-     912
+     990
     ]
    ]
   },
   {
    "type": "clump",
    "on": "lawn",
-   "x": 1150,
-   "n": 4,
-   "spread": 70,
+   "x": 1120,
+   "n": 5,
+   "spread": 90,
    "scale": 6.5,
    "sink": [
     1,
-    12
+    14
    ],
    "species": "shade"
   },
   {
    "type": "clump",
    "on": "lawn",
-   "x": 1400,
+   "x": 1420,
    "n": 3,
-   "spread": 40,
+   "spread": 50,
    "scale": 6,
    "sink": [
     1,
@@ -434,7 +536,7 @@
   {
    "type": "clump",
    "on": "lawn",
-   "x": 620,
+   "x": 600,
    "n": 2,
    "spread": 50,
    "scale": 6,
@@ -446,21 +548,34 @@
   },
   {
    "type": "clump",
-   "on": "terrace",
-   "x": 1330,
+   "on": "lawn",
+   "x": 960,
    "n": 2,
    "spread": 30,
-   "scale": 13,
+   "scale": 6,
    "sink": [
-    4,
-    14
+    2,
+    10
    ],
    "species": "frangipani"
   },
   {
    "type": "clump",
    "on": "terrace",
-   "x": 1000,
+   "x": 1340,
+   "n": 2,
+   "spread": 40,
+   "scale": 13,
+   "sink": [
+    4,
+    16
+   ],
+   "species": "frangipani"
+  },
+  {
+   "type": "clump",
+   "on": "terrace",
+   "x": 980,
    "n": 1,
    "spread": 10,
    "scale": 12,
@@ -471,38 +586,104 @@
    "species": "frangipani"
   },
   {
-   "type": "framing",
-   "on": "terrace",
-   "side": "right",
-   "inset": 40,
-   "scale": 13,
-   "species": "banyan"
-  },
-  {
    "type": "clump",
    "on": "terrace",
-   "x": 620,
-   "n": 2,
-   "spread": 40,
-   "scale": 9,
+   "x": 420,
+   "n": 3,
+   "spread": 60,
+   "scale": 7,
    "sink": [
     2,
-    8
+    12
    ],
    "species": "palms"
   },
   {
-   "type": "clump",
-   "on": "lawn",
-   "x": 1000,
-   "n": 2,
-   "spread": 30,
-   "scale": 6,
-   "sink": [
-    2,
-    10
+   "type": "foreground",
+   "side": "right",
+   "rise": 70,
+   "reach": 0.34,
+   "ink": "mat.grass",
+   "mix": [
+    "ground2",
+    0.35
    ],
-   "species": "frangipani"
+   "points": [
+    [
+     0,
+     72
+    ],
+    [
+     120,
+     66
+    ],
+    [
+     260,
+     44
+    ],
+    [
+     380,
+     16
+    ],
+    [
+     460,
+     0
+    ]
+   ],
+   "items": [
+    {
+     "species": "banyan",
+     "h": 330,
+     "x": 70
+    },
+    {
+     "species": "frangipani",
+     "h": 120,
+     "x": 250
+    },
+    {
+     "asset": "shrub/shrub-c",
+     "h": 34,
+     "x": 330
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "fgL",
+   "side": "left",
+   "rise": 60,
+   "reach": 0.2,
+   "ink": "mat.grass",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "points": [
+    [
+     0,
+     60
+    ],
+    [
+     120,
+     50
+    ],
+    [
+     220,
+     20
+    ],
+    [
+     290,
+     0
+    ]
+   ],
+   "items": [
+    {
+     "species": "mango",
+     "h": 260,
+     "x": 40
+    }
+   ]
   }
  ]
 }

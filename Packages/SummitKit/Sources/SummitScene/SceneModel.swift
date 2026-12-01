@@ -402,7 +402,12 @@ public struct Surface: Sendable {
     public func topAt(_ x: Double) -> Double {
         let f = max(0, min(Double(top.count - 1) - 0.001, (x - Self.x0) / Self.step))
         let i = Int(f)
-        return top[i] + (top[i + 1] - top[i]) * (f - Double(i))
+        // samples outside the surface hold an "absent" sentinel (>= 999): at the edge of a short
+        // surface, use the defined neighbour instead of blending towards the sentinel
+        let a = top[i], b = top[i + 1]
+        if a >= 999, b < 999 { return b }
+        if b >= 999, a < 999 { return a }
+        return a + (b - a) * (f - Double(i))
     }
 
     /// True when `p` lies on or inside this surface (within `tolerance` above the top edge).

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-42 -15 84 17" data-kind="rock.snow" data-height-m="0.7" data-lighting="left" data-ref="Sastrugi, wind-carved snow ridges on the glaciers of the Sentinel Range">
+  <path class="snow base" d="M -40.0,1.5 L -34.0,-1.5 L -23.9,-3.5 L -12.2,-6.5 L -2.3,-9.5 L 8.3,-12.5 L 14.8,-13.4 L 17.7,-12.0 L 16.9,-9.6 L 19.7,-8.2 L 25.9,-4.2 L 33.7,-1.4 L 39.8,1.5 Z"/>
+  <path class="snow shade" d="M 14.8,-30.0 L 60.0,-30.0 L 60.0,2.0 L 20.9,2.0 L 16.9,-9.6 L 17.7,-12.0 L 14.8,-13.4 Z M 15.3,-12.4 L 18.1,-11.2 L 15.4,-8.1 L 8.8,-8.4 Z"/>
+  <path class="snow lit" d="M -23.9,-3.5 L -12.2,-6.5 L -2.3,-9.5 L 8.3,-12.5 L 7.3,-10.0 L -12.2,-4.5 L -23.9,-2.5 Z"/>
+</svg>

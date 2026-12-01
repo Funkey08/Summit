@@ -2,17 +2,47 @@
  "note": "Mont Blanc from the terrace of the Refuge du Lac Blanc (2,352 m) on the Aiguilles Rouges, looking south across the Chamonix valley, which lies hidden far below: the glaciated massif from the Aiguilles de Chamonix's dark granite needles on the left to Mont Blanc's white dome and the Goûter ridge on the right, glacier tongues reaching down toward the valley; the gneiss slopes of the Aiguilles Rouges rising on the right; morning mist in the valley, an afternoon heap building beside the dome; in front, the rocky terrace with gneiss boulders, alpine grass, alpenrose in bloom in July, and choughs and a golden eagle.",
  "mountain": {
   "snow": {
-   "line": 0.22,
+   "line": {
+    "winter": 0.7,
+    "spring": 0.46,
+    "default": 0.3
+   },
    "seed": 19,
-   "streaks": 7,
-   "wander": 34,
-   "streakLength": 2.2
+   "streaks": 3,
+   "wander": 40,
+   "streakLength": 1.5
   },
-  "faceProminence": 30,
-  "facets": false,
+  "facets": true,
   "near": {
    "material": "meadow",
    "rock": false
+  },
+  "shade": 0.38,
+  "faces": [
+   {
+    "x": 700,
+    "side": "auto",
+    "strength": 0.36,
+    "depth": 0.42
+   }
+  ],
+  "forest": {
+   "from": 0.72,
+   "to": 1.0,
+   "leaf": {
+    "spring": "conifer",
+    "summer": "conifer",
+    "autumn": "larchGold",
+    "winter": "conifer"
+   },
+   "crown": 9,
+   "grow": 0.4,
+   "wander": 10,
+   "haze": 0.28,
+   "x": [
+    -20,
+    1100
+   ]
   }
  },
  "species": {
@@ -69,49 +99,44 @@
   "heath": {
    "spring": [
     [
-     "shrub/heather",
-     "heather",
+     "shrub/alpenrose",
+     "leafDark",
      2
     ],
     [
-     "shrub/heather",
-     "dryGreen",
+     "plant/tussock-b",
+     "snowGrass",
      1
     ]
    ],
    "summer": [
     [
-     "shrub/heather",
-     "heather",
-     2
+     "shrub/alpenrose",
+     "leafDark",
+     3
     ],
     [
-     "shrub/heather",
-     "moss",
+     "plant/tussock-b",
+     "snowGrass",
      1
     ]
    ],
    "autumn": [
     [
-     "shrub/heather",
-     "mapleRed",
+     "plant/tussock-b",
+     "tussockGold",
      2
     ],
     [
-     "shrub/heather",
-     "mapleOrange",
-     1
+     "plant/tussock-d",
+     "tussockRed",
+     1.5
     ]
    ],
    "winter": [
     [
-     "shrub/heather",
-     "tussockRed",
-     1
-    ],
-    [
-     "shrub/heather",
-     "moss",
+     "plant/tussock-b",
+     "winterBare",
      1
     ]
    ]
@@ -193,12 +218,64 @@
      1
     ]
    ]
-  }
+  },
+  "alpenrose": {
+   "spring": [
+    [
+     "shrub/alpenrose",
+     "leafDark",
+     2
+    ],
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "shrub/alpenrose",
+     "leafDark",
+     3
+    ],
+    [
+     "plant/tussock-b",
+     "snowGrass",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "plant/tussock-b",
+     "tussockGold",
+     2
+    ],
+    [
+     "plant/tussock-d",
+     "tussockRed",
+     1.5
+    ]
+   ],
+   "winter": [
+    [
+     "plant/tussock-b",
+     "winterBare",
+     1
+    ]
+   ]
+  },
+  "arolla": [
+   [
+    "tree/stone-pine",
+    "conifer",
+    1
+   ]
+  ]
  },
  "clouds": [
   {
    "asset": "cloud/fog-b",
-   "alt": 1950,
+   "alt": 1700,
    "f": 1.25,
    "x": 640,
    "front": true,
@@ -257,33 +334,6 @@
     "amp": 26,
     "material": "moraine"
    }
-  },
-  {
-   "type": "farBand",
-   "name": "valleyforest",
-   "along": "y",
-   "y": 710,
-   "from": -20,
-   "to": 1062,
-   "height": 10,
-   "amp": 9,
-   "jitter": 9,
-   "step": 16,
-   "leaf": {
-    "summer": "conifer",
-    "autumn": "conifer",
-    "winter": "coniferWinter"
-   },
-   "tone": 0,
-   "haze": 0.3,
-   "species": "valleyforest",
-   "crowns": 12,
-   "scale": [
-    1.3,
-    1.9
-   ],
-   "crownHaze": 0.36,
-   "sink": 9
   },
   {
    "type": "bank",
@@ -514,7 +564,7 @@
    "type": "landmark",
    "asset": "animal/ibex-a",
    "on": "terrace",
-   "x": 1060,
+   "x": 900,
    "scale": 40,
    "sink": 4
   },
@@ -527,13 +577,43 @@
    "sink": 14
   },
   {
-   "type": "framing",
-   "on": "terrace",
+   "type": "foreground",
+   "name": "terraceEdge",
    "side": "right",
-   "inset": 40,
-   "species": "bigstone",
-   "scale": 110,
-   "drop": 30
+   "rise": 110,
+   "reach": 0.36,
+   "ink": "ground2",
+   "mix": [
+    "rock0",
+    0.3
+   ],
+   "items": [
+    {
+     "species": "arolla",
+     "h": 300,
+     "x": 36
+    },
+    {
+     "asset": "rock/granite-pile-a",
+     "h": 96,
+     "x": 190
+    },
+    {
+     "species": "alpenrose",
+     "h": 58,
+     "x": 300,
+     "n": 2,
+     "spread": 110
+    },
+    {
+     "species": "grass",
+     "h": 40,
+     "x": 120,
+     "n": 3,
+     "spread": 60
+    }
+   ]
   }
- ]
+ ],
+ "winterGround": "snow"
 }

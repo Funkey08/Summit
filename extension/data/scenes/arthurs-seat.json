@@ -1,16 +1,28 @@
 {
  "note": "Arthur's Seat from Regent Road on the south flank of Calton Hill, over the trees below the road: the grass of Holyrood Park rising to the rocky Lion's Head summit, Salisbury Crags' cliff band on the right and Whinny Hill on the left; below, the sandstone and slate roofs of Calton Road and the Canongate peeping over a wooded slope of sycamore, beech and ash (gold and rust in September, when the climb is set); the stone parapet of Regent Road in front, a sycamore framing the right edge; fair-weather cumulus far off over the Firth, herring gulls and jackdaws, a kestrel over the crags.",
  "mountain": {
-  "material": "meadow",
+  "material": {
+   "autumn": "moor",
+   "winter": "moor",
+   "default": "meadow"
+  },
   "materialHaze": 0.08,
   "snow": {
    "line": 0
   },
-  "faceProminence": 60,
   "near": {
    "material": "leaf",
    "rock": false
-  }
+  },
+  "shade": 0.3,
+  "faces": [
+   {
+    "x": 760,
+    "side": "auto",
+    "strength": 0.32,
+    "depth": 0.32
+   }
+  ]
  },
  "species": {
   "wood": {
@@ -202,6 +214,178 @@
   },
   {
    "type": "bank",
+   "name": "crags",
+   "stage": "mid",
+   "ink": "rock1",
+   "mix": [
+    "mat.soil",
+    0.45
+   ],
+   "points": [
+    [
+     -20,
+     900
+    ],
+    [
+     700,
+     880
+    ],
+    [
+     820,
+     790
+    ],
+    [
+     900,
+     680
+    ],
+    [
+     960,
+     594
+    ],
+    [
+     1000,
+     540
+    ],
+    [
+     1030,
+     508
+    ],
+    [
+     1060,
+     480
+    ],
+    [
+     1100,
+     458
+    ],
+    [
+     1150,
+     446
+    ],
+    [
+     1200,
+     440
+    ],
+    [
+     1240,
+     437
+    ],
+    [
+     1280,
+     430
+    ],
+    [
+     1330,
+     428
+    ],
+    [
+     1380,
+     431
+    ],
+    [
+     1430,
+     437
+    ],
+    [
+     1480,
+     445
+    ],
+    [
+     1540,
+     453
+    ],
+    [
+     1620,
+     466
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "talus",
+   "stage": "mid",
+   "ink": {
+    "autumn": "mat.moor",
+    "winter": "mat.moor",
+    "default": "mat.meadow"
+   },
+   "points": [
+    [
+     -20,
+     902
+    ],
+    [
+     700,
+     882
+    ],
+    [
+     820,
+     792
+    ],
+    [
+     900,
+     683
+    ],
+    [
+     960,
+     597
+    ],
+    [
+     1000,
+     546
+    ],
+    [
+     1030,
+     524
+    ],
+    [
+     1060,
+     510
+    ],
+    [
+     1100,
+     500
+    ],
+    [
+     1150,
+     496
+    ],
+    [
+     1200,
+     492
+    ],
+    [
+     1260,
+     489
+    ],
+    [
+     1320,
+     487
+    ],
+    [
+     1380,
+     489
+    ],
+    [
+     1440,
+     493
+    ],
+    [
+     1500,
+     499
+    ],
+    [
+     1560,
+     507
+    ],
+    [
+     1620,
+     515
+    ]
+   ]
+  },
+  {
+   "type": "bank",
    "name": "town",
    "stage": "mid",
    "ink": "mat.leaf",
@@ -321,36 +505,54 @@
   {
    "type": "clump",
    "on": "slope",
-   "x": 1000,
-   "n": 11,
-   "spread": 150,
-   "scale": 11,
+   "x": 1130,
+   "n": 5,
+   "spread": 90,
+   "scale": 17,
    "sink": [
-    14,
-    56
+    40,
+    96
    ],
    "species": "wood"
   },
   {
    "type": "clump",
    "on": "slope",
-   "x": 640,
-   "n": 6,
-   "spread": 80,
-   "scale": 10.5,
+   "x": 800,
+   "n": 2,
+   "spread": 40,
+   "scale": 13,
    "sink": [
-    14,
-    56
+    50,
+    80
    ],
    "species": "wood"
   },
   {
-   "type": "framing",
+   "type": "clump",
    "on": "slope",
-   "side": "right",
-   "inset": 30,
-   "species": "sycamore",
-   "scale": 26
+   "x": 520,
+   "n": 7,
+   "spread": 130,
+   "scale": 15,
+   "sink": [
+    36,
+    100
+   ],
+   "species": "wood"
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 960,
+   "n": 1,
+   "spread": 20,
+   "scale": 11,
+   "sink": [
+    60,
+    70
+   ],
+   "species": "wood"
   },
   {
    "type": "bank",
@@ -378,6 +580,31 @@
      884
     ]
    ]
+  },
+  {
+   "type": "foreground",
+   "name": "regentroad",
+   "side": "right",
+   "rise": 70,
+   "reach": 0.3,
+   "ink": "leaf.leafDark.2",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "items": [
+    {
+     "species": "sycamore",
+     "h": 340,
+     "x": 70
+    },
+    {
+     "species": "wood",
+     "h": 200,
+     "x": 230
+    }
+   ]
   }
- ]
+ ],
+ "winterGround": "frost"
 }

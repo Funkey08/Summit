@@ -2,17 +2,31 @@
  "note": "Ben Nevis from the Road to the Isles at Annat, the west end of Corpach, across the head of Loch Linnhe: the Ben's great grey hulk with the moorland shoulder of Meall an t-Suidhe in front of it, a cloud clinging to its flank as it nearly always does; on the far shore a dark band of birch, alder and garden trees with the white harled, slate-roofed houses of Caol on the left and Inverlochy and Fort William along the water on the right; a yacht and a small boat on the calm loch with the Ben mirrored in it; in front, the shingle shore and the grass verge with a birch framing the right edge, gorse and thrift; herring gulls and a flight of oystercatchers.",
  "mountain": {
   "snow": {
-   "line": 0.1,
+   "line": {
+    "winter": 0.42,
+    "spring": 0.2,
+    "autumn": 0.06,
+    "summer": 0.0
+   },
    "seed": 41,
    "streaks": 3,
-   "wander": 10,
-   "streakLength": 1.2
+   "wander": 16,
+   "streakLength": 1.0
   },
-  "faceProminence": 40,
   "near": {
    "material": "moor",
-   "rock": false
-  }
+   "rock": false,
+   "shade": 0.3
+  },
+  "shade": 0.36,
+  "faces": [
+   {
+    "x": 720,
+    "side": "auto",
+    "strength": 0.42,
+    "depth": 0.55
+   }
+  ]
  },
  "water": {
   "reflect": true,
@@ -158,11 +172,6 @@
      "shrub/gorse",
      "gorse",
      0.8
-    ],
-    [
-     "shrub/heather",
-     "heather",
-     0.8
     ]
    ],
    "autumn": [
@@ -170,11 +179,6 @@
      "plant/tussock-c",
      "tussockGold",
      2
-    ],
-    [
-     "shrub/heather",
-     "heather",
-     1.5
     ],
     [
      "shrub/gorse",
@@ -696,21 +700,52 @@
    "species": "verge"
   },
   {
-   "type": "framing",
-   "on": "verge",
-   "side": "left",
-   "inset": 20,
-   "species": "birch",
-   "scale": 36,
-   "companions": 1
-  },
-  {
    "type": "landmark",
    "asset": "boat/rowing-a",
    "on": "shingle",
    "x": 1170,
    "scale": 22,
    "sink": 6
+  },
+  {
+   "type": "framing",
+   "on": "verge",
+   "side": "left",
+   "inset": 20,
+   "species": "birch",
+   "scale": 30
+  },
+  {
+   "type": "foreground",
+   "name": "roadside",
+   "side": "right",
+   "rise": 86,
+   "reach": 0.32,
+   "ink": "ground1",
+   "mix": [
+    "ground2",
+    0.3
+   ],
+   "items": [
+    {
+     "species": "birch",
+     "h": 330,
+     "x": 50
+    },
+    {
+     "species": "birch",
+     "h": 190,
+     "x": 150
+    },
+    {
+     "species": "verge",
+     "h": 54,
+     "x": 250,
+     "n": 4,
+     "spread": 70
+    }
+   ]
   }
- ]
+ ],
+ "winterGround": "frost"
 }

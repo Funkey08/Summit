@@ -1,5 +1,5 @@
 {
- "note": "Everest from Kala Patthar (5,644 m), looking east up the Khumbu. Everest's dark summit pyramid with its snowy crown stands behind the Lhotse-Nuptse wall; Nuptse's white, fluted face fills the right with grey rock below; Changtse and the Lho La ridge on the left. A sea of cloud fills the Khumbu valley below the viewpoint, an afternoon heap gathers on Nuptse's flank. In front: Kala Patthar's rocky crest of grey-brown boulders, the summit cairn on its high point with three strings of lungta (to a bamboo pole and beyond the frame), a lammergeier and alpine choughs riding the updraft.",
+ "note": "Everest from Kala Patthar (5,644 m), looking east up the Khumbu. Everest's dark summit pyramid with its snowy crown stands behind the Lhotse-Nuptse wall; Nuptse's fluted face fills the frame with grey rock bands showing through its snow; Changtse and the Lho La ridge on the left. A sea of cloud lies in the Khumbu valley below the viewpoint, an afternoon heap gathers high on the left. In front: Kala Patthar's rocky top of grey-brown boulders, the summit cairn on its high point wrapped in lungta, three strings of flags running from it in big diagonals (to a bamboo pole on the lower crest, up and away to the right, down off the crest), a lammergeier and alpine choughs riding the updraft.",
  "mountain": {
   "snow": {
    "line": 0.15,
@@ -7,50 +7,46 @@
    "streaks": 3,
    "wander": 8
   },
-  "faceProminence": 60,
+  "faces": [
+   {
+    "x": 760,
+    "side": "auto",
+    "strength": 0.5,
+    "depth": 0.7
+   }
+  ],
+  "shade": 0.45,
   "near": {
    "rock": true,
-   "snow": 0.52,
-   "streaks": 2
+   "snow": 0.33,
+   "streaks": 5,
+   "shade": 0.34,
+   "faceDepth": 430
   }
  },
  "clouds": [
   {
    "asset": "cloud/cumulus-a",
-   "alt": 6600,
+   "alt": 6900,
    "f": 2.2,
-   "x": 150,
-   "day": true
-  },
-  {
-   "asset": "cloud/cumulus-b",
-   "alt": 6350,
-   "f": 1.15,
-   "x": 1060,
-   "front": true,
-   "day": true
+   "x": 130,
+   "day": true,
+   "scale": 0.8
   },
   {
    "asset": "cloud/stratus-b",
-   "alt": 5130,
+   "alt": 5300,
    "f": 1.0,
-   "x": 690,
+   "x": 760,
    "front": true,
-   "night": true
-  },
-  {
-   "asset": "cloud/cumulus-b",
-   "alt": 5180,
-   "f": 1.1,
-   "x": 980,
-   "front": true,
-   "scale": 1.2
+   "night": true,
+   "scale": 0.75
   },
   {
    "asset": "cloud/stratus-a",
-   "alt": 5080,
-   "f": 1.3,
-   "x": 1380,
+   "alt": 5050,
+   "f": 1.25,
+   "x": 230,
    "flip": true,
    "front": true,
    "scale": 0.8
@@ -59,30 +55,30 @@
  "birds": [
   {
    "kind": "soar",
-   "cx": 420,
-   "cy": 400,
-   "R": 150,
+   "cx": 980,
+   "cy": 360,
+   "R": 140,
    "om": 0.09,
    "a0": 0.3,
-   "w": 34
+   "w": 32
   },
   {
    "kind": "soar",
-   "cx": 1040,
-   "cy": 640,
-   "R": 70,
+   "cx": 1060,
+   "cy": 600,
+   "R": 60,
    "om": 0.3,
    "a0": 1.7,
-   "w": 15
+   "w": 14
   },
   {
    "kind": "soar",
-   "cx": 1000,
-   "cy": 610,
-   "R": 50,
+   "cx": 900,
+   "cy": 640,
+   "R": 46,
    "om": -0.36,
    "a0": 4,
-   "w": 14
+   "w": 13
   }
  ],
  "elements": [
@@ -92,75 +88,57 @@
    "ink": "M.rock.2",
    "mix": [
     "ground2",
-    0.5
+    0.45
    ],
    "points": [
     [
      -20,
-     840
+     836
     ],
     [
-     200,
-     846
+     180,
+     842
     ],
     [
-     500,
-     840
+     400,
+     836
     ],
     [
-     780,
-     822
+     560,
+     826
     ],
     [
-     1000,
-     794
+     700,
+     812
     ],
     [
-     1180,
-     756
+     820,
+     806
     ],
     [
-     1270,
-     740
+     930,
+     812
     ],
     [
-     1340,
-     744
+     1040,
+     806
+    ],
+    [
+     1150,
+     790
+    ],
+    [
+     1300,
+     772
     ],
     [
      1460,
-     762
+     770
     ],
     [
      1620,
-     792
+     782
     ]
-   ]
-  },
-  {
-   "type": "rocks",
-   "on": "crest",
-   "seed": 5,
-   "species": [
-    [
-     "rock/granite-pile",
-     null,
-     1
-    ]
-   ],
-   "at": [
-    [
-     1365,
-     9
-    ],
-    [
-     1180,
-     7
-    ]
-   ],
-   "sink": [
-    6,
-    14
    ]
   },
   {
@@ -176,114 +154,202 @@
     [
      "rock/scree",
      null,
-     1
+     2
+    ],
+    [
+     "rock/granite-pile",
+     null,
+     0.6
     ]
    ],
    "at": [
     [
-     640,
-     10
-    ],
-    [
-     760,
-     13
-    ],
-    [
-     835,
+     610,
      9
     ],
     [
-     880,
-     18
-    ],
-    [
-     960,
-     11
-    ],
-    [
-     1060,
-     21
-    ],
-    [
-     1150,
-     14
-    ],
-    [
-     1215,
-     26
-    ],
-    [
-     1380,
-     30
-    ],
-    [
-     1430,
-     16
-    ],
-    [
-     1520,
-     24
-    ],
-    [
-     420,
+     700,
      15
     ],
     [
-     1000,
+     748,
+     7
+    ],
+    [
+     870,
+     22
+    ],
+    [
+     905,
      8
+    ],
+    [
+     990,
+     12
+    ],
+    [
+     1075,
+     26
+    ],
+    [
+     1110,
+     9
+    ],
+    [
+     460,
+     12
+    ],
+    [
+     380,
+     7
     ]
    ],
    "sink": [
-    10,
-    80
+    6,
+    60
    ]
   },
   {
    "type": "cairn",
-   "name": "cairn",
+   "name": "cairn2",
    "on": "crest",
-   "x": 1290,
-   "sink": 46
+   "x": 640,
+   "size": 0.42,
+   "sink": 8
   },
   {
    "type": "pole",
    "name": "pole",
    "on": "crest",
-   "x": 540,
-   "scale": 42,
-   "rotation": -4
+   "x": 880,
+   "scale": 40,
+   "rotation": -5,
+   "sink": 10
+  },
+  {
+   "type": "foreground",
+   "side": "right",
+   "rise": 150,
+   "reach": 0.4,
+   "ink": "M.rock.2",
+   "mix": [
+    "ground2",
+    0.3
+   ],
+   "points": [
+    [
+     -60,
+     200
+    ],
+    [
+     0,
+     196
+    ],
+    [
+     70,
+     184
+    ],
+    [
+     150,
+     176
+    ],
+    [
+     230,
+     150
+    ],
+    [
+     300,
+     118
+    ],
+    [
+     370,
+     90
+    ],
+    [
+     450,
+     62
+    ],
+    [
+     530,
+     36
+    ],
+    [
+     600,
+     14
+    ],
+    [
+     680,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/granite-pile-a",
+     "h": 190,
+     "x": 30,
+     "lean": 2
+    },
+    {
+     "kind": "cairn",
+     "x": 215,
+     "size": 1.25,
+     "name": "cairn",
+     "sink": 18
+    },
+    {
+     "asset": "rock/granite-pile-b",
+     "h": 80,
+     "x": 330
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 46,
+     "x": 430
+    },
+    {
+     "asset": "rock/scree-a",
+     "h": 26,
+     "x": 505
+    }
+   ]
   },
   {
    "type": "flagStrings",
    "strings": [
     {
      "from": "cairn",
-     "to": [
-      1660,
-      560
-     ],
-     "sag": 60
-    },
-    {
-     "from": "cairn",
-     "fromOffset": [
-      -4,
-      2
-     ],
      "to": "pole",
-     "sag": 70
+     "sag": 60,
+     "size": 105,
+     "spacing": 40
     },
     {
      "from": "cairn",
      "fromOffset": [
-      3,
+      2,
+      3
+     ],
+     "to": [
+      1680,
+      430
+     ],
+     "sag": 50,
+     "size": 110,
+     "spacing": 42
+    },
+    {
+     "from": "cairn",
+     "fromOffset": [
+      -3,
       4
      ],
      "to": [
-      1540,
+      1060,
       960
      ],
-     "sag": 40
+     "sag": 26,
+     "size": 115,
+     "spacing": 40
     }
    ]
   }

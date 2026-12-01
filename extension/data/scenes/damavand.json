@@ -1,44 +1,904 @@
 {
-  "note": "Damavand from the south shore of the Lar reservoir (2488 m) in Lar National Park, late July: the lone volcanic cone with the last snow streaking its upper gullies above a cloud belt that builds on its flank in the afternoon, the bare golden summer steppe of the valley sides, the turquoise lake mirroring the cone, a thin grassy far shore. In front, a stony, grassy shore with Astragalus thorn cushions, grass tussocks and late poppies, a black goat-hair tent of the summer herders on the right, boulders. Lammergeier and red-billed choughs.",
-  "mountain": {
-    "snow": {"line": 0.14, "seed": 7, "streaks": 3, "wander": 10, "streakLength": 2.0},
-    "faceProminence": 60,
-    "near": {"material": "dry", "rock": false}
+ "note": "Damavand from the south shore of the Lar reservoir (2,488 m) in Lar National Park: the lone volcanic cone, white to its foot in spring, snow left only in its upper gullies by late summer, freshly whitened in autumn; a stratus belt builds on its flank in the afternoon. The bare steppe of the valley sides (green in spring, gold in summer, rust in autumn, snow in winter), the lake mirroring the cone, a thin grassy far shore with herders' black goat-hair tents and their cattle and horses grazing in summer. In front: a stony shore with Astragalus thorn cushions, bunchgrass, spring poppies and dark andesite boulders on a low rise. Lammergeier and red-billed choughs.",
+ "mountain": {
+  "snow": {
+   "line": {
+    "winter": 0.72,
+    "spring": 0.5,
+    "autumn": 0.26,
+    "default": 0.17
+   },
+   "seed": 19,
+   "streaks": {
+    "summer": 3,
+    "default": 3
+   },
+   "wander": 13,
+   "streakLength": {
+    "summer": 2.2,
+    "default": 1.4
+   }
   },
-  "water": {
-    "reflect": true,
-    "wind": 9,
-    "glitter": true
-  },
-  "species": {
-    "steppe": {"spring": [["plant/tussock-b", "meadow", 2], ["plant/poppies", null, 2.4], ["shrub/astragalus", "sage", 1.4], ["plant/wildflowers-b", null, 1]], "summer": [["plant/tussock-c", "ichu", 2], ["shrub/astragalus", "sage", 2], ["plant/tussock-b", "tussockGold", 1.2], ["plant/poppies", null, 0.7]], "autumn": [["plant/tussock-c", "ichu", 2], ["shrub/astragalus", "sage", 2], ["plant/tussock-d", "tussockRed", 1.2]], "winter": [["plant/tussock-c", "winterBare", 2], ["shrub/astragalus", "sage", 2]]},
-    "cushion": [["shrub/astragalus", "sage", 1]],
-    "poppies": {"spring": [["plant/poppies", null, 1]], "summer": [["plant/poppies", null, 1]], "autumn": [["plant/tussock-c", "ichu", 1]]},
-    "camp": {"spring": [["tent/siah-chador", null, 1]], "summer": [["tent/siah-chador", null, 1]], "autumn": [["rock/boulder-c", null, 1]], "winter": [["rock/boulder-c", null, 1]]}
-  },
-  "clouds": [
-    {"asset": "cloud/stratus-a", "alt": 4300, "f": 1.0, "x": 900, "front": true, "mirror": true, "night": true, "scale": 0.75},
-    {"asset": "cloud/cumulus-b", "alt": 4600, "f": 1.1, "x": 470, "front": true, "mirror": true, "day": true, "scale": 0.55},
-    {"asset": "cloud/cumulus-a", "alt": 6900, "f": 1.6, "x": 230, "day": true, "scale": 0.42},
-    {"asset": "cloud/cumulus-c", "alt": 7400, "f": 2.0, "x": 1330, "scale": 0.36}
+  "shade": 0.4,
+  "faces": [
+   {
+    "x": 640,
+    "side": "auto",
+    "strength": 0.42,
+    "depth": 0.75
+   }
   ],
-  "birds": [
-    {"kind": "soar", "cx": 980, "cy": 470, "R": 120, "om": 0.1, "a0": 0.3, "w": 30},
-    {"kind": "flock", "n": 7, "x0": 500, "y0": 600, "v": 34, "spread": 22, "w": 9, "seed": 5}
+  "near": {
+   "material": {
+    "spring": "meadow",
+    "default": "dry"
+   },
+   "rock": false
+  }
+ },
+ "water": {
+  "reflect": true,
+  "wind": 9,
+  "glitter": true
+ },
+ "species": {
+  "steppe": {
+   "spring": [
+    [
+     "plant/tussock-b",
+     "meadow",
+     2
+    ],
+    [
+     "plant/poppies",
+     null,
+     2.4
+    ],
+    [
+     "shrub/astragalus",
+     "sage",
+     1.4
+    ],
+    [
+     "plant/wildflowers-b",
+     null,
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "plant/tussock-c",
+     "ichu",
+     2
+    ],
+    [
+     "shrub/astragalus",
+     "sage",
+     2
+    ],
+    [
+     "plant/tussock-b",
+     "tussockGold",
+     1.2
+    ],
+    [
+     "plant/poppies",
+     null,
+     0.7
+    ]
+   ],
+   "autumn": [
+    [
+     "plant/tussock-c",
+     "ichu",
+     2
+    ],
+    [
+     "shrub/astragalus",
+     "sage",
+     2
+    ],
+    [
+     "plant/tussock-d",
+     "tussockRed",
+     1.2
+    ]
+   ],
+   "winter": [
+    [
+     "plant/tussock-c",
+     "winterBare",
+     2
+    ],
+    [
+     "shrub/astragalus",
+     "sage",
+     2
+    ]
+   ]
+  },
+  "cushion": [
+   [
+    "shrub/astragalus",
+    "sage",
+    1
+   ]
   ],
-  "elements": [
-    {"type": "farBand", "name": "farshore", "along": "water", "height": 3, "amp": 2.5, "jitter": 2, "step": 34, "leaf": {"spring": "fresh", "summer": "dry", "autumn": "dry", "winter": "winterBare"}, "tone": 0, "haze": 0.35, "crowns": 0},
-    {"type": "bank", "name": "scree", "ink": "mat.dry", "mix": ["rock0", 0.3], "stage": "mid", "points": [[-20, 423.5], [44, 421.6], [100, 433.1], [154, 436.4], [220, 451.6], [278, 455.4], [330, 473.2], [372, 472.4], [420, 494.8], [459, 499.2], [500, 522.2], [536, 531.1], [580, 559.7], [617, 569.4], [660, 602.2], [704, 614.7], [740, 635.1], [774, 661.4], [800, 699.3], [985, 695.6], [1180, 701.6], [1207, 660.3], [1240, 641.1], [1276, 607.4], [1320, 588.3], [1375, 555.6], [1420, 540.2], [1472, 512.1], [1520, 503.7], [1576, 481.8], [1620, 468.3]]},
-    {"type": "bank", "name": "meadows", "ink": "mat.alpine", "mix": ["field1", 0.25], "stage": "mid", "points": [[-20, 558.4], [51, 562.5], [120, 572.6], [192, 577.7], [260, 585.1], [334, 593.0], [400, 602.4], [476, 607.1], [540, 620.0], [610, 624.4], [680, 637.9], [742, 645.5], [800, 662.1], [853, 662.3], [900, 669.4], [953, 666.6], [1000, 668.8], [1034, 660.5], [1080, 661.8], [1123, 645.5], [1160, 641.3], [1215, 622.4], [1260, 613.8], [1309, 595.3], [1360, 592.3], [1415, 575.5], [1480, 564.3], [1556, 553.3], [1620, 548.8]]},
-    {"type": "bank", "name": "shore", "ink": "mat.alpine", "mix": ["mat.dry", 0.35], "scale": 22, "points": [[-20, 822], [160, 816], [340, 826], [520, 842], [700, 852], [880, 846], [1060, 832], [1220, 812], [1360, 796], [1500, 790], [1620, 794]]},
-    {"type": "bank", "name": "stones", "ink": "mat.moraine", "mix": ["mat.dry", 0.4], "points": [[-20, 870], [300, 864], [600, 880], [900, 876], [1200, 862], [1620, 856]]},
-    {"type": "clump", "on": "shore", "x": 1250, "n": 1, "spread": 0, "scale": 15, "sink": [5, 5], "lean": 0, "species": "camp"},
-    {"type": "rocks", "on": "shore", "at": [[880, 16], [960, 22], [1080, 12], [1150, 18], [700, 11]], "sink": [4, 30]},
-    {"type": "clump", "on": "shore", "x": 1000, "n": 11, "spread": 140, "scale": 40, "sink": [6, 50], "species": "steppe"},
-    {"type": "clump", "on": "shore", "x": 760, "n": 6, "spread": 80, "scale": 26, "sink": [4, 40], "species": "steppe"},
-    {"type": "clump", "on": "stones", "x": 1120, "n": 7, "spread": 70, "scale": 60, "sink": [4, 20], "species": "poppies"},
-    {"type": "framing", "on": "stones", "side": "right", "inset": 60, "asset": "rock/boulder-b", "scale": 80, "companions": 0},
-    {"type": "clump", "on": "stones", "x": "right-200", "n": 3, "spread": 40, "scale": 60, "sink": [4, 20], "species": "cushion"},
-    {"type": "grass", "count": 18, "h": 20, "material": "dry"}
+  "poppies": {
+   "spring": [
+    [
+     "plant/poppies",
+     null,
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "plant/poppies",
+     null,
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "plant/tussock-c",
+     "ichu",
+     1
+    ]
+   ]
+  },
+  "camp": {
+   "spring": [
+    [
+     "tent/siah-chador",
+     null,
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tent/siah-chador",
+     null,
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "rock/boulder-c",
+     null,
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "rock/boulder-c",
+     null,
+     1
+    ]
+   ]
+  },
+  "herd": {
+   "spring": [
+    [
+     "animal/cow-kazbegi",
+     null,
+     2
+    ],
+    [
+     "animal/paramo-horse",
+     null,
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "animal/cow-kazbegi",
+     null,
+     2
+    ],
+    [
+     "animal/paramo-horse",
+     null,
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "animal/cow-kazbegi",
+     null,
+     1
+    ]
+   ]
+  },
+  "lavaBig": [
+   [
+    "rock/lava-a",
+    null,
+    1
+   ]
   ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 4300,
+   "f": 1.0,
+   "x": 860,
+   "front": true,
+   "mirror": true,
+   "night": true,
+   "scale": 0.55
+  },
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 4050,
+   "f": 1.1,
+   "x": 400,
+   "front": true,
+   "mirror": true,
+   "day": true,
+   "scale": 0.45
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 6900,
+   "f": 1.6,
+   "x": 230,
+   "day": true,
+   "scale": 0.42
+  },
+  {
+   "asset": "cloud/cumulus-c",
+   "alt": 7400,
+   "f": 2.0,
+   "x": 1330,
+   "scale": 0.36
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 980,
+   "cy": 470,
+   "R": 120,
+   "om": 0.1,
+   "a0": 0.3,
+   "w": 30
+  },
+  {
+   "kind": "flock",
+   "n": 7,
+   "x0": 500,
+   "y0": 600,
+   "v": 34,
+   "spread": 22,
+   "w": 9,
+   "seed": 5
+  }
+ ],
+ "elements": [
+  {
+   "type": "farBand",
+   "name": "farshore",
+   "along": "water",
+   "height": 3,
+   "amp": 2.5,
+   "jitter": 2,
+   "step": 34,
+   "leaf": {
+    "spring": "fresh",
+    "summer": "dry",
+    "autumn": "dry",
+    "winter": "winterBare"
+   },
+   "tone": 0,
+   "haze": 0.35,
+   "crowns": 0
+  },
+  {
+   "type": "bank",
+   "name": "scree",
+   "ink": {
+    "winter": "mat.dry",
+    "default": "mat.dry"
+   },
+   "mix": [
+    "rock0",
+    0.3
+   ],
+   "stage": "mid",
+   "points": [
+    [
+     -20,
+     423.5
+    ],
+    [
+     44,
+     421.6
+    ],
+    [
+     100,
+     433.1
+    ],
+    [
+     154,
+     436.4
+    ],
+    [
+     220,
+     451.6
+    ],
+    [
+     278,
+     455.4
+    ],
+    [
+     330,
+     473.2
+    ],
+    [
+     372,
+     472.4
+    ],
+    [
+     420,
+     494.8
+    ],
+    [
+     459,
+     499.2
+    ],
+    [
+     500,
+     522.2
+    ],
+    [
+     536,
+     531.1
+    ],
+    [
+     580,
+     559.7
+    ],
+    [
+     617,
+     569.4
+    ],
+    [
+     660,
+     602.2
+    ],
+    [
+     704,
+     614.7
+    ],
+    [
+     740,
+     635.1
+    ],
+    [
+     774,
+     661.4
+    ],
+    [
+     800,
+     699.3
+    ],
+    [
+     985,
+     695.6
+    ],
+    [
+     1180,
+     701.6
+    ],
+    [
+     1207,
+     660.3
+    ],
+    [
+     1240,
+     641.1
+    ],
+    [
+     1276,
+     607.4
+    ],
+    [
+     1320,
+     588.3
+    ],
+    [
+     1375,
+     555.6
+    ],
+    [
+     1420,
+     540.2
+    ],
+    [
+     1472,
+     512.1
+    ],
+    [
+     1520,
+     503.7
+    ],
+    [
+     1576,
+     481.8
+    ],
+    [
+     1620,
+     468.3
+    ]
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "meadows",
+   "ink": {
+    "spring": "field1",
+    "summer": "mat.alpine",
+    "autumn": "mat.tussock",
+    "default": "mat.alpine"
+   },
+   "mix": [
+    "field1",
+    0.25
+   ],
+   "stage": "mid",
+   "points": [
+    [
+     -20,
+     555.8
+    ],
+    [
+     25.2,
+     560.2
+    ],
+    [
+     72.9,
+     560.6
+    ],
+    [
+     133.0,
+     577.2
+    ],
+    [
+     213.0,
+     582.0
+    ],
+    [
+     264.1,
+     585.5
+    ],
+    [
+     317.9,
+     588.8
+    ],
+    [
+     363.2,
+     594.0
+    ],
+    [
+     449.6,
+     609.1
+    ],
+    [
+     530.0,
+     622.2
+    ],
+    [
+     579.6,
+     620.7
+    ],
+    [
+     651.0,
+     635.2
+    ],
+    [
+     733.7,
+     648.9
+    ],
+    [
+     778.0,
+     657.8
+    ],
+    [
+     851.6,
+     662.4
+    ],
+    [
+     900.5,
+     669.1
+    ],
+    [
+     945.0,
+     671.1
+    ],
+    [
+     1028.3,
+     661.6
+    ],
+    [
+     1083.3,
+     665.6
+    ],
+    [
+     1151.9,
+     645.6
+    ],
+    [
+     1234.3,
+     619.1
+    ],
+    [
+     1295.0,
+     600.0
+    ],
+    [
+     1356.5,
+     589.0
+    ],
+    [
+     1411.8,
+     578.8
+    ],
+    [
+     1454.0,
+     563.7
+    ],
+    [
+     1525.3,
+     555.0
+    ],
+    [
+     1592.0,
+     550.3
+    ],
+    [
+     1620,
+     548.8
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "meadows",
+   "x": 1220,
+   "n": 2,
+   "spread": 40,
+   "scale": 5,
+   "sink": [
+    2,
+    10
+   ],
+   "lean": 0,
+   "species": {
+    "summer": [
+     [
+      "tent/siah-chador",
+      null,
+      1
+     ]
+    ],
+    "spring": [
+     [
+      "tent/siah-chador",
+      null,
+      1
+     ]
+    ],
+    "autumn": [
+     [
+      "tent/siah-chador",
+      null,
+      1
+     ]
+    ]
+   },
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "shore",
+   "ink": "mat.alpine",
+   "mix": [
+    "mat.dry",
+    0.35
+   ],
+   "scale": 22,
+   "points": [
+    [
+     -20,
+     822
+    ],
+    [
+     160,
+     816
+    ],
+    [
+     340,
+     826
+    ],
+    [
+     520,
+     842
+    ],
+    [
+     700,
+     852
+    ],
+    [
+     880,
+     846
+    ],
+    [
+     1060,
+     832
+    ],
+    [
+     1220,
+     812
+    ],
+    [
+     1360,
+     796
+    ],
+    [
+     1500,
+     790
+    ],
+    [
+     1620,
+     794
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1110,
+   "n": 3,
+   "spread": 40,
+   "scale": 20,
+   "sink": [
+    2,
+    16
+   ],
+   "lean": 0,
+   "species": "herd",
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ],
+   "seed": 1
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 880,
+   "n": 1,
+   "spread": 4,
+   "scale": 18,
+   "sink": [
+    6,
+    8
+   ],
+   "lean": 0,
+   "species": "herd",
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ],
+   "seed": 2
+  },
+  {
+   "type": "rocks",
+   "on": "shore",
+   "species": [
+    [
+     "rock/lava",
+     null,
+     1
+    ],
+    [
+     "rock/boulder",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     880,
+     16
+    ],
+    [
+     960,
+     22
+    ],
+    [
+     1080,
+     12
+    ],
+    [
+     700,
+     11
+    ]
+   ],
+   "sink": [
+    4,
+    30
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 1000,
+   "n": 9,
+   "spread": 130,
+   "scale": 40,
+   "sink": [
+    6,
+    50
+   ],
+   "species": "steppe",
+   "seed": 3
+  },
+  {
+   "type": "clump",
+   "on": "shore",
+   "x": 760,
+   "n": 5,
+   "spread": 70,
+   "scale": 26,
+   "sink": [
+    4,
+    40
+   ],
+   "species": "steppe",
+   "seed": 4
+  },
+  {
+   "type": "bank",
+   "name": "stones",
+   "ink": "mat.moraine",
+   "mix": [
+    "mat.dry",
+    0.4
+   ],
+   "points": [
+    [
+     -20,
+     870
+    ],
+    [
+     300,
+     864
+    ],
+    [
+     600,
+     880
+    ],
+    [
+     900,
+     876
+    ],
+    [
+     1200,
+     862
+    ],
+    [
+     1620,
+     856
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "stones",
+   "x": 1060,
+   "n": 6,
+   "spread": 60,
+   "scale": 60,
+   "sink": [
+    4,
+    20
+   ],
+   "species": "poppies",
+   "seasons": [
+    "spring",
+    "summer"
+   ]
+  },
+  {
+   "type": "foreground",
+   "side": "right",
+   "rise": 96,
+   "reach": 0.34,
+   "ink": "mat.alpine",
+   "mix": [
+    "mat.dry",
+    0.45
+   ],
+   "points": [
+    [
+     -60,
+     120
+    ],
+    [
+     0,
+     118
+    ],
+    [
+     70,
+     112
+    ],
+    [
+     160,
+     98
+    ],
+    [
+     240,
+     76
+    ],
+    [
+     320,
+     50
+    ],
+    [
+     400,
+     20
+    ],
+    [
+     470,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/lava-a",
+     "h": 150,
+     "x": 40,
+     "lean": 2
+    },
+    {
+     "asset": "shrub/astragalus-a",
+     "h": 64,
+     "x": 190
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 50,
+     "x": 150
+    },
+    {
+     "species": "steppe",
+     "h": 52,
+     "x": 270,
+     "n": 3,
+     "spread": 70
+    },
+    {
+     "asset": "shrub/astragalus-b",
+     "h": 40,
+     "x": 360
+    }
+   ]
+  },
+  {
+   "type": "grass",
+   "count": 14,
+   "h": 20,
+   "material": "dry"
+  }
+ ],
+ "winterGround": "snow"
 }

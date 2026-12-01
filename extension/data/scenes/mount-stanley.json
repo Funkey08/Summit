@@ -1,44 +1,765 @@
 {
-  "note": "Mount Stanley from John Matte Hut (3416 m) up the Bujuku valley in January: the glaciers of the Stanley Plateau and Margherita at the head of the valley, framed by the walls of Mount Baker (left) and Mount Speke (right) with snow on their crests and bare rock above the dark, moss-hung giant heather forest on their lower slopes. In front, Bigo Bog: tussock sedge, giant groundsels (Dendrosenecio adnivalis), giant lobelias (Lobelia bequaertii) and silver everlasting. Mist drifts across the walls, as it nearly always does in the Rwenzori; white-necked ravens.",
+  "note": "Mount Stanley from John Matte Hut (3416 m) up the Bujuku valley in January: the glaciers of the Stanley Plateau and Margherita at the head of the valley, framed by the walls of Mount Baker (left) and Mount Speke (right) with snow on their crests and bare rock above the dark, moss-hung giant heather forest (Erica johnstonii) on their lower slopes. In front, the Bujuku river winds through Bigo Bog: tussock sedge, groves of giant groundsel (Dendrosenecio adnivalis), giant lobelias and silver everlasting. A moss-hung heather and an old groundsel frame the right edge. Mist drifts across the walls, as it nearly always does in the Rwenzori; white-necked ravens.",
   "mountain": {
-    "snow": {"line": 0.32, "seed": 41, "streaks": 3, "wander": 8},
-    "faceProminence": 40,
-    "near": {"material": "cinder", "rock": true, "snow": 0.08, "streaks": 4, "faceDepth": 240}
+    "snow": {
+      "line": 0.22,
+      "seed": 44,
+      "streaks": 5,
+      "wander": 18,
+      "streakLength": 1.4
+    },
+    "shade": 0.42,
+    "faceProminence": 90,
+    "near": {
+      "material": "ash",
+      "rock": true,
+      "faceDepth": 200,
+      "shade": 0.35
+    }
   },
   "species": {
-    "heather": [["tree/giant-heather", "moss", 1]],
-    "groundsel": [["plant/groundsel", "groundsel", 1]],
-    "lobelia": [["plant/lobelia", "lobelia", 1]],
-    "bog": [["plant/tussock-e", "sedge", 4], ["plant/tussock-b", "sedge", 1.5], ["shrub/everlasting", "silver", 1]],
-    "everlasting": [["shrub/everlasting", "silver", 1]]
+    "heather": [
+      [
+        "tree/erica-mossy",
+        "moss",
+        2
+      ],
+      [
+        "tree/giant-heather",
+        "moss",
+        0.6
+      ]
+    ],
+    "groundsel": [
+      [
+        "plant/dendrosenecio-d",
+        "groundsel",
+        1.4
+      ],
+      [
+        "plant/dendrosenecio-a",
+        "groundsel",
+        1.6
+      ],
+      [
+        "plant/dendrosenecio-b",
+        "groundsel",
+        1.4
+      ],
+      [
+        "plant/dendrosenecio-c",
+        "groundsel",
+        0.8
+      ]
+    ],
+    "lobelia": [
+      [
+        "plant/lobelia",
+        "lobelia",
+        1
+      ]
+    ],
+    "bog": [
+      [
+        "plant/tussock-e",
+        "sedge",
+        4
+      ],
+      [
+        "plant/tussock-b",
+        "sedge",
+        1.5
+      ],
+      [
+        "shrub/everlasting",
+        "silver",
+        1
+      ]
+    ],
+    "everlasting": [
+      [
+        "shrub/everlasting",
+        "silver",
+        1
+      ]
+    ],
+    "rocks": [
+      [
+        "rock/boulder-a",
+        null,
+        1
+      ],
+      [
+        "rock/boulder-c",
+        null,
+        1
+      ]
+    ]
   },
   "clouds": [
-    {"asset": "cloud/stratus-b", "alt": 4980, "f": 1.0, "x": 1270, "front": true, "night": true, "scale": 0.26, "flip": true},
-    {"asset": "cloud/stratus-a", "alt": 4760, "f": 1.0, "x": 170, "front": true, "scale": 0.3}
+    {
+      "asset": "cloud/stratus-b",
+      "alt": 4980,
+      "f": 1.0,
+      "x": 1270,
+      "front": true,
+      "night": true,
+      "scale": 0.26,
+      "flip": true
+    },
+    {
+      "asset": "cloud/stratus-a",
+      "alt": 4300,
+      "f": 1.0,
+      "x": 170,
+      "front": true,
+      "scale": 0.3
+    },
+    {
+      "asset": "cloud/stratus-a",
+      "alt": 3950,
+      "f": 1.0,
+      "x": 1480,
+      "front": true,
+      "day": true,
+      "scale": 0.24,
+      "flip": true
+    }
   ],
   "birds": [
-    {"kind": "soar", "cx": 980, "cy": 300, "R": 90, "om": 0.12, "a0": 0.4, "w": 20},
-    {"kind": "soar", "cx": 640, "cy": 220, "R": 50, "om": -0.22, "a0": 2.4, "w": 14}
+    {
+      "kind": "soar",
+      "cx": 980,
+      "cy": 300,
+      "R": 90,
+      "om": 0.12,
+      "a0": 0.4,
+      "w": 20
+    },
+    {
+      "kind": "soar",
+      "cx": 640,
+      "cy": 220,
+      "R": 50,
+      "om": -0.22,
+      "a0": 2.4,
+      "w": 14
+    }
   ],
   "elements": [
-    {"type": "bank", "name": "cliffs", "ink": "rock1", "mix": ["leaf.moss.2", 0.28], "stage": "mid", "points": [[-20, 222], [60, 238], [140, 254], [220, 246], [300, 260], [380, 290], [450, 327], [520, 376], [580, 406], [640, 421], [760, 429], [860, 402], [940, 358], [1010, 321], [1080, 282], [1150, 255], [1210, 217], [1270, 230], [1340, 235], [1420, 254], [1520, 254], [1620, 261]]},
-    {"type": "bank", "name": "forest", "ink": "leaf.moss.0", "mix": ["rock1", 0.3], "stage": "mid", "points": [[-20, 294.3], [1, 302.7], [23, 299.3], [37, 310.2], [62, 309.0], [79, 314.8], [99, 310.7], [119, 321.5], [134, 317.1], [160, 327.6], [183, 324.1], [198, 334.1], [219, 335.7], [233, 342.6], [253, 341.2], [279, 356.3], [305, 360.9], [330, 375.0], [356, 375.9], [371, 391.1], [387, 386.9], [406, 403.0], [424, 404.0], [443, 418.0], [464, 419.6], [490, 436.1], [517, 439.9], [544, 460.6], [560, 459.9], [587, 474.0], [608, 473.0], [624, 483.6], [646, 484.4], [660, 488.9], [687, 488.9], [712, 494.2], [727, 489.4], [751, 491.0], [765, 484.3], [779, 489.4], [797, 480.1], [824, 484.2], [852, 474.8], [866, 476.7], [880, 470.7], [899, 469.5], [914, 463.2], [940, 460.1], [967, 443.4], [985, 445.8], [1006, 431.4], [1028, 430.7], [1050, 413.8], [1070, 415.4], [1094, 402.2], [1111, 398.4], [1132, 386.3], [1145, 388.6], [1167, 378.7], [1189, 373.8], [1203, 363.0], [1223, 364.9], [1241, 353.9], [1265, 357.4], [1279, 345.6], [1306, 349.4], [1325, 339.1], [1343, 343.4], [1361, 335.3], [1382, 338.9], [1401, 328.5], [1415, 334.8], [1438, 328.0], [1455, 330.1], [1471, 326.0], [1491, 328.0], [1505, 322.9], [1523, 325.5], [1543, 316.8], [1559, 324.8], [1581, 314.2], [1601, 322.5], [1616, 314.6]]},
-    {"type": "bank", "name": "forest2", "ink": "leaf.moss.2", "mix": ["rock1", 0.1], "stage": "mid", "points": [[-20, 463.1], [-3, 471.4], [16, 469.8], [38, 475.9], [67, 471.9], [86, 484.4], [107, 482.6], [124, 491.0], [155, 484.7], [185, 498.3], [203, 496.0], [230, 505.6], [260, 501.2], [277, 514.6], [304, 512.3], [322, 523.3], [339, 515.4], [370, 531.3], [390, 524.1], [416, 538.0], [446, 536.5], [468, 547.2], [491, 545.4], [512, 551.8], [528, 550.8], [554, 558.5], [579, 551.5], [600, 557.6], [619, 552.5], [638, 559.2], [659, 553.5], [687, 560.8], [712, 549.8], [729, 562.1], [749, 551.5], [775, 562.2], [796, 556.8], [819, 563.4], [847, 551.7], [878, 562.1], [910, 559.6], [931, 562.2], [959, 557.2], [991, 564.0], [1020, 556.3], [1039, 560.1], [1057, 551.3], [1089, 554.6], [1105, 548.4], [1123, 549.0], [1145, 539.7], [1162, 540.7], [1185, 532.4], [1201, 535.6], [1220, 521.6], [1238, 528.3], [1262, 516.6], [1294, 516.8], [1319, 501.0], [1341, 504.9], [1365, 497.7], [1388, 501.5], [1410, 491.6], [1441, 492.0], [1465, 486.4], [1485, 489.4], [1504, 481.9], [1534, 486.0], [1551, 472.8], [1576, 480.3], [1598, 469.4]]},
-    {"type": "clump", "on": "forest", "x": 1250, "n": 11, "spread": 80, "scale": 3.4, "sink": [2, 14], "species": "heather"},
-    {"type": "clump", "on": "forest", "x": 980, "n": 6, "spread": 40, "scale": 3.0, "sink": [2, 14], "species": "heather"},
-    {"type": "clump", "on": "forest", "x": 560, "n": 6, "spread": 60, "scale": 2.8, "sink": [2, 14], "species": "heather"},
-    {"type": "clump", "on": "forest2", "x": 1300, "n": 10, "spread": 90, "scale": 5.5, "sink": [2, 16], "species": "heather"},
-    {"type": "clump", "on": "forest2", "x": 1060, "n": 6, "spread": 40, "scale": 5, "sink": [2, 16], "species": "heather"},
-    {"type": "clump", "on": "forest2", "x": 420, "n": 7, "spread": 70, "scale": 5, "sink": [2, 16], "species": "heather"},
-    {"type": "plain", "name": "bog", "y0": 600, "y1": 960, "power": 1.3, "wobble": 5, "scale": [4, 36], "ink": "mat.moor", "mix": ["mat.tussock", 0.25], "edge": [[-20, 640], [300, 618], [560, 600], [800, 594], [1040, 602], [1300, 620], [1620, 640]]},
-    {"type": "road", "on": "bog", "ink": "ripple", "width": [0.8, 7], "points": [[820, 0], [760, 0.15], [800, 0.3], [930, 0.46], [990, 0.62], [900, 0.8], [840, 1]]},
-    {"type": "clump", "on": "bog", "x": 1000, "t": 0.12, "n": 9, "spread": 60, "tSpread": 0.04, "species": "groundsel"},
-    {"type": "clump", "on": "bog", "x": 700, "t": 0.2, "n": 4, "spread": 40, "species": "lobelia"},
-    {"type": "clump", "on": "bog", "x": 1180, "t": 0.45, "n": 6, "spread": 60, "species": "lobelia"},
-    {"type": "clump", "on": "bog", "x": 1060, "t": 0.6, "n": 7, "spread": 50, "species": "groundsel"},
-    {"type": "scatter", "on": "bog", "species": "bog", "n": 55, "power": 0.7, "t": [0.3, 0.98], "from": 520, "to": 1500},
-    {"type": "rocks", "on": "bog", "at": [[640, 0.3, 6], [1290, 0.3, 7], [760, 0.78, 16], [1120, 0.92, 24]]},
-    {"type": "framing", "on": "bog", "side": "right", "inset": 60, "species": "heather", "scale": 40, "companions": 1},
-    {"type": "grass", "count": 22, "h": 22, "material": "tussock"}
+    {
+      "type": "bank",
+      "name": "mosscliff",
+      "ink": "rock1",
+      "mix": [
+        "leaf.moss.2",
+        0.4
+      ],
+      "stage": "mid",
+      "points": [
+        [
+          -20,
+          250
+        ],
+        [
+          100,
+          282
+        ],
+        [
+          200,
+          296
+        ],
+        [
+          300,
+          326
+        ],
+        [
+          400,
+          376
+        ],
+        [
+          500,
+          428
+        ],
+        [
+          600,
+          458
+        ],
+        [
+          700,
+          468
+        ],
+        [
+          800,
+          460
+        ],
+        [
+          900,
+          436
+        ],
+        [
+          1000,
+          404
+        ],
+        [
+          1100,
+          372
+        ],
+        [
+          1200,
+          330
+        ],
+        [
+          1300,
+          282
+        ],
+        [
+          1400,
+          262
+        ],
+        [
+          1500,
+          270
+        ],
+        [
+          1620,
+          290
+        ]
+      ]
+    },
+    {
+      "type": "bank",
+      "name": "wallforest",
+      "ink": "leaf.moss.0",
+      "mix": [
+        "rock1",
+        0.22
+      ],
+      "stage": "mid",
+      "points": [
+        [
+          -20,
+          318
+        ],
+        [
+          90,
+          334
+        ],
+        [
+          200,
+          362
+        ],
+        [
+          300,
+          380
+        ],
+        [
+          390,
+          410
+        ],
+        [
+          470,
+          448
+        ],
+        [
+          560,
+          478
+        ],
+        [
+          660,
+          494
+        ],
+        [
+          760,
+          492
+        ],
+        [
+          860,
+          480
+        ],
+        [
+          950,
+          452
+        ],
+        [
+          1040,
+          420
+        ],
+        [
+          1130,
+          392
+        ],
+        [
+          1230,
+          368
+        ],
+        [
+          1340,
+          350
+        ],
+        [
+          1460,
+          336
+        ],
+        [
+          1620,
+          330
+        ]
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "wallforest",
+      "x": 1200,
+      "n": 5,
+      "spread": 60,
+      "scale": 4.2,
+      "sink": [
+        0,
+        8
+      ],
+      "species": "heather"
+    },
+    {
+      "type": "bank",
+      "name": "wallforest2",
+      "ink": "leaf.moss.1",
+      "mix": [
+        "leaf.moss.0",
+        0.5
+      ],
+      "stage": "mid",
+      "points": [
+        [
+          -20,
+          430
+        ],
+        [
+          140,
+          444
+        ],
+        [
+          300,
+          470
+        ],
+        [
+          450,
+          500
+        ],
+        [
+          600,
+          522
+        ],
+        [
+          760,
+          528
+        ],
+        [
+          900,
+          520
+        ],
+        [
+          1040,
+          500
+        ],
+        [
+          1180,
+          474
+        ],
+        [
+          1330,
+          452
+        ],
+        [
+          1480,
+          436
+        ],
+        [
+          1620,
+          430
+        ]
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "wallforest2",
+      "x": 1260,
+      "n": 6,
+      "spread": 60,
+      "scale": 5.5,
+      "sink": [
+        0,
+        10
+      ],
+      "species": "heather"
+    },
+    {
+      "type": "clump",
+      "on": "wallforest2",
+      "x": 1010,
+      "n": 2,
+      "spread": 20,
+      "scale": 5.0,
+      "sink": [
+        0,
+        8
+      ],
+      "species": "heather"
+    },
+    {
+      "type": "clump",
+      "on": "wallforest2",
+      "x": 470,
+      "n": 4,
+      "spread": 50,
+      "scale": 5.2,
+      "sink": [
+        0,
+        10
+      ],
+      "species": "heather"
+    },
+    {
+      "type": "bank",
+      "name": "floorforest",
+      "ink": "leaf.moss.2",
+      "mix": [
+        "rock1",
+        0.12
+      ],
+      "stage": "mid",
+      "points": [
+        [
+          -20,
+          520
+        ],
+        [
+          120,
+          528
+        ],
+        [
+          300,
+          548
+        ],
+        [
+          480,
+          566
+        ],
+        [
+          640,
+          574
+        ],
+        [
+          820,
+          576
+        ],
+        [
+          1000,
+          570
+        ],
+        [
+          1160,
+          556
+        ],
+        [
+          1320,
+          536
+        ],
+        [
+          1480,
+          516
+        ],
+        [
+          1620,
+          506
+        ]
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "floorforest",
+      "x": 1320,
+      "n": 8,
+      "spread": 100,
+      "scale": 8,
+      "sink": [
+        2,
+        18
+      ],
+      "species": "heather"
+    },
+    {
+      "type": "clump",
+      "on": "floorforest",
+      "x": 1060,
+      "n": 3,
+      "spread": 36,
+      "scale": 7,
+      "sink": [
+        2,
+        14
+      ],
+      "species": "heather"
+    },
+    {
+      "type": "clump",
+      "on": "floorforest",
+      "x": 780,
+      "n": 2,
+      "spread": 20,
+      "scale": 6.5,
+      "sink": [
+        2,
+        10
+      ],
+      "species": "heather"
+    },
+    {
+      "type": "clump",
+      "on": "floorforest",
+      "x": 430,
+      "n": 6,
+      "spread": 80,
+      "scale": 7.5,
+      "sink": [
+        2,
+        18
+      ],
+      "species": "heather"
+    },
+    {
+      "type": "plain",
+      "name": "bog",
+      "y0": 600,
+      "y1": 960,
+      "power": 1.3,
+      "wobble": 5,
+      "scale": [
+        4,
+        36
+      ],
+      "ink": "mat.tussock",
+      "mix": [
+        "mat.moor",
+        0.55
+      ],
+      "edge": [
+        [
+          -20,
+          640
+        ],
+        [
+          300,
+          618
+        ],
+        [
+          560,
+          600
+        ],
+        [
+          800,
+          594
+        ],
+        [
+          1040,
+          602
+        ],
+        [
+          1300,
+          620
+        ],
+        [
+          1620,
+          640
+        ]
+      ]
+    },
+    {
+      "type": "river",
+      "on": "bog",
+      "points": [
+        [
+          820,
+          0
+        ],
+        [
+          760,
+          0.15
+        ],
+        [
+          805,
+          0.3
+        ],
+        [
+          930,
+          0.46
+        ],
+        [
+          990,
+          0.62
+        ],
+        [
+          905,
+          0.8
+        ],
+        [
+          840,
+          1
+        ]
+      ],
+      "width": [
+        1.2,
+        24
+      ],
+      "reflect": true
+    },
+    {
+      "type": "clump",
+      "on": "bog",
+      "x": 1010,
+      "t": 0.12,
+      "n": 9,
+      "spread": 60,
+      "tSpread": 0.04,
+      "species": "groundsel"
+    },
+    {
+      "type": "clump",
+      "on": "bog",
+      "x": 690,
+      "t": 0.2,
+      "n": 3,
+      "spread": 40,
+      "species": "lobelia"
+    },
+    {
+      "type": "clump",
+      "on": "bog",
+      "x": 1200,
+      "t": 0.42,
+      "n": 5,
+      "spread": 60,
+      "species": "lobelia"
+    },
+    {
+      "type": "clump",
+      "on": "bog",
+      "x": 1100,
+      "t": 0.6,
+      "n": 4,
+      "spread": 50,
+      "species": "groundsel"
+    },
+    {
+      "type": "clump",
+      "on": "bog",
+      "x": 1380,
+      "t": 0.3,
+      "n": 2,
+      "spread": 30,
+      "species": "groundsel"
+    },
+    {
+      "type": "scatter",
+      "on": "bog",
+      "species": "bog",
+      "n": 44,
+      "power": 0.7,
+      "t": [
+        0.3,
+        0.98
+      ],
+      "from": 520,
+      "to": 1500
+    },
+    {
+      "type": "rocks",
+      "on": "bog",
+      "species": "rocks",
+      "at": [
+        [
+          640,
+          0.3,
+          6
+        ],
+        [
+          1290,
+          0.3,
+          7
+        ],
+        [
+          760,
+          0.78,
+          16
+        ]
+      ]
+    },
+    {
+      "type": "foreground",
+      "side": "right",
+      "rise": 110,
+      "reach": 0.36,
+      "ink": "leaf.moss.2",
+      "mix": [
+        "mat.tussock",
+        0.3
+      ],
+      "points": [
+        [
+          0,
+          140
+        ],
+        [
+          110,
+          128
+        ],
+        [
+          230,
+          98
+        ],
+        [
+          350,
+          56
+        ],
+        [
+          460,
+          20
+        ],
+        [
+          520,
+          0
+        ]
+      ],
+      "items": [
+        {
+          "asset": "tree/erica-mossy-a",
+          "h": 340,
+          "x": 110
+        },
+        {
+          "asset": "plant/dendrosenecio-d",
+          "h": 230,
+          "x": 260
+        },
+        {
+          "asset": "plant/lobelia-b",
+          "h": 90,
+          "x": 300
+        },
+        {
+          "species": "bog",
+          "h": 38,
+          "x": 370,
+          "n": 3,
+          "spread": 50
+        }
+      ]
+    },
+    {
+      "type": "grass",
+      "count": 20,
+      "h": 22,
+      "material": "tussock"
+    }
   ]
 }

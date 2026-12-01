@@ -2,17 +2,25 @@
  "note": "Huayna Potosí from the south shore of Laguna Milluni (4,530 m) on the road from El Alto to the Zongo pass: the lake mirrors the glaciated pyramid; puna hills of ichu bunchgrass close the view on both sides; on the near shore, rust-stained stones from the old Milluni mines, tussocks, a herder's adobe hut and a herd of llamas and alpacas grazing; a big llama frames the right edge. Andean gulls cross the lake. On the summit night, roped teams' headlamps move up the glacier.",
  "mountain": {
   "snow": {
-   "line": 0.5,
-   "seed": 7,
-   "streaks": 6,
-   "streakLength": 1.45,
-   "wander": 24
+   "line": 0.64,
+   "seed": 11,
+   "streaks": 5,
+   "streakLength": 1.0,
+   "wander": 14
   },
-  "faceProminence": 60,
   "near": {
    "material": "tussock",
    "rock": false
-  }
+  },
+  "shade": 0.4,
+  "faces": [
+   {
+    "x": 620,
+    "side": "auto",
+    "strength": 0.4,
+    "depth": 0.7
+   }
+  ]
  },
  "water": {
   "reflect": true,
@@ -133,6 +141,17 @@
   }
  ],
  "elements": [
+  {
+   "type": "feature",
+   "feature": {
+    "type": "band",
+    "layer": "hero",
+    "below": 540,
+    "amp": 14,
+    "material": "ash",
+    "haze": 0.18
+   }
+  },
   {
    "type": "farBand",
    "name": "farshore",
@@ -415,13 +434,98 @@
    ]
   },
   {
-   "type": "framing",
-   "on": "front",
+   "type": "foreground",
    "side": "right",
-   "inset": 110,
-   "asset": "animal/llama-c",
-   "scale": 62,
-   "drop": 4
+   "rise": 140,
+   "reach": 0.36,
+   "ink": "mat.tussock",
+   "mix": [
+    "ground3",
+    0.42
+   ],
+   "points": [
+    [
+     -60,
+     142
+    ],
+    [
+     0,
+     140
+    ],
+    [
+     90,
+     134
+    ],
+    [
+     180,
+     118
+    ],
+    [
+     270,
+     94
+    ],
+    [
+     370,
+     64
+    ],
+    [
+     480,
+     34
+    ],
+    [
+     580,
+     12
+    ],
+    [
+     660,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": [
+      [
+       "plant/tussock-c",
+       "ichu",
+       2
+      ],
+      [
+       "plant/tussock-a",
+       "tussockGold",
+       1
+      ]
+     ],
+     "h": 190,
+     "x": 60
+    },
+    {
+     "asset": "animal/llama-c",
+     "h": 120,
+     "x": 215
+    },
+    {
+     "species": [
+      [
+       "rock/boulder-a",
+       null,
+       1
+      ]
+     ],
+     "h": 58,
+     "x": 330
+    },
+    {
+     "species": [
+      [
+       "plant/tussock-c",
+       "ichu",
+       1
+      ]
+     ],
+     "h": 84,
+     "x": 420
+    }
+   ]
   }
  ]
 }

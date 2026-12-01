@@ -1,19 +1,48 @@
 {
- "note": "Taranaki Maunga from the Pouākai Tarns (about 1,150 m) in February: the near-perfect cone reflected in the small tarn at your feet, bare scoria above, the olive band of subalpine scrub and tussock below it, and the dark goblin forest of kāmahi and podocarp on the lower slopes with the forest line as level as a contour; snow lingers only around the crater in late summer; a collar of cloud on the flank, mirrored in the tarn; the open Ahukawakawa wetland and red tussock on the far shore; red tussock, leatherwood and a weathered boardwalk end on the near bank; a kāhu (swamp harrier) quartering.",
+ "note": "Taranaki Maunga from the Pouākai Tarns (about 1,150 m) in February: the near-perfect cone reflected in the small tarn at your feet, bare scoria above, the olive band of subalpine scrub and tussock below it, and the dark goblin forest of kāmahi and podocarp on the lower slopes with the forest line as level as a contour; snow lingers only around the crater in late summer; a collar of cloud on the flank, mirrored in the tarn; the open Ahukawakawa wetland and red tussock on the far shore; red tussock, leatherwood and a weathered boardwalk end on the near bank; a kāhu (swamp harrier) quartering. Winter brings snow down to the bush line and onto the tarn's tussock; spring keeps a deep cap.",
  "mountain": {
   "material": "rainforest",
   "materialHaze": 0.22,
   "snow": {
-   "line": 0.06,
+   "line": {
+    "winter": 0.5,
+    "spring": 0.32,
+    "autumn": 0.1,
+    "default": 0.06
+   },
    "seed": 41,
-   "streaks": 3,
-   "wander": 6,
-   "streakLength": 0.8
+   "streaks": {
+    "winter": 3,
+    "spring": 4,
+    "default": 3
+   },
+   "wander": 10,
+   "streakLength": {
+    "winter": 0.6,
+    "default": 0.9
+   }
   },
-  "faceProminence": 40,
   "near": {
    "material": "tussock",
    "rock": false
+  },
+  "shade": 0.38,
+  "faces": [
+   {
+    "x": 800,
+    "side": "auto",
+    "strength": 0.38,
+    "depth": 0.58
+   }
+  ],
+  "forest": {
+   "from": 0.66,
+   "to": 1.0,
+   "leaf": "leafDark",
+   "crown": 9,
+   "grow": 0.1,
+   "wander": 5,
+   "haze": 0.28
   }
  },
  "water": {
@@ -81,6 +110,25 @@
    [
     "shrub/shrub-b",
     "olive",
+    1
+   ]
+  ],
+  "flax": [
+   [
+    "plant/harakeke",
+    "olive",
+    1
+   ]
+  ],
+  "scrub2": [
+   [
+    "shrub/leatherwood",
+    "leafDark",
+    2
+   ],
+   [
+    "shrub/shrub-c",
+    "leafDark",
     1
    ]
   ]
@@ -229,50 +277,179 @@
   {
    "type": "clump",
    "on": "bank",
-   "x": 1180,
-   "n": 8,
-   "spread": 80,
-   "scale": 70,
+   "x": 1010,
+   "n": 5,
+   "spread": 70,
+   "scale": 52,
    "sink": [
     2,
-    22
+    28
    ],
    "species": "tussock"
   },
   {
    "type": "clump",
    "on": "bank",
-   "x": 560,
-   "n": 4,
-   "spread": 40,
-   "scale": 64,
+   "x": 1250,
+   "n": 2,
+   "spread": 30,
+   "scale": 66,
    "sink": [
-    2,
-    16
+    8,
+    30
    ],
    "species": "tussock"
   },
   {
    "type": "clump",
    "on": "bank",
-   "x": 1330,
+   "x": 640,
    "n": 3,
    "spread": 50,
-   "scale": 46,
+   "scale": 40,
    "sink": [
-    4,
-    18
+    2,
+    14
    ],
-   "species": "scrub"
+   "species": "tussock"
   },
   {
-   "type": "framing",
+   "type": "clump",
    "on": "bank",
+   "x": 1130,
+   "n": 2,
+   "spread": 40,
+   "scale": 30,
+   "sink": [
+    4,
+    12
+   ],
+   "species": "scrub2"
+  },
+  {
+   "type": "foreground",
+   "name": "scrub",
    "side": "right",
-   "inset": 40,
-   "species": "scrub",
-   "scale": 70,
-   "companions": 1
+   "rise": 112,
+   "reach": 0.34,
+   "ink": "leaf.tussockRed.0",
+   "mix": [
+    "ground2",
+    0.4
+   ],
+   "points": [
+    [
+     -60,
+     124
+    ],
+    [
+     0,
+     120
+    ],
+    [
+     80,
+     116
+    ],
+    [
+     170,
+     100
+    ],
+    [
+     260,
+     78
+    ],
+    [
+     360,
+     50
+    ],
+    [
+     460,
+     22
+    ],
+    [
+     560,
+     -24
+    ]
+   ],
+   "items": [
+    {
+     "asset": "shrub/leatherwood-a",
+     "leaf": "leafDark",
+     "h": 150,
+     "x": 70
+    },
+    {
+     "species": "tussock",
+     "h": 84,
+     "x": 196,
+     "n": 3,
+     "spread": 60
+    },
+    {
+     "asset": "plant/harakeke-b",
+     "leaf": "olive",
+     "h": 96,
+     "x": 318
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "tussock",
+   "side": "left",
+   "rise": 66,
+   "reach": 0.45,
+   "ink": "leaf.tussockRed.0",
+   "mix": [
+    "ground2",
+    0.45
+   ],
+   "points": [
+    [
+     -60,
+     72
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     140,
+     60
+    ],
+    [
+     280,
+     48
+    ],
+    [
+     420,
+     30
+    ],
+    [
+     560,
+     8
+    ],
+    [
+     680,
+     -24
+    ]
+   ],
+   "items": [
+    {
+     "species": "tussock",
+     "h": 70,
+     "x": 120,
+     "n": 4,
+     "spread": 90
+    },
+    {
+     "asset": "shrub/leatherwood-b",
+     "leaf": "leafDark",
+     "h": 78,
+     "x": 230
+    }
+   ]
   }
- ]
+ ],
+ "winterGround": "snow"
 }
