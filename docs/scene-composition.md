@@ -59,6 +59,12 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `snow.streakLength` | streak length factor | 1 |
 | `snow.seed` | varies the edge | 41 |
 | `faceProminence` | min prominence for a shaded face on the hero | 40 |
+| `shade` | how dark the shaded faces are: 0 = the lit tone, 1 = the full shade ink. "A little block shading" | 0.5 |
+| `farShade`, `near.shade` | the same for the far ranges and the near layer | `shade` |
+| `faceDepth` | stop every hero face this fraction of the way from its summit to the base (it tapers to a point) | full height |
+| `faces` | hand-placed faces, replacing `faceProminence` (see below) | auto |
+| `exaggeration` | vertical relief of the far ranges and the hero about the horizon, 1.0-2.0 (low-relief views); near layers keep their height | 1.0 |
+| `forest` | rows of soft crowns along the slope's contours (see below) | none |
 | `facets` | `false` removes the small mid-tone facets | true |
 | `material` | repaint the hero in a material (a forested peak: `"leaf"`, `"rainforest"`), with `materialHaze` | rock |
 | `near.material` | the nearest ridge layer: `"hills"` = the board's calm olive-grey band; any palette material | landscape `near` |
@@ -67,6 +73,40 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `near.streaks` | gully streaks on that snow | auto |
 | `near.faceDepth` | stop near-layer faces this far below their top | full height when `rock: true` |
 | `plume` | summit snow plume (only peaks over 4500 m with snow) | landscape `plume` |
+
+Any value in `mountain` (and most element fields) may be a **seasonal object**, see *Seasons*.
+
+**Shaded faces.** Each face runs from a summit down the side away from the light. Its inner edge
+is a spur ridge: it leaves the summit steeply, bends outward as it falls, and wanders in one or
+two slow bends with a few small steps. It is never a ruler line. The default strength is a
+gentle step (`shade` 0.5). Fuji keeps the board's one clear shaded side with `"shade": 0.9`.
+`faces` places the faces by hand: one face per entry, on the summit or shoulder nearest `x`.
+`side` is `"auto"` (away from the light), `"left"` or `"right"`. `strength` overrides `shade`
+for that face. `depth` (0-1) stops the face part of the way down, and the face tapers to a point.
+```json
+"mountain": {
+  "shade": 0.45,
+  "faces": [{ "x": 640, "side": "auto", "strength": 0.5, "depth": 0.6 },
+            { "x": 1010, "side": "right", "strength": 0.3, "depth": 0.35 }]
+}
+```
+
+**Relief.** `"exaggeration": 1.5` lifts the hero and the far ranges away from the horizon by 1.5.
+The near foothills keep their height, so more of the mountain shows over them. Use it for
+low-relief views that render as flat bands (Kosciuszko 1.4, Nevado de Toluca 1.4, Rucu
+Pichincha 1.45, Ojos del Salado 1.5). The value is clamped to 1-2, and the summit always stays
+60 units inside the frame. It does not help a view whose crest already fills the frame, such as
+Whitney's escarpment.
+
+**Forested slopes.** `forest` covers a big forested slope with rows of soft, lumpy crowns that
+follow its contours. It never draws a speckle of tiny trees. `from` and `to` are fractions of the
+layer's height, from its top (0) down to the base (1). `leaf` is a leaf key and may be
+seasonal. `crown` sets the crown size in frame units; crowns grow by `grow` per row. `wander`
+is how much the tree line waves. `x: [from, to]` limits the forest to a range, and `haze`
+fades it. `layer` is `"hero"` (default) or `"near"`.
+```json
+"mountain": { "material": "leaf", "forest": { "from": 0.1, "to": 1.0, "leaf": "leafDark", "crown": 10, "haze": 0.3 } }
+```
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 
@@ -111,6 +151,44 @@ circling; kites, lammergeiers) or `{"kind": "flock", "n": 6, "x0": 300, "y0": 71
 "spread": 26, "w": 9, "seed": 4}` (small birds crossing). No birds at night (automatic).
 Local species: black kites over Kawaguchi, choughs and a lammergeier at Everest.
 
+## Seasons
+
+- **Seasonal values.** A number, string or list may be an object keyed by season:
+  `{"winter": 0.7, "spring": 0.35, "default": 0.3}`. A missing season falls back to
+  `default`, then to the nearest season (winter → autumn → summer → spring; spring → summer →
+  autumn ...). This works for `mountain.snow.line`, `snow.streaks`, `shade`, `material`,
+  `near.material`, `near.snow`, and for element fields such as `ink`, `mix`, `material`,
+  `points` and `asset`.
+- **Element filter.** `"seasons": ["summer", "autumn"]` keeps an element to those seasons. A
+  seasonal `asset` that is `null` in a season drops the element in that season.
+- **Winter ground.** `"winterGround": "snow"` (snow-dusted), `"straw"` (dry winter grass) or
+  `"frost"` covers the vegetated grounds in winter. It applies to banks, plains, fields and
+  vegetated near layers, not to roads, sand, rock or forest. Set it for the whole composition at
+  the top level, or per element (`"none"` turns it off for one element).
+```json
+{
+  "winterGround": "straw",
+  "mountain": { "snow": { "line": { "winter": 0.55, "spring": 0.2, "default": 0.04 } } },
+  "elements": [
+    { "type": "bank", "name": "bank", "ink": { "summer": "ground1", "autumn": "mat.tussock" }, "points": [[-20, 820], [1620, 830]] },
+    { "type": "rocks", "on": "bank", "seasons": ["winter"], "species": [["rock/snowy-a", null, 1]], "at": [[600, 10]] },
+    { "type": "framing", "on": "bank", "side": "left", "scale": 30, "asset": { "summer": "tent/dome-a", "winter": null } }
+  ]
+}
+```
+
+## Night and blue hour (automatic)
+
+Night is a moonlit poster, not one navy colour. The land keeps its day colours, moonlit: values
+are compressed into a dark range in the same order, and part of the chroma is kept and cooled.
+Greens become a dark green-blue, sand and plaster a muted ochre, and red rock a quiet mauve.
+The mountains are a slate grey-violet, lighter than the land in front, and the far ranges are
+hazier. The nearest grounds fall a step darker. Slopes facing the moon catch a thin moonlit
+rim, and snow glows pale blue. Lit windows, tents and headlamps get a small halo of two stepped
+rings, never a blur. The blue hour (about 6 h and 18 h at mid latitudes) uses the same mapping,
+brighter, under a luminous blue sky with a lavender horizon. The sky is a fine stepped gradient,
+so polar and blue-hour skies show no hard colour steps.
+
 ## Elements
 
 Drawn in order and depth-sorted by their ground line. Things standing at or behind the
@@ -143,6 +221,16 @@ draw its far edge (default: a soft wave). Elements on a plain use `t` instead of
 **`road`**: a road winding toward the viewer on a plain, widening as it nears (`width:
 [far, near]`). Either the board's curve (`x`, `swing`, `freq`, `drift`) or `points: [[x, t], ...]`.
 
+**`river`**: water lying on a plain or a bank. It is narrow in the distance and wide near the
+viewer, with the sky reflected in it and a few long streaks of light. On a plain the points are
+`[x, t]` and the width follows the plain's perspective; on a bank they are `[x, dy]` below its
+line. `width: [far, near]` is in frame units. `reflect: false` drops the sky reflection.
+List the river **after** its ground; a river whose named ground is missing is skipped
+(`river.on`).
+```json
+{ "type": "river", "on": "plain", "points": [[980, 0.0], [1010, 0.2], [900, 0.5], [820, 1.0]], "width": [2, 30], "reflect": true }
+```
+
 **`farBand`**: a soft lumpy silhouette in a hazed leaf colour with a few standout crowns,
 never thousands of trees. `along: "water"` (a lake's far shore; mirrored), `"near"` (the
 foot of the mountain, on the nearest ridge line; `depth` makes it a strip) or a fixed `y`.
@@ -161,6 +249,25 @@ keeps a clump from being a row). On a plain: `t` and `tSpread`, the scale comes 
 **`framing`**: one big tree (or rock, `asset`) at an edge of the *visible* view, partly
 cropped, the nearest thing in the scene. `side`, `inset`, `scale` (the board: 34 for a 10 m
 tree on a lake bank, 20 for an acacia on a plain), `companions` for a few smaller ones.
+
+**`foreground`**: a near crest drawn large at one edge of the visible view (`side`: `left`,
+`right` or `both`), carrying one to three big local things. It does the board's framing, so the
+nearest part of the view is never a tiny, sparse strip. `rise` is the crest's height above the
+view's bottom, and `reach` the share of the view's width it covers (0.36). `points: [[d, dy]...]`
+draws the crest by hand (`d` inward from the edge). `ink`, `material`, `mix` and `winterGround`
+work as on a bank. Each item takes an `asset` (seasonal allowed) or `species`, `h` (height in
+frame units), `x` (distance inward from the edge), `n` and `spread`, `lean`, `seasons`, or
+`"kind": "cairn"`. The crest and its things are drawn in front of everything else. Other elements
+can stand on it by its `name` (default `foreground`).
+```json
+{ "type": "foreground", "side": "left", "rise": 100, "reach": 0.38, "ink": "ground2",
+  "items": [{ "asset": "tree/snow-gum", "h": 230, "x": 50 }, { "asset": "rock/granite-pile-a", "h": 60, "x": 190 },
+            { "asset": { "summer": "tent/dome-a", "winter": null }, "h": 40, "x": 300 }] }
+```
+The builder checks foreground scale. When nothing taller than about 90 frame units stands in the
+nearest 15 % of the view, it adds a note, `foreground.small`, to `SceneModel.notes`.
+`summit-scene-snap` prints these notes (`note <id>: ...`). Fix one with a `foreground` element or
+a big `framing` tree.
 
 **`scatter`**: lone trees in the open on a plain, more of them far away (`t = u^power * tMax`),
 with a minimum distance (never a row). `avoid: [[x, t, dx]]` keeps them off a village.
@@ -237,7 +344,8 @@ catenary, each at its own angle, with gusts.
 
 ### Other
 
-`headlamps` (`every`: climbers' lamps along the trail at night), `grass` (swaying tufts at the
+`kites` (kitesurfers on the water: `lane` y values, `x: [from, to]`, `count`, `height` of the kite
+above the rider, `size`, `period`, `reach`), `headlamps` (`every`: climbers' lamps along the trail at night, with a small halo), `grass` (swaying tufts at the
 bottom edge, `count`, `h`, `material`), and `feature` (`{"type": "feature", "feature": {...}}`
 embeds one old landscape feature, such as a `rail` or `lavender` rows, for things the
 vocabulary does not cover yet. Use sparingly and check it.)
@@ -290,7 +398,8 @@ vocabulary does not cover yet. Use sparingly and check it.)
    element; clusters with gaps; no rows, stripes, speckle or Lego; snow cap calm with a few
    gullies of different lengths; night clouds soft; sun or moon glitter under the disc; no
    floating or unsupported things (`unsupported 0` in the tool's output); nothing in
-   `skipped`.
+   `skipped`; no `note` lines (foreground scale). Check the 22 h and 6 h tiles as carefully
+   as noon: layers separate by value, greens and rock keep their hue, and windows glow.
 5. Iterate until it is at least as good as the board. Run `swift test` (every composition is
    built at four hours and checked for grounded instances and supported strings).
 

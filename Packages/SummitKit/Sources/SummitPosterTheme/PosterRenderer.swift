@@ -269,7 +269,10 @@ public final class PosterRenderer {
         for p in r.facets { fill(cg, p, f(facetCol)) }
         for (i, p) in r.faces.enumerated() { fill(cg, p, f(cols.base.mixLab(cols.face, r.faceStrength(i)))) }
         for b in r.bands {
-            let col = palette.material(b.material, haze: b.haze)
+            var col = palette.material(b.material, haze: b.haze)
+            // under the moon a distant mountain's own colour (red granite, rust, forest) quiets toward the
+            // moonlit slate of the rock, so it keeps its family without turning wine-red or neon
+            if r.role != .near, palette.night > 0.3 { col = col.mixLab(cols.base, 0.4 * min(1, (palette.night - 0.3) / 0.5)) }
             cg.saveGState()
             cg.addLines(between: b.polygon)
             cg.closePath()
