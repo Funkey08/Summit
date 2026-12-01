@@ -141,24 +141,31 @@ extension BuildContext {
                 x += w + r.range(spec.gap.0, spec.gap.1)
             }
             append(DepthItem(depth: yb - 0.5, kind: .skyline(SkylineLayer(index: li, buildings: buildings, haze: spec.haze))), stage)
-            // the busiest buildings of the nearer layers throw broken streaks of light on the water
-            if li >= n - 2, let wy, abs(base - wy) < 6 {
-                for b in buildings where b.windows.count > 6 && r.chance(0.4) {
+            // the busiest buildings throw broken streaks of light on the water: the nearer layers long and bright,
+            // the farther ones (a city across the harbour) shorter, fainter and fewer (`streaks`: share of buildings)
+            if let wy, abs(base - wy) < 6 {
+                let near = li >= n - 2
+                let closeness = n <= 1 ? 1 : Double(li) / Double(n - 1)
+                let share = L["streaks"]?.number ?? (near ? 0.4 : 0.24)
+                var lr = near ? r : rng("skyline-lights:\(li)")
+                for b in buildings where b.windows.count > (near ? 6 : 3) && lr.chance(share) {
                     let xs = b.windows.map { Double($0.midX) }
-                    var cx = xs[r.int(xs.count)]
-                    let k = 3 + r.int(6)
-                    var yy = wy + 2 + r.next() * 3
+                    var cx = xs[lr.int(xs.count)]
+                    let k = near ? 3 + lr.int(6) : 2 + lr.int(3) + Int(closeness * 3)
+                    var yy = wy + 2 + lr.next() * 3
+                    let bright = near ? 1 : 0.55 + 0.35 * closeness
                     for j in 0..<k {
                         if yy > H { break }
-                        if !r.chance(0.18) {
-                            let ww = r.range(1.4, 5) * (1 + Double(j) * 0.1)
-                            lights.append(GlitterBar(rect: CGRect(x: cx - ww / 2, y: yy, width: ww, height: r.range(0.8, 1.4)),
-                                                     opacity: r.range(0.45, 0.85) * (1 - Double(j) / Double(k + 2)), phase: r.next() * 6.28))
+                        if !lr.chance(0.18) {
+                            let ww = lr.range(1.4, 5) * (1 + Double(j) * 0.1) * (near ? 1 : 0.7 + 0.3 * closeness)
+                            lights.append(GlitterBar(rect: CGRect(x: cx - ww / 2, y: yy, width: ww, height: lr.range(0.8, 1.4)),
+                                                     opacity: lr.range(0.45, 0.85) * (1 - Double(j) / Double(k + 2)) * bright, phase: lr.next() * 6.28))
                         }
-                        yy += r.range(2, 6) + Double(j) * 0.9
-                        cx += r.range(-1.6, 1.6)
+                        yy += lr.range(2, 6) + Double(j) * 0.9
+                        cx += lr.range(-1.6, 1.6)
                     }
                 }
+                if near { r = lr }
             }
         }
         harbourLights += lights

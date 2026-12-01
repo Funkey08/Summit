@@ -65,7 +65,10 @@ extension BuildContext {
     // MARK: entry
 
     func compose(_ c: SceneComposition) {
-        for (i, e) in c.elements.enumerated() {
+        for (i, e0) in c.elements.enumerated() {
+            // seasons: `"seasons": ["summer", "autumn"]` keeps an element to those seasons, and any member given
+            // as a seasonal object (`"asset": {"summer": "tent/dome-a", "winter": null}`) resolves for this one
+            guard let e = seasonalElement(e0) else { continue }
             var r = rng("compose:\(i):\(e.type):\(e.num("seed") ?? 0)")
             switch e.type {
             case "bank": bankElement(e, i)
@@ -73,8 +76,10 @@ extension BuildContext {
             case "farBand": farBand(e, &r)
             case "fields": fieldsElement(e, &r)
             case "road": roadElement(e, &r)
+            case "river": riverElement(e, &r)
             case "clump": clumpElement(e, &r)
             case "framing": framingElement(e, &r)
+            case "foreground": foregroundElement(e, i, &r)
             case "scatter": scatterElement(e, &r)
             case "village": villageElement(e, &r)
             case "rocks": rocksElement(e, &r)
@@ -84,6 +89,7 @@ extension BuildContext {
             case "skyline": skylineElement(e, &r)
             case "landmark": landmarkElement(e, &r)
             case "boats": boatsElement(e, &r)
+            case "kites": kitesFeature(e.fields, &r)
             case "headlamps": headlampsFeature(LandscapeFeature(json: .object(e.fields))!)
             case "grass": grassFeature(LandscapeFeature(json: .object(e.fields))!, &r)
             case "feature":
@@ -92,6 +98,77 @@ extension BuildContext {
             default: skipped.insert("compose." + e.type)
             }
         }
+    }
+
+    // MARK: seasons
+
+    static let seasonKeys: Set<String> = ["spring", "summer", "autumn", "winter", "default"]
+
+    /// True for a seasonal object: `{"winter": ..., "summer": ..., "default": ...}` (season keys only).
+    static func isSeasonal(_ v: JSONValue) -> Bool {
+        guard let o = v.object, !o.isEmpty else { return false }
+        return o.keys.allSatisfy { seasonKeys.contains($0) }
+    }
+
+    /// Fallback order when a season is missing from a seasonal object (after `default`).
+    var seasonOrder: [String] {
+        switch season {
+        case .winter: return ["winter", "autumn", "summer", "spring"]
+        case .spring: return ["spring", "summer", "autumn", "winter"]
+        case .summer: return ["summer", "spring", "autumn", "winter"]
+        case .autumn: return ["autumn", "summer", "spring", "winter"]
+        }
+    }
+
+    /// A value that may depend on the season: `0.4`, or `{"winter": 0.7, "spring": 0.35, "default": 0.3}`.
+    /// A missing season falls back to `default`, then to the nearest season (winter → autumn → summer → spring;
+    /// spring → summer → autumn ...). An explicit JSON `null` comes back as `.null` (absent this season).
+    func seasonalValue(_ v: JSONValue?) -> JSONValue? {
+        guard let v else { return nil }
+        guard Self.isSeasonal(v), let o = v.object else { return v }
+        if let x = o[season.rawValue] { return x }
+        if let x = o["default"] { return x }
+        for k in seasonOrder { if let x = o[k] { return x } }
+        return nil
+    }
+
+    /// The element for this season, or nil when it is absent (`seasons` filter, or a seasonal `asset` that is
+    /// `null` this season). Species tables, leaf keys and houses keep their own seasonal handling.
+    func seasonalElement(_ e: SceneComposition.Element) -> SceneComposition.Element? {
+        if let ss = e["seasons"]?.array?.compactMap(\.string), !ss.isEmpty, !ss.contains(season.rawValue) { return nil }
+        var fields = e.fields
+        let own: Set<String> = ["species", "houses", "gardens", "shade", "leaf", "type"]
+        for (k, v) in e.fields where !own.contains(k) && Self.isSeasonal(v) {
+            let s = seasonalValue(v)
+            if s == nil || s == .null {
+                if k == "asset" { return nil }
+                fields[k] = nil
+            } else {
+                fields[k] = s
+            }
+        }
+        var out = e
+        out.fields = fields
+        return out
+    }
+
+    /// The winter cover of a ground (`winterGround`: `snow`, `straw`, `frost`): the element's own setting
+    /// (`"none"` turns it off), else the composition's for vegetated grounds; only in winter.
+    func winterGround(_ el: [String: JSONValue]?, ink: String? = nil, material: String? = nil) -> String? {
+        guard season == .winter else { return nil }
+        func valid(_ s: String?) -> String? { s.flatMap { ["snow", "straw", "frost"].contains($0) ? $0 : nil } }
+        if let own = el?["winterGround"]?.string { return valid(own) }
+        guard let d = valid(composition?["winterGround"]?.string) else { return nil }
+        if let ink { return Self.vegetatedInk(ink) ? d : nil }
+        if let material { return Self.vegetated(material) ? d : nil }
+        return d
+    }
+
+    /// Composition inks that are growing ground (meadow and field greens, leaf tones on banks).
+    static func vegetatedInk(_ ink: String) -> Bool {
+        if ink.hasPrefix("ground") || ink.hasPrefix("field") || ink.hasPrefix("leaf.") { return true }
+        if ink.hasPrefix("mat.") { return vegetated(String(ink.dropFirst(4))) }
+        return false
     }
 
     /// One old-style landscape feature inside a composition.
@@ -112,6 +189,9 @@ extension BuildContext {
         case "flags": flags(f, &r)
         case "headlamps": headlampsFeature(f)
         case "grass": grassFeature(f, &r)
+        case "kites": kitesFeature(f.fields, &r)
+        case "landmark": landmark(kind: f.str("kind") ?? "", x: f.num("x") ?? 800, y: f.num("y") ?? H, h: f.num("h") ?? 30,
+                                  stage: stageOf(f), haze: f.num("haze") ?? 0, r: &r)
         default: skipped.insert("feature." + f.type)
         }
     }
@@ -214,6 +294,8 @@ extension BuildContext {
         var g = GroundShape(polygon: poly, lip: nil, material: e.str("material") ?? "meadow", haze: e.num("haze") ?? 0, shade: 0, surface: si)
         g.ink = e.str("ink") ?? (e.str("material") == nil ? "ground1" : nil)
         if let mx = e["mix"]?.array, mx.count >= 2, let k = mx[0].string, let a = mx[1].number { g.inkMix = (k, a) }
+        g.winter = winterGround(e.fields, ink: g.ink, material: g.ink == nil ? g.material : nil)
+        g.rim = true
         append(DepthItem(depth: minTop - 1 + (e.num("depth") ?? 0), kind: .ground(g)), stage)
         banks[name] = Bank(name: name, line: line, surface: si, stage: stage, scale: e.num("scale") ?? 12)
     }
@@ -232,6 +314,8 @@ extension BuildContext {
         var g = GroundShape(polygon: [CGPoint(x: -40, y: H + 10)] + edge + [CGPoint(x: 1640, y: H + 10)], lip: nil,
                             material: e.str("material") ?? "meadow", haze: e.num("haze") ?? 0, shade: 0, surface: si)
         g.ink = e.str("ink") ?? (e.str("material") == nil ? "ground0" : nil)
+        g.winter = winterGround(e.fields, ink: g.ink, material: g.ink == nil ? g.material : nil)
+        g.rim = true
         append(DepthItem(depth: y0 - 40, kind: .ground(g)), stage)
         plains[name] = Plain(name: name, y0: y0, y1: y1, power: e.num("power") ?? 1.5, wobble: e.num("wobble") ?? 8,
                              far: far, near: near, surface: si, stage: stage)
@@ -310,7 +394,12 @@ extension BuildContext {
                     pts.append(CGPoint(x: cx + cos(a) * w / 2 * (0.86 + r.next() * 0.2), y: cy + sin(a) * h / 2 * (0.8 + r.next() * 0.3)))
                 }
                 let ink = inks[r.int(inks.count)]
-                if r.next() < density { patches.append(FieldPatch(polygon: Geo.smooth(pts, closed: true, samples: 4), role: ink)) }
+                if r.next() < density {
+                    var fp = FieldPatch(polygon: Geo.smooth(pts, closed: true, samples: 4), role: ink)
+                    let parts = ink.split(separator: ".")
+                    fp.winter = winterGround(e.fields, ink: parts.count == 3 && parts[0] == "mat" ? "mat." + parts[1] : ink)
+                    patches.append(fp)
+                }
                 x += w + 10 + r.next() * 60
             }
         }
@@ -335,7 +424,99 @@ extension BuildContext {
         let right = centre.enumerated().map { i, c in CGPoint(x: c.0 + (w0 + w1 * pow(Double(i) / n, 1.5)), y: p.y(c.1, c.0)) }.reversed()
         var g = GroundShape(polygon: Geo.smooth(left + right, closed: true, samples: 5), lip: nil, material: "soil", haze: 0, shade: 0, surface: p.surface)
         g.ink = e.str("ink") ?? "road"
+        // a road keeps its colour in winter unless it asks for a cover itself
+        if e["winterGround"] != nil { g.winter = winterGround(e.fields) }
         append(DepthItem(depth: p.y0 - 38, kind: .ground(g)), p.stage)
+    }
+
+    /// `river`: water lying on a plain or a bank, narrow in the distance and wide near the viewer, with the
+    /// sky reflected in it (`points: [[x, t], ...]` on a plain, `[[x, dy], ...]` below a bank's line;
+    /// `width: [far, near]` frame units).
+    func riverElement(_ e: SceneComposition.Element, _ r: inout SceneRNG) {
+        let given = e.points("points").filter { $0.count >= 2 }
+        guard given.count >= 2 else { skipped.insert("river.points"); return }
+        let onName = e.str("on")
+        let (w0, w1) = e.pair("width") ?? (2, 30)
+        var centre: [CGPoint] = []
+        var widths: [Double] = []
+        var stage: Stage = .fore
+        var depth = 0.0
+        var surface = 0
+        if let p = plains[onName ?? ""] ?? (onName == nil || banks[onName ?? ""] == nil ? plains.values.first : nil) {
+            // on a plain the width follows the plain's perspective (its scale at each depth)
+            for v in given {
+                let t = max(0, min(1.2, v[1]))
+                centre.append(CGPoint(x: v[0], y: p.y(t, v[0])))
+                let k = p.near - p.far > 1e-6 ? (p.scale(t) - p.far) / (p.near - p.far) : t
+                widths.append(w0 + (w1 - w0) * max(0, min(1.2, k)))
+            }
+            stage = p.stage
+            depth = p.y0 - 37
+            surface = p.surface
+        } else if let b = banks[onName ?? ""] ?? banks.values.first {
+            let n = Double(max(1, given.count - 1))
+            for (i, v) in given.enumerated() {
+                centre.append(CGPoint(x: v[0], y: b.y(v[0]) + v[1]))
+                widths.append(w0 + (w1 - w0) * Double(i) / n)
+            }
+            stage = b.stage
+            depth = (centre.map { Double($0.y) }.min() ?? H) - 0.5
+            surface = b.surface
+        } else {
+            skipped.insert("river.ground"); return
+        }
+        // smooth the course, then offset both banks across it (foreshortened: a river is flat on the ground)
+        let smooth = Geo.smooth(centre, closed: false, samples: 8)
+        let n = smooth.count
+        guard n >= 2 else { return }
+        func width(_ k: Int) -> Double {
+            let f = Double(k) / Double(n - 1) * Double(widths.count - 1)
+            let i = min(widths.count - 2, Int(f))
+            return widths[i] + (widths[i + 1] - widths[i]) * (f - Double(i))
+        }
+        var left: [CGPoint] = [], right: [CGPoint] = []
+        var lean = r.next() * 6.28
+        for k in 0..<n {
+            let a = smooth[max(0, k - 1)], b = smooth[min(n - 1, k + 1)]
+            let dx = Double(b.x - a.x), dy = Double(b.y - a.y)
+            let len = max(1e-6, hypot(dx, dy))
+            let nx = -dy / len, ny = dx / len * 0.35
+            let w = width(k) / 2 * (1 + 0.12 * sin(Double(k) * 0.37 + lean))
+            left.append(CGPoint(x: Double(smooth[k].x) + nx * w, y: Double(smooth[k].y) + ny * w))
+            right.append(CGPoint(x: Double(smooth[k].x) - nx * w, y: Double(smooth[k].y) - ny * w))
+            lean += 0.002
+        }
+        var g = GroundShape(polygon: left + right.reversed(), lip: nil, material: "water", haze: e.num("haze") ?? 0, shade: 0, surface: surface)
+        g.ink = "water"
+        g.water = e.bool("reflect") != false
+        // a few long thin streaks of sky light along the course, more of them where it is wide
+        var streaks: [[CGPoint]] = []
+        var k = 2 + r.int(4)
+        while k < n - 3 {
+            let len = 4 + r.int(9)
+            let end = min(n - 1, k + len)
+            let side = (r.next() - 0.5) * 0.7
+            let wMid = width((k + end) / 2)
+            if wMid > 5 {
+                var upper: [CGPoint] = [], lower: [CGPoint] = []
+                for j in k...end {
+                    let u = Double(j - k) / Double(max(1, end - k))
+                    let th = max(0.5, width(j) * 0.07) * sin(.pi * u)
+                    let a = smooth[max(0, j - 1)], b = smooth[min(n - 1, j + 1)]
+                    let dx = Double(b.x - a.x), dy = Double(b.y - a.y)
+                    let l = max(1e-6, hypot(dx, dy))
+                    let nx = -dy / l, ny = dx / l * 0.35
+                    let off = side * width(j) / 2
+                    let cx = Double(smooth[j].x) + nx * off, cy = Double(smooth[j].y) + ny * off
+                    upper.append(CGPoint(x: cx + nx * th, y: cy + ny * th - th * 0.3))
+                    lower.append(CGPoint(x: cx - nx * th, y: cy - ny * th + th * 0.3))
+                }
+                streaks.append(upper + lower.reversed())
+            }
+            k = end + 3 + r.int(8)
+        }
+        g.streaks = streaks
+        append(DepthItem(depth: depth, kind: .ground(g)), stage)
     }
 
     // MARK: trees and plants
@@ -380,6 +561,117 @@ extension BuildContext {
             guard let cg = groundY(on: e.str("on"), x: cx, t: 0.95) else { continue }
             put(table, x: cx, y: cg.y + 4 + r.next() * 10, perMetre: (e.num("scale") ?? 34) * (0.45 + r.next() * 0.25),
                 surface: cg.surface, stage: cg.stage, rotation: (r.next() - 0.5) * 4, r: &r)
+        }
+    }
+
+    /// `foreground`: a near crest drawn large at one or both edges of the visible view, with one to three
+    /// big local things on it (a tree, a rock outcrop, a shrub cluster, a fence post, a cairn): the board's
+    /// framing, which keeps the nearest part of the view from reading as a tiny, sparse strip.
+    /// `{"type": "foreground", "side": "right", "rise": 90, "reach": 0.38, "ink": "ground2",
+    ///   "items": [{"asset": "tree/maple", "leaf": "mapleRed", "h": 230, "x": 40}, {"asset": "rock/boulder-b", "h": 70, "x": 170}]}`
+    func foregroundElement(_ e: SceneComposition.Element, _ index: Int, _ r: inout SceneRNG) {
+        let sideOpt = e.str("side") ?? "right"
+        let sides = sideOpt == "both" ? ["left", "right"] : [sideOpt == "left" ? "left" : "right"]
+        let vp = viewport
+        let yb = Double(vp.maxY)
+        for side in sides {
+            let s: Double = side == "left" ? 1 : -1          // inward direction
+            let edgeX = side == "left" ? Double(vp.minX) : Double(vp.maxX)
+            let rise = e.num("rise") ?? 80
+            let reach = (e.num("reach") ?? 0.36) * Double(vp.width)
+            // the crest: high at the edge, falling inward in a lumpy, hand-drawn line, then below the frame
+            var pts: [CGPoint] = []
+            let custom = e.points("points")
+            if custom.count >= 2 {
+                // [[d, dy], ...]: d inward from the edge, dy above the view's bottom
+                pts = custom.map { CGPoint(x: edgeX + s * $0[0], y: yb - $0[1]) }
+            } else {
+                let prof: [(Double, Double)] = [(-60, 1.0), (0, 0.98), (0.18, 0.95), (0.38, 0.84), (0.58, 0.62), (0.8, 0.34), (1.0, 0.1), (1.25, -0.25)]
+                for (k, (d, h)) in prof.enumerated() {
+                    let dd = d < 0 ? d : d * reach
+                    let lump = (k > 0 && k < prof.count - 1) ? (1 + r.next() * 4) + (r.next() - 0.5) * 3 : 0
+                    pts.append(CGPoint(x: edgeX + s * dd, y: yb - rise * h - lump))
+                }
+            }
+            pts.sort { $0.x < $1.x }
+            let line = Geo.smooth(pts, closed: false, samples: 8)
+            guard let first = line.first, let last = line.last else { continue }
+            let poly = [CGPoint(x: Double(first.x), y: H + 40)] + line + [CGPoint(x: Double(last.x), y: H + 40)]
+            let name = (e.str("name") ?? "foreground") + (sides.count > 1 ? "-" + side : "")
+            let xr = min(Double(first.x), Double(last.x))...max(Double(first.x), Double(last.x))
+            let si = addSurface(Surface(kind: .ground, name: name, top: sampleTop { x in xr.contains(x) ? Geo.yAt(line, x) : self.H + 100 },
+                                        bottom: nil, xRange: max(-40, xr.lowerBound)...min(1640, xr.upperBound)), stage: .fore)
+            var g = GroundShape(polygon: poly, lip: nil, material: e.str("material") ?? "meadow", haze: 0, shade: e.num("shade") ?? 0.06, surface: si)
+            g.ink = e.str("ink") ?? (e.str("material") == nil ? "ground2" : nil)
+            if let mx = e["mix"]?.array, mx.count >= 2, let k = mx[0].string, let a = mx[1].number { g.inkMix = (k, a) }
+            g.winter = winterGround(e.fields, ink: g.ink, material: g.ink == nil ? g.material : nil)
+            g.rim = true
+            let top = line.map { Double($0.y) }.min() ?? yb
+            // the crest and its things are the nearest of all: drawn after every other ground and plant
+            append(DepthItem(depth: Self.foregroundDepth + top - 1, kind: .ground(g)), .fore)
+            let firstItem = fore.count
+            defer { for k in firstItem..<fore.count where fore[k].depth < Self.foregroundDepth { fore[k].depth += Self.foregroundDepth } }
+            banks[name] = Bank(name: name, line: line, surface: si, stage: .fore, scale: e.num("scale") ?? 30)
+            // the big local things on the crest
+            var items = e["items"]?.array ?? []
+            if items.isEmpty, let sp = e["species"] { items = [.object(["species": sp, "h": .number(200), "x": .number(40)])] }
+            for (n, it) in items.enumerated() {
+                guard let item = it.object else { continue }
+                if let ss = item["seasons"]?.array?.compactMap(\.string), !ss.isEmpty, !ss.contains(season.rawValue) { continue }
+                let d = item["x"]?.number ?? (30 + Double(n) * 110)
+                let count = max(1, Int(item["n"]?.number ?? 1))
+                let h = item["h"]?.number ?? 180
+                let spread = item["spread"]?.number ?? h * 0.4
+                if item["kind"]?.string == "cairn" {
+                    var fields: [String: JSONValue] = ["type": .string("cairn"), "x": .number(edgeX + s * d), "on": .string(name)]
+                    for k in ["size", "stones", "name", "tint", "sink"] { if let v = item[k] { fields[k] = v } }
+                    if let el = SceneComposition.Element(json: .object(fields)) { cairnElement(el, &r) }
+                    continue
+                }
+                let assetV = seasonalValue(item["asset"])
+                if item["asset"] != nil && (assetV == nil || assetV == .null) { continue }
+                let table: [AssetChoice]
+                if let a = assetV?.string {
+                    table = assets.available([AssetChoice(a, seasonalKey(item["leaf"]), 1)])
+                } else {
+                    table = species(item["species"])
+                }
+                guard !table.isEmpty else { skipped.insert("foreground.\(assetV?.string ?? "species")"); continue }
+                for c in 0..<count {
+                    let x = edgeX + s * (d + (count > 1 ? (Double(c) - Double(count - 1) / 2) * spread / Double(max(1, count - 1)) * 2 + r.gauss() * spread * 0.15 : 0))
+                    guard let pick = mapping.pick(table, &r), let a = assets[pick.name] else { continue }
+                    let hh = h * (count > 1 ? (c == 0 ? 1 : 0.55 + 0.35 * r.next()) : 1) * (0.94 + 0.12 * r.next())
+                    let pm = hh / max(0.1, a.heightM)
+                    let sink = item["sink"]?.number ?? (3 + 0.03 * hh)
+                    let gy = Geo.yAt(line, x)
+                    place(pick.name, x: x, y: gy + sink, perMetre: pm, stage: .fore, tint: pick.tint,
+                          rotation: item["rotation"]?.number ?? (r.next() - 0.5) * 3 + (item["lean"]?.number ?? 0) * -s,
+                          support: .ground(si), r: &r)
+                }
+            }
+        }
+        _ = index
+    }
+
+    /// Depth offset of the `foreground` crest and its things (drawn after everything else in front).
+    static let foregroundDepth = 5000.0
+
+    /// `kites`: kitesurfers crossing the water (`lane` y values, `x: [from, to]`, `count`, `height` of the
+    /// kite above the rider, `size` of the kite, `period` seconds per reach, `reach` lead downwind).
+    func kitesFeature(_ f: [String: JSONValue], _ r: inout SceneRNG) {
+        let lanes: [Double] = f["lane"]?.array?.compactMap(\.number) ?? [f["lane"]?.number ?? (wy.map { $0 + 40 } ?? 760)]
+        guard !lanes.isEmpty else { return }
+        let xs = f["x"]?.array?.compactMap(\.number) ?? []
+        let x0 = xs.count >= 2 ? xs[0] : 100, x1 = xs.count >= 2 ? xs[1] : W - 100
+        let n = max(0, Int(f["count"]?.number ?? 2))
+        let asset = (f["asset"]?.string).flatMap { assets.variants($0).first } ?? assets.variants("cloth/kite").first
+        for i in 0..<n {
+            let a = x0 + (x1 - x0) * r.next() * 0.4
+            let b = x1 - (x1 - x0) * r.next() * 0.4
+            kites.append(KiteSpec(y: lanes[i % lanes.count], from: a, to: max(a + 80, b),
+                                  period: (f["period"]?.number ?? 70) * (1 + 0.31 * Double(i)), offset: r.next() * 60,
+                                  height: (f["height"]?.number ?? 80) * (0.85 + 0.3 * r.next()), size: (f["size"]?.number ?? 26) * (0.85 + 0.3 * r.next()),
+                                  reach: f["reach"]?.number ?? 40, reverse: i % 2 == 1, asset: asset, color: (i * 2 + 2) % 5))
         }
     }
 

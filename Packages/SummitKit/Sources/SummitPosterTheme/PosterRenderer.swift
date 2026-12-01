@@ -13,6 +13,8 @@ public final class PosterRenderer {
     /// Draw the trail, camps, summit flag and hiker.
     public var showsTrail: Bool
     private var baseCache: [String: CGPath] = [:]
+    /// Extra darkening of the nearest grounds while the fore layer draws (night value separation).
+    var foreShade = 0.0
 
     /// Static layers that can be cached between animation frames.
     public enum Layer: String, CaseIterable, Sendable {
@@ -83,6 +85,7 @@ public final class PosterRenderer {
         }
         dynamic {
             drawTrains(cg, t)
+            drawKites(cg, t, unit: unit)
             drawHeadlamps(cg, t, unit: unit)
             if showsTrail { drawTrail(cg, unit: unit) }
         }
@@ -105,6 +108,9 @@ public final class PosterRenderer {
         case .water: drawWaterStatic(cg)
         case .fore:
             // the nearest ground is a shade deeper, so the bands step forward like a poster
+            // at night and in the blue hour the nearest grounds fall a little deeper still (near darker, far hazier)
+            foreShade = 0.08 * max(0, min(1, (palette.night - 0.3) / 0.5))
+            defer { foreShade = 0 }
             for item in scene.fore {
                 if case .ground(let g) = item.kind, g.ink == nil { drawItem(cg, item, unit: unit, filter: { $0.darken(0.16) }) } else { drawItem(cg, item, unit: unit) }
             }
@@ -154,30 +160,41 @@ public final class PosterRenderer {
 
     // MARK: sky
 
-    func skyBand(at y: Double) -> RGB {
-        let tones = skyTones()
+    /// The sky as a stepped gradient: many narrow bands (finer toward the horizon) through the four sky
+    /// inks, mixed in OKLab. Crisp steps like a screen print, but small enough that no single step
+    /// reads as a hard colour edge (polar skies, blue hour).
+    lazy var skyBands: [(y: Double, color: RGB)] = {
+        let s = (0..<4).map { palette.ink("sky\($0)") }
         let hz = scene.horizonY
         let top = hz - 470
-        let cuts = [0, 0.34, 0.52, 0.66, 0.77, 0.86, 0.93]
-        var c = tones[0]
-        for (i, cut) in cuts.enumerated() where y >= top + (hz - top) * cut { c = tones[i] }
+        // where each ink sits on the way from the band's top (0) to the horizon (1), as the board's 7 cuts
+        let keys: [(Double, RGB)] = [(0.0, s[0]), (0.3, s[0]), (0.59, s[1]), (0.815, s[2]), (0.95, s[3])]
+        func at(_ u: Double) -> RGB {
+            if u <= keys[0].0 { return keys[0].1 }
+            for k in 1..<keys.count where u <= keys[k].0 {
+                let (u0, c0) = keys[k - 1], (u1, c1) = keys[k]
+                return c0.mixLab(c1, (u - u0) / max(1e-6, u1 - u0))
+            }
+            return keys[keys.count - 1].1
+        }
+        let cuts = [0, 0.26, 0.37, 0.46, 0.54, 0.61, 0.675, 0.735, 0.79, 0.84, 0.885, 0.925, 0.96]
+        return cuts.enumerated().map { i, u in
+            let next = i + 1 < cuts.count ? cuts[i + 1] : 1.0
+            let mid = i == 0 ? 0.13 : (u + next) / 2
+            return (y: i == 0 ? -10 : top + (hz - top) * u, color: at(mid))
+        }
+    }()
+
+    func skyBand(at y: Double) -> RGB {
+        var c = skyBands[0].color
+        for b in skyBands where y >= b.y { c = b.color }
         return c
     }
 
-    func skyTones() -> [RGB] {
-        let s = (0..<4).map { palette.ink("sky\($0)") }
-        return [s[0], s[0].mix(s[1], 0.5), s[1], s[1].mix(s[2], 0.5), s[2], s[2].mix(s[3], 0.5), s[3]]
-    }
-
     func drawSky(_ cg: CGContext) {
-        let tones = skyTones()
-        let hz = scene.horizonY
-        let top = hz - 470
-        let cuts = [0, 0.34, 0.52, 0.66, 0.77, 0.86, 0.93]
-        for (i, c) in tones.enumerated() {
-            let y = i == 0 ? -10 : top + (hz - top) * cuts[i]
-            cg.setFillColor(c.cgColor)
-            cg.fill(CGRect(x: -10, y: y, width: W + 20, height: H + 20 - y))
+        for b in skyBands {
+            cg.setFillColor(b.color.cgColor)
+            cg.fill(CGRect(x: -10, y: b.y, width: W + 20, height: H + 20 - b.y))
         }
         let night = palette.night
         if let sun = scene.sun, night < 0.9 {
@@ -236,18 +253,21 @@ public final class PosterRenderer {
         }
     }
 
-    func drawRidge(_ cg: CGContext, _ r: RidgeLayer, filter: ((RGB) -> RGB)? = nil) {
+    func drawRidge(_ cg: CGContext, _ r: RidgeLayer, filter: ((RGB) -> RGB)? = nil, rims: Bool = true) {
         let f = filter ?? { $0 }
         let sil = silhouette(r.points)
-        let cols = ridgeColors(r)
+        var cols = ridgeColors(r)
+        if let w = r.winter { cols = (winterize(cols.base, w), winterize(cols.face, w), winterize(cols.facet, w)) }
         cg.addPath(sil)
         cg.setFillColor(f(cols.base).cgColor)
         cg.fillPath()
         cg.saveGState()
         cg.addPath(sil)
         cg.clip()
-        for p in r.facets { fill(cg, p, f(cols.facet)) }
-        for p in r.faces { fill(cg, p, f(cols.face)) }
+        // a little block shading: faces are a step from the lit tone by their strength, facets a softer one
+        let facetCol = cols.base.mixLab(cols.facet, max(0.25, min(1, r.shade + 0.2)))
+        for p in r.facets { fill(cg, p, f(facetCol)) }
+        for (i, p) in r.faces.enumerated() { fill(cg, p, f(cols.base.mixLab(cols.face, r.faceStrength(i)))) }
         for b in r.bands {
             let col = palette.material(b.material, haze: b.haze)
             cg.saveGState()
@@ -256,22 +276,113 @@ public final class PosterRenderer {
             cg.clip()
             cg.setFillColor(f(col).cgColor)
             cg.fill(CGRect(x: -10, y: -10, width: W + 20, height: H + 20))
-            for p in r.faces { fill(cg, p, f(col.darken(0.17))) }
+            for (i, p) in r.faces.enumerated() { fill(cg, p, f(col.darken(0.2 * r.faceStrength(i)))) }
             cg.restoreGState()
         }
+        if let forest = r.forest { drawForest(cg, forest, r, filter: f) }
+        cg.restoreGState()
+        // moonlit rims on the slopes that face the moon (night and the blue hour): they part one layer
+        // from the next where values sit close together
+        if rims, palette.night > 0.3 {
+            let k = min(1, (palette.night - 0.3) / 0.4)
+            let w = (r.role == .far ? 1.8 : r.role == .hero ? 2.6 : 3.0) * k
+            let rim = cols.base.mixLab(palette.ink("rim"), r.role == .far ? 0.22 : 0.3)
+            for p in rimPolygons(r.points, width: w) { fill(cg, p, f(rim)) }
+        }
         if !r.snow.isEmpty {
+            cg.saveGState()
+            cg.addPath(sil)
+            cg.clip()
             let s0 = palette.ink("snow0"), s1 = palette.ink("snow1")
             let near = r.role == .near
             for sh in r.snow { fill(cg, sh, f(near ? s0.mix(s1, 0.15) : s0)) }
-            if !r.faces.isEmpty {
+            for (i, p) in r.faces.enumerated() {
                 cg.saveGState()
-                cg.addPath(polyPath(r.faces))
+                cg.addPath(polyPath([p]))
                 cg.clip()
-                for sh in r.snow { fill(cg, sh, f(s1)) }
+                let shadeSnow = s0.mixLab(s1, min(1, 0.25 + r.faceStrength(i)))
+                for sh in r.snow { fill(cg, sh, f(shadeSnow)) }
                 cg.restoreGState()
             }
+            cg.restoreGState()
         }
+    }
+
+    /// Forest rows over a layer: each a line of soft crowns along the contour, in the leaf's tones; the
+    /// shaded faces darken the crowns they cross (a translucent step, so the rows stay readable).
+    func drawForest(_ cg: CGContext, _ fo: RidgeForest, _ r: RidgeLayer, filter f: (RGB) -> RGB) {
+        let tones = palette.tones(material: "foliage", tint: "leaf." + fo.leaf)
+        let hazeCol = palette.ink("haze")
+        let hz = fo.haze * (1 - 0.15 * palette.night)
+        for (k, row) in fo.rows.enumerated() {
+            let t = k < fo.tones.count ? fo.tones[k] : 0
+            var c = t >= 0 ? tones[0].mixLab(tones[2], min(1, t)) : tones[0].mixLab(tones[1], min(1, -t))
+            if hz > 0 { c = c.mix(hazeCol, hz) }
+            fill(cg, row, f(c))
+        }
+        guard let first = fo.rows.first, !r.faces.isEmpty else { return }
+        cg.saveGState()
+        cg.addPath(polyPath([first]))
+        cg.clip()
+        for (i, p) in r.faces.enumerated() { fill(cg, p, f(tones[2].darken(0.25)).alpha(0.45 * r.faceStrength(i) + 0.1)) }
         cg.restoreGState()
+    }
+
+    /// Thin crescents along a ground or ridge line where it faces the light (the moon's side): full width on
+    /// slopes turned toward it, none on flats and far sides, tapered at both ends of each run.
+    func rimPolygons(_ pts: [CGPoint], width: Double) -> [[CGPoint]] {
+        guard pts.count >= 2, width > 0.2 else { return [] }
+        let L = scene.lightFromLeft ? (-0.85, -0.53) : (0.85, -0.53)
+        // per-vertex width from the neighbouring segments' facing
+        var w = [Double](repeating: 0, count: pts.count)
+        var nrm = [(Double, Double)](repeating: (0, -1), count: pts.count)
+        for k in 0..<(pts.count - 1) {
+            let a = pts[k], b = pts[k + 1]
+            let dx = Double(b.x - a.x), dy = Double(b.y - a.y)
+            let len = hypot(dx, dy)
+            guard len > 1e-6 else { continue }
+            let nx = dy / len, ny = -dx / len            // outward (up) normal
+            let facing = nx * L.0 + ny * L.1
+            let s = max(0, min(1, (facing - 0.6) / 0.32))
+            let ws = width * s * s * (3 - 2 * s)
+            w[k] = max(w[k], ws)
+            w[k + 1] = max(w[k + 1], ws)
+            nrm[k] = (nx, ny)
+            nrm[k + 1] = (nx, ny)
+        }
+        var out: [[CGPoint]] = []
+        var run: [Int] = []
+        func flush() {
+            defer { run = [] }
+            guard run.count >= 2 else { return }
+            // arc length for the taper
+            var acc: [Double] = [0]
+            for j in 1..<run.count { acc.append(acc[j - 1] + hypot(Double(pts[run[j]].x - pts[run[j - 1]].x), Double(pts[run[j]].y - pts[run[j - 1]].y))) }
+            let total = acc.last ?? 0
+            guard total > 12 else { return }
+            var inner: [CGPoint] = []
+            for (j, i) in run.enumerated() {
+                let taper = min(1, acc[j] / 22, (total - acc[j]) / 22)
+                let ww = w[i] * max(0, taper)
+                inner.append(CGPoint(x: Double(pts[i].x) - nrm[i].0 * ww, y: Double(pts[i].y) - nrm[i].1 * ww))
+            }
+            out.append(run.map { pts[$0] } + Array(inner.reversed()))
+        }
+        for i in 0..<pts.count {
+            if w[i] > 0.15 { run.append(i) } else { flush() }
+        }
+        flush()
+        return out
+    }
+
+    /// A ground colour under its winter cover: snow-dusted, frosted, or the straw of dry winter grass.
+    func winterize(_ c: RGB, _ mode: String) -> RGB {
+        switch mode {
+        case "snow": return c.mixLab(palette.ink("snow0"), 0.72)
+        case "frost": return c.mixLab(palette.ink("snow0"), 0.34)
+        case "straw": return c.mixLab(palette.material("tussock"), 0.62)
+        default: return c
+        }
     }
 
     // MARK: landscape items
@@ -282,12 +393,28 @@ public final class PosterRenderer {
         case .ground(let g):
             var c = g.ink.map { inkColor($0) } ?? palette.material(g.material, haze: g.haze)
             if let (k, a) = g.inkMix { c = c.mix(inkColor(k), a) }
-            if g.ink != nil && g.haze > 0 { c = c.mix(palette.ink("haze"), g.haze * (1 - 0.5 * palette.night)) }
+            if g.ink != nil && g.haze > 0 { c = c.mix(palette.ink("haze"), g.haze * (1 - 0.15 * palette.night)) }
             if g.shade > 0 { c = c.darken(g.shade) }
+            if let w = g.winter { c = winterize(c, w) }
+            if g.water {
+                // water lying on the land reflects the sky above it
+                c = palette.ink("water").mixLab(palette.ink("sky1"), 0.32)
+            }
+            if foreShade > 0 { c = c.darken(foreShade) }
             fill(cg, g.polygon, f(c))
+            if g.water && !g.streaks.isEmpty {
+                let s = palette.ink("ripple").mix(palette.ink("sky3"), 0.3)
+                for p in g.streaks { fill(cg, p, f(s.alpha(0.85))) }
+            }
             if let lip = g.lip {
                 let lit = c.lighten(0.06).mix(palette.ink("sun"), 0.16 * (1 - palette.night))
                 fill(cg, lip, f(lit))
+            }
+            if g.rim, palette.night > 0.3, g.polygon.count > 4 {
+                let k = min(1, (palette.night - 0.3) / 0.4)
+                let line = Array(g.polygon.dropFirst().dropLast())
+                let rim = c.mixLab(palette.ink("rim"), 0.26)
+                for p in rimPolygons(line, width: 2.6 * k) { fill(cg, p, f(rim)) }
             }
         case .instance(let i):
             drawInstance(cg, i, unit: unit, filter: filter)
@@ -295,13 +422,17 @@ public final class PosterRenderer {
             for p in ps {
                 let parts = p.role.split(separator: ".").map(String.init)
                 let idx = Int(parts.last ?? "0") ?? 0
+                var c: RGB
                 if parts.first == "mat", parts.count == 3 {
-                    let c = palette.material(parts[1])
+                    let m = palette.material(parts[1])
                     let shift = [0.07, -0.06, 0.12, -0.1][idx % 4]
-                    fill(cg, p.polygon, f(shift > 0 ? c.lighten(shift).mix(palette.ink("sun"), 0.05 * (1 - palette.night)) : c.darken(-shift)))
+                    c = shift > 0 ? m.lighten(shift).mix(palette.ink("sun"), 0.05 * (1 - palette.night)) : m.darken(-shift)
                 } else {
-                    fill(cg, p.polygon, f(palette.ink("field\(idx)")))
+                    c = palette.ink("field\(idx)")
                 }
+                if let w = p.winter { c = winterize(c, w) }
+                if foreShade > 0 { c = c.darken(foreShade) }
+                fill(cg, p.polygon, f(c))
             }
         case .flowers(let bed):
             drawFlowers(cg, bed, filter: f)
@@ -414,6 +545,19 @@ public final class PosterRenderer {
             case .glow:
                 guard showGlow else { continue }
                 c = palette.ink("glow")
+                // a small soft halo round each lit opening: two stepped, translucent rings of its light
+                // (crisp edges like the rest of the poster, never a blur)
+                let k = min(1, (palette.night - 0.35) / 0.3) * (1 - 0.7 * haze)
+                for bb in Self.subpathBounds(l.path.cgPath) where bb.width > 0 && bb.height > 0 {
+                    let r0 = max(bb.width, bb.height) * 0.5
+                    for (sc, al) in [(3.4, 0.07), (2.1, 0.12)] {
+                        let r = r0 * sc
+                        var hc = c.alpha(al * k)
+                        if let filter { hc = filter(hc) }
+                        cg.setFillColor(hc.cgColor)
+                        cg.fillEllipse(in: CGRect(x: bb.midX - r, y: bb.midY - r, width: r * 2, height: r * 2))
+                    }
+                }
             case .line:
                 var lc = palette.ink("line")
                 if haze > 0 { lc = lc.alpha(lc.a * (1 - haze)) }
@@ -445,6 +589,30 @@ public final class PosterRenderer {
             }
         }
         cg.restoreGState()
+    }
+
+    /// The bounding box of every subpath of a path (each lit window of a glow layer).
+    static func subpathBounds(_ path: CGPath) -> [CGRect] {
+        var out: [CGRect] = []
+        var cur = CGRect.null
+        path.applyWithBlock { el in
+            let e = el.pointee
+            let n: Int
+            switch e.type {
+            case .moveToPoint:
+                if !cur.isNull { out.append(cur) }
+                cur = .null
+                n = 1
+            case .addLineToPoint: n = 1
+            case .addQuadCurveToPoint: n = 2
+            case .addCurveToPoint: n = 3
+            case .closeSubpath: n = 0
+            @unknown default: n = 0
+            }
+            for j in 0..<n { cur = cur.union(CGRect(origin: e.points[j], size: .zero)) }
+        }
+        if !cur.isNull { out.append(cur) }
+        return out
     }
 
     func drawFlowers(_ cg: CGContext, _ bed: FlowerBed, filter f: (RGB) -> RGB) {
@@ -651,6 +819,45 @@ public final class PosterRenderer {
         }
     }
 
+    /// Kitesurfers: a small rider on a board, two thin lines up to the kite (the `cloth/kite` asset, tinted
+    /// with a cloth colour), the kite swinging slowly ahead of the rider.
+    func drawKites(_ cg: CGContext, _ t: Double, unit: Double) {
+        guard !scene.kites.isEmpty else { return }
+        let dark = palette.ink("bird")
+        for k in scene.kites {
+            let p = k.rider(at: t), q = k.kite(at: t)
+            let dir = k.heading(at: t)
+            let x = Double(p.x), y = Double(p.y)
+            // the board and the rider leaning back against the pull
+            fill(cg, [CGPoint(x: x - 3.2, y: y), CGPoint(x: x + 3.2, y: y), CGPoint(x: x + 2.6, y: y + 0.9), CGPoint(x: x - 2.6, y: y + 0.9)], dark)
+            fill(cg, [CGPoint(x: x - 0.7, y: y), CGPoint(x: x + 0.7, y: y), CGPoint(x: x + 0.7 - dir * 1.3, y: y - 4.6), CGPoint(x: x - 0.7 - dir * 1.3, y: y - 4.6)], dark)
+            let hx = x - dir * 1.5, hy = y - 5.6
+            cg.setFillColor(dark.cgColor)
+            cg.fillEllipse(in: CGRect(x: hx - 1, y: hy - 1, width: 2, height: 2))
+            // the kite
+            var tips = [CGPoint(x: Double(q.x) - k.size * 0.45, y: Double(q.y) + k.size * 0.07), CGPoint(x: Double(q.x) + k.size * 0.45, y: Double(q.y) + k.size * 0.07)]
+            if let name = k.asset, let a = assets[name] {
+                let s = k.size / max(1, Double(a.viewBox.width))
+                let tr = CGAffineTransform(translationX: q.x, y: q.y).rotated(by: dir * 0.12).scaledBy(x: s, y: s)
+                if let lf = a.data["lines-from"] {
+                    let nums = lf.split(whereSeparator: { $0 == "," || $0 == " " }).compactMap { Double($0) }
+                    if nums.count >= 4 { tips = [CGPoint(x: nums[0], y: nums[1]).applying(tr), CGPoint(x: nums[2], y: nums[3]).applying(tr)] }
+                }
+                drawAsset(cg, a, transform: tr, tints: ["cloth": "cloth.\(k.color)"], haze: 0, variation: 0)
+            } else {
+                let c = PosterPalette.clothColor(k.color, palette)
+                fill(cg, [tips[0], CGPoint(x: Double(q.x), y: Double(q.y) - k.size * 0.3), tips[1], CGPoint(x: Double(q.x), y: Double(q.y) - k.size * 0.12)], c)
+            }
+            cg.setStrokeColor(dark.alpha(0.55).cgColor)
+            cg.setLineWidth(max(0.35, 0.5 * unit))
+            for tip in tips {
+                cg.move(to: tip)
+                cg.addLine(to: CGPoint(x: hx + dir * 1.2, y: hy + 1.5))
+            }
+            cg.strokePath()
+        }
+    }
+
     // MARK: moving land things
 
     func drawTrains(_ cg: CGContext, _ t: Double) {
@@ -680,10 +887,17 @@ public final class PosterRenderer {
 
     func drawHeadlamps(_ cg: CGContext, _ t: Double, unit: Double) {
         guard palette.night > 0.4, !scene.headlamps.isEmpty else { return }
-        cg.setFillColor(palette.ink("lamp").alpha(0.95).cgColor)
+        let lamp = palette.ink("lamp")
+        let k = min(1, (palette.night - 0.4) / 0.3)
         let s = max(1.4, 2.2 * unit)
         for (i, p) in scene.headlamps.enumerated() {
             if t > 0 && sin(t * 0.7 + Double(i) * 1.7) < -0.6 { continue }
+            // a small stepped halo around each lamp, then the lamp itself
+            for (r, al) in [(s * 3.2, 0.1), (s * 2, 0.18)] {
+                cg.setFillColor(lamp.alpha(al * k).cgColor)
+                cg.fillEllipse(in: CGRect(x: Double(p.x) - r, y: Double(p.y) - r, width: r * 2, height: r * 2))
+            }
+            cg.setFillColor(lamp.alpha(0.95).cgColor)
             cg.fill(CGRect(x: Double(p.x) - s / 2, y: Double(p.y) - s / 2, width: s, height: s))
         }
     }

@@ -39,6 +39,12 @@ public struct RGB: Sendable, Hashable {
     public func lighten(_ f: Double) -> RGB { mix(RGB(255, 255, 255, a), f) }
     public func alpha(_ v: Double) -> RGB { RGB(r, g, b, v) }
 
+    /// `#rrggbb` (alpha dropped).
+    var hex: String {
+        func h(_ v: Double) -> String { String(format: "%02x", Int(max(0, min(255, v)).rounded())) }
+        return "#" + h(r) + h(g) + h(b)
+    }
+
     public var cgColor: CGColor {
         CGColor(srgbRed: CGFloat(max(0, min(255, r)) / 255), green: CGFloat(max(0, min(255, g)) / 255),
                 blue: CGFloat(max(0, min(255, b)) / 255), alpha: CGFloat(max(0, min(1, a))))
@@ -76,6 +82,25 @@ struct PhaseInks {
     var night: Double
     /// Warm light tint for `leaf` tones.
     var warm: (RGB, RGB, RGB)
+    /// Night and blue hour: how day colours turn under the moon (nil = by the phase tint).
+    var moon: MoonLight? = nil
+}
+
+/// How day colours turn at night and in the blue hour: lightness is compressed into a moonlit range
+/// (keeping its order, so pale things stay paler than dark ones), and a share of the chroma is kept and
+/// nudged toward the moonlight's blue. Hue families survive: greens stay a dark green-blue, rock a
+/// grey-violet, sand and plaster a muted ochre, instead of everything collapsing into one navy.
+struct MoonLight {
+    /// Lightness: L' = l0 + l1 * L (OKLab).
+    var l0: Double
+    var l1: Double
+    /// Share of the day chroma kept.
+    var chroma: Double
+    /// Shift toward the moonlight (OKLab a, b), weighted toward the darker colours.
+    var da: Double
+    var db: Double
+    /// The cool light on moonlit rims and the lit side of crowns.
+    var lit: RGB
 }
 
 /// Poster palettes per sky phase (mid-century inks from the assets-v1 board), blended
@@ -173,12 +198,23 @@ public final class PosterPalette {
                 cache[key] = c
             }
         }
-        if haze > 0 { c = c.mix(ink("haze"), haze * (1 - 0.5 * night)) }
+        if haze > 0 { c = c.mix(ink("haze"), haze * (1 - 0.15 * night)) }
         return c
+    }
+
+    /// A day colour under the moon (night, blue hour): see ``MoonLight``.
+    static func moonlit(_ c: RGB, _ m: MoonLight) -> RGB {
+        let (L, a, b) = OKLab.from(c)
+        // pale warm colours (sand, plaster, dry grass) keep more of their hue; dark ones turn bluer
+        let k = max(0, 1.25 - L)
+        var out = OKLab.to((m.l0 + m.l1 * L, a * m.chroma + m.da * k, b * m.chroma + m.db * k))
+        out.a = c.a
+        return out
     }
 
     static func timed(_ name: String, _ p: PhaseInks) -> RGB {
         let base = RGB(hex: materials[name] ?? materials["rock"]!)
+        if let m = p.moon { return moonlit(base, m) }
         return base.mixLab(p.c["tint"]!, p.tintAmt)
     }
 
@@ -209,8 +245,12 @@ public final class PosterPalette {
         }
     }
 
-    /// Leaf tones toward the light of the phase (board `tone()`).
+    /// Leaf tones toward the light of the phase (board `tone()`); under the moon each crown keeps its hue
+    /// family, darker, with a cool moonlit lit side.
     static func tone(_ c: [RGB], _ p: PhaseInks) -> [RGB] {
+        if let m = p.moon {
+            return [moonlit(c[0], m), moonlit(c[1], m).mixLab(m.lit, 0.2), moonlit(c[2], m).darken(0.06)]
+        }
         let fol = [p.c["M.foliage.0"]!, p.c["M.foliage.1"]!, p.c["M.foliage.2"]!]
         if p.night > 0.5 { return (0..<3).map { c[$0].mix(fol[$0], 0.82) } }
         if p.night > 0.05 { return (0..<3).map { c[$0].mix(fol[$0], 0.45 + 0.35 * p.night) } }
@@ -223,6 +263,7 @@ public final class PosterPalette {
 
     /// A designed material's day colour at this time of day (materials.json), like the board's inks.
     static func toneDesigned(_ c: RGB, _ p: PhaseInks) -> RGB {
+        if let m = p.moon { return moonlit(c, m) }
         if p.night > 0.5 { return c.mixLab(p.c["tint"]!, 0.78) }
         var x = c.mixLab(p.c["tint"]!, p.tintAmt * 0.45)
         if p.light > 0 { x = x.mix(p.warm.1, 0.14 * p.light / 0.35) }
@@ -236,6 +277,7 @@ public final class PosterPalette {
 
     /// Built things (walls, roofs) at this time of day.
     static func toneBuilt(_ c: RGB, _ p: PhaseInks) -> RGB {
+        if let m = p.moon { return moonlit(c, m) }
         var x = c.mixLab(p.c["tint"]!, p.tintAmt * 0.85)
         if p.light > 0 { x = x.mix(p.warm.1, 0.12 * p.light / 0.35) }
         return x
@@ -244,11 +286,10 @@ public final class PosterPalette {
     static func cloth(_ i: Int, _ p: PhaseInks) -> RGB {
         let day = ["#2f6fb3", "#f1eee4", "#c8443a", "#3d8b5c", "#e7b73b"]
         let golden = ["#4a6aa6", "#f6dcbc", "#d0583a", "#5a8a5a", "#f0b84a"]
-        let night = ["#2a3f6a", "#5d6888", "#4a3450", "#2a4a48", "#5a5440"]
         let k = ((i % 5) + 5) % 5
-        if p.night > 0.5 { return RGB(hex: night[k]).mix(RGB(hex: day[k]), max(0, 1 - p.night) * 0.6) }
+        if let m = p.moon { return moonlit(RGB(hex: day[k]), m) }
         if p.light > 0 { return RGB(hex: golden[k]) }
-        if p.night > 0.05 { return RGB(hex: golden[k]).mix(RGB(hex: night[k]), 0.4) }
+        if p.night > 0.05 { return RGB(hex: golden[k]).mix(moonlit(RGB(hex: day[k]), Self.nightMoon), 0.4) }
         return RGB(hex: day[k])
     }
 
@@ -341,13 +382,20 @@ public final class PosterPalette {
         "roof": ["#b49a84", "#e0b58c", "#7e7280"], "rust": ["#b86a44", "#d88a5a", "#7e4c40"], "opening": ["#4a3a34", "#4a3a34", "#3a2e2a"],
         "rock": ["#b39a84", "#e0b897", "#7c6e74"], "cloth": ["#4a72a8", "#6a8cb8", "#38578a"],
     ]
-    static let nightM: [String: [String]] = [
-        "branch": ["#161d2c", "#1c2436", "#10161f"], "cloud": ["#36426a", "#465482", "#283152"], "pole": ["#3a4462", "#46506e", "#2c344c"],
-        "foliage": ["#22324a", "#2c3e5a", "#18243a"], "trunk": ["#1c2436", "#232d42", "#141b2a"], "leaf": ["#243652", "#2e4462", "#1a2840"],
-        "stem": ["#26364e", "#2e4058", "#1c2a3e"], "wall": ["#4a5674", "#58668a", "#36405a"], "paint": ["#2c4256", "#324a60", "#223444"],
-        "roof": ["#3e4a66", "#4c5a7a", "#2c3650"], "rust": ["#43445e", "#525472", "#30314a"], "opening": ["#1a2030", "#1a2030", "#141826"],
-        "rock": ["#3a4460", "#4a5676", "#2a3248"], "cloth": ["#2e4470", "#3a5482", "#24365a"],
-    ]
+    /// The moon's light: night, and the brighter blue hour before sunrise and after sunset.
+    static let nightMoon = MoonLight(l0: 0.12, l1: 0.35, chroma: 0.52, da: 0.012, db: -0.066, lit: RGB(hex: "#a3b1de"))
+    static let blueMoon = MoonLight(l0: 0.2, l1: 0.42, chroma: 0.6, da: 0.014, db: -0.058, lit: RGB(hex: "#c3c7ea"))
+
+    /// Asset material tones under a moon: the day tones moonlit (hue families kept); clouds stay soft and
+    /// close to the night sky (`cloud`).
+    static func moonM(_ m: MoonLight, cloud: [String]) -> [String: [String]] {
+        var out: [String: [String]] = [:]
+        for (k, three) in dayM { out[k] = three.map { moonlit(RGB(hex: $0), m).hex } }
+        out["cloud"] = cloud
+        return out
+    }
+
+    static let nightM: [String: [String]] = moonM(nightMoon, cloud: ["#36426a", "#465482", "#283152"])
 
     static func mixM(_ a: [String: [String]], _ b: [String: [String]], _ t: Double, toward: RGB? = nil, by: Double = 0) -> [String: RGB] {
         var out: [String: RGB] = [:]
@@ -372,7 +420,7 @@ public final class PosterPalette {
             "sky0": "#9fc8d8", "sky1": "#b3d4df", "sky2": "#c6dfe3", "sky3": "#d7e7e3", "haze": "#cfe1e2", "sun": "#fffaf0", "moon": "#efe8cf",
             "star": "#e8ecff", "rock0": "#8d929c", "rock1": "#626774", "rock2": "#777c88", "snow0": "#fbfaf5", "snow1": "#c3d4e3",
             "water": "#79a9ba", "ripple": "#b7d6dd", "glitter": "#fffaf4", "road": "#c9b38c", "bird": "#2e2a2b", "line": "#00000026",
-            "glow": "#ffd98a", "label": "#ffffff", "string": "#6b5a4a", "tint": "#8c905a", "lamp": "#ffd98a",
+            "glow": "#ffd98a", "label": "#ffffff", "string": "#6b5a4a", "tint": "#8c905a", "lamp": "#ffd98a", "rim": "#ffffff",
         ], M: dayM, ground: ["#a9a86c", "#9a9a62", "#8c905a", "#b3ac76"], field: ["#b9b071", "#8fa05a", "#c4b27a", "#a0a866"])
         t[.day] = PhaseInks(c: day, tintAmt: 0.3, light: 0, night: 0, warm: none)
 
@@ -380,7 +428,7 @@ public final class PosterPalette {
             "sky0": "#e9b07e", "sky1": "#f1c08e", "sky2": "#f6d0a0", "sky3": "#f8dcb2", "haze": "#f1d0ac", "sun": "#fff0c8", "moon": "#efe8cf",
             "star": "#e8ecff", "rock0": "#c09a84", "rock1": "#6e6680", "rock2": "#957f84", "snow0": "#ffe2c6", "snow1": "#b4a3c0",
             "water": "#9a9aa6", "ripple": "#f0c79a", "glitter": "#fff6dc", "road": "#d6b88c", "bird": "#3d2a2a", "line": "#00000026",
-            "glow": "#ffd98a", "label": "#fff8ea", "string": "#6b5a4a", "tint": "#b8a066", "lamp": "#ffd98a",
+            "glow": "#ffd98a", "label": "#fff8ea", "string": "#6b5a4a", "tint": "#b8a066", "lamp": "#ffd98a", "rim": "#fff0d0",
         ], M: goldenM, ground: ["#b8a066", "#a8925c", "#9a8656", "#c4ac72"], field: ["#c9ad6c", "#a29a58", "#d4b678", "#b2a262"])
         t[.goldenPM] = PhaseInks(c: golden, tintAmt: 0.4, light: 0.35, night: 0, warm: warmGolden)
 
@@ -392,23 +440,32 @@ public final class PosterPalette {
         for (k, v) in mixM(goldenM, dayM, 0.3) { gam[k] = v }
         t[.goldenAM] = PhaseInks(c: gam, tintAmt: 0.36, light: 0.28, night: 0, warm: warmGolden)
 
-        let night = inks([
-            "sky0": "#0f1834", "sky1": "#142042", "sky2": "#19284e", "sky3": "#1f3058", "haze": "#22325a", "sun": "#efe8cf", "moon": "#efe8cf",
-            "star": "#e8ecff", "rock0": "#2c3858", "rock1": "#1e2742", "rock2": "#253050", "snow0": "#b6c5e6", "snow1": "#7f91c0",
-            "water": "#1a2850", "ripple": "#3c5590", "glitter": "#c9d3f2", "road": "#2e3a56", "bird": "#0c1226", "line": "#00000040",
-            "glow": "#ffd98a", "label": "#cad3ea", "string": "#56607e", "tint": "#1c263c", "lamp": "#ffd98a",
-        ], M: nightM, ground: ["#1f2a42", "#1c263c", "#192236", "#222e48"], field: ["#222e46", "#1e2a40", "#26324c", "#202c44"])
-        t[.night] = PhaseInks(c: night, tintAmt: 0.82, light: 0, night: 1, warm: none)
+        // night: a deep navy zenith over a lighter, misty horizon; the land is the day's colours moonlit
+        // (hue families kept, values compressed), so layers separate by value and hue, not one navy mush
+        let dayGround = ["#a9a86c", "#9a9a62", "#8c905a", "#b3ac76"], dayField = ["#b9b071", "#8fa05a", "#c4b27a", "#a0a866"]
+        var night = inks([
+            "sky0": "#0e1633", "sky1": "#18244a", "sky2": "#26365f", "sky3": "#3a4a78", "haze": "#34446f", "sun": "#efe8cf", "moon": "#f3ecd2",
+            "star": "#e8ecff", "snow0": "#bccbec", "snow1": "#8a9bcb",
+            "water": "#1e2c56", "ripple": "#46609a", "glitter": "#d2dbf6", "bird": "#0c1226", "line": "#00000040",
+            "glow": "#ffd98a", "label": "#cad3ea", "string": "#56607e", "tint": "#1c263c", "lamp": "#ffd98a", "rim": "#a3b1de",
+        ], M: nightM, ground: dayGround.map { moonlit(RGB(hex: $0), nightMoon).hex }, field: dayField.map { moonlit(RGB(hex: $0), nightMoon).hex })
+        night["road"] = moonlit(day["road"]!, nightMoon)
+        // the mountains: a moonlit slate grey-violet, lighter than the land in front (distance), a gentle
+        // step darker on the shaded side
+        for (k, v) in ["rock0": "#40466a", "rock2": "#3a3f62", "rock1": "#2b2f4e"] { night[k] = RGB(hex: v) }
+        t[.night] = PhaseInks(c: night, tintAmt: 0.82, light: 0, night: 1, warm: none, moon: nightMoon)
 
-        var blue = night
-        for (k, v) in ["sky0": "#1e2a50", "sky1": "#2a3a68", "sky2": "#3c4e80", "sky3": "#56689a", "haze": "#3e4e7c", "rock0": "#3a4670",
-                       "rock1": "#262f52", "rock2": "#303b62", "snow0": "#c4cdea", "snow1": "#8692c0", "water": "#2e3c6a", "ripple": "#56689a",
-                       "glitter": "#c9d3f2", "tint": "#2a365c", "road": "#3a4668", "label": "#e6e7f5"] {
-            blue[k] = RGB(hex: v)
-        }
-        for (k, v) in mixM(nightM, dayM, 0.16) { blue[k] = v }
-        for i in 0..<4 { blue["ground\(i)"] = night["ground\(i)"]!.mixLab(day["ground\(i)"]!, 0.14); blue["field\(i)"] = night["field\(i)"]!.mixLab(day["field\(i)"]!, 0.14) }
-        t[.blue] = PhaseInks(c: blue, tintAmt: 0.7, light: 0, night: 0.7, warm: none)
+        // blue hour: a luminous blue sky with a lavender horizon, the land moonlit but brighter than at night
+        var blue = inks([
+            "sky0": "#293a6b", "sky1": "#3d5189", "sky2": "#6273a8", "sky3": "#a29cc6", "haze": "#8286b4", "sun": "#efe8cf", "moon": "#f3ecd2",
+            "star": "#e8ecff", "snow0": "#ccd2ee", "snow1": "#929cc8",
+            "water": "#3a4a7a", "ripple": "#7280b2", "glitter": "#d6dcf4", "bird": "#1a2038", "line": "#00000033",
+            "glow": "#ffd98a", "label": "#e6e7f5", "string": "#5e6684", "tint": "#2a365c", "lamp": "#ffd98a", "rim": "#c3c7ea",
+        ], M: moonM(blueMoon, cloud: ["#6a6f9e", "#8a8cb8", "#555a88"]), ground: dayGround.map { moonlit(RGB(hex: $0), blueMoon).hex },
+           field: dayField.map { moonlit(RGB(hex: $0), blueMoon).hex })
+        blue["road"] = moonlit(day["road"]!, blueMoon)
+        for (k, v) in ["rock0": "#5b6088", "rock2": "#53587e", "rock1": "#41456a"] { blue[k] = RGB(hex: v) }
+        t[.blue] = PhaseInks(c: blue, tintAmt: 0.7, light: 0, night: 0.7, warm: none, moon: blueMoon)
 
         var dawn = golden
         for (k, v) in ["sky0": "#8e8cb4", "sky1": "#c99aac", "sky2": "#efb8a4", "sky3": "#f8d4b4", "haze": "#e6c0b8", "sun": "#fff0dc",

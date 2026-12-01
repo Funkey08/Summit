@@ -89,6 +89,11 @@ public struct SceneModel: Sendable {
     public var surfaces: [Surface]
     /// Feature kinds that had no asset or handler and were skipped.
     public var skipped: [String]
+    /// Art-direction warnings from the builder's checks (`foreground.small: ...`), for tools like
+    /// summit-scene-snap; never shown in the app.
+    public var notes: [String] = []
+    /// Kitesurfers on the water (kite, line and rider), drawn as moving details.
+    public var kites: [KiteSpec] = []
 
     /// Every placed instance, mid then fore.
     public var instances: [PlacedInstance] {
@@ -137,6 +142,77 @@ public struct RidgeLayer: Sendable {
     public var snow: [[CGPoint]]
     /// Bands of another material above a line inside this layer.
     public var bands: [RidgeBand]
+    /// How dark each face is, parallel to ``faces`` (0 = the lit tone, 1 = the full shade ink);
+    /// empty = ``shade`` for every face.
+    public var faceStrengths: [Double] = []
+    /// The layer's face strength (composition `mountain.shade`): a gentle step by default.
+    public var shade: Double = 1
+    /// A forested slope (composition `mountain.forest`): rows of soft crowns along the contours.
+    public var forest: RidgeForest? = nil
+    /// Winter cover of a vegetated near layer (`snow`, `straw`, `frost`), as ``GroundShape/winter``.
+    public var winter: String? = nil
+
+    /// The strength of face `i`.
+    public func faceStrength(_ i: Int) -> Double { i < faceStrengths.count ? faceStrengths[i] : shade }
+}
+
+/// Forest over part of a ridge layer, as rows of soft crowns that follow the slope's contours
+/// (never a speckle of tiny trees). Rows are drawn top to bottom, each over the lower part of the
+/// one behind it, so every row reads as a line of crowns.
+public struct RidgeForest: Sendable {
+    /// Row polygons, farthest (highest) first; each top edge is a scallop of crowns.
+    public var rows: [[CGPoint]]
+    /// Tone of each row: 0 = the leaf's base, 1 = its shade, negative = toward its lit tone.
+    public var tones: [Double]
+    /// Leaf palette key (`deep`, `rainforest`...).
+    public var leaf: String
+    /// Haze toward the horizon colour.
+    public var haze: Double
+}
+
+/// A kitesurfer: a rider crossing the water and the kite above, on its line.
+public struct KiteSpec: Sendable {
+    /// The water lane (frame y) and the stretch the rider crosses.
+    public var y: Double
+    public var from: Double
+    public var to: Double
+    /// Seconds per crossing, and a phase offset.
+    public var period: Double
+    public var offset: Double
+    /// Kite height above the rider and its span (frame units).
+    public var height: Double
+    public var size: Double
+    /// How far the kite leads the rider downwind.
+    public var reach: Double
+    public var reverse: Bool
+    /// Kite asset (`cloth/kite-a`), nil = a simple arc.
+    public var asset: String?
+    /// Cloth colour index (0...4).
+    public var color: Int
+
+    /// The rider at time t.
+    public func rider(at t: Double) -> CGPoint {
+        var ph = ((t + offset) / period).truncatingRemainder(dividingBy: 1)
+        if ph < 0 { ph += 1 }
+        // there and back: a long reach one way, then the other
+        let u = ph < 0.5 ? ph * 2 : 2 - ph * 2
+        let x = reverse ? to - (to - from) * u : from + (to - from) * u
+        return CGPoint(x: x, y: y + sin(t * 1.7 + offset) * 0.6)
+    }
+
+    /// Heading of the rider at time t (+1 = to the right).
+    public func heading(at t: Double) -> Double {
+        var ph = ((t + offset) / period).truncatingRemainder(dividingBy: 1)
+        if ph < 0 { ph += 1 }
+        return (ph < 0.5) != reverse ? 1 : -1
+    }
+
+    /// The kite at time t (it swings slowly in the wind window, ahead of the rider).
+    public func kite(at t: Double) -> CGPoint {
+        let p = rider(at: t)
+        let sway = sin(t * 0.6 + offset * 1.3)
+        return CGPoint(x: Double(p.x) + heading(at: t) * reach * (0.6 + 0.4 * sway), y: Double(p.y) - height * (0.9 + 0.1 * cos(t * 0.6 + offset)))
+    }
 }
 
 /// Another material painted over the top of a layer (`band` feature).
@@ -213,6 +289,16 @@ public struct GroundShape: Sendable {
     public var ink: String? = nil
     /// Mix toward another ink by an amount (`["haze", 0.45]`): far bands fade into the air.
     public var inkMix: (String, Double)? = nil
+    /// Water lying on the ground (a `river`): the water ink with the sky reflected in it.
+    public var water: Bool = false
+    /// Thin streaks of reflected sky light on ``water`` shapes.
+    public var streaks: [[CGPoint]] = []
+    /// Winter cover of this ground (composition `winterGround`): `snow` (snow-dusted), `straw`
+    /// (dry winter grass) or `frost`; nil = the ink as it is.
+    public var winter: String? = nil
+    /// The top edge (the polygon without its first and last point) is a ground line that catches the
+    /// moonlight on slopes facing the moon (banks, plains, a foreground crest).
+    public var rim: Bool = false
 }
 
 /// Hand-drawn field patches on a plain (board style).
@@ -220,6 +306,8 @@ public struct FieldPatch: Sendable {
     public var polygon: [CGPoint]
     /// `field.0` ... `field.3` (farmland inks), or `mat.<material>.<0-3>` (a shade of a ground material).
     public var role: String
+    /// Winter cover (`snow`, `straw`, `frost`), as ``GroundShape/winter``.
+    public var winter: String? = nil
 }
 
 /// A bed of flowers: tiny shapes, never assets.

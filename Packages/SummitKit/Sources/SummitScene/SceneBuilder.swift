@@ -29,9 +29,32 @@ public struct SceneBuilder: Sendable {
                       season: Season? = nil, seed: UInt32 = 0, size: CGSize = SceneModel.frame,
                       focusX: CGFloat? = nil) -> SceneModel {
         let comp = mountain.custom ? nil : (compositions ?? assets.compositions)[mountain.id]
+        var mountain = mountain
+        // a composition may lift a flat skyline (low-relief views) within the allowed 1-2x
+        if let ex = comp?["mountain"]?["exaggeration"]?.number, ex > 1.0001 {
+            mountain = Self.exaggerated(mountain, by: ex)
+        }
         let ctx = BuildContext(assets: assets, mountain: mountain, landscape: landscape, progress: progress, hour: hour,
                                season: season, seed: seed, size: size, focusX: focusX.map(Double.init), composition: comp)
         return ctx.run()
+    }
+
+    /// The mountain with its vertical relief above the horizon scaled by `factor` (clamped to 1...2, the
+    /// project's allowed exaggeration): every ridge, the summit, the snow data and the trail move away
+    /// from the horizon line; things at or below the horizon stay put, so lakes and plains keep their place.
+    public static func exaggerated(_ m: Mountain, by factor: Double) -> Mountain {
+        let ex0 = max(1, min(2, factor.isFinite ? factor : 1))
+        let hz = m.projection.horizonY
+        // never lift the summit out of the frame (it stays at least 60 units below the top)
+        let ex = hz - m.summit.y > 1 ? min(ex0, max(1, (hz - 60) / (hz - m.summit.y))) : 1
+        guard ex > 1.0001 else { return m }
+        func f(_ y: Double) -> Double { y < hz ? hz - (hz - y) * ex : y }
+        var out = m
+        for i in out.layers.indices { out.layers[i].ridge = out.layers[i].ridge.map { $0.isFinite ? f($0) : $0 } }
+        if var s = out.snow { s.lower = s.lower.map { $0.map(f) }; out.snow = s }
+        out.summit.y = f(out.summit.y)
+        for i in out.trail.points.indices { out.trail.points[i].y = f(out.trail.points[i].y) }
+        return out
     }
 
     /// Convenience: build with a library.
@@ -96,6 +119,7 @@ final class BuildContext {
     var boats: [BoatLane] = []
     var trains: [TrainSpec] = []
     var headlamps: [CGPoint] = []
+    var kites: [KiteSpec] = []
     var reflectShore = false
     /// City lights mirrored in the water (skyline at night).
     var harbourLights: [GlitterBar] = []
@@ -163,7 +187,7 @@ final class BuildContext {
         let plume = makePlume()
         mid.sort { $0.depth < $1.depth }
         fore.sort { $0.depth < $1.depth }
-        return SceneModel(
+        var model = SceneModel(
             mountainID: m.id, mountainName: m.name, size: size,
             viewport: viewport, focusX: focusX, composed: composition != nil,
             seed: seed, hour: hour, progress: progress, sky: sky, season: season, lightFromLeft: lightFromLeft,
@@ -171,6 +195,25 @@ final class BuildContext {
             backClouds: back, frontClouds: front, plume: plume, mid: mid, water: water, trail: trail, fore: fore,
             flagStrings: flagStrings, birds: birds, grass: grass, boats: boats, trains: trains, headlamps: headlamps,
             surfaces: surfaces, skipped: skipped.sorted())
+        model.kites = kites
+        if composition != nil { model.notes = foregroundNotes() }
+        return model
+    }
+
+    /// The board frames every view with something big and near: a scene whose nearest 15 % of the view
+    /// holds nothing taller than about 90 frame units reads as a tiny, sparse foreground.
+    func foregroundNotes() -> [String] {
+        let vb = viewport
+        let band = Double(vb.maxY) - 0.15 * Double(vb.height)
+        var tallest = 0.0
+        for item in mid + fore {
+            guard case .instance(let i) = item.kind, let a = assets[i.asset] else { continue }
+            let x = Double(i.anchor.x)
+            guard x > Double(vb.minX) - 60, x < Double(vb.maxX) + 60, Double(i.anchor.y) >= band else { continue }
+            tallest = max(tallest, a.heightM * i.pxPerMetre)
+        }
+        guard tallest < 90 else { return [] }
+        return [String(format: "foreground.small: nothing taller than 90 units in the nearest 15%% of the view (tallest %.0f); add a `foreground` element or a big `framing` tree", tallest)]
     }
 
     // MARK: sky
@@ -219,6 +262,9 @@ final class BuildContext {
         let mo = mountainOptions
         let snowOpt = mo?["snow"]
         let nearOpt = mo?["near"]
+        // a little block shading: faces are a gentle step from the lit tone unless a composition asks for more
+        let shade = max(0, min(1, seasonalValue(mo?["shade"])?.number ?? Self.defaultShade))
+        let specs = faceSpecs(mo?["faces"])
         for (i, L) in layers.enumerated() {
             guard L.ridge.count >= 3 else { continue }
             let ridge = L.ridge.map { $0.isFinite ? $0 : 900 }
@@ -229,27 +275,36 @@ final class BuildContext {
                                    material: nil, rocky: true,
                                    faces: MountainShapes.faces(ridge, away: away, seed: 31 + UInt32(i), minProminence: 28, bottom: base),
                                    facets: [], snow: [], bands: [])
+                layer.shade = max(0, min(1, seasonalValue(mo?["farShade"])?.number ?? shade))
             } else if i == peak {
                 let pts = Geo.rdp(Geo.ridgePoints(ridge), 1.1)
-                let snowline = snowOpt?["line"]?.number ?? snowOpt?.number ?? land.snowline ?? (m.snow != nil ? 0.3 : 0)
-                let snowBase = snowOpt?["base"]?.number ?? base
+                let snowline = seasonalValue(snowOpt?["line"])?.number ?? seasonalValue(snowOpt)?.number ?? land.snowline ?? (m.snow != nil ? 0.3 : 0)
+                let snowBase = seasonalValue(snowOpt?["base"])?.number ?? base
+                let heroFaces = MountainShapes.shadeFaces(ridge, away: away, seed: 5, minProminence: seasonalValue(mo?["faceProminence"])?.number ?? 40,
+                                                          bottom: base, depthFraction: seasonalValue(mo?["faceDepth"])?.number, specs: specs)
                 layer = RidgeLayer(index: i, role: .hero, points: pts, distanceTone: 1, material: nil, rocky: true,
-                                   faces: MountainShapes.faces(ridge, away: away, seed: 5, minProminence: mo?["faceProminence"]?.number ?? 40, bottom: base),
-                                   facets: mo?["facets"]?.bool == false ? [] : MountainShapes.faces(ridge, away: away, seed: 77, minProminence: 12, bottom: base),
+                                   faces: heroFaces.map(\.polygon),
+                                   facets: mo?["facets"]?.bool == false ? [] : MountainShapes.shadeFaces(ridge, away: away, seed: 77, minProminence: 12,
+                                                                                                         bottom: base, depthFraction: 0.45).map(\.polygon),
                                    snow: MountainShapes.snowCap(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
                                                                 seed: UInt32(snowOpt?["seed"]?.number ?? 41),
-                                                                streaks: snowOpt?["streaks"]?.number.map { Int($0) },
+                                                                streaks: seasonalValue(snowOpt?["streaks"])?.number.map { Int($0) },
                                                                 wander: snowOpt?["wander"]?.number ?? 12,
-                                                                streakLength: snowOpt?["streakLength"]?.number ?? 1),
+                                                                streakLength: seasonalValue(snowOpt?["streakLength"])?.number ?? 1),
                                    bands: [])
+                layer.shade = shade
+                layer.faceStrengths = heroFaces.map { max(0, min(1, $0.strength ?? shade)) }
                 // a vegetated or differently coloured peak (Victoria Peak's forest): one material over the rock
-                if let mat = mo?["material"]?.string {
+                if let mat = seasonalValue(mo?["material"])?.string {
                     layer.bands.append(RidgeBand(polygon: [CGPoint(x: -10, y: -10), CGPoint(x: 1610, y: -10), CGPoint(x: 1610, y: 910), CGPoint(x: -10, y: 910)],
                                                  material: mat, haze: mo?["materialHaze"]?.number ?? 0))
                 }
+                if let fo = mo?["forest"], (fo["layer"]?.string ?? "hero") == "hero" {
+                    layer.forest = makeForest(fo, ridge: ridge, base: base, seed: 101)
+                }
             } else {
                 let pts = Geo.rdp(Geo.ridgePoints(ridge), 2)
-                let material = nearOpt?["material"]?.string ?? land.near ?? "forest"
+                let material = seasonalValue(nearOpt?["material"])?.string ?? land.near ?? "forest"
                 let top = ridge.min() ?? H
                 let relief = min(H, ridge.max() ?? H) - top
                 let rocky = nearOpt?["rock"]?.bool ?? (Self.rockyNear.contains(material) || land.nearSnow != nil || (relief > 260 && top < hz - 120))
@@ -257,18 +312,114 @@ final class BuildContext {
                 let faceDepth: Double? = nearOpt?["faceDepth"]?.number ?? (nearOpt?["rock"]?.bool == true ? nil : max(50, min(150, relief * 0.35)))
                 let faces = rocky ? MountainShapes.faces(ridge, away: away, seed: 13 + UInt32(i), minProminence: 30, bottom: H,
                                                          maxDepth: faceDepth) : []
-                let nearSnow = nearOpt?["snow"]?.number ?? (land.nearSnow ?? 0) * 0.72
+                let nearSnow = seasonalValue(nearOpt?["snow"])?.number ?? (land.nearSnow ?? 0) * 0.72
                 let snow = nearSnow > 0 && i == layers.count - 1
                     ? MountainShapes.snowCap(ridge, summitY: top, base: H, fraction: nearSnow, seed: 57,
                                              streaks: nearOpt?["streaks"]?.number.map { Int($0) }) : []
                 layer = RidgeLayer(index: i, role: .near, points: pts, distanceTone: 1, material: material, rocky: rocky,
                                    faces: faces, facets: [], snow: snow, bands: [])
+                layer.shade = max(0, min(1, seasonalValue(nearOpt?["shade"])?.number ?? shade))
+                if !rocky, let w = winterGround(nearOpt?.object, material: material) { layer.winter = w }
+                if let fo = mo?["forest"], fo["layer"]?.string == "near", i == layers.count - 1 {
+                    layer.forest = makeForest(fo, ridge: ridge, base: H, seed: 103)
+                }
             }
             ridges.append(layer)
             let surf = Surface(kind: .ridge, name: "layer\(i)", top: sampleTop { Geo.yAt(layer.points, $0) }, bottom: nil,
                                xRange: -40...1640)
             ridgeSurface.append(addSurface(surf, stage: .ridge))
         }
+    }
+
+    /// The default face strength (composition `mountain.shade`): a gentle step, "a little block shading".
+    static let defaultShade = 0.5
+
+    /// Ground materials that turn with the winter (`winterGround`); rock, sand and forest do not.
+    static func vegetated(_ material: String) -> Bool {
+        ["meadow", "grass", "alpine", "farm", "field", "hills", "savanna", "moor", "tussock", "dry", "scrub", "heather", "leaf", "shrub"].contains(material)
+    }
+
+    /// `mountain.faces`: `[{"x": 640, "side": "auto"|"left"|"right", "strength": 0.5, "depth": 0.6}]`.
+    func faceSpecs(_ v: JSONValue?) -> [FaceSpec]? {
+        guard let list = seasonalValue(v)?.array else { return nil }
+        return list.compactMap { f -> FaceSpec? in
+            guard f.object != nil else { return nil }
+            let x = xValue(f["x"], m.summit.x)
+            let side: Int? = f["side"]?.string == "left" ? -1 : f["side"]?.string == "right" ? 1 : nil
+            return FaceSpec(x: x, side: side, strength: f["strength"]?.number.map { max(0, min(1, $0)) }, depth: f["depth"]?.number)
+        }
+    }
+
+    /// `mountain.forest`: rows of soft crowns along the slope's contours between `from` and `to` (fractions
+    /// of the layer's height from its top to the base), in a leaf colour; never a speckle of tiny trees.
+    func makeForest(_ o: JSONValue, ridge: [Double], base: Double, seed: UInt32) -> RidgeForest? {
+        let topY = ridge.min() ?? H
+        let span = max(20, base - topY)
+        let from = max(0, min(1, seasonalValue(o["from"])?.number ?? 0.5))
+        let to = max(from + 0.02, min(1.2, seasonalValue(o["to"])?.number ?? 1))
+        let leaf = seasonalKey(o["leaf"]) ?? "deep"
+        guard leaf != "none" else { return nil }
+        let (xa, xb) = pairOf(o["x"]) ?? (-40, 1640)
+        var r = rng("forest:\(seed)")
+        let wander = o["wander"]?.number ?? 10
+        let ph = (r.next() * 6.28, r.next() * 6.28, r.next() * 6.28)
+        let c0 = max(4, o["crown"]?.number ?? 12)
+        let grow = o["grow"]?.number ?? 0.1
+        let maxRows = max(1, min(60, Int(o["rows"]?.number ?? 40)))
+        func ridgeAt(_ x: Double) -> Double {
+            let f = max(0, min(Double(ridge.count - 1) - 0.001, x / 4))
+            let i = Int(f)
+            return ridge[i] + (ridge[i + 1] - ridge[i]) * (f - Double(i))
+        }
+        func treeLine(_ x: Double) -> Double {
+            topY + from * span + wander * (0.6 * sin(x / 97 + ph.0) + 0.4 * sin(x / 41 + ph.1))
+        }
+        func lower(_ x: Double) -> Double {
+            to >= 0.999 ? H + 20 : topY + to * span + 0.6 * wander * sin(x / 83 + ph.2)
+        }
+        func forestTop(_ x: Double) -> Double { max(ridgeAt(x), treeLine(x)) }
+        let xs = Array(stride(from: -20.0, through: 1620.0, by: 3.0))
+        let lows = xs.map(lower)
+        let deepest = zip(xs, lows).map { $1 - forestTop($0) }.max() ?? 0
+        var rows: [[CGPoint]] = []
+        var tones: [Double] = []
+        var offset = 0.0
+        var k = 0
+        while k < maxRows && offset < deepest {
+            let ch = c0 * (1 + grow * Double(k)) * (0.85 + 0.3 * r.next())
+            // crowns along the row: soft caps of uneven width and height, overlapping a little
+            var caps: [(c: Double, w: Double, h: Double)] = []
+            var cx = -20 - r.next() * ch * 2
+            while cx < 1640 {
+                let w = ch * (0.7 + 0.55 * r.next())
+                caps.append((cx, w, ch * (0.55 + 0.4 * r.next())))
+                cx += w * (1.25 + 0.5 * r.next())
+            }
+            var top: [CGPoint] = []
+            var ci = 0
+            for (n, x) in xs.enumerated() {
+                while ci + 1 < caps.count && caps[ci + 1].c <= x { ci += 1 }
+                var bump = 0.0
+                for c in caps[max(0, ci - 1)...min(caps.count - 1, ci + 2)] {
+                    let u = (x - c.c) / c.w
+                    if abs(u) < 1 { bump = max(bump, c.h * (1 - u * u).squareRoot()) }
+                }
+                let y = forestTop(x) + offset + ch * 0.45 - bump
+                // outside its x range the forest thins out to nothing over 40 units
+                let edgeT = max(0, min(1, min(x - xa, xb - x) / 40))
+                let yy = edgeT >= 1 ? y : y + (1 - edgeT) * (lows[n] - y)
+                top.append(CGPoint(x: x, y: min(yy, lows[n])))
+            }
+            let bottom = stride(from: 1620.0, through: -20.0, by: -20.0).map { CGPoint(x: $0, y: lower($0) + 1) }
+            rows.append(Geo.rdp(top, 0.4) + bottom)
+            // rows alternate gently between the leaf's base and a step toward its shade; the top row catches the light
+            let t = k == 0 ? -0.3 : (k % 2 == 1 ? 0.42 : 0.06) + (r.next() - 0.5) * 0.16
+            tones.append(t)
+            offset += ch * (0.9 + 0.35 * r.next())
+            k += 1
+        }
+        guard !rows.isEmpty else { return nil }
+        return RidgeForest(rows: rows, tones: tones, leaf: leaf, haze: o["haze"]?.number ?? 0.12)
     }
 
     func sampleTop(_ f: (Double) -> Double) -> [Double] {

@@ -138,19 +138,65 @@ enum Geo {
     }
 }
 
+/// A hand-placed shaded face (`mountain.faces` in a composition): the summit nearest `x`, the side
+/// (nil = away from the light), its strength (nil = the layer's) and how far down it runs (fraction of
+/// the summit's height above the base; nil = all the way).
+public struct FaceSpec: Sendable, Hashable {
+    public var x: Double
+    public var side: Int?
+    public var strength: Double?
+    public var depth: Double?
+
+    public init(x: Double, side: Int? = nil, strength: Double? = nil, depth: Double? = nil) {
+        self.x = x
+        self.side = side
+        self.strength = strength
+        self.depth = depth
+    }
+}
+
+/// One shaded face: its polygon (clipped to the layer by themes) and its strength 0...1
+/// (0 = the lit tone, 1 = the full shade ink).
+struct ShadeFace {
+    var polygon: [CGPoint]
+    var strength: Double?
+}
+
 /// The mountain: shaded faces and snow caps (ports of `faces()` and `snowCap()` in assets-v1.part.js).
 enum MountainShapes {
     /// One shaded face behind each real summit of a ridge: bounded by the ridge down
     /// to the next col and a spine falling from the summit, away from the light
     /// (`away` = +1 shades the right-hand slopes).
-    /// `maxDepth` (near layers) stops a face that far below its summit, with a ragged lower edge,
-    /// so foreground hills get a touch of shade instead of a wedge down to the frame's edge.
+    /// `maxDepth` (near layers) stops a face that far below its summit: the spine bends out and meets
+    /// the outline there, so foreground hills get a touch of shade that tapers to a point, never a
+    /// wedge down to the frame's edge or a flat-cut slab.
     static func faces(_ ridge: [Double], away: Int, seed: UInt32, minProminence: Double, bottom: Double,
                       maxDepth: Double? = nil) -> [[CGPoint]] {
+        shadeFaces(ridge, away: away, seed: seed, minProminence: minProminence, bottom: bottom, maxDepth: maxDepth).map(\.polygon)
+    }
+
+    /// The faces of a ridge: one per summit above `minProminence`, or exactly the hand-placed `specs`.
+    /// `depthFraction` (0...1) stops every face that fraction of the way from its summit to `bottom`.
+    static func shadeFaces(_ ridge: [Double], away: Int, seed: UInt32, minProminence: Double, bottom: Double,
+                           maxDepth: Double? = nil, depthFraction: Double? = nil, specs: [FaceSpec]? = nil) -> [ShadeFace] {
         let pts = Geo.rdp(Geo.ridgePoints(ridge), 4)
-        var out: [[CGPoint]] = []
-        var r = SceneRNG(seed)
         guard pts.count >= 3 else { return [] }
+        var out: [ShadeFace] = []
+        var r = SceneRNG(seed)
+        if let specs {
+            for (n, s) in specs.enumerated() {
+                // the highest point within reach of x (a summit, or the top of a shoulder)
+                var best = -1
+                for (k, p) in pts.enumerated() where abs(Double(p.x) - s.x) < 90 && (best < 0 || p.y < pts[best].y) { best = k }
+                if best < 0 { best = pts.indices.min { abs(Double(pts[$0].x) - s.x) < abs(Double(pts[$1].x) - s.x) } ?? 0 }
+                var rr = SceneRNG(seed &+ UInt32(n * 97 + 13))
+                let depth = s.depth.map { max(0.05, min(1, $0)) * max(60, bottom - Double(pts[best].y)) } ?? maxDepth
+                if let f = face(pts, best, side: s.side ?? away, bottom: bottom, maxDepth: depth, r: &rr) {
+                    out.append(ShadeFace(polygon: f, strength: s.strength))
+                }
+            }
+            return out
+        }
         for i in 1..<(pts.count - 1) {
             guard pts[i].y < pts[i - 1].y && pts[i].y < pts[i + 1].y else { continue }
             var l = i
@@ -158,39 +204,95 @@ enum MountainShapes {
             var k = i
             while k < pts.count - 1 && pts[k + 1].y >= pts[k].y { k += 1 }
             if Double(min(pts[l].y, pts[k].y) - pts[i].y) < minProminence { continue }
-            var edge = [pts[i]]
-            var j = i
-            while j + away >= 0 && j + away < pts.count && pts[j + away].y >= pts[j].y {
-                j += away
-                edge.append(pts[j])
-            }
-            let px = Double(pts[i].x), py = Double(pts[i].y)
-            let depth = max(60, bottom - py)
-            var spine = [CGPoint(x: px, y: py)]
-            var x = px
-            var y = py + 20
-            while y < bottom + 30 {
-                // the shadow edge follows a ridge that leaves the summit steeply and bends outward as it
-                // descends (about 10 degrees off vertical at the top, 25 below): never a plumb line
-                let t = min(1, (y - py) / depth)
-                x += Double(away) * (3.5 + r.next() * 3.5) * max(0.6, min(1.1, depth / 420)) * (0.7 + 0.8 * t) + (r.next() - 0.5) * 4
-                spine.append(CGPoint(x: x, y: y))
-                y += 22
-            }
-            let last = edge[edge.count - 1]
-            let valley = CGPoint(x: Double(last.x) + Double(away) * (bottom - Double(last.y)) * 0.55, y: bottom + 40)
-            var face = edge + [valley] + spine.reversed()
-            if let maxDepth {
-                let cap = py + maxDepth
-                let ph = r.next() * 6
-                face = face.map { p in
-                    let limit = cap + 9 * sin(Double(p.x) / 37 + ph) + 5 * sin(Double(p.x) / 11 + ph * 2)
-                    return Double(p.y) > limit ? CGPoint(x: p.x, y: limit) : p
-                }
-            }
-            out.append(face)
+            let depth = depthFraction.map { max(0.05, min(1, $0)) * max(60, bottom - Double(pts[i].y)) } ?? maxDepth
+            if let f = face(pts, i, side: away, bottom: bottom, maxDepth: depth, r: &r) { out.append(ShadeFace(polygon: f, strength: nil)) }
         }
         return out
+    }
+
+    /// One face from the summit `pts[i]` on `side` (+1 = right). The inner edge is a spur ridge that leaves
+    /// the summit steeply (about 9 degrees off vertical), bends outward as it descends (about 26 degrees)
+    /// and wanders in one or two slow bends; the outer edge is the outline down to the col, then a gully
+    /// line. With `maxDepth` the spur swings out to meet the outer edge, so the face ends in a point.
+    static func face(_ pts: [CGPoint], _ i: Int, side: Int, bottom: Double, maxDepth: Double?, r: inout SceneRNG) -> [CGPoint]? {
+        let away = side >= 0 ? 1 : -1
+        let sd = Double(away)
+        var edge = [pts[i]]
+        var j = i
+        while j + away >= 0 && j + away < pts.count && pts[j + away].y >= pts[j].y {
+            j += away
+            edge.append(pts[j])
+        }
+        let px = Double(pts[i].x), py = Double(pts[i].y)
+        let H = max(60, bottom - py)
+        let yEnd = maxDepth.map { py + max(24, $0) } ?? bottom + 40
+        let tapered = maxDepth != nil
+        let col = edge[edge.count - 1]
+        // the gully below the col heads outward and wanders a little
+        let gPh = r.next() * 6.28, gAmp = 3 + r.next() * 5
+        func outer(_ y: Double) -> Double {
+            if y <= Double(col.y) {
+                // the outline (monotone in y along the edge)
+                for e in 1..<max(2, edge.count) where e < edge.count {
+                    let a = edge[e - 1], b = edge[e]
+                    if y <= Double(b.y) {
+                        let dy = Double(b.y - a.y)
+                        return dy < 1e-6 ? Double(b.x) : Double(a.x) + Double(b.x - a.x) * (y - Double(a.y)) / dy
+                    }
+                }
+                return Double(col.x)
+            }
+            let u = y - Double(col.y)
+            return Double(col.x) + sd * (0.55 * u + gAmp * sin(u / 70 + gPh) * min(1, u / 40))
+        }
+        // the spur: steep at the top, bending out below, with one or two slow bends
+        let k = max(0.6, min(1.1, H / 420))
+        let bends = 0.8 + r.next() * 1.4
+        let wPh = r.next() * 6.28
+        let wAmp = max(6, min(30, 0.06 * H)) * (0.7 + 0.5 * r.next())
+        let spread = 0.85 + r.next() * 0.35
+        let jPh = (r.next() * 6.28, r.next() * 6.28)
+        func spurOffset(_ y: Double) -> Double {
+            let t = max(0, (y - py) / H)
+            let g = k * H * (0.16 * t + 0.15 * t * t) * spread
+            // one or two slow bends plus a little wander (the spur's knolls and steps); both fade in below
+            // the summit, so the face always starts at the top
+            let jitter = 3.2 * sin(y / 23 + jPh.0) + 1.6 * sin(y / 9.5 + jPh.1)
+            let w = (wAmp * (sin(.pi * bends * t + wPh) - sin(wPh)) + jitter * min(1, H / 200)) * min(1, t / 0.15)
+            return max(-0.02 * H, g + w)
+        }
+        var spine: [CGPoint] = []
+        var valley: [CGPoint] = []
+        var y = py
+        let step = 6.0
+        while y < yEnd + 0.01 {
+            let yy = min(y, yEnd)
+            let xo = outer(yy)
+            var xs = px + sd * spurOffset(yy)
+            if tapered {
+                // swing the spur out to the outer edge as the face ends
+                let u = (yy - py) / max(1, yEnd - py)
+                let s = max(0, min(1, (u - 0.45) / 0.55))
+                xs += (xo - xs) * s * s * (3 - 2 * s)
+            }
+            // never past the outline: the face narrows to nothing instead of folding over
+            xs = away > 0 ? min(xs, xo) : max(xs, xo)
+            spine.append(CGPoint(x: xs, y: yy))
+            if yy > Double(col.y) { valley.append(CGPoint(x: xo, y: yy)) }
+            if yy >= yEnd { break }
+            y += step
+        }
+        guard spine.count >= 2 else { return nil }
+        // the outline part pushed a little outward so the clip to the layer, not the polygon, draws the edge
+        let rim = edge.filter { Double($0.y) <= yEnd }.map { CGPoint(x: Double($0.x) + sd * 3, y: Double($0.y) - 3) }
+        var poly = rim + valley
+        if !tapered, let last = valley.last ?? rim.last {
+            poly.append(CGPoint(x: Double(last.x) + sd * 20, y: max(Double(last.y), bottom + 40)))
+        }
+        poly += spine.reversed()
+        // a face thinner than a few units everywhere is a sliver: drop it
+        let widest = spine.map { abs(outer(Double($0.y)) - Double($0.x)) }.max() ?? 0
+        return widest > 4 && poly.count > 3 ? poly : nil
     }
 
     /// Snow from a snowline fraction (summit to `base`): a calm, irregular lower edge (two slow

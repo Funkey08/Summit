@@ -75,6 +75,7 @@ extension BuildContext {
             case "flags": flags(f, &r)
             case "headlamps": headlampsFeature(f)
             case "grass": grassFeature(f, &r)
+            case "kites": kitesFeature(f.fields, &r)
             default: skipped.insert("feature." + f.type)
             }
         }

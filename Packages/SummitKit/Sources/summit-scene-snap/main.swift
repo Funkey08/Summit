@@ -149,6 +149,11 @@ if o.custom {
 }
 
 var skippedAll = Set<String>()
+/// Art-direction notes from the builder's checks (`foreground.small` ...), once per peak.
+var notesByPeak: [String: Set<String>] = [:]
+@MainActor func collectNotes(_ scene: SceneModel) {
+    if !scene.notes.isEmpty { notesByPeak[scene.mountainID, default: []].formUnion(scene.notes) }
+}
 let started = Date()
 if o.compare {
     // Expedition's crop: a 1280x820 window with the summit at `focus` across (default 0.66), one row per peak
@@ -166,7 +171,7 @@ if o.compare {
     for (row, m) in mountains.enumerated() {
         for (col, h) in hours.enumerated() {
             let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: size, focusX: focus)
-            skippedAll.formUnion(scene.skipped)
+            skippedAll.formUnion(scene.skipped); collectNotes(scene)
             guard let img = PosterRenderer(scene: scene, assets: assets, showsTrail: o.trail).image(pixelSize: size, time: o.time) else { continue }
             let tag = "\(m.id)-h\(hourLabel(h))\(o.season.map { "-" + $0.rawValue } ?? "")"
             try writePNG(img, o.out.appendingPathComponent("\(tag)-app.png"))
@@ -200,7 +205,7 @@ if o.compare {
         sheet.fill(CGRect(x: 0, y: 0, width: W, height: H))
         for (i, m) in mountains.enumerated() {
             let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: o.size, focusX: o.focus)
-            skippedAll.formUnion(scene.skipped)
+            skippedAll.formUnion(scene.skipped); collectNotes(scene)
             let r = PosterRenderer(scene: scene, assets: assets, showsTrail: o.trail)
             guard let img = r.image(pixelSize: o.size, time: o.time) else { continue }
             let c = i % cols, row = i / cols
@@ -217,7 +222,7 @@ if o.compare {
     for m in mountains {
         for h in o.hours {
             let scene = builder.build(mountain: m, progress: o.progress, hour: h, season: o.season, seed: o.seed, size: o.size, focusX: o.focus)
-            skippedAll.formUnion(scene.skipped)
+            skippedAll.formUnion(scene.skipped); collectNotes(scene)
             let r = PosterRenderer(scene: scene, assets: assets, showsTrail: o.trail)
             guard let img = r.image(pixelSize: o.size, time: o.time) else { continue }
             let url = o.out.appendingPathComponent("\(m.id)-h\(hourLabel(h))-p\(o.progress)\(o.season.map { "-" + $0.rawValue } ?? "").png")
@@ -233,6 +238,9 @@ if o.compare {
             print("wrote \(url.lastPathComponent)  hour \(String(format: "%.2f", scene.hour)) phase \(scene.sky.from.rawValue)->\(scene.sky.to.rawValue) \(String(format: "%.2f", scene.sky.blend)) instances \(scene.instances.count) flags \(scene.flagStrings.count) unsupported \(scene.unsupportedFlagEnds(assets: assets))")
         }
     }
+}
+for id in notesByPeak.keys.sorted() {
+    for n in notesByPeak[id]!.sorted() { print("note \(id): \(n)") }
 }
 if !skippedAll.isEmpty { print("skipped (no asset/handler): \(skippedAll.sorted().joined(separator: ", "))") }
 print(String(format: "done in %.1fs", Date().timeIntervalSince(started)))
