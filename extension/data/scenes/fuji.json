@@ -1,6 +1,6 @@
 {
  "note": "Mt. Fuji from the Lake Kawaguchi north shore (Oishi Park), as the assets-v1 board: no evergreens, maples, cherries, ginkgo and zelkova by season; a soft far-shore band with a few standout crowns and the lakeside town; a cloud belt on Fuji's flank at its real altitude, mirrored in the lake; black kites; a grassy near bank with clumps of trees and one big tree framing the right edge of the view.",
- "mountain": {
+ "mountain": {"shade": 0.9, 
   "snow": {
    "line": 0.24,
    "seed": 41

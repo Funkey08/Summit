@@ -1,6 +1,6 @@
 {
  "note": "Victoria Peak from the Avenue of Stars, Tsim Sha Tsui, across Victoria Harbour. The Peak dominates: its forested slope rises over the city, with Mid-Levels towers standing in loose rows among the trees about a quarter of the way up. The waterfront skyline gathers in clusters rather than a wall: Admiralty with the Bank of China Tower on the left, Central with Two IFC right of the summit, Sheung Wan and The Center further right, lower blocks between, all scaled down from their true heights so the ridge stays clear. The Hong Kong Observation Wheel turns on the Central harbourfront below the summit. Star Ferries and a red-sailed junk cross the harbour; black kites circle. At night the towers light sparsely, the wheel's gondolas glow and the lights shimmer in the water.",
- "mountain": {
+ "mountain": {"forest": {"from": 0.1, "to": 1.0, "leaf": "leafDark", "crown": 10, "haze": 0.3}, 
   "material": "leaf",
   "materialHaze": 0.34,
   "snow": {

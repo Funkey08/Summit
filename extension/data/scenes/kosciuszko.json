@@ -1,6 +1,6 @@
 {
  "note": "Mount Kosciuszko from Kosciuszko Lookout on the walk from Thredbo (about 2,060 m, above the tree line): the gentle grassy dome of Australia's highest summit across the head of the Snowy River valley, granite tors on its shoulders; in front, alpine herbfield of snow grass, granite boulders and the raised steel-mesh walkway winding across it; in summer billy buttons and snow daisies. No trees: snow gums stop well below. A wedge-tailed eagle soars over the valley; ravens cross.",
- "mountain": {
+ "mountain": {"exaggeration": 1.4, 
   "material": "meadow",
   "materialHaze": 0.38,
   "snow": {

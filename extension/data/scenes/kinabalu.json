@@ -1,6 +1,6 @@
 {
  "note": "Mount Kinabalu from the Perkasa hill above Kundasang, looking north-north-west: the bare granite summit plateau with its jagged spires (Low's Peak, St John's, South Peak and the Donkey's Ears) above dark montane forest, a cloud belt gathering on the forest by mid-morning; in front, Kundasang's vegetable terraces (cabbage, lettuce and tomato) on rolling farm hills, houses and shophouses with coloured tin roofs in clusters along the roads, pines and tree ferns on the hill, bananas by the houses.",
- "mountain": {
+ "mountain": {"forest": {"from": 0.42, "to": 1.0, "leaf": "leafDark", "crown": 10, "haze": 0.28}, 
   "material": "rainforest",
   "materialHaze": 0.3,
   "snow": {

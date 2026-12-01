@@ -442,7 +442,9 @@ extension BuildContext {
         var stage: Stage = .fore
         var depth = 0.0
         var surface = 0
-        if let p = plains[onName ?? ""] ?? (onName == nil || banks[onName ?? ""] == nil ? plains.values.first : nil) {
+        // the ground must come before the river in the elements list; a named ground that is missing skips it
+        if let onName, plains[onName] == nil, banks[onName] == nil { skipped.insert("river.on"); return }
+        if let p = plains[onName ?? ""] ?? (onName == nil ? plains.values.min(by: { $0.y0 < $1.y0 }) : nil) {
             // on a plain the width follows the plain's perspective (its scale at each depth)
             for v in given {
                 let t = max(0, min(1.2, v[1]))
@@ -453,7 +455,7 @@ extension BuildContext {
             stage = p.stage
             depth = p.y0 - 37
             surface = p.surface
-        } else if let b = banks[onName ?? ""] ?? banks.values.first {
+        } else if let b = banks[onName ?? ""] ?? banks.values.min(by: { $0.name < $1.name }) {
             let n = Double(max(1, given.count - 1))
             for (i, v) in given.enumerated() {
                 centre.append(CGPoint(x: v[0], y: b.y(v[0]) + v[1]))

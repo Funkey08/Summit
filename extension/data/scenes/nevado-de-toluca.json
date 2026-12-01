@@ -1,6 +1,6 @@
 {
   "note": "Nevado de Toluca (Xinantécatl) from the Cerro del Calvario above Metepec: the volcano's jagged crater rim (Pico del Fraile, El Águila) with a dusting of snow, Hartweg's pine forest up its lower slopes to the treeline; the broad Toluca valley of maize fields and villages; Metepec below the hill in clusters of flat-roofed painted houses with water tanks, ash, eucalyptus and purple jacarandas, its parish church's tiled dome; afternoon cumulus over the volcano; black vultures circling.",
-  "mountain": {
+  "mountain": {"exaggeration": 1.4, 
     "material": "farm",
     "materialHaze": 0.34,
     "snow": { "line": 0.045, "seed": 23, "streaks": 5, "wander": 6, "streakLength": 2.2 },

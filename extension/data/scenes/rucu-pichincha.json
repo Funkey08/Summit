@@ -1,6 +1,6 @@
 {
  "note": "Rucu Pichincha from the Bellavista lookout above Quito: the city fills the valley floor and climbs the mountain's lower slopes in low-rise barrios (whitewashed and peach walls, terracotta roofs), the towers of the modern north-centre stand to the right, eucalyptus and pine plantations darken the lower slopes, golden páramo grass covers the upper mountain and Rucu's dark crags make the summit. On the near slope: eucalyptus groves of the Parque Metropolitano and a few houses. At night the city is a field of lights.",
- "mountain": {
+ "mountain": {"exaggeration": 1.45, "faceDepth": 0.3, 
   "snow": {
    "line": 0
   },

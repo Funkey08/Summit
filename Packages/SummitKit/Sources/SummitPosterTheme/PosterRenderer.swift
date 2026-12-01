@@ -549,7 +549,9 @@ public final class PosterRenderer {
                 // (crisp edges like the rest of the poster, never a blur)
                 let k = min(1, (palette.night - 0.35) / 0.3) * (1 - 0.7 * haze)
                 for bb in Self.subpathBounds(l.path.cgPath) where bb.width > 0 && bb.height > 0 {
-                    let r0 = max(bb.width, bb.height) * 0.5
+                    // never more than a few frame units, so big lit crowns of towers don't become spotlights
+                    let scale = max(1e-6, Double(hypot(transform.a, transform.b)))
+                    let r0 = min(Double(max(bb.width, bb.height)) * 0.5, 3.2 / scale)
                     for (sc, al) in [(3.4, 0.07), (2.1, 0.12)] {
                         let r = r0 * sc
                         var hc = c.alpha(al * k)

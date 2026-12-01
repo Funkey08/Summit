@@ -50,10 +50,19 @@ public struct SceneBuilder: Sendable {
         guard ex > 1.0001 else { return m }
         func f(_ y: Double) -> Double { y < hz ? hz - (hz - y) * ex : y }
         var out = m
-        for i in out.layers.indices { out.layers[i].ridge = out.layers[i].ridge.map { $0.isFinite ? f($0) : $0 } }
+        // the far ranges and the hero rise; the near layers (foothills in front) keep their height, so more of
+        // the mountain shows over them instead of a wall of foreground filling the view
+        let peak = max(0, min(m.layers.count - 1, m.peakLayer))
+        for i in out.layers.indices where i <= peak { out.layers[i].ridge = out.layers[i].ridge.map { $0.isFinite ? f($0) : $0 } }
         if var s = out.snow { s.lower = s.lower.map { $0.map(f) }; out.snow = s }
         out.summit.y = f(out.summit.y)
-        for i in out.trail.points.indices { out.trail.points[i].y = f(out.trail.points[i].y) }
+        // trail points on the near layers stay with them; the rest climb with the hero
+        let near = m.layers.indices.filter { $0 > peak }.map { m.layers[$0].ridge }
+        func onNear(_ x: Double, _ y: Double) -> Bool {
+            let k = max(0, min(400, Int((x / 4).rounded())))
+            return near.contains { k < $0.count && $0[k].isFinite && y >= $0[k] - 3 }
+        }
+        for i in out.trail.points.indices where !onNear(Double(out.trail.points[i].x), Double(out.trail.points[i].y)) { out.trail.points[i].y = f(out.trail.points[i].y) }
         return out
     }
 
@@ -413,7 +422,7 @@ final class BuildContext {
             let bottom = stride(from: 1620.0, through: -20.0, by: -20.0).map { CGPoint(x: $0, y: lower($0) + 1) }
             rows.append(Geo.rdp(top, 0.4) + bottom)
             // rows alternate gently between the leaf's base and a step toward its shade; the top row catches the light
-            let t = k == 0 ? -0.3 : (k % 2 == 1 ? 0.42 : 0.06) + (r.next() - 0.5) * 0.16
+            let t = k == 0 ? -0.3 : (k % 2 == 1 ? 0.24 : 0.04) + (r.next() - 0.5) * 0.2
             tones.append(t)
             offset += ch * (0.9 + 0.35 * r.next())
             k += 1
