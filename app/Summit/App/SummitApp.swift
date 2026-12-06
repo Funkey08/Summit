@@ -1,4 +1,5 @@
 import AppKit
+import SummitCore
 import SwiftUI
 
 /// Entry point. `--snapshot <dir>` (Debug builds only) renders every screen to
@@ -51,6 +52,35 @@ final class SummitAppDelegate: NSObject, NSApplicationDelegate {
             Self.onLaunch = nil
         }
     }
+
+    /// Describes the running climb ("Mt. Fuji", "18 min to go"), nil when there is none.
+    @MainActor static var runningClimb: (() -> (mountain: String, left: String)?)?
+
+    /// Quitting mid-climb asks first: while Summit is closed, apps are not
+    /// hidden and blocked sites get no trail-closed screen. Logging out,
+    /// restarting and shutting down are never held up.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            guard let climb = Self.runningClimb?(), !Self.isSystemQuit() else { return .terminateNow }
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "Quit Summit during your climb?"
+            alert.informativeText = "You're on \(climb.mountain) with \(climb.left). While Summit is closed, blocked apps can open and blocked sites won't show the trail-closed screen; the website helper keeps blocking sites. The climb keeps counting, and Summit picks it up when you open it again."
+            alert.addButton(withTitle: "Keep Climbing")
+            alert.addButton(withTitle: "Quit Anyway")
+            NSApp.activate()
+            return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+        }
+    }
+
+    /// A quit sent by logout, restart or shutdown (the quit Apple Event carries a reason).
+    private static func isSystemQuit() -> Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == kAEQuitApplication,
+              let reason = event.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))?.enumCodeValue else { return false }
+        return [kAELogOut, kAEReallyLogOut, kAEShowRestartDialog, kAERestart, kAEShowShutdownDialog, kAEShutDown]
+            .map { OSType($0) }.contains(reason)
+    }
 }
 
 struct SummitApp: App {
@@ -64,6 +94,12 @@ struct SummitApp: App {
         let c = ClimbController(model: m)
         controller = c
         SummitAppDelegate.onLaunch = { [c] in c.resume() }
+        SummitAppDelegate.runningClimb = { [m] in
+            guard let s = m.session, !s.isDue(at: Date().timeIntervalSince1970 * 1000) else { return nil }
+            let mins = max(1, Int((s.remainingMs(at: Date().timeIntervalSince1970 * 1000) / 60_000).rounded(.up)))
+            let left = mins >= 60 ? "\(mins / 60) h \(mins % 60) min to go" : mins == 1 ? "1 minute to go" : "\(mins) minutes to go"
+            return (m.climbMountain?.name ?? "your mountain", left)
+        }
     }
 
     var body: some Scene {

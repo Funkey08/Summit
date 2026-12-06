@@ -160,35 +160,54 @@ struct TrailProgress: View {
     }
 }
 
-/// Press and hold to confirm (a ring fills while held).
+/// Press and hold to confirm: an accent fill sweeps across the inside of the
+/// button (within its border, square-edged so it never bulges) and the label
+/// turns white where the fill has reached.
 struct HoldButton: View {
     var title: String
     var duration: Double
     var action: () -> Void
-    @State private var holding = false
+    /// Snapshot hook: draws the fill at this fraction instead of the live press.
+    var previewProgress: CGFloat? = nil
+    @State private var progress: CGFloat = 0
+
+    private let border: CGFloat = 1.2
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 9, style: .continuous) }
 
     var body: some View {
-        Text(title)
-            .font(Typo.body(12.5, .semibold))
-            .foregroundStyle(Palette.ink)
+        let p = previewProgress ?? progress
+        label(Palette.ink)
             .padding(.horizontal, 12)
             .frame(height: 32)
-            .background(alignment: .leading) {
+            .overlay {
                 GeometryReader { g in
-                    RoundedRectangle(cornerRadius: 9)
-                        .fill(Palette.accent.opacity(0.22))
-                        .frame(width: holding ? g.size.width : 0)
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(Palette.accent)
+                        // The same label in white, the full button wide, revealed by the fill.
+                        label(.white).frame(width: g.size.width, height: g.size.height)
+                    }
+                    .frame(width: g.size.width * p, height: g.size.height, alignment: .leading)
+                    .clipped()
                 }
+                .clipShape(shape.inset(by: border))
+                .allowsHitTesting(false)
             }
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.ink.opacity(0.25), lineWidth: 1.2))
-            .clipShape(RoundedRectangle(cornerRadius: 9))
-            .contentShape(Rectangle())
+            .overlay(shape.strokeBorder(p > 0 ? Palette.accent : Palette.ink.opacity(0.25), lineWidth: border))
+            .contentShape(shape)
             .onLongPressGesture(minimumDuration: duration) {
                 action()
             } onPressingChanged: { pressing in
-                withAnimation(pressing ? .linear(duration: duration) : Motion.quick) { holding = pressing }
+                withAnimation(pressing ? .linear(duration: duration) : Motion.quick) { progress = pressing ? 1 : 0 }
             }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }
+    }
+
+    private func label(_ color: Color) -> some View {
+        Text(title)
+            .font(Typo.body(12.5, .semibold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .fixedSize()
     }
 }

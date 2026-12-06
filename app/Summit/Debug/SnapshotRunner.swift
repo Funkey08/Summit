@@ -99,6 +99,7 @@ enum SnapshotRunner {
             }),
             ("10-sketch", { m in m.tab = .sketch }),
             ("11-logbook", { m in m.tab = .logbook }),
+            ("11b-logbook-editing", { m in m.tab = .logbook; m.snapshotLogbookEditing = true }),
             ("12-rules", { m in m.tab = .rules }),
             ("13-settings", { m in m.tab = .settings }),
             ("14-settings-legal", { m in m.tab = .settings; m.snapshotCreditsShown = true }),
@@ -187,6 +188,15 @@ enum SnapshotRunner {
             // The same panel over a browser whose front tab is a blocked site.
             await render(TrailClosedView(model: model, subject: .site(domain: "reddit.com"), backToWork: {}),
                          name: "15b-trail-closed-site", dir: dir)
+            // The hold-to-turn-back fill at rest, a third, two thirds and full.
+            await render(HStack(spacing: 24) {
+                ForEach([0, 0.33, 0.66, 1.0], id: \.self) { p in
+                    HoldButton(title: "Hold to turn back", duration: 1.4, action: {}, previewProgress: p)
+                }
+            }
+            .padding(40)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.paper), name: "30-hold-button", dir: dir)
         }
     }
 

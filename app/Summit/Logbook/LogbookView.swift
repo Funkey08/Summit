@@ -8,6 +8,10 @@ struct LogbookView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
+    /// Edit mode on the entries page: each line gets a remove button.
+    @State private var editing = false
+    /// The entry waiting for "Remove" in the confirmation dialog.
+    @State private var pendingRemoval: LogEntry?
 
     var body: some View {
         let entries = model.logbook
@@ -29,6 +33,34 @@ struct LogbookView: View {
         .background(Palette.kraft)
         .onAppear {
             withAnimation(Motion.respecting(reduceMotion, (Animation.spring(response: 0.5, dampingFraction: 0.75)).delay(0.05))) { appeared = true }
+        }
+        .onChange(of: entries.isEmpty) { _, empty in if empty { editing = false } }
+        .confirmationDialog(removalTitle, isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
+                            titleVisibility: .visible, presenting: pendingRemoval) { e in
+            Button("Remove", role: .destructive) {
+                withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.removeLogEntry(id: e.id) }
+                pendingRemoval = nil
+            }
+            Button("Cancel", role: .cancel) { pendingRemoval = nil }
+        } message: { e in
+            Text(e.status == .summited
+                 ? "Its stamp and its height and time in your totals go with it. This can't be undone."
+                 : "Its height and time in your totals go with it. This can't be undone.")
+        }
+    }
+
+    private var isEditing: Bool { editing || model.snapshotLogbookEditing }
+
+    private var removalTitle: String {
+        guard let e = pendingRemoval else { return "" }
+        let date = Date(timeIntervalSince1970: e.startedAt / 1000).formatted(.dateTime.day().month(.wide))
+        return "Remove \(e.name), \(date), from your logbook?"
+    }
+
+    /// Right-click on a stamp or a line.
+    @ViewBuilder private func removeMenu(_ e: LogEntry) -> some View {
+        Button(role: .destructive) { pendingRemoval = e } label: {
+            Label("Remove from Logbook…", systemImage: "trash")
         }
     }
 
@@ -54,6 +86,8 @@ struct LogbookView: View {
                     ForEach(Array(stamps.enumerated()), id: \.element.id) { i, e in
                         SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000),
                                     size: 132, angle: [-8, 5, -3, 7, -6, 2, -9, 4, -2][i % 9])
+                            .contentShape(Circle())
+                            .contextMenu { removeMenu(e) }
                             .scaleEffect(appeared ? 1 : 1.4)
                             .opacity(appeared ? 1 : 0)
                             .animation(Motion.respecting(reduceMotion, (Animation.spring(response: 0.32, dampingFraction: 0.6)).delay(Double(i) * 0.05)),
@@ -74,11 +108,25 @@ struct LogbookView: View {
                 Text("Date").frame(width: 92, alignment: .leading)
                 Text("Climb").frame(maxWidth: .infinity, alignment: .leading)
                 Text("Reached").frame(width: 92, alignment: .trailing)
+                if isEditing { Color.clear.frame(width: 34, height: 1) }
             }
             .kickerStyle(size: 10)
             .padding(.horizontal, 30)
             .padding(.top, 34)
             .padding(.bottom, 8)
+            .overlay(alignment: .topTrailing) {
+                if !entries.isEmpty {
+                    Button(isEditing ? "Done" : "Edit") {
+                        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { editing.toggle() }
+                    }
+                    .buttonStyle(.plain)
+                    .font(Typo.body(12, .semibold))
+                    .foregroundStyle(isEditing ? Palette.accentDeep : Palette.muted)
+                    .padding(.top, 10)
+                    .padding(.trailing, 30)
+                    .help(editing ? "Finish removing entries" : "Remove entries from the logbook")
+                }
+            }
             Rectangle().fill(Palette.accent.opacity(0.55)).frame(height: 1.2)
             if entries.isEmpty {
                 Text("No climbs yet. Plan one and tear the permit.")
@@ -90,7 +138,9 @@ struct LogbookView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { i, e in
-                            LogRow(entry: e, look: model.look(of: e))
+                            LogRow(entry: e, look: model.look(of: e), onRemove: isEditing ? { pendingRemoval = e } : nil)
+                                .contextMenu { removeMenu(e) }
+                                .transition(.opacity.combined(with: .move(edge: .leading)))
                                 .offset(y: appeared ? 0 : 10)
                                 .opacity(appeared ? 1 : 0)
                                 .animation(Motion.respecting(reduceMotion, (Motion.standard).delay(Double(min(i, 10)) * 0.03)), value: appeared)
@@ -113,6 +163,8 @@ struct LogRow: View {
     var entry: LogEntry
     /// The set-off time and season the climb was made in (shown when not the real ones).
     var look: SceneLook = .real
+    /// Shown in edit mode: a remove button at the end of the line.
+    var onRemove: (() -> Void)? = nil
 
     var body: some View {
         let date = Date(timeIntervalSince1970: entry.startedAt / 1000)
@@ -146,6 +198,20 @@ struct LogRow: View {
                 }
             }
             .frame(width: 92, alignment: .trailing)
+            if let onRemove {
+                Button(action: onRemove) {
+                    Image(systemName: "minus.circle.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Palette.accentDeep)
+                        .frame(width: 34, height: 28, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .help("Remove this entry")
+                .accessibilityLabel("Remove \(entry.name) from the logbook")
+                .transition(.opacity.combined(with: .scale(scale: 0.6)))
+            }
         }
         .padding(.horizontal, 30)
         .padding(.vertical, 9)

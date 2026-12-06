@@ -300,6 +300,15 @@ final class AppModel {
 
     var logbook: [LogEntry] { state.logbook }
 
+    /// Removes one entry (and with it its stamp and its share of the totals).
+    func removeLogEntry(id: String) {
+        guard state.logbook.contains(where: { $0.id == id }) else { return }
+        state.logbook.removeAll { $0.id == id }
+        state.logLooks[id] = nil
+        if state.celebrate == id { state.celebrate = nil }
+        save()
+    }
+
     /// The mountain of the climb that just ended (sketched mountains are not in the catalog).
     var lastClimbed: Mountain?
 
@@ -422,6 +431,8 @@ final class AppModel {
 
     /// Snapshot-only: show the permit already torn, and the credits revealed.
     @ObservationIgnored var snapshotPermitTorn = false
+    /// Snapshot hook: the logbook opens in edit mode.
+    @ObservationIgnored var snapshotLogbookEditing = false
     @ObservationIgnored var snapshotCreditsShown = false
 
     /// Replaces the stored state (snapshots and previews only; never saved to disk by the memory store).
