@@ -82,9 +82,10 @@ async function renderIdle() {
 async function renderClimbing() {
   section('climbing');
   const s = state.session;
-  $('route').textContent = s.mountain.name + (s.mountain.trail ? ' · ' + s.mountain.trail : '');
+  const m = s.mountain || {};
+  $('route').textContent = (m.name || 'Your climb') + (m.trail ? ' · ' + m.trail : '');
   $('climb-task').textContent = s.task || '';
-  $('summit').textContent = fmt.m(s.mountain.elevation) + ' m';
+  $('summit').textContent = m.elevation != null ? fmt.m(m.elevation) + ' m' : '';
   await tick();
 }
 
@@ -93,7 +94,8 @@ async function tick() {
   if (!s) return;
   const now = Date.now();
   const p = C.progressAt(s, now);
-  const st = await showMountain(s.mountain, p, 'climb:' + s.id);
+  const ref = s.mountain && s.mountain.id ? s.mountain : { id: 'unknown', name: 'Your climb' };
+  const st = await showMountain(ref, p, 'climb:' + s.id);
   window.__climbState = st;
   $('alt').textContent = fmt.m(st.elevation);
   $('left').textContent = fmt.remaining(C.remainingMs(s, now));

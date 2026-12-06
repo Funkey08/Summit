@@ -101,7 +101,8 @@ function renderStatus(view) {
   el.textContent = '';
   if (state.session && view !== 'climb') {
     const left = C.remainingMs(state.session, Date.now());
-    el.appendChild(h('a', { href: '#climb' }, 'Climbing ' + state.session.mountain.name + ' · ' + fmt.remaining(left) + ' left'));
+    const name = (state.session.mountain && state.session.mountain.name) || 'your peak';
+    el.appendChild(h('a', { href: '#climb' }, 'Climbing ' + name + ' · ' + fmt.remaining(left) + ' left'));
   }
 }
 
@@ -302,9 +303,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // ---------------- climb ----------------
 async function showClimb() {
   const s = state.session;
-  if (!ui.climbMountain || ui.climbMountain.id !== s.mountain.id) ui.climbMountain = await resolveMountain(s.mountain);
+  if (!s) return;
+  const ref = s.mountain && s.mountain.id ? s.mountain : { id: 'unknown', name: 'Your climb' };
+  if (!ui.climbMountain || ui.climbMountain.id !== ref.id) ui.climbMountain = await resolveMountain(ref);
   sceneIn('climb', $('climb-scene'), ui.climbMountain, C.progressAt(s, Date.now()));
-  $('climb-route').textContent = s.mountain.name + ' · ' + (ui.climbMountain.trail.name || '');
+  $('climb-route').textContent = (ref.name || ui.climbMountain.name || 'Your climb') + ' · ' + ((ui.climbMountain.trail && ui.climbMountain.trail.name) || '');
   $('climb-task').textContent = s.task || '';
   $('climb-summit').textContent = fmt.m(ui.climbMountain.elevation) + ' m';
   $('climb-blocked').textContent = blockedSummary() + ' stay blocked until the summit.';
@@ -472,10 +475,14 @@ async function showLogbook() {
 
 // ---------------- rules (settings) ----------------
 function setBlocked(domains, on) {
+  // The background applies the delta (add/remove) to the stored list, so two
+  // pages editing at once never overwrite each other; the full list is kept
+  // for the mock in app-state.js, which only reads `blocklist`.
   let next = state.blocklist.slice();
   if (on) for (const d of domains) { if (!next.includes(d)) next.push(d); }
   else next = next.filter((d) => !domains.includes(d));
-  return send('setBlocklist', { blocklist: next }).then(refresh);
+  const delta = on ? { add: domains.slice() } : { remove: domains.slice() };
+  return send('setBlocklist', Object.assign({ blocklist: next }, delta)).then(refresh);
 }
 
 function showSettings() {
