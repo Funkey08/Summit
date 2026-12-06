@@ -221,6 +221,18 @@ struct HelperCard: View {
                     }
                 }
             }
+            if st.isOutdated {
+                HStack(spacing: 10) {
+                    Button("Update the helper…") { model.installHelper?() }
+                        .buttonStyle(FilledButtonStyle(fill: Palette.accentDeep, height: 36, font: Typo.body(13, .semibold)))
+                        .frame(width: 190)
+                        .disabled(!model.helperBundled || model.installHelper == nil)
+                    Text("Version \(st.version ?? "?") is installed; this Summit brings a newer one with fixes. It asks for your password once, and a running climb keeps its block.")
+                        .font(Typo.body(12))
+                        .foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if let msg = model.helperMessage {
                 Text(msg).font(Typo.body(12)).foregroundStyle(Palette.ink2)
             }
@@ -229,7 +241,8 @@ struct HelperCard: View {
 
     private func statusPill(_ st: WebBlockerStatus) -> some View {
         let (text, color): (String, Color) = st.isInstalled
-            ? (st.isRunning ? ("On", Palette.good) : ("Installed, not answering", Palette.accentDeep))
+            ? (!st.isRunning ? ("Installed, not answering", Palette.accentDeep)
+               : st.isOutdated ? ("Update available", Palette.accentDeep) : ("On", Palette.good))
             : ("Not installed", Palette.muted)
         return HStack(spacing: 5) {
             Circle().fill(color).frame(width: 7, height: 7)

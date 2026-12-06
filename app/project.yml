@@ -61,6 +61,9 @@ targets:
         product: SummitCore
       - package: SummitKit
         product: SummitBlocking
+      # Request receipts and helper status types (ClimbController reads outcomes).
+      - package: SummitKit
+        product: SummitBlockDaemonCore
       # Swap in when the scene renderer lands (then edit Summit/Shared/Scene/SceneHost.swift):
       - package: SummitKit
         product: SummitScene

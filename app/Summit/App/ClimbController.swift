@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SummitBlockDaemonCore
 import SummitBlocking
 import SummitCore
 import SwiftUI

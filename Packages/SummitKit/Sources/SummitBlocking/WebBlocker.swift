@@ -13,6 +13,13 @@ public struct WebBlockerStatus: Sendable, Equatable {
     public var recentRequests: [RequestReceipt]
     public var lastError: String?
 
+    /// The installed helper is older than the one this build of Summit bundles
+    /// (fixes in the helper only arrive through "Update the helper").
+    public var isOutdated: Bool {
+        guard isInstalled, let version else { return false }
+        return version != HelperConstants.version
+    }
+
     public static let notInstalled = WebBlockerStatus(isInstalled: false, isRunning: false, version: nil,
                                                       activePlan: nil, recentRequests: [], lastError: nil)
 }

@@ -110,7 +110,13 @@ open "$APP"                                   # or Xcode: Summit scheme, My Mac,
   `browser.storage.local` and the block rules. Pages re-render from
   `storage.onChanged`. Time is stored as absolute timestamps (`startedAt`,
   `endsAt`) so a suspended worker never loses the clock; `browser.alarms`
-  ends the session, and every wake-up reconciles (`finalizeIfDue`).
+  ends the session. Invariants (tests/background-robustness.test.mjs): every
+  handler, alarm and the load-time call run through one lock (`locked()`);
+  `reconcile()` runs on every background load, `getState` and tick (finalises a
+  due climb, lifts rules with no session, re-applies missing rules and alarms);
+  rules go on before a session is stored and come off before it is cleared;
+  `readState` drops an invalid session and clamps clock skew; `setBlocklist`
+  takes `{add}`/`{remove}` deltas.
 - **Background page in Safari, worker elsewhere.** The manifest lists both
   `background.scripts` (`lib/core.js`, then `background.js`) and
   `background.service_worker`. Safari uses the scripts form, a non-persistent
@@ -209,7 +215,21 @@ visual work.
   once a second during a climb and lays the same overlay over a blocked site,
   any subdomain or alias included; "Back to work" closes the tab; Safari and the
   Chromium browsers, not Firefox), and `HostsPFWebBlocker` only when the helper
-  is installed. One view, `Climb/TrailClosedView.swift`, draws the panel for
+  is installed. `climbDidEnd(session)` stops all of them at once, also on a turn
+  back (`AppBlocker.stop()`, `webBlocker.end(climbId:)`), and a new climb always
+  replaces the previous plan, never merges with it (helper and AppBlocker alike;
+  only growth of the same climb merges). Receipts are checked off the main
+  thread and a rejected or unanswered request sets `helperMessage`. `resume()`
+  runs from `applicationDidFinishLaunching` (NSApp is nil in App.init), and only
+  one Summit instance runs at a time.
+- **Website helper 1.1** (`summit-blockd`): requests carry `action` (`block` or
+  `end`); outcomes include `replaced` and `ended`. pf tables only Meta's own
+  address space (`HelperConstants.pfSafeDomains`); every other site is
+  hosts-only, because Google and Akamai addresses also serve Docs, Drive and
+  other sites. Idle ticks heal a failed lift, SIGTERM with no plan lifts
+  everything, and a plan is capped at acceptedAt + 12 h and cleared if the clock
+  jumps back. Bump `HelperConstants.version` with every daemon change: the
+  Rules card offers "Update the helper…" when the installed version differs. One view, `Climb/TrailClosedView.swift`, draws the panel for
   apps and sites (design: design/README.md, "Stopping screen"). Snapshots run the model
   with no effects, so they never block anything.
 - **Hard stop in the UI too.** During a climb the model refuses removals
