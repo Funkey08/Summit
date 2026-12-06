@@ -52,9 +52,12 @@ umask(0o022)
 let daemon = BlockDaemon(paths: paths, runner: runner, log: logLine)
 
 if cleanup {
-    daemon.cleanupForUninstall()
-    logLine("cleanup done")
-    exit(0)
+    if daemon.cleanupForUninstall() {
+        logLine("cleanup done")
+        exit(0)
+    }
+    logLine("cleanup incomplete: \(daemon.lastErrorMessage ?? "unknown error")")
+    exit(1)
 }
 
 /// Owns the dispatch sources. Everything runs on one serial queue, which is
@@ -89,9 +92,10 @@ final class DaemonLoop: @unchecked Sendable {
         for sig in [SIGTERM, SIGINT] {
             signal(sig, SIG_IGN)
             let s = DispatchSource.makeSignalSource(signal: sig, queue: queue)
-            // Quitting does not lift the block: launchd restarts us (KeepAlive)
-            // and the saved state resumes it. Flush the status and exit.
-            s.setEventHandler { [self] in daemon.writeStatus(); exit(0) }
+            // Quitting mid-climb does not lift the block: launchd restarts us
+            // (KeepAlive) and the saved state resumes it. With no climb active,
+            // lift any leftovers first, in case nothing ever restarts us.
+            s.setEventHandler { [self] in daemon.prepareForExit(); exit(0) }
             s.resume()
             signalSources.append(s)
         }

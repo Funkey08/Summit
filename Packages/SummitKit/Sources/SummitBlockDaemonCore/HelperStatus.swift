@@ -3,7 +3,7 @@ import Foundation
 /// The outcome of one request file, echoed in the status file.
 public struct RequestReceipt: Codable, Sendable, Equatable {
     public enum Outcome: String, Codable, Sendable {
-        case started, merged, unchanged, ignored, rejected
+        case started, merged, replaced, ended, unchanged, ignored, rejected
     }
     /// Nil when the file could not be decoded far enough to read its id.
     public var requestId: String?
@@ -45,6 +45,8 @@ public struct HelperStatus: Codable, Sendable, Equatable {
 }
 
 /// Root-only daemon state, persisted so a reboot mid-climb resumes the block.
+/// Decoding is lenient (missing keys take defaults), so state written by an
+/// older helper survives an update mid-climb.
 public struct DaemonState: Codable, Sendable, Equatable {
     public var plan: ActivePlan?
     /// Token from `pfctl -E`, released when the plan ends.
@@ -54,11 +56,36 @@ public struct DaemonState: Codable, Sendable, Equatable {
     public var recentRequests: [RequestReceipt]
     /// Boot time (s since 1970) when the state was last loaded, to drop a stale pf token.
     public var bootTime: Double?
+    /// ``HelperConstants/pfPolicyVersion`` the addresses were chosen under (nil: 1.0).
+    public var pfPolicy: Int?
+    /// The anchor may still hold rules in pf (a flush has not succeeded since rules were loaded).
+    public var anchorLoaded: Bool
+    /// Failed `pfctl -X` attempts for the current token; the token is dropped after a few.
+    public var releaseFailures: Int
 
     public init(plan: ActivePlan? = nil, pfToken: String? = nil, addresses: [String] = [], recentRequests: [RequestReceipt] = [],
-                bootTime: Double? = nil) {
+                bootTime: Double? = nil, pfPolicy: Int? = HelperConstants.pfPolicyVersion, anchorLoaded: Bool = false,
+                releaseFailures: Int = 0) {
         self.plan = plan; self.pfToken = pfToken; self.addresses = addresses; self.recentRequests = recentRequests
-        self.bootTime = bootTime
+        self.bootTime = bootTime; self.pfPolicy = pfPolicy; self.anchorLoaded = anchorLoaded
+        self.releaseFailures = releaseFailures
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case plan, pfToken, addresses, recentRequests, bootTime, pfPolicy, anchorLoaded, releaseFailures
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        plan = try c.decodeIfPresent(ActivePlan.self, forKey: .plan)
+        pfToken = try c.decodeIfPresent(String.self, forKey: .pfToken)
+        addresses = try c.decodeIfPresent([String].self, forKey: .addresses) ?? []
+        recentRequests = try c.decodeIfPresent([RequestReceipt].self, forKey: .recentRequests) ?? []
+        bootTime = try c.decodeIfPresent(Double.self, forKey: .bootTime)
+        pfPolicy = try c.decodeIfPresent(Int.self, forKey: .pfPolicy)
+        // A 1.0 state with addresses had rules loaded.
+        anchorLoaded = try c.decodeIfPresent(Bool.self, forKey: .anchorLoaded) ?? !addresses.isEmpty
+        releaseFailures = try c.decodeIfPresent(Int.self, forKey: .releaseFailures) ?? 0
     }
 }
 

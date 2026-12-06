@@ -2,7 +2,8 @@
 //
 //   summit-blockctl install [--helper PATH]       install summit-blockd (one password prompt)
 //   summit-blockctl uninstall [--force]           remove it, restore /etc/hosts and pf
-//   summit-blockctl start --minutes N [--domains a.com,b.com] [--apps id1,id2]
+//   summit-blockctl start --minutes N [--domains a.com,b.com] [--apps id1,id2] [--climb ID]
+//   summit-blockctl end [--climb ID]              end the active climb's website block early
 //   summit-blockctl status
 //
 // Global option: --root DIR uses DIR as a fake filesystem root (no privileges;
@@ -22,8 +23,11 @@ let usage = """
 usage: summit-blockctl [--root DIR] <command>
   install [--helper PATH]                        install the website helper (asks for your password once)
   uninstall [--force]                            remove the helper and restore /etc/hosts and pf
-  start --minutes N [--domains a,b] [--apps id1,id2] [--no-wait]
-                                                 start a test block; with --apps, stays running to hide those apps
+  start --minutes N [--domains a,b] [--apps id1,id2] [--climb ID] [--no-wait]
+                                                 start a test block; with --apps, stays running to hide those apps.
+                                                 Same --climb as the active block: merge (grow only);
+                                                 another or none (a new id): replace it
+  end [--climb ID] [--no-wait]                   end a climb's website block early (default: the active climb)
   status                                         show the helper's status
 """
 
@@ -36,6 +40,7 @@ struct Options {
     var domains: [String] = []
     var apps: [String] = []
     var wait = true
+    var climb: String?
 }
 
 func parse(_ argv: [String]) -> Options {
@@ -58,6 +63,7 @@ func parse(_ argv: [String]) -> Options {
         case "--domains": o.domains += list(value(a))
         case "--apps": o.apps += list(value(a))
         case "--no-wait": o.wait = false
+        case "--climb": o.climb = value(a)
         case "-h", "--help", "help": print(usage); exit(0)
         default:
             if o.command.isEmpty, !a.hasPrefix("-") { o.command = a } else { fail("unknown argument \(a)\n\(usage)", code: 64) }
@@ -176,13 +182,13 @@ func runCLI() {
         guard let minutes = o.minutes else { fail("start needs --minutes N", code: 64) }
         guard !o.domains.isEmpty || !o.apps.isEmpty else { fail("start needs --domains and/or --apps", code: 64) }
         let now = currentTimeMs()
-        let plan = BlockPlan(climbId: "blockctl-\(Int64(now))", startsAt: now, endsAt: now + minutes * 60_000,
+        let plan = BlockPlan(climbId: o.climb ?? "blockctl-\(Int64(now))", startsAt: now, endsAt: now + minutes * 60_000,
                              sites: o.domains, apps: o.apps)
         if !o.domains.isEmpty {
             guard !plan.domains.isEmpty else { fail("none of the domains are valid") }
             do {
                 let id = try blocker.block(plan)
-                print("sent \(plan.domains.count) host names to the helper (request \(id))")
+                print("sent \(plan.webRequest(requestId: id).domains.count) domains for climb \(plan.climbId) to the helper (request \(id))")
                 if o.wait {
                     let r = try blocker.waitForReceipt(id)
                     print("helper: \(r.outcome.rawValue) - \(r.detail)")
@@ -199,6 +205,17 @@ func runCLI() {
             appBlocker.start(plan)
             withExtendedLifetime((controller, appBlocker)) { app.run() }
         }
+
+    case "end":
+        guard let climb = o.climb ?? blocker.status().activePlan?.climbId else { fail("no active block to end (pass --climb ID to send anyway)") }
+        do {
+            let id = try blocker.end(climbId: climb)
+            print("asked the helper to end climb \(climb) (request \(id))")
+            if o.wait {
+                let r = try blocker.waitForReceipt(id)
+                print("helper: \(r.outcome.rawValue) - \(r.detail)")
+            }
+        } catch { fail("\(error)") }
 
     case "":
         print(usage)

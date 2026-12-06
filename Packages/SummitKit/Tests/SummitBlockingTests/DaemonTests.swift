@@ -4,18 +4,7 @@ import Testing
 
 @Suite("Block daemon (temp dir, fake commands)")
 struct DaemonTests {
-    let resolver = FakeResolver(table: [
-        "reddit.com": ["198.51.100.7", "2001:db8:5::7"],
-        "www.reddit.com": ["198.51.100.7"],
-        // Shared CDN front ends (Fastly, Cloudflare) never reach pf.
-        "redditmedia.com": ["151.101.1.140", "2a04:4e42::396", "162.159.140.229", "2606:4700::6810:1"],
-        "x.com": ["104.244.42.1"],
-        "google.com": ["142.250.80.46"],
-        // A sinkholed answer must never reach pf.
-        "redd.it": ["0.0.0.0", "127.0.0.1"],
-        // Shares a front end with google.com: the collateral guard keeps it out of pf.
-        "youtube.com": ["142.250.80.46", "142.250.80.99"],
-    ])
+    let resolver = FakeResolver(table: fakeDNS)
 
     func makeDaemon(_ box: Sandbox, _ runner: FakeRunner, _ clock: Clock, boot: Double = 1000) -> BlockDaemon {
         BlockDaemon(paths: box.paths, runner: runner, resolver: resolver, now: { clock.now }, bootTime: { boot })
@@ -28,17 +17,20 @@ struct DaemonTests {
         d.start()
         #expect(box.hosts == Sandbox.hostsOriginal)
 
-        let file = try box.drop(request(["reddit.com"], ends: t0 + 2 * minute))
+        runner.states = "ALL tcp 192.168.1.2:50000 -> 157.240.1.35:443       ESTABLISHED:ESTABLISHED\n"
+        let file = try box.drop(request(["reddit.com", "facebook.com"], ends: t0 + 2 * minute))
         let receipts = d.processInbox()
         #expect(receipts.map(\.outcome) == [.started])
         #expect(!FileManager.default.fileExists(atPath: file.path), "request file is consumed")
 
         let hosts = String(decoding: box.hosts, as: UTF8.self)
-        for h in ["reddit.com", "www.reddit.com", "redd.it", "www.redd.it", "redditmedia.com"] {
+        for h in ["reddit.com", "www.reddit.com", "redd.it", "www.redd.it", "redditmedia.com", "facebook.com", "www.facebook.com", "fbcdn.net"] {
             #expect(hosts.contains("0.0.0.0 \(h)\n") && hosts.contains(":: \(h)\n"), "\(h)")
         }
         #expect(box.hosts.prefix(Sandbox.hostsOriginal.count) == Sandbox.hostsOriginal)
-        #expect(box.anchor.contains("{ 198.51.100.7, 2001:db8:5::7 }"))
+        // Only Meta's own addresses reach pf; Reddit is blocked by hosts alone.
+        #expect(box.anchor.contains("157.240.1.35") && box.anchor.contains("2a03:2880:f12f:83:face:b00c:0:25de"))
+        #expect(!box.anchor.contains("198.51.100.7"))
         #expect(!box.anchor.contains("0.0.0.0") && !box.anchor.contains("127.0.0.1"))
         #expect(!box.anchor.contains("151.101.") && !box.anchor.contains("162.159.") && !box.anchor.contains("2a04:") && !box.anchor.contains("2606:"))
         #expect(String(decoding: box.pfConf, as: UTF8.self).contains("anchor \"com.summit.block\""))
@@ -46,7 +38,9 @@ struct DaemonTests {
         #expect(cmds.contains(SystemCommands.enablePF))
         #expect(cmds.contains(SystemCommands.loadAnchor(file: box.paths.pfAnchorFile)))
         #expect(cmds.contains(SystemCommands.flushDNS[0]))
-        #expect(cmds.contains(SystemCommands.killStates(to: "198.51.100.7")))
+        // States are killed only for addresses that have some.
+        #expect(cmds.contains(SystemCommands.killStates(to: "157.240.1.35")))
+        #expect(!cmds.contains(SystemCommands.killStates(to: "157.240.1.36")))
         let status = try box.status()
         #expect(status.active?.climbId == "climb-1")
         #expect(status.pfEnabled)
@@ -97,7 +91,7 @@ struct DaemonTests {
         let runner = FakeRunner(), clock = Clock(t0)
         let d = makeDaemon(box, runner, clock, boot: 1000)
         d.start()
-        try box.drop(request(["reddit.com"], ends: t0 + 30 * minute))
+        try box.drop(request(["facebook.com"], ends: t0 + 30 * minute))
         d.processInbox()
 
         // Reboot: hosts was restored by hand, pf is off, a new boot time.
@@ -108,7 +102,7 @@ struct DaemonTests {
         let after = makeDaemon(box, runner, clock, boot: 2000)
         after.start()
         #expect(after.activePlan?.climbId == "climb-1")
-        #expect(String(decoding: box.hosts, as: UTF8.self).contains("0.0.0.0 reddit.com"))
+        #expect(String(decoding: box.hosts, as: UTF8.self).contains("0.0.0.0 facebook.com"))
         #expect(runner.commands.contains(SystemCommands.enablePF), "stale pf token dropped and pf re-enabled")
 
         // Reboot after the end: the block is cleared at start.
@@ -119,14 +113,34 @@ struct DaemonTests {
         #expect(box.hosts == Sandbox.hostsOriginal)
     }
 
-    @Test func collateralGuardKeepsSharedAddressesOutOfPF() throws {
+    @Test func onlyPFSafeDomainsReachPFAndTheGuardStillApplies() throws {
         let box = try Sandbox(); defer { box.cleanup() }
         let d = makeDaemon(box, FakeRunner(), Clock(t0))
         d.start()
-        try box.drop(request(["youtube.com"], ends: t0 + 10 * minute))
+        try box.drop(request(["youtube.com", "tiktok.com", "facebook.com"], ends: t0 + 10 * minute))
         d.processInbox()
-        #expect(box.anchor.contains("142.250.80.99"))
-        #expect(!box.anchor.contains("142.250.80.46"))
+        for ip in ["157.240.1.35", "157.240.1.36", "157.240.1.37"] { #expect(box.anchor.contains(ip), "\(ip)") }
+        // Google's and Akamai's shared front ends (YouTube, TikTok) stay out of pf;
+        // a guard address or a Fastly address under a Meta name too.
+        for ip in ["142.250.80.99", "142.250.80.100", "23.45.67.89", "142.250.80.46", "151.101.1.141"] {
+            #expect(!box.anchor.contains(ip), "\(ip)")
+        }
+        let hosts = String(decoding: box.hosts, as: UTF8.self)
+        #expect(hosts.contains("0.0.0.0 youtube.com") && hosts.contains("0.0.0.0 tiktok.com"))
+    }
+
+    @Test func aHostsOnlyPlanNeverTouchesPF() throws {
+        let box = try Sandbox(); defer { box.cleanup() }
+        let runner = FakeRunner()
+        let d = makeDaemon(box, runner, Clock(t0))
+        d.start()
+        try box.drop(request(["youtube.com", "reddit.com"], ends: t0 + 10 * minute))
+        #expect(d.processInbox().map(\.outcome) == [.started])
+        #expect(String(decoding: box.hosts, as: UTF8.self).contains("0.0.0.0 www.youtube.com"))
+        #expect(!runner.commands.contains(SystemCommands.enablePF))
+        #expect(box.pfConf == Sandbox.pfConfOriginal)
+        #expect(try !box.status().pfEnabled)
+        #expect(try box.status().blockedAddressCount == 0)
     }
 
     @Test func hostileFilesAreRejectedAndChangeNothing() throws {
@@ -176,12 +190,12 @@ struct DaemonTests {
         let runner = FakeRunner(), clock = Clock(t0)
         let d = makeDaemon(box, runner, clock)
         d.start()
-        try box.drop(request(["reddit.com"], ends: t0 + 30 * minute))
+        try box.drop(request(["reddit.com", "facebook.com"], ends: t0 + 30 * minute))
         d.processInbox()
         #expect(box.pfConf != Sandbox.pfConfOriginal)
 
         let cleaner = makeDaemon(box, runner, clock)
-        cleaner.cleanupForUninstall()
+        #expect(cleaner.cleanupForUninstall())
         #expect(box.hosts == Sandbox.hostsOriginal)
         #expect(box.pfConf == Sandbox.pfConfOriginal)
         #expect(!FileManager.default.fileExists(atPath: box.paths.pfAnchorFile.path))

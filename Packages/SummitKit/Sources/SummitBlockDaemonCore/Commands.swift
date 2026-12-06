@@ -77,6 +77,8 @@ public struct DryRunCommandRunner: CommandRunner {
         if passthrough.contains(command.executable) { return real.run(command) }
         log("dry-run: \(command)")
         if command == SystemCommands.enablePF { return CommandResult(status: 0, stderr: "pf enabled\nToken : 1\n") }
+        // Pretend the anchor is hooked in, so a dry run does not "reload" it every minute.
+        if command == SystemCommands.showAnchors { return CommandResult(status: 0, stdout: "  com.apple\n  \(HelperConstants.anchorName)\n") }
         return CommandResult(status: 0)
     }
 }

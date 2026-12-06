@@ -81,6 +81,11 @@ public enum PFRules {
         confSection.replace(in: conf, body: includeLines(anchorFile: anchorFile))
     }
 
+    /// True when pf.conf still names Summit's anchor (marked section or a stray line).
+    public static func referencesAnchor(_ conf: Data) -> Bool {
+        String(decoding: conf, as: UTF8.self).contains("\"\(HelperConstants.anchorName)\"")
+    }
+
     /// pf.conf with the include lines removed, everything else untouched.
     public static func removeInclude(from conf: Data) -> Data { confSection.strip(conf) }
 }
@@ -121,6 +126,29 @@ public enum SystemCommands {
     public static let pfInfo = Command(pfctl, ["-s", "info"])
 
     public static func releasePF(token: String) -> Command { Command(pfctl, ["-X", token]) }
+
+    /// The main ruleset's anchors (`pfctl -s Anchors`), to check ours is still hooked in.
+    public static let showAnchors = Command(pfctl, ["-s", "Anchors"])
+
+    /// pf's state table (`pfctl -s states`), to kill connections only where some exist.
+    public static let showStates = Command(pfctl, ["-s", "states"])
+
+    /// The addresses that appear in `pfctl -s states` output
+    /// (`ALL tcp 192.168.1.2:50000 -> 157.240.1.35:443 ...`, IPv6 as `addr[port]`).
+    public static func parseStateAddresses(_ output: String) -> Set<String> {
+        var out = Set<String>()
+        for token in output.split(whereSeparator: { $0 == " " || $0 == "\t" || $0.isNewline }) {
+            var t = String(token)
+            if let b = t.firstIndex(of: "[") { t = String(t[..<b]) }
+            if IPAddress.isIPv4(t) || IPAddress.isIPv6(t) { out.insert(t); continue }
+            // IPv4 with a port: a.b.c.d:port
+            if let colon = t.lastIndex(of: ":"), t.filter({ $0 == ":" }).count == 1 {
+                let host = String(t[..<colon])
+                if IPAddress.isIPv4(host) { out.insert(host) }
+            }
+        }
+        return out
+    }
 
     /// Kills open connections to `address`, so already-open tabs stop too.
     public static func killStates(to address: String) -> Command {

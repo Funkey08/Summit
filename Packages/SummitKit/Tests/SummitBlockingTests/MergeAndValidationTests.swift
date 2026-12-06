@@ -4,6 +4,9 @@ import Testing
 
 @Suite("Hard-stop merge rules")
 struct MergeTests {
+    // Merging applies within one climb (climb-1, as `validated` sends); another
+    // climb id replaces the plan (HelperContractTests).
+
     @Test func firstRequestStartsAPlan() throws {
         let r = PlanMerger.merge(current: nil, request: try validated(["youtube.com"], ends: t0 + 30 * minute), now: t0)
         guard case .started(let p) = r else { Issue.record("expected started, got \(r)"); return }
@@ -12,17 +15,17 @@ struct MergeTests {
     }
 
     @Test func addingDomainsIsAllowed() throws {
-        let current = ActivePlan(climbId: "c", startsAt: t0, endsAt: t0 + 30 * minute, domains: ["etsy.com"])
+        let current = ActivePlan(climbId: "climb-1", startsAt: t0, endsAt: t0 + 30 * minute, domains: ["etsy.com"])
         let r = PlanMerger.merge(current: current, request: try validated(["etsy.com", "x.com"], ends: t0 + 30 * minute), now: t0 + minute)
         guard case .merged(let p, let added, let extended) = r else { Issue.record("expected merged, got \(r)"); return }
         #expect(p.domains == ["etsy.com", "x.com", "twitter.com", "t.co"])
         #expect(added == ["x.com", "twitter.com", "t.co"])
         #expect(!extended)
-        #expect(p.climbId == "c")
+        #expect(p.climbId == "climb-1")
     }
 
     @Test func removingDomainsIsRejected() throws {
-        let current = ActivePlan(climbId: "c", startsAt: t0, endsAt: t0 + 30 * minute, domains: ["etsy.com", "ebay.com"])
+        let current = ActivePlan(climbId: "climb-1", startsAt: t0, endsAt: t0 + 30 * minute, domains: ["etsy.com", "ebay.com"])
         // A request listing only one of the two: the other stays blocked.
         let r = PlanMerger.merge(current: current, request: try validated(["ebay.com"], ends: t0 + 30 * minute), now: t0 + minute)
         #expect(r == .unchanged(current))
@@ -30,7 +33,7 @@ struct MergeTests {
     }
 
     @Test func endTimeOnlyExtends() throws {
-        let current = ActivePlan(climbId: "c", startsAt: t0, endsAt: t0 + 30 * minute, domains: ["etsy.com"])
+        let current = ActivePlan(climbId: "climb-1", startsAt: t0, endsAt: t0 + 30 * minute, domains: ["etsy.com"])
         let earlier = PlanMerger.merge(current: current, request: try validated(["etsy.com"], ends: t0 + 5 * minute), now: t0 + minute)
         #expect(earlier.plan?.endsAt == t0 + 30 * minute)
         #expect(earlier == .unchanged(current))

@@ -1,6 +1,15 @@
 import Foundation
 import SummitCore
 
+/// What a request asks the helper to do.
+public enum BlockAction: String, Codable, Sendable {
+    /// Start a climb's block, or grow the running one (same climb id), or
+    /// replace it (another climb id).
+    case block
+    /// The climb ended early (the user turned back): lift its block now.
+    case end
+}
+
 /// A request file dropped into the helper's inbox. The daemon treats it as
 /// untrusted input: unknown keys, wrong types and oversize files are rejected,
 /// and every domain is normalised again on the root side.
@@ -8,6 +17,8 @@ public struct BlockRequest: Codable, Sendable, Equatable {
     public static let currentVersion = 1
 
     public var version: Int
+    /// `block` (the default when the key is missing, so 1.0 clients keep working) or `end`.
+    public var action: BlockAction
     /// Echoed in the status file so the client can tell its request was handled.
     public var requestId: String
     public var climbId: String
@@ -17,14 +28,32 @@ public struct BlockRequest: Codable, Sendable, Equatable {
     public var endsAt: Double
     public var domains: [String]
 
-    public init(version: Int = BlockRequest.currentVersion, requestId: String, climbId: String,
+    public init(version: Int = BlockRequest.currentVersion, action: BlockAction = .block, requestId: String, climbId: String,
                 startsAt: Double, endsAt: Double, domains: [String]) {
-        self.version = version; self.requestId = requestId; self.climbId = climbId
+        self.version = version; self.action = action; self.requestId = requestId; self.climbId = climbId
         self.startsAt = startsAt; self.endsAt = endsAt; self.domains = domains
     }
 
+    /// The request that ends `climbId`'s block early.
+    public static func end(requestId: String, climbId: String) -> BlockRequest {
+        BlockRequest(action: .end, requestId: requestId, climbId: climbId, startsAt: 0, endsAt: 0, domains: [])
+    }
+
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case version, requestId, climbId, startsAt, endsAt, domains
+        case version, action, requestId, climbId, startsAt, endsAt, domains
+    }
+
+    /// `action` is written only for `end`, so a block request stays readable
+    /// by a 1.0 helper (which rejects unknown keys) until the user updates it.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(version, forKey: .version)
+        if action != .block { try c.encode(action, forKey: .action) }
+        try c.encode(requestId, forKey: .requestId)
+        try c.encode(climbId, forKey: .climbId)
+        try c.encode(startsAt, forKey: .startsAt)
+        try c.encode(endsAt, forKey: .endsAt)
+        try c.encode(domains, forKey: .domains)
     }
 
     private struct AnyKey: CodingKey {
@@ -43,6 +72,7 @@ public struct BlockRequest: Codable, Sendable, Equatable {
         }
         let c = try decoder.container(keyedBy: CodingKeys.self)
         version = try c.decode(Int.self, forKey: .version)
+        action = try c.decodeIfPresent(BlockAction.self, forKey: .action) ?? .block
         requestId = try c.decode(String.self, forKey: .requestId)
         climbId = try c.decode(String.self, forKey: .climbId)
         startsAt = try c.decode(Double.self, forKey: .startsAt)
@@ -54,11 +84,21 @@ public struct BlockRequest: Codable, Sendable, Equatable {
 /// A request that passed validation: domains are normalised bare domains
 /// (aliases added, `www.` stripped; the www variants are added when rendering).
 public struct ValidatedRequest: Sendable, Equatable {
+    public var action: BlockAction
     public var requestId: String
     public var climbId: String
     public var startsAt: Double
     public var endsAt: Double
+    /// Empty for `end`.
     public var domains: [String]
+    /// Domains left out because the expanded list passed ``HelperConstants/maxDomains``.
+    public var droppedDomains: Int
+
+    public init(action: BlockAction = .block, requestId: String, climbId: String, startsAt: Double, endsAt: Double,
+                domains: [String], droppedDomains: Int = 0) {
+        self.action = action; self.requestId = requestId; self.climbId = climbId
+        self.startsAt = startsAt; self.endsAt = endsAt; self.domains = domains; self.droppedDomains = droppedDomains
+    }
 }
 
 /// Why a request was turned away.
@@ -69,6 +109,7 @@ public enum RequestRejection: Error, Sendable, Equatable, CustomStringConvertibl
     case badRequestId
     case badClimbId
     case badTimes
+    case startsInFuture
     case expired
     case tooLong
     case tooManyDomains(Int)
@@ -83,6 +124,7 @@ public enum RequestRejection: Error, Sendable, Equatable, CustomStringConvertibl
         case .badRequestId: return "invalid requestId"
         case .badClimbId: return "invalid climbId"
         case .badTimes: return "invalid start or end time"
+        case .startsInFuture: return "start time is in the future"
         case .expired: return "end time already passed; ignored"
         case .tooLong: return "plan longer than the 12 hour limit"
         case .tooManyDomains(let n): return "too many domains (\(n))"
@@ -105,15 +147,27 @@ public enum RequestValidator {
         return validate(req, now: now)
     }
 
+    /// How far in the future a block request's start may lie (clock skew between app and helper).
+    public static let startSkewMs: Double = 60_000
+
     public static func validate(_ req: BlockRequest, now: Double) -> Result<ValidatedRequest, RequestRejection> {
         guard req.version == BlockRequest.currentVersion else { return .failure(.unsupportedVersion(req.version)) }
         guard isSafeToken(req.requestId, maxLength: 64) else { return .failure(.badRequestId) }
         guard isSafeLabel(req.climbId, maxLength: 200) else { return .failure(.badClimbId) }
+        if req.action == .end {
+            // Only the climb id matters; the client may send 0/0 or the session's times.
+            guard req.startsAt.isFinite, req.endsAt.isFinite else { return .failure(.badTimes) }
+            return .success(ValidatedRequest(action: .end, requestId: req.requestId, climbId: req.climbId,
+                                             startsAt: req.startsAt, endsAt: req.endsAt, domains: []))
+        }
         guard req.startsAt.isFinite, req.endsAt.isFinite, req.startsAt >= 0, req.endsAt > req.startsAt
         else { return .failure(.badTimes) }
+        guard req.startsAt <= now + startSkewMs else { return .failure(.startsInFuture) }
         guard req.endsAt > now else { return .failure(.expired) }
         guard req.endsAt - now <= HelperConstants.maxPlanDurationMs else { return .failure(.tooLong) }
-        guard req.domains.count <= HelperConstants.maxDomains else { return .failure(.tooManyDomains(req.domains.count)) }
+        // Raw entries may carry www. duplicates (a 1.0 client sends both forms),
+        // so the hard limit on the raw list is twice the plan limit.
+        guard req.domains.count <= 2 * HelperConstants.maxDomains else { return .failure(.tooManyDomains(req.domains.count)) }
         var bare: [String] = []
         for (i, raw) in req.domains.enumerated() {
             // Bare, already-normalised names only: anything a browser would not
@@ -122,11 +176,19 @@ public enum RequestValidator {
             else { return .failure(.invalidDomain(index: i)) }
             bare.append(raw)
         }
-        let expanded = Blocklist.expand(bare)
+        var expanded = Blocklist.expand(bare)
         guard !expanded.isEmpty else { return .failure(.noDomains) }
-        guard expanded.count <= HelperConstants.maxDomains else { return .failure(.tooManyDomains(expanded.count)) }
-        return .success(ValidatedRequest(requestId: req.requestId, climbId: req.climbId,
-                                         startsAt: req.startsAt, endsAt: req.endsAt, domains: expanded))
+        // Counted after normalisation; a list that grew past the limit through
+        // aliases is trimmed (in list order) rather than refused.
+        let unique = Set(bare.compactMap(Blocklist.normalizeDomain)).count
+        guard unique <= HelperConstants.maxDomains else { return .failure(.tooManyDomains(unique)) }
+        var dropped = 0
+        if expanded.count > HelperConstants.maxDomains {
+            dropped = expanded.count - HelperConstants.maxDomains
+            expanded = Array(expanded.prefix(HelperConstants.maxDomains))
+        }
+        return .success(ValidatedRequest(requestId: req.requestId, climbId: req.climbId, startsAt: req.startsAt,
+                                         endsAt: req.endsAt, domains: expanded, droppedDomains: dropped))
     }
 
     /// `[A-Za-z0-9._-]{1,maxLength}`.
@@ -137,7 +199,7 @@ public enum RequestValidator {
     }
 
     /// Printable text without control characters (climb ids are ISO time + mountain id).
-    static func isSafeLabel(_ s: String, maxLength: Int) -> Bool {
+    public static func isSafeLabel(_ s: String, maxLength: Int) -> Bool {
         !s.isEmpty && s.utf8.count <= maxLength && s.unicodeScalars.allSatisfy { u in
             u.value >= 0x20 && u.value != 0x7F && !(u.value >= 0x80 && u.value < 0xA0) && u.properties.generalCategory != .lineSeparator
                 && u.properties.generalCategory != .paragraphSeparator

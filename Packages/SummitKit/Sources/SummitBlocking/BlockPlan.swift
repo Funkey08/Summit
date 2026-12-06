@@ -66,8 +66,11 @@ public struct BlockPlan: Codable, Sendable, Hashable {
         return p
     }
 
-    /// The request the website helper understands.
+    /// The request the website helper understands. Sends bare domains only
+    /// (the helper adds the `www.` variants), so the helper's domain limit
+    /// counts sites, not sites twice.
     public func webRequest(requestId: String) -> BlockRequest {
-        BlockRequest(requestId: requestId, climbId: climbId, startsAt: startsAt, endsAt: endsAt, domains: domains)
+        BlockRequest(requestId: requestId, climbId: climbId, startsAt: startsAt, endsAt: endsAt,
+                     domains: Hostnames.withoutWWW(domains))
     }
 }

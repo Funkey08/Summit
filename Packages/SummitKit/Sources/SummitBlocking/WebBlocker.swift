@@ -21,6 +21,7 @@ public enum WebBlockerError: Error, Equatable, CustomStringConvertible {
     case notInstalled
     case planAlreadyEnded
     case noDomains
+    case badClimbId
     case writeFailed(String)
     case timedOut
 
@@ -29,6 +30,7 @@ public enum WebBlockerError: Error, Equatable, CustomStringConvertible {
         case .notInstalled: return "the website-blocking helper is not installed"
         case .planAlreadyEnded: return "the plan's end time has passed"
         case .noDomains: return "the plan has no domains"
+        case .badClimbId: return "invalid climb id"
         case .writeFailed(let why): return "could not hand the plan to the helper: \(why)"
         case .timedOut: return "the helper did not answer in time"
         }
@@ -36,7 +38,8 @@ public enum WebBlockerError: Error, Equatable, CustomStringConvertible {
 }
 
 /// System-wide website blocking for a climb. Implementations enforce the end
-/// time themselves and only ever let a running block grow. Today:
+/// time themselves and only ever let a running climb's block grow; a plan with
+/// another climb id replaces it, and `end(climbId:)` lifts it early. Today:
 /// ``HostsPFWebBlocker`` (root helper); later an `NEFilterDataProvider`
 /// system extension behind the same protocol.
 public protocol WebBlocker: Sendable {
@@ -45,6 +48,9 @@ public protocol WebBlocker: Sendable {
     func status() -> WebBlockerStatus
     /// Hands a plan to the blocker. Returns a request id to match the outcome in `status()`.
     @discardableResult func block(_ plan: BlockPlan) throws -> String
+    /// The climb ended early (the user turned back): lift its block now. A no-op
+    /// unless `climbId` is the climb being enforced. Returns a request id.
+    @discardableResult func end(climbId: String) throws -> String
 }
 
 /// Client of `summit-blockd`: writes request files into the helper's inbox and
@@ -92,13 +98,28 @@ public struct HostsPFWebBlocker: WebBlocker {
         guard plan.isActive(at: now()) else { throw WebBlockerError.planAlreadyEnded }
         guard !plan.domains.isEmpty else { throw WebBlockerError.noDomains }
         let requestId = UUID().uuidString.lowercased()
+        try send(plan.webRequest(requestId: requestId))
+        return requestId
+    }
+
+    @discardableResult
+    public func end(climbId: String) throws -> String {
+        guard FileManager.default.fileExists(atPath: paths.inbox.path) else { throw WebBlockerError.notInstalled }
+        guard RequestValidator.isSafeLabel(climbId, maxLength: 200) else { throw WebBlockerError.badClimbId }
+        let requestId = UUID().uuidString.lowercased()
+        try send(BlockRequest.end(requestId: requestId, climbId: climbId))
+        return requestId
+    }
+
+    /// Writes a request into the inbox under a hidden name, then renames it,
+    /// so the helper never reads half a file.
+    private func send(_ request: BlockRequest) throws {
         let data: Data
-        do { data = try JSONEncoder().encode(plan.webRequest(requestId: requestId)) } catch {
+        do { data = try JSONEncoder().encode(request) } catch {
             throw WebBlockerError.writeFailed(error.localizedDescription)
         }
-        // Write under a hidden name, then rename, so the helper never reads half a file.
-        let tmp = paths.inbox.appendingPathComponent(".\(requestId).tmp")
-        let final = paths.inbox.appendingPathComponent("\(Int64(now()))-\(requestId).json")
+        let tmp = paths.inbox.appendingPathComponent(".\(request.requestId).tmp")
+        let final = paths.inbox.appendingPathComponent("\(Int64(now()))-\(request.requestId).json")
         do {
             try data.write(to: tmp, options: .withoutOverwriting)
             try FileManager.default.moveItem(at: tmp, to: final)
@@ -106,7 +127,6 @@ public struct HostsPFWebBlocker: WebBlocker {
             try? FileManager.default.removeItem(at: tmp)
             throw WebBlockerError.writeFailed(error.localizedDescription)
         }
-        return requestId
     }
 
     /// Polls the status file until the helper reports on `requestId`.

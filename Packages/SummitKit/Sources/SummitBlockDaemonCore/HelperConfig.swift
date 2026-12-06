@@ -4,7 +4,7 @@ import Foundation
 /// app-side client and the installer.
 public enum HelperConstants {
     /// The helper's version, written into its status file.
-    public static let version = "1.0.0"
+    public static let version = "1.1.0"
     /// launchd label, helper binary name and plist name.
     public static let label = "com.summit.blockd"
     /// The pf anchor that holds Summit's rules.
@@ -25,6 +25,31 @@ public enum HelperConstants {
     public static let maxRequestsPerPass = 16
     /// How often the daemon re-checks expiry, re-resolves addresses and repairs files.
     public static let refreshIntervalSeconds = 60
+    /// How far the wall clock may sit before a plan's `acceptedAt` before the
+    /// helper decides the clock was moved back and drops the plan.
+    public static let clockSkewMs: Double = 5 * 60 * 1000
+    /// Most `pfctl -k` calls in one pass (each can take a moment; the queue must stay responsive).
+    public static let maxStateKillsPerPass = 64
+    /// Version of the rules that decide which addresses go into pf. State saved
+    /// under an older policy has its addresses dropped and re-resolved.
+    public static let pfPolicyVersion = 2
+
+    /// Sites with their own address space, the only ones whose addresses go into
+    /// the pf table (pf also cuts connections that were open before the climb).
+    /// Everything else is blocked by /etc/hosts only: Google (YouTube) and
+    /// Akamai-hosted sites (TikTok, LinkedIn, ...) share front-end addresses with
+    /// unrelated services, so tabling them cut off Docs, Drive and Calendar.
+    /// Matching covers subdomains (`www.facebook.com`, `static.xx.fbcdn.net`).
+    public static let pfSafeDomains: [String] = [
+        "facebook.com", "fbcdn.net", "fb.com", "messenger.com",
+        "instagram.com", "cdninstagram.com", "threads.net", "threads.com",
+    ]
+
+    /// True when `host` is a pf-safe domain or one of its subdomains.
+    public static func isPFSafe(_ host: String) -> Bool {
+        pfSafeDomains.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
     /// Domains whose current addresses are never put in the pf table, so shared
     /// front ends (one IP serving YouTube and Google Search, for example) are not
     /// cut off together with a blocked site. A best-effort guard, not a guarantee.
@@ -80,6 +105,11 @@ public struct HelperPaths: Sendable, Equatable, Codable {
             logFile: p("var/log/summit-blockd.log")
         )
     }
+}
+
+extension HelperPaths {
+    /// A copy of the state file, read when state.json is unreadable.
+    public var stateBackupFile: URL { stateFile.deletingLastPathComponent().appendingPathComponent(stateFile.lastPathComponent + ".bak") }
 }
 
 /// Milliseconds since 1970, like `Session.startedAt`.

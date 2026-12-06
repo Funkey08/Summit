@@ -7,15 +7,32 @@ final class FakeRunner: CommandRunner, @unchecked Sendable {
     private let lock = NSLock()
     private var _commands: [Command] = []
     var pfDisabled = false
+    /// Whether `pfctl -s Anchors` lists Summit's anchor.
+    var anchorListed = true
+    /// `pfctl -s states` output.
+    var states = ""
+    /// Commands that fail (status 1).
+    var failing: [Command] = []
+    /// Called before each command is answered.
+    var onRun: (@Sendable (Command) -> Void)?
 
     var commands: [Command] { lock.lock(); defer { lock.unlock() }; return _commands }
 
     func run(_ command: Command) -> CommandResult {
-        lock.lock(); _commands.append(command); let disabled = pfDisabled; lock.unlock()
+        lock.lock()
+        _commands.append(command)
+        let disabled = pfDisabled, listed = anchorListed, st = states, fails = failing.contains(command), hook = onRun
+        lock.unlock()
+        hook?(command)
+        if fails { return CommandResult(status: 1, stderr: "fake failure") }
         if command == SystemCommands.enablePF { return CommandResult(status: 0, stderr: "No ALTQ support in kernel\npf enabled\nToken : 424242\n") }
         if command == SystemCommands.pfInfo { return CommandResult(status: 0, stdout: disabled ? "Status: Disabled\n" : "Status: Enabled for 0 days\n") }
+        if command == SystemCommands.showAnchors { return CommandResult(status: 0, stdout: listed ? "  com.apple\n  com.summit.block\n" : "  com.apple\n") }
+        if command == SystemCommands.showStates { return CommandResult(status: 0, stdout: st) }
         return CommandResult(status: 0)
     }
+
+    func count(_ c: Command) -> Int { commands.filter { $0 == c }.count }
 
     func reset() { lock.lock(); _commands = []; lock.unlock() }
 }
@@ -83,6 +100,31 @@ let minute: Double = 60_000
 func request(_ domains: [String], ends: Double, id: String = "req-1", climb: String = "climb-1", starts: Double = t0) -> BlockRequest {
     BlockRequest(requestId: id, climbId: climb, startsAt: starts, endsAt: ends, domains: domains)
 }
+
+func endRequest(climb: String = "climb-1", id: String = "end-1") -> BlockRequest {
+    BlockRequest.end(requestId: id, climbId: climb)
+}
+
+/// Addresses for the fake resolver. Meta's are pf-safe; everything else is hosts-only.
+let fakeDNS: [String: [String]] = [
+    "reddit.com": ["198.51.100.7", "2001:db8:5::7"],
+    "www.reddit.com": ["198.51.100.7"],
+    "redditmedia.com": ["151.101.1.140", "2a04:4e42::396", "162.159.140.229", "2606:4700::6810:1"],
+    "x.com": ["104.244.42.1"],
+    "google.com": ["142.250.80.46"],
+    "redd.it": ["0.0.0.0", "127.0.0.1"],
+    "youtube.com": ["142.250.80.46", "142.250.80.99"],
+    "googlevideo.com": ["142.250.80.100"],
+    "tiktok.com": ["23.45.67.89"],
+    "facebook.com": ["157.240.1.35", "2a03:2880:f12f:83:face:b00c:0:25de"],
+    "www.facebook.com": ["157.240.1.35"],
+    // A Fastly address and a Google-guard address under Meta names: both stay out of pf.
+    "fbcdn.net": ["157.240.1.36", "151.101.1.141"],
+    "messenger.com": ["142.250.80.46", "157.240.1.37"],
+    // A loopback answer must never reach pf.
+    "fb.com": ["127.0.0.1"],
+    "instagram.com": ["157.240.2.174"],
+]
 
 func validated(_ domains: [String], ends: Double, now: Double = t0) throws -> ValidatedRequest {
     try RequestValidator.validate(request(domains, ends: ends), now: now).get()
