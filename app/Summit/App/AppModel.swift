@@ -33,7 +33,8 @@ protocol ClimbEffects: AnyObject {
     func climbDidStart(_ session: Session, sites: [String], apps: [String])
     /// The blocklist grew during the climb.
     func blocklistDidGrow(_ session: Session, sites: [String], apps: [String])
-    func climbDidEnd()
+    /// The climb summited or the user turned back: every block must end now.
+    func climbDidEnd(_ session: Session)
 }
 
 /// What the permit is being issued for: a catalog peak or a sketched mountain,
@@ -282,7 +283,7 @@ final class AppModel {
         state.session = nil
         state.celebrate = status == .summited ? e.id : nil
         save()
-        effects?.climbDidEnd()
+        effects?.climbDidEnd(s)
     }
 
     /// The finished climb to celebrate (summit screen), if any.

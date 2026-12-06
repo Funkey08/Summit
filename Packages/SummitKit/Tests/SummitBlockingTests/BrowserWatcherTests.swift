@@ -7,7 +7,7 @@ final class FakeTabScripting: BrowserTabScripting, @unchecked Sendable {
     var result: Result<String, BrowserScriptError> = .success("")
     var closed: [String] = []
     func frontURL(of browser: BrowserKind) -> Result<String, BrowserScriptError> { result }
-    func closeFrontTab(of browser: BrowserKind) { closed.append(browser.bundleID) }
+    func closeFrontTab(of browser: BrowserKind, ifShowing host: String) { closed.append(browser.bundleID + " " + host) }
 }
 
 @MainActor
@@ -57,7 +57,10 @@ final class RecordingBrowserDelegate: BrowserWatcherDelegate {
         let chrome = BrowserKind.forBundleID("com.google.Chrome")!
         #expect(safari.frontURLScript.contains("URL of current tab of front window"))
         #expect(chrome.frontURLScript.contains("URL of active tab of front window"))
-        #expect(chrome.closeFrontTabScript.contains("close active tab of front window"))
+        let close = chrome.closeFrontTabScript(ifShowing: "old.reddit.com")
+        #expect(close.contains("close active tab of front window"))
+        #expect(close.contains("u contains \"://old.reddit.com/\""))
+        #expect(safari.frontURLScript.contains("with timeout of 3 seconds"))
         #expect(BrowserKind.forBundleID("org.mozilla.firefox") == nil)
     }
 }
@@ -107,12 +110,33 @@ final class RecordingBrowserDelegate: BrowserWatcherDelegate {
         w.stop()
     }
 
+    @Test func aReadThatFinishesAfterStopIsDropped() {
+        let (w, _, _, d) = make()
+        w.start(sites: ["reddit.com"], interval: 3600)
+        let staleGeneration = 1 // the generation the read started under
+        w.stop()
+        w.finish(.success("https://reddit.com/"), browser: safari, app: safariApp, generation: staleGeneration)
+        w.finish(.success("https://reddit.com/"), browser: safari, app: safariApp)
+        #expect(d.found.isEmpty)
+        #expect(w.current == nil)
+    }
+
+    @Test func forgettingTheTabReportsItAgain() {
+        let (w, _, _, d) = make()
+        w.start(sites: ["reddit.com"], interval: 3600)
+        w.finish(.success("https://reddit.com/"), browser: safari, app: safariApp)
+        w.forgetCurrent()
+        w.finish(.success("https://reddit.com/"), browser: safari, app: safariApp)
+        #expect(d.found.count == 2)
+        w.stop()
+    }
+
     @Test func closingTheTabGoesToTheBrowserItCameFrom() {
         let (w, _, sc, _) = make()
         w.start(sites: ["reddit.com"], interval: 3600)
         w.finish(.success("https://reddit.com/"), browser: safari, app: safariApp)
         w.closeCurrentTab()
-        #expect(sc.closed == ["com.apple.Safari"])
+        #expect(sc.closed == ["com.apple.Safari reddit.com"])
         #expect(w.current == nil)
         w.stop()
     }

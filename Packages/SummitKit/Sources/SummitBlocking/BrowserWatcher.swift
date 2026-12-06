@@ -37,23 +37,31 @@ public struct BrowserKind: Sendable, Hashable {
 
     private var tab: String { dialect == .safari ? "current tab" : "active tab" }
 
-    /// Reads the front tab's address ("" when the browser has no window).
+    /// Reads the front tab's address ("" when the browser has no window). A hung
+    /// browser fails after 3 s instead of the default 2 minutes.
     public var frontURLScript: String {
         """
-        tell application id "\(bundleID)"
-            if (count of windows) is 0 then return ""
-            return URL of \(tab) of front window
-        end tell
+        with timeout of 3 seconds
+            tell application id "\(bundleID)"
+                if (count of windows) is 0 then return ""
+                return URL of \(tab) of front window
+            end tell
+        end timeout
         """
     }
 
-    /// Closes the front tab (the blocked page), leaving the rest of the window.
-    public var closeFrontTabScript: String {
-        """
-        tell application id "\(bundleID)"
-            if (count of windows) is 0 then return
-            close \(tab) of front window
-        end tell
+    /// Closes the front tab, but only while it still shows `host` (the user may
+    /// have switched tabs or windows since the panel appeared).
+    public func closeFrontTabScript(ifShowing host: String) -> String {
+        let safe = host.filter { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" }
+        return """
+        with timeout of 3 seconds
+            tell application id "\(bundleID)"
+                if (count of windows) is 0 then return
+                set u to URL of \(tab) of front window
+                if u contains "://\(safe)/" or u ends with "://\(safe)" then close \(tab) of front window
+            end tell
+        end timeout
         """
     }
 }
@@ -107,7 +115,8 @@ public struct SiteMatcher: Sendable, Hashable {
 public protocol BrowserTabScripting: AnyObject, Sendable {
     /// The front tab's address, or a failure. Called off the main thread.
     func frontURL(of browser: BrowserKind) -> Result<String, BrowserScriptError>
-    func closeFrontTab(of browser: BrowserKind)
+    /// Closes the front tab if it still shows `host`.
+    func closeFrontTab(of browser: BrowserKind, ifShowing host: String)
 }
 
 public enum BrowserScriptError: Error, Sendable, Hashable {
@@ -127,8 +136,8 @@ public final class AppleScriptTabScripting: BrowserTabScripting, @unchecked Send
         queue.sync { Self.run(browser.frontURLScript) }
     }
 
-    public func closeFrontTab(of browser: BrowserKind) {
-        queue.async { _ = Self.run(browser.closeFrontTabScript) }
+    public func closeFrontTab(of browser: BrowserKind, ifShowing host: String) {
+        queue.async { _ = Self.run(browser.closeFrontTabScript(ifShowing: host)) }
     }
 
     private static func run(_ source: String) -> Result<String, BrowserScriptError> {
@@ -180,6 +189,9 @@ public final class BrowserWatcher {
     private let scripting: BrowserTabScripting
     private var timer: Timer?
     private var checking = false
+    /// Bumped by start and stop, so a read that finishes after the climb ended
+    /// (or belongs to an earlier climb) is thrown away.
+    private var generation = 0
 
     public init(workspace: WorkspaceProviding, scripting: BrowserTabScripting = AppleScriptTabScripting()) {
         self.workspace = workspace
@@ -192,6 +204,8 @@ public final class BrowserWatcher {
     public func start(sites: [String], interval: TimeInterval = 1) {
         matcher = SiteMatcher(sites: sites)
         guard timer == nil else { return }
+        generation += 1
+        checking = false
         refused = []
         let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.check() }
@@ -205,15 +219,23 @@ public final class BrowserWatcher {
     public func stop() {
         timer?.invalidate()
         timer = nil
+        generation += 1
+        checking = false
         if current != nil { current = nil; delegate?.browserWatcherDidLeaveBlockedTab(self) }
     }
 
-    /// Closes the blocked tab the panel is covering.
+    /// Closes the blocked tab the panel is covering (only if it is still in front).
     public func closeCurrentTab() {
         guard let c = current else { return }
-        scripting.closeFrontTab(of: c.browser)
+        if let host = SiteMatcher.host(of: c.address) {
+            scripting.closeFrontTab(of: c.browser, ifShowing: host)
+        }
         current = nil
     }
+
+    /// Forgets the reported tab, so the next check reports it again (the panel
+    /// was dismissed or replaced for another reason while the tab is still open).
+    public func forgetCurrent() { current = nil }
 
     /// One check: reads the front tab off the main thread, then reports on it.
     public func check() {
@@ -227,14 +249,18 @@ public final class BrowserWatcher {
         }
         checking = true
         let scripting = self.scripting
+        let gen = generation
         Task.detached(priority: .userInitiated) {
             let result = scripting.frontURL(of: browser)
-            await MainActor.run { self.finish(result, browser: browser, app: app) }
+            await MainActor.run { self.finish(result, browser: browser, app: app, generation: gen) }
         }
     }
 
-    /// Applies a script result (also the entry point for tests).
-    func finish(_ result: Result<String, BrowserScriptError>, browser: BrowserKind, app: RunningApp) {
+    /// Applies a script result (also the entry point for tests). A result from
+    /// before the latest start or stop is dropped.
+    func finish(_ result: Result<String, BrowserScriptError>, browser: BrowserKind, app: RunningApp, generation gen: Int? = nil) {
+        if let gen, gen != generation { return }
+        guard timer != nil else { checking = false; return }
         checking = false
         switch result {
         case .failure(.notPermitted):

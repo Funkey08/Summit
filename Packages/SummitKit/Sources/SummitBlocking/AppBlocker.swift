@@ -88,12 +88,14 @@ public final class AppBlocker {
 
     public var isActive: Bool { plan?.isActive(at: now()) ?? false }
 
-    /// Starts (or grows) the block. While a plan is active, a new one can only
-    /// add apps and extend the end (``BlockPlan/merged(with:)``).
+    /// Starts (or grows) the block. While a plan for the same climb is active, a
+    /// new one can only add apps and extend the end (``BlockPlan/merged(with:)``).
+    /// A different climb replaces the plan: climbs never merge.
     public func start(_ newPlan: BlockPlan) {
-        if let current = plan, current.isActive(at: now()) {
+        if let current = plan, current.isActive(at: now()), current.climbId == newPlan.climbId {
             plan = current.merged(with: newPlan)
         } else {
+            if plan != nil { end() }
             plan = newPlan
         }
         guard isActive else { end(); return }
@@ -117,6 +119,11 @@ public final class AppBlocker {
         }
     }
 
+    /// Ends the block now (the climb summited or the user turned back).
+    public func stop() {
+        if plan != nil || observing { end() }
+    }
+
     /// Ends the block if the plan's time is up. Returns true while still active.
     @discardableResult
     public func checkExpiry() -> Bool {
@@ -129,7 +136,10 @@ public final class AppBlocker {
     public func handle(_ app: RunningApp, trigger: BlockTrigger) {
         guard checkExpiry() else { return }
         if shouldBlock(app) {
-            block(app, trigger: trigger, wantsOverlay: true)
+            // A blocked app started in the background (a login item, an updater
+            // relaunch) is hidden quietly; the panel is for apps the user reaches for.
+            let wantsOverlay = trigger != .launched || workspace.frontmostApp?.processIdentifier == app.processIdentifier
+            block(app, trigger: trigger, wantsOverlay: wantsOverlay)
         } else if trigger == .activated, !isOwnApp(app), now() - lastBlockAt >= activationGraceMs {
             delegate?.appBlocker(self, didActivateAllowedApp: app)
         }

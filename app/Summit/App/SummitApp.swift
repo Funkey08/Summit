@@ -7,13 +7,26 @@ import SwiftUI
 enum Main {
     static func main() {
         Fonts.registerBundled()
-        #if DEBUG
         let args = CommandLine.arguments
+        #if DEBUG
         if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
             SnapshotRunner.run(outputDirectory: URL(fileURLWithPath: args[i + 1], isDirectory: true))
             return
         }
+        #else
+        if args.contains("--snapshot") {
+            // Never fall through to the real app (it would resume a climb and block).
+            FileHandle.standardError.write(Data("Summit: --snapshot works in Debug builds only.\n".utf8))
+            exit(2)
+        }
         #endif
+        // One Summit at a time: two copies would both enforce (and overwrite) the same climb.
+        let me = ProcessInfo.processInfo.processIdentifier
+        if let id = Bundle.main.bundleIdentifier,
+           let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0.processIdentifier != me }) {
+            other.activate()
+            return
+        }
         SummitApp.main()
     }
 }
@@ -28,15 +41,29 @@ enum AppResources {
     }
 }
 
+/// Resumes a stored climb once AppKit is up (NSApp is still nil inside App.init).
+final class SummitAppDelegate: NSObject, NSApplicationDelegate {
+    /// Set in App.init (before the adaptor's delegate necessarily exists).
+    @MainActor static var onLaunch: (() -> Void)?
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            Self.onLaunch?()
+            Self.onLaunch = nil
+        }
+    }
+}
+
 struct SummitApp: App {
+    @NSApplicationDelegateAdaptor(SummitAppDelegate.self) private var appDelegate
     @State private var model: AppModel
     private let controller: ClimbController
 
     init() {
         let m = AppModel(store: .standard(), dataDirectory: AppResources.dataDirectory)
         _model = State(initialValue: m)
-        controller = ClimbController(model: m)
-        controller.resume()
+        let c = ClimbController(model: m)
+        controller = c
+        SummitAppDelegate.onLaunch = { [c] in c.resume() }
     }
 
     var body: some Scene {
