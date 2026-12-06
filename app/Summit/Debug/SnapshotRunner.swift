@@ -182,7 +182,11 @@ enum SnapshotRunner {
             model.openPermitForPlan()
             if let mt = model.planMountain { model.startClimb(at: Date().addingTimeInterval(-0.6 * Double(mt.minutes) * 60)) }
             model.now = Date()
-            await render(TrailClosedView(model: model, appName: "Discord", backToWork: {}), name: "15-trail-closed", dir: dir)
+            await render(TrailClosedView(model: model, subject: .app(name: "Discord", bundleID: "com.hnc.Discord"), backToWork: {}),
+                         name: "15-trail-closed", dir: dir)
+            // The same panel over a browser whose front tab is a blocked site.
+            await render(TrailClosedView(model: model, subject: .site(domain: "reddit.com"), backToWork: {}),
+                         name: "15b-trail-closed-site", dir: dir)
         }
     }
 

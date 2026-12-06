@@ -56,3 +56,19 @@ Each real view gets the details that are really there: towns and cities,
 the right tree species, hills, trains, boats and flags (see
 `docs/mountain-schema.md`, "Landscapes"). Every scene is checked on
 `extension/dev/landscapes.html` at night, dawn, midday and dusk.
+
+## Stopping screen: Trail closed, refined (chosen, built)
+
+Picked from `stopping-v1.html` ("Trail closed, refined"), with one change from
+the user: the headline "This trail is closed." is set large (Avenir Next
+Condensed, 72 pt), above "<Site or app> waits at the trailhead." The panel is
+dark ink with the live climb scene in a rounded card, the site's mark (or the
+app's icon) with an accent lock, the current altitude, the trail bar, time left
+and the summit height, and one "Back to work" button.
+
+One screen for every block: `app/Summit/Climb/TrailClosedView.swift` covers a
+blocked app (AppBlocker hides it) and a browser whose front tab is a blocked
+site (`BrowserWatcher` reads the front tab of Safari and the Chromium browsers
+over Apple Events; "Back to work" closes that tab). Firefox has no scriptable
+tabs, so it only gets the helper's block. Runners-up on the board: Off-route
+stamp, Trail sign, The view ahead (a candidate for the summit screen).

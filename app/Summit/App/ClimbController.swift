@@ -6,11 +6,14 @@ import SwiftUI
 
 /// Runs a climb: ticks the clock, ends it at the summit (writing the log entry
 /// through the model), and blocks apps (``AppBlocker`` with the trail-closed
-/// overlay) and websites (the root helper, only when the user installed it).
+/// overlay) and websites (the root helper, only when the user installed it,
+/// plus ``BrowserWatcher``, which lays the same overlay over a browser whose
+/// front tab is a blocked site).
 @MainActor
-final class ClimbController: ClimbEffects, AppBlockerDelegate {
+final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDelegate {
     private let model: AppModel
     private let appBlocker: AppBlocker
+    private let browserWatcher: BrowserWatcher
     private let webBlocker = HostsPFWebBlocker()
     private var overlay: TrailClosedOverlay<TrailClosedView>?
     private var timer: Timer?
@@ -18,7 +21,9 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate {
     init(model: AppModel) {
         self.model = model
         appBlocker = AppBlocker(workspace: NSWorkspaceProvider())
+        browserWatcher = BrowserWatcher(workspace: NSWorkspaceProvider())
         appBlocker.delegate = self
+        browserWatcher.delegate = self
         model.effects = self
         model.webStatus = webBlocker.status()
         model.helperBundled = Self.bundledHelper != nil
@@ -39,18 +44,21 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate {
         startTimer()
         let plan = BlockPlan(session: session, sites: sites, apps: apps)
         appBlocker.start(plan)
+        browserWatcher.start(sites: sites)
         sendToWebHelper(plan)
     }
 
     func blocklistDidGrow(_ session: Session, sites: [String], apps: [String]) {
         let plan = BlockPlan(session: session, sites: sites, apps: apps)
         appBlocker.start(plan) // merges: only adds
+        browserWatcher.start(sites: sites)
         sendToWebHelper(plan)
     }
 
     func climbDidEnd() {
         timer?.invalidate()
         timer = nil
+        browserWatcher.stop()
         overlay?.dismiss()
         if model.settings.openTabOnSummit, model.celebrated != nil {
             NSApp.activate()
@@ -112,10 +120,22 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate {
 
     // MARK: AppBlockerDelegate
 
+    /// The one trail-closed overlay, shared by blocked apps and blocked sites.
+    private func trailClosedOverlay() -> TrailClosedOverlay<TrailClosedView> {
+        if let overlay { return overlay }
+        let o = TrailClosedOverlay { [model] ctx in
+            TrailClosedView(model: model,
+                            subject: ctx.site.map { .site(domain: $0) } ?? .app(name: ctx.appName, bundleID: ctx.bundleIdentifier),
+                            backToWork: ctx.backToWork)
+        }
+        overlay = o
+        return o
+    }
+
     func appBlocker(_ blocker: AppBlocker, didBlock event: BlockedAppEvent) {
         guard event.wantsOverlay else { return }
-        let o = overlay ?? TrailClosedOverlay { [model] ctx in TrailClosedView(model: model, appName: ctx.appName, backToWork: ctx.backToWork) }
-        overlay = o
+        let o = trailClosedOverlay()
+        o.onBackToWork = nil // AppBlocker already hid the app
         o.show(for: event)
     }
 
@@ -125,5 +145,22 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate {
 
     func appBlockerPlanDidEnd(_ blocker: AppBlocker) {
         overlay?.dismiss()
+    }
+
+    // MARK: BrowserWatcherDelegate
+
+    func browserWatcher(_ watcher: BrowserWatcher, didFind event: BlockedTabEvent) {
+        let o = trailClosedOverlay()
+        o.onBackToWork = { [weak watcher] in watcher?.closeCurrentTab() }
+        o.show(for: event)
+    }
+
+    func browserWatcherDidLeaveBlockedTab(_ watcher: BrowserWatcher) {
+        // Only hide a website panel; an app's panel belongs to AppBlocker.
+        if overlay?.currentSite != nil { overlay?.dismiss() }
+    }
+
+    func browserWatcher(_ watcher: BrowserWatcher, notPermittedFor browser: BrowserKind) {
+        model.helperMessage = "Summit can't see \(browser.name)'s tabs, so blocked sites there show the browser's own error instead of the trail-closed screen. To allow it, turn on \(browser.name) under Summit in System Settings > Privacy & Security > Automation."
     }
 }

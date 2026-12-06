@@ -55,6 +55,7 @@
 		DF305A2313CF9861D8BE59AF /* SummitPosterTheme in Frameworks */ = {isa = PBXBuildFile; productRef = 421FBCD13DFF43804ED0FBFE /* SummitPosterTheme */; };
 		E44FE3F554FFC647E3ECDC6B /* SummitBlocking in Frameworks */ = {isa = PBXBuildFile; productRef = 00BCD69BC77EF7C47925E9CD /* SummitBlocking */; };
 		E53BD8AD9BCEFB8AF4FFF99E /* Summit Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FC9D31990AD1578D6C9E85DB /* Summit Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F10D599A9C8FBFDA3651C25C /* TrailClosedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5F70ACAB0966E27EBB25FE /* TrailClosedView.swift */; };
 		F12E79074921D61106915ABA /* icons in Resources */ = {isa = PBXBuildFile; fileRef = 14EF64122C605C8CE56474CC /* icons */; };
 		F57AF40539365AAD66EEAF5F /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 95D0533CC13C1B37BA9BCF38 /* background.js */; };
 /* End PBXBuildFile section */
@@ -91,6 +92,7 @@
 		15C0A1D7F90F7DDEF2284191 /* ExpeditionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpeditionView.swift; sourceTree = "<group>"; };
 		2230759D6C04222BA46CBD97 /* SceneHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneHost.swift; sourceTree = "<group>"; };
 		23C1376DB709C6CFD620CB5C /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		2E5F70ACAB0966E27EBB25FE /* TrailClosedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailClosedView.swift; sourceTree = "<group>"; };
 		35FBE92C02DD7B66964BC5FC /* popup */ = {isa = PBXFileReference; lastKnownFileType = folder; name = popup; path = ../extension/popup; sourceTree = SOURCE_ROOT; };
 		37101D874DDEF229969ECB4F /* ClimbController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClimbController.swift; sourceTree = "<group>"; };
 		378A31A3728EDCB3ABEB78FD /* SnapshotRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotRunner.swift; sourceTree = "<group>"; };
@@ -106,6 +108,7 @@
 		65C329B3FF26A73961727DE8 /* lib */ = {isa = PBXFileReference; lastKnownFileType = folder; name = lib; path = ../extension/lib; sourceTree = SOURCE_ROOT; };
 		66A977629F7A923B40626508 /* FlagView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlagView.swift; sourceTree = "<group>"; };
 		6A427A71A2EF5BDE15AA2E5B /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
+		6EA0308D1F762E75B59EDDF7 /* Summit.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Summit.entitlements; sourceTree = "<group>"; };
 		79833130824931C2C30636F4 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		7A9EBE0089C82FFA97CFEAEA /* ClimbView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClimbView.swift; sourceTree = "<group>"; };
 		7FC12886915EC23D472F7C99 /* SummitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummitApp.swift; sourceTree = "<group>"; };
@@ -183,6 +186,7 @@
 				8B7707592EBC6E2A923EB522 /* Settings */,
 				4C6122EE444214A99BB687F2 /* Shared */,
 				384AFDB971EE589CA88080D0 /* Sketch */,
+				6EA0308D1F762E75B59EDDF7 /* Summit.entitlements */,
 			);
 			path = Summit;
 			sourceTree = "<group>";
@@ -348,6 +352,7 @@
 			children = (
 				7A9EBE0089C82FFA97CFEAEA /* ClimbView.swift */,
 				99F0A379A54EC600086B190C /* SummitView.swift */,
+				2E5F70ACAB0966E27EBB25FE /* TrailClosedView.swift */,
 			);
 			path = Climb;
 			sourceTree = "<group>";
@@ -583,6 +588,7 @@
 				10CE16B8DF6C8C0B9F6FEE3C /* SnapshotRunner.swift in Sources */,
 				904A06A44E98A99C9DEA8DDF /* SummitApp.swift in Sources */,
 				06A293043DA7EBC57974E007 /* SummitView.swift in Sources */,
+				F10D599A9C8FBFDA3651C25C /* TrailClosedView.swift in Sources */,
 				0F61F7A8B2913EB4717D7ADB /* TrailProfile.swift in Sources */,
 				D1356167D28FDF3CD3BD7F0B /* Typography.swift in Sources */,
 			);
@@ -612,6 +618,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Summit/Summit.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -619,6 +626,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Summit;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "During a climb, Summit checks which site your browser is showing so it can cover blocked sites with the trail-closed screen. It never reads page contents or your history.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -708,6 +716,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Summit/Summit.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -715,6 +724,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Summit;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "During a climb, Summit checks which site your browser is showing so it can cover blocked sites with the trail-closed screen. It never reads page contents or your history.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

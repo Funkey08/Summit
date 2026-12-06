@@ -102,8 +102,9 @@ open "$APP"                                   # or Xcode: Summit scheme, My Mac,
   (default: every social-media site in `SITE_GROUPS` in core.js; v1 installs
   that still had the old YouTube-only default migrate once) is blocked outright with `declarativeNetRequest` dynamic
   `block` rules covering all resource types, so even an open tab stops
-  working. There is no penalty mechanic and no themed stopping screen yet;
-  both are in TODO.md.
+  working. There is no penalty mechanic yet (TODO.md). The stopping screen is
+  the Mac app's trail-closed panel (below); inside Safari's tab it is still
+  Safari's plain error until the app's climb is shared with the extension.
 - **Background owns state.** Pages and the popup send messages
   (`start`, `turnBack`, `getState`) to `background.js`, which writes
   `browser.storage.local` and the block rules. Pages re-render from
@@ -203,8 +204,13 @@ visual work.
   extension's storage shapes (`session`, `logbook`, `blocklist`,
   `blocklistVersion`, `settings`, `customMountains`, `celebrate`; plus app-only
   `appBlocklist` and `plan`). `ClimbController` does the side effects: the
-  1 s tick, ending at the summit, `AppBlocker` + `TrailClosedOverlay`, and
-  `HostsPFWebBlocker` only when the helper is installed. Snapshots run the model
+  1 s tick, ending at the summit, `AppBlocker` + `TrailClosedOverlay`,
+  `BrowserWatcher` (reads the frontmost browser's front tab over Apple Events
+  once a second during a climb and lays the same overlay over a blocked site,
+  any subdomain or alias included; "Back to work" closes the tab; Safari and the
+  Chromium browsers, not Firefox), and `HostsPFWebBlocker` only when the helper
+  is installed. One view, `Climb/TrailClosedView.swift`, draws the panel for
+  apps and sites (design: design/README.md, "Stopping screen"). Snapshots run the model
   with no effects, so they never block anything.
 - **Hard stop in the UI too.** During a climb the model refuses removals
   (`Blocklist.mergeDuringClimb`), rule switches show a lock, and growth is sent
@@ -247,7 +253,10 @@ visual work.
   NSImage, which renders SVG natively), site logos through
   `Shared/Sites/SiteLogoView.swift` (assets/sites/<domain>.svg, else a monogram).
 - **Not sandboxed (app target only):** AppBlocker watches other apps and the
-  helper inbox is in /Library/Application Support/SummitBlock. The Safari
+  helper inbox is in /Library/Application Support/SummitBlock. Hardened runtime
+  needs `com.apple.security.automation.apple-events` (`Summit/Summit.entitlements`)
+  plus `NSAppleEventsUsageDescription` for BrowserWatcher; macOS asks once per
+  browser, and a refusal sets `helperMessage` and skips that browser for the climb. The Safari
   extension target stays sandboxed. A script phase builds `summit-blockd` from
   the package into `Summit.app/Contents/Helpers` (ad-hoc signed) for
   Rules/Settings > "Install the helper…" (one admin prompt; never run it from

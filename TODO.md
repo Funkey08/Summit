@@ -51,9 +51,11 @@ Work that is deliberately deferred. Version 1 ships without these.
 - [ ] **More platforms.** iPhone and iPad Safari (the same Web Extension can
       ship in an iOS app target), then possibly Chrome and Firefox builds of
       the extension.
-- [ ] **Stopping screens.** A designed page shown when a blocked site is
-      opened mid-climb (the hiker on the trail, time left, a nudge back to
-      work), replacing Safari's plain "can't open the page" error.
+- [ ] **Stopping screen inside Safari's tab.** The trail-closed panel now covers
+      any scriptable browser (BrowserWatcher, design/README.md). A Safari
+      version inside the tab (an extension page reached by a DNR redirect or a
+      tab update) needs the app's climb shared with the extension first (see
+      "Share state with the Safari extension" below).
 - [ ] **Punishments for failure.** Consequences for opening blocked sites or
       quitting early, such as sliding back to the last camp or a storm that
       costs altitude. Version 1 is a hard stop with no penalty.

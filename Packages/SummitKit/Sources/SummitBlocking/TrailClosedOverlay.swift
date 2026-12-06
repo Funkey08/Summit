@@ -1,11 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// What the overlay's content view gets: the blocked app and the actions.
+/// What the overlay's content view gets: the blocked app or website and the actions.
 public struct TrailClosedContext {
-    /// The blocked app's name, e.g. "Discord".
+    /// The blocked app's name, e.g. "Discord" (for a website, its domain).
     public var appName: String
     public var bundleIdentifier: String?
+    /// The blocked website on the user's list, e.g. "reddit.com"; nil for an app.
+    public var site: String?
     /// Call to leave the overlay and go back to work (runs the overlay's
     /// ``TrailClosedOverlay/onBackToWork`` hook, then dismisses).
     public var backToWork: () -> Void
@@ -20,6 +22,8 @@ public final class TrailClosedOverlay<Content: View> {
     /// Called when the user chooses "Back to work" (before the overlay is dismissed).
     public var onBackToWork: (() -> Void)?
     public private(set) var currentApp: RunningApp?
+    /// The blocked website the overlay is covering, if it is showing one.
+    public private(set) var currentSite: String?
 
     private let makeContent: (TrailClosedContext) -> Content
     private var panel: TrailClosedPanel?
@@ -35,13 +39,21 @@ public final class TrailClosedOverlay<Content: View> {
         show(appName: event.app.localizedName ?? event.app.bundleIdentifier ?? "This app",
              bundleIdentifier: event.app.bundleIdentifier, near: event.windowFrame)
         currentApp = event.app
+        currentSite = nil
+    }
+
+    /// Shows (or moves) the overlay over a browser whose front tab is a blocked site.
+    public func show(for event: BlockedTabEvent) {
+        show(appName: event.site, bundleIdentifier: event.app.bundleIdentifier, site: event.site, near: event.windowFrame)
+        currentApp = event.app
+        currentSite = event.site
     }
 
     /// Shows the overlay on the screen holding most of `windowFrame` (else the main screen).
-    public func show(appName: String, bundleIdentifier: String?, near windowFrame: CGRect?) {
+    public func show(appName: String, bundleIdentifier: String?, site: String? = nil, near windowFrame: CGRect?) {
         let screen = Self.screen(for: windowFrame)
         let frame = screen?.frame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
-        let context = TrailClosedContext(appName: appName, bundleIdentifier: bundleIdentifier) { [weak self] in
+        let context = TrailClosedContext(appName: appName, bundleIdentifier: bundleIdentifier, site: site) { [weak self] in
             self?.backToWork()
         }
         let p = panel ?? Self.makePanel()
@@ -57,6 +69,7 @@ public final class TrailClosedOverlay<Content: View> {
         panel?.orderOut(nil)
         panel?.contentView = nil
         currentApp = nil
+        currentSite = nil
     }
 
     private func backToWork() {

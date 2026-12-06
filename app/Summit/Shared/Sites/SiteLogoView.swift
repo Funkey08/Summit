@@ -7,17 +7,22 @@ struct SiteLogoView: View {
     var domain: String
     var name: String
     var size: CGFloat = 28
+    /// Draw the mark in the site's brand colour (the SVG's `data-color`) instead of black.
+    var brandColor = false
 
     var body: some View {
         let img = BundledSVG.image(folder: "sites", name: domain)
+        let tint = brandColor ? BundledSVG.brandColor(folder: "sites", name: domain).map { Color(hex: $0) } : nil
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                .fill(img == nil ? tint : Color.white)
+                .fill(img == nil ? monogramTint : Color.white)
             if let img {
                 Image(nsImage: img)
                     .resizable()
+                    .renderingMode(tint == nil ? .original : .template)
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
+                    .foregroundStyle(tint ?? .black)
                     .padding(size * 0.16)
             } else {
                 Text(monogram)
@@ -39,7 +44,7 @@ struct SiteLogoView: View {
     }
 
     /// A muted poster colour picked by the domain's hash (stable across launches).
-    private var tint: Color {
+    private var monogramTint: Color {
         let inks: [UInt32] = [0x53727F, 0x714D70, 0x3E4A5E, 0xA6677B, 0x5C6886, 0x6F5C80, 0x2F5B4D, 0x8A6A4F]
         var h: UInt32 = 2166136261
         for b in domain.utf8 { h = (h ^ UInt32(b)) &* 16777619 }

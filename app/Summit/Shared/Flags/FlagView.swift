@@ -23,6 +23,14 @@ enum BundledSVG {
         cache[key] = img
         return img
     }
+
+    /// The `data-color` brand colour (0xRRGGBB) of `<folder>/<name>.svg`, if it declares one.
+    static func brandColor(folder: String, name: String) -> UInt32? {
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent(folder).appendingPathComponent(name + ".svg"),
+              let text = try? String(contentsOf: url, encoding: .utf8),
+              let r = text.range(of: ##"data-color="#([0-9A-Fa-f]{6})""##, options: .regularExpression) else { return nil }
+        return UInt32(text[r].dropFirst(13).prefix(6), radix: 16)
+    }
 }
 
 /// A clean, flat, rectangular country flag from assets/flags/<cc>.svg; a

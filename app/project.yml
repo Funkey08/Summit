@@ -98,6 +98,9 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         COMBINE_HIDPI_IMAGES: YES
         ENABLE_HARDENED_RUNTIME: YES
+        # Apple Events to browsers (BrowserWatcher reads the front tab during a climb).
+        CODE_SIGN_ENTITLEMENTS: Summit/Summit.entitlements
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: "During a climb, Summit checks which site your browser is showing so it can cover blocked sites with the trail-closed screen. It never reads page contents or your history."
         # Not sandboxed: the app watches other apps (AppBlocker), writes requests into
         # the root helper's inbox in /Library/Application Support/SummitBlock and asks
         # for the administrator password once to install it. The Safari extension stays sandboxed.

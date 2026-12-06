@@ -134,16 +134,20 @@ struct TrailCard: View {
 struct TrailProgress: View {
     var mountain: Mountain
     var progress: Double
+    /// The unwalked rail (lighter on dark backgrounds such as the trail-closed panel).
+    var rail: Color = Palette.rule
+    /// Camps not yet reached.
+    var campAhead: Color = Palette.muted.opacity(0.6)
 
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, mid = g.size.height / 2
             ZStack(alignment: .leading) {
-                Capsule().fill(Palette.rule).frame(height: 4)
+                Capsule().fill(rail).frame(height: 4)
                 Capsule().fill(Palette.accent).frame(width: max(4, w * progress), height: 4)
                 ForEach(Array(mountain.trail.camps.enumerated()), id: \.offset) { _, c in
                     Rectangle()
-                        .fill(c.t <= progress ? Palette.accentDeep : Palette.muted.opacity(0.6))
+                        .fill(c.t <= progress ? Palette.accentDeep : campAhead)
                         .frame(width: 2, height: 10)
                         .position(x: max(1, min(w - 1, w * c.t)), y: mid)
                 }
@@ -186,47 +190,5 @@ struct HoldButton: View {
             }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }
-    }
-}
-
-/// The trail-closed screen shown over a blocked app (via SummitBlocking's TrailClosedOverlay).
-struct TrailClosedView: View {
-    var model: AppModel
-    var appName: String
-    var backToWork: () -> Void
-
-    var body: some View {
-        ZStack {
-            Palette.ink.opacity(0.94)
-            VStack(spacing: 0) {
-                if let s = model.session, let m = model.climbMountain {
-                    let p = s.progress(at: model.now.timeIntervalSince1970 * 1000)
-                    SceneHost(mountain: m, progress: p, now: model.now, look: model.climbLook)
-                        .frame(width: 520, height: 260)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    Text("Trail closed").kickerStyle(Palette.accent, size: 12).padding(.top, 28)
-                    Text("\(appName) waits at the trailhead.")
-                        .font(Typo.body(28, .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.top, 8)
-                    Text("You're on \(m.name). It opens again at the summit.")
-                        .font(Typo.body(15))
-                        .foregroundStyle(.white.opacity(0.75))
-                        .padding(.top, 6)
-                    Text(SummitFormat.remaining(s.remainingMs(at: model.now.timeIntervalSince1970 * 1000)))
-                        .font(Typo.display(54))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .padding(.top, 18)
-                    Text("Time left").kickerStyle(.white.opacity(0.6), size: 10.5)
-                }
-                Button("Back to work") { backToWork() }
-                    .buttonStyle(FilledButtonStyle(height: 46))
-                    .frame(width: 220)
-                    .keyboardShortcut(.defaultAction)
-                    .padding(.top, 26)
-            }
-        }
-        .ignoresSafeArea()
     }
 }
