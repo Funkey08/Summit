@@ -55,13 +55,18 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
         sendToWebHelper(plan)
     }
 
-    func climbDidEnd() {
+    func climbDidEnd(_ session: Session) {
         timer?.invalidate()
         timer = nil
+        // End every block now, also on an early turn back: the app blocker and
+        // the helper would otherwise hold on until the planned end time.
+        appBlocker.stop()
         browserWatcher.stop()
         overlay?.dismiss()
+        endWebBlock(session)
         if model.settings.openTabOnSummit, model.celebrated != nil {
-            NSApp.activate()
+            // NSApp is nil when this runs from resume() inside App.init.
+            NSApp?.activate()
             if model.settings.summitSound { NSSound(named: "Glass")?.play() }
         }
     }
@@ -83,10 +88,45 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
 
     private func sendToWebHelper(_ plan: BlockPlan) {
         guard webBlocker.isInstalled, !plan.domains.isEmpty else { return }
-        do { try webBlocker.block(plan) } catch {
+        do {
+            let id = try webBlocker.block(plan)
+            confirmReceipt(id, climbId: plan.climbId)
+        } catch {
             model.helperMessage = "The website helper did not take the plan: \(error)"
         }
         model.webStatus = webBlocker.status()
+    }
+
+    /// Asks the helper to lift this climb's website block now.
+    private func endWebBlock(_ session: Session) {
+        guard webBlocker.isInstalled else { return }
+        do {
+            let id = try webBlocker.end(climbId: session.id)
+            confirmReceipt(id, climbId: session.id)
+        } catch {
+            model.helperMessage = "Couldn't ask the website helper to lift the block: \(error)"
+        }
+    }
+
+    /// Waits off the main thread for the helper's receipt and says so when a
+    /// request was turned away or never picked up.
+    private func confirmReceipt(_ requestId: String, climbId: String) {
+        let blocker = webBlocker
+        Task.detached(priority: .utility) {
+            let result = Result { try blocker.waitForReceipt(requestId, timeout: 20) }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                switch result {
+                case .success(let r) where r.outcome == .rejected:
+                    self.model.helperMessage = "The website helper turned the request away: \(r.detail)."
+                case .failure:
+                    self.model.helperMessage = "The website helper didn't respond. Websites may not be blocked (or unblocked) until it runs again."
+                default:
+                    break
+                }
+                self.model.webStatus = blocker.status()
+            }
+        }
     }
 
     // MARK: Website helper
@@ -133,13 +173,20 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
     }
 
     func appBlocker(_ blocker: AppBlocker, didBlock event: BlockedAppEvent) {
-        guard event.wantsOverlay else { return }
+        guard event.wantsOverlay, model.session != nil else { return }
         let o = trailClosedOverlay()
-        o.onBackToWork = nil // AppBlocker already hid the app
+        // AppBlocker already hid the app. If this replaced a site panel, let the
+        // watcher report that tab again once this panel is gone.
+        o.onBackToWork = { [weak w = browserWatcher] in w?.forgetCurrent() }
+        if o.currentSite != nil { browserWatcher.forgetCurrent() }
         o.show(for: event)
     }
 
     func appBlocker(_ blocker: AppBlocker, didActivateAllowedApp app: RunningApp) {
+        // The browser a site panel is covering coming back to the front is not
+        // "switching away"; the watcher decides about its tab.
+        if let o = overlay, o.currentSite != nil, o.currentApp?.processIdentifier == app.processIdentifier { return }
+        if overlay?.currentSite != nil { browserWatcher.forgetCurrent() }
         overlay?.dismiss()
     }
 
@@ -150,6 +197,7 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
     // MARK: BrowserWatcherDelegate
 
     func browserWatcher(_ watcher: BrowserWatcher, didFind event: BlockedTabEvent) {
+        guard model.session != nil else { return }
         let o = trailClosedOverlay()
         o.onBackToWork = { [weak watcher] in watcher?.closeCurrentTab() }
         o.show(for: event)

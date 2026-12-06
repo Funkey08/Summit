@@ -73,15 +73,17 @@ struct StoredState: Codable, Equatable, Sendable {
 
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        session = try c.decodeIfPresent(Session.self, forKey: .session)
-        logbook = try c.decodeIfPresent([LogEntry].self, forKey: .logbook) ?? []
-        blocklist = try c.decodeIfPresent([String].self, forKey: .blocklist)
-        blocklistVersion = try c.decodeIfPresent(Int.self, forKey: .blocklistVersion)
-        settings = try c.decodeIfPresent(StoredSettings.self, forKey: .settings) ?? StoredSettings()
+        // Lenient: a field that fails to decode is dropped on its own, so one bad
+        // value never resets the whole file (and a later save never wipes the logbook).
+        session = (try? c.decodeIfPresent(Session.self, forKey: .session)) ?? nil
+        logbook = (try? c.decodeIfPresent([Lenient<LogEntry>].self, forKey: .logbook))?.compactMap(\.value) ?? []
+        blocklist = (try? c.decodeIfPresent([String].self, forKey: .blocklist)) ?? nil
+        blocklistVersion = (try? c.decodeIfPresent(Int.self, forKey: .blocklistVersion)) ?? nil
+        settings = ((try? c.decodeIfPresent(StoredSettings.self, forKey: .settings)) ?? nil) ?? StoredSettings()
         customMountains = (try? c.decodeIfPresent([Mountain].self, forKey: .customMountains)) ?? []
-        celebrate = try c.decodeIfPresent(String.self, forKey: .celebrate)
-        appBlocklist = try c.decodeIfPresent([String].self, forKey: .appBlocklist)
-        plan = try c.decodeIfPresent(StoredPlan.self, forKey: .plan)
+        celebrate = (try? c.decodeIfPresent(String.self, forKey: .celebrate)) ?? nil
+        appBlocklist = (try? c.decodeIfPresent([String].self, forKey: .appBlocklist)) ?? nil
+        plan = (try? c.decodeIfPresent(StoredPlan.self, forKey: .plan)) ?? nil
         // The extra look keys, read back from the same objects.
         if session != nil, let f = try? c.decodeIfPresent(LookFields.self, forKey: .session), !f.look.isReal {
             sessionLook = f.look
@@ -125,7 +127,17 @@ struct StateStore {
 
     func load() -> StoredState {
         guard let url, let data = try? Data(contentsOf: url) else { return StoredState() }
-        return (try? JSONDecoder().decode(StoredState.self, from: data)) ?? StoredState()
+        do {
+            return try JSONDecoder().decode(StoredState.self, from: data)
+        } catch {
+            // Unreadable as a whole (not JSON at all): keep a copy before the
+            // next save replaces it, so nothing is lost for good.
+            let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+            let copy = url.deletingLastPathComponent().appendingPathComponent("state.corrupt-\(stamp).json")
+            try? FileManager.default.copyItem(at: url, to: copy)
+            NSLog("Summit: state.json could not be read (\(error.localizedDescription)); kept a copy at \(copy.path)")
+            return StoredState()
+        }
     }
 
     func save(_ state: StoredState) {
@@ -139,4 +151,10 @@ struct StateStore {
             NSLog("Summit: could not save state: \(error.localizedDescription)")
         }
     }
+}
+
+/// Decodes one element of an array, or nil when that element is malformed.
+private struct Lenient<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: any Decoder) throws { value = try? T(from: decoder) }
 }

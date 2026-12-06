@@ -75,11 +75,34 @@ struct AppBlockerTests {
         ws.launch(discord)
         #expect(ws.hidden == [discord])
         #expect(delegate.blocked.count == 1)
-        #expect(delegate.blocked[0].app == discord && delegate.blocked[0].trigger == .launched && delegate.blocked[0].wantsOverlay)
+        // Launched in the background: hidden quietly, no panel over the user's work.
+        #expect(delegate.blocked[0].app == discord && delegate.blocked[0].trigger == .launched && !delegate.blocked[0].wantsOverlay)
         #expect(delegate.blocked[0].windowFrame == CGRect(x: 100, y: 100, width: 800, height: 600))
         ws.activate(discord)
         #expect(ws.hidden == [discord, discord])
         #expect(delegate.blocked.last?.trigger == .activated)
+        #expect(delegate.blocked.last?.wantsOverlay == true)
+    }
+
+    @Test func stopEndsTheBlockAtOnce() {
+        let (blocker, ws, delegate, _) = setup()
+        blocker.start(plan(apps: ["com.hnc.Discord"], minutes: 60))
+        blocker.stop() // turned back after a few minutes
+        #expect(blocker.plan == nil && !ws.observing && delegate.ended == 1)
+        ws.launch(discord)
+        ws.activate(discord)
+        #expect(ws.hidden.isEmpty)
+    }
+
+    @Test func aNewClimbReplacesTheOldPlan() {
+        let (blocker, ws, _, _) = setup()
+        blocker.start(BlockPlan(climbId: "a", startsAt: t0, endsAt: t0 + 60 * minute, sites: [], apps: ["com.hnc.Discord", "com.valvesoftware.steam"]))
+        blocker.start(BlockPlan(climbId: "b", startsAt: t0, endsAt: t0 + 10 * minute, sites: [], apps: ["com.hnc.Discord"]))
+        #expect(blocker.plan?.climbId == "b")
+        #expect(blocker.plan?.endsAt == t0 + 10 * minute)
+        #expect(blocker.plan?.appBundleIDs == ["com.hnc.Discord"])
+        ws.launch(steam)
+        #expect(ws.hidden.isEmpty)
     }
 
     @Test func allowedAppIsIgnoredButDismissesAfterGrace() {
