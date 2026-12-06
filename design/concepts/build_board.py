@@ -8,6 +8,8 @@ HTML file.
                            concept list swapped for scenery-v3-blocks.part.js
 - selection-v1.html        notebook / map selection-screen concepts
 - polish-v1.html           crafted scenery, three app looks, four begin rituals
+- assets-v1.html           the designed scenery assets placed into real views
+- stopping-v1.html         four block-page (stopping screen) directions
 
     python3 design/concepts/build_board.py [board names...]   # default: all
 """
@@ -138,3 +140,23 @@ for _k in ["fuji", "kilimanjaro", "everest"]:
 av = swap(av, "/*META*/null", json.dumps(_meta))
 av = swap(av, "/*PART*/", read("assets-v1.part.js"))
 write("assets-v1.html", av)
+
+# stopping screens: four block-page directions over real app renders of Fuji
+# (assets/stopping/: summit-scene-snap, climb at p=0.45 and the summit at 05:36, no trail)
+import re as _re
+st = read("stopping-v1.template.html")
+_imgs = {}
+for _k, _f in [("climb", "fuji-climb.jpg"), ("dawn", "fuji-summit-dawn.jpg")]:
+    with open(os.path.join(HERE, "assets", "stopping", _f), "rb") as f:
+        _imgs[_k] = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
+_sites = {}
+for _d in ["reddit.com", "youtube.com", "x.com", "instagram.com"]:
+    _svg = open(os.path.join(ROOT, "assets", "sites", _d + ".svg")).read().strip()
+    _color = _re.search(r'data-color="([^"]+)"', _svg).group(1)
+    _title = _re.search(r'data-title="([^"]+)"', _svg).group(1).replace(" (Twitter)", "")
+    _svg = _svg.replace("<svg ", '<svg fill="%s" ' % _color, 1)
+    _sites[_d] = {"title": _title, "color": _color, "svg": _svg}
+st = swap(st, "/*IMAGES*/null", json.dumps(_imgs))
+st = swap(st, "/*SITES*/null", json.dumps(_sites))
+st = swap(st, "/*FLAG*/null", json.dumps(open(os.path.join(ROOT, "assets", "flags", "JP.svg")).read().strip()))
+write("stopping-v1.html", st)

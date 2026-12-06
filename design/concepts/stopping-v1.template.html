@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summit · stopping screen concepts</title>
+<style>
+  /* Board chrome uses the chat frame's variables; every mockup owns its colours. */
+  :root { --ac: var(--accent, #ff6b3d); --bd: var(--border, #d6d3cc); --fg: var(--foreground, #22252b); --mu: var(--muted-foreground, #6b6f78); }
+  * { box-sizing: border-box; }
+  body { color: var(--fg); }
+  .intro { font-size: 13.5px; line-height: 1.5; color: var(--mu); max-width: 70ch; margin: 0 0 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 14px; font-size: 12.5px; color: var(--mu); }
+  .controls button { font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--bd); border-radius: 999px; padding: 4px 11px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .controls button[aria-pressed="true"] { border-color: var(--ac); box-shadow: inset 0 0 0 1px var(--ac); }
+  .controls button svg { width: 13px; height: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 22px 20px; }
+  .meta h3 { margin: 10px 0 2px; font-size: 15px; }
+  .meta .nod { margin: 0 0 6px; font-size: 12px; color: var(--mu); }
+  .meta p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+  .meta .pick { font: inherit; font-size: 13px; font-weight: 600; color: var(--fg); background: transparent; border: 1.5px solid var(--ac); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .meta .pick:hover { background: color-mix(in srgb, var(--ac) 14%, transparent); }
+
+  /* ---------- mockup frame ---------- */
+  .shot { position: relative; aspect-ratio: 16 / 10; container-type: inline-size; overflow: hidden; border-radius: 10px; border: 1px solid var(--bd); background: #15171c;
+          font-family: "Avenir Next", -apple-system, "Helvetica Neue", sans-serif; color: #22252b; }
+  .bar { position: absolute; inset: 0 0 auto 0; height: 4.4cqw; background: #ecebe8; border-bottom: 0.12cqw solid #d3d1cc; display: flex; align-items: center; gap: 1.1cqw; padding: 0 1.6cqw; z-index: 5; }
+  .bar i { width: 1.05cqw; height: 1.05cqw; border-radius: 50%; display: block; }
+  .bar i:nth-child(1) { background: #ff5f57; } .bar i:nth-child(2) { background: #febc2e; } .bar i:nth-child(3) { background: #28c840; }
+  .url { margin: 0 auto; width: 36cqw; height: 2.7cqw; border-radius: 0.8cqw; background: #fff; display: flex; align-items: center; justify-content: center; gap: 0.7cqw; font-size: 1.35cqw; color: #4a4d55; }
+  .url svg { width: 1.2cqw; height: 1.2cqw; }
+  .page { position: absolute; inset: 4.4cqw 0 0 0; overflow: hidden; }
+  .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .kicker { font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; }
+  .cond { font-family: "Avenir Next Condensed", "Avenir Next", sans-serif; }
+  .num { font-variant-numeric: tabular-nums; }
+  .logo { display: inline-grid; place-items: center; background: #fff; border-radius: 22%; }
+  .logo svg { width: 64%; height: 64%; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 0.9cqw; font-weight: 600; background: #ff6b3d; color: #fff; }
+
+  /* A · trail sign */
+  .a .scene { object-position: 50% 62%; }
+  .a .sign { position: absolute; left: 5cqw; bottom: -1cqw; width: 33cqw; }
+  .a .clock { position: absolute; top: 2.6cqw; right: 2.6cqw; background: rgba(20,22,30,.58); color: #fff; border-radius: 99cqw; padding: 0.9cqw 1.8cqw; font-size: 1.5cqw; display: flex; gap: 0.9cqw; align-items: baseline; }
+  .a .clock b { font-size: 2.3cqw; font-weight: 700; }
+  .a .back { position: absolute; right: 2.6cqw; bottom: 2.6cqw; height: 4.4cqw; padding: 0 2.6cqw; font-size: 1.6cqw; }
+
+  /* B · permit stamp */
+  .b .scene { object-position: 50% 70%; filter: none; }
+  .b .dim { position: absolute; inset: 0; background: rgba(16, 18, 32, .5); }
+  .b .permit { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); width: 62cqw; background: #f7f3ea; border-radius: 1.4cqw 0 0 1.4cqw; padding: 2.6cqw 3cqw 2.4cqw; box-shadow: 0.9cqw 0.9cqw 0 rgba(0,0,0,.28); }
+  .b .permit::after { /* the torn edge where the pack tag came off at the start */
+    content: ""; position: absolute; top: 0; bottom: 0; right: -1.2cqw; width: 1.2cqw; background:
+      linear-gradient(135deg, #f7f3ea 50%, transparent 50%) 0 0 / 1.2cqw 1.6cqw repeat-y,
+      linear-gradient(45deg, #f7f3ea 50%, transparent 50%) 0 0.8cqw / 1.2cqw 1.6cqw repeat-y; }
+  .b .k { font-size: 1.15cqw; color: #6b6f78; }
+  .b h4 { margin: 0.5cqw 0 0; font: 700 4.4cqw/1 "Avenir Next Condensed", sans-serif; color: #22252b; }
+  .b .sub { font-size: 1.45cqw; color: #6b6f78; margin-top: 0.5cqw; }
+  .b .for { margin-top: 2cqw; display: flex; gap: 1.2cqw; align-items: baseline; }
+  .b .for span:first-child { font-size: 1.1cqw; color: #6b6f78; }
+  .b .for span:last-child { font-size: 2.1cqw; font-weight: 600; }
+  .b .row { margin-top: 2.2cqw; display: flex; align-items: center; gap: 2cqw; }
+  .b .left { font: 700 3.4cqw/1 "Avenir Next Condensed", sans-serif; }
+  .b .left small { display: block; font: 500 1.05cqw/1.6 "Avenir Next", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #6b6f78; }
+  .b .stamp { position: absolute; right: 4.4cqw; top: 2.4cqw; transform: rotate(-9deg); border: 0.45cqw solid #d8432a; color: #d8432a; border-radius: 1cqw; padding: 0.9cqw 1.6cqw; text-align: center; opacity: .92;
+              -webkit-mask: repeating-linear-gradient(73deg, #000 0 0.9cqw, transparent 0.9cqw 1.05cqw), linear-gradient(#000, #000); -webkit-mask-composite: source-in; }
+  .b .stamp b { display: block; font: 700 2.6cqw/1 "Avenir Next Condensed", sans-serif; letter-spacing: .06em; }
+  .b .stamp span { display: flex; align-items: center; justify-content: center; gap: .6cqw; font-size: 1.3cqw; font-weight: 600; margin-top: .5cqw; }
+  .b .stamp .logo { width: 1.8cqw; height: 1.8cqw; background: transparent; }
+  .b .stamp .logo svg { width: 100%; height: 100%; }
+  .b .stamp .logo path { fill: #d8432a !important; }
+  .b .hint { position: absolute; left: 0; right: 0; bottom: 3.2cqw; text-align: center; }
+  .b .hint .btn { height: 4.2cqw; padding: 0 3cqw; font-size: 1.55cqw; }
+
+  /* C · the view ahead */
+  .c .scene { object-position: 50% 45%; }
+  .c .title { position: absolute; left: 3.4cqw; top: 3cqw; color: #22252b; }
+  .c .title .k { font-size: 1.25cqw; color: rgba(34,37,43,.7); display: flex; align-items: center; gap: .8cqw; }
+  .c .title .k svg { width: 2cqw; height: 1.33cqw; box-shadow: 0 0 0 .1cqw rgba(0,0,0,.15); }
+  .c .title h4 { margin: .4cqw 0 0; font: 700 7.6cqw/0.92 "Avenir Next Condensed", sans-serif; letter-spacing: .01em; text-transform: uppercase; }
+  .c .title .when { font: 600 2.3cqw/1.2 "Avenir Next Condensed", sans-serif; text-transform: uppercase; letter-spacing: .06em; margin-top: .6cqw; }
+  .c .title .when b { color: #c94a22; }
+  .c .chip { position: absolute; left: 3.4cqw; bottom: 3cqw; background: #f7f3ea; border-radius: 1.2cqw; padding: 1.3cqw 1.8cqw; display: flex; gap: 1.4cqw; align-items: center; max-width: 52cqw; box-shadow: .7cqw .7cqw 0 rgba(0,0,0,.18); }
+  .c .chip .logo { position: relative; width: 3.8cqw; height: 3.8cqw; flex: none; box-shadow: 0 0 0 .12cqw #ddd5c4; }
+  .c .chip .logo::after { content: ""; position: absolute; left: -10%; right: -10%; top: 50%; height: .35cqw; background: #22252b; transform: rotate(-40deg); border-radius: 1cqw; }
+  .c .chip p { margin: 0; font-size: 1.5cqw; line-height: 1.4; color: #22252b; }
+  .c .chip p b { font-weight: 600; }
+  .c .back { position: absolute; right: 3.4cqw; bottom: 3cqw; height: 4.4cqw; padding: 0 2.6cqw; font-size: 1.6cqw; background: #22252b; }
+
+  /* D · trail closed, refined */
+  .d .page { background: #22252b; color: #fff; display: flex; flex-direction: column; align-items: center; }
+  .d .card { position: relative; margin-top: 3.2cqw; width: 46cqw; height: 20cqw; border-radius: 1.6cqw; overflow: hidden; }
+  .d .card img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; display: block; }
+  .d .badge { position: relative; margin-top: -3.2cqw; width: 6.4cqw; height: 6.4cqw; border-radius: 1.6cqw; box-shadow: 0 0 0 .5cqw #22252b; }
+  .d .badge .lock { position: absolute; right: -1.1cqw; bottom: -1.1cqw; width: 2.8cqw; height: 2.8cqw; border-radius: 50%; background: #ff6b3d; box-shadow: 0 0 0 .4cqw #22252b; display: grid; place-items: center; }
+  .d .badge .lock svg { width: 52%; height: 52%; }
+  .d .k { margin-top: 1.8cqw; font-size: 1.15cqw; color: #ff6b3d; }
+  .d h4 { margin: .5cqw 0 0; font-size: 2.6cqw; font-weight: 600; }
+  .d .sub { margin-top: .4cqw; font-size: 1.4cqw; color: rgba(255,255,255,.72); }
+  .d .trail { position: relative; margin-top: 2cqw; width: 40cqw; height: 1.6cqw; }
+  .d .row { margin-top: 1.4cqw; display: flex; gap: 6cqw; align-items: flex-end; }
+  .d .row div { text-align: center; }
+  .d .row b { display: block; font: 700 3.6cqw/1 "Avenir Next Condensed", sans-serif; }
+  .d .row small { font-size: 1.05cqw; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+  .d .back { height: 4.2cqw; width: 20cqw; font-size: 1.55cqw; margin-top: 2cqw; }
+
+  /* the shared trail bar (B and D) */
+  .tb { position: relative; flex: 1; height: 1.6cqw; }
+  .tb .rail, .tb .walk { position: absolute; left: 0; top: 50%; height: .45cqw; margin-top: -.225cqw; border-radius: 1cqw; }
+  .tb .rail { right: 0; background: #ddd5c4; } .d .tb .rail { background: rgba(255,255,255,.18); }
+  .tb .walk { background: #ff6b3d; }
+  .tb .camp { position: absolute; top: 50%; width: .22cqw; height: 1.1cqw; margin: -.55cqw 0 0 -.11cqw; background: rgba(107,111,120,.6); }
+  .tb .camp.on { background: #e8562a; }
+  .tb .hiker { position: absolute; top: 50%; width: 1.5cqw; height: 1.5cqw; margin: -.75cqw 0 0 -.75cqw; border-radius: 50%; background: #ff6b3d; box-shadow: 0 0 0 .35cqw #fff; }
+  .d .tb .hiker { box-shadow: 0 0 0 .35cqw #22252b; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<p class="intro">Four directions for the screen you see when you open a blocked site mid-climb. Whichever you pick becomes both Safari's block page and the panel the Mac app lays over other browsers and blocked apps, so every block looks the same. The scenes are real renders of Mt. Fuji from the app: the climb at 00:49, and Fuji at sunrise, when you would reach the top.</p>
+<div class="controls" id="sites"><span>Blocked site:</span></div>
+<div class="grid" id="grid"></div>
+
+<script>
+const IMAGES = /*IMAGES*/null;
+const SITES = /*SITES*/null;
+const FLAG_JP = /*FLAG*/null;
+const params = new URLSearchParams(location.search);
+let site = SITES[params.get("site")] ? params.get("site") : "reddit.com";
+const TOTAL = 45 * 60, START_LEFT = 18 * 60;           // a 45-minute climb with 18 minutes to go
+const CAMPS = [0.18, 0.37, 0.55, 0.72, 0.88];
+const t0 = Date.now();
+const still = params.has("static") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const LOCK = '<svg viewBox="0 0 12 12"><path d="M3.2 5.2V3.9a2.8 2.8 0 0 1 5.6 0v1.3" fill="none" stroke="#fff" stroke-width="1.5"/><rect x="2" y="5.2" width="8" height="5.6" rx="1.2" fill="#fff"/></svg>';
+const PADLOCK_URL = '<svg viewBox="0 0 12 12"><path d="M3.6 5.4V4a2.4 2.4 0 0 1 4.8 0v1.4" fill="none" stroke="#8a8d94" stroke-width="1.3"/><rect x="2.4" y="5.4" width="7.2" height="5" rx="1" fill="#8a8d94"/></svg>';
+
+const logo = (cls = "") => `<span class="logo ${cls}" data-logo>${SITES[site].svg}</span>`;
+const bar = () => `<div class="bar"><i></i><i></i><i></i><div class="url">${PADLOCK_URL}<span data-domain>${site}</span></div></div>`;
+const trailBar = () => `<div class="tb" data-trail><div class="rail"></div><div class="walk"></div>${CAMPS.map(c => `<div class="camp" style="left:${c * 100}%" data-camp="${c}"></div>`).join("")}<div class="hiker"></div></div>`;
+
+/* The trail sign: flat routed planks on two posts sunk below the frame edge (no floating ends). */
+const SIGN = () => `
+<svg class="sign" viewBox="0 0 330 300" aria-hidden="true">
+  <g>
+    <rect x="62" y="40" width="18" height="270" fill="#4a3324"/><rect x="62" y="40" width="5" height="270" fill="#5c4130"/>
+    <rect x="250" y="40" width="18" height="270" fill="#4a3324"/><rect x="250" y="40" width="5" height="270" fill="#5c4130"/>
+    <polygon points="58,40 71,30 84,40" fill="#3d2a1e"/><polygon points="246,40 259,30 272,40" fill="#3d2a1e"/>
+  </g>
+  <g>
+    <path d="M18 58 H312 l4 4 V112 l-4 4 H18 l-4 -4 V62 Z" fill="#6b4a33"/>
+    <path d="M18 58 H312 l4 4 V66 H14 V62 Z" fill="#7c5840"/>
+    <path d="M40 101 H140 M188 75 H292" stroke="#5e412d" stroke-width="2" stroke-linecap="square"/>
+    <text x="165" y="99" text-anchor="middle" font-family="Avenir Next Condensed, Avenir Next, sans-serif" font-weight="700" font-size="34" letter-spacing="3" fill="#f2e3c2">TRAIL CLOSED</text>
+  </g>
+  <g>
+    <path d="M44 130 H300 l4 4 V176 l-4 4 H44 L18 155 Z" fill="#6b4a33"/>
+    <path d="M44 130 H300 l4 4 V138 H35 Z" fill="#7c5840"/>
+    <path d="M120 170 H200" stroke="#5e412d" stroke-width="2"/>
+    <g transform="translate(58 141)"><rect width="28" height="28" rx="6" fill="#f2e3c2"/><g transform="translate(5 5) scale(.75)" data-sign-logo></g></g>
+    <text x="96" y="164" font-family="Avenir Next, sans-serif" font-weight="600" font-size="21" fill="#f2e3c2" data-domain>${site}</text>
+  </g>
+  <g>
+    <path d="M70 194 H262 l3 3 V226 l-3 3 H70 l-3 -3 V197 Z" fill="#5e412d"/>
+    <text x="166" y="217" text-anchor="middle" font-family="Avenir Next, sans-serif" font-weight="500" font-size="15" fill="#e9d8b4">Opens at the summit</text>
+  </g>
+</svg>`;
+
+const CONCEPTS = [
+  {
+    id: "a", name: "Trail sign", nod: "Nod to national-park trailhead signs",
+    text: ["The blocked site becomes a wooden sign planted at the edge of your own climb scene, full screen, with the hiker still moving up the mountain behind it.",
+           "It is the most playful option and needs the least reading: the sign says the trail is closed, a small pill shows the time left, and one button takes you back."],
+    pick: "Let's go with the Trail sign block page for Summit.",
+    html: () => `${bar()}<div class="page"><img decoding="sync" class="scene" src="${IMAGES.climb}" alt="">${SIGN()}
+      <div class="clock"><b class="num" data-left>18:00</b><span>to the summit</span></div>
+      <div class="btn back">Back to work</div></div>`,
+  },
+  {
+    id: "b", name: "Off-route stamp", nod: "Closest to the permit you tear at the start",
+    text: ["The permit you signed at the start comes back, with its tag already torn off, and the blocked site is stamped across it in red as off route.",
+           "It leads with the task you wrote for this climb, which makes it the most accountable option: you see what you promised to do before anything else."],
+    pick: "Let's go with the Off-route stamp block page for Summit.",
+    html: () => `${bar()}<div class="page"><img decoding="sync" class="scene" src="${IMAGES.climb}" alt=""><div class="dim"></div>
+      <div class="permit">
+        <div class="kicker k">Trail permit · No. 2091</div>
+        <h4>Mt. Fuji</h4>
+        <div class="sub">Yoshida Trail · 45 min of focus</div>
+        <div class="for"><span class="kicker">For</span><span>Finish the STAT139 problem set</span></div>
+        <div class="row"><div class="left"><span class="num" data-left>18:00</span><small>Time left</small></div>${trailBar()}</div>
+        <div class="stamp"><b>OFF ROUTE</b><span>${logo()}<span data-domain>${site}</span></span></div>
+      </div>
+      <div class="hint"><span class="btn">Back to the climb</span></div></div>`,
+  },
+  {
+    id: "c", name: "The view ahead", nod: "Nod to travel posters and FocusFlight's destination",
+    text: ["Instead of a wall, you see your mountain as it will look when you reach the top (here Fuji at sunrise), laid out like a travel poster with a countdown.",
+           "The blocked site shrinks to a small crossed-out note. It is the gentlest and most motivating option, and each peak gets its own poster from the real scene."],
+    pick: "Let's go with The view ahead block page for Summit.",
+    html: () => `${bar()}<div class="page"><img decoding="sync" class="scene" src="${IMAGES.dawn}" alt="">
+      <div class="title"><div class="kicker k">${FLAG_JP}Japan · 3,776 m</div><h4>Mt. Fuji</h4>
+        <div class="when">Summit at sunrise · in <b class="num" data-left>18:00</b></div></div>
+      <div class="chip">${logo()}<p><b data-title>${SITES[site].title}</b> can wait. This view is <span data-mins>18 minutes</span> away.</p></div>
+      <div class="btn back">Back to the climb</div></div>`,
+  },
+  {
+    id: "d", name: "Trail closed, refined", nod: "The safe choice: today's app panel, finished",
+    text: ["The dark trail-closed panel the app already shows for blocked apps, finished properly: the live climb scene, the site's own logo with a lock, your altitude and the trail bar.",
+           "It is the calmest and most familiar option, and it already matches the app, so apps and websites would share one screen from day one."],
+    pick: "Let's go with the refined Trail closed block page for Summit.",
+    html: () => `${bar()}<div class="page"><div class="card"><img decoding="sync" src="${IMAGES.climb}" alt=""></div>
+      <div class="logo badge" data-logo>${SITES[site].svg}<span class="lock">${LOCK}</span></div>
+      <div class="kicker k">Trail closed</div>
+      <h4><span data-title>${SITES[site].title}</span> waits at the trailhead.</h4>
+      <div class="sub">You're at 2,698 m on Mt. Fuji. It opens again at the summit.</div>
+      <div class="trail">${trailBar()}</div>
+      <div class="row"><div><b class="num" data-left>18:00</b><small>Time left</small></div><div><b class="num">3,776 m</b><small>Summit</small></div></div>
+      <div class="btn back">Back to work</div></div>`,
+  },
+];
+
+function render() {
+  document.getElementById("grid").innerHTML = CONCEPTS.map(c => `
+    <article>
+      <div class="shot ${c.id}">${c.html()}</div>
+      <div class="meta"><h3>${c.name}</h3><p class="nod">${c.nod}</p>${c.text.map(t => `<p>${t}</p>`).join("")}
+        <button class="pick" data-hermes-send="${c.pick}">Use this design</button></div>
+    </article>`).join("");
+  document.querySelectorAll("[data-sign-logo]").forEach(g => {
+    g.innerHTML = SITES[site].svg.replace(/<svg[^>]*>/, "").replace("</svg>", "");
+    g.setAttribute("fill", SITES[site].color);
+  });
+  tick();
+}
+
+function tick() {
+  const el = still ? 0 : Math.floor((Date.now() - t0) / 1000);
+  const left = Math.max(0, START_LEFT - el);
+  const p = (TOTAL - left) / TOTAL;
+  const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
+  document.querySelectorAll("[data-left]").forEach(n => n.textContent = `${mm}:${ss}`);
+  const mins = Math.ceil(left / 60);
+  document.querySelectorAll("[data-mins]").forEach(n => n.textContent = mins === 1 ? "1 minute" : `${mins} minutes`);
+  document.querySelectorAll("[data-trail]").forEach(t => {
+    t.querySelector(".walk").style.width = `${p * 100}%`;
+    t.querySelector(".hiker").style.left = `${p * 100}%`;
+    t.querySelectorAll(".camp").forEach(c => c.classList.toggle("on", +c.dataset.camp <= p));
+  });
+}
+
+const sites = document.getElementById("sites");
+for (const [d, s] of Object.entries(SITES)) {
+  const b = document.createElement("button");
+  b.innerHTML = `${s.svg}<span>${s.title.replace(" (Twitter)", "")}</span>`;
+  b.setAttribute("aria-pressed", String(d === site));
+  b.onclick = () => { site = d; sites.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); };
+  sites.appendChild(b);
+}
+render();
+if (!still) setInterval(tick, 1000);
+window.__board = { cards: document.querySelectorAll(".shot").length, images: Object.keys(IMAGES).length, site };
+</script>
+</body>
+</html>
