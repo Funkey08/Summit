@@ -423,6 +423,30 @@
    ]
   },
   {
+   "type": "meadows",
+   "on": "hill",
+   "patches": [
+    [
+     546.7,
+     43.9,
+     54.9,
+     11.0,
+     "hay",
+     null,
+     -0.3
+    ],
+    [
+     1084.5,
+     32.9,
+     54.9,
+     9.9,
+     "pasture",
+     null,
+     0.3
+    ]
+   ]
+  },
+  {
    "type": "landmark",
    "asset": "structure/gergeti-a",
    "on": "hill",
@@ -475,461 +499,567 @@
    "haze": 0.14
   },
   {
-   "type": "bank",
-   "name": "gergeti",
-   "stage": "mid",
-   "ink": "mat.meadow",
-   "mix": [
-    "rock1",
-    0.18
+   "type": "town",
+   "layout": "slope",
+   "on": "hill",
+   "size": 1.0976,
+   "haze": 0.06,
+   "seed": 7,
+   "contour": {
+    "axis": 689.4,
+    "bow": [
+     [
+      757.3,
+      0.000355
+     ],
+     [
+      878.0,
+      8.2e-05
+     ]
+    ]
+   },
+   "fields": {
+    "from": 702.4,
+    "to": 806.7,
+    "x": [
+     568.7,
+     1161.3
+    ]
+   },
+   "lanes": [
+    [
+     832.0,
+     711.3,
+     1046.1
+    ],
+    [
+     858.3,
+     568.7,
+     996.7
+    ],
+    [
+     806.7,
+     821.1,
+     1068.0
+    ]
    ],
-   "points": [
+   "road": [
     [
-     -20,
-     900
+     513.8,
+     891.2
     ],
     [
-     400,
-     880
+     623.5,
+     869.3
     ],
     [
-     560,
-     830
+     722.3,
+     855.0
     ],
     [
-     660,
-     806
+     810.1,
+     840.7
     ],
     [
-     760,
-     808
+     870.5,
+     825.4
     ],
     [
-     860,
-     816
+     903.4,
+     807.8
     ],
     [
-     960,
-     826
+     895.7,
+     790.2
     ],
     [
-     1080,
-     840
+     919.9,
+     776.0
     ],
     [
-     1240,
-     852
+     947.3,
+     766.1
+    ]
+   ],
+   "roadHouses": [
+    535.7,
+    908.9
+   ],
+   "cores": [
+    [
+     837.6,
+     834.1,
+     131.7,
+     43.9
+    ]
+   ],
+   "farmsteads": {
+    "n": 12,
+    "x": [
+     579.6,
+     1106.5
+    ],
+    "c": [
+     768.3,
+     867.1
+    ]
+   },
+   "walls": [
+    [
+     "wall.stone.1",
+     2.4
     ],
     [
-     1620,
-     870
+     "wall.cream.0",
+     2
+    ],
+    [
+     "wall.white.0",
+     1.2
+    ],
+    [
+     "wall.stone.0",
+     1.4
+    ],
+    [
+     "wall.concrete.1",
+     0.8
+    ]
+   ],
+   "roofSets": [
+    [
+     [
+      "roof.tin.0",
+      3
+     ],
+     [
+      "roof.rust.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.rust.0",
+      3
+     ],
+     [
+      "roof.tin.0",
+      1.2
+     ]
+    ],
+    [
+     [
+      "roof.green.0",
+      2
+     ],
+     [
+      "roof.tin.0",
+      1.5
+     ]
+    ],
+    [
+     [
+      "roof.blue.0",
+      1.6
+     ],
+     [
+      "roof.tin.0",
+      1.6
+     ]
+    ],
+    [
+     [
+      "roof.red.0",
+      2
+     ],
+     [
+      "roof.rust.0",
+      2
+     ]
+    ],
+    [
+     [
+      "roof.rust.0",
+      2
+     ],
+     [
+      "roof.red.0",
+      1.4
+     ],
+     [
+      "roof.tin.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.red.0",
+      2
+     ],
+     [
+      "roof.tin.0",
+      1
+     ]
+    ]
+   ],
+   "winterRoofs": [
+    [
+     "snow",
+     5
+    ],
+    [
+     "roof.rust.0",
+     0.6
+    ],
+    [
+     "roof.green.0",
+     0.4
+    ]
+   ],
+   "trees": {
+    "walnut": {
+     "autumn": "olive",
+     "default": "deep"
+    },
+    "fruit": {
+     "autumn": "dry",
+     "default": "green"
+    },
+    "birch": {
+     "autumn": "dry",
+     "default": "green"
+    }
+   }
+  },
+  {
+   "type": "wood",
+   "on": "hill",
+   "lobes": [
+    [
+     513.8,
+     56.1,
+     62.5,
+     22.7,
+     1.069
+    ],
+    [
+     466.0,
+     -22.8,
+     34.7,
+     19.8,
+     1.069
+    ]
+   ],
+   "crown": 15.6,
+   "leaf": {
+    "autumn": "dry",
+    "winter": "winterBare",
+    "default": "deep"
+   }
+  },
+  {
+   "type": "meadows",
+   "on": "ridge:near",
+   "patches": [
+    [
+     151.6,
+     76.8,
+     76.8,
+     17.6,
+     "hay"
+    ],
+    [
+     382.1,
+     126.2,
+     87.8,
+     16.5,
+     "pasture"
+    ],
+    [
+     118.7,
+     329.3,
+     65.9,
+     13.2,
+     "hay"
+    ],
+    [
+     327.2,
+     329.3,
+     50.5,
+     11.0,
+     "hay"
+    ],
+    [
+     546.7,
+     208.5,
+     54.9,
+     11.0,
+     "pasture"
+    ],
+    [
+     458.9,
+     274.4,
+     39.5,
+     8.8,
+     "rough"
+    ],
+    [
+     228.4,
+     208.5,
+     43.9,
+     9.9,
+     "rough"
+    ],
+    [
+     1347.9,
+     65.9,
+     87.8,
+     15.4,
+     "pasture"
+    ],
+    [
+     1216.2,
+     164.6,
+     65.9,
+     13.2,
+     "hay"
+    ],
+    [
+     1402.8,
+     175.6,
+     43.9,
+     9.9,
+     "rough"
     ]
    ]
   },
   {
-   "type": "skyline",
-   "name": "gergeti-houses",
-   "on": "gergeti",
-   "lights": 0.12,
-   "tones": [
+   "type": "scrub",
+   "on": "ridge:near",
+   "from": 30.8,
+   "to": 316.2,
+   "top": 9.9,
+   "bottom": 24.1,
+   "crown": 6.6,
+   "leaf": "scrub"
+  },
+  {
+   "type": "wood",
+   "on": "ridge:near",
+   "lobes": [
     [
-     "wall.stone",
+     217.4,
+     164.7,
+     89.7,
+     33.3,
+     0.592
+    ],
+    [
+     154.8,
+     204.1,
+     44.3,
+     27.1,
+     0.592
+    ],
+    [
+     182.0,
+     204.9,
+     47.4,
+     20.4,
+     0.592
+    ]
+   ],
+   "crown": 14.1,
+   "leaf": {
+    "autumn": "dry",
+    "winter": "winterBare",
+    "default": "deep"
+   }
+  },
+  {
+   "type": "wood",
+   "on": "ridge:near",
+   "lobes": [
+    [
+     1315.0,
+     54.9,
+     61.4,
+     21.4,
+     -1.021
+    ],
+    [
+     1292.4,
+     70.0,
+     40.9,
+     16.9,
+     -1.021
+    ]
+   ],
+   "crown": 14.7,
+   "leaf": {
+    "autumn": "dry",
+    "winter": "winterBare",
+    "default": "deep"
+   }
+  },
+  {
+   "type": "grove",
+   "on": "ridge:near",
+   "at": [
+    [
+     338.2,
+     219.5,
+     5
+    ]
+   ],
+   "h": [
+    17.7,
+    32.5
+   ],
+   "spread": [
+    14.8,
+    4.4
+   ],
+   "leaf": [
+    "deep",
+    "green"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "grove",
+   "on": "ridge:near",
+   "at": [
+    [
+     338.2,
+     219.5,
+     5
+    ]
+   ],
+   "h": [
+    17.7,
+    32.5
+   ],
+   "spread": [
+    14.8,
+    4.4
+   ],
+   "leaf": [
+    "winterBare"
+   ],
+   "seasons": [
+    "winter"
+   ]
+  },
+  {
+   "type": "grove",
+   "on": "ridge:near",
+   "at": [
+    [
+     601.6,
+     87.8,
      3
-    ],
-    [
-     "wall.concrete",
-     1.6
-    ],
-    [
-     "wall.cream",
-     0.8
-    ],
-    [
-     "wall.peach",
-     0.3
     ]
    ],
-   "roofTones": {
-    "winter": [
-     [
-      "snow",
-      5
-     ],
-     [
-      "roof.rust",
-      0.6
-     ],
-     [
-      "roof.green",
-      0.4
-     ]
-    ],
-    "default": [
-     [
-      "roof.rust",
-      3
-     ],
-     [
-      "roof.green",
-      2
-     ],
-     [
-      "roof.blue",
-      2
-     ],
-     [
-      "roof.tin",
-      2.5
-     ],
-     [
-      "roof.red",
-      0.8
-     ]
+   "h": [
+    15.1,
+    27.7
+   ],
+   "spread": [
+    12.6,
+    3.8
+   ],
+   "leaf": [
+    "deep",
+    "green"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "grove",
+   "on": "ridge:near",
+   "at": [
+    [
+     601.6,
+     87.8,
+     3
     ]
-   },
-   "pitch": [
-    0.3,
-    0.5
    ],
-   "layers": [
-    {
-     "on": "gergeti",
-     "metres": true,
-     "scale": 3.4,
-     "roofs": {
-      "flat": 0,
-      "setback": 0,
-      "boxes": 0,
-      "slant": 0,
-      "mast": 0,
-      "crown": 0,
-      "twin": 0,
-      "gable": 0.4,
-      "hip": 0.35,
-      "saddle": 0.25
-     },
-     "detail": 1,
-     "lit": 0.5,
-     "windows": 0.9,
-     "tall": 0.15,
-     "from": 700,
-     "to": 800,
-     "haze": 0.14,
-     "sink": [
-      -15,
-      -10
-     ],
-     "height": [
-      4.5,
-      6.5
-     ],
-     "width": [
-      6,
-      9
-     ],
-     "gap": [
-      -1,
-      4
-     ]
-    },
-    {
-     "on": "gergeti",
-     "metres": true,
-     "scale": 3.4,
-     "roofs": {
-      "flat": 0,
-      "setback": 0,
-      "boxes": 0,
-      "slant": 0,
-      "mast": 0,
-      "crown": 0,
-      "twin": 0,
-      "gable": 0.4,
-      "hip": 0.35,
-      "saddle": 0.25
-     },
-     "detail": 1,
-     "lit": 0.5,
-     "windows": 0.9,
-     "tall": 0.15,
-     "from": 880,
-     "to": 930,
-     "haze": 0.13,
-     "sink": [
-      -8,
-      -4
-     ],
-     "height": [
-      4.5,
-      6.5
-     ],
-     "width": [
-      6,
-      9
-     ],
-     "gap": [
-      0,
-      5
-     ]
-    },
-    {
-     "on": "gergeti",
-     "metres": true,
-     "scale": 3.4,
-     "roofs": {
-      "flat": 0,
-      "setback": 0,
-      "boxes": 0,
-      "slant": 0,
-      "mast": 0,
-      "crown": 0,
-      "twin": 0,
-      "gable": 0.4,
-      "hip": 0.35,
-      "saddle": 0.25
-     },
-     "detail": 1,
-     "lit": 0.5,
-     "windows": 0.9,
-     "tall": 0.15,
-     "from": 640,
-     "to": 860,
-     "haze": 0.12,
-     "sink": [
-      0,
-      4
-     ],
-     "height": [
-      4.5,
-      7
-     ],
-     "width": [
-      6,
-      10
-     ],
-     "gap": [
-      -3,
-      1.5
-     ]
-    },
-    {
-     "on": "gergeti",
-     "metres": true,
-     "scale": 3.4,
-     "roofs": {
-      "flat": 0,
-      "setback": 0,
-      "boxes": 0,
-      "slant": 0,
-      "mast": 0,
-      "crown": 0,
-      "twin": 0,
-      "gable": 0.4,
-      "hip": 0.35,
-      "saddle": 0.25
-     },
-     "detail": 1,
-     "lit": 0.5,
-     "windows": 0.9,
-     "tall": 0.15,
-     "from": 690,
-     "to": 820,
-     "haze": 0.09,
-     "sink": [
-      8,
-      13
-     ],
-     "height": [
-      4.5,
-      7.5
-     ],
-     "width": [
-      6,
-      11
-     ],
-     "gap": [
-      -2,
-      3
-     ]
-    },
-    {
-     "on": "gergeti",
-     "metres": true,
-     "scale": 3.4,
-     "roofs": {
-      "flat": 0,
-      "setback": 0,
-      "boxes": 0,
-      "slant": 0,
-      "mast": 0,
-      "crown": 0,
-      "twin": 0,
-      "gable": 0.4,
-      "hip": 0.35,
-      "saddle": 0.25
-     },
-     "detail": 1,
-     "lit": 0.5,
-     "windows": 0.9,
-     "tall": 0.15,
-     "from": 875,
-     "to": 975,
-     "haze": 0.1,
-     "sink": [
-      1,
-      6
-     ],
-     "height": [
-      4.5,
-      7
-     ],
-     "width": [
-      6,
-      10
-     ],
-     "gap": [
-      -2,
-      2.5
-     ]
-    },
-    {
-     "on": "gergeti",
-     "metres": true,
-     "scale": 3.4,
-     "roofs": {
-      "flat": 0,
-      "setback": 0,
-      "boxes": 0,
-      "slant": 0,
-      "mast": 0,
-      "crown": 0,
-      "twin": 0,
-      "gable": 0.4,
-      "hip": 0.35,
-      "saddle": 0.25
-     },
-     "detail": 1,
-     "lit": 0.5,
-     "windows": 0.9,
-     "tall": 0.15,
-     "from": 630,
-     "to": 700,
-     "haze": 0.06,
-     "sink": [
-      17,
-      23
-     ],
-     "height": [
-      4.5,
-      6
-     ],
-     "width": [
-      6,
-      8.5
-     ],
-     "gap": [
-      2,
-      7
-     ]
-    },
-    {
-     "on": "gergeti",
-     "metres": true,
-     "scale": 3.4,
-     "roofs": {
-      "flat": 0,
-      "setback": 0,
-      "boxes": 0,
-      "slant": 0,
-      "mast": 0,
-      "crown": 0,
-      "twin": 0,
-      "gable": 0.4,
-      "hip": 0.35,
-      "saddle": 0.25
-     },
-     "detail": 1,
-     "lit": 0.5,
-     "windows": 0.9,
-     "tall": 0.15,
-     "from": 995,
-     "to": 1045,
-     "haze": 0.08,
-     "sink": [
-      5,
-      9
-     ],
-     "height": [
-      4.5,
-      6.5
-     ],
-     "width": [
-      6,
-      9
-     ],
-     "gap": [
-      1,
-      5
-     ]
-    }
+   "h": [
+    15.1,
+    27.7
    ],
-   "landmarks": []
+   "spread": [
+    12.6,
+    3.8
+   ],
+   "leaf": [
+    "winterBare"
+   ],
+   "seasons": [
+    "winter"
+   ]
   },
   {
-   "type": "clump",
-   "on": "gergeti",
-   "x": 760,
-   "n": 5,
-   "spread": 70,
-   "scale": 3.4,
-   "sink": [
-    0,
-    4
+   "type": "grove",
+   "on": "ridge:near",
+   "at": [
+    [
+     1205.2,
+     186.6,
+     4
+    ]
    ],
-   "species": "wood",
-   "haze": 0.1
+   "h": [
+    20.6,
+    37.8
+   ],
+   "spread": [
+    17.2,
+    5.2
+   ],
+   "leaf": [
+    "deep",
+    "green"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
   },
   {
-   "type": "clump",
-   "on": "gergeti",
-   "x": 680,
-   "n": 3,
-   "spread": 30,
-   "scale": 3.4,
-   "sink": [
-    14,
-    20
+   "type": "grove",
+   "on": "ridge:near",
+   "at": [
+    [
+     1205.2,
+     186.6,
+     4
+    ]
    ],
-   "species": "wood",
-   "haze": 0.06
-  },
-  {
-   "type": "clump",
-   "on": "gergeti",
-   "x": 860,
-   "n": 3,
-   "spread": 20,
-   "scale": 3.4,
-   "sink": [
-    6,
-    14
+   "h": [
+    20.6,
+    37.8
    ],
-   "species": "wood",
-   "haze": 0.08
-  },
-  {
-   "type": "clump",
-   "on": "gergeti",
-   "x": 975,
-   "n": 2,
-   "spread": 20,
-   "scale": 3.4,
-   "sink": [
-    8,
-    14
+   "spread": [
+    17.2,
+    5.2
    ],
-   "species": "wood",
-   "haze": 0.08
+   "leaf": [
+    "winterBare"
+   ],
+   "seasons": [
+    "winter"
+   ]
   },
   {
    "type": "headlamps",

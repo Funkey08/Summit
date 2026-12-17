@@ -326,27 +326,30 @@ struct CompositionTests {
         }
     }
 
-    /// Villages drawn as skyline houses standing on their ground (Gergeti under Kazbek): pitched roofs in
-    /// their own tones, one depth item per house, every house's base on or under its bank, snow on the
-    /// roofs in winter.
-    @Test func villageHousesStandOnTheirGroundWithPitchedRoofs() throws {
-        let m = try Repo.library.mountainWithLandscape(id: "kazbek")
+    /// Towns grown into the land (Gergeti, Doğubayazıt, Metepec) and balanced greens: flat art pieces drawn after
+    /// their ground, roofs in several inks, a few lit windows, nothing skipped; snow on most roofs in a snowy winter.
+    @Test func townsAreGrownIntoTheirGround() throws {
         let b = SceneBuilder(assets: Repo.assets)
-        func houses(_ season: Season) -> [SkylineBuilding] {
-            let s = b.build(mountain: m, progress: 0.4, hour: 12, season: season, size: CGSize(width: 1280, height: 820), focusX: 0.66)
-            return (s.mid + s.fore).flatMap { item -> [SkylineBuilding] in
-                if case .skyline(let layer) = item.kind, layer.buildings.count == 1 { return layer.buildings }
-                return []
-            }
+        let size = CGSize(width: 1280, height: 820)
+        func art(_ s: SceneModel) -> [ArtGroup] {
+            (s.mid + s.fore).compactMap { if case .art(let g) = $0.kind { return g } else { return nil } }
         }
-        let summer = houses(.summer)
-        #expect(summer.count > 20, "\(summer.count) houses")
-        #expect(summer.allSatisfy { !$0.roof.isEmpty && $0.roofTone != nil })
-        #expect(Set(summer.compactMap(\.roofTone)).count >= 3, "roofs in several colours")
-        // the gergeti bank runs between y 800 and 880 under the village: no house floats above the slope behind it
-        #expect(summer.allSatisfy { h in (h.outline.map { Double($0.y) }.max() ?? 0) > 780 })
-        let winter = houses(.winter)
-        #expect(Double(winter.filter { $0.roofTone == "snow" }.count) > 0.6 * Double(winter.count), "snow on most roofs")
+        for id in ["kazbek", "ararat", "nevado-de-toluca"] {
+            let m = try Repo.library.mountainWithLandscape(id: id)
+            let s = b.build(mountain: m, progress: 0.4, hour: 12, season: .summer, size: size, focusX: 0.66)
+            let pieces = art(s)
+            #expect(pieces.count > 80, "\(id): \(pieces.count) art pieces")
+            let inks = pieces.flatMap { $0.shapes.map(\.ink.key) }
+            #expect(Set(inks.filter { $0.hasPrefix("roof.") }).count >= 2, "\(id): roofs in several colours")
+            #expect(pieces.contains { !$0.windows.isEmpty }, "\(id): lit windows")
+            #expect(!s.skipped.contains { $0.hasPrefix("town") || $0.hasPrefix("wood") || $0.hasPrefix("meadows") || $0.hasPrefix("grove") || $0.hasPrefix("scrub") },
+                    "\(id) skipped \(s.skipped)")
+            // every shape is a real polygon
+            #expect(pieces.allSatisfy { $0.shapes.allSatisfy { $0.polygons.allSatisfy { $0.count > 2 } } })
+        }
+        let kazbek = try Repo.library.mountainWithLandscape(id: "kazbek")
+        let winter = art(b.build(mountain: kazbek, progress: 0.4, hour: 12, season: .winter, size: size, focusX: 0.66)).flatMap { $0.shapes.map(\.ink.key) }
+        #expect(winter.filter { $0 == "snow" }.count > winter.filter { $0.hasPrefix("roof.") }.count, "snow on most roofs")
     }
 
     @Test func fallsBackToTheLandscapeWithoutAComposition() throws {
