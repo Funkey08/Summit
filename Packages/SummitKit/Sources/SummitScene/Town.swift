@@ -86,8 +86,15 @@ extension BuildContext {
         if roofSets.isEmpty { roofSets = [Weighted(nil, [("roof.tin.0", 3), ("roof.rust.0", 1)])] }
         let winterRoofs = Weighted(e["winterRoofs"], [("snow", 5), ("roof.rust.0", 0.6), ("roof.green.0", 0.4)])
         let walnut = townLeaf(e, "walnut", "deep"), fruit = townLeaf(e, "fruit", "green"), birch = townLeaf(e, "birch", "fresh")
-        let leafOf: [String: String] = ["walnut": winter ? "winterBare" : walnut, "fruit": winter ? "winterBare" : fruit,
-                                        "birch": winter ? "winterBare" : birch]
+        let evergreen = e["trees"]?["evergreen"]?.bool ?? false
+        func seasonLeaf(_ k: String) -> String { bareTree(k, evergreen: evergreen) ? "winterBare" : k }
+        let leafOf: [String: String] = ["walnut": seasonLeaf(walnut), "fruit": seasonLeaf(fruit), "birch": seasonLeaf(birch)]
+        // `"trees": false` (a treeless hamlet: the Altiplano, Tibet, a polar station), or a share of the usual trees
+        let treesOn = e["trees"]?.bool ?? true
+        let treeShare = treesOn ? (e.num("treeShare") ?? 1) : 0
+        let flatShare = e.num("flat") ?? 0
+        let flatRoofs = Weighted(e["flatRoofs"], [("mat.soil", 1)]).on(g)
+        let lights = e.num("lights") ?? 0.22
 
         // ---- the infield: strips on the hill's contours, hedgerows between them
         var flat = ArtPiece()
@@ -203,6 +210,7 @@ extension BuildContext {
                     members.append((hx, yb, w))
                 }
                 for m in members { houses.append(House(x: m.0, yb: m.1, w: m.2, roofs: rs)) }
+                if members.isEmpty { x += span + r.range(10, 26) * S; continue }   // no room here: no yard, no trees
                 let cx = x + span
                 yards.append((x, cx, Geo.yAt(line, mid), sideUp))
                 if !sideUp && n >= 3 { stoneWalls.append((x + span * 0.15, cx - span * 0.1, Geo.yAt(line, mid) + 9.5 * S)) }
@@ -247,7 +255,8 @@ extension BuildContext {
         for h in houses {
             var o = ArtPiece()
             let roof = winter && snow ? winterRoofs.pick(&r) : roofSets[h.roofs].pick(&r)
-            slopeHouse(&o, h.x, h.yb, h.w, wall: walls.pick(&r), roof: roof, S: S, &r)
+            let flatRoof = flatShare > 0 && r.chance(flatShare) ? (snow ? ArtInk("snow", shift: -0.04) : flatRoofs.pick(&r)) : nil
+            slopeHouse(&o, h.x, h.yb, h.w, wall: walls.pick(&r), roof: roof, flat: flatRoof, S: S, lights: lights, &r)
             appendArt(o.shapes, windows: o.windows, haze: haze, depth: g.itemDepth(h.yb), stage: g.stage)
         }
         for (xa, xb, y) in stoneWalls {
@@ -256,18 +265,20 @@ extension BuildContext {
             o.rect(xa, y + 0.4 * S, xb - xa, 0.7 * S, ArtInk("wall.stone.2", shift: -0.2))
             appendArt(o.shapes, haze: haze, depth: g.itemDepth(y + 0.2), stage: g.stage)
         }
-        for (kind, x, y, h) in trees {
+        var tr = SceneRNG("town-trees", UInt32(e.num("seed") ?? 0))
+        for (kind, x, y, h) in trees where treeShare >= 1 || tr.chance(treeShare) {
             var o = ArtPiece()
             let leaf = leafOf[kind] ?? walnut
-            if kind == "birch" { birchTree(&o, x, y, h, leaf: leaf, bare: winter, &r) } else { roundTree(&o, x, y, h, leaf: leaf, bare: winter, &r) }
+            let bare = leaf == "winterBare"
+            if kind == "birch" { birchTree(&o, x, y, h, leaf: leaf, bare: bare, &r) } else { roundTree(&o, x, y, h, leaf: leaf, bare: bare, &r) }
             appendArt(o.shapes, haze: haze, depth: g.itemDepth(y), stage: g.stage)
         }
     }
 
     /// A mountain house: stone or plastered walls, a shallow tin hip or gable roof, sometimes a wooden
     /// balcony or a lean-to barn; a front face, a narrow side face and the roof.
-    func slopeHouse(_ o: inout ArtPiece, _ x: Double, _ yb: Double, _ w: Double, wall: ArtInk, roof: ArtInk, S: Double,
-                    _ r: inout SceneRNG) {
+    func slopeHouse(_ o: inout ArtPiece, _ x: Double, _ yb: Double, _ w: Double, wall: ArtInk, roof: ArtInk, flat: ArtInk? = nil, S: Double,
+                    lights: Double = 0.22, _ r: inout SceneRNG) {
         let storeys = r.chance(0.55) ? 2 : 1
         let wh = w * (storeys == 1 ? 0.42 : 0.62) * r.range(0.9, 1.1)
         let rh = w * r.range(0.2, 0.3)
@@ -288,7 +299,11 @@ extension BuildContext {
         let roofDark = ArtInk(roof.key, shift: roof.shift - 0.25)
         let eave = max(0.6, w * 0.08)
         let sx = max(0, side)
-        if r.chance(0.62) {   // hip
+        if let flat {         // a flat earth or concrete roof seen a little from above, with its parapet lip
+            let d = max(0.8, w * 0.12)
+            o.add([CGPoint(x: x, y: top), CGPoint(x: x + w, y: top), CGPoint(x: x + w + sx, y: top - d - sx * 0.35), CGPoint(x: x + sx * 0.2, y: top - d)], flat)
+            o.rect(x - 0.3, top - max(0.6, 0.9 * S), w + 0.6, max(0.6, 0.9 * S), ArtInk(wall.key, shift: wall.shift + 0.08))
+        } else if r.chance(0.62) {   // hip
             let ri = w * r.range(0.22, 0.34)
             o.add([CGPoint(x: x - eave, y: top + 0.6), CGPoint(x: x + ri, y: top - rh), CGPoint(x: x + w + sx - ri * 0.6, y: top - rh - abs(side) * 0.35),
                    CGPoint(x: x + w + sx + eave, y: top + 0.6 - sx * 0.35)], roof)
@@ -308,12 +323,12 @@ extension BuildContext {
                 for i in 0..<n where r.chance(0.7) {
                     let wx = x + w * (Double(i) + 0.5) / Double(n) + r.range(-0.6, 0.6) * S - 0.7 * S
                     o.rect(wx, fy, 1.4 * S, 1.9 * S, ArtInk("M.opening.0"))
-                    if r.chance(0.22) { o.windows.append(CGRect(x: wx, y: fy, width: 1.4 * S, height: 1.9 * S)) }
+                    if r.chance(lights) { o.windows.append(Self.litWindow(wx, fy, 1.4 * S, 1.9 * S)) }
                 }
             }
             if storeys == 2 && r.chance(0.35) { o.rect(x + w * 0.15, yb - wh * 0.55, w * 0.6, 1.1 * S, ArtInk("M.trunk.1")) }
-        } else if r.chance(0.3) {
-            o.windows.append(CGRect(x: x + w * r.range(0.2, 0.7), y: yb - wh * 0.5, width: 1.4 * S, height: 1.8 * S))
+        } else if r.chance(min(1, lights * 1.4)) {
+            o.windows.append(Self.litWindow(x + w * r.range(0.2, 0.7), yb - wh * 0.5, 1.4 * S, 1.8 * S))
         }
         // a lean-to barn on the side
         if r.chance(0.22) {
@@ -324,6 +339,12 @@ extension BuildContext {
             o.add([CGPoint(x: bx - 0.6, y: yb - bh + 0.5), CGPoint(x: bx - 0.6, y: yb - bh - 1.6 * S), CGPoint(x: bx + bw + 0.6, y: yb - bh - 0.6 * S),
                    CGPoint(x: bx + bw + 0.6, y: yb - bh + 0.5)], r.chance(0.6) ? ArtInk("roof.rust.0") : ArtInk("roof.tin.2"))
         }
+    }
+
+    /// A lit window, never smaller than about two frame units, so a far village still shows its lights.
+    static func litWindow(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
+        let ww = max(1.8, w), hh = max(2.1, h)
+        return CGRect(x: x - (ww - w) / 2, y: y - (hh - h) / 2, width: ww, height: hh)
     }
 
     // MARK: grid town on a plain
@@ -360,8 +381,18 @@ extension BuildContext {
         let flatRoofs = Weighted(e["flatRoofs"], [("wall.concrete.1", 1), ("wall.stone.1", 1), ("wall.concrete.2", 1), ("wall.stone.0", 1)])
         let pitched = Weighted(e["pitchedRoofs"], [("roof.tin.0", 3), ("roof.tin.2", 1), ("roof.rust.0", 1)])
         let flatShare = e.num("flat") ?? 0.68
-        let poplarLeaves = e["trees"]?["poplar"]?.array?.compactMap(\.string) ?? ["deep"]
-        let treeLeaves = e["trees"]?["garden"]?.array?.compactMap(\.string) ?? ["green"]
+        let poplarLeaves = leafList(e["trees"]?["poplar"], "deep")
+        let treeLeaves = leafList(e["trees"]?["garden"], "green")
+        let evergreen = e["trees"]?["evergreen"]?.bool ?? false
+        // tree controls: `"trees": false` (none), `gardens` (share of garden lots, 0.24), `tallShare` (share of the tall
+        // trees in windbreaks, lots and back gardens, 1), `treeScale` (their size, 1)
+        let treesOn = e["trees"]?.bool ?? true
+        let gardens = treesOn ? (e.num("gardens") ?? 0.24) : 0
+        let tallShare = treesOn ? (e.num("tallShare") ?? 1) : 0
+        let treeScale = e.num("treeScale") ?? 1
+        let lights = e.num("lights") ?? 0.2
+        let ruins = e.bool("ruins") ?? false
+        let roofMax = e.num("roofMax")
         // the town's ground: a dusty key, or (`"ground": "mat.dry"`) the plain's own colour moved toward it
         let townGround = e["ground"]?.string.map { ArtInk(g.ink, mix: $0, e.num("groundMix") ?? 0.45) }
             ?? ArtInk("mat.dry", mix: "wall.concrete.0", 0.4, shift: -0.08)
@@ -424,12 +455,14 @@ extension BuildContext {
                 let mid = (xa + xb) / 2
                 if y1 < edge(mid) + 2 * S || y1 > nearEdge(mid) { continue }
                 if inPlaza(mid, y1) {
-                    for _ in 0..<(1 + r.int(3)) { let yy = y1 - r.range(0, 6) * f(y1) * S; items.append((yy, .tree(r.range(xa, xb), yy))) }
+                    if treesOn {
+                        for _ in 0..<(1 + r.int(3)) { let yy = y1 - r.range(0, 6) * f(y1) * S; items.append((yy, .tree(r.range(xa, xb), yy))) }
+                    }
                     continue
                 }
                 let fy = f(y1)
                 let fray = min(y1 - edge(mid), nearEdge(mid) - y1) / (24 * S)   // the edge of town thins out into single houses and gardens
-                if r.next() < 0.24 + max(0, 0.35 - fray * 0.3) {
+                if r.next() < (gardens > 0 ? gardens + max(0, 0.35 - fray * 0.3) * gardens / 0.24 : -1) {
                     // a garden lot: fruit trees, a stand of poplars, perhaps a house at the back
                     for _ in 0..<(2 + r.int(4)) { let yy = y1 - r.range(0, 6) * fy * S; items.append((yy, .tree(r.range(xa, xb), yy))) }
                     let gx = r.range(xa, xb)
@@ -449,10 +482,10 @@ extension BuildContext {
                     if bx + w > xb - 2.4 * fy * S { break }
                     if inPlaza(bx + w / 2, y1) { bx += w; continue }
                     if r.chance(min(0.92, 0.3 + fray * 0.6)) {
-                        let floors = Double(r.pick(floorTable) + (r.chance(0.05) ? 2 : 0))
+                        let floors = Double(r.pick(floorTable) + ((r.chance(0.05) && !ruins) ? 2 : 0))
                         let h = floors * 8.5 * fy * S * r.range(0.92, 1.08)
                         items.append((y1 + r.range(-0.6, 0.6), .block(bx, y1, w, h)))
-                    } else if r.chance(0.7) {
+                    } else if treesOn && r.chance(0.7) {
                         items.append((y1, .tree(bx + w / 2, y1)))
                     }
                     bx += w + r.range(0, 2.5) * fy * S
@@ -468,7 +501,8 @@ extension BuildContext {
         for _ in 0..<Int(e.num("outlying") ?? 14) {
             let ox = r.range(xs[0], xs[1])
             let oy = edge(ox) - r.range(4, 22) * S
-            if oy < rows[0] + 4 * S { continue }
+            // only beyond a visible far edge (an edge pushed below the rows to cut the town into villages has none)
+            if oy < rows[0] + 4 * S || oy > rows[rows.count - 1] { continue }
             let fy = f(oy)
             items.append((oy, .block(ox, oy, r.range(14, 22) * fy * S, r.range(14, 22) * fy * S)))
             for _ in 0..<(1 + r.int(3)) { items.append((oy - 1, .poplar(ox + r.range(-8, 20) * fy * S, oy - 1))) }
@@ -482,6 +516,10 @@ extension BuildContext {
             }
         }
         for m in e.points("minarets") where m.count >= 3 { items.append((m[1], .minaret(m[0], m[1], m[2]))) }
+        if tallShare < 1 {
+            var tr = SceneRNG("town-tall", UInt32(e.num("seed") ?? 0))
+            items = items.filter { if case .poplar = $0.1 { return tr.chance(tallShare) } else { return true } }
+        }
         items.sort { $0.0 < $1.0 }
         let mapHaze: (Double) -> Double = { y in max(0, 0.28 - 0.3 * f(y)) }
         for (y, thing) in items {
@@ -489,14 +527,20 @@ extension BuildContext {
             switch thing {
             case .block(let bx, let yb, let w, let h):
                 gridBlock(&o, bx, yb, w, h, f: f(yb), HY: HY, VX: VX, S: S, wall: walls.pick(&r), flatRoof: flatRoofs.pick(&r),
-                          pitched: pitched.pick(&r), flatShare: flatShare, snow: snow, heaters: heaterShare, tank: tankInk, &r)
+                          pitched: pitched.pick(&r), flatShare: flatShare, snow: snow, heaters: heaterShare, tank: tankInk,
+                          lights: lights, ruins: ruins ? g.ink : nil, roofMax: roofMax, &r)
             case .tree(let tx, let ty):
-                roundTree(&o, tx, ty, (26 * f(ty) + 3) * S, leaf: winter ? "winterBare" : r.pick(treeLeaves), bare: winter, &r)
+                let k = r.pick(treeLeaves), bare = bareTree(k, evergreen: evergreen)
+                roundTree(&o, tx, ty, (26 * f(ty) + 3) * S * treeScale, leaf: bare ? "winterBare" : k, bare: bare, &r)
+            case .poplar(let px, let py) where tallKind == "conifer":
+                coniferTree(&o, px, py, (40 * f(py) + 5) * S * treeScale, leaf: r.pick(poplarLeaves), &r)
             case .poplar(let px, let py) where tallKind == "round":
-                roundTree(&o, px, py, (34 * f(py) + 4) * S, leaf: winter ? "winterBare" : r.pick(poplarLeaves), bare: winter, &r)
+                let k = r.pick(poplarLeaves), bare = bareTree(k, evergreen: evergreen)
+                roundTree(&o, px, py, (34 * f(py) + 4) * S * treeScale, leaf: bare ? "winterBare" : k, bare: bare, &r)
             case .poplar(let px, let py):
-                poplarTree(&o, px, py, ((62 + r.range(-12, 14)) * f(py) + 6) * S, leaf: winter ? "winterBare" : r.pick(poplarLeaves),
-                           shift: r.range(-0.06, 0.06), bare: winter, &r)
+                let k = r.pick(poplarLeaves), bare = bareTree(k, evergreen: evergreen)
+                poplarTree(&o, px, py, ((62 + r.range(-12, 14)) * f(py) + 6) * S * treeScale, leaf: bare ? "winterBare" : k,
+                           shift: r.range(-0.06, 0.06), bare: bare, &r)
             case .minaret(let mx, let my, let mh):
                 minaretArt(&o, mx, my, mh)
             }
@@ -509,7 +553,8 @@ extension BuildContext {
     /// windows by floor, never a grid.
     func gridBlock(_ o: inout ArtPiece, _ x: Double, _ yb: Double, _ w: Double, _ h: Double, f: Double, HY: Double, VX: Double, S: Double,
                    wall: ArtInk, flatRoof: ArtInk, pitched: ArtInk, flatShare: Double, snow: Bool, heaters: Double = 0.55,
-                   tank: ArtInk = ArtInk("wall.concrete.2"), _ r: inout SceneRNG) {
+                   tank: ArtInk = ArtInk("wall.concrete.2"), lights: Double = 0.2, ruins: String? = nil, roofMax: Double? = nil,
+                   _ r: inout SceneRNG) {
         let top = yb - h
         let depth = 0.1 * (top - HY)
         // the receding side runs toward the vanishing point, foreshortened: never longer than the facade is wide
@@ -525,6 +570,15 @@ extension BuildContext {
         }
         let tl = CGPoint(x: x, y: top), tr = CGPoint(x: x + w, y: top)
         let bl = CGPoint(x: x + toVP * depth, y: top - depth), br = CGPoint(x: x + w + toVP * depth, y: top - depth)
+        if let ground = ruins {
+            // roofless walls: the grass shows inside, a lit wall top, a shaded inner wall; no windows, tanks or lights
+            o.add([tl, tr, br, bl], ArtInk(ground, mix: "leaf.green.0", 0.25, shift: -0.06))
+            let lip = max(0.5, 1.1 * f) * S
+            o.add([tl, tr, CGPoint(x: tr.x, y: Double(tr.y) - lip), CGPoint(x: tl.x, y: Double(tl.y) - lip)], ArtInk(wall.key, shift: wall.shift + 0.1))
+            o.add([bl, br, CGPoint(x: br.x, y: Double(br.y) + lip * 0.7), CGPoint(x: bl.x, y: Double(bl.y) + lip * 0.7)],
+                  ArtInk(wall.key, shift: wall.shift - 0.12))
+            return
+        }
         if r.next() * 0.97 < flatShare {
             o.add([tl, tr, br, bl], snow ? ArtInk("snow", shift: -0.04) : flatRoof)
             let lip = max(0.5, 1.3 * f) * S
@@ -545,7 +599,7 @@ extension BuildContext {
                 }
             }
         } else {
-            let rh = depth * 0.9 + w * 0.15
+            let rh = min(depth * 0.9 + w * 0.15, roofMax ?? .infinity)
             let m = CGPoint(x: (Double(tl.x) + Double(br.x)) / 2, y: (Double(tl.y) + Double(br.y)) / 2 - rh)
             let roof = snow ? ArtInk("snow") : pitched
             o.add([tl, tr, CGPoint(x: Double(m.x) + w * 0.2, y: m.y), CGPoint(x: Double(m.x) - w * 0.2, y: m.y)], roof)
@@ -562,11 +616,11 @@ extension BuildContext {
                     let wx = x + (Double(i) + 0.3 + r.range(-0.08, 0.08)) * w / Double(n)
                     let rect = CGRect(x: wx, y: fy, width: (2.0 * f + 0.6) * S, height: (2.6 * f + 0.6) * S)
                     o.rect(rect.minX, rect.minY, rect.width, rect.height, ArtInk("wall.concrete.2", shift: -0.4))
-                    if r.chance(0.2) { o.windows.append(rect) }
+                    if r.chance(lights) { o.windows.append(Self.litWindow(rect.minX, rect.minY, rect.width, rect.height)) }
                 }
             }
         } else if r.chance(0.5) {
-            o.windows.append(CGRect(x: x + w * r.range(0.2, 0.7), y: yb - h * r.range(0.3, 0.7), width: (1.2 + f) * S, height: (1.4 + f) * S))
+            o.windows.append(Self.litWindow(x + w * r.range(0.2, 0.7), yb - h * r.range(0.3, 0.7), (1.2 + f) * S, (1.4 + f) * S))
         }
     }
 

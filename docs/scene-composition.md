@@ -370,7 +370,20 @@ Lengths of the art (house widths, jitters, tree sizes) are the concept board's v
   lots (fruit trees, a stand of tall trees, perhaps a house at the back), trees over the roofs; outlying
   farmsteads (`outlying`), windbreaks `[k, yFrom, yTo]` and a double `avenue` `[k, yFrom, yTo, offset]` of tall
   trees, `minarets` `[x, y, h]`, open `plazas` `[x, y, rx, ry]` in front of a landmark church. `tall`:
-  `poplar` (Lombardy poplars) or `round` (ash, eucalyptus).
+  `poplar` (Lombardy poplars), `round` (ash, eucalyptus) or `conifer` (firs, cedars, pines).
+
+Trees, lights and special looks (both layouts unless noted):
+- `"trees": false` draws no trees and no garden lots (Tibet, the Altiplano, a polar station).
+  `trees.evergreen: true` keeps them leafy in winter; conifer, pine, cedar, palm, mango, olive, scrub, shrub,
+  acacia, restio, rainforest and kochia leaves never go bare. Grid tree lists accept seasonal objects.
+- `lights`: the share of windows lit at night (0.2; a city 0.45-0.6). Lit windows are at least about two frame
+  units, so a far village still shows.
+- Slope: `treeShare` (share of the village's trees kept), `flat` (share of flat roofs) with `flatRoofs`
+  (earth and concrete roofs of Moroccan or Andean villages; `"ground"` is the ground's own colour).
+- Grid: `gardens` (share of garden lots, 0.24), `tallShare` (share of the tall trees), `treeScale`, `roofMax`
+  (cap on pitched roof height, for raised viewpoints) and `ruins: true` (roofless walls with grass inside, no
+  windows: an archaeological site).
+- Wall inks for painted metal cladding: `wall.blue|green|red|brown.<0-2>`.
 
 ### Greens: balancing the other hills
 
@@ -384,7 +397,9 @@ bank in front of it).
   inside and fraying into single trees at the edge; one flat body, a lit rim on the sunny side, a darker foot.
   `lobes: [[x, dy, rx, ry, tilt?], ...]` (dy below the ground line; tilt defaults to the slope),
   `crown` (frame units), `leaf` (seasonal: `{"autumn": "dry", "winter": "winterBare", "default": "deep"}`),
-  `density` (4.2), `fringe` (0.7). One big wood, one middle, one small: never a row of equal woods.
+  `density` (4.2), `fringe` (0.7), `kind: "conifer"` (each crown a narrow spire: plantations, fir and pine
+  woods; round crowns in a dark conifer leaf read as a speckle of dots). One big wood, one middle, one small:
+  never a row of equal woods.
 - **`meadows`**: irregular, round-ended patches lying along the slope. `patches: [[x, dy, rx, ry, kind,
   amount?, tilt?], ...]`, kind `hay` (warm, light), `pasture` (cool), `rough` (deep), `dry`, `green`
   (irrigated) or an ink key; each is the ground's own colour moved toward that tone, so it keeps its place at

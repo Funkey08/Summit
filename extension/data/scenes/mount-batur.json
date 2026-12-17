@@ -209,57 +209,359 @@
    "scale": 1.7
   },
   {
-   "type": "village",
-   "on": "farshore",
-   "houses": "house/tin-b",
-   "at": [
+   "type": "bank",
+   "name": "toya",
+   "stage": "mid",
+   "ink": "leaf.palm.2",
+   "mix": [
+    "haze",
+    0.26
+   ],
+   "scale": 1.7,
+   "points": [
+    [
+     -20,
+     662.5
+    ],
+    [
+     470,
+     662.5
+    ],
+    [
+     500,
+     662.5
+    ],
+    [
+     530,
+     657.5
+    ],
     [
      560,
-     5
+     651.9
+    ],
+    [
+     590,
+     646.2
+    ],
+    [
+     620,
+     641.5
+    ],
+    [
+     650,
+     638.6
+    ],
+    [
+     680,
+     637.5
+    ],
+    [
+     710,
+     637.6
+    ],
+    [
+     740,
+     638.0
+    ],
+    [
+     770,
+     637.9
+    ],
+    [
+     800,
+     637.3
+    ],
+    [
+     830,
+     637.0
+    ],
+    [
+     860,
+     637.8
+    ],
+    [
+     890,
+     640.5
+    ],
+    [
+     920,
+     644.9
+    ],
+    [
+     950,
+     650.4
+    ],
+    [
+     980,
+     655.9
+    ],
+    [
+     1010,
+     660.8
+    ],
+    [
+     1040,
+     662.5
+    ],
+    [
+     1620,
+     662.5
+    ]
+   ]
+  },
+  {
+   "type": "town",
+   "layout": "slope",
+   "on": "toya",
+   "size": 0.62,
+   "haze": 0.2,
+   "seed": 3,
+   "contour": {
+    "axis": 760,
+    "bow": [
+     [
+      642,
+      -0.00036
+     ],
+     [
+      660,
+      -0.0003
+     ]
+    ]
+   },
+   "fields": {
+    "from": 641,
+    "to": 656,
+    "x": [
+     560,
+     700
+    ],
+    "step": [
+     4,
+     6
+    ],
+    "tones": [
+     [
+      "ground",
+      2,
+      0,
+      "mat.farm",
+      0.35
+     ],
+     [
+      "ground",
+      1,
+      0,
+      "mat.soil",
+      0.3
+     ],
+     [
+      "ground",
+      1,
+      0,
+      "leaf.fresh.0",
+      0.3
+     ]
+    ]
+   },
+   "lanes": [
+    [
+     645,
+     640,
+     900
+    ],
+    [
+     652,
+     600,
+     930
+    ],
+    [
+     658,
+     700,
+     850
+    ]
+   ],
+   "road": [
+    [
+     560,
+     661
     ],
     [
      640,
-     3
+     655
     ],
     [
      720,
-     6
+     650
     ],
     [
-     1180,
-     3
+     800,
+     648
     ],
     [
-     1260,
-     4
+     880,
+     652
+    ],
+    [
+     960,
+     660
     ]
    ],
-   "roofs": {
-    "roof.rust": 0.35,
-    "roof.blue": 0.25,
-    "roof.red": 0.2,
-    "roof.tin": 0.2
+   "roadHouses": [
+    900,
+    905
+   ],
+   "cores": [
+    [
+     800,
+     650,
+     90,
+     8,
+     0.9
+    ]
+   ],
+   "farmsteads": {
+    "n": 5,
+    "x": [
+     580,
+     980
+    ],
+    "c": [
+     644,
+     658
+    ]
    },
    "walls": [
-    "wall.cream",
-    "wall.white",
-    "wall.peach"
+    [
+     "wall.cream.0",
+     2.4
+    ],
+    [
+     "wall.white.0",
+     1.4
+    ],
+    [
+     "wall.peach.0",
+     1.2
+    ],
+    [
+     "wall.stone.0",
+     1
+    ]
    ],
-   "wallChance": 0.5,
-   "gardens": "banana",
-   "garden": [
-    0,
-    1
+   "roofSets": [
+    [
+     [
+      "roof.rust.0",
+      3
+     ],
+     [
+      "roof.red.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.red.0",
+      2
+     ],
+     [
+      "roof.brown.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.rust.0",
+      2
+     ],
+     [
+      "roof.tin.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.brown.0",
+      2
+     ],
+     [
+      "roof.rust.0",
+      1
+     ]
+    ]
    ],
-   "shade": "palms",
-   "shadeChance": 0.5,
-   "spread": [
-    30,
-    60
+   "trees": {
+    "walnut": "mango",
+    "fruit": "fresh",
+    "birch": "green"
+   }
+  },
+  {
+   "type": "meadows",
+   "on": "toya",
+   "patches": [
+    [
+     600,
+     4,
+     34,
+     2.5,
+     "green",
+     null,
+     0
+    ],
+    [
+     930,
+     4,
+     30,
+     2,
+     "green",
+     null,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "toya",
+   "x": 840,
+   "n": 6,
+   "spread": 90,
+   "scale": 1.7,
+   "species": "palms",
+   "sink": [
+    3,
+    9
    ],
-   "gap": 7,
-   "haze": 0.22,
-   "sink": 0
+   "seed": 4
+  },
+  {
+   "type": "clump",
+   "on": "toya",
+   "x": 620,
+   "n": 4,
+   "spread": 50,
+   "scale": 1.7,
+   "species": "palms",
+   "sink": [
+    4,
+    10
+   ],
+   "seed": 8
+  },
+  {
+   "type": "clump",
+   "on": "toya",
+   "x": 980,
+   "n": 3,
+   "spread": 30,
+   "scale": 1.7,
+   "species": "palms",
+   "sink": [
+    2,
+    6
+   ],
+   "seed": 2
   },
   {
    "type": "headlamps",

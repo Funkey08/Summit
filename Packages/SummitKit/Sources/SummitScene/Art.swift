@@ -97,6 +97,23 @@ extension BuildContext {
     /// bare. Subtropical highland winters (no `winterGround`) keep their leaves.
     var bareWinter: Bool { season == .winter && composition?["winterGround"]?.string != nil }
 
+    /// Leaf keys of trees that keep their leaves in winter (conifers, palms, evergreen broadleaves).
+    static let evergreenLeaves: Set<String> = ["conifer", "coniferWinter", "pine", "cedar", "palm", "mango", "olive", "scrub",
+                                               "shrub", "acacia", "restio", "rainforest", "kochia"]
+
+    /// True when a tree with this leaf stands bare now (`evergreen` forces leaves on).
+    func bareTree(_ leaf: String, evergreen: Bool = false) -> Bool {
+        bareWinter && !evergreen && !Self.evergreenLeaves.contains(leaf)
+    }
+
+    /// Leaf keys: a key, a list of keys, or a seasonal object of either.
+    func leafList(_ v: JSONValue?, _ fallback: String) -> [String] {
+        let s = seasonalValue(v)
+        if let list = s?.array?.compactMap(\.string), !list.isEmpty { return list }
+        if let k = s?.string { return [k] }
+        return [fallback]
+    }
+
     /// True when the ground lies under snow this season (the composition's `winterGround: snow`).
     var snowCovered: Bool { season == .winter && composition?["winterGround"]?.string == "snow" }
 
@@ -183,6 +200,25 @@ extension BuildContext {
         if side.count > 2 { o.add(side, ArtInk("leaf.\(leaf).2", shift: shift), alpha: bare ? 0.5 : 1) }
     }
 
+    /// A conical conifer (fir, Cryptomeria, pine at a distance): three or four stacked tiers, the shade half a
+    /// step darker; it keeps its needles in winter.
+    func coniferTree(_ o: inout ArtPiece, _ x: Double, _ y: Double, _ h: Double, leaf: String, _ r: inout SceneRNG) {
+        let w = h * r.range(0.32, 0.42)
+        o.rect(x - 0.45, y - h * 0.12, 0.9, h * 0.12, ArtInk("M.trunk.0"))
+        let tiers = h < 10 ? 2 : 3 + r.int(2)
+        let shift = r.range(-0.05, 0.04)
+        for k in 0..<tiers {
+            let t0 = Double(k) / Double(tiers)
+            let base = y - h * 0.1 - t0 * h * 0.62
+            let half = w / 2 * (1 - t0 * 0.62) * r.range(0.9, 1.08)
+            let top = base - h * (0.5 - t0 * 0.12)
+            let tri = [CGPoint(x: x - half, y: base), CGPoint(x: x + r.range(-0.4, 0.4), y: top), CGPoint(x: x + half, y: base)]
+            o.add(tri, ArtInk("leaf.\(leaf).0", shift: shift))
+            let sh = lightFromLeft ? [tri[1], tri[2], CGPoint(x: x + half * 0.1, y: base)] : [tri[0], tri[1], CGPoint(x: x - half * 0.1, y: base)]
+            o.add(sh, ArtInk("leaf.\(leaf).2", shift: shift))
+        }
+    }
+
     /// A low cushion of sage, thyme or heather: a flat blob with its shade side.
     func cushion(_ o: inout ArtPiece, _ x: Double, _ y: Double, _ s: Double, leaf: String, _ r: inout SceneRNG) {
         var blob: [CGPoint] = []
@@ -226,7 +262,17 @@ extension BuildContext {
         }
         guard !crowns.isEmpty else { return }
         crowns.sort { $0.1 < $1.1 }
-        let blobs = crowns.map { Self.blob($0.0, $0.1 - $0.2 * 0.5, $0.2 * 0.62, $0.2 * 0.55, n: 9, jag: 0.12, &r) }
+        // `"kind": "conifer"`: a plantation or a fir wood, each crown a narrow spire instead of a round lobe
+        let spires = e.str("kind") == "conifer"
+        let blobs = crowns.map { c -> [CGPoint] in
+            if spires {
+                let w = c.2 * r.range(0.36, 0.48), hgt = c.2 * r.range(1.3, 1.7), x = c.0, y = c.1 + c.2 * 0.3
+                return [CGPoint(x: x - w, y: y), CGPoint(x: x - w * 0.55, y: y - hgt * 0.45), CGPoint(x: x - w * 0.7, y: y - hgt * 0.42),
+                        CGPoint(x: x + r.range(-0.3, 0.3), y: y - hgt), CGPoint(x: x + w * 0.7, y: y - hgt * 0.42),
+                        CGPoint(x: x + w * 0.55, y: y - hgt * 0.45), CGPoint(x: x + w, y: y)]
+            }
+            return Self.blob(c.0, c.1 - c.2 * 0.5, c.2 * 0.62, c.2 * 0.55, n: 9, jag: 0.12, &r)
+        }
         let dx = lightFromLeft ? 1.8 : -1.8
         let body = blobs.map { $0.map { CGPoint(x: Double($0.x) + dx, y: Double($0.y) + 1.6) } }
         let foot = zip(blobs, crowns).map { b, c in b.map { CGPoint(x: Double($0.x) + dx * 0.3, y: Double($0.y) + c.2 * 0.55) } }
@@ -336,9 +382,8 @@ extension BuildContext {
         let kind = e.str("kind") ?? "round"
         let (h0, h1) = e.pair("h") ?? (12, 20)
         let (sx, sy) = e.pair("spread") ?? (10, 3)
-        var leaves: [String] = e["leaf"]?.array?.compactMap(\.string) ?? []
-        if leaves.isEmpty { leaves = [artLeaf(e["leaf"], kind == "cushion" ? "olive" : "deep")] }
-        let bare = bareWinter && kind != "cushion" && kind != "poplar"
+        let leaves = leafList(e["leaf"], kind == "cushion" ? "olive" : "deep")
+        let evergreen = e.bool("evergreen") ?? false
         for A in e.points("at") where A.count >= 3 {
             var o = ArtPiece()
             var pts: [(Double, Double)] = []
@@ -349,12 +394,15 @@ extension BuildContext {
             pts.sort { $0.1 < $1.1 }
             for (x, y) in pts {
                 let h = r.range(h0, h1)
-                let leaf = r.pick(leaves)
+                let leaf0 = r.pick(leaves)
+                let bare = kind != "cushion" && kind != "conifer" && bareTree(leaf0, evergreen: evergreen)
+                let leaf = bare ? "winterBare" : leaf0
                 switch kind {
-                case "birch": birchTree(&o, x, y, h, leaf: bare ? "winterBare" : leaf, bare: bare, &r)
-                case "poplar": poplarTree(&o, x, y, h, leaf: bareWinter ? "winterBare" : leaf, bare: bareWinter, &r)
+                case "birch": birchTree(&o, x, y, h, leaf: leaf, bare: bare, &r)
+                case "poplar": poplarTree(&o, x, y, h, leaf: leaf, bare: bare, &r)
+                case "conifer": coniferTree(&o, x, y, h, leaf: leaf0, &r)
                 case "cushion": cushion(&o, x, y, h, leaf: leaf, &r)
-                default: roundTree(&o, x, y, h, leaf: bare ? "winterBare" : leaf, bare: bare, &r)
+                default: roundTree(&o, x, y, h, leaf: leaf, bare: bare, &r)
                 }
             }
             let yb = pts.map(\.1).max() ?? g.y(A[0])

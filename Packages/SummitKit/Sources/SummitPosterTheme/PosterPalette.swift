@@ -334,6 +334,9 @@ public final class PosterPalette {
         "white": ["#efe9dc", "#faf6ec", "#c9c0ae"], "cream": ["#ece2cf", "#f6eee0", "#c9bca3"], "peach": ["#e9c9a6", "#f4d7b6", "#c4a688"],
         "mint": ["#cfdcd2", "#dfe9e0", "#a9b9ae"], "ochre": ["#e8d6a8", "#f3e3b8", "#c4b086"], "wood": ["#8a6248", "#a2765a", "#664632"],
         "stone": ["#b3ab9d", "#c9c2b4", "#8c8478"], "concrete": ["#cfccc3", "#dedbd2", "#a8a59c"],
+        // painted metal cladding (polar stations, sheds)
+        "blue": ["#5f7f9e", "#7393b0", "#48637e"], "green": ["#6f8a6a", "#839e7c", "#566e52"], "red": ["#a65a48", "#ba6e5a", "#824436"],
+        "brown": ["#8a6a52", "#9e7e64", "#6c5240"],
     ]
     static let roofs: [String: [String]] = [
         "rust": ["#a4674a", "#bb7c58", "#7e4e3a"], "tin": ["#a9a39a", "#c4beb3", "#8a847b"], "teal": ["#4d8580", "#5f9a94", "#3a6a66"],

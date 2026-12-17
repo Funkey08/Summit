@@ -514,6 +514,97 @@
    ]
   },
   {
+   "type": "meadows",
+   "on": "hill1",
+   "patches": [
+    [
+     300,
+     60,
+     110,
+     16,
+     "hay",
+     null,
+     0.02
+    ],
+    [
+     720,
+     34,
+     80,
+     11,
+     "pasture",
+     null,
+     0.2
+    ],
+    [
+     520,
+     70,
+     70,
+     12,
+     "hay",
+     0.2,
+     0.15
+    ],
+    [
+     140,
+     110,
+     80,
+     13,
+     "pasture",
+     null,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "wood",
+   "on": "hill1",
+   "lobes": [
+    [
+     640,
+     48,
+     70,
+     20
+    ]
+   ],
+   "crown": 13,
+   "density": 7.5,
+   "fringe": 0.3,
+   "leaf": {
+    "spring": "fresh",
+    "summer": "deep",
+    "autumn": "olive",
+    "winter": "leafDark"
+   }
+  },
+  {
+   "type": "wood",
+   "on": "hill1",
+   "lobes": [
+    [
+     250,
+     34,
+     150,
+     30,
+     0.01
+    ],
+    [
+     400,
+     44,
+     60,
+     20
+    ]
+   ],
+   "crown": 14,
+   "density": 7.5,
+   "fringe": 0.3,
+   "leaf": {
+    "spring": "fresh",
+    "summer": "deep",
+    "autumn": "olive",
+    "winter": "leafDark"
+   }
+  },
+  {
    "type": "bank",
    "name": "hill2",
    "stage": "mid",
@@ -566,6 +657,90 @@
    ]
   },
   {
+   "type": "meadows",
+   "on": "hill2",
+   "patches": [
+    [
+     1250,
+     22,
+     90,
+     9,
+     "hay",
+     null,
+     0
+    ],
+    [
+     1540,
+     40,
+     70,
+     10,
+     "pasture",
+     null,
+     0.02
+    ],
+    [
+     900,
+     20,
+     60,
+     7,
+     "hay",
+     0.22,
+     0.05
+    ]
+   ]
+  },
+  {
+   "type": "wood",
+   "on": "hill2",
+   "lobes": [
+    [
+     1440,
+     36,
+     130,
+     24,
+     0.01
+    ],
+    [
+     1330,
+     48,
+     50,
+     16,
+     0.02
+    ]
+   ],
+   "crown": 13,
+   "density": 7.5,
+   "fringe": 0.3,
+   "leaf": {
+    "spring": "fresh",
+    "summer": "deep",
+    "autumn": "olive",
+    "winter": "leafDark"
+   }
+  },
+  {
+   "type": "wood",
+   "on": "hill2",
+   "lobes": [
+    [
+     1120,
+     16,
+     40,
+     11,
+     -0.01
+    ]
+   ],
+   "crown": 11,
+   "density": 7.5,
+   "fringe": 0.3,
+   "leaf": {
+    "spring": "fresh",
+    "summer": "deep",
+    "autumn": "olive",
+    "winter": "leafDark"
+   }
+  },
+  {
    "type": "bank",
    "name": "clearing",
    "stage": "mid",
@@ -616,6 +791,208 @@
      720
     ]
    ]
+  },
+  {
+   "type": "town",
+   "layout": "slope",
+   "on": "clearing",
+   "size": 0.7903,
+   "haze": 0.07,
+   "seed": 17,
+   "contour": {
+    "axis": 1040,
+    "bow": [
+     [
+      640,
+      0.00032
+     ],
+     [
+      672,
+      0.00012
+     ]
+    ]
+   },
+   "fields": {
+    "from": 640,
+    "to": 662,
+    "x": [
+     780,
+     1000
+    ],
+    "step": [
+     5,
+     8
+    ]
+   },
+   "lanes": [
+    [
+     667,
+     830,
+     1300
+    ],
+    [
+     658,
+     870,
+     1270
+    ],
+    [
+     649,
+     930,
+     1230
+    ],
+    [
+     641,
+     1000,
+     1170
+    ]
+   ],
+   "road": [
+    [
+     790,
+     673
+    ],
+    [
+     900,
+     671.5
+    ],
+    [
+     1020,
+     670.5
+    ],
+    [
+     1140,
+     671
+    ],
+    [
+     1260,
+     672
+    ],
+    [
+     1360,
+     674
+    ]
+   ],
+   "roadHouses": [
+    840,
+    1300
+   ],
+   "cores": [
+    [
+     1150,
+     658,
+     130,
+     14,
+     1
+    ],
+    [
+     900,
+     664,
+     70,
+     8,
+     0.6
+    ]
+   ],
+   "farmsteads": {
+    "n": 6,
+    "x": [
+     820,
+     1300
+    ],
+    "c": [
+     642,
+     660
+    ]
+   },
+   "walls": [
+    [
+     "wall.wood.0",
+     2.4
+    ],
+    [
+     "wall.wood.1",
+     1.2
+    ],
+    [
+     "wall.cream.0",
+     1.6
+    ],
+    [
+     "wall.white.0",
+     1.2
+    ],
+    [
+     "wall.mint.0",
+     0.4
+    ]
+   ],
+   "roofSets": [
+    [
+     [
+      "roof.red.0",
+      2
+     ],
+     [
+      "roof.tin.0",
+      1.5
+     ]
+    ],
+    [
+     [
+      "roof.green.0",
+      2
+     ],
+     [
+      "roof.tin.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.dark.0",
+      2
+     ],
+     [
+      "roof.rust.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.tin.0",
+      2
+     ],
+     [
+      "roof.red.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.rust.0",
+      2
+     ],
+     [
+      "roof.dark.0",
+      1
+     ]
+    ]
+   ],
+   "trees": {
+    "walnut": {
+     "spring": "fresh",
+     "summer": "deep",
+     "autumn": "olive",
+     "winter": "leafDark"
+    },
+    "fruit": {
+     "autumn": "dry",
+     "default": "green"
+    },
+    "birch": {
+     "autumn": "aspenGold",
+     "default": "fresh"
+    }
+   }
   },
   {
    "type": "clump",
@@ -742,42 +1119,6 @@
      690
     ]
    ]
-  },
-  {
-   "type": "village",
-   "on": "marina",
-   "houses": "chalets",
-   "at": [
-    [
-     930,
-     3
-    ],
-    [
-     1120,
-     3
-    ],
-    [
-     1240,
-     2
-    ]
-   ],
-   "scale": 5.2,
-   "sink": 0.5,
-   "spread": [
-    34,
-    60
-   ],
-   "gap": 40,
-   "roofs": {
-    "roof.dark": 0.35,
-    "roof.red": 0.3,
-    "roof.green": 0.2
-   },
-   "walls": [
-    "wall.wood",
-    "wall.cream"
-   ],
-   "wallChance": 0.5
   },
   {
    "type": "boats",
@@ -937,7 +1278,7 @@
    "type": "landmark",
    "on": "beach",
    "asset": "tree/araucaria-a",
-   "x": 1010,
+   "x": 770,
    "scale": 7.2,
    "sink": 6
   },
@@ -945,7 +1286,7 @@
    "type": "landmark",
    "on": "beach",
    "asset": "tree/araucaria-b",
-   "x": 1085,
+   "x": 850,
    "scale": 6.0,
    "sink": 3
   },

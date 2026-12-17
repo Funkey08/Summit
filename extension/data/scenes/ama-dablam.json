@@ -3420,6 +3420,344 @@
    ]
   },
   {
+   "type": "town",
+   "layout": "slope",
+   "on": "meadow",
+   "size": 2.0,
+   "haze": 0.03,
+   "seed": 4,
+   "contour": {
+    "axis": 790,
+    "bow": [
+     [
+      826,
+      4e-05
+     ],
+     [
+      860,
+      2e-05
+     ]
+    ]
+   },
+   "fields": {
+    "from": 838,
+    "to": 866,
+    "x": [
+     560,
+     800
+    ],
+    "step": [
+     7,
+     11
+    ],
+    "tones": [
+     [
+      "ground",
+      2,
+      0,
+      "mat.soil",
+      0.35
+     ],
+     [
+      "ground",
+      1.4,
+      0,
+      "mat.farm",
+      0.3
+     ],
+     [
+      "ground",
+      1,
+      -0.04
+     ]
+    ]
+   },
+   "lanes": [
+    [
+     840,
+     610,
+     800
+    ],
+    [
+     856,
+     680,
+     770
+    ],
+    [
+     822,
+     1098,
+     1180
+    ],
+    [
+     834,
+     1110,
+     1150
+    ]
+   ],
+   "road": [
+    [
+     600,
+     890
+    ],
+    [
+     660,
+     872
+    ],
+    [
+     640,
+     862
+    ],
+    [
+     700,
+     852
+    ],
+    [
+     800,
+     848
+    ],
+    [
+     870,
+     842
+    ],
+    [
+     930,
+     838
+    ],
+    [
+     1000,
+     833
+    ]
+   ],
+   "roadHouses": [
+    1000,
+    1005
+   ],
+   "cores": [
+    [
+     715,
+     846,
+     100,
+     16,
+     1.0
+    ],
+    [
+     1140,
+     826,
+     44,
+     8,
+     0.75
+    ]
+   ],
+   "farmsteads": {
+    "n": 4,
+    "x": [
+     560,
+     960
+    ],
+    "c": [
+     838,
+     852
+    ]
+   },
+   "walls": [
+    [
+     "wall.stone.1",
+     2.6
+    ],
+    [
+     "wall.white.0",
+     1.6
+    ],
+    [
+     "wall.stone.0",
+     1.4
+    ],
+    [
+     "wall.cream.0",
+     0.6
+    ]
+   ],
+   "roofSets": [
+    [
+     [
+      "roof.green.0",
+      3
+     ],
+     [
+      "roof.blue.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.blue.0",
+      3
+     ],
+     [
+      "roof.green.0",
+      1
+     ]
+    ],
+    [
+     [
+      "roof.red.0",
+      2
+     ],
+     [
+      "roof.green.0",
+      1
+     ]
+    ]
+   ],
+   "winterRoofs": [
+    [
+     "snow",
+     5
+    ],
+    [
+     "roof.green.0",
+     0.5
+    ],
+    [
+     "roof.blue.0",
+     0.4
+    ]
+   ],
+   "trees": {
+    "walnut": "conifer",
+    "fruit": "deep",
+    "birch": "pine",
+    "evergreen": true
+   },
+   "lights": 0.18
+  },
+  {
+   "type": "meadows",
+   "on": "meadow",
+   "patches": [
+    [
+     150,
+     22,
+     120,
+     7,
+     "hay",
+     null,
+     0
+    ],
+    [
+     430,
+     34,
+     90,
+     6,
+     "rough",
+     null,
+     0
+    ],
+    [
+     330,
+     52,
+     140,
+     8,
+     "pasture",
+     null,
+     0
+    ],
+    [
+     880,
+     40,
+     70,
+     5,
+     "hay",
+     null,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "grove",
+   "kind": "birch",
+   "on": "meadow",
+   "at": [
+    [
+     455,
+     8,
+     4
+    ]
+   ],
+   "h": [
+    34,
+    52
+   ],
+   "spread": [
+    22,
+    4
+   ],
+   "leaf": [
+    "aspenGold"
+   ],
+   "seasons": [
+    "autumn"
+   ]
+  },
+  {
+   "type": "grove",
+   "kind": "birch",
+   "on": "meadow",
+   "at": [
+    [
+     455,
+     8,
+     4
+    ]
+   ],
+   "h": [
+    34,
+    52
+   ],
+   "spread": [
+    22,
+    4
+   ],
+   "leaf": [
+    "fresh"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "winter"
+   ]
+  },
+  {
+   "type": "grove",
+   "kind": "round",
+   "on": "meadow",
+   "at": [
+    [
+     250,
+     6,
+     3
+    ],
+    [
+     580,
+     10,
+     2
+    ]
+   ],
+   "h": [
+    26,
+    40
+   ],
+   "spread": [
+    18,
+    3
+   ],
+   "leaf": [
+    "deep",
+    "conifer"
+   ],
+   "evergreen": true
+  },
+  {
    "type": "landmark",
    "asset": "structure/tengboche-gompa-a",
    "on": "meadow",
@@ -3434,42 +3772,6 @@
    "x": 975,
    "h": 44,
    "sink": 12
-  },
-  {
-   "type": "village",
-   "on": "meadow",
-   "houses": "lodge",
-   "at": [
-    [
-     1300,
-     3
-    ],
-    [
-     640,
-     2
-    ],
-    [
-     1215,
-     1
-    ]
-   ],
-   "scale": 3.9,
-   "spread": [
-    50,
-    30
-   ],
-   "gap": 26,
-   "sink": 4,
-   "roofs": {
-    "roof.green": 0.4,
-    "roof.blue": 0.35,
-    "roof.red": 0.15
-   },
-   "walls": [
-    "wall.stone",
-    "wall.white"
-   ],
-   "wallChance": 0.4
   },
   {
    "type": "clump",
