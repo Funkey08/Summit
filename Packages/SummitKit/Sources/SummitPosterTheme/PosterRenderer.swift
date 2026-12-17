@@ -13,6 +13,7 @@ public final class PosterRenderer {
     /// Draw the trail, camps, summit flag and hiker.
     public var showsTrail: Bool
     private var baseCache: [String: CGPath] = [:]
+    private var artCache: [ArtInk: RGB] = [:]
     /// Extra darkening of the nearest grounds while the fore layer draws (night value separation).
     var foreShade = 0.0
 
@@ -443,6 +444,8 @@ public final class PosterRenderer {
             drawTower(cg, tb, filter: f)
         case .skyline(let layer):
             drawSkyline(cg, layer, filter: f)
+        case .art(let group):
+            drawArt(cg, group, filter: f)
         case .fence(let fe):
             let c = f(palette.material("fence"))
             cg.setFillColor(c.cgColor)
@@ -460,6 +463,87 @@ public final class PosterRenderer {
             cg.beginPath()
             cg.addLines(between: pts)
             cg.strokePath()
+        }
+    }
+
+    /// The colour a ground has at this hour (bank, plain, foreground crest), as drawItem paints it.
+    func groundColor(_ g: GroundShape) -> RGB {
+        var c = g.ink.map { inkColor($0) } ?? palette.material(g.material, haze: g.haze)
+        if let (k, a) = g.inkMix { c = c.mix(inkColor(k), a) }
+        if g.ink != nil && g.haze > 0 { c = c.mix(palette.ink("haze"), g.haze * (1 - 0.15 * palette.night)) }
+        if g.shade > 0 { c = c.darken(g.shade) }
+        if let w = g.winter { c = winterize(c, w) }
+        return c
+    }
+
+    /// One art ink at this hour (see ``ArtInk``).
+    func artColor(_ ink: ArtInk) -> RGB {
+        if let c = artCache[ink] { return c }
+        var c = artKey(ink.key)
+        if let m = ink.mix, ink.amount > 0 { c = c.mixLab(artKey(m), ink.amount) }
+        if ink.shift > 0 { c = c.lighten(ink.shift) } else if ink.shift < 0 { c = c.darken(-ink.shift) }
+        artCache[ink] = c
+        return c
+    }
+
+    func artKey(_ key: String) -> RGB {
+        if key.hasPrefix("surface:"), let si = Int(key.dropFirst(8)) {
+            for item in scene.mid + scene.fore {
+                if case .ground(let g) = item.kind, g.surface == si { return groundColor(g) }
+            }
+            return palette.ink("ground1")
+        }
+        if key.hasPrefix("ridge:"), let i = Int(key.dropFirst(6)), i >= 0, i < scene.ridges.count {
+            let r = scene.ridges[i]
+            let b = ridgeColors(r).base
+            return r.winter.map { winterize(b, $0) } ?? b
+        }
+        let parts = key.split(separator: ".").map(String.init)
+        if parts.count == 3, ["wall", "roof"].contains(parts[0]), let k = Int(parts[2]) {
+            return palette.tones(material: parts[0], tint: parts[0] + "." + parts[1])[max(0, min(2, k))]
+        }
+        if key == "snow" { return palette.ink("snow0") }
+        return inkColor(key)
+    }
+
+    /// Flat block-art shapes (woods, meadows, a town grown into the land): each shape one crisp fill,
+    /// clipped to the group's ground and, for a wood's body, to its crowns; windows glow at night.
+    func drawArt(_ cg: CGContext, _ group: ArtGroup, filter f: (RGB) -> RGB) {
+        let hazeCol = palette.ink("haze")
+        let haze = group.haze * (1 - 0.15 * palette.night)
+        cg.saveGState()
+        if let clip = group.clip, clip.count > 2 {
+            cg.addPath(polyPath([clip]))
+            cg.clip()
+        }
+        for s in group.shapes {
+            var c = artColor(s.ink)
+            if haze > 0 { c = c.mix(hazeCol, haze) }
+            if foreShade > 0 { c = c.darken(foreShade) }
+            if let k = s.clipTo, k >= 0, k < group.shapes.count {
+                cg.saveGState()
+                cg.addPath(polyPath(group.shapes[k].polygons))
+                cg.clip()
+                cg.addPath(polyPath(s.polygons))
+                cg.setFillColor(f(c).alpha(s.alpha).cgColor)
+                cg.fillPath()
+                cg.restoreGState()
+            } else {
+                cg.addPath(polyPath(s.polygons))
+                cg.setFillColor(f(c).alpha(s.alpha).cgColor)
+                cg.fillPath()
+            }
+        }
+        cg.restoreGState()
+        let night = palette.night
+        if night > 0.35, !group.windows.isEmpty {
+            let lamp = palette.ink("lamp")
+            let k = min(1, (night - 0.35) / 0.4)
+            for (i, w) in group.windows.enumerated() {
+                let c = i % 5 == 1 ? lamp.mix(RGB(255, 190, 120), 0.35) : (i % 7 == 3 ? lamp.mix(RGB(232, 238, 255), 0.4) : lamp)
+                cg.setFillColor(f(c.mix(hazeCol, group.haze * 0.5)).alpha((0.6 + 0.35 * Double((i * 37) % 10) / 10) * k).cgColor)
+                cg.fill(w)
+            }
         }
     }
 

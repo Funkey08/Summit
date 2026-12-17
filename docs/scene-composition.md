@@ -316,10 +316,93 @@ Landmarks: `city/highrise-b` (Bank of China Tower), `city/ifc-a` (Two IFC),
 **Scale towers by real distance and keep the mountain dominant**: the hero's slope must stay
 readable above the city; scale landmark heights down (Hong Kong uses 55-65 % of true).
 
-**Villages and towns as part of the view.** The same silhouettes draw a village or a town that
-belongs to the scene (Kazbek's Gergeti, Doğubayazıt under Ararat, Metepec under Nevado de Toluca).
-Prefer this to `village` for any settlement seen from a distance: `village` places one detailed
-house icon per house (door, windows, outline, no haze), which reads as pasted on. A layer with
+**Villages and towns grown into the land (`town`).** A settlement seen from a distance is one place grown
+into its ground, never a set of buildings: prefer `town` to `village` (one detailed house icon per house reads
+as pasted on) and to a grounded `skyline` (rows of houses read as copied and pasted along a line). The town is
+flat block art in theme inks: lanes and fields are laid first, houses gather in 2-D clusters along the lanes
+(a dense core, fraying edges, single farmsteads), neighbours share roof colours, and yards, walls, orchards
+and big trees fill the gaps and half hide the houses. References: `kazbek.json` (Gergeti, `slope`),
+`ararat.json` (Doğubayazıt, `grid`), `nevado-de-toluca.json` (Metepec, `grid` with a near edge and a plaza).
+
+Lengths of the art (house widths, jitters, tree sizes) are the concept board's view units times `size`
+(`1.0976` = 1/0.911 turns 1280 x 820 view units into frame units); positions are frame coordinates.
+
+`"layout": "slope"`, a mountain village on a hillside bank (`on`):
+```json
+{ "type": "town", "layout": "slope", "on": "hill", "size": 1.0976, "haze": 0.06, "seed": 7,
+  "contour": { "axis": 689, "bow": [[757, 0.000355], [878, 0.000082]] },
+  "fields": { "from": 702, "to": 807, "x": [569, 1161] },
+  "lanes": [[832, 711, 1046], [858, 569, 997], [807, 821, 1068]],
+  "road": [[514, 891], [624, 869], [722, 855]], "roadHouses": [536, 909],
+  "cores": [[838, 834, 132, 44]], "farmsteads": { "n": 12, "x": [580, 1106], "c": [768, 867] },
+  "walls": [["wall.stone.1", 2.4], ["wall.cream.0", 2]], "roofSets": [[["roof.tin.0", 3], ["roof.rust.0", 1]], [["roof.red.0", 2]]],
+  "winterRoofs": [["snow", 5], ["roof.rust.0", 0.6]],
+  "trees": { "walnut": { "autumn": "olive", "default": "deep" }, "fruit": "green", "birch": "green" } }
+```
+- `contour`: the hill's contours, `y = c - bow(c) * (x - axis)^2` (lowest under the axis, rising toward the
+  flanks); `bow` is interpolated over `c`. Field strips, lanes (`[c, xFrom, xTo]`) and farmsteads (`c` range)
+  follow these contours, so the village wraps round its hill.
+- `fields`: hay strips between contours from `from` to `to` across `x`, fraying toward the ends, with
+  hedgerows and a few hedge trees; `tones` overrides their inks (`["ground", w, shift, mixKey, amount]`).
+- `road`: a winding road (points), with houses along `roadHouses` [x0, x1]. `cores`: `[x, y, rx, ry, weight]`
+  where clusters are biggest.
+- `walls`, `roofSets` (one set per cluster: neighbours share a roof), `winterRoofs` (when the ground is
+  under snow): weighted `[ink, weight, shift]` lists. `trees`: leaf keys (seasonal allowed).
+
+`"layout": "grid"`, a town on a plain in perspective (`on` a bank or plain under it):
+```json
+{ "type": "town", "layout": "grid", "on": "irrigated", "size": 1.0976, "seed": 11,
+  "horizon": 649.8, "vanish": 757.3, "unit": 228.3, "column": 150, "rows": [671.7, 679.4, 688.1, ...],
+  "fieldsTo": 768.3, "bottom": 911, "x": [-40, 1640], "edge": [[x, y], ...], "nearEdge": [[x, y], ...],
+  "streets": [-9, -6, -4, -2.4, -1, 0.3, 1.6, 3, 4.6, 6.5, 9], "windbreaks": [[-6.5, 671.7, 757.3]],
+  "avenue": [0.3, 702.4, 867, 14], "minarets": [[496, 781, 92]], "plazas": [[700, 722, 46, 15]],
+  "floors": [1, 2, 2, 3], "flat": 0.68, "heaters": 0.55, "tank": "roof.dark.0", "tall": "poplar",
+  "walls": [...], "flatRoofs": [...], "pitchedRoofs": [...], "fields": [...], "ground": "mat.dry",
+  "trees": { "poplar": ["deep", "green"], "garden": ["green", "deep"] } }
+```
+- Depth: `f(y) = (y - horizon) / unit` scales everything at y (match it to the plain's own scale); streets
+  and field columns (`column` wide at f = 1, numbered k) run to the vanishing point x `vanish`.
+- `rows`: the depth rows of lots (gaps growing toward the viewer). `edge`: the town's far edge (make it
+  irregular, with fields reaching in); `nearEdge`: where fields begin again toward the viewer (keep a town in
+  the middle distance: flat-toned blocks near the viewer read as Lego). `fieldsTo`: field plots in perspective
+  outside the town up to this y.
+- Lots are blocks (flat concrete roofs with tanks and solar heaters, `flat` share; else tin hip roofs), garden
+  lots (fruit trees, a stand of tall trees, perhaps a house at the back), trees over the roofs; outlying
+  farmsteads (`outlying`), windbreaks `[k, yFrom, yTo]` and a double `avenue` `[k, yFrom, yTo, offset]` of tall
+  trees, `minarets` `[x, y, h]`, open `plazas` `[x, y, rx, ry]` in front of a landmark church. `tall`:
+  `poplar` (Lombardy poplars) or `round` (ash, eucalyptus).
+
+### Greens: balancing the other hills
+
+When a village hill is detailed, the slopes around it need the same kind of life, or the village reads as
+the only lived-in place. Draw it as flat shapes in the scene's greens; never texture the mountain itself.
+Each element lies `on` a bank, a plain (`[x, t]` positions), a foreground crest, or a ridge layer:
+`"ridge:near"`, `"ridge:<index>"` (clipped to the part of the layer no nearer ridge hides, drawn before every
+bank in front of it).
+
+- **`wood`**: many packed, overlapping crowns filling two or three lobes that lie along the slope, dense
+  inside and fraying into single trees at the edge; one flat body, a lit rim on the sunny side, a darker foot.
+  `lobes: [[x, dy, rx, ry, tilt?], ...]` (dy below the ground line; tilt defaults to the slope),
+  `crown` (frame units), `leaf` (seasonal: `{"autumn": "dry", "winter": "winterBare", "default": "deep"}`),
+  `density` (4.2), `fringe` (0.7). One big wood, one middle, one small: never a row of equal woods.
+- **`meadows`**: irregular, round-ended patches lying along the slope. `patches: [[x, dy, rx, ry, kind,
+  amount?, tilt?], ...]`, kind `hay` (warm, light), `pasture` (cool), `rough` (deep), `dry`, `green`
+  (irrigated) or an ink key; each is the ground's own colour moved toward that tone, so it keeps its place at
+  every hour. Left out under winter snow (`"winter": true` keeps them). Keep patches flat on a plain
+  (ry a third of the plain's depth step), or they read as ponds.
+- **`scrub`**: a belt of shrubs just under a crest, its top a run of small crowns (`from`, `to`, `top`,
+  `bottom`, `crown`, `leaf`).
+- **`grove`**: small groups of hand-cut trees, `at: [[x, dy, n], ...]`, `kind` `round` / `birch` / `poplar` /
+  `cushion` (sage, thyme), `h: [min, max]`, `spread: [sx, sy]`, `leaf` (a key or a list). Broadleaf trees
+  stand bare in winter only where the composition has a `winterGround` (a temperate winter).
+
+Failures to avoid: one big polygon per wood reads as a leaf; a single strip down the fall line reads as a
+caterpillar; too few crowns for the area reads as dots; lens patches with pointed ends read as stripes;
+hazed far woods read as speckle; a wood on a far slope that runs behind a nearer bank gets cut off by it
+(put it `on` the nearer ground instead).
+
+**Grounded skylines.** A `skyline` layer can also stand its buildings on a bank or plain (a city district
+on a slope; for villages and towns use `town`, above). A layer with
 `on` stands each house on that bank or plain instead of the flat base line:
 ```json
 { "type": "skyline", "name": "gergeti-houses", "on": "gergeti", "lights": 0.12,

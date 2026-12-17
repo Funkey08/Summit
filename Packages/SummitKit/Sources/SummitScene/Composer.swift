@@ -20,6 +20,8 @@ struct Plain {
     var near: Double
     var surface: Int
     var stage: BuildContext.Stage
+    /// Depth of its ground item (things grown into it draw right after it).
+    var depth: Double = 0
 
     func y(_ t: Double, _ x: Double) -> Double {
         y0 + (y1 - y0) * pow(max(0, t), power) + wobble * sin(x / 210 + t * 4) * (1 - t * 0.6)
@@ -35,6 +37,8 @@ struct Bank {
     var stage: BuildContext.Stage
     /// Default frame units per metre of things on it.
     var scale: Double
+    /// Depth of its ground item (things grown into it draw right after it).
+    var depth: Double = 0
     func y(_ x: Double) -> Double { Geo.yAt(line, x) }
 }
 
@@ -89,6 +93,11 @@ extension BuildContext {
             case "skyline": skylineElement(e, &r)
             case "landmark": landmarkElement(e, &r)
             case "boats": boatsElement(e, &r)
+            case "wood": woodElement(e, &r)
+            case "meadows": meadowsElement(e, &r)
+            case "scrub": scrubElement(e, &r)
+            case "grove": groveElement(e, &r)
+            case "town": townElement(e, &r)
             case "kites": kitesFeature(e.fields, &r)
             case "headlamps": headlampsFeature(LandscapeFeature(json: .object(e.fields))!)
             case "grass": grassFeature(LandscapeFeature(json: .object(e.fields))!, &r)
@@ -296,8 +305,9 @@ extension BuildContext {
         if let mx = e["mix"]?.array, mx.count >= 2, let k = mx[0].string, let a = mx[1].number { g.inkMix = (k, a) }
         g.winter = winterGround(e.fields, ink: g.ink, material: g.ink == nil ? g.material : nil)
         g.rim = true
-        append(DepthItem(depth: minTop - 1 + (e.num("depth") ?? 0), kind: .ground(g)), stage)
-        banks[name] = Bank(name: name, line: line, surface: si, stage: stage, scale: e.num("scale") ?? 12)
+        let depth = minTop - 1 + (e.num("depth") ?? 0)
+        append(DepthItem(depth: depth, kind: .ground(g)), stage)
+        banks[name] = Bank(name: name, line: line, surface: si, stage: stage, scale: e.num("scale") ?? 12, depth: depth)
     }
 
     /// `plain`: flat ground seen in depth from `y0` (far edge) to `y1` (below the frame), with a
@@ -318,7 +328,7 @@ extension BuildContext {
         g.rim = true
         append(DepthItem(depth: y0 - 40, kind: .ground(g)), stage)
         plains[name] = Plain(name: name, y0: y0, y1: y1, power: e.num("power") ?? 1.5, wobble: e.num("wobble") ?? 8,
-                             far: far, near: near, surface: si, stage: stage)
+                             far: far, near: near, surface: si, stage: stage, depth: y0 - 40)
     }
 
     /// `farBand`: a soft lumpy silhouette (a far shore of trees, a forest belt) in a hazed leaf colour,
@@ -613,7 +623,7 @@ extension BuildContext {
             append(DepthItem(depth: Self.foregroundDepth + top - 1, kind: .ground(g)), .fore)
             let firstItem = fore.count
             defer { for k in firstItem..<fore.count where fore[k].depth < Self.foregroundDepth { fore[k].depth += Self.foregroundDepth } }
-            banks[name] = Bank(name: name, line: line, surface: si, stage: .fore, scale: e.num("scale") ?? 30)
+            banks[name] = Bank(name: name, line: line, surface: si, stage: .fore, scale: e.num("scale") ?? 30, depth: Self.foregroundDepth + top - 1)
             // the big local things on the crest
             var items = e["items"]?.array ?? []
             if items.isEmpty, let sp = e["species"] { items = [.object(["species": sp, "h": .number(200), "x": .number(40)])] }

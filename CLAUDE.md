@@ -186,6 +186,14 @@ visual work.
   Reference implementation: `ColorBlock` in
   `design/concepts/scenery-v3-blocks.part.js`. Pixel · Lakeside is the
   runner-up, parked in TODO.md.
+- **Towns are grown into the land (user's choice, "Grown into the land").**
+  Villages and towns are drawn with the composition's `town` element (flat
+  block art: fields and lanes first, houses in clusters along them, shared
+  roof colours, orchards and big trees in the gaps), never house icons in a
+  row; the other hills are balanced with `wood`, `meadows`, `scrub` and
+  `grove` in a few greens. The mountains themselves get no texture.
+  Vocabulary: `docs/scene-composition.md`; code: `SummitScene/Town.swift`,
+  `Art.swift`, drawn by `PosterRenderer.drawArt`.
 - **The app is a field notebook (user's choice).** Today's entry holds the
   whole climb: task, circled time, peak, altitude, climb, in-game times, the
   real camps along the way and the trail profile. "Back to the map" turns back

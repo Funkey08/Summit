@@ -239,6 +239,55 @@ public struct DepthItem: Sendable {
         case track([CGPoint])
         /// One depth layer of a distant city skyline (composition `skyline`).
         case skyline(SkylineLayer)
+        /// Flat block-art shapes: a wood, meadow patches, a house or a tree of a town grown into the land.
+        case art(ArtGroup)
+    }
+}
+
+/// Flat block-art shapes drawn by the composition's `wood`, `meadows`, `scrub`, `grove` and `town`
+/// elements: crisp polygons in theme inks (so they follow the hour like everything else), never lines,
+/// blur or noise.
+public struct ArtGroup: Sendable {
+    public var shapes: [ArtShape]
+    /// Haze toward the horizon colour, 0...1.
+    public var haze: Double = 0
+    /// Clip every shape to this region (the ground the art lies on); nil = no clip.
+    public var clip: [CGPoint]? = nil
+    /// Windows lit at night (warm, sparse).
+    public var windows: [CGRect] = []
+}
+
+/// One flat fill: the union of its polygons in one ink.
+public struct ArtShape: Sendable {
+    public var polygons: [[CGPoint]]
+    public var ink: ArtInk
+    /// Clip to the polygons of an earlier shape of the same group (a wood's body inside its crowns).
+    public var clipTo: Int? = nil
+    public var alpha: Double = 1
+
+    public init(_ polygons: [[CGPoint]], _ ink: ArtInk, clipTo: Int? = nil, alpha: Double = 1) {
+        self.polygons = polygons
+        self.ink = ink
+        self.clipTo = clipTo
+        self.alpha = alpha
+    }
+}
+
+/// A colour for art: a theme ink, optionally mixed toward a second one and lightened (`shift` > 0) or
+/// darkened (`shift` < 0). Keys: `leaf.<key>.<0-2>` (base, lit, shade), `wall.<key>.<k>`, `roof.<key>.<k>`,
+/// `mat.<material>`, `M.<material>.<k>`, palette inks (`road`, `field1`, `snow0`), `surface:<i>` (the colour
+/// of the ground with that surface index) and `ridge:<i>` (the lit colour of a ridge layer).
+public struct ArtInk: Sendable, Hashable {
+    public var key: String
+    public var mix: String? = nil
+    public var amount: Double = 0
+    public var shift: Double = 0
+
+    public init(_ key: String, mix: String? = nil, _ amount: Double = 0, shift: Double = 0) {
+        self.key = key
+        self.mix = mix
+        self.amount = amount
+        self.shift = shift
     }
 }
 
