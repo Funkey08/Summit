@@ -267,6 +267,16 @@ public struct SkylineBuilding: Sendable {
     public var windows: [CGRect]
     /// Up to a few warm neon or crown lights at night (landmark tops).
     public var crown: [CGRect]
+    /// Pitched roof faces of a village house (`gable`, `hip`, `saddle` roofs), drawn over the walls.
+    public var roof: [SkylineRoofFace] = []
+    /// Palette key of the roof (`roof.rust`, `roof.tin`...); nil = the facade's tone.
+    public var roofTone: String? = nil
+}
+
+/// One flat face of a pitched roof; `shade` faces take the roof's shade tone.
+public struct SkylineRoofFace: Sendable {
+    public var points: [CGPoint]
+    public var shade: Bool
 }
 
 

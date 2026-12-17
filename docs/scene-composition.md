@@ -316,6 +316,40 @@ Landmarks: `city/highrise-b` (Bank of China Tower), `city/ifc-a` (Two IFC),
 **Scale towers by real distance and keep the mountain dominant**: the hero's slope must stay
 readable above the city; scale landmark heights down (Hong Kong uses 55-65 % of true).
 
+**Villages and towns as part of the view.** The same silhouettes draw a village or a town that
+belongs to the scene (Kazbek's Gergeti, Doğubayazıt under Ararat, Metepec under Nevado de Toluca).
+Prefer this to `village` for any settlement seen from a distance: `village` places one detailed
+house icon per house (door, windows, outline, no haze), which reads as pasted on. A layer with
+`on` stands each house on that bank or plain instead of the flat base line:
+```json
+{ "type": "skyline", "name": "gergeti-houses", "on": "gergeti", "lights": 0.12,
+  "tones": [["wall.stone", 3], ["wall.concrete", 1.6], ["wall.cream", 0.8]],
+  "roofTones": { "winter": [["snow", 5], ["roof.rust", 0.6]], "default": [["roof.rust", 3], ["roof.green", 2], ["roof.blue", 2], ["roof.tin", 2.5]] },
+  "pitch": [0.3, 0.5],
+  "layers": [
+    { "from": 640, "to": 860, "metres": true, "scale": 3.4, "sink": [0, 4], "height": [4.5, 7], "width": [6, 10], "gap": [-3, 1.5],
+      "haze": 0.12, "roofs": { "flat": 0, "setback": 0, "boxes": 0, "slant": 0, "mast": 0, "crown": 0, "twin": 0, "gable": 0.4, "hip": 0.35, "saddle": 0.25 } },
+    { "from": 700, "to": 800, "metres": true, "scale": 3.4, "sink": [-15, -10], "height": [4.5, 6.5], "width": [6, 9], "gap": [-1, 4], "haze": 0.14, "roofs": { ... } }
+  ] }
+```
+- `on` (element or layer) names a bank or plain; on a plain give the layer's `t`. Each house stands
+  at the ground's lowest point under it, sunk by `sink: [min, max]` (negative lifts a row up the
+  slope behind, onto the ground drawn there), and its height is measured from the uphill side.
+  Each house is its own depth item, so trees on the same ground stand in front of the houses above
+  them and behind the ones below. Layers in one element make terraces: vary `sink` and `from/to`.
+- `metres: true` reads `height`, `width` and `gap` in metres at the ground's scale (`scale`
+  overrides a bank's default). `homes: true` lights one window on some floors at night instead of
+  a tower's window grid (one- and two-storey houses).
+- Pitched roofs are roof kinds in `roofs`: `gable` (the gable end toward the viewer), `hip` (the
+  eave side of a hipped roof, the hip away from the light in shade), `saddle` (the eave side of a
+  gabled roof). Zero the city kinds explicitly, since they have default weights. `roofTones`
+  (weighted, may be seasonal; `snow` is a valid tone) colours them, `pitch` sets their slope.
+- Keep a town in the middle distance. Flat-toned houses read as massed roofs far away and as big
+  boxes near the viewer (Metepec's near clusters were pulled back to t 0.46 for this). Mix tree
+  clumps in among the rows, some behind, some in front.
+- Check that nothing at a later `fore` stage paints over the ground a town stands on: a fore-stage
+  bank drawn over mid-stage rows hides the whole town, trees included (Ararat's old `townground`).
+
 **`landmark`**: one named asset (`asset` or `kind`: torii, chorten, church, minaret,
 monastery, gergeti, darchor) at `x` on a bank or plain, `h` frame units tall (or `scale`).
 

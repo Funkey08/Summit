@@ -29,6 +29,10 @@ struct SkylineLayerSpec {
     var slope: (Int, Double)?
     /// One stepped mass in a single tone (no shade, no lit edge, no gaps): the city behind the city.
     var mass: Bool
+    /// Weighted roof tones of pitched roofs (`roof.rust`, `roof.tin`...).
+    var roofTones: [(String, Double)] = []
+    /// Roof pitch range (rise over half the width) of pitched roofs.
+    var pitch: (Double, Double) = (0.35, 0.6)
 }
 
 extension BuildContext {
@@ -65,9 +69,15 @@ extension BuildContext {
                 detail: L["detail"]?.number ?? 1,
                 lit: L["lit"]?.number ?? 1,
                 slope: L["slope"].map { (Int($0["rows"]?.number ?? 4), $0["reach"]?.number ?? 0.33) },
-                mass: L["mass"]?.bool ?? false)
+                mass: L["mass"]?.bool ?? false,
+                roofTones: parseTones(L["roofTones"] ?? e["roofTones"]) ?? [],
+                pitch: pairOf(L["pitch"] ?? e["pitch"]) ?? (0.35, 0.6))
             let yb = base - spec.lift
             let from = xValue(L["from"], x0), to = xValue(L["to"], x1)
+            if let onName = L["on"]?.string ?? e.str("on") {
+                groundedSkylineLayer(L, li: li, spec: spec, on: onName, from: from, to: to, lightsK: lightsK, e, &r)
+                continue
+            }
             if let (rows, reach) = spec.slope {
                 // buildings standing on the hillside in rows, the farther (higher) rows first and sparser
                 for k in 0..<max(1, rows) {
@@ -178,8 +188,19 @@ extension BuildContext {
             let lift = layerList.indices.contains(li) ? (layerList[li]["lift"]?.number ?? Double(n - 1 - li)) : 0
             let h = lm["h"]?.number ?? 120
             let hazeL = layerList.indices.contains(li) ? (layerList[li]["haze"]?.number ?? 0.2) : 0.2
-            place(a.name, x: xValue(lm["x"], 800), y: base - lift, perMetre: h / a.heightM, stage: stage,
-                  tints: (lm["tint"]?.string).map { ["glass": $0, "wall": $0] } ?? [:], haze: lm["haze"]?.number ?? hazeL,
+            let lx = xValue(lm["x"], 800)
+            let tints = (lm["tint"]?.string).map { ["glass": $0, "wall": $0] } ?? [:]
+            if let onName = lm["on"]?.string ?? (layerList.indices.contains(li) ? layerList[li]["on"]?.string : nil) ?? e.str("on") {
+                // a landmark among houses that stand on a bank or plain stands on that ground too
+                let t = lm["t"]?.number ?? (layerList.indices.contains(li) ? layerList[li]["t"]?.number : nil)
+                guard let g = groundY(on: onName, x: lx, t: t) else { skipped.insert("skyline.landmark.ground"); continue }
+                let y = g.y + (lm["sink"]?.number ?? 1)
+                place(a.name, x: lx, y: y, perMetre: h / a.heightM, stage: g.stage, tints: tints, haze: lm["haze"]?.number ?? hazeL,
+                      support: .ground(g.surface), r: &r)
+                continue
+            }
+            place(a.name, x: lx, y: base - lift, perMetre: h / a.heightM, stage: stage,
+                  tints: tints, haze: lm["haze"]?.number ?? hazeL,
                   support: .ground(si), r: &r)
         }
     }
@@ -218,6 +239,9 @@ extension BuildContext {
         var u = r.next() * tot
         var kind = "flat"
         for k in kinds { u -= max(0, weights[k] ?? 0); if u <= 0 { kind = k; break } }
+        if kind == "gable" || kind == "hip" || kind == "saddle" {
+            return pitchedBuilding(kind: kind, x: x, w: w, h: h, yb: yb, spec: spec, lightsK: lightsK, r: &r)
+        }
         // blocks: (xL, xR, top at xL, top at xR)
         let top = yb - h
         var blocks: [(Double, Double, Double, Double)] = []
@@ -334,5 +358,140 @@ extension BuildContext {
         }
         if kind == "mast" || kind == "twin" { crown.append(CGRect(x: x + w * 0.5 - 0.5, y: highest - 0.5, width: 1, height: 1)) }
         return SkylineBuilding(outline: clean, shade: shade, lit: lit, tone: tone, variation: r.range(-1, 1), windows: windows, crown: crown)
+    }
+
+    /// A skyline layer whose houses stand on a named bank or plain (`on`, and `t` on a plain): each
+    /// house is sunk into the ground by `sink` and stands at the ground's lowest point under it, so a
+    /// village steps up a slope; with `metres: true` heights, widths and gaps are metres at the
+    /// ground's scale there. Each house is its own depth item, so trees on the same ground stand in
+    /// front of the houses above them and behind the ones below.
+    func groundedSkylineLayer(_ L: JSONValue, li: Int, spec: SkylineLayerSpec, on onName: String, from: Double, to: Double,
+                              lightsK: Double, _ e: SceneComposition.Element, _ r: inout SceneRNG) {
+        let t = L["t"]?.number
+        guard groundY(on: onName, x: (from + to) / 2, t: t) != nil else { skipped.insert("skyline.on.\(onName)"); return }
+        let metres = L["metres"]?.bool ?? e["metres"]?.bool ?? false
+        let homes = L["homes"]?.bool ?? e["homes"]?.bool ?? false
+        let (k0, k1) = pairOf(L["sink"]) ?? (L["sink"]?.number).map { ($0, $0) } ?? (1, 3)
+        var x = from - r.next() * spec.width.1 * 0.5
+        var guardN = 0
+        var runTone = pickTone(spec.tones, &r), runLeft = 0
+        while x < to && guardN < 600 {
+            guardN += 1
+            guard let g0 = groundY(on: onName, x: x, t: t) else { x += 4; continue }
+            let s = metres ? (L["scale"]?.number ?? e.num("scale") ?? g0.scale) : 1
+            if runLeft <= 0 { runTone = pickTone(spec.tones, &r); runLeft = 2 + r.int(4) }
+            runLeft -= 1
+            let w = r.range(spec.width.0, spec.width.1) * s
+            guard let g1 = groundY(on: onName, x: x + w, t: t) else { x += w; continue }
+            let sink = r.range(k0, k1)
+            let lowest = max(g0.y, g1.y), highest = min(g0.y, g1.y)
+            let yb = lowest + sink - spec.lift
+            let (h0, h1) = spec.heights ?? (4, 9)
+            var h = r.range(h0, h1) * s
+            if r.chance(spec.tall) { h *= r.range(1.2, 1.45) }
+            // measured from the uphill side, so the roofline stands clear of the slope
+            h += lowest - highest
+            var b = building(x: x, w: w, h: h, yb: yb, spec: spec, lightsK: lightsK, r: &r)
+            if homes && b.roof.isEmpty {
+                // one- and two-storey homes light a window or two, never a tower's grid
+                b.windows = homeWindows(x: x, w: w, yb: yb, wallTop: yb - h, lean: 0, spec: spec, lightsK: lightsK, r: &r)
+            }
+            if r.chance(0.75) { b.tone = runTone }
+            if spec.mass {
+                b.tone = spec.tones.first?.0 ?? b.tone; b.variation = 0; b.roofTone = nil
+                for i in b.roof.indices { b.roof[i].shade = false }
+            }
+            if spec.detail < 0.5 || spec.mass { b.shade = []; b.lit = [] }
+            if !r.chance(spec.lit) { b.windows = Array(b.windows.prefix(b.windows.count / 5)) }
+            append(DepthItem(depth: yb - 0.5, kind: .skyline(SkylineLayer(index: li, buildings: [b], haze: spec.haze))), g0.stage)
+            x += w + r.range(spec.gap.0, spec.gap.1) * s
+        }
+    }
+
+    /// A village house with a pitched roof: `gable` shows the gable end (a triangle over the walls,
+    /// its two verges in the roof tone), `hip` the eave side of a hipped roof (a trapezoid with the
+    /// hip away from the light in shade), `saddle` the eave side of a gabled roof (a band with
+    /// sloping verges). Walls keep the skyline's shade side and lit edge; sparse windows at night.
+    func pitchedBuilding(kind: String, x: Double, w: Double, h: Double, yb: Double, spec: SkylineLayerSpec, lightsK: Double,
+                         r: inout SceneRNG) -> SkylineBuilding {
+        let pitch = r.range(spec.pitch.0, spec.pitch.1)
+        let eave = max(0.5, w * 0.07)
+        var roof: [SkylineRoofFace] = []
+        var outline: [CGPoint]
+        let wallTop: Double
+        let lean = r.range(-0.004, 0.004)
+        func sk(_ p: CGPoint) -> CGPoint { CGPoint(x: Double(p.x) + (yb - Double(p.y)) * lean, y: p.y) }
+        switch kind {
+        case "gable":
+            let rh = min(h * 0.5, (w / 2) * pitch * 1.25)
+            wallTop = yb - (h - rh)
+            let apex = CGPoint(x: x + w / 2, y: wallTop - rh)
+            outline = [CGPoint(x: x, y: yb + 1.5), CGPoint(x: x, y: wallTop), apex, CGPoint(x: x + w, y: wallTop), CGPoint(x: x + w, y: yb + 1.5)].map(sk)
+            // the verges: a band along each slope, overhanging the walls
+            let band = max(1.0, min(3.2, w * 0.13))
+            let dy = eave * pitch
+            let l0 = CGPoint(x: x - eave, y: wallTop + dy), r0 = CGPoint(x: x + w + eave, y: wallTop + dy)
+            let top = CGPoint(x: apex.x, y: apex.y - band)
+            let leftArm = [l0, top, CGPoint(x: apex.x, y: apex.y + band * 0.4), CGPoint(x: x - eave + band * 0.6, y: wallTop + dy + band)].map(sk)
+            let rightArm = [CGPoint(x: apex.x, y: apex.y + band * 0.4), top, r0, CGPoint(x: x + w + eave - band * 0.6, y: wallTop + dy + band)].map(sk)
+            roof = [SkylineRoofFace(points: leftArm, shade: !lightFromLeft), SkylineRoofFace(points: rightArm, shade: lightFromLeft)]
+        case "hip":
+            let rh = min(h * 0.45, max(w * 0.2, w * pitch * 0.6))
+            wallTop = yb - (h - rh)
+            outline = [CGPoint(x: x, y: yb + 1.5), CGPoint(x: x, y: wallTop), CGPoint(x: x + w, y: wallTop), CGPoint(x: x + w, y: yb + 1.5)].map(sk)
+            let inset = min(w * 0.3, rh * r.range(0.8, 1.2))
+            let bl = CGPoint(x: x - eave, y: wallTop + 0.6), br = CGPoint(x: x + w + eave, y: wallTop + 0.6)
+            let tl = CGPoint(x: x + inset, y: wallTop - rh), tr = CGPoint(x: x + w - inset, y: wallTop - rh)
+            roof = [SkylineRoofFace(points: [bl, tl, tr, br].map(sk), shade: false)]
+            // the hip end away from the light, a step darker
+            roof.append(lightFromLeft
+                ? SkylineRoofFace(points: [CGPoint(x: tr.x, y: br.y), tr, br].map(sk), shade: true)
+                : SkylineRoofFace(points: [bl, tl, CGPoint(x: tl.x, y: bl.y)].map(sk), shade: true))
+        default: // saddle
+            let rh = min(h * 0.45, max(w * 0.16, w * pitch * 0.5))
+            wallTop = yb - (h - rh)
+            outline = [CGPoint(x: x, y: yb + 1.5), CGPoint(x: x, y: wallTop), CGPoint(x: x + w, y: wallTop), CGPoint(x: x + w, y: yb + 1.5)].map(sk)
+            let slope = rh * r.range(0.15, 0.35)
+            let bl = CGPoint(x: x - eave, y: wallTop + 0.6), br = CGPoint(x: x + w + eave, y: wallTop + 0.6)
+            let tl = CGPoint(x: x - eave + slope, y: wallTop - rh), tr = CGPoint(x: x + w + eave - slope, y: wallTop - rh)
+            roof = [SkylineRoofFace(points: [bl, tl, tr, br].map(sk), shade: false)]
+        }
+        let highest = wallTop - h
+        let sf = r.range(0.2, 0.34)
+        let shade: [CGPoint], lit: [CGPoint]
+        if lightFromLeft {
+            let sx = x + w * (1 - sf)
+            shade = [sk(CGPoint(x: sx, y: yb + 2)), sk(CGPoint(x: sx, y: highest)), CGPoint(x: x + w + 40, y: highest), CGPoint(x: x + w + 40, y: yb + 2)]
+            lit = [sk(CGPoint(x: x - 2, y: yb + 2)), sk(CGPoint(x: x - 2, y: highest)), sk(CGPoint(x: x + max(0.6, w * 0.07), y: highest)),
+                   sk(CGPoint(x: x + max(0.6, w * 0.07), y: yb + 2))]
+        } else {
+            let sx = x + w * sf
+            shade = [CGPoint(x: x - 40, y: yb + 2), CGPoint(x: x - 40, y: highest), sk(CGPoint(x: sx, y: highest)), sk(CGPoint(x: sx, y: yb + 2))]
+            lit = [sk(CGPoint(x: x + w - max(0.6, w * 0.07), y: yb + 2)), sk(CGPoint(x: x + w - max(0.6, w * 0.07), y: highest)),
+                   sk(CGPoint(x: x + w + 2, y: highest)), sk(CGPoint(x: x + w + 2, y: yb + 2))]
+        }
+        let tone = pickTone(spec.tones, &r)
+        let roofTone = spec.roofTones.isEmpty ? "roof.tin" : pickTone(spec.roofTones, &r)
+        let windows = homeWindows(x: x, w: w, yb: yb, wallTop: wallTop, lean: lean, spec: spec, lightsK: lightsK, r: &r)
+        return SkylineBuilding(outline: outline, shade: shade, lit: lit, tone: tone, variation: r.range(-1, 1), windows: windows,
+                               crown: [], roof: roof, roofTone: roofTone)
+    }
+
+    /// Night windows of a home: a lit window on some floors (one in a cottage, a few in a block of flats),
+    /// many homes dark, never a grid.
+    func homeWindows(x: Double, w: Double, yb: Double, wallTop: Double, lean: Double, spec: SkylineLayerSpec, lightsK: Double,
+                     r: inout SceneRNG) -> [CGRect] {
+        var windows: [CGRect] = []
+        let wallH = yb - wallTop
+        let ww = max(0.9, min(3.2, w * 0.1)) * spec.windowScale
+        guard wallH > ww * 2.4 else { return windows }
+        let floors = max(1, min(8, Int(wallH / (ww * 3.4))))
+        let pLit = min(0.9, lightsK / 0.14 * 0.45)
+        for f in 0..<floors where r.chance(pLit) {
+            let fx = x + r.range(0.15, 0.8) * w
+            let fy = wallTop + (Double(f) + r.range(0.25, 0.6)) * wallH / Double(floors)
+            windows.append(CGRect(x: fx + (yb - fy) * lean, y: fy, width: ww, height: ww * 1.15))
+        }
+        return windows
     }
 }

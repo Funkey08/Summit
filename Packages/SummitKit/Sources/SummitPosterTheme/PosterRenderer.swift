@@ -503,6 +503,19 @@ public final class PosterRenderer {
             fill(cg, b.shade, ink(tones[2]))
             if night < 0.35 { fill(cg, b.lit, ink(tones[1])) }
             cg.restoreGState()
+            if !b.roof.isEmpty {
+                // a village house's pitched roof, in its own tone (tin, rust, painted), over the walls
+                let rt: [RGB] = b.roofTone.map { palette.tones(material: "roof", tint: $0) } ?? tones
+                for face in b.roof where face.points.count > 2 {
+                    let p = CGMutablePath()
+                    p.move(to: face.points[0])
+                    for q in face.points.dropFirst() { p.addLine(to: q) }
+                    p.closeSubpath()
+                    cg.addPath(p)
+                    cg.setFillColor(ink(face.shade ? rt[2] : rt[0]).cgColor)
+                    cg.fillPath()
+                }
+            }
             if night > 0.35, !b.windows.isEmpty || !b.crown.isEmpty {
                 let lamp = palette.ink("lamp")
                 let k = min(1, (night - 0.35) / 0.4)
