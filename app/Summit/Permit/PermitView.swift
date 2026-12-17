@@ -3,44 +3,76 @@ import SummitCore
 import SwiftUI
 
 /// Beginning a climb: tear the pack tag off the trail permit, then "Ready to go".
-/// Drag the orange tag away (or press Space / use the accessibility action).
+/// Pull the orange tag down (or up) and it rips along the perforation from that end, hinged at the
+/// tear; once free it follows the pointer and drops when let go. Space (or the accessibility action)
+/// plays the same rip from the top.
 struct PermitView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var pending: PendingClimb
     var initiallyTorn = false
+    /// Snapshot mode only: draw the tag this far torn (0...1), still attached.
+    var initialTear: Double? = nil
 
-    @State private var drag: CGSize = .zero
+    /// Torn share of the perforation, 0...1. Paper never heals, so it only grows.
+    @State private var tear: CGFloat = 0
+    /// How far the tag swings open on its hinge, 0...tear (follows the pull; relaxes when let go).
+    @State private var swing: CGFloat = 0
+    /// The rip runs from the top (pulled down) or from the bottom (pulled up).
+    @State private var fromTop = true
+    /// The tag is off the permit and moves freely (follows the pointer, then falls).
+    @State private var detached = false
+    @State private var free: CGSize = .zero
+    @State private var spin: CGFloat = 0
+    @State private var gone = false
+    @State private var dragging = false
+    @State private var detachTranslation: CGSize = .zero
+    @State private var hapticStep = 0
+    /// The permit is issued: it closes up, the stamp lands, "Ready to go" appears.
     @State private var torn = false
-    @State private var falling = false
     @State private var stamped = false
     @FocusState private var focused: Bool
 
-    private let threshold: CGFloat = 90
+    private let permitW: CGFloat = 570
+    private let tagW: CGFloat = 210
+    private let cardH: CGFloat = 268
+    /// Pull (points) that rips the whole perforation.
+    private let pullToTear: CGFloat = 170
 
     var body: some View {
         let m = pending.mountain
         let facts = PeakFacts(mountain: m, look: pending.look)
         let number = PermitNumber.make(m.id + model.plan.task)
+        let shift = tagW / 2
         ZStack {
             SceneHost(mountain: m, progress: 0, focusX: 0.6, look: pending.look)
                 .ignoresSafeArea()
             Palette.ink.opacity(0.55).ignoresSafeArea()
-                .onTapGesture { if !torn { model.cancelPermit() } }
+                .onTapGesture { if !torn && tear == 0 { model.cancelPermit() } }
 
             VStack(spacing: 30) {
                 Spacer()
-                HStack(spacing: 0) {
-                    permitMain(m: m, facts: facts, number: number)
+                ZStack(alignment: .topLeading) {
+                    // The tag sits under the permit's edge: while it hangs on the unripped
+                    // perforation, the part that swings inward slides out of sight.
                     tag(m: m, number: number)
+                        .offset(x: permitW - (torn ? shift : 0))
+                        .frame(width: permitW + tagW, height: cardH, alignment: .topLeading)
+                        // while it hangs on, the part that swings inward is hidden under the permit
+                        // (and never shows through the ticket notches)
+                        .mask { SeamMask(cut: detached ? -4000 : permitW - (torn ? shift : 0)) }
+                    permitMain(m: m, facts: facts, number: number)
+                        .frame(width: permitW, height: cardH)
+                    Perforation(tear: tear, fromTop: fromTop)
+                        .stroke(Palette.paper.opacity(0.55 + 0.45 * min(1, swing * 3)),
+                                style: StrokeStyle(lineWidth: 2.5, dash: [6, 5]))
+                        .frame(width: 4, height: cardH)
+                        .offset(x: permitW + 1)
+                        .opacity(detached ? 0 : 1)
+                        .allowsHitTesting(false)
                 }
-                .frame(width: torn ? 560 : 780, height: 268)
-                .mask {
-                    // Ticket notches at the perforation (even-odd cut-outs).
-                    NotchMask(seamFromTrailing: 210, radius: 9, active: !torn && drag == .zero)
-                        .fill(style: FillStyle(eoFill: true))
-                }
-                .animation(Motion.respecting(reduceMotion, Motion.spring), value: torn)
+                .frame(width: permitW + tagW, height: cardH, alignment: .topLeading)
+                .offset(x: torn ? shift : 0)
 
                 footer
                     .frame(height: 110, alignment: .top)
@@ -68,15 +100,15 @@ struct PermitView: View {
         .focused($focused)
         .focusEffectDisabled()
         .onKeyPress(.space) {
-            if !torn { tear() }
+            if !detached && !dragging { ripByKey() }
             return .handled
         }
         .onAppear {
             focused = true
             if initiallyTorn {
-                torn = true
-                falling = true
-                stamped = true
+                tear = 1; swing = 1; detached = true; gone = true; torn = true; stamped = true
+            } else if let t = initialTear {
+                tear = CGFloat(t); swing = CGFloat(t)
             }
         }
     }
@@ -152,10 +184,10 @@ struct PermitView: View {
                 .animation(Motion.respecting(reduceMotion, .spring(response: 0.28, dampingFraction: 0.55)), value: stamped)
         }
         .background {
-            PermitShape(tornEdge: torn)
+            PermitShape(tear: tear, fromTop: fromTop)
                 .fill(Palette.shadow)
                 .offset(y: 6)
-            PermitShape(tornEdge: torn)
+            PermitShape(tear: tear, fromTop: fromTop)
                 .fill(Palette.paper)
         }
     }
@@ -168,8 +200,6 @@ struct PermitView: View {
     }
 
     private func tag(m: Mountain, number: String) -> some View {
-        let pull = hypot(drag.width, drag.height)
-        let strain = min(1, pull / threshold)
         let date = Date().formatted(.dateTime.day().month(.abbreviated))
         return VStack(alignment: .leading, spacing: 0) {
             Text("Pack tag").kickerStyle(.white.opacity(0.9), size: 10.5)
@@ -184,52 +214,37 @@ struct PermitView: View {
                 .lineLimit(2)
             Spacer()
             HStack(spacing: 6) {
-                Image(systemName: "hand.draw").font(.system(size: 12, weight: .semibold))
-                Text("Tear off").font(Typo.body(12, .semibold))
+                Image(systemName: "arrow.down").font(.system(size: 11, weight: .bold))
+                Text("Pull to tear").font(Typo.body(12, .semibold))
             }
-            .foregroundStyle(.white.opacity(0.85 - strain * 0.5))
+            .foregroundStyle(.white.opacity(0.85 - 0.5 * min(1, tear * 2)))
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 28)
-        .frame(width: 210, height: 268, alignment: .topLeading)
+        .frame(width: tagW, height: cardH, alignment: .topLeading)
         .background {
-            UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 16, topTrailingRadius: 16)
+            TagShape(tear: tear, fromTop: fromTop)
                 .fill(Palette.shadow)
                 .offset(y: 6)
-            UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 16, topTrailingRadius: 16)
+            TagShape(tear: tear, fromTop: fromTop)
                 .fill(Palette.accent)
         }
-        .overlay(alignment: .leading) {
-            // Perforation: whiter as it strains.
-            Rectangle()
-                .stroke(style: StrokeStyle(lineWidth: 2.5, dash: [6, 5]))
-                .foregroundStyle(Palette.paper.opacity(0.55 + strain * 0.45))
-                .frame(width: 1)
-                .padding(.vertical, 12)
-        }
-        .rotationEffect(.degrees(falling ? 28 : Double(drag.height * 0.08 + drag.width * 0.04)), anchor: .leading)
-        .offset(x: falling ? 70 + drag.width * 0.55 : drag.width * 0.55,
-                y: falling ? 340 : drag.height * 0.55)
-        .opacity(falling ? 0 : 1)
-        .frame(width: torn ? 0 : 210, alignment: .leading)
-        .contentShape(Rectangle())
+        .contentShape(TagShape(tear: tear, fromTop: fromTop))
+        .modifier(TagPose(tear: tear, swing: swing, fromTop: fromTop, freeX: free.width, freeY: free.height, spin: spin))
+        .opacity(gone ? 0 : 1)
         .gesture(
-            DragGesture(minimumDistance: 2)
-                .onChanged { v in
-                    guard !torn else { return }
-                    drag = CGSize(width: max(0, v.translation.width), height: v.translation.height)
-                    if hypot(drag.width, drag.height) > threshold { tear() }
-                }
-                .onEnded { _ in
-                    guard !torn else { return }
-                    withAnimation(Motion.respecting(reduceMotion, .spring(response: 0.25, dampingFraction: 0.5))) { drag = .zero }
-                }
+            DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { v in pull(v) }
+                .onEnded { v in letGo(v) }
         )
-        .onHover { inside in if inside, !torn { NSCursor.openHand.set() } else { NSCursor.arrow.set() } }
+        .onHover { inside in
+            guard !dragging else { return }
+            if inside, !detached { NSCursor.openHand.set() } else { NSCursor.arrow.set() }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Pack tag. Tear it off to issue the permit.")
-        .accessibilityAction(named: "Tear off the tag") { tear() }
-        .zIndex(2)
+        .accessibilityAction(named: "Tear off the tag") { ripByKey() }
+        .allowsHitTesting(!gone)
     }
 
     private var footer: some View {
@@ -252,7 +267,7 @@ struct PermitView: View {
                 .keyboardShortcut(.defaultAction)
                 .transition(.offset(y: 12).combined(with: .opacity))
             } else {
-                Text("Drag the orange tag off the permit to set out.")
+                Text("Pull the orange tag down to tear it off the permit.")
                     .font(Typo.body(15, .medium))
                     .foregroundStyle(.white.opacity(0.92))
                 Text("or press Space")
@@ -263,62 +278,255 @@ struct PermitView: View {
         .animation(Motion.respecting(reduceMotion, Motion.standard), value: torn)
     }
 
-    private func tear() {
-        guard !torn else { return }
-        NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+    // MARK: Tearing
+
+    /// Dragging: first along the perforation (the rip follows the pull, the tag hinges at the
+    /// tear front), then, once free, the tag simply follows the pointer.
+    private func pull(_ v: DragGesture.Value) {
+        guard !gone else { return }
+        if !dragging {
+            dragging = true
+            NSCursor.closedHand.set()
+        }
+        let d = v.translation
+        if detached {
+            free = CGSize(width: d.width - detachTranslation.width, height: d.height - detachTranslation.height)
+            return
+        }
+        if tear == 0 {
+            // the direction of the first real move picks the end the rip starts from
+            guard hypot(d.width, d.height) > 5 else { return }
+            fromTop = d.height > -3
+        }
+        let along = fromTop ? max(0, d.height) : max(0, -d.height)
+        let p = min(1, (along + 0.5 * max(0, d.width)) / pullToTear)
+        tear = max(tear, p)
+        swing = min(tear, p)
+        let step = Int(tear * 9)
+        if step > hapticStep {
+            hapticStep = step
+            NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+        }
+        if tear >= 1 {
+            detachTranslation = d
+            detach()
+        }
+    }
+
+    private func letGo(_ v: DragGesture.Value) {
+        dragging = false
         NSCursor.arrow.set()
-        withAnimation(Motion.respecting(reduceMotion, .easeIn(duration: 0.6))) { falling = true }
-        withAnimation(Motion.respecting(reduceMotion, (Motion.spring).delay(reduceMotion ? 0 : 0.18))) { torn = true }
+        guard !gone else { return }
+        if detached {
+            fall(throwBy: CGSize(width: v.predictedEndTranslation.width - v.translation.width,
+                                 height: v.predictedEndTranslation.height - v.translation.height))
+        } else if tear > 0 {
+            // a half-torn tag drops back toward the permit, still hanging open a little
+            withAnimation(Motion.respecting(reduceMotion, .spring(response: 0.35, dampingFraction: 0.55))) {
+                swing = tear * 0.35
+            }
+        }
+    }
+
+    /// Space / accessibility: the same rip, played from the top.
+    private func ripByKey() {
+        guard !detached else { return }
+        if reduceMotion {
+            tear = 1; swing = 1; detached = true; gone = true
+            issue()
+            return
+        }
+        if tear == 0 { fromTop = true }
+        withAnimation(.easeIn(duration: 0.5 * Double(1 - tear) + 0.12)) {
+            tear = 1
+            swing = 1
+        } completion: {
+            detach()
+            fall(throwBy: CGSize(width: 40, height: 0))
+        }
+    }
+
+    private func detach() {
+        guard !detached else { return }
+        detached = true
+        NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+        issue()
+    }
+
+    /// The tag drops out of the picture with the throw it was given.
+    private func fall(throwBy t: CGSize) {
+        let dx = max(-260, min(260, t.width * 0.6))
+        let dy = max(0, min(200, t.height * 0.4))
+        withAnimation(Motion.respecting(reduceMotion, .easeIn(duration: 0.6))) {
+            free = CGSize(width: free.width + dx + 40, height: free.height + dy + 520)
+            spin += (fromTop ? 1 : -1) * 0.5 + dx / 900
+        } completion: {
+            gone = true
+        }
+    }
+
+    /// The permit closes up where the tag was, and the stamp lands.
+    private func issue() {
+        guard !torn else { return }
+        withAnimation(Motion.respecting(reduceMotion, Motion.spring.delay(reduceMotion ? 0 : 0.1))) { torn = true }
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 380))
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 320))
             stamped = true
         }
     }
 }
 
-/// A huge rectangle with two round cut-outs on the perforation line.
-nonisolated struct NotchMask: Shape {
-    var seamFromTrailing: CGFloat
-    var radius: CGFloat
-    var active: Bool
+/// Where the tag is: hinged at the tear front on the perforation while it hangs on (swinging open by
+/// `swing`), then moved freely by `free` and turned by `spin` once it is off. Animatable, so a played
+/// rip keeps the hinge exact on every frame.
+nonisolated struct TagPose: GeometryEffect {
+    var tear: CGFloat
+    var swing: CGFloat
+    var fromTop: Bool
+    var freeX: CGFloat
+    var freeY: CGFloat
+    var spin: CGFloat
+
+    static let maxAngle: CGFloat = 20 * .pi / 180
+
+    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat>> {
+        get { AnimatablePair(AnimatablePair(tear, swing), AnimatablePair(AnimatablePair(freeX, freeY), spin)) }
+        set {
+            tear = newValue.first.first
+            swing = newValue.first.second
+            freeX = newValue.second.first.first
+            freeY = newValue.second.first.second
+            spin = newValue.second.second
+        }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let s: CGFloat = fromTop ? 1 : -1
+        let theta = s * Self.maxAngle * swing + spin
+        let front = fromTop ? tear * size.height : (1 - tear) * size.height
+        let t = CGAffineTransform(translationX: 0, y: front)
+            .rotated(by: theta)
+            .translatedBy(x: 0, y: -front)
+            .concatenating(CGAffineTransform(translationX: freeX, y: freeY))
+        return ProjectionTransform(t)
+    }
+}
+
+/// Ragged paper fibres along a torn edge (deterministic, so the edge never flickers).
+nonisolated enum TornEdge {
+    static let step: CGFloat = 4
+    static let fibres: [CGFloat] = [1.2, 3.4, 0.6, 2.8, 4.0, 1.6, 3.1, 0.4, 2.2, 3.8, 1.0, 2.6, 0.8, 3.6, 1.9]
+
+    static func fibre(_ i: Int) -> CGFloat { fibres[((i % fibres.count) + fibres.count) % fibres.count] }
+
+    /// Whether height `y` of an edge `h` tall is already torn.
+    static func isTorn(_ y: CGFloat, h: CGFloat, tear: CGFloat, fromTop: Bool) -> Bool {
+        tear > 0 && (fromTop ? y <= tear * h : y >= (1 - tear) * h)
+    }
+
+    /// A ticket notch: a quarter circle cut into the paper around `c`, from angle `a0` to `a1` (radians, y down).
+    static func notch(_ p: inout Path, c: CGPoint, r: CGFloat, from a0: CGFloat, to a1: CGFloat) {
+        for k in 1...8 {
+            let a = a0 + (a1 - a0) * CGFloat(k) / 8
+            p.addLine(to: CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a)))
+        }
+    }
+}
+
+/// Everything right of the seam (the tag's side), unbounded up, down and right.
+nonisolated struct SeamMask: Shape {
+    var cut: CGFloat
+    var animatableData: CGFloat {
+        get { cut }
+        set { cut = newValue }
+    }
 
     func path(in r: CGRect) -> Path {
-        var p = Path(r.insetBy(dx: -2000, dy: -2000))
-        guard active else { return p }
-        let x = r.maxX - seamFromTrailing
-        p.addEllipse(in: CGRect(x: x - radius, y: r.minY - radius, width: radius * 2, height: radius * 2))
-        p.addEllipse(in: CGRect(x: x - radius, y: r.maxY - radius, width: radius * 2, height: radius * 2))
+        Path(CGRect(x: r.minX + cut, y: r.minY - 3000, width: 8000, height: r.height + 6000))
+    }
+}
+
+/// The dashed perforation over the part of the seam that still holds.
+nonisolated struct Perforation: Shape {
+    var tear: CGFloat
+    var fromTop: Bool
+    var animatableData: CGFloat {
+        get { tear }
+        set { tear = newValue }
+    }
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let inset: CGFloat = 12
+        let a = fromTop ? max(r.minY + inset, r.minY + tear * r.height + 4) : r.minY + inset
+        let b = fromTop ? r.maxY - inset : min(r.maxY - inset, r.maxY - tear * r.height - 4)
+        guard b > a else { return p }
+        p.move(to: CGPoint(x: r.midX, y: a))
+        p.addLine(to: CGPoint(x: r.midX, y: b))
         return p
     }
 }
 
-/// The permit's paper: rounded on the left; on the right, straight while the tag
-/// is attached, a torn zig-zag once it is off.
+/// The permit's paper: rounded on the left; on the right a ticket notch at each end of the
+/// perforation, and a ragged edge wherever it has torn.
 nonisolated struct PermitShape: Shape {
-    var tornEdge: Bool
+    var tear: CGFloat
+    var fromTop: Bool
+    var animatableData: CGFloat {
+        get { tear }
+        set { tear = newValue }
+    }
 
     func path(in r: CGRect) -> Path {
-        let rad: CGFloat = 16
+        let rad: CGFloat = 16, nr: CGFloat = 9
         var p = Path()
         p.move(to: CGPoint(x: r.minX + rad, y: r.minY))
-        if tornEdge {
-            p.addLine(to: CGPoint(x: r.maxX - 3, y: r.minY))
-            let teeth = 54
-            let depth: [CGFloat] = [2.5, 4.5, 1.5, 3.5, 5, 2, 4, 3]
-            for i in 0...teeth {
-                let y = r.minY + r.height * CGFloat(i) / CGFloat(teeth)
-                let d = depth[i % depth.count]
-                p.addLine(to: CGPoint(x: i % 2 == 0 ? r.maxX - 3 : r.maxX - 3 + d, y: y))
-            }
-            p.addLine(to: CGPoint(x: r.minX + rad, y: r.maxY))
-        } else {
-            p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-            p.addLine(to: CGPoint(x: r.minX + rad, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX - nr, y: r.minY))
+        TornEdge.notch(&p, c: CGPoint(x: r.maxX, y: r.minY), r: nr, from: .pi, to: .pi / 2)
+        var y = r.minY + nr, i = 0
+        while y < r.maxY - nr {
+            let torn = TornEdge.isTorn(y - r.minY, h: r.height, tear: tear, fromTop: fromTop)
+            p.addLine(to: CGPoint(x: r.maxX + (torn ? TornEdge.fibre(i) - 2 : 0), y: y))
+            y += TornEdge.step; i += 1
         }
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - nr))
+        TornEdge.notch(&p, c: CGPoint(x: r.maxX, y: r.maxY), r: nr, from: -.pi / 2, to: -.pi)
+        p.addLine(to: CGPoint(x: r.minX + rad, y: r.maxY))
         p.addArc(center: CGPoint(x: r.minX + rad, y: r.maxY - rad), radius: rad, startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
         p.addLine(to: CGPoint(x: r.minX, y: r.minY + rad))
         p.addArc(center: CGPoint(x: r.minX + rad, y: r.minY + rad), radius: rad, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The pack tag: rounded on the right, notched on the perforation, ragged where it has torn.
+nonisolated struct TagShape: Shape {
+    var tear: CGFloat
+    var fromTop: Bool
+    var animatableData: CGFloat {
+        get { tear }
+        set { tear = newValue }
+    }
+
+    func path(in r: CGRect) -> Path {
+        let rad: CGFloat = 16, nr: CGFloat = 9
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + nr, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - rad, y: r.minY))
+        p.addArc(center: CGPoint(x: r.maxX - rad, y: r.minY + rad), radius: rad, startAngle: .degrees(270), endAngle: .degrees(360), clockwise: false)
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - rad))
+        p.addArc(center: CGPoint(x: r.maxX - rad, y: r.maxY - rad), radius: rad, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+        p.addLine(to: CGPoint(x: r.minX + nr, y: r.maxY))
+        TornEdge.notch(&p, c: CGPoint(x: r.minX, y: r.maxY), r: nr, from: 0, to: -.pi / 2)
+        var y = r.maxY - nr, i = 0
+        while y > r.minY + nr {
+            let torn = TornEdge.isTorn(y - r.minY, h: r.height, tear: tear, fromTop: fromTop)
+            p.addLine(to: CGPoint(x: r.minX - (torn ? TornEdge.fibre(i + 5) - 2 : 0), y: y))
+            y -= TornEdge.step; i += 1
+        }
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + nr))
+        TornEdge.notch(&p, c: CGPoint(x: r.minX, y: r.minY), r: nr, from: .pi / 2, to: 0)
         p.closeSubpath()
         return p
     }

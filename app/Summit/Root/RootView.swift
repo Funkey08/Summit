@@ -33,7 +33,7 @@ struct RootView: View {
                 }
             }
             if let pending = model.pending {
-                PermitView(pending: pending, initiallyTorn: model.snapshotPermitTorn)
+                PermitView(pending: pending, initiallyTorn: model.snapshotPermitTorn, initialTear: model.snapshotPermitTear)
                     .transition(.opacity)
                     .zIndex(10)
             }

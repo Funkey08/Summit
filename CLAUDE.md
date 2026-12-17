@@ -88,7 +88,7 @@ open "$APP"                                   # or Xcode: Summit scheme, My Mac,
 
 # render every screen to PNGs at 1280x820 and quit (Debug builds; in-memory sample data,
 # no blocking, no window). SUMMIT_SNAPSHOT_ONLY=01,04 limits it to some screens (prefix match).
-# 16-18 Expedition set-off time/season, 19/20 Atlas at 45 and 90 min (writes
+# 07b the permit's tag half torn (hinged at the tear), 16-18 Expedition set-off time/season, 19/20 Atlas at 45 and 90 min (writes
 # atlas-label-check.txt: label frames must not move), 21 poster, 22/23 Sketch postcard + notebook,
 # 24-26 climb/summit/permit in a chosen look, 27-29 live changes in one view (sketch village toggle,
 # look crossfade, Atlas time change -> atlas-label-check-live.txt). It also prints and writes
@@ -235,6 +235,11 @@ visual work.
 - **Hard stop in the UI too.** During a climb the model refuses removals
   (`Blocklist.mergeDuringClimb`), rule switches show a lock, and growth is sent
   to the blockers (`blocklistDidGrow`).
+- **Permit tag** (`Permit/PermitView.swift`): pulling the tag rips the perforation from the end
+  you pull away from (down = from the top, up = from the bottom), monotonic like real paper; the tag
+  hinges at the tear front (`TagPose`, an animatable GeometryEffect, so the hinge stays exact in
+  animations) and is masked at the seam while attached. Once free it follows the pointer and falls
+  with the throw. Space and the accessibility action play the same rip from the top.
 - **Durations:** 6 categories (`Durations.all`). Clicking a peak never changes
   the time: in the Atlas a peak of another length is only inspected (route
   panel; the map never zooms) and the panel offers "Choose N min" as an explicit action.

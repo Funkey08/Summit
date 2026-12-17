@@ -431,6 +431,8 @@ final class AppModel {
 
     /// Snapshot-only: show the permit already torn, and the credits revealed.
     @ObservationIgnored var snapshotPermitTorn = false
+    /// Snapshot mode only: show the permit's tag this far torn (0...1).
+    @ObservationIgnored var snapshotPermitTear: Double?
     /// Snapshot hook: the logbook opens in edit mode.
     @ObservationIgnored var snapshotLogbookEditing = false
     @ObservationIgnored var snapshotCreditsShown = false

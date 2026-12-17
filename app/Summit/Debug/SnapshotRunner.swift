@@ -82,6 +82,7 @@ enum SnapshotRunner {
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
             ("06-permit-before-tear", { m in m.openPermitForPlan() }),
             ("07-permit-after-tear", { m in m.snapshotPermitTorn = true; m.openPermitForPlan() }),
+            ("07b-permit-mid-tear", { m in m.snapshotPermitTear = 0.55; m.openPermitForPlan() }),
             ("08-climb-p040", { m in
                 m.openPermitForPlan()
                 if let mt = m.planMountain {
