@@ -78,14 +78,9 @@
    ],
    "winter": [
     [
-     "tree/birch",
-     "winterBare",
+     "tree/bare-deciduous",
+     null,
      3
-    ],
-    [
-     "tree/aspen",
-     "winterBare",
-     1
     ]
    ]
   },
@@ -217,14 +212,9 @@
    ],
    "winter": [
     [
-     "tree/broadleaf",
-     "winterBare",
-     2
-    ],
-    [
-     "tree/birch",
-     "winterBare",
-     1
+     "tree/bare-deciduous",
+     null,
+     3
     ]
    ]
   },
@@ -537,50 +527,409 @@
    ]
   },
   {
-   "type": "village",
+   "type": "skyline",
+   "name": "gergeti-houses",
    "on": "gergeti",
-   "houses": "houses",
-   "at": [
+   "lights": 0.12,
+   "tones": [
     [
-     690,
-     9
-    ],
-    [
-     800,
-     5
-    ],
-    [
-     905,
+     "wall.stone",
      3
     ],
     [
-     1010,
-     2
+     "wall.concrete",
+     1.6
+    ],
+    [
+     "wall.cream",
+     0.8
+    ],
+    [
+     "wall.peach",
+     0.3
     ]
    ],
-   "scale": 3.4,
-   "roofs": {
-    "roof.rust": 0.35,
-    "roof.green": 0.2,
-    "roof.blue": 0.2,
-    "roof.tin": 0.25
+   "roofTones": {
+    "winter": [
+     [
+      "snow",
+      5
+     ],
+     [
+      "roof.rust",
+      0.6
+     ],
+     [
+      "roof.green",
+      0.4
+     ]
+    ],
+    "default": [
+     [
+      "roof.rust",
+      3
+     ],
+     [
+      "roof.green",
+      2
+     ],
+     [
+      "roof.blue",
+      2
+     ],
+     [
+      "roof.tin",
+      2.5
+     ],
+     [
+      "roof.red",
+      0.8
+     ]
+    ]
    },
-   "walls": [
-    "wall.stone",
-    "wall.cream"
+   "pitch": [
+    0.3,
+    0.5
    ],
-   "wallChance": 0.6,
-   "shade": "shade",
-   "shadeChance": 0.5,
-   "spread": [
-    52,
-    0
+   "layers": [
+    {
+     "on": "gergeti",
+     "metres": true,
+     "scale": 3.4,
+     "roofs": {
+      "flat": 0,
+      "setback": 0,
+      "boxes": 0,
+      "slant": 0,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0,
+      "gable": 0.4,
+      "hip": 0.35,
+      "saddle": 0.25
+     },
+     "detail": 1,
+     "lit": 0.5,
+     "windows": 0.9,
+     "tall": 0.15,
+     "from": 700,
+     "to": 800,
+     "haze": 0.14,
+     "sink": [
+      -15,
+      -10
+     ],
+     "height": [
+      4.5,
+      6.5
+     ],
+     "width": [
+      6,
+      9
+     ],
+     "gap": [
+      -1,
+      4
+     ]
+    },
+    {
+     "on": "gergeti",
+     "metres": true,
+     "scale": 3.4,
+     "roofs": {
+      "flat": 0,
+      "setback": 0,
+      "boxes": 0,
+      "slant": 0,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0,
+      "gable": 0.4,
+      "hip": 0.35,
+      "saddle": 0.25
+     },
+     "detail": 1,
+     "lit": 0.5,
+     "windows": 0.9,
+     "tall": 0.15,
+     "from": 880,
+     "to": 930,
+     "haze": 0.13,
+     "sink": [
+      -8,
+      -4
+     ],
+     "height": [
+      4.5,
+      6.5
+     ],
+     "width": [
+      6,
+      9
+     ],
+     "gap": [
+      0,
+      5
+     ]
+    },
+    {
+     "on": "gergeti",
+     "metres": true,
+     "scale": 3.4,
+     "roofs": {
+      "flat": 0,
+      "setback": 0,
+      "boxes": 0,
+      "slant": 0,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0,
+      "gable": 0.4,
+      "hip": 0.35,
+      "saddle": 0.25
+     },
+     "detail": 1,
+     "lit": 0.5,
+     "windows": 0.9,
+     "tall": 0.15,
+     "from": 640,
+     "to": 860,
+     "haze": 0.12,
+     "sink": [
+      0,
+      4
+     ],
+     "height": [
+      4.5,
+      7
+     ],
+     "width": [
+      6,
+      10
+     ],
+     "gap": [
+      -3,
+      1.5
+     ]
+    },
+    {
+     "on": "gergeti",
+     "metres": true,
+     "scale": 3.4,
+     "roofs": {
+      "flat": 0,
+      "setback": 0,
+      "boxes": 0,
+      "slant": 0,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0,
+      "gable": 0.4,
+      "hip": 0.35,
+      "saddle": 0.25
+     },
+     "detail": 1,
+     "lit": 0.5,
+     "windows": 0.9,
+     "tall": 0.15,
+     "from": 690,
+     "to": 820,
+     "haze": 0.09,
+     "sink": [
+      8,
+      13
+     ],
+     "height": [
+      4.5,
+      7.5
+     ],
+     "width": [
+      6,
+      11
+     ],
+     "gap": [
+      -2,
+      3
+     ]
+    },
+    {
+     "on": "gergeti",
+     "metres": true,
+     "scale": 3.4,
+     "roofs": {
+      "flat": 0,
+      "setback": 0,
+      "boxes": 0,
+      "slant": 0,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0,
+      "gable": 0.4,
+      "hip": 0.35,
+      "saddle": 0.25
+     },
+     "detail": 1,
+     "lit": 0.5,
+     "windows": 0.9,
+     "tall": 0.15,
+     "from": 875,
+     "to": 975,
+     "haze": 0.1,
+     "sink": [
+      1,
+      6
+     ],
+     "height": [
+      4.5,
+      7
+     ],
+     "width": [
+      6,
+      10
+     ],
+     "gap": [
+      -2,
+      2.5
+     ]
+    },
+    {
+     "on": "gergeti",
+     "metres": true,
+     "scale": 3.4,
+     "roofs": {
+      "flat": 0,
+      "setback": 0,
+      "boxes": 0,
+      "slant": 0,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0,
+      "gable": 0.4,
+      "hip": 0.35,
+      "saddle": 0.25
+     },
+     "detail": 1,
+     "lit": 0.5,
+     "windows": 0.9,
+     "tall": 0.15,
+     "from": 630,
+     "to": 700,
+     "haze": 0.06,
+     "sink": [
+      17,
+      23
+     ],
+     "height": [
+      4.5,
+      6
+     ],
+     "width": [
+      6,
+      8.5
+     ],
+     "gap": [
+      2,
+      7
+     ]
+    },
+    {
+     "on": "gergeti",
+     "metres": true,
+     "scale": 3.4,
+     "roofs": {
+      "flat": 0,
+      "setback": 0,
+      "boxes": 0,
+      "slant": 0,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0,
+      "gable": 0.4,
+      "hip": 0.35,
+      "saddle": 0.25
+     },
+     "detail": 1,
+     "lit": 0.5,
+     "windows": 0.9,
+     "tall": 0.15,
+     "from": 995,
+     "to": 1045,
+     "haze": 0.08,
+     "sink": [
+      5,
+      9
+     ],
+     "height": [
+      4.5,
+      6.5
+     ],
+     "width": [
+      6,
+      9
+     ],
+     "gap": [
+      1,
+      5
+     ]
+    }
    ],
-   "gap": 14,
+   "landmarks": []
+  },
+  {
+   "type": "clump",
+   "on": "gergeti",
+   "x": 760,
+   "n": 5,
+   "spread": 70,
+   "scale": 3.4,
    "sink": [
-    2,
-    22
-   ]
+    0,
+    4
+   ],
+   "species": "wood",
+   "haze": 0.1
+  },
+  {
+   "type": "clump",
+   "on": "gergeti",
+   "x": 680,
+   "n": 3,
+   "spread": 30,
+   "scale": 3.4,
+   "sink": [
+    14,
+    20
+   ],
+   "species": "wood",
+   "haze": 0.06
+  },
+  {
+   "type": "clump",
+   "on": "gergeti",
+   "x": 860,
+   "n": 3,
+   "spread": 20,
+   "scale": 3.4,
+   "sink": [
+    6,
+    14
+   ],
+   "species": "wood",
+   "haze": 0.08
+  },
+  {
+   "type": "clump",
+   "on": "gergeti",
+   "x": 975,
+   "n": 2,
+   "spread": 20,
+   "scale": 3.4,
+   "sink": [
+    8,
+    14
+   ],
+   "species": "wood",
+   "haze": 0.08
   },
   {
    "type": "headlamps",

@@ -320,11 +320,11 @@
    "type": "scatter",
    "on": "valley",
    "species": "fieldtrees",
-   "n": 16,
+   "n": 24,
    "power": 1.5,
    "t": [
     0.04,
-    0.45
+    0.62
    ],
    "haze": 0.25,
    "avoid": [
@@ -334,92 +334,775 @@
      220
     ],
     [
-     760,
+     700,
      0.36,
-     220
-    ],
-    [
-     1380,
-     0.5,
-     200
-    ],
-    [
-     600,
-     0.56,
-     300
-    ]
-   ]
-  },
-  {
-   "type": "village",
-   "on": "valley",
-   "houses": "houses",
-   "at": [
-    [
-     1130,
-     0.18,
-     13
-    ],
-    [
-     420,
-     0.1,
-     8
-    ],
-    [
-     760,
-     0.33,
-     12
+     260
     ],
     [
      1390,
      0.44,
-     10
+     200
     ],
     [
      980,
-     0.55,
-     9
+     0.47,
+     200
     ],
     [
-     620,
-     0.62,
-     14
+     420,
+     0.12,
+     160
+    ]
+   ]
+  },
+  {
+   "type": "skyline",
+   "name": "metepec",
+   "on": "valley",
+   "homes": true,
+   "lights": 0.2,
+   "tones": [
+    [
+     "wall.white",
+     2.4
     ],
     [
-     1240,
-     0.7,
-     6
+     "wall.cream",
+     1.8
+    ],
+    [
+     "wall.ochre",
+     1.6
+    ],
+    [
+     "wall.peach",
+     1.4
+    ],
+    [
+     "wall.mint",
+     0.35
+    ],
+    [
+     "wall.concrete",
+     0.6
     ]
    ],
-   "roofs": {},
-   "walls": [
-    "wall.white",
-    "wall.ochre",
-    "wall.peach",
-    "wall.mint",
-    "wall.cream"
+   "layers": [
+    {
+     "on": "valley",
+     "t": 0.155,
+     "from": 1048,
+     "to": 1212,
+     "metres": true,
+     "haze": 0.226,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.18,
+     "from": 1013,
+     "to": 1247,
+     "metres": true,
+     "haze": 0.22,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.21,
+     "from": 1066,
+     "to": 1194,
+     "metres": true,
+     "haze": 0.214,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.085,
+     "from": 366,
+     "to": 474,
+     "metres": true,
+     "haze": 0.241,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.11,
+     "from": 343,
+     "to": 497,
+     "metres": true,
+     "haze": 0.236,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.315,
+     "from": 651,
+     "to": 829,
+     "metres": true,
+     "haze": 0.191,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.34,
+     "from": 612,
+     "to": 868,
+     "metres": true,
+     "haze": 0.185,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.37,
+     "from": 670,
+     "to": 810,
+     "metres": true,
+     "haze": 0.179,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.395,
+     "from": 1314,
+     "to": 1466,
+     "metres": true,
+     "haze": 0.173,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.42,
+     "from": 1281,
+     "to": 1499,
+     "metres": true,
+     "haze": 0.168,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.435,
+     "from": 908,
+     "to": 1052,
+     "metres": true,
+     "haze": 0.164,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.46,
+     "from": 878,
+     "to": 1082,
+     "metres": true,
+     "haze": 0.159,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.375,
+     "from": 546,
+     "to": 734,
+     "metres": true,
+     "haze": 0.178,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.4,
+     "from": 506,
+     "to": 774,
+     "metres": true,
+     "haze": 0.172,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.43,
+     "from": 566,
+     "to": 714,
+     "metres": true,
+     "haze": 0.165,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.215,
+     "from": 215,
+     "to": 305,
+     "metres": true,
+     "haze": 0.213,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    },
+    {
+     "on": "valley",
+     "t": 0.24,
+     "from": 196,
+     "to": 324,
+     "metres": true,
+     "haze": 0.207,
+     "sink": [
+      0,
+      1
+     ],
+     "height": [
+      3.2,
+      6.5
+     ],
+     "width": [
+      5,
+      10
+     ],
+     "gap": [
+      -1.5,
+      2.5
+     ],
+     "tall": 0.12,
+     "roofs": {
+      "flat": 0.55,
+      "setback": 0,
+      "boxes": 0.4,
+      "slant": 0.05,
+      "mast": 0,
+      "crown": 0,
+      "twin": 0
+     },
+     "detail": 1,
+     "lit": 0.6,
+     "windows": 1
+    }
    ],
-   "wallChance": 0.7,
-   "gardens": "gardens",
-   "garden": [
-    0,
-    2
-   ],
-   "shade": "shade",
-   "shadeChance": 0.6,
-   "spread": [
-    40,
-    130
-   ],
-   "gap": 12,
-   "tSpread": 0.035
+   "landmarks": []
+  },
+  {
+   "type": "clump",
+   "on": "valley",
+   "x": 1140,
+   "t": 0.192,
+   "tSpread": 0.01,
+   "n": 3,
+   "spread": 70.356,
+   "species": "shade",
+   "haze": 0.098
+  },
+  {
+   "type": "clump",
+   "on": "valley",
+   "x": 430,
+   "t": 0.122,
+   "tSpread": 0.01,
+   "n": 2,
+   "spread": 46.272,
+   "species": "shade",
+   "haze": 0.107
+  },
+  {
+   "type": "clump",
+   "on": "valley",
+   "x": 750,
+   "t": 0.352,
+   "tSpread": 0.01,
+   "n": 3,
+   "spread": 76.512,
+   "species": "shade",
+   "haze": 0.079
+  },
+  {
+   "type": "clump",
+   "on": "valley",
+   "x": 1400,
+   "t": 0.432,
+   "tSpread": 0.01,
+   "n": 2,
+   "spread": 65.172,
+   "species": "shade",
+   "haze": 0.07
+  },
+  {
+   "type": "clump",
+   "on": "valley",
+   "x": 990,
+   "t": 0.472,
+   "tSpread": 0.01,
+   "n": 2,
+   "spread": 61.392,
+   "species": "shade",
+   "haze": 0.065
+  },
+  {
+   "type": "clump",
+   "on": "valley",
+   "x": 650,
+   "t": 0.412,
+   "tSpread": 0.01,
+   "n": 3,
+   "spread": 80.39999999999999,
+   "species": "shade",
+   "haze": 0.072
+  },
+  {
+   "type": "clump",
+   "on": "valley",
+   "x": 270,
+   "t": 0.252,
+   "tSpread": 0.01,
+   "n": 2,
+   "spread": 38.279999999999994,
+   "species": "shade",
+   "haze": 0.091
   },
   {
    "type": "landmark",
    "asset": "structure/mexican-church-a",
    "on": "valley",
-   "x": 690,
-   "t": 0.6,
+   "x": 700,
+   "t": 0.4,
    "tint": "paint"
   },
   {
