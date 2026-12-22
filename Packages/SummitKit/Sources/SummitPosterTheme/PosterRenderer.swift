@@ -586,6 +586,14 @@ public final class PosterRenderer {
             cg.clip()
             fill(cg, b.shade, ink(tones[2]))
             if night < 0.35 { fill(cg, b.lit, ink(tones[1])) }
+            if night < 0.5, !b.dayWindows.isEmpty || !b.lips.isEmpty {
+                // the skyline's day detail: parapet lips in the lit tone, window openings a step below the shade
+                if !b.lips.isEmpty { cg.setFillColor(ink(tones[1].lighten(0.04)).cgColor); for l in b.lips { cg.fill(l) } }
+                if !b.dayWindows.isEmpty {
+                    cg.setFillColor(ink(tones[2].darken(0.28)).alpha(0.9 * (1 - night / 0.5)).cgColor)
+                    for w in b.dayWindows { cg.fill(w) }
+                }
+            }
             cg.restoreGState()
             if !b.roof.isEmpty {
                 // a village house's pitched roof, in its own tone (tin, rust, painted), over the walls

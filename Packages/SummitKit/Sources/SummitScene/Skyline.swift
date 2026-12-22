@@ -33,6 +33,9 @@ struct SkylineLayerSpec {
     var roofTones: [(String, Double)] = []
     /// Roof pitch range (rise over half the width) of pitched roofs.
     var pitch: (Double, Double) = (0.35, 0.6)
+    /// Share of buildings that show their windows by day (`dayWindows`, layer or element; 0 = none, the default),
+    /// plus a parapet lip on every flat top when above 0: the town look's detail, on a skyline.
+    var dayWindows: Double = 0
 }
 
 extension BuildContext {
@@ -71,7 +74,8 @@ extension BuildContext {
                 slope: L["slope"].map { (Int($0["rows"]?.number ?? 4), $0["reach"]?.number ?? 0.33) },
                 mass: L["mass"]?.bool ?? false,
                 roofTones: parseTones(L["roofTones"] ?? e["roofTones"]) ?? [],
-                pitch: pairOf(L["pitch"] ?? e["pitch"]) ?? (0.35, 0.6))
+                pitch: pairOf(L["pitch"] ?? e["pitch"]) ?? (0.35, 0.6),
+                dayWindows: L["dayWindows"]?.number ?? e.num("dayWindows") ?? 0)
             let yb = base - spec.lift
             let from = xValue(L["from"], x0), to = xValue(L["to"], x1)
             if let onName = L["on"]?.string ?? e.str("on") {
@@ -357,7 +361,43 @@ extension BuildContext {
             crown.append(CGRect(x: x + w * 0.25, y: top - 0.6, width: w * 0.5, height: 0.7))
         }
         if kind == "mast" || kind == "twin" { crown.append(CGRect(x: x + w * 0.5 - 0.5, y: highest - 0.5, width: 1, height: 1)) }
-        return SkylineBuilding(outline: clean, shade: shade, lit: lit, tone: tone, variation: r.range(-1, 1), windows: windows, crown: crown)
+        var b = SkylineBuilding(outline: clean, shade: shade, lit: lit, tone: tone, variation: r.range(-1, 1), windows: windows, crown: crown)
+        if spec.dayWindows > 0 && !spec.mass && spec.detail >= 0.5 {
+            dayDetail(&b, x: x, w: w, yb: yb, top: top, lean: lean, flatTop: kind != "slant" && kind != "crown", spec: spec)
+        }
+        return b
+    }
+
+    /// Day detail of a skyline building (`dayWindows`): a parapet lip on a flat top and, on some buildings, window
+    /// openings: punched windows in loose columns (flats) or a dark ribbon per floor (offices). Its own random stream,
+    /// so the skyline's layout is the same with or without it.
+    func dayDetail(_ b: inout SkylineBuilding, x: Double, w: Double, yb: Double, top: Double, lean: Double, flatTop: Bool,
+                   spec: SkylineLayerSpec) {
+        var dr = SceneRNG("skyline-day:\(Int(x * 8))", UInt32(max(0, Int(yb * 4))))
+        let ws = spec.windowScale
+        func sk(_ y: Double) -> Double { (yb - y) * lean }
+        if flatTop && w > 3 { b.lips.append(CGRect(x: x - 0.3 + sk(top), y: top - 0.1, width: w + 0.6, height: max(0.55, 0.4 * ws))) }
+        guard yb - top > 7, w > 4, dr.chance(spec.dayWindows) else { return }
+        let fh = max(2.8, 4.2 * ws)
+        var fy = top + fh * 0.8
+        if dr.chance(0.35) && w > 9 {
+            // ribbon windows: one dark band per floor, sometimes a floor without
+            while fy < yb - fh * 0.7 {
+                if dr.chance(0.9) { b.dayWindows.append(CGRect(x: x + w * 0.1 + sk(fy), y: fy, width: w * 0.8, height: max(0.5, 0.3 * fh))) }
+                fy += fh
+            }
+        } else {
+            let cols = max(1, Int(w / max(2.6, 3.4 * ws)))
+            let cw = w / Double(cols)
+            let ww = max(0.6, cw * 0.4), wh = max(0.7, 0.42 * fh)
+            while fy < yb - fh * 0.7 {
+                for c in 0..<cols where dr.chance(0.6) {
+                    b.dayWindows.append(CGRect(x: x + (Double(c) + 0.5) * cw - ww / 2 + sk(fy), y: fy, width: ww, height: wh))
+                }
+                fy += fh
+            }
+        }
+        if b.dayWindows.count > 200 { b.dayWindows = Array(b.dayWindows.prefix(200)) }
     }
 
     /// A skyline layer whose houses stand on a named bank or plain (`on`, and `t` on a plain): each

@@ -36,6 +36,11 @@ struct ArtGround {
 struct ArtPiece {
     var shapes: [ArtShape] = []
     var windows: [CGRect] = []
+    /// The simple look (`artDetail: simple`): flat blocks like the Victoria Peak and Diamond Head skylines.
+    /// Detail shapes (windows, trunks, tanks, balconies, hedges) are computed but not kept, so the layout is
+    /// the same in both looks.
+    var simple = false
+    init(simple: Bool = false) { self.simple = simple }
     mutating func add(_ pts: [CGPoint], _ ink: ArtInk, alpha: Double = 1) {
         guard pts.count > 2 else { return }
         shapes.append(ArtShape([pts], ink, alpha: alpha))
@@ -43,6 +48,9 @@ struct ArtPiece {
     mutating func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ ink: ArtInk) {
         add([CGPoint(x: x, y: y), CGPoint(x: x + w, y: y), CGPoint(x: x + w, y: y + h), CGPoint(x: x, y: y + h)], ink)
     }
+    /// A detail shape: dropped in the simple look.
+    mutating func detail(_ pts: [CGPoint], _ ink: ArtInk, alpha: Double = 1) { if !simple { add(pts, ink, alpha: alpha) } }
+    mutating func detailRect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ ink: ArtInk) { if !simple { rect(x, y, w, h, ink) } }
 }
 
 extension BuildContext {
@@ -158,6 +166,13 @@ extension BuildContext {
         return [fallback]
     }
 
+    /// True when an element is drawn in the simple look: its own `detail: "simple"`, else the composition's
+    /// `artDetail: "simple"` (flat blocks like the Victoria Peak and Diamond Head skylines).
+    func artSimple(_ e: SceneComposition.Element) -> Bool {
+        if let d = e.str("detail") { return d == "simple" }
+        return composition?["artDetail"]?.string == "simple"
+    }
+
     /// True when the ground lies under snow this season (the composition's `winterGround: snow`).
     var snowCovered: Bool { season == .winter && composition?["winterGround"]?.string == "snow" }
 
@@ -198,27 +213,39 @@ extension BuildContext {
         let cw = h * r.range(0.55, 0.85), ch = h * r.range(0.55, 0.72)
         let cy = y - h + ch / 2
         if h > 10 && (bare || r.chance(0.7)) {
-            o.rect(x - h * 0.025, cy + ch * 0.25, max(0.6, h * 0.05), y - cy - ch * 0.25, ArtInk("M.trunk.0"))
+            if bare { o.rect(x - h * 0.025, cy + ch * 0.25, max(0.6, h * 0.05), y - cy - ch * 0.25, ArtInk("M.trunk.0")) }
+            else { o.detailRect(x - h * 0.025, cy + ch * 0.25, max(0.6, h * 0.05), y - cy - ch * 0.25, ArtInk("M.trunk.0")) }
         }
         let shift = r.range(-0.07, 0.05)
         let lobes = h < 9 ? 1 : 2 + r.int(3)
+        var crowns: [[CGPoint]] = []
         for _ in 0..<lobes {
             let lx = x + (lobes > 1 ? r.range(-0.3, 0.3) * cw : 0)
             let ly = cy + (lobes > 1 ? r.range(-0.2, 0.25) * ch : 0)
             let rx = cw / 2 * (lobes > 1 ? r.range(0.6, 0.8) : 1)
             let ry = ch / 2 * (lobes > 1 ? r.range(0.6, 0.85) : 1)
             let crown = Self.blob(lx, ly, rx, ry, n: 8, jag: 0.18, &r)
+            crowns.append(crown)
+            if o.simple { continue }
             o.add(crown, ArtInk("leaf.\(leaf).0", shift: shift), alpha: bare ? 0.55 : 1)
             let sx = lx + (lightFromLeft ? rx * 0.15 : -rx * 0.15)
             let shade = crown.filter { (lightFromLeft ? Double($0.x) > sx : Double($0.x) < sx) && Double($0.y) > ly - ry * 0.6 }
             if shade.count > 2 { o.add(shade, ArtInk("leaf.\(leaf).2", shift: shift), alpha: bare ? 0.55 : 1) }
+        }
+        if o.simple {
+            // one crown in two flat tones: the whole silhouette in shade, the lit part on top of it (one clean edge)
+            let k = o.shapes.count
+            o.shapes.append(ArtShape(crowns, ArtInk("leaf.\(leaf).2", shift: shift), alpha: bare ? 0.55 : 1))
+            let dx = (lightFromLeft ? -1.0 : 1.0) * cw * 0.14, dy = -ch * 0.1
+            o.shapes.append(ArtShape(crowns.map { $0.map { CGPoint(x: Double($0.x) + dx, y: Double($0.y) + dy) } },
+                                     ArtInk("leaf.\(leaf).0", shift: shift), clipTo: k, alpha: bare ? 0.55 : 1))
         }
     }
 
     /// A birch: a pale trunk and a narrow crown.
     func birchTree(_ o: inout ArtPiece, _ x: Double, _ y: Double, _ h: Double, leaf: String, bare: Bool = false, _ r: inout SceneRNG) {
         let cw = h * 0.36
-        o.rect(x - 0.5, y - h * 0.9, 1.1, h * 0.9, ArtInk("mat.trunkPale"))
+        if bare { o.rect(x - 0.5, y - h * 0.9, 1.1, h * 0.9, ArtInk("mat.trunkPale")) } else { o.detailRect(x - 0.5, y - h * 0.9, 1.1, h * 0.9, ArtInk("mat.trunkPale")) }
         let crown = Self.blob(x, y - h * 0.62, cw / 2, h * 0.36, n: 8, jag: 0.22, &r)
         o.add(crown, ArtInk("leaf.\(leaf).0"), alpha: bare ? 0.5 : 1)
         let side = crown.filter { lightFromLeft ? Double($0.x) > x + cw * 0.08 : Double($0.x) < x - cw * 0.08 }
@@ -238,7 +265,7 @@ extension BuildContext {
             pts.append(CGPoint(x: x + cos(a) * rx, y: y - h * 0.46 + yy * h * 0.5))
         }
         let crown = Geo.smooth(pts, closed: true, samples: 3)
-        o.rect(x - 0.4, y - h * 0.12, 0.9, h * 0.12, ArtInk("M.trunk.0"))
+        o.detailRect(x - 0.4, y - h * 0.12, 0.9, h * 0.12, ArtInk("M.trunk.0"))
         o.add(crown, ArtInk("leaf.\(leaf).0", shift: shift), alpha: bare ? 0.5 : 1)
         let side = crown.filter { lightFromLeft ? Double($0.x) > x + w * 0.05 : Double($0.x) < x - w * 0.05 }
         if side.count > 2 { o.add(side, ArtInk("leaf.\(leaf).2", shift: shift), alpha: bare ? 0.5 : 1) }
@@ -248,7 +275,7 @@ extension BuildContext {
     /// step darker; it keeps its needles in winter.
     func coniferTree(_ o: inout ArtPiece, _ x: Double, _ y: Double, _ h: Double, leaf: String, _ r: inout SceneRNG) {
         let w = h * r.range(0.32, 0.42)
-        o.rect(x - 0.45, y - h * 0.12, 0.9, h * 0.12, ArtInk("M.trunk.0"))
+        o.detailRect(x - 0.45, y - h * 0.12, 0.9, h * 0.12, ArtInk("M.trunk.0"))
         let tiers = h < 10 ? 2 : 3 + r.int(2)
         let shift = r.range(-0.05, 0.04)
         for k in 0..<tiers {
@@ -429,7 +456,7 @@ extension BuildContext {
         let leaves = leafList(e["leaf"], kind == "cushion" ? "olive" : "deep")
         let evergreen = e.bool("evergreen") ?? false
         for A in e.points("at") where A.count >= 3 {
-            var o = ArtPiece()
+            var o = ArtPiece(simple: artSimple(e))
             var pts: [(Double, Double)] = []
             for _ in 0..<Int(A[2]) {
                 let x = A[0] + r.gauss() * sx

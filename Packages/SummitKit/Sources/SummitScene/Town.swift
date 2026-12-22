@@ -60,7 +60,7 @@ extension BuildContext {
 
     func slopeTown(_ e: SceneComposition.Element, _ g: ArtGround, _ r: inout SceneRNG) {
         let S = e.num("size") ?? 1
-        let haze = e.num("haze") ?? 0.06
+        let haze = (e.num("haze") ?? 0.06) + (artSimple(e) ? 0.03 : 0)
         let winter = bareWinter
         let snow = snowCovered
         let axis = e["contour"]?["axis"]?.number ?? 640
@@ -94,10 +94,11 @@ extension BuildContext {
         let treeShare = treesOn ? (e.num("treeShare") ?? 1) : 0
         let flatShare = e.num("flat") ?? 0
         let flatRoofs = Weighted(e["flatRoofs"], [("mat.soil", 1)]).on(g)
-        let lights = e.num("lights") ?? 0.22
+        let simple = artSimple(e)
+        let lights = (e.num("lights") ?? 0.22) * (simple ? 0.6 : 1)
 
         // ---- the infield: strips on the hill's contours, hedgerows between them
-        var flat = ArtPiece()
+        var flat = ArtPiece(simple: simple)
         var hedgeTrees: [(String, Double, Double, Double)] = []
         if let F = e["fields"]?.object {
             let c0 = F["from"]?.number ?? 700, c1 = F["to"]?.number ?? 800
@@ -141,7 +142,7 @@ extension BuildContext {
                 }
             }
             for hd in hedges {
-                flat.add(Self.ribbon(hd, 0.9 * S), ArtInk("leaf.\(leafOf["walnut"]!).0", mix: g.ink, 0.45))
+                flat.detail(Self.ribbon(hd, 0.9 * S), ArtInk("leaf.\(leafOf["walnut"]!).0", mix: g.ink, 0.45))
                 if r.chance(0.3) {
                     let p = hd[r.int(hd.count)]
                     for _ in 0..<(1 + r.int(3)) {
@@ -163,7 +164,7 @@ extension BuildContext {
         let roadPts = e.points("road").map { CGPoint(x: $0[0], y: $0[1]) }
         let road = roadPts.count > 2 ? Geo.smooth(roadPts, closed: false, samples: 6) : []
         let laneInk = ArtInk("mat.dry", mix: "wall.concrete.0", 0.35, shift: -0.04)
-        for ln in lanes { flat.add(Self.ribbon(ln, 1.5 * S), snow ? ArtInk("snow", shift: -0.06) : laneInk) }
+        for ln in lanes { flat.detail(Self.ribbon(ln, 1.5 * S), snow ? ArtInk("snow", shift: -0.06) : laneInk) }
         if !road.isEmpty { flat.add(Self.ribbon(road, 2.6 * S), snow ? ArtInk("snow", shift: -0.08) : ArtInk("mat.dry", mix: "wall.concrete.0", 0.45)) }
 
         // ---- clusters of houses along each lane, both sides; gardens, orchards and big trees in the gaps
@@ -193,15 +194,17 @@ extension BuildContext {
                 let y = Geo.yAt(line, x)
                 let d = core(x, y)
                 let n = max(1, Int(2 + 6 * d + r.gauss() * 1.3))
+                // the simple look: about half as many houses, each half again as wide (one roof over a row of homes)
+                let nHouses = simple ? max(1, (n + 1) / 2) : n
                 let sideUp = r.chance(0.55)
                 let rs = r.int(roofSets.count)
                 let span = (7 + Double(n) * 6.5) * S
                 let mid = x + span / 2
                 var members: [(Double, Double, Double)] = []
                 var tries = 0
-                while members.count < n && tries < n * 30 {
+                while members.count < nHouses && tries < n * 30 {
                     tries += 1
-                    let w = r.range(8.5, 15) * S * (r.chance(0.2) ? 1.15 : 1)
+                    let w = r.range(8.5, 15) * S * (r.chance(0.2) ? 1.15 : 1) * (simple ? 1.55 : 1)
                     let hx = mid + r.gauss() * span / 3.2 - w / 2
                     let base = Geo.yAt(line, hx + w / 2)
                     let yb = base + (sideUp ? -3 : 7) * S + r.gauss() * 4.5 * S
@@ -246,14 +249,14 @@ extension BuildContext {
         }
         // yards: a trodden, warmer ground under each cluster
         for (xa, xb, y, up) in yards where !snow {
-            flat.add(Self.blob((xa + xb) / 2, up ? y - 2 * S : y + 6 * S, (xb - xa) / 2 + 6 * S, 7 * S, n: 8, jag: 0.25, &r),
+            flat.detail(Self.blob((xa + xb) / 2, up ? y - 2 * S : y + 6 * S, (xb - xa) / 2 + 6 * S, 7 * S, n: 8, jag: 0.25, &r),
                      ArtInk(g.ink, mix: "mat.soil", 0.22))
         }
         appendArt(flat.shapes, haze: haze, clip: g.clip, depth: g.flatDepth, stage: g.stage)
 
         // ---- houses, walls and trees, far to near
         for h in houses {
-            var o = ArtPiece()
+            var o = ArtPiece(simple: simple)
             let roof = winter && snow ? winterRoofs.pick(&r) : roofSets[h.roofs].pick(&r)
             let flatRoof = flatShare > 0 && r.chance(flatShare) ? (snow ? ArtInk("snow", shift: -0.04) : flatRoofs.pick(&r)) : nil
             slopeHouse(&o, h.x, h.yb, h.w, wall: walls.pick(&r), roof: roof, flat: flatRoof, S: S, lights: lights, &r)
@@ -261,15 +264,18 @@ extension BuildContext {
             if coveredByNearer(g, h.x + h.w / 2, h.yb, margin: h.w * 0.2) { continue }
             appendArt(o.shapes, windows: o.windows, haze: haze, depth: townDepth(g, h.yb), stage: g.stage)
         }
-        for (xa, xb, y) in stoneWalls {
+        for (xa, xb, y) in stoneWalls where !simple {
             var o = ArtPiece()
             o.rect(xa, y - 1.6 * S, xb - xa, 2.2 * S, ArtInk("wall.stone.0", shift: -0.08))
             o.rect(xa, y + 0.4 * S, xb - xa, 0.7 * S, ArtInk("wall.stone.2", shift: -0.2))
             appendArt(o.shapes, haze: haze, depth: townDepth(g, y + 0.2), stage: g.stage)
         }
         var tr = SceneRNG("town-trees", UInt32(e.num("seed") ?? 0))
-        for (kind, x, y, h) in trees where treeShare >= 1 || tr.chance(treeShare) {
-            var o = ArtPiece()
+        let hedgeCount = hedgeTrees.count
+        var sr = SceneRNG("town-simple-trees", UInt32(e.num("seed") ?? 0))
+        for (i, (kind, x, y, h)) in trees.enumerated() where (treeShare >= 1 || tr.chance(treeShare)) && !(simple && i < hedgeCount)
+            && !(simple && (kind == "fruit" || !sr.chance(0.5))) {
+            var o = ArtPiece(simple: simple)
             let leaf = leafOf[kind] ?? walnut
             let bare = leaf == "winterBare"
             if kind == "birch" { birchTree(&o, x, y, h, leaf: leaf, bare: bare, &r) } else { roundTree(&o, x, y, h, leaf: leaf, bare: bare, &r) }
@@ -286,12 +292,16 @@ extension BuildContext {
         let rh = w * r.range(0.2, 0.3)
         // the side face, usually away from the light
         let away = r.chance(0.8)
-        let side = w * r.range(0.18, 0.3) * ((away == lightFromLeft) ? 1 : -1)
+        let side = o.simple ? 0 : w * r.range(0.18, 0.3) * ((away == lightFromLeft) ? 1 : -1)
         let top = yb - wh
         o.add([CGPoint(x: x, y: yb), CGPoint(x: x, y: top), CGPoint(x: x + w, y: top), CGPoint(x: x + w, y: yb)], wall)
         let shaded = (side > 0) == lightFromLeft
         let sideInk = ArtInk(wall.key, shift: shaded ? -0.24 : 0.1)
-        if side > 0 {
+        if o.simple {
+            // the skyline's shading: one shaded strip on the side away from the light, no side face
+            let sw = w * 0.26
+            o.rect(lightFromLeft ? x + w - sw : x, top, sw, wh, ArtInk(wall.key, shift: wall.shift - 0.14))
+        } else if side > 0 {
             o.add([CGPoint(x: x + w, y: yb), CGPoint(x: x + w, y: top), CGPoint(x: x + w + side, y: top - side * 0.35),
                    CGPoint(x: x + w + side, y: yb - side * 0.35)], sideInk)
         } else {
@@ -308,7 +318,7 @@ extension BuildContext {
         if let flat {         // a flat earth or concrete roof seen a little from above, with its parapet lip
             let d = max(0.8, w * 0.12)
             o.add([P(x, top), P(x + w, top), P(x + w + sx, top - d - sx * 0.35), P(x + sx * 0.2, top - d)], flat)
-            o.rect(x - 0.3, top - max(0.6, 0.9 * S), w + 0.6, max(0.6, 0.9 * S), ArtInk(wall.key, shift: wall.shift + 0.08))
+            o.detailRect(x - 0.3, top - max(0.6, 0.9 * S), w + 0.6, max(0.6, 0.9 * S), ArtInk(wall.key, shift: wall.shift + 0.08))
         } else if r.chance(0.62) {   // hip
             let ri = w * r.range(0.22, 0.34)
             o.add([P(x - eave, top + 0.6), P(x + ri, top - rh), P(x + w + sx - ri * 0.6, top - rh - sx * 0.35),
@@ -320,7 +330,7 @@ extension BuildContext {
                    P(x + w / 2 + sx, top - rh * 1.5 - sx * 0.35)], roofDark)
             o.add([P(x - eave, top + 0.8), P(x + w / 2, top - rh * 1.5), P(x + w + eave, top + 0.8)], roof)
             o.add([P(x + w / 2, top - rh * 1.5), P(x + w + eave, top + 0.8), P(x + w / 2 + w * 0.12, top + 0.8)], roofDark)
-            o.add([P(x + w * 0.2, top + 0.6), P(x + w / 2, top - rh * 1.2), P(x + w * 0.8, top + 0.6)],
+            o.detail([P(x + w * 0.2, top + 0.6), P(x + w / 2, top - rh * 1.2), P(x + w * 0.8, top + 0.6)],
                   ArtInk(wall.key, shift: -0.05))
         }
         // windows and a balcony, only where there is room; a few lit at night
@@ -330,11 +340,11 @@ extension BuildContext {
                 let fy = yb - wh * (0.32 + 0.45 * Double(f)) - 1 * S
                 for i in 0..<n where r.chance(0.7) {
                     let wx = x + w * (Double(i) + 0.5) / Double(n) + r.range(-0.6, 0.6) * S - 0.7 * S
-                    o.rect(wx, fy, 1.4 * S, 1.9 * S, ArtInk("M.opening.0"))
+                    o.detailRect(wx, fy, 1.4 * S, 1.9 * S, ArtInk("M.opening.0"))
                     if r.chance(lights) { o.windows.append(Self.litWindow(wx, fy, 1.4 * S, 1.9 * S)) }
                 }
             }
-            if storeys == 2 && r.chance(0.35) { o.rect(x + w * 0.15, yb - wh * 0.55, w * 0.6, 1.1 * S, ArtInk("M.trunk.1")) }
+            if storeys == 2 && r.chance(0.35) { o.detailRect(x + w * 0.15, yb - wh * 0.55, w * 0.6, 1.1 * S, ArtInk("M.trunk.1")) }
         } else if r.chance(min(1, lights * 1.4)) {
             o.windows.append(Self.litWindow(x + w * r.range(0.2, 0.7), yb - wh * 0.5, 1.4 * S, 1.8 * S))
         }
@@ -342,9 +352,9 @@ extension BuildContext {
         if r.chance(0.22) {
             let bw = w * 0.5, bh = wh * 0.45
             let bx = r.chance(0.5) ? x - bw + 0.5 + min(0, side) : x + w + max(0, side) - 0.5
-            o.add([CGPoint(x: bx, y: yb), CGPoint(x: bx, y: yb - bh), CGPoint(x: bx + bw, y: yb - bh), CGPoint(x: bx + bw, y: yb)],
+            o.detail([CGPoint(x: bx, y: yb), CGPoint(x: bx, y: yb - bh), CGPoint(x: bx + bw, y: yb - bh), CGPoint(x: bx + bw, y: yb)],
                   ArtInk("M.trunk.1", mix: "wall.stone.0", 0.45))
-            o.add([CGPoint(x: bx - 0.6, y: yb - bh + 0.5), CGPoint(x: bx - 0.6, y: yb - bh - 1.6 * S), CGPoint(x: bx + bw + 0.6, y: yb - bh - 0.6 * S),
+            o.detail([CGPoint(x: bx - 0.6, y: yb - bh + 0.5), CGPoint(x: bx - 0.6, y: yb - bh - 1.6 * S), CGPoint(x: bx + bw + 0.6, y: yb - bh - 0.6 * S),
                    CGPoint(x: bx + bw + 0.6, y: yb - bh + 0.5)], r.chance(0.6) ? ArtInk("roof.rust.0") : ArtInk("roof.tin.2"))
         }
     }
@@ -398,16 +408,17 @@ extension BuildContext {
         let gardens = treesOn ? (e.num("gardens") ?? 0.24) : 0
         let tallShare = treesOn ? (e.num("tallShare") ?? 1) : 0
         let treeScale = e.num("treeScale") ?? 1
-        let lights = e.num("lights") ?? 0.2
+        let lights = (e.num("lights") ?? 0.2) * (artSimple(e) ? 0.6 : 1)
         let ruins = e.bool("ruins") ?? false
         let roofMax = e.num("roofMax")
+        let simple = artSimple(e)
         // the town's ground: a dusty key, or (`"ground": "mat.dry"`) the plain's own colour moved toward it
         let townGround = e["ground"]?.string.map { ArtInk(g.ink, mix: $0, e.num("groundMix") ?? 0.45) }
             ?? ArtInk("mat.dry", mix: "wall.concrete.0", 0.4, shift: -0.08)
         let streetInk = ArtInk("mat.dry", mix: "wall.concrete.0", 0.55)
 
         // ---- the plain the town made: field plots in perspective
-        var flat = ArtPiece()
+        var flat = ArtPiece(simple: simple)
         if !snow {
             for i in 0..<(rows.count - 1) where rows[i] < fieldsTo {
                 let y0 = rows[i], y1 = rows[i + 1]
@@ -445,6 +456,8 @@ extension BuildContext {
         }
         appendArt(flat.shapes, haze: 0.04, clip: g.clip, depth: g.flatDepth, stage: g.stage)
 
+        // the simple look keeps fewer garden lots
+        let gardenShare = simple ? gardens * 0.4 : gardens
         // ---- what stands: blocks, garden trees and poplars, far to near
         enum Thing { case block(Double, Double, Double, Double), tree(Double, Double), poplar(Double, Double), minaret(Double, Double, Double) }
         var items: [(Double, Thing)] = []
@@ -470,9 +483,9 @@ extension BuildContext {
                 }
                 let fy = f(y1)
                 let fray = min(y1 - edge(mid), nearEdge(mid) - y1) / (24 * S)   // the edge of town thins out into single houses and gardens
-                if r.next() < (gardens > 0 ? gardens + max(0, 0.35 - fray * 0.3) * gardens / 0.24 : -1) {
+                if r.next() < (gardenShare > 0 ? gardenShare + max(0, 0.35 - fray * 0.3) * gardenShare / 0.24 : -1) {
                     // a garden lot: fruit trees, a stand of poplars, perhaps a house at the back
-                    for _ in 0..<(2 + r.int(4)) { let yy = y1 - r.range(0, 6) * fy * S; items.append((yy, .tree(r.range(xa, xb), yy))) }
+                    for _ in 0..<(simple ? 1 + r.int(2) : 2 + r.int(4)) { let yy = y1 - r.range(0, 6) * fy * S; items.append((yy, .tree(r.range(xa, xb), yy))) }
                     let gx = r.range(xa, xb)
                     for _ in 0..<(2 + r.int(5)) {
                         let py = y1 - r.range(4, 9) * fy * S
@@ -485,6 +498,9 @@ extension BuildContext {
                     continue
                 }
                 var bx = xa + 2.4 * fy * S
+                // the simple look: neighbouring lots merge into one wider block (2-4 lots), like a skyline's buildings
+                var run: (x: Double, w: Double, h: Double)? = nil
+                var runLeft = 0
                 while bx < xb - 2 * fy * S {
                     let w = r.range(14, 28) * fy * S * (r.chance(0.15) ? 1.35 : 1)
                     if bx + w > xb - 2.4 * fy * S { break }
@@ -492,12 +508,24 @@ extension BuildContext {
                     if r.chance(min(0.92, 0.3 + fray * 0.6)) {
                         let floors = Double(r.pick(floorTable) + ((r.chance(0.05) && !ruins) ? 2 : 0))
                         let h = floors * 8.5 * fy * S * r.range(0.92, 1.08)
-                        items.append((y1 + r.range(-0.6, 0.6), .block(bx, y1, w, h)))
-                    } else if treesOn && r.chance(0.7) {
+                        if simple {
+                            if let q = run, runLeft > 0, bx - (q.x + q.w) < 3 * fy * S {
+                                let nw = bx + w - q.x
+                                run = (q.x, nw, (q.h * q.w + h * w) / (q.w + w))
+                                runLeft -= 1
+                            } else {
+                                if let q = run { items.append((y1, .block(q.x, y1, q.w, q.h))) }
+                                run = (bx, w, h); runLeft = 1 + r.int(3)
+                            }
+                        } else {
+                            items.append((y1 + r.range(-0.6, 0.6), .block(bx, y1, w, h)))
+                        }
+                    } else if treesOn && r.chance(simple ? 0.25 : 0.7) {
                         items.append((y1, .tree(bx + w / 2, y1)))
                     }
-                    bx += w + r.range(0, 2.5) * fy * S
+                    bx += w + (simple && runLeft > 0 ? 0 : r.range(0, 2.5) * fy * S)
                 }
+                if let q = run { items.append((y1, .block(q.x, y1, q.w, q.h))) }
                 // back gardens behind the street front: poplars rise over the roofs
                 for _ in 0..<r.pick([0, 1, 1, 2, 3]) {
                     let py = y1 - r.range(5, 12) * fy * S
@@ -524,14 +552,20 @@ extension BuildContext {
             }
         }
         for m in e.points("minarets") where m.count >= 3 { items.append((m[1], .minaret(m[0], m[1], m[2]))) }
-        if tallShare < 1 {
+        let tallKept = tallShare * (simple ? 0.3 : 1)
+        if tallKept < 1 {
             var tr = SceneRNG("town-tall", UInt32(e.num("seed") ?? 0))
-            items = items.filter { if case .poplar = $0.1 { return tr.chance(tallShare) } else { return true } }
+            items = items.filter { if case .poplar = $0.1 { return tr.chance(tallKept) } else { return true } }
+        }
+        if simple {
+            // the simple look keeps about half the scattered garden trees
+            var gr = SceneRNG("town-simple-gardens", UInt32(e.num("seed") ?? 0))
+            items = items.filter { if case .tree = $0.1 { return gr.chance(0.5) } else { return true } }
         }
         items.sort { $0.0 < $1.0 }
-        let mapHaze: (Double) -> Double = { y in max(0, 0.28 - 0.3 * f(y)) }
+        let mapHaze: (Double) -> Double = { y in max(0, 0.28 - 0.3 * f(y)) + (simple ? 0.05 : 0) }
         for (y, thing) in items {
-            var o = ArtPiece()
+            var o = ArtPiece(simple: simple)
             switch thing {
             case .block(let bx, let yb, let w, let h):
                 gridBlock(&o, bx, yb, w, h, f: f(yb), HY: HY, VX: VX, S: S, wall: walls.pick(&r), flatRoof: flatRoofs.pick(&r),
@@ -569,13 +603,20 @@ extension BuildContext {
         // the receding side runs toward the vanishing point, foreshortened: never longer than the facade is wide
         let toVP = max(-0.8 * w, min(0.8 * w, (VX - (x + w / 2)) / max(1, yb - HY) * depth)) / max(0.01, depth)
         o.add([CGPoint(x: x, y: yb), CGPoint(x: x, y: top), CGPoint(x: x + w, y: top), CGPoint(x: x + w, y: yb)], wall)
-        if x + w < VX {
+        if o.simple {
+            // the simple look: flat facades with no receding side and one shaded strip away from the light,
+            // like the Victoria Peak skyline
+            if ruins == nil {
+                let sw = min(w * 0.3, max(w * 0.22, 6 * f * S))
+                o.rect(lightFromLeft ? x + w - sw : x, top, sw, h, ArtInk(wall.key, shift: wall.shift - 0.14))
+            }
+        } else if x + w < VX {
             let sx = x + w
             o.add([CGPoint(x: sx, y: yb), CGPoint(x: sx, y: top), CGPoint(x: sx + toVP * depth, y: top - depth), CGPoint(x: sx + toVP * depth, y: yb - depth)],
-                  ArtInk(wall.key, shift: wall.shift + (lightFromLeft ? -0.2 : 0.08)))
+                  ArtInk(wall.key, shift: wall.shift + (lightFromLeft ? (o.simple ? -0.1 : -0.2) : (o.simple ? 0.04 : 0.08))))
         } else if x > VX {
             o.add([CGPoint(x: x, y: yb), CGPoint(x: x, y: top), CGPoint(x: x + toVP * depth, y: top - depth), CGPoint(x: x + toVP * depth, y: yb - depth)],
-                  ArtInk(wall.key, shift: wall.shift + (lightFromLeft ? 0.08 : -0.2)))
+                  ArtInk(wall.key, shift: wall.shift + (lightFromLeft ? (o.simple ? 0.04 : 0.08) : (o.simple ? -0.1 : -0.2))))
         }
         let tl = CGPoint(x: x, y: top), tr = CGPoint(x: x + w, y: top)
         let bl = CGPoint(x: x + toVP * depth, y: top - depth), br = CGPoint(x: x + w + toVP * depth, y: top - depth)
@@ -589,9 +630,10 @@ extension BuildContext {
             return
         }
         if r.next() * 0.97 < flatShare {
-            o.add([tl, tr, br, bl], snow ? ArtInk("snow", shift: -0.04) : flatRoof)
+            // the simple look: the roof a step lighter than its own walls, so each block reads as one calm mass
+            o.add([tl, tr, br, bl], snow ? ArtInk("snow", shift: -0.04) : (o.simple ? ArtInk(wall.key, shift: wall.shift + 0.07) : flatRoof))
             let lip = max(0.5, 1.3 * f) * S
-            o.add([tl, tr, CGPoint(x: tr.x, y: Double(tr.y) - lip), CGPoint(x: tl.x, y: Double(tl.y) - lip)], ArtInk(wall.key, shift: wall.shift + 0.12))
+            o.detail([tl, tr, CGPoint(x: tr.x, y: Double(tr.y) - lip), CGPoint(x: tl.x, y: Double(tl.y) - lip)], ArtInk(wall.key, shift: wall.shift + 0.12))
             if w > 6 * S && !snow {
                 for _ in 0..<r.int(4) {
                     let u = r.range(0.1, 0.8), v = r.range(0.2, 0.8)
@@ -599,21 +641,21 @@ extension BuildContext {
                     let py = Double(tl.y) + Double(bl.y - tl.y) * v
                     let s = max(0.8 * S, w * r.range(0.08, 0.14))
                     if r.chance(heaters) {   // a solar water heater: a dark tilted panel with its tank
-                        o.add([CGPoint(x: px, y: py), CGPoint(x: px + s * 1.6, y: py), CGPoint(x: px + s * 1.4, y: py - s * 0.9), CGPoint(x: px - 0.2, y: py - s * 0.9)],
+                        o.detail([CGPoint(x: px, y: py), CGPoint(x: px + s * 1.6, y: py), CGPoint(x: px + s * 1.4, y: py - s * 0.9), CGPoint(x: px - 0.2, y: py - s * 0.9)],
                               ArtInk("roof.dark.0"))
-                        o.rect(px, py - s * 1.3, s * 1.4, max(0.6, s * 0.4), ArtInk("wall.white.1"))
+                        o.detailRect(px, py - s * 1.3, s * 1.4, max(0.6, s * 0.4), ArtInk("wall.white.1"))
                     } else {
-                        o.rect(px, py - s, s, s, tank)
+                        o.detailRect(px, py - s, s, s, tank)
                     }
                 }
             }
         } else {
-            let rh = min(depth * 0.9 + w * 0.15, roofMax ?? .infinity)
+            let rh = min(depth * 0.9 + (o.simple ? min(w, 24 * f * S) : w) * 0.15, roofMax ?? .infinity)
             let m = CGPoint(x: (Double(tl.x) + Double(br.x)) / 2, y: (Double(tl.y) + Double(br.y)) / 2 - rh)
             let roof = snow ? ArtInk("snow") : pitched
             o.add([tl, tr, CGPoint(x: Double(m.x) + w * 0.2, y: m.y), CGPoint(x: Double(m.x) - w * 0.2, y: m.y)], roof)
             o.add([tr, br, CGPoint(x: Double(m.x) + w * 0.2, y: m.y)], ArtInk(roof.key, shift: roof.shift - 0.22))
-            o.add([tl, bl, CGPoint(x: Double(m.x) - w * 0.2, y: m.y)], ArtInk(roof.key, shift: roof.shift + 0.1))
+            o.detail([tl, bl, CGPoint(x: Double(m.x) - w * 0.2, y: m.y)], ArtInk(roof.key, shift: roof.shift + 0.1))
         }
         // windows: sparse, by floors
         if f > 0.32 {
@@ -624,7 +666,7 @@ extension BuildContext {
                 for i in 0..<n where r.chance(0.62) {
                     let wx = x + (Double(i) + 0.3 + r.range(-0.08, 0.08)) * w / Double(n)
                     let rect = CGRect(x: wx, y: fy, width: (2.0 * f + 0.6) * S, height: (2.6 * f + 0.6) * S)
-                    o.rect(rect.minX, rect.minY, rect.width, rect.height, ArtInk("wall.concrete.2", shift: -0.4))
+                    o.detailRect(rect.minX, rect.minY, rect.width, rect.height, ArtInk("wall.concrete.2", shift: -0.4))
                     if r.chance(lights) { o.windows.append(Self.litWindow(rect.minX, rect.minY, rect.width, rect.height)) }
                 }
             }

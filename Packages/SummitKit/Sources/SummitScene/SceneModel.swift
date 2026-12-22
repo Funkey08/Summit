@@ -320,6 +320,10 @@ public struct SkylineBuilding: Sendable {
     public var roof: [SkylineRoofFace] = []
     /// Palette key of the roof (`roof.rust`, `roof.tin`...); nil = the facade's tone.
     public var roofTone: String? = nil
+    /// Window openings seen by day (the skyline's `dayWindows`), drawn a step darker than the shade; none by default.
+    public var dayWindows: [CGRect] = []
+    /// Parapet lips along flat tops, drawn in the lit tone by day.
+    public var lips: [CGRect] = []
 }
 
 /// One flat face of a pitched roof; `shade` faces take the roof's shade tone.
