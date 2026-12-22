@@ -206,6 +206,10 @@ promenade). Smoothed through the points; extended to the frame sides.
 `mat.concrete` (a landscape material), `leaf.<key>.<0-2>`. `"mix": ["ground2", 0.5]` blends a
 second ink. `scale` sets the default frame units per metre for things on it (12).
 Draw the line by hand: a gentle rise toward one side, a dip; never a ruler line, never noise.
+`"sharp": true` skips the smoothing: straight edges and crisp corners for built things (a walled
+pool, a paved path; Sigiriya's water garden). The spline overshoots at sharp corners into little
+ears and loops, and doubled corner points make it worse. The points are sorted by x, so a side
+can lean outward going down but never back inward.
 
 **`plain`**: flat land seen in depth (savanna, farmland, a valley floor). `t` = 0 at the far
 edge `y0`, 1 below the frame (`y1`); `y = y0 + (y1-y0) * t^power + wobble`. `scale: [far, near]`

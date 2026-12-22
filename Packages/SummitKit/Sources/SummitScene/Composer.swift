@@ -248,12 +248,13 @@ extension BuildContext {
     }
 
     /// A ground line from hand-placed points, smoothed (Catmull-Rom), extended to the frame sides.
-    func smoothLine(_ pts: [[Double]]) -> [CGPoint] {
+    func smoothLine(_ pts: [[Double]], sharp: Bool = false) -> [CGPoint] {
         var p = pts.filter { $0.count >= 2 }.map { CGPoint(x: $0[0], y: $0[1]) }.sorted { $0.x < $1.x }
         guard p.count >= 2 else { return [CGPoint(x: -40, y: H), CGPoint(x: 1640, y: H)] }
         if Double(p[0].x) > -40 { p.insert(CGPoint(x: -40, y: p[0].y), at: 0) }
         if Double(p[p.count - 1].x) < 1640 { p.append(CGPoint(x: 1640, y: p[p.count - 1].y)) }
-        return Geo.smooth(p, closed: false, samples: 8)
+        // `sharp`: straight edges and crisp corners (a walled pool, a paved path); the spline would overshoot there
+        return sharp ? p : Geo.smooth(p, closed: false, samples: 8)
     }
 
     /// x given as a number, or relative to the visible view: `"left+40"`, `"right-30"`, `"center"`.
@@ -294,7 +295,7 @@ extension BuildContext {
 
     /// `bank`: a smooth hand-drawn ground line (lake bank, crest, promenade) filled down to the frame bottom.
     func bankElement(_ e: SceneComposition.Element, _ i: Int) {
-        let line = smoothLine(e.points("points"))
+        let line = smoothLine(e.points("points"), sharp: e.bool("sharp") ?? false)
         let minTop = line.map { Double($0.y) }.min() ?? H
         let stage: Stage = e.str("stage") == "mid" ? .mid : .fore
         let poly = [CGPoint(x: -40, y: H + 10)] + line + [CGPoint(x: 1640, y: H + 10)]
