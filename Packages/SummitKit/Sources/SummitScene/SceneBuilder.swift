@@ -123,6 +123,8 @@ final class BuildContext {
     var mid: [DepthItem] = []
     var fore: [DepthItem] = []
     var skipped: Set<String> = []
+    /// Surfaces that carry a town, with their ground's depth (``orderTownGrounds()``).
+    var townSurfaces: [Int: Double] = [:]
     var flagStrings: [FlagString] = []
     var grass: [GrassTuft] = []
     var boats: [BoatLane] = []
@@ -188,7 +190,7 @@ final class BuildContext {
         let (sun, moon) = celestials()
         let stars = makeStars()
         buildRidges()
-        if let composition { compose(composition) } else { placeFeatures() }
+        if let composition { compose(composition); orderTownGrounds() } else { placeFeatures() }
         let water = makeWater(sun: sun, moon: moon)
         let (back, front) = CloudPlanner(ctx: self).plan()
         let birds = sky.night < 0.5 ? BirdPlanner(ctx: self).plan() : []

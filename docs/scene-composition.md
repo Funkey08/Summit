@@ -385,6 +385,15 @@ Trees, lights and special looks (both layouts unless noted):
   windows: an archaeological site).
 - Wall inks for painted metal cladding: `wall.blue|green|red|brown.<0-2>`.
 
+Drawing order and visibility (both layouts):
+- Houses and town trees draw right after their ground, by y among themselves; on a plain they start after
+  the plain's own patches, road and river, so a road never paints over a house.
+- Trees and landmarks (instances) standing on a town's ground are ordered by y among its houses, unless a
+  nearer ground covers their foot (they then read as standing on that nearer ground and keep their own y).
+- A house whose walls a nearer ground (one already in the elements list) would hide is left out, since it
+  would show as a roof alone. Keep `rows`, `bottom` and the slope's lanes above nearer banks anyway: the
+  houses are culled, not moved, so a town laid out behind a bank thins out.
+
 ### Greens: balancing the other hills
 
 When a village hill is detailed, the slopes around it need the same kind of life, or the village reads as

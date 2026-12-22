@@ -257,13 +257,15 @@ extension BuildContext {
             let roof = winter && snow ? winterRoofs.pick(&r) : roofSets[h.roofs].pick(&r)
             let flatRoof = flatShare > 0 && r.chance(flatShare) ? (snow ? ArtInk("snow", shift: -0.04) : flatRoofs.pick(&r)) : nil
             slopeHouse(&o, h.x, h.yb, h.w, wall: walls.pick(&r), roof: roof, flat: flatRoof, S: S, lights: lights, &r)
-            appendArt(o.shapes, windows: o.windows, haze: haze, depth: g.itemDepth(h.yb), stage: g.stage)
+            // a house whose walls a nearer ground hides would show as a roof alone: leave the spot empty
+            if coveredByNearer(g, h.x + h.w / 2, h.yb, margin: h.w * 0.2) { continue }
+            appendArt(o.shapes, windows: o.windows, haze: haze, depth: townDepth(g, h.yb), stage: g.stage)
         }
         for (xa, xb, y) in stoneWalls {
             var o = ArtPiece()
             o.rect(xa, y - 1.6 * S, xb - xa, 2.2 * S, ArtInk("wall.stone.0", shift: -0.08))
             o.rect(xa, y + 0.4 * S, xb - xa, 0.7 * S, ArtInk("wall.stone.2", shift: -0.2))
-            appendArt(o.shapes, haze: haze, depth: g.itemDepth(y + 0.2), stage: g.stage)
+            appendArt(o.shapes, haze: haze, depth: townDepth(g, y + 0.2), stage: g.stage)
         }
         var tr = SceneRNG("town-trees", UInt32(e.num("seed") ?? 0))
         for (kind, x, y, h) in trees where treeShare >= 1 || tr.chance(treeShare) {
@@ -271,7 +273,7 @@ extension BuildContext {
             let leaf = leafOf[kind] ?? walnut
             let bare = leaf == "winterBare"
             if kind == "birch" { birchTree(&o, x, y, h, leaf: leaf, bare: bare, &r) } else { roundTree(&o, x, y, h, leaf: leaf, bare: bare, &r) }
-            appendArt(o.shapes, haze: haze, depth: g.itemDepth(y), stage: g.stage)
+            appendArt(o.shapes, haze: haze, depth: townDepth(g, y), stage: g.stage)
         }
     }
 
@@ -298,21 +300,27 @@ extension BuildContext {
         }
         let roofDark = ArtInk(roof.key, shift: roof.shift - 0.25)
         let eave = max(0.6, w * 0.08)
-        let sx = max(0, side)
+        // the roof is built with the side face on the right, then mirrored about the house when the side face is
+        // on the left, so the roof always covers the side face's top (it once showed a bare wall there)
+        let sx = abs(side)
+        let flip = side < 0
+        func P(_ px: Double, _ py: Double) -> CGPoint { CGPoint(x: flip ? 2 * x + w - px : px, y: py) }
         if let flat {         // a flat earth or concrete roof seen a little from above, with its parapet lip
             let d = max(0.8, w * 0.12)
-            o.add([CGPoint(x: x, y: top), CGPoint(x: x + w, y: top), CGPoint(x: x + w + sx, y: top - d - sx * 0.35), CGPoint(x: x + sx * 0.2, y: top - d)], flat)
+            o.add([P(x, top), P(x + w, top), P(x + w + sx, top - d - sx * 0.35), P(x + sx * 0.2, top - d)], flat)
             o.rect(x - 0.3, top - max(0.6, 0.9 * S), w + 0.6, max(0.6, 0.9 * S), ArtInk(wall.key, shift: wall.shift + 0.08))
         } else if r.chance(0.62) {   // hip
             let ri = w * r.range(0.22, 0.34)
-            o.add([CGPoint(x: x - eave, y: top + 0.6), CGPoint(x: x + ri, y: top - rh), CGPoint(x: x + w + sx - ri * 0.6, y: top - rh - abs(side) * 0.35),
-                   CGPoint(x: x + w + sx + eave, y: top + 0.6 - sx * 0.35)], roof)
-            o.add([CGPoint(x: x + w + sx - ri * 0.6, y: top - rh - abs(side) * 0.35), CGPoint(x: x + w + sx + eave, y: top + 0.6 - sx * 0.35),
-                   CGPoint(x: x + w - 0.2, y: top + 0.6)], roofDark)
-        } else {              // gable end toward us
-            o.add([CGPoint(x: x - eave, y: top + 0.8), CGPoint(x: x + w / 2, y: top - rh * 1.5), CGPoint(x: x + w + eave, y: top + 0.8)], roof)
-            o.add([CGPoint(x: x + w / 2, y: top - rh * 1.5), CGPoint(x: x + w + eave, y: top + 0.8), CGPoint(x: x + w / 2 + w * 0.12, y: top + 0.8)], roofDark)
-            o.add([CGPoint(x: x + w * 0.2, y: top + 0.6), CGPoint(x: x + w / 2, y: top - rh * 1.2), CGPoint(x: x + w * 0.8, y: top + 0.6)],
+            o.add([P(x - eave, top + 0.6), P(x + ri, top - rh), P(x + w + sx - ri * 0.6, top - rh - sx * 0.35),
+                   P(x + w + sx + eave, top + 0.6 - sx * 0.35)], roof)
+            o.add([P(x + w + sx - ri * 0.6, top - rh - sx * 0.35), P(x + w + sx + eave, top + 0.6 - sx * 0.35),
+                   P(x + w - 0.2, top + 0.6)], roofDark)
+        } else {              // gable end toward us; the roof's long slope runs back over the side face
+            o.add([P(x + w / 2, top - rh * 1.5), P(x + w + eave, top + 0.8), P(x + w + eave + sx, top + 0.8 - sx * 0.35),
+                   P(x + w / 2 + sx, top - rh * 1.5 - sx * 0.35)], roofDark)
+            o.add([P(x - eave, top + 0.8), P(x + w / 2, top - rh * 1.5), P(x + w + eave, top + 0.8)], roof)
+            o.add([P(x + w / 2, top - rh * 1.5), P(x + w + eave, top + 0.8), P(x + w / 2 + w * 0.12, top + 0.8)], roofDark)
+            o.add([P(x + w * 0.2, top + 0.6), P(x + w / 2, top - rh * 1.2), P(x + w * 0.8, top + 0.6)],
                   ArtInk(wall.key, shift: -0.05))
         }
         // windows and a balcony, only where there is room; a few lit at night
@@ -333,7 +341,7 @@ extension BuildContext {
         // a lean-to barn on the side
         if r.chance(0.22) {
             let bw = w * 0.5, bh = wh * 0.45
-            let bx = r.chance(0.5) ? x - bw + 0.5 : x + w + max(0, side) - 0.5
+            let bx = r.chance(0.5) ? x - bw + 0.5 + min(0, side) : x + w + max(0, side) - 0.5
             o.add([CGPoint(x: bx, y: yb), CGPoint(x: bx, y: yb - bh), CGPoint(x: bx + bw, y: yb - bh), CGPoint(x: bx + bw, y: yb)],
                   ArtInk("M.trunk.1", mix: "wall.stone.0", 0.45))
             o.add([CGPoint(x: bx - 0.6, y: yb - bh + 0.5), CGPoint(x: bx - 0.6, y: yb - bh - 1.6 * S), CGPoint(x: bx + bw + 0.6, y: yb - bh - 0.6 * S),
@@ -544,7 +552,8 @@ extension BuildContext {
             case .minaret(let mx, let my, let mh):
                 minaretArt(&o, mx, my, mh)
             }
-            appendArt(o.shapes, windows: o.windows, haze: mapHaze(y), depth: g.itemDepth(y), stage: g.stage)
+            if case .block(let bx, let yb, let w, let h) = thing, coveredByNearer(g, bx + w / 2, yb, margin: h * 0.3) { continue }
+            appendArt(o.shapes, windows: o.windows, haze: mapHaze(y), depth: townDepth(g, y), stage: g.stage)
         }
     }
 

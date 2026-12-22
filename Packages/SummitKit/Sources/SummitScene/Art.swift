@@ -19,9 +19,14 @@ struct ArtGround {
     /// Its colour as an art ink key (`surface:<i>`, `ridge:<i>`).
     var ink: String
     var plain: Plain?
+    /// The ground's surface index (nil for a ridge layer).
+    var surface: Int? = nil
+    /// Where the things standing on it begin, when the ground carries flat things of its own after it (a
+    /// plain's patches, road and river, at +1...+3): standing things draw over those, never under them.
+    var standBase: Double? = nil
 
     /// Depth of a thing standing at y on this ground (after the ground, ordered by y among its things).
-    func itemDepth(_ yy: Double) -> Double { depth + 0.002 + max(0, min(2000, yy)) * 1e-6 }
+    func itemDepth(_ yy: Double) -> Double { (standBase ?? depth) + 0.002 + max(0, min(2000, yy)) * 1e-6 }
     /// Depth of something lying flat on it (fields, lanes, patches): before everything standing on it.
     var flatDepth: Double { depth + 0.001 }
     func slope(_ x: Double) -> Double { (y(x + 10) - y(x - 10)) / 20 }
@@ -68,13 +73,14 @@ extension BuildContext {
         if let b = banks[name] {
             let line = b.line
             return ArtGround(y: { Geo.yAt(line, $0) }, clip: [CGPoint(x: -40, y: H + 10)] + line + [CGPoint(x: 1640, y: H + 10)],
-                             depth: b.depth, stage: b.stage, ink: "surface:\(b.surface)", plain: nil)
+                             depth: b.depth, stage: b.stage, ink: "surface:\(b.surface)", plain: nil, surface: b.surface)
         }
         if let p = plains[name] {
             let s = surfaces[p.surface]
             let edge = (0..<s.top.count).map { CGPoint(x: Surface.x0 + Double($0) * Surface.step, y: s.top[$0]) }
             return ArtGround(y: { s.topAt($0) }, clip: [CGPoint(x: -40, y: H + 10)] + edge + [CGPoint(x: 1640, y: H + 10)],
-                             depth: p.depth, stage: p.stage, ink: "surface:\(p.surface)", plain: p)
+                             depth: p.depth, stage: p.stage, ink: "surface:\(p.surface)", plain: p, surface: p.surface,
+                             standBase: p.depth + 3.05)
         }
         return nil
     }
@@ -83,6 +89,44 @@ extension BuildContext {
     func artY(_ g: ArtGround, _ x: Double, _ v: Double) -> Double {
         if let p = g.plain { return p.y(v, x) }
         return g.y(x) + v
+    }
+
+    /// True when a nearer ground (drawn after this one, in the same stage) covers the point `margin` above y:
+    /// a house there would show only its roof over that ground's line, so the town leaves the spot empty.
+    /// Grounds on the same surface (a road on a plain) don't count.
+    func coveredByNearer(_ g: ArtGround, _ x: Double, _ y: Double, margin: Double) -> Bool {
+        guard let si = g.surface else { return false }
+        let p = CGPoint(x: x, y: y - max(1, margin))
+        for it in (g.stage == .fore ? fore : mid) where it.depth > g.depth + 0.01 {
+            guard case .ground(let gs) = it.kind, gs.surface != si, gs.polygon.count > 2 else { continue }
+            if Geo.contains(gs.polygon, p) { return true }
+        }
+        return false
+    }
+
+    /// Depth of a town's house or tree at y on its ground; registers the ground as a town's, so the things
+    /// standing on it (trees, landmarks) are ordered by y among the houses (see ``orderTownGrounds()``).
+    func townDepth(_ g: ArtGround, _ y: Double) -> Double {
+        if let si = g.surface { townSurfaces[si] = g.standBase ?? g.depth }
+        return g.itemDepth(y)
+    }
+
+    /// Things standing on a town's ground draw in the town's order: right after that ground, by y among the
+    /// houses (an instance drawn at its own y paints over the houses in front of it). An instance whose foot a
+    /// nearer ground covers reads as standing on that nearer ground, so it keeps its own y.
+    func orderTownGrounds() {
+        guard !townSurfaces.isEmpty else { return }
+        func fix(_ list: inout [DepthItem]) {
+            let grounds: [(Double, GroundShape)] = list.compactMap { if case .ground(let g) = $0.kind { return ($0.depth, g) } else { return nil } }
+            for k in list.indices {
+                guard case .instance(let i) = list[k].kind, case .ground(let si) = i.support, let d = townSurfaces[si] else { continue }
+                let foot = CGPoint(x: i.anchor.x, y: i.anchor.y - 1)
+                if grounds.contains(where: { $0.0 > d + 0.01 && $0.1.surface != si && $0.1.polygon.count > 2 && Geo.contains($0.1.polygon, foot) }) { continue }
+                list[k].depth = d + 0.002 + max(0, min(2000, Double(i.anchor.y))) * 1e-6
+            }
+        }
+        fix(&mid)
+        fix(&fore)
     }
 
     func appendArt(_ shapes: [ArtShape], windows: [CGRect] = [], haze: Double, clip: [CGPoint]? = nil, depth: Double, stage: Stage) {

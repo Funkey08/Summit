@@ -193,7 +193,11 @@ visual work.
   row; the other hills are balanced with `wood`, `meadows`, `scrub` and
   `grove` in a few greens. The mountains themselves get no texture.
   Vocabulary: `docs/scene-composition.md`; code: `SummitScene/Town.swift`,
-  `Art.swift`, drawn by `PosterRenderer.drawArt`.
+  `Art.swift`, drawn by `PosterRenderer.drawArt`. Drawing order: houses after
+  their plain's roads and rivers, instances on a town's ground sorted by y among
+  the houses, houses a nearer ground would hide left out (see the doc's
+  "Drawing order and visibility"). `SUMMIT_DEPTH_AUDIT=out.txt swift test
+  --filter DepthAudit` lists things painted over a nearer ground.
 - **The app is a field notebook (user's choice).** Today's entry holds the
   whole climb: task, circled time, peak, altitude, climb, in-game times, the
   real camps along the way and the trail profile. "Back to the map" turns back

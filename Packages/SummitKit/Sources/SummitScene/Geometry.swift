@@ -89,6 +89,18 @@ enum Geo {
         ridge.enumerated().map { CGPoint(x: Double($0.offset) * 4, y: $0.element) }
     }
 
+    /// True when p lies inside the polygon (even-odd rule).
+    static func contains(_ poly: [CGPoint], _ p: CGPoint) -> Bool {
+        var inside = false
+        var j = poly.count - 1
+        for i in 0..<poly.count {
+            let a = poly[i], b = poly[j]
+            if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { inside.toggle() }
+            j = i
+        }
+        return inside
+    }
+
     /// y of a polyline (sorted by x) at x.
     static func yAt(_ pts: [CGPoint], _ x: Double) -> Double {
         guard let first = pts.first else { return H }
