@@ -324,6 +324,10 @@ public struct SkylineBuilding: Sendable {
     public var dayWindows: [CGRect] = []
     /// Parapet lips along flat tops, drawn in the lit tone by day.
     public var lips: [CGRect] = []
+    /// The main body (x, top, width, height), and the boxes standing on it (setback tiers, roof boxes, masts):
+    /// what the skyline's `blocks` look draws as town blocks.
+    public var box: CGRect = .zero
+    public var parts: [CGRect] = []
 }
 
 /// One flat face of a pitched roof; `shade` faces take the roof's shade tone.

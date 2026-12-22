@@ -154,7 +154,17 @@ extension BuildContext {
                 }
                 x += w + r.range(spec.gap.0, spec.gap.1)
             }
-            append(DepthItem(depth: yb - 0.5, kind: .skyline(SkylineLayer(index: li, buildings: buildings, haze: spec.haze))), stage)
+            if (L["look"]?.string ?? e.str("look")) == "blocks" && !spec.mass && spec.detail >= 0.5 {
+                // the `blocks` look: each building drawn like a town's block, in the towns' inks
+                let VX = e.num("vanish") ?? 800, HY = e.num("horizon") ?? (yb - 6)
+                let share = L["dayWindows"]?.number ?? e.num("dayWindows") ?? 0.75
+                for (i, b) in buildings.enumerated() {
+                    let o = cityBlock(b, VX: VX, HY: HY, dayShare: share, windowScale: spec.windowScale)
+                    appendArt(o.shapes, windows: b.windows, haze: spec.haze, depth: yb - 0.5 + Double(i) * 1e-7, stage: stage)
+                }
+            } else {
+                append(DepthItem(depth: yb - 0.5, kind: .skyline(SkylineLayer(index: li, buildings: buildings, haze: spec.haze))), stage)
+            }
             // the busiest buildings throw broken streaks of light on the water: the nearer layers long and bright,
             // the farther ones (a city across the harbour) shorter, fainter and fewer (`streaks`: share of buildings)
             if let wy, abs(base - wy) < 6 {
@@ -362,6 +372,10 @@ extension BuildContext {
         }
         if kind == "mast" || kind == "twin" { crown.append(CGRect(x: x + w * 0.5 - 0.5, y: highest - 0.5, width: 1, height: 1)) }
         var b = SkylineBuilding(outline: clean, shade: shade, lit: lit, tone: tone, variation: r.range(-1, 1), windows: windows, crown: crown)
+        b.box = CGRect(x: x, y: top, width: w, height: h)
+        if kind == "setback" || kind == "boxes" || kind == "flat" || kind == "mast" || kind == "twin" {
+            b.parts = blocks.dropFirst().map { CGRect(x: $0.0, y: min($0.2, $0.3), width: $0.1 - $0.0, height: max(0.5, top - min($0.2, $0.3))) }
+        }
         if spec.dayWindows > 0 && !spec.mass && spec.detail >= 0.5 {
             dayDetail(&b, x: x, w: w, yb: yb, top: top, lean: lean, flatTop: kind != "slant" && kind != "crown", spec: spec)
         }
@@ -533,5 +547,66 @@ extension BuildContext {
             windows.append(CGRect(x: fx + (yb - fy) * lean, y: fy, width: ww, height: ww * 1.15))
         }
         return windows
+    }
+}
+
+extension BuildContext {
+    /// A skyline building in the `blocks` look: drawn the way a town draws its blocks (a front face, the side face
+    /// toward the vanishing point, the roof seen from above when it is below eye level or a cornice above it, setback
+    /// tiers and roof boxes as boxes of their own, sparse dark windows by day) in the same theme inks as the towns,
+    /// so a city and a village in one view read as one hand. Its own random stream: the layout is the skyline's.
+    func cityBlock(_ b: SkylineBuilding, VX: Double, HY: Double, dayShare: Double, windowScale ws: Double) -> ArtPiece {
+        var o = ArtPiece()
+        var r = SceneRNG("city-block", UInt32(max(0, Int(Double(b.box.minX) * 8 + 8000))))
+        func ink(_ k: Int, _ shift: Double = 0) -> ArtInk {
+            if b.tone.hasPrefix("wall.") { return ArtInk("\(b.tone).\(k)", shift: shift) }
+            return ArtInk("mat.\(b.tone)", shift: shift + (k == 2 ? -0.16 : k == 1 ? 0.06 : 0))
+        }
+        func P(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+        func box(_ x: Double, _ top: Double, _ w: Double, _ yb: Double) {
+            guard w > 0.3, yb - top > 0.3 else { return }
+            if w < 1.2 { o.rect(x, top, w, yb - top, ink(2, -0.05)); return }   // a mast
+            o.rect(x, top, w, yb - top, ink(0))
+            let cx = x + w / 2
+            let ex = cx < VX ? x + w : x
+            let d = abs(VX - ex)
+            let t = d > 1 && abs(VX - cx) > w * 0.5 ? min(0.08, 0.3 * w / d) : 0
+            if t > 0 {
+                let lit = (ex > cx) ? !lightFromLeft : lightFromLeft
+                o.add([P(ex, yb), P(ex, top), P(ex + (VX - ex) * t, top + (HY - top) * t), P(ex + (VX - ex) * t, yb + (HY - yb) * t)],
+                      ink(lit ? 1 : 2, lit ? 0.04 : -0.06))
+            }
+            if top > HY + 0.5 && t > 0 {
+                // below eye level: the flat roof seen from above, a step lighter, with its lip
+                o.add([P(x, top), P(x + w, top), P(x + w + (VX - x - w) * t, top + (HY - top) * t), P(x + (VX - x) * t, top + (HY - top) * t)],
+                      ink(1, 0.1))
+            }
+            o.rect(x - 0.25, top - 0.6, w + 0.5, 0.7, ink(0, 0.12))   // the parapet or cornice
+        }
+        let x = Double(b.box.minX), w = Double(b.box.width), top = Double(b.box.minY), yb = Double(b.box.maxY)
+        box(x, top, w, yb + 1.5)
+        for p in b.parts { box(Double(p.minX), Double(p.minY), Double(p.width), top) }
+        // windows by day: punched openings in loose columns, or a dark band per floor (offices, glass)
+        if yb - top > 7, w > 4, r.chance(dayShare) {
+            let fh = max(2.8, 4.0 * ws)
+            var fy = top + fh * 0.8
+            if b.tone == "glass" || (w > 9 && r.chance(0.3)) {
+                while fy < yb - fh * 0.7 {
+                    if r.chance(0.9) { o.rect(x + w * 0.1, fy, w * 0.8, max(0.5, 0.32 * fh), ink(2, -0.18)) }
+                    fy += fh
+                }
+            } else {
+                let cols = max(1, Int(w / max(2.8, 3.6 * ws)))
+                let cw = w / Double(cols)
+                let ww = max(0.6, cw * 0.4), wh = max(0.7, 0.45 * fh)
+                while fy < yb - fh * 0.7 {
+                    for c in 0..<cols where r.chance(0.62) {
+                        o.rect(x + (Double(c) + 0.5) * cw - ww / 2, fy, ww, wh, ArtInk("wall.concrete.2", shift: -0.4))
+                    }
+                    fy += fh
+                }
+            }
+        }
+        return o
     }
 }
