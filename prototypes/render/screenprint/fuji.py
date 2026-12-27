@@ -42,7 +42,7 @@ def scene(pr, tod, d):
         pr.ellipse("Y", 1262, 165, 6, val=0.75)
     elif tod == "dusk":
         # stepped bands of overprint, no gradient: yellow low, red mid, blue high
-        bands = [(0, 180, dict(B=0.8)), (180, 330, dict(B=0.45, R=0.35)), (330, 470, dict(R=0.4, Y=0.45)), (470, HZ, dict(Y=0.7, R=0.3))]
+        bands = [(0, 180, dict(B=0.8)), (180, 330, dict(B=0.22, R=0.45)), (330, 470, dict(R=0.4, Y=0.45)), (470, HZ, dict(Y=0.7, R=0.3))]
         for y0, y1, inks in bands:
             for k, v in inks.items():
                 pr.rect(k, 0, y0, 1600, y1, v)

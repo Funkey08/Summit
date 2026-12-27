@@ -38,7 +38,7 @@ def scene(pr, tod, d):
         pr.ellipse("Y", 1168, 128, 36, val=0.0)
     elif tod == "dawn":
         pr.rect("Y", 0, 0, 1600, LIP, 0.0)
-        for y0, y1, inks in [(0, 200, dict(B=0.7)), (200, 380, dict(B=0.4, R=0.25)), (380, 540, dict(R=0.3, Y=0.35)), (540, LIP, dict(Y=0.55, R=0.2))]:
+        for y0, y1, inks in [(0, 200, dict(B=0.7)), (200, 380, dict(B=0.2, R=0.42)), (380, 540, dict(R=0.3, Y=0.35)), (540, LIP, dict(Y=0.55, R=0.2))]:
             for k, v in inks.items():
                 pr.rect(k, 0, y0, 1600, y1, v)
         for (x, y) in [(980, 210), (1010, 196), (1040, 220), (1300, 260)]:
@@ -187,9 +187,15 @@ def scene(pr, tod, d):
     pr.poly("B", mirpoly, 0.95)
     pr.poly("R", mirpoly, 0.3 if not night else 0.8)
     if not night:  # the lit east face mirrored warm, the north face blue
-        pr.poly("Y", mirpoly, 0.45)
+        pr.poly("Y", mirpoly, 0.45 if tod != "dawn" else 0.6)
+        if tod == "dawn":
+            pr.poly("R", mirpoly, 0.5)
+            pr.poly("B", mirpoly, 0.45)
         nmir = [(x, LIP + (LIP - y) * RF) for x, y in north]
         pr.poly("Y", [(x, min(LB, max(LIP, y))) for x, y in nmir], 0.12)
+        if tod == "dawn":
+            pr.poly("B", [(x, min(LB, max(LIP, y))) for x, y in nmir], 0.95)
+            pr.poly("R", [(x, min(LB, max(LIP, y))) for x, y in nmir], 0.2)
     # the summit snow crest in the mirror (cut by the near shore: a partial reflection)
     cm = [(x, LIP + (LIP - y) * RF) for x, y in crest + crest_lo]
     for k in ("B", "R", "Y"):
