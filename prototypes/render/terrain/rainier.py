@@ -73,16 +73,19 @@ DUSK = dict(
 )
 
 
-def spires(img, lab, ss, seed=5):
+def spires(img, lab, ss, seed=5, near=None):
     """The conifer wall's crest as narrow subalpine-fir spires (ref-1: a dense wall of dark spires rises from the
     far shore): along the forest's top edge, tapered triangles in the forest's own colour, ~2-5% of the frame
-    high, irregular spacing; drawn at render scale and anti-aliased by the downsample."""
+    high, irregular spacing; drawn at render scale and anti-aliased by the downsample. `near` (bool mask)
+    limits the crest to forest close enough for trees of that size (one metre scale per distance)."""
     import numpy as np
     from PIL import ImageDraw
     H, W = lab.shape
     land = (lab > 0) & (lab < T.SKY0) & (lab != T.WATER_L)
     matl = np.where(land, ((lab.astype(np.int32) - 1) // T.NH) // 3, -1)
     fo = matl == T.FOREST
+    if near is not None:
+        fo &= near
     has = fo.any(axis=0)
     top = np.where(has, np.argmax(fo, axis=0), H)
     arr = np.asarray(img)

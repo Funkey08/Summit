@@ -1,0 +1,100 @@
+"""Aoraki / Mount Cook and Mount Tasman from Lake Matheson as a screen-printed park poster (cycle 7, WORK IN
+PROGRESS: no images in renders yet; see tracks/F/handoff-1.md for the open faults).
+
+references/aoraki/notes.md + ref-1: from the lake's north-west shore (103 m) a low level wall of dark podocarp
+forest with kahikatea spires stands on the water; behind it bush-clad foothills open in a V, and inside the V the
+Main Divide: Tasman a sharp white pyramid on the left, Aoraki's long tilted summit ridge with its high point at
+the right end; snow only on the top 15-25%, dark blue-grey rock below; the brown-black lake a perfect mirror.
+
+Run: nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python aoraki.py [app] [wall]
+"""
+import os
+import sys
+import time
+
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import terrain as T  # noqa: E402
+import rainier as R  # noqa: E402  (fir/kahikatea spires along the forest crest)
+
+LAND = dict(
+    treeline=1250, forest_slope=62, grass_slope=0, grass_below=0,     # bush-clad foothills (notes) to ~1,250 m
+    # late summer: snow and ice above ~2,000 m on the Divide, steep walls and aretes bare rock
+    snow=dict(line=1950, amp=150, wavelength_m=2000, slope_lo=34, slope_max=52, slope_m_per_deg=40,
+              sun_az=0, aspect_m=150, seed=17),
+    ribs=dict(line=2000, above=1700, slope_wall=42, slope_rib=32, conv=4.0, k=0.004, s_min=40, s_max=200),
+    rock_elong=4.0,
+    haze_km=[2.0, 12.0, 20.0], lake_tol=1.5, lake_max_m=1500, mode=13, min_area=5000,
+    flat_tone={2: 1},                                   # the forest: one calm ink per haze step
+    shade_clean=dict(area=0.03, elong=3.0, lit_area=0.012),
+    forest_smooth=dict(k=0.03, thr=0.5, min_area=0.004, over=150),
+    squash=(0.5, 0.45, True), refl_fit=0.975,
+)
+
+DAY = dict(
+    sun_az=330, sun_alt=45, tone_edges=[0.5, 0.82],     # southern summer: the sun from the north-west
+    sky=[(226, 232, 236), (204, 220, 234), (176, 204, 230), (150, 186, 226), (124, 166, 218),
+         (102, 146, 208), (84, 128, 198), (70, 112, 188)],
+    sky_grad=[(230, 236, 236), (180, 208, 232), (112, 160, 216), (68, 110, 190)], sky_stops=[0, 0.12, 0.45, 1],
+    haze=(170, 192, 220), haze_amt=[0.0, 0.2, 0.34, 0.42], snow_haze=0.12,
+    pal=dict(snow=[(176, 192, 224), (226, 234, 246), (252, 252, 248)],
+             rock=[(70, 78, 100), (100, 106, 126), (136, 140, 152)],
+             forest=[(20, 44, 40), (28, 58, 50), (44, 74, 58)],
+             grass=[(20, 44, 40), (28, 58, 50), (44, 74, 58)]),
+    water=(46, 54, 52), water_mix=0.35, water_dark=0.9, ripple=(230, 236, 230),
+    bank=(26, 40, 32), tuft=(64, 96, 58),
+)
+
+NIGHT = dict(
+    sun_az=330, sun_alt=30, tone_edges=[0.5, 0.8], moon_light=True,
+    stars=True, star=(250, 246, 226), n_stars=80,
+    sky=DAY["sky"], haze=(56, 80, 104), haze_amt=[0.0, 0.16, 0.3, 0.4], snow_haze=0.25,
+    pal=dict(snow=[(0, 0, 0)] * 3, rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
+    moon=(120.0, 20.0, 10.0), moon_xy=(0.16, 0.14),
+    bank=(12, 18, 24), tuft=(22, 32, 40),
+    water=(22, 32, 46), water_mix=0.4, water_dark=1.0, ripple=(150, 170, 190),
+)
+NIGHT = T.moonlit(NIGHT)
+
+DUSK = dict(
+    # West Coast sunset: the sun sinking into the Tasman Sea lights the Divide's west faces rose (the classic
+    # Lake Matheson evening), the forest and foothills already in shade
+    sun_az=290, sun_alt=6, tone_edges=[0.15, 0.4], shadow_below=1700, shadow_amp=0, shadow_tilt=-300,
+    sky=[(252, 206, 156), (246, 184, 150), (226, 164, 160), (196, 150, 172), (160, 136, 178),
+         (128, 120, 176), (98, 102, 166), (78, 86, 152)],
+    sky_inks=[(252, 206, 156), (232, 166, 158), (180, 148, 180), (124, 126, 184)],
+    haze=(186, 156, 176), haze_amt=[0.0, 0.16, 0.28, 0.38], snow_haze=0.26,
+    pal=dict(snow=[(126, 116, 170), (244, 190, 176), (255, 226, 200)],
+             rock=[(70, 56, 86), (126, 86, 100), (176, 116, 108)],
+             forest=[(34, 34, 58), (42, 40, 64), (52, 48, 72)],
+             grass=[(34, 34, 58), (42, 40, 64), (52, 48, 72)]),
+    bank=(36, 30, 50), tuft=(64, 50, 70),
+    water=(80, 76, 120), water_mix=0.42, water_dark=0.92, ripple=(252, 222, 196),
+)
+
+
+def extras(style):
+    def f(img, sc, lab, ss):
+        near = np.nan_to_num(sc.dist, nan=1e12) < 2500.0       # trees on the near shore only (metre scale)
+        img = R.spires(img, lab, ss, seed=9, near=near)
+        return T.shore_bank(img, style["bank"], 0.965, seed=23, tuft_color=style["tuft"])
+    return f
+
+
+def main():
+    t0 = time.time()
+    sc = T.Scene("aoraki", fov=17.0, exag=1.0, summit_x=0.62, summit_y=0.24, dmax_km=40, d0=150.0)
+    which = sys.argv[1:] or ["app", "wall"]
+    if "app" in which:
+        sc.cast(2560, 1640)
+        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/aoraki-h12.00-app.png", extras(DAY))
+        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/aoraki-h21.00-app.png", extras(NIGHT))
+        print(f"app done {time.time() - t0:.0f}s")
+    if "wall" in which:
+        sc.cast(3840, 2400)
+        T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/aoraki.png", extras(DUSK))
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
