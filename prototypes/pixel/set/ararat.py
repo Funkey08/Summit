@@ -482,11 +482,14 @@ class Scene:
         po = P.ramp('poplar')
         r = rng(339)
         # orchard trees on the orchard plots (in rows), apricot orchard at the hill's foot
-        seen = set()
-        for (x, y) in orch:
-            if x % 7 == 3 and y % 5 == 0 and (x // 7, y // 5) not in seen and y >= 167:
-                seen.add((x // 7, y // 5))
-                tree(img, x, y, 5 + (y - 164) // 5, 'broadleaf', po, P.ramp('soil'), r)
+        seen = []
+        ro = rng(343)
+        for idx in ro.permutation(len(orch)) if orch else []:
+            x, y = orch[idx]
+            if y < 167 or any(abs(x - a) < 5 and abs(y - b) < 4 for (a, b) in seen) or ro.random() < 0.55:
+                continue
+            seen.append((x, y))
+            tree(img, x, y, 4 + (y - 164) // 5 + int(ro.random() * 3), 'broadleaf', po, P.ramp('soil'), r)
         for (x, h) in ((22, 9), (31, 11), (40, 8), (150, 10), (159, 12), (167, 9)):
             tree(img, x, hf[min(W - 1, x)] + 1, h, 'broadleaf', po, P.ramp('soil'), r)
         # a farmhouse cluster among the vines: two flat-roofed houses, a shed, trees in the gaps
