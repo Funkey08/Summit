@@ -175,6 +175,13 @@ class Scene:
             cx, ty, hw, drop = d
             for x in range(max(0, cx - hw * 3), min(W, cx + hw * 3)):
                 y0 = dome_y(d, x) + (fz(x * 0.35 + i * 7) - 0.5) * 2.5 + (1.5 if (x // 3 + i) % 4 == 0 else 0)
+                # crags: blocky granite towers on 3-px columns, uneven heights (never an even comb)
+                if abs(x - cx) < hw * 1.1:
+                    cv = fz((x // 3) * 0.83 + i * 11)
+                    if cv > 0.58:
+                        y0 -= (2 + (cv - 0.58) * 10 * (1 - abs(x - cx) / (hw * 1.2))) * (0 if abs(x - SX) < 7 else 1)
+                    elif cv < 0.2:
+                        y0 += 2                                       # notches between the towers
                 y0 = int(round(y0))
                 if y0 >= FOOT:
                     continue
@@ -194,14 +201,14 @@ class Scene:
                 k = 0 if x < split else 2
                 if k == 0 and x > split - 5:
                     k = 1
-                v = n2(x * 0.09 + i, y * 0.05)
+                v = n2(x * 0.14 + i, y * 0.03)
                 if k == 0 and v > 0.66:
                     k = 1                                             # exfoliation slabs, a step darker
                 if k == 2 and v < 0.3:
                     k = 3
                 # vertical fractures: long cracks on 2-px columns (never 1-px combing)
                 q = x // 2
-                if n2(q * 0.9 + 3, y * 0.025 + i * 3) > 0.80 and dy > 6:
+                if n2(q * 0.9 + 3, y * 0.025 + i * 3) > 0.75 and dy > 4:
                     k = min(3, k + 1 if k else 2)
                 img[y, x] = rk[k]
         # dome rims: where a nearer dome overlaps a farther one, the farther one's foot is in its shadow
