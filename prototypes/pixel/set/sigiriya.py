@@ -311,7 +311,8 @@ class Scene:
                         # few long soft ripple dashes on alternate rows only
                         k = 1 if (y - ya) < (yb - ya) * 0.5 else 0
                         fg[y, x] = wa[k]
-                        if (y - ya) % 3 == 1 and vnoise(47)(x * 0.07 + y * 3.1) > 0.72:
+                        if (y - ya) % 3 == 1 and vnoise(47)(x * 0.07 + y * 3.1) > 0.72 and \
+                                vnoise(47)((x + 1) * 0.07 + y * 3.1) > 0.72 and vnoise(47)((x - 1) * 0.07 + y * 3.1) > 0.72:
                             fg[y, x] = wa[1 - k] if k == 0 else wa[0]
                         elif (y - ya) % 3 == 2 and vnoise(47)(x * 0.07 + (y - 1) * 3.1) > 0.72 and \
                                 vnoise(47)((x - 1) * 0.07 + (y - 1) * 3.1) > 0.72:
