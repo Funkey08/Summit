@@ -527,27 +527,31 @@ def near(c, night):
     # (blocky, slabby, leaning), a lit left facet split from the shaded right one by a slanted edge, a 2-row
     # contact shadow; plus clustered scree and grass tufts so the nearest plane carries the most detail
     q = np.random.default_rng(74)
-    gt = vnoise2(W, H, 26, 11, 76)
+    gt = vnoise2(W, H + 64, 26, 11, 76)                 # cycle 6: taller, so the sheared lookup never clamps
     gt2 = vnoise2(W, H, 8, 4, 78)
     sc = vnoise2(W, H, 24, 10, 77)
     # coarse zones (ref-1): a few grass swaths between the slabs (smooth edges, a lit upper rim), and a couple of
     # scree fields of loose stones of varied size; the rest stays polished slab
+    gt3 = vnoise2(W, H + 64, 12, 5, 80)                 # cycle 6: meadow value structure (hummocks / hollows)
     for y in range(110, H):
         for x in range(W):
             if y < t[x] + 7 or c[y, x] in (I['sn0'], I['sn1'], I['sn2'], I['gn2']):
                 continue
-            ys = min(H - 3, max(0, y + int(0.24 * (x - 160))))    # swaths follow the slope's contour (rise right)
+            # swaths follow the slope's contour (rise right); cycle 6: the old clamp at H - 3 made the lower right
+            # sample one row, so its swaths ended in vertical straight edges
+            ys = min(H + 60, max(0, y + int(0.24 * (x - 160))))
             g = gt[ys, x] + (gt2[y, x] - 0.5) * 0.22
-            if g > 0.64:
-                c[y, x] = I['gs1']
+            # cycle 6 (lead c5: 'flat grey-green with scattered stamps'): the slope is mostly alpine meadow with
+            # gneiss slabs breaking through, the meadow itself in 3 values (lit hummocks, body, damp hollows)
+            if g > 0.47:
+                h3 = gt3[ys, x]
+                c[y, x] = I['gs0' if h3 > 0.64 else ('gs2' if h3 < 0.28 else 'gs1')]
                 if y > 0 and c[y - 1, x] not in (I['gs1'], I['gs2'], I['gs0'], I['ar0']):
                     c[y, x] = I['gs0']                      # lit upper rim
-                elif y + 2 < H and gt[min(H - 1, ys + 2), x] + (gt2[y + 2, x] - 0.5) * 0.22 <= 0.64:
+                elif y + 2 < H and gt[min(H + 62, ys + 2), x] + (gt2[y + 2, x] - 0.5) * 0.22 <= 0.47:
                     c[y, x] = I['gs2']                      # shaded lower edge, 2 rows (no dark 'eye' centres)
-                elif False:
-                    c[y, x] = I['ar0']                      # alpenrose in bloom (notes: pink-red in July), 2x2
             elif sc[y, x] > 0.66:
-                c[y, x] = I['gn2'] if sc[y, x] > 0.8 else I['gn1']
+                c[y, x] = I['gn1']                          # (cycle 6: no dark gn2 core: it read as a hole)
     # alpenrose in bloom (notes: pink-red in July): small 2x2 / 3x2 clumps, only where a whole clump sits inside a
     # grass swath, more of them where the swath is thick
     for cy in range(56, H // 2 - 1):
@@ -559,11 +563,19 @@ def near(c, night):
             if np.all(c[y:y + 2, x:x + w] == I['gs1']):
                 c[y:y + 2, x:x + w] = I['ar0']
     rs = np.random.default_rng(79)
-    for _ in range(360):
-        x, y = int(rs.integers(0, W - 5)), int(rs.integers(112, H - 4))
-        if y < t[x] + 8 or sc[y, x] <= 0.68:
+    # cycle 6 (lead c5: rocks scattered): loose stones only in talus groups below the boulders and in two scree
+    # fans, bigger near each group's head, thinning outward (gaussian spread, wider across than down the slope)
+    groups = [(69, 187, 9, 4, 14), (185, 167, 6, 3, 7), (303, 155, 7, 3, 8), (107, 175, 8, 4, 10),
+              (214, 184, 8, 3, 9), (262, 172, 7, 3, 8), (40, 196, 10, 3, 9)]
+    stones = []
+    for (gx, gy, sx_, sy_, n_) in groups:
+        for _ in range(n_):
+            stones.append((int(round(gx + rs.normal(0, sx_))), int(round(gy + abs(rs.normal(0, sy_)))),
+                           abs(rs.normal(0, 1))))
+    for (x, y, dist_) in stones:
+        if not (0 <= x < W - 5 and 112 <= y < H - 4) or y < t[x] + 8:
             continue
-        w = 2 + int(rs.random() * 2 + (y - 120) / 60)
+        w = 2 + int(dist_ < 0.9) + int((y - 120) / 60)
         tall = rs.random() < 0.45                         # some stones stand taller than wide
         if c[y, x] in (I['sn0'], I['sn1'], I['sn2']):
             continue
