@@ -272,6 +272,18 @@ class Scene:
                     c = sg[1] if v < 0.6 else sg[2]
                 self.land[y, x] = c
         an = vnoise(151)
+        # eve c1 (lead: culture): the Whitney Portal road climbing the fan toward the canyon below the summit, a
+        # pale dirt line (2 px) with two switchbacks near the top, foreshortened
+        rdc = P.ramp('road')
+        pts_ = [(150, 178), (176, 160), (196, 148), (184, 143), (200, 138)]
+        for (xa_, ya_), (xb_, yb_) in zip(pts_, pts_[1:]):
+            n_ = max(abs(xb_ - xa_), abs(yb_ - ya_)) * 2
+            for k in range(n_ + 1):
+                xx = int(round(xa_ + (xb_ - xa_) * k / float(n_)))
+                yy = int(round(ya_ + (yb_ - ya_) * k / float(n_)))
+                if yy > ftop[xx] + 2:
+                    self.land[yy, xx] = rdc[1]
+                    self.land[yy, xx + 1] = rdc[1]
         # eve c1 (lead: the wall was one band ending on a ruled line): nearer, darker brown foothills (ref-3) across
         # part of the wall's foot, ragged crests, lit on their sun side, so the wall's base is broken and varied
         fh = vnoise(161)
