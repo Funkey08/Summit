@@ -237,6 +237,9 @@ class Scene:
                         c = oc[0] if x > lx else oc[1]
                     if d > 6 and ns(xr / 2.5 + 31, y / 16.0) < 0.14:
                         c = rk[0] if lit else rk[1]                     # rock outcrops drawn down the fall line
+                    yt = y + math.sin(x / 17.0 + sd) * 2.5
+                    if 116 < y < 150 and d > 8 and ns(x / 11.0 + 70, y / 9.0) > 0.58 and int(yt) % 6 in (0, 1):
+                        c = oc[3] if int(yt) % 6 == 1 else oc[0]        # old terrace walls on the lower slopes
                     land[y, x] = c
             # junipers and holm oaks: dark olive dots (2-3 px) with a shadow, spread over the whole slope
             for _ in range(70):
