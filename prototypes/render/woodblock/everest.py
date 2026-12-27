@@ -230,6 +230,31 @@ def prayer_flags(v, p, strings, seed):
                    alpha=0.95)
 
 
+def contour_wipe(v, m, xs, ys, stops, dvar=None):
+    """c18: a graded wipe by depth below a contour (xs, ys) instead of by frame row: `stops` = [(depth, colour)]
+    (piecewise smoothstep between stops), `dvar` stretches the depths per contour sample. A cloud tier shaded
+    this way keeps its billow shape in its trough, so no ruled straight band appears between tiers."""
+    a, sl = v._ab(m, 1.0)
+    if a.size == 0:
+        return
+    X = v.cols_fx[sl[1]]
+    Y = v.rows_fy[sl[0]]
+    ty = np.interp(X, xs, ys)
+    sc = np.interp(X, xs, dvar) if dvar is not None else np.ones_like(X)
+    d = (Y[:, None] - ty[None, :]) / sc[None, :]
+    col = np.empty(d.shape + (3,), np.float32)
+    c_prev = wb.hexc(stops[0][1]) if isinstance(stops[0][1], str) else stops[0][1]
+    col[:] = c_prev
+    for (d0, c0), (d1, c1) in zip(stops[:-1], stops[1:]):
+        a0 = wb.hexc(c0) if isinstance(c0, str) else c0
+        a1 = wb.hexc(c1) if isinstance(c1, str) else c1
+        t = np.clip((d - d0) / max(1e-3, d1 - d0), 0, 1)
+        t = t * t * (3 - 2 * t)
+        sel = d >= d0
+        col[sel] = (a0[None, :] * (1 - t[sel][:, None]) + a1[None, :] * t[sel][:, None])
+    v._comp(a, sl, col)
+
+
 def draw(v, mode):
     p = PAL[mode]
     full = np.ones((v.H, v.W), dtype=np.float32)
@@ -307,10 +332,15 @@ def draw(v, mode):
     # by the skyline on both sides (no blunt ends on the snow, so it reads as rock strata, not a sticker)
     # c9 (lead review c8: a thin even belt wrapped round the pyramid): broader, tilted more, and it fades
     # down into the face (graded wipe band -> snow) instead of a hard lower edge
-    yb0, dip, th = SY + 74, 0.18, 24.0
+    # c18 (lead goals c18: a flat tan strap pasted across the pyramid): a THIN rock stratum that follows the
+    # faces -- its line bends down where it crosses the summit spine (a level layer on a convex arete), the
+    # shaded south-west face prints it a value darker, and snow lying on its ledges and two gullies break it
+    yb0, dip, th = SY + 70, 0.16, 16.0
+    XSP = 748.0  # the spine at band height (shade_poly(SX, SY, 700, ...) at ~t 0.1)
 
     def band_y(x):
-        return yb0 + (x - SX) * dip
+        vee = 9.0 * max(0.0, 1.0 - abs(x - XSP) / 70.0) ** 1.5
+        return yb0 + (x - SX) * dip + vee
 
     def edge(step):
         x = SX
@@ -318,17 +348,37 @@ def draw(v, mode):
             x += step
         return x
     xl, xr = edge(-2.0) - 10, edge(2.0) + 10
-    top, bot = [], []
-    for xx in np.arange(xl, xr + 0.1, 6.0):
-        yy = band_y(xx)
-        top.append((xx, yy + 1.8 * math.sin(xx / 13.0) + lr.uniform(-1.0, 1.0)))
-        bot.append((xx, yy + th + 2.4 * math.sin(xx / 17.0 + 1.1) + lr.uniform(-1.2, 1.2)))
-    myb = v.mask([top + bot[::-1]]) * m2
-    # c13 (audit c12: a soft airbrushed smudge): one crisp printed block with ragged edges, a slight wipe
-    # inside it only (lighter at its top), so the band reads as a sharp layer of rock, not a blur
-    yc = band_y((xl + xr) / 2)
-    v.fill(myb, p["band"], alpha=0.8)
-    v.fill(myb * shade_full, p["snowsh"], alpha=0.45)
+    # the band as a few long pieces separated by snow gullies; thickness swells and thins along it
+    segs, x = [], xl
+    gaps = [(XSP + 64, 6.0)]  # one snow gully crosses the stratum on the lit face
+    for gx, gw in gaps + [(xr + 50, 0.0)]:
+        if gx - x > 8:
+            segs.append((x, gx - gw / 2))
+        x = gx + gw / 2
+    polys = []
+    for a, b in segs:
+        top, bot = [], []
+        for xx in np.arange(a, b + 0.1, 3.0):
+            yy = band_y(xx)
+            ta = 1.0 if a <= xl else min(1.0, (xx - a) / 14.0 + 0.5)
+            tb = 1.0 if b >= xr else min(1.0, (b - xx) / 14.0 + 0.5)
+            t_here = th * (0.8 + 0.22 * math.sin(xx / 23.0 + 0.7)) * min(ta, tb)
+            top.append((xx, yy + 1.2 * math.sin(xx / 11.0) + lr.uniform(-0.6, 0.6)))
+            bot.append((xx, yy + t_here + lr.uniform(-0.8, 0.8)))
+        polys.append(top + bot[::-1])
+    myb = v.mask(polys) * m2
+    # c13: crisp printed block, no wipe. c18: lit face ochre rock, shade face a value darker (rock-violet)
+    v.fill(myb, p["band"], alpha=0.85)
+    v.fill(myb * shade_full, wb.mix(p["band"], p["snowsh2"], 0.55), alpha=1.0)
+    # snow lying on the band's ledges: low white lenses notched into its top edge (shade tone on the shade face)
+    sn = []
+    for sx_, sw in []:  # c18: notched snow ledges read as square bite marks at 2x; the gully breaks it alone
+        yy = band_y(sx_)
+        sn.append([(sx_ - sw / 2, yy - 1), (sx_ + sw / 2, yy - 1), (sx_ + sw * 0.25, yy + th * 0.4),
+                   (sx_ - sw * 0.2, yy + th * 0.35)])
+    msn = v.mask(sn) * myb
+    v.fill(msn, p["snow"])
+    v.fill(msn * shade_full, p["snowsh"])
     # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
     # rock is rooted in the mountain (not a cap set on it)
     rr = np.random.default_rng(17)
@@ -405,30 +455,35 @@ def draw(v, mode):
     # and the two flat banks are gone; the sea is now built of overlapping cloud tiers, each with a
     # billowed lit top (cosine lobes >= 30 px) shading down into the next tier, so it reads as a cloud sea.
     tr = np.random.default_rng(433)
-    # c13 (audit c12: a stack of identical scalloped stripes): each tier's base line now rolls (low-frequency
-    # swell, its own phase), its lobes mix three size classes with heights tied to their width, and a few
-    # tall billow heads rise out of the nearer tiers, so the tiers stop reading as parallel ruled bands
-    for k, (ytop, amp, lo, hi) in enumerate([(SEA + 4, 16, 50, 150), (SEA + 58, 20, 70, 190),
-                                              (SEA + 128, 24, 90, 240), (SEA + 210, 26, 110, 280)]):
+    # c18 (lead goals c18: stacked horizontal stripes, ruled darker bands between rows of scallops): THREE tiers
+    # at uneven depths, each shaded by depth below its OWN billowed top (not by frame row), so every trough
+    # follows the billows above it and no straight band crosses the sea; trough depth varies along each tier.
+    for k, (ytop, amp, lo, hi) in enumerate([(SEA + 4, 16, 60, 170), (SEA + 74, 22, 80, 220),
+                                              (SEA + 170, 26, 110, 290)]):
         xs = np.arange(v.fx0 - 60, v.fx0 + fw + 61, 4.0)
         ph, per = tr.uniform(0, 6.28), tr.uniform(260, 420)
-        swell = (6 + 5 * k) * np.sin(xs / per + ph) + (3 + 2 * k) * np.sin(xs / (per * 0.37) + 2 * ph)
+        swell = (8 + 6 * k) * np.sin(xs / per + ph) + (4 + 2 * k) * np.sin(xs / (per * 0.37) + 2 * ph)
         base_y = ytop + swell
         ys = base_y.copy()
         x = v.fx0 - 60 - tr.uniform(0, 80)
         while x < v.fx0 + fw + 60:
-            cls = tr.choice(3, p=[0.45, 0.4, 0.15])
+            cls = tr.choice(3, p=[0.4, 0.42, 0.18])
             w = [tr.uniform(lo * 0.45, lo), tr.uniform(lo, hi), tr.uniform(hi, hi * 1.5)][cls]
-            hgt = min(amp * 2.2, w * tr.uniform(0.12, 0.22)) * (1.0 if k else 0.7)
+            hgt = min(amp * 2.4, w * tr.uniform(0.13, 0.24)) * (1.0 if k else 0.75)
             u = (xs - x) / w
             ys = np.where((u > 0) & (u < 1), np.minimum(ys, base_y - hgt * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.8), ys)
             x += w * tr.uniform(0.45, 0.85)
         top = list(zip(xs, ys))
         mt = v.mask([top + [(xs[-1], 905), (xs[0], 905)]])
-        v.bokashi(mt, p["cloud"], ytop - amp, p["cloudsh"], ytop + 14 + 4 * k, gamma=1.2)
-        # c15 (lead review c14: the lower half pale, low contrast): each tier shades to the deep tone sooner, so the
-        # next tier's lit top stands against a dark trough (lit/shade structure across the sea)
-        v.bokashi(mt, p["cloudsh"], ytop + 14 + 4 * k, p["cloudsh2"], ytop + 40 + 8 * k, alpha=1.0)
+        # depth of the shade below the billow tops swells slowly along the tier (deep troughs here, shallow there);
+        # depths are taken below a smoothed envelope of the tops (~90 px), so the shade rolls with the billows
+        # without tracing every scallop as a rim
+        dvar = 1.0 + 0.35 * np.sin(xs / tr.uniform(150, 230) + tr.uniform(0, 6.28))
+        kern = np.ones(23) / 23.0
+        env = np.convolve(np.pad(ys, 11, mode="edge"), kern, mode="valid")
+        lit = wb.mix(p["cloud"], p["cloudsh"], 0.3 - 0.06 * k)  # lit tops a step under the peak's snow (focal)
+        contour_wipe(v, mt, xs, env, [(0.0, lit), (4 + 2 * k, lit), ((30 + 8 * k), p["cloudsh"]),
+                                      ((80 + 20 * k), wb.mix(p["cloudsh"], p["cloudsh2"], 0.7))], dvar)
         v.keyline(top, p["cloudsh2"], 0.9, seed=440 + k, alpha=0.45)
     # --- the Kala Patthar crest: broken dark blocks, the cairn and prayer flags -----------------------
     # a dark rock spur at the right corner too (the moraine ridge), so the cloud sea sits in a frame
