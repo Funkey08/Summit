@@ -47,7 +47,7 @@ struct IconSegments<ID: Hashable>: View {
                                 .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
                         }
                     }
-                    .foregroundStyle(on ? Palette.ink : Palette.ink.opacity(0.62))
+                    .foregroundStyle(on ? (dark ? Color.white : Palette.ink) : (dark ? Color.white.opacity(0.7) : Palette.ink.opacity(0.62)))
                     .padding(.horizontal, 3)
                     .frame(minWidth: 24, minHeight: 26)
                     .overlay(alignment: .bottom) {
