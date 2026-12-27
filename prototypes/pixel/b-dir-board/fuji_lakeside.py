@@ -24,7 +24,7 @@ BY = np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W]
 PAL = {
     'day': dict(
         sky=['#3a7fd0', '#4791dd', '#5da2e4', '#78b3ea', '#95c5ef', '#b3d6f2', '#cfe4f3'],
-        sun='#fffbea', halo='#e6f2f7',
+        sun='#fffbea',
         cloud=['#ffffff', '#e2ebf4', '#b9cadc', '#97adc8'],
         snow=['#f6f8fc', '#d5e0ef', '#aebfdb', '#8e9fc6'],
         rock=['#8389b2', '#6c739e', '#5b628c', '#4b5279'],
@@ -42,7 +42,7 @@ PAL = {
     ),
     'night': dict(
         sky=['#04070f', '#070c1b', '#0b1328', '#101b37', '#162447', '#1e2f56', '#283c66'],
-        sun='#f1edd8', halo='#3a4c7a',
+        sun='#f1edd8',
         cloud=['#6f7ea6', '#56648d', '#414e76', '#2f3a5c'],
         snow=['#c9d5f0', '#a1afd6', '#7987b5', '#5a6795'],
         rock=['#3f4670', '#353b62', '#2c3255', '#242947'],
@@ -66,15 +66,59 @@ def hexrgb(h):
     return (n >> 16 & 255, n >> 8 & 255, n & 255)
 
 
+# Entries that keep their own colour (accents that refuse the dark, glints, the orb).
+PROTECT = {'sun', 'win', 'lamp', 'hiker', 'star', 'glint'}
+PAL_TARGET = 48          # craft guide rule 2: 32-48 entries per scene and time
+
+
 class Palette:
-    def __init__(self, spec):
+    def __init__(self, spec, target=PAL_TARGET):
         self.cols, self.idx = [], {}
+        keys = []                                   # ramp names that use each entry
         for k, v in spec.items():
             for j, c in enumerate(v if isinstance(v, list) else [v]):
                 rgb = hexrgb(c)
                 if rgb not in self.cols:
                     self.cols.append(rgb)
-                self.idx[(k, j)] = self.cols.index(rgb)
+                    keys.append(set())
+                i = self.cols.index(rgb)
+                keys[i].add(k)
+                self.idx[(k, j)] = i
+        self.raw_entries = len(self.cols)
+        # Merge near-duplicate entries of DIFFERENT ramps (never two steps of one ramp, never an accent),
+        # closest pair first, until the palette fits the target; the earlier (bigger-area) ramp's colour wins.
+        alive = list(range(len(self.cols)))
+        remap = {i: i for i in alive}
+        self.merged = []
+        while len(alive) > target:
+            best = None
+            for a in range(len(alive)):
+                i = alive[a]
+                if keys[i] & PROTECT:
+                    continue
+                for b in range(a + 1, len(alive)):
+                    j = alive[b]
+                    if keys[j] & PROTECT or keys[i] & keys[j]:
+                        continue
+                    if (keys[i] | keys[j]) >= {'rock', 'forest'}:
+                        continue                            # the scoria and the forest skirt stay two planes
+                    ci, cj = self.cols[i], self.cols[j]
+                    d = 2 * (ci[0] - cj[0]) ** 2 + 4 * (ci[1] - cj[1]) ** 2 + 3 * (ci[2] - cj[2]) ** 2
+                    if best is None or d < best[0]:
+                        best = (d, i, j)
+            if best is None:
+                break
+            d, i, j = best
+            self.merged.append(('/'.join(sorted(keys[j])), '#%02x%02x%02x' % self.cols[j],
+                                '/'.join(sorted(keys[i])), '#%02x%02x%02x' % self.cols[i], round(d ** 0.5 / 3, 1)))
+            keys[i] |= keys[j]
+            alive.remove(j)
+            for k2, v2 in remap.items():
+                if v2 == j:
+                    remap[k2] = i
+        order = {old: new for new, old in enumerate(alive)}
+        self.cols = [self.cols[i] for i in alive]
+        self.idx = {k: order[remap[v]] for k, v in self.idx.items()}
 
     def __call__(self, k, j=0):
         return self.idx[(k, j)]
@@ -135,32 +179,39 @@ def elev_at_y(y):  # native y -> approx. elevation on the cone (m), for zoning
 
 
 # ---------------------------------------------------------------- static layers
+SEAM = 4   # rows of ordered dither where two flat sky bands meet (guide rule 6: dither only in narrow seams)
+
+
 def paint_sky(P, img):
-    ramp = P.ramp('sky')
+    """Flat sky bands; Bayer dither only inside a 4-row seam between neighbouring bands."""
+    ramp = np.array(P.ramp('sky'))
     n = len(ramp) - 1
+    bounds = [(k / n) ** (1 / 0.9) * (WATER_Y - 2) for k in range(1, n + 1)]   # band k-1 meets band k
+    xs = np.arange(W) + 0.5
+    # each seam undulates slowly across the frame (a long, thin streak, not a ruled line)
+    bx = [b + 2.2 * np.sin(xs * 0.031 + bi * 1.9) + 0.9 * np.sin(xs * 0.087 + bi * 0.7)
+          for bi, b in enumerate(bounds)]
     for y in range(H):
-        v = min(1.0, y / (WATER_Y - 2)) ** 0.9 * n
-        k = int(v)
-        fr = v - k
-        row = np.where(fr > BY[y], min(n, k + 1), k)
-        img[y] = np.array(ramp)[row]
+        k = sum((y + 0.5 >= b).astype(int) for b in bx)
+        row = ramp[np.minimum(n, k)]
+        for bi, b in enumerate(bx):
+            f = (y + 0.5 - (b - SEAM / 2)) / SEAM          # 0 -> 1 across the seam
+            inseam = np.abs(y + 0.5 - b) < SEAM / 2
+            row = np.where(inseam, np.where(f > BY[y], ramp[bi + 1], ramp[bi]), row)
+        img[y] = row
 
 
 def paint_orb(P, img, night):
-    cx, cy, r = (262, 24, 4.6) if night else (276, 9, 6.0)
-    for y in range(max(0, int(cy - r * 3)), int(cy + r * 3) + 1):
-        for x in range(int(cx - r * 3), int(cx + r * 3) + 1):
+    """A crisp flat disc (a crescent at night): no halo, no dithered glow (the user bans soft glows)."""
+    cx, cy, r = (262, 24, 4.6) if night else (276, 9, 5.5)
+    for y in range(max(0, int(cy - r) - 1), int(cy + r) + 2):
+        for x in range(int(cx - r) - 1, int(cx + r) + 2):
             if not (0 <= x < W and 0 <= y < H):
                 continue
-            d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
-            if d <= r:
+            if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r:
                 if night and math.hypot(x + 0.5 - cx - r * 0.5, y + 0.5 - cy + r * 0.25) < r * 0.82:
                     continue
                 img[y, x] = P('sun')
-            elif d <= r * 1.6 and BAYER[y & 3][x & 3] < 0.5:
-                img[y, x] = P('halo')
-            elif d <= r * 2.4 and BAYER[y & 3][x & 3] < 0.19:
-                img[y, x] = P('halo')
     return cx
 
 
@@ -208,7 +259,7 @@ def paint_fuji(P, img, mask):
                 k = 0 if lit_side else 1
                 if g < 0.33:
                     k += 1
-                if e < 2500 and BAYER[y & 3][x & 3] > 0.55:
+                if e < 2500 + (edge(x * 0.45 + 300) - 0.5) * 120:   # cycle 2: flat lower band, ragged edge, no dither
                     k += 1
                 c = rock[min(3, k)]
                 if dist_ridge < 1.0:
@@ -217,8 +268,8 @@ def paint_fuji(P, img, mask):
                 k = 0 if lit_side else 1
                 if g < 0.3:
                     k += 1
-                if e < 1900 and BAYER[y & 3][x & 3] > 0.5:
-                    k += 1                                          # Aokigahara skirt: darkest low down
+                if e < 1900 + (edge(x * 0.4 + 700) - 0.5) * 160:
+                    k += 1                                          # Aokigahara skirt: darkest low down (flat, no dither)
                 c = forest[min(3, k)]
                 if dist_ridge < 1.0:
                     c = forest[0]
@@ -311,50 +362,59 @@ def paint_far_shore(P, img, night):
                 if 0 <= xx < W:
                     img[b, xx] = P('win')
                     lights.append((xx, b))
+            elif not night and pick < 0.7:             # a dark window/door so a house reads as a house
+                xx = x + int(pos * (w - 1))
+                if 0 <= xx < W:
+                    img[b, xx] = wall[2]
 
-    clusters = []
-    x = 3
-    while x < W - 8:
-        dens = 0.95 if x < 140 else 0.6 if x < 210 else 0.35
-        size = int(8 + r.random() * 18) if x < 150 else int(5 + r.random() * 10)
-        if r.random() < dens:
-            clusters.append((x, size))
-        x += size + 3 + int(r.random() * (6 if x < 150 else 14))
-    # lakeside trees between the clusters (bare-ish autumn crowns, muted by distance)
-    for _ in range(26):
+    # Cycle 2: the town is a few real clusters grown up the knolls (three stepped tiers of houses with
+    # a lane between tiers and trees in the gaps), hotels standing in the east clusters, and a wooded
+    # shore with a few lone roofs in the west, instead of a strip of single-house specks.
+    base = WATER_Y - 2                  # front houses stand one row back from the water's edge
+    clusters = [(8, 30), (50, 24), (88, 34), (136, 18), (178, 12)]       # (x, width): east dense -> west thin
+    singles = [200, 226, 251, 283, 305]                                  # lone roofs among western trees
+    # lakeside trees along the whole shore (muted autumn crowns), some overhanging the water's edge
+    for _ in range(60):
         tx = r.random() * W
-        crown(img, None, tx, base - 1.5, 1.6 + r.random() * 1.5, 1.6 + r.random(), [warm[int(r.random() * 3)], hill[2], hill[3]], r)
+        crown(img, None, tx, WATER_Y - 1.5 - r.random() * 2, 1.8 + r.random() * 1.6, 1.5 + r.random(),
+              [warm[int(r.random() * 2)] if r.random() < 0.4 else hill[1], hill[2], hill[3]], r)
     for cx0, size in clusters:
-        # back row, set 2 px up the slope, partly hidden by the front row
-        xx = cx0 + 1
-        while xx < cx0 + size - 3:
-            w = 3 + int(r.random() * 2)
-            if r.random() < 0.7:
-                building(xx, base - 2, w, 2, False)
-            xx += w + 1 + int(r.random() * 2)
-        # trees between the houses
-        for _ in range(max(1, size // 6)):
-            tx = cx0 + r.random() * size
-            crown(img, None, tx, base - 2.5, 1.5 + r.random() * 1.2, 1.7 + r.random(), [hill[1], hill[2], hill[3]], r)
-        # hotels (east only; 4-8 storeys = 5-9 px at 1.5 km, notes.md)
-        if cx0 < 150 and size > 10 and r.random() < 0.8:
-            hw = 5 + int(r.random() * 4)
-            hx = cx0 + int(r.random() * max(1, size - hw))
+        tiers = 3 if size > 20 else 2
+        for tier in range(tiers - 1, -1, -1):              # back tier first: front tiers overlap it
+            b = base - tier * 3
+            inset = tier * 3
+            # a pale lane under the tier, broken where trees cross it
+            if tier > 0:
+                for xx in range(cx0 + inset - 1, cx0 + size - inset + 1):
+                    if 0 <= xx < W and r.random() < 0.75:
+                        img[b + 1, xx] = wall[1] if not night else wall[2]
+            # trees between houses in the tier (drawn first: houses stand in front of their own trees)
+            for _ in range(max(1, size // 10)):
+                tx = cx0 + inset + r.random() * (size - 2 * inset)
+                crown(img, None, tx, b - 2.5, 1.3 + r.random(), 1.4 + r.random() * 0.6, [hill[1], hill[2], hill[3]], r)
+            xx = cx0 + inset + int(r.random() * 2)
+            while xx < cx0 + size - inset - 3:
+                w = 3 + int(r.random() * 3)
+                if r.random() < 0.85:
+                    building(xx, b, w, 2, False)
+                xx += w + 1 + int(r.random() * 2)
+        # hotels (east only; 4-8 storeys = 5-10 px at 1.5 km, notes.md)
+        if cx0 < 130:
+            hw = 5 + int(r.random() * 3)
+            hx = cx0 + 2 + int(r.random() * max(1, size - hw - 4))
             building(hx, base, hw, 6 + int(r.random() * 4), True)
-        # front row on the waterline
-        xx = cx0
-        while xx < cx0 + size - 2:
-            w = 3 + int(r.random() * 3)
-            if r.random() < 0.65:
-                building(xx, base, w, 2, False)
-            xx += w + 1 + int(r.random() * 3)
-    if night:   # street lamps along the lakeside road
+    for sx in singles:
+        building(sx, base, 3 + int(r.random() * 2), 2, False)
+    if night:   # street lamps along the lakeside road, mostly through the town
         for xx in range(6, 300, 7):
-            if r.random() < 0.7 and (xx < 210 or r.random() < 0.4):
-                img[base, xx] = P('lamp')
-                lights.append((xx, base))
-    for x in range(W):   # the shore line
-        img[WATER_Y - 1, x] = img[WATER_Y - 1, x] if night else img[WATER_Y - 1, x]
+            if r.random() < 0.7 and (xx < 190 or r.random() < 0.3):
+                img[base + 1, xx] = P('lamp')
+                lights.append((xx, base + 1))
+    # the water's edge itself: inlets bite into the land in wooded stretches
+    for x0, w in ((34, 5), (75, 4), (124, 6), (162, 5), (214, 8), (240, 6), (268, 7), (296, 5)):
+        for xx in range(x0, x0 + w):
+            if 0 <= xx < W:
+                img[WATER_Y - 1, xx] = -2                 # marker: water (painted with the lake)
     return lights
 
 
@@ -498,6 +558,21 @@ class Scene:
         paint_fuji(P, self.fuji, self.fmask)
         self.shore = np.full((H, W), -1, dtype=np.int16)
         self.lights = paint_far_shore(P, self.shore, self.night)
+        # the water's edge row: calm pale runs (not under trees/houses), docks with a post under them
+        water = P.ramp('water')
+        self.edge = np.full(W, -1, dtype=np.int16)
+        self.edge_post = np.full(W, -1, dtype=np.int16)
+        en = vnoise(97)
+        for x in range(W):
+            if en(x * 0.18) > 0.74 and not self.night:
+                self.edge[x] = water[1]
+            elif en(x * 0.18) > 0.72:
+                self.edge[x] = water[2]
+        for dx0, dl in ((22, 5), (64, 4), (104, 6), (150, 3), (187, 4)):     # jetties of the town clusters
+            for x in range(dx0, dx0 + dl):
+                self.edge[x] = P('wall', 1) if not self.night else P('wall', 2)
+            self.edge_post[dx0 + dl - 1] = P('roof', 1)
+            self.edge_post[dx0] = P('roof', 1)
         r = rng(19)
         # back clouds (behind the cone) and one flank puff in front of the left flank (ref-2)
         self.clouds = []
@@ -546,7 +621,7 @@ class Scene:
         img = self.sky.copy()
         if night:
             for (x, y, b, sp) in self.stars:
-                if y >= FUJI[min(W - 1, x)] - 1 or img[y, x] == P('sun') or img[y, x] == P('halo'):
+                if y >= FUJI[min(W - 1, x)] - 1 or img[y, x] == P('sun'):
                     continue
                 tw = math.sin(ph * (1 + int(b * 3)) + sp) > 0.3
                 if b > 0.55 or tw:
@@ -582,6 +657,7 @@ class Scene:
             img[hy - 1, hx + 1] = P('hiker')
         m = self.shore >= 0
         img[m] = self.shore[m]
+        img[self.shore == -2] = P.ramp('water')[4]      # inlets: the lake reaches into the shore
         # birds: a flock of five crosses the sky once per loop (off screen at the seam)
         u = fi / NF
         bx0 = -20 + u * (W + 60)
@@ -618,7 +694,13 @@ class Scene:
                     row[x] = water[5]
             img[y] = row
             if dy == 0:
-                img[y] = water[0]
+                # the water's edge is not a ruled line: short calm sky-lit runs where the breeze is
+                # sheltered, the shore's own dark reflection elsewhere, and docks reaching out
+                e = self.edge >= 0
+                img[y, e] = self.edge[e]
+            if dy == 1:
+                d = self.edge_post >= 0
+                img[y, d] = self.edge_post[d]
         # glitter path under the sun (moon at night)
         gr = rng(1000 + (fi // 2) % (NF // 2))
         for k in range(26 if not night else 18):
@@ -710,7 +792,8 @@ def main():
         assert f0.min() >= 0
         im = to_pimage(sc.P, f0).convert('RGB')
         im.save(os.path.join(out, f'fuji-h{hour}-app.png'))
-        stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))))
+        stats[tod] = dict(palette_entries=len(sc.P.cols), palette_entries_before_merge=sc.P.raw_entries,
+                          merged=sc.P.merged, colours_in_frame=int(len(np.unique(f0))))
         if '--loop' in sys.argv:
             fd = os.path.join(out, f'frames-{tod}')
             os.makedirs(fd, exist_ok=True)
