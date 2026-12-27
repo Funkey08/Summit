@@ -131,16 +131,20 @@ class Scene:
         n2 = vnoise2(31)
         n1 = vnoise(32)
         # gullies on the north face: fall lines fanning from the rim, x quantized to 2 px (no 1-px combing)
-        gul = [(-0.62, 0.7), (-0.4, 1.0), (-0.22, 0.8), (-0.05, 1.0), (0.12, 0.9), (0.3, 1.0), (0.5, 0.8), (0.7, 0.7)]
+        gul = [(-0.66, 0.7, 10, 0.04), (-0.41, 1.0, 26, 0.05), (-0.2, 0.8, 8, 0.035), (-0.04, 1.0, 18, 0.045),
+               (0.15, 0.9, 30, 0.05), (0.33, 0.7, 12, 0.04), (0.52, 0.9, 20, 0.05), (0.74, 0.6, 7, 0.035)]
         for x in range(W):
             t0 = int(math.ceil(top[x]))
             for y in range(t0, 128):
                 dy = y - SY
                 xq = (x // 2) * 2
                 ang = (xq - SX) / max(6.0, dy * 1.9)       # fan coordinate (constant along a fall line)
-                g = 0.0
-                for (a, s) in gul:
-                    g = max(g, s * max(0.0, 1 - abs(ang - a) / 0.05))
+                g, glen = 0.0, 0
+                for (a, s, ln, gw) in gul:
+                    a2 = a + 0.025 * math.sin(dy * 0.21 + a * 9)          # gullies wander a little
+                    gv = s * max(0.0, 1 - abs(ang - a2) / gw)
+                    if gv > g:
+                        g, glen = gv, ln
                 # ice: the upper quarter, edge level-ish (an elevation contour on the face), tongues down gullies
                 ice_edge = 66 + 3.0 * (n1(x * 0.09) - 0.5) + 9.0 * g + 2.0 * (n2(xq / 6.0, 3.0) - 0.5)
                 scor_edge = ice_edge + 12 + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
@@ -162,8 +166,8 @@ class Scene:
                 else:
                     v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 5.0) - 0.5)
                     k = (0 if v < 0.55 else 1) if lit else (2 if v < 0.55 else 1)
-                    if g > 0.55 and y < scor_edge + 22:
-                        k = min(3, k + 2)                         # darker lahar gullies down the ash
+                    if g > 0.55 and y < scor_edge + glen:
+                        k = min(3, k + 2)                         # darker lahar gullies of varied length
                     img[y, x] = ash[k]
         despeckle(img, mask=img >= 0, passes=2)
         widen_hairlines(img, img >= 0)
@@ -223,11 +227,9 @@ class Scene:
             for y in range(a, b):
                 self.lake[y, x] = True
         rr = rng(61)
-        for k in range(9):                                 # rush clumps standing in the water
-            cx = int(30 + rr.random() * 260)
-            w = 3 + int(rr.random() * 6)
+        for (cx, w) in ((22, 11), (38, 4), (116, 7), (125, 3), (192, 13), (259, 5), (278, 10)):   # rush beds
             for x in range(cx, cx + w):
-                h = 1 + int(2 * math.sin(math.pi * (x - cx + 0.5) / w))
+                h = 1 + int(round(2.4 * math.sin(math.pi * (x - cx + 0.5) / w) ** 0.7 * (0.7 + 0.5 * rr.random())))
                 for y in range(LAKE1 - h - 1, LAKE1 + 1):
                     if 0 <= x < W:
                         self.lake[y, x] = False
@@ -241,8 +243,8 @@ class Scene:
                 if y < LAKE1 + 2 and not any(self.lake[yy, x] for yy in range(LAKE0, y)):
                     pass
                 d = (y - LAKE1) / 64.0
-                v = n2(xq / 9.0, y / 3.5) + 0.35 * d
-                k = 0 if v < 0.42 else 1 if v < 0.7 else 2 if v < 0.95 else 3
+                v = n2(xq / 26.0, y / 2.6) + 0.45 * d - 0.1    # long low patches (wet/dry), darker toward us
+                k = 0 if v < 0.45 else 1 if v < 0.78 else 2 if v < 1.05 else 3
                 if y < LAKE0 + 1:
                     k = 1
                 fg[y, x] = pa[min(4, k)]
@@ -334,7 +336,7 @@ class Scene:
                 t = s / float(max(1, ln))
                 y = base - s
                 x = int(round(cx + c * 1.4 + tilt * s * (0.5 + t)))
-                col = pa[0] if t > 0.6 else pa[1] if t > 0.3 else pa[3]
+                col = pa[0] if t > 0.55 else pa[2] if t > 0.25 else pa[4]
                 for dx in (0, 1):
                     if 0 <= x + dx < W and 0 <= y < H:
                         img[y, x + dx] = col
