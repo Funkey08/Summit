@@ -134,10 +134,10 @@ class Scene:
                 # whole white upper cone; below ~half height the snow breaks into irregular patches over dark
                 # rock, patches elongated down the fall line (2-D noise in slope coordinates), bare near the foot
                 line = 0.40 + (f3(x * 0.06) - 0.5) * 0.12
-                nv = n2(th * 9.0 + 7, dy * 0.10 + 3) * 0.7 + n2(th * 22.0 + 40, dy * 0.25 + 9) * 0.3
+                nv = n2(th * 13.0 + 7, dy * 0.06 + 3) * 0.7 + n2(th * 30.0 + 40, dy * 0.20 + 9) * 0.3
                 bare = (t - line) * 1.25 + 0.08
                 rib = t > line and nv < bare
-                side = 1 if th > 0.05 + (f3(dy * 0.11 + 17) - 0.5) * 0.12 else 0                  # shaded west flank
+                side = 1 if th > 0.03 + 0.16 * t + (f3(dy * 0.09 + 17) - 0.5) * 0.16 else 0       # shaded west flank, split along a spur
                 if not rib:
                     # broad shade facets only (no radial shade lines): a low-frequency patch in slope coordinates
                     k = side
