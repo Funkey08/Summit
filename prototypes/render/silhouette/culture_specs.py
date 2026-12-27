@@ -91,7 +91,8 @@ def fuji(V, p, tod):
     out.append(("clip", (V.place(K.mirrored(K.torii(th)), tu, tv), bands), mix(tor, p["water"][1], 0.6)))
     out.append(("poly", V.place(K.torii(th), tu, tv), tor))
     # a second, smaller boat further out toward the right shore
-    out.append(("poly", V.place(K.boat(5.0), 0.865, 0.80), mix(mid, far, 0.3)))
+    out.append(("poly", V.place(K.boat(5.0), 0.865, 0.80),
+                mix(far, p["ripple"], 0.25) if tod == "night" else mix(mid, far, 0.3)))   # moonlit hull at night
     out += _windows(V, [(0.867, 0.795)], tod, p, 0.25)
     # a lake boat on the water with its cabin light at night
     out.append(("poly", V.place(K.boat(8.0), 0.68, 0.86), mid))
