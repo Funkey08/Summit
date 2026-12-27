@@ -368,6 +368,10 @@ def frame(night):
     despeckle(c, mask=land)
     lake(c, night)
     near_bank(c)
+    low = np.zeros((H, W), bool)
+    low[WY + 1:] = True
+    low &= ~np.isin(c, [I['stalk'], I['moon']])
+    despeckle(c, mask=low)
     return c
 
 
