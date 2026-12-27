@@ -31,7 +31,7 @@ PAL = {
     'noon': dict(
         sky=['#4f7fc0', '#5d8cc8', '#6e9bcf', '#82aad5', '#97b9da', '#aec8de'],     # hazy autumn blue
         sun='#fffbea', cloud=['#f6f7f4', '#dde3e6', '#bcc6cf', '#9aa8b6'],
-        rock=['#a9acb4', '#959aa5', '#838a98', '#737b8c'],                           # trachyte crest, 17 km haze
+        rock=['#b3b1aa', '#9c9c98', '#888b8a', '#76797c'],                           # trachyte crest, 17 km haze
         sasa=['#bbb69a', '#a8a68b', '#959680', '#848875'],                           # grey-olive Sasa in haze
         forest=['#6f7d68', '#5c6a5a', '#4b584d', '#3c4741'],                         # nearer gotjawal / woods
         haze=['#9aa596', '#829385', '#6c8176', '#5c7067'],                           # the shield's forest, green-grey
