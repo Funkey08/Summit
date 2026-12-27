@@ -24,7 +24,7 @@ D = wb.load_peak("ama-dablam")
 L1, L2, L3 = (np.array(D["layers"][i]["ridge"], dtype=float) for i in (1, 2, 3))
 # the near spur is lowered toward the gorge floor (y 700) by a fifth, so more of Ama Dablam's face shows:
 # a poster liberty in favour of the focal peak (the spur still rises to the right as in ref-1)
-L3 = 700 - (700 - L3) * 0.8
+L3 = 700 - (700 - L3) * 0.45  # c7 (lead review c6: the olive spur buried the base): lowered further
 XS = np.arange(401) * 4.0
 SX, SY = 760.0, 235.0
 
@@ -111,7 +111,7 @@ def draw(v, mode):
     if mode == "dusk":
         v.radial(full, "#ffcf9e", v.fx0 + fw * 0.05, 600, 40, 520, alpha=0.35)
     if mode != "night":
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.2, max(170, v.fy0 + 95), 240, 30, 611, p["cloud"], p["cloudsh2"])
+        wb.flat_bank(v, v.fx0 + fw * 0.2, max(170, v.fy0 + 95), 240, 38, 611, p["cloud"], wb.mix(p["cloud"], p["cloudsh2"], 0.45), p["cloudsh2"], tiers=2)
     # --- far: the Lhotse-Nuptse wall, pale and fluted ----------------------------------------
     m1 = v.mask([pts(L1) + [(1620, 900), (-20, 900)]])
     v.bokashi(m1, p["far"], 370, p["far2"], 560)
@@ -205,7 +205,7 @@ def draw(v, mode):
     v.keyline(pts(L2, -20, 1620), p["key"], 1.1, seed=1)
     # --- the near spur across the gorge (layer 3): brown-olive grass and scrub, dark at its foot -------
     m3 = v.mask([pts(L3) + [(1620, 900), (-20, 900)]])
-    v.bokashi(m3, p["spur"], 260, p["spur2"], 720)
+    v.bokashi(m3, p["spur"], float(np.min(L3)) - 10, p["spur2"], 780)  # c7: lit crest after lowering
     # its own shade: the gully faces turned from the sun, ragged edges
     gr = np.random.default_rng(61)
     for gx0 in (330, 640, 1150, 1300, 1450):
@@ -222,6 +222,7 @@ def draw(v, mode):
         sc.append((x, y, r * 1.4, r))
     v.fill(v.ellipse_mask(sc) * m3, p["scrub"], alpha=0.75)
     v.keyline(pts(L3), p["spurkey"], 1.2, seed=2)
+    # (c7: a second, nearer dark ridge was tried to break the spur; it darkened the lower third: left out)
     # --- valley cloud in the gorge between the spur and the meadow -------------------------------
     # (no valley cloud: pasted on the dark spur it read as floating)
     # --- the Tengboche meadow -------------------------------------------------------------------
@@ -306,7 +307,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     fw = 1250.0
     for mode, name in [("noon", "ama-dablam-h12.00-app.png"), ("night", "ama-dablam-h21.00-app.png")]:
