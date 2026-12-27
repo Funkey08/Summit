@@ -117,7 +117,7 @@ PEAKS = [(60, 104), (84, 90), (96, 78), (104, 72), (110, 64), (114, 59), (118, 5
          (231, 70), (238, 80), (250, 92), (270, 104), (330, 112)]
 SKY_P = profile(PEAKS, 3, 1.2)
 # valley walls: left steep moorland wall (ref-1 left), right wall rising to the top-right corner
-LEFT = profile([(-5, 28), (20, 30), (40, 38), (58, 52), (74, 70), (90, 92), (104, 110), (118, 122),
+LEFT = profile([(-5, 46), (20, 47), (40, 53), (58, 63), (74, 76), (90, 94), (104, 110), (118, 122),
                 (128, 128), (140, 140)], 5, 1.4)
 RIGHT = profile([(150, 140), (172, 128), (190, 121), (210, 112), (232, 98), (252, 84), (272, 66),
                  (292, 50), (310, 40), (330, 34)], 6, 1.4)
@@ -177,7 +177,7 @@ def paint_peaks(P, img, night):
                 xx = int(round(xc)) + j
                 if 0 <= xx < W and y > SKY_P[xx] + 1:
                     img[y, xx] = ice[1] if j == ww - 1 and ww > 1 else ice[0]
-    for x0, y, w in ((164, 58, 5), (188, 57, 6), (206, 64, 3), (108, 74, 4), (147, 73, 2)):
+    for x0, y, w in ((150, 71, 3), (199, 61, 3), (208, 67, 4), (106, 75, 4), (125, 70, 2), (176, 70, 3)):
         for i in range(w):
             if y > SKY_P[x0 + i]:
                 img[y, x0 + i] = ice[0]
@@ -318,7 +318,7 @@ def paint_floor(P, img):
         d = (y - FLOOR_Y) / (H - FLOOR_Y)
         w = 3 + (y - FLOOR_Y) * 0.25
         for x in range(int(cx - w * 2.2), int(cx + w * 2.2) + 1):
-            if 0 <= x < W and n2(x / 5.0 + 20, y / (1.5 + d * 5) + 20) > 0.66:
+            if 0 <= x < W and n2(x / 5.0 + 20, y / (1.5 + d * 5) + 20) > 0.72:
                 fl[y, x] = sc[0] if n2(x / 3.0 + 40, y / 2.0) > 0.5 else sc[1]
     # the stream: 1 px far, widening toward the viewer, a lit edge on the far bank
     for y in range(FLOOR_Y + 2, H):
@@ -336,8 +336,8 @@ def big_groundsel(img, P, x, yb, h_m, r):
     s = scale_at(yb)
     hp = max(5.0, h_m * s)
     gs, sk = P.ramp('gs'), P.ramp('skirt')
-    tw = max(2, int(round(hp * 0.2)))
-    arms = 1 if hp < 16 else (2 + int(r.random() * 2))
+    tw = max(2, int(round(hp * 0.24)))
+    arms = 1 if hp < 24 else 2
     fork = yb - hp * (0.55 + r.random() * 0.1)
     # skirt + trunk
     for y in range(int(fork), yb + 1):
@@ -346,8 +346,8 @@ def big_groundsel(img, P, x, yb, h_m, r):
         for j in range(w):
             xx = x - w // 2 + j
             c = sk[0] if j == 0 else (sk[2] if j == w - 1 else sk[1])
-            if (y + j) % 3 == 0 and j not in (0, w - 1):
-                c = sk[2]                                    # hanging dead leaves: short dark notches
+            if 0 < j < w - 1 and ((xx * 5 + int(y / 3)) % 4 == 0):
+                c = sk[2]                                    # hanging dead leaves: vertical dark streaks
             put(img, xx, y, c)
     tips = []
     if arms == 1:
@@ -364,15 +364,15 @@ def big_groundsel(img, P, x, yb, h_m, r):
                 put(img, int(round(x + (tx - x) * u)) + 1, int(round(fork + (ty - fork) * u)), sk[2])
             tips.append((tx, ty))
     for tx, ty in tips:
-        rr = max(2.5, hp * (0.26 if arms > 1 else 0.36))
-        # rosette: a cabbage of leaves, flat-bottomed half-dome with leaf notches on the rim
-        for y in range(int(ty - rr), int(ty + rr * 0.45) + 1):
-            for xx in range(int(tx - rr * 1.25) - 1, int(tx + rr * 1.25) + 2):
-                nx, ny = (xx + 0.5 - tx) / (rr * 1.25), (y + 0.5 - ty) / rr
-                if nx * nx + ny * ny > 1 or ny > 0.45:
+        rr = max(2.5, hp * (0.24 if arms > 1 else 0.3))
+        # rosette: an upright cabbage of leaves (ref-5), a tall dome with leaf notches on the rim
+        for y in range(int(ty - rr * 1.15), int(ty + rr * 0.35) + 1):
+            for xx in range(int(tx - rr) - 1, int(tx + rr) + 2):
+                nx, ny = (xx + 0.5 - tx) / rr, (y + 0.5 - ty) / (rr * 1.15)
+                if nx * nx + ny * ny > 1 or ny > 0.3:
                     continue
                 ang = math.atan2(ny, nx)
-                if nx * nx + ny * ny > 0.7 and (int((ang + 4) * 5) % 2 == 0) and rr > 3:
+                if nx * nx + ny * ny > 0.82 and (int((ang + 4) * 5) % 2 == 0) and rr > 3:
                     continue                                  # leaf tips: a toothed rim, not a ball
                 # radiating leaves: alternate lit / mid by angle sector, the upper half brighter
                 sector = int((ang + math.pi) / (math.pi / 7))
@@ -389,7 +389,7 @@ def lobelia(img, P, x, yb, h_m):
     s = scale_at(yb)
     hp = max(4, int(round(h_m * s)))
     lb = P.ramp('lob')
-    wmax = max(2.0, hp * 0.24)
+    wmax = max(3.0, hp * 0.3)
     for j in range(hp):
         u = j / hp
         w = wmax * (0.6 + 0.4 * math.sin(math.pi * min(1.0, u * 1.1)))
@@ -462,14 +462,27 @@ class Scene:
                 x, y = int(r.random() * W), int(r.random() ** 1.3 * 110)
                 if y < SKY_P[x] - 2 and y < LEFT[x] - 2 and y < RIGHT[x] - 2:
                     img[y, x] = P('star') if r.random() < 0.35 else P('sky', 5)
-            cx, cy, rad = 96, 18, 5.2                       # moon over the left wall, clear of the title corner
+            cx, cy, rad = 270, 16, 5.2                      # moon over the right wall, clear of the title corner
             for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
                 for x in range(int(cx - rad) - 1, int(cx + rad) + 2):
                     if math.hypot(x + .5 - cx, y + .5 - cy) <= rad and \
                             math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
                         img[y, x] = P('moon')
         paint_peaks(P, img, night)
-        # (no mist sprites: small cell clouds read as cartoon puffs here; ref-5's torn mist is an open item)
+        # torn mist drifting across the foot of the towers (ref-5): a ragged flat-shaded band, hard edges
+        mist = vnoise2(91)
+        cl = P.ramp('cloud')
+        mm = np.zeros((H, W), bool)
+        for y in range(70, 100):
+            for x in range(110, 250):
+                e = 1 - ((x - 182) / 70.0) ** 2 - ((y - 86) / 9.0) ** 2
+                if mist(x / 7.0, y / 2.2) * 0.9 + e * 0.75 > 1.0:
+                    mm[y, x] = True
+        for y in range(70, 100):
+            for x in range(110, 250):
+                if mm[y, x]:
+                    img[y, x] = cl[1] if not mm[y - 1, x] else (cl[2] if mm[y + 1, x] else cl[3])
+        pixlib.despeckle(img, mask=mm)
         fl = paint_floor(P, img)
         pixlib.stamp(img, fl)
         self.lights = []
