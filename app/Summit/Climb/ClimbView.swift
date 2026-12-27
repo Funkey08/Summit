@@ -164,21 +164,37 @@ struct ClimbCaption: View {
     static let readoutBand: (Double, Double) = (123, 171)
     static let topBands: [(Double, Double)] = [(189, 202), (217, 228)]
 
-    struct Placement { var lift: CGFloat = 0; var split: CGFloat = 0; var drop: CGFloat = 0; var gap: Double = .infinity }
+    struct Placement { var lift: CGFloat = 0; var split: CGFloat = 0; var drop: CGFloat = 0; var gap: Double = .infinity; var rise: CGFloat = 0 }
 
     /// Places the caption so no line's glyph box comes within 6 pt of a strong horizontal edge of the
     /// backdrop (a lake shore runs between lines, never through one): lifts the whole caption (-10 to
     /// 60 pt), opens the gap above the readout (`split`, 0-24) and above the profile (`drop`, 0-16),
-    /// choosing the smallest change that clears every edge (else the one with the widest gap).
+    /// choosing the smallest change that clears every edge (else the one with the widest gap). Only
+    /// when that leaves an edge within 6 pt, it may also open the gap above the facts row (`rise`,
+    /// 2-24 pt; e.g. a shore close under the facts with more shore lines above them).
     static func placement(edges: [Double], hasTask: Bool, foot: Double = 30) -> Placement {
         let tops = hasTask ? topBands : [(189.0, 200.0)]
-        return placement(edges: edges, low: lowBands, mid: [readoutBand], top: tops, splitMax: 24, dropMax: 16, foot: foot)
+        let first = placement(edges: edges, low: lowBands, mid: [readoutBand], top: tops, splitMax: 24, dropMax: 16, foot: foot)
+        guard first.gap < 6 else { return first }
+        var best = first, bestCost = Double.infinity
+        for u in stride(from: 2.0, through: 24.0, by: 2.0) {
+            let up: ((Double, Double)) -> (Double, Double) = { ($0.0 + u, $0.1 + u) }
+            var p = placement(edges: edges, low: [lowBands[0], up(lowBands[1])], mid: [up(readoutBand)],
+                              top: tops.map(up), splitMax: 24, dropMax: 16, foot: foot, log: false)
+            guard p.gap >= 6 else { continue }
+            let cost = abs(Double(p.lift)) + 1.5 * (Double(p.split + p.drop) + u)
+            if cost < bestCost { p.rise = CGFloat(u); best = p; bestCost = cost }
+        }
+        if ProcessInfo.processInfo.environment["SUMMIT_TONE_LOG"] != nil, best.rise > 0 {
+            FileHandle.standardError.write(Data("place rise=\(best.rise) lift=\(best.lift) split=\(best.split) drop=\(best.drop) gap=\(String(format: "%.0f", best.gap))\n".utf8))
+        }
+        return best
     }
 
     /// The search behind `placement`: `low` bands stay, `mid` bands move up by `drop`, `top` bands by
     /// `drop + split`; all move with `lift`.
     static func placement(edges: [Double], low: [(Double, Double)], mid: [(Double, Double)], top: [(Double, Double)],
-                          splitMax: Double, dropMax: Double, foot: Double = 30) -> Placement {
+                          splitMax: Double, dropMax: Double, foot: Double = 30, log: Bool = true) -> Placement {
         guard !edges.isEmpty else { return Placement() }
         var best = Placement(gap: -1), bestCost = Double.infinity
         for l in stride(from: -10.0, through: 60.0, by: 2.0) {
@@ -201,7 +217,7 @@ struct ClimbCaption: View {
                 }
             }
         }
-        if ProcessInfo.processInfo.environment["SUMMIT_TONE_LOG"] != nil {
+        if log, ProcessInfo.processInfo.environment["SUMMIT_TONE_LOG"] != nil {
             FileHandle.standardError.write(Data("place lift=\(best.lift) split=\(best.split) drop=\(best.drop) gap=\(String(format: "%.0f", best.gap)) edges=\(edges.map { String(format: "%.0f", $0) }.joined(separator: ","))\n".utf8))
         }
         return best
@@ -281,7 +297,7 @@ struct ClimbCaption: View {
             .overlay(alignment: .top) {
                 Rectangle().fill(print.opacity(0.4)).frame(height: 1)
             }
-            .padding(.top, 9)
+            .padding(.top, 9 + place.rise)
         }
         .frame(width: Self.width, alignment: .leading)
         .printHalo(light: light)
