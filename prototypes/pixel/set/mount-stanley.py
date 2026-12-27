@@ -162,10 +162,10 @@ def paint_massif(P, img, night=False):
             if y1 + j < H:
                 img[y1 + j, x] = rk[3]                      # the cliff's dark foot
     # smaller glaciers between the right summits (ref-3)
-    for cx, dy0, ln in ((186, 1, 7), (206, 1, 6)):
+    for cx, dy0, ln in ((186, 1, 11), (206, 1, 9)):
         y0 = int(MASSIF[cx]) + dy0                        # tied to the crest (no slash floating on the face)
         for i in range(ln):
-            w = max(3, int(round(5 - i * 0.4)))
+            w = max(2, int(round(4.4 - i * 0.28)))          # cycle 6: a tapering gully tongue, not a square patch
             for j in range(w):
                 x = cx - i // 3 - w // 2 + j
                 if MASSIF[x] < y0 + i:
