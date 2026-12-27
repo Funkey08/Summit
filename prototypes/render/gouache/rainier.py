@@ -232,6 +232,18 @@ def render(mode, out, OW, OH):
             circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 1.2 * sc, P['glow'])
     person(150, 700, 2.5, P['person'][0], P['person'][2])
     person(196, 706, 2.4, P['person'][3], P['person'][1])
+    # mid-ground: black-tailed deer grazing on the far-shore meadow, and a few hikers on the lakeside trail
+    for (dx, dsc) in [(420, 1.0), (446, 0.8)]:
+        dy = WL - 8
+        for lx in (-6, -3, 4, 7):
+            line(cv, [(dx + lx * dsc, dy - 10 * dsc), (dx + lx * dsc, dy)], P['marmot2'], 1.4 * dsc)
+        spoly(cv, [(dx - 9 * dsc, dy - 10 * dsc), (dx - 8 * dsc, dy - 16 * dsc), (dx + 6 * dsc, dy - 17 * dsc), (dx + 9 * dsc, dy - 11 * dsc)], P['marmot'])
+        poly(cv, [(dx + 6 * dsc, dy - 16 * dsc), (dx + 11 * dsc, dy - 9 * dsc), (dx + 13 * dsc, dy - 10 * dsc), (dx + 9 * dsc, dy - 17 * dsc)], P['marmot'])
+    for (hx, c) in [(720, P['person'][0]), (734, P['person'][2]), (1040, P['person'][3])]:
+        hy = WL - 8
+        rect(cv, hx - 1.6, hy - 8, 3.2, 8, P['person'][1])
+        rect(cv, hx - 2.4, hy - 15, 4.8, 8, c)
+        circle(cv, hx, hy - 17, 2, P['skin'])
     # Clark's nutcracker on a snag by the lake
     line(cv, [(330, 742), (336, 660)], P['marmot2'], 4)
     line(cv, [(334, 690), (352, 676)], P['marmot2'], 2.4)
