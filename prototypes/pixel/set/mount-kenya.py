@@ -242,8 +242,8 @@ def paint_peaks(P, img, night):
     foot = profile([(56, 112), (90, 108), (120, 110), (150, 107), (175, 109), (200, 106), (230, 110),
                     (260, 108), (330, 114)], 31, 2.2)
     # (chute x at its top, chute top y, spread, seed): the chimneys of the fissure list + Lenana's gully
-    cones = ((103, 97, 0.42, 3), (118, 100, 0.30, 5), (147, 96, 0.62, 7), (182, 93, 0.70, 11),
-             (218, 95, 0.50, 13), (243, 101, 0.36, 17), (162, 102, 0.3, 19), (200, 100, 0.3, 23))
+    cones = ((103, 97, 0.42, 3), (147, 96, 0.62, 7), (182, 93, 0.70, 11), (218, 95, 0.50, 13),
+             (243, 101, 0.36, 17))
     nm = vnoise2(29)
     nb = vnoise(33)
     for x in range(56, W):
@@ -254,7 +254,7 @@ def paint_peaks(P, img, night):
             k = -1                                         # keep the rock above the foot
             if d >= 0:
                 k = 2 if nm(x / 4.0, y / 3.0) > 0.42 else 1      # moraine low between the aprons
-                if d < 2 + nb(x / 9.0) * 5:
+                if d < 2 + nb(x / 15.0) * 4:
                     k = 5                                  # ragged buttress feet between the gully tongues
                 else:
                     k = 0 if nm(x / 5.0 + 7, y / 4.0) < 0.68 else 1   # one continuous scree slope below
@@ -264,7 +264,7 @@ def paint_peaks(P, img, night):
                     continue
                 hw = 1.5 + spread * 1.4 * dy ** 0.85 + (nz(dy / 5.0 + sd * 10) - 0.5) * 0.8
                 if d < 0:
-                    hw = min(hw, 1.2 + dy * 0.22)          # a tongue reaching up its gully
+                    hw = min(hw, 1.8 + dy * 0.3)           # a tongue reaching up its gully
                 dx = x - (ax + (dy * 0.04 if ax > 160 else -dy * 0.04))
                 if abs(dx) < hw:
                     # one apron, no lit/shade split (that read as little pyramids): pale with soft patches
@@ -895,8 +895,10 @@ class Scene:
                 for y in range(top, bot + 1):
                     if y < SKY_P[x] + 1:
                         continue
-                    k = 1 if (y <= top and env > 0.35) else 2       # grey, lit only along the crown
-                    img[y, x] = cl[k + (1 if night else 0)]
+                    k = 1 if (y <= top and env > 0.5) else 2       # grey, lit only along the lobe crowns
+                    if bot - top >= 3 and y >= bot - (1 if env < 0.6 else 2):
+                        k = 3                               # a shaded underside gives the wisp volume
+                    img[y, x] = cl[min(len(cl) - 1, k + (1 if night else 0))]
         for x0, x1 in ():
             for x in range(x0, x1):
                 env = 0.0
