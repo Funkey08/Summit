@@ -460,11 +460,14 @@ def paint_near_spruce(P, img, cx=309, base=208, top=74):
                     else:
                         c = fo[3] if d > tip * 0.3 else fo[2]
                     put(img, x, yy, c)
-            # the drooping tier foot: a darker underside row, tips hanging 1 px
+            # the drooping tier foot: 2-px hanging branch tips at uneven spacing (c9: no 1-px dotted row)
             if j == th - 1:
-                for d in range(int(half * 0.2), int(half) + 1, 3):
-                    put(img, cx - d, yy + 1, fo[3])
-                    put(img, cx + d, yy + 1, fo[3])
+                d = int(half * 0.35) + int(rs.random() * 3)
+                while d < int(half):
+                    for s in (-1, 1):
+                        put(img, cx + s * d, yy + 1, fo[3])
+                        put(img, cx + s * (d + 1), yy + 1, fo[3])
+                    d += 5 + int(rs.random() * 3)
     # the leader at the top: 2 px wide, 3 rows
     for j in range(1, 4):
         put(img, cx, top - j, fo[2])
