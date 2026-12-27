@@ -120,7 +120,7 @@ def paint_rock(P, img, night):
     sl = 6 + vnoise(24)(sx * 0.37) ** 1.5 * 34            # pm9: a few long streaks from the rim, most short
     s0 = np.where(vnoise(33)(sx * 0.8) > 0.5, 0, vnoise(25)(sx * 0.5) * 14)   # half start at the rim lip
     # pm9: streaks taper (shorter toward their foot on alternate columns) and mostly one step above black
-    streak = (sv > 0.7) & (d > s0) & (d < s0 + sl * np.where(XX % 2 == 0, 1.0, 0.7))
+    streak = (sv > 0.7) & (d > s0) & (d < s0 + sl)            # both columns equal: no 1-px tails
     tone = vnoise(32)(sx * 2.1 + 5)
     c = np.where(streak, np.where(tone < 0.45, rk[3], rk[4]), c)         # pm9: soft and dark streaks mixed
     c = np.where(streak & (vnoise(26)(sx * 1.3) > 0.72) & (d < s0 + sl * 0.5), st[0], c)
