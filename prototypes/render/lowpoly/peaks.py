@@ -57,4 +57,28 @@ PEAKS = {
         app_frac=0.55, app_zoom=1.0, app_y0=0.0,
         wall_tod="noon", wall_frac=0.5, wall_zoom=1.0, wall_y0=0.0,
     ),
+    "kilimanjaro": dict(
+        light={"noon": (85.0, 22.0), "night": (265.0, 32.0)},
+        moon=(470.0, 190.0, 9.0), sky_y=640.0, skip_near=2, snow_ramp=(0.3, 0.65), nstars=110,
+        # far -> near: 80-100, 60-80, 45-60, 15-45 (Kibo + Mawenzi), 9-15, 5-9, 2.5-5 km
+        bands=[dict(cell=50, tol=2.0, haze=0.5, mat="range"), dict(cell=46, tol=2.0, haze=0.45, mat="range"),
+               dict(cell=42, tol=1.8, haze=0.4, mat="range"),
+               dict(cell=14, tol=0.5, haze=0.14, mat="rock", forest_y=552.0, forest_jit=5.0, steps=5,
+                    aspect=0.9, snow_blur=6, normal_blur=16),
+               dict(cell=40, tol=5.0, haze=0.12, mat="forest", snow=False, steps=3),
+               dict(cell=40, tol=5.0, haze=0.08, mat="farm", snow=False, steps=3),
+               dict(cell=40, tol=5.0, haze=0.05, mat="farm", snow=False, steps=3)],
+        windows=dict(x0=300.0, x1=1300.0, y=664.0, dy=3.0, n=36, r=0.7, seed=7),
+        pal={
+            "noon": dict(NOON_BASE, sky_top="#3c6fae", bank=["#3c5434", "#1f2d1d"], belt=["#f4f6f8", "#c3cedc"],
+                         mats=dict(
+                snow=["#a9b8d0", "#f7f8fa", 0.8], rock=["#3e4466", "#8f8aa2"], forest=["#1d2f2c", "#2f4537"],
+                range=["#7489a8", "#a9bacd"], farm=["#22362b", "#34492f"])),
+            "night": dict(NIGHT_BASE, bank=["#1a2436", "#0e1422"], belt=["#9aa8c6", "#55658c"], mats=dict(
+                snow=["#3c4b70", "#cbd6eb", 0.9], rock=["#1b2038", "#3d4468"], forest=["#121c31", "#213049"],
+                range=["#26324f", "#3c4b70"], farm=["#131c30", "#22304a"])),
+        },
+        app_frac=0.45, app_zoom=1.6, app_y0=112.0,
+        wall_tod="noon", wall_frac=0.45, wall_zoom=1.6, wall_y0=112.0,
+    ),
 }

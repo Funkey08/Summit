@@ -117,13 +117,17 @@ def box(a, r):
     return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
 
 
-def facet_stats(tris, Nb, SNb, snow_blur=0):
+def facet_stats(tris, Nb, SNb, snow_blur=0, normal_blur=0):
     """Mean normal and snow fraction per triangle from the band's per-pixel arrays (rows = 2 per frame px)."""
     nrow, nc = SNb.shape
     snow_px = (SNb == 2).astype(np.float64)
-    if snow_blur:
+    if snow_blur or normal_blur:
         data = (SNb > 0).astype(np.float64)
+    if snow_blur:
         snow_px = box(snow_px, snow_blur) / np.maximum(box(data, snow_blur), 1e-3)
+    if normal_blur:
+        den = np.maximum(box(data, normal_blur), 1e-3)
+        Nb = np.stack([box(Nb[i].astype(np.float64) * data, normal_blur) / den for i in range(3)])
     ids = Image.new("I", (nc, nrow), 0)
     dr = ImageDraw.Draw(ids)
     for k, t in enumerate(tris):
@@ -198,7 +202,7 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
             continue
         y_bot = min(FH, y0 + vis_h + 10)
         tris = mesh(x0 - 30, x0 + vis_w + 30, top - 5, y_bot, bc["cell"], 11 + b, bc.get("aspect", 0.8))
-        nv, snf, cnt = facet_stats(tris, N[b], SN[b], bc.get("snow_blur", 0))
+        nv, snf, cnt = facet_stats(tris, N[b], SN[b], bc.get("snow_blur", 0), bc.get("normal_blur", 0))
         # facets with no data take the band's mean normal
         have = cnt > 0
         mean_n = nv[have].mean(0) if have.any() else np.array([0, 0, 1.0])
@@ -237,6 +241,8 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
         mask.paste(255, (0, 0), bm)
     if cf.get("lake"):
         land, mask = lake(cf["lake"], pal, v, land, mask, tod)
+    if cf.get("belt"):
+        belt(cf["belt"], pal, v, land, mask)
     if cf.get("bank"):
         bank(cf["bank"], pal, v, land, mask, tod)
     if tod == "night" and cf.get("windows"):
@@ -273,6 +279,31 @@ def lake(lk, pal, v, land, mask, tod):
     m = np.asarray(mask).copy()
     m[sy:] = 255
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)), Image.fromarray(m)
+
+
+def belt(bt, pal, v, land, mask):
+    """A faceted cloud belt at its real height: lumpy straight-edged top (lit), flat shaded underside."""
+    rng = np.random.default_rng(bt.get("seed", 3))
+    x_a, x_b = v.x0 - 30, v.x0 + v.W / v.s + 30
+    xs = np.linspace(x_a, x_b, bt["n"])
+    tops = bt["y"] - np.abs(np.sin(np.arange(len(xs)) * 1.7 + rng.uniform(0, 6))) * bt["amp"] \
+        - rng.uniform(0, 0.5, len(xs)) * bt["amp"]
+    bot = bt["y"] + bt["h"]
+    mids = bt["y"] + bt["h"] * 0.45 + rng.uniform(-1, 1, len(xs)) * bt["h"] * 0.12
+    lit, sh = hexc(pal["belt"][0]), hexc(pal["belt"][1])
+    d, dm = ImageDraw.Draw(land), ImageDraw.Draw(mask)
+    for i in range(len(xs) - 1):
+        quads = [
+            ([(xs[i], tops[i]), (xs[i + 1], tops[i + 1]), (xs[i + 1], mids[i + 1])], 0.0 if tops[i] < tops[i + 1] else 0.12),
+            ([(xs[i], tops[i]), (xs[i + 1], mids[i + 1]), (xs[i], mids[i])], 0.25),
+            ([(xs[i], mids[i]), (xs[i + 1], mids[i + 1]), (xs[i + 1], bot)], 0.55),
+            ([(xs[i], mids[i]), (xs[i + 1], bot), (xs[i], bot)], 0.75),
+        ]
+        for pts, t in quads:
+            c = tuple(int(q) for q in mix(lit, sh, t))
+            poly = [v.P(x, y) for x, y in pts]
+            d.polygon(poly, fill=c, outline=c)
+            dm.polygon(poly, fill=255)
 
 
 def bank(bk, pal, v, land, mask, tod):
