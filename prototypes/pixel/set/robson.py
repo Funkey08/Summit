@@ -371,8 +371,26 @@ def paint_train(P, img, night, lights):
         img[base + 1, x] = rl[2] if x % 5 else wr[1]
     rc = rng(61)
     cols = [ct[0], ct[1], wr[0], P('meadow', 3), ct[0], rb[0], ct[1], wr[0]]
-    x = 90
-    while x < 262:
+    # pm10 (lead pm9: light the train): the two locomotives lead WEST at the left end, in the open between
+    # the aspen groves (at the east end the front grove and the near spruce hid them), then the wells
+    for lx in (88, 105):
+        for i in range(16):
+            img[base - 1, lx + i] = rb[1]
+            for j in (2, 3, 4):
+                img[base - j, lx + i] = lo[0] if j < 4 or i < 3 else lo[1]
+            if i < 4:
+                img[base - 5, lx + i] = lo[1]
+        if night:
+            for i in (1, 2):
+                img[base - 4, lx + i] = P('win')                # lit cab windows
+        if lx == 88:
+            img[base - 4, lx] = P('win')
+            if night:
+                for (hx, hy) in ((lx - 1, base - 3), (lx - 1, base - 4), (lx, base - 3)):
+                    img[hy, hx] = P('win')                      # the headlight on the nose
+                lights.append((lx, base - 4))
+    x = 122
+    while x < 288:
         wlen = 9
         lo_c, up_c = cols[int(rc.random() * len(cols))], cols[int(rc.random() * len(cols))]
         for i in range(wlen):
@@ -385,18 +403,6 @@ def paint_train(P, img, night, lights):
         for j in (1, 2):
             img[base - j, x + wlen] = rb[1]                   # coupler: no background shows between wells
         x += wlen + 1
-    # two locomotives (red-orange cabs, dark hoods), facing east
-    for lx in (263, 280):
-        for i in range(16):
-            img[base - 1, lx + i] = rb[1]
-            for j in (2, 3, 4):
-                img[base - j, lx + i] = lo[0] if j < 4 or i > 12 else lo[1]
-            if i > 11:
-                img[base - 5, lx + i] = lo[1]
-        if lx == 280:
-            img[base - 4, lx + 15] = P('win')
-            if night:
-                lights.append((lx + 15, base - 4))
 
 
 def paint_lane(P, img):
