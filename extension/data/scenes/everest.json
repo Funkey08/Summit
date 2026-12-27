@@ -284,17 +284,21 @@
    ],
    "items": [
     {
-     "asset": "rock/granite-pile-a",
-     "h": 190,
-     "x": 30,
-     "lean": 2
+     "asset": "rock/moraine-blocks-a",
+     "tint": "mat.moraine",
+     "h": 150,
+     "x": 40,
+     "lean": 2,
+     "sink": 24
     },
     {
      "kind": "cairn",
      "x": 215,
      "size": 1.25,
+     "stone": "rock/flat-stone-b",
+     "stones": [[48, 0], [45, -6], [41, 6], [37, -2], [33, 4], [29, -1]],
      "name": "cairn",
-     "sink": 18
+     "sink": 28
     },
     {
      "asset": "rock/granite-pile-b",
@@ -309,7 +313,15 @@
     {
      "asset": "rock/scree-a",
      "h": 26,
-     "x": 505
+     "x": 505,
+     "sink": 14
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 96,
+     "x": 560,
+     "stand": "front",
+     "rotation": -2
     }
    ]
   },
@@ -350,6 +362,61 @@
      "sag": 26,
      "size": 115,
      "spacing": 40
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "morainelip",
+   "side": "left",
+   "rise": 32,
+   "reach": 0.2,
+   "ink": "M.rock.2",
+   "mix": [
+    "ground2",
+    0.45
+   ],
+   "shade": 0.22,
+   "points": [
+    [
+     -60,
+     40
+    ],
+    [
+     0,
+     36
+    ],
+    [
+     80,
+     32
+    ],
+    [
+     170,
+     20
+    ],
+    [
+     250,
+     6
+    ],
+    [
+     310,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/scree-a",
+     "h": 24,
+     "x": 190,
+     "sink": 10
+    },
+    {
+     "asset": "rock/lava-a",
+     "tint": "mat.moraine",
+     "h": 120,
+     "x": 85,
+     "stand": "front",
+     "rotation": 2
     }
    ]
   }

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -21 62 24" data-kind="rock.boulder" data-height-m="3" data-lighting="left" data-rock="moraine" data-ref="Grey Khumbu moraine blocks beside a small cairn of stacked flat stones (references/everest)">
+  <path class="rock base" d="M -28,1.5 L -26,-8 L -16,-11 L -10,-4 L -9,1.5 Z M -12,1.5 L -10,-6 L -2,-9 L 6,-7 L 8,1.5 Z M 6,1.5 L 7,-3 L 22,-3.5 L 24,1.5 Z M 8,-3 L 9,-7 L 20,-7.5 L 21,-3.5 Z M 10,-7.5 L 11.5,-11 L 19,-11.5 L 18.5,-7.5 Z M 12,-11 L 13,-14.5 L 18,-15 L 17.5,-11.5 Z M 13.5,-14.5 L 15,-19 L 17.5,-18.5 L 17,-15 Z M 23,1.5 L 25,-4 L 30,-3 L 31,1.5 Z"/>
+  <path class="rock lit" d="M -26,-8 L -16,-11 L -15,-9 L -24.5,-6.5 Z M -10,-6 L -2,-9 L -1.5,-7 L -9,-4.5 Z M 9,-7 L 20,-7.5 L 19.5,-6.2 L 9.3,-5.8 Z M 13,-14.5 L 18,-15 L 17.8,-13.8 L 13.2,-13.4 Z"/>
+  <path class="rock shade" d="M -16,-11 L -10,-4 L -9,2 L -13,2 L -14,-7 Z M 6,-7 L 8,2 L 3,2 L 3,-7.5 Z M 7,-3 L 22,-3.5 L 22,-2 L 7,-1.5 Z M 9,-7.5 L 20,-7.5 L 20,-6.5 L 9,-6.3 Z M 11.5,-11 L 19,-11.5 L 19,-10.3 L 11.4,-10 Z M 20.5,-3.5 L 24,2 L 21,2 Z M 17,-15 L 17.5,-18.5 L 15,-19 Z M 28,-3 L 31,2 L 27.5,2 Z"/>
+</svg>

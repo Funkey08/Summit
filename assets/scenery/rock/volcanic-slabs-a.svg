@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-31 -26 61 29" data-kind="rock.slabs" data-height-m="2.4" data-lighting="left" data-rock="lava" data-ref="Layered volcanic slabs on the Elbrus south crest (references/elbrus ref-4: dark angular slabs, tilted, stacked)">
+  <path class="rock base" d="M -30,1.5 L -27,-5 L 8,-9 L 26,-4 L 28,1.5 Z M -22,-4 L -18,-13 L 4,-17 L 12,-12 L 6,-6 Z M -10,-15 L -4,-24 L 6,-22 L 2,-15.5 Z M 12,-6 L 16,-14 L 26,-12 L 28,-3 Z"/>
+  <path class="rock lit" d="M -27,-5 L 8,-9 L 10,-7 L -25.5,-3 Z M -18,-13 L 4,-17 L 6,-15 L -16.5,-11 Z M -4,-24 L 6,-22 L 5,-20 L -3,-21.5 Z M 16,-14 L 26,-12 L 25.5,-10 L 16.5,-12 Z"/>
+  <path class="rock shade" d="M 8,-9 L 26,-4 L 29,2 L 10,2 Z M 4,-17 L 12,-12 L 6,-6 L 3,-10.5 Z M -22,-4 L 6,-6 L 6,-4.2 L -22.5,-2.2 Z M 21,-13 L 26,-12 L 28.5,-3 L 21.5,-4 Z M 2,-15.5 L 6,-22 L 5,-17 Z"/>
+</svg>

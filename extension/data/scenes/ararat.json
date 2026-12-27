@@ -1675,6 +1675,69 @@
      "x": 200,
      "n": 4,
      "spread": 90
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 92,
+     "x": 330,
+     "stand": "front",
+     "rotation": -2
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "orchardlip",
+   "side": "left",
+   "rise": 32,
+   "reach": 0.2,
+   "ink": "mat.dry",
+   "mix": [
+    "ground2",
+    0.35
+   ],
+   "shade": 0.22,
+   "points": [
+    [
+     -60,
+     34
+    ],
+    [
+     0,
+     30
+    ],
+    [
+     80,
+     26
+    ],
+    [
+     170,
+     16
+    ],
+    [
+     250,
+     6
+    ],
+    [
+     310,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": "cushions",
+     "h": 34,
+     "x": 170,
+     "n": 2,
+     "spread": 40
+    },
+    {
+     "asset": "rock/boulder-b",
+     "tint": "mat.cinder",
+     "h": 84,
+     "x": 34,
+     "stand": "front",
+     "rotation": -2
     }
    ]
   }

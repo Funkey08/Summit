@@ -285,11 +285,28 @@ extension BuildContext {
     @discardableResult
     func put(_ choices: [AssetChoice], x: Double, y: Double, perMetre: Double, surface si: Int, stage: Stage,
              haze: Double = 0, rotation: Double = 0, tints: [String: String] = [:], reflect: Bool = false,
-             r: inout SceneRNG) -> PlacedInstance? {
+             seat: [CGPoint]? = nil, seatAbove: Double = 0, r: inout SceneRNG) -> PlacedInstance? {
         // beyond the frame's sides there is no ground (and nothing to see)
         guard x > Surface.x0 + 2, x < 1640 - 2, let pick = mapping.pick(choices, &r) else { return nil }
+        // `seatAbove`: only things at least that many frame units tall are seated
+        let seated = seatAbove <= 0 || (assets[pick.name].map { $0.heightM * perMetre >= seatAbove } ?? false)
         return place(pick.name, x: x, y: y, perMetre: perMetre, stage: stage, tint: pick.tint, tints: tints, haze: haze,
-                     rotation: rotation, support: .ground(si), reflect: reflect, r: &r)
+                     rotation: rotation, support: .ground(si), reflect: reflect, seat: seated ? seat : nil, r: &r)
+    }
+
+    /// The region above surface `si`'s top line (and everything beside its span): an instance clipped to it is
+    /// seated in that ground, its sunk part buried instead of showing a flat bottom across the ground's body.
+    func seatPolygon(_ si: Int) -> [CGPoint]? {
+        guard si >= 0, si < surfaces.count else { return nil }
+        let sf = surfaces[si]
+        let low = H + 400
+        var pts = [CGPoint(x: -2000, y: -3000), CGPoint(x: 4000, y: -3000), CGPoint(x: 4000, y: low)]
+        for i in stride(from: sf.top.count - 1, through: 0, by: -1) {
+            let t = sf.top[i]
+            pts.append(CGPoint(x: Surface.x0 + Double(i) * Surface.step, y: t < 999 ? t : low))
+        }
+        pts.append(CGPoint(x: -2000, y: low))
+        return pts
     }
 
     // MARK: grounds
@@ -628,6 +645,12 @@ extension BuildContext {
             let firstItem = fore.count
             defer { for k in firstItem..<fore.count where fore[k].depth < Self.foregroundDepth { fore[k].depth += Self.foregroundDepth } }
             banks[name] = Bank(name: name, line: line, surface: si, stage: .fore, scale: e.num("scale") ?? 30, depth: Self.foregroundDepth + top - 1)
+            // the things on the crest are seated in it: clipped to the region above its line (anything beside
+            // the crest's span stays whole), so a big rock's flat base sunk below a sloping crest stays buried
+            // instead of showing as a straight bottom edge across the crest's body
+            let seat = [CGPoint(x: -2000, y: -3000), CGPoint(x: 4000, y: -3000), CGPoint(x: 4000, y: H + 400),
+                        CGPoint(x: Double(last.x), y: H + 400)] + line.reversed() +
+                       [CGPoint(x: Double(first.x), y: H + 400), CGPoint(x: -2000, y: H + 400)]
             // the big local things on the crest
             var items = e["items"]?.array ?? []
             if items.isEmpty, let sp = e["species"] { items = [.object(["species": sp, "h": .number(200), "x": .number(40)])] }
@@ -640,7 +663,7 @@ extension BuildContext {
                 let spread = item["spread"]?.number ?? h * 0.4
                 if item["kind"]?.string == "cairn" {
                     var fields: [String: JSONValue] = ["type": .string("cairn"), "x": .number(edgeX + s * d), "on": .string(name)]
-                    for k in ["size", "stones", "name", "tint", "sink"] { if let v = item[k] { fields[k] = v } }
+                    for k in ["size", "stones", "stone", "name", "tint", "sink"] { if let v = item[k] { fields[k] = v } }
                     if let el = SceneComposition.Element(json: .object(fields)) { cairnElement(el, &r) }
                     continue
                 }
@@ -658,11 +681,32 @@ extension BuildContext {
                     guard let pick = mapping.pick(table, &r), let a = assets[pick.name] else { continue }
                     let hh = h * (count > 1 ? (c == 0 ? 1 : 0.55 + 0.35 * r.next()) : 1) * (0.94 + 0.12 * r.next())
                     let pm = hh / max(0.1, a.heightM)
+                    // `tint`: the place's rock colour for this item's rock (e.g. "mat.cinder"); default the asset's
+                    let rockTint: [String: String] = item["tint"]?.string.map { ["rock": $0] } ?? [:]
+                    if item["stand"]?.string == "front" {
+                        // stands IN FRONT of the crest, on the nearest ground at the frame's bottom: its base runs
+                        // below the frame (never floating), it is not clipped, and it overlaps the crest's edge
+                        let fs = item["sink"]?.number ?? (0.12 * hh)
+                        place(pick.name, x: x, y: max(yb, H) + fs, perMetre: pm, stage: .fore, tint: pick.tint, tints: rockTint,
+                              rotation: item["rotation"]?.number ?? (r.next() - 0.5) * 3 + (item["lean"]?.number ?? 0) * -s,
+                              support: .ground(si), r: &r)
+                        continue
+                    }
                     let sink = item["sink"]?.number ?? (3 + 0.03 * hh)
-                    let gy = Geo.yAt(line, x)
-                    place(pick.name, x: x, y: gy + sink, perMetre: pm, stage: .fore, tint: pick.tint,
+                    let seated = item["seat"]?.bool ?? !pick.name.hasPrefix("tree/")
+                    var gy = Geo.yAt(line, x)
+                    if seated {
+                        // a flat base on a sloping crest: sink it to the crest's lowest point under the middle 60 %
+                        // of its width, so no corner hangs over air; the seat clip buries the rest (trees stand on a
+                        // narrow trunk: they keep the line at their anchor and are not clipped)
+                        let hw = pm * a.widthM * 0.3
+                        let g0 = gy
+                        for u in stride(from: -1.0, through: 1.0, by: 0.25) { gy = max(gy, Geo.yAt(line, x + u * hw)) }
+                        gy = min(gy, g0 + 0.2 * hh)      // never bury more than a fifth of it for the slope
+                    }
+                    place(pick.name, x: x, y: gy + sink, perMetre: pm, stage: .fore, tint: pick.tint, tints: rockTint,
                           rotation: item["rotation"]?.number ?? (r.next() - 0.5) * 3 + (item["lean"]?.number ?? 0) * -s,
-                          support: .ground(si), r: &r)
+                          support: .ground(si), seat: seated ? seat : nil, r: &r)
                 }
             }
         }
@@ -830,8 +874,10 @@ extension BuildContext {
             guard let g = groundY(on: e.str("on"), x: x, t: t) else { continue }
             let (k0, k1) = e.pair("sink") ?? (e.num("sink") ?? 4, (e.num("sink") ?? 4) + 6)
             let y = g.y + (plainHere ? 1 : k0 + r.next() * (k1 - k0))
+            // big rocks are seated in a bank (their sunk base buried); small stones keep their whole outline
             put(table, x: x, y: y, perMetre: s, surface: g.surface, stage: g.stage, haze: e.num("haze") ?? 0,
-                rotation: (r.next() - 0.5) * 8, tints: tint, r: &r)
+                rotation: (r.next() - 0.5) * 8, tints: tint, seat: plainHere ? nil : seatPolygon(g.surface),
+                seatAbove: 40, r: &r)
         }
     }
 
@@ -841,18 +887,32 @@ extension BuildContext {
         guard let g = groundY(on: e.str("on"), x: x, t: e.num("t")) else { skipped.insert("cairn.ground"); return }
         let stones = e.points("stones").isEmpty ? [[46, 0], [36, 10], [29, -8], [22, 5], [16, -3]] : e.points("stones")
         let k = e.num("size") ?? 1
+        // `stone`: one rock asset for every stone (e.g. flat slabs), stacked by its own height; default: boulders
+        let stoneAsset = e.str("stone").flatMap { assets[$0] != nil ? $0 : nil }
         var cy = g.y + (e.num("sink") ?? 12)
+        // on a slope, the base stone sinks to the ground's lowest point under it (the seat clip buries the rest)
+        if let st = stones.first, st.count >= 2, g.surface >= 0, g.surface < surfaces.count,
+           let a0 = assets[stoneAsset ?? (st[0] * k > 30 * k ? "rock/boulder-b" : "rock/boulder-a")] {
+            let hw = st[0] * k * a0.widthM * 0.3, sf = surfaces[g.surface], bx = x + st[1] * k
+            var low = g.y
+            for u in stride(from: -1.0, through: 1.0, by: 0.25) {
+                let t = sf.topAt(bx + u * hw)
+                if t < 999 { low = max(low, t) }
+            }
+            cy += min(low - g.y, 0.2 * st[0] * k * a0.heightM)
+        }
         var first = true
         var top: CGPoint?
         for st in stones where st.count >= 2 {
             let s = st[0] * k
-            let name = s > 30 * k ? "rock/boulder-b" : "rock/boulder-a"
+            let name = stoneAsset ?? (s > 30 * k ? "rock/boulder-b" : "rock/boulder-a")
             guard let a = assets[name] ?? assets[assets.variants("rock/boulder").first ?? ""] else { continue }
             guard let inst = place(a.name, x: x + st[1] * k, y: cy, perMetre: s, stage: g.stage, tints: e.str("tint").map { ["rock": $0] } ?? [:],
-                                   support: first ? .ground(g.surface) : .stacked, r: &r) else { continue }
+                                   support: first ? .ground(g.surface) : .stacked, seat: first ? seatPolygon(g.surface) : nil,
+                                   r: &r) else { continue }
             first = false
             top = inst.framePoint(CGPoint(x: 0, y: a.viewBox.minY + 2))
-            cy -= s * (s > 30 * k ? 0.95 : 1.4)
+            cy -= stoneAsset != nil ? s * a.heightM * 0.82 : s * (s > 30 * k ? 0.95 : 1.4)
         }
         if let top { anchors[e.str("name") ?? "cairn"] = top }
     }

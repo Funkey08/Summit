@@ -221,6 +221,8 @@ public struct RidgeBand: Sendable {
     public var polygon: [CGPoint]
     public var material: String
     public var haze: Double
+    /// Drawn over the layer's snow cap (rock ribs standing out of a snow face), not under it.
+    public var overSnow: Bool = false
 }
 
 /// One item in a depth-sorted landscape list.
@@ -448,6 +450,9 @@ public struct PlacedInstance: Sendable {
     public var support: Support
     /// Also drawn mirrored in the lake.
     public var reflect: Bool
+    /// Seat: a frame-space polygon the instance is clipped to (everything above its ground's line), so the
+    /// part sunk into the ground stays buried instead of showing a flat bottom across the ground's body.
+    public var seat: [CGPoint]? = nil
 }
 
 /// A ground line instances can stand on, sampled every 4 units from x = -40 to 1640.

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -10 33 12" data-kind="rock.slab" data-height-m="0.45" data-lighting="left" data-rock="moraine" data-ref="Flat grey moraine block for the Kala Patthar summit cairn (references/everest)">
+  <path class="rock base" d="M -15,1.5 L -14.5,-7 L -10,-9 L 13,-8.5 L 15,-6 L 15.5,1.5 Z"/>
+  <path class="rock lit" d="M -14.5,-7 L -10,-9 L 13,-8.5 L 12,-6.8 L -9.5,-7.3 L -13.5,-5.5 Z"/>
+  <path class="rock shade" d="M 13,-8.5 L 15,-6 L 16,2 L 11,2 L 12,-6.8 Z"/>
+</svg>
