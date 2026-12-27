@@ -298,6 +298,9 @@ def scene_dem(pid, d0, tod, cfg):
                 lit_b, sh_b = p["skirt"], p["skirt_sh"]
                 if mirror:
                     lit_b, sh_b = mix(lit_b, p["water"][0], 0.42), mix(sh_b, p["water"][0], 0.42)
+            if cfg.get("key_peak") and i == pk and not mirror:
+                # trail mask export: the peak's own faces in one key colour (everything nearer paints over it)
+                lit = sh = snl = snsh = lit_b = sh_b = C("#ff00ff")
             cv.fill(m, lit, lit_b, yt, yb)
             shade, snow = band_maps(i)
             mw = wy if mirror else None
@@ -330,6 +333,8 @@ def scene_dem(pid, d0, tod, cfg):
                                            [[sx[-1], S.FH + 50], [sx[0], S.FH + 50]]])
                     sm = cv.mask([poly]) * m
                     c_top = C(tone[tod]) if isinstance(tone, dict) else mix(lit, sh, tone)
+                    if cfg.get("key_peak"):
+                        c_top = C("#000000")           # forest shoulders cover the route in the trail mask
                     cv.fill(sm, c_top, mix(c_top, haze, hz_k), float(sy.min()), float(sy.min()) + 90.0)
             if i == pk and not mirror and cfg.get("belt"):
                 by, bh = cfg["belt"]
