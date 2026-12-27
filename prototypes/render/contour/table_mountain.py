@@ -45,7 +45,7 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=300, sun_alt=35,
              city=[(255, 214, 130), (240, 190, 110), (255, 236, 180)], ship=(16, 18, 30), ship_red=(60, 30, 40),
              kite=[(90, 40, 50), (110, 96, 50), (30, 60, 100)], foam=(120, 130, 170),
              g_wall=(120, 124, 150), g_roof_jp=[(50, 52, 70), (70, 44, 50)], g_pampas=(70, 70, 90), g_pampas_stem=(50, 50, 66),
-             g_window=(255, 200, 110), cloth=(150, 160, 204), cloth_shade=(96, 104, 150))
+             g_window=(255, 200, 110), cloth=(150, 160, 204), cloth_shade=(96, 104, 150), night=True)
 
 DUSK = dict(DAY, sun_az=300, sun_alt=8, shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
             sky=[(80, 96, 170), (118, 120, 186), (166, 140, 190), (214, 160, 180), (240, 184, 166), (250, 206, 172),
@@ -84,6 +84,9 @@ def tablecloth(img, st, terr, W, H, u):
     bot = top_line + fringe
     d.polygon(list(zip(xs, bot - 4 * u * taper)) + list(zip(xs[::-1], bot[::-1])), fill=st["cloth_shade"])
     d.polygon(list(zip(xs, top)) + list(zip(xs[::-1], (bot - 4 * u * taper)[::-1])), fill=st["cloth"])
+    # flow lines: the cloud drawn like the map, two thin lines following its pour down the face
+    for k in (0.45, 0.75):
+        d.line(list(zip(xs, top_line + (fringe - 4 * u * taper) * k)), fill=st["cloth_shade"], width=max(1, int(1.2 * u)))
     return img
 
 
@@ -127,7 +130,7 @@ def bank(img, sc, st, ss, terr, wat):
         d.polygon([(0, H)] + ln + [(W, H)], fill=c)
         d.line(ln, fill=st["bank_line"], width=max(1, int(0.9 * ss)))
     # kitesurfers on the bay: an arc kite on lines over a small rider
-    for i, (fx, fy, s) in enumerate([(0.62, 0.805, 1.3), (0.7, 0.79, 0.95), (0.38, 0.825, 1.5)]):
+    for i, (fx, fy, s) in enumerate([] if st.get("night") else [(0.62, 0.805, 1.3), (0.7, 0.79, 0.95), (0.38, 0.825, 1.5)]):
         x, y = fx * W, fy * H
         kx, ky = x + 18 * s * u, y - 46 * s * u
         col = st["kite"][i % 3]
