@@ -22,6 +22,10 @@ struct ExpeditionView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("expeditionFullBleed") private var storedBleed = true
+    /// The scene's sun and moon discs in window points (full bleed keeps the title off them).
+    @State private var discs: [CGRect] = []
+    /// The summit in window points (full bleed keeps the title left of it).
+    @State private var summit: CGPoint?
     /// Snapshot-only: SUMMIT_SNAPSHOT_FRAME=bleed|framed (the live app never sets it).
     private static let forcedFrame = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_FRAME"]
 
@@ -35,6 +39,12 @@ struct ExpeditionView: View {
                 ZStack {
                     if let m = model.planMountain {
                         SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
+                            .onPreferenceChange(SceneDiscsKey.self) { value in
+                                MainActor.assumeIsolated { if value != discs { discs = value } }
+                            }
+                            .onPreferenceChange(SceneSummitKey.self) { value in
+                                MainActor.assumeIsolated { if value != summit { summit = value } }
+                            }
                             .id(m.id)
                             .transition(.opacity)
                     }
@@ -48,8 +58,19 @@ struct ExpeditionView: View {
                 PrintBorder()
                     .allowsHitTesting(false)
                     .transition(.opacity)
+            } else {
+                // Full bleed: one quiet flat ink band at the foot carries the settings line,
+                // so the small print never sits on trees, roads or lake strokes.
+                Rectangle()
+                    .fill(Palette.ink.opacity(0.86))
+                    .frame(height: Print.footBand)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
             }
-            PosterMargin(toggleFrame: {
+            PosterMargin(discs: bleed ? discs : [], summit: bleed ? summit : nil, toggleFrame: {
                 if Self.forcedFrame == nil {
                     withAnimation(Motion.respecting(reduceMotion, Motion.page)) { storedBleed.toggle() }
                 }
@@ -61,6 +82,7 @@ struct ExpeditionView: View {
 }
 
 private struct PosterBleedKey: EnvironmentKey { static let defaultValue = false }
+private struct PosterLightSkyKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
     /// True while the Expedition is full bleed: printed words sit over the art, not on paper.
@@ -68,6 +90,21 @@ extension EnvironmentValues {
         get { self[PosterBleedKey.self] }
         set { self[PosterBleedKey.self] = newValue }
     }
+    /// Full bleed only: the words stand on a pale (day or dawn) sky, so they print in ink.
+    var posterLightSky: Bool {
+        get { self[PosterLightSkyKey.self] }
+        set { self[PosterLightSkyKey.self] = newValue }
+    }
+}
+
+/// Whether the scene's sky at set-off is pale (day, golden hour) rather than dark (blue hour, night).
+@MainActor
+func posterLightSky(_ m: Mountain, look: SceneLook) -> Bool {
+    let hour = m.trail.hour(at: 0) + look.hourShift(for: m)
+    let sky = SkyState(mountain: m, hour: hour)
+    func dark(_ p: SkyPhase) -> Double { p == .night || p == .blue ? 1 : 0 }
+    let d = sky.from == sky.to ? dark(sky.from) : dark(sky.from) * (1 - sky.blend) + dark(sky.to) * sky.blend
+    return d < 0.5
 }
 
 /// Ink for printed words. On paper: the print ink. Full bleed: cream print with a
@@ -75,15 +112,15 @@ extension EnvironmentValues {
 private struct PrintInk: ViewModifier {
     var color: Color
     @Environment(\.posterBleed) private var bleed
+    @Environment(\.posterLightSky) private var lightSky
 
     func body(content: Content) -> some View {
-        if bleed {
+        if bleed && !lightSky {
             let c = color == Print.muted ? Print.paper.opacity(0.9) : (color == Palette.ink ? Print.paper : color)
             content.foregroundStyle(c)
-                // A flat ink offset plus a hairline counter-offset: an outline-like edge that
-                // holds the cream over pale savannah and dark forest alike (no blur, no scrim).
-                .shadow(color: Palette.ink.opacity(0.6), radius: 0, x: -0.6, y: -0.6)
-                .shadow(color: Palette.ink.opacity(0.95), radius: 0, x: 1.4, y: 1.4)
+                // Full bleed sets its words in the open sky (title) or on the quiet foot band
+                // (settings), so one light flat offset is enough: no outline halo, no blur.
+                .shadow(color: Palette.ink.opacity(0.45), radius: 0, x: 1.5, y: 1.5)
         } else {
             content.foregroundStyle(color)
         }
@@ -94,6 +131,10 @@ private struct PrintInk: ViewModifier {
 enum Print {
     static let border: CGFloat = 12
     static let margin: CGFloat = 148
+    /// Full bleed: height of the flat ink foot band that carries the settings line.
+    static let footBand: CGFloat = 52
+    /// Full bleed: the title block's top, clear of the tab bar, in the open sky.
+    static let skyTop: CGFloat = 70
     /// The print's paper, a touch warmer than the card paper so it reads as stock.
     static let paper = Color(hex: 0xF6F0E2)
     /// Secondary print ink: 6.7:1 on the paper (WCAG AA for small text needs 4.5).
@@ -214,25 +255,48 @@ private struct SlipPlacement: Layout {
 /// the luggage tag on the right. An open slip rises from the margin's top edge
 /// over the foreground, at the left, away from the summit.
 private struct PosterMargin: View {
+    var discs: [CGRect] = []
+    var summit: CGPoint? = nil
     var toggleFrame: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.posterBleed) private var bleed
     @State private var open: MarginField?
 
+    /// Full bleed: where the title block stands in the sky (leading x, top y, width).
+    /// Under the tab bar at the left margin; when the sun or the moon would sit behind
+    /// the block, it starts just right of the disc if the sky there is wide enough before
+    /// the summit (the name then fits that width), else it drops just below the disc.
+    private var skySpot: (x: CGFloat, y: CGFloat, width: CGFloat) {
+        let left = Print.border + 28
+        let summitRoom = summit.map { $0.x - 56 } ?? (left + 560)
+        let zone = CGRect(x: left, y: Print.skyTop, width: 560, height: 150)
+        guard let disc = discs.map({ $0.insetBy(dx: -24, dy: -20) }).first(where: { $0.intersects(zone) }) else {
+            return (left, Print.skyTop, min(560, summitRoom - left))
+        }
+        let beside = disc.maxX + 4
+        if summitRoom - beside >= 380 {
+            return (beside, Print.skyTop, min(560, summitRoom - beside))
+        }
+        return (left, disc.maxY, min(560, summitRoom - left))
+    }
     var body: some View {
         let m = model.planMountain
         HStack(alignment: .bottom, spacing: 0) {
             if let m {
-                TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame)
-                    .frame(minWidth: 250, maxWidth: 540, alignment: .leading)
-                    .layoutPriority(1)
-                // A thin printed rule between the title and the settings.
-                Rectangle().fill((bleed ? Print.paper : Palette.ink).opacity(bleed ? 0.6 : 0.3)).frame(width: 0.75, height: 64)
-                    .padding(.horizontal, 26)
-                    .padding(.bottom, 4)
-                    .accessibilityHidden(true)
+                if !bleed {
+                    TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame)
+                        .frame(minWidth: 250, maxWidth: 540, alignment: .leading)
+                        .layoutPriority(1)
+                    // A thin printed rule between the title and the settings.
+                    Rectangle().fill(Palette.ink.opacity(0.3)).frame(width: 0.75, height: 64)
+                        .padding(.horizontal, 26)
+                        .padding(.bottom, 4)
+                        .accessibilityHidden(true)
+                }
                 SettingsBlock(mountain: m, open: $open)
+                    // Full bleed: the two lines centred in the foot band.
+                    .padding(.bottom, bleed ? -10 : 0)
                 // >= 26 px clear of the tag's string and eyelet (they hang 34 px left of the tag).
                 Spacer(minLength: 60)
             } else {
@@ -248,6 +312,20 @@ private struct PosterMargin: View {
         .padding(.bottom, 20)
         .frame(height: Print.margin + Print.border, alignment: .bottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .overlay(alignment: .topLeading) {
+            // Full bleed: the title stands in the open sky at the top left, like a
+            // travel poster's headline, away from the summit and the foreground.
+            if bleed, let m {
+                let spot = skySpot
+                TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame)
+                    .frame(maxWidth: max(330, spot.width), alignment: .leading)
+                    .padding(.leading, spot.x)
+                    .padding(.top, spot.y)
+                    // Ink on a pale sky, cream on a dark one (no halo either way).
+                    .environment(\.posterLightSky, posterLightSky(m, look: model.look))
+                    .transition(.opacity)
+            }
+        }
         .background(alignment: .bottom) {
             // While a slip is open, a click anywhere else on the poster closes it.
             if open != nil {
@@ -264,8 +342,10 @@ private struct PosterMargin: View {
                 if let m, let field = open {
                     let word = anchors[field].map { proxy[$0] }
                     SlipPlacement(anchorX: (word?.minX ?? Print.border + 22) - 10,
-                                  // Full bleed has no margin to clear: the strip sits lower, off the far shore.
-                                  bottom: bleed ? 128 : Print.margin + 10,
+                                  // Every slip opens above the tag's top edge (the tag stands in the
+                                  // bottom 148 pt in both states), so no slip ever covers the tag;
+                                  // full bleed's title is in the sky, far above.
+                                  bottom: Print.margin + 10,
                                   inset: Print.border + 10) {
                         MarginSlip(field: field, mountain: m, open: $open)
                             .environment(\.posterBleed, false)
@@ -297,7 +377,7 @@ private struct TitleBlock: View {
         let peaks = model.peaks(for: model.plan.minutes)
         let index = peaks.firstIndex { $0.id == mountain.id } ?? 0
         VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .center, spacing: 16) {
+            HStack(alignment: .center, spacing: 28) {
                 Button { open = open == .peak ? nil : .peak } label: {
                     PosterTitle(name: posterName(mountain.name))
                         .modifier(PrintInk(color: open == .peak ? (bleed ? Palette.accent : Print.stampInk) : Palette.ink))
@@ -403,12 +483,18 @@ private struct SettingsBlock: View {
     @Binding var open: MarginField?
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.posterBleed) private var bleed
 
     var body: some View {
         let look = model.look
         let facts = PeakFacts(mountain: mountain, look: look)
         let seasons = SeasonRule.applies(to: mountain)
-        VStack(alignment: .leading, spacing: 9) {
+        // Framed: three printed lines in the margin. Full bleed: two lines in the foot band
+        // (the two choices on one line, the times they imply beneath).
+        let rows = bleed ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
+                         : AnyLayout(VStackLayout(alignment: .leading, spacing: 9))
+        VStack(alignment: .leading, spacing: bleed ? 5 : 9) {
+          rows {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 word(.length, "\(model.plan.minutes) min", a11y: "Length, \(model.plan.minutes) minutes") { by in
                     PlanEdit.cycle(Durations.all, model.plan.minutes, by, reduce: reduceMotion) { model.selectDuration($0) }
@@ -424,7 +510,8 @@ private struct SettingsBlock: View {
                     .transition(.opacity)
                 }
             }
-            .padding(.leading, -3)
+            .padding(.leading, bleed ? 0 : -3)
+            if bleed { fixed("  ·  ") }
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 fixed("Set off ")
                 word(.time, setOffPhrase(look.timeOfDay), a11y: "Set off, \(look.timeOfDay.label)") { by in
@@ -433,6 +520,7 @@ private struct SettingsBlock: View {
                     }
                 }
             }
+          }
             Text("\(facts.gain) climb  ·  \(facts.setOff) to \(facts.top)")
                 .printCaps(Print.muted)
                 .monospacedDigit()
@@ -616,17 +704,20 @@ private struct ArrowStamp: View {
     @State private var hover = false
     @FocusState private var focused: Bool
     @Environment(\.posterBleed) private var bleed
+    @Environment(\.posterLightSky) private var lightSky
 
     var body: some View {
-        let ink = bleed ? Print.paper : Palette.ink
-        let ground = bleed ? Palette.ink : Print.paper
+        // Cream on the art (dark skies, the foot band); ink on a pale sky.
+        let onArt = bleed && !lightSky
+        let ink = onArt ? Print.paper : Palette.ink
+        let ground = onArt ? Palette.ink : Print.paper
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(hover ? ground : ink)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(hover ? ink : (bleed ? Palette.ink.opacity(0.35) : Color.clear)))
-                .overlay(Circle().strokeBorder(ink.opacity(bleed ? 0.85 : 0.6), lineWidth: 1))
+                .background(Circle().fill(hover ? ink : (onArt ? Palette.ink.opacity(0.35) : Color.clear)))
+                .overlay(Circle().strokeBorder(ink.opacity(onArt ? 0.85 : 0.6), lineWidth: 1))
                 .overlay(Circle().strokeBorder(Palette.accent, lineWidth: focused ? 2 : 0).padding(-3))
                 .contentShape(Circle())
         }
