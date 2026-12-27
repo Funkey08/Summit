@@ -1024,12 +1024,30 @@ public final class PosterRenderer {
         cg.saveGState()
         cg.setLineCap(.round)
         cg.setLineJoin(.round)
-        // the route behind ridges: sparse dots
+        // the route behind ridges: dots evenly spaced along each hidden stretch (from the switch into it to the
+        // switch out), so it reads as one dotted line and never as specks where the data's points bunch up
         cg.setFillColor(label.alpha(0.4).cgColor)
+        let gap = 7.0 * px, dot = 1.6 * px
         var i = 0
         while i < pts.count {
-            if !pts[i].visible { cg.fill(CGRect(x: Double(pts[i].point.x) - 0.8 * px, y: Double(pts[i].point.y) - 0.8 * px, width: 1.6 * px, height: 1.6 * px)) }
-            i += 2
+            guard !pts[i].visible else { i += 1; continue }
+            var e = i
+            while e + 1 < pts.count, !pts[e + 1].visible { e += 1 }
+            let path = pts[max(0, i - 1)...min(pts.count - 1, e + 1)].map(\.point)
+            var carry = gap   // the first dot sits one spacing in from the switch
+            for k in 1..<max(1, path.count) {
+                let a = path[k - 1], b = path[k]
+                let seg = hypot(Double(b.x - a.x), Double(b.y - a.y))
+                var s = carry
+                while s < seg - 0.5 * gap || (s < seg && k < path.count - 1) {
+                    let f = s / max(seg, 1e-9)
+                    cg.fill(CGRect(x: Double(a.x) + Double(b.x - a.x) * f - dot / 2, y: Double(a.y) + Double(b.y - a.y) * f - dot / 2,
+                                   width: dot, height: dot))
+                    s += gap
+                }
+                carry = s - seg
+            }
+            i = e + 1
         }
         func runs(_ upto: Double) -> CGPath {
             let p = CGMutablePath()

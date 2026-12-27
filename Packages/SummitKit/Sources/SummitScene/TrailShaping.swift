@@ -75,7 +75,7 @@ public enum TrailShaping {
         return out
     }
 
-    static func length(_ pts: [TrailModel.Point], _ a: Int, _ b: Int) -> Double {
+    public static func length(_ pts: [TrailModel.Point], _ a: Int, _ b: Int) -> Double {
         var l = 0.0
         if b > a { for k in (a + 1)...b { l += dist(pts[k - 1].point, pts[k].point) } }
         return l
@@ -112,7 +112,7 @@ public enum TrailShaping {
                     j -= 1
                 }
                 if let (j, r) = found {
-                    for k in (j + 1)...i { pts[k].visible = true }
+                    for k in stride(from: j + 1, through: i, by: 1) { pts[k].visible = true }
                     var c = crossing(pts[j], pts[j + 1], occ[r]); c.visible = true
                     pts.insert(c, at: j + 1)
                     i += 2

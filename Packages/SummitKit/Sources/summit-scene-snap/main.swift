@@ -166,6 +166,20 @@ if !o.trailStats.isEmpty {
             let scene = builder.build(mountain: m, progress: p, hour: 12, season: o.season, seed: o.seed, size: size, focusX: o.focus ?? 0.5)
             let s = TrailShaping.stats(scene.trail, ridges: scene.ridges, view: scene.viewport)
             print("trailstats \(m.id) p\(p) runs \(s.runs) specks \(s.specks) midslope \(s.midSlopeEnds) strayhidden \(s.strayHidden)")
+            if o.dump {
+                let pts = scene.trail.points
+                var a = 0
+                for k in 1...pts.count where k == pts.count || pts[k].visible != pts[a].visible {
+                    print(String(format: "  %@ %d-%d  %.0f,%.0f -> %.0f,%.0f  len %.0f", pts[a].visible ? "seen  " : "hidden", a, k - 1,
+                                 Double(pts[a].point.x), Double(pts[a].point.y), Double(pts[k - 1].point.x), Double(pts[k - 1].point.y),
+                                 TrailShaping.length(pts, max(0, a - 1), min(pts.count - 1, k))))
+                    a = k
+                }
+                for r in scene.ridges where r.role != .far {
+                    print("  ridge \(r.index) \(r.role.rawValue) " + stride(from: 0, to: 1601, by: 50).map { x in
+                        TrailShaping.ridgeY(r.points.sorted { $0.x < $1.x }, Double(x)).map { "\(x):\(Int($0))" } ?? "\(x):-" }.joined(separator: " "))
+                }
+            }
         }
     }
 } else if o.compare {
