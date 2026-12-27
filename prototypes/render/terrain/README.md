@@ -79,6 +79,10 @@ banks). Half Dome's `geom` takes an `organic` block (`ORGANIC` in half_dome.py):
 arc, a darker lower third on the face and tapering water streaks. The moon path on water (terrain.py) is one
 continuous tapering path of staggered dashes (`moon_path_style`, default "broken"; "bars" gives the old ladder).
 
+Cycle 11: Kilimanjaro's banks are billows of varied size (`cloud_billow`, default on), each lit only in a sun-side
+crescent over a half-lit rim, the lower billows dimmer. Rainier's night takes its moonlight from the day's side
+(`moon_spread` 190), so the dome reads as moonlit snow instead of dark blotches.
+
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
 nearest large neighbour (`despeckle`), and only then coloured and downsampled.
