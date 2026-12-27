@@ -64,6 +64,14 @@ Cycle 8: Half Dome is repainted after the label render (`half_dome.recompose`, p
 zone keeps its own voted light/mid/shade in granite inks, the other walls and the far Sierra become one or two
 flat inks each, and the forest is ONE dark band along the bottom with a seeded conifer-tip edge. Framing fov 28.
 
+Cycle 9: Half Dome's dome is three straight-edged planes anchored on the summit (`recompose` `geom`: the sheer
+north-west face strip, the crown above a diagonal, the shoulder; tones per time of day), replacing the voted
+shade that drew a curving ghost. `forest_smooth` takes an opt-in `open` (disk opening, fraction of the width)
+that removes thin tongues of a stand (Table Mountain's hooked fynbos spur); Table Mountain's cliffs are darker
+with less haze. Denali (fov 20, summit 0.47/0.42) and Rainier (fov 56, summit 0.50/0.27) are reframed wider so
+sky shows on both sides. Kilimanjaro's cloud belt is drawn as long scalloped banks (`cloud_belt`, default on)
+instead of rows of puffs. Other peaks are byte-identical (the new keys are opt-in or per-peak).
+
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
 nearest large neighbour (`despeckle`), and only then coloured and downsampled.
