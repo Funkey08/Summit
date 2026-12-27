@@ -924,7 +924,7 @@ class Scene:
         self.lights = []
         shiptons_camp(img, P, night, self.lights)
         # far floor groundsel stands at the valley head and in the middle distance (sized by scale_at)
-        self.n_plants = groves(P, img, [(124, 141, 20, 5, 14), (206, 136, 15, 4, 9), (252, 152, 18, 5, 10)],
+        self.n_plants = groves(P, img, [(124, 141, 20, 5, 9), (206, 136, 15, 4, 6), (252, 152, 18, 5, 7)],
                                np.full(W, FLOOR_Y - 4), None, lambda y: 5.0 * scale_at(y) + 1, 61)
         # the walls (in front of the floor at their feet): a dense stand along each wall's foot, a smaller
         # grove higher up, a few loose plants between (ref-4)
