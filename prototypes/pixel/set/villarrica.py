@@ -157,6 +157,7 @@ class Scene:
         img = layer()
         rd, fo = P.ramp('ridge'), P.ramp('forest')
         fa, fb = vnoise(71), vnoise(72)
+        gr2 = vnoise2(75)
         r = rng(73)
         # dark forested ridges flanking the cone: high on the left, low on the right (ref-1, ref-3)
         for x in range(W):
@@ -166,7 +167,7 @@ class Scene:
                 ty = 101 + int(round((fa(x * 0.05 + 9) - 0.5) * 5))
             for y in range(ty, SH):
                 k = 0 if y < ty + 2 else (1 if y < ty + 10 else 2)
-                if fb(x * 0.09 + y * 0.21) > 0.72 and y > ty + 3:
+                if gr2(x * 0.07, y * 0.18) > 0.62 and y > ty + 3:     # stands in blobs, not diagonal stripes
                     k = min(3, k + 1)                              # darker stands in the hollows
                 img[y, x] = rd[k]
         # nearer foothill forest band with a crown line (overlaps the cone's foot: no ruled base)
