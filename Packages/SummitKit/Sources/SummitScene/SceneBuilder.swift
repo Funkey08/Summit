@@ -35,6 +35,23 @@ public struct SceneBuilder: Sendable {
         if let edits = comp?["routeEdits"]?.array, !edits.isEmpty {
             mountain.trail.points = Self.routeEdited(mountain.trail.points, edits: edits)
         }
+        // ...and may draw the approach to the data's first point (`routeLeadup`, frame points [[x, y, visible], ...]
+        // in walking order) where the data starts mid-face: the route then comes out from behind the near ridge.
+        // The lead-up gets t below 0 (in units of the data route's frame length), so camps and clock keep theirs.
+        if let lead = comp?["routeLeadup"]?.array, !lead.isEmpty, let first = mountain.trail.points.first {
+            let q = lead.compactMap { v -> (Double, Double, Bool)? in
+                guard let a = v.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+                return (x, y, (a.count > 2 ? a[2].number ?? 1 : 1) != 0)
+            }
+            let data = mountain.trail.points
+            let dataLen = max(zip(data, data.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }, 1)
+            var toStart = 0.0, prev = (first.x, first.y), pre: [TrailPoint] = []
+            for p in q.reversed() {
+                toStart += hypot(p.0 - prev.0, p.1 - prev.1); prev = (p.0, p.1)
+                pre.insert(TrailPoint(x: p.0, y: p.1, elevation: first.elevation, visible: p.2, t: -toStart / dataLen), at: 0)
+            }
+            mountain.trail.points = pre + data
+        }
         // a composition may lift a flat skyline (low-relief views) within the allowed 1-2x
         if let ex = comp?["mountain"]?["exaggeration"]?.number, ex > 1.0001 {
             mountain = Self.exaggerated(mountain, by: ex)

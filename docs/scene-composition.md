@@ -67,7 +67,10 @@ stretches of the route where the data's line reads wrong from this view: an out-
 hairpin (Toubkal). Points i...j of the mountain file's route (indices into the data, so ranges never shift)
 are replaced by the given frame points (raw, before `exaggeration`; visible 1/0); their elevation and t are
 interpolated between points i-1 and j+1, so camps, clock and pacing keep the data's t. The mountain data
-(and the JS golden fixtures checked against it) stay untouched.
+(and the JS golden fixtures checked against it) stay untouched. `"routeLeadup": [[x, y, visible], ...]` (frame
+points in walking order) draws the approach to the data's first point where the data starts mid-face
+(Matterhorn: from the Hörnli hut, so the line now climbs from the near bank's edge up the ridge foot to the hut);
+its points get t below 0, so camps and clock keep the data's t.
 
 **The walk is paced along the route as it is seen.** The session's progress is the share walked of the
 drawn route in view: the dash segments inside the viewport (inset by the hiker's margin) and not under a
