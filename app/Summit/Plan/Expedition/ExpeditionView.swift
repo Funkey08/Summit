@@ -134,6 +134,34 @@ private enum PlanEdit {
 /// The printed controls a slip can open from.
 enum MarginField: String { case peak, length, time, season }
 
+/// Where each printed word sits, so its slip can open lined up with it.
+private struct MarginAnchors: PreferenceKey {
+    static let defaultValue: [MarginField: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [MarginField: Anchor<CGRect>], nextValue: () -> [MarginField: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// Places one slip with its bottom `bottom` pt above the window's bottom and its
+/// leading edge at `anchorX`, clamped so the whole slip stays `inset` inside the window.
+private struct SlipPlacement: Layout {
+    var anchorX: CGFloat
+    var bottom: CGFloat
+    var inset: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for s in subviews {
+            let size = s.sizeThatFits(.unspecified)
+            let x = max(b.minX + inset, min(b.minX + anchorX, b.maxX - inset - size.width))
+            s.place(at: CGPoint(x: x, y: b.maxY - bottom), anchor: .bottomLeading, proposal: ProposedViewSize(size))
+        }
+    }
+}
+
 /// The bottom margin of the print: title on the left, the settings beside it,
 /// the luggage tag on the right. An open slip rises from the margin's top edge
 /// over the foreground, at the left, away from the summit.
@@ -147,7 +175,7 @@ private struct PosterMargin: View {
         HStack(alignment: .bottom, spacing: 0) {
             if let m {
                 TitleBlock(mountain: m, open: $open)
-                    .frame(minWidth: 250, maxWidth: 440, alignment: .leading)
+                    .frame(minWidth: 250, maxWidth: 540, alignment: .leading)
                     .layoutPriority(1)
                 // A thin printed rule between the title and the settings.
                 Rectangle().fill(Palette.ink.opacity(0.3)).frame(width: 0.75, height: 64)
@@ -176,12 +204,19 @@ private struct PosterMargin: View {
                     .accessibilityHidden(true)
             }
         }
-        .overlay(alignment: .bottomLeading) {
-            if let m, let field = open {
-                MarginSlip(field: field, mountain: m, open: $open)
-                    .padding(.leading, Print.border + 22)
-                    .padding(.bottom, Print.margin + 10)
-                    .transition(.opacity.combined(with: .offset(y: 8)))
+        .overlayPreferenceValue(MarginAnchors.self) { anchors in
+            // The slip opens above the margin, lined up with the printed word that was
+            // clicked, and slides left only as far as it must to stay inside the print.
+            GeometryReader { proxy in
+                if let m, let field = open {
+                    let word = anchors[field].map { proxy[$0] }
+                    SlipPlacement(anchorX: (word?.minX ?? Print.border + 22) - 10,
+                                  bottom: Print.margin + 10,
+                                  inset: Print.border + 10) {
+                        MarginSlip(field: field, mountain: m, open: $open)
+                            .transition(.opacity.combined(with: .offset(y: 8)))
+                    }
+                }
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.quick), value: open)
@@ -207,17 +242,14 @@ private struct TitleBlock: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .center, spacing: 16) {
                 Button { open = open == .peak ? nil : .peak } label: {
-                    Text(posterName(mountain.name))
-                        .font(Typo.poster(88))
-                        .tracking(2)
+                    PosterTitle(name: posterName(mountain.name))
                         .foregroundStyle(open == .peak ? Print.stampInk : Palette.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
                         .padding(.top, 8)
                         .padding(.bottom, -8)
                         .contentTransition(.opacity)
                 }
                 .buttonStyle(PrintedWordStyle(underline: false, active: open == .peak))
+                .anchorPreference(key: MarginAnchors.self, value: .bounds) { [.peak: $0] }
                 .accessibilityLabel("Peak, \(mountain.name)")
                 .accessibilityValue("\(index + 1) of \(peaks.count) \(model.plan.minutes)-minute climbs")
                 .accessibilityHint("Opens the list of peaks; arrow keys step through them")
@@ -249,6 +281,48 @@ private struct TitleBlock: View {
     private var subtitle: String {
         let place = mountain.custom ? "Sketched" : mountain.country
         return "\(place) · \(SummitFormat.elevation(mountain.elevation)) m · \(mountain.trail.name)"
+    }
+}
+
+/// The peak name set like a poster's title: the largest single line that fits,
+/// then two balanced lines for long names, never an ellipsis.
+private struct PosterTitle: View {
+    var name: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(88)
+            line(76)
+            line(66)
+            line(58)
+            if let pair = Self.balanced(name) {
+                // Two lines set solid (tight leading), so they stand no taller than one 88 pt line.
+                VStack(alignment: .leading, spacing: -15) {
+                    Text(pair.0)
+                    Text(pair.1)
+                }
+                .font(Typo.poster(48)).tracking(1.5)
+                .fixedSize()
+                .padding(.top, 6)
+            }
+            Text(name).font(Typo.poster(58)).tracking(1.5).lineLimit(1).minimumScaleFactor(0.4)
+        }
+        .accessibilityLabel(name)
+    }
+
+    private func line(_ size: CGFloat) -> some View {
+        Text(name).font(Typo.poster(size)).tracking(size > 70 ? 2 : 1.5).lineLimit(1).fixedSize()
+    }
+
+    /// "NEVADO OJOS DEL SALADO" -> ("NEVADO OJOS", "DEL SALADO"): break at the space nearest
+    /// the middle; never leave a stub like "MT." alone on a line.
+    static func balanced(_ s: String) -> (String, String)? {
+        let n = s.count
+        let cuts = s.indices.filter { s[$0] == " " }.map { s.distance(from: s.startIndex, to: $0) }
+            .filter { $0 >= 5 && n - $0 - 1 >= 5 }
+        guard n > 12, let mid = cuts.min(by: { abs($0 - n / 2) < abs($1 - n / 2) }) else { return nil }
+        let i = s.index(s.startIndex, offsetBy: mid)
+        return (String(s[..<i]), String(s[s.index(after: i)...]))
     }
 }
 
@@ -318,6 +392,7 @@ private struct SettingsBlock: View {
                 .contentTransition(.opacity)
         }
         .buttonStyle(PrintedWordStyle(underline: true, active: open == field))
+        .anchorPreference(key: MarginAnchors.self, value: .bounds) { [field: $0] }
         .accessibilityLabel(a11y)
         .accessibilityHint("Opens the choices; arrow keys step through them")
         .accessibilityAdjustableAction { dir in adjust(dir == .increment ? 1 : -1) }
@@ -769,17 +844,21 @@ private struct BeginStamp: View {
             let hover: Bool
             let focused: Bool
             @Environment(\.accessibilityReduceMotion) private var reduceMotion
+            /// Snapshot-only: SUMMIT_SNAPSHOT_STAMP=hover|press shows that state in a still
+            /// (used for the morning page's stamp frames; the live app never sets it).
+            private static let forced = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_STAMP"]
 
             var body: some View {
-                let pressed = configuration.isPressed
-                let inked = pressed || hover
+                let pressed = configuration.isPressed || Self.forced == "press"
+                let hovered = hover || Self.forced == "hover"
+                let inked = pressed || hovered
                 configuration.label
                     .foregroundStyle(inked ? Print.paper : Print.stampInk)
                     .padding(.horizontal, 11)
                     .padding(.top, 3)
                     .frame(height: 30)
                     .background(RoundedRectangle(cornerRadius: 4)
-                        .fill(pressed ? Color(hex: 0x8C2C0E) : (hover ? Print.stampInk : Print.paper.opacity(0.4))))
+                        .fill(pressed ? Color(hex: 0x8C2C0E) : (hovered ? Print.stampInk : Print.paper.opacity(0.4))))
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Print.stampInk, lineWidth: 2))
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.ink, lineWidth: focused ? 2 : 0).padding(-3))
                     .rotationEffect(.degrees(-2))

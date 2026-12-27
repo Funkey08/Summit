@@ -127,6 +127,45 @@ enum SnapshotRunner {
             }),
             ("01d-expedition-peak-list", { m in m.snapshotExpeditionMenu = "peak" }),
             ("01e-expedition-task-written", { m in m.task = "Draft the chapter 3 outline and send it to Maya" }),
+            // The tag layout across peaks of every length category, name length and sky (c-poster-tag).
+            ("01g-expedition-k2-afternoon", { m in
+                m.selectDuration(120); m.selectPeak("k2")
+                m.look = SceneLook(timeOfDay: .afternoon, season: .summer)
+            }),
+            ("01h-expedition-carstensz-dawn", { m in
+                m.selectDuration(90); m.selectPeak("carstensz")
+                m.look = SceneLook(timeOfDay: .dawn, season: nil)
+            }),
+            ("01i-expedition-ojos-night", { m in
+                m.selectDuration(120); m.selectPeak("ojos-del-salado")
+                m.look = SceneLook(timeOfDay: .night, season: .winter)
+            }),
+            ("01j-expedition-aoraki-morning", { m in
+                m.selectDuration(60); m.selectPeak("aoraki")
+                m.look = SceneLook(timeOfDay: .morning, season: .spring)
+            }),
+            ("01k-expedition-grouse-evening", { m in
+                m.selectDuration(15); m.selectPeak("grouse-mountain")
+                m.look = SceneLook(timeOfDay: .evening, season: .autumn)
+            }),
+            ("01l-expedition-kosciuszko-real", { m in
+                m.selectDuration(25); m.selectPeak("kosciuszko")
+            }),
+            // Each remaining printed word's strip open, under its word (set-off is 01c, peak 01d).
+            ("01m-expedition-length-open", { m in
+                m.selectDuration(120); m.selectPeak("ojos-del-salado")
+                m.snapshotExpeditionMenu = "length"
+            }),
+            ("01n-expedition-season-open", { m in
+                m.selectDuration(25); m.selectPeak("kosciuszko")
+                m.look = SceneLook(timeOfDay: .afternoon, season: .winter)
+                m.snapshotExpeditionMenu = "season"
+            }),
+            ("01o-expedition-time-open-long", { m in
+                m.selectDuration(90); m.selectPeak("carstensz")
+                m.look = SceneLook(timeOfDay: .afternoon, season: nil)
+                m.snapshotExpeditionMenu = "time"
+            }),
             // The Atlas with a chosen peak at two different times: the labels must not move.
             ("19-atlas-selected-45", { m in m.tab = .atlas; m.selectPeak("matterhorn") }),
             ("20-atlas-selected-90", { m in m.tab = .atlas; m.selectDuration(90); m.selectPeak("kilimanjaro") }),
