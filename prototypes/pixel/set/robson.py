@@ -23,6 +23,7 @@ PEAK = 'robson'
 FRAME_MS, NF = 90, 1
 FACE_BASE = 128                     # row where the face disappears behind the valley forest
 FOREST_BASE = 161                   # foot of the valley forest (about 500 m away)
+SNOWFIELDS = True                   # pm10: connected snowfields on the upper/mid face
 CAP = False                         # c8: the lens cap read as a disc/UFO at this size; summit clear as ref-4
 
 PAL = {
@@ -84,6 +85,7 @@ def paint_face(P, img, mask, M, ridge, night):
     led, gap = vnoise2(13), vnoise2(14)
     wob = vnoise(15)
     bedn, bedn2 = vnoise(16), vnoise(17)
+    sfn, sfn2 = vnoise2(18), vnoise2(20)
     for x in range(W):
         top = int(ridge[x])
         for y in range(max(0, top), FOREST_BASE + 1):
@@ -115,6 +117,29 @@ def paint_face(P, img, mask, M, ridge, night):
                 c = sn[0] if lit else sn[1]                    # the summit dome / ice cap
                 if t > 0.06 and g < 0.36:                      # c9: gully shade only (no ledge-phase bars on the dome)
                     c = sn[2]
+            elif t < 0.75 and SNOWFIELDS:
+                # pm10 (lead pm9: rows of equal white bars): a few long, connected snowfields lying along the
+                # beds (ref-1), large at the top and shrinking down the face; the rock between them shows its
+                # strata as lighter/darker beds, not as white bars; ledge tails run out of each field
+                sf = sfn(x / 26.0 + 300, b / 6.5 + 300) * 0.8 + sfn2(x / 9.0 + 50, b / 3.0 + 50) * 0.2
+                thr = 0.22 + max(0.0, t - 0.1) * 0.85
+                tail = on_ledge and sf > thr - 0.1 - bedw * 0.08 and bedv > 0.3
+                cliff = ((ph - 0.42) % 1.0) < 2.0 / period and bedv > 0.72 and \
+                    gap(x / 16.0 + 60, b / 2.6) > 0.55
+                if (sf > thr or tail) and not (cliff and t > 0.3):   # pm10: upper snowfields unbroken
+                    c = sn[0] if (lit and t < 0.45) else sn[1] if lit else sn[2]
+                    if c == sn[0] and ph < 2.0 / period and bedv > 0.5:
+                        c = sn[1]                              # faint bedding under the snow (low contrast)
+                    if g < 0.32:
+                        c = sn[2] if t < 0.5 else rk[2]        # snow-filled couloirs high, bare low
+                else:
+                    c = rk[1] if lit else rk[2]
+                    if bedv > 0.42 and ph < 0.4:
+                        c = rk[2] if lit else rk[3]            # a darker bed (strata)
+                    elif on_ledge and led(x / (10.0 + bedw * 20.0) + 90, b / 6.0) > 0.56 and t < 0.68:
+                        c = sn[2] if lit else sn[3]            # old snow on a ledge, low contrast
+                    if g < 0.3:
+                        c = rk[3]
             elif t < 0.38:
                 # c9 upper face mostly white (ref-1): rock shows in a few short, uneven cliff bands only
                 ct = min(2 + (1 if bedw > 0.7 else 0) + int(max(0.0, t - 0.22) * 14), int(period) - 2)
@@ -169,15 +194,30 @@ def paint_face(P, img, mask, M, ridge, night):
                     img[y, x] = sn[1] if cur in snow_set else rk[1]
                 else:
                     img[y, x] = sn[2] if cur in snow_set else (rk[3] if x >= xr - 1 and dy > 6 else rk[2])
+    # pm10: clean 1-row horizontal scratches on the face (a pixel whose upper and lower neighbours agree and
+    # differ from it, in a run of >= 3): beds/ledges keep >= 2 rows (pixlib strict h measure)
+    for y in range(int(sy) + 2, FOREST_BASE):
+        run = 0
+        for x in range(W + 1):
+            hit = x < W and mask[y, x] and mask[y - 1, x] and mask[y + 1, x] and img[y - 1, x] == img[y + 1, x] \
+                and img[y, x] != img[y - 1, x]
+            if hit:
+                run += 1
+            else:
+                if run >= 3:
+                    for xx in range(x - run, x):
+                        img[y, xx] = img[y - 1, xx]
+                run = 0
     # the summit's hanging ice cliff under the dome's right flank (ref-3, ref-4): a short blue-grey step
-    for x in range(int(sx) + 6, int(sx) + 22):
+    for x in range(0):                                         # pm10: the 2-row ice step read as a bar
         y0 = int(ridge[x]) + 5 + (x - int(sx) - 6) // 6
         for y in (y0, y0 + 1):
             if mask[y, x]:
                 img[y, x] = sn[3]
     # the waterfall streak in the central gully (ref-3): 2 px wide, broken
+    # pm10 (lead pm9: the streak read as a crack down the face): dropped
     wx = int(sx) + 4
-    for y in range(int(sy) + 34, FACE_BASE + 4):
+    for y in range(0):
         if y in (int(sy) + 47, int(sy) + 48, int(sy) + 58):   # c8: two short breaks only (no dash line)
             continue
         xx = wx + int(round((y - sy) * 0.04 + (wob(y / 7.0 + 40) - 0.5) * 4.5))   # c9: gentle drift, no lightning zigzag
@@ -199,7 +239,7 @@ def paint_walls(P, img, M, night):
             # c8: calm broad stands (no camo): low-frequency value in 2x2 cells, a gentle slope-wise lean
             xs, ys = x // 2 * 2, y // 2 * 2
             lean = 0.5 if side[x] == 0 else -0.5
-            v = n(xs / 11.0 + ys * lean / 11.0, ys / 5.0) * 0.8 + n(xs / 4.0 + 90, ys / 3.0 + 90) * 0.2
+            v = n(xs / 11.0 + ys * lean / 11.0, ys / 5.0) * 0.9 + n(xs / 4.0 + 90, ys / 3.0 + 90) * 0.1   # pm10: calmer stands
             # bare rock above the treeline where the wall is high (left wall, upper right)
             if top < 96 and y < 90 + (v - 0.5) * 8 and d < 26:
                 # c8: bare rock as long slope-wise streaks (scree and ribs), no brick-like patches
@@ -345,8 +385,26 @@ def paint_train(P, img, night, lights):
         img[base + 1, x] = rl[2] if x % 5 else wr[1]
     rc = rng(61)
     cols = [ct[0], ct[1], wr[0], P('meadow', 3), ct[0], rb[0], ct[1], wr[0]]
-    x = 90
-    while x < 262:
+    # pm10 (lead pm9: light the train): the two locomotives lead WEST at the left end, in the open between
+    # the aspen groves (at the east end the front grove and the near spruce hid them), then the wells
+    for lx in (88, 105):
+        for i in range(16):
+            img[base - 1, lx + i] = rb[1]
+            for j in (2, 3, 4):
+                img[base - j, lx + i] = lo[0] if j < 4 or i < 3 else lo[1]
+            if i < 4:
+                img[base - 5, lx + i] = lo[1]
+        if night:
+            for i in (1, 2):
+                img[base - 4, lx + i] = P('win')                # lit cab windows
+        if lx == 88:
+            img[base - 4, lx] = P('win')
+            if night:
+                for (hx, hy) in ((lx - 1, base - 3), (lx - 1, base - 4), (lx, base - 3)):
+                    img[hy, hx] = P('win')                      # the headlight on the nose
+                lights.append((lx, base - 4))
+    x = 122
+    while x < 288:
         wlen = 9
         lo_c, up_c = cols[int(rc.random() * len(cols))], cols[int(rc.random() * len(cols))]
         for i in range(wlen):
@@ -359,18 +417,6 @@ def paint_train(P, img, night, lights):
         for j in (1, 2):
             img[base - j, x + wlen] = rb[1]                   # coupler: no background shows between wells
         x += wlen + 1
-    # two locomotives (red-orange cabs, dark hoods), facing east
-    for lx in (263, 280):
-        for i in range(16):
-            img[base - 1, lx + i] = rb[1]
-            for j in (2, 3, 4):
-                img[base - j, lx + i] = lo[0] if j < 4 or i > 12 else lo[1]
-            if i > 11:
-                img[base - 5, lx + i] = lo[1]
-        if lx == 280:
-            img[base - 4, lx + 15] = P('win')
-            if night:
-                lights.append((lx + 15, base - 4))
 
 
 def paint_lane(P, img):
@@ -385,7 +431,7 @@ def paint_lane(P, img):
         for x in range(x0, x1 + 1):
             put(img, x, y, wr[1])
         if w > 5:
-            put(img, x0 - 1, y, mw[0])                                # gravel verge
+            pass                                                     # pm10: the 1-px verge read as a dotted line
             put(img, x0, y, wr[0])
 
 
@@ -528,7 +574,7 @@ class Scene:
         r = rng(19)
         self.clouds = []
         if True:
-            for (x, y, w, h) in ((236, 24, 38, 10), (290, 44, 30, 8), (6, 104, 30, 7)):
+            for (x, y, w, h) in ((236, 24, 38, 10), (6, 104, 30, 7)):   # pm10: one corner puff (two read as a pair)
                 self.clouds.append(dict(x=x, y=y, spr=cloud_sprite(P, r, w, h)))
         self.land = layer()
         self.mask = np.zeros((H, W), dtype=np.uint8)

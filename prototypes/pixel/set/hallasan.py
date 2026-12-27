@@ -31,10 +31,10 @@ PAL = {
     'noon': dict(
         sky=['#4f7fc0', '#5d8cc8', '#6e9bcf', '#82aad5', '#97b9da', '#aec8de'],     # hazy autumn blue
         sun='#fffbea', cloud=['#f6f7f4', '#dde3e6', '#bcc6cf', '#9aa8b6'],
-        rock=['#a9acb4', '#959aa5', '#838a98', '#737b8c'],                           # trachyte crest, 17 km haze
-        sasa=['#adb1a2', '#9ca394', '#8c9589', '#7e887f'],                           # grey-olive Sasa in haze
+        rock=['#b3b1aa', '#9c9c98', '#888b8a', '#76797c'],                           # trachyte crest, 17 km haze
+        sasa=['#bbb69a', '#a8a68b', '#959680', '#848875'],                           # grey-olive Sasa in haze
         forest=['#6f7d68', '#5c6a5a', '#4b584d', '#3c4741'],                         # nearer gotjawal / woods
-        haze=['#94a19c', '#84938f', '#758682', '#677976'],                           # the shield's forest, green-grey
+        haze=['#9aa596', '#829385', '#6c8176', '#5c7067'],                           # the shield's forest, green-grey
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
         cedar=['#3f4f3c', '#334234', '#28352b'],
@@ -51,7 +51,7 @@ PAL = {
         sasa=['#3d4560', '#343b53', '#2b3146', '#22273a'],
         forest=['#1f2532', '#1a1f2a', '#151922', '#10131a'],
         glow=['#5a4e5e'],                                    # Jeju City / Seogwipo light on the cloud belt's base
-        haze=['#2f3d62', '#29365a', '#233052', '#1e2a4a'],
+        haze=['#2f3d62', '#283558', '#202c4c', '#1a2542'],
         hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
         oreum=['#2a303b', '#232832', '#1c2029', '#161920'],
         cedar=['#14181d', '#101317', '#0c0f12'],
@@ -128,8 +128,12 @@ class Scene:
             zi = 1 if e >= 1400 else 2                      # rock only on the drawn crown (no stray flecks)
             ramp = zones[zi]
             xq = (x // 2) * 2
-            f = (0.40 + 0.0024 * (xq - M.sx) + 0.17 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
-                 + 0.09 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
+            if zi == 1:                                       # pm10: broader, smoother Sasa patches (no small lenses)
+                f = (0.40 + 0.0024 * (xq - M.sx) + 0.17 * (n2(xq / 40.0 + 3, y / 7.5) - 0.5)
+                     + 0.05 * (n2(xq / 20.0 + 21, y / 5.0 + 13) - 0.5))
+            else:
+                f = (0.40 + 0.0024 * (xq - M.sx) + 0.17 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
+                     + 0.09 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
             if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
                 f -= 0.2                                         # the lit skyline lip on the sun side
             if zi == 2:
@@ -141,7 +145,7 @@ class Scene:
                 else:
                     ang = (xq - M.sx) / max(12.0, (y - M.sy) * 2.4)
                     for (ga, gw) in GULLIES:
-                        a2 = ga + 0.03 * math.sin(y * 0.3 + ga * 11)
+                        a2 = ga + 0.012 * math.sin(y * 0.3 + ga * 11)   # pm10: straighter (no curls)
                         gv = 1 - abs(ang - a2) / (gw * 1.3)
                         if gv > 0:
                             f += 0.38 * min(1.0, gv * 2.2) * min(1.0, (1150 - e) / 120.0)
@@ -261,6 +265,13 @@ class Scene:
                     self.land[yy, xx] = bas
                     if yy > 166 and ny == yy - 1 and yy + 1 < 186 and wallc[yy + 1, xx] == a:
                         self.land[yy + 1, xx] = bas          # nearer: the wall is 2 rows thick
+        # pm10: drop lone wall pixels (no wall neighbour in 3x3): they read as specks, not walls
+        for yy in range(y0 + 1, 186):
+            for xx in range(1, W - 1):
+                if self.land[yy, xx] == bas and cid[yy, xx] >= 0:
+                    nb = self.land[yy - 1:yy + 2, xx - 1:xx + 2]
+                    if int((nb == bas).sum()) <= 1:
+                        self.land[yy, xx] = hl[seeds[cid[yy, xx]][2]]
         ced0 = P.ramp('cedar')
         wbr = rng(71)
         for ci in sorted(range(len(seeds)), key=lambda i: seeds[i][1])[8::9]:

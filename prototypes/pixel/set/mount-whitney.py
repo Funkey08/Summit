@@ -23,6 +23,10 @@ SUMMIT_FRAC = None                  # centred: Whitney near the middle of the cr
 SNOW_M, ROCK_M = 4300, 1800         # late spring: snow in the high couloirs only; no forest belt (bare escarpment)
 LIGHT = 'left'                      # morning-to-noon sun from the south-east lights the east face's left planes
 BASE_ELEV = 1500                    # the Alabama Hills / Owens Valley floor
+LPP = True
+FAR_RANGE = True
+BLOCK_ARETES = True
+DROP_RIGHT = True
 
 PAL = {                             # granite pale buff-grey, desert tans, sage greens (ref-1..ref-6)
     'noon': dict(
@@ -37,8 +41,9 @@ PAL = {                             # granite pale buff-grey, desert tans, sage 
         win='#5f6676', lamp='#5f6676', trunk=['#6a5844', '#4a3c30'],
         bank=['#e2c294', '#c9a274', '#a47f58', '#7c5e42', '#56402e'],
         bird='#2b3446', hiker='#ff6b3d', headlamp='#ff6b3d', trail='#c8c0b4', star='#ffffff', star2='#ffffff',
-        water=['#a8c9e6', '#7fb0dc', '#5b95c9', '#4a83b9', '#3c70a6', '#305e91', '#264d7c'], glint='#ffffff',
-        road=['#e8d6b4', '#d3bd96'], cotton=['#7f9a4a', '#5f7a3a', '#455c2e'],
+        # pm10: no water in this view: its 7 slots go to the scene's own ramps (Palette caps at 48)
+        road=['#f1e6cc', '#dccaa6'], cotton=['#7f9a4a', '#5f7a3a', '#455c2e'],
+        talus=['#a39385', '#8a7e76', '#706864'],                     # pm10: darker lower slopes (ref-2)
     ),
     'night': dict(
         sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
@@ -50,10 +55,10 @@ PAL = {                             # granite pale buff-grey, desert tans, sage 
         hill=['#2e2c38', '#26242f', '#1e1d26', '#17161e'],
         roof=['#1b2236', '#10141f'], wall=['#4a4f62', '#3a3f52', '#2d3244', '#23283a'],
         win='#ffcf6e', lamp='#ffaf52', trunk=['#17121a', '#0f0c12'],
-        bank=['#3c3a44', '#312f38', '#27252d', '#1e1c23', '#151419'],
+        bank=['#4c4a58', '#363440', '#27252d', '#1e1c23', '#151419'],
         bird='#9aa6c8', hiker='#fff0be', headlamp='#fff4c8', trail='#3d4566', star='#fff8e6', star2='#9aa6c8',
-        water=['#3b4f80', '#2c3d6a', '#223259', '#1b2a4c', '#152241', '#101b36', '#0b142a'], glint='#f1edd8',
         road=['#4a4852', '#3c3a44'], cotton=['#1f2a22', '#18211b', '#121914'],
+        talus=['#3a3f5c', '#30344d', '#272a3f'],
     ),
 }
 HOURS = {'noon': '12.00', 'night': '21.00'}
@@ -86,7 +91,7 @@ class Scene:
         rn = rng(171)
         needles = []
         nside = np.zeros(W, dtype=bool)          # True = the needle's shaded right half
-        x = sxi - 62
+        x = sxi - 34                             # pm10: needles only beside the summit (lead pm9)
         while x < sxi - 10:
             w = 3 + int(rn.random() * 4)
             hgt = 2.5 + rn.random() * 4.5
@@ -101,8 +106,32 @@ class Scene:
                     nside[xx] = u > 0
         for x in range(0, 56):                                        # Lone Pine Peak's snowy shoulder at the left edge
             hr[x] = min(hr[x], h0[x] - 9 * (1 - x / 56.0) ** 1.4)
+        if LPP:                                                       # pm10: Lone Pine Peak as a pyramid (ref-2/ref-3)
+            for x in range(0, 60):
+                pk = 1 - (16 - x) / 30.0 if x < 16 else 1 - (x - 16) / 44.0
+                hr[x] = min(hr[x], h0[x] - 24 * max(0.0, pk) ** 1.15)
         for x in range(sxi - 5, sxi + 6):
             hr[x] = min(hr[x], sy0)
+        if DROP_RIGHT:
+            # pm10: the ridge between Lone Pine Peak and the needles sags into a lower saddle (ref-3), so the two
+            # highs (Lone Pine Peak, Whitney) frame the crest instead of one level wall
+            bl = vnoise(179)
+            x0s, x1s = 62, sxi - 36
+            for x in range(x0s, x1s):
+                q = math.sin(math.pi * (x - x0s) / float(x1s - x0s))
+                hr[x] = hr[x] + 6 * q - 3 * max(0.0, bl(x / 6.0) - 0.5) * q
+            # pm10 (lead pm9: no focal summit): the crest south of Whitney (Keeler/Day needles, then Mount Muir's
+            # lower ridges) falls away so the summit block leads; a few uneven peaks on the way down
+            bp = vnoise(177)
+            for x in range(sxi + 12, W):
+                q = min(1.0, (x - sxi - 12) / 46.0)
+                hr[x] = hr[x] + 9 * q * q * (3 - 2 * q) - 4 * max(0.0, bp(x / 9.0) - 0.45) * q
+        # pm10 (lead pm9: no focal summit): Whitney's sheer, flat-topped block stands clear above the crest
+        for x in range(sxi - 11, sxi + 11):
+            dx = x - sxi
+            pr = 1.0 if -7 <= dx <= 6 else max(0.0, 1 - (abs(dx) - (7 if dx < 0 else 6)) / 4.0)
+            hr[x] = min(hr[x], sy0 - 7 * pr + (0.6 if dx > 3 else 0.0))
+            nside[x] = dx > 1
         hr = np.round(hr)
         self.hero = hr
         paint_hero(P, self.land, mask, M, bottom,
@@ -117,16 +146,101 @@ class Scene:
         from pixlib import vnoise2
         n2 = vnoise2(131)
         n3 = vnoise2(137)
+        # pm10 (lead pm9: an even curtain of vertical stripes, no focal summit): the wall as BUTTRESSES -- each a
+        # spur crest dropping from a crest high point, faces falling away to both sides (max of tent ridges:
+        # f = prominence - |x - spur(y)| * slope), lit left face, shaded right face, a dark gully where two spurs
+        # meet; spurs of different widths and leans; Whitney's own spur broad and prominent (the focus)
+        rb_ = rng(181)
+        spurs = []
+        x = -6.0
+        while x < W + 6:
+            w = 16 + rb_.random() * 30
+            xi = int(min(W - 1, max(0, x)))
+            spurs.append((x, float(hr[xi]) + 2, rb_.random() * 4.0, 0.55 + rb_.random() * 0.9,
+                          (rb_.random() - 0.5) * 0.9, rb_.random() * 0.4))
+            x += w
+        spurs = [sp for sp in spurs if abs(sp[0] - M.sx) > 18]
+        spurs.append((M.sx + 1, float(hr[sxi]) + 1, 7.0, 0.5, -0.1, 0.45))     # Whitney's summit buttress
+        spurs.append((M.sx - 22, float(hr[sxi - 22]) + 2, 3.0, 1.1, 0.3, 0.1))  # the needles' spur
+        spurs.append((M.sx + 30, float(hr[sxi + 30]) + 3, 2.0, 0.9, -0.35, 0.2))
+        lx = np.array([sp[0] for sp in spurs]); ly = np.array([sp[1] for sp in spurs])
+        lc = np.array([sp[2] for sp in spurs]); ls = np.array([sp[3] for sp in spurs])
+        tl = P.ramp('talus')
+        sfing = {P.ramp('snow')[2], P.ramp('snow')[3]}       # pm10: shaded snow fingers read as scratches
+        lq = np.sin(np.array([sp[0] for sp in spurs]) * 12.9898) * 0.3
+        ll = np.array([sp[4] for sp in spurs]); lg = np.array([sp[5] for sp in spurs])
         for y in range(H):
             for x in range(W):
-                if not mask[y, x] or int(self.land[y, x]) not in rset:
+                if not mask[y, x] or (int(self.land[y, x]) not in rset and abs(x - M.sx) > 13
+                                      and not (int(self.land[y, x]) in sfing and y > hr[x] + 3)):   # pm10: block bare
                     continue
-                qx = x // 2 * 2
-                g = n2(qx / 4.5 + y * 0.02, y / 22.0) * 0.55 + n3(qx / 16.0, y / 40.0) * 0.45
-                g += max(0.0, y - 108) / 26.0 * 0.3                       # c9: the wall's foot fades into dust haze
-                g += 0.28 * math.exp(-((x - M.sx) / 9.0) ** 2) * (1.0 if y < 112 else 0.0)   # c9: Whitney's lit east buttress (focus)
-                k = 0 if g > 0.62 else 1 if g > 0.42 else 2 if g > 0.28 else 3
+                qx = x + (n2(x / 7.0, y / 5.0) - 0.5) * 3.0
+                dy = y - ly
+                dpos = np.maximum(dy, 0)
+                cx = lx + ll * dpos + lq * dpos * dpos / 70.0     # pm10: spurs curve as they fan out (no ruled lines)
+                f = lc - np.abs(qx - cx) * ls - np.where(dy < -1, 1e6, 0.0) + lg * np.maximum(dy, 0)
+                o = np.argsort(f)
+                i1, i2 = o[-1], o[-2]
+                lit = qx < cx[i1]
+                gully = f[i1] - f[i2] < 1.1 + 0.9 * min(1.0, max(0.0, (y - 70) / 50.0))   # pm10: gullies widen downward
+                dust = max(0.0, y - 110 + (n2(x / 9.0 + 40, 3.0) - 0.5) * 10) / 22.0   # foot fades into dust haze
+                tex = n3(x // 2 / 5.0, y / 9.0)
+                if gully:
+                    k = 3 if dust < 0.5 else 2
+                elif lit:
+                    k = 0 if (y - ly[i1] < 26 + tex * 16 or dust > 0.6) else 1   # lit face, darker low down
+                else:
+                    k = 2 if dust < 0.6 else 1
+                if abs(x - M.sx) < 14 and y < 96 and lit and not gully:   # pm10: only the upper buttress
+                    k = 0                                                   # Whitney's lit east buttress
+                low = y - 104 + (n3(x / 11.0 + 20, 7.0) - 0.5) * 14 + (n2(x / 3.0, y / 4.0) - 0.5) * 3
+                if low > 0:
+                    # pm10 (ref-2: the escarpment's lower slopes are darker talus and pinyon, not pale dust):
+                    # a darker foot zone with a ragged top so the pale granite wall stands on it
+                    self.land[y, x] = tl[0 if (lit and not gully) else 1 if not gully else 2]
+                    continue
                 self.land[y, x] = rk[k]
+        if LPP:
+            # pm10: Lone Pine Peak's snowy pyramid (ref-2): lit south-east face left of the summit ridge, shaded
+            # face right of it, dark rock ribs down the fall line, a ragged snow foot tonguing into the wall
+            snr = P.ramp('snow')
+            pky = float(hr[16])
+            rib = vnoise2(191)
+            for x in range(0, 62):
+                foot = h0[x] + 5 + (n3(x / 4.0 + 7, 2.0) - 0.5) * 8 + 4 * math.sin(x / 5.0)
+                for y in range(int(hr[x]), int(min(H - 1, foot)) + 1):
+                    if not mask[y, x]:
+                        continue
+                    xr = 16 + (y - pky) * 0.5
+                    lit = x < xr
+                    rv = rib((x - 16) / 3.5 / max(0.3, (y - pky) / 20.0 + 0.3) + 50, y / 16.0)   # radial ribs
+                    deep = (y - pky) / 30.0
+                    if rv > (0.68 if lit else 0.76) - deep * 0.1:
+                        c = rk[1] if lit else rk[2]
+                    else:
+                        c = snr[0] if lit else snr[1] if (y - pky) - (x - 16) * 0.6 < 4 else snr[2]
+                    self.land[y, x] = c
+        if BLOCK_ARETES:
+            # pm10 (ref-3/ref-5: Whitney's east face is ribbed by vertical aretes): two shaded clefts of different
+            # length down the lit summit block, 2 px wide, leaning slightly, so the block reads as carved granite
+            for (ox, y0o, ln, lean) in ((-5, 4, 22, -0.08), (-1, 9, 13, 0.05)):
+                for dy in range(ln):
+                    y = int(hr[sxi + ox]) + y0o + dy
+                    xa = int(round(sxi + ox + lean * dy))
+                    for x in (xa, xa + 1):
+                        if mask[y, x] and int(self.land[y, x]) == rk[0]:
+                            self.land[y, x] = rk[1]
+        if FAR_RANGE:
+            # pm10: where the crest falls away south of Whitney, the farther Sierra peaks (Langley's group) show
+            # behind it in haze: a pale ridge of uneven peaks, lit snow on their tops, standing on the near crest
+            hz_ = P.ramp('haze')
+            fr = vnoise(201)
+            for x in range(sxi + 16, W):
+                q = min(1.0, (x - sxi - 16) / 40.0)
+                ft = int(round(h0[x] + 1 - 3 * q + (fr(x / 7.0) - 0.5) * 6 * q + (fr(x / 2.5 + 30) - 0.5) * 2))
+                for y in range(max(0, ft), int(hr[x])):
+                    if not mask[y, x]:
+                        self.land[y, x] = hz_[0] if y - ft < 2 and fr(x / 4.0 + 60) > 0.45 else hz_[1]
         # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
         sk_ = P.ramp('snow')
         for x in range(56, W):                                       # (the shoulder x < 56 keeps paint_hero's snow)
@@ -134,6 +248,8 @@ class Scene:
                 if 0 <= y < H and mask[y, x]:
                     lit = x > 0 and hr[x - 1] > hr[x] - 0.5 and (x + 1 >= W or hr[x + 1] >= hr[x])
                     self.land[y, x] = rk[2] if nside[x] else rk[1]
+                    if abs(x - sxi) <= 11:                     # pm10: Whitney's block lit like the buttress below it
+                        self.land[y, x] = (rk[3] if x - sxi >= 9 else rk[2]) if nside[x] else rk[0]
                     if False:                                  # (1-px snow flecks on tips read as speckle: off)
                         self.land[y, x] = sk_[1]
         for i in range(M.peak_layer + 1, len(M.ridges)):
@@ -148,9 +264,9 @@ class Scene:
         for x in range(W):
             for y in range(ftop[x] + 2, bottom):
                 d = (y - ftop[x]) / max(1.0, float(bottom - ftop[x]))
-                v = fa((x + y * 0.6) / 13.0, y / 4.0) * 0.55 + d * 0.7
+                v = fa((x + y * 0.6) / 24.0, y / 5.0) * 0.55 + d * 0.7   # pm10: broader, calmer tone areas
                 c = hl[0] if v < 0.42 else hl[1] if v < 0.62 else hl[2] if v < 0.8 else hl[3]
-                if fb(x / 9.0, y / 3.0) > 0.72:
+                if fb(x / 9.0, (y // 2 * 2) / 3.5) > 0.78 - d * 0.1:                 # pm10: sage in a few long drifts
                     c = sg[1] if v < 0.6 else sg[2]
                 self.land[y, x] = c
         an = vnoise(151)
@@ -162,7 +278,7 @@ class Scene:
         xx0 = -8.0
         while xx0 < W + 8:
             hw = 6 + rd.random() * 13
-            hh = 4 + rd.random() * 8
+            hh = 4 + rd.random() * 10
             cx = xx0 + hw
             for x in range(max(0, int(cx - hw)), min(W, int(cx + hw) + 1)):
                 u = (x + 0.5 - cx) / hw
@@ -171,15 +287,26 @@ class Scene:
                     if v < tt[x]:
                         tt[x], capx[x] = v, u
             xx0 += hw * (1.0 + rd.random() * 0.7)
+        # pm10 (the hills read as one flat brown stripe): each dome lit on its sun side and shaded on the other,
+        # weathered outcrop patches (2-D noise, x quantized to 2 px) a step lighter, darker toward its foot
+        from pixlib import vnoise2 as _vn2b
+        on = _vn2b(159)
         for x in range(W):
             t = int(round(tt[x]))
             for y in range(t, bottom):
                 dd = y - t
-                self.land[y, x] = bk[2] if (dd < 2 and capx[x] < 0.2) else bk[3]
+                lit = capx[x] < 0.15
+                ov = on(x / 6.0, y / 3.0)
+                c = bk[3]
+                if lit and dd < 3 + int(ov * 4):
+                    c = bk[2]                                   # the dome's sun-side cap, ragged depth
+                elif ov > 0.7 and dd > 3:
+                    c = bk[4]                                   # shaded clefts between the rock piles
+                self.land[y, x] = c
         # clouds at real altitude (TODO from photos); never in the title corner (x < 120, y < 70)
         r = rng(19)
         self.clouds = [dict(x=x, y=y, band=b, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h, b) in
-                       ((190, 40, 40, 10, 'back'),)]   # c9: no flank cloud (it read as pasted on the face)
+                       ()]   # pm10: clear desert sky as in ref-2/ref-3 (the sprite's ruled base read as a strip)
         # the fan: no town; cottonwoods along Lone Pine Creek as a thin dark-green ribbon of round crowns
         # running up the bajada toward the Portal canyon (notes), crowns grouped, a few px at ~8 km
         self.near = layer()
@@ -192,11 +319,14 @@ class Scene:
         while tq < 1.0:
             x = 30 + 95 * tq
             ty = int(min(bottom - 1, top[int(x)] + 3 + (1 - tq) * 22))
-            n = 2 + int(r.random() * 3)
+            n = 1 + int(r.random() * 5)                       # pm10: groves of 1-5 trees, uneven spacing and size
+            xs_ = x
             for k in range(n):
-                tree(self.near, x + k * 2.2, ty + (k % 2), 3 + int((1 - tq) * 3 + r.random() * 2), 'broadleaf', cot,
-                     P.ramp('trunk'), r)
-            tq += (n * 2.2 + 3 + r.random() * 6) / 95.0
+                big = r.random() < 0.25
+                tree(self.near, xs_, ty + (k % 2), 3 + int((1 - tq) * 3 + r.random() * 2) + (2 if big else 0),
+                     'broadleaf', cot, P.ramp('trunk'), r)
+                xs_ += 1.6 + r.random() * 1.8
+            tq += (xs_ - x + 3 + r.random() * 8) / 95.0
         self.stars = star_field(5, 120, 110)
         # water (none in this view)
         if M.water_y is not None:
@@ -211,11 +341,15 @@ class Scene:
         bank = P.ramp('bank')
         sage = P.ramp('forest')
         road = P.ramp('road')
+        from pixlib import vnoise2 as _vn2c
+        gz = _vn2c(197)
         for x in range(W):
             t = 184 + int(round((nz(x * 0.05) - 0.5) * 5))
             for y in range(t, H):
                 d = y - t
-                self.fg[y, x] = bank[0 if d < 2 else 1 if d < 6 else 2 if d < 13 else 1]
+                # pm10 (stacked full-width bands): sandy ground in sheared 2-D tone patches, lit lip only on top
+                v = gz((x // 2 * 2 + y * 1.2) / 16.0, (y // 2 * 2) / 3.5) * 0.7 + min(d, 12) / 24.0
+                self.fg[y, x] = bank[0] if d < 2 else bank[0] if v < 0.42 else bank[1] if v < 0.8 else bank[2]
         rs = rng(91)
         for _ in range(60):                                   # sage mounds in drifts (not stamps)
             cx = int(rs.random() * W)
@@ -238,27 +372,32 @@ class Scene:
         rt = rng(97)
         for (px, py, s) in ((18, 190, 1.4), (62, 186, 0.8), (238, 188, 1.0), (292, 194, 1.7), (110, 186, 0.6)):
             blocks = []
+            # pm10 (lead pm9: boulders plain discs): weathered granite blocks (ref-2, ref-6) -- squarish rounded
+            # blocks wider than tall, a few upright fins in the bigger piles, lit top and left, shaded lower
+            # right, a dark crevice rim along each block's foot so the nearer block cuts the one behind
             for k in range(int(5 + s * 4)):
                 bx = px + (rt.random() - 0.5) * 26 * s
                 by = py - rt.random() * 14 * s * (1 - abs(bx - px) / (16 * s))
                 rx = (3 + rt.random() * 4) * s
-                ry = rx * (0.7 + rt.random() * 0.3)
-                blocks.append((by, bx, rx, ry))
-            # c9: a 2-row contact shadow under the pile (grounded), then blocks back to front so the lower,
-            # nearer blocks overlap the upper ones (a pile, not scattered discs)
-            x0p, x1p = int(px - 15 * s), int(px + 15 * s)
-            for x in range(x0p, x1p + 1):
-                for y in ():                          # (a flat contact bar read as a ruled shadow: off)
-                    if 0 <= x < W and y < H:
-                        put(self.fg, x, y, bank[3])
-            for (by, bx, rx, ry) in sorted(blocks):
+                fin = s >= 1.0 and rt.random() < 0.25
+                ry = rx * (1.25 + rt.random() * 0.3) if fin else rx * (0.55 + rt.random() * 0.3)
+                pe = 2.4 + rt.random() * 1.4
+                blocks.append((by + ry * 0.3, bx, rx, ry, pe))
+            for (by, bx, rx, ry, pe) in sorted(blocks):
+                by -= ry * 0.3
                 for yy in range(int(by - ry) - 1, int(by + ry) + 2):
                     for xx in range(int(bx - rx) - 1, int(bx + rx) + 2):
                         u, v = (xx + 0.5 - bx) / rx, (yy + 0.5 - by) / ry
-                        if u * u + v * v <= 1.0 and yy < H:
-                            c = bank[0] if (u + v) < -0.5 else bank[1] if (u + v) < 0.4 else bank[2]
-                            if u * u + v * v > 0.8 and v > 0.2:
+                        e = abs(u) ** pe + abs(v) ** pe
+                        if e <= 1.0 and yy < H:
+                            val = u * 0.45 + v * 0.9
+                            c = bank[1] if val < 0.3 else bank[2]
+                            if (u + 0.3) ** 2 + (v + 0.45) ** 2 < 0.42:
+                                c = bank[0]                    # pm10: a rounded sunlit crown, not stripe bands
+                            if e > 0.62 and v > 0.25:
                                 c = bank[3]
+                            if v > 0.55 and e > 0.8 or (u > 0.7 and e > 0.85 and v > -0.2):
+                                c = bank[4]                    # crevice under / right of the block
                             put(self.fg, xx, yy, c)
         for x in range(W):                                    # tors stand on the ground: fill below each pile
             pass
