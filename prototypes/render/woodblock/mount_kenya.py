@@ -28,7 +28,7 @@ PAL = {
                  snow="#f8f8f2", snowsh="#b4bed6", scree="#c4b8a2", scree2="#9c907e",
                  wall="#8a8450", wall2="#5f5c38", wallsh="#4c4a34", crag="#5a4c40", far="#8c8a7a",
                  floor="#a89c62", floor2="#7a7040", stream="#c8dcea", stream2="#8aa8c0",
-                 trunk="#4a3c2e", skirt="#7a6a50", ros="#4e7a36", ros2="#86aa50", lob="#8a9a7a", lob2="#5e6e56",
+                 trunk="#3e3226", skirt="#5e5040", ros="#4e7a36", ros2="#86aa50", lob="#8a9a7a", lob2="#5e6e56",
                  heli="#d4d8cc", heli2="#a4ac9c", roof="#3e7a4a", hut="#d8d0bc", hutsh="#9a9282",
                  tents=["#e8b830", "#d0582c", "#3a70b0"], win="#3a3430"),
     "night": dict(sky0="#050920", sky1="#26366c", cloud="#56669c", cloudsh="#34427a",
@@ -317,7 +317,29 @@ def draw(v, mode):
     v.fill(v.mask(lobs), p["lob2"])
     v.fill(v.mask([[(q[0], q[1]) for q in l[3:]] + [(l[3][0], l[0][1])] for l in lobs]), p["lob"])
     v.fill(v.mask(sks), p["skirt"])
+    # the dead-leaf skirt: short carved ticks (shaggy), only on the plants big enough to show them
+    ticks = []
+    for (x, yb, h), sk in zip(plants, sks):
+        if h < 40:
+            continue
+        for k in range(int(h / 9)):
+            ty = yb - 4 - k * 6.5
+            if ty < yb - h * 0.58:
+                break
+            tx = x + ((k * 37) % 7 - 3) * h * 0.012
+            ticks.append([(tx - h * 0.05, ty), (tx + h * 0.04, ty + 3)])
+    v.keyline(ticks, p["trunk"], 1.0, var=0.3, seed=74, alpha=0.6, many=True)
     v.fill(v.mask(arms), p["trunk"])
+    # rosettes: a cabbage head with pointed leaves fanning up and out (not a ball, not a parasol)
+    leaves = []
+    for x, y, r, ry in ros:
+        for k in range(7):
+            a = math.radians(-165 + k * 25)
+            L = r * (1.25 if 1 <= k <= 5 else 1.05)
+            ca, sa = math.cos(a), math.sin(a)
+            wd = r * 0.3
+            leaves.append([(x - sa * wd, y + ca * wd * 0.6), (x + ca * L, y + sa * L * 0.9), (x + sa * wd, y - ca * wd * 0.6)])
+    v.fill(v.mask(leaves), p["ros"])
     v.fill(v.ellipse_mask(ros), p["ros"])
     v.fill(v.ellipse_mask([(x + r * 0.15, y - ry * 0.3, r * 0.7, ry * 0.55) for x, y, r, ry in ros]), p["ros2"])
     # a moraine boulder on the left of the floor, seated in the tussock
