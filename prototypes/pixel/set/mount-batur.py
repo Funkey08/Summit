@@ -472,6 +472,14 @@ class Scene:
         self.stars = star_field(5, 140, 100) if night else None
         self.lut = make_lut(P, ['water', 'scoria', 'cone', 'far', 'abang', 'lava'],
                             mix=0.5 if dawn else 0.55, dark=0.86 if dawn else 0.92, flatten={'scoria': 2, 'cone': 2})
+        if dawn:
+            # pm9: make_lut's tinted nearest match flipped the green slopes to mauve/brown camo at dawn (skill
+            # pitfall); in the mirror-calm dawn each land ramp reflects one step darker within itself
+            self.lut = np.array(self.lut).copy()
+            for rname in ('cone', 'scoria', 'abang', 'lava'):
+                rp = P.ramp(rname)
+                for i, ci in enumerate(rp):
+                    self.lut[ci] = rp[min(i + 2, len(rp) - 1)]       # two steps darker: water, not land
         # dawn: the climbers' headlamps strung up the north-east shoulder, the crowd on the crater rim
         self.lamps = []
         if dawn:
