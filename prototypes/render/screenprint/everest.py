@@ -195,6 +195,11 @@ def scene(pr, tod, d):
         pr.poly("B", roof, 1.0)
         if i % 2 and not night:
             pr.poly("Y", roof, 1.0)
+        if night:  # roofs catch the moon: a lighter violet-grey plane so they part from the dark ground
+            for k in ("B", "R", "Y", "K"):
+                pr.poly(k, roof, 0.0)
+            pr.poly("B", roof, 0.55)
+            pr.poly("R", roof, 0.6)
         rows = [y - h + 7] if h < 34 else [y - h + 7, y - h + 22]
         for wy in rows:
             for wx in range(7, int(w) - 8, 14):
