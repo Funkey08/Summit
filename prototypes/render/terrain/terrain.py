@@ -196,10 +196,13 @@ def materials(sc, m):
         # drop stands under min_area of the frame, so the forest reads as calm bands with one crisp edge
         from scipy import ndimage as ndi
         fs = m["forest_smooth"]
+        fm = fs.get("mat", FOREST)                     # cycle 7: also usable for GRASS (fynbos) stands
         k = max(3, int(fs.get("k", 0.03) * W))
-        f0 = mat == FOREST
+        f0 = mat == fm
         f = (ndi.uniform_filter(f0.astype(np.float32), k, mode="nearest") > fs.get("thr", 0.5)) & terr
-        f &= np.nan_to_num(h, nan=1e9) < tl + fs.get("over", 150)
+        cap = tl + fs.get("over", 150) if fm == FOREST else fs.get("below")
+        if cap is not None:
+            f &= np.nan_to_num(h, nan=1e9) < cap
         f = ndi.binary_fill_holes(f) & terr
         comp, n = ndi.label(f)
         if n:
@@ -207,7 +210,7 @@ def materials(sc, m):
             sz[0] = 0
             f = (sz >= fs.get("min_area", 0.004) * H * W)[comp] & f
         mat[f0 & ~f] = ROCK
-        mat[f] = FOREST
+        mat[f] = fm
         print(f"    forest_smooth: {n} stands, forest {f0.mean():.3f} -> {f.mean():.3f} of frame")
     snow = m.get("snow")
     if snow:

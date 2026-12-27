@@ -20,6 +20,14 @@ LAND = dict(
     haze_km=[8.0, 16.0, 22.0], lake_tol=1.5, lake_max_m=40000, mode=9, min_area=1400,
     flat_tone={3: 1},
 )
+# cycle 7 (auditor: "blotchy patches like a traced photo"): fynbos as clean stands (box vote over 3% of the width,
+# holes filled), cliff light/shade as a box vote over 3.5% (the face reads as one plane cut by Platteklip Gorge),
+# regions under 4,000 px at 2x merged (scratch tm_var_c7.py, variant c)
+LAND = dict(LAND, forest_smooth=dict(mat=T.GRASS, k=0.03, thr=0.5, min_area=0.002),
+            tone_smooth=dict(k=0.035, mats=[T.ROCK]), min_area=4000)
+# night: the moon-lit tone left one pale round spot and one dark round patch on the table face; compact
+# light/shade regions on the cliffs take the mid tone
+LAND_NIGHT = dict(LAND, shade_clean=dict(area=0.01, elong=2.5, lit_area=0.01, mats=[T.ROCK]))
 
 DAY = dict(
     sun_az=40, sun_alt=55, tone_edges=[0.55, 0.85],     # January noon sun from the north: the face is lit
@@ -86,7 +94,7 @@ def main():
     if "app" in which:
         sc.cast(2560, 1640)
         T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/table-mountain-h12.00-app.png", beach(DAY))
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/table-mountain-h21.00-app.png", beach(NIGHT))
+        T.render(sc, NIGHT, LAND_NIGHT, (1280, 820), 2, f"{T.OUT}/table-mountain-h21.00-app.png", beach(NIGHT))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
