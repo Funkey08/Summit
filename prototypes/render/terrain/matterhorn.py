@@ -182,7 +182,7 @@ NIGHT = dict(NIGHT,
                        roof=(30, 30, 62), window=(255, 204, 128), chapel=(150, 152, 204), chapel_shade=(96, 98, 150),
                        larch=(14, 26, 38), larch_lit=(24, 40, 54)))
 DAWN = dict(DAWN,
-            cult=dict(meadow=(86, 86, 96), wood=(92, 52, 50), wood_shade=(66, 38, 44), stone=(236, 206, 196),
+            cult=dict(meadow=(58, 58, 76), wood=(92, 52, 50), wood_shade=(66, 38, 44), stone=(236, 206, 196),
                       roof=(76, 66, 90), window=(40, 30, 40), chapel=(248, 224, 214), chapel_shade=(196, 170, 182),
                       larch=(48, 56, 66), larch_lit=(84, 84, 86)))
 
