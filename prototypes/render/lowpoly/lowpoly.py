@@ -211,10 +211,11 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
         sn_lo, sn_hi = cf.get("snow_ramp", (0.3, 0.75))
         sn_steps = cf.get("snow_steps", 3)
         img_poly = []
+        fj = np.random.default_rng(31 + b).uniform(-1, 1, len(tris)) * bc.get("forest_jit", 0.0)
         for k, t in enumerate(tris):
             if t[:, 1].max() < top - 2:
                 continue
-            base_m = mats["forest"] if (bc.get("forest_y") is not None and cy[k] > bc["forest_y"]) \
+            base_m = mats["forest"] if (bc.get("forest_y") is not None and cy[k] + fj[k] > bc["forest_y"]) \
                 else mats[bc["mat"]]
             c = mix(hexc(base_m[0]), hexc(base_m[1]), lam[k])
             if bc.get("snow", True) and snf[k] > sn_lo:
@@ -265,7 +266,7 @@ def lake(lk, pal, v, land, mask, tod):
     for _ in range(lk.get("ripples", 0)):
         yy = int(rng.uniform(sy + 6, HH - 4)) - sy
         x_a = rng.uniform(0, WW * 0.9)
-        ln = rng.uniform(0.05, 0.25) * WW
+        ln = rng.uniform(0.04, 0.13) * WW
         x_b = int(min(WW, x_a + ln))
         refl[yy:yy + v.ss, int(x_a):x_b] = mix(refl[yy:yy + v.ss, int(x_a):x_b], hexc(pal["ripple"]), 0.5)
     arr[sy:] = refl
