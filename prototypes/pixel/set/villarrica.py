@@ -418,6 +418,9 @@ class Scene:
                                 img[yy, x + 1] = wt[2]
         widen_hairlines(img, self.water, min_len=4, side=1)
         despeckle(img, self.water, passes=1)
+        if not night:                                              # pm10: block windows mirror too (no blank slabs)
+            wn = (refl == P.ramp('block')[1])
+            img[ys[wn], xs[wn]] = P.ramp('rock')[0]
         if night:                                                  # lit windows mirror in the calm bay
             for (lx, ly) in self.lights:
                 ry = AX2 - ly
