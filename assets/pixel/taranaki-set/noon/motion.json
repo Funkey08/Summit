@@ -1,0 +1,1 @@
+{"fps":11.111111,"frameMs":90,"loopFrames":72,"cycles":[],"stack":[{"type":"layer","name":"sky","png":"layers/sky.png"},{"type":"layer","name":"clouds-back","png":"layers/clouds-back.png"},{"type":"layer","name":"hero","png":"layers/hero.png"},{"type":"layer","name":"water","png":"layers/water.png"},{"type":"layer","name":"foreground","png":"layers/foreground.png"}]}

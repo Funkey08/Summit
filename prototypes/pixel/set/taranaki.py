@@ -21,7 +21,7 @@ from pixlib.canvas import widen_hairlines, despeckle
 
 PEAK = 'taranaki'
 FRAME_MS, NF = 90, 72
-YA, YH = 42, 108                    # summit row and the cone's foot row (behind the far rim)
+YA, YH = 38, 108                    # summit row and the cone's foot row (behind the far rim)
 AXIS2 = 231                         # mirror: reflected row = AXIS2 - y (axis at 115.5, just above the far rim)
 WY = 116                            # first water row (far edge of the tarn)
 
@@ -63,7 +63,10 @@ def cone_line(M):
     top = np.zeros(W)
     for x in range(W):
         d = abs(x - sx) / 166.0
-        y = YA + (YH - YA) * d ** 0.93
+        # pm9 (lead pm8: 'shallower than the photo'): ref-1 is concave, ~37 deg near the summit flaring to ~10 deg
+        # at the foot (half the drop within the inner quarter of the half-width)
+        dd = min(1.0, d)
+        y = YA + (YH - YA) * (((dd * dd + 4e-4) ** 0.31 - 4e-4 ** 0.31) / ((1 + 4e-4) ** 0.31 - 4e-4 ** 0.31))   # rounded top
         if x > sx:
             y += 2.0 * math.sin(math.pi * min(1.0, max(0.0, (d - 0.55) / 0.45)))   # right shoulder (ref-1)
         top[x] = y
@@ -119,22 +122,30 @@ class Scene:
                 dy = y - YA
                 dxx = x - sx
                 th = math.atan2(dxx, dy + 4.0)                       # radial angle from the summit
-                # radial gullies: a 1-D noise over the angle, gently warped with depth; more open lower down
-                u = th * 26.0 * (1 + 0.9 * abs(th)) + (f_rib2(dy * 0.05) - 0.5) * 2.6 + (f_zone(dy * 0.17 + 3) - 0.5) * 0.6
-                g = f_rib(u * 1.0 + 40)
-                thr = 0.78 - 0.22 * min(1.0, dy / 50.0)
-                gully = g > thr and dy > 10 and y > top[x] + 3
-                lit_rib = (not gully) and f_rib(u + 0.52 + 40) > thr and dy > 9
+                # pm9 (lead pm8: 'radial gullies read as combed stripes'): fewer, broader gullies. The flank is a
+                # height field h(u) = -g over the radial angle; spurs between gullies are lit on their left (sun
+                # from the left/north-west, ref-1) and shaded on their right; gully floors darkest
+                u = th * 9.0 * (1 + 0.45 * abs(th)) + (f_rib2(dy * 0.04) - 0.5) * 0.9 + (f_zone(dy * 0.11 + 3) - 0.5) * 0.35
+                g = f_rib(u + 40)
+                slope = f_rib(u + 40 + 0.12) - f_rib(u + 40 - 0.12)     # > 0: ground falls to the right
+                thr = 0.80 - 0.16 * min(1.0, dy / 50.0)
+                gully = g > thr and dy > 8 and y > top[x] + 3
+                sl_k = 0.07 + 0.05 * max(0.0, 1 - dy / 30.0)
+                shade_wall = (not gully) and slope > sl_k and dy > 6
+                lit_rib = (not gully) and slope < -sl_k and dy > 6
                 t = dy / float(YH - YA)
                 zj = (f_zone(x * 0.09) - 0.5) * 0.18
                 veg = t > 0.60 + zj - (0.12 if gully else 0.0)      # scrub creeps up the gullies first
-                side = 1 if dxx > 0 else 0                           # right flank one step darker (ref-1)
+                # pm9: the light/shade split follows a radial spur line, not a vertical seam under the summit
+                side = 1 if th > 0.06 + (f_zone(dy * 0.13 + 17) - 0.5) * 0.16 else 0   # right flank darker (ref-1)
                 if veg:
                     k = 1 + side
                     if t > 0.86 + zj * 0.6 + (f_rib2(x * 0.11 + 7) - 0.5) * 0.06:
                         k += 1
                     if gully:
                         k = min(4, k + 2)
+                    elif shade_wall:
+                        k = min(4, k + 1)
                     elif lit_rib:
                         k = max(0, k - 1)
                     img[y, x] = scrub[k]
@@ -142,23 +153,31 @@ class Scene:
                     k = side + (1 if t > 0.30 + zj * 1.8 + (f_rib2(x * 0.19 + 3) - 0.5) * 0.10 else 0)
                     if gully:
                         k = min(4, k + 2)
+                    elif shade_wall:
+                        k = min(4, k + 1)
                     elif lit_rib:
                         k = max(0, k - 1)
                     img[y, x] = rock[k]
         # late-summer snow: a few white streaks in the top gullies just right of the summit (ref-1)
         sn = P.ramp('snow')
         fs = vnoise(35)
-        for (a, l0, l1, w) in ((0.07, 2, 14, 2), (0.34, 5, 19, 2), (0.62, 7, 13, 2), (-0.22, 4, 9, 2),
-                               (0.48, 15, 22, 2)):
+        # pm9: the streaks read as scratched dashes: fewer breaks, each tapering (3 px wide high, 2 px low), of
+        # varied length, plus a patchy snow rim round the summit crater (ref-1)
+        for (a, l0, l1, w) in ((0.05, 1, 15, 3), (0.36, 4, 20, 2), (-0.20, 3, 9, 2),
+                               (0.58, 13, 19, 2)):
             for dy in range(l0, l1):
-                if fs(dy * 0.5 + a * 40) > 0.80 and l0 + 2 < dy < l1 - 2:
+                if fs(dy * 0.5 + a * 40) > 0.86 and l0 + 4 < dy < l1 - 4 and l1 - l0 > 12:
                     continue                                  # broken where a rib crosses
                 xc = sx + int(round(math.tan(a) * (dy + 4) + (fs(dy * 0.3 + a * 17) - 0.5) * 1.4))
-                ww = w
+                ww = w if dy < (l0 + l1) // 2 else 2
                 for k in range(ww):
                     x, y = xc + k, YA + dy
                     if mask[y, x] and y > top[x] + 1:
                         img[y, x] = sn[0 if k < ww - 1 else 1]
+        for x in range(sx - 3, sx + 6):                      # crater rim: snow just under the skyline, whole
+            for y in range(top[x] + 1, top[x] + 3):
+                if x < sx + 4 or y == top[x] + 1:
+                    img[y, x] = sn[0 if x <= sx else 1]
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
         for _ in range(3):                                   # the fall line under the summit: no 1-px columns
@@ -187,7 +206,11 @@ class Scene:
             t0 = 113 - int(round(fa(x * 0.025) * 6 + fb(x * 0.23 + 5) * 2))
             for y in range(t0, WY + 1):
                 lt = fc(x * 0.07 + 11) > 0.45
-                fg[y, x] = (tus[1] if lt else tus[2]) if y < t0 + 2 else tus[2] if y < WY - 1 else tus[3]
+                # pm9: the rim read as stacked stripes: lit tussock patches inside it, a dark foot of varied height
+                pt = fa(x * 0.11 + y * 0.37 + 21) * fc(x * 0.05 + y * 0.2 + 4)
+                foot = WY - 2 + int(round((fb(x * 0.29 + 2) - 0.5) * 3))
+                fg[y, x] = (tus[1] if lt else tus[2]) if y < t0 + 2 else \
+                    (tus[3] if y >= foot else (tus[1] if pt > 0.42 else tus[2]))
         # leatherwood / Hebe shrubs on the far rim: low ragged dark-olive bumps in clusters of varied size
         sc = P.ramp('scrub')
         x = 2
@@ -222,13 +245,21 @@ class Scene:
         # no 1-row water slivers along the far edge (they read as a ruled line)
         thin = self.water[1:-1] & ~self.water[2:] & ~self.water[:-2]
         self.water[1:-1][thin] = False
+        for _ in range(2):                                     # pm9: no lone water pixels in the bank
+            wv = self.water.astype(int)
+            nbw = np.zeros_like(wv)
+            nbw[1:] += wv[:-1]
+            nbw[:-1] += wv[1:]
+            nbw[:, 1:] += wv[:, :-1]
+            nbw[:, :-1] += wv[:, 1:]
+            self.water &= nbw >= 2
         # banks: every non-water pixel below the far edge is tussock sward; a moss lip on the water's edge
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
                     continue
                 pa = fa(x * 0.045 + y * 0.11) * fc(y * 0.09 + x * 0.02)
-                fg[y, x] = tus[3] if (pa > 0.42 or y < WY + 3) else (tus[1] if pa < 0.06 and y > 150 else tus[2])
+                fg[y, x] = tus[3] if (pa > 0.50 or y < WY + 1 + int(fb(x * 0.31 + 8) * 3)) else (tus[1] if pa < 0.06 and y > 150 else tus[2])
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
@@ -240,7 +271,7 @@ class Scene:
         # the near water edge: dark wet row under the moss lip (2 px, broken)
         # tussock clumps, back to front, bigger when nearer; none on the water
         clumps = []
-        for k in range(138):
+        for k in range(122):
             y = int(r.integers(WY + 2, H + 6))
             x = float(r.integers(-6, W + 6)) if k < 100 else float(r.integers(224, W + 6))
             xi, yi = int(min(W - 1, max(0, x))), int(min(H - 1, y))
@@ -284,6 +315,22 @@ class Scene:
         widen_hairlines(fg, None, min_len=4, side=1)
         widen_hairlines(fg.T, None, min_len=4, side=1)
         despeckle(fg, passes=2)
+        hole = (fg < 0) & ~self.water                          # pm9: no sky holes in the bank after despeckle
+        hole[:YH + 6] = False                                  # (rows under the forest sliver too)
+        fg[hole] = tus[3]
+        rimcov = np.zeros((H, W), bool)                        # water hidden under the far rim is not water
+        rimcov[:WY + 1] = fg[:WY + 1] >= 0
+        self.water &= ~rimcov
+        for _ in range(2):
+            wv = (self.water & (fg < 0)).astype(int)            # visible water
+            nbw = np.zeros_like(wv)
+            nbw[1:] += wv[:-1]
+            nbw[:-1] += wv[1:]
+            nbw[:, 1:] += wv[:, :-1]
+            nbw[:, :-1] += wv[:, 1:]
+            lone = self.water & (fg < 0) & (nbw < 2)
+            fg[lone & (fg < 0)] = tus[3]
+            self.water &= ~lone
 
     def tussock(self, img, cx, by, hh, ww, r):
         """A red-tussock clump (ref-1, ref-3): a fountain of 2-px blades from one dark base, each arching
@@ -346,6 +393,7 @@ class Scene:
         sy = AXIS2 - ys
         ok = sy >= 0
         refl = np.where(ok, src[np.clip(sy, 0, H - 1), xs], P('water', 0))
+        img = src                                                # pm9: the water filters see the banks, not the sky
         img[ys, xs] = self.lut[refl]
         widen_hairlines(img, self.water, min_len=4, side=1)      # the LUT can merge a 2-px gully's sides
         widen_hairlines(img.T, self.water.T, min_len=4, side=1)
