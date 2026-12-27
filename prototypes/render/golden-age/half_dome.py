@@ -230,9 +230,9 @@ def build(mode, W, H):
                          (x + w / 2, y)]), c["manz2"])
         s.p(smooth_path([(x - w * 0.4, y - h * 0.4), (x - w * 0.3, y - h * 0.85), (x, y - h * 0.95), (x + w * 0.2, y - h * 0.7),
                          (x + w * 0.05, y - h * 0.45)]), c["manz"])
-    # a Jeffrey pine at the right edge: straight orange-plated trunk, open crown of needle tufts; sized to
-    # frame the view without filling the corner (lead review: oversized foreground trees lose)
-    tx, tb = 1520, lip_y(1520) + 6
+    # a Jeffrey pine near the right edge (c6: moved in so the frame edge cuts no branch): straight orange-plated
+    # trunk, open crown of needle tufts; sized to frame the view without filling the corner
+    tx, tb = 1470, lip_y(1470) + 6
     th_ = 330
     s.p(path([(tx - 9, tb), (tx - 5, tb - th_), (tx + 3, tb - th_), (tx + 9, tb)]), c["trunk"])
     tr = random.Random(23)

@@ -308,12 +308,15 @@ def build(mode, W, H):
             tx, ty = bx + math.sin(a) * h, by - math.cos(a) * h
             cx_, cy_ = bx + math.sin(a) * h * 0.3, by - h * 0.6
             s.add(f'<path d="M{bx + g.uniform(-8, 8):.1f},{by} Q{cx_:.1f},{cy_:.1f} {tx:.1f},{ty:.1f}" stroke="{c["grass"]}" stroke-width="2.2" fill="none" stroke-linecap="round"/>')
-            # plume: a drooping teardrop
-            px, py = tx + 10 * math.sin(a + 0.6), ty + 6
-            s.p(smooth_path([(tx, ty), (px + 4, py - 8), (px + 10, py + 10), (px - 2, py + 4)]), c["plume"])
-    susuki(120, 990, 14, 140, 1)
-    susuki(330, 975, 9, 95, 2)
-    susuki(900, 960, 8, 80, 3)
+            # plume: a drooping teardrop, sized with its clump (c6: sizes by distance, not one clip-art size)
+            k = math.sqrt(hgt / 110.0)
+            px, py = tx + 10 * k * math.sin(a + 0.6), ty + 6 * k
+            s.p(smooth_path([(tx, ty), (px + 4 * k, py - 8 * k), (px + 10 * k, py + 10 * k), (px - 2 * k, py + 4 * k)]),
+                c["plume"])
+    susuki(110, 1012, 16, 185, 1)     # nearest, at the frame's foot
+    susuki(330, 975, 9, 100, 2)
+    susuki(900, 958, 7, 58, 3)        # farther along the bank
+    susuki(1060, 952, 5, 40, 4)
 
     # ---- stone lantern (night: lit) on the bank
     lx, ly = 470, 975
@@ -332,7 +335,9 @@ def build(mode, W, H):
     # ---- Japanese maple framing the right edge (deciduous, never evergreen here). c4: scaled to 0.46 about a
     # point past the bottom-right corner so it is cut by the frame edge and stays a low corner accent (lead review
     # c3: at 0.62 it still competed with the cone on the wallpaper).
-    s.add(f'<g transform="translate(1700,{H + 10}) scale(0.46) translate(-1640,{-(H + 10)})">')
+    # c6 (reviewers: frame edges cut trees): the whole small maple (0.36) now stands inside the frame at the bottom
+    # right, its crown low over the bank so it never competes with the cone
+    s.add(f'<g transform="translate(1530,{H + 10}) scale(0.36) translate(-1640,{-(H + 10)})">')
     L = c["leaf"]
     tr = [(1395, H + 10), (1405, 880), (1385, 700), (1335, 520), (1300, 390)]
     s.p(smooth_path(tr, close=False) + " L1340,385 L1370,520 L1425,700 L1440,880 L1450,{0} Z".format(H + 10), c["trunk"])
