@@ -16,8 +16,7 @@ import pixlib.palette            # noqa: E402
 
 PEAK = 'ama-dablam'
 W, H, SCALE = 320, 205, 4
-FPS, LOOP_S = 10, 6
-NF = FPS * LOOP_S
+FRAME_MS, NF = 90, 72            # 90 ms frames (11.1 fps), 72 frames = 6.48 s
 
 BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
 BY = np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W]
@@ -811,7 +810,7 @@ class Scene:
                 y = int(round(y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)))
                 c = fc[(i // 2 + si) % 5]
                 # flutter: each flag lifts one pixel on its own phase (period divides the loop)
-                ph = (fi // 5 + i + si) % 4
+                ph = (fi // 6 + i + si) % 4                     # 24-frame period divides NF = 72
                 dy = 1 if ph == 0 else 0
                 img[y + 1 - dy, x] = c
                 if dy == 0:
@@ -865,9 +864,10 @@ def main():
         if '--loop' in sys.argv:
             frames, seam = pixlib.render_loop(sc.frame, NF)
             stats[tod]['loop_seam_pixels'] = pixlib.seam_diff(frames, seam)
+            stats[tod]['seam_step'] = pixlib.seam_step(frames)
             stats[tod]['loop_frames'] = NF
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            pixlib.save_gif(sc.P, frames, os.path.join(out, name), fps=FPS)
+            pixlib.save_gif(sc.P, frames, os.path.join(out, name), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 

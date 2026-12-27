@@ -16,8 +16,7 @@ from pixlib import W, H, rng, vnoise, put, Palette, paint_sky, paint_orb, star_f
     cloud_sprite, blit, make_lut, paint_lake, waterline, draw_birds, tree   # noqa: E402
 
 PEAK = 'denali'
-FPS, LOOP_S = 10, 6
-NF = FPS * LOOP_S
+FRAME_MS, NF = 90, 72            # 90 ms frames (11.1 fps), 72 frames = 6.48 s
 WY = 142                      # the pond's waterline row
 LB = 120                      # bottom of the massif / foothills band (the gravel bar starts here)
 
@@ -144,6 +143,11 @@ class Scene:
                 if d > 34:
                     k = min(3, k + 1)
                 img[y, x] = snow[min(3, k)]
+        # fluted ribs down the summit walls (ref-1: fine fall-line flutes under the South and North Peaks)
+        from pixlib.features import hero_flutes
+        for (sx, sy), n, seed in (((SUMX, SUMY), 8, 5), (TOPS[5], 5, 6)):
+            hero_flutes(img, mask, (sx, sy), snow[0], snow[2], n=n, spread=1.1, seed=seed, start=3,
+                        length=(0.35, 0.8), reach=50, light='left', only=set(snow))
         # rock: a few dark ribs on the steepest faces (Wickersham Wall under the North Peak, the Peters and
         # Muldrow headwalls), each rooted in the broken rock low on the massif and tapering upward along a
         # facet edge: never free-floating slashes
@@ -331,8 +335,9 @@ def main():
         if '--loop' in sys.argv:
             frames, seam = pixlib.render_loop(sc.frame, NF)
             stats[tod]['loop_seam_pixels'] = pixlib.seam_diff(frames, seam)
+            stats[tod]['seam_step'] = pixlib.seam_step(frames)
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            pixlib.save_gif(sc.P, frames, os.path.join(out, name), fps=FPS)
+            pixlib.save_gif(sc.P, frames, os.path.join(out, name), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
