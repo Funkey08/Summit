@@ -171,6 +171,9 @@ def build(mode, W, H):
     s.p(fd, c["hill"])
     fcl = s.clip(fd)
     s.add(f'<g clip-path="url(#{fcl})">')
+    # c9: the big left hill's west flank in shade (light from the right), one clean edge from its top down a spur
+    s.p(path([(80, 168), (-20, 160), (-20, WATER + 2), (120, WATER + 2), (150, 420), (118, 300), (96, 220)]),
+        c["hill2"])
     # nearer spurs: a second, lower foothill ridge on each side in the shadow tone (layered depth, no lens shapes)
     for pts_ in [[(-10, 318 + FL), (140, 306 + FL), (320, 334 + FL), (470, 384 + FL * 0.6), (600, 440 + FL * 0.3), (700, WATER + 2)],
                  [(1610, 322 + FL), (1460, 318 + FL), (1300, 344 + FL), (1160, 390 + FL * 0.6), (1040, 440 + FL * 0.3), (940, WATER + 2)]]:
