@@ -67,7 +67,10 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .classic: nil
         case .fieldbook, .trailhead: "BebasNeue-Regular"
         case .riviera: "AlfaSlabOne-Regular"
-        case .alpine: "PlayfairDisplaySC-Bold"
+        // Cycle 6: Summit Alpine Caps = Playfair Display SC Bold with its lining figures as the
+        // default digits (the old-style 3 of "30 MIN" dropped below the line; SwiftUI cannot
+        // turn on `lnum`, and a CoreText font changed the line height). app/Fonts/summitalpinecaps.
+        case .alpine: "SummitAlpineCaps-Bold"
         }
     }
 
