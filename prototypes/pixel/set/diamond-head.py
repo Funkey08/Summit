@@ -190,7 +190,7 @@ class Scene:
         for (x0, w, h) in ((246, 9, 7), (257, 7, 9), (266, 11, 6), (280, 8, 8)):
             for x in range(x0, x0 + w):
                 for y in range(HZ - 3 - h, HZ - 1):
-                    img[y, x] = tw[0] if x < x0 + w - 2 else tw[2]
+                    img[y, x] = (tw[2] if y < HZ - 2 - h else tw[1]) if x < x0 + w - 2 else tw[2]   # pm10: hazed, with a parapet
             for y in range(HZ - 2 - h, HZ - 2, 2):
                 for x in range(x0 + 1, x0 + w - 2, 2):
                     if r.random() < 0.45:
