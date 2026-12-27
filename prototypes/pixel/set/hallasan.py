@@ -123,7 +123,7 @@ class Scene:
             # zone by elevation (not by the colour paint_hero left: after the palette merge some colours belong
             # to no ramp and kept their radial streaks), the Sasa line ragged by +-80 m
             e = M.elev_at_y(y + 0.5, BASE_ELEV) + 160 * (n2(x / 5.0 + 29, y / 2.0 + 7) - 0.5)
-            zi = 0 if e >= 1880 else 1 if e >= 1400 else 2
+            zi = 1 if e >= 1400 else 2                      # rock only on the drawn crown (no stray flecks)
             ramp = zones[zi]
             xq = (x // 2) * 2
             f = (0.40 + 0.0024 * (xq - M.sx) + 0.30 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
@@ -140,14 +140,14 @@ class Scene:
         for x in range(sx - 13, sx + 12):
             if not (0 <= x < W):
                 continue
-            top = int(math.ceil(M.hero[x] - 0.5))
+            top = int(np.argmax(img[:, x] >= 0))             # the painted skyline (paint_hero roughens it)
             d = x - sx
             depth = 3 if -9 <= d <= 8 else 2
             if d <= -9 or 7 <= d <= 10:
                 depth = 5                                         # the stepped west wall and the east cliff
             for y in range(top, top + depth):
                 lit = d < 0 and (y == top or d <= -9)
-                img[y, x] = rk[0] if lit else rk[1] if y == top else rk[2] if y < top + 3 else rk[3]
+                img[y, x] = rk[0] if (lit and y == top) else rk[1] if (lit or y == top) else rk[2] if y < top + 3 else rk[3]
 
     def __init__(self, tod):
         self.night = night = tod == 'night'
