@@ -336,6 +336,10 @@ def paint_bog(P, img, night, lights):
             continue                                        # farthest bog: small 2-px mop tops, sparser
         if abs(x - river_x(y)) < wpx / 2 + 2:
             continue
+        # cycle 6: mops grow in clumps with open sedge flats between (Bigo bog), not an even carpet
+        dd = (y - y_top) / float(H - y_top)
+        if n2(x / (14.0 + dd * 30) + 200, y / (3.0 + dd * 8) + 200) < 0.36 and r.random() < 0.85:
+            continue
         if any(abs(x - px) < (wpx + pw) * 0.3 and abs(y - py) < max(2, wpx * 0.25) for px, py, pw in pts):
             continue
         pts.append((x, y, wpx))
