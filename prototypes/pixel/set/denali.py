@@ -292,13 +292,13 @@ class Scene:
                 lit = lit_at(x, y, pf, 0.35)
                 k = (0 if d < 5 else 1) if lit else (1 if d < 3 else 2)
                 img[y, x] = hf[k]
-        # late-August snow left in the gullies under the higher tops: tapering streaks on the shade side
-        for gx, gy in pf:
-            if gy > 98:
-                continue
-            for i in range(6):
-                w = 2 if i < 4 else 1
-                xx = int(gx + 1 + i * 0.5)
+        # late-August snow left in the gullies under the two highest far tops only (cycle 5: one identical streak
+        # under every top read as stamped ticks): each its own length, lean and width, tapering, on the shade side
+        tops = sorted([p for p in pf if p[1] <= 98], key=lambda p: p[1])[:2]
+        for (gx, gy), (ln, lean, w0) in zip(tops, ((7, 0.6, 3), (5, -0.35, 2))):
+            for i in range(ln):
+                w = max(2, w0 - i // 3) if i < ln - 1 else 1
+                xx = int(round(gx + 1 + i * lean))
                 for dx in range(w):
                     put(img, xx + dx, int(gy) + 2 + i, snow[2])
         for x in range(W):
