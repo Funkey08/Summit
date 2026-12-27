@@ -380,6 +380,48 @@ def paint_centre(P, img, night, lights):
         lights.append((x1 - 4, base - 2))
 
 
+def paint_near_spruce(P, img, cx=309, base=208, top=74):
+    """A near Engelmann spruce at the right frame edge (behind the lawn fence): a narrow dark spire of
+    irregular drooping tiers, each tier its own width and depth, a few trunk gaps, lit left. It frames the
+    view and puts one element in front of the valley walls (taste: 'some elements in the foreground')."""
+    fo = P.ramp('forest')
+    rs = rng(91)
+    h = base - top
+    y = top
+    tiers = []
+    while y < base:
+        th = 5 + int(rs.random() * 5)
+        tiers.append((y, th, 0.75 + rs.random() * 0.5))
+        y += th
+    for (ty, th, wf) in tiers:
+        k0 = (ty - top) / float(h)
+        for j in range(th):
+            yy = ty + j
+            if yy >= H:
+                break
+            k = (yy - top) / float(h)
+            env = 2.0 + 26.0 * k ** 0.95                       # spire envelope
+            half = env * wf * (0.55 + 0.45 * (j + 1) / th)       # each tier flares toward its drooping foot
+            for side in (-1, 1):
+                tip = half * (1.0 + 0.25 * rs.random()) if j == th - 1 else half
+                for d in range(int(tip) + 1):
+                    x = cx + side * d
+                    if side < 0:
+                        c = fo[1] if (d > tip * 0.55 and j < th - 1) else fo[2]
+                    else:
+                        c = fo[3] if d > tip * 0.3 else fo[2]
+                    put(img, x, yy, c)
+            # the drooping tier foot: a darker underside row, tips hanging 1 px
+            if j == th - 1:
+                for d in range(int(half * 0.2), int(half) + 1, 3):
+                    put(img, cx - d, yy + 1, fo[3])
+                    put(img, cx + d, yy + 1, fo[3])
+    # the leader at the top: 2 px wide, 3 rows
+    for j in range(1, 4):
+        put(img, cx, top - j, fo[2])
+        put(img, cx + 1, top - j, fo[3])
+
+
 def paint_fence(P, img):
     """The lawn's post-and-rail fence close in front (ref-2), running in from the right; 1.2 m at ~20 m."""
     rl = P.ramp('rail')
@@ -455,6 +497,7 @@ class Scene:
         paint_lane(P, self.near)
         paint_centre(P, self.near, night, self.lights)
         self.fg = layer()
+        paint_near_spruce(P, self.fg)
         paint_fence(P, self.fg)
         self.stars = star_field(5, 140, 120)
 
