@@ -151,7 +151,8 @@ def draw(v, mode):
     # the pale south-west slab at the plateau's left end (catches the light)
     slab = [(700, float(np.interp(700, XS, L2)) + 18), (770, float(np.interp(770, XS, L2)) + 10), (812, 400), (770, 440),
             (716, 430)]
-    v.fill(v.mask([slab]) * mr, p["slab"], alpha=0.8)
+    # c15 (lead review c14: the pale triangle looked pasted): a soft wipe into the rock, not a hard light block
+    v.bokashi(v.mask([slab]) * mr, p["slab"], 380, p["rock"], 440, alpha=0.35)
     # water streaks: a few long tapered dark bands down the granite (not hairlines)
     sr2 = np.random.default_rng(31)
     streaks = []
@@ -230,14 +231,23 @@ def draw(v, mode):
     # tin-roofed houses: a cluster (the town) on the hill shoulder below the plateau, ~8 m each, one scale
     hr = np.random.default_rng(61)
     lit = []
-    for k in range(26):
-        hx = 900 + hr.normal(0, 120)
-        base = float(np.interp(hx, XS, L3)) + hr.uniform(14, 46)
-        w, h = hr.uniform(9, 14), hr.uniform(5, 8)
-        v.fill(v.mask([[(hx, base), (hx + w, base), (hx + w, base - h), (hx, base - h)]]), p["wall"])
-        v.fill(v.mask([[(hx + w * 0.6, base), (hx + w, base), (hx + w, base - h), (hx + w * 0.6, base - h)]]), p["wallsh"])
+    # c15 (lead review c14: tiny white cubes): fewer, wider, lower houses in muted walls under broad overhanging
+    # hipped roofs (the roof is the big shape, as tin roofs read from afar), set back to front so nearer ones overlap
+    hs = []
+    for k in range(16):
+        hx = 900 + hr.normal(0, 110)
+        hs.append((float(np.interp(hx, XS, L3)) + hr.uniform(16, 44), hx, hr.uniform(14, 20), hr.uniform(4.5, 6.5), k))
+    hs.sort()
+    wall = {"noon": "#c2b89e", "night": p["wall"], "dawn": "#c8a898"}[mode]
+    wallsh = {"noon": "#968d78", "night": p["wallsh"], "dawn": "#9a7e7c"}[mode]
+    for base, hx, w, h, k in hs:
+        v.fill(v.mask([[(hx, base), (hx + w, base), (hx + w, base - h), (hx, base - h)]]), wall)
+        v.fill(v.mask([[(hx + w * 0.62, base), (hx + w, base), (hx + w, base - h), (hx + w * 0.62, base - h)]]), wallsh)
         roof = p["roofs"][k % 4]
-        v.fill(v.mask([[(hx - 1.5, base - h), (hx + w + 1.5, base - h), (hx + w * 0.5, base - h - 4)]]), roof)
+        v.fill(v.mask([[(hx - 2.5, base - h + 0.5), (hx + w + 2.5, base - h + 0.5), (hx + w * 0.78, base - h - 5),
+                        (hx + w * 0.22, base - h - 5)]]), roof)
+        v.fill(v.mask([[(hx + w * 0.5, base - h + 0.5), (hx + w + 2.5, base - h + 0.5), (hx + w * 0.78, base - h - 5),
+                        (hx + w * 0.5, base - h - 5)]]), "#000000", alpha=0.18)
         lit.append((hx + w * 0.3, base - h * 0.5))
         if mode == "night" and k % 3 != 2:
             # c12: a lit window pane (a small warm rectangle, not a 1 px dot) on two houses in three
