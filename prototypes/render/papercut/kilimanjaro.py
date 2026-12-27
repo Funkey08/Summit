@@ -231,8 +231,8 @@ def build(p, night):
     qy = 636 + 4 * np.sin(qx / 41.0) + 2 * np.sin(qx / 11.0)
     sc.add(band(qx, qy, H + 20), p["plain_mid"], sh=4)
     acacia(sc, 960, 642, 70, p, seed=31)
-    for i, (zx, zf) in enumerate(((806, 1), (850, 1), (902, -1))):
-        zebra(sc, zx, 662 + i, 1.25, p, facing=zf)
+    for i, (zx, zf) in enumerate(((800, 1), (856, 1), (918, -1))):
+        zebra(sc, zx, 664 + i, 1.7, p, facing=zf)
     elephant(sc, 560, 668, 1.5, p, facing=1)
     elephant(sc, 640, 672, 0.9, p, facing=1, tusks=False)
     elephant(sc, 720, 670, 1.65, p, facing=-1)

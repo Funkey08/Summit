@@ -339,9 +339,9 @@ def build(p, night):
             gl.append([(x - w, yy), (x - w * 0.2, yy - th), (x + w, yy), (x + w * 0.2, yy + th)])
         sc.add(gl, p["sun"], alpha=190)
     # boats on the lake
-    boat(sc, 760, 646, 34, p)
-    boat(sc, 640, 690, 42, p)
-    boat(sc, 300, 630, 26, p, rower=False)
+    boat(sc, 770, 648, 46, p)
+    boat(sc, 640, 694, 58, p)
+    boat(sc, 300, 632, 32, p, rower=False)
     # torii standing in the shallows, with a stone lantern on the bank
     torii(sc, 470, 716, 92, p)
     # near left bank with the pagoda on its knoll (Chureito)

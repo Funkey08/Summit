@@ -328,8 +328,17 @@ def build(p, night):
         cairn.append(circle(250, yb - hh / 2, w / 2, n=20, ry=hh / 2))
         yb -= hh - 1
     sc.add(cairn, p["boulder"], sh=3)
-    cow(sc, 640, 744, 1.5, p, facing=1)
-    cow(sc, 720, 748, 1.3, p, facing=-1, spotted=False)
+    cow(sc, 610, 744, 2.3, p, facing=1)
+    cow(sc, 735, 748, 2.0, p, facing=-1, spotted=False)
+    # two hikers with poles and packs on the shore path
+    for hx_, col, s in ((800, "train", 1.0), (828, "flag", 0.94)):
+        hy0 = 746
+        k = 1.9 * s
+        sc.add([rect(hx_ - 2.6 * k, hy0 - 12 * k, hx_ - 0.6 * k, hy0), rect(hx_ + 0.6 * k, hy0 - 12 * k, hx_ + 2.6 * k, hy0),
+                circle(hx_, hy0 - 26.5 * k, 3.4 * k, n=16), rect(hx_ + 6 * k, hy0 - 18 * k, hx_ + 6.8 * k, hy0)], p["cow"], sh=2)
+        sc.add(rect(hx_ - 8.5 * k, hy0 - 22 * k, hx_ - 4 * k, hy0 - 12 * k), p["timber"], sh=1.5)
+        sc.add([(hx_ - 5 * k, hy0 - 23 * k), (hx_ + 5 * k, hy0 - 23 * k), (hx_ + 5.5 * k, hy0 - 11 * k), (hx_ - 5.5 * k, hy0 - 11 * k)],
+               p["train"] if col == "train" else p["larch"], sh=2)
     for i, (x, h) in enumerate(((40, 70), (110, 56), (175, 62), (470, 48), (520, 58), (575, 44), (860, 52), (930, 64),
                                  (1000, 50), (1210, 66), (1265, 54))):
         cotton_tuft(sc, x, 760 if x < 300 else 752, h, p, seed=i)
