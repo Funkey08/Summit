@@ -342,9 +342,15 @@ class Scene:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
+    ap.add_argument('--export')
+    ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     stats = {}
+    if a.export:                                        # the app's layer folder (summit-pixel-layers/1)
+        from pixlib import export_scene
+        stats['export'] = dict(dir=a.export, differing_px=export_scene(
+            lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF, FRAME_MS, check=a.check))
     for tod in ('noon', 'night'):
         sc = Scene(tod)
         f0 = sc.frame(0)
