@@ -86,6 +86,12 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
 - Cycle 8 fixes: Denali's face as varied flutes with two broad shaded faces (`flutes`); Rainier's dome lower with
   fewer, broader cleavers at varied heights; Toubkal's couloirs at uneven gaps and leans, its rock shaded by `flutes`.
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
+- `robson.py` (cycle 12) – Mount Robson from the visitor centre: a skyline hand-traced from the viewpoint photo
+  (steep west ridge, blunt snow summit, long level shoulder, drop to the east); the banded face drawn twice (lit,
+  then shade clipped to four buttress faces) so the beds run on through the shade; each band's snow ledge thins with
+  depth below the skyline and tapers out by a smooth noise (no floating dashes); valley walls with a spruce treeline
+  climbing into grey rock; tawny meadow, fireweed drifts, the milky Robson River, the gabled visitor centre and a
+  split-rail fence, all sized by distance. Noon, moonlit night (lit visitor-centre windows), dusk wallpaper.
 Set `GA_OUT=<dir>` (with a `wallpaper/` subdir) to render drafts somewhere other than the night folder.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):

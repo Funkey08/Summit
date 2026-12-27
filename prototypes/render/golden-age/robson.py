@@ -234,18 +234,7 @@ def build(mode, W, H):
     hl = [(1170, 716), (1222, 742), (1262, 770), (1272, 800), (1252, 846), (1262, 900), (1322, 958), (1390, H + 10),
           (1420, H + 10), (1346, 956), (1290, 898), (1284, 846), (1300, 800), (1284, 766), (1240, 740), (1182, 716)]
     s.p(smooth_path(hl, close=True), c["river_hi"])
-    # willow and alder clumps along the river banks, sized by distance (2-3 m shrubs: (y - 700) * 1.6 px wide)
-    shrub = {"noon": "#6a6c36", "night": "#121638", "dusk": "#423c30"}[mode]
-    rs = random.Random(44)
-    for (bx, by) in [(1118, 712), (1186, 716), (1210, 738), (1328, 748), (1356, 776), (1222, 800), (1206, 842),
-                     (1358, 830), (1214, 900), (1416, 904)]:
-        r = (by - 700) * 0.16 * rs.uniform(0.8, 1.2) + 3
-        pts = []
-        for k in range(9):
-            a = math.pi * k / 8
-            rr = r * rs.uniform(0.8, 1.1)
-            pts.append((bx - math.cos(a) * rr * 1.5, by - math.sin(a) * rr * 0.8))
-        s.p(smooth_path(pts, close=True), shrub)
+    # (c12: willow clumps along the banks were tried and dropped: they read as loaves and overlapped the water)
     # fireweed drifts on the meadow, ~60-120 m out: 1.2 m plants about 18-30 px tall at that distance
     rfw = random.Random(31)
     for (dx0, dy0, n) in [(560, 744, 9), (760, 752, 12), (960, 740, 7), (1450, 748, 8)]:
