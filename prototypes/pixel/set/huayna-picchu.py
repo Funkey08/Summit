@@ -329,6 +329,7 @@ class Scene:
         widen_hairlines(land.T, cm.T, min_len=6, side=1)     # shared 1-row walls in the maze -> 2 rows
         self.cloud = layer()
         cloud_wisp(self.cloud, P, 42, 124, 64, 22, 51)                     # mist rising out of the gorge
+        cloud_wisp(self.cloud, P, 86, 141, 34, 12, 57, mask=lambda x, y: land[y, x] not in (gr[0], gr[1], gr[2], wl[1], wl[2]))
         cloud_wisp(self.cloud, P, 272, 122, 40, 16, 53, mask=lambda x, y: y > put_[x] - 3 or put_[x] >= 999)
         cloud_wisp(self.cloud, P, 226, 95, 12, 9, 55)                         # a scrap clinging to the east face
         # 8. foreground: the Guardhouse terraces: grassy steps with dry-stone walls curving up to the right,
