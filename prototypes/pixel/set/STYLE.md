@@ -184,3 +184,30 @@ Ask "could this pass for AI-generated copy-paste?" and fix until the answer is n
 4. Look at the stills at full size, compare the silhouette with the photos, fix, repeat; then fill the
    checklist in the peak note.
 Requests for pixlib or this sheet go to the style keeper (slot 1) via your handoff file; never edit them.
+
+## 14. Export to the app (summit-pixel-layers/1)
+The app plays a mountain from a layer folder `assets/pixel/<peak>/` (spec: `docs/pixel-layers.md` on branch
+night/2026-12-27/b-app-pixel). `pixlib.export` writes it by recording your own `frame()`; a script opts in with
+a few lines:
+```python
+from pixlib import mark, export_scene          # mark() is a no-op unless the exporter is recording
+    def frame(self, fi):
+        img = self.sky.copy();          mark('sky', img)      # stage boundaries, back to front,
+        ...stars / clouds...;           mark('clouds', img)   # same names in the same order every frame
+        stamp(img, self.hero);          mark('hero', img)
+        ...far shore, town...;          mark('far', img)
+        paint_lake(...)                 # marks the mirror itself (a `reflect` item: lut + row shifts)
+        ...waterline posts, ripples;    mark('water-detail', img)
+        ...foreground...;               mark('foreground', img)
+        return img
+# main(): --export DIR [--check]
+export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, DIR, NF, FRAME_MS, check=a.check)
+```
+A stage whose pixels are the same in every loop frame becomes a static layer; any other becomes a sprite sheet
+(distinct frames once, a track per frame). `--check` recomposes every loop frame from the written files and
+must print 0 differing pixels per set. Index 255 stays free (palettes hold <= 48). Each time of day is its own
+set (noon and night draw different things). Fuji: `python prototypes/pixel/set/fuji.py --out DIR --export
+assets/pixel/fuji-set --check` -> noon 0, night 0, dawn 0 differing pixels, 276 KB; the Swift player
+(`summit-scene-snap --layers assets/pixel/fuji-set`) gives the same noon and night stills, 0 px different.
+Builders: export to `assets/pixel/<peak>-set/` on your branch only when the lead asks; marks never change a
+still.

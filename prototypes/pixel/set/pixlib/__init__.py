@@ -32,3 +32,4 @@ from .check import check_frame, check_png, speckle
 from .extras import flag_string, cloud_bank, stone_field
 from .features import (prayer_flags, catenary_points, cloud_belt, paint_sea, hero_from_points, hero_flutes,
                        FLAG_COLOURS)
+from .export import mark, export_scene
