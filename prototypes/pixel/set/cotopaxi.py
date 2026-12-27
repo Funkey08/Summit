@@ -38,7 +38,7 @@ PAL = {
         water=['#c9dbec', '#a6c3df', '#7fa2c6', '#5f84aa', '#4b6a8a', '#3a5370'],
         wood=['#8a6a48', '#5a4532'], roof=['#6b4c36'],
         horse=['#8a5634', '#6a3f26', '#3a2418'],
-        shrub=['#4e5a36', '#3a4529'], flower=['#e88a2a'], lupin=['#7a6ac8'],
+        shrub=['#4e5a36', '#3a4529'], flower=['#e88a2a'], lupin=['#9285dc', '#6c5cba'],
         bird='#2b3446', star='#ffffff', star2='#ffffff', lamp='#5f6676', glint='#ffffff',
     ),
     'night': dict(
@@ -53,7 +53,7 @@ PAL = {
         water=['#5d6c96', '#465580', '#36446a', '#2a3656', '#1f2944', '#161e33'],
         wood=['#2a2a30', '#1c1c22'], roof=['#24222a'],
         horse=['#2a2228', '#1e181d', '#120e12'],
-        shrub=['#1d2220', '#151917'], flower=['#3a3030'], lupin=['#2c2a40'],
+        shrub=['#1d2220', '#151917'], flower=['#3a3030'], lupin=['#34324c', '#2c2a40'],
         bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', lamp='#ffcf6e', glint='#f1edd8',
     ),
 }
@@ -284,18 +284,25 @@ class Scene:
         for (cx, base, ht) in ((22, 171, 7), (33, 174, 5), (130, 163, 5), (139, 165, 4),
                                (262, 177, 7), (274, 182, 9), (287, 179, 6)):
             self.chuqui(fg, cx, base, ht, rr)
-        lu, sh0 = P('lupin'), sh[1]
+        lur, sh0 = P.ramp('lupin'), sh[1]
         for (cx, base) in ((186, 172), (194, 175), (202, 173), (210, 177), (198, 180), (219, 175),
                            (64, 186), (72, 190), (80, 188), (70, 196), (88, 193)):
             near = (base - 160) / 40.0
-            for j in range(2 + int(rr.random() * 3)):          # a little stand of spikes, varied height
+            n_ = 2 + int(rr.random() * 3)
+            for j in range(n_):                                 # tapering racemes (not sticks): 3 px low, 2 up
                 x = cx + j * 4 + int(rr.random() * 2) * 2
                 b = base + int(rr.random() * 3) - 1
                 hgt = int(4 + 4 * near + rr.random() * 3)
-                for y in range(b - hgt, b + 1):
-                    for dx in (0, 1):
+                for (dx, dy, c) in ((-1, 0, sh0), (0, 0, sh0), (1, 0, sh0), (2, 0, sh0), (3, 0, sh0),
+                                    (-1, -1, sh[0]), (0, -1, sh[0]), (2, -1, sh0), (3, -1, sh0)):
+                    if 0 <= x + dx < W and b + dy < H:          # a small palmate leaf tuft at the foot
+                        fg[b + dy, x + dx] = c
+                for y in range(b - hgt, b - 1):
+                    t = (b - 1 - y) / float(hgt)
+                    wd = 3 if t < 0.55 else 2
+                    for dx in range(wd):
                         if 0 <= x + dx < W and y < H:
-                            fg[y, x + dx] = lu if (y < b - 2 and not (y == b - hgt and dx == 1)) else sh0
+                            fg[y, x + dx] = lur[0] if dx == 0 else lur[1]
         # near ichu tussocks at the frame foot: a dark mound with fans of 2-px blades (varied sizes)
         for (cx, base, ht) in ((122, 189, 8), (133, 191, 10), (8, 205, 24), (90, 206, 14), (156, 207, 11), (236, 205, 17),
                                (312, 204, 26)):
