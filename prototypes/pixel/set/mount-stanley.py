@@ -150,8 +150,8 @@ def paint_massif(P, img):
                 c = ice[2]                                  # the ice cliff at the lower edge
             elif y > y1 - cliff - 2 and c == ice[0]:
                 c = ice[1]
-            if y0 + 2 < y < y1 - 3 and n2r(x / 9.0 + 80, y / 4.0 + 10) > 0.8:
-                c = rk[2] if n2r(x / 9.0 + 80, (y - 1) / 4.0 + 10) > 0.8 else rk[1]   # nunatak, lit top
+            if y0 + 2 < y < y1 - 3 and n2r(x / 9.0 + 80, y / 4.0 + 10) > 0.84:
+                c = rk[2] if n2r(x / 9.0 + 80, (y - 1) / 4.0 + 10) > 0.84 else rk[1]   # nunatak, lit top
             img[y, x] = c
         for j in range(1, 3 if nz(x / 3.0 + 300) > 0.5 else 2):
             if y1 + j < H:
