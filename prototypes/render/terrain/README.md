@@ -14,9 +14,14 @@ Posterizing (`terrain.py`):
   rock, forest (below the treeline), grass/turf (flat low ground), water (lake level);
 - light: 3 flat bands (shadow / mid / lit) from the normal and a sun or moon direction;
 - atmospheric depth: distance quantized into 4 haze steps, each a flat mix toward a haze colour;
-- sky: 3-4 flat bands of UNEQUAL height measured from the lowest open skyline up (narrow at the
-  horizon, the top band wide and flat for a title); night adds ~90 small stars and a moon placed by
-  composition (`moon_xy`), with a broken moon path on lake water;
+- sky (cycle 4): ONE smooth gradient per image (`sky_gradient`): the sky inks as stops from the lowest
+  open skyline to the frame top, joined by a monotone cubic (no kinks at the stops), with a soft moon glow
+  at night, and +-1 LSB triangular dither on sky and water so 8-bit steps never show (the earlier 3-4
+  flat bands read as unfinished stripes to blind reviewers). `sky_grad`/`sky_stops` set it per style;
+  night adds ~80 small stars and a moon placed by composition (`moon_xy`), with a broken moon path on water;
+- `moonlit(style)` (cycle 4): the shared designed-night palette (blue-teal sky, cool off-white moonlit
+  snow as the lightest value, near-black blue forest/rock, warm windows as the one accent) instead of
+  each peak's day tinted violet;
 - dawn/dusk light: only ground above a threshold is lit, and the threshold follows the ground
   (geographic noise + east-facing ribs stay lit lower), so the alpenglow edge is not a ruler line;
 - `flat_tone` gives calm materials (Fuji's forest skirt) one ink per haze step; `rock_above` keeps a
@@ -33,8 +38,13 @@ Posterizing (`terrain.py`):
   the view axis at the frame edge), so the moon-side faces are lit; `lights` draws small warm windows in
   irregular clusters (auto-placed on gentle low ground, or hand-placed `groups`; `after` draws them over
   the foreground), e.g. Fujikawaguchiko's shore, Riffelalp, Moshi's villages, Tengboche; Everest has a lit tent;
-- `ribs` (Everest noon/night): snow above the line, rock on steep walls and on convex ribs from DEM
-  curvature. At 30 m resolution the ribs still come out as rounded patches (open fault).
+- `ribs` (Everest): snow above the line, rock on steep walls (and optionally convex ribs from DEM
+  curvature). At 30 m resolution the curvature ribs come out as rounded patches, so cycle 4 turns them
+  off (rock only on walls > 57 deg + the summit pyramid above 7,950 m).
+
+Table Mountain (`table_mountain.py`): from Bloubergstrand across Table Bay; the sea is the lake rule with a
+probe in the bay and a weak mirror (`water_mix` ~0.9), a sand/wet-sand/foam beach as the foreground, and the
+city as a ribbon of warm windows on low ground 12-24 km out at night. Exaggeration 1.15x (stated).
 
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
@@ -45,7 +55,7 @@ nearest large neighbour (`despeckle`), and only then coloured and downsampled.
     cd prototypes/render/terrain
     nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python fuji.py
     nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python matterhorn.py
-    # same for kilimanjaro.py, everest.py, ama_dablam.py
+    # same for kilimanjaro.py, everest.py, ama_dablam.py, table_mountain.py
 
 `app` / `wall` arguments render only the 1280x820 noon+night pair or the
 2560x1600 dawn/dusk wallpaper. Output: `overnight-runs/summit/nights/2026-12-27/renders/f-terrain/`.
