@@ -546,6 +546,8 @@ public struct WaterModel: Sendable {
     public var lights: [GlitterBar] = []
     /// How far the mirrored mountain is mixed toward the water ink (`water.mirrorTint`; 0.36 by default).
     public var mirrorTint: Double = 0.36
+    /// Mirror the front clouds marked `mirror` (`water.mirrorClouds: false` drops them).
+    public var mirrorClouds: Bool = true
 }
 
 public struct GlitterBar: Sendable {

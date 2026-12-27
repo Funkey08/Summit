@@ -111,6 +111,8 @@
   ]
  },
  "water": {
+  "mirrorTo": 785,
+  "mirrorClouds": false,
   "reflect": true,
   "wind": 8
  },

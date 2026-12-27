@@ -198,6 +198,15 @@ harbour), the number of wind-line rows, the sun or moon glitter path. `"mirrorTi
 far the mirrored mountain is mixed toward the water ink: raise it (Rainier 0.62) when a white peak mirrored near
 the shore reads as a pale sandbar instead of water.
 
+Lake mirrors seen across a wide lake (opt-in; scenes without these keys render byte-identically):
+`"mirrorTo": 785` squeezes the mirror about the waterline so the mirrored summit lands at that frame y (1600x900
+frame), just above the near shore, so the whole peak shows upside down, snow cap pointing down. By default the
+mirror is fitted to the frame bottom, and behind a near bank only the mirrored lower slopes and cloud belt show,
+which viewers read as pale upright shapes along the shore. `"mirrorClouds": false` drops the mirrored front
+clouds (squeezed, they read as white lenses stuck on the water). Set `mirrorTo` about 15-20 px above the near
+shore under the summit's x; Fuji 785, Matterhorn 820, Huayna Potosí 790, Damavand 820, Villarrica 785
+(branch a-mirrors; a-unique-photos adds `mirrorTint` in the same function).
+
 ### `species`: named tables
 
 A table is a weighted list of `[asset prefix, leaf key, weight]` (`"tree/maple"` matches
