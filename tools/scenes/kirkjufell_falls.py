@@ -37,7 +37,6 @@ PROFILE = [[772, ridge_y(772)], [790, 291], [815, 316], [845, 360], [875, 401], 
 # hand-set steps in the foot of each stratum (rock breaks off in ledges, never a ruler line)
 CAP_STEPS = {640: 3, 680: 6, 700: 6, 740: -2, 800: 4, 820: 4, 860: -3, 900: 2}
 MID_STEPS = {600: -2, 660: 3, 700: 3, 760: -3, 840: 2, 880: 5, 920: 5}
-LOW_STEPS = {620: 2, 700: -2, 740: 1}
 
 
 def band(y_top, y_bot, x0, x1, bow=8.0, step=20, steps=None):
@@ -91,7 +90,6 @@ scene = {
         "bands": [
             {"points": band(250, 318, 600, 920, steps=CAP_STEPS), "material": "ash", "haze": 0.0},
             {"points": band(330, 349, 560, 960, steps=MID_STEPS), "material": "ash", "haze": 0.0},
-            {"points": band(362, 370, 560, 770, bow=10, steps=LOW_STEPS), "material": "ash", "haze": 0.02},
         ],
     },
     "water": {"reflect": False, "wind": 4, "glitter": True},
@@ -108,16 +106,12 @@ scene = {
         # the heath between the falls and the mountain's foot; it hides the sea except on the right, where the
         # lowland falls to the estuary and Grundarfjordur bay opens behind it
         {"type": "bank", "name": "lowland", "ink": GRASS, "mix": ["ground0", 0.12],
-         "points": [[-20, 666], [300, 667], [700, 668], [960, 670], [1080, 680], [1200, 697], [1360, 706], [1620, 711]]},
-        {"type": "meadows", "on": "lowland", "seasons": ["spring", "summer", "autumn"],
-         "patches": [[520, 22, 160, 6, "dry", 0.4], [980, 30, 130, 5, "dry", 0.3], [240, 50, 120, 6, "hay", 0.3]]},
+         "points": [[-20, 661], [300, 661], [700, 661.5], [940, 662], [1060, 676], [1200, 697], [1360, 706], [1620, 711]]},
         # the terrace the river crosses before the falls
         {"type": "bank", "name": "terrace", "ink": GRASS, "mix": ["ground1", 0.25],
          "points": [[-20, 744], [200, 741], [420, 746], [640, 752], [860, 754], [1080, 749], [1320, 742], [1620, 736]]},
-        {"type": "meadows", "on": "terrace", "seasons": ["spring", "summer", "autumn"],
-         "patches": [[1040, 12, 120, 6, "dry", 0.45], [1380, 9, 90, 4, "dry", 0.35]]},
-        {"type": "river", "on": "terrace", "points": [[-20, 12], [140, 16], [300, 24], [420, 31]],
-         "width": [10, 24], "reflect": True},
+        {"type": "river", "on": "terrace", "points": [[-20, 6], [150, 10], [290, 20], [370, 32], [420, 40]],
+         "width": [8, 34], "reflect": True},
         # the dark basalt step the river falls over, only round the falls
         # (depth -24: banks draw by their highest point, and the pool's far end rises above this lip)
         {"type": "bank", "name": "gorge", "ink": "rock2", "mix": ["leaf.moss.2", 0.3], "depth": -24,
