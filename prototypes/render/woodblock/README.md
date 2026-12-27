@@ -108,3 +108,7 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   `woodblock.moon_path()` cuts the moon's glitter as one tapering broken path (never a ladder of bars). A night
   is designed, not the day darkened: the flank facing the moon is printed a value lighter than the shade side,
   and a few warm windows or lamps glow where people live (Fuji village, Hornli hut, Kilimanjaro farms).
+- Moon paths (cycle 11): `woodblock.moon_column(..., fine=True)` prints the glitter as ONE continuous tapering
+  column of fine rows with stepped broken edges, a faint body, a narrow bright core and a few edge glints (Fuji,
+  Matterhorn, Table Mountain, Denali). The dash version still read as a ladder at app size; coarse rows with a
+  wide core read as stacked slabs at 2x.
