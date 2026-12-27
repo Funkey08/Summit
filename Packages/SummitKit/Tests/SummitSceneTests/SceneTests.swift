@@ -192,7 +192,10 @@ struct BuilderTests {
                 let s = b.build(mountain: m, progress: 0.4, hour: h, size: CGSize(width: 1200, height: 675))
                 #expect(s.ridges.count == m.layers.count, "\(e.id)")
                 #expect(s.viewport.width > 0 && s.viewport.maxX <= 1600.5 && s.viewport.maxY <= 900.5, "\(e.id)")
-                #expect(s.trail.points.count == m.trail.points.count)
+                // every data point stays; the scene may add the points where the path meets a ridge line
+                #expect(s.trail.points.count >= m.trail.points.count, "\(e.id)")
+                let ordered = zip(s.trail.points, s.trail.points.dropFirst()).allSatisfy { $0.t <= $1.t }
+                #expect(ordered, "\(e.id)")
                 for r in s.ridges { #expect(r.points.allSatisfy { $0.x.isFinite && $0.y.isFinite }, "\(e.id)") }
                 for i in s.instances { #expect(i.scale.isFinite && i.scale > 0, "\(e.id) \(i.asset)") }
             }
