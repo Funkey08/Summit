@@ -39,6 +39,10 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
   low cloud belt, violet foothills, spruce tundra with a rust near band, a green sedge edge and a lit tent; the pond
   mirrors only the massif and foothills, lifted so the reflection starts at the waterline (a plain mirror showed
   mostly tundra). Noon, night (moon right, moonlit snow, glint, lit tent), dawn wallpaper.
+- `rainier.py` (cycle 3) – Mount Rainier from Reflection Lakes: the broad dome from the data ridge (0.8x vertical)
+  with glacier tongues and rock ribs at the snow line, Gibraltar Rock and Little Tahoma as the dark masses, a thin
+  flank cloud, two walls of fir spires, the lake mirror, huckleberry thickets, lupine and one young fir. Noon, night
+  (moon right, Camp Muir's lights high on the snowfield), dawn wallpaper.
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
