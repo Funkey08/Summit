@@ -138,14 +138,16 @@ def paint_rock(P, img, night):
     x = 130
     cr = P.ramp('mango')
     while x < 250:
-        w = 2 + int(r.random() * 3)
-        if r.random() < 0.55:
+        w = 3 + int(r.random() * 4)
+        if r.random() < 0.5:
             t = int(TOP[x])
-            for k in range(w):
-                hh = 1 + (0 < k < w - 1) + (w > 3 and k == w // 2)
-                for j in range(hh):
-                    put(img, x + k, t - 1 - j, cr[0] if j == hh - 1 and k < w // 2 else cr[1])
-        x += w + 1 + int(r.random() * 6)
+            hmax = 2 + (w > 4)
+            for k in range(w):                   # pm9: rounded crowns (ref-5), not spiky triangles
+                t = int(max(TOP[x:x + w]))       # rooted on the lowest rock point under the crown
+                hh = max(1, int(round(hmax * math.sin(math.pi * (k + 0.5) / w) ** 0.4)))
+                for j in range(hh + max(0, int(TOP[x + k]) - t)):
+                    put(img, x + k, t - 1 - j, cr[0] if j >= hh - 1 and k < (w + 1) // 2 else cr[1])
+        x += w + 2 + int(r.random() * 8)
     return m
 
 
