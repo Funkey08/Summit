@@ -217,6 +217,17 @@ def massif(c):
                     c[yb + k, x] = I['sn1']
                 elif c[yb + k, x] == I['sn1']:
                     c[yb + k, x] = I['sn2']
+    # rock ribs in the glaciers (ref-1: the Grands Mulets rib in the Bossons, the Rochers Rouges under the summit):
+    # a few connected 3-4 px bands falling down-right, lit on the left, shaded on the right (no dots)
+    for (x0, y0, ln, slope) in ():      # (read as dark slashes on the dome; left off)
+        for i in range(ln):
+            y = y0 + i
+            xc = x0 + int(round(i * slope))
+            w = 3 + (1 if 3 < i < ln - 3 else 0)
+            for dx in range(w):
+                x = xc + dx
+                if 0 <= x < W and m[y, x] and y > top[x] + 2:
+                    c[y, x] = I['gr1' if dx == 0 else ('gr2' if dx < w - 1 else 'gr3')]
     # glacier tongues reaching down toward the valley (ref-1: Bossons is the long one under the dome)
     for (x0, ln, w0, drift) in ((214, 30, 8, 0.12), (242, 24, 6, 0.18)):
         y0 = int(sl[x0]) - 2
@@ -253,7 +264,7 @@ def valley_side(c):
                 continue
             # one calm band: a hazy top, the spruce slope, darker lower down (far light, near dark), crossed by a
             # few spur planes falling down-left from the massif foot (ref-1): lit flank one step lighter
-            nm = 'hz1' if d < 2 else ('fv0' if d < 8 else ('fv1' if d < 20 else 'fv2'))
+            nm = 'hz1' if d < 2 else ('fv0' if d < 8 else ('fv1' if d < 20 else ('fv2' if d < 32 else 'fv3')))
             for (sx, k, lw, sw) in ():   # (straight spur planes read as light beams; left off)
                 y0 = t[sx] - 6
                 if y < y0 + 3:
@@ -283,8 +294,21 @@ def bossons(c):
 
 
 def mist(c):
-    # a flat morning mist band in the valley (cloud masses, flat bottoms), in front of the valley side
-    for (x0, y0, w, h, s) in ((30, 140, 56, 7, 61), (150, 143, 44, 6, 63)):
+    # the valley mist (notes: morning mist in the valley): one long low bank lying on the valley floor, its base
+    # hidden behind the near slope, so it reads as fog in the valley and not as puffs on the forest
+    # flat-topped bank (fog is level, not lumpy cumulus): a gently undulating lit top row, a body, a shaded base,
+    # thinning and breaking at its ends
+    tl = line_of(NEAR, 71, 1.2, 4)
+    for (x0, x1, yb, th, s) in ((0, 170, 0, 9, 61),):
+        tn = vnoise(W, 7, s, 2.5) + vnoise(W, 19, s + 1, 2.0)
+        for x in range(max(0, x0), min(W, x1)):
+            e = min(x - x0, x1 - 1 - x)
+            t_ = th + tn[x] - (3 if e < 10 else (1 if e < 24 else 0))
+            for k in range(max(0, t_)):
+                y = tl[x] + 1 - k                         # its base lies behind the near slope's edge
+                c[y, x] = I['cl0' if k == t_ - 1 else 'cl1']
+    return
+    for (x0, y0, w, h, s) in ((-8, 150, 120, 10, 61), (96, 147, 80, 8, 63)):
         spr = cloud_sprite(PA, np.random.default_rng(s), w, h)
         blit(c, spr, x0, y0)
 
@@ -305,6 +329,8 @@ def near(c, night):
             nm = str(tones[cell[y, x]])
             if 1 <= d < gb[x]:
                 nm = 'gs1' if d > 2 else 'gs0'
+                if d >= gb[x] - 2 and d > 3:
+                    nm = 'gs2'                              # the grass band's lower, shaded edge (2 rows)
             if d == 0:
                 nm = 'gs0'
             c[y, x] = I[nm]
@@ -369,7 +395,7 @@ def frame(night):
     massif(c)
     valley_side(c)
     bossons(c)
-    if not night and False:     # (mist puffs floated mid-forest; left off in this pass)
+    if not night:
         mist(c)
     land = np.zeros((H, W), bool)
     land[60:] = True
