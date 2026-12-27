@@ -39,6 +39,8 @@ PAL = {
         lava=['#8a5a42', '#6a4636', '#4e3530', '#372727'],                      # malpaís: rust top .. dark
         floor=['#d9a874', '#c99462', '#b48055', '#9a6c49'],                     # lapilli
         retama=['#b4b48e', '#959a74', '#77805f', '#56604a', '#3f4638'],
+        olive=['#a2a066', '#80834f', '#62683f'],                                # greener, younger broom
+        dead=['#9c9068', '#776b4e'],                                            # brown-green, flowerless old broom
         dry=['#c6a676', '#a3845c'],
         block=['#b26c4c', '#8e523c', '#663a30', '#46282a'],
         spike=['#9a7458', '#6e5242'],
@@ -48,13 +50,15 @@ PAL = {
     ),
     'night': dict(
         sky=['#04060e', '#060a16', '#090e1e', '#0c1428', '#111a33', '#16213d'],
-        cone=['#1f2131', '#1a1c2a', '#161723', '#12131d', '#0e0f17'],
+        cone=['#25273a', '#1f2131', '#1a1b29', '#151621', '#0e0f17'],
         pumice=['#3a3a50', '#303045', '#28283a'],
         sulph=['#40405a'],
         lava=['#1c1a24', '#17161f', '#121119', '#0d0c13'],
-        floor=['#2c2833', '#26222d', '#211d28', '#1b1822'],
-        retama=['#2c3036', '#25282f', '#1f2228', '#191b21', '#131419'],
-        dry=['#3a3540', '#2e2a34'],
+        floor=['#36323f', '#302c38', '#2a2631', '#231f2a'],
+        retama=['#454b4c', '#383d3f', '#2c3033', '#212428', '#17191d'],
+        olive=['#40463c', '#343a31', '#292e27'],
+        dead=['#433f45', '#363339'],
+        dry=['#4a4450', '#3c3742'],
         block=['#2c2330', '#241d28', '#1c1720', '#141017'],
         spike=['#2a2430', '#1f1a24'],
         station=['#4a4c5e', '#323444'],
@@ -69,6 +73,8 @@ PAL = {
         lava=['#463a4a', '#3a303e', '#2e2733', '#221d28'],
         floor=['#8c7a86', '#7f6e7b', '#71626f', '#625562'],
         retama=['#6e7276', '#5e6268', '#4e535a', '#3f434b', '#30343c'],
+        olive=['#6a6c62', '#585a52', '#474a44'],
+        dead=['#7c7468', '#625a54'],
         dry=['#8a7a80', '#706470'],
         block=['#7a5a62', '#634952', '#4c3842', '#372a33'],
         spike=['#6a5862', '#504450'],
@@ -180,11 +186,11 @@ class Scene:
         px, py = xs + 10, ys - 92
         t = px * ux + py * uy
         s = px * (-uy) + py * ux                          # signed distance across the band
-        half = 22 - t * 0.05 + 12 * (n2(xs, ys) - 0.5)
+        half = 17 - t * 0.04 + 6 * (n2(xs, ys) - 0.5)
         inb = (np.abs(s) < half) & (t > -5) & (ys < 104)
         core = (np.abs(s - 3) < half * 0.5) & (t < 110) & (n3(xs * 0.6, ys * 0.6) > 0.42)
-        rift = (np.abs(s + 2 + 3 * (n2(xs + 90, ys) - 0.5)) < 1.6 + 3.0 * n3(xs * 0.5 + 50, ys * 0.5)) & \
-            (t > 30) & (t < 170) & (n3(xs * 0.4 + 200, ys * 0.4) > 0.38)   # broken dust lanes, not a road
+        rift = (np.abs(s + 2 + 3 * (n2(xs + 90, ys) - 0.5)) < 1.2 + 1.8 * n3(xs * 0.5 + 50, ys * 0.5)) & \
+            (t > 30) & (t < 170) & (n3(xs * 0.4 + 200, ys * 0.4) > 0.5)   # broken dust lanes, not a road
         a = np.where(inb, mw[0], img)
         a = np.where(inb & core, mw[1], a)
         a = np.where(inb & rift, P('sky', 2), a)
@@ -201,6 +207,7 @@ class Scene:
         n2 = vnoise2(5, 4)
         nl = vnoise(6)
         nlen = vnoise(16)
+        nst = vnoise2(17, 1)
         alp = P.ramp('alpen') if self.dawn else None
         rf = rng(13)
         self.flows = []
@@ -239,6 +246,16 @@ class Scene:
                     if lit and hw >= 1.2 and -hw - 2 <= x + 0.5 - xc < -hw and y > ys + 3:
                         k = 0                                        # the 2-px lit rib beside the gully (relief)
                         break
+                # fine radial gullies and ribs over both faces (ref-1: the whole cone is furrowed, not smooth);
+                # the angle noise widens down the slope, so streaks start 2 px wide and never form hairlines
+                if k == (1 if lit else 2) and y - TY > 20 and depth > 1:
+                    s = nst(th * 15, y * 0.07)
+                    if s < 0.2 + 0.1 * (y > 80):
+                        k += 1
+                    elif s > 0.8 and lit:
+                        k = 0
+                    elif s > 0.84:
+                        k = 1
                 # pale pumice skirts low on the left face (ref-3: tan slopes above Montaña Blanca)
                 pal = (th < -0.62 and n2(th * 30, y * 0.35) > 0.86 - (y - 50) * 0.009) or k == -1
                 c = pm[2] if pal else cn[k]
@@ -330,12 +347,22 @@ class Scene:
             t += 4 * max(0, 1 - abs(x - 128) / 14) ** 1.2
             top[x] = t
             # flow fronts as rounded lobes onto the floor (thickness varies 8-30 px, never one ruled stripe)
-            b = 112.0 + 3 * (n1(x * 0.09 + 3) - 0.5) + 2 * (n1b(x * 0.31 + 5) - 0.5)
-            for (cx, wl, dp) in ((22, 40, 11), (95, 46, 13), (168, 30, 5), (222, 36, 8), (300, 34, 6)):
+            b = 109.0 + 3 * (n1(x * 0.09 + 3) - 0.5) + 2 * (n1b(x * 0.31 + 5) - 0.5)
+            # flow tongues of different reach (ref-1: the malpais pushes long lobes into the floor in places,
+            # elsewhere the floor runs up to the cone's foot in bays)
+            for (cx, wl, dp) in ((22, 40, 12), (95, 46, 15), (166, 26, 14), (204, 14, 6), (290, 26, 12)):
                 if abs(x - cx) < wl:
-                    b = max(b, 110 + dp * math.cos((x - cx) / wl * math.pi / 2) ** 1.2
-                            + 2 * (n1b(x * 0.4 + cx) - 0.5))
-            bot[x] = math.floor(b / 1.0)
+                    uu = (x - cx) / wl
+                    b = max(b, 109 + dp * (1 - uu * uu) ** 0.35       # blunt rounded flow fronts, not fangs
+                            + 2.5 * (n1b(x * 0.35 + cx) - 0.5))
+            # bays: the band dips under the caldera floor (a few low blocks only)
+            for (cx, wl) in ((236, 18),):
+                if abs(x - cx) < wl:
+                    f = math.cos((x - cx) / wl * math.pi / 2) ** 0.8
+                    t = t + (111 - t) * f
+                    b = b + (111.5 - b) * f
+            top[x] = t
+            bot[x] = math.floor(max(b, t) / 1.0)
         self.mal_top, self.mal_bot = top, bot
         for x in range(W):
             yi = int(round(top[x]))
@@ -402,13 +429,16 @@ class Scene:
                 continue
             u = r.random()
             if u < 0.68:
-                items.append(('retama', x, y, 0.9 + r.random() * 0.9))
+                items.append(('retama', x, y, 0.6 + 1.5 * r.random() ** 1.6))
             elif u < 0.8:
                 items.append(('dry', x, y, 0.5 + r.random() * 0.4))
             else:
                 items.append(('block', x, y, 0.6 + r.random() * 1.4))
         # one tall dry tajinaste spike near the viewer (dead since June); far ones read as posts at this size
         items += [('spike', 96, 201, 2.8)]
+        # detached lava outcrops just in front of the malpais (fixed spots, sizes in metres)
+        for (ox, oy, om) in ((58, 124, 5.0), (140, 121, 4.0), (262, 123, 5.5), (310, 129, 4.5)):
+            items.append(('lava', ox, max(oy, self.mal_bot[min(W - 1, ox)] + 4), om))
         # foreground framing: a big retama cut by the right edge and a scoria outcrop low left (ref-1/ref-3)
         items += [('retama', 300, 212, 1.8), ('retama', 252, 207, 1.2), ('block', 18, 210, 1.5),
                   ('block', 44, 205, 0.9)]
@@ -419,20 +449,24 @@ class Scene:
             if kind == 'retama':
                 flat = 1.0 + 0.8 * r.random() ** 2                  # some domes spread wide and low
                 hh, ww = max(1.5, m * s / flat ** 0.5), max(2.2, m * 1.5 * s * flat)
-                tn = int(r.random() < 0.3)
+                q = r.random()
+                tn = 0 if q < 0.5 else 1 if q < 0.72 else 2 if q < 0.92 else 3
                 if ww > 9 and r.random() < 0.45:                      # an older bush grown as two mounds
                     side = 1 if r.random() < 0.5 else -1
                     self.retama(img, int(round(xi + side * ww * 0.32)), yi - 1, hh * 0.72, ww * 0.7, r, 'retama',
-                                tone=1 - tn)
+                                tone=(tn + 1) % 3)
                     ww *= 0.8
                 self.retama(img, xi, yi, hh, ww, r, 'retama', tone=tn)
             elif kind == 'dry':
                 self.retama(img, xi, yi, max(1.5, m * s), max(2.0, m * 1.2 * s), r, 'dry')
             elif kind == 'block':
                 self.block(img, xi, yi, max(2, m * 0.7 * s), max(3, m * 1.3 * s), r)
+            elif kind == 'lava':
+                # a detached malpais outcrop on the floor (ref-1 centre: dark clinker heaps out in the gravel)
+                self.lava_heap(img, xi, yi, max(4, m * 1.0 * s), max(9, m * 2.2 * s), r)
             else:
                 self.spike(img, xi, yi, m * s, r)
-        fg = np.isin(img, P.ramp('retama') + P.ramp('block') + P.ramp('dry'))
+        fg = np.isin(img, P.ramp('retama') + P.ramp('olive') + P.ramp('dead') + P.ramp('block') + P.ramp('dry'))
         despeckle(img, mask=fg & (np.arange(H)[:, None] > 120), passes=1)
 
     def retama(self, img, x, base, h, w, r, ramp, tone=0):
@@ -440,11 +474,26 @@ class Scene:
         twig tufts, a dark foot (its shadow on the gravel to the right). tone=1: an older, darker bush."""
         P = self.P
         rp = P.ramp(ramp)
-        if tone and ramp == 'retama':
-            rp = rp[1:] + rp[-1:]
+        if ramp == 'retama':
+            # colour by plant (ref-1: silver-sage domes, some greener olive, a few grey dead ones)
+            if tone == 1:
+                rp = rp[1:] + rp[-1:]
+            elif tone == 2:
+                ol = P.ramp('olive')
+                rp = [ol[0], ol[1], ol[2], rp[3], rp[4]]
+            elif tone == 3:
+                dd = P.ramp('dead')
+                rp = [dd[0], dd[1], dd[1], rp[3], rp[4]]
+        elif ramp == 'dry':
+            rp = [rp[0], rp[0], rp[1], rp[1], rp[1]]             # codeso / dry pajonera tussock, two tones
         hw = w / 2
         lumps = vnoise(int(r.random() * 1000) + 300)
-        tex = vnoise2(int(r.random() * 1000) + 900, max(2, h / 4))
+        tex = vnoise2(int(r.random() * 1000) + 900, max(1.6, h / 3.5))
+        # shape per plant: a tall round dome, a wide low cushion, or a lopsided two-lobed bush
+        shape = r.random()
+        pw = 0.7 if shape < 0.4 else 0.35 if shape < 0.75 else 0.5
+        lean = (r.random() - 0.5) * 0.6 if shape >= 0.75 else 0.0
+        tuft = max(1.2, min(3.0, hw * 0.35))                  # twig tufts on the outline, 2-3 px wide
         cols = range(int(math.floor(x - hw)), int(math.ceil(x + hw)) + 1)
         for xx in cols:
             if not (0 <= xx < W):
@@ -452,26 +501,24 @@ class Scene:
             u = (xx + 0.5 - x) / hw
             if abs(u) > 1:
                 continue
-            hh = h * (1 - u * u) ** 0.45 * (0.88 + 0.24 * lumps(xx * 4.0 / max(2, hw)))
+            ul = u - lean * (1 - u * u)
+            hh = h * max(0.0, 1 - ul * ul) ** pw
+            if h > 3:
+                hh *= 0.82 + 0.3 * lumps(xx / tuft)               # tufted top, never one smooth facet
             top = base - hh
             for y in range(int(math.ceil(top)), base + 1):
                 if not (0 <= y < H):
                     continue
                 v = (y - top) / max(1, hh)                       # 0 at the top .. 1 at the foot
                 t = tex(xx, y)
-                if ramp == 'dry':
+                if False:
                     c = rp[0] if (u < 0.1 and v < 0.55) else rp[1]
                 else:
-                    if v > 0.82 or (u > 0.35 and v > 0.4):
+                    # light from the upper left, broken up by tuft texture (clumps, not facets)
+                    s = 0.55 * v + 0.45 * u + 0.9 * (t - 0.5)
+                    c = rp[0] if s < -0.15 else rp[1] if s < 0.25 else rp[2] if s < 0.6 else rp[3]
+                    if v > 0.85 and h > 3:
                         c = rp[3]
-                    elif u < -0.05 and v < 0.45:
-                        c = rp[0] if t > 0.4 else rp[1]
-                    elif u > 0.45:
-                        c = rp[2] if t > 0.35 else rp[3]
-                    else:
-                        c = rp[1] if t > 0.45 else rp[2]
-                    if h > 12 and t < 0.16 and 0.25 < v < 0.75 and u > -0.3:
-                        c = rp[3]                                # a shaded gap between twig tufts
                 img[y, xx] = c
         # contact shadow to the right of the foot
         sh = P.ramp('block')[3] if not self.night else P.ramp('retama')[4]
@@ -481,10 +528,37 @@ class Scene:
                 if h > 9 and base + 1 < H and xx < x + hw * 0.8:
                     img[base + 1, xx] = sh                       # a 2-row shadow under the big domes
 
-    def block(self, img, x, base, h, w, r):
+    def lava_heap(self, img, x, base, h, w, r):
+        """A clinker heap: a low lumpy mound filled like the malpais (rust lit lumps, dark hollows)."""
+        lv = self.P.ramp('lava')
+        lumps = vnoise(int(r.random() * 1000) + 1300)
+        n2 = vnoise2(53, 3)
+        hw = w / 2
+        for xx in range(int(math.floor(x - hw)), int(math.ceil(x + hw)) + 1):
+            if not (0 <= xx < W):
+                continue
+            u = (xx + 0.5 - x) / hw
+            if abs(u) > 1:
+                continue
+            hh = h * (1 - u * u) ** 0.5 * (0.7 + 0.5 * lumps(xx / 2.5))
+            top = int(math.ceil(base - hh))
+            for y in range(top, base + 1):
+                if not (0 <= y < H):
+                    continue
+                v = n2(xx * 1.3, y * 1.5)
+                c = lv[1]
+                if v > 0.6 or y - top < 1:
+                    c = lv[0] if u < 0.4 else lv[1]
+                elif v < 0.38:
+                    c = lv[2] if u < 0.2 else lv[3]
+                if y >= base - 1:
+                    c = lv[3]
+                img[y, xx] = c
+
+    def block(self, img, x, base, h, w, r, ramp='block'):
         """A rust scoria block: angular outline from 3-4 random knots, a lit top/left facet, shade right."""
         P = self.P
-        bl = P.ramp('block')
+        bl = P.ramp(ramp)
         n = 3 + int(r.random() * 2)
         knots = sorted([0.0, 1.0] + [r.random() for _ in range(n - 2)])
         hts = [0.35 + 0.3 * r.random()] + [0.7 + 0.3 * r.random() for _ in range(n - 2)] + [0.3 + 0.3 * r.random()]
