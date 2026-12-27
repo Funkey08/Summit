@@ -461,17 +461,20 @@ class Scene:
                 f[sy - 3, sx + bx + 1] = P('win')
                 f[sy - 2, sx + (ln - 2 if kind == 'tanker' else 1)] = P('win')
                 f[sy - 4, sx + bx + 1] = P('win')
-        # the tug: red hull, white wheelhouse forward, a black funnel
+        # the tug, heading left (bow at the left): red hull, white wheelhouse forward, a black funnel aft, its wake
         tx, ty = 268, 150
         for dx in range(7):
             f[ty, tx + dx] = hull[0] if dx not in (0,) else hull[1]
             f[ty - 1, tx + dx] = hull[1] if dx in (0, 6) else hull[0]
-        for dx in (4, 5):
+        for dx in (1, 2):
             f[ty - 2, tx + dx] = ship
             f[ty - 3, tx + dx] = ship
-        f[ty - 2, tx + 2] = hull[1]
+        f[ty - 2, tx + 4] = hull[1]
+        if not night:
+            for dx, k in ((7, 0), (8, 1), (9, 1), (11, 2)):          # a short wake behind the stern
+                f[ty, tx + dx] = P('foam', k)
         if night:
-            f[ty - 3, tx + 4] = P('win')
+            f[ty - 3, tx + 1] = P('win')
         # a yacht (10 m mast at ~3 km: ~3 px)
         yx, yy = 170, 147
         for k, (a, b) in enumerate(((1, 1), (1, 2), (0, 2), (0, 3))):
