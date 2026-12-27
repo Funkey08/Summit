@@ -273,6 +273,17 @@ def build(mode, W, H):
         s.p(smooth_path([(x - r, yb), (x - r * 0.8, yb - r * 1.1), (x, yb - r * 1.6), (x + r * 0.8, yb - r * 1.2),
                          (x + r, yb)]), c["tree2"])
 
+    # ---- night: warm windows across the town and a few lights scattered over the farm hills, drawn before the near
+    # lawn and trees so no light sits on a nearer crown
+    if c["lamp"]:
+        for (lx_, ly_) in lamps:
+            if tw.random() < 0.7:
+                s.rect(lx_, ly_, 2.6, 2.2, c["lamp"])
+        for k in range(40):
+            x = tw.uniform(80, 1560)
+            y = tw.uniform(700, 836)
+            s.circle(x, y, tw.choice([1.1, 1.4, 1.8]), c["lamp"], f'fill-opacity="{tw.uniform(0.6, 1):.2f}"')
+
     # ---- the near lawn and the hotel hill's edge, with an Araucaria (ref-4) and a Caribbean pine as frame
     ld = smooth_path([(-10, 860), (300, 846), (700, 860), (1100, 872), (1400, 862), (1620, 850)], close=False) + \
         f" L1620,{H + 10} L-10,{H + 10} Z"
@@ -325,16 +336,6 @@ def build(mode, W, H):
             pts.append((cxp + math.cos(a) * rr_ * 1.25, cyp + math.sin(a) * rr_ * 0.6))
         s.p(smooth_path(pts), c["tree2"])
         s.p(smooth_path([(x_, y_ + r * 0.25) for x_, y_ in pts[1:6]] + [(cxp, cyp + r * 0.2)]), c["tree"])
-
-    # ---- night: warm windows across the town and a few lights scattered over the farm hills
-    if c["lamp"]:
-        for (lx_, ly_) in lamps:
-            if tw.random() < 0.7:
-                s.rect(lx_, ly_, 2.6, 2.2, c["lamp"])
-        for k in range(40):
-            x = tw.uniform(80, 1560)
-            y = tw.uniform(696, 840)
-            s.circle(x, y, tw.choice([1.1, 1.4, 1.8]), c["lamp"], f'fill-opacity="{tw.uniform(0.6, 1):.2f}"')
     return s.text()
 
 
