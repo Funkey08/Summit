@@ -359,7 +359,7 @@ def draw(v, mode):
     mfh = v.mask([fh + [(1640, FOOT + 30), (-40, FOOT + 30)]])
     v.bokashi(mfh, p["lpp2"], 470, p["fan"], FOOT + 10, gamma=0.9)
     buttresses(v, -40, 1640, lambda x: float(np.interp(x, [q[0] for q in fh], [q[1] for q in fh])),
-               lambda x: FOOT + 10, p["rocksh"], 49, 0.22, nmin=10, nmax=26)
+               lambda x: FOOT + 10, p["rocksh"], 49, 0.22, nmin=10, nmax=26, gap=(34, 110))  # c13: fewer (varied depths read as hanging triangles here)
     pr = np.random.default_rng(53)  # scattered pinyon on the lower walls: dark speckles (notes.md)
     pin = [(x, float(np.interp(x, [q[0] for q in fh], [q[1] for q in fh])) + pr.uniform(6, 60))
            for x in pr.uniform(-40, 1640, 260)]
