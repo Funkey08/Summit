@@ -106,6 +106,12 @@ RECOMP_P = {"day": {},
             "dusk": dict(mid_flat=True, far_flat=True),
             # night (c8): the moonlit north-west face is the one pale plane; walls and the High Sierra one ink each
             "night": dict(k_mid=0.12, k_dome=0.04, mid_flat=True, far_flat=True, dome_two=2)}
+# cycle 9: the dome's planes with straight edges (offsets from the summit in app px; see recompose `geom`);
+# tones = (face, crown, shoulder) as indices into the rock inks (0 shade, 1 mid, 2 lit)
+GEOM = dict(face_l=((-154, 149), (-104, 484)), face_r=((66, 2), (91, 484)), crown=((111, 129), (356, 324)))
+RECOMP_P["day"] = dict(RECOMP_P["day"], geom=dict(GEOM, tones=(0, 2, 1)))
+RECOMP_P["night"] = dict(RECOMP_P["night"], geom=dict(GEOM, tones=(2, 1, 1)))
+RECOMP_P["dusk"] = dict(RECOMP_P["dusk"], geom=dict(GEOM, tones=(2, 1, 1)))
 
 
 def _mix(a, b, t):
@@ -166,6 +172,35 @@ def recompose(style, P=None):
             dt = np.where(dt == 2, 2, P["dome_two"] - 1)
         for v in range(3):
             arr[dome & (dt == v)] = _mix(rock[v], hz, P["dome_haze"])
+        g = P.get("geom")
+        if g:
+            # cycle 9 (lead review c8: "the face shade is a curving S-shaped blob that reads like a ghost"): the
+            # dome as three planes with straight edges anchored on the summit (app-px offsets x W/1280): the sheer
+            # north-west face (a near-vertical strip from the crest break down to the forest), the rounded crown
+            # (above a diagonal), the lower shoulder. Tone per plane is per time of day (noon: face in shade).
+            u = W / 1280.0
+            sx, sy = sc.summit_x * W, sc.summit_y * H
+            yy = np.arange(H, dtype=np.float32)[:, None]
+            xx = np.arange(W, dtype=np.float32)[None, :]
+
+            def line(p, q):                                # x on the line through two summit offsets, per row
+                (x0, y0), (x1, y1) = p, q
+                return sx + u * x0 + (yy - (sy + u * y0)) * (x1 - x0) / (y1 - y0)
+
+            right = line(*g["face_r"])
+            left = line(*g["face_l"])
+            (ax0, ay0), (ax1, ay1) = g["crown"]
+            crown_y = sy + u * ay0 + (xx - (sx + u * ax0)) * (ay1 - ay0) / (ax1 - ax0)
+            near_dome = terr & ~far & (yy > sy - 4 * u)
+            face = near_dome & (xx > left) & (xx < right)
+            back = dome & ~face & (xx >= right)
+            crown = back & (yy < crown_y) & (xx < sx + u * 380)
+            t_face, t_crown, t_low = g["tones"]
+            arr[face] = _mix(rock[t_face], hz, P["dome_haze"])
+            arr[crown] = _mix(rock[t_crown], hz, P["dome_haze"])
+            arr[back & ~crown] = _mix(rock[t_low], hz, P["dome_haze"])
+            # whatever dome is left of the face strip joins the canyon walls' shade ink
+            arr[dome & ~face & (xx <= left)] = inks["mid"][0]
         # conifer tips along the crown edge (seeded, varied width and height)
         rng = np.random.default_rng(P["seed"])
         crown = np.zeros(W, np.float32)
