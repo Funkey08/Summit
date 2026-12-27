@@ -253,6 +253,7 @@ def paint_farm(P, img, night, lights):
     road = (np.abs(YC - ry) < 0.75) & m
     c = np.where(road, P('road'), c)
     img[m] = c[m]
+    despeckle(img, mask=m, passes=2)               # plot corners only: lamps, trees and houses come after
     if night:                                      # street lamps along the road, irregular spacing
         rl = rng(78)
         x = 4.0
