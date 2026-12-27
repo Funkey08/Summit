@@ -376,7 +376,7 @@ enum MountainShapes {
     /// `fields`: `[x0, x1]` ranges outside which there is no snow. Lobes are kept broad (cosine bumps,
     /// depth at most the half width, half width at least 30) so a lobe never reads as a fang or a drip.
     static func snowLobed(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
-                          wander: Double, lobes: [[Double]], islands: [[Double]], fields: [[Double]], patches: [[Double]] = []) -> (shapes: [[CGPoint]], holes: [[CGPoint]]) {
+                          wander: Double, lobes: [[Double]], islands: [[Double]], fields: [[Double]], patches: [[Double]] = [], cap: Bool = true) -> (shapes: [[CGPoint]], holes: [[CGPoint]]) {
         guard fraction > 0 else { return ([], []) }
         var r = SceneRNG(seed)
         let line = summitY + fraction * (base - summitY)
@@ -403,6 +403,10 @@ enum MountainShapes {
                     e = ridge[j] + (e - ridge[j]) * s
                 }
                 if !inside { e = -1000 }
+            }
+            if !cap {
+                // `cap: false`: no cap at all, only the stand-alone patches (a bare rock summit with snow streaks)
+                e = -1000
             }
             edge.append(e)
         }
