@@ -29,6 +29,12 @@ facets, a strong diagonal foreground frame, and room for a title. No text is dra
 
 `poster.cumulus()` (cycle 2) is the shared cloud: lobes of varied size, a shaded mass with a lit mass offset toward
 the light clipped onto it, so undersides are shaped; `aspect` widens the lobes, `flat` squashes the base.
+`poster.cloud_mass()` (cycle 3) samples the lobes' upper envelope, rounds the cusps and tapers the ends, so the
+cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt, Everest's cloud sea, Ama Dablam).
+- `half_dome.py` (cycle 3) – Half Dome from Glacier Point, outline drawn from ref-1 (the data ridge leans the
+  face): the narrow dark north-west face with water streaks, the pale crown with exfoliation arcs ending on a wooded
+  ledge, Clouds Rest behind, conifer groves and a dark forest band below, the overlook railing, manzanita and one
+  Jeffrey pine. Noon, night (moonlit face, headlamps on the cables route), dusk wallpaper (alpenglow on the face).
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
