@@ -285,10 +285,13 @@ extension BuildContext {
     @discardableResult
     func put(_ choices: [AssetChoice], x: Double, y: Double, perMetre: Double, surface si: Int, stage: Stage,
              haze: Double = 0, rotation: Double = 0, tints: [String: String] = [:], reflect: Bool = false,
-             r: inout SceneRNG) -> PlacedInstance? {
+             sizes: [String: Double] = [:], r: inout SceneRNG) -> PlacedInstance? {
         // beyond the frame's sides there is no ground (and nothing to see)
         guard x > Surface.x0 + 2, x < 1640 - 2, let pick = mapping.pick(choices, &r) else { return nil }
-        return place(pick.name, x: x, y: y, perMetre: perMetre, stage: stage, tint: pick.tint, tints: tints, haze: haze,
+        // per-species size multiplier (longest matching asset prefix), for mixed tables on the house rule
+        let key = sizes.keys.sorted { $0.count > $1.count || ($0.count == $1.count && $0 < $1) }.first { pick.name.hasPrefix($0) }
+        let k = key.flatMap { sizes[$0] } ?? 1
+        return place(pick.name, x: x, y: y, perMetre: perMetre * k, stage: stage, tint: pick.tint, tints: tints, haze: haze,
                      rotation: rotation, support: .ground(si), reflect: reflect, r: &r)
     }
 
@@ -377,12 +380,13 @@ extension BuildContext {
         let n = Int(e.num("crowns") ?? 30)
         let (s0, s1) = e.pair("scale") ?? (0.85, 1.35)
         let crownHaze = e.num("crownHaze") ?? 0.42
+        let sizes = (e["sizes"]?.object ?? [:]).compactMapValues(\.number)
         guard !table.isEmpty else { if n > 0 { skipped.insert("farBand.species") }; return }
         for _ in 0..<max(0, n) {
             let cx = x0 + r.next() * (x1 - x0)
             let gy = along == "water" ? baseAt(cx) + 1 : Geo.yAt(line, cx) + r.next() * (e.num("sink") ?? 6)
             put(table, x: cx, y: gy, perMetre: s0 + r.next() * (s1 - s0), surface: si, stage: stage, haze: crownHaze,
-                reflect: along == "water" && e.bool("reflect") != false, r: &r)
+                reflect: along == "water" && e.bool("reflect") != false, sizes: sizes, r: &r)
         }
     }
 

@@ -247,7 +247,9 @@ never thousands of trees. `along: "water"` (a lake's far shore; mirrored), `"nea
 foot of the mountain, on the nearest ridge line; `depth` makes it a strip) or a fixed `y`.
 `leaf` (seasonal object allowed) and `tone` (0 base, 1 lit, 2 shade) pick the colour, `haze`
 fades it; `crowns` (about 20-35), `species`, `scale: [min, max]` frame units per metre,
-`crownHaze`. `height`, `amp`, `jitter`, `step` shape the lumps.
+`crownHaze`. `height`, `amp`, `jitter`, `step` shape the lumps. `sizes` (opt-in, default none)
+multiplies the scale per species by asset prefix, `{"tree/cryptomeria": 0.75}`, so a mixed table
+keeps one house-equivalent (tall trees at about (7 / metres)^0.25 of the broadleaves).
 
 ### Plants and trees
 
