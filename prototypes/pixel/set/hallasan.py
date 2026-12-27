@@ -172,6 +172,23 @@ class Scene:
                             x + 0.5 >= cx - 0.9 * math.sqrt(max(0.0, rr * rr - (y + 0.5 - cy) ** 2)):
                         self.sky[y, x] = P('sun')
         self.skyset = set(P.ramp('sky'))
+        # c8: a few small high cumulus in the open sky (fair-weather October), left of and above the summit,
+        # the upper-right corner kept calm for the title; bellied undersides like the flank belt (no ruled base)
+        cr2 = rng(611)
+        cd2 = P.ramp('cloud')
+        for (cxx, cyy, cw, chh) in ((84, 33, 40, 11), (126, 20, 20, 7), (218, 27, 26, 8)):
+            spr = cloud_sprite(P, cr2, cw, chh)
+            for x in range(cw):
+                u = (x + 0.5) / cw * 2 - 1
+                lift = int(round(1.8 * abs(u) ** 2 + 0.7 * math.sin(x * 0.8 + cxx)))
+                col = np.nonzero(spr[:, x] >= 0)[0]
+                if not len(col):
+                    continue
+                bot = col[-1] - max(0, lift)
+                spr[bot + 1:, x] = -1
+                if bot >= col[0] + 2:
+                    spr[bot, x] = cd2[2]
+            blit(self.sky, spr, cxx, cyy)
         self.land = layer()
         mask = np.zeros((H, W), dtype=np.uint8)
         for i in range(M.peak_layer):
