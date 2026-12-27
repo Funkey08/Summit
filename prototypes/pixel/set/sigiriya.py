@@ -236,7 +236,7 @@ class Scene:
         skm = np.zeros((H, W), bool)
         for x in range(W):
             skm[int(max(0, sk(x))):150, x] = True
-        blob_canopy(P, land, 'canopy', 36, 90, 312, sk, 150, size=(4, 8), density=1.2, mask=skm)
+        blob_canopy(P, land, 'canopy', 36, 90, 312, sk, 150, size=(3, 13), density=1.0, mask=skm)   # pm10: crowns of very different size
         # pm9: the skirt is mixed forest, not one carpet: darker mango/ironwood stands in the hollows and a few
         # lighter emergent crowns (ref-2, ref-5)
         blob_canopy(P, land, 'mango', 34, 100, 300, lambda x: sk(x) + 10, 150, size=(4, 7), density=0.35, mask=skm)
