@@ -418,6 +418,44 @@ def far_ranges(c, night):
                 c[y, x] = I[n]
 
 
+def north_face(c, north):
+    """The shaded north face: mid blue-grey rock (mrN0) with darker ribs and buttresses (mrN1), snow on the
+    ledges and in fields (snN1, brighter cores snN0). The ledges dip gently down-right across the face and
+    the ribs run down the fall line, so the snow breaks into long slanted shelves, never level stripes.
+    Small islands are merged away (no speckle), 1-row snow is thickened or dropped (no hairlines)."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    depth = np.clip((yy - 40) / 80.0, 0, 1)
+    # ledge-aligned noise: long along a down-right dip, short across it
+    a = vnoise2(W + 80, H + 120, 16, 3, 301)
+    b = vnoise2(W + 80, H + 120, 28, 7, 302)
+    u = np.clip(yy - (xx - 200) * 3 // 10 + 60, 0, H + 119)
+    v = 0.6 * a[u, xx] + 0.4 * b[u, xx]
+    # fall-line ribs: narrow, slanted down-right, break the shelves into pieces
+    rb = vnoise2(W + 200, H, 4, 16, 303)
+    rib = rb[yy, np.clip(xx - (yy * 6) // 10 + 120, 0, W + 199)]
+    snow = north & (v > 0.64 - 0.10 * depth) & (rib < 0.62)
+    core = snow & (v > 0.80 - 0.08 * depth)
+    dark = north & ~snow & (rib > 0.58)
+    # morphology on the masks: drop islands < 10 px, fill rock holes < 8 px inside snow
+    for m, lim in ((snow, 10), (core, 6), (dark, 8)):
+        for ys, xs in components(m):
+            if len(ys) < lim:
+                m[ys, xs] = False
+    for ys, xs in components(north & ~snow):
+        if len(ys) < 8:
+            snow[ys, xs] = True
+    base = np.where(dark, I['mrN1'], I['mrN0'])
+    out = np.where(core, I['snN0'], np.where(snow, I['snN1'], base))
+    # no 1-row snow: a snow row with rock above and below takes the rock
+    for _ in range(2):
+        s = np.isin(out, [I['snN0'], I['snN1']])
+        thin = s.copy()
+        thin[1:-1] &= ~s[:-2] & ~s[2:]
+        thin[0] = thin[-1] = False
+        out = np.where(thin & north, base, out)
+    c[north] = out[north]
+
+
 def matterhorn(c, night):
     r = np.random.default_rng(7)
     M = np.zeros((H, W), bool)
@@ -526,22 +564,9 @@ def matterhorn(c, night):
             c[y, x] = I['snL0']
             if x <= 197 and M[y + 1, x]:
                 c[y + 1, x] = I['snL0'] if east[y + 1, x] else I['snN0']
-    # north face: snow in shade with rock ribs running down the fall line (cycle 4: noise islands read as
-    # camouflage); ribs are long, narrow and slanted down-right, a few of them reaching the foot
-    yy_, xx_ = np.mgrid[0:H, 0:W]
-    nbs = vnoise2(W + 200, H, 3, 14, 103)
-    nb = nbs[yy_, np.clip(xx_ - (yy_ * 7) // 10 + 120, 0, W + 199)]
-    nb2 = vnoise2(W, H, 6, 6, 105)
-    for y in range(44, LIP + 2):
-        hx = hornli_x(y)
-        for x in range(hx, W):
-            if not north[y, x]:
-                continue
-            v = 0.8 * nb[y, x] + 0.2 * nb2[y, x]
-            if v > 0.80:
-                c[y, x] = I['mrN1']
-            elif v > 0.71:
-                c[y, x] = I['mrN0']
+    # north face (cycle 5, lead review c4: one flat pale-blue plane): shaded rock with snow lying on ledges
+    # and in broad fields, like ref-3/ref-4 (blue-grey rock in shade, white-blue snow on the ledges)
+    north_face(c, north)
     for y in range(40, LIP + 2):          # the shaded strip just under the crest (2 px: no 1-px line)
         x = hornli_x(y)
         if north[y, x]:
@@ -564,7 +589,8 @@ def matterhorn(c, night):
         fix = east[y] & (up == dn) & (row != up) & np.isin(row, [I['mr1'], I['mr2'], I['mr3']])
         c[y][fix] = up[fix]
     # Hornli hut + Hotel Belvedere (ref-2, ref-5: a white block with a dark roof on a rock shoulder at the
-    # foot of the ridge). 6 px wide on a dark rock pad so it reads against the north-face snow at noon.
+    # foot of the ridge. (cycle 5: at this scale it read as an odd dark rectangle (auditor c4); left off.)
+    return M
     hx, hy = HUT
     for dx in range(-2, 8):
         for dy in (1,):
@@ -931,12 +957,12 @@ def headlamps(c, f=0):
     """Rope teams leaving the Hornli hut, strung up the lower Hornli ridge (the climb starts 02:45).
     Lamps blink as climbers turn (pixlib headlamp, 30-frame period: seamless in the 60-frame loop)."""
     hx, hy = HUT
-    c[hy, hx + 1] = I['lamp']                                     # lit hut windows
+    c[hy, hx + 1] = I['lamp']                                     # lit hut windows (the hut itself is dark)
     c[hy, hx + 3] = I['lamp']
-    c[hy - 1, hx + 1] = I['lamp']
-    for k, y in enumerate((95, 92, 91, 87, 83, 82, 78)):
-        x = hornli_x(y) - 2
-        if k in (1, 4, 6):
+    # cycle 5 (auditor c4: an evenly spaced string of beads): two rope teams only, irregular, one blinking
+    for k, y in enumerate((90, 81)):
+        x = hornli_x(y) - 2 - k
+        if k == 1:
             headlamp(c, PA, x, y, f + 12 * k, on_frames=(0, 1, 2, 3), period=5, colour='lamp')
         else:
             c[y, x] = I['lamp']
