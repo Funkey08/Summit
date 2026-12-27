@@ -96,8 +96,8 @@ class Scene:
         pm = np.zeros((H, W), bool)
         d = 0.0
         while d < 72:
-            cy = YA - 4 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6 * min(1.0, d / 12)
-            rad = 1.6 + d * 0.055 + (fp(d * 0.2 + 7) - 0.5) * 2.4 - max(0, d - 58) * 0.15
+            cy = YA - 4 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6 * min(1.0, d / 12) - (fp(d * 0.9 + 31) - 0.5) * 2.6 * min(1.0, d / 14)
+            rad = 1.6 + d * 0.06 + (fp(d * 0.35 + 7) - 0.5) * 3.4 - max(0, d - 58) * 0.15
             if d < 16:
                 rad = max(2.2, rad)                                  # unbroken where it leaves the crater
             if not (d > 52 and fp((d // 6) * 1.3 + 3) < 0.40) and rad > 1.2:
