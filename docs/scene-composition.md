@@ -270,6 +270,13 @@ work as on a bank. Each item takes an `asset` (seasonal allowed) or `species`, `
 frame units), `x` (distance inward from the edge), `n` and `spread`, `lean`, `seasons`, or
 `"kind": "cairn"`. The crest and its things are drawn in front of everything else. Other elements
 can stand on it by its `name` (default `foreground`).
+Its things are *seated* (trees excepted: they stand on a narrow trunk): each is clipped to the
+region above the crest line, so the part sunk into
+the crest stays buried and no flat bottom edge ever shows across the crest's body. On a slope, a
+flat-based thing (anything but a tree) also sinks to the crest's lowest point under the middle of
+its width, at most a fifth of its height, so no corner hangs over air. `"seat": false` on an item
+turns this off. Rocks of a `rocks` element 40+ units tall on a bank and a cairn's base stone are
+seated in their ground the same way (small stones keep their whole outline).
 ```json
 { "type": "foreground", "side": "left", "rise": 100, "reach": 0.38, "ink": "ground2",
   "items": [{ "asset": "tree/snow-gum", "h": 230, "x": 50 }, { "asset": "rock/granite-pile-a", "h": 60, "x": 190 },

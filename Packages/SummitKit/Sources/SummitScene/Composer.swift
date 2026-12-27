@@ -682,12 +682,12 @@ extension BuildContext {
                     let hh = h * (count > 1 ? (c == 0 ? 1 : 0.55 + 0.35 * r.next()) : 1) * (0.94 + 0.12 * r.next())
                     let pm = hh / max(0.1, a.heightM)
                     let sink = item["sink"]?.number ?? (3 + 0.03 * hh)
-                    let seated = item["seat"]?.bool != false
+                    let seated = item["seat"]?.bool ?? !pick.name.hasPrefix("tree/")
                     var gy = Geo.yAt(line, x)
-                    if seated && !pick.name.hasPrefix("tree/") {
-                        // a flat base on a sloping crest: sink it to the crest's lowest point under the middle 80 %
+                    if seated {
+                        // a flat base on a sloping crest: sink it to the crest's lowest point under the middle 60 %
                         // of its width, so no corner hangs over air; the seat clip buries the rest (trees stand on a
-                        // narrow trunk and keep the line at their anchor)
+                        // narrow trunk: they keep the line at their anchor and are not clipped)
                         let hw = pm * a.widthM * 0.3
                         let g0 = gy
                         for u in stride(from: -1.0, through: 1.0, by: 0.25) { gy = max(gy, Geo.yAt(line, x + u * hw)) }
