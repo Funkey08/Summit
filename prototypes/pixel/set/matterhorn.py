@@ -53,7 +53,7 @@ NIGHT = dict(
 # reflection: each colour mirrors one step darker / bluer (no new colours)
 REFL = dict(sky0='wa2', sky1='wa1', sky2='wa1', sky3='wa0', sky4='wa0',
             cl0='cl1', cl1='cl2', cl2='cl3', cl3='wa0', far0='far1', far1='far2', far2='wa1',
-            mr0='mr1', mr1='mr2', mr2='mr3', mr3='rh2', mrN0='mrN1', mrN1='rh3',
+            mr0='mr1', mr1='mr2', mr2='mr2', mr3='mr2', mrN0='mrN1', mrN1='rh3',
             snL0='snL1', snL1='snN0', snN0='snN1', snN1='far2',
             rh0='rh1', rh1='rh2', rh2='rh3', rh3='rh3', rh4='rh1', sc0='sc1', sc1='rh2',
             tf0='tf1', tf1='tf2', tf2='tf3', tf3='tf3', sl0='sl1', sl1='sl2', sl2='rh3',
@@ -140,7 +140,7 @@ def put(c, x, y, n):
         c[y, x] = I[n]
 
 
-def sky(c, night):
+def sky(c, night, f=0):
     # flat bands darkest at the top; band edges undulate; dither only in a 4-row seam below row 70
     stops = [0, 24, 50, 80, 104]          # band tops for sky0..sky4
     und = [vnoise(W, 23, 200 + k, 1.4) for k in range(5)]
@@ -156,10 +156,13 @@ def sky(c, night):
             c[y, x] = I['sky%d' % n]
     if night:
         r = np.random.default_rng(5)
-        for _ in range(150):
+        for k in range(150):
             x, y = int(r.integers(0, W)), int(r.integers(0, 100))
             if y < 60 or r.random() < 0.4:
-                c[y, x] = I['star'] if r.random() < 0.35 else I['cl0']
+                bright = r.random() < 0.35
+                if k % 7 == 3 and (f // 6 + k) % 5 == 0:      # a few stars twinkle (10 steps per loop)
+                    continue
+                c[y, x] = I['star'] if bright else I['cl0']
         for (x, y) in [(150, 14), (231, 28), (112, 40), (300, 50)]:      # four bright stars, plus-shaped
             c[y, x] = I['star']
             for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -475,7 +478,7 @@ def lake(c, lt, night, f):
                 continue
             # breeze ripples grow toward the viewer: whole-pixel horizontal wobble, periodic in the loop
             dep = y - LIP
-            amp = 0 if dep < 12 else 1
+            amp = 0 if dep < 22 else 1
             ph = math.sin(2 * math.pi * (y / 7.0 + f / NF * 2))
             sx = min(W - 1, max(0, x + (int(round(ph)) if amp else 0)))
             c[y, x] = rmap[c[sy, sx]]
@@ -618,7 +621,7 @@ def headlamps(c):
 
 def frame(f, night):
     c = np.zeros((H, W), np.int16)
-    sky(c, night)
+    sky(c, night, f)
     clouds_back(c, f, night)
     far_ranges(c, night)
     matterhorn(c, night)
