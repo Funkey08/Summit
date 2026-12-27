@@ -177,6 +177,10 @@ def scene_dem(pid, d0, tod, cfg):
             shade = drop_small(shade, minc[0])
             shade = box(shade, rad[0], rad[1])
             snow = box(drop_small((SN[i] == 2).astype(np.float32), minc[1]), 2, 1)
+            sb = cfg.get("snow_calm")              # (blur ry, rx, min cells): merge a busy snow web into calm shapes
+            if sb:
+                snow = (box(snow, sb[0], sb[1]) > 0.5).astype(np.float32)
+                snow = box(drop_small(snow, sb[2]), 2, 1)
             maps[i] = (shade, snow)
         return maps[i]
 
@@ -484,10 +488,14 @@ def run(pid, cfg):
     zoom, ysh = cfg.get("zoom", 1.0), cfg.get("y_shift", 0.0)
     jobs = [("noon", f"{pid}-h12.00-app.png", 1280, 820, 3, cfg.get("app_frac", 0.6), zoom),
             ("night", f"{pid}-h21.00-app.png", 1280, 820, 3, cfg.get("app_frac", 0.6), zoom),
-            (cfg["wall_tod"], f"wallpaper/{pid}.png", 2560, 1600, 2, cfg.get("wall_frac", 0.5), zoom)]
+            (cfg["wall_tod"], f"wallpaper/{pid}.png", 2560, 1600, 2, cfg.get("wall_frac", 0.5),
+             cfg.get("wall_zoom", zoom))]
+    only = os.environ.get("SIL_ONLY")          # e.g. SIL_ONLY=wallpaper renders just that job
+    if only:
+        jobs = [j for j in jobs if only in j[1]]
     for tod, name, W, H, ss, frac, zoom in jobs:
         t = time.time()
-        x0, y0, s = S.crop_for(d, W, H, frac, zoom, ysh)
+        x0, y0, s = S.crop_for(d, W, H, frac, zoom, cfg.get("wall_y_shift", ysh) if "wallpaper" in name else ysh)
         cv = S.Canvas(W, H, x0, y0, s, ss)
         scene(pid, d, tod, cfg)(cv)
         cv.finish().save(os.path.join(OUT, name))
