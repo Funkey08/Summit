@@ -309,7 +309,12 @@ class Scene:
             xi, yi = int(min(W - 1, max(0, x))), int(min(H - 1, y))
             if self.water[yi, xi]:
                 continue
+            if x > 236 and y > 130 and (k * 7919) % 10 < 6:
+                continue                     # pm10: thin the right bank's blade carpet; big fountains added below
             clumps.append((y, x, None))
+        # pm10: a few large, distinct fountains on the right bank with calm sward between (ref-1 middle-right)
+        clumps += [(150, 250.0, (14, 13)), (172, 304.0, (17, 15)), (186, 244.0, (16, 14)), (196, 318.0, (20, 16)),
+                   (160, 286.0, (11, 10))]
         # framing clumps in front of the water (ref-1: tall tussock at the left and middle-right near shore),
         # each its own size
         clumps += [(206, 14.0, (24, 20)), (203, 40.0, (13, 12)), (207, 196.0, (27, 18)), (204, 176.0, (12, 10)),
