@@ -35,7 +35,7 @@ PAL = {
         plain=['#b4bf84', '#9cad6c', '#839758', '#6a7e48'],
         straw=['#cdbf86', '#b3a46c'],
         poplar=['#7d9a4a', '#5f7a3a', '#465c2e'],
-        tuff=['#d9bc90', '#bd9e76', '#987b5d', '#705a47'],
+        tuff=['#c9b08e', '#ab9376', '#88735e', '#665648'],
         hill=['#b29a78', '#97806a', '#7a6758', '#5e5048'],
         roof=['#a0583e', '#7a4232'], wall=['#e2d8c4', '#bfb3a0', '#8f8476'],
         vine=['#6f9a3c', '#557c30', '#3e5e26'], soil=['#b59870', '#987c5a'],
@@ -332,10 +332,10 @@ class Scene:
             S, RL, RS, D = tf[2], tf[1], tf[3], tf[3]
         wl, wr = 52, 140
         for x in range(wl, wr + 1):
-            for y in range(wb - 7, min(wb + 2, ht[x] + 3)):
-                img[y, x] = tf[1] if y > wb - 7 else tf[0]
+            for y in range(wb - 10, min(wb + 2, ht[x] + 3)):
+                img[y, x] = tf[1] if y > wb - 10 else tf[0]
             if (x - wl) % 5 in (1, 2):
-                img[wb - 8, x] = tf[0]                               # merlons along the wall top
+                img[wb - 11, x] = tf[0]                               # merlons along the wall top
         # the small chapel of St Gevorg (over Gregory's pit) inside the east wall: gabled, a small drum + cone
         gx = 128
         for y in range(wb - 14, wb - 6):
@@ -352,11 +352,13 @@ class Scene:
             for x in range(gx - hw - 1, gx + hw + 1):
                 img[wb - 22 - k, x] = RL if x < gx else RS
         for tx in (wl, 92, wr - 3):                                   # round towers: 5 px wide, lit left
-            for y in range(wb - 12, wb + 2):
-                for x in range(tx - 1, tx + 4):
+            for y in range(wb - 15, wb + 2):                           # thick round towers (photo)
+                for x in range(tx - 2, tx + 5):
                     img[y, x] = tf[0] if x < tx + 1 else (tf[1] if x < tx + 3 else S)
             for x in range(tx - 1, tx + 4):
-                img[wb - 13, x] = RS
+                img[wb - 16, x] = RS
+            for x in range(tx - 2, tx + 5):
+                img[wb - 15, x] = RL if x < tx + 2 else RS
         # the church of St Astvatsatsin: gabled cross-plan body, a tall drum, a conical dome
         cx = 110
         for y in range(wb - 22, wb - 6):
