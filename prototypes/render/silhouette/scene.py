@@ -150,6 +150,9 @@ def scene_dem(pid, d0, tod, cfg):
 
     def colours(i):
         """(lit, shade, snow_lit, snow_shade, haze_k) for layer i: atmospheric perspective by depth."""
+        if i in cfg.get("peak_like", ()):
+            # a nearer snow range in front of the peak: darker rock so the peak behind separates by value
+            return mix(p["shade"], p["lit"], 0.3), mix(p["shade"], p["detail"], 0.25), p["snow"], p["snow_sh"], 0.1
         if i == pk:
             return p["lit"], p["shade"], p["snow"], p["snow_sh"], 0.18
         if i < pk:
