@@ -384,13 +384,15 @@ enum MountainShapes {
         var edge: [Double] = []
         for j in 0..<ridge.count {
             let x = Double(j) * 4
-            var e = line + wander * sin(Double(j) / 23 + ph)
+            let wave = wander * sin(Double(j) / 23 + ph)
+            var e = line + wave
+            var bump = 0.0
             for l in lobes where l.count >= 3 {
                 // a cosine bump: sloping sides and a rounded tip, never a parallel-sided finger
                 let hw = max(30, l[1])
                 let d = max(-hw, min(hw, l[2]))
                 let u = abs(x - l[0]) / hw
-                if u < 1 { e += d * (0.5 + 0.5 * cos(.pi * u)) }
+                if u < 1 { e += d * (0.5 + 0.5 * cos(.pi * u)); bump += d * (0.5 + 0.5 * cos(.pi * u)) }
             }
             if !fields.isEmpty {
                 // outside every field no snow; toward a field's ends the ice thins out to the ridge, so a
@@ -398,6 +400,9 @@ enum MountainShapes {
                 var inside = false
                 for f in fields where f.count >= 2 && x >= f[0] && x <= f[1] {
                     inside = true
+                    // a third value lays the field along the skyline at that depth (an ice band on a
+                    // sloping rim or flank, as Kibo's southern icefields), lobes and bays still apply
+                    if f.count >= 3 { e = ridge[j] + max(4, f[2]) + 0.3 * wave + bump }
                     let u = max(0, min(1, min(x - f[0], f[1] - x) / max(8, min(36, 0.3 * (f[1] - f[0])))))
                     let s = u * u * (3 - 2 * u)
                     e = ridge[j] + (e - ridge[j]) * s
