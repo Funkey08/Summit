@@ -23,6 +23,15 @@ LAND = dict(
 # the mid tone (long ledges and faces keep theirs) and regions under 30,000 px at 2x merge into neighbours
 # (scratch hd_var_c6.py, variant c)
 LAND_CALM = dict(LAND, min_area=30000, shade_clean=dict(area=0.03, elong=3.0, lit_area=0.02, mats=[T.ROCK]))
+# cycle 7 (lead review: "blotchy dark-green map shapes ... ragged patches; reads like a traced map"): the forest
+# as a few large stands (box vote over 6% of the width, holes filled, stands under 1% of the frame dropped) and
+# the granite light/shade as a box vote over 4% of the width, so walls read as 2-3 clean faces (scratch
+# hd_var_c7.py, variant b)
+LAND_CALM = dict(LAND_CALM, forest_smooth=dict(k=0.06, thr=0.42, min_area=0.01),
+                 tone_smooth=dict(k=0.04, mats=[T.ROCK]))
+# dusk: a wide vote merged the lit north-west face into the lit walls below it (one apricot mass); a narrow
+# vote keeps the dome's face apart
+LAND_DUSK = dict(LAND_CALM, tone_smooth=dict(k=0.012, mats=[T.ROCK]))
 
 DAY = dict(
     sun_az=200, sun_alt=62, tone_edges=[0.55, 0.85],       # summer noon: the NW face in its own shadow
@@ -54,7 +63,7 @@ NIGHT = T.moonlit(NIGHT, pal=dict(rock=[(40, 52, 74), (84, 100, 122), (160, 174,
 DUSK = dict(
     # summer sunset from Glacier Point: the low sun from the west lights the north-west face apricot (the
     # famous evening glow), Tenaya Canyon already in shadow
-    sun_az=292, sun_alt=6, tone_edges=[0.3, 0.6], shadow_below=1900, shadow_amp=120,
+    sun_az=292, sun_alt=6, tone_edges=[0.3, 0.6], shadow_below=2250, shadow_amp=40, shadow_tilt=-400,
     sky=[(252, 206, 156), (246, 184, 150), (226, 164, 160), (196, 150, 172), (160, 136, 178),
          (128, 120, 176), (98, 102, 166), (78, 86, 152)],
     sky_inks=[(252, 206, 156), (232, 166, 158), (180, 148, 180), (124, 126, 184)],
@@ -95,7 +104,7 @@ def main():
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
-        T.render(sc, DUSK, LAND_CALM, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/half-dome.png", near_ground(DUSK))
+        T.render(sc, DUSK, LAND_DUSK, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/half-dome.png", near_ground(DUSK))
     print(f"total {time.time() - t0:.0f}s")
 
 

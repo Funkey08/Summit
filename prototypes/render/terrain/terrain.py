@@ -190,6 +190,25 @@ def materials(sc, m):
     if "grass_above" in m:
         gr |= (h >= m["grass_above"][0]) & (h < m["grass_above"][1]) & (sl < m["grass_above"][2])
     mat[gr] = GRASS
+    if "forest_smooth" in m:
+        # cycle 7: per-pixel slope tests leave the forest as map blotches with granite islands; smooth the
+        # forest mask into a few large stands (box vote over k of the frame width), fill enclosed holes and
+        # drop stands under min_area of the frame, so the forest reads as calm bands with one crisp edge
+        from scipy import ndimage as ndi
+        fs = m["forest_smooth"]
+        k = max(3, int(fs.get("k", 0.03) * W))
+        f0 = mat == FOREST
+        f = (ndi.uniform_filter(f0.astype(np.float32), k, mode="nearest") > fs.get("thr", 0.5)) & terr
+        f &= np.nan_to_num(h, nan=1e9) < tl + fs.get("over", 150)
+        f = ndi.binary_fill_holes(f) & terr
+        comp, n = ndi.label(f)
+        if n:
+            sz = np.bincount(comp.ravel())
+            sz[0] = 0
+            f = (sz >= fs.get("min_area", 0.004) * H * W)[comp] & f
+        mat[f0 & ~f] = ROCK
+        mat[f] = FOREST
+        print(f"    forest_smooth: {n} stands, forest {f0.mean():.3f} -> {f.mean():.3f} of frame")
     snow = m.get("snow")
     if snow:
         sm = SnowModel(snow, snow.get("seed", 1), sc.cfg["lat"], sc.cfg["lon"])
@@ -302,7 +321,21 @@ def labels(sc, style, m):
             thr = thr + amp * (0.6 * np.sin(lo * k + 1.3) + 0.5 * np.cos(la * k * 1.37 + 0.4)
                                + 0.4 * np.sin((la + lo) * k * 2.3))
             thr = thr - amp * 0.9 * np.clip(lam - 0.5, 0, 1)    # east-facing ribs stay lit lower
+        if style.get("shadow_tilt"):
+            # cycle 7: from a viewpoint at the shadow height a level line reads as a ruler across the frame;
+            # tilt it (metres from the left edge to the right) so the earth shadow climbs the walls on a slant
+            thr = thr + style["shadow_tilt"] * (np.arange(W)[None, :] / W - 0.5)
         tone[np.nan_to_num(sc.h, nan=0) < thr] = 0
+    if "tone_smooth" in m:
+        # cycle 7: granite walls read as ragged light/shade patches; a box-vote over k of the frame width
+        # merges them into a few clean faces (only on the listed materials)
+        from scipy import ndimage as ndi
+        ts = m["tone_smooth"]
+        k = max(3, int(ts.get("k", 0.02) * W))
+        sel = np.isin(mat, ts.get("mats", [ROCK])) & terr
+        votes = np.stack([ndi.uniform_filter(((tone == v) & sel).astype(np.float32), k, mode="nearest")
+                          for v in range(3)])
+        tone[sel] = np.argmax(votes, axis=0).astype(np.int16)[sel]
     for mi, tv in m.get("flat_tone", {}).items():          # calm materials: one tone (no mottling)
         tone[mat == mi] = tv
     if "shade_clean" in m:
