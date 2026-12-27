@@ -46,8 +46,8 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=240, sun_alt=35,
              g_roof_ch=(40, 40, 60), g_larch=[(20, 38, 50), (26, 46, 56)], g_trunk=(30, 26, 40), g_cow=(50, 40, 50),
              g_train=(120, 40, 50), g_pole=(120, 120, 150), g_shadow=(0, 0, 20, 70))
 
-DUSK = dict(DAY, sun_az=260, sun_alt=8, shade=(96, 80, 150), light=(255, 196, 150), light_amt=0.45, shade_amt=0.5,
-            snowrule=(2950, 34, (255, 226, 214), 0.8),
+DUSK = dict(DAY, sun_az=255, sun_alt=16, shade=(110, 96, 160), light=(255, 206, 160), light_amt=0.4, shade_amt=0.3,
+            snowrule=(3300, 24, (255, 230, 220), 0.8),
             sky=[(92, 112, 176), (130, 132, 190), (176, 152, 196), (220, 170, 186), (244, 190, 170), (250, 212, 176),
                  (252, 230, 196)], water=(96, 110, 170), water_line=(250, 210, 196), haze=(214, 190, 206))
 
@@ -72,7 +72,7 @@ def glyphs():
     # far shore meadow: grazing cows, a hut and larches (screen placed, kept only on dry ground)
     for i, (fx, fy, k) in enumerate([(0.24, 0.835, "cow"), (0.27, 0.83, "cow"), (0.33, 0.825, "larch"),
                                       (0.40, 0.82, "chalet"), (0.44, 0.825, "larch"), (0.52, 0.815, "cow"),
-                                      (0.58, 0.82, "larch"), (0.62, 0.82, "chalet"), (0.47, 0.72, "larch"),
+                                      (0.58, 0.82, "larch"), (0.62, 0.82, "chalet"),
                                       (0.95, 0.86, "cow"), (0.12, 0.74, "larch"), (0.15, 0.745, "larch")]):
         g.append(dict(kind=k, fx=fx, fy=fy, size=0.45 if k != "cow" else 0.32, seed=20 + i))
     return g
