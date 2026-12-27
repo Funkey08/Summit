@@ -14,6 +14,9 @@ import json, math, os, sys
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pixlib  # noqa: E402  (the set's shared library: palette merging, sky bands, checks)
+
 PEAK = 'kilimanjaro'
 W, H, SCALE = 320, 205, 4
 FPS, LOOP_S = 12, 8
@@ -38,7 +41,7 @@ PAL = {
         thorn=['#8a9650', '#6c7a3e', '#4f5c2e', '#36401f'],
         trunk=['#5e4632', '#3a2b1f'],
         shirt='#d8483a', shirt2='#2f4a8a', skin='#4a2e22',
-        win='#7d6a58', lamp='#9ba3a8', head='#ffe9a0', star='#ffffff', moon='#fffbe6',
+        win='#7d6a58', lamp='#9ba3a8', headlamp='#ffe9a0', star='#ffffff', moon='#fffbe6',
     ),
     'night': dict(
         sky=['#060914', '#0a0f20', '#0f162d', '#141e3b', '#1b2748', '#233155'],
@@ -54,7 +57,7 @@ PAL = {
         thorn=['#1d2420', '#171d1a', '#121714', '#0d110e'],
         trunk=['#1a1518', '#110e10'],
         shirt='#3a2a30', shirt2='#1f2436', skin='#1a1518',
-        win='#ffcf6e', lamp='#ffcf6e', head='#fff2c0', star='#fff8e6', moon='#f3efd9',
+        win='#ffcf6e', lamp='#ffcf6e', headlamp='#fff2c0', star='#fff8e6', moon='#f3efd9',
     ),
 }
 
@@ -62,26 +65,6 @@ PAL = {
 def hexrgb(h):
     n = int(h[1:], 16)
     return (n >> 16 & 255, n >> 8 & 255, n & 255)
-
-
-class Palette:
-    def __init__(self, spec):
-        self.cols, self.idx = [], {}
-        for k, v in spec.items():
-            for j, c in enumerate(v if isinstance(v, list) else [v]):
-                rgb = hexrgb(c)
-                if rgb not in self.cols:
-                    self.cols.append(rgb)
-                self.idx[(k, j)] = self.cols.index(rgb)
-
-    def __call__(self, k, j=0):
-        return self.idx[(k, j)]
-
-    def ramp(self, k):
-        n = 0
-        while (k, n) in self.idx:
-            n += 1
-        return [self.idx[(k, j)] for j in range(n)]
 
 
 def rng(seed):
@@ -143,19 +126,8 @@ SEAM = 4
 
 
 def paint_sky(P, img):
-    ramp = np.array(P.ramp('sky'))
-    n = len(ramp) - 1
-    bounds = [(k / n) ** 0.85 * (HZ - 30) + 4 for k in range(1, n + 1)]
-    xs = np.arange(W) + 0.5
-    bx = [b + 2.0 * np.sin(xs * 0.029 + bi * 1.9) + 0.8 * np.sin(xs * 0.083 + bi * 0.7) for bi, b in enumerate(bounds)]
-    for y in range(H):
-        k = sum((y + 0.5 >= b).astype(int) for b in bx)
-        row = ramp[np.minimum(n, k)]
-        for bi, b in enumerate(bx):
-            f = (y + 0.5 - (b - SEAM / 2)) / SEAM
-            inseam = np.abs(y + 0.5 - b) < SEAM / 2
-            row = np.where(inseam, np.where(f > BY[y], ramp[bi + 1], ramp[bi]), row)
-        img[y] = row
+    """The set's sky (pixlib): flat bands, no dither in the title area above row 70, 4-row seams below."""
+    pixlib.paint_sky(P, img, HZ - 22, calm=70)
 
 
 def paint_stars(P, img):
@@ -427,19 +399,6 @@ def fever_tree(img, P, xb, yb, h_m, r):
     crown(img, xb + 0.5, yb - hp * 0.74, hp * 0.6, hp * 0.2, P.ramp('canopy'), r, flat=True)
 
 
-def _unused_fever(img, P, xb, yb, h_m, r):
-    s = scale_at(yb)
-    hp = h_m * s
-    th = P.ramp('thorn')
-    for y in range(int(yb - hp * 0.75), yb + 1):
-        img[y, xb] = P('grass', 2)
-    for (dx, dy, rx, ry) in ((-0.2, 0.92, 0.3, 0.11), (0.22, 0.84, 0.28, 0.1), (0.0, 0.72, 0.36, 0.1)):
-        crown(img, xb + dx * hp, yb - dy * hp, rx * hp, max(1.5, ry * hp), th[:3], r, flat=True)
-    for side in (-1, 1):
-        for i in range(int(hp * 0.2)):
-            img[int(yb - hp * 0.65 - i), int(xb + side * i * 0.8)] = P('grass', 2)
-
-
 def mango(img, P, xb, yb, h_m, r):
     s = scale_at(yb)
     hp = h_m * s
@@ -637,7 +596,7 @@ class Scene:
     def __init__(self, tod):
         self.tod = tod
         self.night = tod == 'night'
-        self.P = P = Palette(PAL[tod])
+        self.P = P = pixlib.Palette(PAL[tod], keep_apart=[{'rock', 'forest'}, {'ice', 'cloud'}])
         base = np.zeros((H, W), dtype=np.int16)
         paint_sky(P, base)
         if self.night:
@@ -672,7 +631,7 @@ class Scene:
                 p = (i / nl + t) % 1.0
                 j = int(p * (L - 1))
                 x, y = self.path[j]
-                img[y, x] = P('head')
+                img[y, x] = P('headlamp')
         m = self.fg >= 0
         img[m] = self.fg[m]
         if self.night:
