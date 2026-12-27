@@ -53,9 +53,9 @@ PAL = {
         hut="#8a5a3a", hut_roof="#4a3a36", win="#3a3030", moon=None),
     "night": dict(
         sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3c3c7e")],
-        rock="#464a82", rock_mid="#3a3e74", rock_sh="#2c2e60", rock_sh2="#262858", snow="#d4daf6", snow_sh="#8a92c8",
+        rock="#5a5e96", rock_mid="#52568c", rock_sh="#272a5c", rock_sh2="#232552", snow="#e2e6fa", snow_sh="#7078b2",
         wall="#1c2048", wall_rock="#34386c", forest="#0e1030", forest2="#080a22",
-        meadow="#343a70", meadow2="#2c3266", lawn="#283062", lawn2="#232a58", river="#4a54a0", river_hi="#8a94d0",
+        meadow="#2c3266", meadow2="#272c5c", lawn="#232a58", lawn2="#1f2550", river="#262e64", river_hi="#3e4a8e",
         fireweed="#3a2a5a", rail="#24203e", rail_sh="#16142c",
         hut="#2a2448", hut_roof="#1a1636", win="#ffcf6a", moon=(1300, 120)),
     "dusk": dict(
@@ -99,6 +99,9 @@ TILT = 0.045  # the beds sink slightly to the right, parallel to the shoulder (r
 def face(s, c, lit):
     rock, mid = (c["rock"], c["rock_mid"]) if lit else (c["rock_sh"], c["rock_sh2"])
     snow = c["snow"] if lit else c["snow_sh"]
+    # c16: in shade the ledges hold less snow (thinner, broken), so the shaded rock reads as one opaque mass and
+    # not as a tinted film laid over the lit bands
+    thin = 1.0 if lit else 0.6
     s.rect(-20, 0, 1640, 760, rock)
     xs = [x * 6.0 - 20 for x in range(275)]
     # c13: ledges were evenly ruled white stripes on every band; now each bed gets its own snow weight (some
@@ -122,7 +125,7 @@ def face(s, c, lit):
             frac = 0.1 + 0.8 * math.exp(-max(0.0, d) / 95.0)
             near_cap = math.exp(-max(0.0, d) / 60.0)
             w = max(wsnow, near_cap)
-            t = p * frac * w * (0.55 + 1.0 * noise(x, seed))
+            t = p * frac * w * (0.55 + 1.0 * noise(x, seed)) * thin
             if t > 3.4 and d > -4:
                 run.append((x, y, t - 3.0))
             elif run:
@@ -131,7 +134,13 @@ def face(s, c, lit):
                 run = []
         if len(run) > 5:
             s.p(path([(x_, y_) for x_, y_, _ in run] + [(x_, y_ + t_) for x_, y_, t_ in run][::-1]), snow)
-    # the summit cap and the shoulder's ice: white from the skyline down a little (always snow-covered)
+    # the summit cap and the shoulder's ice: white from the skyline down a little (always snow-covered); drawn in
+    # the lit pass only (the shade facets start below it, so the summit snow stays clean)
+    if not lit:
+        return
+
+
+def draw_cap(s, c, col=None):
     cap = []
     x = SKY[0][0]
     rc = random.Random(17)
@@ -140,7 +149,7 @@ def face(s, c, lit):
         sh = 22 if SX + 180 < x < SX + 640 else 0
         cap.append((x, crest(x) + 8 + 34 * k + sh + rc.uniform(-4, 6)))
         x += rc.uniform(14, 30)
-    s.p(path([(x_, crest(x_) - 6) for x_, _ in cap] + cap[::-1]), snow)
+    s.p(path([(x_, crest(x_) - 6) for x_, _ in cap] + cap[::-1]), col or c["snow"])
 
 
 def buttress(rng, apex, left, right):
@@ -178,22 +187,30 @@ def build(mode, W, H):
     mc = s.clip(md)
     s.add(f'<g clip-path="url(#{mc})">')
     face(s, c, True)
-    # buttress shade faces (light from the right): under the summit, under the shoulder's end, the west wing
+    # c16: shade shapes from ref-1 instead of four evenly spaced wedges: the west flank (the faces turned away from
+    # the light, left of a stepped rib falling from below the summit), one broad buttress under the summit with its
+    # gully, and the shoulder's end; all start under the snow cap, which is drawn after them (clean summit snow)
     rg = random.Random(12)
+    west = buttress(rg, SX - 40, [(SX - 400, 400), (SX - 700, 560), (-20, 760)],
+                    [(SX - 70, 330), (SX - 120, 470), (SX - 170, 600), (SX - 200, 760)])
     fac = " ".join([
-        buttress(rg, SX - 6, [(SX - 70, 400), (SX - 120, 560), (SX - 150, 760)],
-                 [(SX + 14, 330), (SX + 30, 470), (SX + 10, 760)]),
-        buttress(rg, SX + (510 - 390) * K, [(SX + 150, 420), (SX + 110, 560), (SX + 90, 760)],
-                 [(SX + 200, 400), (SX + 228, 540), (SX + 220, 760)]),
+        west,
+        buttress(rg, SX + 40, [(SX + 5, 400), (SX - 30, 560), (SX - 70, 760)],
+                 [(SX + 95, 390), (SX + 160, 560), (SX + 215, 760)]),
         buttress(rg, SX + (655 - 390) * K, [(SX + 380, 430), (SX + 350, 560), (SX + 330, 760)],
                  [(SX + 420, 440), (SX + 450, 560), (SX + 470, 760)]),
-        buttress(rg, SX + (240 - 390) * K, [(SX - 270, 460), (SX - 320, 600), (SX - 350, 760)],
-                 [(SX - 225, 450), (SX - 215, 600), (SX - 230, 760)]),
     ])
     fc = s.clip(fac)
     s.add(f'<g clip-path="url(#{fc})">')
     face(s, c, False)
     s.add("</g>")
+    draw_cap(s, c)
+    if mode == "night":
+        # moon high on the right: the cap west of the summit lies in shade too
+        wc0 = s.clip(west)
+        s.add(f'<g clip-path="url(#{wc0})">')
+        draw_cap(s, c, c["snow_sh"])
+        s.add("</g>")
     s.add("</g>")
 
     # ---- the valley walls (layer 3, pressed down): forested, grey rock above the trees
@@ -216,16 +233,41 @@ def build(mode, W, H):
         x += rt_.uniform(5, 13)
     s.add("</g>")
 
-    # ---- forest band: spruce and fir spires of varied height on one crown line
+    # ---- forest band: c16, spruce spires with branch tiers (stepped edges, slight lean), set in clumps with gaps,
+    # two depths (a lower back row in the darker tone shows between the clumps), instead of one row of triangles
     rf = random.Random(9)
     FY = 704.0
     s.rect(-20, FY - 6, W + 40, H - FY + 20, c["forest2"])
+
+    def spruce(x, yb, h, w, rng):
+        tiers = max(4, int(h / 11))
+        lean = rng.uniform(-0.04, 0.04) * h
+        L, R = [], []
+        for i in range(tiers):
+            t0 = i / tiers
+            yy = yb - h * t0
+            ww = w * (1 - t0) ** 0.9
+            cx = x + lean * t0
+            # each tier: a flared branch tip, then a notch in toward the trunk
+            L.append((cx - ww * rng.uniform(0.95, 1.1), yy))
+            L.append((cx - ww * rng.uniform(0.5, 0.65), yy - h / tiers * 0.55))
+            R.append((cx + ww * rng.uniform(0.95, 1.1), yy - h / tiers * rng.uniform(0.0, 0.2)))
+            R.append((cx + ww * rng.uniform(0.5, 0.65), yy - h / tiers * 0.6))
+        return path(L + [(x + lean, yb - h)] + R[::-1])
+    # back row: shorter, closer set, darker
     x = -10.0
     while x < 1620:
-        h = rf.uniform(40, 110)
-        w = h * rf.uniform(0.22, 0.3)
-        s.p(path([(x - w, FY + 4), (x, FY - h), (x + w, FY + 4)]), c["forest"] if rf.random() < 0.6 else c["forest2"])
-        x += rf.uniform(10, 26)
+        h = rf.uniform(30, 70)
+        s.p(spruce(x, FY + 2, h, h * 0.2, rf), c["forest2"])
+        x += rf.uniform(9, 22)
+    # front row in clumps: 2-6 trees close together, then a gap
+    x = -10.0
+    while x < 1620:
+        for _ in range(rf.randint(2, 6)):
+            h = rf.uniform(45, 120) * (1.25 if rf.random() < 0.12 else 1.0)
+            s.p(spruce(x, FY + 4, h, h * rf.uniform(0.18, 0.27), rf), c["forest"] if rf.random() < 0.75 else c["forest2"])
+            x += rf.uniform(8, 20)
+        x += rf.uniform(14, 46)
     # the CN mainline along the forest foot (~1 km out) with a long freight: double-stack wells ~6 m (about 9 px),
     # the locomotive 22 m (about 30 px) at the head, heading west (left); a pale ballast line under it
     TY = 711.0
@@ -237,8 +279,6 @@ def build(mode, W, H):
     x = 420.0
     loco = {"noon": "#b8402e", "night": "#262448", "dusk": "#7a3a34"}[mode]
     s.p(path([(x, TY), (x, TY - 8.5), (x + 4, TY - 10.5), (x + 30, TY - 10.5), (x + 30, TY)]), loco)
-    if mode == "night":
-        s.circle(x + 1, TY - 7, 2.2, "#ffe7a6")
     x += 32
     while x < 1060:
         ln = 25.0
@@ -262,22 +302,23 @@ def build(mode, W, H):
           (1420, H + 10), (1346, 956), (1290, 898), (1284, 846), (1300, 800), (1284, 766), (1240, 740), (1182, 716)]
     s.p(smooth_path(hl, close=True), c["river_hi"])
     # (c12: willow clumps along the banks were tried and dropped: they read as loaves and overlapped the water)
-    # fireweed drifts on the meadow, ~60-120 m out: 1.2 m plants about 18-30 px tall at that distance
+    # fireweed drifts on the far meadow edge (c16: at the train's distance a 1.5 m plant is 2-3 px, so the drifts
+    # are low magenta patches of small flecks, not spikes taller than the freight cars)
     rfw = random.Random(31)
-    for (dx0, dy0, n) in [(560, 744, 9), (760, 752, 12), (960, 740, 7), (1450, 748, 8)]:
+    for (dx0, dy0, n) in [(560, 718, 26), (760, 720, 34), (960, 718, 20), (1450, 719, 24)]:
         for _ in range(n):
-            x = dx0 + rfw.uniform(-70, 70)
-            y = dy0 + rfw.uniform(-3, 6)
-            h = (y - 700) * 0.6 * rfw.uniform(0.8, 1.15)
-            s.p(path([(x - 1.0, y), (x - 1.0, y - h * 0.45), (x + 1.0, y - h * 0.45), (x + 1.0, y)]), c["meadow2"])
-            s.p(smooth_path([(x - h * 0.1, y - h * 0.4), (x - h * 0.09, y - h * 0.75), (x, y - h),
-                             (x + h * 0.09, y - h * 0.75), (x + h * 0.1, y - h * 0.4)]), c["fireweed"])
-    # the visitor centre (ref-2), ~150 m out: 6 m to the ridge (about 56 px), 22 m long (about 200 px)
-    hx, hy = 250.0, 722.0
-    s.p(path([(hx - 96, hy), (hx - 96, hy - 26), (hx + 96, hy - 26), (hx + 96, hy)]), c["hut"])
-    s.p(path([(hx - 108, hy - 24), (hx - 50, hy - 58), (hx + 50, hy - 58), (hx + 108, hy - 24)]), c["hut_roof"])
-    for k in range(6):
-        s.rect(hx - 78 + k * 28, hy - 20, 11, 10, c["win"])
+            x = dx0 + rfw.gauss(0, 34)
+            y = dy0 + rfw.uniform(-2, 4)
+            h = rfw.uniform(2.0, 3.6)
+            s.p(path([(x - 1.1, y), (x - 0.5, y - h), (x + 0.5, y - h), (x + 1.1, y)]), c["fireweed"])
+    # the visitor centre (ref-2) on the far meadow edge at the train's distance (c16: was 46 px tall beside 8 px
+    # cars): 6 m to the ridge is about 10 px, 22 m long about 36 px, the same scale as the freight
+    hx, hy = 250.0, 716.0
+    s.p(path([(hx - 17, hy), (hx - 17, hy - 5), (hx + 17, hy - 5), (hx + 17, hy)]), c["hut"])
+    s.p(path([(hx - 20, hy - 4.5), (hx - 9, hy - 10.5), (hx + 9, hy - 10.5), (hx + 20, hy - 4.5)]), c["hut_roof"])
+    if mode != "noon":
+        for k in range(4):
+            s.rect(hx - 12 + k * 7, hy - 3.6, 2.6, 2.0, c["win"])
     # the split-rail fence along the lawn's edge, ~15-25 m out: a 1.2 m fence is (y - 700) * 0.75 px tall
     def gy(x):
         return 868 - x * 0.07
