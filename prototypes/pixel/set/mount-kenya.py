@@ -221,8 +221,8 @@ def paint_peaks(P, img, night):
         img[y, xc] = rk[3]
         img[y, xc + 1] = ice[2] if 74 < y < 86 else rk[3]
         img[y, xc + 2] = rk[3] if y > 76 else img[y, xc + 2]
-    for px, py, pw, sd in ((198, 33, 7, 73), (211, 45, 7, 75), (223, 54, 6, 77), (240, 71, 7, 85),
-                           (112, 66, 5, 81)):
+    for px, py, pw, sd in ((198, 33, 7, 73), (211, 45, 7, 75), (223, 54, 6, 77), (240, 71, 7, 85)):
+        # (cycle 6: the Lenana-top patch (112, 66) read as a level white brick; dropped)
         for j in range(pw):
             xx = px + j
             if not 0 <= xx < W:
