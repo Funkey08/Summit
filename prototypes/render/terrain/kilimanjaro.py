@@ -87,7 +87,8 @@ DAY["mid"] = dict(forest=(58, 92, 82), ridges=[(84, 106, 78), (120, 116, 74)],
                   rims=[(80, 112, 98), (104, 124, 88), (146, 136, 86)], rim_th=0.008)
 # night: the masses stay dark; only a moon-side (right) lit step under each crest, plus a moonlit plain
 NIGHT["mid"] = dict(forest=(44, 46, 94), ridges=[(30, 31, 72), (22, 22, 54)],
-                    rims=[(70, 72, 134), (60, 62, 120), (50, 52, 104)], rim_th=0.018, rim_from=0.2, rim_min=0.0)
+                    rims=[(44, 46, 94), (60, 62, 120), (50, 52, 104)], rim_th=0.018, rim_from=0.2, rim_min=0.0)
+# (forest rim = its own ink: a lit forest crest right under the belt's shaded body merged with the cloud)
 NIGHT["field"] = [(56, 58, 106), (34, 36, 72), (20, 22, 50)]
 DAY["lanes"] = NIGHT["lanes"] = DAWN["lanes"] = 0.35     # cycle 18: shadow lenses on the plain (mix toward field[1])
 DAWN["mid"] = dict(forest=(70, 60, 88), ridges=[(56, 46, 72), (42, 34, 58)],
