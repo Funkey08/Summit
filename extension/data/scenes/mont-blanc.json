@@ -224,11 +224,6 @@
     [
      "shrub/alpenrose",
      "leafDark",
-     2
-    ],
-    [
-     "plant/tussock-b",
-     "snowGrass",
      1
     ]
    ],
@@ -236,30 +231,20 @@
     [
      "shrub/alpenrose",
      "leafDark",
-     3
-    ],
-    [
-     "plant/tussock-b",
-     "snowGrass",
      1
     ]
    ],
    "autumn": [
     [
-     "plant/tussock-b",
-     "tussockGold",
-     2
-    ],
-    [
-     "plant/tussock-d",
-     "tussockRed",
-     1.5
+     "shrub/alpenrose",
+     "leafDark",
+     1
     ]
    ],
    "winter": [
     [
-     "plant/tussock-b",
-     "winterBare",
+     "shrub/alpenrose",
+     "leafDark",
      1
     ]
    ]
@@ -600,14 +585,14 @@
     },
     {
      "species": "alpenrose",
-     "h": 58,
+     "h": 50,
      "x": 300,
      "n": 2,
      "spread": 110
     },
     {
      "species": "grass",
-     "h": 40,
+     "h": 30,
      "x": 120,
      "n": 3,
      "spread": 60
