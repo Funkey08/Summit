@@ -277,8 +277,8 @@ def wall_groundsels(P, img, top, seed, y_lo, y_hi, density, scale_fn, side=None)
     open tussock between the groves."""
     r = rng(seed)
     pts = []
-    groves = [(int(r.random() * W), y_lo + r.random() * (y_hi - y_lo), 6 + r.random() * 14)
-              for _ in range(max(3, int(density) // 22))]
+    groves = [(int(r.random() * W), y_lo + r.random() * (y_hi - y_lo), 8 + r.random() * 26)
+              for _ in range(max(3, int(density) // 14))]
     for _ in range(int(density) * 3):
         if len(pts) >= density:
             break
@@ -474,6 +474,8 @@ class Scene:
                             math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
                         img[y, x] = P('moon')
         paint_peaks(P, img, night)
+        yy = np.arange(H)[:, None]
+        pixlib.despeckle(img, mask=(yy >= SKY_P[None, :]) & (yy < 118))   # lone pixels on the rock walls
         # torn mist drifting across the foot of the towers (ref-5): a ragged flat-shaded band, hard edges
         mist = vnoise2(91)
         cl = P.ramp('cloud')
