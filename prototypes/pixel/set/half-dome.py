@@ -283,6 +283,14 @@ def paint_nwall(P, img, night):
     c = np.where(gully, g[4], c)
     foot = 40 + vnoise(68)(XC * 0.08) * 22 - np.clip(XC - 60, 0, 60) * 0.25
     tr = (d > foot) | (gully & (d > 10 + vnoise(69)(XC * 0.4) * 10))
+    # two benches stepping the cliffs (ref-1 left: forested ledges between cliff bands), each with a stand on
+    # top and a shaded cliff step below, broken where gullies cut them
+    for i, (by0, slope, x0, x1) in enumerate(((20, 0.10, 4, 70), (34, -0.06, 16, 92))):
+        ly = NWALL[XX] + by0 + (XC - x0) * slope + (vnoise(140 + i)(XC * 0.07) - 0.5) * 5
+        span = (XC > x0 + vnoise(150 + i)(YC * 0.1) * 6) & (XC < x1)
+        th = 2.5 + vnoise(145 + i)(XC * 0.25) * 3
+        tr |= span & (YC > ly - th) & (YC < ly + 0.5) & m
+        c = np.where(span & (YC >= ly + 0.5) & (YC < ly + 3) & m, g[3], c)
     tr &= m
     tr = drop_small(tr, 30)
     c = np.where(tr, forest_patch(P, tr, np.zeros_like(tr), 65), c)
