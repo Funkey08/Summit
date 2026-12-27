@@ -379,11 +379,13 @@ class Scene:
         cols = P.cols
         lum = [0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] for c in cols]
         wl = [lum[i] for i in wa]
+        lsky = lum[P.ramp('sky')[4]]
         ys, xs = np.nonzero(self.lake)
         src = img.copy()
         for y, x in zip(ys, xs):
             sy = LAKE0 - 1 - (y - LAKE0) * 3
-            v = lum[src[sy, x]]
+            mix = 0.25 + 0.24 * ((y - LAKE0) // 2)          # the near water shows more sky sheen (ref-1: silver strip)
+            v = (1 - mix) * lum[src[sy, x]] + mix * lsky
             k = int(np.argmin([abs(v - w) for w in wl]))
             img[y, x] = wa[min(len(wa) - 1, max(0, k))]
         # ripples: short light dashes drifting one whole pixel per 6 frames, periodic in the loop (72 / 6 = 12 px)
