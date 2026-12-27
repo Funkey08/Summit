@@ -360,20 +360,21 @@ def paint_bog(P, img, night, lights):
                 put(img, x + i, yy, sk[2] if i < tw - 1 else sk[3])   # dead-leaf skirt, shaded right
         narm = 1 if hp < 12 else 2 + int(rg.random() * 2)     # far plants: one crown on the trunk
         for a in range(narm):
-            cw = max(3, int(round(hp * (0.6 if narm == 1 else 0.36))))
-            dx = int(round((a - (narm - 1) / 2) * (cw + 1)))
-            top = fork - int(hp * (0.12 + rg.random() * 0.12))
+            cw = max(3, int(round(hp * (0.6 if narm == 1 else 0.3))))
+            dx = int(round((a - (narm - 1) / 2) * (cw + 2)))
+            top = fork - int(hp * (0.18 + rg.random() * 0.3))       # each arm its own height (no table top)
+            # the arm leaves the trunk diagonally (one px out per row), then rises straight: never a bar
             for yy in range(top, fork + 1):
-                put(img, x + dx, yy, sk[2])
-            if tw > 1:
-                for i in range(min(dx, 0), max(dx, 0) + 1):
-                    put(img, x + i, fork, sk[2])
+                k_out = min(abs(dx), fork - yy)
+                put(img, x + (k_out if dx > 0 else -k_out), yy, sk[2])
+                if tw > 1 and fork - yy < abs(dx):
+                    put(img, x + (k_out if dx > 0 else -k_out) + 1, yy, sk[3])
             rows = 2 if cw < 4 else 3
             for j in range(rows):                        # a rounded rosette: narrow foot, full middle, lit crown
                 inset = 1 if (j == 0 or (j == rows - 1 and rows == 3)) else 0
                 for i in range(inset, cw - inset):
                     xx = x + dx - cw // 2 + i
-                    c = hb[2] if j == 0 else (P('tus', 1) if (j == rows - 1 or i < cw // 2) else hb[1])
+                    c = hb[2] if j == 0 else (hb[0] if (j == rows - 1 and i < cw // 2) else hb[1])
                     put(img, xx, top - j, c)
     # giant lobelia columns standing out of the bog (ref-2): 2-5 m, sized by depth, a few near ones tall
     lb = P.ramp('lob')
