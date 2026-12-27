@@ -219,6 +219,30 @@ struct CompositionOptionsTests {
         #expect(spires > 2 * max(1, soft), "\(spires) spire tips vs \(soft) soft crowns")
     }
 
+    @Test func bandsOverTheSnowAndMirrorTintAreOptIn() throws {
+        // Rainier's rock cleavers (`mountain.bands[].over`) are kept apart from the bands under the snow, and the
+        // lake's `mirrorTint` is read from the scene; without either key the defaults hold
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        let s = try Comp.builder("rainier") { _ in }.build(mountain: m, progress: 0.4, hour: 12)
+        let hero = try #require(s.ridges.first { $0.role == .hero })
+        let overs = hero.bands.filter { $0.over }
+        #expect(overs.count == 3)
+        #expect(overs.allSatisfy { $0.material == "cinder" })
+        #expect(abs((s.water?.mirrorTint ?? 0) - 0.62) < 1e-9)
+        let plain = try Comp.builder("rainier") { o in
+            var mo = o["mountain"] as? [String: Any] ?? [:]
+            mo["bands"] = nil
+            o["mountain"] = mo
+            var wa = o["water"] as? [String: Any] ?? [:]
+            wa["mirrorTint"] = nil
+            o["water"] = wa
+        }.build(mountain: m, progress: 0.4, hour: 12)
+        let plainHero = try #require(plain.ridges.first { $0.role == .hero })
+        let noOver = plainHero.bands.allSatisfy { !$0.over }
+        #expect(noOver)
+        #expect(abs((plain.water?.mirrorTint ?? 0) - 0.36) < 1e-9)
+    }
+
     @Test func foregroundCrestIsBigAndTheCheckNotices() throws {
         let m = try Repo.library.mountainWithLandscape(id: "kosciuszko")
         let small = try Comp.builder("kosciuszko") { o in
