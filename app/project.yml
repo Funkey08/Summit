@@ -56,6 +56,10 @@ targets:
         buildPhase: resources
       - path: ../extension/lib/fonts/OFL-Caveat.txt
         buildPhase: resources
+      # Type pairings (Settings > Type): title + hand faces, SIL OFL, each folder with its OFL.txt.
+      - path: Fonts
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: SummitKit
         product: SummitCore

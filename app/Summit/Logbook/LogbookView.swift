@@ -66,7 +66,10 @@ struct LogbookView: View {
 
     private func leftPage(entries: [LogEntry], stats: LogbookStats) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Summit logbook").font(Typo.body(24, .semibold)).foregroundStyle(Palette.ink)
+            Text("Summit logbook")
+                .font(FontPairing.current == .classic ? Typo.body(24, .semibold) : Typo.poster(30))
+                .tracking(FontPairing.current == .classic ? 0 : Typo.posterTracking(30))
+                .foregroundStyle(Palette.ink)
             Text("Every climb you finish is stamped here.").font(Typo.body(13)).foregroundStyle(Palette.muted).padding(.top, 2)
             HStack(spacing: 30) {
                 StatCell(value: "\(stats.peaks)", caption: stats.peaks == 1 ? "Summit" : "Summits", valueFont: Typo.display(34))

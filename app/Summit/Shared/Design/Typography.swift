@@ -12,9 +12,26 @@ enum Typo {
         .custom("Avenir Next Condensed", size: size).weight(weight)
     }
 
-    /// The logbook hand (Caveat, bundled, registered by ``Fonts``). Logbook only.
-    static func hand(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .custom(Fonts.handFamily, size: size).weight(weight)
+    /// Travel-poster title for peak names (Expedition, permit, postcards): the chosen
+    /// ``FontPairing``'s title face; `classic` is ``display(_:_:)``.
+    static func poster(_ size: CGFloat, _ weight: Font.Weight = .bold, pairing: FontPairing? = nil) -> Font {
+        let p = pairing ?? FontPairing.current
+        guard let face = p.titleFace else { return display(size, weight) }
+        return .custom(face, size: size * p.titleScale)
+    }
+
+    /// Letter spacing to pair with ``poster(_:_:)`` at a size.
+    static func posterTracking(_ size: CGFloat, pairing: FontPairing? = nil) -> CGFloat {
+        size * (pairing ?? FontPairing.current).titleTracking
+    }
+
+    /// The logbook hand (the chosen ``FontPairing``'s handwriting; Caveat by default; bundled,
+    /// registered by ``Fonts``). Logbook only.
+    static func hand(_ size: CGFloat, _ weight: Font.Weight = .regular, pairing: FontPairing? = nil) -> Font {
+        let p = pairing ?? FontPairing.current
+        if p == .classic { return .custom(Fonts.handFamily, size: size).weight(weight) }
+        let bold = weight == .bold || weight == .semibold || weight == .heavy || weight == .black
+        return .custom(p.handFace(bold: bold), size: size * p.handScale)
     }
 
     static let kicker = body(11, .medium)

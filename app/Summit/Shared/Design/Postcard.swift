@@ -24,7 +24,7 @@ struct Postcard<Art: View>: View {
                         .kickerStyle(size: 10)
                         .lineLimit(1)
                     Text(title.uppercased())
-                        .font(Typo.display(titleSize))
+                        .font(Typo.poster(titleSize))
                         .tracking(titleSize * 0.05)
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)

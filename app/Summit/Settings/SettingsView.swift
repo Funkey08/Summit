@@ -14,6 +14,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Settings").font(Typo.body(24, .semibold)).foregroundStyle(Palette.ink)
                 menuSection
+                typeSection
                 summitSection
                 safariSection
                 HelperCard()
@@ -49,6 +50,22 @@ struct SettingsView: View {
                 }
             }
             Text("Summit opens on this one. Both stay a click away in the top bar (Climb and Map).")
+                .font(Typo.body(12))
+                .foregroundStyle(Palette.muted)
+        }
+    }
+
+    private var typeSection: some View {
+        RuleCard {
+            Text("Type").font(Typo.body(15, .semibold)).foregroundStyle(Palette.ink)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+                ForEach(FontPairing.allCases) { pairing in
+                    FontPairingChoice(pairing: pairing, selected: model.fontPairing == pairing) {
+                        withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.fontPairing = pairing }
+                    }
+                }
+            }
+            Text("Peak names are set in the title face; the logbook is written in the hand.")
                 .font(Typo.body(12))
                 .foregroundStyle(Palette.muted)
         }
@@ -166,6 +183,57 @@ struct MenuChoice: View {
     }
 }
 
+/// One type pairing with a preview: a peak name in the title face and a logbook line in the hand.
+struct FontPairingChoice: View {
+    var pairing: FontPairing
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Aoraki / Mount Cook")
+                        .font(Typo.poster(28, pairing: pairing))
+                        .tracking(Typo.posterTracking(28, pairing: pairing))
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text("Kīlauea · 1,247 m · 7°C, clear")
+                        .font(Typo.hand(22, pairing: pairing))
+                        .foregroundStyle(Palette.pen)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.paper))
+                HStack {
+                    Text(pairing.label).font(Typo.body(14, .semibold)).foregroundStyle(Palette.ink)
+                    Spacer()
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(selected ? Palette.accent : Palette.muted.opacity(0.6))
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                Text(pairing.faces)
+                    .font(Typo.body(11.5))
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selected ? Color.white : Color.clear))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(selected ? Palette.accent : Palette.land, lineWidth: selected ? 2 : 1))
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(pairing.label) type: \(pairing.faces)")
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
 /// Credits from the mountain data itself (each file's `attribution`), plus the
 /// world map and the handwriting face.
 struct CreditsList: View {
@@ -209,7 +277,8 @@ struct CreditsList: View {
             ("Elevation data", elevation),
             ("Trails, huts and camps", trails),
             ("World map", ["Natural Earth 1:110m land (public domain)"]),
-            ("Type", ["Caveat © 2014 The Caveat Project Authors, SIL Open Font License 1.1 (logbook handwriting)"]),
+            ("Type", ["Caveat © 2014 The Caveat Project Authors, SIL Open Font License 1.1 (logbook handwriting)",
+                      "Bebas Neue © 2010 Dharma Type; Kalam © 2014 Indian Type Foundry; Limelight © 2011 Sorkin Type Co; Patrick Hand © 2010-2012 Patrick Wagesreiter; Playfair Display SC © 2017 The Playfair Display Project Authors; Shadows Into Light Two © 2012 Kimberly Geswein. All SIL Open Font License 1.1 (type pairings)"]),
         ].filter { !$0.1.isEmpty }
     }
 }

@@ -54,6 +54,7 @@ struct SectionsView: View {
     var body: some View {
         ZStack(alignment: .top) {
             page(model.tab)
+                .id(model.fontPairing)
                 .id(model.tab)
                 .transition(pageTransition)
             TopBar()

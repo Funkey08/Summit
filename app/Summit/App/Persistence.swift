@@ -18,6 +18,8 @@ struct StoredSettings: Codable, Equatable, Sendable {
     var menu: MenuStyle = .expedition
     /// Play the short end-of-climb sound.
     var summitSound: Bool = true
+    /// Title + handwriting faces (`FontPairing` raw value; classic by default).
+    var fontPairing: FontPairing = .classic
 
     init() {}
 
@@ -26,6 +28,7 @@ struct StoredSettings: Codable, Equatable, Sendable {
         openTabOnSummit = try c.decodeIfPresent(Bool.self, forKey: .openTabOnSummit) ?? true
         menu = try c.decodeIfPresent(MenuStyle.self, forKey: .menu) ?? .expedition
         summitSound = try c.decodeIfPresent(Bool.self, forKey: .summitSound) ?? true
+        fontPairing = (try? c.decodeIfPresent(FontPairing.self, forKey: .fontPairing)) ?? .classic
     }
 }
 

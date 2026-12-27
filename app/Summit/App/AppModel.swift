@@ -107,6 +107,7 @@ final class AppModel {
             loaded.plan = StoredPlan(minutes: 45, peakID: (fuji ?? first)?.id ?? "", task: "")
         }
         state = loaded
+        FontPairing.current = FontPairing.envOverride ?? loaded.settings.fontPairing
         tab = loaded.settings.menu == .atlas ? .atlas : .expedition
         sketch = Procedural.defaultParams()
     }
@@ -184,6 +185,13 @@ final class AppModel {
     var menu: MenuStyle {
         get { state.settings.menu }
         set { state.settings.menu = newValue; save() }
+    }
+
+    /// Title + handwriting faces. Views that use them redraw via `.id(model.fontPairing)` in
+    /// the sections view; the env override (snapshots) wins over the stored choice.
+    var fontPairing: FontPairing {
+        get { FontPairing.envOverride ?? state.settings.fontPairing }
+        set { state.settings.fontPairing = newValue; FontPairing.current = newValue; save() }
     }
 
     var settings: StoredSettings {
