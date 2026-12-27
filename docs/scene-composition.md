@@ -281,7 +281,9 @@ nearest 15 % of the view, it adds a note, `foreground.small`, to `SceneModel.not
 a big `framing` tree.
 
 **`scatter`**: lone trees in the open on a plain, more of them far away (`t = u^power * tMax`),
-with a minimum distance (never a row). `avoid: [[x, t, dx]]` keeps them off a village.
+with a minimum distance (never a row). `avoid: [[x, t, dx]]` keeps them off a village. `size` (default 1)
+multiplies the plain's metre scale, to put the trees on the scale of a `town` drawn with its own grid unit
+(Toluca's field eucalyptus use 0.5, so a 40 m tree stands about 3.7 houses tall, as the scale rule asks).
 
 ### People's places
 
