@@ -74,8 +74,8 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .classic: 1
         case .fieldbook: 1.08
-        case .riviera: 0.8
-        case .alpine: 0.78
+        case .riviera: 0.88
+        case .alpine: 0.86
         }
     }
 
