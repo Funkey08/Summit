@@ -263,6 +263,17 @@ def extras(style, *a, **k):
     return f
 
 
+# evening cycle 2 (lead fault: "the left ~60% is one big flat white snow mass"): the south-west sun at 48 deg lit
+# every face of the Lhotse-Nuptse wall alike. A lower sun from a little further south (213 / 36) with the tone
+# edges raised one step splits the wall into its real faces: the summit pyramid's lit and shadow sides, lit upper
+# snow faces with shadowed flutes, the lower Nuptse face in shade (variant j of 14 in scratch ev2/ev_var_eve2.py;
+# lower rock-wall thresholds kept only 2-6 more slivers, and stronger blob clean-up turned the shade lens white)
+DAY = dict(DAY, sun_az=213, sun_alt=36, tone_edges=[0.64, 0.9])
+NIGHT = dict(NIGHT, sun_az=213, sun_alt=34, tone_edges=[0.6, 0.87])
+# the night's mid-blob clean-up (mid_area) turned the lower Nuptse face's shade lens moonlit white: use the noon's
+LAND_NIGHT = LAND_APP
+
+
 def main():
     t0 = time.time()
     # cycle 14: tighter (fov 50 -> 37) with the summit left of centre, so the summit pyramid is bigger and Nuptse
