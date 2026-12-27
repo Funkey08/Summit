@@ -172,7 +172,7 @@ class Scene:
         for x in range(W):
             ty = 101 + int(round((fa(x * 0.04 + 30) - 0.5) * 6 + 3 * math.sin(x * 0.021 + 1)))
             for y in range(ty, SH):
-                img[y, x] = fo[2] if y < ty + 2 else fo[3]
+                img[y, x] = rd[1] if y < ty + 2 else (rd[2] if y < ty + 9 else fo[3])   # farther: bluer, lighter
         x = 0
         while x < W:                                               # crowns on the band's top edge (lumpy)
             ty = 101 + int(round((fa(x * 0.04 + 30) - 0.5) * 6 + 3 * math.sin(x * 0.021 + 1)))
@@ -181,7 +181,7 @@ class Scene:
             for dx in range(w):
                 hc = int(round(h * math.sin(math.pi * (dx + 0.5) / w) ** 0.7))
                 for k in range(hc):
-                    put(img, x + dx, ty - k, fo[1] if dx < w // 2 else fo[2])
+                    put(img, x + dx, ty - k, rd[0] if dx < w // 2 else rd[1])
             x += w - 1
         # the peninsula: coigue crowns, poplar columns, chalets among them (600 m: chalet ~6 px, poplar ~20)
         lights = []
