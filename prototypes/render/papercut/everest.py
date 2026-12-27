@@ -76,7 +76,7 @@ def stupa(sc, x, y, s, p):
     sc.add(band(xs, top, np.full_like(xs, y - 17 * s)), p["stupa"], sh=3)
     sc.add(rect(x - 8 * s, y - 42 * s, x + 8 * s, y - 33 * s), p["stupa"], sh=2)
     sc.add([(x - 6 * s, y - 42 * s), (x, y - 66 * s), (x + 6 * s, y - 42 * s)], p["stupa_gold"], sh=2)
-    eyes = [circle(x - 3.6 * s, y - 37.5 * s, 2 * s, n=14, ry=1.1 * s), circle(x + 3.6 * s, y - 37.5 * s, 2 * s, n=14, ry=1.1 * s),
+    eyes = [circle(x - 3.8 * s, y - 38 * s, 2.7 * s, n=16, ry=1.3 * s), circle(x + 3.8 * s, y - 38 * s, 2.7 * s, n=16, ry=1.3 * s),
             [(x - 0.8 * s, y - 36 * s), (x + 0.8 * s, y - 36 * s), (x, y - 34 * s)]]
     sc.add(eyes, p["eye"])
 
