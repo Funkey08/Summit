@@ -221,12 +221,45 @@ def paint_crown(P, img, night):
 
 
 def crowns(P, mask, ramp, seed, light):
-    """Forest canopy as massed crowns: lit crown tops, body, shaded gaps; flat shapes, no per-pixel noise."""
+    """Forest canopy as massed crowns (c5, findings-c4 "fine speckle"): a jittered, staggered grid of tree
+    crowns of varied size (power diagram), each lit on its upper-left, shaded lower-right, with dark gaps
+    between crowns; whole shapes 4-8 px, never per-pixel noise."""
     cr = P.ramp(ramp)
-    n1 = vnoise2(seed)(XC * 0.5, YC * 0.7)
-    n2 = vnoise2(seed + 1)(XC * 0.35, YC * 0.5)
-    c = np.where(n2 > 0.62, cr[min(len(cr) - 1, 2)], cr[1])
-    c = np.where((n1 > 0.62) & (n2 < 0.62), cr[0], c)
+    dark = cr[min(len(cr) - 1, 2)]
+    r = rng(seed)
+    sx, sy = 6.5, 4.5
+    gw, gh = int(W / sx) + 4, int(H / sy) + 4
+    jx, jy, wt = r.random((gh, gw)), r.random((gh, gw)), 0.6 + r.random((gh, gw)) * 0.9
+    gx = np.floor(XC / sx).astype(int)
+    gy = np.floor(YC / sy).astype(int)
+    best = np.full((H, W), 1e9)
+    second = np.full((H, W), 1e9)
+    bdx = np.zeros((H, W))
+    bdy = np.zeros((H, W))
+    for oy in (-1, 0, 1):
+        for ox in (-1, 0, 1):
+            ci = np.clip(gx + ox, 0, gw - 1)
+            cj = np.clip(gy + oy, 0, gh - 1)
+            cxp = (ci + 0.15 + jx[cj, ci] * 0.7 + (cj % 2) * 0.5) * sx
+            cyp = (cj + 0.15 + jy[cj, ci] * 0.7) * sy
+            dx, dy = XC - cxp, (YC - cyp) * 1.35
+            dist = np.sqrt(dx * dx + dy * dy) / wt[cj, ci]
+            closer = dist < best
+            second = np.where(closer, best, np.minimum(second, dist))
+            bdx = np.where(closer, dx, bdx)
+            bdy = np.where(closer, dy, bdy)
+            best = np.where(closer, dist, best)
+    # big canopy masses: the forest drapes the spurs, so each spur has a lit left flank and a shaded right
+    # flank (2-3 masses across the frame); crowns only modulate inside a mass
+    u = XC + (YC - 100) * 0.35 + (vnoise(seed + 7)(YC * 0.1) - 0.5) * 8
+    cell, fu = spur_cells(u, seed + 40, 34, 80)
+    split = 0.55 + (vnoise(seed + 8)(cell * 2.9) - 0.5) * 0.3
+    litf = fu < split
+    deep = cr[min(len(cr) - 1, 3)]
+    top = bdx + bdy * 1.2 < -1.8
+    under = (second - best < 1.0) & (bdy > 0.5)                         # shadow under a crown, not a ring
+    c = np.where(litf, np.where(top, cr[0], cr[1]), np.where(top, cr[1], dark))
+    c = np.where(under, np.where(litf, dark, deep), c)
     above = np.zeros_like(mask)
     above[1:] = mask[:-1]
     tips = vnoise(seed + 2)(XC * 1.5) > 0.5
