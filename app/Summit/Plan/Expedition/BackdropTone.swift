@@ -204,8 +204,9 @@ enum BackdropTone {
         let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h - 1, Int(rect.maxY * scale))
         guard x1 > x0, y1 > y0 else { return [] }
         var out: [CGFloat] = []
+        var soft: [CGFloat] = []
         for y in y0..<y1 {
-            var hits = 0
+            var hits = 0, softHits = 0
             for x in x0..<x1 {
                 let a = (y * s.w + x) * 4, b = ((y + 1) * s.w + x) * 4
                 var d = 0
@@ -217,9 +218,17 @@ enum BackdropTone {
                     for c in 0..<3 { d2 += abs(Int(s.pixels[a + c]) - Int(s.pixels[b2 + c])) }
                 }
                 if d >= 18 || d2 >= 40 { hits += 1 }
+                if d >= 18 || d2 >= 30 { softHits += 1 }
             }
             // A line across nearly the whole block (a shoreline), not ripples or a tree's crown.
             if Double(hits) >= 0.75 * Double(x1 - x0) { out.append(CGFloat(y + 1) / scale) }
+            else if Double(softHits) >= 0.75 * Double(x1 - x0) { soft.append(CGFloat(y + 1) / scale) }
+        }
+        // By day, the soft foot of a shore's reflection band (12-32 pt under a hard edge) reads too.
+        if let lum = luminance(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
+                               rect: rect, progress: progress), lum > 0.12 {
+            out += soft.filter { y in out.contains { y - $0 >= 12 && y - $0 <= 32 } }
+            out.sort()
         }
         if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
             let line = "climbedges \(mountain.id) \(Int(size.width))x\(Int(size.height)) " + out.map { "\(Int($0))" }.joined(separator: ",")
