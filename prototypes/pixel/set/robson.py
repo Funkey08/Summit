@@ -126,7 +126,7 @@ def paint_face(P, img, mask, M, ridge, night):
                 tail = on_ledge and sf > thr - 0.1 - bedw * 0.08 and bedv > 0.3
                 cliff = ((ph - 0.42) % 1.0) < 2.0 / period and bedv > 0.72 and \
                     gap(x / 16.0 + 60, b / 2.6) > 0.55
-                if (sf > thr or tail) and not (cliff and t > 0.18):
+                if (sf > thr or tail) and not (cliff and t > 0.3):   # pm10: upper snowfields unbroken
                     c = sn[0] if (lit and t < 0.45) else sn[1] if lit else sn[2]
                     if c == sn[0] and ph < 2.0 / period and bedv > 0.5:
                         c = sn[1]                              # faint bedding under the snow (low contrast)
@@ -195,7 +195,7 @@ def paint_face(P, img, mask, M, ridge, night):
                 else:
                     img[y, x] = sn[2] if cur in snow_set else (rk[3] if x >= xr - 1 and dy > 6 else rk[2])
     # the summit's hanging ice cliff under the dome's right flank (ref-3, ref-4): a short blue-grey step
-    for x in range(int(sx) + 6, int(sx) + 22):
+    for x in range(0):                                         # pm10: the 2-row ice step read as a bar
         y0 = int(ridge[x]) + 5 + (x - int(sx) - 6) // 6
         for y in (y0, y0 + 1):
             if mask[y, x]:
