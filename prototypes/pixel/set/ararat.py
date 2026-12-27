@@ -108,13 +108,20 @@ def poplar(img, x, base, h, ramp, flip=False):
 
 
 def poplar_stand(img, x, base, n, h, ramp, r, flip=False, sp=3):
-    """A stand of n poplars as one irregular group: domed heights (tallest off-centre), uneven spacing."""
+    """A stand of n poplars drawn as one mass: 4-px spindles side by side (2-px lit / 2-px shade halves, so no
+    1-px columns), domed heights (tallest off-centre), tapering tops."""
     peak = r.random() * (n - 1)
     xs = x
     for j in range(n):
         f = 1.0 - 0.35 * abs(j - peak) / max(1.0, n - 1) - r.random() * 0.15
-        poplar(img, xs, base + (j % 2), max(4, int(round(h * f))), ramp, flip)
-        xs += sp + (1 if r.random() < 0.3 else 0)
+        hh = max(4, int(round(h * f)))
+        b = base + (j % 2)
+        for k in range(hh):
+            cols = range(xs, xs + 4) if k < hh * 0.72 else range(xs + 1, xs + 3)
+            for xx in cols:
+                lit = (xx >= xs + 2) if flip else (xx < xs + 2)
+                put(img, xx, b - k, ramp[0] if lit else ramp[1])
+        xs += 4
     return xs
 
 
