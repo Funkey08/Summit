@@ -604,9 +604,9 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
                 half = int(round(frac * h * 0.2 * (0.45 + 0.55 * f) + 0.5 + (rr.random() < 0.35)))
                 for dx in range(-half, half + 1):
                     if dx < 0:
-                        col = con[0] if (yy == t0 or (f < 0.4 and dx < -1)) else con[1]
+                        col = con[1] if (yy == t0 or (f < 0.4 and dx < -1)) else con[2]
                     else:
-                        col = con[2] if dx < half else con[3]
+                        col = con[2] if dx < half - 1 else con[3]
                     if yy == t1 - 1 and 0 <= dx < half - 1:
                         col = con[3]                                    # shadow under the tier
                     img[yy, cx + dx] = col
