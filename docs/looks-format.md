@@ -106,8 +106,13 @@ Night here means the designed night (moon or stars, lit windows): renders at 21:
 
 The UI's ink choice (dark print vs cream) and its contrast/edge checks sample the look's own
 image (the phase in force, at quarter size, placed like the view) instead of the Colour Block
-render. The title's keep-out geometry (skyline, moon, sun, clouds) still comes from the Colour
-Block scene (projection looks share it; golden-age images may differ).
+render. Title keep-outs come from the picture too: its skyline per column (first colour jump from
+the sky that lasts 3+ rows: land, clouds, moon) joins the scene's ridge line, and at night its moon
+is found as the box of bright pixels whose neighbours are bright (stars are too small); the Colour
+Block moon, sun and clouds are not used for image looks.
+
+A route from the app projection (no `trail.json`) is clipped below the picture's own skyline
+(lasting jump over 8+ quarter-size rows), so it never crosses the picture's sky.
 
 ## File format and size budget
 
