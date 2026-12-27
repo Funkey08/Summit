@@ -164,6 +164,8 @@ struct PlanTicket: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open = false
+    /// The ticket's width: the route field drops out of the folded line when narrow.
+    @State private var width: CGFloat = 0
     @FocusState private var focus: Field?
 
     enum Field: Hashable { case toggle, task }
@@ -216,6 +218,7 @@ struct PlanTicket: View {
         }
         .onExitCommand { if open { setOpen(false); focus = nil } }
         .onAppear { if model.snapshotTicketOpen { open = true } }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Climb ticket")
     }
@@ -252,8 +255,10 @@ struct PlanTicket: View {
                 HStack(spacing: 26) {
                     TicketField(caption: "Peak", value: m?.name ?? "None")
                         .frame(minWidth: 120, alignment: .leading)
-                    TicketField(caption: "Route", value: m?.trail.name ?? "")
-                        .frame(maxWidth: 190, alignment: .leading)
+                    if width == 0 || width > 1120 {
+                        TicketField(caption: "Route", value: m?.trail.name ?? "")
+                            .frame(maxWidth: 190, alignment: .leading)
+                    }
                     TicketField(caption: "Set off", value: setOffText(m, facts))
                     TicketField(caption: "Task", value: model.task.isEmpty ? "Not written yet" : model.task,
                                 muted: model.task.isEmpty)
