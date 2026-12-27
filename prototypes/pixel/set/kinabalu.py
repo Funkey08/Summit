@@ -310,10 +310,11 @@ def paint_farm(P, img, night, lights):
     c = np.where(h < 0.34, fm[1], np.where(h < 0.55, fm[0], np.where(h < 0.72, fm[2], np.where(h < 0.86, fm[3], fm[4]))))
     # rain shelters: a few whole plots under plastic, a lit ridge row over a grey body (c5: fewer, and greyed so
     # they read as roofs, not snow in the tropics; findings-c4)
-    shelter = (h > 0.975) & (d > 6)
-    above = np.zeros_like(shelter)
-    above[1:] = shelter[:-1]
-    c = np.where(shelter, np.where(above, sh[1], sh[0]), c)
+    shelter = (h > 0.955) & (d > 6)
+    # c6: each shelter plot is a block of long tunnel houses along the contour: a lit ridge row, a grey body
+    # row, a crop row between tunnels (ref-5), so it reads as farm structures, not a grey slab or snow
+    tph = (np.floor(YC) + np.floor(h * 1000)) % 3                 # (YC is a pixel centre, y + 0.5)
+    c = np.where(shelter, np.where(tph == 0, sh[0], np.where(tph == 1, sh[1], fm[1])), c)
     c = np.where(d < 1, fm[0], c)
     # a winding road along the hills
     ry = FARM[XX] + 14 + np.sin(XC * 0.045) * 4
@@ -367,7 +368,10 @@ def paint_farm(P, img, night, lights):
         cy = road_y(hx) + hdy
         yard = (((XC - hx) / (rx + 4)) ** 2 + ((YC - cy) / (ry + 3)) ** 2
                 + (vnoise2(500 + hx)(XC * 0.2, YC * 0.3) - 0.5) * 0.5) < 1
-        img[yard & m & np.isin(img, fm)] = fm[0]                # never over the road or the shophouses
+        img[yard & m & np.isin(img, list(fm) + list(sh))] = fm[0]   # never over the road or the shophouses;
+        #                                                       c6: no tunnel house inside a house yard
+        near_h = (((XC - hx) / (rx + 5)) ** 2 + ((YC - cy) / (ry + 5)) ** 2) < 1
+        img[near_h & m & np.isin(img, list(sh))] = fm[1]        # nor right against the houses (crops instead)
         # a lane from the road down/up into the hamlet, 2 px wide, bending once
         y0, y1 = int(round(road_y(hx))), int(round(cy))
         for y in range(min(y0, y1), max(y0, y1) + 1):
