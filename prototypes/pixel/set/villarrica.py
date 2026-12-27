@@ -82,7 +82,7 @@ class Scene:
         paint_sky(P, self.sky, YH, calm=70)
         self.skyset = set(P.ramp('sky'))
         if night:
-            paint_orb(P, self.sky, 58, 22, 4.0, crescent=True)
+            paint_orb(P, self.sky, 236, 20, 4.0, crescent=True)   # upper right: the title corner stays calm
         self.stars = star_field(13, 120, 100)
         # the plume: low lumpy cells trailing east (left) from the crater, thinning; a fair cumulus far right
         # the plume: one connected lumpy streak drifting east (left) from the crater, rising and thinning,
@@ -262,8 +262,8 @@ class Scene:
                 img[by, x] = hull[0] if x < bx + bl - 2 else hull[1]
                 img[by + 1, x] = hull[2]
             for x in range(bx + 2, bx + 2 + max(3, bl // 2)):
-                img[by - 1, x] = hull[1] if not night else P('accent')
-            if night and bl > 8:
+                img[by - 1, x] = hull[1]
+            if night and (bx // 7) % 2 == 0:
                 img[by - 1, bx + 2] = P('accent')
         for (mx, my) in ((180, 141), (196, 143)):                   # two yachts: 2-px masts, short booms
             for x in range(mx - 4, mx + 6):
