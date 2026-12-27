@@ -308,7 +308,9 @@ def paint_farm(P, img, night, lights):
     best = np.full((H, W), 1e9)
     h = np.zeros((H, W))
     for i, (px, pd) in enumerate(pts):
-        dist = ((XC - px) / 3.2) ** 2 + (d - pd) ** 2
+        # c7 (findings-c6: random blobs, no perspective rows): long terrace strips along the contours, their
+        # depth growing toward us (foreshortening: rows of constant d follow the hill, scaled by sqrt(d))
+        dist = ((XC - px) / 7.5) ** 2 + ((d - pd) / (0.55 + 0.09 * np.sqrt(np.clip(d, 0, None)))) ** 2
         closer = dist < best
         best = np.where(closer, dist, best)
         h = np.where(closer, rp.random(), h)
