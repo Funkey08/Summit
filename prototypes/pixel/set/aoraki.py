@@ -156,14 +156,15 @@ def divide(c):
     for x in range(W):
         near = min(abs(x - p[0]) for p in PEAKS)
         snowline[x] = top[x] + 10 + max(0, 9 - near // 3)
-    snowline = snowline + vnoise(W, 3, 31, 1.5) + vnoise(W, 9, 32, 3)
+    snowline = snowline + vnoise(W, 6, 31, 1.0) + vnoise(W, 13, 32, 3.5)
     sh = vnoise2(W, H, 3, 5, 33)
     for x in range(40, W):
-        # the light comes from the north (left/front): faces right of each summit's fall line are in shade
+        # the light comes from the north (left/front): faces right of each summit's fall line are in shade;
+        # the split runs down-right from each summit so the shaded faces read as broad planes (ref-1, ref-2)
         for y in range(top[x], WY + 1):
             if y < snowline[x]:
                 pk = min(PEAKS, key=lambda p: abs(x - p[0]))
-                shade = x > pk[0] + (y - pk[1]) * 0.15 and y - top[x] > 1
+                shade = x > pk[0] + (y - pk[1]) * 0.7 and y - top[x] > 1
                 n = 'sn1' if shade else 'sn0'
                 if shade and sh[y, x] > 0.72:
                     n = 'sn2'
@@ -178,19 +179,19 @@ def divide(c):
     q = np.random.default_rng(34)
     x = 44
     while x < W - 2:
-        x += 3 + int(q.integers(0, 7))
+        x += 6 + int(q.integers(0, 10))
         if x >= W:
             break
         pk = min(PEAKS, key=lambda p: abs(x - p[0]))
         drift = -0.25 if x < pk[0] else 0.25            # gullies fan away from the summit
-        ln = 3 + int(q.exponential(5))
-        fork = ln > 6 and q.random() < 0.4
+        ln = 4 + int(q.exponential(5))
+        fork = ln > 7 and q.random() < 0.4
         gx, gy = float(x), int(snowline[x]) - 1
         for i in range(ln):
             xi = int(round(gx))
             if not (40 <= xi < W - 1) or gy + i > WY - 6:
                 break
-            w = 2 if i < ln * 0.4 else 1
+            w = 2 if i < ln * 0.75 else 1
             for dx in range(w):
                 c[gy + i, xi + dx] = I['sn2' if i > 1 else 'sn1']
             if fork and i == ln // 2:
