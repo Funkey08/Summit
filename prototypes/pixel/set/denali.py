@@ -312,7 +312,7 @@ class Scene:
         if self.night:
             draw_stars(P, img, self.stars, fi, NF, sky=self.skyset - {P('moon')})
         else:   # a skein of sandhill cranes flying south across the foothills, once per loop
-            draw_birds(img, P('bird'), fi, NF, 60, flock=((0, 0), (-6, 2), (-12, 4), (-18, 6), (-6, -3),
+            draw_birds(img, P('bird'), fi, NF, 76, flock=((0, 0), (-6, 2), (-12, 4), (-18, 6), (-6, -3),
                                                         (-12, -5)), x_from=W + 30, x_to=-40)
         upper = img.copy()
         # Reflection Pond mirrors the massif (ref-1): the low bank is close and only a few decimetres high, so
