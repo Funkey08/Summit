@@ -444,7 +444,7 @@ def bossons(c):
                     c[yy, x] = I['sn2' if u < 0.3 else 'sn3']
                     if abs(u) < 0.75:
                         c[yy + 1, x] = I['sn2' if u < 0.3 else 'sn3']
-            y += int(q.integers(6, 9))
+            y += int(q.integers(4, 7))                       # cycle 6: denser (two arcs read as calm)
         # icefall (cycle 6): where the glacier steepens, ONE serac step across the whole width: a continuous
         # blue-shaded ice face 2 rows tall under the lit lip, its lower edge ragged in 2-4 px blocks (0-1 extra row),
         # so it reads as a step in the ice, not as a row of bricks
