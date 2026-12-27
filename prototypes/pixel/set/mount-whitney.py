@@ -24,6 +24,7 @@ SNOW_M, ROCK_M = 4300, 1800         # late spring: snow in the high couloirs onl
 LIGHT = 'left'                      # morning-to-noon sun from the south-east lights the east face's left planes
 BASE_ELEV = 1500                    # the Alabama Hills / Owens Valley floor
 LPP = True
+BLOCK_ARETES = True
 DROP_RIGHT = True
 
 PAL = {                             # granite pale buff-grey, desert tans, sage greens (ref-1..ref-6)
@@ -211,6 +212,16 @@ class Scene:
                     else:
                         c = snr[0] if lit else snr[1] if (y - pky) - (x - 16) * 0.6 < 4 else snr[2]
                     self.land[y, x] = c
+        if BLOCK_ARETES:
+            # pm10 (ref-3/ref-5: Whitney's east face is ribbed by vertical aretes): two shaded clefts of different
+            # length down the lit summit block, 2 px wide, leaning slightly, so the block reads as carved granite
+            for (ox, y0o, ln, lean) in ((-5, 4, 22, -0.08), (-1, 9, 13, 0.05)):
+                for dy in range(ln):
+                    y = int(hr[sxi + ox]) + y0o + dy
+                    xa = int(round(sxi + ox + lean * dy))
+                    for x in (xa, xa + 1):
+                        if mask[y, x] and int(self.land[y, x]) == rk[0]:
+                            self.land[y, x] = rk[1]
         # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
         sk_ = P.ramp('snow')
         for x in range(56, W):                                       # (the shoulder x < 56 keeps paint_hero's snow)
