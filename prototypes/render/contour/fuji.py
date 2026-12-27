@@ -42,7 +42,7 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=30,
              sky=[(14, 18, 46), (18, 24, 58), (24, 30, 70), (30, 38, 84), (40, 48, 98), (52, 60, 112), (66, 74, 124)],
              stars=420, moon=(0.86, 0.12, 15), moon_col=(252, 244, 214), moon_rings=[(40, 48, 96), (50, 58, 108)],
              g_wall=(70, 70, 100), g_roof_jp=[(110, 44, 50), (90, 46, 60), (44, 58, 88)], g_window=(255, 206, 120),
-             g_torii=(150, 46, 48), g_tree=[(22, 44, 56), (30, 54, 60)], g_maple=[(84, 34, 52), (98, 46, 54)],
+             g_torii=(108, 42, 54), g_tree=[(22, 44, 56), (30, 54, 60)], g_maple=[(84, 34, 52), (98, 46, 54)],
              g_pampas=(170, 170, 190), g_pine=(20, 40, 52), g_shadow=(0, 0, 20, 70), g_trunk=(30, 26, 40),
              g_boat=(80, 40, 50))
 
@@ -90,10 +90,10 @@ def bank(img, sc, st, ss, terr, wat):
         mx = st["moon"][0] * W
         rows = np.nonzero(wat[:, int(mx)])[0]
         for y in rows[::max(1, int(3 * ss))]:
-            if rng.random() < 0.55:
-                w = rng.uniform(4, 16) * ss * (0.5 + (y - rows[0]) / max(1, rows[-1] - rows[0]))
-                x0 = mx + rng.normal(0, 6 * ss)
-                d.rectangle([x0 - w / 2, y, x0 + w / 2, y + ss * 0.8], fill=st.get("moon_path", (200, 196, 180)))
+            if rng.random() < 0.22:
+                w = rng.uniform(2, 7) * ss * (0.5 + (y - rows[0]) / max(1, rows[-1] - rows[0]))
+                x0 = mx + rng.normal(0, 16 * ss)
+                d.rectangle([x0 - w / 2, y, x0 + w / 2, y + ss * 0.5], fill=st.get("moon_path", (200, 196, 180)))
     y0 = int(H * 0.965)
     c = (58, 96, 74) if st is not NIGHT else (16, 26, 40)
     pts = [(0, H)] + [(x, y0 + 4 * ss * math.sin(x / (90.0 * ss))) for x in range(0, W + 8, 8)] + [(W, H)]
