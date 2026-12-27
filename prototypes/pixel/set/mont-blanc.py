@@ -254,7 +254,8 @@ def massif(c):
         k = 0
         while y < sl[xn] - 4 - benchy[xn] and k < 60:
             xx = xn + (k // 5) * (1 if xn % 2 else -1) // 2
-            for dx in range(2 + min(2, k // 7)):            # cycle 5: a wedge widening down-slope, not a streak
+            for dx in range(2 + min(3, k // 4)):            # cycle 5: a wedge widening down-slope, not a streak
+                                                          # (cycle 7: widens faster; c6 auditor saw hairlines)
                 if 0 <= xx + dx < W and m[y, xx + dx]:
                     c[y, xx + dx] = I['sn1']
             y += 1
