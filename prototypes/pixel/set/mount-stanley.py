@@ -221,9 +221,22 @@ def heather_belt(P, img):
     hb = P.ramp('heath')
     r = rng(41)
     n = vnoise(42)
-    base = np.array([FLOOR_Y + 2 + (n(x / 8.0) - 0.5) * 3 + (n(x / 23.0 + 70) - 0.5) * 6 for x in range(W)])
+    base = np.array([FLOOR_Y + 2 + (n(x / 8.0) - 0.5) * 4 + (n(x / 23.0 + 70) - 0.5) * 9 for x in range(W)])
     for x in range(W):
         img[int(base[x]) + 2:FLOOR_Y + 8, x] = hb[3]
+    # cycle 5: emergent tall heather crowns (Erica, ref-4/ref-6) break the belt's top line in a few places
+    for ex, eh, er in ((22, 9, 3.6), (58, 7, 3.0), (101, 11, 4.0), (176, 8, 3.2), (229, 10, 3.8), (287, 8, 3.4)):
+        by = int(base[ex]) + 3
+        for yy in range(by - eh, by + 1):
+            put(img, ex, yy, hb[3])
+            put(img, ex + 1, yy, hb[3])
+        for (ox, oy, rr) in ((0, -eh, er), (-er * 0.8, -eh + er * 0.9, er * 0.75), (er * 0.9, -eh + er * 1.1, er * 0.7)):
+            cx, cy = ex + 1 + ox, by + oy
+            for yy in range(int(cy - rr) - 1, int(cy + rr) + 2):
+                for xx in range(int(cx - rr * 1.2) - 1, int(cx + rr * 1.2) + 2):
+                    nx, ny = (xx + 0.5 - cx) / (rr * 1.2), (yy + 0.5 - cy) / rr
+                    if nx * nx + ny * ny <= 1:
+                        put(img, xx, yy, hb[0] if (ny * 0.85 + nx * 0.5) < -0.45 else (hb[1] if ny < 0.35 else hb[2]))
     for row in range(2):
         x = -3.0
         while x < W + 3:
@@ -254,7 +267,7 @@ def paint_bog(P, img, night, lights):
             d = (y - y_top) / (H - y_top)
             v = n2(x / 14.0, y / (3.0 + d * 8)) + d * 0.5
             img[y, x] = bg[1] if v < 0.5 else bg[2] if v < 1.05 else bg[3]
-            if d < 0.3 and n2(x / 4.0 + 40, y / 2.5 + 40) > 0.68:
+            if d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
     for y in range(y_top + 1, H):
@@ -408,7 +421,7 @@ class Scene:
         head = profile([(60, 118), (100, 112), (140, 106), (170, 103), (200, 107), (240, 112), (280, 118)], 7, 1.2)
         hz = P.ramp('wall')
         for x in range(W):
-            for y in range(head[x], FLOOR_Y + 2):
+            for y in range(head[x], FLOOR_Y + 9):              # down under the heather belt (no sky gaps)
                 img[y, x] = hz[1] if y - head[x] < 6 else hz[2]
         # heather crowns on the head ridge, small with distance, lit caps (no flat slab)
         rh = rng(73)
