@@ -73,8 +73,8 @@ def interp(pts):
 # the cone's skyline traced from ref-1 (cone base ~3.3x its height, long concave left flank with the lower
 # western top, main crater rim a broad notched crest, the right flank shorter and steeper)
 CONE = interp([(78, WY + 2), (100, 125), (120, 119), (138, 111), (152, 102), (163, 93), (171, 85), (177, 79),
-               (182, 76), (188, 75), (193, 76), (197, 74), (201, 69), (205, 65), (209, 63), (214, 62),
-               (219, 62), (223, 63), (227, 66), (233, 72), (241, 82), (250, 93), (259, 104), (269, 114),
+               (182, 76), (188, 75), (193, 76), (197, 73), (201, 67), (204, 63), (208, 62), (213, 62),
+               (216, 63), (219, 62), (224, 62), (228, 65), (233, 71), (241, 82), (250, 93), (259, 104), (269, 114),
                (280, 122), (292, WY + 2)])
 CONE = CONE + (vnoise(31)(XS * 0.35) - 0.5) * 1.2 * (CONE < WY - 3)
 CONE = np.round(CONE).astype(int)
@@ -141,14 +141,14 @@ def paint_cone(P, img, tod):
     # scoria / green boundary: higher on the gully floors (green tongues climb them), with 2-D wobble
     edge = 0.52 + (g2 - 0.5) * 0.22 + (rough - 0.5) * 0.12 - (g > 0.62) * 0.08
     upper = a > edge
-    right = (xq - SX) > (YC - SY) * 0.15                        # the eastern (sun-away at noon) half
+    right = phi > 0.32 + (g2 - 0.5) * 0.3 + (rough - 0.5) * 0.1   # the shaded side: a ridge line from the rim
     shade = right.astype(int) + (g > 0.66)                      # gully shade streaks, 2 px quantized
     lit = (g < 0.3) & ~right
     s_idx = np.clip(np.where(lit, 0, 1 + shade), 0, 3)
     c = np.array(sc)[s_idx]
     # green: crowns of casuarina/scrub as 2-D patches, darker in the gullies and on the right
-    gv = n2(XC * 0.35 + 30, YC * 0.45)
-    g_idx = np.clip(1 + right.astype(int) + (gv > 0.66) - (gv < 0.3) + (g > 0.7), 0, 3)
+    gv = n2(XC * 0.16 + 30, YC * 0.24)
+    g_idx = np.clip(1 + right.astype(int) + (gv > 0.68) - (gv < 0.28), 0, 3)
     c = np.where(upper, c, np.array(co)[g_idx])
     # the lit scoria crest row under the summit skyline (no outline: one value step)
     c = np.where((YY == CONE[XX]) & (a > 0.6), sc[0] if tod != 'night' else sc[0], c)
