@@ -293,8 +293,12 @@ class Scene:
                     elif y <= ya + 2:
                         fg[y, x] = br[2]                            # the shaded inner wall under the rim
                     else:
-                        k = 0 if (y - ya) < (yb - ya) * 0.35 else 1
-                        fg[y, x] = wa[k] if vnoise(47)(x * 0.2 + y) > 0.25 else wa[2]
+                        # pm9: calm water (no brick-dash): sky reflection paling toward the near rim, a
+                        # few long soft ripple dashes on alternate rows only
+                        k = 1 if (y - ya) < (yb - ya) * 0.5 else 0
+                        fg[y, x] = wa[k]
+                        if (y - ya) % 3 == 1 and vnoise(47)(x * 0.07 + y * 3.1) > 0.72:
+                            fg[y, x] = wa[1 - k] if k == 0 else wa[2]
                         # the far bank's trees mirrored in the top rows of the water (dark, broken)
                         if y <= ya + 3 + int(vnoise(48)(x * 0.4) * 2.5):
                             fg[y, x] = P.ramp('mango')[2] if not night else wa[3]
