@@ -35,12 +35,12 @@ struct ClimbView: View {
                         // print and fades out to the right (no edge, no box): cream under dark
                         // ink by day, dusk under cream ink at night.
                         let wash = bottomInk ? PosterTitle.cream : PosterTitle.printInk
-                        let a = 0.5
+                        let a = bottomInk ? 0.5 : 0.66
                         LinearGradient(stops: [.init(color: wash.opacity(0), location: 0),
-                                               .init(color: wash.opacity(a * 0.8), location: 0.4),
+                                               .init(color: wash.opacity(a * 0.8), location: 0.3),
                                                .init(color: wash.opacity(a), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
-                            .frame(height: 320)
+                            .frame(height: 360)
                             .frame(maxWidth: .infinity)
                             .mask(LinearGradient(stops: [.init(color: .black, location: 0),
                                                          .init(color: .black, location: min(0.8, 540 / max(1, w.width))),
