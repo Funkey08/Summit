@@ -238,20 +238,26 @@ def draw(v, mode):
         y = float(np.interp(x, XS, L2)) + 3 + vdepth * 0.9 + rib
         low_edge.append((x, y))
     mp = v.mask([top_edge + low_edge]) * m2
-    v.bokashi(mp, p["rock"], SY, p["rock2"], SY + 160)
-    band = [(SX - 70, SY + 58), (SX + 10, SY + 66), (SX + 84, SY + 54), (SX + 84, SY + 60), (SX + 8, SY + 73), (SX - 70, SY + 65)]
-    v.fill(v.mask([band]) * mp, p["band"], alpha=0.7)
-    # the lit right (east) face of the pyramid, a second rock block from the summit spine
-    v.fill(mp * v.mask([[(SX + 2, SY - 5), (SX + 140, SY - 5), (SX + 140, SY + 200), (SX + 20, SY + 200)]]), p["rock2"], alpha=0.6)
-    # snow ledges on the pyramid, uneven and sloping with the strata
+    # c6 (lead review c5): the pyramid is no longer a dark cap. It is snow like its neighbours, split by
+    # the summit spine into a lit east face and a shaded south-west face (the SPINES shade plane), with
+    # the summit rock showing only as broken strata bands that dip gently across both faces.
+    shade_side = v.mask([shade_poly(SX, SY, 700, 300, L2)]) * mp
     lr = np.random.default_rng(13)
-    ledges = []
-    for k in range(5):
-        y = SY + 26 + k * 20 + lr.uniform(-4, 4)
-        x = SX - 40 + lr.uniform(-10, 50)
-        w = lr.uniform(10, 28)
-        ledges.append([(x, y), (x + w, y + w * 0.15), (x + w - 3, y + w * 0.15 + 3.5), (x + 2, y + 3)])
-    v.fill(v.mask(ledges) * mp, p["snow"], alpha=0.55)
+    strata = []
+    for k, (dy, x0, x1) in enumerate([(44, -44, 56), (80, -78, 94), (118, -96, 104)]):
+        x = SX + x0 + lr.uniform(-6, 6)
+        while x < SX + x1:
+            w = lr.uniform(34, 80)
+            th = lr.uniform(4.5, 7.0)
+            y0 = SY + dy + (x - SX) * 0.08 + lr.uniform(-1.5, 1.5)
+            y1 = y0 + w * 0.08
+            strata.append([(x, y0), (x + w, y1), (x + w - 3, y1 + th * 0.7), (x + 2, y0 + th)])
+            x += w + lr.uniform(4, 12)
+    ms = v.mask(strata) * mp
+    v.fill(ms, p["rock2"], alpha=0.42)
+    v.fill(ms * shade_side, p["rock"], alpha=0.45)
+    band = [(SX - 74, SY + 92), (SX + 10, SY + 99), (SX + 90, SY + 86), (SX + 90, SY + 92), (SX + 8, SY + 106), (SX - 74, SY + 99)]
+    v.fill(v.mask([band]) * mp, p["band"], alpha=0.6)
     # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
     # rock is rooted in the mountain (not a cap set on it)
     rr = np.random.default_rng(17)
@@ -306,24 +312,22 @@ def draw(v, mode):
     sea = v.mask([[(-40, SEA + 10), (1640, SEA + 10), (1640, 900), (-40, 900)]])
     # the valley under the cloud tops lies in shade: a darker gap between the tiers
     v.bokashi(sea, p["gap"], SEA + 10, p["cloudsh2"], 900, gamma=1.0)
-    xb = v.fx0 - 140
-    k = 0
-    while xb < v.fx0 + fw + 140:
-        wcl = 170 + (k * 37 % 5) * 45
-        hcl = 20 + (k * 53 % 4) * 8
-        wb.yoshida_cloud(v, xb + wcl / 2, SEA + 16 + (k % 3) * 4, wcl, hcl, 420 + k, p["cloud"], p["cloudsh2"])
-        xb += wcl * 0.75
-        k += 1
-    # a second, nearer tier of cloud tops, lower and larger, then a third, nearest, darker in its shade
-    for tier, (y0c, wbase, hbase, sd0) in enumerate([(742, 260, 30, 460), (842, 360, 44, 480)]):
-        xb = v.fx0 - 100 - tier * 90
-        k = 0
-        while xb < v.fx0 + fw + 140:
-            wcl = wbase + (k * 41 % 4) * 60
-            hcl = hbase + (k * 29 % 3) * 10
-            wb.yoshida_cloud(v, xb + wcl / 2, y0c + (k % 2) * 10, wcl, hcl, sd0 + k, p["cloud"], p["cloudsh2"])
-            xb += wcl * 0.8
-            k += 1
+    # c6 (lead review c5: rows of puffs lost in review): the sea's lit top is one calm flat band, with
+    # long thin carved streaks; then only TWO Yoshida cloud masses at different depths, off-centre.
+    v.bokashi(v.mask([[(-40, SEA + 10), (1640, SEA + 10), (1640, SEA + 34), (-40, SEA + 34)]]), p["cloudsh"], SEA + 10,
+              p["gap"], SEA + 34)
+    sr_ = np.random.default_rng(431)
+    streaks = []
+    for k in range(9):
+        x = v.fx0 + sr_.uniform(-60, fw)
+        y = SEA + 40 + k * 9 + sr_.uniform(-3, 3)
+        L = sr_.uniform(120, 320)
+        streaks.append([(x, y), (x + L, y + 1), (x + L - 20, y + 3.2), (x + 14, y + 3)])
+    v.fill(v.mask(streaks), p["cloudsh"], alpha=0.55)
+    # the far mass rises out of the sea at the mountain's foot, left of centre (a wide, low cumulus bank)
+    wb.yoshida_cloud(v, v.fx0 + fw * 0.4, SEA + 64, 620, 70, 444, p["cloud"], p["cloudsh2"])
+    # the near mass, larger and lower, filling the right of the valley above the moraine spur
+    wb.yoshida_cloud(v, v.fx0 + fw * 0.72, 815, 940, 84, 471, p["cloud"], p["cloudsh2"])
     # --- the Kala Patthar crest: broken dark blocks, the cairn and prayer flags -----------------------
     # a dark rock spur at the right corner too (the moraine ridge), so the cloud sea sits in a frame
     sp = [(v.fx0 + fw + 30, 905), (v.fx0 + fw + 30, 742)]
