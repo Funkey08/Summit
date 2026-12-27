@@ -124,6 +124,7 @@ def flutes(v, r, x0, x1, col, seed, alpha, ymax, w=0.8):
 
 
 FLUTE_K = 0.6  # c18e: flutes printed lighter (at full strength the faces read as scratched / rain-streaked)
+PLUME_FAN = True  # c18g: the summit plume widens downwind and fades into the sky (False = c14 tapering streamer)
 
 
 def rock_bands(v, r, x0, x1, col, seed, m, alpha=0.85):
@@ -427,9 +428,30 @@ def draw(v, mode):
                 bot.append((x + 3, yc + th * 0.55 * taper + prng.uniform(-1.2, 1.2)))
             shreds.append(top + bot[::-1])
         mpl = v.mask(shreds)
-        v.hbokashi(mpl, p["cloud"], SX, p["cloudsh"], SX + span, alpha=0.85)
-        # a shade slip along the streamer's underside, only near the summit where it is thick
-        v.fill(mpl * v.mask([[(SX, SY + 6), (SX + 110, SY - 10), (SX + 110, SY + 20), (SX, SY + 20)]]), p["cloudsh2"], alpha=0.35)
+        if PLUME_FAN:
+            # c18g: a real summit plume widens downwind and dissolves (ref-1): a fan that thickens away from the
+            # summit, lit top, printed with a wipe that fades into the sky toward its end (no needle tip)
+            top, bot = [], []
+            for t in np.linspace(0.0, 1.0, 40):
+                x = SX - 2 + t * span * 0.92
+                yc = SY + 2 - 22 * t + 4 * math.sin(t * 6.0)
+                yc += 0 if t > 0.1 else (0.1 - t) * 40
+                th = 5.0 + 34.0 * t ** 0.9
+                top.append((x, yc - th * 0.6 + 2.2 * math.sin(t * 23.0) + prng.uniform(-0.8, 0.8)))
+                bot.append((x + 3, yc + th * 0.4 + prng.uniform(-1.0, 1.0)))
+            mpl = v.mask([top + bot[::-1]])
+            a_, sl_ = v._ab(mpl, 1.0)
+            if a_.size:
+                X_ = v.cols_fx[sl_[1]]
+                u = np.clip((X_ - SX) / (span * 0.92), 0, 1)
+                fade = 0.85 * (1 - u * u * (3 - 2 * u)) ** 1.3
+                c0, c1 = wb.hexc(p["cloud"]), wb.hexc(p["cloudsh"])
+                col = c0[None, :] * (1 - u[:, None]) + c1[None, :] * u[:, None]
+                v._comp(a_ * fade[None, :], sl_, col[None, :, :])
+        else:
+            v.hbokashi(mpl, p["cloud"], SX, p["cloudsh"], SX + span, alpha=0.85)
+            # a shade slip along the streamer's underside, only near the summit where it is thick
+            v.fill(mpl * v.mask([[(SX, SY + 6), (SX + 110, SY - 10), (SX + 110, SY + 20), (SX, SY + 20)]]), p["cloudsh2"], alpha=0.35)
     # --- layer 3: West Shoulder and Nuptse, nearer, brighter ---------------------------------------
     m3 = layer_mask(v, L3)
     v.bokashi(m3, p["snow"], 230, p["snowsh"], 660, gamma=1.3)
