@@ -85,13 +85,23 @@ def hero(x):
 
 
 def foothills(x):
-    """Eldin's volcanic foothills (8-18 km): dark knobs and plugs around the cone's foot,
-    with a gap below the west flank where the trail starts and the lava moat glints."""
-    pts = [(-20, 606), (90, 590), (200, 598), (300, 584), (380, 596), (470, 572), (540, 586),
-           (610, 612), (660, 632), (720, 640), (800, 641), (860, 636), (930, 626), (1010, 618),
-           (1100, 610), (1190, 600), (1260, 578), (1300, 556), (1335, 562), (1390, 586),
-           (1460, 592), (1530, 574), (1620, 582)]
+    """Eldin's volcanic foothills (10-18 km): a craggy bank of lava plugs and broken crests
+    round the cone's foot (BotW's Eldin edge, ref-1), dipping in a gap below the west flank
+    where the trail starts."""
+    pts = [(-20, 584), (60, 566), (120, 576), (170, 556), (230, 582), (300, 566), (350, 586),
+           (420, 568), (470, 580), (540, 602), (600, 626), (660, 642), (720, 648), (800, 648),
+           (880, 642), (960, 634), (1040, 626), (1120, 614), (1190, 598), (1240, 574), (1290, 552),
+           (1330, 562), (1370, 548), (1420, 576), (1480, 566), (1540, 586), (1620, 574)]
     return lerp_pts(pts, x)
+
+
+def knolls(x):
+    """Hyrule Field's far edge (4-10 km): a lower bank of rounded green-brown knolls in front
+    of the foothills (the soft hills of ref-1's middle ground), clear of the trail's gap."""
+    y = 664
+    y -= 40 * gauss(x, 140, 120) + 26 * gauss(x, 420, 95) + 12 * gauss(x, 600, 60)
+    y -= 30 * gauss(x, 1170, 110) + 40 * gauss(x, 1470, 130) + 22 * gauss(x, 1640, 90)
+    return y
 
 
 def near_field(x):
@@ -173,7 +183,7 @@ def main():
     layers = [
         {"km": [40.0, 90.0], "ridge": ridge(far_range, 3)},
         {"km": [18.0, 30.0], "ridge": ridge(hero, 1)},
-        {"km": [8.0, 18.0], "ridge": ridge(foothills, 3)},
+        {"km": [8.0, 18.0], "ridge": ridge(foothills, 1)},
         {"km": [0.5, 8.0], "ridge": ridge(near_field, 4)},
     ]
     m = {
@@ -193,10 +203,11 @@ def main():
     }
     # sanity: trail points that claim to be visible must lie on the hero and above the foothills
     hr, fr = layers[1]["ridge"], layers[2]["ridge"]
+    kr = [knolls(x) for x in XS]
     bad = []
     for x, y, e, v, t in pts:
         i = min(400, max(0, round(x / 4)))
-        if y < hr[i] - 0.5 or (v and y > fr[i] + 0.5):
+        if y < hr[i] - 0.5 or (v and y > min(fr[i], kr[i]) + 0.5):
             bad.append((x, y, hr[i], fr[i], v))
     print("trail points", len(pts), "camps", camps, "bad", bad[:6], len(bad))
     print("hero min", min(hr), "at x", hr.index(min(hr)) * 4)
@@ -238,7 +249,6 @@ def scene():
     east = band([(1049, 285), (1063, 314), (1080, 350), (1095, 386), (1116, 424), (1138, 456), (1152, 478)],
                 [(1061, 283), (1076, 312), (1093, 348), (1109, 384), (1129, 420), (1149, 450), (1153, 480)])
     lip = [(1010, 279), (1040, 283), (1068, 277), (1062, 289), (1040, 293), (1016, 290)]
-    moat = [(676, 639), (730, 635), (800, 634), (856, 637), (800, 641), (730, 642)]
     # the reddish-brown upper slopes: a smooth lower edge, two long tongues down the spurs
     edge = [(x, 336 + 9 * math.sin((x - 900) / 41) + 22 * gauss(x, 968, 26) + 26 * gauss(x, 1112, 30))
             for x in range(900, 1181, 10)]
@@ -247,10 +257,10 @@ def scene():
         "note": ("Death Mountain (The Legend of Zelda), a fictional peak drawn by hand: the view across Hyrule "
                  "Field toward Eldin, as in Breath of the Wild and Ocarina of Time. A steep dark basalt cone "
                  "(cinder) with reddish-brown upper slopes, a glowing lip on the crater notch and two lava "
-                 "streams down the flanks; a ring of smoke cloud hangs round the summit (lenticular + stratus "
-                 "pieces until the renderer has a smoke plume); Eldin's dark volcanic foothills round its foot "
-                 "with the lava moat glinting in the gap under the west flank; in front the green rolls of "
-                 "Hyrule Field with broadleaf clumps, a road toward the mountain and a stone ruin. Original "
+                 "streams down the flanks; grey-brown volcanic smoke rises out of the crater (two stacked "
+                 "puffs, `smoke: true`, lit by the lava from below at night); Eldin's dark craggy foothills "
+                 "round its foot, then a lower bank of rounded olive knolls; in front the green rolls of "
+                 "Hyrule Field with broadleaf clumps and a road toward the mountain. Original "
                  "block art; generator tools/scenes/death_mountain.py."),
         "mountain": {
             "material": "cinder", "materialHaze": 0.06,
@@ -264,7 +274,6 @@ def scene():
                 {"points": west2, "material": "flame", "haze": 0.0, "glow": 1},
                 {"points": east, "material": "flame", "haze": 0.0, "glow": 1},
                 {"points": lip, "material": "flame", "haze": 0.0, "glow": 1},
-                {"points": moat, "material": "flame", "haze": 0.05, "glow": 0.9},
             ],
             "near": {"material": "cinder", "rock": False},
         },
@@ -274,11 +283,10 @@ def scene():
             "lone": [["tree/broadleaf", "green", 2], ["tree/walnut", "deep", 1]],
         },
         "clouds": [
-            # the smoke ring: a cap hanging over the crater and a ring of cloud behind the upper cone,
-            # showing on both sides of it (white until the renderer can tint smoke)
-            {"asset": "cloud/lenticular-a", "alt": 4480, "f": 1, "x": 1040, "scale": 0.85, "night": True},
-            {"asset": "cloud/stratus-a", "alt": 3420, "f": 1, "x": 890, "scale": 0.7},
-            {"asset": "cloud/stratus-b", "alt": 3330, "f": 1, "x": 1190, "flip": True, "day": True, "scale": 0.65},
+            # volcanic smoke rising from the crater (BotW's plume, ref-1; OoT's summit cloud, ref-2):
+            # two ash puffs stacked over the notch, grey-brown, lit by the lava from below at night
+            {"asset": "cloud/cumulus-b", "alt": 3990, "f": 1, "x": 1040, "scale": 0.7, "smoke": True, "night": True},
+            {"asset": "cloud/cumulus-a", "alt": 4150, "f": 1, "x": 1072, "scale": 0.75, "smoke": True, "night": True},
             {"asset": "cloud/cumulus-b", "alt": 3000, "f": 2.6, "x": 260, "day": True, "scale": 0.6},
         ],
         "birds": [
@@ -286,6 +294,10 @@ def scene():
             {"kind": "flock", "n": 6, "x0": 360, "y0": 620, "v": 38, "spread": 24, "w": 8, "seed": 5},
         ],
         "elements": [
+            # the knolls: a lower bank of rounded olive hills between Eldin's dark crags and the green
+            # field (ref-1's middle ground), a second value step in depth
+            {"type": "bank", "name": "knolls", "ink": "ground2", "mix": ["rock1", 0.4],
+             "points": [[x, round(knolls(x), 1)] for x in range(-20, 1641, 40)]},
             {"type": "plain", "name": "field", "y0": 692, "y1": 940, "power": 1.5, "wobble": 6,
              "edge": [[x, round(683 - 5 * math.sin(x / 170) - 4 * gauss(x, 1250, 160) + 3 * gauss(x, 760, 120), 1)]
                       for x in range(-20, 1641, 60)],

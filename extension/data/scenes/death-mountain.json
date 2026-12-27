@@ -1,5 +1,5 @@
 {
- "note": "Death Mountain (The Legend of Zelda), a fictional peak drawn by hand: the view across Hyrule Field toward Eldin, as in Breath of the Wild and Ocarina of Time. A steep dark basalt cone (cinder) with reddish-brown upper slopes, a glowing lip on the crater notch and two lava streams down the flanks; a ring of smoke cloud hangs round the summit (lenticular + stratus pieces until the renderer has a smoke plume); Eldin's dark volcanic foothills round its foot with the lava moat glinting in the gap under the west flank; in front the green rolls of Hyrule Field with broadleaf clumps, a road toward the mountain and a stone ruin. Original block art; generator tools/scenes/death_mountain.py.",
+ "note": "Death Mountain (The Legend of Zelda), a fictional peak drawn by hand: the view across Hyrule Field toward Eldin, as in Breath of the Wild and Ocarina of Time. A steep dark basalt cone (cinder) with reddish-brown upper slopes, a glowing lip on the crater notch and two lava streams down the flanks; grey-brown volcanic smoke rises out of the crater (two stacked puffs, `smoke: true`, lit by the lava from below at night); Eldin's dark craggy foothills round its foot, then a lower bank of rounded olive knolls; in front the green rolls of Hyrule Field with broadleaf clumps and a road toward the mountain. Original block art; generator tools/scenes/death_mountain.py.",
  "mountain": {
   "material": "cinder",
   "materialHaze": 0.06,
@@ -351,37 +351,6 @@
     "material": "flame",
     "haze": 0.0,
     "glow": 1
-   },
-   {
-    "points": [
-     [
-      676,
-      639
-     ],
-     [
-      730,
-      635
-     ],
-     [
-      800,
-      634
-     ],
-     [
-      856,
-      637
-     ],
-     [
-      800,
-      641
-     ],
-     [
-      730,
-      642
-     ]
-    ],
-    "material": "flame",
-    "haze": 0.05,
-    "glow": 0.9
    }
   ],
   "near": {
@@ -427,28 +396,22 @@
  },
  "clouds": [
   {
-   "asset": "cloud/lenticular-a",
-   "alt": 4480,
+   "asset": "cloud/cumulus-b",
+   "alt": 3990,
    "f": 1,
    "x": 1040,
-   "scale": 0.85,
+   "scale": 0.7,
+   "smoke": true,
    "night": true
   },
   {
-   "asset": "cloud/stratus-a",
-   "alt": 3420,
+   "asset": "cloud/cumulus-a",
+   "alt": 4150,
    "f": 1,
-   "x": 890,
-   "scale": 0.7
-  },
-  {
-   "asset": "cloud/stratus-b",
-   "alt": 3330,
-   "f": 1,
-   "x": 1190,
-   "flip": true,
-   "day": true,
-   "scale": 0.65
+   "x": 1072,
+   "scale": 0.75,
+   "smoke": true,
+   "night": true
   },
   {
    "asset": "cloud/cumulus-b",
@@ -481,6 +444,185 @@
   }
  ],
  "elements": [
+  {
+   "type": "bank",
+   "name": "knolls",
+   "ink": "ground2",
+   "mix": [
+    "rock1",
+    0.4
+   ],
+   "points": [
+    [
+     -20,
+     657.2
+    ],
+    [
+     20,
+     649.3
+    ],
+    [
+     60,
+     638.4
+    ],
+    [
+     100,
+     628.2
+    ],
+    [
+     140,
+     624.0
+    ],
+    [
+     180,
+     628.2
+    ],
+    [
+     220,
+     638.0
+    ],
+    [
+     260,
+     647.8
+    ],
+    [
+     300,
+     652.0
+    ],
+    [
+     340,
+     648.7
+    ],
+    [
+     380,
+     641.5
+    ],
+    [
+     420,
+     637.8
+    ],
+    [
+     460,
+     642.1
+    ],
+    [
+     500,
+     650.5
+    ],
+    [
+     540,
+     654.3
+    ],
+    [
+     580,
+     651.7
+    ],
+    [
+     620,
+     653.0
+    ],
+    [
+     660,
+     659.5
+    ],
+    [
+     700,
+     663.2
+    ],
+    [
+     740,
+     663.9
+    ],
+    [
+     780,
+     664.0
+    ],
+    [
+     820,
+     664.0
+    ],
+    [
+     860,
+     664.0
+    ],
+    [
+     900,
+     663.9
+    ],
+    [
+     940,
+     663.6
+    ],
+    [
+     980,
+     662.5
+    ],
+    [
+     1020,
+     659.3
+    ],
+    [
+     1060,
+     653.0
+    ],
+    [
+     1100,
+     644.0
+    ],
+    [
+     1140,
+     636.1
+    ],
+    [
+     1180,
+     634.0
+    ],
+    [
+     1220,
+     638.6
+    ],
+    [
+     1260,
+     645.7
+    ],
+    [
+     1300,
+     649.3
+    ],
+    [
+     1340,
+     646.5
+    ],
+    [
+     1380,
+     638.4
+    ],
+    [
+     1420,
+     629.3
+    ],
+    [
+     1460,
+     623.8
+    ],
+    [
+     1500,
+     624.1
+    ],
+    [
+     1540,
+     627.7
+    ],
+    [
+     1580,
+     630.3
+    ],
+    [
+     1620,
+     632.5
+    ]
+   ]
+  },
   {
    "type": "plain",
    "name": "field",
