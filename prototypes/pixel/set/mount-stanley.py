@@ -214,16 +214,24 @@ def paint_wall(P, img, top, side, seed):
 
 def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry):
     cl = P.ramp('cloud')
-    mist = vnoise2(seed)
     mm = np.zeros((H, W), bool)
-    xc, hw = (x0 + x1) / 2.0, (x1 - x0) / 2.0
-    for y in range(y0, y1):
-        for x in range(x0, x1):
-            # cycle 5: rounder, torn masses (less stretched noise) that thin out toward the bank's ends,
-            # not long flat bars with square ends
-            e = 1 - ((y - cy) / ry) ** 2 - 0.7 * ((x - xc) / hw) ** 4
-            if mist(x / 11.0, y / 3.0) + e * 0.6 > 1.05:
-                mm[y, x] = True
+    # cycle 5 (ref-1): a bank built column by column (2-px columns): a lumpy, rising top, a ragged, thinner
+    # underside, a slight tilt, torn through in places and thinning at its ends; never a ruled bar
+    na, nb_, nt = vnoise(seed * 3 + 1), vnoise(seed * 3 + 2), vnoise(seed * 3 + 3)
+    for x in range(max(0, x0), min(W, x1)):
+        q = x // 2 * 2
+        u = (q - x0) / float(max(1, x1 - x0))
+        tear = nt(q / 9.0)
+        if tear < 0.17:
+            continue
+        tap = math.sin(math.pi * min(1.0, max(0.0, u))) ** 0.8 * min(1.0, 0.45 + (tear - 0.17) * 3)
+        if tap < 0.25:
+            continue
+        up = ry * 0.9 * tap * (0.35 + 0.8 * na(q / 4.0))
+        dn = ry * 0.4 * tap * (0.3 + 0.9 * nb_(q / 5.0))
+        c = cy + (u - 0.5) * 3
+        for y in range(max(y0, int(round(c - up))), min(y1, int(round(c + dn)) + 1)):
+            mm[y, x] = True
     for _ in range(2):
         mm &= (np.roll(mm, 1, 0) | np.roll(mm, -1, 0))
         run = mm & np.roll(mm, 1, 1) & np.roll(mm, -1, 1)
