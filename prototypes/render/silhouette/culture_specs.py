@@ -325,7 +325,43 @@ def everest(V, p, tod):
     out = []
     left, pl = V.mound([(-0.03, 0.82), (0.08, 0.80), (0.2, 0.80), (0.28, 0.82), (0.36, 0.88), (0.46, 1.03)])
     right, pr = V.mound([(0.58, 1.03), (0.70, 0.905), (0.82, 0.865), (0.93, 0.855), (1.03, 0.85)])
-    out.append(("poly", [left, right], T(tod, "#5f6266", "#1d2456", "#4a3a4c")))
+    # eve c2: warm brown moraine (not plain grey) with a lit crest rim, boulders, and dry-stone yak walls
+    rim = T(tod, "#a08b72", "#2a3266", "#6a5260")
+    out.append(("poly", [left, right], rim))
+    left2, _ = V.mound([(-0.03, 0.832), (0.08, 0.812), (0.2, 0.812), (0.28, 0.832), (0.36, 0.892), (0.46, 1.04)])
+    right2, _ = V.mound([(0.58, 1.04), (0.70, 0.917), (0.82, 0.877), (0.93, 0.867), (1.03, 0.862)])
+    out.append(("poly", [left2, right2], T(tod, "#7d6a56", "#1d2456", "#4a3a4c")))
+    br = np.random.default_rng(23)
+    stones = []
+    for _ in range(26):
+        u = br.uniform(0.62, 1.0) if br.random() < 0.6 else br.uniform(0.0, 0.36)
+        prof = pr if u > 0.5 else pl
+        v = K.ground(prof, u) + br.uniform(0.035, 0.13)
+        rx = br.uniform(0.5, 1.4)
+        stones.append((V.cv.x0 + u * V.vw, V.cv.y0 + v * V.vh, rx * V.k, rx * 0.5 * V.k))
+    out.append(("ell", stones, T(tod, "#5e4f42", "#171c47", "#3a2c3e")))
+    wall_c = T(tod, "#b29c80", "#2f3870", "#76606a")
+    wall_sh = T(tod, "#5e4f42", "#171c47", "#3a2c3e")
+    walls_q, caps, shades = [], [], []
+    wr = np.random.default_rng(29)
+    # a few short field walls (segments with gaps, rough stone tops), not long rails
+    for (ua, ub, dv) in ((0.665, 0.74, 0.05), (0.765, 0.86, 0.042), (0.89, 0.985, 0.038), (0.73, 0.83, 0.10),
+                         (0.86, 0.95, 0.092)):
+        us = np.linspace(ua, ub, 40)
+        vs = np.array([K.ground(pr, u) for u in us]) + dv
+        x = V.cv.x0 + us * V.vw
+        y = V.cv.y0 + vs * V.vh
+        hgt = 1.25 * V.k
+        walls_q.append(np.concatenate([np.stack([x, y - hgt], 1), np.stack([x[::-1], y[::-1]], 1)]))
+        shades.append(np.concatenate([np.stack([x, y - 0.1 * V.k], 1), np.stack([x[::-1], y[::-1] + 0.5 * V.k], 1)]))
+        k = 0
+        while k < 40:
+            r_ = wr.uniform(0.35, 0.75) * V.k
+            caps.append((x[k], y[k] - hgt + wr.uniform(-0.1, 0.25) * V.k, r_, r_ * 0.7))
+            k += int(wr.integers(1, 3))
+    out.append(("poly", shades, wall_sh))
+    out.append(("poly", walls_q, wall_c))
+    out.append(("ell", caps, wall_c))
     # chorten (whitewashed) with prayer-flag strings from its spire
     uc = 0.265
     gc = K.ground(pl, uc) + 0.006
