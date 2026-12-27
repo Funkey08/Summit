@@ -343,7 +343,8 @@ def massif(c):
             y0 = top[x] + 11 + dy + rr[(x // 2) * 2 + 1]
             for k in range(max(2, th)):
                 if m[y0 + k, x]:
-                    c[y0 + k, x] = I['rf0' if k < 2 and u < 0.7 else ('gr1' if u < 0.75 else 'gr2')]
+                    c[y0 + k, x] = I['rf0' if k < 2 and u < 0.7 else 'rf1']   # far rock: light (aerial depth;
+                                                                               # gr1/gr2 read as a dark slash)
             if m[y0 - 1, x]:
                 c[y0 - 1, x] = I['sn0']
     for _ in range(2):                                   # clean the band's own 1-px notches (title-row speckle)
