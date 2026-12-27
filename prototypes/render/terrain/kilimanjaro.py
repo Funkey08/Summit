@@ -86,8 +86,14 @@ def acacia(dr, x, base, s, col):
     dr.ellipse([x - w * 0.7, top - s * 0.24, x + w * 0.6, top - s * 0.04], fill=col)
 
 
-BELT = dict(gaps=((0.05, 0.02), (0.24, 0.04), (0.80, 0.03), (0.97, 0.01)), taper=0.04, wander=0.3, thin=0.8,
-            seat=0.22)   # seat: share of the bank hidden by the nearer ridge (cycle 10-11: 0.5, only bright tops showed)
+BELT = dict(gaps=((0.27, 0.02), (0.83, 0.015)), taper=0.05, wander=0.3, thin=0.75,
+            seat=0.22,   # seat: share of the bank hidden by the nearer ridge (cycle 10-11: 0.5, only bright tops showed)
+            # cycle 13 (auditor: "a row of white loaves sitting on the forest ridge"; ref-1): the belt lies on the
+            # mountain's own flank at the forest's upper edge, in front of the slope, with the dark forest slope
+            # showing BELOW it; no nearer ridge (feet False); a ragged underside; one long band with two breaks
+            # (cycle 12: four gaps, thin 0.8, taper 0.04)
+            alt=(2900.0, 3500.0), dist=22000.0, feet=False, rag=0.18, lift_cap=0.5, smooth=0.01, envelope=0.4, body=0.3)
+FRAME = dict(fov=26.0, summit_x=0.52)    # cycle 13: the east shoulder descends inside the frame (was 22 / 0.60)
 
 
 def extras(style, cloud_seed=4):
@@ -96,8 +102,8 @@ def extras(style, cloud_seed=4):
         dr = ImageDraw.Draw(img)
         # cloud belt at its real altitude (about 2,700-3,700 m) on the forest band, ~20 km out
         from geo import elevation_angle
-        y_lo = sc.hy - float(elevation_angle(2700.0, 22000.0, sc.h0)) * sc.ppy
-        y_hi = sc.hy - float(elevation_angle(3300.0, 22000.0, sc.h0)) * sc.ppy
+        y_lo = sc.hy - float(elevation_angle(BELT["alt"][0], BELT["dist"], sc.h0)) * sc.ppy
+        y_hi = sc.hy - float(elevation_angle(BELT["alt"][1], BELT["dist"], sc.h0)) * sc.ppy
         rng = np.random.default_rng(cloud_seed)
         band = y_lo - y_hi
         shade, light = style["cloud"][1], style["cloud"][0]
@@ -131,6 +137,8 @@ def extras(style, cloud_seed=4):
                                           brng.uniform(0.042, 0.066)])
                     lift = band * brng.uniform(0.0, 0.3)
                     hf = brng.uniform(0.5, 0.85)
+                    if BELT.get("lift_cap"):                 # cycle 13: no narrow lobe stands on a tall lift (spikes)
+                        lift = min(lift, BELT["lift_cap"] * lw * hf)
                     lobes.append((lx, lw, lift, hf))
                     for _ in range(int(brng.integers(0, 3))):
                         sw = lw * brng.uniform(0.25, 0.5)
@@ -155,6 +163,18 @@ def extras(style, cloud_seed=4):
                         t2 = np.where(np.abs(u2) < 1, lift * q2 ** 0.35 + r * np.sqrt(q2) - dy * r, 0)
                         np.maximum(arr_s, t2, out=arr_s)
                 top = np.minimum(top, cap)
+                if BELT.get("smooth"):                       # cycle 13: round the cusps where lobes meet (no spikes)
+                    k = max(3, int(W * BELT["smooth"]) | 1)
+                    ker = np.hanning(k + 2)[1:-1]
+                    ker /= ker.sum()
+                    top = np.convolve(np.pad(top, k, mode="edge"), ker, mode="same")[k:-k]
+                    top2 = np.convolve(np.pad(top2, k, mode="edge"), ker, mode="same")[k:-k]
+                    top3 = np.convolve(np.pad(top3, k, mode="edge"), ker, mode="same")[k:-k]
+                if BELT.get("envelope"):                     # cycle 13: long slow swell (thin stretches, taller
+                    e = BELT["envelope"]                     # heaps) so the lumps are not an even wave
+                    env = 0.5 + 0.5 * (0.6 * np.sin(xs / W * 5.3 + 0.9) + 0.4 * np.sin(xs / W * 12.7 + 2.6))
+                    f_ = (1 - e) + e * env
+                    top, top2, top3 = top * f_, top2 * f_, top3 * f_
                 top2 = np.minimum(np.maximum(top2, 0), top)
                 top3 = np.minimum(np.maximum(top3, 0), top2)
             else:
@@ -175,7 +195,15 @@ def extras(style, cloud_seed=4):
                 thick *= t * t * (3 - 2 * t)
             base = y_hi + band * (0.95 + 0.12 * np.sin(xs / W * 3.1 + 0.4)) - band * 0.12 * (1 - thick)
             base = base - band * BELT["wander"] * (0.5 + 0.5 * np.sin(xs / W * 7.4 + 2.2))
-            hgt = (band * 0.1 + top) * thick ** 0.6          # rounded tapering ends (no beaks, no loaf walls)
+            if BELT.get("rag"):
+                # ragged underside: wisps hanging a little below the body and short scoops up into it
+                rr = np.random.default_rng(cloud_seed + 7)
+                rag = np.zeros(W)
+                for _ in range(26):
+                    c, w_, a = rr.uniform(0, W), W * rr.uniform(0.008, 0.035), band * BELT["rag"] * rr.uniform(0.0, 1.0)
+                    rag += a * np.exp(-((xs - c) / w_) ** 2)
+                base = base + rag * thick
+            hgt = (band * BELT.get("body", 0.1) + top) * thick ** 0.6          # rounded tapering ends (no beaks, no loaf walls)
             if style.get("cloud_feet", True):
                 hgt = hgt * BELT["thin"]                     # thinner belt (cycle 10: 0.8)
             ytop = base - hgt
@@ -188,7 +216,7 @@ def extras(style, cloud_seed=4):
             body = cover(ytop, base)[..., None]
             arr = arr * (1 - body) + np.array(shade, np.float32) * body
             if billow:
-                s = hgt / np.maximum(band * 0.1 + top, 1e-6)
+                s = hgt / np.maximum(band * BELT.get("body", 0.1) + top, 1e-6)
                 sh = np.array(shade, np.float32)
                 lc = sh[None, :] + (np.array(light, np.float32) - sh)[None, :] * (0.5 + 0.4 * prom)[:, None]
                 mc = sh[None, :] + (lc - sh[None, :]) * 0.42
@@ -199,7 +227,7 @@ def extras(style, cloud_seed=4):
             else:
                 lit = cover(ytop, ylit)[..., None]
                 arr = arr * (1 - lit) + np.array(light, np.float32) * lit
-            if style.get("cloud_feet", True):
+            if style.get("cloud_feet", True) and BELT.get("feet", True):
                 # cycle 10 (lead: "flat white loaves standing on the plain"): the belt sits IN the forest: a
                 # nearer forested ridge (the far forest's colour, a step darker) hides the belt's lower half,
                 # its crest wandering gently, so no flat underside stands on the land
@@ -248,7 +276,8 @@ def extras(style, cloud_seed=4):
 
 def main():
     t0 = time.time()
-    sc = T.Scene("kilimanjaro", fov=22.0, exag=1.1, summit_x=0.60, summit_y=0.36, dmax_km=90, d0=40.0)
+    sc = T.Scene("kilimanjaro", fov=FRAME["fov"], exag=1.1, summit_x=FRAME["summit_x"], summit_y=0.36, dmax_km=90,
+                 d0=40.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
