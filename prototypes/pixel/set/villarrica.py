@@ -122,6 +122,7 @@ class Scene:
         self.cloud = (256, 26, cloud_sprite(P, r, 40, 13, cells=11, flat=0.45))
         self.cone = self.paint_cone()
         self.mid = self.paint_ridges_and_shore()
+        self.clean_flecks()
         self.water = np.zeros((H, W), bool)
         self.near = self.paint_near()
 
@@ -164,12 +165,23 @@ class Scene:
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
         despeckle(img, mask, passes=2)
-        # pm10: snow islands under ~8 px in the bare rock read as stray flecks: return them to rock
+        for x in range(sx - 4, sx + 4):                           # crater: a 2-row dark rim across the flat top
+            img[top[x], x] = rock[2] if x > sx else rock[1]
+            img[top[x] + 1, x] = rock[2] if abs(x - sx) < 3 else img[top[x] + 1, x]
+        self.cone_mask = mask
+        return img
+
+    def clean_flecks(self):
+        """pm10: snow islands under ~8 visible px in the bare rock (counting only cone pixels the ridges leave
+        visible) read as stray flecks: return them to rock."""
+        img, sx = self.cone, self.sx
+        snow, rock = self.P.ramp('snow'), self.P.ramp('rock')
+        vis = (img >= 0) & (self.mid < 0)
         snowset = set(int(v) for v in snow)
         seen = np.zeros((H, W), bool)
         for y0 in range(H):
             for x0 in range(W):
-                if seen[y0, x0] or not mask[y0, x0] or int(img[y0, x0]) not in snowset:
+                if seen[y0, x0] or not vis[y0, x0] or int(img[y0, x0]) not in snowset:
                     continue
                 comp, stack = [], [(y0, x0)]
                 seen[y0, x0] = True
@@ -177,18 +189,13 @@ class Scene:
                     cy, cx = stack.pop()
                     comp.append((cy, cx))
                     for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
-                        if 0 <= ny < H and 0 <= nx < W and not seen[ny, nx] and mask[ny, nx] \
+                        if 0 <= ny < H and 0 <= nx < W and not seen[ny, nx] and vis[ny, nx] \
                                 and int(img[ny, nx]) in snowset:
                             seen[ny, nx] = True
                             stack.append((ny, nx))
                 if len(comp) < 8:
                     for (cy, cx) in comp:
                         img[cy, cx] = rock[2 if cx > sx else 1]
-        for x in range(sx - 4, sx + 4):                           # crater: a 2-row dark rim across the flat top
-            img[top[x], x] = rock[2] if x > sx else rock[1]
-            img[top[x] + 1, x] = rock[2] if abs(x - sx) < 3 else img[top[x] + 1, x]
-        self.cone_mask = mask
-        return img
 
     # ------------------------------------------------------------------ ridges, foothills, far shore
     def paint_ridges_and_shore(self):
