@@ -322,6 +322,22 @@ def paint_train(P, img, night, lights):
                 lights.append((lx + 15, base - 4))
 
 
+def paint_lane(P, img):
+    """The visitor-centre access lane (ref-2): asphalt curving from the near lawn up to the building, a
+    diagonal that breaks the stacked horizontal land bands; width by perspective, a pale verge on its lit side."""
+    wr, mw = P.ramp('wrock'), P.ramp('meadow')
+    for y in range(FOREST_BASE + 4, H):
+        t = (y - (FOREST_BASE + 4)) / float(H - FOREST_BASE - 4)      # 0 far (at the centre), 1 near
+        cx = 48 + 84 * t ** 2.4 - 6 * math.sin(t * math.pi)   # comes toward the camera near the bottom
+        w = 2 + 44 * t ** 2.2
+        x0, x1 = int(round(cx - w / 2)), int(round(cx + w / 2))
+        for x in range(x0, x1 + 1):
+            put(img, x, y, wr[1])
+        if w > 5:
+            put(img, x0 - 1, y, mw[0])                                # gravel verge
+            put(img, x0, y, wr[0])
+
+
 def paint_centre(P, img, night, lights):
     """The visitor centre (ref-2): a long low gabled timber building on the meadow's far edge, left."""
     rf, wb = P.ramp('roof'), P.ramp('wall_b')
@@ -432,6 +448,7 @@ class Scene:
         paint_aspens(P, self.near, rng(51), night)
         paint_train(P, self.near, night, self.lights)
         paint_aspens(P, self.near, None, night, front=True)
+        paint_lane(P, self.near)
         paint_centre(P, self.near, night, self.lights)
         self.fg = layer()
         paint_fence(P, self.fg)
