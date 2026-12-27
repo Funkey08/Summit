@@ -17,6 +17,10 @@ L1, L2, L3 = (np.array(D["layers"][i]["ridge"], dtype=float) for i in (1, 2, 3))
 XS = np.arange(401) * 4.0
 SX, SY = 1044.0, 289.0
 BELT = 512.0  # stratocumulus belt at ~2,500-3,000 m (y 503-540)
+# c13 (audit c12: the right shoulder ran out of the frame at the same height): the eastern shoulder now
+# descends inside the frame toward the Kibo-Mawenzi saddle and sinks into the cloud belt (ref-1, ref-3)
+_s = np.clip((XS - 1230.0) / 330.0, 0.0, 1.0)
+L2 = L2 + 150.0 * _s ** 1.6
 
 PAL = {
     "noon": dict(sky0="#2f62a8", sky1="#d9e6ee", dome="#6c6f9c", dome2="#8e93b8", ice="#f7f7f2", icesh="#c9d2e4", key="#44466e",
@@ -110,10 +114,8 @@ def draw(v, mode):
         v.fill(v.ellipse_mask([(mx, my, 24, 24)]), "#f6efcf")
     if mode == "dawn":
         v.radial(full, "#ffd6b4", v.fx0 + fw * 0.85, 560, 40, 520, alpha=0.45)
-    if mode != "night":
-        cy = max(170, v.fy0 + 110)
-        wb.flat_bank(v, v.fx0 + fw * 0.2, cy, 300, 40, 301, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
-        wb.flat_bank(v, v.fx0 + fw * 0.9, cy + 40, 200, 30, 302, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+    # c13 (audit c12: flat-bottomed cloud loaves pasted in the sky): dropped; the cloud stays in the belt
+    # that wraps the mountain's waist, the real Kilimanjaro pattern (ref-1)
     # --- Kibo: the wide flat dome --------------------------------------------------
     md = v.mask([pts(L2) + [(1600, 700), (0, 700)]], dx=0.5, dy=0.4)
     v.bokashi(md, p["dome2"], 290, p["dome"], 520)
@@ -130,18 +132,25 @@ def draw(v, mode):
         edge.append((bx + (1 if k % 2 else -1) * er_.uniform(5, 16) * math.sin(t * math.pi) ** 0.5, 280 + 320 * t))
     east = [(1700, 280), (1700, 600)] + edge[::-1]
     v.fill(md * v.mask([east]), p["dome"], alpha=0.55)
-    # southern icefields (ref-1): a row of separate glaciers of different sizes hanging from the rim,
-    # each a tongue that narrows downhill; ice stops ~5,000 m (y ~355). Plus thin rim snow.
+    # southern icefields (ref-1): c13 (audit c12: an even comb of diagonal stripes): a broken cap of ice
+    # fields of very different widths along the rim, each ending in a stepped ice cliff (not a pointed
+    # tongue), with bare rim between them; ice stops ~5,000 m (y ~355).
     ice = []
     ir = np.random.default_rng(31)
-    for x0, L, w in ((902, 22, 7), (936, 44, 10), (972, 34, 8), (1002, 66, 12), (1038, 52, 11), (1070, 38, 8),
-                     (1098, 58, 12), (1128, 30, 8), (1156, 18, 6)):
-        y0 = float(np.interp(x0, XS, L2)) - 1
-        dx = -0.55 * L
-        jag = ir.uniform(-0.15, 0.15, 4)
-        ice.append([(x0 - w / 2, y0), (x0 + w / 2, y0), (x0 + w * (0.35 + jag[0]) + dx * 0.5, y0 + L * 0.5),
-                    (x0 + w * (0.12 + jag[1]) + dx, y0 + L), (x0 + dx - w * (0.18 + jag[2]), y0 + L * (0.8 + jag[3] * 0.3)),
-                    (x0 - w * 0.5 + dx * 0.4, y0 + L * 0.42)])
+    for x0, x1, L in ((896, 910, 10), (918, 968, 24), (976, 990, 14), (1000, 1062, 34), (1070, 1086, 20),
+                      (1094, 1140, 28), (1150, 1162, 9)):
+        top = [(x, float(np.interp(x, XS, L2)) - 1.5) for x in np.arange(x0, x1 + 0.1, 3.0)]
+        # the foot: two or three flat ice-cliff steps of uneven depth, slanting slightly downhill to the left
+        n = 2 if x1 - x0 < 30 else 3
+        cuts = np.sort(ir.uniform(x0 + 4, x1 - 4, n - 1)) if n > 1 else []
+        xs_ = [x0] + list(cuts) + [x1]
+        bot = []
+        for a, b in zip(xs_[:-1], xs_[1:]):
+            d = L * ir.uniform(0.55, 1.0)
+            ya = float(np.interp(a, XS, L2)) + d
+            yb = float(np.interp(b, XS, L2)) + d * ir.uniform(0.85, 1.05)
+            bot += [(a + 1, ya), (b - 1, yb)]
+        ice.append(top + bot[::-1])
     mi = v.mask(ice) * md
     v.bokashi(mi, p["ice"], 290, p["icesh"], 360)
     # the shaded east sides of the ice, a second block
@@ -180,12 +189,24 @@ def draw(v, mode):
     walls = {"noon": ["#e3d6b6", "#d6b98a", "#cfc3a6"], "dawn": ["#c9a69a", "#b89286", "#bfa39e"],
              "night": ["#1f2442", "#242a4a", "#1c2140"]}[mode]
     hi = 0
+    clear = {"noon": "#6f7a44", "dawn": "#6a5452", "night": "#182040"}[mode]
+    clear2 = {"noon": "#8a8a4c", "dawn": "#7e6058", "night": "#1e2648"}[mode]
     for cxx in np.arange(v.fx0 + 120, v.fx0 + fw, 260):
         cxx += hr.uniform(-60, 60)
         cyy = hr.uniform(615, 655)
+        # c13 (audit c12: houses sat on the canopy): each homestead stands in its own cleared garden plot,
+        # a flat-floored patch of bare ground cut into the forest, banana crowns closing round its top edge
+        cw = hr.uniform(52, 66)
+        lobes = [(cxx + hr.uniform(-0.5, 0.5) * cw, cyy - 4 + hr.uniform(-2, 2), cw * hr.uniform(0.45, 0.6), hr.uniform(8, 11))
+                 for _ in range(4)]
+        v.fill(v.ellipse_mask(lobes), clear)
+        v.fill(v.ellipse_mask([(a, b + 3, c * 0.8, d * 0.5) for a, b, c, d in lobes]), clear2, alpha=0.6)
+        # banana/forest crowns close round the plot: a ragged back row and a lower front row in forest ink
+        v.fill(v.ellipse_mask(wb.scallop(cxx - cw * 1.0, cxx + cw * 1.0, cyy - 13, hr, 5, 8, 2)), p["belt"])
+        v.fill(v.ellipse_mask(wb.scallop(cxx - cw * 1.1, cxx + cw * 1.1, cyy + 12, hr, 6, 9, 2)), p["belt"])
         for _ in range(int(hr.integers(2, 5))):
             x = cxx + hr.uniform(-40, 40)
-            y = cyy + hr.uniform(-6, 6)
+            y = cyy + hr.uniform(-4, 3)
             w = hr.uniform(13, 17)
             hw = 7.0
             v.fill(v.mask([[(x - w / 2, y), (x + w / 2, y), (x + w / 2, y - hw), (x - w / 2, y - hw)]]), walls[hi % 3])
