@@ -114,9 +114,16 @@ struct SceneHost: View {
         Group {
             if style != .colourBlock, style != .pixel, let images = ImageLooks.phases(look: style.rawValue, mountain: mountain) {
                 // An image look (assets/looks), where the peak has images; every other peak keeps the block look.
+                // The route comes from the scene builder at the images' own crop (1280 x 820, summit at 0.66), so it
+                // matches the Colour Block trail; only looks that share the app projection draw it.
+                let trail: TrailModel? = (showTrail && images.look.projection == true)
+                    ? libs.assets.flatMap { memo.scene(mountain: mountain, library: libs.library, assets: $0, progress: progress,
+                                                       size: CGSize(width: 1280, height: 820), focusX: 0.66,
+                                                       hourShift: hourShift, season: season, fades: false)?.trail }
+                    : nil
                 ImageLookView(mountain: mountain, look: images,
                               hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
-                              progress: showTrail ? max(0, min(1, progress)) : nil, focusX: focusX)
+                              trail: trail, focusX: focusX)
                     .overlay(alignment: .topTrailing) {
                         if posterLabel {
                             Text(mountain.name.uppercased())

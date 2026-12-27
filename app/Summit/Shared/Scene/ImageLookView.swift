@@ -105,7 +105,7 @@ enum ImageLooks {
 }
 
 /// The 1280 x 820 app crop's frame rect for a mountain (SceneBuilder.viewport at 0.66).
-private func appCropRect(_ m: Mountain) -> CGRect {
+func appCropRect(_ m: Mountain) -> CGRect {
     SceneBuilder.viewport(for: CGSize(width: 1280, height: 820), summit: CGPoint(x: m.summit.x, y: m.summit.y), focusX: 0.66)
 }
 
@@ -114,8 +114,8 @@ struct ImageLookView: View {
     var look: LookPhases
     /// In-game hour (picks and blends the phase images).
     var hour: Double
-    /// Climb progress for the route and hiker; nil hides them.
-    var progress: Double?
+    /// The scene's trail (frame units) when the look shares the app projection; nil draws no route.
+    var trail: TrailModel?
     var focusX: CGFloat?
 
     var body: some View {
@@ -135,8 +135,8 @@ struct ImageLookView: View {
                 if b.t > 0.001 {
                     phaseImage(look.phases[b.b].url, drawn: drawn, at: CGPoint(x: ox, y: oy)).opacity(b.t)
                 }
-                if let p = progress, look.look.projection ?? false {
-                    TrailOverlay(mountain: mountain, progress: p, map: { x, y in
+                if let trail {
+                    TrailOverlay(trail: trail, map: { x, y in
                         CGPoint(x: ox + (x - crop.minX) * unit * k, y: oy + (y - crop.minY) * unit * k)
                     }, scale: unit * k)
                 }
@@ -160,45 +160,36 @@ struct ImageLookView: View {
     }
 }
 
-/// The route over an image look: dashed ahead, the walked part in the accent, the hiker ring on top.
+/// The route over an image look, from the scene builder's own trail model (the same visible runs, walk pacing
+/// and hiker the Colour Block look draws, so stretches cut by `routeFrom` or hidden by ridges stay hidden):
+/// dashed ahead, the walked part in the accent, the hiker on top.
 private struct TrailOverlay: View {
-    var mountain: Mountain
-    var progress: Double
+    var trail: TrailModel
     var map: (Double, Double) -> CGPoint
     var scale: CGFloat
 
     var body: some View {
         Canvas(rendersAsynchronously: false) { ctx, _ in
-            let pts = mountain.trail.points
+            let pts = trail.points
             guard pts.count > 1 else { return }
-            let lw = max(1.4, 2.4 * scale)
-            // Ahead: only stretches the data marks visible from the viewpoint.
-            var ahead = Path()
-            var open = false
-            for p in pts {
-                let q = map(p.x, p.y)
-                if p.visible { if open { ahead.addLine(to: q) } else { ahead.move(to: q); open = true } } else { open = false }
+            let lw = max(1.4, 2.0 * scale)
+            func runs(_ upto: Double) -> Path {
+                var p = Path()
+                for r in TrailModel.visibleRuns(pts, upto: upto) where r.count > 1 {
+                    p.addLines(r.map { map(Double($0.x), Double($0.y)) })
+                }
+                return p
             }
-            ctx.stroke(ahead, with: .color(.white.opacity(0.78)),
+            ctx.stroke(runs(1.01), with: .color(.white.opacity(0.78)),
                        style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round, dash: [lw * 1.6, lw * 2.2]))
-            guard let pos = mountain.trail.position(at: progress) else { return }
-            var walked = Path()
-            open = false
-            for p in pts where p.t <= progress {
-                let q = map(p.x, p.y)
-                if p.visible { if open { walked.addLine(to: q) } else { walked.move(to: q); open = true } } else { open = false }
-            }
-            if open, pos.visible { walked.addLine(to: map(pos.x, pos.y)) }
-            ctx.stroke(walked, with: .color(Palette.accent), style: StrokeStyle(lineWidth: lw * 1.15, lineCap: .round, lineJoin: .round))
-            let c = map(pos.x, pos.y)
+            ctx.stroke(runs(trail.progress), with: .color(Palette.accent),
+                       style: StrokeStyle(lineWidth: lw * 1.2, lineCap: .round, lineJoin: .round))
+            guard let h = trail.hiker, trail.hikerVisible else { return }
+            let c = map(Double(h.x), Double(h.y))
             let r = max(4.5, 7 * scale)
             let dot = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-            if pos.visible {
-                ctx.fill(dot, with: .color(Palette.accent))
-                ctx.stroke(dot, with: .color(.white), lineWidth: max(1.5, 2.2 * scale))
-            } else {
-                ctx.stroke(dot, with: .color(Palette.accent), lineWidth: max(1.5, 2.2 * scale))
-            }
+            ctx.fill(dot, with: .color(Palette.accent))
+            ctx.stroke(dot, with: .color(.white), lineWidth: max(1.5, 2.2 * scale))
         }
         .allowsHitTesting(false)
     }

@@ -311,7 +311,9 @@ visual work.
   (SceneBuilder.viewport at focus 0.66), drawn cover, bottom-aligned, summit held at `focusX`;
   phases on a 24 h ring, each holds until 1.5 h before the next, then crossfades
   (`ImageLooks.blend`). Looks with `"projection": true` (terrain, silhouette) get the route,
-  walked line and hiker drawn over them; golden-age (hand-composed) gets none. Re-import a
+  walked line and hiker drawn over them from the scene builder's `TrailModel` at the images' own
+  crop (1280x820, focus 0.66: same visible runs, `routeFrom` cuts and walk pacing as Colour
+  Block); golden-age (hand-composed) gets none. Re-import a
   method's renders with `python3 tools/looks/import_renders.py <renders dir> <look>` (JPEG q89
   4:4:4, ~70 KB each). Snapshots: `SUMMIT_SNAPSHOT_LOOK=<id>` (also `colourblock`,
   `goldenage`), `SUMMIT_SNAPSHOT_HOUR=<h>` (with `--snapshot` only) shifts every scene to
