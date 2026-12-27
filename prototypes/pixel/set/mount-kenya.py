@@ -1,0 +1,508 @@
+"""Mount Kenya from the upper Mackinder Valley (4006 m), in the set's detailed-pixel style.
+
+Native canvas 320x205, one indexed palette per time of day, x4 to the 1280x820 app crop.  February: the
+north faces of the central peaks face the camera and stay in shade at noon (back-lit rims, ice in the
+couloirs, snow on ledges; no snow cap).  Point Lenana is the smaller rock pyramid on the left of the
+skyline, Batian and Nelion the twin towers right of it and higher, Point John / Peter / Dutton smaller
+spikes; scree fans below (ref-1, ref-2, ref-3).  The U-shaped valley: steep olive moorland walls with crag
+bands and a pin-cushion of giant groundsels (ref-2, ref-4), a flat floor with a stream, tussock and silver
+Helichrysum, Shipton's Camp at the valley head (green roof, tents, ref-6), framing groundsels and a
+Lobelia telekii in front (ref-5).  Torn mist on the walls (ref-5).  Night: moon, stars, camp lights.
+
+Run:  nice uv run --with pillow --with numpy python prototypes/pixel/set/mount-kenya.py --out <dir>
+"""
+import json, math, os, sys
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pixlib  # noqa: E402
+
+PEAK = 'mount-kenya'
+W, H, SCALE = 320, 205, 4
+
+PAL = {
+    'day': dict(
+        sky=['#2d66bd', '#3a78c9', '#4a89d3', '#5e9bdc', '#78aee3', '#97c1e8'],
+        cloud=['#f2f4f6', '#d6dde5', '#b4bfcc', '#919dad'],
+        rock=['#c09a74', '#8c7466', '#665a5c', '#4a4249', '#332d35'],
+        ice=['#f4f7fb', '#c4d1e2', '#93a4bf'],
+        scree=['#bfb3a0', '#a19582', '#83786a'],
+        moor=['#9a9459', '#7b7845', '#5e5d36', '#434328'],
+        crag=['#6a6152', '#4b453c'],
+        gs=['#8dab4c', '#5f8235', '#405c27'],                 # groundsel rosettes
+        skirt=['#8a7258', '#64513f', '#45382c'],              # dead-leaf skirts, trunks
+        silver=['#d3d8cd', '#a9b0a2'],
+        lob=['#9aa88a', '#74826a', '#56624f'],
+        water=['#a6c8de', '#7aa0bb'],
+        roof=['#4f8456', '#365e3d'], wall=['#c2b8a6', '#938a7c', '#6d665c'],
+        tent=['#e2b12a', '#d2622c'],
+        star='#ffffff', moon='#fffbe6', win='#ffd27a', lamp='#ffd27a', headlamp='#fff2c0',
+    ),
+    'night': dict(
+        sky=['#05080f', '#090e1d', '#0d1429', '#121b36', '#182443', '#1f2d50'],
+        cloud=['#5c6688', '#4a5476', '#3b4463', '#2d344e'],
+        rock=['#4a4e6e', '#3a3d5a', '#2d3049', '#22253a', '#181a2a'],
+        ice=['#b9c6e4', '#8c9cc4', '#66759f'],
+        scree=['#4a4e66', '#3c4057', '#303348'],
+        moor=['#2e3433', '#262b2b', '#1e2323', '#171b1b'],
+        crag=['#22262b', '#191c20'],
+        gs=['#26332a', '#1d2821', '#151d18'],
+        skirt=['#2a2826', '#211f1e', '#181716'],
+        silver=['#4a5056', '#3a4045'],
+        lob=['#343c3a', '#2a302f', '#212625'],
+        water=['#3e4a6a', '#2e3854'],
+        roof=['#26302c', '#1c2421'], wall=['#3c3b42', '#2e2d34', '#222128'],
+        tent=['#a0742a', '#8a4a2a'],
+        star='#fff8e6', moon='#f3efd9', win='#ffcf6e', lamp='#ffcf6e', headlamp='#fff2c0',
+    ),
+}
+
+
+def rng(seed):
+    return np.random.default_rng(seed)
+
+
+def vnoise(seed, n=1024):
+    p = rng(seed).random(n)
+
+    def f(x):
+        x = np.asarray(x, dtype=float)
+        i = np.floor(x).astype(int)
+        t = x - i
+        u = t * t * (3 - 2 * t)
+        return p[i % n] + (p[(i + 1) % n] - p[i % n]) * u
+    return f
+
+
+def put(img, x, y, c):
+    if 0 <= x < W and 0 <= y < H:
+        img[int(y), int(x)] = c
+
+
+def profile(pts, seed=0, rough=0.0):
+    xs = np.arange(W) + 0.5
+    px, py = zip(*pts)
+    p = np.interp(xs, px, py)
+    if rough:
+        n = vnoise(seed)
+        p = p + (n(xs / 2.3) - 0.5) * rough
+    return np.round(p).astype(int)
+
+
+# ---------------------------------------------------------------- geometry (native px)
+# Valley head floor ~ row 124; Batian (5199 m, 4.3 km, ~15.6 deg up) at row 33, Lenana (4985 m, 5.3 km,
+# ~10.5 deg up) at row 60, from the projection (5.5 px per degree) with the set's mild vertical stretch.
+FLOOR_Y = 124
+# The central peaks, hand-built from ref-1 (same valley, same direction) and ref-2/ref-3 (shape of the towers)
+PEAKS = [(60, 104), (84, 90), (96, 78), (104, 72), (110, 64), (114, 59), (118, 58), (122, 61), (127, 67),
+         (133, 72), (138, 70), (142, 63), (145, 60), (148, 64), (152, 70), (157, 66),   # Point John / Peter
+         (162, 56), (167, 46), (171, 38), (174, 35), (177, 38), (179, 41),               # Nelion
+         (181, 38), (184, 33), (187, 31), (190, 34), (193, 39), (197, 47),               # Gate of Mists, Batian
+         (201, 52), (205, 50), (208, 55), (213, 63), (219, 70), (224, 66), (227, 64),    # Point Dutton
+         (231, 70), (238, 80), (250, 92), (270, 104), (330, 112)]
+SKY_P = profile(PEAKS, 3, 1.2)
+# valley walls: left steep moorland wall (ref-1 left), right wall rising to the top-right corner
+LEFT = profile([(-5, 28), (20, 30), (40, 38), (58, 52), (74, 70), (90, 92), (104, 110), (118, 122),
+                (128, 128), (140, 140)], 5, 1.4)
+RIGHT = profile([(150, 140), (172, 128), (190, 121), (210, 112), (232, 98), (252, 84), (272, 66),
+                 (292, 50), (310, 40), (330, 34)], 6, 1.4)
+
+
+def scale_at(y):
+    """px per metre for something standing on floor row y (0.7 at the valley head, ~9 at the bottom)."""
+    t = max(0.0, (y - FLOOR_Y) / (H - FLOOR_Y))
+    return 0.7 + 8.5 * t ** 2.2
+
+
+# ---------------------------------------------------------------- peaks
+def paint_peaks(P, img, night):
+    rk = P.ramp('rock')
+    ice = P.ramp('ice')
+    sc = P.ramp('scree')
+    nz, nc = vnoise(21), vnoise(22)
+    base_y = 112
+    # columns: the north walls are organ pipes of rock, 3-6 px wide, each its own value and its own top
+    r = rng(23)
+    cols = []
+    x = 56
+    while x < W:
+        w = 3 + int(r.random() * 4)
+        cols.append((x, x + w, r.random(), int(r.random() * 12)))
+        x += w
+    for x0, x1, v, cut in cols:
+        for x in range(x0, min(W, x1)):
+            top = SKY_P[x]
+            for y in range(top, base_y + 4):
+                d = y - top
+                k = 2 if v < 0.55 else 3                     # the shaded north faces (February)
+                if x == x1 - 1 and d > 2:
+                    k = min(4, k + 1)                        # the crease between two pillars
+                if d > 26 + cut:
+                    k = 2                                    # lower slabs, less steep, a little lighter
+                img[y, x] = rk[k]
+    # back-lit rims: the sun is south of the peaks (behind them), so their skyline catches a lit edge
+    # 1-2 px deep where the ridge faces left/up
+    for x in range(57, W):
+        t = SKY_P[x]
+        if t >= base_y:
+            continue
+        up_left = SKY_P[x - 1] >= t
+        img[t, x] = rk[0] if up_left else rk[1]
+        if up_left and SKY_P[x - 1] > t + 1:
+            for y in range(t + 1, min(SKY_P[x - 1], t + 5)):
+                img[y, x] = rk[1]                           # the lit flank of a spire
+    # ice: couloirs (the Diamond Couloir under the Gate of Mists, gullies on Nelion and Batian), ledges
+    for cx, y0, y1, w, lean in ((181, 40, 68, 3, 0.06), (170, 46, 62, 2, -0.12), (195, 46, 72, 3, 0.16),
+                                (160, 62, 78, 2, -0.1), (116, 64, 74, 2, 0.12)):
+        for y in range(y0, y1):
+            xc = cx + (y - y0) * lean
+            u = (y - y0) / (y1 - y0)
+            ww = max(1, int(round(w * (1.0 - 0.6 * u) + (0.8 if (y * 7 + cx) % 9 < 3 else 0))))
+            for j in range(ww):
+                xx = int(round(xc)) + j
+                if 0 <= xx < W and y > SKY_P[xx] + 1:
+                    img[y, xx] = ice[1] if j == ww - 1 and ww > 1 else ice[0]
+    for x0, y, w in ((164, 58, 5), (188, 57, 6), (206, 64, 3), (108, 74, 4), (147, 73, 2)):
+        for i in range(w):
+            if y > SKY_P[x0 + i]:
+                img[y, x0 + i] = ice[0]
+                if i < w - 1:
+                    img[y + 1, x0 + i] = ice[2]
+    # scree fans and moraine below the walls (pale, smooth, a few streaks)
+    fan = profile([(60, 120), (90, 110), (120, 102), (140, 106), (165, 98), (190, 94), (215, 100), (240, 104),
+                   (270, 112), (330, 118)], 9, 1.0)
+    for x in range(56, W):
+        for y in range(fan[x], FLOOR_Y + 8):
+            if y < SKY_P[x]:
+                continue
+            d = y - fan[x]
+            k = 0 if d < 2 else 1
+            if nz(x / 5.0 + y / 14.0) > 0.8 and d > 3:
+                k = 2                                    # a few streaks down the fan
+            img[y, x] = sc[k]
+
+
+# ---------------------------------------------------------------- walls
+def groundsel_dot(img, P, x, y, h, r=None):
+    """A distant giant groundsel: dark skirt/trunk with a green rosette on top, never a single pixel;
+    rosette width and side vary per plant, some branched (two rosettes)."""
+    gs, sk = P.ramp('gs'), P.ramp('skirt')
+    h = max(2, h)
+    v = r.random() if r is not None else 0.5
+    for j in range(h - 1):
+        put(img, x, y - j, sk[2] if j or v < 0.5 else sk[1])
+    put(img, x, y - h + 1, gs[1])
+    put(img, x - 1 if v < 0.6 else x + 1, y - h + 1, gs[0])
+    if h >= 4 and v > 0.35:
+        put(img, x + (1 if v < 0.6 else -1), y - h + 1, gs[1])
+    if h >= 5 and v > 0.75:                            # a branched one: a second, lower rosette
+        put(img, x + 2, y - h + 3, gs[0])
+        put(img, x + 1, y - h + 3, sk[2])
+        put(img, x + 3, y - h + 3, gs[1])
+
+
+def paint_wall(P, img, top, side, seed, night):
+    """A steep moorland wall: olive tussock in 2-3 value bands down the slope, crag bands, groundsel groves.
+    The wall stops at its foot, where the flat valley floor begins (left wall: left of the foot line)."""
+    mo = P.ramp('moor')
+    cr = P.ramp('crag')
+    n1, n2 = vnoise(seed), vnoise(seed + 1)
+    for x in range(W):
+        t = top[x]
+        if t >= H:
+            continue
+        for y in range(max(0, t), H):
+            if y > wall_foot(x, side):
+                break
+            d = y - t
+            # the right wall faces the noon sun (lit), the left wall is turned away (shade)
+            k = 1 if side == 'right' else 2
+            if d < 2:
+                k = max(0, k - 1)
+            if n1(x / 16.0 + 100) + n2(y / 4.0 + 50) > 1.42:
+                k = min(3, k + 1)                     # tussock patches (long blobs along the slope)
+            img[y, x] = mo[k]
+    # crag bands: dark rock outcrops of varied length following the slope (ref-1 left wall)
+    r = rng(seed + 7)
+    for _ in range(16):
+        x0 = int(r.random() * W)
+        if top[x0] >= H - 20:
+            continue
+        y0 = top[x0] + 3 + int(r.random() * 40)
+        ln = 5 + int(r.random() * 18)
+        th = 1 + int(r.random() * 3)
+        slope = (top[min(W - 1, x0 + 10)] - top[x0]) / 10.0
+        for i in range(ln):
+            xx = x0 + i
+            if not 0 <= xx < W:
+                continue
+            yy = int(round(y0 + i * slope * 0.6 + math.sin(i * 0.7) * 0.6))
+            tt = max(1, th - (1 if i in (0, ln - 1) else 0))
+            for j in range(tt):
+                if yy + j > top[xx] + 1 and yy + j < H and yy + j < wall_foot(xx, side) - 2:
+                    img[yy + j, xx] = cr[0] if j == 0 else cr[1]
+    return n2
+
+
+def wall_foot(x, side):
+    """Where a wall meets the flat floor: the left wall's foot runs from the valley head down to the left
+    frame edge, the right wall's down to the right edge."""
+    if side == 'left':
+        return FLOOR_Y + max(0, 112 - x) * 0.55
+    return FLOOR_Y + max(0, x - 196) * 0.42
+
+
+def wall_groundsels(P, img, top, seed, y_lo, y_hi, density, scale_fn, side=None):
+    """Groundsel groves: dozens of plants clustered around grove centres (ref-2, ref-4), sizes by depth;
+    open tussock between the groves."""
+    r = rng(seed)
+    pts = []
+    groves = [(int(r.random() * W), y_lo + r.random() * (y_hi - y_lo), 6 + r.random() * 14)
+              for _ in range(max(3, int(density) // 22))]
+    for _ in range(int(density) * 3):
+        if len(pts) >= density:
+            break
+        gx, gy, gr = groves[int(r.random() * len(groves))]
+        x = int(gx + (r.random() - 0.5) * 2 * gr * 1.6)
+        y = int(gy + (r.random() - 0.5) * 2 * gr * 0.6)
+        if not 0 <= x < W or y < top[x] + 3 or y >= y_hi or y >= H:
+            continue
+        if side is not None and y > wall_foot(x, side) - 1:
+            continue
+        if any(abs(x - px) < 3 and abs(y - py) < 3 for px, py in pts):
+            continue
+        pts.append((x, y))
+    pts.sort(key=lambda p: p[1])
+    for x, y in pts:
+        groundsel_dot(img, P, x, y, int(round(scale_fn(y) * (0.7 + r.random() * 0.6))), r)
+
+
+# ---------------------------------------------------------------- floor
+def stream_x(y):
+    t = (y - FLOOR_Y) / (H - FLOOR_Y)
+    return 168 + 40 * t + 14 * math.sin(t * 7.0) + 30 * t * t
+
+
+def paint_floor(P, img):
+    mo = P.ramp('moor')
+    sc = P.ramp('scree')
+    wa = P.ramp('water')
+    n = vnoise(41)
+    n2 = vnoise(42)
+    fl = np.full((H, W), -1, dtype=np.int16)
+    for y in range(FLOOR_Y - 4, H):
+        for x in range(W):
+            d = (y - FLOOR_Y) / (H - FLOOR_Y)
+            # value by distance (lighter far, darker near) with broad tussock/bog patches (blobs, no stripes)
+            k = 0 if d < 0.25 else 1 if d < 0.7 else 2
+            if n(x / 14.0 + 3) + n2(y / (3.0 + d * 6) + 9) > 1.35:
+                k = min(3, k + 1)
+            fl[y, x] = mo[k]
+    # gravel outwash beside the stream (ref-4): patches, not stripes
+    for y in range(FLOOR_Y, H):
+        cx = stream_x(y)
+        w = 3 + (y - FLOOR_Y) * 0.25
+        for x in range(int(cx - w * 2.2), int(cx + w * 2.2) + 1):
+            if 0 <= x < W and n(x / 6.0 + 50) + n2(y / 2.5 + 70) > 1.25:
+                fl[y, x] = sc[1] if n2(x / 5.0 + 30) > 0.5 else sc[0]
+    # the stream: 1 px far, widening toward the viewer, a lit edge on the far bank
+    for y in range(FLOOR_Y + 2, H):
+        cx = stream_x(y)
+        w = 1 + (y - FLOOR_Y) / (H - FLOOR_Y) * 5
+        for x in range(int(cx - w / 2), int(cx + w / 2) + 1):
+            if 0 <= x < W:
+                fl[y, x] = wa[0] if x < cx else wa[1]
+    return fl
+
+
+def big_groundsel(img, P, x, yb, h_m, r):
+    """Dendrosenecio keniodendron (ref-5): thick trunk in a shaggy dead-leaf skirt, a few stout arms, big
+    cabbage rosettes (lit upper leaves, darker centre) that are large relative to the trunk."""
+    s = scale_at(yb)
+    hp = max(5.0, h_m * s)
+    gs, sk = P.ramp('gs'), P.ramp('skirt')
+    tw = max(2, int(round(hp * 0.2)))
+    arms = 1 if hp < 16 else (2 + int(r.random() * 2))
+    fork = yb - hp * (0.55 + r.random() * 0.1)
+    # skirt + trunk
+    for y in range(int(fork), yb + 1):
+        f = (y - fork) / max(1, yb - fork)
+        w = tw + (1 if f > 0.2 else 0)
+        for j in range(w):
+            xx = x - w // 2 + j
+            c = sk[0] if j == 0 else (sk[2] if j == w - 1 else sk[1])
+            if (y + j) % 3 == 0 and j not in (0, w - 1):
+                c = sk[2]                                    # hanging dead leaves: short dark notches
+            put(img, xx, y, c)
+    tips = []
+    if arms == 1:
+        tips.append((x, fork))
+    else:
+        for a in range(arms):
+            ang = (a - (arms - 1) / 2) * 0.9 + (r.random() - 0.5) * 0.3
+            ln = hp * (0.25 + r.random() * 0.12)
+            tx, ty = x + math.sin(ang) * ln, fork - math.cos(ang) * ln * 0.8
+            steps = int(ln) + 1
+            for i in range(steps):
+                u = i / steps
+                put(img, int(round(x + (tx - x) * u)), int(round(fork + (ty - fork) * u)), sk[1])
+                put(img, int(round(x + (tx - x) * u)) + 1, int(round(fork + (ty - fork) * u)), sk[2])
+            tips.append((tx, ty))
+    for tx, ty in tips:
+        rr = max(2.5, hp * (0.26 if arms > 1 else 0.36))
+        # rosette: a cabbage of leaves, flat-bottomed half-dome with leaf notches on the rim
+        for y in range(int(ty - rr), int(ty + rr * 0.45) + 1):
+            for xx in range(int(tx - rr * 1.25) - 1, int(tx + rr * 1.25) + 2):
+                nx, ny = (xx + 0.5 - tx) / (rr * 1.25), (y + 0.5 - ty) / rr
+                if nx * nx + ny * ny > 1 or ny > 0.45:
+                    continue
+                ang = math.atan2(ny, nx)
+                if nx * nx + ny * ny > 0.7 and (int((ang + 4) * 5) % 2 == 0) and rr > 3:
+                    continue                                  # leaf tips: a toothed rim, not a ball
+                # radiating leaves: alternate lit / mid by angle sector, the upper half brighter
+                sector = int((ang + math.pi) / (math.pi / 7))
+                k = (0 if sector % 2 == 0 else 1) if ny < 0 else 1
+                if rr <= 3:
+                    k = 0 if ny < -0.2 else 1
+                if abs(nx) < 0.22 and ny > -0.25:
+                    k = 2                                     # the dark heart of the rosette
+                put(img, xx, y, gs[k])
+
+
+def lobelia(img, P, x, yb, h_m):
+    """Lobelia telekii: a blunt furry grey-green column, widest in its middle, round top."""
+    s = scale_at(yb)
+    hp = max(4, int(round(h_m * s)))
+    lb = P.ramp('lob')
+    wmax = max(2.0, hp * 0.24)
+    for j in range(hp):
+        u = j / hp
+        w = wmax * (0.6 + 0.4 * math.sin(math.pi * min(1.0, u * 1.1)))
+        if u > 0.85:
+            w *= (1 - u) / 0.15 * 0.8 + 0.2
+        w = max(1, int(round(w)))
+        for i in range(w):
+            xx = x - w // 2 + i
+            c = lb[0] if i == 0 else (lb[2] if i == w - 1 and w > 2 else lb[1])
+            put(img, xx, yb - j, c)
+
+
+def silver_bush(img, P, x, yb, w_m):
+    s = scale_at(yb)
+    rx = max(1.5, w_m * s * 0.6)
+    ry = max(1.0, rx * 0.55)
+    sv = P.ramp('silver')
+    for y in range(int(yb - ry * 1.6), yb + 1):
+        for xx in range(int(x - rx) - 1, int(x + rx) + 2):
+            nx, ny = (xx + 0.5 - x) / rx, (y + 0.5 - (yb - ry * 0.6)) / ry
+            if nx * nx + ny * ny <= 1:
+                put(img, xx, y, sv[0] if ny < -0.1 and nx < 0.4 else sv[1])
+
+
+def boulder(img, P, x, yb, w_m):
+    s = scale_at(yb)
+    rx = w_m * s * 0.5
+    ry = rx * 0.8
+    rk = P.ramp('rock')
+    cr = P.ramp('crag')
+    for y in range(int(yb - ry * 1.8), yb + 1):
+        for xx in range(int(x - rx) - 1, int(x + rx) + 2):
+            nx, ny = (xx + 0.5 - x) / rx, (y + 0.5 - (yb - ry * 0.85)) / ry
+            if nx * nx + ny * ny <= 1:
+                k = 1 if (nx * 0.6 + ny * 0.8) < -0.35 else 2 if (nx * 0.6 + ny * 0.8) < 0.35 else 3
+                put(img, xx, y, rk[k])
+                if k == 2 and (xx * 7 + y * 3) % 11 == 0 and rx > 6:
+                    put(img, xx, y, cr[0])               # lichen-dark spots (sparse, only on big stones)
+
+
+def shiptons_camp(img, P, night, lights):
+    """Shipton's Camp at the valley head: one-storey bunkhouse (~22 m long, 4.5 m to the ridge) with a green
+    iron roof, two outbuildings, dome tents around it (ref-6); sizes at the valley head's scale."""
+    yb = FLOOR_Y + 1
+    s = scale_at(yb)
+    w, h = int(round(22 * s)), 2
+    x0 = 150
+    pixlib.house(img, x0, yb, w, h, P, roof='hip', roof_ramp='roof', night=night, lights=lights,
+                 r=rng(5), win_p=0.9)
+    pixlib.house(img, x0 + w + 3, yb + 1, 4, 2, P, roof='hip', roof_ramp='roof',
+                 night=night, lights=lights, r=rng(6), win_p=0.5)
+    for tx, c in ((x0 - 6, 0), (x0 - 3, 1), (x0 + w + 10, 0)):
+        put(img, tx, yb + 1, P('tent', c))
+        put(img, tx + 1, yb + 1, P('tent', c))
+        put(img, tx, yb, P('tent', c))
+        if night:
+            put(img, tx + 1, yb + 1, P('lamp'))
+
+
+# ---------------------------------------------------------------- scene
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = pixlib.Palette(PAL[tod], keep_apart=[{'rock', 'moor'}, {'ice', 'cloud'}])
+        img = np.zeros((H, W), dtype=np.int16)
+        pixlib.paint_sky(P, img, 110, calm=80)
+        if night:
+            r = rng(5)
+            for _ in range(110):
+                x, y = int(r.random() * W), int(r.random() ** 1.3 * 110)
+                if y < SKY_P[x] - 2 and y < LEFT[x] - 2 and y < RIGHT[x] - 2:
+                    img[y, x] = P('star') if r.random() < 0.35 else P('sky', 5)
+            cx, cy, rad = 96, 18, 5.2                       # moon over the left wall, clear of the title corner
+            for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
+                for x in range(int(cx - rad) - 1, int(cx + rad) + 2):
+                    if math.hypot(x + .5 - cx, y + .5 - cy) <= rad and \
+                            math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
+                        img[y, x] = P('moon')
+        paint_peaks(P, img, night)
+        # (no mist sprites: small cell clouds read as cartoon puffs here; ref-5's torn mist is an open item)
+        fl = paint_floor(P, img)
+        pixlib.stamp(img, fl)
+        self.lights = []
+        shiptons_camp(img, P, night, self.lights)
+        # far floor groundsel groves at the valley head and in the middle distance
+        wall_groundsels(P, img, np.full(W, FLOOR_Y), 61, FLOOR_Y + 3, 158, 90,
+                        lambda y: min(7.0, 4.0 * scale_at(y) + 1))
+        # the walls (in front of the floor at their feet)
+        paint_wall(P, img, RIGHT, 'right', 71, night)
+        wall_groundsels(P, img, RIGHT, 72, 50, H, 230, lambda y: 2 + (y - 40) / 50.0 * 3, side='right')
+        paint_wall(P, img, LEFT, 'left', 81, night)
+        wall_groundsels(P, img, LEFT, 82, 30, H, 200, lambda y: 2 + (y - 30) / 55.0 * 3, side='left')
+        # near floor: boulders, silver bushes, lobelias, groundsels by depth
+        r = rng(77)
+        items = [('boulder', 96, 168, 4.5), ('silver', 120, 176, 1.0), ('silver', 60, 186, 0.9),
+                 ('silver', 230, 172, 0.8), ('lob', 214, 166, 2.2), ('lob', 140, 160, 1.6),
+                 ('gs', 262, 160, 4.5), ('gs', 286, 170, 3.5), ('gs', 196, 150, 4.0), ('gs', 132, 146, 3.2),
+                 ('gs', 230, 140, 4.5), ('gs', 30, 196, 4.0), ('lob', 300, 202, 2.4), ('gs', 316, 204, 5.0),
+                 ('silver', 176, 196, 1.0), ('boulder', 252, 186, 2.0), ('gs', 70, 152, 3.0)]
+        items.sort(key=lambda it: it[2])
+        for kind, x, y, m in items:
+            if kind == 'gs':
+                big_groundsel(img, P, x, y, m, r)
+            elif kind == 'lob':
+                lobelia(img, P, x, y, m)
+            elif kind == 'silver':
+                silver_bush(img, P, x, y, m)
+            else:
+                boulder(img, P, x, y, m)
+        self.img = img
+
+    def frame(self, fi=0):
+        return self.img
+
+
+def main():
+    out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else '.'
+    os.makedirs(out, exist_ok=True)
+    stats = {}
+    for tod, hour in (('day', '12.00'), ('night', '21.00')):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        pixlib.save_still(sc.P, f0, out, PEAK, hour)
+        stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))))
+    json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
+    print(stats)
+
+
+if __name__ == '__main__':
+    main()
