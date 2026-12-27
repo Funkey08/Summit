@@ -221,6 +221,7 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
     # cycle 5 (ref-1): a bank built column by column (2-px columns): a lumpy, rising top, a ragged, thinner
     # underside, a slight tilt, torn through in places and thinning at its ends; never a ruled bar
     na, nb_, nt = vnoise(seed * 3 + 1), vnoise(seed * 3 + 2), vnoise(seed * 3 + 3)
+    nsh = vnoise2(seed * 3 + 4)
     for x in range(max(0, x0), min(W, x1)):
         q = x // 2 * 2
         u = (q - x0) / float(max(1, x1 - x0))
@@ -248,6 +249,8 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
                 img[y, x] = cl[1] if not mm[y - 1, x] else (cl[3] if (not mm[y + 1, x] and mm[y - 3, x]) else cl[2])
                 if tone:
                     img[y, x] = cl[2] if not mm[y - 1, x] else cl[3]   # a nearer, greyer bank in the valley
+                elif deep and mm[y - 4, x] and nsh(x / 9.0, y / 3.5) > 0.6 - (y - y0) * 0.006:
+                    img[y, x] = cl[3]                       # the bank's shaded lower lobes (ref-1: greyer low)
 
 
 def heather_belt(P, img):
