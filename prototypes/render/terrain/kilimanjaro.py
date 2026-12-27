@@ -433,7 +433,8 @@ NIGHT = dict(NIGHT,
              cult=dict(hut=(60, 46, 70), thatch=(38, 30, 54), door=(255, 196, 120), fence=(24, 22, 46),
                        giraffe=(66, 52, 84), spots=(40, 32, 60), ele=(44, 44, 76), ele_shade=(32, 32, 60)))
 NIGHT["field"] = [(70, 62, 106), (44, 40, 78), (24, 22, 50)]
-DAWN = dict(DAWN,
+DAWN = dict(DAWN, field=[(176, 126, 94), (120, 88, 74), (84, 62, 60)],
+            pal=dict(DAWN["pal"], forest=[(34, 50, 60), (46, 64, 66), (66, 80, 74)]),
             cult=dict(hut=(170, 110, 100), thatch=(110, 70, 76), door=(50, 30, 40), fence=(80, 56, 66),
                       giraffe=(190, 122, 92), spots=(110, 64, 62), ele=(96, 80, 98), ele_shade=(74, 60, 80)))
 
