@@ -27,7 +27,11 @@ DAY = dict(
          (232, 230, 216)], sky_bot=0.55,
     g_window=(60, 50, 50), g_trunk=(70, 52, 40), g_acacia=(92, 120, 60), g_elephant=(118, 112, 116),
     g_giraffe=(204, 150, 70), g_mud=(160, 104, 70), g_thatch=(200, 166, 96), g_shuka=(204, 40, 36),
-    g_shadow=(40, 40, 30, 70), g_size=16)
+    g_shadow=(40, 40, 30, 70), g_size=16,
+    cloud_lit=(252, 252, 248), cloud_shade=(206, 214, 230), cloud_line=(176, 186, 206),
+    bank_hi=(204, 178, 104), bank_lo=(150, 116, 70), bank_line=(160, 132, 80), bank_ridge=(130, 108, 64),
+    g_tin=(150, 158, 168), g_wall_tz=[(230, 220, 196), (178, 122, 86)], g_banana=(62, 132, 58),
+    g_banana2=(98, 160, 66), g_banana_stem=(104, 112, 58))
 
 NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=250, sun_alt=35,
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.45, light_amt=0.3,
@@ -39,41 +43,136 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=250, sun_alt=35,
              stars=520, moon=(0.86, 0.12, 14), moon_col=(252, 244, 214), moon_rings=[(36, 44, 92), (46, 54, 104)],
              g_window=(255, 200, 110), g_trunk=(26, 24, 36), g_acacia=(22, 34, 46), g_elephant=(40, 40, 58),
              g_giraffe=(60, 50, 60), g_mud=(54, 44, 60), g_thatch=(70, 62, 70), g_shuka=(110, 36, 50),
-             g_zebra=(110, 110, 130), g_zebra_stripe=(20, 20, 30), g_shadow=(0, 0, 20, 70))
+             g_zebra=(110, 110, 130), g_zebra_stripe=(20, 20, 30), g_shadow=(0, 0, 20, 70),
+             cloud_lit=(150, 160, 206), cloud_shade=(84, 92, 144), cloud_line=(110, 120, 176),
+             bank_hi=(40, 46, 64), bank_lo=(14, 16, 28), bank_line=(30, 34, 52), bank_ridge=(60, 68, 100),
+             g_tin=(70, 76, 100), g_wall_tz=[(80, 82, 104), (60, 52, 66)], g_banana=(22, 40, 44),
+             g_banana2=(30, 52, 54), g_banana_stem=(24, 34, 36))
 
 DAWN = dict(DAY, sun_az=95, sun_alt=10, shade=(110, 90, 150), light=(255, 210, 170), light_amt=0.4, shade_amt=0.35,
             snowrule=(5450, 30, (255, 226, 214), 0.9),
             sky=[(110, 124, 186), (150, 146, 196), (196, 166, 194), (236, 184, 176), (250, 204, 166), (252, 224, 182),
-                 (252, 238, 206)], haze=(218, 196, 204))
+                 (252, 238, 206)], haze=(218, 196, 204),
+            cloud_lit=(255, 236, 222), cloud_shade=(214, 190, 208), cloud_line=(196, 168, 190))
+
+
+import numpy as _np
+
+# raised savanna bank in front of the plain (Amboseli/Moshi grassland), its crest at ~0.83 H: it hides the long
+# straight plain contour and lifts the herds into the middle of the frame, leaving a calm foot
+_CX = [0.0, 0.15, 0.32, 0.5, 0.68, 0.85, 1.0]
+_CY = [0.815, 0.825, 0.838, 0.842, 0.835, 0.826, 0.818]
+
+
+def crest(fx):
+    return float(_np.interp(fx, _CX, _CY)) + 0.003 * math.sin(fx * 19.0 + 0.4)
 
 
 def glyphs():
     g = []
-    # the savanna foreground: an acacia at each frame edge, elephants, giraffes, zebras, a Maasai herder and huts
-    fg = [("acacia", 0.06, 0.975, 3.0), ("acacia", 0.94, 0.975, 2.6), ("elephant", 0.22, 0.975, 1.3),
-          ("elephant", 0.29, 0.98, 1.0), ("elephant", 0.34, 0.985, 0.7), ("giraffe", 0.80, 0.975, 1.5),
-          ("giraffe", 0.85, 0.98, 1.2), ("zebra", 0.70, 0.985, 1.15), ("zebra", 0.735, 0.98, 1.05),
-          ("maasai", 0.42, 0.985, 1.4), ("maasai", 0.44, 0.985, 1.3), ("hut", 0.13, 0.97, 1.1), ("hut", 0.16, 0.975, 0.9)]
-    for i, (k, fx, fy, s) in enumerate(fg):
-        g.append(dict(kind=k, fx=fx, fy=fy, size=s, check=False, seed=i + 1))
-    # mid plain: scattered acacias, a herd and huts (kept only where ground is under them)
-    mid = [("acacia", 0.10, 0.86, 0.9), ("acacia", 0.26, 0.85, 0.8), ("acacia", 0.47, 0.855, 0.7),
-           ("acacia", 0.60, 0.85, 0.85), ("acacia", 0.74, 0.86, 0.8), ("acacia", 0.90, 0.855, 0.9),
-           ("elephant", 0.53, 0.87, 0.5), ("elephant", 0.56, 0.872, 0.45), ("zebra", 0.36, 0.875, 0.6),
-           ("hut", 0.66, 0.865, 0.5), ("hut", 0.68, 0.868, 0.45), ("acacia", 0.18, 0.80, 0.5), ("acacia", 0.83, 0.80, 0.5)]
-    for i, (k, fx, fy, s) in enumerate(mid):
-        g.append(dict(kind=k, fx=fx, fy=fy, size=s, seed=40 + i))
+    # the savanna bank: acacias at each edge, an elephant family, a Maasai pair, zebras, giraffes, a boma of huts
+    fg = [("acacia", 0.065, 0.05, 3.2), ("acacia", 0.935, 0.045, 2.8), ("hut", 0.135, 0.012, 1.25),
+          ("hut", 0.168, 0.018, 1.05), ("elephant", 0.25, 0.04, 1.7), ("elephant", 0.315, 0.035, 1.35),
+          ("elephant", 0.355, 0.038, 0.9), ("maasai", 0.455, 0.04, 1.9), ("maasai", 0.478, 0.036, 1.75),
+          ("zebra", 0.62, 0.03, 1.4), ("zebra", 0.665, 0.036, 1.3), ("zebra", 0.70, 0.028, 1.2),
+          ("giraffe", 0.80, 0.04, 1.9), ("giraffe", 0.845, 0.03, 1.5)]
+    for i, (k, fx, dy, s) in enumerate(fg):
+        g.append(dict(kind=k, fx=fx, fy=crest(fx) + dy, size=s, check=False, seed=i + 1))
+    # farm belt on the lower slopes (Chagga home gardens): banana groves around tin-roofed houses, in clusters
+    rng = _np.random.default_rng(11)
+    for j, (cx, cy) in enumerate([(0.08, 0.735), (0.27, 0.745), (0.48, 0.755), (0.66, 0.735), (0.86, 0.72),
+                                  (0.38, 0.705), (0.76, 0.69)]):
+        far = cy < 0.715
+        sz = 0.75 if far else 1.0
+        items = [("chagga", rng.uniform(-0.012, 0.012), 0.004, sz * 1.0)]
+        if rng.random() < 0.5:
+            items.append(("chagga", rng.uniform(0.02, 0.03), 0.0, sz * 0.85))
+        for k in range(5 if not far else 4):
+            items.append(("banana", rng.uniform(-0.045, 0.045), rng.uniform(-0.006, 0.012), sz * rng.uniform(0.9, 1.15)))
+        items.sort(key=lambda t: t[2])
+        for k, (kind, dx, dy, s) in enumerate(items):
+            g.append(dict(kind=kind, fx=cx + dx, fy=cy + dy, size=s, seed=100 + 10 * j + k))
+    # far plain under the bank: a few small acacias
+    for i, fx in enumerate((0.2, 0.41, 0.58, 0.73)):
+        g.append(dict(kind="acacia", fx=fx, fy=crest(fx) - 0.012, size=0.65, seed=60 + i))
     return g
+
+
+def cloud_belt(img, sc, st, ss, terr):
+    """A calm cloud belt lying on the forest zone under Kibo: lobes in three size classes, a lit crown on each lobe
+    (up-left, the sun side) over a shaded body, flat underside."""
+    from PIL import ImageDraw
+    from scipy import ndimage as ndi
+    W, H = img.size
+    h = _np.nan_to_num(sc.h, nan=-1.0)
+    band = terr & (h > 2500) & (h < 3000)
+    rows = _np.arange(H)[:, None].repeat(W, 1)
+    cnt = band.sum(0)
+    yb = _np.where(cnt > 0, (rows * band).sum(0) / _np.maximum(cnt, 1), _np.nan)
+    ok = ~_np.isnan(yb)
+    if not ok.any():
+        return img
+    xs = _np.arange(W)
+    yb = _np.interp(xs, xs[ok], yb[ok])
+    yb = ndi.uniform_filter1d(yb, max(3, int(0.12 * W)), mode="nearest")
+    thick = 0.026 * H
+    rng = _np.random.default_rng(5)
+    lobes = []
+    x = -0.03 * W
+    while x < 1.03 * W:
+        r = W * rng.choice([0.012, 0.022, 0.036], p=[0.38, 0.4, 0.22])
+        lobes.append((x, r))
+        x += r * rng.uniform(0.7, 1.15)
+    xi = _np.arange(0, W + 1, 2, dtype=float)
+
+    def env(scale, dx, dy):
+        top = _np.full(len(xi), _np.inf)
+        for cx, r in lobes:
+            rr = r * scale
+            c = cx + dx * r
+            m = _np.abs(xi - c) < rr
+            yc = _np.interp(c, xs, yb) - 0.45 * r + dy * r
+            top[m] = _np.minimum(top[m], yc - _np.sqrt(rr * rr - (xi[m] - c) ** 2) * 0.5)
+        base = _np.interp(xi, xs, yb)
+        return _np.minimum(top, base - 0.004 * H)
+
+    d = ImageDraw.Draw(img)
+    base = _np.interp(xi, xs, yb)
+    bot = base + thick * (0.55 + 0.12 * _np.sin(xi / (0.05 * W)))
+    t_sh = env(1.0, 0.0, 0.0)
+    d.polygon(list(zip(xi, t_sh)) + list(zip(xi[::-1], bot[::-1])), fill=st["cloud_shade"])
+    t_lt = env(0.84, -0.14, -0.1)
+    lt_bot = _np.minimum(bot - thick * 0.35, base + 0.002 * H)
+    d.polygon(list(zip(xi, t_lt)) + list(zip(xi[::-1], lt_bot[::-1])), fill=st["cloud_lit"])
+    # one thin contour-style line along the lit crowns, as the map draws cloud edges
+    d.line(list(zip(xi, t_sh)), fill=st["cloud_line"], width=max(1, int(0.8 * ss)))
+    return img
 
 
 def bank(img, sc, st, ss, terr, wat):
     from PIL import ImageDraw
     W, H = img.size
+    night = st is NIGHT
+    img = cloud_belt(img, sc, st, ss, terr)
     d = ImageDraw.Draw(img)
-    y0 = int(H * 0.962)
-    c = (176, 150, 84) if st is not NIGHT else (20, 24, 38)
-    pts = [(0, H)] + [(x, y0 + 4 * ss * math.sin(x / (130.0 * ss) + 1.1)) for x in range(0, W + 8, 8)] + [(W, H)]
-    d.polygon(pts, fill=c)
+    xs = list(range(0, W + 8, 4))
+    top = [crest(x / W) * H for x in xs]
+    u = W / 1280.0
+    lines = []
+    for k in range(1, 12):
+        off = (k ** 1.4) * 3.6 * u
+        wob = 1.0 * u * k ** 0.5
+        lines.append([(x, t + off + wob * math.sin(x / (70.0 * u) + k * 2.1)) for x, t in zip(xs, top)])
+    c_hi, c_lo = st["bank_hi"], st["bank_lo"]
+    d.polygon([(0, H)] + list(zip(xs, top)) + [(W, H)], fill=c_hi)
+    for k, ln in enumerate(lines):
+        v = (k + 1) / len(lines)
+        c = tuple(int(c_hi[i] + (c_lo[i] - c_hi[i]) * v ** 0.7) for i in range(3))
+        d.polygon([(0, H)] + ln + [(W, H)], fill=c)
+    lc = st["bank_line"]
+    for ln in lines:
+        d.line(ln, fill=lc, width=max(1, int(0.9 * ss)))
+    d.line(list(zip(xs, top)), fill=st["bank_ridge"], width=max(1, int(1.3 * ss)))
     return img
 
 

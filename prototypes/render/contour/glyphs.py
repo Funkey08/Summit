@@ -254,6 +254,31 @@ def g_train(d, x, y, s, st, rng):
     _R(d, x - w / 2, y - s * 0.08, x + w / 2, y, (40, 40, 44))
 
 
+def g_banana(d, x, y, s, st, rng):
+    """Banana plant: a short stem and broad drooping leaf blades (Chagga home gardens)."""
+    t = st.get("g_banana_stem", (110, 120, 60))
+    lf = st.get("g_banana", (70, 140, 60))
+    lf2 = st.get("g_banana2", (100, 166, 70))
+    _R(d, x - s * 0.05, y - s * 0.6, x + s * 0.05, y, t)
+    for i, (ang, ln) in enumerate([(-2.6, 0.62), (-2.0, 0.55), (-1.15, 0.5), (-0.55, 0.6), (-0.15, 0.5)]):
+        ang += rng.uniform(-0.12, 0.12)
+        bx, by = x, y - s * 0.6
+        ex, ey = bx + math.cos(ang) * s * ln, by + math.sin(ang) * s * ln * 0.9 + s * 0.12
+        nx, ny = -math.sin(ang) * s * 0.09, math.cos(ang) * s * 0.09
+        mx, my = (bx + ex) / 2, (by + ey) / 2 - s * 0.08
+        _P(d, [(bx, by), (mx + nx, my + ny), (ex, ey), (mx - nx, my - ny)], lf if i % 2 else lf2)
+
+
+def g_chagga(d, x, y, s, st, rng):
+    """Chagga farm house: whitewashed or mud walls under a corrugated tin roof."""
+    w = s * 1.2
+    wall = st.get("g_wall_tz", [(226, 214, 190), (176, 120, 84)])[int(rng.integers(2))]
+    _R(d, x - w / 2, y - s * 0.5, x + w / 2, y, wall)
+    _P(d, [(x - w * 0.6, y - s * 0.48), (x - w * 0.42, y - s * 0.78), (x + w * 0.42, y - s * 0.78),
+           (x + w * 0.6, y - s * 0.48)], st.get("g_tin", (150, 156, 164)))
+    _R(d, x - w * 0.08, y - s * 0.32, x + w * 0.08, y, st["g_window"])
+
+
 SHAPES = {k[2:]: v for k, v in globals().items() if k.startswith("g_")}
 
 
