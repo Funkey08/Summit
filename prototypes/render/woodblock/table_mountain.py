@@ -238,16 +238,8 @@ def draw(v, mode):
         caps.append([(x, y), (x + L, y + wr.uniform(-0.5, 0.5))])
     v.keyline(caps, p["crest"], 0.8, var=0.4, seed=42, alpha=0.55, many=True)
     if mode == "night":
-        # moon path on the bay
-        mpath = []
-        for k in range(26):
-            y = WY + 4 + k * 5.0
-            w = 6 + k * 1.6 + wr.uniform(-3, 3)
-            if wr.random() < 0.3:
-                continue  # gaps between the glints, so the path is broken water, not a ladder
-            off = wr.uniform(-0.4, 0.4) * w
-            mpath.append([(mx - w * wr.uniform(0.3, 1.0) + off, y), (mx + w * wr.uniform(0.3, 1.0) + off, y)])
-        v.keyline(mpath, "#e8dfb8", 0.9, var=0.5, seed=43, alpha=0.7, many=True)
+        # moon path on the bay; c10: one continuous tapering broken path (rows 5 apart read as a ladder)
+        wb.moon_path(v, mx, WY + 3, WY + 134, 6, 52, "#e8dfb8", seed=43, alpha=0.7)
     # two ships at anchor, small dark hulls with red bottoms
     for (sx, sl) in ((v.fx0 + fw * 0.2, 22), (v.fx0 + fw * 0.62, 16)):
         sy = WY + 6
