@@ -165,6 +165,10 @@ def draw(v, mode):
     yf = lambda x: float(np.interp(x, XS, FOREST))
     mf = v.mask([spires(-20, 1620, yf, fr, 10, 30) + [(1620, SHORE + 1), (-20, SHORE + 1)]])
     v.bokashi(mf, p["fir"], 500, p["fir2"], SHORE)
+    if mode == "night":
+        # c11 (heavy dark foreground): the far fir row catches the moon (upper left) a value lighter on the
+        # moon side, so the forest reads as two moonlit rows instead of one black band
+        v.hbokashi(mf, "#2e3a6a", v.fx0, p["fir"], v.fx0 + fw * 0.9, alpha=0.6)
     yf2 = lambda x: yf(x) + 50 + 15 * math.sin(x / 83.0)
     mf2 = v.mask([spires(-20, 1620, yf2, fr, 12, 34) + [(1620, SHORE + 1), (-20, SHORE + 1)]])
     v.fill(mf2, p["fir2"], alpha=0.7)
