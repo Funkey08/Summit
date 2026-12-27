@@ -273,7 +273,8 @@ def forest_wall(c):
     return top
 
 
-def lake(c, night, f=0):
+def mirror(c):
+    """The whole-pixel mirror through the in-palette reflection table (static: the lake is calm)."""
     rmap = np.array([I[REFL[n]] for n in NAMES])
     src = c.copy()
     for y in range(WY + 1, 182):
@@ -282,6 +283,9 @@ def lake(c, night, f=0):
             c[y] = I['wa3']
             continue
         c[y] = rmap[src[sy]]
+
+
+def lake(c, night, f=0):
     # a few horizontal breaks only (calm morning): long thin streaks in the sky reflection, none near the shore
     r = np.random.default_rng(71)
     for k in range(14):
@@ -402,10 +406,17 @@ def static(night):
     land[20:WY + 1] = True
     land &= ~np.isin(c, [I['star'], I['cl0'], I['moon']])
     despeckle(c, mask=land)
+    mirror(c)
+    water = np.zeros((H, W), bool)
+    water[WY + 1:] = True
+    water &= c != I['moon']
+    despeckle(c, mask=water)
     pre = c.copy()
     post = np.full((H, W), -1, np.int16)
     near_bank(post)
-    despeckle(post, mask=~np.isin(post, [I['stalk'], -1]))
+    comp = np.where(post >= 0, post, pre)
+    despeckle(comp, mask=(post >= 0) & (post != I['stalk']))
+    post = np.where(post >= 0, comp, -1).astype(np.int16)
     return pre, post
 
 
