@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-17 -10 34 12" data-kind="rock.slab" data-height-m="0.45" data-lighting="left" data-rock="lava" data-ref="Flat angular volcanic slab for stacked cairns (references/elbrus: 'a small cairn of stacked flat slabs')">
+  <path class="rock base" d="M -16,1.5 L -14,-5 L -4,-8.5 L 12,-7 L 16,-1 L 15,1.5 Z"/>
+  <path class="rock lit" d="M -14,-5 L -4,-8.5 L 12,-7 L 11,-5.2 L -3.5,-6.4 L -13,-3.5 Z"/>
+  <path class="rock shade" d="M 12,-7 L 16,-1 L 16.5,2 L 9,2 L 11,-5.2 Z"/>
+</svg>

@@ -585,9 +585,9 @@
    ],
    "items": [
     {
-     "asset": "rock/lava-b",
+     "asset": "rock/nunatak-a",
      "h": 150,
-     "x": 70
+     "x": 105
     },
     {
      "asset": "rock/snowy-a",

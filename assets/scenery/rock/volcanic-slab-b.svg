@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-21 -21 43 24" data-kind="rock.slabs" data-height-m="1.6" data-lighting="left" data-rock="lava" data-ref="One tilted, split volcanic slab block in the Elbrus scree (references/elbrus ref-4)">
+  <path class="rock base" d="M -19,1.5 L -16,-6 L -6,-17 L 2,-19 L 14,-11 L 18,-4 L 20,1.5 Z"/>
+  <path class="rock lit" d="M -16,-6 L -6,-17 L -4,-15.5 L -13.5,-5 Z M -6,-17 L 2,-19 L 3,-17 L -4,-15.5 Z"/>
+  <path class="rock shade" d="M 2,-19 L 14,-11 L 18,-4 L 21,2 L 6,2 L 5,-9 Z M -14,-1.5 L 5,-9 L 5.5,-7 L -13.5,0.5 Z"/>
+</svg>

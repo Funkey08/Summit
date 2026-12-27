@@ -308,10 +308,10 @@
    ],
    "items": [
     {
-     "asset": "rock/granite-pile-a",
-     "h": 190,
-     "x": 50,
-     "sink": 34
+     "asset": "rock/volcanic-slabs-a",
+     "h": 130,
+     "x": 105,
+     "sink": 22
     },
     {
      "asset": "rock/boulder-c",
@@ -323,6 +323,8 @@
      "kind": "cairn",
      "x": 330,
      "size": 1.3,
+     "stone": "rock/flat-stone-a",
+     "stones": [[50, 0], [46, 7], [42, -5], [38, 5], [34, -3], [30, 3], [26, -1]],
      "sink": 12,
      "name": "cairn"
     },
@@ -333,9 +335,9 @@
      "sink": 28
     },
     {
-     "asset": "rock/boulder-b",
-     "h": 100,
-     "x": 540,
+     "asset": "rock/volcanic-slab-b",
+     "h": 92,
+     "x": 520,
      "stand": "front",
      "rotation": 3
     }

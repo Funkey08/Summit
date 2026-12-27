@@ -284,15 +284,18 @@
    ],
    "items": [
     {
-     "asset": "rock/granite-pile-a",
-     "h": 190,
-     "x": 30,
-     "lean": 2
+     "asset": "rock/moraine-blocks-a",
+     "h": 150,
+     "x": 40,
+     "lean": 2,
+     "sink": 24
     },
     {
      "kind": "cairn",
      "x": 215,
      "size": 1.25,
+     "stone": "rock/flat-stone-b",
+     "stones": [[48, 0], [45, -6], [41, 6], [37, -2], [33, 4], [29, -1]],
      "name": "cairn",
      "sink": 28
     },
