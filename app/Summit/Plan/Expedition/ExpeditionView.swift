@@ -72,9 +72,9 @@ struct ExpeditionView: View {
 
 // MARK: - Poster title
 
-/// The peak's name as a travel-poster title: a heavy condensed face in paper cream
-/// with a flat ink offset (no blur), a small tracked kicker above (country, altitude)
-/// and quiet previous/next arrows under it.
+/// The peak's name as a travel-poster title: a demi-bold condensed face in one flat ink
+/// (print ink or paper cream, by the scene behind it) with a small tracked kicker above
+/// (country, altitude, set-off time).
 struct PosterTitle: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -84,9 +84,9 @@ struct PosterTitle: View {
     var window: CGSize = .zero
 
     static let cream = Color(hex: 0xF8F1E4)
-    /// The title face: condensed Bold (Heavy printed as the darkest mass on the screen and
-    /// outweighed the peak). The fit measures and the printed Text use the same face.
-    static let titleFace = "AvenirNextCondensed-Bold"
+    /// The title face: condensed Demi Bold (Heavy printed as the darkest mass on the screen
+    /// and outweighed the peak). The fit measures and the printed Text use the same face.
+    static let titleFace = "AvenirNextCondensed-DemiBold"
     static let printInk = Color(hex: 0x2B2F3A)
 
     static let printInkLuminance = BackdropTone.relativeLuminance(0x2B / 255.0, 0x2F / 255.0, 0x3A / 255.0)
