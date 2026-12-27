@@ -311,10 +311,13 @@ def scene_dem(pid, d0, tod, cfg):
                 full[r0:r1] = s_sn * s_sh
                 cv.fill(full, snsh)
             del full, s_sh, s_sn
-            if i == pk and not mirror and cfg.get("shoulders"):
+            if not mirror and cfg.get("shoulders"):
                 # poster licence (c7): lower forest shoulders in front of the peak's broad flank, each a step
                 # darker with a smooth fade into the valley haze, so a wide flat flank reads in layers
-                for (pts, tone, hz_k) in cfg["shoulders"]:
+                for sh_e in cfg["shoulders"]:
+                    pts, tone, hz_k = sh_e[:3]
+                    if (sh_e[3] if len(sh_e) > 3 else pk) != i:
+                        continue
                     pts = np.asarray(pts, np.float64)
                     sx = np.linspace(pts[0, 0], pts[-1, 0], 240)
                     sy = np.interp(sx, pts[:, 0], pts[:, 1])

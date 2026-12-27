@@ -144,6 +144,9 @@ PEAKS = {
         shade_thr={"noon": 0.4, "night": 0.4, "dusk": 0.4}, blur=(3, 2), min_cells=(600, 30),
         seed=10, sky_mid=320, snow_max_layer=5, peak_like=(5,), snow_calm=(5, 5, 250), shade_max_layer=5,
         snow_depth={5: 45.0},   # c7: Nuptse keeps a ridge mantle; the low snowfield read as a cut-out cloud
+        # c7: two hazed spurs step the plain misted lower slope of Nuptse (drawn, poster licence)
+        shoulders=[([(60, 905), (180, 800), (283, 721), (423, 619), (535, 591), (646, 605), (795, 665), (935, 740)], 0.45, 0.35, 5),
+                   ([(420, 905), (572, 796), (721, 721), (870, 684), (981, 665), (1074, 684), (1150, 720), (1260, 800)], 0.75, 0.35, 5)],
         # cycle 6: the near hills pressed into a thin low band (poster licence) and the view zoomed on the
         # snow wall; near tones light cool blue-grey haze instead of heavy brown
         squash={6: (0.32, 870.0), 7: (0.35, 885.0)}, reveal={6: (3, 4, 5), 7: (3, 4, 5)},
