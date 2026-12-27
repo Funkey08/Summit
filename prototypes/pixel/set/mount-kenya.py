@@ -150,8 +150,8 @@ def paint_peaks(P, img, night):
             for y in range(top, base_y + 4):
                 d = y - top
                 k = 2 if v < 0.55 else 3                     # the shaded north faces (February)
-                if x == x1 - 1 and d > 2:
-                    k = min(4, k + 1)                        # the crease between two pillars
+                if x == x1 - 1 and 2 < d < 6 + cut % 5 and x1 - x0 >= 5:
+                    k = min(4, k + 1)                        # a short crease under the pillar's top only
                 if d > 26 + cut:
                     k = 2                                    # lower slabs, less steep, a little lighter
                 img[y, x] = rk[k]
@@ -162,25 +162,26 @@ def paint_peaks(P, img, night):
         if t >= base_y:
             continue
         up_left = SKY_P[x - 1] >= t
-        img[t, x] = rk[0] if up_left else rk[1]
+        img[t, x] = rk[1]
         if up_left and SKY_P[x - 1] > t + 1:
             for y in range(t + 1, min(SKY_P[x - 1], t + 5)):
                 img[y, x] = rk[1]                           # the lit flank of a spire
-    # ice: couloirs (the Diamond Couloir under the Gate of Mists, gullies on Nelion and Batian), ledges
-    for cx, y0, y1, w, lean in ((181, 40, 68, 3, 0.06), (170, 46, 62, 2, -0.12), (195, 46, 72, 3, 0.16),
-                                (160, 62, 78, 2, -0.1), (116, 64, 74, 2, 0.12)):
+    # ice: couloirs (the Diamond Couloir under the Gate of Mists, gullies on Nelion and Batian): each one
+    # continuous gully of ice that tapers downward, lit on its left edge, broken at most once over a step
+    for cx, y0, y1, w, lean, brk in ((181, 40, 68, 3, 0.06, 55), (170, 46, 62, 2.4, -0.12, None),
+                                     (195, 46, 72, 3, 0.16, 60), (116, 64, 74, 2.4, 0.12, None)):
         for y in range(y0, y1):
-            if (y * 3 + cx) % 11 < 2 and y > y0 + 3:
-                continue                                   # the ice breaks over steps in the couloir
+            if brk is not None and brk <= y < brk + 2:
+                continue                                   # the ice breaks once over a rock step
             xc = cx + (y - y0) * lean
             u = (y - y0) / (y1 - y0)
-            ww = max(1, int(round(w * (1.0 - 0.6 * u) + (0.8 if (y * 7 + cx) % 9 < 3 else 0))))
+            ww = max(2, int(round(w * (1.0 - 0.45 * u))))
             for j in range(ww):
                 xx = int(round(xc)) + j
                 if 0 <= xx < W and y > SKY_P[xx] + 1:
                     # north faces in shade (February): the couloir ice is mostly the shaded ice tone
-                    img[y, xx] = ice[0] if (u < 0.25 and j == 0) else (ice[2] if j == ww - 1 and ww > 1 else ice[1])
-    for x0, y, w in ((150, 71, 3), (199, 61, 3), (208, 67, 4), (106, 75, 4), (125, 70, 2), (176, 70, 3)):
+                    img[y, xx] = ice[0] if j == 0 else (ice[2] if j == ww - 1 and ww > 3 else ice[1])
+    for x0, y, w in ():                                    # (cycle 3: lone ledge ticks read as dashes; removed)
         for i in range(w):
             if y > SKY_P[x0 + i]:
                 img[y, x0 + i] = ice[0]
@@ -436,7 +437,7 @@ def paint_floor(P, img):
         for x in range(W):
             d = (y - FLOOR_Y) / (H - FLOOR_Y)
             # tussock and bog patches (2-D noise, stretched flat by perspective), darker toward the viewer
-            v = n2(x / 16.0, y / (2.5 + d * 9)) + d * 0.35
+            v = n2(x / 16.0, y / (4.5 + d * 8)) + d * 0.35
             k = 0 if v < 0.28 else 1 if v < 1.08 else 2
             fl[y, x] = mo[k]
     # gravel outwash beside the stream (ref-4): patches, not stripes
