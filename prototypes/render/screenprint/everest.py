@@ -20,6 +20,22 @@ def scene(pr, tod, d):
     rng = random.Random(9)
     L = [l["ridge"] for l in d["layers"]]
     sx, sy = d["summit"]["x"], d["summit"]["y"]
+    # poster licence: enlarge Everest + Nuptse about the summit (one factor in x and y, true
+    # shape kept) and lift them a little, so the pyramid is the hero and Nuptse's top runs
+    # off the right edge instead of out-topping Everest.
+    F, LIFT = 1.5, 30.0
+
+    def grow(r):
+        n = len(r)
+        out = []
+        for i in range(n):
+            x = i * 1600.0 / (n - 1)
+            xo = sx + (x - sx) / F
+            out.append(sy + (sp.ridge_y(r, xo) - sy) * F - LIFT)
+        return out
+    L[2], L[3] = grow(L[2]), grow(L[3])
+    sy = sy - LIFT
+    G = F  # scale for facet offsets on the pyramid
 
     def knock(pts, keep=()):
         for k in ("B", "R", "Y", "K"):
@@ -71,29 +87,30 @@ def scene(pr, tod, d):
     if night:
         pr.poly("K", b2, 0.2)
     # lit (south-west, right) face: less red, so it prints a lighter blue
-    lit = [(sx, sy)] + [(x, y) for x, y in p2 if sx < x < sx + 220 and y < sy + 190] + [(sx + 40, sy + 190)]
+    lit = [(sx, sy)] + [(x, y) for x, y in p2 if sx < x < sx + 220 * G and y < sy + 190 * G] + [(sx + 40 * G, sy + 190 * G)]
     pr.poly("R", lit, 0.12 if not night else 0.55)
     if tod == "dusk":  # last light on the summit pyramid: gold over the blue
         pr.poly("B", lit, 0.3)
         pr.poly("R", lit, 0.45)
         pr.poly("Y", lit, 0.55)
     # snow: broad paper facets lying on the lit face's ledges, never a cap
-    for (pts_) in [[(sx + 8, sy + 40), (sx + 30, sy + 52), (sx + 14, sy + 70)],
-                   [(sx + 30, sy + 100), (sx + 78, sy + 122), (sx + 40, sy + 136)],
-                   [(sx + 50, sy + 150), (sx + 120, sy + 168), (sx + 60, sy + 186)]]:
+    for (pts_) in [[(8, 40), (30, 52), (14, 70)],
+                   [(30, 100), (78, 122), (40, 136)],
+                   [(50, 150), (120, 168), (60, 186)]]:
+        pts_ = [(sx + u * G, sy + v * G) for u, v in pts_]
         pts_ = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in pts_]
         knock(pts_)
         if night:
             pr.poly("R", pts_, 1.0)
     # left (north-west) face in shadow: a key tint facet
-    shadow = [(sx, sy)] + [(x, y) for x, y in p2 if sx - 150 < x < sx and y < sy + 200] + [(sx - 150, sy + 260), (sx - 20, sy + 260)]
+    shadow = [(sx, sy)] + [(x, y) for x, y in p2 if sx - 150 * G < x < sx and y < sy + 200 * G] + [(sx - 150 * G, sy + 260 * G), (sx - 20 * G, sy + 260 * G)]
     pr.poly("K", shadow, 0.3 if not night else 0.4)
     # summit plume streaming east (right)
-    plume = [(sx + 6, sy + 4), (sx + 60, sy - 10), (sx + 170, sy - 4), (sx + 260, sy + 8), (sx + 190, sy + 18), (sx + 80, sy + 22), (sx + 16, sy + 16)]
+    plume = [(sx + u * G, sy + v * G) for u, v in [(6, 4), (60, -10), (170, -4), (260, 8), (190, 18), (80, 22), (16, 16)]]
     knock(plume)
     if night:
         pr.poly("B", plume, 0.55)
-    for (ex, ey, rx, ry) in [(sx + 60, sy + 4, 40, 14), (sx + 130, sy + 2, 48, 12)]:
+    for (ex, ey, rx, ry) in [(sx + 60 * G, sy + 4 * G, 40 * G, 14 * G), (sx + 130 * G, sy + 2 * G, 48 * G, 12 * G)]:
         for k in ("B", "R", "Y", "K"):
             pr.ellipse(k, ex, ey, rx, ry, 0.0 if not (night and k == "B") else 0.55)
 
@@ -104,32 +121,54 @@ def scene(pr, tod, d):
         pr.poly("R", b3, 0.75)
         pr.poly("B", b3, 0.45)
     else:
-        pr.poly("B", b3, 0.14)
+        pr.poly("B", b3, 0.2)
         if tod == "dusk":  # alpenglow on the Nuptse wall
             pr.poly("B", b3, 0.0)
             pr.poly("R", b3, 0.32)
             pr.poly("Y", b3, 0.2)
-    # rock bands and flutes: blue/violet stripes falling from the ridge
+    # rock buttresses and flutes falling from the ridge: uneven rhythm (thin flutes in
+    # bunches, a few broad buttresses, open snow gaps), never an even curtain
     dense = sp.densify(p3, 4)
-    for i in range(0, len(dense), 5):
+    frng = random.Random(31)
+    i = 2
+    while i < len(dense) - 2:
         x, y = dense[i]
-        if y > 560:
+        kind = frng.random()
+        if y > 600:
+            i += 6
             continue
-        ln = 60 + 40 * abs(math.sin(i * 0.7))
-        w = 5 + 3 * abs(math.sin(i * 1.3))
-        fl = [(x - w / 2, y + 4), (x + w / 2, y + 4), (x + w * 0.3 + 6, y + ln), (x - w * 0.3 + 6, y + ln)]
-        pr.poly("B", fl, 0.35 if not night else 0.7)
-        if tod == "dusk":
-            pr.poly("R", fl, 0.5)
+        if kind < 0.16:  # broad buttress: a long wedge widening downward, ending in a slant
+            w = frng.uniform(22, 44)
+            ln = frng.uniform(120, 200)
+            sl = frng.uniform(-0.25, 0.25)
+            fl = [(x - 2, y + 3), (x + 3, y + 3), (x + w * 0.55 + 14, y + ln), (x - w * 0.45 + 14, y + ln * (0.8 + sl * 0.4))]
+            pr.poly("B", fl, 0.42 if not night else 0.75)
+            pr.poly("R", fl, 0.12 if not night else 0.3)
+            if tod == "dusk":
+                pr.poly("R", fl, 0.55)
+            # a thin shadow gully on the buttress's right flank
+            pr.poly("B", [(x + 3, y + 3), (x + 5, y + 3), (x + w * 0.55 + 14, y + ln), (x + w * 0.3 + 14, y + ln)], 0.75 if not night else 0.95)
+            step = int(w / 4) + frng.randint(3, 7)
+        elif kind < 0.82:  # thin flute
+            w = frng.uniform(2.5, 7)
+            ln = frng.uniform(35, 130)
+            fl = [(x - w / 2, y + 4), (x + w / 2, y + 4), (x + w * 0.3 + 6, y + ln), (x - w * 0.3 + 6, y + ln)]
+            pr.poly("B", fl, 0.35 if not night else 0.7)
+            if tod == "dusk":
+                pr.poly("R", fl, 0.5)
+            step = frng.choice([1, 2, 2, 3, 3, 4])
+        else:  # open snow gap
+            step = frng.randint(5, 12)
+        i += step
     # dark rock band across the wall (the Yellow Band analogue): stepped key tint
-    rock = [(x, y + 110 + 14 * math.sin(x / 40.0)) for x, y in dense]
+    rock = [(x, y + 150 + 26 * math.sin(x / 90.0) + 10 * math.sin(x / 23.0)) for x, y in dense]
     rock = rock + [(1610, 900), (-10, 900)]
     pr.poly("B", rock, 0.85 if not night else 1.0)
     pr.poly("R", rock, 0.4 if not night else 0.9)
     pr.poly("Y", rock, 0.25 if not night else 0.0)
 
     # ---- the Khumbu glacier and Gorak Shep: grey rubble plain, lodges with blue/green roofs --
-    gl = [(-10, 640), (400, 630), (900, 622), (1300, 630), (1610, 640), (1610, 900), (-10, 900)]
+    gl = [(-10, 622), (400, 614), (900, 608), (1300, 614), (1610, 622), (1610, 900), (-10, 900)]
     knock(gl)
     if night:
         pr.poly("B", gl, 1.0)
@@ -138,26 +177,35 @@ def scene(pr, tod, d):
         pr.poly("B", gl, 0.4)
         pr.poly("R", gl, 0.2)
         pr.poly("Y", gl, 0.3)
-    for i in range(40):  # rubble ridges: short key-tint dashes
-        x, y = rng.uniform(-10, 1600), rng.uniform(640, 690)
+    for i in range(26):  # rubble ridges: short key-tint dashes
+        x, y = rng.uniform(-10, 1600), rng.uniform(624, 660)
         pr.rect("K", x, y, x + rng.uniform(10, 30), y + 2, 0.3)
-    # lodges: white walls (paper), blue/green roofs (blue, blue over yellow), lit at night
-    for i, x in enumerate([980, 1030, 1075, 1130, 1180]):
-        y = 660 + (i % 2) * 6
-        w, h = 36, 16
+    # Gorak Shep lodges, grouped on the moraine edge: stone walls (paper), blue/green roofs
+    # (blue, blue over yellow), two storeys for the big lodge, lit windows at night
+    for i, (x, y, w, h) in enumerate([(800, 672, 70, 34), (878, 664, 54, 28), (940, 676, 92, 40),
+                                      (1042, 668, 58, 30), (1110, 678, 48, 26)]):
         knock([(x, y - h), (x + w, y - h), (x + w, y), (x, y)])
         if night:
             pr.rect("B", x, y - h, x + w, y, 0.7)
             pr.rect("R", x, y - h, x + w, y, 0.6)
-        roof = [(x - 3, y - h), (x + w + 3, y - h), (x + w - 4, y - h - 7), (x + 4, y - h - 7)]
+        else:
+            pr.rect("K", x + w * 0.62, y - h, x + w, y, 0.14)  # shade side
+        rh = h * 0.45
+        roof = [(x - 4, y - h), (x + w + 4, y - h), (x + w - 6, y - h - rh), (x + 6, y - h - rh)]
         pr.poly("B", roof, 1.0)
         if i % 2 and not night:
             pr.poly("Y", roof, 1.0)
-        for wx in (6, 16, 26):
-            pr.rect("Y" if night else "K", x + wx, y - h + 5, x + wx + 5, y - h + 10, 1.0)
+        rows = [y - h + 7] if h < 34 else [y - h + 7, y - h + 22]
+        for wy in rows:
+            for wx in range(7, int(w) - 8, 14):
+                if night:
+                    for k in ("B", "R", "K"):
+                        pr.rect(k, x + wx, wy, x + wx + 6, wy + 7, 0.0)
+                pr.rect("Y" if night else "K", x + wx, wy, x + wx + 6, wy + 7, 1.0)
+        pr.rect("K", x - 4, y - 1, x + w + 4, y + 2, 0.5)  # contact shadow
 
     # ---- Kala Patthar summit: brown rock knoll with cairn, prayer flags, chorten, yaks -----
-    hill = [(-10, 720), (150, 706), (360, 700), (520, 712), (760, 734), (1000, 742), (1300, 736), (1610, 724), (1610, 900), (-10, 900)]
+    hill = [(-10, 694), (150, 680), (360, 672), (520, 684), (760, 702), (1000, 708), (1300, 704), (1610, 694), (1610, 900), (-10, 900)]
     knock(hill)
     if night:
         pr.poly("B", hill, 1.0)
@@ -168,28 +216,29 @@ def scene(pr, tod, d):
         pr.poly("R", hill, 0.42)
         pr.poly("B", hill, 0.5)
     # boulders with a lit face (red+yellow) and a key shadow
-    for (x, y, w, h) in [(90, 734, 60, 30), (300, 720, 46, 22), (620, 742, 52, 22), (1160, 756, 50, 22), (1520, 740, 40, 20)]:
+    for (x, y, w, h) in [(90, 712, 70, 34), (560, 716, 52, 24), (1160, 730, 56, 24), (1520, 716, 46, 22)]:
         bp = [(x - w, y + 8), (x - w * 0.6, y - h), (x + w * 0.2, y - h - 6), (x + w, y + 8)]
         knock(bp)
         pr.poly("B", bp, 0.55 if not night else 1.0)
         pr.poly("R", bp, 0.25 if not night else 0.6)
         pr.poly("K", [(x + w * 0.2, y - h - 6), (x + w, y + 8), (x, y + 8)], 0.45)
     # cairn on the left knoll, prayer-flag lines to a pole on the right
-    cx, cb = 360, 702
-    for i, (w, h) in enumerate([(22, 12), (18, 11), (15, 10), (11, 8), (7, 7)]):
-        yb = cb - sum(hh for _, hh in [(22, 12), (18, 11), (15, 10), (11, 8), (7, 7)][:i])
-        pr.ellipse("K", cx + (i % 2) * 3 - 1, yb - h / 2, w, h / 2, 0.85)
-    pr.line("K", [(cx, cb - 48), (cx, cb - 120)], 2.2)
-    px, pb = 760, 734
-    pr.line("K", [(px, pb), (px, pb - 150)], 2.4)
+    cx, cb = 330, 676
+    stones = [(34, 18), (28, 16), (23, 15), (17, 12), (11, 10)]
+    for i, (w, h) in enumerate(stones):
+        yb = cb - sum(hh for _, hh in stones[:i])
+        pr.ellipse("K", cx + (i % 2) * 4 - 2, yb - h / 2, w, h / 2, 0.85)
+    pr.line("K", [(cx, cb - 70), (cx, cb - 170)], 2.6)
+    px, pb = 640, 700
+    pr.line("K", [(px, pb), (px, pb - 170)], 2.6)
     # flags in the five colours: blue, white(paper), red, green(blue over yellow), yellow
     colours = [{"B": 1.0}, {}, {"R": 1.0}, {"B": 1.0, "Y": 1.0}, {"Y": 1.0}]
     if night:
         colours = [{"B": 0.0, "R": 1.0}, {"B": 0.0}, {"B": 0.0, "R": 0.6}, {"B": 0.0, "K": 0.5}, {"B": 0.0, "Y": 1.0}]
-    for line_i, (sag, y_off) in enumerate([(70, 0), (52, 26)]):
-        a = (cx, cb - 120 + y_off)
-        b = (px, pb - 150 + y_off * 1.1)
-        n = 18
+    for line_i, (sag, y_off) in enumerate([(60, 0), (44, 34)]):
+        a = (cx, cb - 170 + y_off)
+        b = (px, pb - 170 + y_off * 1.1)
+        n = 11
         pts = []
         for j in range(n + 1):
             t = j / n
@@ -200,45 +249,51 @@ def scene(pr, tod, d):
         for j in range(1, n):
             x, y = pts[j]
             cfg = colours[(j + line_i * 2) % 5]
-            flag = [(x - 8, y), (x + 8, y + 0.5), (x + 9, y + 18), (x - 7, y + 17)]
+            flag = [(x - 11, y), (x + 11, y + 0.5), (x + 12, y + 25), (x - 10, y + 24)]
             for k in ("B", "R", "Y", "K"):
                 pr.poly(k, flag, cfg.get(k, 0.0))
-    # chorten (stupa) with eyes: white dome, gold spire, key eyes
-    stx, stb = 1300, 742
-    base_pts = [(stx - 44, stb), (stx + 44, stb), (stx + 40, stb - 14), (stx - 40, stb - 14)]
+    # chorten (stupa) with eyes: white dome, gold spire, key eyes (drawn at scale S)
+    stx, stb, S = 1262, 712, 1.5
+
+    def Q(u, v):
+        return (stx + u * S, stb + v * S)
+    base_pts = [Q(-44, 0), Q(44, 0), Q(40, -14), Q(-40, -14)]
     knock(base_pts)
-    pr.rect("K", stx - 46, stb - 2, stx + 46, stb + 2, 0.6)
-    pr.poly("B", [(stx - 30, stb - 14), (stx + 30, stb - 14), (stx + 26, stb - 24), (stx - 26, stb - 24)], 0.0)
-    knock([(stx - 30, stb - 14), (stx + 30, stb - 14), (stx + 26, stb - 24), (stx - 26, stb - 24)])
+    pr.poly("K", [Q(-48, -2), Q(48, -2), Q(52, 3), Q(-52, 3)], 0.6)
+    step2 = [Q(-30, -14), Q(30, -14), Q(26, -24), Q(-26, -24)]
+    knock(step2)
+    pr.poly("K", [Q(14, -14), Q(30, -14), Q(26, -24), Q(12, -24)], 0.12)
     for k in ("B", "R", "Y", "K"):
-        pr.ellipse(k, stx, stb - 30, 28, 20, 0.0)
-        pr.rect(k, stx - 14, stb - 62, stx + 14, stb - 46, 0.0)
+        pr.ellipse(k, stx, stb - 30 * S, 28 * S, 20 * S, 0.0)
+        pr.poly(k, [Q(-14, -62), Q(14, -62), Q(14, -46), Q(-14, -46)], 0.0)
+    pr.poly("K", [Q(8, -46), Q(28, -30), Q(26, -22), Q(12, -14)], 0.0)
     if night:
-        pr.ellipse("B", stx, stb - 30, 28, 20, 0.35)
-        pr.rect("B", stx - 14, stb - 62, stx + 14, stb - 46, 0.35)
+        pr.ellipse("B", stx, stb - 30 * S, 28 * S, 20 * S, 0.35)
+        pr.poly("B", [Q(-14, -62), Q(14, -62), Q(14, -46), Q(-14, -46)], 0.35)
         pr.poly("B", base_pts, 0.35)
-    pr.rect("K", stx - 14, stb - 62, stx + 14, stb - 46, 0.0)
     # eyes on the harmika
     for ex in (-7, 7):
-        pr.poly("K", [(stx + ex - 5, stb - 54), (stx + ex, stb - 57), (stx + ex + 5, stb - 54), (stx + ex, stb - 52)], 1.0)
-    pr.poly("K", [(stx - 1, stb - 50), (stx + 1, stb - 50), (stx + 2, stb - 47), (stx - 2, stb - 47)], 1.0)
+        pr.poly("K", [Q(ex - 5, -54), Q(ex, -57), Q(ex + 5, -54), Q(ex, -52)], 1.0)
+    pr.poly("K", [Q(-1, -50), Q(1, -50), Q(2, -47), Q(-2, -47)], 1.0)
     # gold spire: stacked rings in yellow (+red = gold)
     for i in range(6):
         w = 10 - i * 1.3
-        y = stb - 64 - i * 7
-        pr.rect("Y", stx - w, y - 5, stx + w, y, 1.0)
-        pr.rect("R", stx - w, y - 5, stx + w, y, 0.25 if not night else 0.0)
-    pr.ellipse("Y", stx, stb - 110, 4, val=1.0)
+        y = -64 - i * 7
+        rp = [Q(-w, y - 5), Q(w, y - 5), Q(w, y), Q(-w, y)]
+        pr.poly("Y", rp, 1.0)
+        pr.poly("R", rp, 0.25 if not night else 0.0)
+    pr.ellipse("Y", stx, stb - 110 * S, 4 * S, val=1.0)
     # small flag strings from the spire to the ground
-    for (ex, ey) in [(stx - 90, stb + 4), (stx + 90, stb + 4)]:
-        pts = [(stx, stb - 108), ((stx + ex) / 2, (stb - 108 + ey) / 2 + 12), (ex, ey)]
-        pr.line("K", pts, 0.8)
+    top = Q(0, -108)
+    for (ex, ey) in [Q(-90, 4), Q(90, 4)]:
+        pts = [top, ((top[0] + ex) / 2, (top[1] + ey) / 2 + 14), (ex, ey)]
+        pr.line("K", pts, 0.9)
         for j in range(1, 6):
             t = j / 6
-            x = stx + (ex - stx) * t
-            y = (stb - 108) + (ey - stb + 108) * t + 10 * math.sin(t * math.pi)
+            x = top[0] + (ex - top[0]) * t
+            y = top[1] + (ey - top[1]) * t + 14 * math.sin(t * math.pi)
             cfg = colours[j % 5]
-            fl = [(x - 4, y), (x + 4, y), (x + 4, y + 9), (x - 4, y + 9)]
+            fl = [(x - 6, y), (x + 6, y), (x + 6, y + 13), (x - 6, y + 13)]
             for k in ("B", "R", "Y", "K"):
                 pr.poly(k, fl, cfg.get(k, 0.0))
 
@@ -262,30 +317,33 @@ def scene(pr, tod, d):
         pr.poly("Y", [P(-10, 38), P(8, 41), P(8, 37), P(-10, 34)], 1.0 if not night else 0.0)
         pr.poly("K", blanket, 0.0 if not night else 0.6)
 
-    yak(780, 790, 1.15, -1)
-    yak(870, 796, 1.0, -1)
-    yak(950, 800, 0.95, -1)
-    # herder with a headlamp at night
-    hx, hb = 1020, 804
-    pr.ellipse("K", hx, hb - 40, 5, 6, 1.0)
-    coat = [(hx - 8, hb - 34), (hx + 8, hb - 34), (hx + 9, hb - 10), (hx - 9, hb - 10)]
+    yak(790, 766, 1.7, -1)
+    yak(930, 772, 1.5, -1)
+    yak(1050, 770, 1.35, -1)
+    # herder with a headlamp at night (drawn at scale 1.6 about his feet)
+    hx, hb, s = 1150, 776, 1.6
+
+    def H(u, v):
+        return (hx + u * s, hb + v * s)
+    pr.ellipse("K", hx, hb - 40 * s, 5 * s, 6 * s, 1.0)
+    coat = [H(-8, -34), H(8, -34), H(9, -10), H(-9, -10)]
     knock(coat)
     pr.poly("B" if not night else "K", coat, 1.0)
     if not night:
         pr.poly("Y", coat, 1.0)  # green down jacket (blue over yellow)
-    pr.rect("K", hx - 5, hb - 10, hx - 2, hb, 1.0)
-    pr.rect("K", hx + 2, hb - 10, hx + 5, hb, 1.0)
-    pr.line("K", [(hx - 12, hb), (hx - 10, hb - 38)], 1.2)
+    pr.poly("K", [H(-5, -10), H(-2, -10), H(-2, 0), H(-5, 0)], 1.0)
+    pr.poly("K", [H(2, -10), H(5, -10), H(5, 0), H(2, 0)], 1.0)
+    pr.line("K", [H(-12, 0), H(-10, -38)], 1.6)
     if night:
-        pr.ellipse("Y", hx + 4, hb - 42, 2.4, 2.4, 1.0)
+        pr.ellipse("Y", hx + 4 * s, hb - 42 * s, 3.2, 3.2, 1.0)
         # headlamp line of trekkers on the Kala Patthar path
-        for (tx, ty) in [(1120, 770), (1170, 760), (1215, 752), (1300, 746), (1345, 742)]:
+        for (tx, ty) in [(1330, 716), (1352, 711), (1374, 706), (1394, 701)]:
             pr.ellipse("Y", tx, ty, 2.4, val=1.0)
             pr.ellipse("K", tx, ty, 2.4, val=0.0)
             pr.ellipse("B", tx, ty, 2.4, val=0.0)
     # rhododendron-free scree: a few lichen flecks (yellow) for texture by marks, not noise
     for i in range(24):
-        x, y = rng.uniform(0, 1600), rng.uniform(760, 800)
+        x, y = rng.uniform(0, 1600), rng.uniform(706, 760)
         pr.ellipse("Y", x, y, rng.uniform(2, 4), 1.5, 1.0 if not night else 0.0)
 
 
