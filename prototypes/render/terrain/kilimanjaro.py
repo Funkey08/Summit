@@ -113,7 +113,14 @@ def extras(style, cloud_seed=4):
             for p, w, h in zip(px, pw, ph):
                 dr.ellipse([p - w, base - h, p + w, base + hgt * 0.05], fill=shade)
             for p, w, h in zip(px, pw, ph):
-                dr.ellipse([p - w * 0.82, base - h * 1.04, p + w * 0.7, base - h * 0.38], fill=light)
+                # lit tops: 2-3 rounder lobes of different sizes in the upper half (sun from above-left)
+                for _ in range(int(rng.integers(2, 4))):
+                    r = h * rng.uniform(0.28, 0.44)
+                    cx = p + w * rng.uniform(-0.55, 0.35)
+                    cy = base - h * rng.uniform(0.55, 0.7)
+                    if cy + r > base - h * 0.18:
+                        r = max(2.0, base - h * 0.18 - cy)
+                    dr.ellipse([cx - r * 1.35, cy - r, cx + r * 1.35, cy + r], fill=light)
         # near ground in value steps: a sunlit farm/savanna band, a mid field band, then the dark bank
         if "field" in style:
             T.shore_bank(img, style["field"][0], 0.835, seed=31, tufts=False)
