@@ -199,6 +199,20 @@ def main():
                for x, y, tt in zip(X, Y, t)]
         rad = RADIUS.get(pid, RADIUS["default"])
         mask = mask_of(cap, lat, lon, d, vis, rad)
+        # stretches the cast hides (behind a nearer ridge of the same massif, e.g. Everest's Western Cwm behind
+        # Nuptse) lie on that nearer face in the image: black out a corridor along them, keeping the visible ones
+        Wo, Ho = cap.out_size
+        hid = Image.new("L", (Wo, Ho), 0)
+        shw = Image.new("L", (Wo, Ho), 0)
+        dh, ds = ImageDraw.Draw(hid), ImageDraw.Draw(shw)
+        for i in range(len(pts) - 1):
+            seg = [tuple(pts[i][:2]), tuple(pts[i + 1][:2])]
+            if vis[i] and vis[i + 1]:
+                ds.line(seg, fill=255, width=7)
+            else:
+                dh.line(seg, fill=255, width=13)
+        cut = (np.asarray(hid) > 0) & ~(np.asarray(shw) > 0)
+        mask = Image.fromarray(np.where(cut, 0, np.asarray(mask)).astype(np.uint8), "L")
         os.makedirs(T.OUT, exist_ok=True)
         jp = os.path.join(T.OUT, f"{pid}-trail.json")
         json.dump({"format": "summit-trail/1", "points": pts}, open(jp, "w"))
