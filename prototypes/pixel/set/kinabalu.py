@@ -570,7 +570,7 @@ def belt_masses(P):
         m['y'] += int(round(math.sin(cxm * 0.028 + 0.6) * 4 + (cxm - 160) * 0.02))
     rp = P.ramp('cloud')
     wisps = []
-    for wx, wy, ww, wh, sl in ((36, 117, 46, 6, 3.0), (192, 120, 38, 5, 2.0), (238, 116, 50, 6, 3.5)):
+    for wx, wy, ww, wh, sl in ((36, 115, 52, 5, 6.0), (190, 118, 40, 4, 4.0), (236, 114, 56, 5, 7.0)):
         # a mist streamer draped on the forest: a tapered lens whose middle line follows the slope and wanders,
         # thickest off-centre, ragged top, lit top row, grey underside (never a ruled bar)
         nw, nt = vnoise(int(rw.random() * 1000)), vnoise(int(rw.random() * 1000))
@@ -584,11 +584,25 @@ def belt_masses(P):
             if th < 2:
                 continue
             yc = 1.5 + wh * 0.5 + u * sl + (nw(x * 0.12) - 0.5) * 1.6
-            t0, t1 = int(round(yc - th * 0.55)), int(round(yc + th * 0.45))
-            if t1 - t0 < 1:
+            t0 = int(round(yc - th * 0.55 + (nw(x * 0.55 + 40) - 0.5) * 1.6))
+            t1 = int(round(yc + th * 0.45 + (nt(x * 0.6 + 70) - 0.5) * 2.2))   # c7: trees break the underside
+            if t1 - t0 < 1 or nt(x * 0.09 + 13) < 0.22:                     # and the streamer tears apart
                 continue
             for y in range(max(0, t0), min(hh_, t1 + 1)):
                 spr[y, x] = rp[0] if y == t0 and env > 0.5 else (rp[2] if y == t1 else rp[1])
+        cols = (spr >= 0).any(axis=0)                                   # no torn scraps under 9 columns
+        x = 0
+        while x < ww:
+            if cols[x]:
+                x1 = x
+                while x1 < ww and cols[x1]:
+                    x1 += 1
+                if x1 - x < 9:
+                    spr[:, x:x1] = -1
+                x = x1
+            else:
+                x += 1
+        despeckle(spr, passes=2)
         wisps.append(dict(spr=spr, x=wx, y=wy, ph=rw.random(), depth=0.5 + rw.random() * 0.4, wisp=True))
     rp = P.ramp('cloud')
     rn = rng(420)
