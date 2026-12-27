@@ -398,7 +398,7 @@ def clouds_back(c, f, night):
         # midday cumulus building over the Zmutt / Dent Blanche ridges (ref-4, ref-2): behind the far range
         blit(c, BANK[0], 252, 62)        # cycle 5: lifted clear of the far snow (auditor c4: merged with it)
         blit(c, BANK[1], 288, 70)
-        blit(c, BANK[2], 128, 92)
+        # (cycle 5: the third bank at the hero's left foot merged with the foot snow; left off)
     for m, x, y in ((DRIFT[1], 122, 12),):  # cycle 5: DRIFT[0] would sit on the lowered Riffelhorn like a hat
         if night and m is not DRIFT[0]:
             continue
