@@ -1,0 +1,39 @@
+# Woodblock (shin-hanga) renderer — Track F, night 2026-12-27
+
+Each mountain is drawn from scratch as a shin-hanga style woodblock print, after Hiroshi Yoshida
+(Matterhorn Day/Night 1925, Fuji and Himalaya series) and Kawase Hasui:
+
+- **Key block**: a carved dark or coloured outline on the main forms whose width swells and thins
+  slowly along the stroke (`View.keyline`), never a hairline.
+- **Colour blocks**: flat polygon fills (`View.fill`), printed a fraction of a unit off register from the key.
+- **Bokashi**: smooth graded wipes across sky, water, snow and foliage (`View.bokashi`, `radial`).
+- **Limited palette** per time of day (one dict per mode in each peak script).
+- **Paper**: a whisper of very low-frequency washi tone (`View.paper`), no speckle.
+
+Shapes come from the 401-sample ridges in `extension/data/mountains/<id>.json` (1600x900 design frame);
+the app crop (1280x820) is the frame scaled to 820 px high and centred, like the app. Wallpapers
+(2560x1600) use a tighter frame window around the summit with room for a title in the sky.
+
+Drawing happens at 3x (app) / 2x (wallpaper) and is downsampled with LANCZOS. Masks are cropped to their
+bounding box (`M`), so a few hundred strokes cost seconds, not minutes.
+
+## Run
+
+```
+cd prototypes/render/woodblock
+nice uv run --with numpy --with pillow python fuji.py
+nice uv run --with numpy --with pillow python matterhorn.py
+nice uv run --with pillow python sheet.py fuji matterhorn   # 320x205 thumbnail sheet for review
+```
+
+Outputs go to `~/overnight-runs/summit/nights/2026-12-27/renders/f-woodblock/`
+(`<peak>-h12.00-app.png`, `<peak>-h21.00-app.png`, `wallpaper/<peak>.png`). Deterministic (fixed seeds).
+About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpaper).
+
+## Files
+- `woodblock.py` — shared library (View, blocks, keylines, cloud and tree-crown shapes).
+- `fuji.py` — Fuji from Oishi Park, Lake Kawaguchi: November snow cap, flank cloud belt, deciduous far shore,
+  Japanese maple and susuki in front; noon, moonlit night, dawn wallpaper.
+- `matterhorn.py` — Matterhorn from the Riffelsee: lit east face with snow ledges, north face in shade,
+  Riffelhorn crag, cotton grass; noon, night (moon, Hornli hut and headlamps), alpenglow dawn wallpaper.
+- `sheet.py` — review contact sheet.

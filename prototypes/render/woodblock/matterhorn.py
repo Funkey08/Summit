@@ -1,0 +1,211 @@
+"""The Matterhorn from the Riffelsee, as a shin-hanga print (after Yoshida's 1925 Matterhorn day/night pair).
+
+Run: nice uv run --with numpy --with pillow python prototypes/render/woodblock/matterhorn.py
+"""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(__file__))
+import woodblock as wb  # noqa: E402
+
+D = wb.load_peak("matterhorn")
+L0, L1, L2, L3 = (np.array(L["ridge"], dtype=float) for L in D["layers"])
+WY = D["water"]["y"]  # 724.8
+XS = np.arange(401) * 4.0
+SX, SY = 716.0, 255.0
+# the Hornli ridge: the edge between the lit east face (left) and the north face in shade (right)
+HORNLI = [(SX - 1, SY + 6), (728, 310), (740, 370), (754, 430), (772, 490), (796, 545), (830, 600)]
+
+PAL = {
+    "noon": dict(sky0="#3a64a6", sky1="#d8e4ec", far="#b9c9de", far2="#e9eff6", farkey="#7f95b8", rock="#7a7486", rock2="#5b5670",
+                 east="#a39a9c", north="#6d7894", snow="#fbfaf5", snowsh="#b8c4da", key="#2a2b40", near="#3b4434", near2="#56603f",
+                 riff="#2f3a36", riff2="#47534a", water0="#9fbbd2", water1="#2f5a82", cloud="#ffffff", cloudsh="#d1dbea",
+                 tuft="#f7f4ea", stem="#6e6a40", bank="#33361f", refl=0.62, nsnow0="#9eabc6", nsnow1="#d3dbe9"),
+    "night": dict(sky0="#0e1638", sky1="#4f6aa0", far="#46598a", far2="#7b8fbe", farkey="#2c3a66", rock="#3a4270", rock2="#283058",
+                  east="#55628f", north="#38446f", snow="#d6e0f2", snowsh="#93a6cc", key="#0b0f26", near="#141a33", near2="#1d2544",
+                  riff="#10162c", riff2="#1a2240", water0="#3a5288", water1="#0c1230", cloud="#a9b9dc", cloudsh="#6c7fb0",
+                  tuft="#b9c3dc", stem="#262c48", bank="#0b0f20", refl=0.58, nsnow0="#7083b2", nsnow1="#9fb1d6"),
+    "dawn": dict(sky0="#3a4f8e", sky1="#f6cfb4", far="#c8b6c8", far2="#f2d9d4", farkey="#8a7a9c", rock="#8a6f7a", rock2="#5f5270",
+                 east="#e9a184", north="#6e6f92", snow="#ffe6d6", snowsh="#b9b4d2", key="#2a2440", near="#3a3434", near2="#5c4a3c",
+                 riff="#2a2c38", riff2="#433f48", water0="#efcdbb", water1="#3a4a7e", cloud="#ffe9de", cloudsh="#e0afb8",
+                 tuft="#fff1e8", stem="#5a5040", bank="#26232c", refl=0.65, nsnow0="#8f8cb8", nsnow1="#c3bcd8"),
+}
+
+
+def pts(ridge, x0=0, x1=1600):
+    return [(x, float(np.interp(x, XS, ridge))) for x in np.arange(x0, x1 + 0.1, 4.0)]
+
+
+def draw(v, mode):
+    p = PAL[mode]
+    rng = np.random.default_rng(13)
+    full = np.ones((v.H, v.W), dtype=np.float32)
+    fw = v.W / v.s
+    # --- sky ----------------------------------------------------------------------
+    v.bokashi(full, p["sky0"], v.fy0, p["sky1"], 640, gamma=0.85)
+    if mode == "night":
+        mx, my = v.fx0 + fw * 0.80, 170.0
+        v.radial(full, "#6a80b6", mx, my, 22, 170, alpha=0.5)
+        srng = np.random.default_rng(5)
+        stars = [(srng.uniform(v.fx0, v.fx0 + fw), srng.uniform(v.fy0, 420)) for _ in range(80)]
+        stars = [s for s in stars if math.hypot(s[0] - mx, s[1] - my) > 80 and s[1] < np.interp(s[0], XS, np.minimum(L2, L3)) - 20]
+        v.dots(stars[:50], "#e9ecf8", 0.9, alpha=0.85)
+        v.dots(stars[50:], "#e9ecf8", 1.4, alpha=0.95)
+        v.fill(v.ellipse_mask([(mx, my, 24, 24)]), "#f6efcf")
+    if mode == "dawn":
+        v.radial(full, "#ffd3b0", v.fx0 + fw * 0.95, 600, 40, 520, alpha=0.45)
+    # Yoshida's clouds: long lobed banks; one streams off the lee (right) of the summit like a banner cloud
+    for (cx, cy, w, h, n) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 44, 6), (930, 285, 300, 30, 6)]:
+        cm = v.ellipse_mask(wb.cloud_shape(cx, cy, w, h, rng, n)) * (v.rows_fy[:, None] < cy)
+        v.bokashi(cm, p["cloud"], cy - h * 1.3, p["cloudsh"], cy, gamma=1.5)
+    # --- far ranges (layers 0 and 1): pale snowy blocks, a thin coloured key ----------
+    v.bokashi(v.mask([pts(L0) + [(1600, WY), (0, WY)]]), p["far2"], 590, p["far"], 700)
+    m1 = v.mask([pts(L1) + [(1600, WY), (0, WY)]])
+    v.bokashi(m1, p["far2"], 470, p["far"], 640)
+    v.keyline(pts(L1), p["farkey"], 0.9, seed=4)
+    # --- the Matterhorn ------------------------------------------------------------
+    sil = pts(L2) + [(1600, WY), (0, WY)]
+    msil = v.mask([sil], dx=0.5, dy=0.4)
+    v.bokashi(msil, p["rock"], 300, p["rock2"], 650)
+    east_poly = [(0, 0), (SX - 1, 0), (SX - 1, SY)] + HORNLI + [(880, 900), (0, 900)]
+    meast = msil * v.mask([east_poly])
+    v.bokashi(meast, p["east"], 260, p["rock2"], 690)
+    mnorth = msil * (1 - v.mask([east_poly]).full())
+    v.bokashi(mnorth, p["north"], 260, p["rock2"], 690)
+    # snow ledges on the east face: thin tapered bands along the near-horizontal strata
+    lr = np.random.default_rng(17)
+    ledges = []
+    hy, hx = [q[1] for q in HORNLI], [q[0] for q in HORNLI]
+    for k in range(13):
+        y = 296 + k * 17 + lr.uniform(-4, 4)
+        xl = float(np.interp(y, L2[140:180][::-1], XS[140:180][::-1])) + 4
+        xr = float(np.interp(y, hy, hx)) - 1
+        if xr - xl < 12:
+            continue
+        xa = lr.uniform(xl, xl + (xr - xl) * 0.5)
+        xb = min(xr, xa + lr.uniform(0.15, 0.6) * (xr - xl))
+        th = lr.uniform(2.5, 5.5)
+        ledges.append([(xa, y), (xb, y + 4), (xb - 3, y + 4 + th), (xa + 6, y + th * 0.5)])
+    v.fill(v.mask(ledges) * meast, p["snow"], alpha=0.85)
+    # north face: a snow block cut by dark rock ribs running down the fall line
+    xe = 1036.0
+    ye = float(np.interp(xe, XS, L2)) + 2
+    er = np.random.default_rng(23)
+    edge = []
+    for i, x in enumerate(np.arange(xe - 8, 834, -9.0)):
+        t = (xe - x) / (xe - 830)
+        yb = ye * (1 - t) + 600 * t
+        edge.append((x, yb - (er.uniform(18, 46) if i % 2 else er.uniform(0, 8))))
+    nf = [(SX + 1, SY + 2)] + [(x, float(np.interp(x, XS, L2)) + 2) for x in np.arange(SX + 6, xe, 6)] + edge + [(830, 600)] + HORNLI[::-1]
+    mnf = v.mask([nf]) * msil
+    # the north face is in shade: a snow block printed in its shadow tone, lighter toward the base
+    v.bokashi(mnf, p["nsnow0"], 270, p["nsnow1"], 600, alpha=0.95)
+    ribs = []
+    for k in range(8):
+        x0 = SX + 18 + k * 30 + lr.uniform(-8, 8)
+        y0 = float(np.interp(x0, XS, L2)) + 3
+        L = lr.uniform(40, 140)
+        w = lr.uniform(2.5, 7)
+        # fall line on the north face runs down and slightly left, parallel to the Hornli
+        dx = -0.32 * L
+        ribs.append([(x0, y0), (x0 + w, y0 + 3), (x0 + dx + w * 0.4, y0 + L), (x0 + dx * 0.9 - 1, y0 + L * 0.85)])
+    v.fill(v.mask(ribs) * mnf, p["north"], alpha=0.8)
+    # glacier tongues at the foot: two pale fields that follow the base (snow.lower samples)
+    glac = []
+    for (gx, gy, grx, gry, sd) in [(655, 556, 48, 16, 1), (905, 585, 85, 22, 2)]:
+        gr = np.random.default_rng(sd)
+        ph = gr.uniform(0, 6.28, 3)
+        poly = []
+        for a in np.linspace(0, 2 * math.pi, 60, endpoint=False):
+            rr = 1 + 0.12 * math.sin(3 * a + ph[0]) + 0.08 * math.sin(5 * a + ph[1]) + 0.05 * math.sin(9 * a + ph[2])
+            poly.append((gx + grx * rr * math.cos(a), gy + gry * rr * math.sin(a) * (0.6 if math.sin(a) < 0 else 1.0)))
+        glac.append(poly)
+    # (glacier fields at the foot were tried and read as floating puddles; left out)
+    # summit block: darker cap of rock
+    cap = [(SX - 30, SY + 46), (SX - 2, SY - 2), (SX + 22, SY + 20), (SX + 40, SY + 42), (SX + 8, SY + 52)]
+    v.fill(v.mask([cap]) * msil, p["rock2"], alpha=0.55)
+    v.keyline(HORNLI, p["key"], 1.2, seed=5, alpha=0.9)
+    v.keyline(pts(L2, 380, 1400), p["key"], 1.8, seed=6)
+    # --- near slopes: the Riffelhorn crag (left) and the grassy shoulder (right) -------
+    m3 = v.mask([pts(L3) + [(1600, WY + 1), (0, WY + 1)]])
+    v.bokashi(m3, p["riff2"], 0, p["riff"], 700)
+    ramp = np.clip((v.cols_fx[None, :] - 680) / 200, 0, 1)
+    v.bokashi(m3 * ramp, p["near2"], 560, p["near"], 720)
+    # the Riffelhorn crag: lighter ledge blocks along its strata (ref-1, ref-4)
+    rl, rs = [], []
+    for k in range(13):
+        y = 90 + k * 38 + lr.uniform(-10, 10)
+        xr = float(np.interp(y, L3[:190], XS[:190])) - 3
+        xa = max(v.fx0 - 30, xr - lr.uniform(60, 200))
+        th = lr.uniform(4, 10)
+        rl.append([(xa, y + 18), (xr, y), (xr - 6, y + th), (xa + 10, y + 18 + th * 0.8)])
+    v.fill(v.mask(rl) * m3, p["riff2"] if mode != "noon" else "#4f5e4e", alpha=0.85)
+    v.keyline(pts(L3), p["key"], 1.8, seed=7)
+    # night: the Hornli hut and a few climbers' headlamps on the ridge (warm points)
+    if mode == "night":
+        v.dots([(795, 541)], "#ffc46a", 2.2)
+        v.dots([(784, 514), (777, 494), (769, 474)], "#ffd890", 1.2)
+    # --- the lake -------------------------------------------------------------------
+    yw = int(round((WY - v.fy0) * v.s))
+    rows = np.arange(yw, v.H)
+    src = np.clip(2 * yw - rows, 0, v.H - 1)
+    refl = v.img[src].copy()
+    t = np.clip((v.rows_fy[rows] - WY) / (900 - WY), 0, 1)[:, None, None]
+    water = wb.hexc(p["water0"]) * (1 - t) + wb.hexc(p["water1"]) * t
+    k = p["refl"] * (1 - 0.55 * t)
+    v.img[yw:] = refl * k + water * (1 - k)
+    v.keyline([(0, WY), (1600, WY)], p["key"], 1.0, seed=8)
+    lrng = np.random.default_rng(41)
+    rip = []
+    for j in range(18):
+        y = WY + 6 + (j / 18) ** 1.5 * (870 - WY)
+        x0 = lrng.uniform(v.fx0, v.fx0 + fw - 200)
+        rip.append([(x0, y), (x0 + lrng.uniform(60, 200), y)])
+    v.keyline(rip, p["water0"] if mode != "night" else "#5a6fa6", 0.8, var=0.5, seed=100, many=True, alpha=0.55)
+    # --- foreground: bank with cotton grass (Eriophorum, ref-2) -------------------------
+    bank = [(v.fx0 - 10, 900), (v.fx0 - 10, 872)] + [(x, 868 + 5 * math.sin(x / 60.0) + 3 * math.sin(x / 19.0)) for x in np.arange(v.fx0, v.fx0 + fw + 20, 10)] + [(v.fx0 + fw + 20, 900)]
+    v.fill(v.mask([bank]), p["bank"])
+    v.keyline(bank[1:-1], p["key"], 1.3, seed=50)
+    grng = np.random.default_rng(61)
+    stems, heads, blades = [], [], []
+    clumps = [v.fx0 + fw * f for f in (0.03, 0.11, 0.2, 0.27, 0.72, 0.8, 0.9, 0.97)]
+    for ccx in clumps:
+        for _ in range(int(grng.integers(5, 10))):
+            cx = ccx + grng.uniform(-22, 22)
+            base = 868 + 5 * math.sin(cx / 60.0) + 6
+            Lh = grng.uniform(26, 64)
+            lean = grng.uniform(-8, 8)
+            stems.append([(cx, base), (cx + lean * 0.4, base - Lh * 0.5), (cx + lean, base - Lh)])
+            hx, hy = cx + lean, base - Lh - 4
+            r = grng.uniform(3.6, 5.2)
+            heads += [(hx, hy, r, r * 0.95), (hx - r * 0.5, hy + r * 0.35, r * 0.75, r * 0.7), (hx + r * 0.55, hy + r * 0.3, r * 0.7, r * 0.7)]
+        for _ in range(8):
+            cx = ccx + grng.uniform(-26, 26)
+            base = 868 + 5 * math.sin(cx / 60.0) + 6
+            a = grng.uniform(-0.5, 0.5)
+            Lb = grng.uniform(18, 36)
+            blades.append([(cx, base), (cx + math.sin(a) * Lb * 0.6, base - Lb * 0.6), (cx + math.sin(a) * Lb * 1.3, base - Lb)])
+    v.keyline(blades, p["stem"], 1.4, var=0.4, seed=510, many=True)
+    v.keyline(stems, p["stem"], 0.9, var=0.3, seed=500, many=True)
+    v.fill(v.ellipse_mask(heads), p["tuft"])
+    v.paper(0.010 if mode != "night" else 0.007)
+
+
+def main():
+    out = wb.NIGHT
+    t0 = time.time()
+    for mode, name in [("noon", "matterhorn-h12.00-app.png"), ("night", "matterhorn-h21.00-app.png")]:
+        v = wb.app_view()
+        draw(v, mode)
+        print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
+    v = wb.wall_view(116, 150, 1200, ss=2)
+    draw(v, "dawn")
+    print(v.save(os.path.join(out, "wallpaper", "matterhorn.png")), round(time.time() - t0, 1))
+
+
+if __name__ == "__main__":
+    main()
