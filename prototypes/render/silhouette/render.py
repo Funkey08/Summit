@@ -206,7 +206,7 @@ PEAKS = {
         shoulders=[([(380, 498), (491, 485), (581, 474), (652, 471), (735, 480), (854, 504), (967, 530)], 0.45, 0.3),
                    ([(380, 610), (600, 590), (700, 556), (790, 528), (854, 515), (967, 505), (1057, 497), (1176, 505), (1300, 512)], 0.85, 0.3)],
         birds=[(1060, 300, 4), (1075, 307, 3), (1046, 311, 3)],
-        foreground=acacia_bank(700.0, 2.0, 120, [], seed=6, canopy=(640.0, 26, 0.75)),
+        foreground=acacia_bank(700.0, 2.0, 120, [], seed=6, canopy=(640.0, 44, 1.05)),   # eve c2: larger roofs (no specks), enough of them to read as Moshi
         wall_tod="dusk", app_frac=0.38, wall_frac=0.38,
         pal={"noon": {"lit": "#6f7ea6", "shade": "#56648f", "near": "#5d7456", "bank": "#26332a",
                       "detail": "#172122", "snow": "#f2efe6", "cloud": "#e6eef4", "cloud_sh": "#bccbdc"},
