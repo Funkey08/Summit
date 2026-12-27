@@ -79,7 +79,7 @@ ARETES = [(SX + (rx - 390) * K) for rx in (300, 400, 470, 600, 700)]
 
 
 def relief(x):
-    return -sum(7.0 * math.exp(-((x - a) / 45.0) ** 2) for a in ARETES)
+    return -sum(4.0 * math.exp(-((x - a) / 45.0) ** 2) for a in ARETES)
 
 
 def bands():
@@ -87,7 +87,9 @@ def bands():
     out = []
     y = SY - 30
     while y < BASE + 20:
-        p = rb.uniform(15, 30)
+        # c16: beds of uneven thickness (mostly thin, some thick), not an even ruling
+        q = rb.random()
+        p = rb.uniform(10, 22) if q < 0.6 else rb.uniform(24, 40) if q < 0.9 else rb.uniform(42, 55)
         out.append((y, p, rb.randrange(1000)))
         y += p
     return out
@@ -147,7 +149,12 @@ def draw_cap(s, c, col=None):
     while x <= SKY[-1][0]:
         k = math.exp(-((x - SX) / 170.0) ** 2)
         sh = 22 if SX + 180 < x < SX + 640 else 0
-        cap.append((x, crest(x) + 8 + 34 * k + sh + rc.uniform(-4, 6)))
+        # c16: the lower west skyline keeps snow only in broken patches (rock shows), not a uniform icing rim
+        rim = 8.0
+        if x < SX - 200:
+            rim = 12.0 * (noise(x, 91) - 0.15)
+        dep = rim + 34 * k + sh + rc.uniform(-4, 6)
+        cap.append((x, crest(x) + (dep if dep > 4 else -6)))
         x += rc.uniform(14, 30)
     s.p(path([(x_, crest(x_) - 6) for x_, _ in cap] + cap[::-1]), col or c["snow"])
 
