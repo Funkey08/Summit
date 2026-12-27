@@ -104,3 +104,7 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
 - Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
   (about 1.0-1.2 px at app size), as in Yoshida's prints.
 - `sheet.py` — review contact sheet (`python sheet.py fuji matterhorn kilimanjaro everest ama-dablam`).
+- Nights (cycle 10): `woodblock.night_sky()` prints a three-stop indigo -> violet-blue -> moon-haze sky, and
+  `woodblock.moon_path()` cuts the moon's glitter as one tapering broken path (never a ladder of bars). A night
+  is designed, not the day darkened: the flank facing the moon is printed a value lighter than the shade side,
+  and a few warm windows or lamps glow where people live (Fuji village, Hornli hut, Kilimanjaro farms).
