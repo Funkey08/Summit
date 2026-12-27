@@ -423,8 +423,13 @@ def paint_massif(P, img, dusk=False):
     capc = np.where((capd < 7 + (DCX - XC) * 0.15) & (XC < DCX + 8), g[0], capc)
     flank = XC > DCX + 4 + (YC - 34) * 0.45 + (vnoise(80)(YC * 0.3) - 0.5) * 3
     capc = np.where(flank, g[2], capc)
-    # one exfoliation sheet edge: a broken step on the flank, not a ring
-    sheet = flank & (XC > DCX + 20 + (YC - 34) * 0.4) & (vnoise(81)(YC * 0.25) > 0.45)
+    # one exfoliation shell edge: c5 an arc concentric with the cap (was horizontal ruled blocks), broken,
+    # 2 px, plus a short inner arc (ref-1/ref-5: the shells curve with the dome)
+    rn = np.sqrt(((XC - DCX) / DRX) ** 2 + ((YC - DCY) / DRY) ** 2)
+    ang = np.arctan2(YC - DCY, XC - DCX)
+    arc1 = (np.abs(rn - 0.86 - (vnoise(81)(ang * 5) - 0.5) * 0.04) < 0.022) & (vnoise(85)(ang * 9) > 0.3)
+    arc2 = (np.abs(rn - 0.7) < 0.022) & (ang > -1.2) & (ang < -0.45)
+    sheet = (arc1 | arc2) & (XC > DCX + 6) & (YC < base - 6)
     capc = np.where(sheet, g[3], capc)
     capc = np.where((YC > base - 5) & (vnoise(82)(XC * 0.4) > 0.4), g[2], capc)   # the cap's foot
     # faint water streaks down the cap's front (ref-5), 1-2 px, sparse, of varied length
