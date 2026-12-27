@@ -275,7 +275,7 @@ def paint_bog(P, img, night, lights):
     for y in range(y_top, H):
         for x in range(W):
             d = (y - y_top) / (H - y_top)
-            v = n2(x / 14.0, y / (3.0 + d * 8)) + d * 0.5
+            v = n2(x / 10.0, y / (3.0 + d * 8)) + d * 0.5
             img[y, x] = bg[1] if v < 0.5 else bg[2] if v < 1.05 else bg[3]
             if d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
@@ -461,8 +461,8 @@ class Scene:
         yy = np.arange(H)[:, None]
         paint_wall(P, img, SPEKE, 'right', 71)
         paint_wall(P, img, BAKER, 'left', 81)
-        paint_mist(P, img, 62, 70, 120, 0, 120, 100, 9)
-        paint_mist(P, img, 63, 78, 112, 200, 320, 96, 8)   # a bank lying along Speke's wall
+        paint_mist(P, img, 62, 70, 120, 0, 110, 106, 8)    # cycle 5: banks at different heights, not one level
+        paint_mist(P, img, 63, 70, 112, 210, 320, 88, 8)   # a bank lying higher along Speke's wall
         heather_belt(P, img)
         self.lights = []
         paint_bog(P, img, night, self.lights)
