@@ -453,9 +453,9 @@ class Scene:
                 d = y - t0
                 qx, qy = math.floor(x / 2) * 2, math.floor(y / 2) * 2    # patches at least 2 px each way
                 fy = (qy - 118) / (WY - 118)              # 0 far .. 1 at the water: patches grow toward us
-                sc = 0.12 - 0.05 * fy
-                a = pa(qx * sc, qy * sc * 0.7)
-                b = pb(qx * sc * 1.3 + 7, qy * sc * 0.8)
+                sc = 0.15 - 0.06 * fy                     # cycle 5: rounder, smaller patches (no long brick slabs)
+                a = pa(qx * sc, qy * sc * 1.0)
+                b = pb(qx * sc * 1.3 + 7, qy * sc * 1.1)
                 c = tu[0] if (d < 2 and x < 170) else tu[1]
                 if a > 0.6:
                     c = red[1] if a > 0.7 else red[2]       # dwarf birch, rust
