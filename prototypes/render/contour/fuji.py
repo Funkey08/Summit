@@ -1,0 +1,118 @@
+"""Mt. Fuji from Lake Kawaguchi (north shore) as colour contour-line art.
+
+Run: nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python fuji.py [app] [wall]
+"""
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import contour as C  # noqa: E402
+from glyphs import cluster  # noqa: E402
+
+# Imhof-like hypsometric ramp: rich greens low, ochre and rust mid, violet-grey rock, white snow cap
+HYPS_DAY = [(700, (78, 134, 92)), (1000, (104, 156, 96)), (1300, (142, 176, 102)), (1700, (186, 186, 110)),
+            (2100, (214, 176, 104)), (2500, (204, 136, 88)), (2850, (170, 112, 104)), (3150, (150, 128, 156)),
+            (3300, (214, 214, 230)), (3500, (240, 242, 248)), (3800, (252, 252, 250))]
+HYPS_NIGHT = [(700, (30, 58, 74)), (1300, (40, 74, 86)), (1900, (62, 76, 96)), (2500, (84, 74, 108)),
+              (3000, (98, 86, 130)), (3300, (150, 160, 204)), (3800, (206, 214, 240))]
+
+GLY_COMMON = dict(g_trunk=(84, 60, 48), g_pampas_stem=(170, 150, 110), g_boat=(150, 60, 44),
+                  g_pagoda_roof=(64, 48, 48))
+
+DAY = dict(
+    step=100, hyps=HYPS_DAY, sun_az=120, sun_alt=40,
+    shade=(96, 96, 150), light=(255, 244, 214), shade_amt=0.4, light_amt=0.25,
+    water=(92, 150, 182), water_line=(196, 226, 236), water_k=26.0, water_alpha=0.7,
+    haze=(196, 214, 226), haze_km=[3, 9, 16], haze_amt=[0.0, 0.08, 0.16, 0.26],
+    line_mul=0.68, index_mul=0.56, lw=0.85, lw_index=1.25, ridge_mul=0.55, line_alpha=0.9, sky_steps=14,
+    sky=[(112, 166, 218), (126, 176, 222), (142, 186, 226), (160, 198, 230), (180, 210, 232), (200, 220, 232),
+         (220, 228, 228), (238, 234, 220)], sky_bot=0.5,
+    g_wall=(240, 232, 216), g_roof_jp=[(186, 56, 44), (156, 52, 48), (70, 96, 120)], g_window=(70, 72, 90),
+    g_torii=(210, 58, 40), g_tree=[(64, 120, 70), (90, 140, 74)], g_maple=[(214, 72, 40), (232, 120, 40), (190, 50, 44)],
+    g_pampas=(236, 218, 170), g_pine=(50, 100, 70), g_shadow=(30, 40, 60, 70), g_size=18, **GLY_COMMON)
+
+NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=30,
+             shade=(20, 22, 54), light=(170, 190, 230), shade_amt=0.45, light_amt=0.3,
+             water=(28, 44, 82), water_line=(120, 140, 200), water_alpha=0.55,
+             haze=(52, 60, 108), haze_amt=[0.0, 0.08, 0.16, 0.24],
+             # contours glow faintly (lighter than their band)
+             line_mul=1.25, line_add=(14, 22, 34), index_mul=1.45, index_add=(30, 40, 60), ridge_mul=1.0,
+             ridge_add=(40, 50, 80), line_alpha=0.7,
+             sky=[(14, 18, 46), (18, 24, 58), (24, 30, 70), (30, 38, 84), (40, 48, 98), (52, 60, 112), (66, 74, 124)],
+             stars=420, moon=(0.86, 0.12, 15), moon_col=(252, 244, 214), moon_rings=[(40, 48, 96), (50, 58, 108)],
+             g_wall=(70, 70, 100), g_roof_jp=[(110, 44, 50), (90, 46, 60), (44, 58, 88)], g_window=(255, 206, 120),
+             g_torii=(150, 46, 48), g_tree=[(22, 44, 56), (30, 54, 60)], g_maple=[(84, 34, 52), (98, 46, 54)],
+             g_pampas=(170, 170, 190), g_pine=(20, 40, 52), g_shadow=(0, 0, 20, 70), g_trunk=(30, 26, 40),
+             g_boat=(80, 40, 50))
+
+DAWN = dict(DAY, sun_az=80, sun_alt=10, shade=(110, 90, 150), light=(255, 214, 190), light_amt=0.35,
+            sky=[(118, 142, 196), (150, 158, 200), (190, 172, 198), (226, 186, 190), (246, 204, 180), (252, 222, 186),
+                 (252, 236, 206)], water=(110, 130, 180), water_line=(250, 214, 200), haze=(214, 196, 210))
+
+
+def glyphs():
+    g = []
+    # the south-shore town (Kodachi / Funatsu): red and blue roofs with lakeside trees
+    g += cluster(35.5045, 138.7520, 26, 320, ["house_jp", "house_jp", "tree"], seed=3)
+    g += cluster(35.5000, 138.7650, 26, 340, ["house_jp", "house_jp", "maple"], seed=5)
+    g += cluster(35.5035, 138.7360, 18, 300, ["house_jp", "tree", "house_jp"], seed=7)
+    g += cluster(35.4960, 138.7480, 16, 500, ["tree", "pine", "house_jp"], seed=9)
+    g += [dict(kind="pagoda", lat=35.5011, lon=138.8017, size=1.6)]   # Chureito pagoda (if in view)
+    # lake: rowing boats (screen placed on the water)
+    g += [dict(kind="boat", fx=0.32, fy=0.935, size=0.6), dict(kind="boat", fx=0.74, fy=0.925, size=0.5),
+          dict(kind="boat", fx=0.50, fy=0.915, size=0.4)]
+    # near shore: a red torii, maples at the frame edges, pampas grass
+    g += [dict(kind="maple", fx=0.03, fy=0.97, size=2.6, check=False, seed=1),
+          dict(kind="maple", fx=0.09, fy=0.985, size=1.9, check=False, seed=2),
+          dict(kind="maple", fx=0.965, fy=0.985, size=2.4, check=False, seed=3),
+          dict(kind="torii", fx=0.17, fy=0.975, size=1.5, check=False),
+          dict(kind="pampas", fx=0.24, fy=0.985, size=0.9, check=False, seed=4),
+          dict(kind="pampas", fx=0.88, fy=0.99, size=1.0, check=False, seed=5),
+          dict(kind="pampas", fx=0.91, fy=0.985, size=0.8, check=False, seed=6)]
+    return g
+
+
+def bank(img, sc, st, ss, terr, wat):
+    """Near-shore bank: one flat strip at the foot (calm for the plan line); at night a moon path."""
+    from PIL import ImageDraw
+    import math
+    import numpy as np
+    W, H = img.size
+    d = ImageDraw.Draw(img)
+    if st.get("moon") and wat.any():
+        rng = np.random.default_rng(11)
+        mx = st["moon"][0] * W
+        rows = np.nonzero(wat[:, int(mx)])[0]
+        for y in rows[::max(1, int(3 * ss))]:
+            if rng.random() < 0.55:
+                w = rng.uniform(4, 16) * ss * (0.5 + (y - rows[0]) / max(1, rows[-1] - rows[0]))
+                x0 = mx + rng.normal(0, 6 * ss)
+                d.rectangle([x0 - w / 2, y, x0 + w / 2, y + ss * 0.8], fill=st.get("moon_path", (200, 196, 180)))
+    y0 = int(H * 0.965)
+    c = (58, 96, 74) if st is not NIGHT else (16, 26, 40)
+    pts = [(0, H)] + [(x, y0 + 4 * ss * math.sin(x / (90.0 * ss))) for x in range(0, W + 8, 8)] + [(W, H)]
+    d.polygon(pts, fill=c)
+    return img
+
+
+def main():
+    t0 = time.time()
+    sc = C.F.Scene("fuji", fov=28.0, exag=1.3, summit_x=0.62, summit_y=0.20)
+    # (an eye lift was tried: the near shore then hides the lake; keep the real eye)
+    C.lift_eye(sc, float(os.environ.get("EYE", "0")))
+    which = sys.argv[1:] or ["app", "wall"]
+    if "app" in which:
+        sc.cast(2560, 1640)
+        C.render(sc, DAY, 2, (1280, 820), f"{C.OUT}/fuji-h12.00-app.png", glyphs(), bank)
+        C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/fuji-h21.00-app.png", glyphs(), bank)
+        print(f"app done {time.time() - t0:.0f}s")
+    if "wall" in which:
+        sc.summit_y = 0.21
+        sc.cast(3840, 2400)
+        C.render(sc, DAWN, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/fuji.png", glyphs(), bank)
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()

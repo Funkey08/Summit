@@ -1,0 +1,185 @@
+"""Colour contour-line art: real terrain seen from the viewpoint, drawn as stacked contour lines
+with hypsometric colour bands between them (a coloured relief map stood on edge), plus flat
+map-style glyphs (shrines, houses, trees, animals) placed on real places in perspective.
+
+Geometry: fcast.Scene (copied from Track F's terrain renderer) ray-casts the cached DEM per pixel.
+Contours are drawn analytically per pixel (distance to the iso-line = fractional height / gradient),
+so they are anti-aliased at any scale; lines closer than ~1.5 px are faded out (index lines survive
+longer), which kills moire on steep far faces.
+"""
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import fcast as F  # noqa: E402
+from geo import elevation_angle, inverse  # noqa: E402
+
+OUT = os.environ.get("CONTOUR_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/g-contour")
+
+
+def ramp(stops, h):
+    """Piecewise-linear colour ramp: stops [(elev, (r,g,b)), ...] -> (N,3) float."""
+    e = np.array([s[0] for s in stops], float)
+    c = np.array([s[1] for s in stops], float)
+    return np.stack([np.interp(h, e, c[:, k]) for k in range(3)], -1)
+
+
+def mix(a, b, t):
+    t = np.asarray(t, float)
+    if t.ndim and t.ndim < np.ndim(a):
+        t = t[..., None]
+    return np.asarray(a, float) * (1 - t) + np.asarray(b, float) * t
+
+
+def line_cov(f, ss, lw, min_sp=1.5, fade=1.5, mask=None):
+    """Coverage (0..1) of iso-lines of field f (lines at integer f) with width lw output px."""
+    gy, gx = np.gradient(f)
+    g = np.hypot(gx, gy) + 1e-9                      # per ss-pixel
+    fr = np.abs(f - np.round(f))
+    pd = fr / g                                       # ss px to nearest line
+    hw = lw * ss / 2.0
+    cov = np.clip(hw + 0.5 - pd, 0, 1)
+    sp = 1.0 / g / ss                                 # line spacing, output px
+    cov *= np.clip((sp - min_sp) / fade, 0, 1)
+    if mask is not None:
+        cov *= mask
+    return np.nan_to_num(cov)
+
+
+def sky(H, W, cols, top_frac=0.0, bot_frac=0.75, n_steps=None):
+    """Calm stepped sky: flat bands from top to bot_frac (last band continues down); n_steps interpolates
+    the given colours into more, finer steps."""
+    cols = np.array(cols, float)
+    if n_steps:
+        t = np.linspace(0, len(cols) - 1, n_steps)
+        cols = np.stack([np.interp(t, np.arange(len(cols)), cols[:, k]) for k in range(3)], -1)
+    n = len(cols)
+    y = (np.arange(H) / H - top_frac) / (bot_frac - top_frac)
+    k = np.clip((y * n).astype(int), 0, n - 1)
+    img = cols[k][:, None, :].repeat(W, 1)
+    return img
+
+
+def lift_eye(sc, m):
+    sc.h0 += m
+    sc.summit_ang = float(elevation_angle(sc.summit_h, sc.d_s, sc.h0))
+
+
+def project(sc, lat, lon, h=None):
+    az, d = inverse(sc.view["lat"], sc.view["lon"], lat, lon)
+    az, d = float(az), float(d)
+    da = (az - sc.az_c + 540) % 360 - 180
+    x = da * sc.ppx + sc.W / 2
+    if h is None:
+        h = float(sc.D(np.array([lat]), np.array([lon]))[0])
+    ang = float(elevation_angle(h, d, sc.h0))
+    y = sc.hy - ang * sc.ppy
+    return x, y, d
+
+
+def render(sc, st, ss, out_size, path, glyphs=(), post=None):
+    """st: style dict (palette, lines, sky ...). Returns the PIL image (also saved to path)."""
+    H, W = sc.dist.shape
+    terr = ~np.isnan(sc.dist)
+    h = np.nan_to_num(sc.h, nan=0.0).astype(np.float64)
+    dist = np.nan_to_num(sc.dist, nan=sc.dmax).astype(np.float64)
+    step = st["step"]
+    band = np.floor(h / step)
+    hb = (band + 0.5) * step
+    col = ramp(st["hyps"], hb)                       # stepped hypsometric tint
+    # a little light/shade tint so forms read (shade leans to the shade hue, light to the light hue)
+    lam = F.light(sc, st["sun_az"], st["sun_alt"])
+    lam = np.clip(lam, -0.2, 1.0)
+    l0 = st.get("lam_mid", 0.65)
+    t = np.clip((l0 - lam) / l0, 0, 1) * st.get("shade_amt", 0.35)
+    col = mix(col, st["shade"], t)
+    t2 = np.clip((lam - l0) / (1 - l0), 0, 1) * st.get("light_amt", 0.25)
+    col = mix(col, st["light"], t2)
+    # water
+    wat = np.zeros_like(terr)
+    if sc.lake is not None:
+        sl = np.nan_to_num(sc.slope, nan=90)
+        w0 = terr & (np.abs(h - sc.lake) < st.get("lake_tol", 4.0))
+        print(f"    water raw {w0.mean():.3f}, slope-ok {(w0 & (sl < st.get('lake_slope', 5.0))).mean():.3f}, "
+              f"bottom-row h {np.percentile(h[-5:][terr[-5:]], [5, 50, 95]) if terr[-5:].any() else None}")
+        wat = terr & (np.abs(h - sc.lake) < st.get("lake_tol", 4.0)) & (sl < st.get("lake_slope", 5.0)) & (dist < st.get("lake_max_m", 6000))
+        from scipy import ndimage as ndi
+        wat = ndi.binary_opening(wat, iterations=2) & terr
+        lab, n = ndi.label(wat)
+        if n:                                          # keep the big water bodies only
+            sz = np.bincount(lab.ravel())
+            sz[0] = 0
+            wat = (sz > 0.002 * H * W)[lab]
+        print(f"    water {wat.mean():.3f} of frame")
+        col[wat] = st["water"]
+    # distance haze in a few steps
+    hz = np.digitize(dist, np.array(st["haze_km"]) * 1000.0)
+    ha = np.array(st["haze_amt"])[hz]
+    col = mix(col, st["haze"], ha)
+    # contour lines: ordinary, index (every 5th), drawn in a darker (day) / glowing (night) tone of the band
+    f = np.where(terr & ~wat, h / step, np.nan)
+    fm = np.nan_to_num(f, nan=-1e3)
+    ok = (terr & ~wat).astype(float)
+    # erode the mask by one pixel so the gradient never straddles an occlusion edge
+    okc = ok.copy()
+    okc[1:, :] *= ok[:-1, :]
+    okc[:-1, :] *= ok[1:, :]
+    lu = (out_size[0] / 1280.0) ** 0.6           # slightly heavier lines on the 2560 wallpaper
+    c1 = line_cov(fm, ss, st.get("lw", 0.8) * lu, mask=okc)
+    c5 = line_cov(fm / 5.0, ss, st.get("lw_index", 1.5) * lu, min_sp=st.get("min_sp_index", 2.5), mask=okc)
+    lc = np.clip(col * st["line_mul"] + np.array(st.get("line_add", (0, 0, 0))), 0, 255)
+    ic = np.clip(col * st["index_mul"] + np.array(st.get("index_add", (0, 0, 0))), 0, 255)
+    a1 = c1 * st.get("line_alpha", 0.85)
+    col = mix(col, lc, a1)
+    col = mix(col, ic, c5 * st.get("index_alpha", 0.95))
+    # occlusion edges (a near ridge in front of far ground) and the skyline: one crisp ridge line
+    up = np.vstack([np.full((1, W), np.nan), sc.dist[:-1]])
+    occ = terr & (np.isnan(up) | (np.nan_to_num(up, nan=1e9) > dist * st.get("occ_ratio", 1.35) + 300))
+    k = max(1, int(round(st.get("ridge_w", 1.2) * ss)))
+    occ2 = occ.copy()
+    for i in range(1, k):
+        occ2[i:] |= occ[:-i]
+    rc = np.clip(col * st.get("ridge_mul", 0.6) + np.array(st.get("ridge_add", (0, 0, 0))), 0, 255)
+    col = np.where(occ2[..., None], rc, col)
+    # water lines: even steps of log-distance read as calm ripple rows
+    if wat.any():
+        fw = np.log(dist) * st.get("water_k", 16.0)
+        cw = line_cov(fw, ss, st.get("water_lw", 0.7), min_sp=2.0, mask=wat.astype(float))
+        col = mix(col, st["water_line"], cw * st.get("water_alpha", 0.6))
+    # sky
+    sk = sky(H, W, st["sky"], 0.0, st.get("sky_bot", 0.62), st.get("sky_steps"))
+    col = np.where(terr[..., None], col, sk)
+    img = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8))
+    del col, sk, lam, t, t2, f, fm, c1, c5
+    dr = ImageDraw.Draw(img)
+    if st.get("stars"):
+        rng = np.random.default_rng(st.get("seed", 7))
+        sky_m = ~terr
+        for _ in range(st["stars"]):
+            x, y = int(rng.uniform(0, W)), int(rng.uniform(0, H * 0.55))
+            if not sky_m[y, x] or (x < 0.45 * W and y < 0.3 * H and rng.random() < 0.6):
+                continue
+            r = ss * rng.choice([0.5, 0.7, 0.9, 1.3], p=[0.45, 0.3, 0.17, 0.08])
+            dr.ellipse([x - r, y - r, x + r, y + r], fill=st.get("star", (250, 244, 220)))
+    if st.get("moon"):
+        mx, my, mr = st["moon"]
+        mx, my, mr = mx * W, my * H, mr * ss * out_size[0] / 1280.0
+        for i, c in enumerate(st.get("moon_rings", [])):
+            rr = mr * (2.6 - 0.5 * i)
+            dr.ellipse([mx - rr, my - rr, mx + rr, my + rr], fill=c)
+        dr.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=st.get("moon_col", (250, 244, 220)))
+    if post:
+        img = post(img, sc, st, ss, terr, wat)
+    from glyphs import draw_glyphs
+    ug = ss * out_size[0] / 1280.0              # glyph scale: same share of the frame at any output size
+    img = draw_glyphs(img, sc, st, ug, glyphs, terr, wat)
+    img = img.resize(out_size, Image.LANCZOS)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path)
+    print("wrote", path)
+    return img
