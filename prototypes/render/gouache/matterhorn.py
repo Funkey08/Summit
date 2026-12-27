@@ -449,6 +449,20 @@ def render(mode, out, OW, OH):
         x = gr.uniform(0, W)
         y = gr.uniform(near_y + 14, H - 74)
         circle(cv, x, y, gr.uniform(1.0, 1.8), P['flower'] if gr.random() < 0.7 else P['cotton'])
+    # edelweiss stars and blue gentian bells scattered in the near turf
+    for _ in range(14):
+        x = gr.uniform(20, W - 20)
+        y = gr.uniform(near_y + 34, H - 78)
+        for j in range(7):
+            a = j / 7 * math.tau
+            spoly(cv, [(x, y), (x + math.cos(a - 0.25) * 2.4, y + math.sin(a - 0.25) * 2.4), (x + math.cos(a) * 4.4, y + math.sin(a) * 4.4),
+                       (x + math.cos(a + 0.25) * 2.4, y + math.sin(a + 0.25) * 2.4)], P['cotton_sh'] if night else '#f1efe6')
+        circle(cv, x, y, 1.3, P['flower'])
+    for _ in range(16):
+        x = gr.uniform(20, W - 20)
+        y = gr.uniform(near_y + 34, H - 78)
+        line(cv, [(x, y + 5), (x, y)], P['turf3'], 0.8)
+        spoly(cv, [(x - 2.4, y + 1), (x - 2, y - 4), (x, y - 5), (x + 2, y - 4), (x + 2.4, y + 1)], '#2f5fb8' if not night else '#2a3768')
 
     # Arolla pine at the right edge (the last trees below the lake), crown in stepped tiers
     tx, ty = 1235, near_y + 24
