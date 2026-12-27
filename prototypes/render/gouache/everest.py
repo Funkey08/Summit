@@ -188,12 +188,14 @@ def render(mode, out, OW, OH):
             x = ir.uniform(sx + 40, sx + 160)
             y = ir.uniform(gy - 30, gy + 20)
             spoly(cv, [(x - 5, y + 4), (x - 1, y - 6), (x + 4, y - 3), (x + 6, y + 4)], P['serac'] if ir.random() < 0.6 else P['serac_sh'])
-        # penitentes down the glacier centre
-        for k in range(70):
-            x = 120 + k * 16 + ir.uniform(-6, 6)
-            y = gy + 20 + (1 - x / 1300) * 20 + ir.uniform(-4, 4)
-            h = ir.uniform(5, 10)
-            poly(cv, [(x - 3, y), (x, y - h), (x + 3, y)], P['serac'] if k % 2 else P['serac_sh'])
+        # ice ridges (seracs) down the glacier centre: rounded humps in two tones, grouped along the medial line
+        for k in range(90):
+            x = 120 + k * 12 + ir.uniform(-5, 5)
+            y = gy + 22 + (1 - x / 1300) * 20 + 3 * math.sin(x / 50) + ir.uniform(-2, 2)
+            w = ir.uniform(5, 11)
+            h = ir.uniform(2.5, 5)
+            spoly(cv, [(x - w / 2, y), (x - w * 0.3, y - h), (x + w * 0.2, y - h * 1.1), (x + w / 2, y)], P['serac'])
+            spoly(cv, [(x + w * 0.05, y - h * 0.9), (x + w * 0.2, y - h * 1.1), (x + w / 2, y), (x + w * 0.1, y)], P['serac_sh'])
         # Base Camp tents at the foot of the icefall
         for k in range(50):
             x = sx + 10 + ir.uniform(0, 180)

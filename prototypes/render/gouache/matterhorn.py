@@ -312,12 +312,24 @@ def render(mode, out, OW, OH):
             rh = [(x, lake_top + (lip_y + 10 - y) * k) for x, y in hr]
             poly(cv, rh + [(1340, lake_top - 8), (1340, lake_top + (lip_y + 10 - sy) * k + 4)], P['shade2'], 0.6)
             lr = R(17)
-            for _ in range(120):
-                y = sy + 10 + (lr.random() ** 1.3) * (lip_y - sy - 40)
-                x = sx + lr.uniform(-1, 1) * (y - sy) * 1.05 + 10
-                Lw = lr.uniform(6, 22)
+            for _ in range(110):
+                band = lr.randint(0, 13)
+                y = sy + 16 + band * 24 + lr.uniform(-3, 3)
+                spread = (y - sy) * 1.0 + 10
+                x = sx + lr.uniform(-1, 1) * spread
+                frac = (y - sy) / (lip_y - sy)
+                if lr.random() < frac * 0.8:
+                    continue
+                Lw = lr.uniform(8, 26) * (1 - frac * 0.5)
+                th = lr.uniform(2.0, 3.6) * k
+                right = x > sx + (y - sy) * 0.55
+                ang = (0.18 if not right else -0.14) * k
                 ry = lake_top + (lip_y + 10 - y) * k
-                rect(cv, x, ry, Lw, 1.8, P['reflect_snow'], 0.8)
+                spoly(cv, [(x, ry), (x + Lw, ry - Lw * ang), (x + Lw * 0.6, ry - Lw * ang * 0.6 - th), (x + 2, ry - th * 0.8)], P['reflect_snow'], 0.85)
+            # reflected summit crest
+            spoly(cv, [(sx - 14, lake_top + (lip_y + 10 - sy - 12) * k), (sx, lake_top + (lip_y + 10 - sy + 2) * k),
+                       (sx + 16, lake_top + (lip_y + 10 - sy - 10) * k), (sx + 30, lake_top + (lip_y + 10 - sy - 34) * k),
+                       (sx + 6, lake_top + (lip_y + 10 - sy - 20) * k)], P['reflect_snow'], 0.85)
         # reflected far lip, Riffelhorn and slope (dark masses)
         rect(cv, 0, lake_top, W, 6, P['lip2'], 0.8)
         rfl = [(x, lake_top + (lip_y + 24 - y) * k) for x, y in rf if y < lip_y + 24]
