@@ -246,7 +246,7 @@ class Scene:
         for y in range(SH - 12, SH):
             for x in range(W):
                 if int(img[y, x]) in trset:
-                    img[y, x] = fo[2] if und(x * 0.15, y * 0.4) > 0.45 else fo[1]
+                    img[y, x] = fo[3]
         for j in range(len(houses)):
             if j not in upslope:
                 draw_house(j)
@@ -255,11 +255,11 @@ class Scene:
             if img[ly, lx] >= 0:
                 img[ly, lx] = P('win')
         sd = P.ramp('sand')                                        # the peninsula's shore: a dark stony lip
-        for x in range(W):
-            if fa(x * 0.13 + 50) < 0.35:
+        for x in range(W):                                         # pm10: one dark stony lip, rarely broken
+            if fa(x * 0.07 + 50) < 0.22:
                 continue                                           # the lip is broken (no ruled waterline)
             for y in range(SH - 1 - (1 if fa(x * 0.2 + 50) > 0.6 else 0), SH):
-                img[y, x] = sd[2] if y == SH - 1 else sd[1]
+                img[y, x] = sd[2]
         widen_hairlines(img, None, min_len=4, side=1)          # 1-px trunks and wall ends at the shore
         widen_hairlines(img.T, None, min_len=4, side=1)
         self.lights = lights
