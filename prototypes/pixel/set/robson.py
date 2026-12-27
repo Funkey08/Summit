@@ -267,6 +267,8 @@ def paint_aspens(P, img, r, night, front=False):
         for k in range(n):
             x = gx + int((k + 0.15 + r.random() * 0.7) / n * gw)
             yb = FOREST_BASE + fwd + int(r.random() * (2 + fwd * 0.5))
+            if fwd < 3:
+                yb = min(yb, FOREST_BASE)                      # behind the train: feet never peek under the rails
             mid = 1.0 - abs((x - gx) / max(1.0, gw) - 0.5) * 1.2
             h = int((9 + r.random() * 11) * (0.65 + 0.55 * mid) * s)
             trees.append((yb, x, h, r.random(), r.random(), r.random(), int(r.random() * 9999)))
@@ -284,7 +286,7 @@ def paint_aspens(P, img, r, night, front=False):
             for yy in range(int(cy - ry) - 1, int(cy + ry) + 2):
                 for xx in range(int(cx - rx) - 2, int(cx + rx) + 3):
                     u, v = (xx + 0.5 - cx) / rx, (yy + 0.5 - cy) / ry
-                    rr_ = 1.0 + (nz(math.atan2(v, u) * 2.5 + 5) - 0.5) * 0.7
+                    rr_ = 1.0 + (nz(math.atan2(v, u) * 2.5 + 5) - 0.5) * 0.45
                     if u * u + v * v <= rr_:
                         c = ramp[0] if (u * 0.7 + v * 0.7) < -0.25 else ramp[1] if v < 0.45 else ramp[2]
                         put(tgt, xx, yy, c)
