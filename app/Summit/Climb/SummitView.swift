@@ -57,56 +57,88 @@ struct SummitView: View {
     var body: some View {
         if let e = model.celebrated {
             let m = model.mountain(e.mountainId) ?? model.lastClimbed
-            ZStack(alignment: .leading) {
+            let light = m.map { ClimbView.lightSky(hour: model.look(of: e).hour($0, at: 1)) } ?? false
+            let print: Color = light ? Palette.ink : .white
+            let quiet: Color = light ? Palette.ink.opacity(0.8) : .white.opacity(0.84)
+            ZStack(alignment: .bottomLeading) {
                 if let m {
                     SceneHost(mountain: m, progress: 1, now: model.now, focusX: 0.7, look: model.look(of: e))
                         .ignoresSafeArea()
                 } else {
                     Palette.ink2.ignoresSafeArea()
                 }
-                Palette.ink.opacity(0.10).ignoresSafeArea()
-                PaperCard(padding: 34) {
-                    VStack(spacing: 0) {
-                        SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000), size: 132)
-                            .scaleEffect(stamped ? 1 : 1.7)
-                            .opacity(stamped ? 1 : 0)
-                            .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
-                        Text("Summit reached").kickerStyle(Palette.accentDeep, size: 11.5).padding(.top, 18)
-                        Text(e.name)
-                            .font(Typo.display(46))
-                            .foregroundStyle(Palette.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .padding(.top, 4)
+                // The same printed poster foot as the climb (edgeless, no box, no blur).
+                PosterWash.foot(light: light)
+                    .frame(height: 420)
+                    .mask(PosterWash.footReach)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                HStack(alignment: .bottom, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Summit reached")
+                            .font(Typo.display(14, .semibold))
+                            .textCase(.uppercase)
+                            .tracking(2.2)
+                            .foregroundStyle(quiet)
+                        HStack(alignment: .center, spacing: 22) {
+                            Text(e.name)
+                                .font(Typo.display(84, .bold))
+                                .foregroundStyle(print)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                            // The summit stamp lands beside the title, like a stamp on a poster.
+                            SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000), size: 112)
+                                .scaleEffect(stamped ? 1 : 1.7)
+                                .opacity(stamped ? 1 : 0)
+                                .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
+                        }
+                        .padding(.top, -4)
                         if let task = e.task {
-                            HStack(spacing: 8) {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.good)
-                                Text(task).font(Typo.body(15, .medium)).foregroundStyle(Palette.ink).lineLimit(2)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.accent)
+                                Text(task).font(Typo.body(16, .medium)).foregroundStyle(print).lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            .padding(.top, 8)
+                            .frame(maxWidth: 460, alignment: .leading)
+                            .padding(.top, 2)
                         }
-                        HStack(spacing: 34) {
-                            StatCell(value: SummitFormat.minutes(e.minutes), caption: "Focused")
-                            StatCell(value: "+" + SummitFormat.elevation(max(0, (e.reachedElevation ?? e.elevation) - (e.startElevation ?? 0))) + " m", caption: "Climbed")
-                            StatCell(value: e.gameTime ?? "--:--", caption: "At the top")
+                        HStack(spacing: 26) {
+                            fact(SummitFormat.minutes(e.minutes), "Focused", print, quiet)
+                            fact("+" + SummitFormat.elevation(max(0, (e.reachedElevation ?? e.elevation) - (e.startElevation ?? 0))) + " m", "Climbed", print, quiet)
+                            fact(e.gameTime ?? "--:--", "At the top", print, quiet)
                         }
-                        .padding(.top, 20)
-                        Text("Stamped into your logbook.")
-                            .font(Typo.body(13))
-                            .foregroundStyle(Palette.muted)
-                            .padding(.top, 20)
-                        HStack(spacing: 12) {
-                            Button("Open the logbook") { model.dismissSummit(goTo: .logbook) }
-                                .buttonStyle(OutlineButtonStyle(height: 44, stretch: true))
+                        .padding(.top, 16)
+                        HStack(spacing: 22) {
                             Button("Plan the next climb") { model.dismissSummit(goTo: model.menu == .atlas ? .atlas : .expedition) }
-                                .buttonStyle(FilledButtonStyle(height: 44))
+                                .buttonStyle(FilledButtonStyle(height: 40))
+                                .frame(width: 200)
                                 .keyboardShortcut(.defaultAction)
+                            Button {
+                                model.dismissSummit(goTo: .logbook)
+                            } label: {
+                                Text("Open the logbook")
+                                    .font(Typo.display(14, .semibold))
+                                    .textCase(.uppercase)
+                                    .tracking(1.6)
+                                    .foregroundStyle(print)
+                                    .padding(.vertical, 6)
+                                    .overlay(alignment: .bottom) { Rectangle().fill(print.opacity(0.55)).frame(height: 1) }
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressableStyle())
+                            Text("Stamped into your logbook.")
+                                .font(Typo.body(11.5, .medium))
+                                .foregroundStyle(quiet)
                         }
                         .padding(.top, 14)
+                        .overlay(alignment: .top) { Rectangle().fill(print.opacity(0.4)).frame(height: 1) }
+                        .padding(.top, 14)
                     }
-                    .frame(width: 420)
+                    .shadow(color: light ? .white.opacity(0.3) : .black.opacity(0.28), radius: 0, x: 0, y: 1)
                 }
-                .padding(.leading, 56)
+                .padding(.leading, 44)
+                .padding(.bottom, 30)
             }
             .onAppear {
                 if stampedInitially || reduceMotion { stamped = true; return }
@@ -116,5 +148,13 @@ struct SummitView: View {
                 }
             }
         }
+    }
+
+    private func fact(_ value: String, _ caption: String, _ print: Color, _ quiet: Color) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(Typo.display(22, .semibold)).monospacedDigit().foregroundStyle(print)
+            Text(caption).font(Typo.display(11, .semibold)).textCase(.uppercase).tracking(1.3).foregroundStyle(quiet)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
