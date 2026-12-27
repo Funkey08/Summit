@@ -160,6 +160,8 @@ class Scene:
                           (rb_.random() - 0.5) * 0.9, rb_.random() * 0.4))
             x += w
         spurs = [sp for sp in spurs if abs(sp[0] - M.sx) > 18]
+        # eve c1 (lead: the wall a heavy band of vertical stripes): fewer, broader buttresses south of Whitney
+        spurs = [sp for i, sp in enumerate(spurs) if not (sp[0] > M.sx + 44 and i % 2)]
         spurs.append((M.sx + 1, float(hr[sxi]) + 1, 7.0, 0.5, -0.1, 0.45))     # Whitney's summit buttress
         spurs.append((M.sx - 22, float(hr[sxi - 22]) + 2, 3.0, 1.1, 0.3, 0.1))  # the needles' spur
         spurs.append((M.sx + 30, float(hr[sxi + 30]) + 3, 2.0, 0.9, -0.35, 0.2))
