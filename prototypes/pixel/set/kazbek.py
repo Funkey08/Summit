@@ -166,8 +166,8 @@ class Scene:
                 xw = xr + (sv(y / 9.0 + 300) - 0.5) * 3.0       # ribs wander a little, never ruled
                 rv = sv(xw / 5.5) * 0.75 + sv(xw / 2.3 + 77) * 0.25   # broad ribs (high), gullies (low)
                 lit = sv(xw / 5.5 + 0.35) < sv(xw / 5.5)          # rib faces turned to the sun
-                sline = 60 + (sv(xr / 9.0 + 40) - 0.5) * 12      # July snowline ~3,900 m
-                gully_tongue = (0.36 - rv) * 70 if rv < 0.36 else 0
+                sline = 61 + (sv(xr / 9.0 + 40) - 0.5) * 14      # July snowline ~3,900 m
+                gully_tongue = (0.38 - rv) * 80 if rv < 0.38 else 0
                 rib_rock = rv > 0.66 and y > 42 + (0.8 - rv) * 40 # dark rock ribs through the upper snow
                 if (y < sline and not rib_rock) or (y < sline + gully_tongue):
                     c = sn[0] if (x > SX - (y - 34) * 0.2 and (lit or rv < 0.5)) else sn[1]
@@ -179,6 +179,8 @@ class Scene:
                         c = rk[1] if lit else rk[2]
                     if rv < 0.3 and not lit:
                         c = rk[3]                                # deep gully floors
+                    if y > 84 + sv(xr / 4.0 + 19) * 10:          # the lower flanks in cloud shadow
+                        c = rk[2] if lit else rk[3]
                 land[y, x] = c
         # the Gergeti glacier tongue spilling from the left flank, grey-white, a calm tapered tongue
         for y in range(52, 94):
@@ -207,7 +209,7 @@ class Scene:
             return top
 
         r1 = ridge([(0, 96), (30, 92), (60, 96), (96, 90), (130, 98), (170, 102), (210, 96), (246, 92),
-                    (280, 88), (320, 90)], 0, W, 41, (hz[1], hz[2]), 170)
+                    (280, 88), (320, 90)], 0, W, 41, (hz[2], md[1]), 170)
         r2 = ridge([(0, 104), (24, 100), (54, 106), (84, 102), (120, 110), (160, 112), (196, 108),
                     (226, 112), (256, 116), (290, 104), (320, 98)], 0, W, 43, (md[0], md[1]), 120)
         r3 = ridge([(0, 116), (20, 112), (44, 118), (70, 124), (100, 128), (140, 126), (170, 122),
@@ -470,10 +472,11 @@ class Scene:
                 xx = int(round(ax + (xb - ax) * i / float(n)))
                 yy = int(round(ya + (yb_ - ya) * i / float(n)))
                 put(fg, xx, yy, tb[0])
-                put(fg, xx, yy + 1, P.ramp('wall')[1])
+                put(fg, xx, yy + 1, tb[0])
+                put(fg, xx, yy + 2, P.ramp('wall')[1])
         birch_g = [gr[0], gr[1], gr[1], gr[2]]
-        for (cx, cb, rr, sd) in ((292, 110, 9, 801), (312, 96, 10, 802), (318, 124, 8, 803), (284, 140, 6, 804),
-                                 (306, 76, 7, 805)):
+        for (cx, cb, rr, sd) in ((300, 84, 10, 805), (288, 118, 11, 801), (314, 102, 12, 802),
+                                 (318, 132, 9, 803), (282, 146, 7, 804), (302, 122, 8, 806)):
             crown(fg, cx, cb, rr, sd, ramp=birch_g)
         despeckle(fg, mask=fg >= 0)
 
