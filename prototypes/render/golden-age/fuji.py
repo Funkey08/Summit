@@ -452,6 +452,10 @@ def build(mode, W, H):
         # c18: a soft falloff (three stops, smaller) so the glow is light, not a translucent disc with an edge
         s.circle(lx, ly - 76, 64, s.rgrad([(0, "#ffc56a", 0.34), (0.3, "#ffc56a", 0.14), (0.65, "#ffc56a", 0.04),
                                            (1, "#ffc56a", 0)], lx, ly - 76, 64))
+        # a warm pool of light on the bank under the lantern (flattened radial falloff, no edge)
+        s.add(f'<g transform="translate({lx},{ly + 2}) scale(1,0.16) translate({-lx},{-(ly + 2)})">')
+        s.circle(lx, ly + 2, 90, s.rgrad([(0, "#ffc56a", 0.3), (0.4, "#ffc56a", 0.12), (1, "#ffc56a", 0)], lx, ly + 2, 90))
+        s.add("</g>")
     s.rect(lx - 26, ly - 6, 52, 10, stone2)
     s.rect(lx - 7, ly - 52, 14, 48, stone)
     s.rect(lx - 22, ly - 60, 44, 9, stone2)
