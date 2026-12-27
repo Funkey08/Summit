@@ -273,7 +273,7 @@ def forest_wall(c):
     return top
 
 
-def lake(c, night):
+def lake(c, night, f=0):
     rmap = np.array([I[REFL[n]] for n in NAMES])
     src = c.copy()
     for y in range(WY + 1, 182):
@@ -287,7 +287,13 @@ def lake(c, night):
     for k in range(14):
         y = int(r.integers(WY + 10, 178))
         x0, ln = int(r.integers(0, W - 20)), int(r.integers(8, 30))
-        for x in range(x0, x0 + ln):
+        # each break glides 3 px and fades, then re-forms: 12 steps of 6 frames = one loop of NF = 72
+        st = (f // 6 + k * 5) % 12
+        if st >= 9:
+            continue
+        x0 += (st // 3) * (1 if k % 2 else -1)
+        ln -= (ln // 3) * (st // 7)
+        for x in range(max(0, x0), min(W, x0 + ln)):
             if c[y, x] in (I['wa0'], I['wa1']):
                 c[y, x] = I['wa1'] if c[y, x] == I['wa0'] else I['wa0']
 
@@ -352,7 +358,37 @@ def near_bank(c):
                     c[y, xx] = I['fx2' if i < hgt - 2 else 'fx1']
 
 
-def frame(night):
+NF, FRAME_MS = 72, 90                   # 6.5 s loop at 11.1 fps
+_CACHE = {}
+
+
+def kahu(c, f):
+    """A kahu (swamp harrier, 1.2 m span) gliding right to left once per loop, wings in a shallow V;
+    off-screen at the seam."""
+    x = int(W + 12 - f * (W + 24) / NF)
+    y = 58 + int(round(2 * np.sin(2 * np.pi * f / NF)))
+    shape = [(-3, -1), (-2, -1), (-1, 0), (0, 0), (1, 0), (2, -1), (3, -1)]
+    if (f // 9) % 4 == 3:
+        shape = [(-3, 0), (-2, -1), (-1, 0), (0, 0), (1, 0), (2, -1), (3, 0)]        # a slow wing beat
+    for dx, dy in shape:
+        if 0 <= x + dx < W:
+            c[y + dy, x + dx] = I['fo3']
+
+
+def frame(night, f=0):
+    if night not in _CACHE:
+        _CACHE[night] = static(night)
+    pre, post = _CACHE[night]
+    c = pre.copy()
+    lake(c, night, f)
+    c = np.where(post >= 0, post, c)
+    if not night:
+        kahu(c, f)
+    return c
+
+
+def static(night):
+    """Everything that does not move: the land (pre) and the near bank overlay (post, -1 = see-through)."""
     c = np.zeros((H, W), np.int16)
     sky(c, night)
     if not night:
@@ -366,13 +402,11 @@ def frame(night):
     land[20:WY + 1] = True
     land &= ~np.isin(c, [I['star'], I['cl0'], I['moon']])
     despeckle(c, mask=land)
-    lake(c, night)
-    near_bank(c)
-    low = np.zeros((H, W), bool)
-    low[WY + 1:] = True
-    low &= ~np.isin(c, [I['stalk'], I['moon']])
-    despeckle(c, mask=low)
-    return c
+    pre = c.copy()
+    post = np.full((H, W), -1, np.int16)
+    near_bank(post)
+    despeckle(post, mask=~np.isin(post, [I['stalk'], -1]))
+    return pre, post
 
 
 def to_img(c, night, scale=SCALE):
@@ -383,6 +417,7 @@ def to_img(c, night, scale=SCALE):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
+    ap.add_argument('--no-loop', action='store_true')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     for hh, night in (('12.00', False), ('21.00', True)):
@@ -397,6 +432,23 @@ def main():
         allowed = {hexrgb(v) for v in (NIGHT if night else DAY).values()}
         print('h%s colours=%d nonuniform4x4=%d offpalette=%d' % (hh, len(cols), nonuni,
                                                                sum(1 for k in cols if k not in allowed)))
+    if a.no_loop:
+        return
+    for night, name in ((False, 'b-pixel-aoraki-loop.gif'),):
+        frames = [frame(night, f) for f in range(NF + 1)]           # frame NF computed, not wrapped
+        seam = int((frames[NF] != frames[0]).sum())
+        steps = [int((frames[i + 1] != frames[i]).sum()) for i in range(NF)]
+        print(name, 'seam pixels (frame N vs 0) =', seam, 'seam step (last->first) =', steps[-1],
+              'max step =', max(steps[:-1]))
+        pal = np.array([hexrgb((NIGHT if night else DAY)[n]) for n in NAMES], dtype=np.uint8)
+        flat = pal.reshape(-1).tolist() + [0] * (768 - pal.size)
+        ims = []
+        for c in frames[:NF]:
+            im = Image.fromarray(c.astype(np.uint8), 'P')
+            im.putpalette(flat)
+            ims.append(im.resize((W * SCALE, H * SCALE), Image.NEAREST))
+        ims[0].save(os.path.join(a.out, name), save_all=True, append_images=ims[1:], duration=FRAME_MS,
+                    loop=0, optimize=False, disposal=1)
 
 
 if __name__ == '__main__':
