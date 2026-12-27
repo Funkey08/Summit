@@ -250,7 +250,7 @@ def paint_bog(P, img, night, lights):
             d = (y - y_top) / (H - y_top)
             v = n2(x / 14.0, y / (3.0 + d * 8)) + d * 0.5
             img[y, x] = bg[1] if v < 0.5 else bg[2] if v < 1.05 else bg[3]
-            if d < 0.3 and n2(x / 4.0 + 40, y / 1.5 + 40) > 0.7:
+            if d < 0.3 and n2(x / 4.0 + 40, y / 2.5 + 40) > 0.68:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
     for y in range(y_top + 1, H):
