@@ -169,8 +169,8 @@ class Scene:
         # shadowed couloirs and basins (ref-1): wedges that start narrow just under a ridge and widen down the
         # face into the shaded lower walls, edges ragged; the ridges between stay lit (no paper folds)
         cq = vnoise(11)
-        for ax, ln, wd, lean, off in ((178, 40, 6, -0.3, 2), (204, 34, 5, 0.2, 2), (150, 30, 5, -0.35, 2),
-                                      (236, 26, 4, 0.4, 2)):
+        # cycle 5: three couloirs of clearly different size (no four parallel stripes), dark edge on the largest only
+        for ax, ln, wd, lean, off in ((178, 40, 8, -0.3, 2), (204, 26, 5, 0.25, 3), (236, 18, 4, 0.45, 4)):
             ay = int(math.ceil(top[ax])) + off
             for i in range(ln):
                 y = ay + i
@@ -181,7 +181,7 @@ class Scene:
                     if not (0 <= x < W and 0 <= y < H) or not mask[y, x] or y < top[x] + 3:
                         continue
                     u = (x + 0.5 - cx) / max(1.0, hw)
-                    img[y, x] = snow[3] if (u < -0.4 and t < 0.6) else snow[2]
+                    img[y, x] = snow[3] if (u < -0.45 and t < 0.6 and wd >= 7) else snow[2]
         self.mask = mask
         pixlib.despeckle(img, mask)
         return
