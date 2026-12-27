@@ -160,12 +160,12 @@ def terraces(land, P, occ, n2):
     cy = 144
     k = 0
     while cy < 186:
-        th_ = 3 + int(r.random() * 3)                    # grass 2-4 rows
-        shade = r.random() < 0.3
+        th_ = 2 + int(r.random() * 5)                    # grass 2-6 rows: terraces of different heights
+        shade = r.random() < 0.4
         xa = 46 + k * 4 + int(tn(k * 3.1) * 10)
         xb = 116 - k - int(tn(k * 2.3 + 9) * 6)
         for x in range(xa, xb):
-            yy = int(cy + (116 - x) * 0.22 + ((x - 84) / 40.0) ** 2 * 3 + np.sin(x / 13.0 + k) * 1.2)
+            yy = int(cy + (116 - x) * 0.22 + ((x - 84) / 40.0) ** 2 * 3 + np.sin(x / 16.0 + k * 0.35) * 2.0)
             if yy + th_ + 2 >= H or occ[yy, x]:
                 continue
             for j in range(th_):
