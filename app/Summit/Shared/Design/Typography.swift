@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 
 /// Type tokens. A regular typeface everywhere (Avenir Next, with its condensed
@@ -32,7 +33,17 @@ enum Typo {
         let p = pairing ?? FontPairing.current
         if p == .classic { return .custom(Fonts.handFamily, size: size).weight(weight) }
         let bold = weight == .bold || weight == .semibold || weight == .heavy || weight == .black
-        return .custom(p.handFace(bold: bold), size: size * p.handScale)
+        let face = p.handFace(bold: bold), sz = size * p.handScale
+        if let fallback = p.handFallback {
+            // Cascade list: letters missing from the hand come from the fallback hand first.
+            let attrs: [CFString: Any] = [
+                kCTFontNameAttribute: face,
+                kCTFontCascadeListAttribute: [CTFontDescriptorCreateWithNameAndSize(fallback as CFString, sz)],
+            ]
+            let desc = CTFontDescriptorCreateWithAttributes(attrs as CFDictionary)
+            return Font(CTFontCreateWithFontDescriptor(desc, sz, nil))
+        }
+        return .custom(face, size: sz)
     }
 
     static let kicker = body(11, .medium)

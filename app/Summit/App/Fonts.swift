@@ -118,6 +118,16 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// A hand that fills letters the main hand lacks (before the system's fallback): Handlee has
+    /// no macron or breve letters (Waikīkī, Pouākai, Doğubayazıt), so Alpine borrows them from
+    /// Patrick Hand, a print hand of the same build, instead of a typeset system face.
+    var handFallback: String? {
+        switch self {
+        case .alpine: "PatrickHand-Regular"
+        default: nil
+        }
+    }
+
     /// Face for the digits inside handwritten lines (nil = the hand's own). Kalam Regular's 1 is
     /// a bare serifed stroke that reads as I ("15 min" read "IS min"), so Field book writes
     /// every numeral, in every line, with Summit Field Figures (Kalam Regular's figures with a
@@ -150,7 +160,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .classic: (9, 9)
         case .fieldbook: (11.5, 6.5)
         case .riviera: (11, 10)
-        case .alpine: (20, 9)
+        case .alpine: (21, 9)
         case .trailhead: (22, 12)
         }
     }
