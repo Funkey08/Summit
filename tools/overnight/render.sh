@@ -14,7 +14,20 @@ HOURS=${4:-12,21}
 SCRATCH=${SUMMIT_NIGHT_SCRATCH:-$HOME/.hermes/cache/scratch/summit-night}
 BUILD="$SCRATCH/build-$(basename "$WT")"
 mkdir -p "$OUT" "$SCRATCH"
-(cd "$WT/Packages/SummitKit" && swift build -c release --product summit-scene-snap --scratch-path "$BUILD" 2>&1 | grep -E "error:" || true)
+# One Swift build at a time across all workers: this Mac has 6 cores and 8 GB of memory, and overlapping
+# builds slow each other and push it into swap. Renders themselves are quick and run in parallel.
+LOCK="$SCRATCH/swift-build.lock"
+waited=0
+until mkdir "$LOCK" 2>/dev/null; do
+    # a lock older than 20 minutes belongs to a build that died: take it over
+    if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +20 2>/dev/null)" ]; then rmdir "$LOCK" 2>/dev/null || true; continue; fi
+    sleep 5; waited=$((waited + 5))
+done
+trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+[ $waited -gt 0 ] && echo "render.sh: waited ${waited}s for another worker's build" >&2
+(cd "$WT/Packages/SummitKit" && nice -n 5 swift build -c release --product summit-scene-snap --scratch-path "$BUILD" 2>&1 | grep -E "error:" || true)
+rmdir "$LOCK" 2>/dev/null || true
+trap - EXIT
 SNAP="$BUILD/release/summit-scene-snap"
 [ -x "$SNAP" ] || { echo "render.sh: build failed in $WT" >&2; exit 1; }
 PEAKARGS=()
