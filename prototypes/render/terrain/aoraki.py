@@ -28,7 +28,7 @@ LAND = dict(
     flat_tone={2: 1},                                   # the forest: one calm ink per haze step
     shade_clean=dict(area=0.03, elong=3.0, lit_area=0.012),
     forest_smooth=dict(k=0.03, thr=0.5, min_area=0.004, over=150),
-    squash=(0.5, 0.45, True), refl_fit=0.975,
+    squash=(0.42, 0.4, True), refl_fit=0.975,
 )
 
 DAY = dict(
@@ -83,7 +83,9 @@ def extras(style):
 
 def main():
     t0 = time.time()
-    sc = T.Scene("aoraki", fov=17.0, exag=1.0, summit_x=0.62, summit_y=0.24, dmax_km=40, d0=150.0)
+    # geometry: the lake lies ~9 deg (x exag) below the summit, so with fov < ~22 or exag > 1 the lake drops out of
+    # the frame (drafts 2-4 lost it); draft 1 (this setting) keeps it, but the peaks are a small band
+    sc = T.Scene("aoraki", fov=24.0, exag=1.0, summit_x=0.62, summit_y=0.30, dmax_km=40, d0=150.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
