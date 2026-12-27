@@ -136,6 +136,15 @@ def build(mode, W, H):
         ftop.append((x + 9, 700 + 10 * math.sin(x / 120.0) - fr.uniform(22, 44)))
         x += 18
     s.p(path(ftop + [(1650, 1100), (-20, 1100)]), c["pine"])
+    # a nearer, darker tier of spires below the first (depth in the forest band instead of one flat wall)
+    ftop2 = []
+    x = -20.0
+    while x < 1650:
+        base2 = 752 + 8 * math.sin(x / 90.0 + 1)
+        ftop2.append((x, base2))
+        ftop2.append((x + 11, base2 - fr.uniform(26, 50)))
+        x += 22
+    s.p(path(ftop2 + [(1650, 1100), (-20, 1100)]), c["pine2"])
     for k in range(0):  # birch blobs dropped (read as balls stuck on the forest top)
         bx = fr.uniform(60, 1560)
         by = 730 + fr.uniform(-4, 10)
