@@ -100,6 +100,20 @@ def elev_row(m):
 SNOWL = np.array([elev_row(2650) if RIDGE[x] < elev_row(2650) else -1 for x in range(W)])
 
 
+def _foot():
+    f = np.zeros(W, int)
+    x, k = 0, 0
+    while x < W:
+        w = 7 + int(h01(k, 81) * 6)
+        f[x:x + w] = HY - 9 + int(round(2 * h01(k, 82) - 1))
+        x += w
+        k += 1
+    return f
+
+
+FOOT = _foot()
+
+
 # ---- static upper scene (sky excluded) ----------------------------------------------------
 def build_land():
     """Index image of everything above the waterline except sky and clouds; -1 = sky."""
@@ -115,9 +129,9 @@ def build_land():
             # treeline: ordered dither from scoria (2) into forest (1), ragged by column
             t = (y - (tree_y + 3 * (h01(x // 3, 7) - 0.5))) / 6.0
             img[y, x] = 1 if t > BAY[y, x] else 2
-            # haze at the cone's foot: the forest skirt lifts back towards scoria blue (ref-2)
-            hz = (y - (HY - 14)) / 16.0
-            if img[y, x] == 1 and hz > BAY[y, x]:
+            # haze at the cone's foot (ref-2): one flat band of scoria blue with a stepped top
+            # (steps 7-12 px wide, 1 row apart), no dither, so it reads as distance, not a strip
+            if img[y, x] == 1 and y >= FOOT[x]:
                 img[y, x] = 2
         # ridge line catches a little light on the west (right) flank
         if x > SUMMIT_X + 2:
@@ -178,31 +192,57 @@ def build_land():
             img[HY - 2, x] = 11
             if h01(x, 22) > 0.5:
                 img[HY - 3, x] = 11
-    # town: clusters (denser east = left, the onsen town), hotels among houses
-    clusters = [(4, 20, 0), (26, 56, 2), (62, 80, 1), (86, 96, 0), (178, 192, 1), (210, 222, 0), (236, 244, 0)]
-    for (a, b, hot) in clusters:
+    # town (ref-2): a few clear buildings per cluster among autumn trees, denser east (left,
+    # the onsen town). Houses 4-5 px: a hip roof (narrow top row over a full eave row), a pale
+    # wall with one window; hotels are LOW and WIDE (7-9 px, 4 rows) and only in the east town.
+    def tree(x0, seed):
+        col = 14 if h01(seed, 38) > 0.72 else (12 if h01(seed, 39) > 0.5 else 1)
+        for dx, top, bot in ((0, HY - 5, HY - 3), (1, HY - 6, HY - 3), (2, HY - 6, HY - 3), (3, HY - 5, HY - 4)):
+            xx = x0 + dx
+            if 0 <= xx < W:
+                img[top:bot, xx] = col
+        if 0 <= x0 + 1 < W:
+            img[HY - 3:HY - 1, x0 + 1] = 1                # trunk: a crown on a stem, not a box
+        return 4
+
+    def house(x0, w, seed):
+        for xx in range(x0, min(x0 + w, W)):
+            edge = xx in (x0, x0 + w - 1)
+            if not edge:
+                img[HY - 5, xx] = 2                       # roof ridge row (narrower)
+            img[HY - 4, xx] = 2                           # eave row
+            img[HY - 3, xx] = 4
+            img[HY - 2, xx] = 4
+        img[HY - 2, x0 + 1] = 1                           # door / dark window
+        if w >= 5 and h01(seed, 36) > 0.4:
+            img[HY - 3, x0 + w - 2] = 15                  # lit window (lamp at night)
+
+    def hotel(x0, w):
+        for xx in range(x0, min(x0 + w, W)):
+            img[HY - 6, xx] = 1                           # flat roof line
+            for yy in range(HY - 5, HY - 1):
+                rel = yy - (HY - 5)
+                win = rel % 2 == 0 and (xx - x0) % 2 == 1 and xx < x0 + w - 1 and h01(xx, yy) > 0.2
+                img[yy, xx] = 15 if win else 4
+
+    clusters = [(6, 22, 0), (28, 58, 1), (66, 80, 0), (178, 190, 0), (212, 224, 0)]
+    for ci, (a, b, hot) in enumerate(clusters):
         x = a
+        k = 0
         while x < b:
-            r = h01(x, 31)
-            if hot and r > 0.5:           # hotel: 3-5 wide, 4-6 rows, windows in rows
-                w = 3 + int(h01(x, 32) * 3)
-                hgt = 4 + int(h01(x, 33) * 3)
+            if hot and k == 1:
+                w = 8
+                hotel(x, w)
                 hot -= 1
-                for xx in range(x, min(x + w, W)):
-                    for yy in range(HY - 1 - hgt, HY - 1):
-                        rel = yy - (HY - 1 - hgt)
-                        if rel == 0:
-                            img[yy, xx] = 1
-                        else:
-                            win = (rel % 2 == 0) and (xx - x) % 2 == 0 and h01(xx, yy) > 0.25
-                            img[yy, xx] = 15 if win else 4
-                x += w + 1 + int(h01(x, 34) * 2)
-            else:                         # house: 2-3 wide, roof + wall
-                w = 2 + int(h01(x, 35) * 2)
-                for xx in range(x, min(x + w, W)):
-                    img[HY - 3, xx] = 2
-                    img[HY - 2, xx] = 15 if h01(xx, 36) > 0.55 else 3
-                x += w + 1 + int(h01(x, 37) * 3)
+            else:
+                w = 4 + (1 if h01(x, 35) > 0.5 else 0)
+                house(x, w, x)
+            x += w
+            k += 1
+            # trees fill the gaps between buildings (never a bare row of houses)
+            if x < b - 3 and h01(x, ci, 37) > 0.35:
+                x += tree(x + 1, x) + 1
+            x += 1
     # Natural Living Center clock tower is on the near shore (behind the viewer); not drawn.
     return img
 
@@ -401,38 +441,66 @@ def compose(t, night):
     upper[cl & cone] = img[cl & cone]
     if night:
         moon(upper)
-    # water: full-height mirror, darkened one ramp step on a checker (ordered texture),
-    # broken by integer ripple shifts that grow towards the viewer
+    plume(upper, t)
+    # water: full-height mirror. Sky and snow mirror one ramp step darker (snow keeps a scanline
+    # texture); every dark land index mirrors as one calm pair (water mid + long deep runs);
+    # integer ripple shifts grow towards the viewer
     out = upper.copy()
+    SNOWI = (4, 5)
+    SKYI = (6, 7, 8)
     for y in range(HY, BANK + 3):
         d = y - HY
         src = HY - 1 - d
         if src < 0:
             src = 0
-        amp = 0.25 + 1.6 * (d / float(BANK - HY)) ** 1.3
+        f = d / float(BANK - HY)
+        amp = 0.25 + 1.6 * f ** 1.3
         if d < 6:
             amp = 0.0                                     # glassy strip under the far shore
         row = upper[src].copy()
+        if src >= HY - 8:                                 # town/shore rows: no facade specks
+            row = np.where((row >= 6) & (row <= 8), row, 11)
         shift = np.round(amp * np.sin(TAU * (t * 2) + d * 0.85 + XX[0] / 31.0)).astype(int)
         cols = np.clip(XX[0] + shift, 0, W - 1)
         row = row[cols]
         dk = np.vectorize(DARKER.get)(row)
-        chk = np.full(W, (y % 2 == 1) and d > 2)        # scanline texture: every other row darker
-        row = np.where(chk | (row >= 6) & (row <= 8) | (row == 11), dk, row)
-        out[y] = row
-    # wind lines and shimmer: short horizontal dashes travelling along some rows (period 32)
-    for y in range(HY + 2, BANK + 2):
+        snow = np.isin(row, SNOWI) & (src < HY - 8)
+        skyr = np.isin(row, SKYI)
+        # snow mirror keeps the scanline texture (every other row one step darker)
+        res = np.where(snow & (y % 2 == 1), dk, row)
+        res = np.where(skyr, dk, res)
+        # everything dark (forest, scoria, hills, town) mirrors as ONE calm tone pair: water mid
+        # broken by long runs of water deep, few near the far shore (lighter as it recedes),
+        # more towards the snow mirror; runs drift one period per loop (seamless)
+        land = ~snow & ~skyr
+        yk = y                                            # one-row runs: ripple lines, not slabs
+        per = 44 + int(h01(yk, 54) * 28)
+        p9 = np.clip((d - 4) / 22.0, 0.0, 0.85)
+        vel = 1 if h01(yk, 55) > 0.5 else -1
+        ph = (XX[0] + h01(yk, 56) * per - vel * per * t) % per
+        deep = ph < p9 * per
+        if d == 0:
+            deep = np.ones(W, bool)                       # one dark line: the shore's own shadow
+        res = np.where(land, np.where(deep, 9, 10), res)
+        out[y] = res
+    # wind lines and shimmer: sparse short dashes travelling along some rows (period 32);
+    # none on the calm upper band
+    for y in range(HY + 8, BANK + 2):
         r = h01(y, 51)
-        if r < 0.45:
+        if r < 0.62:
             continue
         per = 32
-        vel = 1 if r > 0.7 else -1
+        vel = 1 if r > 0.8 else -1
         ph = (XX[0] - vel * per * t + h01(y, 52) * per) % per
         ln = 2 + int(h01(y, 53) * 5)
         dash = ph < ln
-        col = 8 if (y - HY) > 18 and r > 0.8 else (10 if not night else 10)
+        col = 8 if (y - HY) > 18 and r > 0.88 else 10
         out[y][dash & (out[y] != 15)] = col
     if night:
+        # lit windows on the far shore drop short broken streaks into the glassy strip
+        lit = (LAND[HY - 8:HY - 1] == 15).any(axis=0)
+        for y in (HY + 2, HY + 4, HY + 5):
+            out[y][lit & ((XX[0] + y) % 3 != 0)] = 15
         glitter(out, t)
     else:
         sparkle(out, t)
@@ -457,6 +525,26 @@ def stars(img, t):
 
 
 MOON = (44, 12)
+
+
+def plume(img, t):
+    """Summit snow plume: a hard-edged ribbon blown east (screen left) off the rim, in puffs that
+    travel two puff-periods per loop (seamless) and a length that breathes once per loop."""
+    sx = SUMMIT_X - 4
+    top = int(math.ceil(RIDGE[sx]))
+    L = 15 + 3 * math.sin(TAU * t)
+    for i in range(int(L)):
+        x = sx - i
+        if x < 0:
+            break
+        if i >= 3 and (i - 14 * t) % 7 >= 5.5:            # gaps between puffs (none at the rim)
+            continue
+        yc = top + (1 if i > 10 else 0)                   # level with the rim, sagging at the tail
+        rows = (0, 1) if i < L * 0.55 else (0,)
+        for k in rows:
+            y = yc - k
+            if 0 <= y < H and 6 <= img[y, x] <= 8:
+                img[y, x] = 5 if k == 1 or len(rows) == 1 else 4
 
 
 def moon(img):

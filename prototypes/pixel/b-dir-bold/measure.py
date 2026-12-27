@@ -35,6 +35,22 @@ for key, night in (("noon", False), ("night", True)):
     res[key + "_ink_px_share_pct"] = round(100.0 * (fr == 0).sum() / fr.size, 2)
     res[key + "_seam_diff_px"] = int((scene.compose(1.0, night) != fr).sum())
     res[key + "_indices_used"] = int(len(np.unique(fr)))
+    # calm centre: index changes between horizontal neighbours in the mirrored forest band
+    band = fr[scene.HY:scene.HY + 28]
+    res[key + "_midwater_h_changes"] = int((band[:, 1:] != band[:, :-1]).sum())
+    res[key + "_midwater_v_changes"] = int((band[1:] != band[:-1]).sum())
+    if not night:
+        # cone foot: dithered haze = isolated pixel flips between forest and scoria in the skirt
+        sk = scene.LAND[scene.HY - 18:scene.HY - 6]
+        res["cone_foot_h_changes"] = int((sk[:, 1:] != sk[:, :-1]).sum())
+        # far-shore buildings: rows above the embankment that hold pale facade pixels (4/15)
+        shore = scene.LAND[scene.HY - 12:scene.HY - 1]
+        pale = np.isin(shore, (4, 15))
+        rows = np.where(pale.any(axis=1))[0]
+        res["tallest_pale_building_rows"] = int(rows.max() - rows.min() + 1) if len(rows) else 0
+        cols = pale.any(axis=0).astype(int)
+        res["pale_facade_runs"] = int(((cols[1:] == 1) & (cols[:-1] == 0)).sum() + cols[0])
+        res["pale_facade_columns"] = int(cols.sum())
 
 if len(sys.argv) > 2:
     files = sorted(glob.glob(os.path.join(sys.argv[2], "*.png")))
