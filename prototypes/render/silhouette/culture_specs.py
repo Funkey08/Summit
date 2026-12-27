@@ -241,9 +241,10 @@ def table_mountain(V, p, tod):
     tufts = []
     rng = np.random.default_rng(41)
     for prof, a, b in ((pl, 0.0, 0.26), (pr, 0.74, 1.0)):
-        for u in np.linspace(a, b, 14):
+        for u in np.sort(rng.uniform(a, b, 9)):
             g = K.ground(prof, u)
-            tufts += V.place_e([(rng.uniform(-0.6, 0.6), -0.6, rng.uniform(0.9, 1.6), rng.uniform(0.6, 1.0))], u, g + 0.004)
+            tufts += V.place_e([(rng.uniform(-0.8, 0.8), 0.2, rng.uniform(1.6, 2.8), rng.uniform(0.7, 1.1)),
+                                (rng.uniform(-1.5, 1.5), 0.4, rng.uniform(1.0, 1.8), rng.uniform(0.5, 0.8))], u, g + 0.004)
     out.append(("ell", tufts, fyn))
     # Cape Dutch farmhouse on the right dune: whitewashed walls, curved central gable, dark thatch
     u, g = 0.87, K.ground(pr, 0.87) + 0.004
@@ -266,7 +267,7 @@ def table_mountain(V, p, tod):
             arc = np.concatenate([np.stack([cx + R1 * np.cos(th), cy + R1 * np.sin(th) + R1], 1),
                                   np.stack([cx + R2 * np.cos(th[::-1]), cy + R2 * np.sin(th[::-1]) + R1 * 1.02], 1)])
             out.append(("poly", [arc], C(col)))
-            rider_u, rider_v = ku + 0.025 * s, kv + 0.10
+            rider_u, rider_v = ku + 0.025 * s, kv + 0.13
             lx = V.cv.x0 + rider_u * V.vw
             ly = V.cv.y0 + rider_v * V.vh
             kites.append(np.array([[cx, cy], [lx, ly - 2.0 * V.k * s], [lx + 0.2, ly - 2.0 * V.k * s], [cx + 0.3, cy]]))
