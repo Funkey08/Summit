@@ -336,7 +336,9 @@ def massif(c):
     rr = vnoise(W, 2, 61, 1)
     # cycle 7: the single band read as a grey smear (flat lit half / shaded half split down the middle); now two
     # outcrops of unequal length with a snow gap, each a lit top face (2 rows) over a darker shaded wall
-    for (xa, xb_, dy) in ((173, 194, 1),):          # (a second, shorter outcrop left of it read as a bird; off)
+    # pm8 (lead c7: the band floated in the snow like a grey cigar, no rib reaching it): removed; the summit snow
+    # stays clean (ref-1 from Chamonix shows the Rochers Rouges only as a faint grey line at this distance)
+    for (xa, xb_, dy) in ():                         # (a second, shorter outcrop left of it read as a bird; off)
         for x in range(xa, xb_):
             u = (x - xa) / max(1, xb_ - xa - 1)
             th = int(round(2 + 2.5 * np.sin(np.pi * u) ** 0.7)) + rr[(x // 2) * 2]
