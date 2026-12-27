@@ -135,8 +135,8 @@ Routes of the other sets (all 15 sets carry a trail):
   ridges (`x_app = a x + b`, `y = c y_app + d`, summit pinned) or by pins (`--summit x,y` plus `--pin i|altNNNN,x,y`
   or `--scale`); the mask keeps the route on the peak (`--rock-box`: colours of a box on the peak, minus sky colours;
   `--max-y`, `--min-x`). Per-peak arguments: `export/masks/<peak>-fit.args`; `trails_c7.sh [peak ...]` re-adds them.
-- The walked ink is the nearest warm colour of each palette (`nearest_warm`); palettes with no warm colour (Aoraki
-  noon, Half Dome and Denali nights) fall back to the nearest colour.
+- The walked ink is the nearest warm colour of each palette (`nearest_warm`); without a warm colour it falls back to
+  the lamp/moon cream at night (Half Dome, Denali) and to the nearest colour by day (Aoraki noon: olive).
 
 After any re-export: `bash prototypes/pixel/export/refresh_all.sh [peak ...]` (re-export from the scripts, dawn
 phases, every trail, then `check_sets.sh`: each set loads in `summit-scene-snap --layers` and equals `trail.py render`
