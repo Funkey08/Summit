@@ -30,7 +30,7 @@ PAL = {
     'day': dict(
         sky=['#2f6fc4', '#3b80d0', '#4c91da', '#62a3e2', '#7cb5e8', '#9ac6ec'],
         cloud=['#ffffff', '#e4ebf3', '#c2cfde', '#9badc4'],
-        rock=['#7a7898', '#666582', '#55536f', '#45435c'],
+        rock=['#8a91b2', '#7a80a1', '#696e8f', '#5a5e7e'],   # cycle 5: hazier, bluer, a step lighter (ref-4/5)
         ice=['#f7f9fd', '#d9e2f0', '#aebbd6', '#8592b2'],
         forest=['#4d6b68', '#3c5a5c', '#2f4a4f', '#233a40'],
         haze=['#7d93b4', '#6a82a6'],
@@ -191,10 +191,12 @@ def paint_kibo(P, img, night):
             # long eastern shoulder turns away; the split runs down-right from the summit along spur crests
             # and zigzags (never a straight spotlight edge)
             base = 0
-            zig = (n2(y / 4.5 + 900) - 0.5) * 6 + (n1(y / 9.0 + 40) - 0.5) * 10
-            shade_edge = SX + 6 + d * 0.62 + zig
+            zig = (n2(y / 4.5 + 900) - 0.5) * 8 + (n1(y / 9.0 + 40) - 0.5) * 14 + (n1(y / 16.0 + 77) - 0.5) * 16
+            shade_edge = SX + 6 + d * 0.85 + zig
             if x > shade_edge and d > 1:
                 base = 2
+            elif x > shade_edge - 7 and d > 1 and n2(x / 3.0 + y / 5.0 + 1300) > 0.5:
+                base = 1                         # spur crests half-turned: a mid step, no single hard edge
             if x < 146 - d * 0.6 + (n2(y / 4.0 + 700) - 0.5) * 8 and d > 1:   # the far Shira shoulder: hazier
                 base = 0
             k = base
@@ -232,13 +234,17 @@ def paint_ice(P, img, night):
             for j in range(t):
                 lab[KIBO[x] + j, x] = 2
 
-    def tongue(xs, dy0, length, w0, w1, slope, seed):
+    def tongue(xs, dy0, length, w0, w1, slope, seed, brk=None):
         y0 = KIBO[xs] + dy0
         for i in range(length):
+            if brk is not None and brk <= i < brk + 2:
+                continue                         # the tongue breaks over a rock step (no fang)
             y = y0 + i
             f = i / max(1, length - 1)
-            w = w0 + (w1 - w0) * f + (nw(i / 2.3 + seed) - 0.5) * 1.4
-            w = max(1.6, w)
+            w = w0 + (w1 - w0) * f + (nw(i / 2.3 + seed) - 0.5) * 2.2
+            if i >= length - 2:
+                w = max(2.6, w - 1.5)            # a blunt, ragged snout, never a point
+            w = max(2.6, w)
             cx = xs - i * slope + (nw(i / 4.0 + seed + 50) - 0.5) * 1.2
             for x in range(int(math.floor(cx - w / 2)), int(math.ceil(cx + w / 2))):
                 if 0 <= x < W and y >= KIBO[x] and lab[y, x] == 0:
@@ -252,9 +258,9 @@ def paint_ice(P, img, night):
 
     # the south-west glaciers (Heim, Kersten, Decken, ref-1 / ref-6): long diagonal tongues, each its own
     # length and width, joined at their heads to the rim icefield
-    tongue(197, 1, 17, 12.0, 3.0, 0.95, 10)     # Kersten: the longest, a broad wedge from the rim
-    tongue(178, 1, 12, 8.0, 2.4, 1.1, 40)       # Heim
-    tongue(219, 2, 9, 6.0, 2.2, 0.7, 70)        # Decken
+    tongue(197, 1, 17, 12.0, 5.0, 0.95, 10, brk=11)     # Kersten: the longest, broken above its snout
+    tongue(178, 1, 10, 8.0, 4.5, 1.25, 40, brk=6)       # Heim: shorter, steeper, broken once
+    tongue(219, 2, 7, 7.0, 4.5, 0.55, 70)                # Decken: a short broad lobe
     # rim icefields: the big Southern Icefield, the smaller fields west of Uhuru and the Rebmann remnant
     field(174, 201, 4.0, 300)
     field(205, 247, 5.6, 330)
