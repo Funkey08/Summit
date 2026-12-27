@@ -604,11 +604,41 @@ def to_img(c, night, scale=SCALE):
     return Image.fromarray(pal[c], 'RGB').resize((W * scale, H * scale), Image.NEAREST)
 
 
+def save_loop(out, nf=72, ms=90):
+    """Day loop (cycle 5): a small flock of alpine choughs crossing the sky once per loop, off-screen at the seam
+    (pixlib draw_birds); everything else still (free cumulus stays put: set rule). Indexed GIF, 90 ms frames."""
+    from pixlib.life import draw_birds
+    base = frame(False)
+    pal = []
+    for n in NAMES:
+        pal.extend(hexrgb(DAY[n]))
+    pal.extend([0] * (768 - len(pal)))
+    frames = []
+    for fi in range(nf + 1):
+        c = base.copy()
+        draw_birds(c, I['gr3'], fi % nf if fi < nf else nf, nf, 34, x_from=-30, x_to=W + 40)
+        frames.append(c)
+    seam = int((frames[nf] != frames[0]).sum())
+    steps = [int((frames[i + 1] != frames[i]).sum()) for i in range(nf - 1)]
+    imgs = []
+    for c in frames[:nf]:
+        im = Image.fromarray(c.astype(np.uint8), 'P')
+        im.putpalette(pal)
+        imgs.append(im.resize((W * SCALE, H * SCALE), Image.NEAREST))
+    p = os.path.join(out, 'b-pixel-mont-blanc-loop.gif')
+    imgs[0].save(p, save_all=True, append_images=imgs[1:], duration=ms, loop=0, optimize=False)
+    print('loop', p, 'frames', nf, 'seam(frame N vs 0)', seam, 'last->first step',
+          int((frames[nf - 1] != frames[0]).sum()), 'max step', max(steps), 'median', sorted(steps)[len(steps) // 2])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
+    ap.add_argument('--loop', action='store_true')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.loop:
+        save_loop(a.out)
     for hh, night in (('12.00', False), ('21.00', True)):
         c = frame(night)
         to_img(c, night, 1).save(os.path.join(a.out, 'mont-blanc-h%s-native.png' % hh))
