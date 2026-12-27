@@ -197,16 +197,19 @@ def palm(img, P, x0, base, h, lean, seed):
         put(img, int(round(x)), base - k, tr[0])
         put(img, int(round(x)) + 1, base - k, tr[1])
     cx, cy = int(round(x0 + lean)) + 1, base - h
-    for i in range(8):
-        th = math.pi * (0.9 + 1.2 * i / 7 + (r.random() - 0.5) * 0.08)
-        ln = 7 + r.random() * 4
-        dr = 0.4 + r.random() * 0.4
+    for i in range(10):                                         # pm10: a fuller star crown of drooping fronds
+        th = math.pi * (0.85 + 1.3 * i / 9 + (r.random() - 0.5) * 0.08)
+        ln = 9 + r.random() * 5
+        dr = 0.7 + r.random() * 0.6
         for k in range(int(ln)):
             u = k / ln
             x = cx + math.cos(th) * k
             y = cy + math.sin(th) * k * 0.7 + u * u * ln * dr
             put(img, x, y, cr[0] if u < 0.5 else cr[1])
             put(img, x, y + 1, cr[2])
+    for dx in (-1, 0, 1):                                       # the crown's dark heart over the trunk top
+        put(img, cx + dx, cy, cr[2])
+        put(img, cx + dx, cy + 1, tr[1])
 
 
 class Scene:
