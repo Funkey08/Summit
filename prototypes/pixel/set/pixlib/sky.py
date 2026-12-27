@@ -4,11 +4,14 @@ import numpy as np
 from .canvas import W, H, BY, BAYER, rng, put
 
 
-def paint_sky(P, img, bottom, calm=70, ramp='sky', seam=4, gamma=0.9, wave=(2.2, 0.9)):
+def paint_sky(P, img, bottom, calm=70, ramp='sky', seam=4, gamma=0.9, wave=(2.2, 0.9), clamp=False):
     """Fill img[0:H] with the sky ramp in flat bands (ramp[0] at the top, last at `bottom`).
 
     Band edges undulate slowly. Above row `calm` (the title area) edges are hard: no dither at all.
     Below it, the seam between two bands gets a `seam`-row ordered dither (the only dither in a sky).
+    clamp=True (recommended for new scenes): a band whose bound lies just below `calm` can still put its
+    seam dither (bound -/+ seam/2 + wave) into rows < calm; with clamp those rows get the hard band edge,
+    so the title rows are dither-free whatever `bottom` is. Default False keeps existing stills identical.
     """
     rp = np.array(P.ramp(ramp))
     n = len(rp) - 1
@@ -20,7 +23,7 @@ def paint_sky(P, img, bottom, calm=70, ramp='sky', seam=4, gamma=0.9, wave=(2.2,
         k = sum((y + 0.5 >= b).astype(int) for b in bx)
         row = rp[np.minimum(n, k)]
         for bi, b in enumerate(bx):
-            if bounds[bi] < calm:
+            if bounds[bi] < calm or (clamp and y < calm):
                 continue
             f = (y + 0.5 - (b - seam / 2)) / seam
             inseam = np.abs(y + 0.5 - b) < seam / 2
