@@ -32,12 +32,14 @@ LAND = dict(
 )
 
 DAY = dict(
-    sun_az=330, sun_alt=45, tone_edges=[0.5, 0.82],     # southern summer: the sun from the north-west
+    # cycle 12: a clear-morning sun from the north (ref-1) rakes across the faces we see (sun behind us lit every
+    # face alike: flat white cloud-like masses), so the aretes read lit on their left sides as in the photo
+    sun_az=20, sun_alt=32, tone_edges=[0.5, 0.8],
     sky=[(226, 232, 236), (204, 220, 234), (176, 204, 230), (150, 186, 226), (124, 166, 218),
          (102, 146, 208), (84, 128, 198), (70, 112, 188)],
     sky_grad=[(230, 236, 236), (180, 208, 232), (112, 160, 216), (68, 110, 190)], sky_stops=[0, 0.12, 0.45, 1],
     haze=(170, 192, 220), haze_amt=[0.0, 0.2, 0.34, 0.42], snow_haze=0.12,
-    pal=dict(snow=[(176, 192, 224), (226, 234, 246), (252, 252, 248)],
+    pal=dict(snow=[(170, 186, 220), (224, 231, 244), (252, 252, 248)],
              rock=[(70, 78, 100), (100, 106, 126), (136, 140, 152)],
              forest=[(20, 44, 40), (28, 58, 50), (44, 74, 58)],
              grass=[(20, 44, 40), (28, 58, 50), (44, 74, 58)]),
@@ -73,11 +75,37 @@ DUSK = dict(
 )
 
 
+def mirror_spires(img, before, lab, ss, k, mix=0.3, water=(46, 54, 52), dark=0.9):
+    """Cycle 12: the kahikatea spires drawn after the lake mirror stand on the shore with a flat dark band under
+    them; mirror every spire pixel (where `img` differs from `before`) about its column's shore row, squeezed by
+    the lake's mirror factor k, and tint it like the water."""
+    a = np.asarray(img).astype(np.float32)
+    b = np.asarray(before).astype(np.float32)
+    H, W = lab.shape
+    wat = lab == T.WATER_L
+    has = wat.any(axis=0)
+    shore = np.where(has, np.argmax(wat, axis=0), H)
+    diff = np.abs(a - b).sum(axis=2) > 6
+    ys, xs = np.nonzero(diff)
+    ok = has[xs] & (ys < shore[xs])
+    ys, xs = ys[ok], xs[ok]
+    yd = np.round(shore[xs] + (shore[xs] - ys) / k).astype(int)
+    ok = (yd < H) & wat[np.clip(yd, 0, H - 1), xs]
+    out = a.copy()
+    col = (a[ys[ok], xs[ok]] * (1 - mix) + np.array(water, np.float32) * mix) * dark
+    out[yd[ok], xs[ok]] = col
+    from PIL import Image as _I
+    return _I.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8), "RGB")
+
+
 def extras(style):
     def f(img, sc, lab, ss):
         near = np.nan_to_num(sc.dist, nan=1e12) < 2500.0       # trees on the near shore only (metre scale)
+        before = img.copy()
         # cycle 12: kahikatea stand well above the canopy (notes: 50-60 m), sparser and more uneven than firs
         img = R.spires(img, lab, ss, seed=9, near=near, hr=(0.025, 0.06), gap=(0.008, 0.026), forest_col=True)
+        img = mirror_spires(img, before, lab, ss, 1.0, style.get("water_mix", 0.3), style["water"],
+                            style.get("water_dark", 0.92))
         return T.shore_bank(img, style["bank"], 0.965, seed=23, tuft_color=style["tuft"])
     return f
 
