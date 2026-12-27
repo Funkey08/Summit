@@ -250,7 +250,8 @@ def paint_village(P, img, night, lights, lit=None):
     lit = night if lit is None else lit
     r = rng(71)
     ab = P.ramp('abang')
-    # a dark tree/garden band first
+    if lit and not night:                                       # pm10: at dawn the shore trees take the slope's
+        ab = P.ramp('cone')[1:] + P.ramp('cone')[-1:]           # olive (a dark green bar doubled by the mirror)
     for x in range(86, 300):
         h_ = 2 + int(vnoise(72)(x * 0.3) * 2.5)
         for j in range(h_):
