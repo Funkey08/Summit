@@ -10,7 +10,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cloud_mass)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cloud_mass, moon_path)
 from everest import facets
 
 PEAK = load_peak("rainier")
@@ -246,13 +246,10 @@ def build(mode, W, H):
     # ---- the lake mirrors the forest and the mountain
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["tint"], c["tint_a"])
-    rp = random.Random(9)
     # (c7: the random pale day streaks were dropped: they read as stray white lines on the water)
     if mode == "night":
-        for i in range(16):
-            y = WATER + 12 + i * 10
-            w = 56 - i * 1.5 + rp.uniform(-10, 10)
-            s.rect(1300 - w / 2 + rp.uniform(-6, 6), y, w, 2.4, c["streak"], 'fill-opacity="0.7"')
+        # c10: one continuous broken moon path (the separate bars read as a ladder)
+        moon_path(s, 1300, WATER + 10, WATER + 170, 18, 60, c["streak"], 0.6, random.Random(99))
 
     # ---- near bank: a meadow strip with huckleberry turning red, lupine, and one small subalpine fir
     bk = [(-10, 948), (400, 962), (900, 972), (1300, 962), (1610, 948)]

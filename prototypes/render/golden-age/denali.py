@@ -10,7 +10,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cloud_mass)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cloud_mass, moon_path)
 from everest import facets
 
 PEAK = load_peak("denali")
@@ -311,12 +311,9 @@ def build(mode, W, H):
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["tint"], c["tint_a"])
     s.rect(0, WATER, W, 8, c["tundra2"], 'fill-opacity="0.55"')  # the bank's own dark reflection at the edge
-    rp = random.Random(9)
     if mode == "night":
-        for i in range(14):
-            y = WATER + 12 + i * 10
-            w = 56 - i * 1.6 + rp.uniform(-10, 10)
-            s.rect(1250 - w / 2 + rp.uniform(-6, 6), y, w, 2.4, c["streak"], 'fill-opacity="0.7"')
+        # c10: one continuous broken moon path (the separate bars read as a ladder)
+        moon_path(s, 1250, WATER + 10, WATER + 150, 18, 60, c["streak"], 0.6, random.Random(97))
         s.rect(466, WATER + 6, 8, 1.6, c["lamp"], 'fill-opacity="0.7"')
     # ---- near bank: a low tussocky sedge shore in the bottom-left corner with fireweed gone to seed
     bk = [(-10, 930), (180, 950), (360, 985), (470, H + 10)]

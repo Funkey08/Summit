@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cumulus)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cumulus, moon_path)
 
 PEAK = load_peak("matterhorn")
 DY = 40.0
@@ -220,13 +220,10 @@ def build(mode, W, H):
     # ---- the Riffelsee mirrors everything above
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
-    rr = random.Random(9)
     # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
     if mode == "night":
-        for i in range(12):
-            y = WATER + 8 + i * 10
-            w = 50 - i * 1.6 + rr.uniform(-10, 10)
-            s.rect(1270 - w / 2 + rr.uniform(-8, 8), y, w, 2.4, c["streak"], 'fill-opacity="0.7"')
+        # c10: one continuous broken moon path (the separate bars read as a ladder)
+        moon_path(s, 1270, WATER + 6, WATER + 126, 18, 56, c["streak"], 0.6, random.Random(95))
 
     # ---- near shore: turf, glacier-polished boulders and cotton grass, a diagonal rising to the left
     shore = [(-10, 880), (300, 900), (700, 930), (1100, 955), (1610, 975)]
