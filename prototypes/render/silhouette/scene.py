@@ -158,7 +158,8 @@ def scene_dem(pid, d0, tod, cfg):
             sh = mix(base, p["shade"], 0.18 + 0.22 * t)
             return base, sh, mix(p["snow"], base, 0.45 - 0.2 * t), mix(p["snow_sh"], sh, 0.5), 0.3
         t = (i - pk) / max(1, n - 1 - pk)                      # 0 just in front of the peak .. 1 nearest
-        base = mix(mix(p["skirt"], p["near"], 0.5), p["bank"], t)
+        base = mix(mix(p["skirt"], p["near"], 0.5), p["bank"], t * cfg.get("near_depth", 1.0))
+        base = mix(base, haze, cfg.get("near_haze", 0.0) * (1 - t) ** 1.5)   # aerial steps between near bands
         sh = mix(base, p["detail"], 0.35)
         return base, sh, mix(p["snow"], base, 0.3), mix(p["snow_sh"], sh, 0.4), 0.22 * (1 - t)
 

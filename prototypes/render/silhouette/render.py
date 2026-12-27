@@ -47,27 +47,49 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
 
     def fg(cv, p, tod):
         if canopy:
+            # Moshi's town grown into the land: three rows of shade-tree crowns on rolling ground lines,
+            # far rows lighter/hazier, and small flat facades whose walls sit on a row and whose feet are
+            # hidden by the crowns of the row in front (no roof floats on a flat band).
             cy0, nroof = canopy
             cr = np.random.default_rng(seed + 90)
-            crowns, x = [], -60.0
-            while x < S.FW + 60:
-                r = cr.uniform(9, 20)
-                crowns.append((x, cy0 + cr.uniform(-3, 6), r * 1.3, r))
-                x += r * cr.uniform(1.3, 2.1)
-            band = np.array([[-80, cy0 + 4], [S.FW + 80, cy0 + 4], [S.FW + 80, S.FH + 60], [-80, S.FH + 60]])
-            cm = np.maximum(cv.ellipses(crowns), cv.mask([band]))
-            cv.fill(cm, mix(p["near"], p["bank"], 0.55))
-            roofs = []
-            for k in range(nroof):
-                rx = cr.uniform(80, S.FW - 80)
-                ry = cy0 + cr.uniform(12, 70)
-                w = cr.uniform(9, 16)
-                roofs.append(np.array([[rx - w, ry], [rx + w, ry], [rx + w * 0.8, ry - 5.0], [rx - w * 0.8, ry - 5.0]]))
-            rc = {"noon": "#9a5a43", "night": "#2a2c3e", "dusk": "#7a4a55"}[tod]
-            cv.fill(cv.mask(roofs), C(rc))
-            if tod != "noon":
-                win = [(r[0][0] + 4, r[0][1] + 3, 0.9, 0.8) for r in roofs[::2]]
-                cv.fill(cv.ellipses(win), p.get("window", C("#ffc46b")))
+            rows = [(cy0 - 4.0, 0.55, mix(p["near"], p["bank"], 0.05), 0.6),
+                    (cy0 + 34.0, 0.8, mix(p["near"], p["bank"], 0.3), 0.8),
+                    (cy0 + 78.0, 1.0, mix(p["near"], p["bank"], 0.55), 1.0)]
+            wall = {"noon": "#e8dcc4", "night": "#3d4466", "dusk": "#b49a9c"}[tod]
+            roofc = {"noon": "#9a5a43", "night": "#1f2133", "dusk": "#6e4452"}[tod]
+            per_row = [int(nroof * 0.45), int(nroof * 0.35), nroof - int(nroof * 0.45) - int(nroof * 0.35)]
+            for k, (ry0, sc, col, amp_k) in enumerate(rows):
+                xs_ = np.linspace(-80, S.FW + 80, 300)
+                ph = cr.uniform(0, 6.28)
+                gl = ry0 + 7 * amp_k * np.sin(xs_ / 210.0 + ph) + 3 * amp_k * np.sin(xs_ / 63.0 + 2 * ph)
+                crowns, x = [], -70.0
+                while x < S.FW + 70:
+                    r = cr.uniform(6, 15) * sc
+                    if cr.random() < 0.12:
+                        x += r * cr.uniform(2.0, 4.0)        # clearings: the crown line is not a comb
+                        continue
+                    g = np.interp(x, xs_, gl)
+                    crowns.append((x, g - r * cr.uniform(0.35, 0.7), r * cr.uniform(1.1, 1.5), r))
+                    x += r * cr.uniform(1.1, 1.9)
+                ground = np.concatenate([np.stack([xs_, gl], 1), [[S.FW + 80, S.FH + 60], [-80, S.FH + 60]]])
+                cv.fill(np.maximum(cv.ellipses(crowns), cv.mask([ground])), col)
+                # houses that stand in this row's clearing; the next row's crowns cover their feet
+                walls, roofs, wins = [], [], []
+                for j in range(per_row[k]):
+                    hx = cr.uniform(60, S.FW - 60)
+                    g = float(np.interp(hx, xs_, gl)) + 1.5 * sc
+                    w = cr.uniform(6, 11) * sc
+                    h = cr.uniform(5, 8) * sc
+                    walls.append(np.array([[hx - w, g], [hx + w, g], [hx + w, g - h], [hx - w, g - h]]))
+                    roofs.append(np.array([[hx - w - 1.2 * sc, g - h], [hx + w + 1.2 * sc, g - h],
+                                           [hx + w * 0.7, g - h - 3.2 * sc], [hx - w * 0.7, g - h - 3.2 * sc]]))
+                    if cr.random() < 0.75:
+                        wins.append((hx + cr.uniform(-0.45, 0.45) * w, g - h * 0.42, 1.5 * sc, 1.4 * sc))
+                if walls:
+                    cv.fill(cv.mask(walls), C(wall))
+                    cv.fill(cv.mask(roofs), C(roofc))
+                    if tod != "noon" and wins:
+                        cv.fill(cv.ellipses(wins), p.get("window", C("#ffc46b")))
         xs = np.linspace(-60, S.FW + 60, 400)
         yb = y0 + amp * np.sin(xs / 140.0 + 0.7) + 0.4 * amp * np.sin(xs / 47.0)
         rng = np.random.default_rng(seed + 50)
@@ -125,14 +147,15 @@ PEAKS = {
     ),
     "kilimanjaro": dict(
         dem_bands=True, sun={"noon": (80.0, 35.0), "night": (80.0, 35.0), "dusk": (80.0, 35.0)},
-        shade_thr={"noon": 0.3, "night": 0.3, "dusk": 0.3}, blur=(6, 4), min_cells=(200, 30),
-        seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(512.0, 54.0), zoom=1.22, y_shift=105.0,
+        shade_thr={"noon": 0.3, "night": 0.3, "dusk": 0.3}, blur=(6, 4), min_cells=(3000, 30),
+        seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(512.0, 120.0), zoom=1.22, y_shift=105.0,
+        near_haze=0.5, near_depth=0.35,
         moon=(1290.0, 150.0, 15.0),
         birds=[(1240, 230, 6), (1262, 241, 4.5), (1218, 248, 4.5)],
-        foreground=acacia_bank(806.0, 4.0, 220, [(330.0, 105.0), (1380.0, 88.0), (1480.0, 66.0)], seed=6,
+        foreground=acacia_bank(806.0, 4.0, 220, [(400.0, 105.0), (1380.0, 88.0), (1480.0, 66.0)], seed=6,
                                canopy=(668.0, 26)),
         wall_tod="dusk", app_frac=0.66, wall_frac=0.6,
-        pal={"noon": {"lit": "#6f7ea6", "shade": "#56648f", "near": "#55766a", "bank": "#22332f",
+        pal={"noon": {"lit": "#6f7ea6", "shade": "#56648f", "near": "#5d7456", "bank": "#26332a",
                       "detail": "#172122", "snow": "#f2efe6", "cloud": "#e6eef4", "cloud_sh": "#bccbdc"},
              "dusk": {"near": "#2f2c4f"}},
     ),
