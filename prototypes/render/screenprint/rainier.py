@@ -146,17 +146,18 @@ def scene(pr, tod, d, mirror=False):
         pr.line("K", [(dx + 9 * s, b - 18 * s), (dx + 11 * s, b - 24 * s)], 0.8, 0.85)
 
 
-def main():
+def main(peak="rainier", scene_fn=None, bank_fn=None, WY=716.0, BY=842.0, tint_day=(0.62, 0.74, 0.86)):
     out, W, H, tod = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
     import numpy as np
     from PIL import Image
-    d = sp.load("rainier")
+    scene_fn = scene_fn or scene
+    bank_fn = bank_fn or bank
+    d = sp.load(peak)
     ink = dict(INKS["night" if tod == "night" else "noon"])
     paper = ink.pop("paper")
     ink["W"] = "#FFFFFF"  # a water-mask plate: white ink changes nothing, its coverage marks the lake
     pr = sp.Print(W, H, ink, paper, ss=3 if W <= 1600 else 2, focus_x=d["summit"]["x"])
-    scene(pr, tod, d)
-    WY, BY = 716.0, 842.0
+    scene_fn(pr, tod, d)
     pr.rect("W", -10, WY, 1610, BY + 30, 1.0)
     # everything drawn from here on (the near bank) also clears the water mask
     poly0, ell0, line0 = pr.poly, pr.ellipse, pr.line
@@ -173,7 +174,7 @@ def main():
         line0(ink_, pts, w, val)
         line0("W", pts, w, 0.0)
     pr.poly, pr.ellipse, pr.line = poly, ellipse, line
-    bank(pr, tod)
+    bank_fn(pr, tod)
     mask = np.asarray(pr.plates["W"].resize((W, H), Image.LANCZOS), dtype=np.float32)[..., None] / 255.0
     img = pr.render()
     a = np.asarray(img).astype(np.float32)
@@ -183,7 +184,7 @@ def main():
     src = (wy - 1 - (np.arange(rows) / 0.42)).astype(int)
     src = np.clip(src, 0, wy - 1)
     refl = a[src, :, :].copy()
-    tint = np.array([0.62, 0.74, 0.86], dtype=np.float32) if tod != "night" else np.array([0.55, 0.6, 0.85], dtype=np.float32)
+    tint = np.array(tint_day, dtype=np.float32) if tod != "night" else np.array([0.55, 0.6, 0.85], dtype=np.float32)
     refl = refl * tint
     rr = random.Random(2)
     th = max(1, int(round(s * 1.4)))
