@@ -143,6 +143,7 @@ class Scene:
         self.back = np.zeros((H, W), dtype=np.int16)
         self.paint_sky()
         self.paint_massif()
+        self.calm_sky_edges()
         self.paint_city()
         self.front = np.full((H, W), -1, dtype=np.int16)
         self.paint_front()
@@ -166,6 +167,25 @@ class Scene:
         ys = [a for a, b in self.RIBS]
         off = float(np.interp(dy, ys, [b for a, b in self.RIBS]))
         return DEV_X - dy * 0.62 - off
+
+    # c5 (auditor c4): keep the sky's ordered dither off the silhouettes: sky pixels within 5 px of the land take
+    # their row's main sky colour (the dither seams still cross the open sky)
+    def calm_sky_edges(self):
+        img = self.back
+        sky = np.isin(img, list(set(self.P.ramp('sky'))))
+        land = ~sky
+        near = np.zeros_like(land)
+        for d in range(-5, 6):
+            for e in range(-3, 4):
+                near |= np.roll(np.roll(land, d, axis=1), e, axis=0)
+        for y in range(HZ):
+            row = img[y][sky[y]]
+            if row.size == 0:
+                continue
+            vals, cnt = np.unique(row, return_counts=True)
+            main = vals[np.argmax(cnt)]
+            m = sky[y] & near[y]
+            img[y][m] = main
 
     # ---- the massif
     def paint_massif(self):
@@ -575,7 +595,8 @@ class Scene:
             # south-easter feeds it from the east (left), so it thins to a low wisp at the western end
             a = n1(x * 0.21)
             thin = min(1.0, max(0.0, (x - xr) / max(1, PL1 - xr)))
-            top = ty - 2 - int(round(2.2 * a * (1 - 0.7 * thin)))
+            # c5 (auditor c4): a thin flat layer, so the table's dead-flat line still reads through it
+            top = ty - 2
             e = min(x - x0, x1 - x)
             if e < 7:
                 top += int(round((7 - e) ** 2 / 12))          # rounded ends, not a cut slab
