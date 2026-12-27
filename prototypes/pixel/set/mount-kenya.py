@@ -739,6 +739,21 @@ def silver_bush(img, P, x, yb, w_m):
     nb = vnoise(int(rr.random() * 9999))
     x0 = x - wp // 2
     for i in range(wp):
+        u = (i + 0.5) / wp
+        # cycle 6 (lead: 'pale stepped blocks'): a rounded twiggy dome, each column its own height from a
+        # smooth noise (no 2-px steps), lit upper-left, shaded right third and foot, dark twig gaps inside
+        h = hp * math.sin(math.pi * u) ** (0.3 if wp < 12 else 0.6) * (0.72 + 0.45 * nb(i * 0.8 + 3))
+        h = max(1, int(round(h)))
+        for j in range(h):
+            if j == h - 1:
+                c = sv[0] if u < 0.6 else sv[1]             # sunlit shoot tips on the lit side
+            elif j == 0 or u > 0.7:
+                c = sv[2]                                  # shade at the foot and on the right
+            else:
+                c = sv[1] if (nb(i * 1.3 + j * 0.9 + 50) > 0.34) else sv[2]
+            put(img, x0 + i, yb - j, c)
+    return
+    for i in range(wp):
         q = i // 2 if wp > 5 else i
         u = (i + 0.5) / wp
         h = hp * math.sin(math.pi * u) ** 0.3 * (0.5 + 0.9 * nb(q * 1.4 + 3))
