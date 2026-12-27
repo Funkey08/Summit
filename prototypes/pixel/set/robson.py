@@ -1,0 +1,404 @@
+"""Mount Robson (3954 m) from the lawn of the Mount Robson Visitor Centre (Highway 16, 823 m), early September.
+
+The huge layered south face fills the gap between the dark forested valley walls: grey-blue Cambrian limestone
+in gently tilted beds, snow lying on every ledge so the upper face reads as white-on-grey stripes, the summit snow
+dome with a lens cap cloud on it (ref-3), the long level shoulder to the right (ref-1, ref-4) and a thin waterfall
+streak down the middle of the face (ref-3).  In front: the valley's interior spruce / subalpine-fir forest with
+white-trunked trembling aspens at its edge, a few just turning gold (ref-3, September), the tawny Robson meadow,
+the gabled timber visitor centre on the left (ref-2) and the lawn's post-and-rail fence close in front.
+Night: stars, the face lit by starlight/moonlight above the dark valley, the visitor centre's windows lit.
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/robson.py --out <dir>
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, Palette, paint_sky, star_field, draw_stars,
+                    cloud_sprite, blit, Mountain, tree, house, save_still, check_png, check_frame, mark,
+                    export_scene)
+from pixlib.forest import conifer_edge
+
+PEAK = 'robson'
+FRAME_MS, NF = 90, 1
+FACE_BASE = 128                     # row where the face disappears behind the valley forest
+FOREST_BASE = 161                   # foot of the valley forest (about 500 m away)
+
+PAL = {
+    'noon': dict(
+        sky=['#3f74b8', '#4d84c4', '#5e94cd', '#74a5d6', '#8db6de', '#a9c6e2'],
+        cloud=['#ffffff', '#e3e9f0', '#c2ccd8', '#9ea9b9'],
+        snow=['#f7f9fc', '#dde4ee', '#b8c3d3', '#93a0b4'],
+        rock=['#9da3b1', '#808797', '#686e7f', '#535868', '#3f4352'],
+        wall=['#5d7470', '#4b605f', '#3c4f50', '#2f4042'],          # hazy far forest on the valley walls
+        wrock=['#8a909a', '#6e7480'],                                  # bare rock high on the walls
+        forest=['#4a6448', '#36503a', '#27402f', '#1b3024'],           # near spruce / subalpine fir
+        aspen=['#9db35a', '#7e9744', '#5f7835'],
+        gold=['#e0b84a', '#c0922f'],
+        trunk=['#e4e2d8', '#a9a69a'],
+        meadow=['#c4ae68', '#a99553', '#8c7d45', '#6c6337', '#504a2b'],
+        roof=['#5b4a42', '#3f332e'], wall_b=['#b48a5c', '#8a6543', '#5f4632'],
+        rail=['#9c8466', '#6e5a45', '#4a3c30'],
+        win='#3d3a3a', star='#ffffff', star2='#dfe7f2',
+    ),
+    'night': dict(
+        sky=['#04070f', '#080e1e', '#0c152c', '#111d3a', '#172648', '#1e3055'],
+        cloud=['#7a87ac', '#5f6b90', '#485374', '#363f5b'],
+        snow=['#c4d0ea', '#9eabcd', '#7884a9', '#5b6688'],
+        rock=['#4c5474', '#3f4664', '#333954', '#292e45', '#202437'],
+        wall=['#1f2a33', '#1a232c', '#151d25', '#11181f'],
+        wrock=['#3a4258', '#2e354a'],
+        forest=['#141d1c', '#101817', '#0c1312', '#090e0e'],
+        aspen=['#29332a', '#202a22', '#19211b'],
+        gold=['#3a3a2c', '#2e2e24'],
+        trunk=['#5a5e66', '#3e424a'],
+        meadow=['#3a3d36', '#30332d', '#272a25', '#1f221e', '#181a17'],
+        roof=['#2a2c36', '#1e2029'], wall_b=['#3a3330', '#2c2725', '#211d1c'],
+        rail=['#3a352f', '#2c2824', '#201d1a'],
+        win='#ffcf6e', star='#fff8e6', star2='#8e9ac0',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+
+def hero_ridge(M):
+    """The app's hero layer (true silhouette from the viewpoint), lightly roughened, crisp whole pixels."""
+    n1, n2 = vnoise(7), vnoise(8)
+    r = M.hero.copy()
+    out = np.zeros(W)
+    for x in range(W):
+        d = abs(x - M.sx)
+        rough = 0.0 if d < 4 else (n1(x / 5.0) - 0.5) * 1.6 + (n2(x / 1.8) - 0.5) * 0.7
+        out[x] = round(r[x] + rough)
+    return out
+
+
+def paint_face(P, img, mask, M, ridge, night):
+    """The layered south face: tilted beds, snow on the ledges, ribs and gullies from the summit."""
+    sn, rk = P.ramp('snow'), P.ramp('rock')
+    sx, sy = M.sx, M.sy
+    gul, gul2 = vnoise(11), vnoise(12)
+    led, gap = vnoise2(13), vnoise2(14)
+    wob = vnoise(15)
+    for x in range(W):
+        top = int(ridge[x])
+        for y in range(max(0, top), FACE_BASE + 6):
+            mask[y, x] = 1
+            t = (y - sy) / float(FACE_BASE - sy)              # 0 at the summit, 1 at the face foot
+            depth = y - top                                    # rows below the local skyline
+            th = math.atan2(x + 0.5 - sx, y + 0.5 - (sy - 20))
+            g = gul(th * 34 + 3) * 0.65 + gul2(th * 80) * 0.35    # >0.5 rib, <0.5 gully
+            # bedding: gently tilted beds (down to the left), a slow wobble, beds thicken downwards
+            b = y + 0.05 * (x - sx) + (wob(x / 9.0) - 0.5) * 2.2
+            period = 4.2 + t * 3.0
+            ph = (b / period) % 1.0
+            on_ledge = ph < (0.5 if t < 0.3 else 0.36)        # the ledge rows of each bed
+            ledge_snow = led(x / 7.0, b / 5.0) > (0.28 + t * 0.55)   # fewer snowy ledges low down
+            broken = gap(x / 4.0 + 30, b / 3.0) < 0.25 + t * 0.2
+            lit = g > 0.5
+            if t < 0.12 or depth < 2 and t < 0.32:
+                c = sn[0] if lit else sn[1]                    # the summit dome / ice cap
+                if t > 0.06 and not on_ledge and g < 0.36:
+                    c = sn[2]
+            elif t < 0.38:
+                # upper face: white with grey cliff bands showing through
+                if on_ledge or (ledge_snow and not broken):
+                    c = sn[0] if lit else sn[1]
+                else:
+                    c = rk[1] if lit else rk[2]
+                if g < 0.3 and not on_ledge:
+                    c = rk[3]                                  # deep gully shadow
+            elif t < 0.75:
+                # mid face: grey rock walls, snow only on the ledges
+                if on_ledge and ledge_snow and not broken:
+                    c = sn[1] if lit else sn[2]
+                else:
+                    c = rk[1] if lit else rk[2]
+                    if g < 0.32:
+                        c = rk[3]
+            else:
+                # lower face: dark rock in haze, sparse old snow
+                if on_ledge and ledge_snow and not broken and g > 0.55:
+                    c = sn[2]
+                else:
+                    c = rk[2] if lit else rk[3]
+            img[y, x] = c
+    # the summit's hanging ice cliff under the dome's right flank (ref-3, ref-4): a short blue-grey step
+    for x in range(int(sx) + 6, int(sx) + 22):
+        y0 = int(ridge[x]) + 5 + (x - int(sx) - 6) // 6
+        for y in (y0, y0 + 1):
+            if mask[y, x]:
+                img[y, x] = sn[3]
+    # the waterfall streak in the central gully (ref-3): 2 px wide, broken
+    wx = int(sx) + 4
+    for y in range(int(sy) + 34, FACE_BASE + 4):
+        if (y // 3) % 4 == 3:
+            continue
+        xx = wx + int((y - sy) * 0.04)
+        for d in (0, 1):
+            img[y, xx + d] = sn[1] if d == 0 else sn[2]
+
+
+def paint_walls(P, img, M, night):
+    """The valley walls (near ridge layer): hazy dark forest, bare grey rock and snow gullies high up."""
+    wl, wr = P.ramp('wall'), P.ramp('wrock')
+    sn = P.ramp('snow')
+    ridge = np.round(M.ridges[3]).astype(int)
+    n = vnoise2(21)
+    side = np.where(np.arange(W) < 190, 0, 1)
+    for x in range(W):
+        top = ridge[x]
+        for y in range(max(0, top), FOREST_BASE):
+            d = y - top
+            v = n(x / 4.0, y / 3.0)
+            # bare rock above the treeline where the wall is high (left wall, upper right)
+            if top < 96 and y < 92 and d < 22:
+                c = wr[0] if (side[x] == 0 and v > 0.45) or (side[x] == 1 and v > 0.6) else wr[1]
+                if v > 0.78 and d > 3:
+                    c = sn[2]                                 # snow lingering in the gullies
+            else:
+                lit = (side[x] == 1) == (v > 0.5)
+                c = wl[0] if (v > 0.66) else wl[1] if v > 0.42 else wl[2]
+                if d > 40:
+                    c = wl[2] if v > 0.5 else wl[3]
+            img[y, x] = c
+    # a few conifer spires along the forested wall skyline (never on the rock tops)
+    msk = np.zeros((H, W), dtype=bool)
+    for x in range(W):
+        if ridge[x] >= 92:
+            msk[: ridge[x] + 2, x] = True
+    conifer_edge(img, 0, W, ridge + 1, wl[2], seed=23, height=(2, 4), width=3, group=(2, 5), gap=(3, 9),
+                 spacing=(2, 3), mask=msk, fill=1)
+    return ridge
+
+
+def paint_forest(P, img, night):
+    """Valley-floor forest: tall dark spruce and subalpine fir, white-trunked aspens at the front edge."""
+    fo = P.ramp('forest')
+    base = np.full(W, 146, dtype=np.int64)
+    nb = vnoise(31)
+    for x in range(W):
+        base[x] = 146 + int((nb(x / 14.0) - 0.5) * 8)
+    for x in range(W):
+        for y in range(base[x], FOREST_BASE + 1):
+            img[y, x] = fo[2] if (y + x // 3) % 7 else fo[3]
+    # tall spires of spruce and subalpine fir, grouped, each its own height
+    tops = conifer_edge(img, 0, W, base, fo[2], seed=33, height=(9, 24), width=5, group=(3, 8), gap=(1, 5),
+                        spacing=(3, 5), lit=fo[1], lit_side=-1, envelope=0.55, fill=3)
+    # a lower second row in front, a step lighter, so the stand has depth
+    base2 = base + 6
+    conifer_edge(img, 0, W, base2, fo[1], seed=35, height=(5, 12), width=5, group=(2, 5), gap=(4, 12),
+                 spacing=(3, 4), lit=fo[0], lit_side=-1, envelope=0.6, fill=2)
+    for x in range(W):
+        for y in range(base2[x] + 1, FOREST_BASE + 1):
+            if img[y, x] == fo[2] or y > base2[x] + 3:
+                img[y, x] = fo[2] if (x // 2 + y // 2) % 5 else fo[3]
+    return tops
+
+
+def paint_aspens(P, img, r, night):
+    """Trembling aspens at the forest's front edge (ref-3): pale trunks, round light crowns, a few gold."""
+    asp, gold, tr = P.ramp('aspen'), P.ramp('gold'), P.ramp('trunk')
+    groups = ((14, 3), (64, 2), (118, 4), (176, 2), (212, 3), (262, 4), (300, 2))
+    for gx, n in groups:
+        for k in range(n):
+            x = gx + k * (4 + int(r.random() * 4)) + int(r.random() * 3)
+            yb = FOREST_BASE + int(r.random() * 2)
+            h = 13 + int(r.random() * 9)
+            turned = r.random() < 0.28
+            ramp = [gold[0], gold[1], asp[2]] if turned else asp
+            # trunk: 2 px, pale, bare up to the crown
+            ch = int(h * 0.55)
+            for y in range(yb - h + ch // 2, yb + 1):
+                put(img, x, y, tr[0])
+                put(img, x + 1, y, tr[1])
+            cx, cy = x + 0.5, yb - h + ch / 2.0
+            rx, ry = 2.6 + r.random() * 1.6, ch / 2.0
+            nz = vnoise(int(r.random() * 9999))
+            for yy in range(int(cy - ry) - 1, int(cy + ry) + 2):
+                for xx in range(int(cx - rx) - 2, int(cx + rx) + 3):
+                    u, v = (xx + 0.5 - cx) / rx, (yy + 0.5 - cy) / ry
+                    rr_ = 1.0 + (nz(math.atan2(v, u) * 2 + 5) - 0.5) * 0.5
+                    if u * u + v * v <= rr_:
+                        c = ramp[0] if (u * 0.7 + v * 0.7) < -0.25 else ramp[1] if v < 0.45 else ramp[2]
+                        put(img, xx, yy, c)
+            # trunk shows through the crown's lower gap
+            put(img, x, yb - h + ch, tr[0])
+
+
+def paint_meadow(P, img, night):
+    mw = P.ramp('meadow')
+    n = vnoise2(41)
+    for y in range(FOREST_BASE + 1, H):
+        d = (y - FOREST_BASE) / float(H - FOREST_BASE)
+        for x in range(W):
+            v = n(x / (10.0 + d * 10), (y // 2 * 2) / (2.4 + d * 8)) + d * 0.9
+            img[y, x] = mw[0] if v < 0.48 else mw[1] if v < 0.95 else mw[2] if v < 1.4 else mw[3]
+    # the meadow's near edge: grass clumps a step darker, standing up (no flat stripe)
+    rg = rng(43)
+    for k in range(70):
+        y = int(FOREST_BASE + 8 + rg.random() ** 0.6 * (H - FOREST_BASE - 8))
+        x = int(rg.random() * W)
+        d = (y - FOREST_BASE) / float(H - FOREST_BASE)
+        w = 2 + int(d * 6 + rg.random() * 3)
+        h = 2 + int(d * 4 * rg.random())
+        for i in range(w):
+            hh = max(1, int(round(h * math.sin(math.pi * (i + 0.5) / w) ** 0.5)))
+            for j in range(hh + 1):
+                put(img, x + i, y - j, mw[3] if j == 0 else (mw[1] if i < w / 2 else mw[2]))
+
+
+def paint_centre(P, img, night, lights):
+    """The visitor centre (ref-2): a long low gabled timber building on the meadow's far edge, left."""
+    rf, wb = P.ramp('roof'), P.ramp('wall_b')
+    x0, x1, base = 22, 52, FOREST_BASE + 3
+    wall_h, roof_h = 4, 5
+    for x in range(x0, x1):
+        for y in range(base - wall_h + 1, base + 1):
+            c = wb[0] if x < x1 - 5 else wb[1]
+            if y == base:
+                c = wb[2]
+            img[y, x] = c
+    # windows: a row of 2x2 panes
+    for wx in range(x0 + 3, x1 - 6, 5):
+        for dy in (0, 1):
+            for dx in (0, 1):
+                img[base - 2 + dy, wx + dx] = P('win')
+        if night:
+            lights.append((wx, base - 2))
+    # the steep gable roof (ridge parallel to the facade), a 1 px eave each side, gable end on the right
+    for j in range(roof_h):
+        y = base - wall_h - j
+        xa, xb = x0 - 1 + j, x1 - (roof_h - j) - 1
+        for x in range(xa, xb + 1):
+            img[y, x] = rf[0] if j > 1 else rf[1]
+    for j in range(roof_h):                                  # gable end: a timber triangle
+        y = base - wall_h - j
+        for x in range(x1 - roof_h + j - 1, x1 - j + 1 + roof_h - j - roof_h):
+            pass
+    for j in range(roof_h + 1):
+        y = base - wall_h - j + 1
+        for x in range(x1 - 5 + j // 2, x1 - j // 2):
+            if j > 0:
+                img[y, x] = wb[1]
+    for j in range(roof_h):
+        y = base - wall_h - j
+        img[y, x1 - 6 + j // 2] = rf[1]
+
+
+def paint_fence(P, img):
+    """The lawn's post-and-rail fence close in front (ref-2), running in from the right; 1.2 m at ~20 m."""
+    rl = P.ramp('rail')
+    posts = [(150, 196, 10), (196, 198, 13), (250, 201, 16), (312, 204, 19)]
+    for (xa, ya, ha), (xb, yb, hb) in zip(posts, posts[1:]):
+        for frac in (0.35, 0.78):
+            for x in range(xa, xb + 1):
+                f = (x - xa) / float(xb - xa)
+                ytop = (ya - ha * frac) * (1 - f) + (yb - hb * frac) * f
+                th = 2 if x < 230 else 3
+                for k in range(th):
+                    put(img, x, int(round(ytop)) + k, rl[0] if k == 0 else rl[1])
+    for x, yb, h in posts:
+        w = 3 if h < 15 else 4
+        for y in range(yb - h, yb + 1):
+            for i in range(w):
+                put(img, x - w // 2 + i, y, rl[0] if i == 0 else (rl[2] if i == w - 1 else rl[1]))
+        for i in range(w):
+            put(img, x - w // 2 + i, yb - h - 1, rl[1])
+
+
+def cap_cloud(P, img, M, r):
+    """The lens cap cloud resting just above the summit dome (ref-3): smooth lit top, shaded curved base."""
+    cl = P.ramp('cloud')
+    cx, cy = M.sx + 3, M.sy - 6
+    rx, ry = 26.0, 5.2
+    for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
+        for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+            u, v = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            if v < 0:
+                inside = u * u + v * v <= 1.0
+            else:
+                inside = abs(u) <= 1.0 and v <= 0.55 * (1 - u * u) ** 0.7
+            if inside:
+                c = cl[0] if v < -0.35 else cl[1] if v < 0.15 else cl[2]
+                if v > 0.3:
+                    c = cl[3]
+                put(img, x, y, c)
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'rock', 'wall'}, {'forest', 'wall'}])
+        self.M = M = Mountain(PEAK)
+        self.sky = layer()
+        paint_sky(P, self.sky, FACE_BASE, calm=70, clamp=True)
+        self.skyset = set(P.ramp('sky'))
+        r = rng(19)
+        self.clouds = []
+        if True:
+            for (x, y, w, h) in ((236, 24, 38, 10), (290, 44, 30, 8), (6, 104, 30, 7)):
+                self.clouds.append(dict(x=x, y=y, spr=cloud_sprite(P, r, w, h)))
+        self.land = layer()
+        self.mask = np.zeros((H, W), dtype=np.uint8)
+        self.ridge = hero_ridge(M)
+        paint_face(P, self.land, self.mask, M, self.ridge, night)
+        self.cap = layer()
+        cap_cloud(P, self.cap, M, r)
+        self.walls = layer()
+        self.wall_ridge = paint_walls(P, self.walls, M, night)
+        self.near = layer()
+        self.lights = []
+        paint_forest(P, self.near, night)
+        paint_meadow(P, self.near, night)
+        paint_aspens(P, self.near, rng(51), night)
+        paint_centre(P, self.near, night, self.lights)
+        self.fg = layer()
+        paint_fence(P, self.fg)
+        self.stars = star_field(5, 140, 120)
+
+    def frame(self, fi):
+        P, night, M = self.P, self.night, self.M
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            below = np.minimum(np.minimum(self.ridge, self.wall_ridge), H - 1).astype(int)
+            draw_stars(P, img, self.stars, fi, max(1, NF), below=below, sky=self.skyset)
+        mark('stars', img)
+        for c in self.clouds:
+            blit(img, c['spr'], c['x'], c['y'])
+        mark('clouds-back', img)
+        stamp(img, self.land)
+        stamp(img, self.cap)
+        mark('hero', img)
+        stamp(img, self.walls)
+        mark('walls', img)
+        stamp(img, self.near)
+        mark('near', img)
+        stamp(img, self.fg)
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--export', default=None)
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
