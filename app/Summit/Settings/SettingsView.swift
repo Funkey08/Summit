@@ -278,7 +278,7 @@ struct CreditsList: View {
             ("Trails, huts and camps", trails),
             ("World map", ["Natural Earth 1:110m land (public domain)"]),
             ("Type", ["Caveat © 2014 The Caveat Project Authors, SIL Open Font License 1.1 (logbook handwriting)",
-                      "Bebas Neue © 2010 Dharma Type; Kalam © 2014 Indian Type Foundry; Alfa Slab One © 2016 The Alfa Slab One Project Authors; Patrick Hand © 2010-2012 Patrick Wagesreiter; Playfair Display SC © 2017 The Playfair Display Project Authors; Itim © 2015 Cadson Demak, © 2014 Pablo Impallari. All SIL Open Font License 1.1 (type pairings)"]),
+                      "Bebas Neue © 2010 Dharma Type; Kalam © 2014 Indian Type Foundry; Alfa Slab One © 2016 The Alfa Slab One Project Authors; Patrick Hand © 2010-2012 Patrick Wagesreiter; Playfair Display SC © 2017 The Playfair Display Project Authors; Itim © 2015 Cadson Demak, © 2014 Pablo Impallari; Mali © 2018 The Mali Project Authors. All SIL Open Font License 1.1 (type pairings)"]),
         ].filter { !$0.1.isEmpty }
     }
 }

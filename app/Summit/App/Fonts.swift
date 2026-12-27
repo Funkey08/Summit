@@ -29,7 +29,7 @@ enum Fonts {
 /// logbook. `classic` is the original Avenir Next Condensed + Caveat. Chosen in Settings;
 /// `SUMMIT_FONT_PAIRING=<id>` overrides it (snapshots render every pairing).
 enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
-    case classic, fieldbook, riviera, alpine
+    case classic, fieldbook, riviera, alpine, trailhead
 
     var id: String { rawValue }
 
@@ -46,6 +46,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .fieldbook: "Field book"
         case .riviera: "Riviera"
         case .alpine: "Alpine club"
+        case .trailhead: "Trailhead"
         }
     }
 
@@ -56,6 +57,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .fieldbook: "Bebas Neue with Kalam"
         case .riviera: "Alfa Slab One with Patrick Hand"
         case .alpine: "Playfair Display SC with Itim"
+        case .trailhead: "Bebas Neue with Mali"
         }
     }
 
@@ -63,7 +65,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
     var titleFace: String? {
         switch self {
         case .classic: nil
-        case .fieldbook: "BebasNeue-Regular"
+        case .fieldbook, .trailhead: "BebasNeue-Regular"
         case .riviera: "AlfaSlabOne-Regular"
         case .alpine: "PlayfairDisplaySC-Bold"
         }
@@ -73,7 +75,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
     var titleScale: CGFloat {
         switch self {
         case .classic: 1
-        case .fieldbook: 1.08
+        case .fieldbook, .trailhead: 1.08
         case .riviera: 0.78
         case .alpine: 0.86
         }
@@ -82,7 +84,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Letter spacing for titles, as a share of the size.
     var titleTracking: CGFloat {
         switch self {
-        case .fieldbook: 0.03
+        case .fieldbook, .trailhead: 0.03
         case .alpine: 0.02
         default: 0
         }
@@ -97,13 +99,16 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .fieldbook: "Kalam-Regular"
         case .riviera: "PatrickHand-Regular"
         case .alpine: "Itim-Regular"
+        // Trailhead: Mali, an upright print hand with native distinct 1 (flagged), 7 (crossed),
+        // l and I (serifed), and a real SemiBold for names.
+        case .trailhead: bold ? "Mali-SemiBold" : "Mali-Regular"
         }
     }
 
     /// Face for the digits inside handwritten lines (nil = the hand's own). Kalam Regular's 1 is
-    /// a bare serifed stroke that reads as I ("15 min" read "IS min"); Kalam Bold's 1 has a
-    /// clear flag, so Field book writes every numeral, in every line, with Kalam Bold's figures
-    /// (the same 1 at every weight).
+    /// a bare serifed stroke that reads as I ("15 min" read "IS min"), so Field book writes
+    /// every numeral, in every line, with Summit Field Figures (Kalam Regular's figures with a
+    /// drawn flag on the 1; the same 1 at every weight).
     var handDigitsFace: String? {
         switch self {
         // Cycle 4: Kalam Bold's figures read heavier than the words (figure/word ink 1.43);
@@ -132,7 +137,8 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .classic: (9, 9)
         case .fieldbook: (11.5, 6.5)
         case .riviera: (11, 10)
-        case .alpine: (15, 15)
+        case .alpine: (21, 11)
+        case .trailhead: (22, 12)
         }
     }
 
@@ -143,6 +149,8 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .fieldbook: 0.8
         case .riviera: 0.9
         case .alpine: 0.8
+        // Mali is wide: 0.7 is the largest size at which the longest sample note fits the column.
+        case .trailhead: 0.7
         }
     }
 }
