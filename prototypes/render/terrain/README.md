@@ -83,6 +83,12 @@ Cycle 11: Kilimanjaro's banks are billows of varied size (`cloud_billow`, defaul
 crescent over a half-lit rim, the lower billows dimmer. Rainier's night takes its moonlight from the day's side
 (`moon_spread` 190), so the dome reads as moonlit snow instead of dark blotches.
 
+Cycle 12: Aoraki from Lake Matheson (`aoraki.py`). Exaggeration 1.3 puts the lake ~12 deg below the summit, out of
+frame; `aoraki.fold` casts a taller frame and compresses every row below the Divide's foot so the forest and lake
+fit (then `squash` widens the lake as for Rainier). Kahikatea spires use `rainier.spires` with opt-in `hr`/`gap`/
+`forest_col` (colour from the column's forest, not the water below) and are mirrored about the shore
+(`aoraki.mirror_spires`). `ripple_every` (style, default 60) thins the lake's ripple strokes.
+
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
 nearest large neighbour (`despeckle`), and only then coloured and downsampled.
@@ -92,10 +98,11 @@ nearest large neighbour (`despeckle`), and only then coloured and downsampled.
     cd prototypes/render/terrain
     nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python fuji.py
     nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python matterhorn.py
-    # same for kilimanjaro.py, everest.py, ama_dablam.py, table_mountain.py, half_dome.py, denali.py, rainier.py
+    # same for kilimanjaro.py, everest.py, ama_dablam.py, table_mountain.py, half_dome.py, denali.py, rainier.py, aoraki.py
 
 `app` / `wall` arguments render only the 1280x820 noon+night pair or the
-2560x1600 dawn/dusk wallpaper. Output: `overnight-runs/summit/nights/2026-12-27/renders/f-terrain/`.
+2560x1600 dawn/dusk wallpaper. Output: `$TERRAIN_OUT` (default `overnight-runs/summit/nights/2026-12-27/renders/f-terrain/`;
+set it for the afternoon folder `nights/2026-12-27-pm/...`).
 About 10-45 s per peak for all three images with a warm DEM cache, peak memory ~650 MB.
 
 Vertical exaggeration: Fuji 1.3x (the app uses ~1.18x), Matterhorn 1.0x (none).

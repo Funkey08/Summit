@@ -1,5 +1,5 @@
-"""Aoraki / Mount Cook and Mount Tasman from Lake Matheson as a screen-printed park poster (cycle 7, WORK IN
-PROGRESS: no images in renders yet; see tracks/F/handoff-1.md for the open faults).
+"""Aoraki / Mount Cook and Mount Tasman from Lake Matheson as a screen-printed park poster (finished cycle 12:
+noon, moonlit night, dusk wallpaper).
 
 references/aoraki/notes.md + ref-1: from the lake's north-west shore (103 m) a low level wall of dark podocarp
 forest with kahikatea spires stands on the water; behind it bush-clad foothills open in a V, and inside the V the
