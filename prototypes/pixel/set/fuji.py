@@ -224,14 +224,24 @@ class Fuji:
                 for ddx in (0, 1):
                     crown[hy, min(W - 1, hx + ddx)] = -1
         blades = []
-        for i in range(190):
-            x = int(r.random() * W)
-            edge = x < 80 or x > 230
-            if not edge and r.random() < 0.45:
+        # susuki and reeds grow in clumps (taller at the frame edges, framing the view), never an even comb
+        nclumps = 0
+        while nclumps < 34:
+            x0 = r.random() * W
+            edge = x0 < 80 or x0 > 230
+            if not edge and r.random() < 0.55:
                 continue
-            h = 6 + int(r.random() * 11) if edge else 3 + int(r.random() * 6)
-            blades.append(dict(x=x, base=bt[x] + 1 + int(r.random() * 3), h=h, ph=x * 0.08 + r.random() * 1.2,
-                               plume=r.random() < 0.5, reed=r.random() < 0.25))
+            nclumps += 1
+            ch = (8 + r.random() * 9) if edge else (4 + r.random() * 5)
+            reedy = r.random() < 0.3
+            for _ in range(4 + int(r.random() * 6)):
+                x = int(round(x0 + (r.random() - 0.5) * 7))
+                if not 0 <= x < W:
+                    continue
+                h = max(3, int(round(ch * (0.6 + r.random() * 0.5))))
+                blades.append(dict(x=x, base=bt[x] + 1 + int(r.random() * 3), h=h,
+                                   ph=x0 * 0.08 + r.random() * 0.6, plume=(not reedy) and r.random() < 0.6,
+                                   reed=reedy))
         blades.sort(key=lambda b: b['base'])
         self.fg, self.crown, self.blades, self.bank_top = fg, crown, blades, bt
 
