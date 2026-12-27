@@ -23,6 +23,7 @@ PEAK = 'robson'
 FRAME_MS, NF = 90, 1
 FACE_BASE = 128                     # row where the face disappears behind the valley forest
 FOREST_BASE = 161                   # foot of the valley forest (about 500 m away)
+CAP = False                         # c8: the lens cap read as a disc/UFO at this size; summit clear as ref-4
 
 PAL = {
     'noon': dict(
@@ -103,13 +104,16 @@ def paint_face(P, img, mask, M, ridge, night):
                 if t > 0.06 and not on_ledge and g < 0.36:
                     c = sn[2]
             elif t < 0.38:
-                # upper face: white with grey cliff bands showing through
-                if on_ledge or (ledge_snow and not broken):
-                    c = sn[0] if lit else sn[1]
-                else:
+                # c8 upper face: white, crossed by long grey cliff bands (2 rows, broken), ref-3/ref-5
+                cliff = (0.42 < ph < 0.42 + 2.0 / period) and gap(x / 9.0 + 60, b / 2.6) > 0.38
+                if cliff:
                     c = rk[1] if lit else rk[2]
-                if g < 0.3 and not on_ledge:
-                    c = rk[3]                                  # deep gully shadow
+                    if g < 0.3:
+                        c = rk[3]                              # deep gully shadow in the band
+                else:
+                    c = sn[0] if lit else sn[1]
+                    if g < 0.3:
+                        c = sn[2]                              # shaded snow in the gullies
             elif t < 0.75:
                 # mid face: grey rock walls, snow only on the ledges
                 if on_ledge and ledge_snow and not broken:
@@ -316,20 +320,22 @@ def paint_fence(P, img):
 def cap_cloud(P, img, M, r):
     """The lens cap cloud resting just above the summit dome (ref-3): smooth lit top, shaded curved base."""
     cl = P.ramp('cloud')
-    cx = M.sx + 4
-    cy = min(M.ridge_top if hasattr(M, 'ridge_top') else M.sy, M.sy) + 0.5   # c8: base overlaps the dome
-    rx, ry = 21.0, 4.6
+    cx = M.sx + 3
+    cy = min(M.ridge_top if hasattr(M, 'ridge_top') else M.sy, M.sy) + 1.5   # c8: base overlaps the dome
+    rx, ry = 17.0, 7.5                          # c8: a tall smooth cap (ref-3), not a thin disc
+    nz = vnoise(317)
     for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
         for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
             u, v = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
             if v < 0:
-                inside = u * u + v * v <= 1.0
+                rr_ = 1.0 + (nz(u * 3 + 2) - 0.5) * 0.18
+                inside = u * u + (v * 1.0) ** 2 <= rr_ and (abs(u) < 0.98)
             else:
-                inside = abs(u) <= 1.0 and v <= 0.55 * (1 - u * u) ** 0.7
+                inside = abs(u) <= 1.0 and v <= 0.32 * (1 - u * u) ** 0.8
             if inside:
-                c = cl[0] if v < -0.35 else cl[1] if v < 0.15 else cl[2]
-                if v > 0.3:
-                    c = cl[3]
+                c = cl[0] if (v < -0.4 and u < 0.3) else cl[1] if v < 0.0 else cl[2]
+                if v > 0.18 or (u > 0.7 and v > -0.3):
+                    c = cl[2] if v <= 0.18 else cl[3]
                 put(img, x, y, c)
 
 
@@ -377,7 +383,8 @@ class Scene:
             blit(img, c['spr'], c['x'], c['y'])
         mark('clouds-back', img)
         stamp(img, self.land)
-        stamp(img, self.cap)
+        if CAP:
+            stamp(img, self.cap)
         mark('hero', img)
         stamp(img, self.walls)
         mark('walls', img)
