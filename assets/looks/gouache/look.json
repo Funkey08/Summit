@@ -1,0 +1,8 @@
+{
+  "format": "summit-looks/1",
+  "id": "gouache",
+  "name": "Gouache",
+  "frame": "app-1280x820",
+  "projection": false,
+  "order": 60.0
+}

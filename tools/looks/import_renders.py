@@ -30,6 +30,11 @@ DEFAULTS = {  # look id -> (display name, shares the app projection, picker orde
     "terrain": ("Terrain", True, 30),
     "golden-age": ("Golden-age", False, 40),
     "silhouette": ("Silhouette", True, 50),
+    # Track G directions: hand-composed, projection unknown -> no route unless a trail.json ships.
+    "gouache": ("Gouache", False, 60),
+    "contour": ("Contour", False, 70),
+    "screen-print": ("Screen print", False, 80),
+    "paper-cut": ("Paper cut", False, 90),
 }
 PAT = re.compile(r"^(?P<peak>.+)-h(?P<h>\d\d\.\d\d)-app\.png$")
 
