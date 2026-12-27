@@ -118,6 +118,7 @@ class Scene:
         mask = np.zeros((H, W), bool)
         f1, f2, f3 = vnoise(61), vnoise(62), vnoise(63)
         fb_c = vnoise(64)
+        n2 = vnoise2(66)
         snow, rock = P.ramp('snow'), P.ramp('rock')
         for x in range(W):
             for y in range(top[x], YH + 2):
@@ -126,25 +127,24 @@ class Scene:
                 dxx = x - sx
                 th = math.atan2(dxx, dy + 5.0)
                 u = th * 14.0 * (1 + 0.4 * abs(th)) + (f2(dy * 0.05) - 0.5) * 0.8
-                g = f1(u + 20)                                     # high = rib of dark lava
+                g = f1(u + 20)
                 sl = f1(u + 20.12) - f1(u + 19.88)
                 t = dy / float(YH - YA)
-                # summer snow: whole top ~45 %, then streaks between ribs down to ~70 %, bare below
-                line = 0.62 + (f3(x * 0.08) - 0.5) * 0.14
-                rib = g > 0.86 - 0.16 * min(1.0, t * 1.4) + (f2(u * 1.7 + dy * 0.03) - 0.5) * 0.16 \
-                    and dy > 3 + 12 * f3(u * 3.1 + 40)                 # ribs start at varied depths
-                rib = rib or (t > 0.30 and f1(u * 2.1 + 50 + dy * 0.02) > 0.90)   # a few branch ribs lower
-                rib = rib and f2(u * 2.3 + dy * 0.16 + 70) > 0.28             # ribs broken along their length
-                streak = g < 0.66 and t < 0.90 + (f3(u * 2 + 5) - 0.5) * 0.14
-                side = 1 if dxx > 4 else 0
-                if (t < line and not rib) or (t >= line and streak and not rib):
-                    k = side + (1 if sl > 0.06 else 0)
+                # pm10 (lead pm9: 'radial black stripes combed on the cone read as a striped tent'): ref-4 is a
+                # whole white upper cone; below ~half height the snow breaks into irregular patches over dark
+                # rock, patches elongated down the fall line (2-D noise in slope coordinates), bare near the foot
+                line = 0.40 + (f3(x * 0.06) - 0.5) * 0.12
+                nv = n2(th * 9.0 + 7, dy * 0.10 + 3) * 0.7 + n2(th * 22.0 + 40, dy * 0.25 + 9) * 0.3
+                bare = (t - line) * 1.25 + 0.08
+                rib = t > line and nv < bare
+                side = 1 if th > 0.05 + (f3(dy * 0.11 + 17) - 0.5) * 0.12 else 0                  # shaded west flank
+                if not rib:
+                    # broad shade facets only (no radial shade lines): a low-frequency patch in slope coordinates
+                    k = side
                     img[y, x] = snow[min(2, k)]
                 else:
                     k = 1 + side
-                    if sl < -0.06:
-                        k -= 1
-                    if t > 0.75 and fb_c(x * 0.07 + y * 0.3) > 0.5:
+                    if t > 0.80 and fb_c(x * 0.07 + y * 0.3) > 0.5:
                         k = min(3, k + 1)                          # tephra-dusted lower cone, patchy
                     img[y, x] = rock[k]
         widen_hairlines(img, mask, min_len=4, side=1)
