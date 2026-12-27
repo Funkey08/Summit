@@ -1,0 +1,233 @@
+"""Mount Whitney from Movie Road in the Alabama Hills (pixel set, slot 3, afternoon cycle 9: FIRST PASS / draft).
+
+The Sierra Nevada's eastern escarpment rising in one wall out of the Owens Valley sagebrush fan: Lone Pine Peak's
+shoulder on the left, the serrated row of granite needles, Whitney's flat-topped block near the centre and Mount
+Russell right, snow in the couloirs (notes, ref-2/ref-3/ref-5); cottonwoods along Lone Pine Creek on the fan;
+the rounded tan granite tors of the Alabama Hills and the pale dirt road in front (ref-1, ref-2, ref-4, ref-6).
+Night: stars, moonlit granite, headlamps on the pre-dawn Whitney trail.
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/mount-whitney.py --out <dir>
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
+                    cloud_sprite, blit, Mountain, paint_hero, paint_band, tree, house, draw_birds, headlamp,
+                    make_lut, paint_lake, waterline, Glitter,
+                    save_still, save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene)
+
+PEAK = 'mount-whitney'
+FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps (GIF delays are whole centiseconds)
+SUMMIT_FRAC = None                  # centred: Whitney near the middle of the crest (notes: frame x 750 of 1600)
+SNOW_M, ROCK_M = 4150, 1800         # late spring: snow in the high couloirs only; no forest belt (bare escarpment)
+LIGHT = 'left'                      # morning-to-noon sun from the south-east lights the east face's left planes
+BASE_ELEV = 1500                    # the Alabama Hills / Owens Valley floor
+
+PAL = {                             # granite pale buff-grey, desert tans, sage greens (ref-1..ref-6)
+    'noon': dict(
+        sky=['#3d74c4', '#4b84d0', '#5e96da', '#78aae2', '#96bfe8', '#b6d3ee'],
+        sun='#fffbea', cloud=['#ffffff', '#e6ebf2', '#c3cedc', '#9fb0c6'],
+        snow=['#f8f9fb', '#dfe5ee', '#bfc9d8', '#9aa7bd'],
+        rock=['#d2c6ba', '#b0a499', '#8c837f', '#6a6568'],
+        forest=['#8f9a74', '#76825f', '#5e6a4c', '#47523b'],
+        haze=['#b3bfd2', '#9fadc5', '#8c9bb8', '#7a89a8'],
+        hill=['#cdb48c', '#bba27c', '#a8916e', '#958062'],      # the sagebrush fan: pale tan-grey, lighter than the tors
+        roof=['#6a4a3c', '#4a342c'], wall=['#e6dfcf', '#c4bcae', '#8f8a86', '#5e5c62'],
+        win='#5f6676', lamp='#5f6676', trunk=['#6a5844', '#4a3c30'],
+        bank=['#e2c294', '#c9a274', '#a47f58', '#7c5e42', '#56402e'],
+        bird='#2b3446', hiker='#ff6b3d', headlamp='#ff6b3d', trail='#c8c0b4', star='#ffffff', star2='#ffffff',
+        water=['#a8c9e6', '#7fb0dc', '#5b95c9', '#4a83b9', '#3c70a6', '#305e91', '#264d7c'], glint='#ffffff',
+        road=['#e8d6b4', '#d3bd96'], cotton=['#7f9a4a', '#5f7a3a', '#455c2e'],
+    ),
+    'night': dict(
+        sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
+        sun='#f1edd8', cloud=['#6c7ba3', '#55638c', '#404d75', '#2e395b'],
+        snow=['#c9d5f0', '#a1afd6', '#7987b5', '#5a6795'],
+        rock=['#555c7e', '#464c6c', '#383d59', '#2c3048'],
+        forest=['#283040', '#212836', '#1a202c', '#141922'],
+        haze=['#2a3862', '#243158', '#1e2a4e', '#192444'],
+        hill=['#2e2c38', '#26242f', '#1e1d26', '#17161e'],
+        roof=['#1b2236', '#10141f'], wall=['#4a4f62', '#3a3f52', '#2d3244', '#23283a'],
+        win='#ffcf6e', lamp='#ffaf52', trunk=['#17121a', '#0f0c12'],
+        bank=['#3c3a44', '#312f38', '#27252d', '#1e1c23', '#151419'],
+        bird='#9aa6c8', hiker='#fff0be', headlamp='#fff4c8', trail='#3d4566', star='#fff8e6', star2='#9aa6c8',
+        water=['#3b4f80', '#2c3d6a', '#223259', '#1b2a4c', '#152241', '#101b36', '#0b142a'], glint='#f1edd8',
+        road=['#4a4852', '#3c3a44'], cotton=['#1f2a22', '#18211b', '#121914'],
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'rock', 'forest'}])
+        self.M = M = Mountain(PEAK, summit_frac=SUMMIT_FRAC)
+        self.bottom = bottom = H if M.water_y is None else M.water_y
+        hz = int(min(H - 20, M.horizon_y))
+        self.sky = layer()
+        paint_sky(P, self.sky, hz, calm=70)
+        self.orb = (262, 26, 4.6) if night else (268, 14, 5.5)      # TODO: keep it out of the title corner
+        paint_orb(P, self.sky, *self.orb, crescent=night)
+        self.skyset = set(P.ramp('sky'))
+        # far bands: every ridge layer before the hero, far = light haze steps
+        self.land = layer()
+        mask = np.zeros((H, W), dtype=np.uint8)
+        for i in range(M.peak_layer):
+            paint_band(P, self.land, M.ridges[i], bottom, 'haze', seed=60 + i, bump=0.6)
+        paint_hero(P, self.land, mask, M, bottom,
+                   zones=[('snow', SNOW_M, 220), ('rock', ROCK_M, 150), ('forest', -1e9, 0)],
+                   light=LIGHT, base_elev=BASE_ELEV, fingers=500)
+        self.hero_mask = mask.copy()
+        for i in range(M.peak_layer + 1, len(M.ridges)):
+            paint_band(P, self.land, np.maximum(M.ridges[i], 0), bottom, 'hill' if i == len(M.ridges) - 1 else 'forest',
+                       seed=70 + i)
+        # clouds at real altitude (TODO from photos); never in the title corner (x < 120, y < 70)
+        r = rng(19)
+        self.clouds = [dict(x=x, y=y, band=b, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h, b) in
+                       ((190, 40, 40, 10, 'back'),)]   # c9: no flank cloud (it read as pasted on the face)
+        # the fan: no town; cottonwoods along Lone Pine Creek as a thin dark-green ribbon of round crowns
+        # running up the bajada toward the Portal canyon (notes), crowns grouped, a few px at ~8 km
+        self.near = layer()
+        self.lights = []
+        top = M.ridges[-1]
+        cot = P.ramp('cotton')
+        x = 70.0
+        while x < 210:
+            ty = int(min(bottom - 1, top[int(x)] + 3 + (x - 70) * 0.03))
+            n = 2 + int(r.random() * 3)
+            for k in range(n):
+                tree(self.near, x + k * 2.2, ty + (k % 2), 3 + int(r.random() * 3), 'broadleaf', cot,
+                     P.ramp('trunk'), r)
+            x += n * 2.2 + 3 + r.random() * 9
+        self.stars = star_field(5, 120, 110)
+        # water (none in this view)
+        if M.water_y is not None:
+            self.lut = make_lut(P, ['water', 'snow', 'rock', 'forest', 'hill'])
+            self.edge = waterline(P, night=night)
+            self.glitter = Glitter(P, self.orb[0], bottom + 3, H - 14, n=24, seed=1000)
+        # foreground: the Alabama Hills -- a tan sandy bank with sage mounds, piles of rounded granite tors of
+        # different size (lit upper-left, shaded lower-right, dark cracks between blocks) and Movie Road winding
+        # in from the bottom (ref-1, ref-2, ref-6)
+        self.fg = layer()
+        nz = vnoise(83)
+        bank = P.ramp('bank')
+        sage = P.ramp('forest')
+        road = P.ramp('road')
+        for x in range(W):
+            t = 184 + int(round((nz(x * 0.05) - 0.5) * 5))
+            for y in range(t, H):
+                d = y - t
+                self.fg[y, x] = bank[0 if d < 2 else 1 if d < 6 else 2 if d < 13 else 1]
+        rs = rng(91)
+        for _ in range(60):                                   # sage mounds in drifts (not stamps)
+            cx = int(rs.random() * W)
+            cy = 188 + int(rs.random() ** 0.7 * 16)
+            w = 2 + int((cy - 184) * 0.25 + rs.random() * 3)
+            for i in range(-w, w + 1):
+                hh = max(1, int(round((1 - (i / (w + 0.5)) ** 2) * (1 + w * 0.4))))
+                for j in range(hh + 1):
+                    c = sage[1] if (i < 0 and j >= hh - 1) else sage[2]
+                    put(self.fg, cx + i, cy - j, c)
+        for x in range(W):                                    # Movie Road: pale, widening toward the viewer
+            pass
+        for y in range(186, H):
+            u = (y - 186) / float(H - 186)
+            cx = 150 + 30 * math.sin(u * 2.4) + 60 * u * u
+            w = 4 + 30 * u ** 1.6
+            for x in range(int(cx - w / 2), int(cx + w / 2) + 1):
+                put(self.fg, x, y, road[0] if x < cx + w * 0.2 else road[1])
+        # tor piles: clusters of rounded blocks, bigger nearer
+        rt = rng(97)
+        for (px, py, s) in ((18, 190, 1.4), (62, 186, 0.8), (238, 188, 1.0), (292, 194, 1.7), (110, 186, 0.6)):
+            for k in range(int(5 + s * 4)):
+                bx = px + (rt.random() - 0.5) * 26 * s
+                by = py - rt.random() * 14 * s * (1 - abs(bx - px) / (16 * s))
+                rx = (3 + rt.random() * 4) * s
+                ry = rx * (0.7 + rt.random() * 0.3)
+                for yy in range(int(by - ry) - 1, int(by + ry) + 2):
+                    for xx in range(int(bx - rx) - 1, int(bx + rx) + 2):
+                        u, v = (xx + 0.5 - bx) / rx, (yy + 0.5 - by) / ry
+                        if u * u + v * v <= 1.0 and yy < H:
+                            c = bank[0] if (u + v) < -0.5 else bank[1] if (u + v) < 0.4 else bank[2]
+                            if u * u + v * v > 0.8 and v > 0.2:
+                                c = bank[3]
+                            put(self.fg, xx, yy, c)
+        for x in range(W):                                    # tors stand on the ground: fill below each pile
+            pass
+
+    def frame(self, fi):
+        # mark(name, img) closes a stage for the app exporter (no-op otherwise): same names, same order every frame
+        P, night, M = self.P, self.night, self.M
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(M.hero, H - 1).astype(int), sky=self.skyset)
+        mark('stars', img)
+        for c in self.clouds:
+            if c['band'] == 'back':
+                blit(img, c['spr'], c['x'], c['y'])
+        mark('clouds-back', img)
+        stamp(img, self.land)
+        mark('hero', img)
+        for c in self.clouds:
+            if c['band'] == 'flank':
+                blit(img, c['spr'], c['x'], c['y'])
+        mark('cloud-flank', img)
+        # trail + climbers: by day one hiker; at night a string of headlamps if the real climb is at night
+        for i, (x, y, vis, p) in enumerate(M.trail):
+            if i % 3 == 0 and vis and 0 <= x < W and 0 <= y < H and self.hero_mask[int(y), int(x)]:
+                img[int(y), int(x)] = P('trail')
+        for j, p in enumerate((0.55,) if not night else (0.35, 0.5, 0.62)):
+            hx, hy = (int(round(v)) for v in M.trail_point(p))
+            if night:
+                headlamp(img, P, hx, hy - 1, fi + j * 7)
+            else:
+                put(img, hx, hy - 1, P('hiker'))
+                put(img, hx, hy, P('hiker'))
+        mark('trail', img)
+        stamp(img, self.near)
+        mark('near', img)
+        draw_birds(img, P('bird'), fi, NF, 60, ymax=self.bottom)
+        mark('birds', img)
+        if self.M.water_y is not None:      # a lake: whole-pixel mirror, broken waterline, glitter
+            upper = img.copy()
+            paint_lake(P, img, upper, self.bottom, self.lut, fi, NF, edge=self.edge, night=night)   # marks 'water'
+            mark('water-detail', img)
+            self.glitter.draw(img, fi)
+            mark('glitter', img)
+        stamp(img, self.fg)
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export', default=None, help='write the app layer folder (summit-pixel-layers/1) here')
+    ap.add_argument('--check', action='store_true', help='with --export: recompose every loop frame from the files')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+        if a.loop:
+            frames = [sc.frame(fi) for fi in range(NF)]
+            stats[tod]['seam_pixels'] = seam_diff(frames, sc.frame(NF))
+            stats[tod]['seam_step'] = seam_step(frames)          # last->first step must be <= the max step
+            save_gif(sc.P, frames, os.path.join(a.out, f'b-pixel-{PEAK}{"" if tod == "noon" else "-night"}-loop.gif'),
+                     frame_ms=FRAME_MS)
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
