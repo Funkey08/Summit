@@ -361,6 +361,12 @@ class Scene:
             hw = max(0, int(round(6.8 - k * 0.66)))
             for x in range(cx - hw, cx + hw + 2):
                 img[wb - 35 - k, x] = tf[1] if x <= cx else tf[3]
+        for y in range(wb - 50, wb - 45):                            # the cross on the cone (photo), 2 px stem
+            img[y, cx] = tf[3]
+            img[y, cx + 1] = tf[3]
+        for y in (wb - 49, wb - 48):
+            for x in (cx - 1, cx + 2):
+                img[y, x] = tf[3]
         for y in range(wb - 17, wb - 10):                             # the west door arch
             for x in (cx - 10, cx - 9):
                 img[y, x] = tf[3]
