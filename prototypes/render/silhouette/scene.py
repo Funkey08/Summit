@@ -300,6 +300,20 @@ def scene_dem(pid, d0, tod, cfg):
                 full[r0:r1] = s_sn * s_sh
                 cv.fill(full, snsh)
             del full, s_sh, s_sn
+            if i == pk and not mirror and cfg.get("shoulders"):
+                # poster licence (c7): lower forest shoulders in front of the peak's broad flank, each a step
+                # darker with a smooth fade into the valley haze, so a wide flat flank reads in layers
+                for (pts, tone, hz_k) in cfg["shoulders"]:
+                    pts = np.asarray(pts, np.float64)
+                    sx = np.linspace(pts[0, 0], pts[-1, 0], 240)
+                    sy = np.interp(sx, pts[:, 0], pts[:, 1])
+                    sy = np.convolve(np.pad(sy, 12, mode="edge"), np.ones(25) / 25.0, mode="valid")
+                    sy = sy + 1.6 * np.sin(sx / 9.0 + tone * 7.0) + 0.8 * np.sin(sx / 3.7)
+                    poly = np.concatenate([np.stack([sx, sy], 1),
+                                           [[sx[-1], S.FH + 50], [sx[0], S.FH + 50]]])
+                    sm = cv.mask([poly]) * m
+                    c_top = mix(lit, sh, tone)
+                    cv.fill(sm, c_top, mix(c_top, haze, hz_k), float(sy.min()), float(sy.min()) + 90.0)
             if i == pk and not mirror and cfg.get("belt"):
                 by, bh = cfg["belt"]
                 br_ = np.random.default_rng(21)
@@ -313,17 +327,22 @@ def scene_dem(pid, d0, tod, cfg):
                 if cfg.get("belt_masses"):
                     # separate cloud masses with tapered ends at the belt's altitude instead of one full-width band
                     items = []
-                    for (cx, w) in cfg["belt_masses"]:
+                    cms = []
+                    for mass in cfg["belt_masses"]:
+                        (cx, w), mdy = mass[:2], (mass[2] if len(mass) > 2 else 0.0)
+                        items = []
                         x = cx - w / 2
                         while x < cx + w / 2:
                             t = (x - (cx - w / 2)) / w
                             env = np.sin(np.pi * t) ** 0.7
                             r = (8 + 22 * env) * br_.uniform(0.8, 1.15)
-                            items.append((x, by + bh - r * 0.9 * env - 6, r * 1.5, r * (0.6 + 0.5 * env)))
+                            items.append((x, by + bh + mdy - r * 0.9 * env - 6, r * 1.5, r * (0.6 + 0.5 * env)))
                             x += r * br_.uniform(0.9, 1.4)
-                    cm = cv.ellipses(items) * (cv.yy < by + bh)[:, None]
-                    cv.fill(cm, p["cloud"])
-                    cv.fill(cm * (cv.yy > by + bh * 0.78)[:, None], p["cloud_sh"])
+                        cms.append((cv.ellipses(items), by + bh + mdy))
+                    for (cm, foot) in cms:
+                        cm = cm * (cv.yy < foot)[:, None]
+                        cv.fill(cm, p["cloud"])
+                        cv.fill(cm * (cv.yy > foot - bh * 0.22)[:, None], p["cloud_sh"])
                     continue
                 cm = np.maximum(cm, cv.mask([rect])) * (cv.yy < by + bh)[:, None]
                 cv.fill(cm, p["cloud"])

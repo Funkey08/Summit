@@ -187,8 +187,11 @@ PEAKS = {
         dem_bands=True, sun={"noon": (80.0, 35.0), "night": (80.0, 35.0), "dusk": (80.0, 35.0)},
         shade_thr={"noon": 0.3, "night": 0.3, "dusk": 0.3}, blur=(6, 4), min_cells=(3000, 30),
         seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(511.0, 64.0), zoom=2.1, y_shift=250.0, jag=[(3, 1322.0, 1428.0, 16.0, 4)],
-        near_haze=0.2, near_depth=0.35, lights_front=(420.0, 1220.0, 668.0, 16, 0.9), ridge_cap={}, belt_masses=[(520.0, 360.0), (930.0, 380.0), (1290.0, 300.0)],
+        near_haze=0.2, near_depth=0.35, lights_front=(420.0, 1220.0, 668.0, 16, 0.9), ridge_cap={}, belt_masses=[(520.0, 360.0, 18.0), (930.0, 380.0), (1290.0, 300.0)],
         moon=(1100.0, 280.0, 9.0),
+        # c7: two lower forest shoulders (Shira side left, the eastern flank right) layer the broad flank
+        shoulders=[([(380, 498), (491, 485), (581, 474), (652, 471), (735, 480), (854, 504), (967, 530)], 0.45, 0.3),
+                   ([(380, 610), (600, 590), (700, 556), (790, 528), (854, 515), (967, 505), (1057, 497), (1176, 505), (1300, 512)], 0.85, 0.3)],
         birds=[(1060, 300, 4), (1075, 307, 3), (1046, 311, 3)],
         foreground=acacia_bank(700.0, 2.0, 120, [], seed=6, canopy=(640.0, 26, 0.75)),
         wall_tod="dusk", app_frac=0.38, wall_frac=0.38,
