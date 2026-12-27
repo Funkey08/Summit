@@ -68,7 +68,7 @@ PAL = {
     "night": dict(sky0="#060a24", sky1="#26366c", far="#26345e", far2="#1e2a52", rock="#9aa6c8", rock2="#5e6a94",
                   rocksh="#3c4672", slab="#b4bedc", streak="#3a4470", fringe="#080e1e", forest="#101a32",
                   forest2="#0a1226", forestlt="#18243e", hill="#18223a", hill2="#101830", plot="#1e2a44",
-                  soil="#1a2034", shelter="#4a5680", lawn="#141e34", lawn2="#0e1628", key="#1a2250",
+                  soil="#1a2034", shelter="#4a5680", lawn="#30445e", lawn2="#162034", key="#1a2250",
                   roofs=["#3a2a40", "#1e3040", "#20305a", "#3a2c3a"], wall="#4a5274", wallsh="#343c5c",
                   pine="#060a16", cloud="#5a6aa0", cloudsh="#3e4c84", cloudsh2="#2c3868", win="#ffcf7a"),
     "dawn": dict(sky0="#2c3a7c", sky1="#f6c49a", far="#b49ab4", far2="#9a84a4", rock="#f2b07a", rock2="#c07a62",
@@ -204,6 +204,10 @@ def draw(v, mode):
     # --- Kundasang's farm hills (layer 3) -----------------------------------------------------------
     m3 = v.mask([pts(L3) + [(1620, 900), (-20, 900)]])
     v.bokashi(m3, p["hill"], 560, p["hill2"], 720)
+    if mode == "night":
+        # c12: the farm hills' crest catches the moon (upper-left): a lighter graded rim along the skyline
+        rim = [(x, y + 24 + 12 * math.sin(x / 90.0) + 8 * math.sin(x / 37.0 + 1.3)) for x, y in pts(L3)]
+        v.bokashi(v.mask([pts(L3) + rim[::-1]]) * m3, "#2e3e64", 560, p["hill"], 640, alpha=0.75)
     # contour plots: a few terraced patches (bright rows, brown soil) and white rain shelters on the flanks
     pr = np.random.default_rng(51)
     plots, soils, shel = [], [], []
@@ -235,6 +239,11 @@ def draw(v, mode):
         roof = p["roofs"][k % 4]
         v.fill(v.mask([[(hx - 1.5, base - h), (hx + w + 1.5, base - h), (hx + w * 0.5, base - h - 4)]]), roof)
         lit.append((hx + w * 0.3, base - h * 0.5))
+        if mode == "night" and k % 3 != 2:
+            # c12: a lit window pane (a small warm rectangle, not a 1 px dot) on two houses in three
+            wx, ww = hx + w * 0.12, w * 0.34
+            v.fill(v.mask([[(wx, base - h * 0.25), (wx + ww, base - h * 0.25), (wx + ww, base - h * 0.75),
+                            (wx, base - h * 0.75)]]), p["win"], alpha=0.95)
     # --- the near lawn and a Norfolk pine (Perkasa hill), all inside the frame ---------------------
     lr = np.random.default_rng(71)
     lawn = [(x, 770 - 26 * ((x - v.fx0) / fw) + 5 * math.sin(x / 80.0) + lr.uniform(-1, 1))
@@ -243,7 +252,7 @@ def draw(v, mode):
     v.bokashi(ml, p["lawn"], 750, p["lawn2"], 880)
     v.keyline(lawn, p["key"], 1.0, seed=72, alpha=0.6)
     # the winding road up from the resort lawn toward the town (ref-2), tapering with distance
-    road_c = {"noon": "#d6ccb0", "night": "#2c3454", "dawn": "#e6c2a6"}[mode]
+    road_c = {"noon": "#d6ccb0", "night": "#56668e", "dawn": "#e6c2a6"}[mode]
     ctr = []
     for t in np.linspace(0, 1, 40):
         x = v.fx0 + fw * (0.66 - 0.2 * t) + 60 * math.sin(t * 5.0) * (1 - t)
