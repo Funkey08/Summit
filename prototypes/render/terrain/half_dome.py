@@ -203,12 +203,13 @@ def recompose(style, P=None):
                 (fx0, fy0), (fx1, fy1) = g["face_r"]
                 t = np.clip((yy - (sy + u * fy0)) / (u * (fy1 - fy0)), 0, 1)
                 right = right + u * org["bow"] * np.sin(np.pi * t)
-                s = np.clip((xx - (sx + u * ax0)) / (u * (ax1 - ax0)), 0, 1)
+                s = np.clip((xx - (sx + u * ax0)) / (u * (ax1 - ax0)), 0, 1.5)   # past the end the arc
+                # turns up, rounding off the crown's lower-right tip
                 crown_y = crown_y + u * org["sag"] * np.sin(np.pi * s)
             near_dome = terr & ~far & (yy > sy - 4 * u)
             face = near_dome & (xx > left) & (xx < right)
             back = dome & ~face & (xx >= right)
-            crown = back & (yy < crown_y) & (xx < sx + u * 380)
+            crown = back & (yy < crown_y) & (xx < sx + u * (520 if org else 380))
             t_face, t_crown, t_low = g["tones"]
             arr[face] = _mix(rock[t_face], hz, P["dome_haze"])
             arr[crown] = _mix(rock[t_crown], hz, P["dome_haze"])
