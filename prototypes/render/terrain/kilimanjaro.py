@@ -1,6 +1,6 @@
 """Kilimanjaro (Kibo) from Moshi as a screen-printed park poster.
 
-Telephoto framing (fov 30 deg, as ref-1 / ref-6), vertical exaggeration 1.35x.
+Telephoto framing (fov 26 deg, as ref-1 / ref-6), vertical exaggeration 1.1x.
 Run: nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python kilimanjaro.py [app] [wall]
 """
 import math
@@ -17,7 +17,7 @@ import terrain as T  # noqa: E402
 LAND = dict(
     treeline=2900, forest_slope=40, grass_slope=2.0, grass_below=1300,
     grass_above=(2900, 4300, 30),                  # heath and moorland above the forest
-    snow=dict(line=5600, amp=80, wavelength_m=2500, slope_lo=22, slope_max=36, slope_m_per_deg=25, seed=9),
+    snow=dict(line=5350, amp=120, wavelength_m=1200, slope_lo=24, slope_max=42, slope_m_per_deg=25, seed=9),
     haze_km=[6.0, 16.0, 26.0], mode=9,
 )
 
@@ -86,18 +86,25 @@ def extras(style, cloud_seed=4):
         dr = ImageDraw.Draw(img)
         # cloud belt at its real altitude (about 2,700-3,700 m) on the forest band, ~20 km out
         from geo import elevation_angle
-        y_lo = sc.hy - float(elevation_angle(2700.0, 21000.0, sc.h0)) * sc.ppy
-        y_hi = sc.hy - float(elevation_angle(3700.0, 21000.0, sc.h0)) * sc.ppy
+        y_lo = sc.hy - float(elevation_angle(2700.0, 22000.0, sc.h0)) * sc.ppy
+        y_hi = sc.hy - float(elevation_angle(3300.0, 22000.0, sc.h0)) * sc.ppy
         rng = np.random.default_rng(cloud_seed)
-        xs = np.linspace(-20, W + 20, 90)
-        for k, col in enumerate(style["cloud"][::-1]):
-            ph = rng.uniform(0, 6.28, 3)
-            top = y_hi + (y_lo - y_hi) * (0.15 + 0.2 * k) + (y_lo - y_hi) * 0.35 * (
-                np.sin(xs / W * 9 + ph[0]) * 0.6 + np.sin(xs / W * 23 + ph[1]) * 0.4)
-            bot = y_lo + (y_lo - y_hi) * (0.15 - 0.1 * k) + (y_lo - y_hi) * 0.15 * np.sin(xs / W * 7 + ph[2])
-            pts = [(float(a), float(b)) for a, b in zip(xs, top)] + \
-                  [(float(a), float(b)) for a, b in zip(xs[::-1], bot[::-1])]
-            dr.polygon(pts, fill=col)
+        band = y_lo - y_hi
+        shade, light = style["cloud"][1], style["cloud"][0]
+        # a calm belt of flat puffs: shaded underside first, lit tops offset upward
+        puffs = []
+        x = -0.05 * W
+        while x < W * 1.05:
+            w = W * rng.uniform(0.05, 0.11)
+            h = band * rng.uniform(0.45, 0.85)
+            yc = y_hi + band * 0.55 + band * 0.25 * math.sin(x / W * 6.0 + 1.0)
+            puffs.append((x, yc, w, h))
+            x += w * rng.uniform(0.7, 1.1)
+        for x, yc, w, h in puffs:
+            dr.ellipse([x - w, yc - h * 0.5, x + w, yc + h * 0.5], fill=shade)
+        dr.rectangle([-10, y_hi + band * 0.55, W + 10, y_lo + band * 0.2], fill=shade)
+        for x, yc, w, h in puffs:
+            dr.ellipse([x - w * 0.86, yc - h * 0.62, x + w * 0.8, yc + h * 0.22], fill=light)
         # near ground: a dark farm bank with umbrella thorns
         T.shore_bank(img, style["bank"], 0.9, seed=12, tufts=True, tuft_color=style["bank"])
         rng = np.random.default_rng(21)
@@ -109,7 +116,7 @@ def extras(style, cloud_seed=4):
 
 def main():
     t0 = time.time()
-    sc = T.Scene("kilimanjaro", fov=30.0, exag=1.35, summit_x=0.56, summit_y=0.36, dmax_km=90, d0=40.0)
+    sc = T.Scene("kilimanjaro", fov=26.0, exag=1.1, summit_x=0.52, summit_y=0.40, dmax_km=90, d0=40.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)

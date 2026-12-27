@@ -274,7 +274,7 @@ def build_lut(style):
                 lut[1 + (mat_i * 3 + tone) * NH + hz] = c
     for i, c in enumerate(style["sky"]):
         lut[SKY0 + i] = c
-    lut[WATER_L] = style["water"]
+    lut[WATER_L] = style.get("water", (0, 0, 0))
     return lut
 
 

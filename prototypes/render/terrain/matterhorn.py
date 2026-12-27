@@ -15,7 +15,7 @@ LAND = dict(
     # August snowline (scene config): glaciers and gentle high slopes white, steep faces bare
     snow=dict(line=3300, amp=140, wavelength_m=1100, slope_lo=30, slope_max=52, slope_m_per_deg=24,
               sun_az=180, aspect_m=180, seed=11),
-    haze_km=[1.2, 6.0, 11.0], lake_tol=1.2, lake_max_m=600, mode=9,
+    haze_km=[1.2, 6.0, 11.0], lake_tol=1.2, lake_max_m=600, mode=9, min_area=700,
 )
 
 SKY_EDGES = [1.5, 4.5, 8.0, 11.5, 15.0, 18.5, 22.0]
