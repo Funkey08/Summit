@@ -108,7 +108,7 @@ class Scene:
             dx = x - sxi
             pr = 1.0 if -7 <= dx <= 6 else max(0.0, 1 - (abs(dx) - (7 if dx < 0 else 6)) / 4.0)
             hr[x] = min(hr[x], sy0 - 7 * pr + (0.6 if dx > 3 else 0.0))
-            nside[x] = dx > 2
+            nside[x] = dx > 1
         hr = np.round(hr)
         self.hero = hr
         paint_hero(P, self.land, mask, M, bottom,
@@ -145,7 +145,7 @@ class Scene:
         ll = np.array([sp[4] for sp in spurs]); lg = np.array([sp[5] for sp in spurs])
         for y in range(H):
             for x in range(W):
-                if not mask[y, x] or int(self.land[y, x]) not in rset:
+                if not mask[y, x] or (int(self.land[y, x]) not in rset and abs(x - M.sx) > 13):   # pm10: block bare
                     continue
                 qx = x + (n2(x / 7.0, y / 5.0) - 0.5) * 3.0
                 dy = y - ly
@@ -173,6 +173,8 @@ class Scene:
                 if 0 <= y < H and mask[y, x]:
                     lit = x > 0 and hr[x - 1] > hr[x] - 0.5 and (x + 1 >= W or hr[x + 1] >= hr[x])
                     self.land[y, x] = rk[2] if nside[x] else rk[1]
+                    if abs(x - sxi) <= 11:                     # pm10: Whitney's block lit like the buttress below it
+                        self.land[y, x] = (rk[3] if x - sxi >= 9 else rk[2]) if nside[x] else rk[0]
                     if False:                                  # (1-px snow flecks on tips read as speckle: off)
                         self.land[y, x] = sk_[1]
         for i in range(M.peak_layer + 1, len(M.ridges)):
