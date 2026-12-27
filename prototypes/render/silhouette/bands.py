@@ -39,7 +39,8 @@ CFG = {
     "kilimanjaro": dict(bands=[0.2, 1.0, 2.5, 5.0, 9.0, 15.0, 45.0, 60.0, 80.0, 100.0],
                         snow=dict(line=5300, amp=90, wl=1200, curv_m=60.0, slope_max=45, slope_m=15)),
     "everest": dict(bands=[0.1, 0.8, 2.0, 3.5, 5.5, 8.0, 16.0, 25.0, 40.0, 70.0, 100.0],
-                    snow=dict(line=5500, amp=0, wl=1200, curv_m=15.0, slope_max=50, slope_m=4)),
+                    snow=dict(line=5500, amp=0, wl=1200, curv_m=6.0, slope_max=43, slope_m=14,
+                              slope_sc=400.0, curv_clip=60.0)),
 }
 
 
@@ -125,6 +126,17 @@ def main(pid):
         d2 = s2 / 111195.0
         n2 = d2 / np.cos(np.radians(la))
         curv = (D(la, lo + n2) + D(la, lo - n2) + D(la + d2, lo) + D(la - d2, lo)) / 4 - hp
+        if sn.get("slope_sc"):
+            # snow decided on terrain smoothed over a few hundred metres: one slope per face, not per pixel
+            # (per-pixel slope gave a camouflage pattern on Everest's nearer range)
+            s3 = float(sn["slope_sc"])
+            d3 = s3 / 111195.0
+            n3 = d3 / np.cos(np.radians(la))
+            hE, hW, hN, hS = D(la, lo + n3), D(la, lo - n3), D(la + d3, lo), D(la - d3, lo)
+            slope = np.degrees(np.arctan(np.hypot((hE - hW) / (2 * s3), (hN - hS) / (2 * s3))))
+            curv = (hE + hW + hN + hS) / 4 - hp
+            curv = curv * (8.0 / sn.get("curv_clip", 8.0))      # rescale so the +-8 clip below stays meaningful
+            del hE, hW, hN, hS
         x, y = local_xy(la, lo, s_lat, s_lon)
         noise = sum(np.sin(k * (x * math.cos(t) + y * math.sin(t)) + p) for t, k, p in zip(th, kk, ph)) / 1.58
         line = sn["line"] + sn["amp"] * noise - sn["curv_m"] * np.clip(curv, -8, 8) \

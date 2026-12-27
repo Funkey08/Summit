@@ -176,6 +176,8 @@ def scene_dem(pid, d0, tod, cfg):
             rad = cfg.get("blur", (3, 2))
             lam = box(np.where(vis > 0, lam, 1.0), rad[0], rad[1])
             shade = (lam < thr).astype(np.float32)
+            if i > cfg.get("shade_max_layer", 99):
+                shade[:] = 0.0                  # near hills: one calm flat tone (no shade smears)
             minc = cfg.get("min_cells", (80, 30))
             shade = drop_small(shade, minc[0])
             shade = box(shade, rad[0], rad[1])
