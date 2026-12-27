@@ -272,13 +272,14 @@ class Scene:
         # wild horses grazing at ~30 m (notes: ~11 art px tall, ~17 long), one head down, one looking up (ref-5)
         self.horse(fg, 206, 156, 1, grazing=True)
         self.horse(fg, 232, 154, -1, grazing=False)
-        # chuquiragua shrubs (knee to shoulder of a horse) with orange flower tips, lupines, spread along the bank
-        for (cx, base, ht) in ((24, 172, 7), (128, 162, 5), (176, 186, 9), (268, 170, 7), (300, 196, 10),
-                               (60, 198, 9)):
+        # chuquiragua and lupines in drifts (lead pm8: no even stamp scatter): a shrub group on the near right, a pair
+        # far left, a small pair mid-bank; lupine drifts in front of the horses and along the stream's east bank
+        for (cx, base, ht) in ((22, 171, 7), (33, 174, 5), (130, 163, 5), (139, 165, 4),
+                               (276, 184, 7), (291, 192, 10), (304, 199, 8)):
             self.chuqui(fg, cx, base, ht, rr)
         lu, sh0 = P('lupin'), sh[1]
-        for (cx, base) in ((40, 180), (48, 184), (150, 176), (240, 186), (252, 183), (112, 195), (186, 168),
-                           (194, 172)):
+        for (cx, base) in ((186, 172), (194, 175), (202, 173), (210, 177), (198, 180), (219, 175),
+                           (64, 186), (72, 190), (80, 188), (70, 196), (88, 193)):
             near = (base - 160) / 40.0
             for j in range(2 + int(rr.random() * 3)):          # a little stand of spikes, varied height
                 x = cx + j * 3 + int(rr.random() * 2)
