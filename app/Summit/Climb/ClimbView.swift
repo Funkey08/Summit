@@ -113,8 +113,8 @@ struct PosterWash: View {
 
     /// The least cream wash (0...0.55) that lifts a backdrop of mean luminance `lum` far enough
     /// for the dark print ink to read at `target`:1 (sRGB blend, as the compositor draws it).
-    /// The target leaves room for the darker strips of a busy foreground (mean 7 -> worst ~4.5).
-    static func dayAlpha(_ lum: Double?, target: Double = 7.0) -> Double {
+    /// The target leaves room for the darker strips of a busy foreground (mean 7.5 -> worst ~5).
+    static func dayAlpha(_ lum: Double?, target: Double = 7.5) -> Double {
         guard let lum else { return 0.5 }
         let need = target * (PosterTitle.printInkLuminance + 0.05) - 0.05
         guard lum < need else { return 0 }
