@@ -39,9 +39,9 @@ NIGHT = dict(
     sky0='#050913', sky1='#0a1124', sky2='#0f1a34', sky3='#162545', sky4='#1f3156',
     cl0='#5d6b92', cl1='#48557c', cl2='#363f63', cl3='#272f4c',
     far0='#8693ba', far1='#3e496d', far2='#2e3757',
-    mr0='#7d85a8', mr1='#5b6387', mr2='#444a6b', mr3='#303551',
+    mr0='#666e94', mr1='#4b5277', mr2='#393f60', mr3='#292d47',
     mrN0='#2d3351', mrN1='#21263f',
-    snL0='#d7dff4', snL1='#abb7da', snN0='#7a87b3', snN1='#5a668f',
+    snL0='#b9c4e6', snL1='#8e9ac4', snN0='#6f7ba8', snN1='#535e88',
     rh0='#3b4151', rh1='#272c37', rh2='#1b1f28', rh3='#12151c', rh4='#2d2731',
     sc0='#4a4e60', sc1='#33374a',
     tf0='#3a4034', tf1='#2a3027', tf2='#1e231d', tf3='#131712',
@@ -141,34 +141,39 @@ def put(c, x, y, n):
 
 
 def sky(c, night):
-    stops = [0, 30, 58, 84, 106]          # band tops for sky0..sky4
-    for y in range(H):
-        b = sum(1 for s in stops if y >= s) - 1
-        c[y, :] = I['sky%d' % b]
-        # ordered dither only in the 4 rows before each band edge
-        for k in range(1, 5):
-            if b + 1 <= 4 and y >= stops[b + 1] - 4:
-                t = (y - (stops[b + 1] - 4) + 0.5) / 4
-                row = BAY[y % 4][XS % 4] < t * 0.9
-                c[y, row] = I['sky%d' % (b + 1)]
-                break
+    # flat bands darkest at the top; band edges undulate; dither only in a 4-row seam below row 70
+    stops = [0, 24, 50, 80, 104]          # band tops for sky0..sky4
+    und = [vnoise(W, 23, 200 + k, 1.4) for k in range(5)]
+    for x in range(W):
+        tops = [s + (und[k][x] if k else 0) for k, s in enumerate(stops)]
+        for y in range(H):
+            b = sum(1 for tp in tops if y >= tp) - 1
+            n = b
+            if b + 1 <= 4 and stops[b + 1] >= 74 and y >= tops[b + 1] - 4:
+                t = (y - (tops[b + 1] - 4) + 0.5) / 4
+                if BAY[y % 4][x % 4] < t * 0.9:
+                    n = b + 1
+            c[y, x] = I['sky%d' % n]
     if night:
         r = np.random.default_rng(5)
-        for _ in range(140):
-            x, y = int(r.integers(0, W)), int(r.integers(0, 104))
-            if y < 60 or r.random() < 0.5:
+        for _ in range(150):
+            x, y = int(r.integers(0, W)), int(r.integers(0, 100))
+            if y < 60 or r.random() < 0.4:
                 c[y, x] = I['star'] if r.random() < 0.35 else I['cl0']
         for (x, y) in [(150, 14), (231, 28), (112, 40), (300, 50)]:      # four bright stars, plus-shaped
             c[y, x] = I['star']
             for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 c[y + d[1], x + d[0]] = I['cl0']
-        # moon, a waxing gibbous, upper right
-        mx0, my0, R = 282, 26, 5
+        # crescent moon, low over the Riffelhorn shoulder, out of the title corner
+        mx0, my0, R = MOON[0], MOON[1], 5
         for y in range(my0 - R, my0 + R + 1):
             for x in range(mx0 - R, mx0 + R + 1):
-                d = (x - mx0) ** 2 + (y - my0) ** 2
-                if d <= R * R + 1:
-                    c[y, x] = I['moon'] if (x - mx0 + 3) ** 2 + (y - my0) ** 2 > 9 or d < 6 else I['far0']
+                if (x - mx0) ** 2 + (y - my0) ** 2 <= R * R + 1:
+                    lit = (x - mx0 - 3) ** 2 + (y - my0 + 1) ** 2 > (R - 1) ** 2 + 2
+                    c[y, x] = I['moon'] if lit else I['sky1']
+
+
+MOON = (128, 26)
 
 
 def cloud_mask(w, h, seed):
@@ -435,12 +440,12 @@ def lake_lip(c, night, f):
             c[y, x + dx] = I['sc0']
             c[y + 1, x + dx] = I['sc1']
     if not night:
-        # two hikers on the far shore path (about 150 m: 1.75 m = 6 art px)
+        # two hikers on the far shore path (1.75 m at ~150 m = 5 art px)
         for (x, col) in ((241, 'jacket'), (246, 'sky1')):
             y = lt[x] - 1
-            c[y - 5, x] = I['mr0']                       # head
-            for k in (1, 2, 3):
-                c[y - 5 + k, x] = I[col]
+            c[y - 4, x] = I['mr0']                       # head
+            for k in (1, 2):
+                c[y - 4 + k, x] = I[col]
             c[y - 1, x] = I['mr3']
             c[y, x] = I['mr3']
     return lt
@@ -482,12 +487,12 @@ def lake(c, lt, night, f):
     if night:
         # moon path: broken bright dashes under the moon, widening toward the viewer, uneven
         q = np.random.default_rng(85)
-        for y in range(LIP + 3, NEAR + 3, 2):
-            w = 1 + (y - LIP) // 8 + int(q.integers(0, 3))
+        for y in range(148, NEAR + 3, 2):
+            w = 1 + (y - 140) // 6 + int(q.integers(0, 3))
             if q.random() < 0.3:
                 continue
             ph = (f // 5 + y) % 3 - 1
-            x0 = 282 - w // 2 + ph + int(q.integers(-2, 3))
+            x0 = MOON[0] - w // 2 + ph + int(q.integers(-2, 3))
             for i in range(w):
                 c[y, x0 + i] = I['moon'] if i < w - 1 or w < 3 else I['cg1']
     return shore
@@ -624,7 +629,7 @@ def choughs(c, f):
     span = W + 60
     for k, (dx, dy) in enumerate(((0, 0), (-9, 4), (-17, -2))):
         x = -30 + (f * span) // NF + dx
-        y = 62 + dy + (1 if ((f + k * 3) // 4) % 2 else 0)
+        y = 78 + dy + (1 if ((f + k * 3) // 4) % 2 else 0)
         up = ((f + k * 2) // 2) % 2 == 0
         pts = [(0, 0), (1, 0), (-1, -1 if up else 1), (2, -1 if up else 1)]
         for (px, py) in pts:
@@ -634,7 +639,7 @@ def choughs(c, f):
 
 def banner(c, f):
     """Banner cloud streaming from the lee (right) of the summit: puffs drift out and re-form (periodic)."""
-    L, n = 36, 7
+    L, n = 28, 6
     for i in range(n):
         p = (f * L // NF + i * L // n) % L               # 0..L-1 along the plume
         x = 201 + p
