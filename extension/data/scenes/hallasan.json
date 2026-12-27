@@ -1932,6 +1932,31 @@
      "lean": 5
     }
    ]
+  },
+  {
+   "type": "clump",
+   "name": "afg-rimhorses",
+   "on": "rim",
+   "x": 470,
+   "n": 2,
+   "spread": 46,
+   "scale": 40,
+   "sink": [
+    0,
+    3
+   ],
+   "species": [
+    [
+     "animal/jeju-horse-a",
+     null,
+     1
+    ],
+    [
+     "animal/jeju-horse-b",
+     null,
+     1
+    ]
+   ]
   }
  ],
  "winterGround": "straw"
