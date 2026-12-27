@@ -1,0 +1,318 @@
+"""Kilimanjaro (Kibo) from Moshi, as a golden-age travel poster.
+
+Run: nice uv run --with numpy --with pillow --with skia-python python kilimanjaro.py
+"""
+import math
+import random
+import sys
+import os
+
+sys.path.insert(0, os.path.dirname(__file__))
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
+
+PEAK = load_peak("kilimanjaro")
+HZ = PEAK["projection"]["horizonY"]
+
+
+def ymap(y):
+    return 720 + (y - HZ) * 1.35
+
+
+PAL = {
+    "noon": dict(
+        sky=[(0, "#2a5ca6"), (0.55, "#6b9ccf"), (1, "#d7e4e6")],
+        lit="#6f6fa6", shade="#55578e", ice="#fbf9f2", ice_shade="#c9d2ea", rim="#ffffff",
+        cloud="#fbfaf4", cloud_under="#cfd3e6", haze="#9799c6", forest="#2f4038", forest2="#263530",
+        plain="#d6b46a", plain2="#c29a52", road="#b9572f", road2="#9a4426",
+        wall="#f1e9d8", roof=["#b5452a", "#8a4a36", "#9aa0a2", "#c46a3a"], win=None,
+        tree="#3d4e34", tree2="#2e3d29", acacia="#2a2e22", banana="#4f7a3a", banana2="#3b5f2c", light="left"),
+    "night": dict(
+        sky=[(0, "#080a28"), (0.6, "#1d1f5a"), (1, "#3c3a7c")],
+        lit="#3b3d80", shade="#2c2e6c", ice="#dfe5fa", ice_shade="#9aa4d6", rim="#eef1ff",
+        cloud="#555a9a", cloud_under="#33366e", haze="#3e4184", forest="#121430", forest2="#0e1028",
+        plain="#24224a", plain2="#1c1b40", road="#34315a", road2="#2a284c",
+        wall="#2c2c58", roof=["#1a1a3a", "#20183a", "#1c1c40", "#221a3c"], win="#ffcf6a",
+        tree="#141634", tree2="#0e0f2a", acacia="#07081c", banana="#131636", banana2="#0d0f2a", light="right"),
+    "dawn": dict(
+        sky=[(0, "#2c3480"), (0.5, "#8a6aa4"), (0.85, "#eea08c"), (1, "#f8c88a")],
+        lit="#a27290", shade="#5a5790", ice="#ffdcc6", ice_shade="#a8a6d6", rim="#fff0e0",
+        cloud="#ffd8b8", cloud_under="#c58ba6", haze="#a886a8", forest="#2e2e50", forest2="#25264a",
+        plain="#c98a5a", plain2="#a86a48", road="#b04a30", road2="#8a3a2a",
+        wall="#f0d2b8", roof=["#a8402a", "#7a3a30", "#8a7a8a", "#b8603a"], win="#ffd27a",
+        tree="#3a3448", tree2="#2c283c", acacia="#1c1a2c", banana="#3e4a3a", banana2="#2e382c", light="right"),
+}
+
+
+def build(mode, W, H):
+    c = PAL[mode]
+    s = Svg(W, H)
+    s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 720))
+    if mode == "night":
+        moon = (330, 170)
+        stars(s, random.Random(13), 240, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        s.circle(*moon, 44, "#fbf3d6")
+
+    # ---- Kibo: the true ridge, simplified; a flat-topped dome, never a point
+    ridge = [max(v, 302.0) for v in PEAK["layers"][2]["ridge"]]  # the crater rim reads as a level crest, never a point
+    # the long eastern shoulder descends inside the frame (ref-1: the shoulder falls away toward Mawenzi's saddle)
+    for i in range(len(ridge)):
+        x = i * 4.0
+        if x > 1250:
+            ridge[i] += ((x - 1250) / 350.0) ** 1.5 * 95
+    pts = ridge_pts(ridge, ymap, tol=2.0)
+    sx = 1035.0
+    sy = min(y for _, y in pts)
+    dome = smooth_path(pts, close=False) + " L1600,760 L0,760 Z"
+    dc = s.clip(dome)
+    s.add(f'<g clip-path="url(#{dc})">')
+    s.p(dome, c["lit"] if c["light"] == "left" else c["shade"])
+    # the face toward the light: one big facet split along a fall line that kinks around spurs (never ruled)
+    # c14: the split zig-zags round spurs and gullies (it read as one straight diagonal): a stepped polyline,
+    # then shade gullies (barrancos) cut into the lit face and lit spurs pushing into the shade face
+    kink = [(0, -20), (-6, 30), (16, 62), (4, 104), (34, 140), (22, 188), (60, 226), (44, 270), (88, 312),
+            (70, 360), (120, 420), (150, 760 - sy)]
+    if c["light"] == "left":
+        line = [(sx + 40 + dx, sy + dy) for dx, dy in kink]
+        s.p(path(line + [(1610, 760), (1610, sy - 20)]), c["shade"])
+    else:
+        line = [(sx - 30 + dx * 0.8, sy + dy) for dx, dy in kink]
+        s.p(path(line + [(1610, 760), (1610, sy - 20)]), c["lit"])
+    lit_col = c["lit"] if c["light"] == "left" else c["shade"]
+    far_col = c["shade"] if c["light"] == "left" else c["lit"]
+    gr = random.Random(141)
+
+    def wedge(x0, y0, ln, w, lean, col):
+        # a gully: pointed at both ends, widest a third of the way down, gently curving down the fall line
+        left, right = [], []
+        for k in range(9):
+            t = k / 8
+            ww = w * 0.5 * math.sin(math.pi * min(1.0, t ** 0.75)) + 0.3
+            cx_ = x0 + lean * ln * t + 6 * math.sin(t * 2.2) * lean
+            left.append((cx_ - ww + gr.uniform(-1, 1), y0 + ln * t))
+            right.append((cx_ + ww * 0.8 + gr.uniform(-1, 1), y0 + ln * t))
+        s.p(smooth_path(left + right[::-1]), col)
+    # gullies on the near face, fanning out from the crater rim, of uneven length
+    for (dx, dy0, ln, w, lean) in [(-120, 40, 150, 14, -0.45), (-260, 100, 170, 16, -0.7), (-40, 120, 200, 12, -0.25),
+                                   (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5)]:
+        wedge(sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80), sy + dy0, ln, w,
+              lean * (1 if c["light"] == "left" else -1), far_col)
+    # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
+    # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
+    # them, and the rim ice only in broken pieces; the east shoulder stays bare rock.
+    ir = random.Random(17)
+
+    def rim_y(x0):
+        i = min(400, max(0, int(round(x0 / 4))))
+        return ymap(ridge[i])
+
+    def band(x0, ln, w, ang, col, seed):
+        g = random.Random(seed)
+        y0 = rim_y(x0) - 3
+        dx, dy = -math.sin(ang), math.cos(ang) * 0.62
+        nx, ny = dy, -dx
+        left, right = [], []
+        n = 7
+        for k in range(n + 1):
+            t = k / n
+            ww = w * (1 - t) ** 0.8 * g.uniform(0.65, 1.2) + 1.0
+            px, py = x0 + dx * ln * t, y0 + dy * ln * t
+            left.append((px - nx * ww + g.uniform(-2, 2), py - ny * ww))
+            right.append((px + nx * ww * 0.7, py + ny * ww * 0.7 + g.uniform(-2, 2)))
+        s.p(path(left + right[::-1]), col)
+    lit_side = c["light"] == "left"
+    for (dx, ln, w, ang, sd) in [(-40, 220, 20, 0.95, 1), (25, 180, 15, 0.9, 2), (-120, 95, 10, 1.0, 3),
+                                 (80, 75, 9, 0.85, 4), (-175, 60, 7, 1.05, 5), (125, 45, 6, 0.8, 6)]:
+        band(sx + dx, ln, w, ang, c["ice"] if (lit_side or dx > -30) else c["ice_shade"], sd)
+    for _ in range(0):  # loose snow flecks (dropped: they read as stray pixels) on the south face, thinning out with distance from the bands
+        fx = sx + ir.uniform(-160, 60)
+        fy = rim_y(fx) + ir.uniform(10, 45) * (1 - abs(fx - sx + 40) / 330)
+        r = ir.uniform(2, 5)
+        s.p(path([(fx - r, fy), (fx - r * 0.2, fy - r * 0.5), (fx + r * 0.8, fy + r * 0.3), (fx - r * 0.3, fy + r * 0.8)]),
+            c["ice"] if lit_side else c["ice_shade"])
+    rim = [(x, y) for x, y in pts if abs(x - sx - 10) < 190]
+    # broken rim ice: runs of the rim line with gaps (each run one polygon, so no seams)
+    runs, cur = [], []
+    for k in range(len(rim) - 1):
+        (xa, ya), (xb, yb) = rim[k], rim[k + 1]
+        steps = max(1, int((xb - xa) / 6))
+        for j in range(steps + 1):
+            t = j / steps
+            xm, ym = xa + (xb - xa) * t, ya + (yb - ya) * t
+            if math.sin(xm / 23.0 + 1.3) + 0.5 * math.sin(xm / 7.0) > -0.2:
+                cur.append((xm, ym))
+            elif cur:
+                runs.append(cur)
+                cur = []
+    if cur:
+        runs.append(cur)
+    for run in runs:
+        if len(run) < 2:
+            continue
+        s.p(path([(x, y - 1.5) for x, y in run] + [(x, y + 2.5) for x, y in run[::-1]]), c["rim"])
+    s.add("</g>")
+
+    # ---- forest and farm belt: the long dark ramp below the clouds (drawn first; the belt's base sits on it)
+    belt_y = ymap(560)
+    s.p(path([(-10, belt_y + 30), (600, belt_y + 34), (1600, belt_y + 28), (1610, 760), (-10, 760)]), c["forest"])
+    s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
+
+    # ---- the cloud belt at the mountain's waist (2,500-3,000 m, ref-1, ref-6): separate masses at different
+    # heights wrapping Kibo's lower slopes, shaded undersides, the mountain's foot showing between belt and forest
+    lt = -1 if c["light"] == "left" else 1
+
+    # c15: the belt masses read as cotton puffs (big smooth half-domes). Belt cloud here is a stratocumulus
+    # bank: a broad low plateau (flat-ish top) carrying many small billows of uneven size with their cusps kept,
+    # lit cap on top, shaded body below; bases hidden by the forest, masses overlapping each other
+    def belt_cloud(cx, cy, w, h, sd, lit, shade):
+        g = random.Random(sd)
+        x0, x1 = cx - w / 2, cx + w / 2
+        bl = []
+        x = x0 + g.uniform(0, 10)
+        while x < x1:
+            r = h * g.uniform(0.1, 0.32) * (1.6 if g.random() < 0.18 else 1.0)
+            bl.append((x, r, g.uniform(-0.06, 0.1) * h))
+            x += r * g.uniform(1.1, 1.9)
+        m = 120
+        xs = [x0 + (x1 - x0) * k / m for k in range(m + 1)]
+        tilt = g.uniform(-0.12, 0.12)
+
+        def top_at(x):
+            t = (x - x0) / (x1 - x0)
+            plat = math.sin(math.pi * t) ** 0.5          # flat plateau, tapering ends
+            base_top = cy - h * 0.62 * plat - tilt * h * (t - 0.5)
+            best = base_top
+            for lx, r, off in bl:
+                u = (x - lx) / (r * 1.25)
+                if abs(u) < 1:
+                    best = min(best, base_top + off - r * math.sqrt(1 - u * u) * plat)
+            return best
+        ys = [top_at(x) for x in xs]
+        ys = [ys[0]] + [(ys[k - 1] + 4 * ys[k] + ys[k + 1]) / 6 for k in range(1, m)] + [ys[-1]]
+        top = [(xs[k], min(ys[k], cy - 1)) for k in range(m + 1)]
+        bot = [(x1 + 4, cy + 30), (x0 - 4, cy + 30)]
+        d = path(top + bot)
+        s.p(d, shade)
+        cid = s.clip(d)
+        s.add(f'<g clip-path="url(#{cid})">')
+        dx, dy = lt * h * 0.05, -h * 0.05
+        ph = g.uniform(0, 6)
+        lower = []
+        ysm = [sum(ys[max(0, k - 10):k + 11]) / len(ys[max(0, k - 10):k + 11]) for k in range(m + 1)]
+        for k in range(m, -1, -4):
+            t = k / m
+            # the lit cap's lower edge: a slow scalloped line under the billows (not parallel to the top)
+            lower.append((xs[k] + dx, ysm[k] + h * (0.4 + 0.09 * math.sin(t * 11 + ph) + 0.05 * math.sin(t * 29 + ph))))
+        s.p(path([(x + dx, y + dy) for x, y in top] + lower), lit)
+        s.add("</g>")
+
+    # c14: two rows; the back row higher and smaller, the front row seated in the forest (the forest edge is
+    # redrawn over its bases), so no mass shows a flat lens underside floating over the slope
+    for (cx, dy, w, h, sd) in [(1480, 40, 300, 96, 34), (250, 40, 340, 92, 31), (1120, 40, 340, 112, 33),
+                               (700, 40, 380, 122, 32), (470, 40, 260, 86, 35), (920, 40, 240, 90, 36)]:
+        belt_cloud(cx, belt_y + dy, w * 1.15, h * 1.25, sd, c["cloud_under"], c["cloud_under"])
+    for (cx, dy, w, h, sd) in [(1500, 46, 300, 64, 24), (110, 50, 360, 70, 21), (1200, 44, 380, 74, 23),
+                               (790, 44, 480, 84, 22), (430, 50, 280, 58, 25), (1000, 50, 220, 52, 26)]:
+        belt_cloud(cx, belt_y + dy, w * 1.1, h * 1.45, sd, c["cloud"], c["cloud_under"])
+    s.p(path([(x, belt_y + 31 + 3.5 * math.sin(x / 17.0) + 2.5 * math.sin(x / 6.3)) for x in range(-10, 1611, 10)] + [(1610, 760), (-10, 760)]), c["forest"])
+    s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
+
+    # ---- dry-season plains with the red laterite road, and Moshi under its shade trees
+    s.p(path([(-10, 735), (1610, 728), (1610, H + 10), (-10, H + 10)]), c["plain"])
+    s.p(smooth_path([(-10, 820), (500, 805), (1000, 790), (1610, 780)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["plain2"])
+    hr = random.Random(8)
+    # far town band: one continuous scalloped band of shade-tree crowns, roofs in front
+    # c17 (audit: the village was still one even row of white boxes along a line): the forest foot keeps only a
+    # thin broken hedge of far crowns; the town is a few clusters at different depths on the plain, each one a
+    # knot of shade trees with houses among them, every house and crown sized for its distance (px per metre grows
+    # with depth below the plain's horizon at y 730), drawn back to front
+    crowns = ([(x, 727 - max(0.0, 5 * math.sin(x / 7.3) + 4 * math.sin(x / 23.0) + 5 * math.sin(x / 97.0))) for x in range(-16, 1617, 8)]
+              + [(x, 745 + 3 * math.sin(x / 13.0) + 2 * math.sin(x / 41.0)) for x in range(1616, -17, -16)])
+    s.p(path(crowns), c["tree2"])
+
+    def crown(x, y, r, col):
+        for dx, dy, k in [(-r * 0.7, 0.15, 0.75), (r * 0.7, 0.2, 0.7), (0, -0.55, 1.0)]:
+            s.circle(x + dx, y + dy * r, r * k, col)
+
+    # (centre x, ground y, houses, trees); far clusters small and tight, nearer ones larger and looser
+    clusters = [(1450, 750, 4, 4), (330, 754, 6, 5), (860, 766, 5, 4), (590, 802, 4, 3), (1060, 786, 3, 3)]
+    for (cx, cy, nh, nt) in sorted(clusters, key=lambda q: q[1]):
+        k = (cy - 730) * 0.07             # px per metre at this depth
+        items = []
+        for q in range(nt):
+            # shade trees stand mostly behind the houses; one in front breaks the row
+            dyt = k * hr.uniform(0.5, 1.5) if q == 0 else -k * hr.uniform(1.5, 4.0)
+            items.append(("t", cx + hr.gauss(0, k * 17), cy + dyt, k * hr.uniform(3.0, 4.2)))
+        for _ in range(nh):
+            items.append(("h", cx + hr.gauss(0, k * 13), cy + hr.uniform(-k * 1.0, k * 1.0), k * hr.uniform(6, 10)))
+        items.sort(key=lambda it: it[2])
+        for it in items:
+            if it[0] == "t":
+                _, x, y, r = it
+                crown(x, y - r * 0.9, r, c["tree"])
+            else:
+                _, x, y, w = it
+                h = w * hr.uniform(0.5, 0.65)
+                rf = h * 0.35
+                s.rect(x, y - h, w, h, c["wall"])
+                s.p(path([(x - w * 0.08, y - h), (x + w * 1.08, y - h), (x + w * 0.92, y - h - rf), (x + w * 0.08, y - h - rf)]), hr.choice(c["roof"]))
+                if c["win"] and hr.random() < 0.7:
+                    ws = max(2.0, w * 0.16)
+                    s.rect(x + w * 0.18, y - h * 0.7, ws, ws, c["win"])
+                    if w > 18:
+                        s.rect(x + w * 0.62, y - h * 0.7, ws, ws, c["win"])
+    # a few lone shade trees between the clusters, sized for their depth
+    for (x, y) in [(120, 758), (1250, 760), (1560, 770)]:
+        k = (y - 730) * 0.07
+        crown(x, y - k * 4.0, k * 4.2, c["tree"])
+    # dry field strips on the plain (flat, few, ruled like a lithograph's colour plates)
+    for (x0, y0, x1, y1, w) in [(-10, 870, 300, 850, 40), (700, 900, 1500, 860, 34), (1000, 960, 1610, 925, 50), (-10, 960, 200, 945, 30)]:
+        s.p(path([(x0, y0), (x1, y1), (x1, y1 + w * 0.5), (x0, y0 + w * 0.5)]), c["plain2"])
+    # the road sweeping in from the bottom-left corner
+    s.p(f"M330,{H + 10} C450,960 640,880 980,800 L1004,802 C700,885 560,960 520,{H + 10} Z", c["road"])
+    s.p(f"M420,{H + 10} C520,965 680,885 990,801 L1004,802 C700,885 560,960 520,{H + 10} Z", c["road2"])
+    # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
+    mx, my = 1190, 870
+    s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
+    s.p(f"M{mx - 5},{my} C{mx - 4},{my - 40} {mx - 8},{my - 70} {mx - 18},{my - 98} L{mx - 10},{my - 100} C{mx + 3},{my - 70} {mx + 5},{my - 40} {mx + 6},{my} Z", c["acacia"])
+    s.p(f"M{mx + 2},{my - 50} C{mx + 14},{my - 70} {mx + 30},{my - 86} {mx + 44},{my - 96} L{mx + 47},{my - 92} C{mx + 30},{my - 78} {mx + 14},{my - 60} {mx + 5},{my - 40} Z", c["acacia"])
+    for (cx, cy, rx, ry) in [(mx, my - 98, 105, 13), (mx + 10, my - 110, 70, 11)]:
+        s.p(smooth_path([(cx - rx, cy + ry * 0.4), (cx - rx * 0.5, cy - ry * 0.8), (cx, cy - ry), (cx + rx * 0.55, cy - ry * 0.8), (cx + rx, cy + ry * 0.3)], close=False)
+            + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.6:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.6:.1f} Z", c["acacia"])
+
+    # ---- umbrella thorn acacia framing the left: flat layered crown on a forked trunk
+    a = c["acacia"]
+    s.p(f"M190,{H + 10} C200,900 205,780 170,640 L186,636 C222,760 222,880 226,{H + 10} Z", a)
+    s.p("M196,760 C240,700 300,640 360,600 L366,610 C310,650 252,712 206,780 Z", a)
+    s.p("M184,700 C150,660 110,620 60,590 L52,600 C100,630 140,670 176,716 Z", a)
+    for (cx, cy, rx, ry) in [(220, 610, 250, 30), (330, 590, 150, 26), (100, 588, 140, 24), (235, 568, 160, 24), (190, 548, 90, 18)]:
+        rr = random.Random(int(cx + cy))
+        top = [(cx - rx, cy + ry * 0.35)]
+        n = 9
+        for k in range(1, n):
+            t = k / n
+            hump = math.sin(math.pi * t) ** 0.6
+            top.append((cx - rx + 2 * rx * t, cy - ry * hump * rr.uniform(0.7, 1.05)))
+        top.append((cx + rx, cy + ry * 0.3))
+        s.p(smooth_path(top, close=False) + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.5:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.55:.1f} Z", a)
+
+    # ---- a banana plant in the bottom-right corner (Chagga home gardens); c13: its leaves now spring from one
+    # crown on a visible pseudostem rising from the frame foot (a leaf cluster with no stem read as floating)
+    crx, cry = 1585, 955
+    s.p(f"M1552,{H + 10} C1560,1000 1570,975 {crx - 9},{cry} L{crx + 9},{cry} C1594,985 1600,1005 1606,{H + 10} Z", c["banana2"])
+    for (bx, by, ang, ln, col) in [(crx + 4, cry + 4, -2.4, 300, "banana"), (crx - 2, cry + 6, -2.0, 280, "banana2"),
+                                   (crx - 4, cry + 8, -1.75, 240, "banana"), (crx + 6, cry, -2.8, 230, "banana2")]:
+        dx, dy = math.cos(ang), math.sin(ang)
+        nx, ny = -dy, dx
+        tx, ty = bx + dx * ln, by + dy * ln
+        wv = ln * 0.16
+        d = (f"M{bx},{by} Q{bx + dx * ln * 0.5 + nx * wv * 1.6:.1f},{by + dy * ln * 0.5 + ny * wv * 1.6:.1f} {tx:.1f},{ty:.1f} "
+             f"Q{bx + dx * ln * 0.5 - nx * wv * 1.2:.1f},{by + dy * ln * 0.5 - ny * wv * 1.2:.1f} {bx},{by} Z")
+        s.p(d, c[col])
+        s.add(f'<path d="M{bx},{by} L{tx:.1f},{ty:.1f}" stroke="{c["banana2"] if col == "banana" else c["banana"]}" stroke-width="3" fill="none"/>')
+    return s.text()
+
+
+if __name__ == "__main__":
+    t = render_all(build, "kilimanjaro", "dawn")
+    print("mean s", sum(t) / len(t))
