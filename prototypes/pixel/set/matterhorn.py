@@ -49,10 +49,10 @@ DAY = dict(
     sky0='#2a5fae', sky1='#3570bd', sky2='#4383cb', sky3='#5b98d6', sky4='#82b2de',
     cl0='#ffffff', cl1='#e4ecf5', cl2='#c0cee1', cl3='#9aaecb',
     far0='#e2e9f2', far1='#98a6c1', far2='#7887a6',
-    mr0='#bba591', mr1='#8e7d72', mr2='#6a5e59', mr3='#4b4247',
+    mr0='#b9ab9c', mr1='#8c8079', mr2='#69605d', mr3='#4a4447',     # cycle 5: less warm (ref-2/ref-5 grey gneiss)
     mrN0='#6b7491', mrN1='#4d5571',
     snL0='#fbfaf5', snL1='#dce1ea', snN0='#c2d0e6', snN1='#9db0d1',
-    rh0='#979a82', rh1='#6d705e', rh2='#53574b', rh3='#3b3f37', rh4='#6f4b33',
+    rh0='#928e7f', rh1='#6b685c', rh2='#524f48', rh3='#3a3935', rh4='#6f4b33',   # cycle 5: brown-grey serpentinite
     sc0='#9d9a8a', sc1='#706e61',
     tf0='#aaa65a', tf1='#808341', tf2='#5b6331', tf3='#3a4123',
     sl0='#bcc0b1', sl1='#8f9586', sl2='#5f675d',
