@@ -347,17 +347,19 @@ def draw(v, mode):
         # c13 (audit c12: a flat grey sausage): a thin wind-torn streamer that leaves the summit rock itself,
         # thins downwind and tears into a few ragged shreds with widening gaps (ref-1)
         prng = np.random.default_rng(91)
-        segs = [(0.0, 0.42), (0.47, 0.66), (0.72, 0.83), (0.88, 0.95)]
+        # c14 (own check: the three detached shreds downwind read as flecks floating in the sky): one continuous
+        # streamer from the summit rock that thins out to a fine tip, no loose pieces
+        segs = [(0.0, 0.72)]
         span = 250.0
         shreds = []
         for a, b in segs:
-            tt = np.linspace(a, b, 14)
+            tt = np.linspace(a, b, 30)
             top, bot = [], []
             for t in tt:
                 x = SX - 2 + t * span
                 yc = SY + 4 - 16 * t + 5 * math.sin(t * 7.0)
                 th = 13.0 * (1 - t) ** 0.9 * min(1.0, 0.25 + t / 0.12) + 1.5
-                taper = min(1.0, (t - a) / 0.04 + 0.25, (b - t) / 0.05 + 0.15) if a > 0 else min(1.0, (b - t) / 0.05 + 0.15)
+                taper = min(1.0, (b - t) / 0.3 + 0.05)
                 yc += 0 if t > 0.1 else (0.1 - t) * 40  # the root hugs the summit's lee slope
                 top.append((x, yc - th * 0.45 * taper + prng.uniform(-0.8, 0.8)))
                 bot.append((x + 3, yc + th * 0.55 * taper + prng.uniform(-1.2, 1.2)))
