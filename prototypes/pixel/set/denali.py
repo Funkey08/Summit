@@ -18,7 +18,8 @@ from pixlib import W, H, rng, vnoise, put, Palette, paint_sky, paint_orb, star_f
 PEAK = 'denali'
 FPS, LOOP_S = 10, 6
 NF = FPS * LOOP_S
-WY = 134                      # the pond's waterline row
+WY = 142                      # the pond's waterline row
+LB = 120                      # bottom of the massif / foothills band (the gravel bar starts here)
 
 PAL = {
     'day': dict(
@@ -61,8 +62,8 @@ REF1 = [(-100, 345), (0, 330), (40, 318), (110, 300), (125, 300), (150, 312), (2
         (300, 305), (345, 312), (360, 295), (390, 280), (420, 265), (440, 262), (470, 255), (520, 240),
         (555, 232), (575, 236), (590, 240), (610, 239), (625, 242), (660, 262), (700, 285), (740, 305),
         (790, 330), (800, 338), (850, 345), (885, 336), (900, 334), (940, 332), (1060, 345)]
-S = 0.4167
-SUMX, SUMY = 188, 46
+S = 0.48
+SUMX, SUMY = 186, 40
 
 
 def to_native(px, py):
@@ -74,10 +75,10 @@ MASSIF = [to_native(*p) for p in REF1]
 TOPS = [to_native(*p) for p in ((118, 300), (260, 292), (360, 295), (440, 262), (555, 232), (610, 239),
                                (900, 334))]
 # foothills (ref-1: grey-violet far ridges, rust-brown near ridges with snow streaks in gullies)
-HFAR = [(-5, 104), (20, 100), (45, 97), (70, 101), (95, 98), (118, 103), (150, 100), (175, 104), (205, 101),
-        (235, 99), (260, 102), (290, 97), (325, 100)]
-HNEAR = [(-5, 108), (25, 104), (55, 108), (80, 105), (105, 110), (130, 107), (160, 111), (200, 109),
-         (240, 111), (270, 106), (300, 109), (325, 107)]
+HFAR = [(-5, 108), (20, 104), (45, 101), (70, 105), (95, 102), (118, 107), (150, 104), (175, 108), (205, 105),
+        (235, 103), (260, 106), (290, 101), (325, 104)]
+HNEAR = [(-5, 113), (25, 109), (55, 113), (80, 110), (105, 115), (130, 112), (160, 116), (200, 114),
+         (240, 116), (270, 111), (300, 114), (325, 112)]
 
 
 def ridge(pts, jitter, seed, freq):
@@ -102,8 +103,7 @@ class Scene:
         # fair-weather cumulus high on the right (none in the title corner), and the cloud belt low on the
         # massif's flanks with the summit clear (notes): standing still, they are orographic
         self.clouds_back = [(cloud_sprite(P, r, 46, 11), 232, 14), (cloud_sprite(P, r, 28, 8), 292, 34)]
-        self.clouds_belt = [(cloud_sprite(P, r, 38, 8), 8, 82), (cloud_sprite(P, r, 30, 7), 252, 86),
-                            (cloud_sprite(P, r, 22, 6), 92, 86)]
+        self.clouds_belt = [(cloud_sprite(P, r, 44, 12), -10, 80), (cloud_sprite(P, r, 36, 10), 262, 84)]
         for spr, x, y in self.clouds_back:
             blit(img, spr, x, y)
         self.base = img
@@ -131,38 +131,51 @@ class Scene:
             t = int(math.ceil(top[x]))
             # the nearest top (by x) owns the column's spurs
             tx, ty = min(TOPS, key=lambda p: abs(p[0] - x) + 0.6 * p[1])
-            for y in range(max(0, t), 112):
+            for y in range(max(0, t), LB):
                 mask[y, x] = True
                 d = y - t
                 ang = math.degrees(math.atan2(x + 0.5 - tx, max(1.0, y + 0.5 - ty + 3)))
                 ang += (jit(y * 0.3 + x * 0.04) - 0.5) * 9
                 # broad facets: 22-degree sectors, lit (left-facing, east light in ref-1) / shade alternate
-                sec = int(math.floor((ang + 200) / 22))
+                sec = int(math.floor((ang + 200) / 28))
                 k = 0 if sec % 2 == 0 else 1
                 if d > 18:
                     k += 1                              # the lower walls and basins sit in blue-grey shade
                 if d > 34:
                     k = min(3, k + 1)
                 img[y, x] = snow[min(3, k)]
-        # rock: short dark ribs on the steepest faces (Wickersham Wall, the Peters / Muldrow headwalls) and
-        # broken rock low on the massif where the snow thins above the foothills
-        ribs = [(150, 66, 12, -0.25), (160, 60, 16, -0.15), (171, 56, 14, 0.05), (206, 58, 14, 0.2),
-                (214, 62, 18, 0.3), (228, 70, 12, 0.45), (120, 74, 10, -0.35), (60, 78, 10, -0.2),
-                (78, 80, 9, 0.2), (250, 80, 10, 0.4), (182, 70, 10, 0.0), (196, 66, 12, 0.1)]
-        for (x0, y0, ln, s) in ribs:
-            for i in range(ln):
-                yy = y0 + i
-                xx = int(round(x0 + i * s + (sl(i * 0.4 + x0) - 0.5) * 1.5))
-                w = 2 if i < ln - 2 else 1
-                for dx in range(w + (1 if i > ln // 3 else 0)):
-                    if 0 <= xx + dx < W and mask[yy, xx + dx]:
-                        img[yy, xx + dx] = rock[0] if dx == 0 else rock[1]
+        # rock: a few dark ribs on the steepest faces (Wickersham Wall under the North Peak, the Peters and
+        # Muldrow headwalls), each rooted in the broken rock low on the massif and tapering upward along a
+        # facet edge: never free-floating slashes
         bot = vnoise(8)
+        band = np.zeros(W)
+        hf_top = ridge(HFAR, 2.0, 32, 0.35)
+        hfc = P.ramp('hfar')
+        r = rng(9)
+        teeth = []                                     # rock spurs pointing up into the snow: (x0, w, h, lean)
+        x = -4
+        while x < W + 4:
+            w = 6 + int(r.random() * 9)
+            tall = 150 < x < 245 and r.random() < 0.45  # the steep headwalls under the summit: higher spurs
+            h = (4 + r.random() * 4) if tall else (1 + r.random() * 3)
+            teeth.append((x, w, h, (r.random() - 0.5) * 1.6))
+            x += int(w * 0.8)
         for x in range(W):
-            sy = 96 + bot(x * 0.12) * 6
-            for y in range(int(sy), 112):
-                if mask[y, x] and bot(x * 0.5 + y * 0.9) > 0.45:
-                    img[y, x] = rock[1] if bot(x * 0.3 + 20) > 0.5 else rock[2]
+            # the snow thins above the foothills: a thin rock band behind their crest, with pointed spurs
+            base = hf_top[x] - 2 - bot(x * 0.08) * 3
+            for (x0, w, h, lean) in teeth:
+                for y in range(int(base - h) - 1, int(base) + 1):
+                    if y < 0:
+                        continue
+                    # a triangle leaning with the slope: half width shrinks toward its tip
+                    f = (base - y) / max(1.0, h)
+                    cx = x0 + w / 2 + lean * (base - y)
+                    half = (w / 2) * (1 - f)
+                    if abs(x + 0.5 - cx) <= half and mask[y, x] and y > top[x] + 3:
+                        img[y, x] = hfc[1] if x + 0.5 < cx else rock[0]
+            for y in range(int(math.ceil(base)), LB):
+                if mask[y, x]:
+                    img[y, x] = rock[0] if y < base + 2 else rock[1]
         self.mask = mask
         pixlib.despeckle(img, mask)
 
@@ -173,34 +186,30 @@ class Scene:
         jit = vnoise(31)
         far = ridge(HFAR, 2.0, 32, 0.35)
         near = ridge(HNEAR, 2.0, 33, 0.3)
-        # the Muldrow / Peters glacier tongues: white rivers out between the foothills (drawn under them)
-        for gx, gw in ((128, 9), (232, 7)):
-            for y in range(92, 112):
-                half = gw * (1 - (y - 92) / 26)
-                for x in range(int(gx - half), int(gx + half) + 1):
-                    if 0 <= x < W and y > self.top[x]:
-                        img[y, x] = snow[1] if x < gx else snow[2]
-        hpk = [p for p in HFAR] + [p for p in HNEAR]
         for x in range(W):
-            # far grey-violet foothills: lit / shade facets by their own spurs, snow streaks in the gullies
+            # far grey-violet foothills: lit / shade facets by their own spurs
             t = int(math.ceil(far[x]))
             px, py = min(HFAR, key=lambda p: abs(p[0] - x))
-            for y in range(t, 113):
+            for y in range(t, LB):
                 d = y - t
                 lit = (x < px) == (jit(y * 0.2 + x * 0.1) < 0.75)
                 k = 0 if (lit and d < 6) else 1
                 if d > 7:
                     k = 2 if not lit else 1
                 img[y, x] = hf[k]
-            # snow in the gullies: 2 px wide streaks from near the crest down (late-August remnants)
-            if (x * 37 + 11) % 23 < 2 and t < 103:
-                ln = 3 + (x * 13) % 4
-                for y in range(t + 2, t + 2 + ln):
-                    img[y, x] = snow[2]
+        # late-August snow left in a few gullies: tapering streaks slanting down from just under the crest
+        for gx, ln, s in ():
+            t = int(math.ceil(far[gx]))
+            for i in range(ln):
+                w = 2 if i < ln - 2 else 1
+                xx = gx + s * (i // 2)
+                for dx in range(w):
+                    img[t + 2 + i, xx + dx] = snow[2] if dx == 0 else snow[3]
+        for x in range(W):
             # near rust-brown foothills
             t2 = int(math.ceil(near[x]))
             qx, qy = min(HNEAR, key=lambda p: abs(p[0] - x))
-            for y in range(t2, 115):
+            for y in range(t2, LB):
                 d = y - t2
                 lit = x < qx
                 k = (0 if lit else 1) if d < 3 else (1 if lit else 2)
@@ -215,32 +224,38 @@ class Scene:
         gr, fl, sp = P.ramp('gravel'), P.ramp('flat'), P.ramp('spruce')
         wt = P.ramp('water')
         n = vnoise(41)
+        n2 = vnoise(42)
         for x in range(W):
-            # the braided McKinley River: a pale bar 2-3 px tall with silty channels
-            for y in range(112, 115):
-                v = n(x * 0.09)
-                if v < 0.18:
-                    img[y, x] = fl[1]                   # a vegetated island breaks the bar
-                elif y == 113 and n(x * 0.3 + 50) > 0.62:
-                    img[y, x] = wt[2]                   # a channel
-                else:
-                    img[y, x] = gr[0] if y < 114 else gr[1]
-            for y in range(115, 125):
-                d = y - 115
-                k = 0 if d < 3 + n(x * 0.07 + 9) * 3 else 1
+            for y in range(LB, 134):
+                d = y - LB
+                # taiga flats: two calm bands, the far one greener, the near one browner with autumn tint
+                k = 0 if d < 6 + n(x * 0.05 + 9) * 3 else 1
                 img[y, x] = fl[k]
-        # thin black / white spruce in loose groups on the flats (ref-2): narrow spires 3-5 px
+        # the braided McKinley River (ref-1, notes): pale gravel braids 1-3 px tall that split and rejoin,
+        # with short blue-grey silty channels; broken by vegetated islands, never one ruled line
+        for x in range(W):
+            v = n(x * 0.045)
+            if v < 0.38:
+                continue                                         # an island of willow scrub
+            yc = LB + 1.5 + (n2(x * 0.03) - 0.5) * 2.5
+            th = 1 + int((v - 0.38) * 4.5)
+            for j in range(th):
+                img[int(yc) + j, x] = gr[0] if j < th - 1 or th == 1 else gr[1]
+            if th >= 3 and n2(x * 0.2 + 30) > 0.55:
+                img[int(yc) + 1, x] = wt[3]                       # a channel through the bar
+        # thin black / white spruce in loose groups on the flats (ref-2), densest along the water: at a few
+        # km each is a 2 px dark spire with a pointed top
         r = rng(43)
-        groups = [(20, 6), (48, 4), (96, 7), (150, 5), (176, 3), (214, 6), (262, 5), (300, 4)]
+        groups = [(14, 7), (44, 4), (88, 8), (140, 5), (170, 3), (208, 7), (248, 5), (300, 6)]
         for gx, cnt in groups:
             for i in range(cnt):
-                x = int(gx + (r.random() - 0.5) * 16)
-                b = 118 + int(r.random() * 5)
+                x = int(gx + (r.random() - 0.5) * 18)
+                b = 127 + int(r.random() * 5)
                 h = 3 + int(r.random() * 3)
-                for k in range(h):
-                    put(img, x, b - k, sp[1] if k < h - 1 else sp[0])
-                if h > 4:
-                    put(img, x + 1, b - 1, sp[2])
+                for k in range(h - 1):
+                    put(img, x, b - k, sp[1])
+                    put(img, x + 1, b - k, sp[2])
+                put(img, x, b - h + 1, sp[1])
         self.base = img
 
     # ---------------------------------------------------------------- the far shore of the pond
@@ -248,37 +263,37 @@ class Scene:
         P, img = self.P, self.base
         red, gold, gr, sp, fl = P.ramp('red'), P.ramp('gold'), P.ramp('grass'), P.ramp('spruce'), P.ramp('flat')
         n = vnoise(51)
-        # shrub tundra bank: rounded dwarf-birch (red) and willow (gold) crowns in bands, sedge strip at the edge
-        r = rng(52)
-        x = -4
-        bushes = []
-        while x < W + 4:
-            w = 5 + int(r.random() * 9)
-            kind = 'gold' if r.random() < 0.3 else 'red'
-            hgt = 3 + r.random() * 3
-            bushes.append((x, w, kind, hgt))
-            x += int(w * (0.6 + r.random() * 0.3))
-        for y in range(122, WY):
+        # shrub tundra bank in two depths: smaller crowns behind, larger in front (dwarf birch red, willow
+        # gold, a few pale tussock patches), on a russet ground; varied widths and heights
+        for y in range(133, WY):
             for xx in range(W):
-                img[y, xx] = red[2] if y > 128 else fl[2]
-        for (x0, w, kind, hgt) in bushes:
-            ramp = red if kind == 'red' else gold
-            base = 129
-            for xx in range(x0, x0 + w):
-                u = (xx + 0.5 - x0) / w * 2 - 1
-                top = base - hgt * math.sqrt(max(0.0, 1 - u * u))
-                for y in range(int(math.ceil(top)), base + 1):
-                    if 0 <= xx < W:
-                        c = ramp[0] if (u < 0 and y < top + 2) else ramp[1]
-                        img[y, xx] = c
-        # sedge strip at the water (ref-1's bright green edge), broken
+                img[y, xx] = red[2]
+        for row, (base, wmin, wvar, hmin, hvar, seed) in enumerate(((135, 4, 7, 2, 2.5, 52),
+                                                                     (139, 6, 12, 3, 3.5, 53))):
+            r = rng(seed)
+            x = -6 + row * 3
+            while x < W + 6:
+                w = wmin + int(r.random() * wvar)
+                kind = r.random()
+                ramp = gold if kind < 0.28 else red
+                hgt = hmin + r.random() * hvar
+                bb = base + int(r.random() * 2)
+                for xx in range(x, x + w):
+                    u = (xx + 0.5 - x) / w * 2 - 1
+                    top = bb - hgt * math.sqrt(max(0.0, 1 - u * u))
+                    for y in range(int(math.ceil(top)), bb + 1):
+                        if 0 <= xx < W:
+                            img[y, xx] = ramp[0] if (u < 0.1 and y < top + 2) else ramp[1]
+                x += int(w * (0.55 + r.random() * 0.5)) + (int(r.random() * 4) if r.random() < 0.3 else 0)
+        # sedge at the water (ref-1's bright green edge): broken runs 2 px tall, the bank shows between
         for xx in range(W):
-            v = n(xx * 0.08)
-            for y in range(130, WY):
-                img[y, xx] = gr[0] if (y < 132 and v > 0.3) else gr[1] if v > 0.3 else red[2]
-        # black spruce on the far bank right of centre (5-10 m at ~400 m: 8-14 px), club-topped, spindly
-        for (x, b, h) in ((268, 130, 13), (274, 131, 10), (279, 129, 15), (286, 131, 9), (24, 130, 11),
-                          (31, 131, 8)):
+            v = n(xx * 0.06)
+            if v > 0.35:
+                img[WY - 2, xx] = gr[0]
+                img[WY - 1, xx] = gr[1]
+        # black spruce on the far bank (5-10 m at ~300 m: 10-17 px), club-topped, spindly, in two groups
+        for (x, b, h) in ((262, 139, 15), (268, 140, 11), (273, 138, 17), (280, 140, 10), (285, 139, 13),
+                          (20, 139, 13), (27, 140, 9), (33, 139, 11)):
             for k in range(h):
                 y = b - k
                 half = 0 if (k < 2 or k % 3 == 0) else 1
@@ -298,7 +313,7 @@ class Scene:
             draw_birds(img, P('bird'), fi, NF, 60, flock=((0, 0), (-6, 2), (-12, 4), (-18, 6), (-6, -3),
                                                         (-12, -5)), x_from=W + 30, x_to=-40)
         upper = img.copy()
-        paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=self.edge, night=self.night, calm=16,
+        paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=self.edge, night=self.night, calm=30,
                    shimmer=0.2, shimmer_grow=0.03)
         return img
 
