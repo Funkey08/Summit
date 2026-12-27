@@ -61,6 +61,7 @@ NIGHT = T.moonlit(NIGHT, tone_edges=[0.45, 0.8],  # cycle 4: house moonlit palet
                   # pyramid in mid-violet shade); now its east face and snow field are the night's lightest values
                   # and the revealed left ridge stays dark
                   moon_light=False, sun_az=140, sun_alt=40)
+NIGHT = dict(NIGHT, moon_path_style="shimmer")   # c17: the glitter column read as a white conifer in the lake
 # tone edges so the near Riffelhorn wall stays dark and the pyramid is the lit focal shape
 
 DAWN = dict(

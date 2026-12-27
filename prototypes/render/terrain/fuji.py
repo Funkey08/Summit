@@ -64,6 +64,7 @@ NIGHT = dict(
 )
 
 NIGHT = T.moonlit(NIGHT)                  # cycle 4: the house moonlit palette (blue-teal, warm windows)
+NIGHT = dict(NIGHT, moon_path_style="shimmer")   # c17: the glitter column read as a white conifer in the lake
 
 DAWN = dict(
     sun_az=78, sun_alt=8, tone_edges=[0.3, 0.6],

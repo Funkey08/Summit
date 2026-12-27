@@ -893,6 +893,31 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
                         m = keep & wat[r]
                         arr[r, m] = arr[r, m] * 0.45 + col * 0.55
                 img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+            elif len(ys_w) and style.get("moon_path_style") == "shimmer":
+                # cycle 17: the dense path read as a white conifer standing in the lake at thumbnail size: a very
+                # faint, BROAD shimmer instead: sparse thin dashes scattered wide under the moon (spread grows
+                # toward us), low opacity, so no vertical column forms
+                y0, y1 = int(ys_w.min()), int(ys_w.max())
+                arr = np.asarray(img).astype(np.float32)
+                col = np.array(style["moon_col"], np.float32)
+                a = style.get("shimmer_alpha", 0.2)
+                step = max(2, int(round(2.2 * ss)))
+                th = max(1, int(round(0.9 * ss)))
+                for yy in range(y0 + 2, y1 - th, step):
+                    dpt = (yy - y0) / max(1, y1 - y0)
+                    spread = R * (3.0 + 7.0 * dpt)
+                    for _ in range(rng.poisson(0.9)):
+                        xc = mx + rng.normal(0, spread)
+                        half = R * rng.uniform(0.25, 0.9) * (0.6 + 0.8 * dpt)
+                        fall = math.exp(-0.5 * ((xc - mx) / spread) ** 2)
+                        xa, xb = int(max(0, xc - half)), int(min(W - 1, xc + half))
+                        if xb <= xa:
+                            continue
+                        blk = arr[yy:yy + th, xa:xb]
+                        m = wat[yy:yy + th, xa:xb]
+                        k = a * (0.5 + 0.5 * fall)
+                        blk[m] = blk[m] * (1 - k) + col * k
+                img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
             elif len(ys_w):
                 y0, y1 = int(ys_w.min()), int(ys_w.max())
                 for yy in range(y0 + 2, y1, max(2, int(3 * ss))):

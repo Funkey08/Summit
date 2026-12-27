@@ -72,6 +72,7 @@ NIGHT = T.moonlit(NIGHT, pal=dict(rock=[(44, 46, 92), (76, 80, 132), (122, 126, 
 # half of the table a clear mid violet, the lit half near the moon's halo) and a denser, brighter city ribbon
 NIGHT = dict(NIGHT, pal=dict(NIGHT["pal"], rock=[(100, 102, 162), (134, 138, 198), (172, 176, 226)]),
              lights=dict(NIGHT["lights"], n=320, clusters=24))
+NIGHT = dict(NIGHT, moon_path_style="shimmer")   # c17: the glitter column read as a white conifer in the bay
 
 DUSK = dict(
     # summer evening: low sun from the west-north-west warms the table's front cliffs, the bay goes pink

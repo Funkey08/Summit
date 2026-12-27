@@ -64,6 +64,7 @@ NIGHT = dict(
     water=(26, 40, 60), water_mix=0.4, water_dark=1.0, ripple=(150, 170, 190),
 )
 NIGHT = T.moonlit(NIGHT)
+NIGHT = dict(NIGHT, moon_path_style="shimmer")   # c17: the glitter column read as a white conifer in the lake
 
 DUSK = dict(
     # summer evening alpenglow: the low sun from the west paints the glaciers rose over a dark forest wall
