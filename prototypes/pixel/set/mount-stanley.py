@@ -380,18 +380,18 @@ def paint_bog(P, img, night, lights):
         fork = y - int(hp * 0.45)
         for yy in range(fork, y + 1):
             for i in range(tw):
-                put(img, x + i, yy, P('bog', 3) if i == 0 else (sk[1] if i < tw - 1 else sk[2]))   # dead-leaf skirt, shaded right
+                put(img, x + i, yy, P('bog', 2) if i == 0 else P('bog', 3))   # cycle 6: brown dead-leaf skirt, not black
         narm = 1 if hp < 12 else 2 + int(rg.random() * 2)     # far plants: one crown on the trunk
         for a in range(narm):
-            cw = max(3, int(round(hp * (0.6 if narm == 1 else 0.3))))
+            cw = max(3, int(round(hp * (0.7 if narm == 1 else 0.4))))
             dx = int(round((a - (narm - 1) / 2) * (cw + 2)))
             top = fork - int(hp * (0.18 + rg.random() * 0.3))       # each arm its own height (no table top)
             # the arm leaves the trunk diagonally (one px out per row), then rises straight: never a bar
             for yy in range(top, fork + 1):
                 k_out = min(abs(dx), fork - yy)
-                put(img, x + (k_out if dx > 0 else -k_out), yy, sk[2])
+                put(img, x + (k_out if dx > 0 else -k_out), yy, P('bog', 3))
                 if tw > 1 and fork - yy < abs(dx):
-                    put(img, x + (k_out if dx > 0 else -k_out) + 1, yy, sk[3])
+                    put(img, x + (k_out if dx > 0 else -k_out) + 1, yy, P('bog', 3))
             rows = 2 if cw < 4 else 3
             for j in range(rows):                        # a rounded rosette: narrow foot, full middle, lit crown
                 inset = 1 if (j == 0 or (j == rows - 1 and rows == 3)) else 0
@@ -408,14 +408,24 @@ def paint_bog(P, img, night, lights):
         wmax = max(3.0, hp * 0.22)
         for j in range(hp):
             u = j / hp
-            w = wmax * (0.85 + 0.15 * math.sin(math.pi * min(1.0, u * 1.1)))
-            if u > 0.86:
-                w *= max(0.6, (1 - u) / 0.14)              # a blunt, rounded tip (ref-2), not a cone
-            w = max(2, int(round(w + (1 if (j // 2) % 2 == 0 and u < 0.85 else 0))))   # ragged bract edge
-            for i in range(w):
-                c = lb[0] if i == 0 else (lb[2] if i == w - 1 and w > 3 else lb[1])
-                if w > 3 and 0 < i < w - 1 and (j // 2 + x) % 5 == 0 and i < w / 2:
-                    c = lb[0]                                # bract rows on the lit side, 2 rows tall
+            # cycle 6 (tombstone read): a candle-shaped spike, slimmer at its foot, fullest at ~40 %, tapering
+            # over its top quarter to a rounded tip; the bract edge ragged in staggered 2-row notches
+            w = wmax * (0.78 + 0.22 * math.sin(math.pi * min(1.0, u * 1.25)))
+            if u > 0.72:
+                w *= max(0.45, 1 - ((u - 0.72) / 0.28) ** 1.6 * 0.6)
+            w = max(2, int(round(w)))
+            lo, hi = 0, w
+            if w > 3 and u < 0.9:
+                ph = (j + x) // 2 % 3
+                if ph == 0:
+                    lo = 1                                  # a bract notch on the lit side
+                elif ph == 2:
+                    hi = w - 1                              # one on the shaded side, staggered
+            lw = 2 if w >= 5 else 1
+            for i in range(lo, hi):
+                c = lb[0] if i < lw else (lb[2] if i >= w - max(1, w // 3) and w > 3 else lb[1])
+                if w > 4 and lw <= i < w - 2 and (j + i + x) % 7 == 0:
+                    c = lb[2]                                # bract shadows across the body
                 put(img, x - w // 2 + i, y - j, c)
         # the leaf rosette at its foot: a low, wider skirt of dark strap leaves, ragged top
         rw = int(round(wmax * 2.2))
