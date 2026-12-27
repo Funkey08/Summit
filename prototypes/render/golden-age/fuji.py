@@ -444,14 +444,18 @@ def build(mode, W, H):
         cc = s.clip(d)
         s.add(f'<g clip-path="url(#{cc})"><path d="{lobed(cx + lxs * rx * 0.28, cy - ry * 0.32, rx * 0.85, ry * 0.7, lb, 0.18, 0.9)}" fill="{L[0]}"/>'
               f'<path d="{lobed(cx + lxs * rx * 0.5, cy - ry * 0.55, rx * 0.45, ry * 0.4, lb - 2, 0.2, 1.4)}" fill="{L[2]}"/></g>')
+        if mode == "night":
+            # moonlit rim on the mass's upper-left edge. c18: the old pink ovals read as blotches; now a thin
+            # crescent (the mass minus a copy shifted away from the moon), cool muted violet, drawn per mass so a
+            # nearer mass covers the rim of the one behind it
+            d2 = lobed(cx + rx * 0.07, cy + ry * 0.13, rx * 0.97, ry * 0.92, lb, 0.16, 0.3)
+            s.add(f'<g clip-path="url(#{cc})"><path d="{d} {d2}" fill-rule="evenodd" fill="#54457e" fill-opacity="0.9"/></g>')
     # a few falling leaves (small flat diamonds) over the water
     for i in range(0):
         fx, fy = br.uniform(1050, 1560), br.uniform(450, 820)
         s.p(path([(fx, fy - 5), (fx + 5, fy), (fx, fy + 5), (fx - 5, fy)]), L[0] if mode != "night" else L[2])
     if mode == "night":
-        # moonlit rim on the canopy's left edges
-        for (cx, cy, rx, ry, lb) in masses:
-            s.p(lobed(cx - rx * 0.62, cy - ry * 0.1, rx * 0.22, ry * 0.5, 4, 0.15, 0.2), "#6a3a66", 'fill-opacity="0.8"')
+        pass  # c18: the moonlit rim is drawn per mass above
     s.add("</g>")
     return s.text()
 
