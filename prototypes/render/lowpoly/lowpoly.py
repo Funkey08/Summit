@@ -357,13 +357,38 @@ def belt(bt, pal, v, land, mask):
 def bank(bk, pal, v, land, mask, tod):
     """Near shore: one low faceted strip along the frame bottom."""
     rng = np.random.default_rng(bk.get("seed", 2))
-    xs = np.linspace(v.x0 - 20, v.x0 + v.W / v.s + 20, bk["n"])
-    ys = bk["y"] + rng.uniform(-1, 1, len(xs)) * bk["amp"] + np.linspace(bk.get("tilt", 0), 0, len(xs))
     bot = FH + 60
     d = ImageDraw.Draw(land)
     dm = ImageDraw.Draw(mask)
-    L = light_vec(*bk["light"][tod]) if "light" in bk else None
     cl, cs = hexc(pal["bank"][0]), hexc(pal["bank"][1])
+    if bk.get("varied"):
+        # uneven segment widths, a slow swell plus small breaks along the top, and quiet per-facet shading
+        # (no repeated dark tooth per segment, which read as a border pattern)
+        xa, xb = v.x0 - 20, v.x0 + v.W / v.s + 20
+        w = rng.uniform(0.5, 1.6, int(bk["n"] * 1.4))
+        xs = xa + np.concatenate([[0], np.cumsum(w)]) / w.sum() * (xb - xa)
+        u = (xs - xa) / (xb - xa)
+        ys = (bk["y"] + np.linspace(bk.get("tilt", 0), 0, len(xs))
+              - bk.get("swell", 0) * np.sin(u * math.pi * 1.3 + bk.get("phase", 0.8)) ** 2
+              + rng.uniform(-1, 1, len(xs)) * bk["amp"] * 0.6)
+        for i in range(len(xs) - 1):
+            xm = xs[i] + (xs[i + 1] - xs[i]) * rng.uniform(0.35, 0.65)
+            ym = max(ys[i], ys[i + 1]) + bk["amp"] * rng.uniform(1.6, 3.2)
+            k = 0.5 + 0.5 * math.tanh((ys[i] - ys[i + 1]) / 2.0)
+            tris = ((xs[i], ys[i]), (xs[i + 1], ys[i + 1]), (xm, ym)), \
+                   ((xs[i], ys[i]), (xm, ym), (xs[i], bot)), \
+                   ((xs[i + 1], ys[i + 1]), (xm, ym), (xs[i + 1], bot)), \
+                   ((xs[i], bot), (xm, ym), (xs[i + 1], bot))
+            shs = (0.15 + 0.35 * k, 0.5 + rng.uniform(-0.04, 0.04), 0.56 + rng.uniform(-0.04, 0.04),
+                   0.56 + rng.uniform(-0.03, 0.03))
+            for tri, sh in zip(tris, shs):
+                c = tuple(int(q) for q in mix(cl, cs, sh))
+                poly = [v.P(x, y) for x, y in tri]
+                d.polygon(poly, fill=c, outline=c)
+                dm.polygon(poly, fill=255)
+        return
+    xs = np.linspace(v.x0 - 20, v.x0 + v.W / v.s + 20, bk["n"])
+    ys = bk["y"] + rng.uniform(-1, 1, len(xs)) * bk["amp"] + np.linspace(bk.get("tilt", 0), 0, len(xs))
     for i in range(len(xs) - 1):
         xm = (xs[i] + xs[i + 1]) / 2
         ym = max(ys[i], ys[i + 1]) + bk["amp"] * 1.5

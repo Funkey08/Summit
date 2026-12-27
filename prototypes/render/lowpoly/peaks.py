@@ -26,7 +26,7 @@ PEAKS = {
                dict(cell=28, tol=1.2, haze=0.08, mat="shore", snow=False),
                dict(cell=26, tol=1.0, haze=0.05, mat="shore", snow=False)],
         lake=dict(shore=664.0, squeeze=0.55, tint=0.32, tint_grow=0.3, ripples=14),
-        bank=dict(y=872.0, amp=3.0, n=11, tilt=5.0, seed=3),
+        bank=dict(y=874.0, amp=3.0, n=11, tilt=5.0, seed=3, varied=True, swell=7.0, phase=0.4),
         windows=dict(x0=330.0, x1=760.0, y=657.0, dy=2.0, n=26, r=1.2, seed=5, refl=664.0, refl_len=9.0),
         pal={
             "noon": dict(NOON_BASE, mats=dict(snow=["#a7b6cf", "#f8f9fb", 0.8], volcanic=["#454563", "#8a7d93"],
@@ -57,7 +57,7 @@ PEAKS = {
                     calm=dict(blur=40, steps=2, jit=0.04, span=0.6, base=0.2)),
                dict(cell=26, tol=1.2, haze=0.04, mat="ground", snow=False)],
         lake=dict(shore=700.0, squeeze=0.5, tint=0.3, tint_grow=0.3, ripples=10),
-        bank=dict(y=876.0, amp=3.0, n=10, tilt=-5.0, seed=4),
+        bank=dict(y=878.0, amp=3.0, n=10, tilt=-5.0, seed=4, varied=True, swell=7.0, phase=1.6),
         windows=dict(x0=868.0, x1=884.0, y=516.0, dy=1.0, n=4, r=1.5, seed=6),
         pal={
             "noon": dict(NOON_BASE, sky_top="#3567a8", mats=dict(
