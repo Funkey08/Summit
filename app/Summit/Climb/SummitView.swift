@@ -94,7 +94,7 @@ struct SummitView: View {
                             PrintClearance.fit(
                                 edges: BackdropTone.horizontalEdges(mountain: mm, library: libs.library, look: look, size: w,
                                                                     focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: 1),
-                                window: w, spans: PrintClearance.summitSpans(task: e.task), label: "summit \(mm.id)")
+                                window: w, spans: PrintClearance.summitSpans(task: e.task), fewerMisses: true, label: "summit \(mm.id)")
                         } ?? PrintClearance.Fit()
                         printed(e, fg, date, taskGap: fit.gap, tuck: fit.tuck)
                             .padding(.leading, ExpeditionView.Layout.margin)

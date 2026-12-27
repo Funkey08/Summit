@@ -145,8 +145,10 @@ enum PrintClearance {
 
     /// `tucks`: how far the readout may sink toward the trail line (the digits have no
     /// descenders; the climb has ~15 pt of empty descent there, the summit's stamp none).
+    /// `fewerMisses` (summit): among fits with the same worst line, prefer the one that keeps
+    /// more lines clear of every edge (the climb keeps its cheapest fit).
     static func fit(edges: [CGFloat], window: CGSize, spans: [Span], tucks: [CGFloat] = [0], clear: CGFloat = 8,
-                    label: String = "") -> Fit {
+                    fewerMisses: Bool = false, label: String = "") -> Fit {
         let e = edges.map { window.height - $0 }
         func worst(_ f: Fit) -> CGFloat {
             var m = CGFloat.infinity
@@ -157,16 +159,27 @@ enum PrintClearance {
             }
             return m
         }
+        func misses(_ f: Fit) -> Int {
+            var n = 0
+            for s in spans {
+                let off = f.dy - (s.group >= 1 ? f.tuck : 0) + (s.group == 2 ? f.gap : 0)
+                let lo = s.lo + off, hi = s.hi + off
+                for y in e where y > lo - clear && y < hi + clear { n += 1 }
+            }
+            return n
+        }
         var best = Fit()
         if worst(best) < clear {
-            var bestCost = CGFloat.infinity, bestWorst = -CGFloat.infinity
+            var bestCost = CGFloat.infinity, bestWorst = -CGFloat.infinity, bestMisses = Int.max
             for tuck in tucks {
                 for dy in stride(from: CGFloat(-10), through: 76, by: 2) {
                     for gap in stride(from: CGFloat(0), through: 24, by: 2) {
                         let f = Fit(dy: dy, gap: gap, tuck: tuck)
                         let w = worst(f), cost = abs(dy) + gap * 1.5 + tuck * 0.5
                         if w >= clear, cost < bestCost || bestWorst < clear { best = f; bestCost = cost; bestWorst = w }
-                        else if bestWorst < clear, w > bestWorst { best = f; bestWorst = w }
+                        else if bestWorst < clear, w > bestWorst { best = f; bestWorst = w; bestMisses = misses(f) }
+                        // Same worst line: prefer the fit that keeps more lines clear of every edge.
+                        else if fewerMisses, bestWorst < clear, w == bestWorst, misses(f) < bestMisses { best = f; bestMisses = misses(f) }
                     }
                 }
             }
