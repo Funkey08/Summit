@@ -119,9 +119,16 @@ def face_x(y):
     return 190.5 - (y - 35) * 0.2
 
 
+# c7 (lead-review-c6: the cap's back was a near-perfect circle, a ball): re-traced from ref-1/ref-5 as a
+# flattened, asymmetric helmet: highest just behind the sheared lip, a long gently falling crown, then a
+# steeper convex fall to the east into the shoulder
+CAP_PTS = [(184, 34), (190, 29.5), (196, 27.5), (204, 27), (212, 28.4), (222, 31.4), (232, 35.4), (242, 40.4),
+           (249, 46), (253.5, 52.5), (256.5, 60), (259, 69), (261.5, 79)]
+
+
 def cap_top(x):
-    t = np.clip(1 - ((x - DCX) / DRX) ** 2, 0, 1)
-    return DCY - DRY * np.sqrt(t)
+    cx, cy = zip(*CAP_PTS)
+    return np.interp(x, cx, cy, left=999, right=999)
 
 
 SIERRA_L = prof([(0, 76), (22, 73), (44, 75), (60, 71), (80, 72)], 31, 1.0, 5)
@@ -130,8 +137,13 @@ CLOUDS_REST = prof([(40, 84), (70, 78), (95, 72), (120, 64), (140, 55), (158, 47
                     (188, 50), (200, 60)], 33, 0.7, 4)
 NWALL = prof([(0, 80), (14, 77), (28, 80), (42, 83), (54, 90), (64, 101), (72, 116), (80, 134), (88, 150),
               (94, 162), (100, 178), (104, 205)], 34, 2.4, 3)
-MASSIF_L = [(184, 70), (176, 76), (166, 79), (155, 80), (148, 84), (140, 90), (130, 101), (120, 118),
-            (111, 134), (104, 148), (98, 160), (94, 175), (90, 205)]
+# c7 (lead-review-c6: the left slab was very large and led the frame): the west buttress falls steeper and
+# shorter from the face's foot into Tenaya Canyon, so the dome leads
+MASSIF_L = [(184, 70), (179, 77), (172, 84), (164, 90), (156, 97), (149, 105), (143, 115), (138, 128),
+            (134, 143), (131, 160), (128, 205)]
+# c7: the Tenaya Canyon gap between the dome's foot and Glacier Point: a shaded forest band
+CANYON = prof([(100, 168), (124, 163), (150, 158), (176, 156), (204, 158), (232, 159), (262, 155), (292, 149),
+               (320, 145)], 38, 2.2, 4)
 SHOULDER = [(261, 79), (270, 82), (280, 86), (291, 91), (303, 97), (314, 102), (320, 104)]
 GULF = prof([(50, 112), (70, 104), (88, 99), (104, 97), (120, 98), (140, 101), (160, 100), (184, 96)], 37, 1.5, 4)
 VFLOOR = prof([(40, 205), (70, 184), (86, 170), (96, 166), (106, 172), (118, 186), (134, 192), (152, 195), (168, 205)], 35, 1.2, 3)
@@ -300,8 +312,8 @@ def paint_nwall(P, img, night):
         cx_ = gx + (YC - 80) * k + (vnoise(67)(YC * 0.2 + gx) - 0.5) * 3
         gully |= (np.abs(XC - cx_) < w + d * 0.03) & (d > 3)
     c = np.where(gully, g[5], c)
-    foot = 40 + vnoise(68)(XC * 0.08) * 22 - np.clip(XC - 60, 0, 60) * 0.25
-    tr = (d > foot) | (gully & (d > foot - 14 + vnoise(69)(XC * 0.4) * 6))
+    foot = 40 + vnoise(68)(XC * 0.08) * 22 - np.clip(XC - 60, 0, 60) * 0.25 - np.clip(XC - 64, 0, 44) * 1.25   # c7: no rock fang into the forest
+    tr = (d > foot) | (gully & (d > foot - 14 + vnoise(69)(XC * 0.4) * 6)) | (XC > 84 + (vnoise(70)(YC * 0.3) - 0.5) * 4)   # c7: forested toe
     # two benches stepping the cliffs (ref-1 left: forested ledges between cliff bands), each with a stand on
     # top and a shaded cliff step below, broken where gullies cut them
     # c4: the bench belts read as vines on bare rock (lead-review-c3): only the rock steps remain, forest
@@ -398,14 +410,26 @@ def paint_massif(P, img, dusk=False):
     # runs down-right (the slope widens toward the frame edge), with granite outcrops breaking through it as
     # broad lit slabs; (b) the talus foot of the shaded buttress at the canyon floor (ref-1 lower middle).
     rag = (vnoise(86)(XC * 0.5) - 0.5) * 8 + (vnoise(87)(XC * 1.3) - 0.5) * 3
-    shoulder_lo = 100 + np.clip(XC - 214, 0, 200) ** 1.25 * 0.62 + rag + (vnoise(89)(XC * 0.07) - 0.5) * 24
+    shoulder_lo = 100 + np.clip(XC - 214, 0, 200) ** 1.25 * 0.62 + rag + (vnoise(89)(XC * 0.07) - 0.5) * 24 \
+        + (vnoise(186)(XC * 0.16) - 0.5) * 14          # c7: bays and spurs, never one straight diagonal edge
     trees = (XC > 212 + (vnoise(85)(YC * 0.2) - 0.5) * 4) & (YC < shoulder_lo) & (d > np.where(XC > 261, 0, 2))
     # outcrops: granite steps showing through the stand along the sheets' dip (ref-1: grey ribs and slab
     # steps in the forest), angular, never round pills
-    oc = n3(XC * 0.07, YC * 0.09) + (n2(XC * 0.3, YC * 0.3) - 0.5) * 0.12 \
-        + (vnoise2(97)(np.floor(XC / 2) * 0.35, YC * 0.3) - 0.5) * 0.18       # c6: ragged ends, no cut sides
-    outcrop = (slab < 0.34) & (oc > 0.52) & (YC < shoulder_lo - 6) & (d > 8) & (XC > 222)
-    outcrop = drop_small(outcrop, 24)
+    # c7 (findings-c6: outcrops read as grey ribbons with ruled top edges laid across the forest): separate
+    # blocky granite outcrops on the shoulder, each a squat block wider at its foot, its top stepped in 2-3 px
+    # treads, its sides slanting out (ref-1 right: grey slab steps standing out of the trees)
+    outcrop = np.zeros((H, W), bool)
+    vo = vnoise(99)
+    # irregular slab exposures (2-D noise, x on 2 px) with a stepped top, varied in size, no repeated shape
+    on_ = vnoise2(197)((np.floor(XC / 2) * 2 + 0.45 * YC) * 0.08, (YC - 0.45 * np.floor(XC / 2) * 2) * 0.16) + (vnoise2(198)(XC * 0.25, YC * 0.3) - 0.5) * 0.12
+    outcrop |= (on_ > 0.72) & (XC > 268)
+    for bx, by, bw, bh in ():
+        top_b = by - bh / 2 + np.floor(vo(np.floor(XC / 3) * 0.9 + bx) * 3) - 1
+        bot_b = by + bh / 2 + (vo(XC * 0.4 + by) - 0.5) * 2
+        hw_ = bw / 2 + np.clip(YC - top_b, 0, None) * 0.35
+        outcrop |= (YC >= top_b) & (YC <= bot_b) & (np.abs(XC - bx - (YC - by) * 0.15) <= hw_)
+    outcrop &= (YC < shoulder_lo - 4) & (d > 6) & (XC > 226)
+    outcrop = drop_small(outcrop, 20)
     trees &= ~outcrop
     talus_top = 170 - np.clip(XC - 100, 0, 120) * 0.12 + rag * 0.8 + (vnoise(84)(XC * 0.09) - 0.5) * 8
     trees |= (YC > talus_top) & (XC < shade_line + 6)
@@ -445,16 +469,23 @@ def paint_massif(P, img, dusk=False):
     capd = YC - cap_top(XC)
     # cap: one calm lit granite, brightest on the sunlit crown, turning grey on the right flank
     capc = np.full((H, W), g[1], dtype=np.int16)
-    capc = np.where((capd < 7 + (DCX - XC) * 0.15) & (XC < DCX + 8), g[0], capc)
-    flank = XC > DCX + 4 + (YC - 34) * 0.45 + (vnoise(80)(YC * 0.3) - 0.5) * 3
+    # c7: the sunlit crown ends on a slanting, slightly wavy line (no vertical seam where it met x = DCX + 8)
+    capc = np.where((capd < 7 + (DCX - XC) * 0.15) & (XC < 228 - capd * 1.4 + (vnoise(187)(YC * 0.4) - 0.5) * 3), g[0], capc)
+    flank = XC > 233 + (YC - 30) * 0.32 + (vnoise(80)(YC * 0.3) - 0.5) * 3      # c7: the east flank turns away
     capc = np.where(flank, g[2], capc)
     # one exfoliation shell edge: c5 an arc concentric with the cap (was horizontal ruled blocks), broken,
     # 2 px, plus a short inner arc (ref-1/ref-5: the shells curve with the dome)
-    rn = np.sqrt(((XC - DCX) / DRX) ** 2 + ((YC - DCY) / DRY) ** 2)
-    ang = np.arctan2(YC - DCY, XC - DCX)
-    arc1 = (np.abs(rn - 0.86 - (vnoise(81)(ang * 5) - 0.5) * 0.04) < 0.022) & (vnoise(85)(ang * 9) > 0.18)
-    arc2 = (np.abs(rn - 0.7) < 0.022) & (ang > -1.2) & (ang < -0.45)
-    sheet = (arc1 | arc2) & (XC > DCX + 6) & (YC < base - 6)
+    # c7: the shells follow the re-traced cap outline (Euclidean distance in from the cap curve), not a circle
+    ox = np.arange(186.0, 263.0, 0.5)
+    oy = cap_top(ox)
+    dist = np.full((H, W), 99.0)
+    ys, xs_ = np.nonzero(dome & (YC < 90))
+    dd = np.sqrt((xs_[:, None] + 0.5 - ox[None]) ** 2 + (ys[:, None] + 0.5 - oy[None]) ** 2).min(axis=1)
+    dist[ys, xs_] = dd
+    ang = np.arctan2(YC - 78, XC - 216)
+    arc1 = (np.abs(dist - 6.5 - (vnoise(81)(ang * 5) - 0.5) * 1.6) < 1.0) & (vnoise(85)(ang * 9) > 0.18)
+    arc2 = (np.abs(dist - 13) < 1.0) & (ang > -1.2) & (ang < -0.45)
+    sheet = arc1 & (XC > 224) & (YC < base - 6)                  # c7: one shell edge (two read as scratches)
     capc = np.where(sheet, g[3], capc)
     capc = np.where((YC > base - 5) & (vnoise(82)(XC * 0.4) > 0.4), g[2], capc)   # the cap's foot
     # faint water streaks down the cap's front (ref-5), 1-2 px, sparse, of varied length
@@ -478,6 +509,36 @@ def paint_massif(P, img, dusk=False):
     c = np.where(footband, forest_patch(P, footband, lit, 84), c)
     out[m] = c[m]
     return out, m
+
+
+def paint_canyon(P, img):
+    """c7 (lead-review-c6: the lit slab ran straight into the overlook): Tenaya Canyon's shaded depths between
+    the dome's foot and Glacier Point, 1,000 m below us (ref-1: the dark forested slot under the massif).
+    The slab's last rows fall into shadow, then one stand of conifers in shade with a ragged crown edge."""
+    g, con = P.ramp('gran'), P.ramp('con')
+    top = CANYON[XX]
+    zone = XC > 96
+    sh = zone & (YC >= top - 5 - vnoise(171)(XC * 0.2) * 3) & (YC < top)
+    src = img.copy()
+    lut = {g[i]: g[min(5, i + 2)] for i in range(6)}
+    for a, b in lut.items():
+        img[sh & (src == a)] = b
+    tips = (vnoise(172)(XC * 0.9) - 0.5) * 3 + np.where(vnoise(173)(XC * 0.35) > 0.7, -3, 0)
+    # forest climbing the slab's gullies in tapered tongues (ref-1: trees run up the cracks), so the edge
+    # against the rock is never a ruled line
+    for gx, gh, hw in ((150, 9, 4), (171, 6, 3), (199, 12, 4.5), (222, 8, 3.5), (241, 14, 5), (258, 7, 3)):
+        tips = tips - np.clip(1.6 * (1 - np.abs(XC - gx - (top - YC) * 0.25) / hw), 0, 1) * gh
+    m = zone & (YC >= top + tips)
+    m = drop_small(m, 30)
+    c = forest_patch(P, m, np.zeros_like(m), 174)
+    # deeper shade toward the canyon floor: the crowns keep their texture, one value darker (no flat blobs)
+    deep = (YC > top + 8 + vnoise(175)(XC * 0.15) * 5)
+    sh1 = {con[0]: con[1], con[1]: con[2], con[2]: con[3]}
+    c2 = c.copy()
+    for a, b in sh1.items():
+        c2[c == a] = b
+    c = np.where(deep, c2, c)
+    img[m] = c[m]
 
 
 def paint_valley(P, img):
@@ -511,32 +572,43 @@ def paint_foreground(P, img, night):
         cc = np.where(top, g[1], np.where(foot, g[3], g[2]))
         c = np.where(inside, cc, c)
     c = np.where(d < 1, g[1], c)
-    # manzanita / huckleberry-oak mats: lumpy flat-topped mats, lit tops, dark undersides, red stems
-    mats = [(166, 197, 12, 5), (214, 192, 9, 4), (250, 190, 7, 3), (300, 200, 18, 6), (186, 203, 10, 4)]
+    # c7 (findings-c6: mats were flat-topped green blocks of one construction): manzanita / huckleberry-oak
+    # shrubs as clusters of rounded domes of different width and height (cosine profile, ragged by a little
+    # noise), lit on the upper left, shaded on the lower right, dark red stems showing at the foot in places
+    mats = [(166, 199, 12, 6), (214, 193, 9, 4), (250, 191, 7, 4), (300, 202, 18, 7), (186, 205, 10, 5)]
     rm = rng(97)
+    hn = vnoise(98)
     for mx, my, rx, ry in mats:
-        # c5: a mat is 3-4 overlapping lobes of different height (lumpy crown), lit only on the lobes' tops
-        inside = np.zeros((H, W), dtype=bool)
-        lit_top = np.zeros((H, W), dtype=bool)
-        nl = 3 + int(rm.random() * 2)
-        for j in range(nl):
-            lx = mx - rx * 0.6 + rx * 1.2 * (j + 0.5) / nl + (rm.random() - 0.5) * rx * 0.25
-            lry = ry * (0.75 + rm.random() * 0.5)
-            lrx = rx / nl * (1.1 + rm.random() * 0.5)
-            ly = my + ry * 0.2 - lry * 0.2
-            e = ((XC - lx) / lrx) ** 2 + ((YC - ly) / lry) ** 2 + (n2(XC * 0.6, YC * 0.6) - 0.5) * 0.4
-            lobe = (e < 1) & (YC <= my + ry * 0.55)
-            inside |= lobe
-            lit_top |= lobe & (YC < ly - lry * 0.45)
-        k = np.where(lit_top, manz[0], np.where(YC > my + ry * 0.25, manz[2], manz[1]))
-        c = np.where(inside, k, c)
-        below_in = np.zeros_like(inside)
-        below_in[:-1] = inside[1:]
-        below2 = np.zeros_like(inside)
-        below2[:-2] = inside[2:]
-        c = np.where(inside & ~below2, manz[2], c)                      # c5: shaded underside, 2 rows
-        stem = inside & ~below_in & (np.abs(((XC - mx) % 5) - 2.5) < 0.5)   # red stems at the foot
-        c = np.where(stem, P('stem'), c)
+        domes = []
+        nd = 2 + int(rm.random() * 2) + (rx > 14)
+        for j in range(nd):
+            dx_ = mx - rx * 0.7 + rx * 1.4 * (j + 0.5) / nd + (rm.random() - 0.5) * rx * 0.3
+            domes.append((dx_, rx / nd * (1.0 + rm.random() * 0.6), ry * (0.6 + rm.random() * 0.5)))
+        domes.sort(key=lambda q: q[2])
+        for dx_, w_, h_ in domes:
+            for x in range(int(dx_ - w_), int(dx_ + w_) + 1):
+                if not 0 <= x < W:
+                    continue
+                u = (x + 0.5 - dx_) / w_
+                if abs(u) > 1:
+                    continue
+                hh = int(round(h_ * math.cos(u * math.pi / 2) ** 0.7 + (hn(x * 0.8 + dx_) - 0.5) * 1.4))
+                if hh < 1:
+                    continue
+                yb = int(my)
+                for k in range(hh + 1):
+                    y = yb - k
+                    if not 0 <= y < H:
+                        continue
+                    if k == 0:
+                        col = P('stem') if (abs(u) < 0.5 and (x % 4 == 1)) else manz[2]
+                    elif k >= hh - 1 and u < 0.3:
+                        col = manz[0]
+                    elif u > 0.4 or k <= 1:
+                        col = manz[2]
+                    else:
+                        col = manz[1]
+                    c[y, x] = col
     img[m] = c[m]
     # the left foreground: a granite knob under the Jeffrey pine, with mats (ref-5)
     knob = prof([(0, 176), (14, 172), (30, 174), (46, 182), (58, 193), (66, 205)], 95, 0.8, 4)
@@ -569,16 +641,22 @@ def paint_foreground(P, img, night):
 
 
 def paint_railing(P, img):
-    """The brown steel railing along the overlook's lip (ref-2): posts every 13 px, two rails, ~1 m."""
+    """The brown steel railing along the overlook's lip (ref-2): posts every 13 px, two rails, ~1 m.
+    c7 (findings-c6: 1-px rails stepping with the ground, posts ending in mid-air): two 2-row rails that run
+    level along a smoothed lip, 2-px posts set into the platform (their feet one row into the gravel)."""
     rail = P.ramp('rail')
     x0, x1 = 196, 318
+    ap = np.convolve(np.pad(APRON, 8, mode='edge'), np.ones(17) / 17, mode='same')[8:-8]
     for x in range(x0, x1 + 1):
-        base = int(round(APRON[x])) - 1
-        img[base - 5, x] = rail[0]
-        img[base - 2, x] = rail[1]
-        if (x - x0) % 13 == 0:
-            for y in range(base - 5, base + 1):
-                img[y, x] = rail[1] if y > base - 5 else rail[0]
+        base = int(round(ap[x])) - 1
+        for y in (base - 6, base - 5):
+            img[y, x] = rail[0]
+        for y in (base - 3, base - 2):
+            img[y, x] = rail[1]
+        if (x - x0) % 13 in (0, 1):
+            foot = max(base + 1, int(round(APRON[x])))
+            for y in range(base - 6, foot + 1):
+                img[y, x] = rail[0] if (x - x0) % 13 == 0 and y < base - 4 else rail[1]
 
 
 def conifer_tufts(img, P, cx, base, h, r, kind):
@@ -615,11 +693,11 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
         # crown: open, irregular masses of needle tufts on upswept branches over the upper 60 %, with sky
         # showing between the masses (ref-5's pine on the left, ref-3)
         tufts = []
-        for i in range(40):
-            t = (i + r.random() * 0.8) / 40
+        for i in range(54):                                     # c7: a fuller crown (findings-c6)
+            t = (i + r.random() * 0.8) / 54
             ty = base - h + 3 + t * h * 0.6
             side = -1 if r.random() < 0.5 else 1
-            reach = (1 + math.sin(min(1.0, t * 1.3) * math.pi * 0.85) * 12) * (0.4 + r.random() * 0.7)
+            reach = (1 + math.sin(min(1.0, t * 1.3) * math.pi * 0.85) * 15) * (0.35 + r.random() * 0.75)
             tufts.append((cx + side * reach, ty, 3.5 + r.random() * 4.0, 2.2 + r.random() * 1.8, side))
         for tx, ty, rx, ry, side in tufts:                      # branches first, upswept toward the tuft
             for x in range(int(min(cx, tx)), int(max(cx, tx)) + 1):
@@ -682,13 +760,21 @@ class Scene:
         paint_sky(P, img, 98, calm=70)                          # band seams at y 75 and 96: none in the title rows
         self.skyset = set(P.ramp('sky'))
         if night:
-            paint_orb(P, img, 276, 20, 4.6, crescent=True)      # a waxing crescent over the High Sierra
+            # c7 (findings-c6: the same crescent sprite in every night scene): a first-quarter-plus moon, the lit
+            # side toward the set sun in the west (left), a crisp flat disc cut by its own shadow ellipse
+            mr, mcx, mcy = 5.2, 276, 21
+            for y in range(int(mcy - mr) - 1, int(mcy + mr) + 2):
+                for x in range(int(mcx - mr) - 1, int(mcx + mr) + 2):
+                    if math.hypot(x + 0.5 - mcx, y + 0.5 - mcy) <= mr and \
+                            ((x + 0.5 - mcx - mr * 0.55) / (mr * 0.75)) ** 2 + ((y + 0.5 - mcy) / mr) ** 2 > 1:
+                        img[y, x] = P('sun')
+        self.moon_disc = (np.hypot(XC - 276, YC - 21) <= 6.0) if night else None
         self.sky = img.copy()
         land = img.copy()
         paint_far(P, land)
         r = rng(19)
         # summer cumulus building over the High Sierra behind the shoulder (notes: low on the right)
-        self.cloud = (cloud_sprite(P, r, 48, 15), 266, 48)
+        self.cloud = (cloud_sprite(P, r, 46, 21), 268, 43)   # c7: taller, heaped; its base hidden by the ridge
         self.cloud2 = (cloud_sprite(P, r, 26, 9), 236, 58)
         self.land_far = land.copy()
         paint_clouds_rest(P, land)
@@ -697,6 +783,7 @@ class Scene:
         hero, hm = paint_massif(P, land, dusk=tod == 'dusk')
         land[hm] = hero[hm]
         self.hero_mask = hm
+        paint_canyon(P, land)
         paint_valley(P, land)
         if tod == 'dusk':
             # sunset: the canyon and the lower massif lie in the shadow of the Glacier Point rim; the
@@ -725,9 +812,25 @@ class Scene:
             lut.update({crr[i]: crr[min(3, i + 1)] for i in range(4)})
             capzone = (YC < 88) & (XC > 186) & (XC < 264)
             src = land.copy()
+            # c7 (findings-c6: at night the west buttress merged with the canyon walls behind): the hero massif
+            # below the cap sinks only one step, the land around it two, so the dome's buttress keeps its ribs
+            # and stands a value above the far walls
+            lut1 = {g[i]: g[min(5, i + 1)] for i in range(6)}
+            herozone = self.hero_mask & ~capzone
+            for a, b in lut1.items():
+                land[(src == a) & herozone] = b
             for a, b in lut.items():
-                land[(src == a) & ~capzone] = b
-        self.stars = star_field(5, 140, 70)
+                land[(src == a) & ~capzone & ~herozone] = b
+            # c7 (findings-c6: the night platform was nearly as light as the dome): the overlook in front lies
+            # one more step down, so the moonlit cap stays the brightest land
+            sand = P.ramp('sand')
+            fg = (YC >= APRON[XX] - 8) | ((XC < 64) & (YC > 171 + np.clip(XC - 30, 0, 40) * 0.6))
+            lut2 = {g[i]: g[min(5, i + 1)] for i in range(6)}
+            lut2.update({sand[0]: sand[1], sand[1]: g[5]})
+            src = land.copy()
+            for a, b in lut2.items():
+                land[(src == a) & fg] = b
+        self.stars = star_field(63, 140, 70)                    # c7: own scatter (seed 5 is shared with Fuji/Hallasan)
 
     def frame(self, fi):
         P = self.P
@@ -735,6 +838,7 @@ class Scene:
         mark('sky', img)
         if self.night:
             draw_stars(P, img, self.stars, fi, NF, sky=self.skyset)
+            img[self.moon_disc] = self.sky[self.moon_disc]          # c7: no star inside the moon's dark limb
         mark('stars', img)
         # clouds behind the hero and the High Sierra's far ridge? no: the cumulus stands over the far ridge
         land_mask = self.land != self.sky

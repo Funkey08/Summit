@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa: E402
                     save_still, check_png, despeckle, house, tree, put, save_gif, seam_diff, mark)
 from pixlib.features import cloud_belt, cloud_masses, paint_masses  # noqa: E402
+from pixlib.sky import cloud_sprite  # noqa: E402
 
 FRAME_MS, NF = 90, 64                                   # c6: a 5.8 s day loop (clouds puff in place)
 
@@ -36,7 +37,7 @@ PAL = {
         far=['#5d7f74', '#4b6b62', '#3c5850'],
         forest=['#4f7049', '#3b5a3d', '#2c4732', '#1f3528'],
         farm=['#a8c95a', '#7fae48', '#5b8c3e', '#9a7552', '#76583f'],
-        shelter=['#f2f2ec', '#c9cbc6'],
+        shelter=['#e2e6e2', '#b9bfbc'],      # c7: weathered plastic, one step greyer (less eye-catching)
         lawn=['#8fb455', '#6f9443', '#557636'],
         near=['#6f9a4a', '#4f7a3c', '#34552e'],
         fern=['#7fa850', '#5e8640', '#43662f'],
@@ -53,8 +54,8 @@ PAL = {
         scrub=['#18212d', '#121822'],
         far=['#1c2638', '#182131', '#141c29'],
         forest=['#18222f', '#141c27', '#101721', '#0c121a'],
-        farm=['#1e2a32', '#19242b', '#151e24', '#211f26', '#1a181e'],
-        shelter=['#4a5268', '#383f52'],
+        farm=['#2a3742', '#24303a', '#1c2730', '#2c2b37', '#23222d'],   # c7: moonlit fields a step above the forest
+        shelter=['#3c4456', '#2f3546'],      # c7: night plastic barely above the moonlit fields
         lawn=['#18222a', '#141c23', '#10171d'],
         near=['#121a22', '#0e141b', '#0a0f15'],
         fern=['#16202a', '#121a22', '#0e141b'],
@@ -307,14 +308,16 @@ def paint_farm(P, img, night, lights):
     best = np.full((H, W), 1e9)
     h = np.zeros((H, W))
     for i, (px, pd) in enumerate(pts):
-        dist = ((XC - px) / 3.2) ** 2 + (d - pd) ** 2
+        # c7 (findings-c6: random blobs, no perspective rows): long terrace strips along the contours, their
+        # depth growing toward us (foreshortening: rows of constant d follow the hill, scaled by sqrt(d))
+        dist = ((XC - px) / 7.5) ** 2 + ((d - pd) / (0.55 + 0.09 * np.sqrt(np.clip(d, 0, None)))) ** 2
         closer = dist < best
         best = np.where(closer, dist, best)
         h = np.where(closer, rp.random(), h)
     c = np.where(h < 0.34, fm[1], np.where(h < 0.55, fm[0], np.where(h < 0.72, fm[2], np.where(h < 0.86, fm[3], fm[4]))))
     # rain shelters: a few whole plots under plastic, a lit ridge row over a grey body (c5: fewer, and greyed so
     # they read as roofs, not snow in the tropics; findings-c4)
-    shelter = (h > 0.955) & (d > 6)
+    shelter = (h > 2.0) & (d > 6)                  # c7: plot-wide shelters off (thin terraces made white bars)
     # c6: each shelter plot is a block of long tunnel houses along the contour: a lit ridge row, a grey body
     # row, a crop row between tunnels (ref-5), so it reads as farm structures, not a grey slab or snow
     tph = (np.floor(YC) + np.floor(h * 1000)) % 3                 # (YC is a pixel centre, y + 0.5)
@@ -322,10 +325,30 @@ def paint_farm(P, img, night, lights):
     c = np.where(d < 1, fm[0], c)
     # a winding road along the hills
     ry = FARM[XX] + 14 + np.sin(XC * 0.045) * 4
-    road = (np.abs(YC - ry) < 0.75) & m
+    road = (np.abs(YC - ry) < 1.0) & m                  # c7: 2 rows, never a 1-px hairline (findings-c6)
     c = np.where(road, P('road'), c)
     img[m] = c[m]
     despeckle(img, mask=m, passes=2)               # plot corners only: lamps, trees and houses come after
+    # c7: rain shelters as explicit blocks of plastic tunnel houses (ref-5) in a few fields: each tunnel a lit
+    # roof row over a grey side row with a dark end, tunnels 3 rows apart with crops between, lengths and
+    # counts varied per block, each row stepping a little along the contour
+    rt = rng(79)
+    for bx, bd in ((96, 21), (122, 34), (198, 23), (230, 31), (284, 27)):
+        nt_ = 2 + int(rt.random() * 2)
+        ln = 12 + int(rt.random() * 9)
+        for k in range(nt_):
+            x0 = bx + k * (1 if rt.random() < 0.5 else 0) + int((rt.random() - 0.5) * 2)
+            lk = ln + int((rt.random() - 0.5) * 3)
+            for x in range(x0, x0 + lk + 1):
+                if not 0 <= x < W:
+                    continue
+                y = int(FARM[min(W - 1, max(0, bx))] + bd + 3 * k + (x - bx) * 0.06)   # straight, along the contour
+                if not (0 <= y < H - 1) or not m[y, x]:
+                    continue
+                if img[y, x] == P('road') or img[y + 1, x] == P('road'):
+                    continue
+                img[y, x] = sh[0] if x < x0 + lk else sh[1]
+                img[y + 1, x] = sh[1] if x < x0 + lk else fm[2]
     if False:                                      # c5: no street lamps in the open fields (findings-c4)
         rl = rng(78)
         x = 4.0
@@ -355,18 +378,21 @@ def paint_farm(P, img, night, lights):
         xi = int(np.clip(x, 0, W - 1))
         return FARM[xi] + 14 + math.sin((xi + 0.5) * 0.045) * 4
 
-    hamlets = [(40, 10, 18, 4, 9, 'roofg'), (108, 4, 13, 4, 6, 'roof'), (160, 9, 12, 4, 6, 'roofg'),
-               (204, 3, 9, 3, 4, 'roof'), (240, 7, 16, 5, 9, 'roof'), (280, 4, 7, 3, 4, 'roofg')]
+    # c7 (lead-review-c6: houses still read as small coloured cubes; fewer red roofs, larger clusters): three
+    # big hamlets and one small one, mostly green and blue tin, red only as the odd roof; gardens and trees fill
+    # the gaps between the houses
+    hamlets = [(62, 15, 28, 4, 12, 'roofg'), (152, 8, 22, 7, 15, 'roofb'), (248, 7, 20, 7, 14, 'roofg'),
+               (296, 4, 8, 3, 4, 'roofb')]
     # Kundasang's shophouse row: attached 2-3 storey blocks under gable tin roofs, facing the road (ref-3);
     # c6: one shared green roof with a single red block, walls in two pastels, heights stepping; drawn
     # first, the town's houses below stand in front of it
     x = 18
     base = int(round(FARM[30] + 13 + np.sin(30.5 * 0.045) * 4))
     for i, (w, hh_) in enumerate(((5, 5), (7, 6), (6, 5), (5, 7), (8, 5), (6, 6), (5, 5))):   # c6: varied blocks
-        house(img, x, base, w, hh_, P, roof='gable', roof_ramp='roof' if i == 4 else 'roofg',
+        house(img, x, base, w, hh_, P, roof='hip', roof_ramp='roof' if i == 4 else 'roofg',
               walls=('wall', 0, 1) if i % 3 else ('wall', 1, 2), night=night, lights=lights, r=r, win_p=0.7,
               storeys=2)
-        x += w + 1
+        x += w + 1 - (i % 2)                    # c7: low hip roofs, blocks attached in pairs (ref-3)
     r = rng(74)
     for hx, hdy, rx, ry, n, main_roof in hamlets:
         cy = road_y(hx) + hdy
@@ -387,15 +413,26 @@ def paint_farm(P, img, night, lights):
         for _ in range(n * 15):
             if len(boxes) >= n:
                 break
-            w = 5 + int(r.random() * 5)
+            w = 6 + int(r.random() * 6)                          # c7: long, low tin-roofed houses
             x = int(round(hx + (r.random() - 0.5) * 2 * rx - w / 2))
             base = int(round(cy + (r.random() - 0.5) * 2 * ry))
-            hh = 2 + int(r.random() < 0.35)
-            box = (x - 2, base - hh - 3, x + w + 2, base + 1)
+            hh = 2 + int(r.random() < 0.25)
+            box = (x - 1, base - hh - 3, x + w + 1, base + 1)
             if any(not (box[2] <= b[0] or b[2] <= box[0] or box[3] <= b[1] or b[3] <= box[1]) for b in boxes):
                 continue
             boxes.append(box)
-            roof = main_roof if r.random() < 0.75 else ('roof' if main_roof == 'roofg' else 'roofg')
+            # c7: a kitchen garden beside most houses (2-3 rows of greens or tilled soil on the yard), so the
+            # hamlet reads as lived-in land between the roofs, not cubes on a lawn
+            if r.random() < 0.65:
+                gw = 4 + int(r.random() * 4)
+                gx0 = x + w + 1 if r.random() < 0.5 else x - gw - 1
+                gcol = fm[2] if r.random() < 0.6 else fm[3]
+                for gy in range(base - 1 - int(r.random() < 0.4), base + 1):
+                    for gx in range(gx0, gx0 + gw):
+                        if 0 <= gx < W and 0 <= gy < H and img[gy, gx] == fm[0]:
+                            img[gy, gx] = gcol
+            q = r.random()
+            roof = main_roof if q < 0.74 else ('roof' if q > 0.95 else ('roofb' if main_roof == 'roofg' else 'roofg'))
             walls = ('wall', 0, 1) if r.random() < 0.6 else ('wall', 1, 2)
             items.append((base, 'h', x, w, hh, roof, walls))
         for _ in range(2 * n + 4):                               # garden trees / bananas in the gaps
@@ -418,7 +455,7 @@ def paint_farm(P, img, night, lights):
     del fe
 
 
-def araucaria(img, P, cx, base, h):
+def araucaria(img, P, cx, base, h, tw=2):
     """Cook pine (Araucaria columnaris, ref-4): a narrow column that curves a little toward the light, its
     short branches in irregular clumps (dense runs of 2-4 whorls, then gaps where the trunk shows), each branch
     a short upturned foliage pad of its own length, the two sides never matching (c6: lead-review-c5 'ladder')."""
@@ -434,6 +471,8 @@ def araucaria(img, P, cx, base, h):
         x = int(round(tx(y)))
         put(img, x, y, tr[0])
         put(img, x + 1, y, tr[1])
+        if tw > 2 and (base - y) < h * 0.85:                      # c7: a near trunk is thicker below the crown
+            put(img, x + 2, y, tr[1])
     top_n = int(h * 0.10)
     for k in range(top_n):                                        # the leader: a slim lit spike
         y = base - h + k
@@ -475,10 +514,10 @@ def araucaria(img, P, cx, base, h):
     put(img, int(round(tx(base - h - 1))), base - h - 1, con[0])
 
 
-def caribbean_pine(img, P, cx, base, h, r):
+def caribbean_pine(img, P, cx, base, h, r, tw=3, sc=1.0):
     """Caribbean pine (ref-2 left): a tall, slightly kinked trunk bare below and an open crown of a few big,
     flat-topped needle masses at irregular heights, held on short rising limbs (c6: lead-review-c5 'ladder':
-    no evenly alternating tufts on 1-px rungs)."""
+    no evenly alternating tufts on 1-px rungs). c7: `tw` trunk width (a near tree is thicker)."""
     con, tr = P.ramp('near'), P.ramp('trunk')
     dk = con[min(len(con) - 1, 3)]
 
@@ -488,15 +527,16 @@ def caribbean_pine(img, P, cx, base, h, r):
 
     for y in range(base - h + 4, base + 1):
         x = int(tx(y))
-        for dx in (0, 1, 2):
-            put(img, x + dx, y, tr[0] if dx == 0 else tr[1])
+        wy = tw + (1 if (base - y) < h * 0.25 else 0)             # c7: the bole thickens toward its foot
+        for dx in range(wy):
+            put(img, x + dx, y, tr[0] if dx < max(1, wy // 2 - 1) else tr[1])
     # crown masses: (height fraction from the top, side, reach px, size) spaced unevenly, the top one central
     groups = [(0.02, 0, 3, 1.3), (0.1, 1, 10, 1.0), (0.17, -1, 8, 0.95), (0.27, 1, 13, 1.15),
               (0.35, -1, 13, 1.2), (0.46, 1, 8, 0.9), (0.55, -1, 7, 0.8)]
     for gt, side, reach, size in groups:
         gy = base - h + 4 + gt * h
         x0 = int(tx(gy)) + 1
-        gx = x0 + side * reach * (0.85 + r.random() * 0.3)
+        gx = x0 + side * reach * sc * (0.85 + r.random() * 0.3)   # c7: sc = crown scale of a near tree
         gyc = gy - (reach * 0.25 if side else 0)                    # limbs rise toward the mass
         if side:
             n = max(2, int(abs(gx - x0)))
@@ -505,15 +545,15 @@ def caribbean_pine(img, P, cx, base, h, r):
                 ly = gy + (gyc - gy) * k / n + 1
                 put(img, lx, ly, tr[1])
                 put(img, lx, ly + 1, tr[1])
-        rx, ry = (7.5 + r.random() * 3) * size, (3.0 + r.random() * 1.2) * size
-        nsub = 12 + int(r.random() * 6)
+        rx, ry = (7.5 + r.random() * 3) * size * sc, (3.0 + r.random() * 1.2) * size * sc
+        nsub = int((12 + int(r.random() * 6)) * sc)
         subs = []
         for i in range(nsub):                                       # needle bunches along the outer limb
             f = 0.35 + 0.75 * r.random() if side else r.random()
             bx = x0 + (gx - x0) * f if side else gx
             subs.append((bx + (r.random() - 0.5) * rx * (0.9 if side else 1.6),
                          gyc + (gy - gyc) * (1 - f) * 0.5 + (r.random() - 0.65) * ry * 1.2,
-                         2.0 + r.random() * 2.0 * size, 1.5 + r.random() * 1.1))
+                         (2.0 + r.random() * 2.0 * size) * sc, (1.5 + r.random() * 1.1) * sc))
         subs.sort(key=lambda q: q[1])
         for qx, qy, qrx, qry in subs:
             for y in range(int(qy - qry) - 1, int(qy + qry) + 2):
@@ -539,9 +579,53 @@ def belt_masses(P):
     cloud_masses gives separate masses; each sprite is then reshaped: heaped crown (taller in the middle,
     rounded ends), a base that is not ruled (ends lifted, a few notches), and a grey shaded lower third with
     the darkest tone in a broken band at the foot, so every mass sits in the air with its own shadow."""
-    masses = cloud_masses(P, 419, 4, 290, 110, gaps=[(116, 152), (230, 250)], size=(12, 40),
-                          height=(7, 12), step=(0.5, 0.35), front=[(44, 26, 9), (180, 34, 11), (262, 20, 8)],
-                          jitter=12, scraps=[])   # c6: no loose scraps (read as stray popcorn over the forest)
+    # c7 (lead-review-c6: loaves with level bases): one merging belt, no open gaps, masses of very different
+    # heights overlapping by more than half; the belt's foot undulates (it hugs the forest, lower where the
+    # slope falls to the right); a few low wisps lie on the forest below it
+    masses = cloud_masses(P, 419, 2, 292, 110, gaps=[], size=(10, 42),
+                          height=(5, 16), step=(0.3, 0.3), front=[(30, 30, 8), (120, 40, 10), (205, 26, 7),
+                                                                  (262, 22, 9)],
+                          jitter=10, scraps=[])   # c6: no loose scraps (read as stray popcorn over the forest)
+    rw = rng(421)
+    for m in masses:
+        cxm = m['x'] + m['spr'].shape[1] / 2
+        m['y'] += int(round(math.sin(cxm * 0.028 + 0.6) * 4 + (cxm - 160) * 0.02))
+    rp = P.ramp('cloud')
+    wisps = []
+    for wx, wy, ww, wh, sl in ((36, 115, 52, 5, 6.0), (190, 118, 40, 4, 4.0), (236, 114, 56, 5, 7.0)):
+        # a mist streamer draped on the forest: a tapered lens whose middle line follows the slope and wanders,
+        # thickest off-centre, ragged top, lit top row, grey underside (never a ruled bar)
+        nw, nt = vnoise(int(rw.random() * 1000)), vnoise(int(rw.random() * 1000))
+        hh_ = int(wh + sl + 3)
+        spr = np.full((hh_, ww), -1, dtype=np.int16)
+        pk = 0.3 + rw.random() * 0.25
+        for x in range(ww):
+            u = (x + 0.5) / ww
+            env = math.sin(math.pi * min(1.0, u / (2 * pk))) if u < pk else math.sin(math.pi * (0.5 + 0.5 * (u - pk) / (1 - pk)))
+            th = wh * max(0.0, env) ** 0.8 * (0.65 + 0.35 * nt(x * 0.25))
+            if th < 2:
+                continue
+            yc = 1.5 + wh * 0.5 + u * sl + (nw(x * 0.12) - 0.5) * 1.6
+            t0 = int(round(yc - th * 0.55 + (nw(x * 0.55 + 40) - 0.5) * 1.6))
+            t1 = int(round(yc + th * 0.45 + (nt(x * 0.6 + 70) - 0.5) * 2.2))   # c7: trees break the underside
+            if t1 - t0 < 1 or nt(x * 0.09 + 13) < 0.22:                     # and the streamer tears apart
+                continue
+            for y in range(max(0, t0), min(hh_, t1 + 1)):
+                spr[y, x] = rp[0] if y == t0 and env > 0.5 else (rp[2] if y == t1 else rp[1])
+        cols = (spr >= 0).any(axis=0)                                   # no torn scraps under 9 columns
+        x = 0
+        while x < ww:
+            if cols[x]:
+                x1 = x
+                while x1 < ww and cols[x1]:
+                    x1 += 1
+                if x1 - x < 9:
+                    spr[:, x:x1] = -1
+                x = x1
+            else:
+                x += 1
+        despeckle(spr, passes=2)
+        wisps.append(dict(spr=spr, x=wx, y=wy, ph=rw.random(), depth=0.5 + rw.random() * 0.4, wisp=True))
     rp = P.ramp('cloud')
     rn = rng(420)
     for m in masses:
@@ -575,6 +659,7 @@ def belt_masses(P):
                     s[y, x] = rp[2]
             del col
         despeckle(m['spr'], passes=2)            # c6: clouds are no longer under the land's despeckle pass
+    masses = sorted(masses + wisps, key=lambda m: m['depth'])
     return masses
 
 
@@ -598,7 +683,20 @@ class Scene:
         paint_sky(P, img, 100, calm=70)
         sky = img.copy()
         if night:
-            paint_orb(P, img, 262, 22, 4.6, crescent=True)
+            # c7 (findings-c6: the same crescent sprite in every night scene): a thin waning crescent, lit side
+            # to the east (right), tilted as seen near the equator, a crisp flat shape
+            mr, mcx, mcy = 4.2, 262, 22
+            moon = np.zeros((H, W), bool)
+            for y in range(int(mcy - mr) - 1, int(mcy + mr) + 2):
+                for x in range(int(mcx - mr) - 1, int(mcx + mr) + 2):
+                    if math.hypot(x + 0.5 - mcx, y + 0.5 - mcy) <= mr and \
+                            math.hypot(x + 0.5 - mcx + mr * 0.4, y + 0.5 - mcy - mr * 0.25) >= mr * 0.92:
+                        moon[y, x] = True
+            nb = np.zeros((H, W), int)                                   # no lone moon pixel at the horn tips
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nb += np.roll(np.roll(moon, dy, 0), dx, 1)
+            img[moon & (nb >= 2)] = P('sun')
+        self.moon_disc = (np.hypot(XC - 262, YC - 22) <= 5.0) if night else None
         self.skyb = img.copy()                                          # c6: sky + moon; stars twinkle in frame()
         self.stars = star_field(9, 150, 64) if night else None
         self.skyset = set(P.ramp('sky'))
@@ -607,7 +705,7 @@ class Scene:
         paint_forest(P, land)
         # c6: the cloud belt is no longer baked into the land: frame() paints it over the finished land (under
         # the pines), so each mass can puff 1 px on its own phase in the loop; the still is frame(0)
-        self.masses = None if night else belt_masses(P)                 # heaped, shaded, varied
+        self.masses = belt_masses(P)        # c7 (findings-c6): the belt stays at night, moonlit (night cloud ramp)
         despeckle(land, mask=(land != sky) & (YY > 40), passes=1)       # crown and forest only
         lights = []
         paint_farm(P, land, night, lights)                               # windows are deliberate 1-px lights
@@ -667,8 +765,11 @@ class Scene:
         patch_ = vnoise2(332)(XC * 0.05, YC * 0.12) > 0.66
         land[lawn_m & patch_] = lw[1]
         pre_pines = land.copy()
-        caribbean_pine(land, P, 22, int(NEAR[22]) + 10, 104, rng(11))
-        araucaria(land, P, 298, int(NEAR[298]) + 10, 76)
+        # c7 (lead-review-c6: the left pine was ten houses tall yet barely nearer than the village): both pines
+        # now stand truly near, at the foot of the Perkasa lawn below the frame's bottom edge (trunks run out of
+        # the frame), so their size is that of the nearest things in view, not of the village's distance
+        caribbean_pine(land, P, 18, H + 8, 132, rng(11), tw=4, sc=1.35)
+        araucaria(land, P, 300, H + 8, 104, tw=3)
         self.base = land
         # clouds only on the forest under the rock, never over the farm hills or in front of the pines
         self.cmask = (YY < ROCK_FOOT[XX] - 4) | (YY >= FARM[XX] - 3) | (land != pre_pines)
@@ -678,6 +779,7 @@ class Scene:
         mark('sky', img)
         if self.stars is not None:
             draw_stars(self.P, img, self.stars, fi, NF, sky=self.skyset)          # whole-loop harmonics
+            img[self.moon_disc] = self.skyb[self.moon_disc]         # c7: no star inside the moon's dark limb
         mark('stars', img)
         lm = self.base != self.skyb
         img[lm] = self.base[lm]

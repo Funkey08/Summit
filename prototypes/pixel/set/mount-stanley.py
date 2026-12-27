@@ -23,21 +23,22 @@ PAL = {
     'day': dict(
         sky=['#8e9aa6', '#9ca7b2', '#aab4bd', '#b8c0c7', '#c6ccd1', '#d3d7da'],
         cloud=['#eef0f1', '#d9dde0', '#bcc3c9', '#9aa3ab'],
-        rock=['#6b6d74', '#56585f', '#44464d', '#2f3137'],   # cycle 6: a step lighter (ref-3 grey rock, far lighter than near)
+        rock=['#8c9098', '#787c85', '#666a73', '#555962'],   # cycle 7 (lead c6: near-black summit): hazy far grey, lighter than the forest (ref-2/ref-3)
         ice=['#f6f8fa', '#d8dfe7', '#aeb9c6'],
         wall=['#4f5c3e', '#3c4a31', '#2c3826', '#1f291c'],
         heath=['#6c7a42', '#52602f', '#3b4724', '#283119'],
         bog=['#c9b46a', '#a99a55', '#837a44', '#5f5a33'],
         tus=['#d8c477', '#9aa04e', '#6b7438', '#454b26'],
-        lob=['#8fa07a', '#6d7f5e', '#4e5c45'],
+        lob=['#a9ba74', '#7f9651', '#566b3b'],               # cycle 7: green furry spikes (ref-2), not grey posts
         silver=['#c6ccb8', '#9ba38f', '#707863'],
         water=['#aab3b9', '#7e8890'],
         star='#ffffff', moon='#fffbe6', lamp='#ffd27a',
+        straw='#e9d98f',                                     # c7: sunlit blade tips on the big near mops
     ),
     'night': dict(
         sky=['#0a0e18', '#0e1322', '#131a2c', '#192236', '#1f2a40', '#26324a'],
-        cloud=['#58627a', '#485168', '#3a4257', '#2e3446'],
-        rock=['#262a38', '#1e2230', '#171a26', '#11131c'],
+        cloud=['#6a7590', '#58627a', '#485168', '#3a4257'],   # c7: moonlit mist a step lighter than the rock
+        rock=['#30354a', '#282c3e', '#202434', '#191c29'],   # cycle 7: a value step above the night forest
         ice=['#a9b6d0', '#8592b2', '#636f90'],
         wall=['#1a2122', '#151b1c', '#101516', '#0c1011'],
         heath=['#222a24', '#1b221d', '#151a17', '#0f1311'],
@@ -47,6 +48,7 @@ PAL = {
         silver=['#40464a', '#33393c', '#272c2e'],
         water=['#39414d', '#2a303a'],
         star='#fff8e6', moon='#f3efd9', lamp='#ffcf6e',
+        straw='#4b4a3f',
     ),
 }
 
@@ -126,14 +128,16 @@ def paint_massif(P, img, night=False):
             d = y - top
             k = 1 if x < 160 else 2                         # the right summit group darker (ref-1)
             qx = x // 2 * 2                                 # cycle 6: 2-px columns (no 1-px vertical hairlines)
-            if n2r(qx / 2.5, y / 12.0) > 0.68 and d > 2:
-                k = min(3, k + 1)                           # shaded gullies between buttresses (vertical, ref-3)
-            elif x >= 160 and n2r(qx / 2.5 + 40, y / 12.0) > 0.74 and d > 3:
+            # cycle 7: gullies and ribs radiate down from the summits (slanted fall lines, not barcode columns)
+            qx = int(qx - d * 0.45 * (1 if x > 188 else -1) * (0 if x < 160 else 1)) // 2 * 2
+            if n2r(qx / 2.5, y / 20.0) > 0.68 and d > 2:
+                k = min(2 if night else 3, k + 1)           # shaded gullies (c7: no near-black gully posts by moonlight)
+            elif x >= 160 and n2r(qx / 2.5 + 40, y / 20.0) > 0.74 and d > 3:
                 k = 1                                       # a few lit rib crests on the dark summit group
             img[y, x] = rk[k]
             # rime and snow plastered on the crest (ref-3): 1-2 rows, broken
-            if d < 2 and nz(x / 9.0 + 50) > 0.45:            # long rime runs, never dashes
-                img[y, x] = ice[1] if d == 0 else ice[2]
+            if d < 2 and nz(x / 9.0 + 50) > 0.45 and x < 214:   # long rime runs, never dashes; cycle 7: none on the
+                img[y, x] = ice[1] if d == 0 else ice[2]          # long right ridge (read as a hairline outline)
     # the plateau ice (cycle 5, ref-1/ref-3): a broad sheet from the left block's ridge down to a ragged
     # ice-cliff edge; shaded hollows in 2-D patches, a few dark rock outcrops (nunataks) poking through,
     # the cliff 1-2 rows of shaded ice with seracs, never a ruled diagonal
@@ -148,7 +152,7 @@ def paint_massif(P, img, night=False):
             if y <= MASSIF[x]:
                 continue
             # hollows: broad patches drawn along the sheet's down-left slope (no horizontal streaks)
-            c = ice[0] if n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.64 else ice[1]
+            c = ice[0] if n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.74 else ice[1]   # c7: fewer hollows (they matched the mist's tone)
             if night and c == ice[1] and n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.74:
                 c = ice[0]                                  # by moonlight only the deepest hollows show
             if y > y1 - cliff:
@@ -237,10 +241,15 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
         if tap < 0.25:
             continue
         up = ry * 0.9 * tap * (0.35 + 0.8 * na(q / (11.0 if deep else 4.0)))
+        if deep:
+            # cycle 7 (lead c6: 'ruled level top'): the bank heaps up against the ice on the left and sinks
+            # toward Speke; big swells of different height, one high plume climbing the plateau's foot
+            up = ry * tap * (0.25 + 1.15 * na(q / 7.0) ** 1.4) + 3 * math.exp(-((q - 104) / 12.0) ** 2) \
+                + 5 * math.exp(-((q - 206) / 9.0) ** 2) + 4 * math.exp(-((q - 134) / 6.0) ** 2)
         dn = ry * 0.4 * tap * (0.3 + 0.9 * nb_(q / 5.0))
         if deep:
             dn = y1                                         # hangs down behind what is drawn next
-        c = cy + (u - 0.5) * 3
+        c = cy + (u - 0.5) * (12 if deep else 3)
         for y in range(max(y0, int(round(c - up))), min(y1, int(round(c + dn)) + 1)):
             mm[y, x] = True
     for _ in range(2):
@@ -299,8 +308,8 @@ def heather_belt(P, img, night=False):
                     nx, ny = (xx + 0.5 - x) / rx, (yy + 0.5 - cy) / ry
                     if nx * nx + ny * ny <= 1:
                         img[yy, xx] = hb[0] if (ny * 0.85 + nx * 0.5) < -0.5 else (hb[1] if ny < 0.4 else hb[2])
-                        if ny < 0.0 and nl(xx / 4.0, yy / 2.5) > 0.66:
-                            img[yy, xx] = P('silver', 2 if night else 1)   # cycle 6 (ref-4): grey-green beard lichen on the crowns
+                        if ny < 0.0 and nl(xx / 4.0, yy / 2.5) > 0.76:
+                            img[yy, xx] = P('silver', 2)   # cycle 6 (ref-4): grey-green beard lichen; c7: fewer, darker (read as grey dashes)
             x += rad * (1.5 + r.random() * 0.7)
 
 
@@ -314,11 +323,16 @@ def paint_bog(P, img, night, lights):
     n2 = vnoise2(51)
     y_top = FLOOR_Y + 8
     ne = vnoise(53)
-    edge = [int(ne(x // 2 * 2 / 5.0) * 3.4) for x in range(W)]   # cycle 6: the heather's foot ragged, not ruled
+    edge = [int(ne(x // 2 * 2 / 5.0) * 3.4 + max(0.0, ne(x // 2 * 2 / 31.0 + 50) - 0.42) * 16)
+            for x in range(W)]   # cycle 6: ragged; c7 (auditor: dead-straight edge): heather spurs reach onto the bog
     for y in range(y_top, H):
         for x in range(W):
             if y < y_top + edge[x]:
                 img[y, x] = P('heath', 3)
+                if y >= y_top + 3:
+                    # c7: the spur is low heather/scrub in lumps (not a flat dark wedge)
+                    lv = n2((x // 2 * 2) / 3.5 + 500, y / 2.5 + 500)
+                    img[y, x] = P('heath', 1) if lv > 0.72 else (P('heath', 2) if lv > 0.5 else P('heath', 3))
                 continue
             d = (y - y_top) / (H - y_top)
             # cycle 6 (lead c5: 'far bog rows'): rounder 2-D patches (foreshortened only ~2:1), no streaks
@@ -327,11 +341,29 @@ def paint_bog(P, img, night, lights):
             if False and d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
+    # c7: low heather crowns along the spurs' foot so their edge is a row of bushes, not a smooth arc
+    rc_ = rng(58)
+    x = 0.0
+    while x < W:
+        xi = int(x)
+        if edge[xi] >= 5:
+            rad = 1.4 + rc_.random() * 1.6
+            cy = y_top + edge[xi] - 1 + rc_.random() * 2
+            for yy in range(int(cy - rad) - 1, int(cy + rad) + 2):
+                for xx in range(int(x - rad * 1.2) - 1, int(x + rad * 1.2) + 2):
+                    nx, ny = (xx + 0.5 - x) / (rad * 1.2), (yy + 0.5 - cy) / rad
+                    if nx * nx + ny * ny <= 1 and 0 <= xx < W and yy < H:
+                        img[yy, xx] = P('heath', 1) if (ny * 0.85 + nx * 0.5) < -0.4 else P('heath', 2)
+            x += rad * (1.6 + rc_.random() * 1.6)
+        else:
+            x += 2
     for y in range(y_top + 1, H):
         cx = river_x(y)
-        w = 1.6 + (y - y_top) / (H - y_top) * 6
+        w = 1.4 + ((y - y_top) / (H - y_top)) ** 1.3 * 9    # c7: stronger perspective widening
         for x in range(int(cx - w / 2), int(cx + w / 2) + 1):
             put(img, x, y, wa[0] if x < cx else wa[1])
+        if w > 3.5:
+            put(img, int(cx + w / 2) + 1, y, P('bog', 3))   # c7: a dark peat bank on the shaded side
     # cycle 6: a few dark bog pools in the open sedge flats (Bigo bog), foreshortened, the far rim catching
     # the grey sky; drawn before the mops so nearer tussocks overlap them
     for px_, py_, pw_ in ():                               # (cycle 6 tried bog pools: read as grey stones)
@@ -345,38 +377,46 @@ def paint_bog(P, img, night, lights):
     r = rng(52)
     pts = []
     tries = 0
-    while len(pts) < 420 and tries < 12000:
+    while len(pts) < 280 and tries < 12000:
         tries += 1
         y = int(y_top + 2 + r.random() ** 0.75 * (H - y_top - 1))
         x = int(r.random() * W)
         s = scale_at(y)
-        wpx = max(2.0, (0.6 + r.random() * 0.6) * s * 1.7)
+        # cycle 7 (lead c6: 'identical rounded lumps'): sizes spread wide (young tufts to old mops)
+        wpx = max(2.0, (0.3 + r.random() ** 1.6 * 1.05) * s * 1.7)
         if wpx < 2.6 and r.random() < 0.7:
             continue                                        # farthest bog: small 2-px mop tops, sparser
         if abs(x - river_x(y)) < wpx / 2 + 2:
             continue
         # cycle 6: mops grow in clumps with open sedge flats between (Bigo bog), not an even carpet
+        # cycle 7: bigger, more open sedge flats
         dd = (y - y_top) / float(H - y_top)
-        if n2(x / (14.0 + dd * 30) + 200, y / (3.0 + dd * 8) + 200) < 0.44 and r.random() < 0.9:
+        if n2(x / (16.0 + dd * 34) + 200, y / (3.4 + dd * 9) + 200) < 0.5 and r.random() < 0.95:
             continue
         if any(abs(x - px) < (wpx + pw) * 0.3 and abs(y - py) < max(2, wpx * 0.25) for px, py, pw in pts):
             continue
         pts.append((x, y, wpx))
+    # cycle 7: a few big old mops right in front (ref-4/ref-5), off the river
+    for bx, by, bm in ((22, 203, 1.5), (96, 206, 1.25), (236, 204, 1.6), (306, 199, 1.3)):
+        pts.append((bx, by, bm * scale_at(by) * 1.7))
     pts.sort(key=lambda p: p[1])
     for x, y, wpx in pts:
         # cycle 5 (ref-5): Carex mops are FOUNTAINS: a narrow dark foot, blades arching out to the widest
         # point high up, a rounded, ragged lit crown (each 2-px column its own height); no stripes
         hp = max(2.0, wpx * (0.4 + r.random() * 0.45))      # cycle 6: squat and tall mops mixed
+        if wpx < 8:
+            hp = max(hp, wpx * 0.7, 3.0)                     # c7: mid-bog mops stand up as tufts, not flat lumps
         lean = (r.random() - 0.5) * 0.6
         straw = r.random() < 0.2 + 0.75 * n2(x / 22.0 + 300, y / 7.0 + 300)   # cycle 6: straw/green by clump (ref-4)
         nb = vnoise(int(r.random() * 9999))
+        shag = 0.3 + r.random() * 0.55                      # cycle 7: smooth domes to spiky shaggy heads
         wi = int(round(wpx))
         hh = max(2, int(round(hp)))
         x0 = x - wi // 2
         tops = []
         for i in range(wi):
             u = (i + 0.5) / wi
-            tops.append(hh * (0.55 + 0.45 * math.sin(math.pi * u) ** 0.5) * (0.85 + 0.3 * nb(i // 2 * 1.7)))
+            tops.append(hh * (0.55 + 0.45 * math.sin(math.pi * u) ** 0.5) * (1.0 - shag / 2 + shag * nb(i // 2 * 1.7)))
         for j in range(hh + 1):
             f = j / max(1, hh)                                 # 0 at the foot, 1 at the crown
             half = wi / 2.0 * (0.45 + 0.55 * min(1.0, math.sin(math.pi * min(1.0, f * 0.75 + 0.2))))
@@ -389,6 +429,8 @@ def paint_bog(P, img, night, lights):
                 crown = j >= tops[i] - max(1.0, hh * 0.35)
                 if crown:
                     c = (tu[0] if lit else tu[1]) if straw else (tu[1] if lit else tu[2])
+                    if straw and lit and wi >= 12 and j >= tops[i] - 2 and (i // 2) % 2 == 0:
+                        c = P('straw')                       # c7: sunlit blade tips on the big near mops
                 elif j <= 1:
                     c = tu[3]
                 else:
@@ -412,45 +454,71 @@ def paint_bog(P, img, night, lights):
             k += 1
     plants.sort(key=lambda p: p[1])
     for x, y, m in plants:
+        # cycle 7 (same fault as Kenya's: 'acacia/stick trees'): Dendrosenecio adnivalis as a fat shaggy
+        # brown column branching high into 1-3 UPRIGHT stems, each with a tall domed cabbage rosette
         hp = max(6, int(round(m * scale_at(y))))
-        tw = 2 if hp < 16 else 3
-        fork = y - int(hp * 0.45)
-        for yy in range(fork, y + 1):
-            for i in range(tw):
-                put(img, x + i, yy, P('bog', 2) if i == 0 else P('bog', 3))   # cycle 6: brown dead-leaf skirt, not black
-        narm = 1 if hp < 12 else 2 + int(rg.random() * 2)     # far plants: one crown on the trunk
-        for a in range(narm):
-            cw = max(3, int(round(hp * (0.7 if narm == 1 else 0.4))))
-            dx = int(round((a - (narm - 1) / 2) * (cw + 2)))
-            top = fork - int(hp * (0.18 + rg.random() * 0.3))       # each arm its own height (no table top)
-            # the arm leaves the trunk diagonally (one px out per row), then rises straight: never a bar
-            for yy in range(top, fork + 1):
-                k_out = min(abs(dx), fork - yy)
-                put(img, x + (k_out if dx > 0 else -k_out), yy, P('bog', 3))
-                if tw > 1 and fork - yy < abs(dx):
-                    put(img, x + (k_out if dx > 0 else -k_out) + 1, yy, P('bog', 3))
-            rows = 2 if cw < 4 else 3
-            for j in range(rows):                        # a rounded rosette: narrow foot, full middle, lit crown
-                inset = 1 if (j == 0 or (j == rows - 1 and rows == 3)) else 0
-                for i in range(inset, cw - inset):
-                    xx = x + dx - cw // 2 + i
-                    c = hb[2] if j == 0 else (hb[0] if (j == rows - 1 and i < cw // 2) else hb[1])
-                    put(img, xx, top - j, c)
+        sk3 = [P('bog', 2), P('bog', 3), P('heath', 3)]     # dark shaggy skirts (stand out of the straw)
+        cw = max(3, int(round(hp * 0.25)))
+        narm = 1 if hp < 12 else 2 + int(rg.random() * 2)
+        bw = cw if narm == 1 else max(3, cw - 1)
+        rw = max(3, int(round(bw * 2.2 + 1)))
+        rw += 1 - rw % 2
+        rh = max(3, int(round(rw * 0.8)))
+        fork = y - int(hp * 0.22) if narm > 1 else y - hp + rh
+
+        def col(cx, y0, y1, w):
+            for yy in range(int(y0), int(y1) + 1):
+                x0 = int(round(cx - w / 2.0))
+                for i in range(w):
+                    u = i / max(1, w - 1)
+                    put(img, x0 + i, yy, sk3[0] if (u < 0.34 and w > 2) else (sk3[2] if u > 0.66 else sk3[1]))
+        col(x, fork, y, cw)
+        tips = []
+        if narm == 1:
+            tips.append((x, y - hp + rh))
+        else:
+            gap = rw * 0.95
+            offs = [-gap / 2, gap / 2] if narm == 2 else [-gap, 0.0, gap]
+            for o in offs:
+                ty = y - hp + rh + int(rg.random() * hp * 0.15)
+                bend = fork - max(1, int(min(abs(o), (fork - ty) * 0.5)))
+                for i in range(int(fork - bend) + 1):
+                    col(x + o * i / max(1, fork - bend), fork - i, fork - i, bw)
+                col(x + o, ty, bend, bw)
+                tips.append((x + o, ty))
+        for tx, ty in tips:
+            cx = int(round(tx))
+            half = rw // 2
+            for row in range(rh):
+                yy = int(ty) - row
+                v = row / max(1, rh - 1)
+                hwid = (bw / 2.0 + 0.5) + (half - bw / 2.0 - 0.5) * min(1.0, v / 0.7) ** 0.8
+                for xx in range(cx - half, cx + half + 1):
+                    d = xx - cx
+                    lim = rh - 1 - round(1.8 * (abs(d) / max(1.0, half)) ** 2)
+                    if abs(d) > hwid or row > lim:
+                        continue
+                    if row == lim and rw >= 7 and ((xx - cx + half) // 2) % 2 == 1:
+                        continue                            # spiky rim
+                    u = (d + half) / (2.0 * half)
+                    k = 0 if (u < 0.5 and row >= rh * 0.3) else (2 if (u > 0.75 and row < rh * 0.5) else 1)
+                    put(img, xx, yy, hb[k])
     # giant lobelia columns standing out of the bog (ref-2): 2-5 m, sized by depth, a few near ones tall
     lb = P.ramp('lob')
     for x, y, m in ((40, 168, 3.5), (96, 152, 3.0), (212, 158, 4.0), (262, 176, 4.5), (300, 200, 4.2),
                     (128, 190, 3.8), (24, 147, 2.6), (236, 146, 3.0), (182, 172, 3.2)):
         s = scale_at(y)
         hp = max(5, int(round(m * s)))
-        wmax = max(3.0, hp * 0.22)
+        wmax = max(3.0, hp * 0.27)
         for j in range(hp):
             u = j / hp
             # cycle 6 (tombstone read): a candle-shaped spike, slimmer at its foot, fullest at ~40 %, tapering
             # over its top quarter to a rounded tip; the bract edge ragged in staggered 2-row notches
-            w = wmax * (0.78 + 0.22 * math.sin(math.pi * min(1.0, u * 1.25)))
-            if u > 0.72:
-                w *= max(0.45, 1 - ((u - 0.72) / 0.28) ** 1.6 * 0.6)
-            w = max(3 if u < 0.8 else 2, int(round(w)))     # never a 2-px post
+            # cycle 7 (lead c6: 'grey posts'): a long taper over the top 45 % to a rounded point (ref-2)
+            w = wmax * (0.8 + 0.2 * math.sin(math.pi * min(1.0, u * 1.25)))
+            if u > 0.55:
+                w *= max(0.22, 1 - ((u - 0.55) / 0.45) ** 1.5 * 0.85)
+            w = max(3 if u < 0.7 else (2 if u < 0.93 else 1), int(round(w)))
             lo, hi = 0, w
             if w > 3 and u < 0.9:
                 ph = (j + x) // 2 % 3
@@ -459,10 +527,13 @@ def paint_bog(P, img, night, lights):
                 elif ph == 2:
                     hi = w - 1                              # one on the shaded side, staggered
             lw = 2 if w >= 5 else 1
+            tip = u > 0.6                                   # cycle 7: the lighter, paler upper spike (ref-2)
             for i in range(lo, hi):
                 c = lb[0] if i < lw else (lb[2] if i >= w - max(1, w // 3) and w > 3 else lb[1])
-                if w > 4 and lw <= i < w - 2 and (j + i + x) % 7 == 0:
-                    c = lb[2]                                # bract shadows across the body
+                if tip:
+                    c = lb[0] if i < w - max(1, w // 3) else lb[1]
+                elif w > 4 and lw <= i < w - 2 and (j // 2 + i // 2 + x) % 3 == 0:
+                    c = lb[2]                                # bract scales: staggered dark diamonds
                 put(img, x - w // 2 + i, y - j, c)
         # the leaf rosette at its foot: a low, wider skirt of dark strap leaves, ragged top
         if s < 2.2:
@@ -477,12 +548,13 @@ def paint_bog(P, img, night, lights):
     for hx, hw in ((56, 6), (64, 5)):
         yb = FLOOR_Y + 11                                  # cycle 6: on the straw in front of the heather foot (was lost in it)
         for i in range(hw):
-            put(img, hx + i, yb - 2, P('lob', 1))                 # roof (green iron)
+            put(img, hx + i, yb - 2, P('lob', 1) if not night else P('rock', 0))   # roof (green iron)
             put(img, hx + i, yb - 1, P('bog', 3) if i not in (1, hw - 2) else
                 (P('lamp') if night else P('bog', 2)))           # wooden wall, a window
             put(img, hx + i, yb, P('bog', 3))
         for i in range(1, hw - 1):
-            put(img, hx + i, yb - 3, P('lob', 0))                 # the roof's lit upper slope
+            put(img, hx + i, yb - 3, P('lob', 0) if not night else P('ice', 2))   # cycle 7: moonlit iron roof at night
+                                                                                 # (lights no longer float, auditor c6)
 
 
 class Scene:
@@ -499,11 +571,12 @@ class Scene:
                     continue                                # stars only in the cloud break around the moon
                 if y < MASSIF[x] - 3 and y < BAKER[x] - 3 and y < SPEKE[x] - 3:
                     img[y, x] = P('star') if r.random() < 0.3 else P('sky', 5)
-            cx, cy, rad = 268, 22, 5.0                     # moon in a break of the cloud, right of the title room
+            cx, cy, rad = 268, 22, 5.6                     # moon in a break of the cloud, right of the title room
             for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
                 for x in range(int(cx - rad) - 1, int(cx + rad) + 2):
-                    if math.hypot(x + .5 - cx, y + .5 - cy) <= rad and \
-                            math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
+                    # cycle 7 (auditor c6: the same crescent everywhere): a thin waning crescent lit on its right
+                    dx_, dy_ = x + .5 - cx, y + .5 - cy
+                    if math.hypot(dx_, dy_) <= rad and dx_ >= 0.45 * math.sqrt(max(0.0, rad * rad - dy_ * dy_)) - 0.6:
                         img[y, x] = P('moon')
         paint_massif(P, img, night)
         yy0 = np.arange(H)[:, None]
