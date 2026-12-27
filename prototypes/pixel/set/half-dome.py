@@ -530,7 +530,13 @@ def paint_canyon(P, img):
     m = zone & (YC >= top + tips)
     m = drop_small(m, 30)
     c = forest_patch(P, m, np.zeros_like(m), 174)
-    c = np.where((YC > top + 9) & (vnoise2(175)(XC * 0.08, YC * 0.1) > 0.45), con[3], c)   # deeper shade below
+    # deeper shade toward the canyon floor: the crowns keep their texture, one value darker (no flat blobs)
+    deep = (YC > top + 8 + vnoise(175)(XC * 0.15) * 5)
+    sh1 = {con[0]: con[1], con[1]: con[2], con[2]: con[3]}
+    c2 = c.copy()
+    for a, b in sh1.items():
+        c2[c == a] = b
+    c = np.where(deep, c2, c)
     img[m] = c[m]
 
 
