@@ -55,7 +55,7 @@ def build(mode, W, H):
     # ---- sky (smooth gradient, as on Broders' PLM skies)
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if mode == "night":
-        moon = (300, 165)
+        moon = (560, 170)  # eve c1: moved right, out of the title sky
         stars(s, random.Random(11), 230, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 46, "#fbf3d6")
@@ -422,7 +422,7 @@ def build(mode, W, H):
     # fallen maple leaves on the bank under the tree
     fl_ = random.Random(33)
     for _ in range(34):
-        fx = fl_.uniform(1390, 1600)
+        fx = fl_.uniform(1190, 1400)
         fy = fl_.uniform(bank_y(fx) + 10, H)
         r = fl_.uniform(3, 6)
         s.p(path([(fx, fy - r), (fx + r * 1.4, fy), (fx, fy + r * 0.8), (fx - r * 1.4, fy)]),
@@ -447,6 +447,39 @@ def build(mode, W, H):
     susuki(330, 975, 9, 100, 2)
     susuki(900, 958, 7, 58, 3)        # farther along the bank
     susuki(1060, 952, 5, 40, 4)
+
+    # ---- eve c1 (culture at a glance): a vermilion five-storey pagoda among the trees of the left shore village,
+    # two wooden rowboats on Kawaguchiko, and a vermilion torii standing in the shallows (bigger than true)
+    verm = {"noon": "#c8402a", "night": "#3a2448", "dusk": "#b04a40"}[mode]
+    verm2 = {"noon": "#8e2a1e", "night": "#261838", "dusk": "#7a3036"}[mode]
+    dark = {"noon": "#3a3030", "night": "#0c0b24", "dusk": "#2a2236"}[mode]
+    px0, pyb = 268, 690
+    for i in range(5):
+        w_ = 15 - i * 1.8
+        yb = pyb - i * 9
+        s.rect(px0 - w_ * 0.42, yb - 6, w_ * 0.84, 6, verm)
+        s.p(path([(px0 - w_ - 3, yb - 5), (px0 + w_ + 3, yb - 5), (px0 + w_ * 0.7, yb - 9), (px0 - w_ * 0.7, yb - 9)]), dark)
+    s.rect(px0 - 0.8, pyb - 58, 1.6, 14, dark)
+    # rowboats (hull, a thwart line, an oarsman), each with a short dim reflection
+    for (bx_, by_, bw, flip) in [(760, 808, 46, 1), (1015, 778, 32, -1)]:
+        s.p(path([(bx_ - bw / 2, by_ - 5), (bx_ + bw / 2, by_ - 6), (bx_ + bw * 0.4, by_), (bx_ - bw * 0.42, by_)]), dark)
+        s.p(path([(bx_ - bw / 2, by_ + 1), (bx_ + bw * 0.4, by_ + 1), (bx_ + bw * 0.45, by_ + 4), (bx_ - bw * 0.45, by_ + 4)]),
+            dark, 'fill-opacity="0.25"')
+        s.rect(bx_ - 2.5, by_ - 5 - bw * 0.28, 5, bw * 0.28, dark)
+        s.circle(bx_, by_ - 7 - bw * 0.3, bw * 0.07, dark)
+        s.add(f'<path d="M{bx_},{by_ - 5 - bw * 0.18} L{bx_ + flip * bw * 0.55},{by_ + 2}" stroke="{dark}" stroke-width="1.6"/>')
+    # torii in the shallows: two pillars, the tie beam, and the curved kasagi lintel, with a broken reflection
+    tx0, tyb, th = 730, 902, 88
+    for sgn in (-1, 1):
+        s.rect(tx0 + sgn * 30 - 3.5, tyb - th, 7, th, verm)
+        s.rect(tx0 + sgn * 30 - 3.5, tyb + 3, 7, th * 0.35, verm, 'fill-opacity="0.35"')
+        s.rect(tx0 + sgn * 30 - 3.5, tyb - 8, 7, 8, dark)
+    s.rect(tx0 - 38, tyb - th + 16, 76, 6, verm)
+    s.p(f"M{tx0 - 50},{tyb - th - 4} Q{tx0},{tyb - th + 3} {tx0 + 50},{tyb - th - 4} L{tx0 + 46},{tyb - th + 4} "
+        f"Q{tx0},{tyb - th + 10} {tx0 - 46},{tyb - th + 4} Z", dark)
+    s.p(f"M{tx0 - 46},{tyb - th + 4} Q{tx0},{tyb - th + 10} {tx0 + 46},{tyb - th + 4} L{tx0 + 42},{tyb - th + 9} "
+        f"Q{tx0},{tyb - th + 15} {tx0 - 42},{tyb - th + 9} Z", verm)
+    s.rect(tx0 - 3, tyb - th + 9, 6, 8, verm2)
 
     # ---- stone lantern (night: lit) on the bank
     lx, ly = 470, 975
@@ -473,7 +506,7 @@ def build(mode, W, H):
     # c3: at 0.62 it still competed with the cone on the wallpaper).
     # c6 (reviewers: frame edges cut trees): the whole small maple (0.36) now stands inside the frame at the bottom
     # right, its crown low over the bank so it never competes with the cone
-    s.add(f'<g transform="translate(1530,{H + 10}) scale(0.36) translate(-1640,{-(H + 10)})">')
+    s.add(f'<g transform="translate(1330,{H + 10}) scale(0.36) translate(-1640,{-(H + 10)})">')
     L = c["leaf"]
     tr = [(1395, H + 10), (1405, 880), (1385, 700), (1335, 520), (1300, 390)]
     s.p(smooth_path(tr, close=False) + " L1340,385 L1370,520 L1425,700 L1440,880 L1450,{0} Z".format(H + 10), c["trunk"])
@@ -517,5 +550,5 @@ def build(mode, W, H):
 
 
 if __name__ == "__main__":
-    t = render_all(build, "fuji", "dusk")
+    t = render_all(build, "fuji", "dusk", frame=(1.15, 750))  # eve c1: summit to ~56% of the width
     print("mean s", sum(t) / len(t))
