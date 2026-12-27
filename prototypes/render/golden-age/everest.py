@@ -161,12 +161,9 @@ def build(mode, W, H):
             bot.append((x, y + w * pr.uniform(0.3, 0.8)))
         s.p(smooth_path(top + bot[::-1]), c["plume"], f'fill-opacity="{op}"')
         # torn-off wisps beyond the strand's end
-        for q in range(2):
+        for q in range(2):  # c13: torn-off wisps dropped (read as detached paper flecks); rng draws kept
             t0 = 1.05 + 0.18 * q + pr.uniform(0, 0.08)
-            wx, wy = x0 + ln * t0, y0 + drop * t0 ** 1.4
             wl = pr.uniform(14, 30) * (1 - 0.3 * q)
-            s.p(smooth_path([(wx, wy), (wx + wl * 0.5, wy - 1.8), (wx + wl, wy + 1), (wx + wl * 0.4, wy + 2)]), c["plume"],
-                f'fill-opacity="{op * 0.8:.2f}"')
 
     # ---- near range (layer 3): the West Shoulder and Nuptse's great fluted wall
     # c13: Nuptse pressed down about the valley floor (a poster liberty) so Everest's dark pyramid is the one
@@ -309,9 +306,22 @@ def build(mode, W, H):
     cx, cy = 1250, 692
     s.p(path([(cx - 92, cy + 26), (cx - 70, cy + 2), (cx - 40, cy - 6), (cx + 36, cy - 8), (cx + 66, cy + 0), (cx + 96, cy + 26)]), c["crest"])
     s.p(path([(cx - 40, cy - 6), (cx + 36, cy - 8), (cx + 66, cy + 0), (cx + 20, cy + 2)]), c["crest_lit"])
-    for (dx, dy, w, h) in [(-34, 0, 70, 22), (-26, -20, 54, 22), (-18, -38, 38, 20), (-10, -54, 22, 18)]:
-        s.p(path([(cx + dx, cy + dy), (cx + dx + w, cy + dy), (cx + dx + w - 4, cy + dy - h), (cx + dx + 4, cy + dy - h)]), c["crest_lit"])
-    s.add(f'<path d="M{cx},{cy - 72} L{cx},{cy - 140}" stroke="{c["string"]}" stroke-width="4"/>')
+    # c13: built from irregular stacked stones (the four even trapezoids read as a wedding cake)
+    cg = random.Random(77)
+    rows = [(-36, 36, 0, 3), (-28, 28, -17, 3), (-22, 20, -33, 2), (-15, 14, -48, 2), (-10, 8, -61, 1)]
+    for (xa, xb, dy, nst) in rows:
+        cuts = sorted([xa] + [cg.uniform(xa + 8, xb - 8) for _ in range(nst - 1)] + [xb])
+        for a_, b_ in zip(cuts, cuts[1:]):
+            hh = cg.uniform(13, 18)
+            yb_ = cy + dy + cg.uniform(-1, 1.5)
+            st = [(cx + a_ + 1, yb_), (cx + a_ - 1, yb_ - hh * 0.45), (cx + a_ + 3, yb_ - hh * cg.uniform(0.85, 1.0)),
+                  (cx + (a_ + b_) / 2, yb_ - hh * cg.uniform(0.95, 1.1)), (cx + b_ - 2, yb_ - hh * cg.uniform(0.8, 0.95)),
+                  (cx + b_ + 1, yb_ - hh * 0.4), (cx + b_ - 1, yb_)]
+            s.p(path(st), c["crest2"])
+            lit = [st[2], st[3], st[4], ((st[4][0] + st[5][0]) / 2, (st[4][1] + st[5][1]) / 2 + 2),
+                   (cx + (a_ + b_) / 2 + 3, yb_ - hh * 0.5), ((st[1][0] + st[2][0]) / 2 + 1, (st[1][1] + st[2][1]) / 2)]
+            s.p(path(lit), c["crest_lit"])
+    s.add(f'<path d="M{cx},{cy - 66} L{cx},{cy - 140}" stroke="{c["string"]}" stroke-width="4"/>')
 
     # prayer-flag strings: catenaries from the pole down to rocks, small flat flags in the five colours
     def string(x0, y0, x1, y1, sag, nflags, seed):

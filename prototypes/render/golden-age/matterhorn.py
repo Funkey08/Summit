@@ -84,12 +84,9 @@ def build(mode, W, H):
                 top.append((x, y - w * br.uniform(0.7, 1.15)))
                 bot.append((x, y + w * br.uniform(0.4, 0.8)))
             parts.append(f'<path d="{smooth_path(top + bot[::-1])}" fill="{col}" fill-opacity="{op}"/>')
-            for q in range(2):
+            for q in range(2):  # c13: torn-off wisps dropped (read as loose stickers); rng draws kept so strands stay put
                 t0 = 1.04 + 0.15 * q + br.uniform(0, 0.06)
-                wx, wy = x0 + ln * t0, y0 + drop * t0 ** 1.3
                 wl = br.uniform(16, 34) * (1 - 0.3 * q)
-                parts.append(f'<path d="{smooth_path([(wx, wy), (wx + wl * 0.5, wy - 2.5), (wx + wl, wy + 1), (wx + wl * 0.4, wy + 3)])}" '
-                             f'fill="{col}" fill-opacity="{op * 0.7:.2f}"/>')
         banner = "".join(parts)
 
     mark = s.mark()
@@ -198,18 +195,18 @@ def build(mode, W, H):
     # big facets: lit ledges stepping down to the right, a rust streak, lichen patches
     s.p(path([(0, 260), (140, 300), (420, 520), (620, 690), (700, 770), (0, 770)]), c["crag2"])
     s.p(path([(0, 520), (200, 560), (520, 700), (0, 720)]), c["crag"])
-    for (x0, y0, x1, y1, w) in [(120, 120, 320, 420, 10), (60, 330, 260, 560, 8), (300, 480, 470, 640, 6)]:
+    for (x0, y0, x1, y1, w) in []:  # c13: the thin rust streaks read as stray brown strokes; dropped
         s.p(path([(x0, y0), (x0 + w, y0), (x1 + w, y1), (x1, y1)]), c["crag_rust"])
     for (x0, y0, w, h) in []:
         s.p(path([(x0, y0), (x0 + w, y0 + h * 0.4), (x0 + w - 10, y0 + h), (x0 + 8, y0 + h * 0.8)]), c["crag_lichen"])
     s.add("</g>")
     s.add("</g>")
     slope = [(1100, WATER + 3)] + [(x, y) for x, y in npts if x >= 1120] + [(1600, WATER + 3)]
-    slope = [(1100, WATER + 3), (1180, WATER - 18)] + [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
+    slope = [(1020, WATER + 3), (1090, WATER - 4), (1140, WATER - 11), (1185, WATER - 18)] + [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
     sd = path(slope)
     s.p(sd, c["slope"])
     sc = s.clip(sd)
-    s.add(f'<g clip-path="url(#{sc})"><path d="{path([(1180, 740), (1400, 700), (1600, 660), (1600, 800), (1180, 800)])}" fill="{c["slope2"]}"/></g>')
+    s.add(f'<g clip-path="url(#{sc})"><path d="{path([(1000, 772), (1180, 740), (1400, 700), (1600, 660), (1600, 800), (1000, 800)])}" fill="{c["slope2"]}"/></g>')
     # the red Gornergrat train on the slope (lit windows at night)
     def ry(x):
         i = min(400, max(0, int(round(x / 4))))
