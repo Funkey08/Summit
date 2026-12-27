@@ -1,5 +1,11 @@
 {
- "routeEdits": [{"from": 156, "to": 162, "points": []}],
+ "routeEdits": [
+  {
+   "from": 156,
+   "to": 162,
+   "points": []
+  }
+ ],
  "note": "Mount Robson's south face from the visitor centre lawn: the layered sedimentary bands of the highest peak of the Canadian Rockies with snow on its ledges and the summit ice cap; interior spruce and subalpine fir forest up the lower slopes and the valley walls; the valley meadow with trembling aspens (gold in autumn), the CN mainline crossing it with a long freight, and the split-rail fence of the visitor centre lawn in front; a cloud banner on the flank; ravens.",
  "mountain": {
   "snow": {
@@ -473,7 +479,7 @@
    "tSpread": 0.05,
    "n": 10,
    "spread": 110,
-   "scale": 30,
+   "scale": 39,
    "species": "meadow",
    "seasons": [
     "spring",
@@ -489,7 +495,7 @@
    "tSpread": 0.04,
    "n": 6,
    "spread": 80,
-   "scale": 26,
+   "scale": 34,
    "species": "meadow",
    "seasons": [
     "spring",
@@ -575,7 +581,7 @@
   {
    "type": "foreground",
    "side": "right",
-   "rise": 110,
+   "rise": 140,
    "reach": 0.38,
    "ink": "ground1",
    "mix": [
@@ -601,7 +607,7 @@
     },
     {
      "species": "meadow",
-     "h": 40,
+     "h": 48,
      "x": 340,
      "n": 3,
      "spread": 60,
@@ -610,6 +616,78 @@
       "summer",
       "autumn"
      ]
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "afg-leftlip",
+   "side": "left",
+   "rise": 64,
+   "reach": 0.42,
+   "ink": "ground1",
+   "mix": [
+    "ground3",
+    0.22
+   ],
+   "shade": 0.18,
+   "points": [
+    [
+     -60,
+     92
+    ],
+    [
+     0,
+     88
+    ],
+    [
+     140,
+     80
+    ],
+    [
+     300,
+     62
+    ],
+    [
+     440,
+     38
+    ],
+    [
+     560,
+     12
+    ],
+    [
+     660,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": "aspen",
+     "h": 270,
+     "x": 70
+    },
+    {
+     "asset": "rock/boulder-a",
+     "h": 46,
+     "x": 190
+    },
+    {
+     "species": "meadow",
+     "h": 44,
+     "x": 280,
+     "n": 4,
+     "spread": 90,
+     "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+     ]
+    },
+    {
+     "asset": "rock/boulder-b",
+     "h": 26,
+     "x": 420
     }
    ]
   }
