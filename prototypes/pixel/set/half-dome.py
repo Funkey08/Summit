@@ -128,7 +128,7 @@ SIERRA_R = prof([(230, 72), (248, 66), (262, 62), (274, 65), (288, 58), (300, 61
 CLOUDS_REST = prof([(40, 84), (70, 78), (95, 72), (120, 64), (140, 55), (158, 47), (170, 43), (178, 44),
                     (188, 50), (200, 60)], 33, 0.7, 4)
 NWALL = prof([(0, 80), (14, 77), (28, 80), (42, 83), (54, 90), (64, 101), (72, 116), (80, 134), (88, 150),
-              (94, 162), (100, 178), (104, 205)], 34, 1.0, 4)
+              (94, 162), (100, 178), (104, 205)], 34, 2.4, 3)
 MASSIF_L = [(184, 70), (176, 76), (166, 79), (155, 80), (148, 84), (140, 90), (130, 101), (120, 118),
             (111, 134), (104, 148), (98, 160), (94, 175), (90, 205)]
 SHOULDER = [(261, 79), (270, 82), (280, 86), (291, 91), (303, 97), (314, 102), (320, 104)]
@@ -143,7 +143,7 @@ def massif_top():
     top = np.full(W, 999.0)
     xs = np.arange(W) + 0.5
     lx, ly = zip(*MASSIF_L[::-1])                          # x ascending
-    left = np.interp(xs, lx, ly)
+    left = np.interp(xs, lx, ly) + (vnoise(97)(xs * 0.35) - 0.5) * 3.0   # a broken buttress edge, not a ruler
     m = (xs >= min(lx)) & (xs < 184)
     top[m] = left[m]
     cap = cap_top(xs)
@@ -245,7 +245,7 @@ def paint_nwall(P, img, night):
     c = np.where(d < 1.0, g[1], c)
     st = (v1(np.floor(XC / 2) * 0.8) > 0.84) & (d > 2) & (d < 8 + v1(XC * 0.13 + 7) * 34)
     c = np.where(st, g[3], c)
-    tr = (d > 34 + n2(XC * 0.1, 3.0) * 20) & (n3(XC * 0.09, YC * 0.16) > 0.42)
+    tr = (d > 34 + n2(XC * 0.1, 3.0) * 20) & (n3(XC * 0.09, YC * 0.16) > 0.42 - np.clip(d - 40, 0, 60) * 0.01)
     tr |= (d > 6) & (n3(XC * 0.07 + 30, YC * 0.3) > 0.8)           # trees on a few ledges higher up
     c = np.where(tr, forest_patch(P, tr, np.zeros_like(tr), 65), c)
     img[m] = c[m]
@@ -376,7 +376,7 @@ def paint_foreground(P, img, night):
     knob = prof([(0, 176), (14, 172), (30, 174), (46, 182), (58, 193), (66, 205)], 95, 0.8, 4)
     mk = YC >= knob[XX]
     dk = YC - knob[XX]
-    kc = np.where(n3(XC * 0.05, YC * 0.1) > 0.5, g[4], g[5])
+    kc = np.where(dk < 4 + n3(XC * 0.2, 1.0) * 3, g[3], np.where(XC < 20 + (YC - 175) * 0.8, g[5], g[4]))
     kc = np.where(dk < 1, g[3], kc)
     mat = (dk < 4 + n2(XC * 0.15 + 30, 1.0) * 5) & (n2(XC * 0.08 + 60, 2.0) > 0.45) & (XC > 34)   # a low mat
     kc = np.where(mat, np.where(dk < 2, manz[0], np.where(dk < 5, manz[1], manz[2])), kc)
