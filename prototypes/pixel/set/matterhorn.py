@@ -16,6 +16,7 @@ from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (sha
 from pixlib.water import waterline              # noqa: E402
 from pixlib.canvas import despeckle             # noqa: E402
 from pixlib.life import draw_birds, headlamp                            # noqa: E402
+from pixlib.export import mark, export_scene                            # noqa: E402  (app export, cycle 5)
 
 W, H, SCALE = 320, 205, 4
 FPS, NF = 10, 60                       # 6 s loop at 10 fps
@@ -1026,11 +1027,14 @@ def headlamps(c, f=0):
 def frame(f, night):
     c = np.zeros((H, W), np.int16)
     sky(c, night, f)
+    mark('sky', c)
     clouds_back(c, f, night)
     far_ranges(c, night)
     matterhorn(c, night)
+    mark('hero', c)
     if not night:
         banner(c, f)
+        mark('banner', c)
     riffelhorn(c, night)
     right_slope(c)
     # pixlib despeckle on the land above the lake (never on stars, clouds, the hut or lamps)
@@ -1041,14 +1045,34 @@ def frame(f, night):
     hx, hy = HUT
     land[hy - 5:hy + 3, hx - 4:hx + 10] = False
     despeckle(c, mask=land)
+    mark('crag', c)
     if night:
         headlamps(c, f)
+        mark('lamps', c)
     lt = lake_lip(c, night, f)
+    mark('lip', c)
     shore = lake(c, lt, night, f)
+    mark('lake', c)
     near_shore(c, shore, night)
+    mark('shore', c)
     if not night:
         choughs(c, f)
+        mark('choughs', c)
     return c
+
+
+class MatterhornScene:
+    """export_scene adapter: .P.cols (the set's palette as RGB tuples) and .frame(fi)."""
+    class _P:
+        pass
+
+    def __init__(self, tod):
+        self.night = tod == 'night'
+        self.P = self._P()
+        self.P.cols = [hexrgb((NIGHT if self.night else DAY)[n]) for n in NAMES]
+
+    def frame(self, fi):
+        return frame(fi, self.night)
 
 
 def choughs(c, f):
@@ -1118,8 +1142,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--no-loop', action='store_true')
+    ap.add_argument('--export', default=None, help='also write the app layer folder (summit-pixel-layers/1) here')
+    ap.add_argument('--check', action='store_true', help='with --export: recompose every loop frame from the files')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        res = export_scene(lambda tod: MatterhornScene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                           1000 // FPS, check=a.check)
+        print('export', a.export, 'differing pixels per set (recomposed from the files):', res)
     for hh, night in (('12.00', False), ('21.00', True)):
         c = frame(0, night)
         to_img(c, night, 1).save(os.path.join(a.out, 'matterhorn-h%s-native.png' % hh))
