@@ -400,7 +400,7 @@ def build(mode, W, H):
     # wet edge where bank meets water
     s.p(smooth_path([(x, y - 3) for x, y in BK], close=False)
         + " " + " ".join(f"L{x},{y + 1}" for x, y in reversed(BK)) + " Z", c["streak"],
-        f'fill-opacity="{0.3 if mode == "night" else 0.55}"')
+        f'fill-opacity="{0.16 if mode == "night" else 0.55}"')
 
     def bank_y(x):
         for (xa, ya), (xb, yb) in zip(BK, BK[1:]):
