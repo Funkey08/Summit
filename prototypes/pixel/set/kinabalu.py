@@ -613,7 +613,7 @@ def belt_masses(P):
                 continue
             yc = 1.5 + wh * 0.5 + u * sl + (nw(x * 0.12) - 0.5) * 1.6
             t0 = int(round(yc - th * 0.55 + (nw(x * 0.55 + 40) - 0.5) * 1.6))
-            t1 = int(round(yc + th * 0.45 + (nt(x * 0.6 + 70) - 0.5) * 2.2))   # c7: trees break the underside
+            t1 = int(round(yc + th * 0.45 + (nt(x * 0.35 + 70) - 0.5) * 4.5))   # pm9: lumpy, never level underside
             if t1 - t0 < 1 or nt(x * 0.09 + 13) < 0.22:                     # and the streamer tears apart
                 continue
             for y in range(max(0, t0), min(hh_, t1 + 1)):
