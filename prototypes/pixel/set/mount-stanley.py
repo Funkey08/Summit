@@ -295,6 +295,44 @@ def paint_bog(P, img, night, lights):
                 if j == 0:
                     c = tu[3]
                 put(img, x - wi // 2 + i, y - j, c)
+    # giant groundsel groves (Dendrosenecio adnivalis, 3-6 m): a shaggy dark skirt on a tall trunk, branched
+    # high into 2-4 short arms, each ending in a tight dark-green rosette; groves near the heather edge
+    hb, sk = P.ramp('heath'), P.ramp('wall')
+    rg = rng(57)
+    plants = []
+    for gx, gy, rx, n in ((34, 152, 22, 7), (250, 150, 26, 8), (300, 172, 14, 3)):
+        k = 0
+        tries = 0
+        while k < n and tries < 200:
+            tries += 1
+            x = int(gx + (rg.random() - 0.5) * 2 * rx)
+            y = int(gy + (rg.random() - 0.5) * 10)
+            if abs(x - river_x(y)) < 6 or any(abs(x - px) < 4 and abs(y - py) < 3 for px, py, _ in plants):
+                continue
+            plants.append((x, y, 3.5 + rg.random() * 2.5))
+            k += 1
+    plants.sort(key=lambda p: p[1])
+    for x, y, m in plants:
+        hp = max(6, int(round(m * scale_at(y))))
+        tw = 2 if hp < 16 else 3
+        fork = y - int(hp * 0.6)
+        for yy in range(fork, y + 1):
+            for i in range(tw):
+                put(img, x + i, yy, sk[2] if i < tw - 1 else sk[3])   # dead-leaf skirt, shaded right
+        narm = 2 + int(rg.random() * 2)
+        for a in range(narm):
+            dx = int(round((a - (narm - 1) / 2) * max(2, hp * 0.18)))
+            top = fork - int(hp * (0.2 + rg.random() * 0.15))
+            for yy in range(top, fork + 1):
+                put(img, x + dx, yy, sk[2])
+            if tw > 1:
+                for i in range(min(dx, 0), max(dx, 0) + 1):
+                    put(img, x + i, fork, sk[2])
+            cw = max(3, int(round(hp * 0.22)))
+            for j in range(2 if cw < 5 else 3):
+                for i in range(cw - (1 if j == 0 else 0)):
+                    xx = x + dx - cw // 2 + i + (1 if j == 0 else 0)
+                    put(img, xx, top - j, hb[0] if (j > 0 and i < cw // 2) else hb[1] if j > 0 else hb[2])
     # giant lobelia columns standing out of the bog (ref-2): 2-5 m, sized by depth, a few near ones tall
     lb = P.ramp('lob')
     for x, y, m in ((40, 168, 3.5), (96, 152, 3.0), (212, 158, 4.0), (262, 176, 4.5), (300, 200, 4.2),
