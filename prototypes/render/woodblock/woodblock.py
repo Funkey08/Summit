@@ -284,6 +284,38 @@ def yoshida_cloud(v, cx, cy, w, h, seed, light, shade, mid=None, base_tilt=0.0):
     v.fill(v.mask([[(x0, cy - h * 0.09), (x1, cy - h * 0.09), (x1, cy + 0.5), (x0, cy + 0.5)]]) * allm, shade)
 
 
+def flat_bank(v, cx, cy, w, h, seed, light, mid, shade, tiers=3):
+    """Yoshida's flat-bottomed layered cloud (c7; same as everest.flat_bank): stacked low slabs with a cut-flat
+    base, lumpy tops and rounded ends, upper tiers shorter; light -> mid wipe, a shade slip under each tier."""
+    rng = np.random.default_rng(seed)
+    base = cy
+    polys = []
+    for k in range(tiers):
+        tw = w * (1.0 - 0.3 * k) * rng.uniform(0.9, 1.05)
+        th = h * (0.55 - 0.12 * k) * rng.uniform(0.85, 1.1)
+        x0 = cx - tw / 2 + rng.uniform(-0.12, 0.12) * w * k
+        ph, f = rng.uniform(0, 6.28), rng.uniform(2.2, 3.4)
+        top = []
+        for t in np.linspace(0, 1, 60):
+            end = math.sin(math.pi * t) ** 0.45
+            wave = 1 + 0.22 * math.sin(2 * math.pi * f * t + ph) + 0.08 * math.sin(2 * math.pi * 2.7 * f * t)
+            top.append((x0 + tw * t, base - th * end * wave))
+        polys.append((top + [(x0 + tw, base), (x0, base)], base, th))
+        base = base - th * 0.62
+    for k, (poly, b, th) in enumerate(polys):
+        m = v.mask([poly])
+        v.bokashi(m, light, b - th, mid, b, gamma=0.9)
+        if k + 1 < len(polys):
+            nb = polys[k + 1]
+            xs_ = [q[0] for q in nb[0]]
+            v.fill(m * v.mask([[(min(xs_) + 6, nb[1] - 1), (max(xs_) - 6, nb[1] - 1), (max(xs_) - 14, nb[1] + th * 0.22),
+                                (min(xs_) + 14, nb[1] + th * 0.22)]]), shade, alpha=0.45)
+    poly0, b0, th0 = polys[0]
+    xs_ = [q[0] for q in poly0]
+    v.fill(v.mask([poly0]) * v.mask([[(min(xs_), b0 - th0 * 0.12), (max(xs_), b0 - th0 * 0.12), (max(xs_), b0 + 1),
+                                       (min(xs_), b0 + 1)]]), shade, alpha=0.7)
+
+
 class M:
     """A mask cropped to its bounding box (keeps small strokes cheap on a big canvas)."""
 

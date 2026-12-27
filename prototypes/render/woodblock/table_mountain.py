@@ -25,6 +25,31 @@ HZ = 655.0
 FLAT = 0.52  # c5: lower again (lead review c4: the massif stood too tall for the Bloubergstrand distance)
 L1, L2 = (HZ - (HZ - np.array(D["layers"][i]["ridge"], dtype=float)) * FLAT for i in (1, 2))
 XS = np.arange(401) * 4.0
+# c7 (lead review c6: cut at the left edge, Lion's Head missing, Devil's Peak a low hump): the DEM ridge has
+# neither bookend, so the massif's skyline is traced from ref-1 (Bloubergstrand beach): Devil's Peak a sharp
+# tip as high as the table, the dead-flat table, the step down to the Twelve Apostles' back and Kloof Nek, then
+# Lion's Head's cone and Signal Hill trailing right. Ref-1 pixels (waterline y 360) map to the frame by S.
+REF = [(-200, 360), (150, 360), (172, 354), (196, 344), (220, 328), (244, 308), (264, 293), (280, 283), (291, 277),
+       (298, 273), (305, 276), (318, 284), (332, 289), (342, 287), (350, 278), (362, 276), (420, 275.5), (470, 275),
+       (530, 276), (575, 277), (588, 283), (602, 291), (622, 304), (648, 313), (684, 317), (716, 321), (732, 324),
+       (744, 316), (755, 308), (763, 304), (770, 307), (786, 319), (808, 333), (830, 343), (852, 350), (876, 356),
+       (900, 360), (1200, 360)]
+# Devil's Peak's long left flank is shortened (foot at ref x 150, not 110) and Signal Hill's tail ends at 900, so
+# the whole massif sits inside the frame; the horizontal scale is 0.9 of the vertical (a mild poster liberty).
+S_REF, SX_REF, CXR, CXF = 2.1, 1.9, 530.0, 890.0
+
+
+def ref_x(xr):
+    return CXF + (xr - CXR) * SX_REF
+
+
+RX = np.array([ref_x(x) for x, _ in REF])
+RY = np.array([HZ - (360 - y) * S_REF for _, y in REF])
+XS = np.arange(-120, 1800.1, 4.0)
+L1 = np.interp(XS, np.arange(401) * 4.0, L1)
+L2 = np.interp(XS, RX, RY)
+TAB0, TAB1 = ref_x(352), ref_x(578)  # the table's flat top
+DPX, LHX = ref_x(298), ref_x(763)  # Devil's Peak and Lion's Head tips
 WY = 661.0
 
 PAL = {
@@ -46,7 +71,7 @@ PAL = {
 }
 
 
-def pts(r, x0=-20, x1=1620):
+def pts(r, x0=-120, x1=1800):
     return [(x, float(np.interp(x, XS, r))) for x in np.arange(x0, x1 + 0.1, 4.0)]
 
 
@@ -78,19 +103,21 @@ def draw(v, mode):
     if mode == "dusk":
         v.radial(full, "#ffd0a0", v.fx0 + fw * 0.95, 640, 40, 600, alpha=0.4)
     if mode != "night":
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.16, max(150, v.fy0 + 110), 250, 30, 701, p["cloud"], p["cloudsh2"])
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.86, max(205, v.fy0 + 160), 190, 24, 702, p["cloud"], p["cloudsh2"])
+        # c7: flat-bottomed layered banks (Yoshida), not puff lenses
+        wb.flat_bank(v, v.fx0 + fw * 0.16, max(170, v.fy0 + 130), 250, 40, 701, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+        wb.flat_bank(v, v.fx0 + fw * 0.84, max(240, v.fy0 + 190), 200, 34, 702, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- far hills (layer 1) -------------------------------------------------------------------------
-    v.fill(v.mask([pts(L1) + [(1620, WY + 2), (-20, WY + 2)]]), p["far"])
+    v.fill(v.mask([pts(L1) + [(1800, WY + 2), (-120, WY + 2)]]), p["far"])
     # --- the massif ----------------------------------------------------------------------------------
-    m2 = v.mask([pts(L2) + [(1620, WY + 2), (-20, WY + 2)]])
+    m2 = v.mask([pts(L2) + [(1800, WY + 2), (-120, WY + 2)]])
     v.bokashi(m2, p["cliff"], 440, p["slope"], 600)
     # the cliff band: the top ~45 px below the skyline (sandstone), its foot ragged over the slopes
     cr = np.random.default_rng(11)
     foot = []
-    for x in np.arange(-20, 1620.1, 8.0):
+    for x in np.arange(-120, 1800.1, 8.0):
         y = float(np.interp(x, XS, L2))
-        taper = min(1.0, max(0.0, (x - 520) / 80), max(0.0, (1180 - x) / 80))
+        # the grey cliff band runs from Devil's Peak's summit rocks across the front table
+        taper = min(1.0, max(0.0, (x - (DPX - 40)) / 80), max(0.0, (TAB1 + 40 - x) / 80))
         depth = (38 + 9 * math.sin(x / 47.0) + 7 * math.sin(x / 13.0 + 0.7) + cr.uniform(-3, 3)) * taper + 1
         foot.append((x, min(y + depth, WY - 30)))
     band = pts(L2) + foot[::-1]
@@ -99,27 +126,27 @@ def draw(v, mode):
     ytop = float(np.min(L2))
     v.bokashi(mb, p["cliff"], ytop + 4, p["slope"], ytop + 64, gamma=0.9)
     # the lower slopes: fynbos and pine below the cliffs, darker toward the city
-    low = [(x, y) for x, y in foot] + [(1620, WY + 2), (-20, WY + 2)]
+    low = [(x, y) for x, y in foot] + [(1800, WY + 2), (-120, WY + 2)]
     v.bokashi(v.mask([low]) * m2, p["slope"], ytop + 64, p["slope2"], WY)
     # buttresses and gullies down the cliff: short vertical carved strokes at uneven spacing,
     # Platteklip Gorge as the one deep notch right of centre
     g = []
-    x = 260.0
-    while x < 1480:
+    x = DPX - 30
+    while x < TAB1:
         y0 = float(np.interp(x, XS, L2)) + cr.uniform(3, 8)
         y1 = float(np.interp(x, [f[0] for f in foot], [f[1] for f in foot])) - cr.uniform(0, 10)
         if y1 - y0 > 10:
             g.append([(x, y0), (x + cr.uniform(-2, 2), (y0 + y1) / 2), (x + cr.uniform(-3, 3), y1)])
         x += cr.uniform(14, 42)
     v.keyline(g, p["gully"], 0.9, var=0.4, seed=12, alpha=0.6, many=True)
-    gorge_x = 820.0
+    gorge_x = ref_x(478)
     gy0 = float(np.interp(gorge_x, XS, L2))
     gz = zig((gorge_x, gy0 + 2), (gorge_x - 4, gy0 + 34), 6, 2, np.random.default_rng(13))
     v.fill(v.mask([gz + [(gorge_x + 3, gy0 + 34), (gorge_x + 5, gy0 + 2)]]) * m2, p["gully"], alpha=0.8)
     # faint horizontal bedding on the cliff face (broken, each its own dip)
     beds = []
     for k in range(9):
-        x0 = 620 + cr.uniform(0, 380)
+        x0 = TAB0 + 10 + cr.uniform(0, TAB1 - TAB0 - 120)
         w = cr.uniform(30, 100)
         y = float(np.interp(x0, XS, L2)) + cr.uniform(10, 34)
         beds.append([(x0, y), (x0 + w, y + cr.uniform(-1.5, 1.5))])
@@ -127,15 +154,21 @@ def draw(v, mode):
     # spurs on the lower slopes: ragged shade flanks (light from the north-west, upper left)
     sp = np.random.default_rng(15)
     flanks = []
-    for x0 in (360.0, 520.0, 700.0, 930.0, 1110.0, 1300.0):
+    for x0 in (290.0, 445.0, 640.0, 770.0, 990.0, 1120.0):
         ytop = float(np.interp(x0, [f[0] for f in foot], [f[1] for f in foot]))
         a = zig((x0, ytop), (x0 + 40, WY - 6), 6, 6, sp)
         b = zig((x0 + 14, ytop + 4), (x0 + 110, WY - 6), 6, 6, sp)
         flanks.append(a + b[::-1])
+    # the shaded right faces of the two bookends: Devil's Peak and Lion's Head (zigzag spine to the foot)
+    for px, ex in ((DPX, DPX + 56), (LHX, LHX + 100)):
+        py = float(np.interp(px, XS, L2))
+        sp_ = zig((px + 1, py + 1), (px + 26, WY - 4), 7, 5, sp)
+        right = [(x, float(np.interp(x, XS, L2)) + 0.5) for x in np.arange(px + 2, ex + 0.1, 4.0)]
+        flanks.append(sp_ + [(ex + 30, WY - 4)] + right[::-1])
     v.fill(v.mask(flanks) * m2, p["slope2"], alpha=0.45)
     v.keyline(pts(L2), p["key"], 1.1, seed=1)
     # --- the tablecloth: a white cloud lying on the plateau, spilling down the front face ---------------
-    t0, t1 = 600.0, 1110.0
+    t0, t1 = TAB0 + 6, TAB1 - 4
     top = []
     tr = np.random.default_rng(21)
     for x in np.arange(t0, t1 + 0.1, 6.0):
@@ -163,37 +196,37 @@ def draw(v, mode):
     # --- the city: a thin pale ribbon on the waterline, towers clustered below left-centre --------------
     cr2 = np.random.default_rng(31)
     blocks = []
-    x = 180.0
-    while x < 1560:
-        dense = math.exp(-((x - 790) / 120) ** 2)
+    x = 40.0
+    while x < 1700:
+        dense = math.exp(-((x - 738) / 120) ** 2)
         w = cr2.uniform(5, 12)
         h = cr2.uniform(3, 7) + dense * cr2.uniform(4, 20)
         blocks.append([(x, WY), (x + w, WY), (x + w, WY - h), (x, WY - h)])
         x += w + cr2.uniform(0, 3)
     mc = v.mask(blocks)
     v.fill(mc, p["city"])
-    v.fill(mc * v.mask([[(-20, WY - 3), (1620, WY - 3), (1620, WY + 1), (-20, WY + 1)]]), p["city2"])
+    v.fill(mc * v.mask([[(-120, WY - 3), (1800, WY - 3), (1800, WY + 1), (-120, WY + 1)]]), p["city2"])
     # harbour cranes on the left (booms up)
     cranes = []
-    for cx in (372.0, 386.0, 402.0):
+    for cx in (566.0, 580.0, 596.0):
         cranes.append([(cx, WY - 2), (cx, WY - 16)])
         cranes.append([(cx, WY - 16), (cx - 6, WY - 24)])
     v.keyline(cranes, p["cityk"], 0.8, var=0.1, seed=32, many=True)
     if mode == "night":
         lights = []
         for _ in range(180):
-            lx = cr2.uniform(180, 1560)
-            dense = math.exp(-((lx - 790) / 120) ** 2)
+            lx = cr2.uniform(40, 1700)
+            dense = math.exp(-((lx - 738) / 120) ** 2)
             lights.append((lx, WY - cr2.uniform(1, 5 + 18 * dense)))
         lights = [q for q in lights if q[1] > WY - 30]
         v.dots(lights, "#ffcf7a", 0.9, alpha=0.95)
         # houses climbing the City Bowl slopes, a few scattered lights
-        bowl = [(cr2.uniform(620, 1000), WY - cr2.uniform(8, 40)) for _ in range(40)]
+        bowl = [(cr2.uniform(580, 900), WY - cr2.uniform(8, 40)) for _ in range(40)]
         v.dots(bowl, "#ffc46a", 0.7, alpha=0.8)
     # --- Table Bay --------------------------------------------------------------------------------------
-    sea = v.mask([[(-20, WY), (1620, WY), (1620, 900), (-20, 900)]])
+    sea = v.mask([[(-120, WY), (1800, WY), (1800, 900), (-120, 900)]])
     v.bokashi(sea, p["sea0"], WY, p["sea1"], 790)
-    v.keyline([(-20, WY), (1620, WY)], p["key"], 0.8, seed=40, alpha=0.6)
+    v.keyline([(-120, WY), (1800, WY)], p["key"], 0.8, seed=40, alpha=0.6)
     wr = np.random.default_rng(41)
     caps = []
     for _ in range(70):
@@ -257,14 +290,14 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
-    fw = 1120.0  # c5: closer framing so the lowered massif stays the focus
+    fw = 1480.0  # c7: wide enough for Devil's Peak (left) to Lion's Head (right), as every Blouberg photo frames it
     for mode, name in [("noon", "table-mountain-h12.00-app.png"), ("night", "table-mountain-h21.00-app.png")]:
         v = wb.View(1280, 820, 880 - 0.5 * fw, 862 - fw * 820 / 1280, fw, ss=3, seed=7)
         draw(v, mode)
         print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
-    v = wb.wall_view(880 - 0.5 * 1080, 862 - 1080 / 1.6, 1080, ss=2)
+    v = wb.wall_view(880 - 0.5 * 1480, 862 - 1480 / 1.6, 1480, ss=2)
     draw(v, "dusk")
     print(v.save(os.path.join(out, "wallpaper", "table-mountain.png")), round(time.time() - t0, 1))
 
