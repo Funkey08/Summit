@@ -24,7 +24,7 @@ def ymap(y):
 # c4 (lead review: "a small band over a large forest and lake"): the dome is drawn 1.2x larger about the summit
 # (same 0.96 = 0.8 x 1.2 vertical-to-horizontal ratio as before, so the true broad shape is kept), the summit moved
 # to ~60% width, and the forest wall pressed down so the glaciated flanks show to the tree line.
-XS, X0, DX, Y0, YS = 1.2, 880.0, 820.0, 185.0, 0.96
+XS, X0, DX, Y0, YS = 1.2, 880.0, 820.0, 212.0, 0.93  # c8 (lead: 'the dome very large'): ~40 px lower
 
 
 def dxm(x):
@@ -121,20 +121,20 @@ def build(mode, W, H):
     # rise as ridges into the snow; each tongue leans away from the summit and narrows to a blunt snout.
     while x >= -10:
         crest = cf(x)
-        line = crest + 96 + 50 * max(0.0, 1 - abs(x - sx) / 600)
-        # c7c: each cleaver ends in a long point rising into the snow toward the summit (flat tops read as pillars)
-        tip = r2.uniform(10, 42) * (r2.uniform(0.3, 0.7) if r2.random() < 0.3 else 1.0)
+        # c8 (lead: 'rows of teeth along the dome'): fewer, broader cleavers whose snow line sits at varied heights
+        line = crest + 96 + 50 * max(0.0, 1 - abs(x - sx) / 600) + r2.uniform(-34, 46)
+        tip = r2.uniform(10, 34) * (r2.uniform(0.3, 0.7) if r2.random() < 0.4 else 1.0)
         tpx, tpy = x - (x - sx) * tip / 900.0, line - tip
         # asymmetric shoulder: a long gentle rise on the shaded (left) side, a short steep drop on the lit side
         edge.append((x + 8, line + 6))
         edge.append((tpx + 2, tpy))
         edge.append((x - 10, line - tip * 0.45))
         edge.append((x - 22, line + 4))
-        gap = r2.uniform(56, 165)
+        gap = r2.uniform(120, 250)
         fx = x - gap * r2.uniform(0.42, 0.58)
         floor = 508.0  # the forest wall's tops
         if r2.random() < 0.85 or abs(fx - sx) < 380:
-            fw = r2.uniform(26, 40) * max(0.6, 1 - abs(fx - sx) / 1400)
+            fw = r2.uniform(40, 64) * max(0.6, 1 - abs(fx - sx) / 1400)
             depth = max(30.0, (floor - line) * r2.uniform(0.55, 1.05))
             lean = (fx - sx) * 0.12
             ribs.append((fx, fw, lean, line, tpx, tpy))
@@ -153,7 +153,7 @@ def build(mode, W, H):
     rl = random.Random(14)
     for (ax_, aw, al, ay_, _, _), (bx_, bw, bl, by_, tx_, ty_) in zip(ribs, ribs[1:]):
         cx = ((ax_ - aw) + (bx_ + bw)) / 2.0
-        if ax_ - cx > 220:
+        if ax_ - cx > 360:
             continue
         cl = (cx - sx) * 0.13
         mid = (cx + cl * 0.5 + rl.uniform(-6, 6), ay_ + (520 - ay_) * 0.5)
@@ -194,7 +194,7 @@ def build(mode, W, H):
         left_e.append((px - w * 0.7 + rg.uniform(-3, 3), py + rg.uniform(-3, 3)))
         right_e.append((px + w + rg.uniform(-3, 3), py - 4 + rg.uniform(-3, 3)))
     s.p(path(left_e + right_e[::-1]), c["rock2"])
-    for (ox, oy, ln) in [(-150, 70, 60), (215, 40, 52)]:  # two smaller ragged outcrops on the cleavers
+    for (ox, oy, ln) in []:  # c8: the two small outcrops read as floating slashes in the snow; dropped
         px0, py0 = gx + ox, cf(gx + ox) + oy
         s.p(path([(px0, py0), (px0 + 8, py0 - 3), (px0 + ln * 0.5 + 5, py0 + ln * 0.6), (px0 + ln * 0.45 + 1, py0 + ln),
                   (px0 + ln * 0.3 - 4, py0 + ln * 0.55), (px0 - 3, py0 + 8)]), c["rock2"])
