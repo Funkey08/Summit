@@ -185,11 +185,22 @@ class Fuji:
                 if d > 2 and k < 3 and BAYER[y & 3][x & 3] > 0.7:
                     k += 1
                 fg[y, x] = bank[k]
-        for x0 in range(96, 240, 12):                               # kochia/lavender beds, rounded rows
-            for x in range(x0, x0 + 9):
-                ty = bt[x] + 3
-                fg[ty, x] = bank[0] if 0 < x - x0 < 8 else bank[1]
-                fg[ty + 1, x] = bank[1]
+        # kochia (summer cypress) on the Oishi beds: rounded bushes in loose rows, faded rust-red in
+        # November (notes.md), lit top-left, each standing on the bank
+        maple_r = P.ramp('maple')
+        x0 = 88
+        while x0 < 236:
+            cx = x0
+            x0 += 7 + int(r.random() * 10)
+            bw = 4 + int(r.random() * 4)
+            bh = 2 + int(r.random() * 2)
+            gy = bt[min(W - 1, cx + bw // 2)] + 3 + (1 if r.random() < 0.35 else 0)
+            for dx in range(bw):
+                u = (dx + 0.5) / bw
+                hh = max(1, int(round(bh * math.sin(math.pi * u) ** 0.6)))
+                for k in range(hh):
+                    c = maple_r[2] if (k == hh - 1 and u < 0.5) else maple_r[3] if k > 0 else maple_r[4]
+                    fg[gy - k, cx + dx] = c
         trunk = P.ramp('trunk')
         tx = 14
         for y in range(150, bt[tx] + 1):
