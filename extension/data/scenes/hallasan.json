@@ -429,6 +429,7 @@
    "tSpread": 0.06,
    "n": 4,
    "spread": 90,
+   "scale": 11,
    "species": [
     [
      "animal/jeju-horse-a",
@@ -1683,7 +1684,7 @@
    "x": 930,
    "n": 3,
    "spread": 60,
-   "scale": 26,
+   "scale": 18,
    "sink": [
     0,
     8
@@ -1697,7 +1698,7 @@
    "x": 660,
    "n": 4,
    "spread": 70,
-   "scale": 44,
+   "scale": 31,
    "sink": [
     30,
     70
@@ -1711,7 +1712,7 @@
    "x": 240,
    "n": 5,
    "spread": 120,
-   "scale": 40,
+   "scale": 28,
    "sink": [
     8,
     56
