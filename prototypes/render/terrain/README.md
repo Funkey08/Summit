@@ -173,3 +173,15 @@ Evening 2026-12-27, cycle 1: place colours and cultural motifs.
   Everest: chorten at the flag pole (strings tied at its spire), stone lodge, yaks. Table Mountain noon:
   sandstone/fynbos colours, kitesurfers and a lifeguard hut (night/dusk unchanged). Half Dome noon: warm granite
   and pine greens (night/dusk unchanged).
+
+Evening cycle 2:
+- App trail export (`trail_export.py`, format summit-trail/1): runs each peak's own main() for the noon (to scratch;
+  byte-identical to the published noon, so the camera is the poster's), turns the data route (frame px in the app
+  projection + elevation) back into az / angle / ground point, and projects it through the poster camera (incl.
+  the lake squash row map). Writes `<peak>-trail.json` (1280x820 px + t) and `<peak>-trail-mask.png` (mountain land
+  within 2.5 km of the route, minus sky, water, whatever the peak's motifs/banks/clouds paint, minus a corridor along
+  stretches a nearer ridge hides) plus a check image per peak. Re-run after any noon re-render.
+- Everest: sun 213/36 + raised tone edges split the wall into faces. Kilimanjaro: heath browns, a heath zone below
+  3,700 m, exaggeration 1.3. Fuji: far-shore fields, wooded knolls, house clusters (`fuji.lowlands`). Ama Dablam:
+  Tengboche (`motifs.gompa`, chorten, flags, rhododendron, yaks, lodges). Table Mountain night/dusk: ships, hut,
+  kites. Half Dome and Rainier night/dusk: the noon's conifers / wildflowers in each time's inks.
