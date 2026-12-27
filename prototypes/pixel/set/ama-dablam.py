@@ -348,7 +348,7 @@ class Scene:
             for i in range(10):
                 yy = gy - 2 + i
                 xx = int(round(rx0 + sl * i))
-                for w, c in ((0, rock[1]), (1, rock[2])):
+                for w, c in ((0, rock[2]), (1, rock[2])):
                     if yy >= top[xx + w] + 2:
                         img[yy, xx + w] = c
         # snowy dark rock ribs down the right flank (the mother's right arm) & left arm towers
@@ -359,7 +359,7 @@ class Scene:
                 xx = int(round(x0 + i * sl))
                 for w in (0, 1):
                     if 0 <= xx + w < W and mask[yy, xx + w]:
-                        img[yy, xx + w] = rock[2] if w == 0 else rock[1]
+                        img[yy, xx + w] = rock[2]
         self.base = despeckle(despeckle(img, mask), mask)
         self.ad_mask = mask
 
@@ -724,7 +724,7 @@ class Scene:
             half = max(0, int((h - bare - i) * 0.26) - (1 if tier == 3 else 0))
             for dx in range(-half, half + 1):
                 if 0 <= x + dx < W and 0 <= y < H:
-                    self.front[y, x + dx] = (fr[0] if (dx <= -half + 1 and dx < 0 and tier < 3) else
+                    self.front[y, x + dx] = (fr[0] if (half >= 2 and dx <= -half + 1 and tier < 3) else
                                              fr[1] if dx <= 0 else fr[3])
         self.front[base - h, x] = fr[2]
 
