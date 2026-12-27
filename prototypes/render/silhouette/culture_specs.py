@@ -165,6 +165,69 @@ def kilimanjaro(V, p, tod):
     return out
 
 
+# ------------------------------------------------------------------ Ama Dablam from Tengboche
+def gompa(w, h):
+    """Tengboche monastery: whitewashed two-storey hall, dark-red top band, wide gilded roof with a finial."""
+    walls = [K._R(-w / 2, -h * 0.62, w / 2, 0), K._R(-w * 0.3, -h * 0.8, w * 0.3, -h * 0.62)]
+    band = [K._R(-w / 2, -h * 0.62, w / 2, -h * 0.54), K._R(-w * 0.3, -h * 0.8, w * 0.3, -h * 0.74)]
+    roof = [np.array([[-w * 0.6, -h * 0.6], [-w * 0.42, -h * 0.68], [w * 0.42, -h * 0.68], [w * 0.6, -h * 0.6]]),
+            np.array([[-w * 0.38, -h * 0.79], [-w * 0.22, -h * 0.9], [w * 0.22, -h * 0.9], [w * 0.38, -h * 0.79]]),
+            np.array([[-w * 0.03, -h * 0.9], [0, -h], [w * 0.03, -h * 0.9]])]
+    wins = [K._R(x - w * 0.025, -h * 0.4, x + w * 0.025, -h * 0.28) for x in np.linspace(-w * 0.38, w * 0.38, 7)]
+    return walls, band, roof, wins
+
+
+def ama_dablam(V, p, tod):
+    far, mid, near, win = K.tones(p, tod)
+    out = []
+    left, pl = V.mound([(-0.03, 0.83), (0.06, 0.815), (0.2, 0.82), (0.3, 0.86), (0.38, 0.93), (0.46, 1.03)])
+    right, pr = V.mound([(0.66, 1.03), (0.76, 0.92), (0.88, 0.885), (1.03, 0.875)])
+    out.append(("poly", [left, right], T(tod, "#4f5e52", "#1a2152", "#3e3450")))
+    # rhododendron bushes (red blossom) on both banks
+    bush, bloom = [], []
+    rng = np.random.default_rng(21)
+    for u, prof in ((0.02, pl), (0.05, pl), (0.27, pl), (0.31, pl), (0.80, pr), (0.95, pr)):
+        g = K.ground(prof, u)
+        for j in range(4):
+            x = rng.uniform(-1.2, 1.2)
+            bush.append((x, -1.4 - rng.uniform(0, 1.2), rng.uniform(1.6, 2.4), rng.uniform(1.2, 1.7)))
+        bloom += V.place_e([(rng.uniform(-1.6, 1.6), -rng.uniform(1.6, 3.4), 0.45, 0.4) for _ in range(6)], u, g + 0.004)
+        out.append(("ell", V.place_e(bush, u, g + 0.004), T(tod, "#2c4a3a", "#141b44", "#2a2440")))
+        bush = []
+    out.append(("ell", bloom, T(tod, "#d2403a", "#4a3266", "#c24a5a")))
+    # Tengboche monastery on the left bank, prayer flags from a pole to its roof
+    ug = 0.15
+    gg = K.ground(pl, ug) + 0.006
+    walls, band, roof, wins = gompa(22.0, 14.0)
+    out.append(("poly", V.place(walls, ug, gg), T(tod, "#efe8da", "#9ca5d6", "#f2cdbd")))
+    out.append(("poly", V.place(band, ug, gg), T(tod, "#8a2f2a", "#3a2a5a", "#6a2a3a")))
+    out.append(("poly", V.place(roof, ug, gg), T(tod, "#c89a34", "#6a6490", "#d09a5a")))
+    out.append(("poly", V.place(wins, ug, gg), T(tod, "#3a2a26", "#ffb54f", "#ffc46b")))
+    up = 0.29
+    gp = K.ground(pl, up) + 0.004
+    out.append(("poly", V.place([K._R(-0.18, -15.0, 0.18, 0)], up, gp), near))
+    fc = [T(tod, "#2f6cc0", "#3d4f9a", "#4a62a8"), T(tod, "#f4f1e6", "#9aa2cf", "#f2d8cc"),
+          T(tod, "#c8342c", "#5a3060", "#b8404a"), T(tod, "#2f9a5a", "#2f5a6a", "#4f7a5a"),
+          T(tod, "#f2c230", "#8a7a6a", "#f0b050"), near]
+    out += flags_on_string(V, (up, gp - 0.15), (ug + 0.035, gg - 0.12), 0.03, 9, fc, 1.5)
+    out += flags_on_string(V, (up, gp - 0.15), (0.40, K.ground(pl, 0.40) - 0.004), 0.03, 7, fc, 1.5)
+    # lodges on the right bank
+    stone = T(tod, "#8a7a66", "#2a3066", "#5a4a5a")
+    walls, wpts, roofs = [], [], {}
+    for u, w, h, rc in ((0.84, 9.0, 5.0, ("#2f6aa8", "#28306a", "#44507a")),
+                        (0.91, 10.0, 5.6, ("#b8402f", "#3a2a5a", "#8a3a48"))):
+        g = K.ground(pr, u) + 0.004
+        wq, rq = K.stone_lodge(w, h)
+        walls += V.place(wq, u, g)
+        roofs.setdefault(rc, []).extend(V.place(rq, u, g))
+        wpts += [(u - 0.008, g - 0.014), (u + 0.008, g - 0.014)]
+    out.append(("poly", walls, stone))
+    for rc, q in roofs.items():
+        out.append(("poly", q, T(tod, *rc)))
+    out += _windows(V, wpts + [(ug, gg - 0.045)], tod, p, 0.3)
+    return out
+
+
 # ------------------------------------------------------------------ Everest from Kala Patthar / Gorak Shep
 def everest(V, p, tod):
     far, mid, near, win = K.tones(p, tod)
