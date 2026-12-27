@@ -274,6 +274,19 @@ def massif(c):
         a, mm, b = c[:-2], c[1:-1], c[2:]
         fix = (a == b) & (mm != a) & m[1:-1]
         c[1:-1][fix] = a[fix]
+    # cycle 5: the Rochers Rouges (ref-1): ONE wide band of rock just under the summit on the north face, drawn after
+    # the 1-px cleanup so it keeps its shape: ragged in 2-px steps, thick in the middle, lit left / shaded right,
+    # a snow lip lying on its top edge
+    rr = vnoise(W, 2, 61, 1)
+    for x in range(160, 194):
+        u = (x - 160) / 33
+        th = int(round(2 + 3 * np.sin(np.pi * u) ** 0.7)) + rr[(x // 2) * 2]
+        y0 = top[x] + 11 + rr[(x // 2) * 2 + 1]
+        for k in range(max(2, th)):
+            if m[y0 + k, x]:
+                c[y0 + k, x] = I['rf0' if u < 0.4 else 'rf1']
+        if m[y0 - 1, x]:
+            c[y0 - 1, x] = I['sn0']
     return top
 
 
