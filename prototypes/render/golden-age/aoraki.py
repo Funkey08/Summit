@@ -28,7 +28,9 @@ def ymap(y):
 
 # c4 poster framing: the Divide drawn 1.35x about Aoraki's summit (same proportions), Aoraki at ~59% width, Tasman
 # at ~24%, so the snow peaks are the focus instead of a thin strip over the foothills (a lead fault on Rainier)
-XS, X0, DX, Y0 = 1.35, 950.0, 820.0, 150.0
+# c5 (lead fault: the peaks were a thin band, foothills and forest two thirds of the frame): 1.7x about the summit,
+# and the foothills and forest wall pressed lower, so the snow and rock of the Divide fill the upper half.
+XS, X0, DX, Y0 = 1.7, 950.0, 820.0, 150.0
 
 
 def dxm(x):
@@ -97,7 +99,7 @@ def build(mode, W, H):
     while x <= 1612:
         i = min(400, max(0, int(round((DX + (x - X0) / XS) / 4))))
         crest = dym(raw[i])
-        depth = max(0.0, (305 - raw[i]) / 70.0) * 105 * env(x)
+        depth = max(0.0, (318 - raw[i]) / 70.0) * 150 * (XS / 1.35) * env(x)
         top.append((x, crest - 6))
         bot.append((x, crest + depth))
         x += r2.uniform(30, 46)
@@ -106,10 +108,10 @@ def build(mode, W, H):
     for k, (x, y) in enumerate(bot):
         d = y - top[k][1] - 6
         if d > 18 and r2.random() < 0.4:
-            w = r2.uniform(11, 15)
+            w = r2.uniform(18, 26)
             edge += [(x - w, y), (x - w * 0.2, y + d * r2.uniform(0.15, 0.35)), (x + w * 0.4, y + 2)]
         elif d > 18 and r2.random() < 0.3:
-            w = r2.uniform(12, 15)
+            w = r2.uniform(18, 24)
             edge += [(x - w, y), (x, y - d * r2.uniform(0.2, 0.4)), (x + w, y)]
         else:
             edge.append((x, y))
@@ -123,21 +125,23 @@ def build(mode, W, H):
 
     # ---- the bush-clad foothills: a big dark mass on the left falling into the V under the peaks, rising
     # again on the right (ref-1, ref-2)
-    fh = [(-10, 252), (90, 250), (200, 262), (320, 288), (440, 318), (560, 344), (680, 360), (800, 366), (920, 358),
-          (1040, 340), (1160, 318), (1280, 300), (1400, 290), (1520, 280), (1610, 276)]
+    FL = 75  # c5: foothills lowered so the Divide's rock shows to its foot
+    fh = [(x_, y_ + FL) for x_, y_ in [(-10, 252), (90, 250), (200, 262), (320, 288), (440, 318), (560, 344), (680, 360),
+                                       (800, 366), (920, 358), (1040, 340), (1160, 318), (1280, 300), (1400, 290),
+                                       (1520, 280), (1610, 276)]]
     fd = smooth_path(fh, close=False) + f" L1610,{WATER + 2} L-10,{WATER + 2} Z"
     s.p(fd, c["hill"])
     fcl = s.clip(fd)
     s.add(f'<g clip-path="url(#{fcl})">')
     # nearer spurs: a second, lower foothill ridge on each side in the shadow tone (layered depth, no lens shapes)
-    for pts_ in [[(-10, 318), (140, 306), (320, 334), (470, 384), (600, 440), (700, WATER + 2)],
-                 [(1610, 322), (1460, 318), (1300, 344), (1160, 390), (1040, 440), (940, WATER + 2)]]:
+    for pts_ in [[(-10, 318 + FL), (140, 306 + FL), (320, 334 + FL), (470, 384 + FL * 0.6), (600, 440 + FL * 0.3), (700, WATER + 2)],
+                 [(1610, 322 + FL), (1460, 318 + FL), (1300, 344 + FL), (1160, 390 + FL * 0.6), (1040, 440 + FL * 0.3), (940, WATER + 2)]]:
         s.p(smooth_path(pts_, close=False) + f" L{pts_[-1][0]},{WATER + 2} L{pts_[0][0]},{WATER + 2} Z", c["hill2"])
     s.add("</g>")
     # (no mist lens: at this size a thin white wisp in the V read as a floating disc)
 
     # ---- the far-shore forest wall (layer 3, rising to the right): rounded podocarp canopy, emergent kahikatea
-    near = ridge_pts(PEAK["layers"][3]["ridge"], lambda y: WATER - (WY - y) * 0.95, tol=3.0)
+    near = ridge_pts(PEAK["layers"][3]["ridge"], lambda y: WATER - (WY - y) * 0.62, tol=3.0)
 
     def near_y(x):
         for (xa, ya), (xb, yb) in zip(near, near[1:]):
@@ -152,7 +156,7 @@ def build(mode, W, H):
         for k in range(n):
             x = gx + fr.uniform(-45, 45)
             yb = near_y(x) + 30
-            h = fr.uniform(55, 110) * (1.0 + max(0.0, (x - 900) / 1500))
+            h = fr.uniform(45, 85) * (1.0 + max(0.0, (x - 900) / 1500))
             wid = fr.uniform(8, 13)
             pts_l, pts_r = [], []
             nn = 6
