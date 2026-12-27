@@ -685,11 +685,11 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
         # crown: open, irregular masses of needle tufts on upswept branches over the upper 60 %, with sky
         # showing between the masses (ref-5's pine on the left, ref-3)
         tufts = []
-        for i in range(40):
-            t = (i + r.random() * 0.8) / 40
+        for i in range(54):                                     # c7: a fuller crown (findings-c6)
+            t = (i + r.random() * 0.8) / 54
             ty = base - h + 3 + t * h * 0.6
             side = -1 if r.random() < 0.5 else 1
-            reach = (1 + math.sin(min(1.0, t * 1.3) * math.pi * 0.85) * 12) * (0.4 + r.random() * 0.7)
+            reach = (1 + math.sin(min(1.0, t * 1.3) * math.pi * 0.85) * 15) * (0.35 + r.random() * 0.75)
             tufts.append((cx + side * reach, ty, 3.5 + r.random() * 4.0, 2.2 + r.random() * 1.8, side))
         for tx, ty, rx, ry, side in tufts:                      # branches first, upswept toward the tuft
             for x in range(int(min(cx, tx)), int(max(cx, tx)) + 1):
