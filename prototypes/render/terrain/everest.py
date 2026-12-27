@@ -70,14 +70,20 @@ NIGHT = dict(
     tent=(248, 196, 110),
 )
 
-NIGHT = T.moonlit(NIGHT, pal=dict(snow=[(96, 104, 182), (184, 190, 236), (238, 240, 252)],
+NIGHT = T.moonlit(NIGHT, pal=dict(snow=[(66, 72, 148), (136, 144, 210), (234, 238, 252)],
                                   rock=[(52, 54, 102), (96, 100, 158), (128, 132, 186)]),
-                   moon_xy=(0.10, 0.12), glow_r=10.0, glow_amt=0.55, tone_edges=[0.30, 0.62])
+                   moon_xy=(0.86, 0.12), glow_r=10.0, glow_amt=0.55, tone_edges=[0.56, 0.84],
+                   # cycle 14: the moon-side light (from the frame's left, behind the range) left most snow in
+                   # shade (flat mid-blue planes); the moon now hangs at right and lights the faces as the day's
+                   # south-west sun does, so the snow faces are the night's lightest value
+                   moon_light=False, sun_az=235, sun_alt=40)
 # moon at the upper-left edge (the faces seen from Kala Patthar look south-west): the pyramid's moon-side face
 # is lit, its far face dark, so the summit carries the night's sharpest terminator
 # cycle 6: nights lost 2-5 in review as "close to a darkened day": lower tone edges so every moon-side face
 # takes the pale moonlit snow ink; the night keeps its lit faces (no lit-blob clean-up)
 LAND_NIGHT = dict(LAND_APP, shade_clean=dict(area=0.03, elong=3.0))
+# cycle 14: the night is lit from the noon's direction, so it takes the noon's clean-up too (lit blobs -> mid)
+LAND_NIGHT = dict(LAND_APP, shade_clean=dict(area=0.05, elong=3.0, lit_area=0.02, mid_area=0.02))
 # cycle 4: house moonlit palette (blue-teal, warm tent); the rock inks are lifted so the summit pyramid's
 # moon-side face reads against the night sky at 320 px
 
@@ -214,7 +220,9 @@ def extras(style):
 
 def main():
     t0 = time.time()
-    sc = T.Scene("everest", fov=50.0, exag=1.0, summit_x=0.50, summit_y=0.30, dmax_km=45, d0=25.0)
+    # cycle 14: tighter (fov 50 -> 37) with the summit left of centre, so the summit pyramid is bigger and Nuptse
+    # at right is cut by the frame instead of being the biggest mass (lead review c13: "small dark hat")
+    sc = T.Scene("everest", fov=37.0, exag=1.0, summit_x=0.42, summit_y=0.27, dmax_km=45, d0=25.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
