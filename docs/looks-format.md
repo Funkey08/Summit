@@ -45,7 +45,10 @@ the two required phases is ignored (the peak stays Colour Block).
   hand-fitted one, see Trail).
 - `order`: sort key in the Settings picker (Colour Block 0, Pixel 10, then by order).
 - A look appears in Settings when its manifest parses; Track G can add a direction by dropping
-  in a folder with a manifest.
+  in a folder with a manifest. Bundled tonight: Terrain (30), Golden-age (40), Silhouette (50),
+  Gouache (60), Contour (70), Screen print (80), Paper cut (90); the Track G looks are
+  `projection: false` (no route unless their method exports a `trail.json`).
+- Switching the look crossfades the old picture into the new one (0.42 s, off with Reduce Motion).
 
 ## Image frame and crop
 
@@ -107,9 +110,12 @@ Night here means the designed night (moon or stars, lit windows): renders at 21:
 The UI's ink choice (dark print vs cream) and its contrast/edge checks sample the look's own
 image (the phase in force, at quarter size, placed like the view) instead of the Colour Block
 render. Title keep-outs come from the picture too: its skyline per column (first colour jump from
-the sky that lasts 3+ rows: land, clouds, moon) joins the scene's ridge line, and at night its moon
-is found as the box of bright pixels whose neighbours are bright (stars are too small); the Colour
-Block moon, sun and clouds are not used for image looks.
+the sky that lasts 3+ rows: land, clouds, moon) joins the scene's ridge line. A soft jump (colour
+distance under 72) that more than a quarter of the columns share within +-3 rows is a painted sky
+band (gouache, paper-cut stepped skies), not land, and the search goes on below it. At night the
+picture's moon is the largest round, compact blob of bright pixels in the upper half (lit snow is
+wide and ragged, stars are a pixel or two); the Colour Block moon, sun and clouds are not used for
+image looks.
 
 A route from the app projection (no `trail.json`) is clipped below the picture's own skyline
 (lasting jump over 8+ quarter-size rows), so it never crosses the picture's sky.
