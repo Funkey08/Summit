@@ -100,6 +100,9 @@ flat along a cloud bank or the valley floor (Fuji's 5th-station traverse, Half D
 | `snow.wander` | amplitude of the slow edge wave | 12 |
 | `snow.streakLength` | streak length factor | 1 |
 | `snow.seed` | varies the edge | 41 |
+| `snow.style` | `"bands"`: the poster cap of the scenery-v3 board. No streaks or gullies: one calm lower edge at `line` with a few broad rounded lobes (each at most `max(wander, min(0.2 x cap depth, 3 x wander))` below the line, rising slightly between them), printed in two flat tones (lit snow, and shaded snow where the hero's shadow faces cross it). `streaks`/`streakLength` are ignored; runs narrower than 7 columns are dropped | the streaked cap |
+| `snow.lobes` | with `style: "bands"`: number of lobes on the main cap (smaller snowy stretches get proportionally fewer) | 1 per 45 snowy columns of each stretch, 1-4 |
+| `snow.fields` | with `style: "bands"`: `[[x0, x1, depth], ...]` in frame units; replaces the cap with separate ice blocks that hug the ridge between x0 and x1 and hang `depth` below it with a rounded foot (Kibo's remnant ice fields, never a lid) | none |
 | `faceProminence` | min prominence for a shaded face on the hero | 40 |
 | `shade` | how dark the shaded faces are: 0 = the lit tone, 1 = the full shade ink. "A little block shading" | 0.5 |
 | `farShade`, `near.shade` | the same for the far ranges and the near layer | `shade` |

@@ -5,12 +5,12 @@
    "line": {
     "winter": 0.7,
     "spring": 0.5,
-    "default": 0.28
+    "default": 0.22
    },
    "seed": 41,
-   "streaks": 4,
-   "wander": 22,
-   "streakLength": 2.6
+   "style": "bands",
+   "lobes": 3,
+   "wander": 18
   },
   "near": {
    "material": "dry",

@@ -370,7 +370,12 @@ final class BuildContext {
                                                                 seed: UInt32(snowOpt?["seed"]?.number ?? 41),
                                                                 streaks: seasonalValue(snowOpt?["streaks"])?.number.map { Int($0) },
                                                                 wander: snowOpt?["wander"]?.number ?? 12,
-                                                                streakLength: seasonalValue(snowOpt?["streakLength"])?.number ?? 1),
+                                                                streakLength: seasonalValue(snowOpt?["streakLength"])?.number ?? 1,
+                                                                style: snowOpt?["style"]?.string,
+                                                                lobes: seasonalValue(snowOpt?["lobes"])?.number.map { Int($0) },
+                                                                fields: (seasonalValue(snowOpt?["fields"])?.array ?? []).compactMap { v in
+                                                                    v.array?.compactMap { $0.number }
+                                                                }),
                                    bands: [])
                 layer.shade = shade
                 layer.faceStrengths = heroFaces.map { max(0, min(1, $0.strength ?? shade)) }

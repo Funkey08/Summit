@@ -4,9 +4,8 @@
   "snow": {
    "line": 0.15,
    "seed": 41,
-   "streaks": 3,
-   "wander": 7,
-   "streakLength": 1.15
+   "style": "bands",
+   "fields": [[928, 982, 18], [1012, 1076, 26], [1094, 1152, 18]]
   },
   "shade": 0.5,
   "faces": [

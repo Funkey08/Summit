@@ -7,16 +7,12 @@
     "winter": 0.46,
     "spring": 0.3,
     "autumn": 0.04,
-    "default": 0.1
+    "default": 0.06
    },
    "seed": 37,
-   "streaks": {
-    "winter": 5,
-    "spring": 5,
-    "default": 5
-   },
-   "wander": 22,
-   "streakLength": 1.6
+   "style": "bands",
+   "lobes": 4,
+   "wander": 16
   },
   "exaggeration": 1.4,
   "shade": 0.42,

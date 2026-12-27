@@ -2,11 +2,11 @@
  "note": "Cotopaxi from the north shore of Laguna de Limpiopungo (3,855 m): the lagoon with its totora reed beds, the golden páramo of ichu bunchgrass on the plain beyond, the dark ash slopes at the volcano's foot and its glacier cap with long tongues. On the near bank: ichu tussocks, chuquiragua in flower, lupines, lahar boulders, a few of the park's wild horses grazing; a big tussock and a boulder frame the right edge. An Andean condor circles; gulls cross the lagoon.",
  "mountain": {
   "snow": {
-   "line": 0.44,
+   "line": 0.3,
    "seed": 23,
-   "streaks": 5,
-   "streakLength": 1.0,
-   "wander": 12
+   "style": "bands",
+   "lobes": 3,
+   "wander": 14
   },
   "near": {
    "material": "tussock",
