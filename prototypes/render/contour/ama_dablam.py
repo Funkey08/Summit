@@ -76,7 +76,17 @@ def glyphs():
             seed = _seed_for(roofs[fx])
         g.append(dict(kind=k, fx=fx, fy=crest(fx) + dy, size=s, check=False, seed=seed))
     g.sort(key=lambda t: t["fy"])
-    return g
+    # fir and rhododendron stands on the lower spurs across the gorge (kept only where terrain is under them)
+    rng = np.random.default_rng(7)
+    mid = []
+    for cx, cy in [(0.2, 0.745), (0.31, 0.755), (0.62, 0.76), (0.74, 0.735), (0.86, 0.715), (0.95, 0.70)]:
+        for k in range(11):
+            kind = "rhodo" if k % 4 == 3 else "pine"
+            fy = cy + rng.uniform(-0.012, 0.012)
+            mid.append(dict(kind=kind, fx=cx + rng.uniform(-0.03, 0.03), fy=fy, shadow=False,
+                            size=(0.55 if kind == "pine" else 0.4) * (1 + (fy - 0.7) * 4), seed=200 + len(mid)))
+    mid.sort(key=lambda t: t["fy"])
+    return mid + g
 
 
 def _seed_for(idx, n=3):
