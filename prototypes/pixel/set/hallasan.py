@@ -151,7 +151,7 @@ class Scene:
         for i in range(M.peak_layer + 1, len(M.ridges)):
             last = i == len(M.ridges) - 1
             tops.append(paint_band(P, self.land, np.maximum(M.ridges[i], 0), bottom, 'hill' if last else 'forest',
-                                   seed=70 + i, bump=0.5))
+                                   seed=70 + i, bump=0.5, dither_rows=0))
         near_top = tops[-1] if tops else np.full(W, hz)
         self.near_top = near_top
         # pasture and fields on the plain: strips that widen toward the viewer, fields of uneven width in three
