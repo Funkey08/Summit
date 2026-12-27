@@ -113,6 +113,10 @@ sheer inselberg comes out of the 30 m DEM as a dome), `profile: [[x, y], ...]` r
 x range (sorted by x, straight segments; the DEM ridge stays outside it, so start and end on it). `bands:
 [{"points": [[x, y]...], "material": "soil", "haze": 0.1}]` paints areas of another material on the hero, clipped
 to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`.
+A band with `"over": "snow"` is painted after the snow cap instead of under it: rock ribs that leave the crest
+and run down a snow face (Vinson: `snow.line` 1.0 makes the whole wall white, then ten `cinder` ribs, wide under
+the crest, narrowing into blunt slanted feet in the snow). End such ribs well above the near ridge: a rock band
+whose lower edge is cut by a nearer ridge reads as a floating slab.
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 

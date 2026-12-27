@@ -269,7 +269,7 @@ public final class PosterRenderer {
         let facetCol = cols.base.mixLab(cols.facet, max(0.25, min(1, r.shade + 0.2)))
         for p in r.facets { fill(cg, p, f(facetCol)) }
         for (i, p) in r.faces.enumerated() { fill(cg, p, f(cols.base.mixLab(cols.face, r.faceStrength(i)))) }
-        for b in r.bands {
+        func paintBand(_ b: RidgeBand) {
             var col = palette.material(b.material, haze: b.haze)
             // under the moon a distant mountain's own colour (red granite, rust, forest) quiets toward the
             // moonlit slate of the rock, so it keeps its family without turning wine-red or neon
@@ -283,6 +283,7 @@ public final class PosterRenderer {
             for (i, p) in r.faces.enumerated() { fill(cg, p, f(col.darken(0.2 * r.faceStrength(i)))) }
             cg.restoreGState()
         }
+        for b in r.bands where !b.overSnow { paintBand(b) }
         if let forest = r.forest { drawForest(cg, forest, r, filter: f) }
         cg.restoreGState()
         // moonlit rims on the slopes that face the moon (night and the blue hour): they part one layer
@@ -308,6 +309,14 @@ public final class PosterRenderer {
                 for sh in r.snow { fill(cg, sh, f(shadeSnow)) }
                 cg.restoreGState()
             }
+            cg.restoreGState()
+        }
+        // rock ribs standing out of the snow (`mountain.bands` with "over": "snow"), clipped to the layer
+        if r.bands.contains(where: \.overSnow) {
+            cg.saveGState()
+            cg.addPath(sil)
+            cg.clip()
+            for b in r.bands where b.overSnow { paintBand(b) }
             cg.restoreGState()
         }
     }

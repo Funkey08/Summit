@@ -221,6 +221,8 @@ public struct RidgeBand: Sendable {
     public var polygon: [CGPoint]
     public var material: String
     public var haze: Double
+    /// Drawn over the layer's snow cap (rock ribs standing out of a snow face), not under it.
+    public var overSnow: Bool = false
 }
 
 /// One item in a depth-sorted landscape list.
