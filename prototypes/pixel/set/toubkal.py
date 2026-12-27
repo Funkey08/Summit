@@ -357,8 +357,9 @@ class Scene:
                     put(land, x, y, fc if x < bx + bw - 2 else ea[3])
             for x in range(bx, bx + bw):                                     # merlons (2 px, 1 px gaps)
                 if (x - bx) % 3 != 2:
-                    put(land, x, kb - bh - 1, fc if x < bx + bw - 2 else ea[3])
-                    put(land, x, kb - bh - 2, fc if x < bx + bw - 2 else ea[3])
+                    mc = ea[0] if bw == 5 else fc                                # the tower's merlons catch the light
+                    put(land, x, kb - bh - 1, mc if x < bx + bw - 2 else ea[3])
+                    put(land, x, kb - bh - 2, mc if x < bx + bw - 2 else ea[3])
             for x in range(bx, bx + bw - 2):                                 # the parapet's cast shadow, 2 rows
                 put(land, x, kb - bh + 1, ea[2])
                 put(land, x, kb - bh + 2, ea[2])
