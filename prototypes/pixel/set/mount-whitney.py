@@ -42,7 +42,7 @@ PAL = {                             # granite pale buff-grey, desert tans, sage 
         bank=['#e2c294', '#c9a274', '#a47f58', '#7c5e42', '#56402e'],
         bird='#2b3446', hiker='#ff6b3d', headlamp='#ff6b3d', trail='#c8c0b4', star='#ffffff', star2='#ffffff',
         # pm10: no water in this view: its 7 slots go to the scene's own ramps (Palette caps at 48)
-        road=['#e8d6b4', '#d3bd96'], cotton=['#7f9a4a', '#5f7a3a', '#455c2e'],
+        road=['#f1e6cc', '#dccaa6'], cotton=['#7f9a4a', '#5f7a3a', '#455c2e'],
         talus=['#a39385', '#8a7e76', '#706864'],                     # pm10: darker lower slopes (ref-2)
     ),
     'night': dict(
