@@ -74,8 +74,7 @@ def build(mode, W, H):
     for (x0, w, y) in [(1250, 70, 478), (1390, 40, 470), (1500, 55, 486), (60, 50, 492)]:
         s.p(path([(x0, y + 6), (x0 + w * 0.3, y - 2), (x0 + w * 0.6, y + 1), (x0 + w, y + 8), (x0 + w * 0.5, y + 12)]),
             c["far_snow"], 'fill-opacity="0.8"')
-    # summer cumulus building low over the high country, behind the dome's shoulder (notes: not overhead)
-    cloud_mass(s, 1420, 458, 330, 54, 31, c["cloud"], c["cloud_under"], light=1 if c["light"] == "right" else -1)
+    # no low cumulus behind the shoulder: on the far hills it read as a flat white loaf (cycle 11 review)
     s.p(path([(1000, 520), (1250, 490), (1610, 500), (1610, H + 10), (1000, H + 10)]), c["far2"])
 
     # ---- Clouds Rest: a long pale granite ridge rising from the left, peaking behind-left of the dome
