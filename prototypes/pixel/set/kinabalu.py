@@ -175,7 +175,7 @@ def _spurs():
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
     # pm9 (lead-review-pm8: two dark conifer spires rise into the granite): at 10 km a tree is a few px, so
     # the forest only nudges up the spurs in low, broad lobes, never tall narrow tongues
-    reach = 2 + vnoise(59)(cell * 1.7) * 6
+    reach = 1.5 + vnoise(59)(cell * 1.7) * 3.5   # pm10: no spire pointing into the granite (crop 575-600, 290-330)
     width = 0.22 + vnoise(60)(cell * 2.3) * 0.22
     p = np.clip(1 - np.abs(fu - split) / width, 0, 1) ** 1.3
     rag = (vnoise(61)(xs * 0.7) - 0.5) * 4                              # ragged crowns, not straight V flanks
@@ -588,17 +588,20 @@ def belt_masses(P):
     # c7 (lead-review-c6: loaves with level bases): one merging belt, no open gaps, masses of very different
     # heights overlapping by more than half; the belt's foot undulates (it hugs the forest, lower where the
     # slope falls to the right); a few low wisps lie on the forest below it
-    masses = cloud_masses(P, 419, 2, 292, 110, gaps=[], size=(10, 42),
-                          height=(5, 16), step=(0.3, 0.3), front=[(30, 30, 8), (120, 40, 10), (205, 26, 7),
-                                                                  (262, 22, 9)],
-                          jitter=10, scraps=[])   # c6: no loose scraps (read as stray popcorn over the forest)
+    # pm10 (lead-review-pm9: a row of near-identical cotton puffs on one line): fewer, bigger masses of
+    # very different size, overlapping, feet at different heights; the tallest rise over the forest's upper
+    # edge under the rock (ref-4), two small front masses lower down
+    from pixlib.sky import cloud_sprite
+    rb = rng(419)
+    masses = []
+    for (bx, bw, bh, by, dp) in ((-16, 84, 24, 114, 0.2), (40, 104, 38, 109, 0.5), (124, 66, 19, 113, 0.1),
+                                 (160, 104, 33, 106, 0.6), (236, 98, 22, 115, 0.3)):
+        spr = cloud_sprite(P, rb, bw, bh, ramp='cloud')
+        masses.append(dict(spr=spr, x=bx, y=by - bh + 1, ph=rb.random(), depth=dp))
     rw = rng(421)
-    for m in masses:
-        cxm = m['x'] + m['spr'].shape[1] / 2
-        m['y'] += int(round(math.sin(cxm * 0.028 + 0.6) * 4 + (cxm - 160) * 0.02))
     rp = P.ramp('cloud')
     wisps = []
-    for wx, wy, ww, wh, sl in ((36, 115, 52, 5, 6.0), (190, 118, 40, 4, 4.0), (236, 114, 56, 5, 7.0)):
+    for wx, wy, ww, wh, sl in ():   # pm10: low wisps dropped (read as flat stickers under the big masses)
         # a mist streamer draped on the forest: a tapered lens whose middle line follows the slope and wanders,
         # thickest off-centre, ragged top, lit top row, grey underside (never a ruled bar)
         nw, nt = vnoise(int(rw.random() * 1000)), vnoise(int(rw.random() * 1000))
@@ -641,7 +644,7 @@ def belt_masses(P):
         n = vnoise(int(rn.random() * 1000))
         # pm9 (lead-review-pm8: flat slabs with level bases): the underside hangs in lobes of varied width
         # (a scalloped, lumpy base), each mass at its own height
-        lp = 7 + rn.random() * 9
+        lp = 14 + rn.random() * 10   # pm10: wider, shallower lobes (V notches read as teeth)
         ph = rn.random() * lp
         m['y'] += int(rn.integers(-3, 4)) if hasattr(rn, 'integers') else int(rn.random() * 7) - 3
         for x in range(w):
@@ -649,11 +652,18 @@ def belt_masses(P):
             if len(ys) == 0:
                 continue
             u = (x + 0.5) / w
+            # pm10: a heaped, domed crown (lower toward both ends, a few bumps), never a flat top
+            dome = int(round((1 - math.sin(math.pi * u)) ** 0.9 * h * 0.55 + (n(x * 0.13 + 40) - 0.5) * 4))
+            if dome > 0:
+                s[:ys[0] + dome, x] = -1
+                ys = np.nonzero(s[:, x] >= 0)[0]
+                if len(ys) == 0:
+                    continue
             top, bot = ys[0], ys[-1]
             # lift the base toward both ends (a rounded foot, never a ruled one) plus a few notches
             lift = int(round((1 - math.sin(math.pi * u)) ** 1.6 * min(5, h * 0.35) + (n(x * 0.3) > 0.78) * 1
                              + n(x * 0.08 + 3) * min(4.0, h * 0.35)          # a slow wander: no ruled foot
-                             + (1 - abs(math.sin(math.pi * (x + ph) / lp))) ** 1.5 * min(4.0, h * 0.3)
+                             + ((1 + math.cos(2 * math.pi * (x + ph) / lp)) / 2) ** 2 * min(2.5, h * 0.2)
                              * (0.5 + n(x * 0.05 + 17))))                    # pm9: scalloped lobes
             nb = bot - lift
             s[nb + 1:bot + 1, x] = -1
@@ -671,6 +681,18 @@ def belt_masses(P):
                 elif s[y, x] == rp[3]:
                     s[y, x] = rp[2]
             del col
+        # pm10: smooth the underside (morphological opening of the foot profile, 5 columns): no 1-2 px
+        # teeth hanging down; the cut foot gets the darkest tone again
+        on = s >= 0
+        bots = np.array([np.nonzero(on[:, x])[0][-1] if on[:, x].any() else -1 for x in range(w)])
+        big = np.where(bots < 0, 10 ** 6, bots)
+        mn = np.array([big[max(0, x - 2):x + 3].min() for x in range(w)])
+        op = np.array([mn[max(0, x - 2):x + 3].max() for x in range(w)])
+        for x in range(w):
+            if bots[x] >= 0 and op[x] < bots[x]:
+                s[op[x] + 1:bots[x] + 1, x] = -1
+                if s[op[x], x] >= 0:
+                    s[op[x], x] = rp[3]
         despeckle(m['spr'], passes=2)            # c6: clouds are no longer under the land's despeckle pass
     masses = sorted(masses + wisps, key=lambda m: m['depth'])
     return masses

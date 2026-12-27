@@ -39,7 +39,7 @@ PAL = {
         lawn=['#9cc157', '#86ad4a', '#70963f', '#5a7f36'],
         path=['#d08a5a', '#b8744a', '#9c603e'],
         brick=['#8a4a36', '#6c3a2c', '#4e2c24'],
-        water=['#a7c6d6', '#86aebf', '#6a95a6', '#55808f'],
+        water=['#9fbcb4', '#80a29a', '#678882', '#516f6a'],   # pm10 (ref-1): green-grey tank water, not pale sky blue
         trunk=['#6e5a4a', '#4a3c34'],
         person=['#e8eef4', '#2c4f8c'], skin='#8a5a40',
         star='#ffffff', star2='#ffffff', glint='#ffffff',
@@ -79,8 +79,8 @@ def interp(pts, xs=None):
 # the rock (ref-4, ref-5): flat top falling gently to the right, rounded prow at the left, shoulders at the
 # right; summit centred near 64 % of the width; cliff about 2.3x wider than tall
 TOP = interp([(118, 100), (120, 72), (122, 65), (126, 61), (132, 59), (150, 59), (175, 60), (200, 60), (222, 61),
-              (232, 62), (236, 64), (240, 65), (247, 66), (252, 70), (258, 76), (264, 84), (270, 92), (275, 101),
-              (279, 112)])
+              (232, 62), (240, 63), (248, 65), (255, 68), (261, 72), (266, 78), (270, 85), (274, 94), (277, 103),
+              (279, 112)])   # pm10 (ref-5): the right shoulder convex, steepening to the foot (was a straight ramp)
 TOP = TOP + (vnoise(11)(XS * 0.5) - 0.5) * 0.9
 FOOT = 130                     # pm9: hidden under the canopy skirt (no sky holes at the cliff foot)
 
@@ -115,15 +115,17 @@ def paint_rock(P, img, night):
     c = np.where((fp > 0.71) & (d > 4), fl[0], c)
     c = np.where((fp > 0.71) & (d > 4) & (vnoise2(28)(XC * 0.12, YC * 0.1) > 0.62), fl[1], c)
     # black water streaks: 2 px wide, from the rim or from overhang lips, of varied length
-    sx = np.floor(XC / 2)
-    sv = vnoise(23)(sx * 0.9)
-    sl = 6 + vnoise(24)(sx * 0.37) ** 1.5 * 34            # pm9: a few long streaks from the rim, most short
+    # pm10: broad, wavering dark stains (ref-5), 4 px wide tapering to 2 at the foot, not ruled sticks
+    xw = XC + (vnoise(34)(YC * 0.13) - 0.5) * 3.0
+    sx = np.floor(xw / 4)
+    sv = vnoise(23)(sx * 0.9) + np.clip((XC - 175) / 40, 0, 1) * 0.2   # pm10: stains across the right half too
+    sl = 8 + vnoise(24)(sx * 0.37) ** 1.5 * 34            # pm9: a few long streaks from the rim, most short
     s0 = np.where(vnoise(33)(sx * 0.8) > 0.5, 0, vnoise(25)(sx * 0.5) * 14)   # half start at the rim lip
-    # pm9: streaks taper (shorter toward their foot on alternate columns) and mostly one step above black
-    streak = (sv > 0.7) & (d > s0) & (d < s0 + sl)            # both columns equal: no 1-px tails
+    inner = ((np.floor(xw) % 4) == 1) | ((np.floor(xw) % 4) == 2)
+    streak = (sv > 0.64) & (d > s0) & (d < s0 + sl) & (inner | (d < s0 + sl * 0.6))
     tone = vnoise(32)(sx * 2.1 + 5)
-    c = np.where(streak, np.where(tone < 0.45, rk[3], rk[4]), c)         # pm9: soft and dark streaks mixed
-    c = np.where(streak & (vnoise(26)(sx * 1.3) > 0.72) & (d < s0 + sl * 0.5), st[0], c)
+    c = np.where(streak, np.where((tone < 0.6) & ((XC < 190) | (c == rk[1]) | (c == rk[0])), rk[3], rk[4]), c)         # mostly soft, a few dark
+    c = np.where(streak & (vnoise(26)(sx * 1.3) > 0.8) & (d < s0 + sl * 0.4) & inner, st[0], c)
     # prow shade: the overhanging left end in shadow below its bulge; right shoulders shaded
     c = np.where((XC < 134) & (YC > 84), np.where(c == rk[1], rk[3], np.where(c == rk[2], rk[3], c)), c)
     c = np.where((XC > 252) & (c == rk[1]), rk[2], c)
@@ -195,16 +197,19 @@ def palm(img, P, x0, base, h, lean, seed):
         put(img, int(round(x)), base - k, tr[0])
         put(img, int(round(x)) + 1, base - k, tr[1])
     cx, cy = int(round(x0 + lean)) + 1, base - h
-    for i in range(8):
-        th = math.pi * (0.9 + 1.2 * i / 7 + (r.random() - 0.5) * 0.08)
-        ln = 7 + r.random() * 4
-        dr = 0.4 + r.random() * 0.4
+    for i in range(10):                                         # pm10: a fuller star crown of drooping fronds
+        th = math.pi * (0.85 + 1.3 * i / 9 + (r.random() - 0.5) * 0.08)
+        ln = 9 + r.random() * 5
+        dr = 0.7 + r.random() * 0.6
         for k in range(int(ln)):
             u = k / ln
             x = cx + math.cos(th) * k
             y = cy + math.sin(th) * k * 0.7 + u * u * ln * dr
             put(img, x, y, cr[0] if u < 0.5 else cr[1])
             put(img, x, y + 1, cr[2])
+    for dx in (-1, 0, 1):                                       # the crown's dark heart over the trunk top
+        put(img, cx + dx, cy, cr[2])
+        put(img, cx + dx, cy + 1, tr[1])
 
 
 class Scene:
@@ -234,7 +239,7 @@ class Scene:
         skm = np.zeros((H, W), bool)
         for x in range(W):
             skm[int(max(0, sk(x))):150, x] = True
-        blob_canopy(P, land, 'canopy', 36, 90, 312, sk, 150, size=(4, 8), density=1.2, mask=skm)
+        blob_canopy(P, land, 'canopy', 36, 90, 312, sk, 150, size=(3, 13), density=1.0, mask=skm)   # pm10: crowns of very different size
         # pm9: the skirt is mixed forest, not one carpet: darker mango/ironwood stands in the hollows and a few
         # lighter emergent crowns (ref-2, ref-5)
         blob_canopy(P, land, 'mango', 34, 100, 300, lambda x: sk(x) + 10, 150, size=(4, 7), density=0.35, mask=skm)
@@ -258,7 +263,7 @@ class Scene:
         self.near = near = layer()
         # groups: left (big rain tree + mangoes), right (mango group + palm); a gap on the axis
         for (cx, cy, rw, kind) in ((14, 118, 22, 'rain'), (44, 132, 10, 'mango'), (60, 136, 8, 'mango'),
-                                   (96, 138, 7, 'rain'), (262, 134, 9, 'mango'), (282, 128, 13, 'mango'),
+                                   (96, 140, 8, 'mango'), (262, 134, 9, 'mango'), (282, 128, 13, 'mango'),
                                    (306, 118, 18, 'rain'), (238, 140, 6, 'mango')):
             base = cy + rw * 0.6 + (10 if kind == 'rain' else 5)
             tree_trunk(near, P, int(cx), cy, base, 2 if rw < 12 else 3)
@@ -282,7 +287,7 @@ class Scene:
         vx, vy = 198, lawn_top
         for y in range(vy + 1, H):
             t = (y - vy) / (H - vy)
-            hw = 1.5 + t * 46
+            hw = 3.5 + t * 44
             cxp = vx - t * 18
             for x in range(int(cxp - hw), int(cxp + hw) + 1):
                 if 0 <= x < W:
@@ -295,8 +300,8 @@ class Scene:
                 s = (y - ya) * skew
                 l, rgt = int(xa + s), int(xb + s * 1.6)
                 for x in range(max(0, l), min(W, rgt + 1)):
-                    if y <= ya + 1 or y >= yb or x <= l + 1 or x >= rgt - 1:
-                        fg[y, x] = br[0] if y <= ya + 1 else br[1]
+                    if y <= ya + 1 or y >= yb - 1 or x <= l + 1 or x >= rgt - 1:
+                        fg[y, x] = br[0] if (y <= ya + 1 or y == yb - 1) else br[1]   # pm10: 2-row near kerb
                     elif y <= ya + 2:
                         fg[y, x] = br[2]                            # the shaded inner wall under the rim
                     elif yb - ya >= 14 and y <= ya + 4:             # pm9 (ref-6): one stepped ledge down
@@ -306,24 +311,30 @@ class Scene:
                         # few long soft ripple dashes on alternate rows only
                         k = 1 if (y - ya) < (yb - ya) * 0.5 else 0
                         fg[y, x] = wa[k]
-                        if (y - ya) % 3 == 1 and vnoise(47)(x * 0.07 + y * 3.1) > 0.72:
+                        if (y - ya) % 3 == 1 and vnoise(47)(x * 0.07 + y * 3.1) > 0.72 and \
+                                vnoise(47)((x + 1) * 0.07 + y * 3.1) > 0.72 and vnoise(47)((x - 1) * 0.07 + y * 3.1) > 0.72:
                             fg[y, x] = wa[1 - k] if k == 0 else wa[0]
                         elif (y - ya) % 3 == 2 and vnoise(47)(x * 0.07 + (y - 1) * 3.1) > 0.72 and \
                                 vnoise(47)((x - 1) * 0.07 + (y - 1) * 3.1) > 0.72:
                             fg[y, x] = wa[2]                         # the trough under each ripple crest
                         # the far bank's trees mirrored in the top rows of the water (dark, broken)
                         wtop = ya + (5 if yb - ya >= 14 else 3)
-                        if y <= wtop + int(vnoise(48)(x * 0.4) * 2.5):
+                        if y <= wtop + int(vnoise(48)(x * 0.13) * 2.5):
                             fg[y, x] = P.ramp('mango')[2] if not night else wa[3]
-        # low brick edging along both sides of the path (pavilion-base kerbs), 2 px, broken at gaps
+        # low brick edging along both sides of the path (pavilion-base kerbs); pm10: hugging the path edge,
+        # continuous (each row joined to the last, no dashed scratches), 2-3 px wide growing toward us
         for side in (-1, 1):
+            px_prev = None
             for y in range(vy + 3, H):
                 t = (y - vy) / (H - vy)
-                x = int(round(vx - t * 18 + side * (1.5 + t * 46 + 2 + t * 4)))
-                if vnoise(49 + side)(y * 0.3) < 0.2:
-                    continue
-                put(fg, x, y, br[0])
-                put(fg, x + side, y, br[1])
+                x = int(round(vx - t * 18 + side * (3.5 + t * 44 + 1)))
+                wk = 2 + (t > 0.55)
+                a0 = x if px_prev is None else (min(x, px_prev) if side > 0 else min(x, px_prev))
+                a1 = x if px_prev is None else max(x, px_prev)
+                for xx in range(a0, a1 + 1):
+                    for k in range(wk):
+                        put(fg, xx + side * k, y, br[0] if k == 0 else br[1])
+                px_prev = x
         # one visitor on the path (ref-1), walking toward the rock (by day only: the site closes at dusk)
         px, py = 186, 168
         pc = P.ramp('person')
