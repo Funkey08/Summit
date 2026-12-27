@@ -88,8 +88,8 @@ class Scene:
         self.paint_mountain()
         self.paint_forest()
         self.stars = star_field(17, n=120, ymax=SHORE - 4) if night else None
-        self.lut = make_lut(P, ['water', 'snow', 'rock', 'forest', 'meadow', 'snag', 'sky'], tint_step=5,
-                            mix=0.38, dark=0.9)
+        self.lut = make_lut(P, ['water', 'snow', 'rock', 'forest', 'sky', 'cloud'], tint_step=5,
+                            mix=0.3, dark=0.94)
         self.edge = waterline(P, night=night, seed=41)
         self.fg = np.full((H, W), -1, dtype=np.int16)
         self.paint_bank()
