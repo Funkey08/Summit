@@ -40,7 +40,8 @@ DAY = dict(
 NIGHT = dict(
     sky0='#04070f', sky1='#080e1f', sky2='#0d1630', sky3='#132042', sky4='#1a2a52',
     cl0='#6a789f', cl1='#535f88', cl2='#3e4a72', cl3='#2d3758',
-    sn0='#c0cbea', sn1='#9ba8d2', sn2='#7886b6', sn3='#5a6797',
+    sn0='#aab6df', sn1='#8794c4', sn2='#6876a8', sn3='#4e5a8a',            # cycle 7: one value step down
+                                                                           # (auditor c6: day-for-night snow)
     gr0='#3d4262', gr1='#2e3350', gr2='#232741', gr3='#181b2f',
     hz0='#2b3961', hz1='#233056', hz2='#1d284b',
     fv0='#27353f', fv1='#202c35', fv2='#1a242d', fv3='#151d25',            # cycle 5: forest above the near
@@ -619,18 +620,26 @@ def near(c, night):
     for (x0, y0, w, h, skew, tilt) in ((22, 182, 34, 7, 0.35, -2), (232, 149, 18, 6, 0.6, 3), (266, 174, 40, 9, 0.55, 7),
                                        (128, 171, 12, 5, 0.45, 1)):   # cycle 5: small patches thicker (no slivers)
         e = vnoise(80, 5, x0 + y0, 1.2)
+        et = vnoise(80, 7, x0 + y0 + 1, 0.8)          # cycle 7: the top edge wanders too (auditor c6: ruled tops;
+                                                      # a 4-px 1.2 wander made puffy cloud-like tops)
+        # cycle 7 (auditor c6): near snow at night was as bright as the summit snow; one value step down at night
+        sh = {'sn0': 'sn1', 'sn1': 'sn2', 'sn2': 'sn3'} if night else {}
         pk = max(1, int(w * skew))
         for i in range(w):
             s_ = (i + 0.5) / pk if i < pk else (w - i - 0.5) / max(1, w - pk)
             hh = int(round(h * min(1.0, s_) ** 0.7)) + e[i]
             if w > 30 and abs(i - int(w * 0.7)) < 2:
                 hh -= 2                                     # a rock notch splits the big patch
+            # lens-shaped: the top edge also curves down toward the ends, plus its own 2-px-stepped wander
+            to = int(round((h - h * min(1.0, s_) ** 0.7) * 0.45)) + int(et[(i // 2) * 2])
+            hh -= max(0, to)
             for k in range(max(0, hh)):
-                y = y0 + k - (i * tilt) // w
+                y = y0 + to + k - (i * tilt) // w
                 if 0 <= y < H and y > t[x0 + i]:
                     # seated in a hollow: the upper lip in shade, lit body, shaded lower rim, wet dark rock under it
-                    c[y, x0 + i] = I['sn1' if (k == 0 and hh > 2) else ('sn0' if k < hh - 1 else 'sn2')]
-            yb = y0 + max(0, hh) - (i * tilt) // w
+                    nm = 'sn1' if (k == 0 and hh > 2) else ('sn0' if k < hh - 1 else 'sn2')
+                    c[y, x0 + i] = I[sh.get(nm, nm)]
+            yb = y0 + to + max(0, hh) - (i * tilt) // w
             if hh > 0 and 0 <= yb < H and yb > t[x0 + i]:
                 c[yb, x0 + i] = I['gn2']
     # cycle 5 (auditor c4: one prism stamped five times): each boulder its own outline from 3-5 random top knots
@@ -780,6 +789,16 @@ def frame(night):
     land &= ~np.isin(c, [I['star'], I['cl0'], I['moon'], I['lamp']])
     near(c, night)
     despeckle(c, mask=land & ~np.isin(c, [I['wood'], I['roof'], I['lamp'], I['st0']]))
+    if not night:
+        # cycle 7 (auditor c6: a lit cabin appeared only at night): the Gouter hut stands on the Aiguille du
+        # Gouter's crest by day too, a small dark block on a stone base, window unlit
+        top = line_of(MASSIF, 3, 0.8, 2)
+        hx = 262
+        hy = int(top[hx]) + 2
+        for dx in range(-2, 3):
+            c[hy - 1, hx + dx] = I['roof']
+            c[hy, hx + dx] = I['wood']
+            c[hy + 1, hx + dx] = I['st0']
     mark('near', c)
     if night:
         # cycle 5: the lights belong to things: the Gouter hut (a small dark block with a lit window on the
