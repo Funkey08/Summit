@@ -160,8 +160,6 @@ class Scene:
                 if d < depth + tongue:
                     rid = min(ridges_, key=lambda s: abs(s - xr))      # a few broad shaded snow planes
                     c = sn[1] if (rid - 11 - d * 0.15 < xr <= rid) else sn[0]
-                    if not lit and d > 3 and n3(x / 6.0, y / 8.0) > 0.7:
-                        c = sn[2]
                 else:
                     q = n2(x // 2 / 4.0 + 40, y / 5.0)
                     if ing:
