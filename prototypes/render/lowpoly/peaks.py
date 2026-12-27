@@ -1,0 +1,60 @@
+"""Per-peak config for the low-poly posters (frame coords are the app's 1600x900 frame)."""
+
+NIGHT_BASE = dict(sky_top="#0a1430", sky_bot="#34476f", haze="#2c3c62", glow="#8ea3c8", moon="#f1ead2",
+                  water="#15223e", ripple="#6f82aa", bank=["#1c2639", "#0c121e"], window="#ffc46b",
+                  window2="#ffe2a0", star="#f3f1e6")
+NOON_BASE = dict(sky_top="#3a6aa6", sky_bot="#d9e6ee", haze="#cddbe7", water="#3f6e9b", ripple="#d4e3ee",
+                 bank=["#6d7a55", "#2f3a2c"])
+
+PEAKS = {
+    "fuji": dict(
+        light={"noon": (250.0, 38.0), "night": (225.0, 30.0)},
+        moon=(1270.0, 150.0, 15.0), sky_y=640.0, skip_near=1, snow_ramp=(0.3, 0.6), nstars=110,
+        # far -> near: 80-110, 62-80, 48-62, 38-48, 30-38, 10-30 (summit), 7-10, 4.5-7, 2.5-4.5, 1.2-2.5 km
+        bands=[dict(cell=60, tol=3.0, haze=0.55, mat="range"), dict(cell=55, tol=3.0, haze=0.5, mat="range"),
+               dict(cell=50, tol=3.0, haze=0.45, mat="range"), dict(cell=46, tol=2.5, haze=0.4, mat="range"),
+               dict(cell=42, tol=2.5, haze=0.35, mat="range"),
+               dict(cell=16, tol=0.8, haze=0.14, mat="volcanic", forest_y=488.0, steps=7, aspect=0.9),
+               dict(cell=34, tol=1.5, haze=0.16, mat="shore", snow=False),
+               dict(cell=30, tol=1.5, haze=0.12, mat="shore", snow=False),
+               dict(cell=28, tol=1.2, haze=0.08, mat="shore", snow=False),
+               dict(cell=26, tol=1.0, haze=0.05, mat="shore", snow=False)],
+        lake=dict(shore=664.0, squeeze=0.55, tint=0.32, tint_grow=0.3, ripples=14),
+        bank=dict(y=872.0, amp=3.0, n=11, tilt=5.0, seed=3),
+        windows=dict(x0=330.0, x1=760.0, y=657.0, dy=2.0, n=26, r=1.1, seed=5),
+        pal={
+            "noon": dict(NOON_BASE, mats=dict(snow=["#a7b6cf", "#f8f9fb", 0.8], volcanic=["#454563", "#8a7d93"],
+                                              forest=["#22343f", "#3e5a55"], range=["#7489a8", "#a7b9cd"],
+                                              shore=["#2a3b3c", "#55695a"])),
+            "night": dict(NIGHT_BASE, mats=dict(snow=["#3c4b70", "#cbd6eb", 0.9], volcanic=["#1a1f37", "#3d4469"],
+                                                forest=["#0f1729", "#1c283b"], range=["#26324f", "#3c4b70"],
+                                                shore=["#111a2b", "#1d293d"])),
+        },
+        app_frac=0.55, app_zoom=1.0, app_y0=0.0,
+        wall_tod="night", wall_frac=0.5, wall_zoom=1.0, wall_y0=0.0,
+    ),
+    "matterhorn": dict(
+        light={"noon": (115.0, 34.0), "night": (195.0, 34.0)},
+        moon=(330.0, 150.0, 14.0), sky_y=660.0, skip_near=1, snow_frac=0.5, nstars=120,
+        # far -> near: 42-60, 30-42, 22-30, 17-22, 13-17, 5-13 (summit), 3.2-5, 1.4-3.2 km
+        bands=[dict(cell=50, tol=2.5, haze=0.5, mat="range"), dict(cell=46, tol=2.5, haze=0.45, mat="range"),
+               dict(cell=42, tol=2.0, haze=0.4, mat="range"), dict(cell=38, tol=2.0, haze=0.34, mat="range"),
+               dict(cell=34, tol=1.6, haze=0.28, mat="range"),
+               dict(cell=15, tol=0.7, haze=0.1, mat="rock", steps=7, aspect=0.9, snow_blur=10),
+               dict(cell=26, tol=1.2, haze=0.07, mat="ground", snow_blur=10),
+               dict(cell=26, tol=1.2, haze=0.04, mat="ground", snow=False)],
+        lake=dict(shore=700.0, squeeze=0.5, tint=0.3, tint_grow=0.3, ripples=10),
+        bank=dict(y=876.0, amp=3.0, n=10, tilt=-5.0, seed=4),
+        windows=dict(x0=868.0, x1=884.0, y=516.0, dy=1.0, n=4, r=1.1, seed=6),
+        pal={
+            "noon": dict(NOON_BASE, sky_top="#3567a8", mats=dict(
+                snow=["#9fb0cc", "#f7f8fb", 0.8], rock=["#3d3a48", "#958679"], forest=["#2a3a37", "#4c6052"],
+                range=["#6f84a6", "#b0bfd2"], ground=["#3c4240", "#7b7f6c"])),
+            "night": dict(NIGHT_BASE, mats=dict(
+                snow=["#38476c", "#c9d5ea", 0.9], rock=["#161b31", "#3c4262"], forest=["#0f1729", "#1c283b"],
+                range=["#25314f", "#3a4970"], ground=["#121a2c", "#222d43"])),
+        },
+        app_frac=0.55, app_zoom=1.0, app_y0=0.0,
+        wall_tod="noon", wall_frac=0.5, wall_zoom=1.0, wall_y0=0.0,
+    ),
+}
