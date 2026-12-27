@@ -290,39 +290,41 @@ class Scene:
                         fg[y, x] = pa[3] if y < base - h + 2 else pa[4]
             self.tussock(fg, cx, base - hh + 1, ht, rr)
 
+    HORSE_UP = ["..........DB....",
+                "..........DBB...",
+                ".........DBBBBB.",
+                "........DBB..BB.",
+                ".......DBB......",
+                ".LLLLLLLBB......",
+                "DBBBBBBBBBB.....",
+                "DBBBBBBBBBB.....",
+                "D.BBBBBBBB......",
+                "D.BB.....BB.....",
+                "..BB.....BB.....",
+                "..DD.....DD....."]
+    HORSE_GRAZE = [".LLLLLLLLL......",
+                   "DBBBBBBBBBBL....",
+                   "DBBBBBBBBBBBB...",
+                   "DBBBBBBBBB.DBB..",
+                   "D.BB.....BB.DBB.",
+                   "..BB.....BB..BBB",
+                   "..DD.....DD....."]
+
     def horse(self, img, x0, base, face, grazing):
-        P = self.P
-        hr = P.ramp('horse')
-        body_l = 12
-        bx0 = x0 - body_l // 2
-        for x in range(bx0, bx0 + body_l):
-            u = (x - bx0) / float(body_l - 1)
-            top = base - 9 + int(round(0.6 * math.sin(u * math.pi * 2)))
-            for y in range(top, base - 4):
-                img[y, x] = hr[0] if y == top else hr[1]
-        for lx in (bx0, bx0 + 1, bx0 + body_l - 3, bx0 + body_l - 2):           # 2-px leg pairs
-            for y in range(base - 4, base + 1):
-                img[y, lx] = hr[1] if y < base else hr[2]
-        # neck + head
-        nx = bx0 + body_l - 1 if face > 0 else bx0
-        sgn = 1 if face > 0 else -1
-        if grazing:
-            pts = [(nx + sgn * i, base - 8 + i) for i in range(6)]
-        else:
-            pts = [(nx + sgn * (i // 2), base - 9 - i) for i in range(4)] + [(nx + sgn * 2, base - 13),
-                                                                         (nx + sgn * 3, base - 12)]
-        for (px, py) in pts:
-            for dx in (0, sgn):
-                img[py, px + dx] = hr[1]
-                img[py + 1, px + dx] = hr[1]
-        # dark mane and tail
-        tx = bx0 - 1 if face > 0 else bx0 + body_l
-        for y in range(base - 8, base - 3):
-            img[y, tx] = hr[2]
-            img[y, tx - sgn] = hr[2] if y > base - 7 else img[y, tx - sgn]
-        mx, my = pts[1] if grazing else pts[2]
-        img[my - 1, mx] = hr[2]
-        img[my - 1, mx + sgn] = hr[2]
+        """A feral criollo horse from a hand-drawn sprite (ref-5: bay brown, dark mane, tail and hooves):
+        ~11 art px tall at ~30 m (notes), legs in 2-px pairs (no 1-px sticks)."""
+        hr = self.P.ramp('horse')
+        rows = self.HORSE_GRAZE if grazing else self.HORSE_UP
+        cmap = {'L': hr[0], 'B': hr[1], 'D': hr[2]}
+        h_, w_ = len(rows), len(rows[0])
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch == '.':
+                    continue
+                x = x0 - w_ // 2 + (i if face > 0 else w_ - 1 - i)
+                y = base - h_ + 1 + j
+                if 0 <= x < W and 0 <= y < H:
+                    img[y, x] = cmap[ch]
 
     def chuqui(self, img, cx, base, ht, r):
         sh, fl = self.P.ramp('shrub'), self.P('flower')
