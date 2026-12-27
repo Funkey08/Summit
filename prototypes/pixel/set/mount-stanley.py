@@ -101,10 +101,10 @@ MASSIF = profile([(40, 104), (70, 90), (96, 74), (118, 62), (130, 55), (136, 50)
                   (158, 58), (166, 62), (174, 52), (182, 44), (189, 40), (196, 43), (204, 50), (212, 49),
                   (220, 57), (236, 66), (250, 64), (262, 72), (290, 86)], 3, 1.4)
 # set the massif further back: ~15 deg above the hut's horizon (notes), Speke nearer and as high in frame
-MASSIF = np.round(104 - (104 - MASSIF) * 0.72).astype(int)
+MASSIF = np.round(104 - (104 - MASSIF) * 0.9).astype(int)
 # the Stanley Plateau's lower edge: a tilted sheet down-left under the left block (ref-1)
 ICE_LO = profile([(60, 104), (90, 98), (120, 88), (150, 78), (166, 74), (172, 70)], 4, 1.0)
-ICE_LO = np.round(104 - (104 - ICE_LO) * 0.72).astype(int)
+ICE_LO = np.round(104 - (104 - ICE_LO) * 0.9).astype(int)
 BAKER = profile([(-5, 70), (30, 76), (60, 88), (90, 104), (120, 120), (150, 134), (170, 140)], 5, 1.6)
 SPEKE = profile([(150, 140), (180, 128), (205, 116), (230, 96), (255, 80), (280, 66), (305, 58), (330, 54)], 6, 1.6)
 
@@ -157,13 +157,14 @@ def paint_massif(P, img):
             if y1 + j < H:
                 img[y1 + j, x] = rk[3]                      # the cliff's dark foot
     # smaller glaciers between the right summits (ref-3)
-    for cx, y0, ln in ((186, 48, 8), (206, 55, 6)):
+    for cx, dy0, ln in ((186, 1, 7), (206, 1, 6)):
+        y0 = int(MASSIF[cx]) + dy0                        # tied to the crest (no slash floating on the face)
         for i in range(ln):
-            w = max(2, int(round(4 - i * 0.35)))
+            w = max(3, int(round(5 - i * 0.4)))
             for j in range(w):
-                x = cx - i // 2 + j
+                x = cx - i // 3 - w // 2 + j
                 if MASSIF[x] < y0 + i:
-                    img[y0 + i, x] = ice[0] if j < w - 1 else ice[2]
+                    img[y0 + i, x] = ice[1] if j < w - 1 else ice[2]
 
 
 def paint_wall(P, img, top, side, seed):
