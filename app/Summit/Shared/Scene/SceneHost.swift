@@ -111,6 +111,7 @@ struct SceneHost: View {
     @ViewBuilder
     private var content: some View {
         let _ = fadeDone
+        ZStack {
         Group {
             if style != .colourBlock, style != .pixel, let images = ImageLooks.phases(look: style.rawValue, mountain: mountain) {
                 // An image look (assets/looks), where the peak has images; every other peak keeps the block look.
@@ -192,6 +193,11 @@ struct SceneHost: View {
                 placeholder
             }
         }
+        // Switching Settings > Look crossfades the old picture into the new one (a new id per look).
+        .id(style.rawValue)
+        .transition(.opacity)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: SceneHostMemo.fadeDuration), value: style.rawValue)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(mountain.name), \(mountain.trail.name)")
     }

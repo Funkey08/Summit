@@ -150,17 +150,38 @@ enum BackdropTone {
             func d(_ a: Int, _ b: Int) -> Int {
                 abs(Int(px[a]) - Int(px[b])) + abs(Int(px[a + 1]) - Int(px[b + 1])) + abs(Int(px[a + 2]) - Int(px[b + 2]))
             }
-            for x in 0..<w {
-                var y = 1
+            // A painted sky can be laid in soft stepped bands (gouache, golden-age): a soft jump (< 72) that
+            // many columns share within +-3 rows is a band edge of the sky, not land; skip it and look on.
+            func firstJump(_ x: Int, from y0: Int) -> (y: Int, soft: Bool)? {
+                var y = max(1, y0)
                 while y + 3 < h {
                     let prev = ((y - 1) * w + x) * 4
-                    if d((y * w + x) * 4, prev) > 36, d(((y + 2) * w + x) * 4, prev) > 36, d(((y + 3) * w + x) * 4, prev) > 36 {
-                        sky[x] = min(sky[x], CGFloat(y) / scale)
-                        break
+                    let j = d((y * w + x) * 4, prev)
+                    if j > 36, d(((y + 2) * w + x) * 4, prev) > 36, d(((y + 3) * w + x) * 4, prev) > 36 {
+                        return (y, j < 72)
                     }
                     y += 1
                 }
+                return nil
             }
+            var start = [Int](repeating: 1, count: w)
+            var jumps = (0..<w).map { firstJump($0, from: 1) }
+            for _ in 0..<4 {
+                var soft = [Int](repeating: 0, count: h)
+                for x in 0..<w { if let j = jumps[x], j.soft { soft[j.y] += 1 } }
+                var moved = false
+                for x in 0..<w {
+                    guard let j = jumps[x], j.soft else { continue }
+                    let near = soft[max(0, j.y - 3)...min(h - 1, j.y + 3)].reduce(0, +)
+                    if near * 4 > w {
+                        start[x] = j.y + 4
+                        jumps[x] = firstJump(x, from: start[x])
+                        moved = true
+                    }
+                }
+                if !moved { break }
+            }
+            for x in 0..<w { if let j = jumps[x] { sky[x] = min(sky[x], CGFloat(j.y) / scale) } }
         }
         var imageMoon: CGRect?
         if paintedLook {
@@ -173,10 +194,35 @@ enum BackdropTone {
             var topLum = 0.0
             for x in 0..<w { let i = x * 4; topLum += Double(px[i]) + Double(px[i + 1]) + Double(px[i + 2]) }
             if topLum / Double(w * 3) < 90 {
-                var box = CGRect.null
+                // Bright cores, split into connected blobs: the moon is the biggest round, compact one
+                // (lit snow on a summit is bright too, but wide and ragged; stars are a pixel or two).
+                var core = [Bool](repeating: false, count: w * h)
                 for y in 1..<(h / 2) {
                     for x in 1..<(w - 1) where bright(x, y) && bright(x - 1, y) && bright(x + 1, y) && bright(x, y - 1) && bright(x, y + 1) {
-                        box = box.union(CGRect(x: x, y: y, width: 1, height: 1))
+                        core[y * w + x] = true
+                    }
+                }
+                var seen = [Bool](repeating: false, count: w * h)
+                var box = CGRect.null
+                var bestArea = 0
+                for i0 in 0..<(w * h) where core[i0] && !seen[i0] {
+                    var stack = [i0], area = 0
+                    var x0 = w, x1 = 0, y0 = h, y1 = 0
+                    seen[i0] = true
+                    while let i = stack.popLast() {
+                        area += 1
+                        let x = i % w, y = i / w
+                        x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
+                        for n in [i - 1, i + 1, i - w, i + w] where n >= 0 && n < w * h && core[n] && !seen[n] {
+                            seen[n] = true
+                            stack.append(n)
+                        }
+                    }
+                    let bw = x1 - x0 + 1, bh = y1 - y0 + 1
+                    let round = bw * 2 >= bh && bh * 2 >= bw && area * 2 >= bw * bh
+                    if area >= 4, round, bw * 8 < w, area > bestArea {
+                        bestArea = area
+                        box = CGRect(x: x0, y: y0, width: bw, height: bh)
                     }
                 }
                 if !box.isNull, box.width < CGFloat(w) / 4 {
