@@ -135,7 +135,7 @@ NEEDLES = [(x, int(round(h * 1.15)), w) for x, h, w in NEEDLES]   # cycle 5: spi
 VALLEY = [(0, 128), (40, 124), (80, 121), (120, 120), (160, 121), (200, 123), (240, 126), (280, 128), (320, 130)]
 NEAR = [(0, 170), (30, 166), (70, 163), (110, 160), (150, 155), (190, 146), (224, 134), (252, 122), (276, 113),
         (298, 106), (320, 101)]
-REFUGE = (276, 112)
+REFUGE = (280, 124)            # cycle 7: on a shelf below the crest (was (276, 112), on the skyline edge)
 MOON = (268, 24, 5)            # upper right (the upper-left sky stays calm for a title); waxing, not the set sprite
 
 
@@ -307,7 +307,88 @@ def massif(c):
         fix[:, :150] = False
         fix[:, 200:] = False
         c[:, 1:-1][fix] = a[fix]
+    dome_structure(c, top, m, sl)
     return top
+
+
+def dome_structure(c, top, m, sl):
+    """Cycle 7 (lead c6: the dome read as one smooth white wedge). ref-1: the dome is ribbed by spurs falling from
+    the Bosses ridge and the Dome du Gouter, each with a shaded flank on its right; ice cliffs (seracs) break the
+    glacier where it steepens; dark rock buttresses (Grands Mulets, the Gouter rib) rise from the rock band into
+    the snow. Everything is broad (>= 3 px), ragged in 2-px steps, drawn after the 1-px cleanup."""
+    snow = (I['sn0'], I['sn1'], I['sn2'])
+    # 1) spur shade planes: from a skyline point a spur runs down-left; the flank right of it is in shade, widening
+    #    downhill with a ragged (2-px stepped) right edge; the band next to the spur crest is one step deeper
+    # (first try: shade bands right of down-left spurs crossed the down-right shade planes in X-shaped scratches;
+    #  second: lit spur flanks over the whole right half washed it white again. Now: the Dome du Gouter / Bosses
+    #  face right of a facet edge falling from the Bosses is one shaded plane, and narrow lit spur ribs (wedges
+    #  widening downhill) run down-right through it, each with a deeper 2-px hollow on its east side)
+    e0 = int(top[186])
+    deeper = {I['sn0']: I['sn1'], I['sn1']: I['sn2']}
+    for y in range(e0, H):
+        xb = 186 - int(round((y - e0) * 0.25))
+        for x in range(max(104, xb), W):
+            if m[y, x] and y > top[x] + 1 and c[y, x] in deeper:
+                c[y, x] = deeper[c[y, x]]
+    for (sx, slope, w0, k, seed) in ((198, 0.55, 2, 0.30, 71), (220, 0.6, 2, 0.32, 72), (242, 0.5, 2, 0.28, 73)):
+        en = vnoise(H, 4, seed, 2.0)
+        y0 = int(top[sx]) + 2
+        for y in range(y0, H):
+            xc = sx + int(round((y - y0) * slope))
+            if xc >= W or y >= sl[min(W - 1, xc)] - 1:
+                break
+            wd = max(3, w0 + int((y - y0) * k) + int(en[(y // 2) * 2]))
+            for dx in range(0, wd):
+                x = xc - dx
+                if x < 104 or not m[y, x] or y <= top[x] + 1:
+                    continue
+                if c[y, x] in (I['sn1'], I['sn2']):
+                    c[y, x] = I['sn0'] if (dx < wd - 2 or wd < 5) else I['sn1']   # soft west shoulder
+            for dx in range(1, 3):                        # the spur's shaded east side: one deeper step, 2 px
+                x = xc + dx
+                if False and x < W and m[y, x] and y - y0 > 3 and c[y, x] == I['sn1']:
+                    c[y, x] = I['sn2']
+    # 2) seracs: short ice cliffs across the glacier (lit lip, blue face 2-3 px, ragged foot), thickness easing
+    #    in and out so no band reads as a ruled dash line
+    for (x0, x1, y0, dip, seed) in ((166, 190, 97, 0.10, 81), (212, 236, 96, 0.18, 82), (122, 140, 94, 0.05, 83)):
+        rr = vnoise(W, 2, seed, 1.0)
+        for x in range(x0, x1):
+            u = (x - x0) / max(1, x1 - x0 - 1)
+            th = int(round(1.5 + 2.2 * np.sin(np.pi * u) ** 0.6))
+            yb = y0 + int(round((x - x0) * dip)) + int(rr[(x // 2) * 2])
+            if not m[yb, x] or c[yb, x] not in snow or yb >= sl[x] - 2:
+                continue
+            if c[yb - 1, x] in snow:
+                c[yb - 1, x] = I['sn0']
+            for kk in range(th):
+                if c[yb + kk, x] in snow:
+                    c[yb + kk, x] = I['sn2' if kk < th - 1 or th == 1 else 'sn3']
+    # 3) rock buttresses: rising from the rock band into the snow, broad foot, rounded asymmetric top,
+    #    lit left / shaded right (ref-1: the Grands Mulets rib in the Bossons basin, the rib under the Gouter)
+    # (first try in gr1/gr2 with pointed tops read as dark fins; now far rock tones and rounded shoulders)
+    for (bx, hw, ht, seed) in ((150, 8, 7, 91), (243, 9, 8, 92), (198, 6, 5, 93)):
+        rr = vnoise(W, 2, seed, 1.0)
+        for dx in range(-hw, hw + 1):
+            x = bx + dx
+            u = (dx + hw) / (2 * hw)
+            peak = (np.sin(np.pi * min(1.0, u / 0.8)) if u < 0.4 else np.cos(np.pi / 2 * (u - 0.4) / 0.6)) ** 0.9
+            h = int(round(ht * peak)) + int(rr[(x // 2) * 2])
+            foot = int(sl[x])
+            for y in range(foot - h, foot + 1):
+                if 0 <= y < H and m[y, x] and y > top[x] + 2 and c[y, x] in snow:
+                    c[y, x] = I['gr0' if u < 0.4 else 'gr1']
+            if 0 <= foot - h - 1 < H and m[foot - h - 1, x] and c[foot - h - 1, x] in snow and h > 2:
+                c[foot - h - 1, x] = I['sn0']                    # a snow lip on its crest
+    # no 1-px features introduced by the passes above
+    for _ in range(2):
+        a, mm, b = c[:, :-2], c[:, 1:-1], c[:, 2:]
+        fix = (a == b) & (mm != a) & m[:, 1:-1]
+        fix[:, :104] = False
+        c[:, 1:-1][fix] = a[fix]
+        a, mm, b = c[:-2], c[1:-1], c[2:]
+        fix = (a == b) & (mm != a) & m[1:-1]
+        fix[:, :104] = False
+        c[1:-1][fix] = a[fix]
 
 
 VALLEY_T = None
@@ -631,23 +712,40 @@ def near(c, night):
                 if by + h + k < H and (k == 0 or 2 < i < w - 3):
                     c[by + h + k, x] = I['gn3']
     # the refuge (ref-4): two dark wooden chalets with pitched dark roofs (eaves overhanging) on stone footings
-    # that step down into the slope (cycle 5: no plain boxes)
+    # that step down into the slope (cycle 5: no plain boxes). Cycle 7 (lead c6: tiny boxes on the crest edge):
+    # moved down off the skyline onto a levelled shelf (a dry-stone terrace wall in front, turf on top) and drawn
+    # at the slope's scale (a ~12 m chalet = the big boulders' width class), the annex lower and stepped back
     rx, ry = REFUGE
-    for (ox, w, hgt) in ((0, 9, 3), (11, 7, 3)):
-        base = ry + ox // 4
+    # the shelf (cycle 7): levelled turf behind, a dry-stone terrace wall in front; the wall is tallest under the
+    # chalets and its ends sink into the slope in 2-px steps (no ruled bar), joints in a few darker 2x1 stones
+    for x in range(rx - 3, min(W, rx + 30)):
+        d = min(x - (rx - 3), rx + 29 - x)
+        hwall = 3 if d >= 6 else (2 if d >= 2 else 1)
+        c[ry - 1, x] = I['gs1']
+        for y in range(ry, ry + hwall):
+            c[y, x] = I['st0']
+        if hwall == 3 and (x * 5 + ry) % 7 < 2:
+            c[ry + 1, x] = I['gn2']
+        c[ry + hwall, x] = I['gn3'] if hwall > 1 else c[ry + hwall, x]
+    for (ox, oy, w, hgt) in ((0, 0, 14, 5), (17, -1, 10, 4)):
+        base = ry + oy
         for dx in range(w):
             x = rx + ox + dx
-            # stone footing from the floor down to the ground (seated, never floating)
-            for y in range(base - 1, max(base, t[min(W - 1, x)]) + 2):
-                c[y, x] = I['st0']
+            c[base - 1, x] = I['st0']                     # stone footing course
             for k in range(hgt):
                 c[base - 2 - k, x] = I['wood']
-        top_w = base - 2 - hgt                            # first roof row (eaves) above the walls
-        for r, (a, b) in enumerate(((-1, w + 1), (0, w), (1, w - 1))):
+        top_w = base - 2 - hgt                            # roof: eaves overhang 1 px, pitched in 2-px steps
+        nr = (w + 2) // 4 + 1
+        for r in range(nr):
+            a, b = -1 + 2 * r, w + 1 - 2 * r
+            if b - a < 2:
+                break
             for dx in range(a, b):
                 c[top_w - r, rx + ox + dx] = I['roof']
-        for wx in range(2, w - 2, 3):
-            c[base - 3, rx + ox + wx] = I['lamp' if night else 'roof']
+        for wx in range(2, w - 2, 4):                     # 2-px windows, lit at night
+            for dx in (0, 1):
+                c[base - 4, rx + ox + wx + dx] = I['lamp' if night else 'roof']
+                c[base - 3, rx + ox + wx + dx] = I['lamp' if night else 'roof']
     return t
 
 
