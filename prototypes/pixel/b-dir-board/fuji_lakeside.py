@@ -27,7 +27,7 @@ PAL = {
         sun='#fffbea', halo='#e6f2f7',
         cloud=['#ffffff', '#e2ebf4', '#b9cadc', '#97adc8'],
         snow=['#f6f8fc', '#d5e0ef', '#aebfdb', '#8e9fc6'],
-        rock=['#8a8fbd', '#7179a8', '#5f6795', '#4e5682'],
+        rock=['#8389b2', '#6c739e', '#5b628c', '#4b5279'],
         forest=['#4d6680', '#3f566f', '#33485f', '#283a4f'],
         haze=['#9fb4d2', '#8aa1c4'],
         hill=['#5b6f6a', '#4c5d5a', '#3e4d4c', '#313e3f'],
@@ -182,9 +182,9 @@ def paint_fuji(P, img, mask):
             g = g + (edge(rad * 0.35 + th * 30) - 0.5) * 0.28
             e = elev_at_y(y + 0.5)
             # snow line ~2,650 m, fingers down the gullies to ~2,150 m (ref-2, ref-5, notes)
-            line = 2650 + (edge(x * 0.21) - 0.5) * 160
-            finger = max(0.0, (0.42 - g)) / 0.42
-            snowline = max(2480.0, line - finger ** 1.6 * 620)   # fingers end on the scoria, never in the forest
+            line = 2700 + (edge(x * 0.21) - 0.5) * 260
+            finger = max(0.0, (0.46 - g)) / 0.46
+            snowline = max(2380.0, line - finger ** 1.3 * 700)   # fingers end on the scoria, never in the forest
             # backlit noon: no hard lit/shade split down the cone; ribs catch light, gullies hold shade,
             # the west (right) face a touch brighter (ref-2)
             lit_side = (g + (0.07 if x + 0.5 >= SX else 0.0)) > 0.47
@@ -200,11 +200,11 @@ def paint_fuji(P, img, mask):
                     c = snow[0] if lit_side else snow[1]
                 if dist_ridge < 1.0:
                     c = snow[0]
-                if e - snowline < 70 and BAYER[y & 3][x & 3] > 0.6:
+                if e - snowline < 40 and g < 0.5 and BAYER[y & 3][x & 3] > 0.75:
                     c = rock[0] if lit_side else rock[1]
                 img[y, x] = c
                 continue
-            if e > 2350 + (edge(x * 0.3 + 50) - 0.5) * 220:         # bare scoria above the treeline
+            if e > 2300 + (edge(x * 0.3 + 50) - 0.5) * 200:         # bare scoria above the treeline
                 k = 0 if lit_side else 1
                 if g < 0.33:
                     k += 1
@@ -367,7 +367,8 @@ def cloud_sprite(P, r, w, h, flat=False):
     for i in range(n):
         u = (i + 0.5 + (r.random() - 0.5) * 0.6) / n
         cr = h * (0.22 + 0.42 * math.sin(math.pi * u)) * (0.85 + r.random() * 0.3)
-        circles.append((u * w, h - cr * (0.55 if flat else 0.7), cr))
+        cr = min(h / 1.75, cr, w / 2.2)
+        circles.append((cr + u * (w - 2 * cr), h - cr * (0.55 if flat else 0.7), cr))   # inside the sprite: no cut sides
     for y in range(h):
         for x in range(w):
             v = 9
@@ -430,25 +431,26 @@ def make_foreground(P, night):
     for y in range(150, bank_top[tx] + 1):
         for dx in (0, 1, 2) if y > 170 else (0, 1):
             fg[y, tx + dx] = trunk[0] if dx == 0 else trunk[1]
-    for (bx, by, ex, ey) in ((15, 168, 30, 160), (14, 162, 2, 152), (15, 158, 24, 148)):
+    for (bx, by, ex, ey) in ((15, 170, 30, 151), (14, 163, 0, 150), (15, 158, 26, 140), (14, 150, 4, 139),
+                             (15, 146, 15, 130), (15, 168, 6, 159)):
         for s in range(24):
             f = s / 23
             fg[int(by + (ey - by) * f), int(bx + (ex - bx) * f)] = trunk[1]
     maple = P.ramp('maple')
     crowns = []
-    for cx, cy, rx, ry in ((16, 131, 11, 4), (4, 137, 13, 4.5), (24, 140, 14, 4.5), (10, 146, 15, 4.5),
-                           (34, 150, 10, 3.5), (0, 152, 9, 4), (20, 154, 9, 3)):
+    for cx, cy, rx, ry in ((15, 129, 10, 3.6), (9, 138, 17, 3.8), (17, 139, 15, 3.6), (6, 148, 19, 3.8),
+                           (26, 150, 13, 3.4), (12, 157, 12, 3)):
         crowns.append((cx, cy, rx, ry))
     crown_img = np.full((H, W), -1, dtype=np.int16)
     # Acer palmatum: a wide, layered, airy umbrella built of many small leaf clumps (each lit
     # top-left), placed inside the tiers above, so the crown reads as one tree, not stacked discs.
     clumps = []
     for cx, cy, rx, ry in crowns:
-        for _ in range(int(rx * 1.1)):
+        for _ in range(int(rx * 1.4)):
             a = r.random() * 2 * math.pi
             d = math.sqrt(r.random())
-            clumps.append((cx + math.cos(a) * rx * d, cy + math.sin(a) * ry * d * 0.9,
-                           2.2 + r.random() * 2.4))
+            clumps.append((cx + math.cos(a) * rx * d, cy + math.sin(a) * ry * d * 0.8,
+                           1.6 + r.random() * 1.6))
     clumps.sort(key=lambda c: c[1])
     n = len(maple)
     for (lx, ly, lr) in clumps:
@@ -500,8 +502,8 @@ class Scene:
         # back clouds (behind the cone) and one flank puff in front of the left flank (ref-2)
         self.clouds = []
         for (x, y, w, h, band) in ((14, 18, 46, 13, 'back'), (92, 34, 30, 9, 'back'), (206, 22, 38, 11, 'back'),
-                                   (290, 46, 30, 8, 'back'), (98, 98, 40, 12, 'flank')):
-            self.clouds.append(dict(x=x, y=y, band=band, spr=cloud_sprite(P, r, w, h, flat=band == 'flank'),
+                                   (290, 46, 30, 8, 'back'), (96, 99, 44, 12, 'flank')):
+            self.clouds.append(dict(x=x, y=y, band=band, spr=cloud_sprite(P, r, w, h, flat=False),
                                     ph=r.random() * 6.283))
         self.fg, self.crown, self.blades, self.bank_top = make_foreground(P, self.night)
         # water lookup: each palette colour -> its tinted reflection, chosen from the water ramp + a few colours
