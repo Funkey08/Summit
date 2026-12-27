@@ -10,11 +10,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
 
 LAND = dict(
-    treeline=2450, forest_slope=42, grass_slope=4.0, grass_below=1000,
+    treeline=2450, forest_slope=42, grass_slope=0.6, grass_below=1000,
     # late-spring snow (May, ref-2): cap above ~3000 m, fingers down the gullies
     snow=dict(line=3150, amp=170, wavelength_m=700, slope_lo=34, slope_max=48, slope_m_per_deg=30,
               sun_az=180, aspect_m=120, seed=5),
-    haze_km=[2.5, 9.0, 14.0], lake_tol=2.0, lake_max_m=6000, mode=9,
+    haze_km=[2.5, 9.0, 14.0], lake_tol=2.0, lake_max_m=6000, mode=9, min_area=900,
+    # the forest skirt is one calm ink per haze step (no shadow mottling): T.FOREST, T.GRASS -> mid tone
+    flat_tone={2: 1, 3: 1}, refl_k=4.0,                    # poster licence: a squeezed mirror shows the cone
 )
 
 SKY_EDGES = [1.2, 3.5, 6.5, 9.5, 12.5, 15.5, 18.5]
@@ -43,9 +45,9 @@ NIGHT = dict(
              rock=[(36, 32, 68), (50, 44, 84), (66, 58, 104)],
              forest=[(18, 24, 48), (24, 32, 58), (32, 42, 70)],
              grass=[(26, 32, 56), (34, 42, 68), (44, 52, 80)]),
-    water=(30, 34, 74), water_mix=0.45, water_dark=0.92, ripple=(176, 180, 226),
+    water=(44, 50, 104), water_mix=0.4, water_dark=1.0, ripple=(176, 180, 226),
     stars=True, star=(250, 246, 226),
-    moon=(172.0, 13.8, 12.0), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
+    moon=(171.0, 11.6, 11.0), moon_xy=(0.9, 0.13), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
     bank=(14, 16, 36), tuft=(22, 24, 48),
 )
 
@@ -66,13 +68,13 @@ DAWN = dict(
 
 def extras(style):
     def f(img, sc, lab, ss):
-        return T.shore_bank(img, style["bank"], 0.93, seed=3, tuft_color=style["tuft"])
+        return T.shore_bank(img, style["bank"], 0.968, seed=3, tuft_color=style["tuft"])
     return f
 
 
 def main():
     t0 = time.time()
-    sc = T.Scene("fuji", fov=46.0, exag=1.3, summit_x=0.5, summit_y=0.33)
+    sc = T.Scene("fuji", fov=34.0, exag=1.3, summit_x=0.63, summit_y=0.25)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
@@ -80,7 +82,7 @@ def main():
         T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/fuji-h21.00-app.png", extras(NIGHT))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
-        sc.summit_y = 0.34
+        sc.summit_y = 0.26
         sc.cast(3840, 2400)
         T.render(sc, DAWN, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/fuji.png", extras(DAWN))
     print(f"total {time.time() - t0:.0f}s")

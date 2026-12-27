@@ -61,6 +61,7 @@ class Scene:
         self.norm_k = 0.009
         bbox = fan_bbox(self.view, self.az_s, fov + 8, self.dmax)
         self.D = demmod.build(cfg["dem"], bbox, log=log)
+        self._lift(cfg, log)
         g = self.view.get("ground")
         if g is None:
             g = float(self.D(np.array([self.view["lat"]]), np.array([self.view["lon"]]))[0])
@@ -75,6 +76,40 @@ class Scene:
         self.summit_ang = float(elevation_angle(self.summit_h, self.d_s, self.h0))
         log(f"  {pid}: summit az {self.az_s:.2f} d {self.d_s / 1000:.1f} km ang {self.summit_ang:.2f} deg, "
             f"eye {self.h0:.1f} m, lake {self.lake}")
+
+    # ------------------------------------------------------------------
+    def _summit(self, lat, lon, radius, step):
+        n = int(radius / step)
+        g = np.arange(-n, n + 1) * step
+        X, Y = np.meshgrid(g, g)
+        k = X * X + Y * Y <= radius * radius
+        la = lat + Y[k] / 111195.0
+        lo = lon + X[k] / (111195.0 * math.cos(math.radians(lat)))
+        h = self.D(la, lo)
+        i = int(np.argmax(h))
+        return float(la[i]), float(lo[i]), float(h[i])
+
+    def _lift(self, cfg, log):
+        """Summit lift as in tools/mountains/build.py: raise a smeared DEM summit to the surveyed height."""
+        if not cfg.get("lift", True):
+            return
+        s_lat, s_lon, s_h = self._summit(cfg["lat"], cfg["lon"], cfg.get("summit_search_m", 180.0), 4.0)
+        deficit = cfg["elevation"] - s_h
+        if abs(deficit) <= 8.0:
+            return
+        if cfg.get("lift_center") == "surveyed":
+            c_lat, c_lon = cfg["lat"], cfg["lon"]
+            deficit = cfg["elevation"] - float(self.D(np.array([c_lat]), np.array([c_lon]))[0])
+        else:
+            c_lat, c_lon = s_lat, s_lon
+        lift = demmod.Lift(c_lat, c_lon, deficit, cfg.get("lift_sigma", 90.0))
+        self.D.lifts.append(lift)
+        for _ in range(6):
+            s_lat, s_lon, s_h = self._summit(c_lat, c_lon, 150.0, 3.0)
+            if abs(cfg["elevation"] - s_h) < 1.0:
+                break
+            lift.amount += cfg["elevation"] - s_h
+        log(f"    summit lift {lift.amount:+.1f} m -> {s_h:.1f} m")
 
     # ------------------------------------------------------------------
     def cast(self, W, H, log=print):
@@ -162,6 +197,9 @@ def materials(sc, m):
         s = np.zeros((H, W), bool)
         s[ok] = sm.is_snow(sc.lat[ok], sc.lon[ok], h[ok], sl[ok], sc.aspect[ok])
         mat[s] = SNOW
+    if "rock_above" in m:
+        ra = m["rock_above"]
+        mat[(np.nan_to_num(h, nan=0) > ra[0]) & (np.nan_to_num(sl, nan=0) > ra[1])] = ROCK
     if sc.lake is not None:
         wat = terr & (np.abs(h - sc.lake) < m.get("lake_tol", 1.5)) & (sl < 2.5) & (sc.dist < m.get("lake_max_m", 4000))
         mat[wat] = WATER
@@ -184,14 +222,33 @@ def labels(sc, style, m):
     lam = light(sc, style["sun_az"], style["sun_alt"])
     tone = np.digitize(lam, style["tone_edges"]).astype(np.int16)  # 0 shadow,1 mid,2 lit
     if "shadow_below" in style:                            # dawn: only the high ground is sunlit
-        tone[np.nan_to_num(sc.h, nan=0) < style["shadow_below"]] = 0
+        # the earth-shadow line follows the ground (ribs catch light lower, gullies stay dark), not a ruler
+        thr = np.full((H, W), float(style["shadow_below"]))
+        amp = style.get("shadow_amp", 0.0)
+        if amp:
+            la, lo = np.nan_to_num(sc.lat), np.nan_to_num(sc.lon)
+            k = 2 * math.pi / 0.004                        # ~400 m waves
+            thr = thr + amp * (0.6 * np.sin(lo * k + 1.3) + 0.5 * np.cos(la * k * 1.37 + 0.4)
+                               + 0.4 * np.sin((la + lo) * k * 2.3))
+            thr = thr - amp * 0.9 * np.clip(lam - 0.5, 0, 1)    # east-facing ribs stay lit lower
+        tone[np.nan_to_num(sc.h, nan=0) < thr] = 0
+    for mi, tv in m.get("flat_tone", {}).items():          # calm materials: one tone (no mottling)
+        tone[mat == mi] = tv
     hz = np.digitize(np.nan_to_num(sc.dist, nan=1e9), np.array(m["haze_km"]) * 1000.0).astype(np.int16)
     hz = np.clip(hz, 0, NH - 1)
     t = 1 + (mat * 3 + tone) * NH + hz
     lab[terr] = t[terr].astype(np.uint8)
     lab[terr & (mat == WATER)] = WATER_L
-    # sky bands by angle above the horizon
-    edges = np.array(style["sky_edges"])                   # degrees
+    # sky: a few bands of UNEQUAL height, measured from the skyline up (narrow at the skyline, the top
+    # band wide and flat), so the sky reads as a designed WPA stencil and not as stripes
+    skyline = np.full(W, sc.rows_ang[-1])
+    has = terr.any(axis=0)
+    top_terr = np.argmax(terr, axis=0)
+    skyline[has] = sc.rows_ang[top_terr[has]]
+    a_lo = float(np.percentile(skyline, 3))                # the lowest open sky (the true horizon side)
+    a_top = float(sc.rows_ang[0])
+    fr = np.array(sky_frac(style))
+    edges = a_lo + fr * (a_top - a_lo)
     band = np.digitize(sc.rows_ang, edges)
     sky = np.broadcast_to((SKY0 + band)[:, None], (H, W))
     lab[~terr] = sky[~terr]
@@ -262,6 +319,20 @@ def mix(c, d, t):
     return tuple(int(round(c[i] * (1 - t) + d[i] * t)) for i in range(3))
 
 
+def sky_frac(style):
+    """Band edges as fractions of the sky height above the skyline: night 3 bands, day 4."""
+    return style.get("sky_frac", [0.10, 0.30] if style.get("stars") else [0.07, 0.19, 0.40])
+
+
+def sky_colours(style):
+    """The few sky inks (skyline first). Picked from the style's 8-step ramp unless given."""
+    if "sky_inks" in style:
+        return style["sky_inks"]
+    nb = len(sky_frac(style)) + 1
+    pick = style.get("sky_pick", [0, 2, 4, 6] if nb == 4 else [1, 4, 7])
+    return [style["sky"][i] for i in pick]
+
+
 def build_lut(style):
     lut = np.zeros((256, 3), np.uint8)
     pal = style["pal"]
@@ -272,7 +343,7 @@ def build_lut(style):
                 amt = style["haze_amt"][hz] * (style.get("snow_haze", 0.5) if key == "snow" else 1.0)
                 c = mix(tones[tone], style["haze"], amt)
                 lut[1 + (mat_i * 3 + tone) * NH + hz] = c
-    for i, c in enumerate(style["sky"]):
+    for i, c in enumerate(sky_colours(style)):
         lut[SKY0 + i] = c
     lut[WATER_L] = style.get("water", (0, 0, 0))
     return lut
@@ -292,12 +363,16 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
         ang_lake = elevation_angle(sc.lake, 1e5, sc.h0)  # far lake level, ~horizon dip
         my = sc.hy - ang_lake * sc.ppy
         ys, xs = np.nonzero(wat)
-        yr = np.clip(np.round(2 * my - ys).astype(int), 0, H - 1)
+        yr = np.clip(np.round(my - (ys - my) * m.get("refl_k", 1.0)).astype(int), 0, H - 1)
         src = rgb[yr, xs]
         src_lab = lab[yr, xs]
         top = np.full(W, H - 1)
         np.minimum.at(top, xs, ys)
-        shore = rgb[np.clip(top[xs] - 2, 0, H - 1), xs]
+        shore_col = rgb[np.clip(top - 2, 0, H - 1), np.arange(W)]
+        # smooth the shore colour along x so single dark columns do not streak down the water
+        from scipy.ndimage import median_filter
+        shore_col = median_filter(shore_col, size=(int(61 * ss), 1), mode="nearest")
+        shore = shore_col[xs]
         src = np.where((src_lab == WATER_L)[:, None], shore, src)
         wt = np.array(style["water"], np.float32)
         refl = src * (1 - style["water_mix"]) + wt * style["water_mix"]
@@ -320,7 +395,7 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
     sky = lab >= SKY0
     if style.get("stars"):
         rng = np.random.default_rng(11)
-        n = int(W * H / 4200)
+        n = style.get("n_stars", 90)                       # few, small (poster notes: 20-80 on 1280x820)
         xs = rng.integers(0, W, n)
         ys = (rng.random(n) ** 1.6 * H * 0.75).astype(int)
         br = rng.random(n)
@@ -334,6 +409,8 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
         maz, malt, mr = style["moon"]
         mx = W / 2 + ((maz - sc.az_c + 180) % 360 - 180) * sc.ppx
         my_ = sc.hy - malt * sc.ppy
+        if "moon_xy" in style:                             # composition: keep the moon out of the title zone
+            mx, my_ = style["moon_xy"][0] * W, style["moon_xy"][1] * H
         R = mr * ss
         dr.ellipse([mx - R * 1.9, my_ - R * 1.9, mx + R * 1.9, my_ + R * 1.9], fill=style["moon_halo"])
         dr.ellipse([mx - R, my_ - R, mx + R, my_ + R], fill=style["moon_col"])
@@ -342,6 +419,24 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
         base = np.clip(rgb, 0, 255).astype(np.uint8)
         arr[~sky] = base[~sky]
         img = Image.fromarray(arr, "RGB")
+        # moon path on the water: short horizontal light strokes under the moon, widening toward us
+        wat = lab == WATER_L
+        if wat.any() and style.get("moon_path", True):
+            rng = np.random.default_rng(5)
+            dr = ImageDraw.Draw(img)
+            ys_w = np.nonzero(wat[:, int(np.clip(mx, 0, W - 1))])[0]
+            if len(ys_w):
+                y0, y1 = int(ys_w.min()), int(ys_w.max())
+                for yy in range(y0 + 2, y1, max(2, int(3 * ss))):
+                    if rng.random() < 0.45:
+                        continue
+                    dpt = (yy - y0) / max(1, y1 - y0)
+                    half = R * (0.6 + 2.2 * dpt) * rng.uniform(0.4, 1.0)
+                    xc = mx + rng.normal(0, R * 0.4)
+                    xa, xb = int(max(0, xc - half)), int(min(W - 1, xc + half))
+                    if wat[yy, xa:xb].mean() > 0.9 if xb > xa else False:
+                        dr.rectangle([xa, yy, xb, yy + max(1, int(ss * 0.8))],
+                                     fill=mix(style["water"], style["moon_col"], 0.55))
     if extras:
         img = extras(img, sc, lab, ss)
     img = img.resize(out_size, Image.LANCZOS, reducing_gap=None) if img.size != out_size else img

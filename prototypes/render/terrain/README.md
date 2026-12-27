@@ -14,8 +14,17 @@ Posterizing (`terrain.py`):
   rock, forest (below the treeline), grass/turf (flat low ground), water (lake level);
 - light: 3 flat bands (shadow / mid / lit) from the normal and a sun or moon direction;
 - atmospheric depth: distance quantized into 4 haze steps, each a flat mix toward a haze colour;
-- sky: 8 flat bands by angle above the horizon; night adds stars and a moon;
-- lake: a mirrored copy of the scene about the lake horizon, tinted, with flat ripple strokes;
+- sky: 3-4 flat bands of UNEQUAL height measured from the lowest open skyline up (narrow at the
+  horizon, the top band wide and flat for a title); night adds ~90 small stars and a moon placed by
+  composition (`moon_xy`), with a broken moon path on lake water;
+- dawn/dusk light: only ground above a threshold is lit, and the threshold follows the ground
+  (geographic noise + east-facing ribs stay lit lower), so the alpenglow edge is not a ruler line;
+- `flat_tone` gives calm materials (Fuji's forest skirt) one ink per haze step; `rock_above` keeps a
+  wind-swept summit pyramid dark (Everest); `refl_k` squeezes the lake mirror so a thin strip of
+  water still reflects the peak (poster licence, Fuji);
+- summit lift: `Scene` applies the same Gaussian summit Lift as `tools/mountains/build.py` (Everest +119 m);
+- lake: a mirrored copy of the scene about the lake horizon, tinted, with flat ripple strokes (the
+  per-column shore colour is median-smoothed along x so it cannot streak);
 - a flat dark shore bank with grass tufts (cotton grass at the Riffelsee) as the poster foreground.
 
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),

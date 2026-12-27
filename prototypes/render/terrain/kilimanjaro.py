@@ -34,7 +34,7 @@ DAY = dict(
              forest=[(30, 58, 52), (42, 74, 58), (64, 96, 64)],
              grass=[(112, 112, 74), (150, 140, 86), (186, 166, 98)]),
     cloud=[(252, 248, 238), (222, 226, 232)],
-    bank=(28, 40, 34), tree=(20, 28, 24),
+    bank=(28, 40, 34), tree=(20, 28, 24), field=[(176, 158, 96), (110, 112, 72), (78, 86, 60)],
 )
 
 NIGHT = dict(
@@ -49,8 +49,8 @@ NIGHT = dict(
              grass=[(30, 32, 60), (38, 40, 70), (48, 50, 82)]),
     cloud=[(120, 120, 172), (92, 92, 148)],
     stars=True, star=(250, 246, 226),
-    moon=(352.5, 13.0, 11.0), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
-    bank=(14, 16, 36), tree=(10, 12, 28),
+    moon=(352.5, 13.0, 11.0), moon_xy=(0.885, 0.15), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
+    bank=(14, 16, 36), tree=(10, 12, 28), field=[(44, 44, 80), (30, 32, 60), (24, 26, 50)],
 )
 
 DAWN = dict(
@@ -64,7 +64,7 @@ DAWN = dict(
              forest=[(34, 36, 62), (46, 46, 70), (66, 62, 80)],
              grass=[(70, 58, 82), (100, 80, 92), (134, 104, 100)]),
     cloud=[(252, 226, 206), (220, 180, 186)],
-    bank=(40, 30, 48), tree=(26, 20, 36),
+    bank=(40, 30, 48), tree=(26, 20, 36), field=[(132, 92, 98), (86, 62, 80), (66, 48, 68)],
 )
 
 
@@ -91,32 +91,46 @@ def extras(style, cloud_seed=4):
         rng = np.random.default_rng(cloud_seed)
         band = y_lo - y_hi
         shade, light = style["cloud"][1], style["cloud"][0]
-        # a calm belt of flat puffs: shaded underside first, lit tops offset upward
-        puffs = []
-        x = -0.05 * W
-        while x < W * 1.05:
-            w = W * rng.uniform(0.05, 0.11)
-            h = band * rng.uniform(0.45, 0.85)
-            yc = y_hi + band * 0.55 + band * 0.25 * math.sin(x / W * 6.0 + 1.0)
-            puffs.append((x, yc, w, h))
-            x += w * rng.uniform(0.7, 1.1)
-        for x, yc, w, h in puffs:
-            dr.ellipse([x - w, yc - h * 0.5, x + w, yc + h * 0.5], fill=shade)
-            dr.ellipse([x - w * 0.9, yc - h * 0.1, x + w * 0.95, yc + h * 0.75], fill=shade)
-        for x, yc, w, h in puffs:
-            dr.ellipse([x - w * 0.86, yc - h * 0.62, x + w * 0.8, yc + h * 0.22], fill=light)
-        # near ground: a dark farm bank with umbrella thorns
-        T.shore_bank(img, style["bank"], 0.92, seed=12, tufts=False)
+        # an IRREGULAR belt: clusters of puffs of very different sizes, gaps of open forest between them,
+        # the belt's centre wandering up and down; each cluster is one flat-bottomed shaded mass with
+        # lit tops (shaded underside first, lit tops offset upward), as in ref-1 / ref-6
+        clusters = []
+        x = -0.08 * W
+        while x < W * 1.08:
+            cw = W * rng.choice([rng.uniform(0.05, 0.09), rng.uniform(0.12, 0.22), rng.uniform(0.25, 0.34)],
+                                p=None)
+            yc = y_hi + band * (0.45 + 0.35 * math.sin(x / W * 4.3 + 0.7) + rng.uniform(-0.12, 0.12))
+            clusters.append((x, x + cw, yc, band * rng.uniform(0.55, 1.15)))
+            x += cw + W * rng.choice([0.0, 0.0, rng.uniform(0.03, 0.09)])
+        for x0, x1, yc, hgt in clusters:
+            n = max(2, int((x1 - x0) / (W * 0.035)))
+            px = np.sort(rng.uniform(x0, x1, n))
+            pw = [(x1 - x0) / n * rng.uniform(0.6, 1.5) for _ in range(n)]
+            ph = [hgt * rng.uniform(0.45, 1.0) * (1.0 - 0.5 * abs((p - (x0 + x1) / 2) / max(1, x1 - x0)))
+                  for p in px]
+            base = yc + hgt * 0.35                       # flat-ish underside of the cluster
+            dr.ellipse([x0, base - hgt * 0.42, x1, base + hgt * 0.1], fill=shade)
+            for p, w, h in zip(px, pw, ph):
+                dr.ellipse([p - w, base - h, p + w, base + hgt * 0.05], fill=shade)
+            for p, w, h in zip(px, pw, ph):
+                dr.ellipse([p - w * 0.82, base - h * 1.04, p + w * 0.7, base - h * 0.38], fill=light)
+        # near ground in value steps: a sunlit farm/savanna band, a mid field band, then the dark bank
+        if "field" in style:
+            T.shore_bank(img, style["field"][0], 0.835, seed=31, tufts=False)
+            T.shore_bank(img, style["field"][1], 0.885, seed=17, tufts=False)
+        T.shore_bank(img, style["bank"], 0.94, seed=12, tufts=False)
         rng = np.random.default_rng(21)
-        for x, sz in [(0.07, 0.16), (0.16, 0.1), (0.84, 0.2), (0.93, 0.12), (0.3, 0.07)]:
-            acacia(dr, x * W, H * (0.93 + 0.01 * rng.random()), sz * H, style["tree"])
+        for x, sz, yb in [(0.06, 0.16, 0.95), (0.15, 0.09, 0.945), (0.86, 0.2, 0.955), (0.95, 0.11, 0.95),
+                          (0.33, 0.05, 0.895), (0.41, 0.035, 0.892), (0.71, 0.04, 0.9), (0.24, 0.025, 0.85)]:
+            col = style["tree"] if yb > 0.93 else style["field"][2] if "field" in style else style["tree"]
+            acacia(dr, x * W, H * (yb + 0.004 * rng.random()), sz * H, col)
         return img
     return f
 
 
 def main():
     t0 = time.time()
-    sc = T.Scene("kilimanjaro", fov=26.0, exag=1.1, summit_x=0.52, summit_y=0.40, dmax_km=90, d0=40.0)
+    sc = T.Scene("kilimanjaro", fov=22.0, exag=1.1, summit_x=0.60, summit_y=0.36, dmax_km=90, d0=40.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)

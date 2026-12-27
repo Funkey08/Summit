@@ -51,7 +51,7 @@ NIGHT = dict(
 )
 
 DAWN = dict(
-    sun_az=75, sun_alt=6, tone_edges=[0.25, 0.55], shadow_below=3500,
+    sun_az=75, sun_alt=6, tone_edges=[0.25, 0.55], shadow_below=3500, shadow_amp=170,
     sky_edges=SKY_EDGES,
     sky=[(250, 222, 186), (246, 208, 182), (232, 196, 186), (208, 184, 194), (176, 170, 198),
          (146, 154, 196), (118, 136, 188), (96, 118, 178)],
