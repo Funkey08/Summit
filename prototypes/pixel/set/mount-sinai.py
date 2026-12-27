@@ -320,12 +320,15 @@ class Scene:
         # the monastery garden (left of the walls): olive and fruit trees, cypresses
         gr, cy_ = P.ramp('garden'), P.ramp('cypress')
         r = rng(423)
-        for y in range(146, 156):
-            for x in range(158, 190):
-                if n2(x * 0.3, y * 0.4 + 9) > 0.3 - (x - 158) * 0.0:
-                    img[y, x] = gr[1] if n2(x * 0.5 + 4, y * 0.5) > 0.5 else gr[2]
-        for (x, h) in ((160, 7), (166, 8), (173, 6), (180, 8), (186, 7)):
-            tree(img, x, 155, h, 'broadleaf', gr, P.ramp('trunk'), r)
+        # terraced garden below the walls: a ragged green mass (olives, apricots, almonds) on a low stone wall
+        for x in range(156, 191):
+            gtop = 149 + int(round((fz(x * 0.3 + 60) - 0.5) * 4)) + (2 if x < 162 else 0)
+            for y in range(gtop, 156):
+                img[y, x] = gr[1] if n2(x * 0.5 + 4, y * 0.5) > 0.45 else gr[2]
+            for y in (156, 157):
+                img[y, x] = wh if (x // 4 + y) % 3 else ws
+        for (x, b, h) in ((159, 154, 6), (165, 153, 9), (171, 155, 7), (177, 152, 8), (183, 154, 10), (188, 153, 6)):
+            tree(img, x, b, h, 'broadleaf', gr, P.ramp('trunk'), r)
         # a Bedouin tent of black goat hair in the wadi (low, long, open front), tamarisks by the dry bed
         tx0, tb = 50, 151
         for y in range(tb - 6, tb + 1):
