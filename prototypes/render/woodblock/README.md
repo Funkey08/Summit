@@ -51,8 +51,18 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
 - `table_mountain.py` — Table Mountain from Bloubergstrand: the data's vertical stretch flattened to 0.65 so the
   massif keeps its real 5.5:1 width, tablecloth cloud hanging in broad lobes, sandstone cliff band, city
   ribbon with the CBD towers, ships, breakers and black rocks; noon, night with city lights and a moon path, dusk.
-- `half_dome.py` — Half Dome from Glacier Point (started): sheer face with streaks, crown arcs, ledge
-  conifers, far canyon wall, Tenaya forest, overlook apron with railing and manzanita; noon, night, sunset.
+- `half_dome.py` — Half Dome from Glacier Point: the sheer face and the buttress below it as one shade plane
+  with water streaks, a lit crown block, the east shoulder's forest as two printed greens with a spire edge,
+  Tenaya Canyon forest, overlook apron with railing and a manzanita mass framing the corner; noon, night
+  (moon on the right lights the crown, headlamps on the cables), sunset alpenglow on the face.
+- `denali.py` — Denali from Reflection Pond: broad snow massif with zigzag shade planes on each summit's left
+  flank, front-range rock peaks rising into the snow's foot, brown foothills, tundra and braided river, the
+  pond mirroring everything above the horizon (squeezed by 0.5 so the summit's mirror fits), a sedge bank;
+  noon, night with a lit tent, dusk alpenglow.
+- `rainier.py` — Rainier from Reflection Lakes: glacier dome with radiating glacier tongues over purple-grey
+  rock, Gibraltar Rock's cleaver, Little Tahoma, a subalpine fir wall (spires, two greens, white snags; drawn
+  70 px lower than the data so more mountain shows), the lake mirror (squeezed 0.4); noon, night with Camp
+  Muir's lights, dawn wallpaper.
 - Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
   (about 1.0-1.2 px at app size), as in Yoshida's prints.
 - `sheet.py` — review contact sheet (`python sheet.py fuji matterhorn kilimanjaro everest ama-dablam`).
