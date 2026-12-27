@@ -13,7 +13,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
                     cloud_sprite, blit, Mountain, paint_hero, paint_band, tree, house, draw_birds,
-                    save_still, save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene, vnoise2)
+                    save_still, save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene, vnoise2,
+                    widen_hairlines)
 from pixlib.features import cloud_masses, paint_masses  # noqa: E402
 
 PEAK = 'hallasan'
@@ -30,7 +31,6 @@ PAL = {
         rock=['#a9acb4', '#959aa5', '#838a98', '#737b8c'],                           # trachyte crest, 17 km haze
         sasa=['#adb1a2', '#9ca394', '#8c9589', '#7e887f'],                           # grey-olive Sasa in haze
         forest=['#6f7d68', '#5c6a5a', '#4b584d', '#3c4741'],                         # nearer gotjawal / woods
-        autumn=['#a39b90', '#918a83'],                                               # turning broadleaf, hazed
         haze=['#97a8b4', '#8899a8', '#7a8c9d', '#6d8093'],                           # the shield's forest, blue
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
@@ -47,7 +47,6 @@ PAL = {
         rock=['#4a5070', '#3e4462', '#333852', '#282c42'],
         sasa=['#3d4560', '#343b53', '#2b3146', '#22273a'],
         forest=['#283044', '#222838', '#1b202e', '#151924'],
-        autumn=['#2a2c3c', '#222432'],
         glow=['#5a4e5e'],                                    # Jeju City / Seogwipo light on the cloud belt's base
         haze=['#2f3d62', '#29365a', '#233052', '#1e2a4a'],
         hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
@@ -55,7 +54,7 @@ PAL = {
         cedar=['#14181d', '#101317', '#0c0f12'],
         roof=['#1b2236', '#10141f'], wall=['#3a3f52', '#23283a'],
         win='#ffcf6e', lamp='#ffaf52',
-        grass=['#5a5f74', '#474b5f', '#363a4b', '#282b38'],                          # darker than the mountain
+        grass=['#464b60', '#393d50', '#2e3242', '#232633'],                          # darker than the mountain
         rim=['#2d2f36', '#24262c', '#1c1e23', '#15161a'],
         bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8',
     ),
@@ -110,7 +109,6 @@ class Scene:
             return a + (b - a) * sy
 
         ys, xs = np.nonzero(mask)
-        aut = P.ramp('autumn')
         for y, x in zip(ys, xs):
             # zone by elevation (not by the colour paint_hero left: after the palette merge some colours belong
             # to no ramp and kept their radial streaks), the Sasa line ragged by +-80 m
@@ -123,9 +121,7 @@ class Scene:
                 f -= 0.2                                         # the lit skyline lip on the sun side
             k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
             img[y, x] = ramp[k]
-            # 20 October: the broadleaf belt (600-1400 m) starts to turn: rust stands, hazed by distance
-            if zi == 2 and n2(xq / 10.0 + 17, y / 5.0 + 11) > 0.80:
-                img[y, x] = aut[0 if k < 2 else 1]
+            # 20 October: the broadleaf belt only starts to turn; at 12-17 km the haze swallows it (no rust stands)
         # the summit crest: grey trachyte with a small sheer cliff at its east end (ref-1, ref-6)
         rk = P.ramp('rock')
         sx, sy = int(M.sx), int(round(M.sy))
@@ -143,16 +139,23 @@ class Scene:
 
     def __init__(self, tod):
         self.night = night = tod == 'night'
-        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'haze'}, {'haze', 'forest'}, {'hill', 'oreum'}, {'hill', 'autumn'}])
+        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'haze'}, {'haze', 'forest'}, {'hill', 'oreum'}])
         self.M = M = Mountain(PEAK, summit_frac=SUMMIT_FRAC)
         flatten(M)
         self.bottom = bottom = H
         hz = int(min(H - 20, M.horizon_y))
         self.sky = layer()
         paint_sky(P, self.sky, hz, calm=150)          # hard bands all the way down (no dither rows)
-        self.orb = (282, 20, 4.6) if night else None
+        # a waxing gibbous moon in the south-west at 21:00 (the view looks WSW), lit on its right (terminator ellipse),
+        # in the upper left so the right corner stays calm for the title (set: no shared crescent)
+        self.orb = (58, 28, 5.2) if night else None
         if night:
-            paint_orb(P, self.sky, *self.orb, crescent=True)
+            cx, cy, rr = self.orb
+            for y in range(int(cy - rr) - 1, int(cy + rr) + 2):
+                for x in range(int(cx - rr) - 1, int(cx + rr) + 2):
+                    if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= rr and \
+                            x + 0.5 >= cx - 0.45 * math.sqrt(max(0.0, rr * rr - (y + 0.5 - cy) ** 2)):
+                        self.sky[y, x] = P('sun')
         self.skyset = set(P.ramp('sky'))
         self.land = layer()
         mask = np.zeros((H, W), dtype=np.uint8)
@@ -268,7 +271,7 @@ class Scene:
                 spr[bot + 1:, x] = -1
                 if bot >= col[0] + 1:
                     spr[bot, x] = P('glow') if night else cdark
-        self.stars = star_field(5, 140, 110)
+        self.stars = [s for s in star_field(1947, 130, 110) if math.hypot(s[0] - 58, s[1] - 28) > 8]   # own sky
         # foreground: the crater rim turf (rolling, patchy, no ruled bands) and silver grass in DRIFTS of very
         # different size, plumes arching downwind to the right (ref-4: the whole stand bends one way)
         self.fg = layer()
@@ -288,11 +291,10 @@ class Scene:
         rg = rng(29)
         clumps = []
         # drifts: (centre x, half-width, clumps, depth range below the rim top)
-        drifts = ((14, 20, 5, (2, 9)), (96, 10, 3, (1, 5)), (160, 34, 9, (3, 13)), (216, 7, 2, (1, 4)),
-                  (262, 24, 6, (2, 10)))
+        drifts = ((14, 20, 5, (2, 9)), (150, 30, 16, (2, 12)), (264, 22, 7, (2, 10)))
         for (dc, dw, n, (d0, d1)) in drifts:
             for k in range(n):
-                cx = int(dc + (rg.random() * 2 - 1) * dw)
+                cx = int(dc + (rg.random() + rg.random() - 1) * dw)     # dense middle, thinning edges
                 base = min(H - 1, rt[min(W - 1, max(0, cx))] + d0 + int(rg.random() * (d1 - d0)))
                 near = (base - 184) / 14.0
                 hgt = int((7 + rg.random() * 8) * (0.7 + near))      # nearer (lower) clumps taller
@@ -319,7 +321,7 @@ class Scene:
                 ln = int(hgt * (0.6 + 0.4 * jit[b + 10]) - abs(c) * 1.2)
                 if ln < 5:
                     continue
-                x0 = cx + int(round(c * (3.0 if big else 1.6)))
+                x0 = cx + int(round(c * (4.0 if big else 1.6)))
                 tilt = c * 0.08 + wind + (jit[b] - 0.5) * 0.12
                 droop = 0.15 + jit[b + 20] * 0.2                              # the plume tip arches over
                 pw = 3 if big else 2
@@ -335,7 +337,11 @@ class Scene:
                             if plume:
                                 self.fg[y, xx] = gr[0] if dx < pw - 1 or not wide else gr[1]
                             else:
-                                self.fg[y, xx] = gr[3] if big else rim[2 + (b % 2)]
+                                self.fg[y, xx] = (gr[3] if b % 3 == 1 else rim[3]) if big else rim[2 + (b % 2)]
+        # no 1-px slivers (set rule): widen strict 1-px runs (gaps between stalks, mosaic/shading slivers)
+        for lay in (self.fg, self.land):
+            widen_hairlines(lay, lay >= 0)
+            widen_hairlines(lay.T, (lay >= 0).T)
 
     def frame(self, fi):
         P, night, M = self.P, self.night, self.M
