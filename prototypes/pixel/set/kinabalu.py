@@ -480,6 +480,24 @@ class Scene:
         banana(land, P, 254, int(NEAR[254]) + 3, 7)
         for sx, sh_ in ((60, 7), (66, 5), (150, 6), (196, 8), (203, 6), (270, 6)):   # lawn shrubs, varied
             tree(land, sx, int(NEAR[sx]) + 2, sh_, 'broadleaf', P.ramp('near'), P.ramp('trunk'), r)
+        # c5: a ragged garden border along the lawn's crest (hibiscus/croton shrubs) hides the stems, so the
+        # ferns, bananas and shrubs rise from one planted mass instead of standing as sticks on bare grass
+        nr = P.ramp('near')
+        hn = vnoise(331)
+        for x0b, x1b in ((48, 136), (142, 212), (230, 262)):
+            for x in range(x0b, x1b):
+                env = min(1.0, (x - x0b) / 6, (x1b - 1 - x) / 6)
+                hh = int(round((2 + hn(x * 0.35) * 4) * env))
+                yb = int(NEAR[x]) + 3
+                for k in range(hh + 1):
+                    y = yb - k
+                    put(land, x, y, nr[0] if k >= hh - 1 and hn(x * 0.9 + 7) > 0.35 else
+                        (nr[1] if k > 1 else nr[2]))
+        # mown lawn: two broad, soft patches of longer grass one value darker (2-D, no stripes)
+        lw = P.ramp('lawn')
+        lawn_m = (YY >= NEAR[XX] + 6) & (land == lw[0])
+        patch_ = vnoise2(332)(XC * 0.05, YC * 0.12) > 0.66
+        land[lawn_m & patch_] = lw[1]
         caribbean_pine(land, P, 22, int(NEAR[22]) + 10, 104, rng(11))
         araucaria(land, P, 298, int(NEAR[298]) + 10, 76)
         self.img = land
