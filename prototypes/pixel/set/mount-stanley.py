@@ -137,7 +137,8 @@ def paint_massif(P, img):
     # ice-cliff edge; shaded hollows in 2-D patches, a few dark rock outcrops (nunataks) poking through,
     # the cliff 1-2 rows of shaded ice with seracs, never a ruled diagonal
     for x in range(56, 176):
-        y0 = MASSIF[x] + 3 + int(round((nz(x / 5.0 + 90) - 0.5) * 3))
+        # cycle 6: the ice reaches the crest in long runs and leaves rock bands in others (no dark outline)
+        y0 = MASSIF[x] + (1 if nz(x / 7.0 + 90) > 0.42 else 4)
         y1 = ICE_LO[x] + int(round((nz(x / 4.0 + 200) - 0.5) * 5))
         if x > 162:
             y1 = min(y1, y0 + int((176 - x) * 0.9) + 1)    # the sheet thins out against the dark summits
@@ -145,7 +146,8 @@ def paint_massif(P, img):
         for y in range(y0, y1 + 1):
             if y <= MASSIF[x]:
                 continue
-            c = ice[0] if n2r(x / 6.0 + 30, y / 2.5 + 30) < 0.62 else ice[1]
+            # hollows: broad patches drawn along the sheet's down-left slope (no horizontal streaks)
+            c = ice[0] if n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.64 else ice[1]
             if y > y1 - cliff:
                 c = ice[2]                                  # the ice cliff at the lower edge
             elif y > y1 - cliff - 2 and c == ice[0]:
