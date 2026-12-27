@@ -55,9 +55,11 @@ struct SceneHost: View {
     var hourShift: Double = 0
     /// The season drawn; nil = the season of the route's real climbing date.
     var season: Season? = nil
+    /// Areas (view coordinates) where no star is drawn, e.g. behind overlaid type.
+    var starClearings: [CGRect] = []
 
     init(mountain: Mountain, progress: Double, now: Date = .now, focusX: CGFloat? = nil, showTrail: Bool = true,
-         posterLabel: Bool = false, hourShift: Double = 0, season: Season? = nil) {
+         posterLabel: Bool = false, hourShift: Double = 0, season: Season? = nil, starClearings: [CGRect] = []) {
         self.mountain = mountain
         self.progress = progress
         self.now = now
@@ -66,13 +68,32 @@ struct SceneHost: View {
         self.posterLabel = posterLabel
         self.hourShift = hourShift
         self.season = season
+        self.starClearings = starClearings
     }
 
     /// A scene in a chosen look (set-off time and season; the season only where seasons show).
     init(mountain: Mountain, progress: Double, now: Date = .now, focusX: CGFloat? = nil, showTrail: Bool = true,
-         posterLabel: Bool = false, look: SceneLook) {
+         posterLabel: Bool = false, look: SceneLook, starClearings: [CGRect] = []) {
         self.init(mountain: mountain, progress: progress, now: now, focusX: focusX, showTrail: showTrail,
-                  posterLabel: posterLabel, hourShift: look.hourShift(for: mountain), season: look.season(for: mountain))
+                  posterLabel: posterLabel, hourShift: look.hourShift(for: mountain), season: look.season(for: mountain),
+                  starClearings: starClearings)
+    }
+
+    /// The scene without the stars that fall in `starClearings` (nothing else changes).
+    private func clearingStars(_ scene: SceneModel, size: CGSize) -> SceneModel {
+        guard !starClearings.isEmpty, !scene.stars.isEmpty, scene.viewport.width > 0 else { return scene }
+        let k = size.width / scene.viewport.width
+        var s = scene
+        s.stars.removeAll { star in
+            let p = CGPoint(x: (star.point.x - scene.viewport.minX) * k, y: (star.point.y - scene.viewport.minY) * k)
+            return starClearings.contains { $0.contains(p) }
+        }
+        return s
+    }
+
+    /// Part of the scene view's identity: a new clearing means a fresh renderer.
+    private var clearingKey: String {
+        starClearings.map { "\(Int($0.minX)),\(Int($0.minY)),\(Int($0.width)),\(Int($0.height))" }.joined(separator: ";")
     }
 
     @Environment(\.sceneLibraries) private var libs
@@ -95,13 +116,13 @@ struct SceneHost: View {
                             let a = memo.fadeAlpha(at: tl.date)
                             ZStack {
                                 if let under = memo.under, a < 1 {
-                                    MountainSceneView(scene: under, assets: assets, animated: true, showsTrail: showTrail, start: start)
-                                        .id(memo.underID)
+                                    MountainSceneView(scene: clearingStars(under, size: geo.size), assets: assets, animated: true, showsTrail: showTrail, start: start)
+                                        .id("\(memo.underID)|\(clearingKey)")
                                 }
                                 // A new content id means a new view (and a fresh renderer and layer cache):
                                 // the theme's renderer cache only keys on the peak id, hour and progress.
-                                MountainSceneView(scene: scene, assets: assets, animated: true, showsTrail: showTrail, start: start)
-                                    .id(memo.contentID)
+                                MountainSceneView(scene: clearingStars(scene, size: geo.size), assets: assets, animated: true, showsTrail: showTrail, start: start)
+                                    .id("\(memo.contentID)|\(clearingKey)")
                                     .opacity(a)
                             }
                         }
@@ -112,6 +133,12 @@ struct SceneHost: View {
                             memo.endFade()
                             fadeDone &+= 1
                         }
+                        .preference(key: SceneDiscsKey.self, value: SceneDiscsKey.discs(of: scene, size: geo.size))
+                        .preference(key: SceneSummitKey.self, value: SceneSummitKey.summit(of: scene, size: geo.size))
+                        .preference(key: SceneSkylineKey.self, value: SceneSkylineKey.skyline(of: scene, size: geo.size))
+                        .preference(key: SceneCloudsKey.self,
+                                    value: SceneCloudsKey.clouds(of: scene, assets: assets, size: geo.size,
+                                                                 time: reduceMotion ? 0 : max(0, Date().timeIntervalSince(start))))
                         .overlay(alignment: .topTrailing) {
                             if posterLabel {
                                 Text(mountain.name.uppercased())
@@ -137,6 +164,103 @@ struct SceneHost: View {
     private var placeholder: some View {
         PlaceholderScene(mountain: mountain, progress: progress, now: now, focusX: focusX,
                          showTrail: showTrail, posterLabel: posterLabel, hourShift: hourShift)
+    }
+}
+
+/// The sun and moon discs of a scene in the view's coordinates (with a little room
+/// for a low sun's halo), so overlaid type can keep clear of them.
+struct SceneDiscsKey: PreferenceKey {
+    static let defaultValue: [CGRect] = []
+    static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) { value += nextValue() }
+
+    static func discs(of scene: SceneModel, size: CGSize) -> [CGRect] {
+        let vp = scene.viewport
+        guard vp.width > 0 else { return [] }
+        let k = size.width / vp.width
+        return [scene.sun, scene.moon].compactMap { $0 }.map { c in
+            let r = c.radius * (c.low ? 1.8 : 1.2) * k
+            let x = (c.center.x - vp.minX) * k, y = (c.center.y - vp.minY) * k
+            return CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)
+        }
+    }
+}
+
+/// The sky's clouds (behind and in front of the mountain) as boxes in the view's
+/// coordinates at the drawn time `time` (seconds since the scene started), from each
+/// cloud asset's bounds placed the way the renderer places it, so overlaid type can
+/// keep clear of them. Clouds drift slowly (a few frame units a second).
+struct SceneCloudsKey: PreferenceKey {
+    static let defaultValue: [CGRect] = []
+    static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) { value += nextValue() }
+
+    static func clouds(of scene: SceneModel, assets: AssetLibrary, size: CGSize, time: Double) -> [CGRect] {
+        let vp = scene.viewport
+        guard vp.width > 0 else { return [] }
+        let k = size.width / vp.width
+        return (scene.backClouds + scene.frontClouds).compactMap { c in
+            guard let a = assets[c.asset] else { return nil }
+            // The renderer's cloud transform: translate to (x(t), anchor.y), scale (mirrored when flipped).
+            let t = CGAffineTransform(translationX: c.x(at: time), y: c.anchor.y)
+                .scaledBy(x: c.flip ? -c.scale : c.scale, y: c.scale)
+            let drawn = a.layers.filter { $0.tone == .base || $0.tone == .line }
+                .map { $0.path.cgPath.boundingBoxOfPath }.reduce(CGRect.null) { $0.union($1) }
+            // The drawn silhouette (base/line paths; lit/shade layers carry big clip boxes), else the viewBox.
+            let r = (drawn.isNull ? a.viewBox : drawn).applying(t)
+            let v = CGRect(x: (r.minX - vp.minX) * k, y: (r.minY - vp.minY) * k, width: r.width * k, height: r.height * k)
+            return v.intersects(CGRect(origin: .zero, size: size)) ? v : nil
+        }
+    }
+}
+
+/// The summit's point in the view's coordinates, so overlaid type can keep clear of it.
+struct SceneSummitKey: PreferenceKey {
+    static let defaultValue: CGPoint? = nil
+    static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) { value = nextValue() ?? value }
+
+    static func summit(of scene: SceneModel, size: CGSize) -> CGPoint? {
+        let vp = scene.viewport
+        guard vp.width > 0 else { return nil }
+        let k = size.width / vp.width
+        let s = scene.trail.summit
+        return CGPoint(x: (s.x - vp.minX) * k, y: (s.y - vp.minY) * k)
+    }
+}
+
+/// The top edge of the land (every ridge line) sampled every `step` points across the
+/// view, in the view's coordinates (infinity where no ridge rises), so overlaid type can
+/// stay in the sky.
+struct SceneSkylineKey: PreferenceKey {
+    static let step: CGFloat = 8
+    static let defaultValue: [CGFloat] = []
+    static func reduce(value: inout [CGFloat], nextValue: () -> [CGFloat]) {
+        let n = nextValue()
+        if !n.isEmpty { value = n }
+    }
+
+    static func skyline(of scene: SceneModel, size: CGSize) -> [CGFloat] {
+        let vp = scene.viewport
+        guard vp.width > 0, size.width > 0 else { return [] }
+        let k = size.width / vp.width
+        let n = Int(size.width / step) + 1
+        var ys = [CGFloat](repeating: .infinity, count: n)
+        for ridge in scene.ridges {
+            let p = ridge.points
+            guard p.count > 1 else { continue }
+            for i in 0..<(p.count - 1) {
+                let ax = (p[i].x - vp.minX) * k, ay = (p[i].y - vp.minY) * k
+                let bx = (p[i + 1].x - vp.minX) * k, by = (p[i + 1].y - vp.minY) * k
+                let lo = max(0, Int((min(ax, bx) / step).rounded(.up)))
+                let hi = min(n - 1, Int((max(ax, bx) / step).rounded(.down)))
+                guard lo <= hi else { continue }
+                for j in lo...hi {
+                    let x = CGFloat(j) * step
+                    let t = bx == ax ? 0 : (x - ax) / (bx - ax)
+                    let y = bx == ax ? min(ay, by) : ay + (by - ay) * t
+                    if y < ys[j] { ys[j] = y }
+                }
+            }
+        }
+        return ys
     }
 }
 

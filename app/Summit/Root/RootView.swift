@@ -72,7 +72,13 @@ struct SectionsView: View {
 
     @ViewBuilder private func page(_ t: AppTab) -> some View {
         switch t {
-        case .expedition: ExpeditionView()
+        // Temporary hook (c-ui-layouts): the Settings Layout choice replaces it next cycle.
+        case .expedition:
+            switch RootView.snapshotLayout {
+            case "drawer": DrawerExpeditionView()
+            case "framed": FramedExpeditionView()
+            default: ExpeditionView()
+            }
         case .atlas: AtlasView()
         case .sketch: SketchView()
         case .logbook: LogbookView()
