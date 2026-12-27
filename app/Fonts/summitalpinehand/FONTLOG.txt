@@ -1,0 +1,18 @@
+Summit Alpine Hand (Regular)
+
+A Modified Version of Handlee Regular (SIL Open Font License 1.1, Copyright (c) 2011 Joe Prince,
+https://github.com/google/fonts/tree/main/ofl/handlee). "Handlee" is a Reserved Font Name, so this
+version is renamed.
+
+Changes (Summit, 2026-12-27):
+- The lowercase u is Handlee's own n turned 180 degrees and centred in the u's advance (same pen,
+  same weight). Handlee's u comes to a point at its foot with no stem, so in small logbook lines it
+  read as v ("Movntain", "Rovte", "tvrned").
+- The accented u's (u acute, grave, circumflex, dieresis) are the turned n plus Handlee's own
+  accent marks. Added: u with macron, breve, ring, double acute and tilde (Handlee has none): the
+  turned n plus Patrick Hand's accent marks (SIL OFL 1.1, (c) 2010-2012 Patrick Wagesreiter),
+  scaled to Handlee's x-height. No other glyph, metric or table was changed.
+- Renamed to "Summit Alpine Hand" (name table).
+
+Used by Summit's "Alpine club" type pairing for the logbook hand. Licensed under the SIL Open Font
+License 1.1 (OFL.txt in this folder).

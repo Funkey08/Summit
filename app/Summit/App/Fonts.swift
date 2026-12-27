@@ -115,8 +115,9 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .riviera: "PatrickHand-Regular"
         // Cycle 5: Itim read as a typeset sans (review c4). Handlee is a ballpoint print hand
         // (open, even strokes, flagged 1); Gaegu was tried and set like a typewriter, with a
-        // fallback capital for the o-umlaut.
-        case .alpine: "Handlee-Regular"
+        // fallback capital for the o-umlaut. Cycle 8: its u (pointed foot, no stem) read as v,
+        // so the face is Summit Alpine Hand, Handlee with a turned n for u (FONTLOG.txt).
+        case .alpine: "SummitAlpineHand-Regular"
         // Trailhead: Mali, an upright print hand with native distinct 1 (flagged), 7 (crossed),
         // l and I (serifed), and a real SemiBold for names.
         case .trailhead: bold ? "Mali-SemiBold" : "Mali-Regular"
