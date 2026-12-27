@@ -148,12 +148,16 @@ def draw(v, mode, seed=11):
     bw = v.W / v.s
     # c15 (lead review c14: still a broad white bar across the cone): the belt sits lower and thinner on the
     # cone's foot (more forest skirt shows above it), low lobes, the near tier a slim shaded lip
-    for k, (yt, amp) in enumerate([(552.0, 9)]):
-        # c15: one tier; its body wipes from a white billowed crest down into the forest's blue (mist settling on
-        # the trees), so only the crest is white and the band no longer reads as a bar
+    # c17 (goals: the belt still read as one continuous white bar across the cone and the lake): two separate low
+    # mist banks lying behind the far-shore trees (only ~25 px of billowed crest above the treeline), of different
+    # length and height, long sloping ends, with gaps where the cone's forest shows (three banks / taller banks
+    # read as snowy loaves and were dropped)
+    banks = [(v.fx0 - 80, SUMMIT_X - 200, 571.0, 7), (SUMMIT_X - 230, SUMMIT_X + 380, 566.0, 8)]
+    for k, (bx0, bx1, yt, amp) in enumerate(banks):
+        # c15: its body wipes from a white billowed crest down into the forest's blue (mist settling on the trees)
         lt = p["cloud"]
-        wb.billow_belt(v, v.fx0 - 80, v.fx0 + bw + 80, yt, amp, 111 + k, lt, wb.mix(p["forest0"], p["forest1"], 0.6), p["cloudsh2"], SHORE_FOOT,
-                       end=40.0, wave=4.0, gamma=0.55)
+        wb.billow_belt(v, bx0, bx1, yt, amp, 111 + k, lt, wb.mix(p["forest0"], p["forest1"], 0.6), p["cloudsh2"], SHORE_FOOT,
+                       end=160.0, wave=3.0, gamma=0.55)
     # --- far shore: the low Kodachi / Funatsu shore with deciduous crowns -----------
     sh_pts = wb.ridge_pts(SHORE)
     v.bokashi(v.mask([sh_pts + [(1600, WY + 1), (0, WY + 1)]]), p["shorehi"], 570, p["shore"], 640)
