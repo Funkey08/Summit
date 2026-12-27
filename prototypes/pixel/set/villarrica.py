@@ -15,7 +15,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
                     cloud_sprite, blit, Mountain, tree, house, save_still, check_png, check_frame, mark)
-from pixlib.canvas import widen_hairlines, despeckle
+from pixlib.canvas import widen_hairlines, despeckle, vnoise2
 
 PEAK = 'villarrica'
 NF = 72
@@ -85,8 +85,22 @@ class Scene:
             paint_orb(P, self.sky, 58, 22, 4.0, crescent=True)
         self.stars = star_field(13, 120, 100)
         # the plume: low lumpy cells trailing east (left) from the crater, thinning; a fair cumulus far right
-        self.plume = [(sx - 9, YA - 8, cloud_sprite(P, r, 18, 7)), (sx - 26, YA - 12, cloud_sprite(P, r, 16, 6)),
-                      (sx - 41, YA - 15, cloud_sprite(P, r, 11, 5))]
+        # the plume: one connected lumpy streak drifting east (left) from the crater, rising and thinning,
+        # breaking into a last lump or two; lit top, shaded underside (no separate puffs)
+        self.plume_img = pl = layer()
+        cl = P.ramp('cloud')
+        fp = vnoise(65)
+        for x in range(sx - 70, sx + 3):
+            d = sx - x
+            cy = YA - 2 - d * 0.22 - (fp(d * 0.15) - 0.5) * 3
+            th = 3.0 + d * 0.07 + (fp(d * 0.45 + 7) - 0.5) * 5.0       # lumpy: thickness swings by puff
+            if d > 50 and fp((d // 5) * 1.3 + 3) < 0.45:
+                continue                                           # the far end breaks into lumps
+            th = max(3.0, th)
+            y0, y1 = int(round(cy - th * 0.55)), int(round(cy + th * 0.45))
+            for y in range(y0, y1 + 1):
+                pl[y, x] = cl[0] if y == y0 else (cl[2] if y == y1 else cl[1])
+        self.plume = []
         self.cloud = (262, 30, cloud_sprite(P, r, 34, 9))
         self.cone = self.paint_cone()
         self.mid = self.paint_ridges_and_shore()
@@ -99,6 +113,7 @@ class Scene:
         img = layer()
         mask = np.zeros((H, W), bool)
         f1, f2, f3 = vnoise(61), vnoise(62), vnoise(63)
+        fb_c = vnoise(64)
         snow, rock = P.ramp('snow'), P.ramp('rock')
         for x in range(W):
             for y in range(top[x], YH + 2):
@@ -111,9 +126,9 @@ class Scene:
                 sl = f1(u + 20.12) - f1(u + 19.88)
                 t = dy / float(YH - YA)
                 # summer snow: whole top ~45 %, then streaks between ribs down to ~70 %, bare below
-                line = 0.42 + (f3(x * 0.08) - 0.5) * 0.10
-                rib = g > 0.70 - 0.25 * min(1.0, t * 1.6) and dy > 3
-                streak = g < 0.40 and t < 0.72 + (f3(u * 2 + 5) - 0.5) * 0.12
+                line = 0.50 + (f3(x * 0.08) - 0.5) * 0.12
+                rib = g > 0.80 - 0.22 * min(1.0, t * 1.4) and dy > 3
+                streak = g < 0.55 and t < 0.80 + (f3(u * 2 + 5) - 0.5) * 0.14
                 side = 1 if dxx > 4 else 0
                 if (t < line and not rib) or (t >= line and streak and not rib):
                     k = side + (1 if sl > 0.06 else 0)
@@ -122,8 +137,8 @@ class Scene:
                     k = 1 + side
                     if sl < -0.06:
                         k -= 1
-                    if t > 0.75:
-                        k = min(3, k + 1)
+                    if t > 0.75 and fb_c(x * 0.07 + y * 0.3) > 0.5:
+                        k = min(3, k + 1)                          # tephra-dusted lower cone, patchy
                     img[y, x] = rock[k]
         for x in range(sx - 3, sx + 4):                           # crater rim: a dark notch line under snow
             img[top[x], x] = rock[1]
@@ -151,14 +166,14 @@ class Scene:
                 if fb(x * 0.09 + y * 0.21) > 0.72 and y > ty + 3:
                     k = min(3, k + 1)                              # darker stands in the hollows
                 img[y, x] = rd[k]
-        # nearer foothill forest band with a crown line
+        # nearer foothill forest band with a crown line (overlaps the cone's foot: no ruled base)
         for x in range(W):
-            ty = 108 + int(round((fa(x * 0.04 + 30) - 0.5) * 6))
+            ty = 101 + int(round((fa(x * 0.04 + 30) - 0.5) * 6 + 3 * math.sin(x * 0.021 + 1)))
             for y in range(ty, SH):
                 img[y, x] = fo[2] if y < ty + 2 else fo[3]
         x = 0
         while x < W:                                               # crowns on the band's top edge (lumpy)
-            ty = 108 + int(round((fa(x * 0.04 + 30) - 0.5) * 6))
+            ty = 101 + int(round((fa(x * 0.04 + 30) - 0.5) * 6 + 3 * math.sin(x * 0.021 + 1)))
             w = 4 + int(r.integers(0, 5))
             h = 2 + int(r.integers(0, 3))
             for dx in range(w):
@@ -175,8 +190,8 @@ class Scene:
             xs += 7 + int(r.integers(0, 6))
         for px in (34, 38, 96, 101, 168, 173, 177, 244, 290, 295):
             items.append(('poplar', px, 17 + int(r.integers(0, 5))))
-        houses = [(48, 7, 6), (60, 6, 5), (118, 8, 6), (132, 6, 5), (190, 7, 6), (214, 9, 7), (258, 7, 5),
-                  (306, 6, 5)]
+        houses = [(46, 11, 6), (62, 9, 5), (116, 12, 6), (134, 9, 5), (190, 10, 6), (212, 13, 7), (258, 11, 6),
+                  (304, 10, 5)]
         items.sort(key=lambda it: it[1] * 0.37 % 5)
         for (kind, x0, h) in items:
             if kind == 'coigue':
@@ -188,8 +203,14 @@ class Scene:
                     for dx in range(-hw, hw + 1):
                         put(img, x0 + dx, SH - 1 - k, pp[0] if dx < 0 else (pp[1] if dx == 0 else pp[2]))
         for (hx, hw, hh) in houses:
-            house(img, hx, SH - 1, hw, hh - 2, P, roof='gable', walls=('wall', 0, 1), roof_ramp='roof',
+            house(img, hx, SH - 3, hw, hh - 1, P, roof='gable', walls=('wall', 0, 1), roof_ramp='roof',
                   night=night, lights=lights, r=r, win_p=0.7)
+        sd = P.ramp('sand')                                        # the peninsula's shore: a dark stony lip
+        for x in range(W):
+            if fa(x * 0.13 + 50) < 0.35:
+                continue                                           # the lip is broken (no ruled waterline)
+            for y in range(SH - 1 - (1 if fa(x * 0.2 + 50) > 0.6 else 0), SH):
+                img[y, x] = sd[2] if y == SH - 1 else sd[1]
         self.lights = lights
         return img
 
@@ -198,6 +219,7 @@ class Scene:
         P, night = self.P, self.night
         img = layer()
         fa, fb = vnoise(81), vnoise(82)
+        g2 = vnoise2(84)
         r = rng(83)
         sand, grass = P.ramp('sand'), P.ramp('grass')
         self.near_top = np.zeros(W, int)
@@ -211,8 +233,8 @@ class Scene:
                 d = y - ny
                 if d < 2:
                     img[y, x] = sand[0] if (x // 9) % 3 else sand[1]
-                elif fb(x * 0.05 + y * 0.12) > 0.42 + 0.1 * (d < 6):
-                    img[y, x] = grass[1 if fb(x * 0.13 + y * 0.3) > 0.55 else 2]
+                elif g2(x * 0.06, y * 0.16) > 0.40 + 0.1 * (d < 6):
+                    img[y, x] = grass[1 if g2(x * 0.11 + 20, y * 0.3 + 9) > 0.5 else 2]
                 else:
                     img[y, x] = sand[1] if d < 6 else grass[3]
         # reed clumps along the shore, of varied size
@@ -262,22 +284,20 @@ class Scene:
         mark('clouds-back', img)
         m = self.cone >= 0
         img[m] = self.cone[m]
-        for (px, py, spr) in self.plume:
-            blit(img, spr, px, py)
+        pm = self.plume_img >= 0
+        img[pm] = self.plume_img[pm]
         if night:                                                  # the lava lake lights the crater and plume
             gl = P.ramp('glow')
             for x in range(self.sx - 3, self.sx + 4):
                 img[self.top[x], x] = gl[0] if abs(x - self.sx) < 2 else gl[1]
                 img[self.top[x] - 1, x] = gl[1] if abs(x - self.sx) < 3 else img[self.top[x] - 1, x]
-            for (px, py, spr) in self.plume[:2]:
-                hh, ww = spr.shape
-                for x in range(ww):
-                    col = np.nonzero(spr[:, x] >= 0)[0]
-                    if len(col):
-                        yb = py + col.max()
-                        img[yb, px + x] = gl[2]
-                        if px + x > self.sx - 16:
-                            img[yb - 1, px + x] = gl[2]
+            for x in range(self.sx - 22, self.sx + 3):             # plume underside lit near the crater
+                col = np.nonzero(pm[:, x])[0]
+                if len(col):
+                    yb = col.max()
+                    img[yb, x] = gl[2]
+                    if x > self.sx - 12:
+                        img[yb - 1, x] = gl[2] if x < self.sx - 4 else gl[1]
         mark('hero', img)
         mm = self.mid >= 0
         img[mm] = self.mid[mm]
@@ -298,9 +318,9 @@ class Scene:
             lut[i] = wt[min(4, P.ramp('sky').index(i) // 2 + 1)] if not night else wt[1]
         img[ys, xs] = lut[refl]
         rip = vnoise(91)
-        for y in range(SH + 3, H, 5):                              # a few ripple rows breaking the mirror
+        for y in range(SH + 4, H, 7):                              # a few ripple rows breaking the mirror
             for x in range(W):
-                if self.water[y, x] and rip(x * 0.09 + y * 1.7) > 0.64:
+                if self.water[y, x] and rip(x * 0.07 + y * 1.7) > 0.80:
                     img[y, x] = wt[2]
                     if x + 1 < W and self.water[y, x + 1]:
                         img[y, x + 1] = wt[2]
