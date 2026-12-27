@@ -339,9 +339,11 @@ def paint_bog(P, img, night, lights):
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
     for y in range(y_top + 1, H):
         cx = river_x(y)
-        w = 1.6 + (y - y_top) / (H - y_top) * 6
+        w = 1.4 + ((y - y_top) / (H - y_top)) ** 1.3 * 9    # c7: stronger perspective widening
         for x in range(int(cx - w / 2), int(cx + w / 2) + 1):
             put(img, x, y, wa[0] if x < cx else wa[1])
+        if w > 3.5:
+            put(img, int(cx + w / 2) + 1, y, P('bog', 3))   # c7: a dark peat bank on the shaded side
     # cycle 6: a few dark bog pools in the open sedge flats (Bigo bog), foreshortened, the far rim catching
     # the grey sky; drawn before the mops so nearer tussocks overlap them
     for px_, py_, pw_ in ():                               # (cycle 6 tried bog pools: read as grey stones)
