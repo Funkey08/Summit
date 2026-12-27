@@ -511,7 +511,7 @@ class Scene:
                 img[y, px] = so[1]
                 img[y, px + 1] = so[1]
         for x in range(0, 82):
-            top, bot = ct(x), 180 + int(round((fz(x * 0.17 + 80) - 0.5) * 4))
+            top, bot = ct(x), 180 + int(round((fz(x * 0.17 + 80) - 0.5) * 4 + (fz((x // 3) * 0.9 + 20) - 0.5) * 5))
             for y in range(top, bot):
                 v = g2(x * 0.22 + 7, y * 0.3 + 2)
                 img[y, x] = vn[0] if (y - top < 3 and v > 0.35) or v > 0.72 else (vn[1] if y < bot - 2 else vn[2])
@@ -519,9 +519,9 @@ class Scene:
             ly = ct(bxx) - 1
             for (dx, dy) in ((0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (3, 1), (0, -1), (1, -1)):
                 put(img, bxx + dx, ly + dy, vn[0] if dx < 2 else vn[1])
-        for i, gx2 in enumerate((4, 12, 19, 27, 34, 45, 53, 60, 67, 76)):   # grape bunches hanging under it
-            gy = 178 + int(round((fz(gx2 * 0.17 + 80) - 0.5) * 4)) + (i % 2)
-            for k, w in enumerate((4, 3, 3, 2)):
+        for i, (gx2, sz) in enumerate(((3, 4), (15, 3), (19, 5), (33, 4), (47, 3), (52, 5), (66, 4), (77, 3))):
+            gy = 177 + int(round((fz(gx2 * 0.17 + 80) - 0.5) * 4)) + (i % 3)     # irregular bunches under it
+            for k, w in enumerate((4, 4, 3, 3, 2)[:sz]):
                 for dx in range(w):
                     put(img, gx2 + dx + (4 - w) // 2, gy + k, gr[0] if dx < w / 2 else gr[1])
         # two pickers with baskets under the vines (near scale ~14 px)
