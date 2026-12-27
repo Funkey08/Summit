@@ -160,6 +160,42 @@ def sky(c, night):
 CLOUDS = [cloud_sprite(PA, np.random.default_rng(s), w, h) for (s, w, h) in ((51, 40, 13), (52, 26, 9))]
 
 
+def _rag_base(s, seed):
+    """Cycle 7 (auditor c6: loaf clouds with a dead-flat dashed shadow row): the dashed bottom row becomes a few
+    hanging lobes 3-6 px wide of the shade tone (cl2/cl3 two rows), with gaps of 2-4 px, so the base is uneven."""
+    s = s.copy()
+    r = np.random.default_rng(seed)
+    hh, ww = s.shape
+    last = hh - 1
+    s[last][s[last] >= 0] = -1                           # drop the dashed row
+    L = last - 1
+    cols = np.where(s[L] >= 0)[0]
+    if len(cols) == 0:
+        return s
+    # the base profile steps by a row in runs of 3-6 px: some runs tuck up, some hang a lobe one row lower
+    x = int(cols.min())
+    mode = int(r.integers(0, 3))
+    while x <= cols.max():
+        lw = int(r.integers(3, 7))
+        for xx in range(x, min(x + lw, int(cols.max()) + 1)):
+            if s[L, xx] < 0:
+                continue
+            if mode == 0 and s[L - 1, xx] >= 0 and xx not in (cols.min(), cols.max()):
+                s[L, xx] = -1                            # tucked up
+            elif mode == 2 and cols.min() + 2 < xx < cols.max() - 2:
+                s[L + 1, xx] = s[L, xx]                  # a lobe hangs one row lower
+        mode = (mode + 1 + int(r.integers(0, 2))) % 3
+        x += lw
+    for yy in (L, L + 1):                                # no 1-px stubs left on the base
+        for xx in range(ww):
+            if s[yy, xx] >= 0 and (xx == 0 or s[yy, xx - 1] < 0) and (xx == ww - 1 or s[yy, xx + 1] < 0):
+                s[yy, xx] = -1
+    return s
+
+
+CLOUDS = [_rag_base(s, 300 + k) for k, s in enumerate(CLOUDS)]
+
+
 def massif(c):
     top = line_of(MASSIF, 3, 0.8, 2)
     for (nx, nh, hw) in NEEDLES:                         # needles: sharp spires, each its own lean and width
