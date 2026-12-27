@@ -19,8 +19,8 @@ import pixlib  # noqa: E402  (the set's shared library: palette merging, sky ban
 
 PEAK = 'kilimanjaro'
 W, H, SCALE = 320, 205, 4
-FPS, LOOP_S = 12, 8
-NF = FPS * LOOP_S          # 96 frames
+FPS, LOOP_S = 10, 8    # GIF delays are in 1/100 s: 10 fps = exactly 10 cs (12 fps would round to 8 cs = 12.5 fps)
+NF = FPS * LOOP_S          # 80 frames
 
 BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
 BY = np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W]
