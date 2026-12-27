@@ -233,7 +233,7 @@ def build(p, night):
         blocks.append([(bx - w0 / 2, by), (bx - w0 * 0.4, by - h0 * 0.8), (bx - w0 * 0.05, by - h0), (bx + w0 * 0.45, by - h0 * 0.6), (bx + w0 / 2, by)])
     sc.add(blocks, p["rock2"], sh=3)
     cairn = []
-    yb = 700
+    yb = 718
     for i, w0 in enumerate((70, 58, 46, 34, 22)):
         hh = 18 - i * 1.5
         cairn.append([(160 - w0 / 2, yb), (160 - w0 / 2 + 4, yb - hh), (160 + w0 / 2 - 3, yb - hh - 2), (160 + w0 / 2, yb)])
