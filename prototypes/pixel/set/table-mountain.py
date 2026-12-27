@@ -128,7 +128,7 @@ LH_X, LH_Y = int(px(0.764)), int(round(py(0.531)))    # Lion's Head tip
 
 
 def lh_flank(x):  # Lion's Head's left flank continues below the Kloof Nek saddle line
-    return LH_Y + (LH_X - x) * 0.58
+    return LH_Y + (LH_X - x) * 0.68
 
 
 # ---------------------------------------------------------------- scene
@@ -182,7 +182,7 @@ class Scene:
         self.cliff_bot = cliff_bot
         for x in range(W):
             for y in range(S[x], HZ):
-                in_lh = x >= LH_X - 32 and y >= lh_flank(x) and x <= W
+                in_lh = x >= LH_X - 48 and y >= lh_flank(x) and x <= W
                 in_back = (PL1 + 6 < x < LH_X) and not in_lh and y < S[x] + 5 + 3 * gul(x * 0.2)
                 lit_side = True
                 wob = 6 * (gul(y * 0.11 + x * 0.05 + 70) - 0.5)
@@ -213,9 +213,22 @@ class Scene:
                     if in_lh and k == 0:
                         k = 1
                     if not lit_side:
-                        k = min(3, k + 2)
+                        k = min(3, k + (2 if depth < 0.45 else 1))
                     img[y, x] = sl[k]
         # talus gullies under the cliffs: short dark runs, irregular
+        rv = rng(19)
+        for px0, side in ((DEV_X - 6, -1), (DEV_X - 14, -1), (DEV_X - 24, -1), (DEV_X + 4, 1), (DEV_X + 12, 1),
+                          (LH_X - 6, -1), (LH_X - 14, -1), (LH_X + 5, 1), (LH_X + 14, 1)):
+            x, y = float(px0 + int(rv.random() * 4)), S[px0] + 2 + int(rv.random() * 3)
+            ln = 7 + int(rv.random() * 10)
+            for k in range(ln):                       # a ravine down the fall line, one step darker, wandering
+                xi, yi = int(round(x)), y + k
+                if not (0 <= xi < W) or yi >= HZ - 5:
+                    break
+                cur = img[yi, xi]
+                if cur in sl[:3]:
+                    img[yi, xi] = sl[sl.index(cur) + 1]
+                x += side * (0.35 + 0.4 * rv.random())
         for i in range(14):
             x = int(px(0.20) + r.random() * (px(0.84) - px(0.20)))
             y0 = cliff_bot[x] + int(r.random() * 3)
@@ -227,7 +240,7 @@ class Scene:
                 if r.random() < 0.3:
                     xx += 1 if r.random() < 0.5 else -1
         # Lion's Head outline against the farther Apostles/Kloof Nek (value step, one ink row)
-        for x in range(LH_X - 32, LH_X):
+        for x in range(LH_X - 48, LH_X):
             y = int(math.ceil(lh_flank(x)))
             if S[x] < y < HZ:
                 img[y, x] = sl[3] if self.night else sl[2]
@@ -407,7 +420,7 @@ class Scene:
             on = ((t + ph) % 1.0) < 0.6
             whitecap = r.random() < (0.04 + (y - HZ) * 0.006) and not night
             if whitecap:
-                ln = 1 + int(r.random() * 2)
+                ln = 2 + int(r.random() * 2)
             if not on:
                 continue
             for xx in range(x, min(W, x + ln)):
@@ -426,12 +439,13 @@ class Scene:
                 for y in range(HZ, HZ + ln):
                     if ((y * 7 + x * 3 + int(t * 24)) % 6) < 2:
                         img[y, x] = self.back[HZ - 1, x]
-            for y in range(HZ + 1, 160):
-                w = 1 + (y - HZ) // 9
-                for k in range(-w, w + 1):
-                    x = 282 + k + int(2 * math.sin(y * 0.9))
-                    if ((x * 5 + y * 3 + int(t * 28)) % 7) < 2 and 0 <= x < W:
-                        img[y, x] = P('moon')
+            for y in range(HZ + 1, 160):                 # moon path: short horizontal glints, colour-cycled
+                if ((y * 5 + int(t * 28)) % 7) >= 3:
+                    continue
+                w = 1 + (y - HZ) // 8
+                x0 = 282 + int(round(2.5 * math.sin(y * 1.7))) - w // 2
+                for x in range(x0, min(W, x0 + w)):
+                    img[y, x] = P('moon') if (y % 3) else P('foam', 1)
         # breakers: three rolling lines, spacing 6 px, each moves one spacing per loop (seamless)
         bn = vnoise(57)
         for k in range(4):
@@ -446,7 +460,7 @@ class Scene:
                 seg = bn(x * 0.022 + off * 0.53)
                 if seg < thr or yb <= HZ:
                     continue
-                stag = (seg * 37.0) % 1.0                     # per-column stagger: the line thickens gradually
+                stag = bn(x * 0.045 + 300)                    # smooth stagger: the line thickens gradually
                 th = 1 if (off > 10.5 + 3 * stag or seg < 0.45) else 2
                 if off < 11.5 + 3 * stag:
                     img[yb - 1, x] = sea[2]
@@ -543,7 +557,7 @@ class Scene:
             y = int(178 + 0.03 * x + r.random() * 4)
             ln = 2 + int(r.random() * 3)
             for k in range(ln):                                # a twisted kelp frond: steps up or down by one
-                yy = y - (1 if (k == 1 and i % 2) or (k == 2 and i % 3 == 0) else 0)
+                yy = y - (1 if (k >= 2 and i % 3 == 0) else 0)     # flat fronds; some curl up at one end
                 img[yy, x + k] = P('restio', 3) if (k + i) % 3 else rk[1]
             if i % 4 == 1:
                 img[y + 1, x + ln] = P('sand', 3)
