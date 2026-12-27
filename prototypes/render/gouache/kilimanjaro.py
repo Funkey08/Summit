@@ -188,6 +188,16 @@ def render(mode, out, OW, OH):
     for i, x in enumerate(xs):
         cloud(x + cr.uniform(-15, 15), cb + cr.uniform(-4, 12), cr.uniform(0.75, 1.5), seed=i)
     spoly(cv, [(-30, cb + 4)] + [(x, cb + 6 + 5 * math.sin(x / 70) + 4 * math.sin(x / 23)) for x in range(0, 1320, 30)] + [(1320, cb + 4), (1320, hz - 20), (-30, hz - 20)], P['cloud_sh2'])
+    # a lower billowed tier in front (lobes of three sizes, lit tops), so the belt base is not one flat band
+    lr2 = R(61)
+    x = -40
+    while x < W + 40:
+        r = lr2.choice([14, 18, 24])
+        y = cb + 30 + lr2.uniform(-3, 5)
+        circle(cv, x, y + 3, r, P['cloud_sh2'])
+        circle(cv, x - r * 0.15, y, r * 0.86, P['cloud_sh'])
+        x += r * lr2.uniform(1.1, 1.5)
+    rect(cv, -30, cb + 34, W + 60, hz - 20 - (cb + 34), P['cloud_sh'])
     cloud(980, 200, 0.7, seed=91)
     cloud(330, 150, 0.45, seed=92)
 
