@@ -246,15 +246,16 @@ class Scene:
                     self.water[y, x] = True
                     continue
                 d = y - ny
-                if d < 2:
-                    img[y, x] = sand[0] if (x // 9) % 3 else sand[1]
+                beach = 3 + int(fa(x * 0.07 + 5) * 5)                  # dark volcanic sand beach, varied width
+                if d < beach:
+                    img[y, x] = sand[1] if d == 0 else (sand[0] if g2(x * 0.3, y * 0.5 + 3) > 0.35 else sand[2])
                 elif g2(x * 0.06, y * 0.16) > 0.40 + 0.1 * (d < 6):
                     img[y, x] = grass[1 if g2(x * 0.11 + 20, y * 0.3 + 9) > 0.5 else 2]
                 else:
                     img[y, x] = sand[1] if d < 6 else grass[3]
         # reed clumps along the shore, of varied size
         for cx in (12, 44, 51, 140, 228, 233, 300):
-            hh = 5 + int(r.integers(0, 6))
+            hh = 7 + int(r.integers(0, 8))
             for b in range(-3, 4, 2):
                 for k in range(hh - abs(b)):
                     put(img, cx + b + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[0] if b < 0 else grass[2])
