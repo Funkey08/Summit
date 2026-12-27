@@ -216,10 +216,11 @@ def build(mode, W, H):
     # ---- near range (layer 3): the West Shoulder and Nuptse's great fluted wall
     # c13: Nuptse pressed down about the valley floor (a poster liberty) so Everest's dark pyramid is the one
     # highest summit; blended in from x 950 to 1150 so the col keeps its shape
-    def nup(x, y, base_=base + 40, k=0.84):
+    def nup(x, y, base_=base + 40, k=0.84, kl=0.92):
+        # eve c2 (Nuptse/West Shoulder larger than the pyramid at thumbnail size): the left part is pressed too (kl)
         t = min(1.0, max(0.0, (x - 950) / 200.0))
         t = t * t * (3 - 2 * t)
-        return base_ - (base_ - y) * (1 - (1 - k) * t)
+        return base_ - (base_ - y) * (kl + (k - kl) * t)
     near = [(x, nup(x, y)) for x, y in ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=3.0)]
     nd = path(near + [(1600, base + 40), (0, base + 40)])
     nc = s.clip(nd)
