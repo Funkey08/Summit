@@ -86,6 +86,9 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   base) and replaces puff lenses on Everest, Table Mountain and Ama Dablam; Everest's strata are thick broken
   bands to the skyline; Aoraki stands clearly above Tasman; Table Mountain's skyline is traced from ref-1 so
   Devil's Peak and Lion's Head frame the table; Ama Dablam's near spur is lower with a lit crest.
+- c8 fixes: Everest's summit pyramid carries one Yellow Band from skyline to skyline (the short dark strata are
+  gone); Kinabalu's towers rise up out of the plateau and forested spurs climb into the granite (no rock
+  tongues hanging down); Ama Dablam's ice-shelf lens is left out; Table Mountain is framed tighter and taller.
 - The c7-edited scripts (everest, aoraki, table_mountain, ama_dablam, kinabalu) honour `WB_OUT=<folder>` to
   render drafts somewhere other than the night folder (the folder needs a `wallpaper/` subfolder).
 - Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
