@@ -271,10 +271,10 @@ def build(mode, W, H):
     # eve c2 (lead: the wide road wedge at the foot led the eye out of the frame): a narrower red track that enters
     # at the left edge behind the acacia trunk, swings past the front of the boma and winds up to the town under
     # the mountain, tapering with distance (the frame foot stays calm plain for the plan line)
-    s.p("M-10,912 C150,930 380,938 600,912 C760,893 820,850 880,806 C905,790 940,782 990,776 L1000,779 "
-        "C950,788 920,798 898,812 C840,862 780,912 610,940 C390,968 150,962 -10,958 Z", c["road"])
-    s.p("M-10,940 C150,950 390,958 610,930 C770,905 830,860 890,810 L898,812 "
-        "C840,862 780,912 610,940 C390,968 150,962 -10,958 Z", c["road2"])
+    s.p("M205,926 C380,938 480,930 600,912 C760,893 820,850 880,806 C905,790 940,782 990,776 L1000,779 "
+        "C950,788 920,798 898,812 C840,862 780,912 610,940 C450,962 330,964 205,962 Z", c["road"])
+    s.p("M205,950 C390,958 500,950 610,930 C770,905 830,860 890,810 L898,812 "
+        "C840,862 780,912 610,940 C450,962 330,964 205,962 Z", c["road2"])
     # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
     mx, my = 1190, 870
     s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
