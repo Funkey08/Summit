@@ -147,6 +147,16 @@ class Scene:
                 k = 0 if sec % 2 == 0 else 1
                 b1 = 14 + 12 * sl(x * 0.045)                # the shade line wanders: no contour bands
                 if d > b1:
+                    # lower walls: lit spur ridges running down the face with blue-grey basins between (ref-1),
+                    # widths 6-14 px, edges drifting with depth so they are not ruled columns
+                    rib = sl(x * 0.085 + y * 0.035 + 17)
+                    k = 1 if rib > 0.5 else 2
+                    if d > b1 + 14 + 8 * sl(x * 0.07 + 40):
+                        k += 1
+                    k = min(3, k)
+                    img[y, x] = snow[k]
+                    continue
+                if d > 10**9:
                     k += 1                              # the lower walls and basins sit in blue-grey shade
                 if d > b1 + 14 + 8 * sl(x * 0.07 + 40):
                     k = min(3, k + 1)
