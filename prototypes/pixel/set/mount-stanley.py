@@ -171,6 +171,7 @@ def paint_wall(P, img, top, side, seed):
     crowned edges; the wall's lower part in broad value zones."""
     wl, rk, ice = P.ramp('wall'), P.ramp('rock'), P.ramp('ice')
     n1 = vnoise(seed)
+    nwall = vnoise2(seed + 7)
     rb = rng(seed + 3)
     for x in range(W):
         t = top[x]
@@ -185,7 +186,12 @@ def paint_wall(P, img, top, side, seed):
                 if d <= 1 and y < 72 and n1(x / 9.0 + 30) > 0.6:   # snow dust in long runs (no dashes)
                     img[y, x] = ice[2]                      # snow dusting on the high crest only
             else:
-                img[y, x] = wl[1 if side == 'right' else 2] if d < 40 + n1(x / 9 + 9) * 10 else wl[3]
+                k = (1 if side == 'right' else 2) if d < 40 + n1(x / 9 + 9) * 10 else 3
+                if k < 3 and nwall(x / 5.0, y / 3.5) > 0.66:
+                    k += 1                                  # moss/heather hollows: 2-D patches, one step darker
+                elif k > 0 and nwall(x / 5.0 + 30, y / 3.5) > 0.72:
+                    k -= 1                                  # lit heather knolls
+                img[y, x] = wl[k]
     # heather crowns along the upper edge of the forest and in a lower belt (rounded clumps, lit tops)
     for off in (0, 22, 40, 58):
         x = -2.0
