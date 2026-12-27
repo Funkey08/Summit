@@ -82,6 +82,18 @@ enum SnapshotRunner {
         var shots: [(String, (AppModel) -> Void)] = [
             ("01-expedition", { m in m.tab = .expedition }),
             ("02-expedition-90min", { m in m.selectDuration(90) }),
+            // The poster with its plan ticket open (every setting shown), at night and on a day look.
+            ("01c-expedition-ticket-open", { m in m.snapshotTicketOpen = true }),
+            ("01d-expedition-ticket-open-day", { m in
+                m.snapshotTicketOpen = true
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+            }),
+            ("01e-expedition-day", { m in
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+            }),
+            ("01f-expedition-long-name", { m in m.selectPeak("villarrica") }),
             ("03-atlas", { m in m.tab = .atlas }),
             ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
@@ -177,6 +189,15 @@ enum SnapshotRunner {
             AtlasDebug.frames = [:]
             await render(RootView().environment(model), name: name, dir: dir)
             if name.hasPrefix("19-") || name.hasPrefix("20-") { atlasFrames[name] = AtlasDebug.frames }
+        }
+        // The Expedition in a smaller window (title scale, ticket fit), closed and open.
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"].map({ $0.contains("01s") }) ?? true {
+            for open in [false, true] {
+                let model = freshModel()
+                model.snapshotTicketOpen = open
+                await render(RootView().environment(model), name: open ? "01s-expedition-small-open" : "01s-expedition-small",
+                             dir: dir, canvas: CGSize(width: 1024, height: 680))
+            }
         }
         if let a = atlasFrames.first(where: { $0.key.hasPrefix("19-") })?.value,
            let b = atlasFrames.first(where: { $0.key.hasPrefix("20-") })?.value {
@@ -346,8 +367,9 @@ enum SnapshotRunner {
               + "scene hour \(String(format: "%.2f", evening?.hour ?? -1)) season \(evening?.season.rawValue ?? "-")")
     }
 
-    private static func render<V: View>(_ view: V, name: String, dir: URL,
+    private static func render<V: View>(_ view: V, name: String, dir: URL, canvas: CGSize? = nil,
                                         then: ((NSView, NSWindow) async -> Void)? = nil) async {
+        let size = canvas ?? Self.size
         let root = view
             .frame(width: size.width, height: size.height)
             .environment(\.colorScheme, .light)

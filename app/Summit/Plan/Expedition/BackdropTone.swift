@@ -1,0 +1,203 @@
+import CoreGraphics
+import SummitCore
+import SummitPosterTheme
+import SummitScene
+import SwiftUI
+
+/// What the scene shows behind the poster title: how bright it is under a box (so the
+/// title prints in whichever ink reads best, dark ink or paper cream) and where the moon
+/// sits (so the title never prints over it). Renders the same scene the window shows
+/// (same peak, look, aspect and summit placement) at a quarter size without the trail,
+/// once per peak, look and window size (cached).
+@MainActor
+enum BackdropTone {
+    private struct Sample {
+        var pixels: [UInt8]
+        var w: Int, h: Int
+        /// The moon's disc in window points, when the scene draws it.
+        var moon: CGRect?
+        /// The top edge of the land (every ridge line) per bitmap column, in window points
+        /// (infinity where no ridge rises), so the title can stay in open sky.
+        var skyline: [CGFloat]
+        /// The summit in window points.
+        var summit: CGPoint
+        /// The sun's disc (with a little halo room) in window points, when the scene has one.
+        var sun: CGRect?
+        /// Every cloud's drawn box (its silhouette paths) in window points, where the scene
+        /// draws it when the screen appears (animation time 0; clouds drift slowly after).
+        var clouds: [CGRect] = []
+    }
+
+    private static var samples: [String: Sample] = [:]
+    private static let scale: CGFloat = 0.25
+
+    private static func sample(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
+                               size: CGSize, focusX: CGFloat) -> Sample? {
+        guard let assets = SceneLibraries.bundledAssets, size.width > 1, size.height > 1 else { return nil }
+        let shift = look.hourShift(for: mountain)
+        let season = look.season(for: mountain)
+        let key = "\(mountain.id)|\(mountain.hashValue)|\(Int((shift * 100).rounded()))|\(season.map { "\($0)" } ?? "-")|"
+            + "\(Int(size.width))x\(Int(size.height))|\(focusX)"
+        if let s = samples[key] { return s }
+
+        var m = mountain
+        if m.landscape == nil, !m.custom, let library, let full = try? library.mountainWithLandscape(id: m.id) {
+            m.landscape = full.landscape
+        }
+        let small = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        let scene = SceneBuilder(assets: assets).build(mountain: m, progress: 0, hour: m.trail.hour(at: 0) + shift,
+                                                       season: season, size: small, focusX: focusX)
+        let renderer = PosterRenderer(scene: scene, assets: assets, showsTrail: false)
+        guard let image = renderer.image(pixelSize: small) else { return nil }
+        let w = Int(small.width), h = Int(small.height)
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+
+        // The moon as the renderer places it (it draws it at night or when the sun is down).
+        var moonRect: CGRect?
+        if let moon = scene.moon, scene.sky.night > 0.05 || scene.sun == nil {
+            let t = renderer.frameTransform(for: CGRect(origin: .zero, size: small))
+            let c = moon.center.applying(t)
+            let r = CGFloat(moon.radius) * abs(t.a)
+            moonRect = CGRect(x: (c.x - r) / scale, y: (c.y - r) / scale, width: 2 * r / scale, height: 2 * r / scale)
+        }
+        // The land's top edge: every ridge line, through the same frame transform.
+        let ft = renderer.frameTransform(for: CGRect(origin: .zero, size: small))
+        var sunRect: CGRect?
+        if let sun = scene.sun {
+            let c = sun.center.applying(ft)
+            let r = CGFloat(sun.radius) * abs(ft.a) * (sun.low ? 1.8 : 1.3)
+            sunRect = CGRect(x: (c.x - r) / scale, y: (c.y - r) / scale, width: 2 * r / scale, height: 2 * r / scale)
+        }
+        var sky = [CGFloat](repeating: .infinity, count: w)
+        for ridge in scene.ridges {
+            let p = ridge.points.map { $0.applying(ft) }
+            guard p.count > 1 else { continue }
+            for i in 0..<(p.count - 1) {
+                let a = p[i], b = p[i + 1]
+                let lo = max(0, Int(min(a.x, b.x).rounded(.down)))
+                let hi = min(w - 1, Int(max(a.x, b.x).rounded(.up)))
+                guard lo <= hi else { continue }
+                for j in lo...hi {
+                    // The column's highest point on this segment (both column edges).
+                    var y = CGFloat.infinity
+                    for x in [CGFloat(j), CGFloat(j + 1)] {
+                        let cx = min(max(x, min(a.x, b.x)), max(a.x, b.x))
+                        let t = b.x == a.x ? 0 : (cx - a.x) / (b.x - a.x)
+                        y = min(y, a.y + (b.y - a.y) * t)
+                    }
+                    if b.x == a.x { y = min(a.y, b.y) }
+                    sky[j] = min(sky[j], y / scale)
+                }
+            }
+        }
+        // Clouds as the renderer places them at time 0: the asset's silhouette (base and line
+        // paths; lit/shade layers carry large clip shapes) through the cloud's own transform.
+        var cloudRects: [CGRect] = []
+        for c in scene.backClouds + scene.frontClouds {
+            guard let a = assets[c.asset] else { continue }
+            var bounds = CGRect.null
+            for l in a.layers where l.tone == .base || l.tone == .line {
+                bounds = bounds.union(l.path.cgPath.boundingBoxOfPath.insetBy(dx: -l.strokeWidth / 2, dy: -l.strokeWidth / 2))
+            }
+            if bounds.isNull { bounds = a.viewBox }
+            let ct = CGAffineTransform(translationX: c.x(at: 0), y: c.anchor.y)
+                .scaledBy(x: c.flip ? -c.scale : c.scale, y: c.scale)
+            let r = bounds.applying(ct).applying(ft)
+            let v = CGRect(x: r.minX / scale, y: r.minY / scale, width: r.width / scale, height: r.height / scale)
+            if v.intersects(CGRect(origin: .zero, size: size)) { cloudRects.append(v) }
+        }
+        let top = scene.trail.summit.applying(ft)
+        let s = Sample(pixels: px, w: w, h: h, moon: moonRect, skyline: sky,
+                       summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: sunRect, clouds: cloudRects)
+        samples[key] = s
+        return s
+    }
+
+    /// The highest land (smallest y, window points) between window x `x0` and `x1`, or
+    /// infinity when no ridge rises there; nil when the scenery could not be drawn.
+    static func landTop(mountain: Mountain, library: MountainLibrary?, look: SceneLook, size: CGSize,
+                        focusX: CGFloat, from x0: CGFloat, to x1: CGFloat) -> CGFloat? {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX) else { return nil }
+        let a = max(0, Int((x0 * scale).rounded(.down))), b = min(s.w - 1, Int((x1 * scale).rounded(.up)))
+        guard a <= b else { return .infinity }
+        return s.skyline[a...b].min() ?? .infinity
+    }
+
+    /// The sun's disc in window points, when the scene shows one.
+    static func sun(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
+                    size: CGSize, focusX: CGFloat) -> CGRect? {
+        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX)?.sun
+    }
+
+    /// Every cloud's drawn box in window points (empty when the scene has none).
+    static func clouds(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
+                       size: CGSize, focusX: CGFloat) -> [CGRect] {
+        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX)?.clouds ?? []
+    }
+
+    /// The summit in window points.
+    static func summit(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
+                       size: CGSize, focusX: CGFloat) -> CGPoint? {
+        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX)?.summit
+    }
+
+    /// The lowest contrast of `inkLuminance` against the scene in any 4 pt column strip of
+    /// `rect` (each strip's mean over the rect's height): one pale cliff under a single
+    /// letter shows here even when the whole box's mean reads fine.
+    static func worstStripContrast(mountain: Mountain, library: MountainLibrary?, look: SceneLook, size: CGSize,
+                                   focusX: CGFloat, rect: CGRect, inkLuminance: Double) -> Double? {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX) else { return nil }
+        let x0 = max(0, Int(rect.minX * scale)), x1 = min(s.w, Int(rect.maxX * scale))
+        let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h, Int(rect.maxY * scale))
+        guard x1 > x0, y1 > y0 else { return nil }
+        var worst = Double.infinity
+        for x in x0..<x1 {
+            var sum = 0.0
+            for y in y0..<y1 {
+                let i = (y * s.w + x) * 4
+                sum += relativeLuminance(Double(s.pixels[i]) / 255, Double(s.pixels[i + 1]) / 255,
+                                         Double(s.pixels[i + 2]) / 255)
+            }
+            worst = min(worst, contrast(inkLuminance, sum / Double(y1 - y0)))
+        }
+        return worst
+    }
+
+    /// Mean relative luminance (0...1) of the scene under `rect` (window points), or nil
+    /// when the scenery could not be drawn.
+    static func luminance(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
+                          size: CGSize, focusX: CGFloat, rect: CGRect) -> Double? {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX) else { return nil }
+        // Bitmap memory runs top row first (the context's origin is its bottom-left = the last row).
+        let x0 = max(0, Int(rect.minX * scale)), x1 = min(s.w, Int(rect.maxX * scale))
+        let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h, Int(rect.maxY * scale))
+        guard x1 > x0, y1 > y0 else { return nil }
+        var sum = 0.0
+        for y in y0..<y1 {
+            let row = y * s.w * 4
+            for x in x0..<x1 {
+                let i = row + x * 4
+                sum += relativeLuminance(Double(s.pixels[i]) / 255, Double(s.pixels[i + 1]) / 255,
+                                         Double(s.pixels[i + 2]) / 255)
+            }
+        }
+        return sum / Double((x1 - x0) * (y1 - y0))
+    }
+
+    /// The moon's disc in window points, when the scene shows one.
+    static func moon(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
+                     size: CGSize, focusX: CGFloat) -> CGRect? {
+        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX)?.moon
+    }
+
+    static func relativeLuminance(_ r: Double, _ g: Double, _ b: Double) -> Double {
+        func lin(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    }
+
+    static func contrast(_ a: Double, _ b: Double) -> Double { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
+}

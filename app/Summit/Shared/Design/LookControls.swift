@@ -18,6 +18,12 @@ struct IconSegments<ID: Hashable>: View {
     var dark: Bool = false
     /// Show every label, not only the chosen one's.
     var labelsAlways: Bool = false
+    /// Printed on paper (the poster ticket): no track or pill, the chosen item in ink with an
+    /// accent rule under it, like the ticket's printed durations.
+    var printed: Bool = false
+    /// The printed inks (chosen, other): paper ink by default; cream when printed on a dark scene.
+    var printedInk: Color = Palette.ink
+    var printedMuted: Color = Palette.muted
     var choose: (ID) -> Void
     @Namespace private var ns
 
@@ -38,14 +44,22 @@ struct IconSegments<ID: Hashable>: View {
                                 .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
                         }
                     }
-                    .foregroundStyle(on ? (dark ? Palette.ink : .white) : (dark ? Color.white.opacity(0.88) : Palette.ink.opacity(0.78)))
-                    .padding(.horizontal, on || labelsAlways ? 11 : 8)
-                    .frame(minWidth: 30, minHeight: 28)
+                    .foregroundStyle(printed ? (on ? printedInk : printedMuted)
+                                     : on ? (dark ? Palette.ink : .white) : (dark ? Color.white.opacity(0.88) : Palette.ink.opacity(0.78)))
+                    .padding(.horizontal, printed ? 6 : on || labelsAlways ? 11 : 8)
+                    .frame(minWidth: printed ? 24 : 30, minHeight: printed ? 26 : 28)
                     .background {
-                        if on {
+                        if on && !printed {
                             Capsule()
                                 .fill(dark ? Color.white : Palette.ink)
                                 .matchedGeometryEffect(id: "pill", in: ns)
+                        }
+                    }
+                    .overlay(alignment: .bottom) {
+                        if on && printed {
+                            Rectangle().fill(Palette.accent).frame(height: 2)
+                                .padding(.horizontal, 4)
+                                .matchedGeometryEffect(id: "rule", in: ns)
                         }
                     }
                     .contentShape(Capsule())
@@ -56,8 +70,8 @@ struct IconSegments<ID: Hashable>: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(Capsule().fill(dark ? Palette.glass : Palette.ink.opacity(0.06)))
+        .padding(printed ? 0 : 3)
+        .background(Capsule().fill(printed ? Color.clear : dark ? Palette.glass : Palette.ink.opacity(0.06)))
     }
 }
 
@@ -70,12 +84,37 @@ struct LookControls: View {
     var dark: Bool = false
     /// Rows stacked (plan card) or side by side (poster).
     var stacked: Bool = true
+    /// Show only one of the two controls, without its caption (a host lays out its own labels).
+    var only: Part? = nil
+    /// With `only`: printed on paper (no track or pill), for the poster ticket.
+    var printed: Bool = false
+    /// The printed inks (chosen, other) when printed straight on a scene.
+    var printedInk: Color = Palette.ink
+    var printedMuted: Color = Palette.muted
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum Part { case setOff, season }
 
     var body: some View {
         let seasons = SeasonRule.applies(to: mountain)
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 9))
                              : AnyLayout(HStackLayout(alignment: .center, spacing: 22))
+        if let only {
+            switch only {
+            case .setOff:
+                IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark, printed: printed, printedInk: printedInk, printedMuted: printedMuted) { t in
+                    update { $0.timeOfDay = t }
+                }
+                .accessibilityLabel("Set off")
+            case .season:
+                if seasons {
+                    IconSegments(items: seasonItems, selection: look.shownSeason(for: mountain), dark: dark, printed: printed, printedInk: printedInk, printedMuted: printedMuted) { s in
+                        update { $0.season = s == SeasonRule.typical(for: mountain) ? nil : s }
+                    }
+                    .accessibilityLabel("Season")
+                }
+            }
+        } else {
         layout {
             row("Set off") {
                 IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark) { t in
@@ -92,6 +131,7 @@ struct LookControls: View {
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.standard), value: seasons)
+        }
     }
 
     private func update(_ edit: (inout SceneLook) -> Void) {
