@@ -87,6 +87,34 @@ def main(argv):
             skipped.append(f"{peak}: only {hs}")
             del peaks[peak]
             n -= len(hs)
+    # The method's own route and its mask (docs/looks-format.md, Trail), when it exported them.
+    trails = []
+    for peak in peaks:
+        tj = os.path.join(src, f"{peak}-trail.json")
+        if not os.path.isfile(tj):
+            continue
+        try:
+            data = json.load(open(tj))
+            pts = [p for p in data.get("points", []) if len(p) >= 3]
+        except (ValueError, OSError) as e:
+            skipped.append(f"{peak}-trail.json: {e}")
+            continue
+        if len(pts) < 2:
+            skipped.append(f"{peak}-trail.json: fewer than 2 points")
+            continue
+        with open(os.path.join(out, peak, "trail.json"), "w") as fh:
+            json.dump({"format": "summit-trail/1", "points": pts}, fh)
+        tm = os.path.join(src, f"{peak}-trail-mask.png")
+        if os.path.isfile(tm):
+            m = Image.open(tm)
+            if m.size == (1280, 820):
+                m.convert("L").save(os.path.join(out, peak, "trail-mask.png"), optimize=True)
+                trails.append(peak + "+mask")
+            else:
+                skipped.append(f"{peak}-trail-mask.png {m.size}")
+                trails.append(peak)
+        else:
+            trails.append(peak)
     manifest = {"format": "summit-looks/1", "id": look, "name": name, "frame": "app-1280x820",
                 "projection": proj, "order": order}
     with open(os.path.join(out, "look.json"), "w") as fh:
@@ -96,6 +124,7 @@ def main(argv):
     total = sum(os.path.getsize(os.path.join(dp, x)) for dp, _, fs in os.walk(os.path.dirname(out)) for x in fs)
     print(f"{look}: {n} images, {len(peaks)} peaks ({', '.join(sorted(peaks))}), {size / 1e6:.1f} MB; "
           f"all looks {total / 1e6:.1f} MB")
+    print(f"  trails: {', '.join(trails) if trails else 'none'}")
     for s in skipped:
         print("  skipped", s)
 

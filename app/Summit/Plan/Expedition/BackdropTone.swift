@@ -30,6 +30,31 @@ enum BackdropTone {
 
     private static var samples: [String: Sample] = [:]
     private static let scale: CGFloat = 0.25
+    /// The image look chosen in Settings (nil for Colour Block and Pixel): the ink and the title's tone
+    /// are then measured on that look's image, where the peak has one (RootView sets it every update).
+    private(set) static var imageLook: String?
+
+    static func useImageLook(_ style: SceneStyle) {
+        let id: String? = (style == .colourBlock || style == .pixel) ? nil : style.rawValue
+        if id != imageLook { imageLook = id }
+    }
+
+    /// Paint the image look's picture (the phase in force at `hour`) over the sample bitmap, placed as
+    /// ImageLookView places it (cover, bottom-aligned, summit at focusX).
+    private static func paintImageLook(_ ctx: CGContext, mountain: Mountain, hour: Double, small: CGSize, focusX: CGFloat) -> Bool {
+        guard let id = imageLook, let look = ImageLooks.phases(look: id, mountain: mountain) else { return false }
+        let b = ImageLooks.blend(hour: hour, phases: look.phases.map(\.hour))
+        guard let img = ImageLooks.image(look.phases[b.t > 0.5 ? b.b : b.a].url) else { return false }
+        let crop = appCropRect(mountain)
+        let k = max(small.width / 1280, small.height / 820)
+        let drawn = CGSize(width: 1280 * k, height: 820 * k)
+        let summitX = (mountain.summit.x - crop.minX) * (1280 / crop.width) * k
+        let ox = min(0, max(small.width - drawn.width, focusX * small.width - summitX))
+        // Bottom-aligned: in the bitmap's bottom-left coordinates the image's foot sits at y 0.
+        ctx.interpolationQuality = .high
+        ctx.draw(img, in: CGRect(x: ox, y: 0, width: drawn.width, height: drawn.height))
+        return true
+    }
 
     private static func sample(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
                                size: CGSize, focusX: CGFloat, progress: Double = 0) -> Sample? {
@@ -42,6 +67,7 @@ enum BackdropTone {
         let shift = SceneHost.snapshotHour.map { $0 - mountain.trail.hour(at: pb) } ?? look.hourShift(for: mountain)
         let key = "\(mountain.id)|\(mountain.hashValue)|\(Int((shift * 100).rounded()))|\(season.map { "\($0)" } ?? "-")|"
             + "\(Int(size.width))x\(Int(size.height))|\(focusX)" + (pb > 0 ? "|p\(Int(pb * 100))" : "")
+            + (imageLook.map { "|look:\($0)" } ?? "")
         if let s = samples[key] { return s }
 
         var m = mountain
@@ -59,6 +85,8 @@ enum BackdropTone {
               let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        // An image look measures its own picture (tone, edges); geometry (skyline, moon, clouds) stays the scene's.
+        _ = paintImageLook(ctx, mountain: m, hour: m.trail.hour(at: pb) + shift, small: small, focusX: focusX)
 
         // The moon as the renderer places it (it draws it at night or when the sun is down).
         var moonRect: CGRect?

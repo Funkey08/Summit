@@ -16,6 +16,7 @@ struct RootView: View {
     }
 
     var body: some View {
+        let _ = BackdropTone.useImageLook(model.settings.sceneStyle)
         ZStack {
             switch route {
             case .climb:

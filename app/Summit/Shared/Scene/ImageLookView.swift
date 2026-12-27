@@ -28,6 +28,57 @@ nonisolated struct LookManifest: Codable, Sendable, Hashable {
 nonisolated struct LookPhases: Sendable {
     var look: LookManifest
     var phases: [(hour: Double, url: URL)]
+    /// The method's own route (`trail.json`, image px) and where it may show (`trail-mask.png`), if shipped.
+    var trail: LookTrail? = nil
+}
+
+/// A look's route for one peak, projected by the method that drew the images (`<peak>/trail.json`,
+/// format `summit-trail/1`: points `[x, y, t]` in 1280 x 820 image px, t = route progress 0...1),
+/// with the optional `trail-mask.png` (white = the route may show).
+nonisolated struct LookTrail: Sendable {
+    var points: [(x: Double, y: Double, t: Double)]
+    /// The mask as an image (drawn as a luminance mask over the route).
+    var mask: CGImage?
+    /// The mask's grey values, 1280 x 820 row-major (top row first), to hide the hiker under cover.
+    var maskGrey: [UInt8]?
+
+    static func load(dir: URL) -> LookTrail? {
+        struct File: Decodable { var format: String?; var points: [[Double]] }
+        guard let data = try? Data(contentsOf: dir.appendingPathComponent("trail.json")),
+              let f = try? JSONDecoder().decode(File.self, from: data) else { return nil }
+        let pts = f.points.filter { $0.count >= 3 }.map { (x: $0[0], y: $0[1], t: $0[2]) }.sorted { $0.t < $1.t }
+        guard pts.count > 1 else { return nil }
+        var out = LookTrail(points: pts)
+        if let src = CGImageSourceCreateWithURL(dir.appendingPathComponent("trail-mask.png") as CFURL, nil),
+           let img = CGImageSourceCreateImageAtIndex(src, 0, nil) {
+            let w = 1280, h = 820
+            var grey = [UInt8](repeating: 0, count: w * h)
+            if let ctx = CGContext(data: &grey, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                   space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) {
+                ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+                out.maskGrey = grey
+                out.mask = ctx.makeImage()
+            }
+        }
+        return out
+    }
+
+    /// The route point at progress `p` (linear between points).
+    func point(at p: Double) -> CGPoint {
+        guard let i = points.firstIndex(where: { $0.t >= p }) else { return CGPoint(x: points.last!.x, y: points.last!.y) }
+        if i == 0 { return CGPoint(x: points[0].x, y: points[0].y) }
+        let a = points[i - 1], b = points[i]
+        let u = b.t > a.t ? (p - a.t) / (b.t - a.t) : 1
+        return CGPoint(x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u)
+    }
+
+    /// Whether the mask lets the route show at image point `c` (no mask: always).
+    func shows(_ c: CGPoint) -> Bool {
+        guard let g = maskGrey else { return true }
+        let x = Int(c.x.rounded(.down)), y = Int(c.y.rounded(.down))
+        guard x >= 0, x < 1280, y >= 0, y < 820 else { return false }
+        return g[y * 1280 + x] >= 128
+    }
 }
 
 @MainActor
@@ -67,7 +118,9 @@ enum ImageLooks {
             guard name.hasPrefix("h"), ext == "jpg" || ext == "png", let h = Double(name.dropFirst()) else { continue }
             if found[h] == nil || ext == "jpg" { found[h] = f }
         }
-        let result = found.count >= 2 ? LookPhases(look: look, phases: found.keys.sorted().map { ($0, found[$0]!) }) : nil
+        let result = found.count >= 2
+            ? LookPhases(look: look, phases: found.keys.sorted().map { ($0, found[$0]!) }, trail: LookTrail.load(dir: dir))
+            : nil
         phaseCache[key] = result
         return result
     }
@@ -116,6 +169,8 @@ struct ImageLookView: View {
     var hour: Double
     /// The scene's trail (frame units) when the look shares the app projection; nil draws no route.
     var trail: TrailModel?
+    /// Climb progress 0...1 when the route shows; with a look's own `trail.json` the route is drawn from it.
+    var progress: Double? = nil
     var focusX: CGFloat?
 
     var body: some View {
@@ -135,7 +190,23 @@ struct ImageLookView: View {
                 if b.t > 0.001 {
                     phaseImage(look.phases[b.b].url, drawn: drawn, at: CGPoint(x: ox, y: oy)).opacity(b.t)
                 }
-                if let trail {
+                if let lt = look.trail, let p = progress {
+                    // The method's own route (image px), hidden where its mask says nearer ground covers it.
+                    let mapImg: (CGPoint) -> CGPoint = { CGPoint(x: ox + $0.x * k, y: oy + $0.y * k) }
+                    ImageTrailOverlay(trail: lt, progress: p, map: mapImg, scale: unit * k)
+                        .mask {
+                            if let m = lt.mask {
+                                Image(decorative: m, scale: 1).resizable().interpolation(.high)
+                                    .frame(width: drawn.width, height: drawn.height)
+                                    .offset(x: ox, y: oy)
+                                    .luminanceToAlpha()
+                                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                            } else {
+                                Color.white
+                            }
+                        }
+                    ImageTrailHiker(trail: lt, progress: p, map: mapImg, scale: unit * k)
+                } else if let trail {
                     TrailOverlay(trail: trail, map: { x, y in
                         CGPoint(x: ox + (x - crop.minX) * unit * k, y: oy + (y - crop.minY) * unit * k)
                     }, scale: unit * k)
@@ -157,6 +228,52 @@ struct ImageLookView: View {
         } else {
             Color.black
         }
+    }
+}
+
+/// The route from a look's own `trail.json` (image px): dashed ahead, the walked part (t <= progress) in the
+/// accent. Masked by the caller with the look's `trail-mask.png`.
+private struct ImageTrailOverlay: View {
+    var trail: LookTrail
+    var progress: Double
+    var map: (CGPoint) -> CGPoint
+    var scale: CGFloat
+
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { ctx, _ in
+            let lw = max(1.4, 2.0 * scale)
+            var all = Path()
+            all.addLines(trail.points.map { map(CGPoint(x: $0.x, y: $0.y)) })
+            var walked = Path()
+            let done = trail.points.filter { $0.t <= progress }.map { CGPoint(x: $0.x, y: $0.y) } + [trail.point(at: progress)]
+            if done.count > 1 { walked.addLines(done.map(map)) }
+            ctx.stroke(all, with: .color(.white.opacity(0.78)),
+                       style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round, dash: [lw * 1.6, lw * 2.2]))
+            ctx.stroke(walked, with: .color(Palette.accent),
+                       style: StrokeStyle(lineWidth: lw * 1.2, lineCap: .round, lineJoin: .round))
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// The hiker on a look's own route; hidden where the mask says the route is covered.
+private struct ImageTrailHiker: View {
+    var trail: LookTrail
+    var progress: Double
+    var map: (CGPoint) -> CGPoint
+    var scale: CGFloat
+
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { ctx, _ in
+            let p = trail.point(at: progress)
+            guard trail.shows(p) else { return }
+            let c = map(p)
+            let r = max(4.5, 7 * scale)
+            let dot = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            ctx.fill(dot, with: .color(Palette.accent))
+            ctx.stroke(dot, with: .color(.white), lineWidth: max(1.5, 2.2 * scale))
+        }
+        .allowsHitTesting(false)
     }
 }
 

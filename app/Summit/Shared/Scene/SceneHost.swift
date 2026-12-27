@@ -123,7 +123,7 @@ struct SceneHost: View {
                     : nil
                 ImageLookView(mountain: mountain, look: images,
                               hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
-                              trail: trail, focusX: focusX)
+                              trail: trail, progress: showTrail ? max(0, min(1, progress)) : nil, focusX: focusX)
                     .overlay(alignment: .topTrailing) {
                         if posterLabel {
                             Text(mountain.name.uppercased())
