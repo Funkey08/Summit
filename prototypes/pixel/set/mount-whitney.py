@@ -19,7 +19,7 @@ from pixlib import (W, H, layer, put, stamp, rng, vnoise, Palette, paint_sky, pa
 
 PEAK = 'mount-whitney'
 FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps (GIF delays are whole centiseconds)
-SUMMIT_FRAC = None                  # centred: Whitney near the middle of the crest (notes: frame x 750 of 1600)
+SUMMIT_FRAC = 0.6                   # eve c1 (lead: the title corner was busy): Whitney's block centre-right
 SNOW_M, ROCK_M = 4300, 1800         # late spring: snow in the high couloirs only; no forest belt (bare escarpment)
 LIGHT = 'left'                      # morning-to-noon sun from the south-east lights the east face's left planes
 BASE_ELEV = 1500                    # the Alabama Hills / Owens Valley floor
@@ -105,11 +105,11 @@ class Scene:
                     hr[xx] = min(hr[xx], h0[xx] - hgt * max(0.0, 1 - abs(u) ** 1.5))
                     nside[xx] = u > 0
         for x in range(0, 56):                                        # Lone Pine Peak's snowy shoulder at the left edge
-            hr[x] = min(hr[x], h0[x] - 9 * (1 - x / 56.0) ** 1.4)
+            hr[x] = min(hr[x], h0[x] - 3 * (1 - x / 56.0) ** 1.4)
         if LPP:                                                       # pm10: Lone Pine Peak as a pyramid (ref-2/ref-3)
-            for x in range(0, 60):
+            for x in range(0, 60):                                    # eve c1: lowered, the title corner stays calm
                 pk = 1 - (16 - x) / 30.0 if x < 16 else 1 - (x - 16) / 44.0
-                hr[x] = min(hr[x], h0[x] - 24 * max(0.0, pk) ** 1.15)
+                hr[x] = min(hr[x], h0[x] - 8 * max(0.0, pk) ** 1.15)
         for x in range(sxi - 5, sxi + 6):
             hr[x] = min(hr[x], sy0)
         if DROP_RIGHT:
@@ -270,23 +270,39 @@ class Scene:
                     c = sg[1] if v < 0.6 else sg[2]
                 self.land[y, x] = c
         an = vnoise(151)
-        # c9: the Alabama Hills ridge as rounded weathered domes of different size (ref-2, ref-6), lit cap
-        # on each dome's sun side, not a spiky saw band
+        # eve c1 (lead: the wall was one band ending on a ruled line): nearer, darker brown foothills (ref-3) across
+        # part of the wall's foot, ragged crests, lit on their sun side, so the wall's base is broken and varied
+        fh = vnoise(161)
+        ftn = _vn2(163)
+        for (fx0, fx1, fpk, fhh) in ((-10, 150, 52, 15), (138, 236, 196, 6), (232, 330, 290, 9)):
+            for x in range(max(0, fx0), min(W, fx1)):
+                u = (x - fpk) / float((fpk - fx0) if x < fpk else (fx1 - fpk))
+                prof = max(0.0, 1 - abs(u) ** 1.6)
+                if prof <= 0:
+                    continue
+                t = int(round(ftop[x] + 3 - fhh * prof - (fh(x / 5.0) - 0.5) * 5 * prof - (fh(x / 1.7 + 9) - 0.5) * 2))
+                for y in range(max(0, t), ftop[x] + 6):
+                    dd = y - t
+                    lit = u < 0 and ftn(x / 5.0, y / 3.0) > 0.35 or ftn(x / 4.0 + 20, y / 2.0) > 0.72
+                    self.land[y, x] = bk[2] if (lit and dd < 9) else bk[3]
+        # c9: the Alabama Hills as rounded weathered domes of different size (ref-2, ref-6); eve c1 (lead: one
+        # continuous brown row): a few distinct boulder piles of different sizes with the sandy fan between them
         rd = rng(157)
-        tt = np.full(W, 178.0)
+        tt = np.full(W, 999.0)
         capx = np.zeros(W)
-        xx0 = -8.0
-        while xx0 < W + 8:
-            hw = 6 + rd.random() * 13
-            hh = 4 + rd.random() * 10
-            cx = xx0 + hw
-            for x in range(max(0, int(cx - hw)), min(W, int(cx + hw) + 1)):
-                u = (x + 0.5 - cx) / hw
-                if abs(u) < 1:
-                    v = 175 - hh * (1 - u * u) ** 0.6
-                    if v < tt[x]:
-                        tt[x], capx[x] = v, u
-            xx0 += hw * (1.0 + rd.random() * 0.7)
+        for (c0, c1, hmax) in ((-8, 58, 10), (112, 160, 7), (196, 276, 12), (298, 330, 6)):
+            xx0 = float(c0)
+            while xx0 < c1:
+                hw = 5 + rd.random() * 9
+                hh = (0.5 + rd.random() * 0.5) * hmax
+                cx = xx0 + hw
+                for x in range(max(0, int(cx - hw)), min(W, int(cx + hw) + 1)):
+                    u = (x + 0.5 - cx) / hw
+                    if abs(u) < 1:
+                        v = 177 - hh * (1 - u * u) ** 0.6
+                        if v < tt[x]:
+                            tt[x], capx[x] = v, u
+                xx0 += hw * (1.0 + rd.random() * 0.6)
         # pm10 (the hills read as one flat brown stripe): each dome lit on its sun side and shaded on the other,
         # weathered outcrop patches (2-D noise, x quantized to 2 px) a step lighter, darker toward its foot
         from pixlib import vnoise2 as _vn2b
@@ -368,9 +384,25 @@ class Scene:
             w = 4 + 30 * u ** 1.6
             for x in range(int(cx - w / 2), int(cx + w / 2) + 1):
                 put(self.fg, x, y, road[0] if x < cx + w * 0.2 else road[1])
-        # tor piles: clusters of rounded blocks, bigger nearer
+        # eve c1 (lead: culture at a glance): a pickup on Movie Road kicking up a little dust, and a few range
+        # cattle grazing the sage fan between the boulder piles (Lone Pine ranch land)
+        tk = P.ramp('trunk')
+        bx0, by0 = 171, 191
+        for (dx, dy, c) in ([(i, 0, P('hiker')) for i in range(2, 6)] + [(i, 1, P('hiker')) for i in range(0, 9)]
+                            + [(i, 2, P('hiker')) for i in range(0, 9)] + [(3, 0, P('win')), (4, 0, P('win'))]
+                            + [(1, 3, tk[1]), (2, 3, tk[1]), (6, 3, tk[1]), (7, 3, tk[1])]
+                            + [(i, 1, road[1]) for i in (10, 11)] + [(i, 2, road[0]) for i in (9, 10, 11, 12)]):
+            put(self.fg, bx0 + dx, by0 + dy, c)
+        cow = P.ramp('roof')[1]
+        for (cx_, cy_, fl) in ((168, 171, 1), (175, 173, -1), (181, 170, 1), (188, 172, 1)):
+            for i in range(4):
+                put(self.land, cx_ + i * fl, cy_, cow)
+                put(self.land, cx_ + i * fl, cy_ + 1, cow if 0 < i < 3 or i == 0 else tk[1])
+            put(self.land, cx_ + 4 * fl, cy_, cow)
+            put(self.land, cx_ + 4 * fl, cy_ - 1, cow)
+        # tor piles: clusters of rounded blocks, bigger nearer; eve c1: one big rounded formation in front
         rt = rng(97)
-        for (px, py, s) in ((18, 190, 1.4), (62, 186, 0.8), (238, 188, 1.0), (292, 194, 1.7), (110, 186, 0.6)):
+        for (px, py, s) in ((18, 190, 1.4), (62, 186, 0.8), (262, 196, 2.3), (110, 186, 0.6)):
             blocks = []
             # pm10 (lead pm9: boulders plain discs): weathered granite blocks (ref-2, ref-6) -- squarish rounded
             # blocks wider than tall, a few upright fins in the bigger piles, lit top and left, shaded lower
