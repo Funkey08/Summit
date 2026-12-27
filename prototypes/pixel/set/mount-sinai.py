@@ -36,7 +36,7 @@ PAL = {
         sand=['#f0d6ae', '#dcb98e', '#c49c76'],
         boulder=['#e09a74', '#bf7458', '#904e4a', '#62363e'],
         grit=['#e4b892', '#d4a37e'],
-        wall=['#ead2a8', '#cfb088', '#a98a6a'], white=['#f6f2e8', '#d8d2c6'],
+        wall=['#d6a878', '#bb8a60', '#946a4a'], white=['#f6f2e8', '#d8d2c6'],
         lead=['#9298a2', '#6c7280'], tile=['#c0663c', '#8e4630'],
         cypress=['#34482e', '#22321f'], garden=['#7a9450', '#5a7440', '#3f5630'],
         scrub=['#a3ab86', '#7f8a6a', '#5f6a52'], trunk=['#6e4e3a', '#4a3428'],
@@ -325,10 +325,27 @@ class Scene:
         for y in range(WT - 6, WT + 1):                              # the far (south) wall, seen over the court
             for x in range(X0 + 2, X1 - 2):
                 img[y, x] = wh
-        for y in range(WT - 5, WT + 1):                              # courtyard buildings: cream blocks
-            for x in range(X0 + 4, X1 - 4):
-                if (x // 6) % 3 != 2:
-                    img[y, x] = P('white', 1) if (x // 6) % 2 else wl
+        # the long arcaded guest wing along the back wall (cream, a row of dark arches)
+        for y in range(WT - 11, WT - 5):
+            for x in range(X0 + 3, X0 + 30):
+                img[y, x] = P('white', 0) if x < X0 + 26 else P('white', 1)
+        for x in range(X0 + 5, X0 + 26, 3):
+            for y in (WT - 9, WT - 8):
+                img[y, x] = P('lead', 1)
+        # courtyard buildings: a dense cluster of cream and white blocks of different heights, small windows
+        rb = rng(424)
+        x = X0 + 3
+        while x < X1 - 4:
+            w = 4 + int(rb.random() * 5)
+            hgt = 4 + int(rb.random() * 5)
+            for y in range(WT - hgt, WT + 1):
+                for xx in range(x, min(X1 - 3, x + w)):
+                    if img[y, xx] < 0 or y >= WT - 5 or img[y, xx] == wh:
+                        img[y, xx] = (P('white', 0) if xx < x + w - 1 else P('white', 1)) if rb.random() < 2 else wl
+            if hgt > 5:
+                img[WT - hgt + 2, x + 1] = P('lead', 1)
+                img[WT - hgt + 3, x + 1] = P('lead', 1)
+            x += w + (1 if rb.random() < 0.5 else 0)
         for (x0, x1, y0, ramp) in ((194, 206, WT - 4, 'tile'), (208, 232, WT - 7, 'lead'), (236, 246, WT - 3, 'tile')):
             for y in range(y0, WT + 1):
                 for x in range(x0 + (WT - y) // 2, x1 - (WT - y) // 2):
@@ -369,8 +386,8 @@ class Scene:
             for x in (203, 204):
                 img[y, x] = ws
         # cypresses: dark pencil spires inside the walls and in the garden
-        for (x, b, h) in ((186, 155, 16), (196, 141, 12), (218, 141, 14), (248, 156, 17), (254, 157, 15),
-                          (259, 156, 18), (178, 155, 13)):
+        for (x, b, h) in ((186, 155, 16), (178, 155, 13), (244, 138, 20), (248, 139, 23), (253, 138, 19),
+                          (257, 140, 21), (262, 142, 16)):
             for k in range(h):
                 hw = 1 if 2 <= k <= h - 3 else 0
                 for xx in range(x - hw, x + hw + 1 + (1 if hw == 0 else 0)):
