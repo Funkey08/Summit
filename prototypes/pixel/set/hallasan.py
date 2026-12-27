@@ -145,7 +145,7 @@ class Scene:
                 else:
                     ang = (xq - M.sx) / max(12.0, (y - M.sy) * 2.4)
                     for (ga, gw) in GULLIES:
-                        a2 = ga + 0.03 * math.sin(y * 0.3 + ga * 11)
+                        a2 = ga + 0.012 * math.sin(y * 0.3 + ga * 11)   # pm10: straighter (no curls)
                         gv = 1 - abs(ang - a2) / (gw * 1.3)
                         if gv > 0:
                             f += 0.38 * min(1.0, gv * 2.2) * min(1.0, (1150 - e) / 120.0)
