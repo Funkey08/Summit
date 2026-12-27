@@ -146,27 +146,35 @@ class Scene:
                 t = dy / float(HZ - GY)
                 th = math.atan2(dx, dy + 14.0)
                 side = 1 if th > 0.10 + (f1(dy * 0.08 + 5) - 0.5) * 0.25 else 0   # shaded west face, split on a spur
-                line = 0.27 + (f1(x * 0.05 + 40) - 0.5) * 0.08 + max(0, abs(dx) - 50) * 0.0012
+                line = 0.29 + (f1(x * 0.035 + 40) - 0.5) * 0.16 + max(0, abs(dx) - 50) * 0.0012
                 nv = n2(th * 15.0 + 11, dy * 0.05 + 2) * 0.7 + n2(th * 34.0 + 3, dy * 0.16 + 7) * 0.3
                 bare = (t - line) * 1.7 + 0.12
-                if t < line or nv > bare + 0.25:                     # the cap, fraying into gully fingers (ref-4)
+                if t < line or nv > bare + 0.17:                     # the cap, fraying into gully fingers (ref-4)
                     img[y, x] = snow[side + (1 if t > line + 0.05 else 0)]
                 else:
                     k = 1 + side
                     if nv < 0.30 and t < 0.80:
                         k = side                                     # lit lava ribs between the gullies
-                    if fw2(x * 0.04 + 3, y * 0.07) > 0.68 and t > 0.40:
-                        k = min(3, k + 1)                            # darker lava fields, broad patches
+                    gv = n2(th * 22.0 + 60, dy * 0.06 + 1)
+                    if gv > 0.74 and 0.38 < t < 0.88:
+                        k = min(3, k + 1)                            # dark gullies along the fall line, broken
                     img[y, x] = rock[k]
-        # the Ahora gorge: the great dark cleft of the north face, just east of the summit, opening downward
-        for y in range(GY + 15, GY + 52):
-            q = y - GY - 15
-            c = GX - 14 - q * 0.12
-            hl_ = 0.8 + q * 0.16 + (fw(y * 0.35) - 0.5) * 1.6
-            hr_ = 0.8 + q * 0.10 + (fw(y * 0.35 + 50) - 0.5) * 1.4
+        # the Ahora gorge: the great dark cirque of the north face below the summit, east of it: a wide head
+        # under the ice, narrowing down into its canyon; snow streaks on its walls
+        for y in range(GY + 19, GY + 52):
+            q = y - GY - 19
+            c = GX - 16 - q * 0.10
+            hw0 = 1.2 + 6.5 * (1 - q / 36.0) ** 1.3 if q < 36 else 1.2
+            if q < 3:
+                hw0 *= (0.55 + 0.15 * q)                             # the cirque's rounded head
+            hl_ = hw0 + (fw(y * 0.35) - 0.5) * 1.6
+            hr_ = hw0 * 0.8 + (fw(y * 0.35 + 50) - 0.5) * 1.4
             for x in range(int(round(c - hl_)), int(round(c + hr_)) + 1):
                 if img[y, x] >= 0 and y >= self.gt[x] + 3:
-                    img[y, x] = rock[3] if x > c - hl_ * 0.4 else rock[2]
+                    if n2(x * 0.5 + 9, y * 0.12) > 0.70 and q < 22:
+                        img[y, x] = snow[2]                          # snow streaks on the cirque walls
+                    else:
+                        img[y, x] = rock[3] if x > c - hl_ * 0.2 else rock[2]
         # the hazy foot: the flanks fade into the plain's heat haze in one soft, wavy step (no ruled band)
         for x in range(W):
             w1 = HZ - 6 + int(round((fw(x * 0.045 + 70) - 0.5) * 10))
@@ -216,18 +224,22 @@ class Scene:
                     house(img, xx, base + int(r.random() * 2), w, hh, P, roof='flat' if r.random() < 0.6 else 'hip',
                           walls=('wall', 0, 1), roof_ramp='roof', night=night, lights=self.lights, r=r, win_p=0.75)
                 xx += w + 2 + int(r.random() * 3)
-            # a poplar windbreak along the lane (uneven heights, gaps)
-            xx = x0 - 6
+            # poplar windbreaks along the lanes: short stands of uneven heights with gaps (not a barcode)
+            xx = x0 - 6 + int(r.random() * 6)
             while xx < x1 + 6:
-                if r.random() < 0.8:
-                    poplar(img, xx, base + 2, ph + int(r.random() * 3) - 1, po)
-                xx += 3 + int(r.random() * 2)
-        # a long far poplar row crossing the plain toward the left (the plain is lined with them)
-        xx = 4
+                n = 2 + int(r.random() * 4)
+                for j in range(n):
+                    poplar(img, xx, base + 2, ph + int(r.random() * 5) - 2, po)
+                    xx += 3 + int(r.random() * 2)
+                xx += 6 + int(r.random() * 10)
+        # far poplar stands across the plain toward the left (the plain is lined with them)
+        xx = 6
         while xx < 140:
-            if r.random() < 0.7:
-                poplar(img, xx, HZ + 9, 5 + int(r.random() * 3), po)
-            xx += 3 + int(r.random() * 3)
+            n = 2 + int(r.random() * 4)
+            for j in range(n):
+                poplar(img, xx, HZ + 9 + (j % 2), 4 + int(r.random() * 4), po)
+                xx += 3 + int(r.random() * 2)
+            xx += 9 + int(r.random() * 14)
         widen_hairlines(img, None, min_len=4, side=1)
         widen_hairlines(img.T, None, min_len=4, side=1)
         return img
@@ -253,8 +265,8 @@ class Scene:
                 for yy in range(ht[x], hf[x] + 1):
                     d = yy - ht[x]
                     k = 0 if d < 2 else 1
-                    if g2(x * 0.06 + 2, yy * 0.14) > 0.64 and d > 2:
-                        k = 2                                          # rock outcrops in broad patches
+                    if g2(x * 0.05 + 2, yy * 0.10) > 0.74 and d > 3:
+                        k = 2                                          # a few rock outcrops
                     if x > 138 and d > 2:
                         k = min(3, k + 1)                              # the shaded west end
                     img[yy, x] = hl[k]
@@ -354,6 +366,8 @@ class Scene:
         stamp(img, self.plain)
         mark('plain', img)
         stamp(img, self.near)
+        widen_hairlines(img, None, min_len=4, side=1)              # seams where layers meet (poplar stands)
+        widen_hairlines(img.T, None, min_len=4, side=1)
         if night:
             for (x, y) in self.lights:
                 if 0 <= x < W and 0 <= y < H:
