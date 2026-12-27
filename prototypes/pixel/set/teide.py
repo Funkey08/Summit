@@ -122,7 +122,10 @@ def cone_y(x):
         e = -14 - d
         return TY + 9.5 + e * 0.6 - 0.0008 * e * e
     e = d - 15
-    return TY + 9.6 + e * 0.62 - 0.0007 * e * e
+    # c5 (auditor c4: "ruler-straight"): the north-east flank flattens a little toward its foot and carries the
+    # low steps of the Lavas Negras levees (ref-1/ref-2), never a ruled diagonal
+    return (TY + 9.6 + e * 0.62 - 0.0011 * e * e
+            + 1.1 * math.sin(e * 0.085 + 1.3) * min(1.0, e / 25.0) + 0.6 * math.sin(e * 0.23 + 0.4) * min(1.0, e / 40.0))
 
 
 def blanca_y(x):
