@@ -117,19 +117,26 @@ enum Audit {
 
     /// The route's visibility from the line of sight and the scene's ridges alone (the base renderer's trail),
     /// for each point of the scene's route (1 visible, 0 hidden, -1 unknown): a point the renderer hides that is
-    /// visible here is hidden by something else (a house or tree it passes behind). The scene's route may be a
-    /// part of the shaped one (a route drawn from `routeFrom`), so points are matched in order by t and position.
+    /// visible here is hidden by something else (a house or tree it passes behind). Rebuilt from the scene's own
+    /// points that come from the route's data (so a route drawn from `routeFrom`, or one with extra hiding, still
+    /// matches), with the data's line of sight, shaped against the scene's ridges as the base renderer does.
     static func ridgeVisibility(_ s: SceneModel, _ m: Mountain) -> [Double] {
         let drawn = s.trail.points
-        guard let proto = drawn.first else { return [] }
-        let raw = m.trail.points.map { tp -> TrailModel.Point in
-            var q = proto
-            q.point = CGPoint(x: tp.x, y: tp.y); q.visible = tp.visible; q.t = tp.t
-            return q
-        }
-        let shaped = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: s.ridges)
-        var out: [Double] = []
+        guard drawn.count > 2 else { return [] }
+        // the scene's own points (positions as built: the builder may reshape the mountain) that come from the
+        // route's data, in order, with the data's line-of-sight flag; points the shaping inserted (ridge
+        // crossings) have no data point and are made again by the shaping below
+        var base: [TrailModel.Point] = []
         var j = 0
+        let data = m.trail.points
+        for q in drawn {
+            var k = j
+            while k < data.count, data[k].t != q.t { k += 1 }
+            if k < data.count { var p = q; p.visible = data[k].visible; base.append(p); j = k + 1 }
+        }
+        let shaped = TrailShaping.shape(base, ridges: s.ridges)
+        var out: [Double] = []
+        j = 0
         for q in drawn {
             var k = j
             while k < shaped.count, !(shaped[k].t == q.t && shaped[k].point == q.point) { k += 1 }
