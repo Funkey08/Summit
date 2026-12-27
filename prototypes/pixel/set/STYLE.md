@@ -119,6 +119,9 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
 4. 32-48 colours per frame, 0 off-palette, 0 non-uniform 4x4 blocks (`pixlib.check_png`).
 5. Nothing floats, drawing order right, one scale per distance.
 6. No speckle, no stamped repeats, no dither on edges or small objects, no hairlines, no single-pixel holes.
+   Measure: `python -m pixlib.check <png>` prints `isolated` (art pixels unlike all 4 neighbours) overall and
+   in the title rows; the title area should hold only stars/birds. `despeckle(layer, mask)` cleans noise-driven
+   shading (paint_hero does it by default); never despeckle a layer holding stars, windows or lamps.
 7. A designed night (moon/stars, lit windows, headlamps if the climb is at night).
 8. Consistent with this sheet: grid, outline rule, sky, clouds, water.
 Ask "could this pass for AI-generated copy-paste?" and fix until the answer is no.
