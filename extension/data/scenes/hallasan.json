@@ -1795,6 +1795,143 @@
      "x": 250
     }
    ]
+  },
+  {
+   "type": "foreground",
+   "name": "afg-batdam",
+   "side": "left",
+   "rise": 70,
+   "reach": 0.46,
+   "ink": "ground3",
+   "mix": [
+    "mat.tussock",
+    0.3
+   ],
+   "shade": 0.16,
+   "points": [
+    [
+     -60,
+     76
+    ],
+    [
+     0,
+     72
+    ],
+    [
+     150,
+     64
+    ],
+    [
+     300,
+     50
+    ],
+    [
+     440,
+     32
+    ],
+    [
+     560,
+     12
+    ],
+    [
+     660,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/lava-a",
+     "h": 26,
+     "x": 20,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-b",
+     "h": 22,
+     "x": 58,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 30,
+     "x": 102,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 24,
+     "x": 138,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-b",
+     "h": 26,
+     "x": 180,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 22,
+     "x": 218,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 30,
+     "x": 262,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-b",
+     "h": 24,
+     "x": 298,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 26,
+     "x": 340,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 22,
+     "x": 378,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-b",
+     "h": 30,
+     "x": 422,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 24,
+     "x": 458,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 26,
+     "x": 500,
+     "tint": "mat.cinder"
+    },
+    {
+     "asset": "rock/lava-b",
+     "h": 22,
+     "x": 538,
+     "tint": "mat.cinder"
+    },
+    {
+     "species": "susuki",
+     "h": 96,
+     "x": 120,
+     "n": 3,
+     "spread": 50,
+     "lean": 5
+    }
+   ]
   }
  ],
  "winterGround": "straw"
