@@ -122,7 +122,27 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
         # glaciers and snowfields: gentle ground above a height goes white whatever its band (steep rock stays)
         sl2 = np.nan_to_num(sc.slope, nan=90)
         sn = terr & (h > sr[0]) & (sl2 < sr[1])
+        if st.get("snow_smooth"):
+            # box vote + drop small islands and holes: snowfields read as calm planes, not camouflage blobs
+            from scipy import ndimage as ndi
+            k = max(3, int(st["snow_smooth"] * W))
+            sn = (ndi.uniform_filter(sn.astype(np.float32), k) > 0.5) & terr
+            for inv in (False, True):
+                m_ = ~sn & terr if inv else sn
+                lab_, n_ = ndi.label(m_)
+                if n_:
+                    sz_ = np.bincount(lab_.ravel())
+                    sz_[0] = 0
+                    small = (sz_ < st.get("snow_min", 0.002) * H * W)[lab_] & m_
+                    sn = (sn & ~small) if not inv else (sn | small)
         col[sn] = mix(col[sn], np.array(sr[2], float), sr[3] if len(sr) > 3 else 0.85)
+    rr = st.get("rockrule")
+    if rr:
+        # steep walls above a height stay bare rock (darker, cooler) inside the snow bands
+        from scipy import ndimage as ndi
+        sl2 = ndi.uniform_filter(np.nan_to_num(sc.slope, nan=0).astype(np.float32), max(3, int(rr[4] * W)))
+        rk = terr & (h > rr[0]) & (sl2 > rr[1])
+        col[rk] = mix(col[rk], np.array(rr[2], float), rr[3])
     # distance haze in a few steps
     hz = np.digitize(dist, np.array(st["haze_km"]) * 1000.0)
     ha = np.array(st["haze_amt"])[hz]
