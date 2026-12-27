@@ -303,8 +303,8 @@ def paint_bog(P, img, night, lights):
         x = int(r.random() * W)
         s = scale_at(y)
         wpx = max(2.0, (0.6 + r.random() * 0.6) * s * 1.7)
-        if wpx < 3.5:
-            continue                                        # far bog: patches only, no specks
+        if wpx < 2.6:
+            continue                                        # farthest bog: patches only, no specks
         if abs(x - river_x(y)) < wpx / 2 + 2:
             continue
         if any(abs(x - px) < (wpx + pw) * 0.3 and abs(y - py) < max(2, wpx * 0.25) for px, py, pw in pts):
