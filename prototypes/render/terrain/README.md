@@ -53,6 +53,13 @@ follow ribs and faces as long facets instead of rounded camouflage patches. Half
 Glacier Point) uses it on granite (`mats=[T.ROCK]`); Denali (`denali.py`, from Reflection Pond, fov 17,
 stated) uses a low north-east summer sun and swings the moon's light onto the north faces (`moon_spread`).
 
+Cycle 7 (all opt-in, other peaks byte-identical): `forest_smooth` (land rules; `mat` FOREST or GRASS) turns
+per-pixel forest/fynbos into a few large stands (box vote over `k` of the width, holes filled, stands under
+`min_area` dropped); `tone_smooth` (box vote of light/shade on `mats`) gives cliffs 2-3 clean faces;
+`snow_above` keeps a summit dome white; style `shadow_tilt` slants a dusk earth-shadow line. Used by Half Dome,
+Table Mountain and Rainier (`rainier.py`, from Reflection Lakes: rib-rule cleavers, fir-spire crest drawn along
+the forest's top edge, forest squeezed for a wide lake mirror, alpenglow wallpaper).
+
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
 nearest large neighbour (`despeckle`), and only then coloured and downsampled.
@@ -62,7 +69,7 @@ nearest large neighbour (`despeckle`), and only then coloured and downsampled.
     cd prototypes/render/terrain
     nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python fuji.py
     nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python matterhorn.py
-    # same for kilimanjaro.py, everest.py, ama_dablam.py, table_mountain.py, half_dome.py, denali.py
+    # same for kilimanjaro.py, everest.py, ama_dablam.py, table_mountain.py, half_dome.py, denali.py, rainier.py
 
 `app` / `wall` arguments render only the 1280x820 noon+night pair or the
 2560x1600 dawn/dusk wallpaper. Output: `overnight-runs/summit/nights/2026-12-27/renders/f-terrain/`.
