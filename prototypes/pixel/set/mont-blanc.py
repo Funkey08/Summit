@@ -470,10 +470,20 @@ def near(c, night):
                     c[y, x] = I['gs0']                      # lit upper rim
                 elif y + 2 < H and gt[min(H - 1, ys + 2), x] + (gt2[y + 2, x] - 0.5) * 0.22 <= 0.64:
                     c[y, x] = I['gs2']                      # shaded lower edge, 2 rows (no dark 'eye' centres)
-                elif g > 0.68 and gt2[y, x] > 0.66 and _cellhash(x // 2, y // 2) % 4 == 0:
+                elif False:
                     c[y, x] = I['ar0']                      # alpenrose in bloom (notes: pink-red in July), 2x2
             elif sc[y, x] > 0.66:
                 c[y, x] = I['gn2'] if sc[y, x] > 0.8 else I['gn1']
+    # alpenrose in bloom (notes: pink-red in July): small 2x2 / 3x2 clumps, only where a whole clump sits inside a
+    # grass swath, more of them where the swath is thick
+    for cy in range(56, H // 2 - 1):
+        for cx in range(0, W // 2 - 2):
+            y, x = cy * 2, cx * 2
+            if gt2[y, x] <= 0.6 or _cellhash(cx, cy) % 5:
+                continue
+            w = 3 if _cellhash(cy, cx) % 2 else 2
+            if np.all(c[y:y + 2, x:x + w] == I['gs1']):
+                c[y:y + 2, x:x + w] = I['ar0']
     rs = np.random.default_rng(79)
     for _ in range(520):
         x, y = int(rs.integers(0, W - 5)), int(rs.integers(112, H - 3))
