@@ -19,6 +19,10 @@ LAND = dict(
     haze_km=[3.0, 7.0, 16.0], mode=15, min_area=14000,
     flat_tone={2: 1},                                # the forest one calm ink per haze step
 )
+# cycle 6: the canyon walls read as a grey/green patchwork: compact light and shade regions on the granite take
+# the mid tone (long ledges and faces keep theirs) and regions under 30,000 px at 2x merge into neighbours
+# (scratch hd_var_c6.py, variant c)
+LAND_CALM = dict(LAND, min_area=30000, shade_clean=dict(area=0.03, elong=3.0, lit_area=0.02, mats=[T.ROCK]))
 
 DAY = dict(
     sun_az=200, sun_alt=62, tone_edges=[0.55, 0.85],       # summer noon: the NW face in its own shadow
@@ -86,12 +90,12 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/half-dome-h12.00-app.png", near_ground(DAY))
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/half-dome-h21.00-app.png", near_ground(NIGHT))
+        T.render(sc, DAY, LAND_CALM, (1280, 820), 2, f"{T.OUT}/half-dome-h12.00-app.png", near_ground(DAY))
+        T.render(sc, NIGHT, LAND_CALM, (1280, 820), 2, f"{T.OUT}/half-dome-h21.00-app.png", near_ground(NIGHT))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
-        T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/half-dome.png", near_ground(DUSK))
+        T.render(sc, DUSK, LAND_CALM, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/half-dome.png", near_ground(DUSK))
     print(f"total {time.time() - t0:.0f}s")
 
 

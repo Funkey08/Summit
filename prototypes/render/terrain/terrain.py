@@ -264,7 +264,7 @@ def light(sc, sun_az, sun_alt):
 def _shade_clean_pass(ndi, sc_, terr, mat, tone, tv0, area0, H, W):
     """Compact regions of tone `tv0` on snow under `area0` of the frame (elongation < `elong`) -> mid tone;
     long strips (gullies, ribs, face edges) stay."""
-    sh = terr & (mat == SNOW) & (tone == tv0)
+    sh = terr & np.isin(mat, sc_.get("mats", [SNOW])) & (tone == tv0)
     comp, n = ndi.label(sh)
     if not n:
         return
