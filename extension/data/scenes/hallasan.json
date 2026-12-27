@@ -433,7 +433,7 @@
    "type": "clump",
    "on": "pasture",
    "x": 800,
-   "t": 0.5,
+   "t": 0.34,
    "tSpread": 0.06,
    "n": 4,
    "spread": 90,
@@ -1698,7 +1698,7 @@
    "scale": 34,
    "sink": [
     0,
-    8
+    6
    ],
    "species": "susuki",
    "lean": 4
@@ -1711,8 +1711,8 @@
    "spread": 70,
    "scale": 57,
    "sink": [
-    30,
-    70
+    0,
+    6
    ],
    "species": "susuki",
    "lean": 4
@@ -1725,8 +1725,8 @@
    "spread": 120,
    "scale": 52,
    "sink": [
-    8,
-    56
+    0,
+    6
    ],
    "species": "susuki",
    "lean": 4
@@ -1778,7 +1778,7 @@
      "h": 117,
      "x": 170,
      "n": 4,
-     "spread": 78,
+     "spread": 60,
      "lean": 5
     },
     {
@@ -1786,7 +1786,7 @@
      "h": 83,
      "x": 330,
      "n": 3,
-     "spread": 65,
+     "spread": 50,
      "lean": 5
     },
     {
