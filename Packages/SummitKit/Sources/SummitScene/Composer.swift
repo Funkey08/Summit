@@ -628,6 +628,12 @@ extension BuildContext {
             let firstItem = fore.count
             defer { for k in firstItem..<fore.count where fore[k].depth < Self.foregroundDepth { fore[k].depth += Self.foregroundDepth } }
             banks[name] = Bank(name: name, line: line, surface: si, stage: .fore, scale: e.num("scale") ?? 30, depth: Self.foregroundDepth + top - 1)
+            // the things on the crest are seated in it: clipped to the region above its line (anything beside
+            // the crest's span stays whole), so a big rock's flat base sunk below a sloping crest stays buried
+            // instead of showing as a straight bottom edge across the crest's body
+            let seat = [CGPoint(x: -2000, y: -3000), CGPoint(x: 4000, y: -3000), CGPoint(x: 4000, y: H + 400),
+                        CGPoint(x: Double(last.x), y: H + 400)] + line.reversed() +
+                       [CGPoint(x: Double(first.x), y: H + 400), CGPoint(x: -2000, y: H + 400)]
             // the big local things on the crest
             var items = e["items"]?.array ?? []
             if items.isEmpty, let sp = e["species"] { items = [.object(["species": sp, "h": .number(200), "x": .number(40)])] }
@@ -659,10 +665,17 @@ extension BuildContext {
                     let hh = h * (count > 1 ? (c == 0 ? 1 : 0.55 + 0.35 * r.next()) : 1) * (0.94 + 0.12 * r.next())
                     let pm = hh / max(0.1, a.heightM)
                     let sink = item["sink"]?.number ?? (3 + 0.03 * hh)
-                    let gy = Geo.yAt(line, x)
+                    let seated = item["seat"]?.bool != false
+                    var gy = Geo.yAt(line, x)
+                    if seated {
+                        // a flat base on a sloping crest: sink it to the crest's lowest point under the middle 80 %
+                        // of its width, so no corner hangs over air; the seat clip buries the rest
+                        let hw = pm * a.widthM * 0.4
+                        for u in stride(from: -1.0, through: 1.0, by: 0.25) { gy = max(gy, Geo.yAt(line, x + u * hw)) }
+                    }
                     place(pick.name, x: x, y: gy + sink, perMetre: pm, stage: .fore, tint: pick.tint,
                           rotation: item["rotation"]?.number ?? (r.next() - 0.5) * 3 + (item["lean"]?.number ?? 0) * -s,
-                          support: .ground(si), r: &r)
+                          support: .ground(si), seat: seated ? seat : nil, r: &r)
                 }
             }
         }

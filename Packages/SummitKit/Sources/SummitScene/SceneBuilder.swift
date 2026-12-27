@@ -537,7 +537,8 @@ final class BuildContext {
     @discardableResult
     func place(_ name: String, x: Double, y: Double, perMetre: Double, stage: Stage, tint: String? = nil,
                tints extra: [String: String] = [:], haze: Double = 0, rotation: Double = 0,
-               support: Support? = nil, snap: Double = 10, reflect: Bool = false, r: inout SceneRNG) -> PlacedInstance? {
+               support: Support? = nil, snap: Double = 10, reflect: Bool = false, seat: [CGPoint]? = nil,
+               r: inout SceneRNG) -> PlacedInstance? {
         guard let a = assets[name] else { skipped.insert(name); return nil }
         var yy = y
         var sup: Support
@@ -556,9 +557,10 @@ final class BuildContext {
         guard scale.isFinite, scale > 0 else { return nil }
         // mirror so the lit tones face the light
         let flip = a.litFromLeft != lightFromLeft
-        let inst = PlacedInstance(asset: name, anchor: CGPoint(x: x, y: yy), scale: scale, pxPerMetre: perMetre, flip: flip,
+        var inst = PlacedInstance(asset: name, anchor: CGPoint(x: x, y: yy), scale: scale, pxPerMetre: perMetre, flip: flip,
                                   rotation: rotation, skew: 0, haze: max(0, min(0.9, haze)), tints: tints,
                                   variation: r.next() * 2 - 1, support: sup, reflect: reflect)
+        inst.seat = seat
         let item = DepthItem(depth: yy, kind: .instance(inst))
         if stage == .fore { fore.append(item) } else { mid.append(item) }
         return inst
