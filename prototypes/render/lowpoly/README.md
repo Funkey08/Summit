@@ -16,7 +16,12 @@ The real terrain, cut into flat-coloured facets.
    Optional per band: `cap` decides snow by shape instead of the per-pixel snow flags (a summit cap above a
    wavy line, minus facets steeper than `steep`, plus a `mantle` of `mdepth` px under the band's skyline),
    per mesh cell so edges step in quads (used on Matterhorn, Everest and Kilimanjaro drafts); `squash`
-   (base_y, k) presses a near band toward the frame bottom at draw time.
+   (base_y, k) presses a near band toward the frame bottom at draw time; `calm` lights bare (non-snow) facets
+   below an optional line from heavily smoothed normals in `steps` value steps, so ground reads as one or two
+   planes instead of a patchwork (Matterhorn).
+4. Nights use `NIGHT_DESIGN` in `peaks.py` (indigo sky to a violet horizon, `sky_gam`, a large haloed moon,
+   `star_*` density/brightness, dark foreground inks); `windows.refl` gives each lamp one fading streak in the
+   lake. Lamps and stars scale with the output size.
 
 Run (renders 1280x820 noon/night and a 2560x1600 wallpaper into the scratch dir, ~1-4 s each):
 
