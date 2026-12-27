@@ -12,7 +12,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pixlib                    # noqa: E402
-from pixlib import W, H, rng, vnoise, put, Palette, paint_sky, paint_orb, star_field, draw_stars, \
+from pixlib import W, H, rng, vnoise, vnoise2, put, Palette, paint_sky, paint_orb, star_field, draw_stars, \
     cloud_sprite, blit, make_lut, paint_lake, waterline, draw_birds, tree   # noqa: E402
 
 PEAK = 'denali'
@@ -26,10 +26,12 @@ PAL = {
         cloud=['#ffffff', '#e3eaf3', '#bccadb', '#98abc4'],
         snow=['#fbfcfe', '#e2eaf4', '#bccbe1', '#93a6c8'],         # sunlit snow -> blue-grey basins
         rock=['#6d6870', '#4f4b55', '#38353f'],                     # dark ribs on the steep faces
+        mrock=['#b0acbd', '#9590a6'],                               # hazy rock on the massif's lower walls
         hfar=['#a09aa8', '#857f90', '#6c6779'],                     # far foothills: grey-violet
         hill=['#9c7a5c', '#80624a', '#664e3d', '#4f3d32'],          # near foothills: brown/rust
-        gravel=['#c9c3b6', '#a7a196'],                              # McKinley River bar
-        flat=['#7d7a46', '#666539', '#4f512e'],                     # far taiga flats (green-brown)
+        gravel=['#aaa397', '#8c8679'],                              # McKinley River bar (not road-pale)
+        tundra=['#a08a4c', '#7f6c3b', '#5f512e'],                   # the knoll's olive-brown ground
+        flat=['#66704a', '#525d3e', '#414b33'],                     # far taiga flats (dark green, ref-1)
         red=['#c4502e', '#9c3a24', '#6f2a1c'],                      # dwarf birch, bearberry
         gold=['#e0b43c', '#b88a2a'],                                # willow
         grass=['#b9c46a', '#8f9a4e'],                               # sedge at the shore
@@ -39,13 +41,15 @@ PAL = {
     ),
     'night': dict(
         sky=['#03060f', '#060c1c', '#0a132b', '#0f1b3a', '#152449', '#1d2f58'],
-        cloud=['#6f7ca2', '#56628a', '#414c72', '#2f385a'],
-        snow=['#d5def2', '#aab8db', '#7f8dbb', '#5d6a9a'],          # moonlit snow, cool
+        cloud=['#8a96bb', '#717ea4', '#5c688f', '#4b5680'],
+        snow=['#c6d0ea', '#9aa8cf', '#7582b1', '#576394'],          # moonlit snow, cool
         rock=['#2c3150', '#23273f', '#1a1d30'],
+        mrock=['#4a5478', '#3a4366'],
         hfar=['#353a5c', '#2a2f4d', '#22263f'],
         hill=['#272a3e', '#1f2233', '#181a28', '#121420'],
-        gravel=['#4a5170', '#3a405c'],
-        flat=['#1b1f26', '#161a20', '#11141a'],
+        gravel=['#3e4560', '#323850'],
+        tundra=['#34332f', '#292a28', '#1f2020'],
+        flat=['#232a2c', '#1c2225', '#151a1d'],
         red=['#2e1d24', '#24171d', '#1a1116'],
         gold=['#35302a', '#2a2620'],
         grass=['#2c3328', '#222820'],
@@ -74,9 +78,9 @@ MASSIF = [to_native(*p) for p in REF1]
 TOPS = [to_native(*p) for p in ((118, 300), (260, 292), (360, 295), (440, 262), (555, 232), (610, 239),
                                (900, 334))]
 # foothills (ref-1: grey-violet far ridges, rust-brown near ridges with snow streaks in gullies)
-HFAR = [(-5, 100), (10, 94), (22, 99), (30, 97), (46, 106), (66, 93), (78, 98), (90, 96), (104, 107),
-        (116, 103), (134, 99), (146, 104), (160, 108), (182, 96), (196, 101), (204, 99), (222, 108), (236, 104),
-        (256, 94), (270, 100), (284, 98), (300, 106), (316, 97), (325, 99)]
+HFAR = [(-5, 102), (12, 95), (20, 99), (34, 91), (58, 104), (70, 100), (84, 106), (100, 98), (108, 101),
+        (128, 91), (150, 104), (166, 108), (176, 103), (200, 95), (214, 100), (222, 98), (246, 107), (264, 92),
+        (278, 97), (292, 95), (312, 104), (325, 100)]
 HNEAR = [(-5, 110), (14, 105), (36, 113), (52, 122), (70, 122), (92, 109), (110, 114), (126, 112), (146, 122),
          (166, 122), (184, 111), (204, 107), (228, 116), (244, 122), (262, 122), (280, 112), (300, 106),
          (325, 113)]
@@ -114,6 +118,7 @@ class Scene:
             blit(img, spr, x, y)
         self.base = img
         self.paint_massif()
+        self.paint_buttresses()
         for spr, x, y in self.clouds_belt:
             blit(self.base, spr, x, y)
         self.paint_foothills()
@@ -242,6 +247,30 @@ class Scene:
         self.mask = mask
         pixlib.despeckle(img, mask)
 
+    # ---------------------------------------------------------------- rock buttresses on the lower walls
+    def paint_buttresses(self):
+        """ref-1: dark rock ribs break the lower snow walls just above the outer range; single, offset, angular
+        buttresses of different widths and heights (taller under the summit), never a row of teeth."""
+        P, img, mask = self.P, self.base, self.mask
+        rock, snow = P.ramp('mrock'), P.ramp('snow')
+        far = ridge(HFAR, 1.2, 32, 0.35)
+        jn = vnoise(61)
+        for bx, w, h, lean in ((58, 44, 9, -0.3), (108, 50, 13, -0.2), (166, 56, 17, -0.15), (214, 44, 13, 0.2),
+                               (252, 40, 10, 0.35), (296, 36, 7, 0.2)):
+            base = far[int(bx)] + 4
+            sn = vnoise(int(bx))
+            for y in range(int(base - h), int(base) + 1):
+                f = min(1.0, max(0.0, (base - y) / h))    # 0 at the foot .. 1 at the tip
+                cx = bx + lean * (base - y)
+                half = w / 2 * (1 - f) ** 0.55 * (0.85 + 0.3 * jn(y * 0.3 + bx))
+                for x in range(int(cx - half), int(cx + half) + 1):
+                    if 0 <= x < W and 0 <= y < H and mask[y, x] and y > self.top[x] + 3:
+                        # snow streaks down the fall line (2-3 px wide, x quantized) split the rock into ribs
+                        if sn(math.floor((x - lean * (base - y)) / 2) * 0.55) > 0.68 and f > 0.12:
+                            img[y, x] = snow[2] if x + 0.5 < cx else snow[3]
+                        else:
+                            img[y, x] = rock[0] if x + 0.5 < cx - half * 0.2 else rock[1]
+
     # ---------------------------------------------------------------- foothills and glaciers
     def paint_foothills(self):
         P, img = self.P, self.base
@@ -316,24 +345,25 @@ class Scene:
                 img[y, x] = hn[k]
         pixlib.despeckle(img, np.ones((H, W), bool))
 
-    # ---------------------------------------------------------------- lowland: gravel bar, taiga flats
+    # ---------------------------------------------------------------- lowland: taiga flats, braided river
     def paint_lowland(self):
+        """Cycle 4: the flats are patchy tundra/taiga (2-D noise, no row bands); the McKinley River shows only as
+        broken blue-grey channel slivers with darker gravel shoulders at a wandering depth (ref-1 barely shows it),
+        never a pale continuous road."""
         P, img = self.P, self.base
         gr, fl, sp = P.ramp('gravel'), P.ramp('flat'), P.ramp('spruce')
         wt = P.ramp('water')
         n = vnoise(41)
         n2 = vnoise(42)
+        pn = vnoise2(45)
         for x in range(W):
-            for y in range(LB, 134):
+            for y in range(LB, WY):
                 d = y - LB
-                # taiga flats: two calm bands, the far one greener, the near one browner with autumn tint
-                k = 0 if d < 6 + n(x * 0.05 + 9) * 3 else 1
-                img[y, x] = fl[k]
-        # taiga stands at the foot of the foothills (ref-1: dark spruce woods in patches, tundra between):
-        # irregular dark masses with a scalloped crown edge, so the flats are not one green stripe
+                v = pn(x * 0.07, y * 0.3) + (0.18 if d < 4 else 0.0) - 0.012 * d
+                img[y, x] = fl[0] if v > 0.58 else fl[1] if v > 0.22 else fl[2]
+        # taiga stands at the foot of the foothills (ref-1: dark spruce woods in patches, tundra between)
         rs = rng(44)
         for sx, sw, sd in ((0, 34, 5), (58, 22, 4), (104, 40, 6), (176, 18, 3), (224, 46, 5), (290, 30, 4)):
-            # crown tops: one spire per 3-px slot, heights drawn per slot (no repeat), lower toward the ends
             slots = [1 + int(rs.random() * 3) for _ in range(sw // 3 + 2)]
             for x in range(max(0, sx), min(W, sx + sw)):
                 u = (x + 0.5 - sx) / sw * 2 - 1
@@ -345,20 +375,21 @@ class Scene:
                 for y in range(int(LB - crest), int(LB + depth)):
                     if y < H:
                         img[y, x] = sp[1] if u < -0.35 else sp[2]
-        # the braided McKinley River (ref-1, notes): it enters far left and bends forward across the flats,
-        # the braids growing wider with nearness; vegetated islands break it, never one ruled line
+        # the braided river: channel slivers (sky-blue water, 1-2 rows) with a darker gravel shoulder under them,
+        # at a depth that wanders, broken by willow islands into pieces of different lengths
         for x in range(W):
-            v = n(x * 0.045)
-            if v < 0.3:
-                continue                                         # an island of willow scrub
-            yc = LB + 1.0 + (x / W) ** 1.3 * 7.5 + 3.2 * math.sin(x * 0.019 + 0.9)
-            th = 2 + int((v - 0.3) * 3.0 + (yc - LB) / 5.0)             # >= 2 rows: no ruled 1-px line
-            for j in range(th):
-                img[int(yc) + j, x] = gr[0] if j < th - 2 or th <= 3 else gr[1]
-            if th >= 3 and n2(x * 0.2 + 30) > 0.5:
-                img[int(yc) + 1, x] = wt[3]                       # a channel through the bar
-        # black / white spruce in groups on the flats (ref-2), crowns 3 px wide with a pointed top, sized by
-        # depth (3-4 px far, 6-8 px by the bank), the trees of a group touching
+            v = n(x * 0.06 + 3)
+            if v < 0.46:
+                continue
+            yc = LB + 4.0 + (x / W) * 4.0 + 2.6 * math.sin(x * 0.027 + 0.4) + 1.3 * math.sin(x * 0.083 + 2.0)
+            wet = 1 + (1 if v > 0.66 else 0)
+            y0 = int(yc)
+            for j in range(wet):
+                img[y0 + j, x] = wt[1] if j == 0 else wt[2]
+            img[y0 + wet, x] = gr[1]
+            if v > 0.6:
+                img[y0 - 1, x] = gr[0]
+        # spruce in groups on the flats, pointed, sized by depth, touching within a group
         r = rng(43)
         groups = [(10, 6, 129), (40, 4, 124), (86, 7, 131), (118, 3, 125), (150, 5, 128), (196, 4, 123),
                   (214, 7, 130), (252, 5, 126), (296, 6, 131)]
@@ -369,83 +400,94 @@ class Scene:
                 h = int(2 + (b - LB) * 0.45 + r.random() * 3.5)
                 for k in range(h):
                     y = b - k
-                    cols = (0,) if k >= h - 2 else (-1, 0, 1)            # pointed spire tops
+                    cols = (0,) if k >= h - 2 else (-1, 0, 1)
                     for dx in cols:
                         put(img, x + dx, y, sp[2])
                 x += 2 + int(r.random() * 2)
         self.base = img
-        return
-        r = rng(43)
-        groups = [(14, 7), (44, 4), (88, 8), (140, 5), (170, 3), (208, 7), (248, 5), (300, 6)]
-        for gx, cnt in groups:
-            for i in range(cnt):
-                x = int(gx + (r.random() - 0.5) * 18)
-                b = 127 + int(r.random() * 5)
-                h = 3 + int(r.random() * 4)
-                for k in range(h):
-                    put(img, x, b - k, sp[1])
-        self.base = img
 
-    # ---------------------------------------------------------------- the far shore of the pond
+    # ---------------------------------------------------------------- the near tundra knoll at the pond
     def paint_shore(self):
+        """Cycle 4 (ref-1): the pond's far side is a low tundra knoll rising to the left, olive-brown ground with
+        red/gold shrub patches of varied size (2-D noise, larger in front), dark willow scrub masses with ragged tops
+        along its crest, a bright sedge strip at the water only along the middle, black spruce in two groups."""
         P, img = self.P, self.base
-        red, gold, gr, sp, fl = P.ramp('red'), P.ramp('gold'), P.ramp('grass'), P.ramp('spruce'), P.ramp('flat')
+        red, gold, gr, sp = P.ramp('red'), P.ramp('gold'), P.ramp('grass'), P.ramp('spruce')
+        tu = P.ramp('tundra')
         n = vnoise(51)
-        # shrub tundra bank in two depths: smaller crowns behind, larger in front (dwarf birch red, willow
-        # gold, a few pale tussock patches), on a russet ground; varied widths and heights
-        def kn(x):   # a low knoll rising on the left (ref-1) and a smaller one on the right; the bank thins to the right
-            return (13 * math.exp(-((x - 6) / 58) ** 2) + 5 * math.exp(-((x - 268) / 30) ** 2)
-                    + 4.0 * (1 - x / W) - 1.5)
-        openings = ((112, 138), (186, 208))          # sedge meadow openings in the back shrub row
-        for xx in range(W):
-            t0 = int(133 - kn(xx))
+        pa = vnoise2(52)
+        pb = vnoise2(53)
+        pc = vnoise2(54)
+
+        def kn(x):
+            return (17 * math.exp(-((x - 8) / 72) ** 2) + 6.5 * math.exp(-((x - 292) / 34) ** 2)
+                    + 6.5 + 2.4 * math.sin(x * 0.024 + 1.2) + 1.2 * n(x * 0.2))
+        top = np.array([WY - 1 - kn(x + 0.5) for x in range(W)])
+        self.bank_top = top
+        land = np.zeros((H, W), bool)
+        for x in range(W):
+            t0 = int(math.ceil(top[x]))
             for y in range(t0, WY):
-                img[y, xx] = red[2]
-            if any(a <= xx < b for a, b in openings):
-                u = min(xx - a for a, b in openings if a <= xx < b), min(b - xx for a, b in openings if a <= xx < b)
-                for y in range(t0, t0 + 2 + min(3, min(u) // 3)):
-                    img[y, xx] = gr[1]
-        for row, (base, wmin, wvar, hmin, hvar, seed) in enumerate(((135, 4, 7, 2, 2.5, 52),
-                                                                     (139, 6, 12, 3, 3.5, 53))):
-            r = rng(seed)
-            x = -6 + row * 3
-            while x < W + 6:
-                w = wmin + int(r.random() * wvar)
-                kind = r.random()
-                ramp = gold if kind < 0.28 else red
-                hgt = hmin + r.random() * hvar
-                bb = base + int(r.random() * 2) - int(kn(x + w / 2) * (1.0 if row == 0 else 0.45))
-                if row == 0 and any(a - 2 <= x + w / 2 < b + 2 for a, b in openings):
-                    x += w
-                    continue
-                for xx in range(x, x + w):
-                    u = (xx + 0.5 - x) / w * 2 - 1
-                    top = bb - hgt * math.sqrt(max(0.0, 1 - u * u))
-                    for y in range(int(math.ceil(top)), bb + 1):
-                        if 0 <= xx < W:
-                            img[y, xx] = ramp[0] if (u < 0.1 and y < top + 2) else ramp[1]
-                x += int(w * (0.55 + r.random() * 0.5)) + (int(r.random() * 4) if r.random() < 0.3 else 0)
-        # sedge at the water (ref-1's bright green edge): broken runs 2 px tall, the bank shows between
-        for xx in range(W):
-            v = n(xx * 0.06)
-            if v > 0.35:
-                img[WY - 2, xx] = gr[0]
-                img[WY - 1, xx] = gr[1]
-                if v > 0.62:
-                    img[WY - 3, xx] = gr[0]                  # taller sedge tussocks: the edge is not ruled
-        # black spruce on the far bank (5-10 m at ~300 m: 10-17 px), club-topped, spindly, in two groups
-        for (x, b, h) in ((262, 139, 15), (268, 140, 11), (273, 138, 17), (280, 140, 10), (285, 139, 13),
-                          (20, 139, 13), (27, 140, 9), (33, 139, 11)):
+                land[y, x] = True
+                d = y - t0
+                qx, qy = math.floor(x / 2) * 2, math.floor(y / 2) * 2    # patches at least 2 px each way
+                fy = (qy - 118) / (WY - 118)              # 0 far .. 1 at the water: patches grow toward us
+                sc = 0.12 - 0.05 * fy
+                a = pa(qx * sc, qy * sc * 0.7)
+                b = pb(qx * sc * 1.3 + 7, qy * sc * 0.8)
+                c = tu[0] if (d < 2 and x < 170) else tu[1]
+                if a > 0.6:
+                    c = red[1] if a > 0.7 else red[2]       # dwarf birch, rust
+                    if a > 0.82 and qy - t0 < 6:
+                        c = red[0]
+                elif b > 0.72:
+                    c = gold[1] if b < 0.84 else gold[0]   # willow, gold
+                elif a < 0.22:
+                    c = tu[2]
+                img[y, x] = c
+        # dark willow / spruce scrub masses along the crest and on the knoll (ref-1), ragged tops above the ground
+        for x in range(W):
+            t0 = top[x]
+            v = pc(x * 0.08, 3.0) + (0.12 if x < 150 else 0.0)
+            if v < 0.4:
+                continue
+            up = 1 + (v - 0.4) * 7 * (0.5 + pc(x * 0.5, 9.0))
+            dn = 2 + (v - 0.4) * 8
+            for y in range(int(math.ceil(t0 - up)), int(t0 + dn)):
+                if 0 <= y < WY - 2:
+                    img[y, x] = sp[0] if (pc(math.floor(x / 2) * 0.8, math.floor(y / 2)) > 0.45 or y < t0) else tu[2]
+                    land[y, x] = True
+        # sedge at the water only along the middle reach (ref-1), 2-4 rows with a ragged top; dark bank elsewhere
+        for x in range(W):
+            reach = (48 < x < 118) or (126 < x < 236)
+            ends = min(abs(x - 48), abs(x - 118), abs(x - 126), abs(x - 236))
+            v = n(x * 0.05 + 11)
+            gap = n(x * 0.11 + 40) < 0.2                      # the bank's dark mud shows through in places
+            if reach and v > 0.18 and not gap:
+                hgt = 1 + int(v * 2.0) + (1 if n(x * 0.7 + 5) > 0.62 else 0) + (1 if n(x * 0.33) > 0.7 else 0)
+                hgt = max(2, min(hgt, 1 + ends // 3))         # reaches taper at their ends, never 1 row
+                for k in range(hgt):
+                    img[WY - 1 - k, x] = gr[1] if k == 0 else gr[0]
+            else:
+                img[WY - 1, x] = tu[2]
+        # black spruce on the far bank, two groups: conical crowns 6 px at the base tapering to a 2 px tip,
+        # one ragged branch tier notch, heights varied (no poles)
+        for (x, b, h) in ((262, 139, 13), (268, 140, 9), (274, 138, 14), (281, 140, 8),
+                          (22, 137, 11), (29, 138, 8)):
             for k in range(h):
                 y = b - k
-                if k == 0 or k > h * 0.72:
-                    cols = (-1, 0)                                            # 2 px spire tip
-                elif k > h * 0.4:
-                    cols = (-1, 0, 1)
+                f = k / h
+                if f > 0.75:
+                    cols = (-1, 0)
+                elif f > 0.5:
+                    cols = (-1, 0, 1) if k % 3 else (-2, -1, 0, 1)
+                elif f > 0.25:
+                    cols = (-2, -1, 0, 1)
                 else:
-                    cols = (-2, -1, 0, 1)                                     # 4 px lower crown
+                    cols = (-3, -2, -1, 0, 1, 2) if k % 3 else (-2, -1, 0, 1, 2)
                 for dx in cols:
                     put(img, x + dx, y, sp[0] if dx < 0 else sp[2])
+        pixlib.despeckle(img, land)
         self.base = img
 
     # ---------------------------------------------------------------- frame
@@ -461,13 +503,19 @@ class Scene:
         # Reflection Pond mirrors the massif (ref-1): the low bank is close and only a few decimetres high, so
         # in the mirror it shows as a thin dark edge and the foothills and snow follow right under it (the
         # flats and bank, seen nearly edge-on from the water, drop out of the reflection): pixlib mirror_rows
-        edge_rows = 3
+        edge_rows = 5
 
         def mrow(y):
             j = y - WY
             return WY - 1 - j if j < edge_rows else LB - 1 - (j - edge_rows)
-        paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=self.edge, night=self.night, calm=48,
+        paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, ripples=False, night=self.night, calm=48,
                    shimmer=0.2, shimmer_grow=0.012, mirror_rows=mrow)
+        # the bank's shadowed underside mirrors as a dark olive edge (ref-1), its lower edge broken
+        dk = P.ramp('tundra')[2]
+        en = vnoise(57)
+        for x in range(W):
+            rows = 2 + (1 if en(x * 0.09) > 0.45 else 0) + (1 if en(x * 0.09) > 0.8 else 0)
+            img[WY:WY + rows, x] = dk
         return img
 
 
