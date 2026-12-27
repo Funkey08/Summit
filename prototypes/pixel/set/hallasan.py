@@ -114,7 +114,7 @@ class Scene:
         hz = int(min(H - 20, M.horizon_y))
         self.sky = layer()
         paint_sky(P, self.sky, hz, calm=70)
-        self.orb = (40, 22, 4.6) if night else None
+        self.orb = (282, 20, 4.6) if night else None
         if night:
             paint_orb(P, self.sky, *self.orb, crescent=True)
         self.skyset = set(P.ramp('sky'))
@@ -169,7 +169,7 @@ class Scene:
                 for y in range(int(math.ceil(top)), min(H, base + 3)):
                     d = y - top
                     # lit from the upper left: the light/shade divide runs diagonally down to the right
-                    s = u + (y - (base - ht)) / (ht * 3.0)
+                    s = u + (y - (base - ht)) / (ht * 3.0) + 0.12 * math.sin(y * 1.3 + cx) * (1 - abs(u))
                     k = 0 if (d < 1.5 and u < 0.1) else 1 if s < 0.45 else 2
                     if y >= base + 1:
                         k = 3
@@ -185,6 +185,11 @@ class Scene:
         self.lights = []
         sx = 112
         house(self.land, sx, int(near_top[sx]) + 7, 6, 2, P, roof='gable', night=night, lights=self.lights, r=r)
+        if night:
+            # the shed's window and two far ranch yard lights on the plain (notes: no village; a few ranch lights)
+            self.land[int(near_top[sx]) + 6, sx + 2] = P('win')
+            for (lx, dy) in ((202, 5), (268, 9)):
+                self.land[int(near_top[lx]) + dy, lx] = P('lamp')
         # the flank cloud belt at ~1400 m: one long flat-based stratocumulus band, thicker on the left
         ycl = int(round(M.horizon_y - (M.horizon_y - M.sy) * 0.55))
         self.clouds = [dict(x=4, y=ycl - 3, band='flank', spr=cloud_sprite(P, r, 84, 12, flat=0.7)),
