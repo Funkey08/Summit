@@ -66,12 +66,12 @@ PEAKS = {
         # far -> near: 80-100, 60-80, 45-60, 15-45 (Kibo + Mawenzi), 9-15, 5-9, 2.5-5 km
         bands=[dict(cell=50, tol=2.0, haze=0.5, mat="range"), dict(cell=46, tol=2.0, haze=0.45, mat="range"),
                dict(cell=42, tol=1.8, haze=0.4, mat="range"),
-               dict(cell=24, tol=0.5, haze=0.14, mat="rock", forest_y=560.0, forest_jit=8.0, steps=5,
-                    aspect=0.9, normal_blur=10, cap=dict(xs=[0, 1600], ys=[0, 0], jit=5.0, wave=(4.0, 40.0),
+               dict(cell=24, tol=0.5, haze=0.14, mat="rock", forest_y=560.0, forest_jit=8.0, steps=4,
+                    aspect=0.9, normal_blur=20, cap=dict(xs=[0, 1600], ys=[0, 0], jit=5.0, wave=(4.0, 40.0),
                     mxs=[0, 560, 620, 712, 800, 860, 1600], mdepth=[0, 0, 9, 15, 11, 0, 0])),
-               dict(cell=40, tol=5.0, haze=0.12, mat="forest", snow=False, steps=3),
-               dict(cell=40, tol=5.0, haze=0.08, mat="farm", snow=False, steps=3),
-               dict(cell=40, tol=5.0, haze=0.05, mat="farm", snow=False, steps=3)],
+               dict(cell=40, tol=5.0, haze=0.12, mat="forest", snow=False, steps=3, normal_blur=20),
+               dict(cell=40, tol=5.0, haze=0.08, mat="farm", snow=False, steps=3, normal_blur=20),
+               dict(cell=40, tol=5.0, haze=0.05, mat="farm", snow=False, steps=3, normal_blur=20)],
         windows=dict(x0=300.0, x1=1300.0, y=664.0, dy=3.0, n=36, r=0.7, seed=7),
         pal={
             "noon": dict(NOON_BASE, sky_top="#3c6fae", bank=["#3c5434", "#1f2d1d"], belt=["#f4f6f8", "#c3cedc"],
@@ -82,7 +82,7 @@ PEAKS = {
                 snow=["#3c4b70", "#cbd6eb", 0.9], rock=["#1b2038", "#3d4468"], forest=["#121c31", "#213049"],
                 range=["#26324f", "#3c4b70"], farm=["#131c30", "#22304a"])),
         },
-        app_frac=0.36, app_zoom=1.25, app_y0=70.0,
+        app_frac=0.36, app_zoom=1.25, app_y0=0.0,
         wall_tod="noon", wall_frac=0.45, wall_zoom=1.6, wall_y0=112.0,
     ),
     "everest": dict(
