@@ -4,7 +4,7 @@
 set -e
 O=${1:-/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/g-gouache}
 mkdir -p "$O/wallpaper"
-for pair in fuji:fuji matterhorn:matterhorn kilimanjaro:kilimanjaro everest:everest ama_dablam:ama-dablam table_mountain:table-mountain half_dome:half-dome; do
+for pair in fuji:fuji matterhorn:matterhorn kilimanjaro:kilimanjaro everest:everest ama_dablam:ama-dablam table_mountain:table-mountain half_dome:half-dome denali:denali; do
   script=${pair%%:*}; peak=${pair##*:}
   nice uv run --with skia-python --with numpy python "$script.py" noon "$O/$peak-h12.00-app.png" 1280 820
   nice uv run --with skia-python --with numpy python "$script.py" night "$O/$peak-h21.00-app.png" 1280 820
