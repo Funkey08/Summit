@@ -42,7 +42,7 @@ PAL = {
     'night': dict(
         sky=['#05080f', '#090e1d', '#0d1429', '#121b36', '#182443', '#1f2d50'],
         cloud=['#5c6688', '#4a5476', '#3b4463', '#2d344e'],
-        rock=['#4a4e6e', '#3a3d5a', '#2d3049', '#22253a', '#181a2a'],
+        rock=['#575c80', '#464a6a', '#363954', '#2a2d45', '#1f2236'],   # c7: moonlit towers a value band above the land
         ice=['#b9c6e4', '#8c9cc4', '#66759f'],
         scree=['#3e4258', '#32364b', '#282b3d'],
         moor=['#3b4341', '#2b3231', '#202626', '#171b1b'],   # cycle 7: wider night steps (floor vs walls)
