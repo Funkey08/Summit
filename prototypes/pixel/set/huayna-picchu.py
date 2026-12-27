@@ -89,17 +89,23 @@ def cloud_wisp(img, P, cx, cy, w, h, seed, mask=None):
     lobes = []
     x = cx - w / 2.0
     while x < cx + w / 2.0:
-        rw = 3 + r.random() * 5
+        rw = 3 + r.random() * (3 + h * 0.3)
         taper = 1 - 0.55 * abs(x - cx) / (w / 2.0 + 1)
         rh = min(h * 0.6, rw * (0.6 + r.random() * 0.35)) * taper
         lobes.append((x + rw * 0.5, cy - rh * 0.5 + r.random() * 2.0, rw, max(1.8, rh)))
         x += rw * (0.8 + r.random() * 0.5)
+    # a lower row of smaller lobes on some of them, so the underside is ragged, never one ruled base
+    lobes += [(lx + rw * (r.random() - 0.5), ly + rh * (0.7 + r.random() * 0.4), rw * 0.55, rh * 0.5)
+              for (lx, ly, rw, rh) in lobes if r.random() < 0.55]
+    bn = vnoise(seed + 7)
     for (lx, ly, rw, rh) in lobes:
         for y in range(int(ly - rh) - 1, int(ly + rh) + 2):
             for xx in range(int(lx - rw) - 1, int(lx + rw) + 2):
                 u, v = (xx + 0.5 - lx) / rw, (y + 0.5 - ly) / rh
                 if u * u + v * v <= 1.0 and 0 <= xx < W and 0 <= y < H:
                     if mask is not None and not mask(xx, y):
+                        continue
+                    if y > cy + 1 + bn(xx / 3.0) * 6:
                         continue
                     c = cl[0] if v < -0.35 and u < 0.5 else cl[1] if v < 0.3 else cl[2] if v < 0.7 else cl[3]
                     img[y, xx] = c
@@ -312,7 +318,7 @@ class Scene:
         cm[138:200, 90:290] = True
         widen_hairlines(land.T, cm.T, min_len=6, side=1)     # shared 1-row walls in the maze -> 2 rows
         self.cloud = layer()
-        cloud_wisp(self.cloud, P, 46, 124, 44, 14, 51)
+        cloud_wisp(self.cloud, P, 42, 122, 64, 22, 51, mask=lambda x, y: y > 104)   # mist rising out of the gorge
         cloud_wisp(self.cloud, P, 268, 124, 28, 12, 53, mask=lambda x, y: y > put_[x] - 2 or put_[x] >= 999)
         cloud_wisp(self.cloud, P, 226, 95, 12, 9, 55)                         # a scrap clinging to the east face
         # 8. foreground: the Guardhouse terraces: grassy steps with dry-stone walls curving up to the right,
