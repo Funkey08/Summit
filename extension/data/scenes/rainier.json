@@ -28,19 +28,6 @@
     "depth": 0.5
    }
   ],
-  "forest": {
-   "layer": "near",
-   "from": 0.03,
-   "to": 1.0,
-   "leaf": {
-    "default": "conifer",
-    "winter": "coniferWinter"
-   },
-   "crown": 13,
-   "grow": 0.4,
-   "haze": 0.2,
-   "wander": 24
-  },
   "farShade": 0.28
  },
  "water": {
