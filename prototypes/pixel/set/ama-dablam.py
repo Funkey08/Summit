@@ -698,18 +698,19 @@ class Scene:
                     X = x - 30 + xc
                     if 0 <= X < W and spr[yy, xc] >= 0 and not self.ad_mask[y + yy, X]:
                         img[y + yy, X] = spr[yy, xc]
-        # a lammergeier circling over the Imja gorge (day): one lap per loop, whole pixels
-        if not self.night:
-            a = 2 * math.pi * fi / NF
-            bx = int(round(150 + 26 * math.cos(a)))
-            by = int(round(128 + 6 * math.sin(a)))
-            up = (fi // 4) % 3 == 0                  # slow wing beats; mostly gliding
-            pts = [(-2, 0), (-1, 0 if up else 1), (0, 1), (1, 0 if up else 1), (2, 0)] if up else \
-                  [(-2, 1), (-1, 0), (0, 1), (1, 0), (2, 1)]
-            for dx, dy in pts:
-                img[by + dy, bx + dx] = P('yak', 1)
         fm = self.front >= 0
         img[fm] = self.front[fm]
+        # a lammergeier circling over the Imja gorge (day), seen against the far slopes: one lap per
+        # loop, whole pixels, wing beats on a 12-frame cycle (divides NF)
+        if not self.night:
+            a = 2 * math.pi * fi / NF
+            bx = int(round(162 + 22 * math.cos(a)))
+            by = int(round(136 + 5 * math.sin(a)))
+            up = (fi // 4) % 3 == 0                  # slow wing beats; mostly gliding
+            pts = [(-2, -1), (-1, 0), (0, 0), (1, 0), (2, -1)] if up else \
+                  [(-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (0, 1)]
+            for dx, dy in pts:
+                img[by + dy, bx + dx] = P('yak', 1)
         self.draw_flags(img, fi)
         return img
 
