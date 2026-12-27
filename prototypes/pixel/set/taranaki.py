@@ -299,7 +299,8 @@ class Scene:
                 nb = any(0 <= x + dx < W and 0 <= y + dy < H and self.water[y + dy, x + dx]
                          for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 1, 2))
                 if nb and y > WY + 1:
-                    fg[y, x] = moss[1] if y < 150 else moss[0]
+                    # pm10: the lip is broken by dark wet peat so it never reads as a ruled green line
+                    fg[y, x] = (moss[1] if y < 150 else moss[0]) if fb(x * 0.21 - y * 0.19 + 31) > 0.40 else tus[3]
         # the near water edge: dark wet row under the moss lip (2 px, broken)
         # tussock clumps, back to front, bigger when nearer; none on the water
         clumps = []
