@@ -574,12 +574,15 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
                 yb = int(round(ty + 2 - f * 2))
                 if 0 <= x < W and 0 <= yb < H:
                     img[yb, x] = bark[1]
-        for tx, ty, rx, ry, side in tufts:
-            for y in range(int(ty - ry) - 1, int(ty + ry) + 2):
-                for x in range(int(tx - rx) - 1, int(tx + rx) + 2):
-                    nx, ny = (x + 0.5 - tx) / rx, (y + 0.5 - ty) / ry
-                    if 0 <= x < W and 0 <= y < H and nx * nx + ny * ny <= 1:
-                        img[y, x] = con[1] if ny < -0.3 and nx < 0.4 else con[2] if ny < 0.45 else con[3]
+        for tx, ty, rx, ry, side in tufts:                      # c5: each tuft a ragged cluster of needle bunches
+            subs = [(tx + (r.random() - 0.5) * rx * 1.4, ty + (r.random() - 0.6) * ry * 1.0,
+                     1.6 + r.random() * 1.5, 1.3 + r.random() * 1.0) for _ in range(3 + int(r.random() * 3))]
+            for qx, qy, qrx, qry in sorted(subs, key=lambda q: q[1]):
+                for y in range(int(qy - qry) - 1, int(qy + qry) + 2):
+                    for x in range(int(qx - qrx) - 1, int(qx + qrx) + 2):
+                        nx, ny = (x + 0.5 - qx) / qrx, (y + 0.5 - qy) / qry
+                        if 0 <= x < W and 0 <= y < H and nx * nx + ny * ny <= 1:
+                            img[y, x] = con[1] if ny < -0.3 and nx < 0.4 else con[2] if ny < 0.45 else con[3]
         for y in range(base - h - 1, base - h + 4):              # the leader
             for x in range(cx - 1, cx + 2):
                 if 0 <= y < H and not (y == base - h - 1 and x != cx):
