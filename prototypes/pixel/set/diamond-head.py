@@ -201,7 +201,9 @@ class Scene:
             for y in range(HZ, H):
                 if y >= shore:
                     d = y - shore
-                    fg[y, x] = sa[0] if d < 2 else sa[1] if d < 6 + 4 * n2(x * 0.05) else sa[2]
+                    xq = (x // 2) * 2
+                    v = n2(xq * 0.035 + (y // 2) * 0.09) + 0.35 * (y - 170) / 35.0   # trodden patches, darker near us
+                    fg[y, x] = sa[0] if d < 2 else sa[1] if d < 5 + 4 * n2(x * 0.05) else sa[1] if v < 0.4 else sa[2] if v < 0.85 else sa[3]
                     continue
                 dd = (y - HZ) / float(H - HZ)
                 reef = nz(x * 0.03 + 20) > 0.42 and 0.2 + 0.1 * n2(x * 0.05) < dd < 0.36 + 0.12 * nz(x * 0.045 + 5)
