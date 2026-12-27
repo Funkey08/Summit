@@ -55,10 +55,18 @@ def card(r):
         if not new:
             sliders.append(f"<div class='missing'>{E(p)}: no render</div>")
             continue
+        if not base:  # a new scene (Track E) or a new screen: nothing to compare against
+            sliders.append(f"""
+        <figure class="cmp solo" data-slug="{E(slug)}" data-peak="{E(p)}">
+          <img class="after" src="{E(new)}" alt="{E(p)}">
+          <figcaption>{E(p)} <span class="hint">new: no earlier version</span></figcaption>
+        </figure>""")
+            continue
         sliders.append(f"""
         <figure class="cmp" data-slug="{E(slug)}" data-peak="{E(p)}">
+          <div class="sbslabels"><span>before (night base)</span><span>this branch</span></div>
           <div class="stack">
-            <img class="before" src="{E(base or new)}" alt="{E(p)} before">
+            <img class="before" src="{E(base)}" alt="{E(p)} before">
             <div class="afterwrap"><img class="after" src="{E(new)}" alt="{E(p)} after"></div>
             <input type="range" min="0" max="100" value="50" aria-label="before/after">
           </div>
@@ -144,7 +152,13 @@ td.good {{ color:var(--good); font-weight:600; }} td.bad {{ color:var(--bad); fo
 .sliders {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(520px, 1fr)); gap:12px; margin-top:10px; }}
 .media {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:12px; margin-top:10px; }}
 .media img, .media video {{ width:100%; border-radius:4px; image-rendering:pixelated; }}
-.cmp {{ margin:0; }} .stack {{ position:relative; line-height:0; }}
+.cmp {{ margin:0; }} .cmp.solo img {{ width:100%; display:block; }}
+.sbslabels {{ display:none; font-size:12px; color:var(--muted); grid-template-columns:1fr 1fr; gap:6px; }}
+body.sbs .sbslabels {{ display:grid; }}
+body.sbs .stack {{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }}
+body.sbs .afterwrap {{ position:static; clip-path:none !important; }}
+body.sbs .stack input, body.sbs .hint {{ display:none; }}
+body.sbs .sliders {{ grid-template-columns:1fr; }} .stack {{ position:relative; line-height:0; }}
 .stack img {{ width:100%; display:block; }}
 .afterwrap {{ position:absolute; inset:0; overflow:hidden; clip-path:inset(0 0 0 50%); }}
 .stack input {{ position:absolute; inset:auto 0 6px 0; width:100%; }}
@@ -158,7 +172,8 @@ pre.log {{ white-space:pre-wrap; background:var(--paper); padding:12px; border-r
 <p>Built {datetime.now().strftime('%Y-%m-%d %H:%M')} · {len(records)} change(s) · base <code>{E(state.get('base', ''))}</code></p>
 {f"<h2>What each track did</h2><ul>{tracks}</ul>" if tracks else ''}
 {f"<h2>Decisions needed</h2><ul>{dec_html}</ul>" if dec_html else ''}
-<div class="bar">Time of day: {hour_buttons}
+<div class="bar">View: <button data-v="slider" class="on">Slider</button><button data-v="sbs">Side by side</button>
+  &nbsp; Time of day: {hour_buttons}
   <button id="copy">Copy my picks</button><span id="copied"></span></div>
 <textarea id="out" readonly></textarea>
 {''.join(sections) if sections else '<p>No changes were recorded this night.</p>'}
@@ -173,6 +188,13 @@ document.querySelectorAll('.bar button[data-h]').forEach(b => b.onclick = () => 
   document.querySelectorAll('.bar button[data-h]').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('img.before, img.after').forEach(i => i.src = i.src.replace(/-h[0-9.]+-app\\.png$/, '-h' + b.dataset.h + '-app.png'));
 }});
+function setView(v) {{
+  document.body.classList.toggle('sbs', v === 'sbs');
+  document.querySelectorAll('.bar button[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  try {{ localStorage.setItem('summit-view', v); }} catch (e) {{}}
+}}
+document.querySelectorAll('.bar button[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+try {{ setView(localStorage.getItem('summit-view') || 'slider'); }} catch (e) {{}}
 document.querySelectorAll('button.copy').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.text));
 document.getElementById('copy').onclick = () => {{
   const lines = ['Summit picks for the night of {E(state.get('date', os.path.basename(night)))}:'];
