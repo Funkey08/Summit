@@ -1,0 +1,285 @@
+"""Diamond Head (Le'ahi, 232 m) from Waikiki Beach, pixel art (Track B set). IN PROGRESS (pm9 first pair).
+
+Native 320x205, one palette per time of day, x4 to the 1280x820 app crop. Hand-traced from ref-2 (telephoto from the
+viewpoint) and ref-1/ref-3 (framing): a near-level rim with a steep cliff at the left end and the summit at the right
+(seaward) end, a long smooth shoulder into the sea; a band of rust tuff cliffs under the rim, parallel gullies and
+ribs on the green (December, wet season) flanks; a thin line of park trees and palms at the foot; the Kuhio Beach
+towers on the left in front of the cone, the Gold Coast condos under the shoulder; turquoise reef water with surf
+lines, the sand curving away on the left, leaning coconut palms. Night: moon, stars, lit towers and condos.
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/diamond-head.py --out DIR [--loop]
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa
+                    cloud_sprite, blit, draw_birds, despeckle, save_still, save_gif, seam_diff, seam_step,
+                    check_png, check_frame, mark)
+
+PEAK = 'diamond-head'
+FRAME_MS, NF = 90, 72
+HZ = 141                      # the far shore / sea line under the cone
+SUMMIT = (214, 70)            # Le'ahi, right of centre (notes: summit ~5 deg up, right of centre)
+
+PAL = {
+    'noon': dict(
+        sky=['#3f7cc4', '#4d8bcf', '#609bd7', '#78acdf', '#93bee6', '#b0d0ec'],
+        sun='#fffbea', cloud=['#ffffff', '#e3ebf2', '#bfcddc', '#9aafc6'],
+        tuff=['#b9795a', '#9a5f48', '#7b4a3d', '#5e3a33'],                      # rust rim cliffs (ref-2)
+        cone=['#8fae5e', '#6f9450', '#557a45', '#3f5f3a'],                      # December green flanks
+        park=['#4f7a44', '#3c6238', '#2c4a2e'],
+        tower=['#efe6d2', '#d3c7b0', '#aa9f8e', '#857c70'],
+        glass=['#8d98a6'],
+        water=['#7fd3cf', '#4fb9c0', '#2f97b0', '#23799d', '#1d6189'], foam=['#f4fbfa', '#c9ecea'],
+        sand=['#ecd9a8', '#dcc48f', '#c6ab78', '#a68e62'],
+        palm=['#5f8a3c', '#456c30', '#304f26'], trunk=['#9a8466', '#6e5c47'],
+        bird='#2b3446', star='#ffffff', star2='#ffffff', lamp='#8d98a6',
+    ),
+    'night': dict(
+        sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
+        sun='#f1edd8', cloud=['#5f6d93', '#4b587d', '#3b4566', '#2d3550'],
+        tuff=['#3e3650', '#342d45', '#2a253a', '#211d2f'],
+        cone=['#2c3a4c', '#243142', '#1d2838', '#16202e'],
+        park=['#141c24', '#10161d', '#0b1016'],
+        tower=['#47506a', '#3a4259', '#2e3549', '#23293a'],
+        glass=['#ffcf6e'],
+        water=['#2a4068', '#22365b', '#1b2c4e', '#152441', '#101c35'], foam=['#8f9cc0', '#5f6d93'],
+        sand=['#3d4258', '#33384b', '#292d3e', '#202331'],
+        palm=['#141a20', '#10151a', '#0b0f13'], trunk=['#1c1c24', '#15151b'],
+        bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', lamp='#ffaf52',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+
+def profile():
+    """Skyline row per column (inf = no cone): steep cliff at the left end, near-level rim, raised summit at the
+    seaward right end, then a long smooth shoulder down to the sea (ref-2)."""
+    nz = vnoise(7)
+    top = np.full(W, np.inf)
+    sx, sy = SUMMIT
+    for x in range(W):
+        if x < 58:
+            continue
+        if x < 84:                                         # the steep west cliff of the rim (left end)
+            t = (x - 58) / 26.0
+            y = HZ - 8 - (HZ - 8 - 84) * (1 - (1 - t) ** 2.2)
+        elif x < sx - 22:                                  # the long near-level rim, a slight rise to the right
+            y = 84 - 4.0 * (x - 84) / (sx - 22 - 84) + 1.2 * (nz(x * 0.2) - 0.5)
+        elif x <= sx:                                      # the summit knob
+            t = (x - (sx - 22)) / 22.0
+            y = 80 - (80 - sy) * (0.5 - 0.5 * math.cos(math.pi * t)) ** 0.8
+        else:                                              # the seaward shoulder: steep then long and smooth
+            t = (x - sx) / float(W - sx)
+            y = sy + (HZ - 6 - sy) * (1 - (1 - t) ** 1.7) + 0.8 * (nz(x * 0.3 + 9) - 0.5)
+        top[x] = y
+    return top
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'cone', 'park'}, {'tower', 'sand'}, {'tuff', 'trunk'}])
+        self.sky = layer()
+        paint_sky(P, self.sky, HZ, calm=70)
+        self.orb = (276, 24, 4.6) if night else (282, 18, 5.5)       # upper left kept calm for the title
+        paint_orb(P, self.sky, *self.orb, crescent=night)
+        self.skyset = set(P.ramp('sky'))
+        r = rng(23)
+        self.clouds = []
+        for (x, y, w, h) in ((132, 52, 34, 9), (236, 46, 26, 7), (176, 34, 18, 6)):   # trade cumulus behind
+            self.clouds.append((cloud_sprite(P, r, w, h), x, y))
+        self.top = top = profile()
+        self.land = layer()
+        self.paint_cone()
+        self.paint_shore()
+        self.stars = star_field(808, 120, 110)
+        self.fg = layer()
+        self.paint_beach()
+
+    def paint_cone(self):
+        P, img, top = self.P, self.land, self.top
+        tu, co = P.ramp('tuff'), P.ramp('cone')
+        n2 = vnoise(31)
+        sx, sy = SUMMIT
+        for x in range(W):
+            if not np.isfinite(top[x]):
+                continue
+            t0 = int(math.ceil(top[x]))
+            band = 7 + int(round(4 * n2(x * 0.17))) if x < sx + 30 else max(2, 7 - (x - sx - 30) // 6)
+            xq = (x // 2) * 2
+            for y in range(t0, HZ):
+                d = y - t0
+                if d < band and x > 62:                      # the rust tuff cliff band under the rim
+                    k = 0 if n2(xq * 0.21 + d * 0.3) > 0.55 else 1 if d < band - 2 else 2
+                    img[y, x] = tu[k]
+                    continue
+                # parallel gullies and ribs straight down the flank: ribs lit on the left, gullies shaded
+                ph = (xq + 6.0 * n2(xq * 0.07 + 40) + 3.0 * math.sin(y * 0.11 + xq * 0.05)) % (12 + 4 * ((xq // 24) % 2))
+                if x > sx + 6:                               # the seaward shoulder is smoother, lit
+                    ph = (xq + 2.0 * math.sin(y * 0.07)) % 16
+                    k = 0 if ph < 9 else 1
+                else:
+                    k = 0 if ph < 4 else 1 if ph < 9 else 2
+                if y > HZ - 14:
+                    k = min(3, k + 1)                        # the lower flank in shade/haze toward the park
+                img[y, x] = co[k]
+            if t0 < HZ and x > 62:
+                img[t0, x] = tu[0]                           # a lit rim lip
+        despeckle(img, mask=img >= 0, passes=1)
+
+    def paint_shore(self):
+        """A thin line of Kapiolani Park trees and palms at the foot (~25 m: ~8 px), the Gold Coast condos under
+        the shoulder, the Kuhio Beach towers on the left in front of the cone (taller than it, ref-1/ref-3)."""
+        P, img = self.P, self.land
+        pk, tw, gl = P.ramp('park'), P.ramp('tower'), P('glass')
+        r = rng(41)
+        nz = vnoise(42)
+        for x in range(W):                                   # the park tree line: domed crowns, ragged top
+            tt = HZ - 4 - int(round(3 * nz(x * 0.25))) - (2 if (x // 5) % 4 == 0 else 0)
+            for y in range(tt, HZ):
+                img[y, x] = pk[0] if y == tt else pk[1] if y < HZ - 2 else pk[2]
+        for px in (150, 171, 188, 232):                      # far-shore palms (~25 m at ~2.5 km: ~7 px)
+            for y in range(HZ - 9, HZ - 3):
+                img[y, px] = pk[2]
+                img[y, px + 1] = pk[2]
+            for dx in range(-3, 5):
+                img[HZ - 10 + abs(dx) // 3, px + dx] = pk[1]
+        self.lights = []
+        # Gold Coast condos (8-15 storeys at ~2.8 km: 5-9 px) under the seaward shoulder
+        for (x0, w, h) in ((246, 9, 7), (257, 7, 9), (266, 11, 6), (280, 8, 8)):
+            for x in range(x0, x0 + w):
+                for y in range(HZ - 3 - h, HZ - 1):
+                    img[y, x] = tw[0] if x < x0 + w - 2 else tw[2]
+            for y in range(HZ - 2 - h, HZ - 2, 2):
+                for x in range(x0 + 1, x0 + w - 2, 2):
+                    if r.random() < 0.45:
+                        self.lights.append((x, y))
+        # the Kuhio Beach towers (15-30+ storeys at 0.75-1.1 km, ref-1/ref-3), tops near or above the summit
+        for (x0, w, tp) in ((0, 14, 58), (14, 20, 48), (36, 16, 74), (54, 22, 62), (78, 12, 92), (92, 16, 100)):
+            for x in range(x0, min(W, x0 + w)):
+                side = x >= x0 + w - 4                       # the shaded east face
+                for y in range(tp, HZ):
+                    fl = (y - tp) % 4 < 2                    # balcony floors in 2-row bands
+                    k = (2 if fl else 3) if side else (0 if fl else 1)
+                    img[y, x] = tw[k]
+            for y in range(tp + 2, HZ - 4, 4):
+                for x in range(x0 + 2, x0 + w - 5, 3):
+                    if r.random() < 0.4:
+                        self.lights.append((x, y))
+        if self.night:
+            for (x, y) in self.lights:
+                img[y, x] = gl
+                if x + 1 < W:
+                    img[y, x + 1] = gl
+
+    def paint_beach(self):
+        """Reef water (turquoise near, blue-green over reef, a deeper band at the horizon), broken surf lines on the
+        outer reefs, and the sand curving away on the left; two leaning coconut palms on the right."""
+        P, fg = self.P, self.fg
+        wa, fo, sa = P.ramp('water'), P.ramp('foam'), P.ramp('sand')
+        nz = vnoise(52)
+        n2 = vnoise(53)
+        self.water_px = []
+        for x in range(W):
+            shore = 160 + 46 * (x / 262.0) ** 1.5                                 # the sand edge curves away (ref-3)
+            shore += 2.0 * (nz(x * 0.1) - 0.5)
+            for y in range(HZ, H):
+                if y >= shore:
+                    d = y - shore
+                    fg[y, x] = sa[0] if d < 2 else sa[1] if d < 6 + 4 * n2(x * 0.05) else sa[2]
+                    continue
+                dd = (y - HZ) / float(H - HZ)
+                reef = nz(x * 0.06 + 20) + 0.6 * (n2(y * 0.3) - 0.5) > 0.58 and 0.18 < dd < 0.5
+                k = 4 if y < HZ + 2 else 3 if dd < 0.1 + 0.04 * nz(x * 0.05) else 2 if reef else 1 if dd < 0.5 + 0.1 * n2(x * 0.03) else 0
+                fg[y, x] = wa[k]
+                if 0 < shore - y < 2:
+                    fg[y, x] = fo[0]                                     # the shore wash
+                self.water_px.append((y, x))
+        # surf lines on the outer reefs (Queens, Canoes): broken white crests, 2 rows, foam behind
+        for (x0, x1, y0) in ((120, 176, 148), (190, 236, 146), (250, 300, 150), (60, 104, 156)):
+            for x in range(x0, x1):
+                if (x * 7 + y0) % 11 < 2 or fg[y0, x] not in wa:
+                    continue
+                fg[y0, x] = fo[0]
+                fg[y0 + 1, x] = fo[1]
+        # two leaning coconut palms on the right (18-25 m, close: tall), trunks 2-3 px, fronds drooping
+        pa, tr = P.ramp('palm'), P.ramp('trunk')
+        for (bx, by, ht, lean) in ((300, 205, 120, -0.35), (276, 205, 92, -0.22)):
+            pts = []
+            for s in range(ht):
+                t = s / float(ht)
+                x = bx + lean * s * (0.6 + 0.6 * t)
+                y = by - s
+                pts.append((x, y))
+                for dx in range(3 if t < 0.7 else 2):
+                    xx = int(round(x)) + dx
+                    if 0 <= xx < W and 0 <= y < H:
+                        fg[y, xx] = tr[0] if dx == 0 else tr[1]
+            cx, cy = pts[-1]
+            for ang in (-3.0, -2.6, -2.2, -1.8, -1.35, -0.95, -0.5, -0.1, 0.3, 2.7):       # fronds arching out and down
+                ln = 20 + 6 * math.cos(ang * 1.7)
+                for s in range(int(ln)):
+                    t = s / ln
+                    x = cx + math.cos(ang) * s
+                    y = cy + math.sin(ang) * s * 0.5 + 10 * t * t
+                    for dy in (0, 1):
+                        xx, yy = int(round(x)), int(round(y)) + dy
+                        if 0 <= xx < W and 0 <= yy < H:
+                            fg[yy, xx] = pa[0] if dy == 0 and t < 0.6 else pa[1] if t < 0.8 else pa[2]
+
+    def frame(self, fi):
+        P, night = self.P, self.night
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            below = np.where(np.isfinite(self.top), np.minimum(self.top, H - 1), HZ).astype(int)
+            draw_stars(P, img, self.stars, fi, NF, below=below, sky=self.skyset)
+        mark('stars', img)
+        for (spr, x, y) in self.clouds:
+            blit(img, spr, x, y)
+        mark('clouds-back', img)
+        stamp(img, self.land)
+        mark('hero', img)
+        if not night:
+            draw_birds(img, P('bird'), fi, NF, 60, ymax=110)
+        mark('birds', img)
+        stamp(img, self.fg)
+        # the sun's (moon's) glitter path: one column of short bright dashes under the orb, shimmering in place
+        wa, fo = P.ramp('water'), P.ramp('foam')
+        ox = int(self.orb[0])
+        for y in range(HZ + 2, H, 2):
+            hw = 1 + (y - HZ) // 14
+            for x in range(ox - hw, ox + hw + 1):
+                if 0 <= x < W and img[y, x] in wa and (x * 3 + y + (fi // 12) * 5) % 4 == 0:
+                    img[y, x] = fo[0]
+                    if x + 1 < W and img[y, x + 1] in wa:
+                        img[y, x + 1] = fo[0]
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--loop', action='store_true')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+        if a.loop:
+            frames = [sc.frame(fi) for fi in range(NF)]
+            stats[tod]['seam_pixels'] = seam_diff(frames, sc.frame(NF))
+            save_gif(sc.P, frames, os.path.join(a.out, f'b-pixel-{PEAK}{"" if tod == "noon" else "-night"}-loop.gif'),
+                     frame_ms=FRAME_MS)
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
