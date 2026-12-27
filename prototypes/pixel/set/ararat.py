@@ -35,7 +35,7 @@ PAL = {
         plain=['#b4bf84', '#9cad6c', '#839758', '#6a7e48'],
         straw=['#cdbf86', '#b3a46c'],
         poplar=['#7d9a4a', '#5f7a3a', '#465c2e'],
-        tuff=['#e6c79c', '#cfa97e', '#ad8761', '#86664c'],
+        tuff=['#d9bc90', '#bd9e76', '#987b5d', '#705a47'],
         hill=['#b29a78', '#97806a', '#7a6758', '#5e5048'],
         roof=['#a0583e', '#7a4232'], wall=['#e2d8c4', '#bfb3a0', '#8f8476'],
         vine=['#6f9a3c', '#557c30', '#3e5e26'], soil=['#b59870', '#987c5a'],
@@ -74,8 +74,10 @@ def greater_top():
             s = min(1.0, (-dx - 26) / 104.0)
             y = GY + 6 + 58 * (1 - (1 - s) ** 1.35)
         else:
-            s = min(1.0, (dx - 26) / 110.0)
-            y = GY + 6 + 62 * (1 - (1 - s) ** 1.3)
+            # Khor Virap photo (Commons DJI_0016-3): west of the summit a long high snowy shoulder descends slowly,
+            # then drops more steeply to the west foot (off frame)
+            s = (dx - 26) / 1.0
+            y = GY + 6 + s * 0.20 + max(0.0, s - 70) * 0.35
         if abs(dx) > 30:
             y += (fz(x * 0.09) - 0.5) * 2.2                          # rough lava skyline, never ruled
         top[x] = y
