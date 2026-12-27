@@ -200,7 +200,7 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry):
     for y in range(y0, y1):
         for x in range(x0, x1):
             e = 1 - ((y - cy) / ry) ** 2
-            if mist(x / 10.0, y / 3.0) + e * 0.6 > 1.05:
+            if mist(x / 14.0, y / 2.6) + e * 0.6 > 1.05:
                 mm[y, x] = True
     for _ in range(2):
         mm &= (np.roll(mm, 1, 0) | np.roll(mm, -1, 0))
@@ -209,7 +209,8 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry):
     for y in range(y0, y1):
         for x in range(x0, x1):
             if mm[y, x]:
-                img[y, x] = cl[0] if not mm[y - 1, x] else (cl[2] if (not mm[y + 1, x] and mm[y - 3, x]) else cl[1])
+                # soft grey-white (overcast): the lit top one step below pure white, no hard white blocks
+                img[y, x] = cl[1] if not mm[y - 1, x] else (cl[3] if (not mm[y + 1, x] and mm[y - 3, x]) else cl[2])
 
 
 def heather_belt(P, img):
@@ -371,6 +372,7 @@ class Scene:
         paint_wall(P, img, SPEKE, 'right', 71)
         paint_wall(P, img, BAKER, 'left', 81)
         paint_mist(P, img, 62, 70, 120, 0, 120, 100, 9)
+        paint_mist(P, img, 63, 78, 112, 200, 320, 96, 8)   # a bank lying along Speke's wall
         heather_belt(P, img)
         self.lights = []
         paint_bog(P, img, night, self.lights)
