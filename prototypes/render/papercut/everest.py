@@ -142,9 +142,10 @@ def build(p, night):
     it = int(np.argmin(ey))
     cx, ytop = ex[it], ey[it]
     if not night:
-        pl = [(cx + 4, ytop + 6), (cx + 60, ytop - 2), (cx + 150, ytop + 4), (cx + 210, ytop + 14), (cx + 140, ytop + 12),
-              (cx + 70, ytop + 14), (cx + 10, ytop + 16)]
-        sc.add(pl, p["plume"], sh=2)
+        pl = [(cx - 2, ytop + 4), (cx + 60, ytop - 3), (cx + 150, ytop + 2), (cx + 230, ytop + 14), (cx + 150, ytop + 10),
+              (cx + 70, ytop + 13), (cx + 4, ytop + 18)]
+        pl2 = [(cx + 20, ytop + 22), (cx + 90, ytop + 20), (cx + 170, ytop + 28), (cx + 95, ytop + 27), (cx + 30, ytop + 30)]
+        sc.add([pl, pl2], p["plume"], sh=2)
     sc.add(band(ex, ey, 720.0), p["ev"], sh=4)
     yline = ytop + (ex - cx) * 1.3
     m = (ex > cx) & (yline > ey)
