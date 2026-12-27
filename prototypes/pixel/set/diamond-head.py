@@ -88,7 +88,8 @@ class Scene:
         self.skyset = set(P.ramp('sky'))
         r = rng(23)
         self.clouds = []
-        for (x, y, w, h) in ((132, 52, 34, 9), (236, 46, 26, 7), (176, 34, 18, 6)):   # trade cumulus behind
+        for (x, y, w, h) in ((132, 52, 34, 9), (236, 46, 26, 7), (176, 34, 18, 6), (98, 70, 46, 15),
+                             (150, 72, 30, 10)):   # trade cumulus, two banked up behind the rim
             self.clouds.append((cloud_sprite(P, r, w, h), x, y))
         self.top = top = profile()
         self.land = layer()
@@ -342,7 +343,7 @@ class Scene:
         for y in range(HZ + 2, H, 2):
             hw = 1 + (y - HZ) // 14
             for x in range(ox - hw, ox + hw + 1):
-                if 0 <= x < W and img[y, x] in wa and (x * 3 + y + (fi // 12) * 5) % 4 == 0:
+                if 0 <= x < W and img[y, x] in wa and (x * 3 + y + fi // 18) % 4 == 0:
                     img[y, x] = fo[0]
                     if x + 1 < W and img[y, x + 1] in wa:
                         img[y, x + 1] = fo[0]
