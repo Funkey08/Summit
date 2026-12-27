@@ -598,6 +598,13 @@
      "asset": "rock/sastrugi-a",
      "h": 34,
      "x": 330
+    },
+    {
+     "asset": "rock/snowy-a",
+     "h": 104,
+     "x": 372,
+     "stand": "front",
+     "rotation": -3
     }
    ]
   },
@@ -622,6 +629,13 @@
      "asset": "rock/sastrugi-b",
      "h": 24,
      "x": 380
+    },
+    {
+     "asset": "rock/lava-a",
+     "h": 62,
+     "x": 250,
+     "stand": "front",
+     "rotation": 2
     }
    ]
   }

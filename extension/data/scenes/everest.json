@@ -310,6 +310,13 @@
      "asset": "rock/scree-a",
      "h": 26,
      "x": 505
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 96,
+     "x": 560,
+     "stand": "front",
+     "rotation": -2
     }
    ]
   },

@@ -600,6 +600,18 @@
           "x": 390,
           "n": 3,
           "spread": 50
+        },
+        {
+          "asset": "rock/boulder-c",
+          "h": 96,
+          "x": 300,
+          "stand": "front"
+        },
+        {
+          "asset": "plant/lobelia-b",
+          "h": 170,
+          "x": 430,
+          "stand": "front"
         }
       ]
     },

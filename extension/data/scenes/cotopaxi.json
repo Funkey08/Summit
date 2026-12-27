@@ -717,6 +717,24 @@
      "x": 400,
      "n": 2,
      "spread": 60
+    },
+    {
+     "asset": "rock/lava-b",
+     "h": 88,
+     "x": 340,
+     "stand": "front"
+    },
+    {
+     "species": [
+      [
+       "plant/tussock-c",
+       "ichu",
+       1
+      ]
+     ],
+     "h": 130,
+     "x": 470,
+     "stand": "front"
     }
    ]
   }

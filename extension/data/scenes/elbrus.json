@@ -331,6 +331,13 @@
      "h": 40,
      "x": 460,
      "sink": 8
+    },
+    {
+     "asset": "rock/boulder-b",
+     "h": 100,
+     "x": 540,
+     "stand": "front",
+     "rotation": 3
     }
    ]
   },
