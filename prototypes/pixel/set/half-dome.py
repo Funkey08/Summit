@@ -797,8 +797,15 @@ class Scene:
             lut.update({crr[i]: crr[min(3, i + 1)] for i in range(4)})
             capzone = (YC < 88) & (XC > 186) & (XC < 264)
             src = land.copy()
+            # c7 (findings-c6: at night the west buttress merged with the canyon walls behind): the hero massif
+            # below the cap sinks only one step, the land around it two, so the dome's buttress keeps its ribs
+            # and stands a value above the far walls
+            lut1 = {g[i]: g[min(5, i + 1)] for i in range(6)}
+            herozone = self.hero_mask & ~capzone
+            for a, b in lut1.items():
+                land[(src == a) & herozone] = b
             for a, b in lut.items():
-                land[(src == a) & ~capzone] = b
+                land[(src == a) & ~capzone & ~herozone] = b
             # c7 (findings-c6: the night platform was nearly as light as the dome): the overlook in front lies
             # one more step down, so the moonlit cap stays the brightest land
             sand = P.ramp('sand')
