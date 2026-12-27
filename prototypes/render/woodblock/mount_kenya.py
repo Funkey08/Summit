@@ -163,7 +163,8 @@ def draw(v, mode):
         left = [(x - w * (1 - k / 5) * 0.5, y) for k, (x, y) in enumerate(pts_)]
         right = [(x + w * (1 - k / 5) * 0.5 + 1, y) for k, (x, y) in enumerate(pts_)]
         streaks.append(left + right[::-1])
-    for x0, y0, w in ((748, 252, 22), (812, 236, 18), (540, 300, 20), (866, 262, 16), (628, 300, 14)):
+    # c8: the short ledge slivers (horizontal white dashes) read as floating flecks at app size: left out
+    for x0, y0, w in ():
         streaks.append([(x0, y0), (x0 + w, y0 + w * 0.12), (x0 + w - 4, y0 + w * 0.12 + 4), (x0 + 3, y0 + 3.5)])
     ms = v.mask(streaks) * mk
     v.fill(ms, p["snow"], alpha=0.95)
@@ -209,8 +210,9 @@ def draw(v, mode):
             th = wr.uniform(4, 9)
             crags.append([(ax, ay), (bx, by), (bx - 3, by + th * 0.8), (ax + 2, ay + th)])
     mcr = v.mask(crags)
-    v.fill(mcr * mlw, p["crag"], alpha=0.6)
-    v.fill(mcr * mrw, p["crag"], alpha=0.6)
+    # c8: the short crag dashes floated on the smooth walls like slashes: left out (alpha 0 keeps the seeds)
+    v.fill(mcr * mlw, p["crag"], alpha=0.0)
+    v.fill(mcr * mrw, p["crag"], alpha=0.0)
     v.keyline(lw, p["wall2"], 1.2, seed=62)
     v.keyline(rw, p["wallsh"], 1.2, seed=63)
     # --- the flat valley floor (tussock), widening toward us, bounded by the walls' rounded moraine toes --------
@@ -354,7 +356,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     for mode, name in [("noon", "mount-kenya-h12.00-app.png"), ("night", "mount-kenya-h21.00-app.png")]:
         v = wb.View(1280, 820, 0.0, 0.0, 1280.0, ss=3, seed=7)
