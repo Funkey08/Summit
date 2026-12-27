@@ -829,7 +829,7 @@ class Scene:
             src = land.copy()
             for a, b in lut2.items():
                 land[(src == a) & fg] = b
-        self.stars = star_field(5, 140, 70)
+        self.stars = star_field(63, 140, 70)                    # c7: own scatter (seed 5 is shared with Fuji/Hallasan)
 
     def frame(self, fi):
         P = self.P
