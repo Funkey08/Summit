@@ -93,18 +93,128 @@ def near_ground(style, dmax=1400.0):
     return f
 
 
+# cycle 8 (lead review c7: "reads as a traced map: ragged grey blotches with dark green islands, no clear dome"):
+# repaint the land as a poster in planes. The dome keeps its DEM light (lit crown, shadowed face); every other
+# granite wall becomes ONE of two calm inks (lit / shade, voted over a wide box); the far High Sierra one hazy
+# plane; the forest ONE dark band along the bottom with a crisp edge of conifer tips.
+RECOMP = dict(dome_r=1500.0, dome_h=1750.0, far_dd=2500.0, k_mid=0.07, k_far=0.10,
+              mid_haze=0.18, far_haze=0.5, forest_h=2000.0, band_min=0.62, band_k=0.10,
+              band_lo=0.80, band_hi=0.90, k_dome=0.03, dome_haze=0.1,
+              tip_w=0.006, tip_h=0.02, seed=4)
+RECOMP_P = {"day": {},
+            # dusk (c8): only the dome glows; walls and the Sierra one rose ink each, no pale lens on the wall
+            "dusk": dict(mid_flat=True, far_flat=True),
+            # night (c8): the moonlit north-west face is the one pale plane; walls and the High Sierra one ink each
+            "night": dict(k_mid=0.12, k_dome=0.04, mid_flat=True, far_flat=True, dome_two=2)}
+
+
+def _mix(a, b, t):
+    return tuple(a[i] * (1 - t) + b[i] * t for i in range(3))
+
+
+def recompose(style, P=None):
+    P = dict(RECOMP, **(P or {}))
+
+    def f(img, sc, lab, ss):
+        import math
+        import numpy as np
+        from PIL import Image as _I
+        from scipy import ndimage as ndi
+        H, W = lab.shape
+        arr = np.asarray(img).astype(np.float32)
+        terr = lab < T.WATER_L
+        li = lab.astype(np.int32) - 1
+        tone = np.where(terr, (li // T.NH) % 3, 0)
+        d = np.nan_to_num(sc.dist, nan=1e12)
+        h = np.nan_to_num(sc.h, nan=0.0)
+        la, lo = np.nan_to_num(sc.lat), np.nan_to_num(sc.lon)
+        lat0, lon0 = sc.cfg["lat"], sc.cfg["lon"]
+        r = np.hypot((la - lat0) * 111195.0, (lo - lon0) * 111195.0 * math.cos(math.radians(lat0)))
+        k1 = max(3, int(0.012 * W))
+        dome = terr & (r < P["dome_r"]) & (h > P["dome_h"])
+        dome = (ndi.uniform_filter(dome.astype(np.float32), k1, mode="nearest") > 0.5) & terr
+        far = terr & (d > sc.d_s + P["far_dd"]) & ~dome
+        mid = terr & ~far & ~dome
+        rock, hz = style["pal"]["rock"], style["haze"]
+        inks = {
+            "mid": (_mix(_mix(rock[0], rock[1], 0.5), hz, P["mid_haze"]), _mix(rock[2], hz, P["mid_haze"])),
+            "far": (_mix(rock[1], hz, P["far_haze"]), _mix(rock[2], hz, P["far_haze"])),
+        }
+        for name, sel, k in (("mid", mid, P["k_mid"]), ("far", far, P["k_far"])):
+            kk = max(3, int(k * W))
+            lit = ndi.uniform_filter(((tone == 2) & sel).astype(np.float32), kk, mode="nearest")
+            sh = ndi.uniform_filter(((tone < 2) & sel).astype(np.float32), kk, mode="nearest")
+            is_lit = (lit > sh) & (not P.get(name + "_flat", False))
+            arr[sel & ~is_lit] = inks[name][0]
+            arr[sel & is_lit] = inks[name][1]
+        # forest band: per column the top of the low forested ground (below band_min*H), smoothed wide
+        low = terr & (h < P["forest_h"]) & ~dome
+        rows = np.arange(H)[:, None]
+        low &= rows > P["band_min"] * H
+        anyc = low.any(axis=0)
+        top = np.where(anyc, np.argmax(low, axis=0), H).astype(np.float32)
+        top = ndi.median_filter(top, size=max(3, int(0.03 * W)), mode="nearest")
+        top = np.clip(top, P["band_lo"] * H, P["band_hi"] * H)  # always a band, never a wall of trees
+        top = ndi.uniform_filter1d(top, max(3, int(P["band_k"] * W)), mode="nearest")
+        # the dome: its own light/shade/mid voted over k_dome (no small patches), granite inks; the forested
+        # shoulder reads as granite too (a sage lens on the flank read as a pasted blob, c8 draft)
+        kk = max(3, int(P["k_dome"] * W))
+        votes = np.stack([ndi.uniform_filter(((tone == v) & dome).astype(np.float32), kk, mode="nearest")
+                          for v in range(3)])
+        dt = np.argmax(votes, axis=0)
+        if P.get("dome_two"):                             # night: the moonlit face against ONE dark dome ink
+            dt = np.where(dt == 2, 2, P["dome_two"] - 1)
+        for v in range(3):
+            arr[dome & (dt == v)] = _mix(rock[v], hz, P["dome_haze"])
+        # conifer tips along the crown edge (seeded, varied width and height)
+        rng = np.random.default_rng(P["seed"])
+        crown = np.zeros(W, np.float32)
+        x = 0.0
+        xs = np.arange(W, dtype=np.float32)
+        while x < W + 20:
+            w = P["tip_w"] * W * rng.uniform(0.7, 1.3)
+            a = P["tip_h"] * H * rng.uniform(0.45, 1.0)
+            crown = np.maximum(crown, a * np.clip(1 - np.abs(xs - x) / w, 0, 1))
+            x += w * rng.uniform(0.9, 1.5)
+        edge = top - crown
+        band = (rows >= edge[None, :]) & (rows < H)
+        band &= ~np.isnan(sc.dist) | (rows > top[None, :])
+        arr[band] = style["pal"]["forest"][0]
+        # 2x2 supersample edge smoothing for the tips: blend one row of coverage
+        frac = edge - np.floor(edge)
+        ye = np.clip(np.floor(edge).astype(int), 0, H - 1)
+        cols = np.arange(W)
+        ok = top < H
+        fc = np.array(style["pal"]["forest"][0], np.float32)
+        arr[ye[ok], cols[ok]] = arr[ye[ok], cols[ok]] * frac[ok, None] + fc * (1 - frac[ok, None])
+        return _I.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+    return f
+
+
+def chain(*fs):
+    def f(img, sc, lab, ss):
+        for g in fs:
+            img = g(img, sc, lab, ss)
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
-    sc = T.Scene("half-dome", fov=36.0, exag=1.0, summit_x=0.60, summit_y=0.27, dmax_km=40, d0=30.0)
+    # cycle 8: fov 36 -> 28, summit 0.60/0.27 -> 0.62/0.30: the dome larger, centred-right, open sky above
+    sc = T.Scene("half-dome", fov=28.0, exag=1.0, summit_x=0.62, summit_y=0.30, dmax_km=40, d0=30.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND_CALM, (1280, 820), 2, f"{T.OUT}/half-dome-h12.00-app.png", near_ground(DAY))
-        T.render(sc, NIGHT, LAND_CALM, (1280, 820), 2, f"{T.OUT}/half-dome-h21.00-app.png", near_ground(NIGHT))
+        T.render(sc, DAY, LAND_CALM, (1280, 820), 2, f"{T.OUT}/half-dome-h12.00-app.png",
+                 chain(recompose(DAY, RECOMP_P["day"]), near_ground(DAY)))
+        T.render(sc, NIGHT, LAND_CALM, (1280, 820), 2, f"{T.OUT}/half-dome-h21.00-app.png",
+                 chain(recompose(NIGHT, RECOMP_P["night"]), near_ground(NIGHT)))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
-        T.render(sc, DUSK, LAND_DUSK, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/half-dome.png", near_ground(DUSK))
+        T.render(sc, DUSK, LAND_DUSK, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/half-dome.png",
+                 chain(recompose(DUSK, RECOMP_P["dusk"]), near_ground(DUSK)))
     print(f"total {time.time() - t0:.0f}s")
 
 
