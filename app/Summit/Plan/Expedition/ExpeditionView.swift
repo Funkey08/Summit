@@ -823,11 +823,12 @@ private struct SettingsBlock: View {
                 }
             }
           }
-            Text("\(facts.gain) climb  ·  \(facts.setOff) to \(facts.top)")
+            Text("\(facts.gain) climb  ·  \(facts.setOff) to \(facts.topMarked)")
                 .printCaps(Print.muted)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .accessibilityLabel("Climb \(facts.gain), set off \(facts.setOff), top at \(facts.top)")
+                .accessibilityLabel("Climb \(facts.gain), set off \(facts.setOff), top at \(facts.top)"
+                                    + (facts.topDays == 1 ? " the next day" : facts.topDays > 1 ? ", \(facts.topDays) days later" : ""))
         }
         .fixedSize()
     }
