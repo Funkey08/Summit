@@ -190,6 +190,72 @@ def cloud_belt(P, img, top, bottom, t=0.0, seed=11, ramp='cloud', heap=10.0, cel
     return out
 
 
+# ---------------------------------------------------------------- cloud masses (a broken belt)
+def cloud_masses(P, seed, x0, x1, base, gaps=(), size=(14, 38), height=(5, 12), step=(0.42, 0.3),
+                 front='auto', scraps=(), ramp='cloud', jitter=4):
+    """A cloud belt of SEPARATE cumulus masses of very different size (lifted from kilimanjaro.py
+    belt_masses; Kilimanjaro's belt, ref-1): a back row of cell-sprite masses whose feet sit on row `base`
+    (+-jitter/2), x from x0 to x1, overlapping by ~half their width; `gaps` [(g0, g1), ...] are columns kept
+    open (forest shows through; no mass runs into a gap); a lower front row of smaller masses over the back
+    row's feet; optional loose `scraps` [(x, y, w, h)] lower down, in front of the land.
+    front: 'auto' (one small mass every ~60 px, outside gaps), None, or [(x, w, h), ...] explicit.
+    Returns a list of dicts (spr, x, y, ph, depth[, scrap]) sorted back to front: draw with
+    paint_masses(img, masses, t) and, after the land in front, paint_masses(img, masses, t, scraps=True).
+    Motion: each mass rises/sinks 1 px on its own phase, one cycle per loop (no drift, no sway, no boil).
+    kilimanjaro.py: cloud_masses(P, 611, -14, W + 4, BELT_BOT, [(54, 74), (252, 266)],
+    front=[(8, 22, 7), (96, 30, 8), (150, 18, 6), (205, 34, 8), (284, 26, 7)],
+    scraps=[(30, 131, 16, 5), (182, 135, 12, 4)]) gives its masses exactly."""
+    from .sky import cloud_sprite
+    r = rng(seed)
+    out = []
+    gaps = [tuple(g) for g in gaps]
+    x = x0
+    while x < x1:
+        if any(g0 - 6 <= x < g1 for g0, g1 in gaps):
+            x = next(g1 for g0, g1 in gaps if g0 - 6 <= x < g1) + int(r.random() * 3)
+            continue
+        big = r.random() ** 1.3
+        w = int(size[0] + big * size[1])
+        h = int(height[0] + big * height[1] + r.random() * 3)
+        for g0, g1 in gaps:                              # never run a mass into a gap
+            if x < g0 < x + w:
+                w = max(10, g0 - x + 2)
+        yb = int(round(base + 1 + (r.random() - 0.6) * jitter))
+        spr = cloud_sprite(P, r, w, h, ramp=ramp)
+        out.append(dict(spr=spr, x=x, y=yb - h + 1, ph=r.random(), depth=r.random()))
+        x += int(w * (step[0] + r.random() * step[1]))
+    if front == 'auto':
+        front = []
+        fx = x0 + 22
+        while fx < x1 - 10:
+            fw = 18 + int(r.random() * 16)
+            if not any(fx - 4 < g1 and g0 < fx + fw + 4 for g0, g1 in gaps):
+                front.append((fx, fw, 6 + int(r.random() * 3)))
+            fx += 50 + int(r.random() * 30)
+    for fx, fw, fh in (front or ()):
+        spr = cloud_sprite(P, r, fw, fh, ramp=ramp)
+        out.append(dict(spr=spr, x=fx, y=int(base + 3 - fh), ph=r.random(), depth=1.0 + r.random()))
+    for sx, sy, sw, sh in scraps:
+        spr = cloud_sprite(P, r, sw, sh, ramp=ramp)
+        out.append(dict(spr=spr, x=sx, y=sy, ph=r.random(), depth=3.0, scrap=True))
+    out.sort(key=lambda m: m['depth'])
+    return out
+
+
+def mass_dy(m, t):
+    """-1, 0 or +1 rows for mass m at loop phase t (one cycle per loop, own phase)."""
+    return int(round(0.75 * math.sin(2 * math.pi * (t + m['ph']))))
+
+
+def paint_masses(img, masses, t=0.0, scraps=False, mask=None):
+    """Draw cloud_masses() (the belt, or with scraps=True only the loose scraps) at loop phase t."""
+    from .sky import blit
+    for m in masses:
+        if bool(m.get('scrap')) != scraps:
+            continue
+        blit(img, m['spr'], m['x'], m['y'] + mass_dy(m, t), mask=mask)
+
+
 # ---------------------------------------------------------------- windy open sea
 def paint_sea(P, img, hz, shore0, t=0.0, seed=51, sea='sea', foam='foam', night=False, breakers=4, spacing=6,
               wash=True, breathe=0.9):

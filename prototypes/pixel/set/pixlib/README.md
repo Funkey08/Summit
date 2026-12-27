@@ -32,6 +32,17 @@ ridge = hero_from_points([(x, y), ...], rough=1.0); mask = np.arange(H)[:, None]
 hero_flutes(img, mask, (sx, sy), P('snow', 0), P('snow', 2), only=set(P.ramp('snow')))
 tree(img, x, base, h, 'acacia', thorn_ramp4, trunk, r)               # tiered umbrella thorn
 # app export (pixlib.export): mark('stage', img) in frame(); export_scene(make, {'noon': 'noon', 'night': 'night'}, DIR, nf, 90)
+# cycle 3 (requests from the builders; every default keeps existing stills byte-identical)
+hairlines(png_or_native, region=None)   # {'v_runs','v_px','h_runs','h_px'}: 1-px vertical runs >= 6, 1-row horizontal runs >= 6
+n2 = vnoise2(seed); v = n2(x / 3, y)    # 2-D value noise (scalar or arrays) for ground/wall patches, never n(x)+n(y)
+masses = cloud_masses(P, seed, x0, x1, base, gaps=[(g0, g1)], front='auto', scraps=[(x, y, w, h)])
+paint_masses(img, masses, t=fi / nf); ...land...; paint_masses(img, masses, t, scraps=True)   # separate masses bob 1 px
+paint_lake(..., ripples=False)          # glassy pond (shimmer=0 too for a still mirror)
+paint_lake(..., mirror_rows=rows)       # rows: H-wy source rows (or fn y -> row, < 0 = open water); drops a near bank
+paint_sky(P, img, bottom, calm=70, clamp=True)   # new scenes: no seam dither above `calm` whatever `bottom` is
+make_lut(P, MIRROR_RAMPS_you_have, pale_guard=150)  # or cand=[indices]; keeps pale snag/meadow/sand out of a snow mirror
+PA = NamedPalette(I, cols, ramps={'water': ['wa0', 'wa1', 'wa2', 'wa3']})   # fixed named palette -> pixlib helpers
+# self-test: python -m pixlib.selftest_c3 [--kili kilimanjaro.py --kenya mount-kenya.py]
 ```
 
 Palette keyframes: one spec per hour (`noon`, `night`; `blend_spec(noon, night, t, tint, amt)` as a dawn/dusk

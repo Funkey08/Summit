@@ -5,9 +5,22 @@ import numpy as np
 from .canvas import W, H, rng, vnoise
 
 
-def make_lut(P, cand_ramps, tint_ramp='water', tint_step=4, mix=0.42, dark=0.92, flatten=None):
+MIRROR_RAMPS = ('water', 'snow', 'ice', 'glacier', 'rock', 'forest', 'hill', 'far', 'sky', 'cloud')
+PALE_OK = ('water', 'snow', 'ice', 'glacier', 'sky', 'cloud', 'glint', 'far')
+
+
+def make_lut(P, cand_ramps, tint_ramp='water', tint_step=4, mix=0.42, dark=0.92, flatten=None, cand=None,
+             pale_guard=None, pale_ok=PALE_OK):
     """Map every palette index to its reflection colour, chosen from the candidate ramps (no alpha).
     reflection = (colour * (1-mix) + water[tint_step] * mix) * dark, snapped to the nearest candidate.
+
+    Pick candidates with care: a pale non-water ramp (snags, meadow, sand, lichen) among the candidates
+    can win over snow, so a white peak mirrors as beige blotches. Pass only water/snow/rock/forest/sky/
+    cloud ramps (MIRROR_RAMPS), or:
+      cand=[indices]   explicit candidate palette indices (overrides cand_ramps);
+      pale_guard=L     drop candidate entries brighter than luma L (0-255, e.g. 150) unless they belong to
+                       a ramp in pale_ok (water/snow/ice/sky/cloud/...). Default None = no guard (existing
+                       scenes identical).
 
     flatten: {ramp name: group size} (or a list of names = group size 2) merges neighbouring steps of a ramp
     before the mapping, so fine texture on the source (a snow lattice on rock, lit/dark rock speckle) reflects
@@ -21,8 +34,15 @@ def make_lut(P, cand_ramps, tint_ramp='water', tint_step=4, mix=0.42, dark=0.92,
             for s in range(0, len(rp), max(1, g)):
                 grp = rp[s:s + g]
                 cols[grp] = cols[grp].mean(0)
-    tint = np.array(P.cols[P.ramp(tint_ramp)[tint_step]], dtype=float)
-    cand = sorted({i for r in cand_ramps for i in P.ramp(r)})
+    tint = np.array(P.cols[P.ramp(tint_ramp)[min(tint_step, len(P.ramp(tint_ramp)) - 1)]], dtype=float)
+    if cand is not None:
+        cand = sorted({int(i) for i in cand})
+    else:
+        cand = sorted({i for r in cand_ramps for i in P.ramp(r)})
+    if pale_guard is not None:
+        ok = {i for r in pale_ok if P.has(r) for i in P.ramp(r)}
+        luma = lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+        cand = [i for i in cand if i in ok or luma(P.cols[i]) <= pale_guard] or cand
     cc = np.array([P.cols[i] for i in cand], dtype=float)
     lut = np.zeros(len(cols), dtype=np.int16)
     for i, c in enumerate(cols):
@@ -81,26 +101,41 @@ def lake_shift(y, wy, fi, nf, calm=10, shimmer=0.35, shimmer_grow=0.05):
 
 
 def paint_lake(P, img, upper, wy, lut, fi, nf, edge=None, night=False, water_ramp='water',
-               calm=10, ripple_seed=11, shimmer=0.35, shimmer_grow=0.05):
+               calm=10, ripple_seed=11, shimmer=0.35, shimmer_grow=0.05, ripples=True, mirror_rows=None):
     """Paint rows wy..H-1 as the lake: whole-pixel mirror of `upper` about row wy (tinted via lut), a row
     shimmer that grows with distance from the shore, sparse irregular ripple dashes that drift exactly
     their 64 px period per loop (seamless), none in the first `calm` rows so the mountain's reflection
     reads. edge: optional row (W,) for the waterline (-1 keeps the reflection).
-    When pixlib.export is recording, the mirror is exported as a `reflect` item (lut + shift table) and
-    the ripples/waterline as a sprite on top."""
+    ripples=False: a glassy pond, no ripple dashes at all (the row shimmer stays; shimmer=0 for none).
+    mirror_rows: which row of `upper` each lake row reflects, instead of the plain mirror 2*wy - y - 1:
+    a sequence of H - wy source rows (row wy first; < 0 = open water fill) or a function y -> source
+    row. Use it to drop a tall near bank from the reflection (Denali: after a 2-3 row bank edge, take the
+    rows above the far land's foot), without copying `upper` by hand.
+    When pixlib.export is recording, the plain mirror is exported as a `reflect` item (lut + shift table) and
+    the ripples/waterline as a sprite on top; with mirror_rows the lake is exported as an ordinary stage.
+    A water ramp shorter than 7 steps uses its last step wherever step 5 is asked for."""
     wr = P.ramp(water_ramp)
+    w5 = wr[min(5, len(wr) - 1)]
     from .export import mark_reflect
-    mark_reflect('water', img, wy, lut, int(wr[5]),
-                 [lake_shift(y, wy, fi, nf, calm, shimmer, shimmer_grow) for y in range(wy, H)])
+    if mirror_rows is None:
+        mark_reflect('water', img, wy, lut, int(w5),
+                     [lake_shift(y, wy, fi, nf, calm, shimmer, shimmer_grow) for y in range(wy, H)])
     r = rng(ripple_seed)
     for y in range(wy, H):
-        src = 2 * wy - y - 1
+        if mirror_rows is None:
+            src = 2 * wy - y - 1
+        elif callable(mirror_rows):
+            src = int(mirror_rows(y))
+        else:
+            src = int(mirror_rows[y - wy])
         dy = y - wy
         sh = lake_shift(y, wy, fi, nf, calm, shimmer, shimmer_grow)
-        row = lut[np.roll(upper[src], sh)] if src >= 0 else np.full(W, wr[5], dtype=np.int16)
+        row = lut[np.roll(upper[src], sh)] if src >= 0 else np.full(W, w5, dtype=np.int16)
         img[y] = row
         # ripples: each row gets 1-2 dashes per 64 px at its own phase and length
-        if dy > calm:
+        if not ripples:
+            pass
+        elif dy > calm:
             drift = (fi * 64 // nf) * (1 if y % 2 else -1)
             k = 1 + (dy > 30)
             starts = (r.random(k) * 64).astype(int)
@@ -111,7 +146,7 @@ def paint_lake(P, img, upper, wy, lut, fi, nf, edge=None, night=False, water_ram
                     for j in range(ln):
                         xx = (x0 + s + j + drift)
                         if 0 <= xx < W:
-                            img[y, xx] = (wr[5] if dark else (wr[1] if not night else wr[2]))
+                            img[y, xx] = (w5 if dark else (wr[1] if not night else wr[2]))
         else:
             r.random(5)
         if dy == 0 and edge is not None:
