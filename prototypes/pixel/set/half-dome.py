@@ -25,7 +25,7 @@ FRAME_MS, NF = 90, 64
 
 PAL = {
     'noon': dict(
-        sky=['#1f4fae', '#2a5fbc', '#3a70c6', '#4f84cf', '#6a9ad6', '#8db3df'],
+        sky=['#2a52a4', '#3561b1', '#4471bc', '#5884c6', '#729ace', '#93b3da'],
         sun='#fffbea',
         cloud=['#ffffff', '#e6ebf2', '#c4cedc', '#a3b0c4'],
         far=['#d4dcea', '#b6c3d9', '#9aaac6'], fsnow='#f3f6fb',
@@ -35,7 +35,7 @@ PAL = {
         con=['#5f7b52', '#465f45', '#324a3a', '#22362e'],
         oak=['#8c9a56', '#6e7c45'],
         manz=['#86a24c', '#63803c', '#45602f'], stem='#7a3c2c',
-        bark=['#b4653c', '#7c402b'],
+        bark=['#a26a4c', '#6c4434', '#bd8a68'],
         rail=['#7a4c34', '#523224'],
         sand=['#d6c6a8', '#b4a283'],
         bird='#2a2c36', star='#ffffff', star2='#ffffff',
@@ -51,7 +51,7 @@ PAL = {
         con=['#24304a', '#1d2740', '#161e33', '#101727'],
         oak=['#2c3850', '#243046'],
         manz=['#2f3b52', '#253047', '#1c253a'], stem='#2a2230',
-        bark=['#3c3346', '#2a2434'],
+        bark=['#3c3346', '#2a2434', '#4a4258'],
         rail=['#2e2836', '#201c28'],
         sand=['#4a4f6c', '#3c405a'],
         bird='#8a96bc', star='#fff8e6', star2='#9aa6c8',
@@ -72,7 +72,7 @@ PAL['dusk'] = dict(
     con=['#5d6a45', '#465238', '#323d30', '#222b26'],
     oak=['#7e7a45', '#62603a'],
     manz=['#6f7f3e', '#546233', '#3d4729'], stem='#6a3226',
-    bark=['#c0643a', '#7c3f2a'],
+    bark=['#c0643a', '#7c3f2a', '#dc8a5c'],
     rail=['#6a3e2c', '#46281e'],
     sand=['#c9a68a', '#a5866e'],
     bird='#2a2430', star='#ffffff', star2='#ffffff',
@@ -203,6 +203,7 @@ def paint_far(P, img):
         c = np.where(d < 1.0, far[0], far[1])
         # summer snow patches: a few flat flecks in the high gullies (ref-1, ref-4), never single pixels
         sn = (n(XC * 0.35 + sd * 20, YC * 0.5) > 0.66) & (d > 1) & (d < 7)
+        sn = drop_small(sn, 6)                       # c4: no white speckle (style-review-c3)
         c = np.where(sn, fsnow, c)
         c = np.where((d > 6) & (n(XC * 0.2 + 50, YC * 0.3) > 0.45), far[2], c)
         img[m] = c[m]
@@ -270,27 +271,35 @@ def paint_nwall(P, img, night):
     d = YC - NWALL[XX]
     # cliff faces in two broad lit values split by vertical buttress edges (Washington Column side faces the
     # noon sun), with three shaded gullies along the fall line; forest fills the gullies and the talus foot
+    # c4: grey granite (ref-1 left), not a cream slab: a mid-grey body with broad lit facets slanting down to
+    # the right, shaded facets and buttress sides, deeper shade toward the canyon floor
+    fac = n((XC - YC * 0.35) * 0.14, YC * 0.06) * 0.75 + n3(XC * 0.05 + 30, YC * 0.03) * 0.25
     band = vnoise(66)(np.floor(XC / 3) * 0.33)
-    c = np.where(band > 0.5, g[1], g[2])
-    c = np.where((band < 0.22) & (d > 6), g[3], c)
+    q0, q1, q2 = np.quantile(fac[m & (XC < 104)], [0.22, 0.62, 0.9])     # value shares fixed by rank
+    c = np.where(fac > q1, g[2], g[3])
+    c = np.where(fac > q2, g[1], c)
+    c = np.where((fac < q0) | ((band < 0.3) & (d > 6)), g[4], c)
+    # dark lichen/water patches (ref-1 left: grey granite mottled darker)
+    c = np.where((fac < q1) & (n3(XC * 0.16, YC * 0.09) > 0.64), g[4], c)
+    c = np.where((d > 30) & (n2(XC * 0.07, YC * 0.06) > 0.5), g[4], c)
     c = np.where(d < 1.0, g[1], c)
     st = (v1(np.floor(XC / 2) * 0.8) > 0.84) & (d > 2) & (d < 8 + v1(XC * 0.13 + 7) * 34)
-    c = np.where(st, g[3], c)
+    c = np.where(st, np.where(c == g[1], g[3], g[4]), c)
     gully = np.zeros((H, W), bool)
     for gx, k, w in ((22, 0.05, 2.5), (50, 0.12, 3.0), (78, 0.08, 2.0)):
         cx_ = gx + (YC - 80) * k + (vnoise(67)(YC * 0.2 + gx) - 0.5) * 3
         gully |= (np.abs(XC - cx_) < w + d * 0.03) & (d > 3)
-    c = np.where(gully, g[4], c)
+    c = np.where(gully, g[5], c)
     foot = 40 + vnoise(68)(XC * 0.08) * 22 - np.clip(XC - 60, 0, 60) * 0.25
-    tr = (d > foot) | (gully & (d > 10 + vnoise(69)(XC * 0.4) * 10))
+    tr = (d > foot) | (gully & (d > foot - 14 + vnoise(69)(XC * 0.4) * 6))
     # two benches stepping the cliffs (ref-1 left: forested ledges between cliff bands), each with a stand on
     # top and a shaded cliff step below, broken where gullies cut them
+    # c4: the bench belts read as vines on bare rock (lead-review-c3): only the rock steps remain, forest
+    # grows on the talus foot and up the gullies' lower ends
     for i, (by0, slope, x0, x1) in enumerate(((20, 0.10, 4, 70), (34, -0.06, 16, 92))):
         ly = NWALL[XX] + by0 + (XC - x0) * slope + (vnoise(140 + i)(XC * 0.07) - 0.5) * 5
         span = (XC > x0 + vnoise(150 + i)(YC * 0.1) * 6) & (XC < x1)
-        th = 2.5 + vnoise(145 + i)(XC * 0.25) * 3
-        tr |= span & (YC > ly - th) & (YC < ly + 0.5) & m
-        c = np.where(span & (YC >= ly + 0.5) & (YC < ly + 3) & m, g[3], c)
+        c = np.where(span & (YC >= ly + 0.5) & (YC < ly + 3.5) & m & ~gully, g[3], c)
     tr &= m
     tr = drop_small(tr, 30)
     c = np.where(tr, forest_patch(P, tr, np.zeros_like(tr), 65), c)
@@ -333,35 +342,44 @@ def paint_massif(P, img, dusk=False):
     # forest as coherent stands: (a) the bench under the dome's foot and the gentle shoulder, one dark mass
     # with a ragged lower edge (ref-5's dark band right of the dome); (b) stands running down a few gullies;
     # (c) two long ledge belts slanting with the sheets. Small leftovers are removed.
+    # c4 (lead-review-c3): no strips on bare granite, no gully drips. Forest grows where the ground is gentle
+    # (ref-1 right): (a) the whole south-east shoulder below the dome is one forested slope whose LOWER edge
+    # runs down-right (the slope widens toward the frame edge), with granite outcrops breaking through it as
+    # broad lit slabs; (b) the talus foot of the shaded buttress at the canyon floor (ref-1 lower middle).
     rag = (vnoise(86)(XC * 0.5) - 0.5) * 8 + (vnoise(87)(XC * 1.3) - 0.5) * 3
-    bench_lo = 96 + np.clip(XC - 205, 0, 200) * 0.42 + rag
-    trees = (XC > 203) & (YC < bench_lo) & (d > 2)
-    gl = (vnoise(85)(XC * 1.1) - 0.5) * 2.5                            # ragged gully edges
-    for gx, gy0, gy1, k, w in ((222, 95, 138, 0.16, 6.0), (262, 108, 146, 0.20, 5.5), (300, 120, 170, 0.10, 6.5)):
-        cx_ = gx + (YC - gy0) * k
-        wid = w * (1 - 0.3 * np.clip((YC - gy0) / (gy1 - gy0), 0, 1)) + gl
-        wid = wid * np.sqrt(np.clip((gy1 + 4 - YC) / 8, 0, 1))         # a rounded lower tip, no drip
-        trees |= (np.abs(XC - cx_) < wid) & (YC >= gy0) & (YC < gy1 + 4) & (d > 2)
-    for i, (lx0, ly0, lx1, ly1, th) in enumerate(((236, 136, 304, 150, 6.0), (206, 154, 244, 161, 5.5),
-                                                  (122, 116, 170, 128, 5.0), (110, 170, 140, 177, 5.0))):
-        t = (XC - lx0) / (lx1 - lx0)
-        tc = np.clip(t, 0, 1)
-        wob = (vnoise(120 + i)(XC * 0.06) - 0.5) * 5
-        ly = ly0 + tc * (ly1 - ly0) + wob
-        taper = np.sqrt(np.clip(np.minimum(tc, 1 - tc) / 0.15, 0, 1))
-        thick = th * taper * (0.75 + 0.5 * vnoise(130 + i)(XC * 0.3))
-        trees |= (t >= 0) & (t <= 1) & (YC > ly - thick) & (YC < ly + 1.0)
-    trees &= m & (YC < 186)
+    shoulder_lo = 100 + np.clip(XC - 214, 0, 200) ** 1.25 * 0.62 + rag + (vnoise(89)(XC * 0.07) - 0.5) * 24
+    trees = (XC > 212 + (vnoise(85)(YC * 0.2) - 0.5) * 4) & (YC < shoulder_lo) & (d > np.where(XC > 261, 0, 2))
+    # outcrops: granite steps showing through the stand along the sheets' dip (ref-1: grey ribs and slab
+    # steps in the forest), angular, never round pills
+    oc = n3(XC * 0.07, YC * 0.09) + (n2(XC * 0.3, YC * 0.3) - 0.5) * 0.12
+    outcrop = (slab < 0.34) & (oc > 0.52) & (YC < shoulder_lo - 6) & (d > 8) & (XC > 222)
+    outcrop = drop_small(outcrop, 24)
+    trees &= ~outcrop
+    talus_top = 170 - np.clip(XC - 100, 0, 120) * 0.12 + rag * 0.8 + (vnoise(84)(XC * 0.09) - 0.5) * 8
+    trees |= (YC > talus_top) & (XC < shade_line + 6)
+    trees &= m & (YC < 196)
     trees = drop_small(trees, 30)
     fc = forest_patch(P, trees, lit, 78)
-    oaks = trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.8) & (YC > 140) & lit      # canyon live oak lower down
+    oaks = trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.8) & (YC > 140) & lit & (XC < 200)   # canyon live oak low
     fc = np.where(oaks, np.where(np.roll(trees, 1, 0), oak[1], oak[0]), fc)
     c = np.where(trees, fc, c)
+    # outcrop shading: grey granite showing through the stand (ref-1), never brighter than the lit wall:
+    # a lit top, a grey body, a shaded foot (sun from the upper left)
+    ob = outcrop & ~trees & m
+    ab1, ab2, bl1, bl2 = (np.zeros_like(ob) for _ in range(4))
+    ab1[1:] = ob[:-1]
+    ab2[2:] = ob[:-2]
+    bl1[:-1] = ob[1:]
+    bl2[:-2] = ob[2:]
+    oc_c = np.where(~ab1 | ~ab2, g[2], g[3])
+    oc_c = np.where(~bl1 | ~bl2, g[4], oc_c)
+    c = np.where(ob, oc_c, c)
     up = np.zeros_like(trees)
     up[:-1] = trees[1:]
     tip = up & ~trees & (vnoise(88)(XC * 1.9) > 0.5) & (d > 2)          # spire tips above each patch
     c = np.where(tip, np.where(lit, P('con', 1), P('con', 2)), c)
-    c = np.where((d < 1) & (XC > 261), g[1], c)                        # lit rim on the shoulder skyline
+    # c4: the shoulder skyline is the forest's own crown edge, broken by a few 2-row lit granite knobs
+    c = np.where((d < 2) & (XC > 261) & (vnoise(93)(XC * 0.25) > 0.62), g[1], c)
     c = np.where((d < 1) & (XC < 184), g[3], c)
 
     # --- the dome
@@ -471,12 +489,27 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
     con, bark = P.ramp('con'), P.ramp('bark')
     if kind == 'jeffrey':
         trunk_top = base - h + 6
-        for y in range(trunk_top, H):                           # straight trunk, 5 px at the foot tapering to 3
-            half = 1 if y < trunk_top + (H - trunk_top) * 0.35 else 2
+        plate_len = [5, 8, 6, 9, 4, 7, 6]
+        bounds, yy, pi = [], trunk_top, 0
+        while yy < H:                                           # irregular bark plates (ref-5: cinnamon plates)
+            bounds.append((yy, yy + plate_len[pi % 7], pi))
+            yy += plate_len[pi % 7] + 1
+            pi += 1
+        for y in range(trunk_top, H):                           # trunk tapering 3 -> 5 px
+            k = (y - trunk_top) / (H - trunk_top)
+            half = 1 if k < 0.35 else 2
+            plate = next((p for a, b, p in bounds if a <= y < b), None)
             for dx in range(-half, half + 1):
                 x = cx + dx
                 if 0 <= x < W and 0 <= y < H:
-                    img[y, x] = bark[1] if dx >= 1 or (y * 7 + dx * 3) % 11 == 0 else bark[0]   # 1-2 px shade
+                    shade = dx >= half - (1 if half == 2 else 0) and dx > 0
+                    if shade or plate is None:                  # shaded side, and the 2-px fissure between plates
+                        col = bark[1] if shade or dx in (-1, 0) else bark[0]
+                    else:
+                        hl = (half == 2 and dx in (-2, -1) and plate % 3 != 1) or (half == 1 and dx == -1 and
+                                                                                 plate % 3 == 0)
+                        col = bark[2] if hl else bark[0]
+                    img[y, x] = col
         # crown: open, irregular masses of needle tufts on upswept branches over the upper 60 %, with sky
         # showing between the masses (ref-5's pine on the left, ref-3)
         tufts = []
