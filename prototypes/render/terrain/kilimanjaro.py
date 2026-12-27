@@ -113,15 +113,55 @@ def extras(style, cloud_seed=4):
             # altitude: a smooth upper envelope of cosine lobes of very different widths, thinning to nothing in
             # two gaps, a gently wandering flat underside, a lit top band over a shaded body (no ellipses)
             xs = np.arange(W, dtype=np.float64)
+            billow = style.get("cloud_billow", True)
             top = np.zeros(W)
-            lx = -0.05 * W
-            while lx < 1.05 * W:
-                lw = W * rng.choice([rng.uniform(0.012, 0.02), rng.uniform(0.02, 0.032), rng.uniform(0.035, 0.05)])
-                u = np.clip((xs - lx) / lw, -1, 1)
-                lift = band * rng.uniform(0.0, 0.25)
-                top = np.maximum(top, np.where(np.abs(xs - lx) < lw, lift + lw * 0.8 * np.sqrt(1 - u * u), 0))
-                lx += lw * rng.uniform(0.6, 0.95)
-            top = np.minimum(top, band * 0.9)
+            lobes = []
+            if billow:
+                # cycle 11 (lead: "bank tops are bright even scallops, reads as cut paper"): billows of very
+                # different sizes with small lobes riding on their shoulders; each lobe lit only in a sun-side
+                # crescent (its circle shifted down-right), lower lobes shaded and lower in contrast
+                brng = np.random.default_rng(cloud_seed + 100)
+                lx = -0.05 * W
+                while lx < 1.05 * W:
+                    lw = W * brng.choice([brng.uniform(0.010, 0.017), brng.uniform(0.022, 0.034),
+                                          brng.uniform(0.042, 0.066)])
+                    lift = band * brng.uniform(0.0, 0.3)
+                    hf = brng.uniform(0.5, 0.85)
+                    lobes.append((lx, lw, lift, hf))
+                    for _ in range(int(brng.integers(0, 3))):
+                        sw = lw * brng.uniform(0.25, 0.5)
+                        su = brng.uniform(-0.65, 0.65)
+                        sl = lift + lw * hf * math.sqrt(1 - su * su) * brng.uniform(0.6, 0.85)
+                        lobes.append((lx + su * lw, sw, sl, brng.uniform(0.6, 0.9)))
+                    lx += lw * brng.uniform(0.55, 0.9)       # < lw: lobes always overlap (no vertical cuts)
+                cap = band * 0.9
+                top2 = np.zeros(W)                           # lit crescent's lower edge (shifted circles)
+                top3 = np.zeros(W)                           # half-lit rim below it
+                prom = np.zeros(W)
+                for cx, lw, lift, hf in lobes:
+                    r = lw * hf
+                    q = np.clip(1 - ((xs - cx) / lw) ** 2, 0, 1)   # lift tapers too: no vertical step at the edge
+                    t = np.where(np.abs(xs - cx) < lw, lift * q ** 0.35 + r * np.sqrt(q), 0)
+                    win = t > top
+                    prom = np.where(win, np.clip((lift + r) / cap, 0, 1), prom)
+                    top = np.maximum(top, t)
+                    for arr_s, dx, dy in ((top2, 0.22, 0.42), (top3, 0.3, 0.7)):
+                        u2 = (xs - cx - dx * lw) / lw
+                        q2 = np.clip(1 - u2 * u2, 0, 1)
+                        t2 = np.where(np.abs(u2) < 1, lift * q2 ** 0.35 + r * np.sqrt(q2) - dy * r, 0)
+                        np.maximum(arr_s, t2, out=arr_s)
+                top = np.minimum(top, cap)
+                top2 = np.minimum(np.maximum(top2, 0), top)
+                top3 = np.minimum(np.maximum(top3, 0), top2)
+            else:
+                lx = -0.05 * W
+                while lx < 1.05 * W:
+                    lw = W * rng.choice([rng.uniform(0.012, 0.02), rng.uniform(0.02, 0.032), rng.uniform(0.035, 0.05)])
+                    u = np.clip((xs - lx) / lw, -1, 1)
+                    lift = band * rng.uniform(0.0, 0.25)
+                    top = np.maximum(top, np.where(np.abs(xs - lx) < lw, lift + lw * 0.8 * np.sqrt(1 - u * u), 0))
+                    lx += lw * rng.uniform(0.6, 0.95)
+                top = np.minimum(top, band * 0.9)
             thick = np.ones(W)
             for gx, gw in ((0.22, 0.05), (0.78, 0.035)):  # two gaps of open forest, belt ends taper into them
                 t = np.clip((np.abs(xs / W - gx) - gw) / 0.06, 0, 1)
@@ -138,9 +178,19 @@ def extras(style, cloud_seed=4):
             def cover(y0, y1):                               # vertical anti-aliased coverage of [y0, y1)
                 return np.clip(np.minimum(rows + 1, y1[None, :]) - np.maximum(rows, y0[None, :]), 0, 1)
             body = cover(ytop, base)[..., None]
-            lit = cover(ytop, ylit)[..., None]
             arr = arr * (1 - body) + np.array(shade, np.float32) * body
-            arr = arr * (1 - lit) + np.array(light, np.float32) * lit
+            if billow:
+                s = hgt / np.maximum(band * 0.1 + top, 1e-6)
+                sh = np.array(shade, np.float32)
+                lc = sh[None, :] + (np.array(light, np.float32) - sh)[None, :] * (0.5 + 0.4 * prom)[:, None]
+                mc = sh[None, :] + (lc - sh[None, :]) * 0.42
+                mid = cover(ytop, ytop + (top - top3) * s)[..., None]
+                arr = arr * (1 - mid) + mc[None, :, :] * mid
+                lit = cover(ytop, ytop + (top - top2) * s)[..., None]
+                arr = arr * (1 - lit) + lc[None, :, :] * lit
+            else:
+                lit = cover(ytop, ylit)[..., None]
+                arr = arr * (1 - lit) + np.array(light, np.float32) * lit
             if style.get("cloud_feet", True):
                 # cycle 10 (lead: "flat white loaves standing on the plain"): the belt sits IN the forest: a
                 # nearer forested ridge (the far forest's colour, a step darker) hides the belt's lower half,
