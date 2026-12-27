@@ -194,6 +194,12 @@ final class AppModel {
         set { state.settings.fontPairing = newValue; FontPairing.current = newValue; save() }
     }
 
+    /// The Expedition's layout (Settings > Layout); the snapshot env override wins.
+    var expeditionLayout: ExpeditionLayout {
+        get { ExpeditionLayout.envOverride ?? state.settings.expeditionLayout }
+        set { state.settings.expeditionLayout = newValue; save() }
+    }
+
     var settings: StoredSettings {
         get { state.settings }
         set { state.settings = newValue; save() }

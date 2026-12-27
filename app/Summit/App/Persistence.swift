@@ -20,6 +20,8 @@ struct StoredSettings: Codable, Equatable, Sendable {
     var summitSound: Bool = true
     /// Title + handwriting faces (`FontPairing` raw value; classic by default).
     var fontPairing: FontPairing = .classic
+    /// The Expedition's layout (ticket by default; old state files without the key give ticket).
+    var expeditionLayout: ExpeditionLayout = .ticket
 
     init() {}
 
@@ -29,6 +31,7 @@ struct StoredSettings: Codable, Equatable, Sendable {
         menu = try c.decodeIfPresent(MenuStyle.self, forKey: .menu) ?? .expedition
         summitSound = try c.decodeIfPresent(Bool.self, forKey: .summitSound) ?? true
         fontPairing = (try? c.decodeIfPresent(FontPairing.self, forKey: .fontPairing)) ?? .classic
+        expeditionLayout = (try? c.decodeIfPresent(ExpeditionLayout.self, forKey: .expeditionLayout)) ?? .ticket
     }
 }
 
