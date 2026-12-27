@@ -216,6 +216,8 @@ def paint_cone(P, img, tod):
     edge = 0.52 + (g2 - 0.5) * 0.22 + (rough - 0.5) * 0.12 - (g > 0.62) * 0.08
     upper = a > edge
     right = phi > 0.32 + (g2 - 0.5) * 0.3 + (rough - 0.5) * 0.1   # the shaded side: a ridge line from the rim
+    if tod == 'night':                                          # pm10 (findings-c9): moonlit from the right
+        right = ~right                                          # (moon upper right), not the noon split darkened
     # pm10 (lead-review-pm9: a checkerboard of brown squares): broad lava flows in 3 tones, each a wide
     # tongue along the fall line (low angular frequency, smooth in altitude), lit left, shaded right
     fl = vnoise(64)(phi * 4 + 5) + (n2(phi * 2 + 20, a * 1.2) - 0.5) * 0.3
