@@ -111,7 +111,9 @@ def bank(img, sc, st, ss, terr, wat):
             d.rectangle([x, y - h, x + w, y], fill=c)
     # ships at anchor on the bay: dark hulls with red bottoms, a white superstructure at the stern
     for fx, fy, s in [(0.18, 0.755, 1.0), (0.31, 0.75, 0.8), (0.82, 0.76, 1.1), (0.93, 0.752, 0.7)]:
-        x, y = fx * W, fy * H
+        x = fx * W
+        sr = shore_row(wat, int(x))
+        y = (sr if sr is not None else 0.74 * H) + (fy - 0.74) * H  # seated below the far shore in every frame
         L = 34 * s * u
         d.rectangle([x - L / 2, y - 3 * s * u, x + L / 2, y], fill=st["ship"])
         d.rectangle([x - L / 2 + 2 * u, y, x + L / 2 - 2 * u, y + 1.5 * s * u], fill=st["ship_red"])
