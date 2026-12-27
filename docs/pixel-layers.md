@@ -127,6 +127,21 @@ uv run --with pillow --with numpy python prototypes/pixel/export/trail.py render
     --hour-set noon --progress 0.4 --out x.png         # = summit-scene-snap --layers ... --hours 12 --progress 0.4
 ```
 
+Routes of the other sets (all 15 sets carry a trail):
+- Table Mountain, Everest, Kilimanjaro: `map_routes.py` (bearing/altitude per scene, masks in `export/masks/`).
+- Fuji: `fuji_trail.py` (pixlib `Mountain.trail`).
+- Matterhorn, Mont Blanc, Kinabalu, Half Dome, Teide, Mount Kenya, Mount Stanley, Ama Dablam, Aoraki, Denali:
+  `fit_routes.py` maps the app route into the hand-composed frame either by fitting the set's skyline to the data
+  ridges (`x_app = a x + b`, `y = c y_app + d`, summit pinned) or by pins (`--summit x,y` plus `--pin i|altNNNN,x,y`
+  or `--scale`); the mask keeps the route on the peak (`--rock-box`: colours of a box on the peak, minus sky colours;
+  `--max-y`, `--min-x`). Per-peak arguments: `export/masks/<peak>-fit.args`; `trails_c7.sh [peak ...]` re-adds them.
+- The walked ink is the nearest warm colour of each palette (`nearest_warm`); palettes with no warm colour (Aoraki
+  noon, Half Dome and Denali nights) fall back to the nearest colour.
+
+After any re-export: `bash prototypes/pixel/export/refresh_all.sh [peak ...]` (re-export from the scripts, dawn
+phases, every trail, then `check_sets.sh`: each set loads in `summit-scene-snap --layers` and equals `trail.py render`
+at progress 0.4 and 0.95, noon at 12:00 and night at 00:00; Denali's 21:00 is a day phase in the app).
+
 ## Which folder the app uses
 
 The app bundles `assets/pixel/` as `pixel/` and looks a peak up with `PixelLayerScene.directory(forPeak:in:)`:
