@@ -21,12 +21,13 @@ SX, SY = 716.0, 255.0
 # pressed down toward the lake about the waterline on the left (x < 680), still leaving the frame top-left as in
 # ref-1, so the Matterhorn's west flank keeps more open sky
 _lw = np.clip((680.0 - XS) / 520.0, 0, 1)
-L3 = WY - (WY - L3) * (1 - 0.22 * _lw)
+# c13 (audit c12, all methods: the dark left slope still rose almost to the frame top): pressed harder
+L3 = WY - (WY - L3) * (1 - 0.40 * _lw)
 # the Hornli ridge: the edge between the lit east face (left) and the north face in shade (right)
 HORNLI = [(SX - 1, SY + 6), (728, 310), (740, 370), (754, 430), (772, 490), (796, 545), (830, 600)]
 
 PAL = {
-    "noon": dict(sky0="#3a64a6", sky1="#d8e4ec", far="#b9c9de", far2="#e9eff6", farkey="#7f95b8", rock="#7a7486", rock2="#5b5670",
+    "noon": dict(sky0="#3a64a6", sky1="#d8e4ec", far="#9fb3cf", far2="#f4f7fa", farkey="#7f95b8", rock="#7a7486", rock2="#5b5670",
                  east="#a39a9c", north="#6d7894", snow="#fbfaf5", snowsh="#b8c4da", key="#4a4866", near="#3b4434", near2="#56603f",
                  riff="#2f3a36", riff2="#47534a", water0="#9fbbd2", water1="#2f5a82", cloud="#ffffff", cloudsh="#d1dbea", cloudsh2="#a6b5ce",
                  tuft="#f7f4ea", stem="#6e6a40", bank="#33361f", refl=0.62, nsnow0="#9eabc6", nsnow1="#d3dbe9"),
@@ -67,14 +68,16 @@ def draw(v, mode):
         v.radial(full, "#ffd3b0", v.fx0 + fw * 0.95, 600, 40, 520, alpha=0.45)
     # Yoshida's clouds: long lobed banks; one streams off the lee (right) of the summit like a banner cloud
     # c8: layered flat-bottomed banks (blind reviews preferred them to lobed puffs)
-    for (cx, cy, w, h, sd) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 42, 201), (930, 285, 300, 28, 202)]:
+    for (cx, cy, w, h, sd) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 42, 201)]:  # c13: the loaf by the summit dropped
         if mode == "night":  # c10: no sky banks at night (open sky; reviewers marked flat cloud loaves down)
             continue
         wb.flat_bank(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- far ranges (layers 0 and 1): pale snowy blocks, a thin coloured key ----------
-    v.bokashi(v.mask([pts(L0) + [(1600, WY), (0, WY)]]), p["far2"], 590, p["far"], 700)
+    # c13 (audit c12: far ranges read as hairline outlines with no fill): a shorter wipe from the white crest
+    # to a clearly bluer body, so each range is a printed block, not a line on the sky
+    v.bokashi(v.mask([pts(L0) + [(1600, WY), (0, WY)]]), p["far2"], 560, p["far"], 640)
     m1 = v.mask([pts(L1) + [(1600, WY), (0, WY)]])
-    v.bokashi(m1, p["far2"], 470, p["far"], 640)
+    v.bokashi(m1, p["far2"], 470, p["far"], 580)
     v.keyline(pts(L1), p["farkey"], 0.9, seed=4)
     # --- the Matterhorn ------------------------------------------------------------
     sil = pts(L2) + [(1600, WY), (0, WY)]
@@ -105,7 +108,7 @@ def draw(v, mode):
         th = lr.uniform(4.0, 8.5)
         tilt = lr.uniform(2, 9)
         ledges.append([(xa, y), (xb, y + tilt), (xb - 4, y + tilt + th * 0.35), (xa, y + th)])
-    v.fill(v.mask(ledges) * meast, p["snow"], alpha=0.85)
+    v.fill(v.mask(ledges) * meast, p["snow"], alpha=0.0)  # c13 (audit c12: four even white dashes read as a ladder): off
     # north face: a snow block cut by dark rock ribs running down the fall line
     xe = 1036.0
     ye = float(np.interp(xe, XS, L2)) + 2
