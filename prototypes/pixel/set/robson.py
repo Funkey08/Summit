@@ -194,6 +194,20 @@ def paint_face(P, img, mask, M, ridge, night):
                     img[y, x] = sn[1] if cur in snow_set else rk[1]
                 else:
                     img[y, x] = sn[2] if cur in snow_set else (rk[3] if x >= xr - 1 and dy > 6 else rk[2])
+    # pm10: clean 1-row horizontal scratches on the face (a pixel whose upper and lower neighbours agree and
+    # differ from it, in a run of >= 3): beds/ledges keep >= 2 rows (pixlib strict h measure)
+    for y in range(int(sy) + 2, FOREST_BASE):
+        run = 0
+        for x in range(W + 1):
+            hit = x < W and mask[y, x] and mask[y - 1, x] and mask[y + 1, x] and img[y - 1, x] == img[y + 1, x] \
+                and img[y, x] != img[y - 1, x]
+            if hit:
+                run += 1
+            else:
+                if run >= 3:
+                    for xx in range(x - run, x):
+                        img[y, xx] = img[y - 1, xx]
+                run = 0
     # the summit's hanging ice cliff under the dome's right flank (ref-3, ref-4): a short blue-grey step
     for x in range(0):                                         # pm10: the 2-row ice step read as a bar
         y0 = int(ridge[x]) + 5 + (x - int(sx) - 6) // 6
