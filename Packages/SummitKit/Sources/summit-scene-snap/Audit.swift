@@ -32,10 +32,12 @@ enum Audit {
         return b
     }
 
-    /// The asset's filled shape (every layer but glow) and its frame box under the instance transform.
+    /// The asset's painted silhouette: its base paths (lit and shade tones are clipped to their material's base,
+    /// and may hold big clip rectangles reaching far outside the viewBox; glow only shows at night).
     static func shape(_ a: SceneryAsset) -> CGPath {
         let p = CGMutablePath()
-        for l in a.layers where l.tone != .glow { p.addPath(l.path.cgPath) }
+        for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath) }
+        if p.isEmpty { for l in a.layers where l.tone != .glow { p.addPath(l.path.cgPath) } }
         return p
     }
 

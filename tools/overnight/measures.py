@@ -14,7 +14,8 @@ what, value):
   layering  an instance or skyline block painted over a nearer ground (the depth audit of DepthAuditTests)
   trail     at progress 0.05 / 0.4 / 0.95: dash runs broken by hidden stretches (breaks), dash fragments
             shorter than 14 app px, isolated stray dots (hidden stretches of 1-4 points), dashes painted where a
-            nearer foreground ground covers them
+            nearer foreground ground covers them, and dash segments that jump > 150 frame px (route points thrown
+            far outside the frame; `points_far_off_frame` counts them)
   reuse     peaks sharing at least half their assets (audit_assets.py)
   detail    uneven detail: elements (instances, skyline blocks, art polygons, field patches) per quarter of the
             app crop; flagged when the busiest quarter holds 4x the quietest (+1) and at least 20 elements
@@ -135,11 +136,14 @@ def peak_report(P):
         reason = None
         if ay < t - 3 and not covered(it, ax, ay):
             reason, val = f"anchor {t - ay:.0f} px above {sf['name']}", round(t - ay, 1)
-        elif "foot" in it:
+        elif "foot" in it and [b for _, b in it["foot"] if b is not None] and \
+                max(b for _, b in it["foot"] if b is not None) * k + oy <= AH:   # a foot below the crop never shows
             cols = [(x, b) for x, b in it["foot"] if b is not None]
             if cols:
                 low = max(b for _, b in cols)
                 tol = max(1.5, 0.05 * h)
+                if ay > low + tol:      # the sampled columns missed a narrow trunk/stem that reaches the anchor
+                    cols = []
                 foot = [(x, b) for x, b in cols if b >= low - tol and 0 <= x * k + ox <= AW and b * k + oy <= AH
                         and not covered(it, x, b)]
                 gaps = []
@@ -212,10 +216,25 @@ def peak_report(P):
         hid = [i for i, a in enumerate(A) if a[2] and inside[i]]
         if hid:
             flag("trail", bbox(hid), f"p{prog}: {len(hid)} dash points painted under a nearer foreground ground", len(hid), frame_box=False)
+        # route points thrown far outside the frame, and dash segments that jump (a straight dash line drawn
+        # between two far-apart points, often to or from such a thrown point)
+        jumps = 0
+        for i in range(1, len(pts)):
+            a, b = pts[i - 1], pts[i]
+            if a[2] == 1 and b[2] == 1 and ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 > 150:
+                (x0, y0), (x1, y1) = A[i - 1][0], A[i][0]
+                bx0, by0, bx1, by1 = max(0, min(x0, x1)), max(0, min(y0, y1)), min(AW, max(x0, x1)), min(AH, max(y0, y1))
+                if bx1 > bx0 and by1 >= by0:
+                    if True:
+                        jumps += 1
+                        flag("trail", [round(bx0), round(by0), round(bx1 - bx0) + 1, round(by1 - by0) + 1],
+                             f"p{prog}: dash segment jumps between route points {i - 1} and {i} "
+                             f"(frame {a[0]:.0f},{a[1]:.0f} -> {b[0]:.0f},{b[1]:.0f})", round(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5), frame_box=False)
         trail[prog] = {"points": sum(inside), "dash_runs": len(dash), "breaks": breaks, "fragments": frags, "stray_dots": strays,
-                       "hidden_by_fore": len(hid), "points_far_off_frame": sum(1 for p in pts if not (-1600 <= p[0] <= 3200 and -900 <= p[1] <= 1800))}
+                       "hidden_by_fore": len(hid), "jumps": jumps,
+                       "points_far_off_frame": sum(1 for p in pts if not (-1600 <= p[0] <= 3200 and -900 <= p[1] <= 1800))}
         if prog == "0.40":
-            trail_n = breaks + frags + (1 if hid else 0)
+            trail_n = breaks + frags + jumps + (1 if hid else 0)
     # ---- 6. detail per quarter of the app crop
     quarters = [0, 0, 0, 0]
     per_ground = Counter()
@@ -266,13 +285,41 @@ def peak_report(P):
     }
 
 
+import math
+
+
+def severity(f):
+    """A rough rank for the top list: magnitude x sqrt(visible area in the app crop)."""
+    w = f["where"]
+    if not w:
+        return 0
+    x0, y0 = max(0, w[0]), max(0, w[1])
+    x1, y1 = min(AW, w[0] + w[2]), min(AH, w[1] + w[3])
+    area = max(0, x1 - x0) * max(0, y1 - y0)
+    c, v = f["category"], f["value"] or 0
+    if c == "trail" and not f["what"].startswith("p0.40"):
+        return 0
+    m = {"size": abs(math.log(max(1e-3, v))), "floating": min(3, v / 20), "layering": 0.5,
+         "trail": min(1.5, v / 400) if "dashes stop" in f["what"] else (min(3, v / 20) if "under a nearer" in f["what"] else 0.5),
+         "detail": 0}.get(c, 0)
+    if c == "detail":
+        return round(80 * math.log(max(1, v)), 1)       # a whole quarter: rank by the imbalance alone
+    return round(m * math.sqrt(area), 1)
+
+
 report = {"_about": {"source": "summit-scene-snap --audit + tools/overnight/measures.py", "crop": "1280x820 app crop, focus 0.5, noon",
-                     "frame": "1600x900", "size_rule": "apparent = house x (metres/7)^0.75; flagged beyond 1.5x"}}
+                     "frame": "1600x900", "size_rule": "apparent = house x (metres/7)^0.75; flagged beyond 1.5x",
+                     "severity": "magnitude x sqrt(visible app area); only a rough rank for _top"}}
 totals = Counter()
+allflags = []
 for P in raw["peaks"]:
     r = peak_report(P)
+    for f in r["flags"]:
+        f["severity"] = severity(f)
+    allflags += r["flags"]
     report[P["id"]] = r
     totals.update(r["counts"])
+report["_top"] = sorted(allflags, key=lambda f: -f["severity"])[:30]
 report["_totals"] = dict(totals)
 report["_totals"]["reuse"] = len(reuse["likely_copies"])
 report["_totals"]["peaks"] = len(raw["peaks"])
