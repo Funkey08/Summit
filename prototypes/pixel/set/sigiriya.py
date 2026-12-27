@@ -79,8 +79,8 @@ def interp(pts, xs=None):
 # the rock (ref-4, ref-5): flat top falling gently to the right, rounded prow at the left, shoulders at the
 # right; summit centred near 64 % of the width; cliff about 2.3x wider than tall
 TOP = interp([(118, 100), (120, 72), (122, 65), (126, 61), (132, 59), (150, 59), (175, 60), (200, 60), (222, 61),
-              (232, 62), (236, 64), (240, 65), (247, 66), (252, 70), (258, 76), (264, 84), (270, 92), (275, 101),
-              (279, 112)])
+              (232, 62), (240, 63), (248, 65), (255, 68), (261, 72), (266, 78), (270, 85), (274, 94), (277, 103),
+              (279, 112)])   # pm10 (ref-5): the right shoulder convex, steepening to the foot (was a straight ramp)
 TOP = TOP + (vnoise(11)(XS * 0.5) - 0.5) * 0.9
 FOOT = 130                     # pm9: hidden under the canopy skirt (no sky holes at the cliff foot)
 
