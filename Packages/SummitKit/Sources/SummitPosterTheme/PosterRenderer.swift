@@ -274,13 +274,20 @@ public final class PosterRenderer {
             // under the moon a distant mountain's own colour (red granite, rust, forest) quiets toward the
             // moonlit slate of the rock, so it keeps its family without turning wine-red or neon
             if r.role != .near, palette.night > 0.3 { col = col.mixLab(cols.base, 0.4 * min(1, (palette.night - 0.3) / 0.5)) }
+            if b.glow > 0 {
+                // emissive (lava): back toward its own day colour, fully so in the dark, where it glows
+                let hot = RGB(hex: PosterPalette.materials[b.material] ?? "#d9573b")
+                col = col.mixLab(hot, b.glow * (0.4 + 0.6 * min(1, palette.night)))
+            }
             cg.saveGState()
             cg.addLines(between: b.polygon)
             cg.closePath()
             cg.clip()
             cg.setFillColor(f(col).cgColor)
             cg.fill(CGRect(x: -10, y: -10, width: W + 20, height: H + 20))
-            for (i, p) in r.faces.enumerated() { fill(cg, p, f(col.darken(0.2 * r.faceStrength(i)))) }
+            if b.glow == 0 {
+                for (i, p) in r.faces.enumerated() { fill(cg, p, f(col.darken(0.2 * r.faceStrength(i)))) }
+            }
             cg.restoreGState()
         }
         if let forest = r.forest { drawForest(cg, forest, r, filter: f) }

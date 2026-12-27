@@ -221,6 +221,9 @@ public struct RidgeBand: Sendable {
     public var polygon: [CGPoint]
     public var material: String
     public var haze: Double
+    /// Opt-in (`"glow"` on a `mountain.bands` entry, 0-1): an emissive band such as lava, which keeps its own
+    /// colour through the night instead of being moonlit and is not darkened by the shaded faces. 0 = off.
+    public var glow: Double = 0
 }
 
 /// One item in a depth-sorted landscape list.

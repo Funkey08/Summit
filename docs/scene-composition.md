@@ -113,6 +113,9 @@ sheer inselberg comes out of the 30 m DEM as a dome), `profile: [[x, y], ...]` r
 x range (sorted by x, straight segments; the DEM ridge stays outside it, so start and end on it). `bands:
 [{"points": [[x, y]...], "material": "soil", "haze": 0.1}]` paints areas of another material on the hero, clipped
 to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`.
+`"glow": 0-1` on a band makes it emissive (lava): it keeps its own colour through the night instead of being
+moonlit and is not darkened by the shaded faces (Death Mountain's lava streams, crater lip and moat; opt-in,
+default 0). Generator: `tools/scenes/death_mountain.py`.
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 

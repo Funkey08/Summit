@@ -331,7 +331,8 @@ final class BuildContext {
                         return CGPoint(x: x, y: y)
                     }
                     guard poly.count > 2, let mat = seasonalValue(b["material"])?.string else { continue }
-                    layer.bands.append(RidgeBand(polygon: poly, material: mat, haze: b["haze"]?.number ?? mo?["materialHaze"]?.number ?? 0))
+                    layer.bands.append(RidgeBand(polygon: poly, material: mat, haze: b["haze"]?.number ?? mo?["materialHaze"]?.number ?? 0,
+                                                 glow: max(0, min(1, b["glow"]?.number ?? 0))))
                 }
                 if let fo = mo?["forest"], (fo["layer"]?.string ?? "hero") == "hero" {
                     layer.forest = makeForest(fo, ridge: ridge, base: base, seed: 101)
