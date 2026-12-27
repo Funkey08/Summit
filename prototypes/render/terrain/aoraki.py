@@ -25,7 +25,7 @@ LAND = dict(
     snow=dict(line=2150, amp=150, wavelength_m=2000, slope_lo=34, slope_max=46, slope_m_per_deg=40,
               sun_az=0, aspect_m=150, seed=17),
     ribs=dict(line=2000, above=1700, slope_wall=42, slope_rib=32, conv=4.0, k=0.004, s_min=40, s_max=200),
-    rock_elong=4.0,
+    rock_elong=4.0, rock_flat_deg=20,
     haze_km=[2.0, 12.0, 20.0], lake_tol=1.5, lake_max_m=1500, mode=7, min_area=1400,
     flat_tone={2: 1},                                   # the forest: one calm ink per haze step
     # c16 (audit: snow masses read as lumpy cumulus): merge only small shade/lit patches into the mid tone (was

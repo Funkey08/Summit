@@ -285,6 +285,11 @@ def materials(sc, m):
                 l1, l2 = tr / 2 + disc, np.maximum(tr / 2 - disc, 1e-6)
                 elong = np.sqrt(l1 / l2)
                 keep = elong >= m["rock_elong"]
+                if m.get("rock_flat_deg"):
+                    # cycle 16 (opt-in, Aoraki): a long rock sliver lying flat across a snow saddle reads as a
+                    # floating strip; ribs fall down the face, so drop regions whose long axis is near horizontal
+                    ang = np.degrees(0.5 * np.arctan2(2 * sxy, sxx - syy))
+                    keep &= np.abs(ang) > m["rock_flat_deg"]
                 keep[0] = False
                 drop = rk & ~keep[comp]
                 mat[drop] = SNOW
