@@ -151,6 +151,41 @@ enum ImageLooks {
         return result
     }
 
+    private static var skylineCache: [URL: [CGFloat]] = [:]
+
+    /// The picture's skyline: per image column (1280), the first row (image px) where the colour jumps from
+    /// the sky above and stays changed for 3 more rows (land, moon or cloud; stars and birds do not count).
+    /// A route drawn by the app projection is clipped below it, so it never crosses the picture's sky.
+    static func skyline(_ url: URL) -> [CGFloat]? {
+        if let hit = skylineCache[url] { return hit }
+        guard let img = image(url) else { return nil }
+        let w = 320, h = 205
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        func d(_ a: Int, _ b: Int) -> Int {
+            abs(Int(px[a]) - Int(px[b])) + abs(Int(px[a + 1]) - Int(px[b + 1])) + abs(Int(px[a + 2]) - Int(px[b + 2]))
+        }
+        var cols = [CGFloat](repeating: 820, count: w)
+        for x in 0..<w {
+            var y = 1
+            while y + 8 < h {
+                let prev = ((y - 1) * w + x) * 4
+                // Land holds for 8 more rows (32 image px); a star, bird or dash of haze does not.
+                if d((y * w + x) * 4, prev) > 36, (2...8).allSatisfy({ d(((y + $0) * w + x) * 4, prev) > 36 }) {
+                    cols[x] = CGFloat(y) * 4
+                    break
+                }
+                y += 1
+            }
+        }
+        skylineCache[url] = cols
+        return cols
+    }
+
     /// Decoded image, kept for the few most recent files.
     static func image(_ url: URL) -> CGImage? {
         if let hit = imageCache[url] { return hit }
@@ -238,6 +273,24 @@ struct ImageLookView: View {
                     TrailOverlay(trail: trail, map: { x, y in
                         CGPoint(x: ox + (x - crop.minX) * unit * k, y: oy + (y - crop.minY) * unit * k)
                     }, scale: unit * k)
+                    .mask {
+                        // Grounded: the projected route only shows below the picture's own skyline.
+                        if let sky = ImageLooks.skyline(look.phases[b.a].url) {
+                            Path { p in
+                                p.move(to: CGPoint(x: ox, y: oy + drawn.height))
+                                for (i, y) in sky.enumerated() {
+                                    let x0 = ox + CGFloat(i) * 4 * k
+                                    p.addLine(to: CGPoint(x: x0, y: oy + (y + 4) * k))
+                                    p.addLine(to: CGPoint(x: x0 + 4 * k, y: oy + (y + 4) * k))
+                                }
+                                p.addLine(to: CGPoint(x: ox + drawn.width, y: oy + drawn.height))
+                                p.closeSubpath()
+                            }
+                            .fill(Color.white)
+                        } else {
+                            Color.white
+                        }
+                    }
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
