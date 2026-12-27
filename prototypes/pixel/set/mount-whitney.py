@@ -145,10 +145,12 @@ class Scene:
         lx = np.array([sp[0] for sp in spurs]); ly = np.array([sp[1] for sp in spurs])
         lc = np.array([sp[2] for sp in spurs]); ls = np.array([sp[3] for sp in spurs])
         tl = P.ramp('talus')
+        sfing = {P.ramp('snow')[2], P.ramp('snow')[3]}       # pm10: shaded snow fingers read as scratches
         ll = np.array([sp[4] for sp in spurs]); lg = np.array([sp[5] for sp in spurs])
         for y in range(H):
             for x in range(W):
-                if not mask[y, x] or (int(self.land[y, x]) not in rset and abs(x - M.sx) > 13):   # pm10: block bare
+                if not mask[y, x] or (int(self.land[y, x]) not in rset and abs(x - M.sx) > 13
+                                      and not (int(self.land[y, x]) in sfing and y > hr[x] + 3)):   # pm10: block bare
                     continue
                 qx = x + (n2(x / 7.0, y / 5.0) - 0.5) * 3.0
                 dy = y - ly
