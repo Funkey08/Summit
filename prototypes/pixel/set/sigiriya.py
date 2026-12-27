@@ -263,7 +263,7 @@ class Scene:
         self.near = near = layer()
         # groups: left (big rain tree + mangoes), right (mango group + palm); a gap on the axis
         for (cx, cy, rw, kind) in ((14, 118, 22, 'rain'), (44, 132, 10, 'mango'), (60, 136, 8, 'mango'),
-                                   (96, 138, 7, 'rain'), (262, 134, 9, 'mango'), (282, 128, 13, 'mango'),
+                                   (96, 140, 8, 'mango'), (262, 134, 9, 'mango'), (282, 128, 13, 'mango'),
                                    (306, 118, 18, 'rain'), (238, 140, 6, 'mango')):
             base = cy + rw * 0.6 + (10 if kind == 'rain' else 5)
             tree_trunk(near, P, int(cx), cy, base, 2 if rw < 12 else 3)
