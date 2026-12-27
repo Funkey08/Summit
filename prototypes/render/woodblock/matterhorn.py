@@ -205,8 +205,8 @@ def draw(v, mode):
         x0 = lrng.uniform(v.fx0, v.fx0 + fw - 200)
         rip.append([(x0, y), (x0 + lrng.uniform(60, 200), y)])
     v.keyline(rip, p["water0"] if mode != "night" else "#5a6fa6", 0.8, var=0.5, seed=100, many=True, alpha=0.55)
-    if mode == "night":  # c10: the moon's path on the lake, one continuous tapering broken path
-        wb.moon_path(v, v.fx0 + fw * 0.80, WY + 3, 866, 8, 72, "#e2dbb0", seed=210, alpha=0.72)
+    if mode == "night":  # c11: the moon's path on the lake as one continuous column (dashes read as a ladder)
+        wb.moon_column(v, v.fx0 + fw * 0.80, WY + 3, 866, 5, 90, "#e2dbb0", seed=210, alpha=0.5, core="#f2ecc8", fine=True)
     # --- foreground: bank with cotton grass (Eriophorum, ref-2) -------------------------
     bank = [(v.fx0 - 10, 900), (v.fx0 - 10, 872)] + [(x, 868 + 5 * math.sin(x / 60.0) + 3 * math.sin(x / 19.0)) for x in np.arange(v.fx0, v.fx0 + fw + 20, 10)] + [(v.fx0 + fw + 20, 900)]
     v.fill(v.mask([bank]), p["bank"])
