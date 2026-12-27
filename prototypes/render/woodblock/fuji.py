@@ -146,11 +146,14 @@ def draw(v, mode, seed=11):
     # c14b: the two short segments read as snowy mounds; one continuous belt in two billowed tiers across the cone's
     # foot (as Kilimanjaro's), the ends off the frame, the foot hidden behind the far shore
     bw = v.W / v.s
-    for k, (yt, amp) in enumerate([(538.0, 12), (556.0, 13)]):
-        # c14c: the nearer tier one value down (its top in the shade tone), so the belt has a lit/shade structure
-        lt = p["cloud"] if k == 0 else wb.mix(p["cloud"], p["cloudsh"], 0.7)
-        wb.billow_belt(v, v.fx0 - 80, v.fx0 + bw + 80, yt, amp, 111 + k, lt, p["cloudsh"] if k == 0 else p["cloudsh2"], p["cloudsh2"], SHORE_FOOT,
-                       end=40.0, wave=4.0)
+    # c15 (lead review c14: still a broad white bar across the cone): the belt sits lower and thinner on the
+    # cone's foot (more forest skirt shows above it), low lobes, the near tier a slim shaded lip
+    for k, (yt, amp) in enumerate([(552.0, 9)]):
+        # c15: one tier; its body wipes from a white billowed crest down into the forest's blue (mist settling on
+        # the trees), so only the crest is white and the band no longer reads as a bar
+        lt = p["cloud"]
+        wb.billow_belt(v, v.fx0 - 80, v.fx0 + bw + 80, yt, amp, 111 + k, lt, wb.mix(p["forest0"], p["forest1"], 0.6), p["cloudsh2"], SHORE_FOOT,
+                       end=40.0, wave=4.0, gamma=0.55)
     # --- far shore: the low Kodachi / Funatsu shore with deciduous crowns -----------
     sh_pts = wb.ridge_pts(SHORE)
     v.bokashi(v.mask([sh_pts + [(1600, WY + 1), (0, WY + 1)]]), p["shorehi"], 570, p["shore"], 640)

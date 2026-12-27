@@ -284,7 +284,7 @@ def yoshida_cloud(v, cx, cy, w, h, seed, light, shade, mid=None, base_tilt=0.0):
     v.fill(v.mask([[(x0, cy - h * 0.09), (x1, cy - h * 0.09), (x1, cy + 0.5), (x0, cy + 0.5)]]) * allm, shade)
 
 
-def billow_belt(v, x0, x1, ytop, amp, seed, light, shade, line, ybot, end=90.0, wave=4.0, clip=None):
+def billow_belt(v, x0, x1, ytop, amp, seed, light, shade, line, ybot, end=90.0, wave=4.0, clip=None, gamma=1.2):
     """c14: a cloud belt lying on a slope (the Kilimanjaro belt, generalised): a billowed top of mixed lobe sizes on
     a rolling base, its ends sloping down to `ybot`, the body filled down to `ybot` so a nearer layer (forest,
     shore) drawn afterwards hides its foot. No flat-bottomed slab, nothing hangs in open sky."""
@@ -310,7 +310,7 @@ def billow_belt(v, x0, x1, ytop, amp, seed, light, shade, line, ybot, end=90.0, 
     m = v.mask([top + [(x1, ybot + 4), (x0, ybot + 4)]])
     if clip is not None:
         m = m * clip
-    v.bokashi(m, light, ytop - amp, shade, ybot, gamma=1.2)
+    v.bokashi(m, light, ytop - amp, shade, ybot, gamma=gamma)
     v.keyline(top, line, 0.9, seed=seed + 1, alpha=0.45)
     return top
 
