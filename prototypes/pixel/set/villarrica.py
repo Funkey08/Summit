@@ -249,7 +249,7 @@ class Scene:
                 d = y - ny
                 beach = 3 + int(fa(x * 0.07 + 5) * 5)                  # dark volcanic sand beach, varied width
                 if d < beach:
-                    img[y, x] = sand[1] if d == 0 else (sand[0] if g2(x * 0.3, y * 0.5 + 3) > 0.35 else sand[2])
+                    img[y, x] = sand[1] if d == 0 else (sand[0] if g2(x * 0.12, y * 0.3 + 3) > 0.35 else sand[2])
                 elif g2(x * 0.06, y * 0.16) > 0.40 + 0.1 * (d < 6):
                     img[y, x] = grass[1 if g2(x * 0.11 + 20, y * 0.3 + 9) > 0.5 else 2]
                 else:
@@ -263,6 +263,7 @@ class Scene:
                     put(img, cx + b + 1 + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[1])
         widen_hairlines(img, None, min_len=4, side=1)
         widen_hairlines(img.T, None, min_len=4, side=1)
+        despeckle(img, img >= 0, passes=2)
         return img
 
     def boats(self, img):
