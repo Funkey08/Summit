@@ -350,7 +350,7 @@ def draw(v, mode):
     xl, xr = edge(-2.0) - 10, edge(2.0) + 10
     # the band as a few long pieces separated by snow gullies; thickness swells and thins along it
     segs, x = [], xl
-    gaps = [(XSP + 64, 6.0)]  # one snow gully crosses the stratum on the lit face
+    gaps = []  # c18b: a cut gap read as a dash; a slanted snow couloir is painted across the band below instead
     for gx, gw in gaps + [(xr + 50, 0.0)]:
         if gx - x > 8:
             segs.append((x, gx - gw / 2))
@@ -379,6 +379,15 @@ def draw(v, mode):
     msn = v.mask(sn) * myb
     v.fill(msn, p["snow"])
     v.fill(msn * shade_full, p["snowsh"])
+    # c18b: snow couloirs crossing the band along the fall line (narrow above, wider below, leaning downhill), so
+    # the stratum is broken by snow the way gullies cut the real band; one on each face
+    cou = []
+    for cx_, w0, w1, lean in [(XSP + 66, 4.0, 8.0, 5.0), (XSP - 58, 3.0, 6.0, -4.0)]:
+        yt, yb_ = band_y(cx_) - 6, band_y(cx_) + th + 6
+        cou.append([(cx_ - w0 / 2, yt), (cx_ + w0 / 2, yt), (cx_ + lean + w1 / 2, yb_), (cx_ + lean - w1 / 2, yb_)])
+    mco = v.mask(cou) * myb
+    v.fill(mco, p["snow"])
+    v.fill(mco * shade_full, p["snowsh"])
     # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
     # rock is rooted in the mountain (not a cap set on it)
     rr = np.random.default_rng(17)
