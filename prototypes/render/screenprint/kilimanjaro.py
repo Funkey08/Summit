@@ -166,9 +166,27 @@ def scene(pr, tod, d):
             pr.poly("R", [(x, y0 + 10), (x + 3, y0), (x + 6, y0 + 10)], 0.35 if not night else 0.0)
             if night:
                 pr.poly("K", [(x, y0 + 10), (x + 3, y0), (x + 6, y0 + 10)], 0.25)
-    # red laterite track sweeping in from the foot
-    road = [(560, 900), (700, 900), (760, 760), (820, 690), (860, 640), (870, 622), (862, 622), (840, 640), (770, 700), (680, 770)]
-    for k, v in ({"R": 0.85, "Y": 1.0, "B": 0.0} if not night else {"R": 0.3, "B": 1.0, "K": 0.25}).items():
+    # red laterite track: a thin curving ribbon from the bush line down to the Maasai, ending
+    # in the grass well above the foot of the frame
+    def bez(t):
+        p0, p1, p2 = (1000, 614), (700, 676), (912, 794)
+        a, b, c = (1 - t) ** 2, 2 * t * (1 - t), t * t
+        return (a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1])
+    lft, rgt = [], []
+    N = 40
+    for i in range(N + 1):
+        t = i / N
+        x, y = bez(t)
+        x2, y2 = bez(min(1, t + 0.01))
+        x1, y1 = bez(max(0, t - 0.01))
+        dx, dy = x2 - x1, y2 - y1
+        n = math.hypot(dx, dy) or 1
+        nx, ny = -dy / n, dx / n
+        w = 1.0 + 7.5 * t * t
+        lft.append((x + nx * w, y + ny * w))
+        rgt.append((x - nx * w, y - ny * w))
+    road = lft + rgt[::-1]
+    for k, v in ({"R": 0.62, "Y": 1.0, "B": 0.0} if not night else {"R": 0.3, "B": 1.0, "K": 0.25}).items():
         pr.poly(k, road, v)
 
     # ---- acacias (umbrella thorn): key trunks, flat layered crowns --------------------------
@@ -305,10 +323,10 @@ def scene(pr, tod, d):
         pr.line("K", [(x + 13 * s, base + 2), (x + 13 * s, base - 84 * s)], 1.4)  # staff / spear
         pr.ellipse("Y" if not night else "K", x, base - 56 * s, 6 * s, 2 * s, 1.0)  # beaded collar
 
-    for (x, s) in [(880, 1.0), (912, 0.95), (944, 1.02)]:
-        maasai(x, 812, s)
+    for (x, s) in [(884, 1.1), (918, 1.04), (952, 1.12)]:
+        maasai(x, 792, s)
     if night:  # a boma fire with its glow, the walkers become silhouettes by it
-        fx, fy = 1000, 806
+        fx, fy = 1010, 790
         pr.ellipse("B", fx, fy - 6, 46, 16, 0.4)
         pr.ellipse("R", fx, fy - 6, 46, 16, 0.0)
         pr.ellipse("Y", fx, fy - 6, 46, 16, 0.55)
