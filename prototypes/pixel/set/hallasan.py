@@ -1,0 +1,213 @@
+"""Hallasan (1947 m) from the rim of Sangumburi crater, eastern Jeju, 20 October (the app's climb date).
+
+IN PROGRESS (Track B slot 6, cycle 5 start): built from pixlib/_template.py with the shield flattened (the data's
+1.57x vertical stretch taken out to ~1.1x), autumn colours, no snow, olive Sasa dome with a grey trachyte crest,
+a flank cloud belt at ~1400 m, two oreum domes and a cedar windbreak on the mid-slope plain, one ranch shed, and
+silver grass plumes in the foreground (references/hallasan/notes.md, ref-1..ref-4).
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/hallasan.py --out <dir> [--loop]
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
+                    cloud_sprite, blit, Mountain, paint_hero, paint_band, tree, house, draw_birds,
+                    save_still, save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene)
+
+PEAK = 'hallasan'
+FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
+SUMMIT_FRAC = 0.58                  # notes: the summit sits slightly right of centre
+FLAT = 0.70                         # vertical squeeze about the horizon: 1.57x data stretch -> ~1.1x (notes)
+LIGHT = 'left'                      # noon sun in the south: the left (south-facing) flank a little brighter
+BASE_ELEV = 600                     # the shield's foot at the horizon row (the mid-slope plain)
+
+PAL = {
+    'noon': dict(
+        sky=['#4f7fc0', '#5d8cc8', '#6e9bcf', '#82aad5', '#97b9da', '#aec8de'],     # hazy autumn blue
+        sun='#fffbea', cloud=['#f6f7f4', '#dde3e6', '#bcc6cf', '#9aa8b6'],
+        rock=['#a39d93', '#86817c', '#6b6a6b', '#55565c'],                           # trachyte crest
+        sasa=['#a8a274', '#8e8b62', '#747453', '#5c5f46'],                           # olive/straw dwarf bamboo
+        forest=['#7d7a52', '#6a6243', '#534d39', '#3f3c30'],                         # autumn broadleaf, rust-olive
+        haze=['#9fb2c8', '#8ea2bc', '#7f94b0', '#7086a4'],
+        hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
+        oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
+        cedar=['#3f4f3c', '#334234', '#28352b'],
+        roof=['#4f7fa6', '#3b6488'], wall=['#d8d2c2', '#b8b1a2', '#8f8a86', '#5e5c62'],
+        win='#5f6676', lamp='#5f6676', trunk=['#5a4434', '#3a2c24'],
+        grass=['#e9e4d6', '#cfc6ae', '#a99d7c', '#837656'],                          # silver grass plumes/stalks
+        rim=['#9c8f5e', '#7f7449', '#635a3a', '#4a4430'],                            # the crater rim turf
+        bird='#2b3446', star='#ffffff', star2='#ffffff',
+    ),
+    'night': dict(
+        sky=['#05080f', '#09101e', '#0e172d', '#14203c', '#1b294b', '#243459'],
+        sun='#f1edd8', cloud=['#5d6a8c', '#4b5677', '#3b4563', '#2d354e'],
+        rock=['#4a5070', '#3e4462', '#333852', '#282c42'],
+        sasa=['#3d4560', '#343b53', '#2b3146', '#22273a'],
+        forest=['#283044', '#222838', '#1b202e', '#151924'],
+        haze=['#2f3d62', '#29365a', '#233052', '#1e2a4a'],
+        hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
+        oreum=['#2a303b', '#232832', '#1c2029', '#161920'],
+        cedar=['#14181d', '#101317', '#0c0f12'],
+        roof=['#1b2236', '#10141f'], wall=['#4a4f62', '#3a3f52', '#2d3244', '#23283a'],
+        win='#ffcf6e', lamp='#ffaf52', trunk=['#17121a', '#0f0c12'],
+        grass=['#8e93a8', '#6c7188', '#4e5266', '#383b4b'],
+        rim=['#2d2f36', '#24262c', '#1c1e23', '#15161a'],
+        bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+
+def flatten(M):
+    """Take the data's vertical stretch out of every ridge, the summit and the trail (about the horizon)."""
+    hz = M.horizon_y
+    M.ridges = [hz - (hz - r) * FLAT for r in M.ridges]
+    M.sy = hz - (hz - M.sy) * FLAT
+    M.trail = [(x, hz - (hz - y) * FLAT, v, p) for (x, y, v, p) in M.trail]
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'forest'}, {'hill', 'oreum'}])
+        self.M = M = Mountain(PEAK, summit_frac=SUMMIT_FRAC)
+        flatten(M)
+        self.bottom = bottom = H
+        hz = int(min(H - 20, M.horizon_y))
+        self.sky = layer()
+        paint_sky(P, self.sky, hz, calm=70)
+        self.orb = (40, 22, 4.6) if night else None
+        if night:
+            paint_orb(P, self.sky, *self.orb, crescent=True)
+        self.skyset = set(P.ramp('sky'))
+        self.land = layer()
+        mask = np.zeros((H, W), dtype=np.uint8)
+        for i in range(M.peak_layer):
+            paint_band(P, self.land, M.ridges[i], bottom, 'haze', seed=60 + i, bump=0.4)
+        paint_hero(P, self.land, mask, M, bottom,
+                   zones=[('rock', 1880, 30), ('sasa', 1400, 110), ('forest', -1e9, 0)],
+                   light=LIGHT, base_elev=BASE_ELEV, fingers=120, rough=0.6)
+        self.hero_mask = mask.copy()
+        tops = []
+        for i in range(M.peak_layer + 1, len(M.ridges)):
+            last = i == len(M.ridges) - 1
+            tops.append(paint_band(P, self.land, np.maximum(M.ridges[i], 0), bottom, 'hill' if last else 'forest',
+                                   seed=70 + i, bump=0.5))
+        near_top = tops[-1] if tops else np.full(W, hz)
+        self.near_top = near_top
+        r = rng(19)
+        # oreum: smooth grassy cinder domes rising from the plain (notes: 50-150 m, ref-3), lit left
+        orr = P.ramp('oreum')
+        for (cx, hw, ht) in ((62, 26, 9), (236, 34, 7)):
+            base = int(near_top[cx]) + 2
+            for x in range(cx - hw, cx + hw + 1):
+                if not (0 <= x < W):
+                    continue
+                u = (x - cx) / hw
+                top = base - ht * (1 - u * u) ** 0.8
+                for y in range(int(math.ceil(top)), min(H, base + 3)):
+                    d = y - top
+                    k = 0 if (d < 1.5 and u < 0.2) else 1 if u < 0.35 else 2
+                    if y >= base + 1:
+                        k = 3
+                    self.land[y, x] = orr[k]
+        # a cedar windbreak: a dark, neatly edged block of narrow cones on the plain (ref-4)
+        ced = P.ramp('cedar')
+        for x in range(150, 186):
+            base = int(near_top[x]) + 5
+            hgt = 4 + (1 if (x * 7) % 5 < 2 else 0)
+            for y in range(base - hgt, base + 1):
+                self.land[y, x] = ced[0] if x % 3 == 0 and y < base - 1 else ced[1] if y < base else ced[2]
+        # one low ranch shed with a blue tin roof (notes: no village on this line)
+        self.lights = []
+        sx = 112
+        house(self.land, sx, int(near_top[sx]) + 7, 6, 2, P, roof='gable', night=night, lights=self.lights, r=r)
+        # the flank cloud belt at ~1400 m: one long flat-based stratocumulus band, thicker on the left
+        ycl = int(round(M.horizon_y - (M.horizon_y - M.sy) * 0.55))
+        self.clouds = [dict(x=8, y=ycl, band='flank', spr=cloud_sprite(P, r, 70, 7, flat=0.7)),
+                       dict(x=210, y=ycl + 2, band='flank', spr=cloud_sprite(P, r, 44, 5, flat=0.75))]
+        self.stars = star_field(5, 140, 110)
+        # foreground: the crater rim turf and silver grass clumps with plumes (big, individual; ref-4)
+        self.fg = layer()
+        nz = vnoise(83)
+        rim = P.ramp('rim')
+        rt = np.zeros(W, dtype=int)
+        for x in range(W):
+            t = 186 + int(round((nz(x * 0.03) - 0.5) * 8 + 0.03 * (x - 160)))
+            rt[x] = t
+            for y in range(t, H):
+                d = y - t
+                self.fg[y, x] = rim[0 if d < 2 else 1 if d < 6 else 2 if d < 12 else 3]
+        gr = P.ramp('grass')
+        rg = rng(29)
+        for k in range(16):
+            cx = int(6 + k * 20 + rg.random() * 10)
+            if cx >= W:
+                break
+            base = min(H - 1, rt[min(W - 1, cx)] + 4 + int(rg.random() * 6))
+            hgt = 12 + int(rg.random() * 10)
+            for b in range(5):
+                ang = (b - 2) * 0.22 + (rg.random() - 0.5) * 0.15
+                x0 = cx + (b - 2) * 2
+                for s in range(hgt - abs(b - 2) * 2):
+                    y = base - s
+                    x = int(round(x0 + ang * s * 0.6))
+                    top_part = s > (hgt - abs(b - 2) * 2) * 0.62
+                    for dx in (0, 1):
+                        xx = x + dx
+                        if 0 <= xx < W and 0 <= y < H:
+                            if top_part:
+                                self.fg[y, xx] = gr[0] if dx == 0 else gr[1]
+                            else:
+                                self.fg[y, xx] = gr[2] if dx == 0 else gr[3]
+
+    def frame(self, fi):
+        P, night, M = self.P, self.night, self.M
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(M.hero, H - 1).astype(int), sky=self.skyset)
+        mark('stars', img)
+        stamp(img, self.land)
+        mark('hero', img)
+        for c in self.clouds:
+            blit(img, c['spr'], c['x'], c['y'])
+        mark('cloud-flank', img)
+        if not night:
+            draw_birds(img, P('bird'), fi, NF, 60, ymax=120)
+        mark('birds', img)
+        stamp(img, self.fg)
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export', default=None)
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+        if a.loop:
+            frames = [sc.frame(fi) for fi in range(NF)]
+            stats[tod]['seam_pixels'] = seam_diff(frames, sc.frame(NF))
+            stats[tod]['seam_step'] = seam_step(frames)
+            save_gif(sc.P, frames, os.path.join(a.out, f'b-pixel-{PEAK}{"" if tod == "noon" else "-night"}-loop.gif'),
+                     frame_ms=FRAME_MS)
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
