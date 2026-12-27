@@ -289,6 +289,14 @@ def build(mode, W, H):
         s.p(path([(x - w / 2 - 8, gy - h + 2), (x - w * 0.1, gy - h - w * 0.36), (x + w / 2 + 8, gy - h + 2)]), c["roofc"])
         for j in range(3):
             s.rect(x - w * 0.38 + j * w * 0.3, gy - h * 0.72, w * 0.14, h * 0.18, c["win"] or c["stonec"])
+        # eve c2 (plain chalet boxes): shade side of the wooden storey, a gable window, and a wooden balcony with
+        # balusters along the front under the eaves (Savoyard refuge)
+        s.rect(x + w * 0.22, gy - h, w * 0.28, h * 0.7, "#000000", 'fill-opacity="0.18"')
+        by_ = gy - h * 0.42
+        s.rect(x - w / 2 - 3, by_, w + 6, 3, c["roofc"])
+        for k in range(int((w + 6) / 5) + 1):
+            s.rect(x - w / 2 - 3 + k * 5, by_ - 9, 1.6, 9, c["roofc"])
+        s.rect(x - w / 2 - 3, by_ - 10, w + 6, 2, c["roofc"])
         if c["win"]:
             s.circle(x, gy - h * 0.6, w * 0.9, s.rgrad([(0, c["win"], 0.22), (1, c["win"], 0)], x, gy - h * 0.6, w * 0.9))
         return gy
