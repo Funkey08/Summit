@@ -270,6 +270,29 @@ class Scene:
         for (px_, h_) in ((96, 16), (101, 13), (106, 17), (150, 14), (155, 16), (232, 15), (238, 12)):
             poplar(land, px_, int(vf[px_]) + 8, h_)                     # poplars along the river and ditches
 
+        # the Kasbah du Toubkal on its rocky knoll above the trees (notes, ref-6): a crenellated earthen block
+        # with a roof terrace and a taller corner tower, lit windows at night
+        kx0, kb = 168, 134
+        for x in range(kx0 - 10, kx0 + 26):                              # the knoll: ochre rock, lit left
+            top = kb - 1 + int(((x - (kx0 + 8)) / 18.0) ** 2 * 9)
+            for y in range(top, int(vf[x]) + 6):
+                q = n2(x // 2 / 2.5 + 300, y / 3.0)
+                put(land, x, y, (oc[1] if q > 0.5 else oc[2]) if x < kx0 + 10 else (oc[2] if q > 0.5 else oc[3]))
+        for (bx, bw, bh, fc) in ((kx0, 14, 9, ea[0]), (kx0 + 12, 5, 13, ea[1])):   # main block, corner tower
+            for y in range(kb - bh, kb + 1):
+                for x in range(bx, bx + bw):
+                    put(land, x, y, fc if x < bx + bw - 2 else ea[3])
+            for x in range(bx, bx + bw):                                     # merlons (2 px, 1 px gaps)
+                if (x - bx) % 3 != 2:
+                    put(land, x, kb - bh - 1, fc if x < bx + bw - 2 else ea[3])
+                    put(land, x, kb - bh - 2, fc if x < bx + bw - 2 else ea[3])
+            for x in range(bx, bx + bw - 2):                                 # the parapet's cast shadow, 2 rows
+                put(land, x, kb - bh + 1, ea[2])
+                put(land, x, kb - bh + 2, ea[2])
+        for (wx, wy, on) in ((kx0 + 3, kb - 5, True), (kx0 + 7, kb - 5, False), (kx0 + 13, kb - 9, True),
+                             (kx0 + 10, kb - 5, True)):
+            for k in range(2):
+                put(land, wx, wy + k, P('win') if (on or not night) else ea[3])
         # 5. Aroumd: flat-roofed earth houses stacked in tiers up its rocky spur (ref-3, ref-4)
         rh = rng(21)
         self.windows = []
