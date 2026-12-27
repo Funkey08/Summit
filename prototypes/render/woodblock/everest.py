@@ -322,10 +322,9 @@ def draw(v, mode):
         top.append((xx, yy + 1.8 * math.sin(xx / 13.0) + lr.uniform(-1.0, 1.0)))
         bot.append((xx, yy + th + 2.4 * math.sin(xx / 17.0 + 1.1) + lr.uniform(-1.2, 1.2)))
     myb = v.mask([top + bot[::-1]]) * m2
-    for xs0 in np.arange(xl, xr + 0.1, 8.0):
-        yc = band_y(xs0 + 4)
-        sl = v.mask([[(xs0, yc - 12), (xs0 + 8.5, yc - 12), (xs0 + 8.5, yc + th + 12), (xs0, yc + th + 12)]]) * myb
-        v.bokashi(sl, p["band"], yc + 4, p["snow"], yc + th + 2, gamma=1.3, alpha=0.75)
+    # one graded wipe for the whole band (per-slice wipes left faint vertical seams), centred on its middle
+    yc = band_y((xl + xr) / 2)
+    v.bokashi(myb, p["band"], yc - 2, p["snow"], yc + th + 8, gamma=1.3, alpha=0.75)
     v.fill(myb * shade_full, p["snowsh"], alpha=0.45)
     # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
     # rock is rooted in the mountain (not a cap set on it)
