@@ -171,11 +171,14 @@ def draw(v, mode, seed=11):
     yw = int(round((WY - v.fy0) * v.s))
     if yw < v.H:
         rows = np.arange(yw, v.H)
-        src = np.clip(2 * yw - rows, 0, v.H - 1)
+        # c9 (own review: the direct mirror showed only the forest and the flank clouds as white lenses lying
+        # near the shore, stickers on the water): squeeze the mirror (K 0.52, as Denali/Rainier) so the whole
+        # cone and its snow cap are mirrored inside the frame, the cloud belt mirrored within the cone
+        src = np.clip(np.round(yw - (rows - yw) / 0.52).astype(int), 0, v.H - 1)
         refl = v.img[src].copy()
         t = np.clip((v.rows_fy[rows] - WY) / (900 - WY), 0, 1)[:, None, None]
         water = wb.hexc(p["water0"]) * (1 - t) + wb.hexc(p["water1"]) * t
-        k = p["refl"] * (1 - 0.6 * t)
+        k = p["refl"] * (1 - 0.3 * t)
         v.img[yw:] = refl * k + water * (1 - k)
         # carved ripple lines, pale and thin, sparser toward the shore
         lrng = np.random.default_rng(41)
