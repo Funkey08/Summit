@@ -144,7 +144,7 @@ PEAKS = {
         seed=10, sky_mid=320, snow_max_layer=5, peak_like=(5,), snow_calm=(5, 5, 250), shade_max_layer=5,
         # cycle 6: the near hills pressed into a thin low band (poster licence) and the view zoomed on the
         # snow wall; near tones light cool blue-grey haze instead of heavy brown
-        squash={6: (0.22, 870.0), 7: (0.35, 885.0)}, reveal={6: (3, 4, 5), 7: (3, 4, 5)},
+        squash={6: (0.32, 870.0), 7: (0.35, 885.0)}, reveal={6: (3, 4, 5), 7: (3, 4, 5)},
         zoom=1.18, y_shift=70.0, wall_zoom=1.12, wall_y_shift=60.0, windows=(900.0, 1000.0, 812.0), win_r=1.6, win_n=16,
         moon=(1110.0, 140.0, 16.0), nstars=170, valley_mist=(6, 470.0, 800.0, 0.85),
         birds=[(1060, 200, 6), (1083, 211, 4.5), (1040, 218, 4.5)],
