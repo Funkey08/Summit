@@ -20,7 +20,10 @@ from pixlib.canvas import widen_hairlines, despeckle, vnoise2
 
 PEAK = 'villarrica'
 NF = 72
-YA, YH = 50, 104                    # summit row and the cone's (hidden) foot row
+K = 1.32                            # eve-c1 (lead: 'the volcano is small and far'): cone scaled about its summit
+YA = 37                             # summit row (raised so the scaled cone keeps its foot behind the foothills)
+YH = YA + int(round(54 * K))        # the cone's (hidden) foot row
+SXO = 8                             # summit nudged right: the upper-left title sky stays clear of the plume
 SH = 129                            # far shore / water line of La Poza (mirror axis just above)
 AX2 = 2 * SH - 1                    # reflected row = AX2 - y
 NEAR = 188                          # near shore top (mean)
@@ -40,6 +43,7 @@ PAL = {
         hull=['#f2f2f0', '#c8ccd2', '#8c96a4'], accent='#c8503a',
         sand=['#5a5450', '#45403e', '#332f2e'], grass=['#8aa04a', '#6c8438', '#50662a', '#3a4c20'],
         glow=['#ffb24a', '#e8642c', '#a83a26'], star='#ffffff', star2='#ffffff', lamp='#3a3a44',
+        flagb='#2a4ca0', flagr='#d0342a',
     ),
     'night': dict(
         sky=['#050914', '#0a1124', '#0f1932', '#152242', '#1c2c52', '#253862'],
@@ -55,6 +59,7 @@ PAL = {
         hull=['#6a7088', '#4c5268', '#363b4e'], accent='#ffcf6e',
         sand=['#2c2c36', '#24242d', '#1c1c24'], grass=['#2c3830', '#242f28', '#1d2621', '#171e1a'],
         glow=['#ffb24a', '#e8642c', '#a83a26'], star='#fff8e6', star2='#9aa6c8', lamp='#ffaf52',
+        flagb='#1c2a5a', flagr='#5a2230',
     ),
 }
 HOURS = {'noon': '12.00', 'night': '21.00'}
@@ -65,8 +70,8 @@ def cone_line(sx):
     top = np.zeros(W, int)
     for x in range(W):
         dx = x - sx
-        hw = 118.0 if dx < 0 else 150.0
-        d = max(0.0, abs(dx) - 3) / hw
+        hw = (118.0 if dx < 0 else 150.0) * K
+        d = max(0.0, abs(dx) - 3 * K) / hw
         top[x] = int(round(YA + (YH - YA) * min(1.0, d) ** 0.72))   # pm10: flanks flare at the foot (ref-4)
     return top
 
@@ -76,7 +81,7 @@ class Scene:
         self.night = night = tod == 'night'
         self.P = P = Palette(PAL[tod], keep_apart=[{'rock', 'ridge'}, {'forest', 'ridge'}])
         self.M = M = Mountain(PEAK)
-        self.sx = sx = int(round(M.sx))
+        self.sx = sx = int(round(M.sx)) + SXO
         self.top = cone_line(sx)
         r = rng(9)
         self.sky = layer()
@@ -93,30 +98,39 @@ class Scene:
         fp = vnoise(65)
         # pm10 (a tube read as a ribbon): the plume is a chain of overlapping round puffs along the drift path,
         # growing downwind, unioned into one mass; each column is lit on its top 2 rows, shaded on its lower third
+        # eve-c1 (lead: 'a thin hose-like tube bent sideways'): a broad billowing column rooted in the whole
+        # crater, rising first, then leaning and drifting east (left) as a chain of swelling round lobes; each lobe
+        # lit on its upper right (sun high behind the camera), shaded on its underside; later lobes overlap earlier
         pm = np.zeros((H, W), bool)
+        lobes = []
         d = 0.0
-        while d < 72:
-            cy = YA - 4 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6 * min(1.0, d / 12) - (fp(d * 0.9 + 31) - 0.5) * 2.6 * min(1.0, d / 14)
-            rad = 1.6 + d * 0.06 + (fp(d * 0.35 + 7) - 0.5) * 3.4 - max(0, d - 58) * 0.15
-            if d < 16:
-                rad = max(2.2, rad)                                  # unbroken where it leaves the crater
-            if not (d > 52 and fp((d // 6) * 1.3 + 3) < 0.40) and rad > 1.2:
-                cx = sx - d
-                for yy in range(int(cy - rad) - 1, int(cy + rad) + 2):
-                    for xx in range(int(cx - rad) - 1, int(cx + rad) + 2):
-                        if (xx - cx) ** 2 + ((yy - cy) * 1.15) ** 2 <= rad * rad and 0 <= yy < H and 0 <= xx < W:
-                            pm[yy, xx] = True
-            d += max(1.0, rad * 0.6)
-        for x in range(sx - 2, sx + 3):                            # rooted in the crater
+        while d < 34:
+            rise = min(d, 9.0) * 1.1 + max(0.0, d - 9.0) * 0.30
+            cx = sx + 1 - max(0.0, d - 4.0) * 1.05 + (fp(d * 0.4 + 3) - 0.5) * 2.0
+            cy = YA - 3 - rise + (fp(d * 0.3 + 11) - 0.5) * 2.0
+            rad = (4.2 + d * 0.17) * (0.72 + 0.56 * fp(d * 0.9 + 7))
+            lobes.append((cx, cy, rad))
+            if d > 6:                                              # billows: a smaller lobe on top, one under
+                lobes.append((cx + rad * 0.35, cy - rad * (0.60 + 0.3 * fp(d + 41)), rad * (0.55 + 0.30 * fp(d + 5))))
+                if fp(d * 1.7 + 9) > 0.45:
+                    lobes.append((cx - rad * 0.5, cy + rad * 0.45, rad * 0.55))
+            d += max(2.5, rad * 1.0)
+        shade = np.zeros((H, W), np.int8)
+        for (cx, cy, rad) in reversed(lobes):                      # downwind lobes first, the column on top
+            for yy in range(int(cy - rad) - 1, int(cy + rad) + 2):
+                for xx in range(int(cx - rad * 1.2) - 1, int(cx + rad * 1.2) + 2):
+                    e = ((xx - cx) / 1.2) ** 2 + (yy - cy) ** 2
+                    if e <= rad * rad and 0 <= yy < YA and 0 <= xx < W:
+                        pm[yy, xx] = True
+                        v = (yy - cy) / rad - 0.25 * (xx - cx) / rad
+                        shade[yy, xx] = 0 if v < -0.35 else (2 if v > 0.40 else 1)
+        for x in range(sx - 4, sx + 5):                            # rooted across the crater
             for y in range(YA - 4, YA):
-                pm[y, x] = True
-        for x in range(W):
-            ys = np.nonzero(pm[:, x])[0]
-            if len(ys) == 0:
-                continue
-            y0, y1 = ys.min(), ys.max()
-            for y in ys:
-                pl[y, x] = cl[1] if y < y0 + 2 else (cl[3] if y > y1 - max(1, (y1 - y0) // 3) else cl[2])
+                if not pm[y, x]:
+                    pm[y, x] = True
+                    shade[y, x] = 2
+        for y, x in zip(*np.nonzero(pm)):
+            pl[y, x] = cl[1 + int(shade[y, x])]                     # volcanic gas: pale grey, never paper white
         despeckle(pl, pl >= 0, passes=2)
         self.plume = []
         self.cloud = (256, 26, cloud_sprite(P, r, 40, 13, cells=11, flat=0.45))
@@ -138,17 +152,17 @@ class Scene:
         for x in range(W):
             for y in range(top[x], YH + 2):
                 mask[y, x] = True
-                dy = y - YA
-                dxx = x - sx
+                dy = (y - YA) / K                                  # slope coordinates of the unscaled cone
+                dxx = (x - sx) / K
                 th = math.atan2(dxx, dy + 5.0)
                 u = th * 14.0 * (1 + 0.4 * abs(th)) + (f2(dy * 0.05) - 0.5) * 0.8
                 g = f1(u + 20)
                 sl = f1(u + 20.12) - f1(u + 19.88)
-                t = dy / float(YH - YA)
+                t = (y - YA) / float(YH - YA)
                 # pm10 (lead pm9: 'radial black stripes combed on the cone read as a striped tent'): ref-4 is a
                 # whole white upper cone; below ~half height the snow breaks into irregular patches over dark
                 # rock, patches elongated down the fall line (2-D noise in slope coordinates), bare near the foot
-                line = 0.40 + (f3(x * 0.06) - 0.5) * 0.12
+                line = 0.40 + (f3((sx + dxx) * 0.06) - 0.5) * 0.12
                 nv = n2(th * 13.0 + 7, dy * 0.06 + 3) * 0.7 + n2(th * 30.0 + 40, dy * 0.20 + 9) * 0.3
                 bare = (t - line) * 1.25 + 0.08 - 0.10 * min(1.0, max(0.0, (dxx - 25) / 30.0))   # long west skirt keeps snow streaks (ref-4)
                 rib = t > line and nv < bare
@@ -159,15 +173,15 @@ class Scene:
                     img[y, x] = snow[min(2, k)]
                 else:
                     k = 1 + side
-                    if t > 0.80 and fb_c(x * 0.07 + y * 0.3) > 0.5:
+                    if t > 0.80 and fb_c((sx + dxx) * 0.07 + (YA + dy) * 0.3) > 0.5:
                         k = min(3, k + 1)                          # tephra-dusted lower cone, patchy
                     img[y, x] = rock[k]
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
         despeckle(img, mask, passes=2)
-        for x in range(sx - 4, sx + 4):                           # crater: a 2-row dark rim across the flat top
+        for x in range(sx - 5, sx + 5):                           # crater: a 2-row dark rim across the flat top
             img[top[x], x] = rock[2] if x > sx else rock[1]
-            img[top[x] + 1, x] = rock[2] if abs(x - sx) < 3 else img[top[x] + 1, x]
+            img[top[x] + 1, x] = rock[2] if abs(x - sx) < 4 else img[top[x] + 1, x]
         self.cone_mask = mask
         return img
 
@@ -212,9 +226,7 @@ class Scene:
             else:
                 ty = 101 + int(round((fa(x * 0.05 + 9) - 0.5) * 5))
             for y in range(ty, SH):
-                k = 0 if y < ty + 2 else (1 if y < ty + 10 else 2)
-                if gr2(x * 0.07, y * 0.18) > 0.62 and y > ty + 3:     # stands in blobs, not diagonal stripes
-                    k = min(3, k + 1)                              # darker stands in the hollows
+                k = 0 if y < ty + 2 else (1 if y < ty + 10 else 2)   # eve-c1: no darker blob stands (one tone fewer)
                 img[y, x] = rd[k]
         # nearer foothill forest band with a crown line (overlaps the cone's foot: no ruled base)
         for x in range(W):
@@ -236,16 +248,21 @@ class Scene:
         items = []
         xs = 0
         grove = vnoise(74)
+        # eve-c1 (lead: 'a dark busy shore band'): fewer, larger coigue masses, and a wooded rise climbing on the
+        # right (the peninsula's hill, ref-1), so the band has one high side and one low side
         while xs < W + 4:
             gv = grove(xs * 0.05)                                  # groves: tall stands and low gaps
-            if gv > 0.25:
-                back = int(r.integers(0, 2)) * (2 + int(r.integers(0, 3)))   # some stand further back
-                items.append(('coigue', xs + int(r.integers(0, 4)), int(6 + gv * 13 + r.integers(0, 3)), back))
-            xs += 5 + int(r.integers(0, 6)) + (6 if gv < 0.35 else 0)
-        # pm10 (lead pm9: 'chalets and poplars stamped in a row'): poplars as one windbreak row of uneven heights,
-        # a pair and a few singles; houses in three clusters among the trees, staggered up the slope, varied
-        for (px, ph, pb) in ((26, 21, 2), (30, 18, 2), (34, 22, 1), (39, 16, 2), (122, 19, 0), (229, 17, 1),
-                             (233, 21, 0), (281, 15, 2)):
+            rise = max(0.0, (xs - 200) / 120.0)
+            if gv > 0.30 or rise > 0.2:
+                items.append(('coigue', xs + int(r.integers(0, 4)),
+                              int(10 + gv * 12 + rise * 14 + r.integers(0, 3)), int(rise * 10)))
+            xs += 11 + int(r.integers(0, 6)) + (8 if gv < 0.35 and rise < 0.2 else 0)
+        hill = np.zeros(W, int)                                    # the rise behind the crowns: one calm mass
+        for x in range(W):
+            hill[x] = int(round(SH - 4 - max(0.0, (x - 190) / 130.0) ** 0.8 * 22 - (fa(x * 0.08 + 70) - 0.5) * 3))
+            for y in range(hill[x], SH):
+                img[y, x] = fo[2] if y < hill[x] + 2 else fo[3]
+        for (px, ph, pb) in ((26, 21, 2), (30, 18, 2), (34, 22, 1), (39, 16, 2), (122, 19, 0)):
             items.append(('poplar', px, ph, pb))
         houses = [(44, 12, 5), (57, 9, 4), (68, 11, 5), (150, 10, 4), (184, 14, 5), (198, 13, 6), (214, 8, 4),
                   (292, 12, 5), (306, 9, 4)]
@@ -260,7 +277,7 @@ class Scene:
                 house(img, hx, base, hw, 8, P, roof="flat", walls=('block', 0, 1), roof_ramp='roof',
                       night=night, lights=lights, r=r, win_p=0.8, storeys=3)
             else:
-                house(img, hx, base, hw, hh, P, roof="hip", walls=('wall', 0, 1), roof_ramp='roof',
+                house(img, hx, base, hw, hh, P, roof="gable", walls=('wall', 0, 1), roof_ramp='roof',
                       night=night, lights=lights, r=r, win_p=0.7)
             hmask[img != before] = True
         hmask = np.zeros((H, W), bool)
@@ -285,9 +302,9 @@ class Scene:
         # doubled in the mirror; hide them in a dark understory (shrubs, ferns) as in ref-4
         trset = set(int(v) for v in P.ramp('trunk'))
         und = vnoise2(77)
-        for y in range(SH - 12, SH):
+        for y in range(SH - 28, SH):                               # eve-c1: also under the wooded rise
             for x in range(W):
-                if int(img[y, x]) in trset:
+                if int(img[y, x]) in trset and not hmask[y, x]:     # (house roofs may share the trunk browns)
                     img[y, x] = fo[3]
         # pm10: low shrubs along the shore under the crowns (the understory read as one ruled dark stripe)
         shb = vnoise(79)
@@ -306,7 +323,7 @@ class Scene:
                 img[ly, lx] = P('win')
         sd = P.ramp('sand')                                        # the peninsula's shore: a dark stony lip
         for x in range(W):                                         # pm10: one dark stony lip, rarely broken
-            if fa(x * 0.07 + 50) < 0.22:
+            if fa(x * 0.07 + 50) < 0.38:
                 continue                                           # the lip is broken (no ruled waterline)
             for y in range(SH - 1 - (1 if fa(x * 0.2 + 50) > 0.6 else 0), SH):
                 img[y, x] = sd[2]
@@ -351,23 +368,35 @@ class Scene:
                     put(img, cx + b + 1 + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[1])
         # pm10 (stacked full-width bands): a near coigue on the left lawn, its flat foliage tiers in front of the
         # peninsula and the bay, so the scene has a foreground in front of the far bands (ref-1's shore trees)
+        # eve-c1 (lead: culture at a glance): the left framing tree is a planted araucaria (monkey-puzzle), the
+        # icon of the Araucania: a tall bare straight trunk and, only in its top third, an umbrella of near-level
+        # branch ropes whose tips turn up in tufts (notes: 'bare straight trunk and an umbrella of upturned branches')
         fo = P.ramp('forest')
         tr = P.ramp('trunk')
-        fz = vnoise2(88)
-        tx0 = 7
-        for y in range(70, H):
-            hw = 2 if y < 120 else (3 if y < 175 else 4)
+        tx0 = 14
+        CT = 54                                                    # crown top: below the title sky
+        for y in range(CT + 6, H):
+            hw = 1 if y < 120 else 2
             for x in range(tx0 - hw, tx0 + hw + 1):
                 put(img, x, y, tr[0] if x < tx0 else tr[1])
-        for (cx, cy, rx, ry) in ((-4, 62, 13, 5), (10, 72, 20, 7), (-2, 86, 25, 8), (25, 95, 15, 5), (4, 108, 28, 8),
-                                 (35, 117, 12, 4), (0, 127, 16, 5), (14, 146, 13, 4), (-2, 162, 11, 4)):
-            for y in range(cy - ry - 2, cy + ry + 2):
-                for x in range(cx - rx - 3, cx + rx + 4):
-                    e = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (fz(x * 0.35, y * 0.5) - 0.5) * 0.6 \
-                        - (0.30 * abs(math.sin((x + cy * 1.7) * 0.33)) if y < cy else 0.0)   # pm10: lumpy crown tops
-                    if e <= 1.0 and 0 <= x < W and 0 <= y < H:
-                        v = (y - (cy - ry)) / (2.0 * ry)
-                        img[y, x] = fo[1] if v < 0.3 else (fo[2] if v < 0.75 else fo[3])
+        # branch whorls, longest at the bottom of the umbrella: (row, reach left, reach right)
+        whorls = ((CT + 2, 8, 9), (CT + 6, 14, 15), (CT + 10, 19, 21), (CT + 14, 23, 26), (CT + 18, 26, 30),
+                  (CT + 23, 21, 25))
+        for (wy, rl, rr_) in whorls:
+            for sgn, reach in ((-1, rl), (1, rr_)):
+                for j in range(0, reach + 1):
+                    x = tx0 + sgn * j
+                    sag = int(round(1.6 * math.sin(math.pi * j / max(1, reach))))   # ropes droop a little mid-way
+                    for q, yy in enumerate(range(wy + sag, wy + sag + 4)):
+                        put(img, x, yy, fo[1] if q == 0 else (fo[2] if q < 3 else fo[3]))
+                xt = tx0 + sgn * reach                             # the upturned tuft at the tip
+                for k in range(0, 7):
+                    for dx in (-2, -1, 0, 1):
+                        put(img, xt + dx * sgn + sgn * (1 if k > 4 else 0), wy - k + 2,
+                            fo[1] if dx < 0 else fo[2])
+        for y in range(CT - 2, CT + 3):                            # the crown's top tuft over the trunk
+            for x in range(tx0 - 2, tx0 + 3):
+                put(img, x, y, fo[1] if x <= tx0 else fo[2])
         widen_hairlines(img, None, min_len=4, side=1)
         widen_hairlines(img.T, None, min_len=4, side=1)
         despeckle(img, img >= 0, passes=2)
@@ -387,9 +416,10 @@ class Scene:
                 img[y, fx] = dock[0]
                 img[y, fx + 1] = dock[1]
         # moored motorboats, nosed in along the dock and in loose rows beyond (varied length and spacing)
-        moored = [(4, 147, 9), (21, 148, 7), (31, 147, 10), (48, 148, 8), (65, 147, 9), (6, 155, 11),
-                  (24, 156, 8), (47, 155, 10), (66, 156, 7), (94, 143, 9), (101, 147, 6), (127, 142, 8),
-                  (210, 141, 9), (222, 145, 6), (229, 141, 7), (270, 140, 8)]   # pm10: in loose groups, not a row
+        # eve-c1 (lead: 'white boats scattered specks'): the boats crowd the floating dock in one group, as at the
+        # Muelle La Poza (ref-1, ref-3); motorboats 6-8 px long against 9-12 px chalets across the bay
+        moored = [(4, 147, 8), (21, 148, 7), (31, 147, 8), (48, 148, 7), (65, 147, 8), (6, 155, 8),
+                  (24, 156, 7), (47, 155, 8), (66, 156, 7), (84, 152, 6)]
         for (bx, by, bl) in moored:
             for x in range(bx, bx + bl):
                 img[by, x] = hull[0] if x < bx + bl - 2 else hull[1]
@@ -402,7 +432,7 @@ class Scene:
                 img[by - 1, x] = hull[1]
             if night and (bx // 7) % 2 == 0:
                 img[by - 1, bx + 2] = P('accent')
-        for (mx, my, ml) in ((180, 141, 10), (198, 143, 8)):         # two yachts: hull, cabin, grey 2-px mast
+        for (mx, my, ml) in ((98, 146, 12), (114, 149, 10)):        # two yachts moored off the dock end
             for x in range(mx - 5, mx + 6):
                 img[my, x] = hull[0] if x < mx + 4 else hull[1]
                 img[my + 1, x] = hull[2]
@@ -415,6 +445,20 @@ class Scene:
             for k in range(3, ml - 1):                             # furled mainsail along the boom side
                 if k > ml // 2:
                     img[my - k, mx - 1] = hull[1]
+        # a Chilean flag on the dock head: 2-px pole; blue canton with a white star, white over red
+        fx, fy = 74, 149
+        for k in range(1, 14):
+            img[fy - k, fx] = dock[0]
+            img[fy - k, fx + 1] = dock[1]
+        top = fy - 13
+        for dy in range(4):
+            for dx in range(2, 10):
+                if dy < 2:
+                    c = P('flagb') if dx < 5 else hull[0]
+                else:
+                    c = P('flagr')
+                img[top + dy, fx + dx] = c
+        img[top, fx + 3] = hull[0] if not night else P('flagb')
 
     # ------------------------------------------------------------------ frame
     def frame(self, fi):
