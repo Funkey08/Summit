@@ -156,41 +156,46 @@ def divide(c):
     for x in range(W):
         near = min(abs(x - p[0]) for p in PEAKS)
         snowline[x] = top[x] + 10 + max(0, 9 - near // 3)
-    snowline = snowline + vnoise(W, 3, 31, 1.5) + vnoise(W, 9, 32, 3)
+    snowline = snowline + vnoise(W, 6, 31, 1.0) + vnoise(W, 13, 32, 3.5)
     sh = vnoise2(W, H, 3, 5, 33)
+    swob = vnoise(H, 3, 35, 1.6) + vnoise(H, 9, 36, 2.5)     # the lit/shade split wanders (no ruled seam)
     for x in range(40, W):
-        # the light comes from the north (left/front): faces right of each summit's fall line are in shade
+        # the light comes from the north (left/front): faces right of each summit's fall line are in shade;
+        # the split runs down-right from each summit so the shaded faces read as broad planes (ref-1, ref-2)
         for y in range(top[x], WY + 1):
             if y < snowline[x]:
                 pk = min(PEAKS, key=lambda p: abs(x - p[0]))
-                shade = x > pk[0] + (y - pk[1]) * 0.15 and y - top[x] > 1
+                shade = x > pk[0] + (y - pk[1]) * 0.7 + swob[y] and y - top[x] > 1
                 n = 'sn1' if shade else 'sn0'
                 if shade and sh[y, x] > 0.72:
                     n = 'sn2'
                 if not shade and sh[y, x] < 0.06 and y - top[x] > 3:
                     n = 'gr0'                                   # rock ribs through the snow
             else:
-                d = y - snowline[x]
-                n = 'gr1' if d < 6 else 'gr2'
+                # bare greywacke below the snow: the same lit/shade split as the snow above, so the faces read
+                # as planes running down from each summit rather than horizontal stripes
+                pk = min(PEAKS, key=lambda p: abs(x - p[0]))
+                shade = x > pk[0] + (y - pk[1]) * 0.7 + swob[y]
+                n = 'gr2' if shade else 'gr1'
             c[y, x] = I[n]
     # snow-filled gullies (ref-1): tongues that leave the snowfield and run down the fall line, 2 px then 1 px,
     # some forking; between them bare greywacke ribs. Lengths and spacing vary.
     q = np.random.default_rng(34)
     x = 44
     while x < W - 2:
-        x += 3 + int(q.integers(0, 7))
+        x += 6 + int(q.integers(0, 10))
         if x >= W:
             break
         pk = min(PEAKS, key=lambda p: abs(x - p[0]))
         drift = -0.25 if x < pk[0] else 0.25            # gullies fan away from the summit
-        ln = 3 + int(q.exponential(5))
-        fork = ln > 6 and q.random() < 0.4
+        ln = 4 + int(q.exponential(5))
+        fork = ln > 7 and q.random() < 0.4
         gx, gy = float(x), int(snowline[x]) - 1
         for i in range(ln):
             xi = int(round(gx))
             if not (40 <= xi < W - 1) or gy + i > WY - 6:
                 break
-            w = 2 if i < ln * 0.4 else 1
+            w = 2 if i < ln * 0.75 else 1
             for dx in range(w):
                 c[gy + i, xi + dx] = I['sn2' if i > 1 else 'sn1']
             if fork and i == ln // 2:
@@ -215,6 +220,33 @@ def haze_ridge(c):
             c[y, x] = I[nm]
 
 
+def left_planes(c, m, t):
+    """The left foothill (ref-1): a hazy blue-green bush range seen across the lake, drawn as a few big value
+    planes. Spurs fall from its crest down to the right; each spur's sunlit north (left) flank is one lighter
+    plane, its shaded flank one darker plane, the rest one mid tone (no blotches)."""
+    SPURS = [(22, 1.15, 24, 4), (66, 1.7, 15, 5)]   # crest x, slope dy/dx, lit w, shade w
+    wob = [vnoise(H, 5, 140 + i, 1.0) for i in range(len(SPURS))]
+    for y in range(H):
+        for x in range(W):
+            if not m[y, x]:
+                continue
+            nm = 'fh2'
+            for i, (sx, k, lw, sw) in enumerate(SPURS):
+                y0 = t[min(W - 1, sx)]
+                if y < y0:
+                    continue
+                xs = sx + (y - y0) / k + wob[i][y]            # the spur crest line at this row
+                d = x - xs
+                fade = min(1.0, (y - y0) / 30.0)
+                if -lw * (0.4 + 0.6 * fade) <= d < 0:
+                    nm = 'fh1'
+                elif 0 <= d < sw:
+                    nm = 'fh3'
+            if y - t[x] < 2:
+                nm = 'fh1'
+            c[y, x] = I[nm]
+
+
 def foothills(c):
     spur = vnoise2(W, H, 7, 16, 54)                  # spurs and gullies running down the bush slopes
     r = np.random.default_rng(55)
@@ -233,6 +265,9 @@ def foothills(c):
                     nm = lit
                 c[y, x] = I[nm]
         # bush canopy as crown lumps (3-5 px), lit on top, thicker on the spurs, sparse in the gullies
+        if pts is LEFT_FH:
+            left_planes(c, m, t)
+            continue
         for k in range(int((x1 - x0) * 3.2)):
             cx, cy = int(r.integers(x0, x1)), int(r.integers(0, WY))
             if not m[cy, cx] or spur[cy, cx] < 0.3 + r.random() * 0.3:
@@ -275,37 +310,47 @@ def forest_wall(c):
     r = np.random.default_rng(63)
     spires = sorted(set(int(v) for v in r.integers(0, W, 22)))
     for x in spires:
-        # kahikatea (ref-6): a bare straight trunk, then a narrow dark crown of bunched clumps, 2-3 px wide
-        h = int(9 + r.integers(0, 12) + (top[x] < 70) * 5)
+        # kahikatea (ref-1, ref-6): tall narrow columnar crowns of bunched clumps standing above the canopy;
+        # each tree its own height, width and lumps (no stamped stick, no bare 1-px trunk)
+        h = int(8 + r.integers(0, 12) + (top[x] < 70) * 5)
+        wmax = 2 + int(r.integers(0, 3))                   # 2-4 px at the widest
         base = top[x] + 3
-        crown0 = int(h * 0.3)
+        lumps = r.integers(-1, 2, h + 2)
+        lean = int(r.integers(-1, 2))
         for k in range(h):
             y = base - k
-            if k < crown0:
-                if 0 <= x < W:
-                    c[y, x] = I['kh1']
-                continue
-            lumpy = ((k * 7 + x) % 5)
-            x0 = x - (1 if lumpy in (1, 3) else 0)
-            w = 3 if lumpy != 4 and k < h - 2 else 2
-            if k == h - 1:
-                x0, w = x, 1
+            s = k / max(1, h - 1)                          # 0 at the base, 1 at the tip
+            w = wmax if s < 0.55 else (wmax - 1 if s < 0.85 else 1)
+            w = max(1 if k >= h - 2 else 2, w + (lumps[k // 2] if 0.15 < s < 0.8 else 0))
+            x0 = x - w // 2 + (lean if s > 0.6 else 0)
             for dx in range(w):
-                if 0 <= x0 + dx < W:
-                    c[y, x0 + dx] = I['kh0' if dx == 0 else 'kh1']
+                if 0 <= x0 + dx < W and 0 <= y < H:
+                    c[y, x0 + dx] = I['kh0' if dx < 2 and w >= 4 else 'kh1']
     return top
 
 
-def mirror(c):
-    """The whole-pixel mirror through the in-palette reflection table (static: the lake is calm)."""
+def mirror(c, night=False):
+    """The whole-pixel mirror through the in-palette reflection table (static: the lake is calm). Clouds high
+    in the sky would mirror at the near bank, where the water shows the bank's own dark reflection instead
+    (lead review c2): the mirror source carries the cloudless sky, and the last rows before the near bank
+    take the bank's reflection."""
     rmap = np.array([I[REFL[n]] for n in NAMES])
     src = c.copy()
+    clear = np.zeros_like(c)
+    sky(clear, night)
+    cloud = np.isin(src, [I['cl0'], I['cl1'], I['cl2'], I['cl3']])
+    src[cloud] = clear[cloud]
     for y in range(WY + 1, 182):
         sy = 2 * WY - y + 1
         if sy < 0:
             c[y] = I['wa3']
             continue
         c[y] = rmap[src[sy]]
+    bt = 180 + vnoise(W, 11, 81, 2) + vnoise(W, 3, 82, 1)       # the near bank's top (as near_bank draws it)
+    rt = bt - 9 + vnoise(W, 7, 91, 2) + vnoise(W, 17, 92, 3)
+    for x in range(W):
+        for y in range(max(WY + 1, rt[x]), min(H, bt[x] + 1)):
+            c[y, x] = I['wa3']
 
 
 def lake(c, night, f=0):
@@ -328,10 +373,16 @@ def lake(c, night, f=0):
 def near_bank(c):
     t = 180 + vnoise(W, 11, 81, 2) + vnoise(W, 3, 82, 1)
     bk = vnoise(W, 13, 83, 4)
+    tn = vnoise2(W, H, 10, 4, 84)                    # tussock patches (2-D noise: no plaid, no streaks)
     for x in range(W):
         for y in range(t[x], H):
             d = y - t[x]
-            c[y, x] = I['bank0' if d == 0 else ('bank1' if d < 9 + bk[x] else 'bank2')]
+            n = 'bank0' if d == 0 else ('bank1' if d < 9 + bk[x] else 'bank2')
+            if False:   # (cycle 3: tussock patches read as camouflage; the bank stays one calm band)
+                n = 'bank0' if d < 12 + bk[x] else 'bank1'
+            elif False:
+                n = 'bank2'                                       # wet hollows
+            c[y, x] = I[n]
 
     # harakeke fans: stiff sword leaves from one base, arching out, with dark flower stalks (ref-3, ref-5)
     def flax(bx, by, h, n, seed):
@@ -344,7 +395,7 @@ def near_bank(c):
             x = stalk_x + (i // 12)
             if 0 <= x < W and 0 <= y < H:
                 c[y, x] = I['stalk']
-                if i > h * 0.9 and i % 3 == 0 and x + 1 < W:
+                if (i < h * 0.75 or i % 3 == 0) and x + 1 < W:   # a stout stalk (2 px), pods at the tip
                     c[y, x + 1] = I['stalk']
         order = sorted(range(n), key=lambda k: -abs(angs[k]))  # outer leaves first, the upright centre on top
         for k in order:
@@ -363,13 +414,10 @@ def near_bank(c):
     flax(48, H + 1, 24, 12, 2)
     flax(294, H - 1, 40, 18, 3)
     flax(262, H + 1, 22, 11, 4)
-    flax(150, H + 3, 15, 9, 5)
-    flax(222, H + 2, 18, 10, 6)
-    flax(96, H + 3, 14, 8, 7)
-    flax(126, H + 4, 12, 7, 8)
-    flax(188, H + 4, 13, 8, 9)
-    flax(70, H + 5, 11, 7, 10)
-    flax(242, H + 5, 12, 7, 11)
+    flax(158, H + 3, 15, 9, 5)
+    flax(214, H + 4, 12, 8, 6)
+    flax(104, H + 5, 10, 7, 7)
+    # (cycle 3: five more small fans along the bottom edge read as a stamped row; groups now uneven)
     # sedges and raupo along the water's edge: short upright blades in clumps of varied height
     q = np.random.default_rng(88)
     for k in range(46):
@@ -425,11 +473,24 @@ def static(night):
     haze_ridge(c)
     foothills(c)
     forest_wall(c)
+    # the reed and flax margin of the far shore (ref-1, ref-2: a yellow-green strip at the foot of the low
+    # forest on the left, fading out where the forest rises): broken runs, 1-2 rows, no ruled line
+    q = np.random.default_rng(97)
+    hn = vnoise(W, 4, 98, 1.6)
+    x = 0
+    while x < 0:      # (tried in cycle 3: at this scale the margin read as flat dashes; left off)
+        if q.random() < 0.8 - x / 250:
+            for xx in range(x, min(W, x + ln)):
+                e = min(xx - x, x + ln - 1 - xx)               # runs taper at both ends
+                th = max(1, min(3, 1 + hn[xx] + (1 if e > 2 else 0) + (1 if (xx * 5 + x) % 7 == 0 else 0)))
+                for k in range(th):
+                    c[WY - k, xx] = I['fx0' if k == th - 1 and th > 1 else 'fx1']
+        x += ln + int(q.integers(3, 12))
     land = np.zeros((H, W), bool)
     land[20:WY + 1] = True
     land &= ~np.isin(c, [I['star'], I['cl0'], I['moon']])
     despeckle(c, mask=land)
-    mirror(c)
+    mirror(c, night)
     water = np.zeros((H, W), bool)
     water[WY + 1:] = True
     water &= c != I['moon']
