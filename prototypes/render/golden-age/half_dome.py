@@ -44,10 +44,13 @@ PAL = {
 
 # Half Dome's outline (design px, 1600 wide): the face foot, the near-vertical face, the rounded crown,
 # the convex back falling to the shoulder, then the Sub Dome shoulder running out to the right edge.
-FACE_FOOT = (842, 585)
-OUTLINE = [(842, 585), (858, 470), (872, 360), (882, 286), (890, 250), (912, 240), (980, 230), (1035, 236),
-           (1082, 256), (1118, 292), (1142, 340), (1160, 392), (1196, 420), (1260, 436), (1350, 452), (1460, 476),
-           (1610, 508)]
+FACE_FOOT = (836, 420)
+# c4: the face leans back (ref-1) and is short against a broad rounded crown (dome width ~1.8x the face height),
+# highest just behind the face; below the face the NW buttress falls away at ~45 degrees (ref-1), not a sheer drop
+OUTLINE = [(690, 660), (740, 572), (790, 490), (836, 420), (866, 350), (892, 290), (914, 254), (946, 234), (1000, 228),
+           (1052, 234), (1098, 254), (1136, 290), (1162, 340), (1178, 398), (1212, 424), (1266, 438), (1350, 454),
+           (1460, 476), (1610, 508)]
+SHOULDER = 13
 
 
 def build(mode, W, H):
@@ -95,29 +98,25 @@ def build(mode, W, H):
     s.p(path(cband + [(960, H + 10), (-10, H + 10)]), c["forest"])
 
     # ---- Half Dome
-    dome = smooth_path(OUTLINE, close=False) + f" L1610,{H + 10} L560,{H + 10} L640,800 L720,680 L800,620 Z"
+    dome = smooth_path(OUTLINE, close=False) + f" L1610,{H + 10} L560,{H + 10} L620,820 Z"
     s.p(dome, c["massif"])
     dc = s.clip(dome)
     s.add(f'<g clip-path="url(#{dc})">')
     # the crown and back: light rounded granite with concentric exfoliation arcs, ending on the wooded ledge
     # that runs diagonally from the face up to the shoulder (ref-1)
-    ledge = [(1160, 392), (1125, 416), (1050, 444), (975, 466), (905, 478), (858, 472)]
-    crown = smooth_path(OUTLINE[1:12], close=False) + " " + " ".join(f"L{x},{y}" for x, y in ledge) + " Z"
+    ledge = [(1178, 398), (1140, 420), (1060, 446), (980, 466), (900, 480), (836, 486)]
+    crown = smooth_path(OUTLINE[3:SHOULDER + 1], close=False) + " " + " ".join(f"L{x},{y}" for x, y in ledge) + " Z"
     s.p(crown, c["crown"])
     cc = s.clip(crown)
     s.add(f'<g clip-path="url(#{cc})">')
-    for k, (r, w) in enumerate([(120, 6), (175, 7), (232, 6)]):
-        cx_, cy_ = 1000, 520
-        pts_o, pts_i = [], []
-        for j in range(19):
-            a = -math.pi * (0.08 + 0.62 * j / 18) - 0.05
-            pts_o.append((cx_ + (r + w) * math.cos(a) * 0.55 + 40, cy_ + (r + w) * math.sin(a)))
-            pts_i.append((cx_ + r * math.cos(a) * 0.55 + 40, cy_ + r * math.sin(a)))
-        s.p(path(pts_o + pts_i[::-1]), c["crown2"])
+    # c4: no concentric arcs (lead review); one flat half-tone plane where the back turns away from the light,
+    # its edge a long gentle curve parallel to the outline
+    s.p(smooth_path([(1080, 236), (1112, 272), (1134, 318), (1146, 372), (1140, 430), (1220, 430), (1220, 200)],
+                    close=True), c["crown2"])
     s.add("</g>")
     # the shoulder (Sub Dome) side in shade/half-light
-    s.p(path([(1160, 392), (1196, 420), (1260, 436), (1350, 452), (1460, 476), (1610, 508), (1610, H + 10),
-              (1060, H + 10), (1080, 640), (1120, 470)]), c["massif2"])
+    s.p(path([(1178, 398), (1212, 424), (1266, 438), (1350, 454), (1460, 476), (1610, 508), (1610, H + 10),
+              (1060, H + 10), (1080, 640), (1130, 476)]), c["massif2"])
     fo = random.Random(8)
 
     def grove(x0, y0, x1, y1, depth, seed):
@@ -143,22 +142,26 @@ def build(mode, W, H):
             bot.append((x, y))
         s.p(path(top + bot), c["forest"])
     # trees along the crown's ledge (hides nothing: the ledge is a real wooded band)
-    grove(850, 482, 1170, 398, 22, 1)
+    grove(842, 488, 1180, 404, 22, 1)
     for k, (x0, y0, x1, y1, d) in enumerate([(1200, 470, 1420, 500, 26), (1100, 560, 1330, 545, 30),
                                              (1380, 600, 1600, 580, 34), (1150, 680, 1450, 660, 36),
                                              (1470, 720, 1610, 700, 30), (1080, 780, 1300, 790, 40)]):
         grove(x0, y0, x1, y1, d, 10 + k)
     # the sheer north-west face: one narrow darker plane seen nearly edge-on, a few long water streaks of
     # different width and length (not a comb)
-    face = [(842, 585), (858, 470), (872, 360), (882, 286), (890, 252), (912, 244), (936, 258), (950, 340), (954, 440),
-            (946, 530), (920, 590), (880, 604)]
-    s.p(path(face), c["face"])
-    for (x0, y0, ln, w) in [(892, 272, 260, 5.0), (905, 300, 180, 2.4), (918, 262, 300, 7.0), (934, 330, 150, 3.0)]:
-        s.p(path([(x0 - w / 2, y0), (x0 + w / 2, y0), (x0 + w * 0.3 - 3, y0 + ln), (x0 - w * 0.3 - 3, y0 + ln * 0.97)]),
-            c["streak"], 'fill-opacity="0.8"')
+    # c4: the sheer north-west face as a BROAD plane (ref-1: about 40% of the dome's width at the top, widening
+    # downward into the wall), leaning back with the outline; drawn past the outline and clipped by the dome
+    face = [(700, 700), (740, 572), (790, 490), (836, 420), (866, 350), (892, 290), (906, 240), (926, 180), (1004, 180),
+            (1010, 250), (1010, 320), (998, 392), (972, 448), (930, 486), (870, 500), (800, 520)]
+    s.p(smooth_path(face[8:], close=False) + " " + " ".join(f"L{x},{y}" for x, y in face[:8]) + " Z", c["face"])
+    # a few long water streaks following the lean, of different width and length (not a comb)
+    for (x0, y0, ln, w) in [(930, 262, 200, 6.0), (958, 250, 220, 3.0), (982, 290, 150, 8.0), (900, 320, 140, 2.6)]:
+        lean = 0.32 * ln
+        s.p(path([(x0 - w / 2, y0), (x0 + w / 2, y0), (x0 + w * 0.3 - lean, y0 + ln), (x0 - w * 0.3 - lean, y0 + ln * 0.97)]),
+            c["streak"], 'fill-opacity="0.7"')
     # the buttress below the face: its shaded west side drops into Tenaya Canyon, groves on its ledges
-    s.p(path([(842, 585), (900, 600), (870, 700), (800, 820), (740, H + 10), (560, H + 10), (640, 800), (720, 680),
-              (800, 620)]), c["massif2"])
+    s.p(smooth_path([(690, 662), (760, 555), (830, 506), (900, 500), (916, 556), (884, 660), (824, 780), (770, 900)],
+                    close=False) + f" L740,{H + 10} L560,{H + 10} L620,820 Z", c["massif2"])
     grove(700, 720, 860, 650, 28, 30)
     grove(620, 860, 820, 790, 36, 31)
     if c["lamp"]:
@@ -166,8 +169,8 @@ def build(mode, W, H):
         st = random.Random(5)
         for k in range(6):
             t = k / 5
-            x = 1154 - 36 * t + st.uniform(-2, 2)
-            y = 386 - 88 * t
+            x = 1166 - 34 * t + st.uniform(-2, 2)
+            y = 386 - 84 * t
             s.circle(x, y, 9, s.rgrad([(0, c["lamp"], 0.4), (1, c["lamp"], 0)], x, y, 9))
             s.circle(x, y, 2.4, c["lamp"])
     s.add("</g>")

@@ -21,6 +21,24 @@ def ymap(y):
     return 600 + (y - HZ) * 0.8
 
 
+# c4 (lead review: "a small band over a large forest and lake"): the dome is drawn 1.2x larger about the summit
+# (same 0.96 = 0.8 x 1.2 vertical-to-horizontal ratio as before, so the true broad shape is kept), the summit moved
+# to ~60% width, and the forest wall pressed down so the glaciated flanks show to the tree line.
+XS, X0, DX, Y0, YS = 1.2, 880.0, 820.0, 185.0, 0.96
+
+
+def dxm(x):
+    return X0 + (x - DX) * XS
+
+
+def dym(y):
+    return Y0 + (y - 228.0) * YS
+
+
+def dome_pts(raw, tol):
+    return [(dxm(x), y) for x, y in ridge_pts(raw, dym, tol=tol)]
+
+
 PAL = {
     "noon": dict(
         sky=[(0, "#285ca8"), (0.6, "#70a4d6"), (1, "#d6e6ee")],
@@ -46,10 +64,10 @@ PAL = {
 def build(mode, W, H):
     c = PAL[mode]
     s = Svg(W, H)
-    WATER = 612.0
+    WATER = 640.0
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if mode == "night":
-        moon = (1300, 140)
+        moon = (1330, 130)
         stars(s, random.Random(29), 240, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 42, "#fbf3d6")
@@ -57,14 +75,14 @@ def build(mode, W, H):
     mark = s.mark()
 
     # ---- far Tatoosh/Cascade ridges low behind the shore (layer 1)
-    far = ridge_pts(PEAK["layers"][1]["ridge"], ymap, tol=3.0)
+    far = ridge_pts(PEAK["layers"][1]["ridge"], lambda y: 470 + (y - HZ) * 0.8, tol=3.0)
     s.p(path(far + [(1600, WATER + 2), (0, WATER + 2)]), c["far"])
 
     # ---- the dome (layer 2): snow over grey-purple andesite, glaciers tonguing down between rock cleavers
     raw = PEAK["layers"][2]["ridge"]
-    pts = ridge_pts(raw, ymap, tol=2.0)
-    base = 520
-    dd = path(pts + [(1600, base), (0, base)])
+    pts = dome_pts(raw, 2.0)
+    base = 600
+    dd = path(pts + [(1910, base), (-40, base)])
     s.p(dd, c["rock"])
     dc = s.clip(dd)
     s.add(f'<g clip-path="url(#{dc})">')
@@ -74,48 +92,50 @@ def build(mode, W, H):
     edge = []
     x = 1610.0
     while x >= -10:
-        i = min(400, max(0, int(round(x / 4))))
-        crest = ymap(raw[i])
-        line = crest + 70 + 40 * max(0.0, 1 - abs(x - sx) / 500)
+        i = min(400, max(0, int(round((DX + (x - X0) / XS) / 4))))
+        crest = dym(raw[i])
+        line = crest + 84 + 48 * max(0.0, 1 - abs(x - sx) / 600)
         edge.append((x, line))
-        gap = r2.uniform(40, 110)
+        gap = r2.uniform(48, 132)
         fx = x - gap * r2.uniform(0.35, 0.65)
         if r2.random() < 0.5:
-            fw = r2.uniform(10, 24)
-            depth = r2.uniform(40, 120) * max(0.35, 1 - abs(fx - sx) / 700)
+            fw = r2.uniform(12, 29)
+            depth = r2.uniform(48, 144) * max(0.35, 1 - abs(fx - sx) / 840)
             lean = (fx - sx) * 0.08
             edge += [(fx + fw, line + 2), (fx + fw * 0.4 + lean * 0.5, line + depth * 0.6), (fx + lean, line + depth),
                      (fx - fw * 0.4 + lean * 0.4, line + depth * 0.5), (fx - fw, line + 3)]
         else:
-            fw = r2.uniform(6, 12)
-            edge += [(fx + fw, line), (fx, line - r2.uniform(14, 30)), (fx - fw, line + 1)]
+            fw = r2.uniform(8, 15)
+            edge += [(fx + fw, line), (fx, line - r2.uniform(17, 36)), (fx - fw, line + 1)]
         x -= gap
     snow = path([(1620, -10)] + edge + [(-20, -10)])
     s.p(snow, c["snow"])
-    facets(s, ridge_pts(raw, ymap, tol=8.0), base, c["snow_shade"], lt, lean=0.25)
+    sc = s.clip(snow)
+    s.add(f'<g clip-path="url(#{sc})">')
+    facets(s, dome_pts(raw, 8.0), base, c["snow_shade"], lt, lean=0.25)  # c4: shade only the snow, not the rock band
+    s.add("</g>")
     # Gibraltar Rock: the dark wedge right of the summit dome; cleavers as long dark ribs
-    gx = 875 * 1.0
-    gi = int(round(gx / 4))
-    gy = ymap(raw[gi])
-    s.p(path([(gx - 8, gy - 4), (gx + 26, gy - 4), (gx + 46, gy + 60), (gx + 20, gy + 74), (gx - 4, gy + 40)]), c["rock2"])
+    gx = dxm(875)
+    gy = dym(raw[int(round(875 / 4))])
+    s.p(path([(gx - 10, gy - 5), (gx + 31, gy - 5), (gx + 55, gy + 72), (gx + 24, gy + 89), (gx - 5, gy + 48)]), c["rock2"])
     # (separate cleaver strokes read as ruler-straight scratches at this size; the snow line's rock ribs carry them)
     # Little Tahoma: the sharp dark pyramid on the right shoulder
-    li = 1327
-    ly = ymap(raw[int(round(li / 4))])
-    s.p(path([(li - 40, ly + 50), (li - 4, ly - 2), (li + 6, ly - 2), (li + 44, ly + 56)]), c["rock2"])
+    li = dxm(1327)
+    ly = dym(raw[int(round(1327 / 4))])
+    s.p(path([(li - 48, ly + 60), (li - 5, ly - 2), (li + 7, ly - 2), (li + 53, ly + 67)]), c["rock2"])
     if c["lamp"]:
         # Camp Muir's huts lit high on the snowfield left of Gibraltar Rock (~3,100 m)
-        mx, my = 846, gy + 110
+        mx, my = gx - 35, gy + 132
         for dx in (0, 7, 15):
             s.circle(mx + dx, my, 8, s.rgrad([(0, c["lamp"], 0.4), (1, c["lamp"], 0)], mx + dx, my, 8))
             s.rect(mx + dx - 1.5, my - 1.5, 3, 3, c["lamp"])
     s.add("</g>")
     # a thin cloud lying on the lower flank at its real altitude (notes: a cloud on the flank)
     lc_ = 1 if lt == "right" else -1
-    cloud_mass(s, 420, 470, 280, 20, 3, c["cloud"], c["cloud_under"], light=lc_, aspect=1.7)
+    cloud_mass(s, 330, 452, 300, 22, 3, c["cloud"], c["cloud_under"], light=lc_, aspect=1.7)
 
-    # ---- the forested ridge across the water (layer 3): a wall of narrow subalpine fir spires
-    near = ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=2.0)
+    # ---- the forested ridge across the water (layer 3): a wall of narrow subalpine fir spires, pressed low
+    near = ridge_pts(PEAK["layers"][3]["ridge"], lambda y: 486 + (y - 432) * 0.55, tol=2.0)
 
     def near_y(x):
         for (xa, ya), (xb, yb) in zip(near, near[1:]):
@@ -155,9 +175,9 @@ def build(mode, W, H):
             s.rect(1300 - w / 2 + rp.uniform(-6, 6), y, w, 2.4, c["streak"], 'fill-opacity="0.7"')
 
     # ---- near bank: a meadow strip with huckleberry turning red, lupine, and one small subalpine fir
-    bk = [(-10, 930), (400, 948), (900, 960), (1300, 948), (1610, 930)]
+    bk = [(-10, 948), (400, 962), (900, 972), (1300, 962), (1610, 948)]
     s.p(smooth_path(bk, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank"])
-    s.p(smooth_path([(-10, 975), (600, 990), (1200, 985), (1610, 965)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z",
+    s.p(smooth_path([(-10, 985), (600, 996), (1200, 992), (1610, 980)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z",
         c["bank2"])
     hb = random.Random(33)
 

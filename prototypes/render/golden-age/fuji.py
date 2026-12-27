@@ -329,9 +329,10 @@ def build(mode, W, H):
     s.p(path([(lx - 34, ly - 92), (lx, ly - 116), (lx + 34, ly - 92), (lx + 26, ly - 98), (lx - 26, ly - 98)]), stone2)
     s.circle(lx, ly - 119, 5, stone2)
 
-    # ---- Japanese maple framing the right edge (deciduous, never evergreen here). Scaled to 0.62 about the
-    # bottom-right corner so it frames the view without filling the top-right quarter (lead review c2).
-    s.add(f'<g transform="translate(1640,{H + 10}) scale(0.62) translate(-1640,{-(H + 10)})">')
+    # ---- Japanese maple framing the right edge (deciduous, never evergreen here). c4: scaled to 0.46 about a
+    # point past the bottom-right corner so it is cut by the frame edge and stays a low corner accent (lead review
+    # c3: at 0.62 it still competed with the cone on the wallpaper).
+    s.add(f'<g transform="translate(1700,{H + 10}) scale(0.46) translate(-1640,{-(H + 10)})">')
     L = c["leaf"]
     tr = [(1395, H + 10), (1405, 880), (1385, 700), (1335, 520), (1300, 390)]
     s.p(smooth_path(tr, close=False) + " L1340,385 L1370,520 L1425,700 L1440,880 L1450,{0} Z".format(H + 10), c["trunk"])
