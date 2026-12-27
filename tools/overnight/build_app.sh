@@ -13,8 +13,17 @@ LABEL=$(echo "$2" | tr -c 'A-Za-z0-9-\n' '-')
 OUT=$3
 SCRATCH=${SUMMIT_NIGHT_SCRATCH:-$HOME/.hermes/cache/scratch/summit-night}
 DD=${SUMMIT_APP_DD:-"$SCRATCH/dd-$LABEL"}   # a shared DerivedData (one worktree, branches built in turn) builds incrementally
-mkdir -p "$OUT"
-xcodebuild -project "$WT/app/Summit.xcodeproj" -scheme Summit -configuration Debug -derivedDataPath "$DD" \
+mkdir -p "$OUT" "$SCRATCH"
+# One xcodebuild at a time across all agents (8 GB Mac); separate from render.sh's Swift-build lock.
+XLOCK="$SCRATCH/xcode-build.lock"
+waited=0
+until mkdir "$XLOCK" 2>/dev/null; do
+    if [ -n "$(find "$XLOCK" -maxdepth 0 -mmin +25 2>/dev/null)" ]; then rmdir "$XLOCK" 2>/dev/null || true; continue; fi
+    sleep 5; waited=$((waited + 5))
+done
+trap 'rmdir "$XLOCK" 2>/dev/null || true' EXIT
+[ $waited -gt 0 ] && echo "build_app.sh: waited ${waited}s for another app build" >&2
+nice -n 5 xcodebuild -project "$WT/app/Summit.xcodeproj" -scheme Summit -configuration Debug -derivedDataPath "$DD" \
     CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build >"$SCRATCH/xcodebuild-$LABEL.log" 2>&1 \
     || { echo "build_app.sh: xcodebuild failed, see $SCRATCH/xcodebuild-$LABEL.log" >&2; tail -20 "$SCRATCH/xcodebuild-$LABEL.log" >&2; exit 1; }
 SRC="$DD/Build/Products/Debug/Summit.app"

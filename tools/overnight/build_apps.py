@@ -28,6 +28,7 @@ if not os.path.isdir(wt):
     if r.returncode:
         sys.exit(f"cannot make {wt}: {r.stderr}")
 rec_dir = os.path.join(night, "records")
+built = {}  # branch -> app path relative to the night dir (several records may share one branch)
 for f in sorted(os.listdir(rec_dir)):
     if not f.endswith(".json"):
         continue
@@ -38,6 +39,15 @@ for f in sorted(os.listdir(rec_dir)):
         continue
     if not branch:
         print(f"skip {slug}: no branch")
+        continue
+    # galleries of images made outside the app (pixel sets, new rendering methods) and audits need no app
+    if rec.get("no_app") or (rec.get("kind") in ("audit", "gallery") and not rec.get("app_wanted")):
+        print(f"skip {slug}: no app wanted")
+        continue
+    if branch in built:
+        rec["app"] = built[branch]
+        json.dump(rec, open(p, "w"), indent=1)
+        print(f"shared {slug}: {rec['app']}")
         continue
     if git("rev-parse", "--verify", "--quiet", branch).returncode:
         print(f"skip {slug}: branch {branch} not found")
@@ -53,6 +63,7 @@ for f in sorted(os.listdir(rec_dir)):
         print(f"FAILED {slug}: {rec['app_error'][-200:]}")
     else:
         rec["app"] = os.path.relpath(r.stdout.strip().splitlines()[-1], night)
+        built[branch] = rec["app"]
         rec.pop("app_error", None)
         print(f"built {slug}: {rec['app']}")
     json.dump(rec, open(p, "w"), indent=1)
