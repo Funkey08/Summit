@@ -109,6 +109,52 @@ def spurs(s, crest, sx, sy, base, c, rng, bite=0.55, fan=260.0):
         s.p(path(ln + sh[::-1]), c["snow_shade"])
 
 
+def flutes(s, crest, sx, sy, base, c, rng):
+    """c8 (lead: 'a fan of very regular white/blue stripes, zebra'): the north face as in ref-1 -- a few broad
+    shaded faces (one wide gully left of the summit, one right of the second hump) and between them fewer flutes of
+    very different width and length: some run to the foot, most fade out part way down, a few hairlines."""
+    # spur positions: wide, uneven gaps (never a comb)
+    xs, x = [], -10.0
+    while x < 1620:
+        xs.append(x)
+        near = abs(x - sx) < 360
+        x += rng.uniform(38, 96) if near else rng.uniform(100, 210)
+    broad = {min(xs, key=lambda v: abs(v - (sx - 120))), min(xs, key=lambda v: abs(v - (sx + 170)))}
+    for x0 in xs:
+        y0 = crest(x0) + rng.uniform(4, 14)
+        ln = _spur_line(x0, y0, sx, sy, base, rng, 14.0, 260.0)
+        n = len(ln)
+        k = math.exp(-((x0 - sx) / 300.0) ** 2)
+        if x0 in broad:
+            wmax, reach = rng.uniform(96, 130), 1.0
+        else:
+            r = rng.random()
+            if r < 0.3:
+                wmax, reach = rng.uniform(5, 9), rng.uniform(0.35, 0.65)  # hairline flute
+            elif r < 0.7:
+                wmax, reach = rng.uniform(14, 30) * (1 + 0.5 * k), rng.uniform(0.45, 0.8)
+            else:
+                wmax, reach = rng.uniform(24, 44) * (1 + 0.4 * k), 1.0
+        m = max(3, int(n * reach))
+        sh = []
+        bench = rng.randint(2, 5)
+        for i, (px, py) in enumerate(ln[:m]):
+            t = i / max(1, m - 1)
+            w = wmax * (0.12 + 0.88 * t ** 0.6)
+            if reach < 1.0:
+                w *= min(1.0, (1.0 - t) * 3.2)  # the flute fades to a point part way down
+            if i == bench and x0 not in broad:
+                w *= 0.6  # one ice bench (not a regular bite rhythm)
+                bench += rng.randint(4, 8)
+            sh.append((px - w, py + 2))
+        s.p(path(ln[:m] + sh[::-1]), c["snow_shade"])
+        if x0 in broad:  # one lit rib crossing the broad face, so it is not a flat paper panel
+            rib = _spur_line(x0 - wmax * 0.45, y0 + 50, sx, sy, base, rng, 14.0, 260.0)
+            rl = [(px + 1.5, py) for px, py in rib]
+            rr = [(px - 4.5 - 4 * i / len(rib), py) for i, (px, py) in enumerate(rib)]
+            s.p(path(rl + rr[::-1]), c["snow"])
+
+
 def ribs_foot(s, crest, sx, sy, base, c, rng):
     """Dark rock ribs rising from the rock foot into the snow: tapered, leaning with the fan, with a lit right edge."""
     x = 10.0
@@ -204,7 +250,7 @@ def build(mode, W, H):
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
-    spurs(s, crest, sx, sy, base, c, random.Random(17))
+    flutes(s, crest, sx, sy, base, c, random.Random(17))
     s.add("</g>")
     # (c7: blunt rock buttresses at the snow's foot were tried and read as small tombstones; the rock wings and
     # the foothills carry the rock)
