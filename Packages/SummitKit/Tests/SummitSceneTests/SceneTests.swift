@@ -291,6 +291,36 @@ struct BuilderTests {
         #expect(unseen.isSubset(of: ["denali"]), "routes with no drawn dash: \(unseen.sorted())")
     }
 
+    @Test func walkedLineComesOutOfHidingWithALeadIn() throws {
+        // a walked run never starts from nothing mid-route: each one starts at the drawn route's first point
+        // (trailhead, frame edge or routeFrom) or right after a hidden stretch, whose last leadIn units are dotted
+        // in the accent and fade in toward it (walkEmerges + dots(along:)); on every peak at 0.05/0.4/0.95
+        let P = { (x: Double, v: Bool, t: Double) in TrailModel.Point(point: CGPoint(x: x, y: 500), visible: v, t: t) }
+        let pts = [P(0, true, 0), P(50, true, 0.1), P(100, false, 0.3), P(300, false, 0.5), P(400, true, 0.6), P(500, true, 1)]
+        #expect(TrailModel.walkEmerges(pts, upto: 0.7) == [4])
+        #expect(TrailModel.walkEmerges(pts, upto: 0.55).isEmpty, "not walked yet: no lead-in")
+        let d = TrailModel.dots(along: [CGPoint(x: 50, y: 500), CGPoint(x: 400, y: 500)], gap: 7)
+        let toEnd = d.map(\.1)
+        let falling = zip(toEnd, toEnd.dropFirst()).allSatisfy { $0 > $1 }
+        #expect(falling && (toEnd.last ?? 99) <= 7, "lead-in dots run up to the walked line")
+        let b = SceneBuilder(assets: Repo.assets)
+        var leads = 0
+        for e in Repo.library.entries {
+            let m = try Repo.library.mountainWithLandscape(id: e.id)
+            for p in [0.05, 0.4, 0.95] {
+                let tr = b.build(mountain: m, progress: p, hour: 12).trail
+                let q = tr.points
+                let em = Set(TrailModel.walkEmerges(q, upto: tr.progress))
+                leads += em.count
+                for k in q.indices where k > 0 && k + 1 < q.count && q[k].visible && q[k + 1].visible
+                    && !q[k - 1].visible && q[k].t <= tr.progress {
+                    #expect(em.contains(k), "\(e.id) at p=\(p): walked run from \(q[k].point) has no lead-in")
+                }
+            }
+        }
+        #expect(leads > 0)
+    }
+
     @Test func routeHiddenBehindMiddleGroundHousesAndTrees() throws {
         // no visible route point lies inside a middle-ground house, tree or town shape above its foot (where it
         // would be drawn over the roof or crown), on any peak; a `routeFrom` scene draws nothing before it
