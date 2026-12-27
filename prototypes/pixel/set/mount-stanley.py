@@ -188,6 +188,8 @@ def paint_wall(P, img, top, side, seed):
             d = y - t
             if y < rock_to:
                 k = 2 if side == 'left' else 1
+                if d > 2 and nwall(x // 2 * 2 / 7.0 + 60, y / 5.0 + 60) > 0.64:
+                    k = min(3, k + 1)                       # cycle 6: shaded rock planes/gullies (ref-3), not one flat tone
                 img[y, x] = rk[k]
                 if d <= 1 and y < 72 and n1(x / 9.0 + 30) > 0.6:   # snow dust in long runs (no dashes)
                     img[y, x] = ice[2]                      # snow dusting on the high crest only
