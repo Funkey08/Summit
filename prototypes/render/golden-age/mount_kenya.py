@@ -190,11 +190,13 @@ def build(mode, W, H):
             s.p(path(pts), c["ros"])
             s.p(smooth_path([(tx - rr * 0.35, ty), (tx - rr * 0.15, ty - rr * 0.4), (tx + rr * 0.15, ty - rr * 0.42),
                              (tx + rr * 0.35, ty), (tx, ty + rr * 0.12)]), c["ros2"])
-    for _ in range(14):  # mid grove beside the camp (4-5 m plants at ~400 m: as tall as the hut)
+    for _ in range(16):  # mid grove beside the camp: young, grown and old plants (c5 lead: vary the size)
         x = gr.uniform(160, 1000)
         if 320 < x < 490:
             continue
-        groundsel(x, 694 + gr.uniform(0, 10), gr.uniform(16, 30), gr.choice([1, 1, 2]))
+        age = gr.random()
+        h = gr.uniform(8, 12) if age < 0.3 else (gr.uniform(16, 24) if age < 0.75 else gr.uniform(27, 34))  # hut 4.5 m = 20 px
+        groundsel(x, 694 + gr.uniform(0, 10), h, 1 if h < 20 else gr.choice([1, 2, 2, 3]))
     # silver Helichrysum: low pale mounds scattered on the floor (0.5-1 m), sized by distance
     hb = random.Random(29)
     for _ in range(46):  # tussock clumps (0.3-0.6 m): small dark mounds, larger nearer, so the floor reads as ground
