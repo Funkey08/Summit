@@ -192,13 +192,14 @@ def tor(v, cx, base, w, h, seed, p, light_left=True):
     behind shows in the cracks, lit top-left, shaded low right (ref-2, ref-4)."""
     r = np.random.default_rng(seed)
     ells = []
-    for k in range(int(6 + w / 12)):
-        t = r.uniform(-0.48, 0.48)
+    for k in range(int(3 + w / 28)):
+        t = r.uniform(-0.46, 0.46)
         env = max(0.0, 1 - (2 * abs(t)) ** 1.8)
-        rx = w * r.uniform(0.07, 0.17) * (0.6 + 0.6 * env)
-        ry = rx * r.uniform(0.6, 0.85)
+        # c17 (goals: the heaps read as stacked buns): fewer, larger, flatter slabs, most of them low on the base
+        rx = w * r.uniform(0.11, 0.22) * (0.6 + 0.6 * env)
+        ry = rx * r.uniform(0.5, 0.7)
         # height up the heap: random within the envelope at this x, resting (centre >= ry above base)
-        hy = r.uniform(0, 1) ** 1.6 * max(0.0, h * env - ry * 1.6)
+        hy = r.uniform(0, 1) ** 2.2 * max(0.0, h * env - ry * 1.6)
         sc = 1 - 0.45 * hy / max(h, 1)  # boulders higher up the heap are smaller (no mushroom caps)
         rx, ry = rx * sc, ry * sc
         ells.append((cx + t * w, base - ry - hy, rx, ry))
@@ -218,15 +219,16 @@ def tor(v, cx, base, w, h, seed, p, light_left=True):
 
 
 def _block(x, y, rx, ry, r):
-    """A weathered granite block: 7-9 corners round an ellipse, radii jittered, the top flattened."""
-    n = int(r.integers(7, 10))
+    """A weathered granite block: 5-7 corners round an ellipse, radii jittered, top and foot flattened (c17: fewer
+    corners so the blocks read angular, not bun-like)."""
+    n = int(r.integers(5, 8))
     a0 = r.uniform(0, 2 * math.pi)
     pts_ = []
     for k in range(n):
-        a = a0 + 2 * math.pi * k / n + r.uniform(-0.2, 0.2)
-        rr_ = r.uniform(0.86, 1.08)
+        a = a0 + 2 * math.pi * k / n + r.uniform(-0.25, 0.25)
+        rr_ = r.uniform(0.84, 1.1)
         px_, py_ = x + rx * rr_ * math.cos(a), y + ry * rr_ * math.sin(a)
-        pts_.append((px_, max(py_, y - ry * 0.78)))
+        pts_.append((px_, min(max(py_, y - ry * 0.7), y + ry * 0.85)))
     return pts_
 
 
@@ -460,8 +462,8 @@ def draw(v, mode):
                                                   (-6, 48, 2.7), (-2, 56, 2.3), (6, 64, 1.9), (12, 72, 1.5)]]
     v.fill(v.mask([[(x - w / 2, y) for x, y, w in far_rd] + [(x + w / 2, y) for x, y, w in far_rd[::-1]]]) * mh,
            p["road"], alpha=0.8)
-    for (cx, b, w, h, sd) in [(250, 668, 170, 70, 1), (470, 676, 120, 46, 2), (640, 672, 90, 34, 3),
-                              (900, 678, 140, 52, 4), (1270, 690, 330, 170, 5), (1396, 700, 160, 100, 6)]:  # c16: last heap pulled inside the frame
+    # c17 (goals: stacked buns): three quieter heaps (the two small mid ones dropped; the right pair one long, lower tor)
+    for (cx, b, w, h, sd) in [(250, 668, 190, 52, 1), (900, 678, 150, 40, 4), (1290, 694, 380, 118, 5)]:
         tor(v, cx, b, w, h, sd, p)
     # --- near ground: sand, Movie Road, sagebrush mounds -----------------------------------------------
     gr = np.random.default_rng(71)
