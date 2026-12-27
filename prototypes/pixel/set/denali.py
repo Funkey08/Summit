@@ -114,7 +114,7 @@ class Scene:
         self.paint_shore()
         self.stars = star_field(71, n=110, ymax=96) if night else []
         self.lut = make_lut(P, ['water', 'snow', 'rock', 'hfar', 'hill', 'spruce', 'sky', 'cloud', 'red'],
-                            tint_step=4, mix=0.35, dark=0.9)
+                            tint_step=4, mix=0.22, dark=0.95)
         self.edge = waterline(P, night=night)
 
     # ---------------------------------------------------------------- the massif
@@ -134,7 +134,7 @@ class Scene:
                 mask[y, x] = True
                 d = y - t
                 ang = math.degrees(math.atan2(x + 0.5 - tx, max(1.0, y + 0.5 - ty + 3)))
-                ang += (jit(y * 0.3 + x * 0.04) - 0.5) * 9
+                ang += (jit(y * 0.3 + x * 0.04) - 0.5) * 16
                 # broad facets: 22-degree sectors, lit (left-facing, east light in ref-1) / shade alternate
                 sec = int(math.floor((ang + 200) / 28))
                 k = 0 if sec % 2 == 0 else 1
@@ -255,11 +255,9 @@ class Scene:
             for i in range(cnt):
                 x = int(gx + (r.random() - 0.5) * 18)
                 b = 127 + int(r.random() * 5)
-                h = 3 + int(r.random() * 3)
-                for k in range(h - 1):
+                h = 3 + int(r.random() * 4)
+                for k in range(h):
                     put(img, x, b - k, sp[1])
-                    put(img, x + 1, b - k, sp[2])
-                put(img, x, b - h + 1, sp[1])
         self.base = img
 
     # ---------------------------------------------------------------- the far shore of the pond
@@ -317,8 +315,16 @@ class Scene:
             draw_birds(img, P('bird'), fi, NF, 60, flock=((0, 0), (-6, 2), (-12, 4), (-18, 6), (-6, -3),
                                                         (-12, -5)), x_from=W + 30, x_to=-40)
         upper = img.copy()
+        # Reflection Pond mirrors the massif (ref-1): the low bank is close and only a few decimetres high, so
+        # in the mirror it shows as a thin dark edge and the foothills and snow follow right under it (the
+        # flats and bank, seen nearly edge-on from the water, drop out of the reflection)
+        edge_rows = 3
+        for j in range(edge_rows, H - WY + 1):
+            src = LB - 1 - (j - edge_rows)
+            if 0 <= src:
+                upper[WY - 1 - j] = img[src]
         paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=self.edge, night=self.night, calm=30,
-                   shimmer=0.2, shimmer_grow=0.03)
+                   shimmer=0.2, shimmer_grow=0.012)
         return img
 
 
