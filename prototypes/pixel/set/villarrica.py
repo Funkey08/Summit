@@ -127,7 +127,9 @@ class Scene:
                 t = dy / float(YH - YA)
                 # summer snow: whole top ~45 %, then streaks between ribs down to ~70 %, bare below
                 line = 0.50 + (f3(x * 0.08) - 0.5) * 0.12
-                rib = g > 0.80 - 0.22 * min(1.0, t * 1.4) and dy > 3
+                rib = g > 0.80 - 0.22 * min(1.0, t * 1.4) + (f2(u * 1.7 + dy * 0.03) - 0.5) * 0.16 \
+                    and dy > 3 + 12 * f3(u * 3.1 + 40)                 # ribs start at varied depths
+                rib = rib or (t > 0.30 and f1(u * 2.1 + 50 + dy * 0.02) > 0.86)   # a few branch ribs lower
                 streak = g < 0.55 and t < 0.80 + (f3(u * 2 + 5) - 0.5) * 0.14
                 side = 1 if dxx > 4 else 0
                 if (t < line and not rib) or (t >= line and streak and not rib):
