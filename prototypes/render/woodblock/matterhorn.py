@@ -23,15 +23,15 @@ HORNLI = [(SX - 1, SY + 6), (728, 310), (740, 370), (754, 430), (772, 490), (796
 PAL = {
     "noon": dict(sky0="#3a64a6", sky1="#d8e4ec", far="#b9c9de", far2="#e9eff6", farkey="#7f95b8", rock="#7a7486", rock2="#5b5670",
                  east="#a39a9c", north="#6d7894", snow="#fbfaf5", snowsh="#b8c4da", key="#2a2b40", near="#3b4434", near2="#56603f",
-                 riff="#2f3a36", riff2="#47534a", water0="#9fbbd2", water1="#2f5a82", cloud="#ffffff", cloudsh="#d1dbea",
+                 riff="#2f3a36", riff2="#47534a", water0="#9fbbd2", water1="#2f5a82", cloud="#ffffff", cloudsh="#d1dbea", cloudsh2="#a6b5ce",
                  tuft="#f7f4ea", stem="#6e6a40", bank="#33361f", refl=0.62, nsnow0="#9eabc6", nsnow1="#d3dbe9"),
     "night": dict(sky0="#0e1638", sky1="#4f6aa0", far="#46598a", far2="#7b8fbe", farkey="#2c3a66", rock="#3a4270", rock2="#283058",
                   east="#55628f", north="#38446f", snow="#d6e0f2", snowsh="#93a6cc", key="#0b0f26", near="#141a33", near2="#1d2544",
-                  riff="#10162c", riff2="#1a2240", water0="#3a5288", water1="#0c1230", cloud="#a9b9dc", cloudsh="#6c7fb0",
+                  riff="#10162c", riff2="#1a2240", water0="#3a5288", water1="#0c1230", cloud="#a9b9dc", cloudsh="#6c7fb0", cloudsh2="#4a5b8e",
                   tuft="#b9c3dc", stem="#262c48", bank="#0b0f20", refl=0.58, nsnow0="#7083b2", nsnow1="#9fb1d6"),
     "dawn": dict(sky0="#3a4f8e", sky1="#f6cfb4", far="#c8b6c8", far2="#f2d9d4", farkey="#8a7a9c", rock="#8a6f7a", rock2="#5f5270",
                  east="#e9a184", north="#6e6f92", snow="#ffe6d6", snowsh="#b9b4d2", key="#2a2440", near="#3a3434", near2="#5c4a3c",
-                 riff="#2a2c38", riff2="#433f48", water0="#efcdbb", water1="#3a4a7e", cloud="#ffe9de", cloudsh="#e0afb8",
+                 riff="#2a2c38", riff2="#433f48", water0="#efcdbb", water1="#3a4a7e", cloud="#ffe9de", cloudsh="#e0afb8", cloudsh2="#bd8fa6",
                  tuft="#fff1e8", stem="#5a5040", bank="#26232c", refl=0.65, nsnow0="#8f8cb8", nsnow1="#c3bcd8"),
 }
 
@@ -59,9 +59,8 @@ def draw(v, mode):
     if mode == "dawn":
         v.radial(full, "#ffd3b0", v.fx0 + fw * 0.95, 600, 40, 520, alpha=0.45)
     # Yoshida's clouds: long lobed banks; one streams off the lee (right) of the summit like a banner cloud
-    for (cx, cy, w, h, n) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 44, 6), (930, 285, 300, 30, 6)]:
-        cm = v.ellipse_mask(wb.cloud_shape(cx, cy, w, h, rng, n)) * (v.rows_fy[:, None] < cy)
-        v.bokashi(cm, p["cloud"], cy - h * 1.3, p["cloudsh"], cy, gamma=1.5)
+    for (cx, cy, w, h, sd) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 46, 201), (930, 285, 300, 30, 202)]:
+        wb.yoshida_cloud(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh2"], base_tilt=-6.0)
     # --- far ranges (layers 0 and 1): pale snowy blocks, a thin coloured key ----------
     v.bokashi(v.mask([pts(L0) + [(1600, WY), (0, WY)]]), p["far2"], 590, p["far"], 700)
     m1 = v.mask([pts(L1) + [(1600, WY), (0, WY)]])
@@ -80,39 +79,64 @@ def draw(v, mode):
     lr = np.random.default_rng(17)
     ledges = []
     hy, hx = [q[1] for q in HORNLI], [q[0] for q in HORNLI]
-    for k in range(13):
-        y = 296 + k * 17 + lr.uniform(-4, 4)
+    for k in range(15):
+        y = 292 + k * 15 + lr.uniform(-6, 6)
         xl = float(np.interp(y, L2[140:180][::-1], XS[140:180][::-1])) + 4
         xr = float(np.interp(y, hy, hx)) - 1
         if xr - xl < 12:
             continue
         xa = lr.uniform(xl, xl + (xr - xl) * 0.5)
         xb = min(xr, xa + lr.uniform(0.15, 0.6) * (xr - xl))
-        th = lr.uniform(2.5, 5.5)
-        ledges.append([(xa, y), (xb, y + 4), (xb - 3, y + 4 + th), (xa + 6, y + th * 0.5)])
+        th = lr.uniform(2.0, 6.0)
+        tilt = lr.uniform(-3, 7)  # strata dip a little, each ledge its own way
+        if xb - xa > 40 and lr.random() < 0.5:
+            # a broken ledge: two pieces with a rock gap
+            xm = xa + (xb - xa) * lr.uniform(0.35, 0.6)
+            ledges.append([(xa, y), (xm - 3, y + tilt * 0.4), (xm - 6, y + th * 0.8), (xa + 5, y + th * 0.5)])
+            ledges.append([(xm + 4, y + tilt * 0.5), (xb, y + tilt), (xb - 3, y + tilt + th), (xm + 9, y + tilt * 0.5 + th * 0.6)])
+        else:
+            ledges.append([(xa, y), (xb, y + tilt), (xb - 3, y + tilt + th), (xa + 6, y + th * 0.5)])
     v.fill(v.mask(ledges) * meast, p["snow"], alpha=0.85)
     # north face: a snow block cut by dark rock ribs running down the fall line
     xe = 1036.0
     ye = float(np.interp(xe, XS, L2)) + 2
     er = np.random.default_rng(23)
     edge = []
-    for i, x in enumerate(np.arange(xe - 8, 834, -9.0)):
+    # irregular lower snow edge: couloir tongues of varied length reach down between rock buttresses
+    xs_e = np.arange(xe - 8, 834, -3.0)
+    drop = np.zeros_like(xs_e)
+    xc = xe - 20
+    while xc > 840:
+        Lc = er.uniform(6, 58) * er.choice([0.4, 1.0, 1.0, 1.6])
+        wc = er.uniform(4, 9) + Lc * 0.1
+        drop = np.maximum(drop, Lc * np.sqrt(np.clip(1 - ((xs_e - xc) / wc) ** 2, 0, 1)))
+        xc -= er.uniform(12, 46)
+    wob = 6 * np.sin(xs_e / 23.0 + 1.3) + 4 * np.sin(xs_e / 9.0)
+    for x, dd, wo in zip(xs_e, drop, wob):
         t = (xe - x) / (xe - 830)
         yb = ye * (1 - t) + 600 * t
-        edge.append((x, yb - (er.uniform(18, 46) if i % 2 else er.uniform(0, 8))))
+        edge.append((x, yb - 40 + dd + wo))
     nf = [(SX + 1, SY + 2)] + [(x, float(np.interp(x, XS, L2)) + 2) for x in np.arange(SX + 6, xe, 6)] + edge + [(830, 600)] + HORNLI[::-1]
     mnf = v.mask([nf]) * msil
     # the north face is in shade: a snow block printed in its shadow tone, lighter toward the base
     v.bokashi(mnf, p["nsnow0"], 270, p["nsnow1"], 600, alpha=0.95)
     ribs = []
-    for k in range(8):
-        x0 = SX + 18 + k * 30 + lr.uniform(-8, 8)
-        y0 = float(np.interp(x0, XS, L2)) + 3
-        L = lr.uniform(40, 140)
-        w = lr.uniform(2.5, 7)
-        # fall line on the north face runs down and slightly left, parallel to the Hornli
-        dx = -0.32 * L
-        ribs.append([(x0, y0), (x0 + w, y0 + 3), (x0 + dx + w * 0.4, y0 + L), (x0 + dx * 0.9 - 1, y0 + L * 0.85)])
+    x0 = SX + 10
+    k = 0
+    while x0 < xe - 30:
+        # rock buttresses at uneven spacing; some short, some running most of the face, a few forked
+        x0 += lr.uniform(10, 52)
+        y0 = float(np.interp(x0, XS, L2)) + lr.uniform(3, 14)
+        L = lr.uniform(25, 150) * (1.0 if k % 3 else 0.6)
+        w = lr.uniform(2.0, 8.5)
+        dx = -lr.uniform(0.22, 0.4) * L
+        mid = (x0 + dx * 0.5 + lr.uniform(-4, 4), y0 + L * 0.5)
+        ribs.append([(x0, y0), (x0 + w, y0 + 2), (mid[0] + w * 0.8, mid[1]), (x0 + dx + w * 0.3, y0 + L),
+                     (x0 + dx * 0.9 - 1, y0 + L * 0.88), (mid[0] - 1, mid[1] + 3)])
+        if lr.random() < 0.3:
+            fl = L * lr.uniform(0.3, 0.5)
+            ribs.append([mid, (mid[0] + 3, mid[1]), (mid[0] - fl * 0.05 + 2, mid[1] + fl), (mid[0] - fl * 0.1, mid[1] + fl * 0.9)])
+        k += 1
     v.fill(v.mask(ribs) * mnf, p["north"], alpha=0.8)
     # glacier tongues at the foot: two pale fields that follow the base (snow.lower samples)
     glac = []
@@ -137,7 +161,7 @@ def draw(v, mode):
     v.bokashi(m3 * ramp, p["near2"], 560, p["near"], 720)
     # the Riffelhorn crag: lighter ledge blocks along its strata (ref-1, ref-4)
     rl, rs = [], []
-    for k in range(13):
+    for k in range(15):
         y = 90 + k * 38 + lr.uniform(-10, 10)
         xr = float(np.interp(y, L3[:190], XS[:190])) - 3
         xa = max(v.fx0 - 30, xr - lr.uniform(60, 200))

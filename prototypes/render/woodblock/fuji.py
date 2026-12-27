@@ -21,15 +21,15 @@ SUMMIT_X = 784.0
 
 PAL = {
     "noon": dict(sky0="#3c6aa8", sky1="#d3e2ea", body0="#565c92", body1="#7a8ab2", forest0="#4a5c88", forest1="#2f4566",
-                 snow="#fbf8f0", snowsh="#c9d3e6", key="#26304f", cloud="#ffffff", cloudsh="#d3dcea", shore="#28433f",
+                 snow="#fbf8f0", snowsh="#c9d3e6", key="#26304f", cloud="#ffffff", cloudsh="#d3dcea", cloudsh2="#a7b6cf", shore="#28433f",
                  shorehi="#4d6b55", shore2="#a8653a", maple="#d24a2e", maple2="#9a2c22", maplehi="#ec7a45", water0="#a9c3d6",
                  water1="#38648c", bank="#3a3c2c", grass="#e2cf9e", grass2="#8f8a5a", trunk="#3a2a24", refl=0.6),
     "night": dict(sky0="#0b1030", sky1="#3a5088", body0="#1e2652", body1="#2c3a6e", forest0="#1c2550", forest1="#111936",
-                  snow="#dfe6f5", snowsh="#9fb0d4", key="#0a0d22", cloud="#55679a", cloudsh="#36457a", shore="#0f1630",
+                  snow="#dfe6f5", snowsh="#9fb0d4", key="#0a0d22", cloud="#55679a", cloudsh="#36457a", cloudsh2="#2a3768", shore="#0f1630",
                   shorehi="#1d2850", shore2="#2a2a4c", maple="#2e2240", maple2="#1a1530", maplehi="#3e2f52", water0="#33467a",
                   water1="#0c1230", bank="#0b0f22", grass="#6a6c8e", grass2="#2a2d4c", trunk="#0a0c1a", refl=0.55),
     "dawn": dict(sky0="#2f3d78", sky1="#f5c6a6", body0="#584a84", body1="#7c6d9e", forest0="#4a4677", forest1="#2c3156",
-                 snow="#fde4d6", snowsh="#cdb3cf", key="#262447", cloud="#fde9dc", cloudsh="#dbb3c2", shore="#262c48",
+                 snow="#fde4d6", snowsh="#cdb3cf", key="#262447", cloud="#fde9dc", cloudsh="#dbb3c2", cloudsh2="#b98ea6", shore="#262c48",
                  shorehi="#40405e", shore2="#7a4a50", maple="#bf452e", maple2="#7d2a2c", maplehi="#e2734c", water0="#efc4ae",
                  water1="#3e4c80", bank="#23243a", grass="#d7b394", grass2="#6a5866", trunk="#221c2a", refl=0.65),
 }
@@ -72,11 +72,10 @@ def draw(v, mode, seed=11):
     # high stylised clouds (noon/dawn) — Yoshida's lobed cumulus with a flat base
     if mode in ("noon", "dawn"):
         fw = v.W / v.s
-        for (rx, cy, w, h, n) in [(0.16, 205, 300, 48, 6), (0.86, 150, 240, 36, 5)]:
+        for (rx, cy, w, h, sd) in [(0.21, 215, 290, 52, 101), (0.88, 165, 220, 38, 102)]:
             cx = v.fx0 + rx * fw
             cy = max(cy, v.fy0 + 105)
-            cm = v.ellipse_mask(wb.cloud_shape(cx, cy, w, h, rng, n)) * (v.rows_fy[:, None] < cy)
-            v.bokashi(cm, p["cloud"], cy - h * 1.4, p["cloudsh"], cy, gamma=1.6)
+            wb.yoshida_cloud(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh2"])
     # --- the cone ----------------------------------------------------------------
     cone = ridge_poly + [(1600, WY), (0, WY)]
     mcone = v.mask([cone], dx=0.6, dy=0.4)  # colour block a hair off register
@@ -122,9 +121,9 @@ def draw(v, mode, seed=11):
     v.keyline([pt for pt in ridge_poly if pt[1] < WY - 2], p["key"], 1.8, seed=1)
     v.keyline([(i * 4.0, low[i]) for i in range(401) if low[i] > top[i] + 1], p["snowsh"] if mode != "night" else "#7d8fbd", 0.9, seed=3)
     # flank cloud belt at its real altitude (~2,200-2,500 m, y 440-490), not over the summit
-    for (cx, cy, w, h, n) in [(470, 486, 330, 34, 7), (1150, 478, 380, 30, 8), (820, 500, 150, 18, 4)]:
-        cm = v.ellipse_mask(wb.cloud_shape(cx, cy, w, h, rng, n)) * (v.rows_fy[:, None] < cy)
-        v.bokashi(cm, p["cloud"], cy - h * 1.2, p["cloudsh"], cy, gamma=1.4)
+    for (cx, cy, w, h, sd) in [(1320, 482, 330, 30, 114), (420, 490, 420, 34, 111), (700, 500, 280, 22, 113),
+                               (1060, 494, 360, 28, 112)]:
+        wb.yoshida_cloud(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh2"], base_tilt=4.0)
     # --- far shore: the low Kodachi / Funatsu shore with deciduous crowns -----------
     sh_pts = wb.ridge_pts(SHORE)
     v.bokashi(v.mask([sh_pts + [(1600, WY + 1), (0, WY + 1)]]), p["shorehi"], 570, p["shore"], 640)
@@ -134,16 +133,22 @@ def draw(v, mode, seed=11):
     v.fill(v.ellipse_mask([(x + r * 0.15, y + ry * 0.35, r * 0.9, ry * 0.8) for x, y, r, ry in ells]), p["shore"])
     autumn = [e for e in ells if crng.random() < 0.12]
     v.fill(v.ellipse_mask([(x, y + ry * 0.1, r * 1.1, ry * 0.95) for x, y, r, ry in autumn]), p["shore2"], alpha=0.85)
-    # houses on the far shore: small flat facades, one metre scale (a house ~ 4 frame units)
+    # far-shore village: two small irregular clusters of low houses tucked among the shore trees,
+    # one metre scale with the crowns (a two-storey house ~ a crown's width), muted facades (no white squares)
     hrng = np.random.default_rng(31)
     houses = []
-    for cx in list(range(150, 520, 37)) + list(range(1220, 1520, 31)):
-        cx += hrng.uniform(-8, 8)
-        w, h = hrng.uniform(8, 12), hrng.uniform(5.5, 8)
-        houses.append((cx, w, h))
-        v.fill(v.mask([[(cx - w / 2, WY), (cx - w / 2, WY - h), (cx + w / 2, WY - h), (cx + w / 2, WY)]]),
-               "#d6cdb8" if mode == "noon" else ("#a39aaa" if mode == "dawn" else "#232b4a"))
-        v.fill(v.mask([[(cx - w / 2 - 1.5, WY - h + 0.5), (cx - w / 2 + 1.5, WY - h - 3.2), (cx + w / 2 - 1.5, WY - h - 3.2), (cx + w / 2 + 1.5, WY - h + 0.5)]]), p["key"])
+    for c0, n in [(560, 4), (1330, 6)]:
+        cx = c0
+        for _ in range(n):
+            w, h = hrng.uniform(6.5, 10), hrng.uniform(4.5, 6.5)
+            houses.append((cx, w, h))
+            cx += w + hrng.uniform(1.5, 9)
+    fac = {"noon": ["#9c947e", "#8d8470", "#a59b84"], "dawn": ["#6f6280", "#645877", "#7a6a86"],
+           "night": ["#1d2444", "#232b4a", "#1a2040"]}[mode]
+    roofc = {"noon": "#4a3a34", "dawn": "#3a2e40", "night": "#0c1028"}[mode]
+    for i, (cx, w, h) in enumerate(houses):
+        v.fill(v.mask([[(cx - w / 2, WY), (cx - w / 2, WY - h), (cx + w / 2, WY - h), (cx + w / 2, WY)]]), fac[i % 3])
+        v.fill(v.mask([[(cx - w / 2 - 1.2, WY - h + 0.4), (cx - w / 2 + 1.6, WY - h - 2.6), (cx + w / 2 - 1.6, WY - h - 2.6), (cx + w / 2 + 1.2, WY - h + 0.4)]]), roofc)
     v.keyline([(0, WY), (1600, WY)], p["key"], 1.0, seed=8)
     if mode == "night":
         lights = [(cx + hrng.uniform(-2, 2), WY - h * 0.45) for cx, w, h in houses if hrng.random() < 0.7]
@@ -225,11 +230,13 @@ def draw(v, mode, seed=11):
 def main():
     out = wb.NIGHT
     t0 = time.time()
+    # closer framing than the app's default crop so the cone fills more of the poster
+    fw = 1180.0
     for mode, name in [("noon", "fuji-h12.00-app.png"), ("night", "fuji-h21.00-app.png")]:
-        v = wb.app_view()
+        v = wb.View(1280, 820, SUMMIT_X - 0.55 * fw, 900 - fw * 820 / 1280, fw, ss=3, seed=7)
         draw(v, mode)
         print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
-    v = wb.wall_view(200, 150, 1200, ss=2)
+    v = wb.wall_view(SUMMIT_X - 0.55 * 1060, 150, 1060, ss=2)  # bottom edge ~812: lake to the frame, maple rooted below
     draw(v, "dawn")
     print(v.save(os.path.join(out, "wallpaper", "fuji.png")), round(time.time() - t0, 1))
 

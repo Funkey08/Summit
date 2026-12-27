@@ -221,6 +221,69 @@ def cloud_shape(cx, cy, w, h, rng, n=6):
     return ells
 
 
+def cloud_lobes(cx, cy, w, h, rng):
+    """Irregular cumulus lobes over a flat base: every call gives a different shape.
+
+    A domed envelope (peak off-centre, random skew), unevenly spaced lobes of varied size,
+    a second tier of smaller lobes riding on the first, and small trailing lobes at the ends."""
+    lobes = []
+    peak = rng.uniform(0.3, 0.7)
+    skew = rng.uniform(0.6, 1.6)
+    n = int(rng.integers(5, 10))
+    ts = np.sort(rng.uniform(0.04, 0.96, n))
+    gap = w / n
+    # the cloud's body: one long low lens that ties the lobes into a single mass
+    lobes.append((cx + rng.uniform(-0.05, 0.05) * w, cy - h * 0.12, w * 0.5, h * rng.uniform(0.3, 0.42), 0))
+    for t in ts:
+        env = math.exp(-((t - peak) / (0.28 * (skew if t > peak else 1 / skew) + 0.05)) ** 2)
+        r = h * (0.28 + 0.72 * env) * rng.uniform(0.6, 1.1)
+        x = cx - w / 2 + t * w
+        lobes.append((x, cy - r * rng.uniform(0.3, 0.55), max(r * rng.uniform(1.1, 1.8), gap * 0.7), r * 1.05, 0))
+    # second tier: smaller lobes on the tallest part, sunk into the first tier
+    for _ in range(int(rng.integers(0, 3))):
+        t = np.clip(peak + rng.normal(0, 0.1), 0.15, 0.85)
+        env = math.exp(-((t - peak) / 0.3) ** 2)
+        r = h * env * rng.uniform(0.4, 0.6)
+        lobes.append((cx - w / 2 + t * w, cy - h * env * rng.uniform(0.55, 0.75) - r * 0.2, r * rng.uniform(1.3, 1.8), r, 1))
+    # trailing low lobes at the ends (the flat streaks Yoshida draws off a cloud's foot)
+    for side in (-1, 1):
+        if rng.random() < 0.75:
+            r = h * rng.uniform(0.14, 0.26)
+            lobes.append((cx + side * w * rng.uniform(0.4, 0.5), cy - r * 0.4, r * rng.uniform(2.2, 3.6), r, 0))
+    return lobes
+
+
+def yoshida_cloud(v, cx, cy, w, h, seed, light, shade, mid=None, base_tilt=0.0):
+    """A layered shin-hanga cloud printed from three blocks:
+    1. the whole mass in the shade colour (bokashi: mid at the top, shade at the flat base);
+    2. each lobe's lit face, shrunk and shifted up-left, wiped light -> mid, which leaves a
+       shaded crescent under every lobe and between lobes;
+    3. small top highlights on the largest lobes in pure light.
+    Edges stay crisp; the base is cut flat (optionally tilted)."""
+    rng = np.random.default_rng(seed)
+    mid = mid if mid is not None else mix(light, shade, 0.45)
+    lobes = cloud_lobes(cx, cy, w, h, rng)
+    base = (v.rows_fy[:, None] < cy + base_tilt * (v.cols_fx[None, :] - cx) / max(w, 1))
+    allm = v.ellipse_mask([(x, y, rx, ry) for x, y, rx, ry, _ in lobes]) * base
+    v.bokashi(allm, mid, cy - h * 1.2, shade, cy, gamma=1.2)
+    # lit faces: tier-0 first, then the upper tier over them so they overlap like stacked lobes
+    for tier in (0, 1):
+        lit = []
+        for x, y, rx, ry, t in lobes:
+            if t != tier:
+                continue
+            k = rng.uniform(0.72, 0.86)
+            lit.append((x - rx * rng.uniform(0.06, 0.16), y - ry * rng.uniform(0.12, 0.24), rx * k, ry * k))
+        if lit:
+            lm = v.ellipse_mask(lit) * base
+            v.bokashi(lm, light, cy - h * 1.1, mid, cy - h * 0.25, gamma=0.8)
+    # 3. a thin carved shadow line along the flat base (the key block's cloud foot)
+    xs = [x for x, *_ in lobes]
+    x0 = min(x - rx * 0.8 for x, y, rx, ry, _ in lobes)
+    x1 = max(x + rx * 0.8 for x, y, rx, ry, _ in lobes)
+    v.fill(v.mask([[(x0, cy - h * 0.09), (x1, cy - h * 0.09), (x1, cy + 0.5), (x0, cy + 0.5)]]) * allm, shade)
+
+
 class M:
     """A mask cropped to its bounding box (keeps small strokes cheap on a big canvas)."""
 
