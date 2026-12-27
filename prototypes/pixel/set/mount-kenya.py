@@ -336,7 +336,7 @@ def rosette_plant(img, P, x, yb, hp, r, hidden_trunk=False):
         return
     hw = 2 + int(r.random() * 2) + (1 if hp >= 9 else 0)
     hh = 1 if hp < 6 else 2
-    trunk = max(2, hp - hh)
+    trunk = max(2, int(round(hp * 0.62)) - hh + 1)        # cycle 6: shorter skirt, so far plants are not sticks
     tw = 1 if hp < 5 else 2
     hw = max(hw, tw + 1)
     if form in ('fork', 'three') and hp < 7:
