@@ -385,15 +385,22 @@ def paint_bog(P, img, night, lights):
         wmax = max(3.0, hp * 0.22)
         for j in range(hp):
             u = j / hp
-            w = wmax * (0.7 + 0.3 * math.sin(math.pi * min(1.0, u * 1.15)))
-            if u > 0.55:
-                w *= max(0.25, (1 - u) / 0.45)              # the spike tapers to a blunt tip
+            w = wmax * (0.85 + 0.15 * math.sin(math.pi * min(1.0, u * 1.1)))
+            if u > 0.78:
+                w *= max(0.45, (1 - u) / 0.22)              # a blunt, rounded tip (ref-2), not a cone
             w = max(2, int(round(w + (1 if (j // 2) % 2 == 0 and u < 0.85 else 0))))   # ragged bract edge
             for i in range(w):
                 c = lb[0] if i == 0 else (lb[2] if i == w - 1 and w > 3 else lb[1])
                 if w > 3 and 0 < i < w - 1 and (j // 2 + x) % 5 == 0 and i < w / 2:
                     c = lb[0]                                # bract rows on the lit side, 2 rows tall
                 put(img, x - w // 2 + i, y - j, c)
+        # the leaf rosette at its foot: a low, wider skirt of dark strap leaves, ragged top
+        rw = int(round(wmax * 2.2))
+        for i in range(rw):
+            u = (i + 0.5) / rw
+            hh = max(1, int(round((1.0 + 2.0 * math.sin(math.pi * u)) * (1 if (i // 2) % 2 else 0.6) * s / 4)))
+            for j in range(hh):
+                put(img, x - rw // 2 + i, y - j, lb[2] if (j < hh - 1 or u > 0.5) else lb[1])
     # John Matte Hut: two small cabins (green iron roofs, wooden walls) at the forest edge, left of the river
     for hx, hw in ((56, 6), (64, 5)):
         yb = FLOOR_Y + 8
