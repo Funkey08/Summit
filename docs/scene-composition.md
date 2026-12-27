@@ -154,6 +154,11 @@ sheer inselberg comes out of the 30 m DEM as a dome), `profile: [[x, y], ...]` r
 x range (sorted by x, straight segments; the DEM ridge stays outside it, so start and end on it). `bands:
 [{"points": [[x, y]...], "material": "soil", "haze": 0.1}]` paints areas of another material on the hero, clipped
 to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`.
+A band with `"over": "snow"` is painted after the snow cap instead of under it: rock ribs that leave the crest
+and run down a snow face (Vinson: `snow.line` 1.0 makes the whole wall white, then a few broad `cinder` buttresses of
+different widths, each with a darker shade band (same material, lower haze) on one side, and some thin or short ribs at
+uneven gaps, all narrowing into blunt slanted feet in the snow; even, alike ribs read as a curtain, needle feet as icicles). End such ribs well above the near ridge: a rock band
+whose lower edge is cut by a nearer ridge reads as a floating slab.
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 
@@ -311,6 +316,29 @@ work as on a bank. Each item takes an `asset` (seasonal allowed) or `species`, `
 frame units), `x` (distance inward from the edge), `n` and `spread`, `lean`, `seasons`, or
 `"kind": "cairn"`. The crest and its things are drawn in front of everything else. Other elements
 can stand on it by its `name` (default `foreground`).
+Its things are *seated* (trees excepted: they stand on a narrow trunk): each is clipped to the
+region above the crest line, so the part sunk into
+the crest stays buried and no flat bottom edge ever shows across the crest's body. On a slope, a
+flat-based thing (anything but a tree) also sinks to the crest's lowest point under the middle of
+its width, at most a fifth of its height, so no corner hangs over air. `"seat": false` on an item
+turns this off. Rocks of a `rocks` element 40+ units tall on a bank and a cairn's base stone are
+seated in their ground the same way (small stones keep their whole outline).
+Layering: `"stand": "front"` on an item stands it IN FRONT of the crest instead, on the nearest
+ground just below the frame: its base runs below the frame's bottom (`sink`, default 0.12 x its
+height), it is not clipped, and it overlaps the crest's edge. Use it for one or two things per scene
+(a big rock, a plant clump) so the foreground mixes things in front of the near hill with things
+seated on or behind it; it is nearer than the crest, so draw it a little larger than the crest's
+own things of the same kind, and put it where the crest is low (toward its inner end) so it reads
+against the hill's edge rather than covering it. A front item stands on its own crest's ground, so to put
+one at the OTHER frame edge, give that edge its own low lip (a second `foreground` with `side` the other way,
+`rise` 25-40, its own `name`) carrying the front item plus a smaller seated thing behind it (Damavand, Mount
+Kenya, Cotopaxi, Everest, Elbrus, Aconcagua, Ararat); a front item placed far beyond its crest's span counts as
+floating. Give such a lip `"shade": 0.22` (the crest's darkening, default 0.06) so it reads as its own near band
+against the plain behind, which often shares its ink. Vary the edge and the kind
+(tree, rock, plant clump) between scenes, and let the item be cropped by the frame edge like a photographer's
+foreground.
+`"tint"` on an item (e.g. `"mat.cinder"`, `"mat.ash"`, `"mat.moraine"`) paints that item's rock in the
+place's own rock colour (species tints only reach foliage); a cairn takes `tint` the same way.
 ```json
 { "type": "foreground", "side": "left", "rise": 100, "reach": 0.38, "ink": "ground2",
   "items": [{ "asset": "tree/snow-gum", "h": 230, "x": 50 }, { "asset": "rock/granite-pile-a", "h": 60, "x": 190 },
@@ -556,7 +584,11 @@ spreads them in depth below the bank line.
 
 **`cairn`**: stacked boulders of decreasing size, slightly off-axis (`stones: [[scale,
 offset]...]`, the board's five by default; `size` scales it, `sink` pushes the base into the
-ground). Its top is an anchor named `name` (default `"cairn"`).
+ground). Its top is an anchor named `name` (default `"cairn"`). `stone` swaps the boulders for
+one rock asset stacked by its own height (`"rock/flat-stone-a"`: Elbrus's dark volcanic slabs,
+`"rock/flat-stone-b"`: Everest's grey moraine slabs), so two peaks' cairns never share a shape.
+Peaks give each place its own rock shapes: `rock/volcanic-slabs-a`, `volcanic-slab-b` (Elbrus),
+`moraine-blocks-a` (Everest), `nunatak-a` (Vinson, a dark outcrop rising from a snow ramp).
 
 **`pole`**: a prayer-flag pole steadied by two stones (`scale` 42, `rotation`); its tip is an
 anchor named `name` (default `"pole"`).

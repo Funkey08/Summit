@@ -593,7 +593,8 @@
         {
           "asset": "rock/boulder-b",
           "h": 54,
-          "x": 165
+          "x": 165,
+          "sink": 16
         },
         {
           "species": "moor",
@@ -601,6 +602,12 @@
           "x": 390,
           "n": 3,
           "spread": 50
+        },
+        {
+          "asset": "rock/boulder-b",
+          "h": 50,
+          "x": 340,
+          "stand": "front"
         }
       ]
     },
@@ -609,6 +616,61 @@
       "count": 22,
       "h": 24,
       "material": "tussock"
+    },
+    {
+      "type": "foreground",
+      "name": "moorlip",
+      "shade": 0.22,
+      "side": "left",
+      "rise": 30,
+      "reach": 0.22,
+      "ink": "mat.tussock",
+      "mix": [
+        "ground2",
+        0.45
+      ],
+      "points": [
+        [
+          -60,
+          34
+        ],
+        [
+          0,
+          32
+        ],
+        [
+          100,
+          28
+        ],
+        [
+          200,
+          18
+        ],
+        [
+          290,
+          6
+        ],
+        [
+          350,
+          -30
+        ]
+      ],
+      "items": [
+        {
+          "species": "moor",
+          "h": 34,
+          "x": 170,
+          "n": 3,
+          "spread": 50
+        },
+        {
+          "asset": "plant/dendrosenecio-c",
+          "h": 176,
+          "x": 24,
+          "stand": "front",
+          "rotation": 2
+        }
+      ]
     }
   ]
 }

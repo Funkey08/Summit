@@ -717,6 +717,88 @@
      "x": 400,
      "n": 2,
      "spread": 60
+    },
+    {
+     "asset": "rock/lava-b",
+     "h": 88,
+     "x": 340,
+     "stand": "front"
+    },
+    {
+     "species": [
+      [
+       "plant/tussock-c",
+       "ichu",
+       1
+      ]
+     ],
+     "h": 130,
+     "x": 470,
+     "stand": "front"
+    }
+   ]
+  },
+  {
+   "type": "foreground",
+   "name": "shorelip",
+   "shade": 0.22,
+   "side": "left",
+   "rise": 26,
+   "reach": 0.2,
+   "ink": "mat.tussock",
+   "mix": [
+    "ground2",
+    0.5
+   ],
+   "points": [
+    [
+     -60,
+     30
+    ],
+    [
+     0,
+     28
+    ],
+    [
+     110,
+     24
+    ],
+    [
+     210,
+     14
+    ],
+    [
+     290,
+     4
+    ],
+    [
+     340,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": [
+      [
+       "plant/chuquiragua",
+       null,
+       1
+      ]
+     ],
+     "h": 84,
+     "x": 190
+    },
+    {
+     "species": [
+      [
+       "plant/tussock-c",
+       "ichu",
+       1
+      ]
+     ],
+     "h": 150,
+     "x": 34,
+     "stand": "front"
     }
    ]
   }

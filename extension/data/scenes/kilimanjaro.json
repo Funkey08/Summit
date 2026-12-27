@@ -2259,9 +2259,10 @@
    "items": [
     {
      "asset": "tree/acacia-a",
-     "h": 300,
-     "x": 120,
-     "lean": -2
+     "h": 320,
+     "x": 70,
+     "lean": -2,
+     "stand": "front"
     },
     {
      "species": "banana",
