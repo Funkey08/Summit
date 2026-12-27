@@ -210,6 +210,14 @@ struct PosterWash: View {
     }
     private static var loggedWash: Set<String> = []
 
+    /// 0 -> 1 at a constant rate with eased ends (15% each side).
+    static func ramp(_ t: Double) -> Double {
+        let e = 0.15
+        if t < e { return (t * t / (2 * e)) / (1 - e) }
+        if t > 1 - e { return 1 - ((1 - t) * (1 - t) / (2 * e)) / (1 - e) }
+        return (t - e / 2) / (1 - e)
+    }
+
     var body: some View {
         let wash = darkInk ? PosterTitle.cream : PosterTitle.printInk
         let a = alpha ?? (darkInk ? 0.5 : 0.66)
@@ -222,13 +230,14 @@ struct PosterWash: View {
             : [.init(color: wash.opacity(0), location: 0), .init(color: wash.opacity(a * 0.8), location: 0.3),
                .init(color: wash.opacity(a), location: 1)]
         let w = max(1, width)
-        // Held under the printed block (to x 520), then a long cosine fade (9 stops) to nothing
-        // by x 1100 (or the window's edge): no column-to-column step reads as a band.
-        let hold: CGFloat = 520, end = max(hold + 200, min(w - 24, 1100))
-        let fade: [Gradient.Stop] = [.init(color: .black, location: 0)] + (0...8).map { i in
-            let t = Double(i) / 8
+        // Held under the printed block (to x 460), then fades out over the rest of the window
+        // (to 16 pt from its right edge) at a near-constant rate with eased ends (11 stops): the
+        // slowest fade the window allows, so no column-to-column step reads as a band.
+        let hold: CGFloat = 460, end = max(hold + 200, w - 16)
+        let fade: [Gradient.Stop] = [.init(color: .black, location: 0)] + (0...10).map { i in
+            let t = Double(i) / 10
             let x = hold + (end - hold) * CGFloat(t)
-            return Gradient.Stop(color: .black.opacity(0.5 * (1 + cos(Double.pi * t))), location: min(1, x / w))
+            return Gradient.Stop(color: .black.opacity(1 - Self.ramp(t)), location: min(1, x / w))
         }
         LinearGradient(stops: rise, startPoint: .top, endPoint: .bottom)
             .frame(height: 360)
