@@ -491,15 +491,15 @@ def caribbean_pine(img, P, cx, base, h, r):
                 ly = gy + (gyc - gy) * k / n + 1
                 put(img, lx, ly, tr[1])
                 put(img, lx, ly + 1, tr[1])
-        rx, ry = (6.5 + r.random() * 3) * size, (2.6 + r.random() * 1.2) * size
-        nsub = 9 + int(r.random() * 5)
+        rx, ry = (7.5 + r.random() * 3) * size, (3.0 + r.random() * 1.2) * size
+        nsub = 12 + int(r.random() * 6)
         subs = []
         for i in range(nsub):                                       # needle bunches along the outer limb
             f = 0.35 + 0.75 * r.random() if side else r.random()
             bx = x0 + (gx - x0) * f if side else gx
             subs.append((bx + (r.random() - 0.5) * rx * (0.9 if side else 1.6),
                          gyc + (gy - gyc) * (1 - f) * 0.5 + (r.random() - 0.65) * ry * 1.2,
-                         1.8 + r.random() * 1.8 * size, 1.4 + r.random() * 1.0))
+                         2.0 + r.random() * 2.0 * size, 1.5 + r.random() * 1.1))
         subs.sort(key=lambda q: q[1])
         for qx, qy, qrx, qry in subs:
             for y in range(int(qy - qry) - 1, int(qy + qry) + 2):
