@@ -917,45 +917,6 @@ class Scene:
                     if bot - top >= 3 and y >= bot - (1 if env < 0.6 else 2):
                         k = 3                               # a shaded underside gives the wisp volume
                     img[y, x] = cl[min(len(cl) - 1, k + (1 if night else 0))]
-        for x0, x1 in ():
-            for x in range(x0, x1):
-                env = 0.0
-                for lc, lw, lh in lobes:
-                    t = (q - lc) / lw
-                    if abs(t) < 1:
-                        env = max(env, lh * math.cos(t * math.pi / 2) ** 2)
-                if env < 0.06:
-                    continue                                # torn between lobes that do not touch
-                axis = yc + slope * (q - x0)
-                top = int(round(axis - 1 - th * env))
-                bot = int(round(axis + 1 + (nb_(q / 3.0) - 0.4) * 2.5 * min(1.0, env * 3 + 0.2)))
-                if bot - top < 1:
-                    bot = top + 1
-                for y in range(top, bot + 1):
-                    if y < SKY_P[x] + 1:
-                        continue
-                    k = 1 if (y <= top and env > 0.3) else 2       # grey, lit only along the lobe crowns
-                    img[y, x] = cl[k + (1 if night else 0)]
-        for x0, x1, yc, th, sd in ():                       # (cycle 5 level wisps, replaced)
-            na, nb_, nt = vnoise(300 + sd), vnoise(310 + sd), vnoise(320 + sd)
-            for x in range(x0, x1):
-                q = x // 2 * 2
-                u = (q - x0) / float(x1 - x0)
-                tear = nt(q / 6.0)
-                if tear < 0.28:
-                    continue                                # torn through
-                tap = math.sin(math.pi * min(1.0, max(0.0, u))) ** 1.4 * min(1.0, (tear - 0.28) * 4)
-                if tap < 0.3:
-                    continue                                # thin wisp ends fade out, no square ends
-                top = int(round(yc - th * tap * (0.2 + 0.9 * na(q / 3.0)) + u * 3))
-                bot = int(round(yc + tap * 1.6 * nb_(q / 4.0) + u * 3))
-                if bot - top < 1:
-                    continue
-                for y in range(top, bot + 1):
-                    if y < SKY_P[x] + 1:
-                        continue
-                    k = 1 if y <= top + (1 if tap > 0.6 else 0) else 2   # grey, lit only along the crown
-                    img[y, x] = cl[k + (1 if night else 0)]
         fl = paint_floor(P, img)
         pixlib.stamp(img, fl)
         self.lights = []
