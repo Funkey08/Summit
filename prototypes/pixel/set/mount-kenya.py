@@ -829,24 +829,50 @@ def big_groundsel_c6(img, P, x, yb, h_m, r):
 
 def lobelia(img, P, x, yb, h_m):
     """Lobelia telekii: a blunt furry grey-green column, widest in its middle, round top."""
+    # c8 (lead c7: 'grey-green posts'): a TAPERING furry spike, fullest in its lower third and narrowing to a
+    # blunt pale tip; two tones (lit left / shaded right, the upper third paler and hairy), a ragged bract
+    # outline (each 2-row band juts 1 px on alternate sides), never under 3 px wide except the 2-px tip,
+    # standing in a low spiky leaf rosette.
     s = scale_at(yb)
-    hp = max(4, int(round(h_m * s)))
-    lb = P.ramp('lob')
-    wmax = max(3.0, hp * 0.3)
+    hp = max(6, int(round(h_m * s)))
+    lb, sv = P.ramp('lob'), P.ramp('silver')
+    wmax = max(4.0, hp * 0.3)
+    rr = rng(int(x * 17 + yb * 5))
+    flip = rr.random() < 0.5
     for j in range(hp):
         u = j / hp
-        w = wmax * (0.6 + 0.4 * math.sin(math.pi * min(1.0, u * 1.1)))
-        if u > 0.85:
-            w *= (1 - u) / 0.15 * 0.8 + 0.2
-        w = max(1, int(round(w)))
-        for i in range(w):
-            xx = x - w // 2 + i
-            c = lb[0] if i == 0 else (lb[2] if i == w - 1 and w > 2 else lb[1])
-            if u > 0.62 and i < w - 1:
-                c = lb[0]                                   # c7: the paler hairy upper spike (ref-1/ref-5)
-            elif w > 3 and 0 < i < w - 1 and (j // 2 + i // 2 + x) % 3 == 0:
-                c = lb[2]                                   # c7: shaggy bract tufts, staggered
-            put(img, xx, yb - j, c)
+        if u < 0.3:
+            w = wmax * (0.82 + 0.18 * u / 0.3)
+        else:
+            w = wmax * (1.0 - 0.62 * ((u - 0.3) / 0.7) ** 1.3)
+        w = max(3, int(round(w)))
+        if j >= hp - 2:
+            w = 2                                           # the blunt tip
+        elif j >= hp - 4 and w > 3:
+            w = 3                                           # c8: narrow smoothly into the tip (no 'head' neck)
+        band = (j // 2 + (1 if flip else 0)) % 2
+        furry = hp >= 10
+        jut_l = 1 if (furry and band == 0 and 0.1 < u < 0.8 and w >= 3) else 0
+        jut_r = 1 if (furry and band == 1 and 0.1 < u < 0.8 and w >= 4) else 0
+        x0 = x - w // 2 - jut_l
+        ww = w + jut_l + jut_r
+        upper = u > 0.62
+        for i in range(ww):
+            lit = (i + 0.5) < ww * 0.5
+            if j == hp - 1:
+                c = sv[0] if lit else lb[0]                 # lighter tip
+            elif j == hp - 2 or upper:
+                c = lb[0] if lit else lb[1]                 # pale hairy upper spike
+            else:
+                c = lb[1] if lit else lb[2]
+            put(img, x0 + i, yb - j, c)
+    # the low leaf rosette at the foot: a spiky dark collar a little wider than the spike
+    rw = int(wmax) + 4
+    for i in range(rw):
+        xx = x - rw // 2 + i
+        put(img, xx, yb, lb[2])
+        if i % 2 == 0 and 0 < i < rw - 1 and hp >= 10:
+            put(img, xx, yb - 1, lb[2] if i > rw // 2 else lb[1])
 
 
 def silver_bush(img, P, x, yb, w_m):
