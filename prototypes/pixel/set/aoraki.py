@@ -373,10 +373,16 @@ def lake(c, night, f=0):
 def near_bank(c):
     t = 180 + vnoise(W, 11, 81, 2) + vnoise(W, 3, 82, 1)
     bk = vnoise(W, 13, 83, 4)
+    tn = vnoise2(W, H, 10, 4, 84)                    # tussock patches (2-D noise: no plaid, no streaks)
     for x in range(W):
         for y in range(t[x], H):
             d = y - t[x]
-            c[y, x] = I['bank0' if d == 0 else ('bank1' if d < 9 + bk[x] else 'bank2')]
+            n = 'bank0' if d == 0 else ('bank1' if d < 9 + bk[x] else 'bank2')
+            if False:   # (cycle 3: tussock patches read as camouflage; the bank stays one calm band)
+                n = 'bank0' if d < 12 + bk[x] else 'bank1'
+            elif False:
+                n = 'bank2'                                       # wet hollows
+            c[y, x] = I[n]
 
     # harakeke fans: stiff sword leaves from one base, arching out, with dark flower stalks (ref-3, ref-5)
     def flax(bx, by, h, n, seed):
@@ -408,13 +414,10 @@ def near_bank(c):
     flax(48, H + 1, 24, 12, 2)
     flax(294, H - 1, 40, 18, 3)
     flax(262, H + 1, 22, 11, 4)
-    flax(150, H + 3, 15, 9, 5)
-    flax(222, H + 2, 18, 10, 6)
-    flax(96, H + 3, 14, 8, 7)
-    flax(126, H + 4, 12, 7, 8)
-    flax(188, H + 4, 13, 8, 9)
-    flax(70, H + 5, 11, 7, 10)
-    flax(242, H + 5, 12, 7, 11)
+    flax(158, H + 3, 15, 9, 5)
+    flax(214, H + 4, 12, 8, 6)
+    flax(104, H + 5, 10, 7, 7)
+    # (cycle 3: five more small fans along the bottom edge read as a stamped row; groups now uneven)
     # sedges and raupo along the water's edge: short upright blades in clumps of varied height
     q = np.random.default_rng(88)
     for k in range(46):
