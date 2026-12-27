@@ -298,7 +298,7 @@ def massif(c):
     rr = vnoise(W, 2, 61, 1)
     # cycle 7: the single band read as a grey smear (flat lit half / shaded half split down the middle); now two
     # outcrops of unequal length with a snow gap, each a lit top face (2 rows) over a darker shaded wall
-    for (xa, xb_, dy) in ((160, 173, 0), (177, 194, 1)):
+    for (xa, xb_, dy) in ((173, 194, 1),):          # (a second, shorter outcrop left of it read as a bird; off)
         for x in range(xa, xb_):
             u = (x - xa) / max(1, xb_ - xa - 1)
             th = int(round(2 + 2.5 * np.sin(np.pi * u) ** 0.7)) + rr[(x // 2) * 2]
@@ -357,11 +357,12 @@ def dome_structure(c, top, m, sl):
                     c[y, x] = I['sn2']
     # 2) seracs: short ice cliffs across the glacier (lit lip, blue face 2-3 px, ragged foot), thickness easing
     #    in and out so no band reads as a ruled dash line
-    for (x0, x1, y0, dip, seed) in ((166, 190, 97, 0.10, 81), (212, 236, 96, 0.18, 82), (122, 140, 94, 0.05, 83)):
+    # (third band at x 122-140 read as a cloud wisp; off. Faces now sn2 over sn3 so they read as ice cliffs)
+    for (x0, x1, y0, dip, seed) in ((166, 190, 97, 0.10, 81), (212, 236, 96, 0.18, 82)):
         rr = vnoise(W, 2, seed, 1.0)
         for x in range(x0, x1):
             u = (x - x0) / max(1, x1 - x0 - 1)
-            th = int(round(1.5 + 2.2 * np.sin(np.pi * u) ** 0.6))
+            th = int(round(1.5 + 2.5 * np.sin(np.pi * u) ** 0.6))
             yb = y0 + int(round((x - x0) * dip)) + int(rr[(x // 2) * 2])
             if not m[yb, x] or c[yb, x] not in snow or yb >= sl[x] - 2:
                 continue
@@ -369,11 +370,11 @@ def dome_structure(c, top, m, sl):
                 c[yb - 1, x] = I['sn0']
             for kk in range(th):
                 if c[yb + kk, x] in snow:
-                    c[yb + kk, x] = I['sn2' if kk < th - 1 or th == 1 else 'sn3']
+                    c[yb + kk, x] = I['sn2' if kk == 0 else 'sn3']
     # 3) rock buttresses: rising from the rock band into the snow, broad foot, rounded asymmetric top,
     #    lit left / shaded right (ref-1: the Grands Mulets rib in the Bossons basin, the rib under the Gouter)
     # (first try in gr1/gr2 with pointed tops read as dark fins; now far rock tones and rounded shoulders)
-    for (bx, hw, ht, seed) in ((150, 8, 7, 91), (243, 9, 8, 92), (198, 6, 5, 93)):
+    for (bx, hw, ht, seed) in ((150, 8, 7, 91), (233, 7, 7, 92), (198, 6, 5, 93)):
         rr = vnoise(W, 2, seed, 1.0)
         for dx in range(-hw, hw + 1):
             x = bx + dx
@@ -383,7 +384,7 @@ def dome_structure(c, top, m, sl):
             foot = int(sl[x])
             for y in range(foot - h, foot + 1):
                 if 0 <= y < H and m[y, x] and y > top[x] + 2 and c[y, x] in snow:
-                    c[y, x] = I['gr0' if u < 0.4 else 'gr1']
+                    c[y, x] = I['rf0' if u < 0.4 else 'hz1']    # same rock as the band it rises from
             if 0 <= foot - h - 1 < H and m[foot - h - 1, x] and c[foot - h - 1, x] in snow and h > 2:
                 c[foot - h - 1, x] = I['sn0']                    # a snow lip on its crest
     # no 1-px features introduced by the passes above
