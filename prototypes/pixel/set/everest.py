@@ -13,12 +13,15 @@ import json, math, os, sys
 import numpy as np
 from PIL import Image
 
-W, H, SCALE = 320, 205, 4
-FPS, LOOP_S = 12, 6
-NF = FPS * LOOP_S
-PEAK = 'everest'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, SCALE, BAYER, rng, vnoise, Palette, to_pimage, save_still, paint_sky,  # noqa: E402
+                    save_gif, seam_diff, check_png)
+from pixlib.extras import flag_string  # noqa: E402
 
-BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
+FPS, LOOP_S = 12, 6
+NF = FPS * LOOP_S                       # 72 frames: a multiple of 8, so flag_string's flutter cycle closes
+PEAK = 'everest'
+FLAGS = ['flagb', 'flagw', 'flagr', 'flagg', 'flagy']
 
 # ---------------------------------------------------------------- palettes (light -> dark ramps)
 PAL = {
@@ -59,50 +62,9 @@ PAL = {
         star='#fff8e6', lamp='#fff1a8', glow='#ffb850',
     ),
 }
-PROTECT = {'sun', 'lamp', 'glow', 'star', 'tent', 'flag', 'jacket'}
-
-
-def hexrgb(h):
-    n = int(h[1:], 16)
-    return (n >> 16 & 255, n >> 8 & 255, n & 255)
-
-
-class Palette:
-    def __init__(self, spec):
-        self.cols, self.idx = [], {}
-        for k, v in spec.items():
-            for j, c in enumerate(v if isinstance(v, list) else [v]):
-                rgb = hexrgb(c)
-                if rgb not in self.cols:
-                    self.cols.append(rgb)
-                self.idx[(k, j)] = self.cols.index(rgb)
-
-    def __call__(self, k, j=0):
-        return self.idx[(k, j)]
-
-    def ramp(self, k):
-        n = 0
-        while (k, n) in self.idx:
-            n += 1
-        return [self.idx[(k, j)] for j in range(n)]
-
-
-def rng(seed):
-    return np.random.default_rng(seed)
-
-
-def vnoise(seed, n=1024):
-    p = rng(seed).random(n)
-
-    def f(x):
-        x = np.asarray(x, dtype=float)
-        i = np.floor(x).astype(int)
-        t = x - i
-        u = t * t * (3 - 2 * t)
-        return p[i % n] + (p[(i + 1) % n] - p[i % n]) * u
-    return f
-
-
+for _spec in PAL.values():                     # pixlib.extras.flag_string names the five flag colours
+    for _k, _c in zip(FLAGS, _spec['flag']):
+        _spec[_k] = _c
 def vnoise2(seed, n=256):
     """2-D value noise on an integer lattice (smoothstep), for patches that are not parallel stripes."""
     p = rng(seed).random((n, n))
@@ -149,23 +111,6 @@ CAIRN = (69, 148)                      # base centre of the summit cairn
 
 
 # ---------------------------------------------------------------- painters
-def paint_sky(P, img):
-    ramp = P.ramp('sky')
-    n = len(ramp) - 1
-    xs = np.arange(W) + 0.5
-    bounds = [14 + k * 22 + 1.6 * np.sin(xs * 0.029 + k * 1.7) for k in range(n)]
-    for y in range(H):
-        row = np.zeros(W, dtype=int)
-        for k, b in enumerate(bounds):
-            row += (y + 0.5 >= b)
-        out = np.array(ramp)[np.minimum(n, row)]
-        for k, b in enumerate(bounds):            # 3-row ordered seam between flat bands only
-            seam = np.abs(y + 0.5 - b) < 1.5
-            f = (y + 0.5 - (b - 1.5)) / 3
-            out = np.where(seam, np.where(f > BAYER[y & 3][np.arange(W) & 3], ramp[k + 1], ramp[k]), out)
-        img[y] = out
-
-
 def disc(img, P, cx, cy, r, key, crescent=False):
     for y in range(int(cy - r) - 1, int(cy + r) + 2):
         for x in range(int(cx - r) - 1, int(cx + r) + 2):
@@ -188,7 +133,7 @@ def fill_massif(img, z, zval, ridge, shade_fn):
 def make_static(P, night):
     img = np.zeros((H, W), dtype=np.int16)
     z = np.zeros((H, W), dtype=np.int16)
-    paint_sky(P, img)
+    paint_sky(P, img, 112, calm=70)                 # pixlib: flat bands, no dither in the title area
     if night:
         r = rng(3)
         for _ in range(150):
@@ -462,33 +407,8 @@ def draw_overlay(P, img, fi, night):
         for x in range(rx - w // 2, rx - w // 2 + w):
             img[ry + dy, x] = cairn[0] if dy == 0 else cairn[1] if x < rx + w // 2 - 1 else cairn[2]
     flags = P.ramp('flag')
-    k = 0
-    for si, ((x0, y0), (x1, y1), sag) in enumerate(strs):
-        n = max(abs(x1 - x0), 1)
-        pts = []
-        for i in range(n + 1):
-            t = i / n
-            x = round(x0 + (x1 - x0) * t)
-            y = round(y0 + (y1 - y0) * t + sag * 4 * t * (1 - t))
-            pts.append((x, y))
-            img[y, x] = P('string')
-        for i in range(3, n - 2, 3):
-            x, y = pts[i]
-            col = flags[k % 5]
-            k += 1
-            ph = (fi / NF * 6 + i * 0.137 + si * 0.31) % 1        # 6 gusts per loop -> periodic
-            pose = 0 if ph < 0.45 else 1 if ph < 0.8 else 2
-            if night is None:
-                pose = 0
-            if pose == 0:
-                cells = [(0, 1), (1, 1), (0, 2), (1, 2)]           # hanging
-            elif pose == 1:
-                cells = [(0, 1), (1, 1), (2, 1), (1, 2)]           # lifted by the gust, trailing east
-            else:
-                cells = [(0, 1), (1, 1), (1, 2), (2, 2)]           # twisting
-            for dx, dy in cells:
-                if 0 <= x + dx < W and 0 <= y + dy < H:
-                    img[y + dy, x + dx] = col
+    for si, (a, b, sag) in enumerate(strs):
+        flag_string(img, P, a, b, sag, FLAGS[si:] + FLAGS[:si], line='string', every=2, fi=fi, flutter=True)
     # flags wrapped around the cairn top (ref-6)
     cx, cb = CAIRN
     for dx, dy, c in ((-3, -5, 0), (-2, -5, 4), (-1, -6, 1), (0, -6, 2), (1, -6, 3), (2, -5, 0), (3, -4, 4), (-4, -3, 2), (4, -3, 1), (-1, -7, 2), (0, -7, 4)):
@@ -585,15 +505,6 @@ class Scene:
         return img
 
 
-def to_pimage(P, img, scale=SCALE):
-    im = Image.fromarray(img.astype(np.uint8), 'P')
-    flat = []
-    for c in P.cols:
-        flat += list(c)
-    im.putpalette(flat + [0] * (768 - len(flat)))
-    return im.resize((W * scale, H * scale), Image.NEAREST) if scale != 1 else im
-
-
 def main():
     out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -601,22 +512,14 @@ def main():
     for tod, hour in (('day', '12.00'), ('night', '21.00')):
         sc = Scene(tod)
         f0 = sc.frame(0)
-        to_pimage(sc.P, f0).convert('RGB').save(os.path.join(out, f'{PEAK}-h{hour}-app.png'))
-        to_pimage(sc.P, f0, 1).convert('RGB').save(os.path.join(out, f'{PEAK}-h{hour}-native.png'))
-        stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))))
-        try:                                                   # the set's shared checker (pixlib, slot 1)
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-            from pixlib.check import check_png
-            stats[tod]['check'] = check_png(os.path.join(out, f'{PEAK}-h{hour}-app.png'), sc.P)
-        except ImportError:
-            pass
+        app, _ = save_still(sc.P, f0, out, PEAK, hour)
+        stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))),
+                          check=check_png(app, sc.P))
         if '--loop' in sys.argv and (tod == 'day' or '--night-loop' in sys.argv):
-            frames = [sc.frame(i) for i in range(NF + 1)]
-            stats[tod]['seam_diff_pixels'] = int((frames[NF] != frames[0]).sum())
-            ims = [to_pimage(sc.P, f) for f in frames[:NF]]
+            frames = [sc.frame(i) for i in range(NF)]
+            stats[tod]['seam_diff_pixels'] = seam_diff(frames, sc.frame(NF))
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            ims[0].save(os.path.join(out, name), save_all=True, append_images=ims[1:],
-                        duration=int(1000 / FPS), loop=0, optimize=False, disposal=1)
+            save_gif(sc.P, frames, os.path.join(out, name), fps=FPS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(stats)
 
