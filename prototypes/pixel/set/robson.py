@@ -40,7 +40,7 @@ PAL = {
         meadow=['#c4ae68', '#a99553', '#8c7d45', '#6c6337', '#504a2b'],
         roof=['#5b4a42', '#3f332e'], wall_b=['#b48a5c', '#8a6543', '#5f4632'],
         rail=['#9c8466', '#6e5a45', '#4a3c30'],
-        cont=['#9a5038', '#456a86'], loco=['#c9472e', '#2c2a2a'],
+        cont=['#9a5038', '#456a86'], loco=['#c9472e', '#2c2a2a'], lawn=['#8ea650', '#76903f', '#5f7834'],
         win='#3d3a3a', star='#ffffff', star2='#dfe7f2',
     ),
     'night': dict(
@@ -57,7 +57,7 @@ PAL = {
         meadow=['#3a3d36', '#30332d', '#272a25', '#1f221e', '#181a17'],
         roof=['#2a2c36', '#1e2029'], wall_b=['#3a3330', '#2c2725', '#211d1c'],
         rail=['#3a352f', '#2c2824', '#201d1a'],
-        cont=['#3a352f', '#2a2c36'], loco=['#3a3330', '#1e2029'],    # night: reuse entries (no merges)
+        cont=['#3a352f', '#2a2c36'], loco=['#3a3330', '#1e2029'], lawn=['#30332d', '#272a25', '#1f221e'],    # night: reuse entries (no merges)
         win='#ffcf6e', star='#fff8e6', star2='#8e9ac0',
     ),
 }
@@ -248,11 +248,24 @@ def paint_meadow(P, img, night):
         for x in range(W):
             v = n(x / (10.0 + d * 10), yq / (2.4 + d * 8)) + d * 0.9
             img[y, x] = mw[0] if v < 0.48 else mw[1] if v < 0.95 else mw[2] if v < 1.4 else mw[3]
+    # c8: the mown visitor-centre lawn in front (notes, ref-2): a green apron with a gently curved far edge
+    lw = P.ramp('lawn')
+    ln = vnoise(47)
+    ln2 = vnoise2(48)
+    lawn_top = []
+    for x in range(W):
+        top = int(round(190 - 7 * math.exp(-((x - 40) / 70.0) ** 2) + (ln(x / 9.0) - 0.5) * 2.4 + x * 0.015))
+        lawn_top.append(top)
+        for y in range(top, H):
+            v = ln2(x / 12.0, (y // 2 * 2) / 4.0) + (y - top) * 0.02
+            img[y, x] = lw[0] if v < 0.55 else lw[1] if v < 0.95 else lw[2]
     # the meadow's near edge: grass clumps a step darker, standing up (no flat stripe)
     rg = rng(43)
     for k in range(70):
         y = int(FOREST_BASE + 8 + rg.random() ** 0.6 * (H - FOREST_BASE - 8))
         x = int(rg.random() * W)
+        if y >= lawn_top[x] - 1:
+            continue                                        # the lawn is mown: no tall clumps on it
         d = (y - FOREST_BASE) / float(H - FOREST_BASE)
         w = 2 + int(d * 6 + rg.random() * 3)
         h = 2 + int(d * 4 * rg.random())
