@@ -12,6 +12,7 @@ def citadel(land, P, sad_top, n2):
     gr, wl, th, fo = P.ramp('grass'), P.ramp('wall'), P.ramp('thatch'), P.ramp('forest')
     win = P('win')
     rc = rng(302)
+    jr = rng(303)
     occ = np.zeros((H, W), dtype=bool)
 
     def setp(x, y, c, claim=True):
@@ -57,19 +58,23 @@ def citadel(land, P, sad_top, n2):
             if rc.random() < 0.14 and w > 5:                 # a gap: a ruined room, grass inside
                 x += w // 2
                 continue
-            y0 = yof(x + w // 2)
+            y0 = yof(x + w // 2) + (1 if jr.random() > 0.8 else 0)
             tone = rc.random()
+            rdep = dep + (1 if tone > 0.7 else 0) - (1 if tone < 0.12 else 0)   # rooms of different depth
+            broken = 0.3 < tone < 0.45 and w >= 8                            # a fallen stretch of wall top
             lit_top = wl[0] if tone < 0.45 else wl[1]
             for xx in range(x, x + w):
-                for yy in range(y0, y0 + dep):
+                for yy in range(y0, y0 + rdep):
                     d = yy - y0
                     if occ[yy, xx]:
                         continue
                     if d < 2:
                         c = lit_top                                   # thick wall tops, 2 rows
+                        if broken and x + w // 2 - 1 <= xx <= x + w // 2 + 1:
+                            c = gr[1] if d == 0 else wl[2]
                     elif d == 2 and xx - x >= 2:
                         c = wl[2]                                     # back wall's inner face
-                    elif d >= dep - 2:
+                    elif d >= rdep - 2:
                         c = wl[1] if xx < x + w - 2 else wl[2]        # front wall face, end in shade
                     elif xx - x < 2:
                         c = lit_top                                   # cross wall, 2 px
@@ -79,7 +84,7 @@ def citadel(land, P, sad_top, n2):
             # one big trapezoid doorway in the front face of wider rooms
             if w >= 9 and rc.random() < 0.45:
                 dx = x + w // 2
-                for (yy, a, b) in ((y0 + dep - 2, dx - 1, dx + 1), (y0 + dep - 1, dx - 1, dx + 2)):
+                for (yy, a, b) in ((y0 + rdep - 2, dx - 1, dx + 1), (y0 + rdep - 1, dx - 1, dx + 2)):
                     for xx in range(a, b + 1):
                         setp(xx, yy, win)
             g = rc.random()
