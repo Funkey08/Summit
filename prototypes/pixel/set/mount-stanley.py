@@ -339,6 +339,22 @@ def paint_bog(P, img, night, lights):
             if False and d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
+    # c7: low heather crowns along the spurs' foot so their edge is a row of bushes, not a smooth arc
+    rc_ = rng(58)
+    x = 0.0
+    while x < W:
+        xi = int(x)
+        if edge[xi] >= 5:
+            rad = 1.4 + rc_.random() * 1.6
+            cy = y_top + edge[xi] - 1 + rc_.random() * 2
+            for yy in range(int(cy - rad) - 1, int(cy + rad) + 2):
+                for xx in range(int(x - rad * 1.2) - 1, int(x + rad * 1.2) + 2):
+                    nx, ny = (xx + 0.5 - x) / (rad * 1.2), (yy + 0.5 - cy) / rad
+                    if nx * nx + ny * ny <= 1 and 0 <= xx < W and yy < H:
+                        img[yy, xx] = P('heath', 1) if (ny * 0.85 + nx * 0.5) < -0.4 else P('heath', 2)
+            x += rad * (1.6 + rc_.random() * 1.6)
+        else:
+            x += 2
     for y in range(y_top + 1, H):
         cx = river_x(y)
         w = 1.4 + ((y - y_top) / (H - y_top)) ** 1.3 * 9    # c7: stronger perspective widening
