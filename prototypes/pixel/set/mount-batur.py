@@ -22,7 +22,8 @@ from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, despeckle, Pa
                     Glitter, save_still, check_png, check_frame, mark)
 
 PEAK = 'mount-batur'
-NF = 72
+NF = 48                        # pm9: 48 so glitter (period 16) and light streaks (period 3) loop exactly
+FRAME_MS = 100
 WY = 128                       # far shore / lake level row (native)
 SX, SY = 210, 52               # main summit (66 % of the width); pm9: cone scaled 1.15x (was 62)
 
@@ -606,6 +607,9 @@ class Scene:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
+    ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export')
+    ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     stats = {}
@@ -614,6 +618,24 @@ def main():
         f0 = sc.frame(0)
         app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
         stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P), palette_raw=sc.P.raw_entries)
+        if a.loop and tod != 'dawn':                    # pm9: seamless loop (glitter period 16, streaks 3)
+            from pixlib import save_gif
+            frames = [sc.frame(i) for i in range(NF)]
+            fN = sc.frame(NF)
+            stats[tod]['seam_diff_pixels'] = int((fN != frames[0]).sum())
+            steps = [int((frames[i] != frames[(i + 1) % NF]).sum()) for i in range(NF)]
+            stats[tod]['seam_step_changed_px'] = steps[-1]
+            stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
+            name = f'b-pixel-{PEAK}-loop.gif' if tod == 'noon' else f'b-pixel-{PEAK}-night-loop.gif'
+            save_gif(sc.P, frames, os.path.join(a.out, name), frame_ms=FRAME_MS)
+    if a.export:                                        # the app's layer folder (summit-pixel-layers/1)
+        from pixlib import export_scene
+        res = export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night', 'dawn': 'dawn'}, a.export,
+                           NF, FRAME_MS,
+                           phases={'night': 'night', 'blue': 'night', 'dawn': 'dawn', 'goldenAM': 'dawn',
+                                   'day': 'noon', 'goldenPM': 'noon', 'dusk': 'noon'},
+                           check=a.check)
+        stats['export'] = dict(dir=a.export, differing_px=res)
     json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
