@@ -53,7 +53,7 @@ PAL = {                             # granite pale buff-grey, desert tans, sage 
         hill=['#2e2c38', '#26242f', '#1e1d26', '#17161e'],
         roof=['#1b2236', '#10141f'], wall=['#4a4f62', '#3a3f52', '#2d3244', '#23283a'],
         win='#ffcf6e', lamp='#ffaf52', trunk=['#17121a', '#0f0c12'],
-        bank=['#3c3a44', '#312f38', '#27252d', '#1e1c23', '#151419'],
+        bank=['#4c4a58', '#363440', '#27252d', '#1e1c23', '#151419'],
         bird='#9aa6c8', hiker='#fff0be', headlamp='#fff4c8', trail='#3d4566', star='#fff8e6', star2='#9aa6c8',
         road=['#4a4852', '#3c3a44'], cotton=['#1f2a22', '#18211b', '#121914'],
         talus=['#3a3f5c', '#30344d', '#272a3f'],
