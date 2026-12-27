@@ -74,7 +74,8 @@ hidden behind a ridge, that stretch's last 90 frame units are dotted in the acce
 dots, fading in toward the walked line (`TrailModel.walkEmerges`, `leadIn`), so the walk never starts from
 nothing on an open face. A run that starts where the drawn route starts (the data's first point, the frame
 edge, `routeFrom`) has no lead-in, nor one coming out from behind middle-ground houses or trees (points marked
-`behindArt`): accent dots would be painted over the roofs and crowns. Where a route's first drawn stretch lies
+`behindArt`): accent dots would be painted over the roofs and crowns; there the faint hidden-route dots are left
+out too, so no dot sits on a roof or crown. Where a route's first drawn stretch lies
 flat along a cloud bank or the valley floor (Fuji's 5th-station traverse, Half Dome's valley trail), the scene's
 `routeFrom` starts it where it climbs out of the cloud or from behind the pine.
 
