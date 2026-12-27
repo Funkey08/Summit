@@ -46,7 +46,8 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35,
              g_shadow=(0, 0, 20, 70),
              bank_hi=(40, 44, 66), bank_lo=(14, 16, 28), bank_line=(30, 34, 52), bank_ridge=(60, 66, 100))
 
-DAWN = dict(DAY, sun_az=100, sun_alt=10, shade=(100, 90, 160), light=(255, 200, 160), light_amt=0.45, shade_amt=0.35,
+DAWN = dict(DAY, sun_az=255, sun_alt=8,  # evening alpenglow: the sun behind the viewer lights the face
+            shade=(100, 90, 160), light=(255, 200, 160), light_amt=0.45, shade_amt=0.35,
             sky=[(96, 110, 180), (136, 132, 192), (184, 156, 192), (228, 176, 180), (246, 198, 170), (252, 220, 182),
                  (252, 236, 206)], haze=(214, 192, 206))
 
