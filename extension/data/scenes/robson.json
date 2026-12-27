@@ -50,34 +50,34 @@
     [
      "tree/spruce-c",
      "conifer",
-     3
+     3.0
     ],
     [
      "tree/white-spruce",
      "conifer",
-     2
+     2.0
     ],
     [
-     "tree/black-spruce",
+     "tree/spruce-a",
      "conifer",
-     1
+     1.0
     ]
    ],
    "winter": [
     [
      "tree/spruce-c",
      "coniferWinter",
-     3
+     3.0
     ],
     [
      "tree/white-spruce",
      "coniferWinter",
-     2
+     2.0
     ],
     [
-     "tree/black-spruce",
+     "tree/spruce-a",
      "coniferWinter",
-     1
+     1.0
     ]
    ]
   },
@@ -134,26 +134,26 @@
      1
     ],
     [
-     "plant/tussock-a",
+     "plant/cottongrass",
      null,
      1
     ]
    ],
    "autumn": [
     [
-     "plant/tussock-a",
+     "plant/cottongrass",
      null,
      2
     ],
     [
-     "plant/tussock-d",
+     "plant/wildflowers-b",
      null,
      1
     ]
    ],
    "winter": [
     [
-     "plant/tussock-d",
+     "plant/cottongrass",
      "winterBare",
      1
     ]
@@ -165,7 +165,7 @@
      2
     ],
     [
-     "plant/tussock-a",
+     "plant/cottongrass",
      null,
      1
     ]
@@ -583,24 +583,19 @@
    "items": [
     {
      "species": "cottonwood",
-     "h": 400,
+     "h": 420,
      "x": 60
     },
     {
      "species": "aspen",
-     "h": 260,
-     "x": 170,
+     "h": 300.0,
+     "x": 180,
      "lean": 1
-    },
-    {
-     "species": "aspen",
-     "h": 190,
-     "x": 235
     },
     {
      "species": "meadow",
      "h": 40,
-     "x": 330,
+     "x": 320,
      "n": 3,
      "spread": 60,
      "seasons": [

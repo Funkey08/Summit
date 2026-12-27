@@ -145,11 +145,6 @@
      "shrub/shrub-c",
      "deep",
      1
-    ],
-    [
-     "shrub/heather-a",
-     null,
-     1
     ]
    ],
    "autumn": [
@@ -176,7 +171,7 @@
  "clouds": [
   {
    "asset": "cloud/lenticular-a",
-   "alt": 4750,
+   "alt": 4500,
    "f": 1.0,
    "x": 800,
    "day": true,
@@ -580,25 +575,31 @@
    "items": [
     {
      "species": "fir",
-     "h": 450,
+     "h": 440,
      "x": 36
     },
     {
      "species": "fir",
-     "h": 330,
+     "h": 300,
      "x": 104
     },
     {
      "species": "fir",
-     "h": 210,
+     "h": 190,
      "x": 168
     },
     {
      "species": "huck",
-     "h": 56,
-     "x": 260,
+     "h": 84,
+     "x": 236,
      "n": 3,
-     "spread": 50
+     "spread": 50,
+     "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+     ],
+     "sink": 12
     },
     {
      "asset": "rock/boulder-c",
