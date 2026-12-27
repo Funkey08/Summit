@@ -254,6 +254,9 @@ fades it; `crowns` (about 20-35), `species`, `scale: [min, max]` frame units per
 **`clump`**: n trees of a table around x with a gaussian `spread`. On a bank: `scale` frame
 units per metre and `sink: [min, max]` below the bank line (2-12; the spread in depth is what
 keeps a clump from being a row). On a plain: `t` and `tSpread`, the scale comes from the plain.
+`size` (opt-in, default 1) multiplies the clump's scale. One clump has one px/m, so a table mixing
+species of very different heights (30 m cryptomeria with 5 m maples) can't follow the house rule;
+split it into per-species clumps and give the tall ones `size` = (7 / metres)^0.25 (0.72 for 26 m).
 ```json
 { "type": "clump", "on": "bank", "x": 140, "n": 8, "spread": 110, "scale": 19, "species": "shore" }
 ```

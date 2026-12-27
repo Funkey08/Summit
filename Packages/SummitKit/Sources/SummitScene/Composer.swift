@@ -551,7 +551,7 @@ extension BuildContext {
             var t = t0
             if let tt = t0 { t = max(0.02, min(0.99, tt + r.gauss() * (e.num("tSpread") ?? 0.03))) }
             guard let g = groundY(on: onName, x: x, t: t) else { skipped.insert("clump.ground"); return }
-            let sBase = e.num("scale") ?? g.scale
+            let sBase = (e.num("scale") ?? g.scale) * (e.num("size") ?? 1)
             let s = sBase * (0.88 + r.next() * 0.24)
             let y = g.y + (t == nil ? dy0 + r.next() * (dy1 - dy0) : 1 + r.next() * 2)
             put(table, x: x, y: y, perMetre: s, surface: g.surface, stage: g.stage, haze: e.num("haze") ?? 0,
