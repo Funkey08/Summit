@@ -57,7 +57,26 @@ PAL = {
         bird='#8a96bc', star='#fff8e6', star2='#9aa6c8',
     ),
 }
-HOURS = {'noon': '12.00', 'night': '21.00'}
+HOURS = {'noon': '12.00', 'dusk': '19.00', 'night': '21.00'}
+# alpenglow (notes: "the face catches orange light at sunset, the classic photo"): the low sun stands behind
+# the viewer in the WSW, so the NW face is lit apricot while Tenaya Canyon below has fallen into shadow; the
+# eastern sky over the High Sierra shows the pink Belt of Venus
+PAL['dusk'] = dict(
+    sky=['#2b4590', '#3a559d', '#5068a8', '#7a7fb3', '#b493b3', '#e0a9a8'],
+    sun='#fff1d6',
+    cloud=['#ffe2cf', '#f4bfae', '#c99aa6', '#8f7f9e'],
+    far=['#e8b9a8', '#c79aa0', '#9a7f96'], fsnow='#ffdcc8',
+    cr=['#e3a98f', '#c48d86', '#9c7680', '#7a6276'],
+    gran=['#ffe0bf', '#f2bf98', '#d79a7c', '#9c7a80', '#6e5f74', '#4d4660'],
+    streak=['#5a4352', '#40323f'],
+    con=['#5d6a45', '#465238', '#323d30', '#222b26'],
+    oak=['#7e7a45', '#62603a'],
+    manz=['#6f7f3e', '#546233', '#3d4729'], stem='#6a3226',
+    bark=['#c0643a', '#7c3f2a'],
+    rail=['#6a3e2c', '#46281e'],
+    sand=['#c9a68a', '#a5866e'],
+    bird='#2a2430', star='#ffffff', star2='#ffffff',
+)
 
 
 def vnoise2(seed, n=128):
@@ -237,7 +256,7 @@ def face_in(y):
     return face_x(y) + 5.0 + (y - 30) * 0.42
 
 
-def paint_massif(P, img):
+def paint_massif(P, img, dusk=False):
     """Half Dome: the dark sheer face with long black streaks, the pale lit cap, and the lower massif's
     slabs, shaded NW buttress and conifer patches on the ledges. Returns (layer, mask)."""
     g, st, oak = P.ramp('gran'), P.ramp('streak'), P.ramp('oak')
@@ -296,6 +315,8 @@ def paint_massif(P, img):
     # face: two broad shaded values in vertical bands, long black water streaks from the rim
     fu = XC - face_x(YC)
     facec = np.where(v1(fu * 0.22 + 40) > 0.45, g[5], g[4])
+    if dusk:                                                           # alpenglow: the low sun lights the face
+        facec = np.where(v1(fu * 0.22 + 40) > 0.45, g[1], g[2])
     sk = v2(fu * 0.55 + 13)
     sl = 8 + v3(fu * 0.35 + 4) * 52
     fstreak = (sk > 0.62) & (YC - 32 < sl)
@@ -444,10 +465,21 @@ class Scene:
         paint_clouds_rest(P, land)
         paint_gulf(P, land)
         paint_nwall(P, land, night)
-        hero, hm = paint_massif(P, land)
+        hero, hm = paint_massif(P, land, dusk=tod == 'dusk')
         land[hm] = hero[hm]
         self.hero_mask = hm
         paint_valley(P, land)
+        if tod == 'dusk':
+            # sunset: the canyon and the lower massif lie in the shadow of the Glacier Point rim; the
+            # shadow line climbs the walls, leaving the dome, the shoulder and Clouds Rest's crest in glow
+            g, crr, con = P.ramp('gran'), P.ramp('cr'), P.ramp('con')
+            lut = {g[i]: g[min(5, i + 2)] for i in range(6)}
+            lut.update({crr[i]: crr[min(3, i + 2)] for i in range(4)})
+            lut.update({con[i]: con[min(3, i + 1)] for i in range(4)})
+            shadow = YC > 104 + vnoise(91)(XC * 0.06) * 10 + np.clip(XC - 200, 0, 120) * -0.05
+            src = land.copy()
+            for a, b in lut.items():
+                land[(src == a) & shadow] = b
         paint_foreground(P, land, night)
         sky_px = land == self.sky
         despeckle(land, mask=~sky_px, passes=2)                 # noise-driven single pixels only
@@ -490,7 +522,7 @@ def main():
     out = sys.argv[sys.argv.index('--out') + 1]
     os.makedirs(out, exist_ok=True)
     stats = {}
-    for tod in ('noon', 'night'):
+    for tod in ('noon', 'dusk', 'night'):
         sc = Scene(tod)
         f0 = sc.frame(0)
         app, _ = save_still(sc.P, f0, out, PEAK, HOURS[tod])
