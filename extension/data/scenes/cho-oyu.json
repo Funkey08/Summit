@@ -55,6 +55,20 @@
     "ichu",
     1
    ]
+  ],
+  "tussockA": [
+   [
+    "plant/tussock-a",
+    "tussockGold",
+    1
+   ]
+  ],
+  "tussockC": [
+   [
+    "plant/tussock-c",
+    "ichu",
+    1
+   ]
   ]
  },
  "clouds": [
@@ -1018,7 +1032,7 @@
    "on": "plain",
    "x": 880,
    "t": 0.6,
-   "scale": 16,
+   "scale": 10,
    "rotation": 3,
    "sink": 3
   },
@@ -1145,31 +1159,37 @@
     {
      "kind": "cairn",
      "x": 130,
-     "size": 1.2,
+     "size": 0.95,
      "name": "lhatse",
-     "sink": 16
+     "sink": 22
     },
     {
      "asset": "rock/granite-pile-b",
-     "h": 104,
+     "h": 86,
      "x": 16
     },
     {
      "asset": "livestock/yak-b",
-     "h": 92,
-     "x": 330
+     "h": 54,
+     "x": 410
     },
     {
-     "species": "tussock",
-     "h": 44,
-     "x": 230,
-     "n": 3,
+     "species": "tussockA",
+     "h": 25,
+     "x": 236,
+     "n": 2,
      "spread": 60
+    },
+    {
+     "species": "tussockC",
+     "h": 32,
+     "x": 205
     },
     {
      "asset": "rock/scree-a",
      "h": 18,
-     "x": 380
+     "x": 312,
+     "sink": 16
     }
    ]
   },
@@ -1179,8 +1199,8 @@
     {
      "from": "lhatse",
      "to": "pole",
-     "sag": 34,
-     "size": 84,
+     "sag": 30,
+     "size": 44,
      "spacing": 32
     },
     {
@@ -1194,7 +1214,7 @@
       560
      ],
      "sag": 40,
-     "size": 92,
+     "size": 60,
      "spacing": 34
     },
     {
@@ -1222,7 +1242,7 @@
       960
      ],
      "sag": 8,
-     "size": 70,
+     "size": 48,
      "spacing": 28
     }
    ]
