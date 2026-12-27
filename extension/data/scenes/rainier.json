@@ -279,8 +279,8 @@
    "species": "fir",
    "crowns": 9,
    "scale": [
-    2.4,
-    7.0
+    3.8,
+    6.0
    ],
    "crownHaze": 0.0
   },
@@ -303,8 +303,8 @@
    "species": "fir",
    "crowns": 3,
    "scale": [
-    2.4,
-    7.0
+    3.8,
+    6.0
    ],
    "crownHaze": 0.0
   },
@@ -327,8 +327,8 @@
    "species": "fir",
    "crowns": 12,
    "scale": [
-    2.4,
-    7.0
+    3.8,
+    6.0
    ],
    "crownHaze": 0.0
   },
@@ -351,8 +351,8 @@
    "species": "fir",
    "crowns": 2,
    "scale": [
-    2.4,
-    7.0
+    3.8,
+    6.0
    ],
    "crownHaze": 0.0
   },
@@ -375,8 +375,8 @@
    "species": "fir",
    "crowns": 2,
    "scale": [
-    2.4,
-    7.0
+    3.8,
+    6.0
    ],
    "crownHaze": 0.0
   },
@@ -471,7 +471,7 @@
    "x": 960,
    "n": 1,
    "spread": 10,
-   "scale": 9,
+   "scale": 10.5,
    "species": "fir"
   },
   {
@@ -497,7 +497,7 @@
    "x": 820,
    "n": 12,
    "spread": 56,
-   "scale": 62,
+   "scale": 45,
    "species": "meadow",
    "sink": [
     22,
@@ -515,7 +515,7 @@
    "x": 1110,
    "n": 8,
    "spread": 40,
-   "scale": 52,
+   "scale": 37,
    "species": "meadow",
    "sink": [
     14,
@@ -533,7 +533,7 @@
    "x": 610,
    "n": 4,
    "spread": 26,
-   "scale": 46,
+   "scale": 33,
    "species": "meadow",
    "sink": [
     12,
@@ -551,7 +551,7 @@
    "x": 980,
    "n": 2,
    "spread": 14,
-   "scale": 40,
+   "scale": 29,
    "species": "meadow",
    "sink": [
     6,
@@ -569,12 +569,16 @@
    "at": [
     [
      860,
-     8
+     20
     ],
     [
      1010,
-     6
+     20
     ]
+   ],
+   "sink": [
+    14,
+    16
    ]
   },
   {
