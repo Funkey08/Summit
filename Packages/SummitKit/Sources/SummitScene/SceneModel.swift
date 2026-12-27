@@ -644,6 +644,8 @@ extension TrailModel {
 
     /// Frame units of hidden route, before the walked line's first dash, dotted in the accent (the walked lead-in).
     public static let leadIn: CGFloat = 90
+    /// A lead-in with fewer dots than this (a hidden stretch shorter than ~3 dot gaps) is left out.
+    public static let leadInMinDots = 3
 
     /// Where the walked line comes out of hiding: the first drawn point of each walked run (visible runs at `upto`)
     /// whose route just before is hidden behind a ridge. The hidden stretch's last ``leadIn`` units are dotted in

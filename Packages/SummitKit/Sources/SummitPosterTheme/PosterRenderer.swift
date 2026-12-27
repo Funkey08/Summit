@@ -1114,12 +1114,15 @@ public final class PosterRenderer {
             }
             // the first dot sits one spacing in from the switch; where the walked line comes out of hiding at the end
             // of this stretch, its last `leadIn` units are dotted in the accent, fading in toward the walked line
-            let lead = emerges.contains(e + 1) ? Double(TrailModel.leadIn) * px : 0
+            var lead = emerges.contains(e + 1) ? Double(TrailModel.leadIn) * px : 0
             // where the route runs behind middle-ground houses or trees no dot is drawn: dots over roofs and crowns
             // read as a path across them
             let stretch = Array(pts[max(0, i - 1)...min(pts.count - 1, e + 1)])
             let artBehind = stretch.contains(where: \.behindArt)
-            for (q, toEnd) in TrailModel.dots(along: path, gap: gap) {
+            let dotted = TrailModel.dots(along: path, gap: gap)
+            // a hidden stretch too short for a few lead-in dots gets none: one faint accent dot reads as a speck
+            if lead > 0, dotted.filter({ $0.1 < lead }).count < TrailModel.leadInMinDots { lead = 0 }
+            for (q, toEnd) in dotted {
                 if artBehind, let near = stretch.min(by: { hypot(Double($0.point.x - q.x), Double($0.point.y - q.y))
                     < hypot(Double($1.point.x - q.x), Double($1.point.y - q.y)) }), near.behindArt { continue }
                 if toEnd < lead {
