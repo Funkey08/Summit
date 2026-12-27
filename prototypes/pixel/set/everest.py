@@ -249,7 +249,7 @@ def make_static(P, night):
             return band[0] if lit else band[1]
         u = fall(x, y, 0.9 if lit else -0.9)
         strata = y - (x - SX) * (0.28 if lit else -0.12)      # snow lies on the down-sloping strata ledges
-        ledge = q3(x * 0.2 + 7, strata * 0.6) > 0.7
+        ledge = q3(x * 0.3 + 7, strata * 0.7) > 0.72
         if ledge and d > 2:
             return snow[1] if lit else snow[2]
         if d < 1 and lit:
@@ -513,8 +513,8 @@ def draw_plume(P, img, z, fi):
     cells = {}
     for i in range(n):
         p = (fi / NF * 2 + i / n) % 1.0                       # each puff crosses twice per loop
-        cx = SX + 2 + p * 58
-        cy = SY + 0.5 + p * 2.5 + math.sin(p * 6.28 + i) * 0.8 + ((i * 3) % 4 - 1.5) * 0.6 * p
+        cx = SX + 5 + p * 58
+        cy = SY + 2.0 + p * 1.5 + math.sin(p * 6.28 + i) * 0.8 + ((i * 3) % 4 - 1.5) * 0.6 * p
         rad = (1.3 + p * 3.0 if p < 0.8 else (1.3 + 0.8 * 3.0) * (1 - (p - 0.8) / 0.2 * 0.75)) * (0.75 + 0.12 * ((i * 7) % 5))
         tone = 0 if p < 0.35 else 1 if p < 0.7 else 2
         for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
@@ -524,11 +524,11 @@ def draw_plume(P, img, z, fi):
                     t = tone + (1 if y + 0.5 > cy + rad * 0.35 else 0)
                     cells[k] = min(cells.get(k, 9), t)
     # a fixed streamer torn off the summit itself so the plume is always fed
-    for x in range(SX, SX + 10):
-        for y in range(SY - 1 + (x - SX) // 6, SY + 1 + (x - SX) // 4):
-            cells[(y, x)] = min(cells.get((y, x), 9), 0 if y <= SY else 1)
+    for x in range(SX + 2, SX + 11):
+        for y in range(SY + 1 + (x - SX - 2) // 7, SY + 2 + (x - SX) // 4):
+            cells[(y, x)] = min(cells.get((y, x), 9), 0 if y <= SY + 2 else 1)
     for (y, x), t in cells.items():
-        if 0 <= x < W and 0 <= y < H and z[y, x] <= 2:
+        if SX + 1 < x < W and 0 <= y < H and z[y, x] <= 2:
             img[y, x] = cl[min(3, t)]
 
 
