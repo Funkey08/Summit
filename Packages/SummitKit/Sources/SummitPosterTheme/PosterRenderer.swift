@@ -1185,11 +1185,13 @@ public final class PosterRenderer {
             cg.setFillColor(Self.accent.alpha(a).cgColor)
             cg.fillEllipse(in: r)
         }
-        // camps: little tents
+        // camps: little tents on the route still ahead. A camp already reached sits on the walked line, where a
+        // filled triangle reads as an arrowhead (audit-14: Table Mountain, Cotopaxi, Ben Nevis, Hallasan,
+        // Rucu Pichincha), so the walked line simply runs through it
         let tent = 4.2 * px
-        for c in tr.camps where c.visible {
+        for c in tr.camps where c.visible && !c.reached {
             let x = Double(c.point.x), y = Double(c.point.y)
-            fill(cg, [CGPoint(x: x - tent, y: y), CGPoint(x: x, y: y - tent * 1.5), CGPoint(x: x + tent, y: y)], c.reached ? Self.accent : label.alpha(0.8))
+            fill(cg, [CGPoint(x: x - tent, y: y), CGPoint(x: x, y: y - tent * 1.5), CGPoint(x: x + tent, y: y)], label.alpha(0.8))
         }
         cg.restoreGState()   // end of the cloud clip
         cg.setLineCap(.round)
