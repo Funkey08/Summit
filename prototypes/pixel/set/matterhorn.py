@@ -52,7 +52,7 @@ DAY = dict(
     mr0='#b9ab9c', mr1='#8c8079', mr2='#69605d', mr3='#4a4447',     # cycle 5: less warm (ref-2/ref-5 grey gneiss)
     mrN0='#6b7491', mrN1='#4d5571',
     snL0='#fbfaf5', snL1='#dce1ea', snN0='#c2d0e6', snN1='#9db0d1',
-    rh0='#928e7f', rh1='#6b685c', rh2='#524f48', rh3='#3a3935', rh4='#6f4b33',   # cycle 5: brown-grey serpentinite
+    rh0='#a39f90', rh1='#817d6f', rh2='#69665c', rh3='#53514b', rh4='#6f4b33',   # c6: lighter (Matterhorn leads)
     sc0='#9d9a8a', sc1='#706e61',
     tf0='#aaa65a', tf1='#808341', tf2='#5b6331', tf3='#3a4123',
     sl0='#bcc0b1', sl1='#8f9586', sl2='#5f675d',
@@ -298,10 +298,11 @@ def east_face(c, east):
 FAR_R = [(226, 108), (236, 102), (246, 99), (255, 97), (262, 93), (268, 91), (274, 94), (281, 91),
          (288, 86), (294, 82), (299, 80), (304, 82), (310, 87), (316, 90), (320, 91)]  # Ober Gabelhorn / Dent Blanche
 FAR_L = [(96, 114), (110, 110), (122, 108), (134, 110), (146, 107), (156, 104), (166, 106)]   # Theodul shoulders
-RH_PTS = [(0, 26), (5, 22), (10, 21), (15, 16), (22, 14), (27, 10), (36, 9), (44, 8), (49, 9), (53, 12), (58, 13),
-          (62, 18), (65, 24), (68, 25), (72, 32), (77, 39), (84, 49), (90, 57), (96, 62), (105, 72), (115, 82), (126, 92),
+RH_PTS = [(0, 27), (4, 25), (7, 24), (9, 20), (13, 19), (16, 18), (18, 14), (21, 13), (23, 15), (25, 15), (27, 10),
+          (30, 8), (38, 7), (41, 8), (43, 6), (47, 6), (50, 7), (52, 11), (54, 16), (57, 17), (60, 18),
+          (62, 23), (65, 25), (68, 26), (72, 32), (77, 39), (84, 49), (90, 57), (96, 62), (105, 72), (115, 82), (126, 92),
           (138, 101), (150, 109), (162, 116), (174, 122), (186, 126), (196, 128)]               # Riffelhorn
-RH_DROP = 24                # cycle 5: rows the drawn Riffelhorn is lowered (summit stays the high point)
+RH_DROP = 32                # c6: 32 (c5: 24): the crag's top stays below the Matterhorn's summit row (36)
 RS_PTS = [(256, 128), (268, 126), (280, 122), (292, 118), (304, 115), (314, 112), (320, 111)]    # turf slope right
 
 
@@ -472,7 +473,7 @@ def foot_glaciers(c, M, east, north):
     sx_ = np.clip((xx + 0.55 * (yy - 108)).astype(int) + 10, 0, W + 39)
     rib = rn[yy, sx_]                                   # facets elongated along the fall line (down-left)
     ze, zn = zone & east, zone & north
-    c[ze] = np.where(rib < 0.42, I['mr2'], I['mr1'])[ze]
+    c[ze] = np.where(rib < 0.42, I['mr3'], I['mr2'])[ze]          # lower and in haze: darker than the face
     c[zn] = np.where(rib < 0.5, I['mrN1'], I['mrN0'])[zn]
     # (x0, x1, top, depth at the middle, lobes [(x centre, half width, extra depth)], seed)
     bodies = [(126, 177, 110, 7, [(146, 8, 7), (166, 5, 2)], 311),
@@ -662,7 +663,7 @@ def matterhorn(c, night):
 
 def riffelhorn(c, night):
     bg = c.copy()
-    t = top_of(RH_PTS, 51, 1.2, 2)
+    t = top_of(RH_PTS, 51, 0.7, 5)          # c6: gentle crest noise (amp 1.2 / step 2 made a comb of 1-px teeth)
     r = np.random.default_rng(9)
     mask = np.zeros((H, W), bool)
     for x in range(W):
@@ -673,7 +674,7 @@ def riffelhorn(c, night):
     # Gully = (x at the crest, x at the foot, width, top y where it starts); ribs differ in width and light.
     GULLIES = [(16, 8, 2, 30), (44, 58, 3, 12), (58, 72, 2, 48), (96, 110, 4, 56), (134, 148, 2, 92)]
     RIB_LIT = [0.42, 0.18, 0.62, 0.12, 0.35, 0.2]          # share of each rib's width in sun (left flank)
-    RIB_DARK = [0.9, 0.7, 0.95, 0.66, 0.88, 0.8]           # where its shaded right flank starts
+    RIB_DARK = [0.95, 0.84, 0.97, 0.8, 0.94, 0.9]          # c6: less deep shade (the crag yields to the peak)
     wobs = [vnoise(H, 13 + 3 * i, 56 + i, 1.1) for i in range(len(GULLIES))]
     # cycle 5 (open fault: ribs read as curtains): each gully jogs sideways at rock steps 8-14 rows apart, so
     # the ribs break into stacked blocks with ledges, as the Riffelhorn's serpentinite steps (ref-4, ref-6)
