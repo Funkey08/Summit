@@ -185,8 +185,13 @@ if o.pixel {
             guard m.id == "fuji" else { FileHandle.standardError.write(Data("craft: \(m.id) skipped (Fuji only)\n".utf8)); continue }
             let c = CraftFujiScene(mountain: m)
             scene = c; entries = c.book.entryCount
+        case "board":
+            // the board prototype (b-dir-board, cycle 2) is drawn for Fuji at 320x205 (96-frame loop at 12 fps)
+            guard m.id == "fuji" else { FileHandle.standardError.write(Data("board: \(m.id) skipped (Fuji only)\n".utf8)); continue }
+            let c = BoardFujiScene(mountain: m)
+            scene = c; entries = c.book.entryCount
         default:
-            FileHandle.standardError.write(Data("unknown --direction \(o.direction) (demo, craft)\n".utf8))
+            FileHandle.standardError.write(Data("unknown --direction \(o.direction) (demo, craft, board)\n".utf8))
             exit(2)
         }
         for h in o.hours {
