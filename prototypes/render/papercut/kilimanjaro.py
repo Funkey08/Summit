@@ -266,13 +266,18 @@ def build(p, night):
     return sc
 
 
+DAWN = dict(NOON, sky0="#f7d9a8", sky1="#efc09a", sky2="#b9a6c4", sun="#fff0cf", sun2="#ffd99a",
+            cloud="#fde9d2", cloud2="#efcfc0", mtn="#8a7fa6", mtn_shade="#6f6490", snow="#ffe6cf", snow_shade="#e7bdb5",
+            plain_far="#e2b97c", plain_mid="#d6a360", marsh="#b39fb6", refl="#d6b8bf", shadow=(52, 34, 40))
+
+
 def main():
     outs = sys.argv[1:4]
     t0 = time.time()
     build(NOON, False).render(outs[0], (W, H), ss=3)
     t1 = time.time()
     build(NIGHT, True).render(outs[1], (W, H), ss=3)
-    build(NOON, False).render(outs[2], (2560, 1600), ss=2, crop_top=20)
+    build(DAWN, False).render(outs[2], (2560, 1600), ss=2, crop_top=20)
     print("noon %.1fs total %.1fs" % (t1 - t0, time.time() - t0))
 
 

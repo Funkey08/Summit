@@ -6,7 +6,7 @@ import time
 
 import numpy as np
 
-from paper import (Scene, W, H, band, circle, cloud, crescent, load_peak, rect, resample,
+from paper import (Scene, W, H, band, circle, cloud, crescent, hexc, load_peak, rect, resample,
                    ridge_design, wavy)
 
 NOON = dict(
@@ -184,37 +184,46 @@ def build(p, night):
     yline = ytop + (mx - cx) * SL
     m = mx > cx
     sc.add(band(mx[m], my[m], np.minimum(720.0, yline[m])), p["rock_shade"], sh=0)
-    # rock strata: thin near-horizontal darker bands on the lit east face
+    # rock strata: dropped (regular bands read as a ladder); the face stays one calm lit sheet
     strata = []
-    for k, yy in enumerate(np.arange(ytop + 50, ytop + 250, 52)):
-        xl = np.interp(yy, my[:it][::-1] * 1.0, mx[:it][::-1]) if it > 2 else cx - 50
-        xr = cx + (yy - ytop) / SL
-        if xr - xl < 20:
-            continue
-        x0 = xl + 8 + (k % 2) * 14
-        x1 = xr - 6
-        strata.append([(x0, yy), (x1, yy - 6), (x1, yy - 2), (x0 + 10, yy + 3)])
     sc.add(strata, p["rock_band"])
-    # snow lattice: soft ledges on both faces + snow on the summit roof, each a small cut piece
+    # snow lattice: small snow patches scattered on a jittered grid (no rows), low contrast against the rock,
+    # bigger and denser high on the face, every patch inside the silhouette
     rnd = random.Random(9)
     ledges, ledges_sh = [], []
-    for k, yy in enumerate(np.arange(ytop + 24, ytop + 250, 21)):
+
+    def mix(a, b, t):
+        a, b = hexc(a), hexc(b)
+        return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+    yy = ytop + 22
+    row = 0
+    while yy < ytop + 260:
         xl = float(np.interp(yy, my[:it][::-1], mx[:it][::-1]))
         xr = float(np.interp(yy, my[it:], mx[it:]))
-        wd = xr - xl
-        if wd < 12:
-            continue
-        x = xl + 2 + rnd.uniform(0, 0.15) * wd
-        while x < xr - 6:
-            L = min(wd * rnd.uniform(0.12, 0.32), xr - 3 - x)
-            if L > 5 and rnd.random() < 0.7:
-                t = rnd.uniform(2.6, 4.0) * (1 - (yy - ytop) / 500)
-                sk = 0.07
-                piece = [(x, yy + 1), (x + 2, yy - t), (x + L - 2, yy - t - L * sk), (x + L, yy - L * sk + 1)]
-                (ledges_sh if x + L / 2 > cx + (yy - ytop) / SL else ledges).append(piece)
-            x += L + wd * rnd.uniform(0.06, 0.2)
-    sc.add(ledges, p.get("ledge", p["snow"]), sh=1.5)
-    sc.add(ledges_sh, p.get("ledge_sh", p["snow_shade"]), sh=1.5)
+        f = (yy - ytop) / 260
+        step = 34 + 24 * f
+        x = xl + rnd.uniform(2, step * 0.8) + (row % 2) * step * 0.5
+        while x < xr - 8:
+            if rnd.random() < 0.8 - 0.55 * f:
+                L = rnd.uniform(18, 40) * (1 - 0.35 * f)
+                t = rnd.uniform(3.0, 5.0) * (1 - 0.4 * f)
+                y0 = yy + rnd.uniform(-10, 10)
+                xl0 = float(np.interp(y0, my[:it][::-1], mx[:it][::-1]))
+                xr0 = float(np.interp(y0, my[it:], mx[it:]))
+                a, b = max(x, xl0 + 2), min(x + L, xr0 - 3)
+                if b - a > 10:
+                    sk = rnd.uniform(0.12, 0.25) * (1 if a < cx else -1)
+                    w_ = b - a
+                    piece = [(a, y0), (a + w_ * 0.2, y0 - t * 0.8), (a + w_ * 0.6, y0 - t - w_ * sk * 0.5), (b, y0 - w_ * sk - t * 0.3),
+                             (b - w_ * 0.15, y0 - w_ * sk + t * 0.2), (a + w_ * 0.4, y0 + t * 0.25)]
+                    (ledges_sh if (a + b) / 2 > cx + (y0 - ytop) / SL else ledges).append(piece)
+            x += step * rnd.uniform(0.7, 1.3)
+        yy += rnd.uniform(14, 24)
+        row += 1
+    lit_mix = 0.8 if "ledge" not in p else 1.0
+    sc.add(ledges, mix(p["rock"], p.get("ledge", p["snow"]), lit_mix), sh=1.2)
+    sc.add(ledges_sh, mix(p["rock_shade"], p.get("ledge_sh", p["snow_shade"]), 0.7 if "ledge_sh" not in p else 1.0), sh=1.2)
     # summit snow: thin cut pieces along the upper skyline
     for side, col in ((-1, "snow"), (1, "snow_shade")):
         sel = (mx > cx - 70) & (mx < cx) if side < 0 else (mx >= cx) & (mx < cx + 120)
@@ -329,13 +338,20 @@ def build(p, night):
     return sc
 
 
+DAWN = dict(NOON, sky0="#f6d7b8", sky1="#d8b1c0", sky2="#9c9fcc", sun="#fff0cf", sun2="#ffe1a6",
+            cloud="#fde6d6", cloud2="#efcfc8", far="#c7b8c8", far_snow="#fbe0cf", mid="#a99bb4", mid_snow="#efd0cb",
+            rock="#c58a6a", rock_shade="#7d5e66", rock_band="#a87460", snow="#ffd7bf", snow_shade="#e0aeb0",
+            glacier="#f4dcd6", foot="#8a6e6a", lake="#8f8fb8", refl="#7a7aa6", refl_snow="#e6c0c4", refl_shade="#6c6c98",
+            shadow=(40, 22, 48))
+
+
 def main():
     outs = sys.argv[1:4]
     t0 = time.time()
     build(NOON, False).render(outs[0], (W, H), ss=3)
     t1 = time.time()
     build(NIGHT, True).render(outs[1], (W, H), ss=3)
-    build(NOON, False).render(outs[2], (2560, 1600), ss=2, crop_top=20)
+    build(DAWN, False).render(outs[2], (2560, 1600), ss=2, crop_top=20)
     print("noon %.1fs total %.1fs" % (t1 - t0, time.time() - t0))
 
 

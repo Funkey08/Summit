@@ -319,24 +319,25 @@ def build(p, night):
         sc.add(band(sxs, ry_top, np.minimum(ry_bot, 770)), p["refl_snow"], sh=0)
     rip = []
     rnd = random.Random(5)
-    for i, yy in enumerate(range(612, 760, 9)):
+    yys = sorted(rnd.uniform(616, 758) for _ in range(8))
+    for i, yy in enumerate(yys):
         x0 = rnd.uniform(-40, 500) if i % 2 else rnd.uniform(300, 700)
-        L = rnd.uniform(380, 900)
-        t = 1.2 + 0.12 * (yy - 612) / 10
+        L = rnd.uniform(260, 700)
+        t = 1.0 + 0.1 * (yy - 612) / 10
         rip.append([(x0, yy), (x0 + L * 0.5, yy - t), (x0 + L, yy), (x0 + L * 0.5, yy + t * 0.6)])
     sc.add(rip, p["lake"], sh=0)
     if night:
-        # moonlight path under the moon: one tapering cut piece with broken stepped edges
-        ys_ = np.arange(608, 742, 3.0)
-        hw = 3 + (ys_ - 608) * 0.13 + 3.5 * np.abs(np.sin(ys_ / 5.3)) * ((ys_ - 608) / 134 + 0.3)
-        mp = list(zip(MOON_X - hw, ys_)) + list(zip((MOON_X + hw * 0.9)[::-1], ys_[::-1]))
-        sc.add(mp, p["sun"], alpha=120)
-        cuts = []
-        for k, yy in enumerate(np.arange(615, 742, 8.0)):
-            w2 = 3 + (yy - 608) * 0.13 + 6
-            off = 2.5 * math.sin(k * 1.7)
-            cuts.append([(MOON_X - w2 + off, yy), (MOON_X + w2 + off, yy - 0.6), (MOON_X + w2 + off, yy + 1.8), (MOON_X - w2 + off, yy + 2.2)])
-        sc.add(cuts, p["lake"])
+        # moonlight: a few sparse thin glints scattered in a widening cone under the moon (no stacked bars)
+        rnd = random.Random(41)
+        gl = []
+        for i in range(13):
+            yy = 612 + 126 * rnd.random() ** 1.15
+            spread = 5 + (yy - 608) * 0.2
+            x = MOON_X + rnd.uniform(-1, 1) * spread
+            w = (3 + (yy - 608) * 0.09) * rnd.uniform(0.5, 1.3)
+            th = 0.8 + (yy - 608) * 0.006
+            gl.append([(x - w, yy), (x - w * 0.2, yy - th), (x + w, yy), (x + w * 0.2, yy + th)])
+        sc.add(gl, p["sun"], alpha=190)
     # boats on the lake
     boat(sc, 760, 646, 34, p)
     boat(sc, 640, 690, 42, p)
@@ -376,6 +377,12 @@ def build(p, night):
     return sc
 
 
+DAWN = dict(NOON, sky0="#f6d2a8", sky1="#e8b3a6", sky2="#a6a3c9", sun="#fff0cf", sun2="#ffd99a",
+            cloud="#fde6d2", cloud2="#efcabf", range1="#b9a9c3", range2="#9d95b6",
+            fuji="#5b5f8f", fuji_shade="#4a4c7c", snow="#ffe2cc", snow_shade="#e6b9b6",
+            lake="#a99fc4", lake2="#c2b2cf", refl="#8f88b4", refl_snow="#d6bccc", shadow=(40, 26, 56))
+
+
 def main():
     outs = sys.argv[1:4]
     t0 = time.time()
@@ -383,7 +390,7 @@ def main():
     t1 = time.time()
     build(NIGHT, True).render(outs[1], (W, H), ss=3)
     # wallpaper: best time = noon autumn; 2560x1600 from a 2560x1640 canvas cropped 20 design px at the top
-    build(NOON, False).render(outs[2], (2560, 1600), ss=2, crop_top=20)
+    build(DAWN, False).render(outs[2], (2560, 1600), ss=2, crop_top=20)
     print("noon %.1fs total %.1fs" % (t1 - t0, time.time() - t0))
 
 
