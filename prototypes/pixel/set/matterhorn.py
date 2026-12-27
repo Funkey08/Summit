@@ -306,25 +306,25 @@ def matterhorn(c, night):
         x = hornli_x(y)
         if M[y, x - 1]:
             c[y, x - 1] = I['snL0'] if y % 7 in (0, 1) else I['mr0']
-    # north face: snow in shade broken by rock bands and ribs (continuous, not specks)
-    nb = vnoise2(W, H, 5, 3, 103)
+    # north face: snow in shade broken by irregular rock outcrops (islands, not streaks)
+    nb = vnoise2(W, H, 4, 3, 103)
+    nb2 = vnoise2(W, H, 2, 2, 105)
     for y in range(44, LIP + 2):
         hx = hornli_x(y)
         for x in range(hx, W):
             if not north[y, x]:
                 continue
-            d = x - hx
-            ph = (y + 0.45 * d + 2.5 * nb[y, x]) % 7
-            if ph < 1 and nb[y, x] > 0.5:
-                c[y, x] = I['mrN0']
-            elif ph < 2 and nb[y, x] > 0.6:
+            v = 0.75 * nb[y, x] + 0.25 * nb2[y, x]
+            if v > 0.74:
                 c[y, x] = I['mrN1']
+            elif v > 0.64:
+                c[y, x] = I['mrN0']
     for y in range(40, LIP + 2):          # the shaded strip just under the crest
         x = hornli_x(y)
         if north[y, x]:
             c[y, x] = I['mrN0']
     # glaciers at the foot (Furgg glacier, the Hornli shoulder snow) seen just above the lip
-    gl = 115 + vnoise(W, 4, 77, 4)
+    gl = 115 + vnoise(W, 9, 77, 3) + vnoise(W, 3, 78, 0.8)
     gn = vnoise2(W, H, 7, 3, 104)
     for x in range(140, 236):
         for y in range(gl[x], LIP + 2):
@@ -332,11 +332,15 @@ def matterhorn(c, night):
                 c[y, x] = I['snL0'] if y - gl[x] < 3 else I['snL1']
                 if y - gl[x] >= 4 and gn[y, x] < 0.3:
                     c[y, x] = I['mr2']                      # moraine rock showing through
-    # Hornli hut + Hotel Belvedere: one white building with a dark roof line
+    # Hornli hut + Hotel Belvedere: a pale block with a dark roof and dark windows, on rock
     hx, hy = HUT
-    for dx in range(3):
+    for dx in range(-1, 5):
+        c[hy + 1, hx + dx] = I['mr3']
+    for dx in range(4):
         c[hy, hx + dx] = I['hut']
-        c[hy - 1, hx + dx] = I['mr3']
+        c[hy - 1, hx + dx] = I['hut'] if dx < 3 else I['mr3']
+        c[hy - 2, hx + dx] = I['mr3'] if dx < 3 else c[hy - 2, hx + dx]
+    c[hy, hx + 1] = I['mr2']
     return M
 
 
@@ -348,7 +352,7 @@ def riffelhorn(c, night):
         if t[x] < H:
             mask[t[x]:LIP + 3, x] = True
     # facets: vertical buttresses and gullies; lit from the south (left), shaded right faces
-    fb = vnoise2(W, H, 5, 14, 52)
+    fb = vnoise2(W, H, 5, 20, 52)
     fs = vnoise2(W, H, 2, 6, 54)
     for y in range(H):
         for x in range(W):
@@ -356,7 +360,7 @@ def riffelhorn(c, night):
                 continue
             d = y - t[x]
             v = fb[y, x] * 0.8 + fs[y, x] * 0.2
-            n = 'rh1' if v > 0.62 else ('rh3' if v < 0.3 else 'rh2')
+            n = 'rh1' if v > 0.64 else ('rh3' if v < 0.24 else 'rh2')
             if d < 2 and x < 60:
                 n = 'rh1'
             c[y, x] = I[n]
@@ -416,22 +420,23 @@ def right_slope(c):
 
 def lake_lip(c, night, f):
     # the far shore: a low irregular lip of turf and grey-brown rock with boulders
-    lt = LIP - 1 + vnoise(W, 6, 71, 1.4)
+    lt = LIP - 1 + vnoise(W, 9, 71, 1.6) + vnoise(W, 3, 72, 0.6)
+    rockish = np.repeat(np.random.default_rng(73).random(W // 3 + 2) < 0.28, 3)[:W]
     for x in range(W):
         for y in range(lt[x], LIP + 2):
             if c[y, x] in (I['far0'], I['far1'], I['far2'], I['snL0'], I['snL1'], I['snN0'], I['snN1'],
                            I['mr1'], I['mr2'], I['mr3'], I['mrN0'], I['mrN1'], I['mr0'], I['cl1'],
                            I['cl2'], I['cl0'], I['cl3']) or y == LIP + 1:
-                c[y, x] = I['tf1'] if (x // 4) % 4 else I['sc1']
-        c[lt[x], x] = I['tf0'] if (x // 4) % 4 else I['sc0']
-    for (x, w) in ((150, 4), (172, 3), (204, 5), (238, 3), (247, 2)):
+                c[y, x] = I['sc1'] if rockish[x] else I['tf1']
+        c[lt[x], x] = I['sc0'] if rockish[x] else I['tf0']
+    for (x, w) in ((112, 3), (150, 4), (172, 3), (186, 2), (204, 5), (226, 2), (256, 4), (271, 3)):
         y = lt[x] - 1
         for dx in range(w):
             c[y, x + dx] = I['sc0']
             c[y + 1, x + dx] = I['sc1']
     if not night:
         # two hikers on the far shore path (about 150 m: 1.75 m = 6 art px)
-        for (x, col) in ((214, 'jacket'), (219, 'sky1')):
+        for (x, col) in ((241, 'jacket'), (246, 'sky1')):
             y = lt[x] - 1
             c[y - 5, x] = I['mr0']                       # head
             for k in (1, 2, 3):
@@ -444,7 +449,7 @@ def lake_lip(c, night, f):
 def lake(c, lt, night, f):
     refl = NIGHT_REFL if night else REFL
     rmap = np.array([I[refl[n]] for n in NAMES])
-    shore = NEAR + vnoise(W, 7, 81, 3)
+    shore = NEAR + vnoise(W, 13, 81, 2.5) + vnoise(W, 4, 82, 1)
     for x in range(W):
         for y in range(lt[x] + 1, H):
             sy = 2 * lt[x] - y + 1
