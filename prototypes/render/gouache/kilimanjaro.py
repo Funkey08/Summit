@@ -89,15 +89,17 @@ def render(mode, out, OW, OH):
 
     # ------------------------------------------------------------- Kibo (mirrored Moshi ridge) and Mawenzi
     d = load_peak('kilimanjaro')
-    rp = ridge_points(d, W, H, 0.5, 0.20, hz + 10, kx=None)
+    rp = ridge_points(d, W, H, 0.5, 0.15, hz + 10, kx=0.6)
     kx_center = 0.5 * W
     rp = [(2 * kx_center - x, y) for x, y in rp][::-1]
     # shift so the summit sits at ~60% width
     top = min(rp, key=lambda p: p[1])
-    dx = 0.60 * W - top[0]
+    dx = 0.62 * W - top[0]
     pts = [(x + dx, min(y, hz + 10)) for x, y in rp if -60 < x + dx < W + 60]
     pts = [(-80, pts[0][1])] + pts + [(W + 80, pts[-1][1])]
-    sx, sy = 0.60 * W, top[1]
+    sx, sy = 0.62 * W, top[1]
+    # the long eastern shoulder falls away steadily toward Mawenzi (keeps the title corner open)
+    pts = [(x, max(y, sy + (sx - x) * 0.27) if x < sx - 120 else y) for x, y in pts]
     # Mawenzi drawn later, in front of Kibo's eastern shoulder
     mpath = path_of([(pts[0][0], hz + 20)] + pts + [(pts[-1][0], hz + 20)])
     cv.drawPath(mpath, paint(P['kibo']))
