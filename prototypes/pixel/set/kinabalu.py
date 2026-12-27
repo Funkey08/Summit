@@ -609,23 +609,44 @@ class Scene:
             tree(land, sx, int(NEAR[sx]) + 2, sh_, 'broadleaf', P.ramp('near'), P.ramp('trunk'), r)
         # c5: a ragged garden border along the lawn's crest (hibiscus/croton shrubs) hides the stems, so the
         # ferns, bananas and shrubs rise from one planted mass instead of standing as sticks on bare grass
+        # c6 (handoff-4 open fault 'hedge-like'): separate dome-shaped shrubs of varied width and height,
+        # overlapping in places, each lit on its upper left with a short shadow only under its middle (no
+        # continuous dark base row), lawn between groups
         nr = P.ramp('near')
         hn = vnoise(331)
+        rb = rng(334)
+        feet = (92, 120, 128, 238, 254)
+        cl = []
         for x0b, x1b in ((48, 136), (142, 212), (230, 262)):
-            for x in range(x0b, x1b):
-                env = min(1.0, (x - x0b) / 6, (x1b - 1 - x) / 6)
-                gap = vnoise(333)(x * 0.11)                                     # c5: clumps with lawn gaps
-                if min(abs(x - p) for p in (92, 120, 128, 238, 254)) < 6:
-                    gap = 1.0                                                   # (never a gap at a plant's foot)
-                env *= float(np.clip((gap - 0.3) / 0.12, 0, 1))
-                hh = int(round((2 + hn(x * 0.35) * 4) * env))
+            x = x0b + rb.random() * 3
+            while x < x1b - 3:
+                w = 3 + rb.random() * 4.5                                       # half-width
+                hgt = 2.5 + rb.random() * 4.0
+                near_foot = min(abs(x - p) for p in feet) < 7
+                if near_foot or rb.random() < 0.72:
+                    cl.append((x, w, hgt + (1.5 if near_foot else 0)))
+                x += w * (1.1 + rb.random() * 0.9) + (0 if near_foot else rb.random() * 5)
+        cl.sort(key=lambda q: q[2])                                             # low shrubs first
+        for cx_, w, hgt in cl:
+            for x in range(int(cx_ - w), int(cx_ + w) + 1):
+                u = (x + 0.5 - cx_) / w
+                if abs(u) > 1:
+                    continue
+                hh = int(round(hgt * math.cos(u * math.pi / 2) ** 0.8 + (hn(x * 0.9 + cx_) - 0.5) * 1.2))
                 if hh <= 0:
                     continue
-                yb = int(NEAR[x]) + 3
+                yb = int(NEAR[min(W - 1, max(0, x))]) + 3
                 for k in range(hh + 1):
                     y = yb - k
-                    put(land, x, y, nr[0] if k >= hh - 1 and hn(x * 0.9 + 7) > 0.35 else
-                        (nr[1] if k > 1 else nr[2]))
+                    if k == 0:
+                        c_ = nr[2] if abs(u) < 0.6 else nr[1]
+                    elif k >= hh - 1 and u < 0.35:
+                        c_ = nr[0]
+                    elif u > 0.45 and k < hh - 1:
+                        c_ = nr[2]
+                    else:
+                        c_ = nr[1]
+                    put(land, x, y, c_)
         # mown lawn: two broad, soft patches of longer grass one value darker (2-D, no stripes)
         lw = P.ramp('lawn')
         lawn_m = (YY >= NEAR[XX] + 6) & (land == lw[0])
