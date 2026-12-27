@@ -644,7 +644,7 @@ def belt_masses(P):
         n = vnoise(int(rn.random() * 1000))
         # pm9 (lead-review-pm8: flat slabs with level bases): the underside hangs in lobes of varied width
         # (a scalloped, lumpy base), each mass at its own height
-        lp = 7 + rn.random() * 9
+        lp = 14 + rn.random() * 10   # pm10: wider, shallower lobes (V notches read as teeth)
         ph = rn.random() * lp
         m['y'] += int(rn.integers(-3, 4)) if hasattr(rn, 'integers') else int(rn.random() * 7) - 3
         for x in range(w):
@@ -663,7 +663,7 @@ def belt_masses(P):
             # lift the base toward both ends (a rounded foot, never a ruled one) plus a few notches
             lift = int(round((1 - math.sin(math.pi * u)) ** 1.6 * min(5, h * 0.35) + (n(x * 0.3) > 0.78) * 1
                              + n(x * 0.08 + 3) * min(4.0, h * 0.35)          # a slow wander: no ruled foot
-                             + (1 - abs(math.sin(math.pi * (x + ph) / lp))) ** 1.5 * min(4.0, h * 0.3)
+                             + ((1 + math.cos(2 * math.pi * (x + ph) / lp)) / 2) ** 2 * min(2.5, h * 0.2)
                              * (0.5 + n(x * 0.05 + 17))))                    # pm9: scalloped lobes
             nb = bot - lift
             s[nb + 1:bot + 1, x] = -1
