@@ -681,6 +681,15 @@ extension BuildContext {
                     guard let pick = mapping.pick(table, &r), let a = assets[pick.name] else { continue }
                     let hh = h * (count > 1 ? (c == 0 ? 1 : 0.55 + 0.35 * r.next()) : 1) * (0.94 + 0.12 * r.next())
                     let pm = hh / max(0.1, a.heightM)
+                    if item["stand"]?.string == "front" {
+                        // stands IN FRONT of the crest, on the nearest ground at the frame's bottom: its base runs
+                        // below the frame (never floating), it is not clipped, and it overlaps the crest's edge
+                        let fs = item["sink"]?.number ?? (0.12 * hh)
+                        place(pick.name, x: x, y: max(yb, H) + fs, perMetre: pm, stage: .fore, tint: pick.tint,
+                              rotation: item["rotation"]?.number ?? (r.next() - 0.5) * 3 + (item["lean"]?.number ?? 0) * -s,
+                              support: .ground(si), r: &r)
+                        continue
+                    }
                     let sink = item["sink"]?.number ?? (3 + 0.03 * hh)
                     let seated = item["seat"]?.bool ?? !pick.name.hasPrefix("tree/")
                     var gy = Geo.yAt(line, x)

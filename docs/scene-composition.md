@@ -277,6 +277,13 @@ flat-based thing (anything but a tree) also sinks to the crest's lowest point un
 its width, at most a fifth of its height, so no corner hangs over air. `"seat": false` on an item
 turns this off. Rocks of a `rocks` element 40+ units tall on a bank and a cairn's base stone are
 seated in their ground the same way (small stones keep their whole outline).
+Layering: `"stand": "front"` on an item stands it IN FRONT of the crest instead, on the nearest
+ground just below the frame: its base runs below the frame's bottom (`sink`, default 0.12 x its
+height), it is not clipped, and it overlaps the crest's edge. Use it for one or two things per scene
+(a big rock, a plant clump) so the foreground mixes things in front of the near hill with things
+seated on or behind it; it is nearer than the crest, so draw it a little larger than the crest's
+own things of the same kind, and put it where the crest is low (toward its inner end) so it reads
+against the hill's edge rather than covering it.
 ```json
 { "type": "foreground", "side": "left", "rise": 100, "reach": 0.38, "ink": "ground2",
   "items": [{ "asset": "tree/snow-gum", "h": 230, "x": 50 }, { "asset": "rock/granite-pile-a", "h": 60, "x": 190 },
