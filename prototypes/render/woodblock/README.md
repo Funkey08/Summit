@@ -41,7 +41,13 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   with couloir tongues and uneven rock buttresses, Riffelhorn crag, cotton grass; noon, night, alpenglow dawn.
 - `kilimanjaro.py` — Kibo from Moshi: diagonal southern icefields, continuous cloud belt, farm belt with
   homesteads, dry field with tufts, laterite road, umbrella thorns, banana plants; noon, night, dawn.
-- `everest.py` — Everest from Kala Patthar after Yoshida's Himalaya series (started): dark summit pyramid and
-  plume, Nuptse and West Shoulder with ragged shaded aretes, sea of cloud, cairn and prayer flags; noon,
-  night, sunset wallpaper.
-- `sheet.py` — review contact sheet (`python sheet.py fuji matterhorn kilimanjaro everest`).
+- `everest.py` — Everest from Kala Patthar after Yoshida's Himalaya series: dark summit pyramid and
+  plume, Nuptse and West Shoulder with ragged shaded aretes, snow spurs rising out of a three-tier sea of
+  cloud with a shaded valley gap, cairn and prayer flags; noon, night (moon on the lit side), sunset wallpaper.
+- `ama_dablam.py` — Ama Dablam from Tengboche: snow tooth with the hanging glacier (Dablam), granite
+  facets on the stepped left arm, near spur of tawny grass and juniper (lowered by a fifth so the peak
+  leads), the meadow with a chorten, prayer flags and a stone lodge; noon, night with lit windows and
+  butter lamps, dusk alpenglow wallpaper.
+- Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
+  (about 1.0-1.2 px at app size), as in Yoshida's prints.
+- `sheet.py` — review contact sheet (`python sheet.py fuji matterhorn kilimanjaro everest ama-dablam`).
