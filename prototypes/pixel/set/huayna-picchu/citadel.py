@@ -232,7 +232,7 @@ def near_left(fg, P, lg, n2):
                 if u * u + v * v <= edge or (v > 0 and abs(u) < 0.95 * edge):
                     q = n2(x // 2 / 2.5 + cx, y / 2.5)
                     s = u * 0.7 + v * 0.8
-                    c = fo[0] if s < -0.55 and q > 0.3 else fo[1] if s < 0.0 else fo[2] if s < 0.6 or q > 0.7 else fo[3]
+                    c = fo[0] if s < -0.3 and q > 0.25 else fo[1] if s < 0.2 else fo[2] if s < 0.6 or q > 0.7 else fo[3]
                     fg[y, x] = c
     # bromeliads: spiky rosettes on the lip, a red flower spike in one
     for (bx, by, red) in ((28, 186, True), (62, 192, False), (92, 191, True)):
