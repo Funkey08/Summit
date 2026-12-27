@@ -434,6 +434,7 @@ def banana(img, P, cx, base, h):
     fe, tr = P.ramp('fern'), P.ramp('trunk')
     for y in range(base - h + 2, base + 1):
         put(img, cx, y, fe[2])
+        put(img, cx + 1, y, fe[2])                      # c5: 2-px pseudostem, never a 1-px stick
     top = base - h + 2
     for dx, dy in ((-1, -1), (-2, -1), (-3, 0), (-4, 1), (1, -1), (2, -1), (3, 0), (4, 1), (0, -2), (-1, -3),
                    (1, -3), (-2, 0), (2, 0)):
@@ -493,7 +494,13 @@ class Scene:
         for x0b, x1b in ((48, 136), (142, 212), (230, 262)):
             for x in range(x0b, x1b):
                 env = min(1.0, (x - x0b) / 6, (x1b - 1 - x) / 6)
+                gap = vnoise(333)(x * 0.11)                                     # c5: clumps with lawn gaps
+                if min(abs(x - p) for p in (92, 120, 128, 238, 254)) < 6:
+                    gap = 1.0                                                   # (never a gap at a plant's foot)
+                env *= float(np.clip((gap - 0.3) / 0.12, 0, 1))
                 hh = int(round((2 + hn(x * 0.35) * 4) * env))
+                if hh <= 0:
+                    continue
                 yb = int(NEAR[x]) + 3
                 for k in range(hh + 1):
                     y = yb - k
