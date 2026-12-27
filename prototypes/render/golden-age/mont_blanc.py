@@ -19,11 +19,36 @@ from poster import (Svg, load_peak, path, smooth_path, stars, render_all, dp, mi
 LW = 912.0  # Lac Blanc's near shore (ref-2: the milky turquoise lake fills the foot)
 
 PEAK = load_peak("mont-blanc")
-RAW2 = PEAK["layers"][2]["ridge"]
+RAW2 = list(PEAK["layers"][2]["ridge"])
 RAW3 = PEAK["layers"][3]["ridge"]
 FOOT = 640.0
 SI = min(range(401), key=lambda i: RAW2[i])
 SX = SI * 4.0
+
+# eve c3 (lead: no single summit, a white slab running off the right edge): right of the summit the skyline is
+# hand-traced in app px from ref-1 -- the summit dome rounds off, the Bosses ridge steps down to the Dôme du Goûter's
+# broad shoulder, then the Aiguille du Goûter's rock falls away to the right (the snow ends before the edge).
+_PROF = [(708, 152), (728, 154), (750, 160), (772, 170), (790, 182), (800, 186), (812, 188), (830, 198), (852, 212),
+         (872, 220), (896, 222), (920, 224), (944, 232), (968, 246), (990, 262), (1006, 268), (1018, 272), (1036, 292),
+         (1060, 318), (1100, 354), (1150, 396), (1200, 432), (1260, 466), (1320, 500)]
+
+
+def _prof_raw(x):
+    xa_ = x * 1.016
+    for (xa, ya), (xb, yb) in zip(_PROF, _PROF[1:]):
+        if xa <= xa_ <= xb:
+            t = (xa_ - xa) / (xb - xa)
+            t = 0.5 - 0.5 * math.cos(math.pi * t)
+            yapp = ya + (yb - ya) * t
+            yd = 800 + (yapp / 0.8 - 800) / 1.27
+            return FOOT - (FOOT + 60 - yd) / 1.12
+    return None
+
+
+for _i in range(SI + 1, 401):
+    _v = _prof_raw(_i * 4.0)
+    if _v is not None:
+        RAW2[_i] = max(_v, RAW2[SI] + 0.5)
 
 
 def my(y):
@@ -82,7 +107,7 @@ def build(mode, W, H):
     # shade facets on the rock: from each local peak a fall line down-right (light from the left)
     for i in range(2, len(pts) - 2):
         x, y = pts[i]
-        if y < pts[i - 1][1] and y < pts[i + 1][1] and x < 640:
+        if y < pts[i - 1][1] and y < pts[i + 1][1] and (x < 640 or x > 1110):
             j = i
             while j < len(pts) - 1 and pts[j + 1][1] > pts[j][1]:
                 j += 1
@@ -116,17 +141,20 @@ def build(mode, W, H):
     def depth(x):
         dome = 250 * math.exp(-((x - (SX + 80)) / 300.0) ** 2) + 90 * math.exp(-((x - 1180) / 170.0) ** 2)
         d = 1 + (dome + 24) / (1 + math.exp(-(x - 560) / 22.0))  # the needles (x < 560) stay bare granite
+        d = (1 + (d - 1)) / (1 + math.exp((x - 1075) / 16.0))  # eve c3: the Goûter rock right of x ~1100 stays bare
         return d
     sn = random.Random(4)
-    snow_top = [(x, top(x) - 1) for x in range(-10, 1611, 8)]
+    # eve c3: the mantle stops at x 1146 (the Goûter rock beyond stays bare; a sliver rim showed to the edge)
+    snow_top = [(x, top(x) - 1) for x in range(-10, 1147, 8)]
     edge = []
-    x = 1610.0
+    x = 1146.0
     while x > -10:
         d = depth(x)
         w = sn.uniform(30, 90)
         # blunt tongues: a short drop, a flat foot, a short rise (never pointed)
-        edge += [(x, top(x) + d), (x - w * 0.25, top(x - w * 0.25) + d + sn.uniform(8, 26)),
-                 (x - w * 0.7, top(x - w * 0.7) + d + sn.uniform(6, 24)), (x - w, top(x - w) + d)]
+        bare = 1 / (1 + math.exp((x - 1075) / 16.0))  # eve c3: tongues shrink with the mantle on the Goûter rock
+        edge += [(x, top(x) + d), (x - w * 0.25, top(x - w * 0.25) + d + sn.uniform(8, 26) * bare),
+                 (x - w * 0.7, top(x - w * 0.7) + d + sn.uniform(6, 24) * bare), (x - w, top(x - w) + d)]
         x -= w + sn.uniform(20, 70)
     snow_poly = snow_top + edge
     s.p(path(snow_poly), c["snow"])
@@ -141,7 +169,8 @@ def build(mode, W, H):
         lo_r = max(yy for xx, yy in pts if x < xx <= x + 90)
         if y < pts[i - 1][1] and y < pts[i + 1][1] and x >= 560 and min(lo_l, lo_r) - y >= 14:
             j = i
-            while j < len(pts) - 1 and pts[j + 1][1] > pts[j][1] - 3 and pts[j + 1][0] - x < 300:
+            # eve c3: faces from the summit end at the Bosses (the Dôme du Goûter and the Bossons head stay lit)
+            while j < len(pts) - 1 and pts[j + 1][1] > pts[j][1] - 3 and pts[j + 1][0] - x < (190 if x > 640 else 300):
                 j += 1
             seg = pts[i:j + 1]
             s.p(path(seg + [(pts[j][0] + 0.25 * (760 - pts[j][1]), 760), (x + 0.12 * (760 - y) + 10, 760)]), c["snow_sh"])
