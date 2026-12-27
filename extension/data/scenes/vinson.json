@@ -632,8 +632,8 @@
      "x": 380
     },
     {
-     "asset": "rock/lava-a",
-     "h": 62,
+     "asset": "rock/lava-b",
+     "h": 58,
      "x": 250,
      "stand": "front",
      "rotation": 2

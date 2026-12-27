@@ -603,17 +603,9 @@
           "spread": 50
         },
         {
-          "asset": "rock/boulder-c",
-          "h": 84,
-          "x": 300,
-          "stand": "front"
-        },
-        {
-          "species": "moor",
-          "h": 64,
-          "x": 440,
-          "n": 2,
-          "spread": 36,
+          "asset": "rock/boulder-b",
+          "h": 50,
+          "x": 340,
           "stand": "front"
         }
       ]
