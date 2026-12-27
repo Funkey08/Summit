@@ -508,7 +508,7 @@ def belt_masses(P):
     the darkest tone in a broken band at the foot, so every mass sits in the air with its own shadow."""
     masses = cloud_masses(P, 419, 4, 290, 110, gaps=[(116, 152), (230, 250)], size=(12, 40),
                           height=(7, 12), step=(0.5, 0.35), front=[(44, 26, 9), (180, 34, 11), (262, 20, 8)],
-                          jitter=12, scraps=[(126, 120, 14, 5), (252, 116, 12, 4)])
+                          jitter=12, scraps=[])   # c6: no loose scraps (read as stray popcorn over the forest)
     rp = P.ramp('cloud')
     rn = rng(420)
     for m in masses:
@@ -523,7 +523,8 @@ def belt_masses(P):
             u = (x + 0.5) / w
             top, bot = ys[0], ys[-1]
             # lift the base toward both ends (a rounded foot, never a ruled one) plus a few notches
-            lift = int(round((1 - math.sin(math.pi * u)) ** 1.6 * min(5, h * 0.35) + (n(x * 0.3) > 0.78) * 1))
+            lift = int(round((1 - math.sin(math.pi * u)) ** 1.6 * min(5, h * 0.35) + (n(x * 0.3) > 0.78) * 1
+                             + n(x * 0.08 + 3) * min(3.0, h * 0.25)))          # a slow wander: no ruled foot
             nb = bot - lift
             s[nb + 1:bot + 1, x] = -1
             if nb <= top:
