@@ -110,7 +110,7 @@ def scene(pr, tod, d):
             pr.poly("B", sp_, 0.55)
         pr.poly("K", [(cx_ - ww * 0.1, base_y - hh), (cx_ + ww * 0.3, base_y - hh * 0.8), (cx_ + ww, base_y), (cx_, base_y)], 0.28 if not night else 0.35)
     # the Lewis/Darwin ice: small paper patches tucked under the towers
-    for (u, v, w, h) in []:
+    for (u, v, w, h) in [(-4, 14, 40, 12), (-70, 22, 34, 10), (60, 20, 30, 9)]:
         x0, y0 = sx + u, sy + v
         if y0 < rid(x0) + 6:
             y0 = rid(x0) + 6
