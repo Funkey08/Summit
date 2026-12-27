@@ -99,6 +99,26 @@ class Scene:
         for i in range(M.peak_layer + 1, len(M.ridges)):
             paint_band(P, self.land, np.maximum(M.ridges[i], 0), bottom, 'hill' if i == len(M.ridges) - 1 else 'forest',
                        seed=70 + i)
+        # c9: the bajada (notes): the sagebrush fan rising gently to the wall's foot in soft 2-D patches of
+        # tan and sage (no stacked rows), then the darker, rougher ridges of the Alabama Hills in front of it
+        from pixlib import vnoise2 as _vn2
+        fa, fb = _vn2(141), _vn2(143)
+        hl, sg, bk = P.ramp('hill'), P.ramp('forest'), P.ramp('bank')
+        ftop = np.maximum(M.ridges[-1], 0).astype(int)
+        for x in range(W):
+            for y in range(ftop[x] + 2, bottom):
+                d = (y - ftop[x]) / max(1.0, float(bottom - ftop[x]))
+                v = fa((x + y * 0.6) / 13.0, y / 4.0) * 0.55 + d * 0.7
+                c = hl[0] if v < 0.42 else hl[1] if v < 0.62 else hl[2] if v < 0.8 else hl[3]
+                if fb(x / 9.0, y / 3.0) > 0.72:
+                    c = sg[1] if v < 0.6 else sg[2]
+                self.land[y, x] = c
+        an = vnoise(151)
+        for x in range(W):
+            t = int(round(169 + (an(x / 9.0) - 0.5) * 14 + (an(x / 3.0 + 40) - 0.5) * 4))
+            for y in range(t, bottom):
+                dd = y - t
+                self.land[y, x] = bk[2] if dd < 2 and an(x / 2.0 + 90) > 0.45 else bk[3]
         # clouds at real altitude (TODO from photos); never in the title corner (x < 120, y < 70)
         r = rng(19)
         self.clouds = [dict(x=x, y=y, band=b, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h, b) in
