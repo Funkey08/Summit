@@ -62,6 +62,25 @@ def div_pts(raw, tol):
     return [(x, focal(x, y)) for x, y in _div_raw(raw, tol)]
 
 
+# c9 (auditor set12 + lead: 'a single central pyramid; the Lake Matheson view shows Tasman left and Aoraki right with
+# its long tilted summit ridge'): the Divide is hand-traced from ref-1/ref-2 (ref px -> frame) instead of the scaled
+# data ridge. Tasman a sharp pyramid at ~40% width; a col; Aoraki's long summit ridge rising gently to the right over
+# Low and Middle Peak to High Peak (~63% width, the highest point) and dropping steeply to the right; lower Divide
+# peaks (Lendenfeld, Dampier, La Perouse) stepping down on the wings.
+DIV = [(-10, 282), (100, 272), (200, 262), (300, 252), (380, 240), (430, 222), (462, 212), (500, 226), (540, 214),
+       (566, 196), (600, 168), (622, 152), (640, 138), (656, 150), (680, 170), (712, 194), (748, 210), (782, 216),
+       (812, 200), (846, 176), (876, 152), (900, 140), (928, 146), (958, 126), (982, 130), (1010, 112), (1034, 136),
+       (1060, 162), (1100, 196), (1140, 210), (1176, 202), (1206, 196), (1236, 214), (1280, 226), (1340, 232),
+       (1400, 248), (1480, 256), (1610, 266)]
+
+
+def div_y(x):
+    for (xa, ya), (xb, yb) in zip(DIV, DIV[1:]):
+        if xa <= x <= xb:
+            return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
+    return DIV[-1][1]
+
+
 PAL = {
     "noon": dict(
         sky=[(0, "#2a5ca8"), (0.6, "#6fa2d4"), (1, "#cfe0ea")],
@@ -97,14 +116,12 @@ def build(mode, W, H):
     lt = c["light"]
 
     # ---- the Main Divide (layer 2): blue-grey greywacke with a narrow snow band on the high peaks only
-    raw = PEAK["layers"][2]["ridge"]
-    pts = div_pts(raw, 1.6)
     base = 470
-    dd = path(pts + [(2000, base), (-600, base)])
+    dd = path(DIV + [(1610, base), (-10, base)])
     s.p(dd, c["rock"])
     dc = s.clip(dd)
     s.add(f'<g clip-path="url(#{dc})">')
-    facets(s, div_pts(raw, 12.0), base, c["rock2"], lt, lean=0.3)
+    facets(s, DIV, base, c["rock2"], lt, lean=0.3)
 
     def env(x):  # the snow fades out toward both frame ends (dark rock and bush there, notes fault 1)
         a = min(1.0, max(0.0, (x - 170) / 200))
@@ -114,38 +131,42 @@ def build(mode, W, H):
     top, bot = [], []
     x = -10.0
     while x <= 1612:
-        i = min(400, max(0, int(round((DX + (x - X0) / XS) / 4))))
-        crest = dym(raw[i])
-        depth = max(0.0, (318 - raw[i]) / 70.0) * 150 * (XS / 1.35) * env(x)
-        top.append((x, focal(x, crest) - 6))
-        bot.append((x, focal(x, crest + depth)))
+        crest = div_y(x)
+        depth = max(0.0, 272 - crest) * (0.6 + 0.16 * math.sin(x / 83.0) + 0.08 * math.sin(x / 31.0 + 1.3)) * env(x)
+        top.append((x, crest - 6))
+        bot.append((x, crest + depth))
         x += r2.uniform(30, 46)
     # ragged lower edge: couloir tongues (down) and rock ribs (up) of varied width, cosine-wide (>= 15 px)
     edge = []
     for k, (x, y) in enumerate(bot):
-        d = y - top[k][1] - 6
-        if d > 18 and r2.random() < 0.4:
-            w = r2.uniform(18, 26)
-            edge += [(x - w, y), (x - w * 0.2, y + d * r2.uniform(0.15, 0.35)), (x + w * 0.4, y + 2)]
-        elif d > 18 and r2.random() < 0.3:
-            w = r2.uniform(18, 24)
-            edge += [(x - w, y), (x, y - d * r2.uniform(0.2, 0.4)), (x + w, y)]
+        d = y - div_y(x)
+        u = r2.random()
+        if d > 24 and u < 0.3:  # blunt couloir tongue (angular trapezoid: pointed tongues read as icicles)
+            dd = d * r2.uniform(0.25, 0.45)  # kept within +-15 px of its sample so neighbours never cross (holes)
+            edge += [(x - 15, y), (x - 8, y + dd), (x + 6, y + dd * 0.85), (x + 13, y)]
+        elif d > 24 and u < 0.42:  # rock rib pushing up into the snow, flat-shouldered
+            dd = d * r2.uniform(0.15, 0.25)
+            edge += [(x - 15, y), (x - 6, y - dd), (x + 5, y - dd * 0.8), (x + 13, y)]
         else:
             edge.append((x, y))
+    # c9: the snow's top follows the traced crest vertex by vertex (sampling it cut the sharp summits and left
+    # dark rock tips showing above the snow)
+    top = [(x, y - 2) for x, y in DIV]
     snow = path(top + edge[::-1])
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
-    facets(s, div_pts(raw, 5.0), base, c["snow_shade"], lt, lean=0.3)
+    facets(s, DIV, base, c["snow_shade"], lt, lean=0.3)
     s.add("</g>")
     s.add("</g>")
 
     # ---- the bush-clad foothills: a big dark mass on the left falling into the V under the peaks, rising
     # again on the right (ref-1, ref-2)
     FL = 75  # c5: foothills lowered so the Divide's rock shows to its foot
-    fh = [(x_, y_ + FL) for x_, y_ in [(-10, 252), (90, 250), (200, 262), (320, 288), (440, 318), (560, 344), (680, 360),
-                                       (800, 366), (920, 358), (1040, 340), (1160, 318), (1280, 300), (1400, 290),
-                                       (1520, 280), (1610, 276)]]
+    # c9: the V of ref-1/ref-2: a big dark bush-clad foothill high on the left (nearly as high as the snow peaks),
+    # falling into the V under Tasman and Aoraki, rising again to the right, so the low Divide wings hide behind it
+    fh = [(-10, 176), (80, 170), (170, 186), (270, 222), (380, 272), (500, 326), (620, 366), (740, 382), (860, 384),
+          (980, 372), (1100, 348), (1220, 316), (1340, 284), (1460, 258), (1610, 240)]
     fd = smooth_path(fh, close=False) + f" L1610,{WATER + 2} L-10,{WATER + 2} Z"
     s.p(fd, c["hill"])
     fcl = s.clip(fd)
