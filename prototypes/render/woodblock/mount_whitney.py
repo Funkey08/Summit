@@ -461,7 +461,7 @@ def draw(v, mode):
     v.fill(v.mask([[(x - w / 2, y) for x, y, w in far_rd] + [(x + w / 2, y) for x, y, w in far_rd[::-1]]]) * mh,
            p["road"], alpha=0.8)
     for (cx, b, w, h, sd) in [(250, 668, 170, 70, 1), (470, 676, 120, 46, 2), (640, 672, 90, 34, 3),
-                              (900, 678, 140, 52, 4), (1270, 690, 330, 170, 5), (1450, 700, 220, 120, 6)]:
+                              (900, 678, 140, 52, 4), (1270, 690, 330, 170, 5), (1396, 700, 160, 100, 6)]:  # c16: last heap pulled inside the frame
         tor(v, cx, b, w, h, sd, p)
     # --- near ground: sand, Movie Road, sagebrush mounds -----------------------------------------------
     gr = np.random.default_rng(71)
