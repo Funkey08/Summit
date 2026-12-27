@@ -607,3 +607,8 @@ vocabulary does not cover yet. Use sparingly and check it.)
   each is painted over, and the trail at progress 0.05, 0.4, 0.95. `tools/overnight/measures.sh
   <worktree> <out.json>` builds it and writes the per-peak report (sizes after the small-things rule,
   floating feet, layering, trail breaks and jumps, asset reuse, detail per quarter) to compare branches.
+  Each trail point also says whether it lies inside a middle-ground house/tree/structure outline (placed
+  trees, houses, structures, city blocks, shrubs; town/wood art inked roof, wall or leaf) and whether the
+  line of sight and the ridges alone would show it; a hidden stretch that only such outlines explain counts
+  as `trail_hidden_by_art`, not as a trail break. Foreground items with `"stand": "front"` are sized as
+  their own group (nearer than the crest's items), read from the scene files.

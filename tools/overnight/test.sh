@@ -24,5 +24,12 @@ LOG="$SCRATCH/$NAME-test.log"
 (cd "$WT/Packages/SummitKit" && nice -n 5 swift test --scratch-path "$SCRATCH/$NAME" "$@" >"$LOG" 2>&1)
 status=$?
 grep -E "✘|Test run with|error:" "$LOG" | tail -15
+# the measures' own tests (Python, no build)
+if [ -f "$WT/tools/overnight/test_measures.py" ]; then
+    python3 "$WT/tools/overnight/test_measures.py" >>"$LOG" 2>&1
+    pystatus=$?
+    grep -E "^Ran [0-9]+ tests|^OK|^FAILED" "$LOG" | tail -2 | sed 's/^/test_measures.py: /'
+    [ $status -eq 0 ] && status=$pystatus
+fi
 echo "full log: $LOG"
 exit $status
