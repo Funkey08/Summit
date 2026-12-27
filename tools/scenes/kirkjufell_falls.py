@@ -26,17 +26,53 @@ def ridge_y(x):
     return round(r[i] + (r[min(i + 1, len(r) - 1)] - r[i]) * (j - i), 1)
 
 
+def near_y(x):
+    r = MOUNTAIN["layers"][-1]["ridge"]
+    j = x / 4.0
+    i = int(j)
+    return r[i] + (r[min(i + 1, len(r) - 1)] - r[i]) * (j - i)
+
+
+# the lowland's edge: the old line (661 west, falling to the bay east), lifted 2 units over the near layer
+# wherever that layer stands above it, so none of the layer shows
+_OLD = [[-20, 661], [300, 661], [700, 661.5], [940, 662], [1060, 676], [1200, 697], [1360, 706], [1620, 711]]
+
+
+def _old_y(x):
+    for (x0, y0), (x1, y1) in zip(_OLD, _OLD[1:]):
+        if x0 <= x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return _OLD[-1][1]
+
+
+LOWLAND = [[x, round(min(_old_y(x), near_y(min(max(x, 0), 1596)) - 2), 1)] for x in range(-20, 1621, 20)]
+
+
 # The steeple's east side. GLO-30 (30 m cells, plus the summit lift) smears the top into a broad cone; both
 # photographs from the falls (Jernberg, salomon10, mapped into the frame by their own summit and foot) put the
 # east side 40-60 units lower between x 830 and 1050, with the ledge at the top of the lower cliff band at about
 # (935, 446). The west side already matches them within about 10 units, so only x 772..1260 is redrawn.
-PROFILE = [[772, ridge_y(772)], [790, 291], [815, 316], [845, 360], [875, 401], [905, 430], [935, 444],
-           [975, 462], [1030, 497], [1100, 535], [1180, 568], [1260, ridge_y(1260)]]
+#
+# Cycle 2: the west side is redrawn too (x 120..760). Jernberg's photo (CC0) measured at its own scale (summit
+# (565, 42), foot line y 235, so 1 photo px = 1.99 units) gives a steep, nearly straight upper cone to a waist at
+# 45 % of the height, then a concave brim; the west side is the steeper, shorter one and the east side keeps its
+# ledge, so the hat leans. The DEM's west side was broader than the photo above the waist and longer at the foot.
+# The east side follows the photo's convex shoulder above the ledge (photo (320, 60) -> (869, 353), (330, 80) ->
+# (889, 392), (360, 105) -> (949, 442)), which also keeps the OSM trail on the rock (it reached x 891 at y 379
+# and x 922 at y 430, outside the cycle-1 outline).
+WEST = [[120, ridge_y(120)], [240, 652], [330, 636], [400, 614], [470, 588], [540, 556], [600, 520], [640, 490],
+        [664, 462], [682, 432], [698, 396], [714, 356], [731, 318], [746, 292], [757, 279]]
+PROFILE = WEST + [[763, 278], [772, 283], [790, 293], [812, 312], [850, 334], [872, 350], [890, 368], [902, 390],
+                  [916, 414], [936, 428], [958, 442], [985, 460], [1030, 494], [1100, 535], [1180, 568],
+                  [1260, ridge_y(1260)]]
 
 
 # hand-set steps in the foot of each stratum (rock breaks off in ledges, never a ruler line)
-CAP_STEPS = {640: 3, 680: 6, 700: 6, 740: -2, 800: 4, 820: 4, 860: -3, 900: 2}
-MID_STEPS = {600: -2, 660: 3, 700: 3, 760: -3, 840: 2, 880: 5, 920: 5}
+CAP_STEPS = {720: 3, 760: -2, 800: 4}
+S1_STEPS = {700: -2, 740: 3, 800: 3, 840: -2}
+S2_STEPS = {680: 2, 720: 4, 780: -3, 860: 3}
+S3_STEPS = {660: -2, 700: 3, 760: 3, 840: -3, 900: 2}
+WAIST_STEPS = {620: 2, 660: 4, 720: -3, 800: 3, 880: 5, 940: 4, 1000: -2}
 
 
 def band(y_top, y_bot, x0, x1, bow=8.0, step=20, steps=None):
@@ -67,6 +103,39 @@ def curtain(lip, foot, wl, wf):
     return pts_r + pts_l[::-1]
 
 
+def fall(lip, foot, wl, wf, shade=0.38):
+    """A curtain and its shaded side: the left strip (the light comes from the right in this view) in a
+    deeper water tone, as a second flat shape over the lit curtain."""
+    lit = curtain(lip, foot, wl, wf)
+    n = len(lit) // 2
+    right, left = lit[:n], lit[n:][::-1]
+    inner = [[round(l[0] + (r[0] - l[0]) * shade, 1), l[1]] for l, r in zip(left, right)]
+    # the water bulges over the lip: the top edge arches 3 units up in the middle
+    bulge = [round((right[0][0] + left[0][0]) / 2, 1), round(lip[1] - 3, 1)]
+    lit = right + left[::-1] + [bulge]
+    return [{"ink": "snow0", "mix": ["water", 0.18], "points": lit},
+            {"ink": "snow0", "mix": ["water", 0.5], "points": inner + left[::-1]}]
+
+
+# Kirkjufellsfoss (Jernberg, salomon10, ref-1..4): the broad fall drops over the lip, lands on a basalt step
+# and falls again, wider, into the pool; the narrow fall beside it does the same in two short drops.
+# A spray band hangs at the foot of both. Frame: lip 785, step 810..816, pool 856.
+FALLS = (fall((404, 785), (400, 810), 74, 96) + fall((566, 788), (566, 810), 18, 24)
+         + fall((402, 816), (400, 862), 94, 122)
+         + fall((566, 816), (570, 856), 24, 42))
+# where the upper tier lands on the step: white water across the ledge, wider than the curtain above it
+FOAM = "snow0"
+FALLS += [{"ink": FOAM, "mix": ["water", 0.12], "points": [[348, 819], [350, 811], [368, 808], [390, 810], [412, 807],
+                                                       [436, 809], [450, 811], [454, 819], [430, 817], [400, 818], [370, 817]]},
+          {"ink": FOAM, "mix": ["water", 0.12], "points": [[553, 818], [556, 810], [566, 808], [578, 810], [582, 818], [568, 821]]}]
+SPRAY = [[300, 868], [302, 856], [318, 851], [340, 848], [364, 845], [392, 849], [414, 851], [430, 848], [452, 845],
+         [474, 849], [494, 852], [526, 852], [550, 849], [570, 846], [592, 848], [608, 853], [612, 860], [580, 868],
+         [450, 872]]
+# the spray's crown rises over the curtains' feet; plans are clipped to their bank, so the part above the pool's
+# edge is drawn on the gorge (same ink: the two read as one band)
+FALLS += [{"ink": "snow0", "mix": ["water", 0.3], "points": SPRAY[:18] + [[612, 866], [300, 866]]}]
+
+
 scene = {
     "note": ("Kirkjufell from the knoll on the east bank just above Kirkjufellsfoss (the postcard view, looking "
              "north): the steeple of the mountain's narrow south end, green grass slopes with dark layered basalt "
@@ -85,11 +154,14 @@ scene = {
         "near": {"material": HERO, "rock": False},
         "shade": 0.35,
         "faces": [{"x": 760, "side": "auto", "strength": 0.35, "depth": 0.55}],
-        # the layered basalt: a rock cap with two thinner bands and green ledges between, and the low cliff
-        # band on the east shoulder (both photographs)
+        # the layered basalt across the upper half (Jernberg, salomon10): a dark top, three thinner strata with
+        # green ledges between, and the thick waist band where the steep cone meets the brim
         "bands": [
-            {"points": band(250, 318, 600, 920, steps=CAP_STEPS), "material": "ash", "haze": 0.0},
-            {"points": band(330, 349, 560, 960, steps=MID_STEPS), "material": "ash", "haze": 0.0},
+            {"points": band(250, 292, 680, 840, step=20, steps=CAP_STEPS), "material": "ash", "haze": 0.0},
+            {"points": band(314, 326, 660, 860, steps=S1_STEPS), "material": "ash", "haze": 0.0},
+            {"points": band(348, 366, 640, 900, steps=S2_STEPS), "material": "ash", "haze": 0.0},
+            {"points": band(392, 402, 620, 940, steps=S3_STEPS), "material": "ash", "haze": 0.0},
+            {"points": band(428, 456, 580, 1040, bow=10, steps=WAIST_STEPS), "material": "ash", "haze": 0.0},
         ],
     },
     "water": {"reflect": False, "wind": 4, "glitter": True},
@@ -104,9 +176,10 @@ scene = {
     ],
     "elements": [
         # the heath between the falls and the mountain's foot; it hides the sea except on the right, where the
-        # lowland falls to the estuary and Grundarfjordur bay opens behind it
-        {"type": "bank", "name": "lowland", "ink": GRASS, "mix": ["ground0", 0.12],
-         "points": [[-20, 661], [300, 661], [700, 661.5], [940, 662], [1060, 676], [1200, 697], [1360, 706], [1620, 711]]},
+        # lowland falls to the estuary and Grundarfjordur bay opens behind it. Cycle 2: its edge climbs over the
+        # DEM's near layer (x 320..1080, top 595 under the summit), which showed as a darker lens with a ruler-
+        # straight foot on the 661 line; the heath now rises to the mountain's foot in one tone.
+        {"type": "bank", "name": "lowland", "ink": GRASS, "mix": ["ground0", 0.12], "points": LOWLAND},
         # the terrace the river crosses before the falls
         {"type": "bank", "name": "terrace", "ink": GRASS, "mix": ["ground1", 0.25],
          "points": [[-20, 744], [200, 741], [420, 746], [640, 752], [860, 754], [1080, 749], [1320, 742], [1620, 736]]},
@@ -117,18 +190,13 @@ scene = {
         {"type": "bank", "name": "gorge", "ink": "rock2", "mix": ["leaf.moss.2", 0.3], "depth": -24,
          "points": [[-20, 792], [120, 790], [240, 786], [340, 783], [400, 787], [470, 784], [530, 787], [590, 790],
                     [615, 818], [640, 852], [680, 930], [1620, 950]]},
-        {"type": "plan", "on": "gorge", "shapes": [
-            {"ink": "snow0", "mix": ["water", 0.2], "points": curtain((370, 785), (366, 858), 50, 76)},
-            {"ink": "snow0", "mix": ["water", 0.2], "points": curtain((437, 786), (444, 856), 44, 70)},
-            {"ink": "snow0", "mix": ["water", 0.2], "points": curtain((560, 790), (566, 850), 24, 40)},
-        ]},
+        {"type": "plan", "on": "gorge", "shapes": FALLS},
         # the pool under the falls and the stream draining right, away toward the estuary
         {"type": "bank", "name": "pool", "ink": "water", "mix": ["glitter", 0.1],
          "points": [[-20, 960], [240, 950], [300, 858], [420, 853], [560, 847], [740, 846], [940, 838],
                     [1140, 822], [1320, 800], [1480, 782], [1620, 774]]},
         {"type": "plan", "on": "pool", "shapes": [
-            {"ink": "snow0", "mix": ["water", 0.35], "points": [[318, 859], [370, 854], [460, 853], [500, 858], [460, 866], [350, 867]]},
-            {"ink": "snow0", "mix": ["water", 0.35], "points": [[538, 850], [566, 848], [598, 851], [580, 857], [548, 857]]},
+            {"ink": "snow0", "mix": ["water", 0.3], "points": SPRAY},
         ]},
         # the near grass bank the photographers stand on
         {"type": "bank", "name": "near", "ink": GRASS, "mix": ["ground2", 0.3],
