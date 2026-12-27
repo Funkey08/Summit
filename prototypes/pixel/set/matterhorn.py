@@ -643,16 +643,17 @@ def banner(c, f):
     for i in range(n):
         p = (f * L // NF + i * L // n) % L               # 0..L-1 along the plume
         x = 201 + p
-        y = 43 + p // 7
-        rad = 4 - p // 10
+        y = 43 + p // 6
+        rad = 4 - p // 8
         if rad < 1:
             continue
-        for dy in range(-rad + 1, 1):
+        for dy in range(-rad, 1):
             for dx in range(-rad - 1, rad + 2):
-                if dx * dx / ((rad + 1) ** 2) + dy * dy / (rad ** 2) <= 1.0:
+                if dx * dx / ((rad + 1.2) ** 2) + dy * dy / (rad ** 2) <= 1.0:
                     xx, yy = x + dx, y + dy
                     if 0 <= xx < W:
-                        c[yy, xx] = I['cl0'] if dy < 0 or rad == 1 else I['cl2']
+                        nm = 'cl2' if dy == 0 and rad > 1 else ('cl1' if dx > rad // 2 and dy > -rad // 2 else 'cl0')
+                        c[yy, xx] = I[nm]
 
 
 # ------------------------------------------------------------------ output + checks
