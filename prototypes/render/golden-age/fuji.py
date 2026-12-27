@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, blob, mirror, stars, render_all, cumulus, moon_path)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, blob, mirror, stars, render_all, cumulus, moon_path, cloud_mass)
 
 PEAK = load_peak("fuji")
 HZ = PEAK["projection"]["horizonY"]
@@ -23,7 +23,7 @@ PAL = {
         sky=[(0, "#2c5fa8"), (0.45, "#6fa3d3"), (0.8, "#cfe0e6"), (1, "#f4e8cc")],
         lit="#8a90c8", mid="#6a6fb0", shade="#4c5092", forest="#2e4466", forest2="#253a58",
         snow_lit="#fdfaf1", snow_mid="#e2e8f4", snow_shade="#b9c5e2", gully="#aebbdc",
-        cloud="#fffbf2", cloud_under="#cdd2ea", shore="#2a4648", shore2="#3a5a52", wall="#ddd0b2", roof="#8a3e30",
+        cloud="#fffbf2", cloud_under="#cdd2ea", shore="#2a4648", shore2="#3a5a52", wall="#cec2a4", roof="#8a3e30",
         win=None, lake=[(0, "#3c78b8"), (1, "#1e4f8c")], lake_tint="#1f4f8a", lake_a=0.48, streak="#9cc3e6",
         bank="#c9a35c", bank2="#a27c3e", bank3="#7f5a2a", grass="#dcc79a", plume="#f2ead6",
         leaf=["#c66a40", "#a84e32", "#d6904e", "#7a3826"], trunk="#3c2a22", light="left"),
@@ -206,9 +206,27 @@ def build(mode, W, H):
         s.p(smooth_path(top + bot), c["cloud_under"])
         mid = [(x0 + (x1 - x0) * i / (2 * n), y - h * 0.3 + h * 0.08 * math.sin(i * 1.3 + seed)) for i in range(2 * n, -1, -1)]
         s.p(smooth_path(top + mid), c["cloud"])
-    for (x0, x1, y, h, sd) in [(250, 610, 606, 24, 3), (640, 800, 592, 14, 5), (930, 1210, 600, 21, 8),
-                               (1250, 1360, 588, 11, 12)]:
-        strip(x0, x1, y, h, sd)
+    # c14: the strips read as thin flat lines floating over the slope (and their mirrors in the lake): now low
+    # banks of lobed cloud whose bases sit behind the forest skirt (redrawn over them), so each is grounded
+    for (cx, w, h, sd) in [(440, 400, 60, 3), (735, 200, 40, 5), (1075, 330, 54, 8), (1320, 170, 38, 12)]:
+        d_ = cloud_mass(s, cx, 646, w, h, sd, c["cloud"], c["cloud"], light=lt, aspect=1.15,
+                        lobes_n=max(4, int(w / 30)))
+        # the shaded lower body of the bank, above the trees: a billowed line (lit swells over shade)
+        cc_ = s.clip(d_)
+        g_ = random.Random(sd + 100)
+        ph_ = g_.uniform(0, 6.28)
+        wv = []
+        for k in range(25):
+            t = k / 24
+            x = cx - w / 2 - 20 + (w + 40) * t
+            wv.append((x, 646 - h * 0.8 + h * 0.14 * abs(math.sin(t * math.pi * (w / 70.0) + ph_)) + t * lt * -h * 0.1))
+        s.add(f'<g clip-path="url(#{cc_})">')
+        s.p(smooth_path(wv + [(cx + w / 2 + 30, 700), (cx - w / 2 - 30, 700)]), c["cloud_under"])
+        s.add("</g>")
+    s.add(f'<g transform="translate(0,{WATER}) scale(1,1.13) translate(0,{-WATER})">')
+    s.p(path(fl + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest"])
+    s.p(path(fl2 + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest2"])
+    s.add("</g>")
 
     # ---- far shore of Kodachi / Funatsu: dark wooded strip, small houses, hotels to the east (left)
     shore = ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=2.0)
@@ -236,6 +254,10 @@ def build(mode, W, H):
             h = hr.uniform(18, 26) if hotel else hr.uniform(7, 10)
             y0 = WATER - 5 - h - tier * 7 - hr.uniform(0, 2)
             s.rect(x, y0, w, WATER - y0, wall, 'fill-opacity="0.9"')
+            # c14: a shaded side wall and an eave shadow, so each house is a small lit/shade block, not a cut-out
+            sw_ = w * hr.uniform(0.3, 0.42)
+            s.rect(x + w - sw_ if c["light"] == "left" else x, y0, sw_, WATER - y0, c["shore"], 'fill-opacity="0.45"')
+            s.rect(x, y0, w, 1.6, c["shore"], 'fill-opacity="0.4"')
             if hotel:
                 s.rect(x - 1, y0 - 3, w + 2, 3, c["roof"])
             else:
