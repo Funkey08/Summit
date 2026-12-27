@@ -13,6 +13,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (shared set library)
+from pixlib.water import waterline
 from pixlib.life import draw_birds, headlamp                            # noqa: E402
 
 W, H, SCALE = 320, 205, 4
@@ -29,7 +30,7 @@ I = {n: i for i, n in enumerate(NAMES)}
 
 class _PA:
     """Adapter so pixlib functions can draw into this scene's named-index palette."""
-    RAMPS = {'sky': ['sky0', 'sky1', 'sky2', 'sky3', 'sky4'], 'cloud': ['cl0', 'cl1', 'cl2', 'cl3']}
+    RAMPS = {'sky': ['sky0', 'sky1', 'sky2', 'sky3', 'sky4'], 'cloud': ['cl0', 'cl1', 'cl2', 'cl3'], 'water': ['wa0', 'wa1', 'wa2', 'wa3']}
 
     def __call__(self, name, k=0):
         return I[self.RAMPS[name][k]] if name in self.RAMPS else I[name]
@@ -456,25 +457,26 @@ def riffelhorn(c, night):
             for dx, dy in ((0, 0), (1, 0), (2, 0)):
                 if mask[y + dy, x + dx]:
                     c[y + dy, x + dx] = I['rh0']
-    # scree and turf at its foot (ref-4, ref-5)
-    sk = 121 + vnoise(W, 5, 53, 2)
-    sn = vnoise2(W, H, 6, 2, 55)
+    # scree fans and turf at its foot (ref-4, ref-5): grey scree cones below the gullies, turf between
+    sk = 118 + vnoise(W, 9, 53, 3) + vnoise(W, 3, 58, 1)
+    sn = vnoise2(W, H, 10, 3, 55)
     for x in range(0, 200):
         for y in range(max(t[x], sk[x] + (x - 100) // 12 if x > 100 else sk[x]), LIP + 3):
             if mask[y, x]:
                 v = sn[y, x]
-                c[y, x] = I['sc0'] if v > 0.7 else (I['sc1'] if v > 0.5 else I['tf1'])
+                c[y, x] = I['sc0'] if v > 0.66 else (I['sc1'] if v > 0.38 else I['tf2'])
     return mask
 
 
 def right_slope(c):
+    TURF = vnoise2(W, H, 12, 4, 62)          # darker turf hollows (was a diagonal stripe repeat)
     t = top_of(RS_PTS, 61, 1.0, 3)
     for x in range(W):
         for y in range(max(0, t[x]), LIP + 3):
             if y - t[x] == 0:
                 c[y, x] = I['tf0']
             else:
-                c[y, x] = I['tf1'] if (x // 5 + y // 2) % 6 else I['tf2']
+                c[y, x] = I['tf1'] if TURF[y, x] > 0.3 else I['tf2']
     # a few grey boulders on the slope
     for (x, y) in ((276, 123), (296, 118), (308, 116)):
         for dx in range(3):
@@ -563,6 +565,11 @@ def lake(c, lt, night, f):
             ph = math.sin(2 * math.pi * (y / 7.0 + f / NF * 2))
             sx = min(W - 1, max(0, x + (int(round(ph)) if amp else 0)))
             c[y, x] = rmap[src[sy, sx]]
+    # pixlib waterline: short sky-lit calm runs at the shore edge, the shore's own reflection elsewhere
+    wl = waterline(PA, night=night)
+    for x in range(W):
+        if wl[x] >= 0 and lt[x] + 1 < H:
+            c[lt[x] + 1, x] = wl[x]
     # sparse ripple dashes (light on dark, dark on light), drifting and cycling with the loop
     r = np.random.default_rng(83)
     dashes = [(int(r.integers(0, W)), int(r.integers(LIP + 6, NEAR + 2)), int(r.integers(3, 9)))
