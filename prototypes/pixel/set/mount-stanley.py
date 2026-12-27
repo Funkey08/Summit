@@ -87,6 +87,31 @@ def put(img, x, y, c):
         img[int(y), int(x)] = c
 
 
+def paint_overcast(P, img, bottom=120, night=False):
+    """cycle 9 (lead pm8: 'sky in flat grey bands'): a Rwenzori overcast (ref-1/ref-3): long soft cloud
+    decks of different length and thickness, darker heavy masses aloft, paler toward the valley head; the
+    title quarter (rows 0-70, left 120 columns) stays one calm tone. Flat tones, hard edges, no dither."""
+    sk = P.ramp('sky')
+    n = len(sk) - 1
+    a = vnoise2(311)
+    b = vnoise2(312)
+    for y in range(H):
+        for x in range(W):
+            yb = y + 0.5 + 2.2 * math.sin(x * 0.031 + 1.3) + 0.9 * math.sin(x * 0.087 + 0.4)   # gentle undulation
+            base = min(1.0, max(0.0, yb / bottom)) ** 0.9
+            # calm title quarter: no deck variation there, ramping in over ~40 columns / 30 rows
+            amp = min(1.0, max(0.0, (x - 110) / 50.0) + max(0.0, (y - 66) / 30.0))
+            if night:
+                amp *= min(1.0, math.hypot(x - 268, (y - 22) * 1.8) / 70.0)   # the cloud break round the moon
+            # decks: long, low, sheared slightly (the wind), two octaves so lengths vary
+            v = (a((x + y * 1.6) / 46.0, y / 8.0) - 0.5) * 0.55 + (b((x - y * 0.8) / 17.0, y / 4.5) - 0.5) * 0.22
+            f = base + amp * v
+            k = int(min(n, max(0, math.floor(f * n + 0.5))))
+            img[y, x] = sk[k]
+    pixlib.despeckle(img, mask=np.ones_like(img, dtype=bool))
+    pixlib.despeckle(img, mask=np.ones_like(img, dtype=bool))
+
+
 def profile(pts, seed=0, rough=0.0):
     xs = np.arange(W) + 0.5
     px, py = zip(*pts)
@@ -100,8 +125,12 @@ def profile(pts, seed=0, rough=0.0):
 FLOOR_Y = 134
 # the massif (ref-1): Alexandra/Margherita block left, the higher dark summit group right, ridges falling away
 MASSIF = profile([(40, 104), (70, 90), (96, 74), (118, 62), (130, 55), (136, 50), (142, 53), (150, 51),
-                  (158, 58), (166, 62), (174, 52), (182, 44), (189, 40), (196, 43), (204, 50), (212, 49),
-                  (220, 57), (236, 66), (250, 64), (262, 72), (290, 86)], 3, 1.4)
+                  # cycle 9 (lead pm8: a clean pyramid): ref-3's ragged crown of uneven towers with deep notches:
+                  # Alexandra (double tip), Margherita (highest), Albert, a lower fourth tower, then the long ridge
+                  (158, 58), (163, 60), (167, 54), (170, 49), (172, 52), (175, 47), (177, 50), (180, 57),
+                  (183, 53), (186, 46), (189, 41), (191, 40), (193, 44), (195, 43), (197, 41), (199, 45),
+                  (202, 53), (205, 55), (208, 49), (210, 48), (213, 54), (217, 57), (222, 56), (228, 62),
+                  (236, 66), (250, 64), (262, 72), (290, 86)], 3, 0.9)
 # set the massif further back: ~15 deg above the hut's horizon (notes), Speke nearer and as high in frame
 MASSIF = np.round(104 - (104 - MASSIF) * 0.9).astype(int)
 # the Stanley Plateau's lower edge: a tilted sheet down-left under the left block (ref-1)
@@ -120,6 +149,10 @@ def paint_massif(P, img, night=False):
     rk, ice = P.ramp('rock'), P.ramp('ice')
     nz = vnoise(21)
     n2r = vnoise2(23)
+    # cycle 9: the summit towers (local tops of the crest) and the notches between them (ref-3)
+    tips = [x for x in range(162, 226) if MASSIF[x] <= MASSIF[x - 2:x + 3].min() and MASSIF[x] < MASSIF[x - 3] + 0
+            and MASSIF[x] < 60]
+    notches = [x for x in range(162, 226) if MASSIF[x] >= MASSIF[x - 2:x + 3].max() and MASSIF[x] > MASSIF[x - 3]]
     for x in range(W):
         top = MASSIF[x]
         if top >= FLOOR_Y:
@@ -127,6 +160,20 @@ def paint_massif(P, img, night=False):
         for y in range(top, FLOOR_Y):
             d = y - top
             k = 1 if x < 160 else 2                         # the right summit group darker (ref-1)
+            if 160 <= x < 228 and tips:
+                t = min(tips, key=lambda tx: abs(tx - x))
+                dd = y - MASSIF[t]
+                # cycle 9: each tower lit on its left (sun) flank, shaded on its right, down to its own foot
+                if x <= t and dd < 34 and (t - x) < 2 + dd * 0.55:
+                    k = 2 if night else 1
+                elif x > t and dd < 34 and (x - t) < 2 + dd * 0.5:
+                    k = 0 if night else 2                   # night: the moon (upper right) lights the right flanks
+                    if night and d < 2:
+                        k = -1                              # a 2-px moonlit rim on each tower's right flank
+                if notches:
+                    nx = min(notches, key=lambda q: abs(q - x))
+                    if abs(x - nx) <= 1 + d // 10 and 1 < d < 26 and abs(x - nx) < 3:
+                        k = 2 if night else 3               # dark couloir down from each notch
             qx = x // 2 * 2                                 # cycle 6: 2-px columns (no 1-px vertical hairlines)
             # cycle 7: gullies and ribs radiate down from the summits (slanted fall lines, not barcode columns)
             qx = int(qx - d * 0.45 * (1 if x > 188 else -1) * (0 if x < 160 else 1)) // 2 * 2
@@ -134,8 +181,9 @@ def paint_massif(P, img, night=False):
                 k = min(2 if night else 3, k + 1)           # shaded gullies (c7: no near-black gully posts by moonlight)
             elif x >= 160 and n2r(qx / 2.5 + 40, y / 20.0) > 0.74 and d > 3:
                 k = 1                                       # a few lit rib crests on the dark summit group
-            img[y, x] = rk[k]
-            # rime and snow plastered on the crest (ref-3): 1-2 rows, broken
+            if night and 160 <= x < 228 and k > 0 and d < 30:
+                k -= 1                                      # c9: moonlit summit towers a step above the night sky
+            img[y, x] = rk[k] if k >= 0 else P('cloud', 2)   # k -1: moonlit rim (night only)
             if d < 2 and nz(x / 9.0 + 50) > 0.45 and x < 214:   # long rime runs, never dashes; cycle 7: none on the
                 img[y, x] = ice[1] if d == 0 else ice[2]          # long right ridge (read as a hairline outline)
     # the plateau ice (cycle 5, ref-1/ref-3): a broad sheet from the left block's ridge down to a ragged
@@ -166,15 +214,44 @@ def paint_massif(P, img, night=False):
         for j in range(1, 3 if nz(x / 3.0 + 300) > 0.5 else 2):
             if y1 + j < H:
                 img[y1 + j, x] = rk[3]                      # the cliff's dark foot
-    # smaller glaciers between the right summits (ref-3)
-    for cx, dy0, ln in ((186, 1, 11), (206, 1, 9)):
-        y0 = int(MASSIF[cx]) + dy0                        # tied to the crest (no slash floating on the face)
-        for i in range(ln):
-            w = max(2, int(round(4.4 - i * 0.28)))          # cycle 6: a tapering gully tongue, not a square patch
-            for j in range(w):
-                x = cx - i // 3 - w // 2 + j
-                if MASSIF[x] < y0 + i:
-                    img[y0 + i, x] = ice[1] if j < w - 1 else ice[2]
+    # cycle 9 (lead pm8, ref-3): patchy ice on the towers' ledges instead of two long tongues: tilted lenses
+    # of different length, a lit top row, a snowfield in the Margherita-Albert saddle
+    for x in range(160, 232):
+        for y in range(MASSIF[x] + 2, min(FLOOR_Y, MASSIF[x] + 26)):
+            qx = x // 2 * 2
+            v = n2r((qx + y * 0.9) / 6.0 + 140, (y - qx * 0.3) / 2.4 + 60)
+            if v > 0.78 and (y - MASSIF[x]) < 20:
+                img[y, x] = ice[1] if (night or x > 200) else ice[0]
+                if img[y - 1, x] not in (ice[0], ice[1]) and y - 1 > MASSIF[x]:
+                    img[y - 1, x] = ice[0] if not night else ice[0]
+    # drop lone ice tiles (< 8 px): small rectangles read as pasted white chips, not ledge ice
+    icem = np.isin(img, [ice[0], ice[1]])
+    icem[:, :160] = False
+    icem[:, 232:] = False
+    seen = np.zeros_like(icem)
+    for y0 in range(H):
+        for x0 in range(160, 232):
+            if icem[y0, x0] and not seen[y0, x0]:
+                comp, st = [], [(y0, x0)]
+                seen[y0, x0] = True
+                while st:
+                    cy, cx = st.pop()
+                    comp.append((cy, cx))
+                    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        ny, nx = cy + dy, cx + dx
+                        if 0 <= ny < H and 0 <= nx < W and icem[ny, nx] and not seen[ny, nx]:
+                            seen[ny, nx] = True
+                            st.append((ny, nx))
+                if len(comp) < 8:
+                    for (cy, cx) in comp:
+                        img[cy, cx] = rk[2 if cx > 188 else 1]
+    sx = 194
+    for i in range(7):
+        for j in range(-4 + i // 2, 4 - i // 3):
+            x = sx + j + i // 2
+            y = MASSIF[sx] + 2 + i
+            if MASSIF[x] < y - 1:
+                img[y, x] = ice[0] if i < 4 else ice[1]
 
 
 def paint_wall(P, img, top, side, seed):
@@ -337,7 +414,8 @@ def paint_bog(P, img, night, lights):
             d = (y - y_top) / (H - y_top)
             # cycle 6 (lead c5: 'far bog rows'): rounder 2-D patches (foreshortened only ~2:1), no streaks
             v = n2(x / 6.0, (y // 2 * 2) / (3.0 + d * 5)) + d * 0.5   # 2-row steps: no 1-row stripes
-            img[y, x] = bg[1] if v < 0.5 else bg[2] if v < 1.05 else bg[3]
+            # c8 (lead c7: 'dense even carpet'): open pale sedge flats between the tussock clumps
+            img[y, x] = bg[0] if v < 0.42 else bg[1] if v < 0.92 else bg[2] if v < 1.3 else bg[3]
             if False and d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
@@ -377,7 +455,7 @@ def paint_bog(P, img, night, lights):
     r = rng(52)
     pts = []
     tries = 0
-    while len(pts) < 280 and tries < 12000:
+    while len(pts) < 95 and tries < 12000:              # c8 (lead c7): thinned to about a third (was 280)
         tries += 1
         y = int(y_top + 2 + r.random() ** 0.75 * (H - y_top - 1))
         x = int(r.random() * W)
@@ -391,13 +469,14 @@ def paint_bog(P, img, night, lights):
         # cycle 6: mops grow in clumps with open sedge flats between (Bigo bog), not an even carpet
         # cycle 7: bigger, more open sedge flats
         dd = (y - y_top) / float(H - y_top)
-        if n2(x / (16.0 + dd * 34) + 200, y / (3.4 + dd * 9) + 200) < 0.5 and r.random() < 0.95:
+        if n2(x / (16.0 + dd * 34) + 200, y / (3.4 + dd * 9) + 200) < 0.56 and r.random() < 0.97:
             continue
         if any(abs(x - px) < (wpx + pw) * 0.3 and abs(y - py) < max(2, wpx * 0.25) for px, py, pw in pts):
             continue
         pts.append((x, y, wpx))
     # cycle 7: a few big old mops right in front (ref-4/ref-5), off the river
-    for bx, by, bm in ((22, 203, 1.5), (96, 206, 1.25), (236, 204, 1.6), (306, 199, 1.3)):
+    # c8: varied sizes (one huge, one middling, one small-near, one far-right medium)
+    for bx, by, bm in ((22, 204, 1.75), (100, 206, 0.95), (236, 204, 1.35), (306, 199, 0.75), (60, 190, 0.85)):
         pts.append((bx, by, bm * scale_at(by) * 1.7))
     pts.sort(key=lambda p: p[1])
     for x, y, wpx in pts:
@@ -562,7 +641,7 @@ class Scene:
         self.night = night = tod == 'night'
         self.P = P = pixlib.Palette(PAL[tod], keep_apart=[{'rock', 'wall'}, {'ice', 'cloud'}])
         img = np.zeros((H, W), dtype=np.int16)
-        pixlib.paint_sky(P, img, 120, calm=130)
+        paint_overcast(P, img, 120, night)
         if night:
             r = rng(5)
             for _ in range(60):

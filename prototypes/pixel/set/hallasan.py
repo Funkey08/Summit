@@ -24,6 +24,8 @@ FLAT = 0.78                         # vertical squeeze about the horizon: 1.57x 
 ZOOM = 1.40                         # poster enlargement of the shield about its foot (one factor in x and y)
 LIGHT = 'left'                      # noon sun in the south: the left (south-facing) flank a little brighter
 BASE_ELEV = 600                     # the shield's foot at the horizon row (the mid-slope plain)
+GULLIES = [(-1.05, 0.06), (-0.72, 0.05), (-0.45, 0.07), (-0.18, 0.045), (0.12, 0.06), (0.4, 0.05),
+           (0.7, 0.07), (1.0, 0.05)]                  # broad forested gullies down the shield (fan coordinate)
 
 PAL = {
     'noon': dict(
@@ -32,11 +34,11 @@ PAL = {
         rock=['#a9acb4', '#959aa5', '#838a98', '#737b8c'],                           # trachyte crest, 17 km haze
         sasa=['#adb1a2', '#9ca394', '#8c9589', '#7e887f'],                           # grey-olive Sasa in haze
         forest=['#6f7d68', '#5c6a5a', '#4b584d', '#3c4741'],                         # nearer gotjawal / woods
-        haze=['#97a8b4', '#8899a8', '#7a8c9d', '#6d8093'],                           # the shield's forest, blue
+        haze=['#94a19c', '#84938f', '#758682', '#677976'],                           # the shield's forest, green-grey
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
         cedar=['#3f4f3c', '#334234', '#28352b'],
-        roof=['#4f7fa6', '#3b6488'], wall=['#d8d2c2', '#8f8a86'],
+        roof=['#4f7fa6', '#3b6488'], wall=['#d8d2c2', '#8f8a86'], basalt=['#34363a'],
         win='#5f6676', lamp='#5f6676',
         grass=['#ece8dc', '#d2cab4', '#a99d7c', '#7d6f52'],                          # silver grass plumes/stalks
         rim=['#9c8f5e', '#857a4c', '#6b613f', '#524a33'],                            # the crater rim turf
@@ -53,7 +55,7 @@ PAL = {
         hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
         oreum=['#2a303b', '#232832', '#1c2029', '#161920'],
         cedar=['#14181d', '#101317', '#0c0f12'],
-        roof=['#1b2236', '#10141f'], wall=['#3a3f52', '#23283a'],
+        roof=['#1b2236', '#10141f'], wall=['#3a3f52', '#23283a'], basalt=['#0f1116'],
         win='#ffcf6e', lamp='#ffaf52',
         grass=['#3c4155', '#323648', '#2a2e3d', '#202330'],                          # darker than the mountain
         rim=['#2d2f36', '#24262c', '#1c1e23', '#15161a'],
@@ -126,10 +128,24 @@ class Scene:
             zi = 1 if e >= 1400 else 2                      # rock only on the drawn crown (no stray flecks)
             ramp = zones[zi]
             xq = (x // 2) * 2
-            f = (0.40 + 0.0024 * (xq - M.sx) + 0.30 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
-                 + 0.14 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
+            f = (0.40 + 0.0024 * (xq - M.sx) + 0.17 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
+                 + 0.09 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
             if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
                 f -= 0.2                                         # the lit skyline lip on the sun side
+            if zi == 2:
+                f += 0.30 * min(1.0, max(0.0, (1400 - e) / 800.0))    # the forest darkens toward its foot (nearer)
+                # pm9 (lead pm8: mottled flat haze): structure. Above ~1150 m a lighter grass/shrub zone below the
+                # Sasa; under it darker forest stands that follow broad gullies falling from the dome
+                if e > 1150:
+                    f -= 0.36 * min(1.0, (e - 1150) / 120.0)
+                else:
+                    ang = (xq - M.sx) / max(12.0, (y - M.sy) * 2.4)
+                    for (ga, gw) in GULLIES:
+                        a2 = ga + 0.03 * math.sin(y * 0.3 + ga * 11)
+                        gv = 1 - abs(ang - a2) / (gw * 1.3)
+                        if gv > 0:
+                            f += 0.38 * min(1.0, gv * 2.2) * min(1.0, (1150 - e) / 120.0)
+                            break
             k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
             img[y, x] = ramp[k]
             # 20 October: the broadleaf belt only starts to turn; at 12-17 km the haze swallows it (no rust stands)
@@ -151,7 +167,8 @@ class Scene:
 
     def __init__(self, tod):
         self.night = night = tod == 'night'
-        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'haze'}, {'haze', 'forest'}, {'hill', 'oreum'}])
+        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'haze'}, {'haze', 'forest'}, {'hill', 'oreum'},
+                                                       {'rock', 'haze'}])
         self.M = M = Mountain(PEAK, summit_frac=SUMMIT_FRAC)
         flatten(M)
         self.bottom = bottom = H
@@ -169,6 +186,23 @@ class Scene:
                             x + 0.5 >= cx - 0.9 * math.sqrt(max(0.0, rr * rr - (y + 0.5 - cy) ** 2)):
                         self.sky[y, x] = P('sun')
         self.skyset = set(P.ramp('sky'))
+        # c8: a few small high cumulus in the open sky (fair-weather October), left of and above the summit,
+        # the upper-right corner kept calm for the title; bellied undersides like the flank belt (no ruled base)
+        cr2 = rng(611)
+        cd2 = P.ramp('cloud')
+        for (cxx, cyy, cw, chh) in ((84, 33, 40, 11), (126, 20, 20, 7), (218, 27, 26, 8)):
+            spr = cloud_sprite(P, cr2, cw, chh)
+            for x in range(cw):
+                u = (x + 0.5) / cw * 2 - 1
+                lift = int(round(1.8 * abs(u) ** 2 + 0.7 * math.sin(x * 0.8 + cxx)))
+                col = np.nonzero(spr[:, x] >= 0)[0]
+                if not len(col):
+                    continue
+                bot = col[-1] - max(0, lift)
+                spr[bot + 1:, x] = -1
+                if bot >= col[0] + 2:
+                    spr[bot, x] = cd2[2]
+            blit(self.sky, spr, cxx, cyy)
         self.land = layer()
         mask = np.zeros((H, W), dtype=np.uint8)
         for i in range(M.peak_layer):
@@ -200,6 +234,7 @@ class Scene:
             seeds.append((fr.random() * (W + 40) - 20, sy_, (0, 1, 1, 2)[int(fr.random() * 4)]))
         sxs = np.array([s[0] for s in seeds])
         sys_ = np.array([s[1] for s in seeds])
+        cid = np.full((H, W), -1, dtype=int)
         for yy in range(y0, 186):
             for xx in range(W):
                 if yy < int(near_top[xx]) + 2 or self.land[yy, xx] not in hl:
@@ -207,7 +242,50 @@ class Scene:
                 # the cells widen toward the viewer: scale the y weight by the row's distance factor
                 wy = 3.5 * (1.0 + (yy - y0) / 12.0)
                 d = (sxs - xx) ** 2 + ((sys_ - yy) * wy) ** 2
-                self.land[yy, xx] = hl[seeds[int(np.argmin(d))][2]]
+                ci = int(np.argmin(d))
+                cid[yy, xx] = ci
+                self.land[yy, xx] = hl[seeds[ci][2]]
+        # pm9 (lead pm8): Jeju's black basalt field walls (batdam) on most field edges between fields of different
+        # tone (a wall between two tones never makes a 1-px strict line), 2 px thick in the nearer rows; and a few
+        # cedar windbreak rows along the upper edge of some fields, taller toward us (ref-4)
+        bas = P('basalt')
+        wallc = cid.copy()
+        for yy in range(y0 + 1, 186):
+            for xx in range(1, W):
+                a = wallc[yy, xx]
+                if a < 0:
+                    continue
+                for (b, ny, nx) in ((wallc[yy - 1, xx], yy - 1, xx), (wallc[yy, xx - 1], yy, xx - 1)):
+                    if b < 0 or b == a or seeds[a][2] == seeds[b][2] or (a * 7 + b * 13) % 5 < 2:
+                        continue
+                    self.land[yy, xx] = bas
+                    if yy > 166 and ny == yy - 1 and yy + 1 < 186 and wallc[yy + 1, xx] == a:
+                        self.land[yy + 1, xx] = bas          # nearer: the wall is 2 rows thick
+        ced0 = P.ramp('cedar')
+        wbr = rng(71)
+        for ci in sorted(range(len(seeds)), key=lambda i: seeds[i][1])[8::9]:
+            cols = np.nonzero((cid == ci).any(axis=0))[0]
+            if len(cols) < 8:
+                continue
+            x0 = int(cols[0])
+            while x0 <= int(cols[-1]):
+                tw = 3 + int(wbr.random() * 2)                    # tree by tree, 3-4 px crowns, rounded tops
+                th = 2 + int(wbr.random() * 2)
+                tone = ced0[0] if wbr.random() < 0.35 else ced0[1]
+                for dx in range(tw):
+                    xx = x0 + dx
+                    if xx >= W:
+                        break
+                    rows = np.nonzero(cid[:, xx] == ci)[0]
+                    if not len(rows):
+                        continue
+                    ytop = int(rows[0])
+                    hgt = th + int((ytop - y0) / 14.0) - (1 if dx in (0, tw - 1) else 0)
+                    for y in range(ytop - hgt + 1, ytop + 1):
+                        if self.land[y, xx] in hl or self.land[y, xx] == bas or self.land[y, xx] in ced0:
+                            self.land[y, xx] = ced0[1] if dx == tw - 1 else tone
+                    self.land[ytop, xx] = ced0[2]
+                x0 += tw
         r = rng(19)
         # gotjawal (evergreen lava forest) and woodlots on the plain (notes, ref-4): a few stands of very
         # different size, each a flat-based mass with a ragged crown top, lit on the left; scaled by distance
@@ -227,7 +305,7 @@ class Scene:
             for (ccx, ccy, rad) in crowns:
                 for y in range(int(ccy - rad), base + 1):
                     for xx in range(int(ccx - rad), int(ccx + rad) + 1):
-                        if not (0 <= xx < W and 0 <= y < H) or self.land[y, xx] not in hl + list(fo):
+                        if not (0 <= xx < W and 0 <= y < H) or self.land[y, xx] not in list(hl) + list(fo) + [bas]:
                             continue
                         nx, ny = (xx + 0.5 - ccx) / rad, (y + 0.5 - ccy) / rad
                         if y < ccy and nx * nx + ny * ny > 1:
@@ -353,22 +431,31 @@ class Scene:
         gr = P.ramp('grass')
         rg = rng(29)
         clumps = []
+        # each stand its own size, shape, lean and tone (lead c7: the three stands looked alike):
+        # group style = (wind base, wind spread, plume tones (lit, shade), culm spacing x, height x)
+        styles = {0: (0.30, 0.10, (1, 2), 1.0, 0.8),           # left far: low buff tufts, leaning hard
+                  1: (0.07, 0.08, (1, 2), 1.3, 1.0),           # centre: a loose, low, near-upright straw drift
+                  2: (0.14, 0.12, (0, 1), 1.0, 1.0),           # right far
+                  3: (0.16, 0.14, (0, 1), 1.0, 1.0),           # right near: the big silver stand
+                  4: (0.38, 0.08, (0, 1), 0.7, 1.0)}           # left near: two smaller silver clumps, wind-bent
         # drifts: (centre x, half-width, clumps, depth range below the rim top)
-        drifts = ((14, 20, 5, (2, 9)), (150, 30, 16, (2, 12)), (264, 22, 7, (2, 10)))
-        for (dc, dw, n, (d0, d1)) in drifts:
+        drifts = ((14, 20, 4, (2, 9)), (154, 40, 10, (3, 14)), (264, 22, 7, (2, 10)))
+        for g, (dc, dw, n, (d0, d1)) in enumerate(drifts):
             for k in range(n):
                 cx = int(dc + (rg.random() + rg.random() - 1) * dw)     # dense middle, thinning edges
                 base = min(H - 1, rt[min(W - 1, max(0, cx))] + d0 + int(rg.random() * (d1 - d0)))
                 near = (base - 184) / 14.0
-                hgt = int((7 + rg.random() * 8) * (0.7 + near))      # nearer (lower) clumps taller
-                clumps.append((base, cx, hgt, [rg.random() for _ in range(40)]))
+                hgt = int((7 + rg.random() * 8) * (0.7 + near) * styles[g][4])      # nearer (lower) clumps taller
+                clumps.append((base, cx, hgt, [rg.random() for _ in range(40)], g))
         # the nearest stand, a few metres away (notes: 1.5 m clumps ~200-300 app px): big plumes rising out of
         # the bottom corners, the right stand larger, the centre left low so the mountain leads
-        for (cx, hgt) in ((300, 52), (318, 44), (284, 40), (270, 30), (310, 34), (8, 34), (22, 26), (-4, 28)):
-            clumps.append((H + 2 + int(rg.random() * 3), cx, hgt, [rg.random() for _ in range(40)]))
-        for base, cx, hgt, jit in sorted(clumps):                              # far first, near over them
+        for (cx, hgt, g) in ((300, 56, 3), (318, 46, 3), (284, 40, 3), (270, 30, 3), (310, 34, 3),
+                             (6, 26, 4), (-6, 19, 4)):
+            clumps.append((H + 2 + int(rg.random() * 3), cx, hgt, [rg.random() for _ in range(40)], g))
+        for base, cx, hgt, jit, g in sorted(clumps):                           # far first, near over them
+            wb, wr_, tone, spread, _ = styles[g]
             nb = (3 + int(jit[39] * 6)) if hgt >= 24 else (2 + int(jit[39] * 3))   # small far clumps: 2-4 culms
-            wind = 0.12 + jit[38] * 0.16                                       # all lean downwind (right)
+            wind = wb + jit[38] * wr_                                          # all lean downwind (right)
             # the leafy base: a low dark tuft, wider than tall, ragged top
             tw = max(3, int(hgt * 0.3))
             th = max(1, int(hgt * 0.12))
@@ -384,9 +471,9 @@ class Scene:
                 ln = int(hgt * (0.6 + 0.4 * jit[b + 10]) - abs(c) * 1.2)
                 if ln < 5:
                     continue
-                x0 = cx + int(round(c * (4.0 if big else 1.6)))
+                x0 = cx + int(round(c * (4.0 if big else 1.6) * spread))
                 tilt = c * 0.08 + wind + (jit[b] - 0.5) * 0.12
-                droop = 0.15 + jit[b + 20] * 0.2                              # the plume tip arches over
+                droop = 0.15 + jit[b + 20] * 0.2 + (0.15 if wb > 0.25 else 0.0)   # the plume tip arches over
                 pw = 3 if big else 2
                 for s in range(ln):
                     t = s / float(ln)
@@ -398,7 +485,7 @@ class Scene:
                         xx = x + dx
                         if 0 <= xx < W and 0 <= y < H:
                             if plume:
-                                self.fg[y, xx] = gr[0] if dx < pw - 1 or not wide else gr[1]
+                                self.fg[y, xx] = gr[tone[0]] if dx < pw - 1 or not wide else gr[tone[1]]
                             else:
                                 self.fg[y, xx] = (gr[3] if b % 3 == 1 else rim[3]) if big else rim[2 + (b % 2)]
         # no 1-px slivers (set rule): widen strict 1-px runs (gaps between stalks, mosaic/shading slivers)
