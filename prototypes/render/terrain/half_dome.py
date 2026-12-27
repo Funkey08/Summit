@@ -16,7 +16,7 @@ import terrain as T  # noqa: E402
 
 LAND = dict(
     treeline=2450, forest_slope=36, grass_slope=0, grass_below=0,   # conifers on the benches, granite above
-    haze_km=[3.0, 7.0, 16.0], mode=11, min_area=5000,
+    haze_km=[3.0, 7.0, 16.0], mode=15, min_area=14000,
     flat_tone={2: 1},                                # the forest one calm ink per haze step
 )
 
@@ -62,7 +62,7 @@ DUSK = dict(
 )
 
 
-def near_ground(style, dmax=3000.0):
+def near_ground(style, dmax=1400.0):
     """Glacier Point's own granite and the canyon rim under it as ONE dark ink (two values: lit rim, body),
     so the foreground frames the dome instead of competing with it (far light, near dark)."""
     def f(img, sc, lab, ss):
