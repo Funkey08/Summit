@@ -39,7 +39,7 @@ PAL = {
         sky=[(0, "#2e3584"), (0.4, "#7a5d9e"), (0.72, "#e08f8f"), (1, "#f8c483")],
         lit="#9a6f9e", mid="#725e9c", shade="#4e4a88", forest="#33355f", forest2="#2a2c52",
         snow_lit="#ffd8c8", snow_mid="#f2bccb", snow_shade="#a6a6d8", gully="#c99fbe",
-        cloud="#ffd9b8", cloud_under="#c58ba6", shore="#2b2a52", shore2="#3a3462", wall="#e9c9b4", roof="#2f2c58",
+        cloud="#ffd9b8", cloud_under="#c58ba6", shore="#2b2a52", shore2="#3a3462", wall="#b598a8", roof="#2f2c58",
         win="#ffd27a", lake=[(0, "#7d6aa6"), (1, "#3b3d80")], lake_tint="#3a3c7e", lake_a=0.45, streak="#ffd6a8",
         bank="#a8654a", bank2="#7f4a3e", bank3="#5a3236", grass="#c48a62", plume="#f6d9b8",
         leaf=["#e4502a", "#c4301e", "#f28a36", "#7e1e1a"], trunk="#2e1d22", light="right"),
@@ -78,8 +78,13 @@ def build(mode, W, H):
     cid = s.clip(cone)
     s.add(f'<g clip-path="url(#{cid})">')
     s.p(cone, c["mid"])
-    left_face = path([(sx - 30, sy - 5), (540, WATER + 10), (-10, WATER + 10), (-10, sy - 5)])
-    right_face = path([(sx + 25, sy - 5), (930, WATER + 10), (1610, WATER + 10), (1610, sy - 5)])
+    left_face = path([(sx - 30, sy - 5), (sx - 38, sy + 60), (sx - 72, sy + 130), (sx - 66, sy + 190),
+                      (sx - 118, sy + 280), (sx - 150, sy + 360), (sx - 200, WATER + 10), (-10, WATER + 10), (-10, sy - 5)])
+    # The shade boundary follows a real arete (the Yoshida-side ridge, ref-1): it bends and steps, then fades
+    # into the forest skirt instead of running as a ruler line from the summit to the base.
+    arete = [(sx + 25, sy - 5), (sx + 32, sy + 40), (sx + 22, sy + 95), (sx + 48, sy + 150), (sx + 40, sy + 205),
+             (sx + 78, sy + 270), (sx + 70, sy + 320), (sx + 112, sy + 400), (sx + 150, WATER + 10)]
+    right_face = path(arete + [(1610, WATER + 10), (1610, sy - 5)])
     s.p(left_face, c["lit"] if c["light"] == "left" else c["shade"])
     s.p(right_face, c["shade"] if c["light"] == "left" else c["lit"])
     # forest skirt: a dark band with a gently scalloped tree-line
@@ -89,31 +94,43 @@ def build(mode, W, H):
     s.p(path(fl2 + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest2"])
     # snow cap with ragged fingers that follow the radial gullies
     # one snow line (same altitude), broken by long fingers down the radial gullies
+    # Real Fuji snow line (refs 1-3): a few long tongues down the big gullies (Yoshida-Osawa etc.), broad short
+    # lobes between them, and bare-rock notches where ribs cut up into the cap; irregular spacing, no comb.
     edge = []
     r2 = random.Random(4)
     x = 1180.0
+    k = 0
     while x >= 420:
-        base = 440 + 9 * math.sin(x / 41.0) + 5 * math.sin(x / 17.0 + 2)
+        base = 440 + 16 * math.sin(x / 95.0 + 1.0) + 6 * math.sin(x / 31.0 + 2)
+        centre = max(0.2, 1 - abs(x - sx) / 520)
         edge.append((x, base))
-        gap = r2.uniform(18, 44)
-        fw = r2.uniform(3, 7)
-        depth = r2.uniform(30, 125) * max(0.25, 1 - abs(x - sx) / 600)
-        fx = x - gap / 2
-        lean = (fx - sx) * 0.16 * depth / 100
-        edge += [(fx + fw, base + 4), (fx + fw * 0.4 + lean * 0.5, base + depth * 0.55),
-                 (fx + lean, base + depth), (fx - fw * 0.5 + lean * 0.5, base + depth * 0.5), (fx - fw, base + 4)]
+        gap = r2.uniform(38, 105)
+        kind = r2.random()
+        fx = x - gap * r2.uniform(0.35, 0.65)
+        if kind < 0.45:      # long gully tongue, wide at the top, tapering to a point, leaning with the slope
+            fw = r2.uniform(8, 16)
+            depth = r2.uniform(45, 110) * centre
+            lean = (fx - sx) * 0.15 * depth / 100
+            edge += [(fx + fw, base + 2), (fx + fw * 0.45 + lean * 0.4, base + depth * 0.4),
+                     (fx + fw * 0.1 + lean * 0.8, base + depth * 0.8), (fx + lean, base + depth),
+                     (fx - fw * 0.3 + lean * 0.5, base + depth * 0.5), (fx - fw, base + 3)]
+        elif kind < 0.88:    # broad short lobe of snow, lopsided
+            fw = r2.uniform(14, 28)
+            depth = r2.uniform(12, 30) * (0.5 + centre)
+            edge += [(fx + fw, base + 1), (fx + fw * 0.25, base + depth), (fx - fw * 0.45, base + depth * 0.5),
+                     (fx - fw, base + 2)]
+        else:                # a rock rib notching up into the cap
+            fw = r2.uniform(6, 12)
+            depth = r2.uniform(10, 20)
+            edge += [(fx + fw, base), (fx + fw * 0.1, base - depth), (fx - fw, base + 1)]
         x -= gap
+        k += 1
     snow = path([(1200, -10)] + edge + [(400, -10)])
-    # detached streaks lower down the gullies (the frayed lower edge)
+    # a few detached snow patches lower down the main gullies (not a row of streaks)
     streaks = ""
-    for i in range(26):
-        gx = r2.uniform(470, 1130)
-        if abs(gx - sx) > 330:
-            continue
-        gy = 470 + r2.uniform(0, 70) * (1 - abs(gx - sx) / 400)
-        ln = r2.uniform(14, 40)
-        lean = (gx - sx) * 0.16 * ln / 100
-        streaks += path([(gx - 1.6, gy), (gx + 1.6, gy), (gx + lean, gy + ln)]) + " "
+    for (gx, gy, ln, w_) in [(712, 528, 34, 5.0), (905, 512, 26, 4.0)]:
+        lean = (gx - sx) * 0.15 * ln / 100
+        streaks += path([(gx - w_, gy), (gx + w_ * 0.6, gy + 2), (gx + lean + 0.8, gy + ln), (gx + lean - 0.8, gy + ln * 0.9)]) + " "
     snow_all = snow + " " + streaks
     s.p(snow_all, c["snow_mid"])
     sl = s.clip(left_face)
@@ -158,9 +175,21 @@ def build(mode, W, H):
             mid.append((cx - w / 2 + t * w, cy - hgt * 0.05 + 7 * math.sin(t * 9 + seed) * math.sin(math.pi * t)))
         s.p(smooth_path(top + mid), c["cloud"])
     lt = -1 if c["light"] == "left" else 1
-    cumulus(s, 560, 522, 250, 40, 3, c["cloud"], c["cloud_under"], light=lt)
-    cumulus(s, 1085, 560, 160, 28, 8, c["cloud"], c["cloud_under"], light=lt)
-    cumulus(s, 815, 598, 110, 18, 12, c["cloud"], c["cloud_under"], light=lt)
+    # Fuji's flank belt (~2,000 m, ref-2/ref-3): long, thin, flat stratus strips lying across the lower slopes
+    # just above the forest, broken into pieces of different length; no puffs pasted on the cone.
+    def strip(x0, x1, y, h, seed):
+        g = random.Random(seed)
+        n = 7
+        top = [(x0 + (x1 - x0) * i / n, y - h * math.sin(math.pi * i / n) ** 0.6 * g.uniform(0.7, 1.1))
+               for i in range(n + 1)]
+        bot = [(x0 + (x1 - x0) * i / n + g.uniform(-4, 4), y + h * 0.35 * math.sin(math.pi * i / n) ** 1.4)
+               for i in range(n, -1, -1)]
+        s.p(smooth_path(top + bot), c["cloud_under"])
+        mid = [(x0 + (x1 - x0) * i / (2 * n), y - h * 0.18 + 2 * math.sin(i * 1.7 + seed)) for i in range(2 * n, -1, -1)]
+        s.p(smooth_path(top + mid), c["cloud"])
+    for (x0, x1, y, h, sd) in [(250, 640, 606, 13, 3), (560, 760, 594, 8, 5), (930, 1230, 600, 11, 8),
+                               (1180, 1330, 590, 6, 12)]:
+        strip(x0, x1, y, h, sd)
 
     # ---- far shore of Kodachi / Funatsu: dark wooded strip, small houses, hotels to the east (left)
     shore = ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=2.0)
@@ -168,29 +197,42 @@ def build(mode, W, H):
     s.p(path(shore + [(1600, WATER + 2), (0, WATER + 2)]), c["shore2"])
     s.p(path([(0, WATER - 9)] + [(x, WATER - 9 + 2 * math.sin(x / 9)) for x in range(0, 1601, 16)] + [(1600, WATER + 2), (0, WATER + 2)]),
         c["shore"])
-    # Far-shore villages (Kodachi, Funatsu hotels to the east): ~1.5 km away, so a 7 m house is ~9 px tall. Houses
-    # sit in three clusters behind a front strip of deciduous trees, walls muted (never paper-white) and
-    # every roof pitched, so they read as buildings, not as a row of glitches.
+    # Far-shore villages (Kodachi, Funatsu hotels to the east): ~1.5 km away, so a 7 m house is ~9 px tall.
+    # Each village is a compact clump grown into the shore: two or three overlapping tiers stepping up the slope,
+    # roofs touching, trees between them; a hotel or two at the east end. Never one row of evenly spaced boxes.
     hr = random.Random(5)
     wall = c["wall"]
-    for (x0c, x1c, hotels) in [(40, 330, True), (470, 640, False), (960, 1180, False)]:
-        x = x0c
-        while x < x1c:
-            hotel = hotels and hr.random() < 0.4
-            w = hr.uniform(22, 30) if hotel else hr.uniform(11, 15)
-            h = hr.uniform(18, 26) if hotel else hr.uniform(8, 10)
-            y0 = WATER - 4 - h
-            s.rect(x, y0, w, h + 4, wall, 'fill-opacity="0.82"')
+    for (cxv, span, nh, hotels) in [(170, 230, 16, True), (560, 120, 9, False), (1080, 150, 11, False)]:
+        homes = []
+        for i in range(nh):
+            u = hr.random()
+            tier = 0 if u < 0.45 else (1 if u < 0.85 else 2)
+            xw = span * (1 - 0.3 * tier)
+            x = cxv + hr.uniform(-xw / 2, xw / 2)
+            hotel = hotels and tier == 0 and hr.random() < 0.3
+            homes.append((tier, x, hotel))
+        homes.sort(key=lambda t: -t[0])  # back tiers first
+        for tier, x, hotel in homes:
+            w = hr.uniform(22, 30) if hotel else hr.uniform(9, 15)
+            h = hr.uniform(18, 26) if hotel else hr.uniform(7, 10)
+            y0 = WATER - 5 - h - tier * 7 - hr.uniform(0, 2)
+            s.rect(x, y0, w, WATER - y0, wall, 'fill-opacity="0.9"')
             if hotel:
                 s.rect(x - 1, y0 - 3, w + 2, 3, c["roof"])
             else:
-                s.p(path([(x - 2, y0 + 1), (x + w * 0.5, y0 - 5), (x + w + 2, y0 + 1)]), c["roof"])
+                s.p(path([(x - 2, y0 + 1), (x + w * hr.uniform(0.35, 0.65), y0 - hr.uniform(4, 6)), (x + w + 2, y0 + 1)]), c["roof"])
             if c["win"]:
-                for r_ in range(int((h - 2) // 6)):
-                    for q in range(int((w - 2) // 6)):
-                        if hr.random() < 0.5:
+                for r_ in range(max(1, int((h - 2) // 6))):
+                    for q in range(max(1, int((w - 2) // 6))):
+                        if hr.random() < 0.55:
                             s.rect(x + 2.5 + q * 6, y0 + 3 + r_ * 6, 2.6, 2.6, c["win"])
-            x += w + hr.uniform(3, 14)
+        # a couple of tree crowns growing up between the houses
+        for _ in range(4):
+            tx = cxv + hr.uniform(-span / 2, span / 2)
+            rw = hr.uniform(7, 12)
+            ty = WATER - 4 - hr.uniform(6, 16)
+            s.p(smooth_path([(tx - rw, ty + rw), (tx - rw * 0.8, ty), (tx, ty - rw * 0.7), (tx + rw * 0.8, ty),
+                             (tx + rw, ty + rw)]), c["shore2"])
     # a strip of rounded tree crowns along the water in front of the houses
     tr_ = random.Random(6)
     x = -10
@@ -198,7 +240,7 @@ def build(mode, W, H):
         rw = tr_.uniform(8, 16)
         s.p(smooth_path([(x - rw, WATER), (x - rw * 0.8, WATER - rw * 0.6), (x, WATER - rw * 0.9),
                          (x + rw * 0.8, WATER - rw * 0.6), (x + rw, WATER)]), c["shore"])
-        x += rw * tr_.uniform(1.1, 2.2) if not (330 < x < 470 or 640 < x < 960 or x > 1180) else rw * 1.2
+        x += rw * tr_.uniform(1.6, 3.0)
 
     # ---- lake with the mirrored mountain
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
@@ -250,8 +292,8 @@ def build(mode, W, H):
             s.p(path([(xr - 1.3, yb_), (xr + lean, yb_ - hr_), (xr + 1.3, yb_)]), c["bank3"] if mode != "night" else "#0c0b24")
     # fallen maple leaves on the bank under the tree
     fl_ = random.Random(33)
-    for _ in range(70):
-        fx = fl_.uniform(1180, 1600)
+    for _ in range(34):
+        fx = fl_.uniform(1390, 1600)
         fy = fl_.uniform(bank_y(fx) + 10, H)
         r = fl_.uniform(3, 6)
         s.p(path([(fx, fy - r), (fx + r * 1.4, fy), (fx, fy + r * 0.8), (fx - r * 1.4, fy)]),
@@ -287,7 +329,9 @@ def build(mode, W, H):
     s.p(path([(lx - 34, ly - 92), (lx, ly - 116), (lx + 34, ly - 92), (lx + 26, ly - 98), (lx - 26, ly - 98)]), stone2)
     s.circle(lx, ly - 119, 5, stone2)
 
-    # ---- Japanese maple framing the right edge (deciduous, never evergreen here)
+    # ---- Japanese maple framing the right edge (deciduous, never evergreen here). Scaled to 0.62 about the
+    # bottom-right corner so it frames the view without filling the top-right quarter (lead review c2).
+    s.add(f'<g transform="translate(1640,{H + 10}) scale(0.62) translate(-1640,{-(H + 10)})">')
     L = c["leaf"]
     tr = [(1395, H + 10), (1405, 880), (1385, 700), (1335, 520), (1300, 390)]
     s.p(smooth_path(tr, close=False) + " L1340,385 L1370,520 L1425,700 L1440,880 L1450,{0} Z".format(H + 10), c["trunk"])
@@ -322,6 +366,7 @@ def build(mode, W, H):
         # moonlit rim on the canopy's left edges
         for (cx, cy, rx, ry, lb) in masses:
             s.p(lobed(cx - rx * 0.62, cy - ry * 0.1, rx * 0.22, ry * 0.5, 4, 0.15, 0.2), "#6a3a66", 'fill-opacity="0.8"')
+    s.add("</g>")
     return s.text()
 
 

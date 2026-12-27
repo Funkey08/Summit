@@ -114,6 +114,54 @@ def cumulus(svg, cx, cy, w, h, seed, lit, shade, mid=None, light=-1, flat=0.35, 
     return d
 
 
+def cloud_mass(svg, cx, cy, w, h, seed, lit, shade, light=-1, aspect=1.35, lobes_n=None):
+    """A poster cloud with no visible circle construction: the lobes' upper envelope is sampled, its cusps
+    rounded by averaging, and redrawn as one smooth Catmull-Rom outline over a gently bulging underside.
+    The lit mass is the same top shifted toward the light, ending in a slow wave (not a row of arcs)."""
+    g = random.Random(seed)
+    n = lobes_n or max(3, int(w / (h * 1.1)))
+    lobes = []
+    for i in range(n):
+        t = (i + 0.5) / n
+        bell = math.sin(math.pi * t) ** 0.6
+        r = h * (0.35 + 0.75 * bell) * g.uniform(0.65, 1.15)
+        lobes.append((cx - w / 2 + t * w + g.uniform(-0.15, 0.15) * w / n, cy - r * g.uniform(0.2, 0.5), r))
+    x0, x1 = cx - w / 2 - h * 0.2, cx + w / 2 + h * 0.2
+    m = 64
+    xs = [x0 + (x1 - x0) * k / m for k in range(m + 1)]
+
+    def top_at(x):
+        best = cy
+        for lx, ly, r in lobes:
+            u = (x - lx) / (r * aspect)
+            if abs(u) < 1:
+                best = min(best, ly - r * math.sqrt(1 - u * u))
+        return best
+    ys = [top_at(x) for x in xs]
+    for _ in range(3):  # round the cusps between lobes
+        ys = [ys[0]] + [(ys[k - 1] + 2 * ys[k] + ys[k + 1]) / 4 for k in range(1, m)] + [ys[-1]]
+    # taper both ends into the base so the mass never ends in a cut, vertical side
+    ys = [cy - (cy - ys[k]) * math.sin(math.pi * k / m) ** 0.45 for k in range(m + 1)]
+    top = [(xs[k], min(ys[k], cy - 1)) for k in range(0, m + 1, 2)]
+    ph = g.uniform(0, 6)
+    bot = []
+    for k in range(m, -1, -4):
+        t = k / m
+        bot.append((xs[k], cy + h * 0.22 * math.sin(math.pi * t) ** 1.2 + h * 0.06 * math.sin(t * 7 + ph)))
+    d = smooth_path(top + bot)
+    svg.p(d, shade)
+    cid = svg.clip(d)
+    dx, dy = light * h * 0.14, -h * 0.22
+    wave = []
+    for k in range(m, -1, -4):
+        t = k / m
+        wave.append((xs[k] + dx, cy - h * 0.08 + h * 0.1 * math.sin(t * 5.3 + ph) * math.sin(math.pi * t)))
+    svg.add(f'<g clip-path="url(#{cid})">')
+    svg.p(smooth_path([(x + dx, y + dy) for x, y in top] + wave), lit)
+    svg.add("</g>")
+    return d
+
+
 # ---------------------------------------------------------------- svg document
 class Svg:
     def __init__(self, w, h):

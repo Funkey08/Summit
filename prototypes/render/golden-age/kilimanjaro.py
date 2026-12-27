@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
 
 PEAK = load_peak("kilimanjaro")
 HZ = PEAK["projection"]["horizonY"]
@@ -133,7 +133,7 @@ def build(mode, W, H):
     s.p(path([(-20, belt_y + 8)] + [(x, belt_y + 34 + 6 * math.sin(x / 37.0) + 3 * math.sin(x / 11.0)) for x in range(0, 1641, 20)]
              + [(1640, belt_y + 8)]), c["cloud_under"])
     for (cx, w, h, sd) in [(1560, 300, 46, 24), (170, 500, 64, 21), (1240, 440, 58, 23), (720, 640, 92, 22)]:
-        cumulus(s, cx, belt_y + 12, w, h, sd, c["cloud"], c["cloud_under"], light=lt, flat=0.6, aspect=1.35)
+        cloud_mass(s, cx, belt_y + 12, w, h, sd, c["cloud"], c["cloud_under"], light=lt, aspect=1.35)
 
     # ---- dry-season plains with the red laterite road, and Moshi under its shade trees
     s.p(path([(-10, 735), (1610, 728), (1610, H + 10), (-10, H + 10)]), c["plain"])
