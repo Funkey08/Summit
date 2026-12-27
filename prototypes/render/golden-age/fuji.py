@@ -236,63 +236,107 @@ def build(mode, W, H):
     # Far-shore villages (Kodachi, Funatsu hotels to the east): ~1.5 km away, so a 7 m house is ~9 px tall.
     # Each village is a compact clump grown into the shore: two or three overlapping tiers stepping up the slope,
     # roofs touching, trees between them; a hotel or two at the east end. Never one row of evenly spaced boxes.
-    hr = random.Random(5)
-    wall = c["wall"]
-    for (cxv, span, nh, hotels) in [(170, 230, 16, True), (560, 120, 9, False), (1080, 150, 11, False)]:
-        homes = []
-        for i in range(nh):
-            u = hr.random()
-            tier = 0 if u < 0.45 else (1 if u < 0.85 else 2)
-            xw = span * (1 - 0.3 * tier)
-            x = cxv + hr.uniform(-xw / 2, xw / 2)
-            hotel = hotels and tier == 0 and hr.random() < 0.3
-            homes.append((tier, x, hotel))
-        homes.sort(key=lambda t: -t[0])  # back tiers first
-        for tier, x, hotel in homes:
-            w = hr.uniform(22, 30) if hotel else hr.uniform(9, 15)
-            h = hr.uniform(18, 26) if hotel else hr.uniform(7, 10)
-            y0 = WATER - 5 - h - tier * 7 - hr.uniform(0, 2)
-            s.rect(x, y0, w, WATER - y0, wall, 'fill-opacity="0.9"')
-            # c14: a shaded side wall and an eave shadow, so each house is a small lit/shade block, not a cut-out
-            sw_ = w * hr.uniform(0.3, 0.42)
-            s.rect(x + w - sw_ if c["light"] == "left" else x, y0, sw_, WATER - y0, c["shore"], 'fill-opacity="0.45"')
-            s.rect(x, y0, w, 1.6, c["shore"], 'fill-opacity="0.4"')
-            if hotel:
-                s.rect(x - 1, y0 - 3, w + 2, 3, c["roof"])
-            else:
-                s.p(path([(x - 2, y0 + 1), (x + w * hr.uniform(0.35, 0.65), y0 - hr.uniform(4, 6)), (x + w + 2, y0 + 1)]), c["roof"])
-            if c["win"]:
-                for r_ in range(max(1, int((h - 2) // 6))):
-                    for q in range(max(1, int((w - 2) // 6))):
-                        if hr.random() < 0.55:
-                            s.rect(x + 2.5 + q * 6, y0 + 3 + r_ * 6, 2.6, 2.6, c["win"])
-        # a couple of tree crowns growing up between the houses
-        for _ in range(4):
-            tx = cxv + hr.uniform(-span / 2, span / 2)
-            rw = hr.uniform(7, 12)
-            ty = WATER - 4 - hr.uniform(6, 16)
-            s.p(smooth_path([(tx - rw, ty + rw), (tx - rw * 0.8, ty), (tx, ty - rw * 0.7), (tx + rw * 0.8, ty),
-                             (tx + rw, ty + rw)]), c["shore2"])
+    # c18 (lead: 'scattered tiny white boxes with mirrored boxes in the lake'): the villages are now low clusters
+    # of shared-colour hip roofs among trees (walls only a thin strip under the eaves), drawn AFTER the mirror so
+    # the lake shows only the wooded shore (night: a few short soft window glints). Here, before the mirror, only
+    # the wooded knoll each village is grown into.
+    VILLAGES = [(170, 200, 17, True), (560, 96, 9, False), (1080, 124, 12, False)]
+    for vi, (cxv, span, _, _) in enumerate(VILLAGES):
+        kr = random.Random(50 + vi)
+        pts = []
+        for i in range(25):
+            t = i / 24
+            x = cxv - span / 2 - 26 + (span + 52) * t
+            bell = math.sin(math.pi * t) ** 0.8
+            pts.append((x, WATER - 6 - 20 * bell - kr.uniform(0, 4) * bell))
+        s.p(smooth_path(pts + [(cxv + span / 2 + 26, WATER + 1), (cxv - span / 2 - 26, WATER + 1)]), c["shore"],
+            'fill-opacity="0.55"')
     # a strip of rounded tree crowns along the water in front of the houses
-    tr_ = random.Random(6)
-    x = -10
-    while x < 1620:
-        rw = tr_.uniform(8, 16)
-        s.p(smooth_path([(x - rw, WATER), (x - rw * 0.8, WATER - rw * 0.6), (x, WATER - rw * 0.9),
-                         (x + rw * 0.8, WATER - rw * 0.6), (x + rw, WATER)]), c["shore"])
-        x += rw * tr_.uniform(1.6, 3.0)
+    def tree_strip():
+        tr_ = random.Random(6)
+        x = -10
+        while x < 1620:
+            rw = tr_.uniform(8, 16)
+            s.p(smooth_path([(x - rw, WATER), (x - rw * 0.8, WATER - rw * 0.6), (x, WATER - rw * 0.9),
+                             (x + rw * 0.8, WATER - rw * 0.6), (x + rw, WATER)]), c["shore"])
+            x += rw * tr_.uniform(1.6, 3.0)
+    tree_strip()
 
     # ---- lake with the mirrored mountain
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
     # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
+
+    # ---- the villages themselves (not mirrored; see c18 note above): ~1.5 km away, a 7 m house ~10 px with roof
+    glints = []
+    for vi, (cxv, span, nh, hotels) in enumerate(VILLAGES):
+        vr = random.Random(70 + vi)
+        homes = []
+        for i in range(nh):
+            u = vr.random()
+            tier = 0 if u < 0.45 else (1 if u < 0.82 else 2)
+            xw = span * (1 - 0.32 * tier)
+            homes.append((tier, cxv + vr.uniform(-xw / 2, xw / 2)))
+        if hotels:
+            homes += [(1, cxv - span * 0.28), (1, cxv + span * 0.05)]
+        homes.sort(key=lambda t: -t[0])
+        nhot = 0
+        for tier, x in homes:
+            hotel = hotels and tier == 1 and nhot < 2 and abs(x - (cxv - span * 0.28)) * abs(x - (cxv + span * 0.05)) < 1e-6
+            base = WATER - 6 - tier * 6 - vr.uniform(0, 2)
+            if hotel:
+                nhot += 1
+                w, h = vr.uniform(22, 26), vr.uniform(9.5, 11.5)
+            else:
+                w, h = vr.uniform(12, 18), vr.uniform(4, 5.5)
+            top = base - h
+            s.rect(x, top, w, h + 3, c["wall"])
+            s.rect(x, top, w, h + 3, c["shore2"], 'fill-opacity="0.22"')  # walls in the village's shade, not white
+            sw_ = w * 0.34
+            s.rect(x + w - sw_ if c["light"] == "left" else x, top, sw_, h + 3, c["shore"], 'fill-opacity="0.4"')
+            if hotel:
+                s.p(path([(x - 1.5, top + 1), (x + 3, top - 3.5), (x + w - 3, top - 3.5), (x + w + 1.5, top + 1)]), c["roof"])
+            else:
+                rh = vr.uniform(3.8, 5.0)
+                s.p(path([(x - 2.2, top + 1.2), (x + w * 0.28, top - rh), (x + w * 0.72, top - rh), (x + w + 2.2, top + 1.2)]),
+                    c["roof"])
+            if c["win"]:
+                rows = [top + 3 + 4.5 * r for r in range(int((h - 3) // 4.5))] if hotel else [top + 1.4]
+                for wy in rows:
+                    for q in range(int((w - 3) // 5)):
+                        if vr.random() < (0.45 if hotel else 0.3):
+                            wx = x + 2.5 + q * 5
+                            s.rect(wx, wy, 2.2, 1.8, c["win"])
+                            if vr.random() < 0.5:
+                                glints.append(wx)
+        # crowns growing up between and in front of the houses (they hide the house feet)
+        for _ in range(6 if hotels else 4):
+            tx = cxv + vr.uniform(-span / 2, span / 2)
+            rw = vr.uniform(6, 10)
+            ty = WATER - 6 - vr.uniform(2, 8)
+            s.p(smooth_path([(tx - rw, ty + rw), (tx - rw * 0.8, ty), (tx, ty - rw * 0.7), (tx + rw * 0.8, ty),
+                             (tx + rw, ty + rw)]), c["shore2"])
+    tree_strip()
+
     rr = random.Random(9)
-    if mode == "night":
-        moon_path(s, 300, WATER + 8, WATER + 168, 22, 74, c["streak"], 0.6, random.Random(91))
-        # lit hotel windows trembling in the water
-        for i in range(10):
-            xw = rr.uniform(40, 460)
-            s.rect(xw, WATER + 6 + rr.uniform(0, 30), rr.uniform(3, 7), 1.5, c["win"], 'fill-opacity="0.6"')
+    if mode in ("night", "dusk"):
+        if mode == "night":
+            # c18 (lead: 'a vertical streak of light standing in the lake reads as a stray column'): no tapering
+            # body any more (it read as a translucent wedge); only sparse, thin horizontal glints scattered
+            # broadly under the moon, fading toward the viewer
+            gr = random.Random(91)
+            for _ in range(46):
+                t = gr.random() ** 1.3
+                y = WATER + 10 + 110 * t
+                x = 300 + gr.gauss(0, 26 + 60 * t)
+                ln = (5 + 16 * t) * gr.uniform(0.5, 1.3)
+                th = 0.6 + 0.9 * t
+                a = 0.42 * (1 - 0.6 * t) * gr.uniform(0.5, 1.0)
+                s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - th:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + th * 0.7:.1f} "
+                    f"{x - ln / 2:.1f},{y:.1f} Z", c["streak"], f'fill-opacity="{a:.2f}"')
+        # lit windows: at most a short soft glint each, just under the far shore
+        for wx in glints[:14]:
+            s.rect(wx - 1.5, WATER + 3 + rr.uniform(0, 7), rr.uniform(3, 5), 1.2, c["win"], 'fill-opacity="0.35"')
 
     # ---- near bank (Oishi Park): diagonal rising to the right, flat ochre masses
     # A narrow bank (a third of the old slab) so the reflection keeps the lower frame: a pale wet edge, a
@@ -355,7 +399,9 @@ def build(mode, W, H):
     stone = "#2a2850" if mode == "night" else ("#6e5a52" if mode == "dusk" else "#8f8a7a")
     stone2 = "#1c1a3c" if mode == "night" else ("#4f3f40" if mode == "dusk" else "#6c6758")
     if mode == "night":
-        s.circle(lx, ly - 70, 90, s.rgrad([(0, "#ffc56a", 0.45), (1, "#ffc56a", 0)], lx, ly - 70, 90))
+        # c18: a soft falloff (three stops, smaller) so the glow is light, not a translucent disc with an edge
+        s.circle(lx, ly - 76, 64, s.rgrad([(0, "#ffc56a", 0.34), (0.3, "#ffc56a", 0.14), (0.65, "#ffc56a", 0.04),
+                                           (1, "#ffc56a", 0)], lx, ly - 76, 64))
     s.rect(lx - 26, ly - 6, 52, 10, stone2)
     s.rect(lx - 7, ly - 52, 14, 48, stone)
     s.rect(lx - 22, ly - 60, 44, 9, stone2)
