@@ -80,6 +80,22 @@ class Scene:
                    zones=[('snow', SNOW_M, 220), ('rock', ROCK_M, 150), ('forest', -1e9, 0)],
                    light=LIGHT, base_elev=BASE_ELEV, fingers=500)
         self.hero_mask = mask.copy()
+        # c9: the escarpment is a wall carved into steep ribs and buttresses (ref-3/ref-5), not a cone of
+        # radial flutes: repaint the hero's rock with fall-line 2-D noise (x quantized to 2 px), lit rib faces,
+        # body, shaded gullies; snow kept where paint_hero put it
+        rk = P.ramp('rock')
+        rset = set(rk)
+        from pixlib import vnoise2
+        n2 = vnoise2(131)
+        n3 = vnoise2(137)
+        for y in range(H):
+            for x in range(W):
+                if not mask[y, x] or int(self.land[y, x]) not in rset:
+                    continue
+                qx = x // 2 * 2
+                g = n2(qx / 4.5 + y * 0.02, y / 22.0) * 0.7 + n3(qx / 11.0, y / 9.0) * 0.3
+                k = 0 if g > 0.62 else 1 if g > 0.42 else 2 if g > 0.28 else 3
+                self.land[y, x] = rk[k]
         for i in range(M.peak_layer + 1, len(M.ridges)):
             paint_band(P, self.land, np.maximum(M.ridges[i], 0), bottom, 'hill' if i == len(M.ridges) - 1 else 'forest',
                        seed=70 + i)
