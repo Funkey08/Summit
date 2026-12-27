@@ -10,6 +10,10 @@ import json, math, os, sys
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pixlib                    # noqa: E402  (shared set library: palette, sky, stars, loop, checks)
+import pixlib.palette            # noqa: E402
+
 PEAK = 'ama-dablam'
 W, H, SCALE = 320, 205, 4
 FPS, LOOP_S = 10, 6
@@ -85,57 +89,11 @@ def make_spec(tod):
     return spec
 
 
-class Palette:
-    """Copied from the board Fuji: merge near-duplicates of different ramps until <= target."""
-    def __init__(self, spec, target=PAL_TARGET):
-        self.cols, self.idx = [], {}
-        keys = []
-        for k, v in spec.items():
-            for j, c in enumerate(v if isinstance(v, list) else [v]):
-                rgb = hexrgb(c)
-                if rgb not in self.cols:
-                    self.cols.append(rgb)
-                    keys.append(set())
-                i = self.cols.index(rgb)
-                keys[i].add(k)
-                self.idx[(k, j)] = i
-        self.raw_entries = len(self.cols)
-        alive = list(range(len(self.cols)))
-        remap = {i: i for i in alive}
-        while len(alive) > target:
-            best = None
-            for a in range(len(alive)):
-                i = alive[a]
-                if keys[i] & PROTECT:
-                    continue
-                for b in range(a + 1, len(alive)):
-                    j = alive[b]
-                    if keys[j] & PROTECT or keys[i] & keys[j]:
-                        continue
-                    ci, cj = self.cols[i], self.cols[j]
-                    d = 2 * (ci[0] - cj[0]) ** 2 + 4 * (ci[1] - cj[1]) ** 2 + 3 * (ci[2] - cj[2]) ** 2
-                    if best is None or d < best[0]:
-                        best = (d, i, j)
-            if best is None:
-                break
-            d, i, j = best
-            keys[i] |= keys[j]
-            alive.remove(j)
-            for k2, v2 in remap.items():
-                if v2 == j:
-                    remap[k2] = i
-        order = {old: new for new, old in enumerate(alive)}
-        self.cols = [self.cols[i] for i in alive]
-        self.idx = {k: order[remap[v]] for k, v in self.idx.items()}
-
-    def __call__(self, k, j=0):
-        return self.idx[(k, j)]
-
-    def ramp(self, k):
-        n = 0
-        while (k, n) in self.idx:
-            n += 1
-        return [self.idx[(k, j)] for j in range(n)]
+def make_palette(tod):
+    """pixlib Palette: merges near-duplicates of different ramps to <= 48 entries; accents protected."""
+    return pixlib.Palette(make_spec(tod), protect=PROTECT | pixlib.palette.PROTECT,
+                          keep_apart=[{'rock', 'forest'}, {'snow', 'far'}, {'spur', 'rock'}, {'spur', 'stone'},
+                                      {'spur', 'spurfar'}, {'spur', 'yak'}])
 
 
 def rng(seed):
@@ -241,10 +199,10 @@ class Scene:
     def __init__(self, tod):
         self.tod = tod
         self.night = tod == 'night'
-        self.P = Pal = Palette(make_spec(tod))
+        self.P = make_palette(tod)
         self.base = np.zeros((H, W), dtype=np.int16)
         self.paint_sky()
-        self.stars = self.make_stars() if self.night else []
+        self.stars = pixlib.star_field(55, n=90, ymax=110) if self.night else []
         self.paint_lhotse()
         self.paint_ama_dablam()
         self.cloud_mask_back = None
@@ -259,41 +217,11 @@ class Scene:
 
     # ------------------------------------------------ sky
     def paint_sky(self):
+        """pixlib sky: flat bands, no dither in the title rows (0-70), 4-row seams below; crisp moon."""
         P, img = self.P, self.base
-        ramp = np.array(P.ramp('sky'))
-        n = len(ramp) - 1
-        xs = np.arange(W) + 0.5
-        bounds = [8 + k * 22 for k in range(n)]
-        bx = [b + 2.0 * np.sin(xs * 0.029 + i * 1.7) + 0.8 * np.sin(xs * 0.083 + i * 0.6)
-              for i, b in enumerate(bounds)]
-        SEAM = 4
-        for y in range(H):
-            k = sum((y + 0.5 >= b).astype(int) for b in bx)
-            row = ramp[np.minimum(n, k)]
-            for bi, b in enumerate(bx):
-                f = (y + 0.5 - (b - SEAM / 2)) / SEAM
-                inseam = np.abs(y + 0.5 - b) < SEAM / 2
-                row = np.where(inseam, np.where(f > BY[y], ramp[bi + 1], ramp[bi]), row)
-            img[y] = row
-        if self.night:   # moon: a crisp crescent, upper right, no halo
-            cx, cy, r = 284, 20, 4.6
-            for y in range(10, 30):
-                for x in range(274, 295):
-                    if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r and \
-                            math.hypot(x + 0.5 - cx + r * 0.55, y + 0.5 - cy + r * 0.2) >= r * 0.85:
-                        img[y, x] = P('moon')
-
-    def make_stars(self):
-        r = rng(55)
-        st = []
-        while len(st) < 70:
-            x, y = int(r.random() * W), int(r.random() * 100)
-            if r.random() > (1 - y / 110):         # fewer stars low in the sky
-                continue
-            if abs(x - 284) < 12 and abs(y - 20) < 12:
-                continue
-            st.append((x, y, r.random() < 0.18, int(r.random() * NF)))
-        return st
+        pixlib.paint_sky(P, img, 118, calm=70)
+        if self.night:   # moon: a crisp crescent, upper right beside the spire, no halo
+            pixlib.paint_orb(P, img, 284, 20, 4.6, crescent=True, colour='moon')
 
     # ------------------------------------------------ Lhotse-Nuptse wall (far, white, fluted)
     def paint_lhotse(self):
@@ -555,7 +483,7 @@ class Scene:
             wy = base - 3 - 4 * s
             for wx in range(x + 2, x + w - 3, 4):
                 c = P('win')
-                if self.night and (n in lit):
+                if self.night and (n in lit or (x * 7 + n * 13) % 10 < 6):   # ~65 % lit (STYLE 10)
                     c = P('lamp') if n % 2 else P('win')
                 elif self.night:
                     c = wall[1]
@@ -588,7 +516,7 @@ class Scene:
         self.rect(gx0, gb - 16, gx1, gb, wh[0])
         self.rect(gx1 - 4, gb - 16, gx1, gb, wh[1])
         self.rect(gx0, gb - 2, gx1, gb, st[1])                                 # stone plinth
-        lit = {(0, 2), (1, 4), (2, 1)}
+        lit = {(0, 0), (0, 2), (0, 5), (1, 1), (1, 4), (2, 1), (2, 3), (0, 3), (1, 2)}   # monks' rooms, ~half
         for s in range(3):
             wy = gb - 5 - s * 4
             for i, wx in enumerate(range(gx0 + 2, gx1 - 3, 5)):
@@ -757,11 +685,10 @@ class Scene:
         img = self.base.copy()
         P = self.P
         if self.night:
-            for x, y, big, ph in self.stars:
-                if img[y, x] not in P.ramp('sky'):
-                    continue
-                tw = ((fi + ph) % 30) < 2           # period 30 divides NF = 60: seamless
-                img[y, x] = P('star2') if tw else P('star')
+            # pixlib twinkle on whole-loop harmonics; only over sky, never in the moon's disc
+            moon = P('moon')
+            pixlib.draw_stars(P, img, [s for s in self.stars if not (abs(s[0] - 284) < 8 and abs(s[1] - 20) < 8)],
+                              fi, NF, sky=set(P.ramp('sky')) - {moon})
         # valley clouds sit still in the gorge (a slow drift cannot wrap seamlessly in a 6 s loop, and an
         # out-and-back drift would sway); they hide behind the spire, in front of the far wall
         for ci, (spr, x, y) in enumerate(self.clouds):
@@ -787,25 +714,6 @@ class Scene:
         return img
 
 
-def to_pimage(P, img):
-    im = Image.fromarray(img.astype(np.uint8), 'P')
-    flat = []
-    for c in P.cols:
-        flat += list(c)
-    im.putpalette(flat + [0] * (768 - len(flat)))
-    return im
-
-
-def check(P, im_app):
-    a = np.asarray(im_app.convert('RGB')).astype(int)
-    blocks = a.reshape(H, SCALE, W, SCALE, 3)
-    nonuni = int((blocks != blocks[:, :1, :, :1, :]).any(axis=(1, 3, 4)).sum())
-    pal = set(map(tuple, P.cols))
-    cols = set(map(tuple, a.reshape(-1, 3).tolist()))
-    return dict(colours=len(cols), off_palette=len(cols - pal), nonuniform_blocks=nonuni,
-                palette_entries=len(P.cols), before_merge=P.raw_entries)
-
-
 def main():
     out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else 'out'
     os.makedirs(out, exist_ok=True)
@@ -813,20 +721,15 @@ def main():
     for tod, hour in (('day', '12.00'), ('night', '21.00')):
         sc = Scene(tod)
         f0 = sc.frame(0)
-        assert f0.min() >= 0
-        nat = to_pimage(sc.P, f0)
-        nat.convert('RGB').save(os.path.join(out, f'{PEAK}-h{hour}-native.png'))
-        app = nat.resize((W * SCALE, H * SCALE), Image.NEAREST).convert('RGB')
-        app.save(os.path.join(out, f'{PEAK}-h{hour}-app.png'))
-        stats[tod] = check(sc.P, app)
+        app, _ = pixlib.save_still(sc.P, f0, out, PEAK, hour)
+        stats[tod] = pixlib.check_png(app, sc.P)
+        stats[tod].update(palette_entries=len(sc.P.cols), before_merge=sc.P.raw_entries)
         if '--loop' in sys.argv:
-            frames = [to_pimage(sc.P, sc.frame(fi)).resize((W * SCALE, H * SCALE), Image.NEAREST)
-                      for fi in range(NF)]
-            stats[tod]['loop_seam_pixels'] = int((sc.frame(NF) != f0).sum())
+            frames, seam = pixlib.render_loop(sc.frame, NF)
+            stats[tod]['loop_seam_pixels'] = pixlib.seam_diff(frames, seam)
             stats[tod]['loop_frames'] = NF
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            frames[0].save(os.path.join(out, name), save_all=True, append_images=frames[1:],
-                           duration=int(1000 / FPS), loop=0, optimize=False)
+            pixlib.save_gif(sc.P, frames, os.path.join(out, name), fps=FPS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
