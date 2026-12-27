@@ -202,10 +202,10 @@ class Scene:
                     k = 2 if not lit else 1
                 img[y, x] = hf[k]
         # late-August snow left in a few gullies: tapering streaks slanting down from just under the crest
-        for gx, ln, s in ():
+        for gx, ln, s in ((52, 6, 1), (150, 5, -1), (262, 6, 1)):
             t = int(math.ceil(far[gx]))
             for i in range(ln):
-                w = 2 if i < ln - 2 else 1
+                w = 3 if i < 2 else 2 if i < ln - 1 else 1
                 xx = gx + s * (i // 2)
                 for dx in range(w):
                     img[t + 2 + i, xx + dx] = snow[2] if dx == 0 else snow[3]
@@ -323,7 +323,7 @@ class Scene:
             src = LB - 1 - (j - edge_rows)
             if 0 <= src:
                 upper[WY - 1 - j] = img[src]
-        paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=self.edge, night=self.night, calm=30,
+        paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=self.edge, night=self.night, calm=48,
                    shimmer=0.2, shimmer_grow=0.012)
         return img
 
