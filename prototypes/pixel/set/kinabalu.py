@@ -323,7 +323,7 @@ def paint_farm(P, img, night, lights):
     c = np.where(d < 1, fm[0], c)
     # a winding road along the hills
     ry = FARM[XX] + 14 + np.sin(XC * 0.045) * 4
-    road = (np.abs(YC - ry) < 0.75) & m
+    road = (np.abs(YC - ry) < 1.0) & m                  # c7: 2 rows, never a 1-px hairline (findings-c6)
     c = np.where(road, P('road'), c)
     img[m] = c[m]
     despeckle(img, mask=m, passes=2)               # plot corners only: lamps, trees and houses come after
@@ -654,7 +654,7 @@ class Scene:
         paint_forest(P, land)
         # c6: the cloud belt is no longer baked into the land: frame() paints it over the finished land (under
         # the pines), so each mass can puff 1 px on its own phase in the loop; the still is frame(0)
-        self.masses = None if night else belt_masses(P)                 # heaped, shaded, varied
+        self.masses = belt_masses(P)        # c7 (findings-c6): the belt stays at night, moonlit (night cloud ramp)
         despeckle(land, mask=(land != sky) & (YY > 40), passes=1)       # crown and forest only
         lights = []
         paint_farm(P, land, night, lights)                               # windows are deliberate 1-px lights
