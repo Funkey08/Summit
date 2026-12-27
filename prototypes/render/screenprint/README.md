@@ -15,3 +15,8 @@ small details (windows, people, branches, stems).
   the night's renders/g-screenprint/.
 
 Run: `nice uv run --with numpy --with pillow python fuji.py out.png 1280 820 noon`. Deterministic, ~1 s.
+
+Peaks: fuji, matterhorn (wallpaper `dawn`), kilimanjaro, everest, ama-dablam, table-mountain, half-dome,
+denali, rainier (wallpapers `dusk`). Everest and Ama Dablam enlarge the peak layer by one factor about the
+summit (poster licence). Rainier's lake is a squashed mirror of the finished print, masked by a white
+"water" plate that the near bank clears. App export: `assets/looks/g-screenprint/` (look.json, order 62).
