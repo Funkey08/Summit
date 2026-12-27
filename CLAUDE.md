@@ -102,6 +102,10 @@ open "$APP"                                   # or Xcode: Summit scheme, My Mac,
 tools/overnight/build_app.sh <worktree> <label> <out-dir>
 tools/overnight/render.sh <worktree> <out-dir> [peaks|all] [hours]   # a branch's scenes, app crops + full frames
 python3 tools/overnight/morning.py <night-dir>                        # the morning review page
+# pixel look (SummitPixelTheme, docs/pixel-engine.md: indexed 320x205 canvas, keyframe palettes, x4 nearest
+# neighbour, frame clock, colour cycling; not wired into the app yet). Stills, then a loop as MP4 + GIF:
+summit-scene-snap --pixel --peaks fuji --hours 12,21 --out DIR          # --direction craft: CraftFujiScene (Fuji only)
+summit-scene-snap --pixel-frames 96 --fps 12 --peaks fuji --hours 12 --out DIR && tools/overnight/pixel_anim.sh DIR/fuji-h12.00-frames OUT/fuji-loop 12
 python3 tools/overnight/audit_assets.py .                             # asset reuse between peaks
 ```
 
@@ -283,6 +287,21 @@ visual work.
   whole `Mountain` (so every sketch toggle, the village included, rebuilds at once)
   plus the look; a change of content or look crossfades (old scene under, new one
   fading in, driven by a paused-when-idle TimelineView). Hiker progress never fades.
+- **Look: Colour Block | Pixel** (Settings > Look; `settings.sceneStyle` in state.json,
+  `"colour-block"` or `"pixel"`, an optional key: older files decode as Colour Block).
+  RootView (and the trail-closed panel) put it in the environment (`\.sceneStyle`);
+  SceneHost draws `PixelSceneView` when it is Pixel AND the bundle has a layer folder for
+  the peak (`pixel/<id>-set/`, the pixel set's export, else `pixel/<id>/`; from
+  `assets/pixel` as a folder resource; `PixelLayerScene.directory(forPeak:in:)`), else the
+  block view, so every peak without pixel art and
+  every sketch stays Colour Block. The art (320x205) is drawn at k whole points per art
+  pixel, k = ceil(max(W/320, H/205)), nearest-neighbour, bottom-aligned, centred (or held at
+  `focusX`) and cropped (k = 4 at 1280x820). A TimelineView ticks at the layer set's fps
+  capped at 12, paused when the view is gone, the app is inactive or Reduce Motion is on.
+  The route and hiker come from the folder's `trail` item, drawn from the session's progress
+  (docs/pixel-layers.md; Rainier has one; hidden where the block look hides its trail).
+  Snapshots: `SUMMIT_SNAPSHOT_LOOK=pixel` renders every shot in Pixel;
+  `SUMMIT_SNAPSHOT_PEAK=<id>` changes the plan peak (default Fuji).
 - **Atlas:** labels are placed once per map size for all peaks (`AtlasLayoutCache`,
   highest peaks first) and never move; a time or selection change only animates
   marker size and colour (`AtlasMarkers`, one animatable value). Land dots are one

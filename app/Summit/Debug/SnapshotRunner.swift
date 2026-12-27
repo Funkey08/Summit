@@ -30,7 +30,9 @@ enum SnapshotRunner {
     private static func freshModel() -> AppModel {
         let m = AppModel(store: .memory, dataDirectory: AppResources.dataDirectory)
         m.overwriteForSnapshot { s in
-            s.plan = StoredPlan(minutes: 45, peakID: "fuji", task: "Finish the STAT139 problem set")
+            // SUMMIT_SNAPSHOT_PEAK=<id> plans (and climbs) another catalog peak instead of Fuji.
+            let peak = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_PEAK"] ?? "fuji"
+            s.plan = StoredPlan(minutes: 45, peakID: peak, task: "Finish the STAT139 problem set")
         }
         let (log, looks) = sampleLog(m)
         m.overwriteForSnapshot { s in
@@ -38,6 +40,10 @@ enum SnapshotRunner {
             s.logLooks = looks
         }
         m.helperBundled = true
+        // SUMMIT_SNAPSHOT_LOOK=pixel renders every shot with Settings > Look = Pixel (the plan peak is Fuji).
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_LOOK"] == "pixel" {
+            m.overwriteForSnapshot { s in s.settings.sceneStyle = .pixel }
+        }
         return m
     }
 
@@ -319,8 +325,12 @@ enum SnapshotRunner {
             let sess = sessionJSON?["session"] as? [String: Any]
             let ok = back.sessionLook == look && back.session?.id == s.id && back.plan?.look == look
                 && back.sketchSeasons == state.sketchSeasons && back.logLooks == state.logLooks && back == state
-            let line = "persistence: \(ok ? "ok" : "MISMATCH") (session keys timeOfDay=\(sess?["timeOfDay"] ?? "-"), season=\(sess?["season"] ?? "-"); "
-                + "\(state.logLooks.count) log looks; sketch seasons \(back.sketchSeasons.count))"
+            // Settings > Look: an old file (no sceneStyle key) decodes as Colour Block; the chosen look round-trips.
+            let old = try JSONDecoder().decode(StoredState.self, from: Data(#"{"settings":{"openTabOnSummit":true}}"#.utf8))
+            let styleOK = old.settings.sceneStyle == .colourBlock && back.settings.sceneStyle == state.settings.sceneStyle
+            let line = "persistence: \(ok && styleOK ? "ok" : "MISMATCH") (session keys timeOfDay=\(sess?["timeOfDay"] ?? "-"), season=\(sess?["season"] ?? "-"); "
+                + "\(state.logLooks.count) log looks; sketch seasons \(back.sketchSeasons.count); "
+                + "look \(back.settings.sceneStyle.rawValue), old file -> \(old.settings.sceneStyle.rawValue))"
             print(line)
             try? line.write(to: dir.appendingPathComponent("persistence-check.txt"), atomically: true, encoding: .utf8)
         } catch {

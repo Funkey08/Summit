@@ -13,6 +13,7 @@ import CoreText
 import Foundation
 import ImageIO
 import SummitCore
+import SummitPixelTheme
 import SummitPosterTheme
 import SummitScene
 import UniformTypeIdentifiers
@@ -21,6 +22,8 @@ struct Options {
     var peaks: [String] = []
     var hours: [Double?] = [nil]
     var progress = 0.4
+    /// True when `--progress` was given (pixel layer folders then draw their `trail` item at it).
+    var progressGiven = false
     var out = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
     var size = CGSize(width: 1600, height: 900)
     var sheet = false
@@ -41,6 +44,14 @@ struct Options {
     var audit: URL?
     /// Progress values for the trail audit (`--trail-stats 0.05,0.4,0.95`); empty = no audit.
     var trailStats: [Double] = []
+    var pixel = false
+    var pixelFrames = 0
+    var fps = 12.0
+    var loop: Double?
+    /// Pixel art direction: `demo` (engine proof scene, default) or `craft` (CraftFujiScene, Fuji only).
+    var direction = "demo"
+    /// A layer folder (docs/pixel-layers.md) to render instead of a coded direction (`--layers DIR`).
+    var layers: URL?
 }
 
 func parse() -> Options {
@@ -52,7 +63,7 @@ func parse() -> Options {
         switch a {
         case "--peaks": o.peaks = value().split(separator: ",").map(String.init)
         case "--hours": o.hours = value().split(separator: ",").map { $0 == "auto" ? nil : Double($0) }
-        case "--progress": o.progress = Double(value()) ?? 0.4
+        case "--progress": o.progress = Double(value()) ?? 0.4; o.progressGiven = true
         case "--out": o.out = URL(fileURLWithPath: value())
         case "--size":
             let p = value().split(separator: "x").compactMap { Double($0) }
@@ -73,6 +84,12 @@ func parse() -> Options {
         case "--no-scenes": o.noScenes = true
         case "--audit": o.audit = URL(fileURLWithPath: value())
         case "--trail-stats": o.trailStats = value().split(separator: ",").compactMap { Double($0) }
+        case "--pixel": o.pixel = true
+        case "--pixel-frames": o.pixelFrames = Int(value()) ?? 0; o.pixel = true
+        case "--fps": o.fps = Double(value()) ?? 12
+        case "--loop": o.loop = Double(value())
+        case "--direction": o.direction = value()
+        case "--layers": o.layers = URL(fileURLWithPath: value()); o.pixel = true; o.direction = "layers"
         case "--tile":
             let p = value().split(separator: "x").compactMap { Double($0) }
             if p.count == 2 { o.tile = CGSize(width: p[0], height: p[1]) }
@@ -193,6 +210,68 @@ if !o.trailStats.isEmpty {
                     print("  ridge \(r.index) \(r.role.rawValue) " + stride(from: 0, to: 1601, by: 50).map { x in
                         TrailShaping.ridgeY(r.points.sorted { $0.x < $1.x }, Double(x)).map { "\(x):\(Int($0))" } ?? "\(x):-" }.joined(separator: " "))
                 }
+            }
+        }
+    }
+} else if o.pixel {
+    // The pixel engine's demo scene: 320x205 art pixels, x4 nearest neighbour -> 1280x820 (docs/pixel-engine.md).
+    //   --pixel                      <peak>-h<hour>-app.png at animation time --time
+    //   --pixel-frames N --fps F     <peak>-h<hour>-frames/0000.png ... (N frames; --loop S closes the movers in S s)
+    let layout = PixelLayout.fit(windowWidth: 1280, windowHeight: 820)
+    for m in mountains {
+        let loop = o.loop ?? (o.pixelFrames > 0 ? Double(o.pixelFrames) / o.fps : nil)
+        let scene: any PixelScene
+        let entries: Int
+        switch o.direction {
+        case "demo":
+            let d = PixelDemoScene(mountain: m, season: o.season, width: layout.canvasWidth, height: layout.canvasHeight, loopSeconds: loop)
+            scene = d; entries = d.book.entryCount
+        case "craft":
+            // the craft prototype is drawn for Fuji at 320x205 (8 s loop on fixed clocks)
+            guard m.id == "fuji" else { FileHandle.standardError.write(Data("craft: \(m.id) skipped (Fuji only)\n".utf8)); continue }
+            let c = CraftFujiScene(mountain: m)
+            scene = c; entries = c.book.entryCount
+        case "layers":
+            // pre-rendered layers (docs/pixel-layers.md): any peak whose folder loads
+            let l = try PixelLayerScene(directory: o.layers!, mountain: m)
+            scene = l; entries = l.keyframes.values.map(\.palette.count).max() ?? 0
+        case "board":
+            // the board prototype (b-dir-board, cycle 2) is drawn for Fuji at 320x205 (96-frame loop at 12 fps)
+            guard m.id == "fuji" else { FileHandle.standardError.write(Data("board: \(m.id) skipped (Fuji only)\n".utf8)); continue }
+            let c = BoardFujiScene(mountain: m)
+            scene = c; entries = c.book.entryCount
+        default:
+            FileHandle.standardError.write(Data("unknown --direction \(o.direction) (demo, craft, board)\n".utf8))
+            exit(2)
+        }
+        for h in o.hours {
+            let hour = h ?? 12
+            let tag = "\(m.id)-h\(hourLabel(hour))\(o.season.map { "-" + $0.rawValue } ?? "")"
+            let clock = FrameClock(fps: o.fps)
+            if o.pixelFrames > 0 {
+                let dir = o.out.appendingPathComponent("\(tag)-frames")
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                var worstOff = 0, worstBroken = 0, maxColours = 0, maxIdx = 0, ms = 0.0
+                for f in 0..<o.pixelFrames {
+                    let t0 = Date()
+                    let fr = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: clock.time(ofFrame: f), progress: o.progressGiven ? o.progress : nil), scale: layout.scale,
+                                                  crop: (1280, 820), measure: true)
+                    ms += Date().timeIntervalSince(t0) * 1000
+                    guard let img = fr.image, let s = fr.stats else { continue }
+                    try writePNG(img, dir.appendingPathComponent(String(format: "%04d.png", f)))
+                    worstOff = max(worstOff, s.offPalettePixels); worstBroken = max(worstBroken, s.brokenBlocks)
+                    maxColours = max(maxColours, s.colorsInImage); maxIdx = max(maxIdx, s.indicesUsed)
+                }
+                print(String(format: "%@: %d frames @ %.0f fps (%.2f s loop) palette %d, max colours/frame %d, max indices %d, off-palette %d, broken blocks %d, %.1f ms/frame (render+checks)",
+                             tag, o.pixelFrames, o.fps, Double(o.pixelFrames) / o.fps, entries, maxColours, maxIdx, worstOff, worstBroken, ms / Double(max(1, o.pixelFrames))))
+            } else {
+                let t0 = Date()
+                let fr = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: o.time, progress: o.progressGiven ? o.progress : nil), scale: layout.scale, crop: (1280, 820), measure: true)
+                let ms = Date().timeIntervalSince(t0) * 1000
+                guard let img = fr.image, let s = fr.stats else { continue }
+                try writePNG(img, o.out.appendingPathComponent("\(tag)-app.png"))
+                print(String(format: "%@-app.png: canvas %dx%d x%d, palette %d, colours %d, indices %d, off-palette %d, broken blocks %d, %.1f ms",
+                             tag, layout.canvasWidth, layout.canvasHeight, layout.scale, s.paletteSize, s.colorsInImage, s.indicesUsed, s.offPalettePixels, s.brokenBlocks, ms))
             }
         }
     }
