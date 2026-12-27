@@ -436,13 +436,18 @@ def scene_dem(pid, d0, tod, cfg):
                 mx, my, mr = cfg["moon"]
                 pol = []
                 mr_ = np.random.default_rng(12)
-                for k in range(16):
-                    y = wy + 5 + k * 6.5 + mr_.uniform(-1.5, 1.5)
+                # c7: a glitter path, not a ladder: rows closer near the horizon (perspective), 1-2 broken
+                # strokes per row scattered sideways, widening and thickening toward the viewer
+                for k in range(30):
+                    y = wy + 3 + (k ** 1.35) * 2.1 + mr_.uniform(-0.8, 0.8)
                     if y > S.FH - 30:
                         break
-                    L = mr * mr_.uniform(0.3, 1.0) * (1 + 0.08 * k)
-                    c = mx + mr_.uniform(-0.3, 0.3) * mr
-                    pol.append(np.array([[c - L, y], [c + L, y], [c + L - 0.6, y + 1.1], [c - L + 0.6, y + 1.1]]))
+                    t = min(1.0, (y - wy) / 140.0)
+                    for _ in range(1 + int(mr_.random() < 0.55)):
+                        L = mr * mr_.uniform(0.15, 0.6) * (0.7 + 1.2 * t)
+                        c = mx + mr_.uniform(-0.7, 0.7) * mr * (0.6 + 1.4 * t)
+                        h = 0.7 + 0.7 * t
+                        pol.append(np.array([[c - L, y], [c + L, y], [c + L - 0.6, y + h], [c - L + 0.6, y + h]]))
                 cv.fill(cv.mask(pol), p["moon"] * 0.85)
             if tod in ("night", "dusk") and cfg.get("windows"):
                 x_a, x_b, y_w = cfg["windows"]
@@ -614,13 +619,18 @@ def scene_old(pid, d, tod, cfg):
                 ym = 2 * wy - my
                 pol = []
                 mr_ = np.random.default_rng(12)
-                for k in range(16):
-                    y = wy + 5 + k * 6.5 + mr_.uniform(-1.5, 1.5)
+                # c7: a glitter path, not a ladder: rows closer near the horizon (perspective), 1-2 broken
+                # strokes per row scattered sideways, widening and thickening toward the viewer
+                for k in range(30):
+                    y = wy + 3 + (k ** 1.35) * 2.1 + mr_.uniform(-0.8, 0.8)
                     if y > S.FH - 30:
                         break
-                    L = mr * mr_.uniform(0.3, 1.0) * (1 + 0.08 * k)
-                    c = mx + mr_.uniform(-0.3, 0.3) * mr
-                    pol.append(np.array([[c - L, y], [c + L, y], [c + L - 0.6, y + 1.1], [c - L + 0.6, y + 1.1]]))
+                    t = min(1.0, (y - wy) / 140.0)
+                    for _ in range(1 + int(mr_.random() < 0.55)):
+                        L = mr * mr_.uniform(0.15, 0.6) * (0.7 + 1.2 * t)
+                        c = mx + mr_.uniform(-0.7, 0.7) * mr * (0.6 + 1.4 * t)
+                        h = 0.7 + 0.7 * t
+                        pol.append(np.array([[c - L, y], [c + L, y], [c + L - 0.6, y + h], [c - L + 0.6, y + h]]))
                 cv.fill(cv.mask(pol), p["moon"] * 0.85)
             if tod in ("night", "dusk") and cfg.get("windows"):
                 x_a, x_b, y_w = cfg["windows"]
