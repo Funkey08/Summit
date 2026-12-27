@@ -392,7 +392,7 @@ def paint_massif(P, img, dusk=False):
     trees &= m & (YC < 196)
     trees = drop_small(trees, 30)
     fc = forest_patch(P, trees, lit, 78)
-    oaks = trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.8) & (YC > 140) & lit & (XC < 200)   # canyon live oak low
+    oaks = drop_small(trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.8) & (YC > 140) & lit & (XC < 200), 25)   # c5
     fc = np.where(oaks, np.where(np.roll(trees, 1, 0), oak[1], oak[0]), fc)
     c = np.where(trees, fc, c)
     # outcrop shading: grey granite showing through the stand (ref-1), never brighter than the lit wall:
@@ -462,7 +462,8 @@ def paint_valley(P, img):
     n, n2 = vnoise2(81), vnoise2(82)
     m = YC >= VFLOOR[XX]
     c = forest_patch(P, m, np.zeros_like(m), 85)
-    c = np.where((n2(XC * 0.12, YC * 0.12) > 0.87) & (YC > VFLOOR[XX] + 3), oak[1], c)   # c5: fewer oak gaps
+    oakm = drop_small((n2(XC * 0.12, YC * 0.12) > 0.87) & (YC > VFLOOR[XX] + 3) & m, 25) & False   # c5: off
+    c = np.where(oakm, oak[1], c)                                       # (slivers read as olive scratches)
     img[m] = c[m]
 
 
