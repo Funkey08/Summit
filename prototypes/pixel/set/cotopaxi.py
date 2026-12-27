@@ -132,8 +132,8 @@ class Scene:
         n2 = vnoise2(31)
         n1 = vnoise(32)
         # gullies on the north face: fall lines fanning from the rim, x quantized to 2 px (no 1-px combing)
-        gul = [(-0.66, 0.7, 10, 0.04), (-0.41, 1.0, 26, 0.05), (-0.2, 0.8, 8, 0.035), (-0.04, 1.0, 18, 0.045),
-               (0.15, 0.9, 30, 0.05), (0.33, 0.7, 12, 0.04), (0.52, 0.9, 20, 0.05), (0.74, 0.6, 7, 0.035)]
+        gul = [(-0.41, 1.0, 26, 0.05), (-0.2, 0.8, 8, 0.035), (-0.04, 1.0, 18, 0.045),
+               (0.15, 0.9, 30, 0.05), (0.33, 0.7, 12, 0.04), (0.52, 0.9, 20, 0.05)]   # none along the skyline
         for x in range(W):
             t0 = int(math.ceil(top[x]))
             for y in range(t0, 128):
