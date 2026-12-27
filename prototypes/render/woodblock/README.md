@@ -112,3 +112,11 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   column of fine rows with stepped broken edges, a faint body, a narrow bright core and a few edge glints (Fuji,
   Matterhorn, Table Mountain, Denali). The dash version still read as a ladder at app size; coarse rows with a
   wide core read as stacked slabs at 2x.
+- `mount_whitney.py` (cycle 12) — Mount Whitney from Movie Road, Alabama Hills: the crest is hand-traced from
+  the computed angles in references/mount-whitney/notes.md (the data ridge is soft humps): Lone Pine Peak nearer
+  on the left, granite needles, Whitney's flat block, Russell's double top. Snow is a mantle under the plain crest
+  with blunt couloir tongues (`snow_mantle`), the needles and the summit block stay bare rock; boulder heaps
+  (`tor`) are flat two-tone pillows on a dark varnish ground; sagebrush as low domes. Noon, moonlit night (van
+  window, headlamps), dawn wallpaper.
+- Cycle 12: Kinabalu night has a moonlit lawn, a moonlit farm-hill rim and lit window panes; Matterhorn's
+  Riffelhorn crag is lower and printed with stepped lit ledges (four nested blocks) in every mode.
