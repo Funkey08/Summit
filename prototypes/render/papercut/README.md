@@ -15,5 +15,9 @@ Run (deterministic, ~1-3 s per peak):
     R=/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/g-papercut
     nice uv run --with numpy --with pillow python fuji.py $R/fuji-h12.00-app.png $R/fuji-h21.00-app.png $R/wallpaper/fuji.png
 
-App crops are 1280x820 (3x supersampled); wallpapers 2560x1600 (design space 1280x820 scaled 2x,
-top 20 design px of sky cropped).
+App ready crops are 1280x820 (3x supersampled); wallpapers 2560x1600 (design space 1280x820 scaled 2x,
+top 20 design px of sky cropped) in a dawn/dusk palette (`DAWN` in each script).
+
+App look export (summit-looks/1, JPEG q90 4:4:4) into `assets/looks/g-papercut/`:
+
+    nice uv run --with pillow python export_look.py $R
