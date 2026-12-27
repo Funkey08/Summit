@@ -519,9 +519,16 @@ class Scene:
         # a few pilgrims walking up the trail toward the monastery (bright jackets, near scale)
         for (qx, qb, jc) in ((178, 167, P('tile', 0)), (186, 165, P('robe', 0)), (192, 166, P('lead', 0)),
                              (214, 160, P('tile', 1))):
-            for y in range(qb - 7, qb + 1):
-                for x in range(qx, qx + 2):
-                    put(img, x, y, (jc if y < qb - 3 else P('cloth')) if y > qb - 6 else P('skin'))
+            for y in range(qb - 9, qb + 1):                          # walker: head, jacket + backpack, legs
+                for x in range(qx - 1, qx + 3):
+                    if y <= qb - 8:
+                        if qx <= x <= qx + 1:
+                            put(img, x, y, P('skin') if y == qb - 8 else P('cloth'))
+                    elif y <= qb - 3:
+                        if x <= qx + 1 or y < qb - 5:
+                            put(img, x, y, jc if x >= qx else P('trunk', 0))
+                    elif x in (qx - 1, qx) or x in (qx + 1, qx + 2) and y >= qb - 1:
+                        put(img, x, y, P('cloth'))
         for (x, b, h) in ((104, 168, 5), (196, 176, 4), (250, 170, 6), (168, 180, 5)):
             tree(img, x, b, h, 'broadleaf', P.ramp('scrub'), P.ramp('trunk'), r)
         # a Bedouin (white robe, dark headcloth) leading two camels with red saddle rugs along the path
