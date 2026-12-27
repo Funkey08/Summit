@@ -12,8 +12,10 @@ import terrain as T  # noqa: E402
 LAND = dict(
     treeline=2450, forest_slope=42, grass_slope=0.6, grass_below=1000,
     # late-spring snow (May, ref-2): cap above ~3000 m, fingers down the gullies
-    snow=dict(line=3150, amp=170, wavelength_m=700, slope_lo=34, slope_max=48, slope_m_per_deg=30,
-              sun_az=180, aspect_m=120, seed=5),
+    snow=dict(line=3150, amp=60, wavelength_m=700, slope_lo=34, slope_max=48, slope_m_per_deg=30,
+              sun_az=180, aspect_m=120, seed=5,
+              # cycle 14: radial gully stripes instead of round noise blobs (ref photos: long fall-line fingers)
+              radial=dict(n=46, amp=430, sharp=5.0, twist=2.0, seed=3)),
     haze_km=[2.5, 9.0, 14.0], lake_tol=2.0, lake_max_m=6000, mode=9, min_area=900,
     # the forest skirt is one calm ink per haze step (no shadow mottling): T.FOREST, T.GRASS -> mid tone
     # poster licence: a squeezed mirror fitted so the lake always shows the whole cone (refl_fit = bank top)
