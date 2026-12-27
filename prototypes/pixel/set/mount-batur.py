@@ -272,34 +272,39 @@ def temple(img, P, night, lights):
         top = SHORE[x] - 6
         for y in range(top, SHORE[x] + 1):
             put(img, x, y, st[0] if y == top else (st[1] if y < SHORE[x] - 1 else st[2]))
-    # candi bentar: two stepped towers with a narrow gap
+    # candi bentar: a split gate, two solid stepped towers whose inner faces are cut sheer (ref-6 style
+    # carved grey stone), outer sides stepping in toward the top
     gx = 76
-    for side, xa in ((0, gx - 7), (1, gx + 2)):
-        for k in range(16):
-            y = SHORE[gx] - k
-            half = 3 - (k > 7) - (k > 11) - (k > 14)
-            xs = range(xa + (0 if side == 0 else 0), xa + 5) if half >= 3 else range(xa + 3 - half if side == 0 else xa, xa + half + (2 if side == 0 else 0))
-            for x in xs:
-                c = st[0] if (k in (8, 12) or x == (xa + 4 if side == 0 else xa)) else st[1]
+    gb = SHORE[gx]
+    for side in (-1, 1):
+        inner = gx - 2 if side < 0 else gx + 2                  # the cut face column
+        for k in range(17):
+            y = gb - k
+            wdt = 6 - (k > 9) - (k > 12) - (k > 14)
+            for j in range(wdt):
+                x = inner + side * j
+                c = st[0] if (k in (9, 12) or j == 0) else (st[1] if j < wdt - 1 else st[2])
                 put(img, x, y, c)
     if night:
         for lx in (gx - 1, gx + 1):
-            put(img, lx, SHORE[gx] - 3, P('lamp'))
-            lights.append((lx, SHORE[gx] - 3))
+            put(img, lx, gb - 3, P('lamp'))
+            lights.append((lx, gb - 3))
 
 
 def frangipani(img, P, x, base, h, r):
     ab, tr = P.ramp('abang'), P.ramp('trunk')
-    for k in range(h // 2):
-        put(img, x, base - k, tr[1])
-        put(img, x + 1, base - k, tr[1])
-    for _ in range(5):
-        cx = x + (r.random() - 0.5) * h * 0.9
-        cy = base - h * 0.6 - r.random() * h * 0.3
+    top = int(base - h * 0.55)
+    for y in range(top, base + 1):
+        put(img, x, y, tr[1])
+        put(img, x + 1, y, tr[1])
+    for _ in range(6):
+        cx = x + 1 + (r.random() - 0.5) * h * 0.9
+        cy = top - r.random() * h * 0.3
         for yy in range(int(cy) - 1, int(cy) + 2):
-            for xx in range(int(cx) - 2, int(cx) + 2):
-                put(img, xx, yy, ab[0] if yy < cy else ab[1])
+            for xx in range(int(cx) - 2, int(cx) + 3):
+                put(img, xx, yy, ab[0] if yy < cy - 0.5 else ab[1])
         put(img, int(cx) - 1, int(cy) - 1, P('bloom'))
+        put(img, int(cx), int(cy) - 1, P('bloom'))
 
 
 def jetty(img, P, night, lights):
@@ -443,9 +448,8 @@ class Scene:
                     put(img, rx + k * 4 + dx, ry, P('trunk', 1) if not night else P('sand', 0))
                 put(img, rx + k * 4 + 1, ry - 1, P('tin', 1))
         if night:
-            light_streaks(P, img, [(x, y) for (x, y) in self.lights if y < WY] + self.rim[::3], WY, fi, NF)
-        else:
-            self.glitter.draw(img, fi)
+            light_streaks(P, img, [(x, y) for (x, y) in self.lights if WY - 4 <= y < WY], WY, fi, NF)
+        self.glitter.draw(img, fi)                                  # sun path by day, moon path at night
         mark('glitter', img)
         canoe(img, P, 160, 166, 18)
         stamp(img, self.near)
