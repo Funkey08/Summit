@@ -259,11 +259,11 @@ class Scene:
                     if y == hy + hh:
                         land[y, x] = wl[3]                                      # shadow on the ground
                     elif y == hy or x == hx:
-                        land[y, x] = wl[0] if tone < 0.55 else wl[1]            # wall tops, some catching light
+                        land[y, x] = wl[0] if tone < 0.35 else wl[1]            # wall tops, some catching light
                     elif x == hx + w - 1 or y == hy + hh - 1:
                         land[y, x] = wl[2]
                     else:
-                        land[y, x] = wl[3] if tone < 0.5 else gr[3]             # roofless floor in shadow
+                        land[y, x] = wl[2] if tone < 0.6 else wl[3] if tone < 0.85 else gr[3]   # roofless floors
             if i in thatched and w >= 5:
                 roofs.append((hx, hy, w))
             elif rc.random() < 0.3 and w >= 5:
