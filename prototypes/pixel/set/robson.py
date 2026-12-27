@@ -85,7 +85,7 @@ def paint_face(P, img, mask, M, ridge, night):
     wob = vnoise(15)
     for x in range(W):
         top = int(ridge[x])
-        for y in range(max(0, top), FACE_BASE + 6):
+        for y in range(max(0, top), FOREST_BASE + 1):
             mask[y, x] = 1
             # c8: zone by a noisy depth so the zone changes never draw a ruled line across the face
             t = (y - sy) / float(FACE_BASE - sy) + (led(x / 11.0 + 70, y / 9.0 + 70) - 0.5) * 0.12
@@ -126,7 +126,7 @@ def paint_face(P, img, mask, M, ridge, night):
                         c = rk[3]
             else:
                 # lower face: dark rock in haze, sparse old snow
-                if on_ledge and ledge_snow and not broken and g > 0.55:
+                if on_ledge and led(x / 9.0, b / 6.0) > 0.72 and not broken and g > 0.55 and t < 0.9:
                     c = sn[2]
                 else:
                     c = rk[2] if lit else rk[3]
