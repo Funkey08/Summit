@@ -609,15 +609,104 @@ final class BuildContext {
 
     // MARK: trail
 
+    /// A middle-ground thing the route can pass behind: its outline as drawn, its foot, and what covers it.
+    struct StandingOutline {
+        var path: CGPath
+        /// The y of its foot: a route point at or below `foot - footClear` passes in front of it.
+        var foot: CGFloat
+        /// The ground its art is clipped to (nil = none).
+        var clip: [CGPoint]?
+        /// Grounds drawn after it (nearer): where they cover the outline it is not seen, so it hides nothing there.
+        var nearer: [[CGPoint]]
+
+        func hides(_ q: CGPoint) -> Bool {
+            guard q.y < foot - TrailShaping.footClear, path.boundingBoxOfPath.contains(q), path.contains(q) else { return false }
+            if let clip, clip.count > 2, !Geo.contains(clip, q) { return false }
+            return !nearer.contains(where: { Geo.contains($0, q) })
+        }
+    }
+
+    /// Houses, trees and structures of the middle ground (placed assets, and town/wood `.art` shapes inked roof,
+    /// wall or leaf; never meadows, fields or lanes), as the route-hiding outlines ``makeTrail()`` uses.
+    func standingOutlines() -> [StandingOutline] { Self.standingOutlines(mid, assets: assets) }
+
+    static func standingOutlines(_ mid: [DepthItem], assets: AssetLibrary) -> [StandingOutline] {
+        let grounds: [(Double, [CGPoint], CGRect)] = mid.compactMap {
+            guard case .ground(let g) = $0.kind, g.polygon.count > 2 else { return nil }
+            let xs = g.polygon.map(\.x), ys = g.polygon.map(\.y)
+            let box = CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+            return ($0.depth, g.polygon, box)
+        }
+        func nearer(_ d: Double, _ box: CGRect) -> [[CGPoint]] {
+            grounds.filter { $0.0 > d && $0.2.intersects(box) }.map(\.1)
+        }
+        var out: [StandingOutline] = []
+        for item in mid {
+            switch item.kind {
+            case .instance(let i):
+                guard ["tree/", "house/", "structure/", "city/", "shrub/"].contains(where: { i.asset.hasPrefix($0) }),
+                      let a = assets[i.asset] else { continue }
+                let p = CGMutablePath(), t = i.transform
+                for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath, transform: t) }
+                if !p.isEmpty { out.append(StandingOutline(path: p, foot: i.anchor.y, clip: nil, nearer: nearer(item.depth, p.boundingBoxOfPath))) }
+            case .art(let g):
+                for s in g.shapes where ["roof.", "wall.", "leaf."].contains(where: { s.ink.key.hasPrefix($0) }) {
+                    for poly in s.polygons where poly.count > 2 {
+                        let p = CGMutablePath()
+                        p.addLines(between: poly)
+                        p.closeSubpath()
+                        let box = p.boundingBoxOfPath
+                        out.append(StandingOutline(path: p, foot: box.maxY, clip: g.clip, nearer: nearer(item.depth, box)))
+                    }
+                }
+            default: continue
+            }
+        }
+        return out
+    }
+
     func makeTrail() -> TrailModel {
         let raw = m.trail.points.map { TrailModel.Point(point: CGPoint(x: $0.x, y: $0.y), visible: $0.visible, t: $0.t) }
         // routes that start behind or beside the viewpoint project far outside the frame (and wrap at +-180
         // degrees of azimuth): cut them to the frame, then fit the line of sight to the ridges this scene draws
         // (runs end at a ridge line), and keep the hiker on the visible part of the route
-        let pts = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: ridges)
-        let pos = m.trail.position(at: progress)
-        var hiker = pos.map { CGPoint(x: $0.x, y: $0.y) }, drawnTo = progress
-        var hikerVisible = pos == nil ? false : (TrailShaping.visible(pts, at: progress) ?? false)
+        var pts = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: ridges)
+        // houses and trees of the middle ground are drawn under the route but stand in front of the stretch that
+        // runs behind them (a point inside one, above its foot): that stretch is out of sight like one behind a
+        // ridge, so the dashes and the walked line never cross roofs or tree crowns
+        let standing = standingOutlines()
+        if !standing.isEmpty {
+            var changed = false
+            let shaped = pts
+            for k in pts.indices where pts[k].visible {
+                if standing.contains(where: { $0.hides(pts[k].point) }) { pts[k].visible = false; changed = true }
+            }
+            if changed {
+                // a short stretch of dashes between two things it passes behind (between two crowns) reads as a
+                // stray dash: the route stays hidden across it
+                for (s, e, vis) in TrailShaping.runs(pts) where vis && s > 0 && e < pts.count - 1
+                    && TrailShaping.length(pts, s, e) < TrailShaping.bridgeRun
+                    && (shaped[s - 1].visible || shaped[e + 1].visible) {
+                    for k in s...e { pts[k].visible = false }
+                }
+                pts = TrailShaping.dropSpecks(TrailShaping.widenGaps(pts))
+            }
+        }
+        // `routeFrom` (0...1): a route that sets off beside or behind the viewpoint first crosses the near ground,
+        // where a line reads as lying on the foreground, detached from the mountain: it is drawn only from where
+        // it enters the middle distance, and until then the hiker waits there
+        let routeFrom = max(0, min(1, composition?["routeFrom"]?.number ?? 0))
+        if routeFrom > 0 {
+            pts = TrailShaping.dropSpecks(pts.filter { $0.t >= routeFrom })
+            // a sliver of hidden route left before the first dash would draw as a stray dot
+            if let fv = pts.firstIndex(where: \.visible), fv > 0, TrailShaping.length(pts, 0, fv) < TrailShaping.minRun {
+                pts.removeFirst(fv)
+            }
+        }
+        let walkAt = max(progress, routeFrom)
+        let pos = m.trail.position(at: walkAt)
+        var hiker = pos.map { CGPoint(x: $0.x, y: $0.y) }, drawnTo = walkAt
+        var hikerVisible = pos == nil ? false : (TrailShaping.visible(pts, at: walkAt) ?? false)
         if let h = hiker {
             // nearer foreground grounds and things (trees, rocks) paint over the route: a hiker there would vanish too
             var fg: [CGPath] = []
@@ -633,12 +722,12 @@ final class BuildContext {
                 default: continue
                 }
             }
-            if let k = TrailModel.holdIndex(pts, hiker: h, progress: progress, view: viewport,
+            if let k = TrailModel.holdIndex(pts, hiker: h, progress: walkAt, view: viewport,
                                             covered: { q in fg.contains { $0.contains(q) } }) {
                 hiker = pts[k].point; hikerVisible = pts[k].visible; drawnTo = pts[k].t
             }
         }
-        let camps = m.trail.camps.map { c -> TrailModel.CampMark in
+        let camps = m.trail.camps.filter { $0.t >= routeFrom }.map { c -> TrailModel.CampMark in
             let p = m.trail.position(at: c.t)
             return TrailModel.CampMark(name: c.name, point: CGPoint(x: p?.x ?? 0, y: p?.y ?? 0),
                                        visible: p == nil ? false : (TrailShaping.visible(pts, at: c.t) ?? false),

@@ -49,6 +49,18 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 }
 ```
 
+**The route** comes from the mountain data. Where it passes behind a middle-ground house, tree or
+structure (a placed asset, or a town/wood shape inked `roof.*`, `wall.*` or `leaf.*`, never meadows,
+fields or lanes) above that thing's foot, it is hidden like a stretch behind a ridge (sparse dots, no
+dashes, no walked line); a nearer ground drawn over the thing, or the ground its art is clipped to, limits
+the outline to what is really seen, and gaps shorter than one dash are widened so they never draw as a stray
+dot. `"routeFrom": t` (0...1, top level, optional) is for a route that sets off beside or behind the
+viewpoint and first crosses the near ground (Aconcagua from Horcones, Arthur's Seat from Holyrood): the
+route is drawn only from that fraction of its length, where it enters the middle distance, and until the
+hiker reaches it they wait there (camps before it are not drawn). Pick t from the route points
+(`--trail-stats P --dump` and the mountain file's `trail` t values): the start of the first run that lies
+on the middle-distance slopes.
+
 ### `mountain` (all optional)
 
 | key | meaning | default |
