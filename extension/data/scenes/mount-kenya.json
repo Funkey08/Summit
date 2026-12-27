@@ -170,7 +170,7 @@
       ],
       "bands": [
         {
-          "material": "moor",
+          "material": "scrub",
           "haze": 0.02,
           "points": [
             [
