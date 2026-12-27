@@ -179,13 +179,14 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Faux-bold offset for the logbook's elevation figures, pt (``HandBold``). Alpine's
-    /// figures (22 pt) read lighter than its bold names (26 pt) at the names' 0.5 pt (review c9),
-    /// so they are gone over a little further.
-    var handFigureBold: CGFloat {
+    /// Faux bold for the logbook's elevation figures (``HandBold``): offset, pt, and whether to
+    /// add a pass straight up. Alpine's figures (22 pt) read lighter than its bold names (26 pt)
+    /// at the names' two passes (review c9); a whole extra device pixel sideways overshot
+    /// (stroke 1.21x the names'), so they get a third pass up instead.
+    var handFigureBold: (offset: CGFloat, up: Bool) {
         switch self {
-        case .alpine: 1.0
-        default: handFauxBold
+        case .alpine: (handFauxBold, true)
+        default: (handFauxBold, false)
         }
     }
 

@@ -203,7 +203,7 @@ struct LogRow: View {
                 (Typo.handText(reached, 22, .bold) + Text(".").font(Typo.hand(22, .bold)).foregroundColor(.clear))
                     .foregroundStyle(Palette.pen)
                     .accessibilityLabel(reached)
-                    .modifier(HandBold(offset: FontPairing.current.handFigureBold))
+                    .modifier(HandBold(offset: FontPairing.current.handFigureBold.offset, up: FontPairing.current.handFigureBold.up))
                 if let t = entry.gameTime {
                     (Typo.handText("at \(t)", 18) + Text(".").font(Typo.hand(18)).foregroundColor(.clear))
                         .foregroundStyle(Palette.pen.opacity(0.7))

@@ -115,9 +115,14 @@ struct WritingLine: ViewModifier {
 /// pass-through for classic and Field book, whose hands have a real bold.
 struct HandBold: ViewModifier {
     var offset = FontPairing.current.handFauxBold
+    /// A third pass straight up, for lines that need a little more weight than the names.
+    var up = false
     @Environment(\.displayScale) private var scale
 
-    init(offset: CGFloat = FontPairing.current.handFauxBold) { self.offset = offset }
+    init(offset: CGFloat = FontPairing.current.handFauxBold, up: Bool = false) {
+        self.offset = offset
+        self.up = up
+    }
 
     func body(content: Content) -> some View {
         if offset > 0 {
@@ -127,6 +132,7 @@ struct HandBold: ViewModifier {
             content
                 .overlay { content.offset(x: d).accessibilityHidden(true) }
                 .overlay { content.offset(x: d / 2, y: -d / 2).accessibilityHidden(true) }
+                .overlay { if up { content.offset(y: -d).accessibilityHidden(true) } }
         } else {
             content
         }
