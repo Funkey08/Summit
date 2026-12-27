@@ -408,6 +408,7 @@ class Scene:
         B = bytearray(self.base)
         self.mackerel(B, t)
         self.streak(B, t)
+        self.plume(B, t)
         self.reflection(B, t, night)
         self.ripples(B, t, night)
         self.boat(B, t)
@@ -445,6 +446,24 @@ class Scene:
                     self.put(B, x, y + 1, 'cl_body')
             y += 3 + int(hsh(r, 53) * 3)
             r += 1
+
+    def plume(self, B, t):
+        """Summit snow plume (guide 8, skies): 1 px particles blown east (left) by the westerly,
+        stepping snow -> cloud -> pale sky as they age (no alpha); emission repeats every 8 s."""
+        sky = {IDX['sky%d' % i] for i in range(6)}
+        n = 110
+        for k in range(n):
+            t0 = k * LOOP_S / n + hsh(k, 111) * 0.15
+            age = (t - t0) % LOOP_S
+            life = 2.6 + hsh(k, 112) * 1.4
+            if age >= life:
+                continue
+            x = int(math.floor(self.sx + 3 - hsh(k, 113) * 5 - age * (4.0 + hsh(k, 114) * 1.5)))
+            y = int(math.floor(self.sy - 1 - hsh(k, 115) * 1.8 - age * (0.25 + hsh(k, 116) * 0.5)))
+            n2 = 'sn_lit' if age < life * 0.35 else ('cl_body' if age < life * 0.7 else 'sky5')
+            for dx in ((0, 1) if age < life * 0.7 else (0,)):
+                if 0 <= x + dx < W and 0 <= y < H and B[y * W + x + dx] in sky:
+                    self.put(B, x + dx, y, n2)
 
     def streak(self, B, t):
         """Thin stratus streak low on the right (ref-2), dashed with a 16 px period, 2 px/s."""
@@ -576,7 +595,7 @@ class Scene:
                 y = int(round(y0 + (y1 - y0) * i / steps))
                 for k in range(w):
                     self.put(B, x + k, y, n)
-        line((300, 190), (296, 160), 'earth', 3)
+        line((300, 188), (296, 160), 'earth', 3)
         line((297, 160), (292, 148), 'earth', 2)
         for a, b in [((297, 160), (272, 150)), ((298, 158), (318, 146)), ((293, 150), (282, 136)),
                      ((295, 150), (306, 134)), ((280, 152), (262, 150))]:
