@@ -2,24 +2,38 @@ import SummitCore
 import SummitScene
 import SwiftUI
 
-/// Expedition as a framed travel print. The scene runs full-bleed inside a thin
-/// paper border; the bottom margin of the print carries the peak name in poster
-/// capitals and the climb settings as one quiet printed line, where each value is
-/// its own control (click opens a small printed slip; arrow keys and VoiceOver
-/// adjust it). The task is written by hand on a kraft luggage tag hanging from the
-/// margin, and Board stamps the permit. Nothing sits over the summit.
+/// Expedition as a framed travel print. The scene is laid out inside the
+/// picture area of a paper print (thin border, deeper bottom margin), so its
+/// foreground runs off the picture's edge naturally instead of being cut by the
+/// margin. The margin carries the peak name in poster capitals and the climb
+/// settings as quiet printed lines, where each value is its own control (click
+/// opens a printed slip above the margin; arrow keys and VoiceOver step it). The
+/// task is written by hand on a kraft luggage tag that sits in the margin, and
+/// the Begin climb stamp opens the permit. Nothing sits over the summit.
+///
+/// Type: three styles only: the poster face (title, stamp), one tracked caps
+/// style (every small line), and the hand (the task).
 struct ExpeditionView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            if let m = model.planMountain {
-                SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
-                    .id(m.id)
-                    .transition(.opacity)
-                    .ignoresSafeArea()
+            Print.paper.ignoresSafeArea()
+            GeometryReader { geo in
+                let pic = Print.picture(in: geo.size)
+                ZStack {
+                    if let m = model.planMountain {
+                        SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
+                            .id(m.id)
+                            .transition(.opacity)
+                    }
+                }
+                .frame(width: pic.width, height: pic.height)
+                .clipped()
+                .position(x: pic.midX, y: pic.midY)
             }
+            .ignoresSafeArea()
             PrintBorder()
                 .allowsHitTesting(false)
             PosterMargin()
@@ -28,24 +42,46 @@ struct ExpeditionView: View {
     }
 }
 
-/// Print geometry: the paper border around the picture and the bottom margin.
+/// Print geometry, paper and the margin's three type styles.
 enum Print {
     static let border: CGFloat = 12
-    static let margin: CGFloat = 132
+    static let margin: CGFloat = 148
     /// The print's paper, a touch warmer than the card paper so it reads as stock.
     static let paper = Color(hex: 0xF6F0E2)
+    /// Secondary print ink: 6.7:1 on the paper (WCAG AA for small text needs 4.5).
+    static let muted = Color(hex: 0x57534B)
+    /// The stamp's deep vermilion: 4.6:1 on the tag (the accent itself is 2.5:1 there).
+    static let stampInk = Color(hex: 0xA63412)
     /// The tag's kraft card.
     static let kraft = Color(hex: 0xD8C29B)
     static let kraftEdge = Color(hex: 0xB79F78)
+    /// The one small style: tracked capitals.
+    static let capsSize: CGFloat = 11.5
+    static let capsTracking: CGFloat = 1.8
+
+    /// The picture's rectangle inside the paper for a window of `size`.
+    static func picture(in size: CGSize) -> CGRect {
+        CGRect(x: border, y: border,
+               width: max(0, size.width - 2 * border),
+               height: max(0, size.height - border - margin))
+    }
+}
+
+extension View {
+    /// The margin's tracked-caps style (every small printed line).
+    func printCaps(_ color: Color = Palette.ink) -> some View {
+        font(Typo.body(Print.capsSize, .semibold))
+            .textCase(.uppercase)
+            .tracking(Print.capsTracking)
+            .foregroundStyle(color)
+    }
 }
 
 /// The paper border (sides and top) and the keyline around the picture.
 private struct PrintBorder: View {
     var body: some View {
         GeometryReader { geo in
-            let pic = CGRect(x: Print.border, y: Print.border,
-                             width: geo.size.width - 2 * Print.border,
-                             height: geo.size.height - Print.border - Print.margin)
+            let pic = Print.picture(in: geo.size)
             Path { p in
                 p.addRect(CGRect(origin: .zero, size: geo.size))
                 p.addRect(pic)
@@ -60,49 +96,92 @@ private struct PrintBorder: View {
     }
 }
 
+// MARK: - Plan edits shared by the printed words, their slips and the arrow keys
+
+@MainActor
+private enum PlanEdit {
+    static func cycle<T: Equatable>(_ all: [T], _ current: T, _ by: Int, reduce: Bool, _ set: (T) -> Void) {
+        guard let i = all.firstIndex(of: current) else { return }
+        withAnimation(Motion.respecting(reduce, Motion.standard)) { set(all[(i + by + all.count) % all.count]) }
+    }
+
+    static func setLook(_ model: AppModel, reduce: Bool, _ edit: (inout SceneLook) -> Void) {
+        var l = model.look
+        edit(&l)
+        withAnimation(Motion.respecting(reduce, Motion.spring)) { model.look = l }
+    }
+
+    static func chooseSeason(_ s: Season, _ model: AppModel, _ mountain: Mountain, reduce: Bool) {
+        setLook(model, reduce: reduce) { $0.season = s == SeasonRule.typical(for: mountain) ? nil : s }
+    }
+
+    static func stepPeak(_ by: Int, _ model: AppModel, reduce: Bool) {
+        let peaks = model.peaks(for: model.plan.minutes)
+        guard !peaks.isEmpty else { return }
+        let index = peaks.firstIndex { $0.id == model.plan.peakID } ?? 0
+        let next = peaks[(index + by + peaks.count) % peaks.count]
+        withAnimation(Motion.respecting(reduce, Motion.standard)) { model.selectPeak(next.id) }
+    }
+
+    static func hourLabel(_ t: TimeOfDay, _ mountain: Mountain) -> String {
+        if let h = t.setOffHour(for: mountain) { return SummitFormat.clock(h) }
+        return SummitFormat.clock(mountain.trail.hour(at: 0))
+    }
+}
+
 // MARK: - The margin
 
 /// The printed controls a slip can open from.
 enum MarginField: String { case peak, length, time, season }
 
-/// The bottom margin of the print: title on the left, the settings line beside
-/// it, the luggage tag on the right.
+/// The bottom margin of the print: title on the left, the settings beside it,
+/// the luggage tag on the right. An open slip rises from the margin's top edge
+/// over the foreground, at the left, away from the summit.
 private struct PosterMargin: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open: MarginField?
 
     var body: some View {
-        @Bindable var model = model
         let m = model.planMountain
         HStack(alignment: .bottom, spacing: 0) {
             if let m {
                 TitleBlock(mountain: m, open: $open)
-                    .frame(minWidth: 270, maxWidth: 400, alignment: .leading)
+                    .frame(minWidth: 250, maxWidth: 440, alignment: .leading)
                     .layoutPriority(1)
-                    .zIndex(open == .peak ? 2 : 0)
-                // The settings line keeps one place, so it never jumps when a value changes length.
+                // A thin printed rule between the title and the settings.
+                Rectangle().fill(Palette.ink.opacity(0.3)).frame(width: 0.75, height: 64)
+                    .padding(.horizontal, 26)
+                    .padding(.bottom, 4)
+                    .accessibilityHidden(true)
                 SettingsBlock(mountain: m, open: $open)
-                    .padding(.leading, 22)
-                    .zIndex(open != nil && open != .peak ? 2 : 0)
-                Spacer(minLength: 10)
+                // >= 26 px clear of the tag's string and eyelet (they hang 34 px left of the tag).
+                Spacer(minLength: 60)
             } else {
                 Spacer()
             }
             LuggageTag(enabled: m != nil)
         }
         .padding(.leading, Print.border + 28)
-        .padding(.trailing, Print.border + 22)
-        .padding(.bottom, 24)
-        .frame(maxWidth: .infinity, alignment: .bottomLeading)
+        .padding(.trailing, Print.border + 20)
+        .padding(.bottom, 20)
+        .frame(height: Print.margin + Print.border, alignment: .bottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .background(alignment: .bottom) {
             // While a slip is open, a click anywhere else on the poster closes it.
             if open != nil {
                 Color.white.opacity(0.001)
-                    .frame(width: 6000, height: 6000)
                     .contentShape(Rectangle())
                     .onTapGesture { open = nil }
                     .accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .bottomLeading) {
+            if let m, let field = open {
+                MarginSlip(field: field, mountain: m, open: $open)
+                    .padding(.leading, Print.border + 22)
+                    .padding(.bottom, Print.margin + 10)
+                    .transition(.opacity.combined(with: .offset(y: 8)))
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.quick), value: open)
@@ -125,73 +204,51 @@ private struct TitleBlock: View {
     var body: some View {
         let peaks = model.peaks(for: model.plan.minutes)
         let index = peaks.firstIndex { $0.id == mountain.id } ?? 0
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 14) {
-                Button { toggle() } label: {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 16) {
+                Button { open = open == .peak ? nil : .peak } label: {
                     Text(posterName(mountain.name))
-                        .font(Typo.poster(66))
-                        .tracking(2.5)
-                        .foregroundStyle(Palette.ink)
+                        .font(Typo.poster(88))
+                        .tracking(2)
+                        .foregroundStyle(open == .peak ? Print.stampInk : Palette.ink)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.55)
-                        .padding(.top, 6)
+                        .minimumScaleFactor(0.5)
+                        .padding(.top, 8)
+                        .padding(.bottom, -8)
                         .contentTransition(.opacity)
                 }
-                .buttonStyle(PrintedWordStyle(underline: false))
+                .buttonStyle(PrintedWordStyle(underline: false, active: open == .peak))
                 .accessibilityLabel("Peak, \(mountain.name)")
                 .accessibilityValue("\(index + 1) of \(peaks.count) \(model.plan.minutes)-minute climbs")
-                .accessibilityHint("Opens the list of peaks")
-                .accessibilityAdjustableAction { dir in step(dir == .increment ? 1 : -1, peaks, index) }
-                .overlay(alignment: .bottomLeading) {
-                    if open == .peak {
-                        PrintedSlip(title: "\(model.plan.minutes)-minute climbs",
-                                    items: peaks.map { .init(id: $0.id, label: $0.name, detail: $0.country) },
-                                    selection: mountain.id) { id in
-                            withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(id) }
-                            open = nil
-                        }
-                        .padding(.bottom, 86)
-                        .transition(.opacity.combined(with: .offset(y: 6)))
-                    }
-                }
-                .zIndex(1)
+                .accessibilityHint("Opens the list of peaks; arrow keys step through them")
+                .accessibilityAdjustableAction { dir in PlanEdit.stepPeak(dir == .increment ? 1 : -1, model, reduce: reduceMotion) }
+                .arrowKeys { PlanEdit.stepPeak($0, model, reduce: reduceMotion) }
                 .layoutPriority(1)
 
                 HStack(spacing: 6) {
-                    ArrowStamp(symbol: "chevron.left", label: "Previous peak") { step(-1, peaks, index) }
-                    Text("\(index + 1)/\(peaks.count)")
-                        .font(Typo.body(11, .semibold))
+                    ArrowStamp(symbol: "chevron.left", label: "Previous peak") { PlanEdit.stepPeak(-1, model, reduce: reduceMotion) }
+                    Text("\(index + 1) of \(peaks.count)")
+                        .printCaps(Print.muted)
                         .monospacedDigit()
-                        .foregroundStyle(Palette.muted)
-                        .frame(minWidth: 26)
+                        .fixedSize()
                         .contentTransition(.numericText())
                         .accessibilityHidden(true)
-                    ArrowStamp(symbol: "chevron.right", label: "Next peak") { step(1, peaks, index) }
+                    ArrowStamp(symbol: "chevron.right", label: "Next peak") { PlanEdit.stepPeak(1, model, reduce: reduceMotion) }
                 }
                 .disabled(peaks.count < 2)
             }
             Text(subtitle)
-                .font(Typo.body(11.5, .semibold))
-                .tracking(2.2)
-                .foregroundStyle(Palette.ink.opacity(0.62))
+                .printCaps(Print.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .contentTransition(.opacity)
+                .padding(.leading, 3)
         }
-        .frame(maxWidth: 520, alignment: .leading)
     }
 
     private var subtitle: String {
         let place = mountain.custom ? "Sketched" : mountain.country
-        return "\(place) · \(SummitFormat.elevation(mountain.elevation)) m · \(mountain.trail.name)".uppercased()
-    }
-
-    private func toggle() { open = open == .peak ? nil : .peak }
-
-    private func step(_ by: Int, _ peaks: [CatalogEntry], _ index: Int) {
-        guard !peaks.isEmpty else { return }
-        let next = peaks[(index + by + peaks.count) % peaks.count]
-        withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(next.id) }
+        return "\(place) · \(SummitFormat.elevation(mountain.elevation)) m · \(mountain.trail.name)"
     }
 }
 
@@ -202,8 +259,8 @@ private func posterName(_ name: String) -> String {
     return n.uppercased()
 }
 
-/// The settings as a printed line: "45 MIN · SET OFF AT DAWN · IN AUTUMN", with the
-/// times it implies beneath it in small print.
+/// The settings as printed lines: "45 MIN · IN AUTUMN" / "SET OFF AT DAWN", with
+/// the times they imply beneath in the same caps, in the muted ink.
 private struct SettingsBlock: View {
     var mountain: Mountain
     @Binding var open: MarginField?
@@ -214,98 +271,62 @@ private struct SettingsBlock: View {
         let look = model.look
         let facts = PeakFacts(mountain: mountain, look: look)
         let seasons = SeasonRule.applies(to: mountain)
-        VStack(alignment: .leading, spacing: 7) {
-            Text("The climb").kickerStyle(Palette.muted, size: 9.5)
+        VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                word(.length, "\(model.plan.minutes) min", a11y: "Length, \(model.plan.minutes) minutes") {
-                    PrintedSlip(title: "Focus length",
-                                items: Durations.all.map { .init(id: "\($0)", label: "\($0) minutes", detail: nil) },
-                                selection: "\(model.plan.minutes)") { id in
-                        if let v = Int(id) { withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectDuration(v) } }
-                        open = nil
-                    }
-                } adjust: { by in cycle(Durations.all, model.plan.minutes, by) { model.selectDuration($0) } }
-                dot
-                fixed("Set off ")
-                word(.time, setOffPhrase(look.timeOfDay),
-                     a11y: "Set off, \(look.timeOfDay.label)") {
-                    PrintedSlip(title: "Set off",
-                                items: TimeOfDay.allCases.map { .init(id: $0.rawValue, label: $0.label, detail: hourLabel($0)) },
-                                selection: look.timeOfDay.rawValue) { id in
-                        if let t = TimeOfDay(rawValue: id) { setLook { $0.timeOfDay = t } }
-                        open = nil
-                    }
-                } adjust: { by in cycle(TimeOfDay.allCases, look.timeOfDay, by) { t in setLook { $0.timeOfDay = t } } }
+                word(.length, "\(model.plan.minutes) min", a11y: "Length, \(model.plan.minutes) minutes") { by in
+                    PlanEdit.cycle(Durations.all, model.plan.minutes, by, reduce: reduceMotion) { model.selectDuration($0) }
+                }
                 if seasons {
-                    dot
-                    fixed("in ")
                     let shown = look.shownSeason(for: mountain)
-                    word(.season, shown.lookLabel, a11y: "Season, \(shown.lookLabel)") {
-                        PrintedSlip(title: "Season",
-                                    items: Season.allCases.map {
-                                        .init(id: $0.rawValue, label: $0.lookLabel,
-                                              detail: $0 == SeasonRule.typical(for: mountain) ? "real climb" : nil)
-                                    },
-                                    selection: shown.rawValue) { id in
-                            if let s = Season(rawValue: id) { chooseSeason(s) }
-                            open = nil
+                    fixed("  ·  in ")
+                    word(.season, shown.lookLabel, a11y: "Season, \(shown.lookLabel)") { by in
+                        PlanEdit.cycle(Season.allCases, shown, by, reduce: reduceMotion) {
+                            PlanEdit.chooseSeason($0, model, mountain, reduce: reduceMotion)
                         }
-                    } adjust: { by in cycle(Season.allCases, shown, by) { chooseSeason($0) } }
+                    }
                     .transition(.opacity)
                 }
             }
-            .fixedSize()
-            Text("Climb \(facts.gain)  ·  Set off \(facts.setOff)  ·  Top \(facts.top)".uppercased())
-                .font(Typo.body(10.5, .medium))
-                .tracking(1.4)
+            .padding(.leading, -3)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                fixed("Set off ")
+                word(.time, setOffPhrase(look.timeOfDay), a11y: "Set off, \(look.timeOfDay.label)") { by in
+                    PlanEdit.cycle(TimeOfDay.allCases, look.timeOfDay, by, reduce: reduceMotion) { t in
+                        PlanEdit.setLook(model, reduce: reduceMotion) { $0.timeOfDay = t }
+                    }
+                }
+            }
+            Text("\(facts.gain) climb  ·  \(facts.setOff) to \(facts.top)")
+                .printCaps(Print.muted)
                 .monospacedDigit()
-                .foregroundStyle(Palette.ink.opacity(0.55))
                 .contentTransition(.numericText())
-                .fixedSize()
                 .accessibilityLabel("Climb \(facts.gain), set off \(facts.setOff), top at \(facts.top)")
         }
-    }
-
-    private var lineFont: Font { Typo.body(13.5, .semibold) }
-
-    private var dot: some View {
-        Text("  ·  ").font(lineFont).foregroundStyle(Palette.ink.opacity(0.4)).accessibilityHidden(true)
+        .fixedSize()
     }
 
     private func fixed(_ s: String) -> some View {
-        Text(s.uppercased()).font(lineFont).tracking(1.6).foregroundStyle(Palette.ink.opacity(0.6))
-            .accessibilityHidden(true)
+        Text(s).printCaps(Print.muted).accessibilityHidden(true)
     }
 
-    /// One printed value: a button that opens its slip above it.
-    private func word<Slip: View>(_ field: MarginField, _ text: String, a11y: String,
-                      @ViewBuilder slip: @escaping () -> Slip,
+    /// One printed value: a button that opens its slip above the margin.
+    private func word(_ field: MarginField, _ text: String, a11y: String,
                       adjust: @escaping (Int) -> Void) -> some View {
         Button { open = open == field ? nil : field } label: {
-            Text(text.uppercased())
-                .font(lineFont)
-                .tracking(1.6)
-                .foregroundStyle(open == field ? Palette.accentDeep : Palette.ink)
+            Text(text)
+                .printCaps(Palette.ink)
                 .contentTransition(.opacity)
         }
         .buttonStyle(PrintedWordStyle(underline: true, active: open == field))
         .accessibilityLabel(a11y)
-        .accessibilityHint("Opens the choices; adjust to step through them")
+        .accessibilityHint("Opens the choices; arrow keys step through them")
         .accessibilityAdjustableAction { dir in adjust(dir == .increment ? 1 : -1) }
-        .overlay(alignment: .bottomLeading) {
-            if open == field {
-                slip()
-                    .padding(.bottom, 32)
-                    .offset(x: -9)
-                    .transition(.opacity.combined(with: .offset(y: 6)))
-            }
-        }
-        .zIndex(open == field ? 1 : 0)
+        .arrowKeys(adjust)
     }
 
     private func setOffPhrase(_ t: TimeOfDay) -> String {
         switch t {
-        case .real: "at the real hour"
+        case .real: "on the real schedule"
         case .dawn: "at dawn"
         case .morning: "in the morning"
         case .afternoon: "in the afternoon"
@@ -313,25 +334,64 @@ private struct SettingsBlock: View {
         case .night: "at night"
         }
     }
+}
 
-    private func hourLabel(_ t: TimeOfDay) -> String {
-        if let h = t.setOffHour(for: mountain) { return SummitFormat.clock(h) }
-        return SummitFormat.clock(mountain.trail.hour(at: 0))
+extension View {
+    /// Arrow keys on a focused printed word step its value (left/down back, right/up on).
+    func arrowKeys(_ step: @escaping (Int) -> Void) -> some View {
+        onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+            step(press.key == .leftArrow || press.key == .downArrow ? -1 : 1)
+            return .handled
+        }
     }
+}
 
-    private func cycle<T: Equatable>(_ all: [T], _ current: T, _ by: Int, _ set: (T) -> Void) {
-        guard let i = all.firstIndex(of: current) else { return }
-        withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { set(all[(i + by + all.count) % all.count]) }
-    }
+/// The slip for the open field: peaks as a two-column printed list, the other
+/// settings as one printed strip of choices.
+private struct MarginSlip: View {
+    var field: MarginField
+    var mountain: Mountain
+    @Binding var open: MarginField?
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private func chooseSeason(_ s: Season) {
-        setLook { $0.season = s == SeasonRule.typical(for: mountain) ? nil : s }
-    }
-
-    private func setLook(_ edit: (inout SceneLook) -> Void) {
-        var l = model.look
-        edit(&l)
-        withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { model.look = l }
+    var body: some View {
+        let look = model.look
+        switch field {
+        case .peak:
+            PrintedSlip(title: "\(model.plan.minutes)-minute climbs",
+                        items: model.peaks(for: model.plan.minutes).map { .init(id: $0.id, label: $0.name, detail: $0.country) },
+                        selection: mountain.id, columns: 2) { id in
+                withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(id) }
+                open = nil
+            }
+        case .length:
+            PrintedSlip(title: "Focus length",
+                        items: Durations.all.map { .init(id: "\($0)", label: "\($0) min", detail: nil) },
+                        selection: "\(model.plan.minutes)") { id in
+                if let v = Int(id) { withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectDuration(v) } }
+                open = nil
+            }
+        case .time:
+            PrintedSlip(title: "Set off",
+                        items: TimeOfDay.allCases.map { .init(id: $0.rawValue, label: $0 == .real ? "Real schedule" : $0.label,
+                                                              detail: PlanEdit.hourLabel($0, mountain)) },
+                        selection: look.timeOfDay.rawValue) { id in
+                if let t = TimeOfDay(rawValue: id) { PlanEdit.setLook(model, reduce: reduceMotion) { $0.timeOfDay = t } }
+                open = nil
+            }
+        case .season:
+            let shown = look.shownSeason(for: mountain)
+            PrintedSlip(title: "Season",
+                        items: Season.allCases.map {
+                            .init(id: $0.rawValue, label: $0.lookLabel,
+                                  detail: $0 == SeasonRule.typical(for: mountain) ? "real climb" : nil)
+                        },
+                        selection: shown.rawValue) { id in
+                if let s = Season(rawValue: id) { PlanEdit.chooseSeason(s, model, mountain, reduce: reduceMotion) }
+                open = nil
+            }
+        }
     }
 }
 
@@ -361,16 +421,18 @@ struct PrintedWordStyle: ButtonStyle {
                 .overlay(alignment: .bottom) {
                     if underline {
                         Line()
-                            .stroke(Palette.accent.opacity(active || hover ? 1 : 0.75),
-                                    style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [1.4, 3.2]))
-                            .frame(height: 1.4)
+                            .stroke(Palette.accentDeep.opacity(active || hover ? 1 : 0.85),
+                                    style: StrokeStyle(lineWidth: active ? 2 : 1.5, lineCap: .round,
+                                                       dash: active ? [] : [1.5, 3.2]))
+                            .frame(height: 2)
                             .padding(.horizontal, 3)
-                            .offset(y: 1)
+                            .offset(y: 2)
                     }
                 }
                 .background(
+                    // The small printed words get a soft wash; the big title changes ink instead.
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Palette.ink.opacity(hover || active ? 0.06 : 0))
+                        .fill(Palette.ink.opacity(underline && (hover || active) ? 0.06 : 0))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -404,10 +466,10 @@ private struct ArrowStamp: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(hover ? .white : Palette.ink)
+                .foregroundStyle(hover ? Print.paper : Palette.ink)
                 .frame(width: 26, height: 26)
                 .background(Circle().fill(hover ? Palette.ink : Color.clear))
-                .overlay(Circle().strokeBorder(Palette.ink.opacity(0.55), lineWidth: 1))
+                .overlay(Circle().strokeBorder(Palette.ink.opacity(0.6), lineWidth: 1))
                 .overlay(Circle().strokeBorder(Palette.accent, lineWidth: focused ? 2 : 0).padding(-3))
                 .contentShape(Circle())
         }
@@ -421,8 +483,10 @@ private struct ArrowStamp: View {
     }
 }
 
-/// A small printed slip of choices that opens above its word: paper, hairline
-/// border, flat offset shadow. The chosen row carries the accent mark.
+/// A printed slip of choices, in the margin's own language: the print's paper,
+/// a double keyline like the picture's, a flat offset shadow, every line in the
+/// tracked caps. The chosen choice is underlined in solid accent and marked with
+/// a filled dot. Choices run across (one row) or in columns.
 struct PrintedSlip: View {
     struct Item: Identifiable {
         var id: String
@@ -433,57 +497,93 @@ struct PrintedSlip: View {
     var title: String
     var items: [Item]
     var selection: String
+    /// 0 = one row across; n = n columns, rows top to bottom.
+    var columns: Int = 0
     var choose: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title).kickerStyle(Palette.muted, size: 9.5)
-                .padding(.horizontal, 12)
-                .padding(.top, 10)
-                .padding(.bottom, 5)
-            ForEach(items) { item in
-                SlipRow(item: item, on: item.id == selection) { choose(item.id) }
+        HStack(alignment: .top, spacing: 0) {
+            Text(title)
+                .printCaps(Print.muted)
+                .fixedSize()
+                .padding(.leading, 16)
+                .padding(.trailing, 14)
+                .padding(.top, 13)
+            Rectangle().fill(Palette.ink.opacity(0.25)).frame(width: 0.75)
+                .padding(.vertical, 10)
+            if columns > 0 {
+                Grid(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 0) {
+                    ForEach(Array(stride(from: 0, to: items.count, by: columns)), id: \.self) { start in
+                        GridRow {
+                            ForEach(items[start..<min(start + columns, items.count)]) { item in
+                                SlipChoice(item: item, on: item.id == selection, inline: true) { choose(item.id) }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 6)
+            } else {
+                HStack(alignment: .top, spacing: 2) {
+                    ForEach(items) { item in
+                        SlipChoice(item: item, on: item.id == selection, inline: false) { choose(item.id) }
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 6)
             }
         }
-        .padding(.bottom, 6)
-        .frame(minWidth: 200, alignment: .leading)
         .fixedSize()
         .background {
-            Rectangle().fill(Palette.ink.opacity(0.18)).offset(x: 3, y: 3)
+            Rectangle().fill(Palette.ink.opacity(0.22)).offset(x: 4, y: 4)
             Rectangle().fill(Print.paper)
-            Rectangle().strokeBorder(Palette.ink.opacity(0.55), lineWidth: 0.75)
+            Rectangle().strokeBorder(Palette.ink.opacity(0.6), lineWidth: 0.75)
+            Rectangle().strokeBorder(Palette.ink.opacity(0.25), lineWidth: 0.75).padding(3)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
 
-    private struct SlipRow: View {
+    private struct SlipChoice: View {
         var item: Item
         var on: Bool
+        /// Detail on the same line (lists) or beneath (the strip).
+        var inline: Bool
         var action: () -> Void
         @State private var hover = false
         @FocusState private var focused: Bool
 
         var body: some View {
             Button(action: action) {
-                HStack(spacing: 8) {
-                    Circle().fill(Palette.accent).frame(width: 6, height: 6).opacity(on ? 1 : 0)
+                let label = HStack(spacing: 6) {
+                    Circle().fill(Palette.accentDeep).frame(width: 5, height: 5).opacity(on ? 1 : 0)
                     Text(item.label)
-                        .font(Typo.body(13, on ? .semibold : .medium))
-                        .foregroundStyle(Palette.ink)
+                        .printCaps(Palette.ink)
                         .lineLimit(1)
-                    Spacer(minLength: 16)
-                    if let d = item.detail {
-                        Text(d.uppercased())
-                            .font(Typo.body(9.5, .medium))
-                            .tracking(1)
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.muted)
-                            .lineLimit(1)
+                        .fixedSize()
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Palette.accentDeep).frame(height: 2).offset(y: 3).opacity(on ? 1 : 0)
+                        }
+                }
+                Group {
+                    if inline {
+                        HStack(spacing: 10) {
+                            label
+                            Spacer(minLength: 8)
+                            if let d = item.detail { Text(d).printCaps(Print.muted).fixedSize() }
+                        }
+                        .frame(minWidth: 220, alignment: .leading)
+                        .frame(height: 30)
+                    } else {
+                        VStack(alignment: .leading, spacing: 5) {
+                            label
+                            Text(item.detail ?? " ").printCaps(Print.muted).monospacedDigit().fixedSize()
+                                .padding(.leading, 11)
+                        }
+                        .padding(.vertical, 7)
                     }
                 }
-                .padding(.horizontal, 12)
-                .frame(height: 26)
+                .padding(.horizontal, 10)
                 .background(Rectangle().fill(Palette.ink.opacity(hover || focused ? 0.07 : 0)))
                 .contentShape(Rectangle())
             }
@@ -499,8 +599,8 @@ struct PrintedSlip: View {
 
 // MARK: - The luggage tag
 
-/// A kraft luggage tag hanging on a string from the margin: the task written by
-/// hand, and the Board stamp that opens the permit.
+/// A kraft luggage tag tied with string to a brass eyelet in the margin, kept
+/// wholly inside the margin: the task written by hand, and the Begin climb stamp.
 private struct LuggageTag: View {
     var enabled: Bool
     @Environment(AppModel.self) private var model
@@ -511,25 +611,21 @@ private struct LuggageTag: View {
         HStack(spacing: 0) {
             // The tag's hole end.
             ZStack {
-                Circle().fill(Print.paper).frame(width: 16, height: 16)
-                Circle().strokeBorder(Print.kraftEdge, lineWidth: 3).frame(width: 16, height: 16)
-                Circle().fill(Palette.ink.opacity(0.75)).frame(width: 7, height: 7)
+                Circle().fill(Print.paper).frame(width: 15, height: 15)
+                Circle().strokeBorder(Print.kraftEdge, lineWidth: 3).frame(width: 15, height: 15)
+                Circle().fill(Palette.ink.opacity(0.75)).frame(width: 6.5, height: 6.5)
             }
-            .frame(width: 34)
-            Rectangle().fill(Palette.ink.opacity(0.14)).frame(width: 1)
+            .frame(width: 32)
+            Rectangle().fill(Palette.ink.opacity(0.16)).frame(width: 1)
                 .padding(.vertical, 12)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text("Today I'm working on").kickerStyle(Palette.ink.opacity(0.6), size: 9)
-                    Spacer()
-                    Text("No. \(model.plan.minutes)").kickerStyle(Palette.ink.opacity(0.45), size: 9)
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Today I'm working on").printCaps(Palette.ink)
                 // Written by hand: the task wraps onto two lines like ink on a card; clicking
                 // (or tabbing in) swaps in the editable field.
                 let written = !model.task.isEmpty && !taskFocused
                 ZStack(alignment: .topLeading) {
                     TextField("", text: $model.task,
-                              prompt: Text("write the task here").foregroundStyle(Palette.pen.opacity(0.45)))
+                              prompt: Text("write the task here").foregroundStyle(Palette.pen.opacity(0.5)))
                         .textFieldStyle(.plain)
                         .font(Typo.tagHand(18))
                         .foregroundStyle(Palette.pen)
@@ -540,7 +636,7 @@ private struct LuggageTag: View {
                         Text(model.task)
                             .font(Typo.tagHand(18))
                             .foregroundStyle(Palette.pen)
-                            .lineSpacing(-6)
+                            .lineSpacing(-7)
                             .lineLimit(2)
                             .truncationMode(.tail)
                             .fixedSize(horizontal: false, vertical: true)
@@ -549,27 +645,29 @@ private struct LuggageTag: View {
                             .accessibilityHidden(true)
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58, alignment: .topLeading)
+                .padding(.top, 2)
+                .frame(maxWidth: .infinity, minHeight: 46, maxHeight: 46, alignment: .topLeading)
                 .overlay(alignment: .bottom) {
+                    // A writing line only while empty or being written; written ink stands alone.
                     Rectangle()
-                        .fill(taskFocused ? Palette.accent : Palette.ink.opacity(0.28))
+                        .fill(taskFocused ? Palette.accent : Palette.ink.opacity(0.3))
                         .frame(height: taskFocused ? 1.6 : 0.8)
+                        .opacity(written ? 0 : 1)
                         .animation(Motion.quick, value: taskFocused)
                 }
-                HStack(alignment: .center) {
-                    Text("Admit one climber").kickerStyle(Palette.ink.opacity(0.45), size: 8.5)
+                HStack {
                     Spacer()
-                    BoardStamp(enabled: enabled)
+                    BeginStamp(enabled: enabled)
                 }
-                .padding(.top, 2)
+                .padding(.top, 9)
             }
-            .padding(.leading, 14)
+            .padding(.leading, 13)
             .padding(.trailing, 14)
             .padding(.vertical, 8)
         }
-        .frame(width: 300, height: 128)
+        .frame(width: 292, height: 114)
         .background {
-            LuggageTagShape().fill(Palette.ink.opacity(0.2)).offset(x: 3, y: 4)
+            LuggageTagShape().fill(Palette.ink.opacity(0.22)).offset(x: 3, y: 3)
             LuggageTagShape().fill(Print.kraft)
             LuggageTagShape().stroke(Print.kraftEdge, lineWidth: 1)
         }
@@ -583,18 +681,18 @@ private struct LuggageTag: View {
                     .offset(x: 12 - 4.5, y: 14 - 4.5)
             }
             .frame(width: 60, height: 80)
-            .offset(x: -42, y: -20)
+            .offset(x: -42, y: -16)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        .rotationEffect(.degrees(-2.2), anchor: .leading)
+        .rotationEffect(.degrees(-1.2), anchor: .leading)
     }
 }
 
 /// A luggage tag: a card with its left corners clipped.
 nonisolated private struct LuggageTagShape: Shape {
     func path(in r: CGRect) -> Path {
-        let c: CGFloat = 22
+        let c: CGFloat = 20
         var p = Path()
         p.move(to: CGPoint(x: r.minX + c, y: r.minY))
         p.addLine(to: CGPoint(x: r.maxX - 4, y: r.minY))
@@ -613,22 +711,24 @@ nonisolated private struct LuggageTagShape: Shape {
 nonisolated private struct TagString: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
-        let hole = CGPoint(x: r.minX + 59, y: r.minY + 60)
+        let hole = CGPoint(x: r.minX + 58, y: r.minY + 56)
         let eyelet = CGPoint(x: r.minX + 12, y: r.minY + 14)
         p.move(to: hole)
         p.addCurve(to: eyelet,
-                   control1: CGPoint(x: r.minX + 30, y: r.minY + 74),
-                   control2: CGPoint(x: r.minX + 4, y: r.minY + 44))
+                   control1: CGPoint(x: r.minX + 30, y: r.minY + 70),
+                   control2: CGPoint(x: r.minX + 4, y: r.minY + 42))
         p.move(to: hole)
         p.addCurve(to: eyelet,
-                   control1: CGPoint(x: r.minX + 40, y: r.minY + 48),
+                   control1: CGPoint(x: r.minX + 40, y: r.minY + 46),
                    control2: CGPoint(x: r.minX + 22, y: r.minY + 30))
         return p
     }
 }
 
-/// Board: a rubber stamp in the accent ink that opens the permit.
-private struct BoardStamp: View {
+/// Begin climb: a rubber stamp in the accent ink that opens the permit. Pressing
+/// it stamps: the ink fills and the stamp drops a little (a plain fill change when
+/// the user asks for reduced motion).
+private struct BeginStamp: View {
     var enabled: Bool
     @Environment(AppModel.self) private var model
     @State private var hover = false
@@ -637,30 +737,57 @@ private struct BoardStamp: View {
     var body: some View {
         Button { model.openPermitForPlan() } label: {
             HStack(spacing: 6) {
-                Text("Board")
-                    .font(Typo.poster(22))
-                    .tracking(2.2)
+                Text("Begin climb")
+                    .font(Typo.poster(21))
+                    .tracking(1.6)
+                    .textCase(.uppercase)
                 Image(systemName: "arrow.right").font(.system(size: 11, weight: .heavy))
             }
-            .foregroundStyle(hover ? Print.paper : Palette.accentDeep)
-            .padding(.horizontal, 12)
-            .padding(.top, 3)
-            .frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: 4).fill(hover ? Palette.accentDeep : Print.paper.opacity(0.35)))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentDeep, lineWidth: 2))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.ink, lineWidth: focused ? 2 : 0).padding(-3))
-            .rotationEffect(.degrees(-4))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(StampStyle(hover: hover, focused: focused))
         .focused($focused)
         .focusEffectDisabled()
         .onHover { hover = $0 }
         .animation(Motion.quick, value: hover)
         .keyboardShortcut(.defaultAction)
         .disabled(!enabled)
-        .help("Board: open the climbing permit (Return)")
+        .help("Begin climb: open the climbing permit (Return)")
         .accessibilityLabel("Begin the climb")
         .accessibilityHint("Opens the climbing permit")
+    }
+
+    private struct StampStyle: ButtonStyle {
+        var hover: Bool
+        var focused: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            StampBody(configuration: configuration, hover: hover, focused: focused)
+        }
+
+        struct StampBody: View {
+            let configuration: Configuration
+            let hover: Bool
+            let focused: Bool
+            @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+            var body: some View {
+                let pressed = configuration.isPressed
+                let inked = pressed || hover
+                configuration.label
+                    .foregroundStyle(inked ? Print.paper : Print.stampInk)
+                    .padding(.horizontal, 11)
+                    .padding(.top, 3)
+                    .frame(height: 30)
+                    .background(RoundedRectangle(cornerRadius: 4)
+                        .fill(pressed ? Color(hex: 0x8C2C0E) : (hover ? Print.stampInk : Print.paper.opacity(0.4))))
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Print.stampInk, lineWidth: 2))
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.ink, lineWidth: focused ? 2 : 0).padding(-3))
+                    .rotationEffect(.degrees(-2))
+                    .scaleEffect(pressed && !reduceMotion ? 0.95 : 1)
+                    .offset(y: pressed && !reduceMotion ? 1.5 : 0)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.12), value: pressed)
+                    .contentShape(Rectangle())
+            }
+        }
     }
 }
