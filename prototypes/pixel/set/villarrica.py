@@ -400,7 +400,8 @@ class Scene:
         for nm in ('sky', 'cloud', 'snow', 'rock', 'ridge', 'forest', 'poplar', 'roof', 'wall', 'block', 'trunk', 'glow'):
             rp = P.ramp(nm)
             for k, i in enumerate(rp):
-                lut[i] = rp[min(len(rp) - 1, k + 1)]
+                # pm10: the wooded shore mirrors two steps darker (a calm dark mass, not a second busy band)
+                lut[i] = rp[min(len(rp) - 1, k + (2 if nm in ('forest', 'poplar', 'ridge') else 1))]
         wt = P.ramp('water')
         for i in P.ramp('sky'):
             lut[i] = wt[min(4, P.ramp('sky').index(i) // 2 + 1)] if not night else wt[1]
