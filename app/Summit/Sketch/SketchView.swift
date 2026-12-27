@@ -150,10 +150,15 @@ struct SketchDarkroom: View {
                     .rotationEffect(.degrees(diceTurns * 180))
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Surprise me").font(Typo.body(14, .bold))
-                    Text(model.sketchSeasonChoice.map { "a mountain in \($0.lookLabel.lowercased())" } ?? "any mountain, any season")
-                        .font(Typo.body(11, .medium))
-                        .foregroundStyle(Palette.muted)
-                        .contentTransition(.opacity)
+                    // Sized to its widest line, so the button (and the season choices beside it)
+                    // never shift when the season changes.
+                    ZStack(alignment: .leading) {
+                        Text("any mountain, any season").hidden().accessibilityHidden(true)
+                        Text(model.sketchSeasonChoice.map { "a mountain in \($0.lookLabel.lowercased())" } ?? "any mountain, any season")
+                            .contentTransition(.opacity)
+                    }
+                    .font(Typo.body(11, .medium))
+                    .foregroundStyle(Palette.muted)
                 }
                 .fixedSize()
             }
