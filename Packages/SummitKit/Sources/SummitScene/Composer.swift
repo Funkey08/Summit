@@ -663,7 +663,7 @@ extension BuildContext {
                 let spread = item["spread"]?.number ?? h * 0.4
                 if item["kind"]?.string == "cairn" {
                     var fields: [String: JSONValue] = ["type": .string("cairn"), "x": .number(edgeX + s * d), "on": .string(name)]
-                    for k in ["size", "stones", "name", "tint", "sink"] { if let v = item[k] { fields[k] = v } }
+                    for k in ["size", "stones", "stone", "name", "tint", "sink"] { if let v = item[k] { fields[k] = v } }
                     if let el = SceneComposition.Element(json: .object(fields)) { cairnElement(el, &r) }
                     continue
                 }
@@ -885,10 +885,12 @@ extension BuildContext {
         guard let g = groundY(on: e.str("on"), x: x, t: e.num("t")) else { skipped.insert("cairn.ground"); return }
         let stones = e.points("stones").isEmpty ? [[46, 0], [36, 10], [29, -8], [22, 5], [16, -3]] : e.points("stones")
         let k = e.num("size") ?? 1
+        // `stone`: one rock asset for every stone (e.g. flat slabs), stacked by its own height; default: boulders
+        let stoneAsset = e.str("stone").flatMap { assets[$0] != nil ? $0 : nil }
         var cy = g.y + (e.num("sink") ?? 12)
         // on a slope, the base stone sinks to the ground's lowest point under it (the seat clip buries the rest)
         if let st = stones.first, st.count >= 2, g.surface >= 0, g.surface < surfaces.count,
-           let a0 = assets[st[0] * k > 30 * k ? "rock/boulder-b" : "rock/boulder-a"] {
+           let a0 = assets[stoneAsset ?? (st[0] * k > 30 * k ? "rock/boulder-b" : "rock/boulder-a")] {
             let hw = st[0] * k * a0.widthM * 0.3, sf = surfaces[g.surface], bx = x + st[1] * k
             var low = g.y
             for u in stride(from: -1.0, through: 1.0, by: 0.25) {
@@ -901,14 +903,14 @@ extension BuildContext {
         var top: CGPoint?
         for st in stones where st.count >= 2 {
             let s = st[0] * k
-            let name = s > 30 * k ? "rock/boulder-b" : "rock/boulder-a"
+            let name = stoneAsset ?? (s > 30 * k ? "rock/boulder-b" : "rock/boulder-a")
             guard let a = assets[name] ?? assets[assets.variants("rock/boulder").first ?? ""] else { continue }
             guard let inst = place(a.name, x: x + st[1] * k, y: cy, perMetre: s, stage: g.stage, tints: e.str("tint").map { ["rock": $0] } ?? [:],
                                    support: first ? .ground(g.surface) : .stacked, seat: first ? seatPolygon(g.surface) : nil,
                                    r: &r) else { continue }
             first = false
             top = inst.framePoint(CGPoint(x: 0, y: a.viewBox.minY + 2))
-            cy -= s * (s > 30 * k ? 0.95 : 1.4)
+            cy -= stoneAsset != nil ? s * a.heightM * 0.82 : s * (s > 30 * k ? 0.95 : 1.4)
         }
         if let top { anchors[e.str("name") ?? "cairn"] = top }
     }

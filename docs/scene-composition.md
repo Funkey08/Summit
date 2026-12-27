@@ -529,7 +529,11 @@ spreads them in depth below the bank line.
 
 **`cairn`**: stacked boulders of decreasing size, slightly off-axis (`stones: [[scale,
 offset]...]`, the board's five by default; `size` scales it, `sink` pushes the base into the
-ground). Its top is an anchor named `name` (default `"cairn"`).
+ground). Its top is an anchor named `name` (default `"cairn"`). `stone` swaps the boulders for
+one rock asset stacked by its own height (`"rock/flat-stone-a"`: Elbrus's dark volcanic slabs,
+`"rock/flat-stone-b"`: Everest's grey moraine slabs), so two peaks' cairns never share a shape.
+Peaks give each place its own rock shapes: `rock/volcanic-slabs-a`, `volcanic-slab-b` (Elbrus),
+`moraine-blocks-a` (Everest), `nunatak-a` (Vinson, a dark outcrop rising from a snow ramp).
 
 **`pole`**: a prayer-flag pole steadied by two stones (`scale` 42, `rotation`); its tip is an
 anchor named `name` (default `"pole"`).
