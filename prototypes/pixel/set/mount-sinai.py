@@ -336,10 +336,18 @@ class Scene:
                     continue
                 k = 0 if y < tb - 2 else 1
                 img[y, x] = P('cloth') if (k == 0 or x < tx0 + 6 or x > tx0 + 17) else P('tile', 1)
-        for (x, b, h) in ((36, 150, 7), (84, 149, 6), (92, 151, 8), (280, 149, 7)):
+        for (x, b, h) in ((36, 150, 7), (100, 149, 6), (108, 151, 8), (280, 149, 7)):
             tree(img, x, b, h, 'broadleaf', P.ramp('scrub'), P.ramp('trunk'), r)
         if night:
             self.lights += [(tx0 + 10, tb - 1), (tx0 + 11, tb - 1)]
+        # a camel resting folded beside the tent (about 1.2 m high)
+        cm = P.ramp('camel')
+        for j, row in enumerate(('hhh...........', 'hhhh..........', '.hh....bbb....', '.hh..bbbbbbb..',
+                                 '..hhbbbbbbbbb.', '...bbbbbbbbbbt', '..LLbbbbbbbbbb', '..LLLLLLLLLLLL')):
+            for i, ch in enumerate(row):
+                if ch != '.':
+                    put(img, tx0 + 27 + i, tb - 7 + j,
+                        cm[0] if (ch == 'b' and j < 4) or (ch == 'h' and j < 2) else (cm[2] if ch in 'Lt' else cm[1]))
         # fortress walls: front face, square towers, the parapet; inner roofs seen from above
         X0, X1, WT, WB = 190, 250, 140, 158
         for y in range(WT - 6, WT + 1):                              # the far (south) wall, seen over the court
