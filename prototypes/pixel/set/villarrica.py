@@ -199,10 +199,29 @@ class Scene:
             xs += 5 + int(r.integers(0, 6)) + (6 if gv < 0.35 else 0)
         for px in (34, 38, 96, 101, 168, 173, 177, 244, 290, 295):
             items.append(('poplar', px, 17 + int(r.integers(0, 5)), int(r.integers(0, 3))))
-        houses = [(44, 13, 5), (62, 10, 4), (114, 14, 5), (134, 10, 4), (188, 12, 5), (210, 15, 6), (256, 13, 5),
+        houses = [(44, 13, 5), (60, 10, 4), (114, 14, 5), (136, 10, 4), (188, 12, 5), (210, 15, 6), (250, 12, 5),
                   (302, 12, 4)]
+        upslope = {1: 6, 3: 5, 6: 7}                              # a few chalets up the slope, behind front trees
+
+        def draw_house(j):
+            hx, hw, hh = houses[j]
+            before = img.copy()
+            base = SH - 3 - upslope.get(j, 0)
+            if j in (2, 5):                                        # two 3-storey apartment blocks by the water
+                house(img, hx, base, hw, 8, P, roof="flat", walls=('block', 0, 1), roof_ramp='roof',
+                      night=night, lights=lights, r=r, win_p=0.8, storeys=3)
+            else:
+                house(img, hx, base, hw, hh, P, roof="hip", walls=('wall', 0, 1), roof_ramp='roof',
+                      night=night, lights=lights, r=r, win_p=0.7)
+            hmask[img != before] = True
+        hmask = np.zeros((H, W), bool)
         items.sort(key=lambda it: -it[3])                          # back rows first
+        drawn_up = False
         for (kind, x0, h, back) in items:
+            if back == 0 and not drawn_up:                         # up-slope chalets between back and front trees
+                for j in upslope:
+                    draw_house(j)
+                drawn_up = True
             base = SH - 1 - back
             if kind == 'coigue':
                 tree(img, x0, base, h, 'broadleaf', fo[0:3], P.ramp('trunk'), r)
@@ -212,14 +231,13 @@ class Scene:
                     hw = 1 if k < 2 or k > h - 4 else 2
                     for dx in range(-hw, hw + 1):
                         put(img, x0 + dx, base - k, pp[0] if dx < 0 else (pp[1] if dx == 0 else pp[2]))
-        despeckle(img, img >= 0, passes=2)                     # crown-edge flecks (before the lit windows)
-        for j, (hx, hw, hh) in enumerate(houses):
-            if j in (2, 5):                                        # two 3-storey apartment blocks by the water
-                house(img, hx, SH - 3, hw, 8, P, roof="flat", walls=('block', 0, 1), roof_ramp='roof',
-                      night=night, lights=lights, r=r, win_p=0.8, storeys=3)
-                continue
-            house(img, hx, SH - 3, hw, hh, P, roof="hip", walls=('wall', 0, 1), roof_ramp='roof',
-                  night=night, lights=lights, r=r, win_p=0.7)
+        for j in range(len(houses)):
+            if j not in upslope:
+                draw_house(j)
+        despeckle(img, (img >= 0) & ~hmask, passes=2)          # crown-edge flecks (windows kept)
+        for (lx, ly) in lights:                                    # lit windows survive the despeckle
+            if img[ly, lx] >= 0:
+                img[ly, lx] = P('win')
         sd = P.ramp('sand')                                        # the peninsula's shore: a dark stony lip
         for x in range(W):
             if fa(x * 0.13 + 50) < 0.35:
