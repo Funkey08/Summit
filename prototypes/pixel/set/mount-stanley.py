@@ -442,7 +442,7 @@ def paint_bog(P, img, night, lights):
             w = wmax * (0.78 + 0.22 * math.sin(math.pi * min(1.0, u * 1.25)))
             if u > 0.72:
                 w *= max(0.45, 1 - ((u - 0.72) / 0.28) ** 1.6 * 0.6)
-            w = max(2, int(round(w)))
+            w = max(3 if u < 0.8 else 2, int(round(w)))     # never a 2-px post
             lo, hi = 0, w
             if w > 3 and u < 0.9:
                 ph = (j + x) // 2 % 3
@@ -457,6 +457,8 @@ def paint_bog(P, img, night, lights):
                     c = lb[2]                                # bract shadows across the body
                 put(img, x - w // 2 + i, y - j, c)
         # the leaf rosette at its foot: a low, wider skirt of dark strap leaves, ragged top
+        if s < 2.2:
+            continue                                        # far: no foot rosette (a 1-row slab read as a plinth)
         rw = int(round(wmax * 2.2))
         for i in range(rw):
             u = (i + 0.5) / rw
