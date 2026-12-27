@@ -300,11 +300,15 @@ class Scene:
         bank = P.ramp('bank')
         sage = P.ramp('forest')
         road = P.ramp('road')
+        from pixlib import vnoise2 as _vn2c
+        gz = _vn2c(197)
         for x in range(W):
             t = 184 + int(round((nz(x * 0.05) - 0.5) * 5))
             for y in range(t, H):
                 d = y - t
-                self.fg[y, x] = bank[0 if d < 2 else 1 if d < 6 else 2 if d < 13 else 1]
+                # pm10 (stacked full-width bands): sandy ground in sheared 2-D tone patches, lit lip only on top
+                v = gz((x // 2 * 2 + y * 1.2) / 16.0, y / 3.5) * 0.7 + min(d, 12) / 24.0
+                self.fg[y, x] = bank[0] if d < 2 else bank[0] if v < 0.42 else bank[1] if v < 0.8 else bank[2]
         rs = rng(91)
         for _ in range(60):                                   # sage mounds in drifts (not stamps)
             cx = int(rs.random() * W)
