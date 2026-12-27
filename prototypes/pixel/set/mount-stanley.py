@@ -23,13 +23,13 @@ PAL = {
     'day': dict(
         sky=['#8e9aa6', '#9ca7b2', '#aab4bd', '#b8c0c7', '#c6ccd1', '#d3d7da'],
         cloud=['#eef0f1', '#d9dde0', '#bcc3c9', '#9aa3ab'],
-        rock=['#6b6d74', '#56585f', '#44464d', '#2f3137'],   # cycle 6: a step lighter (ref-3 grey rock, far lighter than near)
+        rock=['#8c9098', '#787c85', '#666a73', '#555962'],   # cycle 7 (lead c6: near-black summit): hazy far grey, lighter than the forest (ref-2/ref-3)
         ice=['#f6f8fa', '#d8dfe7', '#aeb9c6'],
         wall=['#4f5c3e', '#3c4a31', '#2c3826', '#1f291c'],
         heath=['#6c7a42', '#52602f', '#3b4724', '#283119'],
         bog=['#c9b46a', '#a99a55', '#837a44', '#5f5a33'],
         tus=['#d8c477', '#9aa04e', '#6b7438', '#454b26'],
-        lob=['#8fa07a', '#6d7f5e', '#4e5c45'],
+        lob=['#a9ba74', '#7f9651', '#566b3b'],               # cycle 7: green furry spikes (ref-2), not grey posts
         silver=['#c6ccb8', '#9ba38f', '#707863'],
         water=['#aab3b9', '#7e8890'],
         star='#ffffff', moon='#fffbe6', lamp='#ffd27a',
@@ -37,7 +37,7 @@ PAL = {
     'night': dict(
         sky=['#0a0e18', '#0e1322', '#131a2c', '#192236', '#1f2a40', '#26324a'],
         cloud=['#58627a', '#485168', '#3a4257', '#2e3446'],
-        rock=['#262a38', '#1e2230', '#171a26', '#11131c'],
+        rock=['#30354a', '#282c3e', '#202434', '#191c29'],   # cycle 7: a value step above the night forest
         ice=['#a9b6d0', '#8592b2', '#636f90'],
         wall=['#1a2122', '#151b1c', '#101516', '#0c1011'],
         heath=['#222a24', '#1b221d', '#151a17', '#0f1311'],
@@ -237,10 +237,15 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
         if tap < 0.25:
             continue
         up = ry * 0.9 * tap * (0.35 + 0.8 * na(q / (11.0 if deep else 4.0)))
+        if deep:
+            # cycle 7 (lead c6: 'ruled level top'): the bank heaps up against the ice on the left and sinks
+            # toward Speke; big swells of different height, one high plume climbing the plateau's foot
+            up = ry * tap * (0.25 + 1.15 * na(q / 7.0) ** 1.4) + 9 * math.exp(-((q - 104) / 12.0) ** 2) \
+                + 5 * math.exp(-((q - 206) / 9.0) ** 2)
         dn = ry * 0.4 * tap * (0.3 + 0.9 * nb_(q / 5.0))
         if deep:
             dn = y1                                         # hangs down behind what is drawn next
-        c = cy + (u - 0.5) * 3
+        c = cy + (u - 0.5) * (12 if deep else 3)
         for y in range(max(y0, int(round(c - up))), min(y1, int(round(c + dn)) + 1)):
             mm[y, x] = True
     for _ in range(2):
@@ -345,23 +350,28 @@ def paint_bog(P, img, night, lights):
     r = rng(52)
     pts = []
     tries = 0
-    while len(pts) < 420 and tries < 12000:
+    while len(pts) < 330 and tries < 12000:
         tries += 1
         y = int(y_top + 2 + r.random() ** 0.75 * (H - y_top - 1))
         x = int(r.random() * W)
         s = scale_at(y)
-        wpx = max(2.0, (0.6 + r.random() * 0.6) * s * 1.7)
+        # cycle 7 (lead c6: 'identical rounded lumps'): sizes spread wide (young tufts to old mops)
+        wpx = max(2.0, (0.3 + r.random() ** 1.6 * 1.05) * s * 1.7)
         if wpx < 2.6 and r.random() < 0.7:
             continue                                        # farthest bog: small 2-px mop tops, sparser
         if abs(x - river_x(y)) < wpx / 2 + 2:
             continue
         # cycle 6: mops grow in clumps with open sedge flats between (Bigo bog), not an even carpet
+        # cycle 7: bigger, more open sedge flats
         dd = (y - y_top) / float(H - y_top)
-        if n2(x / (14.0 + dd * 30) + 200, y / (3.0 + dd * 8) + 200) < 0.44 and r.random() < 0.9:
+        if n2(x / (16.0 + dd * 34) + 200, y / (3.4 + dd * 9) + 200) < 0.5 and r.random() < 0.95:
             continue
         if any(abs(x - px) < (wpx + pw) * 0.3 and abs(y - py) < max(2, wpx * 0.25) for px, py, pw in pts):
             continue
         pts.append((x, y, wpx))
+    # cycle 7: a few big old mops right in front (ref-4/ref-5), off the river
+    for bx, by, bm in ((22, 203, 1.5), (96, 206, 1.25), (236, 204, 1.6), (306, 199, 1.3)):
+        pts.append((bx, by, bm * scale_at(by) * 1.7))
     pts.sort(key=lambda p: p[1])
     for x, y, wpx in pts:
         # cycle 5 (ref-5): Carex mops are FOUNTAINS: a narrow dark foot, blades arching out to the widest
@@ -370,13 +380,14 @@ def paint_bog(P, img, night, lights):
         lean = (r.random() - 0.5) * 0.6
         straw = r.random() < 0.2 + 0.75 * n2(x / 22.0 + 300, y / 7.0 + 300)   # cycle 6: straw/green by clump (ref-4)
         nb = vnoise(int(r.random() * 9999))
+        shag = 0.3 + r.random() * 0.55                      # cycle 7: smooth domes to spiky shaggy heads
         wi = int(round(wpx))
         hh = max(2, int(round(hp)))
         x0 = x - wi // 2
         tops = []
         for i in range(wi):
             u = (i + 0.5) / wi
-            tops.append(hh * (0.55 + 0.45 * math.sin(math.pi * u) ** 0.5) * (0.85 + 0.3 * nb(i // 2 * 1.7)))
+            tops.append(hh * (0.55 + 0.45 * math.sin(math.pi * u) ** 0.5) * (1.0 - shag / 2 + shag * nb(i // 2 * 1.7)))
         for j in range(hh + 1):
             f = j / max(1, hh)                                 # 0 at the foot, 1 at the crown
             half = wi / 2.0 * (0.45 + 0.55 * min(1.0, math.sin(math.pi * min(1.0, f * 0.75 + 0.2))))
@@ -442,15 +453,16 @@ def paint_bog(P, img, night, lights):
                     (128, 190, 3.8), (24, 147, 2.6), (236, 146, 3.0), (182, 172, 3.2)):
         s = scale_at(y)
         hp = max(5, int(round(m * s)))
-        wmax = max(3.0, hp * 0.22)
+        wmax = max(3.0, hp * 0.27)
         for j in range(hp):
             u = j / hp
             # cycle 6 (tombstone read): a candle-shaped spike, slimmer at its foot, fullest at ~40 %, tapering
             # over its top quarter to a rounded tip; the bract edge ragged in staggered 2-row notches
-            w = wmax * (0.78 + 0.22 * math.sin(math.pi * min(1.0, u * 1.25)))
-            if u > 0.72:
-                w *= max(0.45, 1 - ((u - 0.72) / 0.28) ** 1.6 * 0.6)
-            w = max(3 if u < 0.8 else 2, int(round(w)))     # never a 2-px post
+            # cycle 7 (lead c6: 'grey posts'): a long taper over the top 45 % to a rounded point (ref-2)
+            w = wmax * (0.8 + 0.2 * math.sin(math.pi * min(1.0, u * 1.25)))
+            if u > 0.55:
+                w *= max(0.22, 1 - ((u - 0.55) / 0.45) ** 1.5 * 0.85)
+            w = max(3 if u < 0.7 else (2 if u < 0.93 else 1), int(round(w)))
             lo, hi = 0, w
             if w > 3 and u < 0.9:
                 ph = (j + x) // 2 % 3
@@ -459,10 +471,13 @@ def paint_bog(P, img, night, lights):
                 elif ph == 2:
                     hi = w - 1                              # one on the shaded side, staggered
             lw = 2 if w >= 5 else 1
+            tip = u > 0.6                                   # cycle 7: the lighter, paler upper spike (ref-2)
             for i in range(lo, hi):
                 c = lb[0] if i < lw else (lb[2] if i >= w - max(1, w // 3) and w > 3 else lb[1])
-                if w > 4 and lw <= i < w - 2 and (j + i + x) % 7 == 0:
-                    c = lb[2]                                # bract shadows across the body
+                if tip:
+                    c = lb[0] if i < w - max(1, w // 3) else lb[1]
+                elif w > 4 and lw <= i < w - 2 and (j // 2 + i // 2 + x) % 3 == 0:
+                    c = lb[2]                                # bract scales: staggered dark diamonds
                 put(img, x - w // 2 + i, y - j, c)
         # the leaf rosette at its foot: a low, wider skirt of dark strap leaves, ragged top
         if s < 2.2:
