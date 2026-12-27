@@ -87,7 +87,8 @@ Cycle 12: Aoraki from Lake Matheson (`aoraki.py`). Exaggeration 1.3 puts the lak
 frame; `aoraki.fold` casts a taller frame and compresses every row below the Divide's foot so the forest and lake
 fit (then `squash` widens the lake as for Rainier). Kahikatea spires use `rainier.spires` with opt-in `hr`/`gap`/
 `forest_col` (colour from the column's forest, not the water below) and are mirrored about the shore
-(`aoraki.mirror_spires`). `ripple_every` (style, default 60) thins the lake's ripple strokes.
+(`aoraki.mirror_spires`). `ripple_every` (style, default 60) thins the lake's ripple strokes. Kilimanjaro's belt
+values live in `kilimanjaro.BELT` (uneven gaps, height wander, thickness, `seat` = share hidden by the nearer ridge).
 
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
