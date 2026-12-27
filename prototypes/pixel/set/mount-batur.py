@@ -445,14 +445,15 @@ def frangipani(img, P, x, base, h, r):
             put(img, int(lx) + 1, int(ly), tr[1])
         clumps.append((ex, ey, 2.6 + h * 0.2 + r.random() * 1.2))
     for (ex, ey, rw) in sorted(clumps, key=lambda c: c[1]):       # higher clumps first, lower ones in front
-        rh = rw * 0.62
-        for yy in range(int(ey - rh) - 1, int(ey + rh * 0.5) + 2):
-            for xx in range(int(ex - rw) - 1, int(ex + rw) + 2):
+        rh = rw * 0.8                                              # pm10: rounder, lumpy clumps (no flat pads)
+        for yy in range(int(ey - rh) - 2, int(ey + rh * 0.6) + 2):
+            for xx in range(int(ex - rw) - 2, int(ex + rw) + 3):
                 u = (xx + 0.5 - ex) / rw
                 v = (ey - (yy + 0.5)) / rh
-                if u * u + v * v <= 1.0 and v > -0.75:
-                    put(img, xx, yy, ab[0] if (v > 0.35 and u < 0.25) else ab[1] if v > -0.25 else ab[2])
-        for _ in range(2):                                         # a flower cluster (2x1 + 1) on the top
+                lump = 1.0 + 0.22 * math.sin(math.atan2(v, u) * 5 + ex)
+                if u * u + v * v <= lump and v > -0.7:
+                    put(img, xx, yy, ab[0] if (v > 0.3 and u < 0.25) else ab[1] if v > -0.3 else ab[2])
+        for _ in range(3):                                         # flower clusters (2x1 + 1) on the top
             fx = int(ex + (r.random() - 0.5) * rw)
             fy = int(ey - rh * 0.55)
             put(img, fx, fy, P('bloom'))
