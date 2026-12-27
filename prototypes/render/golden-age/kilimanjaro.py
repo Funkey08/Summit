@@ -268,9 +268,13 @@ def build(mode, W, H):
     # dry field strips on the plain (flat, few, ruled like a lithograph's colour plates)
     for (x0, y0, x1, y1, w) in [(-10, 870, 300, 850, 40), (700, 900, 1500, 860, 34), (1000, 960, 1610, 925, 50), (-10, 960, 200, 945, 30)]:
         s.p(path([(x0, y0), (x1, y1), (x1, y1 + w * 0.5), (x0, y0 + w * 0.5)]), c["plain2"])
-    # the road sweeping in from the bottom-left corner
-    s.p(f"M330,{H + 10} C450,960 640,880 980,800 L1004,802 C700,885 560,960 520,{H + 10} Z", c["road"])
-    s.p(f"M420,{H + 10} C520,965 680,885 990,801 L1004,802 C700,885 560,960 520,{H + 10} Z", c["road2"])
+    # eve c2 (lead: the wide road wedge at the foot led the eye out of the frame): a narrower red track that enters
+    # at the left edge behind the acacia trunk, swings past the front of the boma and winds up to the town under
+    # the mountain, tapering with distance (the frame foot stays calm plain for the plan line)
+    s.p("M-10,912 C150,930 380,938 600,912 C760,893 820,850 880,806 C905,790 940,782 990,776 L1000,779 "
+        "C950,788 920,798 898,812 C840,862 780,912 610,940 C390,968 150,962 -10,958 Z", c["road"])
+    s.p("M-10,940 C150,950 390,958 610,930 C770,905 830,860 890,810 L898,812 "
+        "C840,862 780,912 610,940 C390,968 150,962 -10,958 Z", c["road2"])
     # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
     mx, my = 1190, 870
     s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
@@ -378,20 +382,56 @@ def build(mode, W, H):
         top.append((cx + rx, cy + ry * 0.3))
         s.p(smooth_path(top, close=False) + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.5:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.55:.1f} Z", a)
 
-    # ---- a banana plant in the bottom-right corner (Chagga home gardens); c13: its leaves now spring from one
-    # crown on a visible pseudostem rising from the frame foot (a leaf cluster with no stem read as floating)
-    crx, cry = 1585, 955
-    s.p(f"M1552,{H + 10} C1560,1000 1570,975 {crx - 9},{cry} L{crx + 9},{cry} C1594,985 1600,1005 1606,{H + 10} Z", c["banana2"])
-    for (bx, by, ang, ln, col) in [(crx + 4, cry + 4, -2.4, 300, "banana"), (crx - 2, cry + 6, -2.0, 280, "banana2"),
-                                   (crx - 4, cry + 8, -1.75, 240, "banana"), (crx + 6, cry, -2.8, 230, "banana2")]:
-        dx, dy = math.cos(ang), math.sin(ang)
-        nx, ny = -dy, dx
-        tx, ty = bx + dx * ln, by + dy * ln
-        wv = ln * 0.16
-        d = (f"M{bx},{by} Q{bx + dx * ln * 0.5 + nx * wv * 1.6:.1f},{by + dy * ln * 0.5 + ny * wv * 1.6:.1f} {tx:.1f},{ty:.1f} "
-             f"Q{bx + dx * ln * 0.5 - nx * wv * 1.2:.1f},{by + dy * ln * 0.5 - ny * wv * 1.2:.1f} {bx},{by} Z")
-        s.p(d, c[col])
-        s.add(f'<path d="M{bx},{by} L{tx:.1f},{ty:.1f}" stroke="{c["banana2"] if col == "banana" else c["banana"]}" stroke-width="3" fill="none"/>')
+    # ---- eve c2 (lead: the big corner leaf read as a sticker): a Chagga home garden standing ON the plain at the
+    # right: a small house with a rust tin roof among banana plants, each plant a pseudostem with arching leaves,
+    # lit on the sun side and shaded on the other, with a ground shadow; sized for its depth (poster licence 1.4x)
+    lit_left = c["light"] == "left"
+    sh_col = c["plain2"]
+
+    def banana(x, y, hgt, seed):
+        rb = random.Random(seed)
+        cw = hgt * 0.07
+        cy_ = y - hgt * 0.4
+        s.p(f"M{x - cw * 1.3},{y} C{x - cw},{y - hgt * 0.2} {x - cw * 0.8},{cy_ + 6} {x - cw * 0.6},{cy_} "
+            f"L{x + cw * 0.6},{cy_} C{x + cw * 0.8},{cy_ + 6} {x + cw},{y - hgt * 0.2} {x + cw * 1.3},{y} Z", c["banana2"])
+        s.p(f"M{x - cw * 1.3},{y} C{x - cw},{y - hgt * 0.2} {x - cw * 0.8},{cy_ + 6} {x - cw * 0.6},{cy_} "
+            f"L{x},{cy_} L{x},{y} Z", c["banana"] if lit_left else c["banana2"])
+        L = hgt * 0.62
+        leaves = [(-1, 18, 0.28), (1, 14, 0.3), (-1, 48, 0.12), (1, 52, 0.12), (-1, 80, 0.0), (1, 74, 0.04)]
+        for (sd, adeg, droop) in leaves:
+            ln = L * rb.uniform(0.85, 1.05)
+            a_ = math.radians(adeg)
+            tx_ = x + sd * math.cos(a_) * ln
+            ty_ = cy_ - math.sin(a_) * ln + droop * ln
+            mx_ = x + sd * math.cos(a_) * ln * 0.5
+            my_ = cy_ - math.sin(a_) * ln * 0.5 - 0.22 * ln
+            wv = ln * 0.3
+            dl = math.hypot(tx_ - x, ty_ - cy_) or 1.0
+            nx_, ny_ = -(ty_ - cy_) / dl, (tx_ - x) / dl
+            lit = (sd < 0) == lit_left
+            col = c["banana"] if lit else c["banana2"]
+            s.p(f"M{x:.1f},{cy_:.1f} Q{mx_ + nx_ * wv:.1f},{my_ + ny_ * wv:.1f} {tx_:.1f},{ty_:.1f} Q{mx_ - nx_ * wv * 0.8:.1f},{my_ - ny_ * wv * 0.8:.1f} {x:.1f},{cy_ + 2:.1f} Z", col)
+            s.add(f'<path d="M{x:.1f},{cy_:.1f} Q{mx_:.1f},{my_:.1f} {tx_:.1f},{ty_:.1f}" stroke="{c["banana2"] if lit else c["banana"]}" '
+                  f'stroke-width="{max(1.0, hgt * 0.012):.1f}" fill="none"/>')
+
+    gx0, gy0 = 1500, 902
+    s.p(smooth_path([(gx0 - 120, gy0 + 4), (gx0 - 40, gy0 - 6), (gx0 + 80, gy0 - 6), (gx0 + 130, gy0 + 3), (gx0 + 40, gy0 + 12),
+                     (gx0 - 60, gy0 + 12)]), sh_col)
+    # the house behind the plants (wall lit/shade split, rust tin roof)
+    hx0, hy0, hw0, hh0 = gx0 - 30, gy0 - 2, 74, 34
+    wall = "#e6d6b4" if mk == "noon" else ("#1e2048" if mk == "night" else "#c8a088")
+    wall2 = "#b8a080" if mk == "noon" else ("#16183c" if mk == "night" else "#9a7468")
+    roof = "#a5482a" if mk == "noon" else ("#2a2850" if mk == "night" else "#8a4030")
+    s.rect(hx0, hy0 - hh0, hw0, hh0, wall)
+    s.rect(hx0 + hw0 * 0.7, hy0 - hh0, hw0 * 0.3, hh0, wall2)
+    s.p(path([(hx0 - 6, hy0 - hh0 + 1), (hx0 + hw0 + 6, hy0 - hh0 + 1), (hx0 + hw0 - 4, hy0 - hh0 - 16), (hx0 + 4, hy0 - hh0 - 16)]), roof)
+    s.rect(hx0 + 14, hy0 - 20, 10, 20, wall2)
+    s.rect(hx0 + 36, hy0 - 24, 9, 9, "#ffcf6a" if mk == "night" else wall2)
+    for (x_, y_, h_, sd_) in [(gx0 - 78, gy0 + 2, 128, 3), (gx0 + 62, gy0 + 4, 150, 4), (gx0 + 104, gy0 - 2, 104, 6),
+                              (gx0 - 40, gy0 + 9, 118, 7)]:
+        gsh = dict(noon="#a9813f", night="#141334", dawn="#94583c")[mk]
+        s.p(smooth_path([(x_ - h_ * 0.16, y_ + 1), (x_, y_ - 3), (x_ + h_ * 0.3, y_ + 1), (x_ + h_ * 0.12, y_ + 5), (x_ - h_ * 0.08, y_ + 5)]), gsh)
+        banana(x_, y_, h_, sd_)
     return s.text()
 
 
