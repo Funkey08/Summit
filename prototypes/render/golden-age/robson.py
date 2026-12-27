@@ -18,7 +18,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, dp)
 
 PEAK = load_peak("robson")
 
@@ -221,12 +221,16 @@ def build(mode, W, H):
     s.add("</g>")
 
     # ---- the valley walls (layer 3, pressed down): forested, grey rock above the trees
-    wl = ridge_pts(PEAK["layers"][3]["ridge"], ymap3, tol=2.0)
+    # c16: the walls rise steeply toward the frame edges (framing the face like the valley sides in ref-2/ref-4)
+    def wlift(x):
+        return 110 * max(0.0, (330 - x) / 330) ** 1.4 + 80 * max(0.0, (x - 1330) / 270) ** 1.4
+    rid3 = PEAK["layers"][3]["ridge"]
+    wl = dp([(i * 4.0, ymap3(rid3[i]) - wlift(i * 4.0)) for i in range(401)], 2.0)
     wd = path(wl + [(1620, H + 10), (-20, H + 10)])
     s.p(wd, c["wall"])
     wc = s.clip(wd)
     s.add(f'<g clip-path="url(#{wc})">')
-    wl_d = [(i * 4.0, ymap3(PEAK["layers"][3]["ridge"][i])) for i in range(401)]
+    wl_d = [(i * 4.0, ymap3(rid3[i]) - wlift(i * 4.0)) for i in range(401)]
     s.p(path(wl_d + [(x, y + 52) for x, y in wl_d][::-1]), c["wall_rock"])
     # the treeline: spruce and fir spires climbing into the grey rock, taller and denser low, thinning high
     rt_ = random.Random(23)
