@@ -190,7 +190,7 @@ def draw(v, mode):
         a = zig((x0, y0), (x0 - 50, y0 + ln), 7, 6, fr)
         b = zig((x0 + 6, y0 + 4), (x0 + 26, y0 + ln), 7, 6, fr)
         spurs.append(a + b[::-1])
-    v.fill(v.mask(spurs) * mf, p["hill2"], alpha=0.18)
+    v.fill(v.mask(spurs) * mf, p["hill2"], alpha=0.0)  # c6: the faint wedges read as ghost columns; left out
     v.keyline(foot, p["foot2"], 1.0, seed=52, alpha=0.8)
     # --- the podocarp forest wall rising on the right ---------------------------------------------------
     wr = np.random.default_rng(61)
@@ -209,13 +209,15 @@ def draw(v, mode):
     # --- the far-shore forest line with kahikatea spires --------------------------------------------------
     sr2 = np.random.default_rng(71)
     shore_y = lambda x: HZ - 14 + 3 * math.sin(x / 41.0)
-    sh = crowns(-20, 800, shore_y, sr2, 7, 13, step=0.7)
+    # c6: the shore line runs on under the forest wall to the frame edge (it ended in a vertical cut at x 800)
+    sh = crowns(-20, 1310, shore_y, sr2, 7, 13, step=0.7)
     v.fill(v.ellipse_mask(sh), p["spire"])
-    v.fill(v.mask([[(x, shore_y(x)) for x in np.arange(-20, 800.1, 10.0)] + [(800, HZ + 1), (-20, HZ + 1)]]), p["spire"])
+    v.fill(v.mask([[(x, shore_y(x)) for x in np.arange(-20, 1300.1, 10.0)] + [(1300, HZ + 1), (-20, HZ + 1)]]), p["spire"])
     trunks, clumps = [], []
-    for x, h in ((26, 92), (58, 64), (96, 110), (132, 74), (178, 58), (236, 84), (262, 60), (342, 70), (398, 52),
-                 (470, 66), (520, 88), (548, 60), (604, 72), (648, 96), (700, 78)):
-        t, c = kahikatea(x + sr2.uniform(-4, 4), HZ - 6, h * sr2.uniform(0.9, 1.1), sr2)
+    # c6: spires of clearly varied height (tall emergents, young ones, a few in small groups), not one size
+    for x, h in ((26, 104), (44, 46), (96, 122), (118, 52), (178, 40), (236, 88), (262, 58), (342, 72), (360, 34),
+                 (470, 62), (520, 112), (538, 48), (604, 70), (648, 98), (668, 42), (700, 80)):
+        t, c = kahikatea(x + sr2.uniform(-4, 4), HZ - 6, h * sr2.uniform(0.92, 1.08), sr2)
         trunks.append(t)
         clumps += c
     v.fill(v.mask(trunks), p["spire"])
