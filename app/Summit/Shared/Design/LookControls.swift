@@ -18,10 +18,54 @@ struct IconSegments<ID: Hashable>: View {
     var dark: Bool = false
     /// Show every label, not only the chosen one's.
     var labelsAlways: Bool = false
+    /// Printed on paper: no track behind the row, the chosen item in ink with an accent
+    /// underline instead of a filled pill (the poster's plan rail).
+    var printed: Bool = false
     var choose: (ID) -> Void
     @Namespace private var ns
 
     var body: some View {
+        if printed { printedRow } else { pillRow }
+    }
+
+    private var printedRow: some View {
+        HStack(spacing: 4) {
+            ForEach(items, id: \.id) { item in
+                let on = item.id == selection
+                Button { choose(item.id) } label: {
+                    HStack(spacing: 5) {
+                        if let symbol = item.symbol {
+                            Image(systemName: symbol).font(.system(size: 11.5, weight: on ? .bold : .medium))
+                        }
+                        if on || item.symbol == nil {
+                            Text(item.label)
+                                .font(Typo.body(12.5, .semibold))
+                                .lineLimit(1)
+                                .fixedSize()
+                                .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+                        }
+                    }
+                    .foregroundStyle(on ? Palette.ink : Palette.ink.opacity(0.62))
+                    .padding(.horizontal, 4)
+                    .frame(minWidth: 26, minHeight: 26)
+                    .overlay(alignment: .bottom) {
+                        if on {
+                            Rectangle().fill(Palette.accent).frame(height: 2)
+                                .matchedGeometryEffect(id: "mark", in: ns)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .help(item.help)
+                .accessibilityLabel(item.label)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.leading, -4)
+    }
+
+    private var pillRow: some View {
         HStack(spacing: 2) {
             ForEach(items, id: \.id) { item in
                 let on = item.id == selection
@@ -72,6 +116,8 @@ struct LookControls: View {
     var stacked: Bool = true
     /// Each row's label above its pills (the narrow plan rail).
     var labelsAbove: Bool = false
+    /// Printed rows (no pill tracks), for the poster's plan rail.
+    var printed: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -81,13 +127,13 @@ struct LookControls: View {
                              : AnyLayout(HStackLayout(alignment: .center, spacing: 22))
         layout {
             row("Set off") {
-                IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark) { t in
+                IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark, printed: printed) { t in
                     update { $0.timeOfDay = t }
                 }
             }
             if seasons {
                 row("Season") {
-                    IconSegments(items: seasonItems, selection: look.shownSeason(for: mountain), dark: dark) { s in
+                    IconSegments(items: seasonItems, selection: look.shownSeason(for: mountain), dark: dark, printed: printed) { s in
                         update { $0.season = s == SeasonRule.typical(for: mountain) ? nil : s }
                     }
                 }

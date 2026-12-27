@@ -19,13 +19,13 @@ struct ExpeditionView: View {
     @State private var titleBounds: CGRect?
 
     /// The plan rail's width (including its inset from the window edge).
-    static let railWidth: CGFloat = 318
+    static let railWidth: CGFloat = 300
     static let railInset: CGFloat = 14
     /// The poster's outer margin: the wordmark's left edge, so the logo, the title and
     /// the hint line start on one vertical.
     static let margin: CGFloat = TopBar.leading
     /// The bottom margin (the hint line and the controls).
-    static let footMargin: CGFloat = 40
+    static let footMargin: CGFloat = 30
     /// Room kept clear for Plan + Begin (about 260 px) and a gap, right of the title.
     static let controlsReserve: CGFloat = 330
     /// How far the scene slides left while the rail is open (at most the frame's spare width).
@@ -405,7 +405,7 @@ struct PosterHint: View {
         }
         .foregroundStyle(.white)
         .shadow(color: Palette.ink.opacity(0.55), radius: 0, x: 0, y: 1)
-        .frame(height: 42)
+        .frame(height: 38)
         .disabled(peaks.count < 2)
     }
 
@@ -450,7 +450,7 @@ struct PosterControls: View {
                 }
                 .padding(.horizontal, 22)
             }
-            .buttonStyle(FilledButtonStyle(height: 42))
+            .buttonStyle(FilledButtonStyle(height: 38))
             .fixedSize()
             .keyboardShortcut(.defaultAction)
             .disabled(model.planMountain == nil)
@@ -474,16 +474,14 @@ struct PlanToggle: View {
                     .font(.system(size: 12, weight: .bold))
                     .frame(width: 14)
                 if !onPaper {
+                    // The shortcut lives in the tooltip and the menu, not on the poster.
                     Text("Plan")
                         .font(Typo.body(14, .semibold))
-                    Text("⌘P")
-                        .font(Typo.body(11, .medium))
-                        .opacity(0.7)
                 }
             }
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, onPaper ? 0 : 16)
-            .frame(width: onPaper ? 30 : nil, height: onPaper ? 30 : 42)
+            .frame(width: onPaper ? 30 : nil, height: onPaper ? 30 : 38)
             .background {
                 if onPaper {
                     Circle().fill(Palette.ink.opacity(0.06))
@@ -512,6 +510,8 @@ struct PlanRail: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var taskFocused: Bool
+    @State private var contentHeight: CGFloat = 0
+    @State private var viewportHeight: CGFloat = 0
     var showsReadouts = true
 
     var body: some View {
@@ -527,8 +527,7 @@ struct PlanRail: View {
                 Spacer(minLength: 8)
                 PlanToggle(onPaper: true)
             }
-            .padding(.bottom, 14)
-            Rectangle().fill(Palette.rule).frame(height: 1)
+            .padding(.bottom, 4)
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 20) {
@@ -551,23 +550,24 @@ struct PlanRail: View {
                             .accessibilityLabel("Today I'm working on")
                     }
                     section("Climb for") {
-                        DurationPicker(options: Durations.all, selection: Binding(
+                        PrintedDurations(selection: Binding(
                             get: { model.plan.minutes },
                             set: { model.selectDuration($0) }
-                        ), showUnit: true)
+                        ))
                     }
                     section("\(model.plan.minutes)-minute peaks") {
-                        // One grid of equal cells (two columns), so the peaks line up in even rows.
+                        // Printed like a timetable: two columns of names, no boxes; the chosen
+                        // peak in ink with an accent mark, the others in a lighter ink.
                         let peaks = model.peaks(for: model.plan.minutes)
-                        Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 2) {
                             ForEach(Array(stride(from: 0, to: peaks.count, by: 2)), id: \.self) { i in
                                 GridRow {
                                     ForEach(peaks[i..<min(i + 2, peaks.count)]) { e in
-                                        PeakChip(name: e.name, countryCode: e.countryCode, selected: e.id == model.plan.peakID, dark: false, fills: true) {
+                                        PrintedPeak(name: e.name, selected: e.id == model.plan.peakID) {
                                             withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
                                         }
-                                        .frame(maxWidth: .infinity)
-                                        .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .transition(.opacity)
                                     }
                                     if i + 1 >= peaks.count { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                                 }
@@ -576,22 +576,32 @@ struct PlanRail: View {
                         .animation(Motion.respecting(reduceMotion, Motion.standard), value: model.plan.minutes)
                     }
                     if let m {
-                        LookControls(mountain: m, look: $model.look, labelsAbove: true)
+                        LookControls(mountain: m, look: $model.look, labelsAbove: true, printed: true)
                     }
                 }
-                .padding(.vertical, 18)
+                .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Inset inside the scroll view, so the accent marks that hang in the gutter
+                // are not cut by its edge.
+                .padding(.horizontal, 16)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
+            .padding(.horizontal, -16)
             .scrollIndicators(.never)
+            // The rail is only as tall as its settings (it no longer runs the window's full
+            // height); in a short window the settings scroll.
+            .frame(maxHeight: contentHeight > 0 ? contentHeight : nil)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             // A flat paper fade at the foot of the scroll area says "more below" when the
             // window is short, instead of a hard cut through a row of pills.
             .overlay(alignment: .bottom) {
-                LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 22)
-                    .allowsHitTesting(false)
+                if viewportHeight > 0 && viewportHeight < contentHeight - 1 {
+                    LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 22)
+                        .allowsHitTesting(false)
+                }
             }
 
-            Rectangle().fill(Palette.rule).frame(height: 1)
             if let m, showsReadouts {
                 let facts = PeakFacts(mountain: m, look: model.look)
                 HStack(spacing: 0) {
@@ -619,7 +629,6 @@ struct PlanRail: View {
         .padding(.horizontal, 16)
         .padding(.top, 18)
         .padding(.bottom, 20)
-        .frame(maxHeight: .infinity, alignment: .top)
         .background {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Palette.shadow)
@@ -645,5 +654,74 @@ struct PlanRail: View {
                 .contentTransition(.numericText())
             content()
         }
+    }
+}
+
+// MARK: - Printed rail controls
+
+/// The climb lengths printed as a line of figures: the chosen one in ink with
+/// "min" and an accent underline, the others in a lighter ink. No pill track.
+struct PrintedDurations: View {
+    @Binding var selection: Int
+    @Namespace private var ns
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Durations.all, id: \.self) { m in
+                let on = m == selection
+                Button {
+                    withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { selection = m }
+                } label: {
+                    Text(on ? "\(m) min" : "\(m)")
+                        .font(Typo.body(14, on ? .semibold : .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(on ? Palette.ink : Palette.ink.opacity(0.66))
+                        .padding(.horizontal, 4)
+                        .frame(height: 26)
+                        .overlay(alignment: .bottom) {
+                            if on {
+                                Rectangle().fill(Palette.accent).frame(height: 2)
+                                    .matchedGeometryEffect(id: "mark", in: ns)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel("\(m) minutes")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.leading, -4)
+    }
+}
+
+/// One peak in the rail's printed list: its name, ink and an accent bar when
+/// chosen, a lighter ink otherwise. No chip, no flag.
+struct PrintedPeak: View {
+    var name: String
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(name)
+                .font(Typo.body(13.5, selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Palette.ink : Palette.ink.opacity(0.66))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(height: 26)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The accent mark hangs in the gutter, so the names line up with the labels.
+                .overlay(alignment: .leading) {
+                    if selected {
+                        Rectangle().fill(Palette.accent).frame(width: 3, height: 13).offset(x: -9)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
