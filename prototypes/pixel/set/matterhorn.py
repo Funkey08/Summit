@@ -7,9 +7,13 @@ Scaled x4 nearest-neighbour to the 1280x820 app crop.
 
 Run:  nice uv run --with pillow --with numpy python prototypes/pixel/set/matterhorn.py --out <dir> [--no-loop]
 """
-import argparse, math, os
+import argparse, math, os, sys
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (shared set library)
+from pixlib.life import draw_birds                              # noqa: E402
 
 W, H, SCALE = 320, 205, 4
 FPS, NF = 10, 60                       # 6 s loop at 10 fps
@@ -21,6 +25,20 @@ NAMES = ('sky0 sky1 sky2 sky3 sky4 cl0 cl1 cl2 cl3 far0 far1 far2 mr0 mr1 mr2 mr
          'snL0 snL1 snN0 snN1 rh0 rh1 rh2 rh3 rh4 sc0 sc1 tf0 tf1 tf2 tf3 sl0 sl1 sl2 '
          'wa0 wa1 wa2 wa3 cg0 cg1 stem hut lamp star moon jacket').split()
 I = {n: i for i, n in enumerate(NAMES)}
+
+
+class _PA:
+    """Adapter so pixlib functions can draw into this scene's named-index palette."""
+    RAMPS = {'sky': ['sky0', 'sky1', 'sky2', 'sky3', 'sky4'], 'cloud': ['cl0', 'cl1', 'cl2', 'cl3']}
+
+    def __call__(self, name, k=0):
+        return I[self.RAMPS[name][k]] if name in self.RAMPS else I[name]
+
+    def ramp(self, name):
+        return [I[n] for n in self.RAMPS[name]]
+
+
+PA = _PA()
 DAY = dict(
     sky0='#2a5fae', sky1='#3570bd', sky2='#4383cb', sky3='#5b98d6', sky4='#82b2de',
     cl0='#ffffff', cl1='#e4ecf5', cl2='#c0cee1', cl3='#9aaecb',
@@ -141,19 +159,9 @@ def put(c, x, y, n):
 
 
 def sky(c, night, f=0):
-    # flat bands darkest at the top; band edges undulate; dither only in a 4-row seam below row 70
-    stops = [0, 24, 50, 80, 104]          # band tops for sky0..sky4
-    und = [vnoise(W, 23, 200 + k, 1.4) for k in range(5)]
-    for x in range(W):
-        tops = [s + (und[k][x] if k else 0) for k, s in enumerate(stops)]
-        for y in range(H):
-            b = sum(1 for tp in tops if y >= tp) - 1
-            n = b
-            if b + 1 <= 4 and stops[b + 1] >= 74 and y >= tops[b + 1] - 4:
-                t = (y - (tops[b + 1] - 4) + 0.5) / 4
-                if BAY[y % 4][x % 4] < t * 0.9:
-                    n = b + 1
-            c[y, x] = I['sky%d' % n]
+    # pixlib paint_sky: flat bands darkest at the top, hard edges in the title rows (calm=70), a 4-row
+    # ordered-dither seam only below them
+    paint_sky(PA, c, bottom=110, calm=70, ramp='sky')
     if night:
         r = np.random.default_rng(5)
         for k in range(150):
@@ -218,25 +226,23 @@ def stamp_cloud(c, m, x0, y0, night, wrap=None):
                     c[y, x] = sh[yy, xx]
 
 
-BANK = [cloud_mask(46, 18, 21), cloud_mask(32, 14, 22), cloud_mask(38, 15, 23)]
-DRIFT = [cloud_mask(30, 12, 31), cloud_mask(22, 10, 32), cloud_mask(16, 6, 33)]
+BANK = [cloud_sprite(PA, np.random.default_rng(s), w, h) for (s, w, h) in ((21, 46, 18), (22, 32, 14), (23, 38, 15))]
+DRIFT = [cloud_sprite(PA, np.random.default_rng(s), w, h) for (s, w, h) in ((31, 30, 12), (32, 22, 10), (33, 16, 6))]
 STRIP = 420                                     # drift wrap length (art px); offset = STRIP*f/NF
 
 
 def clouds_back(c, f, night):
+    # pixlib cloud_sprite cells (irregular lumps, lit rim, flat base); orographic and fair-weather clouds
+    # stand still in the loop (cycle-2 decision); the motion lives in the banner cloud, water and choughs
     if not night:
         # midday cumulus building over the Zmutt / Dent Blanche ridges (ref-4, ref-2): behind the far range
-        stamp_cloud(c, BANK[0], 252, 72, night)
-        stamp_cloud(c, BANK[1], 286, 78, night)
-        stamp_cloud(c, BANK[2], 128, 92, night)
-    # fair-weather clouds at altitude: still in the loop (a 6 s loop cannot carry a believable drift);
-    # the motion lives in the banner cloud, the water and the choughs
-    off = 0
-    for m, x, y in ((DRIFT[0], 90, 30), (DRIFT[1], 172, 12)):
+        blit(c, BANK[0], 252, 72)
+        blit(c, BANK[1], 286, 78)
+        blit(c, BANK[2], 128, 92)
+    for m, x, y in ((DRIFT[0], 40, 30), (DRIFT[1], 122, 12)):
         if night and m is not DRIFT[0]:
             continue
-        xx = (x + off) % STRIP - 50
-        stamp_cloud(c, m, xx, y, night, wrap=STRIP)
+        blit(c, m, x, y)
 
 
 def far_ranges(c, night):
@@ -272,33 +278,57 @@ def matterhorn(c, night):
                 c[y, x] = I['mr2'] if y < 50 else I['mr1']
             elif north[y, x]:
                 c[y, x] = I['snN0'] if y < 96 else I['snN1']
-    # east face: rock with a broken lattice of snow on near-horizontal beds (ref-1, ref-3),
-    # summit block darker, more snow on the lower face; beds dip gently right.
-    blob = vnoise2(W, H, 6, 3, 101)
-    blob2 = vnoise2(W, H, 3, 2, 102)
-    bare = vnoise2(W, H, 14, 9, 106)                      # larger bare-rock areas
-    per = vnoise2(W, H, 20, 12, 107)                      # bed spacing varies across the face
+    # east face (ref-1, ref-2, ref-3): snow lies on ledges of very different length that dip gently right;
+    # some ledges join into snowfields 2-4 rows deep (lower face), with large bare rock areas between
+    # (the summit block is nearly bare). Ledges are laid out one by one at irregular spacing, never on a grid.
+    blob2 = vnoise2(W, H, 9, 4, 102)                      # big darker rock facets, not specks
+    bare = vnoise2(W, H, 16, 10, 106)                     # larger bare-rock areas
+    field = vnoise2(W, H, 17, 4, 109)                     # snowfields where ledges have joined
     for y in range(40, LIP + 2):
         for x in range(W):
             if not east[y, x]:
                 continue
-            ph = y - 0.2 * (x - 190) + 3.5 * blob2[y, x] + 6 * per[y, x]
-            bed = ph % 4.8
-            thr = 0.62 - 0.25 * min(1.0, max(0.0, (y - 70) / 35.0))
-            if y < 50:
-                thr = 0.72
-            if bare[y, x] < 0.32:
-                thr += 0.25
-            if bed < 1.05 and blob[y, x] > thr:
-                c[y, x] = I['snL0'] if blob[y, x] > thr + 0.08 or y > 90 else I['snL1']
-            elif bed < 2.05 and blob[y, x] > thr + 0.05 and c[y - 1, x] == I['snL0']:
-                c[y, x] = I['mr3']                                    # shadow under the ledge
-            elif y >= 50 and blob2[y, x] < 0.2:
-                c[y, x] = I['mr2']                                    # darker rock patches
-            elif y < 50 and blob2[y, x] > 0.78:
-                c[y, x] = I['mr1']                                    # warm facets on the summit block
+            depth = (y - 47) / 69.0
+            if y >= 50 and blob2[y, x] < 0.25:
+                c[y, x] = I['mr2']
+            elif y < 50 and blob2[y, x] > 0.75:
+                c[y, x] = I['mr1']
+            # joined snowfields: wedge-shaped patches, more of them low on the face, flat lower edge shaded
+            if y >= 58 and field[y, x] > 0.80 - 0.22 * depth and bare[y, x] > 0.3:
+                c[y, x] = I['snL0'] if field[y - 1, x] > 0.80 - 0.22 * depth else I['snL0']
+                if field[y + 1, x] <= 0.80 - 0.22 * depth and east[y + 1, x]:
+                    c[y + 1, x] = I['snL1']
+    q = np.random.default_rng(108)
+    y = 47.0
+    while y < 116:
+        depth = (y - 47) / 69.0                             # 0 at the summit block, 1 at the foot
+        x = 120 + q.random() * 8
+        while x < 240:
+            # gap, then a ledge; lengths from 2 to ~26 px, long ones commoner low on the face
+            x += 3 + q.exponential(8 - 3 * depth)
+            ln = int(2 + q.exponential(3 + 7 * depth))
+            thick = 1
+            if depth > 0.35 and q.random() < 0.15 + 0.25 * depth:
+                thick = 2 + int(q.random() < 0.4 * depth)    # ledges joined into a snowfield band
+            yy0 = y + q.integers(-1, 2)
+            drop = q.random() < 0.4                          # some ledges step down mid-way
+            for i in range(ln):
+                xx = int(x + i)
+                ty = int(round(yy0 + 0.1 * (xx - 190) + (1 if drop and i > ln // 2 else 0)))
+                if not (0 <= xx < W) or ty >= LIP + 1:
+                    break
+                if bare[ty, xx] < 0.3 and depth < 0.8:
+                    continue                               # a bare rock area breaks the ledge
+                th = thick if 1 <= i < ln - 1 else 1
+                for k in range(th):
+                    if east[ty + k, xx]:
+                        c[ty + k, xx] = I['snL0'] if k < th - 1 or th == 1 else I['snL1']
+                if thick > 1 and east[ty + th, xx] and c[ty + th, xx] not in (I['snL0'], I['snL1']):
+                    c[ty + th, xx] = I['mr3']              # shadow only under the thicker bands
+            x += ln
+        y += 3.0 + q.exponential(2.4 - 1.2 * depth)
     # snow couloirs falling from the Hornli ridge down-left across the face (diagonal, 1-2 px)
-    for (yy, ln) in ((56, 10), (66, 15), (78, 17), (90, 12)):
+    for (yy, ln) in ((61, 13), (83, 9)):
         x, y = hornli_x(yy) - 2, yy
         for i in range(ln):
             if east[y, x]:
@@ -344,15 +374,21 @@ def matterhorn(c, night):
                 c[y, x] = I['snL0'] if y - gl[x] < 3 else I['snL1']
                 if y - gl[x] >= 3 and gn[y, x] < 0.4:
                     c[y, x] = I['mr2']                      # moraine rock showing through
-    # Hornli hut + Hotel Belvedere: a pale block with a dark roof and dark windows, on rock
+    # Hornli hut + Hotel Belvedere (ref-2, ref-5: a white block with a dark roof on a rock shoulder at the
+    # foot of the ridge). 6 px wide on a dark rock pad so it reads against the north-face snow at noon.
     hx, hy = HUT
-    for dx in range(-1, 5):
-        c[hy + 1, hx + dx] = I['mr3']
-    for dx in range(4):
+    for dx in range(-2, 8):
+        for dy in (1,):
+            if True:
+                c[hy + dy, hx + dx] = I['mr3']
+    for dx in range(-1, 6):
+        c[hy - 3, hx + dx] = I['mr3'] if dx in (0, 4) else c[hy - 3, hx + dx]
+        c[hy - 2, hx + dx] = I['mrN1']                                    # roof
+        c[hy - 1, hx + dx] = I['hut']
         c[hy, hx + dx] = I['hut']
-        c[hy - 1, hx + dx] = I['hut'] if dx < 3 else I['mr3']
-        c[hy - 2, hx + dx] = I['mr3'] if dx < 3 else c[hy - 2, hx + dx]
-    c[hy, hx + 1] = I['mr2']
+    c[hy - 3, hx + 1] = I['mrN1']; c[hy - 3, hx + 2] = I['mrN1']; c[hy - 3, hx + 3] = I['mrN1']
+    c[hy - 1, hx + 1] = I['mr2']; c[hy - 1, hx + 3] = I['mr2']                # windows
+    c[hy, hx + 5] = I['snN1']; c[hy - 1, hx + 5] = I['snN1']                  # shaded east wall
     return M
 
 
@@ -363,35 +399,47 @@ def riffelhorn(c, night):
     for x in range(W):
         if t[x] < H:
             mask[t[x]:LIP + 3, x] = True
-    # facets: vertical buttresses and gullies; lit from the south (left), shaded right faces
-    fb = vnoise2(W, H, 5, 20, 52)
-    fs = vnoise2(W, H, 2, 6, 54)
+    # hand-shaped buttresses and gullies (ref-4, ref-6): five rock ribs drop from the crest, each lit on its
+    # south (left) flank and shaded on its right; dark gullies between them run down and slightly right.
+    # Gully = (x at the crest, x at the foot, width, top y where it starts); ribs differ in width and light.
+    GULLIES = [(22, 12, 2, 22), (44, 58, 3, 12), (63, 80, 1, 40), (92, 104, 3, 58), (126, 142, 2, 88)]
+    RIB_LIT = [0.42, 0.18, 0.55, 0.12, 0.35, 0.2]          # share of each rib's width in sun (left flank)
+    RIB_DARK = [0.9, 0.7, 0.95, 0.75, 0.88, 0.8]           # where its shaded right flank starts
+    wobs = [vnoise(H, 13 + 3 * i, 56 + i, 1.1) for i in range(len(GULLIES))]
+    def gully_x(i, y):
+        x0, x1, w, ys = GULLIES[i]
+        return x0 + (x1 - x0) * min(1.0, max(0.0, (y - 10) / 110.0)) + wobs[i][y]
+    fs = vnoise2(W, H, 9, 5, 54)
     for y in range(H):
+        gx = [gully_x(i, y) for i in range(len(GULLIES))]
         for x in range(W):
             if not mask[y, x]:
                 continue
-            d = y - t[x]
-            v = fb[y, x] * 0.8 + fs[y, x] * 0.2
-            n = 'rh1' if v > 0.64 else ('rh3' if v < 0.24 else 'rh2')
-            if d < 2 and x < 60:
+            # which rib is this pixel on, and where in it (0 = left edge, 1 = right edge)
+            k = sum(1 for i, g in enumerate(gx) if x >= g)
+            left = gx[k - 1] if k else -20.0
+            right = gx[k] if k < len(gx) else max(left + 30, 200.0)
+            u = (x - left) / max(1.0, right - left) + (fs[y, x] - 0.5) * 0.25
+            n = 'rh1' if u < RIB_LIT[k] else ('rh2' if u < RIB_DARK[k] else 'rh3')
+            if k and x - left < GULLIES[k - 1][2] and y >= GULLIES[k - 1][3] + (x - left) * 2:
+                n = 'rh3'                                            # the gully itself (starts below the crest)
+            if y - t[x] < 2 and x < 60:
                 n = 'rh1'
             c[y, x] = I[n]
-    # strata ledges dipping to the right, with lit tops (serpentinite beds)
-    for k in range(32):
-        y0 = int(r.integers(14, 116))
-        xs = np.where(mask[y0])[0]
-        if xs.size < 6:
-            continue
-        x0 = int(r.integers(xs[0], xs[-1]))
-        ln = int(r.integers(3, 15))
-        slope = int(r.integers(2, 6))
+    # a few serpentinite beds dip right across single ribs, stepped and broken (never one ruled line)
+    q = np.random.default_rng(57)
+    for (x0, y0, ln) in ((6, 48, 14), (28, 60, 9), (50, 70, 18), (74, 92, 12), (16, 98, 10), (100, 104, 13),
+                         (36, 112, 8)):
+        y = y0
         for i in range(ln):
-            x, y = x0 + i, y0 + i // slope
-            if not (x < W and mask[y + 1, x]):
-                break
+            x = x0 + i
+            if i and q.random() < 0.3:
+                y += 1
+            if not mask[y, x] or not mask[y - 1, x]:
+                continue
             c[y, x] = I['rh3']
-            if mask[y - 1, x] and i % 4:
-                c[y - 1, x] = I['rh1']
+            if c[y - 1, x] == I['rh1']:
+                c[y - 1, x] = I['rh0']
     # rust streaks and pale lichen patches (ref-1, ref-4)
     for k in range(12):
         x, y = int(r.integers(4, 140)), int(r.integers(20, 105))
@@ -399,7 +447,7 @@ def riffelhorn(c, night):
             for i in range(int(r.integers(3, 7))):
                 if mask[y + i, x]:
                     c[y + i, x] = I['rh4']
-    for k in range(10):
+    for k in range(0):          # (pale lichen dashes removed: they read as brick marks)
         x, y = int(r.integers(2, 150)), int(r.integers(14, 110))
         if mask[y, x]:
             for dx, dy in ((0, 0), (1, 0), (2, 0)):
@@ -466,9 +514,39 @@ def lake_lip(c, night, f):
     return lt
 
 
+def flatten_src(c, lt):
+    """Mirror source with fine texture flattened (a calm mirror): a 1-row feature between two equal rows
+    takes its neighbours' colour, so the snow-ledge lattice reflects as rock with only the broad bands."""
+    s = c.copy()
+    top = int(lt.max()) + 1
+    # hero east face: snow survives only where it is 2+ rows deep (the joined bands), the rest reflects as
+    # one flat rock colour; this is the flattened LUT for the snow-lattice rock
+    R = np.isin(c, [I['mr0'], I['mr1'], I['mr2'], I['mr3']])
+    S = np.isin(c, [I['snL0'], I['snL1']])
+    sn = S.astype(int)
+    cnt = sn.copy()
+    cnt[1:] += sn[:-1]
+    cnt[:-1] += sn[1:]
+    face = (R | S)
+    face[top:] = False
+    s[face] = np.where(cnt[face] >= 2, I['snL1'], I['mr1'])
+    # north face: the shaded snow reflects as one flat blue, its small rock islands vanish
+    nf_ = np.isin(c, [I['snN0'], I['snN1'], I['mrN0'], I['mrN1']])
+    nf_[top:] = False
+    s[nf_] = I['snN0']
+    a, m, b = s[0:top - 2], s[1:top - 1], s[2:top]
+    hit = (a == b) & (m != a)
+    s[1:top - 1] = np.where(hit, a, m)
+    # and 1-px horizontal specks (between two equal columns)
+    a, m, b = s[:top, :-2], s[:top, 1:-1], s[:top, 2:]
+    s[:top, 1:-1] = np.where((a == b) & (m != a), a, m)
+    return s
+
+
 def lake(c, lt, night, f):
     refl = NIGHT_REFL if night else REFL
     rmap = np.array([I[refl[n]] for n in NAMES])
+    src = flatten_src(c, lt)
     shore = NEAR + vnoise(W, 13, 81, 2.5) + vnoise(W, 4, 82, 1)
     for x in range(W):
         for y in range(lt[x] + 1, H):
@@ -481,7 +559,7 @@ def lake(c, lt, night, f):
             amp = 0 if dep < 22 else 1
             ph = math.sin(2 * math.pi * (y / 7.0 + f / NF * 2))
             sx = min(W - 1, max(0, x + (int(round(ph)) if amp else 0)))
-            c[y, x] = rmap[c[sy, sx]]
+            c[y, x] = rmap[src[sy, sx]]
     # sparse ripple dashes (light on dark, dark on light), drifting and cycling with the loop
     r = np.random.default_rng(83)
     dashes = [(int(r.integers(0, W)), int(r.integers(LIP + 6, NEAR + 2)), int(r.integers(3, 9)))
@@ -640,35 +718,43 @@ def frame(f, night):
 
 
 def choughs(c, f):
-    """A small flock of alpine choughs crossing left to right, off-screen at the loop seam."""
-    span = W + 60
-    for k, (dx, dy) in enumerate(((0, 0), (-9, 4), (-17, -2))):
-        x = -30 + (f * span) // NF + dx
-        y = 78 + dy + (1 if ((f + k * 3) // 4) % 2 else 0)
-        up = ((f + k * 2) // 2) % 2 == 0
-        pts = [(0, 0), (1, 0), (-1, -1 if up else 1), (2, -1 if up else 1)]
-        for (px, py) in pts:
-            if 0 <= x + px < W:
-                c[y + py, x + px] = I['rh3']
+    """A small flock of alpine choughs crossing left to right (pixlib draw_birds: off-screen at the seam)."""
+    draw_birds(c, I['rh3'], f, NF, 78, flock=((0, 0), (-9, 4), (-17, -2)), x_from=-30, x_to=W + 30)
 
 
 def banner(c, f):
-    """Banner cloud streaming from the lee (right) of the summit: puffs drift out and re-form (periodic)."""
-    L, n = 28, 6
-    for i in range(n):
-        p = (f * L // NF + i * L // n) % L               # 0..L-1 along the plume
-        x = 201 + p
-        y = 43 + p // 6
-        rad = 4 - p // 8
-        if rad < 1:
-            continue
-        for dy in range(-rad, 1):
-            for dx in range(-rad - 1, rad + 2):
-                if dx * dx / ((rad + 1.2) ** 2) + dy * dy / (rad ** 2) <= 1.0:
-                    xx, yy = x + dx, y + dy
-                    if 0 <= xx < W:
-                        nm = 'cl2' if dy == 0 and rad > 1 else ('cl1' if dx > rad // 2 and dy > -rad // 2 else 'cl0')
-                        c[yy, xx] = I[nm]
+    """Banner cloud in the lee (right) of the summit (ref-2, ref-5): a body 3-4 rows deep that thins downwind
+    and tears into loose shreds. It stands in place and puffs: a swell runs along it twice per loop and
+    the shreds at the torn end drift out and re-form (all periodic in NF)."""
+    L = 44
+    ph = (f * 2 % NF) / NF                                  # puff phase, 2 puffs per loop
+    puff_at = ph * L
+    topn = vnoise(L + 8, 4, 142, 1.0)
+    for p in range(L):
+        x = 199 + p
+        yb = 45 + (p * 6) // 44                              # base sinks a little downwind
+        th = 5 if p < 10 else (4 if p < 22 else (3 if p < 32 else 2))
+        th += topn[p] if p > 4 else 0
+        if abs(p - puff_at) < 3:
+            th += 1                                          # the swell
+        if p in (33, 34, 40):
+            continue                                         # torn: irregular gaps open in the thin tail
+        for k in range(max(1, th)):
+            y = yb - k
+            nm = 'cl0' if k >= th - 2 else ('cl1' if k else 'cl2')
+            if p > 34 and k == 0:
+                nm = 'cl1'
+            c[y, x] = I[nm]
+    # shreds leaving the torn end: two small wisps that drift out over half a loop, then re-form
+    for s, (oy, w0) in enumerate(((-3, 5), (1, 4))):
+        pp = ((f * 2 + s * NF // 2) % (NF * 2)) / (NF * 2.0)  # 0..1, period NF
+        x0 = 245 + int(pp * 14)
+        w = max(1, w0 - int(pp * w0))
+        y = 50 + oy + int(pp * 2)
+        for i in range(w):
+            c[y, x0 + i] = I['cl1']
+            if i and i < w - 1:
+                c[y - 1, x0 + i] = I['cl0']
 
 
 # ------------------------------------------------------------------ output + checks
