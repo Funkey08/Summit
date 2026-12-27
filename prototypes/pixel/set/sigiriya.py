@@ -117,8 +117,8 @@ def paint_rock(P, img, night):
     # black water streaks: 2 px wide, from the rim or from overhang lips, of varied length
     sx = np.floor(XC / 2)
     sv = vnoise(23)(sx * 0.9)
-    sl = 5 + vnoise(24)(sx * 0.37) * 22
-    s0 = vnoise(25)(sx * 0.5) * 14
+    sl = 6 + vnoise(24)(sx * 0.37) ** 1.5 * 34            # pm9: a few long streaks from the rim, most short
+    s0 = np.where(vnoise(33)(sx * 0.8) > 0.5, 0, vnoise(25)(sx * 0.5) * 14)   # half start at the rim lip
     # pm9: streaks taper (shorter toward their foot on alternate columns) and mostly one step above black
     streak = (sv > 0.7) & (d > s0) & (d < s0 + sl * np.where(XX % 2 == 0, 1.0, 0.7))
     tone = vnoise(32)(sx * 2.1 + 5)
