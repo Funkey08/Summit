@@ -140,7 +140,7 @@ PEAKS = {
     ),
     "everest": dict(
         dem_bands=True, sun={"noon": (240.0, 30.0), "night": (240.0, 30.0), "dusk": (250.0, 18.0)},
-        shade_thr={"noon": 0.4, "night": 0.4, "dusk": 0.4}, blur=(3, 2), min_cells=(80, 30),
+        shade_thr={"noon": 0.4, "night": 0.4, "dusk": 0.4}, blur=(3, 2), min_cells=(600, 30),
         seed=10, sky_mid=320, snow_max_layer=5, peak_like=(5,), snow_calm=(5, 5, 250),
         moon=(1300.0, 120.0, 14.0), nstars=130,
         birds=[(1180, 170, 6), (1203, 181, 4.5), (1160, 188, 4.5)],

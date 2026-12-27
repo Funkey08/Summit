@@ -39,7 +39,7 @@ CFG = {
     "kilimanjaro": dict(bands=[0.2, 1.0, 2.5, 5.0, 9.0, 15.0, 45.0, 60.0, 80.0, 100.0],
                         snow=dict(line=5300, amp=90, wl=1200, curv_m=60.0, slope_max=45, slope_m=15)),
     "everest": dict(bands=[0.1, 0.8, 2.0, 3.5, 5.5, 8.0, 16.0, 25.0, 40.0, 70.0, 100.0],
-                    snow=dict(line=5500, amp=120, wl=1200, curv_m=50.0, slope_max=50, slope_m=18)),
+                    snow=dict(line=5450, amp=0, wl=1200, curv_m=95.0, slope_max=51, slope_m=2)),
 }
 
 

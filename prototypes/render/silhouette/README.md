@@ -28,6 +28,12 @@ Run (deterministic, ~10-50 s per image):
     nice uv run --with numpy --with pillow --with tifffile --with imagecodecs --with pyproj python bands.py fuji matterhorn
     nice uv run --with numpy --with pillow --with scipy python render.py fuji matterhorn
     SIL_OUT=/some/dir ...render.py   # render somewhere else (scratch) first
+    SIL_ONLY=h12 ...render.py        # only the jobs whose file name contains h12 (or h21, wallpaper)
+
+Per-peak keys added in cycle 3: `near_haze`/`near_depth` (value steps between the bands in front of the
+peak), `snow_calm=(ry, rx, min_cells)` (merges a busy snow web into calm shapes), `peak_like=(i,)` (a nearer
+snow range drawn with darker rock so the peak behind separates), `wall_zoom`/`wall_y_shift` (wallpaper framing),
+and `acacia_bank(..., canopy=(y, houses))` draws a town as three rows of tree crowns with houses standing on them.
 
 Output: `~/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette/` -
 `<peak>-h12.00-app.png`, `<peak>-h21.00-app.png` (1280x820, 3x supersampled) and
