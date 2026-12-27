@@ -106,6 +106,7 @@ flat along a cloud bank or the valley floor (Fuji's 5th-station traverse, Half D
 | `faceDepth` | stop every hero face this fraction of the way from its summit to the base (it tapers to a point) | full height |
 | `faces` | hand-placed faces, replacing `faceProminence` (see below) | auto |
 | `exaggeration` | vertical relief of the far ranges and the hero about the horizon, 1.0-2.0 (low-relief views); near layers keep their height | 1.0 |
+| `relief` | scales EVERY layer's height above the horizon, 0.5-1, to take back the projection's built-in vertical stretch (true proportions) | 1.0 |
 | `forest` | rows of soft crowns along the slope's contours (see below) | none |
 | `facets` | `false` removes the small mid-tone facets | true |
 | `material` | repaint the hero in a material (a forested peak: `"leaf"`, `"rainforest"`), with `materialHaze` | rock |
@@ -144,12 +145,26 @@ Pichincha 1.45, Ojos del Salado 1.5). The value is clamped to 1-2, and the summi
 60 units inside the frame. It does not help a view whose crest already fills the frame, such as
 Whitney's escarpment.
 
+**True proportions (`relief`).** The mountain data bakes a vertical stretch into the projection
+(`pxPerDegY / pxPerDegX`, up to 1.8 for low views), and `exaggeration` multiplies it. Broad, low landforms then
+read as peaks: Table Mountain was drawn 1.8x taller than it looks, Ben Nevis and Hallasan about 1.5x. `"relief":
+0.6` scales every layer (near ones too, so the hero never sinks behind its foothills), the snow, the summit and
+the trail about the horizon line; sizes follow, because the metre scale comes from the summit's height. Choose
+it so that the total stretch, `pxPerDegY / pxPerDegX x exaggeration x relief`, is about 1.1 (the summit's angle
+above eye level from the viewpoint, as in the photographs). Frame-unit fields that sit on the land above the
+horizon (`bank` points, `plain` `edge`/`y0`, `town` `rows`, hero `band` `below`) do not move by themselves:
+scale them the same way, y' = horizonY - (horizonY - y) x relief. Used by Table Mountain 0.6, Hallasan 0.7 and
+Ben Nevis 0.76; Robson simply drops its `exaggeration`.
+
 **Forested slopes.** `forest` covers a big forested slope with rows of soft, lumpy crowns that
 follow its contours. It never draws a speckle of tiny trees. `from` and `to` are fractions of the
 layer's height, from its top (0) down to the base (1). `leaf` is a leaf key and may be
 seasonal. `crown` sets the crown size in frame units; crowns grow by `grow` per row. `wander`
 is how much the tree line waves. `x: [from, to]` limits the forest to a range, and `haze`
-fades it. `layer` is `"hero"` (default) or `"near"`.
+fades it. `layer` is `"hero"` (default) or `"near"`. `"kind": "conifer"` (opt-in) draws each crown as a narrow
+pointed spire, so the forest's top edge is a ragged line of fir and spruce tips instead of soft lumps (Rainier's
+subalpine fir wall across Reflection Lake, Robson's spruce valley walls below their rock); leave it out for
+broadleaf and mixed woods, whose round crowns are the default.
 ```json
 "mountain": { "material": "leaf", "forest": { "from": 0.1, "to": 1.0, "leaf": "leafDark", "crown": 10, "haze": 0.3 } }
 ```
@@ -164,11 +179,24 @@ and run down a snow face (Vinson: `snow.line` 1.0 makes the whole wall white, th
 different widths, each with a darker shade band (same material, lower haze) on one side, and some thin or short ribs at
 uneven gaps, all narrowing into blunt slanted feet in the snow; even, alike ribs read as a curtain, needle feet as icicles). End such ribs well above the near ridge: a rock band
 whose lower edge is cut by a nearer ridge reads as a floating slab.
+A band with `"over": true` is drawn over the hero's snow cap instead of under it: dark rock ribs and cleavers
+standing out of a glacier cap (Rainier: Gibraltar Rock and the Kautz and Success cleavers in `cinder`, their
+feet on the cap's lower edge). Without it nothing changes.
+When the landmark stands on the first near layer instead (Mount Kenya: Batian and Nelion, 4.3 km, are nearer than
+the hero Point Lenana), `near.profile` and `near.bands` do the same on that layer (Batian's twin spires with the
+Gate of the Mists notch from the photographs, `"material": "ice"` tongues in the gullies).
+
+**Sliding the crop (`view.shift`).** The app crops the 1600 x 900 frame around the summit; when a landmark every
+photograph shows lies outside that crop, a top-level `"view": {"shift": 180}` (frame units) slides it sideways,
+clamped to the frame and keeping the summit 40 units inside (Table Mountain: Lion's Head at frame x 1500 joins
+Devil's Peak, as from Bloubergstrand). Full-frame renders (16:9 and wider) are unchanged.
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 
 `{"reflect": true, "wind": 9, "glitter": true}`: the mirrored peak (switch it off for a busy
-harbour), the number of wind-line rows, the sun or moon glitter path.
+harbour), the number of wind-line rows, the sun or moon glitter path. `"mirrorTint"` (0-1, default 0.36) is how
+far the mirrored mountain is mixed toward the water ink: raise it (Rainier 0.62) when a white peak mirrored near
+the shore reads as a pale sandbar instead of water.
 
 ### `species`: named tables
 

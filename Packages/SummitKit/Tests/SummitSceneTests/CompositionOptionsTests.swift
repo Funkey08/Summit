@@ -137,6 +137,25 @@ struct CompositionOptionsTests {
         #expect(SceneBuilder.exaggerated(m, by: 0.5).summit.y == m.summit.y)
     }
 
+    @Test func reliefFlattensEveryLayerAboutTheHorizon() throws {
+        let m = try Repo.library.mountain(id: "table-mountain")
+        let hz = m.projection.horizonY
+        let f = SceneBuilder.flattened(m, by: 0.6)
+        #expect(abs((hz - f.summit.y) - 0.6 * (hz - m.summit.y)) < 1e-6)
+        // every layer moves (near ones too), and nothing at or below the horizon moves
+        for i in m.layers.indices {
+            for (a, b) in zip(m.layers[i].ridge, f.layers[i].ridge) where a.isFinite {
+                let ok = a >= hz ? b == a : abs((hz - b) - 0.6 * (hz - a)) < 1e-6
+                #expect(ok)
+            }
+        }
+        for (a, b) in zip(m.trail.points, f.trail.points) { #expect(a.x == b.x) }
+        // clamped to 0.5-1: 1 (or more) changes nothing, 0.1 acts as 0.5
+        #expect(SceneBuilder.flattened(m, by: 1.2).summit.y == m.summit.y)
+        let low = SceneBuilder.flattened(m, by: 0.1)
+        #expect(abs((hz - low.summit.y) - 0.5 * (hz - m.summit.y)) < 1e-6)
+    }
+
     @Test func riverLiesOnItsGroundAndWidensTowardTheViewer() throws {
         let m = try Repo.library.mountainWithLandscape(id: "kosciuszko")
         let b = try Comp.builder("kosciuszko") { o in
@@ -176,6 +195,52 @@ struct CompositionOptionsTests {
                 #expect(Double(p.y) >= Geo.yAt(hero.points, Double(p.x)) - 40)
             }
         }
+    }
+
+    @Test func coniferForestDrawsSpireTips() throws {
+        // `forest.kind: "conifer"` (Rainier's subalpine fir wall): the top row is a ragged line of pointed tips,
+        // many more and sharper than the default soft crowns of the same forest
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        func tips(_ kind: String?) throws -> Int {
+            let s = try Comp.builder("rainier") { o in
+                var mo = o["mountain"] as? [String: Any] ?? [:]
+                var fo = mo["forest"] as? [String: Any] ?? [:]
+                fo["kind"] = kind
+                mo["forest"] = fo
+                o["mountain"] = mo
+            }.build(mountain: m, progress: 0.4, hour: 12)
+            let f = try #require(s.ridges.compactMap { $0.forest }.first)
+            let top = f.rows[0].filter { Double($0.x) > 0 && Double($0.x) < 1600 }
+            var n = 0
+            for i in 1..<(top.count - 1) where top[i].y < top[i - 1].y - 2 && top[i].y < top[i + 1].y - 2 { n += 1 }
+            return n
+        }
+        let spires = try tips("conifer"), soft = try tips(nil)
+        #expect(spires > 2 * max(1, soft), "\(spires) spire tips vs \(soft) soft crowns")
+    }
+
+    @Test func bandsOverTheSnowAndMirrorTintAreOptIn() throws {
+        // Rainier's rock cleavers (`mountain.bands[].over`) are kept apart from the bands under the snow, and the
+        // lake's `mirrorTint` is read from the scene; without either key the defaults hold
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        let s = try Comp.builder("rainier") { _ in }.build(mountain: m, progress: 0.4, hour: 12)
+        let hero = try #require(s.ridges.first { $0.role == .hero })
+        let overs = hero.bands.filter { $0.over }
+        #expect(overs.count == 3)
+        #expect(overs.allSatisfy { $0.material == "cinder" })
+        #expect(abs((s.water?.mirrorTint ?? 0) - 0.62) < 1e-9)
+        let plain = try Comp.builder("rainier") { o in
+            var mo = o["mountain"] as? [String: Any] ?? [:]
+            mo["bands"] = nil
+            o["mountain"] = mo
+            var wa = o["water"] as? [String: Any] ?? [:]
+            wa["mirrorTint"] = nil
+            o["water"] = wa
+        }.build(mountain: m, progress: 0.4, hour: 12)
+        let plainHero = try #require(plain.ridges.first { $0.role == .hero })
+        let noOver = plainHero.bands.allSatisfy { !$0.over }
+        #expect(noOver)
+        #expect(abs((plain.water?.mirrorTint ?? 0) - 0.36) < 1e-9)
     }
 
     @Test func foregroundCrestIsBigAndTheCheckNotices() throws {

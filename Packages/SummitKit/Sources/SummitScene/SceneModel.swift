@@ -225,6 +225,8 @@ public struct RidgeBand: Sendable {
     public var haze: Double
     /// Drawn over the layer's snow cap (rock ribs standing out of a snow face), not under it.
     public var overSnow: Bool = false
+    /// Drawn over the layer's snow cap (dark rock ribs and cleavers standing out of a glacier cap).
+    public var over: Bool = false
 }
 
 /// One item in a depth-sorted landscape list.
@@ -542,6 +544,8 @@ public struct WaterModel: Sendable {
     public var moonlit: Bool
     /// City lights mirrored in the water at night (short warm dashes under a skyline).
     public var lights: [GlitterBar] = []
+    /// How far the mirrored mountain is mixed toward the water ink (`water.mirrorTint`; 0.36 by default).
+    public var mirrorTint: Double = 0.36
 }
 
 public struct GlitterBar: Sendable {

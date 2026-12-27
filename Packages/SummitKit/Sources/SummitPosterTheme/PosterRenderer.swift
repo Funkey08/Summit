@@ -283,7 +283,7 @@ public final class PosterRenderer {
             for (i, p) in r.faces.enumerated() { fill(cg, p, f(col.darken(0.2 * r.faceStrength(i)))) }
             cg.restoreGState()
         }
-        for b in r.bands where !b.overSnow { paintBand(b) }
+        for b in r.bands where !b.overSnow && !b.over { paintBand(b) }
         if let forest = r.forest { drawForest(cg, forest, r, filter: f) }
         cg.restoreGState()
         // moonlit rims on the slopes that face the moon (night and the blue hour): they part one layer
@@ -320,11 +320,11 @@ public final class PosterRenderer {
             cg.restoreGState()
         }
         // rock ribs standing out of the snow (`mountain.bands` with "over": "snow"), clipped to the layer
-        if r.bands.contains(where: \.overSnow) {
+        if r.bands.contains(where: { $0.overSnow || $0.over }) {
             cg.saveGState()
             cg.addPath(sil)
             cg.clip()
-            for b in r.bands where b.overSnow { paintBand(b) }
+            for b in r.bands where b.overSnow || b.over { paintBand(b) }
             cg.restoreGState()
         }
     }
@@ -876,7 +876,7 @@ public final class PosterRenderer {
         cg.clip(to: CGRect(x: -10, y: w.y, width: W + 20, height: H - w.y + 10))
         mirror(cg, w)
         for i in w.reflectedRidges where i < scene.ridges.count {
-            drawRidge(cg, scene.ridges[i], filter: { $0.mix(water, 0.36) })
+            drawRidge(cg, scene.ridges[i], filter: { $0.mix(water, w.mirrorTint) })
         }
         for item in scene.mid {
             switch item.kind {

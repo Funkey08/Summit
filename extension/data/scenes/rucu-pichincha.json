@@ -40,7 +40,8 @@
   "near": {
    "material": "wall3",
    "rock": false
-  }
+  },
+  "relief": 0.57
  },
  "species": {
   "euc": [
@@ -215,7 +216,7 @@
    "feature": {
     "type": "band",
     "layer": "hero",
-    "below": 352,
+    "below": 480.1,
     "amp": 14,
     "material": "rock"
    }
@@ -426,7 +427,7 @@
     ],
     [
      1200,
-     648
+     648.9
     ],
     [
      1620,
