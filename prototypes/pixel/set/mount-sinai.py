@@ -427,19 +427,33 @@ class Scene:
         r = rng(433)
         bl = [(92, 158, 7, 5), (176, 166, 6, 4), (204, 170, 8, 5), (232, 162, 5, 3), (14, 150, 16, 10), (40, 158, 12, 8), (4, 176, 14, 12), (60, 166, 9, 6), (284, 156, 14, 10),
               (308, 150, 16, 12), (270, 168, 10, 7), (300, 174, 18, 12), (110, 174, 6, 4), (236, 176, 7, 4)]
-        for (cx, cy, rx, ry) in bl:
+        for bi, (cx, cy, rx, ry) in enumerate(bl):
+            pe = (2.0, 3.6, 2.6, 4.5)[bi % 4]                         # rounded domes, blocky slabs, split blocks
+            tilt = ((bi * 37) % 9 - 4) * 0.06
             for y in range(cy - ry - 2, cy + ry + 2):
                 for x in range(cx - rx - 2, cx + rx + 2):
                     if not (0 <= x < W and 0 <= y < H):
                         continue
-                    u, v = (x - cx) / float(rx), (y - cy) / float(ry)
-                    e = u * u + v * v + (n2(x * 0.3 + cx, y * 0.3) - 0.5) * 0.35
+                    u, v = (x - cx) / float(rx), (y - cy) / float(ry) + tilt * (x - cx) / float(rx)
+                    e = abs(u) ** pe + abs(v) ** pe + (n2(x * 0.3 + cx, y * 0.3) - 0.5) * 0.35
                     if v > 0.3:
-                        e = u * u + 0.3 * v * v                       # flat-bottomed, seated on the ground
+                        e = abs(u) ** pe + 0.3 * abs(v) ** pe                # flat-bottomed, seated on the ground
                     if e < 1.0:
-                        s = u * 0.7 + v * 0.9
+                        s = u * 0.7 + v * 0.9 + (n2(x * 0.2 + 90, y * 0.2 + cx) - 0.5) * 0.5
                         k = 0 if s < -0.35 else (1 if s < 0.25 else (2 if s < 0.75 else 3))
                         img[y, x] = bd[k]
+        # rubble: small stones scattered on the grit (none in the calm bottom middle)
+        rr = rng(437)
+        for _ in range(34):
+            x, y = int(rr.random() * W), 150 + int(rr.random() * 50)
+            w, h = 2 + int(rr.random() * 3), 2
+            if (y > 184 and 80 < x < 240) or not (0 <= x < W - 5 and y < H - 2):
+                continue
+            if img[y + 1, x] < 0 or img[y + 1, x] in (bd[0], bd[1], bd[2], bd[3]):
+                continue
+            for yy in range(y, y + h):
+                for xx in range(x, x + w):
+                    img[yy, xx] = bd[1] if yy == y and xx < x + w - 1 else bd[2]
         # cracks across the biggest blocks (2 px)
         for (x0, y0, x1, y1) in ((10, 144, 16, 158), (304, 142, 300, 158)):
             line(img, [(x0, y0), (x1, y1)], bd[3], mask=img >= 0)
