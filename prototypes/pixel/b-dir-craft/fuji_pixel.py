@@ -223,7 +223,8 @@ class Scene:
             top = self.cone[x]
             if top >= snow_base + 3:
                 continue
-            edge = snow_base + int(round(1.2 * math.sin(x * 0.45) + hsh(x // 3, 11) * 2.2))
+            edge = snow_base + int(round(1.0 * math.sin(x * 0.21) + 0.8 * math.sin(x * 0.57 + 1.0)
+                                         + hsh(x // 5, 11) * 1.2))
             for (fx, ln), wide in [(f, 1.6) for f in fingers] + [(t, 0.9) for t in teeth]:
                 for dy in range(ln):
                     yy = snow_base + 1 + dy
@@ -269,12 +270,14 @@ class Scene:
                         top_d = min(top_d, br * 0.85 - d)
                 if not inside:
                     continue
-                if y >= bottom - 1:
+                if y == bottom:
+                    if top_d < 2.0:
+                        continue             # tuck the flat base in under the rounded sides
                     n2 = 'cl_shade'
+                elif y == bottom - 1:
+                    n2 = 'cl_shade' if top_d < 1.2 else 'cl_body'
                 elif top_d < 1.6 and y < bottom - h * 0.4:
                     n2 = 'cl_lit'
-                elif y > bottom - 3:
-                    n2 = 'cl_shade' if (x + y) % 2 == 0 and y == bottom - 2 else 'cl_body'
                 else:
                     n2 = 'cl_body'
                 self.put(B, x, y, n2)
@@ -300,8 +303,9 @@ class Scene:
                     n = 'hill_lit'
                 self.put(B, x, y, n)
         # far-shore town: clusters following the shore, denser to the east (left)
-        clusters = [(6, 44, 0.95), (48, 114, 0.85), (124, 160, 0.4), (174, 196, 0.3), (230, 262, 0.35), (282, 306, 0.25)]
-        hotels = [(24, 6, 8), (54, 5, 10), (76, 8, 7), (99, 4, 6), (141, 6, 5), (244, 6, 5)]
+        clusters = [(4, 46, 1.0), (48, 116, 0.9), (122, 162, 0.5), (172, 198, 0.35), (228, 264, 0.4), (280, 308, 0.3)]
+        hotels = [(12, 5, 6), (24, 6, 8), (40, 4, 7), (54, 5, 10), (66, 6, 6), (76, 8, 7), (99, 4, 6),
+                  (141, 6, 5), (244, 6, 5)]
         self.lamps = []
         for hx, w, h in hotels:
             for xx in range(hx, hx + w):
@@ -353,10 +357,11 @@ class Scene:
         for x in range(W):
             self.put(B, x, SHORE, 'wat_far')
 
-    def lake_base_name(self, y):
-        if y < SHORE + 5:
+    def lake_base_name(self, y, x=0):
+        # far water is lighter (it mirrors the pale horizon sky); 1-row checker seam between bands
+        if y < SHORE + 5 or (y == SHORE + 5 and (x + y) % 2 == 0):
             return 'wat_far'
-        if y < SHORE + 15:
+        if y < SHORE + 15 or (y == SHORE + 15 and (x + y) % 2 == 0):
             return 'wat'
         return 'wat_deep'
 
@@ -364,7 +369,7 @@ class Scene:
         B = self.base
         for y in range(SHORE + 1, BANK):
             for x in range(W):
-                self.put(B, x, y, self.lake_base_name(y))
+                self.put(B, x, y, self.lake_base_name(y, x))
 
     def paint_bank_static(self):
         B = self.base
@@ -387,11 +392,14 @@ class Scene:
             while x < W:
                 w = 8 + int(hsh(x, row, 42) * 13)
                 hmax = 3 + row + int(hsh(x, row, 47) * 4)
+                yb = y0 + int(hsh(x, row, 49) * 3) - 1
                 for xx in range(x, x + w):
                     f = (xx - x + 0.5) / w
                     hgt = int(round(hmax * math.sin(math.pi * f) ** 0.6))
-                    for yy in range(y0 - hgt, min(H, y0 + 2)):
-                        dtop = yy - (y0 - hgt)
+                    if hgt > 1 and hsh(xx // 2, row, 50) > 0.72:
+                        hgt += 1                 # tufted, bushy top (lavender stems)
+                    for yy in range(yb - hgt, min(H, yb + 2)):
+                        dtop = yy - (yb - hgt)
                         if dtop == 0 and f < 0.7:
                             n = 'lav_hi'
                         elif dtop == 1 and f < 0.4:
