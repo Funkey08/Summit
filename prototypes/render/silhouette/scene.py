@@ -20,12 +20,15 @@ PAL = {
                  snow="#f5f1e8", snow_sh="#bccbe4", near="#2c4f57", bank="#1d3438",
                  water=["#6f9fc4", "#3f6f95"], ripple="#c9e0ee", detail="#16282c",
                  bird="#27404a", cloud="#ffffff", cloud_sh="#d7e4f0", star=None),
-    "night": dict(sky=["#111d45", "#1c3660", "#2c6878"], far=["#2b4f6e", "#213f5e"],
-                  lit="#2d4675", shade="#1b2a52", skirt="#15284a", skirt_sh="#101f3d",
-                  snow="#c3d2e0", snow_sh="#647ca6", near="#0f1d33", bank="#070d1a",
-                  water=["#123049", "#08142a"], ripple="#5d86a8", detail="#050a14",
-                  bird=None, cloud="#3a557e", cloud_sh="#2b4268", star="#f3f1e4",
-                  moon="#f4efd6", window="#ffc46b"),
+    # cycle 6: a designed moonlit night (not the day darkened): ink-blue sky lifting to a pale moon-haze
+    # at the horizon, moonlit snow nearly white with periwinkle shade, far ranges light and hazy, near
+    # layers deep blue-violet (never black), warm lodge lights as the only warm note
+    "night": dict(sky=["#0b1033", "#1f2c66", "#5a6aa6"], far=["#6f7db4", "#55639e"],
+                  lit="#3d4a8a", shade="#28316a", skirt="#262f63", skirt_sh="#1d2554",
+                  snow="#e4e8fa", snow_sh="#8d97d0", near="#1e2558", bank="#151a42",
+                  water=["#2a3672", "#121839"], ripple="#8d9ad6", detail="#0e1232",
+                  bird=None, cloud="#6d78b4", cloud_sh="#4f5a96", star="#fbf6e2",
+                  moon="#fff4d2", window="#ffb54f"),
     "dusk": dict(sky=["#2b3769", "#9a6c9a", "#f3b27f"], far=["#b48aa2", "#946f95"],
                  lit="#7a5f8f", shade="#4c406f", skirt="#3f3a63", skirt_sh="#332f55",
                  snow="#ffd9c8", snow_sh="#a99ac4", near="#2f2c4f", bank="#1a1832",
@@ -200,7 +203,7 @@ def scene_dem(pid, d0, tod, cfg):
             if hide:
                 # ground revealed by a squashed nearer wall was hidden in the ray-cast; bands.py carries each
                 # column's last seen ground down, which draws vertical stripes: show it as plain rock instead
-                rk = np.asarray(layers[hide[0]]["ridge"], np.float32)
+                rk = np.min([np.asarray(layers[k]["ridge"], np.float32) for k in hide], axis=0)
                 cx = np.arange(sni.shape[1]) - 1.5
                 ry_c = np.interp(cx, np.linspace(0, S.FW, len(rk)), rk) + 6.0
                 rows = (np.arange(sni.shape[0])[:, None] + 0.5) / ry
@@ -228,6 +231,11 @@ def scene_dem(pid, d0, tod, cfg):
 
     def draw_layers(cv, mirror):
         for i, (lx, ly) in enumerate(fine):
+            vm = cfg.get("valley_mist")         # (before layer, y top, y bottom, strength): Alto-style valley haze
+            if vm and i == vm[0] and not mirror:
+                g = np.clip((cv.yy - vm[1]) / (vm[2] - vm[1]), 0, 1) ** 1.4 * vm[3]
+                mist_c = p.get("mist", mix(sky[2], sky[1], 0.15))
+                cv.fill(np.broadcast_to(g[:, None], (cv.h, cv.w)).astype(np.float32), mist_c)
             top = float(ly.min())
             if mirror:
                 # reflect every layer that rises above the water line (near shores too);
@@ -299,8 +307,8 @@ def scene_dem(pid, d0, tod, cfg):
             yy = cv.yy[:, None]
             xx = ((np.arange(cv.w, dtype=np.float32) + 0.5) / cv.s + cv.x0)[None, :]
             r = np.sqrt((xx - mx) ** 2 + (yy - my) ** 2)
-            halo = np.clip(1 - (r - mr) / (mr * 7), 0, 1) ** 2 * 0.22
-            cv.fill(halo.astype(np.float32), C("#8fb3d6"))
+            halo = np.clip(1 - (r - mr) / (mr * 9), 0, 1) ** 2 * 0.32
+            cv.fill(halo.astype(np.float32), C("#aeb8e8"))
             del r, halo
             cv.fill(cv.ellipses([(mx, my, mr, mr)]), p["moon"])
         if tod == "dusk":
@@ -311,7 +319,8 @@ def scene_dem(pid, d0, tod, cfg):
         if tod in ("night", "dusk") and cfg.get("windows"):
             wr = np.random.default_rng(5)
             x_a, x_b, y_w = cfg["windows"]
-            items = [(x, y_w - wr.uniform(0, 5), 0.9, 0.7) for x in np.sort(wr.uniform(x_a, x_b, 34))]
+            items = [(x, y_w - wr.uniform(0, 5), cfg.get("win_r", 0.9), cfg.get("win_r", 0.9) * 0.78)
+                     for x in np.sort(wr.uniform(x_a, x_b, cfg.get("win_n", 34)))]
             cv.fill(cv.ellipses(items), p["window"])
         if wy is not None:
             wm = (cv.yy > wy).astype(np.float32)[:, None] * np.ones((1, cv.w), np.float32)
@@ -467,8 +476,8 @@ def scene_old(pid, d, tod, cfg):
             yy = cv.yy[:, None]
             xx = ((np.arange(cv.w, dtype=np.float32) + 0.5) / cv.s + cv.x0)[None, :]
             r = np.sqrt((xx - mx) ** 2 + (yy - my) ** 2)
-            halo = np.clip(1 - (r - mr) / (mr * 7), 0, 1) ** 2 * 0.22
-            cv.fill(halo.astype(np.float32), C("#8fb3d6"))
+            halo = np.clip(1 - (r - mr) / (mr * 9), 0, 1) ** 2 * 0.32
+            cv.fill(halo.astype(np.float32), C("#aeb8e8"))
             cv.fill(cv.ellipses([(mx, my, mr, mr)]), p["moon"])
         if tod == "dusk":
             yy = cv.yy[:, None]
@@ -480,7 +489,8 @@ def scene_old(pid, d, tod, cfg):
         if tod in ("night", "dusk") and cfg.get("windows"):
             wr = np.random.default_rng(5)
             x_a, x_b, y_w = cfg["windows"]
-            items = [(x, y_w - wr.uniform(0, 5), 0.9, 0.7) for x in np.sort(wr.uniform(x_a, x_b, 34))]
+            items = [(x, y_w - wr.uniform(0, 5), cfg.get("win_r", 0.9), cfg.get("win_r", 0.9) * 0.78)
+                     for x in np.sort(wr.uniform(x_a, x_b, cfg.get("win_n", 34)))]
             cv.fill(cv.ellipses(items), p["window"])
         if wy is not None:
             wm = (cv.yy > wy).astype(np.float32)[:, None] * np.ones((1, cv.w), np.float32)
