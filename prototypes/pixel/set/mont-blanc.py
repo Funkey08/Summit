@@ -691,15 +691,23 @@ def near(c, night):
             elif sc[y, x] > 0.66:
                 c[y, x] = I['gn1']                          # (cycle 6: no dark gn2 core: it read as a hole)
     # alpenrose in bloom (notes: pink-red in July): small 2x2 / 3x2 clumps, only where a whole clump sits inside a
-    # grass swath, more of them where the swath is thick
+    # grass swath, more of them where the swath is thick.
+    # cycle 7 (auditor c6: identical 2x2 pink squares in every swath, a stamp): fewer clumps, each a low dark shrub
+    # (2 rows) with its blooms in 2-px pairs at different places on its top row, larger nearer the viewer
+    tops = {3: (('ar0', 'ar0', 'gs2'), ('gs2', 'ar0', 'ar0')),
+            4: (('ar0', 'ar0', 'gs2', 'gs2'), ('gs2', 'ar0', 'ar0', 'gs2'), ('gs2', 'gs2', 'ar0', 'ar0')),
+            5: (('ar0', 'ar0', 'ar0', 'gs2', 'gs2'), ('gs2', 'ar0', 'ar0', 'ar0', 'gs2'))}   # (two pairs read as eyes)
     for cy in range(56, H // 2 - 1):
-        for cx in range(0, W // 2 - 2):
+        for cx in range(0, W // 2 - 3):
             y, x = cy * 2, cx * 2
-            if gt2[y, x] <= 0.6 or _cellhash(cx, cy) % 5:
+            if gt2[y, x] <= 0.6 or _cellhash(cx, cy) % 7:
                 continue
-            w = 3 if _cellhash(cy, cx) % 2 else 2
+            w = (3 if y < 165 else 4) + (_cellhash(cy, cx) % 2)
             if np.all(c[y:y + 2, x:x + w] == I['gs1']):
-                c[y:y + 2, x:x + w] = I['ar0']
+                pat = tops[w][_cellhash(cx + 7, cy) % len(tops[w])]
+                for i, nm in enumerate(pat):
+                    c[y, x + i] = I[nm]
+                c[y + 1, x:x + w] = I['gs2']
     rs = np.random.default_rng(79)
     # cycle 6 (lead c5: rocks scattered): loose stones only in talus groups below the boulders and in two scree
     # fans, bigger near each group's head, thinning outward (gaussian spread, wider across than down the slope)
@@ -814,10 +822,13 @@ def frame(night):
         top = line_of(MASSIF, 3, 0.8, 2)
         hx = 262
         hy = int(top[hx]) + 2
+        # the Refuge du Gouter is a rounded steel-clad pod (2013): a 3-px top over a 5-px body, pale metal lit
+        # left / grey right, on the ridge's rock (no brown box on the skyline)
+        for dx in range(-1, 2):
+            c[hy - 1, hx + dx] = I['rf0' if dx < 1 else 'rf1']
         for dx in range(-2, 3):
-            c[hy - 1, hx + dx] = I['roof']
-            c[hy, hx + dx] = I['wood']
-            c[hy + 1, hx + dx] = I['st0']
+            c[hy, hx + dx] = I['rf0' if dx < 0 else 'rf1']
+            c[hy + 1, hx + dx] = I['gr1']
     mark('near', c)
     if night:
         # cycle 5: the lights belong to things: the Gouter hut (a small dark block with a lit window on the
@@ -825,8 +836,9 @@ def frame(night):
         top = line_of(MASSIF, 3, 0.8, 2)
         hx = 262
         hy = int(top[hx]) + 2
-        for dx in range(-2, 3):
+        for dx in range(-1, 2):                           # cycle 7: the same rounded pod as by day
             c[hy - 1, hx + dx] = I['roof']
+        for dx in range(-2, 3):
             c[hy, hx + dx] = I['wood']
             c[hy + 1, hx + dx] = I['st0']
         c[hy, hx] = I['lamp']
