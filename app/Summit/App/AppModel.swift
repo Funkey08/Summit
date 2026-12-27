@@ -436,6 +436,8 @@ final class AppModel {
     /// Snapshot hook: the logbook opens in edit mode.
     @ObservationIgnored var snapshotLogbookEditing = false
     @ObservationIgnored var snapshotCreditsShown = false
+    /// Snapshot hook: the Expedition's plan ticket starts open.
+    @ObservationIgnored var snapshotTicketOpen = false
 
     /// Replaces the stored state (snapshots and previews only; never saved to disk by the memory store).
     func overwriteForSnapshot(_ edit: (inout StoredState) -> Void) {
