@@ -25,7 +25,7 @@ FRAME_MS, NF = 90, 64
 
 PAL = {
     'noon': dict(
-        sky=['#1f4fae', '#2a5fbc', '#3a70c6', '#4f84cf', '#6a9ad6', '#8db3df'],
+        sky=['#2a52a4', '#3561b1', '#4471bc', '#5884c6', '#729ace', '#93b3da'],
         sun='#fffbea',
         cloud=['#ffffff', '#e6ebf2', '#c4cedc', '#a3b0c4'],
         far=['#d4dcea', '#b6c3d9', '#9aaac6'], fsnow='#f3f6fb',
@@ -35,7 +35,7 @@ PAL = {
         con=['#5f7b52', '#465f45', '#324a3a', '#22362e'],
         oak=['#8c9a56', '#6e7c45'],
         manz=['#86a24c', '#63803c', '#45602f'], stem='#7a3c2c',
-        bark=['#b4653c', '#7c402b'],
+        bark=['#a26a4c', '#6c4434', '#bd8a68'],
         rail=['#7a4c34', '#523224'],
         sand=['#d6c6a8', '#b4a283'],
         bird='#2a2c36', star='#ffffff', star2='#ffffff',
@@ -51,7 +51,7 @@ PAL = {
         con=['#24304a', '#1d2740', '#161e33', '#101727'],
         oak=['#2c3850', '#243046'],
         manz=['#2f3b52', '#253047', '#1c253a'], stem='#2a2230',
-        bark=['#3c3346', '#2a2434'],
+        bark=['#3c3346', '#2a2434', '#4a4258'],
         rail=['#2e2836', '#201c28'],
         sand=['#4a4f6c', '#3c405a'],
         bird='#8a96bc', star='#fff8e6', star2='#9aa6c8',
@@ -72,7 +72,7 @@ PAL['dusk'] = dict(
     con=['#5d6a45', '#465238', '#323d30', '#222b26'],
     oak=['#7e7a45', '#62603a'],
     manz=['#6f7f3e', '#546233', '#3d4729'], stem='#6a3226',
-    bark=['#c0643a', '#7c3f2a'],
+    bark=['#c0643a', '#7c3f2a', '#dc8a5c'],
     rail=['#6a3e2c', '#46281e'],
     sand=['#c9a68a', '#a5866e'],
     bird='#2a2430', star='#ffffff', star2='#ffffff',
@@ -203,6 +203,7 @@ def paint_far(P, img):
         c = np.where(d < 1.0, far[0], far[1])
         # summer snow patches: a few flat flecks in the high gullies (ref-1, ref-4), never single pixels
         sn = (n(XC * 0.35 + sd * 20, YC * 0.5) > 0.66) & (d > 1) & (d < 7)
+        sn = drop_small(sn, 6)                       # c4: no white speckle (style-review-c3)
         c = np.where(sn, fsnow, c)
         c = np.where((d > 6) & (n(XC * 0.2 + 50, YC * 0.3) > 0.45), far[2], c)
         img[m] = c[m]
@@ -347,7 +348,7 @@ def paint_massif(P, img, dusk=False):
     # broad lit slabs; (b) the talus foot of the shaded buttress at the canyon floor (ref-1 lower middle).
     rag = (vnoise(86)(XC * 0.5) - 0.5) * 8 + (vnoise(87)(XC * 1.3) - 0.5) * 3
     shoulder_lo = 100 + np.clip(XC - 214, 0, 200) ** 1.25 * 0.62 + rag + (vnoise(89)(XC * 0.07) - 0.5) * 24
-    trees = (XC > 212 + (vnoise(85)(YC * 0.2) - 0.5) * 4) & (YC < shoulder_lo) & (d > 2)
+    trees = (XC > 212 + (vnoise(85)(YC * 0.2) - 0.5) * 4) & (YC < shoulder_lo) & (d > np.where(XC > 261, 0, 2))
     # outcrops: granite steps showing through the stand along the sheets' dip (ref-1: grey ribs and slab
     # steps in the forest), angular, never round pills
     oc = n3(XC * 0.07, YC * 0.09) + (n2(XC * 0.3, YC * 0.3) - 0.5) * 0.12
@@ -377,7 +378,8 @@ def paint_massif(P, img, dusk=False):
     up[:-1] = trees[1:]
     tip = up & ~trees & (vnoise(88)(XC * 1.9) > 0.5) & (d > 2)          # spire tips above each patch
     c = np.where(tip, np.where(lit, P('con', 1), P('con', 2)), c)
-    c = np.where((d < 1) & (XC > 261), g[1], c)                        # lit rim on the shoulder skyline
+    # c4: the shoulder skyline is the forest's own crown edge, broken by a few 2-row lit granite knobs
+    c = np.where((d < 2) & (XC > 261) & (vnoise(93)(XC * 0.25) > 0.62), g[1], c)
     c = np.where((d < 1) & (XC < 184), g[3], c)
 
     # --- the dome
@@ -487,12 +489,27 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
     con, bark = P.ramp('con'), P.ramp('bark')
     if kind == 'jeffrey':
         trunk_top = base - h + 6
-        for y in range(trunk_top, H):                           # straight trunk, 5 px at the foot tapering to 3
-            half = 1 if y < trunk_top + (H - trunk_top) * 0.35 else 2
+        plate_len = [5, 8, 6, 9, 4, 7, 6]
+        bounds, yy, pi = [], trunk_top, 0
+        while yy < H:                                           # irregular bark plates (ref-5: cinnamon plates)
+            bounds.append((yy, yy + plate_len[pi % 7], pi))
+            yy += plate_len[pi % 7] + 1
+            pi += 1
+        for y in range(trunk_top, H):                           # trunk tapering 3 -> 5 px
+            k = (y - trunk_top) / (H - trunk_top)
+            half = 1 if k < 0.35 else 2
+            plate = next((p for a, b, p in bounds if a <= y < b), None)
             for dx in range(-half, half + 1):
                 x = cx + dx
                 if 0 <= x < W and 0 <= y < H:
-                    img[y, x] = bark[1] if dx >= 1 or (y * 7 + dx * 3) % 11 == 0 else bark[0]   # 1-2 px shade
+                    shade = dx >= half - (1 if half == 2 else 0) and dx > 0
+                    if shade or plate is None:                  # shaded side, and the 2-px fissure between plates
+                        col = bark[1] if shade or dx in (-1, 0) else bark[0]
+                    else:
+                        hl = (half == 2 and dx in (-2, -1) and plate % 3 != 1) or (half == 1 and dx == -1 and
+                                                                                 plate % 3 == 0)
+                        col = bark[2] if hl else bark[0]
+                    img[y, x] = col
         # crown: open, irregular masses of needle tufts on upswept branches over the upper 60 %, with sky
         # showing between the masses (ref-5's pine on the left, ref-3)
         tufts = []
