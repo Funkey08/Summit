@@ -290,7 +290,8 @@ class Scene:
                         if 0 <= x + dx < W and y < H:
                             fg[y, x + dx] = lu if (y < b - 2 and not (y == b - hgt and dx == 1)) else sh0
         # near ichu tussocks at the frame foot: a dark mound with fans of 2-px blades (varied sizes)
-        for (cx, base, ht) in ((8, 205, 24), (90, 206, 14), (156, 207, 11), (236, 205, 17), (312, 204, 26)):
+        for (cx, base, ht) in ((122, 189, 8), (133, 191, 10), (8, 205, 24), (90, 206, 14), (156, 207, 11), (236, 205, 17),
+                               (312, 204, 26)):
             hw, hh = int(ht * 0.55), int(ht * 0.35)
             for x in range(cx - hw, cx + hw + 1):
                 u = (x - cx) / float(hw)
