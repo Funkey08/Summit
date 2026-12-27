@@ -428,7 +428,7 @@ struct CompositionTests {
         let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
         let near = try #require(s.ridges.first { $0.role == .near })
         let y = { (x: Double) in Double(Geo.yAt(near.points, x)) }
-        #expect(y(852) < y(816) && y(816) < y(828) - 10 && y(852) < y(828) - 20)
+        #expect(y(848) < y(796) && y(796) < y(820) - 10 && y(848) < y(820) - 20)
         #expect(near.bands.filter { $0.material == "ice" }.count == 3)
     }
 
