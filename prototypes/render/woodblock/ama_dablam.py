@@ -141,7 +141,9 @@ def draw(v, mode):
         a = zig((tx, ty), (tx + lean, ty + tl), 3, 4, fr_)
         b = zig((tx + tw, ty), (tx + lean + tw * 0.4, ty + tl), 3, 4, fr_)
         facets.append(a + b[::-1])
-    v.bokashi(v.mask(facets) * m2, p["rocklt"], 300, p["rock"], 640, alpha=0.5)
+    # c11: the lit face faded out at 640 and its straight sides ran down to the spur as a pale beam (worst at
+    # night); fade it into the rock by mid-height so it reads as the tower's lit face, not a spotlight
+    v.bokashi(v.mask(facets) * m2, p["rocklt"], 300, p["rock"], 500, gamma=1.3, alpha=0.5 if mode != "night" else 0.0)
     low = snow_line(np.random.default_rng(14))
     snow_poly = [(x, float(np.interp(x, XS, L2)) - 2) for x in np.arange(-20, 1620.1, 4.0)] + \
                 [(x, float(np.interp(x, XS, low))) for x in np.arange(1620, -20.1, -4.0)]
