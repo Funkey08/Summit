@@ -35,6 +35,10 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
   face): the narrow dark north-west face with water streaks, the pale crown with exfoliation arcs ending on a wooded
   ledge, Clouds Rest behind, conifer groves and a dark forest band below, the overlook railing, manzanita and one
   Jeffrey pine. Noon, night (moonlit face, headlamps on the cables route), dusk wallpaper (alpenglow on the face).
+- `denali.py` (cycle 3) – Denali from Reflection Pond: the broad white massif from the data ridge (0.6x vertical),
+  low cloud belt, violet foothills, spruce tundra with a rust near band, a green sedge edge and a lit tent; the pond
+  mirrors only the massif and foothills, lifted so the reflection starts at the waterline (a plain mirror showed
+  mostly tundra). Noon, night (moon right, moonlit snow, glint, lit tent), dawn wallpaper.
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
