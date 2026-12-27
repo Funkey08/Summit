@@ -99,7 +99,25 @@ def build(mode, W, H):
           (880, 490), (916, 456), (932, 428), (948, 446), (972, 488), (1060, 496), (1140, 480), (1160, 450), (1176, 420),
           (1190, 440), (1212, 482), (1300, 502), (1420, 532), (1560, 560), (1600, 620)]
     s.p(path(ap), c["scree"])
-    s.p(smooth_path([(380, 560), (600, 540), (800, 548), (1000, 536), (1200, 546), (1420, 560), (1420, 620), (380, 620)]),
+
+    # c15: the flat beige strip -> broad talus cones under the three main couloirs (ref-2: smooth gentle cones,
+    # a soft lit/shade split, rounded tops that run up into the gully); shade only one value step down
+    def mix(a, b, t):
+        pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+        pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+        return "#" + "".join(f"{int(round(x + (y - x) * t)):02x}" for x, y in zip(pa, pb))
+    apc = s.clip(path(ap))
+    s.add(f'<g clip-path="url(#{apc})">')
+    cone_sh = mix(c["scree"], c["scree2"], 0.55)
+    for (ax, ay, half, foot_) in [(632, 446, 230, 600), (936, 434, 250, 600), (1180, 426, 200, 600)]:
+        # shade half (right: the light falls from the left), with a rounded crown and a gently curved flank
+        sh = [(ax - 4, ay + 6), (ax + 6, ay + 2), (ax + 18, ay + 14), (ax + half * 0.45, ay + (foot_ - ay) * 0.55),
+              (ax + half, foot_), (ax + half * 0.06, foot_ + 4), (ax + 2, ay + (foot_ - ay) * 0.5)]
+        s.p(smooth_path(sh), cone_sh)
+    s.add("</g>")
+    # lower apron in shadow; its top edge dips under each cone (the cones' toes push the lit scree down)
+    s.p(smooth_path([(380, 566), (470, 548), (560, 556), (640, 574), (760, 548), (860, 558), (944, 578), (1060, 550),
+                     (1130, 560), (1192, 576), (1300, 552), (1420, 566), (1420, 620), (380, 620)]),
         c["scree2"])
     # (mist lens dropped: it read as a floating strip)
 
