@@ -276,7 +276,7 @@ class Scene:
         # part of the wall's foot, ragged crests, lit on their sun side, so the wall's base is broken and varied
         fh = vnoise(161)
         ftn = _vn2(163)
-        for (fx0, fx1, fpk, fhh) in ((-10, 150, 52, 15), (138, 236, 196, 6), (232, 330, 290, 9)):
+        for (fx0, fx1, fpk, fhh) in ((-10, 150, 52, 15), (138, 236, 196, 6), (226, 336, 296, 17)):
             for x in range(max(0, fx0), min(W, fx1)):
                 u = (x - fpk) / float((fpk - fx0) if x < fpk else (fx1 - fpk))
                 prof = max(0.0, 1 - abs(u) ** 1.6)
