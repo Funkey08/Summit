@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-NIGHT = "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-woodblock"
+NIGHT = "/Users/fmava/overnight-runs/summit/nights/2026-12-27-pm/renders/f-woodblock"  # c13: the PM session (the morning folder is the user's open page)
 
 
 def load_peak(pid):
