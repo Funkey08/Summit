@@ -159,12 +159,27 @@ def draw(v, mode):
     v.keyline(rim, p["ice"], 2.0, seed=2)
     v.keyline(pts(L2), p["key"], 1.15, seed=1)
     # --- the cloud belt on the forest zone: one continuous flat band with lumpy, layered tops -------
-    belt_band = v.mask([[(-200, BELT + 6), (1800, BELT + 6), (1800, 640), (-200, 640)]])
-    v.bokashi(belt_band, p["cloud"], BELT - 10, p["cloudsh"], BELT + 46, gamma=1.3)
-    # c8 (blind reviews: rows of puff clouds lose): the belt's top is three long flat-bottomed layered banks of
-    # different widths and heights (Yoshida), overlapping, instead of a row of equal puffs
-    for fx, wcl, hcl, dy, sd in ((0.12, 760, 50, 4, 331), (0.86, 680, 44, 8, 333), (0.5, 560, 38, 12, 332)):
-        wb.flat_bank(v, v.fx0 + fw * fx, BELT + 20 + dy, wcl, hcl, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+    # c13 (audit c12: the belt read as straight strips with ruled lines): two billowed tiers wrapping Kibo's
+    # lower flank, each top built from mixed lobe sizes on a rolling base, the nearer tier shading its foot;
+    # no flat-bottomed banks
+    br = np.random.default_rng(337)
+    for k, (ytop, amp) in enumerate([(BELT - 4, 16), (BELT + 20, 20)]):
+        xs = np.arange(v.fx0 - 60, v.fx0 + fw + 61, 4.0)
+        ph = br.uniform(0, 6.28)
+        base_y = ytop + (4 + 3 * k) * np.sin(xs / 310.0 + ph) + 3 * np.sin(xs / 113.0 + 2 * ph)
+        ys = base_y.copy()
+        x = v.fx0 - 60 - br.uniform(0, 60)
+        while x < v.fx0 + fw + 60:
+            cls = br.choice(3, p=[0.45, 0.4, 0.15])
+            w = [br.uniform(30, 60), br.uniform(60, 130), br.uniform(130, 220)][cls]
+            hgt = min(amp * 2.0, w * br.uniform(0.12, 0.22))
+            u = (xs - x) / w
+            ys = np.where((u > 0) & (u < 1), np.minimum(ys, base_y - hgt * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.8), ys)
+            x += w * br.uniform(0.45, 0.85)
+        top = list(zip(xs, ys))
+        mt = v.mask([top + [(xs[-1], 660), (xs[0], 660)]])
+        v.bokashi(mt, p["cloud"], ytop - amp, p["cloudsh"], ytop + 30, gamma=1.2)
+        v.keyline(top, p["cloudsh2"], 0.9, seed=338 + k, alpha=0.4)
     # --- farm belt and forest (layer 3) ---------------------------------------------------
     m3 = v.mask([pts(L3) + [(1600, 900), (0, 900)]])
     v.bokashi(m3, p["belt"], 530, p["belt2"], 640)
