@@ -209,7 +209,51 @@ def build(mode, W, H):
         s.p(smooth_path(top + mid), c["cloud"])
     # c14: the strips read as thin flat lines floating over the slope (and their mirrors in the lake): now low
     # banks of lobed cloud whose bases sit behind the forest skirt (redrawn over them), so each is grounded
+    # c18: the banks' tops were smooth domes (they read as snow mounds/loaves at full size): each bank is now a
+    # low plateau with many small uneven billows (cusps mostly kept, as on Kilimanjaro's belt), a lit cap over
+    # the cloud_under body, and its foot behind the forest skirt (redrawn below)
+    def bank_cloud(cx, cy, w, h, sd):
+        g = random.Random(sd + 300)
+        x0, x1 = cx - w / 2, cx + w / 2
+        bl = []
+        x = x0 + g.uniform(0, 8)
+        while x < x1:
+            r = h * g.uniform(0.12, 0.3) * (1.5 if g.random() < 0.2 else 1.0)
+            bl.append((x, r, g.uniform(-0.05, 0.1) * h))
+            x += r * g.uniform(1.1, 1.8)
+        m = 110
+        xs = [x0 + (x1 - x0) * k / m for k in range(m + 1)]
+        tilt = g.uniform(-0.1, 0.1)
+
+        def top_at(x):
+            t = (x - x0) / (x1 - x0)
+            plat = math.sin(math.pi * t) ** 0.6
+            base_top = cy - h * 0.6 * plat - tilt * h * (t - 0.5)
+            best = base_top
+            for lx, r, off in bl:
+                u = (x - lx) / (r * 1.2)
+                if abs(u) < 1:
+                    best = min(best, base_top + off - r * math.sqrt(1 - u * u) * plat)
+            return best
+        ys = [top_at(x) for x in xs]
+        ys = [ys[0]] + [(ys[k - 1] + 4 * ys[k] + ys[k + 1]) / 6 for k in range(1, m)] + [ys[-1]]
+        top = [(xs[k], min(ys[k], cy - 1)) for k in range(m + 1)]
+        d = path(top + [(x1 + 4, cy + 40), (x0 - 4, cy + 40)])
+        s.p(d, c["cloud_under"])
+        cid = s.clip(d)
+        dx, dy = lt * h * 0.05, -h * 0.04
+        ph = g.uniform(0, 6)
+        ysm = [sum(ys[max(0, k - 8):k + 9]) / len(ys[max(0, k - 8):k + 9]) for k in range(m + 1)]
+        lower = [(xs[k] + dx, ysm[k] + h * (0.42 + 0.08 * math.sin(k / m * 11 + ph) + 0.05 * math.sin(k / m * 29 + ph)))
+                 for k in range(m, -1, -4)]
+        s.add(f'<g clip-path="url(#{cid})">')
+        s.p(path([(x + dx, y + dy) for x, y in top] + lower), c["cloud"])
+        s.add("</g>")
+    BILLOW = True
     for (cx, w, h, sd) in [(440, 400, 60, 3), (735, 200, 40, 5), (1075, 330, 54, 8), (1320, 170, 38, 12)]:
+        if BILLOW:
+            bank_cloud(cx, 646, w, h * 1.75, sd)
+            continue
         d_ = cloud_mass(s, cx, 646, w, h, sd, c["cloud"], c["cloud"], light=lt, aspect=1.15,
                         lobes_n=max(4, int(w / 30)))
         # the shaded lower body of the bank, above the trees: a billowed line (lit swells over shade)
