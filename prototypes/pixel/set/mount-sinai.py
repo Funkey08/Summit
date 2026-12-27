@@ -272,9 +272,22 @@ class Scene:
         for y in range(SY - 1, SY + 2):
             for x in range(SX + 3, SX + 7):
                 img[y, x] = P('wall', 1) if x < SX + 5 else P('wall', 2)
+        if not night:   # a few climbers on the Camel Path by day (bright jackets, 2x3 px at this distance)
+            r = rng(418)
+            pts = path_points(CAMEL, 1)
+            for j in (40, 75, 78, 120, 160, 190):
+                if j < len(pts):
+                    x, y = int(pts[j][0]), int(pts[j][1])
+                    c = P('tile', 0) if r.random() < 0.5 else P('robe', 0)
+                    for (dx, dy) in ((0, -1), (1, -1), (0, -2), (1, -2), (0, -3), (1, -3)):
+                        put(img, x + dx, y + dy, c if dy > -3 else P('cloth'))
         if night:
             self.lights += [(SX - 3, SY - 1), (hx - 2, hy - 2)]
             r = rng(419)
+            for y in range(56, 132, 7):                               # a few torches on the steps as well
+                if r.random() < 0.5:
+                    x = int(round(178 + (y - 46) * 0.06 + (fz(y * 0.09 + 70) - 0.5) * 6))
+                    self.torches.append((x, y, r.random()))
             pts = path_points(CAMEL, 1)
             for j, (x, y) in enumerate(pts):
                 if r.random() < 0.34 and int(y) > self.top[min(W - 1, int(x))]:
