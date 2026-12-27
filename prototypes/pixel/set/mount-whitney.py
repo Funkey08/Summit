@@ -24,6 +24,7 @@ SNOW_M, ROCK_M = 4300, 1800         # late spring: snow in the high couloirs onl
 LIGHT = 'left'                      # morning-to-noon sun from the south-east lights the east face's left planes
 BASE_ELEV = 1500                    # the Alabama Hills / Owens Valley floor
 LPP = True
+FAR_RANGE = True
 BLOCK_ARETES = True
 DROP_RIGHT = True
 
@@ -222,6 +223,17 @@ class Scene:
                     for x in (xa, xa + 1):
                         if mask[y, x] and int(self.land[y, x]) == rk[0]:
                             self.land[y, x] = rk[1]
+        if FAR_RANGE:
+            # pm10: where the crest falls away south of Whitney, the farther Sierra peaks (Langley's group) show
+            # behind it in haze: a pale ridge of uneven peaks, lit snow on their tops, standing on the near crest
+            hz_ = P.ramp('haze')
+            fr = vnoise(201)
+            for x in range(sxi + 16, W):
+                q = min(1.0, (x - sxi - 16) / 40.0)
+                ft = int(round(h0[x] + 1 - 3 * q + (fr(x / 7.0) - 0.5) * 6 * q + (fr(x / 2.5 + 30) - 0.5) * 2))
+                for y in range(max(0, ft), int(hr[x])):
+                    if not mask[y, x]:
+                        self.land[y, x] = hz_[0] if y - ft < 2 and fr(x / 4.0 + 60) > 0.45 else hz_[1]
         # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
         sk_ = P.ramp('snow')
         for x in range(56, W):                                       # (the shoulder x < 56 keeps paint_hero's snow)
@@ -287,7 +299,7 @@ class Scene:
         # clouds at real altitude (TODO from photos); never in the title corner (x < 120, y < 70)
         r = rng(19)
         self.clouds = [dict(x=x, y=y, band=b, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h, b) in
-                       ((190, 40, 40, 10, 'back'),)]   # c9: no flank cloud (it read as pasted on the face)
+                       ()]   # pm10: clear desert sky as in ref-2/ref-3 (the sprite's ruled base read as a strip)
         # the fan: no town; cottonwoods along Lone Pine Creek as a thin dark-green ribbon of round crowns
         # running up the bajada toward the Portal canyon (notes), crowns grouped, a few px at ~8 km
         self.near = layer()
