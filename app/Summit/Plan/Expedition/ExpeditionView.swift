@@ -64,17 +64,6 @@ struct ExpeditionView: View {
                 PrintBorder()
                     .allowsHitTesting(false)
                     .transition(.opacity)
-            } else {
-                // Full bleed: one quiet flat ink band at the foot carries the settings line,
-                // so the small print never sits on trees, roads or lake strokes.
-                Rectangle()
-                    .fill(Palette.ink.opacity(0.86))
-                    .frame(height: Print.footBand)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
             }
             PosterMargin(discs: bleed ? discs : [], summit: bleed ? summit : nil,
                          skyline: bleed ? skyline : [], toggleFrame: {
@@ -287,7 +276,11 @@ private struct PosterMargin: View {
     /// Full bleed: the ink panel's margin around an open slip.
     private static let panelPad: CGFloat = 12
     /// Full bleed: the tag's scale and how far it reaches in from the window's right edge.
-    static let bleedTagScale: CGFloat = 0.8
+    static let bleedTagScale: CGFloat = 0.64
+    /// Full bleed: a soft ink gradient (no edge, no blur) under the foot lines, for legibility
+    /// over bright foregrounds; it rises higher only while the printed peak list is open.
+    private static let scrimClosed: CGFloat = 120
+    private static let scrimPeak: CGFloat = 300
     private static let tagReach: CGFloat = Print.border + 20 + 292 * bleedTagScale + 4
 
     /// Snapshot-only proof (SUMMIT_SNAPSHOT_TITLELOG=<file>, never set by the live app): the laid-out
@@ -507,7 +500,9 @@ private struct PosterMargin: View {
             // The slip opens above the margin, lined up with the printed word that was
             // clicked, and slides left only as far as it must to stay inside the print.
             GeometryReader { proxy in
-                if let m, let field = open {
+                // Full bleed: length, set-off and season open in place on their own line
+                // (SettingsBlock); only the peak list rises, printed straight on the art.
+                if let m, let field = open, !bleed || field == .peak {
                     let word = anchors[field].map { proxy[$0] }
                     SlipPlacement(anchorX: (word?.minX ?? Print.border + 22) - 10,
                                   // Framed: every slip opens above the tag's top edge (the tag stands
@@ -517,8 +512,8 @@ private struct PosterMargin: View {
                                   bottom: bleed ? Print.footBand + Self.panelPad : Print.margin + 10,
                                   inset: bleed ? 10 : Print.border + 10,
                                   maxRight: bleed ? proxy.size.width - Self.tagReach - 22 : nil) {
-                        MarginSlip(field: field, mountain: m, open: $open)
-                            .environment(\.posterBleed, false)
+                        MarginSlip(field: field, mountain: m, open: $open, bare: bleed)
+                            .environment(\.posterBleed, bleed)
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { r in
                                 slipFrame = r
                             }
@@ -528,20 +523,19 @@ private struct PosterMargin: View {
             }
         }
         .background {
-            // Full bleed: the open slip's flat ink panel, flush on the foot band (same ink),
-            // so the slip sits on a quiet ground instead of over trees and lake strokes.
-            GeometryReader { proxy in
-                if bleed, open != nil, let r = slipFrame {
-                    let bandTop = (proxy.size.height - Print.footBand).rounded()
-                    let top = (r.minY - Self.panelPad).rounded(.down)
-                    Rectangle()
-                        .fill(Palette.ink.opacity(0.86))
-                        .frame(width: (r.width + 2 * Self.panelPad).rounded(), height: max(0, bandTop - top))
-                        .offset(x: (r.minX - Self.panelPad).rounded(), y: top)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
-                }
+            // Full bleed: no band. A soft ink gradient with no edge lifts the foot lines off
+            // bright foregrounds; it reaches higher only while the peak list is open.
+            if bleed {
+                LinearGradient(stops: [.init(color: Palette.ink.opacity(0), location: 0),
+                                       .init(color: Palette.ink.opacity(0.22), location: 0.55),
+                                       .init(color: Palette.ink.opacity(0.42), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: open == .peak ? Self.scrimPeak : Self.scrimClosed)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
             }
         }
         .coordinateSpace(.named(Self.space))
@@ -796,6 +790,11 @@ private struct SettingsBlock: View {
         let rows = bleed ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
                          : AnyLayout(VStackLayout(alignment: .leading, spacing: 9))
         VStack(alignment: .leading, spacing: bleed ? 5 : 9) {
+          if bleed, let f = open, f != .peak {
+            // Full bleed: the opened setting's choices replace its line, in place (one layer).
+            inlineChoices(f)
+                .transition(.opacity)
+          } else {
           rows {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 word(.length, "\(model.plan.minutes) min", a11y: "Length, \(model.plan.minutes) minutes") { by in
@@ -823,6 +822,7 @@ private struct SettingsBlock: View {
                 }
             }
           }
+          }
             Text("\(facts.gain) climb  ·  \(facts.setOff) to \(facts.topMarked)")
                 .printCaps(Print.muted)
                 .monospacedDigit()
@@ -835,6 +835,37 @@ private struct SettingsBlock: View {
 
     private func fixed(_ s: String) -> some View {
         Text(s).printCaps(Print.muted).accessibilityHidden(true)
+    }
+
+    /// Full bleed: an opened setting printed as one line of choices on the art, the
+    /// chosen one underlined in accent; picking one (or Escape, or a click elsewhere) closes it.
+    private func inlineChoices(_ f: MarginField) -> some View {
+        let (title, items, selection, choose) = MarginSlip.inline(f, model, mountain, reduce: reduceMotion) { open = nil }
+        return HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(title + "  ").printCaps(Print.muted).accessibilityHidden(true)
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                if i > 0 { fixed(" · ") }
+                let on = item.id == selection
+                Button { choose(item.id) } label: {
+                    Text(item.label)
+                        .printCaps(Palette.ink)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Palette.accent).frame(height: 2).offset(y: 3).opacity(on ? 1 : 0)
+                        }
+                }
+                .buttonStyle(PrintedWordStyle(underline: false))
+                .accessibilityLabel("\(title), \(item.label)" + (item.detail.map { ", \($0)" } ?? ""))
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            Button { open = nil } label: {
+                Image(systemName: "xmark").font(.system(size: 8, weight: .heavy)).modifier(PrintInk(color: Print.muted))
+            }
+            .buttonStyle(PrintedWordStyle(underline: false))
+            .padding(.leading, 10)
+            .accessibilityLabel("Close \(title.lowercased()) choices")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(title) choices")
     }
 
     /// One printed value: a button that opens its slip above the margin.
@@ -881,8 +912,41 @@ private struct MarginSlip: View {
     var field: MarginField
     var mountain: Mountain
     @Binding var open: MarginField?
+    /// Full bleed: printed straight on the art (no paper slip).
+    var bare: Bool = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The inline choices for a field opened in place (full bleed): title, items, selection, choose.
+    @MainActor
+    static func inline(_ field: MarginField, _ model: AppModel, _ mountain: Mountain, reduce: Bool,
+                       close: @escaping () -> Void) -> (String, [PrintedSlip.Item], String, (String) -> Void) {
+        let look = model.look
+        switch field {
+        case .peak, .length:
+            return ("Length", Durations.all.map { PrintedSlip.Item(id: "\($0)", label: "\($0) min", detail: nil) },
+                    "\(model.plan.minutes)", { id in
+                        if let v = Int(id) { withAnimation(Motion.respecting(reduce, Motion.standard)) { model.selectDuration(v) } }
+                        close()
+                    })
+        case .time:
+            return ("Set off", TimeOfDay.allCases.map { PrintedSlip.Item(id: $0.rawValue, label: $0 == .real ? "Real schedule" : $0.label,
+                                                               detail: PlanEdit.hourLabel($0, mountain)) },
+                    look.timeOfDay.rawValue, { id in
+                        if let t = TimeOfDay(rawValue: id) { PlanEdit.setLook(model, reduce: reduce) { $0.timeOfDay = t } }
+                        close()
+                    })
+        case .season:
+            return ("Season", Season.allCases.map {
+                        PrintedSlip.Item(id: $0.rawValue, label: $0.lookLabel,
+                              detail: $0 == SeasonRule.typical(for: mountain) ? "real climb" : nil)
+                    },
+                    look.shownSeason(for: mountain).rawValue, { id in
+                        if let s = Season(rawValue: id) { PlanEdit.chooseSeason(s, model, mountain, reduce: reduce) }
+                        close()
+                    })
+        }
+    }
 
     var body: some View {
         let look = model.look
@@ -890,7 +954,7 @@ private struct MarginSlip: View {
         case .peak:
             PrintedSlip(title: "\(model.plan.minutes)-minute climbs",
                         items: model.peaks(for: model.plan.minutes).map { .init(id: $0.id, label: $0.name, detail: $0.country) },
-                        selection: mountain.id, columns: 2) { id in
+                        selection: mountain.id, columns: 2, bare: bare) { id in
                 withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(id) }
                 open = nil
             }
@@ -1050,6 +1114,8 @@ struct PrintedSlip: View {
     var selection: String
     /// 0 = one row across; n = n columns, rows top to bottom.
     var columns: Int = 0
+    /// Full bleed: the choices printed straight on the art (no paper, keyline or shadow).
+    var bare: Bool = false
     var choose: (String) -> Void
 
     var body: some View {
@@ -1060,14 +1126,14 @@ struct PrintedSlip: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 14)
                 .padding(.top, 13)
-            Rectangle().fill(Palette.ink.opacity(0.25)).frame(width: 0.75)
+            Rectangle().fill(bare ? Print.paper.opacity(0.45) : Palette.ink.opacity(0.25)).frame(width: 0.75)
                 .padding(.vertical, 10)
             if columns > 0 {
                 Grid(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 0) {
                     ForEach(Array(stride(from: 0, to: items.count, by: columns)), id: \.self) { start in
                         GridRow {
                             ForEach(items[start..<min(start + columns, items.count)]) { item in
-                                SlipChoice(item: item, on: item.id == selection, inline: true) { choose(item.id) }
+                                SlipChoice(item: item, on: item.id == selection, inline: true, bare: bare) { choose(item.id) }
                             }
                         }
                     }
@@ -1077,7 +1143,7 @@ struct PrintedSlip: View {
             } else {
                 HStack(alignment: .top, spacing: 2) {
                     ForEach(items) { item in
-                        SlipChoice(item: item, on: item.id == selection, inline: false) { choose(item.id) }
+                        SlipChoice(item: item, on: item.id == selection, inline: false, bare: bare) { choose(item.id) }
                     }
                 }
                 .padding(.horizontal, 6)
@@ -1086,34 +1152,38 @@ struct PrintedSlip: View {
         }
         .fixedSize()
         .background {
-            Rectangle().fill(Palette.ink.opacity(0.22)).offset(x: 4, y: 4)
-            Rectangle().fill(Print.paper)
-            Rectangle().strokeBorder(Palette.ink.opacity(0.6), lineWidth: 0.75)
-            Rectangle().strokeBorder(Palette.ink.opacity(0.25), lineWidth: 0.75).padding(3)
+            if !bare {
+                Rectangle().fill(Palette.ink.opacity(0.22)).offset(x: 4, y: 4)
+                Rectangle().fill(Print.paper)
+                Rectangle().strokeBorder(Palette.ink.opacity(0.6), lineWidth: 0.75)
+                Rectangle().strokeBorder(Palette.ink.opacity(0.25), lineWidth: 0.75).padding(3)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
 
-    private struct SlipChoice: View {
+    fileprivate struct SlipChoice: View {
         var item: Item
         var on: Bool
         /// Detail on the same line (lists) or beneath (the strip).
         var inline: Bool
+        var bare: Bool = false
         var action: () -> Void
         @State private var hover = false
         @FocusState private var focused: Bool
 
         var body: some View {
             Button(action: action) {
+                let mark = bare ? Palette.accent : Palette.accentDeep
                 let label = HStack(spacing: 6) {
-                    Circle().fill(Palette.accentDeep).frame(width: 5, height: 5).opacity(on ? 1 : 0)
+                    Circle().fill(mark).frame(width: 5, height: 5).opacity(on ? 1 : 0)
                     Text(item.label)
                         .printCaps(Palette.ink)
                         .lineLimit(1)
                         .fixedSize()
                         .overlay(alignment: .bottom) {
-                            Rectangle().fill(Palette.accentDeep).frame(height: 2).offset(y: 3).opacity(on ? 1 : 0)
+                            Rectangle().fill(mark).frame(height: 2).offset(y: 3).opacity(on ? 1 : 0)
                         }
                 }
                 Group {
