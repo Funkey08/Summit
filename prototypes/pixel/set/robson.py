@@ -96,8 +96,8 @@ def paint_face(P, img, mask, M, ridge, night):
             period = 5.0 + t * 3.0
             ph = (b / period) % 1.0
             on_ledge = ph < 2.0 / period + 0.02                # each bed's ledge: 2 rows (no hairlines)
-            ledge_snow = led(x / 9.0, b / 6.0) > (0.2 + t * 0.45)    # fewer snowy ledges low down
-            broken = gap(x / 5.0 + 30, b / 4.0) < 0.18 + t * 0.2
+            ledge_snow = led(x / 9.0, b / 6.0) > (0.12 + t * 0.4)    # fewer snowy ledges low down
+            broken = gap(x / 5.0 + 30, b / 4.0) < 0.12 + t * 0.2
             lit = g > 0.5
             if t < 0.12 or depth < 2 and t < 0.32:
                 c = sn[0] if lit else sn[1]                    # the summit dome / ice cap
@@ -105,7 +105,7 @@ def paint_face(P, img, mask, M, ridge, night):
                     c = sn[2]
             elif t < 0.38:
                 # c8 upper face: white, crossed by long grey cliff bands (2 rows, broken), ref-3/ref-5
-                cliff = (0.42 < ph < 0.42 + 2.0 / period) and gap(x / 9.0 + 60, b / 2.6) > 0.38
+                cliff = (0.42 < ph < 0.42 + 2.0 / period) and gap(x / 17.0 + 60, b / 2.6) > 0.34
                 if cliff:
                     c = rk[1] if lit else rk[2]
                     if g < 0.3:
@@ -162,8 +162,10 @@ def paint_walls(P, img, M, night):
             v = n(xs / 11.0 + ys * lean / 11.0, ys / 5.0) * 0.8 + n(xs / 4.0 + 90, ys / 3.0 + 90) * 0.2
             # bare rock above the treeline where the wall is high (left wall, upper right)
             if top < 96 and y < 90 + (v - 0.5) * 8 and d < 26:
-                c = wr[0] if v > 0.5 else wr[1]
-                if v > 0.74 and d > 3:
+                # c8: bare rock as long slope-wise streaks (scree and ribs), no brick-like patches
+                sv = n(xs / 3.0 + ys * lean * 0.9 / 3.0 + 200, ys / 14.0 + 200)
+                c = wr[0] if sv > 0.52 else wr[1]
+                if sv > 0.8 and d > 4:
                     c = sn[2]                                 # snow lingering in the gullies
             else:
                 c = wl[0] if v > 0.68 else wl[1] if v > 0.4 else wl[2]
