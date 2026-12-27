@@ -351,7 +351,7 @@
       "asset": "house/refuge-a",
       "x": 1110,
       "t": 0.09,
-      "h": 12
+      "h": 27
     },
     {
       "type": "landmark",
@@ -359,7 +359,7 @@
       "asset": "tent/dome-a",
       "x": 1150,
       "t": 0.1,
-      "h": 5
+      "h": 8
     },
     {
       "type": "landmark",
@@ -367,7 +367,7 @@
       "asset": "tent/dome-b",
       "x": 1172,
       "t": 0.11,
-      "h": 5
+      "h": 8.5
     },
     {
       "type": "landmark",
@@ -375,7 +375,7 @@
       "asset": "tent/dome-a",
       "x": 1072,
       "t": 0.095,
-      "h": 4.5
+      "h": 7.5
     },
     {
       "type": "clump",

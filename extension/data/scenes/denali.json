@@ -653,12 +653,12 @@
    "items": [
     {
      "species": "fgspruce",
-     "h": 400,
+     "h": 290,
      "x": 44
     },
     {
      "species": "fgspruce",
-     "h": 250,
+     "h": 180,
      "x": 132
     },
     {
@@ -675,7 +675,7 @@
     },
     {
      "asset": "plant/cottongrass-a",
-     "h": 38,
+     "h": 27,
      "x": 420,
      "n": 3,
      "spread": 50

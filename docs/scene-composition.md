@@ -293,13 +293,18 @@ never thousands of trees. `along: "water"` (a lake's far shore; mirrored), `"nea
 foot of the mountain, on the nearest ridge line; `depth` makes it a strip) or a fixed `y`.
 `leaf` (seasonal object allowed) and `tone` (0 base, 1 lit, 2 shade) pick the colour, `haze`
 fades it; `crowns` (about 20-35), `species`, `scale: [min, max]` frame units per metre,
-`crownHaze`. `height`, `amp`, `jitter`, `step` shape the lumps.
+`crownHaze`. `height`, `amp`, `jitter`, `step` shape the lumps. `sizes` (opt-in, default none)
+multiplies the scale per species by asset prefix, `{"tree/cryptomeria": 0.75}`, so a mixed table
+keeps one house-equivalent (tall trees at about (7 / metres)^0.25 of the broadleaves).
 
 ### Plants and trees
 
 **`clump`**: n trees of a table around x with a gaussian `spread`. On a bank: `scale` frame
 units per metre and `sink: [min, max]` below the bank line (2-12; the spread in depth is what
 keeps a clump from being a row). On a plain: `t` and `tSpread`, the scale comes from the plain.
+`size` (opt-in, default 1) multiplies the clump's scale. One clump has one px/m, so a table mixing
+species of very different heights (30 m cryptomeria with 5 m maples) can't follow the house rule;
+split it into per-species clumps and give the tall ones `size` = (7 / metres)^0.25 (0.72 for 26 m).
 ```json
 { "type": "clump", "on": "bank", "x": 140, "n": 8, "spread": 110, "scale": 19, "species": "shore" }
 ```
@@ -591,14 +596,19 @@ Peaks give each place its own rock shapes: `rock/volcanic-slabs-a`, `volcanic-sl
 `moraine-blocks-a` (Everest), `nunatak-a` (Vinson, a dark outcrop rising from a snow ramp).
 
 **`pole`**: a prayer-flag pole steadied by two stones (`scale` 42, `rotation`); its tip is an
-anchor named `name` (default `"pole"`).
+anchor named `name` (default `"pole"`). The stones take the pole's scale x 0.19 / x 0.14, which makes
+them 2-3 px on a pole drawn at a small px/m; `stones` (opt-in, px per metre) sizes them with their
+neighbours instead (the 1.1 m stone at `stones`, the 1.6 m one at x 0.74): on the house rule,
+`stones` = the ground's house-equivalent x 0.226.
 
 **`flagStrings`**: `{"strings": [{"from": "cairn", "to": "pole", "sag": 70}, {"from": "cairn",
 "fromOffset": [3, 4], "to": [1540, 960], "sag": 40}]}`. Each end is an anchor name or a point
 **outside the frame** (x < 0, x > 1600 or y > 900). Any other end makes the builder drop the
 string (listed in `SceneModel.skipped` as `flags.unsupported`). `fromOffset`/`toOffset`
 (at most 5 units) ties a string a little lower on the stone or shaft. Flags flutter along a
-catenary, each at its own angle, with gusts.
+catenary, each at its own angle, with gusts. A cloth is `size` px per metre of cloth (default 115)
+and hang `spacing` apart; the opt-in `sizeTo` sets the size at the `to` end (linear along the
+string), so a string running away from the viewer shrinks with distance (absent = one size).
 
 ### Other
 

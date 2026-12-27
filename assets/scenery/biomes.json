@@ -2010,6 +2010,13 @@
     ]
    ],
    "buildings": [],
+   "grass.tussock": [
+    [
+     "plant/tussock-e",
+     "sedge",
+     1
+    ]
+   ],
    "notes": "Mackinder Valley: tussock moorland, everlasting bushes, giant groundsels and giant lobelias (now drawn), moraine boulders.",
    "kinds": {
     "scatter.shrub": [

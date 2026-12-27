@@ -461,10 +461,10 @@
    "x": 640,
    "n": 16,
    "spread": 60,
-   "scale": 2.3,
+   "scale": 1.6,
    "sink": [
-    20,
-    95
+    14,
+    66
    ],
    "species": "wood",
    "haze": 0.14,
@@ -476,10 +476,10 @@
    "x": 770,
    "n": 9,
    "spread": 40,
-   "scale": 2.1,
+   "scale": 1.5,
    "sink": [
-    30,
-    80
+    21,
+    56
    ],
    "species": "wood",
    "haze": 0.14,
@@ -491,10 +491,10 @@
    "x": 540,
    "n": 4,
    "spread": 20,
-   "scale": 2.4,
+   "scale": 1.7,
    "sink": [
-    60,
-    110
+    42,
+    77
    ],
    "species": "wood",
    "haze": 0.14
@@ -1146,25 +1146,6 @@
    ]
   },
   {
-   "type": "clump",
-   "on": "meadow",
-   "x": 840,
-   "n": 3,
-   "spread": 80,
-   "scale": 22,
-   "sink": [
-    2,
-    18
-   ],
-   "species": "cows",
-   "lean": 0,
-   "seasons": [
-    "spring",
-    "summer",
-    "autumn"
-   ]
-  },
-  {
    "type": "foreground",
    "side": "right",
    "rise": 120,
@@ -1177,7 +1158,7 @@
    "items": [
     {
      "species": "birchFg",
-     "h": 360,
+     "h": 280,
      "x": 46,
      "lean": 2
     },
@@ -1198,6 +1179,30 @@
      "h": 70,
      "x": 372,
      "sink": 6
+    },
+    {
+     "asset": "animal/cow-kazbegi-b",
+     "h": 37,
+     "x": 218,
+     "sink": 4,
+     "lean": 0,
+     "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+     ]
+    },
+    {
+     "asset": "animal/cow-kazbegi-a",
+     "h": 32,
+     "x": 98,
+     "sink": 4,
+     "lean": 0,
+     "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+     ]
     }
    ]
   }

@@ -285,12 +285,16 @@ extension BuildContext {
     @discardableResult
     func put(_ choices: [AssetChoice], x: Double, y: Double, perMetre: Double, surface si: Int, stage: Stage,
              haze: Double = 0, rotation: Double = 0, tints: [String: String] = [:], reflect: Bool = false,
-             seat: [CGPoint]? = nil, seatAbove: Double = 0, r: inout SceneRNG) -> PlacedInstance? {
+             seat: [CGPoint]? = nil, seatAbove: Double = 0, sizes: [String: Double] = [:],
+             r: inout SceneRNG) -> PlacedInstance? {
         // beyond the frame's sides there is no ground (and nothing to see)
         guard x > Surface.x0 + 2, x < 1640 - 2, let pick = mapping.pick(choices, &r) else { return nil }
+        // per-species size multiplier (longest matching asset prefix), for mixed tables on the house rule
+        let key = sizes.keys.sorted { $0.count > $1.count || ($0.count == $1.count && $0 < $1) }.first { pick.name.hasPrefix($0) }
+        let k = key.flatMap { sizes[$0] } ?? 1
         // `seatAbove`: only things at least that many frame units tall are seated
-        let seated = seatAbove <= 0 || (assets[pick.name].map { $0.heightM * perMetre >= seatAbove } ?? false)
-        return place(pick.name, x: x, y: y, perMetre: perMetre, stage: stage, tint: pick.tint, tints: tints, haze: haze,
+        let seated = seatAbove <= 0 || (assets[pick.name].map { $0.heightM * perMetre * k >= seatAbove } ?? false)
+        return place(pick.name, x: x, y: y, perMetre: perMetre * k, stage: stage, tint: pick.tint, tints: tints, haze: haze,
                      rotation: rotation, support: .ground(si), reflect: reflect, seat: seated ? seat : nil, r: &r)
     }
 
@@ -394,12 +398,13 @@ extension BuildContext {
         let n = Int(e.num("crowns") ?? 30)
         let (s0, s1) = e.pair("scale") ?? (0.85, 1.35)
         let crownHaze = e.num("crownHaze") ?? 0.42
+        let sizes = (e["sizes"]?.object ?? [:]).compactMapValues(\.number)
         guard !table.isEmpty else { if n > 0 { skipped.insert("farBand.species") }; return }
         for _ in 0..<max(0, n) {
             let cx = x0 + r.next() * (x1 - x0)
             let gy = along == "water" ? baseAt(cx) + 1 : Geo.yAt(line, cx) + r.next() * (e.num("sink") ?? 6)
             put(table, x: cx, y: gy, perMetre: s0 + r.next() * (s1 - s0), surface: si, stage: stage, haze: crownHaze,
-                reflect: along == "water" && e.bool("reflect") != false, r: &r)
+                reflect: along == "water" && e.bool("reflect") != false, sizes: sizes, r: &r)
         }
     }
 
@@ -568,7 +573,7 @@ extension BuildContext {
             var t = t0
             if let tt = t0 { t = max(0.02, min(0.99, tt + r.gauss() * (e.num("tSpread") ?? 0.03))) }
             guard let g = groundY(on: onName, x: x, t: t) else { skipped.insert("clump.ground"); return }
-            let sBase = e.num("scale") ?? g.scale
+            let sBase = (e.num("scale") ?? g.scale) * (e.num("size") ?? 1)
             let s = sBase * (0.88 + r.next() * 0.24)
             let y = g.y + (t == nil ? dy0 + r.next() * (dy1 - dy0) : 1 + r.next() * 2)
             put(table, x: x, y: y, perMetre: s, surface: g.surface, stage: g.stage, haze: e.num("haze") ?? 0,
@@ -927,8 +932,11 @@ extension BuildContext {
         let y = g.y + (e.num("sink") ?? 4)
         guard let inst = place(name, x: x, y: y, perMetre: s, stage: g.stage, rotation: rot, support: .ground(g.surface), r: &r) else { return }
         if let rb = assets["rock/boulder-b"], let ra = assets["rock/boulder-a"] {
-            place(rb.name, x: x - 6, y: y + 6, perMetre: s * 0.19, stage: g.stage, support: .ground(g.surface), r: &r)
-            place(ra.name, x: x + 12, y: y + 8, perMetre: s * 0.14, stage: g.stage, support: .ground(g.surface), r: &r)
+            // `stones` (opt-in): the steadying stones' own px per metre, to size them with their neighbours;
+            // default: from the pole's scale (s x 0.19 and s x 0.14), as before
+            let sb = e.num("stones") ?? s * 0.19, sa = e.num("stones").map { $0 * 0.14 / 0.19 } ?? s * 0.14
+            place(rb.name, x: x - 6, y: y + 6, perMetre: sb, stage: g.stage, support: .ground(g.surface), r: &r)
+            place(ra.name, x: x + 12, y: y + 8, perMetre: sa, stage: g.stage, support: .ground(g.surface), r: &r)
         }
         anchors[e.str("name") ?? "pole"] = inst.tip(of: a)
     }
@@ -972,10 +980,15 @@ extension BuildContext {
             let spacing = s["spacing"]?.number ?? e.num("spacing") ?? 46
             let n = max(2, Int((len / spacing).rounded()))
             let size = s["size"]?.number ?? e.num("size") ?? 115
+            // opt-in `sizeTo`: cloth size at the `to` end (linear along the string), so a string running
+            // away from the viewer shrinks with distance; absent = one size (unchanged)
+            let sizeTo = s["sizeTo"]?.number
             var flags: [FlagCloth] = []
             for i in 1..<n {
                 guard let pick = mapping.pick(cloths, &r), let ca = assets[pick.name] else { continue }
-                let scale = ca.heightM * size * (0.85 + r.next() * 0.3) / Double(ca.unitHeight)
+                let u = Double(i) / Double(n)
+                let sz = sizeTo.map { size + ($0 - size) * u } ?? size
+                let scale = ca.heightM * sz * (0.85 + r.next() * 0.3) / Double(ca.unitHeight)
                 flags.append(FlagCloth(u: Double(i) / Double(n), asset: pick.name, scale: scale, color: (i - 1) % 5,
                                        fade: r.next() * 0.25, lean: (r.next() - 0.5) * 10, phase: Double(i) * 0.9 + Double(li) * 2.1))
             }

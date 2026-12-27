@@ -1164,7 +1164,7 @@
    "x": 1290,
    "n": 13,
    "spread": 50,
-   "scale": 1.7,
+   "scale": 1.2,
    "sink": [
     0,
     6
@@ -1179,7 +1179,7 @@
    "x": 930,
    "n": 5,
    "spread": 24,
-   "scale": 1.6,
+   "scale": 1.1,
    "sink": [
     0,
     6
@@ -1194,7 +1194,7 @@
    "x": 660,
    "n": 8,
    "spread": 34,
-   "scale": 1.6,
+   "scale": 1.1,
    "sink": [
     0,
     6
@@ -1209,7 +1209,7 @@
    "x": 1080,
    "n": 6,
    "spread": 22,
-   "scale": 1.8,
+   "scale": 1.25,
    "sink": [
     8,
     30
@@ -2024,7 +2024,7 @@
    "x": 800,
    "n": 9,
    "spread": 36,
-   "scale": 2.3,
+   "scale": 1.5,
    "sink": [
     0,
     10
@@ -2039,7 +2039,7 @@
    "x": 1130,
    "n": 4,
    "spread": 18,
-   "scale": 2.4,
+   "scale": 1.55,
    "sink": [
     0,
     10
@@ -2054,7 +2054,7 @@
    "x": 480,
    "n": 3,
    "spread": 16,
-   "scale": 2.2,
+   "scale": 1.45,
    "sink": [
     0,
     10
@@ -2069,7 +2069,7 @@
    "x": 1400,
    "n": 7,
    "spread": 28,
-   "scale": 2.5,
+   "scale": 1.6,
    "sink": [
     0,
     10
@@ -2804,7 +2804,7 @@
    "x": 1300,
    "n": 10,
    "spread": 60,
-   "scale": 3.3,
+   "scale": 2.3,
    "sink": [
     0,
     12
@@ -2818,7 +2818,7 @@
    "x": 1010,
    "n": 4,
    "spread": 26,
-   "scale": 3.0,
+   "scale": 2.1,
    "sink": [
     0,
     12
@@ -2832,7 +2832,7 @@
    "x": 760,
    "n": 2,
    "spread": 12,
-   "scale": 2.8,
+   "scale": 2.0,
    "sink": [
     0,
     12
@@ -3885,7 +3885,8 @@
    "on": "terrace",
    "x": 740,
    "t": 0.6,
-   "scale": 12,
+   "scale": 7.5,
+   "stones": 8.1,
    "rotation": 0,
    "sink": 4
   },
@@ -3895,7 +3896,8 @@
    "on": "terrace",
    "x": 1180,
    "t": 0.5,
-   "scale": 22,
+   "scale": 8.5,
+   "stones": 9.5,
    "rotation": -3,
    "sink": 4
   },
@@ -3905,9 +3907,9 @@
     {
      "from": "chorten",
      "to": "pole",
-     "sag": 26,
-     "size": 60,
-     "spacing": 26
+     "sag": 22,
+     "size": 26,
+     "spacing": 15
     },
     {
      "from": "chorten",
@@ -3920,8 +3922,8 @@
       960
      ],
      "sag": 10,
-     "size": 64,
-     "spacing": 28
+     "size": 38,
+     "spacing": 19
     },
     {
      "from": "chorten",
@@ -3934,8 +3936,8 @@
       960
      ],
      "sag": 8,
-     "size": 64,
-     "spacing": 28
+     "size": 38,
+     "spacing": 19
     },
     {
      "from": "pole",
@@ -3948,8 +3950,8 @@
       960
      ],
      "sag": 10,
-     "size": 66,
-     "spacing": 28
+     "size": 40,
+     "spacing": 20
     }
    ]
   },

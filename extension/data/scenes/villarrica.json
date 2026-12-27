@@ -796,7 +796,7 @@
    "type": "town",
    "layout": "slope",
    "on": "clearing",
-   "size": 0.7903,
+   "size": 1.25,
    "haze": 0.07,
    "seed": 17,
    "contour": {
@@ -1000,7 +1000,7 @@
    "x": 150,
    "n": 3,
    "spread": 60,
-   "scale": 2.6,
+   "scale": 1.1,
    "sink": [
     2,
     8
@@ -1020,7 +1020,7 @@
    "x": 1430,
    "n": 2,
    "spread": 40,
-   "scale": 2.8,
+   "scale": 1.2,
    "sink": [
     2,
     8
