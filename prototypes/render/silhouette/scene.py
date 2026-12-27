@@ -144,6 +144,17 @@ def scene_dem(pid, d0, tod, cfg):
     sky = [C(c) if isinstance(c, str) else c for c in PAL[tod]["sky"]]
     haze = mix(sky[2], sky[1], 0.25)
     fine = [S.ridge_fine(L["ridge"]) for L in layers]
+    for i, (k, base) in cfg.get("squash", {}).items():
+        # lower a near wall toward a base line (poster licence): it frames the peak instead of filling a third
+        lx, ly = fine[i]
+        clipped = ly <= 0.5                    # ridge ran off the frame top: extend its slope instead of a flat cut
+        ly = np.where(ly < base, base - (base - ly) * k, ly)
+        if clipped.any() and not clipped.all():
+            j = int(np.argmax(~clipped))
+            j2 = min(len(ly) - 1, j + 60)
+            sl = (ly[j2] - ly[j]) / max(1.0, lx[j2] - lx[j])
+            ly = np.where(clipped, ly[j] - sl * (lx[j] - lx), ly)
+        fine[i] = (lx, ly)
     n = len(layers)
     sv = sun_vec(*cfg["sun"][tod])
     thr = cfg.get("shade_thr", {}).get(tod, 0.45)
