@@ -243,13 +243,14 @@ def build(mode, W, H):
             s.rect(x - w * 0.3 + j * w * 0.4, gy - h * 0.8, w * 0.18, h * 0.18, win if lit_win else wall_)
     shore_y = WATER - 2  # eve c1: on the left shore (the right slope leaves the reframed view)
     # a pale alp meadow shelf on the shore that the buildings stand on (grounds them; mirrored with the rest)
-    s.p(smooth_path([(178, WATER + 1), (215, shore_y - 6), (300, shore_y - 10), (400, shore_y - 9), (450, shore_y - 5),
-                     (488, WATER + 1)]), c["turf"])
-    chalet(250, 30, 30, shore_y)
-    chalet(298, 24, 25, shore_y - 3)
+    s.p(smooth_path([(150, WATER + 1), (200, shore_y - 22), (290, shore_y - 40), (390, shore_y - 44), (460, shore_y - 30),
+                     (520, WATER + 1)]), c["turf"])
+    s.p(smooth_path([(390, shore_y - 44), (460, shore_y - 30), (520, WATER + 1), (440, WATER + 1), (430, shore_y - 22)]), c["turf2"])
+    chalet(250, 30, 30, shore_y - 22)
+    chalet(298, 24, 25, shore_y - 30)
     # chapel
     cx_ = 372
-    gy = shore_y - 4
+    gy = shore_y - 37
     s.rect(cx_ - 14, gy - 30, 28, 34, wall_)
     s.rect(cx_ + 2, gy - 30, 12, 34, wall_sh)
     s.p(path([(cx_ - 18, gy - 29), (cx_, gy - 50), (cx_ + 18, gy - 29)]), roof_)
@@ -260,7 +261,7 @@ def build(mode, W, H):
         s.circle(cx_, gy - 14, 18, s.rgrad([(0, win, 0.4), (1, win, 0)], cx_, gy - 14, 18))
     # Swiss flag on a pole: a square red flag with the white cross
     fx_ = 420
-    fgy = shore_y - 2
+    fgy = shore_y - 34
     s.rect(fx_ - 1.2, fgy - 62, 2.4, 62, roof_)
     s.rect(fx_ + 1.2, fgy - 62, 18, 18, flag_r)
     s.rect(fx_ + 8.4, fgy - 58.4, 3.6, 10.8, flag_w)

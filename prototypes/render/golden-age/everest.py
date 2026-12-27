@@ -375,7 +375,7 @@ def build(mode, W, H):
     # eve c1 (culture at a glance): a whitewashed Sherpa chorten on the block pile replaces the stone cairn, the
     # prayer-flag strings tied to its gilt spire; two yaks with a red saddle cloth stand on the crest against
     # the cloud sea (bigger than true: they give life, as on the posters).
-    ch = dict(noon=("#f8efd6", "#a9aec8", "#d6a640", "#9c7428", "#b8452e"),
+    ch = dict(noon=("#f8efd6", "#8d93b6", "#d6a640", "#9c7428", "#b8452e"),
               night=("#9ea6d8", "#5a609c", "#6e6a7c", "#46425c", "#3c2a4a"),
               dusk=("#ffe2cc", "#b89cbc", "#f0b850", "#a8743a", "#b8452e"))
     mode_key = [k for k in PAL if PAL[k] is c][0]
