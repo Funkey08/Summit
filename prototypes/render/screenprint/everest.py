@@ -66,12 +66,17 @@ def scene(pr, tod, d):
     pr.poly("R", b2, 0.5 if not night else 0.9)
     if night:
         pr.poly("K", b2, 0.2)
-    # snow: thin paper streaks down the lit (right) face, never a cap
-    for (u0, v0, ln) in [(10, 30, 70), (26, 70, 80), (44, 110, 60)]:
-        st = [(sx + u0, sy + v0), (sx + u0 + 4, sy + v0), (sx + u0 + 26, sy + v0 + ln), (sx + u0 + 20, sy + v0 + ln)]
-        knock(st)
+    # lit (south-west, right) face: less red, so it prints a lighter blue
+    lit = [(sx, sy)] + [(x, y) for x, y in p2 if sx < x < sx + 220 and y < sy + 190] + [(sx + 40, sy + 190)]
+    pr.poly("R", lit, 0.12 if not night else 0.55)
+    # snow: broad paper facets lying on the lit face's ledges, never a cap
+    for (pts_) in [[(sx + 8, sy + 40), (sx + 30, sy + 52), (sx + 14, sy + 70)],
+                   [(sx + 30, sy + 100), (sx + 78, sy + 122), (sx + 40, sy + 136)],
+                   [(sx + 50, sy + 150), (sx + 120, sy + 168), (sx + 60, sy + 186)]]:
+        pts_ = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in pts_]
+        knock(pts_)
         if night:
-            pr.poly("R", st, 1.0)
+            pr.poly("R", pts_, 1.0)
     # left (north-west) face in shadow: a key tint facet
     shadow = [(sx, sy)] + [(x, y) for x, y in p2 if sx - 150 < x < sx and y < sy + 200] + [(sx - 150, sy + 260), (sx - 20, sy + 260)]
     pr.poly("K", shadow, 0.3 if not night else 0.4)

@@ -215,13 +215,13 @@ def scene(pr, tod, d):
     lake = [(0, HZ + 4), (1600, HZ + 4), (1600, LB), (0, LB)]
     for k in ("R", "Y", "K"):
         pr.poly(k, lake, 0.0)
-    pr.poly("B", lake, 0.55 if not night else 1.0)
+    pr.poly("B", lake, 0.55 if not night else 0.72)
     # partial reflection of the cone (lower body only), cut by ripple lines
     refl = [(x, 2 * HZ - y) for x, y in pts]
     refl = [(0, HZ + 4)] + [(x, min(LB, max(HZ + 4, y))) for x, y in refl] + [(1600, HZ + 4)]
     pr.poly("B", refl, 0.95 if not night else 1.0)
     if night:
-        pr.poly("R", refl, 0.6)
+        pr.poly("R", refl, 0.85)
     else:
         pr.poly("R", refl, 0.25)
     # ripple cuts (paper lines) across the lake
