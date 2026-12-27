@@ -177,8 +177,9 @@ def build(mode, W, H):
                 left.append((xc + dl * t ** 0.9 + rbf.uniform(-2, 2) * (0 < k < 6), yy))
                 step = 0.82 if k in (2, 4) else 1.0  # stepped buttress edge
                 right.append((xc + 3 + dr * (t ** 0.75) * step, yy))
-            if broad_only and xt in (704, 874, 1066, 1352):
-                continue  # c10: narrow gully shade stays on the rock (in the snow it read as a pale ribbon)
+            if broad_only and xt != 1126:
+                continue  # c10: buttress shade stays on the rock (in the snow its wedges read as pale ribbons); only the
+                # summit block east face and the broad face under Russell carry snow shade
             s.p(path(right + left[::-1]), colour)
         # Whitney's sheer east face: one calm shade plane under the block's right edge (ref-2: the summit block)
         s.p(path([(990, 222), (996, 250), (1010, 266), (1034, 420), (1046, 650), (966, 650), (972, 420), (982, 300)]),
