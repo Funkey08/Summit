@@ -116,6 +116,9 @@ PEAKS = [(60, 104), (84, 92), (100, 80), (110, 68), (116, 61), (119, 60), (123, 
          (196, 44), (199, 50), (202, 54), (206, 52), (209, 57), (214, 66), (220, 72), (225, 68),
          (228, 66), (232, 72), (240, 82), (252, 92), (270, 104), (330, 112)]                     # Point Dutton
 SKY_P = profile(PEAKS, 3, 1.2)
+# lit west flanks: (summit x, summit y, how far left the plane reaches at the top) for Lenana, Point John,
+# Nelion, Batian and Point Dutton
+FACETS = [(187, 31, 3), (174, 35, 6), (152, 65, 4), (119, 60, 8), (206, 52, 3)]
 # valley walls: left steep moorland wall (ref-1 left), right wall rising to the top-right corner
 LEFT = profile([(-5, 46), (20, 47), (40, 53), (58, 63), (74, 76), (90, 94), (104, 110), (118, 122),
                 (128, 128), (140, 140)], 5, 1.4)
@@ -154,6 +157,15 @@ def paint_peaks(P, img, night):
                     k = min(4, k + 1)                        # a short crease under the pillar's top only
                 if d > 26 + cut:
                     k = 2                                    # lower slabs, less steep, a little lighter
+                # each tower's west flank catches the sky light (ref-2: warm lit cliffs, grey shade): a
+                # lit plane from the summit down-left, its edge stepped like the cliffs, never a ruled line
+                for sx, sy, reach in FACETS:
+                    if y < sy or not (sx - reach - (y - sy) * 0.55 <= x):
+                        continue
+                    edge = sx - (y - sy) * 0.22 + (nz(math.floor(y / 3.0) * 0.9 + sx) - 0.5) * 4
+                    if x <= edge and x >= sx - reach - (y - sy) * 0.55:
+                        k = 1 if v < 0.7 else 2
+                        break
                 img[y, x] = rk[k]
     # back-lit rims: the sun is south of the peaks (behind them), so their skyline catches a lit edge
     # 1-2 px deep where the ridge faces left/up
