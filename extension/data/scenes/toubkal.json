@@ -11,8 +11,9 @@
    },
    "seed": 37,
    "style": "bands",
-   "lobes": 3,
-   "wander": 14
+   "lobes": 2,
+   "taper": 28,
+   "wander": 20
   },
   "exaggeration": 1.4,
   "shade": 0.42,
