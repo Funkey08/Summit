@@ -32,7 +32,7 @@ PAL = {
         rock=['#a9acb4', '#959aa5', '#838a98', '#737b8c'],                           # trachyte crest, 17 km haze
         sasa=['#adb1a2', '#9ca394', '#8c9589', '#7e887f'],                           # grey-olive Sasa in haze
         forest=['#6f7d68', '#5c6a5a', '#4b584d', '#3c4741'],                         # nearer gotjawal / woods
-        haze=['#97a8b4', '#8899a8', '#7a8c9d', '#6d8093'],                           # the shield's forest, blue
+        haze=['#94a19c', '#84938f', '#758682', '#677976'],                           # the shield's forest, green-grey
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
         cedar=['#3f4f3c', '#334234', '#28352b'],
@@ -130,6 +130,8 @@ class Scene:
                  + 0.14 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
             if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
                 f -= 0.2                                         # the lit skyline lip on the sun side
+            if zi == 2:
+                f += 0.30 * min(1.0, max(0.0, (1400 - e) / 800.0))    # the forest darkens toward its foot (nearer)
             k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
             img[y, x] = ramp[k]
             # 20 October: the broadleaf belt only starts to turn; at 12-17 km the haze swallows it (no rust stands)
@@ -151,7 +153,8 @@ class Scene:
 
     def __init__(self, tod):
         self.night = night = tod == 'night'
-        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'haze'}, {'haze', 'forest'}, {'hill', 'oreum'}])
+        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'haze'}, {'haze', 'forest'}, {'hill', 'oreum'},
+                                                       {'rock', 'haze'}])
         self.M = M = Mountain(PEAK, summit_frac=SUMMIT_FRAC)
         flatten(M)
         self.bottom = bottom = H
