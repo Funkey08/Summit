@@ -137,31 +137,47 @@ class Scene:
                  (258, 56), (268, 62), (278, 60), (288, 56), (298, 53), (308, 56), (320, 60)]
         mt = profile(crest, 98, W, 1.0, 13, amp=1.2, sc=2.0)
         self.skyline = np.minimum(far, mt)
-        spurs = [108, 122, 136, 150, 163, 176, 189, 202, 216, 231, 246, 262, 280, 297, 312]
+        # spurs fan down from the crest (xr bends fall lines outward with depth, never inward), uneven gaps
+        gullies = [112, 131, 144, 160, 171, 186, 197, 214, 225, 243, 256, 274, 293, 309]
+        SX, LF = 200.0, 70.0
         sv = vnoise(17)
+        ledges = []                                            # stand-alone ledge lenses read as slashes
         for x in range(98, W):
             if mt[x] >= 999:
                 continue
-            c0 = min(spurs, key=lambda s: abs(s - x))
-            u = (x - c0) / 7.0                                     # -1..1 across a spur
-            lit = u > -0.15                                        # the noon sun from the right
-            # the snow mantle: broad, calm lower edge with couloir tongues between the spurs
-            gul = abs(abs(u) - 1.0) < 0.35                         # the couloirs lie between spurs
-            depth = 12 + (sv(x / 9.0) - 0.5) * 6 + (10 if gul else 0) + max(0, 55 - mt[x]) * 0.25
             for y in range(int(mt[x]), H):
                 d = y - mt[x]
-                if d < depth:
+                xr = SX + (x - SX) / (1.0 + d / LF)
+                g = min(gullies, key=lambda s: abs(s - xr))
+                u = xr - g                                         # signed px from the nearest gully
+                lit = u > 0                                        # spur faces turned right take the noon sun
+                gw = 3.0 + d * 0.06                                # gully half-width grows down the face
+                ing = abs(u) < gw
+                # calm snow mantle: smooth lower edge, broad blunt couloir tongues (depth < half width)
+                depth = 13 + (sv(x / 14.0) - 0.5) * 7 + max(0, 55 - mt[x]) * 0.3
+                tongue = max(0.0, math.cos(min(1.0, abs(u) / (gw * 1.6)) * math.pi / 2)) ** 1.5 * 7
+                if d < depth + tongue:
                     c = sn[0] if lit else sn[1]
-                    if not lit and n3(x / 4.0, y / 6.0) > 0.72:
+                    if not lit and d > 3 and n3(x / 6.0, y / 8.0) > 0.7:
                         c = sn[2]
-                    if gul and abs(abs(u) - 1.0) < 0.12 and d > 4:
-                        c = sn[1]                                  # couloir floor a step deeper
                 else:
-                    q = n2(x // 2 / 3.0 + 40, y / 4.0)
-                    c = (rk[0] if q > 0.6 else rk[1]) if lit else (rk[2] if q > 0.35 else rk[3])
-                    if d < depth + 8 and gul and n3(x / 3.0, y / 3.0) > 0.55:
-                        c = sn[2] if not lit else sn[1]            # snow lingering in the couloir foot
+                    q = n2(x // 2 / 4.0 + 40, y / 5.0)
+                    if ing:
+                        c = rk[2] if q > 0.4 else rk[3]           # the gully floor in shade
+                    elif lit:
+                        c = rk[0] if q > 0.55 else rk[1]
+                    else:
+                        c = rk[1] if q > 0.7 else rk[2]
                 land[y, x] = c
+        # snow lying on a few ledges below the mantle: sloping lenses, lit tops, never stand-alone slashes
+        for (lx_, ly_, lw) in ledges:
+            for x in range(lx_ - lw // 2, lx_ + lw // 2):
+                t = abs(x - lx_) / (lw / 2.0)
+                th_ = 3 if t < 0.5 else 2
+                yy = int(ly_ + (x - lx_) * 0.25)
+                for k in range(th_):
+                    if 0 <= yy + k < H and land[yy + k, x] in rk:
+                        land[yy + k, x] = sn[1] if k else sn[0]
         # 3. the bare ochre slopes in front of the wall: a big rounded mountain at the left (ref-1), the
         #    long spur running down to Aroumd at the right
         lm = profile([(0, 98), (30, 90), (60, 80), (84, 72), (100, 70), (116, 74), (140, 90), (166, 110),
@@ -177,8 +193,9 @@ class Scene:
                 for y in range(int(top[x]), H):
                     d = y - top[x]
                     q = ns(x // 2 / 3.5, y / 4.5)
-                    sp = math.sin((x - lx) / 7.0 + y / 9.0)            # dry ribs and gullies down the slope
-                    lit = sp > -0.2
+                    xr = lx + (x - lx) / (1.0 + d / 45.0)               # dry spurs fanning down the slope
+                    sp = ns(xr / 9.0 + 7, 3.0) - 0.5 + (ns(x // 2 / 6.0, y / 14.0 + 20) - 0.5) * 0.6
+                    lit = sp > -0.12
                     c = (oc[0] if q > 0.66 else oc[1]) if lit else (oc[2] if q > 0.3 else oc[3])
                     if d < 2:
                         c = oc[0] if x > lx else oc[1]
@@ -272,20 +289,29 @@ class Scene:
         fg = self.fg = layer()
         ng = profile([(0, 158), (40, 162), (90, 168), (140, 172), (190, 170), (240, 166), (290, 160), (320, 156)],
                      0, W, 1.0, 61, amp=1.4)
+        rng_plot = rng(62).random(16)
         for x in range(W):
             for y in range(int(ng[x]), H):
                 d = y - ng[x]
-                band = int((y - ng[x] * 0.6) // 6)
-                q = n3(x / 14.0 + band * 2.3 + 50, band * 1.3)
-                yy = int(y - ng[x] * 0.6) % 6
+                plot = int((x + (y - 160) * 0.9) // 37)                 # plots split by slanting lanes
+                ph = int(rng_plot[plot % 16] * 6)
+                pitch = 5 + plot % 3
+                yc = y - ng[x] * 0.6 + math.sin(x / 19.0 + plot) * 1.5 + ph
+                band = int(yc // pitch)
+                q = n3(plot * 3.7 + band * 0.9, band * 1.3 + plot)
+                yy = int(yc) % pitch
+                yy = 4 if yy == pitch - 2 else 5 if yy == pitch - 1 else min(yy, 3)
+                lane = (x + (y - 160) * 0.9) % 37 < 2
                 if d < 2:
                     c = gr[1]
                 elif yy >= 4:
                     c = oc[2] if yy == 4 else oc[3]                    # stone retaining walls, 2 rows
                 else:
                     c = gr[1] if q > 0.55 else gr[2] if q > 0.3 else fd[0] if q > 0.15 else fd[1]
+                if lane and d > 2:
+                    c = fd[0] if (x + y) % 5 else fd[1]                 # a footpath lane between plots
                 if y > H - 24:                                          # the foot of the frame stays calm
-                    c = gr[2] if yy < 4 else gr[3]
+                    c = gr[2] if n2(x / 16.0 + 90, y / 7.0) > 0.42 else gr[3]
                 fg[y, x] = c
         # the stony path climbing from the frame foot up into the valley, a 3-4 px wide track
         path = [(150, H), (146, 196), (152, 186), (162, 178), (170, 172)]
@@ -302,8 +328,8 @@ class Scene:
         cl_ = []
         for (cx, cyb, nn) in ((40, 168, 9), (86, 171, 6)):
             for i in range(nn):
-                w = 6 + int(ih.random() * 6)
-                h = 5 + int(ih.random() * 4)
+                w = 8 + int(ih.random() * 7)
+                h = 7 + int(ih.random() * 4)
                 x = int(cx + (ih.random() - 0.5) * 34)
                 yb = int(cyb - ih.random() * 8)
                 cl_.append((x, yb, w, h))
@@ -332,21 +358,34 @@ class Scene:
         crown(fg, 274, 182, 8, 503)
         # a muleteer in a white djellaba leading a loaded mule up the path (noon); at night they are home
         if not night:
-            mxs, my = 156, 184
-            mule = [(dx, dy) for dx in range(0, 7) for dy in range(-4, -1)]
-            for (dx, dy) in mule:
-                put(fg, mxs + dx, my + dy, rk[2] if dy > -4 else rk[1])
-            for (dx, dy) in ((0, -1), (1, -1), (5, -1), (6, -1), (0, 0), (1, 0), (5, 0), (6, 0)):
-                put(fg, mxs + dx, my + dy, rk[3])
-            for (dx, dy) in ((7, -5), (8, -5), (7, -6), (8, -6), (9, -5), (7, -4), (8, -4)):
-                put(fg, mxs + dx, my + dy, rk[2])                         # head and neck, up the path
-            for (dx, dy) in ((1, -6), (2, -6), (3, -6), (4, -6), (1, -5), (2, -5), (3, -5), (4, -5)):
-                put(fg, mxs + dx, my + dy, P('robe') if dx < 3 else ea[1])   # the load: sacks
-            for dy in range(-7, 0):
-                put(fg, mxs + 11, my + dy - 1, P('robe'))
-                put(fg, mxs + 12, my + dy - 1, P('robe') if dy > -6 else ea[2])
-            put(fg, mxs + 11, my - 9, ea[2])
-            put(fg, mxs + 12, my - 9, ea[2])
+            mxs, my = 150, 186
+            for dx in range(0, 10):                                     # the mule's body
+                for dy in range(-6, -2):
+                    if (dx, dy) in ((0, -6), (9, -6)):
+                        continue
+                    put(fg, mxs + dx, my + dy, rk[1] if dy == -6 else rk[2])
+            for lx in (0, 1, 7, 8):                                     # legs, 2 px each
+                for dy in (-2, -1, 0):
+                    put(fg, mxs + lx, my + dy, rk[3])
+            for (dx, dy) in ((9, -7), (10, -7), (10, -8), (11, -8), (11, -9), (12, -9), (12, -8), (13, -8),
+                             (10, -6), (11, -7), (12, -7), (13, -7)):
+                put(fg, mxs + dx, my + dy, rk[2])                         # neck and head, up the path
+            put(fg, mxs + 11, my - 10, rk[3])
+            put(fg, mxs + 12, my - 10, rk[3])                             # ears
+            for dx in range(1, 8):                                      # the load: two sacks and a striped blanket
+                for dy in (-9, -8, -7):
+                    put(fg, mxs + dx, my + dy, P('robe') if dx < 4 else ea[1] if dy > -9 else ea[0])
+            for dx in range(0, 9):
+                put(fg, mxs + dx, my - 6, ea[2] if dx % 4 < 2 else ea[3])
+            hx = mxs + 16                                               # the muleteer ahead, white djellaba
+            for dy in range(-10, 0):
+                put(fg, hx, my + dy - 1, P('robe'))
+                put(fg, hx + 1, my + dy - 1, P('robe') if dy < -3 or dy > -2 else ea[1])
+            for (dx, dy) in ((0, -12), (1, -12), (0, -13), (1, -13)):
+                put(fg, hx + dx, my + dy, ea[2])                         # face under the hood
+            put(fg, hx, my - 14, P('robe'))
+            put(fg, hx + 1, my - 14, P('robe'))
+            put(fg, hx - 1, my - 8, ea[3])                               # the lead rope hand
         despeckle(land, mask=land >= 0)
         self.cloud = layer()
         cloud(self.cloud, P, 278, 34, 22, 7, 71)
