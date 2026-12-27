@@ -158,18 +158,19 @@ class Scene:
                 continue
             for y in range(int(hp[x]), H):
                 d = y - hp[x]
-                q = n2(x // 2 / 3.0, y / 3.0)          # lumpy canopy: blobs, x paired so no 1-px sticks
+                q = n2(x // 2 / 2.4, y / 3.2)          # lumpy canopy: round blobs, x paired so no 1-px sticks
                 q2 = n3(x / 9.0, y / 11.0)
                 lit = (x < sx - 2 + (y - 43) * 0.15)   # the west face takes the noon light
                 face = x > redge[y] - 7 - (y - 45) * 0.3 and x <= redge[y] and 48 < y < 146   # the sheer east face
                 if face:
                     st = n3(x // 2 / 2.0, y / 14.0)
-                    if q2 > 0.25 or y > 118:
-                        # the east face is in shade at noon: grey granite slabs with dark water streaks
-                        c = rk[2] if st < 0.5 else rk[3] if st < 0.75 else fo[3]
-                        if x < redge[y] - 2 - (y - 45) * 0.2 and st < 0.3:
+                    if q2 > 0.38 or y > 118:
+                        # the east face is in shade at noon: grey granite slabs with dark water streaks,
+                        # forest holding on every ledge (ref-1: the face reads green-grey, not a bare pillar)
+                        c = rk[2] if st < 0.35 else rk[3] if st < 0.55 else fo[3]
+                        if x < redge[y] - 2 - (y - 45) * 0.2 and st < 0.22:
                             c = rk[1]
-                        if q > 0.78 and y > 70:
+                        if q > 0.7 and y > 66:
                             c = fo[2]                                           # forest clinging in ledges
                     else:
                         c = fo[3] if q < 0.5 else fo[2]
@@ -177,18 +178,18 @@ class Scene:
                     c = fo[3] if q < 0.45 else fo[2]                            # the shoulder in shade
                 else:
                     if lit:
-                        c = fo[0] if q > 0.68 else fo[1] if q > 0.3 else fo[2]
+                        c = fo[0] if q > 0.74 else fo[1] if q > 0.34 else fo[2]
                     else:
-                        c = fo[1] if q > 0.7 else fo[2] if q > 0.3 else fo[3]
-                    if q2 > 0.7 and 70 < y < 125 and x < sx:                    # small grey cliff bands on the ridge
+                        c = fo[2] if q > 0.4 else fo[3]
+                    if q2 > 0.78 and 70 < y < 125 and x < sx:                   # small grey cliff bands on the ridge
                         c = rk[0] if lit and n2(x / 3.0, y / 2.0) > 0.4 else rk[1]
                 land[y, x] = c
         # the summit terraces: three short stone-walled steps just under the top (2 rows each)
-        for (ty, tx0, tx1) in ((47, 192, 204), (51, 189, 206), (55, 187, 208)):
+        for (ty, tx0, tx1) in ((47, 193, 203), (51, 190, 205), (55, 189, 206)):
             for x in range(tx0, tx1):
                 if hp[x] < ty:
                     land[ty, x] = gr[2]
-                    land[ty + 1, x] = rk[0] if x < 202 else rk[1]
+                    land[ty + 1, x] = rk[1] if x < 200 else rk[2]
         # 4. Huchuy Picchu: the small dark rounded cone front-left at the foot (ref-1, ref-2)
         hu = profile([(98, 160), (108, 136), (114, 122), (119, 112), (123, 107), (127, 104), (131, 103),
                       (135, 104), (139, 108), (144, 116), (150, 128), (157, 142), (166, 160)], 96, 168, 1.0, 43, amp=1.2)
@@ -199,7 +200,7 @@ class Scene:
                 q = n3(x // 2 / 2.5 + 30, y / 3.0)
                 lit = x < 129 + (y - 102) * 0.2
                 land[y, x] = (fo[1] if q > 0.6 else fo[2]) if lit else (fo[2] if q > 0.65 else fo[3])
-                if lit and q > 0.82 and y > 112:
+                if lit and q > 0.9 and y > 118:
                     land[y, x] = rk[1]
         self.skyline = np.minimum(self.skyline, np.minimum(hp, hu))
         # 5. the gorge on the left: steep forest falling to the Urubamba, the river a short brown-grey glint
