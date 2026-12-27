@@ -253,6 +253,16 @@ def paint_farm(P, img, night, lights):
     road = (np.abs(YC - ry) < 0.75) & m
     c = np.where(road, P('road'), c)
     img[m] = c[m]
+    if night:                                      # street lamps along the road, irregular spacing
+        rl = rng(78)
+        x = 4.0
+        while x < W - 2:
+            xi = int(x)
+            yi = int(round(FARM[xi] + 14 + math.sin((xi + 0.5) * 0.045) * 4)) - 1
+            if 0 <= yi < H:
+                put(img, xi, yi, P('win'))
+                lights.append((xi, yi))
+            x += 7 + rl.random() * 12
     # trees in the gaps: clumps of broadleaf remnants (oak-chestnut) along plot edges and around houses
     r = rng(76)
     for cx, cy_off, n in ((70, 6, 6), (140, 22, 4), (205, 5, 7), (262, 26, 4), (40, 30, 3), (180, 30, 3),
@@ -293,18 +303,28 @@ def araucaria(img, P, cx, base, h):
         put(img, cx, y, tr[1])
         put(img, cx + 1, y, tr[1])
     r = rng(cx)
-    k = 0
-    y = base - h + 1
-    while y < base - 4:
-        t = (y - (base - h)) / h
-        hl = int(round(1 + t * 5 + r.random() * 1.5))                  # each side its own reach
-        hr = int(round(1 + t * 5 + r.random() * 1.5))
-        for dx in range(-hl, hr + 2):
+    # the top 14 % is a dense spire of young whorls
+    top_n = int(h * 0.14)
+    for k in range(top_n):
+        y = base - h + k
+        half = int(k * 0.35)
+        for dx in range(-half, half + 2):
             put(img, cx + dx, y, con[0] if dx <= 0 else con[1])
+    k = 0
+    y = base - h + top_n
+    while y < base - 5:
+        t = (y - (base - h)) / h
+        hl = int(round(2 + t * 6 + r.random() * 2))                    # each side its own reach
+        hr = int(round(2 + t * 6 + r.random() * 2))
+        for dx in range(-hl, hr + 2):
+            edge = dx in (-hl, hr + 1)
+            put(img, cx + dx, y, con[0] if dx <= 0 else con[1])         # lit upper side of the whorl
             put(img, cx + dx, y + 1, con[1] if dx <= 0 else con[2])
-        put(img, cx - hl - 1, y + 2, con[2])                            # drooping tips
+            if not edge and abs(dx) > 1:
+                put(img, cx + dx, y + 2, con[2])                        # shaded underside, branch tips droop
+        put(img, cx - hl - 1, y + 2, con[2])
         put(img, cx + hr + 2, y + 2, con[2])
-        y += 3 + (1 if r.random() < 0.45 else 0) + (1 if t > 0.6 and r.random() < 0.4 else 0)
+        y += 4 + (1 if r.random() < 0.5 else 0) + (1 if t > 0.55 and r.random() < 0.5 else 0)
         k += 1
     put(img, cx, base - h - 1, con[0])
 
