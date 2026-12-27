@@ -28,6 +28,52 @@ def _crown(img, cx, cy, rx, ry, ramp, r, lumps=5):
             img[y, x] = ramp[max(0, min(n - 1, int(round(v))))]
 
 
+def _umbrella_thorn(img, xb, yb, hp, th, tr, r, lean=0.0):
+    """Umbrella thorn (Vachellia tortilis), lifted from kilimanjaro.py: a thin forked trunk and a flat crown of
+    1-3 overlapping slabs (tiers by height: <9 px one, <20 px two, else three), 1.6-2x as wide as the tree is
+    tall, lit top, dark underside. th: crown ramp light -> dark (4 steps best); tr: trunk [light, dark]."""
+    from .canvas import vnoise
+    th = list(th) + [th[-1]] * max(0, 4 - len(th))
+    hp = max(4, hp)
+    wp = hp * (1.6 + r.random() * 0.4)
+    crown_y = yb - hp
+    tw = 1 if hp < 14 else 2
+    fork = yb - hp * 0.45
+    for y in range(int(round(fork)), yb + 1):
+        x = int(round(xb + lean * (yb - y)))
+        for j in range(tw):
+            put(img, x + j, y, tr[j % 2] if tw > 1 else tr[-1])
+    if hp >= 8:
+        for side in (-1, 1):
+            for i in range(int(hp * 0.45)):
+                y = int(round(fork - i))
+                x = int(round(xb + lean * (yb - fork) + side * i * (wp / hp) * 0.55))
+                if y > crown_y + 1:
+                    put(img, x, y, tr[0])
+    tiers = 1 if hp < 9 else 2 if hp < 20 else 3
+    for t in range(tiers):
+        cw = wp * (1 - 0.25 * t) * (0.9 + r.random() * 0.2)
+        cx = xb + lean * hp + (r.random() - 0.5) * wp * 0.25 + (t - (tiers - 1) / 2) * wp * 0.12
+        cy = crown_y + t * max(2, hp * 0.13)
+        thick = max(2, int(round(hp * (0.16 if tiers > 1 else 0.28))))
+        nb = vnoise(int(r.random() * 1000))
+        for x in range(int(cx - cw / 2), int(cx + cw / 2) + 1):
+            if not 0 <= x < W:
+                continue
+            e = abs(x + 0.5 - cx) / (cw / 2)
+            if e > 1:
+                continue
+            up = int(round((float(nb(x / 2.3)) - 0.3) * 2.0 * (1 - e * e) + (1 - e) * 0.8))
+            yt = int(round(cy)) - up
+            yb2 = int(round(cy + thick * (1 - e ** 3 * 0.7)))
+            for y in range(yt, yb2 + 1):
+                d = (y - yt) / max(1, yb2 - yt)
+                k = 0 if d < 0.25 and e < 0.85 else 1 if d < 0.6 else 2 if y < yb2 else 3
+                if tiers > 1 and t < tiers - 1 and y >= yb2 - 1:
+                    k = 3
+                put(img, x, y, th[k])
+
+
 def tree(img, x, base, h, species, ramp, trunk, r):
     """One tree standing on row `base` at column x, total height h px (>= 3).
 
@@ -53,16 +99,7 @@ def tree(img, x, base, h, species, ramp, trunk, r):
                           (-3, 2, 2), (3, 2, 2), (0, 0, 1)):
             put(img, tx + dx, ty + dy, ramp[min(len(ramp) - 1, c)])
     elif species == 'acacia':
-        th = max(2, h // 2)
-        for k in range(th):
-            put(img, x, base - k, trunk[1])
-        w = max(3, h)
-        for dx in range(-w // 2, w // 2 + 1):
-            put(img, x + dx, base - th, ramp[1])
-            if abs(dx) < w // 2:
-                put(img, x + dx, base - th - 1, ramp[0])
-        put(img, x - 1, base - th + 1, trunk[1])
-        put(img, x + 1, base - th + 1, trunk[1])
+        _umbrella_thorn(img, x, base, h, ramp, trunk, r)
     elif species == 'bare':
         for k in range(h):
             put(img, x, base - k, trunk[1])
