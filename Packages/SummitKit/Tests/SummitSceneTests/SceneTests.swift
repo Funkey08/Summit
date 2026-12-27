@@ -500,12 +500,22 @@ struct CompositionTests {
                                             lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]]).shapes
         }
         #expect(cut(nil) == cut(false))
-        let angular = cut(true).flatMap { $0 }
-        let round = cut(false).flatMap { $0 }
+        // on a level skyline (no ridge cuts the tongue) the angular tongue is as deep as the cosine one
+        // and flat across its front
+        let level = [Double](repeating: 300, count: 401)
+        func flat(_ a: Bool) -> [CGPoint] {
+            MountainShapes.snowLobed(level, summitY: 300, base: 900, fraction: 0.3, seed: 41, wander: 0,
+                                     lobes: [[700, 60, 30]], islands: [], fields: [], angular: a).shapes.flatMap { $0 }
+                .filter { abs($0.x - 700) <= 60 && $0.y > 310 }
+        }
+        let angular = flat(true)
+        let round = flat(false)
         #expect(angular != round)
         let low = angular.map(\.y).max() ?? 0
         #expect(abs(low - (round.map(\.y).max() ?? 0)) < 0.5)
-        let front = angular.filter { abs($0.y - low) < 0.5 }.map(\.x)
+        #expect(abs(low - (300 + 0.3 * 600 + 30)) < 0.5)
+        // within the outline simplification's tolerance (1.2) of the deepest point
+        let front = angular.filter { abs($0.y - low) < 1.5 }.map(\.x)
         #expect((front.max() ?? 0) - (front.min() ?? 0) >= 0.45 * 120 - 8)
     }
 
