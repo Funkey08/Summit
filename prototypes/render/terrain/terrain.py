@@ -354,6 +354,84 @@ def sky_colours(style):
     return [style["sky"][i] for i in pick]
 
 
+def sky_gradient(sc, style, lab, ss=2.0):
+    """One smooth sky per image (cycle 4: the stepped WPA bands read as unfinished stripes).
+
+    Returns an (H, W, 3) float sky: the sky inks as stops from the lowest open skyline (0) to the frame top
+    (1), joined by a monotone cubic so there are no kinks (Mach bands) at the stops, plus an optional soft
+    moon glow. Dithered later with +-1 LSB noise so 8-bit steps never show."""
+    from scipy.interpolate import PchipInterpolator
+    H, W = lab.shape
+    sky = lab >= SKY0
+    has = (~sky).any(axis=0)
+    top_terr = np.argmax(~sky, axis=0)
+    skyline = np.full(W, float(sc.rows_ang[-1]))
+    skyline[has] = sc.rows_ang[top_terr[has]]
+    a_lo = float(np.percentile(skyline, 3))
+    a_top = float(sc.rows_ang[0])
+    inks = np.array(style.get("sky_grad") or sky_colours(style), np.float64)
+    if "sky_stops" in style:
+        pos = list(style["sky_stops"])
+    else:
+        fr = list(sky_frac(style))
+        pos = [0.0] + [(fr[i] + fr[i + 1]) / 2 for i in range(len(fr) - 1)] + [1.0]
+        if len(pos) != len(inks):
+            pos = list(np.linspace(0, 1, len(inks)) ** 1.5)
+    t = np.clip((np.asarray(sc.rows_ang, np.float64) - a_lo) / max(1e-6, a_top - a_lo), 0, 1)
+    rows = PchipInterpolator(np.array(pos), inks, axis=0)(t)          # (H, 3)
+    out = np.broadcast_to(rows[:, None, :], (H, W, 3)).astype(np.float32).copy()
+    if style.get("moon") and style.get("moon_glow", True):
+        mx, my_ = moon_screen(sc, style)
+        R = style["moon"][2] * ss
+        yy, xx = np.ogrid[:H, :W]
+        d = np.sqrt((xx - mx) ** 2 + (yy - my_) ** 2) / max(1.0, R)
+        g = np.exp(-np.maximum(d - 1.0, 0) / style.get("glow_r", 9.0)) * style.get("glow_amt", 0.55)
+        gc = np.array(style.get("glow_col", style.get("moon_halo", (90, 90, 140))), np.float32)
+        out = out * (1 - g[..., None]) + gc * g[..., None]
+    return out
+
+
+def dither(rgb, seed=1, amp=1.0):
+    """Triangular +-amp LSB noise (fixed seed) so smooth gradients never band at 8 bit."""
+    rng = np.random.default_rng(seed)
+    n = (rng.random(rgb.shape[:2], np.float32) - rng.random(rgb.shape[:2], np.float32)) * amp
+    return rgb + n[..., None]
+
+
+def moonlit(style, **over):
+    """Cycle 4 house night (poster notes sec. 5, Hasui ex-9 / Yoshida ex-12): a blue-teal moonlit palette
+    instead of the day tinted violet. Moonlit snow is the lightest value (cool off-white, never #fff),
+    shadow snow is the sky's hue a step down, rock and forest near-black blue, one warm accent (windows)."""
+    s = dict(style)
+    s.update(
+        sky=[(64, 90, 112), (52, 78, 102), (40, 64, 92), (32, 54, 82), (24, 42, 70), (20, 34, 60),
+             (16, 28, 52), (14, 24, 46)],
+        sky_grad=[(66, 92, 114), (40, 64, 92), (22, 40, 66), (13, 24, 45)], sky_stops=[0.0, 0.12, 0.42, 1.0],
+        haze=(56, 80, 104), star=(236, 238, 226),
+        moon_col=(246, 242, 222), moon_halo=(84, 112, 136), glow_col=(92, 122, 146), glow_amt=0.5, glow_r=7.0,
+        water=(22, 38, 58), ripple=(150, 172, 190),
+        bank=(8, 14, 22), tuft=(16, 26, 36), heads=(120, 140, 158),
+        tree=(8, 14, 20), crest=(10, 16, 24), crest_lit=(22, 32, 44), string=(8, 12, 20),
+    )
+    pal = dict(snow=[(86, 108, 136), (150, 172, 192), (214, 226, 232)],
+               rock=[(24, 34, 50), (36, 50, 68), (54, 72, 92)],
+               forest=[(12, 20, 28), (16, 26, 36), (22, 34, 46)],
+               grass=[(20, 32, 40), (28, 42, 52), (38, 54, 64)])
+    s["pal"] = {k: pal[k] for k in style["pal"]}
+    if "cloud" in style:
+        cl = [(176, 194, 206), (124, 146, 166), (92, 112, 136)]
+        s["cloud"] = cl[:len(style["cloud"])]
+    if "field" in style:
+        s["field"] = [(32, 46, 56), (24, 36, 46), (18, 28, 38)][:len(style["field"])]
+    if "flags" in style:
+        s["flags"] = [(46, 64, 92), (96, 110, 124), (80, 58, 70), (44, 70, 72), (100, 92, 78)]
+    if "lights" in style:
+        sp = style["lights"]
+        s["lights"] = [dict(x, glow=(46, 56, 64)) for x in sp] if isinstance(sp, list) else dict(sp, glow=(46, 56, 64))
+    s.update(over)
+    return s
+
+
 def build_lut(style):
     lut = np.zeros((256, 3), np.uint8)
     pal = style["pal"]
@@ -480,6 +558,9 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
     lut = build_lut(style)
     rgb = lut[lab].astype(np.float32)
     H, W = lab.shape
+    sky0 = lab >= SKY0
+    if style.get("sky_smooth", True):                   # cycle 4: one smooth dithered sky, no stripes
+        rgb[sky0] = sky_gradient(sc, style, lab, ss)[sky0]
     # lake: mirrored scene about the lake's horizon, tinted and darkened
     wat = lab == WATER_L
     if wat.any():
@@ -521,7 +602,10 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
             rip[yy:yy + th, xx:xx + ln] = True
         rip &= wat
         rgb[rip] = rgb[rip] * 0.6 + np.array(style["ripple"], np.float32) * 0.4
-    img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
+    if style.get("sky_smooth", True):
+        grad = sky0 | (lab == WATER_L)
+        rgb[grad] = dither(rgb, seed=1, amp=1.0)[grad]
+    img = Image.fromarray(np.clip(np.round(rgb), 0, 255).astype(np.uint8), "RGB")
     dr = ImageDraw.Draw(img)
     sky = lab >= SKY0
     if style.get("stars"):
@@ -543,7 +627,8 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
         if "moon_xy" in style:                             # composition: keep the moon out of the title zone
             mx, my_ = style["moon_xy"][0] * W, style["moon_xy"][1] * H
         R = mr * ss
-        dr.ellipse([mx - R * 1.9, my_ - R * 1.9, mx + R * 1.9, my_ + R * 1.9], fill=style["moon_halo"])
+        if not (style.get("sky_smooth", True) and style.get("moon_glow", True)):
+            dr.ellipse([mx - R * 1.9, my_ - R * 1.9, mx + R * 1.9, my_ + R * 1.9], fill=style["moon_halo"])
         dr.ellipse([mx - R, my_ - R, mx + R, my_ + R], fill=style["moon_col"])
         # re-stamp terrain over the halo so the moon sits behind the mountain
         arr = np.asarray(img).copy()

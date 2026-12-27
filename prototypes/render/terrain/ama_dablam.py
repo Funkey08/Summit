@@ -55,6 +55,8 @@ NIGHT = dict(
                 groups=[(0.13, 0.912, 7, 0.03), (0.87, 0.85, 6, 0.024)]),
 )
 
+NIGHT = T.moonlit(NIGHT)                  # cycle 4: the house moonlit palette (blue-teal, warm windows)
+
 DUSK = dict(
     # late sun from the west-south-west lights the face toward Tengboche: the tooth glows, the gorge is in shade
     sun_az=250, sun_alt=5, tone_edges=[0.25, 0.55], shadow_below=5400, shadow_amp=200,

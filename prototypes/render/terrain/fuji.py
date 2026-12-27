@@ -59,6 +59,8 @@ NIGHT = dict(
                 colour=(255, 212, 140), glow=(70, 64, 92)),
 )
 
+NIGHT = T.moonlit(NIGHT)                  # cycle 4: the house moonlit palette (blue-teal, warm windows)
+
 DAWN = dict(
     sun_az=78, sun_alt=8, tone_edges=[0.3, 0.6],
     sky_edges=SKY_EDGES,

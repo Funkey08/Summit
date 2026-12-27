@@ -56,6 +56,9 @@ NIGHT = dict(
                 colour=(255, 206, 130), glow=(48, 48, 86)),          # farm villages on the plain
 )
 
+NIGHT = T.moonlit(NIGHT, cloud=[(118, 138, 158), (84, 104, 128)])  # cycle 4: house moonlit palette; clouds
+# stay below the moonlit snow in value so Kibo is the lightest thing
+
 DAWN = dict(
     sun_az=100, sun_alt=7, tone_edges=[0.3, 0.6], shadow_below=4600,
     sky_edges=SKY_EDGES,

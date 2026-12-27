@@ -27,9 +27,11 @@ LAND = dict(
 )
 # noon/night: rock is one dark ink (snow carries the light, rock the pattern); the dusk wallpaper keeps
 # rock light bands so the sun-lit summit pyramid glows
-LAND_APP = dict(LAND, flat_tone={1: 0},
-                # snow on the faces follows gullies/flutes; steep convex ribs and walls are rock (DEM curvature)
-                ribs=dict(line=5350, above=5000, slope_rib=42, slope_wall=47, conv=60.0, k=0.005, s_min=40, s_max=160), min_area=3000)
+LAND_APP = dict(LAND, rock_above=(7950, 25),
+                # cycle 4 (Victoria-Peak simplicity): faces are snow, rock only on near-vertical walls (no
+                # curvature ribs: they came out as round patches) and the dark summit pyramid above ~7,950 m
+                ribs=dict(line=5350, above=5000, slope_rib=90, slope_wall=57, conv=1e9, k=0.005, s_min=40, s_max=160),
+                min_area=4000)
 
 DAY = dict(
     sun_az=215, sun_alt=62, tone_edges=[0.62, 0.88],
@@ -58,6 +60,15 @@ NIGHT = dict(
     flags=[(44, 56, 98), (92, 96, 130), (84, 50, 76), (44, 66, 78), (96, 88, 84)], string=(12, 12, 26),
     tent=(248, 196, 110),
 )
+
+NIGHT = T.moonlit(NIGHT, pal=dict(snow=[(86, 108, 136), (150, 172, 192), (214, 226, 232)],
+                                  rock=[(36, 48, 66), (64, 82, 104), (92, 110, 132)]),
+                   moon_xy=(0.10, 0.12), glow_r=10.0, glow_amt=0.55, tone_edges=[0.45, 0.78])
+# moon at the upper-left edge (the faces seen from Kala Patthar look south-west): the pyramid's moon-side face
+# is lit, its far face dark, so the summit carries the night's sharpest terminator
+LAND_NIGHT = LAND_APP
+# cycle 4: house moonlit palette (blue-teal, warm tent); the rock inks are lifted so the summit pyramid's
+# moon-side face reads against the night sky at 320 px
 
 DUSK = dict(
     sun_az=285, sun_alt=4, tone_edges=[0.25, 0.55], shadow_below=7300, shadow_amp=220,
@@ -176,11 +187,11 @@ def main():
     if "app" in which:
         sc.cast(2560, 1640)
         T.render(sc, DAY, LAND_APP, (1280, 820), 2, f"{T.OUT}/everest-h12.00-app.png", extras(DAY))
-        T.render(sc, NIGHT, LAND_APP, (1280, 820), 2, f"{T.OUT}/everest-h21.00-app.png", extras(NIGHT))
+        T.render(sc, NIGHT, LAND_NIGHT, (1280, 820), 2, f"{T.OUT}/everest-h21.00-app.png", extras(NIGHT))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
-        T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/everest.png", extras(DUSK))
+        T.render(sc, DUSK, LAND_APP, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/everest.png", extras(DUSK))
     print(f"total {time.time() - t0:.0f}s")
 
 
