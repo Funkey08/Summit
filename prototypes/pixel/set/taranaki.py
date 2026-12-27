@@ -122,12 +122,17 @@ class Scene:
                 dy = y - YA
                 dxx = x - sx
                 th = math.atan2(dxx, dy + 4.0)                       # radial angle from the summit
-                # radial gullies: a 1-D noise over the angle, gently warped with depth; more open lower down
-                u = th * 26.0 * (1 + 0.9 * abs(th)) + (f_rib2(dy * 0.05) - 0.5) * 2.6 + (f_zone(dy * 0.17 + 3) - 0.5) * 0.6
-                g = f_rib(u * 1.0 + 40)
-                thr = 0.78 - 0.22 * min(1.0, dy / 50.0)
-                gully = g > thr and dy > 10 and y > top[x] + 3
-                lit_rib = (not gully) and f_rib(u + 0.52 + 40) > thr and dy > 9
+                # pm9 (lead pm8: 'radial gullies read as combed stripes'): fewer, broader gullies. The flank is a
+                # height field h(u) = -g over the radial angle; spurs between gullies are lit on their left (sun
+                # from the left/north-west, ref-1) and shaded on their right; gully floors darkest
+                u = th * 9.0 * (1 + 0.45 * abs(th)) + (f_rib2(dy * 0.04) - 0.5) * 0.9 + (f_zone(dy * 0.11 + 3) - 0.5) * 0.35
+                g = f_rib(u + 40)
+                slope = f_rib(u + 40 + 0.12) - f_rib(u + 40 - 0.12)     # > 0: ground falls to the right
+                thr = 0.80 - 0.16 * min(1.0, dy / 50.0)
+                gully = g > thr and dy > 8 and y > top[x] + 3
+                sl_k = 0.07 + 0.05 * max(0.0, 1 - dy / 30.0)
+                shade_wall = (not gully) and slope > sl_k and dy > 6
+                lit_rib = (not gully) and slope < -sl_k and dy > 6
                 t = dy / float(YH - YA)
                 zj = (f_zone(x * 0.09) - 0.5) * 0.18
                 veg = t > 0.60 + zj - (0.12 if gully else 0.0)      # scrub creeps up the gullies first
@@ -138,6 +143,8 @@ class Scene:
                         k += 1
                     if gully:
                         k = min(4, k + 2)
+                    elif shade_wall:
+                        k = min(4, k + 1)
                     elif lit_rib:
                         k = max(0, k - 1)
                     img[y, x] = scrub[k]
@@ -145,6 +152,8 @@ class Scene:
                     k = side + (1 if t > 0.30 + zj * 1.8 + (f_rib2(x * 0.19 + 3) - 0.5) * 0.10 else 0)
                     if gully:
                         k = min(4, k + 2)
+                    elif shade_wall:
+                        k = min(4, k + 1)
                     elif lit_rib:
                         k = max(0, k - 1)
                     img[y, x] = rock[k]
