@@ -107,6 +107,16 @@ enum SnapshotRunner {
                     m.now = Date()
                 }
             }),
+            // The climb with a long peak name and a long (two-line) task.
+            ("08l-climb-long-name", { m in
+                m.selectPeak("villarrica")
+                m.task = "Draft the full methods section of the CARE paper and send it to both reviewers before the Monday deadline"
+                m.openPermitForPlan()
+                if let mt = m.planMountain {
+                    m.startClimb(at: Date().addingTimeInterval(-0.55 * Double(mt.minutes) * 60))
+                    m.now = Date()
+                }
+            }),
             ("09-summit", { m in
                 m.openPermitForPlan()
                 if let mt = m.planMountain {
