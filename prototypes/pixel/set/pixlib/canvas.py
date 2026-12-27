@@ -28,6 +28,26 @@ def vnoise(seed, n=512):
     return f
 
 
+def vnoise2(seed, n=64):
+    """2-D value noise f(x, y) in 0..1 (random n x n grid, smoothstep bilinear, periodic with period n).
+    Use for ground/wall patches (tussock, bog, gravel, lichen): n(x) + n(y) gives plaid bands and
+    n(x/a + y*b) diagonal streaks. Scalars or numpy arrays (same values either way; lifted from
+    mount-kenya.py, values identical)."""
+    g = rng(seed).random((n, n))
+
+    def f(x, y):
+        x = np.asarray(x, dtype=float)
+        y = np.asarray(y, dtype=float)
+        xi, yi = np.floor(x).astype(int), np.floor(y).astype(int)
+        tx, ty = x - xi, y - yi
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a, b = g[yi % n, xi % n], g[yi % n, (xi + 1) % n]
+        c, d = g[(yi + 1) % n, xi % n], g[(yi + 1) % n, (xi + 1) % n]
+        v = (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
+        return float(v) if np.ndim(v) == 0 else v
+    return f
+
+
 def layer(fill=-1):
     """A new H x W index layer (-1 = transparent)."""
     return np.full((H, W), fill, dtype=np.int16)
@@ -68,6 +88,34 @@ def despeckle(img, mask=None, passes=1):
             v, n = np.unique(nb[:, y, x], return_counts=True)
             img[y + 1, x + 1] = v[n.argmax()]
         changed += len(ys)
+    return changed
+
+
+def widen_hairlines(img, mask=None, min_len=6, side=1):
+    """Widen every strict 1-px vertical line (both neighbours one colour, >= min_len rows) to 2 px by copying it
+    onto its `side` neighbour (+1 right, -1 left), only where mask is true. For fall-line gullies/ribs that
+    converge to 1 px near a summit, snags, scratches. In place; returns the number of pixels changed. Never
+    run it on layers with deliberate 1-px features (poles, masts, flag strings)."""
+    a = img
+    Hh, Ww = a.shape
+    v = np.zeros(a.shape, dtype=bool)
+    v[:, 1:-1] = (a[:, 1:-1] != a[:, :-2]) & (a[:, 1:-1] != a[:, 2:]) & (a[:, :-2] == a[:, 2:]) & (a[:, 1:-1] >= 0)
+    if mask is not None:
+        v &= mask.astype(bool)
+    changed = 0
+    for x in range(1, Ww - 1):
+        y = 0
+        while y < Hh:
+            if v[y, x]:
+                y0 = y
+                while y < Hh and v[y, x]:
+                    y += 1
+                if y - y0 >= min_len and 0 <= x + side < Ww:
+                    seg = slice(y0, y)
+                    ok = a[seg, x + side] >= 0
+                    a[seg, x + side] = np.where(ok, a[seg, x], a[seg, x + side])
+                    changed += int(ok.sum())
+            y += 1
     return changed
 
 
