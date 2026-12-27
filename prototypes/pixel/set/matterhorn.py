@@ -743,6 +743,23 @@ def riffelhorn(c, night):
             for k in range(1 if ends else 2):
                 v0 = int(c[y - 1 + tt_ + k, x])
                 c[y - 1 + tt_ + k, x] = drop.get(v0, v0)
+    # cycle 6: the broad right face was one plain plane with short eyebrow ledges; long bedding ledges dipping
+    # right with the ridge (ref-4: slabby serpentinite steps on the crag's right half), ends tapered to 1 row
+    lift = {I['rh1']: I['rh0'], I['rh2']: I['rh1'], I['rh3']: I['rh2']}
+    drop = {I['rh0']: I['rh1'], I['rh1']: I['rh2'], I['rh2']: I['rh3'], I['rh3']: I['rh3']}
+    for (x0, y0, ln, sl) in ((56, 40, 26, 0.5), (66, 60, 32, 0.6), (48, 74, 28, 0.45)):
+        for i in range(ln):
+            x = x0 + i
+            y = int(round(y0 + sl * i))
+            if not (0 <= x < W) or not (mask[y - 1, x] and mask[y + 3, x]) or y - 2 <= t[x] + 2:
+                continue
+            th = 1 if (i < 3 or i >= ln - 3) else 2
+            for k in range(th):
+                v0 = int(c[y - 1 + k, x])
+                c[y - 1 + k, x] = lift.get(v0, v0)
+            for k in range(th):
+                v0 = int(c[y - 1 + th + k, x])
+                c[y - 1 + th + k, x] = drop.get(v0, v0)
     # rust streaks and pale lichen patches (ref-1, ref-4)
     for k in range(0):          # (cycle 3: 1-px rust streaks read as speckle/hairlines; removed)
         x, y = int(r.integers(4, 140)), int(r.integers(20, 105))
