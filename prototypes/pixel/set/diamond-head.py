@@ -148,6 +148,7 @@ class Scene:
             rad = 3.5 + 3.5 * r.random()
             cx, base = x + rad, HZ - 2
             hgt = rad * (0.6 + 0.3 * r.random()) + 2.5
+            lw, lu = 1 + int(r.random() * 3), -0.5 + 0.9 * r.random()        # each crown its own lit cap
             for xx in range(int(cx - rad), int(cx + rad) + 1):
                 if not (0 <= xx < W):
                     continue
@@ -156,7 +157,7 @@ class Scene:
                     continue
                 tt = int(round(base - hgt * math.sqrt(1 - u * u)))
                 for y in range(tt, base + 1):
-                    lit = u < 0.35 and y < tt + 2 + (u < -0.3)
+                    lit = u < lu and y < tt + lw + (u < lu - 0.6)
                     img[y, xx] = pk[0] if lit else pk[1] if y < base - 1 else pk[2]
             x += int(rad * 1.4) + int(r.random() * 3)
         for px in (150, 171, 188, 232):                      # far-shore palms (~25 m at ~2.5 km: ~9 px)
