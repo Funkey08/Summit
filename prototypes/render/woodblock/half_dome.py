@@ -131,7 +131,12 @@ def draw(v, mode):
     # the crown and the rounded back: a lit block whose lower edge curves down the shoulder (no rings)
     crown = pts(L2, 700, 1030)
     cb = [(x, float(np.interp(x, XS, L2)) + 40 + 70 * ((x - 760) / 270) ** 2) for x in np.arange(1030, 699.9, -6.0)]
-    v.bokashi(v.mask([crown + cb]) * m2, p["crown"], 312, p["dome"], 470)
+    if mode == "night":
+        # moonlight from the upper right: one graded wipe over the crown and shoulder, no lower edge, so no
+        # pale arc runs parallel to the dome's outline (lead review c4: halo)
+        v.radial(m2, p["crown"], 930.0, 250.0, 30, 300, alpha=0.6)
+    else:
+        v.bokashi(v.mask([crown + cb]) * m2, p["crown"], 312, p["dome"], 470)
     # the sheer north-west face and the buttress below it, facing Tenaya Canyon, as ONE shade plane: everything
     # left of a carved edge that drops from the crown's left lip down the buttress (zigzag, not a beam)
     face_r = zig((758, 318), (744, 610), 9, 5, fr2) + zig((744, 610), (905, 905), 11, 14, fr2, bow=0.7)[1:]

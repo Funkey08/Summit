@@ -158,20 +158,29 @@ def draw(v, mode):
                      cy + s * 0.7 * ir.uniform(0.6, 1.2) * math.sin(a0 + k * 2 * math.pi / n)) for k in range(n)])
     if isl:
         v.fill(v.mask(isl) * ms, p["rock2"], alpha=0.75)
-    # the Dablam: the hanging glacier, an ice apron hung under the summit; its top merges into the face
-    # snow (same white), only its bulging lower lip is cut and shaded blue
-    gx, gy = SX - 10, 350.0
+    # the Dablam: the hanging glacier, an ice shelf seated in the face under the summit. Its top is the face
+    # snow itself (no outline); its front is a broken blue ice cliff of stepped seracs whose height tapers to
+    # nothing at both ends, and it casts a shadow down the face below (lead review c4: not a floating disc)
+    gx, gy = SX - 10, 352.0
     gr0 = np.random.default_rng(42)
-    lipx = np.arange(gx - 58, gx + 56.1, 6.0)
-    lipy = [gy + 14 * math.cos((x - gx) / 58 * math.pi / 2) + gr0.uniform(-2, 2) for x in lipx]
-    lip_band = [(x, y - 3) for x, y in zip(lipx, lipy)] + [(x, y + 3) for x, y in zip(lipx[::-1], lipy[::-1])]
-    # the apron's bulge: a faint shade wiped up from the lip, so it reads as a hanging mass, not a cut
-    bulge = [(x, y - 26 * (1 - (abs(x - gx) / 60) ** 2)) for x, y in zip(lipx, lipy)] + [(x, y) for x, y in zip(lipx[::-1], lipy[::-1])]
-    v.bokashi(v.mask([bulge]) * ms, p["snow"], gy - 20, p["icesh"], gy + 12, alpha=0.6)
-    v.fill(v.mask([lip_band]) * ms, p["snowsh2"], alpha=0.6)
-    v.keyline([(x, y + 4) for x, y in zip(lipx, lipy)], p["snowsh2"], 0.9, seed=43)
-    # seracs: short vertical cuts in the lip
-    v.keyline([[(x, y - 6), (x + 1, y + 3)] for x, y in list(zip(lipx, lipy))[2:-2:3]], p["snowsh2"], 0.8, seed=44, alpha=0.7, many=True)
+    lipx = np.arange(gx - 74, gx + 62.1, 4.0)
+    lipy, toph = [], []
+    for x in lipx:
+        u = (x - (gx - 74)) / 136.0
+        lipy.append(gy + 8 * (u - 0.5) + 2.0 * math.sin(x / 13.0) + gr0.uniform(-1.0, 1.0))
+        toph.append((3 + 8 * math.sin(math.pi * u) ** 0.8) * (0.6 + 0.8 * gr0.random()))
+    # cliff front, broken: each serac its own height, tops slanting into each other (no crenellations)
+    top = [(x + gr0.uniform(-1.5, 1.5), y - toph[i]) for i, (x, y) in enumerate(zip(lipx, lipy))]
+    cliff = top + [(x, y) for x, y in zip(lipx[::-1], lipy[::-1])]
+    mcl = v.mask([cliff]) * ms
+    v.bokashi(mcl, p["icesh"], gy - 12, p["snowsh2"], gy + 6, alpha=0.8)
+    # its shadow on the face below, deepest under the middle, broken at the lower edge
+    shy = [y + 3 + 22 * math.sin(math.pi * (x - (gx - 74)) / 136.0) ** 1.3 * (0.7 + 0.3 * gr0.random()) for x, y in zip(lipx, lipy)]
+    shadow = [(x, y) for x, y in zip(lipx, lipy)] + [(x, y) for x, y in zip(lipx[::-1], shy[::-1])]
+    v.bokashi(v.mask([shadow]) * ms, p["snowsh"], gy, p["snow"], gy + 30, alpha=0.7)
+    # seracs: a few vertical cuts in the cliff front, uneven spacing
+    cuts = [[(x, y - toph[i] + 2), (x + 0.6, y - 1)] for i, (x, y) in enumerate(zip(lipx, lipy)) if i % 4 == 1 and toph[i] > 7]
+    v.keyline(cuts, p["snowsh2"], 0.9, seed=44, alpha=0.6, many=True)
     # ice flutes on the summit tooth: short strokes down the fall line
     fr2 = np.random.default_rng(51)
     fls = []

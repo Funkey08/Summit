@@ -22,7 +22,14 @@ import woodblock as wb  # noqa: E402
 D = wb.load_peak("everest")
 L1, L2, L3 = (np.array(D["layers"][i]["ridge"], dtype=float) for i in (1, 2, 3))
 XS = np.arange(401) * 4.0
-SX, SY = 756.0, 244.0
+# Poster balance (lead review c4): Everest must be the highest, clearly attached mass. Raise its summit
+# pyramid out of the Lhotse-Nuptse wall line (a cosine bump about the summit, true shape kept) and lower the
+# nearer Nuptse wall toward the cloud sea so it no longer towers over Everest at the right edge.
+_BUMP = 62.0 * np.clip(np.cos(np.clip((XS - 756.0) / 300.0, -1, 1) * math.pi / 2), 0, 1) ** 1.6
+L2 = L2 - _BUMP
+_f = np.interp(XS, [960.0, 1160.0], [1.0, 0.76])
+L3 = 640.0 - (640.0 - L3) * _f
+SX, SY = 756.0, 244.0 - 62.0
 SEA = 632.0  # top of the cloud sea in the Khumbu valley
 
 PAL = {
@@ -41,7 +48,7 @@ PAL = {
 }
 
 # peaks and their shaded (north-west, left) flanks: (peak x, peak y, base-of-spine x, left limit x, layer)
-SPINES = [(180, 410, 150, -10, 2), (SX, SY, 700, 300, 2), (620, 320, 560, 330, 3), (1292, 230, 1210, 1010, 3)]
+SPINES = [(180, 410, 150, -10, 2), (SX, SY, 700, 300, 2), (620, 320, 560, 330, 3), (1292, 330, 1210, 1010, 3)]
 
 
 def pts(r, x0=-20, x1=1620):
@@ -217,32 +224,43 @@ def draw(v, mode):
         if lay == 2:
             v.bokashi(m2 * v.mask([shade_poly(px, py, bx, lx, L2)]), p["snowsh"], py, p["snowsh2"], 620, alpha=0.95)
     # the black pyramid: the wind-scoured summit rock of the south-west face, bounded above by the true
-    # ridge and below by a ragged snow edge; the Yellow Band crosses it
-    pl, pr = SX - 64, SX + 78
+    # ridge and below by a ragged edge that runs DOWN the face in rock ribs and snow gullies (attached to
+    # the mountain, not a lid); the Yellow Band crosses it at a dip
+    pl, pr = SX - 96, SX + 104
     top_edge = [(x, float(np.interp(x, XS, L2)) - 3) for x in np.arange(pl, pr + 0.1, 4.0)]
     br = np.random.default_rng(12)
     low_edge = []
-    for x in np.arange(pr, pl - 0.1, -6.0):
+    for x in np.arange(pr, pl - 0.1, -5.0):
         t = (x - pl) / (pr - pl)
-        # a V: the rock triangle narrows down to the snow of the south-west face below the summit
-        vdepth = 92 * (1 - abs(t - 0.45) / 0.55) ** 1.2
-        y = float(np.interp(x, XS, L2)) + 6 + max(0.0, vdepth) + br.uniform(-4, 4)
+        # a deep V: the rock triangle narrows down the south-west face; ribs (long) and gullies (short)
+        vdepth = 150 * math.sin(math.pi * min(1.0, t ** 0.85)) ** 1.1
+        rib = (9 * math.sin(x / 21.0 + 1.3) + 5 * math.sin(x / 8.3)) * math.sin(math.pi * t)
+        y = float(np.interp(x, XS, L2)) + 3 + vdepth * 0.9 + rib
         low_edge.append((x, y))
     mp = v.mask([top_edge + low_edge]) * m2
-    v.bokashi(mp, p["rock"], SY, p["rock2"], 350)
-    band = [(SX - 60, 296), (SX + 10, 302), (SX + 76, 292), (SX + 76, 297), (SX + 8, 308), (SX - 60, 302)]
-    v.fill(v.mask([band]) * mp, p["band"], alpha=0.75)
-    # the lit right half of the pyramid, a second rock block
-    v.fill(mp * v.mask([[(SX + 2, SY - 5), (SX + 120, SY - 5), (SX + 120, 400), (SX + 30, 400)]]), p["rock2"], alpha=0.55)
-    # snow ledges on the pyramid, uneven
+    v.bokashi(mp, p["rock"], SY, p["rock2"], SY + 160)
+    band = [(SX - 70, SY + 58), (SX + 10, SY + 66), (SX + 84, SY + 54), (SX + 84, SY + 60), (SX + 8, SY + 73), (SX - 70, SY + 65)]
+    v.fill(v.mask([band]) * mp, p["band"], alpha=0.7)
+    # the lit right (east) face of the pyramid, a second rock block from the summit spine
+    v.fill(mp * v.mask([[(SX + 2, SY - 5), (SX + 140, SY - 5), (SX + 140, SY + 200), (SX + 20, SY + 200)]]), p["rock2"], alpha=0.6)
+    # snow ledges on the pyramid, uneven and sloping with the strata
     lr = np.random.default_rng(13)
     ledges = []
-    for k in range(6):
-        y = SY + 24 + k * 14 + lr.uniform(-3, 3)
-        x = SX - 30 + lr.uniform(-10, 40)
-        w = lr.uniform(8, 26)
-        ledges.append([(x, y), (x + w, y + w * 0.1), (x + w - 3, y + w * 0.1 + 3), (x + 2, y + 2.5)])
-    v.fill(v.mask(ledges) * mp, p["snow"], alpha=0.6)
+    for k in range(5):
+        y = SY + 26 + k * 20 + lr.uniform(-4, 4)
+        x = SX - 40 + lr.uniform(-10, 50)
+        w = lr.uniform(10, 28)
+        ledges.append([(x, y), (x + w, y + w * 0.15), (x + w - 3, y + w * 0.15 + 3.5), (x + 2, y + 3)])
+    v.fill(v.mask(ledges) * mp, p["snow"], alpha=0.55)
+    # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
+    # rock is rooted in the mountain (not a cap set on it)
+    rr = np.random.default_rng(17)
+    ribs = []
+    for xr, ln, wd in ():  # c5: tried rock ribs/wedges below the pyramid; they read as legs or ghosts
+        y0 = float(np.interp(xr, [q[0] for q in low_edge[::-1]], [q[1] for q in low_edge[::-1]])) - 10
+        lean = rr.uniform(-14, -4)
+        ribs.append([(xr - wd / 2, y0), (xr + wd / 2, y0), (xr + lean + wd * 0.12, y0 + ln), (xr + lean - wd * 0.2, y0 + ln * 0.8)])
+    v.bokashi(v.mask(ribs) * m2, p["rock2"], SY + 90, p["snowsh"], SY + 190, alpha=0.55)
     spurs(v, m2, L2, 20, 1000, p["snowsh2"], p["snow"], 26, 0.28, 0.1)
     flutes(v, L2, 40, 330, p["flute"], 21, 0.5, 600)
     flutes(v, L2, 830, 1000, p["snowsh2"], 22, 0.45, 600)

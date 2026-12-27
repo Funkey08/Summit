@@ -22,7 +22,7 @@ import woodblock as wb  # noqa: E402
 
 D = wb.load_peak("table-mountain")
 HZ = 655.0
-FLAT = 0.65
+FLAT = 0.52  # c5: lower again (lead review c4: the massif stood too tall for the Bloubergstrand distance)
 L1, L2 = (HZ - (HZ - np.array(D["layers"][i]["ridge"], dtype=float)) * FLAT for i in (1, 2))
 XS = np.arange(401) * 4.0
 WY = 661.0
@@ -91,14 +91,16 @@ def draw(v, mode):
     for x in np.arange(-20, 1620.1, 8.0):
         y = float(np.interp(x, XS, L2))
         taper = min(1.0, max(0.0, (x - 520) / 80), max(0.0, (1180 - x) / 80))
-        depth = (44 + 10 * math.sin(x / 47.0) + cr.uniform(-3, 3)) * taper + 1
+        depth = (38 + 9 * math.sin(x / 47.0) + 7 * math.sin(x / 13.0 + 0.7) + cr.uniform(-3, 3)) * taper + 1
         foot.append((x, min(y + depth, WY - 30)))
     band = pts(L2) + foot[::-1]
     mb = v.mask([band]) * m2
-    v.bokashi(mb, p["cliff"], 430, p["cliff2"], 500)
+    # the cliff wipes down into the slope colour at its ragged foot (one mass, no pale box on a plinth)
+    ytop = float(np.min(L2))
+    v.bokashi(mb, p["cliff"], ytop + 4, p["slope"], ytop + 64, gamma=0.9)
     # the lower slopes: fynbos and pine below the cliffs, darker toward the city
     low = [(x, y) for x, y in foot] + [(1620, WY + 2), (-20, WY + 2)]
-    v.bokashi(v.mask([low]) * m2, p["slope"], 470, p["slope2"], WY)
+    v.bokashi(v.mask([low]) * m2, p["slope"], ytop + 64, p["slope2"], WY)
     # buttresses and gullies down the cliff: short vertical carved strokes at uneven spacing,
     # Platteklip Gorge as the one deep notch right of centre
     g = []
@@ -257,12 +259,12 @@ def draw(v, mode):
 def main():
     out = wb.NIGHT
     t0 = time.time()
-    fw = 1300.0
+    fw = 1120.0  # c5: closer framing so the lowered massif stays the focus
     for mode, name in [("noon", "table-mountain-h12.00-app.png"), ("night", "table-mountain-h21.00-app.png")]:
         v = wb.View(1280, 820, 880 - 0.5 * fw, 862 - fw * 820 / 1280, fw, ss=3, seed=7)
         draw(v, mode)
         print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
-    v = wb.wall_view(880 - 0.5 * 1240, 862 - 1240 / 1.6, 1240, ss=2)
+    v = wb.wall_view(880 - 0.5 * 1080, 862 - 1080 / 1.6, 1080, ss=2)
     draw(v, "dusk")
     print(v.save(os.path.join(out, "wallpaper", "table-mountain.png")), round(time.time() - t0, 1))
 
