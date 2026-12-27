@@ -623,9 +623,22 @@ def riffelhorn(c, night):
     RIB_LIT = [0.42, 0.18, 0.62, 0.12, 0.35, 0.2]          # share of each rib's width in sun (left flank)
     RIB_DARK = [0.9, 0.7, 0.95, 0.66, 0.88, 0.8]           # where its shaded right flank starts
     wobs = [vnoise(H, 13 + 3 * i, 56 + i, 1.1) for i in range(len(GULLIES))]
+    # cycle 5 (open fault: ribs read as curtains): each gully jogs sideways at rock steps 8-14 rows apart, so
+    # the ribs break into stacked blocks with ledges, as the Riffelhorn's serpentinite steps (ref-4, ref-6)
+    jq = np.random.default_rng(59)
+    jogs = []
+    for i in range(len(GULLIES)):
+        j = np.zeros(H + 20)
+        y, off = 0, 0.0
+        while y < H + 20:
+            ln = int(jq.integers(8, 15))
+            j[y:y + ln] = off
+            off = float(np.clip(off + jq.choice([-3, -2, 2, 3]), -5, 5))
+            y += ln
+        jogs.append(j)
     def gully_x(i, y):
         x0, x1, w, ys = GULLIES[i]
-        return x0 + (x1 - x0) * min(1.0, max(0.0, (y - 10) / 110.0)) + wobs[i][y]
+        return x0 + (x1 - x0) * min(1.0, max(0.0, (y - 10) / 110.0)) + wobs[i][y] + jogs[i][y]
     fs = vnoise2(W, H, 9, 5, 54)
     for y in range(H):
         gx = [gully_x(i, y) for i in range(len(GULLIES))]
