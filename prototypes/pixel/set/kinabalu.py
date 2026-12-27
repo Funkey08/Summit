@@ -429,9 +429,11 @@ class Scene:
         if not night:
             # c4: the late-morning cloud belt lying on the forest just under the rock (ref-4) as the set's
             # separate cumulus masses (pixlib cloud_masses), with two gaps where the forest shows through
-            masses = cloud_masses(P, 417, 6, 286, 109, gaps=[(118, 150), (232, 248)], size=(12, 30),
-                                  height=(4, 8), front=[(40, 24, 6), (176, 30, 7)], jitter=3)
+            masses = cloud_masses(P, 417, 6, 286, 109, gaps=[(118, 150), (232, 248)], size=(10, 34),
+                                  height=(3, 9), front=[(40, 24, 6), (176, 30, 7)], jitter=7,
+                                  scraps=[(128, 117, 16, 4), (252, 113, 11, 3)])   # c5: wisps in the gaps
             paint_masses(land, masses, 0.0, mask=(YY < ROCK_FOOT[XX] - 4))
+            paint_masses(land, masses, 0.0, scraps=True, mask=(YY < ROCK_FOOT[XX] - 4))
         despeckle(land, mask=(land != sky) & (YY > 40), passes=1)       # crown and forest only
         lights = []
         paint_farm(P, land, night, lights)                               # windows are deliberate 1-px lights
