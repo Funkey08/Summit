@@ -168,8 +168,11 @@ def _spurs():
     cell, fu = spur_cells(u, 48, 30, 64)
     cell = cell + 100
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
-    reach = 3 + vnoise(59)(cell * 1.7) * 16
-    return ROCK_FOOT - reach * np.clip(1 - np.abs(fu - split) / 0.3, 0, 1) ** 1.6
+    reach = 2 + vnoise(59)(cell * 1.7) * 18
+    width = 0.12 + vnoise(60)(cell * 2.3) * 0.26                       # c5: tongues of varied width
+    p = np.clip(1 - np.abs(fu - split) / width, 0, 1) ** 1.3
+    rag = (vnoise(61)(xs * 0.7) - 0.5) * 4                              # ragged crowns, not straight V flanks
+    return ROCK_FOOT - reach * p + rag * np.minimum(1.0, p * 3)
 
 
 ROCK_FOOT = _spurs()
