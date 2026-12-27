@@ -426,6 +426,9 @@ class Scene:
             for k, i in enumerate(rp):
                 # pm10: the wooded shore mirrors two steps darker (a calm dark mass, not a second busy band)
                 lut[i] = rp[min(len(rp) - 1, k + (2 if nm in ('forest', 'poplar', 'ridge') else 1))]
+            if nm == 'ridge':                                     # crown bumps (lit 0 / mid 1) merge: no comb teeth
+                lut[rp[0]] = rp[2]
+                lut[rp[1]] = rp[2]
         wt = P.ramp('water')
         for i in P.ramp('sky'):
             lut[i] = wt[min(4, P.ramp('sky').index(i) // 2 + 1)] if not night else wt[1]
