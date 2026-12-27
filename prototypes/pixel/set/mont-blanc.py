@@ -732,6 +732,7 @@ def near(c, night):
         for dx in range(w):
             x = rx + ox + dx
             c[base - 1, x] = I['st0']                     # stone footing course
+            c[ry - 1, x] = I['st0']                       # (down to the shelf: no 1-row turf line under the annex)
             for k in range(hgt):
                 c[base - 2 - k, x] = I['wood']
         top_w = base - 2 - hgt                            # roof: eaves overhang 1 px, pitched in 2-px steps
@@ -741,7 +742,9 @@ def near(c, night):
             if b - a < 2:
                 break
             for dx in range(a, b):
-                c[top_w - r, rx + ox + dx] = I['roof']
+                # the sunlit left roof plane in a lighter slate above the dark eave row
+                lit = r >= 1 and dx < (a + b) // 2
+                c[top_w - r, rx + ox + dx] = I['gr1' if lit and not night else 'roof']
         for wx in range(2, w - 2, 4):                     # 2-px windows, lit at night
             for dx in (0, 1):
                 c[base - 4, rx + ox + wx + dx] = I['lamp' if night else 'roof']
