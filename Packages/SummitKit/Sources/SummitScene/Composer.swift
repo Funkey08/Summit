@@ -285,11 +285,13 @@ extension BuildContext {
     @discardableResult
     func put(_ choices: [AssetChoice], x: Double, y: Double, perMetre: Double, surface si: Int, stage: Stage,
              haze: Double = 0, rotation: Double = 0, tints: [String: String] = [:], reflect: Bool = false,
-             seat: [CGPoint]? = nil, r: inout SceneRNG) -> PlacedInstance? {
+             seat: [CGPoint]? = nil, seatAbove: Double = 0, r: inout SceneRNG) -> PlacedInstance? {
         // beyond the frame's sides there is no ground (and nothing to see)
         guard x > Surface.x0 + 2, x < 1640 - 2, let pick = mapping.pick(choices, &r) else { return nil }
+        // `seatAbove`: only things at least that many frame units tall are seated
+        let seated = seatAbove <= 0 || (assets[pick.name].map { $0.heightM * perMetre >= seatAbove } ?? false)
         return place(pick.name, x: x, y: y, perMetre: perMetre, stage: stage, tint: pick.tint, tints: tints, haze: haze,
-                     rotation: rotation, support: .ground(si), reflect: reflect, seat: seat, r: &r)
+                     rotation: rotation, support: .ground(si), reflect: reflect, seat: seated ? seat : nil, r: &r)
     }
 
     /// The region above surface `si`'s top line (and everything beside its span): an instance clipped to it is
@@ -686,8 +688,10 @@ extension BuildContext {
                         // a flat base on a sloping crest: sink it to the crest's lowest point under the middle 80 %
                         // of its width, so no corner hangs over air; the seat clip buries the rest (trees stand on a
                         // narrow trunk and keep the line at their anchor)
-                        let hw = pm * a.widthM * 0.4
+                        let hw = pm * a.widthM * 0.3
+                        let g0 = gy
                         for u in stride(from: -1.0, through: 1.0, by: 0.25) { gy = max(gy, Geo.yAt(line, x + u * hw)) }
+                        gy = min(gy, g0 + 0.2 * hh)      // never bury more than a fifth of it for the slope
                     }
                     place(pick.name, x: x, y: gy + sink, perMetre: pm, stage: .fore, tint: pick.tint,
                           rotation: item["rotation"]?.number ?? (r.next() - 0.5) * 3 + (item["lean"]?.number ?? 0) * -s,
@@ -856,8 +860,10 @@ extension BuildContext {
             guard let g = groundY(on: e.str("on"), x: x, t: t) else { continue }
             let (k0, k1) = e.pair("sink") ?? (e.num("sink") ?? 4, (e.num("sink") ?? 4) + 6)
             let y = g.y + (plainHere ? 1 : k0 + r.next() * (k1 - k0))
+            // big rocks are seated in a bank (their sunk base buried); small stones keep their whole outline
             put(table, x: x, y: y, perMetre: s, surface: g.surface, stage: g.stage, haze: e.num("haze") ?? 0,
-                rotation: (r.next() - 0.5) * 8, tints: tint, seat: plainHere ? nil : seatPolygon(g.surface), r: &r)
+                rotation: (r.next() - 0.5) * 8, tints: tint, seat: plainHere ? nil : seatPolygon(g.surface),
+                seatAbove: 40, r: &r)
         }
     }
 
@@ -871,13 +877,13 @@ extension BuildContext {
         // on a slope, the base stone sinks to the ground's lowest point under it (the seat clip buries the rest)
         if let st = stones.first, st.count >= 2, g.surface >= 0, g.surface < surfaces.count,
            let a0 = assets[st[0] * k > 30 * k ? "rock/boulder-b" : "rock/boulder-a"] {
-            let hw = st[0] * k * a0.widthM * 0.4, sf = surfaces[g.surface], bx = x + st[1] * k
+            let hw = st[0] * k * a0.widthM * 0.3, sf = surfaces[g.surface], bx = x + st[1] * k
             var low = g.y
             for u in stride(from: -1.0, through: 1.0, by: 0.25) {
                 let t = sf.topAt(bx + u * hw)
                 if t < 999 { low = max(low, t) }
             }
-            cy += low - g.y
+            cy += min(low - g.y, 0.2 * st[0] * k * a0.heightM)
         }
         var first = true
         var top: CGPoint?
