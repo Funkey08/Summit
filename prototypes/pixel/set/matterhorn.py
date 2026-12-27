@@ -395,10 +395,10 @@ def clouds_back(c, f, night):
     # stand still in the loop (cycle-2 decision); the motion lives in the banner cloud, water and choughs
     if not night:
         # midday cumulus building over the Zmutt / Dent Blanche ridges (ref-4, ref-2): behind the far range
-        blit(c, BANK[0], 252, 72)
-        blit(c, BANK[1], 286, 78)
+        blit(c, BANK[0], 252, 62)        # cycle 5: lifted clear of the far snow (auditor c4: merged with it)
+        blit(c, BANK[1], 288, 70)
         blit(c, BANK[2], 128, 92)
-    for m, x, y in ((DRIFT[0], 40, 30), (DRIFT[1], 122, 12)):
+    for m, x, y in ((DRIFT[1], 122, 12),):  # cycle 5: DRIFT[0] would sit on the lowered Riffelhorn like a hat
         if night and m is not DRIFT[0]:
             continue
         blit(c, m, x, y)
@@ -919,7 +919,7 @@ def near_shore(c, shore, night):
             dl = max(0, (peak - flat // 2) - x) / max(1, peak - x0)
             dr = max(0, x - (peak + flat - flat // 2)) / max(1, x0 + w - peak)
             e = max(dl, dr)
-            top = y0 + int(round(e * h * drop))
+            top = y0 + int(round(e ** 1.7 * h * drop))         # cycle 5: rounded shoulders, not prisms
             for y in range(top, y0 + h):
                 lit = x < ridge
                 n = 'sl0' if y - top < 2 and lit else ('sl1' if lit or y - top < 1 else 'sl2')
