@@ -47,8 +47,8 @@ PAL = {
     "noon": dict(
         sky=[(0, "#245aa6"), (0.6, "#6aa0d4"), (1, "#d2e2ec")],
         rock="#9296ac", rock_mid="#7c8098", rock_sh="#62677f", rock_sh2="#555a72", snow="#fbfbf6", snow_sh="#bcc8e0",
-        wall="#3e5a48", wall_rock="#7c7e8e", forest="#24382c", forest2="#16241c",
-        meadow="#a8a05a", meadow2="#8e8a4a", lawn="#7e8a46", lawn2="#6e7a3e", river="#7ab4b4", river_hi="#a8d4d0",
+        wall="#2f4a42", wall_rock="#70748a", forest="#24382c", forest2="#16241c",
+        meadow="#b0a25e", meadow2="#9a8c50", lawn="#8c8a4c", lawn2="#7c7642", river="#7ab4b4", river_hi="#a8d4d0",
         fireweed="#c0487a", rail="#6a4a32", rail_sh="#4a3222",
         hut="#8a5a3a", hut_roof="#4a3a36", win="#3a3030", moon=None),
     "night": dict(
@@ -112,15 +112,15 @@ def face(s, c, lit):
         run = []
         for x, y in top:
             d = y - crest(x)
-            frac = 0.12 + 0.78 * math.exp(-max(0.0, d) / 150.0)
-            t = p * frac * (0.75 + 0.55 * noise(x, seed))
-            if t > 2.2 and d > -4:
-                run.append((x, y, t))
+            frac = 0.1 + 0.8 * math.exp(-max(0.0, d) / 95.0)
+            t = p * frac * (0.7 + 0.65 * noise(x, seed))
+            if t > 3.2 and d > -4:
+                run.append((x, y, t - 3.0))
             elif run:
-                if len(run) > 2:
+                if len(run) > 5:
                     s.p(path([(x_, y_) for x_, y_, _ in run] + [(x_, y_ + t_) for x_, y_, t_ in run][::-1]), snow)
                 run = []
-        if len(run) > 2:
+        if len(run) > 5:
             s.p(path([(x_, y_) for x_, y_, _ in run] + [(x_, y_ + t_) for x_, y_, t_ in run][::-1]), snow)
     # the summit cap and the shoulder's ice: white from the skyline down a little (always snow-covered)
     cap = []
@@ -194,7 +194,17 @@ def build(mode, W, H):
     wc = s.clip(wd)
     s.add(f'<g clip-path="url(#{wc})">')
     wl_d = [(i * 4.0, ymap3(PEAK["layers"][3]["ridge"][i])) for i in range(401)]
-    s.p(path(wl_d + [(x, y + 40 + 25 * math.sin(x / 70.0)) for x, y in wl_d][::-1]), c["wall_rock"])
+    s.p(path(wl_d + [(x, y + 52) for x, y in wl_d][::-1]), c["wall_rock"])
+    # the treeline: spruce and fir spires climbing into the grey rock, taller and denser low, thinning high
+    rt_ = random.Random(23)
+    x = -10.0
+    while x < 1620:
+        i = max(0, min(400, int(x / 4)))
+        yb = wl_d[i][1] + 52 + rt_.uniform(-4, 6)
+        h = rt_.uniform(8, 26) * (1.6 if rt_.random() < 0.15 else 1.0)
+        w = h * rt_.uniform(0.26, 0.34)
+        s.p(path([(x - w, yb + 6), (x, yb - h), (x + w, yb + 6)]), c["wall"])
+        x += rt_.uniform(5, 13)
     s.add("</g>")
 
     # ---- forest band: spruce and fir spires of varied height on one crown line
@@ -224,6 +234,18 @@ def build(mode, W, H):
     hl = [(1170, 716), (1222, 742), (1262, 770), (1272, 800), (1252, 846), (1262, 900), (1322, 958), (1390, H + 10),
           (1420, H + 10), (1346, 956), (1290, 898), (1284, 846), (1300, 800), (1284, 766), (1240, 740), (1182, 716)]
     s.p(smooth_path(hl, close=True), c["river_hi"])
+    # willow and alder clumps along the river banks, sized by distance (2-3 m shrubs: (y - 700) * 1.6 px wide)
+    shrub = {"noon": "#6a6c36", "night": "#121638", "dusk": "#423c30"}[mode]
+    rs = random.Random(44)
+    for (bx, by) in [(1118, 712), (1186, 716), (1210, 738), (1328, 748), (1356, 776), (1222, 800), (1206, 842),
+                     (1358, 830), (1214, 900), (1416, 904)]:
+        r = (by - 700) * 0.16 * rs.uniform(0.8, 1.2) + 3
+        pts = []
+        for k in range(9):
+            a = math.pi * k / 8
+            rr = r * rs.uniform(0.8, 1.1)
+            pts.append((bx - math.cos(a) * rr * 1.5, by - math.sin(a) * rr * 0.8))
+        s.p(smooth_path(pts, close=True), shrub)
     # fireweed drifts on the meadow, ~60-120 m out: 1.2 m plants about 18-30 px tall at that distance
     rfw = random.Random(31)
     for (dx0, dy0, n) in [(560, 744, 9), (760, 752, 12), (960, 740, 7), (1450, 748, 8)]:
