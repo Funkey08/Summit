@@ -7,7 +7,8 @@
 base renders in renders/base/. Writes <night-dir>/morning.html (open it from Finder or with `open`).
 Record fields: slug, branch, track, title, kind (fix | alternative | adjustments), group (alternatives share one),
 problem, idea, evidence [..], peaks [..], measures [{name, before, after, better: lower|higher}], review [{by, note}],
-costs, decision, app (path relative to the night dir), commits [..].
+costs, decision, app (path relative to the night dir), commits [..], media [..] (GIF/PNG/MP4 paths relative to the
+night dir: animations, screen recordings, contact sheets).
 """
 import html, json, os, sys
 from datetime import datetime
@@ -63,6 +64,15 @@ def card(r):
           </div>
           <figcaption>{E(p)} <span class="hint">left: before (night base) · right: this branch</span></figcaption>
         </figure>""")
+    media = []
+    for m in r.get("media", []):
+        rel = m if not os.path.isabs(m) else os.path.relpath(m, night)
+        if not os.path.exists(os.path.join(night, rel)):
+            continue
+        if rel.lower().endswith((".mp4", ".mov", ".webm")):
+            media.append(f"<video src='{E(rel)}' controls loop muted playsinline></video>")
+        else:
+            media.append(f"<img src='{E(rel)}' alt='{E(os.path.basename(rel))}'>")
     review = "".join(f"<li><b>{E(x.get('by', ''))}</b>: {E(x.get('note', ''))}</li>" for x in r.get("review", []))
     evidence = "".join(f"<li>{E(x)}</li>" for x in r.get("evidence", []))
     app = r.get("app")
@@ -80,6 +90,7 @@ def card(r):
       {f"<details><summary>Evidence</summary><ul>{evidence}</ul></details>" if evidence else ''}
       {f"<details><summary>Review notes (not a verdict)</summary><ul>{review}</ul></details>" if review else ''}
       {app_html}
+      {f"<div class='media'>{''.join(media)}</div>" if media else ''}
       <div class="sliders">{''.join(sliders)}</div>
       <div class="pick">
         <label><input type="radio" name="p-{E(slug)}" value="keep"> Keep</label>
@@ -131,6 +142,8 @@ button.on {{ background:var(--accent); color:#fff; }}
 table.m {{ border-collapse:collapse; margin:8px 0; font-size:14px; }} table.m td, table.m th {{ border:1px solid #cfc4ae; padding:3px 10px; }}
 td.good {{ color:var(--good); font-weight:600; }} td.bad {{ color:var(--bad); font-weight:600; }}
 .sliders {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(520px, 1fr)); gap:12px; margin-top:10px; }}
+.media {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:12px; margin-top:10px; }}
+.media img, .media video {{ width:100%; border-radius:4px; image-rendering:pixelated; }}
 .cmp {{ margin:0; }} .stack {{ position:relative; line-height:0; }}
 .stack img {{ width:100%; display:block; }}
 .afterwrap {{ position:absolute; inset:0; overflow:hidden; clip-path:inset(0 0 0 50%); }}

@@ -12,7 +12,7 @@ WT=$(cd "$1" && pwd)
 LABEL=$(echo "$2" | tr -c 'A-Za-z0-9-\n' '-')
 OUT=$3
 SCRATCH=${SUMMIT_NIGHT_SCRATCH:-$HOME/.hermes/cache/scratch/summit-night}
-DD="$SCRATCH/dd-$LABEL"
+DD=${SUMMIT_APP_DD:-"$SCRATCH/dd-$LABEL"}   # a shared DerivedData (one worktree, branches built in turn) builds incrementally
 mkdir -p "$OUT"
 xcodebuild -project "$WT/app/Summit.xcodeproj" -scheme Summit -configuration Debug -derivedDataPath "$DD" \
     CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build >"$SCRATCH/xcodebuild-$LABEL.log" 2>&1 \
