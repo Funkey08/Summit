@@ -40,22 +40,63 @@ def grass_bank(y0, amp, blades, heads=None, seed=1):
     return fg
 
 
+def acacia_bank(y0, amp, blades, trees, seed=1):
+    """Grass bank plus umbrella-thorn silhouettes (flat crowns), rooted on the bank line."""
+    grass = grass_bank(y0, amp, blades, seed=seed)
+
+    def fg(cv, p, tod):
+        xs = np.linspace(-60, S.FW + 60, 400)
+        yb = y0 + amp * np.sin(xs / 140.0 + 0.7) + 0.4 * amp * np.sin(xs / 47.0)
+        rng = np.random.default_rng(seed + 50)
+        polys, crowns = [], []
+        for (x, h) in trees:
+            g = np.interp(x, xs, yb) + 4
+            lean = rng.uniform(-0.12, 0.12) * h
+            tw = 0.035 * h
+            top = (x + lean, g - 0.62 * h)
+            polys.append(np.array([[x - tw, g], [top[0] - tw * 0.5, top[1]], [top[0] + tw * 0.5, top[1]], [x + tw, g]]))
+            # two forked limbs up to a wide, flat crown
+            for s in (-1, 1):
+                polys.append(np.array([[top[0] - tw * 0.4, top[1] + 2], [top[0] + s * 0.28 * h, g - 0.82 * h],
+                                       [top[0] + s * 0.28 * h + tw * 0.6, g - 0.82 * h], [top[0] + tw * 0.4, top[1] + 2]]))
+            cw = h * rng.uniform(0.95, 1.2)
+            cy = g - 0.86 * h
+            for k in range(7):
+                t = (k + 0.5) / 7
+                crowns.append((top[0] - cw / 2 + t * cw, cy - rng.uniform(0, 0.05) * h,
+                               cw * 0.13, h * rng.uniform(0.07, 0.11)))
+        m = np.maximum(cv.mask(polys), cv.ellipses(crowns))
+        cv.fill(m, p["detail"])
+        grass(cv, p, tod)
+    return fg
+
+
 PEAKS = {
     "fuji": dict(
         seed=7, snow_y=438.0, skirt_y=472.0, facet_k=0.55, sky_mid=360,
-        moon=(430.0, 150.0, 15.0), windows=(330.0, 780.0, 660.0), nstars=420,
+        moon=(1250.0, 140.0, 15.0), windows=(330.0, 780.0, 660.0),
         clouds=[], birds=[(1130, 205, 6), (1152, 216, 4.5), (1108, 224, 4.5)],
         foreground=grass_bank(872.0, 6.0, 260, seed=2), wall_tod="dusk", app_frac=0.6, wall_frac=0.5,
         pal={},
     ),
     "matterhorn": dict(
         seed=8, facet_k=0.18, sky_mid=330, extra_snow={1: 560.0}, snow_rim=(6.0, 34.0, 520.0, 1180.0),
-        moon=(1180.0, 130.0, 14.0), nstars=480,
+        moon=(1180.0, 130.0, 14.0),
         birds=[(1040, 170, 6), (1063, 181, 4.5), (1020, 188, 4.5)],
         foreground=grass_bank(878.0, 5.0, 300, heads=3, seed=4), wall_tod="dusk", app_frac=0.6, wall_frac=0.5,
         pal={"noon": {"lit": "#8193b8", "shade": "#4a5884", "skirt": "#56607e", "skirt_sh": "#3f4868",
                       "near": "#8a7b5c", "bank": "#4b4436", "detail": "#24251f"},
              "night": {"near": "#141c30"}},
+    ),
+    "kilimanjaro": dict(
+        seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(512.0, 24.0), zoom=1.22, y_shift=105.0,
+        moon=(1290.0, 150.0, 15.0),
+        birds=[(1240, 230, 6), (1262, 241, 4.5), (1218, 248, 4.5)],
+        foreground=acacia_bank(806.0, 4.0, 220, [(330.0, 105.0), (1380.0, 88.0), (1480.0, 66.0)], seed=6),
+        wall_tod="dusk", app_frac=0.66, wall_frac=0.6,
+        pal={"noon": {"lit": "#6f7ea6", "shade": "#56648f", "near": "#2d4446", "bank": "#1e2c2c",
+                      "detail": "#172122", "snow": "#f2efe6", "cloud": "#e6eef4", "cloud_sh": "#bccbdc"},
+             "dusk": {"near": "#2f2c4f"}},
     ),
 }
 

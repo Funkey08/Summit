@@ -127,11 +127,15 @@ def facet_poly(sx, sy, k, side="right"):
     return np.array([[sx, sy - 40], [-200, sy - 40], [-200, yb], [xb, yb], [sx, sy]])
 
 
-def stars(cv, rng, n, y_max, col, horizon_fade):
+def stars(cv, rng, n, y_max, col, horizon_fade, avoid=None):
     items_big, items_small = [], []
     xs = rng.uniform(cv.x0, cv.x0 + cv.W * cv.ss / cv.s, n)
     ys = rng.power(0.6, n) * (y_max - cv.y0) + cv.y0
     br = rng.uniform(0.35, 1.0, n)
+    if avoid is not None:     # keep the title zone (frame x0, x1, y0, y1) one calm value group
+        ax0, ax1, ay0, ay1 = avoid
+        keep = ~((xs > ax0) & (xs < ax1) & (ys > ay0) & (ys < ay1))
+        xs, ys, br = xs[keep], ys[keep], br[keep]
     lev = np.clip(br * np.clip((y_max - ys) / horizon_fade, 0.15, 1.0), 0, 1)
     px = cv.s / cv.ss                      # output px per frame unit
     for lo, hi in ((0, 0.3), (0.3, 0.55), (0.55, 0.8), (0.8, 1.01)):

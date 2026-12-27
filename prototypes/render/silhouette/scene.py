@@ -17,12 +17,12 @@ OUT = "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette
 PAL = {
     "noon": dict(sky=["#3f7fc6", "#7fb3dd", "#d5ebf2"], far=["#a9c6d8", "#8fb0c8"],
                  lit="#6d86b4", shade="#46598c", skirt="#3b5a72", skirt_sh="#2f4863",
-                 snow="#f6f8fb", snow_sh="#bccbe4", near="#2c4f57", bank="#1d3438",
+                 snow="#f5f1e8", snow_sh="#bccbe4", near="#2c4f57", bank="#1d3438",
                  water=["#6f9fc4", "#3f6f95"], ripple="#c9e0ee", detail="#16282c",
                  bird="#27404a", cloud="#ffffff", cloud_sh="#d7e4f0", star=None),
-    "night": dict(sky=["#0a0f2e", "#16305a", "#2a6a78"], far=["#2b4f6e", "#213f5e"],
+    "night": dict(sky=["#111d45", "#1c3660", "#2c6878"], far=["#2b4f6e", "#213f5e"],
                   lit="#2d4675", shade="#1b2a52", skirt="#15284a", skirt_sh="#101f3d",
-                  snow="#a9bfdc", snow_sh="#647ca6", near="#0f1d33", bank="#070d1a",
+                  snow="#c3d2e0", snow_sh="#647ca6", near="#0f1d33", bank="#070d1a",
                   water=["#123049", "#08142a"], ripple="#5d86a8", detail="#050a14",
                   bird=None, cloud="#3a557e", cloud_sh="#2b4268", star="#f3f1e4",
                   moon="#f4efd6", window="#ffc46b"),
@@ -88,8 +88,9 @@ def scene(pid, d, tod, cfg):
         # snow plastered under the ridge: depth per side of the summit, frayed into gully fingers
         dl, dr, x_a, x_b = cfg["snow_rim"]
         dep = snow_line(xs, np.full_like(xs, -10.0), 0.0, True, np.random.default_rng(4), amp=(4, 60), every=24.0, wmul=2.0)
-        side = np.where(xs < sx, dl, dr)
-        lowf = np.where((xs > x_a) & (xs < x_b), pr + side + dep * (side / max(dl, dr)), np.nan)
+        side = dl + (dr - dl) * np.clip((xs - sx) / 45.0, 0, 1)
+        side = side * np.clip((xs - x_a) / 70.0, 0, 1) * np.clip((x_b - xs) / 90.0, 0, 1)
+        lowf = pr + side + dep * (side / max(dl, dr))
         lowf = np.where(lowf > pr + 1.0, lowf, np.nan)
     extra_snow = cfg.get("extra_snow", {})
 
@@ -118,7 +119,9 @@ def scene(pid, d, tod, cfg):
             top = float(ly.min())
             if i == pk:
                 cv.fill(m, T(p["lit"]), T(mix(p["lit"], p["skirt"], 0.25)), Y(top), Y(hz))
-                fac = cv.mask([M(S.facet_poly(sx, sy, cfg["facet_k"]))]) * m
+                fx = sx + cfg.get("facet_dx", 0.0)
+                fy = float(np.interp(fx, lx, ly))
+                fac = cv.mask([M(S.facet_poly(fx, fy, cfg["facet_k"]))]) * m
                 cv.fill(fac, T(p["shade"]), T(mix(p["shade"], p["skirt_sh"], 0.3)), Y(top), Y(hz))
                 if cfg.get("skirt_y"):
                     yl = np.maximum(ly, cfg["skirt_y"] + 6 * np.sin(lx / 37.0) + 4 * np.sin(lx / 13.0))
@@ -143,11 +146,26 @@ def scene(pid, d, tod, cfg):
             else:
                 c = p["near"]
                 cv.fill(m, T(c), T(mix(c, p["bank"], 0.6)), Y(top), Y(top + 160))
+            if i == pk and not mirror and cfg.get("belt"):
+                # the flat stratocumulus belt lying on the forest zone, lumpy tops, flat base
+                by, bh = cfg["belt"]
+                br_ = np.random.default_rng(21)
+                items, x = [], -80.0
+                while x < S.FW + 80:
+                    r = br_.uniform(10, 26)
+                    items.append((x, by + br_.uniform(-4, 6), r * 1.6, r))
+                    x += r * br_.uniform(1.2, 2.0)
+                cm = cv.ellipses(items)
+                rect = np.array([[-100, by], [S.FW + 100, by], [S.FW + 100, by + bh], [-100, by + bh]])
+                cm = np.maximum(cm, cv.mask([rect])) * (cv.yy < by + bh)[:, None]
+                cv.fill(cm, p["cloud"])
+                cv.fill(cm * (cv.yy > by + bh * 0.55)[:, None], p["cloud_sh"])
 
     def draw(cv):
         cv.sky([(cv.y0 - 1, sky[0]), (cfg.get("sky_mid", 380), sky[1]), (hz, sky[2])])
         if tod == "night":
-            S.stars(cv, np.random.default_rng(11), cfg.get("nstars", 420), hz - 40, p["star"], 260)
+            S.stars(cv, np.random.default_rng(11), cfg.get("nstars", 110), hz - 40, p["star"], 260,
+                    avoid=cfg.get("title_zone", (0.0, 760.0, 0.0, 300.0)))
             mx, my, mr = cfg["moon"]
             # moon halo: a smooth radial gradient (sky only), then a crisp disc
             yy = cv.yy[:, None]
@@ -213,12 +231,13 @@ def run(pid, cfg):
     d = S.load(pid)
     os.makedirs(os.path.join(OUT, "wallpaper"), exist_ok=True)
     times = []
-    jobs = [("noon", f"{pid}-h12.00-app.png", 1280, 820, 3, cfg.get("app_frac", 0.6), 1.0),
-            ("night", f"{pid}-h21.00-app.png", 1280, 820, 3, cfg.get("app_frac", 0.6), 1.0),
-            (cfg["wall_tod"], f"wallpaper/{pid}.png", 2560, 1600, 2, cfg.get("wall_frac", 0.5), 1.0)]
+    zoom, ysh = cfg.get("zoom", 1.0), cfg.get("y_shift", 0.0)
+    jobs = [("noon", f"{pid}-h12.00-app.png", 1280, 820, 3, cfg.get("app_frac", 0.6), zoom),
+            ("night", f"{pid}-h21.00-app.png", 1280, 820, 3, cfg.get("app_frac", 0.6), zoom),
+            (cfg["wall_tod"], f"wallpaper/{pid}.png", 2560, 1600, 2, cfg.get("wall_frac", 0.5), zoom)]
     for tod, name, W, H, ss, frac, zoom in jobs:
         t = time.time()
-        x0, y0, s = S.crop_for(d, W, H, frac, zoom, cfg.get("y_shift", 0.0))
+        x0, y0, s = S.crop_for(d, W, H, frac, zoom, ysh)
         cv = S.Canvas(W, H, x0, y0, s, ss)
         scene(pid, d, tod, cfg)(cv)
         cv.finish().save(os.path.join(OUT, name))
