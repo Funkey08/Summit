@@ -50,7 +50,8 @@ PAL = {
     ),
     'night': dict(
         sky=['#04060e', '#060a16', '#090e1e', '#0c1428', '#111a33', '#16213d'],
-        cone=['#25273a', '#1f2131', '#1a1b29', '#151621', '#0e0f17'],
+        cone=['#383b52', '#2f3146', '#27293b', '#1f202f', '#161722'],          # c5: lighter than the floor
+        rim=['#5a5e7e'],                                                       # c5: starlit skyline rim
         pumice=['#3a3a50', '#303045', '#28283a'],
         sulph=['#40405a'],
         lava=['#1c1a24', '#17161f', '#121119', '#0d0c13'],
@@ -151,8 +152,26 @@ class Scene:
         self.paint_floor()
         self.paint_plants()
         self.paint_buildings()
+        self.calm_sky_edges()
         self.stars = star_field(27, 300 if night else 70, 100)
         hy = cone_y(TX)
+
+    # c5 (auditor c4): keep the sky's ordered dither off the cone's flank: sky pixels within 5 px of the land take
+    # their row's main sky colour (only the sky ramp; the Milky Way and stars are untouched)
+    def calm_sky_edges(self):
+        sky, land = self.sky, self.land >= 0
+        ramp = list(set(self.P.ramp('sky')))
+        near = np.zeros_like(land)
+        for d in range(-5, 6):
+            for e in range(-3, 4):
+                near |= np.roll(np.roll(land, d, axis=1), e, axis=0)
+        for y in range(H):
+            isk = np.isin(sky[y], ramp) & ~land[y]
+            row = sky[y][isk]
+            if row.size == 0:
+                continue
+            vals, cnt = np.unique(row, return_counts=True)
+            sky[y][isk & near[y]] = vals[np.argmax(cnt)]
 
     # ---- sky ----------------------------------------------------------------------------------------------
     def paint_dawn_sky(self):
@@ -271,6 +290,10 @@ class Scene:
                     c = alp[0] if (dx < 2 and y < TY + 9) else alp[1] if y < TY + 9 else alp[2]
                 if depth == 0 and not self.night and c in (cn[1], cn[2]):
                     c = cn[0] if lit else cn[1]                       # the skyline's lit rim
+                if self.night and x < TX - 9 and depth <= 1:
+                    c = P('rim')                                      # c5: a pale cool rim (left flank) against the stars
+                elif self.night and x < TX - 9 and depth <= 5 and c in (cn[1], cn[2], cn[3]):
+                    c = cn[0]                                         # ... stepping down into the face, not an outline
                 img[y, x] = c
             self.top[x] = min(self.top[x], max(0, y0))
         cone_mask = img >= 0
