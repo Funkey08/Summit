@@ -156,9 +156,12 @@ def build(mode, W, H):
     # gully shadows: thin radial wedges from the crater rim
     snowclip = s.clip(snow)
     s.add(f'<g clip-path="url(#{snowclip})">')
-    for ang, ln in [(-0.62, 160), (-0.45, 120), (-0.25, 190), (0.05, 150), (0.22, 175), (0.4, 120), (0.58, 150)]:
-        x0 = sx + 60 * math.sin(ang)
-        y0 = sy + 8
+    for i_, (ang, ln) in enumerate([(-0.62, 160), (-0.45, 120), (-0.25, 190), (0.05, 150), (0.22, 175), (0.4, 120), (0.58, 150)]):
+        # c18: gullies start at different depths below the rim (not one ruled fan from a single ring)
+        off = [0, 22, 6, 30, 12, 26, 4][i_]
+        x0 = sx + (60 + off * 0.9) * math.sin(ang)
+        y0 = sy + 8 + off
+        ln = ln - off * 0.5
         x1, y1 = x0 + ln * math.sin(ang) * 1.3, y0 + ln
         s.p(path([(x0 - 1.2, y0), (x1, y1), (x0 + 1.8, y0)]), c["gully"], 'fill-opacity="0.8"')
     s.add("</g>")
