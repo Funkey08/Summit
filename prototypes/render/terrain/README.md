@@ -90,6 +90,14 @@ fit (then `squash` widens the lake as for Rainier). Kahikatea spires use `rainie
 (`aoraki.mirror_spires`). `ripple_every` (style, default 60) thins the lake's ripple strokes. Kilimanjaro's belt
 values live in `kilimanjaro.BELT` (uneven gaps, height wander, thickness, `seat` = share hidden by the nearer ridge).
 
+Cycle 13: Kilimanjaro's belt lies on the mountain's flank (`BELT` alt 2,900-3,500 m at 22 km, `feet=False` = no
+nearer ridge, so the forest slope shows below it; `rag` ragged underside, `lift_cap` + `smooth` round the lobe cusps,
+`envelope` slow swell, `body` = thickness under the lumps); `FRAME` fov 26 / summit_x 0.52 shows the east shoulder.
+Matterhorn: `matterhorn.NearFlat` (opt-in via `NEAR`, poster licence) wraps the DEM so ground within `d1`..`d2` m of
+the eye is scaled toward the lake level by `k` (the Riffelhorn wall frames instead of filling a third of the frame);
+`cottongrass()` (`COTTON`) draws clumped heads at varied depth instead of heads on blade tips. Everest: flag strings
+ending on the crest tie to a stake in a stone pile (`flag_stake`, default on). Fuji noon: deeper sky, lighter cap.
+
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
 nearest large neighbour (`despeckle`), and only then coloured and downsampled.
