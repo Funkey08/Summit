@@ -365,6 +365,8 @@ def paint_massif(P, img, dusk=False):
     bkeep = rb.random(len(bedges)) > 0.35
     rib = ~lit & (bf < 2) & bkeep[bi] & (vnoise(304)(YC * 0.035 + bi * 5.1) > 0.3) & (XC < shade_line - 3)
     c = np.where(rib, np.where(deep, g[4], g[5]), c)
+    # c5: the sheets continue round into the shadow: a few of their lips as dark steps on the upper buttress
+    c = np.where(~lit & ~deep & lip & (stone[ki] > 0.5) & (XC < shade_line - 4), g[5], c)
     # streaks/gullies down the walls along the fall line: 2 px wide, varied length, sparse (never across a lip)
     sx = v1(np.floor(XC / 2) * 0.64) > np.where(XC > shade_line, 0.66, 0.8)
     top_s = 74 + v3(XC * 0.11) * 50
