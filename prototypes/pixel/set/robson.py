@@ -358,24 +358,26 @@ def paint_centre(P, img, night, lights):
                 img[base - 2 + dy, wx + dx] = P('win')
         if night:
             lights.append((wx, base - 2))
-    # the steep gable roof (ridge parallel to the facade), a 1 px eave each side, gable end on the right
+    # c8: the steep gable roof seen from the front-left (ref-2): the long roof plane over the facade (eave
+    # 1 px proud, darker eave row), the gable end on the right as a timber triangle under the roof edge
+    ge = 8                                                     # width of the gable end (the side wall)
+    for x in range(x1 - ge, x1):
+        for y in range(base - wall_h + 1, base + 1):
+            img[y, x] = wb[1] if y < base else wb[2]
     for j in range(roof_h):
         y = base - wall_h - j
-        xa, xb = x0 - 1 + j, x1 - (roof_h - j) - 1
+        xa = x0 - 1 + j // 2
+        xb = x1 - ge + j                                      # roof plane meets the gable's sloping edge
         for x in range(xa, xb + 1):
-            img[y, x] = rf[0] if j > 1 else rf[1]
-    for j in range(roof_h):                                  # gable end: a timber triangle
-        y = base - wall_h - j
-        for x in range(x1 - roof_h + j - 1, x1 - j + 1 + roof_h - j - roof_h):
-            pass
-    for j in range(roof_h + 1):
-        y = base - wall_h - j + 1
-        for x in range(x1 - 5 + j // 2, x1 - j // 2):
-            if j > 0:
-                img[y, x] = wb[1]
-    for j in range(roof_h):
-        y = base - wall_h - j
-        img[y, x1 - 6 + j // 2] = rf[1]
+            img[y, x] = rf[1] if j == 0 else rf[0]
+        # the gable triangle: from the roof edge to the far corner, narrowing upward
+        for x in range(xb + 1, x1 - j):
+            img[y, x] = wb[1]
+        if x1 - j - 1 > xb:
+            img[y, x1 - j] = rf[1]                            # far barge board
+    if night:
+        img[base - 2, x1 - 4] = P('win')                      # a lit door light on the gable end
+        lights.append((x1 - 4, base - 2))
 
 
 def paint_fence(P, img):
