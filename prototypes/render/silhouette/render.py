@@ -212,12 +212,24 @@ PEAKS = {
                       "detail": "#172122", "snow": "#f2efe6", "cloud": "#e6eef4", "cloud_sh": "#bccbdc"},
              "dusk": {"near": "#2f2c4f"}},
     ),
+    # eve c3: Half Dome from Glacier Point: summer granite, no snow; a sun from the south-west lights the shoulder
+    # and leaves the sheer north-west face in shade; Yosemite's pines and a park lodge on the near point
+    "half-dome": dict(
+        dem_bands=True, snow_layers=False, sun={"noon": (215.0, 45.0), "night": (215.0, 45.0), "dusk": (250.0, 18.0)},
+        shade_thr={"noon": 0.45, "night": 0.45, "dusk": 0.45}, blur=(4, 3), min_cells=(2000, 30),
+        seed=13, sky_mid=330, moon=(1120.0, 150.0, 14.0), nstars=150,
+        birds=[(1110, 200, 6), (1133, 211, 4.5), (1090, 218, 4.5)],
+        foreground=grass_bank(960.0, 2.0, 10, seed=14),   # below the frame: the culture banks carry the foot
+        wall_tod="dusk", app_frac=0.6, wall_frac=0.5,
+        pal={"noon": {"lit": "#b9bcc4", "shade": "#7f8598", "skirt": "#5d7a63", "skirt_sh": "#4b6553",
+                      "near": "#3f5a48", "bank": "#2f4638", "detail": "#1f3128"}},
+    ),
 }
 
 
 if __name__ == "__main__":
     import culture_specs as CS
-    for _n in ("fuji", "matterhorn", "kilimanjaro", "everest", "ama-dablam", "table-mountain"):
+    for _n in ("fuji", "matterhorn", "kilimanjaro", "everest", "ama-dablam", "table-mountain", "half-dome"):
         PEAKS[_n]["culture"] = getattr(CS, _n.replace("-", "_"))
     names = sys.argv[1:] or list(PEAKS)
     for n in names:

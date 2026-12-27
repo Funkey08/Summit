@@ -51,6 +51,9 @@ CFG = {
     "table-mountain": dict(bands=[0.1, 3.0, 8.0, 12.0, 14.5, 24.0, 35.0, 50.0, 80.0],
                            proj=dict(pxPerDegY=70.0),
                            snow=dict(line=9000, amp=0, wl=1200, curv_m=0.0, slope_max=90, slope_m=0)),
+    # eve c3: Half Dome from Glacier Point (4 km), summer: no snow; Clouds Rest in the band behind
+    "half-dome": dict(bands=[0.05, 0.4, 1.0, 2.0, 3.0, 5.5, 9.0, 15.0, 30.0, 60.0],
+                      snow=dict(line=9000, amp=0, wl=1200, curv_m=0.0, slope_max=90, slope_m=0)),
 }
 
 

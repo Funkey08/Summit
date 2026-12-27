@@ -39,6 +39,9 @@ MASK_HIDE = {
     # the walk-in across the hazed lower slab below the Dablam wall (reads as a nearer foothill); the SW ridge
     # crest above stays shown
     "ama-dablam": [[(560, 820), (560, 520), (900, 422), (1160, 438), (1280, 454), (1280, 820)]],
+    # the cables route climbs the hidden east side (the data marks the face stretch hidden): the sheer NW face and
+    # the lit flank are hidden, only the arrival on the summit crown shows
+    "half-dome": [[(540, 302), (960, 302), (990, 640), (540, 640)]],
 }
 MIN_RUN = 60.0   # px: a shown stretch shorter than this, apart from the summit run, reads as a stray stroke
 

@@ -399,3 +399,102 @@ def everest(V, p, tod):
         out.append(("poly", q, T(tod, *rc)))
     out += _windows(V, wpts, tod, p, 0.3)
     return out
+
+
+# ------------------------------------------------------------------ Half Dome from Glacier Point (eve c3)
+def _pine(h, seed):
+    """Jeffrey / ponderosa pine: a tall straight trunk with a few flat-topped tufted crown clumps."""
+    rng = np.random.default_rng(seed)
+    trunk = [np.array([[-0.035 * h, 0], [-0.02 * h, -0.95 * h], [0.02 * h, -0.95 * h], [0.035 * h, 0]])]
+    limbs, clumps = [], []
+    for k, (t, side) in enumerate(((0.42, -1), (0.52, 1), (0.62, -1), (0.72, 1), (0.82, -1), (0.92, 1))):
+        y = -t * h
+        L = h * (0.26 - 0.15 * (t - 0.42)) * rng.uniform(0.8, 1.15)
+        x1 = side * L
+        limbs.append(np.array([[0, y + 0.012 * h], [x1, y - 0.06 * h], [x1, y - 0.045 * h], [0, y - 0.012 * h]]))
+        for j in range(4):
+            clumps.append((x1 * rng.uniform(0.35, 1.05), y - 0.07 * h + rng.uniform(-0.025, 0.02) * h,
+                           h * rng.uniform(0.07, 0.10), h * rng.uniform(0.045, 0.06)))
+    clumps.append((0.0, -0.98 * h, 0.08 * h, 0.06 * h))
+    return trunk + limbs, clumps
+
+
+def half_dome(V, p, tod):
+    far, mid, near, win = K.tones(p, tod)
+    out = []
+    forest = T(tod, "#2c4536", "#131a42", "#2a2440")
+    forest_lit = T(tod, "#3d5a44", "#1a2250", "#3a2f4a")
+    # the forest of Tenaya Canyon's floor between the two banks: a hazier far row burying the dome's foot,
+    # then one row of fir tips (calm, low)
+    tips = []
+    rng = np.random.default_rng(31)
+    u = 0.27
+    while u < 0.86:
+        h = rng.uniform(8.0, 13.0)
+        tips += V.place(K.conifer(h, 0.3, 4), u, 0.935 + 0.02 * np.sin(u * 9.0) + rng.uniform(-0.004, 0.006))
+        u += rng.uniform(0.007, 0.012)
+    uu = np.linspace(0.26, 0.88, 40)
+    band, _ = V.mound([(float(a), 0.935 + 0.02 * np.sin(a * 9.0) - 0.012) for a in uu])
+    tips.append(band)
+    out.append(("poly", tips, T(tod, "#5c7a66", "#1c2458", "#4a4060")))
+    tips = []
+    u = 0.26
+    while u < 0.80:
+        h = rng.uniform(7.0, 11.0)
+        tips += V.place(K.conifer(h, 0.3, 4), u, 1.0 + rng.uniform(-0.004, 0.006))
+        u += rng.uniform(0.008, 0.014)
+    band, _ = V.mound([(0.25, 0.985), (0.81, 0.985)])
+    tips.append(band)
+    out.append(("poly", tips, forest_lit))
+    # right: a forested bank (red firs) with a park ranger cabin (brown logs, green roof)
+    right, pr = V.mound([(0.66, 1.03), (0.76, 0.915), (0.88, 0.88), (1.03, 0.87)])
+    firs = []
+    for u_, h in ((0.745, 15.0), (0.775, 19.0), (0.80, 14.0), (0.925, 18.0), (0.95, 13.0), (1.0, 20.0)):
+        firs += V.place(K.conifer(h, 0.27), u_, K.ground(pr, u_) + 0.006)
+    out.append(("poly", firs, forest_lit))
+    out.append(("poly", [right], forest))
+    ug = 0.865
+    g = K.ground(pr, ug) + 0.004
+    q = K.chalet(15.0, 12.5)
+    out.append(("poly", V.place(q[:1], ug, g), T(tod, "#7a4e2e", "#262a5c", "#5a3a3e")))
+    out.append(("poly", V.place(q[1:], ug, g), T(tod, "#3f6a45", "#151c46", "#2f3a44")))
+    out.append(("poly", V.place([K._R(3.0, -12.5, 4.6, -8.0)], ug, g), T(tod, "#8a8478", "#232858", "#4a4050")))
+    wins = [(ug - 0.012, g - 0.013), (ug + 0.012, g - 0.013)]
+    if tod != "noon":
+        out += _windows(V, wins, tod, p, 0.42)
+    else:
+        out.append(("poly", V.place([K._R(-5.2, -6.2, -3.0, -3.8), K._R(3.0, -6.2, 5.2, -3.8)], ug, g),
+                    C("#3a2a20")))
+    pt, pc = _pine(50.0, 41)
+    out.append(("poly", V.place(pt, 0.975, K.ground(pr, 0.975) + 0.006), T(tod, "#5a3e2c", "#141a40", "#3a2838")))
+    out.append(("ell", V.place_e(pc, 0.975, K.ground(pr, 0.975) + 0.006), forest))
+    # left: Glacier Point's granite apron, the brown overlook railing and two big Jeffrey pines
+    left, pl = V.mound([(-0.03, 0.80), (0.08, 0.79), (0.19, 0.805), (0.29, 0.85), (0.36, 0.93), (0.42, 1.03)])
+    out.append(("poly", [left], T(tod, "#a9a498", "#2b3268", "#6c5c70")))
+    slab, _ = V.mound([(-0.03, 0.90), (0.1, 0.875), (0.22, 0.89), (0.3, 0.95), (0.34, 1.03)])
+    out.append(("poly", [slab], T(tod, "#8f8b82", "#232a5c", "#5a4c62")))
+    rail = T(tod, "#6a4a32", "#141a40", "#3a2838")
+    us = np.linspace(0.18, 0.31, 9)
+    top = [(float(u_), K.ground(pl, float(u_)) - 0.028) for u_ in us]
+    xs = np.array([V.cv.x0 + a * V.vw for a, _ in top])
+    ys = np.array([V.cv.y0 + b * V.vh for _, b in top])
+    lw = 0.14 * V.k
+    railp = [np.concatenate([np.stack([xs, ys - lw], 1), np.stack([xs[::-1], ys[::-1] + lw], 1)])]
+    ys2 = ys + 0.011 * V.vh
+    railp.append(np.concatenate([np.stack([xs, ys2 - lw * 0.8], 1), np.stack([xs[::-1], ys2[::-1] + lw * 0.8], 1)]))
+    for u_ in us:
+        railp += V.place([K._R(-0.18, -3.0, 0.18, 0)], float(u_), K.ground(pl, float(u_)) + 0.003)
+    out.append(("poly", railp, rail))
+    for u_, h, s in ((0.075, 46.0, 43), (0.155, 34.0, 44)):
+        pt, pc = _pine(h, s)
+        gg = K.ground(pl, u_) + 0.006
+        out.append(("poly", V.place(pt, u_, gg), T(tod, "#6a4630", "#151a40", "#3e2a38")))
+        out.append(("ell", V.place_e(pc, u_, gg), T(tod, "#30503a", "#121842", "#2c2444")))
+    # manzanita bushes on the apron (red-brown stems, green leaves)
+    bush = []
+    for u_ in (0.215, 0.26, 0.085):
+        gg = K.ground(pl, u_) + 0.004
+        bush += V.place_e([(rng.uniform(-1.5, 1.5), -1.3 - rng.uniform(0, 0.8), rng.uniform(1.8, 2.6),
+                            rng.uniform(1.1, 1.5)) for _ in range(3)], u_, gg)
+    out.append(("ell", bush, T(tod, "#4f6a44", "#161d48", "#3a3448")))
+    return out
