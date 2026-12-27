@@ -33,7 +33,7 @@ PAL = {
         ridge=['#4f6a5a', '#41594d', '#344a41', '#283a34'],
         forest=['#4d6b3c', '#3c5731', '#2d4427', '#20321e'],
         poplar=['#7f9a3e', '#5f7a30', '#435a25'],
-        roof=['#5a3a30', '#3a2622'], wall=['#c9b08c', '#9a8063', '#6a5644'],
+        roof=['#5a3a30', '#3a2622'], wall=['#8a6a4c', '#6a5038', '#4a3828'], block=['#e8e4da', '#bdb6aa'],
         win='#3a3a44', trunk=['#5a4434', '#3a2c24'],
         water=['#5f8fb8', '#4f7fa8', '#41709a', '#355f86', '#2b4f72'],
         hull=['#f2f2f0', '#c8ccd2', '#8c96a4'], accent='#c8503a',
@@ -48,7 +48,7 @@ PAL = {
         ridge=['#222c40', '#1c2537', '#171f2e', '#121926'],
         forest=['#1e2a2e', '#192328', '#141d21', '#10171b'],
         poplar=['#26302e', '#1f2826', '#19211f'],
-        roof=['#1a1d28', '#10121a'], wall=['#3a3a48', '#2c2c38', '#20202a'],
+        roof=['#1a1d28', '#10121a'], wall=['#3a3a48', '#2c2c38', '#20202a'], block=['#4a4c5c', '#3a3c4a'],
         win='#ffcf6e', trunk=['#14110f', '#0c0a09'],
         water=['#1f2c4e', '#1a2644', '#15203a', '#111a30', '#0c1426'],
         hull=['#6a7088', '#4c5268', '#363b4e'], accent='#ffcf6e',
@@ -187,25 +187,34 @@ class Scene:
         lights = []
         items = []
         xs = 0
+        grove = vnoise(74)
         while xs < W + 4:
-            items.append(('coigue', xs + int(r.integers(0, 4)), 9 + int(r.integers(0, 6))))
-            xs += 7 + int(r.integers(0, 6))
+            gv = grove(xs * 0.05)                                  # groves: tall stands and low gaps
+            if gv > 0.25:
+                back = int(r.integers(0, 2)) * (2 + int(r.integers(0, 3)))   # some stand further back
+                items.append(('coigue', xs + int(r.integers(0, 4)), int(6 + gv * 13 + r.integers(0, 3)), back))
+            xs += 5 + int(r.integers(0, 6)) + (6 if gv < 0.35 else 0)
         for px in (34, 38, 96, 101, 168, 173, 177, 244, 290, 295):
-            items.append(('poplar', px, 17 + int(r.integers(0, 5))))
-        houses = [(46, 11, 6), (62, 9, 5), (116, 12, 6), (134, 9, 5), (190, 10, 6), (212, 13, 7), (258, 11, 6),
-                  (304, 10, 5)]
-        items.sort(key=lambda it: it[1] * 0.37 % 5)
-        for (kind, x0, h) in items:
+            items.append(('poplar', px, 17 + int(r.integers(0, 5)), int(r.integers(0, 3))))
+        houses = [(44, 13, 5), (62, 10, 4), (114, 14, 5), (134, 10, 4), (188, 12, 5), (210, 15, 6), (256, 13, 5),
+                  (302, 12, 4)]
+        items.sort(key=lambda it: -it[3])                          # back rows first
+        for (kind, x0, h, back) in items:
+            base = SH - 1 - back
             if kind == 'coigue':
-                tree(img, x0, SH - 1, h, 'broadleaf', fo[0:3], P.ramp('trunk'), r)
+                tree(img, x0, base, h, 'broadleaf', fo[0:3], P.ramp('trunk'), r)
             else:
                 pp = P.ramp('poplar')
                 for k in range(h):
                     hw = 1 if k < 2 or k > h - 4 else 2
                     for dx in range(-hw, hw + 1):
-                        put(img, x0 + dx, SH - 1 - k, pp[0] if dx < 0 else (pp[1] if dx == 0 else pp[2]))
-        for (hx, hw, hh) in houses:
-            house(img, hx, SH - 3, hw, hh - 1, P, roof='gable', walls=('wall', 0, 1), roof_ramp='roof',
+                        put(img, x0 + dx, base - k, pp[0] if dx < 0 else (pp[1] if dx == 0 else pp[2]))
+        for j, (hx, hw, hh) in enumerate(houses):
+            if j in (2, 5):                                        # two 3-storey apartment blocks by the water
+                house(img, hx, SH - 3, hw, 8, P, roof='flat', walls=('block', 0, 1), roof_ramp='roof',
+                      night=night, lights=lights, r=r, win_p=0.8, storeys=3)
+                continue
+            house(img, hx, SH - 3, hw, hh, P, roof='hip', walls=('wall', 0, 1), roof_ramp='roof',
                   night=night, lights=lights, r=r, win_p=0.7)
         sd = P.ramp('sand')                                        # the peninsula's shore: a dark stony lip
         for x in range(W):
@@ -315,7 +324,7 @@ class Scene:
         ok = sy >= 0
         refl = np.where(ok, src[np.clip(sy, 0, H - 1), xs], P('water', 0))
         lut = np.arange(256, dtype=np.int16)
-        for nm in ('sky', 'cloud', 'snow', 'rock', 'ridge', 'forest', 'poplar', 'roof', 'wall', 'trunk', 'glow'):
+        for nm in ('sky', 'cloud', 'snow', 'rock', 'ridge', 'forest', 'poplar', 'roof', 'wall', 'block', 'trunk', 'glow'):
             rp = P.ramp(nm)
             for k, i in enumerate(rp):
                 lut[i] = rp[min(len(rp) - 1, k + 1)]
