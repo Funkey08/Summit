@@ -9,7 +9,14 @@ import SwiftUI
 /// never blocks apps, writes state or shows a window on screen.
 @MainActor
 enum SnapshotRunner {
-    static let size = CGSize(width: 1280, height: 820)
+    /// 1280x820, or `SUMMIT_SNAPSHOT_SIZE=WxH` (e.g. 1100x720, the window minimum).
+    static let size: CGSize = {
+        if let v = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_SIZE"] {
+            let parts = v.split(separator: "x").compactMap { Double($0) }
+            if parts.count == 2 { return CGSize(width: parts[0], height: parts[1]) }
+        }
+        return CGSize(width: 1280, height: 820)
+    }()
 
     static func run(outputDirectory: URL) {
         let app = NSApplication.shared
@@ -157,6 +164,19 @@ enum SnapshotRunner {
             ("26-permit-look", { m in
                 m.look = SceneLook(timeOfDay: .evening, season: .winter)
                 m.openPermitForPlan()
+            }),
+            // The climb with a long peak and route name and a long task (Mount Vinson, two hours).
+            ("31-climb-long-name", { m in
+                m.selectDuration(120)
+                m.selectPeak("vinson")
+                m.overwriteForSnapshot { s in
+                    s.plan?.task = "Rewrite the methods section and check every regression table against the replication files"
+                }
+                m.openPermitForPlan()
+                if let mt = m.planMountain {
+                    m.startClimb(at: Date().addingTimeInterval(-0.62 * Double(mt.minutes) * 60))
+                    m.now = Date()
+                }
             }),
         ]
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
