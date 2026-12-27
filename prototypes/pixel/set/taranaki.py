@@ -158,7 +158,7 @@ class Scene:
                 zj = (f_zone(x * 0.09) - 0.5) * 0.18
                 veg = t > 0.60 + zj - (0.12 if gully else 0.0)      # scrub creeps up the gullies first
                 # pm9: the light/shade split follows a radial spur line, not a vertical seam under the summit
-                side = 1 if th > 0.06 + (f_zone(dy * 0.13 + 17) - 0.5) * 0.16 else 0   # right flank darker (ref-1)
+                side = 1 if th > 0.02 + 0.22 * t + (f_zone(dy * 0.13 + 17) - 0.5) * 0.16 else 0   # right flank darker (ref-1); pm10: slanting spur
                 if veg:
                     k = 1 + side
                     if t > 0.86 + zj * 0.6 + (f_rib2(x * 0.11 + 7) - 0.5) * 0.06:
