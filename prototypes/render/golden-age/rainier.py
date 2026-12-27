@@ -210,9 +210,7 @@ def build(mode, W, H):
             s.circle(mx + dx, my, 8, s.rgrad([(0, c["lamp"], 0.4), (1, c["lamp"], 0)], mx + dx, my, 8))
             s.rect(mx + dx - 1.5, my - 1.5, 3, 3, c["lamp"])
     s.add("</g>")
-    # a thin cloud lying on the lower flank at its real altitude (notes: a cloud on the flank)
-    lc_ = 1 if lt == "right" else -1
-    cloud_mass(s, 330, 452, 300, 22, 3, c["cloud"], c["cloud_under"], light=lc_, aspect=1.7)
+    # no flank cloud: a thin cloud_mass across the rock read as a floating white lens (cycle 11 review)
 
     # ---- the forested ridge across the water (layer 3): a wall of narrow subalpine fir spires, pressed low
     near = ridge_pts(PEAK["layers"][3]["ridge"], lambda y: 486 + (y - 432) * 0.55, tol=2.0)
