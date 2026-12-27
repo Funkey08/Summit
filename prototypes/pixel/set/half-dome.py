@@ -414,10 +414,21 @@ def paint_massif(P, img, dusk=False):
     trees = (XC > 212 + (vnoise(85)(YC * 0.2) - 0.5) * 4) & (YC < shoulder_lo) & (d > np.where(XC > 261, 0, 2))
     # outcrops: granite steps showing through the stand along the sheets' dip (ref-1: grey ribs and slab
     # steps in the forest), angular, never round pills
-    oc = n3(XC * 0.07, YC * 0.09) + (n2(XC * 0.3, YC * 0.3) - 0.5) * 0.12 \
-        + (vnoise2(97)(np.floor(XC / 2) * 0.35, YC * 0.3) - 0.5) * 0.18       # c6: ragged ends, no cut sides
-    outcrop = (slab < 0.34) & (oc > 0.52) & (YC < shoulder_lo - 6) & (d > 8) & (XC > 222)
-    outcrop = drop_small(outcrop, 24)
+    # c7 (findings-c6: outcrops read as grey ribbons with ruled top edges laid across the forest): separate
+    # blocky granite outcrops on the shoulder, each a squat block wider at its foot, its top stepped in 2-3 px
+    # treads, its sides slanting out (ref-1 right: grey slab steps standing out of the trees)
+    outcrop = np.zeros((H, W), bool)
+    vo = vnoise(99)
+    # irregular slab exposures (2-D noise, x on 2 px) with a stepped top, varied in size, no repeated shape
+    on_ = vnoise2(197)((np.floor(XC / 2) * 2 + 0.45 * YC) * 0.08, (YC - 0.45 * np.floor(XC / 2) * 2) * 0.16) + (vnoise2(198)(XC * 0.25, YC * 0.3) - 0.5) * 0.12
+    outcrop |= (on_ > 0.72) & (XC > 268)
+    for bx, by, bw, bh in ():
+        top_b = by - bh / 2 + np.floor(vo(np.floor(XC / 3) * 0.9 + bx) * 3) - 1
+        bot_b = by + bh / 2 + (vo(XC * 0.4 + by) - 0.5) * 2
+        hw_ = bw / 2 + np.clip(YC - top_b, 0, None) * 0.35
+        outcrop |= (YC >= top_b) & (YC <= bot_b) & (np.abs(XC - bx - (YC - by) * 0.15) <= hw_)
+    outcrop &= (YC < shoulder_lo - 4) & (d > 6) & (XC > 226)
+    outcrop = drop_small(outcrop, 20)
     trees &= ~outcrop
     talus_top = 170 - np.clip(XC - 100, 0, 120) * 0.12 + rag * 0.8 + (vnoise(84)(XC * 0.09) - 0.5) * 8
     trees |= (YC > talus_top) & (XC < shade_line + 6)
