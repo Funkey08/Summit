@@ -23,6 +23,7 @@ SUMMIT_FRAC = None                  # centred: Whitney near the middle of the cr
 SNOW_M, ROCK_M = 4300, 1800         # late spring: snow in the high couloirs only; no forest belt (bare escarpment)
 LIGHT = 'left'                      # morning-to-noon sun from the south-east lights the east face's left planes
 BASE_ELEV = 1500                    # the Alabama Hills / Owens Valley floor
+LPP = True
 
 PAL = {                             # granite pale buff-grey, desert tans, sage greens (ref-1..ref-6)
     'noon': dict(
@@ -103,6 +104,10 @@ class Scene:
                     nside[xx] = u > 0
         for x in range(0, 56):                                        # Lone Pine Peak's snowy shoulder at the left edge
             hr[x] = min(hr[x], h0[x] - 9 * (1 - x / 56.0) ** 1.4)
+        if LPP:                                                       # pm10: Lone Pine Peak as a pyramid (ref-2/ref-3)
+            for x in range(0, 60):
+                pk = 1 - (16 - x) / 30.0 if x < 16 else 1 - (x - 16) / 44.0
+                hr[x] = min(hr[x], h0[x] - 24 * max(0.0, pk) ** 1.15)
         for x in range(sxi - 5, sxi + 6):
             hr[x] = min(hr[x], sy0)
         # pm10 (lead pm9: no focal summit): Whitney's sheer, flat-topped block stands clear above the crest
@@ -179,6 +184,26 @@ class Scene:
                     self.land[y, x] = tl[0 if (lit and not gully) else 1 if not gully else 2]
                     continue
                 self.land[y, x] = rk[k]
+        if LPP:
+            # pm10: Lone Pine Peak's snowy pyramid (ref-2): lit south-east face left of the summit ridge, shaded
+            # face right of it, dark rock ribs down the fall line, a ragged snow foot tonguing into the wall
+            snr = P.ramp('snow')
+            pky = float(hr[16])
+            rib = vnoise2(191)
+            for x in range(0, 62):
+                foot = h0[x] + 5 + (n3(x / 4.0 + 7, 2.0) - 0.5) * 8 + 4 * math.sin(x / 5.0)
+                for y in range(int(hr[x]), int(min(H - 1, foot)) + 1):
+                    if not mask[y, x]:
+                        continue
+                    xr = 16 + (y - pky) * 0.5
+                    lit = x < xr
+                    rv = rib((x - 16) / 3.5 / max(0.3, (y - pky) / 20.0 + 0.3) + 50, y / 16.0)   # radial ribs
+                    deep = (y - pky) / 30.0
+                    if rv > (0.68 if lit else 0.76) - deep * 0.1:
+                        c = rk[1] if lit else rk[2]
+                    else:
+                        c = snr[0] if lit else snr[1] if (y - pky) - (x - 16) * 0.6 < 4 else snr[2]
+                    self.land[y, x] = c
         # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
         sk_ = P.ramp('snow')
         for x in range(56, W):                                       # (the shoulder x < 56 keeps paint_hero's snow)
