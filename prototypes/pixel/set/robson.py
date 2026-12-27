@@ -93,6 +93,7 @@ def paint_face(P, img, mask, M, ridge, night):
             depth = y - top                                    # rows below the local skyline
             th = math.atan2(x + 0.5 - sx, y + 0.5 - (sy - 40))
             # c8: broad ribs and gullies (few, wide), not fine radial rays
+            th += (wob((y // 2) / 1.3 + 77) - 0.5) * 0.05            # c9: ragged, stepped rib edges (no beams)
             g = gul(th * 9 + 3) * 0.7 + gul2(x / 6.0) * 0.3    # >0.5 rib, <0.5 gully
             # bedding: gently tilted beds (down to the left), a slow wobble, beds thicken downwards
             b = y + 0.06 * (x - sx) + (wob(x / 13.0) - 0.5) * 2.0
