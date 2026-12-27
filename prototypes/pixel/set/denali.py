@@ -154,8 +154,9 @@ class Scene:
         # shadowed couloirs and basins (ref-1): wedges that start narrow just under a ridge and widen down the
         # face into the shaded lower walls, edges ragged; the ridges between stay lit (no paper folds)
         cq = vnoise(11)
-        for ax, ln, wd, lean in ((178, 40, 6, -0.3), (204, 34, 5, 0.2), (150, 30, 5, -0.35), (236, 26, 4, 0.4)):
-            ay = int(math.ceil(top[ax])) + 2
+        for ax, ln, wd, lean, off in ((178, 40, 6, -0.3, 2), (204, 34, 5, 0.2, 2), (150, 30, 5, -0.35, 2),
+                                      (236, 26, 4, 0.4, 2)):
+            ay = int(math.ceil(top[ax])) + off
             for i in range(ln):
                 y = ay + i
                 t = i / ln
