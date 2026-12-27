@@ -718,15 +718,15 @@ def big_groundsel(img, P, x, yb, h_m, r):
         gap = rw * 1.0
         offs = [-gap / 2, gap / 2] if nst == 2 else [-gap, 0.0, gap]
         for k, o in enumerate(offs):
-            ty = top_y + (r.random() * 0.25 * hp if o != 0 else -1)          # stems end at different heights
+            ty = top_y + (r.random() * 0.12 * hp if o != 0 else -1)          # stems end at different heights
             sx = x + o
             # stem leaves the fork steeply, then rises straight (candelabra, ref-5)
-            bend = fork - max(2, abs(o) * 1.3)
+            bend = max(fork - max(2, abs(o) * 2.0), ty + 2)   # never climb past the stem's own rosette
             steps = int(fork - bend) + 1
             for i in range(steps):
                 u = i / max(1, steps - 1)
                 cx = x + o * u
-                column(cx, fork - i, fork - i, bw, ragged=False)
+                column(cx, fork - i - 1, fork - i + 1, bw, ragged=False)   # c7: thick arm, no twig
             column(sx, ty, bend, bw)
             tips.append((sx + (yb - ty) * lean, ty))
     for tx, ty in sorted(tips, key=lambda t: t[1]):
