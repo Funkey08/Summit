@@ -71,6 +71,10 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   olive moorland walls dotted with giant groundsels, a flat tussock floor with the stream, Shipton's Camp at
   the valley head (lit at night), groundsels, lobelias and silver everlasting in the foreground sized by
   distance; noon, moonlit night, dusk alpenglow wallpaper.
+- `teide.py` — Teide from El Portillo: the cone printed 1.22x about its summit (true shape), winter snow in
+  gully ribbons of uneven length, width and spacing, the pale Piton cap, Montana Blanca, a dark lava band with
+  rust tops, the ochre floor with retama domes sized by distance, lava blocks and dry tajinaste spikes, the
+  visitor centre (lit at night); noon, moonlit night, dusk wallpaper.
 - Everest (c6): the summit pyramid is snow split into a lit and a shaded face with rock strata (not a dark cap);
   the cloud sea carries two cloud masses at different depths instead of rows of puffs.
 - Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
