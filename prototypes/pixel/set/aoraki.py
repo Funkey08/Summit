@@ -394,7 +394,7 @@ def mirror(c, night=False):
         for k in range(lip[x]):
             y = WY + 1 + k
             # the forest foot over the water: dark, the lowest row a shade of the bank's edge
-            c[y, x] = I['fo3'] if k < lip[x] - 1 else I['kh1']
+            c[y, x] = I['fo3']
     # low shore scrub (manuka, flax) on the headlands, standing in front of the forest wall: rounded crowns
     # of different widths, lit on top-left, so the shore has relief instead of one ruled edge (ref-1)
     q = np.random.default_rng(99)
