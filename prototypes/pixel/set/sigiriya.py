@@ -27,9 +27,10 @@ PAL = {
     'noon': dict(
         sky=['#3a7acc', '#4888d4', '#5a97dc', '#70a8e2', '#8cbbe8', '#acd0ee'],
         sun='#fffbea', cloud=['#ffffff', '#e4eaf2', '#c0cbda', '#9aa8bd'],
-        rock=['#c8b49a', '#a99580', '#8a7a6a', '#6c6058', '#4e4642'],
-        streak=['#3e3836', '#2c2828'],
-        flake=['#c98a52', '#a86c40'],
+        # pm9: 1 km of humid air: the rock a step lighter and cooler than the near garden (far lighter than near)
+        rock=['#d2c4b0', '#b7a998', '#9d9184', '#817872', '#66605e'],
+        streak=['#4e4a4c', '#3c393c'],
+        flake=['#d09868', '#b27c56'],
         mwall=['#e9a37c', '#c97f5e'],
         far=['#6f9478', '#5d8268'],
         canopy=['#7aa24e', '#5f8a40', '#4a7236', '#36592b'],
@@ -247,6 +248,9 @@ class Scene:
         c = np.where(mow > 0.6, lw[2], lw[1])
         far_lit = (YC < lawn_top + 12) & (vnoise2(39)(XC * 0.06, YC * 0.3) > 0.5)
         c = np.where(far_lit, lw[0], c)
+        # pm9: near lawn a step darker (value depth), the edge wandering, never a ruled line
+        nearz = YC > 180 + (vnoise(40)(XC * 0.04) - 0.5) * 14
+        c = np.where(nearz, np.where(mow > 0.6, lw[3], lw[2]), c)
         land[lawn] = c[lawn]
         self.land = land
         self.near = near = layer()
