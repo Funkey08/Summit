@@ -22,15 +22,15 @@ HORNLI = [(SX - 1, SY + 6), (728, 310), (740, 370), (754, 430), (772, 490), (796
 
 PAL = {
     "noon": dict(sky0="#3a64a6", sky1="#d8e4ec", far="#b9c9de", far2="#e9eff6", farkey="#7f95b8", rock="#7a7486", rock2="#5b5670",
-                 east="#a39a9c", north="#6d7894", snow="#fbfaf5", snowsh="#b8c4da", key="#2a2b40", near="#3b4434", near2="#56603f",
+                 east="#a39a9c", north="#6d7894", snow="#fbfaf5", snowsh="#b8c4da", key="#4a4866", near="#3b4434", near2="#56603f",
                  riff="#2f3a36", riff2="#47534a", water0="#9fbbd2", water1="#2f5a82", cloud="#ffffff", cloudsh="#d1dbea", cloudsh2="#a6b5ce",
                  tuft="#f7f4ea", stem="#6e6a40", bank="#33361f", refl=0.62, nsnow0="#9eabc6", nsnow1="#d3dbe9"),
     "night": dict(sky0="#0e1638", sky1="#4f6aa0", far="#46598a", far2="#7b8fbe", farkey="#2c3a66", rock="#3a4270", rock2="#283058",
-                  east="#55628f", north="#38446f", snow="#d6e0f2", snowsh="#93a6cc", key="#0b0f26", near="#141a33", near2="#1d2544",
+                  east="#55628f", north="#38446f", snow="#d6e0f2", snowsh="#93a6cc", key="#202a52", near="#141a33", near2="#1d2544",
                   riff="#10162c", riff2="#1a2240", water0="#3a5288", water1="#0c1230", cloud="#a9b9dc", cloudsh="#6c7fb0", cloudsh2="#4a5b8e",
                   tuft="#b9c3dc", stem="#262c48", bank="#0b0f20", refl=0.58, nsnow0="#7083b2", nsnow1="#9fb1d6"),
     "dawn": dict(sky0="#3a4f8e", sky1="#f6cfb4", far="#c8b6c8", far2="#f2d9d4", farkey="#8a7a9c", rock="#8a6f7a", rock2="#5f5270",
-                 east="#e9a184", north="#6e6f92", snow="#ffe6d6", snowsh="#b9b4d2", key="#2a2440", near="#3a3434", near2="#5c4a3c",
+                 east="#e9a184", north="#6e6f92", snow="#ffe6d6", snowsh="#b9b4d2", key="#4e4068", near="#3a3434", near2="#5c4a3c",
                  riff="#2a2c38", riff2="#433f48", water0="#efcdbb", water1="#3a4a7e", cloud="#ffe9de", cloudsh="#e0afb8", cloudsh2="#bd8fa6",
                  tuft="#fff1e8", stem="#5a5040", bank="#26232c", refl=0.65, nsnow0="#8f8cb8", nsnow1="#c3bcd8"),
 }
@@ -107,9 +107,10 @@ def draw(v, mode):
     drop = np.zeros_like(xs_e)
     xc = xe - 20
     while xc > 840:
-        Lc = er.uniform(6, 58) * er.choice([0.4, 1.0, 1.0, 1.6])
-        wc = er.uniform(4, 9) + Lc * 0.1
-        drop = np.maximum(drop, Lc * np.sqrt(np.clip(1 - ((xs_e - xc) / wc) ** 2, 0, 1)))
+        Lc = er.uniform(6, 40) * er.choice([0.5, 1.0, 1.0, 1.4])
+        wc = er.uniform(8, 14) + Lc * 0.4
+        # cosine lobe (rounded, depth about the width): a pointed or straight-sided tongue reads as a drip
+        drop = np.maximum(drop, Lc * (0.5 + 0.5 * np.cos(np.pi * np.clip(np.abs(xs_e - xc) / wc, 0, 1))))
         xc -= er.uniform(12, 46)
     wob = 6 * np.sin(xs_e / 23.0 + 1.3) + 4 * np.sin(xs_e / 9.0)
     for x, dd, wo in zip(xs_e, drop, wob):
@@ -153,7 +154,7 @@ def draw(v, mode):
     cap = [(SX - 30, SY + 46), (SX - 2, SY - 2), (SX + 22, SY + 20), (SX + 40, SY + 42), (SX + 8, SY + 52)]
     v.fill(v.mask([cap]) * msil, p["rock2"], alpha=0.55)
     v.keyline(HORNLI, p["key"], 1.2, seed=5, alpha=0.9)
-    v.keyline(pts(L2, 380, 1400), p["key"], 1.8, seed=6)
+    v.keyline(pts(L2, 380, 1400), p["key"], 1.2, seed=6)
     # --- near slopes: the Riffelhorn crag (left) and the grassy shoulder (right) -------
     m3 = v.mask([pts(L3) + [(1600, WY + 1), (0, WY + 1)]])
     v.bokashi(m3, p["riff2"], 0, p["riff"], 700)
@@ -168,7 +169,7 @@ def draw(v, mode):
         th = lr.uniform(4, 10)
         rl.append([(xa, y + 18), (xr, y), (xr - 6, y + th), (xa + 10, y + 18 + th * 0.8)])
     v.fill(v.mask(rl) * m3, p["riff2"] if mode != "noon" else "#4f5e4e", alpha=0.85)
-    v.keyline(pts(L3), p["key"], 1.8, seed=7)
+    v.keyline(pts(L3), p["key"], 1.2, seed=7)
     # night: the Hornli hut and a few climbers' headlamps on the ridge (warm points)
     if mode == "night":
         v.dots([(795, 541)], "#ffc46a", 2.2)

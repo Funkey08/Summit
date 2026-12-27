@@ -21,15 +21,15 @@ SUMMIT_X = 784.0
 
 PAL = {
     "noon": dict(sky0="#3c6aa8", sky1="#d3e2ea", body0="#565c92", body1="#7a8ab2", forest0="#4a5c88", forest1="#2f4566",
-                 snow="#fbf8f0", snowsh="#c9d3e6", key="#26304f", cloud="#ffffff", cloudsh="#d3dcea", cloudsh2="#a7b6cf", shore="#28433f",
+                 snow="#fbf8f0", snowsh="#c9d3e6", key="#3e4a7e", cloud="#ffffff", cloudsh="#d3dcea", cloudsh2="#a7b6cf", shore="#28433f",
                  shorehi="#4d6b55", shore2="#a8653a", maple="#d24a2e", maple2="#9a2c22", maplehi="#ec7a45", water0="#a9c3d6",
                  water1="#38648c", bank="#3a3c2c", grass="#e2cf9e", grass2="#8f8a5a", trunk="#3a2a24", refl=0.6),
     "night": dict(sky0="#0b1030", sky1="#3a5088", body0="#1e2652", body1="#2c3a6e", forest0="#1c2550", forest1="#111936",
-                  snow="#dfe6f5", snowsh="#9fb0d4", key="#0a0d22", cloud="#55679a", cloudsh="#36457a", cloudsh2="#2a3768", shore="#0f1630",
+                  snow="#dfe6f5", snowsh="#9fb0d4", key="#1e2850", cloud="#55679a", cloudsh="#36457a", cloudsh2="#2a3768", shore="#0f1630",
                   shorehi="#1d2850", shore2="#2a2a4c", maple="#2e2240", maple2="#1a1530", maplehi="#3e2f52", water0="#33467a",
                   water1="#0c1230", bank="#0b0f22", grass="#6a6c8e", grass2="#2a2d4c", trunk="#0a0c1a", refl=0.55),
     "dawn": dict(sky0="#2f3d78", sky1="#f5c6a6", body0="#584a84", body1="#7c6d9e", forest0="#4a4677", forest1="#2c3156",
-                 snow="#fde4d6", snowsh="#cdb3cf", key="#262447", cloud="#fde9dc", cloudsh="#dbb3c2", cloudsh2="#b98ea6", shore="#262c48",
+                 snow="#fde4d6", snowsh="#cdb3cf", key="#4a4270", cloud="#fde9dc", cloudsh="#dbb3c2", cloudsh2="#b98ea6", shore="#262c48",
                  shorehi="#40405e", shore2="#7a4a50", maple="#bf452e", maple2="#7d2a2c", maplehi="#e2734c", water0="#efc4ae",
                  water1="#3e4c80", bank="#23243a", grass="#d7b394", grass2="#6a5866", trunk="#221c2a", refl=0.65),
 }
@@ -38,15 +38,28 @@ PAL = {
 def snow_lower(rng):
     """Lower edge of the November snow cap: constant altitude (~3,000 m) with gully fingers."""
     xs = np.arange(401) * 4.0
-    base = 384.0
-    low = np.full(401, base)
-    x = 560.0
+    # the line wanders (ridges hold it higher, hollows let it down) instead of a ruled level
+    base = 380.0 + 5 * np.sin(xs / 61.0 + 0.7) + 3 * np.sin(xs / 23.0 + 2.1)
+    low = base.copy()
+    # broad shallow lobes where snow lies on the open slope between the ribs
+    x = 560.0 + rng.uniform(0, 30)
     while x < 1040:
-        L = rng.uniform(4, 44) * (1.0 - min(1.0, abs(x - SUMMIT_X) / 300) * 0.6)
-        w = rng.uniform(3, 8) + L * 0.12
-        tri = np.clip(1 - np.abs(xs - x) / w, 0, 1) ** 0.75
-        low = np.maximum(low, base + L * tri)
-        x += rng.uniform(14, 34)
+        L = rng.uniform(5, 14)
+        w = rng.uniform(18, 40)
+        d = np.clip(np.abs(xs - x) / w, 0, 1)
+        low = np.maximum(low, base + L * (0.5 + 0.5 * np.cos(np.pi * d)))
+        x += rng.uniform(35, 80)
+    # a few long gully tongues of very different length, rounded tips, uneven spacing (real gullies,
+    # not a comb): long near the summit fall line, short toward the shoulders
+    x = 575.0 + rng.uniform(0, 20)
+    while x < 1030:
+        reach = 1.0 - min(1.0, abs(x - SUMMIT_X) / 320) * 0.7
+        if rng.random() < 0.6:
+            L = rng.uniform(12, 58) * reach
+            w = rng.uniform(15, 22) + L * 0.1
+            d = np.clip(np.abs(xs - x) / w, 0, 1)
+            low = np.maximum(low, base + L * (0.5 + 0.5 * np.cos(np.pi * d)) ** 0.8)
+        x += rng.uniform(22, 70)
     return low
 
 
@@ -58,7 +71,7 @@ def draw(v, mode, seed=11):
     # --- sky: the bokashi wipe, darkest at the top -------------------------------
     v.bokashi(full, p["sky0"], v.fy0, p["sky1"], WY - 40, gamma=0.8)
     if mode == "night":
-        mx, my = 470.0, 150.0
+        mx, my = 470.0, max(150.0, v.fy0 + 75)  # the moon sits whole inside the tighter app frame
         v.radial(full, "#5b6fa6", mx, my, 20, 190, alpha=0.55)
         srng = np.random.default_rng(5)
         stars = [(srng.uniform(v.fx0, v.fx0 + 1600), srng.uniform(v.fy0, 330)) for _ in range(70)]
@@ -118,7 +131,7 @@ def draw(v, mode, seed=11):
         rb.append([(x0, y0), (x1, y1)])
     v.keyline(rb, p["body0"], 0.9, seed=20, alpha=0.5, many=True)
     # key block: the cone's outline and the snow edge
-    v.keyline([pt for pt in ridge_poly if pt[1] < WY - 2], p["key"], 1.8, seed=1)
+    v.keyline([pt for pt in ridge_poly if pt[1] < WY - 2], p["key"], 1.15, seed=1)
     v.keyline([(i * 4.0, low[i]) for i in range(401) if low[i] > top[i] + 1], p["snowsh"] if mode != "night" else "#7d8fbd", 0.9, seed=3)
     # flank cloud belt at its real altitude (~2,200-2,500 m, y 440-490), not over the summit
     for (cx, cy, w, h, sd) in [(1320, 482, 330, 30, 114), (420, 490, 420, 34, 111), (700, 500, 280, 22, 113),

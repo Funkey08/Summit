@@ -19,13 +19,13 @@ SX, SY = 1044.0, 289.0
 BELT = 512.0  # stratocumulus belt at ~2,500-3,000 m (y 503-540)
 
 PAL = {
-    "noon": dict(sky0="#2f62a8", sky1="#d9e6ee", dome="#6c6f9c", dome2="#8e93b8", ice="#f7f7f2", icesh="#c9d2e4", key="#2a2c48",
+    "noon": dict(sky0="#2f62a8", sky1="#d9e6ee", dome="#6c6f9c", dome2="#8e93b8", ice="#f7f7f2", icesh="#c9d2e4", key="#44466e",
                  cloud="#ffffff", cloudsh="#cfd8e6", cloudsh2="#a3b2cb", bleaf="#5f8a3e", bleaf2="#2f5a2e", bstem="#6b7a3a", belt="#3f5a4a", belt2="#2b4636", field="#c7a65a", field2="#a9873f",
                  road="#b2512e", tree="#26392c", tree2="#3d5a3e", trunk="#3a2a24", roof="#9c4a2c"),
-    "night": dict(sky0="#0b1232", sky1="#33497e", dome="#232c58", dome2="#2f3b6e", ice="#d9e2f4", icesh="#97a9cf", key="#090c22",
+    "night": dict(sky0="#0b1232", sky1="#33497e", dome="#232c58", dome2="#2f3b6e", ice="#d9e2f4", icesh="#97a9cf", key="#1e2650",
                   cloud="#56689c", cloudsh="#34437a", cloudsh2="#26326a", bleaf="#18223e", bleaf2="#0c1226", bstem="#141c34", belt="#121b36", belt2="#0d1428", field="#2a2f50", field2="#1f2442",
                   road="#3a2c46", tree="#0b0f20", tree2="#141a33", trunk="#0a0c1a", roof="#26213c"),
-    "dawn": dict(sky0="#33427e", sky1="#f7c9a6", dome="#5f5282", dome2="#8a789e", ice="#ffe3d2", icesh="#c9b2cf", key="#262447",
+    "dawn": dict(sky0="#33427e", sky1="#f7c9a6", dome="#5f5282", dome2="#8a789e", ice="#ffe3d2", icesh="#c9b2cf", key="#4a4270",
                  cloud="#fde6d8", cloudsh="#d9adbb", cloudsh2="#b68ca2", bleaf="#4e5a44", bleaf2="#2a2e30", bstem="#4a4638", belt="#3a3f4e", belt2="#2a2f40", field="#d2a167", field2="#a87a4f",
                  road="#b8573a", tree="#221f2e", tree2="#3a3346", trunk="#1d1a26", roof="#8e4a3a"),
 }
@@ -116,8 +116,15 @@ def draw(v, mode):
     # --- Kibo: the wide flat dome --------------------------------------------------
     md = v.mask([pts(L2) + [(1600, 700), (0, 700)]], dx=0.5, dy=0.4)
     v.bokashi(md, p["dome2"], 290, p["dome"], 520)
-    # shaded east (right) side: a second block with a carved (hard) edge down the east shoulder
-    east = [(SX + 30, 280), (1700, 280), (1700, 600), (SX + 150, 600), (SX + 70, 420)]
+    # shaded east (right) side: a second block whose edge follows the ragged east shoulder (buttress kinks,
+    # never a ruled diagonal), fading out at the foot
+    er_ = np.random.default_rng(41)
+    edge = [(SX + 30, 280)]
+    for k in range(1, 15):
+        t = k / 14
+        bx = SX + 30 + 40 * t + 80 * t ** 2.2
+        edge.append((bx + (1 if k % 2 else -1) * er_.uniform(5, 16) * math.sin(t * math.pi) ** 0.5, 280 + 320 * t))
+    east = [(1700, 280), (1700, 600)] + edge[::-1]
     v.fill(md * v.mask([east]), p["dome"], alpha=0.55)
     # southern icefields (ref-1): a row of separate glaciers of different sizes hanging from the rim,
     # each a tongue that narrows downhill; ice stops ~5,000 m (y ~355). Plus thin rim snow.
@@ -137,7 +144,7 @@ def draw(v, mode):
     v.fill(mi * v.mask([[(1085, 250), (1300, 250), (1300, 420), (1060, 420)]]), p["icesh"], alpha=0.6)
     rim = [(x, float(np.interp(x, XS, L2)) + 1.5) for x in np.arange(985, 1130, 4.0)]
     v.keyline(rim, p["ice"], 2.0, seed=2)
-    v.keyline(pts(L2), p["key"], 1.7, seed=1)
+    v.keyline(pts(L2), p["key"], 1.15, seed=1)
     # --- the cloud belt on the forest zone: one continuous flat band with lumpy, layered tops -------
     belt_band = v.mask([[(-200, BELT + 6), (1800, BELT + 6), (1800, 640), (-200, 640)]])
     v.bokashi(belt_band, p["cloud"], BELT - 10, p["cloudsh"], BELT + 46, gamma=1.3)
