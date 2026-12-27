@@ -532,13 +532,14 @@ class Scene:
             if y >= H:
                 continue
             dx = int(round(math.sin(ph + p0) * 1.4))
-            c = w5 if (dark or self.night) else wr[1]
-            if self.night and not dark:
-                c = wr[2]
+            # a ripple = lit crest row over a darker trough row (never a lone 1-px streak on flat water)
+            top = wr[2] if self.night else wr[1]
             for j in range(ln):
                 xx = x + dx + j
                 if 0 <= xx < W:
-                    img[y, xx] = c
+                    img[y, xx] = top
+                    if j >= 1 and y + 1 < H and (j < ln - 1 or dark):
+                        img[y + 1, xx] = w5
 
     def frame(self, fi=0):
         P, night = self.P, self.night
