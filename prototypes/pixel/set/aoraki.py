@@ -466,6 +466,19 @@ def static(night):
     haze_ridge(c)
     foothills(c)
     forest_wall(c)
+    # the reed and flax margin of the far shore (ref-1, ref-2: a yellow-green strip at the foot of the low
+    # forest on the left, fading out where the forest rises): broken runs, 1-2 rows, no ruled line
+    q = np.random.default_rng(97)
+    hn = vnoise(W, 4, 98, 1.6)
+    x = 0
+    while x < 0:      # (tried in cycle 3: at this scale the margin read as flat dashes; left off)
+        if q.random() < 0.8 - x / 250:
+            for xx in range(x, min(W, x + ln)):
+                e = min(xx - x, x + ln - 1 - xx)               # runs taper at both ends
+                th = max(1, min(3, 1 + hn[xx] + (1 if e > 2 else 0) + (1 if (xx * 5 + x) % 7 == 0 else 0)))
+                for k in range(th):
+                    c[WY - k, xx] = I['fx0' if k == th - 1 and th > 1 else 'fx1']
+        x += ln + int(q.integers(3, 12))
     land = np.zeros((H, W), bool)
     land[20:WY + 1] = True
     land &= ~np.isin(c, [I['star'], I['cl0'], I['moon']])
