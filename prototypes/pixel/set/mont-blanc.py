@@ -672,8 +672,9 @@ def near(c, night):
             c[y, x] = I[nm]
     # July snow patches lying in hollows (ref-1): each its own shape (lopsided, tilted with the slope, one with a
     # notch), a shaded lower edge
-    for (x0, y0, w, h, skew, tilt) in ((22, 182, 34, 7, 0.35, -2), (232, 149, 18, 6, 0.6, 3), (266, 174, 40, 9, 0.55, 7),
-                                       (128, 171, 12, 5, 0.45, 1)):   # cycle 5: small patches thicker (no slivers)
+    # (cycle 7: flatter and longer along the slope; thick ones read as small clouds lying on the grass)
+    for (x0, y0, w, h, skew, tilt) in ((20, 182, 38, 6, 0.35, -3), (231, 149, 20, 6, 0.6, 4), (264, 175, 45, 8, 0.55, 8),
+                                       (127, 171, 13, 5, 0.45, 1)):   # cycle 5: small patches thicker (no slivers)
         e = vnoise(80, 5, x0 + y0, 1.2)
         et = vnoise(80, 7, x0 + y0 + 1, 0.8)          # cycle 7: the top edge wanders too (auditor c6: ruled tops;
                                                       # a 4-px 1.2 wander made puffy cloud-like tops)
