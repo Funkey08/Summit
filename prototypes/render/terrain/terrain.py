@@ -245,6 +245,10 @@ def materials(sc, m):
     if "rock_above" in m:
         ra = m["rock_above"]
         mat[(np.nan_to_num(h, nan=0) > ra[0]) & (np.nan_to_num(sl, nan=0) > ra[1])] = ROCK
+    if "grass_rock_below" in m:
+        # cycle 18 (opt-in, Kilimanjaro): small steep rock patches low on the moorland read as stray purple
+        # blotches; below this height rock becomes the moorland/grass material
+        mat[(mat == ROCK) & (np.nan_to_num(h, nan=1e9) < m["grass_rock_below"])] = GRASS
     if "ribs" in m:
         # snow follows the real ground: gullies and flutes hold snow, convex ribs and aretes on steep ground
         # are bare rock (curvature from the DEM at a scale that grows with distance), instead of noise patches

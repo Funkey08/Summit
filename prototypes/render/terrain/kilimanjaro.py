@@ -19,6 +19,7 @@ LAND = dict(
     grass_above=(2900, 4300, 30),                  # heath and moorland above the forest
     snow=dict(line=5150, amp=160, wavelength_m=900, slope_lo=26, slope_max=46, slope_m_per_deg=25, seed=9),
     haze_km=[6.0, 16.0, 26.0], mode=9,
+    grass_rock_below=4000,     # cycle 18: no stray purple rock blotches on the low moorland (far left)
 )
 
 SKY_EDGES = [1.0, 2.6, 4.6, 6.8, 9.0, 11.2, 13.4]
