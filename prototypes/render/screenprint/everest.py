@@ -161,7 +161,7 @@ def scene(pr, tod, d):
             step = frng.randint(5, 12)
         i += step
     # dark rock band across the wall (the Yellow Band analogue): stepped key tint
-    rock = [(x, y + 150 + 26 * math.sin(x / 90.0) + 10 * math.sin(x / 23.0)) for x, y in dense]
+    rock = [(x, max(y + 150 + 26 * math.sin(x / 90.0) + 10 * math.sin(x / 23.0), 556 + 16 * math.sin(x / 70.0))) for x, y in dense]
     rock = rock + [(1610, 900), (-10, 900)]
     pr.poly("B", rock, 0.85 if not night else 1.0)
     pr.poly("R", rock, 0.4 if not night else 0.9)
