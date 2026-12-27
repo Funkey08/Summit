@@ -693,12 +693,14 @@ def silver_bush(img, P, x, yb, w_m):
     rr = rng(int(x * 31 + yb))
     wp = max(5, int(round(w_m * s * 2.2)))
     hp = max(2.5, wp * (0.42 + rr.random() * 0.16))       # cycle 5: rounder bushes, not flat pale stones
+    if wp < 9:
+        hp = max(2.0, wp * 0.34)                           # small far bushes stay low mounds (no triangles)
     nb = vnoise(int(rr.random() * 9999))
     x0 = x - wp // 2
     for i in range(wp):
         q = i // 2 if wp > 5 else i
         u = (i + 0.5) / wp
-        h = hp * math.sin(math.pi * u) ** 0.7 * (0.5 + 0.9 * nb(q * 1.4 + 3))
+        h = hp * math.sin(math.pi * u) ** (0.35 if wp < 9 else 0.7) * (0.5 + 0.9 * nb(q * 1.4 + 3))
         h = max(1, int(round(h)))
         for j in range(h):
             if j == h - 1:
