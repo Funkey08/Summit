@@ -44,6 +44,15 @@ paint_sky(P, img, bottom, calm=70, clamp=True)   # new scenes: no seam dither ab
 make_lut(P, MIRROR_RAMPS_you_have, pale_guard=150)  # or cand=[indices]; keeps pale snag/meadow/sand out of a snow mirror
 PA = NamedPalette(I, cols, ramps={'water': ['wa0', 'wa1', 'wa2', 'wa3']})   # fixed named palette -> pixlib helpers
 # self-test: python -m pixlib.selftest_c3 [--kili kilimanjaro.py --kenya mount-kenya.py]
+# cycle 4 (requests from the builders; every default keeps existing stills byte-identical)
+stands = drop_small(noise_mask, 30)     # 4-connected components < 30 px removed (forest/plot crumbs)
+tops = conifer_edge(img, 0, W, base_row_or_array, P('forest', 3), seed=4, height=(3, 7), width=3,
+                    group=(3, 7), gap=(2, 7), lit=P('forest', 1), fill=2)   # grouped spires, per-tree heights
+bank_reflection(img, bank_top, wy, P('water', 6), rows=9)   # near bank's own dark reflection above its edge
+hl = hairlines(png, coords=True); hl['v_strict_list']        # [(x, y0, len)] native; CLI: --runs
+night_values(night_png, y1=None)        # {'steps' (>=3), 'spread', 'far_L', 'near_L', 'black_share', ...}
+export_scene(..., phases={'dawn': 'dawn', 'goldenAM': 'dawn'})   # merged over the default phase table
+# self-test: python -m pixlib.selftest_c4 [--half-dome half-dome.py] [--night PNG ...]
 ```
 
 Palette keyframes: one spec per hour (`noon`, `night`; `blend_spec(noon, night, t, tint, amt)` as a dawn/dusk

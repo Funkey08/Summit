@@ -166,8 +166,8 @@
  "phases": {
   "night": "night",
   "blue": "night",
-  "dawn": "dawn",
-  "goldenAM": "dawn",
+  "dawn": "noon",
+  "goldenAM": "noon",
   "day": "noon",
   "goldenPM": "noon",
   "dusk": "noon"
