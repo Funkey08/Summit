@@ -4,6 +4,7 @@ import math
 import sys
 import time
 
+from gouache import sky_bands
 from gouache import (Clip, R, blade, circle, curve, line, load_peak, mix, oval, path_of, poly, rect,
                      ridge_points, rrect, save, smooth_path, spoly, surface)
 
@@ -84,16 +85,7 @@ def render(mode, out, OW, OH):
     lake_y = H * 0.665
     near_y = H * 0.872   # near bank top
     # ------------------------------------------------------------------ sky (stepped bands)
-    nb = len(P['sky'])
-    edges = [0, 0.11, 0.21, 0.30, 0.39, 0.48]
-    for i, c in enumerate(P['sky']):
-        rect(cv, 0, edges[i] * H, W, H, c)
-    # gentle wavy band edges (hand-cut)
-    for i in range(1, nb):
-        y = edges[i] * H
-        pts = [(x, y + 3 * math.sin(x / 90 + i)) for x in range(0, 1300, 20)]
-        pts += [(1300, y - 12), (0, y - 12)]
-        spoly(cv, pts, P['sky'][i - 1])
+    sky_bands(cv, W, H, P['sky'], lake_y - 60, seed=2)
     if mode == 'dusk':
         circle(cv, 1135, lake_y - 40, 0, P['sky'][-1])
     # stars + moon
@@ -178,18 +170,6 @@ def render(mode, out, OW, OH):
                     y += dep * math.exp(-((x - sx - tx) / wd) ** 2)
                 bp.append((x, y))
             cv.drawPath(path_of([(-20, -20)] + bp + [(1340, -20)]), __import__('gouache').paint(c))
-        # forest skirt (Aokigahara / Fuji-yoshida forest), rounded crowns on its top edge
-        fr = R(3)
-        fy = lake_y - 52
-        crowns = []
-        x = -20
-        while x < 1320:
-            yy = fy + 10 * math.sin(x / 140) + 0.00004 * (x - sx) ** 2 * -1
-            crowns.append((x, yy - fr.uniform(2, 9)))
-            x += fr.uniform(7, 13)
-        spoly(cv, [(-20, lake_y + 10)] + crowns + [(1320, lake_y + 10)], P['m_forest2'])
-        crowns2 = [(x, y + 16 + 4 * math.sin(x / 30)) for x, y in crowns]
-        spoly(cv, [(-20, lake_y + 10)] + crowns2 + [(1320, lake_y + 10)], P['m_forest'])
         # snow cap with rounded tongues (no spikes)
         sl = sy + 112
         tongues = [(-200, 14, 26), (-150, 24, 16), (-104, 16, 14), (-66, 30, 13), (-20, 20, 16), (14, 36, 12),
@@ -240,6 +220,18 @@ def render(mode, out, OW, OH):
             poly(cv, terminator(2, 0.25, 0.0022, lake_y + 10, -1) + [(-60, lake_y + 10), (-60, sy - 6)], P['m_shade'], P['m_shade_a'])
         else:
             poly(cv, terminator(4, 0.25, 0.0022, lake_y + 10, 1) + [(1340, lake_y + 10), (1340, sy - 6)], P['m_shade'], P['m_shade_a'])
+        # forest skirt (Aokigahara / Fuji-yoshida forest), rounded crowns on its top edge
+        fr = R(3)
+        fy = lake_y - 52
+        crowns = []
+        x = -20
+        while x < 1320:
+            yy = fy + 10 * math.sin(x / 140) + 0.00004 * (x - sx) ** 2 * -1
+            crowns.append((x, yy - fr.uniform(2, 9)))
+            x += fr.uniform(7, 13)
+        spoly(cv, [(-20, lake_y + 10)] + crowns + [(1320, lake_y + 10)], P['m_forest2'])
+        crowns2 = [(x, y + 16 + 4 * math.sin(x / 30)) for x, y in crowns]
+        spoly(cv, [(-20, lake_y + 10)] + crowns2 + [(1320, lake_y + 10)], P['m_forest'])
         # Yoshida trail huts: tiny lit dots at night
         if night:
             for (fx, fy2) in [(-38, 150), (-30, 168), (-22, 186), (-12, 205)]:
@@ -346,27 +338,55 @@ def render(mode, out, OW, OH):
 
     # town clusters along the far shore (Kawaguchiko onsen town)
     tr = R(41)
-    clusters = [(250, 11), (420, 9), (560, 6), (700, 8), (860, 10), (1030, 7), (1160, 6)]
+    # clusters at several depths: each sits on a low wooded rise behind the shore, two staggered rows of
+    # houses with trees between them and a pale lane winding down to the water (not one even row)
+    clusters = [(400, 7, 14), (560, 5, 0), (700, 9, 20), (845, 6, 4), (990, 8, 16), (1120, 5, 0), (1200, 4, 9)]
     reflections = []
-    for cx, n in clusters:
+    for cx, n, depth in sorted(clusters, key=lambda c: -c[2]):
+        yb0 = lake_y + 0.5 - depth
+        span = n * 12
+        rise = [(cx - 26, lake_y + 1), (cx - 14, yb0 - 6), (cx + span * 0.3, yb0 - 13 - tr.uniform(0, 5)),
+                (cx + span * 0.75, yb0 - 10), (cx + span + 18, yb0 - 3), (cx + span + 34, lake_y + 1)]
+        if depth:
+            spoly(cv, rise, P['shore_tree'][1])
+            for _ in range(int(span / 7)):
+                xx = tr.uniform(cx - 16, cx + span + 24)
+                circle(cv, xx, tr.uniform(yb0 - 10, yb0 + 2), tr.uniform(3.5, 5.5),
+                       tr.choice(P['shore_tree'][:3] + P['autumn'][:1]))
+            curve(cv, [(cx + span * 0.5, yb0 + 1), (cx + span * 0.62, yb0 + depth * 0.5), (cx + span * 0.45, lake_y)],
+                  P['stone'] if not night else P['wall_sh'], 1.4)
         x = cx
         for i in range(n):
+            back = (i % 3 == 1)
             kind = tr.random()
-            if kind < 0.12:
-                w, h, roof, fl = 26, 17, ('flat', 'gray'), 3   # ryokan / hotel block
+            if kind < 0.12 and not back:
+                w, h, roof, fl = 24, 16, ('flat', 'gray'), 3   # ryokan / hotel block
             elif kind < 0.5:
                 w, h, roof, fl = tr.uniform(9, 13), tr.uniform(6, 8), ('gable', tr.choice(['red', 'gray', 'teal'])), 1
             elif kind < 0.8:
                 w, h, roof, fl = tr.uniform(11, 15), tr.uniform(6, 8), ('irimoya', tr.choice(['gray', 'red'])), 1
             else:
                 w, h, roof, fl = tr.uniform(10, 13), tr.uniform(9, 11), ('hip', tr.choice(['red', 'teal', 'gray'])), 2
-            yb = lake_y + 0.5
+            if back:
+                w, h = w * 0.85, h * 0.85
+            yb = yb0 - (6 if back else 0)
             house(x, yb, w, h, roof, windows=max(2, int(w / 5)), floors=fl)
-            reflections.append((x, w, h))
-            x += w + tr.uniform(1.5, 5)
-        # a tree between houses
-        circle(cv, x + 3, lake_y - 6, 5, tr.choice(P['shore_tree'][:3] + P['autumn'][:1]))
-        rect(cv, x + 2.4, lake_y - 3, 1.2, 3.5, P['trunk'])
+            if depth == 0 and not back:
+                reflections.append((x, w, h))
+            x += (w * 0.55 if back else w) + tr.uniform(1.5, 6)
+            if tr.random() < 0.35:
+                circle(cv, x + 3, yb - 5, 4.5, tr.choice(P['shore_tree'][:3] + P['autumn'][:1]))
+                x += 6
+        # a tree at the end of the cluster
+        circle(cv, x + 4, yb0 - 6, 5.5, tr.choice(P['shore_tree'][:3] + P['autumn'][:1]))
+        rect(cv, x + 3.4, yb0 - 3, 1.2, 3.5, P['trunk'])
+    # the shore strip runs in front of the deeper clusters
+    for k in range(0, int(W) + 20, 9):
+        if any(d == 0 and c - 8 < k < c + nn * 15 for c, nn, d in clusters):
+            continue
+        if R(k).random() < 0.5:
+            circle(cv, k, lake_y - 2, R(k + 1).uniform(2.5, 4), P['shore_tree'][R(k + 2).randint(0, 2)])
+    rect(cv, 0, lake_y + 1, W, 2.2, P['stone'] if not night else P['wall_sh'])
     # house reflections (dim, broken)
     for x, w, h in reflections:
         rect(cv, x, lake_y + 3.5, w, h * 0.55, P['reflect'], 0.5)
@@ -526,7 +546,11 @@ def render(mode, out, OW, OH):
         if hat:
             oval(cv, x, yb - (20.3 if pose != 'sit' else 18.3) * sc, 3.6 * sc, 1.3 * sc, hat)
 
-    # bench with a couple, photographer with tripod, a child and a shiba
+    # bench with a couple, photographer with tripod, a child and a shiba (drawn 2x so they read)
+    cv.save()
+    cv.translate(700, near_y + 14)
+    cv.scale(2.0, 2.0)
+    cv.translate(-760, -(near_y + 14))
     bx = 760
     rect(cv, bx - 18, near_y + 4, 36, 2.5, P['wood'])
     rect(cv, bx - 18, near_y - 6, 36, 2.2, P['wood'])
@@ -557,6 +581,7 @@ def render(mode, out, OW, OH):
         cv.drawCircle(wx, near_y + 9, 4.2, __import__('gouache').paint(P['trunk'], stroke=1.1))
     line(cv, [(cx0 - 7, near_y + 9), (cx0 - 1, near_y + 1), (cx0 + 5, near_y + 1), (cx0 + 7, near_y + 9)], P['roof_red'], 1.2)
     person(cx0 - 1, near_y + 2, 0.75, P['person'][0], hat=P['person'][4])
+    cv.restore()
 
     # pampas grass clumps (susuki) and red spider lilies (higanbana)
     gr = R(71)
