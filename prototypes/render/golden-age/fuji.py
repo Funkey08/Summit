@@ -178,17 +178,24 @@ def build(mode, W, H):
     # Fuji's flank belt (~2,000 m, ref-2/ref-3): long, thin, flat stratus strips lying across the lower slopes
     # just above the forest, broken into pieces of different length; no puffs pasted on the cone.
     def strip(x0, x1, y, h, seed):
+        # c12: the strips were thin flat lines; now a low bank with a few soft swells on top (one taller than the
+        # rest, ends tapering into the slope) and a nearly level, slightly bulging underside
         g = random.Random(seed)
-        n = 7
-        top = [(x0 + (x1 - x0) * i / n, y - h * math.sin(math.pi * i / n) ** 0.6 * g.uniform(0.7, 1.1))
-               for i in range(n + 1)]
-        bot = [(x0 + (x1 - x0) * i / n + g.uniform(-4, 4), y + h * 0.35 * math.sin(math.pi * i / n) ** 1.4)
-               for i in range(n, -1, -1)]
+        n = 16
+        ph = g.uniform(0, 6.28)
+        k = g.uniform(2.2, 3.4)
+        top = []
+        for i in range(n + 1):
+            t = i / n
+            env = math.sin(math.pi * t) ** 0.7
+            sw = 0.6 + 0.4 * abs(math.sin(math.pi * k * t + ph))
+            top.append((x0 + (x1 - x0) * t, y - h * env * sw))
+        bot = [(x0 + (x1 - x0) * i / 8, y + h * 0.22 * math.sin(math.pi * i / 8) ** 1.4) for i in range(8, -1, -1)]
         s.p(smooth_path(top + bot), c["cloud_under"])
-        mid = [(x0 + (x1 - x0) * i / (2 * n), y - h * 0.18 + 2 * math.sin(i * 1.7 + seed)) for i in range(2 * n, -1, -1)]
+        mid = [(x0 + (x1 - x0) * i / (2 * n), y - h * 0.3 + h * 0.08 * math.sin(i * 1.3 + seed)) for i in range(2 * n, -1, -1)]
         s.p(smooth_path(top + mid), c["cloud"])
-    for (x0, x1, y, h, sd) in [(250, 640, 606, 13, 3), (560, 760, 594, 8, 5), (930, 1230, 600, 11, 8),
-                               (1180, 1330, 590, 6, 12)]:
+    for (x0, x1, y, h, sd) in [(250, 610, 606, 24, 3), (640, 800, 592, 14, 5), (930, 1210, 600, 21, 8),
+                               (1250, 1360, 588, 11, 12)]:
         strip(x0, x1, y, h, sd)
 
     # ---- far shore of Kodachi / Funatsu: dark wooded strip, small houses, hotels to the east (left)
