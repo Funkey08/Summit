@@ -98,9 +98,9 @@ LOWS = (178, 38)
 
 
 def crown_top():
-    base = prof([(0, 96), (12, 88), (24, 76), (36, 63), (46, 55), (58, 51), (72, 50), (88, 48), (104, 47),
-                 (120, 46), (136, 46), (152, 45), (166, 44), (178, 42), (190, 44), (204, 46), (220, 49),
-                 (236, 52), (252, 57), (268, 62), (284, 68), (300, 74), (320, 80)], 41, 0.6, 3)
+    base = prof([(0, 96), (12, 88), (24, 76), (36, 63), (46, 56), (58, 53), (72, 52), (88, 50), (104, 50),
+                 (120, 48), (136, 49), (150, 47), (164, 45), (178, 41), (190, 45), (200, 50), (212, 52),
+                 (224, 50), (236, 52), (250, 57), (264, 60), (278, 66), (292, 71), (306, 76), (320, 82)], 41, 0.6, 3)
     xs = np.arange(W) + 0.5
     r = rng(42)
     top = base.copy()
@@ -117,18 +117,18 @@ def crown_top():
         x += w * 1.4 + r.random() * (4 if right else 7)
     # Low's Peak: a blunt knob, the top of the skyline
     d = np.abs(xs - LOWS[0])
-    top = np.minimum(top, np.where(d < 6, LOWS[1] + (d / 6) ** 2 * 3.5, 999))
+    top = np.minimum(top, np.where(d < 7, LOWS[1] + (d / 7) ** 2 * 5, 999))
     top = np.maximum(top, LOWS[1] + np.where(d < 1.5, 0, 2))        # nothing rises above Low's Peak
     return top
 
 
-def spur_cells(u):
+def spur_cells(u, seed=50, w0=12, w1=34):
     """Irregular spur cells along the across-slope coordinate u: (cell index, position 0..1 in the cell).
-    Widths 12-34 px, so the facets never repeat at one period."""
-    r = rng(50)
+    Widths w0-w1 px, so the facets never repeat at one period."""
+    r = rng(seed)
     edges = [-60.0]
     while edges[-1] < W + 80:
-        edges.append(edges[-1] + 12 + r.random() * 22)
+        edges.append(edges[-1] + w0 + r.random() * (w1 - w0))
     edges = np.array(edges)
     i = np.clip(np.searchsorted(edges, u, side='right') - 1, 0, len(edges) - 2)
     return i.astype(float), (u - edges[i]) / (edges[i + 1] - edges[i])
@@ -141,8 +141,9 @@ ROCK_FOOT = prof([(0, 99), (30, 92), (70, 88), (120, 86), (170, 87), (220, 90), 
 def _spurs():
     """Forest climbs the spur crests in tongues (ref-1, ref-2): lift the rock foot into Vs at each spur."""
     xs = np.arange(W) + 0.5
-    u = xs + (ROCK_FOOT - 40) * 0.25 + (vnoise(51)(ROCK_FOOT * 0.15) - 0.5) * 4
-    cell, fu = spur_cells(u)
+    u = xs + (ROCK_FOOT - 40) * 0.12
+    cell, fu = spur_cells(u, 48, 30, 64)
+    cell = cell + 100
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
     reach = 3 + vnoise(59)(cell * 1.7) * 16
     return ROCK_FOOT - reach * np.clip(1 - np.abs(fu - split) / 0.3, 0, 1) ** 1.6
@@ -163,6 +164,12 @@ def paint_crown(P, img, night):
     # (light from the upper left), its edges broken and slanting; no column texture
     u = XC + (YC - 40) * 0.25 + (vnoise(51)(YC * 0.15) - 0.5) * 4
     cell, fu = spur_cells(u)
+    # below the crown the slabs are broader: wider cells, so the face reads as a few big sheets (ref-1)
+    crown_d = 13 + vnoise(49)(XC * 0.12) * 6
+    ub = XC + (YC - 40) * 0.12
+    cb, fb = spur_cells(ub, 48, 30, 64)
+    low = d > crown_d
+    cell, fu = np.where(low, cb + 100, cell), np.where(low, fb, fu)
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
     c = np.where(fu < split, rk[1], rk[3])
     c = np.where((fu < split) & (vnoise2(52)(XC * 0.05, YC * 0.06) > 0.62), rk[2], c)   # a few slab steps
@@ -321,6 +328,9 @@ def paint_near(P, img):
     d = YC - NEAR[XX]
     c = np.where(d > 16 + vnoise(82)(XC * 0.05) * 8, lw[1], lw[0])     # the hill falls away into shade
     c = np.where(d > 26 + vnoise(83)(XC * 0.05) * 6, lw[2], c)
+    # the resort's gravel drive curving across the lawn, wider as it comes nearer
+    py = 186 + (XC - 160) ** 2 * 0.0009 + np.sin(XC * 0.03) * 3
+    c = np.where((YC > py) & (YC < py + 1.2 + (YC - 180) * 0.12), P('road'), c)
     img[m] = c[m]
 
 
@@ -357,6 +367,8 @@ class Scene:
         banana(land, P, 120, int(NEAR[120]) + 3, 7)
         banana(land, P, 128, int(NEAR[128]) + 4, 6)
         banana(land, P, 254, int(NEAR[254]) + 3, 7)
+        for sx, sh_ in ((60, 7), (66, 5), (150, 6), (196, 8), (203, 6), (270, 6)):   # lawn shrubs, varied
+            tree(land, sx, int(NEAR[sx]) + 2, sh_, 'broadleaf', P.ramp('near'), P.ramp('trunk'), r)
         caribbean_pine(land, P, 24, int(NEAR[24]) + 8, 58, rng(11))
         araucaria(land, P, 298, int(NEAR[298]) + 10, 76)
         self.img = land
