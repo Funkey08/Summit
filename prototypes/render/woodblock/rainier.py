@@ -118,7 +118,7 @@ def draw(v, mode):
         y0s = float(np.interp(x0 + dx * 40, XS, low)) - 20
         t0 = (y0s - cy) / dy
         bx, by = cx + dx * t0, cy + dy * t0
-        tip = (bx + dx * L + 6 * dy, by + dy * L)
+        tip = (bx + dx * L * 0.55 + 6 * dy, by + dy * L * 0.55)  # c9: shorter tongues (long ones left rock fangs)
         left = zig((bx - w * dy, by + w * dx * 0.3), tip, 6, 3, rng)
         right = zig((bx + w * dy, by - w * dx * 0.3), tip, 6, 3, rng)
         tongues.append(left + right[::-1])
@@ -134,7 +134,7 @@ def draw(v, mode):
     gb = zig((930, 296), (1010, 470), 8, 6, sr_)
     gib = [(884, 274), (912, 278)] + gb + ga[::-1]
     v.fill(v.mask([gib]) * m2, p["rock"], alpha=0.85)
-    v.fill(v.mask([[(884, 274), (912, 278), (930, 296), (918, 312), (880, 296), (866, 282)]]) * m2, p["tah"], alpha=0.7)
+    v.fill(v.mask([[(884, 274), (912, 278), (930, 296), (918, 312), (880, 296), (866, 282)]]) * m2, p["tah"], alpha=0.3)  # c9: was a blocky dark cap
     v.fill(v.mask([spine + [(1620, 640), (1620, 200), (SX + 160, 200)]]) * m2 *
            v.mask([[(x, float(np.interp(x, XS, low))) for x in np.arange(-20, 1620.1, 4.0)] + [(1620, 700), (-20, 700)]]),
            p["rock2"], alpha=0.45)
@@ -173,7 +173,8 @@ def draw(v, mode):
         yb = SHORE - fr.uniform(4, 30)
         hh = fr.uniform(36, 70)
         snags.append([(x, yb), (x + 2.6, yb), (x + 1.8, yb - hh), (x + 1.2, yb - hh - 3), (x + 0.6, yb - hh)])
-    v.fill(v.mask(snags), p["snag"], alpha=0.85)
+    # c9 (own review: thin white snags read as stray poles at app size): left out (draws kept)
+    v.fill(v.mask(snags), p["snag"], alpha=0.0)
     # the meadow strip at the far shore
     v.fill(v.mask([[(x, SHORE - 5 + 1.5 * math.sin(x / 29.0)) for x in np.arange(-20, 1620.1, 10.0)] + [(1620, SHORE + 1), (-20, SHORE + 1)]]),
            p["meadow"], alpha=0.9)
