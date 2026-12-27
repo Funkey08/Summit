@@ -160,12 +160,22 @@ class Scene:
                     if r.random() < 0.45:
                         self.lights.append((x, y))
         # the Kuhio Beach towers (15-30+ storeys at 0.75-1.1 km, ref-1/ref-3), tops near or above the summit
-        for (x0, w, tp) in ((0, 14, 58), (14, 20, 48), (36, 16, 74), (54, 22, 62), (78, 12, 92), (92, 16, 100)):
+        for ti, (x0, w, tp) in enumerate(((0, 14, 58), (14, 20, 48), (36, 16, 74), (54, 22, 62), (78, 12, 92),
+                                          (92, 16, 100))):
+            sb = 4 if w >= 20 else 0                         # wide slabs step back near the top
             for x in range(x0, min(W, x0 + w)):
                 side = x >= x0 + w - 4                       # the shaded east face
+                col = (x - x0) % 8 < 2 and ti % 2 == 0       # a pale balcony stack on every other tower
                 for y in range(tp, HZ):
-                    fl = (y - tp) % 4 < 2                    # balcony floors in 2-row bands
-                    k = (2 if fl else 3) if side else (0 if fl else 1)
+                    if sb and y < tp + 8 and (x < x0 + sb or x >= x0 + w - sb):
+                        continue                             # the set-back crown
+                    yt = tp + (8 if sb and (x < x0 + sb or x >= x0 + w - sb) else 0)
+                    if y < yt + 2:
+                        img[y, x] = tw[2] if not side else tw[3]          # roof parapet
+                        continue
+                    per = 4 if ti % 3 else 6
+                    fl = (y - tp) % per < per // 2           # balcony floors in 2-3-row bands
+                    k = (2 if fl else 3) if side else (0 if (fl or col) else 1)
                     img[y, x] = tw[k]
             for y in range(tp + 2, HZ - 4, 4):
                 for x in range(x0 + 2, x0 + w - 5, 3):
