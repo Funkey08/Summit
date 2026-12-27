@@ -127,6 +127,15 @@ slope["size"] = 0.5
 print(f"  slope town after:  house ~{0.85 * 10.5 * slope['size']:.1f} units, "
       f"x{0.85 * 10.5 * slope['size'] / slope_true:.1f} (x{0.85 * 10.5 * slope['size'] / slope_true / 1.45:.1f} on the stretched slope)")
 
+# --- the valley's loose trees on the same metre scale, and in front of nothing nearer ------------------------------
+# plain.scale (units per metre, far..near with the plain's power) follows the same perspective: (y - HOR) / EYE * K.
+# The scatter's t stops where the near park slope (bank top ~684 on the right) starts, or trees on the valley are
+# painted over the nearer slope (the depth audit's two "over-nearer-ground" trees).
+plain["scale"] = [round((plain["y0"] - HOR) / EYE * K, 3), round((plain["y1"] - HOR) / EYE * K, 2)]
+for e in els:
+    if e["type"] == "scatter" and e.get("on") == plain["name"]:
+        e["t"] = [e["t"][0], round(plain_t(plain, 681.0), 3)]
+
 report("after")
 open(P, "w").write(json.dumps(d, indent=1, ensure_ascii=False) + ("\n" if src.endswith("\n") else ""))
 print("ok")
