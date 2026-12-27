@@ -97,7 +97,8 @@ def paint_overcast(P, img, bottom=120, night=False):
     b = vnoise2(312)
     for y in range(H):
         for x in range(W):
-            base = min(1.0, (y + 0.5) / bottom) ** 0.9
+            yb = y + 0.5 + 2.2 * math.sin(x * 0.031 + 1.3) + 0.9 * math.sin(x * 0.087 + 0.4)   # gentle undulation
+            base = min(1.0, max(0.0, yb / bottom)) ** 0.9
             # calm title quarter: no deck variation there, ramping in over ~40 columns / 30 rows
             amp = min(1.0, max(0.0, (x - 110) / 50.0) + max(0.0, (y - 66) / 30.0))
             if night:
