@@ -68,9 +68,9 @@
    {
     "x": 640,
     "side": "auto",
-    "strength": 0.42,
+    "strength": 0.24,
     "depth": 0.62,
-    "lean": 0.55
+    "lean": 0.9
    },
    {
     "x": 1560,
