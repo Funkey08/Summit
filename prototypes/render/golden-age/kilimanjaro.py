@@ -344,7 +344,7 @@ def build(mode, W, H):
         body, spot, lit = gcol
         # legs, body sloping down to the rump, long neck rising to the head
         for lx in (-14, -9, 13, 18):
-            s.rect(lx, -34, 3, 34, body)
+            s.rect(lx - 0.5, -34, 4, 34, body)  # a touch thicker (thin legs read as sticks)
         s.p("M-18,-36 C-18,-46 -8,-50 6,-52 C16,-53 22,-50 24,-44 L22,-34 C10,-32 -6,-31 -16,-33 Z", body)
         neck_top = (34, -96) if not browse else (40, -92)
         s.p(f"M14,-50 C20,-64 26,-80 {neck_top[0] - 4},{neck_top[1]} L{neck_top[0] + 5},{neck_top[1] + 2} "
