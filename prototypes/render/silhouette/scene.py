@@ -181,7 +181,7 @@ def scene_dem(pid, d0, tod, cfg):
         apex = ly[j] - lift
         cone = apex + np.abs(lx - lx[j]) * slope
         cone = np.maximum(cone, apex + 0.6 * np.clip(1 - np.abs(lx - lx[j]) / 2.5, 0, 1))  # tiny blunt tip
-        env = np.clip(1 - np.abs(lx - lx[j]) / (lift / slope * 3.0), 0, 1) ** 1.5   # only near the tip
+        env = np.clip(1 - np.abs(lx - lx[j]) / (lift / slope * 3.0), 0, 1) ** 0.6   # only near the tip
         fine[i] = (lx, ly - np.maximum(0.0, ly - cone) * env)
     for i, cap in cfg.get("ridge_cap", {}).items():
         # keep a near ridge from dropping below a cloud belt's foot (no sky-coloured gap stripe under the belt)
@@ -390,7 +390,8 @@ def scene_dem(pid, d0, tod, cfg):
                 edge = min(1.0, (x - x_a) / 60.0, (x_b - x) / 60.0)
                 h = cr.uniform(1.5, 4.0) * (0.4 + 0.6 * edge)
                 lowp.append(np.array([[x, y_c + 1], [x + w, y_c + 1], [x + w, y_c - h], [x, y_c - h]]))
-                x += w * cr.uniform(0.7, 1.05)
+                x += w * cr.uniform(0.55, 0.85)
+            lowp.append(np.array([[x_a, y_c + 1.5], [x_b, y_c + 1.5], [x_b, y_c - 1.2], [x_a, y_c - 1.2]]))
             for k in range(n_t):
                 tx = cr.uniform(tx_a, tx_b)
                 mid = 1 - abs((tx - (tx_a + tx_b) / 2) / ((tx_b - tx_a) / 2))
