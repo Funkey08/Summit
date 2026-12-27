@@ -33,20 +33,29 @@ def crenellate(r):
     rng = np.random.default_rng(404)
     out = r.copy()
     x = 700.0
+    # c8 (lead review c7: the spires read as icicles hanging DOWN): towers now rise UP out of the plateau as
+    # steep-sided blocks (ref-1: squared granite towers with a few sharp tips), so the crown is the jagged edge
     while x < 1560:
-        w = rng.uniform(10, 30)
+        w = rng.uniform(14, 34)
         env = min(1.0, (x - 700) / 120, (1560 - x) / 200)
-        h = rng.uniform(6, 22) * env
+        h = rng.uniform(10, 26) * env
         if 940 < x < 1120 and rng.random() < 0.5:
-            h *= 1.8  # the slender southern spires
+            h *= 1.7  # the slender southern spires
         if 830 < x < 890:
-            h *= 0.3  # Low's Peak: a blunt knob, not a needle
-        m = np.clip(1 - np.abs(XS - (x + w / 2)) / (w / 2), 0, 1)
-        out = np.minimum(out, r - h * m ** 0.7)
-        x += w + rng.uniform(4, 22)
+            h = 34.0 * env  # Low's Peak: the highest, a broad blunt tower
+            w = max(w, 30.0)
+        d = np.abs(XS - (x + w / 2)) / (w / 2)
+        tip = rng.random() < 0.35  # a few sharp tips; most towers squared with a slanting top
+        s = np.clip((XS - x) / w, 0, 1)
+        if rng.random() < 0.5:
+            s = 1 - s
+        prof = np.clip(1 - d, 0, 1) ** 0.6 if tip else np.clip((1 - d) * 2.6, 0, 1) * (0.55 + 0.45 * s)
+        out = np.minimum(out, r - h * prof)
+        x += w + rng.uniform(6, 26)
     return out
 
 
+L2RAW = L2.copy()  # c8: the rock foot follows the plateau, not every tower of the crown
 L2 = crenellate(L2)
 
 PAL = {
@@ -78,7 +87,7 @@ def pts(r, x0=-20, x1=1620):
 def rock_foot(x):
     """The lower edge of bare granite: deep under the plateau (slabs), tapering out at both shoulders, with
     pointed tongues of rock running down gullies into the forest (a zigzag, not round lobes)."""
-    y = float(np.interp(x, XS, L2))
+    y = float(np.interp(x, XS, L2RAW))
     env = max(0.0, min(1.0, (x - 560) / 220, (1600 - x) / 260))
     return y + float(np.interp(x, FOOT_X, FOOT_D)) * env
 
@@ -88,12 +97,14 @@ FOOT_X, FOOT_D = [], []
 _x = -40.0
 while _x < 1660:
     base = 70 + 60 * math.sin((_x - 600) / 1000 * math.pi)
+    # c8 (lead review c7: pointed rock tongues read as icicles hanging from the plateau): the granite now
+    # ends in broad rounded bays, and forested spurs rise UP into it as wide blunt wedges (ref-1)
     FOOT_X.append(_x)
-    FOOT_D.append(base + _fr.uniform(-6, 6))
-    w = _fr.uniform(18, 46)
-    if _fr.random() < 0.45:  # a gully tongue: a sharp point down into the forest
+    FOOT_D.append(base + _fr.uniform(4, 14))
+    w = _fr.uniform(50, 110)
+    if _fr.random() < 0.55:  # a forested spur climbing into the rock
         FOOT_X.append(_x + w * 0.5)
-        FOOT_D.append(base + _fr.uniform(28, 64))
+        FOOT_D.append(base - _fr.uniform(22, 48))
     _x += w
 FOOT_X, FOOT_D = np.array(FOOT_X), np.array(FOOT_D)
 
@@ -147,10 +158,11 @@ def draw(v, mode):
     x = 820.0
     while x < 1500:
         top = float(np.interp(x, XS, L2)) + sr2.uniform(10, 30)
-        bot = rock_foot(x) - sr2.uniform(0, 20)
+        bot = rock_foot(x) + 12  # c8: stains run down to the forest (cut by the rock mask), never end mid-face
         if bot - top > 40:
             w = sr2.uniform(8, 14)
-            streaks.append([(x, top), (x + w, top + 4), (x + w * 0.5 + 2, bot), (x + w * 0.3, bot)])
+            # c8: narrow at the top, widening down (a stain spreading down the slab, never an icicle)
+            streaks.append([(x + w * 0.35, top), (x + w * 0.6, top + 2), (x + w, bot), (x, bot - 3)])
         x += sr2.uniform(50, 110)
     v.fill(v.mask(streaks) * mr, p["streak"], alpha=0.32)
     # the cloud-forest fringe: a darker scalloped band hugging the rock's foot
