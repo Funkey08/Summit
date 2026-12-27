@@ -143,6 +143,7 @@ PEAKS = {
         dem_bands=True, sun={"noon": (240.0, 30.0), "night": (240.0, 30.0), "dusk": (250.0, 18.0)},
         shade_thr={"noon": 0.4, "night": 0.4, "dusk": 0.4}, blur=(3, 2), min_cells=(600, 30),
         seed=10, sky_mid=320, snow_max_layer=5, peak_like=(5,), snow_calm=(5, 5, 250), shade_max_layer=5,
+        snow_depth={5: 45.0},   # c7: Nuptse keeps a ridge mantle; the low snowfield read as a cut-out cloud
         # cycle 6: the near hills pressed into a thin low band (poster licence) and the view zoomed on the
         # snow wall; near tones light cool blue-grey haze instead of heavy brown
         squash={6: (0.32, 870.0), 7: (0.35, 885.0)}, reveal={6: (3, 4, 5), 7: (3, 4, 5)},

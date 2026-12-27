@@ -230,6 +230,18 @@ def scene_dem(pid, d0, tod, cfg):
             if sb:
                 snow = (box(snow, sb[0], sb[1]) > 0.5).astype(np.float32)
                 snow = box(drop_small(snow, sb[2]), 2, 1)
+            sd = cfg.get("snow_depth", {}).get(i)
+            if sd:
+                # snow kept only within ~sd frame px under this layer's own ridge (a ridge mantle that follows
+                # the slope); low snowfields further down read as cut-out clouds (Everest's Nuptse, c7)
+                rk = np.asarray(layers[i]["ridge"], np.float32)
+                cx = np.arange(snow.shape[1]) - 1.5
+                ry_c = np.interp(cx, np.linspace(0, S.FW, len(rk)), rk)
+                dd = sd * (1.0 + 0.3 * np.sin(cx / 37.0 + 1.3) + 0.15 * np.sin(cx / 11.0))
+                rows = (np.arange(snow.shape[0])[:, None] + 0.5) / ry
+                keep = (rows < (ry_c + dd)[None, :]).astype(np.float32)
+                snow = (box(snow * keep, 3, 2) > 0.5).astype(np.float32)
+                snow = box(drop_small(snow, minc[1] * 4), 2, 1)
             maps[i] = (shade, snow)
         return maps[i]
 
