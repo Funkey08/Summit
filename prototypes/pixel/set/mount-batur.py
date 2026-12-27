@@ -567,7 +567,7 @@ class Scene:
             for x in range(204, 226, 3):
                 if rl.random() < 0.7:
                     self.lamps.append((x, int(CONE[x]) + 1))
-        self.glitter = Glitter(P, self.orb[0] - 2, WY + 4, 176, n=22, seed=1000, spread0=1.5, spread_k=0.09)   # pm10: one narrow path
+        self.glitter = Glitter(P, self.orb[0] - 2, WY + 4, 176, n=32, seed=1000, spread0=1.5, spread_k=0.1)   # pm10: one narrow path
         # pm9: a few ripple rows (wind lanes) of long thin dashes, grouped in 4 bands at uneven depths, each
         # dash bobbing 1-2 px periodically (seamless in NF); the rest of the lake stays calm
         rr = rng(1717)
