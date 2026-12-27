@@ -103,7 +103,7 @@ class Scene:
         self.paint_ground()
         self.clouds = []
         # the cumulus belt at the base of the ice on the east flank (ref-1..4), and a small steam puff at the rim
-        for (cxx, cyy, cw, chh) in ((182, 62, 34, 11), (210, 68, 40, 12), (246, 76, 34, 10), (272, 84, 30, 8),
+        for (cxx, cyy, cw, chh) in ((178, 60, 46, 14), (214, 70, 30, 9), (238, 74, 56, 13),
                                     (164, 36, 12, 6)):
             self.clouds.append((self.bellied(cloud_sprite(P, r, cw, chh), cxx), cxx, cyy))
         self.stars = [s for s in star_field(5897, 120, 110) if math.hypot(s[0] - 44, s[1] - 26) > 8]
@@ -170,6 +170,13 @@ class Scene:
                     img[y, x] = ash[k]
         despeckle(img, mask=img >= 0, passes=2)
         widen_hairlines(img, img >= 0)
+        # the dark crater rim at the apex (ref-1, ref-3): bare rock lips on the flat top, ice between them
+        for x in range(SX - 6, SX + 7):
+            t = int(math.ceil(top[x]))
+            if abs(x - SX) >= 2 or x in (SX - 1,):
+                img[t, x] = sc[3] if x > SX else sc[2]
+            if abs(x - SX) >= 4:
+                img[t + 1, x] = sc[3] if x > SX else sc[2]
 
     def paint_ground(self):
         P, img = self.P, self.land
