@@ -72,6 +72,7 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `near.snow` | patchy snow on a rocky near layer, fraction | 0 |
 | `near.streaks` | gully streaks on that snow | auto |
 | `near.faceDepth` | stop near-layer faces this far below their top | full height when `rock: true` |
+| `near.ceiling` | `[[x, y], ...]`: a line the near layers never rise above over its x range (straight segments), for a foothill the DEM draws taller than the hero behind it (Manaslu's left ridge from Lho); the ridge keeps its own shape wherever it is already lower | none |
 | `plume` | summit snow plume (only peaks over 4500 m with snow) | landscape `plume` |
 
 Any value in `mountain` (and most element fields) may be a **seasonal object**, see *Seasons*.
@@ -112,7 +113,11 @@ fades it. `layer` is `"hero"` (default) or `"near"`.
 sheer inselberg comes out of the 30 m DEM as a dome), `profile: [[x, y], ...]` redraws the hero's ridge over its
 x range (sorted by x, straight segments; the DEM ridge stays outside it, so start and end on it). `bands:
 [{"points": [[x, y]...], "material": "soil", "haze": 0.1}]` paints areas of another material on the hero, clipped
-to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`.
+to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`. A band with
+`"over": "snow"` is painted after the snow cap instead of under it: rock ribs and buttresses standing out of a
+glaciated face (Manaslu). Keep them few and uneven (one broad stepped buttress, a short wide rib, rock on a
+shoulder's skyline), and run their feet down behind the near ridge: parallel equal stripes read as claw marks, and
+a rib that ends mid-face floats.
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 

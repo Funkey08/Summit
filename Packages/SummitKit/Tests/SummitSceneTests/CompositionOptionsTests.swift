@@ -53,6 +53,39 @@ struct CompositionOptionsTests {
         #expect(lowest > m.summit.y + 60, "a winter cap reaches well down the mountain")
     }
 
+    @Test func nearCeilingLowersOnlyTheNearLayersAndRibsLieOverSnow() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "manaslu")
+        let with = try Comp.builder("manaslu") { _ in }
+        let without = try Comp.builder("manaslu") { o in
+            Comp.mountain(&o) { mo in
+                var n = mo["near"] as? [String: Any] ?? [:]
+                n.removeValue(forKey: "ceiling")
+                mo["near"] = n
+                mo["bands"] = (mo["bands"] as? [[String: Any]] ?? []).map { b in var b = b; b.removeValue(forKey: "over"); return b }
+            }
+        }
+        let a = try with.build(mountain: m, progress: 0.4, hour: 12, season: .autumn)
+        let b = try without.build(mountain: m, progress: 0.4, hour: 12, season: .autumn)
+        let comp = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: Repo.root.appendingPathComponent(
+            "extension/data/scenes/manaslu.json"))) as? [String: Any])
+        let ceil = try #require(((comp["mountain"] as? [String: Any])?["near"] as? [String: Any])?["ceiling"] as? [[Double]])
+        let pts = ceil.map { CGPoint(x: $0[0], y: $0[1]) }
+        let nearA = a.ridges.filter { $0.role == .near }, nearB = b.ridges.filter { $0.role == .near }
+        #expect(!nearA.isEmpty && nearA.count == nearB.count)
+        var lowered = false
+        for (la, lb) in zip(nearA, nearB) {
+            for p in la.points where p.x >= pts[0].x && p.x <= pts[pts.count - 1].x {
+                #expect(Double(p.y) >= Double(Geo.yAt(pts, Double(p.x))) - 0.5, "a near ridge rises above its ceiling at x \(p.x)")
+            }
+            let topA = la.points.map(\.y).min() ?? 0, topB = lb.points.map(\.y).min() ?? 0
+            if topA > topB + 100 { lowered = true }
+        }
+        #expect(lowered, "the ceiling lowers Manaslu's tall left foothill")
+        let heroA = try #require(a.ridges.first { $0.role == .hero }), heroB = try #require(b.ridges.first { $0.role == .hero })
+        #expect(heroA.points == heroB.points, "the ceiling leaves the hero alone")
+        #expect(heroA.bands.contains { $0.overSnow } && !heroB.bands.contains { $0.overSnow })
+    }
+
     @Test func seasonsFilterSeasonalAssetsAndWinterGround() throws {
         let m = try Repo.library.mountainWithLandscape(id: "kosciuszko")
         let b = try Comp.builder("kosciuszko") { o in

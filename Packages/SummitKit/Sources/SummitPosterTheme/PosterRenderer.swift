@@ -269,20 +269,7 @@ public final class PosterRenderer {
         let facetCol = cols.base.mixLab(cols.facet, max(0.25, min(1, r.shade + 0.2)))
         for p in r.facets { fill(cg, p, f(facetCol)) }
         for (i, p) in r.faces.enumerated() { fill(cg, p, f(cols.base.mixLab(cols.face, r.faceStrength(i)))) }
-        for b in r.bands {
-            var col = palette.material(b.material, haze: b.haze)
-            // under the moon a distant mountain's own colour (red granite, rust, forest) quiets toward the
-            // moonlit slate of the rock, so it keeps its family without turning wine-red or neon
-            if r.role != .near, palette.night > 0.3 { col = col.mixLab(cols.base, 0.4 * min(1, (palette.night - 0.3) / 0.5)) }
-            cg.saveGState()
-            cg.addLines(between: b.polygon)
-            cg.closePath()
-            cg.clip()
-            cg.setFillColor(f(col).cgColor)
-            cg.fill(CGRect(x: -10, y: -10, width: W + 20, height: H + 20))
-            for (i, p) in r.faces.enumerated() { fill(cg, p, f(col.darken(0.2 * r.faceStrength(i)))) }
-            cg.restoreGState()
-        }
+        for b in r.bands where !b.overSnow { paintBand(cg, b, r, cols.base, f) }
         if let forest = r.forest { drawForest(cg, forest, r, filter: f) }
         cg.restoreGState()
         // moonlit rims on the slopes that face the moon (night and the blue hour): they part one layer
@@ -308,8 +295,26 @@ public final class PosterRenderer {
                 for sh in r.snow { fill(cg, sh, f(shadeSnow)) }
                 cg.restoreGState()
             }
+            // `bands` with `"over": "snow"`: rock ribs standing out of the glaciers, painted over the snow
+            for b in r.bands where b.overSnow { paintBand(cg, b, r, cols.base, f) }
             cg.restoreGState()
         }
+    }
+
+    /// One coloured area on a ridge layer, clipped to it by the caller, darkened under the layer's faces.
+    private func paintBand(_ cg: CGContext, _ b: RidgeBand, _ r: RidgeLayer, _ base: RGB, _ f: (RGB) -> RGB) {
+        var col = palette.material(b.material, haze: b.haze)
+        // under the moon a distant mountain's own colour (red granite, rust, forest) quiets toward the
+        // moonlit slate of the rock, so it keeps its family without turning wine-red or neon
+        if r.role != .near, palette.night > 0.3 { col = col.mixLab(base, 0.4 * min(1, (palette.night - 0.3) / 0.5)) }
+        cg.saveGState()
+        cg.addLines(between: b.polygon)
+        cg.closePath()
+        cg.clip()
+        cg.setFillColor(f(col).cgColor)
+        cg.fill(CGRect(x: -10, y: -10, width: W + 20, height: H + 20))
+        for (i, p) in r.faces.enumerated() { fill(cg, p, f(col.darken(0.2 * r.faceStrength(i)))) }
+        cg.restoreGState()
     }
 
     /// Forest rows over a layer: each a line of soft crowns along the contour, in the leaf's tones; the

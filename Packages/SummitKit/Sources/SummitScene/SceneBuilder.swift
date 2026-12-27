@@ -293,6 +293,20 @@ final class BuildContext {
                     }
                 }
             }
+            // `mountain.near.ceiling`: a hand-drawn line the near layers never rise above over its x range, for a
+            // foothill that the DEM draws taller than the hero behind it (Manaslu's left ridge from Lho)
+            if i > peak, let ceil = nearOpt?["ceiling"]?.array {
+                let pts = ceil.compactMap { v -> CGPoint? in
+                    guard let a = v.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+                    return CGPoint(x: x, y: y)
+                }.sorted { $0.x < $1.x }
+                if pts.count >= 2 {
+                    for j in ridge.indices {
+                        let x = Double(j) * 4
+                        if x >= Double(pts[0].x) && x <= Double(pts[pts.count - 1].x) { ridge[j] = max(ridge[j], Geo.yAt(pts, x)) }
+                    }
+                }
+            }
             var layer: RidgeLayer
             if i < peak {
                 let pts = Geo.rdp(Geo.ridgePoints(ridge), 3)
@@ -331,7 +345,8 @@ final class BuildContext {
                         return CGPoint(x: x, y: y)
                     }
                     guard poly.count > 2, let mat = seasonalValue(b["material"])?.string else { continue }
-                    layer.bands.append(RidgeBand(polygon: poly, material: mat, haze: b["haze"]?.number ?? mo?["materialHaze"]?.number ?? 0))
+                    layer.bands.append(RidgeBand(polygon: poly, material: mat, haze: b["haze"]?.number ?? mo?["materialHaze"]?.number ?? 0,
+                                                 overSnow: b["over"]?.string == "snow"))
                 }
                 if let fo = mo?["forest"], (fo["layer"]?.string ?? "hero") == "hero" {
                     layer.forest = makeForest(fo, ridge: ridge, base: base, seed: 101)
