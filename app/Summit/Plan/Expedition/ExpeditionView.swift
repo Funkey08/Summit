@@ -197,13 +197,10 @@ struct PlanTicket: View {
             if open {
                 settings
                     .padding(.leading, 20)
-                    .padding(.trailing, 18)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
-                actions
                     .padding(.trailing, 10)
                     .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
             } else {
                 foldedLine
                     .transition(.opacity)
@@ -327,7 +324,7 @@ struct PlanTicket: View {
             .accessibilityLabel("Climb settings")
             .accessibilityHint("Hides the settings")
             .help("Fold the ticket")
-            Spacer(minLength: 10)
+            Spacer(minLength: 8)
             beginButton
         }
         .frame(width: 118, alignment: .trailing)
@@ -368,6 +365,7 @@ struct PlanTicket: View {
         let m = model.planMountain
         let wide = room == 0 || room > 1100
         return VStack(alignment: .leading, spacing: 8) {
+        HStack(alignment: .top, spacing: 18) {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
             GridRow {
                 label("Task")
@@ -407,6 +405,9 @@ struct PlanTicket: View {
                 }
             }
         }
+        .padding(.top, 2)
+            actions
+        }
             // Peaks run under the grid (a spanning cell would widen the grid's columns),
             // on the same left label column.
             HStack(alignment: .top, spacing: 12) {
@@ -414,7 +415,11 @@ struct PlanTicket: View {
                     .padding(.top, 8)
                 Group {
                     if wide {
-                        FlowLayout(spacing: 5, rowSpacing: 5) { peakChips }
+                        // One line when the peaks fit (most times), wrapped otherwise.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 5) { peakChips }
+                            FlowLayout(spacing: 5, rowSpacing: 5) { peakChips }
+                        }
                     } else {
                         // Narrow windows: one scrolling line, so the open ticket stays under 20%
                         // of the window and below the mountain's foot.
@@ -426,6 +431,7 @@ struct PlanTicket: View {
                 .animation(Motion.respecting(reduceMotion, Motion.standard), value: model.plan.minutes)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.trailing, 8)
         }
     }
 }
