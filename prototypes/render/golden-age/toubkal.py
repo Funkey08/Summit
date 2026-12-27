@@ -133,7 +133,7 @@ def build(mode, W, H):
             gx = x + g * r.uniform(12, 30)
             y0 = crest(gx) + r.uniform(8, 26) + (r.uniform(20, 60) if r.random() < 0.3 else 0)
             ln = r.choice([r.uniform(40, 90), r.uniform(90, 160), r.uniform(150, 240)]) * (0.7 + 0.5 * k)
-            w = r.choice([r.uniform(4, 7), r.uniform(9, 16), r.uniform(16, 28)])
+            w = r.choice([r.uniform(6, 9), r.uniform(9, 16), r.uniform(16, 28)])
             dxdy = (gx - ax) / max(40.0, y0 - ay) + r.uniform(-0.32, 0.32)
             kink_t, kink = r.uniform(0.35, 0.7), (r.uniform(-0.5, 0.5) if r.random() < 0.45 else 0.0)
             n = 7
@@ -142,14 +142,16 @@ def build(mode, W, H):
             for kk in range(n + 1):
                 t = kk / n
                 yy = y0 + ln * t
-                d = dxdy + (kink if t > kink_t else 0.0)
+                d = max(-0.55, min(0.55, dxdy + (kink if t > kink_t else 0.0)))  # c8b: never near-horizontal
                 if kk:
                     xx += d * ln / n + r.uniform(-2, 2) * (kk < n)
-                hw = w * (0.35 + 0.65 * math.sin(math.pi * min(1.0, 0.15 + t * 0.95))) * (1 - 0.6 * t) + 0.6
+                # c8b: narrow where the couloir leaves the cap, widening down the gully to a blunt foot (ribbons
+                # widest at the top and pointed below read as icicles hanging from the cap)
+                hw = w * (0.22 + 0.78 * t ** 0.7) * (0.75 if t == 1 else 1.0) + 0.6
                 left.append((xx - hw, yy))
                 right.append((xx + hw, yy))
-            dl = dxdy + kink
-            tip = (xx + dl * ln * 0.06, y0 + ln * 1.06)
+            dl = max(-0.55, min(0.55, dxdy + kink))
+            tip = (xx + dl * ln * 0.02 - w * 0.1, y0 + ln + w * 0.25)
             s.p(path([(gx - w * 0.3, y0 - 14)] + left + [tip] + right[::-1] + [(gx + w * 0.3, y0 - 14)]), c["snow"])
             # each ribbon's left edge in shade (light from the right)
             s.p(path(left + [tip] + [(p[0] + (right[i][0] - p[0]) * 0.4, p[1]) for i, p in enumerate(left)][::-1]),
