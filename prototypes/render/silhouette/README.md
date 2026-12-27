@@ -46,6 +46,11 @@ glow after the foreground), `ridge_cap={layer: y}`, `belt_flat_foot` (cloud belt
 `win_r`/`win_n` (window size/count). The near hills are pressed into a thin low band with `squash` + `reveal`
 (reveal takes the highest of all hiding ridges). One shared night palette in `PAL["night"]`.
 
+Cycle 7 keys: `snow_depth={layer: px}` (keep a layer's snow within ~px under its own ridge: a ridge mantle, no
+cut-out snowfields), `shoulders=[(pts, tone, haze)]` (drawn lower shoulders inside the peak layer), `belt_masses`
+entries `(x, w[, foot_drop])`, `no_mirror` (open water without a mirror), `cones=[(layer, x, slope, lift)]`
+(sharpen a summit the 30 m data rounds off), `city=(x_a, x_b, y, tower_x_a, tower_x_b, n)` (pale shore ribbon).
+
 Output: `~/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette/` -
 `<peak>-h12.00-app.png`, `<peak>-h21.00-app.png` (1280x820, 3x supersampled) and
 `wallpaper/<peak>.png` (2560x1600, 2x supersampled, dusk palette).
