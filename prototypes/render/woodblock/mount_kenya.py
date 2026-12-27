@@ -127,7 +127,9 @@ def draw(v, mode):
         v.radial(full, "#ffcf9e", v.fx0 + fw * 0.95, HEAD - 60, 40, 600, alpha=0.4)
     # one afternoon cloud mass building behind the towers on the right (the upper left stays open for a title)
     if mode != "night":
-        wb.yoshida_cloud(v, 1010.0, 300.0, 420, 78, 523, p["cloud"], p["cloudsh"])
+        # c9: a layered flat-bottomed bank like every other woodblock sky (the lobed cumulus was the last one)
+        wb.flat_bank(v, 1070.0, max(236.0, v.fy0 + 150), 300, 44, 523, p["cloud"], wb.mix(p["cloud"], p["cloudsh"], 0.5),
+                     p["cloudsh"], tiers=2)
     # --- the far right ridge (the valley's head wall running away from the peaks) ---------------------------
     fr = [(x, 352 + 70 * ((x - 900) / 420) ** 1.3 + 4 * math.sin(x / 23.0)) for x in np.arange(900, 1310.1, 8.0)]
     v.bokashi(v.mask([fr + [(1310, BASE + 60), (900, BASE + 60)]]), p["far"], 350, p["scree2"], 470)
@@ -308,14 +310,19 @@ def draw(v, mode):
     for x, yb, h in ((262, 662, 22), (296, 690, 30), (1036, 676, 26), (330, 770, 46), (990, 790, 54)):
         lobs.append(lobelia(x, yb, h))
     hb = np.random.default_rng(73)
+    shadows = []
     for x, yb, w in ((380, 800, 70), (850, 812, 90), (240, 730, 40), (1060, 740, 44), (560, 720, 30)):
+        # c9 (own review: the silver bushes read as white puffs pasted on the ground): each sits on a flat
+        # ground shadow; heads tinted toward the sage of the real plant (below)
+        shadows.append((x + w * 0.05, yb + 1, w * 0.62, w * 0.09))
         # a silver everlasting bush: a cluster of small rounded lobes on a flat foot
         for k in range(6):
             lx = x + (k - 2.5) * w * 0.16 + hb.uniform(-3, 3)
             lr_ = w * hb.uniform(0.13, 0.2) * (1 - abs(k - 2.5) * 0.1)
             helis.append((lx, yb - lr_ * 0.8 - (1 - abs(k - 2.5) / 3) * w * 0.12, lr_, lr_ * 0.85))
-    v.fill(v.ellipse_mask(helis) * v.mask([[(-40, 0), (1320, 0), (1320, 900), (-40, 900)]]), p["heli2"])
-    v.fill(v.ellipse_mask([(x - r * 0.2, y - ry * 0.25, r * 0.72, ry * 0.65) for x, y, r, ry in helis]), p["heli"])
+    v.fill(v.ellipse_mask(shadows), p["floor2"], alpha=0.6)
+    v.fill(v.ellipse_mask(helis) * v.mask([[(-40, 0), (1320, 0), (1320, 900), (-40, 900)]]), wb.mix(p["heli2"], p["lob2"], 0.35))
+    v.fill(v.ellipse_mask([(x - r * 0.2, y - ry * 0.25, r * 0.72, ry * 0.65) for x, y, r, ry in helis]), wb.mix(p["heli"], p["lob"], 0.3))
     v.fill(v.mask(lobs), p["lob2"])
     v.fill(v.mask([[(q[0], q[1]) for q in l[3:]] + [(l[3][0], l[0][1])] for l in lobs]), p["lob"])
     v.fill(v.mask(sks), p["skirt"])
