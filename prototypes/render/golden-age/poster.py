@@ -239,6 +239,27 @@ def mirror(svg, mark, water_y, tint, alpha, clip_top=None):
             f'<rect x="0" y="{water_y}" width="{svg.w}" height="{svg.h - water_y}" fill="{tint}" fill-opacity="{alpha}"/></g>')
 
 
+def moon_path(svg, cx, y0, y1, w0, w1, col, alpha, rng, row=5.0):
+    """c10 (blind review: 'moon glitter as a ladder of separate bars'): the moon's path on the water as ONE
+    continuous shape -- narrow at the far shore, widening toward the viewer, its edges broken into short stepped
+    ripples, a few thin dark troughs cut inside (even-odd) so it shimmers, and its light fading toward the viewer."""
+    n = max(2, int((y1 - y0) / row))
+    left, right, holes = [], [], []
+    for i in range(n):
+        t = i / (n - 1)
+        ya, yb = y0 + i * row, y0 + (i + 1) * row
+        hw = (w0 + (w1 - w0) * t) / 2 * rng.uniform(0.35, 1.0)
+        off = rng.uniform(-0.25, 0.25) * hw
+        left += [(cx + off - hw, ya), (cx + off - hw, yb)]
+        right += [(cx + off + hw * rng.uniform(0.7, 1.0), ya), (cx + off + hw * rng.uniform(0.7, 1.0), yb)]
+        if hw > 9:
+            hx = cx + off + rng.uniform(-0.4, 0.2) * hw
+            holes.append(f"M{hx:.1f},{ya + row * 0.45:.1f} h{hw * rng.uniform(0.3, 0.6):.1f} v{row * 0.22:.1f} "
+                         f"h{-hw * 0.45:.1f} Z")
+    d = path(right + left[::-1]) + " " + " ".join(holes)
+    svg.p(d, svg.vgrad([(0, col, alpha), (1, col, alpha * 0.25)], y0, y1), 'fill-rule="evenodd"')
+
+
 def stars(svg, rng, n, ymax, col="#f4efd8", avoid=None):
     for _ in range(n):
         x, y = rng.uniform(0, svg.w), rng.uniform(0, ymax) ** 1.0

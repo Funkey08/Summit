@@ -10,7 +10,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, moon_path)
 
 PEAK = load_peak("table-mountain")
 HZ = PEAK["projection"]["horizonY"]
@@ -172,10 +172,7 @@ def build(mode, W, H):
         s.p(path([(x, SEA + 9), (x + 44, SEA + 9), (x + 40, SEA + 14), (x + 4, SEA + 14)]), c["rockb"])
         s.rect(x + 34, SEA + 3, 7, 6, c["rockb"])
     if mode == "night":
-        for i in range(18):  # moon glitter
-            y = SEA + 8 + i * 10
-            w = 70 - i * 1.8 + sr.uniform(-12, 12)
-            s.rect(1240 - w / 2 + sr.uniform(-10, 10), y, w, 2.4, "#f3e3ae", 'fill-opacity="0.7"')
+        moon_path(s, 1240, SEA + 6, SEA + 186, 26, 84, "#f3e3ae", 0.6, random.Random(93))
         for i in range(30):  # city lights trembling in the bay
             xw = sr.uniform(120, 1540)
             s.rect(xw, SEA + 3 + sr.uniform(0, 14), sr.uniform(2, 5), 1.3, c["win"], 'fill-opacity="0.5"')

@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, blob, mirror, stars, render_all, cumulus)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, blob, mirror, stars, render_all, cumulus, moon_path)
 
 PEAK = load_peak("fuji")
 HZ = PEAK["projection"]["horizonY"]
@@ -248,10 +248,7 @@ def build(mode, W, H):
     # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
     rr = random.Random(9)
     if mode == "night":
-        for i in range(16):  # moon glint path
-            y = WATER + 10 + i * 9.5
-            w = 60 - i * 1.5 + rr.uniform(-12, 12)
-            s.rect(300 - w / 2 + rr.uniform(-8, 8), y, w, 2.4, c["streak"], 'fill-opacity="0.75"')
+        moon_path(s, 300, WATER + 8, WATER + 168, 22, 74, c["streak"], 0.6, random.Random(91))
         # lit hotel windows trembling in the water
         for i in range(10):
             xw = rr.uniform(40, 460)
