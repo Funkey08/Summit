@@ -220,7 +220,9 @@ visual work.
   shadows are offset with no blur.
 - Signature components: circled choices, hand-drawn ticks, taped postcards,
   the ink stamp on Begin, the dashed trail whose walked part turns solid
-  accent, the hiker dot (outlined while behind a ridge).
+  accent, the hiker dot (outlined while behind a ridge). Routes that start behind or
+  beside the viewpoint are cut to the frame (SummitScene `TrailModel.onFrame`), and the
+  hiker waits where the route comes into view, clear of the foreground (`holdIndex`).
 
 ## Native app (app/)
 
