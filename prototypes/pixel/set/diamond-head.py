@@ -121,7 +121,7 @@ class Scene:
                     continue
                 # a few broad spurs of different widths divided by shaded gullies (ref-2), not a periodic curtain:
                 # each spur lit on its west side, slope tone east, a narrow dark gully core at its east edge
-                xr = x + (x - sx) * (y - t0) / 240.0 + 2.0 * math.sin(y * 0.07 + x * 0.02)   # ribs fan out downslope
+                xr = sx + (x - sx) / (1.0 + (y - t0) / 200.0) + 2.0 * math.sin(y * 0.07 + x * 0.02)   # pm10: ribs fan OUT downslope
                 xr = (int(xr) // 2) * 2
                 gl_ = GULLIES_DH
                 j = 0
