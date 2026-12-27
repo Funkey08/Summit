@@ -87,6 +87,30 @@ def put(img, x, y, c):
         img[int(y), int(x)] = c
 
 
+def paint_overcast(P, img, bottom=120, night=False):
+    """cycle 9 (lead pm8: 'sky in flat grey bands'): a Rwenzori overcast (ref-1/ref-3): long soft cloud
+    decks of different length and thickness, darker heavy masses aloft, paler toward the valley head; the
+    title quarter (rows 0-70, left 120 columns) stays one calm tone. Flat tones, hard edges, no dither."""
+    sk = P.ramp('sky')
+    n = len(sk) - 1
+    a = vnoise2(311)
+    b = vnoise2(312)
+    for y in range(H):
+        for x in range(W):
+            base = min(1.0, (y + 0.5) / bottom) ** 0.9
+            # calm title quarter: no deck variation there, ramping in over ~40 columns / 30 rows
+            amp = min(1.0, max(0.0, (x - 110) / 50.0) + max(0.0, (y - 66) / 30.0))
+            if night:
+                amp *= min(1.0, math.hypot(x - 268, (y - 22) * 1.8) / 70.0)   # the cloud break round the moon
+            # decks: long, low, sheared slightly (the wind), two octaves so lengths vary
+            v = (a((x + y * 1.6) / 46.0, y / 8.0) - 0.5) * 0.55 + (b((x - y * 0.8) / 17.0, y / 4.5) - 0.5) * 0.22
+            f = base + amp * v
+            k = int(min(n, max(0, math.floor(f * n + 0.5))))
+            img[y, x] = sk[k]
+    pixlib.despeckle(img, mask=np.ones_like(img, dtype=bool))
+    pixlib.despeckle(img, mask=np.ones_like(img, dtype=bool))
+
+
 def profile(pts, seed=0, rough=0.0):
     xs = np.arange(W) + 0.5
     px, py = zip(*pts)
@@ -592,7 +616,7 @@ class Scene:
         self.night = night = tod == 'night'
         self.P = P = pixlib.Palette(PAL[tod], keep_apart=[{'rock', 'wall'}, {'ice', 'cloud'}])
         img = np.zeros((H, W), dtype=np.int16)
-        pixlib.paint_sky(P, img, 120, calm=130)
+        paint_overcast(P, img, 120, night)
         if night:
             r = rng(5)
             for _ in range(60):
