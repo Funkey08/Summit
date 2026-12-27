@@ -309,7 +309,7 @@ class Scene:
                     if 0 <= xx < W and 0 <= y < H:
                         fg[y, xx] = tr[0] if dx < 2 else tr[1]
             cx, cy = pts[-1]
-            for ang in (-3.0, -2.6, -2.2, -1.8, -1.35, -0.95, -0.5, -0.1, 0.3, 2.7):       # fronds arching out and down
+            for ang in (-3.05, -2.7, -2.35, -2.0, -1.7, -1.4, -1.1, -0.8, -0.45, -0.1, 0.25, 2.75):   # fronds arch out and down
                 ln = 22 + 6 * math.cos(ang * 1.7)
                 for s in range(int(ln)):
                     t = s / ln
