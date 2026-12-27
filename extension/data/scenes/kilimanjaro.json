@@ -275,9 +275,9 @@
    "on": "plain",
    "size": 1.0976,
    "seed": 8,
-   "horizon": 652.0,
+   "horizon": 660.0,
    "vanish": 1000,
-   "unit": 72,
+   "unit": 49.7,
    "column": 80,
    "rows": [
     694,

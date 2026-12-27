@@ -287,9 +287,9 @@
    "on": "citadel",
    "size": 0.72,
    "seed": 13,
-   "horizon": 732.5,
+   "horizon": 610.0,
    "vanish": 700.0,
-   "unit": 59.6,
+   "unit": 137.6,
    "column": 62,
    "rows": [
     796.0,
