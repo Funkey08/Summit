@@ -287,14 +287,17 @@ visual work.
   `"colour-block"` or `"pixel"`, an optional key: older files decode as Colour Block).
   RootView (and the trail-closed panel) put it in the environment (`\.sceneStyle`);
   SceneHost draws `PixelSceneView` when it is Pixel AND the bundle has a layer folder for
-  the peak (`pixel/<id>/`, from `assets/pixel` as a folder resource;
-  `PixelLayerScene.exists`), else the block view, so every peak without pixel art and
+  the peak (`pixel/<id>-set/`, the pixel set's export, else `pixel/<id>/`; from
+  `assets/pixel` as a folder resource; `PixelLayerScene.directory(forPeak:in:)`), else the
+  block view, so every peak without pixel art and
   every sketch stays Colour Block. The art (320x205) is drawn at k whole points per art
   pixel, k = ceil(max(W/320, H/205)), nearest-neighbour, bottom-aligned, centred (or held at
   `focusX`) and cropped (k = 4 at 1280x820). A TimelineView ticks at the layer set's fps
   capped at 12, paused when the view is gone, the app is inactive or Reduce Motion is on.
-  The trail and hiker are the ones baked into the layers (no progress yet). Snapshots:
-  `SUMMIT_SNAPSHOT_LOOK=pixel` renders every shot in Pixel (the plan peak is Fuji).
+  The route and hiker come from the folder's `trail` item, drawn from the session's progress
+  (docs/pixel-layers.md; Rainier has one; hidden where the block look hides its trail).
+  Snapshots: `SUMMIT_SNAPSHOT_LOOK=pixel` renders every shot in Pixel;
+  `SUMMIT_SNAPSHOT_PEAK=<id>` changes the plan peak (default Fuji).
 - **Atlas:** labels are placed once per map size for all peaks (`AtlasLayoutCache`,
   highest peaks first) and never move; a time or selection change only animates
   marker size and colour (`AtlasMarkers`, one animatable value). Land dots are one
