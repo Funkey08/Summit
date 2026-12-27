@@ -219,7 +219,7 @@ class Scene:
                         if img[yy, x] in (rk[0], rk[1]):
                             img[yy, x] = rk[2]
         # sand gullies between domes: pale fans widening downward to the talus apron
-        for gx, gy in ((134, 104), (210, 100)):
+        for gx, gy in ():
             for y in range(gy, FOOT + 2):
                 hw = 1.3 + (y - gy) ** 0.7 * 0.45
                 c = gx + (fz(y * 0.12 + gx) - 0.5) * 3
@@ -237,7 +237,11 @@ class Scene:
                         img[y, x + dx] = dk
         # talus apron at the foot: pale grit and boulders, a wavy top
         for x in range(W):
-            t0 = FOOT - 12 + int(round((fz(x * 0.05 + 30) - 0.5) * 8))
+            tongue = 0.0
+            for (gx, hgt, hw) in ((134, 12, 7), (210, 10, 6), (98, 8, 6), (276, 9, 7)):   # scree tongues up gullies
+                if abs(x - gx) < hw:
+                    tongue = max(tongue, hgt * (0.5 + 0.5 * math.cos(math.pi * (x - gx) / hw)))
+            t0 = FOOT - 12 - int(round(tongue)) + int(round((fz(x * 0.05 + 30) - 0.5) * 8))
             for y in range(t0, FOOT + 2):
                 if img[y, x] >= 0:
                     v = n2(x * 0.2 + 50, y * 0.3)
