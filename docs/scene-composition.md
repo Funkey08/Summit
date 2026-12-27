@@ -128,6 +128,9 @@ sheer inselberg comes out of the 30 m DEM as a dome), `profile: [[x, y], ...]` r
 x range (sorted by x, straight segments; the DEM ridge stays outside it, so start and end on it). `bands:
 [{"points": [[x, y]...], "material": "soil", "haze": 0.1}]` paints areas of another material on the hero, clipped
 to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`.
+A band with `"over": true` is drawn over the hero's snow cap instead of under it: dark rock ribs and cleavers
+standing out of a glacier cap (Rainier: Gibraltar Rock and the Kautz and Success cleavers in `cinder`, their
+feet on the cap's lower edge). Without it nothing changes.
 When the landmark stands on the first near layer instead (Mount Kenya: Batian and Nelion, 4.3 km, are nearer than
 the hero Point Lenana), `near.profile` and `near.bands` do the same on that layer (Batian's twin spires with the
 Gate of the Mists notch from the photographs, `"material": "ice"` tongues in the gullies).
@@ -140,7 +143,9 @@ Devil's Peak, as from Bloubergstrand). Full-frame renders (16:9 and wider) are u
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 
 `{"reflect": true, "wind": 9, "glitter": true}`: the mirrored peak (switch it off for a busy
-harbour), the number of wind-line rows, the sun or moon glitter path.
+harbour), the number of wind-line rows, the sun or moon glitter path. `"mirrorTint"` (0-1, default 0.36) is how
+far the mirrored mountain is mixed toward the water ink: raise it (Rainier 0.62) when a white peak mirrored near
+the shore reads as a pale sandbar instead of water.
 
 ### `species`: named tables
 

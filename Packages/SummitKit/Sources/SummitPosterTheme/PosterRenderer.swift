@@ -269,7 +269,7 @@ public final class PosterRenderer {
         let facetCol = cols.base.mixLab(cols.facet, max(0.25, min(1, r.shade + 0.2)))
         for p in r.facets { fill(cg, p, f(facetCol)) }
         for (i, p) in r.faces.enumerated() { fill(cg, p, f(cols.base.mixLab(cols.face, r.faceStrength(i)))) }
-        for b in r.bands {
+        for b in r.bands where !b.over {
             var col = palette.material(b.material, haze: b.haze)
             // under the moon a distant mountain's own colour (red granite, rust, forest) quiets toward the
             // moonlit slate of the rock, so it keeps its family without turning wine-red or neon
@@ -306,6 +306,26 @@ public final class PosterRenderer {
                 cg.clip()
                 let shadeSnow = s0.mixLab(s1, min(1, 0.25 + r.faceStrength(i)))
                 for sh in r.snow { fill(cg, sh, f(shadeSnow)) }
+                cg.restoreGState()
+            }
+            cg.restoreGState()
+        }
+        // bands with `over`: rock ribs standing out of the snow cap, flat, a step darker on the shaded faces
+        let overBands = r.bands.filter { $0.over }
+        if !overBands.isEmpty {
+            cg.saveGState()
+            cg.addPath(sil)
+            cg.clip()
+            for b in overBands {
+                var col = palette.material(b.material, haze: b.haze)
+                if r.role != .near, palette.night > 0.3 { col = col.mixLab(cols.base, 0.4 * min(1, (palette.night - 0.3) / 0.5)) }
+                cg.saveGState()
+                cg.addLines(between: b.polygon)
+                cg.closePath()
+                cg.clip()
+                cg.setFillColor(f(col).cgColor)
+                cg.fill(CGRect(x: -10, y: -10, width: W + 20, height: H + 20))
+                for (i, p) in r.faces.enumerated() { fill(cg, p, f(col.darken(0.2 * r.faceStrength(i)))) }
                 cg.restoreGState()
             }
             cg.restoreGState()
@@ -850,7 +870,7 @@ public final class PosterRenderer {
         cg.clip(to: CGRect(x: -10, y: w.y, width: W + 20, height: H - w.y + 10))
         mirror(cg, w)
         for i in w.reflectedRidges where i < scene.ridges.count {
-            drawRidge(cg, scene.ridges[i], filter: { $0.mix(water, 0.36) })
+            drawRidge(cg, scene.ridges[i], filter: { $0.mix(water, w.mirrorTint) })
         }
         for item in scene.mid {
             switch item.kind {

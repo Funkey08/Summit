@@ -363,7 +363,8 @@ final class BuildContext {
                         return CGPoint(x: x, y: y)
                     }
                     guard poly.count > 2, let mat = seasonalValue(b["material"])?.string else { continue }
-                    layer.bands.append(RidgeBand(polygon: poly, material: mat, haze: b["haze"]?.number ?? mo?["materialHaze"]?.number ?? 0))
+                    layer.bands.append(RidgeBand(polygon: poly, material: mat, haze: b["haze"]?.number ?? mo?["materialHaze"]?.number ?? 0,
+                                                 over: b["over"]?.bool ?? false))
                 }
                 if let fo = mo?["forest"], (fo["layer"]?.string ?? "hero") == "hero" {
                     layer.forest = makeForest(fo, ridge: ridge, base: base, seed: 101)
@@ -655,8 +656,10 @@ final class BuildContext {
         }
         if wo?["glitter"]?.bool == false { glitter = [] }
         let reflected = ridges.filter { $0.role == .hero || $0.role == .near }.map(\.index)
-        return WaterModel(y: wy, reflect: reflect, fit: fit, reflectedRidges: reflect ? reflected : [], windLines: lines,
+        var wm = WaterModel(y: wy, reflect: reflect, fit: fit, reflectedRidges: reflect ? reflected : [], windLines: lines,
                           glitter: glitter, moonlit: moonlit, lights: harbourLights)
+        if let t = wo?["mirrorTint"]?.number { wm.mirrorTint = max(0, min(1, t)) }
+        return wm
     }
 
     // MARK: trail
