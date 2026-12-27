@@ -678,8 +678,10 @@ final class BuildContext {
         if !standing.isEmpty {
             var changed = false
             let shaped = pts
-            for k in pts.indices where pts[k].visible {
-                if standing.contains(where: { $0.hides(pts[k].point) }) { pts[k].visible = false; changed = true }
+            for k in pts.indices {
+                guard standing.contains(where: { $0.hides(pts[k].point) }) else { continue }
+                pts[k].behindArt = true
+                if pts[k].visible { pts[k].visible = false; changed = true }
             }
             if changed {
                 // a short stretch of dashes between two things it passes behind (between two crowns) reads as a

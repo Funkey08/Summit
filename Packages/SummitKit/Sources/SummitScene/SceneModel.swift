@@ -549,6 +549,11 @@ public struct TrailModel: Sendable {
         public var point: CGPoint
         public var visible: Bool
         public var t: Double
+        /// Inside a middle-ground house, tree or town shape (above its foot): the route runs behind its art here.
+        public var behindArt: Bool = false
+        public init(point: CGPoint, visible: Bool, t: Double, behindArt: Bool = false) {
+            self.point = point; self.visible = visible; self.t = t; self.behindArt = behindArt
+        }
     }
     public struct CampMark: Sendable {
         public var name: String
@@ -641,13 +646,21 @@ extension TrailModel {
     public static let leadIn: CGFloat = 90
 
     /// Where the walked line comes out of hiding: the first drawn point of each walked run (visible runs at `upto`)
-    /// whose route just before is hidden (behind a ridge, houses or trees). The hidden stretch's last ``leadIn``
-    /// units are dotted in the accent, fading in toward the walked line, so the walk reads as coming from behind the
-    /// ridge instead of starting from nothing on an open face. A run starting where the drawn route starts (its
-    /// first point, cut at the frame or by `routeFrom`) has no lead-in.
+    /// whose route just before is hidden behind a ridge. The hidden stretch's last ``leadIn`` units are dotted in
+    /// the accent, fading in toward the walked line, so the walk reads as coming from behind the ridge instead of
+    /// starting from nothing on an open face. A run starting where the drawn route starts (its first point, cut at
+    /// the frame or by `routeFrom`) has no lead-in, nor one coming out from behind houses or trees (`behindArt`
+    /// anywhere on the hidden stretch): accent dots there would be painted over roofs and crowns.
     public static func walkEmerges(_ pts: [Point], upto: Double) -> [Int] {
         pts.indices.filter { f in
-            f > 0 && f + 1 < pts.count && pts[f].visible && pts[f + 1].visible && !pts[f - 1].visible && pts[f].t <= upto
+            guard f > 0 && f + 1 < pts.count && pts[f].visible && pts[f + 1].visible && !pts[f - 1].visible
+                    && pts[f].t <= upto else { return false }
+            var k = f - 1
+            while k >= 0, !pts[k].visible {
+                if pts[k].behindArt { return false }
+                k -= 1
+            }
+            return true
         }
     }
 

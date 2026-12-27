@@ -69,11 +69,14 @@ start to the last one at the end, even where the real route's first half is behi
 (Everest, Cho Oyu, Denali). Only a route with no drawn dash in view falls back to the hiker held at the
 route point in view nearest its progress. **Front clouds hide the route:** its dots, dashes, walked line and
 camps are not drawn where a cloud bank drifting in front of the mountain is (the hiker and the summit flag
-stay on top). **The walk comes out of hiding with a lead-in:** where a walked run starts right after a hidden
-stretch (the route coming out from behind a ridge, houses or trees), that stretch's last 90 frame units are
-dotted in the accent instead of the faint label dots, fading in toward the walked line
-(`TrailModel.walkEmerges`, `leadIn`), so the walk never starts from nothing on an open face. A run that starts
-where the drawn route starts (the data's first point, the frame edge, `routeFrom`) has no lead-in.
+stay on top). **The walk comes out of hiding with a lead-in:** where a walked run starts right after a stretch
+hidden behind a ridge, that stretch's last 90 frame units are dotted in the accent instead of the faint label
+dots, fading in toward the walked line (`TrailModel.walkEmerges`, `leadIn`), so the walk never starts from
+nothing on an open face. A run that starts where the drawn route starts (the data's first point, the frame
+edge, `routeFrom`) has no lead-in, nor one coming out from behind middle-ground houses or trees (points marked
+`behindArt`): accent dots would be painted over the roofs and crowns. Where a route's first drawn stretch lies
+flat along a cloud bank or the valley floor (Fuji's 5th-station traverse, Half Dome's valley trail), the scene's
+`routeFrom` starts it where it climbs out of the cloud or from behind the pine.
 
 ### `mountain` (all optional)
 
