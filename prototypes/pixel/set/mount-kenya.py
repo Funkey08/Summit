@@ -692,7 +692,7 @@ def silver_bush(img, P, x, yb, w_m):
     sv = P.ramp('silver')
     rr = rng(int(x * 31 + yb))
     wp = max(5, int(round(w_m * s * 2.2)))
-    hp = max(2.0, wp * (0.28 + rr.random() * 0.1))
+    hp = max(2.5, wp * (0.42 + rr.random() * 0.16))       # cycle 5: rounder bushes, not flat pale stones
     nb = vnoise(int(rr.random() * 9999))
     x0 = x - wp // 2
     for i in range(wp):
