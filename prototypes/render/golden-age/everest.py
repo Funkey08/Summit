@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
 
 PEAK = load_peak("everest")
 HZ = PEAK["projection"]["horizonY"]
@@ -128,22 +128,34 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{nc})">')
     s.p(nd, c["near"])
     facets(s, near, base + 40, c["near_shade"], c["light"], lean=0.22)
-    # ice flutes and rock ribs on Nuptse: thin dark wedges down from the crest
+    # ice flutes and rock ribs on Nuptse (ref-1): many narrow fluted runnels hanging from the crest, unevenly
+    # spaced, of different length, each tapering and gently curving down the fall line, a few forking; short
+    # rock ribs show between them near the crest. Replaces the nine plain wedges.
     rr = random.Random(4)
-    for k in range(9):
-        i = rr.randint(220, 400)
-        x = i * 4.0
-        y = ymap(PEAK["layers"][3]["ridge"][i]) + rr.uniform(10, 40)
-        ln = rr.uniform(90, 200)
-        w = rr.uniform(8, 18)
-        s.p(path([(x - 1, y), (x + 2, y), (x + w - ln * 0.12, y + ln), (x - w * 0.6 - ln * 0.12, y + ln * 0.8)]), c["near_shade"])
-    for k in range(5):
-        i = rr.randint(80, 210)
-        x = i * 4.0
-        y = ymap(PEAK["layers"][3]["ridge"][i]) + rr.uniform(10, 40)
-        ln = rr.uniform(60, 130)
-        w = rr.uniform(6, 12)
-        s.p(path([(x - 1, y), (x + 2, y), (x + w + ln * 0.1, y + ln), (x - w * 0.6 + ln * 0.1, y + ln * 0.8)]), c["near_shade"])
+    ridge3 = PEAK["layers"][3]["ridge"]
+
+    def flute(x, y, ln, w, lean, col, g):
+        n = 6
+        left, right = [], []
+        for k in range(n + 1):
+            t = k / n
+            ww = w * (1 - t) ** 0.9 + 0.6
+            px = x + lean * ln * t + 3 * math.sin(t * 3.1 + x) * t
+            py = y + ln * t
+            left.append((px - ww * 0.5 + g.uniform(-0.6, 0.6), py))
+            right.append((px + ww * 0.5, py + g.uniform(-1, 1)))
+        s.p(path(left + right[::-1]), col)
+    for (lo_i, hi_i, lean, scale) in [(222, 400, -0.1, 1.0), (82, 210, 0.08, 0.7)]:
+        x = lo_i * 4.0
+        while x < hi_i * 4.0:
+            i = int(x / 4)
+            y = ymap(ridge3[i]) + rr.uniform(2, 10)
+            ln = rr.uniform(70, 280) * scale * (0.6 if rr.random() < 0.35 else 1.0)
+            w = rr.uniform(6, 15) * scale
+            flute(x, y, ln, w, lean, c["near_shade"], rr)
+            if rr.random() < 0.25:  # a fork part-way down
+                flute(x + lean * ln * 0.4 + rr.choice([-1, 1]) * 4, y + ln * 0.4, ln * 0.45, w * 0.6, lean - 0.1, c["near_shade"], rr)
+            x += rr.uniform(14, 40) / scale
     s.add("</g>")
 
     # ---- a sea of cloud filling the Khumbu valley (ref-4): a flat sheet whose top heaves into a few broad,
@@ -152,7 +164,7 @@ def build(mode, W, H):
     lt = 1 if c["light"] == "right" else -1
     s.rect(-20, sea_y - 6, 1660, H - sea_y + 26, c["sea"])
     for (cx, w, h, sd) in [(140, 420, 34, 41), (520, 360, 26, 42), (930, 520, 40, 43), (1420, 460, 30, 44)]:
-        cumulus(s, cx, sea_y - 4, w, h, sd, c["sea"], c["sea_under"], light=lt, flat=0.8, aspect=1.5)
+        cloud_mass(s, cx, sea_y - 4, w, h, sd, c["sea"], c["sea_under"], light=lt, aspect=1.5)
     s.rect(-20, sea_y + 4, 1660, H - sea_y + 16, c["sea"])
     s.p(path([(-20, sea_y + 26)] + [(x, sea_y + 30 + 4 * math.sin(x / 29.0)) for x in range(0, 1641, 20)] + [(1640, H + 10), (-20, H + 10)]), c["sea_under"])
 
@@ -213,7 +225,10 @@ def build(mode, W, H):
         if 1210 < bx < 1290:
             continue
         r = cr.uniform(26, 58) * (0.8 + 0.4 * (1 - bx / 1600))
-        boulder(bx, crest_y(bx) + cr.uniform(4, 14), r, cr)
+        by_ = crest_y(bx) + cr.uniform(4, 14)
+        if bx - r * 1.5 < 0 and bx + r * 1.5 < 60:
+            continue  # would leave only a sliver at the left frame edge
+        boulder(bx, by_, r, cr)
     for k in range(9):  # a few big blocks on the slope below the crest (no confetti)
         bx = -20 + k * 190 + cr.uniform(-40, 40)
         by = crest_y(bx) + cr.uniform(70, 160)
