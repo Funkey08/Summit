@@ -282,10 +282,10 @@ class Scene:
                     fg[y, x] = sa[0] if d < 2 else sa[1] if d < 5 + 4 * n2(x * 0.05) else sa[1] if v < 0.4 else sa[2] if v < 0.85 else sa[3]
                     continue
                 dd = (y - HZ) / float(H - HZ)
-                reef = 0.14 < dd < 0.52 and R2((x // 2) * 2 / 34.0 + 4.0, (y // 2) * 2 / 5.0) > 0.6   # lead pm10: 2-D reef patches (no box edges)
+                reef = 0.14 < ((y // 2) * 2 - HZ) / float(H - HZ) < 0.52 and R2((x // 2) * 2 / 34.0 + 4.0, (y // 2) * 2 / 5.0) > 0.6   # lead pm10: 2-D reef patches (no box edges)
                 k = 4 if y < HZ + 2 else 3 if dd < 0.1 + 0.04 * nz(x * 0.05) else 2 if reef else 1 if dd < 0.5 + 0.1 * n2(x * 0.03) else 0
                 fg[y, x] = wa[k]
-                if 0 < shore - y < 2:
+                if 0 < shore - y < (3 if nz(x * 0.06 + 33) > 0.45 else 2):   # pm10: the wash 2 rows where it runs flat
                     fg[y, x] = fo[0]                                     # the shore wash
                 self.water_px.append((y, x))
         # surf lines on the outer reefs (Queens, Canoes): broken white crests, 2 rows, foam behind
