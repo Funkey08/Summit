@@ -456,24 +456,26 @@ class Scene:
         # the minaret: a square tower ~4x the houses' storey, crenellated top, a small lantern
         mx, mb = 60, 160
         for y in range(mb - 28, mb):
-            for x in range(mx, mx + 5):
-                put(fg, x, y, ea[0] if x < mx + 3 else ea[2])
+            for x in range(mx, mx + 6):
+                put(fg, x, y, ea[0] if x < mx + 4 else ea[2])
         for y in range(mb - 27, mb - 25):                                # the green-tiled band under the gallery
-            for x in range(mx, mx + 5):
-                put(fg, x, y, gr[2] if x < mx + 3 else gr[3])
-        for x in range(mx - 1, mx + 6):                                  # the crenellated gallery
+            for x in range(mx, mx + 6):
+                put(fg, x, y, gr[2] if x < mx + 4 else gr[3])
+        for x in range(mx - 1, mx + 7):                                  # the crenellated gallery
             put(fg, x, mb - 29, ea[1])
-            put(fg, x, mb - 28, ea[1] if x < mx + 3 else ea[2])
-        for x in (mx - 1, mx + 1, mx + 3, mx + 5):
+            put(fg, x, mb - 28, ea[1] if x < mx + 4 else ea[2])
+        for x in (mx - 1, mx + 1, mx + 4, mx + 6):
             put(fg, x, mb - 30, ea[1])
         for y in range(mb - 35, mb - 29):                                # the lantern
-            for x in range(mx + 1, mx + 4):
+            for x in range(mx + 1, mx + 5):
                 put(fg, x, y, ea[0] if x < mx + 3 else ea[2])
         put(fg, mx + 2, mb - 36, ea[3])
+        put(fg, mx + 3, mb - 36, ea[3])
         put(fg, mx + 2, mb - 37, ea[3])
+        put(fg, mx + 3, mb - 37, ea[3])
         for y in range(mb - 20, mb - 17):                                # a window, the lamp at night
             put(fg, mx + 2, y, P('lamp') if night else P('win'))
-            put(fg, mx + 1, y, P('lamp') if night else P('win'))
+            put(fg, mx + 3, y, P('lamp') if night else P('win'))
         # trees grown in the gaps of Imlil: a walnut between the clusters, a fig by the lower houses, poplars
         crown(fg, 66, 175, 5.0, 511)
         crown(fg, 112, 178, 4.0, 512)
