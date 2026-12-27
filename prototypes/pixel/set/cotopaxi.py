@@ -149,11 +149,12 @@ class Scene:
                         g, glen, gside = gv, ln, ang - a2
                 # ice: the upper quarter, edge level-ish (an elevation contour on the face), tongues down gullies
                 ice_edge = 66 + 3.0 * (n1(x * 0.09) - 0.5) + 5.0 * (n1(x * 0.035 + 50) - 0.5)
+                ice0 = ice_edge
                 for (tx, tw, td) in TONGUES:                       # broad ice tongues down the main gullies
                     u = (x - tx) / tw
                     if abs(u) < 1:
                         ice_edge += td * (0.5 + 0.5 * math.cos(math.pi * u))
-                scor_edge = ice_edge + 12 + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
+                scor_edge = max(ice_edge + 6, ice0 + 15 + 0.35 * (ice_edge - ice0)) + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
                 lit = x < SX + dy * 0.26 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
                 if y < ice_edge:
                     k = 0 if lit else 1
