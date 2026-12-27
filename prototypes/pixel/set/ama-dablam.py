@@ -176,18 +176,24 @@ def despeckle(img, region, keep=()):
 # lower snowy shoulder.  ref-1 measured: summit (0.66,0.16), notch (0.45,0.41), left shoulder peak
 # (0.30,0.35), right ridge (0.73,0.30)->(0.84,0.50); scaled 0.159 native px per ref-1 px.
 SX, SY = 208, 30
-AD_PTS = [(80, 112), (96, 98), (108, 88), (118, 79), (126, 70), (134, 62), (140, 57), (146, 53),
-          (151, 52), (155, 54), (158, 53), (162, 57), (166, 56), (170, 60), (174, 62), (177, 59),
-          (181, 55), (186, 50), (191, 44), (196, 38), (201, 33), (205, 30), (208, 29), (211, 30),
-          (213, 33), (217, 42), (221, 51), (225, 58), (229, 64), (234, 70), (240, 77), (246, 83),
-          (252, 88), (262, 94), (275, 100), (290, 105)]
+# cycle 3: re-traced point by point from ref-1 (x = 208 + (px - 650) * 0.159): the summit is a short
+# tilted top (201-211), the right ridge drops at ~2.2:1 to a shoulder (236, 67) and then runs gently behind
+# the right spur; the left arm steps down summit block -> step (177-180, 51) -> col with two rock towers
+# (163-172) -> the left shoulder peak (147-153, 50) -> the long arm to the left.
+AD_PTS = [(80, 108), (95, 95), (105, 87), (115, 81), (124, 74), (132, 65), (138, 59), (142, 54),
+          (145, 51.5), (148, 50), (152, 49.5), (155, 51), (158, 53), (160, 55), (162, 51), (163.5, 50.5),
+          (165, 54), (168, 58.5), (170, 54), (171.5, 53), (173, 57), (175, 56),
+          (177, 51.5), (180, 51), (182, 49.5), (185, 46.5), (188, 43), (191, 39.5), (195, 35),
+          (198, 32), (201, 30), (205, 29.5), (209, 28.5), (211, 29), (213, 33), (215, 38),
+          (217, 44), (219, 50), (222, 56), (226, 61), (230, 64), (236, 67), (246, 71), (260, 77),
+          (275, 84), (290, 90)]
 # Lhotse (az ~50 -> x ~27) and its wall to the left edge, Lhotse Shar to its right (ref-3, ref-2, ref-6).
 LH_PTS = [(0, 63), (8, 60), (16, 56), (22, 52), (27, 49), (31, 51), (35, 55), (40, 56), (45, 54),
           (50, 58), (58, 64), (66, 70), (76, 78), (88, 86), (100, 94), (115, 102)]
 # Near spurs across the Imja gorge (dark lower forest, brown-olive grass above): the right one hides the
 # foot of the right ridge (ref-1); the left one rises to the left edge (ref-3).
-SPUR_R = [(150, 135), (170, 128), (190, 121), (210, 114), (232, 106), (255, 98), (280, 90), (300, 84),
-          (320, 79)]
+SPUR_R = [(150, 135), (172, 126), (195, 115), (215, 104), (235, 93), (252, 82), (270, 76), (292, 72),
+          (320, 68)]
 SPUR_L = [(0, 104), (20, 108), (45, 115), (70, 122), (95, 129), (120, 135), (145, 140), (165, 146)]
 SPUR_MID = [(40, 116), (70, 113), (100, 109), (125, 105), (145, 103), (165, 106), (190, 111),
             (215, 117)]                                                            # far spur in the gap
@@ -263,8 +269,8 @@ class Scene:
     # ------------------------------------------------ Ama Dablam
     def paint_ama_dablam(self):
         P, img = self.P, self.base
-        top = poly_ridge(AD_PTS, 1.4, 31, 0.6)
-        top[205:212] = np.minimum(top[205:212], [30, 29.4, 29, 29, 29.4, 30, 31])
+        top = poly_ridge(AD_PTS, 0.8, 31, 0.6)
+        top[201:212] = np.minimum(top[201:212], [30.2, 30, 29.8, 29.6, 29.5, 29.4, 29.2, 29, 28.6, 28.6, 29.2])
         self.ad_top = top
         snow, rock = P.ramp('snow'), P.ramp('rock')
         rk2 = vnoise2(33)
@@ -288,11 +294,13 @@ class Scene:
                 # rock: ribs along the fall lines (noise stretched down-slope), more on the left arm and
                 # low on the massif, the face under the summit mostly ice (ref-1)
                 rr = 0.7 * rk2(ang * 16, y * 0.07) + 0.3 * rk2(ang * 40 + 50, y * 0.2)
-                rock_thr = 0.63
+                rock_thr = 0.58
                 if x < 182:
                     rock_thr -= 0.08                    # the left arm is rockier
-                if 188 < x < 222 and y < 80:
-                    rock_thr += 0.08
+                if x > 221 and y > 52:
+                    rock_thr -= 0.12                    # the lower right face is grey rock (ref-1)
+                if 190 < x < 216 and y < 80:
+                    rock_thr += 0.12
                 rock_thr -= max(0, (y - 82)) * 0.005
                 if d < 2:
                     rock_thr += 0.25                    # ridge crest stays snowy (corniced)
@@ -310,28 +318,29 @@ class Scene:
                         img[y, x] = rock[min(3, kk)]
                 else:
                     img[y, x] = snow[min(3, k)]
-        # the Dablam: a bulging hanging glacier left-under the summit (ref-1): pale lumpy apron on top,
-        # a two-row blue serac cliff along its lower lip
-        gx, gy, grx, gry = 198, 47, 15, 5.0
+        # the Dablam (ref-1 zoom): a compact bulging serac block just under the summit, left of the fall
+        # line; lit lumpy top, a 3-row blue ice cliff with a ragged lower edge, a grey rock step under it
+        gx, gy, grx, gry = 201, 41, 9.0, 2.5
         lip = vnoise(36)
-        for x in range(gx - grx - 1, gx + grx + 2):
+        for x in range(gx - int(grx) - 1, gx + int(grx) + 2):
             nx = (x + 0.5 - gx) / grx
             if abs(nx) > 1:
                 continue
-            yb = gy + gry * math.sqrt(1 - nx * nx) * (0.8 + 0.4 * lip(x * 0.5))   # lower lip
-            yt = gy - gry * 0.9 * math.sqrt(1 - nx * nx)
+            yb = gy + 3.2 * (1 - nx * nx) ** 0.8 + (lip(x * 0.9) - 0.5) * 1.0       # convex lower lip
+            yt = gy - gry * (1 - nx * nx) ** 0.5
             for y in range(int(yt), int(yb) + 1):
                 if y >= top[x] + 2:
                     img[y, x] = snow[0]
             ybi = int(yb)
-            for dy, c in ((1, snow[2]), (2, snow[3])):
-                if abs(nx) < 0.92 and ybi + dy >= top[x] + 2:
+            depth = 3 if abs(nx) < 0.45 else 2 if abs(nx) < 0.75 else 0
+            for dy in range(1, depth + 1):
+                c = snow[2] if dy == 1 else snow[3]
+                if ybi + dy >= top[x] + 2:
                     img[ybi + dy, x] = c
-            # the rock step the glacier hangs over: grey granite under the ice cliff (ref-1)
-            dep = int(2 + 3 * (1 - nx * nx) * (0.6 + 0.8 * lip(x * 0.9 + 7)))
-            for dy in range(3, 3 + dep):
-                if abs(nx) < 0.85:
-                    img[ybi + dy, x] = rock[1] if lip(x * 0.7 + dy * 5.3 + 40) > 0.42 else rock[2]
+            dep = int(1 + 2 * (1 - nx * nx) * lip(x * 0.9 + 7))
+            for dy in range(depth + 1, depth + 1 + dep):
+                if abs(nx) < 0.6:
+                    img[ybi + dy, x] = rock[1]
         # snowy dark rock ribs down the right flank (the mother's right arm) & left arm towers
         for (x0, y0, ln, sl) in ((224, 60, 22, 0.35), (233, 70, 16, 0.5), (170, 64, 20, -0.15),
                                  (157, 58, 18, -0.25), (143, 60, 22, -0.4)):
@@ -348,7 +357,7 @@ class Scene:
     def make_clouds(self):
         r = rng(77)
         out = []
-        specs = [(40, 9, 70, 104), (30, 7, 132, 108), (22, 6, 250, 92), (46, 10, 300, 112)]
+        specs = [(40, 9, 70, 104), (30, 7, 132, 108), (22, 6, 236, 84), (46, 10, 300, 112)]
         for w, h, x, y in specs:
             out.append((self.cloud_sprite(r, w, h), x, y))
         return out
@@ -497,7 +506,7 @@ class Scene:
     def rect(self, x0, y0, x1, y1, c):
         self.front[max(0, y0):min(H, y1), max(0, x0):min(W, x1)] = c
 
-    def lodge(self, x, base, w, roof, storeys=2, lit=(), stone_base=False, annex=0):
+    def lodge(self, x, base, w, roof, storeys=2, lit=(), stone_base=False, annex=0, style='low', sunroom=False):
         P = self.P
         wall = P.ramp('white') if roof != 'roofg' else P.ramp('stone')
         st = P.ramp('stone')
@@ -511,11 +520,25 @@ class Scene:
         if stone_base:
             self.rect(x, base - 4, x + w, base, st[1])
             self.rect(x + w - 2, base - 4, x + w, base, st[2])
-        # tin roof: low pitch, overhanging eaves
         rp = P.ramp(roof)
-        self.rect(x - 1, base - h - 1, x + w + 1, base - h, rp[1])
-        self.rect(x, base - h - 3, x + w, base - h - 1, rp[0])
-        self.rect(x + 2, base - h - 4, x + w - 2, base - h - 3, rp[0])
+        if style == 'tall':
+            # steeper tin roof seen from the long side: eave, two lit courses stepping in, a dark ridge cap
+            self.rect(x - 1, base - h - 1, x + w + 1, base - h, rp[1])
+            self.rect(x, base - h - 3, x + w, base - h - 1, rp[0])
+            self.rect(x + 2, base - h - 5, x + w - 2, base - h - 3, rp[0])
+            self.rect(x + w - 4, base - h - 5, x + w - 2, base - h - 1, rp[1])
+            self.rect(x + 4, base - h - 6, x + w - 4, base - h - 5, rp[1])
+        elif style == 'hip':
+            # hipped roof: the slope steps in at both ends, shaded right hip
+            self.rect(x - 1, base - h - 1, x + w + 1, base - h, rp[1])
+            self.rect(x + 1, base - h - 3, x + w - 1, base - h - 1, rp[0])
+            self.rect(x + w - 4, base - h - 3, x + w - 1, base - h - 1, rp[1])
+            self.rect(x + 4, base - h - 4, x + w - 4, base - h - 3, rp[0])
+        else:
+            # tin roof: low pitch, overhanging eaves
+            self.rect(x - 1, base - h - 1, x + w + 1, base - h, rp[1])
+            self.rect(x, base - h - 3, x + w, base - h - 1, rp[0])
+            self.rect(x + 2, base - h - 4, x + w - 2, base - h - 3, rp[0])
         # windows: dark frames by day, a few lit at night (people live here)
         n = 0
         for s in range(storeys):
@@ -536,19 +559,39 @@ class Scene:
         r0 = rng(62)
         # lodges grown into the slope in three tiers (ref-3, ref-5): each stands on its own dry-stone terrace,
         # back tiers higher up the meadow, firs, birches and scrub in the gaps; drawn back to front
+        # cycle 3: lanes and fields first (ref-4, ref-5): a stony lane climbs from the trail between the
+        # tiers, small walled potato fields sit beside it; lodges stand in clusters of two or three on their
+        # own terraces at different depths, roofs vary (low tin, tall tin, hipped), firs/birches in the gaps
+        tr = P.ramp('trail')
+        for i in range(400):
+            u = i / 399
+            lx = 150 - 140 * u
+            ly = 196 - 18 * u + 3 * math.sin(u * 7.0)
+            hw = 1.5 - 0.6 * u
+            for xx in range(int(round(lx - hw)), int(round(lx + hw)) + 1):
+                if 0 <= xx < W:
+                    self.rect(xx, int(ly), xx + 1, int(ly) + 2, tr[0])
+                    self.rect(xx, int(ly) + 2, xx + 1, int(ly) + 3, tr[1])
+        md = P.ramp('meadow')
+        for fx0, fy0, fx1, fy1 in ((104, 183, 126, 188), (0, 195, 20, 200)):
+            self.rect(fx0, fy0, fx1, fy1, tr[1])                             # turned soil, flat
+            self.rect(fx0, fy0, fx1, fy0 + 1, md[3])                         # grass lip at the top
+            self.rect(fx0, fy1, fx1, fy1 + 1, st[1])                         # low dry-stone wall
+            self.rect(fx0, fy1 + 1, fx1, fy1 + 2, st[2])
         items = [
-            (175, 'lodge', (30, 175, 16, 'roofb'), dict(storeys=1, lit=(0,))),
-            (174, 'lodge', (70, 174, 18, 'roofr'), dict(lit=(1, 3), stone_base=True)),
-            (176, 'fir', (48, 176, 20)),
-            (177, 'fir', (90, 177, 16)),
+            (173, 'lodge', (24, 173, 16, 'roofb'), dict(storeys=1, lit=(0,), style='hip')),
+            (174, 'lodge', (66, 174, 18, 'roofr'), dict(lit=(1, 3), stone_base=True, style='tall')),
+            (175, 'fir', (46, 177, 22)),
+            (176, 'birch', (88, 177, 12)),
             (179, 'lodge', (95, 179, 15, 'roofb'), dict(storeys=1, lit=(1,))),
-            (180, 'lodge', (50, 180, 16, 'roofr'), dict(lit=(0,), stone_base=True)),
-            (181, 'lodge', (9, 181, 20, 'roofg'), dict(lit=(1, 4), annex=1)),
-            (182, 'birch', (70, 182, 12)),
-            (183, 'shrub', (88, 183, 4, 3)),
-            (187, 'lodge', (28, 187, 18, 'roofr'), dict(lit=(2,), annex=-1)),
-            (188, 'birch', (50, 188, 12)),
-            (189, 'fir', (4, 189, 26)),
+            (181, 'lodge', (44, 183, 16, 'roofr'), dict(lit=(0,), stone_base=True)),
+            (181.5, 'lodge', (4, 182, 20, 'roofg'), dict(lit=(1, 4), annex=1, style='hip')),
+            (182, 'shrub', (66, 184, 5, 3)),
+            (183, 'shrub', (90, 186, 4, 3)),
+            (184, 'fir', (72, 188, 18)),
+            (189, 'lodge', (26, 191, 18, 'roofr'), dict(lit=(2,), annex=-1, style='tall')),
+            (190, 'birch', (52, 193, 12)),
+            (191, 'fir', (2, 194, 26)),
         ]
         items.sort(key=lambda it: it[0])
         for it in items:
