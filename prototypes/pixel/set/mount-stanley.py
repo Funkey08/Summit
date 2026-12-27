@@ -164,9 +164,11 @@ def paint_massif(P, img, night=False):
                 dd = y - MASSIF[t]
                 # cycle 9: each tower lit on its left (sun) flank, shaded on its right, down to its own foot
                 if x <= t and dd < 34 and (t - x) < 2 + dd * 0.55:
-                    k = 1
+                    k = 2 if night else 1
                 elif x > t and dd < 34 and (x - t) < 2 + dd * 0.5:
-                    k = 2
+                    k = 0 if night else 2                   # night: the moon (upper right) lights the right flanks
+                    if night and d < 2:
+                        k = -1                              # a 2-px moonlit rim on each tower's right flank
                 if notches:
                     nx = min(notches, key=lambda q: abs(q - x))
                     if abs(x - nx) <= 1 + d // 10 and 1 < d < 26 and abs(x - nx) < 3:
@@ -178,8 +180,7 @@ def paint_massif(P, img, night=False):
                 k = min(2 if night else 3, k + 1)           # shaded gullies (c7: no near-black gully posts by moonlight)
             elif x >= 160 and n2r(qx / 2.5 + 40, y / 20.0) > 0.74 and d > 3:
                 k = 1                                       # a few lit rib crests on the dark summit group
-            img[y, x] = rk[k]
-            # rime and snow plastered on the crest (ref-3): 1-2 rows, broken
+            img[y, x] = rk[k] if k >= 0 else P('cloud', 2)   # k -1: moonlit rim (night only)
             if d < 2 and nz(x / 9.0 + 50) > 0.45 and x < 214:   # long rime runs, never dashes; cycle 7: none on the
                 img[y, x] = ice[1] if d == 0 else ice[2]          # long right ridge (read as a hairline outline)
     # the plateau ice (cycle 5, ref-1/ref-3): a broad sheet from the left block's ridge down to a ragged
