@@ -23,6 +23,9 @@ enum BackdropTone {
         var summit: CGPoint
         /// The sun's disc (with a little halo room) in window points, when the scene has one.
         var sun: CGRect?
+        /// Every cloud's drawn box (its silhouette paths) in window points, where the scene
+        /// draws it when the screen appears (animation time 0; clouds drift slowly after).
+        var clouds: [CGRect] = []
     }
 
     private static var samples: [String: Sample] = [:]
@@ -91,9 +94,25 @@ enum BackdropTone {
                 }
             }
         }
+        // Clouds as the renderer places them at time 0: the asset's silhouette (base and line
+        // paths; lit/shade layers carry large clip shapes) through the cloud's own transform.
+        var cloudRects: [CGRect] = []
+        for c in scene.backClouds + scene.frontClouds {
+            guard let a = assets[c.asset] else { continue }
+            var bounds = CGRect.null
+            for l in a.layers where l.tone == .base || l.tone == .line {
+                bounds = bounds.union(l.path.cgPath.boundingBoxOfPath.insetBy(dx: -l.strokeWidth / 2, dy: -l.strokeWidth / 2))
+            }
+            if bounds.isNull { bounds = a.viewBox }
+            let ct = CGAffineTransform(translationX: c.x(at: 0), y: c.anchor.y)
+                .scaledBy(x: c.flip ? -c.scale : c.scale, y: c.scale)
+            let r = bounds.applying(ct).applying(ft)
+            let v = CGRect(x: r.minX / scale, y: r.minY / scale, width: r.width / scale, height: r.height / scale)
+            if v.intersects(CGRect(origin: .zero, size: size)) { cloudRects.append(v) }
+        }
         let top = scene.trail.summit.applying(ft)
         let s = Sample(pixels: px, w: w, h: h, moon: moonRect, skyline: sky,
-                       summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: sunRect)
+                       summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: sunRect, clouds: cloudRects)
         samples[key] = s
         return s
     }
@@ -112,6 +131,12 @@ enum BackdropTone {
     static func sun(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
                     size: CGSize, focusX: CGFloat) -> CGRect? {
         sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX)?.sun
+    }
+
+    /// Every cloud's drawn box in window points (empty when the scene has none).
+    static func clouds(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
+                       size: CGSize, focusX: CGFloat) -> [CGRect] {
+        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX)?.clouds ?? []
     }
 
     /// The summit in window points.

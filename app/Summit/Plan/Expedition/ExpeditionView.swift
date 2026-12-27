@@ -100,7 +100,7 @@ struct PosterTitle: View {
     /// SUMMIT_TITLE_LOG=1: print each title placement once (for the snapshot measures).
     static func log(_ m: Mountain, _ p: Placement, _ window: CGSize) {
         guard ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil else { return }
-        let line = "title \(m.id) \(Int(window.width))x\(Int(window.height)) x=\(Int(p.x)) size=\(Int(p.size)) drop=\(Int(p.drop)) ink=\(p.day ? "ink" : "cream") pill=\(p.pillTrailing ? "right" : "left")"
+        let line = "title \(m.id) \(Int(window.width))x\(Int(window.height)) x=\(Int(p.x)) size=\(Int(p.size)) drop=\(Int(p.drop)) ink=\(p.day ? "ink" : "cream") pill=\(p.pillTrailing ? "right" : "left") block=\(Int(p.block.minX)),\(Int(p.block.minY)),\(Int(p.block.maxX)),\(Int(p.block.maxY)) cloudgap=\(p.cloudGap.isFinite ? "\(Int(p.cloudGap))" : "none")"
         if logged.insert(line).inserted { FileHandle.standardError.write((line + "\n").data(using: .utf8)!) }
     }
 
@@ -113,6 +113,10 @@ struct PosterTitle: View {
         /// The title's printed width, and whether the previous/next pill aligns to its right end.
         var width: CGFloat = 0
         var pillTrailing = false
+        /// The kicker + title box in window points (for the snapshot measures).
+        var block: CGRect = .zero
+        /// The nearest cloud's distance from that box (infinity without clouds).
+        var cloudGap: CGFloat = .infinity
     }
 
     /// The title must never print over land. From the poster margin, the block (kicker and
@@ -128,6 +132,7 @@ struct PosterTitle: View {
         let summit = BackdropTone.summit(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
         let moon = BackdropTone.moon(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
         let sun = BackdropTone.sun(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
+        let clouds = BackdropTone.clouds(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
         func inkBox(_ x: CGFloat, _ size: CGFloat, _ w: CGFloat) -> CGRect {
             let f = NSFont(name: "AvenirNextCondensed-Heavy", size: size)
             let asc = f?.ascender ?? size * 0.98, cap = f?.capHeight ?? size * 0.7
@@ -141,10 +146,16 @@ struct PosterTitle: View {
             return CGRect(x: x, y: top + 24 + lineH + 10, width: 112, height: 32)
         }
         var fallback: Placement?
-        for step in Self.sizes {
+        // First the usual reach (up to 160 pt right of the margin); only when nothing fits
+        // there (a cloud under the title's foot) a longer slide (to 240 pt) with smaller steps
+        // down to 40 pt.
+        let passes: [(sizes: [CGFloat], through: CGFloat)] = [(Self.sizes, margin + 160),
+                                                              (Self.sizes + [56, 52, 48, 44, 40], margin + 240)]
+        for pass in passes {
+        for step in pass.sizes {
             let (tw, size) = titleMetrics(m, size: step)
             let w = max(tw, kw)
-            for x in stride(from: margin, through: margin + 160, by: 8) {
+            for x in stride(from: margin, through: pass.through, by: 8) {
                 let box = inkBox(x, size, tw)
                 if let s = summit, x + w + 48 > s.x, box.maxY + 48 > s.y { break }
                 if let moon, moon.insetBy(dx: -6, dy: -6).intersects(CGRect(x: x, y: top, width: w, height: box.maxY - top)) {
@@ -153,13 +164,19 @@ struct PosterTitle: View {
                 if let sun, sun.insetBy(dx: -6, dy: -6).intersects(CGRect(x: x, y: top, width: w, height: box.maxY - top)) {
                     continue
                 }
+                // Clouds too: the kicker and title keep 12 pt clear of every cloud drawn.
+                let block = CGRect(x: x, y: top, width: w, height: box.maxY - top)
+                if clouds.contains(where: { $0.insetBy(dx: -12, dy: -12).intersects(block) }) { continue }
                 guard let land = BackdropTone.landTop(mountain: m, library: libs.library, look: model.look, size: window,
                                                       focusX: 0.66, from: x - 16, to: x + w + 8) else {
                     // No scenery drawn (placeholder): the plain grid position.
                     return Placement(x: margin, size: Self.sizes[0], drop: drop, day: inkOnBackdrop(m, rect: box))
                 }
                 let day = inkOnBackdrop(m, rect: box)
-                if fallback == nil { fallback = Placement(x: margin, size: Self.sizes.last!, drop: drop, day: day) }
+                if fallback == nil {
+                    let small = inkBox(margin, titleMetrics(m, size: Self.sizes.last!).size, titleMetrics(m, size: Self.sizes.last!).width)
+                    fallback = Placement(x: margin, size: Self.sizes.last!, drop: drop, day: inkOnBackdrop(m, rect: small))
+                }
                 guard land >= box.maxY + 16 else { continue }
                 let pill = stepperBox(x, size)
                 func onLand(_ r: CGRect) -> Bool {
@@ -175,8 +192,15 @@ struct PosterTitle: View {
                                                             size: window, focusX: 0.66, rect: box,
                                                             inkLuminance: day ? Self.printInkLuminance : Self.creamLuminance)
                 if let worst, worst < 3 { continue }
-                return Placement(x: x, size: size, drop: drop, day: day, width: tw, pillTrailing: trailing)
+                let gap = clouds.map { c -> CGFloat in
+                    let dx = max(0, max(c.minX - block.maxX, block.minX - c.maxX))
+                    let dy = max(0, max(c.minY - block.maxY, block.minY - c.maxY))
+                    return (dx * dx + dy * dy).squareRoot()
+                }.min() ?? .infinity
+                return Placement(x: x, size: size, drop: drop, day: day, width: tw, pillTrailing: trailing, block: block,
+                                 cloudGap: gap)
             }
+        }
         }
         return fallback ?? Placement(x: margin, size: Self.sizes.last!, drop: drop, day: true)
     }
@@ -316,8 +340,6 @@ struct PlanTicket: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open = false
-    /// The width the ticket may take (its container's): narrow windows drop the duration units.
-    @State private var room: CGFloat = 0
     @FocusState private var focus: Field?
 
     enum Field: Hashable { case toggle, task }
@@ -327,8 +349,6 @@ struct PlanTicket: View {
     static let radius: CGFloat = 9
     /// The open ticket's label column (TASK, FOR, PEAK) and second label column (SEASON, SET OFF).
     static let labelWidth: CGFloat = 58
-    /// The open ticket's widest extent: it hugs the settings instead of spanning the window.
-    static let openMaxWidth: CGFloat = 1040
     /// The task's ruled line in the open ticket.
     static let taskWidth: CGFloat = 330
 
@@ -368,11 +388,6 @@ struct PlanTicket: View {
             }
             TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 6)
                 .fill(Palette.paper.opacity(open ? 0.9 : 1))
-        }
-        .background {
-            // The container's width, for the narrow-window layout.
-            Color.clear.frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
         }
         .onChange(of: focus) { _, f in
             if f != nil, !open { setOpen(true) }
@@ -468,25 +483,6 @@ struct PlanTicket: View {
         .accessibilityLabel("Begin the climb")
     }
 
-    // Open: Fold above, Begin below, on the ticket's right end.
-    private var actions: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Button {
-                setOpen(false)
-            } label: {
-                toggleLabel.contentShape(Capsule())
-            }
-            .buttonStyle(PressableStyle())
-            .focused($focus, equals: .toggle)
-            .accessibilityLabel("Climb settings")
-            .accessibilityHint("Hides the settings")
-            .help("Fold the ticket")
-            Spacer(minLength: 8)
-            beginButton
-        }
-        .frame(width: 118, alignment: .trailing)
-    }
-
     private func setOffText(_ m: Mountain?, _ f: PeakFacts?) -> String {
         guard let m, let f else { return "" }
         var parts = [f.setOff]
@@ -499,15 +495,6 @@ struct PlanTicket: View {
         let task = model.task.isEmpty ? "no task written" : "task: \(model.task)"
         let time = model.look.timeOfDay == .real ? "" : " (\(model.look.timeOfDay.label.lowercased()))"
         return "\(model.plan.minutes) minutes, \(m?.name ?? "no peak"), set off \(setOffText(m, f))\(time), \(task), \(open ? "shown" : "hidden")"
-    }
-
-    private var peakChips: some View {
-        ForEach(model.peaks(for: model.plan.minutes)) { e in
-            TicketPeakChip(name: e.name, countryCode: e.countryCode, selected: e.id == model.plan.peakID) {
-                withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
-            }
-            .transition(.opacity.combined(with: .scale(scale: 0.92)))
-        }
     }
 
     private func label(_ s: String) -> some View {
@@ -610,36 +597,6 @@ struct PrintedDurations: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-    }
-}
-
-/// A peak on the open ticket: flag and name, ink when chosen.
-struct TicketPeakChip: View {
-    var name: String
-    var countryCode: String?
-    var selected: Bool
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                // No flag: at chip size a flag's emblem (Morocco's green star) vanishes and the
-                // flag reads as a plain colour swatch; the poster's kicker names the country.
-                Text(name)
-                    .font(Typo.body(12, selected ? .semibold : .medium))
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .foregroundStyle(selected ? .white : Palette.ink)
-            .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(Capsule().fill(selected ? Palette.ink : Palette.ink.opacity(0.06)))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(PressableStyle())
-        .animation(Motion.quick, value: selected)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
