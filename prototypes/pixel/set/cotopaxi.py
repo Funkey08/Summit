@@ -22,7 +22,7 @@ PEAK = 'cotopaxi'
 FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
 SX, SY = 160, 44                    # summit (crater rim centre), native px (ref-1: centred)
 HZ = 139                            # eye level = the lagoon (summit 13 deg above it: ~97 art px)
-LAKE0, LAKE1 = 135, 143             # the thin lagoon strip (rows)
+LAKE0, LAKE1 = 135, 149             # the lagoon (rows; lead pm9: deeper so the mirror reads)
 TONGUES = [(126, 6, 5), (139, 5, 8), (151, 7, 4), (166, 6, 9), (180, 5, 5), (193, 7, 7)]   # (x, half-width, depth)
 
 PAL = {
@@ -38,7 +38,7 @@ PAL = {
         water=['#c9dbec', '#a6c3df', '#7fa2c6', '#5f84aa', '#4b6a8a', '#3a5370'],
         wood=['#8a6a48', '#5a4532'], roof=['#6b4c36'],
         horse=['#8a5634', '#6a3f26', '#3a2418'],
-        shrub=['#4e5a36', '#3a4529'], flower=['#e88a2a'], lupin=['#7a6ac8'],
+        shrub=['#4e5a36', '#3a4529'], flower=['#e88a2a'], lupin=['#9285dc', '#6c5cba'],
         bird='#2b3446', star='#ffffff', star2='#ffffff', lamp='#5f6676', glint='#ffffff',
     ),
     'night': dict(
@@ -53,7 +53,7 @@ PAL = {
         water=['#5d6c96', '#465580', '#36446a', '#2a3656', '#1f2944', '#161e33'],
         wood=['#2a2a30', '#1c1c22'], roof=['#24222a'],
         horse=['#2a2228', '#1e181d', '#120e12'],
-        shrub=['#1d2220', '#151917'], flower=['#3a3030'], lupin=['#2c2a40'],
+        shrub=['#1d2220', '#151917'], flower=['#3a3030'], lupin=['#34324c', '#2c2a40'],
         bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', lamp='#ffcf6e', glint='#f1edd8',
     ),
 }
@@ -132,8 +132,9 @@ class Scene:
         n2 = vnoise2(31)
         n1 = vnoise(32)
         # gullies on the north face: fall lines fanning from the rim, x quantized to 2 px (no 1-px combing)
-        gul = [(-0.41, 1.0, 26, 0.05), (-0.2, 0.8, 8, 0.035), (-0.04, 1.0, 18, 0.045),
-               (0.15, 0.9, 30, 0.05), (0.33, 0.7, 12, 0.04), (0.52, 0.9, 20, 0.05)]   # none along the skyline
+        # lead pm9: thin dark wandering gullies read as doodles -> a few BROAD ribs/channels on the fall line
+        gul = [(-0.40, 1.0, 22, 0.10), (-0.10, 0.9, 14, 0.085),
+               (0.20, 1.0, 26, 0.10), (0.47, 0.85, 16, 0.09)]   # none along the skyline
         for x in range(W):
             t0 = int(math.ceil(top[x]))
             for y in range(t0, 128):
@@ -142,19 +143,22 @@ class Scene:
                 ang = (xq - SX) / max(6.0, dy * 1.9)       # fan coordinate (constant along a fall line)
                 g, glen, gside = 0.0, 0, 0.0
                 for (a, s, ln, gw) in gul:
-                    a2 = a + 0.025 * math.sin(dy * 0.21 + a * 9)          # gullies wander a little
+                    a2 = a + 0.008 * math.sin(dy * 0.07 + a * 9)          # straight fall lines, barely wandering
                     gv = s * max(0.0, 1 - abs(ang - a2) / gw)
                     if gv > g:
                         g, glen, gside = gv, ln, ang - a2
                 # ice: the upper quarter, edge level-ish (an elevation contour on the face), tongues down gullies
                 ice_edge = 66 + 3.0 * (n1(x * 0.09) - 0.5) + 5.0 * (n1(x * 0.035 + 50) - 0.5)
+                ice0 = ice_edge
                 for (tx, tw, td) in TONGUES:                       # broad ice tongues down the main gullies
                     u = (x - tx) / tw
                     if abs(u) < 1:
                         ice_edge += td * (0.5 + 0.5 * math.cos(math.pi * u))
-                scor_edge = ice_edge + 12 + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
+                scor_edge = max(ice_edge + 6, ice0 + 15 + 0.35 * (ice_edge - ice0)) + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
                 lit = x < SX + dy * 0.26 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
-                if y < ice_edge:
+                mth = (9.0 + 4.0 * (n2(xq / 6.0 + 40, 3.0) - 0.5)) * max(0.0, 1 - (SX - x) / 62.0) ** 0.8
+                mantle = x < SX - 4 and mth >= 3.0 and y < top[x] + mth   # pm10: ref-1 snow down the west ridge (no 1-px tail)
+                if y < ice_edge or mantle:
                     k = 0 if lit else 1
                     if not lit and n2(xq / 7.0 + 2, y / 4.0) > 0.6:
                         k = 2                                     # pale-blue crevasse/shade bands
@@ -163,14 +167,12 @@ class Scene:
                     k = (0 if lit else 2) + (1 if g > 0.45 else 0)
                     img[y, x] = sc[k]
                 else:
-                    v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 5.0) - 0.5)
-                    k = (0 if v < 0.7 else 1) if lit else (2 if v < 0.66 else 3)   # lit west flank, shaded east flank (lead pm8)
-                    if g > 0.55 and y < scor_edge + glen:
-                        k = min(3, k + 2)                         # darker lahar gullies of varied length
-                    elif g > 0.6 and y > scor_edge + glen + 4:
-                        k = min(3, k + 1)                         # the lahar channel runs on, shallower, to the foot
-                    elif 0.15 < g < 0.5 and gside < 0 and y > scor_edge + 6 and lit:
-                        k = 0                                     # its sunlit west levee
+                    v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 12.0) - 0.5)   # pm10: patches along the fall line (no rungs)
+                    k = (0 if v < 0.7 else 1) if lit else (2 if v < 0.72 else 3)   # lit west flank, shaded east flank (lead pm8)
+                    if g > 0.35 and gside > 0:
+                        k = min(3, k + 1)                         # broad channel: its shaded east half one step down
+                    elif g > 0.35 and gside <= 0 and lit:
+                        k = 0                                     # the rib's sunlit west side
                     img[y, x] = ash[k]
         despeckle(img, mask=img >= 0, passes=2)
         widen_hairlines(img, img >= 0)
@@ -209,12 +211,14 @@ class Scene:
                 d = y - rt[x]
                 k = 0 if (d < 2 and x > 60) else (1 if v < 0.5 else 2) if d < 9 else 2 if v < 0.6 else 3
                 if x < 70 and xq < 70 - (y - 92) * 0.6:
-                    k = 1 if v < 0.45 else 2 if v < 0.75 else 3       # the scrub hill's shaggy face
+                    vv = v + 0.025 * (y - rt[x]) - 0.2                   # pm10: lit crest, darker toward its foot
+                    k = 0 if vv < 0.3 else 1 if vv < 0.55 else 2 if vv < 0.8 else 3   # the scrub hill's shaggy face
                 img[y, x] = rd[k]
         self.ridge_top = rt
         # far golden flat between the ridge and the water (lighter than the near bank: farther)
         for x in range(W):
             fy = 129 + int(round(1.5 * (n1(x * 0.05 + 70) - 0.5))) + (int((70 - x) * 0.05) if x < 70 else 0)
+            fy += int(round(6 * max(0.0, n1(x * 0.04 + 90) - 0.55) / 0.45))   # pm10: shrub spurs reach the shore
             for y in range(fy, LAKE0 + 2):
                 img[y, x] = far[0] if (n2(x / 9.0 + 3, (y // 2) * 0.8) > 0.55) else far[1]
         # a small open timber shelter with a pyramidal roof on the far shore (ref-2, ref-6): ~8 m wide at ~400 m
@@ -241,9 +245,10 @@ class Scene:
             if x < 18 + 3 * (n1(x * 0.5) > 0.5) or x > 296:
                 continue
             tip = min(x - 18, 296 - x)                      # tapered, ragged ends (no vertical cut)
-            if tip < 8:
-                a = max(a, LAKE0 + (8 - tip) // 3)
-                b = min(b, LAKE1 - (8 - tip) // 3)
+            if tip < 30:                                    # lens-shaped ends (a deep strip cut square reads as a box)
+                sh_ = ((30 - tip) / 30.0) ** 1.6
+                a = max(a, LAKE0 + int(round(sh_ * 3)))
+                b = min(b, LAKE1 - int(round(sh_ * 12)))
             for y in range(a, b):
                 self.lake[y, x] = True
         rr = rng(61)
@@ -263,7 +268,9 @@ class Scene:
                 if y < LAKE1 + 2 and not any(self.lake[yy, x] for yy in range(LAKE0, y)):
                     pass
                 d = (y - LAKE1) / 64.0
-                v = n2(xq / 17.0 + 0.04 * y, (y // 2) * 2 / 4.6) + 0.85 * d - 0.15   # long low patches, darker toward us
+                big = n2(xq / 52.0 + 3.0, y / 13.0)                       # lead pm9: a few broad tone areas
+                small = n2(xq / 15.0 + 0.04 * y, (y // 2) * 2 / 4.6)        # tussock drifts at their edges
+                v = 0.8 * big + 0.2 * small + 0.1 + 0.85 * d - 0.15
                 k = 0 if v < 0.45 else 1 if v < 0.78 else 2 if v < 1.05 else 3
                 fg[y, x] = pa[min(4, k)]
         # a meandering stream across the wet paramo toward the lagoon (ref-4), 2-3 px wide, widening near us
@@ -271,29 +278,36 @@ class Scene:
         for y in range(LAKE1 + 2, H):
             t = (y - LAKE1) / float(H - LAKE1)
             xc = 96 - 50 * t + 9 * math.sin(t * 7.0)
-            w = 2 if t < 0.5 else 3
+            w = 2 if t < 0.3 else 3 if t < 0.7 else 4
             for dx in range(w):
                 self.stream.append((y, int(round(xc)) + dx))
         # wild horses grazing at ~30 m (notes: ~11 art px tall, ~17 long), one head down, one looking up (ref-5)
-        self.horse(fg, 206, 156, 1, grazing=True)
-        self.horse(fg, 232, 154, -1, grazing=False)
+        self.horse(fg, 206, 161, 1, grazing=True)
+        self.horse(fg, 232, 159, -1, grazing=False)
         # chuquiragua and lupines in drifts (lead pm8: no even stamp scatter): a shrub group on the near right, a pair
         # far left, a small pair mid-bank; lupine drifts in front of the horses and along the stream's east bank
         for (cx, base, ht) in ((22, 171, 7), (33, 174, 5), (130, 163, 5), (139, 165, 4),
                                (262, 177, 7), (274, 182, 9), (287, 179, 6)):
             self.chuqui(fg, cx, base, ht, rr)
-        lu, sh0 = P('lupin'), sh[1]
+        lur, sh0 = P.ramp('lupin'), sh[1]
         for (cx, base) in ((186, 172), (194, 175), (202, 173), (210, 177), (198, 180), (219, 175),
                            (64, 186), (72, 190), (80, 188), (70, 196), (88, 193)):
             near = (base - 160) / 40.0
-            for j in range(2 + int(rr.random() * 3)):          # a little stand of spikes, varied height
+            n_ = 2 + int(rr.random() * 3)
+            for j in range(n_):                                 # tapering racemes (not sticks): 3 px low, 2 up
                 x = cx + j * 4 + int(rr.random() * 2) * 2
                 b = base + int(rr.random() * 3) - 1
                 hgt = int(4 + 4 * near + rr.random() * 3)
-                for y in range(b - hgt, b + 1):
-                    for dx in (0, 1):
+                for (dx, dy, c) in ((-1, 0, sh0), (0, 0, sh0), (1, 0, sh0), (2, 0, sh0), (3, 0, sh0),
+                                    (-1, -1, sh[0]), (0, -1, sh[0]), (2, -1, sh0), (3, -1, sh0)):
+                    if 0 <= x + dx < W and b + dy < H:          # a small palmate leaf tuft at the foot
+                        fg[b + dy, x + dx] = c
+                for y in range(b - hgt, b - 1):
+                    t = (b - 1 - y) / float(hgt)
+                    wd = 3 if t < 0.55 else 2
+                    for dx in range(wd):
                         if 0 <= x + dx < W and y < H:
-                            fg[y, x + dx] = lu if (y < b - 2 and not (y == b - hgt and dx == 1)) else sh0
+                            fg[y, x + dx] = lur[0] if dx == 0 else lur[1]
         # near ichu tussocks at the frame foot: a dark mound with fans of 2-px blades (varied sizes)
         for (cx, base, ht) in ((122, 189, 8), (133, 191, 10), (8, 205, 24), (90, 206, 14), (156, 207, 11), (236, 205, 17),
                                (312, 204, 26)):
@@ -403,15 +417,18 @@ class Scene:
                 rp = P.ramp(nm)
                 for i, c in enumerate(rp):
                     self.mirror_map[int(c)] = int(rp[min(len(rp) - 1, i + 1)])
-        S = 11
+        S = 6
         for y, x in zip(ys, xs):
             d = y - LAKE0
             s1 = LAKE0 - 1 - (d // 2) * 2 * S               # 2-row bands (no 1-px hairline rows)
             s0 = max(0, s1 - 2 * S + 1)
             mix = 0.12 + 0.05 * (d // 2)                    # a little sky sheen, more toward us
             v = (1 - mix) * float(lsrc[s0:s1 + 1, x].mean()) + mix * lsky
-            band = src[s0:s1 + 1, x]
+            band = src[s0:s1 + 1, max(0, x - 4):x + 5].ravel()   # pm10: a 9-px window (no dash flicker)
             vals, cnt = np.unique(band, return_counts=True)
+            if d < 2:                                        # the far shore's mirror: one steady dark ridge line
+                rset = set(int(c) for c in self.P.ramp('ridge'))
+                cnt = np.array([c * 3 if int(v_) in rset else c for v_, c in zip(vals, cnt)])
             mc = int(vals[np.argmax(cnt)])
             if mc in self.mirror_map:                        # land/ice: its own colour a shade deeper (a mirror)
                 img[y, x] = self.mirror_map[mc]
