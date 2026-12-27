@@ -291,10 +291,10 @@ class Scene:
                 x = bx + lean * s * (0.6 + 0.6 * t)
                 y = by - s
                 pts.append((x, y))
-                for dx in range(3 if t < 0.7 else 2):
+                for dx in range(3):
                     xx = int(round(x)) + dx
                     if 0 <= xx < W and 0 <= y < H:
-                        fg[y, xx] = tr[0] if dx == 0 else tr[1]
+                        fg[y, xx] = tr[0] if dx < 2 else tr[1]
             cx, cy = pts[-1]
             for ang in (-3.0, -2.6, -2.2, -1.8, -1.35, -0.95, -0.5, -0.1, 0.3, 2.7):       # fronds arching out and down
                 ln = 22 + 6 * math.cos(ang * 1.7)
