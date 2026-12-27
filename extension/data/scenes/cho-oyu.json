@@ -1201,8 +1201,9 @@
      "from": "lhatse",
      "to": "pole",
      "sag": 30,
-     "size": 44,
-     "spacing": 32
+     "size": 24,
+     "sizeTo": 12,
+     "spacing": 22
     },
     {
      "from": "lhatse",

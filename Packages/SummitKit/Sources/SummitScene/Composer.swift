@@ -919,10 +919,15 @@ extension BuildContext {
             let spacing = s["spacing"]?.number ?? e.num("spacing") ?? 46
             let n = max(2, Int((len / spacing).rounded()))
             let size = s["size"]?.number ?? e.num("size") ?? 115
+            // opt-in `sizeTo`: cloth size at the `to` end (linear along the string), so a string running
+            // away from the viewer shrinks with distance; absent = one size (unchanged)
+            let sizeTo = s["sizeTo"]?.number
             var flags: [FlagCloth] = []
             for i in 1..<n {
                 guard let pick = mapping.pick(cloths, &r), let ca = assets[pick.name] else { continue }
-                let scale = ca.heightM * size * (0.85 + r.next() * 0.3) / Double(ca.unitHeight)
+                let u = Double(i) / Double(n)
+                let sz = sizeTo.map { size + ($0 - size) * u } ?? size
+                let scale = ca.heightM * sz * (0.85 + r.next() * 0.3) / Double(ca.unitHeight)
                 flags.append(FlagCloth(u: Double(i) / Double(n), asset: pick.name, scale: scale, color: (i - 1) % 5,
                                        fade: r.next() * 0.25, lean: (r.next() - 0.5) * 10, phase: Double(i) * 0.9 + Double(li) * 2.1))
             }

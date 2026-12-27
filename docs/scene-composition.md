@@ -533,7 +533,9 @@ neighbours instead (the 1.1 m stone at `stones`, the 1.6 m one at x 0.74): on th
 **outside the frame** (x < 0, x > 1600 or y > 900). Any other end makes the builder drop the
 string (listed in `SceneModel.skipped` as `flags.unsupported`). `fromOffset`/`toOffset`
 (at most 5 units) ties a string a little lower on the stone or shaft. Flags flutter along a
-catenary, each at its own angle, with gusts.
+catenary, each at its own angle, with gusts. A cloth is `size` px per metre of cloth (default 115)
+and hang `spacing` apart; the opt-in `sizeTo` sets the size at the `to` end (linear along the
+string), so a string running away from the viewer shrinks with distance (absent = one size).
 
 ### Other
 
