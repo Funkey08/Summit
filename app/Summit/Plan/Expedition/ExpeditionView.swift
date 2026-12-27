@@ -9,6 +9,10 @@ import SwiftUI
 struct ExpeditionView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The scene's sun and moon discs (view coordinates, before the open shift).
+    @State private var discs: [CGRect] = []
+    /// The scene's summit (view coordinates, before the open shift).
+    @State private var summit: CGPoint?
 
     /// The plan rail's width (including its inset from the window edge).
     static let railWidth: CGFloat = 336
@@ -17,48 +21,80 @@ struct ExpeditionView: View {
     static let margin: CGFloat = 44
     /// Room kept clear for Plan + Begin (about 260 px) and a gap, right of the title.
     static let controlsReserve: CGFloat = 330
+    /// How far the scene slides left while the rail is open (at most the frame's spare width).
+    static let openShift: CGFloat = 200
+    /// The title block's top edge, below the tab bar.
+    static let titleTop: CGFloat = TopBar.height + 30
 
     var body: some View {
         let open = model.planRailOpen
         ZStack(alignment: .bottomLeading) {
             if let m = model.planMountain {
-                SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
-                    .id(m.id)
-                    .transition(.opacity)
-                    .ignoresSafeArea()
+                // The scene is drawn at the full width of its 16:9 frame (the same scale as a
+                // window-sized crop, so the same pixels) and the window shows its left part.
+                // While the rail is open the frame slides left by its spare width, so the
+                // mountain moves out from under the rail; nothing in the scene changes.
+                GeometryReader { geo in
+                    let full = max(geo.size.width, geo.size.height * 16 / 9)
+                    let shift = open ? min(full - geo.size.width, Self.openShift) : 0
+                    SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
+                        .frame(width: full, height: geo.size.height)
+                        .offset(x: -shift)
+                }
+                .onPreferenceChange(SceneDiscsKey.self) { value in
+                    MainActor.assumeIsolated { discs = value }
+                }
+                .onPreferenceChange(SceneSummitKey.self) { value in
+                    MainActor.assumeIsolated { summit = value }
+                }
+                .clipped()
+                .id(m.id)
+                .transition(.opacity)
+                .ignoresSafeArea()
             }
-            // A flat band of shade along the foot of the poster keeps the white title
-            // readable on bright snow and sand (a gradient, never a blur).
+            // A flat band of shade along the foot of the poster keeps the hint line and the
+            // controls readable on bright snow and sand (a gradient, never a blur).
             LinearGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .black.opacity(0.2), location: 0.5),
-                                   .init(color: .black.opacity(0.42), location: 1)],
+                                   .init(color: .black.opacity(0.16), location: 0.5),
+                                   .init(color: .black.opacity(0.36), location: 1)],
                            startPoint: .top, endPoint: .bottom)
-                .frame(height: 300)
+                .frame(height: 190)
                 .frame(maxHeight: .infinity, alignment: .bottom)
-                .allowsHitTesting(false)
-            // A second flat shade fanning out of the lower-left corner sits behind the
-            // title block only, so pale snow or sand behind the kicker stays readable
-            // while the rest of the poster keeps its full colour.
-            EllipticalGradient(stops: [.init(color: .black.opacity(0.46), location: 0),
-                                       .init(color: .black.opacity(0.34), location: 0.45),
-                                       .init(color: .clear, location: 1)],
-                               center: .bottomLeading, startRadiusFraction: 0, endRadiusFraction: 1)
-                .frame(width: 1000, height: 540)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .allowsHitTesting(false)
 
             GeometryReader { geo in
-                // The title gets the width left of the controls (or of the open rail) and
-                // scales down to fit it, so it never runs under Plan/Begin or the rail.
-                let reserved = open ? Self.railWidth + Self.railInset + 32 : Self.controlsReserve
-                PosterTitle(maxWidth: max(240, geo.size.width - Self.margin - reserved),
+                // The title sits in the calm sky at the top left. It gets at most half the
+                // window (less while the rail is open and the summit has slid left), so it
+                // keeps clear of the summit, and scales down to fit that room: it ends at
+                // least 56 pt left of the summit's flag.
+                let full = max(geo.size.width, geo.size.height * 16 / 9)
+                let shiftNow = open ? min(full - geo.size.width, Self.openShift) : 0
+                let half = open ? geo.size.width * 0.36 : geo.size.width * 0.5
+                let top0 = titleTop(room: half, full: full, width: geo.size.width, open: open)
+                // The mountain falls away from its summit, so the lower the block's foot sits
+                // (about 170 pt under its top), the further left it must end.
+                let room = min(half, summit.map { s in
+                    s.x - shiftNow - 56 - max(0, top0 + 170 - s.y) * 1.5
+                } ?? half)
+                let top = titleTop(room: room, full: full, width: geo.size.width, open: open)
+                // The block ends above the sky's lowest bands (about 38% down), so a title
+                // dropped below the moon gets smaller instead of running into the horizon.
+                PosterTitle(maxWidth: max(240, room - Self.margin),
+                            maxHeight: geo.size.height * 0.38 - top,
                             windowScale: min(1, max(0.8, geo.size.width / 1280)))
                     .padding(.leading, Self.margin)
-                    .padding(.bottom, Self.margin - 4)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .padding(.top, top)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .ignoresSafeArea()
 
             if !open {
+                PosterHint()
+                    .padding(.leading, Self.margin)
+                    .padding(.bottom, Self.margin)
+                    .padding(.trailing, Self.controlsReserve)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .transition(.opacity)
                 PosterControls()
                     .padding(.trailing, Self.margin - 8)
                     .padding(.bottom, Self.margin)
@@ -81,6 +117,25 @@ struct ExpeditionView: View {
         .animation(Motion.respecting(reduceMotion, Motion.page), value: model.plan.peakID)
         .animation(Motion.respecting(reduceMotion, Motion.spring), value: open)
     }
+
+    /// The title's top edge: under the tab bar, or just below the sun or the moon when
+    /// either would sit behind the title block (the type never covers them).
+    private func titleTop(room: CGFloat, full: CGFloat, width: CGFloat, open: Bool) -> CGFloat {
+        let shift = open ? min(full - width, Self.openShift) : 0
+        let zone = CGRect(x: Self.margin, y: Self.titleTop, width: room - Self.margin, height: 190)
+        // The kicker line (about 9.6 pt per tracked capital) may sit beside a disc that
+        // the name would run into; then only the name drops below the disc.
+        let kickerWidth = CGFloat((model.planMountain.map { PeakFacts(mountain: $0, look: model.look).countryTrail.count }) ?? 20) * 9.6
+        var top = Self.titleTop
+        for d in discs {
+            let disc = d.offsetBy(dx: -shift, dy: 0).insetBy(dx: -16, dy: -16)
+            guard disc.intersects(zone) else { continue }
+            let nameFirst = disc.maxY - 20
+            let kicker = CGRect(x: Self.margin, y: nameFirst, width: kickerWidth, height: 20)
+            top = max(top, disc.intersects(kicker) ? disc.maxY : nameFirst)
+        }
+        return top
+    }
 }
 
 // MARK: - Poster title
@@ -92,58 +147,73 @@ struct PosterTitle: View {
     @Environment(AppModel.self) private var model
     /// The width the block may take (left of the controls or the open rail).
     var maxWidth: CGFloat = .infinity
+    /// The height the block may take (kicker, name, rule and caption).
+    var maxHeight: CGFloat = .infinity
     /// 1 at 1280 px wide and above, down to 0.8 at narrower windows.
     var windowScale: CGFloat = 1
 
     var body: some View {
         if let m = model.planMountain {
             let facts = PeakFacts(mountain: m, look: model.look)
-            let caption = Self.caption(facts: facts, minutes: m.minutes)
-            let size = min(Self.titleSize(for: m.name) * windowScale, Self.fitSize(for: m.name, width: maxWidth))
+            // In a tight room (a small window with the rail open, where the rail shows the
+            // set-off time anyway) the caption keeps only the height and the climb.
+            let full = Self.caption(facts: facts, minutes: m.minutes)
+            let caption = Self.captionFits(full, width: maxWidth) ? full : "\(facts.summit)   ·   \(facts.gain) climb"
+            // About 48 pt of small lines and rule, plus 1.25 x the size for the name's line.
+            let heightCap = maxHeight.isFinite ? max(56, (maxHeight - 48) / 1.25) : .infinity
+            let size = min(Self.titleSize(for: m.name) * windowScale, Self.fitSize(for: m.name, width: maxWidth), heightCap)
             let captionTracking = Self.captionTracking(caption, width: maxWidth)
-            // A flat offset print of the block in ink sits under the white type (no blur),
-            // so the title reads on pale snow and sand as well as on night skies.
+            let light = Self.lightSky(m, look: model.look)
+            // On a dark sky the type is white over a flat offset print in ink (no blur); on a
+            // pale day or dawn sky it is printed in ink, which reads better there than white.
             ZStack(alignment: .topLeading) {
+                if !light {
+                    block(m, facts: facts, size: size, caption: caption, captionTracking: captionTracking,
+                          tint: Palette.ink.opacity(0.42), light: false)
+                        .offset(x: 0, y: 3)
+                        .accessibilityHidden(true)
+                }
                 block(m, facts: facts, size: size, caption: caption, captionTracking: captionTracking,
-                      tint: Palette.ink.opacity(0.42))
-                    .offset(x: 0, y: 3)
-                    .accessibilityHidden(true)
-                block(m, facts: facts, size: size, caption: caption, captionTracking: captionTracking, tint: nil)
+                      tint: nil, light: light)
             }
+            .animation(.easeInOut(duration: 0.3), value: light)
             .fixedSize()
             .id(m.id)
             .transition(.asymmetric(insertion: .offset(y: 10).combined(with: .opacity), removal: .opacity))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(m.name), \(facts.countryTrail). \(Self.caption(facts: facts, minutes: m.minutes))")
+            .accessibilityLabel("\(m.name), \(facts.countryTrail). \(m.minutes)-minute climb. \(Self.caption(facts: facts, minutes: m.minutes))")
             .accessibilityAddTraits(.isHeader)
         }
     }
 
     /// The title block, in its own colours or wholly in `tint` (its shadow print).
     private func block(_ m: Mountain, facts: PeakFacts, size: CGFloat, caption: String,
-                       captionTracking: CGFloat, tint: Color?) -> some View {
+                       captionTracking: CGFloat, tint: Color?, light: Bool) -> some View {
         // In the ink print, the small lines sit 1.5 pt down (not 3) in a denser ink, so
         // they read as crisp type on pale ground instead of a doubled ghost.
         let smallPrint: Color? = tint == nil ? nil : Palette.ink.opacity(0.75)
         let smallLift: CGFloat = tint == nil ? 0 : -1.5
+        let main: Color = light ? Palette.ink : .white
+        let small: Color = light ? Palette.ink : .white.opacity(0.95)
         return VStack(alignment: .leading, spacing: 0) {
             Text(facts.countryTrail)
                 .font(Typo.body(12.5, .semibold))
                 .textCase(.uppercase)
                 .tracking(3.2)
-                .foregroundStyle(smallPrint ?? .white.opacity(0.95))
+                .foregroundStyle(smallPrint ?? small)
                 .offset(y: smallLift)
                 .lineLimit(1)
                 .padding(.bottom, 2)
             Text(m.name.uppercased())
                 .font(Typo.display(size, .heavy))
                 .tracking(size * 0.035)
-                .foregroundStyle(tint ?? .white)
+                .foregroundStyle(tint ?? main)
                 .lineLimit(1)
-                .padding(.bottom, size * 0.04)
+                // Pull the rule up into the name's descender room (capitals only).
+                .padding(.bottom, -size * 0.12)
             HStack(spacing: 0) {
                 Rectangle().fill(tint ?? Palette.accent).frame(width: 34, height: 3)
-                Rectangle().fill(tint ?? .white.opacity(0.85)).frame(height: 1)
+                Rectangle().fill(tint ?? main.opacity(light ? 0.7 : 0.85)).frame(height: 1)
             }
             .frame(height: 3)
             .padding(.bottom, 11)
@@ -151,10 +221,20 @@ struct PosterTitle: View {
                 .font(Typo.body(12, .semibold))
                 .textCase(.uppercase)
                 .tracking(captionTracking)
-                .foregroundStyle(smallPrint ?? .white.opacity(0.95))
+                .foregroundStyle(smallPrint ?? small)
                 .offset(y: smallLift)
                 .lineLimit(1)
         }
+    }
+
+    /// Whether the sky behind the title is pale (day, golden hours, dawn, dusk), so the
+    /// title is printed in ink there and in white on blue-hour and night skies.
+    static func lightSky(_ m: Mountain, look: SceneLook) -> Bool {
+        let hour = m.trail.hour(at: 0) + look.hourShift(for: m)
+        let sky = SkyState(mountain: m, hour: hour)
+        func dark(_ p: SkyPhase) -> Double { p == .night || p == .blue ? 1 : 0 }
+        let d = sky.from == sky.to ? dark(sky.from) : dark(sky.from) * (1 - sky.blend) + dark(sky.to) * sky.blend
+        return d < 0.5
     }
 
     /// Big for short names, smaller for long ones, so every name sits on one line
@@ -183,6 +263,11 @@ struct PosterTitle: View {
         return min(2.2, max(0.6, (width - plain) / max(1, n)))
     }
 
+    /// Whether the caption fits `width` at 1.2 pt tracking or more.
+    static func captionFits(_ caption: String, width: CGFloat) -> Bool {
+        captionTracking(caption, width: width) >= 1.2
+    }
+
     private static func displayFont(_ size: CGFloat) -> NSFont {
         NSFont(name: "AvenirNextCondensed-Heavy", size: size) ?? .systemFont(ofSize: size, weight: .heavy)
     }
@@ -192,7 +277,72 @@ struct PosterTitle: View {
     }
 
     static func caption(facts: PeakFacts, minutes: Int) -> String {
-        "\(facts.summit)   ·   \(facts.gain) climb   ·   \(minutes) min   ·   Set off \(facts.setOff)"
+        "\(facts.summit)   ·   \(facts.gain) climb   ·   Set off \(facts.setOff)"
+    }
+}
+
+// MARK: - Closed-state hint line
+
+/// A quiet line at the foot of the closed poster that says what you'll climb: the
+/// peak's place among this length's peaks (with arrows to step through them, also
+/// the ← and → keys), the length, and the task.
+struct PosterHint: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let peaks = model.peaks(for: model.plan.minutes)
+        let index = peaks.firstIndex { $0.id == model.plan.peakID } ?? 0
+        let task = model.task.trimmingCharacters(in: .whitespacesAndNewlines)
+        HStack(spacing: 14) {
+            HStack(spacing: 2) {
+                stepButton("chevron.left", label: "Previous peak", key: .leftArrow) { step(-1, peaks: peaks, index: index) }
+                Text("\(index + 1) / \(peaks.count)")
+                    .font(Typo.body(13, .semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .frame(minWidth: 40)
+                    .accessibilityLabel("Peak \(index + 1) of \(peaks.count)")
+                stepButton("chevron.right", label: "Next peak", key: .rightArrow) { step(1, peaks: peaks, index: index) }
+            }
+            Text("\(model.plan.minutes)-minute peaks")
+                .font(Typo.body(11.5, .semibold))
+                .textCase(.uppercase)
+                .tracking(1.6)
+                .opacity(0.85)
+            Rectangle().fill(.white.opacity(0.45)).frame(width: 1, height: 14)
+            Text(task.isEmpty ? "No task yet: add one in Plan" : task)
+                .font(Typo.body(13.5, .medium))
+                .opacity(task.isEmpty ? 0.7 : 0.95)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .accessibilityLabel(task.isEmpty ? "No task yet" : "Task: \(task)")
+        }
+        .foregroundStyle(.white)
+        .shadow(color: Palette.ink.opacity(0.55), radius: 0, x: 0, y: 1)
+        .frame(height: 42)
+        .disabled(peaks.count < 2)
+    }
+
+    private func step(_ d: Int, peaks: [CatalogEntry], index: Int) {
+        guard !peaks.isEmpty else { return }
+        let next = peaks[(index + d + peaks.count) % peaks.count]
+        withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(next.id) }
+    }
+
+    private func stepButton(_ symbol: String, label: String, key: KeyEquivalent,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .bold))
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Palette.glass))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableStyle())
+        .keyboardShortcut(key, modifiers: [])
+        .help("\(label) (\(key == .leftArrow ? "←" : "→"))")
+        .accessibilityLabel(label)
     }
 }
 
@@ -210,10 +360,9 @@ struct PosterControls: View {
             } label: {
                 HStack(spacing: 8) {
                     Text("Begin")
-                    Text("\(model.plan.minutes) min").fontWeight(.medium).opacity(0.85)
                     Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold))
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 22)
             }
             .buttonStyle(FilledButtonStyle(height: 42))
             .fixedSize()
@@ -280,15 +429,11 @@ struct PlanRail: View {
         let m = model.planMountain
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Expedition plan").kickerStyle(size: 10.5)
-                    Text(m?.name ?? "Choose a peak")
-                        .font(Typo.display(24, .bold))
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .contentTransition(.opacity)
-                }
+                // The peak's name is the poster's title; the rail does not repeat it.
+                Text("Plan the climb")
+                    .font(Typo.display(22, .bold))
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1)
                 Spacer(minLength: 8)
                 PlanToggle(onPaper: true)
             }

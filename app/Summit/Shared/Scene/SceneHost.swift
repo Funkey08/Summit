@@ -112,6 +112,8 @@ struct SceneHost: View {
                             memo.endFade()
                             fadeDone &+= 1
                         }
+                        .preference(key: SceneDiscsKey.self, value: SceneDiscsKey.discs(of: scene, size: geo.size))
+                        .preference(key: SceneSummitKey.self, value: SceneSummitKey.summit(of: scene, size: geo.size))
                         .overlay(alignment: .topTrailing) {
                             if posterLabel {
                                 Text(mountain.name.uppercased())
@@ -137,6 +139,38 @@ struct SceneHost: View {
     private var placeholder: some View {
         PlaceholderScene(mountain: mountain, progress: progress, now: now, focusX: focusX,
                          showTrail: showTrail, posterLabel: posterLabel, hourShift: hourShift)
+    }
+}
+
+/// The sun and moon discs of a scene in the view's coordinates (with a little room
+/// for a low sun's halo), so overlaid type can keep clear of them.
+struct SceneDiscsKey: PreferenceKey {
+    static let defaultValue: [CGRect] = []
+    static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) { value += nextValue() }
+
+    static func discs(of scene: SceneModel, size: CGSize) -> [CGRect] {
+        let vp = scene.viewport
+        guard vp.width > 0 else { return [] }
+        let k = size.width / vp.width
+        return [scene.sun, scene.moon].compactMap { $0 }.map { c in
+            let r = c.radius * (c.low ? 1.8 : 1.2) * k
+            let x = (c.center.x - vp.minX) * k, y = (c.center.y - vp.minY) * k
+            return CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)
+        }
+    }
+}
+
+/// The summit's point in the view's coordinates, so overlaid type can keep clear of it.
+struct SceneSummitKey: PreferenceKey {
+    static let defaultValue: CGPoint? = nil
+    static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) { value = nextValue() ?? value }
+
+    static func summit(of scene: SceneModel, size: CGSize) -> CGPoint? {
+        let vp = scene.viewport
+        guard vp.width > 0 else { return nil }
+        let k = size.width / vp.width
+        let s = scene.trail.summit
+        return CGPoint(x: (s.x - vp.minX) * k, y: (s.y - vp.minY) * k)
     }
 }
 
