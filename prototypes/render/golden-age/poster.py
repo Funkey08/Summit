@@ -240,6 +240,37 @@ def mirror(svg, mark, water_y, tint, alpha, clip_top=None):
 
 
 def moon_path(svg, cx, y0, y1, w0, w1, col, alpha, rng, row=5.0):
+    """c13 (audit: the c10 single stepped shape still read as a stack of bricks/ladder): the moon's path as a
+    faint continuous tapering body plus many small pointed glints, scattered (not in rows), packed close and
+    small at the far shore, sparser, longer and dimmer toward the viewer; more glints near the axis."""
+    # the faint body: one smooth tapering shape
+    n = 12
+    left, right = [], []
+    for i in range(n + 1):
+        t = i / n
+        y = y0 + (y1 - y0) * t
+        hw = (w0 + (w1 - w0) * t) * 0.26 * (0.2 + 0.8 * t ** 0.6) * (1 + 0.12 * math.sin(i * 1.7))
+        left.append((cx - hw, y))
+        right.append((cx + hw * 0.9, y))
+    svg.p(smooth_path([(cx, y0 - 1)] + left + right[::-1]), svg.vgrad([(0, col, alpha * 0.22), (1, col, 0.0)], y0, y1))
+    # the glints
+    m = int((y1 - y0) * 0.9)
+    for k in range(m):
+        u = rng.random()
+        t = u ** 1.5  # denser toward the far shore (top)
+        y = y0 + 1 + (y1 - y0 - 2) * t
+        hw = (w0 + (w1 - w0) * t) / 2
+        x = cx + rng.gauss(0, 0.45) * hw
+        if abs(x - cx) > hw * 1.1:
+            continue
+        ln = (2.5 + 11 * t) * rng.uniform(0.5, 1.4)
+        th = 0.7 + 1.3 * t * rng.uniform(0.6, 1.2)
+        a = alpha * (1.05 - 0.55 * t) * rng.uniform(0.55, 1.0) * (1 - 0.5 * abs(x - cx) / max(hw, 1))
+        svg.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - th:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + th * 0.7:.1f} "
+              f"{x - ln / 2:.1f},{y:.1f} Z", col, f'fill-opacity="{min(1.0, a):.2f}"')
+
+
+def moon_path_c10(svg, cx, y0, y1, w0, w1, col, alpha, rng, row=5.0):
     """c10 (blind review: 'moon glitter as a ladder of separate bars'): the moon's path on the water as ONE
     continuous shape -- narrow at the far shore, widening toward the viewer, its edges broken into short stepped
     ripples, a few thin dark troughs cut inside (even-odd) so it shimmers, and its light fading toward the viewer."""
