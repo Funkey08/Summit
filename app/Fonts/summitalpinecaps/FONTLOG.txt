@@ -5,9 +5,9 @@ Playfair Display Project Authors, https://github.com/google/fonts/tree/main/ofl/
 "Playfair Display" is a Reserved Font Name, so this version is renamed.
 
 Changes (Summit, 2026-12-27):
-- The default figures are the font's own lining figures: the character map now points 0, 1
-  and 3 at the existing glyphs zero.lf, one.lf and three.lf (what the `lnum` feature selects);
-  the other digits were already lining. No outline, metric or other glyph was changed.
+- The default figures are the font's own lining figures: the character map now points 0-9 at
+  the existing glyphs zero.lf ... nine.lf (what the `lnum` feature selects). No outline, metric
+  or other glyph was changed.
 - Renamed to "Summit Alpine Caps" (name table only).
 
 Why: Playfair's default 3 is old-style and drops below the line ("30 MIN" on the Alpine club
