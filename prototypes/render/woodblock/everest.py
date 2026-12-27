@@ -27,16 +27,16 @@ SEA = 632.0  # top of the cloud sea in the Khumbu valley
 
 PAL = {
     "noon": dict(sky0="#1d2f78", sky1="#c9d9ea", far="#c6d2e6", far2="#a9b8d4", snow="#fbfbf6", snowsh="#9fb1d8",
-                 snowsh2="#7085b8", rock="#3a3442", rock2="#5a4e52", band="#b49a72", key="#1e2440", flute="#c3cee4",
-                 cloud="#ffffff", cloudsh="#d5deec", cloudsh2="#a7b5cf", crest="#3b3536", crest2="#5a5050",
+                 snowsh2="#7085b8", rock="#3a3442", rock2="#5a4e52", band="#b49a72", key="#4a5a90", flute="#c3cee4",
+                 gap="#9aa9c9", cloud="#ffffff", cloudsh="#d5deec", cloudsh2="#a7b5cf", crest="#3b3536", crest2="#5a5050",
                  crestkey="#1c1a22", flags=["#2f6fb8", "#f4f1e6", "#c8402e", "#3f8a4c", "#e6b93a"], pole="#2a2424"),
     "night": dict(sky0="#070b26", sky1="#2c3d78", far="#3a4a80", far2="#2c3a6c", snow="#d4dcf0", snowsh="#7486b8",
-                  snowsh2="#56689c", rock="#141830", rock2="#1e2440", band="#4a4a6a", key="#070a1e", flute="#9aaad0",
-                  cloud="#6f80b2", cloudsh="#4a5b90", cloudsh2="#33427a", crest="#0e1124", crest2="#181c36",
+                  snowsh2="#56689c", rock="#141830", rock2="#1e2440", band="#4a4a6a", key="#28335e", flute="#9aaad0",
+                  gap="#26326a", cloud="#6f80b2", cloudsh="#4a5b90", cloudsh2="#33427a", crest="#0e1124", crest2="#181c36",
                   crestkey="#05060f", flags=["#2a3e78", "#8a90b4", "#5a3050", "#2a4a58", "#6a6050"], pole="#05060f"),
     "dusk": dict(sky0="#2a2f6e", sky1="#f3b98e", far="#c9a3b6", far2="#a68aa8", snow="#ffe1c8", snowsh="#9f93bf",
-                 snowsh2="#7c74a6", rock="#4a3040", rock2="#73464a", band="#d6a070", key="#241f42", flute="#e9c3b8",
-                 cloud="#fbd9c6", cloudsh="#d6a2ae", cloudsh2="#a97f9c", crest="#2e2630", crest2="#4a3a40",
+                 snowsh2="#7c74a6", rock="#4a3040", rock2="#73464a", band="#d6a070", key="#5a4a78", flute="#e9c3b8",
+                 gap="#9c7f9e", cloud="#fbd9c6", cloudsh="#d6a2ae", cloudsh2="#a97f9c", crest="#2e2630", crest2="#4a3a40",
                  crestkey="#14101a", flags=["#2f5aa0", "#f1e2d0", "#c0402e", "#3a7a50", "#e0a43a"], pole="#1c1618"),
 }
 
@@ -137,6 +137,37 @@ def rock_bands(v, r, x0, x1, col, seed, m, alpha=0.85):
     v.fill(v.mask(polys) * m, col, alpha)
 
 
+def spurs(v, m, r, x0, x1, shade, light, seed, a_sh, a_lt):
+    """Snow spurs rising out of the cloud sea (Yoshida's Himalaya prints): each spur is a tall wedge
+    whose left flank is printed in the shade block and whose crest catches a light sliver, so the big
+    lower faces break into buttresses of uneven width and height."""
+    rng = np.random.default_rng(seed)
+    sh, lt = [], []
+    x = x0 + rng.uniform(0, 40)
+    while x < x1:
+        ridge = float(np.interp(x, XS, r))
+        base = SEA + 30
+        if base - ridge > 120:
+            top = ridge + (base - ridge) * rng.uniform(0.28, 0.6)
+            w = rng.uniform(50, 120)
+            lean = rng.uniform(-0.15, 0.2) * (base - top)
+            ax, ay = x + lean, top
+            # the arete of the spur: a zigzag from the apex to the base
+            n = 6
+            ar = [(ax, ay)]
+            for k in range(1, n + 1):
+                t = k / n
+                ar.append((ax + (x - ax) * t + (1 if k % 2 else -1) * rng.uniform(1.5, 5), ay + (base - ay) * t))
+            left = (x - w * rng.uniform(0.45, 0.6), base)
+            sh.append(ar + [left])
+            lt.append([(px_ + 1.5, py_) for px_, py_ in ar[:4]])
+            x += w * rng.uniform(0.7, 1.2)
+        else:
+            x += 40
+    v.fill(v.mask(sh) * m, shade, a_sh)
+    v.keyline(lt, light, 1.3, var=0.5, seed=seed + 3, alpha=a_lt * 2, many=True)
+
+
 def prayer_flags(v, p, strings, seed):
     rng = np.random.default_rng(seed)
     cols = p["flags"]
@@ -163,7 +194,7 @@ def draw(v, mode):
     # --- sky: Yoshida's deep high-altitude blue wiped to pale at the horizon -------------
     v.bokashi(full, p["sky0"], v.fy0, p["sky1"], 640, gamma=0.75)
     if mode == "night":
-        mx, my = 380.0, 150.0
+        mx, my = 990.0, 112.0  # the moon on the right: the lit (east) faces face it
         v.radial(full, "#5468a6", mx, my, 20, 200, alpha=0.5)
         sr = np.random.default_rng(5)
         stars = [(sr.uniform(v.fx0, v.fx0 + fw), sr.uniform(v.fy0, 420)) for _ in range(160)]
@@ -206,15 +237,16 @@ def draw(v, mode):
     # snow ledges on the pyramid, uneven
     lr = np.random.default_rng(13)
     ledges = []
-    for k in range(9):
-        y = SY + 22 + k * 11 + lr.uniform(-3, 3)
+    for k in range(6):
+        y = SY + 24 + k * 14 + lr.uniform(-3, 3)
         x = SX - 30 + lr.uniform(-10, 40)
         w = lr.uniform(8, 26)
-        ledges.append([(x, y), (x + w, y + w * 0.25), (x + w - 2, y + w * 0.25 + 2.5), (x + 2, y + 2)])
-    v.fill(v.mask(ledges) * mp, p["snow"], alpha=0.85)
+        ledges.append([(x, y), (x + w, y + w * 0.1), (x + w - 3, y + w * 0.1 + 3), (x + 2, y + 2.5)])
+    v.fill(v.mask(ledges) * mp, p["snow"], alpha=0.6)
+    spurs(v, m2, L2, 20, 1000, p["snowsh2"], p["snow"], 26, 0.28, 0.1)
     flutes(v, L2, 40, 330, p["flute"], 21, 0.5, 600)
     flutes(v, L2, 830, 1000, p["snowsh2"], 22, 0.45, 600)
-    v.keyline(pts(L2, -20, 1100), p["key"], 1.4, seed=1)
+    v.keyline(pts(L2, -20, 1100), p["key"], 1.0, seed=1)
     # the wind plume off the summit (streams to the right, as in ref-1), a thin layered bokashi streak
     if mode != "night":
         # a lobed streak that thins and breaks up downwind (each puff its own size, like a carved block)
@@ -233,14 +265,12 @@ def draw(v, mode):
     for px, py, bx, lx, lay in SPINES:
         if lay == 3:
             v.bokashi(m3 * v.mask([shade_poly(px, py, bx, lx, L3)]), p["snowsh"], py, p["snowsh2"], 640, alpha=0.95)
-    for px, py, bx, lx, lay in SPINES:
-        if lay == 3:
-            arete_rock(v, px, py, bx, m3, p["rock2"], alpha=0.7)
-    rock_bands(v, L3, 1100, 1600, p["rock2"], 31, m3, alpha=0.45)
+    # (the arete rock strips and Nuptse rock wedges read as slashes at app size: replaced by snow spurs)
+    spurs(v, m3, L3, 560, 1620, p["snowsh2"], p["snow"], 36, 0.32, 0.12)
     flutes(v, L3, 1300, 1600, p["snowsh2"], 33, 0.75, 640, w=1.1)
     flutes(v, L3, 630, 960, p["snowsh"], 34, 0.85, 640, w=1.1)
     flutes(v, L3, 1020, 1290, p["flute"], 35, 0.7, 640, w=1.1)
-    v.keyline(pts(L3), p["key"], 1.7, seed=2)
+    v.keyline(pts(L3), p["key"], 1.15, seed=2)
     # Nuptse's grey rock band: a broken strip that follows the wall a set depth below the crest
     nb = np.random.default_rng(37)
     bands = []
@@ -256,7 +286,8 @@ def draw(v, mode):
     v.fill(v.mask(bands) * m3, p["rock2"], alpha=0.0)  # disabled: thin bars read as sticks (kept for the next pass)
     # --- the sea of cloud filling the Khumbu valley ------------------------------------------------
     sea = v.mask([[(-40, SEA + 10), (1640, SEA + 10), (1640, 900), (-40, 900)]])
-    v.bokashi(sea, p["cloud"], SEA, p["cloudsh2"], 900, gamma=1.0)
+    # the valley under the cloud tops lies in shade: a darker gap between the tiers
+    v.bokashi(sea, p["gap"], SEA + 10, p["cloudsh2"], 900, gamma=1.0)
     xb = v.fx0 - 140
     k = 0
     while xb < v.fx0 + fw + 140:
