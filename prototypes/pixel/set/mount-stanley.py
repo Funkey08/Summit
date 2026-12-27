@@ -439,7 +439,7 @@ def paint_bog(P, img, night, lights):
     # giant lobelia columns standing out of the bog (ref-2): 2-5 m, sized by depth, a few near ones tall
     lb = P.ramp('lob')
     for x, y, m in ((40, 168, 3.5), (96, 152, 3.0), (212, 158, 4.0), (262, 176, 4.5), (300, 200, 4.2),
-                    (128, 190, 3.8), (70, 145, 2.6), (236, 146, 3.0), (182, 172, 3.2)):
+                    (128, 190, 3.8), (24, 147, 2.6), (236, 146, 3.0), (182, 172, 3.2)):
         s = scale_at(y)
         hp = max(5, int(round(m * s)))
         wmax = max(3.0, hp * 0.22)
@@ -475,7 +475,7 @@ def paint_bog(P, img, night, lights):
                 put(img, x - rw // 2 + i, y - j, lb[2] if (j < hh - 1 or u > 0.5) else lb[1])
     # John Matte Hut: two small cabins (green iron roofs, wooden walls) at the forest edge, left of the river
     for hx, hw in ((56, 6), (64, 5)):
-        yb = FLOOR_Y + 8
+        yb = FLOOR_Y + 11                                  # cycle 6: on the straw in front of the heather foot (was lost in it)
         for i in range(hw):
             put(img, hx + i, yb - 2, P('lob', 1))                 # roof (green iron)
             put(img, hx + i, yb - 1, P('bog', 3) if i not in (1, hw - 2) else
