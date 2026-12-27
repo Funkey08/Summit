@@ -265,11 +265,12 @@ def paint_farm(P, img, night, lights):
         best = np.where(closer, dist, best)
         h = np.where(closer, rp.random(), h)
     c = np.where(h < 0.34, fm[1], np.where(h < 0.55, fm[0], np.where(h < 0.72, fm[2], np.where(h < 0.86, fm[3], fm[4]))))
-    # rain shelters: whole plots under white plastic, a grey shaded foot row (never stripes or bricks)
-    shelter = (h > 0.95) & (d > 6)
-    below = np.zeros_like(shelter)
-    below[:-1] = shelter[1:]
-    c = np.where(shelter, np.where(below, sh[0], sh[1]), c)
+    # rain shelters: a few whole plots under plastic, a lit ridge row over a grey body (c5: fewer, and greyed so
+    # they read as roofs, not snow in the tropics; findings-c4)
+    shelter = (h > 0.975) & (d > 6)
+    above = np.zeros_like(shelter)
+    above[1:] = shelter[:-1]
+    c = np.where(shelter, np.where(above, sh[1], sh[0]), c)
     c = np.where(d < 1, fm[0], c)
     # a winding road along the hills
     ry = FARM[XX] + 14 + np.sin(XC * 0.045) * 4
@@ -277,7 +278,7 @@ def paint_farm(P, img, night, lights):
     c = np.where(road, P('road'), c)
     img[m] = c[m]
     despeckle(img, mask=m, passes=2)               # plot corners only: lamps, trees and houses come after
-    if night:                                      # street lamps along the road, irregular spacing
+    if False:                                      # c5: no street lamps in the open fields (findings-c4)
         rl = rng(78)
         x = 4.0
         while x < W - 2:
@@ -291,10 +292,10 @@ def paint_farm(P, img, night, lights):
     r = rng(76)
     for cx, cy_off, n in ((70, 6, 6), (140, 22, 4), (205, 5, 7), (262, 26, 4), (40, 30, 3), (180, 30, 3),
                           (300, 12, 4)):
-        for _ in range(n):
-            x = cx + (r.random() - 0.5) * n * 3.2
-            base = int(round(FARM[int(np.clip(x, 0, W - 1))] + cy_off + (r.random() - 0.5) * 4))
-            tree(img, x, base, 4 + int(r.random() * 3), 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
+        for _ in range(n + 3):                    # c5: tight clumps, not lollipops spaced apart
+            x = cx + (r.random() - 0.5) * n * 1.7
+            base = int(round(FARM[int(np.clip(x, 0, W - 1))] + cy_off + (r.random() - 0.5) * 2))
+            tree(img, x, base, 5 + int(r.random() * 3), 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
     # houses in clusters along the road and the town at the left (shophouses: 2-3 storeys, gable tin roofs)
     r = rng(75)
     roofs = ['roof', 'roofg', 'roofb']
@@ -303,13 +304,15 @@ def paint_farm(P, img, night, lights):
         for row in range(rows):
             x = x0 + row * 3 + int(r.random() * 3)
             while x < x1 - 4:
-                w = 4 + int(r.random() * 4)
+                w = 5 + int(r.random() * 5)                                     # c5: long, low houses
                 base = int(round(FARM[min(W - 1, x)] + 16 + np.sin((x + 0.5) * 0.045) * 4 + row * 6)) - 1
-                if r.random() < 0.85 and base < H - 1:
-                    hh = 4 if (x0 < 60 and row == 0) else 3                  # shophouses taller
-                    house(img, x, base, w, hh, P, roof='hip' if r.random() < 0.6 else 'gable',
+                if r.random() < 0.8 and base < H - 1:
+                    hh = 4 if (x0 < 60 and row == 0) else 2 + int(r.random() < 0.4)   # shophouses taller
+                    house(img, x, base, w, hh, P, roof='hip' if r.random() < 0.85 else 'gable',
                           roof_ramp=roofs[int(r.random() * 3)], night=night, lights=lights, r=r, win_p=0.9)
-                x += w + 2 + int(r.random() * 3)
+                elif base < H - 1:                                              # a garden tree in the gap
+                    tree(img, x + 2, base, 5, 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
+                x += w + 2 + int(r.random() * 4)
     # Kundasang's shophouse row: attached 2-3 storey blocks under gable tin roofs, facing the road (ref-3)
     x = 18
     base = int(round(FARM[30] + 13 + np.sin(30.5 * 0.045) * 4))
@@ -321,35 +324,45 @@ def paint_farm(P, img, night, lights):
 
 
 def araucaria(img, P, cx, base, h):
-    """Cook pine: a narrow tiered column, tiers of short level branches drooping at the tips (ref-4)."""
+    """Cook pine: a narrow tiered column (ref-4). c5: whorls at uneven spacing (3-6 px), each side its own reach
+    and droop, an occasional missing branch, branches curving down to hanging tip pads (no ladder of bars)."""
     con, tr = P.ramp('near'), P.ramp('trunk')
     for y in range(base - h, base + 1):
         put(img, cx, y, tr[1])
         put(img, cx + 1, y, tr[1])
-    r = rng(cx)
-    # the top 14 % is a dense spire of young whorls
-    top_n = int(h * 0.14)
+    r = rng(cx + 5)
+    top_n = int(h * 0.12)
     for k in range(top_n):
         y = base - h + k
         half = int(k * 0.35)
         for dx in range(-half, half + 2):
             put(img, cx + dx, y, con[0] if dx <= 0 else con[1])
-    k = 0
     y = base - h + top_n
-    while y < base - 5:
+    while y < base - 9:
         t = (y - (base - h)) / h
-        hl = int(round(2 + t * 6 + r.random() * 2))                    # each side its own reach
-        hr = int(round(2 + t * 6 + r.random() * 2))
-        for dx in range(-hl, hr + 2):
-            edge = dx in (-hl, hr + 1)
-            put(img, cx + dx, y, con[0] if dx <= 0 else con[1])         # lit upper side of the whorl
-            put(img, cx + dx, y + 1, con[1] if dx <= 0 else con[2])
-            if not edge and abs(dx) > 1:
-                put(img, cx + dx, y + 2, con[2])                        # shaded underside, branch tips droop
-        put(img, cx - hl - 1, y + 2, con[2])
-        put(img, cx + hr + 2, y + 2, con[2])
-        y += 4 + (1 if r.random() < 0.5 else 0) + (1 if t > 0.55 and r.random() < 0.5 else 0)
-        k += 1
+        for side in (-1, 1):
+            if t > 0.25 and r.random() < 0.13:                            # a branch lost to the wind
+                continue
+            reach = max(2, int(round(2 + t * 5.5 + (r.random() - 0.5) * 4)))
+            droop = 1.0 + r.random() * 2.0 + t * 1.5
+            x0 = cx if side < 0 else cx + 1
+            lit, mid, dark = (con[0], con[1], con[2]) if side < 0 else (con[1], con[1], con[2])
+            for k in range(1, reach + 1):
+                yy = y + int(round((k / reach) ** 1.8 * droop))
+                x = x0 + side * k
+                if k < reach - 1:
+                    put(img, x, yy - 1, lit)                              # needle tufts on top of the branch
+                put(img, x, yy, lit if k < reach else mid)
+                put(img, x, yy + 1, mid if k <= reach * 0.5 else dark)
+                if k > 1:
+                    put(img, x, yy + 2, dark)                             # hanging branchlets
+            tx, ty = x0 + side * reach, y + int(round(droop))
+            for dx, dy in ((0, 2), (-side, 3), (0, 3)) if r.random() < 0.7 else ((0, 2),):   # hanging tip pad
+                put(img, tx + dx, ty + dy, dark)
+        for dx in (-1, 2):                                                # whorl collar at the trunk
+            put(img, cx + dx, y, con[1])
+            put(img, cx + dx, y + 1, con[2])
+        y += 3 + int(r.random() * 3) + (1 if t > 0.5 and r.random() < 0.4 else 0)
     put(img, cx, base - h - 1, con[0])
 
 
