@@ -700,6 +700,9 @@ extension BuildContext {
         let power = e.num("power") ?? 1.6, (tMin, tMax) = e.pair("t") ?? (0, 0.9)
         let x0 = e.num("from") ?? 0, x1 = e.num("to") ?? W
         let hazeFar = e.num("haze") ?? 0.25
+        // `size` brings the trees onto the metre scale of the houses they stand among (a town drawn with its
+        // own grid unit); 1 keeps the plain's own scale.
+        let sizeK = e.num("size") ?? 1
         let avoid = (e["avoid"]?.array ?? []).compactMap { $0.array?.compactMap(\.number) }.filter { $0.count >= 2 }
         var placed: [(Double, Double)] = []
         var tries = 0
@@ -711,7 +714,7 @@ extension BuildContext {
             if placed.contains(where: { abs($0.0 - x) < 40 * s / 1.6 && abs($0.1 - t) < 0.04 }) { continue }
             if avoid.contains(where: { abs($0[0] - x) < ($0.count > 2 ? $0[2] : 60) && (abs($0[1] - t) < 0.08) }) { continue }
             placed.append((x, t))
-            put(table, x: x, y: p.y(t, x) + 1, perMetre: s * (0.85 + r.next() * 0.3), surface: p.surface, stage: p.stage,
+            put(table, x: x, y: p.y(t, x) + 1, perMetre: s * sizeK * (0.85 + r.next() * 0.3), surface: p.surface, stage: p.stage,
                 haze: (1 - t) * hazeFar, r: &r)
         }
     }

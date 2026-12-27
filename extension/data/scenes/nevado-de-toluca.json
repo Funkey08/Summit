@@ -1894,6 +1894,7 @@
    "type": "scatter",
    "on": "valley",
    "species": "fieldtrees",
+   "size": 0.5,
    "n": 16,
    "power": 1.5,
    "t": [
