@@ -299,6 +299,9 @@ struct BuilderTests {
         let pts = [P(0, true, 0), P(50, true, 0.1), P(100, false, 0.3), P(300, false, 0.5), P(400, true, 0.6), P(500, true, 1)]
         #expect(TrailModel.walkEmerges(pts, upto: 0.7) == [4])
         #expect(TrailModel.walkEmerges(pts, upto: 0.55).isEmpty, "not walked yet: no lead-in")
+        var village = pts
+        village[3].behindArt = true
+        #expect(TrailModel.walkEmerges(village, upto: 0.7).isEmpty, "out from behind houses or trees: no accent dots over them")
         let d = TrailModel.dots(along: [CGPoint(x: 50, y: 500), CGPoint(x: 400, y: 500)], gap: 7)
         let toEnd = d.map(\.1)
         let falling = zip(toEnd, toEnd.dropFirst()).allSatisfy { $0 > $1 }
@@ -314,7 +317,8 @@ struct BuilderTests {
                 leads += em.count
                 for k in q.indices where k > 0 && k + 1 < q.count && q[k].visible && q[k + 1].visible
                     && !q[k - 1].visible && q[k].t <= tr.progress {
-                    #expect(em.contains(k), "\(e.id) at p=\(p): walked run from \(q[k].point) has no lead-in")
+                    let behindArt = q[..<k].reversed().prefix { !$0.visible }.contains { $0.behindArt }
+                    #expect(em.contains(k) != behindArt, "\(e.id) at p=\(p): walked run from \(q[k].point): lead-in \(em.contains(k)), behind art \(behindArt)")
                 }
             }
         }
