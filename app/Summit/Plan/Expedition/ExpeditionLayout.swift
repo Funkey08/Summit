@@ -26,6 +26,16 @@ enum ExpeditionLayout: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The Expedition's line under "Plan your climbs on" in Settings: names where the plan sits in
+    /// the chosen layout, so it never describes an older design.
+    var menuLine: String {
+        switch self {
+        case .ticket: "The mountain first, your plan on a printed ticket."
+        case .drawer: "The mountain first, your plan in a side drawer."
+        case .framed: "The mountain framed, your plan on a luggage tag."
+        }
+    }
+
     static var envOverride: ExpeditionLayout? {
         ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_LAYOUT"].flatMap(ExpeditionLayout.init(rawValue:))
     }
