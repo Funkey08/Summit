@@ -501,17 +501,21 @@ def near(c, night):
             if np.all(c[y:y + 2, x:x + w] == I['gs1']):
                 c[y:y + 2, x:x + w] = I['ar0']
     rs = np.random.default_rng(79)
-    for _ in range(520):
-        x, y = int(rs.integers(0, W - 5)), int(rs.integers(112, H - 3))
+    for _ in range(360):
+        x, y = int(rs.integers(0, W - 5)), int(rs.integers(112, H - 4))
         if y < t[x] + 8 or sc[y, x] <= 0.68:
             continue
         w = 2 + int(rs.random() * 2 + (y - 120) / 60)
+        tall = rs.random() < 0.45                         # some stones stand taller than wide
         if c[y, x] in (I['sn0'], I['sn1'], I['sn2']):
             continue
         # one loose stone: a narrower lit top, a body whose right end is in shade, a shadow offset down-right
         c[y, x + 1:x + w] = I['gn0']
         c[y + 1, x:x + w] = I['gn1']
         c[y + 1, x + w - 1] = I['gn2']
+        if tall:
+            c[y + 2, x:x + w] = I['gn2']
+            y += 1
         if y + 2 < H:
             c[y + 2, x + 1:x + w + 1] = I['gn3']
     for (bx, by, w, h) in ((60, 176, 18, 9), (176, 160, 9, 5), (296, 146, 14, 7), (92, 192, 30, 14),
