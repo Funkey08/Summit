@@ -122,15 +122,15 @@ def elev_at(y):
 
 
 # (x, y, visible): Foothill Stable in the gap, east across the apron to Goron City on the
-# east shoulder, a switchback, west up to the Bridge of Eldin over a lava stream, round the
-# back of the cone (hidden), out onto the cannon terraces on the east face, switchbacks to
-# the west rim.
+# east shoulder, a switchback, west up to the Bridge of Eldin, a long traverse back east
+# across the face (drawn dashed like every other leg), out onto the cannon terraces on the
+# east face, switchbacks to the west rim.
 WAY = [
     (688, 634, 1), (730, 618, 1), (800, 596, 1), (900, 566, 1), (1010, 536, 1), (1120, 510, 1),
     (1212, 492, 1),                                     # Goron City
     (1188, 474, 1), (1120, 462, 1), (1030, 448, 1), (950, 436, 1),
     (902, 430, 1),                                      # Bridge of Eldin
-    (884, 422, 1), (878, 414, 0), (930, 398, 0), (1010, 384, 0), (1080, 372, 0), (1112, 364, 1),
+    (884, 422, 1), (878, 414, 1), (930, 398, 1), (1010, 384, 1), (1080, 372, 1), (1112, 364, 1),
     (1118, 352, 1),                                     # cannon terraces
     (1080, 338, 1), (1044, 326, 1), (1074, 312, 1), (1060, 298, 1), (1020, 292, 1),
     (1000, 276, 1), (SUMMIT[0], SUMMIT[1] + 1, 1),
@@ -243,12 +243,17 @@ def band(left, right):
 def scene():
     # lava streams from the crater notch: thin at the lip, a little wider on the apron
     # (tapering to a point where each flow has cooled, never a cut-off end)
-    west = band([(1017, 282), (1004, 308), (993, 340), (978, 372), (958, 404), (944, 436), (934, 468), (931, 492)],
-                [(1031, 284), (1016, 311), (1006, 343), (991, 376), (970, 410), (955, 442), (942, 472), (932, 494)])
-    west2 = band([(962, 400), (948, 414), (930, 432), (918, 452)], [(970, 410), (956, 420), (938, 438), (919, 454)])
-    east = band([(1049, 285), (1063, 314), (1080, 350), (1095, 386), (1116, 424), (1138, 456), (1152, 478)],
-                [(1061, 283), (1076, 312), (1093, 348), (1109, 384), (1129, 420), (1149, 450), (1153, 480)])
-    lip = [(1010, 279), (1040, 283), (1068, 277), (1062, 289), (1040, 293), (1016, 290)]
+    # Crimson flows (trainRed) with a yellow-hot core (bloomYellow), both far from the trail's
+    # accent orange; each flow runs in a gap between trail legs and cools above the next leg,
+    # so no flow crosses the trail: west from the rim notch left of the summit path, east from
+    # the crater's east lip, right of the upper switchbacks.
+    west = band([(982, 266), (972, 290), (958, 318), (944, 346), (936, 370)],
+                [(989, 268), (982, 292), (969, 320), (953, 348), (937, 372)])
+    west_core = band([(985, 270), (977, 292), (964, 318), (954, 336)], [(987, 271), (980, 293), (966, 320), (955, 337)])
+    east = band([(1066, 281), (1086, 296), (1099, 312), (1110, 330)],
+                [(1074, 279), (1094, 293), (1107, 310), (1111, 332)])
+    east_core = band([(1070, 282), (1089, 296), (1101, 312)], [(1072, 281), (1091, 295), (1103, 311)])
+    lip = [(1018, 279), (1040, 283), (1066, 277), (1062, 286), (1040, 289), (1022, 286)]
     # the reddish-brown upper slopes: a smooth lower edge, two long tongues down the spurs
     edge = [(x, 336 + 9 * math.sin((x - 900) / 41) + 22 * gauss(x, 968, 26) + 26 * gauss(x, 1112, 30))
             for x in range(900, 1181, 10)]
@@ -256,8 +261,9 @@ def scene():
     return {
         "note": ("Death Mountain (The Legend of Zelda), a fictional peak drawn by hand: the view across Hyrule "
                  "Field toward Eldin, as in Breath of the Wild and Ocarina of Time. A steep dark basalt cone "
-                 "(cinder) with reddish-brown upper slopes, a glowing lip on the crater notch and two lava "
-                 "streams down the flanks; grey-brown volcanic smoke rises out of the crater (two stacked "
+                 "(cinder) with reddish-brown upper slopes, a yellow-hot lip on the crater notch and two short "
+                 "crimson lava streams with yellow cores, set between the trail's legs so none crosses it; "
+                 "grey-brown volcanic smoke rises out of the crater in a column (five small stacked "
                  "puffs, `smoke: true`, lit by the lava from below at night); Eldin's dark craggy foothills "
                  "round its foot, then a lower bank of rounded olive knolls; in front the green rolls of "
                  "Hyrule Field with broadleaf clumps and a road toward the mountain. Original "
@@ -270,10 +276,11 @@ def scene():
             "facets": False,
             "bands": [
                 {"points": upper, "material": "roofRust", "haze": 0.22},
-                {"points": west, "material": "flame", "haze": 0.0, "glow": 1},
-                {"points": west2, "material": "flame", "haze": 0.0, "glow": 1},
-                {"points": east, "material": "flame", "haze": 0.0, "glow": 1},
-                {"points": lip, "material": "flame", "haze": 0.0, "glow": 1},
+                {"points": west, "material": "trainRed", "haze": 0.0, "glow": 1},
+                {"points": east, "material": "trainRed", "haze": 0.0, "glow": 1},
+                {"points": west_core, "material": "bloomYellow", "haze": 0.0, "glow": 1},
+                {"points": east_core, "material": "bloomYellow", "haze": 0.0, "glow": 1},
+                {"points": lip, "material": "bloomYellow", "haze": 0.0, "glow": 1},
             ],
             "near": {"material": "cinder", "rock": False},
         },
@@ -284,9 +291,13 @@ def scene():
         },
         "clouds": [
             # volcanic smoke rising from the crater (BotW's plume, ref-1; OoT's summit cloud, ref-2):
-            # two ash puffs stacked over the notch, grey-brown, lit by the lava from below at night
-            {"asset": "cloud/cumulus-b", "alt": 3990, "f": 1, "x": 1040, "scale": 0.7, "smoke": True, "night": True},
-            {"asset": "cloud/cumulus-a", "alt": 4150, "f": 1, "x": 1072, "scale": 0.75, "smoke": True, "night": True},
+            # a column of small ash puffs stacked over the crater, narrow at the vent, widening and
+            # leaning a little downwind as it rises; grey-brown, lit by the lava from below at night
+            {"asset": "cloud/cumulus-b", "alt": 4020, "f": 1, "x": 1040, "scale": 0.4, "smoke": True, "night": True},
+            {"asset": "cloud/cumulus-a", "alt": 4160, "f": 1, "x": 1043, "scale": 0.44, "smoke": True, "night": True},
+            {"asset": "cloud/cumulus-b", "alt": 4300, "f": 1, "x": 1047, "scale": 0.49, "smoke": True, "night": True},
+            {"asset": "cloud/cumulus-a", "alt": 4450, "f": 1, "x": 1053, "scale": 0.55, "smoke": True, "night": True},
+            {"asset": "cloud/cumulus-b", "alt": 4610, "f": 1, "x": 1062, "scale": 0.62, "smoke": True, "night": True},
             {"asset": "cloud/cumulus-b", "alt": 3000, "f": 2.6, "x": 260, "day": True, "scale": 0.6},
         ],
         "birds": [

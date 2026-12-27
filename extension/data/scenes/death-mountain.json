@@ -1,5 +1,5 @@
 {
- "note": "Death Mountain (The Legend of Zelda), a fictional peak drawn by hand: the view across Hyrule Field toward Eldin, as in Breath of the Wild and Ocarina of Time. A steep dark basalt cone (cinder) with reddish-brown upper slopes, a glowing lip on the crater notch and two lava streams down the flanks; grey-brown volcanic smoke rises out of the crater (two stacked puffs, `smoke: true`, lit by the lava from below at night); Eldin's dark craggy foothills round its foot, then a lower bank of rounded olive knolls; in front the green rolls of Hyrule Field with broadleaf clumps and a road toward the mountain. Original block art; generator tools/scenes/death_mountain.py.",
+ "note": "Death Mountain (The Legend of Zelda), a fictional peak drawn by hand: the view across Hyrule Field toward Eldin, as in Breath of the Wild and Ocarina of Time. A steep dark basalt cone (cinder) with reddish-brown upper slopes, a yellow-hot lip on the crater notch and two short crimson lava streams with yellow cores, set between the trail's legs so none crosses it; grey-brown volcanic smoke rises out of the crater in a column (five small stacked puffs, `smoke: true`, lit by the lava from below at night); Eldin's dark craggy foothills round its foot, then a lower bank of rounded olive knolls; in front the green rolls of Hyrule Field with broadleaf clumps and a road toward the mountain. Original block art; generator tools/scenes/death_mountain.py.",
  "mountain": {
   "material": "cinder",
   "materialHaze": 0.06,
@@ -151,180 +151,163 @@
    {
     "points": [
      [
-      1017,
-      282
+      982,
+      266
      ],
      [
-      1004,
-      308
-     ],
-     [
-      993,
-      340
-     ],
-     [
-      978,
-      372
+      972,
+      290
      ],
      [
       958,
-      404
+      318
      ],
      [
       944,
-      436
+      346
      ],
      [
-      934,
-      468
+      936,
+      370
      ],
      [
-      931,
-      492
+      937,
+      372
      ],
      [
-      932,
-      494
-     ],
-     [
-      942,
-      472
-     ],
-     [
-      955,
-      442
-     ],
-     [
-      970,
-      410
-     ],
-     [
-      991,
-      376
-     ],
-     [
-      1006,
-      343
-     ],
-     [
-      1016,
-      311
-     ],
-     [
-      1031,
-      284
-     ]
-    ],
-    "material": "flame",
-    "haze": 0.0,
-    "glow": 1
-   },
-   {
-    "points": [
-     [
-      962,
-      400
-     ],
-     [
-      948,
-      414
-     ],
-     [
-      930,
-      432
-     ],
-     [
-      918,
-      452
-     ],
-     [
-      919,
-      454
-     ],
-     [
-      938,
-      438
-     ],
-     [
-      956,
-      420
-     ],
-     [
-      970,
-      410
-     ]
-    ],
-    "material": "flame",
-    "haze": 0.0,
-    "glow": 1
-   },
-   {
-    "points": [
-     [
-      1049,
-      285
-     ],
-     [
-      1063,
-      314
-     ],
-     [
-      1080,
-      350
-     ],
-     [
-      1095,
-      386
-     ],
-     [
-      1116,
-      424
-     ],
-     [
-      1138,
-      456
-     ],
-     [
-      1152,
-      478
-     ],
-     [
-      1153,
-      480
-     ],
-     [
-      1149,
-      450
-     ],
-     [
-      1129,
-      420
-     ],
-     [
-      1109,
-      384
-     ],
-     [
-      1093,
+      953,
       348
      ],
      [
-      1076,
-      312
+      969,
+      320
      ],
      [
-      1061,
-      283
+      982,
+      292
+     ],
+     [
+      989,
+      268
      ]
     ],
-    "material": "flame",
+    "material": "trainRed",
     "haze": 0.0,
     "glow": 1
    },
    {
     "points": [
      [
-      1010,
+      1066,
+      281
+     ],
+     [
+      1086,
+      296
+     ],
+     [
+      1099,
+      312
+     ],
+     [
+      1110,
+      330
+     ],
+     [
+      1111,
+      332
+     ],
+     [
+      1107,
+      310
+     ],
+     [
+      1094,
+      293
+     ],
+     [
+      1074,
+      279
+     ]
+    ],
+    "material": "trainRed",
+    "haze": 0.0,
+    "glow": 1
+   },
+   {
+    "points": [
+     [
+      985,
+      270
+     ],
+     [
+      977,
+      292
+     ],
+     [
+      964,
+      318
+     ],
+     [
+      954,
+      336
+     ],
+     [
+      955,
+      337
+     ],
+     [
+      966,
+      320
+     ],
+     [
+      980,
+      293
+     ],
+     [
+      987,
+      271
+     ]
+    ],
+    "material": "bloomYellow",
+    "haze": 0.0,
+    "glow": 1
+   },
+   {
+    "points": [
+     [
+      1070,
+      282
+     ],
+     [
+      1089,
+      296
+     ],
+     [
+      1101,
+      312
+     ],
+     [
+      1103,
+      311
+     ],
+     [
+      1091,
+      295
+     ],
+     [
+      1072,
+      281
+     ]
+    ],
+    "material": "bloomYellow",
+    "haze": 0.0,
+    "glow": 1
+   },
+   {
+    "points": [
+     [
+      1018,
       279
      ],
      [
@@ -332,23 +315,23 @@
       283
      ],
      [
-      1068,
+      1066,
       277
      ],
      [
       1062,
-      289
+      286
      ],
      [
       1040,
-      293
+      289
      ],
      [
-      1016,
-      290
+      1022,
+      286
      ]
     ],
-    "material": "flame",
+    "material": "bloomYellow",
     "haze": 0.0,
     "glow": 1
    }
@@ -397,19 +380,46 @@
  "clouds": [
   {
    "asset": "cloud/cumulus-b",
-   "alt": 3990,
+   "alt": 4020,
    "f": 1,
    "x": 1040,
-   "scale": 0.7,
+   "scale": 0.4,
    "smoke": true,
    "night": true
   },
   {
    "asset": "cloud/cumulus-a",
-   "alt": 4150,
+   "alt": 4160,
    "f": 1,
-   "x": 1072,
-   "scale": 0.75,
+   "x": 1043,
+   "scale": 0.44,
+   "smoke": true,
+   "night": true
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 4300,
+   "f": 1,
+   "x": 1047,
+   "scale": 0.49,
+   "smoke": true,
+   "night": true
+  },
+  {
+   "asset": "cloud/cumulus-a",
+   "alt": 4450,
+   "f": 1,
+   "x": 1053,
+   "scale": 0.55,
+   "smoke": true,
+   "night": true
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 4610,
+   "f": 1,
+   "x": 1062,
+   "scale": 0.62,
    "smoke": true,
    "night": true
   },
