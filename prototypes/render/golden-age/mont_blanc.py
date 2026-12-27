@@ -65,7 +65,7 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 760))
     if mode == "night":
-        moon = (560, 280)  # inside the reframed view (k 1.27 about y 900)
+        moon = (560, 240)  # inside the reframed view (k 1.27 about y 800)
         stars(s, random.Random(21), 260, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 42, "#fbf3d6")
@@ -98,10 +98,10 @@ def build(mode, W, H):
     def glacier():
         gt = [(gx - 70, gtop), (gx + 60, gtop), (gx + 56, 560), (gx + 40, 630), (gx + 34, 690), (gx + 20, 742),
               (gx + 2, 752), (gx - 16, 744), (gx - 28, 690), (gx - 44, 610), (gx - 60, 540)]
-        s.p(smooth_path(gt), c["snow_sh"])  # in the dome's shade, so the two passes meet without a seam
+        s.p(smooth_path(gt), c["snow"])  # lit like the dome above it, so its head merges into the snow
         gcl = s.clip(smooth_path(gt))
         s.add(f'<g clip-path="url(#{gcl})">')
-        s.p(path([(gx + 44, gtop + 50), (gx + 90, gtop + 70), (gx + 60, 760), (gx + 6, 760), (gx + 22, 620)]), c["rock"], 'fill-opacity="0.22"')
+        s.p(path([(gx + 46, 600), (gx + 90, 640), (gx + 60, 760), (gx + 6, 760), (gx + 26, 680)]), c["snow_sh"])
         cr_ = random.Random(15)
         for k in range(3):
             yy = 672 + k * 26
@@ -136,9 +136,12 @@ def build(mode, W, H):
     # left), so the snow faces share the rock's diagonal shading instead of one pasted plane
     for i in range(2, len(pts) - 2):
         x, y = pts[i]
-        if y < pts[i - 1][1] and y < pts[i + 1][1] and x >= 560:
+        # only prominent tops (>= 14 px over the lowest point within 90 px on each side): fewer, broader faces
+        lo_l = max(yy for xx, yy in pts if x - 90 <= xx < x)
+        lo_r = max(yy for xx, yy in pts if x < xx <= x + 90)
+        if y < pts[i - 1][1] and y < pts[i + 1][1] and x >= 560 and min(lo_l, lo_r) - y >= 14:
             j = i
-            while j < len(pts) - 1 and pts[j + 1][1] > pts[j][1] and pts[j + 1][0] - x < 260:
+            while j < len(pts) - 1 and pts[j + 1][1] > pts[j][1] - 3 and pts[j + 1][0] - x < 300:
                 j += 1
             seg = pts[i:j + 1]
             s.p(path(seg + [(pts[j][0] + 0.25 * (760 - pts[j][1]), 760), (x + 0.12 * (760 - y) + 10, 760)]), c["snow_sh"])
@@ -313,4 +316,4 @@ def build(mode, W, H):
 if __name__ == "__main__":
     if not os.environ.get("GA_OUT"):
         sys.exit("set GA_OUT")
-    render_all(build, "mont-blanc", "dawn", frame=(1.27, 900))
+    render_all(build, "mont-blanc", "dawn", frame=(1.27, 800))
