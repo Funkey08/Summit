@@ -669,10 +669,22 @@ final class BuildContext {
         // routes that start behind or beside the viewpoint project far outside the frame (and wrap at +-180
         // degrees of azimuth): cut them to the frame, then fit the line of sight to the ridges this scene draws
         // (runs end at a ridge line), and keep the hiker on the visible part of the route
-        let pts = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: ridges)
-        let pos = m.trail.position(at: progress)
-        var hiker = pos.map { CGPoint(x: $0.x, y: $0.y) }, drawnTo = progress
-        var hikerVisible = pos == nil ? false : (TrailShaping.visible(pts, at: progress) ?? false)
+        var pts = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: ridges)
+        // `routeFrom` (0...1): a route that sets off beside or behind the viewpoint first crosses the near ground,
+        // where a line reads as lying on the foreground, detached from the mountain: it is drawn only from where
+        // it enters the middle distance, and until then the hiker waits there
+        let routeFrom = max(0, min(1, composition?["routeFrom"]?.number ?? 0))
+        if routeFrom > 0 {
+            pts = TrailShaping.dropSpecks(pts.filter { $0.t >= routeFrom })
+            // a sliver of hidden route left before the first dash would draw as a stray dot
+            if let fv = pts.firstIndex(where: \.visible), fv > 0, TrailShaping.length(pts, 0, fv) < TrailShaping.minRun {
+                pts.removeFirst(fv)
+            }
+        }
+        let walkAt = max(progress, routeFrom)
+        let pos = m.trail.position(at: walkAt)
+        var hiker = pos.map { CGPoint(x: $0.x, y: $0.y) }, drawnTo = walkAt
+        var hikerVisible = pos == nil ? false : (TrailShaping.visible(pts, at: walkAt) ?? false)
         if let h = hiker {
             // nearer foreground grounds and things (trees, rocks) paint over the route: a hiker there would vanish too
             var fg: [CGPath] = []
@@ -688,12 +700,12 @@ final class BuildContext {
                 default: continue
                 }
             }
-            if let k = TrailModel.holdIndex(pts, hiker: h, progress: progress, view: viewport,
+            if let k = TrailModel.holdIndex(pts, hiker: h, progress: walkAt, view: viewport,
                                             covered: { q in fg.contains { $0.contains(q) } }) {
                 hiker = pts[k].point; hikerVisible = pts[k].visible; drawnTo = pts[k].t
             }
         }
-        let camps = m.trail.camps.map { c -> TrailModel.CampMark in
+        let camps = m.trail.camps.filter { $0.t >= routeFrom }.map { c -> TrailModel.CampMark in
             let p = m.trail.position(at: c.t)
             return TrailModel.CampMark(name: c.name, point: CGPoint(x: p?.x ?? 0, y: p?.y ?? 0),
                                        visible: p == nil ? false : (TrailShaping.visible(pts, at: c.t) ?? false),

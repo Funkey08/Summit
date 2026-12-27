@@ -129,6 +129,12 @@ public enum TrailShaping {
             if !explained && length(pts, s - 1, e + 1) <= fillReach { for k in s...e { pts[k].visible = true } }
         }
         // 3. drop specks
+        return dropSpecks(pts)
+    }
+
+    /// Hides visible runs shorter than ``minRun`` (they read as stray dashes); a route that is one run stays.
+    public static func dropSpecks(_ input: [TrailModel.Point]) -> [TrailModel.Point] {
+        var pts = input
         for (s, e, vis) in runs(pts) where vis && length(pts, s, e) < minRun && !(s == 0 && e == pts.count - 1) {
             for k in s...e { pts[k].visible = false }
         }

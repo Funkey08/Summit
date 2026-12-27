@@ -2623,5 +2623,6 @@
    ]
   }
  ],
- "winterGround": "snow"
+ "winterGround": "snow",
+ "routeFrom": 0.491
 }

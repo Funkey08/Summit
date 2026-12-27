@@ -49,6 +49,13 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 }
 ```
 
+`"routeFrom": t` (0...1, top level, optional) is for a route that sets off beside or behind the
+viewpoint and first crosses the near ground (Mount Robson from the Berg Lake trailhead): the
+route is drawn only from that fraction of its length, where it enters the middle distance, and until the
+hiker reaches it they wait there (camps before it are not drawn). Pick t from the route points
+(`--trail-stats P --dump` and the mountain file's `trail` t values): the start of the first run that lies
+on the middle-distance slopes.
+
 ### `mountain` (all optional)
 
 | key | meaning | default |
