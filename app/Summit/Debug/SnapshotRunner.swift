@@ -9,7 +9,12 @@ import SwiftUI
 /// never blocks apps, writes state or shows a window on screen.
 @MainActor
 enum SnapshotRunner {
-    static let size = CGSize(width: 1280, height: 820)
+    /// 1280x820, or SUMMIT_SNAPSHOT_SIZE=WxH (e.g. 1100x720, the window's minimum).
+    static let size: CGSize = {
+        if let s = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_SIZE"]?.split(separator: "x"),
+           s.count == 2, let w = Double(s[0]), let h = Double(s[1]) { return CGSize(width: w, height: h) }
+        return CGSize(width: 1280, height: 820)
+    }()
 
     static func run(outputDirectory: URL) {
         let app = NSApplication.shared
@@ -85,6 +90,11 @@ enum SnapshotRunner {
                 m.planRailOpen = true
             }),
             ("02c-expedition-90min-settings-open", { m in m.selectDuration(90); m.planRailOpen = true }),
+            // A bright midday snow peak behind the poster title (contrast check).
+            ("01e-expedition-matterhorn-midday", { m in
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+            }),
             ("03-atlas", { m in m.tab = .atlas }),
             ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
