@@ -291,18 +291,26 @@ struct SketchControls: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var savedFlash = false
 
+    /// The page heading: classic keeps the interface face; the other pairings letter it in
+    /// their poster title face, like the peak names.
+    private var heading: Text {
+        let s = "Sketch your own mountain"
+        if FontPairing.current == .classic { return Text(s).font(Typo.body(20, .semibold)) }
+        return Text(s).font(Typo.poster(24)).tracking(Typo.posterTracking(24))
+    }
+
     var body: some View {
         @Bindable var model = model
         let m = Procedural.generateMountain(model.sketch)
         RuledColumn(rule: Notebook.rule) {
-            Text("Sketch your own mountain").font(Typo.body(20, .semibold)).foregroundStyle(Palette.ink).onRule()
+            heading.foregroundStyle(Palette.ink).onRule()
             Text("It lasts exactly as long as you choose.").font(Typo.body(12.5)).foregroundStyle(Palette.muted).onRule()
             BlankLine()
             Text("Name").kickerStyle(size: 10).onRule()
             HStack(spacing: 8) {
                 TextField("", text: $model.sketch.name)
                     .textFieldStyle(.plain)
-                    .font(Typo.body(16, .medium))
+                    .font(FontPairing.current == .classic ? Typo.body(16, .medium) : Typo.poster(19))
                 Button {
                     withAnimation(Motion.quick) {
                         model.sketch.name = MountainNames.name(seed: Double(UInt32.random(in: 1...999_999)),

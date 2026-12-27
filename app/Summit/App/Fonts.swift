@@ -106,7 +106,10 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
     /// (the same 1 at every weight).
     var handDigitsFace: String? {
         switch self {
-        case .fieldbook: "Kalam-Bold"
+        // Cycle 4: Kalam Bold's figures read heavier than the words (figure/word ink 1.43);
+        // Summit Field Figures is Kalam Regular's figures with a drawn flag on the 1 (0.91,
+        // like the plain Kalam figures; app/Fonts/summitfieldfigures/FONTLOG.txt).
+        case .fieldbook: "SummitFieldFigures-Regular"
         default: nil
         }
     }
