@@ -79,7 +79,7 @@ NIGHT = dict(
 # reflection: each colour mirrors one step darker / bluer (no new colours)
 REFL = dict(sky0='wa2', sky1='wa1', sky2='wa1', sky3='wa0', sky4='wa0',
             cl0='cl1', cl1='cl2', cl2='cl3', cl3='wa0', far0='far1', far1='far2', far2='wa1',
-            mr0='mr1', mr1='far2', mr2='mrN0', mr3='mrN1', mrN0='mrN1', mrN1='rh3',   # cycle 5: rock mirrors cooler
+            mr0='mr1', mr1='far2', mr2='mrN0', mr3='mrN1', mrN0='mrN1', mrN1='rhW1',   # c6: (mrN1 -> rh3 mirrored the cool foot as brown streaks)
             snL0='snL1', snL1='snN0', snN0='snN1', snN1='far2',
             rh0='rh2', rh1='rhW0', rh2='rhW0', rh3='rhW1', rh4='rhW0', rhW0='rhW1', rhW1='rhW1', sc0='sc1', sc1='rh2',
             tf0='tf1', tf1='tf2', tf2='tf3', tf3='tf3', sl0='sl1', sl1='sl2', sl2='rh3',
