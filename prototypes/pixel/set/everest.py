@@ -280,18 +280,23 @@ def make_static(P, night):
     # Khumbu Icefall tumbling out of the Western Cwm between the West Shoulder and Nuptse (ref-1, ref-3):
     # irregular serac blocks, lit tops and shaded undersides
     r_if = rng(33)
-    cells = []
+    seeds = np.array([(170 + r_if.random() * 56, 88 + r_if.random() * 56) for _ in range(150)])
+    tones = r_if.random(len(seeds))
     for y in range(90, GLAC_TOP + 6):
         t = (y - 90) / (GLAC_TOP + 6 - 90)
         x0, x1 = 212 - t * 34 + n1(y * 0.3) * 3, 222 - t * 4 - n2(y * 0.3) * 2
         for x in range(int(x0), int(x1) + 1):
             if not (0 <= x < W):
                 continue
-            v = q4(x * 0.45 + y * 0.2, y * 0.42)
-            w = q4(x * 0.45 + y * 0.2, y * 0.42 + 0.9)
-            c = snow[0] if v > 0.58 else snow[1] if v > 0.3 else snow[2]
-            if w - v > 0.17:
-                c = snow[3]                                 # the shaded underside of a serac
+            dx, dy = x + 0.5 - seeds[:, 0], y + 0.5 - seeds[:, 1]
+            d = dx * dx * 0.35 + dy * dy * 1.4                 # seracs: blocks wider than tall
+            i, j = np.argsort(d)[:2]
+            v = tones[i]
+            c = snow[0] if v > 0.55 else snow[1] if v > 0.2 else snow[2]
+            if d[j] - d[i] < 1.2:
+                c = snow[3] if dy[i] > 0 else snow[2]          # crevasse / shaded underside of a serac
+            elif dy[i] < -1.2:
+                c = snow[0]                                     # lit top of the block
             img[y, x] = c
             z[y, x] = 3
 
@@ -305,7 +310,7 @@ def make_static(P, night):
         if bandv > 0.64 and d > 3:
             return grey[0] if flute > 0.55 else grey[1]
         if y > 108 + n3(x * 0.1 + 7) * 12:
-            if q1(u * 0.5 + 77, y * 0.15) > 0.72:
+            if q1((x - y * 0.6) * 0.45 + 77, y * 0.09) > 0.76:
                 return snow[2]                              # snow in the gullies of the lower buttresses
             return grey[2] if q4(u * 0.3 + 9, y * 0.2) > 0.45 else grey[3]
         if x < 228 + (y - 74) * -0.4:                      # the shaded west flank above the icefall
