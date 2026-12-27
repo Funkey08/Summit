@@ -31,12 +31,12 @@ PAL = {
         sun='#fffbea', cloud=['#ffffff', '#e6edf3', '#c6d3e0', '#a5b6ca'],
         snow=['#f5f7fa', '#cfd9e6'],
         rock=['#b39383', '#97796a', '#7b6157', '#614c47', '#473a3a'],
-        scrub=['#959a5c', '#78814b', '#5c683f', '#455236', '#33402d'],
+        scrub=['#a2a36c', '#888d5a', '#6d764b', '#56603f', '#434d34'],
         forest=['#344530', '#263426'],
         tus=['#f0d084', '#dbae5a', '#bb8a42', '#8c6532', '#5e4426'],
         moss=['#a8ad4c', '#7d8a38', '#58662a'],
         water=['#a4c8e4', '#86b2d8', '#6c9cc6', '#5888b2', '#46739c', '#93aab0'],
-        wood=['#9c8a72', '#6e5e4c', '#4a3e34'],
+        wood=['#b09670', '#86704f', '#5a4a38'],
         hiker='#d9482e', headlamp='#d9482e', star='#ffffff', star2='#ffffff',
     ),
     'night': dict(
@@ -57,17 +57,18 @@ HOURS = {'noon': '12.00', 'night': '21.00'}
 
 
 def cone_line(M):
-    """The hero skyline from the app's ridge data (summit centred), scaled so the cone stands YA..YH."""
-    r = M.hero
-    s = (YH - YA) / (r[0] - M.sy)
-    top = YA + (r - M.sy) * s
-    # light correction against ref-1: a slightly sharper point (the top 10 px of each flank a bit steeper)
+    """The hero skyline: summit centred (app data), sides near-straight as in ref-1 (the ridge data's flanks
+    flatten too early and read as Fuji's dome), a narrow point, a slight shoulder low on the right."""
     sx = int(round(M.sx))
+    top = np.zeros(W)
     for x in range(W):
-        d = abs(x - sx)
-        if d < 10:
-            top[x] = min(top[x], YA + d * 1.05)
-    return np.round(top).astype(int), sx, s
+        d = abs(x - sx) / 166.0
+        y = YA + (YH - YA) * d ** 0.93
+        if x > sx:
+            y += 2.0 * math.sin(math.pi * min(1.0, max(0.0, (d - 0.55) / 0.45)))   # right shoulder (ref-1)
+        top[x] = y
+    top[sx] = YA - 1
+    return np.round(top).astype(int), sx, 1.0
 
 
 class Scene:
@@ -113,15 +114,14 @@ class Scene:
                 dxx = x - sx
                 th = math.atan2(dxx, dy + 4.0)                       # radial angle from the summit
                 # radial gullies: a 1-D noise over the angle, gently warped with depth; more open lower down
-                u = th * 11.0 + (f_rib2(dy * 0.08) - 0.5) * 0.7
+                u = th * 26.0 + (f_rib2(dy * 0.05) - 0.5) * 2.6 + (f_zone(dy * 0.17 + 3) - 0.5) * 0.6
                 g = f_rib(u * 1.0 + 40)
-                thr = 0.60 - 0.12 * min(1.0, dy / 60.0)
-                gully = g > thr and dy > 5
-                lit_rib = (not gully) and f_rib((th + 0.022) * 11.0 + (f_rib2(dy * 0.08) - 0.5) * 0.7 + 40) > thr \
-                    and dy > 8
+                thr = 0.72 - 0.16 * min(1.0, dy / 50.0)
+                gully = g > thr and dy > 7
+                lit_rib = (not gully) and f_rib(u + 0.52 + 40) > thr and dy > 9
                 t = dy / float(YH - YA)
-                zj = (f_zone(x * 0.09) - 0.5) * 0.16
-                veg = t > 0.50 + zj - (0.10 if gully else 0.0)      # scrub creeps up the gullies first
+                zj = (f_zone(x * 0.09) - 0.5) * 0.18
+                veg = t > 0.60 + zj - (0.12 if gully else 0.0)      # scrub creeps up the gullies first
                 side = 1 if dxx > 0 else 0                           # right flank one step darker (ref-1)
                 if veg:
                     k = 1 + side
@@ -170,24 +170,25 @@ class Scene:
         fa, fb, fc = vnoise(51), vnoise(52), vnoise(53)
         # far tussock rim: a golden band with a ragged top, from the forest sliver to the far water edge
         for x in range(W):
-            t0 = 109 - int(round(fa(x * 0.12) * 3))
+            t0 = 111 - int(round(fa(x * 0.05) * 3 + fb(x * 0.23 + 5) * 2.2))
             for y in range(t0, WY + 1):
                 fg[y, x] = tus[1] if y < t0 + 2 else tus[2] if y < WY - 1 else tus[3]
-        # leatherwood / Hebe shrubs on the far rim: low ragged dark-olive bumps of varied width
+        # leatherwood / Hebe shrubs on the far rim: low ragged dark-olive bumps in clusters of varied size
         sc = P.ramp('scrub')
-        x = 4
+        x = 2
         while x < W:
-            w = 3 + int(r.integers(0, 6))
-            if r.random() < 0.55:
-                base = 111 - int(round(fa(x * 0.12) * 2))
-                hh = 2 + int(r.integers(0, 3))
+            for b in range(1 + int(r.integers(0, 4))):
+                w = 3 + int(r.integers(0, 6))
+                base = 112 - int(round(fa(x * 0.05) * 3))
+                hh = 1 + int(r.integers(0, 4))
                 for dx in range(w):
                     hcol = int(round(hh * math.sin(math.pi * (dx + 0.5) / w) ** 0.6))
                     for k in range(max(1, hcol) + 1):
                         y = base - k
                         if 0 <= x + dx < W:
                             fg[y, x + dx] = sc[3] if dx < w / 2 else sc[4]
-            x += w + 3 + int(r.integers(0, 12))
+                x += w - 1
+            x += 8 + int(r.integers(0, 34))
         # the tarn: far edge at WY, open to the left behind a tussock lobe, near shore wavy, right bank curving in
         def near_y(x):
             return 192 + int(round((fb(x * 0.06) - 0.5) * 8)) - (6 if x < 30 else 0)
@@ -219,68 +220,77 @@ class Scene:
         # the near water edge: dark wet row under the moss lip (2 px, broken)
         # tussock clumps, back to front, bigger when nearer; none on the water
         clumps = []
-        for k in range(260):
+        for k in range(110):
             y = int(r.integers(WY + 2, H + 6))
             x = float(r.integers(-6, W + 6))
             xi, yi = int(min(W - 1, max(0, x))), int(min(H - 1, y))
             if self.water[yi, xi]:
                 continue
-            clumps.append((y, x))
-        # framing clumps in front of the water (ref-1: tall tussock at the left and middle-right near shore)
-        clumps += [(204, 12.0), (206, 30.0), (203, 196.0), (207, 210.0), (205, 182.0), (209, 60.0)]
-        clumps.sort()
-        for (y, x) in clumps:
+            clumps.append((y, x, None))
+        # framing clumps in front of the water (ref-1: tall tussock at the left and middle-right near shore),
+        # each its own size
+        clumps += [(206, 14.0, (24, 20)), (203, 40.0, (13, 12)), (207, 196.0, (27, 18)), (204, 176.0, (12, 10)),
+                   (210, 92.0, (10, 16)), (206, 232.0, (16, 14)), (208, 128.0, (7, 12))]
+        clumps.sort(key=lambda c: c[0])
+        for (y, x, sz) in clumps:
             depth = (y - WY) / float(H - WY)
-            hh = 3 + depth * 13 + r.random() * 4
-            ww = 4 + depth * 10 + r.random() * 4
+            if sz is None:
+                hh = 3 + depth * 15 + r.random() * (3 + depth * 8)
+                ww = 5 + depth * 12 + r.random() * (3 + depth * 8)
+            else:
+                hh, ww = sz
             self.tussock(fg, x, y, hh, ww, r)
-        # boardwalk across the right bank (1 m wide, on short posts), receding toward the far rim
+        # boardwalk across the right bank (1 m wide, on short posts), bending toward the far rim
         wd = P.ramp('wood')
-        for y in range(150, H):
-            v = (y - 150) / float(H - 150)
-            xc = 262 + v * 34
-            half = 2 + v * 6
-            for xx in range(int(xc - half), int(xc + half) + 1):
+        for y in range(166, H):
+            v = (y - 166) / float(H - 166)
+            xc = 270 + v * 26 - 4 * math.sin(math.pi * v)
+            half = 2.5 + v * 8
+            xa, xb = int(round(xc - half)), int(round(xc + half))
+            for xx in range(xa, xb + 1):
                 if 0 <= xx < W:
-                    plank = (y % 3 == 0) and v > 0.3
-                    fg[y, xx] = wd[1] if plank else (wd[0] if xx < xc + half - 2 else wd[1])
-            if y % 2 == 0:
-                for xx in (int(xc - half) - 1, int(xc + half) + 1):
-                    if 0 <= xx < W:
-                        fg[y, xx] = wd[2]
+                    fg[y, xx] = wd[0] if xx < xb - max(1, int(half * 0.5)) else wd[1]
+            for xx in (xb + 1, xb + 2):                        # the timber's shaded side face
+                if 0 <= xx < W:
+                    fg[y, xx] = wd[2]
         # a few near clumps overlap the boardwalk edges so it lies in the sward
-        for (y, x) in ((176, 248.0), (196, 251.0), (204, 312.0), (168, 284.0)):
-            self.tussock(fg, x, y, 8 + r.random() * 4, 8 + r.random() * 3, r)
+        for (y, x) in ((180, 262.0), (198, 268.0), (206, 316.0), (172, 286.0)):
+            self.tussock(fg, x, y, 6 + r.random() * 5, 7 + r.random() * 4, r)
         widen_hairlines(fg, None, min_len=4, side=1)
 
     def tussock(self, img, cx, by, hh, ww, r):
-        """A red-tussock clump: a fountain of blades in 2-px columns, lit gold on the left, copper on the
-        right, a dark base; the top edge spiky (column heights vary), blades leaning outward."""
+        """A red-tussock clump (ref-1, ref-3): a fountain of 2-px blades from one dark base, each arching
+        outward and drooping at the tip; blades on the left lit gold, on the right copper; tips pale. Blade
+        count, lengths and spread vary per clump so no two clumps match."""
         tus = self.P.ramp('tus')
-        half = ww / 2.0
-        cols = int(ww // 2) + 1
-        for c in range(cols):
-            dx0 = -half + c * 2
-            u = (dx0 + 1) / half                                   # -1 .. 1
-            hcol = hh * max(0.0, 1 - abs(u) ** 1.7) * (0.65 + r.random() * 0.45)
-            lean = u * 1.6
-            hcol = int(round(hcol))
-            for k in range(hcol):
-                y = by - k
-                fx = cx + dx0 + lean * (k / max(1.0, hh))
+        n = max(6, int(ww * 1.7) + int(r.integers(0, 5)))
+        spread = 0.55 + r.random() * 0.5
+        blades = []
+        for i in range(n):
+            a = (r.random() * 2 - 1) * spread                      # angle from vertical
+            L = hh * (0.55 + r.random() * 0.45) * (1 - 0.35 * abs(a) / max(0.1, spread))
+            blades.append((abs(a), a, L))
+        blades.sort(reverse=True)                                  # outer blades first, upright ones in front
+        for _, a, L in blades:
+            rx = cx + (r.random() - 0.5) * ww * 0.45
+            lit = a < 0.05
+            steps = int(L * 1.4) + 1
+            for s in range(steps):
+                t = s / max(1, steps - 1)
+                d = t * L
+                x = rx + math.sin(a) * d * (1 + 0.8 * t) + (1 if a > 0 else -1) * 0.25 * L * t * t
+                y = by - math.cos(a) * d + 0.30 * L * t * t * min(1.0, abs(a) * 2.5)   # tips droop
+                xi, yi = int(round(x)), int(round(y))
+                if t < 0.18:
+                    col = tus[4] if t < 0.08 else tus[3]
+                elif t > 0.78:
+                    col = tus[0] if lit else tus[1]
+                else:
+                    col = tus[1] if lit else (tus[2] if a < 0.35 else tus[3])
                 for q in range(2):
-                    x = int(round(fx)) + q
-                    if not (0 <= x < W and 0 <= y < H):
-                        continue
-                    if self.water[y, x] and by < 200:
-                        continue
-                    if k < 2:
-                        col = tus[4] if k == 0 else tus[3]
-                    elif k > hcol - 3:
-                        col = tus[0] if u < 0.1 else tus[1]
-                    else:
-                        col = tus[1] if u < -0.2 else (tus[2] if u < 0.5 else tus[3])
-                    img[y, x] = col
+                    xx = xi + q
+                    if 0 <= xx < W and 0 <= yi < H and not (self.water[yi, xx] and by < 200):
+                        img[yi, xx] = col
 
     # ------------------------------------------------------------------ frame
     def frame(self, fi):
