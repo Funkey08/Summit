@@ -1,0 +1,393 @@
+"""Jbel Toubkal from Imlil, High Atlas, Morocco (pixel set, slot 3, evening cycle 2).
+
+The view (notes, ref-1/ref-2/ref-3): looking south up the Ait Mizane valley in spring. The Toubkal massif closes
+the valley as a long, high wall of dark grey-brown rock with a broad calm snow mantle on its crest and snow lying
+in its couloirs between dark ribs; in front, bare sunburnt ochre and rust slopes dotted with dark junipers; the
+irrigated valley floor a green ribbon of terraces, walnut crowns and Lombardy poplars along the river; Aroumd's
+flat-roofed earth houses stacked in tiers on its rocky spur; Imlil's terraced pink-ochre houses with a square
+minaret grown into the near slope; a muleteer leading a loaded mule up the stony path. Night: crescent moon,
+stars, the massif moonlit, a few warm windows and the minaret's lamp.
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/toubkal.py --out <dir>
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, Palette, paint_sky, paint_orb, star_field,
+                    draw_stars, save_still, check_png, check_frame, mark, export_scene)
+from pixlib.canvas import despeckle
+
+PEAK = 'toubkal'
+FRAME_MS, NF = 90, 72
+
+PAL = {                             # High Atlas spring: dark andesite wall, ochre slopes, oasis greens, pise villages
+    'noon': dict(
+        sky=['#3a74c2', '#4885cf', '#5c97d8', '#76a9df', '#93bce6', '#b1cfec'],
+        sun='#fffbea', cloud=['#ffffff', '#e4e9f0', '#bfcad8'],
+        snow=['#f6f8fb', '#d5deeb', '#aab7cc'],
+        rock=['#8e7c72', '#6f6162', '#564a4e', '#3f3539'],                  # dark grey-brown andesite
+        ochre=['#dcae78', '#c3905e', '#a5734b', '#82593c'],                 # sunburnt slopes, rust
+        haze=['#b9b2bf', '#a09cb0'],                                        # far side ridges
+        green=['#a6c75c', '#80a947', '#5e8737', '#41642a'],                 # terraces, walnuts, poplars
+        juniper=['#4a5a3a'],
+        earth=['#e6b48a', '#cd9068', '#ad6e4c', '#80503a'],                 # pise and render, pink-ochre
+        field=['#b98e62', '#94704e'],                                       # tilled soil, stubble
+        trunk=['#4a3a30'], robe=['#efe6d4'], win='#3e2a24', lamp='#3e2a24',
+        bird='#2b3446', star='#ffffff', star2='#ffffff',
+    ),
+    'night': dict(
+        sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
+        sun='#f1edd8', cloud=['#6c7ba3', '#55638c', '#404d75'],
+        snow=['#c3cfea', '#98a6cf', '#7181ad'],
+        rock=['#3e4566', '#343a58', '#2a2f49', '#21253b'],
+        ochre=['#4a4a62', '#3e3e55', '#333348', '#28283a'],
+        haze=['#2c3860', '#253154'],
+        green=['#2c3c40', '#243236', '#1c282c', '#152024'],
+        juniper=['#141c20'],
+        earth=['#5c5668', '#4a4558', '#3a3648', '#2b2838'],
+        field=['#343244', '#2a2838'],
+        trunk=['#141016'], robe=['#8a8ea6'], win='#ffcf6e', lamp='#ffaf52',
+        bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+
+def interp(pts, x):
+    if x <= pts[0][0]:
+        return pts[0][1]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / float(x1 - x0)
+    return pts[-1][1]
+
+
+def profile(pts, x0, x1, rough, seed, amp=1.6, sc=3.0):
+    n = vnoise(seed)
+    out = np.full(W, 999.0)
+    for x in range(max(0, x0), min(W, x1)):
+        out[x] = interp(pts, x) + (n(x / sc) - 0.5) * amp * rough
+    return np.round(out)
+
+
+def cloud(img, P, cx, cy, w, h, seed):
+    """A small fair-weather cumulus: overlapping lobes, lit crown, shaded foot that is never ruled."""
+    r = rng(seed)
+    cl = P.ramp('cloud')
+    lobes = []
+    x = cx - w / 2.0
+    while x < cx + w / 2.0:
+        rw = 3 + r.random() * 3
+        t = 1 - 0.6 * abs(x - cx) / (w / 2.0 + 1)
+        lobes.append((x + rw * 0.5, cy - h * 0.5 * t + r.random() * 1.5, rw * 1.1, h * 0.6 * t + 1.5))
+        x += rw * 0.9
+    bn = vnoise(seed + 3)
+    for (lx, ly, rw, rh) in lobes:
+        for y in range(int(ly - rh) - 1, int(ly + rh) + 2):
+            for xx in range(int(lx - rw) - 1, int(lx + rw) + 2):
+                u, v = (xx + 0.5 - lx) / rw, (y + 0.5 - ly) / rh
+                if u * u + v * v <= 1.0 and 0 <= xx < W and 0 <= y < H and y <= cy + 1 + bn(xx / 2.5) * 2:
+                    img[y, xx] = cl[0] if v < -0.2 else cl[1] if v < 0.45 else cl[2]
+
+
+def flat_house(img, P, x, yb, w, h, lit=True, wins=(), night=False, lights=()):
+    """A flat-roofed Berber house of pise/render: lit front, shaded side, a 2-row roof terrace edge, small
+    dark windows (lit warm at night)."""
+    ea = P.ramp('earth')
+    side = max(2, w // 4)
+    for y in range(yb - h, yb):
+        for xx in range(x, x + w):
+            top = y < yb - h + 2
+            sh = xx >= x + w - side
+            c = (ea[0] if not sh else ea[1]) if top else (ea[1] if not sh else ea[2])
+            if not lit:
+                c = ea[1] if top else ea[2] if not sh else ea[3]
+            put(img, xx, y, c)
+    for i, (dx, dy) in enumerate(wins):
+        on = night and i in lights
+        for k in range(2):
+            put(img, x + dx, yb - h + dy + k, P('win') if (on or not night) else ea[3])
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'ochre', 'earth'}, {'ochre', 'field'}, {'rock', 'ochre'}])
+        self.sky = layer()
+        paint_sky(P, self.sky, 112, calm=70, clamp=True)
+        self.orb = (276, 22, 4.6) if night else (286, 16, 5.0)
+        paint_orb(P, self.sky, *self.orb, crescent=night)
+        self.skyset = set(P.ramp('sky'))
+        land = self.land = layer()
+        sn, rk, oc, hz = P.ramp('snow'), P.ramp('rock'), P.ramp('ochre'), P.ramp('haze')
+        gr, ea, fd = P.ramp('green'), P.ramp('earth'), P.ramp('field')
+        jun = P('juniper')
+        n2, n3 = vnoise2(31), vnoise2(37)
+
+        # 1. far side ridges (haze), low at the left so the title corner stays open
+        far = profile([(0, 96), (40, 90), (90, 84), (120, 80), (320, 76)], 0, W, 2.5, 11, sc=5.0)
+        for x in range(W):
+            for y in range(int(far[x]), H):
+                land[y, x] = hz[0] if y - far[x] < 3 and n2(x / 5.0, 2.0) > 0.45 else hz[1]
+
+        # 2. the Toubkal massif: a long high wall, the crest broken into broad blunt teeth (no spikes)
+        crest = [(100, 80), (114, 70), (126, 62), (138, 56), (148, 52), (156, 54), (164, 48), (174, 46), (182, 47),
+                 (190, 42), (198, 39), (205, 40), (212, 44), (220, 43), (228, 47), (238, 45), (248, 50),
+                 (258, 56), (268, 62), (278, 60), (288, 56), (298, 53), (308, 56), (320, 60)]
+        mt = profile(crest, 98, W, 1.0, 13, amp=1.2, sc=2.0)
+        self.skyline = np.minimum(far, mt)
+        spurs = [108, 122, 136, 150, 163, 176, 189, 202, 216, 231, 246, 262, 280, 297, 312]
+        sv = vnoise(17)
+        for x in range(98, W):
+            if mt[x] >= 999:
+                continue
+            c0 = min(spurs, key=lambda s: abs(s - x))
+            u = (x - c0) / 7.0                                     # -1..1 across a spur
+            lit = u > -0.15                                        # the noon sun from the right
+            # the snow mantle: broad, calm lower edge with couloir tongues between the spurs
+            gul = abs(abs(u) - 1.0) < 0.35                         # the couloirs lie between spurs
+            depth = 12 + (sv(x / 9.0) - 0.5) * 6 + (10 if gul else 0) + max(0, 55 - mt[x]) * 0.25
+            for y in range(int(mt[x]), H):
+                d = y - mt[x]
+                if d < depth:
+                    c = sn[0] if lit else sn[1]
+                    if not lit and n3(x / 4.0, y / 6.0) > 0.72:
+                        c = sn[2]
+                    if gul and abs(abs(u) - 1.0) < 0.12 and d > 4:
+                        c = sn[1]                                  # couloir floor a step deeper
+                else:
+                    q = n2(x // 2 / 3.0 + 40, y / 4.0)
+                    c = (rk[0] if q > 0.6 else rk[1]) if lit else (rk[2] if q > 0.35 else rk[3])
+                    if d < depth + 8 and gul and n3(x / 3.0, y / 3.0) > 0.55:
+                        c = sn[2] if not lit else sn[1]            # snow lingering in the couloir foot
+                land[y, x] = c
+        # 3. the bare ochre slopes in front of the wall: a big rounded mountain at the left (ref-1), the
+        #    long spur running down to Aroumd at the right
+        lm = profile([(0, 98), (30, 90), (60, 80), (84, 72), (100, 70), (116, 74), (140, 90), (166, 110),
+                      (190, 126), (210, 140)], 0, 212, 1.6, 19, amp=1.4)
+        rm = profile([(196, 132), (214, 120), (232, 108), (252, 98), (272, 92), (296, 88), (320, 86)],
+                     194, W, 1.6, 23, amp=1.4)
+        r = rng(5)
+        for top, sd, lx in ((rm, 41, 250), (lm, 43, 96)):
+            ns = vnoise2(sd)
+            for x in range(W):
+                if top[x] >= 999:
+                    continue
+                for y in range(int(top[x]), H):
+                    d = y - top[x]
+                    q = ns(x // 2 / 3.5, y / 4.5)
+                    sp = math.sin((x - lx) / 7.0 + y / 9.0)            # dry ribs and gullies down the slope
+                    lit = sp > -0.2
+                    c = (oc[0] if q > 0.66 else oc[1]) if lit else (oc[2] if q > 0.3 else oc[3])
+                    if d < 2:
+                        c = oc[0] if x > lx else oc[1]
+                    if q < 0.16 and d > 6:
+                        c = rk[1] if lit else rk[2]                     # rock bands and scree
+                    land[y, x] = c
+            # junipers and holm oaks: dark olive dots (2-3 px) with a shadow, spread over the whole slope
+            for _ in range(70):
+                x = int(r.random() * W)
+                if top[x] >= 999:
+                    continue
+                y = int(top[x] + 4 + r.random() * 46)
+                if y >= H - 1:
+                    continue
+                for (dx, dy) in ((0, 0), (1, 0), (0, -1), (1, -1)):
+                    put(land, x + dx, y + dy, jun)
+                put(land, x + 2, y, oc[3])
+                put(land, x + 2, y - 1, oc[3])
+        self.skyline = np.minimum(self.skyline, np.minimum(lm, rm))
+
+        # 4. the irrigated valley floor: a green ribbon of terraces, walnuts and poplars under the ochre slopes
+        vf = profile([(20, 150), (60, 144), (110, 140), (150, 138), (190, 140), (230, 146), (270, 150),
+                      (320, 152)], 0, W, 1.2, 47, amp=1.4)
+        for x in range(W):
+            for y in range(int(vf[x]), H):
+                d = y - vf[x]
+                band = int((y + math.sin(x / 15.0) * 2.5) // 4)          # terraces along the contour
+                q = n3(x / 9.0 + band * 3.1, band * 1.7)
+                if (y + int(math.sin(x / 15.0) * 2.5)) % 4 == 3:
+                    c = oc[3] if q > 0.5 else oc[2]                      # dry-stone risers
+                else:
+                    c = gr[0] if q > 0.62 else gr[1] if q > 0.34 else fd[0] if q > 0.18 else gr[2]
+                land[y, x] = c
+
+        # walnut groves: rounded dense crowns, lit on the sun side, in clumps with gaps
+        def crown(img, cx, cb, rr, seed):
+            bn = vnoise(seed)
+            cy = cb - rr
+            for y in range(int(cy - rr) - 2, int(cb) + 1):
+                for x in range(int(cx - rr * 1.2) - 1, int(cx + rr * 1.2) + 2):
+                    u, v = (x + 0.5 - cx) / (rr * 1.15), (y + 0.5 - cy) / rr
+                    e = 1.0 + (bn(math.atan2(v, u) * 2.5 + 4) - 0.5) * 0.4
+                    if u * u + v * v <= e:
+                        s = -u * 0.7 + v * 0.8                          # lit from the upper right
+                        q = n2(x // 2 / 2.0 + cx, y / 2.0)
+                        put(img, x, y, gr[0] if s < -0.45 and q > 0.25 else gr[1] if s < 0.15 else gr[2] if s < 0.7 or q > 0.7 else gr[3])
+            for y in range(int(cb), int(cb) + 2):
+                put(img, cx, y, P('trunk'))
+                put(img, cx + 1, y, P('trunk'))
+
+        def poplar(img, x, yb, h):
+            for y in range(yb - h, yb + 1):
+                t = (y - (yb - h)) / float(h)
+                hw = 1 if t < 0.15 else 2
+                for xx in range(x - hw + 1, x + hw + 1):
+                    put(img, xx, y, gr[1] if xx <= x else gr[2])
+            put(img, x, yb + 1, P('trunk'))
+            put(img, x + 1, yb + 1, P('trunk'))
+
+        rw = rng(9)
+        for (gx, n_, spread) in ((60, 6, 30), (128, 5, 26), (176, 4, 18), (262, 6, 30)):
+            for i in range(n_):
+                cx = gx + (rw.random() - 0.5) * spread * 2
+                cb = vf[int(np.clip(cx, 0, W - 1))] + 4 + rw.random() * 7
+                crown(land, cx, cb, 3.2 + rw.random() * 2.2, 100 + gx + i)
+        for (px_, h_) in ((96, 16), (101, 13), (106, 17), (150, 14), (155, 16), (232, 15), (238, 12)):
+            poplar(land, px_, int(vf[px_]) + 8, h_)                     # poplars along the river and ditches
+
+        # 5. Aroumd: flat-roofed earth houses stacked in tiers up its rocky spur (ref-3, ref-4)
+        rh = rng(21)
+        self.windows = []
+        houses = []
+        for tier in range(6):
+            yb = 140 - tier * 3
+            x0 = 200 + tier * 4 + int(rh.random() * 4)
+            x1 = 262 - tier * 2
+            x = x0
+            while x < x1:
+                w = 4 + int(rh.random() * 4)
+                h = 4 + int(rh.random() * 2)
+                if rh.random() < 0.85:
+                    houses.append((x, yb + int(rh.random() * 2), w, h))
+                x += w + (1 if rh.random() < 0.3 else 0)
+        houses.sort(key=lambda t: t[1])
+        for i, (x, yb, w, h) in enumerate(houses):
+            wins = [(1, 2)] if w >= 5 else []
+            flat_house(land, P, x, yb, w, h, lit=True, wins=wins, night=night, lights=(0,) if i % 5 == 2 else ())
+
+        # 6. the near ground: Imlil's terraced fields and stone walls, its houses grown into the left slope,
+        #    the stony mule path, a big walnut framing each side
+        fg = self.fg = layer()
+        ng = profile([(0, 158), (40, 162), (90, 168), (140, 172), (190, 170), (240, 166), (290, 160), (320, 156)],
+                     0, W, 1.0, 61, amp=1.4)
+        for x in range(W):
+            for y in range(int(ng[x]), H):
+                d = y - ng[x]
+                band = int((y - ng[x] * 0.6) // 6)
+                q = n3(x / 14.0 + band * 2.3 + 50, band * 1.3)
+                yy = int(y - ng[x] * 0.6) % 6
+                if d < 2:
+                    c = gr[1]
+                elif yy >= 4:
+                    c = oc[2] if yy == 4 else oc[3]                    # stone retaining walls, 2 rows
+                else:
+                    c = gr[1] if q > 0.55 else gr[2] if q > 0.3 else fd[0] if q > 0.15 else fd[1]
+                if y > H - 24:                                          # the foot of the frame stays calm
+                    c = gr[2] if yy < 4 else gr[3]
+                fg[y, x] = c
+        # the stony path climbing from the frame foot up into the valley, a 3-4 px wide track
+        path = [(150, H), (146, 196), (152, 186), (162, 178), (170, 172)]
+        for i in range(len(path) - 1):
+            (xa, ya), (xb, yb_) = path[i], path[i + 1]
+            for y in range(yb_, ya + 1):
+                t = (y - ya) / float(yb_ - ya)
+                cx = xa + (xb - xa) * t
+                hw = 1.5 + (y - 170) / 18.0
+                for x in range(int(cx - hw), int(cx + hw) + 1):
+                    put(fg, x, y, fd[0] if x < cx else fd[1])
+        # Imlil: houses stacked into the left slope in two clusters, a square minaret with its lantern
+        ih = rng(33)
+        cl_ = []
+        for (cx, cyb, nn) in ((40, 168, 9), (86, 171, 6)):
+            for i in range(nn):
+                w = 6 + int(ih.random() * 6)
+                h = 5 + int(ih.random() * 4)
+                x = int(cx + (ih.random() - 0.5) * 34)
+                yb = int(cyb - ih.random() * 8)
+                cl_.append((x, yb, w, h))
+        cl_.sort(key=lambda t: t[1])
+        for i, (x, yb, w, h) in enumerate(cl_):
+            wins = [(2, 2), (w - 4, 2)] if w >= 9 else [(2, 2)]
+            flat_house(fg, P, x, yb, w, h, wins=wins, night=night, lights=(0,) if i % 3 == 1 else ())
+        # the minaret: a square tower ~4x the houses' storey, crenellated top, a small lantern
+        mx, mb = 58, 166
+        for y in range(mb - 22, mb):
+            for x in range(mx, mx + 4):
+                put(fg, x, y, ea[0] if x < mx + 2 else ea[2])
+        for x in range(mx - 1, mx + 5):                                  # the gallery ledge
+            put(fg, x, mb - 22, ea[1])
+            put(fg, x, mb - 21, ea[2])
+        for y in range(mb - 26, mb - 22):                                # the lantern
+            for x in range(mx + 1, mx + 3):
+                put(fg, x, y, ea[0] if x == mx + 1 else ea[2])
+        put(fg, mx + 1, mb - 27, ea[3])
+        put(fg, mx + 2, mb - 27, ea[3])
+        for y in range(mb - 17, mb - 14):                                # a window, the lamp at night
+            put(fg, mx + 1, y, P('lamp') if night else P('win'))
+        # big walnut trees framing the near corners, at near scale
+        crown(fg, 10, 190, 13, 501)
+        crown(fg, 300, 186, 15, 502)
+        crown(fg, 274, 182, 8, 503)
+        # a muleteer in a white djellaba leading a loaded mule up the path (noon); at night they are home
+        if not night:
+            mxs, my = 156, 184
+            mule = [(dx, dy) for dx in range(0, 7) for dy in range(-4, -1)]
+            for (dx, dy) in mule:
+                put(fg, mxs + dx, my + dy, rk[2] if dy > -4 else rk[1])
+            for (dx, dy) in ((0, -1), (1, -1), (5, -1), (6, -1), (0, 0), (1, 0), (5, 0), (6, 0)):
+                put(fg, mxs + dx, my + dy, rk[3])
+            for (dx, dy) in ((7, -5), (8, -5), (7, -6), (8, -6), (9, -5), (7, -4), (8, -4)):
+                put(fg, mxs + dx, my + dy, rk[2])                         # head and neck, up the path
+            for (dx, dy) in ((1, -6), (2, -6), (3, -6), (4, -6), (1, -5), (2, -5), (3, -5), (4, -5)):
+                put(fg, mxs + dx, my + dy, P('robe') if dx < 3 else ea[1])   # the load: sacks
+            for dy in range(-7, 0):
+                put(fg, mxs + 11, my + dy - 1, P('robe'))
+                put(fg, mxs + 12, my + dy - 1, P('robe') if dy > -6 else ea[2])
+            put(fg, mxs + 11, my - 9, ea[2])
+            put(fg, mxs + 12, my - 9, ea[2])
+        despeckle(land, mask=land >= 0)
+        self.cloud = layer()
+        cloud(self.cloud, P, 278, 34, 22, 7, 71)
+        cloud(self.cloud, P, 236, 24, 14, 5, 73)
+        self.stars = star_field(5, 120, 100)
+
+    def frame(self, fi):
+        P, night = self.P, self.night
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(self.skyline, H - 1).astype(int), sky=self.skyset)
+        mark('stars', img)
+        stamp(img, self.cloud)
+        mark('clouds', img)
+        stamp(img, self.land)
+        mark('hero', img)
+        stamp(img, self.fg)
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--export', default=None)
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
