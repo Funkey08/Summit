@@ -31,11 +31,11 @@ PAL = {
         sky=['#2f6fc4', '#3b80d0', '#4c91da', '#62a3e2', '#7cb5e8', '#9ac6ec'],
         cloud=['#ffffff', '#e4ebf3', '#c2cfde', '#9badc4'],
         rock=['#7a7898', '#666582', '#55536f', '#45435c'],
-        ice=['#f7f9fd', '#d9e2f0', '#b7c4dc'],
-        forest=['#3f5b63', '#324b54', '#283d47'],
+        ice=['#f7f9fd', '#d9e2f0', '#aebbd6', '#8592b2'],
+        forest=['#4d6b68', '#3c5a5c', '#2f4a4f', '#233a40'],
         haze=['#7d93b4', '#6a82a6'],
         canopy=['#6d8a48', '#52703a', '#3b5630', '#283e24'],
-        roof=['#b25a3a', '#8a3f30', '#a3a7a8'], wall=['#eadfc6', '#c3b08c'],
+        roof=['#b25a3a', '#8a3f30'], roofg=['#b3b6b2', '#868b8c'], wall=['#eadfc6', '#c3b08c', '#8f7c5e'],
         grass=['#e3c584', '#cdaa66', '#ad8a4b', '#856639'],
         earth=['#c96d40', '#a75532', '#7e3f27'],
         thorn=['#8a9650', '#6c7a3e', '#4f5c2e', '#36401f'],
@@ -45,13 +45,13 @@ PAL = {
     ),
     'night': dict(
         sky=['#060914', '#0a0f20', '#0f162d', '#141e3b', '#1b2748', '#233155'],
-        cloud=['#7f8db0', '#64729a', '#4b587e', '#353f60'],
+        cloud=['#6d7ba2', '#58658e', '#454f78', '#333c5c'],
         rock=['#3a3f66', '#30355a', '#282c4d', '#1f2340'],
-        ice=['#c3d0ec', '#9eaed4', '#7787b3'],
-        forest=['#161f2e', '#121927', '#0e1420'],
+        ice=['#c3d0ec', '#9eaed4', '#7787b3', '#59658e'],
+        forest=['#1a2433', '#161f2e', '#121927', '#0e1420'],
         haze=['#28365a', '#222e4e'],
         canopy=['#1b2620', '#16201b', '#111914', '#0c120e'],
-        roof=['#3a2a2c', '#2a2024', '#3c4048'], wall=['#4a4650', '#383540'],
+        roof=['#3a2a2c', '#2a2024'], roofg=['#3c4048', '#2c3036'], wall=['#4a4650', '#383540', '#2a2830'],
         grass=['#46463a', '#3a3a31', '#2f2f28', '#25251f'],
         earth=['#4a3638', '#3b2b2e', '#2c2124'],
         thorn=['#1d2420', '#171d1a', '#121714', '#0d110e'],
@@ -127,7 +127,7 @@ SEAM = 4
 
 def paint_sky(P, img):
     """The set's sky (pixlib): flat bands, no dither in the title area above row 70, 4-row seams below."""
-    pixlib.paint_sky(P, img, HZ - 22, calm=70)
+    pixlib.paint_sky(P, img, HZ - 22, calm=80)    # 80: the first dithered seam's wave stays below row 70
 
 
 def paint_stars(P, img):
@@ -189,36 +189,68 @@ def paint_kibo(P, img, night):
             if d == 0 and 160 < x < 250:
                 k = 0                            # the rim catches the light
             img[y, x] = rock[k]
-    # --- remnant ice (February): separate diagonal tongues on the south face + a broken rim line
-    def tongue(x0, y0, length, width, dx_per_row, taper=0.5):
-        for i in range(length):
-            y = y0 + i
-            w = max(1, int(round(width * (1 - taper * i / length))))
-            xc = x0 + dx_per_row * i
-            for j in range(w):
-                x = int(round(xc)) + j
-                if y >= KIBO[x]:
-                    img[y, x] = ice[0] if j < w - 1 or w == 1 else ice[1]
-                    if j == w - 1 and w > 2 and not night:
-                        img[y, x] = ice[2]
-    # the two long tongues of ref-1 (Heim / Kersten side), running down-left from the rim
-    tongue(174, KIBO[174], 14, 8, -0.75, taper=0.55)
-    tongue(190, KIBO[190], 16, 8, -0.7, taper=0.6)
-    # the western breach patch
-    tongue(158, KIBO[158] + 3, 4, 5, -0.5, taper=0.3)
-    # the broad Decken / Rebmann icefield right of Uhuru (ref-6), then small separate patches toward the east
-    for x in range(205, 233):
-        depth = 2 + int(round(2.6 * math.sin(math.pi * (x - 205) / 28))) + (1 if x % 9 == 4 else 0)
-        for y in range(KIBO[x], KIBO[x] + depth):
-            img[y, x] = ice[0] if y < KIBO[x] + depth - 1 else ice[1]
-    tongue(211, KIBO[211] + 3, 8, 7, -0.55, taper=0.6)
-    tongue(236, KIBO[236] + 3, 4, 5, -0.4, taper=0.3)
-    tongue(247, KIBO[247] + 3, 3, 3, -0.3, taper=0.2)
-    # the thin rim line along the crest, broken where bare rock shows (ref-1)
-    for x in range(162, 246):
-        if 186 <= x <= 189 or 199 <= x <= 202 or 234 <= x <= 237:
+    paint_ice(P, img, night)
+
+
+def paint_ice(P, img, night):
+    """February ice (ref-6, ref-1): Kibo's glaciers are ice CLIFFS, not streaks.  Flat summit icefields lie on
+    the rim as slabs (lit flat top, shaded vertical face, the face's shadow on the rock under it); the
+    south-face glaciers come down in terraces: each step a lit flat top and a shaded cliff face, the next step
+    lower and offset down-slope.  Small snow patches sit in the gullies of the eastern face."""
+    ice = P.ramp('ice')
+    rk = P.ramp('rock')
+    nz = vnoise(27)
+
+    def put_ice(x, y, c):
+        if 0 <= x < W and 0 <= y < H and y >= KIBO[x]:
+            img[y, x] = c
+
+    def slab(x0, x1, top_rows, face, seed, on_rim=False, y0=None):
+        """One ice body: flat lit top (top_rows), a face (face rows +-1, varied smoothly), shadow below."""
+        for x in range(x0, x1 + 1):
+            e = min(x - x0, x1 - x)                         # distance to the ends: ends thin out
+            yt = KIBO[x] if on_rim else y0
+            tr = top_rows if e >= 2 else max(1, top_rows - 1)
+            fr = face + int(round((nz(x / 2.7 + seed) - 0.5) * 2.0))
+            fr = max(1, fr if e >= 1 else fr - 1)
+            for j in range(tr):
+                put_ice(x, yt + j, ice[0] if j < tr - 1 or tr == 1 else (ice[1] if e < 1 else ice[0]))
+            for j in range(fr):
+                put_ice(x, yt + tr + j, ice[3] if j > 0 or fr == 1 else ice[2])
+            if not night:
+                put_ice(x, yt + tr + fr, rk[3])           # the cliff's own shadow on the scree below
+        # the lit end wall facing the sun (west end)
+        for j in range(top_rows + face):
+            yt = (KIBO[x0] if on_rim else y0)
+            put_ice(x0, yt + j, ice[0] if j < top_rows else ice[1])
+
+    # flat summit icefields on the rim: the Southern Icefield right of Uhuru (the big slab of ref-6), a
+    # smaller field left of it, and the Rebmann remnant toward the east
+    slab(196, 242, 3, 3, 10, on_rim=True)
+    slab(175, 187, 2, 2, 30, on_rim=True)
+    slab(245, 252, 1, 2, 50, on_rim=True)
+    # the south-face glaciers (Heim, Kersten, Decken in ref-1/ref-6): a few broad ice terraces stepping
+    # down-left below the rim, each with its own length and thickness so no two read alike
+    for steps in (
+            [(184, 196, 3, 3), (178, 190, 8, 2), (174, 182, 13, 2)],     # Kersten
+            [(163, 173, 4, 2), (160, 167, 9, 1)],                         # Heim
+            [(206, 218, 6, 2), (203, 210, 10, 1)],                        # Decken
+    ):
+        base = KIBO[steps[0][0]] + 1
+        for i, (x0, x1, dy, tr) in enumerate(steps):
+            slab(x0, x1, tr, 2, 70 + x0, y0=base + dy)
+    # snow lodged in a few gullies of the eastern face (ref-6 right half): irregular, each its own shape
+    for pts in (((229, 72), (230, 72), (231, 72), (230, 73), (231, 73), (232, 73), (232, 74)),
+                ((245, 70), (246, 70), (247, 70), (248, 70), (246, 71), (247, 71), (248, 71), (249, 71)),
+                ((255, 79), (256, 79), (256, 80), (257, 80), (257, 81))):
+        for k, (x, y) in enumerate(pts):
+            put_ice(x, y, ice[0] if (x, y - 1) not in pts else ice[2])
+    # a thin broken line of snow along the rest of the rim crest (ref-1)
+    for x in range(158, 196):
+        if 186 <= x <= 189 or x in (164, 165) or img[KIBO[x], x] in tuple(ice):
             continue
-        img[KIBO[x], x] = ice[0]
+        if x <= 170:
+            img[KIBO[x], x] = ice[0]
 
 
 def headlamp_path():
@@ -244,75 +276,122 @@ def headlamp_path():
 
 
 # ---------------------------------------------------------------- forest ramp and far plains
-def paint_forest(P, img):
+def spur_line(seed, base, spurs, noise=0.8):
+    """A skyline of receding forested spurs: each spur rises gently from its uphill side (the mountain is to
+    the upper right) and falls more steeply on the downhill side; the skyline is the highest spur."""
+    xs = np.arange(W) + 0.5
+    y = np.full(W, float(base))
+    for c, h, l1, l2 in spurs:
+        d = xs - c
+        hump = np.where(d < 0, np.exp(-(d / l1) ** 2), np.exp(-(d / l2) ** 2))
+        y = np.minimum(y, base - h * hump)
+    n = vnoise(seed)
+    return y + (n(xs / 6.0) - 0.5) * noise
+
+
+def crown_band(img, contour, y_end, lit, body, fill, rmin, rmax, seed, rows=1, row_dy=3.0):
+    """Montane forest seen from afar: a band whose top edge is a row of tree crowns (lit cap upper left,
+    body), with `rows` rows of crowns staggered inside it so it reads as canopy, not a slab.  Crowns are
+    drawn back (upper) to front (lower); the fill shows between them as the shadow under the canopy."""
+    r = rng(seed)
+    for x in range(W):
+        y0 = int(round(contour[x] + rmax * 0.7))
+        img[max(0, y0):y_end, x] = fill
+    for j in range(rows):
+        x = -2 - r.random() * 3
+        while x < W + 3:
+            rad = rmin + r.random() * (rmax - rmin)
+            if r.random() < 0.12:
+                rad *= 1.35                                # an emergent crown (camphor, podocarpus)
+            cx = x
+            ci = int(min(W - 1, max(0, cx)))
+            cy = contour[ci] + rad * 0.85 + j * row_dy + (r.random() - 0.5) * 1.3
+            rx, ry = rad * 1.2, rad * 0.95
+            for yy in range(int(cy - ry) - 1, int(cy + ry) + 2):
+                if not 0 <= yy < y_end:
+                    continue
+                for xx in range(int(cx - rx) - 1, int(cx + rx) + 2):
+                    if not 0 <= xx < W:
+                        continue
+                    nx, ny = (xx + 0.5 - cx) / rx, (yy + 0.5 - cy) / ry
+                    if nx * nx + ny * ny > 1:
+                        continue
+                    if j < rows - 1 and ny > 0.5:
+                        continue                           # the crown's foot is hidden in the shadow below it
+                    img[yy, xx] = lit if (ny * 0.85 + nx * 0.5) < -0.5 and rad >= 1.6 else body
+            x += rad * (1.5 + r.random() * 0.9)
+
+
+def paint_far_forest(P, img):
+    """The forest ramp just under the belt (seen in the belt's gaps): farthest, haziest band."""
     fr = P.ramp('forest')
-    hz = P.ramp('haze')
-    n = vnoise(31)
-    xs = np.arange(W)
-    top = FOREST_TOP + (n(xs / 9.0) - 0.5) * 2.2 + np.where(xs > 260, (xs - 260) * -0.02, 0)
-    top = np.round(top).astype(int)
-    for x in range(W):
-        for y in range(top[x], HZ + 2):
-            d = y - top[x]
-            k = 0 if d < 1 else 1
-            img[y, x] = fr[k]
-    # lower spurs of the farm belt (nearer, darker): a second soft contour with a 1-row lit edge
-    spur = 135 + (n(xs / 17.0 + 40) - 0.5) * 6 + (n(xs / 5.0 + 80) - 0.5) * 1.5
-    spur = np.round(spur).astype(int) - (n(xs / 1.6 + 123) > 0.62).astype(int)     # crown bumps on the edge
-    for x in range(W):
-        for y in range(spur[x], HZ + 2):
-            img[y, x] = fr[0] if y == spur[x] and n(x / 9.0 + 200) > 0.45 else fr[2]
-    # the cultivated farm belt nearest the town: a third, lower contour of tree crowns, lit row in the mid step
-    farm = 141 + (n(xs / 21.0 + 400) - 0.5) * 4 - (n(xs / 1.9 + 77) > 0.55)
-    farm = np.round(farm).astype(int)
-    for x in range(W):
-        for y in range(farm[x], HZ + 2):
-            img[y, x] = fr[1] if y == farm[x] else fr[2]
-    return top
+    top = spur_line(31, FOREST_TOP + 2, [(60, 3, 50, 18), (150, 2, 60, 20), (240, 3, 45, 16), (300, 2, 40, 14)])
+    crown_band(img, top, HZ + 2, fr[0], fr[0], fr[1], 0.9, 1.4, 301)
+    return np.round(top).astype(int)
+
+
+def paint_mid_forest(P, img):
+    """Two nearer bands of receding spurs in front of the belt's foot (ref-1, ref-3): the middle band one
+    value darker than the far one, the near farm/forest belt darker still; crowns along every edge."""
+    fr = P.ramp('forest')
+    mid = spur_line(32, 133, [(20, 7, 40, 12), (98, 9, 55, 14), (176, 6, 45, 12), (232, 8, 50, 15),
+                              (300, 7, 40, 12)], noise=1.0)
+    crown_band(img, mid, HZ + 2, fr[0], fr[1], fr[2], 1.2, 2.0, 302, rows=2, row_dy=3.2)
+    near = spur_line(33, 145, [(50, 5, 45, 13), (136, 6, 50, 12), (205, 4, 35, 12), (278, 6, 55, 14)],
+                     noise=1.0)
+    crown_band(img, near, HZ + 2, fr[1], fr[2], fr[3], 1.6, 2.6, 303, rows=2, row_dy=3.6)
 
 
 # ---------------------------------------------------------------- the cloud belt (animated)
-# Its lumpy top is a sum of waves; each wave moves exactly one wavelength per loop, so frame NF == frame 0.
-BELT_WAVES = [(48, 1.5, 0.0), (40, 1.2, 1.3), (32, 1.0, 2.1), (24, 0.8, 0.4), (20, 0.6, 3.0), (16, 0.4, 1.7)]
+# The belt (ref-1, ref-3) is many overlapping cumulus masses of very different size sitting on the forest at
+# 2500-3000 m, with two breaks where the dark forest shows.  Each mass is a cell sprite; in the loop each
+# mass rises and settles by one whole pixel on its own phase (an orographic belt puffs in place: it never
+# drifts or sways, so the loop is seamless by construction and there is no boil inside the masses).
 BELT_TOP = elev_y(3150)
 BELT_BOT = elev_y(2450)
-_BN = vnoise(61)
-_XS = np.arange(W) + 0.5
-BELT_ENV = 0.55 + 0.9 * _BN(_XS / 37.0)                            # static: some stretches tower, some lie flat
-BELT_LIFT = (_BN(_XS / 61.0 + 30) - 0.5) * 5 - np.clip((_XS - 250) / 30, 0, 1) * 1.5
-BELT_FOOT = (_BN(_XS / 23.0 + 70) - 0.5) * 3.5
 
 
-def belt_top(t):
-    xs = _XS
-    s = np.zeros(W)
-    for lam, a, ph in BELT_WAVES:
-        s += a * np.sin(2 * math.pi * (xs / lam - t) + ph)
-    lump = -np.abs(s) * 0.95 * BELT_ENV        # cusped lumps: rounded tops, pinched joins
-    return BELT_TOP + 2 + lump + BELT_LIFT
+def belt_masses(P):
+    r = rng(611)
+    out = []
+    gaps = [(54, 74), (252, 266)]                       # the two breaks (forest shows through)
+    x = -14
+    while x < W + 4:
+        if any(g0 - 6 <= x < g1 for g0, g1 in gaps):
+            x = next(g1 for g0, g1 in gaps if g0 - 6 <= x < g1) + int(r.random() * 3)
+            continue
+        big = r.random() ** 1.3
+        w = int(14 + big * 38)
+        h = int(5 + big * 12 + r.random() * 3)
+        for g0, g1 in gaps:                              # never run a mass into a gap
+            if x < g0 < x + w:
+                w = max(10, g0 - x + 2)
+        yb = int(round(BELT_BOT + 1 + (r.random() - 0.6) * 4))
+        spr = pixlib.cloud_sprite(P, r, w, h)
+        out.append(dict(spr=spr, x=x, y=yb - h + 1, ph=r.random(), depth=r.random()))
+        x += int(w * (0.42 + r.random() * 0.3))
+    # a second, lower row of smaller masses in front (they overlap the first row's feet)
+    for x, w, h in ((8, 22, 7), (96, 30, 8), (150, 18, 6), (205, 34, 8), (284, 26, 7)):
+        spr = pixlib.cloud_sprite(P, r, w, h)
+        out.append(dict(spr=spr, x=x, y=int(BELT_BOT + 3 - h), ph=r.random(), depth=1.0 + r.random()))
+    # loose scraps lower down in front of the middle forest band (ref-1, lower left)
+    for x, y, w, h in ((30, 131, 16, 5), (182, 135, 12, 4)):
+        spr = pixlib.cloud_sprite(P, r, w, h)
+        out.append(dict(spr=spr, x=x, y=y, ph=r.random(), depth=3.0, scrap=True))
+    out.sort(key=lambda m: m['depth'])
+    return out
 
 
-def paint_belt(P, img, t):
-    c = P.ramp('cloud')
-    top = belt_top(t)
-    xs = np.arange(W) + 0.5
-    bot = BELT_BOT + BELT_FOOT + 0.8 * np.sin(2 * math.pi * (xs / 40 - t))
-    tops = np.round(top).astype(int)
-    bots = np.round(bot).astype(int)
-    slope = np.gradient(top)
-    for x in range(W):
-        y0, y1 = tops[x], bots[x]
-        for y in range(y0, y1 + 1):
-            d = y - y0
-            if d <= 1:
-                k = 0 if slope[x] <= 0.35 else 1         # lit cap; the down-sun side of each lump one step darker
-            elif d <= 4:
-                k = 1 if (d < 4 or BY[y, x] > 0.5) else 2
-            else:
-                k = 2 if y < y1 - 1 else 3
-                if y == y1 - 1 and BY[y, x] > 0.5:
-                    k = 3
-            img[y, x] = c[k]
+def belt_dy(m, t):
+    # -1, 0 or +1 rows; each mass on its own phase, period = the loop
+    return int(round(0.75 * math.sin(2 * math.pi * (t + m['ph']))))
+
+
+def paint_belt(img, masses, t, scraps=False):
+    for m in masses:
+        if bool(m.get('scrap')) != scraps:
+            continue
+        pixlib.blit(img, m['spr'], m['x'], m['y'] + belt_dy(m, t))
 
 
 # ---------------------------------------------------------------- foreground
@@ -338,8 +417,6 @@ def crown(img, cx, cy, rx, ry, ramp, r, flat=False):
             if best == 9:
                 continue
             v = (best + 1) / 2 * (n - 1)
-            if rx > 4:
-                v += (BAYER[y & 3][x & 3] - 0.5) * 0.6
             img[y, x] = ramp[max(0, min(n - 1, int(round(v))))]
 
 
@@ -398,11 +475,11 @@ def fever_tree(img, P, xb, yb, h_m, r):
     hp = h_m * s
     tr = P.ramp('trunk')
     for y in range(int(yb - hp * 0.5), yb + 1):
-        img[y, xb] = tr[0]
-        img[y, xb + 1] = tr[1]
+        pixlib.put(img, xb, y, tr[0])
+        pixlib.put(img, xb + 1, y, tr[1])
     for side in (-1, 1):
         for i in range(int(hp * 0.25)):
-            img[int(yb - hp * 0.5 - i), int(xb + (side > 0) + side * i)] = tr[0]
+            pixlib.put(img, int(xb + (side > 0) + side * i), int(yb - hp * 0.5 - i), tr[0])
     crown(img, xb + 0.5, yb - hp * 0.74, hp * 0.6, hp * 0.2, P.ramp('canopy'), r, flat=True)
 
 
@@ -411,9 +488,9 @@ def mango(img, P, xb, yb, h_m, r):
     hp = h_m * s
     tr = P.ramp('trunk')
     for y in range(int(yb - hp * 0.35), yb + 1):
-        img[y, xb] = tr[1]
+        pixlib.put(img, xb, y, tr[1])
         if hp > 16:
-            img[y, xb + 1] = tr[1]
+            pixlib.put(img, xb + 1, y, tr[1])
     crown(img, xb + 0.5, yb - hp * 0.62, hp * 0.42, hp * 0.36, P.ramp('canopy'), r)
 
 
@@ -458,106 +535,166 @@ def paint_ground(P, img, night):
                 if (f < 0.08 or f > 0.92) and w > 6:
                     k = 2
                 img[y, x] = e[k]
-    # wheel ruts: two darker dashes in the near track
-    for y in range(182, H):
+    # wheel ruts: two darker lines in the near track that waver and break where the ground is hard
+    nr = vnoise(44)
+    for y in range(176, H):
         cx, w = track_x(y), track_w(y)
-        for off in (-0.22, 0.2):
-            x = int(round(cx + off * w))
-            if (y // 3) % 4 != 0:
-                img[y, x] = e[1]
-    # dry grass clumps on the near bank: grounded, 3-6 px wide, darker base, lit top; scattered, never in rows
+        for k, off in enumerate((-0.22, 0.2)):
+            if nr(y / 5.0 + k * 50) < 0.3:
+                continue
+            x = int(round(cx + off * w + (nr(y / 9.0 + k * 90) - 0.5) * 2))
+            img[y, x] = e[1]
+            if w > 16:
+                img[y, x + 1] = e[1]
     r = rng(43)
-    for _ in range(22):
-        y = int(184 + r.random() ** 0.6 * 20)
+    # bare laterite patches in the grass (ref-4): flat, of varied size, bigger toward the viewer
+    for _ in range(8):
+        y = int(160 + r.random() ** 0.8 * 42)
         x = int(r.random() * W)
-        cx, w = track_x(y), track_w(y)
-        if abs(x - cx) < w / 2 + 4:
+        s = scale_at(y)
+        pw, ph = (2 + r.random() * 4) * s, max(1.0, (0.5 + r.random() * 0.5) * s)
+        for yy in range(int(y - ph), int(y + ph) + 1):
+            for xx in range(int(x - pw), int(x + pw) + 1):
+                if 0 <= xx < W and 0 <= yy < H and ((xx + 0.5 - x) / pw) ** 2 + ((yy + 0.5 - y) / ph) ** 2 <= 1:
+                    img[yy, xx] = e[1] if yy > y else e[0]
+    # dry grass tussocks: every one its own width, height and ragged top, grounded on a dark base row;
+    # sizes by distance; spaced by a minimum gap so they never fall into rows
+    placed = []
+    tries = 0
+    while len(placed) < 34 and tries < 600:
+        tries += 1
+        y = int(162 + r.random() ** 0.55 * 42)
+        x = int(r.random() * W)
+        s = scale_at(y)
+        if abs(x - track_x(y)) < track_w(y) / 2 + 2:
             continue
-        cw = 3 + int(r.random() * 3 + scale_at(y) * 0.6)
-        ch = 1 + int(scale_at(y) * 0.5 + r.random())
+        if any(abs(x - px) < 10 * s and abs(y - py) < 3 for px, py in placed):
+            continue
+        placed.append((x, y))
+        cw = max(3, int(round((0.9 + r.random() * 1.6) * s * 1.6)))
+        ch = max(2, int(round((0.35 + r.random() * 0.5) * s * 1.6)))
+        nt = vnoise(int(r.random() * 9999))
+        lean = (r.random() - 0.5) * 0.6
         for i in range(cw):
             xx = x + i
             if not 0 <= xx < W:
                 continue
-            hh = max(1, int(round(ch * math.sin(math.pi * (i + 0.5) / cw))))
+            u = (i + 0.5) / cw
+            hh = ch * math.sin(math.pi * u) ** 0.6 * (0.55 + 0.6 * nt(i / 1.7))
+            hh = max(1, int(round(hh)))
             for j in range(hh):
-                img[y - j, xx] = g[3] if j == 0 else (g[1] if j == hh - 1 else g[2])
-
-
-def house(img, P, x, yb, w_m, r, wins):
-    """A single-storey Moshi house: block walls (cream / ochre), corrugated iron roof with eaves."""
-    s = scale_at(yb)
-    w = max(3, int(round(w_m * s)))
-    wh = max(1, int(round(3.0 * s)))
-    rh = max(1, int(round(1.6 * s)))
-    roof = P.ramp('roof')
-    wall = P.ramp('wall')
-    rc = roof[int(r.random() * 3)]
-    for yy in range(yb - wh + 1, yb + 1):
-        for xx in range(x, x + w):
-            if 0 <= xx < W:
-                img[yy, xx] = wall[0] if xx < x + w - 1 else wall[1]
-    for j in range(rh):
-        yy = yb - wh - j
-        for xx in range(x - 1 + j, x + w + 1 - j):
-            if 0 <= xx < W:
-                img[yy, xx] = rc
-    if w >= 3:
-        wx = x + 1 + int(r.random() * (w - 3))
-        img[yb - max(0, wh - 2), wx] = P('win')
-        wins.append((wx, yb - max(0, wh - 2) + 1))
-        if w >= 7 and wx + 3 < x + w - 1:
-            img[yb - max(0, wh - 2), wx + 3] = P('win')
-            wins.append((wx + 3, yb - max(0, wh - 2) + 1))
+                yy = y - j
+                c = g[3] if j == 0 else (g[0] if j == hh - 1 and u + lean < 0.55 and hh > 2 else
+                                         g[1] if j == hh - 1 else g[2])
+                img[yy, xx] = c
+        # (no seed stalks: at this size they read as hatch marks)
+    # tall dry grass banks in the near foreground on both sides of the track (ref-4): masses with a
+    # bumpy lit top edge (clumps), not scattered tufts
+    bank = np.full((H, W), -1, dtype=np.int16)
+    top = spur_line(45, 211, [(10, 21, 30, 40), (66, 15, 25, 22), (214, 15, 20, 40), (290, 23, 40, 30)],
+                    noise=1.5)
+    crown_band(bank, top, H, g[1], g[2], g[3], 1.6, 3.0, 451, rows=2, row_dy=3.0)
+    for y in range(H):
+        cx, w = track_x(y), track_w(y)
+        for x in range(W):
+            if bank[y, x] >= 0 and abs(x + 0.5 - cx) > w / 2 + 1:
+                img[y, x] = bank[y, x]
+    # a few dry thorn bushes (ref-4 right): low rounded, olive-brown, darker than the grass
+    sh_ramp = [P('thorn', 2), P('thorn', 3), P('trunk', 0)]
+    for x, y, wm in ((214, 186, 1.6), (300, 176, 1.3), (12, 181, 1.1), (178, 197, 1.8), (64, 168, 1.0)):
+        s = scale_at(y)
+        crown(img, x + 0.5, y - wm * s * 0.45, wm * s * 0.9, wm * s * 0.5, sh_ramp, rng(x + y))
 
 
 def banana(img, P, x, yb):
-    """A small banana clump (3-5 m) beside a house."""
+    """A banana clump (3-5 m) beside a house: low rounded clump of broad leaves on the ground."""
     cp = P.ramp('canopy')
     s = scale_at(yb)
     h = max(2, int(round(4.5 * s)))
-    # a low rounded clump of broad leaves, sitting on the ground (no funnel shape, no trunk at this distance)
     crown(img, x + 0.5, yb - h * 0.45, max(1.6, h * 0.6), max(1.2, h * 0.45), cp[:3], rng(x * 7 + yb), flat=True)
 
 
+def moshi_house(img, P, x, yb, r, night, lights, block=False):
+    """Single-storey block house (8-13 m x 3 m to the eaves) with an iron roof (red-painted or galvanised,
+    hip or gable) and 1 px eaves (pixlib.house); `block` = a two-storey town block with a flat roof."""
+    s = scale_at(yb)
+    if block:
+        w, h = max(6, int(round(15 * s))), max(4, int(round(6.5 * s)))
+        pixlib.house(img, x, yb, w, h, P, roof='flat', roof_ramp='roofg', night=night, lights=lights, r=r,
+                     storeys=True)
+        return w
+    w = max(4, int(round((8 + r.random() * 5) * s)))
+    h = max(2, int(round(3.0 * s)))
+    pixlib.house(img, x, yb, w, h, P, roof='hip',
+                 roof_ramp='roof' if r.random() < 0.6 else 'roofg', night=night, lights=lights, r=r, win_p=0.7)
+    return w
+
+
+# clusters of Moshi's southern edge: (x0, x1, front row, tiers, has a town block); the track runs between
+TOWN = [(-6, 74, 164, 3, False), (128, 170, 157, 2, False), (192, 262, 161, 3, True), (274, 326, 166, 2, False)]
+
+
 def paint_town(P, img, night, r):
-    """Moshi's southern edge: a dark canopy line, then houses in clusters grown into lanes and shade trees."""
+    """Moshi grown into the land (ref-2, ref-3): the far town is a canopy of mango / rain-tree crowns with a
+    few roofs showing; the near edge has clusters on 2-3 stepped tiers, each tier on its own red lane,
+    shade trees behind and in the gaps, banana clumps beside the houses."""
     cp = P.ramp('canopy')
-    n = vnoise(51)
-    # back canopy band (mango, rain tree, eucalyptus over the town): a continuous row of crowns
-    for x in range(W):
-        hgt = 2 + int(round(n(x / 3.1) * 3 + n(x / 11.0 + 7) * 2))
-        if 150 < x < 162:
-            hgt += 3                 # a eucalyptus pair
-        for y in range(HZ - hgt, HZ + 4):
-            d = y - (HZ - hgt)
-            k = 1 if d == 0 else 2 if d < 3 else 3
-            if d == 0 and n(x / 1.3 + 90) > 0.55:
-                k = 0 if not night else 1
-            img[y, x] = cp[k]
-    wins = []
-    # clusters: (centre x, front row y, number of houses); the track enters town between the left groups
-    items = []
-    for cx, cy, nh in ((20, 158, 6), (78, 157, 5), (150, 156, 3), (222, 158, 6), (298, 157, 4)):
-        for i in range(nh):
-            items.append(('house', int(cx + (i - nh / 2) * 8 + (r.random() - 0.5) * 6), cy + int(r.random() * 6) - 2,
-                          7 + r.random() * 5))
-        for j in range(nh):
-            items.append(('tree', int(cx + (r.random() - 0.5) * nh * 10), cy - 1 + int(r.random() * 7),
-                          9 + r.random() * 9))
-        for j in range(2):
-            items.append(('banana', int(cx + (r.random() - 0.5) * nh * 9), cy + 2 + int(r.random() * 4), 0))
-    items.sort(key=lambda it: it[2])
-    for kind, x, yb, size in items:
-        if abs(x - track_x(yb)) < track_w(yb) / 2 + 3:
-            continue
-        if kind == 'house':
-            house(img, P, x, yb, size, r, wins)
-        elif kind == 'tree':
-            mango(img, P, x, yb, size, r)
-        else:
-            banana(img, P, x, yb)
-    return wins
+    e = P.ramp('earth')
+    lights = []
+    # far town canopy: crowns of varied size in two rows, emergent eucalyptus / grevillea
+    top = spur_line(51, 148, [(40, 2, 30, 20), (120, 1.5, 25, 25), (200, 2.5, 40, 18), (290, 2, 30, 20)],
+                    noise=1.6)
+    crown_band(img, top, HZ + 3, cp[1], cp[2], cp[3], 1.3, 2.4, 501, rows=2, row_dy=2.6)
+    for x, hp in ((58, 9), (154, 11), (160, 8), (247, 10), (309, 7)):       # tall narrow emergents
+        crown(img, x + 0.5, top[x] - hp * 0.35, 1.6, hp * 0.45, cp[1:], rng(x))
+    # roofs showing through the far canopy (small, at the canopy's distance)
+    for x, w in ((22, 4), (47, 3), (96, 5), (139, 3), (182, 4), (226, 5), (268, 3), (296, 4)):
+        y = int(round(top[x] + 3))
+        rc = P('roof', 0) if x % 3 else P('roofg', 0)
+        for xx in range(x, x + w):
+            img[y, xx] = rc
+            img[y + 1, xx] = P('wall', 0) if xx < x + w - 1 else P('wall', 1)
+    # near clusters
+    for x0, x1, base, tiers, has_block in TOWN:
+        for tier in range(tiers - 1, -1, -1):
+            b = base - tier * 4
+            inset = tier * 5 + int(r.random() * 3)
+            a0, a1 = x0 + inset, x1 - inset
+            # plan the tier: houses with gaps of varied width
+            slots = []
+            xx = a0 + int(r.random() * 3)
+            while xx < a1 - 3:
+                blk = has_block and tier == 0 and not any(s[0] == 'block' for s in slots) and xx > a0 + 12
+                ww = int(round((15 if blk else 10.5) * scale_at(b)))
+                if abs(xx + ww / 2 - track_x(b)) > track_w(b) / 2 + ww / 2 + 2:
+                    slots.append(('block' if blk else 'house', xx, ww))
+                xx += ww + 2 + int(r.random() * 6 * scale_at(b))
+            # the lane in front of the tier: red laterite yards and a path, broken between the houses
+            for kind, hx, ww in slots:
+                if r.random() < 0.35:
+                    continue                               # this yard is grass, no lane in front
+                ly = b + 1 + (1 if r.random() < 0.4 else 0)
+                for xx in range(hx - int(r.random() * 2), hx + ww - int(r.random() * 3)):
+                    if 0 <= xx < W:
+                        img[ly, xx] = e[0]
+            # shade trees behind the tier (mango, rain tree): each at its own depth, sized by that depth
+            for _ in range(max(1, (a1 - a0) // 22)):
+                tx = int(a0 + r.random() * max(1, a1 - a0))
+                tb = b - 1 - int(r.random() * 4)
+                if r.random() < 0.5:
+                    mango(img, P, tx, tb, 10 + r.random() * 9, r)
+                else:
+                    fever_tree(img, P, tx, tb, 13 + r.random() * 9, r)
+            for kind, hx, ww in slots:
+                if r.random() < 0.45:
+                    banana(img, P, hx - 1, b)
+            for kind, hx, ww in slots:
+                moshi_house(img, P, hx, b, r, night, lights, block=(kind == 'block'))
+            # a tree standing in a yard between houses (trees in the gaps)
+            for kind, hx, ww in slots:
+                if r.random() < 0.3:
+                    mango(img, P, hx + ww + 1, b + 1, 7 + r.random() * 5, r)
+    return lights
 
 
 def person(img, P, x, yb, shirt):
@@ -572,15 +709,34 @@ def person(img, P, x, yb, shirt):
 def paint_foreground(P, img, night):
     r = rng(77)
     paint_ground(P, img, night)
-    wins = paint_town(P, img, night, r)
+    lights = paint_town(P, img, night, r)
     grass = set(P.ramp('grass'))
-    # the savanna at the town edge: thorns at varied sizes and ages, a fever tree, a mango; far -> near
+    # the savanna at the town edge, scattered in depth with sizes by distance (scale_at): umbrella thorns of
+    # varied age and lean, rain trees and mangoes; far -> near
     trees = [
-        ('thorn', 112, 163, 6, 0.1), ('thorn', 262, 164, 5, -0.1), ('fever', 186, 167, 16, 0),
-        ('thorn', 38, 168, 8, -0.05), ('mango', 236, 170, 13, 0), ('thorn', 146, 171, 4, 0.15),
-        ('thorn', 92, 178, 7, 0.08), ('thorn', 210, 181, 5, -0.12),
-        ('thorn', 30, 200, 7, 0.1), ('thorn', 282, 204, 12, -0.08),
+        ('thorn', 112, 158, 6, 0.1), ('thorn', 182, 160, 4, -0.1), ('mango', 268, 162, 12, 0),
+        ('fever', 104, 166, 17, 0), ('thorn', 176, 168, 7, 0.05), ('thorn', 262, 171, 5, -0.1),
+        ('thorn', 146, 173, 4, 0.15), ('mango', 40, 175, 10, 0), ('thorn', 86, 182, 7, 0.08),
+        ('thorn', 228, 186, 6, -0.12), ('thorn', 30, 201, 8, 0.1), ('thorn', 282, 204, 12, -0.08),
     ]
+    rt = rng(88)
+    spots = [(x, y) for _, x, y, _, _ in trees]
+    while len(trees) < 24:
+        y = int(153 + rt.random() ** 1.6 * 34)
+        x = int(rt.random() * W)
+        if abs(x - track_x(y)) < track_w(y) / 2 + 6:
+            continue
+        if any(abs(x - sx) < 14 and abs(y - sy) < 6 for sx, sy in spots):
+            continue
+        spots.append((x, y))
+        k = rt.random()
+        if k < 0.45:
+            trees.append(('thorn', x, y, 5 + rt.random() * 4, (rt.random() - 0.5) * 0.3))
+        elif k < 0.8:
+            trees.append(('mango', x, y, 8 + rt.random() * 8, 0))
+        else:
+            trees.append(('fever', x, y, 12 + rt.random() * 8, 0))
+    trees.sort(key=lambda t: t[2])
     for kind, x, y, h, lean in trees:
         s = scale_at(y)
         if kind == 'thorn':
@@ -590,11 +746,12 @@ def paint_foreground(P, img, night):
             ground_shadow(img, P, x, y, h * s * 0.8, grass)
             mango(img, P, x, y, h, r)
         else:
+            ground_shadow(img, P, x, y, h * s * 0.9, grass)
             fever_tree(img, P, x, y, h, r)
     # two people walking up the track toward town (ref-4)
     for (yb, dx, sh) in ((179, -2, 'shirt'), (180, 2, 'shirt2')):
         person(img, P, int(round(track_x(yb) + dx)), yb, sh)
-    return wins
+    return lights
 
 
 # ---------------------------------------------------------------- scene
@@ -609,24 +766,30 @@ class Scene:
             paint_stars(P, base)
             paint_moon(P, base)
         paint_kibo(P, base, self.night)
-        self.forest_top = paint_forest(P, base)
+        paint_far_forest(P, base)
         self.base = base
-        fg = np.full((H, W), -1, dtype=np.int16)
-        tmp = base.copy()
-        self.wins = paint_foreground(P, tmp, self.night)
-        # everything below the town line is static foreground; keep it as an overlay
-        mask = np.zeros((H, W), bool)
-        mask[HZ - 8:, :] = True
-        diff = (tmp != base) | mask
-        fg[diff] = tmp[diff]
-        self.fg = fg
+        # layers drawn on transparent canvases: the middle forest band (in front of the belt's feet), then
+        # the near band + town + savanna (in front of the low cloud scraps)
+        self.mid = np.full((H, W), -1, dtype=np.int16)
+        fr = P.ramp('forest')
+        mid = spur_line(32, 136, [(20, 9, 40, 12), (98, 12, 55, 14), (176, 8, 45, 12), (232, 11, 50, 15),
+                                  (300, 9, 40, 12)], noise=1.0)
+        crown_band(self.mid, mid, HZ + 2, fr[1], fr[2], fr[3], 1.2, 2.0, 302, rows=2, row_dy=3.2)
+        self.near = np.full((H, W), -1, dtype=np.int16)
+        near = spur_line(33, 145, [(50, 5, 45, 13), (136, 6, 50, 12), (205, 4, 35, 12), (278, 6, 55, 14)],
+                         noise=1.0)
+        cp = P.ramp('canopy')
+        crown_band(self.near, near, HZ + 2, cp[2], cp[3], fr[3], 1.6, 2.6, 303, rows=2, row_dy=3.6)
+        self.lights = paint_foreground(P, self.near, self.night)
+        for lay in (self.mid, self.near):
+            pixlib.despeckle(lay, mask=(lay >= 0) & (np.arange(H)[:, None] < 150))
+        self.masses = belt_masses(P)
         self.path = headlamp_path()
 
     def frame(self, fi):
         t = fi / NF
         P = self.P
         img = self.base.copy()
-        paint_belt(P, img, t)
         if self.night:
             # Barafu camp lights and the summit push: headlamps spaced along the zigzag, climbing one step per frame cycle
             for x, y in ((239, int(elev_y(4650)) + 1), (241, int(elev_y(4650)) + 1), (237, int(elev_y(4650)) + 2)):
@@ -638,13 +801,10 @@ class Scene:
                 j = int(p * (L - 1))
                 x, y = self.path[j]
                 img[y, x] = P('headlamp')
-        m = self.fg >= 0
-        img[m] = self.fg[m]
-        if self.night:
-            walls = set(P.ramp('wall'))
-            for (x, y) in self.wins:
-                if 0 <= x < W and int(self.fg[y - 1, x]) in walls | {P('win')}:
-                    img[y - 1, x] = P('win')
+        paint_belt(img, self.masses, t)
+        pixlib.stamp(img, self.mid)
+        paint_belt(img, self.masses, t, scraps=True)
+        pixlib.stamp(img, self.near)
         return img
 
 
