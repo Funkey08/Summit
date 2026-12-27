@@ -125,8 +125,10 @@ def paint_massif(P, img):
         for y in range(top, FLOOR_Y):
             d = y - top
             k = 1 if x < 160 else 2                         # the right summit group darker (ref-1)
-            if n2r(x / 5.0, y / 7.0) > 0.66 and d > 2:
-                k = min(3, k + 1)                           # rock buttresses in shade (2-D patches)
+            if n2r(x / 2.5, y / 12.0) > 0.68 and d > 2:
+                k = min(3, k + 1)                           # shaded gullies between buttresses (vertical, ref-3)
+            elif x >= 160 and n2r(x / 2.5 + 40, y / 12.0) > 0.74 and d > 3:
+                k = 1                                       # a few lit rib crests on the dark summit group
             img[y, x] = rk[k]
             # rime and snow plastered on the crest (ref-3): 1-2 rows, broken
             if d < 2 and nz(x / 9.0 + 50) > 0.45:            # long rime runs, never dashes
