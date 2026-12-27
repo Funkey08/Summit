@@ -76,6 +76,7 @@ def main():
     ap.add_argument('--max-y', type=float, default=None, help='hide the route below this native row')
     ap.add_argument('--min-x', type=float, default=None, help='hide the route left of this native column')
     ap.add_argument('--rock-box', default=None, help='x0,y0,x1,y1: route visible only on colours found in this box')
+    ap.add_argument('--sky-to', type=int, default=8, help='with --rock-box: colours in rows above this are sky, never visible')
     o = ap.parse_args()
     if o.summit:
         return pinned(o)
@@ -163,7 +164,7 @@ def save(o, out, vis, how):
         x0, y0, x1, y1 = map(int, o.rock_box.split(','))
         sdir = os.path.join(WT, 'assets/pixel', o.peak + '-set', 'noon')
         img = TR.compose(sdir, json.load(open(os.path.join(sdir, 'motion.json'))), 0)
-        cols = np.setdiff1d(np.unique(img[y0:y1, x0:x1]), np.unique(img[:8, :]))
+        cols = np.setdiff1d(np.unique(img[y0:y1, x0:x1]), np.unique(img[:max(8, o.sky_to), :]))
         vis = vis & np.isin(img, cols)
         how += ', visible on the colours in box %s' % o.rock_box
     rp = os.path.join(WT, 'prototypes/pixel/set', o.peak, 'route.json')
