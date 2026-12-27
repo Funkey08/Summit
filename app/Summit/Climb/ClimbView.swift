@@ -273,7 +273,10 @@ struct ClimbTitle: View {
 
     struct Placement { var x: CGFloat; var top: CGFloat; var size: CGFloat; var width: CGFloat; var day: Bool }
 
-    static let sizes: [CGFloat] = Array(stride(from: CGFloat(96), through: 40, by: -4))
+    /// A lighter, slightly smaller cap than the Expedition's title, so the name on the climb and
+    /// summit pages weighs less than the peak (the Expedition keeps Demi Bold at up to 96 pt).
+    static let face = "AvenirNextCondensed-Medium"
+    static let sizes: [CGFloat] = Array(stride(from: CGFloat(88), through: 40, by: -4))
 
     private var kicker: String {
         if let caption { return caption }
@@ -294,11 +297,11 @@ struct ClimbTitle: View {
         }
         var last: Placement?
         for step in Self.sizes {
-            guard let font = NSFont(name: PosterTitle.titleFace, size: step) else { break }
+            guard let font = NSFont(name: Self.face, size: step) else { break }
             var w = (m.name.uppercased() as NSString).size(withAttributes: [.font: font, .kern: PosterTitle.tracking(step)]).width
             var size = step
             if w > maxWidth { size = max(step * 0.4, (step * maxWidth / w).rounded(.down) - 1); w = maxWidth }
-            let fnt = NSFont(name: PosterTitle.titleFace, size: size) ?? font
+            let fnt = NSFont(name: Self.face, size: size) ?? font
             let height = 24 + fnt.ascender - fnt.descender
             let base = TopBar.height + 22
             var top = base
@@ -348,7 +351,7 @@ struct ClimbTitle: View {
                 .foregroundStyle(fill)
                 .lineLimit(1)
             Text(mountain.name)
-                .font(.custom(PosterTitle.titleFace, size: place.size))
+                .font(.custom(Self.face, size: place.size))
                 .textCase(.uppercase)
                 .tracking(PosterTitle.tracking(place.size))
                 .foregroundStyle(fill)
