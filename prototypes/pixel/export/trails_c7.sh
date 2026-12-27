@@ -10,6 +10,8 @@ ALL="matterhorn:hero:hero mont-blanc:hero:hero kinabalu:land:land half-dome:land
 # pm10: the sets added from b-pixel-set (finished/close) and the drafts that fit trivially
 ALL="$ALL hallasan:hero:hero robson:hero:hero mount-batur:land:land taranaki:hero:hero cotopaxi:hero:hero"
 ALL="$ALL sigiriya:land:land villarrica:hero:hero diamond-head:hero:hero mount-whitney:hero:hero"
+# eve c3: the evening sets (route after the hero layer, under nearer ground/foreground)
+ALL="$ALL huayna-picchu:hero:hero ararat:hero:hero toubkal:hero:hero mount-sinai:hero:hero"
 WANT="$*"
 for spec in $ALL; do
   IFS=: read peak land after extra <<< "$spec"
