@@ -193,6 +193,36 @@ enum BackdropTone {
         return sum / Double((x1 - x0) * (y1 - y0))
     }
 
+    /// Strong horizontal edges of the drawn scene inside `rect` (window points): rows where
+    /// the colour jumps over most of the rect's width (a lake's shoreline, a far town's foot),
+    /// returned as window y, so printed lines can keep clear of them.
+    static func horizontalEdges(mountain: Mountain, library: MountainLibrary?, look: SceneLook, size: CGSize,
+                                focusX: CGFloat, rect: CGRect, progress: Double = 0) -> [CGFloat] {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
+                             progress: progress) else { return [] }
+        let x0 = max(0, Int(rect.minX * scale)), x1 = min(s.w, Int(rect.maxX * scale))
+        let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h - 1, Int(rect.maxY * scale))
+        guard x1 > x0, y1 > y0 else { return [] }
+        var out: [CGFloat] = []
+        for y in y0..<y1 {
+            var hits = 0
+            for x in x0..<x1 {
+                let a = (y * s.w + x) * 4, b = ((y + 1) * s.w + x) * 4
+                var d = 0
+                for c in 0..<3 { d += abs(Int(s.pixels[a + c]) - Int(s.pixels[b + c])) }
+                if d >= 18 { hits += 1 }
+            }
+            // A line across nearly the whole block (a shoreline), not ripples or a tree's crown.
+            if Double(hits) >= 0.75 * Double(x1 - x0) { out.append(CGFloat(y + 1) / scale) }
+        }
+        if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
+            let line = "climbedges \(mountain.id) \(Int(size.width))x\(Int(size.height)) " + out.map { "\(Int($0))" }.joined(separator: ",")
+            if loggedEdges.insert(line).inserted { FileHandle.standardError.write((line + "\n").data(using: .utf8)!) }
+        }
+        return out
+    }
+    private static var loggedEdges: Set<String> = []
+
     /// The moon's disc in window points, when the scene shows one.
     static func moon(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
                      size: CGSize, focusX: CGFloat, progress: Double = 0) -> CGRect? {

@@ -61,9 +61,13 @@ struct ClimbView: View {
                         .frame(height: TopBar.height)
                         .frame(maxHeight: .infinity, alignment: .top)
 
-                        ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk)
+                        let fit = PrintClearance.fit(
+                            edges: BackdropTone.horizontalEdges(mountain: m, library: libs.library, look: model.climbLook, size: w,
+                                                                focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: p),
+                            window: w, spans: PrintClearance.climbSpans(task: s.task), tucks: [0, 8, 12], label: "climb \(m.id)")
+                        ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk, taskGap: fit.gap, tuck: fit.tuck)
                             .padding(.leading, ExpeditionView.Layout.margin)
-                            .padding(.bottom, ExpeditionView.Layout.ticketInset + 4)
+                            .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
                 }
             }
@@ -98,6 +102,83 @@ struct ClimbView: View {
         BackdropTone.luminance(mountain: m, library: libs.library, look: model.climbLook, size: size,
                                focusX: Self.focusX, rect: rect, progress: p)
     }
+}
+
+/// Keeps every printed line of the lower block off the scene's strong horizontal edges
+/// (a lake's shoreline running the width of the window): the block moves up or down a
+/// little and/or the task line rises from the readout, the least that leaves every line's
+/// glyph box `clear` pt from every edge. Spans are each line's glyph box in pt above the
+/// window's bottom with the block at its usual place (measured from the snapshots);
+/// `true` marks the task line(s), which move with the gap.
+enum PrintClearance {
+    /// group 0: lines under the readout (move with dy); 1: the readout row (dy - tuck);
+    /// 2: the task line(s) (dy - tuck + gap).
+    typealias Span = (lo: CGFloat, hi: CGFloat, group: Int)
+    struct Fit { var dy: CGFloat = 0; var gap: CGFloat = 0; var tuck: CGFloat = 0 }
+
+    /// The far shore's zone: where the task line and the big readout print (the lower lines
+    /// sit on the near ground and its own edges are part of the foreground they print on).
+    static func scanRect(_ w: CGSize) -> CGRect {
+        CGRect(x: ExpeditionView.Layout.margin, y: max(0, w.height - 280),
+               width: min(520, w.width - 2 * ExpeditionView.Layout.margin), height: 170)
+    }
+
+    static func twoLines(_ task: String?) -> Bool {
+        guard let task, let f = NSFont(name: "AvenirNext-Medium", size: 17) else { return false }
+        return (task as NSString).size(withAttributes: [.font: f]).width > 516
+    }
+
+    /// Climb: task, readout (+ next camp), trail line, facts, blocked + Hold (with its rule).
+    static func climbSpans(task: String?) -> [Span] {
+        var s: [Span] = [(131, 195, 1), (100, 116, 0), (66, 82, 0), (26, 48, 0)]
+        if task != nil { s.append((216, twoLines(task) ? 259 : 236, 2)) }
+        return s
+    }
+
+    /// Summit: task, readout with the stamp beside it, facts, links (with their rules).
+    static func summitSpans(task: String?) -> [Span] {
+        var s: [Span] = [(96, 200, 1), (70, 89, 0), (26, 50, 0)]
+        if task != nil { s.append((200, twoLines(task) ? 242 : 220, 2)) }
+        return s
+    }
+
+    /// `tucks`: how far the readout may sink toward the trail line (the digits have no
+    /// descenders; the climb has ~15 pt of empty descent there, the summit's stamp none).
+    static func fit(edges: [CGFloat], window: CGSize, spans: [Span], tucks: [CGFloat] = [0], clear: CGFloat = 8,
+                    label: String = "") -> Fit {
+        let e = edges.map { window.height - $0 }
+        func worst(_ f: Fit) -> CGFloat {
+            var m = CGFloat.infinity
+            for s in spans {
+                let off = f.dy - (s.group >= 1 ? f.tuck : 0) + (s.group == 2 ? f.gap : 0)
+                let lo = s.lo + off, hi = s.hi + off
+                for y in e { m = min(m, y < lo ? lo - y : (y > hi ? y - hi : -min(y - lo, hi - y))) }
+            }
+            return m
+        }
+        var best = Fit()
+        if worst(best) < clear {
+            var bestCost = CGFloat.infinity, bestWorst = -CGFloat.infinity
+            for tuck in tucks {
+                for dy in stride(from: CGFloat(-10), through: 76, by: 2) {
+                    for gap in stride(from: CGFloat(0), through: 24, by: 2) {
+                        let f = Fit(dy: dy, gap: gap, tuck: tuck)
+                        let w = worst(f), cost = abs(dy) + gap * 1.5 + tuck * 0.5
+                        if w >= clear, cost < bestCost || bestWorst < clear { best = f; bestCost = cost; bestWorst = w }
+                        else if bestWorst < clear, w > bestWorst { best = f; bestWorst = w }
+                    }
+                }
+            }
+        }
+        if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
+            let line = String(format: "printfit %@ %dx%d dy=%.0f gap=%.0f tuck=%.0f clear %.0f -> %.0f", label,
+                              Int(window.width), Int(window.height), best.dy, best.gap, best.tuck,
+                              min(999, worst(Fit())), min(999, worst(best)))
+            if logged.insert(line).inserted { FileHandle.standardError.write((line + "\n").data(using: .utf8)!) }
+        }
+        return best
+    }
+    private static var logged: Set<String> = []
 }
 
 /// The same edgeless wash as the Expedition's plan line, taller and held under a printed
@@ -141,20 +222,19 @@ struct PosterWash: View {
             : [.init(color: wash.opacity(0), location: 0), .init(color: wash.opacity(a * 0.8), location: 0.3),
                .init(color: wash.opacity(a), location: 1)]
         let w = max(1, width)
-        let fade: [Gradient.Stop] = soft
-            ? [.init(color: .black, location: 0), .init(color: .black, location: min(0.6, 560 / w)),
-               .init(color: .black.opacity(0.78), location: min(0.66, 640 / w)),
-               .init(color: .black.opacity(0.48), location: min(0.72, 710 / w)),
-               .init(color: .black.opacity(0.2), location: min(0.78, 780 / w)),
-               .init(color: .black.opacity(0.05), location: min(0.83, 840 / w)),
-               .init(color: .clear, location: min(0.88, 890 / w))]
-            : [.init(color: .black, location: 0), .init(color: .black, location: min(0.8, 540 / w)),
-               .init(color: .clear, location: min(0.98, 780 / w))]
+        // Held under the printed block (to x 520), then a long cosine fade (9 stops) to nothing
+        // by x 1100 (or the window's edge): no column-to-column step reads as a band.
+        let hold: CGFloat = 520, end = max(hold + 200, min(w - 24, 1100))
+        let fade: [Gradient.Stop] = [.init(color: .black, location: 0)] + (0...8).map { i in
+            let t = Double(i) / 8
+            let x = hold + (end - hold) * CGFloat(t)
+            return Gradient.Stop(color: .black.opacity(0.5 * (1 + cos(Double.pi * t))), location: min(1, x / w))
+        }
         LinearGradient(stops: rise, startPoint: .top, endPoint: .bottom)
             .frame(height: 360)
             .frame(maxWidth: .infinity)
             .mask(LinearGradient(stops: fade, startPoint: .leading, endPoint: .trailing))
-            .opacity(a > 0.005 ? 1 : 0)
+            .opacity(a > 0.005 && ProcessInfo.processInfo.environment["SUMMIT_NO_WASH"] == nil ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -275,6 +355,10 @@ struct ClimbPrint: View {
     var mountain: Mountain
     var progress: Double
     var darkInk: Bool
+    /// Extra room under the task line (keeps it off a shoreline; `PrintClearance`).
+    var taskGap: CGFloat = 0
+    /// How far the readout row sinks toward the trail line (into its empty descent).
+    var tuck: CGFloat = 0
 
     private var fg: Color { darkInk ? PosterTitle.printInk : PosterTitle.cream }
 
@@ -291,6 +375,7 @@ struct ClimbPrint: View {
                     .lineLimit(2)
                     .frame(maxWidth: 520, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, taskGap)
             }
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(SummitFormat.elevation(pos?.elevation ?? mountain.elevation))
@@ -306,6 +391,7 @@ struct ClimbPrint: View {
             }
             .foregroundStyle(fg)
             .accessibilityElement(children: .combine)
+            .padding(.bottom, -tuck)
             TrailProgress(mountain: mountain, progress: progress, rail: fg.opacity(0.35), campAhead: fg.opacity(0.7))
                 .frame(width: 400, height: 14)
                 .padding(.top, 2)
@@ -413,18 +499,20 @@ struct HoldButton: View {
 
     private func printed(_ ink: Color, _ p: CGFloat) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: "arrow.uturn.backward").font(.system(size: 11, weight: .bold))
-            Text(title).font(Typo.body(13, .semibold))
+            // The control reads as the poster's one action: an accent turn-back arrow and an
+            // accent rule (as Begin on the drawer poster), the words in the backdrop's ink.
+            Image(systemName: "arrow.uturn.backward").font(.system(size: 12, weight: .heavy))
+                .foregroundStyle(Palette.accent)
+            Text(title).font(Typo.body(14, .bold)).foregroundStyle(ink)
         }
-        .foregroundStyle(ink)
         .lineLimit(1)
         .fixedSize()
         .padding(.vertical, 6)
         .overlay(alignment: .bottomLeading) {
             GeometryReader { g in
                 ZStack(alignment: .bottomLeading) {
-                    Rectangle().fill(ink.opacity(0.6)).frame(height: 1.5)
-                    Rectangle().fill(Palette.accent).frame(width: g.size.width * p, height: 3)
+                    Rectangle().fill(Palette.accent).frame(height: 2)
+                    Rectangle().fill(Palette.accentDeep).frame(width: g.size.width * p, height: 4)
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .bottomLeading)
             }

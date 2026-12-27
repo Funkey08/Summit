@@ -90,9 +90,15 @@ struct SummitView: View {
                                        caption: "Summit reached  ·  " + date.formatted(.dateTime.day().month(.abbreviated).year()))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         }
-                        printed(e, fg, date)
+                        let fit = m.map { mm in
+                            PrintClearance.fit(
+                                edges: BackdropTone.horizontalEdges(mountain: mm, library: libs.library, look: look, size: w,
+                                                                    focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: 1),
+                                window: w, spans: PrintClearance.summitSpans(task: e.task), label: "summit \(mm.id)")
+                        } ?? PrintClearance.Fit()
+                        printed(e, fg, date, taskGap: fit.gap)
                             .padding(.leading, ExpeditionView.Layout.margin)
-                            .padding(.bottom, ExpeditionView.Layout.ticketInset + 4)
+                            .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
                 }
             }
@@ -106,7 +112,7 @@ struct SummitView: View {
         }
     }
 
-    private func printed(_ e: LogEntry, _ fg: Color, _ date: Date) -> some View {
+    private func printed(_ e: LogEntry, _ fg: Color, _ date: Date, taskGap: CGFloat = 0) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let task = e.task {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -115,6 +121,7 @@ struct SummitView: View {
                 }
                 .frame(maxWidth: 520, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, taskGap)
             }
             // The readout, with the stamp landing just right of it (inside the wash).
             HStack(alignment: .center, spacing: 26) {
