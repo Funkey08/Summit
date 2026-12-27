@@ -13,7 +13,8 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (shared set library)
-from pixlib.water import waterline
+from pixlib.water import waterline              # noqa: E402
+from pixlib.canvas import despeckle             # noqa: E402
 from pixlib.life import draw_birds, headlamp                            # noqa: E402
 
 W, H, SCALE = 320, 205, 4
@@ -720,10 +721,18 @@ def frame(f, night):
     matterhorn(c, night)
     if not night:
         banner(c, f)
-    if night:
-        headlamps(c, f)
     riffelhorn(c, night)
     right_slope(c)
+    # pixlib despeckle on the land above the lake (never on stars, clouds, the hut or lamps)
+    keep = np.isin(c, [I[n] for n in ('sky0', 'sky1', 'sky2', 'sky3', 'sky4', 'cl0', 'cl1', 'cl2', 'cl3',
+                                       'star', 'moon', 'hut', 'lamp')])
+    land = ~keep
+    land[LIP + 3:] = False
+    hx, hy = HUT
+    land[hy - 5:hy + 3, hx - 4:hx + 10] = False
+    despeckle(c, mask=land)
+    if night:
+        headlamps(c, f)
     lt = lake_lip(c, night, f)
     shore = lake(c, lt, night, f)
     near_shore(c, shore, night)
