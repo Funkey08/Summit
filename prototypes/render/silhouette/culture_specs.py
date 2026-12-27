@@ -304,8 +304,8 @@ def everest(V, p, tod):
     out += flags_on_string(V, top, (0.08, K.ground(pl, 0.08) - 0.005), 0.03, 11, fc[:5] + [near], 1.7)
     out += flags_on_string(V, top, (0.40, K.ground(pl, 0.40) - 0.004), 0.04, 11, fc[:5] + [near], 1.7)
     # yaks grazing on the moraine
-    yk = V.place(K.yak(6.0, 1), 0.12, K.ground(pl, 0.12) + 0.004) + V.place(K.yak(5.2, -1), 0.172,
-                                                                             K.ground(pl, 0.172) + 0.004)
+    yk = V.place(K.yak(6.0, 1), 0.12, K.ground(pl, 0.12) + 0.004) + V.place(K.yak(5.2, -1), 0.20,
+                                                                             K.ground(pl, 0.20) + 0.004)
     out.append(("poly", yk, near))
     # Gorak Shep lodges: stone blocks with coloured tin roofs
     stone = T(tod, "#8a7a66", "#2a3066", "#5a4a5a")
