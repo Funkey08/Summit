@@ -74,7 +74,7 @@ def bank(img, sc, st, ss, terr, wat):
 
 def main():
     t0 = time.time()
-    sc = C.F.Scene("everest", fov=37.0, exag=1.0, summit_x=0.55, summit_y=0.27, dmax_km=45, d0=25.0)
+    sc = C.F.Scene("everest", fov=40.0, exag=1.0, summit_x=0.55, summit_y=0.2, dmax_km=45, d0=25.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
@@ -82,7 +82,7 @@ def main():
         C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/everest-h21.00-app.png", glyphs(), bank)
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
-        sc.summit_y = 0.28
+        sc.summit_y = 0.21
         sc.cast(3840, 2400)
         C.render(sc, DUSK, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/everest.png", glyphs(), bank)
     print(f"total {time.time() - t0:.0f}s")
