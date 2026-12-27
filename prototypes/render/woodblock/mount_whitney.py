@@ -62,8 +62,8 @@ CREST = np.array([crest_y(x) for x in XC])
 PAL = {
     "noon": dict(sky0="#2f62b0", sky1="#cfe0ee", far="#aab7c8", rock="#bec1ca", rock2="#9a9eae", rocksh="#7a8096",
                  rib="#9ca2b2", snow="#fbfbf8", snowsh="#c4cede", lpp="#c6c4c2", lpp2="#a6a4a6", lppsh="#7e8292",
-                 fan="#b8ab88", fan2="#a49a78", sage="#a2a886", creek="#4a5e3c", tor="#d9a66e", tor2="#c08850",
-                 torsh="#8e5e3c", varnish="#6e4630", sand="#e2c89c", sand2="#cfae7c", road="#ecdcb8",
+                 fan="#b8ab88", fan2="#a49a78", sage="#a2a886", creek="#4a5e3c", tor="#d2ac80", tor2="#b48c62",
+                 torsh="#7e5a44", varnish="#5e4234", sand="#e2c89c", sand2="#cfae7c", road="#ecdcb8",
                  brush="#87906e", brush2="#646c52", key="#4c4a5c", cloud="#ffffff", cloudsh="#dbe4ee",
                  cloudsh2="#b4c0d2"),
     "night": dict(sky0="#060924", sky1="#3c4c86", far="#2c3866", rock="#7d8ab8", rock2="#5e6a9a", rocksh="#36406e",
@@ -85,9 +85,11 @@ def poly_under(top_pts, bottom=FOOT + 20):
     return top_pts + [(top_pts[-1][0], bottom), (top_pts[0][0], bottom)]
 
 
-def buttresses(v, xa, xb, top_f, foot_f, col, seed, alpha, light_left=True, nmin=14, nmax=44, gap=(16, 60)):
+def buttresses(v, xa, xb, top_f, foot_f, col, seed, alpha, light_left=True, nmin=14, nmax=44, gap=(16, 60), vary=False):
     """Vertical granite ribs: each a shaded plane from the crest down to the fan, narrow at the top and widening
-    to a blunt foot (shade on the side away from the sun), uneven widths and gaps."""
+    to a blunt foot (shade on the side away from the sun), uneven widths and gaps.
+    vary (c13, audit: the wall read as a curtain of equal vertical planes): each plane ends at its own depth
+    (some mid-wall, some at the fan), leans its own way, and a few pair up as a buttress + its gully."""
     r = np.random.default_rng(seed)
     polys = []
     x = xa + r.uniform(0, 20)
@@ -95,8 +97,13 @@ def buttresses(v, xa, xb, top_f, foot_f, col, seed, alpha, light_left=True, nmin
         w = r.uniform(nmin, nmax)
         t0 = top_f(x) + r.uniform(4, 16)
         f = foot_f(x)
-        lean = r.uniform(-0.06, 0.1) * (f - t0)
-        wt = w * r.uniform(0.25, 0.45)
+        if vary:
+            f = t0 + (f - t0) * r.choice([0.38, 0.55, 0.7, 1.0, 1.0]) * r.uniform(0.9, 1.05)
+            lean = r.uniform(-0.05, 0.32) * (f - t0)
+            wt = w * r.uniform(0.15, 0.6)
+        else:
+            lean = r.uniform(-0.06, 0.1) * (f - t0)
+            wt = w * r.uniform(0.25, 0.45)
         polys.append([(x, t0), (x + wt, t0 + 4), (x + w + lean, f), (x + lean * 0.6 - w * 0.15, f)])
         x += w + r.uniform(*gap)
     v.fill(v.mask(polys), col, alpha=alpha)
@@ -185,16 +192,31 @@ def tor(v, cx, base, w, h, seed, p, light_left=True):
         rx, ry = rx * sc, ry * sc
         ells.append((cx + t * w, base - ry - hy, rx, ry))
     ells.sort(key=lambda e: -e[1])  # paint low boulders first
-    back = [(x, y + 1.5, rx + 1.6, ry + 1.4) for x, y, rx, ry in ells]
-    v.fill(v.ellipse_mask(back), p["varnish"], alpha=0.9)
-    for x, y, rx, ry in ells:
+    # c13: every boulder an angular weathered block; the varnish behind follows the blocks (no round halo)
+    bps = [_block(x, y, rx, ry, r) for x, y, rx, ry in ells]
+    back = [[(x + (px_ - x) * 1.07, y + 1.5 + (py_ - y) * 1.07) for px_, py_ in bp] for (x, y, rx, ry), bp in zip(ells, bps)]
+    v.fill(v.mask(back), p["varnish"], alpha=0.9)
+    for (x, y, rx, ry), bp in zip(ells, bps):
         # two flat blocks per boulder: the shade tone, then the lit body shifted up-left (a shade crescent
-        # remains on the lower right)
-        m = v.ellipse_mask([(x, y, rx, ry)])
+        # remains on the lower right only). c13 (audit c12: the heaps read as cartoon buns)
+        m = v.mask([bp])
         v.fill(m, p["torsh"])
-        lt = v.ellipse_mask([(x - rx * 0.1, y - ry * 0.1, rx * 0.92, ry * 0.9)])
+        lt = v.mask([[(x + (px_ - x) * 0.98 - rx * 0.14, y + (py_ - y) * 0.98 - ry * 0.16) for px_, py_ in bp]])
         v.bokashi(lt * m, p["tor"], y - ry, p["tor2"], y + ry, gamma=0.9)
     return None
+
+
+def _block(x, y, rx, ry, r):
+    """A weathered granite block: 7-9 corners round an ellipse, radii jittered, the top flattened."""
+    n = int(r.integers(7, 10))
+    a0 = r.uniform(0, 2 * math.pi)
+    pts_ = []
+    for k in range(n):
+        a = a0 + 2 * math.pi * k / n + r.uniform(-0.2, 0.2)
+        rr_ = r.uniform(0.86, 1.08)
+        px_, py_ = x + rx * rr_ * math.cos(a), y + ry * rr_ * math.sin(a)
+        pts_.append((px_, max(py_, y - ry * 0.78)))
+    return pts_
 
 
 def _old_tor2(v, cx, base, w, h, seed, p, light_left=True):
@@ -303,7 +325,7 @@ def draw(v, mode):
     mc = v.mask([poly_under(top)])
     v.bokashi(mc, p["rock"], 250, p["rock2"], FOOT, gamma=1.1)
     # vertical buttress shade planes on the lower wall (sun from the left/south: right sides of ribs in shade)
-    buttresses(v, 300, 1600, crest_y, lambda x: FOOT + 10, p["rocksh"], 31, 0.16, nmin=26, nmax=70, gap=(50, 150))
+    buttresses(v, 300, 1600, crest_y, lambda x: FOOT + 10, p["rocksh"], 31, 0.16, nmin=26, nmax=70, gap=(50, 150), vary=True)
     # snow on the upper face: a mantle under the crest running down couloirs, rock ribs standing out of it; it
     # starts at the plain crest (the needles rise out of it as bare rock) and below Whitney's sheer summit block
     xs_, ys_ = zip(*CREST_V)
