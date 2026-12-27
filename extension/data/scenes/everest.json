@@ -222,7 +222,7 @@
    "name": "pole",
    "on": "crest",
    "x": 880,
-   "scale": 40,
+   "scale": 30,
    "stones": 22,
    "rotation": -5,
    "sink": 10
@@ -320,7 +320,7 @@
     {
      "from": "cairn",
      "to": "pole",
-     "sag": 60,
+     "sag": 45,
      "size": 105,
      "spacing": 40
     },
