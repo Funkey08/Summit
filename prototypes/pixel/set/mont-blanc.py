@@ -415,10 +415,14 @@ def bossons(c):
                 u = (x - xl) / max(1, xr - xl)               # 0 left (lit) .. 1 right (shade)
                 u = u + sv[i] * 0.04
                 nm = 'sn0' if u < 0.42 else ('sn1' if u < 0.8 else 'sn2')
+                # cycle 6: the snout ends ragged (lobes 2-4 px wide reach different depths), never a ruled bar
+                cut = (_cellhash(x // 3, 7) % 4) if u > 0.1 else 3
+                if n < cut:
+                    continue
                 if n < front_rows:                           # serac front: blue-grey ice face, dirty foot
                     nm = 'sn1' if n == front_rows - 1 and u < 0.6 else 'sn3'
-                    if n < 2 and (x + n) % 5 != 0:
-                        nm = 'mo0'                           # grey debris-covered snout melting into the forest
+                    if n <= cut and _cellhash(x // 2, 11) % 3 == 0:
+                        nm = 'mo0'                           # grey debris on the snout's foot, in patches
                 c[y, x] = I[nm]
             # lateral moraine on the shaded right edge where the tongue is in the forest (2 px, grey)
             if y >= t[min(W - 1, xr)] - 6 and n >= front_rows:
@@ -455,7 +459,7 @@ def bossons(c):
                 x += bw + int(q.integers(1, 3))
     # Bossons: from the dome's snow (y ~ SL) to its snout in the forest; the near slope hides its foot
     y0 = int(SL[205]) - 4
-    body(y0, t[222] + 12, 203, 224, 30, 11, 4, True, ((y0 + 10, 0), (y0 + 14, 0)), 95)
+    body(y0, t[222] + 7, 203, 223, 30, 12, 4, True, ((y0 + 10, 0), (y0 + 14, 0)), 95)
     # (the Taconnaz tongue read as a second thin drip beside the rock; one broad glacier only)
 
 
