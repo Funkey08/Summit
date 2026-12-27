@@ -164,8 +164,8 @@ def build(mode, W, H):
         # starting at a skyline notch and fanning out to the foot with a stepped right edge (a buttress edge,
         # not a parallel-sided strip); only three narrow gullies, at uneven gaps, between them.
         rbf = random.Random(61)
-        faces = [(704, -96, 40), (786, -30, 104), (874, -22, 16), (1066, -28, 10), (1126, -54, 132),
-                 (1236, -18, 12), (1352, -40, 22), (1486, -84, 70)]
+        faces = [(704, -96, 40), (786, -30, 104), (874, -64, 18), (1066, -72, 30), (1126, -54, 132),
+                 (1352, -74, 40), (1486, -84, 70)]
         for xt, dl, dr in faces:
             y0 = far(xt) + 2
             lean = (xt - sx) * 0.03
@@ -179,7 +179,8 @@ def build(mode, W, H):
                 right.append((xc + 3 + dr * (t ** 0.75) * step, yy))
             s.p(path(right + left[::-1]), colour)
         # Whitney's sheer east face: one calm shade plane under the block's right edge (ref-2: the summit block)
-        s.p(path([(990, 222), (996, 250), (1010, 266), (1030, 420), (1004, 560), (972, 420), (982, 300)]), colour)
+        s.p(path([(990, 222), (996, 250), (1010, 266), (1034, 420), (1046, 650), (966, 650), (972, 420), (982, 300)]),
+            colour)
     cols(c["rock_sh"])
     # winter snow (ref-2): one band under the crest, deepest under Whitney, tongues down the gullies; the buttress
     # shade continues through it as blue snow shade
