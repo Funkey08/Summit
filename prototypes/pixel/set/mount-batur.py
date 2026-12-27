@@ -382,10 +382,22 @@ def temple(img, P, night, lights):
         put(img, 58, y, P('trunk', 1))
         put(img, 67, y, P('trunk', 1))
         put(img, 68, y, P('trunk', 1))
+    # pm10 (findings-c9: a plain grey box wall): a coping cap with its shadow row, and recessed carved panels
+    # of varied width along the wall (paduraksa-style), lit on their left jamb
+    rp_ = rng(377)
+    panels, px_ = [], x0 + 3
+    while px_ < x1 - 6:
+        pw = 3 + int(rp_.random() * 3)
+        panels.append((px_, px_ + pw))
+        px_ += pw + 4 + int(rp_.random() * 5)
     for x in range(x0, x1):
         top = SHORE[x] - 6
+        inp = next(((a, b) for (a, b) in panels if a <= x < b), None)
         for y in range(top, SHORE[x] + 1):
-            put(img, x, y, st[0] if y == top else (st[1] if y < SHORE[x] - 1 else st[2]))
+            c = st[0] if y == top else (st[2] if y == top + 1 else (st[1] if y < SHORE[x] - 1 else st[2]))
+            if inp and top + 3 <= y <= SHORE[x] - 2:
+                c = st[0] if x == inp[0] else st[2]
+            put(img, x, y, c)
     # candi bentar: a split gate, two solid stepped towers whose inner faces are cut sheer (ref-6 style
     # carved grey stone), outer sides stepping in toward the top
     gx = 76
