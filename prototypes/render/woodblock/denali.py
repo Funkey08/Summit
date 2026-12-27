@@ -172,12 +172,12 @@ def draw(v, mode):
                                                                                            (px - hr.uniform(30, 70), py + 14)])
     v.fill(v.mask(hsh) * m3, p["hillsh"], alpha=0.8)
     gul = []
-    for _ in range(14):
+    for _ in range(9):
         x = hr.uniform(-20, 1620)
-        y = float(np.interp(x, XS, L3)) + hr.uniform(4, 14)
-        L = hr.uniform(8, 30)
+        y = float(np.interp(x, XS, L3)) + hr.uniform(3, 8)
+        L = hr.uniform(6, 16)
         gul.append([(x, y), (x - L * 0.3, y + L)])
-    v.keyline(gul, p["gully"], 1.0, var=0.5, seed=42, alpha=0.75, many=True)
+    v.keyline(gul, p["gully"], 0.9, var=0.5, seed=42, alpha=0.55, many=True)
     v.keyline(pts(L3), p["hillkey"], 1.0, seed=2, alpha=0.8)
     # --- the tundra lowland and the braided river: thin flat bands to the horizon ------------------------
     flat_top = lambda x: HZ - 16 + 3 * math.sin(x / 90.0)
