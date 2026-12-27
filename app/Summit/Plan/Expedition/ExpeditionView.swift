@@ -280,11 +280,13 @@ struct PeakStepper: View {
             // The count opens every peak of the chosen time (a printed menu, no chip row).
             Menu {
                 ForEach(peaks) { e in
-                    Button {
+                    // A toggle item: the menu shows (and VoiceOver reads) the chosen peak as checked.
+                    Toggle(isOn: Binding(get: { e.id == model.plan.peakID }, set: { _ in
                         withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
-                    } label: {
-                        if e.id == model.plan.peakID { Label(e.name, systemImage: "checkmark") } else { Text(e.name) }
+                    })) {
+                        Text(e.name)
                     }
+                    .accessibilityLabel(e.name)
                 }
             } label: {
                 Text("\(i + 1) / \(max(peaks.count, 1))")
