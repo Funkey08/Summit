@@ -173,15 +173,19 @@ PEAKS = {
     "table-mountain": dict(
         # Bloubergstrand across Table Bay: the massif's north face lit by a northern (southern-hemisphere) sun,
         # warm at dusk from the north-west; Cape Town's lights along the far shore at night
-        dem_bands=True, sun={"noon": (10.0, 50.0), "night": (10.0, 50.0), "dusk": (300.0, 12.0)},
-        shade_thr={"noon": 0.45, "night": 0.45, "dusk": 0.45}, blur=(3, 2), min_cells=(500, 30),
+        dem_bands=True, sun={"noon": (10.0, 50.0), "night": (10.0, 50.0), "dusk": (325.0, 16.0)},
+        shade_thr={"noon": 0.45, "night": 0.45, "dusk": 0.45}, blur=(6, 4), min_cells=(6000, 30),
         seed=12, sky_mid=380, snow_layers=False, moon=(1360.0, 270.0, 13.0), nstars=120,
-        windows=(150.0, 1550.0, 655.0),
+        windows=(480.0, 1600.0, 656.0), win_n=60,
         birds=[(1180, 330, 6), (1203, 341, 4.5), (1160, 348, 4.5)],
         foreground=grass_bank(884.0, 4.0, 120, seed=8),
         zoom=1.15, y_shift=146.0, wall_zoom=1.15, wall_y_shift=146.0,
         wall_tod="dusk", app_frac=0.37, wall_frac=0.37,
-        pal={},
+        # c7: an open bay at 18 km is ruffled by the south-easter: no mirror (it read as blue hills on the water);
+        # Lion's Head and Devil's Peak sharpened to their photo tips; pale sandstone cliffs over dark lower slopes
+        no_mirror=True, ripples=40, cones=[(3, 1271.0, 0.9, 20.0), (3, 436.0, 0.7, 10.0)], skirt_y=505.0,
+        city=(470.0, 1640.0, 659.0, 660.0, 790.0, 18),
+        pal={"noon": {"lit": "#97a4c0", "shade": "#7482a4", "skirt": "#4d6079", "skirt_sh": "#41536c"}},
     ),
     "kilimanjaro": dict(
         dem_bands=True, sun={"noon": (80.0, 35.0), "night": (80.0, 35.0), "dusk": (80.0, 35.0)},

@@ -172,6 +172,17 @@ def scene_dem(pid, d0, tod, cfg):
             add = np.maximum(add, np.clip(tri, 0, 1) * h * ((lx >= x) & (lx <= x + w)))
             x += w * jr.uniform(0.4, 0.85)
         fine[i] = (lx, ly - add)
+    for (i, xc, slope, lift) in cfg.get("cones", ()):
+        # poster licence (c7): sharpen a summit the 30 m DEM rounds off (Lion's Head, Devil's Peak) into a
+        # pointed tip on the real ridge: apex = highest ridge point near xc raised by `lift`, sides at `slope`
+        lx, ly = fine[i]
+        near = np.abs(lx - xc) < 45
+        j = int(np.flatnonzero(near)[np.argmin(ly[near])])
+        apex = ly[j] - lift
+        cone = apex + np.abs(lx - lx[j]) * slope
+        cone = np.maximum(cone, apex + 0.6 * np.clip(1 - np.abs(lx - lx[j]) / 2.5, 0, 1))  # tiny blunt tip
+        env = np.clip(1 - np.abs(lx - lx[j]) / (lift / slope * 3.0), 0, 1) ** 1.5   # only near the tip
+        fine[i] = (lx, ly - np.maximum(0.0, ly - cone) * env)
     for i, cap in cfg.get("ridge_cap", {}).items():
         # keep a near ridge from dropping below a cloud belt's foot (no sky-coloured gap stripe under the belt)
         lx, ly = fine[i]
@@ -367,6 +378,33 @@ def scene_dem(pid, d0, tod, cfg):
             g = np.clip(1 - np.abs(yy - hz) / 260.0, 0, 1) ** 2 * 0.35
             cv.fill(np.broadcast_to(g, (cv.h, cv.w)).astype(np.float32), C("#ffc58f"))
         draw_layers(cv, False)
+        if cfg.get("city"):
+            # c7: a calm pale city ribbon on the far shore (flat facades, two tones, one band; Victoria Peak
+            # skyline level of detail), towers only in the CBD cluster; sized by the view (100 m ~ 22 frame px)
+            x_a, x_b, y_c, tx_a, tx_b, n_t = cfg["city"]
+            cr = np.random.default_rng(31)
+            lowp, towl, tows = [], [], []
+            x = x_a
+            while x < x_b:
+                w = cr.uniform(3.0, 9.0)
+                edge = min(1.0, (x - x_a) / 60.0, (x_b - x) / 60.0)
+                h = cr.uniform(1.5, 4.0) * (0.4 + 0.6 * edge)
+                lowp.append(np.array([[x, y_c + 1], [x + w, y_c + 1], [x + w, y_c - h], [x, y_c - h]]))
+                x += w * cr.uniform(0.7, 1.05)
+            for k in range(n_t):
+                tx = cr.uniform(tx_a, tx_b)
+                mid = 1 - abs((tx - (tx_a + tx_b) / 2) / ((tx_b - tx_a) / 2))
+                w, h = cr.uniform(3.0, 6.0), cr.uniform(6.0, 12.0) + 14.0 * mid * cr.uniform(0.5, 1.0)
+                towl.append(np.array([[tx, y_c + 1], [tx + w * 0.6, y_c + 1], [tx + w * 0.6, y_c - h], [tx, y_c - h]]))
+                tows.append(np.array([[tx + w * 0.6, y_c + 1], [tx + w, y_c + 1], [tx + w, y_c - h], [tx + w * 0.6, y_c - h]]))
+            if tod == "night":
+                c_l, c_s = mix(p["near"], p["lit"], 0.45), mix(p["near"], p["lit"], 0.25)
+            else:
+                c_l = mix(haze, C("#ffffff"), 0.4)
+                c_s = mix(c_l, p["lit"], 0.45)
+            cv.fill(cv.mask(lowp), mix(c_l, c_s, 0.35))
+            cv.fill(cv.mask(towl), c_l)
+            cv.fill(cv.mask(tows), c_s)
         if tod in ("night", "dusk") and cfg.get("windows"):
             wr = np.random.default_rng(5)
             x_a, x_b, y_w = cfg["windows"]
@@ -377,7 +415,8 @@ def scene_dem(pid, d0, tod, cfg):
             wm = (cv.yy > wy).astype(np.float32)[:, None] * np.ones((1, cv.w), np.float32)
             cv.fill(wm, p["water"][0], p["water"][1], wy, S.FH)
             del wm
-            draw_layers(cv, True)
+            if not cfg.get("no_mirror"):
+                draw_layers(cv, True)
             rr = np.random.default_rng(9)
             polys = []
             for k in range(cfg.get("ripples", 70)):
