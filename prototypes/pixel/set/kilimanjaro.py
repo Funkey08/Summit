@@ -597,10 +597,14 @@ def mango(img, P, xb, yb, h_m, r):
 
 
 def ground_shadow(img, P, xb, yb, w, base):
+    """A flat noon shadow under a crown: two rows (the lower one shorter), never a 1-row ruled line."""
     sh = P('grass', 3)
-    for x in range(int(xb - w / 2), int(xb + w / 2) + 1):
-        if 0 <= x < W and 0 <= yb < H and img[yb, x] in base:
-            img[yb, x] = sh
+    for dy, f in ((0, 1.0), (1, 0.55)):
+        hw = w / 2 * f
+        for x in range(int(round(xb - hw)), int(round(xb + hw)) + 1):
+            y = yb + dy
+            if 0 <= x < W and 0 <= y < H and img[y, x] in base:
+                img[y, x] = sh
 
 
 def track_x(y):
@@ -804,6 +808,8 @@ def paint_town(P, img, night, r):
                 for xx in range(hx - int(r.random() * 2), hx + ww - int(r.random() * 3)):
                     if 0 <= xx < W:
                         img[ly, xx] = e[0]
+                        if ly + 1 < H and xx > hx:
+                            img[ly + 1, xx] = e[1]        # a 2-row yard, never a 1-px ruled lane
             # shade trees behind the tier (mango, rain tree): each at its own depth, sized by that depth
             for _ in range(max(1, (a1 - a0) // 22)):
                 tx = int(a0 + r.random() * max(1, a1 - a0))
@@ -903,7 +909,7 @@ class Scene:
         fr = P.ramp('forest')
         mid = spur_line(32, 136, [(20, 9, 40, 12), (98, 12, 55, 14), (176, 8, 45, 12), (232, 11, 50, 15),
                                   (300, 9, 40, 12)], noise=1.0)
-        crown_band(self.mid, mid, HZ + 2, fr[1], fr[2], fr[3], 1.2, 2.0, 302, rows=2, row_dy=3.2)
+        crown_band(self.mid, mid, HZ + 2, fr[0], fr[1], fr[2], 1.2, 2.0, 302, rows=2, row_dy=3.2)
         self.near = np.full((H, W), -1, dtype=np.int16)
         near = spur_line(33, 145, [(50, 5, 45, 13), (136, 6, 50, 12), (205, 4, 35, 12), (278, 6, 55, 14)],
                          noise=1.0)
