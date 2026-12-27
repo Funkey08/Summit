@@ -3423,7 +3423,7 @@
    "type": "town",
    "layout": "slope",
    "on": "meadow",
-   "size": 2.0,
+   "size": 3.5,
    "haze": 0.03,
    "seed": 4,
    "contour": {
