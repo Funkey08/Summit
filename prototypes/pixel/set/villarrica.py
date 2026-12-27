@@ -92,8 +92,8 @@ class Scene:
         fp = vnoise(65)
         for x in range(sx - 70, sx + 3):
             d = sx - x
-            cy = YA - 2 - d * 0.22 - (fp(d * 0.15) - 0.5) * 3
-            th = 3.0 + d * 0.07 + (fp(d * 0.45 + 7) - 0.5) * 5.0       # lumpy: thickness swings by puff
+            cy = YA - 2 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6
+            th = 3.0 + d * 0.07 + (fp(d * 0.35 + 7) - 0.5) * 7.0       # lumpy: thickness swings by puff
             if d > 50 and fp((d // 5) * 1.3 + 3) < 0.45:
                 continue                                           # the far end breaks into lumps
             th = max(3.0, th)
@@ -289,13 +289,19 @@ class Scene:
                 img[by - 1, x] = hull[1]
             if night and (bx // 7) % 2 == 0:
                 img[by - 1, bx + 2] = P('accent')
-        for (mx, my) in ((180, 141), (196, 143)):                   # two yachts: 2-px masts, short booms
-            for x in range(mx - 4, mx + 6):
-                img[my, x] = hull[0]
+        for (mx, my, ml) in ((180, 141, 10), (198, 143, 8)):         # two yachts: hull, cabin, grey 2-px mast
+            for x in range(mx - 5, mx + 6):
+                img[my, x] = hull[0] if x < mx + 4 else hull[1]
                 img[my + 1, x] = hull[2]
-            for k in range(1, 12):
-                img[my - k, mx] = hull[0]
-                img[my - k, mx + 1] = hull[1]
+                img[my + 2, x] = wt[3]
+            for x in range(mx - 2, mx + 2):
+                img[my - 1, x] = hull[1]
+            for k in range(2, ml):
+                img[my - k, mx] = hull[1]
+                img[my - k, mx + 1] = hull[2]
+            for k in range(3, ml - 1):                             # furled mainsail along the boom side
+                if k > ml // 2:
+                    img[my - k, mx - 1] = hull[1]
 
     # ------------------------------------------------------------------ frame
     def frame(self, fi):
