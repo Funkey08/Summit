@@ -18,7 +18,9 @@ import terrain as T  # noqa: E402
 import rainier as R  # noqa: E402  (fir/kahikatea spires along the forest crest)
 
 LAND = dict(
-    treeline=1250, forest_slope=62, grass_slope=0, grass_below=0,     # bush-clad foothills (notes) to ~1,250 m
+    # c16 (audit: grey rock foothills, no dark V; ref-1/ref-2: bush and dark scrub reach high on the front ranges
+    # so only the Divide stays white): dark green up to 1,700 m on slopes under 75 deg (a poster's two tiers)
+    treeline=1700, forest_slope=75, grass_slope=0, grass_below=0,
     # late summer: snow and ice above ~2,000 m on the Divide, steep walls and aretes bare rock
     snow=dict(line=2150, amp=150, wavelength_m=2000, slope_lo=34, slope_max=46, slope_m_per_deg=40,
               sun_az=0, aspect_m=150, seed=17),
