@@ -29,6 +29,7 @@ PAL = {
         rock=['#a39d93', '#86817c', '#6b6a6b', '#55565c'],                           # trachyte crest
         sasa=['#a9a882', '#929271', '#7b7e62', '#666b55'],                           # olive/straw Sasa, in haze
         forest=['#6f7d68', '#5c6a5a', '#4b584d', '#3c4741'],                         # broadleaf/fir, blue in haze
+        autumn=['#8a7a5c', '#6f604c'],                                               # turning broadleaf, hazed
         haze=['#9fb2c8', '#8ea2bc', '#7f94b0', '#7086a4'],
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
@@ -45,6 +46,7 @@ PAL = {
         rock=['#4a5070', '#3e4462', '#333852', '#282c42'],
         sasa=['#3d4560', '#343b53', '#2b3146', '#22273a'],
         forest=['#283044', '#222838', '#1b202e', '#151924'],
+        autumn=['#2a2c3c', '#222432'],
         haze=['#2f3d62', '#29365a', '#233052', '#1e2a4a'],
         hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
         oreum=['#2a303b', '#232832', '#1c2029', '#161920'],
@@ -93,9 +95,10 @@ class Scene:
             return a + (b - a) * sy
 
         ys, xs = np.nonzero(mask)
+        aut = P.ramp('autumn')
         for y, x in zip(ys, xs):
             c = img[y, x]
-            for ramp in zones:
+            for zi, ramp in enumerate(zones):
                 if c in ramp:
                     xq = (x // 2) * 2
                     f = 0.40 + 0.0028 * (xq - M.sx) + 0.32 * (n2(xq / 9.0 + 3, y / 4.0) - 0.5)
@@ -103,11 +106,26 @@ class Scene:
                         f -= 0.2                                 # the lit skyline lip on the sun side
                     k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
                     img[y, x] = ramp[k]
+                    # 20 October: the broadleaf belt (600-1400 m) starts to turn: rust stands, hazed by distance
+                    if zi == 2 and n2(xq / 6.0 + 17, y / 3.0 + 11) > 0.76:
+                        img[y, x] = aut[0 if k < 2 else 1]
                     break
+        # the summit crest: grey trachyte with a small sheer cliff at its east end (ref-1, ref-6)
+        rk = P.ramp('rock')
+        sx, sy = int(M.sx), int(round(M.sy))
+        for x in range(sx - 9, sx + 13):
+            if not (0 <= x < W):
+                continue
+            top = int(math.ceil(M.hero[x] - 0.5))
+            depth = 2 if abs(x - sx) < 8 else 1
+            if sx + 5 <= x <= sx + 9:
+                depth = 4                                         # the east cliff
+            for y in range(top, top + depth):
+                img[y, x] = rk[0] if (x < sx and y == top) else rk[1] if y == top else rk[2]
 
     def __init__(self, tod):
         self.night = night = tod == 'night'
-        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'forest'}, {'hill', 'oreum'}])
+        self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'forest'}, {'hill', 'oreum'}, {'hill', 'autumn'}])
         self.M = M = Mountain(PEAK, summit_frac=SUMMIT_FRAC)
         flatten(M)
         self.bottom = bottom = H
