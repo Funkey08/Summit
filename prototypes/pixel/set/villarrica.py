@@ -100,6 +100,7 @@ class Scene:
             y0, y1 = int(round(cy - th * 0.55)), int(round(cy + th * 0.45))
             for y in range(y0, y1 + 1):
                 pl[y, x] = cl[0] if y == y0 else (cl[2] if y == y1 else cl[1])
+        despeckle(pl, pl >= 0, passes=2)
         self.plume = []
         self.cloud = (262, 30, cloud_sprite(P, r, 34, 9))
         self.cone = self.paint_cone()
@@ -224,6 +225,7 @@ class Scene:
                 img[y, x] = sd[2] if y == SH - 1 else sd[1]
         widen_hairlines(img, None, min_len=4, side=1)          # 1-px trunks and wall ends at the shore
         widen_hairlines(img.T, None, min_len=4, side=1)
+        despeckle(img, img >= 0, passes=2)                     # crown-edge flecks
         self.lights = lights
         return img
 
