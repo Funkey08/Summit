@@ -30,7 +30,7 @@ LAND = dict(
 LAND_APP = dict(LAND, rock_above=(7950, 25),
                 # cycle 4 (Victoria-Peak simplicity): faces are snow, rock only on near-vertical walls (no
                 # curvature ribs: they came out as round patches) and the dark summit pyramid above ~7,950 m
-                ribs=dict(line=5350, above=5000, slope_rib=90, slope_wall=57, conv=1e9, k=0.005, s_min=40, s_max=160),
+                ribs=dict(line=5350, above=5000, slope_rib=90, slope_wall=60, conv=1e9, k=0.005, s_min=40, s_max=160),
                 min_area=4000)
 
 DAY = dict(
