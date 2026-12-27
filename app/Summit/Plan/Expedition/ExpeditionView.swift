@@ -15,6 +15,8 @@ struct ExpeditionView: View {
     static let railInset: CGFloat = 14
     /// The poster's outer margin.
     static let margin: CGFloat = 44
+    /// Room kept clear for Plan + Begin (about 260 px) and a gap, right of the title.
+    static let controlsReserve: CGFloat = 330
 
     var body: some View {
         let open = model.planRailOpen
@@ -34,11 +36,27 @@ struct ExpeditionView: View {
                 .frame(height: 300)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .allowsHitTesting(false)
+            // A second flat shade fanning out of the lower-left corner sits behind the
+            // title block only, so pale snow or sand behind the kicker stays readable
+            // while the rest of the poster keeps its full colour.
+            EllipticalGradient(stops: [.init(color: .black.opacity(0.46), location: 0),
+                                       .init(color: .black.opacity(0.34), location: 0.45),
+                                       .init(color: .clear, location: 1)],
+                               center: .bottomLeading, startRadiusFraction: 0, endRadiusFraction: 1)
+                .frame(width: 1000, height: 540)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .allowsHitTesting(false)
 
-            PosterTitle()
-                .padding(.leading, Self.margin)
-                .padding(.bottom, Self.margin - 4)
-                .padding(.trailing, open ? Self.railWidth + Self.railInset + 32 : 330)
+            GeometryReader { geo in
+                // The title gets the width left of the controls (or of the open rail) and
+                // scales down to fit it, so it never runs under Plan/Begin or the rail.
+                let reserved = open ? Self.railWidth + Self.railInset + 32 : Self.controlsReserve
+                PosterTitle(maxWidth: max(240, geo.size.width - Self.margin - reserved),
+                            windowScale: min(1, max(0.8, geo.size.width / 1280)))
+                    .padding(.leading, Self.margin)
+                    .padding(.bottom, Self.margin - 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            }
 
             if !open {
                 PosterControls()
@@ -47,7 +65,11 @@ struct ExpeditionView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : 12)))
             } else {
-                PlanRail()
+                GeometryReader { geo in
+                    // In a short window the set-off/top/climb readouts (which the poster's
+                    // caption already shows) give their room to the settings above them.
+                    PlanRail(showsReadouts: geo.size.height >= 700)
+                }
                     .frame(width: Self.railWidth)
                     .padding(.top, TopBar.height + 4)
                     .padding([.trailing, .bottom], Self.railInset)
@@ -68,18 +90,25 @@ struct ExpeditionView: View {
 /// (summit height, climb, length of the ascent, set-off time).
 struct PosterTitle: View {
     @Environment(AppModel.self) private var model
+    /// The width the block may take (left of the controls or the open rail).
+    var maxWidth: CGFloat = .infinity
+    /// 1 at 1280 px wide and above, down to 0.8 at narrower windows.
+    var windowScale: CGFloat = 1
 
     var body: some View {
         if let m = model.planMountain {
             let facts = PeakFacts(mountain: m, look: model.look)
-            let size = Self.titleSize(for: m.name)
+            let caption = Self.caption(facts: facts, minutes: m.minutes)
+            let size = min(Self.titleSize(for: m.name) * windowScale, Self.fitSize(for: m.name, width: maxWidth))
+            let captionTracking = Self.captionTracking(caption, width: maxWidth)
             // A flat offset print of the block in ink sits under the white type (no blur),
             // so the title reads on pale snow and sand as well as on night skies.
             ZStack(alignment: .topLeading) {
-                block(m, facts: facts, size: size, tint: Palette.ink.opacity(0.42))
+                block(m, facts: facts, size: size, caption: caption, captionTracking: captionTracking,
+                      tint: Palette.ink.opacity(0.42))
                     .offset(x: 0, y: 3)
                     .accessibilityHidden(true)
-                block(m, facts: facts, size: size, tint: nil)
+                block(m, facts: facts, size: size, caption: caption, captionTracking: captionTracking, tint: nil)
             }
             .fixedSize()
             .id(m.id)
@@ -91,13 +120,19 @@ struct PosterTitle: View {
     }
 
     /// The title block, in its own colours or wholly in `tint` (its shadow print).
-    private func block(_ m: Mountain, facts: PeakFacts, size: CGFloat, tint: Color?) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func block(_ m: Mountain, facts: PeakFacts, size: CGFloat, caption: String,
+                       captionTracking: CGFloat, tint: Color?) -> some View {
+        // In the ink print, the small lines sit 1.5 pt down (not 3) in a denser ink, so
+        // they read as crisp type on pale ground instead of a doubled ghost.
+        let smallPrint: Color? = tint == nil ? nil : Palette.ink.opacity(0.75)
+        let smallLift: CGFloat = tint == nil ? 0 : -1.5
+        return VStack(alignment: .leading, spacing: 0) {
             Text(facts.countryTrail)
                 .font(Typo.body(12.5, .semibold))
                 .textCase(.uppercase)
                 .tracking(3.2)
-                .foregroundStyle(tint ?? .white.opacity(0.95))
+                .foregroundStyle(smallPrint ?? .white.opacity(0.95))
+                .offset(y: smallLift)
                 .lineLimit(1)
                 .padding(.bottom, 2)
             Text(m.name.uppercased())
@@ -112,11 +147,12 @@ struct PosterTitle: View {
             }
             .frame(height: 3)
             .padding(.bottom, 11)
-            Text(Self.caption(facts: facts, minutes: m.minutes))
+            Text(caption)
                 .font(Typo.body(12, .semibold))
                 .textCase(.uppercase)
-                .tracking(2.2)
-                .foregroundStyle(tint ?? .white.opacity(0.95))
+                .tracking(captionTracking)
+                .foregroundStyle(smallPrint ?? .white.opacity(0.95))
+                .offset(y: smallLift)
                 .lineLimit(1)
         }
     }
@@ -126,6 +162,33 @@ struct PosterTitle: View {
     static func titleSize(for name: String) -> CGFloat {
         let n = CGFloat(max(4, name.count))
         return min(104, max(52, 640 / (n * 0.5)))
+    }
+
+    /// The largest title size at which the name (heavy condensed capitals, tracked
+    /// 3.5%) fits `width`, measured with the real font.
+    static func fitSize(for name: String, width: CGFloat) -> CGFloat {
+        guard width.isFinite else { return .infinity }
+        let n = CGFloat(name.count)
+        let perPoint = textWidth(name.uppercased(), font: displayFont(100)) / 100 + 0.035 * n
+        return perPoint > 0 ? floor(width / perPoint) - 1 : .infinity
+    }
+
+    /// The caption's letter spacing: 2.2 pt, tightened (down to 0.6) when the line
+    /// would run past `width` in a narrow window.
+    static func captionTracking(_ caption: String, width: CGFloat) -> CGFloat {
+        guard width.isFinite else { return 2.2 }
+        let font = NSFont(name: "AvenirNext-DemiBold", size: 12) ?? .systemFont(ofSize: 12, weight: .semibold)
+        let plain = textWidth(caption.uppercased(), font: font)
+        let n = CGFloat(caption.count)
+        return min(2.2, max(0.6, (width - plain) / max(1, n)))
+    }
+
+    private static func displayFont(_ size: CGFloat) -> NSFont {
+        NSFont(name: "AvenirNextCondensed-Heavy", size: size) ?? .systemFont(ofSize: size, weight: .heavy)
+    }
+
+    private static func textWidth(_ s: String, font: NSFont) -> CGFloat {
+        ceil((s as NSString).size(withAttributes: [.font: font]).width)
     }
 
     static func caption(facts: PeakFacts, minutes: Int) -> String {
@@ -210,6 +273,7 @@ struct PlanRail: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var taskFocused: Bool
+    var showsReadouts = true
 
     var body: some View {
         @Bindable var model = model
@@ -258,9 +322,9 @@ struct PlanRail: View {
                         ), showUnit: true)
                     }
                     section("\(model.plan.minutes)-minute peaks") {
-                        FlowLayout(spacing: 6, rowSpacing: 6) {
+                        FlowLayout(spacing: 6, rowSpacing: 6, justify: true) {
                             ForEach(model.peaks(for: model.plan.minutes)) { e in
-                                PeakChip(name: e.name, countryCode: e.countryCode, selected: e.id == model.plan.peakID, dark: false) {
+                                PeakChip(name: e.name, countryCode: e.countryCode, selected: e.id == model.plan.peakID, dark: false, fills: true) {
                                     withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
                                 }
                                 .transition(.opacity.combined(with: .scale(scale: 0.92)))
@@ -276,9 +340,16 @@ struct PlanRail: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.never)
+            // A flat paper fade at the foot of the scroll area says "more below" when the
+            // window is short, instead of a hard cut through a row of pills.
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 22)
+                    .allowsHitTesting(false)
+            }
 
             Rectangle().fill(Palette.rule).frame(height: 1)
-            if let m {
+            if let m, showsReadouts {
                 let facts = PeakFacts(mountain: m, look: model.look)
                 HStack(spacing: 0) {
                     StatCell(value: facts.setOff, caption: "Set off")
@@ -298,6 +369,7 @@ struct PlanRail: View {
                 }
             }
             .buttonStyle(FilledButtonStyle())
+            .padding(.top, showsReadouts ? 0 : 16)
             .keyboardShortcut(.defaultAction)
             .disabled(m == nil)
         }
