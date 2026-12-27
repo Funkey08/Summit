@@ -337,7 +337,8 @@ def paint_bog(P, img, night, lights):
             d = (y - y_top) / (H - y_top)
             # cycle 6 (lead c5: 'far bog rows'): rounder 2-D patches (foreshortened only ~2:1), no streaks
             v = n2(x / 6.0, (y // 2 * 2) / (3.0 + d * 5)) + d * 0.5   # 2-row steps: no 1-row stripes
-            img[y, x] = bg[1] if v < 0.5 else bg[2] if v < 1.05 else bg[3]
+            # c8 (lead c7: 'dense even carpet'): open pale sedge flats between the tussock clumps
+            img[y, x] = bg[0] if v < 0.42 else bg[1] if v < 0.92 else bg[2] if v < 1.3 else bg[3]
             if False and d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
@@ -377,7 +378,7 @@ def paint_bog(P, img, night, lights):
     r = rng(52)
     pts = []
     tries = 0
-    while len(pts) < 280 and tries < 12000:
+    while len(pts) < 95 and tries < 12000:              # c8 (lead c7): thinned to about a third (was 280)
         tries += 1
         y = int(y_top + 2 + r.random() ** 0.75 * (H - y_top - 1))
         x = int(r.random() * W)
@@ -391,13 +392,14 @@ def paint_bog(P, img, night, lights):
         # cycle 6: mops grow in clumps with open sedge flats between (Bigo bog), not an even carpet
         # cycle 7: bigger, more open sedge flats
         dd = (y - y_top) / float(H - y_top)
-        if n2(x / (16.0 + dd * 34) + 200, y / (3.4 + dd * 9) + 200) < 0.5 and r.random() < 0.95:
+        if n2(x / (16.0 + dd * 34) + 200, y / (3.4 + dd * 9) + 200) < 0.56 and r.random() < 0.97:
             continue
         if any(abs(x - px) < (wpx + pw) * 0.3 and abs(y - py) < max(2, wpx * 0.25) for px, py, pw in pts):
             continue
         pts.append((x, y, wpx))
     # cycle 7: a few big old mops right in front (ref-4/ref-5), off the river
-    for bx, by, bm in ((22, 203, 1.5), (96, 206, 1.25), (236, 204, 1.6), (306, 199, 1.3)):
+    # c8: varied sizes (one huge, one middling, one small-near, one far-right medium)
+    for bx, by, bm in ((22, 204, 1.75), (100, 206, 0.95), (236, 204, 1.35), (306, 199, 0.75), (60, 190, 0.85)):
         pts.append((bx, by, bm * scale_at(by) * 1.7))
     pts.sort(key=lambda p: p[1])
     for x, y, wpx in pts:
