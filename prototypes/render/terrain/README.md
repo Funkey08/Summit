@@ -125,3 +125,13 @@ rock/forest violet-black. Per-peak night `pal` overrides (Everest, Half Dome, Ta
 were retinted to the same hues. New opt-in keys: `snow.radial` (radial gully stripes around the summit:
 `n`, `amp` m, `sharp`, `twist`, `seed`; Fuji) and `shade_clean.mid_area` (compact mid-tone holes in lit snow ->
 lit; Everest night). Everest: fov 37, summit_x 0.42; its night is lit from the noon's south-west side.
+
+## Cycle 15: night value structure, Everest noon snow
+
+- Half Dome night: `recompose` takes an `inks` override per time of day; at night the canyon walls are one deep
+  indigo and the High Sierra a mid violet, so the moonlit face and the shoulder are the two light planes.
+- Table Mountain night: the sandstone `rock` inks lifted (shade face a clear mid violet) and the city ribbon
+  denser (`lights` n 320, 24 clusters). Lower `tone_edges` (0.25/0.5) were tried: blotchy, not kept.
+- Kilimanjaro night: belt `cloud` inks with a wider step (lit rims (178,180,228) over a deep (66,68,128) body).
+- Everest noon: `snow` mid/shade inks bluer and darker, so the big faces read as light / half-light / shadow.
+- Tried, not kept: a deeper Fuji forest ink at noon (the haze washes it out; no visible gain).
