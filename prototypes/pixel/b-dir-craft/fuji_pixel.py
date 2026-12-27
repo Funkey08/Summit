@@ -39,26 +39,30 @@ def hsh(*a):
 # Index layout by role. Each name is one palette entry. Cycling ranges are lists of names.
 STATIC = [
     'sky0', 'sky1', 'sky2', 'sky3', 'sky4', 'sky5',          # sky bands, top to horizon
-    'star', 'moon', 'moonring',                               # day: = sky0
+    'moon',                                                   # night only (moon + stars); day: = sky0
     'cl_lit', 'cl_body', 'cl_shade',                          # hard-edged clouds
     'sn_lit', 'sn_mid', 'sn_shade',                           # snow cap
-    'sc', 'sc_shade', 'fo', 'fo_dark',                        # scoria above treeline, forest skirt
+    'sc', 'fo', 'fo_dark',                                    # scoria above treeline, forest skirt
     'hill_lit', 'hill', 'hill_dark',                          # wooded foothills (autumn, far)
-    'wall', 'roof', 'win', 'lamp',                            # far-shore town (wall = path, hull)
-    'wat_far', 'wat', 'wat_deep', 'refl', 'lampref',          # lake
-    'reed_dark', 'reed', 'plume', 'plume_hi',                 # susuki on the bank
+    'wall', 'wall_sh', 'roof', 'win',                         # far-shore town (wall = path, hull)
+    'wat_far', 'wat', 'wat_deep', 'refl',                     # lake
+    'reed', 'plume',                                          # susuki on the bank
     'lav', 'lav_hi', 'lawn', 'lawn_dk', 'earth',              # Oishi Park beds, lawn, bank
     'ma_dark', 'ma', 'ma_hi',                                 # momiji maple
 ]
-R1 = ['r1_%d' % i for i in range(6)]   # far ripples, 6 entries @ 3 steps/s
-R2 = ['r2_%d' % i for i in range(6)]   # near ripples, 6 entries @ 4.5 steps/s
-R3 = ['r3_%d' % i for i in range(4)]   # glitter path, 4 entries @ 4 steps/s
-ALIAS = {'path': 'wall', 'boat': 'wall', 'bird': 'hill_dark'}
+R1 = ['r1_%d' % i for i in range(4)]   # far ripples, 4 entries @ 2 steps/s
+R2 = ['r2_%d' % i for i in range(4)]   # near ripples, 4 entries @ 3 steps/s
+R3 = ['r3_%d' % i for i in range(3)]   # glitter path, 3 entries @ 3 steps/s
+# cycle 2 palette merges (59 -> 48 indices): stars share the moon entry, the scoria shade side
+# shares sc, lamp reflections and lamps share the window entry (amber at night), the moon ring
+# shares sky4 (night values within 1 step), plume highlight = cloud lit, reed base = earth.
+ALIAS = {'path': 'wall', 'boat': 'wall', 'bird': 'hill_dark', 'star': 'moon', 'sc_shade': 'sc',
+         'lampref': 'win', 'lamp': 'win', 'moonring': 'sky4', 'plume_hi': 'cl_lit', 'reed_dark': 'earth'}
 NAMES = STATIC + R1 + R2 + R3
 IDX = {n: i for i, n in enumerate(NAMES)}
 for _a, _b in ALIAS.items():
     IDX[_a] = IDX[_b]
-CYCLES = [(R1, 3.0), (R2, 4.5), (R3, 4.0)]   # 8 s loop: 24/6, 36/6, 32/4 whole turns
+CYCLES = [(R1, 2.0), (R2, 3.0), (R3, 3.0)]   # 8 s loop: 16/4, 24/4, 24/3 whole turns
 
 DAY = {
     'sky0': '#2b56c4', 'sky1': '#3866d0', 'sky2': '#4878da', 'sky3': '#5d8de2',
@@ -67,37 +71,35 @@ DAY = {
     'sn_lit': '#f4f6fd', 'sn_mid': '#d3ddf2', 'sn_shade': '#a5b4dc',
     'sc': '#6e6ea6', 'sc_shade': '#5f5f98', 'fo': '#46548a', 'fo_dark': '#3c4879',
     'hill_lit': '#6f5c58', 'hill': '#38404f', 'hill_dark': '#2b3242',
-    'wall': '#bdb9b0', 'roof': '#454b62', 'win': '#8f92a2', 'lamp': '#2b3242',
+    'wall': '#bdb9b0', 'wall_sh': '#8a8794', 'roof': '#7a5343', 'win': '#8f92a2',
     'wat_far': '#6493d2', 'wat': '#3a6cb4', 'wat_deep': '#2e5c9f', 'refl': '#2d4a7e',
-    'lampref': '#3a6cb4',
-    'reed_dark': '#6b5236', 'reed': '#a17d4c', 'plume': '#d2b077', 'plume_hi': '#eedcab',
+    'reed': '#a17d4c', 'plume': '#d2b077',
     'lav': '#7d7688', 'lav_hi': '#a7a2b3', 'lawn': '#7c7a48', 'lawn_dk': '#5d5d3c', 'earth': '#45342c',
     'ma_dark': '#7c1f2b', 'ma': '#c2352b', 'ma_hi': '#ec7436',
 }
-DAY['star'] = DAY['moon'] = DAY['moonring'] = DAY['sky0']
+DAY['moon'] = DAY['sky0']
 # cycling sequences (what each entry shows at phase 0)
-DAY_R1 = ['#3a6cb4', '#3a6cb4', '#4c7ec2', '#78a0da', '#4c7ec2', '#3a6cb4']
-DAY_R2 = ['#2e5c9f', '#2e5c9f', '#3e6cb0', '#8fb6e8', '#5a88c8', '#3e6cb0']
-DAY_R3 = ['#2e5c9f', '#3e6cb0', '#5a88c8', '#3e6cb0']
+DAY_R1 = ['#3a6cb4', '#4c7ec2', '#78a0da', '#4c7ec2']
+DAY_R2 = ['#2e5c9f', '#3e6cb0', '#8fb6e8', '#5a88c8']
+DAY_R3 = ['#2e5c9f', '#3e6cb0', '#5a88c8']
 
 NIGHT = {
     'sky0': '#0b1130', 'sky1': '#10183a', 'sky2': '#152045', 'sky3': '#1b2851',
     'sky4': '#22315c', 'sky5': '#2c3c68',
-    'star': '#e8ecff', 'moon': '#f3efd9', 'moonring': '#22305e',
+    'moon': '#f3efd9',
     'cl_lit': '#56628f', 'cl_body': '#3a4573', 'cl_shade': '#2a345d',
     'sn_lit': '#c3cdec', 'sn_mid': '#9aa7d2', 'sn_shade': '#7482b4',
-    'sc': '#2c3260', 'sc_shade': '#262b55', 'fo': '#1d2547', 'fo_dark': '#19203f',
+    'sc': '#2c3260', 'fo': '#1d2547', 'fo_dark': '#19203f',
     'hill_lit': '#1f2436', 'hill': '#161b2c', 'hill_dark': '#111526',
-    'wall': '#2e3246', 'roof': '#171b2b', 'win': '#ffc66a', 'lamp': '#ffe3a4',
+    'wall': '#2e3246', 'wall_sh': '#232638', 'roof': '#171b2b', 'win': '#ffc66a',
     'wat_far': '#1d2b52', 'wat': '#16234a', 'wat_deep': '#111c3e', 'refl': '#0f1834',
-    'lampref': '#a8763e',
-    'reed_dark': '#1c1a28', 'reed': '#2c2a3c', 'plume': '#4a4a64', 'plume_hi': '#5e6080',
+    'reed': '#2c2a3c', 'plume': '#4a4a64',
     'lav': '#22223a', 'lav_hi': '#2e2f4a', 'lawn': '#1e2030', 'lawn_dk': '#181a28', 'earth': '#141220',
     'ma_dark': '#1e1226', 'ma': '#2e1a30', 'ma_hi': '#3c2236',
 }
-NIGHT_R1 = ['#16234a', '#16234a', '#1f3060', '#2c4276', '#1f3060', '#16234a']
-NIGHT_R2 = ['#111c3e', '#111c3e', '#1a2a56', '#2f4a80', '#253a6c', '#1a2a56']
-NIGHT_R3 = ['#5a6ea0', '#c8d2ee', '#f2f0e0', '#8a9aca']
+NIGHT_R1 = ['#16234a', '#1f3060', '#2c4276', '#1f3060']
+NIGHT_R2 = ['#111c3e', '#1a2a56', '#2f4a80', '#253a6c']
+NIGHT_R3 = ['#5a6ea0', '#f2f0e0', '#8a9aca']
 
 
 def rgb(h):
@@ -180,9 +182,7 @@ class Scene:
                 d = math.hypot(x - mx, y - my)
                 if d <= 3.2:
                     self.put(B, x, y, 'moon')
-                elif d <= 5.6 and (x + y) % 2 == 0:
-                    self.put(B, x, y, 'moonring')
-        self.moonx = mx
+        self.moonx, self.moony = mx, my     # ring (shares sky4) is drawn at night only, in frame()
         self.paint_cone()
         self.paint_flank_cloud()
         self.paint_hills_town()
@@ -215,9 +215,10 @@ class Scene:
             edge = 117 + int(round(1.5 * math.sin(x * 0.13) + hsh(x // 5, 8) * 2))
             for y in range(max(edge, self.cone[x]), SHORE):
                 self.put(B, x, y, 'fo_dark')
-        # snow cap: flat cap, edge ragged in clumps, three long gully fingers (notes: <= ~3)
-        fingers = [(sx - 19, 11), (sx - 3, 14), (sx + 18, 9)]
-        teeth = [(sx - 30, 3), (sx + 8, 3), (sx + 30, 3)]
+        # snow cap: flat cap, edge ragged in clumps, three gully fingers of different length
+        # (ref-5: one long tongue down a main gully, one medium, one short; they wander, not icicles)
+        fingers = [(sx - 25, 6), (sx - 8, 13), (sx + 17, 9)]
+        teeth = [(sx - 30, 3), (sx + 8, 4), (sx + 30, 2)]
         self.snowline = {}
         for x in range(W):
             top = self.cone[x]
@@ -229,7 +230,8 @@ class Scene:
                 for dy in range(ln):
                     yy = snow_base + 1 + dy
                     cx = fx + (fx - sx) * (yy - snow_base) / float(snow_base - sy)
-                    width = wide * (1.0 - dy / float(ln)) + 0.45
+                    cx += int(round((hsh(fx, dy // 3, 17) - 0.5) * 1.6))     # wander along the gully
+                    width = wide * (1.0 - dy / float(ln)) ** 0.5 * (0.7 + 0.6 * hsh(fx, dy // 2, 18)) + 0.3
                     if abs(x - cx) <= width:
                         edge = max(edge, yy)
             self.snowline[x] = edge
@@ -303,40 +305,58 @@ class Scene:
                     n = 'hill_lit'
                 self.put(B, x, y, n)
         # far-shore town: clusters following the shore, denser to the east (left)
-        clusters = [(4, 46, 1.0), (48, 116, 0.9), (122, 162, 0.5), (172, 198, 0.35), (228, 264, 0.4), (280, 308, 0.3)]
-        hotels = [(12, 5, 6), (24, 6, 8), (40, 4, 7), (54, 5, 10), (66, 6, 6), (76, 8, 7), (99, 4, 6),
-                  (141, 6, 5), (244, 6, 5)]
+        # cycle 2: ryokan/hotels (ref-2: low, dark-roofed, half hidden in trees) with a 1 px eave
+        # overhang, a hipped or flat roof, a shaded west (right) end wall and window rows; houses
+        # in small groups (2-4) with gable roofs and a shaded side, trees in the gaps.
+        # (x, w, h, roof) roof: 'hip' = stepped hip, 'flat' = flat slab with parapet line
+        hotels = [(11, 7, 6, 'hip'), (27, 9, 7, 'flat'), (52, 6, 9, 'flat'), (69, 10, 5, 'hip'),
+                  (98, 6, 5, 'hip'), (140, 7, 4, 'hip'), (243, 8, 5, 'flat')]
         self.lamps = []
-        for hx, w, h in hotels:
+        for hx, w, h, kind in hotels:
+            top = SHORE - h
+            sh = max(1, w // 4)                       # shaded end wall
             for xx in range(hx, hx + w):
-                self.put(B, xx, SHORE - 1 - h, 'roof')
-                for yy in range(SHORE - h, SHORE):
-                    n = 'wall'
-                    if (yy - (SHORE - h)) % 2 == 1 and 0 < xx - hx < w - 1 and yy < SHORE - 2:
-                        n = 'win' if hsh(xx, yy, 37) > 0.35 else 'roof'
-                    if xx == hx + w - 1 and n == 'wall':
-                        n = 'win' if False else 'wall'
+                for yy in range(top, SHORE):
+                    n = 'wall_sh' if xx >= hx + w - sh else 'wall'
+                    if (yy - top) % 2 == 1 and hx < xx < hx + w - 1 and yy < SHORE - 1:
+                        n = 'win' if hsh(xx, yy, 37) > 0.3 else n
                     self.put(B, xx, yy, n)
-        for x0, x1, dens in clusters:
-            x = x0
-            while x < x1:
-                if hsh(x, 31) < dens:
-                    w = 2 + int(hsh(x, 32) * 2)
-                    yb = SHORE - 1
-                    for xx in range(x, min(x + w, x1)):
-                        self.put(B, xx, yb - 2, 'roof')
-                        self.put(B, xx, yb - 1, 'wall')
-                        self.put(B, xx, yb, 'wall' if xx != x + w - 1 else 'roof')
-                    if hsh(x, 34) > 0.45:
-                        self.put(B, x, yb - 1, 'win')
-                    x += w + 1 + int(hsh(x, 35) * 4)
-                else:
-                    x += 2
-            for xx in range(x0, x1, 5):
-                lx = xx + int(hsh(xx, 36) * 3)
-                self.put(B, lx, SHORE - 1, 'lamp')
+            if kind == 'hip':                         # eave overhang + stepped hip
+                for xx in range(hx - 1, hx + w + 1):
+                    self.put(B, xx, top - 1, 'roof')
+                for xx in range(hx + 1, hx + w - 1):
+                    self.put(B, xx, top - 2, 'roof')
+            else:                                     # flat roof slab, eave lip, a roof box
+                for xx in range(hx - 1, hx + w + 1):
+                    self.put(B, xx, top - 1, 'roof')
+                bx = hx + 1 + int(hsh(hx, 38) * (w - 3))
+                self.put(B, bx, top - 2, 'wall_sh')
+                self.put(B, bx + 1, top - 2, 'wall_sh')
+        groups = [(5, 3), (21, 2), (40, 3), (62, 2), (84, 3), (110, 2), (127, 2), (152, 2),
+                  (176, 2), (233, 2), (257, 3), (284, 2)]
+        for gx, cnt in groups:
+            x = gx
+            for k in range(cnt):
+                w = 3 + int(hsh(x, 32) * 3)                 # 3-5 px wide, 3-4 px tall
+                hw = 1 + (1 if hsh(x, 33) > 0.5 else 0)     # wall rows
+                yb = SHORE - 1
+                for xx in range(x, x + w):
+                    for r in range(hw):
+                        self.put(B, xx, yb - r, 'wall_sh' if xx == x + w - 1 else 'wall')
+                for xx in range(x - 1, x + w):              # eave row (overhang on the lit side)
+                    self.put(B, xx, yb - hw, 'roof')
+                for xx in range(x + 1, x + w - 1):          # gable/ridge row
+                    self.put(B, xx, yb - hw - 1, 'roof')
+                if hsh(x, 34) > 0.4:
+                    self.put(B, x + 1, yb, 'win')
+                x += w + 2 + int(hsh(x, 35) * 3)
+        for xx in range(4, 312, 7):
+            lx = xx + int(hsh(xx, 36) * 4)
+            if self.get(B, lx, SHORE - 1) in (IDX['hill'], IDX['hill_lit']):
+                self.put(B, lx, SHORE - 1, 'hill_dark')   # lamp post; lit at night in frame()
                 self.lamps.append(lx)
         # front tier: shore trees as rounded crowns 3-6 px, in groups, between and before houses
+        bld = {IDX[n] for n in ('wall', 'wall_sh', 'roof', 'win')}
         x = 0
         while x < W:
             grp = hsh(x, 39)
@@ -346,6 +366,8 @@ class Scene:
                 for xx in range(w):
                     hh = int(round(h * math.sin(math.pi * (xx + 0.5) / w))) + 1
                     for yy in range(SHORE - hh, SHORE):
+                        if yy < SHORE - 2 and self.get(B, x + xx, yy) in bld:
+                            continue                 # trees hide only the feet of buildings
                         n = 'hill_dark'
                         if yy == SHORE - hh and xx < w // 2 + 1 and hsh(x, xx, 44) > 0.4:
                             n = 'hill_lit'
@@ -385,14 +407,20 @@ class Scene:
                 self.put(B, x, y, 'path')
             for y in range(py + 3, H):
                 self.put(B, x, y, 'lawn_dk')
-        # lavender beds below the promenade (ref-1): big rounded mounds in two staggered rows,
-        # silver-grey in late autumn, a lit crescent on the upper left, dark gaps between them
+        # lavender beds below the promenade (ref-1): rounded mounds in two staggered rows, silver-grey
+        # in late autumn. Cycle 2: widths 5-26 px drawn from a skewed spread, gaps 0-3 px, and three
+        # tones per mound (pale / mid / dark) so the row reads as planted beds, not a tiled kerb.
         for row, y0 in enumerate((199, 206)):
             x = -6 + row * 6
             while x < W:
-                w = 8 + int(hsh(x, row, 42) * 13)
-                hmax = 3 + row + int(hsh(x, row, 47) * 4)
-                yb = y0 + int(hsh(x, row, 49) * 3) - 1
+                u = hsh(x, row, 42)
+                w = 5 + int(u * u * 21 + hsh(x, row, 43) * 4)
+                hmax = 2 + row + int(hsh(x, row, 47) * 5)
+                yb = y0 + int(hsh(x, row, 49) * 4) - 1
+                tone = hsh(x, row, 48)
+                hi, body = ('lav_hi', 'lav') if tone < 0.6 else (('lav_hi', 'lav_hi') if tone < 0.8
+                                                                  else ('lav', 'lav'))
+                lit_f = 0.4 + hsh(x, row, 44) * 0.4
                 for xx in range(x, x + w):
                     f = (xx - x + 0.5) / w
                     hgt = int(round(hmax * math.sin(math.pi * f) ** 0.6))
@@ -400,20 +428,31 @@ class Scene:
                         hgt += 1                 # tufted, bushy top (lavender stems)
                     for yy in range(yb - hgt, min(H, yb + 2)):
                         dtop = yy - (yb - hgt)
-                        if dtop == 0 and f < 0.7:
-                            n = 'lav_hi'
-                        elif dtop == 1 and f < 0.4:
-                            n = 'lav_hi'
+                        if dtop == 0 and f < lit_f + 0.2:
+                            n = hi
+                        elif dtop == 1 and f < lit_f:
+                            n = hi
                         elif f > 0.78 and dtop > 1:
                             n = 'lawn_dk' if f > 0.9 else 'lav'
+                        elif tone >= 0.8 and dtop > 2 and hsh(xx, yy, 45) > 0.6:
+                            n = 'lawn_dk'        # dark mound: stems show through
                         else:
-                            n = 'lav'
+                            n = body
                         self.put(B, xx, yy, n)
-                x += w - 2
+                x += w - 2 + int(hsh(x, row, 46) * 4)
 
     # -------------------------------------------------------------- per frame ----
     def frame(self, t, night=False):
         B = bytearray(self.base)
+        if night:
+            mx, my = self.moonx, self.moony
+            for y in range(my - 6, my + 7):
+                for x in range(mx - 6, mx + 7):
+                    d = math.hypot(x - mx, y - my)
+                    if 3.2 < d <= 5.6 and (x + y) % 2 == 0:
+                        self.put(B, x, y, 'moonring')
+            for lx in self.lamps:                 # lamps light up (share the amber window entry)
+                self.put(B, lx, SHORE - 1, 'lamp')
         self.mackerel(B, t)
         self.streak(B, t)
         self.plume(B, t)
@@ -427,33 +466,50 @@ class Scene:
         return B
 
     def mackerel(self, B, t):
-        """Cirrocumulus patch (ref-2, top left): cells drift through a fixed field, period 8 px.
-        Rows differ in cell size and height so the field reads as weather, not wallpaper."""
-        d = int(math.floor(t * 1.0)) % 8          # 1 px/s, 8 px period -> seamless in 8 s
-        y = 6
-        r = 0
-        while y < 46:
-            rowphase = int(hsh(r, 51) * 8)
-            scale = 0.45 + hsh(r, 52) * 0.9
-            for x in range(0, 124):
-                m1 = 1.0 - ((x - 34) / 40.0) ** 2 - ((y - 20) / 13.0) ** 2
-                m2 = 1.0 - ((x - 80) / 36.0) ** 2 - ((y - 32) / 10.0) ** 2
-                m = max(m1, m2 * 0.85)
-                if m <= 0.08:
-                    continue
-                p = (x + d + rowphase) % 8
-                ln = 1 + int(m * 5.5 * scale)
-                if p >= min(ln, 6):
-                    continue
-                inner = 0 < p < ln - 1
-                if m < 0.28 or ln < 3:
-                    self.put(B, x, y, 'sky5')
-                    continue
-                self.put(B, x, y, 'cl_lit' if inner else 'sky5')
-                if ln >= 4 and inner and m > 0.5:
-                    self.put(B, x, y + 1, 'cl_body')
-            y += 3 + int(hsh(r, 53) * 3)
-            r += 1
+        """Cirrocumulus patch (ref-2, top left), cycle 2: a fixed field of ~20 separate cells of
+        uneven size (3-9 px wide, 2-3 rows tall) on a jittered grid, biggest at the patch centre,
+        thinning to 1-row flecks at the rim. Cells do not drift (one-way drift cannot loop); each
+        cell breathes 1 px at its trailing end on its own clock, so the patch is alive and seamless."""
+        cells = getattr(self, '_cells', None)
+        if cells is None:
+            cells = []
+            r = 0
+            y = 7
+            while y < 46:
+                x = 2 + int(hsh(r, 54) * 9)
+                while x < 124:
+                    m1 = 1.0 - ((x - 34) / 40.0) ** 2 - ((y - 20) / 13.0) ** 2
+                    m2 = 1.0 - ((x - 80) / 36.0) ** 2 - ((y - 32) / 10.0) ** 2
+                    m = max(m1, m2 * 0.85)
+                    step = 7 + int(hsh(x, r, 55) * 8)
+                    if m > 0.12 and hsh(x, r, 56) > 0.15:
+                        w = 2 + int(m * 6 + hsh(x, r, 57) * 3)
+                        h = 1 if m < 0.3 else (2 if (m < 0.6 or hsh(x, r, 58) > 0.6) else 3)
+                        yy = y + int(hsh(x, r, 59) * 3) - 1
+                        cells.append((x, yy, w, h, int(hsh(x, r, 60) * 4)))
+                    x += step
+                y += 4 + int(hsh(r, 53) * 3)
+                r += 1
+            self._cells = cells
+        for i, (x0, y0, w, h, ph) in enumerate(cells):
+            per = (2.0, 4.0, 8.0)[i % 3]
+            grow = 1 if int(math.floor(t / per * 2 + ph * 0.5)) % 2 else 0
+            for j in range(h):
+                # rounded cell: top and bottom rows inset, lit top, body below, pale rim
+                inset = 1 if (h == 3 and j != 1) or (h == 2 and j == 0) else 0
+                xa = x0 + inset + (1 if j == h - 1 and h == 3 else 0)
+                xb = x0 + w - inset + (grow if j == min(1, h - 1) else 0)
+                for x in range(xa, xb):
+                    if h == 1:
+                        n = 'sky5' if (x - xa) in (0, xb - xa - 1) or w < 4 else 'cl_body'
+                    elif j == 0:
+                        n = 'cl_lit'
+                    elif j == h - 1:
+                        n = 'cl_body' if xa < x < xb - 1 else 'sky5'
+                    else:
+                        n = 'cl_lit' if x < xa + (xb - xa) // 2 else 'cl_body'
+                    if NAMES[self.get(B, x, y0 + j)].startswith('sky'):
+                        self.put(B, x, y0 + j, n)
 
     def plume(self, B, t):
         """Summit snow plume (guide 8, skies): 1 px particles blown east (left) by the westerly,
@@ -496,7 +552,7 @@ class Scene:
                 if n.startswith('hill') or n in ('roof', 'fo', 'fo_dark'):
                     if (y - SHORE) % 3 != 0 or hsh((x + off) // 6, y, 61) > 0.45:
                         self.put(B, x, y, 'refl')
-                elif n in ('wall', 'win') and y < SHORE + 6:
+                elif n in ('wall', 'wall_sh', 'win') and y < SHORE + 6:
                     self.put(B, x, y, 'wat_far')
         if not night:
             return
@@ -504,9 +560,9 @@ class Scene:
         for lx in self.lamps:
             if hsh(lx, 64) < 0.45:
                 continue
-            ln = 4 + int(hsh(lx, 65) * 9)
+            ln = 3 + int(hsh(lx, 65) * 6)
             for y in range(SHORE + 2, SHORE + 2 + ln):
-                if hsh(lx, y, 63) > 0.3:
+                if hsh(lx, y, 63) > 0.5:
                     off = 1 if math.sin(2 * math.pi * (t / 4.0 + y * 0.37)) > 0.7 else 0
                     self.put(B, lx + off, y, 'lampref')
 
@@ -534,7 +590,7 @@ class Scene:
             half = 1 + (y - SHORE) // 5
             for x in range(mx - half, mx + half + 1):
                 if hsh(x, y, 75) > 0.5 and (y + x // 3) % 2 == 0:
-                    self.put(B, x, y, R3[(x + int(hsh(y, 76) * 4)) % 4])
+                    self.put(B, x, y, R3[(x + int(hsh(y, 76) * 4)) % len(R3)])
 
     def boat(self, B, t):
         """Small rowing boat (ref-2 has boats on the lake), bobbing 1 px on a 4 s period."""
