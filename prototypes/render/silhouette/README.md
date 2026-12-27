@@ -51,6 +51,12 @@ cut-out snowfields), `shoulders=[(pts, tone, haze)]` (drawn lower shoulders insi
 entries `(x, w[, foot_drop])`, `no_mirror` (open water without a mirror), `cones=[(layer, x, slope, lift)]`
 (sharpen a summit the 30 m data rounds off), `city=(x_a, x_b, y, tower_x_a, tower_x_b, n)` (pale shore ribbon).
 
-Output: `~/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette/` -
+Evening cycle 1 (2026-12-27-eve): `culture.py` (motif shapes: pagoda, Japanese house, chalet, chapel, conifer,
+round tree, acacia, giraffe, rondavel, chorten, yak, stone lodge, train, boat; `View` places them in fractions of
+the OUTPUT view so zoom/crop never moves them out of frame; `mound` draws a framing bank) and `culture_specs.py`
+(one function per peak returning back-to-front layers). render.py attaches them as `cfg["culture"]`; scene.py draws
+them after the foreground. Noon sky warmed to a cream horizon, dusk to rose/orange.
+
+Output: `~/overnight-runs/summit/nights/2026-12-27-eve/renders/f-silhouette/` -
 `<peak>-h12.00-app.png`, `<peak>-h21.00-app.png` (1280x820, 3x supersampled) and
 `wallpaper/<peak>.png` (2560x1600, 2x supersampled, dusk palette).
