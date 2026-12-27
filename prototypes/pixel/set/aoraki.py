@@ -187,20 +187,33 @@ def haze_ridge(c):
 
 
 def foothills(c):
-    n = vnoise2(W, H, 6, 4, 51)
-    spur = vnoise2(W, H, 5, 12, 54)                  # spurs and gullies running down the bush slopes
+    spur = vnoise2(W, H, 7, 16, 54)                  # spurs and gullies running down the bush slopes
+    r = np.random.default_rng(55)
     for pts, seed, lit in ((LEFT_FH, 52, 'fh1'), (RIGHT_FH, 53, 'fh0')):
         t = line_of(pts, seed, 1.4, 3)
         px = [p[0] for p in pts]
-        for x in range(min(px), min(W, max(px) + 1)):
+        x0, x1 = min(px), min(W, max(px) + 1)
+        m = np.zeros((H, W), bool)
+        for x in range(x0, x1):
             for y in range(max(0, t[x]), WY + 1):
-                d = y - t[x]
-                v = 0.7 * spur[y, x] + 0.3 * n[y, x]
-                # bush canopy: value bands by depth, crowns as soft lumps along spurs (no single-pixel noise)
-                nm = lit if v > 0.55 else ('fh2' if v > 0.3 else 'fh3')
-                if d < 2:
-                    nm = 'fh0' if lit == 'fh0' else 'fh1'
+                m[y, x] = True
+                v = spur[y, x]
+                # base: spurs in light, gullies in shade, the far upper slopes a step lighter (aerial depth)
+                nm = 'fh2' if v > 0.42 else 'fh3'
+                if y - t[x] < 2:
+                    nm = lit
                 c[y, x] = I[nm]
+        # bush canopy as crown lumps (3-5 px), lit on top, thicker on the spurs, sparse in the gullies
+        for k in range(int((x1 - x0) * 3.2)):
+            cx, cy = int(r.integers(x0, x1)), int(r.integers(0, WY))
+            if not m[cy, cx] or spur[cy, cx] < 0.3 + r.random() * 0.3:
+                continue
+            w = 3 + int(r.random() < 0.5)
+            for dx in range(w):
+                for dy, tone in ((0, lit), (1, 'fh2' if lit == 'fh0' else 'fh2')):
+                    xx, yy = cx + dx, cy + dy + (1 if dx in (0, w - 1) and dy == 0 else 0)
+                    if 0 <= xx < W and m[yy, xx]:
+                        c[yy, xx] = I[tone]
 
 
 def forest_wall(c):
@@ -208,15 +221,28 @@ def forest_wall(c):
     broken by narrow kahikatea spires (ref-6) standing above the canopy."""
     top = line_of(sq([(0, 108), (60, 110), (120, 111), (160, 110), (190, 106), (220, 98), (250, 88), (280, 76),
                    (300, 66), (320, 58)]), 61, 1.6, 2)
-    lump = vnoise2(W, H, 4, 3, 62)
+    lump = vnoise2(W, H, 6, 10, 62)
     for x in range(W):
         for y in range(top[x], WY + 1):
             d = y - top[x]
             v = lump[y, x]
-            nm = 'fo0' if (d < 2 and v > 0.45) else ('fo1' if v > 0.5 else ('fo2' if v > 0.22 else 'fo3'))
+            nm = 'fo1' if d < 2 else ('fo2' if v > 0.4 else 'fo3')
             if y == WY and v < 0.5:
                 nm = 'fo3'                                  # the dark foot of the forest, broken (no ruled line)
             c[y, x] = I[nm]
+    # canopy crowns (rimu, kamahi, rata): rounded lumps 3-5 px with a lit top, denser where the slope faces us
+    q = np.random.default_rng(64)
+    for k in range(900):
+        cx, cy = int(q.integers(0, W)), int(q.integers(top.min(), WY - 1))
+        if cy < top[cx] + 1 or lump[cy, cx] < 0.25 + q.random() * 0.35:
+            continue
+        w = 3 + int(q.random() < 0.6) + int(q.random() < 0.2)
+        for dx in range(w):
+            edge = dx in (0, w - 1)
+            for dy, tone in ((0, 'fo0' if not edge else 'fo1'), (1, 'fo1'), (2, 'fo2')):
+                xx, yy = cx + dx, cy + dy + (1 if edge else 0)
+                if 0 <= xx < W and top[xx] <= yy < WY:
+                    c[yy, xx] = I[tone]
     r = np.random.default_rng(63)
     spires = sorted(set(int(v) for v in r.integers(0, W, 22)))
     for x in spires:
