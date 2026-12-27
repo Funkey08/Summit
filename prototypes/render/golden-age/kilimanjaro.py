@@ -222,29 +222,49 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 820), (500, 805), (1000, 790), (1610, 780)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["plain2"])
     hr = random.Random(8)
     # far town band: one continuous scalloped band of shade-tree crowns, roofs in front
-    crowns = [(-10, 760)] + [(x, 742 + 5 * math.sin(x / 7.3) + 4 * math.sin(x / 23.0)) for x in range(0, 1601, 8)] + [(1610, 760), (1610, 790), (-10, 790)]
+    # c17 (audit: the village was still one even row of white boxes along a line): the forest foot keeps only a
+    # thin broken hedge of far crowns; the town is a few clusters at different depths on the plain, each one a
+    # knot of shade trees with houses among them, every house and crown sized for its distance (px per metre grows
+    # with depth below the plain's horizon at y 730), drawn back to front
+    crowns = ([(x, 727 - max(0.0, 5 * math.sin(x / 7.3) + 4 * math.sin(x / 23.0) + 5 * math.sin(x / 97.0))) for x in range(-16, 1617, 8)]
+              + [(x, 745 + 3 * math.sin(x / 13.0) + 2 * math.sin(x / 41.0)) for x in range(1616, -17, -16)])
     s.p(path(crowns), c["tree2"])
-    # c13 (audit: one even row of identical boxes): houses gathered in villages of different size along the
-    # road and the forest edge, drawn back to front, varied in size and roof; the shade trees drawn after them
-    # hide some of them
-    hs = []
-    for (vc, k, nv) in [(110, 0.9, 9), (420, 1.1, 12), (690, 0.5, 4), (900, 1.2, 13), (1170, 0.7, 6), (1460, 1.0, 10)]:
-        for _ in range(nv):
-            hs.append((vc + hr.gauss(0, 42 * k), hr.uniform(752, 786), hr.uniform(9, 24), hr.uniform(6, 11)))
-    hs.sort(key=lambda h_: h_[1])
-    for (x, y, w, h) in hs:
-        s.rect(x, y - h, w, h, c["wall"])
-        s.p(path([(x - 2, y - h), (x + w + 2, y - h), (x + w - 1, y - h - 3 - w * 0.1), (x + 1, y - h - 3 - w * 0.1)]), hr.choice(c["roof"]))
-        if c["win"] and hr.random() < 0.7:
-            s.rect(x + 2.5, y - h + 1.5, 4, 4, c["win"])
-            if w > 14:
-                s.rect(x + w - 7, y - h + 1.5, 4, 4, c["win"])
-    for i in range(26):
-        x = hr.uniform(0, 1600)
-        y = hr.uniform(780, 800)
-        r = hr.uniform(14, 22)
-        for dx, dy, k in [(-r * 0.7, 2, 0.75), (r * 0.7, 3, 0.7), (0, -r * 0.35, 1.0)]:
-            s.circle(x + dx, y - 12 + dy, r * k, c["tree"])
+
+    def crown(x, y, r, col):
+        for dx, dy, k in [(-r * 0.7, 0.15, 0.75), (r * 0.7, 0.2, 0.7), (0, -0.55, 1.0)]:
+            s.circle(x + dx, y + dy * r, r * k, col)
+
+    # (centre x, ground y, houses, trees); far clusters small and tight, nearer ones larger and looser
+    clusters = [(1450, 750, 4, 4), (330, 754, 6, 5), (860, 766, 5, 4), (590, 802, 4, 3), (1060, 786, 3, 3)]
+    for (cx, cy, nh, nt) in sorted(clusters, key=lambda q: q[1]):
+        k = (cy - 730) * 0.07             # px per metre at this depth
+        items = []
+        for q in range(nt):
+            # shade trees stand mostly behind the houses; one in front breaks the row
+            dyt = k * hr.uniform(0.5, 1.5) if q == 0 else -k * hr.uniform(1.5, 4.0)
+            items.append(("t", cx + hr.gauss(0, k * 17), cy + dyt, k * hr.uniform(3.0, 4.2)))
+        for _ in range(nh):
+            items.append(("h", cx + hr.gauss(0, k * 13), cy + hr.uniform(-k * 1.0, k * 1.0), k * hr.uniform(6, 10)))
+        items.sort(key=lambda it: it[2])
+        for it in items:
+            if it[0] == "t":
+                _, x, y, r = it
+                crown(x, y - r * 0.9, r, c["tree"])
+            else:
+                _, x, y, w = it
+                h = w * hr.uniform(0.5, 0.65)
+                rf = h * 0.35
+                s.rect(x, y - h, w, h, c["wall"])
+                s.p(path([(x - w * 0.08, y - h), (x + w * 1.08, y - h), (x + w * 0.92, y - h - rf), (x + w * 0.08, y - h - rf)]), hr.choice(c["roof"]))
+                if c["win"] and hr.random() < 0.7:
+                    ws = max(2.0, w * 0.16)
+                    s.rect(x + w * 0.18, y - h * 0.7, ws, ws, c["win"])
+                    if w > 18:
+                        s.rect(x + w * 0.62, y - h * 0.7, ws, ws, c["win"])
+    # a few lone shade trees between the clusters, sized for their depth
+    for (x, y) in [(120, 758), (1250, 760), (1560, 770)]:
+        k = (y - 730) * 0.07
+        crown(x, y - k * 4.0, k * 4.2, c["tree"])
     # dry field strips on the plain (flat, few, ruled like a lithograph's colour plates)
     for (x0, y0, x1, y1, w) in [(-10, 870, 300, 850, 40), (700, 900, 1500, 860, 34), (1000, 960, 1610, 925, 50), (-10, 960, 200, 945, 30)]:
         s.p(path([(x0, y0), (x1, y1), (x1, y1 + w * 0.5), (x0, y0 + w * 0.5)]), c["plain2"])
