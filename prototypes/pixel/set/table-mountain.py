@@ -13,7 +13,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (Palette, paint_sky, paint_orb, star_field, draw_stars, save_still, check_png,  # noqa: E402
-                    to_pimage, save_gif, despeckle)
+                    to_pimage, save_gif, despeckle, mark, export_scene)
 
 PEAK = 'table-mountain'
 W, H, SCALE = 320, 205, 4
@@ -571,16 +571,24 @@ class Scene:
                 img[y, x] = cl[k]
 
     def frame(self, fi):
+        # mark(name, img) closes a stage for the app exporter (no-op otherwise): same names, same order every frame
         t = (fi % NF) / NF
         img = self.back.copy()
+        mark('land', img)
         if self.stars:
             draw_stars(self.P, img, self.stars, fi % NF, NF, below=S, sky=self.sky_ids)
+        mark('stars', img)
         self.paint_tablecloth(img, t)
+        mark('tablecloth', img)
         self.paint_sea(img, t)
+        mark('sea', img)
         self.paint_beach(img, t)
+        mark('beach', img)
         m = self.front >= 0
         img[m] = self.front[m]
+        mark('boats', img)
         self.paint_near(img, t)
+        mark('near', img)
         return img
 
     # ---- near foreground (drawn every frame, static): rocks in the wash, kelp, walkers, gulls, dune fynbos
@@ -703,6 +711,10 @@ class Scene:
 def main():
     out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else sys.argv[1]
     os.makedirs(out, exist_ok=True)
+    if '--export' in sys.argv:   # the app layer folder (summit-pixel-layers/1); --check recomposes every frame
+        exp = sys.argv[sys.argv.index('--export') + 1]
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'day', 'night': 'night'}, exp, NF, FRAME_MS,
+                                     check='--check' in sys.argv))
     stats = {}
     for tod, hour in (('day', '12.00'), ('night', '21.00')):
         sc = Scene(tod)
