@@ -68,7 +68,7 @@ def cone_line(M):
         dd = min(1.0, d)
         # pm10 (lead pm9: 'ruler-straight triangle'): more concave (steep upper cone, flaring foot) and a broader
         # rounded summit dome (e: dome radius ~5 px)
-        e, p = 1.0e-3, 0.56
+        e, p = 2.2e-3, 0.52
         y = YA + (YH - YA) * (((dd * dd + e) ** (p / 2) - e ** (p / 2)) / ((1 + e) ** (p / 2) - e ** (p / 2)))
         if x > sx:
             y += 2.0 * math.sin(math.pi * min(1.0, max(0.0, (d - 0.55) / 0.45)))   # right shoulder (ref-1)
@@ -182,10 +182,14 @@ class Scene:
                     x, y = xc + k, YA + dy
                     if mask[y, x] and y > top[x] + 1:
                         img[y, x] = sn[0 if k < ww - 1 else 1]
-        for x in range(sx - 3, sx + 6):                      # crater rim: snow just under the skyline, whole
-            for y in range(top[x] + 1, top[x] + 3):
-                if x < sx + 4 or y == top[x] + 1:
-                    img[y, x] = sn[0 if x <= sx else 1]
+        # pm10 (lead pm9: 'more snow on the cap'): a small ragged cap over the summit dome, deeper on the shaded
+        # right, its lower edge in cosine lobes that lead into the streaks
+        for x in range(sx - 9, sx + 11):
+            dxc = x - sx
+            depth = 7.0 * math.cos(min(1.0, abs(dxc - 1) / 10.5) * math.pi / 2) + (fs(x * 0.45 + 3) - 0.5) * 3.0
+            for y in range(top[x], top[x] + max(0, int(round(depth)))):
+                if mask[y, x]:
+                    img[y, x] = sn[0 if dxc <= 1 else 1]
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
         for _ in range(3):                                   # the fall line under the summit: no 1-px columns
