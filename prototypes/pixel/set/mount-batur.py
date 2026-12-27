@@ -79,8 +79,8 @@ PAL['dawn'] = dict(
 # shoulder to the crater rim): art-pixel waypoints, headlamps strung along it at dawn
 ROUTE = [(262, 122), (255, 113), (247, 106), (243, 98), (236, 91), (232, 84), (229, 76), (225, 69), (221, 64)]
 # pm9 (lead-review-pm8: the cone a little larger, it is the focus): the traced skyline is scaled about the
-# summit's x and the lake line, 1.15x in height and 1.08x in width (same ref-1 proportions)
-CK_H, CK_W = 1.15, 1.08
+# summit's x and the lake line, 1.15x in height and width (ref-1 proportions kept: base ~3.2x height)
+CK_H, CK_W = 1.15, 1.15
 
 
 def cone_xy(x, y):
@@ -173,7 +173,7 @@ def paint_cone(P, img, tod):
     """Upper cone olive-brown scoria with radial gullies, lower green casuarina/scrub in tongues up the
     gullies, old blackish lava at the left foot (ref-3)."""
     sc, co, lv = P.ramp('scoria'), P.ramp('cone'), P.ramp('lava')
-    m = (YY >= CONE[XX]) & (YY < WY) & (XX >= 64) & (XX < 302)
+    m = (YY >= CONE[XX]) & (YY < WY) & (XX >= 56) & (XX < 312)
     a = (WY - YC) / (WY - SY)                                   # 0 at the shore, 1 at the summit
     xq = np.floor(XC / 2) * 2 + 1
     phi = np.arctan2(xq - SX, np.maximum(YC - SY + 4, 1))       # fall-line angle from the summit
