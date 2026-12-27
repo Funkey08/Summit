@@ -758,7 +758,7 @@ class Scene:
         paint_far(P, land)
         r = rng(19)
         # summer cumulus building over the High Sierra behind the shoulder (notes: low on the right)
-        self.cloud = (cloud_sprite(P, r, 48, 15), 266, 48)
+        self.cloud = (cloud_sprite(P, r, 46, 21), 268, 43)   # c7: taller, heaped; its base hidden by the ridge
         self.cloud2 = (cloud_sprite(P, r, 26, 9), 236, 58)
         self.land_far = land.copy()
         paint_clouds_rest(P, land)
