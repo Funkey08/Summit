@@ -22,7 +22,7 @@ from pixlib.canvas import despeckle                           # noqa: E402
 
 W, H, SCALE = 320, 205, 4
 NAMES = ('sky0 sky1 sky2 sky3 sky4 cl0 cl1 cl2 cl3 sn0 sn1 sn2 sn3 gr0 gr1 gr2 gr3 hz0 hz1 hz2 '
-         'fv0 fv1 fv2 fv3 gn0 gn1 gn2 gn3 gs0 gs1 gs2 wood roof lamp star moon rf0 rf1 st0 ar0').split()
+         'fv0 fv1 fv2 fv3 gn0 gn1 gn2 gn3 gs0 gs1 gs2 wood roof lamp star moon rf0 rf1 st0 ar0 lx0 lx1 mo0').split()
 I = {n: i for i, n in enumerate(NAMES)}
 DAY = dict(
     sky0='#2c5fab', sky1='#386fbb', sky2='#4683c9', sky3='#5e9bd6', sky4='#86b6e2',
@@ -34,7 +34,8 @@ DAY = dict(
     gn0='#b3b7a6', gn1='#8f9585', gn2='#6c7265', gn3='#4b5148',            # Aiguilles Rouges gneiss
     gs0='#9aa457', gs1='#76823f', gs2='#55602e',                           # alpine grass
     wood='#5a3e2c', roof='#3b3534', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2',
-    rf0='#a3a8b9', rf1='#878da3', st0='#77746c', ar0='#b4505e')           # far rock band; stone footings
+    rf0='#a3a8b9', rf1='#878da3', st0='#77746c', ar0='#b4505e',           # far rock band; stone footings
+    lx0='#86a065', lx1='#66814f', mo0='#8e8a82')                          # larch (fresh July green); snout moraine
 NIGHT = dict(
     sky0='#04070f', sky1='#080e1f', sky2='#0d1630', sky3='#132042', sky4='#1a2a52',
     cl0='#6a789f', cl1='#535f88', cl2='#3e4a72', cl3='#2d3758',
@@ -45,7 +46,8 @@ NIGHT = dict(
     gn0='#2b303e', gn1='#21252f', gn2='#191c25', gn3='#12141b',            # slope in value (far lighter)
     gs0='#222a24', gs1='#1b211c', gs2='#141915',
     wood='#2a1f1c', roof='#16151a', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2',
-    rf0='#454b6b', rf1='#373c59', st0='#2a2a30', ar0='#2c2027')
+    rf0='#454b6b', rf1='#373c59', st0='#2a2a30', ar0='#2c2027',
+    lx0='#2c3a3c', lx1='#243034', mo0='#3a3d4c')
 XS = np.arange(W)
 
 
@@ -317,8 +319,13 @@ def valley_side(c):
         cents.append(g)
     cents = np.array(cents)
     warp2 = vnoise2(W, H, 10, 7, 49)
+    tier = np.full((H, W), -1, int)                      # 0 lightest .. 3 darkest under the crowns
+    gully = np.zeros((H, W), bool)
+    ytop = np.zeros(W, int)
+    FV = ['fv0', 'fv1', 'fv2', 'fv3']
     for x in range(W):
         y_top = t[x] - 6 + topn[x]
+        ytop[x] = y_top
         for y in range(y_top, H):
             d = y - (t[x] - 6)
             if d < 0:
@@ -330,18 +337,50 @@ def valley_side(c):
             p = (gg - lo) / max(1.0, hi - lo)               # 0 at a spur crest .. 1 at the next
             lit = p > 0.42                                  # lit flank left of each crest (down-left of it)
             dd = d + (depthn[y, x] - 0.5) * 14
-            if dd < 18:
-                nm = 'fv0' if lit else 'fv1'
-            elif dd < 36:
-                nm = 'fv1' if lit else 'fv2'
-            else:
-                nm = 'fv2' if lit else 'fv3'
-            c[y, x] = I[nm]
-        # crown line: spire tips of 2 px standing above the forest edge in groups with gaps
-        if (x // 2) % 3 != 2 and depthn[0, x] > 0.3:
-            for k in range(1, 1 + ((x // 2) * 7 % 3 > 0) + 1):
-                if y_top - k >= 0:
-                    c[y_top - k, x] = I['fv1']
+            tr = (0 if lit else 1) if dd < 18 else ((1 if lit else 2) if dd < 36 else (2 if lit else 3))
+            # cycle 6: a dark gully (stream bed) down each spur's shaded foot, widening down-slope
+            if d > 5 and 0.30 < p < 0.30 + 0.05 + min(0.10, d * 0.0025):
+                gully[y, x] = True
+                tr = min(3, tr + 2)
+            tier[y, x] = tr
+            c[y, x] = I[FV[tr]]
+    # cycle 6 (lead c5: 'one flat green slab with faint stripes'): the canopy as overlapping conifer crowns in
+    # stands: each crown a narrow spire (5 px base, 4-7 tall), its left 2 columns one step lighter (sun from the
+    # left), the rest the stand's tone; crowns in rows 3 px apart, every row offset, so the slope reads as
+    # spruce forest; stands of larch (yellow-green, rounder crowns) in lighter patches higher up; the gullies
+    # stay crownless and dark; spire tips poke above the forest's top edge (ragged crown line)
+    larch = vnoise2(W, H, 16, 7, 141)
+    gap = vnoise2(W, H, 9, 5, 142)
+    r = np.random.default_rng(140)
+    y = int(ytop.min()) + 1
+    row = 0
+    while y < H + 6:
+        x = -2 + (row % 2) * 2 + int(r.integers(0, 2))
+        while x < W + 2:
+            xa = min(W - 1, max(0, x))
+            ya = min(H - 1, y)
+            ok = ya >= ytop[xa] + 1 and tier[ya, xa] >= 0 and not gully[ya, xa] and gap[ya, xa] < 0.80
+            if ok:
+                hgt = int(r.integers(4, 8))
+                lx = larch[ya, xa] > 0.70 and ya - ytop[xa] < 40
+                tr = tier[ya, xa]
+                for kk in range(hgt):
+                    yy = y - hgt + 1 + kk
+                    if not 0 <= yy < H:
+                        continue
+                    hw = 0 if kk < (1 if lx else 2) else (1 if kk < hgt * (0.45 if lx else 0.6) else 2)
+                    for dx in range(-hw, hw + 1):
+                        xx = x + dx
+                        if not 0 <= xx < W:
+                            continue
+                        if lx:
+                            nm = 'lx0' if dx < 0 or (dx == 0 and hw == 0) else 'lx1'
+                        else:
+                            nm = FV[max(0, tr - 1)] if dx < 0 or (dx == 0 and hw == 0) else FV[tr]
+                        c[yy, xx] = I[nm]
+            x += 4 + int(r.integers(0, 3))
+        y += 3
+        row += 1
 
 
 def bossons(c):
@@ -357,20 +396,29 @@ def bossons(c):
         jl = vnoise(120, 5, seed, 1.2)
         jr = vnoise(120, 4, seed + 1, 1.3)
         spans = []
+        fx = [0.0, 0.28, 0.45, 0.72, 1.0]
+        fw = [w_top, w_top * 0.62, w_top * 0.5, w_top * 0.6, w_bot]
         for i, y in enumerate(range(y0, y1)):
             f = i / max(1, y1 - y0 - 1)
-            xc = x_top + (x_bot - x_top) * f
-            w = w_top + (w_bot - w_top) * f ** 0.8
+            # cycle 6 (lead c5: 'one straight white slab, a ski run'): the tongue bends (concave, steep at first,
+            # then swinging right as it leaves the basin) and its width breathes: wide basin -> neck at the
+            # icefall -> a fuller tongue -> a narrower snout
+            xc = x_top + (x_bot - x_top) * f ** 1.6 - 3.0 * np.sin(np.pi * f)
+            w = float(np.interp(f, fx, fw))
             xl = int(round(xc - w / 2)) + jl[i]
             xr = int(round(xc + w / 2)) + jr[i]
             spans.append((y, xl, xr))
+        sv = vnoise(120, 6, seed + 2, 2.0)
         for i, (y, xl, xr) in enumerate(spans):
             n = y1 - 1 - y                                   # rows above the snout
             for x in range(max(0, xl), min(W, xr)):
                 u = (x - xl) / max(1, xr - xl)               # 0 left (lit) .. 1 right (shade)
-                nm = 'sn0' if u < 0.38 else ('sn1' if u < 0.78 else 'sn2')
-                if n < front_rows:                           # serac front: blue-grey ice face under a lit lip
-                    nm = 'sn3' if n < front_rows - 1 or u > 0.6 else 'sn1'
+                u = u + sv[i] * 0.04
+                nm = 'sn0' if u < 0.42 else ('sn1' if u < 0.8 else 'sn2')
+                if n < front_rows:                           # serac front: blue-grey ice face, dirty foot
+                    nm = 'sn1' if n == front_rows - 1 and u < 0.6 else 'sn3'
+                    if n < 2 and (x + n) % 5 != 0:
+                        nm = 'mo0'                           # grey debris-covered snout melting into the forest
                 c[y, x] = I[nm]
             # lateral moraine on the shaded right edge where the tongue is in the forest (2 px, grey)
             if y >= t[min(W - 1, xr)] - 6 and n >= front_rows:
@@ -407,7 +455,7 @@ def bossons(c):
                 x += bw + int(q.integers(1, 3))
     # Bossons: from the dome's snow (y ~ SL) to its snout in the forest; the near slope hides its foot
     y0 = int(SL[205]) - 4
-    body(y0, t[222] + 12, 204, 223, 26, 9, 3, True, ((y0 + 12, 0),), 95)
+    body(y0, t[222] + 12, 203, 224, 30, 11, 4, True, ((y0 + 10, 0), (y0 + 14, 0)), 95)
     # (the Taconnaz tongue read as a second thin drip beside the rock; one broad glacier only)
 
 
