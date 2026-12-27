@@ -341,7 +341,7 @@ def paint_farm(P, img, night, lights):
                 base = int(round(FARM[min(W - 1, x)] + 16 + np.sin((x + 0.5) * 0.045) * 4 + row * 6)) - 1
                 if r.random() < 0.8 and base < H - 1:
                     hh = 4 if (x0 < 60 and row == 0) else 2 + int(r.random() < 0.4)   # shophouses taller
-                    house(img, x, base, w, hh, P, roof='hip' if r.random() < 0.85 else 'gable',
+                    house(img, x, base, w, hh, P, roof='hip' if r.random() < 2 else 'gable',   # c5: no pyramids
                           roof_ramp=roofs[int(r.random() * 3)], night=night, lights=lights, r=r, win_p=0.9)
                 elif base < H - 1:                                              # a garden tree in the gap
                     tree(img, x + 2, base, 5, 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
