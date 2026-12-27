@@ -86,7 +86,7 @@ class Scene:
         rn = rng(171)
         needles = []
         nside = np.zeros(W, dtype=bool)          # True = the needle's shaded right half
-        x = sxi - 62
+        x = sxi - 34                             # pm10: needles only beside the summit (lead pm9)
         while x < sxi - 10:
             w = 3 + int(rn.random() * 4)
             hgt = 2.5 + rn.random() * 4.5
@@ -103,6 +103,12 @@ class Scene:
             hr[x] = min(hr[x], h0[x] - 9 * (1 - x / 56.0) ** 1.4)
         for x in range(sxi - 5, sxi + 6):
             hr[x] = min(hr[x], sy0)
+        # pm10 (lead pm9: no focal summit): Whitney's sheer, flat-topped block stands clear above the crest
+        for x in range(sxi - 11, sxi + 11):
+            dx = x - sxi
+            pr = 1.0 if -7 <= dx <= 6 else max(0.0, 1 - (abs(dx) - (7 if dx < 0 else 6)) / 4.0)
+            hr[x] = min(hr[x], sy0 - 7 * pr + (0.6 if dx > 3 else 0.0))
+            nside[x] = dx > 2
         hr = np.round(hr)
         self.hero = hr
         paint_hero(P, self.land, mask, M, bottom,
@@ -117,15 +123,48 @@ class Scene:
         from pixlib import vnoise2
         n2 = vnoise2(131)
         n3 = vnoise2(137)
+        # pm10 (lead pm9: an even curtain of vertical stripes, no focal summit): the wall as BUTTRESSES -- each a
+        # spur crest dropping from a crest high point, faces falling away to both sides (max of tent ridges:
+        # f = prominence - |x - spur(y)| * slope), lit left face, shaded right face, a dark gully where two spurs
+        # meet; spurs of different widths and leans; Whitney's own spur broad and prominent (the focus)
+        rb_ = rng(181)
+        spurs = []
+        x = -6.0
+        while x < W + 6:
+            w = 16 + rb_.random() * 30
+            xi = int(min(W - 1, max(0, x)))
+            spurs.append((x, float(hr[xi]) + 2, rb_.random() * 4.0, 0.55 + rb_.random() * 0.9,
+                          (rb_.random() - 0.5) * 0.9, rb_.random() * 0.4))
+            x += w
+        spurs = [sp for sp in spurs if abs(sp[0] - M.sx) > 18]
+        spurs.append((M.sx + 1, float(hr[sxi]) + 1, 7.0, 0.5, -0.1, 0.45))     # Whitney's summit buttress
+        spurs.append((M.sx - 22, float(hr[sxi - 22]) + 2, 3.0, 1.1, 0.3, 0.1))  # the needles' spur
+        spurs.append((M.sx + 30, float(hr[sxi + 30]) + 3, 2.0, 0.9, -0.35, 0.2))
+        lx = np.array([sp[0] for sp in spurs]); ly = np.array([sp[1] for sp in spurs])
+        lc = np.array([sp[2] for sp in spurs]); ls = np.array([sp[3] for sp in spurs])
+        ll = np.array([sp[4] for sp in spurs]); lg = np.array([sp[5] for sp in spurs])
         for y in range(H):
             for x in range(W):
                 if not mask[y, x] or int(self.land[y, x]) not in rset:
                     continue
-                qx = x // 2 * 2
-                g = n2(qx / 4.5 + y * 0.02, y / 22.0) * 0.55 + n3(qx / 16.0, y / 40.0) * 0.45
-                g += max(0.0, y - 108) / 26.0 * 0.3                       # c9: the wall's foot fades into dust haze
-                g += 0.28 * math.exp(-((x - M.sx) / 9.0) ** 2) * (1.0 if y < 112 else 0.0)   # c9: Whitney's lit east buttress (focus)
-                k = 0 if g > 0.62 else 1 if g > 0.42 else 2 if g > 0.28 else 3
+                qx = x + (n2(x / 7.0, y / 5.0) - 0.5) * 3.0
+                dy = y - ly
+                cx = lx + ll * np.maximum(dy, 0)
+                f = lc - np.abs(qx - cx) * ls - np.where(dy < -1, 1e6, 0.0) + lg * np.maximum(dy, 0)
+                o = np.argsort(f)
+                i1, i2 = o[-1], o[-2]
+                lit = qx < cx[i1]
+                gully = f[i1] - f[i2] < 1.1
+                dust = max(0.0, y - 110 + (n2(x / 9.0 + 40, 3.0) - 0.5) * 10) / 22.0   # foot fades into dust haze
+                tex = n3(x // 2 / 5.0, y / 9.0)
+                if gully:
+                    k = 3 if dust < 0.5 else 2
+                elif lit:
+                    k = 0 if (y - ly[i1] < 26 + tex * 16 or dust > 0.6) else 1   # lit face, darker low down
+                else:
+                    k = 2 if dust < 0.6 else 1
+                if abs(x - M.sx) < 14 and y < 112 and lit and not gully:
+                    k = 0                                                   # Whitney's lit east buttress
                 self.land[y, x] = rk[k]
         # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
         sk_ = P.ramp('snow')
