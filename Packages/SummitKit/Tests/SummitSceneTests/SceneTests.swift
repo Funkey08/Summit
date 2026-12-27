@@ -406,6 +406,32 @@ struct CompositionTests {
         #expect(abs(Double(c.midX) - max(Double(c.width) / 2, min(1600 - Double(c.width) / 2, m.summit.x))) < 0.01)
     }
 
+    @Test func viewShiftBringsLionsHeadIntoTheCrop() throws {
+        // Table Mountain's `view.shift` slides the app crop right so Lion's Head (frame x ~1500) shows, for every
+        // focus the app uses, while the summit stays in view and the crop stays inside the frame
+        let m = try Repo.library.mountainWithLandscape(id: "table-mountain")
+        for fx in [nil, 0.64, 0.66, 0.7] as [CGFloat?] {
+            let vb = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12,
+                                                             size: CGSize(width: 1280, height: 820), focusX: fx).viewport
+            #expect(vb.maxX >= 1540 && vb.minX >= 0 && vb.maxX <= 1600.01)
+            #expect(Double(vb.minX) < m.summit.x - 30 && Double(vb.maxX) > m.summit.x + 30)
+        }
+        // a scene without the option keeps the old crop
+        let size = CGSize(width: 1280, height: 820), s = CGPoint(x: 640, y: 292)
+        #expect(SceneBuilder.viewport(for: size, summit: s) == SceneBuilder.viewport(for: size, summit: s, shift: 0))
+    }
+
+    @Test func nearProfileRedrawsMountKenyasSpires() throws {
+        // `mountain.near.profile` draws Batian and Nelion on the near layer: two summits with the Gate of the Mists
+        // notch between them, Batian (right) the higher; `near.bands` adds the ice in their gullies
+        let m = try Repo.library.mountainWithLandscape(id: "mount-kenya")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        let near = try #require(s.ridges.first { $0.role == .near })
+        let y = { (x: Double) in Double(Geo.yAt(near.points, x)) }
+        #expect(y(852) < y(816) && y(816) < y(828) - 10 && y(852) < y(828) - 20)
+        #expect(near.bands.filter { $0.material == "ice" }.count == 3)
+    }
+
     @Test func framingTreeSitsAtTheVisibleEdge() throws {
         let m = try Repo.library.mountainWithLandscape(id: "fuji")
         let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0, hour: 12, size: CGSize(width: 1280, height: 820), focusX: 0.66)

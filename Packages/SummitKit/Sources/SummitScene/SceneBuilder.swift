@@ -99,13 +99,21 @@ public struct SceneBuilder: Sendable {
     /// The visible crop of the 1600 x 900 frame for an output size (keeps the summit in view, as scene.js).
     /// With `focusX` the summit sits at that fraction of the view's width (clamped to the frame), exactly as
     /// the app's SceneHost crops for Expedition (0.66), the climb (0.64) and the summit (0.7).
-    public static func viewport(for size: CGSize, summit: CGPoint, focusX: CGFloat? = nil) -> CGRect {
+    /// `shift` (a scene's `view.shift`, frame units) then slides the crop sideways, still inside the frame and
+    /// keeping the summit in view, when a landmark the photographs always show lies off the default crop
+    /// (Table Mountain's Lion's Head, at the frame's right end).
+    public static func viewport(for size: CGSize, summit: CGPoint, focusX: CGFloat? = nil, shift: Double = 0) -> CGRect {
         let W = 1600.0, H = 900.0
         let aspect = max(0.2, Double(size.width) / max(1, Double(size.height)))
         var vbW: Double, vbH: Double
         if aspect >= W / H { vbW = W; vbH = W / aspect } else { vbH = H; vbW = H * aspect }
         let fx = focusX.map { max(0, min(1, Double($0))) } ?? 0.5
-        let vx = max(0, min(W - vbW, Double(summit.x) - fx * vbW))
+        var vx = max(0, min(W - vbW, Double(summit.x) - fx * vbW))
+        if shift != 0 {
+            vx = max(0, min(W - vbW, vx + shift))
+            vx = max(min(vx, Double(summit.x) - 40), Double(summit.x) + 40 - vbW)
+            vx = max(0, min(W - vbW, vx))
+        }
         let vy = max(0, min(H - vbH, min(Double(summit.y) - 0.2 * vbH, H - vbH)))
         return CGRect(x: vx, y: vy, width: vbW, height: vbH)
     }
@@ -171,7 +179,7 @@ final class BuildContext {
         self.focusX = focusX
         self.composition = composition
         viewport = SceneBuilder.viewport(for: size, summit: CGPoint(x: mountain.summit.x, y: mountain.summit.y),
-                                         focusX: focusX.map { CGFloat($0) })
+                                         focusX: focusX.map { CGFloat($0) }, shift: composition?["view"]?["shift"]?.number ?? 0)
         land = landscape ?? mountain.landscape ?? DefaultLandscape.make(for: mountain)
         self.progress = max(0, min(1, progress.isFinite ? progress : 0))
         let h = hour ?? mountain.trail.hour(at: self.progress)
@@ -303,7 +311,9 @@ final class BuildContext {
             var ridge = L.ridge.map { $0.isFinite ? $0 : 900 }
             // `mountain.profile`: a hand-drawn outline replacing the hero's ridge over its x range (Sigiriya's sheer
             // inselberg, which the 30 m DEM smears into a dome)
-            if i == peak, let prof = mo?["profile"]?.array {
+            // `mountain.near.profile` does the same for the first near layer, when a landmark stands nearer than
+            // the hero (Mount Kenya's Batian and Nelion, 4.3 km, in front of Point Lenana's 5.3 km)
+            if let prof = (i == peak ? mo?["profile"] : i == peak + 1 ? nearOpt?["profile"] : nil)?.array {
                 let pts = prof.compactMap { v -> CGPoint? in
                     guard let a = v.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
                     return CGPoint(x: x, y: y)
@@ -375,6 +385,17 @@ final class BuildContext {
                 layer = RidgeLayer(index: i, role: .near, points: pts, distanceTone: 1, material: material, rocky: rocky,
                                    faces: faces, facets: [], snow: snow, bands: [])
                 layer.shade = max(0, min(1, seasonalValue(nearOpt?["shade"])?.number ?? shade))
+                // `mountain.near.bands`: areas of another material on the first near layer (ice in a wall's gullies)
+                if i == peak + 1 {
+                    for b in nearOpt?["bands"]?.array ?? [] {
+                        let poly = (b["points"]?.array ?? []).compactMap { v -> CGPoint? in
+                            guard let a = v.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+                            return CGPoint(x: x, y: y)
+                        }
+                        guard poly.count > 2, let mat = seasonalValue(b["material"])?.string else { continue }
+                        layer.bands.append(RidgeBand(polygon: poly, material: mat, haze: b["haze"]?.number ?? 0))
+                    }
+                }
                 if !rocky, let w = winterGround(nearOpt?.object, material: material) { layer.winter = w }
                 if let fo = mo?["forest"], fo["layer"]?.string == "near", i == layers.count - 1 {
                     layer.forest = makeForest(fo, ridge: ridge, base: H, seed: 103)

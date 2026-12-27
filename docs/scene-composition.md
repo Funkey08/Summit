@@ -125,6 +125,14 @@ sheer inselberg comes out of the 30 m DEM as a dome), `profile: [[x, y], ...]` r
 x range (sorted by x, straight segments; the DEM ridge stays outside it, so start and end on it). `bands:
 [{"points": [[x, y]...], "material": "soil", "haze": 0.1}]` paints areas of another material on the hero, clipped
 to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`.
+When the landmark stands on the first near layer instead (Mount Kenya: Batian and Nelion, 4.3 km, are nearer than
+the hero Point Lenana), `near.profile` and `near.bands` do the same on that layer (Batian's twin spires with the
+Gate of the Mists notch from the photographs, `"material": "ice"` tongues in the gullies).
+
+**Sliding the crop (`view.shift`).** The app crops the 1600 x 900 frame around the summit; when a landmark every
+photograph shows lies outside that crop, a top-level `"view": {"shift": 180}` (frame units) slides it sideways,
+clamped to the frame and keeping the summit 40 units inside (Table Mountain: Lion's Head at frame x 1500 joins
+Devil's Peak, as from Bloubergstrand). Full-frame renders (16:9 and wider) are unchanged.
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 
