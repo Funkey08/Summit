@@ -356,22 +356,31 @@ class Scene:
         gr = P.ramp('grass')
         rg = rng(29)
         clumps = []
+        # each stand its own size, shape, lean and tone (lead c7: the three stands looked alike):
+        # group style = (wind base, wind spread, plume tones (lit, shade), culm spacing x, height x)
+        styles = {0: (0.30, 0.10, (1, 2), 1.0, 0.8),           # left far: low buff tufts, leaning hard
+                  1: (0.07, 0.08, (1, 2), 1.3, 1.0),           # centre: a loose, low, near-upright straw drift
+                  2: (0.14, 0.12, (0, 1), 1.0, 1.0),           # right far
+                  3: (0.16, 0.14, (0, 1), 1.0, 1.0),           # right near: the big silver stand
+                  4: (0.38, 0.08, (0, 1), 0.7, 1.0)}           # left near: two smaller silver clumps, wind-bent
         # drifts: (centre x, half-width, clumps, depth range below the rim top)
-        drifts = ((14, 20, 5, (2, 9)), (150, 30, 16, (2, 12)), (264, 22, 7, (2, 10)))
-        for (dc, dw, n, (d0, d1)) in drifts:
+        drifts = ((14, 20, 4, (2, 9)), (154, 40, 10, (3, 14)), (264, 22, 7, (2, 10)))
+        for g, (dc, dw, n, (d0, d1)) in enumerate(drifts):
             for k in range(n):
                 cx = int(dc + (rg.random() + rg.random() - 1) * dw)     # dense middle, thinning edges
                 base = min(H - 1, rt[min(W - 1, max(0, cx))] + d0 + int(rg.random() * (d1 - d0)))
                 near = (base - 184) / 14.0
-                hgt = int((7 + rg.random() * 8) * (0.7 + near))      # nearer (lower) clumps taller
-                clumps.append((base, cx, hgt, [rg.random() for _ in range(40)]))
+                hgt = int((7 + rg.random() * 8) * (0.7 + near) * styles[g][4])      # nearer (lower) clumps taller
+                clumps.append((base, cx, hgt, [rg.random() for _ in range(40)], g))
         # the nearest stand, a few metres away (notes: 1.5 m clumps ~200-300 app px): big plumes rising out of
         # the bottom corners, the right stand larger, the centre left low so the mountain leads
-        for (cx, hgt) in ((300, 52), (318, 44), (284, 40), (270, 30), (310, 34), (8, 34), (22, 26), (-4, 28)):
-            clumps.append((H + 2 + int(rg.random() * 3), cx, hgt, [rg.random() for _ in range(40)]))
-        for base, cx, hgt, jit in sorted(clumps):                              # far first, near over them
+        for (cx, hgt, g) in ((300, 56, 3), (318, 46, 3), (284, 40, 3), (270, 30, 3), (310, 34, 3),
+                             (6, 26, 4), (-6, 19, 4)):
+            clumps.append((H + 2 + int(rg.random() * 3), cx, hgt, [rg.random() for _ in range(40)], g))
+        for base, cx, hgt, jit, g in sorted(clumps):                           # far first, near over them
+            wb, wr_, tone, spread, _ = styles[g]
             nb = (3 + int(jit[39] * 6)) if hgt >= 24 else (2 + int(jit[39] * 3))   # small far clumps: 2-4 culms
-            wind = 0.12 + jit[38] * 0.16                                       # all lean downwind (right)
+            wind = wb + jit[38] * wr_                                          # all lean downwind (right)
             # the leafy base: a low dark tuft, wider than tall, ragged top
             tw = max(3, int(hgt * 0.3))
             th = max(1, int(hgt * 0.12))
@@ -387,9 +396,9 @@ class Scene:
                 ln = int(hgt * (0.6 + 0.4 * jit[b + 10]) - abs(c) * 1.2)
                 if ln < 5:
                     continue
-                x0 = cx + int(round(c * (4.0 if big else 1.6)))
+                x0 = cx + int(round(c * (4.0 if big else 1.6) * spread))
                 tilt = c * 0.08 + wind + (jit[b] - 0.5) * 0.12
-                droop = 0.15 + jit[b + 20] * 0.2                              # the plume tip arches over
+                droop = 0.15 + jit[b + 20] * 0.2 + (0.15 if wb > 0.25 else 0.0)   # the plume tip arches over
                 pw = 3 if big else 2
                 for s in range(ln):
                     t = s / float(ln)
@@ -401,7 +410,7 @@ class Scene:
                         xx = x + dx
                         if 0 <= xx < W and 0 <= y < H:
                             if plume:
-                                self.fg[y, xx] = gr[0] if dx < pw - 1 or not wide else gr[1]
+                                self.fg[y, xx] = gr[tone[0]] if dx < pw - 1 or not wide else gr[tone[1]]
                             else:
                                 self.fg[y, xx] = (gr[3] if b % 3 == 1 else rim[3]) if big else rim[2 + (b % 2)]
         # no 1-px slivers (set rule): widen strict 1-px runs (gaps between stalks, mosaic/shading slivers)
