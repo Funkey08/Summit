@@ -319,8 +319,15 @@ enum SnapshotRunner {
             let sess = sessionJSON?["session"] as? [String: Any]
             let ok = back.sessionLook == look && back.session?.id == s.id && back.plan?.look == look
                 && back.sketchSeasons == state.sketchSeasons && back.logLooks == state.logLooks && back == state
+            // Layout setting: a settings object without the key (an old state file) decodes to
+            // ticket, and a stored choice survives a round trip.
+            let oldSettings = try JSONDecoder().decode(StoredSettings.self, from: Data(#"{"openTabOnSummit":true}"#.utf8))
+            var drawer = StoredSettings(); drawer.expeditionLayout = .drawer
+            let drawerBack = try JSONDecoder().decode(StoredSettings.self, from: enc.encode(drawer))
+            let layoutOK = oldSettings.expeditionLayout == .ticket && drawerBack.expeditionLayout == .drawer
             let line = "persistence: \(ok ? "ok" : "MISMATCH") (session keys timeOfDay=\(sess?["timeOfDay"] ?? "-"), season=\(sess?["season"] ?? "-"); "
                 + "\(state.logLooks.count) log looks; sketch seasons \(back.sketchSeasons.count))"
+                + "\nlayout: \(layoutOK ? "ok" : "MISMATCH") (no key -> \(oldSettings.expeditionLayout.rawValue); drawer -> \(drawerBack.expeditionLayout.rawValue))"
             print(line)
             try? line.write(to: dir.appendingPathComponent("persistence-check.txt"), atomically: true, encoding: .utf8)
         } catch {
