@@ -33,6 +33,7 @@ PAL = {
         silver=['#c6ccb8', '#9ba38f', '#707863'],
         water=['#aab3b9', '#7e8890'],
         star='#ffffff', moon='#fffbe6', lamp='#ffd27a',
+        straw='#e9d98f',                                     # c7: sunlit blade tips on the big near mops
     ),
     'night': dict(
         sky=['#0a0e18', '#0e1322', '#131a2c', '#192236', '#1f2a40', '#26324a'],
@@ -47,6 +48,7 @@ PAL = {
         silver=['#40464a', '#33393c', '#272c2e'],
         water=['#39414d', '#2a303a'],
         star='#fff8e6', moon='#f3efd9', lamp='#ffcf6e',
+        straw='#4b4a3f',
     ),
 }
 
@@ -427,6 +429,8 @@ def paint_bog(P, img, night, lights):
                 crown = j >= tops[i] - max(1.0, hh * 0.35)
                 if crown:
                     c = (tu[0] if lit else tu[1]) if straw else (tu[1] if lit else tu[2])
+                    if straw and lit and wi >= 12 and j >= tops[i] - 2 and (i // 2) % 2 == 0:
+                        c = P('straw')                       # c7: sunlit blade tips on the big near mops
                 elif j <= 1:
                     c = tu[3]
                 else:
