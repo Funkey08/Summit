@@ -129,13 +129,15 @@ def crown_top():
         # left plateau: few, broad, blunt
         # (c5: fewer, larger, each a different shape and width; uneven spacing)
         (82, 7.0, 4.0, 'knob'), (99, 5.0, 6.0, 'tower'), (109, 2.5, 4, 'notch'), (126, 9.0, 4.5, 'knob'),
-        (144, 3.0, 7.0, 'spire'), (152, 2.0, 3, 'notch'),
+        (144, 4.2, 6.0, 'knob'), (152, 2.0, 3, 'notch'),
         # Low's Peak: a broad blunt dome, clearly the top
         (178, 11.0, 12.0, 'knob'),
         # St John's: a broad square tower; the deep notch; South Peak's tall obelisk
-        (194, 4.5, 8.0, 'tower'), (203.5, 3.2, 6, 'notch'), (213, 3.6, 15, 'spire'), (221, 2.4, 4, 'notch'),
+        # pm9 (auditor c8: thin needles; ref-2/ref-4 show a broad granite top with knobs): South Peak and the
+        # Donkey's Ears widened into blunt knobs/towers standing on the massif
+        (194, 4.5, 8.0, 'tower'), (203.5, 2.6, 4, 'notch'), (213, 5.6, 13, 'tower'), (222, 2.0, 3, 'notch'),
         # the Donkey's Ears: two close ears with a slot between; the Ugly Sister, lower and blunter
-        (232.5, 2.2, 10, 'spire'), (238, 1.2, 3, 'notch'), (242, 2.2, 9, 'spire'), (249, 2.4, 3, 'notch'),
+        (232, 4.0, 9, 'knob'), (238, 1.2, 2, 'notch'), (243, 3.6, 8, 'knob'), (249.5, 2.0, 2, 'notch'),
         (258, 4.0, 6, 'knob'),
         # eastern ridge: a few serrations descending to King Edward / Victoria Peak, unevenly spaced
         (271, 2.6, 5, 'spire'), (279, 2.0, 3, 'notch'), (291, 4.5, 5, 'tower'), (309, 2.2, 4, 'spire'),
@@ -171,8 +173,10 @@ def _spurs():
     cell, fu = spur_cells(u, 48, 30, 64)
     cell = cell + 100
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
-    reach = 2 + vnoise(59)(cell * 1.7) * 18
-    width = 0.12 + vnoise(60)(cell * 2.3) * 0.26                       # c5: tongues of varied width
+    # pm9 (lead-review-pm8: two dark conifer spires rise into the granite): at 10 km a tree is a few px, so
+    # the forest only nudges up the spurs in low, broad lobes, never tall narrow tongues
+    reach = 2 + vnoise(59)(cell * 1.7) * 6
+    width = 0.22 + vnoise(60)(cell * 2.3) * 0.22
     p = np.clip(1 - np.abs(fu - split) / width, 0, 1) ** 1.3
     rag = (vnoise(61)(xs * 0.7) - 0.5) * 4                              # ragged crowns, not straight V flanks
     return ROCK_FOOT - reach * p + rag * np.minimum(1.0, p * 3)
@@ -230,7 +234,7 @@ def paint_crown(P, img, night):
     c = np.where(d < 1, np.where(fu < split, rk[0], rk[1]), c)          # lit crest row
     img[m] = c[m]
     # the scrub fringe: a dark, ragged band of stunted cloud forest at the rock foot, reaching up gullies
-    sb = ROCK_FOOT[XX] - 3 - vnoise(57)(XC * 0.6) * 3 - np.where(g, 5, 0)
+    sb = ROCK_FOOT[XX] - 3 - vnoise(57)(XC * 0.6) * 3 - np.where(g, 2, 0)   # pm9: gullies 2 px, not 5
     fr = (YC >= sb) & (YC < ROCK_FOOT[XX] + 1) & (YC > TOP[XX] + 2)
     img[fr] = np.where(vnoise2(58)(XC * 0.4, YC * 0.4)[fr] > 0.55, P('scrub', 0), P('scrub', 1))
 
@@ -635,6 +639,11 @@ def belt_masses(P):
         h, w = s.shape
         on = s >= 0
         n = vnoise(int(rn.random() * 1000))
+        # pm9 (lead-review-pm8: flat slabs with level bases): the underside hangs in lobes of varied width
+        # (a scalloped, lumpy base), each mass at its own height
+        lp = 7 + rn.random() * 9
+        ph = rn.random() * lp
+        m['y'] += int(rn.integers(-3, 4)) if hasattr(rn, 'integers') else int(rn.random() * 7) - 3
         for x in range(w):
             ys = np.nonzero(on[:, x])[0]
             if len(ys) == 0:
@@ -643,7 +652,9 @@ def belt_masses(P):
             top, bot = ys[0], ys[-1]
             # lift the base toward both ends (a rounded foot, never a ruled one) plus a few notches
             lift = int(round((1 - math.sin(math.pi * u)) ** 1.6 * min(5, h * 0.35) + (n(x * 0.3) > 0.78) * 1
-                             + n(x * 0.08 + 3) * min(3.0, h * 0.25)))          # a slow wander: no ruled foot
+                             + n(x * 0.08 + 3) * min(4.0, h * 0.35)          # a slow wander: no ruled foot
+                             + (1 - abs(math.sin(math.pi * (x + ph) / lp))) ** 1.5 * min(4.0, h * 0.3)
+                             * (0.5 + n(x * 0.05 + 17))))                    # pm9: scalloped lobes
             nb = bot - lift
             s[nb + 1:bot + 1, x] = -1
             if nb <= top:
