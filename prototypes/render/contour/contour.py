@@ -51,10 +51,20 @@ def line_cov(f, ss, lw, min_sp=1.5, fade=1.5, mask=None):
     return np.nan_to_num(cov)
 
 
-def sky(H, W, cols, top_frac=0.0, bot_frac=0.75, n_steps=None):
-    """Calm stepped sky: flat bands from top to bot_frac (last band continues down); n_steps interpolates
-    the given colours into more, finer steps."""
+def sky(H, W, cols, top_frac=0.0, bot_frac=0.75, n_steps=None, smooth=True, ss=3, seed=11):
+    """Calm sky. smooth (default, cycle 3): one monotone-cubic gradient through the given colours from top to
+    bot_frac (held below), with +-1 LSB dither after the downsample so it never bands. smooth=False keeps the
+    old stepped print sky (flat bands; n_steps interpolates the colours into finer steps)."""
     cols = np.array(cols, float)
+    if smooth:
+        from scipy.interpolate import PchipInterpolator
+        tk = np.linspace(0.0, 1.0, len(cols))
+        y = np.clip((np.arange(H) / H - top_frac) / (bot_frac - top_frac), 0, 1)
+        c = np.stack([PchipInterpolator(tk, cols[:, k])(y) for k in range(3)], -1)
+        img = c[:, None, :].repeat(W, 1)
+        rng = np.random.default_rng(seed)
+        img += rng.uniform(-1.2, 1.2, (H, W, 1)) * ss    # averages to ~0.6 LSB after the ss x ss downsample
+        return img
     if n_steps:
         t = np.linspace(0, len(cols) - 1, n_steps)
         cols = np.stack([np.interp(t, np.arange(len(cols)), cols[:, k]) for k in range(3)], -1)
@@ -185,7 +195,7 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
         cw = line_cov(fw, ss, st.get("water_lw", 0.7), min_sp=3.0, fade=2.0, mask=wat.astype(float))
         col = mix(col, st["water_line"], cw * st.get("water_alpha", 0.6))
     # sky
-    sk = sky(H, W, st["sky"], 0.0, st.get("sky_bot", 0.62), st.get("sky_steps"))
+    sk = sky(H, W, st["sky"], 0.0, st.get("sky_bot", 0.62), st.get("sky_steps"), st.get("sky_smooth", True), ss)
     col = np.where(terr[..., None], col, sk)
     img = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8))
     del col, sk, lam, t, t2, f, fm, c1, c5
