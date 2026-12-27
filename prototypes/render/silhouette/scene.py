@@ -223,7 +223,7 @@ def scene_dem(pid, d0, tod, cfg):
             full = np.zeros_like(m)
             full[r0:r1] = s_sh
             cv.fill(full, sh, sh_b, yt, yb)
-            if cfg.get("snow_layers", True) or i == pk:
+            if (cfg.get("snow_layers", True) or i == pk) and i <= cfg.get("snow_max_layer", 99):
                 full[r0:r1] = s_sn * (1 - s_sh)
                 cv.fill(full, snl)
                 full[r0:r1] = s_sn * s_sh
