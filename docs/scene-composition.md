@@ -332,11 +332,15 @@ drawing order, and leaves out the ones a nearer ground would hide.
 scale, with small things drawn larger than true so they read and the exaggeration fading for big ones: tower =
 house height x (metres / 7)^0.75, so a 25-storey tower stands about six houses tall and stays modest against the
 mountain (`tools/scenes/cities_a.py`: Lonsdale under Grouse sized from the town's own floor height, Waikiki's
-condos against Kapiolani's palms, Quito's towers against the houses on Pichincha's slope).
+condos against Kapiolani's palms, Quito's towers against the houses on Pichincha's slope). Where no houses share the
+city's distance (a skyline across a harbour), towers of 100 m and more take their true angular size from the view,
+px = atan(metres / distance) x pxPerDegY, at each district's own distance (`tools/scenes/vp_city.py`: Two IFC rises
+above Victoria Peak from the Avenue of Stars, as in the photographs; boats sized the same way per lane).
 Landmarks: `city/highrise-b` (Bank of China Tower), `city/ifc-a` (Two IFC),
 `city/the-center-a` (The Center), `city/highrise-a/c/d` and `city/block-a..d` (generic).
-**Scale towers by real distance and keep the mountain dominant**: the hero's slope must stay
-readable above the city; scale landmark heights down (Hong Kong uses 55-65 % of true).
+**Scale towers by real distance and keep the mountain readable**: the hero's ridge must stay visible between
+and above the towers. Hong Kong once scaled its landmarks down (to about 30 % of true, though this line said 55-65 %);
+since 2026-12-26 it uses true size, so its city climbs the Peak as in the photographs (a lower level is a user pick).
 
 **Villages and towns grown into the land (`town`).** A settlement seen from a distance is one place grown
 into its ground, never a set of buildings: prefer `town` to `village` (one detailed house icon per house reads
