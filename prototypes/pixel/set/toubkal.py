@@ -33,7 +33,7 @@ PAL = {                             # High Atlas spring: dark andesite wall, och
         juniper=['#4a5a3a'],
         earth=['#e6b48a', '#cd9068', '#ad6e4c', '#80503a'],                 # pise and render, pink-ochre
         field=['#b98e62', '#94704e'],                                       # tilled soil, stubble
-        trunk=['#4a3a30'], robe=['#efe6d4'], win='#3e2a24', lamp='#3e2a24',
+        trunk=['#4a3a30'], robe=['#efe6d4'], win='#3e2a24', lamp='#3e2a24', rug=['#b5362c', '#2f4c8c'],
         bird='#2b3446', star='#ffffff', star2='#ffffff',
     ),
     'night': dict(
@@ -47,7 +47,7 @@ PAL = {                             # High Atlas spring: dark andesite wall, och
         juniper=['#24283a'],
         earth=['#5c5668', '#4a4558', '#3a3648', '#2b2838'],
         field=['#343244', '#2a2838'],
-        trunk=['#141016'], robe=['#8a8ea6'], win='#ffcf6e', lamp='#ffaf52',
+        trunk=['#141016'], robe=['#8a8ea6'], win='#ffcf6e', lamp='#ffaf52', rug=['#3c2a3a', '#222840'],
         bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8',
     ),
 }
@@ -425,6 +425,17 @@ class Scene:
         for i, (x, yb, w, h, dark) in enumerate(cl_):
             wins = [(2, 3), (w - 4, 3)] if w >= 9 else [(2, 3)]
             flat_house(fg, P, x, yb, w, h, lit=not dark, wins=wins, night=night, lights=(0,) if i % 4 == 1 else ())
+        # carpets hung out on the front walls of the lowest houses (Imlil's rug shops): striped red and indigo
+        rug = P.ramp('rug')
+        for (x, yb, w, h, dark) in sorted(cl_, key=lambda t: -t[1])[:6:2]:
+            if w < 9:
+                continue
+            rx = x + w // 2 - 2
+            for yy in range(yb - h + 2, yb - 1):                         # hung from the roof edge, 4 px wide
+                for xx in range(rx, rx + 4):
+                    k = yy - (yb - h + 2)
+                    inner = 1 <= xx - rx <= 2 and 1 <= k <= h - 5
+                    put(fg, xx, yy, rug[1] if inner else rug[0])
         # the minaret: a square tower ~4x the houses' storey, crenellated top, a small lantern
         mx, mb = 60, 160
         for y in range(mb - 28, mb):
