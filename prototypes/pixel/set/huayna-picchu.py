@@ -313,6 +313,16 @@ class Scene:
                     land[yy + 1, x] = gr[1]
                     land[yy + 2, x] = wl[1]
                     land[yy + 3, x] = wl[2]
+        # a few trees in the citadel's gaps (ref-1: a lone tree by the plaza, a few at the terrace edges)
+        for (tx, tb, tr_) in ((186, 158, 3.2), (147, 147, 2.6), (232, 151, 2.8)):
+            for yy in range(int(tb - tr_ * 2.2), tb + 1):
+                for xx in range(int(tx - tr_) - 1, int(tx + tr_) + 2):
+                    u, v = (xx + 0.5 - tx) / tr_, (yy + 0.5 - (tb - tr_ * 1.2 - 1)) / (tr_ * 0.95)
+                    if u * u + v * v <= 1.0:
+                        land[yy, xx] = fo[0] if (u + 0.3) ** 2 + (v + 0.4) ** 2 < 0.3 else fo[1] if u + v < 0.4 else fo[2]
+            for yy in range(int(tb - 1), tb + 1):
+                land[yy, int(tx)] = P('trunk')
+                land[yy, int(tx) + 1] = P('trunk')
         # 7. cloud wisps lying in the Urubamba gorge (ref-6, scene note), behind the near slopes
         cm = np.zeros((H, W), dtype=bool)
         cm[138:200, 90:290] = True
