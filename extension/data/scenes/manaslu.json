@@ -5606,6 +5606,39 @@
    "species": "mixed",
    "haze": 0.1,
    "seed": 44
+  },
+  {
+   "type": "wood",
+   "name": "afg-ulwood",
+   "on": "forest",
+   "kind": "conifer",
+   "lobes": [
+    [
+     260,
+     40,
+     200,
+     34
+    ],
+    [
+     560,
+     56,
+     110,
+     26
+    ],
+    [
+     60,
+     30,
+     100,
+     26
+    ]
+   ],
+   "crown": 9,
+   "leaf": {
+    "winter": "coniferWinter",
+    "default": "conifer"
+   },
+   "density": 5.0,
+   "fringe": 0.6
   }
  ]
 }
