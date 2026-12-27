@@ -175,7 +175,11 @@ struct LogRow: View {
                 .frame(width: 92, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    Text(entry.name).font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
+                    // The slanted bold hand inks past its last glyph's advance and SwiftUI clips the
+                    // ink at the line box ("Half Dom|e"): an invisible trailing period widens the box.
+                    (Text(entry.name) + Text(".").foregroundColor(.clear))
+                        .font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
+                        .accessibilityLabel(entry.name)
                     if entry.status == .turnedBack {
                         Text("turned back").font(Typo.hand(19)).foregroundStyle(Palette.accentDeep)
                     }
