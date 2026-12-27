@@ -342,8 +342,8 @@ def paint_massif(P, img, dusk=False):
         wid = w * (1 - 0.3 * np.clip((YC - gy0) / (gy1 - gy0), 0, 1)) + gl
         wid = wid * np.sqrt(np.clip((gy1 + 4 - YC) / 8, 0, 1))         # a rounded lower tip, no drip
         trees |= (np.abs(XC - cx_) < wid) & (YC >= gy0) & (YC < gy1 + 4) & (d > 2)
-    for i, (lx0, ly0, lx1, ly1, th) in enumerate(((236, 136, 304, 150, 6.0), (200, 154, 252, 162, 5.5),
-                                                  (122, 116, 170, 128, 5.0), (104, 168, 150, 178, 5.0))):
+    for i, (lx0, ly0, lx1, ly1, th) in enumerate(((236, 136, 304, 150, 6.0), (206, 154, 244, 161, 5.5),
+                                                  (122, 116, 170, 128, 5.0), (110, 170, 140, 177, 5.0))):
         t = (XC - lx0) / (lx1 - lx0)
         tc = np.clip(t, 0, 1)
         wob = (vnoise(120 + i)(XC * 0.06) - 0.5) * 5
