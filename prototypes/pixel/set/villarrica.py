@@ -314,6 +314,24 @@ class Scene:
                 for k in range(hh - abs(b)):
                     put(img, cx + b + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[0] if b < 0 else grass[2])
                     put(img, cx + b + 1 + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[1])
+        # pm10 (stacked full-width bands): a near coigue on the left lawn, its flat foliage tiers in front of the
+        # peninsula and the bay, so the scene has a foreground in front of the far bands (ref-1's shore trees)
+        fo = P.ramp('forest')
+        tr = P.ramp('trunk')
+        fz = vnoise2(88)
+        tx0 = 7
+        for y in range(70, H):
+            hw = 2 if y < 120 else (3 if y < 175 else 4)
+            for x in range(tx0 - hw, tx0 + hw + 1):
+                put(img, x, y, tr[0] if x < tx0 else tr[1])
+        for (cx, cy, rx, ry) in ((-2, 64, 15, 6), (12, 76, 18, 6), (0, 88, 22, 7), (22, 98, 17, 6), (6, 110, 25, 7),
+                                 (30, 120, 14, 5), (2, 128, 18, 6)):
+            for y in range(cy - ry - 2, cy + ry + 2):
+                for x in range(cx - rx - 3, cx + rx + 4):
+                    e = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (fz(x * 0.35, y * 0.5) - 0.5) * 0.6
+                    if e <= 1.0 and 0 <= x < W and 0 <= y < H:
+                        v = (y - (cy - ry)) / (2.0 * ry)
+                        img[y, x] = fo[1] if v < 0.3 else (fo[2] if v < 0.75 else fo[3])
         widen_hairlines(img, None, min_len=4, side=1)
         widen_hairlines(img.T, None, min_len=4, side=1)
         despeckle(img, img >= 0, passes=2)
