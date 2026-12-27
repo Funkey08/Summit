@@ -298,7 +298,7 @@ class Scene:
                 t = (y - ya) / float(yb_ - ya)
                 cx = xa + (xb - xa) * t
                 for x in range(int(cx), int(cx) + 2):
-                    put(land, x, y, fd[0] if x == int(cx) else fd[1])
+                    put(land, x, y, oc[0] if x == int(cx) else oc[1])     # pale dusty track
         if not night:
             rg = P.ramp('rug')
             for (hx_, hy_, jacket) in ((177, 158, rg[0]), (181, 153, rg[1])):
