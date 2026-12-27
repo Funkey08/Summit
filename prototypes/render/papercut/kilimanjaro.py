@@ -20,7 +20,7 @@ NOON = dict(
     eleph="#7d7472", eleph2="#6a6260", tusk="#f4efe2",
     giraffe="#d49a4a", spots="#8a5a2c", maasai="#c8322b", maasai2="#2b4fa0", skin="#3a2620",
     hut="#9a7650", hut_roof="#7a5a3a", fire="#f5c75a", fire2="#e8822f", lit="#3a2a22",
-    egret="#fbfaf4", far_animals="#6f6a5c",
+    egret="#fbfaf4", far_animals="#6f6a5c", zebra="#f4f0e6", zebra2="#2a2a30",
     shadow=(40, 34, 30), shadow_alpha=80,
 )
 NIGHT = dict(
@@ -34,7 +34,7 @@ NIGHT = dict(
     eleph="#2e2f3c", eleph2="#262733", tusk="#9c9a98",
     giraffe="#3a3238", spots="#28222a", maasai="#5a2430", maasai2="#24305a", skin="#141214",
     hut="#2c2626", hut_roof="#221d1e", fire="#f5c75a", fire2="#e8822f", lit="#f5c75a",
-    egret="#8a8e9c", far_animals="#1c1e28",
+    egret="#8a8e9c", far_animals="#1c1e28", zebra="#6a6c7a", zebra2="#17181f",
     shadow=(4, 6, 16), shadow_alpha=120,
 )
 MOON_X = 1060.0
@@ -117,6 +117,19 @@ def hut(sc, x, y, w, p, lit=False):
     top = y - h - w * 0.28 * np.sqrt(np.clip(1 - ((xs - x) / (w / 2 + 2)) ** 2, 0, 1))
     sc.add(band(xs, top, np.full_like(xs, y - h + 2)), p["hut_roof"], sh=2)
     sc.add(rect(x - w * 0.1, y - h * 0.6, x + w * 0.1, y), p["lit"])
+
+
+def zebra(sc, x, y, s, p, facing=1):
+    f = facing
+    body = circle(x, y - 15 * s, 11 * s, n=30, ry=5.5 * s)
+    neck = [(x + f * 6 * s, y - 18 * s), (x + f * 13 * s, y - 27 * s), (x + f * 17 * s, y - 25 * s), (x + f * 11 * s, y - 14 * s)]
+    head = [(x + f * 13 * s, y - 28 * s), (x + f * 21 * s, y - 21 * s), (x + f * 19 * s, y - 19 * s), (x + f * 12 * s, y - 24 * s)]
+    legs = [rect(x + f * dx * s - 1.1 * s, y - 12 * s, x + f * dx * s + 1.1 * s, y) for dx in (-8, -5, 5, 8)]
+    sc.add([body, neck, head] + legs, p["zebra"], sh=2)
+    stripes = [rect(x + f * dx * s - 0.8 * s, y - 20 * s, x + f * dx * s + 0.8 * s, y - 10 * s) for dx in (-7, -3.5, 0, 3.5, 7)]
+    stripes += [[(x + f * (9 + k * 2.5) * s, y - (19 + k * 2.5) * s), (x + f * (11 + k * 2.5) * s, y - (21 + k * 2.5) * s),
+                 (x + f * (12 + k * 2.5) * s, y - (19.5 + k * 2.5) * s), (x + f * (10 + k * 2.5) * s, y - (17.5 + k * 2.5) * s)] for k in range(2)]
+    sc.add(stripes, p["zebra2"])
 
 
 def build(p, night):
@@ -218,6 +231,8 @@ def build(p, night):
     qy = 636 + 4 * np.sin(qx / 41.0) + 2 * np.sin(qx / 11.0)
     sc.add(band(qx, qy, H + 20), p["plain_mid"], sh=4)
     acacia(sc, 960, 642, 70, p, seed=31)
+    for i, (zx, zf) in enumerate(((806, 1), (850, 1), (902, -1))):
+        zebra(sc, zx, 662 + i, 1.25, p, facing=zf)
     elephant(sc, 560, 668, 1.5, p, facing=1)
     elephant(sc, 640, 672, 0.9, p, facing=1, tusks=False)
     elephant(sc, 720, 670, 1.65, p, facing=-1)
