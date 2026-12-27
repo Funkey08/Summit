@@ -898,6 +898,61 @@
    "count": 14,
    "h": 20,
    "material": "dry"
+  },
+  {
+   "type": "foreground",
+   "name": "shore",
+   "side": "left",
+   "rise": 34,
+   "reach": 0.2,
+   "ink": "mat.alpine",
+   "mix": [
+    "mat.dry",
+    0.45
+   ],
+   "points": [
+    [
+     -60,
+     40
+    ],
+    [
+     0,
+     38
+    ],
+    [
+     90,
+     34
+    ],
+    [
+     180,
+     22
+    ],
+    [
+     260,
+     8
+    ],
+    [
+     320,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": "steppe",
+     "h": 44,
+     "x": 200,
+     "n": 2,
+     "spread": 40
+    },
+    {
+     "asset": "rock/boulder-c",
+     "tint": "mat.cinder",
+     "h": 104,
+     "x": 40,
+     "stand": "front",
+     "rotation": -3
+    }
+   ]
   }
  ],
  "winterGround": "snow"
