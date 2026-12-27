@@ -52,6 +52,7 @@ DAY = dict(
     cloud=[(250, 248, 242), (214, 220, 236), (184, 194, 222)],
     crest=(46, 40, 50), crest_lit=(84, 72, 78),
     flags=[(70, 118, 196), (238, 236, 226), (204, 72, 64), (76, 146, 104), (232, 192, 72)], string=(40, 36, 44),
+    tent=(222, 110, 58), tent_door=(120, 52, 36),
 )
 
 NIGHT = dict(
@@ -91,6 +92,7 @@ DUSK = dict(
     cloud=[(250, 214, 196), (198, 166, 188), (150, 136, 176)],
     crest=(36, 28, 48), crest_lit=(64, 46, 66),
     flags=[(78, 102, 170), (232, 214, 210), (190, 82, 80), (84, 128, 112), (226, 178, 96)], string=(30, 24, 40),
+    tent=(214, 112, 76), tent_door=(110, 50, 48),
 )
 
 
@@ -196,9 +198,16 @@ def extras(style):
             W, H = img.size
             dr = ImageDraw.Draw(img)
             tx, ty, tw, th = 0.70 * W, 0.975 * H, 0.03 * W, 0.034 * H
+            # cycle 13: the tent stands on a flat of levelled stones (seated, not pasted) with two guy lines;
+            # the same tent is in the noon and dusk images too (auditor: night-only tent)
+            dr.polygon([(tx - tw * 0.85, ty + 0.006 * H), (tx - tw * 0.6, ty - 0.002 * H), (tx + tw * 0.62, ty - 0.003 * H),
+                        (tx + tw * 0.9, ty + 0.007 * H)], fill=style["crest_lit"])
+            for sgn in (-1, 1):
+                dr.line([(tx + sgn * tw * 0.1, ty - th * 0.97), (tx + sgn * tw * 0.95, ty)], fill=style["string"],
+                        width=max(1, int(W / 1600)))
             dr.polygon([(tx - tw / 2, ty), (tx - tw * 0.12, ty - th), (tx + tw * 0.12, ty - th * 0.97),
                         (tx + tw / 2, ty)], fill=style["tent"])
-            dr.polygon([(tx - tw * 0.1, ty), (tx, ty - th * 0.62), (tx + tw * 0.1, ty)], fill=(150, 96, 60))
+            dr.polygon([(tx - tw * 0.1, ty), (tx, ty - th * 0.62), (tx + tw * 0.1, ty)], fill=style.get("tent_door", (150, 96, 60)))
         return img
     return f
 
