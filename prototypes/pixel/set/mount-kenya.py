@@ -209,11 +209,12 @@ def paint_peaks(P, img, night):
         for xx in range(int(181 - hw), int(183 + hw * 0.8)):
             img[y, xx] = ice[1] if xx < 181 else ice[2]
     # Lenana and Point John (ref-2, ref-3): snow lodged on a few ledges and in one gully, never a cap
-    for px, py, pw, sd in ((104, 84, 6, 93), (141, 78, 5, 97)):
+    for px, py, pw, sd, sl in ((101, 86, 9, 93, -0.45), (139, 79, 7, 97, -0.3)):
         for j in range(pw):
             xx = px + j
-            t0 = max(py, SKY_P[xx] + 2) + (1 if nf(xx * 0.9 + sd) > 0.6 else 0)
-            for q in range(2):
+            # cycle 6: the ledge climbs with the face's strata (no level white brick)
+            t0 = max(int(round(py + j * sl)), SKY_P[xx] + 2) + (1 if nf(xx * 0.9 + sd) > 0.7 else 0)
+            for q in range(2 if 0 < j < pw - 1 else 1):
                 img[t0 + q, xx] = ice[0] if q == 0 and xx < 136 else (ice[1] if j < pw - 2 else ice[2])
     for y in range(70, 92):                                 # Lenana's north gully, a dark cleft with ice in it
         xc = int(round(110 + (y - 70) * 0.25 + wob(y, 99, 1.6)))
