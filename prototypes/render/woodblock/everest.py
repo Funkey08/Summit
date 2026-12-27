@@ -281,7 +281,9 @@ def draw(v, mode):
     # to the right (the strata of the summit pyramid seen from Kala Patthar, ref-1/ref-5).
     lr = np.random.default_rng(13)
     strata = []
-    for dy, x0, x1, th0 in [(50, -150, 160, 15.0), (124, -190, 200, 19.0)]:
+    # c8 (lead review c7: the short dark bands floated on the white pyramid as slashes): dropped. The summit
+    # pyramid now carries ONE Yellow Band that runs from skyline edge to skyline edge (below).
+    for dy, x0, x1, th0 in []:
         x = SX + x0 + lr.uniform(-4, 4)
         while x < SX + x1:
             w = min(lr.uniform(110, 190), SX + x1 - x + 6)
@@ -298,24 +300,28 @@ def draw(v, mode):
                 bot.append((xx, yy + th * (1 - 0.5 * (1 - taper)) * lr.uniform(0.9, 1.0)))
             strata.append(top + bot[::-1])
             x += w + lr.uniform(10, 22)
-    ms = v.mask(strata) * m2  # c7: bands run out to the skyline on both sides (no floating lozenges)
     shade_full = v.mask([shade_poly(SX, SY, 700, 300, L2)]) * m2
-    v.fill(ms, p["rock2"], alpha=0.62)
-    v.fill(ms * shade_full, p["rock"], alpha=0.6)
-    # the Yellow Band: one thicker ochre band between the two, broken once at the spine
-    yb = []
-    for xa, xb in [(SX - 170, SX - 6), (SX + 6, SX + 180)]:
-        top, bot = [], []
-        for t in np.linspace(0, 1, 7):
-            xx = xa + (xb - xa) * t
-            yy = SY + 86 + (xx - SX) * 0.07
-            taper = min(1.0, 4 * t, 4 * (1 - t)) ** 0.5
-            top.append((xx, yy + lr.uniform(-1.2, 1.2) * taper + (1 - taper) * 7))
-            bot.append((xx, yy + 14 - (1 - taper) * 7))
-        yb.append(top + bot[::-1])
-    myb = v.mask(yb) * m2
-    v.fill(myb, p["band"], alpha=0.7)
-    v.fill(myb * shade_full, p["rock2"], alpha=0.3)
+    # the Yellow Band: one ochre band, dipping gently right, that crosses the whole pyramid and is cut only
+    # by the skyline on both sides (no blunt ends on the snow, so it reads as rock strata, not a sticker)
+    yb0, dip, th = SY + 80, 0.07, 17.0
+
+    def band_y(x):
+        return yb0 + (x - SX) * dip
+
+    def edge(step):
+        x = SX
+        while abs(x - SX) < 420 and float(np.interp(x, XS, L2)) < band_y(x) + th:
+            x += step
+        return x
+    xl, xr = edge(-2.0) - 10, edge(2.0) + 10
+    top, bot = [], []
+    for xx in np.arange(xl, xr + 0.1, 6.0):
+        yy = band_y(xx)
+        top.append((xx, yy + 1.8 * math.sin(xx / 13.0) + lr.uniform(-1.0, 1.0)))
+        bot.append((xx, yy + th + 2.4 * math.sin(xx / 17.0 + 1.1) + lr.uniform(-1.2, 1.2)))
+    myb = v.mask([top + bot[::-1]]) * m2
+    v.fill(myb, p["band"], alpha=0.72)
+    v.fill(myb * shade_full, p["rock2"], alpha=0.4)
     # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
     # rock is rooted in the mountain (not a cap set on it)
     rr = np.random.default_rng(17)
