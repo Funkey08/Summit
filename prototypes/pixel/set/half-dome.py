@@ -429,7 +429,7 @@ class Scene:
         self.night = night = tod == 'night'
         self.P = P = Palette(PAL[tod], keep_apart=[{'gran', 'cr'}, {'con', 'oak'}])
         img = np.zeros((H, W), dtype=np.int16)
-        paint_sky(P, img, 92, calm=70)
+        paint_sky(P, img, 98, calm=70)                          # band seams at y 75 and 96: none in the title rows
         self.skyset = set(P.ramp('sky'))
         if night:
             paint_orb(P, img, 276, 20, 4.6, crescent=True)      # a waxing crescent over the High Sierra
