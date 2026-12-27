@@ -92,6 +92,13 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   Clouds: Fuji, Kilimanjaro, Matterhorn, Denali, Rainier and Half Dome now print `wb.flat_bank` layered banks
   (Fuji's flank belt sits inside the cone); Matterhorn's snow ledges grow from the ridge edge; Mount Kenya
   loses its floating ledge flecks and crag dashes. Every script except teide.py honours `WB_OUT`.
+- c9 fixes: Everest's valley is a cloud sea of overlapping billowed tiers (the flat sea read as a lake with cloud
+  stickers) and its Yellow Band is broader, tilted and fades into the face; Table Mountain's table is bare grey
+  sandstone (the tablecloth read as snow); Aoraki is re-traced as Tasman's pyramid beside Aoraki's long tilted
+  summit ridge; Kinabalu loses the out-of-scale pine and its forest gets spur flanks; Fuji's lake mirror is
+  squeezed per view so the cone and cap are mirrored; Teide's retama grow in stands;
+  Ama Dablam's arm has one lit tower face; Matterhorn's cotton grass is in uneven clumps; Mount Kenya's last
+  lobed cumulus is a layered bank. All scripts now honour `WB_OUT`.
 - The c7-edited scripts (everest, aoraki, table_mountain, ama_dablam, kinabalu) honour `WB_OUT=<folder>` to
   render drafts somewhere other than the night folder (the folder needs a `wallpaper/` subfolder).
 - Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
