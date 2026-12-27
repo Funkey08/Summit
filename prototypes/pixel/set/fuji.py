@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, BAYER, BY, layer, put, stamp, rng, vnoise, Palette, blend_spec, paint_sky, paint_orb,
                     star_field, draw_stars, cloud_sprite, blit, Mountain, paint_hero, paint_band, make_lut,
                     paint_lake, waterline, Glitter, light_streaks, tree, house, draw_birds, save_still,
-                    save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene)
+                    save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene, widen_hairlines)
 from pixlib.life import _crown
 
 PEAK = 'fuji'
@@ -107,6 +107,8 @@ class Fuji:
         paint_hero(P, self.fuji, self.fmask, M, wy,
                    zones=[('snow', 2700, 260), ('rock', 2300, 200), ('forest', -1e9, 0)],
                    light='left' if dawn else 'back', base_elev=830, fingers=700, ridge=crater_rim(M.hero))
+        # the radial gullies converge to 1-px vertical lines under the summit (hairline measure): 2 px wide
+        widen_hairlines(self.fuji, mask=self.fmask.astype(bool))
         # clouds: hard-edged irregular cumulus, all at their real height (below ~3,000 m over the
         # Kofu side, fair-weather cumulus high in the sky), the summit left clear (ref-2)
         r = rng(19)

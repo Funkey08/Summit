@@ -62,8 +62,10 @@ def hairlines(src, scale=4, min_len=6, h_min_len=None, rows=None, region=None):
     horizontal: a pixel differing from BOTH its upper and lower neighbour, in a row for >= h_min_len
                 columns (default = min_len): ruled crest rims, 1-row cirrus streaks, ruled waterlines.
     rows=(y0, y1) / region=(x0, y0, x1, y1) in native px limit the count. Returns
-    {'v_runs', 'v_px', 'h_runs', 'h_px'}. Deliberate 1-px features (poles, masts, a broken lit crest row)
-    also count: compare before/after and say which runs are deliberate."""
+    {'v_runs', 'v_px', 'h_runs', 'h_px', 'v_strict', 'h_strict'}: *_strict counts only lines lying on one
+    surface (both neighbours the same colour: sticks, scratches, streaks); the loose counts also include 1-px
+    lit/shade stripes between two surfaces (a 3-px trunk's lit edge). Deliberate 1-px features (poles, masts, a
+    broken lit crest row) also count: compare before/after and say which runs are deliberate."""
     if isinstance(src, str):
         a = np.asarray(Image.open(src).convert('RGB')).astype(np.int32)[::scale, ::scale]
     else:
@@ -81,7 +83,15 @@ def hairlines(src, scale=4, min_len=6, h_min_len=None, rows=None, region=None):
     h[1:-1, :] = (a[1:-1, :] != a[:-2, :]) & (a[1:-1, :] != a[2:, :])
     vn, vp = _runs(v, min_len)
     hn, hp = _runs(h.T, h_min_len or min_len)
-    return dict(v_runs=vn, v_px=vp, h_runs=hn, h_px=hp)
+    # strict: the line lies on ONE surface (both neighbours the same colour): sticks, scratches, streaks;
+    # the loose count also includes 1-px lit/shade stripes between two different surfaces (a trunk's lit edge)
+    vs = v.copy()
+    vs[:, 1:-1] &= a[:, :-2] == a[:, 2:]
+    hs = h.copy()
+    hs[1:-1, :] &= a[:-2, :] == a[2:, :]
+    vsn, _ = _runs(vs, min_len)
+    hsn, _ = _runs(hs.T, h_min_len or min_len)
+    return dict(v_runs=vn, v_px=vp, h_runs=hn, h_px=hp, v_strict=vsn, h_strict=hsn)
 
 
 if __name__ == '__main__':
