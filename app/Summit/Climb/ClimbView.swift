@@ -395,7 +395,8 @@ struct ClimbPrint: View {
 
     var body: some View {
         let pos = mountain.trail.position(at: progress)
-        let hour = model.climbHour(mountain, at: progress)
+        // Snapshots with SUMMIT_SNAPSHOT_HOUR show that in-game hour (the scene is shifted to it as well).
+        let hour = SceneHost.snapshotHour ?? model.climbHour(mountain, at: progress)
         let next = mountain.trail.nextCamp(after: progress)
         let left = session.remainingMs(at: model.now.timeIntervalSince1970 * 1000)
         VStack(alignment: .leading, spacing: 0) {

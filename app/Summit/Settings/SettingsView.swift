@@ -75,20 +75,42 @@ struct SettingsView: View {
     private var lookSection: some View {
         @Bindable var model = model
         return RuleCard {
-            HStack {
-                Text("Look").font(Typo.body(15, .semibold)).foregroundStyle(Palette.ink)
-                Spacer()
-                Picker("Look", selection: $model.settings.sceneStyle) {
-                    ForEach(SceneStyle.allCases) { s in Text(s.label).tag(s) }
+            Text("Look").font(Typo.body(15, .semibold)).foregroundStyle(Palette.ink)
+            // Nine looks no longer fit one segmented control (it ran past the card): rows of choice chips
+            // (plain stacks, not a lazy grid, so `--snapshot` draws them).
+            let all = Array(SceneStyle.allCases)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(stride(from: 0, to: all.count, by: 5)), id: \.self) { r in
+                    HStack(spacing: 8) {
+                        ForEach(r..<(r + 5), id: \.self) { i in
+                            if i < all.count { lookChip(all[i]) } else { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                        }
+                    }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
             }
             Text("Each look draws the mountains it has art for; the others stay in Colour Block.")
                 .font(Typo.body(12))
                 .foregroundStyle(Palette.muted)
         }
+    }
+
+    private func lookChip(_ s: SceneStyle) -> some View {
+        let on = model.settings.sceneStyle == s
+        return Button { model.settings.sceneStyle = s } label: {
+            Text(s.label)
+                .font(Typo.body(13, on ? .semibold : .regular))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 7)
+                .foregroundStyle(on ? Palette.ink : Palette.muted)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(on ? Palette.accent.opacity(0.12) : Color.clear))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(on ? Palette.accent : Palette.rule, lineWidth: on ? 1.5 : 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private var summitSection: some View {
