@@ -359,9 +359,11 @@ def araucaria(img, P, cx, base, h):
             tx, ty = x0 + side * reach, y + int(round(droop))
             for dx, dy in ((0, 2), (-side, 3), (0, 3)) if r.random() < 0.7 else ((0, 2),):   # hanging tip pad
                 put(img, tx + dx, ty + dy, dark)
-        for dx in (-1, 2):                                                # whorl collar at the trunk
-            put(img, cx + dx, y, con[1])
+        for dx in (-1, 0, 1, 2):                                          # whorl collar hides the trunk
+            put(img, cx + dx, y, con[1] if dx < 1 else con[2])
             put(img, cx + dx, y + 1, con[2])
+        if r.random() < 0.6:
+            put(img, cx, y + 2, con[2])
         y += 3 + int(r.random() * 3) + (1 if t > 0.5 and r.random() < 0.4 else 0)
     put(img, cx, base - h - 1, con[0])
 
