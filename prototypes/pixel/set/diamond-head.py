@@ -15,7 +15,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa
                     cloud_sprite, blit, draw_birds, despeckle, save_still, save_gif, seam_diff, seam_step,
-                    check_png, check_frame, mark)
+                    check_png, check_frame, mark, export_scene)
 
 PEAK = 'diamond-head'
 FRAME_MS, NF = 90, 72
@@ -355,8 +355,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export', default=None)
+    ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
     stats = {}
     for tod in ('noon', 'night'):
         sc = Scene(tod)
