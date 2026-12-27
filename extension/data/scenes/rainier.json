@@ -6,13 +6,70 @@
    "line": {
     "winter": 0.72,
     "spring": 0.5,
-    "autumn": 0.28,
-    "default": 0.32
+    "autumn": 0.25,
+    "default": 0.27
    },
    "seed": 37,
-   "streaks": 4,
+   "streaks": 0,
    "wander": 18,
-   "streakLength": 1.4
+   "streakLength": 1.4,
+   "lobes": {
+    "winter": {
+     "wander": 4,
+     "at": [
+      [
+       735,
+       110,
+       30
+      ]
+     ],
+     "islands": []
+    },
+    "default": {
+     "wander": 4,
+     "at": [
+      [
+       540,
+       64,
+       26
+      ],
+      [
+       735,
+       120,
+       62
+      ],
+      [
+       905,
+       50,
+       22
+      ],
+      [
+       640,
+       45,
+       -28
+      ],
+      [
+       1010,
+       70,
+       -24
+      ],
+      [
+       800,
+       36,
+       -16
+      ]
+     ],
+     "islands": [
+      [
+       912,
+       296,
+       40,
+       70,
+       0.5
+      ]
+     ]
+    }
+   }
   },
   "faceProminence": 40,
   "near": {
@@ -26,7 +83,8 @@
     "x": 820,
     "side": "auto",
     "strength": 0.3,
-    "depth": 0.5
+    "depth": 0.5,
+    "lean": 0.55
    }
   ],
   "forest": {

@@ -140,6 +140,8 @@ public struct RidgeLayer: Sendable {
     public var facets: [[CGPoint]]
     /// Snow shapes (drawn over the rock, shaded where they cross ``faces``).
     public var snow: [[CGPoint]]
+    /// Rock islands cut out of ``snow`` (composition `snow.lobes.islands`); empty for most peaks.
+    public var snowHoles: [[CGPoint]] = []
     /// Bands of another material above a line inside this layer.
     public var bands: [RidgeBand]
     /// How dark each face is, parallel to ``faces`` (0 = the lit tone, 1 = the full shade ink);

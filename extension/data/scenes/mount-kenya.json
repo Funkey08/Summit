@@ -7,7 +7,33 @@
       "seed": 23,
       "streaks": 2,
       "wander": 6,
-      "streakLength": 0.8
+      "streakLength": 0.8,
+      "lobes": {
+        "cap": false,
+        "patches": [
+          [
+            654,
+            324,
+            36,
+            5,
+            2.4
+          ],
+          [
+            619,
+            318,
+            30,
+            5,
+            -2.0
+          ],
+          [
+            633,
+            341,
+            26,
+            5,
+            0.25
+          ]
+        ]
+      }
     },
     "shade": 0.42,
     "faces": [
@@ -15,7 +41,8 @@
         "x": 640,
         "side": "auto",
         "strength": 0.45,
-        "depth": 0.55
+        "depth": 0.55,
+        "lean": 0.5
       }
     ],
     "near": {
