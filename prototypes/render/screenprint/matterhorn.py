@@ -251,12 +251,14 @@ def scene(pr, tod, d):
     trk = [(1180, 700), (1250, 672), (1380, 630), (1610, 570)]
     trk = [(x, gy(x) + 14) for x, y in trk]
     pr.line("K", trk, 2.2)
-    tx0 = 1262
+    # the train runs alone, higher up the slope (further away, smaller), apart from the chalet group
+    tx0 = 1318
     ty0 = trk[1][1] + (trk[2][1] - trk[1][1]) * (tx0 - trk[1][0]) / (trk[2][0] - trk[1][0])
     ang = math.atan2(trk[2][1] - trk[1][1], trk[2][0] - trk[1][0])
     ca, sa = math.cos(ang), math.sin(ang)
 
     def rot(u, v):
+        u, v = u * 0.78, v * 0.78
         return (tx0 + u * ca - v * sa, ty0 + u * sa + v * ca)
     for car in (0, 1):
         u0 = car * 44
@@ -273,7 +275,9 @@ def scene(pr, tod, d):
     # pantograph
     pr.line("K", [rot(20, -20), rot(28, -28), rot(36, -20)], 1.2)
     # chalet with stone plinth (Riffelberg) and two larches on the right slope
-    cx, cyb = 1150, 690
+    # one cluster on the lower slope by the lake: larches, the chalet on its stone plinth, the flag
+    cx = 1078
+    cyb = gy(cx) + 8
     pr.rect("K", cx - 30, cyb - 12, cx + 30, cyb, 0.5)           # stone plinth (key tint)
     for k in ("B", "R", "Y", "K"):
         pr.rect(k, cx - 26, cyb - 44, cx + 26, cyb - 12, 0.0)
@@ -317,9 +321,9 @@ def scene(pr, tod, d):
                 pr.poly("K", tri, 0.7)
         pr.line("K", [(x, base), (x, base - h * 0.95)], max(1.5, h * 0.03))
 
-    larch(1040, 704, 96)
-    larch(1082, 704, 128)
-    larch(1392, 704, 150)
+    larch(958, 706, 104)
+    larch(1004, 706, 140)
+    larch(1200, 700, 84)
     shore = [(-10, LB - 4), (400, LB - 10), (800, LB - 2), (1200, LB - 8), (1610, LB - 14), (1610, 900), (-10, 900)]
     for k in ("B", "R", "Y", "K"):
         pr.poly(k, shore, 0.0)
