@@ -5,16 +5,58 @@
    "line": {
     "winter": 0.52,
     "spring": 0.4,
-    "autumn": 0.27,
-    "default": 0.24
+    "autumn": 0.25,
+    "default": 0.22
    },
    "seed": 41,
-   "streaks": {
-    "winter": 8,
-    "default": 6
-   },
+   "streaks": 0,
    "streakLength": 1.3,
-   "wander": 15
+   "wander": 15,
+   "lobes": {
+    "winter": {
+     "wander": 4,
+     "at": [
+      [
+       830,
+       60,
+       20
+      ]
+     ]
+    },
+    "default": {
+     "wander": 3,
+     "at": [
+      [
+       690,
+       45,
+       20
+      ],
+      [
+       830,
+       60,
+       34
+      ],
+      [
+       935,
+       45,
+       22
+      ],
+      [
+       765,
+       30,
+       -16
+      ]
+     ],
+     "islands": [
+      [
+       880,
+       368,
+       26,
+       22
+      ]
+     ]
+    }
+   }
   },
   "faceProminence": 60,
   "near": {
