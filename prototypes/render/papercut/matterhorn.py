@@ -262,19 +262,19 @@ def build(p, night):
     sc.add([[(30, 360), (110, 372), (150, 420), (60, 400)], [(120, 450), (210, 470), (240, 520), (150, 500)],
             [(10, 470), (70, 480), (90, 540), (20, 520)]], p["riff2"])
     # right slope with the Gornergrat railway, larches, chalets and a Swiss flag
-    sx = np.linspace(860, W + 20, 240)
-    sy = SHORE + 4 - 150 * ((sx - 860) / 440) ** 1.4 + 4 * np.sin(sx / 17.0)
+    sx = np.linspace(760, W + 20, 260)
+    sy = SHORE + 4 - 150 * (np.clip(sx - 860, 0, None) / 440) ** 1.4 + np.clip(860 - sx, 0, None) * 0.9 + 4 * np.sin(sx / 17.0)
     sc.add(band(sx, sy, H + 20), p["slope"], sh=5)
     # rail line and train climbing the slope
     def slope_y(x):
         return SHORE + 4 - 150 * ((x - 860) / 440) ** 1.4
     tr = []
-    for x0 in np.arange(900, 1300, 4):
-        tr.append((x0, slope_y(x0) + 40))
-    rail = tr + [(x, y + 2.5) for x, y in tr[::-1]]
+    for x0 in np.arange(960, 1300, 4):
+        tr.append((x0, slope_y(x0) + 16))
+    rail = tr + [(x, y + 6) for x, y in tr[::-1]]
     sc.add(rail, p["rail"])
-    for j, x0 in enumerate((1090, 1127)):
-        ya, yb = slope_y(x0) + 40, slope_y(x0 + 34) + 40
+    for j, x0 in enumerate((1135, 1172)):
+        ya, yb = slope_y(x0) + 16, slope_y(x0 + 34) + 16
         car = [(x0, ya), (x0 + 34, yb), (x0 + 34, yb - 15), (x0, ya - 15)]
         sc.add(car, p["train"], sh=2.5)
         wins = []
@@ -284,8 +284,8 @@ def build(p, night):
             wins.append(rect(wx, wy - 12, wx + 6, wy - 7))
         sc.add(wins, p["train2"])
     # near meadow with chalets and larches (right), cows
-    mxs = np.linspace(800, W + 20, 240)
-    mys = 700 - 90 * ((mxs - 800) / 480) ** 1.2 + 4 * np.sin(mxs / 23.0)
+    mxs = np.linspace(700, W + 20, 260)
+    mys = 700 - 90 * (np.clip(mxs - 800, 0, None) / 480) ** 1.2 + np.clip(800 - mxs, 0, None) * 0.8 + 4 * np.sin(mxs / 23.0)
     sc.add(band(mxs, mys, H + 20), p["meadow"], sh=5)
 
     def meadow_y(x):

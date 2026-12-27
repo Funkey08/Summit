@@ -30,7 +30,7 @@ class Scene:
 
     def add(self, polys, color, sh=0.0, alpha=None):
         """polys: one polygon or a list of polygons (lists of (x, y)). sh: shadow offset in design px."""
-        if polys and isinstance(polys[0][0], (int, float, np.floating)):
+        if polys and isinstance(polys[0][0], (int, float, np.number)):
             polys = [polys]
         polys = [p for p in polys if len(p) >= 3]
         if not polys:
