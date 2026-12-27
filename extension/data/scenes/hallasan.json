@@ -1,5 +1,11 @@
 {
- "routeEdits": [{"from": 76, "to": 100, "points": []}],
+ "routeEdits": [
+  {
+   "from": 76,
+   "to": 100,
+   "points": []
+  }
+ ],
  "routeFrom": 0.325,
  "note": "Hallasan from Sangumburi crater, eastern Jeju, looking west-south-west across the mid-slope grasslands: the broad, gentle shield of Hallasan, hazy blue-green with forest and paler Sasa (dwarf bamboo) slopes near its summit dome; the woods of the eastern mid-slopes in front (Japanese cedar plantations and broadleaf trees that turn red, orange and rust in autumn); a pasture with cedar windbreaks; and the silver-grass (eulalia, Miscanthus) on the crater rim right in front, silver plumes in autumn. A cloud belt sits on Hallasan's flank at about 1,300-1,500 m. In winter Hallasan carries a real snow cap down its upper shield (the Sasa slopes and the crater rim white from December to March) and the mid-slope grass turns straw; in spring the last snow lies in the summit crater.",
  "mountain": {
@@ -1643,39 +1649,43 @@
    "points": [
     [
      -20,
-     806
+     744
     ],
     [
-     200,
-     810
+     150,
+     736
     ],
     [
-     420,
-     820
+     330,
+     748
     ],
     [
-     640,
-     828
+     520,
+     768
+    ],
+    [
+     700,
+     780
     ],
     [
      860,
-     834
+     786
     ],
     [
      1040,
-     830
+     778
     ],
     [
      1200,
-     818
+     762
     ],
     [
      1380,
-     808
+     748
     ],
     [
      1620,
-     804
+     742
     ]
    ]
   },
@@ -1683,9 +1693,9 @@
    "type": "clump",
    "on": "rim",
    "x": 930,
-   "n": 3,
+   "n": 5,
    "spread": 60,
-   "scale": 26,
+   "scale": 34,
    "sink": [
     0,
     8
@@ -1697,9 +1707,9 @@
    "type": "clump",
    "on": "rim",
    "x": 660,
-   "n": 4,
+   "n": 6,
    "spread": 70,
-   "scale": 44,
+   "scale": 57,
    "sink": [
     30,
     70
@@ -1711,9 +1721,9 @@
    "type": "clump",
    "on": "rim",
    "x": 240,
-   "n": 5,
+   "n": 7,
    "spread": 120,
-   "scale": 40,
+   "scale": 52,
    "sink": [
     8,
     56
@@ -1724,7 +1734,7 @@
   {
    "type": "foreground",
    "side": "right",
-   "rise": 120,
+   "rise": 165,
    "reach": 0.38,
    "ink": "ground3",
    "mix": [
@@ -1734,54 +1744,54 @@
    "points": [
     [
      0,
-     124
+     161.2
     ],
     [
      90,
-     118
+     153.4
     ],
     [
      200,
-     96
+     124.8
     ],
     [
      320,
-     60
+     78.0
     ],
     [
      440,
-     24
+     31.2
     ],
     [
      540,
-     0
+     0.0
     ]
    ],
    "items": [
     {
      "species": "framer",
-     "h": 250,
+     "h": 325,
      "x": 40
     },
     {
      "species": "susuki",
-     "h": 90,
+     "h": 117,
      "x": 170,
      "n": 4,
-     "spread": 60,
+     "spread": 78,
      "lean": 5
     },
     {
      "species": "susuki",
-     "h": 64,
+     "h": 83,
      "x": 330,
      "n": 3,
-     "spread": 50,
+     "spread": 65,
      "lean": 5
     },
     {
      "asset": "rock/lava-a",
-     "h": 40,
+     "h": 52,
      "x": 250
     }
    ]
