@@ -298,7 +298,10 @@ class Scene:
                         k = 1 if (y - ya) < (yb - ya) * 0.5 else 0
                         fg[y, x] = wa[k]
                         if (y - ya) % 3 == 1 and vnoise(47)(x * 0.07 + y * 3.1) > 0.72:
-                            fg[y, x] = wa[1 - k] if k == 0 else wa[2]
+                            fg[y, x] = wa[1 - k] if k == 0 else wa[0]
+                        elif (y - ya) % 3 == 2 and vnoise(47)(x * 0.07 + (y - 1) * 3.1) > 0.72 and \
+                                vnoise(47)((x - 1) * 0.07 + (y - 1) * 3.1) > 0.72:
+                            fg[y, x] = wa[2]                         # the trough under each ripple crest
                         # the far bank's trees mirrored in the top rows of the water (dark, broken)
                         if y <= ya + 3 + int(vnoise(48)(x * 0.4) * 2.5):
                             fg[y, x] = P.ramp('mango')[2] if not night else wa[3]
