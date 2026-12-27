@@ -574,7 +574,7 @@ class Scene:
         r = rng(19)
         self.clouds = []
         if True:
-            for (x, y, w, h) in ((236, 24, 38, 10), (290, 44, 30, 8), (6, 104, 30, 7)):
+            for (x, y, w, h) in ((236, 24, 38, 10), (6, 104, 30, 7)):   # pm10: one corner puff (two read as a pair)
                 self.clouds.append(dict(x=x, y=y, spr=cloud_sprite(P, r, w, h)))
         self.land = layer()
         self.mask = np.zeros((H, W), dtype=np.uint8)
