@@ -182,7 +182,8 @@ def paint_peaks(P, img, night):
     # downward (ref-3's dark clefts between buttresses), the rest stay 2 px
     for fx, y0, y1, drift, seed, grow in ((170, 36, 64, 0.10, 41, 0.0), (180, 40, 92, 0.03, 43, 0.09),
                                           (197, 34, 58, -0.08, 47, 0.0), (209, 44, 92, 0.18, 49, 0.07),
-                                          (146, 68, 94, 0.05, 51, 0.0)):
+                                          (146, 68, 94, 0.05, 51, 0.0), (99, 68, 96, 0.14, 53, 0.05),
+                                          (126, 72, 102, -0.06, 55, 0.0)):
         for y in range(y0, y1):
             xc = int(round(fx + (y - y0) * drift + wob(y, seed, 2.4)))
             ww = 2 + int((y - y0) * grow)
@@ -845,10 +846,10 @@ class Scene:
         # grove higher up, a few loose plants between (ref-4)
         paint_wall(P, img, RIGHT, 'right', 71, night)
         self.n_plants += dense_groves(P, img, RIGHT, 'right', lambda y: 2.6 + max(0, y - 60) / 100.0 * 4.6, 72,
-                                      thresh=0.52)
+                                      thresh=0.57)
         paint_wall(P, img, LEFT, 'left', 81, night)
         self.n_plants += dense_groves(P, img, LEFT, 'left', lambda y: 2.6 + max(0, y - 60) / 100.0 * 4.6, 82,
-                                      thresh=0.5)
+                                      thresh=0.55)
         # near floor: boulders, silver bushes, lobelias, groundsels by depth
         r = rng(77)
         items = [('boulder', 96, 168, 4.5), ('silver', 120, 176, 1.0), ('silver', 60, 186, 0.9),
