@@ -648,17 +648,19 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
                 frac = (yy - (base - h)) / h
                 half = int(round(frac * h * 0.2 * (0.45 + 0.55 * f) + 0.5 + (rr.random() < 0.35)))
                 for dx in range(-half, half + 1):
+                    # c6 (red firs blended into the forest): near trees as dark silhouettes (con[3]) against the
+                    # lighter far stands, tier tops one step lighter on the sunlit left (2 px, no specks)
                     if dx < 0:
-                        col = con[1] if (yy == t0 or (f < 0.4 and dx < -1)) else con[2]
+                        col = con[2] if (yy == t0 and -half < dx <= -half + 2) else con[3]
                     else:
-                        col = con[2] if dx < half - 1 else con[3]
+                        col = con[3]
                     if yy == t1 - 1 and 0 <= dx < half - 1:
                         col = con[3]                                    # shadow under the tier
                     img[yy, cx + dx] = col
-        for yy in range(base - h - 1, base - h + 3):                    # leader
-            img[yy, cx] = con[1]
-        img[base - h + 2, cx - 1] = con[1]
-        img[base - h + 2, cx + 1] = con[2]
+        for yy in range(base - h - 1, base - h + 3):                    # leader (c6: part of the silhouette)
+            img[yy, cx] = con[3]
+        img[base - h + 2, cx - 1] = con[2]
+        img[base - h + 2, cx + 1] = con[3]
 
 
 class Scene:
