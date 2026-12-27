@@ -119,9 +119,16 @@ def face_x(y):
     return 190.5 - (y - 35) * 0.2
 
 
+# c7 (lead-review-c6: the cap's back was a near-perfect circle, a ball): re-traced from ref-1/ref-5 as a
+# flattened, asymmetric helmet: highest just behind the sheared lip, a long gently falling crown, then a
+# steeper convex fall to the east into the shoulder
+CAP_PTS = [(184, 34), (190, 29.5), (196, 27.5), (204, 27), (212, 28.4), (222, 31.4), (232, 35.4), (242, 40.4),
+           (249, 46), (253.5, 52.5), (256.5, 60), (259, 69), (261.5, 79)]
+
+
 def cap_top(x):
-    t = np.clip(1 - ((x - DCX) / DRX) ** 2, 0, 1)
-    return DCY - DRY * np.sqrt(t)
+    cx, cy = zip(*CAP_PTS)
+    return np.interp(x, cx, cy, left=999, right=999)
 
 
 SIERRA_L = prof([(0, 76), (22, 73), (44, 75), (60, 71), (80, 72)], 31, 1.0, 5)
@@ -130,8 +137,13 @@ CLOUDS_REST = prof([(40, 84), (70, 78), (95, 72), (120, 64), (140, 55), (158, 47
                     (188, 50), (200, 60)], 33, 0.7, 4)
 NWALL = prof([(0, 80), (14, 77), (28, 80), (42, 83), (54, 90), (64, 101), (72, 116), (80, 134), (88, 150),
               (94, 162), (100, 178), (104, 205)], 34, 2.4, 3)
-MASSIF_L = [(184, 70), (176, 76), (166, 79), (155, 80), (148, 84), (140, 90), (130, 101), (120, 118),
-            (111, 134), (104, 148), (98, 160), (94, 175), (90, 205)]
+# c7 (lead-review-c6: the left slab was very large and led the frame): the west buttress falls steeper and
+# shorter from the face's foot into Tenaya Canyon, so the dome leads
+MASSIF_L = [(184, 70), (179, 77), (172, 84), (164, 90), (156, 97), (149, 105), (143, 115), (138, 128),
+            (134, 143), (131, 160), (128, 205)]
+# c7: the Tenaya Canyon gap between the dome's foot and Glacier Point: a shaded forest band
+CANYON = prof([(100, 168), (124, 163), (150, 158), (176, 156), (204, 158), (232, 159), (262, 155), (292, 149),
+               (320, 145)], 38, 2.2, 4)
 SHOULDER = [(261, 79), (270, 82), (280, 86), (291, 91), (303, 97), (314, 102), (320, 104)]
 GULF = prof([(50, 112), (70, 104), (88, 99), (104, 97), (120, 98), (140, 101), (160, 100), (184, 96)], 37, 1.5, 4)
 VFLOOR = prof([(40, 205), (70, 184), (86, 170), (96, 166), (106, 172), (118, 186), (134, 192), (152, 195), (168, 205)], 35, 1.2, 3)
@@ -450,11 +462,17 @@ def paint_massif(P, img, dusk=False):
     capc = np.where(flank, g[2], capc)
     # one exfoliation shell edge: c5 an arc concentric with the cap (was horizontal ruled blocks), broken,
     # 2 px, plus a short inner arc (ref-1/ref-5: the shells curve with the dome)
-    rn = np.sqrt(((XC - DCX) / DRX) ** 2 + ((YC - DCY) / DRY) ** 2)
-    ang = np.arctan2(YC - DCY, XC - DCX)
-    arc1 = (np.abs(rn - 0.86 - (vnoise(81)(ang * 5) - 0.5) * 0.04) < 0.022) & (vnoise(85)(ang * 9) > 0.18)
-    arc2 = (np.abs(rn - 0.7) < 0.022) & (ang > -1.2) & (ang < -0.45)
-    sheet = (arc1 | arc2) & (XC > DCX + 6) & (YC < base - 6)
+    # c7: the shells follow the re-traced cap outline (Euclidean distance in from the cap curve), not a circle
+    ox = np.arange(186.0, 263.0, 0.5)
+    oy = cap_top(ox)
+    dist = np.full((H, W), 99.0)
+    ys, xs_ = np.nonzero(dome & (YC < 90))
+    dd = np.sqrt((xs_[:, None] + 0.5 - ox[None]) ** 2 + (ys[:, None] + 0.5 - oy[None]) ** 2).min(axis=1)
+    dist[ys, xs_] = dd
+    ang = np.arctan2(YC - 78, XC - 216)
+    arc1 = (np.abs(dist - 6.5 - (vnoise(81)(ang * 5) - 0.5) * 1.6) < 1.0) & (vnoise(85)(ang * 9) > 0.18)
+    arc2 = (np.abs(dist - 13) < 1.0) & (ang > -1.2) & (ang < -0.45)
+    sheet = (arc1 | arc2) & (XC > 224) & (YC < base - 6)
     capc = np.where(sheet, g[3], capc)
     capc = np.where((YC > base - 5) & (vnoise(82)(XC * 0.4) > 0.4), g[2], capc)   # the cap's foot
     # faint water streaks down the cap's front (ref-5), 1-2 px, sparse, of varied length
@@ -478,6 +496,30 @@ def paint_massif(P, img, dusk=False):
     c = np.where(footband, forest_patch(P, footband, lit, 84), c)
     out[m] = c[m]
     return out, m
+
+
+def paint_canyon(P, img):
+    """c7 (lead-review-c6: the lit slab ran straight into the overlook): Tenaya Canyon's shaded depths between
+    the dome's foot and Glacier Point, 1,000 m below us (ref-1: the dark forested slot under the massif).
+    The slab's last rows fall into shadow, then one stand of conifers in shade with a ragged crown edge."""
+    g, con = P.ramp('gran'), P.ramp('con')
+    top = CANYON[XX]
+    zone = XC > 96
+    sh = zone & (YC >= top - 5 - vnoise(171)(XC * 0.2) * 3) & (YC < top)
+    src = img.copy()
+    lut = {g[i]: g[min(5, i + 2)] for i in range(6)}
+    for a, b in lut.items():
+        img[sh & (src == a)] = b
+    tips = (vnoise(172)(XC * 0.9) - 0.5) * 3 + np.where(vnoise(173)(XC * 0.35) > 0.7, -3, 0)
+    # forest climbing the slab's gullies in tapered tongues (ref-1: trees run up the cracks), so the edge
+    # against the rock is never a ruled line
+    for gx, gh, hw in ((150, 9, 4), (171, 6, 3), (199, 12, 4.5), (222, 8, 3.5), (241, 14, 5), (258, 7, 3)):
+        tips = tips - np.clip(1.6 * (1 - np.abs(XC - gx - (top - YC) * 0.25) / hw), 0, 1) * gh
+    m = zone & (YC >= top + tips)
+    m = drop_small(m, 30)
+    c = forest_patch(P, m, np.zeros_like(m), 174)
+    c = np.where((YC > top + 9) & (vnoise2(175)(XC * 0.08, YC * 0.1) > 0.45), con[3], c)   # deeper shade below
+    img[m] = c[m]
 
 
 def paint_valley(P, img):
@@ -697,6 +739,7 @@ class Scene:
         hero, hm = paint_massif(P, land, dusk=tod == 'dusk')
         land[hm] = hero[hm]
         self.hero_mask = hm
+        paint_canyon(P, land)
         paint_valley(P, land)
         if tod == 'dusk':
             # sunset: the canyon and the lower massif lie in the shadow of the Glacier Point rim; the
