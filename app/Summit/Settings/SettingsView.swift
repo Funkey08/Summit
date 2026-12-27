@@ -189,13 +189,19 @@ struct FontPairingChoice: View {
     var selected: Bool
     var action: () -> Void
 
+    /// Poster size of the sample title: at or above every pairing's `smallTitle.below`.
+    static let sampleSize: CGFloat = 40
+
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Aoraki / Mount Cook")
-                        .font(Typo.poster(28, pairing: pairing))
-                        .tracking(Typo.posterTracking(28, pairing: pairing))
+                    // Cycle 6: the title at a poster size (40 pt, near the Expedition's 44), so each
+                    // card shows the face its big titles really use (Riviera: Alfa Slab One, not the
+                    // Zilla Slab it takes under 40 pt); a short name keeps every face at full size.
+                    Text("Mount Cook")
+                        .font(Typo.poster(Self.sampleSize, pairing: pairing))
+                        .tracking(Typo.posterTracking(Self.sampleSize, pairing: pairing))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -278,7 +284,7 @@ struct CreditsList: View {
             ("Trails, huts and camps", trails),
             ("World map", ["Natural Earth 1:110m land (public domain)"]),
             ("Type", ["Caveat © 2014 The Caveat Project Authors, SIL Open Font License 1.1 (logbook handwriting)",
-                      "Bebas Neue © 2010 Dharma Type; Kalam © 2014 Indian Type Foundry; Alfa Slab One © 2016 The Alfa Slab One Project Authors; Patrick Hand © 2010-2012 Patrick Wagesreiter; Playfair Display SC © 2017 The Playfair Display Project Authors; Itim © 2015 Cadson Demak, © 2014 Pablo Impallari; Mali © 2018 The Mali Project Authors. All SIL Open Font License 1.1 (type pairings)"]),
+                      "Bebas Neue © 2010 Dharma Type; Kalam © 2014 Indian Type Foundry; Alfa Slab One © 2016 The Alfa Slab One Project Authors; Patrick Hand © 2010-2012 Patrick Wagesreiter; Zilla Slab © 2017 The Mozilla Foundation; Summit Alpine Caps, a modified Playfair Display SC © 2017 The Playfair Display Project Authors (lining figures); Handlee © 2011 Joe Prince; Mali © 2018 The Mali Project Authors; Summit Field Figures, a modified Kalam (digits). All SIL Open Font License 1.1 (type pairings)"]),
         ].filter { !$0.1.isEmpty }
     }
 }
