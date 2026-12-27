@@ -28,7 +28,7 @@ PAL = {
         sun='#fffbea', cloud=['#ffffff', '#e3ebf2', '#bfcddc', '#9aafc6'],
         tuff=['#b9795a', '#9a5f48', '#7b4a3d', '#5e3a33'],                      # rust rim cliffs (ref-2)
         cone=['#8fae5e', '#6f9450', '#557a45', '#3f5f3a'],                      # December green flanks
-        park=['#4f7a44', '#3c6238', '#2c4a2e'],
+        park=['#6a9a4c', '#2f5531', '#1f3b24'],
         tower=['#efe6d2', '#d3c7b0', '#aa9f8e', '#857c70'],
         glass=['#8d98a6'],
         water=['#7fd3cf', '#4fb9c0', '#2f97b0', '#23799d', '#1d6189'], foam=['#f4fbfa', '#c9ecea'],
@@ -139,16 +139,34 @@ class Scene:
         pk, tw, gl = P.ramp('park'), P.ramp('tower'), P('glass')
         r = rng(41)
         nz = vnoise(42)
-        for x in range(W):                                   # the park tree line: domed crowns, ragged top
-            tt = HZ - 4 - int(round(3 * nz(x * 0.25))) - (2 if (x // 5) % 4 == 0 else 0)
-            for y in range(tt, HZ):
-                img[y, x] = pk[0] if y == tt else pk[1] if y < HZ - 2 else pk[2]
-        for px in (150, 171, 188, 232):                      # far-shore palms (~25 m at ~2.5 km: ~7 px)
-            for y in range(HZ - 9, HZ - 3):
+        for x in range(W):                                   # the park's low base under the crowns
+            for y in range(HZ - 3, HZ):
+                img[y, x] = pk[1] if y < HZ - 1 else pk[2]
+        x = 0                                                # monkeypod/banyan domes of varied width, lit upper left
+        while x < W:
+            rad = 3.5 + 3.5 * r.random()
+            cx, base = x + rad, HZ - 2
+            hgt = rad * (0.6 + 0.3 * r.random()) + 2.5
+            for xx in range(int(cx - rad), int(cx + rad) + 1):
+                if not (0 <= xx < W):
+                    continue
+                u = (xx + 0.5 - cx) / rad
+                if abs(u) > 1:
+                    continue
+                tt = int(round(base - hgt * math.sqrt(1 - u * u)))
+                for y in range(tt, base + 1):
+                    lit = u < 0.35 and y < tt + 2 + (u < -0.3)
+                    img[y, xx] = pk[0] if lit else pk[1] if y < base - 1 else pk[2]
+            x += int(rad * 1.4) + int(r.random() * 3)
+        for px in (150, 171, 188, 232):                      # far-shore palms (~25 m at ~2.5 km: ~9 px)
+            for y in range(HZ - 10, HZ - 3):
                 img[y, px] = pk[2]
                 img[y, px + 1] = pk[2]
-            for dx in range(-3, 5):
-                img[HZ - 10 + abs(dx) // 3, px + dx] = pk[1]
+            for dx in range(-4, 6):                          # a drooping star of fronds, 2 rows
+                yy = HZ - 12 + (abs(dx - 0.5) > 2.5) + (abs(dx - 0.5) > 3.5)
+                img[yy, px + dx] = pk[1]
+                if abs(dx - 0.5) < 3:
+                    img[yy + 1, px + dx] = pk[2]
         self.lights = []
         # Gold Coast condos (8-15 storeys at ~2.8 km: 5-9 px) under the seaward shoulder
         for (x0, w, h) in ((246, 9, 7), (257, 7, 9), (266, 11, 6), (280, 8, 8)):
