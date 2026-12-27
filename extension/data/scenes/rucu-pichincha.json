@@ -1748,6 +1748,86 @@
      "x": 430
     }
    ]
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 620,
+   "n": 3,
+   "spread": 60,
+   "scale": 22,
+   "sink": [
+    30,
+    90
+   ],
+   "species": "scrub"
+  },
+  {
+   "type": "foreground",
+   "name": "afg-leftlip",
+   "side": "left",
+   "rise": 90,
+   "reach": 0.4,
+   "ink": "mat.tussock",
+   "mix": [
+    "ground3",
+    0.3
+   ],
+   "shade": 0.2,
+   "points": [
+    [
+     -60,
+     96
+    ],
+    [
+     0,
+     92
+    ],
+    [
+     130,
+     84
+    ],
+    [
+     270,
+     66
+    ],
+    [
+     400,
+     42
+    ],
+    [
+     520,
+     14
+    ],
+    [
+     620,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": "penco",
+     "h": 80,
+     "x": 90
+    },
+    {
+     "species": "scrub",
+     "h": 52,
+     "x": 190,
+     "n": 2,
+     "spread": 40
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 34,
+     "x": 290
+    },
+    {
+     "species": "penco",
+     "h": 46,
+     "x": 380
+    }
+   ]
   }
  ]
 }
