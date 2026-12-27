@@ -292,6 +292,19 @@ class Scene:
                     if abs(y - cy - math.sin(x / 6.0) * hw * 0.4) < 0.9:
                         c = sky_c[3] if not night else sky_c[4]        # the braided channel catching the sky
                     put(land, x, y, c)
+        # the mule track continuing up the valley to Aroumd between the plots, two trekkers on it
+        for (xa, ya, xb, yb_) in ((170, 170, 176, 160), (176, 160, 184, 150), (184, 150, 190, 142)):
+            for y in range(yb_, ya + 1):
+                t = (y - ya) / float(yb_ - ya)
+                cx = xa + (xb - xa) * t
+                for x in range(int(cx), int(cx) + 2):
+                    put(land, x, y, fd[0] if x == int(cx) else fd[1])
+        if not night:
+            rg = P.ramp('rug')
+            for (hx_, hy_, jacket) in ((177, 158, rg[0]), (181, 153, rg[1])):
+                for (dy, c) in ((-5, ea[2]), (-4, jacket), (-3, jacket), (-2, rk[3]), (-1, rk[3])):
+                    put(land, hx_, hy_ + dy, c)
+                    put(land, hx_ + 1, hy_ + dy, c if dy != -4 else rk[1])      # a grey rucksack
         # walnut groves: rounded dense crowns, lit on the sun side, in clumps with gaps
         def crown(img, cx, cb, rr, seed):
             bn = vnoise(seed)
