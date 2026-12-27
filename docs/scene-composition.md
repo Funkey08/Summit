@@ -72,6 +72,7 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `near.rock` | draw the nearest layer as rock with faces (Nuptse) | from the material |
 | `near.snow` | patchy snow on a rocky near layer, fraction | 0 |
 | `near.streaks` | gully streaks on that snow | auto |
+| `near.lobes` | opt-in: that snow's outline placed like `snow.lobes` (same keys: `at`, `islands`, `fields`, `taper`, `wander`; frame units) instead of the streaked cap's level lower edge, so a snowy near wall (Nuptse, the West Shoulder) ends in tongues and bays; needs `near.snow` | none |
 | `near.faceDepth` | stop near-layer faces this far below their top | full height when `rock: true` |
 | `plume` | summit snow plume (only peaks over 4500 m with snow) | landscape `plume` |
 

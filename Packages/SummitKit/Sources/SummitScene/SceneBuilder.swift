@@ -364,6 +364,18 @@ final class BuildContext {
                                              streaks: nearOpt?["streaks"]?.number.map { Int($0) }) : []
                 layer = RidgeLayer(index: i, role: .near, points: pts, distanceTone: 1, material: material, rocky: rocky,
                                    faces: faces, facets: [], snow: snow, bands: [])
+                // `near.lobes`: the near wall's snow outline placed like `snow.lobes` (lobes, bays, rock islands)
+                // instead of the streaked cap's level lower edge (Nuptse); opt-in, absent = unchanged
+                if nearSnow > 0, i == layers.count - 1, let lo = seasonalValue(nearOpt?["lobes"]), lo.array == nil {
+                    func nums(_ v: JSONValue?) -> [[Double]] { (v?.array ?? []).map { ($0.array ?? []).compactMap(\.number) } }
+                    let lobed = MountainShapes.snowLobed(ridge, summitY: top, base: H, fraction: nearSnow, seed: 57,
+                                                         wander: lo["wander"]?.number ?? 4,
+                                                         lobes: nums(lo["at"]), islands: nums(lo["islands"]), fields: nums(lo["fields"]),
+                                                         patches: nums(lo["patches"]), cap: lo["cap"]?.bool ?? true,
+                                                         taper: max(0, lo["taper"]?.number ?? 0))
+                    layer.snow = lobed.shapes
+                    layer.snowHoles = lobed.holes
+                }
                 layer.shade = max(0, min(1, seasonalValue(nearOpt?["shade"])?.number ?? shade))
                 if !rocky, let w = winterGround(nearOpt?.object, material: material) { layer.winter = w }
                 if let fo = mo?["forest"], fo["layer"]?.string == "near", i == layers.count - 1 {
