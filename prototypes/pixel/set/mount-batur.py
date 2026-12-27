@@ -22,9 +22,10 @@ from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, despeckle, Pa
                     Glitter, save_still, check_png, check_frame, mark)
 
 PEAK = 'mount-batur'
-NF = 72
+NF = 48                        # pm9: 48 so glitter (period 16) and light streaks (period 3) loop exactly
+FRAME_MS = 100
 WY = 128                       # far shore / lake level row (native)
-SX, SY = 210, 62               # main summit (66 % of the width)
+SX, SY = 210, 52               # main summit (66 % of the width); pm9: cone scaled 1.15x (was 62)
 
 PAL = {
     'noon': dict(
@@ -77,6 +78,16 @@ PAL['dawn'] = dict(
 # the climbers' route on the visible face (from Toya Bungkah / Pura Pasar Agung side up the north-east
 # shoulder to the crater rim): art-pixel waypoints, headlamps strung along it at dawn
 ROUTE = [(262, 122), (255, 113), (247, 106), (243, 98), (236, 91), (232, 84), (229, 76), (225, 69), (221, 64)]
+# pm9 (lead-review-pm8: the cone a little larger, it is the focus): the traced skyline is scaled about the
+# summit's x and the lake line, 1.15x in height and width (ref-1 proportions kept: base ~3.2x height)
+CK_H, CK_W = 1.15, 1.15
+
+
+def cone_xy(x, y):
+    return 210 + (x - 210) * CK_W, 128 - (128 - y) * CK_H
+
+
+ROUTE = [tuple(int(round(v)) for v in cone_xy(x, y)) for (x, y) in ROUTE]
 
 XS = np.arange(W)
 XX, YY = np.meshgrid(np.arange(W), np.arange(H))
@@ -90,10 +101,10 @@ def interp(pts):
 
 # the cone's skyline traced from ref-1 (cone base ~3.3x its height, long concave left flank with the lower
 # western top, main crater rim a broad notched crest, the right flank shorter and steeper)
-CONE = interp([(78, WY + 2), (100, 125), (120, 119), (138, 111), (152, 102), (163, 93), (171, 85), (177, 79),
+CONE = interp([cone_xy(x, y) for (x, y) in [(78, WY + 2), (100, 125), (120, 119), (138, 111), (152, 102), (163, 93), (171, 85), (177, 79),
                (182, 76), (188, 75), (193, 76), (197, 73), (201, 67), (204, 63), (208, 62), (213, 62),
                (216, 63), (219, 62), (224, 62), (228, 65), (233, 71), (241, 82), (250, 93), (259, 104), (269, 114),
-               (280, 122), (292, WY + 2)])
+               (280, 122), (292, WY + 2)]])
 CONE = CONE + (vnoise(31)(XS * 0.35) - 0.5) * 1.2 * (CONE < WY - 3)
 CONE = np.round(CONE).astype(int)
 
@@ -162,7 +173,7 @@ def paint_cone(P, img, tod):
     """Upper cone olive-brown scoria with radial gullies, lower green casuarina/scrub in tongues up the
     gullies, old blackish lava at the left foot (ref-3)."""
     sc, co, lv = P.ramp('scoria'), P.ramp('cone'), P.ramp('lava')
-    m = (YY >= CONE[XX]) & (YY < WY) & (XX >= 80) & (XX < 290)
+    m = (YY >= CONE[XX]) & (YY < WY) & (XX >= 56) & (XX < 312)
     a = (WY - YC) / (WY - SY)                                   # 0 at the shore, 1 at the summit
     xq = np.floor(XC / 2) * 2 + 1
     phi = np.arctan2(xq - SX, np.maximum(YC - SY + 4, 1))       # fall-line angle from the summit
@@ -254,21 +265,27 @@ def palm(img, P, x0, base, h, lean, seed, fronds=7, ramp='cone'):
         for dx in range(w):
             put(img, int(round(x)) + dx, y, tr[0] if dx < (w + 1) // 2 - 1 or dx == 0 else tr[1])
     cx, cy = int(round(top[0])) + 1, top[1]
-    angs = sorted(r.random() * 0.25 + i / fronds for i in range(fronds))
+    # pm9 (open fault: stringy, umbrella-arch crown): fronds radiate as a star, from hanging below the
+    # horizontal on both sides to a short upright spear, each with its own length and droop
+    angs = [i / (fronds - 1) + (r.random() - 0.5) * 0.08 for i in range(fronds)]
     for f in angs:
-        th = math.pi * (1.02 + 0.96 * f)                        # fan from left to right, upper half
+        th = math.pi * (0.88 + 1.24 * f)                        # 158 deg .. 381 deg: hanging left .. hanging right
+        up = -math.sin(th)                                      # 1 = straight up
         ln = (22 + r.random() * 10) * h / 96 + 6
+        ln *= 0.65 + 0.35 * (1 - max(0.0, up) ** 2) + r.random() * 0.15   # upright spears shorter
+        droop = 0.45 + r.random() * 0.45
         dxv, dyv = math.cos(th), math.sin(th)
         for k in range(int(ln)):
             u = k / ln
             x = cx + dxv * k
-            y = cy + dyv * k * 0.6 + (u ** 2) * ln * 0.75       # droop
+            y = cy + dyv * k * 0.7 + (u ** 2) * ln * droop       # droop
             put(img, x, y, ab[0] if u < 0.55 else ab[1])
             put(img, x, y + 1, ab[1])
-            put(img, x, y + 2, ab[2])
+            if u < 0.8:
+                put(img, x, y + 2, ab[2])
             if u > 0.15 and k % 2 == 0:                         # leaflets hanging from the rachis
                 put(img, x, y + 3, ab[2] if u < 0.7 else ab[3])
-                if u > 0.4:
+                if u > 0.4 and k % 4 == 0:
                     put(img, x, y + 4, ab[3])
     for dx in (-1, 0, 1, 2, 3):                                 # the nut cluster
         put(img, cx + dx - 1, cy + 2, tr[1])
@@ -339,27 +356,44 @@ def temple(img, P, night, lights):
 
 
 def frangipani(img, P, x, base, h, r):
-    """Plumeria: a short trunk forking into a few thick limbs, a broad domed crown of leaf rosettes (wider
-    than tall), white flowers at the rosette tips."""
+    """Plumeria (pm9: was a flat mushroom pad): a short grey trunk forking into 2-3 thick limbs that rise in a
+    candelabra, each limb ending in its own rounded leaf clump at a different height (clumps overlap, gaps of
+    sky between them), white-cream flowers in small clusters on the clump tops."""
     ab, tr = P.ramp('abang'), P.ramp('trunk')
-    top = int(base - h * 0.45)
-    for y in range(top, base + 1):
-        put(img, x, y, tr[1])
+    fork = int(base - h * 0.35)
+    for y in range(fork, base + 1):
+        put(img, x, y, tr[0])
         put(img, x + 1, y, tr[1])
-    cw = h * 0.75                                               # crown half-width
-    ch = h * 0.45                                               # crown height
-    cy0 = top + 1
-    for yy in range(int(cy0 - ch) - 1, cy0 + 1):
-        for xx in range(int(x - cw) - 1, int(x + cw) + 3):
-            u = (xx + 0.5 - (x + 1)) / cw
-            v = (cy0 - (yy + 0.5)) / ch
-            if u * u + v * v * 0.9 <= 1.0 and (v > 0.15 or abs(u) < 0.9):
-                put(img, xx, yy, ab[0] if (v > 0.55 and u < 0.3) else ab[1] if v > 0.1 else ab[2])
-    for _ in range(4):                                           # rosette tips with flowers on the dome top
-        fx = x + 1 + (r.random() - 0.5) * cw * 1.4
-        fy = cy0 - ch * (0.75 + r.random() * 0.2) * math.sqrt(max(0.0, 1 - ((fx - x - 1) / cw) ** 2))
-        put(img, int(fx), int(fy), P('bloom'))
-        put(img, int(fx) + 1, int(fy), P('bloom'))
+    n = 3 if h >= 10 else 2
+    offs = [(-h * 0.55, h * 0.70), (h * 0.62, h * 0.62), (0.1 * h, h * 0.92)][:n]
+    clumps = []
+    for k, (dx, up) in enumerate(offs):
+        dx += (r.random() - 0.5) * 2
+        up += (r.random() - 0.5) * 1.5
+        ex, ey = x + 0.5 + dx, base - up
+        steps = int(max(abs(dx), fork - ey)) + 1
+        for s in range(steps + 1):                                # a 2-px limb from the fork, curving up
+            u = s / steps
+            lx = x + 0.5 + dx * (u ** 0.7)
+            ly = fork - (fork - ey) * u
+            put(img, int(lx), int(ly), tr[0])
+            put(img, int(lx) + 1, int(ly), tr[1])
+        clumps.append((ex, ey, 2.6 + h * 0.2 + r.random() * 1.2))
+    for (ex, ey, rw) in sorted(clumps, key=lambda c: c[1]):       # higher clumps first, lower ones in front
+        rh = rw * 0.62
+        for yy in range(int(ey - rh) - 1, int(ey + rh * 0.5) + 2):
+            for xx in range(int(ex - rw) - 1, int(ex + rw) + 2):
+                u = (xx + 0.5 - ex) / rw
+                v = (ey - (yy + 0.5)) / rh
+                if u * u + v * v <= 1.0 and v > -0.75:
+                    put(img, xx, yy, ab[0] if (v > 0.35 and u < 0.25) else ab[1] if v > -0.25 else ab[2])
+        for _ in range(2):                                         # a flower cluster (2x1 + 1) on the top
+            fx = int(ex + (r.random() - 0.5) * rw)
+            fy = int(ey - rh * 0.55)
+            put(img, fx, fy, P('bloom'))
+            put(img, fx + 1, fy, P('bloom'))
+            if r.random() < 0.5:
+                put(img, fx, fy - 1, P('bloom'))
 
 
 def jetty(img, P, night, lights):
@@ -417,7 +451,7 @@ class Scene:
                                                    {'stone', 'lava'}, {'sand', 'lava'}, {'stone', 'sand'}])
         self.sky = layer()
         paint_sky(P, self.sky, WY, calm=70, clamp=True)
-        self.orb = (288, 22, 4.4) if night else (292, 16, 5.0)
+        self.orb = (276, 22, 4.4) if night else (272, 16, 5.0)   # pm9: so the one glitter path lies in the open
         if not dawn:                                            # dawn: the sun rises behind the viewer
             paint_orb(P, self.sky, *self.orb, crescent=night)
         self.skyset = set(P.ramp('sky'))
@@ -438,6 +472,14 @@ class Scene:
         self.stars = star_field(5, 140, 100) if night else None
         self.lut = make_lut(P, ['water', 'scoria', 'cone', 'far', 'abang', 'lava'],
                             mix=0.5 if dawn else 0.55, dark=0.86 if dawn else 0.92, flatten={'scoria': 2, 'cone': 2})
+        if dawn:
+            # pm9: make_lut's tinted nearest match flipped the green slopes to mauve/brown camo at dawn (skill
+            # pitfall); in the mirror-calm dawn each land ramp reflects one step darker within itself
+            self.lut = np.array(self.lut).copy()
+            for rname in ('cone', 'scoria', 'abang', 'lava'):
+                rp = P.ramp(rname)
+                for i, ci in enumerate(rp):
+                    self.lut[ci] = rp[min(i + 2, len(rp) - 1)]       # two steps darker: water, not land
         # dawn: the climbers' headlamps strung up the north-east shoulder, the crowd on the crater rim
         self.lamps = []
         if dawn:
@@ -451,7 +493,20 @@ class Scene:
             for x in range(204, 226, 3):
                 if rl.random() < 0.7:
                     self.lamps.append((x, int(CONE[x]) + 1))
-        self.glitter = Glitter(P, self.orb[0] - 4, WY + 3, 176, n=26, seed=1000)
+        self.glitter = Glitter(P, self.orb[0] - 2, WY + 4, 176, n=30, seed=1000, spread0=2, spread_k=0.22)
+        # pm9: a few ripple rows (wind lanes) of long thin dashes, grouped in 4 bands at uneven depths, each
+        # dash bobbing 1-2 px periodically (seamless in NF); the rest of the lake stays calm
+        rr = rng(1717)
+        self.ripples = []
+        for yb, nrow, dens in ((WY + 14, 2, 0.30), (WY + 24, 3, 0.40), (WY + 37, 2, 0.35), (WY + 47, 3, 0.45)):
+            for k in range(nrow):
+                y = yb + k * 2 + int(rr.random() * 2)
+                x = int(rr.random() * 20)
+                while x < W:
+                    ln = 5 + int(rr.random() * (8 + (y - WY) * 0.2))
+                    if rr.random() < dens:
+                        self.ripples.append((x, y, ln, rr.random() * 2 * math.pi, rr.random() < 0.4))
+                    x += ln + 6 + int(rr.random() * 22)
         self.edge = waterline(P, seed=97) if dawn else None     # calm dawn: a broken sky-lit shore line
         # rim lights at night: Penelokan/Kintamani along the caldera's left rim, strings with gaps
         self.rim = []
@@ -498,6 +553,26 @@ class Scene:
         palm(fg, P, 128, SHORE[128] + 1, 50, 5, 9, fronds=7, ramp=pr)
         self.fg = fg
 
+    def calm_ripples(self, img, fi):
+        """pm9: the few wind-lane ripple rows; light dashes by day (one step lighter than the water under
+        them), dark dashes at night; each dash bobs whole pixels on its own phase (periodic in NF)."""
+        P = self.P
+        wr = P.ramp('water')
+        w5 = wr[min(5, len(wr) - 1)]
+        ph = 2 * math.pi * fi / NF
+        for (x, y, ln, p0, dark) in self.ripples:
+            if y >= H:
+                continue
+            dx = int(round(math.sin(ph + p0) * 1.4))
+            # a ripple = lit crest row over a darker trough row (never a lone 1-px streak on flat water)
+            top = wr[2] if self.night else wr[1]
+            for j in range(ln):
+                xx = x + dx + j
+                if 0 <= xx < W:
+                    img[y, xx] = top
+                    if j >= 1 and y + 1 < H and (j < ln - 1 or dark):
+                        img[y + 1, xx] = w5
+
     def frame(self, fi=0):
         P, night = self.P, self.night
         img = self.sky.copy()
@@ -519,8 +594,11 @@ class Scene:
             paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=False, calm=6, shimmer=0.45,
                        shimmer_grow=0.03, ripples=False)
         else:
-            paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=night, calm=6, shimmer=0.6,
-                       shimmer_grow=0.08)
+            # pm9 (lead-review-pm8: the whole lake covered in glitter speckle): calm water, a clean mirror,
+            # no per-row ripple dashes; a few ripple rows (calm_ripples) and ONE glitter path under the sun
+            paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=night, calm=10, shimmer=0.3,
+                       shimmer_grow=0.025, ripples=False)
+            self.calm_ripples(img, fi)
         mark('water-detail', img)
         # fish-farm rafts offshore of the far shore (ref-4)
         for (rx, ry, n) in ((54, 131, 5), (150, 130, 3), (262, 132, 4)):
@@ -543,6 +621,9 @@ class Scene:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
+    ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export')
+    ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     stats = {}
@@ -551,6 +632,24 @@ def main():
         f0 = sc.frame(0)
         app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
         stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P), palette_raw=sc.P.raw_entries)
+        if a.loop and tod != 'dawn':                    # pm9: seamless loop (glitter period 16, streaks 3)
+            from pixlib import save_gif
+            frames = [sc.frame(i) for i in range(NF)]
+            fN = sc.frame(NF)
+            stats[tod]['seam_diff_pixels'] = int((fN != frames[0]).sum())
+            steps = [int((frames[i] != frames[(i + 1) % NF]).sum()) for i in range(NF)]
+            stats[tod]['seam_step_changed_px'] = steps[-1]
+            stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
+            name = f'b-pixel-{PEAK}-loop.gif' if tod == 'noon' else f'b-pixel-{PEAK}-night-loop.gif'
+            save_gif(sc.P, frames, os.path.join(a.out, name), frame_ms=FRAME_MS)
+    if a.export:                                        # the app's layer folder (summit-pixel-layers/1)
+        from pixlib import export_scene
+        res = export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night', 'dawn': 'dawn'}, a.export,
+                           NF, FRAME_MS,
+                           phases={'night': 'night', 'blue': 'night', 'dawn': 'dawn', 'goldenAM': 'dawn',
+                                   'day': 'noon', 'goldenPM': 'noon', 'dusk': 'noon'},
+                           check=a.check)
+        stats['export'] = dict(dir=a.export, differing_px=res)
     json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 

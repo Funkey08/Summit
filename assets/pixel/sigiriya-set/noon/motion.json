@@ -1,0 +1,1 @@
+{"fps":10.0,"frameMs":100,"loopFrames":48,"cycles":[],"stack":[{"type":"layer","name":"sky","png":"layers/sky.png"},{"type":"layer","name":"clouds","png":"layers/clouds.png"},{"type":"layer","name":"land","png":"layers/land.png"},{"type":"layer","name":"near","png":"layers/near.png"},{"type":"layer","name":"foreground","png":"layers/foreground.png"}]}
