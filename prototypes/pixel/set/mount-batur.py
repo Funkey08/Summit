@@ -272,6 +272,23 @@ def paint_village(P, img, night, lights, lit=None):
             if dense and r.random() < 0.5 and y == WY - 1:      # a second roof behind, stepping up the slope
                 for k in range(-1, w - 1):
                     put(img, x + k, y - 2, P('tin', 0) if roof != P('tin', 0) else P('roof', 1))
+            # pm10 (findings-c9: a row of specks of one kind): in the clusters, houses climb the lower slope in
+            # 2-3 rows (Toya Bungkah), each 3-4 px with its own roof colour
+            if dense:
+                for lvl in (1, 2):
+                    if r.random() < (0.55 if lvl == 1 else 0.3):
+                        ox = x + int(r.random() * 3) - 1
+                        ww = 3 + (r.random() < 0.4)
+                        yy = y - 2 * lvl - 1
+                        if yy - 1 < max(CONE[min(W - 1, ox)], WALL[min(W - 1, ox)]) + 1:
+                            continue
+                        rf = P('roof', int(r.random() < 0.5)) if r.random() < 0.6 else P('tin', int(r.random() < 0.5))
+                        for k in range(ww):
+                            put(img, ox + k, yy - 1, rf)
+                            put(img, ox + k, yy, P('wall', 0 if k < ww - 1 else 2) if not night else P('wall', 2))
+                        if lit and r.random() < 0.4:
+                            put(img, ox + 1, yy, P('win'))
+                            lights.append((ox + 1, yy))
         elif not dense:                                         # garden trees: a 3-row crown
             for k in range(w + 1):
                 for j in range(2 + (0 < k < w)):
