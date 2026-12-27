@@ -160,7 +160,7 @@ struct ClimbCaption: View {
             .accessibilityLabel("Altitude \(SummitFormat.elevation(pos?.elevation ?? mountain.elevation)) metres")
             TrailProfileStrip(mountain: mountain, progress: progress, ink: print)
                 .frame(height: 40)
-                .padding(.top, -2)
+                .padding(.top, -10)
             HStack(alignment: .firstTextBaseline) {
                 Text(next.map { "Next  \($0.name) · \(SummitFormat.elevation($0.elevation)) m" } ?? "The final push to the summit")
                     .lineLimit(1)
