@@ -241,12 +241,12 @@ class Scene:
             while y < y1:
                 x = x0 + rc.random() * 3
                 while x < x1:
-                    w = 4 + int(rc.random() * 6)
-                    hh = 3 + int(rc.random() * 2)
+                    w = 5 + int(rc.random() * 6)
+                    hh = 4 + int(rc.random() * 2)
                     if rc.random() < dens * 0.92:
                         houses.append((int(x), int(y + rc.random() * 1.5), w, hh))
                     x += w - 1 + (2 if rc.random() < 0.18 else 0)     # shared walls; a lane now and then
-                y += 4 + int(rc.random() * 2)
+                y += 5 + int(rc.random() * 2)
         thatched = set(rc.choice(len(houses), 9, replace=False).tolist()) if len(houses) > 12 else set()
         roofs = []
         for i, (hx, hy, w, hh) in enumerate(houses):
