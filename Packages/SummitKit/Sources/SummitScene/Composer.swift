@@ -285,11 +285,26 @@ extension BuildContext {
     @discardableResult
     func put(_ choices: [AssetChoice], x: Double, y: Double, perMetre: Double, surface si: Int, stage: Stage,
              haze: Double = 0, rotation: Double = 0, tints: [String: String] = [:], reflect: Bool = false,
-             r: inout SceneRNG) -> PlacedInstance? {
+             seat: [CGPoint]? = nil, r: inout SceneRNG) -> PlacedInstance? {
         // beyond the frame's sides there is no ground (and nothing to see)
         guard x > Surface.x0 + 2, x < 1640 - 2, let pick = mapping.pick(choices, &r) else { return nil }
         return place(pick.name, x: x, y: y, perMetre: perMetre, stage: stage, tint: pick.tint, tints: tints, haze: haze,
-                     rotation: rotation, support: .ground(si), reflect: reflect, r: &r)
+                     rotation: rotation, support: .ground(si), reflect: reflect, seat: seat, r: &r)
+    }
+
+    /// The region above surface `si`'s top line (and everything beside its span): an instance clipped to it is
+    /// seated in that ground, its sunk part buried instead of showing a flat bottom across the ground's body.
+    func seatPolygon(_ si: Int) -> [CGPoint]? {
+        guard si >= 0, si < surfaces.count else { return nil }
+        let sf = surfaces[si]
+        let low = H + 400
+        var pts = [CGPoint(x: -2000, y: -3000), CGPoint(x: 4000, y: -3000), CGPoint(x: 4000, y: low)]
+        for i in stride(from: sf.top.count - 1, through: 0, by: -1) {
+            let t = sf.top[i]
+            pts.append(CGPoint(x: Surface.x0 + Double(i) * Surface.step, y: t < 999 ? t : low))
+        }
+        pts.append(CGPoint(x: -2000, y: low))
+        return pts
     }
 
     // MARK: grounds
@@ -667,9 +682,10 @@ extension BuildContext {
                     let sink = item["sink"]?.number ?? (3 + 0.03 * hh)
                     let seated = item["seat"]?.bool != false
                     var gy = Geo.yAt(line, x)
-                    if seated {
+                    if seated && !pick.name.hasPrefix("tree/") {
                         // a flat base on a sloping crest: sink it to the crest's lowest point under the middle 80 %
-                        // of its width, so no corner hangs over air; the seat clip buries the rest
+                        // of its width, so no corner hangs over air; the seat clip buries the rest (trees stand on a
+                        // narrow trunk and keep the line at their anchor)
                         let hw = pm * a.widthM * 0.4
                         for u in stride(from: -1.0, through: 1.0, by: 0.25) { gy = max(gy, Geo.yAt(line, x + u * hw)) }
                     }
@@ -841,7 +857,7 @@ extension BuildContext {
             let (k0, k1) = e.pair("sink") ?? (e.num("sink") ?? 4, (e.num("sink") ?? 4) + 6)
             let y = g.y + (plainHere ? 1 : k0 + r.next() * (k1 - k0))
             put(table, x: x, y: y, perMetre: s, surface: g.surface, stage: g.stage, haze: e.num("haze") ?? 0,
-                rotation: (r.next() - 0.5) * 8, tints: tint, r: &r)
+                rotation: (r.next() - 0.5) * 8, tints: tint, seat: plainHere ? nil : seatPolygon(g.surface), r: &r)
         }
     }
 
@@ -852,6 +868,17 @@ extension BuildContext {
         let stones = e.points("stones").isEmpty ? [[46, 0], [36, 10], [29, -8], [22, 5], [16, -3]] : e.points("stones")
         let k = e.num("size") ?? 1
         var cy = g.y + (e.num("sink") ?? 12)
+        // on a slope, the base stone sinks to the ground's lowest point under it (the seat clip buries the rest)
+        if let st = stones.first, st.count >= 2, g.surface >= 0, g.surface < surfaces.count,
+           let a0 = assets[st[0] * k > 30 * k ? "rock/boulder-b" : "rock/boulder-a"] {
+            let hw = st[0] * k * a0.widthM * 0.4, sf = surfaces[g.surface], bx = x + st[1] * k
+            var low = g.y
+            for u in stride(from: -1.0, through: 1.0, by: 0.25) {
+                let t = sf.topAt(bx + u * hw)
+                if t < 999 { low = max(low, t) }
+            }
+            cy += low - g.y
+        }
         var first = true
         var top: CGPoint?
         for st in stones where st.count >= 2 {
@@ -859,7 +886,8 @@ extension BuildContext {
             let name = s > 30 * k ? "rock/boulder-b" : "rock/boulder-a"
             guard let a = assets[name] ?? assets[assets.variants("rock/boulder").first ?? ""] else { continue }
             guard let inst = place(a.name, x: x + st[1] * k, y: cy, perMetre: s, stage: g.stage, tints: e.str("tint").map { ["rock": $0] } ?? [:],
-                                   support: first ? .ground(g.surface) : .stacked, r: &r) else { continue }
+                                   support: first ? .ground(g.surface) : .stacked, seat: first ? seatPolygon(g.surface) : nil,
+                                   r: &r) else { continue }
             first = false
             top = inst.framePoint(CGPoint(x: 0, y: a.viewBox.minY + 2))
             cy -= s * (s > 30 * k ? 0.95 : 1.4)
