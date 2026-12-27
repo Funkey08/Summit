@@ -6,7 +6,7 @@
 #   bash prototypes/pixel/export/refresh_all.sh teide fuji  # only these
 # Then: git status assets/pixel; commit; render.sh + cmp (Colour Block); test.sh; build_app.sh.
 # pm10: runs from any cwd (cd's to its own worktree), covers the 15 + hallasan robson mount-batur taranaki cotopaxi
-# + drafts sigiriya villarrica diamond-head, and ends with the sky-leak measure (trail px over sky, expect 0).
+# + drafts sigiriya villarrica diamond-head mount-whitney, and ends with the sky-leak measure (trail px over sky, expect 0).
 set -u
 WT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd $WT
@@ -15,7 +15,7 @@ U="nice uv run --with pillow --with numpy python"
 E=$WT/prototypes/pixel/export
 mkdir -p $X
 MARKED="aoraki fuji half-dome kinabalu matterhorn mont-blanc mount-kenya mount-stanley rainier table-mountain teide"
-MARKED="$MARKED hallasan robson mount-batur taranaki cotopaxi sigiriya villarrica diamond-head"
+MARKED="$MARKED hallasan robson mount-batur taranaki cotopaxi sigiriya villarrica diamond-head mount-whitney"
 UNMARKED="ama-dablam denali everest kilimanjaro"
 WANT=" $* "
 want() { [ "$WANT" = "  " ] || [[ "$WANT" == *" $1 "* ]]; }
@@ -47,7 +47,7 @@ want everest && $U $E/trail.py add assets/pixel/everest-set --route prototypes/p
 want kilimanjaro && $U $E/trail.py add assets/pixel/kilimanjaro-set --route prototypes/pixel/set/kilimanjaro/route.json --after top --ahead --mask $M/kilimanjaro-trail-mask.png | tail -1
 REST=""
 for p in matterhorn mont-blanc kinabalu half-dome teide mount-kenya mount-stanley ama-dablam aoraki denali \
-         hallasan robson mount-batur taranaki cotopaxi sigiriya villarrica diamond-head; do want $p && REST="$REST $p"; done
+         hallasan robson mount-batur taranaki cotopaxi sigiriya villarrica diamond-head mount-whitney; do want $p && REST="$REST $p"; done
 [ -n "$REST" ] && PREV=$X/prev bash $E/trails_c7.sh $REST 2>&1 | grep -E "mask visible|Error|no set" | cut -c1-120
 bash $E/check_sets.sh $X/check
 $U $E/skyleak.py | tail -1

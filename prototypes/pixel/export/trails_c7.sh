@@ -9,7 +9,7 @@ mkdir -p $P
 ALL="matterhorn:hero:hero mont-blanc:hero:hero kinabalu:land:land half-dome:land:land teide:land:land mount-kenya:-:top mount-stanley:-:top ama-dablam:-:top aoraki:-:land denali:-:top"
 # pm10: the sets added from b-pixel-set (finished/close) and the drafts that fit trivially
 ALL="$ALL hallasan:hero:hero robson:hero:hero mount-batur:land:land taranaki:hero:hero cotopaxi:hero:hero"
-ALL="$ALL sigiriya:land:land villarrica:hero:hero diamond-head:hero:hero"
+ALL="$ALL sigiriya:land:land villarrica:hero:hero diamond-head:hero:hero mount-whitney:hero:hero"
 WANT="$*"
 for spec in $ALL; do
   IFS=: read peak land after extra <<< "$spec"
@@ -17,6 +17,7 @@ for spec in $ALL; do
   [ -d assets/pixel/$peak-set ] || { echo "$peak: no set"; continue; }
   la=""; [ "$land" != "-" ] && la="--land $land"
   $U $E/fit_routes.py $peak $la $extra $(cat $E/masks/$peak-fit.args 2>/dev/null) | tail -4
-  $U $E/trail.py add assets/pixel/$peak-set --route prototypes/pixel/set/$peak/route.json --after $after --ahead --mask $E/masks/$peak-trail-mask.png | tail -1
+  # --drop trail: a set script's own baked climber stage named 'trail' (Mount Whitney) gives way to the app's trail
+  $U $E/trail.py add assets/pixel/$peak-set --route prototypes/pixel/set/$peak/route.json --after $after --ahead --mask $E/masks/$peak-trail-mask.png --drop trail | tail -1
   for pr in 0.4 0.95; do $U $E/trail.py render assets/pixel/$peak-set --hour-set noon --progress $pr --out $P/$peak-$pr.png > /dev/null; done
 done
