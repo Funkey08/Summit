@@ -158,21 +158,25 @@ def divide(c):
         snowline[x] = top[x] + 10 + max(0, 9 - near // 3)
     snowline = snowline + vnoise(W, 6, 31, 1.0) + vnoise(W, 13, 32, 3.5)
     sh = vnoise2(W, H, 3, 5, 33)
+    swob = vnoise(H, 3, 35, 1.6) + vnoise(H, 9, 36, 2.5)     # the lit/shade split wanders (no ruled seam)
     for x in range(40, W):
         # the light comes from the north (left/front): faces right of each summit's fall line are in shade;
         # the split runs down-right from each summit so the shaded faces read as broad planes (ref-1, ref-2)
         for y in range(top[x], WY + 1):
             if y < snowline[x]:
                 pk = min(PEAKS, key=lambda p: abs(x - p[0]))
-                shade = x > pk[0] + (y - pk[1]) * 0.7 and y - top[x] > 1
+                shade = x > pk[0] + (y - pk[1]) * 0.7 + swob[y] and y - top[x] > 1
                 n = 'sn1' if shade else 'sn0'
                 if shade and sh[y, x] > 0.72:
                     n = 'sn2'
                 if not shade and sh[y, x] < 0.06 and y - top[x] > 3:
                     n = 'gr0'                                   # rock ribs through the snow
             else:
-                d = y - snowline[x]
-                n = 'gr1' if d < 6 else 'gr2'
+                # bare greywacke below the snow: the same lit/shade split as the snow above, so the faces read
+                # as planes running down from each summit rather than horizontal stripes
+                pk = min(PEAKS, key=lambda p: abs(x - p[0]))
+                shade = x > pk[0] + (y - pk[1]) * 0.7 + swob[y]
+                n = 'gr2' if shade else 'gr1'
             c[y, x] = I[n]
     # snow-filled gullies (ref-1): tongues that leave the snowfield and run down the fall line, 2 px then 1 px,
     # some forking; between them bare greywacke ribs. Lengths and spacing vary.
