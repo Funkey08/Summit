@@ -233,6 +233,12 @@ def massif(c):
                     if left:
                         n = 'gr1' if shade else 'rf1'      # under the needles one step darker (no pale wall)
             c[y, x] = I[n]
+    # cycle 6: where the leaning needles/dome edge meets the rock band, a shade-snow column 1 px wide was left
+    # between rock and lit snow (a hairline): it takes the lit snow
+    for y in range(H):
+        for x in range(88, 118):
+            if c[y, x] == I['sn1'] and c[y, x + 1] == I['sn0'] and c[y, x - 1] not in (I['sn0'], I['sn1'], I['sn2']):
+                c[y, x] = I['sn0']
     # couloirs between the needles: from each notch down to the glacier bench, 2-3 px, drifting a little
     nx_ = [n[0] for n in NEEDLES if n[0] < 100]
     for gi, (a_, b_) in enumerate(zip(nx_[:-1], nx_[1:])):
