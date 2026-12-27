@@ -185,6 +185,19 @@ enum SnapshotRunner {
                 m.look = SceneLook(timeOfDay: .evening, season: .winter)
                 m.openPermitForPlan()
             }),
+            // The climb with a long peak and route name and a long task (Mount Vinson, two hours).
+            ("31-climb-long-name", { m in
+                m.selectDuration(120)
+                m.selectPeak("vinson")
+                m.overwriteForSnapshot { s in
+                    s.plan?.task = "Rewrite the methods section and check every regression table against the replication files"
+                }
+                m.openPermitForPlan()
+                if let mt = m.planMountain {
+                    m.startClimb(at: Date().addingTimeInterval(-0.62 * Double(mt.minutes) * 60))
+                    m.now = Date()
+                }
+            }),
         ]
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
             let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]!.split(separator: ",").map(String.init)
