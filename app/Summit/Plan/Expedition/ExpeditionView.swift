@@ -18,21 +18,20 @@ struct ExpeditionView: View {
                     .transition(.opacity)
                     .ignoresSafeArea()
             }
-            // A flat band of shade under the ticket keeps its edge crisp on bright foregrounds.
-            LinearGradient(colors: [.clear, .black.opacity(0.18)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 120)
-                .frame(maxHeight: .infinity, alignment: .bottom)
-                .allowsHitTesting(false)
-
             GeometryReader { geo in
                 PosterTitle(maxWidth: max(280, geo.size.width * 0.44 - Layout.margin))
                     .padding(.leading, Layout.margin)
                     .padding(.top, TopBar.height + 22)
             }
 
-            PlanTicket()
-                .padding(.horizontal, Layout.ticketInset)
-                .padding(.bottom, Layout.ticketInset)
+            GeometryReader { geo in
+                // The ticket keeps the poster's left margin; narrow windows tighten it.
+                let inset = geo.size.width > 1100 ? Layout.margin : Layout.ticketInset
+                PlanTicket()
+                    .padding(.horizontal, inset)
+                    .padding(.bottom, Layout.ticketInset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            }
         }
         .animation(Motion.respecting(reduceMotion, Motion.page), value: model.plan.peakID)
     }
@@ -56,30 +55,28 @@ struct PosterTitle: View {
     var maxWidth: CGFloat
 
     static let cream = Color(hex: 0xF8F1E4)
-    static let offsetInk = Color(hex: 0x1A1D24).opacity(0.42)
     static let printInk = Color(hex: 0x2B2F3A)
 
-    /// Day skies are pale (dawn through late afternoon, even an evening start before
-    /// sunset): the title prints in ink with a paper offset; night skies are dark: it
-    /// prints in paper cream with an ink offset. Decided by the set-off hour shown.
-    private func daylight(_ m: Mountain) -> Bool {
-        let h = (model.look.hour(m, at: 0).truncatingRemainder(dividingBy: 24) + 24).truncatingRemainder(dividingBy: 24)
-        return h >= 5 && h < 18.5
+    /// The title prints in one flat ink, no offset (a pale offset read as a misregistered
+    /// double print). Ink or cream is picked from the brightness of the sky the scene
+    /// draws behind it: the sky model's light level at the set-off hour (the same
+    /// `SkyState` the renderer uses), ink while the sky is lit (level >= 0.5, sun above
+    /// the horizon), cream once it is twilight-dark or night.
+    static func inkOnSky(_ m: Mountain, hour: Double) -> Bool {
+        SkyState(mountain: m, hour: hour).level >= 0.5
     }
 
     var body: some View {
         if let m = model.planMountain {
             let facts = PeakFacts(mountain: m, look: model.look)
-            let day = daylight(m)
+            let day = Self.inkOnSky(m, hour: model.look.hour(m, at: 0))
             let fill = day ? Self.printInk : Self.cream
-            let offset = day ? Self.cream.opacity(0.55) : Self.offsetInk
             VStack(alignment: .leading, spacing: 6) {
                 Text(kicker(m, facts))
                     .font(Typo.body(12, .semibold))
                     .textCase(.uppercase)
                     .tracking(2.4)
                     .foregroundStyle(fill)
-                    .shadow(color: offset, radius: 0, x: 0, y: 1.5)
                     .lineLimit(1)
                     .contentTransition(.opacity)
 
@@ -88,7 +85,6 @@ struct PosterTitle: View {
                     .textCase(.uppercase)
                     .tracking(0.5)
                     .foregroundStyle(fill)
-                    .shadow(color: offset, radius: 0, x: 3, y: 4)
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
                     .frame(maxWidth: maxWidth, alignment: .leading)
@@ -164,61 +160,62 @@ struct PlanTicket: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open = false
-    /// The ticket's width: the route field drops out of the folded line when narrow.
-    @State private var width: CGFloat = 0
+    /// The width the ticket may take (its container's): narrow windows drop the duration units.
+    @State private var room: CGFloat = 0
     @FocusState private var focus: Field?
 
     enum Field: Hashable { case toggle, task }
 
-    static let stubWidth: CGFloat = 104
-    static let lineHeight: CGFloat = 62
-    static let radius: CGFloat = 10
+    static let stubWidth: CGFloat = 84
+    static let lineHeight: CGFloat = 54
+    static let radius: CGFloat = 9
+    /// The open ticket's label column (TASK, FOR, PEAK) and second label column (SEASON, SET OFF).
+    static let labelWidth: CGFloat = 58
 
     var body: some View {
-        @Bindable var model = model
-        HStack(alignment: .bottom, spacing: 0) {
-            Color.clear.frame(width: Self.stubWidth, height: 1)
-            VStack(alignment: .leading, spacing: 0) {
-                if open {
-                    settings
-                        .padding(.horizontal, 22)
-                        .padding(.top, 18)
-                        .padding(.bottom, 14)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 10)))
-                    Rectangle()
-                        .fill(Palette.rule)
-                        .frame(height: 1)
-                        .padding(.horizontal, 22)
-                        .transition(.opacity)
-                }
-                summaryLine
+        HStack(alignment: .center, spacing: 0) {
+            stub
+                .frame(width: Self.stubWidth)
+                .frame(maxHeight: .infinity)
+            TicketPerforation()
+                .stroke(Palette.ink.opacity(0.3), style: StrokeStyle(lineWidth: 1.2, dash: [3, 4]))
+                .frame(width: 1.2)
+                .padding(.vertical, 10)
+                .accessibilityHidden(true)
+            if open {
+                settings
+                    .padding(.leading, 20)
+                    .padding(.trailing, 18)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
+                actions
+                    .padding(.trailing, 10)
+                    .padding(.vertical, 10)
+            } else {
+                foldedLine
+                    .transition(.opacity)
             }
         }
-        .overlay(alignment: .leading) {
-            HStack(spacing: 0) {
-                stub
-                TicketPerforation()
-                    .stroke(Palette.ink.opacity(0.3), style: StrokeStyle(lineWidth: 1.2, dash: [3, 4]))
-                    .frame(width: 1.2)
-                    .padding(.vertical, 12)
-                    .offset(x: -0.6)
-                    .accessibilityHidden(true)
-                Spacer(minLength: 0)
-            }
+        .fixedSize(horizontal: !open, vertical: true)
+        .frame(maxWidth: open ? .infinity : nil, alignment: .leading)
+        .background {
+            TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 6)
+                .fill(Palette.shadow)
+                .offset(x: 0, y: 3)
+            TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 6)
+                .fill(Palette.paper)
         }
         .background {
-            TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 7)
-                .fill(Palette.shadow)
-                .offset(y: 5)
-            TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 7)
-                .fill(Palette.paper)
+            // The container's width, for the narrow-window layout.
+            Color.clear.frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
         }
         .onChange(of: focus) { _, f in
             if f != nil, !open { setOpen(true) }
         }
         .onExitCommand { if open { setOpen(false); focus = nil } }
         .onAppear { if model.snapshotTicketOpen { open = true } }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Climb ticket")
     }
@@ -227,56 +224,38 @@ struct PlanTicket: View {
         withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { open = v }
     }
 
-    // The stub: the duration, large, like a fare.
+    // The stub: the duration, like a fare.
     private var stub: some View {
-        VStack(spacing: -4) {
+        VStack(spacing: -3) {
             Text("\(model.plan.minutes)")
-                .font(.custom("Avenir Next Condensed", size: open ? 54 : 34).weight(.heavy))
+                .font(.custom("Avenir Next Condensed", size: open ? 44 : 30).weight(.heavy))
                 .monospacedDigit()
                 .foregroundStyle(Palette.accent)
                 .contentTransition(.numericText())
             Text("minutes")
                 .kickerStyle(Palette.muted, size: 9)
         }
-        .frame(width: Self.stubWidth)
-        .frame(maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(model.plan.minutes) minutes")
     }
 
-    // The one line that always shows.
-    private var summaryLine: some View {
+    // Folded: a small stub (set-off and task; the peak is the poster title), Plan, Begin.
+    private var foldedLine: some View {
         let m = model.planMountain
         let facts = m.map { PeakFacts(mountain: $0, look: model.look) }
         return HStack(spacing: 0) {
             Button {
-                setOpen(!open)
+                setOpen(true)
             } label: {
-                HStack(spacing: 26) {
-                    TicketField(caption: "Peak", value: m?.name ?? "None")
-                        .frame(minWidth: 120, alignment: .leading)
-                    if width == 0 || width > 1120 {
-                        TicketField(caption: "Route", value: m?.trail.name ?? "")
-                            .frame(maxWidth: 190, alignment: .leading)
-                    }
+                HStack(spacing: 22) {
                     TicketField(caption: "Set off", value: setOffText(m, facts))
                     TicketField(caption: "Task", value: model.task.isEmpty ? "Not written yet" : model.task,
                                 muted: model.task.isEmpty)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: 6) {
-                        Text(open ? "Fold" : "Plan")
-                            .font(Typo.body(12.5, .semibold))
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 10, weight: .bold))
-                            .rotationEffect(.degrees(open ? 180 : 0))
-                    }
-                    .foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .background(Capsule().strokeBorder(Palette.ink.opacity(focus == .toggle ? 0.7 : 0.22), lineWidth: 1.2))
+                        .frame(maxWidth: 230, alignment: .leading)
+                    toggleLabel
                 }
-                .padding(.leading, 22)
-                .padding(.trailing, 16)
+                .padding(.leading, 18)
+                .padding(.trailing, 12)
                 .frame(height: Self.lineHeight)
                 .contentShape(Rectangle())
             }
@@ -284,100 +263,158 @@ struct PlanTicket: View {
             .focused($focus, equals: .toggle)
             .accessibilityLabel("Climb settings")
             .accessibilityValue(summaryForVoiceOver(m, facts))
-            .accessibilityHint(open ? "Hides the settings" : "Shows the task, time, peak, set-off time and season")
-            .help(open ? "Fold the ticket" : "Show every setting")
+            .accessibilityHint("Shows the task, time, peak, set-off time and season")
+            .help("Show every setting")
 
-            Button {
-                model.openPermitForPlan()
-            } label: {
-                HStack(spacing: 8) {
-                    Text("Begin")
-                    Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold))
-                }
-                .padding(.horizontal, 6)
-            }
-            .buttonStyle(FilledButtonStyle(height: 40))
-            .frame(width: 132)
-            .keyboardShortcut(.defaultAction)
-            .disabled(m == nil)
-            .accessibilityLabel("Begin the climb")
-            .padding(.trailing, 11)
+            beginButton
+                .padding(.trailing, 8)
         }
+    }
+
+    private var toggleLabel: some View {
+        HStack(spacing: 6) {
+            Text(open ? "Fold" : "Plan")
+                .font(Typo.body(12.5, .semibold))
+            Image(systemName: "chevron.up")
+                .font(.system(size: 10, weight: .bold))
+                .rotationEffect(.degrees(open ? 180 : 0))
+        }
+        .foregroundStyle(Palette.ink)
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(Capsule().strokeBorder(Palette.ink.opacity(focus == .toggle ? 0.7 : 0.22), lineWidth: 1.2))
+    }
+
+    private var beginButton: some View {
+        Button {
+            model.openPermitForPlan()
+        } label: {
+            HStack(spacing: 8) {
+                Text("Begin")
+                Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold))
+            }
+            .padding(.horizontal, 6)
+        }
+        .buttonStyle(FilledButtonStyle(height: 38))
+        .frame(width: 118)
+        .keyboardShortcut(.defaultAction)
+        .disabled(model.planMountain == nil)
+        .accessibilityLabel("Begin the climb")
+    }
+
+    // Open: Fold above, Begin below, on the ticket's right end.
+    private var actions: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Button {
+                setOpen(false)
+            } label: {
+                toggleLabel.contentShape(Capsule())
+            }
+            .buttonStyle(PressableStyle())
+            .focused($focus, equals: .toggle)
+            .accessibilityLabel("Climb settings")
+            .accessibilityHint("Hides the settings")
+            .help("Fold the ticket")
+            Spacer(minLength: 10)
+            beginButton
+        }
+        .frame(width: 118, alignment: .trailing)
     }
 
     private func setOffText(_ m: Mountain?, _ f: PeakFacts?) -> String {
         guard let m, let f else { return "" }
-        var parts = [f.setOff, model.look.timeOfDay == .real ? "Real schedule" : model.look.timeOfDay.label]
+        var parts = [f.setOff]
+        if model.look.timeOfDay == .real { parts.append("Real schedule") }
         if SeasonRule.applies(to: m) { parts.append(model.look.shownSeason(for: m).lookLabel) }
         return parts.joined(separator: " · ")
     }
 
     private func summaryForVoiceOver(_ m: Mountain?, _ f: PeakFacts?) -> String {
         let task = model.task.isEmpty ? "no task written" : "task: \(model.task)"
-        return "\(model.plan.minutes) minutes, \(m?.name ?? "no peak"), set off \(setOffText(m, f)), \(task), \(open ? "shown" : "hidden")"
+        let time = model.look.timeOfDay == .real ? "" : " (\(model.look.timeOfDay.label.lowercased()))"
+        return "\(model.plan.minutes) minutes, \(m?.name ?? "no peak"), set off \(setOffText(m, f))\(time), \(task), \(open ? "shown" : "hidden")"
     }
 
-    // Everything the plan holds.
+    private var peakChips: some View {
+        ForEach(model.peaks(for: model.plan.minutes)) { e in
+            TicketPeakChip(name: e.name, countryCode: e.countryCode, selected: e.id == model.plan.peakID) {
+                withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.92)))
+        }
+    }
+
+    private func label(_ s: String) -> some View {
+        Text(s).kickerStyle(Palette.muted, size: 9.5)
+            .frame(width: Self.labelWidth, alignment: .leading)
+    }
+
+    // Everything the plan holds, on one label grid: TASK / FOR / PEAK down the left
+    // column, SEASON / SET OFF down a second column on the right.
     private var settings: some View {
         @Bindable var model = model
         let m = model.planMountain
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text("Today I'm working on").kickerStyle(size: 10)
-                    .frame(width: 150, alignment: .leading)
+        let wide = room == 0 || room > 1100
+        return VStack(alignment: .leading, spacing: 8) {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+            GridRow {
+                label("Task")
                 TextField("", text: $model.task,
                           prompt: Text("Write the task you want to finish").foregroundStyle(Palette.muted.opacity(0.7)))
                     .textFieldStyle(.plain)
-                    .font(Typo.body(16, .medium))
+                    .font(Typo.body(15, .medium))
                     .foregroundStyle(Palette.ink)
                     .focused($focus, equals: .task)
-                    .padding(.vertical, 5)
+                    .padding(.vertical, 4)
                     .overlay(alignment: .bottom) {
                         Rectangle()
                             .fill(focus == .task ? Palette.accent : Palette.rule)
-                            .frame(height: focus == .task ? 2 : 1.2)
+                            .frame(height: focus == .task ? 2 : 1)
                             .animation(Motion.quick, value: focus == .task)
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.trailing, 10)
                     .accessibilityLabel("Today I'm working on")
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 26) { durationRow; if let m { look(m) } }
-                VStack(alignment: .leading, spacing: 10) {
-                    durationRow
-                    if let m { look(m).padding(.leading, 164) }
+                if let m, SeasonRule.applies(to: m) {
+                    label("Season")
+                    LookControls(mountain: m, look: $model.look, only: .season)
+                } else {
+                    Color.clear.frame(width: Self.labelWidth, height: 1)
+                    Color.clear.frame(height: 1)
                 }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text("\(model.plan.minutes)-minute climbs").kickerStyle(size: 10)
-                    .frame(width: 150, alignment: .leading)
-                    .contentTransition(.numericText())
-                FlowLayout(spacing: 6, rowSpacing: 6) {
-                    ForEach(model.peaks(for: model.plan.minutes)) { e in
-                        TicketPeakChip(name: e.name, countryCode: e.countryCode, selected: e.id == model.plan.peakID) {
-                            withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
+            GridRow {
+                label("For")
+                DurationPicker(options: Durations.all, selection: Binding(
+                    get: { model.plan.minutes },
+                    set: { model.selectDuration($0) }
+                ), showUnit: wide)
+                if let m {
+                    label("Set off")
+                    LookControls(mountain: m, look: $model.look, only: .setOff)
+                }
+            }
+        }
+            // Peaks run under the grid (a spanning cell would widen the grid's columns),
+            // on the same left label column.
+            HStack(alignment: .top, spacing: 12) {
+                label("Peak")
+                    .padding(.top, 8)
+                Group {
+                    if wide {
+                        FlowLayout(spacing: 5, rowSpacing: 5) { peakChips }
+                    } else {
+                        // Narrow windows: one scrolling line, so the open ticket stays under 20%
+                        // of the window and below the mountain's foot.
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 5) { peakChips }
                         }
-                        .transition(.opacity.combined(with: .scale(scale: 0.92)))
                     }
                 }
                 .animation(Motion.respecting(reduceMotion, Motion.standard), value: model.plan.minutes)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-    }
-
-    private var durationRow: some View {
-        HStack(spacing: 14) {
-            Text("For").kickerStyle(size: 10)
-                .frame(width: 150, alignment: .leading)
-            DurationPicker(options: Durations.all, selection: Binding(
-                get: { model.plan.minutes },
-                set: { model.selectDuration($0) }
-            ), showUnit: true)
-        }
-    }
-
-    private func look(_ m: Mountain) -> some View {
-        @Bindable var model = model
-        return LookControls(mountain: m, look: $model.look, stacked: false)
     }
 }
 
@@ -390,16 +427,16 @@ struct TicketPeakChip: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 7) {
-                FlagView(code: countryCode, height: 10)
+            HStack(spacing: 6) {
+                FlagView(code: countryCode, height: 9)
                 Text(name)
-                    .font(Typo.body(12.5, selected ? .semibold : .medium))
+                    .font(Typo.body(12, selected ? .semibold : .medium))
                     .lineLimit(1)
                     .fixedSize()
             }
             .foregroundStyle(selected ? .white : Palette.ink)
-            .padding(.horizontal, 11)
-            .frame(height: 28)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
             .background(Capsule().fill(selected ? Palette.ink : Palette.ink.opacity(0.06)))
             .contentShape(Capsule())
         }

@@ -70,12 +70,32 @@ struct LookControls: View {
     var dark: Bool = false
     /// Rows stacked (plan card) or side by side (poster).
     var stacked: Bool = true
+    /// Show only one of the two controls, without its caption (a host lays out its own labels).
+    var only: Part? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum Part { case setOff, season }
 
     var body: some View {
         let seasons = SeasonRule.applies(to: mountain)
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 9))
                              : AnyLayout(HStackLayout(alignment: .center, spacing: 22))
+        if let only {
+            switch only {
+            case .setOff:
+                IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark) { t in
+                    update { $0.timeOfDay = t }
+                }
+                .accessibilityLabel("Set off")
+            case .season:
+                if seasons {
+                    IconSegments(items: seasonItems, selection: look.shownSeason(for: mountain), dark: dark) { s in
+                        update { $0.season = s == SeasonRule.typical(for: mountain) ? nil : s }
+                    }
+                    .accessibilityLabel("Season")
+                }
+            }
+        } else {
         layout {
             row("Set off") {
                 IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark) { t in
@@ -92,6 +112,7 @@ struct LookControls: View {
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.standard), value: seasons)
+        }
     }
 
     private func update(_ edit: (inout SceneLook) -> Void) {
