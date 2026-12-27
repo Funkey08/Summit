@@ -68,9 +68,7 @@ struct PosterTitle: View {
     /// the scene is drawn small and the pixels under the title's box averaged
     /// (`BackdropTone`); whichever ink has the higher contrast ratio wins. Without the
     /// scenery (placeholder), the sky model's light level decides.
-    private func inkOnBackdrop(_ m: Mountain, drop: CGFloat) -> Bool {
-        let top = TopBar.height + 22 + 24 + drop
-        let rect = CGRect(x: ExpeditionView.Layout.margin, y: top, width: titleWidth(m), height: 108)
+    private func inkOnBackdrop(_ m: Mountain, rect: CGRect) -> Bool {
         if let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: model.look, size: window,
                                             focusX: 0.66, rect: rect) {
             return BackdropTone.contrast(Self.printInkLuminance, lum) >= BackdropTone.contrast(Self.creamLuminance, lum)
@@ -78,18 +76,117 @@ struct PosterTitle: View {
         return SkyState(mountain: m, hour: model.look.hour(m, at: 0)).level >= 0.5
     }
 
-    /// The printed width of the title (capped at its frame), for the brightness and moon boxes.
-    private func titleWidth(_ m: Mountain) -> CGFloat {
-        guard let f = NSFont(name: "AvenirNextCondensed-Heavy", size: 112) else { return min(maxWidth, 560) }
-        let w = (m.name.uppercased() as NSString).size(withAttributes: [.font: f, .kern: 0.5]).width
-        return min(maxWidth, w)
+    /// Letter spacing of the title: enough that touching letters (the TT of MATTERHORN)
+    /// print with a clear gap instead of a hairline seam where their bars meet.
+    static func tracking(_ size: CGFloat) -> CGFloat { (size * 0.035).rounded() }
+
+    /// The title's size steps (4 pt apart): the largest that fits in open sky wins.
+    static let sizes: [CGFloat] = Array(stride(from: CGFloat(112), through: 60, by: -4))
+
+    /// The printed width of the title (capped at its frame) and the size it really prints at
+    /// (the frame shrinks a title wider than it).
+    private func titleMetrics(_ m: Mountain, size: CGFloat) -> (width: CGFloat, size: CGFloat) {
+        guard let f = NSFont(name: "AvenirNextCondensed-Heavy", size: size) else { return (min(maxWidth, size * 5), size) }
+        let w = (m.name.uppercased() as NSString).size(withAttributes: [.font: f, .kern: Self.tracking(size)]).width
+        return w > maxWidth ? (maxWidth, max(size * 0.4, (size * maxWidth / w).rounded(.down) - 1)) : (w, size)
+    }
+
+    private func kickerWidth(_ s: String) -> CGFloat {
+        guard let f = NSFont(name: "AvenirNext-DemiBold", size: 12) else { return CGFloat(s.count) * 9.5 }
+        return (s.uppercased() as NSString).size(withAttributes: [.font: f, .kern: 2.4]).width
+    }
+
+    private static var logged: Set<String> = []
+    /// SUMMIT_TITLE_LOG=1: print each title placement once (for the snapshot measures).
+    static func log(_ m: Mountain, _ p: Placement, _ window: CGSize) {
+        guard ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil else { return }
+        let line = "title \(m.id) \(Int(window.width))x\(Int(window.height)) x=\(Int(p.x)) size=\(Int(p.size)) drop=\(Int(p.drop)) ink=\(p.day ? "ink" : "cream") pill=\(p.pillTrailing ? "right" : "left")"
+        if logged.insert(line).inserted { FileHandle.standardError.write((line + "\n").data(using: .utf8)!) }
+    }
+
+    /// Where the title block prints: its left edge, title size, drop below the moon and ink.
+    struct Placement: Equatable {
+        var x: CGFloat
+        var size: CGFloat
+        var drop: CGFloat
+        var day: Bool
+        /// The title's printed width, and whether the previous/next pill aligns to its right end.
+        var width: CGFloat = 0
+        var pillTrailing = false
+    }
+
+    /// The title must never print over land. From the poster margin, the block (kicker and
+    /// title) takes the largest size step whose letters sit wholly in open sky: above every
+    /// ridge line under it by 16 pt (the scene's own ridges), every 4 pt strip of letters at
+    /// 3:1 contrast or better against the drawn scene, and clear of the summit. A block that
+    /// does not fit at the margin may slide right (up to 160 pt) before it shrinks.
+    private func placement(_ m: Mountain, kicker: String) -> Placement {
+        let margin = ExpeditionView.Layout.margin
+        let drop = moonDrop(m)
+        let top = TopBar.height + 22 + drop
+        let kw = kickerWidth(kicker)
+        let summit = BackdropTone.summit(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
+        let moon = BackdropTone.moon(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
+        let sun = BackdropTone.sun(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
+        func inkBox(_ x: CGFloat, _ size: CGFloat, _ w: CGFloat) -> CGRect {
+            let f = NSFont(name: "AvenirNextCondensed-Heavy", size: size)
+            let asc = f?.ascender ?? size * 0.98, cap = f?.capHeight ?? size * 0.7
+            let baseline = top + 24 + asc
+            return CGRect(x: x, y: baseline - cap, width: w, height: cap)
+        }
+        /// The previous/next pill under the title (about 110 x 32 pt).
+        func stepperBox(_ x: CGFloat, _ size: CGFloat) -> CGRect {
+            let f = NSFont(name: "AvenirNextCondensed-Heavy", size: size)
+            let lineH = (f.map { $0.ascender - $0.descender + $0.leading } ?? size * 1.37)
+            return CGRect(x: x, y: top + 24 + lineH + 10, width: 112, height: 32)
+        }
+        var fallback: Placement?
+        for step in Self.sizes {
+            let (tw, size) = titleMetrics(m, size: step)
+            let w = max(tw, kw)
+            for x in stride(from: margin, through: margin + 160, by: 8) {
+                let box = inkBox(x, size, tw)
+                if let s = summit, x + w + 48 > s.x, box.maxY + 48 > s.y { break }
+                if let moon, moon.insetBy(dx: -6, dy: -6).intersects(CGRect(x: x, y: top, width: w, height: box.maxY - top)) {
+                    continue
+                }
+                if let sun, sun.insetBy(dx: -6, dy: -6).intersects(CGRect(x: x, y: top, width: w, height: box.maxY - top)) {
+                    continue
+                }
+                guard let land = BackdropTone.landTop(mountain: m, library: libs.library, look: model.look, size: window,
+                                                      focusX: 0.66, from: x - 16, to: x + w + 8) else {
+                    // No scenery drawn (placeholder): the plain grid position.
+                    return Placement(x: margin, size: Self.sizes[0], drop: drop, day: inkOnBackdrop(m, rect: box))
+                }
+                let day = inkOnBackdrop(m, rect: box)
+                if fallback == nil { fallback = Placement(x: margin, size: Self.sizes.last!, drop: drop, day: day) }
+                guard land >= box.maxY + 16 else { continue }
+                let pill = stepperBox(x, size)
+                func onLand(_ r: CGRect) -> Bool {
+                    if let sun, sun.insetBy(dx: -4, dy: -4).intersects(r) { return true }
+                    guard let under = BackdropTone.landTop(mountain: m, library: libs.library, look: model.look, size: window,
+                                                           focusX: 0.66, from: r.minX - 12, to: r.maxX + 8) else { return false }
+                    return under < r.maxY + 8
+                }
+                // The previous/next pill sits under the title's first letter, or under its last
+                // one when land rises under the first.
+                let trailing = onLand(pill) && !onLand(pill.offsetBy(dx: tw - pill.width, dy: 0))
+                let worst = BackdropTone.worstStripContrast(mountain: m, library: libs.library, look: model.look,
+                                                            size: window, focusX: 0.66, rect: box,
+                                                            inkLuminance: day ? Self.printInkLuminance : Self.creamLuminance)
+                if let worst, worst < 3 { continue }
+                return Placement(x: x, size: size, drop: drop, day: day, width: tw, pillTrailing: trailing)
+            }
+        }
+        return fallback ?? Placement(x: margin, size: Self.sizes.last!, drop: drop, day: true)
     }
 
     /// How far the title block moves down so it never prints over the moon: when the
     /// scene's moon falls inside the kicker + title box, the block starts 12 pt below it.
     private func moonDrop(_ m: Mountain) -> CGFloat {
         let top = TopBar.height + 22
-        let block = CGRect(x: ExpeditionView.Layout.margin, y: top, width: titleWidth(m), height: 24 + 132)
+        let block = CGRect(x: ExpeditionView.Layout.margin, y: top, width: titleMetrics(m, size: Self.sizes[0]).width,
+                           height: 24 + 132)
         guard let moon = BackdropTone.moon(mountain: m, library: libs.library, look: model.look, size: window,
                                            focusX: 0.66),
               moon.insetBy(dx: -6, dy: -6).intersects(block) else { return 0 }
@@ -99,8 +196,10 @@ struct PosterTitle: View {
     var body: some View {
         if let m = model.planMountain {
             let facts = PeakFacts(mountain: m, look: model.look)
-            let drop = moonDrop(m)
-            let day = inkOnBackdrop(m, drop: drop)
+            let place = placement(m, kicker: kicker(m, facts))
+            let _ = Self.log(m, place, window)
+            let drop = place.drop
+            let day = place.day
             let fill = day ? Self.printInk : Self.cream
             VStack(alignment: .leading, spacing: 6) {
                 Text(kicker(m, facts))
@@ -112,9 +211,9 @@ struct PosterTitle: View {
                     .contentTransition(.opacity)
 
                 Text(m.name)
-                    .font(.custom("Avenir Next Condensed", size: 112).weight(.heavy))
+                    .font(.custom("Avenir Next Condensed", size: place.size).weight(.heavy))
                     .textCase(.uppercase)
-                    .tracking(0.5)
+                    .tracking(Self.tracking(place.size))
                     .foregroundStyle(fill)
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
@@ -126,8 +225,11 @@ struct PosterTitle: View {
 
                 PeakStepper(day: day)
                     .padding(.top, 4)
+                    .frame(width: place.pillTrailing ? place.width : nil,
+                           alignment: place.pillTrailing ? .trailing : .leading)
             }
             .padding(.top, drop)
+            .padding(.leading, place.x - ExpeditionView.Layout.margin)
         }
     }
 
@@ -203,6 +305,8 @@ struct PlanTicket: View {
     static let radius: CGFloat = 9
     /// The open ticket's label column (TASK, FOR, PEAK) and second label column (SEASON, SET OFF).
     static let labelWidth: CGFloat = 58
+    /// The open ticket's widest extent: it hugs the settings instead of spanning the window.
+    static let openMaxWidth: CGFloat = 1040
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
@@ -227,13 +331,18 @@ struct PlanTicket: View {
             }
         }
         .fixedSize(horizontal: !open, vertical: true)
-        .frame(maxWidth: open ? .infinity : nil, alignment: .leading)
+        .frame(maxWidth: open ? Self.openMaxWidth : nil, alignment: .leading)
         .background {
+            // Folded: a paper stub with a flat offset shadow. Open: a lighter, slightly
+            // see-through paper strip with no shadow, so it reads as print on the poster's
+            // margin rather than a card over the foreground.
+            if !open {
+                TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 6)
+                    .fill(Palette.shadow)
+                    .offset(x: 0, y: 3)
+            }
             TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 6)
-                .fill(Palette.shadow)
-                .offset(x: 0, y: 3)
-            TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 6)
-                .fill(Palette.paper)
+                .fill(Palette.paper.opacity(open ? 0.9 : 1))
         }
         .background {
             // The container's width, for the narrow-window layout.
@@ -312,6 +421,7 @@ struct PlanTicket: View {
         .padding(.horizontal, 12)
         .frame(height: 30)
         .background(Capsule().strokeBorder(Palette.ink.opacity(focus == .toggle ? 0.7 : 0.22), lineWidth: 1.2))
+        .fixedSize()
     }
 
     private var beginButton: some View {
@@ -466,7 +576,8 @@ struct TicketPeakChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                FlagView(code: countryCode, height: 9)
+                // No flag: at chip size a flag's emblem (Morocco's green star) vanishes and the
+                // flag reads as a plain colour swatch; the poster's kicker names the country.
                 Text(name)
                     .font(Typo.body(12, selected ? .semibold : .medium))
                     .lineLimit(1)
