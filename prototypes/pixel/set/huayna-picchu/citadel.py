@@ -62,12 +62,15 @@ def citadel(land, P, sad_top, n2):
             tone = rc.random()
             rdep = dep + (1 if tone > 0.7 else 0) - (1 if tone < 0.12 else 0)   # rooms of different depth
             broken = 0.3 < tone < 0.45 and w >= 8                            # a fallen stretch of wall top
+            stepped = 0.5 < tone < 0.68 and w >= 8                          # a stepped gable wall
             lit_top = wl[0] if tone < 0.45 else wl[1]
             for xx in range(x, x + w):
                 for yy in range(y0, y0 + rdep):
                     d = yy - y0
                     if occ[yy, xx]:
                         continue
+                    if d == 0 and stepped and xx >= x + w // 2:
+                        continue                                      # the wall steps down with the slope
                     if d < 2:
                         c = lit_top                                   # thick wall tops, 2 rows
                         if broken and x + w // 2 - 1 <= xx <= x + w // 2 + 1:
