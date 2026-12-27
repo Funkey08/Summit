@@ -228,6 +228,45 @@ struct BuilderTests {
         #expect(TrailModel.holdIndex(cut, hiker: CGPoint(x: 500, y: 500), progress: 0.5, view: CGRect(x: 0, y: 0, width: 1600, height: 900)) == nil)
     }
 
+    /// Distance from `p` to the segment ab.
+    static func segDist(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> Double {
+        let dx = Double(b.x - a.x), dy = Double(b.y - a.y), l2 = dx * dx + dy * dy
+        let f = l2 > 0 ? max(0, min(1, (Double(p.x - a.x) * dx + Double(p.y - a.y) * dy) / l2)) : 0
+        return hypot(Double(p.x - a.x) - f * dx, Double(p.y - a.y) - f * dy)
+    }
+
+    /// True when every walked run lies on the visible run it starts in: walked = visible dashes turned solid.
+    static func walkedInsideVisible(_ walked: [[CGPoint]], _ visible: [[CGPoint]]) -> Bool {
+        guard walked.count <= visible.count else { return false }
+        for (w, v) in zip(walked, visible) {
+            guard w.count <= v.count + 1, w.first == v.first else { return false }
+            for (i, p) in w.enumerated() where p != v[min(i, v.count - 1)] {
+                // only the last walked point may differ: cut on the visible segment it ends in
+                guard i == w.count - 1, i > 0, i < v.count, segDist(p, v[i - 1], v[i]) < 1e-6 else { return false }
+            }
+        }
+        return true
+    }
+
+    @Test func walkedRunsStayOnVisibleRuns() throws {
+        // a hidden stretch between two visible runs: the walked line stops at the switch and resumes after it
+        let P = { (x: Double, v: Bool, t: Double) in TrailModel.Point(point: CGPoint(x: x, y: 500), visible: v, t: t) }
+        let pts = [P(0, true, 0), P(100, true, 0.2), P(200, false, 0.4), P(300, false, 0.6), P(400, true, 0.8), P(500, true, 1)]
+        #expect(TrailModel.visibleRuns(pts).count == 2)
+        #expect(TrailModel.visibleRuns(pts, upto: 0.5) == [[CGPoint(x: 0, y: 500), CGPoint(x: 100, y: 500)]])
+        #expect(TrailModel.visibleRuns(pts, upto: 0.9).last == [CGPoint(x: 400, y: 500), CGPoint(x: 450, y: 500)])
+        // every peak at every checked progress
+        let b = SceneBuilder(assets: Repo.assets)
+        for e in Repo.library.entries {
+            let m = try Repo.library.mountainWithLandscape(id: e.id)
+            for p in [0.05, 0.4, 0.95] {
+                let tr = b.build(mountain: m, progress: p, hour: 12).trail
+                let ok = Self.walkedInsideVisible(TrailModel.visibleRuns(tr.points, upto: tr.progress), TrailModel.visibleRuns(tr.points))
+                #expect(ok, "\(e.id) at p=\(p): walked line leaves the visible trail")
+            }
+        }
+    }
+
     @Test func noUnsupportedFlagStrings() throws {
         let b = SceneBuilder(assets: Repo.assets)
         var strings = 0
