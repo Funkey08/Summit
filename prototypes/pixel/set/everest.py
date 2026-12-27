@@ -248,7 +248,8 @@ def make_static(P, night):
         if abs(y + 0.5 - by) < 1.4 and d > 1.5:
             return band[0] if lit else band[1]
         u = fall(x, y, 0.9 if lit else -0.9)
-        ledge = q3(u * 0.5, y * 0.35) > 0.66
+        strata = y - (x - SX) * (0.28 if lit else -0.12)      # snow lies on the down-sloping strata ledges
+        ledge = q3(x * 0.2 + 7, strata * 0.6) > 0.7
         if ledge and d > 2:
             return snow[1] if lit else snow[2]
         if d < 1 and lit:
@@ -343,6 +344,12 @@ def make_static(P, night):
             if 0 <= y < H - 1 and 0 <= x < W and z[y, x] == 5:
                 img[y, x] = rub[0]
                 img[y + 1, x] = rub[2]
+    # medial moraines: dark rubble stripes carried down from the icefall foot (ref-3 bottom)
+    for k, (off, slope) in enumerate(((5, 0.05), (9, 0.03), (-2, 0.11))):
+        for x in range(60, 236):
+            y = int(round(141 + off + (200 - x) * slope + (gtop(x * 0.15 + k * 50) - 0.5) * 2))
+            if 0 <= y < H and z[y, x] == 5 and gtop(x * 0.4 + k * 9) > 0.3 and img[y, x] not in snow:
+                img[y, x] = rub[2]
     # the frozen pond of Gorak Shep below the hill on the right (milky ice, ref-1)
     for y in range(149, 160):
         for x in range(240, 320):
@@ -530,15 +537,16 @@ def draw_cloud_sea(P, img, z, fi):
     ph = fi / NF
     edge = vnoise(81)
     for x in range(W):
-        base = 148 + max(0.0, x - 140) ** 1.5 * 0.055        # fills the valley on the left, ends at the icefall
-        top = base + 1.0 * math.sin(2 * math.pi * (x / 37 - ph)) + 0.8 * math.sin(2 * math.pi * (x / 23 - 2 * ph) + 1) \
-            + 0.6 * math.sin(2 * math.pi * (x / 13 + ph) + 2) + (edge(x * 0.12) - 0.5) * 3
+        base = 149 + max(0.0, x - 140) ** 1.5 * 0.055        # fills the valley on the left, ends at the icefall
+        heap = 2.6 * max(0.0, math.sin(2 * math.pi * (x / 29 - ph))) ** 0.7 \
+            + 1.8 * max(0.0, math.sin(2 * math.pi * (x / 17 - 2 * ph) + 1.3)) ** 0.7
+        top = base - heap + (edge(x * 0.12) - 0.5) * 3
         t = int(math.floor(top))
         for y in range(max(0, t), H):
             if z[y, x] < 5 and not (z[y, x] >= 1 and y < GLAC_TOP):
                 continue
             dd = y - t
-            img[y, x] = cl[0] if dd < 1 else cl[1] if dd < 5 else cl[2]
+            img[y, x] = cl[0] if dd < 2 else cl[1] if dd < 6 + heap else cl[2] if dd < 13 else cl[3]
 
 
 def draw_headlamps(P, img):
