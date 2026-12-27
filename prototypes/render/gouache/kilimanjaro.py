@@ -204,8 +204,8 @@ def render(mode, out, OW, OH):
     lr2 = R(61)
     x = -40
     while x < W + 40:
-        r = lr2.choice([14, 18, 24])
-        y = cb + 30 + lr2.uniform(-3, 5)
+        r = lr2.choice([12, 16, 22, 30])
+        y = cb + 32 + lr2.uniform(-8, 6) - (r - 16) * 0.3
         circle(cv, x, y + 3, r, P['cloud_sh2'])
         circle(cv, x - r * 0.15, y, r * 0.86, P['cloud_sh'])
         x += r * lr2.uniform(1.1, 1.5)
