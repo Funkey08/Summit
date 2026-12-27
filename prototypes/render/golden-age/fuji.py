@@ -454,20 +454,25 @@ def build(mode, W, H):
     verm2 = {"noon": "#8e2a1e", "night": "#261838", "dusk": "#7a3036"}[mode]
     dark = {"noon": "#3a3030", "night": "#0c0b24", "dusk": "#2a2236"}[mode]
     px0, pyb = 268, 690
+    # eve c2 (known fault: pagoda and boats small at app size): pagoda 1.45x, rowboats 1.5x about their feet
+    s.add(f'<g transform="translate({px0},{pyb}) scale(1.45) translate({-px0},{-pyb})">')
     for i in range(5):
         w_ = 15 - i * 1.8
         yb = pyb - i * 9
         s.rect(px0 - w_ * 0.42, yb - 6, w_ * 0.84, 6, verm)
         s.p(path([(px0 - w_ - 3, yb - 5), (px0 + w_ + 3, yb - 5), (px0 + w_ * 0.7, yb - 9), (px0 - w_ * 0.7, yb - 9)]), dark)
     s.rect(px0 - 0.8, pyb - 58, 1.6, 14, dark)
+    s.add("</g>")
     # rowboats (hull, a thwart line, an oarsman), each with a short dim reflection
     for (bx_, by_, bw, flip) in [(905, 800, 44, 1), (1040, 772, 30, -1)]:
+        s.add(f'<g transform="translate({bx_},{by_}) scale(1.5) translate({-bx_},{-by_})">')
         s.p(path([(bx_ - bw / 2, by_ - 5), (bx_ + bw / 2, by_ - 6), (bx_ + bw * 0.4, by_), (bx_ - bw * 0.42, by_)]), dark)
         s.p(path([(bx_ - bw / 2, by_ + 1), (bx_ + bw * 0.4, by_ + 1), (bx_ + bw * 0.45, by_ + 4), (bx_ - bw * 0.45, by_ + 4)]),
             dark, 'fill-opacity="0.25"')
         s.rect(bx_ - 2.5, by_ - 5 - bw * 0.28, 5, bw * 0.28, dark)
         s.circle(bx_, by_ - 7 - bw * 0.3, bw * 0.07, dark)
         s.add(f'<path d="M{bx_},{by_ - 5 - bw * 0.18} L{bx_ + flip * bw * 0.55},{by_ + 2}" stroke="{dark}" stroke-width="1.6"/>')
+        s.add("</g>")
     # torii in the shallows: two pillars, the tie beam, and the curved kasagi lintel, with a broken reflection
     tx0, tyb, th = 730, 902, 88
     for sgn in (-1, 1):
