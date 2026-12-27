@@ -36,6 +36,13 @@ def scene(pr, tod, d):
         pr.ellipse("Y", 1150, 140, 40, val=0.45)
         pr.ellipse("B", 1168, 128, 36, val=1.0)   # crescent: blue plate covers part of the disc
         pr.ellipse("Y", 1168, 128, 36, val=0.0)
+    elif tod == "dawn":
+        pr.rect("Y", 0, 0, 1600, LIP, 0.0)
+        for y0, y1, inks in [(0, 200, dict(B=0.7)), (200, 380, dict(B=0.4, R=0.25)), (380, 540, dict(R=0.3, Y=0.35)), (540, LIP, dict(Y=0.55, R=0.2))]:
+            for k, v in inks.items():
+                pr.rect(k, 0, y0, 1600, y1, v)
+        for (x, y) in [(980, 210), (1010, 196), (1040, 220), (1300, 260)]:
+            pr.line("K", [(x - 8, y - 3), (x, y + 1), (x + 8, y - 3)], 1.6)
     else:
         pr.rect("B", 0, 0, 1600, LIP, 0.42)
         pr.ellipse("B", 1200, 120, 50, val=0.0)
@@ -86,6 +93,10 @@ def scene(pr, tod, d):
     if night:
         pr.poly("B", b2, 1.0)
         pr.poly("R", b2, 0.85)
+    elif tod == "dawn":  # alpenglow on the east face: warm red+yellow over a little blue
+        pr.poly("Y", b2, 0.65)
+        pr.poly("R", b2, 0.6)
+        pr.poly("B", b2, 0.3)
     else:
         pr.poly("Y", b2, 0.5)
         pr.poly("R", b2, 0.32)
@@ -112,6 +123,8 @@ def scene(pr, tod, d):
         pts = [(xl, yy), (xr, yy + 10), (xr - 6, yy + 10 + t), (xl + 4, yy + t + 2)]
         for k in ("B", "R", "Y"):
             pr.poly(k, pts, 0.0 if not night else (1.0 if k == "R" else 0.0))
+        if tod == "dawn":
+            pr.poly("R", pts, 0.3)
     # north-face snow bands (shade tint over paper)
     for i, (y0, h) in enumerate([(sy + 60, 12), (sy + 130, 16), (sy + 200, 16), (sy + 275, 18)]):
         xa = sx + 30 + i * 18
@@ -130,6 +143,8 @@ def scene(pr, tod, d):
         pr.poly(k, crest + crest_lo, 0.0)
     if night:
         pr.poly("R", crest + crest_lo, 1.0)
+    elif tod == "dawn":
+        pr.poly("R", crest + crest_lo, 0.3)
     # Theodul glacier shoulder at the foot (paper) with blue crevasse lines
     gl = [(470, 610), (560, 585), (660, 598), (760, 590), (860, 612), (900, 660), (440, 660)]
     gl = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in gl]
