@@ -30,6 +30,7 @@ PAL = {
         cone=['#8fae5e', '#6f9450', '#557a45', '#3f5f3a'],                      # December green flanks
         park=['#6a9a4c', '#2f5531', '#1f3b24'],
         tower=['#efe6d2', '#d3c7b0', '#aa9f8e', '#857c70'],
+        peach=['#f0d3b8', '#dcb699', '#b8927a', '#8f7262'],                     # warm-tan towers (ref-2)
         glass=['#8d98a6'],
         water=['#7fd3cf', '#4fb9c0', '#2f97b0', '#23799d', '#1d6189'], foam=['#f4fbfa', '#c9ecea'],
         sand=['#e2cf9e', '#cdb582', '#b49a6a', '#937b55'],
@@ -43,6 +44,7 @@ PAL = {
         cone=['#2c3a4c', '#243142', '#1d2838', '#16202e'],
         park=['#141c24', '#10161d', '#0b1016'],
         tower=['#47506a', '#3a4259', '#2e3549', '#23293a'],
+        peach=['#4f4a66', '#423e58', '#35324a', '#29273b'],
         glass=['#ffcf6e'],
         water=['#2a4068', '#22365b', '#1b2c4e', '#152441', '#101c35'], foam=['#8f9cc0', '#5f6d93'],
         sand=['#2e3346', '#262a3b', '#1f2231', '#181a26'],
@@ -80,7 +82,7 @@ def profile():
 class Scene:
     def __init__(self, tod):
         self.night = night = tod == 'night'
-        self.P = P = Palette(PAL[tod], keep_apart=[{'cone', 'park'}, {'tower', 'sand'}, {'tuff', 'trunk'}])
+        self.P = P = Palette(PAL[tod], keep_apart=[{'cone', 'park'}, {'tower', 'sand'}, {'tuff', 'trunk'}, {'peach', 'sand'}, {'peach', 'tuff'}])
         self.sky = layer()
         paint_sky(P, self.sky, HZ, calm=70)
         self.orb = (276, 24, 4.6) if night else (282, 18, 5.5)       # upper left kept calm for the title
@@ -179,27 +181,32 @@ class Scene:
                 for x in range(x0 + 1, x0 + w - 2, 2):
                     if r.random() < 0.45:
                         self.lights.append((x, y))
-        # the Kuhio Beach towers (15-30+ storeys at 0.75-1.1 km, ref-1/ref-3), tops near or above the summit
-        for ti, (x0, w, tp) in enumerate(((0, 14, 58), (14, 20, 48), (36, 16, 74), (54, 22, 62), (78, 12, 92),
-                                          (92, 16, 100))):
-            sb = 4 if w >= 20 else 0                         # wide slabs step back near the top
+        # the Kuhio Beach towers (15-30+ storeys at 0.75-1.1 km). Lead pm9: they were bare slabs far taller than
+        # the crater; ref-2 shows the nearest tower topping out about at the rim's height, so tops sit near the rim
+        # line (~y 84-90 here) and step down toward the cone. Flat facades like the town blocks (no stripe stacks):
+        # each tower one tone (cream or warm peach), a shaded east side, a darker parapet, a pale balcony stack.
+        towers = ((0, 14, 98, 'tower', 0), (14, 20, 86, 'peach', 0), (36, 15, 104, 'tower', 1),
+                  (53, 21, 92, 'peach', 1), (76, 12, 112, 'tower', 0), (90, 15, 118, 'peach', 0))
+        for ti, (x0, w, tp, rn, tone) in enumerate(towers):
+            rp = P.ramp(rn)
+            sb = 3 if w >= 18 else 0                         # wide slabs step back near the top
             for x in range(x0, min(W, x0 + w)):
                 side = x >= x0 + w - 4                       # the shaded east face
-                col = (x - x0) % 8 < 2 and ti % 2 == 0       # a pale balcony stack on every other tower
+                col = ti % 2 == 0 and (x - x0) in (3, 4)     # a pale balcony stack on every other tower
                 for y in range(tp, HZ):
-                    if sb and y < tp + 8 and (x < x0 + sb or x >= x0 + w - sb):
+                    if sb and y < tp + 5 and (x < x0 + sb or x >= x0 + w - sb):
                         continue                             # the set-back crown
-                    yt = tp + (8 if sb and (x < x0 + sb or x >= x0 + w - sb) else 0)
+                    yt = tp + (5 if sb and (x < x0 + sb or x >= x0 + w - sb) else 0)
                     if y < yt + 2:
-                        img[y, x] = tw[2] if not side else tw[3]          # roof parapet
+                        img[y, x] = rp[2] if not side else rp[3]          # roof parapet
                         continue
-                    per = 4 if ti % 3 else 6
-                    fl = (y - tp) % per < per // 2           # balcony floors in 2-3-row bands
-                    k = (2 if fl else 3) if side else (0 if (fl or col) else 1)
-                    img[y, x] = tw[k]
-            for y in range(tp + 2, HZ - 4, 4):
+                    k = (3 if tone else 2) if side else (0 if col and tone else tone)
+                    if False:
+                        k = 0 if (y - tp) % 6 < 3 else 1                 # the balcony stack's floor slabs
+                    img[y, x] = rp[k]
+            for y in range(tp + 3, HZ - 4, 3):
                 for x in range(x0 + 2, x0 + w - 5, 3):
-                    if r.random() < 0.4 and not (sb and y < tp + 10 and (x < x0 + sb or x + 1 >= x0 + w - sb)):
+                    if r.random() < 0.4 and not (sb and y < tp + 7 and (x < x0 + sb or x + 1 >= x0 + w - sb)):
                         self.lights.append((x, y))
         if self.night:
             for (x, y) in self.lights:
@@ -312,26 +319,28 @@ class Scene:
             for (hx, hy) in ((118, 166), (126, 168), (178, 163)):
                 for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
                     fg[hy + dy, hx + dx] = P.ramp('trunk')[1] if dy == 0 else P.ramp('water')[2]
-        # two leaning coconut palms on the right (18-25 m, close: tall), trunks 2-3 px, fronds drooping
+        # two leaning coconut palms on the right. Lead pm9: long thin trunks read as strokes -> shorter, stouter
+        # trunks (4 px tapering to 3, lit west side) with fuller crowns, leaning only a little into the frame
         pa, tr = P.ramp('palm'), P.ramp('trunk')
-        for (bx, by, ht, lean) in ((300, 205, 120, -0.35), (276, 205, 92, -0.22)):
+        for (bx, by, ht, lean) in ((298, 205, 84, -0.24), (272, 205, 64, -0.12)):
             pts = []
             for s in range(ht):
                 t = s / float(ht)
                 x = bx + lean * s * (0.6 + 0.6 * t)
                 y = by - s
                 pts.append((x, y))
-                for dx in range(3):
+                tw_ = 4 if t < 0.45 else 3
+                for dx in range(tw_):
                     xx = int(round(x)) + dx
                     if 0 <= xx < W and 0 <= y < H:
-                        fg[y, xx] = tr[0] if dx < 2 else tr[1]
+                        fg[y, xx] = tr[0] if dx < tw_ - 1 else tr[1]
             cx, cy = pts[-1]
-            for ang in (-3.05, -2.7, -2.35, -2.0, -1.7, -1.4, -1.1, -0.8, -0.45, -0.1, 0.25, 2.75):   # fronds arch out and down
-                ln = 22 + 6 * math.cos(ang * 1.7)
+            for ang in (-3.1, -2.85, -2.6, -2.35, -2.05, -1.8, -1.57, -1.3, -1.05, -0.8, -0.5, -0.2, 0.1, 0.35, 2.85):
+                ln = 18 + 6 * math.cos(ang * 1.7)
                 for s in range(int(ln)):
                     t = s / ln
                     x = cx + math.cos(ang) * s
-                    y = cy + math.sin(ang) * s * 0.5 + 11 * t * t
+                    y = cy + math.sin(ang) * s * 0.85 + 14 * t * t
                     xx0, yy0 = int(round(x)), int(round(y))
                     for dy in (0, 1):
                         xx, yy = xx0, yy0 + dy
