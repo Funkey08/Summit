@@ -698,7 +698,8 @@ class Scene:
         dune = {}
         for x in range(206, W):
             u = (x - 206) / (W - 206)
-            dune[x] = int(round(199 - 26 * math.sin(min(1.0, u * 1.25) * math.pi / 2) + 2.5 * (dn(x * 0.11) - 0.5)))
+            dune[x] = int(round(199 - 26 * math.sin(min(1.0, u * 1.25) * math.pi / 2) + 2.5 * (dn(x * 0.11) - 0.5)
+                                - 4.5 * (dn(x * 0.045 + 31) - 0.5) * min(1.0, u * 4)))   # c5: hummocks, no ruled crest
             for y in range(dune[x], H):
                 img[y, x] = sand[1] if y < dune[x] + 2 else sand[2]
         # left dune lip, low, with sour fig
