@@ -31,7 +31,7 @@ PAL = {
     'noon': dict(
         sky=['#3a7cce', '#4889d6', '#5a98de', '#72aae4', '#8ebeea', '#b0d2ef'],
         sun='#fffbea', cloud=['#ffffff', '#e3eaf2', '#bccbdc', '#96a8c0'],
-        far=['#6a8f78', '#587d69', '#4a6c5d'],
+        far=['#5f8571', '#4c7262', '#3f6356'],     # pm10: the caldera wall a step darker (dark ridge, ref-1)
         abang=['#4f7f48', '#3d6a3c', '#2e5532', '#213f28'],
         cone=['#86a05a', '#6f8a4b', '#5a733f', '#465c35'],
         scoria=['#a68f70', '#8d7a62', '#736556', '#5b5149'],
@@ -81,6 +81,10 @@ ROUTE = [(262, 122), (255, 113), (247, 106), (243, 98), (236, 91), (232, 84), (2
 # pm9 (lead-review-pm8: the cone a little larger, it is the focus): the traced skyline is scaled about the
 # summit's x and the lake line, 1.15x in height and width (ref-1 proportions kept: base ~3.2x height)
 CK_H, CK_W = 1.15, 1.15
+# pm10 (lead-review-pm9: a tall steep tower; ref-1 shows a LOW, BROAD cone ~1:3.5 inside the caldera):
+# the 1.15x zoom undone in height and the base widened
+CK_H, CK_W = 0.86, 1.08
+SY = int(round(128 - (128 - 62) * CK_H))
 
 
 def cone_xy(x, y):
@@ -111,8 +115,10 @@ CONE = np.round(CONE).astype(int)
 
 def wall_top():
     n = vnoise(41)
-    base = interp([(0, 111), (40, 112), (90, 114), (140, 115), (220, 115), (280, 114), (320, 113)])
-    return np.round(base + (n(XS * 0.06) - 0.5) * 2.2 + (n(XS * 0.31 + 50) - 0.5) * 0.9).astype(int)
+    # pm10: the long caldera wall ridge stands higher behind and beside the low cone (ref-1: its crest ~40 %
+    # of the cone's height), with long gentle undulations, no bumps
+    base = interp([(0, 103), (30, 104), (70, 106), (120, 108), (170, 107), (230, 106), (270, 105), (320, 104)])
+    return np.round(base + (n(XS * 0.05) - 0.5) * 3.0 + (n(XS * 0.23 + 50) - 0.5) * 1.0).astype(int)
 
 
 WALL = wall_top()
@@ -127,7 +133,7 @@ def paint_far(P, img):
     fr = P.ramp('far')
     n2 = vnoise2(52)
     m = (YY >= WALL[XX]) & (YY < WY)
-    v = n2(np.floor(XC / 2) * 0.12, YC * 0.2)
+    v = n2(np.floor(XC / 2) * 0.16, YC * 0.09)                 # pm10: spurs down the wall, not level stripes
     c = np.where(v > 0.62, fr[2], np.where(v < 0.3, fr[0], fr[1]))
     c = np.where(YY == WALL[XX], fr[0], c)
     img[m] = c[m]
@@ -185,9 +191,10 @@ def paint_cone(P, img, tod):
     edge = 0.52 + (g2 - 0.5) * 0.22 + (rough - 0.5) * 0.12 - (g > 0.62) * 0.08
     upper = a > edge
     right = phi > 0.32 + (g2 - 0.5) * 0.3 + (rough - 0.5) * 0.1   # the shaded side: a ridge line from the rim
-    shade = right.astype(int) + (g > 0.66)                      # gully shade streaks, 2 px quantized
-    lit = (g < 0.3) & ~right
-    s_idx = np.clip(np.where(lit, 0, 1 + shade), 0, 3)
+    # pm10 (lead-review-pm9: a checkerboard of brown squares): broad lava flows in 3 tones, each a wide
+    # tongue along the fall line (low angular frequency, smooth in altitude), lit left, shaded right
+    fl = vnoise(64)(phi * 7 + 5) + (n2(phi * 3 + 20, a * 1.6) - 0.5) * 0.25
+    s_idx = np.where(right, np.where(fl > 0.58, 3, 2), np.where(fl < 0.42, 0, 1))
     c = np.array(sc)[s_idx]
     # green: crowns of casuarina/scrub as 2-D patches, darker in the gullies and on the right
     gv = n2(XC * 0.16 + 30, YC * 0.24)
@@ -493,7 +500,7 @@ class Scene:
             for x in range(204, 226, 3):
                 if rl.random() < 0.7:
                     self.lamps.append((x, int(CONE[x]) + 1))
-        self.glitter = Glitter(P, self.orb[0] - 2, WY + 4, 176, n=30, seed=1000, spread0=2, spread_k=0.22)
+        self.glitter = Glitter(P, self.orb[0] - 2, WY + 4, 176, n=22, seed=1000, spread0=1.5, spread_k=0.09)   # pm10: one narrow path
         # pm9: a few ripple rows (wind lanes) of long thin dashes, grouped in 4 bands at uneven depths, each
         # dash bobbing 1-2 px periodically (seamless in NF); the rest of the lake stays calm
         rr = rng(1717)
