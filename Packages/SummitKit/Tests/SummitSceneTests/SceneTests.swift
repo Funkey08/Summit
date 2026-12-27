@@ -584,8 +584,9 @@ struct CompositionTests {
         let xs = fielded.shapes.flatMap { $0 }.map { Double($0.x) }
         #expect(!xs.isEmpty)
         #expect(xs.allSatisfy { $0 >= 596 && $0 <= 904 })
-        // opt-in: Rainier's scene cuts rock islands, Cho Oyu's cap has none
-        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        // opt-in: Huayna Potosí's scene cuts a rock island, Cho Oyu's cap has none
+        let hp = try Repo.library.mountainWithLandscape(id: "huayna-potosi")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: hp, progress: 0.4, hour: 12)
         let hero = try #require(s.ridges.first { $0.role == .hero })
         #expect(!hero.snow.isEmpty)
         #expect(!hero.snowHoles.isEmpty)
