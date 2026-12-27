@@ -175,16 +175,24 @@ def scene(pr, tod, d):
                 pr.poly(k, [(sx_ - r * 0.25, ccy - r * 0.3), (sx_, ccy - r * 0.86), (sx_ + r * 0.25, ccy - r * 0.3)], v)
 
     def lobelia(x, base, h, s=1.0):
-        w = 8 * s
-        col = [(x - w, base), (x + w, base), (x + w * 0.8, base - h * 0.9), (x, base - h), (x - w * 0.8, base - h * 0.9)]
-        pr.poly("B", col, 0.8 if not night else 1.0)
-        pr.poly("Y", col, 0.55 if not night else 0.0)
-        pr.poly("K", col, 0.2 if not night else 0.6)
-        for j in range(int(h / 9)):
-            y = base - 6 - j * 9
-            pr.line("K", [(x - w * 0.8, y), (x + w * 0.8, y - 3)], 1.0, 0.35)
-        pr.ellipse("B", x, base - 4, w * 1.8, 6, 0.8 if not night else 1.0)
-        pr.ellipse("Y", x, base - 4, w * 1.8, 6, 0.55 if not night else 0.0)
+        # Lobelia telekii: a woolly silver-green column (hairy bracts), fat in the middle, on a star rosette
+        w = 9 * s
+        col = [(x - w * 0.8, base - 4), (x - w, base - h * 0.45), (x - w * 0.75, base - h * 0.85), (x, base - h),
+               (x + w * 0.75, base - h * 0.85), (x + w, base - h * 0.45), (x + w * 0.8, base - 4)]
+        for k in ("B", "R", "Y", "K"):
+            pr.poly(k, col, 0.0)
+        for k, v in ({"B": 0.42, "Y": 0.4, "K": 0.08} if not night else {"B": 0.85, "R": 0.3, "Y": 0.2}).items():
+            pr.poly(k, col, v)
+        for j in range(int(h / 8)):  # bract tufts: short slanted dashes alternating sides
+            y = base - 10 - j * 8
+            sd = -1 if j % 2 else 1
+            pr.line("K", [(x + sd * w * 0.1, y), (x + sd * w * 0.7, y - 4)], 1.4, 0.28 if not night else 0.4)
+        for i in range(9):  # the leaf rosette at the foot
+            a = math.pi * (0.05 + 0.9 * i / 8.0)
+            ln = w * (2.4 if i % 2 else 1.7)
+            leaf = [(x - 3 * s, base), (x - math.cos(a) * ln, base - math.sin(a) * ln * 0.55), (x + 3 * s, base)]
+            for k, v in ({"B": 0.8, "Y": 0.6, "K": 0.2} if not night else {"B": 1.0, "K": 0.5}).items():
+                pr.poly(k, leaf, v)
     # a grove of smaller groundsels across the valley floor (depth band between camp and foreground)
     grng = random.Random(31)
     for i in range(16):
@@ -200,10 +208,17 @@ def scene(pr, tod, d):
     lobelia(430, 770, 90, 1.2)
     lobelia(1350, 772, 100, 1.2)
     lobelia(1100, 740, 70, 0.9)
-    # silver helichrysum bushes: pale paper mounds with blue-grey dabs
-    for (bx, by, r) in [(520, 772, 26), (600, 780, 20), (1420, 786, 30)]:
-        knock([(bx - r, by), (bx + r, by), (bx + r * 0.6, by - r * 0.6), (bx - r * 0.6, by - r * 0.6)])
-        pr.ellipse("B", bx, by - r * 0.3, r, r * 0.5, 0.3 if not night else 0.7)
+    # silver helichrysum bushes: pale domed cushions of overlapping lobes with blue-grey dabs
+    for (bx, by, r) in [(520, 772, 26), (600, 780, 20), (1420, 786, 30), (556, 806, 38)]:
+        lobes = [(bx - r * 0.5, by - r * 0.32, r * 0.55), (bx + r * 0.45, by - r * 0.3, r * 0.58), (bx, by - r * 0.5, r * 0.62)]
+        base_ = [(bx - r, by), (bx + r, by), (bx + r * 0.9, by - r * 0.3), (bx - r * 0.9, by - r * 0.3)]
+        knock(base_)
+        pr.poly("B", base_, 0.3 if not night else 0.7)
+        for (lx_, ly_, lr) in lobes:
+            for k in ("B", "R", "Y", "K"):
+                pr.ellipse(k, lx_, ly_, lr, lr * 0.75, 0.0)
+            pr.ellipse("B", lx_, ly_, lr, lr * 0.75, 0.3 if not night else 0.7)
+            pr.ellipse("B", lx_ + lr * 0.2, ly_ + lr * 0.25, lr * 0.55, lr * 0.4, 0.45 if not night else 0.85)
 
     # ---- porters with loads on their heads, walking up the valley; a rock hyrax --------------
     # the trail they walk: a pale footpath from the frame foot up to Shipton's Camp
@@ -238,7 +253,12 @@ def scene(pr, tod, d):
             for k in ("B", "R", "K"):
                 pr.ellipse(k, lx, ly, 3.0, 3.0, 0.0)
             pr.ellipse("Y", lx, ly, 3.0, 3.0, 1.0)
-    hx2, hy2 = 620, 742
+    hx2, hy2 = 664, 744  # rock hyrax sunning on a moraine boulder (clear of the stream)
+    rock_ = [(636, 768), (694, 768), (688, 752), (668, 742), (646, 748)]
+    knock(rock_)
+    pr.poly("B", rock_, 0.45 if not night else 0.8)
+    pr.poly("K", rock_, 0.12 if not night else 0.3)
+    pr.poly("K", [(668, 742), (688, 752), (694, 768), (676, 768)], 0.25 if not night else 0.45)
     pr.ellipse("K", hx2, hy2, 12, 7, 0.7)
     pr.ellipse("K", hx2 + 10, hy2 - 4, 5, 4.5, 0.7)
 
