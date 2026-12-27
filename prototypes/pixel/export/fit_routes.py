@@ -77,6 +77,7 @@ def main():
     ap.add_argument('--min-x', type=float, default=None, help='hide the route left of this native column')
     ap.add_argument('--rock-box', default=None, help='x0,y0,x1,y1: route visible only on colours found in this box')
     ap.add_argument('--sky-to', type=int, default=8, help='with --rock-box: colours in rows above this are sky, never visible')
+    ap.add_argument('--allow-sky', action='store_true', help='do not hide the route where the frame shows the sky layer')
     o = ap.parse_args()
     if o.summit:
         return pinned(o)
@@ -167,6 +168,14 @@ def save(o, out, vis, how):
         cols = np.setdiff1d(np.unique(img[y0:y1, x0:x1]), np.unique(img[:max(8, o.sky_to), :]))
         vis = vis & np.isin(img, cols)
         how += ', visible on the colours in box %s' % o.rock_box
+    sdir = os.path.join(WT, 'assets/pixel', o.peak + '-set', 'noon')
+    motion = json.load(open(os.path.join(sdir, 'motion.json')))
+    sky_items = [it for it in motion['stack'] if it.get('name') == 'sky' and it.get('png')]
+    if sky_items and not o.allow_sky:   # pm10: never over a pixel that shows the sky layer (lower sky bands, gaps)
+        img = TR.compose(sdir, motion, 0)
+        sl = np.array(Image.open(os.path.join(sdir, sky_items[0]['png']))).astype(int)
+        vis = vis & ~((sl != T) & (img == sl))
+        how += ', never on the sky layer'
     rp = os.path.join(WT, 'prototypes/pixel/set', o.peak, 'route.json')
     os.makedirs(os.path.dirname(rp), exist_ok=True)
     json.dump({'source': 'extension/data/mountains/%s.json trail.points, mapped by fit_routes.py (%s)' % (o.peak, how),

@@ -19,11 +19,21 @@ for d in sorted(os.listdir(WT + '/assets/pixel')):
         continue
     base = TR.compose(sdir, m, 0)
     sky = np.unique(base[:8, :])
+    showsky = np.isin(base, sky)
+    items = [it for it in m['stack'] if it.get('name') == 'sky' and it.get('png')]
+    if items:   # marked sets: the pixel shows the sky layer itself (any sky band, not only the top rows' colours)
+        from PIL import Image
+        sl = np.array(Image.open(os.path.join(sdir, items[0]['png']))).astype(int)
+        showsky = showsky | ((sl != 255) & (base == sl))
     out = []
+    import copy
+    m2 = copy.deepcopy(m)
+    for it in m2['stack']:
+        it.pop('hiker', None)          # line only: the hiker standing on a summit always has its head in the sky
     for pr in (0.5, 0.95):
-        withp = TR.compose(sdir, m, 0, progress=pr)
+        withp = TR.compose(sdir, m2, 0, progress=pr)
         ch = base != withp
-        leak = ch & np.isin(base, sky)
+        leak = ch & showsky
         total += int(leak.sum())
         out.append(f'p{pr}: trail px {int(ch.sum()):4d} over sky {int(leak.sum()):3d}')
     print(f'{d:20s}', ' | '.join(out))
