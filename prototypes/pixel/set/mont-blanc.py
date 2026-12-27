@@ -136,6 +136,7 @@ VALLEY = [(0, 128), (40, 124), (80, 121), (120, 120), (160, 121), (200, 123), (2
 NEAR = [(0, 170), (30, 166), (70, 163), (110, 160), (150, 155), (190, 146), (224, 134), (252, 122), (276, 113),
         (298, 106), (320, 101)]
 REFUGE = (280, 124)            # cycle 7: on a shelf below the crest (was (276, 112), on the skyline edge)
+HAZE_DOME = True
 MOON = (268, 24, 5)            # upper right (the upper-left sky stays calm for a title); waxing, not the set sprite
 
 
@@ -230,6 +231,9 @@ def massif(c):
                     n = 'gr0'
                 if y >= sl[x] + (0 if not left else -4 - benchy[x]):
                     n = 'rf1' if shade else 'rf0'          # the lower rock band is far: lighter, toward the haze
+                    if not left and shade and HAZE_DOME:
+                        n = 'hz1'                          # cycle 7: the dome's foot sits behind the needles (ref-1:
+                                                           # bluer, hazier than the needles' own rock)
                     if left:
                         n = 'gr1' if shade else 'rf1'      # under the needles one step darker (no pale wall)
             c[y, x] = I[n]
