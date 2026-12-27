@@ -436,9 +436,10 @@ def build(mode, W, H):
             s.add(f'<path d="M{bx + g.uniform(-8, 8):.1f},{by} Q{cx_:.1f},{cy_:.1f} {tx:.1f},{ty:.1f}" stroke="{c["grass"]}" stroke-width="2.2" fill="none" stroke-linecap="round"/>')
             # plume: a drooping teardrop, sized with its clump (c6: sizes by distance, not one clip-art size)
             k = math.sqrt(hgt / 110.0)
-            px, py = tx + 10 * k * math.sin(a + 0.6), ty + 6 * k
-            s.p(smooth_path([(tx, ty), (px + 4 * k, py - 8 * k), (px + 10 * k, py + 10 * k), (px - 2 * k, py + 4 * k)]),
-                c["plume"])
+            # c18: a slimmer plume hanging outward and down from the tip (the fat teardrops read as petals)
+            side = 1 if math.sin(a + 0.6) >= 0 else -1
+            s.p(smooth_path([(tx, ty), (tx + side * 6 * k, ty + 3 * k), (tx + side * 9 * k, ty + 17 * k),
+                             (tx + side * 2.5 * k, ty + 8 * k)]), c["plume"])
     susuki(110, 1012, 16, 185, 1)     # nearest, at the frame's foot
     susuki(330, 975, 9, 100, 2)
     susuki(900, 958, 7, 58, 3)        # farther along the bank
