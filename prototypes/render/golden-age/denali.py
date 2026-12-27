@@ -34,8 +34,19 @@ def lift(x, y):
     return BASE - (BASE - y) * f
 
 
+def summit_form(x, y):
+    """c9 (auditor set13 'radial volcano dome'; ref-1): break the smooth dome top into Denali's real summit
+    outline: the South Peak, a shallow saddle (Denali Pass side) and the North Peak just right of it, a little lower,
+    then the steeper fall to the right; and one shoulder step on the long left ridge (Harper side)."""
+    d = x - SX
+    y += 13.0 * math.exp(-((d - 58) / 20.0) ** 2)    # the saddle; the North Peak beyond it keeps its true height
+    y -= 9.0 * math.exp(-((d + 200) / 34.0) ** 2)    # a shoulder bump on the left ridge
+    y += 8.0 * math.exp(-((d + 150) / 22.0) ** 2)    # and the notch behind it
+    return y
+
+
 def massif_pts(tol):
-    pts = [(i * 4.0, lift(i * 4.0, ymap(RAW[i]))) for i in range(401)]
+    pts = [(i * 4.0, summit_form(i * 4.0, lift(i * 4.0, ymap(RAW[i])))) for i in range(401)]
     from poster import dp
     return dp(pts, tol)
 
@@ -109,7 +120,7 @@ def spurs(s, crest, sx, sy, base, c, rng, bite=0.55, fan=260.0):
         s.p(path(ln + sh[::-1]), c["snow_shade"])
 
 
-def flutes(s, crest, sx, sy, base, c, rng):
+def flutes(s, crest, sx, sy, base, c, rng, skip_summit=False):
     """c8 (lead: 'a fan of very regular white/blue stripes, zebra'): the north face as in ref-1 -- a few broad
     shaded faces (one wide gully left of the summit, one right of the second hump) and between them fewer flutes of
     very different width and length: some run to the foot, most fade out part way down, a few hairlines."""
@@ -147,7 +158,8 @@ def flutes(s, crest, sx, sy, base, c, rng):
                 w *= 0.6  # one ice bench (not a regular bite rhythm)
                 bench += rng.randint(4, 8)
             sh.append((px - w, py + 2))
-        s.p(path(ln[:m] + sh[::-1]), c["snow_shade"])
+        if not (skip_summit and abs(x0 - sx) < 40 and x0 not in broad):  # c9 Denali: no zipper down from the summit
+            s.p(path(ln[:m] + sh[::-1]), c["snow_shade"])
         if x0 in broad:  # one lit rib crossing the broad face, so it is not a flat paper panel
             rib = _spur_line(x0 - wmax * 0.45, y0 + 50, sx, sy, base, rng, 14.0, 260.0)
             rl = [(px + 1.5, py) for px, py in rib]
@@ -221,7 +233,9 @@ def build(mode, W, H):
     s.p(md, c["mrock"])
     mc = s.clip(md)
     s.add(f'<g clip-path="url(#{mc})">')
-    sx, sy = min(pts, key=lambda p: p[1])
+    # flutes fan from the summit of the un-notched outline (keeps the c8 flute layout the saddle would reshuffle)
+    sx = SX
+    sy = lift(SX, ymap(RAW[_SI]))
     dense = massif_pts(0.3)
 
     def crest(x):
@@ -250,15 +264,13 @@ def build(mode, W, H):
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
-    flutes(s, crest, sx, sy, base, c, random.Random(17))
+    flutes(s, crest, sx, sy, base, c, random.Random(17), skip_summit=True)
     s.add("</g>")
     # (c7: blunt rock buttresses at the snow's foot were tried and read as small tombstones; the rock wings and
     # the foothills carry the rock)
     s.add("</g>")
-    # a low cloud belt on the massif's foot, the summit clear (notes: late August)
-    lc_ = 1 if lt == "right" else -1
-    cloud_mass(s, 300, 452, 240, 18, 5, c["cloud"], c["cloud_under"], light=lc_, aspect=1.6)
-    cloud_mass(s, 1300, 446, 190, 15, 9, c["cloud"], c["cloud_under"], light=lc_, aspect=1.6)
+    # c9: the two cloud lenses on the foothills were dropped: they read as floating white lenses / snow mounds
+    # (lead + auditor faults 'floating shapes'); the summit stays clear, the sky carries the weather
 
     # ---- foothills (layer 3): brown-violet rounded ridges streaked with snow in the gullies
     fh = ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=2.0)
