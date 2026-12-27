@@ -45,14 +45,14 @@ PAL = {
         sun='#f1edd8', cloud=['#7a86a8', '#5e6a8e', '#465174', '#323b5a'],
         snow=['#bcc8e6', '#94a2c8', '#6e7ca6'],
         rock=['#2c3046', '#23273a', '#1b1e2e', '#141623'],
-        ridge=['#161d2a', '#121823', '#0e131c', '#0a0e16'],
-        forest=['#151c22', '#11171c', '#0d1217', '#090d11'],
-        poplar=['#1c242a', '#161d22', '#11171b'],
+        ridge=['#222c40', '#1c2537', '#171f2e', '#121926'],
+        forest=['#1e2a2e', '#192328', '#141d21', '#10171b'],
+        poplar=['#26302e', '#1f2826', '#19211f'],
         roof=['#1a1d28', '#10121a'], wall=['#3a3a48', '#2c2c38', '#20202a'],
         win='#ffcf6e', trunk=['#14110f', '#0c0a09'],
         water=['#1f2c4e', '#1a2644', '#15203a', '#111a30', '#0c1426'],
         hull=['#6a7088', '#4c5268', '#363b4e'], accent='#ffcf6e',
-        sand=['#1c1c22', '#16161b', '#101014'], grass=['#1e2620', '#181f1a', '#131814', '#0e120f'],
+        sand=['#2c2c36', '#24242d', '#1c1c24'], grass=['#2c3830', '#242f28', '#1d2621', '#171e1a'],
         glow=['#ffb24a', '#e8642c', '#a83a26'], star='#fff8e6', star2='#9aa6c8', lamp='#ffaf52',
     ),
 }
@@ -211,6 +211,8 @@ class Scene:
                 continue                                           # the lip is broken (no ruled waterline)
             for y in range(SH - 1 - (1 if fa(x * 0.2 + 50) > 0.6 else 0), SH):
                 img[y, x] = sd[2] if y == SH - 1 else sd[1]
+        widen_hairlines(img, None, min_len=4, side=1)          # 1-px trunks and wall ends at the shore
+        widen_hairlines(img.T, None, min_len=4, side=1)
         self.lights = lights
         return img
 
@@ -244,6 +246,8 @@ class Scene:
                 for k in range(hh - abs(b)):
                     put(img, cx + b + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[0] if b < 0 else grass[2])
                     put(img, cx + b + 1 + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[1])
+        widen_hairlines(img, None, min_len=4, side=1)
+        widen_hairlines(img.T, None, min_len=4, side=1)
         return img
 
     def boats(self, img):
@@ -321,15 +325,19 @@ class Scene:
         for y in range(SH + 4, H, 7):                              # a few ripple rows breaking the mirror
             for x in range(W):
                 if self.water[y, x] and rip(x * 0.07 + y * 1.7) > 0.80:
-                    img[y, x] = wt[2]
-                    if x + 1 < W and self.water[y, x + 1]:
-                        img[y, x + 1] = wt[2]
+                    for yy in (y, y + 1):                          # 2 rows: no 1-px hairline ripples
+                        if yy < H and self.water[yy, x]:
+                            img[yy, x] = wt[2]
+                            if x + 1 < W and self.water[yy, x + 1]:
+                                img[yy, x + 1] = wt[2]
         widen_hairlines(img, self.water, min_len=4, side=1)
         despeckle(img, self.water, passes=1)
         mark('water', img)
         self.boats(img)
         nm_ = self.near >= 0
         img[nm_] = self.near[nm_]
+        widen_hairlines(img, None, min_len=4, side=1)              # seams where layers meet (shore, hulls)
+        widen_hairlines(img.T, None, min_len=4, side=1)
         mark('foreground', img)
         return img
 
