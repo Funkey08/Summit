@@ -349,12 +349,12 @@ class Scene:
             for x in range(self.sx - 3, self.sx + 4):
                 img[self.top[x], x] = gl[0] if abs(x - self.sx) < 2 else gl[1]
                 img[self.top[x] - 1, x] = gl[1] if abs(x - self.sx) < 3 else img[self.top[x] - 1, x]
-            for x in range(self.sx - 22, self.sx + 3):             # plume underside lit near the crater
+            for x in range(self.sx - 9, self.sx + 3):              # plume underside lit just above the crater
                 col = np.nonzero(pm[:, x])[0]
                 if len(col):
                     yb = col.max()
                     img[yb, x] = gl[2]
-                    if x > self.sx - 12:
+                    if x > self.sx - 7:
                         img[yb - 1, x] = gl[2] if x < self.sx - 4 else gl[1]
         mark('hero', img)
         mm = self.mid >= 0
