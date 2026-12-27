@@ -3,10 +3,13 @@
 # Run from the B-7 worktree: bash prototypes/pixel/export/trails_c7.sh [peak ...]
 U="nice uv run --with pillow --with numpy python"
 E=prototypes/pixel/export
-P=/Users/fmava/.hermes/cache/scratch/summit-night/B-7/c7/prev
+P=${PREV:-/Users/fmava/.hermes/cache/scratch/summit-night/B-7/c7/prev}
 mkdir -p $P
-# peak:land-layer-for-fit:after-item[:extra fit args]
+# peak:land-layer-for-fit:after-item[:extra fit args]; per-peak pins in masks/<peak>-fit.args (none = skyline fit)
 ALL="matterhorn:hero:hero mont-blanc:hero:hero kinabalu:land:land half-dome:land:land teide:land:land mount-kenya:-:top mount-stanley:-:top ama-dablam:-:top aoraki:-:land denali:-:top"
+# pm10: the sets added from b-pixel-set (finished/close) and the drafts that fit trivially
+ALL="$ALL hallasan:hero:hero robson:hero:hero mount-batur:land:land taranaki:hero:hero cotopaxi:hero:hero"
+ALL="$ALL sigiriya:land:land villarrica:hero:hero diamond-head:hero:hero"
 WANT="$*"
 for spec in $ALL; do
   IFS=: read peak land after extra <<< "$spec"

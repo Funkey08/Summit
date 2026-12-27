@@ -5,21 +5,26 @@
 #   bash prototypes/pixel/export/refresh_all.sh            # all sets
 #   bash prototypes/pixel/export/refresh_all.sh teide fuji  # only these
 # Then: git status assets/pixel; commit; render.sh + cmp (Colour Block); test.sh; build_app.sh.
+# pm10: runs from any cwd (cd's to its own worktree), covers the 15 + hallasan robson mount-batur taranaki cotopaxi
+# + drafts sigiriya villarrica diamond-head, and ends with the sky-leak measure (trail px over sky, expect 0).
 set -u
-WT=$(pwd)
+WT=$(cd "$(dirname "$0")/../../.." && pwd)
+cd $WT
 X=${SCRATCH_OUT:-/Users/fmava/.hermes/cache/scratch/summit-night/B-7/refresh-all}
 U="nice uv run --with pillow --with numpy python"
 E=$WT/prototypes/pixel/export
 mkdir -p $X
 MARKED="aoraki fuji half-dome kinabalu matterhorn mont-blanc mount-kenya mount-stanley rainier table-mountain teide"
+MARKED="$MARKED hallasan robson mount-batur taranaki cotopaxi sigiriya villarrica diamond-head"
 UNMARKED="ama-dablam denali everest kilimanjaro"
 WANT=" $* "
 want() { [ "$WANT" = "  " ] || [[ "$WANT" == *" $1 "* ]]; }
 cd prototypes/pixel/set
 for p in $MARKED; do
   want $p || continue
+  [ -f $p.py ] || { echo "$p: no script prototypes/pixel/set/$p.py, set left as is"; continue; }
   $U $p.py --out $X --export $WT/assets/pixel/$p-set --check > $X/$p-export.log 2>&1 || echo "$p: EXPORT FAILED (see $X/$p-export.log)"
-  grep -E "^export|Error" $X/$p-export.log | cut -c1-160 | sed "s/^/$p: /"
+  grep -E "differing|^export|Error" $X/$p-export.log | head -3 | cut -c1-160 | sed "s/^/$p: /"
 done
 for p in $UNMARKED; do
   want $p || continue
@@ -41,7 +46,10 @@ want table-mountain && $U $E/trail.py add assets/pixel/table-mountain-set --rout
 want everest && $U $E/trail.py add assets/pixel/everest-set --route prototypes/pixel/set/everest/route.json --after top --ahead --mask $M/everest-trail-mask.png | tail -1
 want kilimanjaro && $U $E/trail.py add assets/pixel/kilimanjaro-set --route prototypes/pixel/set/kilimanjaro/route.json --after top --ahead --mask $M/kilimanjaro-trail-mask.png | tail -1
 REST=""
-for p in matterhorn mont-blanc kinabalu half-dome teide mount-kenya mount-stanley ama-dablam aoraki denali; do want $p && REST="$REST $p"; done
-[ -n "$REST" ] && bash $E/trails_c7.sh $REST 2>&1 | grep -E "mask visible|Error" | cut -c1-120
+for p in matterhorn mont-blanc kinabalu half-dome teide mount-kenya mount-stanley ama-dablam aoraki denali \
+         hallasan robson mount-batur taranaki cotopaxi sigiriya villarrica diamond-head; do want $p && REST="$REST $p"; done
+[ -n "$REST" ] && PREV=$X/prev bash $E/trails_c7.sh $REST 2>&1 | grep -E "mask visible|Error|no set" | cut -c1-120
 bash $E/check_sets.sh $X/check
+$U $E/skyleak.py | tail -1
+echo "previews (0.4 / 0.95, noon): $X/prev/<peak>-0.4.png, -0.95.png"
 git status --short assets/pixel | cut -c4- | cut -d/ -f3 | sort | uniq -c
