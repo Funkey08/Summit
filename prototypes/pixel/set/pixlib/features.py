@@ -134,7 +134,7 @@ def cloud_belt(P, img, top, bottom, t=0.0, seed=11, ramp='cloud', heap=10.0, cel
         x = x0 - seed_r.random() * cell[1]
         while x < x1 + cell[1]:
             w = cell[0] + seed_r.random() * (cell[1] - cell[0])
-            gap = seed_r.random() < gap_frac
+            gap = seed_r.random() < gap_frac and not any(c[4] for c in cells[-4:])   # gaps at least 4 cells apart
             cells.append((x, w, hscale * (0.4 + 0.6 * seed_r.random()), seed_r.random(), gap))
             x += w * (0.6 + 0.3 * seed_r.random())
         hgt = np.full(W, -1e9)
@@ -143,8 +143,9 @@ def cloud_belt(P, img, top, bottom, t=0.0, seed=11, ramp='cloud', heap=10.0, cel
         for j, (cx0, w, hmax, ph, gap) in enumerate(cells):
             u = (xs - (cx0 + w / 2)) / (w / 2)
             inside = np.abs(u) < 1
-            if gap:                                   # a rounded notch down through the belt
-                cut = np.maximum(cut, np.where(inside, np.clip(1 - u * u, 0, 1) ** 0.5, 0) * 1.0)
+            if gap:                                   # a rounded valley down through the belt
+                ug = (xs - (cx0 + w / 2)) / (w * 0.8)
+                cut = np.maximum(cut, np.clip(1.4 * (1 - ug * ug), 0, 1) ** 2)
                 continue
             h = hmax * (0.8 + 0.2 * math.sin(2 * math.pi * (t + ph))) * np.clip(1 - u * u, 0, 1) ** 0.7
             better = inside & (h > hgt)
@@ -166,6 +167,8 @@ def cloud_belt(P, img, top, bottom, t=0.0, seed=11, ramp='cloud', heap=10.0, cel
         if owner[x] < 0 and cut[x] <= 0:
             continue
         y0, y1 = ytop[x], int(round(bot_a[x]))
+        if y1 - y0 < 3:                                           # no 1-2 px remnants at the floor of a gap
+            continue
         has_front = fr_own[x] >= 0
         for y in range(max(0, y0), min(H, y1 + 1)):
             if mask is not None and not mask[y, x]:
