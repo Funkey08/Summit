@@ -113,10 +113,10 @@
  "clouds": [
   {
    "asset": "cloud/lenticular-a",
-   "alt": 4900,
+   "alt": 4520,
    "f": 1.0,
-   "x": 640,
-   "scale": 0.9,
+   "x": 800,
+   "scale": 0.5,
    "night": true
   }
  ],

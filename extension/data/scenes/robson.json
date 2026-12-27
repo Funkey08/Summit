@@ -5,11 +5,11 @@
    "line": {
     "winter": 0.5,
     "spring": 0.3,
-    "default": 0.16
+    "default": 0.2
    },
    "seed": 7,
    "streaks": 3,
-   "wander": 10,
+   "wander": 26,
    "streakLength": 0.9
   },
   "faceProminence": 120,
@@ -18,13 +18,11 @@
    "rock": false,
    "shade": 0.25
   },
-  "material": "spruce",
-  "materialHaze": 0.22,
   "shade": 0.34,
   "farShade": 0.28,
   "forest": {
    "layer": "near",
-   "from": 0.08,
+   "from": 0.3,
    "to": 1.0,
    "leaf": {
     "default": "conifer",
@@ -131,12 +129,12 @@
  "clouds": [
   {
    "asset": "cloud/stratus-b",
-   "alt": 3900,
+   "alt": 3500,
    "f": 1.0,
-   "x": 900,
+   "x": 1100,
    "front": true,
    "night": true,
-   "scale": 0.75
+   "scale": 0.8
   }
  ],
  "birds": [
@@ -170,28 +168,6 @@
     "amp": 40,
     "material": "rock",
     "haze": 0.08
-   }
-  },
-  {
-   "type": "feature",
-   "feature": {
-    "type": "band",
-    "layer": "hero",
-    "below": 529.2,
-    "amp": 22,
-    "material": "rock",
-    "haze": 0.04
-   }
-  },
-  {
-   "type": "feature",
-   "feature": {
-    "type": "band",
-    "layer": "hero",
-    "below": 406.2,
-    "amp": 7,
-    "material": "moraine",
-    "haze": 0.06
    }
   },
   {
