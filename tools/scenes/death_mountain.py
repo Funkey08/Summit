@@ -7,7 +7,7 @@ the Wild and Ocarina of Time (references cited in the night record). The art is 
 block-art scene in the app's own vocabulary; nothing is traced from game art.
 
 Writes extension/data/mountains/death-mountain.json, extension/data/scenes/death-mountain.json
-and the catalog entry (inserted by elevation, like build.py's order). Run from the repo root:
+and the catalog entry (inserted in build.py order: minutes, then elevation). Run from the repo root:
     python3 tools/scenes/death_mountain.py
 """
 import json
@@ -211,7 +211,8 @@ def main():
     with open(cpath, encoding="utf-8") as f:
         cat = json.load(f)
     ms = [e for e in cat["mountains"] if e["id"] != PID]
-    at = next((i for i, e in enumerate(ms) if e["elevation"] > ELEV), len(ms))
+    key = (entry["minutes"], ELEV)  # build.py sorts by (minutes, elevation)
+    at = next((i for i, e in enumerate(ms) if (e["minutes"], e["elevation"]) > key), len(ms))
     ms.insert(at, entry)
     cat["mountains"] = ms
     with open(cpath, "w", encoding="utf-8") as f:
