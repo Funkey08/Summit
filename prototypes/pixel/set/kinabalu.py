@@ -1,0 +1,436 @@
+"""Mount Kinabalu from Kundasang (Perkasa hill, 1,440 m), detailed pixel art in the set style.
+
+Native canvas 320x205, one indexed palette per time of day, scaled x4 to 1280x820. The view (references in
+overnight-runs/summit/references/kinabalu, framed after ref-1 and ref-2): the granite summit plateau 11 km away
+as a long crown of spires, Low's Peak a blunt knob left of centre and the highest point, the skyline descending
+to the right in slender pinnacles; a pale slab at the left end; grey granite with dark water streaks and pale
+scars; a dark scrub fringe at the rock foot and the blue-green montane forest below; forested ridges coming
+down from the left; a late-morning cloud belt lying on the forest under the rock (ref-4); Kundasang's farm hills
+as small contour plots (green beds, brown soil, white rain shelters) with coloured tin-roofed houses in
+clusters; and in front the Perkasa hill lawn with a Cook pine (Araucaria), a Caribbean pine, tree ferns and
+bananas. No snow (equatorial), no palms (1,440 m). Night: stars, a waning moon, Kundasang's lights spread over
+the hills; no trail lamps at 21:00 (climbers start at 2-3 am).
+
+Run:  nice uv run --with pillow --with numpy python prototypes/pixel/set/kinabalu.py --out <dir>
+"""
+import json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa: E402
+                    save_still, check_png, despeckle, house, tree, put)
+from pixlib.features import cloud_belt  # noqa: E402
+
+PEAK = 'kinabalu'
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+PAL = {
+    'noon': dict(
+        sky=['#2f62b4', '#3b72c0', '#4d84ca', '#6597d3', '#80aadb', '#9fbfe3'],
+        sun='#fffbea',
+        cloud=['#ffffff', '#e8edf3', '#c9d3df', '#a9b6c8'],
+        rock=['#d9d8d2', '#aeaea9', '#8c8c88', '#6c6e72', '#4f5360'],
+        scrub=['#3d5a44', '#2c4236'],
+        far=['#5d7f74', '#4b6b62', '#3c5850'],
+        forest=['#4f7049', '#3b5a3d', '#2c4732', '#1f3528'],
+        farm=['#a8c95a', '#7fae48', '#5b8c3e', '#9a7552', '#76583f'],
+        shelter=['#f2f2ec', '#c9cbc6'],
+        lawn=['#8fb455', '#6f9443', '#557636'],
+        near=['#6f9a4a', '#4f7a3c', '#34552e'],
+        fern=['#7fa850', '#5e8640', '#43662f'],
+        trunk=['#8a5a3a', '#5a3a2a'],
+        wall=['#efe6d2', '#d2c6ae', '#9c9486', '#6a6660'],
+        roof=['#c8463a', '#8e2f2a'], roofg=['#3f9a6a', '#2b6e4c'], roofb=['#4a78b8', '#335686'],
+        win='#ffd27a', road='#c9b89a', bird='#2a2c36', star='#ffffff', star2='#ffffff',
+    ),
+    'night': dict(
+        sky=['#03061a', '#060b25', '#0a1131', '#0f183c', '#152048', '#1d2a55'],
+        sun='#efe9cf',
+        cloud=['#56628a', '#465178', '#384066', '#2b3253'],
+        rock=['#6c7598', '#565f84', '#454d70', '#363d5c', '#2a3048'],
+        scrub=['#18212d', '#121822'],
+        far=['#1c2638', '#182131', '#141c29'],
+        forest=['#18222f', '#141c27', '#101721', '#0c121a'],
+        farm=['#1e2a32', '#19242b', '#151e24', '#211f26', '#1a181e'],
+        shelter=['#4a5268', '#383f52'],
+        lawn=['#18222a', '#141c23', '#10171d'],
+        near=['#121a22', '#0e141b', '#0a0f15'],
+        fern=['#16202a', '#121a22', '#0e141b'],
+        trunk=['#221c24', '#18141a'],
+        wall=['#3e4256', '#323648', '#282b3a', '#1f2230'],
+        roof=['#3a2a32', '#2a1e26'], roofg=['#22302e', '#1a2422'], roofb=['#26304a', '#1c2438'],
+        win='#ffcf6e', road='#2a2e3c', bird='#8a96bc', star='#fff8e6', star2='#9aa6c8',
+    ),
+}
+
+YY, XX = np.mgrid[0:H, 0:W]
+XC, YC = XX + 0.5, YY + 0.5
+
+
+def vnoise2(seed, n=128):
+    p = rng(seed).random((n, n))
+
+    def f(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        xi, yi = np.floor(x).astype(int), np.floor(y).astype(int)
+        tx, ty = x - xi, y - yi
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a, b = p[yi % n, xi % n], p[yi % n, (xi + 1) % n]
+        c, d = p[(yi + 1) % n, xi % n], p[(yi + 1) % n, (xi + 1) % n]
+        return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
+    return f
+
+
+def prof(pts, seed=None, jag=0.0, step=4.0):
+    xs = np.arange(W) + 0.5
+    px, py = zip(*pts)
+    y = np.interp(xs, px, py)
+    if seed is not None:
+        r = rng(seed)
+        knots = np.arange(-step, W + 2 * step, step)
+        knots = np.sort(knots + r.random(len(knots)) * step * 0.6)
+        y = y + np.interp(xs, knots, (r.random(len(knots)) - 0.5) * 2 * jag)
+    return y
+
+
+# ---------------------------------------------------------------- the crown (ref-1, ref-2)
+LOWS = (178, 38)
+
+
+def crown_top():
+    base = prof([(0, 96), (12, 88), (24, 76), (36, 63), (46, 56), (58, 53), (72, 52), (88, 50), (104, 50),
+                 (120, 48), (136, 49), (150, 47), (164, 45), (178, 41), (190, 45), (200, 50), (212, 52),
+                 (224, 50), (236, 52), (250, 57), (264, 60), (278, 66), (292, 71), (306, 76), (320, 82)], 41, 0.6, 3)
+    xs = np.arange(W) + 0.5
+    r = rng(42)
+    top = base.copy()
+    # spires: narrow and sharp, more and slenderer on the right half; a few broad towers on the left
+    x = 50.0
+    while x < 312:
+        right = x > LOWS[0] + 8
+        w = (1.6 + r.random() * 1.8) if right else (2.5 + r.random() * 3.5)
+        h = (3.5 + r.random() * 6.5) if right else (2.0 + r.random() * 4.0)
+        flat = not right and r.random() < 0.4                       # flat-topped towers on the left plateau
+        d = np.abs(xs - x)
+        prof_s = np.where(d < w, h * (1 - (d / w) ** (3 if flat else 1)), 0)
+        top = np.minimum(top, base - prof_s)
+        x += w * 1.4 + r.random() * (4 if right else 7)
+    # Low's Peak: a blunt knob, the top of the skyline
+    d = np.abs(xs - LOWS[0])
+    top = np.minimum(top, np.where(d < 7, LOWS[1] + (d / 7) ** 2 * 5, 999))
+    top = np.maximum(top, LOWS[1] + np.where(d < 1.5, 0, 2))        # nothing rises above Low's Peak
+    return top
+
+
+def spur_cells(u, seed=50, w0=12, w1=34):
+    """Irregular spur cells along the across-slope coordinate u: (cell index, position 0..1 in the cell).
+    Widths w0-w1 px, so the facets never repeat at one period."""
+    r = rng(seed)
+    edges = [-60.0]
+    while edges[-1] < W + 80:
+        edges.append(edges[-1] + w0 + r.random() * (w1 - w0))
+    edges = np.array(edges)
+    i = np.clip(np.searchsorted(edges, u, side='right') - 1, 0, len(edges) - 2)
+    return i.astype(float), (u - edges[i]) / (edges[i + 1] - edges[i])
+
+
+TOP = crown_top()
+ROCK_FOOT = prof([(0, 99), (30, 92), (70, 88), (120, 86), (170, 87), (220, 90), (270, 94), (320, 98)], 43, 2.5, 5)
+
+
+def _spurs():
+    """Forest climbs the spur crests in tongues (ref-1, ref-2): lift the rock foot into Vs at each spur."""
+    xs = np.arange(W) + 0.5
+    u = xs + (ROCK_FOOT - 40) * 0.12
+    cell, fu = spur_cells(u, 48, 30, 64)
+    cell = cell + 100
+    split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
+    reach = 3 + vnoise(59)(cell * 1.7) * 16
+    return ROCK_FOOT - reach * np.clip(1 - np.abs(fu - split) / 0.3, 0, 1) ** 1.6
+
+
+ROCK_FOOT = _spurs()
+RIDGE_A = prof([(0, 104), (40, 106), (90, 112), (140, 117), (190, 121), (240, 119), (290, 115), (320, 113)], 44, 1.2, 5)
+RIDGE_B = prof([(0, 112), (30, 114), (70, 122), (110, 130), (150, 134), (175, 136)], 45, 1.0, 4)
+FARM = prof([(0, 150), (40, 140), (90, 134), (140, 132), (190, 135), (230, 131), (280, 128), (320, 130)], 46, 1.5, 6)
+NEAR = prof([(0, 170), (50, 174), (110, 180), (170, 184), (230, 181), (280, 176), (320, 172)], 47, 0.8, 6)
+
+
+def paint_crown(P, img, night):
+    rk = P.ramp('rock')
+    m = (YC >= TOP[XX]) & (YC < ROCK_FOOT[XX])
+    d = YC - TOP[XX]
+    # big buttress facets: each spur between two gullies has a lit left flank and a shaded right flank
+    # (light from the upper left), its edges broken and slanting; no column texture
+    u = XC + (YC - 40) * 0.25 + (vnoise(51)(YC * 0.15) - 0.5) * 4
+    cell, fu = spur_cells(u)
+    # below the crown the slabs are broader: wider cells, so the face reads as a few big sheets (ref-1)
+    crown_d = 13 + vnoise(49)(XC * 0.12) * 6
+    ub = XC + (YC - 40) * 0.12
+    cb, fb = spur_cells(ub, 48, 30, 64)
+    low = d > crown_d
+    cell, fu = np.where(low, cb + 100, cell), np.where(low, fb, fu)
+    split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
+    c = np.where(fu < split, rk[1], rk[3])
+    c = np.where((fu < split) & (vnoise2(52)(XC * 0.05, YC * 0.06) > 0.62), rk[2], c)   # a few slab steps
+    c = np.where((fu >= split) & (vnoise2(53)(XC * 0.05, YC * 0.06) > 0.66), rk[2], c)
+    g = (fu < 0.08) | (fu > 0.96)                                     # gully at each spur edge, 2-3 px
+    glen = 10 + vnoise(54)(cell * 2.3) * 36
+    c = np.where(g & (d > 2) & (d < glen), rk[4], c)
+    # water streaks on the lit flanks: one step darker, long, 2 px
+    s = (vnoise(55)(np.floor(XC / 2) * 0.7 + 9) > 0.82) & (fu < split) & (d > 4) & \
+        (d < 10 + vnoise(56)(XC * 0.2) * 30)
+    c = np.where(s, rk[2], c)
+    # pale scars: the big south-west slab at the left end and a few 2015 rockfall scars (ref-2)
+    slab = (XC > 30) & (XC < 70) & (YC > TOP[XX] + 3) & (YC < 66 + (XC - 30) * 0.15) & \
+        (XC - 30 > (YC - 55) * 0.9)
+    c = np.where(slab, rk[0], c)
+    for sx, sy, sw, sh in ((132, 58, 3, 12), (212, 60, 2.5, 14), (246, 66, 2.5, 10), (104, 62, 2.5, 9)):
+        sc = (np.abs(XC - sx - (YC - sy) * 0.15) < sw * (1 - np.clip((YC - sy) / sh, 0, 1) * 0.6)) & \
+            (YC > sy) & (YC < sy + sh)
+        c = np.where(sc, rk[0], c)
+    c = np.where(d < 1, np.where(fu < split, rk[0], rk[1]), c)          # lit crest row
+    img[m] = c[m]
+    # the scrub fringe: a dark, ragged band of stunted cloud forest at the rock foot, reaching up gullies
+    sb = ROCK_FOOT[XX] - 3 - vnoise(57)(XC * 0.6) * 3 - np.where(g, 5, 0)
+    fr = (YC >= sb) & (YC < ROCK_FOOT[XX] + 1) & (YC > TOP[XX] + 2)
+    img[fr] = np.where(vnoise2(58)(XC * 0.4, YC * 0.4)[fr] > 0.55, P('scrub', 0), P('scrub', 1))
+
+
+def crowns(P, mask, ramp, seed, light):
+    """Forest canopy as massed crowns: lit crown tops, body, shaded gaps; flat shapes, no per-pixel noise."""
+    cr = P.ramp(ramp)
+    n1 = vnoise2(seed)(XC * 0.5, YC * 0.7)
+    n2 = vnoise2(seed + 1)(XC * 0.35, YC * 0.5)
+    c = np.where(n2 > 0.62, cr[min(len(cr) - 1, 2)], cr[1])
+    c = np.where((n1 > 0.62) & (n2 < 0.62), cr[0], c)
+    above = np.zeros_like(mask)
+    above[1:] = mask[:-1]
+    tips = vnoise(seed + 2)(XC * 1.5) > 0.5
+    c = np.where(~above & tips & light, cr[0], c)
+    return c
+
+
+def paint_forest(P, img):
+    """Montane forest below the rock, then two forested ridges coming down from the left (ref-2, ref-5)."""
+    m = YC >= ROCK_FOOT[XX] + 1
+    c = crowns(P, m, 'far', 61, np.ones_like(m))
+    img[m] = c[m]
+    for ridge, ramp, seed in ((RIDGE_A, 'forest', 63), (RIDGE_B, 'forest', 65)):
+        m = YC >= ridge[XX]
+        c = crowns(P, m, ramp, seed, np.ones_like(m))
+        if ridge is RIDGE_B:                                     # the nearer ridge one step darker
+            fr = P.ramp('forest')
+            c = np.where(c == fr[0], fr[1], np.where(c == fr[1], fr[2], fr[3]))
+        img[m] = c[m]
+
+
+def paint_farm(P, img, night, lights):
+    """Kundasang's farm hills: small contour plots (green beds, brown soil, white rain shelters), forest
+    remnants in the gullies, a winding road, and clusters of coloured tin-roofed houses."""
+    fm, sh = P.ramp('farm'), P.ramp('shelter')
+    m = YC >= FARM[XX]
+    d = YC - FARM[XX]
+    # plots: irregular cells stretched along the contours (Voronoi in (x / 2.6, d)), one crop per plot
+    rp = rng(77)
+    pts = np.stack([rp.random(360) * (W + 40) - 20, rp.random(360) * 55], 1)
+    best = np.full((H, W), 1e9)
+    h = np.zeros((H, W))
+    for i, (px, pd) in enumerate(pts):
+        dist = ((XC - px) / 3.2) ** 2 + (d - pd) ** 2
+        closer = dist < best
+        best = np.where(closer, dist, best)
+        h = np.where(closer, rp.random(), h)
+    c = np.where(h < 0.34, fm[1], np.where(h < 0.55, fm[0], np.where(h < 0.72, fm[2], np.where(h < 0.86, fm[3], fm[4]))))
+    # rain shelters: whole plots under white plastic, a grey shaded foot row (never stripes or bricks)
+    shelter = (h > 0.95) & (d > 6)
+    below = np.zeros_like(shelter)
+    below[:-1] = shelter[1:]
+    c = np.where(shelter, np.where(below, sh[0], sh[1]), c)
+    c = np.where(d < 1, fm[0], c)
+    # a winding road along the hills
+    ry = FARM[XX] + 14 + np.sin(XC * 0.045) * 4
+    road = (np.abs(YC - ry) < 0.75) & m
+    c = np.where(road, P('road'), c)
+    img[m] = c[m]
+    despeckle(img, mask=m, passes=2)               # plot corners only: lamps, trees and houses come after
+    if night:                                      # street lamps along the road, irregular spacing
+        rl = rng(78)
+        x = 4.0
+        while x < W - 2:
+            xi = int(x)
+            yi = int(round(FARM[xi] + 14 + math.sin((xi + 0.5) * 0.045) * 4)) - 1
+            if 0 <= yi < H:
+                put(img, xi, yi, P('win'))
+                lights.append((xi, yi))
+            x += 7 + rl.random() * 12
+    # trees in the gaps: clumps of broadleaf remnants (oak-chestnut) along plot edges and around houses
+    r = rng(76)
+    for cx, cy_off, n in ((70, 6, 6), (140, 22, 4), (205, 5, 7), (262, 26, 4), (40, 30, 3), (180, 30, 3),
+                          (300, 12, 4)):
+        for _ in range(n):
+            x = cx + (r.random() - 0.5) * n * 3.2
+            base = int(round(FARM[int(np.clip(x, 0, W - 1))] + cy_off + (r.random() - 0.5) * 4))
+            tree(img, x, base, 4 + int(r.random() * 3), 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
+    # houses in clusters along the road and the town at the left (shophouses: 2-3 storeys, gable tin roofs)
+    r = rng(75)
+    roofs = ['roof', 'roofg', 'roofb']
+    clusters = [(10, 58, 3), (96, 126, 2), (148, 176, 2), (226, 266, 3), (286, 312, 1)]
+    for x0, x1, rows in clusters:
+        for row in range(rows):
+            x = x0 + row * 3 + int(r.random() * 3)
+            while x < x1 - 4:
+                w = 4 + int(r.random() * 4)
+                base = int(round(FARM[min(W - 1, x)] + 16 + np.sin((x + 0.5) * 0.045) * 4 + row * 6)) - 1
+                if r.random() < 0.85 and base < H - 1:
+                    hh = 4 if (x0 < 60 and row == 0) else 3                  # shophouses taller
+                    house(img, x, base, w, hh, P, roof='hip' if r.random() < 0.6 else 'gable',
+                          roof_ramp=roofs[int(r.random() * 3)], night=night, lights=lights, r=r, win_p=0.9)
+                x += w + 2 + int(r.random() * 3)
+    # Kundasang's shophouse row: attached 2-3 storey blocks under gable tin roofs, facing the road (ref-3)
+    x = 18
+    base = int(round(FARM[30] + 13 + np.sin(30.5 * 0.045) * 4))
+    for i in range(7):
+        w = 5 + (i % 2)
+        house(img, x, base, w, 5 + (i % 3 == 1), P, roof='gable', roof_ramp=roofs[(i * 2) % 3], night=night,
+              lights=lights, r=r, win_p=0.7, storeys=2)
+        x += w + 1
+
+
+def araucaria(img, P, cx, base, h):
+    """Cook pine: a narrow tiered column, tiers of short level branches drooping at the tips (ref-4)."""
+    con, tr = P.ramp('near'), P.ramp('trunk')
+    for y in range(base - h, base + 1):
+        put(img, cx, y, tr[1])
+        put(img, cx + 1, y, tr[1])
+    r = rng(cx)
+    # the top 14 % is a dense spire of young whorls
+    top_n = int(h * 0.14)
+    for k in range(top_n):
+        y = base - h + k
+        half = int(k * 0.35)
+        for dx in range(-half, half + 2):
+            put(img, cx + dx, y, con[0] if dx <= 0 else con[1])
+    k = 0
+    y = base - h + top_n
+    while y < base - 5:
+        t = (y - (base - h)) / h
+        hl = int(round(2 + t * 6 + r.random() * 2))                    # each side its own reach
+        hr = int(round(2 + t * 6 + r.random() * 2))
+        for dx in range(-hl, hr + 2):
+            edge = dx in (-hl, hr + 1)
+            put(img, cx + dx, y, con[0] if dx <= 0 else con[1])         # lit upper side of the whorl
+            put(img, cx + dx, y + 1, con[1] if dx <= 0 else con[2])
+            if not edge and abs(dx) > 1:
+                put(img, cx + dx, y + 2, con[2])                        # shaded underside, branch tips droop
+        put(img, cx - hl - 1, y + 2, con[2])
+        put(img, cx + hr + 2, y + 2, con[2])
+        y += 4 + (1 if r.random() < 0.5 else 0) + (1 if t > 0.55 and r.random() < 0.5 else 0)
+        k += 1
+    put(img, cx, base - h - 1, con[0])
+
+
+def caribbean_pine(img, P, cx, base, h, r):
+    """Caribbean pine: a straight trunk and an open, irregular crown of tufted masses (ref-2 left)."""
+    con, tr = P.ramp('near'), P.ramp('trunk')
+    for y in range(base - h + 4, base + 1):
+        for dx in (0, 1, 2):
+            put(img, cx + dx, y, tr[0] if dx == 0 else tr[1])
+    for i in range(18):
+        t = (i + r.random()) / 18
+        ty = base - h + 3 + t * h * 0.55
+        side = -1 if r.random() < 0.5 else 1
+        reach = (2 + math.sin(min(1.0, t * 1.2) * math.pi * 0.9) * 12) * (0.4 + r.random() * 0.7)
+        tx, rx, ry = cx + 1 + side * reach, 3.5 + r.random() * 4.5, 2.4 + r.random() * 2.2
+        for x in range(int(min(cx + 1, tx)), int(max(cx + 1, tx)) + 1):    # the branch to the tuft
+            put(img, x, int(round(ty + 1)), tr[1])
+        for y in range(int(ty - ry) - 1, int(ty + ry) + 2):
+            for x in range(int(tx - rx) - 1, int(tx + rx) + 2):
+                nx, ny = (x + 0.5 - tx) / rx, (y + 0.5 - ty) / ry
+                lump = 0.18 * math.sin(x * 1.7 + i) * math.cos(y * 1.3 + i)      # ragged needle masses
+                if nx * nx + ny * ny <= 1 + lump:
+                    put(img, x, y, con[0] if ny < -0.3 and nx < 0.5 else con[1] if ny < 0.4 else con[2])
+
+
+
+def banana(img, P, cx, base, h):
+    fe, tr = P.ramp('fern'), P.ramp('trunk')
+    for y in range(base - h + 2, base + 1):
+        put(img, cx, y, fe[2])
+    top = base - h + 2
+    for dx, dy in ((-1, -1), (-2, -1), (-3, 0), (-4, 1), (1, -1), (2, -1), (3, 0), (4, 1), (0, -2), (-1, -3),
+                   (1, -3), (-2, 0), (2, 0)):
+        put(img, cx + dx, top + dy, fe[0] if dy < 0 else fe[1])
+
+
+def paint_near(P, img):
+    lw = P.ramp('lawn')
+    m = YC >= NEAR[XX]
+    d = YC - NEAR[XX]
+    c = np.where(d > 16 + vnoise(82)(XC * 0.05) * 8, lw[1], lw[0])     # the hill falls away into shade
+    c = np.where(d > 26 + vnoise(83)(XC * 0.05) * 6, lw[2], c)
+    # the resort's gravel drive curving across the lawn, wider as it comes nearer
+    py = 186 + (XC - 160) ** 2 * 0.0009 + np.sin(XC * 0.03) * 3
+    c = np.where((YC > py) & (YC < py + 1.2 + (YC - 180) * 0.12), P('road'), c)
+    img[m] = c[m]
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'far', 'forest'}, {'lawn', 'farm'}])
+        img = np.zeros((H, W), dtype=np.int16)
+        paint_sky(P, img, 100, calm=70)
+        sky = img.copy()
+        if night:
+            paint_orb(P, img, 262, 22, 4.6, crescent=True)
+            draw_stars(P, img, star_field(9, 150, 64), 0, 1, sky=set(P.ramp('sky')))
+        land = img.copy()
+        paint_crown(P, land, night)
+        paint_forest(P, land)
+        if not night:
+            # the late-morning cloud belt lying on the forest just under the rock (ref-4), with gaps
+            top = prof([(0, 104), (120, 96), (200, 97), (320, 104)]) + vnoise(91)(np.arange(W) * 0.05) * 4
+            for sx0, sx1, sd in ((20, 124, 13), (160, 270, 17)):            # two long banks with a gap
+                xs = np.arange(W) + 0.5
+                env = np.clip(1 - ((xs - (sx0 + sx1) / 2) / ((sx1 - sx0) / 2)) ** 2, 0, 1) ** 0.5
+                cloud_belt(P, land, top + (1 - env) * 10, top + 10, t=0.0, seed=sd, heap=6.0, cell=(16, 36),
+                           gaps=0.0, x0=sx0, x1=sx1,
+                           mask=(YY < (RIDGE_A[XX] + 2)) & (YY > ROCK_FOOT[XX]) & (env[XX] > 0.05))
+        despeckle(land, mask=(land != sky) & (YY > 40), passes=1)       # crown and forest only
+        lights = []
+        paint_farm(P, land, night, lights)                               # windows are deliberate 1-px lights
+        paint_near(P, land)
+        r = rng(9)
+        # the Perkasa hill: a Cook pine on the right, a Caribbean pine on the left, tree ferns and bananas
+        tree(land, 92, int(NEAR[92]) + 2, 9, 'palm', P.ramp('fern'), P.ramp('trunk'), r)     # tree fern
+        tree(land, 238, int(NEAR[238]) + 2, 8, 'palm', P.ramp('fern'), P.ramp('trunk'), r)
+        banana(land, P, 120, int(NEAR[120]) + 3, 7)
+        banana(land, P, 128, int(NEAR[128]) + 4, 6)
+        banana(land, P, 254, int(NEAR[254]) + 3, 7)
+        for sx, sh_ in ((60, 7), (66, 5), (150, 6), (196, 8), (203, 6), (270, 6)):   # lawn shrubs, varied
+            tree(land, sx, int(NEAR[sx]) + 2, sh_, 'broadleaf', P.ramp('near'), P.ramp('trunk'), r)
+        caribbean_pine(land, P, 22, int(NEAR[22]) + 10, 104, rng(11))
+        araucaria(land, P, 298, int(NEAR[298]) + 10, 76)
+        self.img = land
+
+    def frame(self, fi=0):
+        return self.img.copy()
+
+
+def main():
+    out = sys.argv[sys.argv.index('--out') + 1]
+    os.makedirs(out, exist_ok=True)
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, out, PEAK, HOURS[tod])
+        stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))),
+                          check=check_png(app, sc.P))
+    json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()

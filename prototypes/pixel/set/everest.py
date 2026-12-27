@@ -190,12 +190,18 @@ def make_static(P, night):
             return None
         lit = x + 0.5 < SX + (y - SY) * -0.35            # SW face (left) catches the noon sun
         by = SY + 13 + (x - SX) * 0.22                   # Yellow Band slants down to the right
-        if abs(y + 0.5 - by) < 1.4 and d > 1.5:
+        if abs(y + 0.5 - by) < 0.9 + vnoise(34)(x * 0.21) * 1.1 and d > 1.5:
             return band[0] if lit else band[1]
         u = fall(x, y, 0.9 if lit else -0.9)
-        strata = y - (x - SX) * (0.28 if lit else -0.12)      # snow lies on the down-sloping strata ledges
-        ledge = q3(x * 0.16 + 7, strata * 0.85) > 0.73
-        if ledge and d > 2:
+        # snow follows the fall line (ref-1, ref-3): a few long couloirs 2+ px wide of varied length and two
+        # or three elongated snowfields; the rest is bare dark rock (no strata dashes)
+        ub = math.floor(u / 2.0)
+        cou = vnoise(31)(ub * 0.55 + (0 if lit else 40)) > 0.68
+        c0 = SY + 3 + vnoise(32)(ub * 0.37) * 12
+        clen = 6 + vnoise(33)(ub * 0.29 + 5) * 26
+        if cou and c0 < y < c0 + clen and d > 2:
+            return snow[1] if lit else snow[2]
+        if q3(u * 0.09 + 7, y * 0.05) > 0.69 and d > 2 and y > SY + 6:
             return snow[1] if lit else snow[2]
         if d < 1 and lit:
             return pyr[0]
