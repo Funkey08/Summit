@@ -164,7 +164,7 @@ class Scene:
                     img[y, x] = sc[k]
                 else:
                     v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 5.0) - 0.5)
-                    k = (0 if v < 0.6 else 1) if lit else (2 if v < 0.6 else 3)   # lit west flank, shaded east flank (lead pm8)
+                    k = (0 if v < 0.7 else 1) if lit else (2 if v < 0.66 else 3)   # lit west flank, shaded east flank (lead pm8)
                     if g > 0.55 and y < scor_edge + glen:
                         k = min(3, k + 2)                         # darker lahar gullies of varied length
                     elif g > 0.6 and y > scor_edge + glen + 4:
