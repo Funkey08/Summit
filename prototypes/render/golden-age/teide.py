@@ -97,42 +97,64 @@ def build(mode, W, H):
     # c5: snow as in ref-1/ref-2: a ragged cap round the shoulder whose lower edge breaks into many long fingers
     # running straight down the flanks in the gullies (spread over the whole cone, longer and denser on the right),
     # with a few dark lava ribs between them; each finger tapers to a point and wavers slightly.
-    def finger(ang, r0, ln, w, col):
+    def finger(ang, r0, ln, w, col, bend=0.0, blunt=False):
         ca, sa = math.cos(ang), math.sin(ang)
         nx, ny = -sa, ca
         L, R = [], []
-        n = 5
+        n = 12
+        tin = r0 > 155   # a streak that starts below the cap grows out of a point, never a square top
         for k in range(n + 1):
             t = k / n
             r = r0 + ln * t
-            ww = w * (1 - 0.85 * t ** 1.3) * rr.uniform(0.8, 1.15)
-            off = rr.uniform(-2.5, 2.5)
+            # c6: uneven widths along the gully (gentle pinches and swells), not one clean taper
+            ww = w * (1 - 0.8 * t ** 1.5) * (0.85 + 0.3 * math.sin(t * 4.1 + r0))
+            if tin:
+                ww *= min(1.0, 0.15 + t * 3.5)
+            off = bend * ln * t * t + rr.uniform(-1.0, 1.0)
             px, py = sx + ca * r + nx * off, sy + sa * r + ny * off
             L.append((px - nx * ww / 2, py - ny * ww / 2))
             R.append((px + nx * ww / 2, py + ny * ww / 2))
-        s.p(path(L + [(sx + ca * (r0 + ln * 1.06), sy + sa * (r0 + ln * 1.06))] + R[::-1]), col)
-
-    # angles from +x, downward positive: the right flank runs at ~31 deg, the left at ~146 deg
-    angs = []
-    a = 33.0
-    while a < 146:
-        angs.append(a + rr.uniform(-1.5, 1.5))
-        a += rr.uniform(3.2, 5.6) if a < 90 else rr.uniform(4.5, 8.0)
-    for ang_d in angs:
-        ang = math.radians(ang_d)
-        right = ang_d < 90
-        shade = ang_d < 84
-        edge_k = min(1.0, min(abs(ang_d - 31), abs(146 - ang_d)) / 8 + 0.6)  # a little shorter along the skyline
-        ln = rr.uniform(150, 330) * (1.15 if right else 0.8) * edge_k
-        if rr.random() < 0.22:
-            finger(ang, rr.uniform(140, 190), ln * 0.6, rr.uniform(9, 13), c["lava"])
+        if blunt:  # streak whose lower end is a ragged blunt patch, as in ref-1
+            tipr = r0 + ln * 1.02
         else:
-            finger(ang, rr.uniform(100, 150), ln, rr.uniform(14, 24), c["snow_sh"] if shade else c["snow"])
+            tipr = r0 + ln * 1.08
+        offt = bend * ln
+        s.p(path(L + [(sx + ca * tipr + nx * offt, sy + sa * tipr + ny * offt)] + R[::-1]), col)
+
+    # c6 (lead: "very regular radial spikes"): ref-1/ref-2 show snow lying in the gullies in uneven clusters:
+    # wide merged bands and hairline streaks side by side, gaps of bare lava between groups, streaks that start
+    # well below the cap, heavier on the centre-right face. Angles from +x, downward positive: the right flank runs
+    # at ~31 deg, the left at ~146 deg.
+    a = 34.0
+    while a < 145:
+        n_cl = rr.choice([1, 1, 2, 2, 3])          # gullies come in groups
+        for j in range(n_cl):
+            ang_d = a + j * rr.uniform(1.4, 2.6)
+            if ang_d > 145:
+                break
+            ang = math.radians(ang_d)
+            right = ang_d < 90
+            shade = ang_d < 84
+            edge_k = min(1.0, min(abs(ang_d - 31), abs(146 - ang_d)) / 9 + 0.55)
+            heavy = 1.25 if 50 < ang_d < 95 else 0.85
+            ln = rr.choice([rr.uniform(50, 120), rr.uniform(130, 230), rr.uniform(220, 340)]) * heavy * edge_k
+            w = rr.choice([rr.uniform(5, 9), rr.uniform(10, 18), rr.uniform(20, 34)]) * (1.0 if right else 0.8)
+            r0 = rr.uniform(100, 145) if rr.random() < 0.75 else rr.uniform(170, 250)   # some start low
+            bend = rr.uniform(-0.05, 0.05)
+            col = c["snow_sh"] if shade else c["snow"]
+            if rr.random() < 0.14:
+                finger(ang, rr.uniform(150, 200), ln * 0.55, rr.uniform(8, 12), c["lava"], bend)
+            else:
+                finger(ang, r0, ln, w, col, bend, blunt=rr.random() < 0.4)
+                if w > 18 and rr.random() < 0.5:   # a wide band splits into a thin branch below
+                    finger(ang + math.radians(rr.choice([-1, 1]) * rr.uniform(1.5, 3)), r0 + ln * 0.45,
+                           ln * rr.uniform(0.4, 0.8), w * 0.35, col, bend)
+        a += rr.choice([rr.uniform(3.0, 5.0), rr.uniform(6.0, 10.0), rr.uniform(10.0, 15.0)])
     # the cap: a ragged ring of snow round the shoulder, joining the fingers' roots
     cap = []
     for k in range(29):
         ang = math.radians(29 + 120 * k / 28)
-        r = rr.uniform(120, 175) * (1.0 if k % 2 else 0.82)
+        r = rr.uniform(110, 175) * rr.choice([1.0, 0.9, 0.8, 1.05])   # c6: no regular zigzag
         cap.append((sx + math.cos(ang) * r, sy + math.sin(ang) * r))
     s.p(path([(sx + 160, sy + 90)] + cap + [(sx - 160, sy + 100), (sx, sy - 40)]), c["snow"])
     s.p(path([(sx + 2, sy - 4)] + [p for p in cap if p[0] > sx + 22] + [(sx + 160, sy + 90)]), c["snow_sh"])
