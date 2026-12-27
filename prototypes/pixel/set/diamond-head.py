@@ -21,6 +21,7 @@ PEAK = 'diamond-head'
 FRAME_MS, NF = 90, 72
 HZ = 141                      # the far shore / sea line under the cone
 SUMMIT = (214, 70)            # Le'ahi, right of centre (notes: summit ~5 deg up, right of centre)
+GULLIES_DH = [-200, 34, 70, 94, 126, 146, 172, 204, 224, 256, 300, 700]   # gully lines at the rim (uneven spurs)
 
 PAL = {
     'noon': dict(
@@ -118,16 +119,21 @@ class Scene:
                     k = 0 if n2(xq * 0.21 + d * 0.3) > 0.55 else 1 if d < band - 2 else 2
                     img[y, x] = tu[k]
                     continue
-                # parallel gullies and ribs straight down the flank: ribs lit on the left, gullies shaded
-                xr = x + (x - sx) * (y - t0) / 140.0 + 2.5 * math.sin(y * 0.09 + x * 0.03)   # ribs fan out downslope
+                # a few broad spurs of different widths divided by shaded gullies (ref-2), not a periodic curtain:
+                # each spur lit on its west side, slope tone east, a narrow dark gully core at its east edge
+                xr = x + (x - sx) * (y - t0) / 140.0 + 2.0 * math.sin(y * 0.07 + x * 0.02)   # ribs fan out downslope
                 xr = (int(xr) // 2) * 2
-                per = 18 + int(6 * n2(xr * 0.02 + 40))
-                ph = (xr + 9.0 * n2(xr * 0.013 + 7)) % per
-                if x > sx + 6:                               # the seaward shoulder is smoother, lit
-                    ph = (xq + 2.0 * math.sin(y * 0.07)) % 16
-                    k = 0 if ph < 9 else 1
-                else:
-                    k = 0 if ph < 6 else 1 if ph < per - 6 else 2 if ph < per - 2 else 3   # lit rib, slope, gully, core
+                gl_ = GULLIES_DH
+                j = 0
+                while j < len(gl_) - 2 and xr >= gl_[j + 1]:
+                    j += 1
+                a_, b_ = gl_[j], gl_[j + 1]
+                u = (xr - a_) / float(b_ - a_)
+                lf = (0.55 if x < sx + 6 else 0.75) + 0.1 * (n2(j * 3.7 + y * 0.05) - 0.5)
+                cw = 3.0 / (b_ - a_)                          # the gully core ~3 px wide whatever the spur width
+                k = 0 if u < lf else 1 if u < 1 - 2.2 * cw else 2 if u < 1 - cw else 3
+                if x > sx + 6 and k == 3:
+                    k = 2                                    # the seaward shoulder: softer gullies
                 if y > HZ - 14 - int(5 * n2(x * 0.06 + 70)) + ((x // 2) % 3 == 0) * 2:
                     k = min(3, k + 1)                        # the lower flank in shade/haze toward the park
                 img[y, x] = co[k]
