@@ -205,7 +205,11 @@ class Scene:
             t0 = 113 - int(round(fa(x * 0.025) * 6 + fb(x * 0.23 + 5) * 2))
             for y in range(t0, WY + 1):
                 lt = fc(x * 0.07 + 11) > 0.45
-                fg[y, x] = (tus[1] if lt else tus[2]) if y < t0 + 2 else tus[2] if y < WY - 1 else tus[3]
+                # pm9: the rim read as stacked stripes: lit tussock patches inside it, a dark foot of varied height
+                pt = fa(x * 0.11 + y * 0.37 + 21) * fc(x * 0.05 + y * 0.2 + 4)
+                foot = WY - 2 + int(round((fb(x * 0.29 + 2) - 0.5) * 3))
+                fg[y, x] = (tus[1] if lt else tus[2]) if y < t0 + 2 else \
+                    (tus[3] if y >= foot else (tus[1] if pt > 0.42 else tus[2]))
         # leatherwood / Hebe shrubs on the far rim: low ragged dark-olive bumps in clusters of varied size
         sc = P.ramp('scrub')
         x = 2
@@ -240,13 +244,21 @@ class Scene:
         # no 1-row water slivers along the far edge (they read as a ruled line)
         thin = self.water[1:-1] & ~self.water[2:] & ~self.water[:-2]
         self.water[1:-1][thin] = False
+        for _ in range(2):                                     # pm9: no lone water pixels in the bank
+            wv = self.water.astype(int)
+            nbw = np.zeros_like(wv)
+            nbw[1:] += wv[:-1]
+            nbw[:-1] += wv[1:]
+            nbw[:, 1:] += wv[:, :-1]
+            nbw[:, :-1] += wv[:, 1:]
+            self.water &= nbw >= 2
         # banks: every non-water pixel below the far edge is tussock sward; a moss lip on the water's edge
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
                     continue
                 pa = fa(x * 0.045 + y * 0.11) * fc(y * 0.09 + x * 0.02)
-                fg[y, x] = tus[3] if (pa > 0.42 or y < WY + 3) else (tus[1] if pa < 0.06 and y > 150 else tus[2])
+                fg[y, x] = tus[3] if (pa > 0.42 or y < WY + 1 + int(fb(x * 0.31 + 8) * 3)) else (tus[1] if pa < 0.06 and y > 150 else tus[2])
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
@@ -302,6 +314,22 @@ class Scene:
         widen_hairlines(fg, None, min_len=4, side=1)
         widen_hairlines(fg.T, None, min_len=4, side=1)
         despeckle(fg, passes=2)
+        hole = (fg < 0) & ~self.water                          # pm9: no sky holes in the bank after despeckle
+        hole[:YH + 6] = False                                  # (rows under the forest sliver too)
+        fg[hole] = tus[3]
+        rimcov = np.zeros((H, W), bool)                        # water hidden under the far rim is not water
+        rimcov[:WY + 1] = fg[:WY + 1] >= 0
+        self.water &= ~rimcov
+        for _ in range(2):
+            wv = (self.water & (fg < 0)).astype(int)            # visible water
+            nbw = np.zeros_like(wv)
+            nbw[1:] += wv[:-1]
+            nbw[:-1] += wv[1:]
+            nbw[:, 1:] += wv[:, :-1]
+            nbw[:, :-1] += wv[:, 1:]
+            lone = self.water & (fg < 0) & (nbw < 2)
+            fg[lone & (fg < 0)] = tus[3]
+            self.water &= ~lone
 
     def tussock(self, img, cx, by, hh, ww, r):
         """A red-tussock clump (ref-1, ref-3): a fountain of 2-px blades from one dark base, each arching
@@ -364,6 +392,7 @@ class Scene:
         sy = AXIS2 - ys
         ok = sy >= 0
         refl = np.where(ok, src[np.clip(sy, 0, H - 1), xs], P('water', 0))
+        img = src                                                # pm9: the water filters see the banks, not the sky
         img[ys, xs] = self.lut[refl]
         widen_hairlines(img, self.water, min_len=4, side=1)      # the LUT can merge a 2-px gully's sides
         widen_hairlines(img.T, self.water.T, min_len=4, side=1)
