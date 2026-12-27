@@ -642,7 +642,7 @@ def paint_railing(P, img):
     for x in range(x0, x1 + 1):
         base = int(round(ap[x])) - 1
         for y in (base - 6, base - 5):
-            img[y, x] = rail[0] if y == base - 6 else rail[1]
+            img[y, x] = rail[0]
         for y in (base - 3, base - 2):
             img[y, x] = rail[1]
         if (x - x0) % 13 in (0, 1):
