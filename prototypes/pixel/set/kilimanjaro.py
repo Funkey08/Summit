@@ -141,7 +141,8 @@ SEAM = 4
 
 def paint_sky(P, img):
     """The set's sky (pixlib): flat bands, no dither in the title area above row 70, 4-row seams below."""
-    pixlib.paint_sky(P, img, HZ - 22, calm=80)    # 80: the first dithered seam's wave stays below row 70
+    pixlib.paint_sky(P, img, HZ - 22, calm=110)   # hard band edges down to the belt: the one dithered seam
+    # left of Kibo (app 0-410, 383-400) read as a smudge line (style review c2)
 
 
 def paint_stars(P, img):
