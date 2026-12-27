@@ -869,6 +869,30 @@
     8,
     36
    ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-looktors",
+   "on": "lookout",
+   "species": "smalltors",
+   "at": [
+    [
+     430,
+     20
+    ],
+    [
+     478,
+     11
+    ],
+    [
+     860,
+     14
+    ]
+   ],
+   "sink": [
+    8,
+    34
+   ]
   }
  ],
  "winterGround": "snow"
