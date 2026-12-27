@@ -36,7 +36,7 @@ PAL = {
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
         cedar=['#3f4f3c', '#334234', '#28352b'],
-        roof=['#4f7fa6', '#3b6488'], wall=['#d8d2c2', '#8f8a86'],
+        roof=['#4f7fa6', '#3b6488'], wall=['#d8d2c2', '#8f8a86'], basalt=['#34363a'],
         win='#5f6676', lamp='#5f6676',
         grass=['#ece8dc', '#d2cab4', '#a99d7c', '#7d6f52'],                          # silver grass plumes/stalks
         rim=['#9c8f5e', '#857a4c', '#6b613f', '#524a33'],                            # the crater rim turf
@@ -53,7 +53,7 @@ PAL = {
         hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
         oreum=['#2a303b', '#232832', '#1c2029', '#161920'],
         cedar=['#14181d', '#101317', '#0c0f12'],
-        roof=['#1b2236', '#10141f'], wall=['#3a3f52', '#23283a'],
+        roof=['#1b2236', '#10141f'], wall=['#3a3f52', '#23283a'], basalt=['#0f1116'],
         win='#ffcf6e', lamp='#ffaf52',
         grass=['#3c4155', '#323648', '#2a2e3d', '#202330'],                          # darker than the mountain
         rim=['#2d2f36', '#24262c', '#1c1e23', '#15161a'],
@@ -220,6 +220,7 @@ class Scene:
             seeds.append((fr.random() * (W + 40) - 20, sy_, (0, 1, 1, 2)[int(fr.random() * 4)]))
         sxs = np.array([s[0] for s in seeds])
         sys_ = np.array([s[1] for s in seeds])
+        cid = np.full((H, W), -1, dtype=int)
         for yy in range(y0, 186):
             for xx in range(W):
                 if yy < int(near_top[xx]) + 2 or self.land[yy, xx] not in hl:
@@ -227,7 +228,44 @@ class Scene:
                 # the cells widen toward the viewer: scale the y weight by the row's distance factor
                 wy = 3.5 * (1.0 + (yy - y0) / 12.0)
                 d = (sxs - xx) ** 2 + ((sys_ - yy) * wy) ** 2
-                self.land[yy, xx] = hl[seeds[int(np.argmin(d))][2]]
+                ci = int(np.argmin(d))
+                cid[yy, xx] = ci
+                self.land[yy, xx] = hl[seeds[ci][2]]
+        # pm9 (lead pm8): Jeju's black basalt field walls (batdam) on most field edges between fields of different
+        # tone (a wall between two tones never makes a 1-px strict line), 2 px thick in the nearer rows; and a few
+        # cedar windbreak rows along the upper edge of some fields, taller toward us (ref-4)
+        bas = P('basalt')
+        wallc = cid.copy()
+        for yy in range(y0 + 1, 186):
+            for xx in range(1, W):
+                a = wallc[yy, xx]
+                if a < 0:
+                    continue
+                for (b, ny, nx) in ((wallc[yy - 1, xx], yy - 1, xx), (wallc[yy, xx - 1], yy, xx - 1)):
+                    if b < 0 or b == a or seeds[a][2] == seeds[b][2] or (a * 7 + b * 13) % 5 < 2:
+                        continue
+                    self.land[yy, xx] = bas
+                    if yy > 166 and ny == yy - 1 and yy + 1 < 186 and wallc[yy + 1, xx] == a:
+                        self.land[yy + 1, xx] = bas          # nearer: the wall is 2 rows thick
+        ced0 = P.ramp('cedar')
+        wbr = rng(71)
+        for ci in sorted(range(len(seeds)), key=lambda i: seeds[i][1])[8::9]:
+            cols = np.nonzero((cid == ci).any(axis=0))[0]
+            if len(cols) < 8:
+                continue
+            for x0 in range(int(cols[0]), int(cols[-1]) + 1, 2):
+                rows = np.nonzero(cid[:, x0] == ci)[0]
+                if not len(rows):
+                    continue
+                ytop = int(rows[0])
+                hgt = 2 + int((ytop - y0) / 14.0) + int(wbr.random() * 2)
+                for xx in (x0, x0 + 1):
+                    if xx >= W or cid[ytop, xx] != ci:
+                        continue
+                    for y in range(ytop - hgt + 1, ytop + 1):
+                        if self.land[y, xx] in hl or self.land[y, xx] == bas:
+                            self.land[y, xx] = ced0[1] if (x0 // 2) % 3 else ced0[0]
+                    self.land[ytop, xx] = ced0[2]
         r = rng(19)
         # gotjawal (evergreen lava forest) and woodlots on the plain (notes, ref-4): a few stands of very
         # different size, each a flat-based mass with a ragged crown top, lit on the left; scaled by distance
