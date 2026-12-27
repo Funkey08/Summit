@@ -335,7 +335,7 @@ def matterhorn(c, night):
         for y in range(gl[x], LIP + 2):
             if east[y, x] or (north[y, x] and y > 112):
                 c[y, x] = I['snL0'] if y - gl[x] < 3 else I['snL1']
-                if y - gl[x] >= 4 and gn[y, x] < 0.3:
+                if y - gl[x] >= 3 and gn[y, x] < 0.4:
                     c[y, x] = I['mr2']                      # moraine rock showing through
     # Hornli hut + Hotel Belvedere: a pale block with a dark roof and dark windows, on rock
     hx, hy = HUT
