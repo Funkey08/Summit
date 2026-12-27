@@ -284,6 +284,37 @@ def yoshida_cloud(v, cx, cy, w, h, seed, light, shade, mid=None, base_tilt=0.0):
     v.fill(v.mask([[(x0, cy - h * 0.09), (x1, cy - h * 0.09), (x1, cy + 0.5), (x0, cy + 0.5)]]) * allm, shade)
 
 
+def billow_belt(v, x0, x1, ytop, amp, seed, light, shade, line, ybot, end=90.0, wave=4.0, clip=None):
+    """c14: a cloud belt lying on a slope (the Kilimanjaro belt, generalised): a billowed top of mixed lobe sizes on
+    a rolling base, its ends sloping down to `ybot`, the body filled down to `ybot` so a nearer layer (forest,
+    shore) drawn afterwards hides its foot. No flat-bottomed slab, nothing hangs in open sky."""
+    br = np.random.default_rng(seed)
+    xs = np.arange(x0, x1 + 0.1, 4.0)
+    ph = br.uniform(0, 6.28)
+    base_y = ytop + wave * np.sin(xs / 310.0 + ph) + 0.75 * wave * np.sin(xs / 113.0 + 2 * ph)
+    # ends slope down into the foot (smoothstep), so the belt never ends in a vertical wall
+    q = np.clip(np.minimum(xs - x0, x1 - xs) / end, 0, 1)
+    q = q * q * (3 - 2 * q)
+    base_y = ybot - (ybot - base_y) * q
+    ys = base_y.copy()
+    x = x0 - br.uniform(0, 60)
+    while x < x1:
+        cls = br.choice(3, p=[0.45, 0.4, 0.15])
+        w = [br.uniform(30, 60), br.uniform(60, 120), br.uniform(120, 200)][cls]
+        hgt = min(amp * 2.0, w * br.uniform(0.12, 0.22))
+        u = (xs - x) / w
+        lift = hgt * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.8 * q ** 0.35
+        ys = np.where((u > 0) & (u < 1), np.minimum(ys, base_y - lift), ys)
+        x += w * br.uniform(0.45, 0.85)
+    top = list(zip(xs, ys))
+    m = v.mask([top + [(x1, ybot + 4), (x0, ybot + 4)]])
+    if clip is not None:
+        m = m * clip
+    v.bokashi(m, light, ytop - amp, shade, ybot, gamma=1.2)
+    v.keyline(top, line, 0.9, seed=seed + 1, alpha=0.45)
+    return top
+
+
 def flat_bank(v, cx, cy, w, h, seed, light, mid, shade, tiers=3):
     """Yoshida's flat-bottomed layered cloud (c7; same as everest.flat_bank): stacked low slabs with a cut-flat
     base, lumpy tops and rounded ends, upper tiers shorter; light -> mid wipe, a shade slip under each tier."""

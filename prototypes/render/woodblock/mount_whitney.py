@@ -319,7 +319,7 @@ def draw(v, mode):
     if mode != "night":
         # a Sierra wave cloud: one long lenticular standing just east of (above) Whitney (notes.md), framing the
         # summit block as the focal point
-        wb.flat_bank(v, SX + 30, max(170, v.fy0 + 120), 300, 30, 777, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
     # --- the far escarpment (main crest) ------------------------------------------------------------
     top = [(x, y) for x, y in zip(XC, CREST)]
     mc = v.mask([poly_under(top)])

@@ -111,7 +111,7 @@ def draw(v, mode):
     if mode == "dusk":
         v.radial(full, "#ffcf9e", v.fx0 + fw * 0.05, 600, 40, 520, alpha=0.35)
     if mode != "night":
-        wb.flat_bank(v, v.fx0 + fw * 0.2, max(170, v.fy0 + 95), 240, 38, 611, p["cloud"], wb.mix(p["cloud"], p["cloudsh2"], 0.45), p["cloudsh2"], tiers=2)
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
     # --- far: the Lhotse-Nuptse wall, pale and fluted ----------------------------------------
     m1 = v.mask([pts(L1) + [(1620, 900), (-20, 900)]])
     v.bokashi(m1, p["far"], 370, p["far2"], 560)

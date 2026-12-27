@@ -250,7 +250,7 @@ def draw(v, mode):
         v.radial(full, "#ffcf9e", v.fx0 + fw * 0.05, 600, 40, 560, alpha=0.4)
     # high wispy cloud bank, upper left (room for a title stays above the summit)
     if mode != "night":
-        flat_bank(v, v.fx0 + fw * 0.17, max(185, v.fy0 + 100), 250, 40, 401, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
     # --- far range (layer 1) -----------------------------------------------------------------
     v.bokashi(layer_mask(v, L1), p["far"], 560, p["far2"], 680)
     # --- layer 2: Changtse and Everest --------------------------------------------------------

@@ -127,7 +127,7 @@ def draw(v, mode):
     if mode == "dawn":
         v.radial(full, "#ffd2a8", v.fx0 + fw * 0.95, HZ - 40, 40, 640, alpha=0.45)
     if mode != "night":
-        wb.flat_bank(v, v.fx0 + fw * 0.8, max(170, v.fy0 + 120), 260, 40, 931, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
     # --- far ranges (layer 1) ----------------------------------------------------------------------
     v.bokashi(v.mask([pts(L1) + [(1620, 900), (-20, 900)]]), p["far"], 580, p["far2"], 690)
     # --- the massif: forest everywhere, granite above the rock foot ----------------------------------

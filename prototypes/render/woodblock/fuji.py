@@ -85,12 +85,7 @@ def draw(v, mode, seed=11):
     if mode == "dawn":
         v.radial(full, "#ffd9b8", 1180, WY - 30, 60, 520, alpha=0.5)
     # high stylised clouds (noon/dawn) — Yoshida's lobed cumulus with a flat base
-    if mode in ("noon", "dawn"):
-        fw = v.W / v.s
-        for (rx, cy, w, h, sd) in [(0.21, 215, 290, 52, 101), (0.88, 165, 220, 38, 102)]:
-            cx = v.fx0 + rx * fw
-            cy = max(cy, v.fy0 + 105)
-            wb.flat_bank(v, cx, cy, w, h * 0.8, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)  # c8: layered bank
+    # c14 (lead review c13): the two open-sky flat loaves in the top corners read as stickers; removed
     # --- the cone ----------------------------------------------------------------
     cone = ridge_poly + [(1600, WY), (0, WY)]
     mcone = v.mask([cone], dx=0.6, dy=0.4)  # colour block a hair off register
@@ -145,8 +140,15 @@ def draw(v, mode, seed=11):
     # flank cloud belt at its real altitude (~2,200-2,500 m, y 440-490), not over the summit
     # c8 (blind reviews: rows of puffs across a slope lose): two long flat-bottomed layered banks of different
     # length and height (Yoshida), leaving a gap at the cone's centre line, instead of four lens puffs
-    for (cx, cy, w, h, sd) in [(470, 506, 400, 44, 111), (1050, 498, 300, 34, 112)]:
-        wb.flat_bank(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+    # c14 (lead review c13: the flat-bottomed banks floated on the flank like stickers): two billowed belt
+    # segments lying on the lower forest, ends sloping down, feet hidden behind the far shore (grounded)
+    SHORE_FOOT = float(np.max(SHORE)) + 6.0  # below the far shore's highest knoll: the shore hides the belt's foot
+    # c14b: the two short segments read as snowy mounds; one continuous belt in two billowed tiers across the cone's
+    # foot (as Kilimanjaro's), the ends off the frame, the foot hidden behind the far shore
+    bw = v.W / v.s
+    for k, (yt, amp) in enumerate([(538.0, 12), (556.0, 13)]):
+        wb.billow_belt(v, v.fx0 - 80, v.fx0 + bw + 80, yt, amp, 111 + k, p["cloud"], p["cloudsh"], p["cloudsh2"], SHORE_FOOT,
+                       end=40.0, wave=4.0)
     # --- far shore: the low Kodachi / Funatsu shore with deciduous crowns -----------
     sh_pts = wb.ridge_pts(SHORE)
     v.bokashi(v.mask([sh_pts + [(1600, WY + 1), (0, WY + 1)]]), p["shorehi"], 570, p["shore"], 640)

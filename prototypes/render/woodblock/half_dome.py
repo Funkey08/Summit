@@ -92,8 +92,8 @@ def draw(v, mode):
     if mode != "night":
         # summer cumulus builds low over the High Sierra (the upper-left sky stays calm for a title)
         cmid = wb.mix(p["cloud"], p["cloudsh2"], 0.4)  # c8: layered banks instead of lobed puffs
-        wb.flat_bank(v, v.fx0 + fw * 0.9, max(300, v.fy0 + 150), 190, 30, 802, p["cloud"], cmid, p["cloudsh2"], tiers=2)
-        wb.flat_bank(v, v.fx0 + fw * 0.13, 452, 150, 22, 803, p["cloud"], cmid, p["cloudsh2"], tiers=2)
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
+        pass  # c14: the small low loaf over the far range read as a sticker too; removed
     # --- the High Sierra and Clouds Rest: pale granite, light striations -----------------------------------
     v.fill(v.mask([pts(L0) + [(1620, 900), (-20, 900)]]), p["far0"])
     m1 = v.mask([pts(L1) + [(1620, 900), (-20, 900)]])

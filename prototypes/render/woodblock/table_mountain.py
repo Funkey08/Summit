@@ -104,8 +104,8 @@ def draw(v, mode):
         v.radial(full, "#ffd0a0", v.fx0 + fw * 0.95, 640, 40, 600, alpha=0.4)
     if mode != "night":
         # c7: flat-bottomed layered banks (Yoshida), not puff lenses
-        wb.flat_bank(v, v.fx0 + fw * 0.16, max(170, v.fy0 + 130), 250, 40, 701, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
-        wb.flat_bank(v, v.fx0 + fw * 0.84, max(240, v.fy0 + 190), 200, 34, 702, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
     # --- far hills (layer 1) -------------------------------------------------------------------------
     v.fill(v.mask([pts(L1) + [(1800, WY + 2), (-120, WY + 2)]]), p["far"])
     # --- the massif ----------------------------------------------------------------------------------

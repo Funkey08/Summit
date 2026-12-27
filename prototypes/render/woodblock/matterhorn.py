@@ -71,7 +71,7 @@ def draw(v, mode):
     for (cx, cy, w, h, sd) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 42, 201)]:  # c13: the loaf by the summit dropped
         if mode == "night":  # c10: no sky banks at night (open sky; reviewers marked flat cloud loaves down)
             continue
-        wb.flat_bank(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
     # --- far ranges (layers 0 and 1): pale snowy blocks, a thin coloured key ----------
     # c13 (audit c12: far ranges read as hairline outlines with no fill): a shorter wipe from the white crest
     # to a clearly bluer body, so each range is a printed block, not a line on the sky

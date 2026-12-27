@@ -128,8 +128,7 @@ def draw(v, mode):
     # one afternoon cloud mass building behind the towers on the right (the upper left stays open for a title)
     if mode != "night":
         # c9: a layered flat-bottomed bank like every other woodblock sky (the lobed cumulus was the last one)
-        wb.flat_bank(v, 1070.0, max(236.0, v.fy0 + 150), 300, 44, 523, p["cloud"], wb.mix(p["cloud"], p["cloudsh"], 0.5),
-                     p["cloudsh"], tiers=2)
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
     # --- the far right ridge (the valley's head wall running away from the peaks) ---------------------------
     fr = [(x, 352 + 70 * ((x - 900) / 420) ** 1.3 + 4 * math.sin(x / 23.0)) for x in np.arange(900, 1310.1, 8.0)]
     v.bokashi(v.mask([fr + [(1310, BASE + 60), (900, BASE + 60)]]), p["far"], 350, p["scree2"], 470)

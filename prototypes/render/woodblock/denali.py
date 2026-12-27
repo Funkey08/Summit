@@ -109,7 +109,7 @@ def draw(v, mode):
     if mode == "dusk":
         v.radial(full, "#ffcf9e", v.fx0 + fw * 0.95, HZ - 60, 40, 560, alpha=0.35)
     if mode != "night":
-        wb.flat_bank(v, v.fx0 + fw * 0.8, max(150, v.fy0 + 110), 230, 30, 901, p["cloud"], wb.mix(p["cloud"], p["cloudsh2"], 0.4), p["cloudsh2"], tiers=2)  # c8: layered bank
+        pass  # c14 (lead review c13): open-sky flat cloud loaf removed, it read as a sticker
     # --- the massif ------------------------------------------------------------------------------------
     m2 = v.mask([pts(L2) + [(1620, HZ + 2), (-20, HZ + 2)]])
     v.bokashi(m2, p["rock"], 470, p["rock2"], 640)
