@@ -161,6 +161,38 @@ def extras(style):
     return f
 
 
+# ---- evening cycle 2: the night and the dusk wallpaper carry the same Reflection Lakes wildflower drifts as the
+# noon (lupine, paintbrush, bistort) in each time's own inks (moonlit violet / warm dusk), seeded identically so the
+# drifts stay where they are at noon.
+FLOWERS = dict(night=[(70, 62, 132), (70, 62, 132), (120, 60, 86), (168, 170, 214)],
+               dusk=[(120, 92, 170), (120, 92, 170), (226, 92, 74), (246, 222, 206)])
+_eve1_extras = extras
+
+
+def extras(style):
+    base = _eve1_extras(style)
+    if style is DAY:
+        return base
+    cols = FLOWERS["night"] if style.get("stars") else FLOWERS["dusk"]
+
+    def f(img, sc, lab, ss):
+        import numpy as np
+        from PIL import ImageDraw
+        img = base(img, sc, lab, ss)
+        W, H = img.size
+        dr = ImageDraw.Draw(img)
+        rng = np.random.default_rng(41)
+        for cx in rng.uniform(0.0, 1.0, 9):
+            col = cols[rng.integers(len(cols))]
+            for _ in range(26):
+                x = (cx + rng.normal(0, 0.03)) * W
+                y = rng.uniform(0.968, 0.995) * H
+                r = H * rng.uniform(0.0028, 0.0045)
+                dr.ellipse([x - r * 0.7, y - r * 1.6, x + r * 0.7, y + r * 0.4], fill=col)
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     # cycle 9 (auditor set08: "lopsided wedge cut by the right edge"): fov 44 -> 56, summit 0.55 -> 0.50: the
