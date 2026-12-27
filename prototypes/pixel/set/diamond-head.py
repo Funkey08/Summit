@@ -186,7 +186,7 @@ class Scene:
         n2 = vnoise(53)
         self.water_px = []
         for x in range(W):
-            shore = 160 + 46 * (x / 262.0) ** 1.5                                 # the sand edge curves away (ref-3)
+            shore = 160 + 46 * (min(x, 220) / 262.0) ** 1.5 - max(0, x - 220) * 0.24   # sand curves away; the palm bank right
             shore += 2.0 * (nz(x * 0.1) - 0.5)
             for y in range(HZ, H):
                 if y >= shore:
@@ -222,15 +222,28 @@ class Scene:
                         fg[y, xx] = tr[0] if dx == 0 else tr[1]
             cx, cy = pts[-1]
             for ang in (-3.0, -2.6, -2.2, -1.8, -1.35, -0.95, -0.5, -0.1, 0.3, 2.7):       # fronds arching out and down
-                ln = 20 + 6 * math.cos(ang * 1.7)
+                ln = 22 + 6 * math.cos(ang * 1.7)
                 for s in range(int(ln)):
                     t = s / ln
                     x = cx + math.cos(ang) * s
-                    y = cy + math.sin(ang) * s * 0.5 + 10 * t * t
+                    y = cy + math.sin(ang) * s * 0.5 + 11 * t * t
+                    xx0, yy0 = int(round(x)), int(round(y))
                     for dy in (0, 1):
-                        xx, yy = int(round(x)), int(round(y)) + dy
+                        xx, yy = xx0, yy0 + dy
                         if 0 <= xx < W and 0 <= yy < H:
                             fg[yy, xx] = pa[0] if dy == 0 and t < 0.6 else pa[1] if t < 0.8 else pa[2]
+                    # leaflets hanging from the rachis: a feathered frond, longer mid-frond, 2 px apart
+                    if s % 2 == 0 and 0.12 < t < 0.95:
+                        lf = int(round(5 * math.sin(math.pi * t)))
+                        for j in range(2, 2 + lf):
+                            for dx in (0, 1):
+                                xx, yy = xx0 + dx + (j // 3) * (1 if math.cos(ang) > 0 else -1), yy0 + j
+                                if 0 <= xx < W and 0 <= yy < H and fg[yy, xx] not in pa:
+                                    fg[yy, xx] = pa[1] if j < 2 + lf - 1 else pa[2]
+            for (dx, dy) in ((-1, 1), (0, 1), (1, 1), (2, 1), (0, 2), (1, 2)):          # the coconut cluster
+                xx, yy = int(round(cx)) + dx, int(round(cy)) + dy
+                if 0 <= xx < W and 0 <= yy < H:
+                    fg[yy, xx] = tr[1]
 
     def frame(self, fi):
         P, night = self.P, self.night
