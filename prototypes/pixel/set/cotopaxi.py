@@ -349,16 +349,20 @@ class Scene:
 
     def tussock(self, img, cx, base, ht, r):
         pa = self.P.ramp('paramo')
-        nb = 5 + ht // 3
+        nb = 9 + ht // 2                                   # a dense fountain of blades (ichu bunchgrass)
         for b in range(nb):
             c = b - (nb - 1) / 2.0
-            ln = int(ht * (0.65 + 0.35 * r.random()) - abs(c) * 0.8)
-            tilt = c * 0.28 + 0.15 + (r.random() - 0.5) * 0.2
+            ln = int(ht * (0.7 + 0.3 * r.random()) - abs(c) * 0.5)
+            tilt = c * 0.2 + 0.12 + (r.random() - 0.5) * 0.15
+            back = b % 2 == 0                               # back blades a tone darker, front blades lighter
             for s in range(ln):
                 t = s / float(max(1, ln))
                 y = base - s
-                x = int(round(cx + c * 1.4 + tilt * s * (0.5 + t)))
-                col = pa[0] if t > 0.55 else pa[2] if t > 0.25 else pa[4]
+                x = int(round(cx + c * 0.9 + tilt * s * (0.5 + t)))
+                if back:
+                    col = pa[1] if t > 0.6 else pa[2] if t > 0.3 else pa[4]
+                else:
+                    col = pa[0] if t > 0.55 else pa[1] if t > 0.3 else pa[3]
                 for dx in (0, 1):
                     if 0 <= x + dx < W and 0 <= y < H:
                         img[y, x + dx] = col
