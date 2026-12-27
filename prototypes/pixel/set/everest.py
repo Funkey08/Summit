@@ -15,11 +15,11 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, SCALE, BAYER, rng, vnoise, Palette, to_pimage, save_still, paint_sky,  # noqa: E402
-                    save_gif, seam_diff, check_png)
+                    save_gif, seam_diff, check_png, despeckle)
 from pixlib.extras import flag_string  # noqa: E402
 
-FPS, LOOP_S = 12, 6
-NF = FPS * LOOP_S                       # 72 frames: a multiple of 8, so flag_string's flutter cycle closes
+FRAME_MS, NF = 90, 64                  # 64 x 90 ms = 5.76 s; a multiple of 8, so flag_string's flutter closes
+FPS = 1000 / FRAME_MS
 PEAK = 'everest'
 FLAGS = ['flagb', 'flagw', 'flagr', 'flagg', 'flagy']
 
@@ -245,22 +245,29 @@ def make_static(P, night):
             img[y, x] = c
             z[y, x] = 3
 
-    # Nuptse: the fluted white wall on the right, banded with grey rock (ref-1, ref-4)
+    # Nuptse: the fluted white wall on the right (ref-1, ref-4). Snow runs in vertical flutes down the fall
+    # line: lit flute crests, shaded gullies of varied width and length, a few long dark rock ribs between
+    # them. The lit snow is kept one step below pure white so the summit plume carries the top contrast.
+    fl1, fl2, fl3 = vnoise(141), vnoise(142), vnoise(143)
+
     def nup_sh(x, y, d):
-        u = fall(x, y, 0.15)
-        flute = q2(u * 0.6 + 300, y * 0.08)
-        bandv = q3(x * 0.07 + 50, y * 0.16 - x * 0.03)
+        u = math.floor((x + (y - 30) * 0.12) / 2) * 2         # flutes lean with the fall line, >= 2 px wide
+        f = fl1(u * 0.42) * 0.7 + fl2(u * 1.1 + 31) * 0.3     # across-face profile: crest / gully
+        reach = 24 + fl3(u * 0.21 + 5) * 52                  # how far down each gully/rib runs
         if d < 1:
             return snow[0]
-        if bandv > 0.64 and d > 3:
-            return grey[0] if flute > 0.55 else grey[1]
         if y > 108 + n3(x * 0.1 + 7) * 12:
-            if q1((x - y * 0.6) * 0.45 + 77, y * 0.09) > 0.76:
-                return snow[2]                              # snow in the gullies of the lower buttresses
+            if f > 0.62 and q1(u * 0.5 + 77, y * 0.05) > 0.45:
+                return snow[2]                              # snow tongues in the gullies of the buttresses
             return grey[2] if q4(u * 0.3 + 9, y * 0.2) > 0.45 else grey[3]
-        if x < 228 + (y - 74) * -0.4:                      # the shaded west flank above the icefall
-            return snow[2] if flute < 0.45 else snow[1]
-        return snow[0] if flute > 0.38 else snow[1] if flute > 0.2 else snow[2]
+        if f < 0.2 and 6 < d < reach + 8:
+            return grey[2] if f < 0.12 else grey[1]          # long rock rib in the deepest gully
+        shaded = x < 228 + (y - 74) * -0.4                   # the shaded west flank above the icefall
+        if f < 0.4 and d < reach:
+            return snow[2] if not shaded else snow[3]        # gully: shaded flute side
+        if f > 0.72 and not shaded:
+            return snow[0] if d < 40 else snow[1]            # lit flute crest
+        return snow[2] if shaded else snow[1]
     fill_massif(img, z, 4, NUP, nup_sh)
 
 
@@ -323,43 +330,84 @@ def make_foreground(P, night):
     """Kala Patthar's crest: angular dark gneiss blocks (cells), cairn, poles; -1 = transparent."""
     spr = np.full((H, W), -1, dtype=np.int16)
     fg, cairn = P.ramp('fg'), P.ramp('cairn')
-    r = rng(61)
-    seeds = []
-    y = 145.0
-    while y < H + 6:
-        size = 4 + (y - 145) * 0.22
-        x = -6 + r.random() * size
-        while x < W + 6:
-            seeds.append((x, y + (r.random() - 0.5) * size * 0.6, size, r.random(), r.random() * 0.8 - 0.4))
-            x += size * (1.2 + r.random() * 1.1)
-        y += size * 0.55
-    S = np.array([(s[0], s[1]) for s in seeds])
+    from PIL import ImageDraw
+    # gravel and grit between the blocks: value darkens toward the bottom edge (nearer, in the crest's shadow)
+    gv = vnoise(62)
     for yy in range(140, H):
         for xx in range(W):
             if yy + 0.5 < FG[xx]:
                 continue
-            dx = (xx + 0.5) - S[:, 0]
-            dy = (yy + 0.5) - S[:, 1]
-            sk = np.array([s[4] for s in seeds])
-            d = (dx + sk * dy) ** 2 * 0.45 + dy ** 2 * 1.6       # flat, slanted slabs
-            order = np.argsort(d)[:2]
-            i, j = order
-            s = seeds[i]
-            tone = 1 + int(s[3] * 2.2)                        # each block its own face value
-            lim = d[j] - d[i]
-            if lim < 1.6 * (s[2] * 0.12 + 0.6):
-                c = fg[4] if dy[i] < 0 or lim < 0.8 else fg[3]  # cracks between blocks
-            elif (i * 7919) % 97 < 11:                       # a paler, frost-bleached gneiss block (ref-5)
-                c = cairn[1] if dy[i] < -s[2] * 0.25 else fg[2] if dx[i] > s[2] * 0.35 else cairn[2]
-            elif dy[i] < -s[2] * 0.25:
-                c = fg[max(0, tone - 1)]                     # the lit, flat top face of each block
-            elif dx[i] > s[2] * 0.35:
-                c = fg[min(4, tone + 1)]                     # its shaded right face
-            else:
-                c = fg[tone]
+            depth = (yy - FG[xx]) / (H - FG[xx] + 1e-6)
+            t = depth + (gv(xx * 0.13 + yy * 0.4) - 0.5) * 0.35
+            spr[yy, xx] = fg[2] if t < 0.3 else fg[3] if t < 0.72 else fg[4]
             if yy + 0.5 - FG[xx] < 1.0:
-                c = fg[0] if not night else fg[1]
-            spr[yy, xx] = c
+                spr[yy, xx] = fg[0] if not night else fg[1]
+    # pebbles: 2x1 / 2x2 lit chips scattered thinly in the grit (never single pixels)
+    r = rng(63)
+    for _ in range(260):
+        x, y = int(r.random() * (W - 2)), int(150 + r.random() * (H - 151))
+        if y < FG[x] + 3 or y + 1 >= H:
+            continue
+        lit = fg[1] if y < 180 else fg[2]
+        spr[y, x:x + 2] = lit
+        if r.random() < 0.5:
+            spr[y + 1, x:x + 2] = fg[3] if y < 185 else fg[4]
+    # blocks: few large, some medium, many small; sizes grow toward the viewer, strongly varied
+    r = rng(61)
+    stones = []
+    for (n, lo, hi, y0, y1) in ((5, 30, 52, 188, 222), (16, 13, 24, 168, 210), (55, 6, 12, 157, 204),
+                                (110, 2.5, 5.5, 151, 192)):
+        for _ in range(n):
+            y = y0 + r.random() * (y1 - y0)
+            sz = lo + r.random() * (hi - lo)
+            stones.append((r.random() * (W + 20) - 10, y, sz, r.random(), r.random()))
+    stones.sort(key=lambda s: s[1])                         # far (higher) first, nearer overlap
+    for (cx, by, sz, tv, sh) in stones:
+        if by < FG[int(min(W - 1, max(0, cx)))] + 1:
+            continue
+        w, h = sz, sz * (0.45 + sh * 0.35)
+        j = lambda: (r.random() - 0.5) * w * 0.16
+        # an angular gneiss block: flat base, steep left side, a tilted flat top, a broken right shoulder
+        pts = [(cx - w / 2, by), (cx - w / 2 + w * 0.08 + j(), by - h * (0.55 + 0.3 * r.random())),
+               (cx - w * 0.18 + j(), by - h), (cx + w * 0.22 + j(), by - h * (0.85 + 0.15 * r.random())),
+               (cx + w / 2 + j() * 0.5, by - h * (0.35 + 0.3 * r.random())), (cx + w / 2, by)]
+        tl, tr = pts[2], pts[3]
+        x0, y0 = int(min(p[0] for p in pts)) - 1, int(min(p[1] for p in pts)) - 1
+        x1, y1 = int(max(p[0] for p in pts)) + 2, int(by) + 2
+        m = Image.new('L', (x1 - x0, y1 - y0), 0)
+        ImageDraw.Draw(m).polygon([(px - x0, py - y0) for px, py in pts], fill=1)
+        m = np.array(m, dtype=bool)
+        near = min(1.0, max(0.0, (by - 155) / 50))          # 0 at the crest .. 1 at the bottom edge
+        tone = min(3, 1 + int(tv * 1.6 + near * 1.2))       # body value, darker toward the bottom
+        bleach = tv > 0.9 and by < 185                      # a few frost-bleached gneiss blocks (ref-5)
+        topline = max(tl[1], tr[1]) + h * (0.18 + 0.12 * sh)  # lit flat top face above this row
+        shx = tr[0]                                         # shaded right face beyond the right top corner
+        for yy in range(y0, y1):
+            for xx in range(x0, x1):
+                if not m[yy - y0, xx - x0] or not (0 <= xx < W and 0 <= yy < H):
+                    continue
+                if yy + 0.5 < topline + (xx - cx) * 0.12 and xx + 0.5 < shx + 1:
+                    c = cairn[1] if bleach else fg[max(0, tone - 2)]
+                elif xx + 0.5 > shx + (yy - tr[1]) * 0.25:
+                    c = fg[min(4, tone + 1)]
+                else:
+                    c = cairn[2] if bleach else fg[tone]
+                spr[yy, xx] = c
+        for xx in range(x0, x1):                            # a dark contact shadow grounds each block
+            yy = int(by) + 1
+            if 0 <= xx < W and yy < H and m[min(m.shape[0] - 1, yy - 1 - y0), xx - x0]:
+                spr[yy, xx] = fg[4]
+        if sz > 20:                                         # one crack across a big block, not a grid
+            cxk = int(cx - w * 0.1 + r.random() * w * 0.2)
+            for yy in range(int(topline) + 2, int(by)):
+                xx = cxk + (yy - int(topline)) // 3
+                if 0 <= xx < W and 0 <= yy < H and spr[yy, xx] in (fg[1], fg[2], fg[3]):
+                    spr[yy, xx] = fg[4]
+    # keep the crest edge and the cairn's ground clean
+    for xx in range(W):
+        yy = int(math.ceil(FG[xx] - 0.5))
+        if 0 <= yy < H and spr[yy, xx] in (fg[2], fg[3], fg[4]):
+            spr[yy, xx] = fg[0] if not night else fg[1]
     # the summit cairn: paler stacked stones (ref-6), on the high point
     cx, cb = CAIRN
     rows = [(12, 0), (11, 1), (11, 2), (10, 3), (9, 4), (8, 5), (6, 6), (4, 7)]
@@ -378,8 +426,9 @@ def make_foreground(P, night):
     return spr
 
 
-# strings: (start, end, sag) -- every string ends on the cairn, a short pole or a small rock cairn
-POLES = [(14, 7), (124, 7), (262, 8)]          # (x, height)
+# strings: (start, end, sag) -- every string hangs in the air between the cairn and bamboo poles (~3 m,
+# 16-20 px at 6 px/m next to the 1.7 m trekkers); a catenary sag that never reaches the ground
+POLES = [(28, 16), (112, 18), (150, 20)]          # (x, height)
 
 
 def pole_top(x, h):
@@ -388,29 +437,30 @@ def pole_top(x, h):
 
 def strings():
     cx, cb = CAIRN
-    ct = (cx, cb - 7)
     p0, p1, p2 = [pole_top(x, h) for x, h in POLES]
-    rock = (186, int(round(FG[186])) - 3)
-    return [(ct, p0, 4.0), (ct, p1, 5.0), ((cx + 2, cb - 4), rock, 8.0), (p1, p2, 9.0)], rock
+    strs = [((cx - 1, cb - 7), p0, 4.0), ((cx + 2, cb - 5), p1, 5.0), (p1, p2, 5.0)]
+    for a, b, sag in strs:                       # clearance: the catenary stays >= 3 px above the crest
+        for i in range(1, 20):
+            t = i / 20
+            x = a[0] + (b[0] - a[0]) * t
+            y = a[1] + (b[1] - a[1]) * t + sag * 4 * t * (1 - t)
+            assert y + 2 < FG[int(x)] - 1, ('flag string touches the ground', a, b, x, y)
+    return strs, None
 
 
 def draw_overlay(P, img, fi, night):
-    """Poles, cairns at string ends, strings and flags (flags flutter: whole-pixel poses)."""
+    """Poles, strings and flags (flags flutter: whole-pixel poses)."""
     fg, cairn, pole = P.ramp('fg'), P.ramp('cairn'), P.ramp('pole')
     for x, h in POLES:
         base = int(round(FG[x])) + 1
         for y in range(base - h, base + 1):
             img[y, x] = pole[0] if y < base - 2 else pole[1]
         img[base, x - 1] = cairn[1]; img[base, x + 1] = cairn[2]   # stones packed round the foot
-        img[base - 1, x + 1] = cairn[1]
-    strs, rock = strings()
-    rx, ry = rock
-    for dy, w in ((0, 3), (1, 5), (2, 5), (3, 7)):
-        for x in range(rx - w // 2, rx - w // 2 + w):
-            img[ry + dy, x] = cairn[0] if dy == 0 else cairn[1] if x < rx + w // 2 - 1 else cairn[2]
+        img[base - 1, x + 1] = cairn[1]; img[base - 1, x - 1] = cairn[2]
+    strs, _ = strings()
     flags = P.ramp('flag')
     for si, (a, b, sag) in enumerate(strs):
-        flag_string(img, P, a, b, sag, FLAGS[si:] + FLAGS[:si], line='string', every=2, fi=fi, flutter=True)
+        flag_string(img, P, a, b, sag, FLAGS[si:] + FLAGS[:si], line='string', every=2, fi=fi, flutter=True, size=2)
     # flags wrapped around the cairn top (ref-6)
     cx, cb = CAIRN
     for dx, dy, c in ((-3, -5, 0), (-2, -5, 4), (-1, -6, 1), (0, -6, 2), (1, -6, 3), (2, -5, 0), (3, -4, 4), (-4, -3, 2), (4, -3, 1), (-1, -7, 2), (0, -7, 4)):
@@ -492,7 +542,11 @@ class Scene:
         self.night = tod == 'night'
         self.P = Palette(PAL[tod])
         self.bg, self.z = make_static(self.P, self.night)
+        keep = np.zeros_like(self.z, dtype=bool)
+        keep[GLAC_TOP:GLAC_TOP + 12, 180:216] = True            # base-camp tents are single pixels on purpose
+        self.despeckled = despeckle(self.bg, mask=(self.z > 0) & ~keep, passes=2)
         self.fg = make_foreground(self.P, self.night)
+        self.despeckled += despeckle(self.fg, passes=2)
 
     def frame(self, fi):
         img = self.bg.copy()
@@ -520,8 +574,12 @@ def main():
         if '--loop' in sys.argv and (tod == 'day' or '--night-loop' in sys.argv):
             frames = [sc.frame(i) for i in range(NF)]
             stats[tod]['seam_diff_pixels'] = seam_diff(frames, sc.frame(NF))
+            steps = [int((frames[i] != frames[(i + 1) % NF]).sum()) for i in range(NF)]
+            stats[tod]['seam_step_changed_px'] = steps[-1]
+            stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
+            stats[tod]['frame_ms'] = FRAME_MS
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            save_gif(sc.P, frames, os.path.join(out, name), fps=FPS)
+            save_gif(sc.P, frames, os.path.join(out, name), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(stats)
 
