@@ -173,10 +173,12 @@ def visible_mask(folder, pal, hide):
     return m
 
 
-def add(folder, route, after, with_ahead, hide=None):
+def add(folder, route, after, with_ahead, hide=None, mask_png=None, drop=()):
     pal = json.load(open(os.path.join(folder, 'palettes.json')))
     pts = json.load(open(route))['points']
     mask = visible_mask(folder, pal, [h.lower() for h in hide]) if hide else None
+    if mask_png:
+        mask = np.array(Image.open(mask_png)).astype(np.uint8)
     points = []
     for p in pts:
         q = [int(np.floor(p[0] + 0.5)), int(np.floor(p[1] + 0.5)), round(float(p[-1]), 5)]
@@ -218,7 +220,7 @@ def add(folder, route, after, with_ahead, hide=None):
             item['mask'] = 'layers/trail-mask.png'
         mpath = os.path.join(sdir, 'motion.json')
         motion = json.load(open(mpath))
-        stack = [it for it in motion['stack'] if it['type'] != 'trail']
+        stack = [it for it in motion['stack'] if it['type'] != 'trail' and it['name'] not in drop]
         names = [it['name'] for it in stack]
         at = names.index(after) + 1 if after in names else len(stack)
         stack.insert(at, item)
@@ -247,13 +249,16 @@ def main():
     ap.add_argument('--after', default='land')
     ap.add_argument('--ahead', action='store_true', help='also draw the part still to climb, dashed')
     ap.add_argument('--hide', default='', help='comma-separated hex inks (default keyframe) that hide the route below them')
+    ap.add_argument('--mask', default=None, help='a ready visibility mask PNG (0 visible, 255 hidden), copied into each set')
+    ap.add_argument('--drop', default='', help='comma-separated stack items to remove (e.g. a baked trail layer)')
     ap.add_argument('--hour-set', default='noon')
     ap.add_argument('--progress', type=float, default=0.4)
     ap.add_argument('--frame', type=int, default=0)
     ap.add_argument('--out')
     a = ap.parse_args()
     if a.cmd == 'add':
-        add(a.folder, a.route, a.after, a.ahead, [h for h in a.hide.split(',') if h])
+        add(a.folder, a.route, a.after, a.ahead, [h for h in a.hide.split(',') if h], a.mask,
+            [d for d in a.drop.split(',') if d])
     else:
         render(a.folder, a.hour_set, a.progress, a.frame, a.out)
 
