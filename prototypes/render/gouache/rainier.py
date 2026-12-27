@@ -104,8 +104,14 @@ def render(mode, out, OW, OH):
                 xb = tongues[k + 1][0] - tongues[k + 1][1] / 2
                 xm = (xa + xb) / 2
                 poly(cv, [(xa, snow_y(xa)), (xm, snow_y(xm) + 2), (xm - 6, snow_y(xm) + 70), (xa - 8, snow_y(xa) + 60)], P['rock'])
-            # shade on the right-hand (east) faces, stepped
-            poly(cv, [(868, 112), (928, 164), (968, 164), (1028, 200), (1108, 224), (1268, 276), (1340, 300), (1340, 520), (1000, 520), (900, 260)], P['snow_sh'], 0.85)
+            # shade on the right-hand (east) faces: a terminator that follows spurs, not a ruled line
+            poly(cv, [(868, 112), (928, 164), (968, 164), (1028, 200), (1108, 224), (1268, 276), (1340, 300), (1340, 520), (1010, 520),
+                      (960, 420), (975, 360), (930, 300), (940, 240), (895, 190), (885, 140)], P['snow_sh'], 0.85)
+            # ice flutes and crevasse shadows: long, narrow, low-contrast strips falling from the crater rim
+            for (x0, y0, x1, y1, w) in [(640, 150, 560, 330, 6), (700, 130, 660, 320, 5), (760, 120, 750, 300, 7),
+                                        (820, 126, 850, 300, 5), (560, 190, 470, 340, 6), (480, 230, 380, 360, 5)]:
+                spoly(cv, [(x0 - 1, y0), (x0 + 1, y0), ((x0 + x1) / 2 + w, (y0 + y1) / 2), (x1 + w * 0.7, y1), (x1 - w * 0.7, y1),
+                           ((x0 + x1) / 2 - w, (y0 + y1) / 2)], P['snow_sh'])
             # lower rock skirt above the forest
         # summer cloud on the flank at its real altitude
         if not night:
@@ -193,10 +199,13 @@ def render(mode, out, OW, OH):
     spoly(cv, [(980, 742), (990, 712), (1030, 700), (1060, 716), (1066, 742)], P['rockn'])
     spoly(cv, [(1030, 700), (1060, 716), (1066, 742), (1036, 742)], P['rockn2'])
     mx, my = 1016, 704
-    spoly(cv, [(mx - 12, my), (mx - 10, my - 16), (mx - 2, my - 24), (mx + 6, my - 18), (mx + 8, my)], P['marmot'])
-    circle(cv, mx - 2, my - 26, 5, P['marmot'])
-    spoly(cv, [(mx - 6, my - 28), (mx - 2, my - 32), (mx + 2, my - 28)], P['marmot2'])
-    rect(cv, mx - 12, my - 2, 22, 3, P['marmot2'])
+    # hoary marmot sunning on the boulder: long low body, round head, dark face mask, bushy tail
+    oval(cv, mx, my - 6, 18, 7, P['marmot'])
+    oval(cv, mx - 4, my - 9, 12, 4, mix(P['marmot'], '#ffffff', 0.25))
+    circle(cv, mx + 18, my - 9, 6, P['marmot'])
+    oval(cv, mx + 21, my - 8, 3.4, 2.6, P['marmot2'])
+    circle(cv, mx + 15, my - 15, 1.8, P['marmot2'])
+    spoly(cv, [(mx - 16, my - 6), (mx - 28, my - 4), (mx - 32, my + 1), (mx - 18, my)], P['marmot2'])
 
     def person(x, yb, sc, body, pack):
         rect(cv, x - 2 * sc, yb - 9 * sc, 1.8 * sc, 9 * sc, P['person'][1])
