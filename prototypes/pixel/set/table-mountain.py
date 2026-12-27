@@ -11,6 +11,10 @@ import json, math, os, sys
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (Palette, paint_sky, paint_orb, star_field, draw_stars, save_still, check_png,  # noqa: E402
+                    to_pimage, save_gif)
+
 PEAK = 'table-mountain'
 W, H, SCALE = 320, 205, 4
 FPS, LOOP_S = 12, 8
@@ -31,7 +35,7 @@ PAL = {
         pine=['#38474b'],
         city=['#efebdf', '#cfccc3', '#acaeb0', '#8b9098'],
         roof=['#b6806d'],
-        win=['#8b9098'], lamp=['#cfccc3'], moon=['#fffbea'], star=['#ffffff'],
+        win=['#8b9098'], lamp=['#cfccc3'], moon=['#fffbea'], star=['#ffffff'], star2=['#ffffff'],
         sea=['#1c4c76', '#235a84', '#2a6a92', '#327b9e', '#3b8eaa', '#4ba2b3', '#66b8bb'],
         foam=['#ffffff', '#dcebee', '#b1d4d9'],
         sand=['#f4ecdb', '#e6d9c0', '#d0c0a1', '#b5a585'],
@@ -53,7 +57,7 @@ PAL = {
         pine=['#0d1322'],
         city=['#3c4256', '#30364a', '#272c3e', '#1f2434'],
         roof=['#2a2532'],
-        win=['#ffd27a'], lamp=['#ff9f4a'], moon=['#f3efda'], star=['#fff8e6'],
+        win=['#ffd27a'], lamp=['#ff9f4a'], moon=['#f3efda'], star=['#fff8e6'], star2=['#9aa6c8'],
         sea=['#0a1328', '#0d1830', '#111e39', '#152443', '#1a2b4d', '#1f3357', '#253b60'],
         foam=['#aab7d4', '#8391b5', '#5e6c93'],
         sand=['#5e6176', '#4f5268', '#42455b', '#363a4f'],
@@ -67,67 +71,7 @@ PAL = {
         gull=['#9aa3bc', '#4a5068'],
     ),
 }
-PROTECT = {'moon', 'star', 'win', 'lamp', 'roof', 'hull', 'fig', 'person'}
-PAL_TARGET = 48
-
-
-def hexrgb(h):
-    n = int(h[1:], 16)
-    return (n >> 16 & 255, n >> 8 & 255, n & 255)
-
-
-class Palette:
-    """Named ramps -> one indexed palette; near-duplicates of different ramps merge down to the target."""
-    def __init__(self, spec, target=PAL_TARGET):
-        self.cols, self.idx, keys = [], {}, []
-        for k, v in spec.items():
-            for j, c in enumerate(v):
-                rgb = hexrgb(c)
-                if rgb not in self.cols:
-                    self.cols.append(rgb)
-                    keys.append(set())
-                i = self.cols.index(rgb)
-                keys[i].add(k)
-                self.idx[(k, j)] = i
-        self.raw_entries = len(self.cols)
-        alive = list(range(len(self.cols)))
-        remap = {i: i for i in alive}
-        self.merged = []
-        while len(alive) > target:
-            best = None
-            for a in range(len(alive)):
-                i = alive[a]
-                if keys[i] & PROTECT:
-                    continue
-                for b in range(a + 1, len(alive)):
-                    j = alive[b]
-                    if keys[j] & PROTECT or keys[i] & keys[j]:
-                        continue
-                    ci, cj = self.cols[i], self.cols[j]
-                    d = 2 * (ci[0] - cj[0]) ** 2 + 4 * (ci[1] - cj[1]) ** 2 + 3 * (ci[2] - cj[2]) ** 2
-                    if best is None or d < best[0]:
-                        best = (d, i, j)
-            if best is None:
-                break
-            d, i, j = best
-            self.merged.append(('/'.join(sorted(keys[j])), '/'.join(sorted(keys[i]))))
-            keys[i] |= keys[j]
-            alive.remove(j)
-            for k2, v2 in remap.items():
-                if v2 == j:
-                    remap[k2] = i
-        order = {old: new for new, old in enumerate(alive)}
-        self.cols = [self.cols[i] for i in alive]
-        self.idx = {k: order[remap[v]] for k, v in self.idx.items()}
-
-    def __call__(self, k, j=0):
-        return self.idx[(k, j)]
-
-    def ramp(self, k):
-        n = 0
-        while (k, n) in self.idx:
-            n += 1
-        return [self.idx[(k, j)] for j in range(n)]
+PROTECT = {'moon', 'star', 'star2', 'win', 'lamp', 'roof', 'hull', 'fig', 'person'}
 
 
 def rng(seed):
@@ -191,7 +135,7 @@ def lh_flank(x):  # Lion's Head's left flank continues below the Kloof Nek saddl
 class Scene:
     def __init__(self, tod):
         self.tod, self.night = tod, tod == 'night'
-        self.P = Palette(PAL[tod])
+        self.P = Palette(PAL[tod], protect=PROTECT)
         self.back = np.zeros((H, W), dtype=np.int16)
         self.paint_sky()
         self.paint_massif()
@@ -199,37 +143,15 @@ class Scene:
         self.front = np.full((H, W), -1, dtype=np.int16)
         self.paint_front()
 
-    # ---- sky: flat bands, Bayer only in 3-row seams (rule 6)
+    # ---- sky: pixlib flat bands (calm title area above row 70, seams dithered only below it)
     def paint_sky(self):
         P, img = self.P, self.back
-        ramp = np.array(P.ramp('sky'))
-        n = len(ramp) - 1
-        bounds = [(k / n) ** 0.85 * (HZ - 4) for k in range(1, n + 1)]
-        bx = [b + 1.8 * np.sin(XS * 0.029 + bi * 1.7) + 0.8 * np.sin(XS * 0.083 + bi * 0.6)
-              for bi, b in enumerate(bounds)]
-        seam = 3
-        for y in range(HZ):
-            k = sum((y + 0.5 >= b).astype(int) for b in bx)
-            row = ramp[np.minimum(n, k)]
-            for bi, b in enumerate(bx):
-                f = (y + 0.5 - (b - seam / 2)) / seam
-                inseam = np.abs(y + 0.5 - b) < seam / 2
-                row = np.where(inseam, np.where(f > BY[y], ramp[bi + 1], ramp[bi]), row)
-            img[y] = row
+        paint_sky(P, img, HZ, calm=70)
+        self.stars = None
         if self.night:
-            r = rng(41)
-            for _ in range(70):
-                x, y = int(r.random() * W), int(r.random() * 96)
-                big = r.random() < 0.18
-                if math.hypot(x - 282, y - 26) < 12:
-                    continue
-                img[y, x] = P('star') if big or r.random() < 0.5 else P('sky', 5)
-            cx, cy, rad = 282, 26, 5.2          # crescent moon, crisp, no halo
-            for y in range(cy - 7, cy + 8):
-                for x in range(cx - 7, cx + 8):
-                    if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= rad and \
-                            math.hypot(x + 0.5 - cx + rad * 0.55, y + 0.5 - cy + rad * 0.3) > rad * 0.85:
-                        img[y, x] = P('moon')
+            self.stars = [s for s in star_field(41, n=90, ymax=100) if math.hypot(s[0] - 282, s[1] - 26) > 11]
+            self.sky_ids = set(P.ramp('sky'))
+            paint_orb(P, img, 282, 26, 5.2, crescent=True, colour='moon')   # crisp crescent, no halo
 
     # ---- the massif
     def paint_massif(self):
@@ -508,7 +430,7 @@ class Scene:
                 w = 1 + (y - HZ) // 9
                 for k in range(-w, w + 1):
                     x = 282 + k + int(2 * math.sin(y * 0.9))
-                    if ((x * 5 + y * 3 + int(t * 24)) % 7) < 2 and 0 <= x < W:
+                    if ((x * 5 + y * 3 + int(t * 28)) % 7) < 2 and 0 <= x < W:
                         img[y, x] = P('moon')
         # breakers: three rolling lines, spacing 6 px, each moves one spacing per loop (seamless)
         bn = vnoise(57)
@@ -524,8 +446,9 @@ class Scene:
                 seg = bn(x * 0.022 + off * 0.53)
                 if seg < thr or yb <= HZ:
                     continue
-                th = 1 if (off > 12 or seg < 0.45) else 2
-                if off < 13:
+                stag = (seg * 37.0) % 1.0                     # per-column stagger: the line thickens gradually
+                th = 1 if (off > 10.5 + 3 * stag or seg < 0.45) else 2
+                if off < 11.5 + 3 * stag:
                     img[yb - 1, x] = sea[2]
                 for j in range(th):
                     img[yb + j, x] = foam[0]
@@ -585,6 +508,8 @@ class Scene:
     def frame(self, fi):
         t = (fi % NF) / NF
         img = self.back.copy()
+        if self.stars:
+            draw_stars(self.P, img, self.stars, fi % NF, NF, below=S, sky=self.sky_ids)
         self.paint_tablecloth(img, t)
         self.paint_sea(img, t)
         self.paint_beach(img, t)
@@ -610,7 +535,7 @@ class Scene:
                         k = 2
                     img[y, cx + i] = rk[k]
             for i in range(-2, w + 2):
-                if 0 <= cx + i < W and ((i * 5 + int(t * 6 * 3)) % 4) != 0:
+                if 0 <= cx + i < W and ((i * 5 + int(t * 16)) % 4) != 0:   # 16 steps per loop: whole cycles
                     img[cy + 1, cx + i] = foam[0] if (i % 3) else foam[1]
         # kelp wrack and shells along the high-water line (left half, balances the dune at the right)
         for i in range(9):
@@ -710,15 +635,6 @@ class Scene:
                         img[gy - 2, xx] = fg[1] if not night else fg[0]
 
 
-def to_pimage(P, img, scale=SCALE):
-    im = Image.fromarray(img.astype(np.uint8), 'P')
-    flat = []
-    for c in P.cols:
-        flat += list(c)
-    im.putpalette(flat + [0] * (768 - len(flat)))
-    return im.resize((W * scale, H * scale), Image.NEAREST) if scale != 1 else im
-
-
 def main():
     out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -727,13 +643,11 @@ def main():
         sc = Scene(tod)
         f0 = sc.frame(0)
         assert f0.min() >= 0
-        to_pimage(sc.P, f0).convert('RGB').save(os.path.join(out, f'{PEAK}-h{hour}-app.png'))
-        to_pimage(sc.P, f0, 1).convert('RGB').save(os.path.join(out, f'{PEAK}-h{hour}-native.png'))
+        app, _ = save_still(sc.P, f0, out, PEAK, hour)
         stats[tod] = dict(palette_entries=len(sc.P.cols), palette_before_merge=sc.P.raw_entries,
-                          merged=sc.P.merged, colours_in_frame=int(len(np.unique(f0))))
+                          merged=sc.P.merged, colours_in_frame=int(len(np.unique(f0))), check=check_png(app, sc.P))
         if '--loop' in sys.argv:
             raw = [sc.frame(fi) for fi in range(NF)]
-            frames = [to_pimage(sc.P, fr) for fr in raw]
             steps = [int((raw[(i + 1) % NF] != raw[i]).sum()) for i in range(NF)]
             # frame(NF) == frame(0) by construction (all motion is a function of fi mod NF); the real seam test
             # is that the last->first step is no bigger than an ordinary step
@@ -741,8 +655,7 @@ def main():
             stats[tod]['seam_step_pixels'] = steps[-1]
             stats[tod]['step_pixels_median_max'] = [int(np.median(steps)), max(steps)]
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            frames[0].save(os.path.join(out, name), save_all=True, append_images=frames[1:],
-                           duration=int(1000 / FPS), loop=0, optimize=False, disposal=1)
+            save_gif(sc.P, raw, os.path.join(out, name), fps=FPS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != 'merged'} for k, v in stats.items()}))
 
