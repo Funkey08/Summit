@@ -29,7 +29,7 @@ PAL = {
     "night": dict(
         sky=[(0, "#060822"), (0.6, "#16184e"), (1, "#2f2f6e")],
         far="#a7b0e0", far_shade="#5c64a6", far_rock="#3c4280",
-        pyr="#1a1a40", pyr_shade="#121232", band="#4a4670", band_shade="#34325a", plume="#9aa2d8",
+        pyr="#4a5088", pyr_shade="#262a5c", band="#7a7498", band_shade="#46426e", plume="#9aa2d8",
         near="#c4cbf0", near_shade="#5a62a4", near_rock="#30356e",
         sea="#4a4f92", sea_under="#2e3270", crest="#0d0d24", crest2="#08081a", crest_lit="#1c1c3c",
         flags=["#24306a", "#5a5e94", "#4a2a50", "#244a50", "#5a5230"], string="#05050f", light="left"),
@@ -172,9 +172,31 @@ def build(mode, W, H):
     s.add("</g>")
     # the summit plume: a torn, wind-blown streak streaming right (east) off the top, as in ref-1 — several
     # thin tapering strands that fan out and break into wisps, never one solid lens
+    # c15: the long curling ribbons read as a sticker; ref-1 shows a SHORT wedge of blown snow leaving the summit on
+    # the lee (east) side, widening downwind and fading out: one wedge (crisp top edge, frayed lower edge) whose
+    # opacity falls along its length, a fainter wider layer behind, both seated on the summit ridge
     pr = random.Random(12)
-    for k, (dy0, ln, wd, drop, op) in enumerate([(4, 270, 20, 30, 0.9), (14, 200, 15, 52, 0.8), (-2, 160, 10, 12, 0.75),
-                                                (10, 330, 7, 40, 0.5)]):
+    for (ln, wd, drop, op0, sd) in [(230, 46, 26, 0.55, 121), (170, 30, 14, 0.85, 122)]:
+        g = random.Random(sd)
+        gid = s.uid("pl")
+        s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{sx}" y1="0" x2="{sx + ln * 0.92}" y2="0">'
+                      f'<stop offset="0" stop-color="{c["plume"]}" stop-opacity="{op0}"/>'
+                      f'<stop offset="0.45" stop-color="{c["plume"]}" stop-opacity="{op0 * 0.7:.2f}"/>'
+                      f'<stop offset="1" stop-color="{c["plume"]}" stop-opacity="0"/></linearGradient>')
+        top, bot = [], []
+        n = 16
+        for j in range(n + 1):
+            t = j / n
+            x = sx - 2 + ln * t
+            yc = sy + 3 + drop * t ** 1.2
+            w = 3 + wd * t ** 0.8
+            # billowed top (rounded swells growing downwind), softly frayed underside
+            top.append((x, yc - w * 0.4 - (2 + 7 * t) * abs(math.sin(t * 9.0 + sd)) + g.uniform(-0.8, 0.8)))
+            bot.append((x, yc + w * 0.6 * (1.0 if j % 2 else g.uniform(0.8, 0.95)) + 6 * t))
+        # the wedge's root hugs the lee ridge just below the summit
+        bot[0] = (sx + 10, sy + 16)
+        s.p(smooth_path(top + bot[::-1]), f"url(#{gid})")
+    for k, (dy0, ln, wd, drop, op) in enumerate([]):
         x0, y0 = sx + 4, sy + dy0
         top, bot = [], []
         n = 9
