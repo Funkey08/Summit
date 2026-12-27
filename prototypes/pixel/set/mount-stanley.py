@@ -250,7 +250,7 @@ def paint_bog(P, img, night, lights):
             d = (y - y_top) / (H - y_top)
             v = n2(x / 14.0, y / (3.0 + d * 8)) + d * 0.5
             img[y, x] = bg[1] if v < 0.5 else bg[2] if v < 1.05 else bg[3]
-            if d < 0.35 and n2(x / 3.0 + 40, y / 1.5 + 40) > 0.62:
+            if d < 0.3 and n2(x / 4.0 + 40, y / 1.5 + 40) > 0.7:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
     for y in range(y_top + 1, H):
@@ -278,17 +278,19 @@ def paint_bog(P, img, night, lights):
     pts.sort(key=lambda p: p[1])
     for x, y, wpx in pts:
         hp = max(2.0, wpx * (0.42 + r.random() * 0.22))
-        lean = (r.random() - 0.5) * 0.5
+        lean = (r.random() - 0.5) * 0.8
+        straw = r.random() < 0.6                              # straw-topped or green-topped mop (ref-4)
         nb = vnoise(int(r.random() * 9999))
         wi = int(round(wpx))
         for i in range(wi):
             u = (i + 0.5) / wi
-            h = hp * min(1.0, math.sin(math.pi * min(1.0, max(0.0, u + lean * (1 - u)))) * 1.6) * \
-                (0.7 + 0.5 * nb(i // 2 * 0.8))
+            h = hp * min(1.0, math.sin(math.pi * min(1.0, max(0.0, u + lean * (1 - u)))) * 2.6) * \
+                (0.75 + 0.4 * nb(i // 2 * 0.8))
             h = max(1, int(round(h)))
             for j in range(h):
                 lit = u + lean < 0.6
-                c = (tu[0] if lit else tu[1]) if j >= h - max(1, int(h * 0.35)) else (tu[1] if j >= h * 0.3 else tu[2])
+                top_c = (tu[0] if lit else tu[1]) if straw else (tu[1] if lit else tu[2])
+                c = top_c if j >= h - max(1, int(h * 0.4)) else (tu[1] if (j >= h * 0.3 and straw) else tu[2])
                 if j == 0:
                     c = tu[3]
                 put(img, x - wi // 2 + i, y - j, c)
@@ -334,6 +336,12 @@ class Scene:
                 x, y = int(r.random() * W), int(r.random() ** 1.3 * 80)
                 if y < MASSIF[x] - 3 and y < BAKER[x] - 3 and y < SPEKE[x] - 3:
                     img[y, x] = P('star') if r.random() < 0.3 else P('sky', 5)
+            cx, cy, rad = 268, 22, 5.0                     # moon in a break of the cloud, right of the title room
+            for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
+                for x in range(int(cx - rad) - 1, int(cx + rad) + 2):
+                    if math.hypot(x + .5 - cx, y + .5 - cy) <= rad and \
+                            math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
+                        img[y, x] = P('moon')
         paint_massif(P, img)
         # the upper valley head (Upper Bigo, Lake Bujuku moraines): a hazier dark ridge that hides the
         # massif's foot, so the massif sits far back at the valley head (ref-1)
@@ -341,7 +349,23 @@ class Scene:
         hz = P.ramp('wall')
         for x in range(W):
             for y in range(head[x], FLOOR_Y + 2):
-                img[y, x] = hz[0] if y - head[x] < 2 else hz[1]
+                img[y, x] = hz[1] if y - head[x] < 6 else hz[2]
+        # heather crowns on the head ridge, small with distance, lit caps (no flat slab)
+        rh = rng(73)
+        x = -2.0
+        while x < W + 2:
+            xi = int(min(W - 1, max(0, x)))
+            for row in range(3):
+                rad = 1.2 + rh.random() * 1.0
+                cy = head[xi] + 1 + row * 5 + rh.random() * 2
+                rx, ry = rad * 1.2, rad * 0.9
+                for yy in range(int(cy - ry) - 1, int(cy + ry) + 2):
+                    for xx in range(int(x - rx) - 1, int(x + rx) + 2):
+                        if 0 <= xx < W and head[xx] <= yy < FLOOR_Y + 2:
+                            nx, ny = (xx + 0.5 - x) / rx, (yy + 0.5 - cy) / ry
+                            if nx * nx + ny * ny <= 1:
+                                img[yy, xx] = hz[0] if (ny * 0.85 + nx * 0.5) < -0.4 else hz[1]
+            x += 2.6 + rh.random() * 2.0
         paint_mist(P, img, 61, 80, 116, 40, 300, 100, 9)
         yy = np.arange(H)[:, None]
         paint_wall(P, img, SPEKE, 'right', 71)
