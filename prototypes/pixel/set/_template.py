@@ -14,10 +14,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
                     cloud_sprite, blit, Mountain, paint_hero, paint_band, tree, house, draw_birds, headlamp,
                     make_lut, paint_lake, waterline, Glitter,
-                    save_still, save_gif, seam_diff, check_png, check_frame)
+                    save_still, save_gif, seam_diff, seam_step, check_png, check_frame)
 
 PEAK = 'matterhorn'                 # TODO: the peak id (extension/data/mountains/<id>.json)
-FPS, NF = 12, 96                    # 8 s loop
+FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps (GIF delays are whole centiseconds)
 SUMMIT_FRAC = None                  # TODO: None = centred crop; 0.66 = summit at 66 % of the width
 SNOW_M, ROCK_M = 3200, 2500         # TODO: snow line and treeline (m) for the climb's season
 LIGHT = 'left'                      # TODO: sun side of the hero ('left', 'right', 'back')
@@ -158,7 +158,9 @@ def main():
         if a.loop:
             frames = [sc.frame(fi) for fi in range(NF)]
             stats[tod]['seam_pixels'] = seam_diff(frames, sc.frame(NF))
-            save_gif(sc.P, frames, os.path.join(a.out, f'b-pixel-{PEAK}{"" if tod == "noon" else "-night"}-loop.gif'))
+            stats[tod]['seam_step'] = seam_step(frames)          # last->first step must be <= the max step
+            save_gif(sc.P, frames, os.path.join(a.out, f'b-pixel-{PEAK}{"" if tod == "noon" else "-night"}-loop.gif'),
+                     frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
