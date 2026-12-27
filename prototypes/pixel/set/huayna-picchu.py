@@ -92,7 +92,7 @@ def cloud_wisp(img, P, cx, cy, w, h, seed, mask=None):
         rw = 3 + r.random() * (3 + h * 0.3)
         taper = 1 - 0.55 * abs(x - cx) / (w / 2.0 + 1)
         rh = min(h * 0.6, rw * (0.6 + r.random() * 0.35)) * taper
-        lobes.append((x + rw * 0.5, cy - rh * 0.5 + r.random() * 2.0, rw, max(1.8, rh)))
+        lobes.append((x + rw * 0.5, cy - rh * 0.5 + (r.random() - 0.3) * (2.0 + h * 0.2), rw, max(1.8, rh)))
         x += rw * (0.8 + r.random() * 0.5)
     # a lower row of smaller lobes on some of them, so the underside is ragged, never one ruled base
     lobes += [(lx + rw * (r.random() - 0.5), ly + rh * (0.7 + r.random() * 0.4), rw * 0.55, rh * 0.5)
@@ -150,7 +150,7 @@ class Scene:
         #    cliffs, a pointed slightly hooked summit, a near-vertical grey granite east face, then the long
         #    shoulder running right behind the saddle
         hp = profile([(132, 150), (146, 134), (158, 121), (167, 107), (174, 92), (180, 77), (185, 63), (189, 53),
-                      (193, 46), (196, 42), (199, 40), (202, 39), (205, 41), (207, 45), (210, 54), (213, 66),
+                      (193, 46), (196, 42), (198, 39), (200, 37), (202, 36), (203, 37), (205, 41), (207, 45), (210, 54), (213, 66),
                       (216, 80), (219, 92), (223, 100), (230, 105), (246, 109), (268, 116), (290, 124), (320, 130)],
                      128, W, 1.0, 41, amp=1.4, sc=2.5)
         self.hp = hp
@@ -290,7 +290,7 @@ class Scene:
                     continue
                 for j in range(3):
                     land[yy + j, x] = gr[1] if j < 2 else gr[2]
-                land[yy + 3, x] = wl[1] if x % 9 else wl[2]
+                land[yy + 3, x] = wl[1] if n2(x / 3.0 + 120, k * 1.7) < 0.7 else wl[2]
                 land[yy + 4, x] = wl[2]
         # terraces dropping away below the citadel (ref-1): curved green steps with stone faces
         for k in range(4):
@@ -318,7 +318,7 @@ class Scene:
         cm[138:200, 90:290] = True
         widen_hairlines(land.T, cm.T, min_len=6, side=1)     # shared 1-row walls in the maze -> 2 rows
         self.cloud = layer()
-        cloud_wisp(self.cloud, P, 42, 122, 64, 22, 51, mask=lambda x, y: y > 104)   # mist rising out of the gorge
+        cloud_wisp(self.cloud, P, 42, 124, 64, 22, 51)                     # mist rising out of the gorge
         cloud_wisp(self.cloud, P, 268, 124, 28, 12, 53, mask=lambda x, y: y > put_[x] - 2 or put_[x] >= 999)
         cloud_wisp(self.cloud, P, 226, 95, 12, 9, 55)                         # a scrap clinging to the east face
         # 8. foreground: the Guardhouse terraces: grassy steps with dry-stone walls curving up to the right,
