@@ -511,6 +511,13 @@ class Scene:
                         img[y, xx] = gr[0] if lit else (tu[2] if (k == 0 and h >= 3) else gr[1])
                         land[y, xx] = True
             x += w + int(rs.random() * 4)                      # 0-3 px of mud between clumps
+        # cycle 5: no 1-row strips on the bank (h_strict): a pixel between two equal neighbours above/below takes
+        # their colour (sedge blades excluded)
+        for y in range(int(top.min()), WY - 1):
+            for x in range(W):
+                a_, b_ = img[y - 1, x], img[y + 1, x]
+                if land[y, x] and a_ == b_ and img[y, x] != a_ and img[y, x] not in (gr[0], gr[1]):
+                    img[y, x] = a_
         # black spruce on the far bank, two groups: conical crowns 6 px at the base tapering to a 2 px tip,
         # one ragged branch tier notch, heights varied (no poles)
         for (x, b, h) in ((262, 139, 13), (268, 140, 9), (274, 138, 14), (281, 140, 8),
