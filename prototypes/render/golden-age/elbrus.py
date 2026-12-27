@@ -60,12 +60,12 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 700))
     if mode == "night":
-        moon = (1380, 140)
+        moon = (1240, 170)
         stars(s, random.Random(31), 260, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 42, "#fbf3d6")
     elif mode == "noon":
-        cumulus(s, 1400, 200, 150, 52, 7, "#ffffff", "#d0dcee", light=-1, flat=0.35, aspect=1.4)
+        cumulus(s, 1220, 230, 150, 52, 7, "#ffffff", "#d0dcee", light=-1, flat=0.35, aspect=1.4)
 
     # ---- the twin domes: smooth white mass over a dark lava base
     rid = dome_ridge()
@@ -79,6 +79,9 @@ def build(mode, W, H):
     s.p(snow_d, c["snow"])
     sc_ = s.clip(snow_d)
     s.add(f'<g clip-path="url(#{sc_})">')
+    # the saddle's broad south slope: one solid mid-tone trough falling from the saddle and widening (breaks the
+    # plain lit field; edges smooth, no translucent overlay)
+    s.p("M925,300 C900,360 860,440 800,560 C860,580 1000,585 1090,560 C1020,460 960,380 925,300 Z", c["snow_mid"])
     # shade (lit from the left): the West dome's east face is only a wedge on the saddle slope under the skyline;
     # the East dome carries one broad shaded east face (two equal lit lobes read as a pair of bulbs)
     rid_pts = [p for p in rid if 760 <= p[0] <= 935]
@@ -159,17 +162,17 @@ def build(mode, W, H):
     # hay stack
     s.p("M1240,822 C1240,790 1270,782 1282,800 C1290,806 1292,816 1290,822 Z", c["birch2"] if mode != "night" else c["meadow3"])
     # birches at the glade's edge beside the farmstead (white trunks, gold autumn crowns, grounded) and a rail fence
-    for (bx, by, h) in [(1330, 836, 120), (1380, 846, 150), (1440, 840, 110), (880, 822, 96)]:
+    for (bx, by, h) in [(1250, 840, 120), (1300, 850, 150), (1352, 842, 110), (880, 822, 96)]:
         s.p(path([(bx - 3, by), (bx + 3, by), (bx + 1.5, by - h * 0.75), (bx - 1.5, by - h * 0.75)]), c["trunk"])
         cumulus(s, bx, by - h * 0.74, h * 0.26, h * 0.3, int(bx), c["birch"], c["birch2"], light=-1, flat=0.25, aspect=0.75)
         s.p(smooth_path([(bx - 16, by + 1), (bx, by - 2), (bx + 22, by + 1), (bx + 4, by + 4)]), c["meadow3"])
     fence = c["horse"][1] if mode != "night" else c["pine2"]
-    for k in range(9):
-        fx = 1180 + k * 40
-        fy = 870 + k * 4
+    for k in range(6):
+        fx = 1100 + k * 40
+        fy = 880 + k * 4
         s.rect(fx - 1.5, fy - 26, 3, 26, fence)
-    s.add(f'<path d="M1180,{870 - 20} L{1180 + 8 * 40},{870 + 32 - 20}" stroke="{fence}" stroke-width="2.4"/>')
-    s.add(f'<path d="M1180,{870 - 10} L{1180 + 8 * 40},{870 + 32 - 10}" stroke="{fence}" stroke-width="2.4"/>')
+    s.add(f'<path d="M1100,{880 - 20} L{1100 + 5 * 40},{880 + 20 - 20}" stroke="{fence}" stroke-width="2.4"/>')
+    s.add(f'<path d="M1100,{880 - 10} L{1100 + 5 * 40},{880 + 20 - 10}" stroke="{fence}" stroke-width="2.4"/>')
     # horses grazing in the glade, a horseman in papakha and burka
     def horse(x, y, sc, col, flip=False):
         f = -1 if flip else 1
@@ -208,5 +211,5 @@ def build(mode, W, H):
 if __name__ == "__main__":
     if "GA_OUT" not in os.environ:
         sys.exit("export GA_OUT=<night>/renders/f-golden-age first")
-    t = render_all(build, "elbrus", "dusk")
+    t = render_all(build, "elbrus", "dusk", frame=(1.15, 700))  # the domes larger and right of centre (hero)
     print("mean s", sum(t) / len(t))
