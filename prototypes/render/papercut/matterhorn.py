@@ -280,6 +280,7 @@ def build(p, night):
         ya, yb = slope_y(x0) + 16, slope_y(x0 + 34) + 16
         car = [(x0, ya), (x0 + 34, yb), (x0 + 34, yb - 15), (x0, ya - 15)]
         sc.add(car, p["train"], sh=2.5)
+        sc.add([(x0 - 1, ya - 15), (x0 + 35, yb - 15), (x0 + 35, yb - 18), (x0 - 1, ya - 18)], p["rail"], sh=1.2)
         wins = []
         for q in range(3):
             wx = x0 + 4 + q * 10
