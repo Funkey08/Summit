@@ -270,7 +270,7 @@ def paint_massif(P, img, dusk=False):
     shade_line = 200 - (YC - 60) * 0.3
     lit = XC > shade_line
     slab = n1(XC * 0.05 + YC * 0.02, YC * 0.09 - XC * 0.025)          # sheets slant down to the right
-    c = np.where(lit, np.where(slab > 0.7, g[1], np.where(slab > 0.34, g[2], g[3])),
+    c = np.where(lit, np.where(slab > 0.8, g[1], np.where(slab > 0.36, g[2], g[3])),
                  np.where(slab > 0.55, g[4], g[5]))
     # streaks down the steep walls: 2-3 px, varied length, sparse
     sx = v1(np.floor(XC / 2) * 0.64) > 0.78                           # streaks 2 px wide, never hairlines
