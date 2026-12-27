@@ -228,37 +228,42 @@ def paint_aspens(P, img, r, night, front=False):
     front=False draws the groves behind the railway, front=True the ones standing forward in the meadow."""
     r = rng(51)
     asp, gold, tr = P.ramp('aspen'), P.ramp('gold'), P.ramp('trunk')
-    # c8: clonal groves of very different size (aspen clones turn colour together), a tall middle, some
-    # groves standing a little forward into the meadow so the forest edge is not one ruled line
-    groups = ((4, 7, 1), (52, 2, 3), (100, 1, 0), (122, 8, 2), (180, 3, 4), (214, 5, 0), (248, 2, 1),
-              (268, 9, 3), (312, 2, 0))
-    for gi, (gx, n, fwd) in enumerate(groups):
-        x = gx
-        tgt = img if (fwd >= 2) == front else layer()
+    # c9 (lead pm8: near-identical lollipops on one line): aspen clones as groves of very different size and
+    # depth -- broad canopies behind the railway at the forest edge, and nearer groves standing out in the
+    # meadow in front of the train, larger with nearness; trees inside a grove on staggered feet, drawn back
+    # to front so crowns merge into one ragged canopy with a few taller stems
+    # (x0, width, trees, rows in front of the forest foot); fwd >= 3 stands in front of the train
+    groups = ((2, 26, 8, 0), (98, 7, 2, 1), (128, 20, 6, 0), (212, 9, 3, 1), (246, 34, 10, 0),
+              (60, 15, 4, 5), (176, 26, 6, 9), (268, 13, 3, 4), (150, 5, 1, 3))
+    for gi, (gx, gw, n, fwd) in enumerate(groups):
+        tgt = img if (fwd >= 3) == front else layer()
         clone_gold = r.random() < 0.4
+        s = 1.0 + fwd * 0.06                                   # nearer groves are larger
+        trees = []
         for k in range(n):
-            x += 2 + int(r.random() * 4)                       # crowns touch, a grove not a row of lollipops
-            yb = FOREST_BASE + fwd + int(r.random() * 2)
-            mid = 1.0 - abs((k + 0.5) / n - 0.5) * 0.8 if n > 2 else 0.9
-            h = int((12 + r.random() * 8) * (0.7 + 0.5 * mid) + fwd * 1.2)
-            turned = clone_gold and r.random() < 0.85
-            ramp = [gold[0], gold[1], P('meadow', 2)] if turned else asp   # c8: whole crown turned
-            # trunk: 2 px, pale; only the lower third shows under the narrow crown
-            ch = int(h * (0.62 + r.random() * 0.14 + (0.16 if fwd >= 2 else 0.0)))   # forward: crown low over the track
-            for y in range(yb - h + ch // 2, yb + 1):
+            x = gx + int((k + 0.15 + r.random() * 0.7) / n * gw)
+            yb = FOREST_BASE + fwd + int(r.random() * (2 + fwd * 0.5))
+            mid = 1.0 - abs((x - gx) / max(1.0, gw) - 0.5) * 1.2
+            h = int((9 + r.random() * 11) * (0.65 + 0.55 * mid) * s)
+            trees.append((yb, x, h, r.random(), r.random(), r.random(), int(r.random() * 9999)))
+        trees.sort()
+        for (yb, x, h, ra, rb_, rc_, seed) in trees:
+            turned = clone_gold and ra < 0.85
+            ramp = [gold[0], gold[1], P('meadow', 2)] if turned else asp
+            ch = int(h * (0.72 + rb_ * 0.16))                  # crown over the upper 3/4: no stilts
+            for y in range(yb - h + ch // 2, yb + 1):           # 2-px pale trunk
                 put(tgt, x, y, tr[0])
                 put(tgt, x + 1, y, tr[1])
-            cx, cy = x + 0.5, yb - h + ch / 2.0
-            rx, ry = 2.4 + r.random() * 1.2, ch / 2.0
-            nz = vnoise(int(r.random() * 9999))
+            cx, cy = x + 0.5 + (rc_ - 0.5) * 1.5, yb - h + ch / 2.0
+            rx, ry = (2.2 + rc_ * 1.8) * s, ch / 2.0
+            nz = vnoise(seed)
             for yy in range(int(cy - ry) - 1, int(cy + ry) + 2):
                 for xx in range(int(cx - rx) - 2, int(cx + rx) + 3):
                     u, v = (xx + 0.5 - cx) / rx, (yy + 0.5 - cy) / ry
-                    rr_ = 1.0 + (nz(math.atan2(v, u) * 2 + 5) - 0.5) * 0.5
+                    rr_ = 1.0 + (nz(math.atan2(v, u) * 2.5 + 5) - 0.5) * 0.7
                     if u * u + v * v <= rr_:
                         c = ramp[0] if (u * 0.7 + v * 0.7) < -0.25 else ramp[1] if v < 0.45 else ramp[2]
                         put(tgt, xx, yy, c)
-            # trunk shows through the crown's lower gap
             put(tgt, x, yb - h + ch, tr[0])
 
 
