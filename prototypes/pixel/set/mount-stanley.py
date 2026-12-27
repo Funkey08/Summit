@@ -31,7 +31,7 @@ PAL = {
         tus=['#d8c477', '#9aa04e', '#6b7438', '#454b26'],
         lob=['#8fa07a', '#6d7f5e', '#4e5c45'],
         silver=['#c6ccb8', '#9ba38f', '#707863'],
-        water=['#5a4a36', '#3e3226'],
+        water=['#aab3b9', '#7e8890'],
         star='#ffffff', moon='#fffbe6', lamp='#ffd27a',
     ),
     'night': dict(
@@ -45,7 +45,7 @@ PAL = {
         tus=['#45443a', '#33372d', '#272b23', '#1c1f19'],
         lob=['#2c3430', '#232a27', '#1b201e'],
         silver=['#40464a', '#33393c', '#272c2e'],
-        water=['#1c1a1c', '#141214'],
+        water=['#39414d', '#2a303a'],
         star='#fff8e6', moon='#f3efd9', lamp='#ffcf6e',
     ),
 }
@@ -174,7 +174,7 @@ def paint_wall(P, img, top, side, seed):
         t = top[x]
         if t >= H:
             continue
-        rock_to = t + 8 + n1(x / 6.0) * 10
+        rock_to = t + (8 + n1(x / 6.0) * 10) * min(1.0, max(0.0, (104 - t) / 30.0))   # bare rock only up high
         for y in range(max(0, t), FLOOR_Y + 2):
             d = y - t
             if y < rock_to:
