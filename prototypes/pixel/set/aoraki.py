@@ -369,6 +369,56 @@ def mirror(c, night=False):
     for x in range(W):
         for y in range(max(WY + 1, bt[x] - hb[x]), min(H, bt[x] + 1)):
             c[y, x] = I['fx3'] if bt[x] - y > 0 else I['bank2']
+    # cycle 5 (lead review c4: the waterline was one straight full-width line): near the axis the reflection
+    # is the forest foot's shadow (no lit crowns mirrored into symmetric rings), with a wandering lower edge
+    soft = {I['fo0']: I['fo2'], I['fo1']: I['fo2'], I['kh0']: I['fo3']}
+    rdep = 4 + vnoise(W, 9, 95, 3.0)
+    for x in range(W):
+        for y in range(WY + 1, WY + 1 + int(rdep[x])):
+            v = int(c[y, x])
+            c[y, x] = soft.get(v, v)
+    # the shore itself: headlands and bays of the swamp forest's foot, each run its own length; 1-px steps
+    # between runs only where neighbours differ by 1, so no comb of notches
+    q = np.random.default_rng(96)
+    lip = np.zeros(W, int)
+    x, d = 0, 0
+    while x < W:
+        ln = int(q.integers(8, 40))
+        nd = int(q.choice([0, 0, 1, 2, 3, 2, 1]))
+        for xx in range(x, min(W, x + ln)):
+            e = xx - x
+            lip[xx] = d + int(np.sign(nd - d)) * min(abs(nd - d), e // 2)   # ramp 1 px per 2 columns
+        d = nd
+        x += ln
+    for x in range(W):
+        for k in range(lip[x]):
+            y = WY + 1 + k
+            # the forest foot over the water: dark, the lowest row a shade of the bank's edge
+            c[y, x] = I['fo3'] if k < lip[x] - 1 else I['kh1']
+    # low shore scrub (manuka, flax) on the headlands, standing in front of the forest wall: rounded crowns
+    # of different widths, lit on top-left, so the shore has relief instead of one ruled edge (ref-1)
+    q = np.random.default_rng(99)
+    x = 0
+    while x < W:
+        w = int(q.integers(4, 11))
+        if lip[min(W - 1, x + w // 2)] >= 1 and q.random() < 0.8:
+            base = WY + lip[min(W - 1, x + w // 2)]
+            h = int(q.integers(2, 5)) + (w > 7)
+            pk = x + int(w * q.uniform(0.3, 0.6))
+            for xx in range(x, min(W, x + w)):
+                e = (pk - xx) / max(1, pk - x) if xx < pk else (xx - pk) / max(1, x + w - 1 - pk)
+                top = base - int(round(h * (1 - e ** 2)))
+                for y in range(top, base + 1):
+                    if y == top and xx <= pk:
+                        n = 'fo0'
+                    elif y == top or (xx > pk + 1 and y < base):
+                        n = 'fo1' if xx <= pk + 1 else 'fo2'
+                    else:
+                        n = 'fo2' if y < base else 'fo3'
+                    c[y, xx] = I[n]
+            x += w - int(q.integers(0, 3))
+        else:
+            x += w + int(q.integers(2, 10))
     # the broken waterline at the far shore (pixlib rule: never one ruled line): short sky-lit calm runs
     q = np.random.default_rng(94)
     x = int(q.integers(0, 10))
