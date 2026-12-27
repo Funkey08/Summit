@@ -2,9 +2,13 @@
 
 Run: nice uv run --with numpy --with pillow --with tifffile --with imagecodecs --with pyproj python matterhorn.py [app] [wall]
 """
+import math
 import os
 import sys
 import time
+
+import numpy as np
+from PIL import ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
@@ -70,15 +74,88 @@ DAWN = dict(
 )
 
 
+def cottongrass(img, style, seed=21):
+    """Cottongrass in clumps of uneven size and depth along the shore (cycle 13; was heads on 12% of the
+    grass-blade tips = one even row of dots): a few dense clumps, some sparse ones, nearer (lower) stems taller
+    with bigger heads, each head a small upright tuft on a thin stem rooted in the bank."""
+    W, H = img.size
+    rng = np.random.default_rng(seed)
+    dr = ImageDraw.Draw(img)
+    stem = style["tuft"]
+    head = style["heads"]
+    shade = tuple(int(a * 0.82 + b * 0.18) for a, b in zip(head, stem))
+    centres = []
+    x = rng.uniform(0.0, 0.06)
+    while x < 1.0:
+        centres.append(x)
+        x += rng.choice([rng.uniform(0.03, 0.07), rng.uniform(0.10, 0.22)], p=[0.45, 0.55])
+    for cx in centres:
+        size = rng.choice([3, 5, 8, 14], p=[0.3, 0.3, 0.25, 0.15])
+        depth = rng.uniform(0.0, 1.0)                  # 0 = back of the bank, 1 = nearest
+        for _ in range(size):
+            dz = float(np.clip(depth + rng.normal(0, 0.12), 0, 1))
+            bx = (cx + rng.normal(0, 0.012 + 0.004 * size / 8)) * W
+            by = H * (0.978 + 0.03 * dz)
+            hgt = H * (0.03 + 0.045 * dz) * rng.uniform(0.7, 1.15)
+            lean = rng.normal(0.06, 0.12) * hgt
+            tx, ty = bx + lean, by - hgt
+            sw = max(1.0, H * 0.0016)
+            dr.line([(bx, by), ((bx + tx) / 2 + lean * 0.1, (by + ty) / 2), (tx, ty)], fill=stem, width=int(sw))
+            r = H * (0.0026 + 0.0026 * dz) * rng.uniform(0.85, 1.2)
+            dr.ellipse([tx - r * 0.9, ty - r * 1.35, tx + r * 0.9, ty + r * 0.75], fill=shade)
+            dr.ellipse([tx - r * 0.8, ty - r * 1.45, tx + r * 0.6, ty + r * 0.45], fill=head)
+    return img
+
+
 def extras(style):
     def f(img, sc, lab, ss):
+        if COTTON and style.get("heads"):
+            img = T.shore_bank(img, style["bank"], 0.95, seed=8, tuft_color=style["tuft"])
+            return cottongrass(img, style)
         return T.shore_bank(img, style["bank"], 0.95, seed=8, tuft_color=style["tuft"], heads=style.get("heads"))
     return f
 
 
+COTTON = True
+
+
+class NearFlat:
+    """Poster licence (cycle 13): the near ground (the Riffelhorn wall on the left) lowered toward the lake
+    level so the wall frames the picture instead of filling a third of it (ref-1/ref-3: the left slope rises
+    only to about mid-frame). Height above the lake is scaled by k inside d1 m of the eye, ramping back to the
+    true height at d2 m; the far terrain (the Matterhorn, the ranges) is untouched."""
+
+    def __init__(self, D, lat0, lon0, base, k=0.5, d1=1200.0, d2=3000.0):
+        self.D, self.lat0, self.lon0, self.base = D, lat0, lon0, base
+        self.k, self.d1, self.d2 = k, d1, d2
+        self.lifts = D.lifts
+        self.coslat = math.cos(math.radians(lat0))
+
+    def __call__(self, la, lo):
+        h = self.D(la, lo)
+        dy = (np.asarray(la) - self.lat0) * 111195.0
+        dx = (np.asarray(lo) - self.lon0) * 111195.0 * self.coslat
+        d = np.hypot(dx, dy)
+        t = np.clip((d - self.d1) / (self.d2 - self.d1), 0.0, 1.0)
+        f = self.k + (1.0 - self.k) * (t * t * (3 - 2 * t))
+        above = np.maximum(h - self.base, 0.0)
+        return h - above * (1.0 - f)
+
+
+NEAR = dict(k=0.5, d1=1200.0, d2=3000.0)
+
+
+def scene():
+    sc = T.Scene("matterhorn", fov=42.0, exag=1.0, summit_x=0.46, summit_y=0.27, dmax_km=40, d0=4.0)
+    if NEAR:
+        base = sc.lake if sc.lake is not None else sc.h0 - 1.7
+        sc.D = NearFlat(sc.D, sc.view["lat"], sc.view["lon"], base + 2.0, **NEAR)
+    return sc
+
+
 def main():
     t0 = time.time()
-    sc = T.Scene("matterhorn", fov=42.0, exag=1.0, summit_x=0.46, summit_y=0.27, dmax_km=40, d0=4.0)
+    sc = scene()
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
