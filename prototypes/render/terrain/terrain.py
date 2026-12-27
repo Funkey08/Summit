@@ -261,6 +261,30 @@ def light(sc, sun_az, sun_alt):
     return nx * math.sin(a) * math.cos(e) + ny * math.cos(a) * math.cos(e) + nz * math.sin(e)
 
 
+def _shade_clean_pass(ndi, sc_, terr, mat, tone, tv0, area0, H, W):
+    """Compact regions of tone `tv0` on snow under `area0` of the frame (elongation < `elong`) -> mid tone;
+    long strips (gullies, ribs, face edges) stay."""
+    sh = terr & (mat == SNOW) & (tone == tv0)
+    comp, n = ndi.label(sh)
+    if not n:
+        return
+    yy, xx = np.nonzero(sh)
+    cid = comp[yy, xx]
+    cnt = np.bincount(cid, minlength=n + 1).astype(np.float64)
+    cnt[0] = 1
+    mx, my = np.bincount(cid, xx, n + 1) / cnt, np.bincount(cid, yy, n + 1) / cnt
+    dx, dy = xx - mx[cid], yy - my[cid]
+    sxx, syy = np.bincount(cid, dx * dx, n + 1) / cnt, np.bincount(cid, dy * dy, n + 1) / cnt
+    sxy = np.bincount(cid, dx * dy, n + 1) / cnt
+    tr, det = sxx + syy, sxx * syy - sxy * sxy
+    disc = np.sqrt(np.maximum(tr * tr / 4 - det, 0))
+    elong = np.sqrt((tr / 2 + disc) / np.maximum(tr / 2 - disc, 1e-6))
+    small = (cnt < area0 * H * W) & (elong < sc_.get("elong", 3.0))
+    small[0] = False
+    tone[sh & small[comp]] = 1
+    print(f"    shade_clean: tone {tv0}: {n} regions on snow, {int(small[1:].sum())} set to mid tone")
+
+
 def labels(sc, style, m):
     H, W = sc.dist.shape
     lab = np.zeros((H, W), np.uint8)
@@ -286,24 +310,10 @@ def labels(sc, style, m):
         # `area` (fraction of the frame) the mid tone, keep big shadowed faces and long gully strips
         from scipy import ndimage as ndi
         sc_ = m["shade_clean"]
-        sh = terr & (mat == SNOW) & (tone == 0)
-        comp, n = ndi.label(sh)
-        if n:
-            yy, xx = np.nonzero(sh)
-            cid = comp[yy, xx]
-            cnt = np.bincount(cid, minlength=n + 1).astype(np.float64)
-            cnt[0] = 1
-            mx, my = np.bincount(cid, xx, n + 1) / cnt, np.bincount(cid, yy, n + 1) / cnt
-            dx, dy = xx - mx[cid], yy - my[cid]
-            sxx, syy = np.bincount(cid, dx * dx, n + 1) / cnt, np.bincount(cid, dy * dy, n + 1) / cnt
-            sxy = np.bincount(cid, dx * dy, n + 1) / cnt
-            tr, det = sxx + syy, sxx * syy - sxy * sxy
-            disc = np.sqrt(np.maximum(tr * tr / 4 - det, 0))
-            elong = np.sqrt((tr / 2 + disc) / np.maximum(tr / 2 - disc, 1e-6))
-            small = (cnt < sc_.get("area", 0.006) * H * W) & (elong < sc_.get("elong", 3.0))
-            small[0] = False
-            tone[sh & small[comp]] = 1
-            print(f"    shade_clean: {n} shadow regions on snow, {int(small[1:].sum())} lifted to mid tone")
+        # cycle 6: optionally also compact LIT patches on snow (white blobs) -> mid tone, with their own area
+        passes = [(0, sc_.get("area", 0.006))] + ([(2, sc_["lit_area"])] if "lit_area" in sc_ else [])
+        for tv0, area0 in passes:
+            _shade_clean_pass(ndi, sc_, terr, mat, tone, tv0, area0, H, W)
     hz = np.digitize(np.nan_to_num(sc.dist, nan=1e9), np.array(m["haze_km"]) * 1000.0).astype(np.int16)
     hz = np.clip(hz, 0, NH - 1)
     t = 1 + (mat * 3 + tone) * NH + hz

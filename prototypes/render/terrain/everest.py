@@ -33,10 +33,16 @@ LAND_APP = dict(LAND, rock_above=(7950, 25),
                 ribs=dict(line=5350, above=5000, slope_rib=90, slope_wall=60, conv=1e9, k=0.005, s_min=40, s_max=160),
                 # cycle 5: compact wall patches still read as dark blobs; keep only long narrow rock (ribs,
                 # wall strips, elongation >= 3) plus the summit pyramid
-                rock_elong=3.0, shade_clean=dict(area=0.008, elong=3.0), min_area=4000)
+                rock_elong=4.0, shade_clean=dict(area=0.03, elong=3.0, lit_area=0.012), min_area=4000)
+# cycle 6: the lead still saw rounded pale-blue shade patches on the snow. The noon sun now comes from the
+# south-west at 48 degrees (early afternoon), so light and shade split along the real faces and ribs as long
+# facets; compact shadow regions under 3% of the frame and compact white lit blobs under 1.2% take the mid
+# tone; rock must be 4x longer than wide (the last dark blob on the lower face goes). (8 variants compared in
+# scratch ev_var_c6.py; this is variant f.)
+LAND_DUSK = dict(LAND_APP, rock_elong=3.0, shade_clean=dict(area=0.008, elong=3.0))   # wallpaper as cycle 5
 
 DAY = dict(
-    sun_az=215, sun_alt=62, tone_edges=[0.62, 0.88],
+    sun_az=235, sun_alt=48, tone_edges=[0.62, 0.88],
     sky=[(214, 222, 236), (190, 206, 232), (160, 184, 226), (128, 158, 216), (104, 134, 204),
          (82, 110, 190), (64, 88, 172), (50, 70, 156)],
     sky_pick=[1, 3, 5, 7],
@@ -65,10 +71,12 @@ NIGHT = dict(
 
 NIGHT = T.moonlit(NIGHT, pal=dict(snow=[(86, 108, 136), (150, 172, 192), (214, 226, 232)],
                                   rock=[(54, 66, 90), (104, 120, 144), (132, 148, 170)]),
-                   moon_xy=(0.10, 0.12), glow_r=10.0, glow_amt=0.55, tone_edges=[0.45, 0.78])
+                   moon_xy=(0.10, 0.12), glow_r=10.0, glow_amt=0.55, tone_edges=[0.30, 0.62])
 # moon at the upper-left edge (the faces seen from Kala Patthar look south-west): the pyramid's moon-side face
 # is lit, its far face dark, so the summit carries the night's sharpest terminator
-LAND_NIGHT = LAND_APP
+# cycle 6: nights lost 2-5 in review as "close to a darkened day": lower tone edges so every moon-side face
+# takes the pale moonlit snow ink; the night keeps its lit faces (no lit-blob clean-up)
+LAND_NIGHT = dict(LAND_APP, shade_clean=dict(area=0.03, elong=3.0))
 # cycle 4: house moonlit palette (blue-teal, warm tent); the rock inks are lifted so the summit pyramid's
 # moon-side face reads against the night sky at 320 px
 
@@ -193,7 +201,7 @@ def main():
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
-        T.render(sc, DUSK, LAND_APP, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/everest.png", extras(DUSK))
+        T.render(sc, DUSK, LAND_DUSK, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/everest.png", extras(DUSK))
     print(f"total {time.time() - t0:.0f}s")
 
 
