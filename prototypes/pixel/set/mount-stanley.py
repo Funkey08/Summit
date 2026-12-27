@@ -498,6 +498,8 @@ class Scene:
                             math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
                         img[y, x] = P('moon')
         paint_massif(P, img, night)
+        yy0 = np.arange(H)[:, None]
+        pixlib.despeckle(img, mask=(yy0 >= MASSIF[None, :] + 1) & (yy0 < FLOOR_Y))   # lone specks on rock/ice
         # the upper valley head (Upper Bigo, Lake Bujuku moraines): a hazier dark ridge that hides the
         # massif's foot, so the massif sits far back at the valley head (ref-1)
         # cycle 6 (lead c5: 'mist as flat grey bars'): ref-1's mist fills the valley between the massif and
