@@ -51,7 +51,8 @@ enum Audit {
             var y = Double(fb.maxY)
             var hit: Double? = nil
             while y >= Double(fb.minY) {
-                if path.contains(CGPoint(x: x, y: y).applying(inv), using: .winding) { hit = y; break }
+                if path.contains(CGPoint(x: x, y: y).applying(inv), using: .winding),
+                   i.seat.map({ contains($0, CGPoint(x: x, y: y)) }) ?? true { hit = y; break }
                 y -= step
             }
             out.append((x, hit))

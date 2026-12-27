@@ -635,6 +635,15 @@ public final class PosterRenderer {
         guard let a = assets[i.asset] else { return }
         // cull what would be smaller than a pixel
         if a.heightM * i.pxPerMetre < unit * 0.7 { return }
+        if let seat = i.seat, seat.count > 2 {
+            // a seated instance: the part below its ground's line stays buried
+            cg.saveGState()
+            cg.addPath(polyPath([seat]))
+            cg.clip()
+            drawAsset(cg, a, transform: i.transform, tints: i.tints, haze: i.haze, variation: i.variation, filter: filter)
+            cg.restoreGState()
+            return
+        }
         drawAsset(cg, a, transform: i.transform, tints: i.tints, haze: i.haze, variation: i.variation, filter: filter)
     }
 
