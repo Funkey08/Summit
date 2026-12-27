@@ -267,6 +267,30 @@ struct BuilderTests {
         }
     }
 
+    @Test func walkedLineEndsAtTheHikerOnASeenRoute() throws {
+        // the walk is paced along the route as seen: on every peak at every checked progress the hiker stands on a
+        // drawn dash in view and the walked line (solid accent) is not empty and ends exactly at the hiker
+        let P = { (x: Double, v: Bool, t: Double) in TrailModel.Point(point: CGPoint(x: x, y: 500), visible: v, t: t) }
+        let pts = [P(0, false, 0), P(100, false, 0.3), P(200, true, 0.5), P(400, true, 1)]
+        let w = TrailModel.seenWalk(pts, progress: 0.4, view: CGRect(x: 0, y: 0, width: 1600, height: 900))
+        #expect(w?.0 == CGPoint(x: 280, y: 500), "40% of the seen route, though its first half is hidden")
+        let b = SceneBuilder(assets: Repo.assets)
+        var unseen = Set<String>()
+        for e in Repo.library.entries {
+            let m = try Repo.library.mountainWithLandscape(id: e.id)
+            for p in [0.05, 0.4, 0.95] {
+                let tr = b.build(mountain: m, progress: p, hour: 12).trail
+                guard let h = tr.hiker else { Issue.record("\(e.id) at p=\(p): no hiker"); continue }
+                // a route with no dash drawn at all (Denali: the West Buttress is on the far side) has nothing to walk
+                if !TrailModel.visibleRuns(tr.points).contains(where: { $0.count > 1 }) { unseen.insert(e.id); continue }
+                let end = TrailModel.visibleRuns(tr.points, upto: tr.progress).last { $0.count > 1 }?.last
+                let joined = end.map { hypot(Double($0.x - h.x), Double($0.y - h.y)) < 0.5 } ?? false
+                #expect(tr.hikerVisible && joined, "\(e.id) at p=\(p): walked line ends at \(String(describing: end)), hiker at \(h)")
+            }
+        }
+        #expect(unseen.isSubset(of: ["denali"]), "routes with no drawn dash: \(unseen.sorted())")
+    }
+
     @Test func routeHiddenBehindMiddleGroundHousesAndTrees() throws {
         // no visible route point lies inside a middle-ground house, tree or town shape above its foot (where it
         // would be drawn over the roof or crown), on any peak; a `routeFrom` scene draws nothing before it
