@@ -260,7 +260,7 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
                     img[y, x] = cl[3]                       # the bank's shaded lower lobes (ref-1: greyer low)
 
 
-def heather_belt(P, img):
+def heather_belt(P, img, night=False):
     """Giant heather at the back of the floor (ref-4): a belt of rounded dark crowns with lit caps, two rows."""
     hb = P.ramp('heath')
     r = rng(41)
@@ -300,7 +300,7 @@ def heather_belt(P, img):
                     if nx * nx + ny * ny <= 1:
                         img[yy, xx] = hb[0] if (ny * 0.85 + nx * 0.5) < -0.5 else (hb[1] if ny < 0.4 else hb[2])
                         if ny < 0.0 and nl(xx / 4.0, yy / 2.5) > 0.66:
-                            img[yy, xx] = P('silver', 1)     # cycle 6 (ref-4): grey-green beard lichen on the crowns
+                            img[yy, xx] = P('silver', 2 if night else 1)   # cycle 6 (ref-4): grey-green beard lichen on the crowns
             x += rad * (1.5 + r.random() * 0.7)
 
 
@@ -538,7 +538,7 @@ class Scene:
         yy = np.arange(H)[:, None]
         paint_wall(P, img, SPEKE, 'right', 71)
         paint_wall(P, img, BAKER, 'left', 81)
-        heather_belt(P, img)
+        heather_belt(P, img, night)
         self.lights = []
         paint_bog(P, img, night, self.lights)
         self.img = img
