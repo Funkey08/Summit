@@ -390,11 +390,11 @@ def paint_farm(P, img, night, lights):
             roof = main_roof if r.random() < 0.75 else ('roof' if main_roof == 'roofg' else 'roofg')
             walls = ('wall', 0, 1) if r.random() < 0.6 else ('wall', 1, 2)
             items.append((base, 'h', x, w, hh, roof, walls))
-        for _ in range(n + 2):                                   # garden trees / bananas in the gaps
+        for _ in range(2 * n + 4):                               # garden trees / bananas in the gaps
             x = hx + (r.random() - 0.5) * 2 * (rx + 3)
             base = int(round(cy + (r.random() - 0.5) * 2 * ry + 1))
-            if any(b[0] + 2 <= x <= b[2] - 2 and b[1] <= base <= b[3] for b in boxes):
-                continue
+            if any(b[0] - 1 <= x <= b[2] + 1 and b[1] - 1 <= base <= b[3] + 3 for b in boxes):
+                continue                                         # c6: no crown speckling a roof behind it
             items.append((base, 'b' if r.random() < 0.35 else 't', x, 0, 0, None, None))
         items.sort(key=lambda q: (q[0], q[2]))
         for base, kind, x, w, hh, roof, walls in items:
