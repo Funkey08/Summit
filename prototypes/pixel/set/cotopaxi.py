@@ -132,8 +132,9 @@ class Scene:
         n2 = vnoise2(31)
         n1 = vnoise(32)
         # gullies on the north face: fall lines fanning from the rim, x quantized to 2 px (no 1-px combing)
-        gul = [(-0.41, 1.0, 26, 0.05), (-0.2, 0.8, 8, 0.035), (-0.04, 1.0, 18, 0.045),
-               (0.15, 0.9, 30, 0.05), (0.33, 0.7, 12, 0.04), (0.52, 0.9, 20, 0.05)]   # none along the skyline
+        # lead pm9: thin dark wandering gullies read as doodles -> a few BROAD ribs/channels on the fall line
+        gul = [(-0.40, 1.0, 22, 0.10), (-0.10, 0.9, 14, 0.085),
+               (0.20, 1.0, 26, 0.10), (0.47, 0.85, 16, 0.09)]   # none along the skyline
         for x in range(W):
             t0 = int(math.ceil(top[x]))
             for y in range(t0, 128):
@@ -142,7 +143,7 @@ class Scene:
                 ang = (xq - SX) / max(6.0, dy * 1.9)       # fan coordinate (constant along a fall line)
                 g, glen, gside = 0.0, 0, 0.0
                 for (a, s, ln, gw) in gul:
-                    a2 = a + 0.025 * math.sin(dy * 0.21 + a * 9)          # gullies wander a little
+                    a2 = a + 0.008 * math.sin(dy * 0.07 + a * 9)          # straight fall lines, barely wandering
                     gv = s * max(0.0, 1 - abs(ang - a2) / gw)
                     if gv > g:
                         g, glen, gside = gv, ln, ang - a2
@@ -165,12 +166,10 @@ class Scene:
                 else:
                     v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 5.0) - 0.5)
                     k = (0 if v < 0.7 else 1) if lit else (2 if v < 0.66 else 3)   # lit west flank, shaded east flank (lead pm8)
-                    if g > 0.55 and y < scor_edge + glen:
-                        k = min(3, k + 2)                         # darker lahar gullies of varied length
-                    elif g > 0.6 and y > scor_edge + glen + 4:
-                        k = min(3, k + 1)                         # the lahar channel runs on, shallower, to the foot
-                    elif 0.15 < g < 0.5 and gside < 0 and y > scor_edge + 6 and lit:
-                        k = 0                                     # its sunlit west levee
+                    if g > 0.35 and gside > 0:
+                        k = min(3, k + 1)                         # broad channel: its shaded east half one step down
+                    elif g > 0.35 and gside <= 0 and lit:
+                        k = 0                                     # the rib's sunlit west side
                     img[y, x] = ash[k]
         despeckle(img, mask=img >= 0, passes=2)
         widen_hairlines(img, img >= 0)
