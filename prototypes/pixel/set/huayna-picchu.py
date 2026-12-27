@@ -17,6 +17,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, Palette, paint_sky, paint_orb, star_field,
                     draw_stars, save_still, check_png, check_frame, mark, export_scene)
 from pixlib.canvas import widen_hairlines
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'huayna-picchu'))
+from citadel import citadel, terraces, near_left
 
 PEAK = 'huayna-picchu'
 FRAME_MS, NF = 90, 72
@@ -223,113 +225,15 @@ class Scene:
         for x in range(84, 282):
             for y in range(int(sad_top[x]), H):
                 land[y, x] = gr[2] if n3(x / 6.0 + 70, y / 4.0) > 0.55 else gr[1]
-        rc = rng(301)
-        # the plaza: an irregular bright lawn, two levels
-        plaza = [(150, 148, 30, 6), (156, 154, 22, 5)]
-        occ = np.zeros((H, W), dtype=bool)
-        for (px, py, pw, ph) in plaza:
-            for y in range(py, py + ph):
-                for x in range(px + (y - py) // 2, px + pw - (y - py) // 3):
-                    land[y, x] = gr[0] if (y - py) > 0 or x % 7 else gr[1]
-                    occ[y, x] = True
-        # houses: rows following the contours (two sectors, left urban and right), each a lit wall top, a
-        # darker inner floor and a shaded south face; gables on some; ichu thatch on a few
-        houses = []
-        for (x0, x1, y0, y1, dens) in ((100, 150, 145, 178, 1.0), (182, 264, 142, 174, 1.0),
-                                       (146, 186, 160, 178, 0.9), (126, 150, 143, 160, 0.8)):
-            y = y0
-            while y < y1:
-                x = x0 + rc.random() * 3
-                while x < x1:
-                    w = 5 + int(rc.random() * 6)
-                    hh = 4 + int(rc.random() * 2)
-                    if rc.random() < dens * 0.92:
-                        houses.append((int(x), int(y + rc.random() * 1.5), w, hh))
-                    x += w - 1 + (2 if rc.random() < 0.18 else 0)     # shared walls; a lane now and then
-                y += 5 + int(rc.random() * 2)
-        thatched = set(rc.choice(len(houses), 9, replace=False).tolist()) if len(houses) > 12 else set()
-        roofs = []
-        for i, (hx, hy, w, hh) in enumerate(houses):
-            if hy < sad_top[min(W - 1, hx)] + 1 or occ[hy + 1:hy + hh, hx + 1:hx + w - 1].any():
-                continue
-            occ[hy:hy + hh, hx:hx + w] = True
-            tone = rc.random()
-            for y in range(hy, hy + hh + 1):
-                for x in range(hx, hx + w):
-                    if y == hy + hh:
-                        land[y, x] = wl[3]                                      # shadow on the ground
-                    elif y == hy or x == hx:
-                        land[y, x] = wl[0] if tone < 0.35 else wl[1]            # wall tops, some catching light
-                    elif x == hx + w - 1 or y == hy + hh - 1:
-                        land[y, x] = wl[2]
-                    else:
-                        land[y, x] = wl[2] if tone < 0.6 else wl[3] if tone < 0.85 else gr[3]   # roofless floors
-            if i in thatched and w >= 5:
-                roofs.append((hx, hy, w))
-            elif rc.random() < 0.3 and w >= 5:
-                gx = hx + w // 2                                                # a stone gable
-                for k in range(3):
-                    for x in range(gx - 2 + k, gx + 2 - k + 1):
-                        land[hy - k, x] = wl[0] if x <= gx else wl[1]
-        for (hx, hy, w) in roofs:
-            # a re-thatched house: steep hipped ichu roof above the walls, shaggy eave
-            for k in range(4):
-                for x in range(hx - 1 + k, hx + w + 1 - k):
-                    land[hy - k + 1, x] = th[0] if x < hx + w // 2 else th[1]
-            for x in range(hx - 1, hx + w + 1):
-                land[hy + 2, x] = th[2] if x % 2 else th[1]
-        # agricultural terraces stepping down the left (ref-1): curved green steps with grey retaining walls,
-        # each step 4-5 rows: 2-3 rows of grass then a 2-row stone wall face
-        tn = vnoise(77)
-        for k in range(8):
-            cy = 146 + k * 5
-            xa = 50 + k * 5 + int(tn(k * 3.1) * 8)                 # ragged ends: the forest takes each step
-            for x in range(xa, 116 - k):
-                yy = int(cy + (116 - x) * 0.2 + ((x - 84) / 40.0) ** 2 * 3)   # steps follow the falling slope
-                if yy + 4 >= H:
-                    continue
-                for j in range(3):
-                    land[yy + j, x] = gr[1] if j < 2 else gr[2]
-                land[yy + 3, x] = wl[1] if n2(x / 3.0 + 120, k * 1.7) < 0.7 else wl[2]
-                land[yy + 4, x] = wl[2]
-        # terraces dropping away below the citadel (ref-1): curved green steps with stone faces
-        for k in range(4):
-            cy = 177 + k * 5
-            for x in range(118 + k * 7, 236 - k * 5):
-                yy = int(cy + ((x - 176) / 60.0) ** 2 * 5)
-                if yy + 4 < 199 and not occ[yy, x]:
-                    land[yy, x] = gr[1]
-                    land[yy + 1, x] = gr[1]
-                    land[yy + 2, x] = gr[2]
-                    land[yy + 3, x] = wl[1] if (x // 4 + k) % 5 else wl[2]
-                    land[yy + 4, x] = wl[2]
-        # terraces dropping away on the citadel's right side
-        for k in range(4):
-            cy = 166 + k * 5
-            for x in range(236 + k * 2, 284):
-                yy = cy + int((x - 236) * 0.18)
-                if yy + 3 < H:
-                    land[yy, x] = gr[1]
-                    land[yy + 1, x] = gr[1]
-                    land[yy + 2, x] = wl[1]
-                    land[yy + 3, x] = wl[2]
-        # a few trees in the citadel's gaps (ref-1: a lone tree by the plaza, a few at the terrace edges)
-        for (tx, tb, tr_) in ((186, 158, 3.2), (147, 147, 2.6), (232, 151, 2.8)):
-            for yy in range(int(tb - tr_ * 2.2), tb + 1):
-                for xx in range(int(tx - tr_) - 1, int(tx + tr_) + 2):
-                    u, v = (xx + 0.5 - tx) / tr_, (yy + 0.5 - (tb - tr_ * 1.2 - 1)) / (tr_ * 0.95)
-                    if u * u + v * v <= 1.0:
-                        land[yy, xx] = fo[0] if (u + 0.3) ** 2 + (v + 0.4) ** 2 < 0.3 else fo[1] if u + v < 0.4 else fo[2]
-            for yy in range(int(tb - 1), tb + 1):
-                land[yy, int(tx)] = P('trunk')
-                land[yy, int(tx) + 1] = P('trunk')
+        occ = citadel(land, P, sad_top, n2)
+        terraces(land, P, occ, n2)
         # 7. cloud wisps lying in the Urubamba gorge (ref-6, scene note), behind the near slopes
         cm = np.zeros((H, W), dtype=bool)
         cm[138:200, 90:290] = True
         widen_hairlines(land.T, cm.T, min_len=6, side=1)     # shared 1-row walls in the maze -> 2 rows
         self.cloud = layer()
         cloud_wisp(self.cloud, P, 42, 124, 64, 22, 51)                     # mist rising out of the gorge
-        cloud_wisp(self.cloud, P, 86, 141, 34, 12, 57, mask=lambda x, y: land[y, x] not in (gr[0], gr[1], gr[2], wl[1], wl[2]))
+        cloud_wisp(self.cloud, P, 100, 143, 62, 16, 57, mask=lambda x, y: land[y, x] not in (gr[0], gr[1], gr[2], wl[0], wl[1], wl[2], wl[3]))
         cloud_wisp(self.cloud, P, 272, 122, 40, 16, 53, mask=lambda x, y: y > put_[x] - 3 or put_[x] >= 999)
         cloud_wisp(self.cloud, P, 226, 95, 12, 9, 55)                         # a scrap clinging to the east face
         # 8. foreground: the Guardhouse terraces: grassy steps with dry-stone walls curving up to the right,
@@ -347,6 +251,7 @@ class Scene:
                 for y in range(int(ft[x]), H):
                     v = n3((x // 2 * 2 + y * 0.8) / 18.0 + 40, y / 5.0) + (y - ft[x]) / 70.0   # nearer = darker
                     fg[y, x] = gr[0] if y - ft[x] < 2 else (gr[1] if v < 0.62 else gr[2] if v < 1.0 else gr[3])
+        near_left(fg, P, lg, n2)
         # two stone terrace walls across the slope (2-3 rows tall, the near one taller)
         for (off, hgt, xs) in ((9, 2, 196), (20, 3, 176)):
             for x in range(xs, W):
