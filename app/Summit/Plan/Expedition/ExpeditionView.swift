@@ -156,17 +156,25 @@ struct ExpeditionView: View {
                 // The set-off/top/climb readouts are left to the poster's caption, so the
                 // sheet is only as tall as the settings.
                 // No paper box: an edgeless shade fades in from the window's right edge
-                // (a gradient, no blur) and the plan is printed on it in white.
-                LinearGradient(stops: [.init(color: .clear, location: 0),
-                                       .init(color: .black.opacity(0.22), location: 0.45),
-                                       .init(color: .black.opacity(0.5), location: 1)],
+                // (a gradient, no blur) and the plan is printed on it in the title's ink:
+                // white on a dark shade on night skies, ink on a pale wash on day skies.
+                let light = model.planMountain.map { PosterTitle.lightSky($0, look: model.look) } ?? false
+                let wash = light ? Palette.paper : Color.black
+                LinearGradient(stops: [.init(color: wash.opacity(0), location: 0),
+                                       .init(color: wash.opacity(light ? 0.34 : 0.22), location: 0.45),
+                                       .init(color: wash.opacity(light ? 0.72 : 0.5), location: 1)],
                                startPoint: .leading, endPoint: .trailing)
                     .frame(width: Self.railWidth + 150)
+                    // Fades out below the plan too, so the foreground stays clear.
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                                 .init(color: .black, location: 0.6),
+                                                 .init(color: .clear, location: 0.9)],
+                                         startPoint: .top, endPoint: .bottom))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
                     .transition(.opacity)
-                PlanRail(showsReadouts: false)
+                PlanRail(showsReadouts: false, light: light)
                     .frame(width: Self.railWidth)
                     .padding(.top, TopBar.height + 4)
                     .padding([.trailing, .bottom], Self.railInset)
@@ -590,6 +598,8 @@ struct PosterHint: View {
 struct PlanToggle: View {
     @Environment(AppModel.self) private var model
     var onPaper = false
+    /// On the open plan's pale day wash: ink, else white.
+    var light = false
 
     var body: some View {
         let open = model.planRailOpen
@@ -606,12 +616,12 @@ struct PlanToggle: View {
                         .font(Typo.body(14, .semibold))
                 }
             }
-            .foregroundStyle(onPaper ? Color.white : Palette.ink)
+            .foregroundStyle(onPaper && !light ? Color.white : Palette.ink)
             .padding(.horizontal, onPaper ? 0 : 16)
             .frame(width: onPaper ? 30 : nil, height: onPaper ? 30 : 38)
             .background {
                 if onPaper {
-                    Circle().fill(Color.white.opacity(0.12))
+                    Circle().fill(light ? Palette.ink.opacity(0.07) : Color.white.opacity(0.12))
                 } else {
                     // A paper button (ink on paper, about 12:1) reads on dark trees and bright
                     // snow alike; a flat offset print in ink, no blur.
@@ -640,6 +650,9 @@ struct PlanRail: View {
     @State private var contentHeight: CGFloat = 0
     @State private var viewportHeight: CGFloat = 0
     var showsReadouts = true
+    /// Printed over a pale day sky: ink type on a pale wash (else white on a dark shade).
+    var light = false
+    private var fg: Color { light ? Palette.ink : .white }
 
     var body: some View {
         @Bindable var model = model
@@ -649,10 +662,10 @@ struct PlanRail: View {
                 // The peak's name is the poster's title; the rail does not repeat it.
                 Text("Plan the climb")
                     .font(Typo.display(18, .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(fg)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                PlanToggle(onPaper: true)
+                PlanToggle(onPaper: true, light: light)
             }
             .padding(.bottom, 4)
 
@@ -660,24 +673,24 @@ struct PlanRail: View {
                 VStack(alignment: .leading, spacing: 20) {
                     section("Today I'm working on") {
                         TextField("", text: $model.task,
-                                  prompt: Text("The task you want to finish").foregroundStyle(Color.white.opacity(0.62)),
+                                  prompt: Text("The task you want to finish").foregroundStyle(fg.opacity(0.62)),
                                   axis: .vertical)
                             .textFieldStyle(.plain)
                             .font(Typo.body(15, .medium))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(fg)
                             .lineLimit(1...3)
                             .focused($taskFocused)
                             .padding(.vertical, 6)
                             .overlay(alignment: .bottom) {
                                 Rectangle()
-                                    .fill(taskFocused ? Palette.accent : Color.white.opacity(0.4))
+                                    .fill(taskFocused ? Palette.accent : fg.opacity(0.4))
                                     .frame(height: taskFocused ? 2 : 1.2)
                                     .animation(Motion.quick, value: taskFocused)
                             }
                             .accessibilityLabel("Today I'm working on")
                     }
                     section("Climb for") {
-                        PrintedDurations(selection: Binding(
+                        PrintedDurations(light: light, selection: Binding(
                             get: { model.plan.minutes },
                             set: { model.selectDuration($0) }
                         ))
@@ -691,7 +704,7 @@ struct PlanRail: View {
                             railStep("chevron.left", label: "Previous peak", peaks: peaks, to: index - 1)
                             Text(m?.name ?? "")
                                 .font(Typo.body(14, .semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(fg)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
                                 .contentTransition(.opacity)
@@ -699,7 +712,7 @@ struct PlanRail: View {
                             Text("\(index + 1) / \(peaks.count)")
                                 .font(Typo.body(12.5, .medium))
                                 .monospacedDigit()
-                                .foregroundStyle(Color.white.opacity(0.72))
+                                .foregroundStyle(fg.opacity(0.72))
                                 .accessibilityLabel("Peak \(index + 1) of \(peaks.count)")
                             railStep("chevron.right", label: "Next peak", peaks: peaks, to: index + 1)
                         }
@@ -707,7 +720,7 @@ struct PlanRail: View {
                         .disabled(peaks.count < 2)
                     }
                     if let m {
-                        LookControls(mountain: m, look: $model.look, dark: true, labelsAbove: true, printed: true)
+                        LookControls(mountain: m, look: $model.look, dark: !light, labelsAbove: true, printed: true)
                     }
                 }
                 .padding(.vertical, 14)
@@ -727,7 +740,8 @@ struct PlanRail: View {
             // window is short, instead of a hard cut through a row of pills.
             .overlay(alignment: .bottom) {
                 if viewportHeight > 0 && viewportHeight < contentHeight - 1 {
-                    LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.3)], startPoint: .top, endPoint: .bottom)
+                    let w = light ? Palette.paper : Color.black
+                    LinearGradient(colors: [w.opacity(0), w.opacity(0.3)], startPoint: .top, endPoint: .bottom)
                         .frame(height: 22)
                         .allowsHitTesting(false)
                 }
@@ -754,7 +768,7 @@ struct PlanRail: View {
                     Image(systemName: "arrow.right").font(.system(size: 12, weight: .heavy))
                         .foregroundStyle(Palette.accent)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(fg)
                 .frame(height: 28)
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(Palette.accent).frame(height: 2).offset(y: 1)
@@ -769,9 +783,9 @@ struct PlanRail: View {
         .padding(.horizontal, 16)
         .padding(.top, 18)
         .padding(.bottom, 20)
-        // Printed on the shade, not on paper: a flat 1 pt ink print keeps the small
-        // white type crisp over bright snow and cloud (no blur, no box).
-        .shadow(color: Palette.ink.opacity(0.6), radius: 0, x: 0, y: 1)
+        // Printed on the wash, not on paper: a flat 1 pt print (ink under white, paper
+        // under ink) keeps the small type crisp over snow, cloud and trees (no blur, no box).
+        .shadow(color: (light ? Palette.paper : Palette.ink).opacity(0.6), radius: 0, x: 0, y: 1)
         .background {
             // Escape closes the rail too (⌘P toggles it).
             Button("Hide the plan") { model.planRailOpen = false }
@@ -792,7 +806,7 @@ struct PlanRail: View {
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Color.white.opacity(0.8))
+                .foregroundStyle(fg.opacity(0.8))
                 .frame(width: 18, height: 26)
                 .contentShape(Rectangle())
         }
@@ -803,7 +817,7 @@ struct PlanRail: View {
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text(title).kickerStyle(.white.opacity(0.82), size: 10.5)
+            Text(title).kickerStyle(fg.opacity(light ? 0.7 : 0.82), size: 10.5)
                 .contentTransition(.numericText())
             content()
         }
@@ -815,6 +829,7 @@ struct PlanRail: View {
 /// The climb lengths printed as a line of figures: the chosen one in ink with
 /// "min" and an accent underline, the others in a lighter ink. No pill track.
 struct PrintedDurations: View {
+    var light = false
     @Binding var selection: Int
     @Namespace private var ns
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -829,7 +844,7 @@ struct PrintedDurations: View {
                     Text(on ? "\(m) min" : "\(m)")
                         .font(Typo.body(14, on ? .semibold : .medium))
                         .monospacedDigit()
-                        .foregroundStyle(on ? Color.white : Color.white.opacity(0.7))
+                        .foregroundStyle(light ? (on ? Palette.ink : Palette.ink.opacity(0.66)) : (on ? Color.white : Color.white.opacity(0.7)))
                         .padding(.horizontal, 4)
                         .frame(height: 26)
                         .overlay(alignment: .bottom) {

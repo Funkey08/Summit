@@ -95,6 +95,12 @@ enum SnapshotRunner {
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
             }),
+            // The open plan printed over a bright midday snow scene (legibility of the white type).
+            ("01g-expedition-settings-open-midday", { m in
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+                m.planRailOpen = true
+            }),
             // A long name under the moon (a tight sky: small title, short kicker).
             ("01f-expedition-carstensz-night", { m in
                 m.selectDuration(90)
