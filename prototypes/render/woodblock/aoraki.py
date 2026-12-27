@@ -117,7 +117,7 @@ def draw(v, mode):
         v.radial(full, "#ffd2a8", 60.0, HZ - 60, 40, 620, alpha=0.45)
     if mode != "night":
         # a lenticular cloud over the Divide, upper right (room for a title stays upper left)
-        wb.yoshida_cloud(v, 1010.0, max(130.0, v.fy0 + 110), 230, 22, 811, p["cloud"], p["cloudsh"])
+        wb.flat_bank(v, 1010.0, max(130.0, v.fy0 + 110), 230, 34, 811, p["cloud"], wb.mix(p["cloud"], p["cloudsh"], 0.5), p["cloudsh"], tiers=2)
     # --- the Main Divide: snow over blue-grey rock ------------------------------------------------------
     xs = np.arange(-20, 1300.1, 4.0)
     sky_line = [(x, ridge(x)) for x in xs]
