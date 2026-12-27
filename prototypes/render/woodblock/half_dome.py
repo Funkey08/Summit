@@ -31,7 +31,7 @@ PAL = {
                  apron="#a9a398", apron2="#7c766c", slab="#e0dcd2", rail="#6a4a32", shrub="#3c5a3a", shrub2="#5a7a4a",
                  cloud="#ffffff", cloudsh2="#aab8d0"),
     "night": dict(wall="#3e4878", wall2="#262e54", sky0="#060a24", sky1="#2a3a72", far0="#3a4880", far="#2e3a6c", farhi="#4e5c96", farkey="#24305c",
-                  dome="#5a6494", dome2="#3a4270", crown="#7c88b8", face="#4a5486", streak="#262c50", key="#1e2650",
+                  dome="#5a6494", dome2="#283058", crown="#8a96c4", face="#4a5486", streak="#262c50", key="#1e2650",
                   ledge="#18223a", forest="#10182c", forest2="#0a1020", canyon="#141c36",
                   apron="#3a4268", apron2="#262c4c", slab="#5a6490", rail="#1a1420", shrub="#141c30", shrub2="#1e2a40",
                   cloud="#5a6c9e", cloudsh2="#33427a"),
@@ -246,6 +246,7 @@ def draw(v, mode):
             sh.append((x + ox, y + oy, rx, rx * 0.7))
             sh2.append((x + ox - rx * 0.2, y + oy - rx * 0.2, rx * 0.6, rx * 0.4))
     msh = v.ellipse_mask(sh) * v.mask([[(600, 600), (1700, 600), (1700, 905), (600, 905)]])
+    # (boulders tried: at this size they read as holes in the apron; left out)
     v.fill(msh, p["shrub"])
     v.fill(v.ellipse_mask(sh2) * msh, p["shrub2"], alpha=0.8)
     v.paper(0.010 if mode != "night" else 0.007)
