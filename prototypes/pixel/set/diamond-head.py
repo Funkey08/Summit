@@ -348,7 +348,7 @@ class Scene:
                 x = bx + lean * s * (0.6 + 0.6 * t)
                 y = by - s
                 pts.append((x, y))
-                tw_ = 4 if t < 0.45 else 3
+                tw_ = 5 if t < 0.25 else 4 if t < 0.6 else 3
                 for dx in range(tw_):
                     xx = int(round(x)) + dx
                     if 0 <= xx < W and 0 <= y < H:
