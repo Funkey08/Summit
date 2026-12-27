@@ -44,6 +44,76 @@
   "farShade": 0.2
  },
  "species": {
+  "woodsBroad": {
+   "spring": [
+    [
+     "tree/broadleaf",
+     "fresh",
+     2
+    ],
+    [
+     "tree/sakura",
+     "sakura",
+     1.4
+    ],
+    [
+     "tree/zelkova",
+     "fresh",
+     1
+    ]
+   ],
+   "summer": [
+    [
+     "tree/broadleaf",
+     "deep",
+     2
+    ],
+    [
+     "tree/zelkova",
+     "green",
+     1.2
+    ],
+    [
+     "tree/maple",
+     "green",
+     1
+    ]
+   ],
+   "autumn": [
+    [
+     "tree/maple",
+     "mapleRed",
+     1.4
+    ],
+    [
+     "tree/zelkova",
+     "zelkovaAutumn",
+     1.4
+    ],
+    [
+     "tree/broadleaf",
+     "mapleOrange",
+     1
+    ],
+    [
+     "tree/broadleaf",
+     "deep",
+     1
+    ]
+   ],
+   "winter": [
+    [
+     "tree/broadleaf",
+     "winterBare",
+     2
+    ],
+    [
+     "tree/zelkova",
+     "winterBare",
+     1
+    ]
+   ]
+  },
   "woods": {
    "spring": [
     [
@@ -1427,6 +1497,7 @@
    "tSpread": 0.01,
    "n": 7,
    "spread": 110,
+   "size": 0.72,
    "species": "cedar"
   },
   {
@@ -1435,9 +1506,20 @@
    "x": 900,
    "t": 0.03,
    "tSpread": 0.012,
-   "n": 7,
+   "n": 4,
    "spread": 55,
-   "species": "woods"
+   "species": "woodsBroad"
+  },
+  {
+   "type": "clump",
+   "on": "pasture",
+   "x": 907,
+   "t": 0.03,
+   "tSpread": 0.012,
+   "n": 3,
+   "spread": 55,
+   "size": 0.72,
+   "species": "cedar"
   },
   {
    "type": "clump",
@@ -1445,9 +1527,20 @@
    "x": 640,
    "t": 0.03,
    "tSpread": 0.01,
-   "n": 4,
+   "n": 2,
    "spread": 30,
-   "species": "woods"
+   "species": "woodsBroad"
+  },
+  {
+   "type": "clump",
+   "on": "pasture",
+   "x": 647,
+   "t": 0.03,
+   "tSpread": 0.01,
+   "n": 2,
+   "spread": 30,
+   "size": 0.72,
+   "species": "cedar"
   },
   {
    "type": "clump",
@@ -1455,9 +1548,20 @@
    "x": 1390,
    "t": 0.07,
    "tSpread": 0.02,
-   "n": 3,
+   "n": 2,
    "spread": 30,
-   "species": "woods"
+   "species": "woodsBroad"
+  },
+  {
+   "type": "clump",
+   "on": "pasture",
+   "x": 1397,
+   "t": 0.07,
+   "tSpread": 0.02,
+   "n": 1,
+   "spread": 30,
+   "size": 0.72,
+   "species": "cedar"
   },
   {
    "type": "meadows",
@@ -1500,6 +1604,7 @@
    "tSpread": 0.02,
    "n": 6,
    "spread": 40,
+   "size": 0.72,
    "species": "cedar",
    "seed": 6
   },
