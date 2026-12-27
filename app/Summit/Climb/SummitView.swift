@@ -175,7 +175,7 @@ struct SummitView: View {
                         .overlay(alignment: .top) { Rectangle().fill(print.opacity(0.4)).frame(height: 1) }
                         .padding(.top, 14)
                     }
-                    .shadow(color: light ? .white.opacity(0.3) : .black.opacity(0.28), radius: 0, x: 0, y: 1)
+                    .printHalo(light: light)
                 }
                 .padding(.leading, 44)
                 .padding(.bottom, 30 + place.lift)

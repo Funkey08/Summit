@@ -100,6 +100,17 @@ struct ClimbView: View {
     }
 }
 
+/// A crisp 1 pt halo around type printed on the art (map-label style: paper by day, ink at night;
+/// three offset shadows with no blur), so a trunk or crown passing behind a letter never touches it.
+extension View {
+    func printHalo(light: Bool) -> some View {
+        let c = light ? Palette.paper.opacity(0.6) : Palette.ink.opacity(0.5)
+        return shadow(color: c, radius: 0, x: 1, y: 0)
+            .shadow(color: c, radius: 0, x: -1, y: 0)
+            .shadow(color: c, radius: 0, x: 0, y: 1)
+    }
+}
+
 /// Edgeless washes for type printed straight on the art (linear gradients in the print ink,
 /// no blur, no box).
 enum PosterWash {
@@ -273,7 +284,7 @@ struct ClimbCaption: View {
             .padding(.top, 9)
         }
         .frame(width: Self.width, alignment: .leading)
-        .shadow(color: light ? .white.opacity(0.3) : .black.opacity(0.28), radius: 0, x: 0, y: 1)
+        .printHalo(light: light)
     }
 
     private func fact(_ value: String, _ caption: String) -> some View {
