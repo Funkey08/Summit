@@ -18,9 +18,12 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
     private let webBlocker = HostsPFWebBlocker()
     private var overlay: TrailClosedOverlay<TrailClosedView>?
     private var timer: Timer?
+    /// False in demo mode (comparison builds): climbs run, nothing is blocked and the helper is never touched.
+    private let blocking: Bool
 
-    init(model: AppModel) {
+    init(model: AppModel, blocking: Bool = true) {
         self.model = model
+        self.blocking = blocking
         appBlocker = AppBlocker(workspace: NSWorkspaceProvider())
         browserWatcher = BrowserWatcher(workspace: NSWorkspaceProvider())
         appBlocker.delegate = self
@@ -28,7 +31,7 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
         model.effects = self
         model.webStatus = webBlocker.status()
         model.helperBundled = Self.bundledHelper != nil
-        model.installHelper = { [weak self] in self?.installWebHelper() }
+        model.installHelper = { [weak self] in if self?.blocking == true { self?.installWebHelper() } }
         model.refreshHelper = { [weak self] in self?.refreshWebStatus() }
     }
 
@@ -43,6 +46,7 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
 
     func climbDidStart(_ session: Session, sites: [String], apps: [String]) {
         startTimer()
+        guard blocking else { return }
         let plan = BlockPlan(session: session, sites: sites, apps: apps)
         appBlocker.start(plan)
         browserWatcher.start(sites: sites)
@@ -50,6 +54,7 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
     }
 
     func blocklistDidGrow(_ session: Session, sites: [String], apps: [String]) {
+        guard blocking else { return }
         let plan = BlockPlan(session: session, sites: sites, apps: apps)
         appBlocker.start(plan) // merges: only adds
         browserWatcher.start(sites: sites)
@@ -64,7 +69,7 @@ final class ClimbController: ClimbEffects, AppBlockerDelegate, BrowserWatcherDel
         appBlocker.stop()
         browserWatcher.stop()
         overlay?.dismiss()
-        endWebBlock(session)
+        if blocking { endWebBlock(session) }
         if model.settings.openTabOnSummit, model.celebrated != nil {
             // NSApp is nil when this runs from resume() inside App.init.
             NSApp?.activate()

@@ -94,6 +94,14 @@ open "$APP"                                   # or Xcode: Summit scheme, My Mac,
 # look crossfade, Atlas time change -> atlas-label-check-live.txt). It also prints and writes
 # persistence-check.txt (look keys survive a JSON round trip) and scene build timings.
 "$APP/Contents/MacOS/Summit" --snapshot ~/.hermes/cache/scratch/summit-snapshots
+
+# comparison builds (overnight runs): a branch's app in demo mode, side by side with others. Demo mode (bundle id
+# com.summit.compare.<label>, or `--demo <label>` on a Debug build) keeps its own state file under
+# ~/Library/Application Support/Summit Demo/<label>/, never blocks and never touches the helper.
+tools/overnight/build_app.sh <worktree> <label> <out-dir>
+tools/overnight/render.sh <worktree> <out-dir> [peaks|all] [hours]   # a branch's scenes, app crops + full frames
+python3 tools/overnight/morning.py <night-dir>                        # the morning review page
+python3 tools/overnight/audit_assets.py .                             # asset reuse between peaks
 ```
 
 ## Architecture decisions
