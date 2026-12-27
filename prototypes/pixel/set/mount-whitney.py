@@ -168,14 +168,17 @@ class Scene:
         self.lights = []
         top = M.ridges[-1]
         cot = P.ramp('cotton')
-        x = 70.0
-        while x < 210:
-            ty = int(min(bottom - 1, top[int(x)] + 3 + (x - 70) * 0.03))
+        # c9: the creek's cottonwoods as a ribbon climbing the fan diagonally toward the Portal canyon
+        # (near = lower left, larger; far = at the wall's foot, smaller), groves with gaps, not a level row
+        tq = 0.0
+        while tq < 1.0:
+            x = 30 + 95 * tq
+            ty = int(min(bottom - 1, top[int(x)] + 3 + (1 - tq) * 22))
             n = 2 + int(r.random() * 3)
             for k in range(n):
-                tree(self.near, x + k * 2.2, ty + (k % 2), 3 + int(r.random() * 3), 'broadleaf', cot,
+                tree(self.near, x + k * 2.2, ty + (k % 2), 3 + int((1 - tq) * 3 + r.random() * 2), 'broadleaf', cot,
                      P.ramp('trunk'), r)
-            x += n * 2.2 + 3 + r.random() * 9
+            tq += (n * 2.2 + 3 + r.random() * 6) / 95.0
         self.stars = star_field(5, 120, 110)
         # water (none in this view)
         if M.water_y is not None:
