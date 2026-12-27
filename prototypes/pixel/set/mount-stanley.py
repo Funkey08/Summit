@@ -36,7 +36,7 @@ PAL = {
     ),
     'night': dict(
         sky=['#0a0e18', '#0e1322', '#131a2c', '#192236', '#1f2a40', '#26324a'],
-        cloud=['#58627a', '#485168', '#3a4257', '#2e3446'],
+        cloud=['#6a7590', '#58627a', '#485168', '#3a4257'],   # c7: moonlit mist a step lighter than the rock
         rock=['#30354a', '#282c3e', '#202434', '#191c29'],   # cycle 7: a value step above the night forest
         ice=['#a9b6d0', '#8592b2', '#636f90'],
         wall=['#1a2122', '#151b1c', '#101516', '#0c1011'],
@@ -243,7 +243,7 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
             # cycle 7 (lead c6: 'ruled level top'): the bank heaps up against the ice on the left and sinks
             # toward Speke; big swells of different height, one high plume climbing the plateau's foot
             up = ry * tap * (0.25 + 1.15 * na(q / 7.0) ** 1.4) + 3 * math.exp(-((q - 104) / 12.0) ** 2) \
-                + 5 * math.exp(-((q - 206) / 9.0) ** 2)
+                + 5 * math.exp(-((q - 206) / 9.0) ** 2) + 4 * math.exp(-((q - 134) / 6.0) ** 2)
         dn = ry * 0.4 * tap * (0.3 + 0.9 * nb_(q / 5.0))
         if deep:
             dn = y1                                         # hangs down behind what is drawn next
