@@ -20,7 +20,9 @@ HYPS_NIGHT = [(4800, (34, 52, 62)), (5400, (60, 64, 88)), (5900, (74, 70, 110)),
 DAY = dict(
     step=100, hyps=HYPS_DAY, sun_az=150, sun_alt=50, sub=True, occ_ratio=1.3, occ_add=400, snow_smooth=0.025, snow_min=0.004,
     shade=(90, 96, 160), light=(255, 246, 224), shade_amt=0.45, light_amt=0.25,
-    # rock-by-slope (snow_smooth or rockrule) gave camouflage blobs here: plain hypsometric bands instead
+    # rock-by-slope (snow_smooth or rockrule) gave camouflage blobs here: plain hypsometric bands instead;
+    # only the steep summit pyramid above 7600 m is bare dark rock (the black pyramid of the photos)
+    rockrule=(7600, 38, (92, 80, 118), 0.8, 0.02),
     haze=(196, 212, 232), haze_km=[6, 12, 25], haze_amt=[0.0, 0.05, 0.1, 0.18],
     line_mul=0.68, index_mul=0.56, lw=0.85, lw_index=1.25, ridge_mul=0.55, line_alpha=0.9, sky_steps=14,
     sky=[(70, 120, 200), (86, 136, 208), (104, 152, 216), (126, 170, 222), (152, 190, 228), (180, 208, 232),
@@ -29,7 +31,7 @@ DAY = dict(
     g_trunk=(70, 52, 40), g_yak=(52, 40, 36), g_stupa=(246, 242, 232), g_gold=(222, 170, 60),
     g_shadow=(30, 40, 60, 70), g_size=16)
 
-NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35,
+NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (40, 40, 72), 0.8, 0.02),
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
              
              haze=(52, 60, 108), haze_amt=[0.0, 0.05, 0.1, 0.16],
@@ -41,7 +43,7 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35,
              g_trunk=(26, 24, 36), g_yak=(28, 26, 36), g_stupa=(150, 156, 190), g_gold=(150, 130, 90),
              g_shadow=(0, 0, 20, 70))
 
-DUSK = dict(DAY, sun_az=260, sun_alt=10, shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
+DUSK = dict(DAY, sun_az=260, sun_alt=10, rockrule=(7600, 38, (110, 74, 104), 0.8, 0.02), shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
             
             sky=[(80, 96, 170), (118, 120, 186), (166, 140, 190), (214, 160, 180), (240, 184, 166), (250, 206, 172),
                  (252, 226, 194)], haze=(212, 186, 204))
