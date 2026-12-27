@@ -548,7 +548,9 @@ def paint_ground(P, img, night):
                 img[y, x + 1] = e[1]
     r = rng(43)
     # bare laterite patches in the grass (ref-4): flat, of varied size, bigger toward the viewer
-    for _ in range(8):
+    # (no loose laterite patches in the grass: flat red ellipses read as floating stripes; the red earth
+    # shows on the track, the lanes and the yards)
+    for _ in range(0):
         y = int(160 + r.random() ** 0.8 * 42)
         x = int(r.random() * W)
         s = scale_at(y)
@@ -766,6 +768,8 @@ class Scene:
             paint_stars(P, base)
             paint_moon(P, base)
         paint_kibo(P, base, self.night)
+        kib = kibo_mask() & (np.arange(H)[:, None] < HZ)
+        pixlib.despeckle(base, mask=kib)                  # single-pixel noise in the gullies and ice edges
         paint_far_forest(P, base)
         self.base = base
         # layers drawn on transparent canvases: the middle forest band (in front of the belt's feet), then
