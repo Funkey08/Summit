@@ -741,6 +741,7 @@
   {
    "type": "foreground",
    "name": "shorelip",
+   "shade": 0.22,
    "side": "left",
    "rise": 26,
    "reach": 0.2,

@@ -902,6 +902,7 @@
   {
    "type": "foreground",
    "name": "shore",
+   "shade": 0.22,
    "side": "left",
    "rise": 34,
    "reach": 0.2,

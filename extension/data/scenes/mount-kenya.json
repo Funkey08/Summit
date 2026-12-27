@@ -619,6 +619,7 @@
   {
    "type": "foreground",
    "name": "moorlip",
+   "shade": 0.22,
    "side": "left",
    "rise": 30,
    "reach": 0.22,
