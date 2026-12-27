@@ -4,7 +4,7 @@ overlays (accent #ff6b3d over the noon image) into $NIGHT/media. Points lie on t
 import json
 import math
 import os
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 NIGHT = "/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve"
 R = f"{NIGHT}/renders/f-golden-age"
@@ -15,7 +15,7 @@ ROUTES = {
     # Yoshida trail up the north face from between the cloud banks to the crater rim
     "fuji": [(815, 480), (800, 432), (790, 384), (772, 344), (762, 292), (746, 242), (734, 192), (724, 142), (718, 110)],
     # the Hörnli ridge: on the lit east face just left of the shade edge, from the hut at its foot
-    "matterhorn": [(945, 500), (898, 452), (862, 402), (832, 350), (802, 296), (772, 242), (744, 194), (718, 160)],
+    "matterhorn": [(938, 492), (898, 452), (862, 402), (832, 350), (802, 296), (772, 242), (744, 194), (718, 160)],
     # Kibo from above the cloud belt to the crater rim (Gillman's/Uhuru)
     "kilimanjaro": [(720, 398), (734, 350), (750, 302), (770, 256), (795, 216), (820, 192)],
     # the South-East ridge on the pyramid's right skyline (the lower route is hidden behind Nuptse)
@@ -28,7 +28,8 @@ ROUTES = {
     "mont-blanc": [(1010, 430), (990, 380), (960, 330), (920, 292), (880, 264), (840, 238), (800, 205), (760, 182), (718, 160)],
     # eve c2 (read off grid sheets): up each drawn face to its summit
     "ama-dablam": [(690, 380), (676, 330), (660, 290), (636, 250), (620, 200), (604, 146)],
-    "table-mountain": [(700, 450), (710, 400), (716, 364), (720, 330), (724, 306)],
+    # eve c3: starts where the gorge leaves the nearer dark ridge (it ran over that ridge down to y 450)
+    "table-mountain": [(711, 398), (716, 364), (720, 330), (724, 306)],
     "denali": [(510, 340), (524, 300), (550, 250), (576, 205), (600, 166)],
     "rainier": [(500, 300), (530, 260), (564, 222), (600, 192), (636, 174)],
     "half-dome": [(910, 310), (916, 260), (900, 216), (870, 194), (840, 186)],
@@ -49,18 +50,44 @@ def with_t(pts):
     return [[x, y, round(di / d[-1], 4)] for (x, y), di in zip(pts, d)]
 
 
+MASK_HALF = 14  # eve c3: mask corridor half-width (image px) around the hand-fitted route
+
+
+def mask_for(pts):
+    """Eve c3 (lead: masks must be white only on the hero's visible faces): the hand-fitted points already lie only
+    on the drawn mountain's visible faces (hidden approaches are left out), so the mask is a corridor of +-14 px
+    along them and black everywhere else (sky, clouds, nearer land, motifs, foreground)."""
+    m = Image.new("L", (1280, 820), 0)
+    d = ImageDraw.Draw(m)
+    d.line(pts, fill=255, width=2 * MASK_HALF, joint="curve")
+    for x, y in (pts[0], pts[-1]):
+        d.ellipse([x - MASK_HALF, y - MASK_HALF, x + MASK_HALF, y + MASK_HALF], fill=255)
+    return m
+
+
+def overlay(src, pts, m, out):
+    """Draw the route through the mask (as the app does) over src, plus a thin outline of the mask."""
+    im = Image.open(src).convert("RGB")
+    line = Image.new("L", im.size, 0)
+    ImageDraw.Draw(line).line(pts, fill=255, width=4, joint="curve")
+    line = ImageChops.darker(line, m)
+    im.paste(Image.new("RGB", im.size, "#ff6b3d"), (0, 0), line)
+    edge = m.filter(ImageFilter.FIND_EDGES)
+    im.paste(Image.new("RGB", im.size, "#ffffff"), (0, 0), edge.point(lambda v: 160 if v > 0 else 0))
+    im.save(out)
+
+
 os.makedirs(MEDIA, exist_ok=True)
 for peak, pts in ROUTES.items():
     doc = {"format": "summit-trail/1", "points": with_t(pts),
-           "note": "golden-age: hand-fitted along the drawn mountain (projection false); no mask needed"}
+           "note": "golden-age: hand-fitted along the drawn mountain's visible faces (projection false); "
+                   "mask = corridor along those points, black elsewhere"}
     with open(f"{R}/{peak}-trail.json", "w") as f:
         json.dump(doc, f)
-    im = Image.open(f"{R}/{peak}-h12.00-app.png").convert("RGB")
-    dr = ImageDraw.Draw(im)
-    dr.line(pts, fill="#ff6b3d", width=4, joint="curve")
-    x, y = pts[len(pts) // 2]
-    dr.ellipse([x - 6, y - 6, x + 6, y + 6], outline="#ff6b3d", width=3)
-    out = f"{MEDIA}/f-golden-age-trail-{peak}.png"
-    im.save(out)
+    m = mask_for(pts)
+    m.save(f"{R}/{peak}-trail-mask.png")
+    overlay(f"{R}/{peak}-h12.00-app.png", pts, m, f"{MEDIA}/f-golden-age-trail-{peak}.png")
+    overlay(f"{R}/{peak}-h21.00-app.png", pts, m, f"{MEDIA}/f-golden-age-trail-{peak}-night.png")
+    im = Image.open(f"{MEDIA}/f-golden-age-trail-{peak}.png")
     im.save(f"{SCR}/trail-{peak}.png")
-    print(out, len(pts))
+    print(peak, len(pts))
