@@ -45,7 +45,7 @@ PAL = {
         rock=['#4a4e6e', '#3a3d5a', '#2d3049', '#22253a', '#181a2a'],
         ice=['#b9c6e4', '#8c9cc4', '#66759f'],
         scree=['#3e4258', '#32364b', '#282b3d'],
-        moor=['#2e3433', '#262b2b', '#1e2323', '#171b1b'],
+        moor=['#3b4341', '#2b3231', '#202626', '#171b1b'],   # cycle 7: wider night steps (floor vs walls)
         crag=['#22262b', '#191c20'],
         gs=['#26332a', '#1d2821', '#151d18'],
         skirt=['#2a2826', '#211f1e', '#181716'],
@@ -1070,6 +1070,12 @@ class Scene:
                     c = 2
                 img[y, x] = cl_[min(3, c + (1 if night else 0))]
         fl = paint_floor(P, img)
+        if night:
+            # cycle 7 (auditor c6: walls and floor one value at night): the open floor catches the moonlight,
+            # one ramp step lighter than the walls' tussock
+            mo_ = [P('moor', i) for i in range(4)]
+            for i in (1, 2, 3):
+                fl[fl == mo_[i]] = mo_[i - 1]
         pixlib.stamp(img, fl)
         self.lights = []
         shiptons_camp(img, P, night, self.lights)
