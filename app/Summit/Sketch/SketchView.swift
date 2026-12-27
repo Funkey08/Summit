@@ -158,7 +158,7 @@ struct SketchDarkroom: View {
                             .contentTransition(.opacity)
                     }
                     .font(Typo.body(11, .medium))
-                    .foregroundStyle(Palette.muted)
+                    .foregroundStyle(Palette.ink.opacity(0.72))
                 }
                 .fixedSize()
             }
