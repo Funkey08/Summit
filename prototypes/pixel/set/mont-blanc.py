@@ -19,6 +19,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (shared set library)
 from pixlib.canvas import despeckle                           # noqa: E402
+from pixlib.export import mark, export_scene                  # noqa: E402  (app export, cycle 6)
 
 W, H, SCALE = 320, 205, 4
 NAMES = ('sky0 sky1 sky2 sky3 sky4 cl0 cl1 cl2 cl3 sn0 sn1 sn2 sn3 gr0 gr1 gr2 gr3 hz0 hz1 hz2 '
@@ -638,15 +639,19 @@ def frame(night):
     if not night:
         blit(c, CLOUDS[0], 222, 50)          # afternoon cumulus beside the dome (notes), right of the summit
         blit(c, CLOUDS[1], 252, 20)
+    mark('sky', c)
     massif(c)
+    mark('hero', c)
     valley_side(c)
     bossons(c)
+    mark('mid', c)
     # (cycle 5: the valley mist strip read as a pasted snow band (auditor c4) and ref-1 has none at noon; off)
     land = np.zeros((H, W), bool)
     land[60:] = True
     land &= ~np.isin(c, [I['star'], I['cl0'], I['moon'], I['lamp']])
     near(c, night)
     despeckle(c, mask=land & ~np.isin(c, [I['wood'], I['roof'], I['lamp'], I['st0']]))
+    mark('near', c)
     if night:
         # cycle 5: the lights belong to things: the Gouter hut (a small dark block with a lit window on the
         # Aiguille du Gouter's crest) and three rope teams' headlamps above it ON the ridge crest toward the Dome
@@ -661,10 +666,52 @@ def frame(night):
         if HEADLAMPS:
             for x in (256, 251, 246):
                 c[int(top[x]) + 1, x] = I['lamp']
+        mark('hut', c)
     return c
 
 
 HEADLAMPS = True                 # off only while save_loop renders the night loop's base
+NF, FRAME_MS = 72, 90
+
+
+def _lamp_cells():
+    """The headlamp pixels (row-major, as the night loop numbers them)."""
+    global HEADLAMPS
+    on = frame(True)
+    HEADLAMPS = False
+    off = frame(True)
+    HEADLAMPS = True
+    return [tuple(p) for p in np.argwhere(on != off)]
+
+
+class MontBlancScene:
+    """export_scene adapter (cycle 6): .P.cols and .frame(fi) = the loop frame fi (day: choughs crossing; night:
+    the rope teams' headlamps blinking), the same pixels as save_loop's GIF frames."""
+    class _P:
+        pass
+
+    def __init__(self, tod):
+        self.night = tod == 'night'
+        self.P = self._P()
+        self.P.cols = [hexrgb((NIGHT if self.night else DAY)[n]) for n in NAMES]
+        self.lamps = _lamp_cells() if self.night else []
+
+    def frame(self, fi):
+        global HEADLAMPS
+        if not self.night:
+            from pixlib.life import draw_birds
+            c = frame(False)
+            draw_birds(c, I['gr3'], fi % NF, NF, 34, x_from=-30, x_to=W + 40)
+            mark('choughs', c)
+            return c
+        HEADLAMPS = False
+        c = frame(True)
+        HEADLAMPS = True
+        for i, (y, x) in enumerate(self.lamps):
+            if ((fi // 6) + i * 2) % 4 != 3:
+                c[y, x] = I['lamp']
+        mark('lamps', c)
+        return c
 
 
 def to_img(c, night, scale=SCALE):
@@ -733,8 +780,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export', default=None, help='also write the app layer folder (summit-pixel-layers/1) here')
+    ap.add_argument('--check', action='store_true', help='with --export: recompose every loop frame from the files')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        res = export_scene(lambda tod: MontBlancScene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                           FRAME_MS, check=a.check)
+        print('export', a.export, 'differing pixels per set (recomposed from the files):', res)
     if a.loop:
         save_loop(a.out)
     for hh, night in (('12.00', False), ('21.00', True)):
