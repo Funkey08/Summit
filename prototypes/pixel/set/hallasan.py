@@ -76,6 +76,35 @@ def flatten(M):
 
 
 class Scene:
+    def reshade_hero(self, mask):
+        """Replace paint_hero's radial gully shading (it makes any mountain read as a cone) with the shield's
+        broad shading (notes fault 2): a soft left-to-right falloff over the dome, low-frequency 2-D patches of
+        forest stands, and each zone kept in its own ramp. 2-px quantized x so no 1-px streaks."""
+        P, img, M = self.P, self.land, self.M
+        zones = [P.ramp(z) for z in ('rock', 'sasa', 'forest')]
+        g = rng(41).random((40, 40))
+
+        def n2(x, y):
+            xi, yi = int(x) % 39, int(y) % 39
+            sx, sy = x - int(x), y - int(y)
+            sx, sy = sx * sx * (3 - 2 * sx), sy * sy * (3 - 2 * sy)
+            a = g[yi, xi] + (g[yi, xi + 1] - g[yi, xi]) * sx
+            b = g[yi + 1, xi] + (g[yi + 1, xi + 1] - g[yi + 1, xi]) * sx
+            return a + (b - a) * sy
+
+        ys, xs = np.nonzero(mask)
+        for y, x in zip(ys, xs):
+            c = img[y, x]
+            for ramp in zones:
+                if c in ramp:
+                    xq = (x // 2) * 2
+                    f = 0.40 + 0.0028 * (xq - M.sx) + 0.32 * (n2(xq / 9.0 + 3, y / 4.0) - 0.5)
+                    if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
+                        f -= 0.2                                 # the lit skyline lip on the sun side
+                    k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
+                    img[y, x] = ramp[k]
+                    break
+
     def __init__(self, tod):
         self.night = night = tod == 'night'
         self.P = P = Palette(PAL[tod], keep_apart=[{'sasa', 'forest'}, {'hill', 'oreum'}])
@@ -97,6 +126,7 @@ class Scene:
                    zones=[('rock', 1880, 30), ('sasa', 1400, 110), ('forest', -1e9, 0)],
                    light=LIGHT, base_elev=BASE_ELEV, fingers=120, rough=0.6)
         self.hero_mask = mask.copy()
+        self.reshade_hero(mask)
         tops = []
         for i in range(M.peak_layer + 1, len(M.ridges)):
             last = i == len(M.ridges) - 1
