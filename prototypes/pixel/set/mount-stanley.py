@@ -140,7 +140,7 @@ def paint_massif(P, img, night=False):
     for x in range(56, 176):
         # cycle 6: the ice reaches the crest in long runs and leaves rock bands in others (no dark outline)
         y0 = MASSIF[x] + (1 if (night or nz(x / 7.0 + 90) > 0.42) else 4)   # night: one clean moonlit crest
-        y1 = ICE_LO[x] + int(round((nz(x / 4.0 + 200) - 0.5) * 5))
+        y1 = ICE_LO[x] + int(round((nz((x // 2 * 2) / 6.0 + 200) - 0.5) * 4))   # cycle 6: smoother lip (no dark notches)
         if x > 162:
             y1 = min(y1, y0 + int((176 - x) * 0.9) + 1)    # the sheet thins out against the dark summits
         cliff = 1 + (1 if nz(x / 2.5 + 260) > 0.55 else 0)
