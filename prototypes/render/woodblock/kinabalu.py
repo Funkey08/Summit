@@ -247,7 +247,8 @@ def draw(v, mode):
         y = ty - H * (0.18 + 0.8 * t)
         w = (1 - t) * 38 + 6 + lr.uniform(-4, 4)
         tiers.append([(tx - w, y + 3), (tx - w * 0.3, y - 5), (tx + w * 0.3, y - 5), (tx + w, y + 3), (tx, y + 8)])
-    v.fill(v.mask(tiers + [[(tx - 3, ty), (tx + 3, ty), (tx + 1, ty - H), (tx - 1, ty - H)]]), p["pine"])
+    # c9 (lead review c8: the 230 px pine was out of scale with the ~8 px village houses): left out
+    v.fill(v.mask(tiers + [[(tx - 3, ty), (tx + 3, ty), (tx + 1, ty - H), (tx - 1, ty - H)]]), p["pine"], alpha=0.0)
     if mode == "night":
         v.dots(lit, p["win"], 1.3, alpha=0.95)
         for hx, hy in lit[::4]:

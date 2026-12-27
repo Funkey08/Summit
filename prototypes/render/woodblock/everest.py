@@ -303,7 +303,9 @@ def draw(v, mode):
     shade_full = v.mask([shade_poly(SX, SY, 700, 300, L2)]) * m2
     # the Yellow Band: one ochre band, dipping gently right, that crosses the whole pyramid and is cut only
     # by the skyline on both sides (no blunt ends on the snow, so it reads as rock strata, not a sticker)
-    yb0, dip, th = SY + 80, 0.07, 17.0
+    # c9 (lead review c8: a thin even belt wrapped round the pyramid): broader, tilted more, and it fades
+    # down into the face (graded wipe band -> snow) instead of a hard lower edge
+    yb0, dip, th = SY + 72, 0.16, 36.0
 
     def band_y(x):
         return yb0 + (x - SX) * dip
@@ -320,8 +322,11 @@ def draw(v, mode):
         top.append((xx, yy + 1.8 * math.sin(xx / 13.0) + lr.uniform(-1.0, 1.0)))
         bot.append((xx, yy + th + 2.4 * math.sin(xx / 17.0 + 1.1) + lr.uniform(-1.2, 1.2)))
     myb = v.mask([top + bot[::-1]]) * m2
-    v.fill(myb, p["band"], alpha=0.72)
-    v.fill(myb * shade_full, p["rock2"], alpha=0.4)
+    for xs0 in np.arange(xl, xr + 0.1, 8.0):
+        yc = band_y(xs0 + 4)
+        sl = v.mask([[(xs0, yc - 12), (xs0 + 8.5, yc - 12), (xs0 + 8.5, yc + th + 12), (xs0, yc + th + 12)]]) * myb
+        v.bokashi(sl, p["band"], yc + 4, p["snow"], yc + th + 2, gamma=1.3, alpha=0.75)
+    v.fill(myb * shade_full, p["snowsh"], alpha=0.45)
     # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
     # rock is rooted in the mountain (not a cap set on it)
     rr = np.random.default_rng(17)
@@ -380,19 +385,26 @@ def draw(v, mode):
     # long thin carved streaks; then only TWO Yoshida cloud masses at different depths, off-centre.
     v.bokashi(v.mask([[(-40, SEA + 10), (1640, SEA + 10), (1640, SEA + 34), (-40, SEA + 34)]]), p["cloudsh"], SEA + 10,
               p["gap"], SEA + 34)
-    sr_ = np.random.default_rng(431)
-    streaks = []
-    for k in range(9):
-        x = v.fx0 + sr_.uniform(-60, fw)
-        y = SEA + 40 + k * 9 + sr_.uniform(-3, 3)
-        L = sr_.uniform(120, 320)
-        streaks.append([(x, y), (x + L, y + 1), (x + L - 20, y + 3.2), (x + 14, y + 3)])
-    v.fill(v.mask(streaks), p["cloudsh"], alpha=0.55)
-    # the far mass rises out of the sea at the mountain's foot, left of centre (a wide, low cumulus bank)
-    # c7: flat-bottomed layered slabs (Yoshida), not rounded puff lenses
-    flat_bank(v, v.fx0 + fw * 0.4, SEA + 56, 600, 84, 444, p["cloud"], p["cloudsh"], p["cloudsh2"])
-    # the near mass, larger and lower, filling the right of the valley above the moraine spur
-    flat_bank(v, v.fx0 + fw * 0.74, 805, 900, 104, 471, p["cloud"], p["cloudsh"], p["cloudsh2"])
+    # c9 (lead review c8: the flat sea read as a lake with white cloud stickers lying on it): the streaks
+    # and the two flat banks are gone; the sea is now built of overlapping cloud tiers, each with a
+    # billowed lit top (cosine lobes >= 30 px) shading down into the next tier, so it reads as a cloud sea.
+    tr = np.random.default_rng(433)
+    for k, (ytop, amp, lo, hi) in enumerate([(SEA + 4, 16, 50, 150), (SEA + 58, 20, 70, 190),
+                                              (SEA + 128, 24, 90, 240), (SEA + 210, 26, 110, 280)]):
+        xs = np.arange(v.fx0 - 60, v.fx0 + fw + 61, 4.0)
+        ys = np.full(len(xs), float(ytop))
+        x = v.fx0 - 60 - tr.uniform(0, 80)
+        while x < v.fx0 + fw + 60:
+            w = tr.uniform(lo, hi)
+            hgt = amp * tr.uniform(0.35, 1.0)
+            u = (xs - x) / w
+            ys = np.where((u > 0) & (u < 1), np.minimum(ys, ytop - hgt * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.8), ys)
+            x += w * tr.uniform(0.55, 0.9)
+        top = list(zip(xs, ys))
+        mt = v.mask([top + [(xs[-1], 905), (xs[0], 905)]])
+        v.bokashi(mt, p["cloud"], ytop - amp, p["cloudsh"], ytop + 34 + 8 * k, gamma=1.2)
+        v.bokashi(mt, p["cloudsh"], ytop + 34 + 8 * k, p["cloudsh2"], ytop + 90 + 14 * k, alpha=0.9)
+        v.keyline(top, p["cloudsh2"], 0.9, seed=440 + k, alpha=0.45)
     # --- the Kala Patthar crest: broken dark blocks, the cairn and prayer flags -----------------------
     # a dark rock spur at the right corner too (the moraine ridge), so the cloud sea sits in a frame
     sp = [(v.fx0 + fw + 30, 905), (v.fx0 + fw + 30, 742)]
