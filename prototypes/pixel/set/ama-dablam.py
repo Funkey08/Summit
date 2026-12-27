@@ -430,7 +430,7 @@ class Scene:
             fyy = t0 + 3 + spr2(x * 0.3) * 4
             for y in range(t0, H):
                 if y >= fyy:
-                    f[y, x] = forest[2] if y < fyy + 4 + spr2(x * 0.5 + 9) * 3 else forest[3]
+                    f[y, x] = forest[1] if y < fyy + 4 + spr2(x * 0.5 + 9) * 3 else forest[2]   # far: lighter than near
                 else:
                     f[y, x] = sfar[0] if y - t0 < 2 else sfar[1]
         for pts, seed, lit in ((SPUR_L, 44, 1), (SPUR_R, 45, 0)):
