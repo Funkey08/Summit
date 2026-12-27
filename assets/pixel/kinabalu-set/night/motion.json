@@ -1,1 +1,1 @@
-{"fps":11.111111,"frameMs":90,"loopFrames":1,"cycles":[],"stack":[{"type":"layer","name":"top","png":"layers/top.png"}]}
+{"fps":11.111111,"frameMs":90,"loopFrames":64,"cycles":[],"stack":[{"type":"layer","name":"land","png":"layers/land.png"}]}

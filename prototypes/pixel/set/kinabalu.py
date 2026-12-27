@@ -18,8 +18,10 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa: E402
-                    save_still, check_png, despeckle, house, tree, put)
+                    save_still, check_png, despeckle, house, tree, put, save_gif, seam_diff, mark)
 from pixlib.features import cloud_belt, cloud_masses, paint_masses  # noqa: E402
+
+FRAME_MS, NF = 90, 64                                   # c6: a 5.8 s day loop (clouds puff in place)
 
 PEAK = 'kinabalu'
 HOURS = {'noon': '12.00', 'night': '21.00'}
@@ -592,12 +594,9 @@ class Scene:
         land = img.copy()
         paint_crown(P, land, night)
         paint_forest(P, land)
-        if not night:
-            # c4: the late-morning cloud belt lying on the forest just under the rock (ref-4) as the set's
-            # separate cumulus masses (pixlib cloud_masses), with two gaps where the forest shows through
-            masses = belt_masses(P)                                     # c6: heaped, shaded, varied
-            paint_masses(land, masses, 0.0, mask=(YY < ROCK_FOOT[XX] - 4))
-            paint_masses(land, masses, 0.0, scraps=True, mask=(YY < ROCK_FOOT[XX] - 4))
+        # c6: the cloud belt is no longer baked into the land: frame() paints it over the finished land (under
+        # the pines), so each mass can puff 1 px on its own phase in the loop; the still is frame(0)
+        self.masses = None if night else belt_masses(P)                 # heaped, shaded, varied
         despeckle(land, mask=(land != sky) & (YY > 40), passes=1)       # crown and forest only
         lights = []
         paint_farm(P, land, night, lights)                               # windows are deliberate 1-px lights
@@ -656,12 +655,20 @@ class Scene:
         lawn_m = (YY >= NEAR[XX] + 6) & (land == lw[0])
         patch_ = vnoise2(332)(XC * 0.05, YC * 0.12) > 0.66
         land[lawn_m & patch_] = lw[1]
+        pre_pines = land.copy()
         caribbean_pine(land, P, 22, int(NEAR[22]) + 10, 104, rng(11))
         araucaria(land, P, 298, int(NEAR[298]) + 10, 76)
-        self.img = land
+        self.base = land
+        # clouds only on the forest under the rock, never over the farm hills or in front of the pines
+        self.cmask = (YY < ROCK_FOOT[XX] - 4) | (YY >= FARM[XX] - 3) | (land != pre_pines)
 
     def frame(self, fi=0):
-        return self.img.copy()
+        img = self.base.copy()
+        mark('land', img)
+        if self.masses is not None:
+            paint_masses(img, self.masses, fi / NF, mask=self.cmask)   # sin-periodic: no fi wrap
+        mark('clouds', img)
+        return img
 
 
 def main():
@@ -674,10 +681,17 @@ def main():
         app, _ = save_still(sc.P, f0, out, PEAK, HOURS[tod])
         stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))),
                           check=check_png(app, sc.P))
+        if '--loop' in sys.argv and tod == 'noon':           # c6: the belt's masses puff in place (no drift)
+            frames = [sc.frame(i) for i in range(NF)]
+            stats[tod]['seam_diff_pixels'] = seam_diff(frames, sc.frame(NF))
+            steps = [int((frames[i] != frames[(i + 1) % NF]).sum()) for i in range(NF)]
+            stats[tod]['seam_step_changed_px'] = steps[-1]
+            stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
+            save_gif(sc.P, frames, os.path.join(out, f'b-pixel-{PEAK}-loop.gif'), frame_ms=FRAME_MS)
     if '--export' in sys.argv:                                   # the app's layer folder (summit-pixel-layers/1)
         from pixlib import export_scene
         exp = sys.argv[sys.argv.index('--export') + 1]
-        res = export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, exp, 1, 90,
+        res = export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, exp, NF, FRAME_MS,
                            phases={'night': 'night', 'blue': 'night', 'dawn': 'noon', 'goldenAM': 'noon',
                                    'day': 'noon', 'goldenPM': 'noon', 'dusk': 'noon'},
                            check='--check' in sys.argv)
