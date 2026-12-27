@@ -195,7 +195,7 @@ class Scene:
             for b in range(1 + int(r.integers(0, 4))):
                 w = 3 + int(r.integers(0, 6))
                 base = 114 - int(round(fa(x * 0.025) * 6))
-                hh = 1 + int(r.integers(0, 4))
+                hh = 1 + int(r.integers(0, 4)) + (3 + int(r.integers(0, 3)) if r.random() < 0.16 else 0)
                 for dx in range(w):
                     hcol = int(round(hh * math.sin(math.pi * (dx + 0.5) / w) ** 0.6))
                     for k in range(max(1, hcol) + 1):
