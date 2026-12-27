@@ -1,0 +1,334 @@
+"""Sigiriya (Lion Rock, 349 m) from the western water gardens, Sri Lanka (pixel set, Track B slot 4).
+
+The view (references/sigiriya, ref-1 the garden axis, ref-2/ref-4/ref-5 the rock): a single sheer block of
+warm grey gneiss, broader than tall, with a flat treed top, a rounded overhanging prow at the north (left)
+end and rounded shoulders stepping down at the south (right) end; black water streaks under the overhangs,
+rust-orange flaked patches, and the orange-pink Mirror Wall gallery band low on the west face rising to the
+right; a low skirt of dense rounded canopy (the boulder garden) under the cliff, flat forest on the horizon.
+In front, at eye level: the red laterite path on the garden axis, mown lawns, sunken brick-lined pools with
+low kerbs reflecting the sky, rain trees and mangoes of different size in loose groups, a coconut palm, one
+visitor on the path. Noon (dry-season blue, a few cumulus) and night (moon, stars, the rock moonlit).
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/sigiriya.py --out <dir>
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, despeckle, Palette, paint_sky, paint_orb,
+                    star_field, draw_stars, cloud_sprite, blit, save_still, check_png, check_frame, mark)
+
+PEAK = 'sigiriya'
+NF = 48
+FRAME_MS = 100
+HZ = 132                       # flat forest horizon (native row)
+
+PAL = {
+    'noon': dict(
+        sky=['#3a7acc', '#4888d4', '#5a97dc', '#70a8e2', '#8cbbe8', '#acd0ee'],
+        sun='#fffbea', cloud=['#ffffff', '#e4eaf2', '#c0cbda', '#9aa8bd'],
+        rock=['#c8b49a', '#a99580', '#8a7a6a', '#6c6058', '#4e4642'],
+        streak=['#3e3836', '#2c2828'],
+        flake=['#c98a52', '#a86c40'],
+        mwall=['#e9a37c', '#c97f5e'],
+        far=['#6f9478', '#5d8268'],
+        canopy=['#7aa24e', '#5f8a40', '#4a7236', '#36592b'],
+        mango=['#4f7a3a', '#3c6430', '#2b4c26'],
+        rain=['#8db457', '#719a46', '#577e3a'],
+        lawn=['#9cc157', '#86ad4a', '#70963f', '#5a7f36'],
+        path=['#d08a5a', '#b8744a', '#9c603e'],
+        brick=['#8a4a36', '#6c3a2c', '#4e2c24'],
+        water=['#a7c6d6', '#86aebf', '#6a95a6', '#55808f'],
+        trunk=['#6e5a4a', '#4a3c34'],
+        person=['#e8eef4', '#2c4f8c'], skin='#8a5a40',
+        star='#ffffff', star2='#ffffff', glint='#ffffff',
+    ),
+    'night': dict(
+        sky=['#05080f', '#09101f', '#0e182f', '#142241', '#1b2c51', '#253860'],
+        sun='#f1edd8', cloud=['#66759d', '#505e87', '#3d4a71', '#2c3758'],
+        rock=['#7c809c', '#656a88', '#525773', '#41455e', '#31344a'],
+        streak=['#25283a', '#1c1e2c'],
+        flake=['#77728a', '#625e76'],
+        mwall=['#8a7e90', '#72687c'],
+        far=['#28364e', '#222e44'],
+        canopy=['#2c3c4a', '#243240', '#1c2834', '#151f29'],
+        mango=['#1d2a33', '#17222a', '#111a20'],
+        rain=['#30414c', '#283842', '#202e36'],
+        lawn=['#2c3a40', '#253238', '#1f2a30', '#19232a'],
+        path=['#4e4a58', '#423f4c', '#373440'],
+        brick=['#2e2a36', '#25222c', '#1c1a22'],
+        water=['#3a4c74', '#2e3e62', '#243252', '#1c2844'],
+        trunk=['#1d1a22', '#141218'],
+        person=['#6a7088', '#2a3450'], skin='#3a3440',
+        star='#fff8e6', star2='#9aa6c8', glint='#f1edd8',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+XS = np.arange(W)
+XX, YY = np.meshgrid(np.arange(W), np.arange(H))
+XC, YC = XX + 0.5, YY + 0.5
+
+
+def interp(pts, xs=None):
+    a, b = zip(*pts)
+    return np.interp((XS if xs is None else xs) + 0.5, a, b)
+
+
+# the rock (ref-4, ref-5): flat top falling gently to the right, rounded prow at the left, shoulders at the
+# right; summit centred near 64 % of the width; cliff about 2.3x wider than tall
+TOP = interp([(118, 96), (121, 84), (124, 75), (128, 68), (134, 64), (142, 62), (160, 61), (185, 60), (205, 60),
+              (222, 61), (236, 63), (244, 66), (250, 72), (255, 75), (261, 78), (265, 85), (269, 92), (273, 100),
+              (277, 112)])
+TOP = TOP + (vnoise(11)(XS * 0.5) - 0.5) * 0.9
+FOOT = 122
+
+
+def rock_mask():
+    y = YC
+    # left prow: the wall bulges out (overhang) between rows 70 and 100, then tucks back to the foot
+    xl = 126 - 7 * np.sin(np.clip((y - 64) / 44, 0, 1) * math.pi) ** 0.8 + np.where(y > 100, (y - 100) * 0.15, 0)
+    xr = 280 - np.where(y < 100, 0, (y - 100) * 0.2)
+    return (y >= TOP[XX]) & (XC >= xl) & (XC <= xr) & (y < FOOT)
+
+
+def paint_rock(P, img, night):
+    rk, st, fl, mw = P.ramp('rock'), P.ramp('streak'), P.ramp('flake'), P.ramp('mwall')
+    m = rock_mask()
+    n2 = vnoise2(21)
+    d = YY - TOP[XX]
+    # big rounded bulges: lit left/top faces, shaded undersides; banding in the lower half
+    u = n2(XC * 0.06, YC * 0.09)
+    c = np.where(u > 0.6, rk[1], np.where(u < 0.32, rk[3], rk[2]))
+    c = np.where((d < 3) & (u > 0.35), rk[0], c)                       # the lit rim under the flat top
+    band = (YC > 92) & (vnoise(22)(YC * 0.45 + np.floor(XC / 24) * 0.7) > 0.7)
+    c = np.where(band & (c == rk[2]), rk[3], c)
+    # rust-orange flaked patches (ref-4): blobs of varied size, mostly in the middle of the face
+    fp = n2(XC * 0.07 + 40, YC * 0.05 + 9) * 0.7 + n2(XC * 0.25, YC * 0.18 + 30) * 0.3   # pm9: irregular sheets
+    c = np.where((fp > 0.71) & (d > 4), fl[0], c)
+    c = np.where((fp > 0.71) & (d > 4) & (vnoise2(28)(XC * 0.12, YC * 0.1) > 0.62), fl[1], c)
+    # black water streaks: 2 px wide, from the rim or from overhang lips, of varied length
+    sx = np.floor(XC / 2)
+    sv = vnoise(23)(sx * 0.9)
+    sl = 5 + vnoise(24)(sx * 0.37) * 22
+    s0 = vnoise(25)(sx * 0.5) * 14
+    # pm9: streaks taper (shorter toward their foot on alternate columns) and mostly one step above black
+    streak = (sv > 0.7) & (d > s0) & (d < s0 + sl * np.where(XX % 2 == 0, 1.0, 0.7))
+    c = np.where(streak, rk[4], c)
+    c = np.where(streak & (vnoise(26)(sx * 1.3) > 0.72) & (d < s0 + sl * 0.5), st[0], c)
+    # prow shade: the overhanging left end in shadow below its bulge; right shoulders shaded
+    c = np.where((XC < 134) & (YC > 84), np.where(c == rk[1], rk[3], np.where(c == rk[2], rk[3], c)), c)
+    c = np.where((XC > 252) & (c == rk[1]), rk[2], c)
+    # the Mirror Wall gallery: an orange-pink band low on the face, rising to the right (ref-2, ref-4)
+    my = 108 - (XC - 150) * 0.06 + np.round((vnoise(29)(XC * 0.08) - 0.5) * 2)   # follows the face's bulges
+    mwm = (XC > 150) & (XC < 244) & (YC >= my) & (YC < my + 3 - (XC > 232))
+    c = np.where(mwm, np.where(YC < my + 1.5, mw[0], mw[1]), c)
+    img[m] = c[m]
+    despeckle(img, mask=m & ~mwm, passes=1)
+    # small trees and scrub on the flat top: dark lumps of 2-4 px, irregular gaps
+    r = rng(27)
+    x = 130
+    cr = P.ramp('mango')
+    while x < 250:
+        w = 2 + int(r.random() * 3)
+        if r.random() < 0.55:
+            t = int(TOP[x])
+            for k in range(w):
+                hh = 1 + (0 < k < w - 1) + (w > 3 and k == w // 2)
+                for j in range(hh):
+                    put(img, x + k, t - 1 - j, cr[0] if j == hh - 1 and k < w // 2 else cr[1])
+        x += w + 1 + int(r.random() * 6)
+    return m
+
+
+def blob_canopy(P, img, ramp, seed, x0, x1, ytop, ybot, size=(5, 11), density=1.0, mask=None):
+    """Rounded tree crowns packed into a stand: each crown a dome lit upper-left, shade lower-right; crowns
+    of varied size, the lower ones drawn last (in front)."""
+    cr = P.ramp(ramp)
+    r = rng(seed)
+    crowns = []
+    n = int((x1 - x0) * (ybot - ytop((x0 + x1) / 2)) / (size[0] * size[1]) * 1.6 * density)
+    for _ in range(n):
+        rw = size[0] + r.random() * (size[1] - size[0])
+        cx = x0 + r.random() * (x1 - x0)
+        cy = ytop(cx) + rw * 0.5 + r.random() * max(1, ybot - ytop(cx) - rw * 0.5)
+        crowns.append((cy, cx, rw))
+    for cy, cx, rw in sorted(crowns):
+        rh = rw * 0.7
+        for yy in range(int(cy - rh) - 1, int(cy + rh) + 2):
+            for xx in range(int(cx - rw) - 1, int(cx + rw) + 2):
+                if not (0 <= xx < W and 0 <= yy < H):
+                    continue
+                uu = (xx + 0.5 - cx) / rw
+                vv = (yy + 0.5 - cy) / rh
+                q = uu * uu + vv * vv
+                if q <= 1.0 and (mask is None or mask[yy, xx]):
+                    lit = uu + vv * 1.2
+                    k = 0 if lit < -0.75 else 1 if lit < 0.1 else 2 if lit < 0.75 else min(3, len(cr) - 1)
+                    img[yy, xx] = cr[min(k, len(cr) - 1)]
+    return crowns
+
+
+def tree_trunk(img, P, x, y0, y1, w=2):
+    tr = P.ramp('trunk')
+    for y in range(int(y0), int(y1) + 1):
+        for k in range(w):
+            put(img, x + k, y, tr[0] if k == 0 else tr[1])
+
+
+def palm(img, P, x0, base, h, lean, seed):
+    tr, cr = P.ramp('trunk'), P.ramp('rain')
+    r = rng(seed)
+    for k in range(h + 1):
+        u = k / h
+        x = x0 + lean * u ** 1.7
+        put(img, int(round(x)), base - k, tr[0])
+        put(img, int(round(x)) + 1, base - k, tr[1])
+    cx, cy = int(round(x0 + lean)) + 1, base - h
+    for i in range(8):
+        th = math.pi * (0.9 + 1.2 * i / 7 + (r.random() - 0.5) * 0.08)
+        ln = 7 + r.random() * 4
+        dr = 0.4 + r.random() * 0.4
+        for k in range(int(ln)):
+            u = k / ln
+            x = cx + math.cos(th) * k
+            y = cy + math.sin(th) * k * 0.7 + u * u * ln * dr
+            put(img, x, y, cr[0] if u < 0.5 else cr[1])
+            put(img, x, y + 1, cr[2])
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'rock', 'path'}, {'brick', 'streak'}, {'lawn', 'rain'}])
+        self.sky = layer()
+        paint_sky(P, self.sky, HZ, calm=70, clamp=True)
+        self.orb = (64, 30, 4.4) if night else (290, 18, 5.0)    # night: moon low in the west-ish left sky
+        paint_orb(P, self.sky, *self.orb, crescent=False if night else False)
+        self.skyset = set(P.ramp('sky'))
+        r = rng(31)
+        # dry-season cumulus low over the forest horizon, none in the title corner
+        self.clouds = [(x, y, cloud_sprite(P, r, w, h)) for (x, y, w, h) in
+                       ((20, 108, 40, 14), (276, 104, 38, 15), (210, 34, 30, 9))]
+        land = layer()
+        # far flat forest on the horizon: two hazy tones, a soft crown edge
+        fr = P.ramp('far')
+        n = vnoise(33)
+        for x in range(W):
+            t = HZ - 4 - int(round(n(x * 0.35) * 2.4 + n(x * 0.07 + 9) * 2))
+            for y in range(t, 147):
+                land[y, x] = fr[0] if y < t + 2 else fr[1]
+        self.rock = paint_rock(P, land, night)
+        # boulder-garden skirt: a low hump of dense canopy under the cliff, barely wider than the rock
+        sk = lambda x: 112 + 0.0016 * (x - 200) ** 2 + (vnoise(35)(x * 0.3) - 0.5) * 3
+        skm = np.zeros((H, W), bool)
+        for x in range(W):
+            skm[int(max(0, sk(x))):150, x] = True
+        blob_canopy(P, land, 'canopy', 36, 90, 312, sk, 150, size=(4, 8), density=1.2, mask=skm)
+        # nearer garden trees: mango domes (dark) and rain trees (light umbrellas) in loose groups
+        lawn_top = 146
+        lw = P.ramp('lawn')
+        for y in range(lawn_top, H):
+            for x in range(W):
+                land[y, x] = lw[0] if y < lawn_top + 3 else lw[1] if y < 172 else lw[2]
+        mow = vnoise2(37)
+        stripe = (mow(XC * 0.05, YC * 0.12) > 0.62) & (YY > lawn_top + 4)
+        land[stripe] = lw[3] if not night else lw[2]
+        self.land = land
+        self.near = near = layer()
+        # groups: left (big rain tree + mangoes), right (mango group + palm); a gap on the axis
+        for (cx, cy, rw, kind) in ((14, 118, 22, 'rain'), (44, 132, 10, 'mango'), (60, 136, 8, 'mango'),
+                                   (96, 138, 7, 'rain'), (262, 134, 9, 'mango'), (282, 128, 13, 'mango'),
+                                   (306, 118, 18, 'rain'), (238, 140, 6, 'mango')):
+            base = cy + rw * 0.6 + (10 if kind == 'rain' else 5)
+            tree_trunk(near, P, int(cx), cy, base, 2 if rw < 12 else 3)
+            if kind == 'rain':                                # rain tree: a few forks under a wide umbrella
+                for dx in (-rw * 0.45, rw * 0.4):
+                    for k in range(int(rw * 0.5)):
+                        put(near, int(cx + dx * k / (rw * 0.5)), int(base - 6 - k * 0.5), P.ramp('trunk')[0])
+            blob_canopy(P, near, kind, int(cx * 7 + cy), cx - rw, cx + rw,
+                        (lambda x, cy=cy, rw=rw: cy - rw * (0.55 if kind == 'rain' else 0.8)), cy + rw * 0.2,
+                        size=(max(3, rw * 0.3), max(5, rw * 0.6)), density=1.4)
+        palm(near, P, 252, 150, 44, 3, 41)
+        palm(near, P, 74, 146, 36, -3, 42)
+        # laterite path on the axis, sunken pools with low brick kerbs (ref-1, ref-3, ref-6)
+        self.fg = fg = layer()
+        pa, br, wa = P.ramp('path'), P.ramp('brick'), P.ramp('water')
+        vx, vy = 198, lawn_top
+        for y in range(vy + 1, H):
+            t = (y - vy) / (H - vy)
+            hw = 1.5 + t * 46
+            cxp = vx - t * 18
+            for x in range(int(cxp - hw), int(cxp + hw) + 1):
+                if 0 <= x < W:
+                    e = min(x - (cxp - hw), (cxp + hw) - x)
+                    v = vnoise2(43)(x * 0.15, y * 0.4)
+                    fg[y, x] = pa[2] if e < 1.2 else (pa[1] if v > 0.62 else pa[0])
+        # pools: trapezoids in perspective; brick rim 1-2 px, water reflecting the sky
+        for (xa, xb, ya, yb, skew) in ((4, 118, 156, 172, -0.35), (250, 318, 152, 160, 0.3), (226, 300, 166, 184, 0.45)):
+            for y in range(ya, yb + 1):
+                s = (y - ya) * skew
+                l, rgt = int(xa + s), int(xb + s * 1.6)
+                for x in range(max(0, l), min(W, rgt + 1)):
+                    if y <= ya + 1 or y >= yb or x <= l + 1 or x >= rgt - 1:
+                        fg[y, x] = br[0] if y <= ya + 1 else br[1]
+                    elif y <= ya + 2:
+                        fg[y, x] = br[2]                            # the shaded inner wall under the rim
+                    else:
+                        k = 0 if (y - ya) < (yb - ya) * 0.35 else 1
+                        fg[y, x] = wa[k] if vnoise(47)(x * 0.2 + y) > 0.25 else wa[2]
+        # low brick edging along both sides of the path (pavilion-base kerbs), 2 px, broken at gaps
+        for side in (-1, 1):
+            for y in range(vy + 3, H):
+                t = (y - vy) / (H - vy)
+                x = int(round(vx - t * 18 + side * (1.5 + t * 46 + 2 + t * 4)))
+                if vnoise(49 + side)(y * 0.3) < 0.2:
+                    continue
+                put(fg, x, y, br[0])
+                put(fg, x + side, y, br[1])
+        # one visitor on the path (ref-1), walking toward the rock
+        px, py = 186, 168
+        pc = P.ramp('person')
+        for dy in range(4):
+            put(fg, px, py - dy, pc[1] if dy < 2 else pc[0])
+            put(fg, px + 1, py - dy, pc[1] if dy < 2 else pc[0])
+        put(fg, px, py - 4, P('skin'))
+        put(fg, px + 1, py - 4, P('skin'))
+        self.stars = star_field(7, 120, 100) if night else None
+
+    def frame(self, fi=0):
+        P = self.P
+        img = self.sky.copy()
+        mark('sky', img)
+        if self.night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.full(W, HZ - 8), sky=self.skyset)
+        mark('stars', img)
+        for x, y, spr in self.clouds:
+            blit(img, spr, x, y)
+        mark('clouds', img)
+        stamp(img, self.land)
+        mark('land', img)
+        stamp(img, self.near)
+        mark('near', img)
+        stamp(img, self.fg)
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
