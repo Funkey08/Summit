@@ -72,8 +72,59 @@ DUSK = dict(
 )
 
 
+def dablam(img, sc, lab, ss, style):
+    """The Dablam: a pale bulging ice shelf seated in the face under the summit (~6,330-6,500 m, just above
+    Camp 3, notes + ref-1), with a shadowed serac wall along its lower edge. Drawn from the DEM's own
+    contour band (so it sits in the face and follows the mountain's shape), not as a free-floating disc."""
+    import numpy as np
+    from PIL import Image as _I
+    from scipy import ndimage as ndi
+    h = np.nan_to_num(sc.h, nan=-1.0)
+    d = np.nan_to_num(sc.dist, nan=1e9)
+    H, W = h.shape
+    near = np.abs(d - sc.d_s) < 2500
+    snowlab = (lab >= 1) & (lab <= 12)                     # material 0 (snow) labels
+    band0 = near & (h > 6300) & (h < 6500) & snowlab
+    ys, xs = np.nonzero(band0)
+    if not len(xs):
+        return img
+    # a lens on the face, inset from both ridges: centred on the tooth at the band's row, half-width ~0.34 of
+    # the tooth's width there; thick (bulging apron) in the middle, tapering to nothing at both ends
+    yr = int(np.median(ys))
+    terr_row = lab[yr] < 200
+    xc0 = int(np.median(xs))
+    L = xc0
+    while L > 0 and terr_row[L - 1]:
+        L -= 1
+    R = xc0
+    while R < W - 1 and terr_row[R + 1]:
+        R += 1
+    xc, a = 0.5 * (L + R) - 0.03 * (R - L), 0.47 * (R - L)
+    X = np.arange(W)[None, :]
+    u = np.clip(np.abs(X - xc) / a, 0, 1.5)
+    w2 = 1 - np.minimum(u, 1) ** 2
+    # the apron bulges DOWN in the middle (a hanging shelf across the face): a thin lit ice lip over a deep
+    # shaded serac wall; the face above keeps its own tone, so the shelf has no top outline
+    bot = 6430 - 70 * w2
+    band = near & snowlab & (u < 1) & (h > bot - 10 - 60 * w2) & (h < bot + 8 + 22 * w2)
+    comp, n = ndi.label(band)
+    if n > 1:
+        sizes = ndi.sum(band, comp, range(1, n + 1))
+        band = comp == (1 + int(np.argmax(sizes)))
+    band = ndi.binary_closing(band, iterations=int(3 * ss)) & (lab < 200)
+    cliff = band & (h < bot)
+    arr = np.asarray(img).copy()
+    sn = style["pal"]["snow"]
+    rk = style["pal"]["rock"]
+    arr[band & ~cliff] = sn[2]
+    arr[cliff] = style.get("ice_cliff", tuple(int(0.6 * p + 0.4 * q) for p, q in zip(sn[0], rk[1])))
+    return _I.fromarray(arr, "RGB")
+
+
 def extras(style):
     def f(img, sc, lab, ss):
+        if style.get("dablam"):                         # cycle 5 try: reads as a pasted crescent, off by default
+            img = dablam(img, sc, lab, ss, style)
         # the Tengboche meadow's edge: a tawny bank with tufts along the bottom (grounds the frame)
         return T.shore_bank(img, style["bank"], 0.965, seed=21, tuft_color=style["tuft"])
     return f

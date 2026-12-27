@@ -79,7 +79,9 @@ def beach(style):
 def main():
     t0 = time.time()
     T.PEAKS["table-mountain"]["water"]["probe"] = (-33.86, 18.45)     # open Table Bay
-    sc = T.Scene("table-mountain", fov=32.0, exag=1.15, summit_x=0.40, summit_y=0.42, dmax_km=30, d0=8.0)
+    # cycle 5 poster licence: zoomed in from Bloubergstrand (fov 32 -> 24, a longer lens) and relief 1.15 ->
+    # 1.3, so the massif fills the width from Devil's Peak to Lion's Head instead of a thin band under the sky
+    sc = T.Scene("table-mountain", fov=24.0, exag=1.3, summit_x=0.33, summit_y=0.44, dmax_km=30, d0=8.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)

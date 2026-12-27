@@ -25,7 +25,7 @@ from geo import destination, elevation_angle, inverse, local_xy  # noqa: E402
 from peaks import PEAKS  # noqa: E402
 from scene import SnowModel  # noqa: E402
 
-OUT = "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-terrain"
+OUT = os.environ.get("TERRAIN_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-terrain")
 
 SNOW, ROCK, FOREST, GRASS, WATER = 0, 1, 2, 3, 4
 NH = 4                     # haze steps
@@ -218,6 +218,32 @@ def materials(sc, m):
         snowy = h[ok] > rb.get("line", 5300)
         new = np.where(snowy, np.where(rock, ROCK, SNOW), mat[ok])
         mat[ok] = new
+        if "rock_elong" in m:
+            # rounded wall patches read as camouflage blobs: keep only rock regions on the snow that are long
+            # and narrow (ribs, buttresses, wall strips); compact ones become snow (second-moment elongation)
+            from scipy import ndimage as ndi
+            snowy_all = terr & (np.nan_to_num(h, nan=0) > rb.get("line", 5300))
+            rk = snowy_all & (mat == ROCK)
+            comp, n = ndi.label(rk)
+            if n:
+                yy, xx = np.nonzero(rk)
+                cid = comp[yy, xx]
+                cnt = np.bincount(cid, minlength=n + 1).astype(np.float64)
+                cnt[0] = 1
+                mx, my = np.bincount(cid, xx, n + 1) / cnt, np.bincount(cid, yy, n + 1) / cnt
+                dx, dy = xx - mx[cid], yy - my[cid]
+                sxx = np.bincount(cid, dx * dx, n + 1) / cnt
+                syy = np.bincount(cid, dy * dy, n + 1) / cnt
+                sxy = np.bincount(cid, dx * dy, n + 1) / cnt
+                tr, det = sxx + syy, sxx * syy - sxy * sxy
+                disc = np.sqrt(np.maximum(tr * tr / 4 - det, 0))
+                l1, l2 = tr / 2 + disc, np.maximum(tr / 2 - disc, 1e-6)
+                elong = np.sqrt(l1 / l2)
+                keep = elong >= m["rock_elong"]
+                keep[0] = False
+                drop = rk & ~keep[comp]
+                mat[drop] = SNOW
+                print(f"    rock_elong: {n} rock regions, kept {int(keep[1:].sum())}")
         if "rock_above" in m:
             ra = m["rock_above"]
             mat[(np.nan_to_num(h, nan=0) > ra[0]) & (np.nan_to_num(sl, nan=0) > ra[1])] = ROCK
@@ -255,6 +281,29 @@ def labels(sc, style, m):
         tone[np.nan_to_num(sc.h, nan=0) < thr] = 0
     for mi, tv in m.get("flat_tone", {}).items():          # calm materials: one tone (no mottling)
         tone[mat == mi] = tv
+    if "shade_clean" in m:
+        # small rounded shadow patches on snow read as camouflage blobs: give compact shadow regions under
+        # `area` (fraction of the frame) the mid tone, keep big shadowed faces and long gully strips
+        from scipy import ndimage as ndi
+        sc_ = m["shade_clean"]
+        sh = terr & (mat == SNOW) & (tone == 0)
+        comp, n = ndi.label(sh)
+        if n:
+            yy, xx = np.nonzero(sh)
+            cid = comp[yy, xx]
+            cnt = np.bincount(cid, minlength=n + 1).astype(np.float64)
+            cnt[0] = 1
+            mx, my = np.bincount(cid, xx, n + 1) / cnt, np.bincount(cid, yy, n + 1) / cnt
+            dx, dy = xx - mx[cid], yy - my[cid]
+            sxx, syy = np.bincount(cid, dx * dx, n + 1) / cnt, np.bincount(cid, dy * dy, n + 1) / cnt
+            sxy = np.bincount(cid, dx * dy, n + 1) / cnt
+            tr, det = sxx + syy, sxx * syy - sxy * sxy
+            disc = np.sqrt(np.maximum(tr * tr / 4 - det, 0))
+            elong = np.sqrt((tr / 2 + disc) / np.maximum(tr / 2 - disc, 1e-6))
+            small = (cnt < sc_.get("area", 0.006) * H * W) & (elong < sc_.get("elong", 3.0))
+            small[0] = False
+            tone[sh & small[comp]] = 1
+            print(f"    shade_clean: {n} shadow regions on snow, {int(small[1:].sum())} lifted to mid tone")
     hz = np.digitize(np.nan_to_num(sc.dist, nan=1e9), np.array(m["haze_km"]) * 1000.0).astype(np.int16)
     hz = np.clip(hz, 0, NH - 1)
     t = 1 + (mat * 3 + tone) * NH + hz
