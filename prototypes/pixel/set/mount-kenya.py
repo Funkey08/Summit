@@ -656,12 +656,19 @@ class Scene:
         for y in range(70, 100):
             for x in range(110, 250):
                 e = 1 - ((x - 182) / 70.0) ** 2 - ((y - 86) / 9.0) ** 2
-                if mist(x / 5.0, y / 3.5) * 0.9 + e * 0.75 > 1.0:
+                if mist(x / 8.0, y / 3.0) * 1.0 + e * 0.7 > 1.08:
                     mm[y, x] = True
+        # no 1-row slivers or lone stubs: keep only mist at least 2 rows tall and 4 px long
+        for _ in range(2):
+            thin = mm & ~(np.roll(mm, 1, 0) | np.roll(mm, -1, 0))
+            mm &= ~thin
+            run = mm & np.roll(mm, 1, 1) & np.roll(mm, -1, 1)
+            mm &= (run | np.roll(run, 1, 1) | np.roll(run, -1, 1))
         for y in range(70, 100):
             for x in range(110, 250):
                 if mm[y, x]:
-                    img[y, x] = cl[1] if not mm[y - 1, x] else (cl[2] if mm[y + 1, x] else cl[3])
+                    img[y, x] = cl[1] if not mm[y - 1, x] else (
+                        cl[3] if (not mm[y + 1, x] and mm[y - 3, x]) else cl[2])   # shade row only under thick mist
         pixlib.despeckle(img, mask=mm)
         fl = paint_floor(P, img)
         pixlib.stamp(img, fl)
