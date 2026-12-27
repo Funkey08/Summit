@@ -233,13 +233,15 @@ def peak_report(P):
         trail[prog] = {"points": sum(inside), "dash_runs": len(dash), "breaks": breaks, "fragments": frags, "stray_dots": strays,
                        "hidden_by_fore": len(hid), "jumps": jumps,
                        "points_far_off_frame": sum(1 for p in pts if not (-1600 <= p[0] <= 3200 and -900 <= p[1] <= 1800))}
-        # the hiker's centre inside the app crop; absent in older raw dumps
+        # the hiker's centre inside the app crop and not painted over by a nearer fore ground; absent in older dumps
         h = P.get("hiker", {}).get(prog)
         if h is not None:
             on = bool(h) and 0 <= pt_app(h[0], h[1])[0] <= AW and 0 <= pt_app(h[0], h[1])[1] <= AH
             trail[prog]["hiker_on_screen"] = int(on)
-            if not on:
-                flag("trail", [0, 0, AW, AH], f"p{prog}: hiker off screen"
+            seen = on and not (len(h) > 3 and h[3] == 1)
+            trail[prog]["hiker_seen"] = int(seen)
+            if not seen:
+                flag("trail", [0, 0, AW, AH], f"p{prog}: hiker " + ("under a nearer foreground" if on else "off screen")
                      + (f" (frame {h[0]:.0f},{h[1]:.0f})" if h else ""), 1, frame_box=False)
         if prog == "0.40":
             trail_n = breaks + frags + jumps + (1 if hid else 0)
