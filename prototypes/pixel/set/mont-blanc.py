@@ -462,14 +462,15 @@ def near(c, night):
         for x in range(W):
             if y < t[x] + 7 or c[y, x] in (I['sn0'], I['sn1'], I['sn2'], I['gn2']):
                 continue
-            g = gt[y, x] + (gt2[y, x] - 0.5) * 0.18
+            ys = min(H - 3, max(0, y + int(0.24 * (x - 160))))    # swaths follow the slope's contour (rise right)
+            g = gt[ys, x] + (gt2[y, x] - 0.5) * 0.22
             if g > 0.64:
                 c[y, x] = I['gs1']
                 if y > 0 and c[y - 1, x] not in (I['gs1'], I['gs2'], I['gs0'], I['ar0']):
                     c[y, x] = I['gs0']                      # lit upper rim
-                elif y + 2 < H and gt[y + 2, x] + (gt2[y + 2, x] - 0.5) * 0.18 <= 0.64:
+                elif y + 2 < H and gt[min(H - 1, ys + 2), x] + (gt2[y + 2, x] - 0.5) * 0.22 <= 0.64:
                     c[y, x] = I['gs2']                      # shaded lower edge, 2 rows (no dark 'eye' centres)
-                elif g > 0.68 and gt2[y, x] > 0.62 and _cellhash(x // 2, y // 2) % 3 == 0:
+                elif g > 0.68 and gt2[y, x] > 0.66 and _cellhash(x // 2, y // 2) % 4 == 0:
                     c[y, x] = I['ar0']                      # alpenrose in bloom (notes: pink-red in July), 2x2
             elif sc[y, x] > 0.66:
                 c[y, x] = I['gn2'] if sc[y, x] > 0.8 else I['gn1']
