@@ -93,12 +93,14 @@ class Scene:
         fp = vnoise(65)
         for x in range(sx - 70, sx + 3):
             d = sx - x
-            cy = YA - 2 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6
+            cy = YA - 4 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6 * min(1.0, d / 12)   # rises out of the crater
             th = 3.0 + d * 0.07 + (fp(d * 0.2 + 7) - 0.5) * 6.0 - max(0, d - 55) * 0.25   # lumpy, tapering: thickness swings by puff
             if d > 52 and fp((d // 6) * 1.3 + 3) < 0.40:
                 continue                                           # the far end breaks into lumps
             th = max(3.0, th)
             y0, y1 = int(round(cy - th * 0.55)), int(round(cy + th * 0.45))
+            if d < 9:
+                y1 = max(y1, YA - 1)                               # the plume stands on the crater rim
             for y in range(y0, y1 + 1):
                 pl[y, x] = cl[0] if y == y0 else (cl[2] if y == y1 else cl[1])
         despeckle(pl, pl >= 0, passes=2)
@@ -145,11 +147,12 @@ class Scene:
                     if t > 0.75 and fb_c(x * 0.07 + y * 0.3) > 0.5:
                         k = min(3, k + 1)                          # tephra-dusted lower cone, patchy
                     img[y, x] = rock[k]
-        for x in range(sx - 3, sx + 4):                           # crater rim: a dark notch line under snow
-            img[top[x], x] = rock[1]
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
         despeckle(img, mask, passes=2)
+        for x in range(sx - 4, sx + 4):                           # crater: a 2-row dark rim across the flat top
+            img[top[x], x] = rock[2] if x > sx else rock[1]
+            img[top[x] + 1, x] = rock[2] if abs(x - sx) < 3 else img[top[x] + 1, x]
         self.cone_mask = mask
         return img
 
