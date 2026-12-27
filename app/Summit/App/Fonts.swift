@@ -55,7 +55,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .classic: "Avenir Next Condensed with Caveat"
         case .fieldbook: "Bebas Neue with Kalam"
-        case .riviera: "Alfa Slab One with Patrick Hand"
+        case .riviera: "Alfa Slab One and Zilla Slab with Patrick Hand"
         case .alpine: "Playfair Display SC with Handlee"
         case .trailhead: "Bebas Neue with Mali"
         }
