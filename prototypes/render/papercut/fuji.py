@@ -208,6 +208,8 @@ def build(p, night):
         stars = []
         for i in range(46):
             sx, sy = rnd.uniform(20, W - 20), rnd.uniform(15, 330)
+            if abs(sx - MOON_X) < 60 and abs(sy - 118) < 60:
+                continue
             if sx < 600 and sy < 250 and rnd.random() < 0.6:
                 continue
             r = rnd.uniform(1.6, 3.4)
@@ -324,12 +326,17 @@ def build(p, night):
         rip.append([(x0, yy), (x0 + L * 0.5, yy - t), (x0 + L, yy), (x0 + L * 0.5, yy + t * 0.6)])
     sc.add(rip, p["lake"], sh=0)
     if night:
-        # moonlight path under the moon: cut gold slivers
-        mp = []
-        for i, yy in enumerate(range(612, 740, 11)):
-            L = 30 + i * 4
-            mp.append([(MOON_X - L / 2, yy), (MOON_X, yy - 1.6), (MOON_X + L / 2, yy), (MOON_X, yy + 1.6)])
-        sc.add(mp, p["sun"], sh=0)
+        # moonlight path under the moon: one tapering cut piece with broken stepped edges
+        ys_ = np.arange(608, 742, 3.0)
+        hw = 3 + (ys_ - 608) * 0.13 + 3.5 * np.abs(np.sin(ys_ / 5.3)) * ((ys_ - 608) / 134 + 0.3)
+        mp = list(zip(MOON_X - hw, ys_)) + list(zip((MOON_X + hw * 0.9)[::-1], ys_[::-1]))
+        sc.add(mp, p["sun"], alpha=120)
+        cuts = []
+        for k, yy in enumerate(np.arange(615, 742, 8.0)):
+            w2 = 3 + (yy - 608) * 0.13 + 6
+            off = 2.5 * math.sin(k * 1.7)
+            cuts.append([(MOON_X - w2 + off, yy), (MOON_X + w2 + off, yy - 0.6), (MOON_X + w2 + off, yy + 1.8), (MOON_X - w2 + off, yy + 2.2)])
+        sc.add(cuts, p["lake"])
     # boats on the lake
     boat(sc, 760, 646, 34, p)
     boat(sc, 640, 690, 42, p)
