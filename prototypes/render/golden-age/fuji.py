@@ -306,7 +306,7 @@ def build(mode, W, H):
                 rows = [top + 3 + 4.5 * r for r in range(int((h - 3) // 4.5))] if hotel else [top + 1.4]
                 for wy in rows:
                     for q in range(int((w - 3) // 5)):
-                        if vr.random() < (0.45 if hotel else 0.3):
+                        if vr.random() < (0.6 if hotel else 0.5):
                             wx = x + 2.5 + q * 5
                             s.rect(wx, wy, 2.2, 1.8, c["win"])
                             if vr.random() < 0.5:
