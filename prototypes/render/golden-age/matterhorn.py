@@ -22,8 +22,8 @@ PAL = {
     "noon": dict(
         sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
         far="#9db2d6", far_snow="#e9f0f9", far_shade="#c4d3ea",
-        east="#c99068", east_dark="#a8694f", east_snow="#fff6e8", north="#3e4f8c", north_snow="#a8bce0",
-        block="#8d5844", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
+        east="#a8978a", east_dark="#867469", east_snow="#fbf8f2", north="#3e4f8c", north_snow="#a8bce0",
+        block="#6c5a52", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
         crag="#26332f", crag2="#3a4a40", crag_rust="#6a4a34", crag_lichen="#7f8c70",
         slope="#8a6e40", slope2="#6e5632", lip="#7c6e58", lip2="#5d5244",
         lake=[(0, "#2e6a78"), (1, "#173f4c")], lake_tint="#174150", lake_a=0.42, streak="#c6e0ea",
@@ -117,7 +117,8 @@ def build(mode, W, H):
     # the pyramid: east face (lit, left of the Hornli ridge) and north face (shade, right)
     hornli = [(sx + 4, sy + 6), (sx + 40, sy + 70), (sx + 95, sy + 165), (sx + 160, sy + 262), (sx + 250, sy + 360), (sx + 330, sy + 420)]
     foot = [(sx + 330, sy + 420)] + [(x, 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0)) for x in range(int(sx + 230), 300, -24)] + [(300, 640)]
-    east = path([(sx - 2, sy - 2)] + hornli[1:] + foot[1:] + [(300, sy)])
+    # c13: the face's left end runs down the shoulder on a slant (a vertical cut at x 300 showed once the crag was lowered)
+    east = path([(sx - 2, sy - 2)] + hornli[1:] + foot[1:] + [(170, 610), (40, 560), (40, sy)])
     north = path(hornli + [(sx + 560, 780), (1600, 780), (1600, sy - 10), (sx + 4, sy - 12), (sx - 6, sy - 12)])
     lit_e = c["light"] == "left"
     s.p(east, c["east"])
@@ -185,8 +186,12 @@ def build(mode, W, H):
     s.p(path(lip + [(1600, WATER + 3), (0, WATER + 3)]), c["lip"])
     s.p(path([(0, lip_y - 2)] + [(x, lip_y - 3 + 1.5 * math.sin(x / 9.0)) for x in range(0, 1601, 16)] + [(1600, WATER + 3), (0, WATER + 3)]), c["lip2"])
     crag = [(x, y) for x, y in npts if x <= 760] + [(760, WATER + 3), (0, WATER + 3)]
-    crag = [(0, -10)] + crag
+    crag = [(0, crag[0][1])] + crag
     cd = path(crag)
+    # c13: the Riffelhorn crag pressed down about the waterline (it rose to the frame top and covered a third
+    # of the picture); one vertical scale keeps its facets and streaks in proportion
+    ck = 0.6
+    s.add(f'<g transform="translate(0,{WATER * (1 - ck):.1f}) scale(1,{ck})">')
     s.p(cd, c["crag"])
     cc = s.clip(cd)
     s.add(f'<g clip-path="url(#{cc})">')
@@ -197,6 +202,7 @@ def build(mode, W, H):
         s.p(path([(x0, y0), (x0 + w, y0), (x1 + w, y1), (x1, y1)]), c["crag_rust"])
     for (x0, y0, w, h) in []:
         s.p(path([(x0, y0), (x0 + w, y0 + h * 0.4), (x0 + w - 10, y0 + h), (x0 + 8, y0 + h * 0.8)]), c["crag_lichen"])
+    s.add("</g>")
     s.add("</g>")
     slope = [(1100, WATER + 3)] + [(x, y) for x, y in npts if x >= 1120] + [(1600, WATER + 3)]
     slope = [(1100, WATER + 3), (1180, WATER - 18)] + [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
