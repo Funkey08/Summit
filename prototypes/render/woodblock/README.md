@@ -77,6 +77,17 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   visitor centre (lit at night); noon, moonlit night, dusk wallpaper.
 - Everest (c6): the summit pyramid is snow split into a lit and a shaded face with rock strata (not a dark cap);
   the cloud sea carries two cloud masses at different depths instead of rows of puffs.
+- `kinabalu.py` (c7) — Kinabalu from Kundasang: the granite plateau with crenellated spires (slender ones by
+  South Peak, a blunt knob at Low's Peak), shade faces, a few broad water streaks, a pale south-west slab, a
+  zigzag rock foot with gully tongues into the dark montane forest and a cloud-forest fringe, farm hills with a
+  cluster of tin-roofed houses (lit at night), a dry lawn with a road and a Norfolk pine; noon, moonlit night,
+  sunrise wallpaper (the granite orange-gold, ref-1).
+- c7 fixes: `wb.flat_bank()` prints Yoshida's flat-bottomed layered clouds (stacked slabs with a cut-flat
+  base) and replaces puff lenses on Everest, Table Mountain and Ama Dablam; Everest's strata are thick broken
+  bands to the skyline; Aoraki stands clearly above Tasman; Table Mountain's skyline is traced from ref-1 so
+  Devil's Peak and Lion's Head frame the table; Ama Dablam's near spur is lower with a lit crest.
+- The c7-edited scripts (everest, aoraki, table_mountain, ama_dablam, kinabalu) honour `WB_OUT=<folder>` to
+  render drafts somewhere other than the night folder (the folder needs a `wallpaper/` subfolder).
 - Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
   (about 1.0-1.2 px at app size), as in Yoshida's prints.
 - `sheet.py` — review contact sheet (`python sheet.py fuji matterhorn kilimanjaro everest ama-dablam`).
