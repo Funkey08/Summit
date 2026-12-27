@@ -26,11 +26,15 @@ struct ClimbView: View {
                 GeometryReader { geo in
                     let w = geo.size
                     let topInk = dark(m, p, w, CGRect(x: 0, y: 0, width: w.width, height: TopBar.height))
-                    let bottomInk = dark(m, p, w, CGRect(x: ExpeditionView.Layout.margin, y: w.height - 250,
-                                                         width: min(560, w.width - 2 * ExpeditionView.Layout.margin),
-                                                         height: 230))
+                    let block = CGRect(x: ExpeditionView.Layout.margin, y: w.height - 250,
+                                       width: min(560, w.width - 2 * ExpeditionView.Layout.margin), height: 230)
+                    // By day (bright sky over the window) the block prints in dark ink over a cream
+                    // wash only as strong as the ground needs; at night cream over the dusk wash.
+                    let day = topInk
+                    let bottomInk = day || dark(m, p, w, block)
+                    let washAlpha: Double? = day ? PosterWash.dayAlpha(lum(m, p, w, block)) : nil
                     ZStack(alignment: .bottomLeading) {
-                        PosterWash(darkInk: bottomInk, width: w.width)
+                        PosterWash(darkInk: bottomInk, width: w.width, alpha: washAlpha)
 
                         ClimbTitle(mountain: m, progress: p, window: w)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -89,6 +93,11 @@ struct ClimbView: View {
         }
         return SkyState(mountain: m, hour: model.climbHour(m, at: p)).level >= 0.5
     }
+
+    private func lum(_ m: Mountain, _ p: Double, _ size: CGSize, _ rect: CGRect) -> Double? {
+        BackdropTone.luminance(mountain: m, library: libs.library, look: model.climbLook, size: size,
+                               focusX: Self.focusX, rect: rect, progress: p)
+    }
 }
 
 /// The same edgeless wash as the Expedition's plan line, taller and held under a printed
@@ -98,20 +107,54 @@ struct ClimbView: View {
 struct PosterWash: View {
     var darkInk: Bool
     var width: CGFloat
+    /// Day: the cream wash's strength, only as strong as the dark ink needs over the drawn
+    /// ground (`PosterWash.dayAlpha`); nil keeps the fixed 50% / 66%.
+    var alpha: Double? = nil
+
+    /// The least cream wash (0...0.55) that lifts a backdrop of mean luminance `lum` far enough
+    /// for the dark print ink to read at `target`:1 (sRGB blend, as the compositor draws it).
+    /// The target leaves room for the darker strips of a busy foreground (mean 7 -> worst ~4.5).
+    static func dayAlpha(_ lum: Double?, target: Double = 7.0) -> Double {
+        guard let lum else { return 0.5 }
+        let need = target * (PosterTitle.printInkLuminance + 0.05) - 0.05
+        guard lum < need else { return 0 }
+        func v(_ l: Double) -> Double { pow(max(0, l), 1 / 2.2) }
+        let a = (v(need) - v(lum)) / max(0.01, v(PosterTitle.creamLuminance) - v(lum))
+        let out = min(0.55, max(0, a))
+        if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
+            let line = String(format: "posterwash lum=%.3f alpha=%.2f", lum, out)
+            if loggedWash.insert(line).inserted { FileHandle.standardError.write((line + "\n").data(using: .utf8)!) }
+        }
+        return out
+    }
+    private static var loggedWash: Set<String> = []
 
     var body: some View {
         let wash = darkInk ? PosterTitle.cream : PosterTitle.printInk
-        let a = darkInk ? 0.5 : 0.66
-        LinearGradient(stops: [.init(color: wash.opacity(0), location: 0),
-                               .init(color: wash.opacity(a * 0.8), location: 0.3),
-                               .init(color: wash.opacity(a), location: 1)],
-                       startPoint: .top, endPoint: .bottom)
+        let a = alpha ?? (darkInk ? 0.5 : 0.66)
+        let soft = alpha != nil
+        // Day (adaptive): eased stops so neither the top nor the right edge reads as a band.
+        let rise: [Gradient.Stop] = soft
+            ? [.init(color: wash.opacity(0), location: 0), .init(color: wash.opacity(a * 0.3), location: 0.1),
+               .init(color: wash.opacity(a * 0.8), location: 0.24), .init(color: wash.opacity(a), location: 0.36),
+               .init(color: wash.opacity(a), location: 1)]
+            : [.init(color: wash.opacity(0), location: 0), .init(color: wash.opacity(a * 0.8), location: 0.3),
+               .init(color: wash.opacity(a), location: 1)]
+        let w = max(1, width)
+        let fade: [Gradient.Stop] = soft
+            ? [.init(color: .black, location: 0), .init(color: .black, location: min(0.6, 560 / w)),
+               .init(color: .black.opacity(0.78), location: min(0.66, 640 / w)),
+               .init(color: .black.opacity(0.48), location: min(0.72, 710 / w)),
+               .init(color: .black.opacity(0.2), location: min(0.78, 780 / w)),
+               .init(color: .black.opacity(0.05), location: min(0.83, 840 / w)),
+               .init(color: .clear, location: min(0.88, 890 / w))]
+            : [.init(color: .black, location: 0), .init(color: .black, location: min(0.8, 540 / w)),
+               .init(color: .clear, location: min(0.98, 780 / w))]
+        LinearGradient(stops: rise, startPoint: .top, endPoint: .bottom)
             .frame(height: 360)
             .frame(maxWidth: .infinity)
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                         .init(color: .black, location: min(0.8, 540 / max(1, width))),
-                                         .init(color: .clear, location: min(0.98, 780 / max(1, width)))],
-                                 startPoint: .leading, endPoint: .trailing))
+            .mask(LinearGradient(stops: fade, startPoint: .leading, endPoint: .trailing))
+            .opacity(a > 0.005 ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -258,7 +301,7 @@ struct ClimbPrint: View {
                     .font(.custom(PosterTitle.titleFace, size: 26))
                     .padding(.trailing, 18)
                 Text(next.map { "Next: \($0.name), \(SummitFormat.elevation($0.elevation)) m" } ?? "The final push to the summit")
-                    .font(Typo.body(13, .medium))
+                    .font(Typo.body(13.5, .semibold))
                     .lineLimit(1)
             }
             .foregroundStyle(fg)
@@ -274,8 +317,8 @@ struct ClimbPrint: View {
             .padding(.top, 12)
             HStack(alignment: .center, spacing: 22) {
                 HStack(spacing: 6) {
-                    Image(systemName: "lock.fill").font(.system(size: 10.5, weight: .semibold))
-                    Text(blockedSummary).font(Typo.body(12.5, .medium)).lineLimit(1)
+                    Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold))
+                    Text(blockedSummary).font(Typo.body(13, .semibold)).lineLimit(1)
                 }
                 .foregroundStyle(fg)
                 HoldButton(title: "Hold to turn back", duration: 1.4, action: { model.turnBack() }, ink: fg)
@@ -287,7 +330,7 @@ struct ClimbPrint: View {
     private func fact(_ value: String, _ caption: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(value).font(Typo.body(15, .semibold)).monospacedDigit()
-            Text(caption.uppercased()).font(Typo.body(10.5, .semibold)).tracking(1.4)
+            Text(caption.uppercased()).font(Typo.body(11.5, .bold)).tracking(1.2)
         }
         .foregroundStyle(fg)
         .accessibilityElement(children: .combine)

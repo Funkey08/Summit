@@ -10,19 +10,23 @@ struct SummitStamp: View {
     var summited: Bool = true
     var size: CGFloat = 120
     var angle: Double = -8
+    /// On a poster: the small print, glyph and inner ring in this ink (picked from the
+    /// backdrop), the outer ring stays accent; nil keeps the all-accent logbook stamp.
+    var print: Color? = nil
 
     var body: some View {
         let ink = summited ? Palette.accentDeep : Palette.muted
+        let small = print ?? ink
         ZStack {
-            Circle().strokeBorder(ink, lineWidth: size * 0.035)
-            Circle().strokeBorder(ink, lineWidth: size * 0.012).padding(size * 0.07)
+            Circle().strokeBorder(print == nil ? ink : Palette.accent, lineWidth: size * (print == nil ? 0.035 : 0.04))
+            Circle().strokeBorder(small, lineWidth: size * 0.012).padding(size * 0.07)
             VStack(spacing: size * 0.012) {
                 Text(summited ? "Summit" : "Turned back")
                     .font(Typo.body(size * 0.085, .bold))
                     .tracking(size * 0.018)
                     .textCase(.uppercase)
                 MountainGlyph()
-                    .fill(ink)
+                    .fill(print == nil ? ink : Palette.accent)
                     .frame(width: size * 0.2, height: size * 0.12)
                     .padding(.vertical, size * 0.01)
                 Text(PeakFacts.shortName(name).uppercased())
@@ -34,13 +38,13 @@ struct SummitStamp: View {
                     .font(Typo.body(size * 0.08, .semibold))
                     .monospacedDigit()
                 Text(date.formatted(.dateTime.day().month(.abbreviated).year()))
-                    .font(Typo.body(size * 0.07, .medium))
+                    .font(Typo.body(size * 0.07, print == nil ? .medium : .semibold))
                     .textCase(.uppercase)
             }
-            .foregroundStyle(ink)
+            .foregroundStyle(small)
         }
         .frame(width: size, height: size)
-        .opacity(0.9)
+        .opacity(print == nil ? 0.9 : 1)
         .rotationEffect(.degrees(angle))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(summited ? "Summit" : "Turned back") stamp, \(name)")
@@ -75,10 +79,12 @@ struct SummitView: View {
                 }
                 GeometryReader { geo in
                     let w = geo.size
-                    let darkInk = m.map { dark($0, look, w) } ?? false
+                    let day = m.map { topBright($0, look, w) } ?? false
+                    let darkInk = day || (m.map { dark($0, look, w) } ?? false)
                     let fg = darkInk ? PosterTitle.printInk : PosterTitle.cream
+                    let washAlpha: Double? = day ? PosterWash.dayAlpha(m.flatMap { blockLum($0, look, w) }) : nil
                     ZStack(alignment: .bottomLeading) {
-                        PosterWash(darkInk: darkInk, width: w.width)
+                        PosterWash(darkInk: darkInk, width: w.width, alpha: washAlpha)
                         if let m {
                             ClimbTitle(mountain: m, progress: 1, window: w, look: look, focusX: Self.focusX,
                                        caption: "Summit reached  ·  " + date.formatted(.dateTime.day().month(.abbreviated).year()))
@@ -120,7 +126,7 @@ struct SummitView: View {
                         .font(.custom(PosterTitle.titleFace, size: 26))
                 }
                 .accessibilityElement(children: .combine)
-                SummitStamp(name: e.name, elevation: e.elevation, date: date, size: 100)
+                SummitStamp(name: e.name, elevation: e.elevation, date: date, size: 100, print: fg)
                     .scaleEffect(stamped ? 1 : 1.7)
                     .opacity(stamped ? 1 : 0)
                     .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
@@ -128,7 +134,7 @@ struct SummitView: View {
             HStack(alignment: .firstTextBaseline, spacing: 22) {
                 fact(SummitFormat.minutes(e.minutes), "focused")
                 fact(e.gameTime ?? "--:--", "at the top")
-                Text("Stamped into your logbook.").font(Typo.body(12.5, .medium))
+                Text("Stamped into your logbook.").font(Typo.body(13, .semibold))
             }
             .padding(.top, 4)
             HStack(alignment: .firstTextBaseline, spacing: 28) {
@@ -160,7 +166,7 @@ struct SummitView: View {
     private func fact(_ value: String, _ caption: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(value).font(Typo.body(15, .semibold)).monospacedDigit()
-            Text(caption.uppercased()).font(Typo.body(10.5, .semibold)).tracking(1.4)
+            Text(caption.uppercased()).font(Typo.body(11.5, .bold)).tracking(1.2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -174,5 +180,20 @@ struct SummitView: View {
             return BackdropTone.contrast(PosterTitle.printInkLuminance, lum) >= BackdropTone.contrast(PosterTitle.creamLuminance, lum)
         }
         return false
+    }
+
+    private func blockLum(_ m: Mountain, _ look: SceneLook, _ size: CGSize) -> Double? {
+        let rect = CGRect(x: ExpeditionView.Layout.margin, y: size.height - 250,
+                          width: min(560, size.width - 2 * ExpeditionView.Layout.margin), height: 230)
+        return BackdropTone.luminance(mountain: m, library: libs.library, look: look, size: size,
+                                      focusX: Self.focusX, rect: rect, progress: 1)
+    }
+
+    /// A bright sky over the window's top band: print the result in dark ink by day.
+    private func topBright(_ m: Mountain, _ look: SceneLook, _ size: CGSize) -> Bool {
+        guard let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: look, size: size,
+                                               focusX: Self.focusX, rect: CGRect(x: 0, y: 0, width: size.width, height: TopBar.height),
+                                               progress: 1) else { return false }
+        return BackdropTone.contrast(PosterTitle.printInkLuminance, lum) >= BackdropTone.contrast(PosterTitle.creamLuminance, lum)
     }
 }
