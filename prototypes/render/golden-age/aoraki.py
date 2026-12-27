@@ -93,7 +93,7 @@ PAL = {
         snow="#d4daf6", snow_shade="#878fc6", rock="#33366e", rock2="#272a5c", hill="#1e2050", hill2="#181a44",
         forest="#0c0e2a", forest2="#090b22", canopy="#12143a", kahi="#06071a", lake=[(0, "#12143a"), (1, "#07081e")],
         tint="#08091e", tint_a=0.45, streak="#f2e2ac", flax="#141838", flax2="#0e112c", stalk="#0a0a20",
-        cloud="#8e94cc", cloud_under="#5c629e", light="right", moon=(1330, 130)),
+        cloud="#8e94cc", cloud_under="#5c629e", light="right", moon=(1430, 176)),  # c10: lower and right so its lake disc sits clear of the bottom edge
     "dawn": dict(
         sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
         snow="#ffd4c0", snow_shade="#a898cc", rock="#6c5274", rock2="#56405e", hill="#3e3858", hill2="#322e4c",
