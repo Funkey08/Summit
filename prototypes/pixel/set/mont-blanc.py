@@ -495,6 +495,10 @@ def near(c, night):
     dist = (xx[None] - seeds[:, 0, None, None]) ** 2 + ((yy[None] - seeds[:, 1, None, None]) * 1.8) ** 2
     cell = dist.argmin(0)
     gb = 7 + vnoise(W, 13, 73, 3) + vnoise(W, 5, 75, 1)  # grass band along the slope's top edge
+    # cycle 6: the band ran unbroken across 1000 app px (a ruled ribbon): in a few stretches gneiss breaks through
+    # the crest and only a thin turf lip stays
+    brk = vnoise(W, 23, 82, 10) + vnoise(W, 7, 83, 3)
+    gb = np.where(brk > 4, 4, gb)
     for x in range(W):
         for y in range(t[x], H):
             d = y - t[x]
@@ -550,7 +554,7 @@ def near(c, night):
                 c[y, x] = I['gs0' if h3 > 0.64 else ('gs2' if h3 < 0.28 else 'gs1')]
                 if y > 0 and c[y - 1, x] not in (I['gs1'], I['gs2'], I['gs0'], I['ar0']):
                     c[y, x] = I['gs0']                      # lit upper rim
-                elif y + 2 < H and gt[min(H + 62, ys + 2), x] + (gt2[y + 2, x] - 0.5) * 0.22 <= 0.47:
+                elif gt[min(H + 62, ys + 2), x] + (gt2[min(H - 1, y + 2), x] - 0.5) * 0.22 <= 0.47:
                     c[y, x] = I['gs2']                      # shaded lower edge, 2 rows (no dark 'eye' centres)
             elif sc[y, x] > 0.66:
                 c[y, x] = I['gn1']                          # (cycle 6: no dark gn2 core: it read as a hole)
@@ -575,7 +579,7 @@ def near(c, night):
             stones.append((int(round(gx + rs.normal(0, sx_))), int(round(gy + abs(rs.normal(0, sy_)))),
                            abs(rs.normal(0, 1))))
     for (x, y, dist_) in stones:
-        if not (0 <= x < W - 5 and 112 <= y < H - 4) or y < t[x] + 8:
+        if not (0 <= x < W - 5 and 112 <= y < H - 8) or y < t[x] + 8:
             continue
         w = 3 + int(dist_ < 0.8) + int((y - 120) / 60)    # fewer, bigger stones (no gravel dots)
         tall = rs.random() < 0.45                         # some stones stand taller than wide
