@@ -492,6 +492,10 @@ def near(c, night):
     seeds = np.stack([q0.uniform(0, W, 16), q0.uniform(100, H + 10, 16)], 1)
     tones = q0.choice(['gn0', 'gn1', 'gn1', 'gn1'], 16)
     yy, xx = np.mgrid[0:H, 0:W]
+    # cycle 6: warp the slab cells so their edges wander (straight Voronoi edges read as cut polygons)
+    wx_ = (vnoise2(W, H, 9, 6, 84) - 0.5) * 9
+    wy_ = (vnoise2(W, H, 9, 6, 85) - 0.5) * 5
+    xx, yy = xx + wx_, yy + wy_
     dist = (xx[None] - seeds[:, 0, None, None]) ** 2 + ((yy[None] - seeds[:, 1, None, None]) * 1.8) ** 2
     cell = dist.argmin(0)
     gb = 7 + vnoise(W, 13, 73, 3) + vnoise(W, 5, 75, 1)  # grass band along the slope's top edge
