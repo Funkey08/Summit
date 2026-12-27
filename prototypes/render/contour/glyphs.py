@@ -321,6 +321,27 @@ def g_protea(d, x, y, s, st, rng):
         _E(d, cx - s * 0.08, cy - s * 0.12, cx + s * 0.08, cy + s * 0.02, st.get("g_protea_core", (246, 226, 214)))
 
 
+def g_deer(d, x, y, s, st, rng):
+    """Mule deer: tawny body on thin legs, raised neck, big ears, pale rump."""
+    c = st.get("g_deer", (150, 110, 74))
+    w = s * 0.9
+    for lx in (-0.32, -0.22, 0.2, 0.3):
+        _R(d, x + w * lx - s * 0.025, y - s * 0.42, x + w * lx + s * 0.025, y, c)
+    _E(d, x - w * 0.42, y - s * 0.68, x + w * 0.38, y - s * 0.36, c)
+    _E(d, x - w * 0.48, y - s * 0.62, x - w * 0.3, y - s * 0.44, st.get("g_deer_rump", (226, 214, 196)))
+    _P(d, [(x + w * 0.22, y - s * 0.6), (x + w * 0.32, y - s * 0.98), (x + w * 0.42, y - s * 0.96), (x + w * 0.38, y - s * 0.55)], c)
+    _E(d, x + w * 0.3, y - s * 1.06, x + w * 0.56, y - s * 0.9, c)
+    _P(d, [(x + w * 0.3, y - s * 1.0), (x + w * 0.18, y - s * 1.16), (x + w * 0.34, y - s * 1.06)], c)
+
+
+def g_oak(d, x, y, s, st, rng):
+    """California black oak: a broad, lobed crown on a short stout trunk."""
+    c = st.get("g_oak", (88, 120, 60))
+    _R(d, x - s * 0.07, y - s * 0.45, x + s * 0.07, y, st["g_trunk"])
+    for ox, oy, r in ((-0.28, -0.62, 0.3), (0.26, -0.64, 0.32), (0.0, -0.86, 0.34), (-0.05, -0.55, 0.3)):
+        _E(d, x + s * (ox - r), y + s * (oy - r * 0.8), x + s * (ox + r), y + s * (oy + r * 0.8), c)
+
+
 SHAPES = {k[2:]: v for k, v in globals().items() if k.startswith("g_")}
 
 
