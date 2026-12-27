@@ -1,43 +1,76 @@
+import AppKit
 import SummitCore
 import SwiftUI
 
-/// The climb: the live scene, with a paper trail card holding the task, the
-/// altitude, the time left and the in-game clock.
+/// The climb as a travel poster, in the same family as the Expedition: the scene fills
+/// the window, the peak's name is the poster title in open sky (upper left, under the
+/// sun or moon, clear of the land and the summit), and the climb prints straight on the
+/// art at the poster's margin with no card: the task, the altitude as the one big
+/// readout with the next camp beside it, a thin trail line, one line of small print
+/// (time left, local time, summit height), the blocked count and "Hold to turn back".
+/// Every ink is picked from the scene behind it (`BackdropTone`, sampled at the climb's
+/// progress, since the in-game hour moves with it).
 struct ClimbView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.sceneLibraries) private var libs
     @State private var rulesOpen = false
+
+    static let focusX: CGFloat = 0.64
 
     var body: some View {
         if let s = model.session, let m = model.climbMountain {
             let p = model.progress()
             ZStack(alignment: .bottomLeading) {
-                SceneHost(mountain: m, progress: p, now: model.now, focusX: 0.64, look: model.climbLook)
+                SceneHost(mountain: m, progress: p, now: model.now, focusX: Self.focusX, look: model.climbLook)
                     .ignoresSafeArea()
-                HStack {
-                    Wordmark(color: .white)
-                        .shadow(color: .black.opacity(0.25), radius: 0, x: 0, y: 1)
-                    Spacer()
-                    Button {
-                        rulesOpen = true
-                    } label: {
-                        Label("Block more", systemImage: "plus.circle")
-                            .font(Typo.body(13, .semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .frame(height: 32)
-                            .background(Capsule().fill(Palette.glass))
-                    }
-                    .buttonStyle(PressableStyle())
-                    .help("Add sites or apps to the blocklist. Nothing can be removed until the summit.")
-                }
-                .padding(.leading, TopBar.leading)
-                .padding(.trailing, 24)
-                .frame(height: TopBar.height)
-                .frame(maxHeight: .infinity, alignment: .top)
+                GeometryReader { geo in
+                    let w = geo.size
+                    let topInk = dark(m, p, w, CGRect(x: 0, y: 0, width: w.width, height: TopBar.height))
+                    let bottomInk = dark(m, p, w, CGRect(x: ExpeditionView.Layout.margin, y: w.height - 250,
+                                                         width: min(560, w.width - 2 * ExpeditionView.Layout.margin),
+                                                         height: 230))
+                    ZStack(alignment: .bottomLeading) {
+                        // The same edgeless wash as the Expedition's plan line, a little taller:
+                        // cream under dark ink by day, dusk under cream ink at night. No box.
+                        LinearGradient(colors: [(bottomInk ? PosterTitle.cream : PosterTitle.printInk).opacity(0),
+                                                (bottomInk ? PosterTitle.cream : PosterTitle.printInk)
+                                                    .opacity(bottomInk ? 0.3 : 0.4)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: 300)
+                            .frame(maxWidth: .infinity)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
 
-                TrailCard(session: s, mountain: m, progress: p)
-                    .padding(.leading, 36)
-                    .padding(.bottom, 32)
+                        ClimbTitle(mountain: m, progress: p, window: w)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                        HStack {
+                            Wordmark(color: topInk ? PosterTitle.printInk : PosterTitle.cream)
+                            Spacer()
+                            Button {
+                                rulesOpen = true
+                            } label: {
+                                // Printed like the poster's small type (no glass pill).
+                                Label("Block more", systemImage: "plus.circle")
+                                    .font(Typo.body(13, .semibold))
+                                    .foregroundStyle(topInk ? PosterTitle.printInk : PosterTitle.cream)
+                                    .padding(.horizontal, 6)
+                                    .frame(height: 32)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressableStyle())
+                            .help("Add sites or apps to the blocklist. Nothing can be removed until the summit.")
+                        }
+                        .padding(.leading, TopBar.leading)
+                        .padding(.trailing, 24)
+                        .frame(height: TopBar.height)
+                        .frame(maxHeight: .infinity, alignment: .top)
+
+                        ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk)
+                            .padding(.leading, ExpeditionView.Layout.margin)
+                            .padding(.bottom, ExpeditionView.Layout.ticketInset + 4)
+                    }
+                }
             }
             .sheet(isPresented: $rulesOpen) {
                 VStack(spacing: 0) {
@@ -56,77 +89,185 @@ struct ClimbView: View {
             }
         }
     }
+
+    /// Dark print ink when the drawn scene under `rect` is bright, cream when it is dark.
+    private func dark(_ m: Mountain, _ p: Double, _ size: CGSize, _ rect: CGRect) -> Bool {
+        if let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: model.climbLook, size: size,
+                                            focusX: Self.focusX, rect: rect, progress: p) {
+            return BackdropTone.contrast(PosterTitle.printInkLuminance, lum) >= BackdropTone.contrast(PosterTitle.creamLuminance, lum)
+        }
+        return SkyState(mountain: m, hour: model.climbHour(m, at: p)).level >= 0.5
+    }
 }
 
-/// The paper card on the climb.
-struct TrailCard: View {
+/// The peak's name as the climb's poster title: the Expedition's face, tracking and inks,
+/// with a small tracked kicker (country, route). It takes the largest size whose block
+/// sits in open sky: under the sun, moon and clouds (12 pt clear), 16 pt above every ridge
+/// line under it, and clear of the summit (48 pt).
+struct ClimbTitle: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.sceneLibraries) private var libs
+    var mountain: Mountain
+    var progress: Double
+    var window: CGSize
+
+    struct Placement { var top: CGFloat; var size: CGFloat; var width: CGFloat; var day: Bool }
+
+    static let sizes: [CGFloat] = Array(stride(from: CGFloat(96), through: 40, by: -4))
+
+    private var kicker: String {
+        let place = mountain.custom ? "Sketched" : mountain.country
+        return "\(place)  ·  \(mountain.trail.name)"
+    }
+
+    private func placement() -> Placement {
+        let m = mountain, look = model.climbLook, f = ClimbView.focusX
+        let margin = ExpeditionView.Layout.margin
+        let maxWidth = max(260, window.width * 0.42 - margin)
+        let keepOut = BackdropTone.sky(mountain: m, library: libs.library, look: look, size: window, focusX: f, progress: progress)
+        let summit = BackdropTone.summit(mountain: m, library: libs.library, look: look, size: window, focusX: f, progress: progress)
+        func ink(_ r: CGRect) -> Bool {
+            guard let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: look, size: window,
+                                                   focusX: f, rect: r, progress: progress) else { return true }
+            return BackdropTone.contrast(PosterTitle.printInkLuminance, lum) >= BackdropTone.contrast(PosterTitle.creamLuminance, lum)
+        }
+        var last: Placement?
+        for step in Self.sizes {
+            guard let font = NSFont(name: PosterTitle.titleFace, size: step) else { break }
+            var w = (m.name.uppercased() as NSString).size(withAttributes: [.font: font, .kern: PosterTitle.tracking(step)]).width
+            var size = step
+            if w > maxWidth { size = max(step * 0.4, (step * maxWidth / w).rounded(.down) - 1); w = maxWidth }
+            let fnt = NSFont(name: PosterTitle.titleFace, size: size) ?? font
+            let height = 24 + fnt.ascender - fnt.descender
+            var top = TopBar.height + 22
+            // Step under any sun, moon or cloud the block would print over.
+            for _ in 0..<3 {
+                let block = CGRect(x: margin, y: top, width: w, height: height)
+                guard let k = keepOut.filter({ $0.insetBy(dx: -12, dy: -12).intersects(block) }).map(\.maxY).max() else { break }
+                top = k + 12
+            }
+            let block = CGRect(x: margin, y: top, width: w, height: height)
+            let caps = CGRect(x: margin, y: top + 24 + fnt.ascender - fnt.capHeight, width: w, height: fnt.capHeight)
+            let place = Placement(top: top, size: size, width: w, day: ink(caps))
+            last = place
+            if keepOut.contains(where: { $0.insetBy(dx: -12, dy: -12).intersects(block) }) { continue }
+            if let s = summit, margin + w + 48 > s.x, block.maxY + 48 > s.y { continue }
+            if let land = BackdropTone.landTop(mountain: m, library: libs.library, look: look, size: window, focusX: f,
+                                               from: margin - 16, to: margin + w + 8, progress: progress),
+               land < caps.maxY + 16 { continue }
+            Self.log(m, place, window)
+            return place
+        }
+        return last ?? Placement(top: TopBar.height + 22, size: 40, width: 200, day: true)
+    }
+
+    private static var logged: Set<String> = []
+    /// SUMMIT_TITLE_LOG=1: print each placement once (for the snapshot measures).
+    static func log(_ m: Mountain, _ p: Placement, _ window: CGSize) {
+        guard ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil else { return }
+        let line = "climbtitle \(m.id) \(Int(window.width))x\(Int(window.height)) top=\(Int(p.top)) size=\(Int(p.size)) w=\(Int(p.width)) ink=\(p.day ? "ink" : "cream")"
+        if logged.insert(line).inserted { FileHandle.standardError.write((line + "\n").data(using: .utf8)!) }
+    }
+
+    var body: some View {
+        let place = placement()
+        let fill = place.day ? PosterTitle.printInk : PosterTitle.cream
+        VStack(alignment: .leading, spacing: 6) {
+            Text(kicker)
+                .font(Typo.body(12, .semibold))
+                .textCase(.uppercase)
+                .tracking(2.4)
+                .foregroundStyle(fill)
+                .lineLimit(1)
+            Text(mountain.name)
+                .font(.custom(PosterTitle.titleFace, size: place.size))
+                .textCase(.uppercase)
+                .tracking(PosterTitle.tracking(place.size))
+                .foregroundStyle(fill)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityAddTraits(.isHeader)
+        }
+        .padding(.top, place.top)
+        .padding(.leading, ExpeditionView.Layout.margin)
+    }
+}
+
+/// The climb printed on the art (no card): task, the altitude as the poster's big
+/// readout with the next camp beside it, a thin trail line, the small print and the
+/// hold-to-turn-back control, all in one ink picked from the scene behind them.
+struct ClimbPrint: View {
     @Environment(AppModel.self) private var model
     var session: Session
     var mountain: Mountain
     var progress: Double
+    var darkInk: Bool
+
+    private var fg: Color { darkInk ? PosterTitle.printInk : PosterTitle.cream }
 
     var body: some View {
         let pos = mountain.trail.position(at: progress)
         let hour = model.climbHour(mountain, at: progress)
         let next = mountain.trail.nextCamp(after: progress)
         let left = session.remainingMs(at: model.now.timeIntervalSince1970 * 1000)
-        PaperCard(padding: 24) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 7) {
-                    FlagView(code: mountain.countryCode, height: 11)
-                    Text("\(mountain.name) · \(mountain.trail.name)").kickerStyle(size: 10.5).lineLimit(1)
-                }
-                if let task = session.task {
-                    Text(task)
-                        .font(Typo.body(17, .medium))
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(2)
-                        .padding(.top, 10)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(SummitFormat.elevation(pos?.elevation ?? mountain.elevation))
-                        .font(Typo.display(64))
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.ink)
-                        .contentTransition(.numericText(value: pos?.elevation ?? 0))
-                    Text("m").font(Typo.display(24, .semibold)).foregroundStyle(Palette.muted)
-                }
-                .padding(.top, 8)
-                Text(next.map { "Next: \($0.name), \(SummitFormat.elevation($0.elevation)) m" } ?? "The final push to the summit")
-                    .font(Typo.body(13))
-                    .foregroundStyle(Palette.muted)
-                    .lineLimit(1)
-                TrailProgress(mountain: mountain, progress: progress)
-                    .frame(height: 16)
-                    .padding(.top, 16)
-                HStack(spacing: 0) {
-                    StatCell(value: SummitFormat.remaining(left), caption: "Time left", valueFont: Typo.body(22, .semibold))
-                    Spacer()
-                    StatCell(value: SummitFormat.clock(hour), caption: "Local time", valueFont: Typo.body(22, .semibold))
-                    Spacer()
-                    StatCell(value: SummitFormat.elevation(mountain.elevation) + " m", caption: "Summit", valueFont: Typo.body(22, .semibold))
-                }
-                .padding(.top, 14)
-                Divider().overlay(Palette.rule).padding(.vertical, 14)
-                HStack(spacing: 8) {
-                    Image(systemName: "lock.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.accentDeep)
-                    Text(blockedSummary)
-                        .font(Typo.body(12.5))
-                        .foregroundStyle(Palette.muted)
-                        .lineLimit(2)
-                    Spacer(minLength: 8)
-                    HoldButton(title: "Hold to turn back", duration: 1.4) { model.turnBack() }
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            if let task = session.task {
+                Text(task)
+                    .font(Typo.body(17, .medium))
+                    .foregroundStyle(fg)
+                    .lineLimit(2)
+                    .frame(maxWidth: 520, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(SummitFormat.elevation(pos?.elevation ?? mountain.elevation))
+                    .font(.custom(PosterTitle.titleFace, size: 76))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: pos?.elevation ?? 0))
+                Text(" M")
+                    .font(.custom(PosterTitle.titleFace, size: 26))
+                    .padding(.trailing, 18)
+                Text(next.map { "Next: \($0.name), \(SummitFormat.elevation($0.elevation)) m" } ?? "The final push to the summit")
+                    .font(Typo.body(13, .medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(fg)
+            .accessibilityElement(children: .combine)
+            TrailProgress(mountain: mountain, progress: progress, rail: fg.opacity(0.35), campAhead: fg.opacity(0.7))
+                .frame(width: 400, height: 14)
+                .padding(.top, 2)
+            HStack(alignment: .firstTextBaseline, spacing: 22) {
+                fact(SummitFormat.remaining(left), "left")
+                fact(SummitFormat.clock(hour), "local time")
+                fact(SummitFormat.elevation(mountain.elevation) + " m", "summit")
+            }
+            .padding(.top, 12)
+            HStack(alignment: .center, spacing: 22) {
+                HStack(spacing: 6) {
+                    Image(systemName: "lock.fill").font(.system(size: 10.5, weight: .semibold))
+                    Text(blockedSummary).font(Typo.body(12.5, .medium)).lineLimit(1)
+                }
+                .foregroundStyle(fg)
+                HoldButton(title: "Hold to turn back", duration: 1.4, action: { model.turnBack() }, ink: fg)
+            }
+            .padding(.top, 8)
         }
-        .frame(width: 420)
+    }
+
+    private func fact(_ value: String, _ caption: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(value).font(Typo.body(15, .semibold)).monospacedDigit()
+            Text(caption.uppercased()).font(Typo.body(10.5, .semibold)).tracking(1.4)
+        }
+        .foregroundStyle(fg)
+        .accessibilityElement(children: .combine)
     }
 
     private var blockedSummary: String {
         let sites = model.blocklist.count, apps = model.appBlocklist.count
         let s = sites == 1 ? "1 site" : "\(sites) sites"
         let a = apps == 1 ? "1 app" : "\(apps) apps"
-        return "\(s) and \(a) stay blocked until the summit."
+        return "\(s) and \(a) blocked until the summit"
     }
 }
 
@@ -162,13 +303,17 @@ struct TrailProgress: View {
 
 /// Press and hold to confirm: an accent fill sweeps across the inside of the
 /// button (within its border, square-edged so it never bulges) and the label
-/// turns white where the fill has reached.
+/// turns white where the fill has reached. With `ink`, the button prints on the art
+/// instead (the climb poster): a turn-back arrow and the words in that ink over a
+/// ruled line, and the accent sweeps along the rule as a thick bar while held.
 struct HoldButton: View {
     var title: String
     var duration: Double
     var action: () -> Void
     /// Snapshot hook: draws the fill at this fraction instead of the live press.
     var previewProgress: CGFloat? = nil
+    /// Printed style (no box) in this ink.
+    var ink: Color? = nil
     @State private var progress: CGFloat = 0
 
     private let border: CGFloat = 1.2
@@ -176,6 +321,48 @@ struct HoldButton: View {
 
     var body: some View {
         let p = previewProgress ?? progress
+        if let ink {
+            hold(printed(ink, p).contentShape(Rectangle()))
+        } else {
+            hold(boxed(p).contentShape(shape))
+        }
+    }
+
+    private func hold<V: View>(_ v: V) -> some View {
+        v.onLongPressGesture(minimumDuration: duration) {
+            action()
+        } onPressingChanged: { pressing in
+            withAnimation(pressing ? .linear(duration: duration) : Motion.quick) { progress = pressing ? 1 : 0 }
+        }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
+    }
+
+    private func printed(_ ink: Color, _ p: CGFloat) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "arrow.uturn.backward").font(.system(size: 11, weight: .bold))
+            Text(title).font(Typo.body(13, .semibold))
+        }
+        .foregroundStyle(ink)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.vertical, 6)
+        .overlay(alignment: .bottomLeading) {
+            GeometryReader { g in
+                ZStack(alignment: .bottomLeading) {
+                    Rectangle().fill(ink.opacity(0.6)).frame(height: 1.5)
+                    Rectangle().fill(Palette.accent).frame(width: g.size.width * p, height: 3)
+                }
+                .frame(width: g.size.width, height: g.size.height, alignment: .bottomLeading)
+            }
+            .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityHint("Press and hold to end the climb early.")
+    }
+
+    private func boxed(_ p: CGFloat) -> some View {
         label(Palette.ink)
             .padding(.horizontal, 12)
             .frame(height: 32)
@@ -193,14 +380,6 @@ struct HoldButton: View {
                 .allowsHitTesting(false)
             }
             .overlay(shape.strokeBorder(p > 0 ? Palette.accent : Palette.ink.opacity(0.25), lineWidth: border))
-            .contentShape(shape)
-            .onLongPressGesture(minimumDuration: duration) {
-                action()
-            } onPressingChanged: { pressing in
-                withAnimation(pressing ? .linear(duration: duration) : Motion.quick) { progress = pressing ? 1 : 0 }
-            }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { action() }
     }
 
     private func label(_ color: Color) -> some View {

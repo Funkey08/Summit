@@ -32,12 +32,15 @@ enum BackdropTone {
     private static let scale: CGFloat = 0.25
 
     private static func sample(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
-                               size: CGSize, focusX: CGFloat) -> Sample? {
+                               size: CGSize, focusX: CGFloat, progress: Double = 0) -> Sample? {
         guard let assets = SceneLibraries.bundledAssets, size.width > 1, size.height > 1 else { return nil }
         let shift = look.hourShift(for: mountain)
         let season = look.season(for: mountain)
+        // The climb samples its scene at the climb's progress (the in-game hour moves with it),
+        // in 5% steps so a running climb redraws the small sample at most 20 times.
+        let pb = (min(1, max(0, progress)) * 20).rounded(.down) / 20
         let key = "\(mountain.id)|\(mountain.hashValue)|\(Int((shift * 100).rounded()))|\(season.map { "\($0)" } ?? "-")|"
-            + "\(Int(size.width))x\(Int(size.height))|\(focusX)"
+            + "\(Int(size.width))x\(Int(size.height))|\(focusX)" + (pb > 0 ? "|p\(Int(pb * 100))" : "")
         if let s = samples[key] { return s }
 
         var m = mountain
@@ -45,7 +48,7 @@ enum BackdropTone {
             m.landscape = full.landscape
         }
         let small = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
-        let scene = SceneBuilder(assets: assets).build(mountain: m, progress: 0, hour: m.trail.hour(at: 0) + shift,
+        let scene = SceneBuilder(assets: assets).build(mountain: m, progress: pb, hour: m.trail.hour(at: pb) + shift,
                                                        season: season, size: small, focusX: focusX)
         let renderer = PosterRenderer(scene: scene, assets: assets, showsTrail: false)
         guard let image = renderer.image(pixelSize: small) else { return nil }
@@ -120,8 +123,9 @@ enum BackdropTone {
     /// The highest land (smallest y, window points) between window x `x0` and `x1`, or
     /// infinity when no ridge rises there; nil when the scenery could not be drawn.
     static func landTop(mountain: Mountain, library: MountainLibrary?, look: SceneLook, size: CGSize,
-                        focusX: CGFloat, from x0: CGFloat, to x1: CGFloat) -> CGFloat? {
-        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX) else { return nil }
+                        focusX: CGFloat, from x0: CGFloat, to x1: CGFloat, progress: Double = 0) -> CGFloat? {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
+                             progress: progress) else { return nil }
         let a = max(0, Int((x0 * scale).rounded(.down))), b = min(s.w - 1, Int((x1 * scale).rounded(.up)))
         guard a <= b else { return .infinity }
         return s.skyline[a...b].min() ?? .infinity
@@ -141,8 +145,8 @@ enum BackdropTone {
 
     /// The summit in window points.
     static func summit(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
-                       size: CGSize, focusX: CGFloat) -> CGPoint? {
-        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX)?.summit
+                       size: CGSize, focusX: CGFloat, progress: Double = 0) -> CGPoint? {
+        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX, progress: progress)?.summit
     }
 
     /// The lowest contrast of `inkLuminance` against the scene in any 4 pt column strip of
@@ -170,8 +174,9 @@ enum BackdropTone {
     /// Mean relative luminance (0...1) of the scene under `rect` (window points), or nil
     /// when the scenery could not be drawn.
     static func luminance(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
-                          size: CGSize, focusX: CGFloat, rect: CGRect) -> Double? {
-        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX) else { return nil }
+                          size: CGSize, focusX: CGFloat, rect: CGRect, progress: Double = 0) -> Double? {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
+                             progress: progress) else { return nil }
         // Bitmap memory runs top row first (the context's origin is its bottom-left = the last row).
         let x0 = max(0, Int(rect.minX * scale)), x1 = min(s.w, Int(rect.maxX * scale))
         let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h, Int(rect.maxY * scale))
@@ -190,8 +195,17 @@ enum BackdropTone {
 
     /// The moon's disc in window points, when the scene shows one.
     static func moon(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
-                     size: CGSize, focusX: CGFloat) -> CGRect? {
-        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX)?.moon
+                     size: CGSize, focusX: CGFloat, progress: Double = 0) -> CGRect? {
+        sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX, progress: progress)?.moon
+    }
+
+    /// The sun and moon discs and every cloud's box the scene draws (window points), for the
+    /// climb title's keep-out.
+    static func sky(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
+                    size: CGSize, focusX: CGFloat, progress: Double) -> [CGRect] {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
+                             progress: progress) else { return [] }
+        return [s.moon, s.sun].compactMap { $0 } + s.clouds
     }
 
     static func relativeLuminance(_ r: Double, _ g: Double, _ b: Double) -> Double {
