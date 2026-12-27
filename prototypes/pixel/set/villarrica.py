@@ -324,8 +324,8 @@ class Scene:
             hw = 2 if y < 120 else (3 if y < 175 else 4)
             for x in range(tx0 - hw, tx0 + hw + 1):
                 put(img, x, y, tr[0] if x < tx0 else tr[1])
-        for (cx, cy, rx, ry) in ((-2, 64, 15, 6), (12, 76, 18, 6), (0, 88, 22, 7), (22, 98, 17, 6), (6, 110, 25, 7),
-                                 (30, 120, 14, 5), (2, 128, 18, 6)):
+        for (cx, cy, rx, ry) in ((-4, 62, 13, 5), (10, 72, 20, 7), (-2, 86, 25, 8), (25, 95, 15, 5), (4, 108, 28, 8),
+                                 (35, 117, 12, 4), (0, 127, 16, 5)):
             for y in range(cy - ry - 2, cy + ry + 2):
                 for x in range(cx - rx - 3, cx + rx + 4):
                     e = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (fz(x * 0.35, y * 0.5) - 0.5) * 0.6
