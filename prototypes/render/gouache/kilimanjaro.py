@@ -366,6 +366,25 @@ def render(mode, out, OW, OH):
         spoly(cv, [(x - 7, yb - 12), (x - 3, yb - 18), (x + 5, yb - 17), (x + 7, yb - 12), (x, yb - 9)], P['zstripe'] if k == 0 else P['ele2'])
         spoly(cv, [(x + 5, yb - 16), (x + 6, yb - 28), (x + 8, yb - 28), (x + 7, yb - 15)], P['skin'] if not night else P['ele'])
         circle(cv, x + 7.5, yb - 29, 1.6, P['skin'] if not night else P['ele'])
+    # warthog family and a flock of helmeted guineafowl in the near grass
+    for k, (x, sc) in enumerate([(820, 1.3), (846, 0.8), (862, 0.75), (878, 0.8)]):
+        yb = hz + 212 + (k % 2) * 3
+        c = P['ele2']
+        for lx in (-5, -2, 3, 6):
+            line(cv, [(x + lx * sc, yb - 5 * sc), (x + lx * sc, yb)], c, 1.6 * sc)
+        spoly(cv, [(x - 8 * sc, yb - 4 * sc), (x - 7 * sc, yb - 11 * sc), (x + 4 * sc, yb - 12 * sc), (x + 10 * sc, yb - 8 * sc), (x + 11 * sc, yb - 4 * sc)], c)
+        spoly(cv, [(x - 6 * sc, yb - 11 * sc), (x - 1 * sc, yb - 14 * sc), (x + 5 * sc, yb - 12 * sc)], P['ele3'])
+        line(cv, [(x - 8 * sc, yb - 9 * sc), (x - 8 * sc, yb - 17 * sc)], c, 0.7 * sc)
+        curve(cv, [(x + 9 * sc, yb - 7 * sc), (x + 12 * sc, yb - 9 * sc), (x + 11 * sc, yb - 12 * sc)], P['tusk'], 0.9 * sc)
+    gf = R(88)
+    for k in range(9):
+        x = 960 + k * 14 + gf.uniform(-5, 5)
+        yb = hz + 222 + gf.uniform(-4, 4)
+        oval(cv, x, yb - 4, 4.2, 3.2, P['zstripe'] if not night else P['ele3'])
+        for j in range(3):
+            circle(cv, x - 2 + j * 2, yb - 4 + (j % 2), 0.5, P['zebra'])
+        circle(cv, x + 4, yb - 7, 1.4, '#3f78b8' if not night else P['ele2'])
+        line(cv, [(x, yb - 1), (x, yb + 1)], P['trunk'], 0.6)
     acacia(1170, hz + 190, 2.6, 11)
     acacia(70, hz + 170, 1.8, 12)
     # foreground grass tussocks (kept low so the foot stays calm)
