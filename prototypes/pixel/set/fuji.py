@@ -82,8 +82,8 @@ class Fuji:
         # Kofu side, fair-weather cumulus high in the sky), the summit left clear (ref-2)
         r = rng(19)
         self.clouds = []
-        for (x, y, w, h, band) in ((200, 30, 46, 11, 'back'), (262, 58, 34, 8, 'back'), (20, 84, 40, 9, 'back'),
-                                   (98, 97, 44, 12, 'flank'), (74, 104, 22, 7, 'flank'), (232, 92, 30, 8, 'flank')):
+        for (x, y, w, h, band) in ((196, 24, 44, 16, 'back'), (268, 56, 26, 9, 'back'),
+                                   (106, 106, 44, 14, 'flank'), (86, 114, 20, 8, 'flank')):
             self.clouds.append(dict(x=x, y=y, band=band, spr=cloud_sprite(P, r, w, h)))
         self.shore = layer()
         self.lights = []
@@ -146,7 +146,7 @@ class Fuji:
             if cx0 < 130:                                            # one ryokan/hotel per east cluster
                 hw = 6 + int(r.random() * 3)
                 hx = cx0 + 2 + int(r.random() * max(1, size - hw - 4))
-                house(img, hx, base, hw, 6 + int(r.random() * 3), P, roof='hip' if r.random() < 0.5 else 'flat',
+                house(img, hx, base, hw, 6 + int(r.random() * 3), P, roof='hip', walls=('wall', 1, 2),
                       night=night, lights=self.lights, r=r, storeys=True, win_p=0.7)
         for sx in (204, 228, 253, 283, 305):                         # lone roofs among western trees
             house(img, sx, base, 3 + int(r.random() * 2), 2, P, roof='hip', night=night, lights=self.lights, r=r)
