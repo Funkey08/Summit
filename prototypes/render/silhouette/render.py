@@ -188,6 +188,11 @@ PEAKS = {
         # Lion's Head and Devil's Peak sharpened to their photo tips; pale sandstone cliffs over dark lower slopes
         no_mirror=True, ripples=40, cones=[(3, 1271.0, 0.9, 20.0), (3, 436.0, 0.7, 10.0)], skirt_y=505.0,
         city=(470.0, 1640.0, 659.0, 660.0, 790.0, 18),
+        # c7: darker lower foothills (Devil's Peak's lower flank left, Signal Hill side right) step the dark slopes
+        shoulders=[([(150, 660), (188, 642), (331, 594), (503, 580), (684, 623), (808, 666), (880, 690)],
+                    {"noon": "#43546d", "night": "#182049", "dusk": "#3a3358"}, 0.12),
+                   ([(900, 690), (999, 690), (1142, 638), (1286, 614), (1410, 622), (1500, 640)],
+                    {"noon": "#3b4b63", "night": "#151b42", "dusk": "#332d50"}, 0.12)],
         pal={"noon": {"lit": "#97a4c0", "shade": "#7482a4", "skirt": "#4d6079", "skirt_sh": "#41536c"},
              "night": {"lit": "#3a4688", "skirt": "#1c2352", "skirt_sh": "#171d47"}},
     ),

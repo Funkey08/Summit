@@ -318,15 +318,16 @@ def scene_dem(pid, d0, tod, cfg):
                     pts, tone, hz_k = sh_e[:3]
                     if (sh_e[3] if len(sh_e) > 3 else pk) != i:
                         continue
+                    ph = (len(pts) * 0.37) if isinstance(tone, dict) else tone * 7.0
                     pts = np.asarray(pts, np.float64)
                     sx = np.linspace(pts[0, 0], pts[-1, 0], 240)
                     sy = np.interp(sx, pts[:, 0], pts[:, 1])
                     sy = np.convolve(np.pad(sy, 12, mode="edge"), np.ones(25) / 25.0, mode="valid")
-                    sy = sy + 1.6 * np.sin(sx / 9.0 + tone * 7.0) + 0.8 * np.sin(sx / 3.7)
+                    sy = sy + 1.6 * np.sin(sx / 9.0 + ph) + 0.8 * np.sin(sx / 3.7)
                     poly = np.concatenate([np.stack([sx, sy], 1),
                                            [[sx[-1], S.FH + 50], [sx[0], S.FH + 50]]])
                     sm = cv.mask([poly]) * m
-                    c_top = mix(lit, sh, tone)
+                    c_top = C(tone[tod]) if isinstance(tone, dict) else mix(lit, sh, tone)
                     cv.fill(sm, c_top, mix(c_top, haze, hz_k), float(sy.min()), float(sy.min()) + 90.0)
             if i == pk and not mirror and cfg.get("belt"):
                 by, bh = cfg["belt"]
