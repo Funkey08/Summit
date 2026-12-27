@@ -106,7 +106,7 @@ def build(mode, W, H):
     mc = s.clip(md)
     s.add(f'<g clip-path="url(#{mc})">')
     sx, sy = min(pts, key=lambda p: p[1])
-    spurs(s, crest, sx, sy, 600, dict(snow_shade=c["rock_sh"]), random.Random(23))
+    spurs(s, crest, sx, sy, 600, dict(snow_shade=c["rock_sh"]), random.Random(23), bite=0.82)
     # snow: a ragged cap along the crest, then couloir ribbons falling from it in uneven groups (wide ones beside
     # hairlines, never a comb), and a few ledges slanting across the face
     r = random.Random(5)

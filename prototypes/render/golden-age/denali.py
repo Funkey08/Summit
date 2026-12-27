@@ -79,7 +79,7 @@ def _spur_line(x0, y0, sx, sy, base, rng, step=16.0):
     return pts
 
 
-def spurs(s, crest, sx, sy, base, c, rng):
+def spurs(s, crest, sx, sy, base, c, rng, bite=0.55):
     """c7 (auditor set04: 'folded paper planes with one dark crease'): the snow is shaded spur by spur. Every spur
     casts a narrow tapering shade band on its left (light from the right), wider lower down, broken where ice
     benches cross; the west face left of the summit is one calm shade face with lit rib crests inside it."""
@@ -104,7 +104,7 @@ def spurs(s, crest, sx, sy, base, c, rng):
             t = i / max(1, n - 1)
             w = wmax * (0.15 + 0.85 * t ** 0.7)
             if i % 4 == 2:
-                w *= 0.55  # an ice bench bites into the shade band
+                w *= bite  # an ice bench bites into the shade band
             sh.append((px - w, py + 3))
         s.p(path(ln + sh[::-1]), c["snow_shade"])
 
