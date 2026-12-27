@@ -120,7 +120,8 @@ def paint_rock(P, img, night):
     s0 = vnoise(25)(sx * 0.5) * 14
     # pm9: streaks taper (shorter toward their foot on alternate columns) and mostly one step above black
     streak = (sv > 0.7) & (d > s0) & (d < s0 + sl * np.where(XX % 2 == 0, 1.0, 0.7))
-    c = np.where(streak, rk[4], c)
+    tone = vnoise(32)(sx * 2.1 + 5)
+    c = np.where(streak, np.where(tone < 0.45, rk[3], rk[4]), c)         # pm9: soft and dark streaks mixed
     c = np.where(streak & (vnoise(26)(sx * 1.3) > 0.72) & (d < s0 + sl * 0.5), st[0], c)
     # prow shade: the overhanging left end in shadow below its bulge; right shoulders shaded
     c = np.where((XC < 134) & (YC > 84), np.where(c == rk[1], rk[3], np.where(c == rk[2], rk[3], c)), c)
@@ -237,13 +238,11 @@ class Scene:
         # pm9: no stripe stack: one lawn tone with perspective mow patches (flatter toward the horizon), a lighter
         # sunlit patchwork in the distance, and an uneven far edge where the lawn meets the tree line
         ledge = np.round(lawn_top + (vnoise(38)(XS * 0.09) - 0.5) * 3).astype(int)
-        persp = 1.0 / np.maximum(1.0, (YC - lawn_top + 4) / 10)
-        mow = vnoise2(37)(XC * 0.035, (YC - lawn_top) * 0.05 + 1 / np.maximum(0.05, persp) * 0.0)
+        mow = vnoise2(37)(XC * 0.03, (YC - lawn_top) * 0.11)
         lawn = YY >= ledge[XX]
         c = np.where(mow > 0.6, lw[2], lw[1])
         far_lit = (YC < lawn_top + 12) & (vnoise2(39)(XC * 0.06, YC * 0.3) > 0.5)
         c = np.where(far_lit, lw[0], c)
-        c = np.where((mow > 0.75) & (YC > lawn_top + 30), lw[3] if not night else lw[2], c)
         land[lawn] = c[lawn]
         self.land = land
         self.near = near = layer()
