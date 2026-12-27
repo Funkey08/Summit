@@ -264,19 +264,28 @@ class Scene:
     def boats(self, img):
         P, night = self.P, self.night
         hull = P.ramp('hull')
-        dock = P.ramp('trunk')
-        # floating dock from the left, a little proud of the water
-        for x in range(0, 86):
-            for y in (150, 151):
-                img[y, x] = dock[0] if y == 150 else dock[1]
-        moored = [(8, 147, 9), (22, 147, 8), (36, 147, 10), (52, 147, 8), (66, 147, 9), (14, 156, 10),
-                  (30, 157, 8), (48, 156, 9), (70, 157, 8), (104, 143, 9), (126, 145, 8), (150, 141, 7),
-                  (212, 142, 8), (236, 140, 7)]
+        dock = P.ramp('sand')
+        wt = P.ramp('water')
+        # floating dock from the left shore, a little proud of the water, with finger piers between the boats
+        for x in range(0, 78):
+            img[150, x] = dock[0]
+            img[151, x] = dock[2]
+        for fx in (18, 44, 62):
+            for y in range(151, 158):
+                img[y, fx] = dock[0]
+                img[y, fx + 1] = dock[1]
+        # moored motorboats, nosed in along the dock and in loose rows beyond (varied length and spacing)
+        moored = [(4, 147, 9), (21, 148, 7), (31, 147, 10), (48, 148, 8), (65, 147, 9), (6, 155, 11),
+                  (24, 156, 8), (47, 155, 10), (66, 156, 7), (96, 143, 9), (110, 145, 6), (131, 142, 8),
+                  (150, 144, 7), (214, 141, 9), (232, 143, 6), (268, 140, 8)]
         for (bx, by, bl) in moored:
             for x in range(bx, bx + bl):
                 img[by, x] = hull[0] if x < bx + bl - 2 else hull[1]
                 img[by + 1, x] = hull[2]
-            for x in range(bx + 2, bx + 2 + max(3, bl // 2)):
+                if by + 2 < H:
+                    img[by + 2, x] = wt[3]                         # the hull's dark reflection
+            cab = max(3, bl // 2)
+            for x in range(bx + 2, bx + 2 + cab):
                 img[by - 1, x] = hull[1]
             if night and (bx // 7) % 2 == 0:
                 img[by - 1, bx + 2] = P('accent')
@@ -333,9 +342,10 @@ class Scene:
             lut[i] = wt[min(4, P.ramp('sky').index(i) // 2 + 1)] if not night else wt[1]
         img[ys, xs] = lut[refl]
         rip = vnoise(91)
+        wset = set(int(i) for i in wt[:2])                        # ripples only on open (sky-lit) water
         for y in range(SH + 4, H, 7):                              # a few ripple rows breaking the mirror
             for x in range(W):
-                if self.water[y, x] and rip(x * 0.07 + y * 1.7) > 0.80:
+                if self.water[y, x] and rip(x * 0.07 + y * 1.7) > 0.80 and img[y, x] in wset:
                     for yy in (y, y + 1):                          # 2 rows: no 1-px hairline ripples
                         if yy < H and self.water[yy, x]:
                             img[yy, x] = wt[2]
