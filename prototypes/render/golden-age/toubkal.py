@@ -16,7 +16,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, dp)
-from denali import spurs
+from denali import spurs, flutes
 
 PEAK = load_peak("toubkal")
 RAW2 = PEAK["layers"][2]["ridge"]
@@ -106,7 +106,9 @@ def build(mode, W, H):
     mc = s.clip(md)
     s.add(f'<g clip-path="url(#{mc})">')
     sx, sy = min(pts, key=lambda p: p[1])
-    spurs(s, crest, sx, sy, 600, dict(snow_shade=c["rock_sh"]), random.Random(23), bite=0.82)
+    # c8: the rock is shaded with Denali's varied flutes (a few broad shade faces, flutes of varied width and
+    # length) -- the even spur shading read as a second comb once the snow was varied
+    flutes(s, crest, sx, sy, 600, dict(snow_shade=c["rock_sh"], snow=c["rock"]), random.Random(23))
     # snow: a ragged cap along the crest, then couloir ribbons falling from it in uneven groups (wide ones beside
     # hairlines, never a comb), and a few ledges slanting across the face
     r = random.Random(5)
@@ -117,30 +119,42 @@ def build(mode, W, H):
         x += r.uniform(14, 30)
     s.p(path([(x_, crest(x_) - 8) for x_, _ in cap] + cap[::-1]), c["snow"])
     ax, ay = sx, sy - 300.0
+    # c8 (lead: 'the snow streaks are a regular comb'): couloirs at uneven gaps (clustered under the summit, sparse
+    # and often bare on the wings), each with its own lean (not one radial fan), some starting lower in their gully,
+    # some kinking once where the couloir doglegs
     x = -10.0
     while x < 1610:
-        grp = r.choice([1, 2, 2, 3])
+        k = math.exp(-((x - sx) / 280.0) ** 2)
+        if r.random() < 0.3 + 0.5 * k:
+            grp = r.choice([1, 1, 2, 3])
+        else:
+            grp = 0  # a bare stretch of rock under the cap
         for g in range(grp):
-            gx = x + g * r.uniform(14, 24)
-            y0 = crest(gx) + r.uniform(8, 26) + (r.uniform(10, 40) if r.random() < 0.25 else 0)
-            ln = r.choice([r.uniform(50, 100), r.uniform(90, 160), r.uniform(140, 220)])
-            w = r.choice([r.uniform(7, 11), r.uniform(11, 18), r.uniform(16, 26)])
-            dxdy = (gx - ax) / max(40.0, y0 - ay)
-            n = 6
+            gx = x + g * r.uniform(12, 30)
+            y0 = crest(gx) + r.uniform(8, 26) + (r.uniform(20, 60) if r.random() < 0.3 else 0)
+            ln = r.choice([r.uniform(40, 90), r.uniform(90, 160), r.uniform(150, 240)]) * (0.7 + 0.5 * k)
+            w = r.choice([r.uniform(4, 7), r.uniform(9, 16), r.uniform(16, 28)])
+            dxdy = (gx - ax) / max(40.0, y0 - ay) + r.uniform(-0.32, 0.32)
+            kink_t, kink = r.uniform(0.35, 0.7), (r.uniform(-0.5, 0.5) if r.random() < 0.45 else 0.0)
+            n = 7
             left, right = [], []
-            for k in range(n + 1):
-                t = k / n
+            xx = gx
+            for kk in range(n + 1):
+                t = kk / n
                 yy = y0 + ln * t
-                xx = gx + dxdy * ln * t + r.uniform(-2, 2) * (0 < k < n)
+                d = dxdy + (kink if t > kink_t else 0.0)
+                if kk:
+                    xx += d * ln / n + r.uniform(-2, 2) * (kk < n)
                 hw = w * (0.35 + 0.65 * math.sin(math.pi * min(1.0, 0.15 + t * 0.95))) * (1 - 0.6 * t) + 0.6
                 left.append((xx - hw, yy))
                 right.append((xx + hw, yy))
-            tip = (gx + dxdy * ln * 1.06, y0 + ln * 1.06)
+            dl = dxdy + kink
+            tip = (xx + dl * ln * 0.06, y0 + ln * 1.06)
             s.p(path([(gx - w * 0.3, y0 - 14)] + left + [tip] + right[::-1] + [(gx + w * 0.3, y0 - 14)]), c["snow"])
             # each ribbon's left edge in shade (light from the right)
             s.p(path(left + [tip] + [(p[0] + (right[i][0] - p[0]) * 0.4, p[1]) for i, p in enumerate(left)][::-1]),
                 c["snow_sh"])
-        x += r.uniform(38, 100)
+        x += r.uniform(34, 90) if k > 0.3 else r.uniform(60, 170)
     # (c7 draft: slanting snow ledges read as floating white dashes; dropped)
     s.add("</g>")
 
