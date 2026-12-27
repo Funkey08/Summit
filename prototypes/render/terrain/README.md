@@ -115,3 +115,13 @@ set it for the afternoon folder `nights/2026-12-27-pm/...`).
 About 10-45 s per peak for all three images with a warm DEM cache, peak memory ~650 MB.
 
 Vertical exaggeration: Fuji 1.3x (the app uses ~1.18x), Matterhorn 1.0x (none).
+
+## Cycle 14: indigo moonlit nights
+
+`terrain.moonlit()` now returns `moonlit_indigo()` (env `TERRAIN_NIGHT=teal` gives the cycle-4..13 blue-teal
+night back): indigo-to-violet sky with a lighter horizon band, the moon scaled by `moon_scale` (1.7) with a
+pale `halo2` ring over the glow, moonlit snow (238,240,252) the lightest value, shade snow deep blue,
+rock/forest violet-black. Per-peak night `pal` overrides (Everest, Half Dome, Table Mountain, Kilimanjaro clouds)
+were retinted to the same hues. New opt-in keys: `snow.radial` (radial gully stripes around the summit:
+`n`, `amp` m, `sharp`, `twist`, `seed`; Fuji) and `shade_clean.mid_area` (compact mid-tone holes in lit snow ->
+lit; Everest night). Everest: fov 37, summit_x 0.42; its night is lit from the noon's south-west side.
