@@ -87,7 +87,8 @@ APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/Summit-*/Build/Products/Debug/
 open "$APP"                                   # or Xcode: Summit scheme, My Mac, Cmd-R
 
 # render every screen to PNGs at 1280x820 and quit (Debug builds; in-memory sample data,
-# no blocking, no window). SUMMIT_SNAPSHOT_ONLY=01,04 limits it to some screens (prefix match).
+# no blocking, no window). SUMMIT_SNAPSHOT_ONLY=01,04 limits it to some screens (prefix match);
+# SUMMIT_SNAPSHOT_SIZE=1100x720 renders another window size (1100x720 is the window minimum).
 # 07b the permit's tag half torn (hinged at the tear), 16-18 Expedition set-off time/season, 19/20 Atlas at 45 and 90 min (writes
 # atlas-label-check.txt: label frames must not move), 21 poster, 22/23 Sketch postcard + notebook,
 # 24-26 climb/summit/permit in a chosen look, 27-29 live changes in one view (sketch village toggle,

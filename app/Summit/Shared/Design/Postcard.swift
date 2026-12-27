@@ -24,7 +24,7 @@ struct Postcard<Art: View>: View {
                         .kickerStyle(size: 10)
                         .lineLimit(1)
                     Text(title.uppercased())
-                        .font(Typo.display(titleSize))
+                        .font(Typo.poster(titleSize))
                         .tracking(titleSize * 0.05)
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
@@ -92,12 +92,15 @@ struct PostageStamp: View {
             VStack(spacing: 4) {
                 MountainGlyph().fill(.white).frame(width: 26, height: 16)
                 Text(text)
-                    .font(Typo.display(11.5))
+                    .font(Typo.poster(11.5))
                     .tracking(0.6)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .frame(maxWidth: size.width - 16)
+                    // The accent field is size.width - 12 wide. The poster faces of the other
+                    // pairings are wider than Avenir Condensed and filled it edge to edge, so they
+                    // shrink inside an even 5 pt margin each side; classic keeps its old box.
+                    .frame(maxWidth: FontPairing.current == .classic ? size.width - 16 : size.width - 22)
             }
             .padding(.top, 4)
         }

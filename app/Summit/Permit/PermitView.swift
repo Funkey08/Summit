@@ -120,7 +120,8 @@ struct PermitView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Trail permit · No. \(number)").kickerStyle(size: 11)
                 Text(m.name)
-                    .font(Typo.display(42))
+                    .font(Typo.poster(42))
+                    .tracking(Typo.posterTracking(42))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

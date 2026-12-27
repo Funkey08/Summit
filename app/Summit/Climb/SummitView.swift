@@ -26,7 +26,7 @@ struct SummitStamp: View {
                     .frame(width: size * 0.2, height: size * 0.12)
                     .padding(.vertical, size * 0.01)
                 Text(PeakFacts.shortName(name).uppercased())
-                    .font(Typo.display(size * (name.count > 12 ? 0.11 : 0.14)))
+                    .font(Typo.poster(size * (name.count > 12 ? 0.11 : 0.14)))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .frame(maxWidth: size * 0.7)

@@ -1,0 +1,18 @@
+Summit Alpine Caps (Bold)
+
+A Modified Version of Playfair Display SC Bold (SIL Open Font License 1.1, Copyright 2017 The
+Playfair Display Project Authors, https://github.com/google/fonts/tree/main/ofl/playfairdisplaysc).
+"Playfair Display" is a Reserved Font Name, so this version is renamed.
+
+Changes (Summit, 2026-12-27):
+- The default figures are the font's own lining figures: the character map now points 0-9 at
+  the existing glyphs zero.lf ... nine.lf (what the `lnum` feature selects). No outline, metric
+  or other glyph was changed.
+- Renamed to "Summit Alpine Caps" (name table only).
+
+Why: Playfair's default 3 is old-style and drops below the line ("30 MIN" on the Alpine club
+pairing's postage stamp). SwiftUI's .custom fonts cannot turn on OpenType features, and a
+CoreText font with `lnum` changed the line height (and with it the page layout).
+
+Used by Summit's "Alpine club" type pairing for titles. Licensed under the SIL Open Font
+License 1.1 (OFL.txt in this folder).

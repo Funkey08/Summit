@@ -231,11 +231,31 @@ nonisolated struct RuledColumn: Layout {
         for s in subviews {
             let sz = s.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             let h = slot(sz.height)
-            s.place(at: CGPoint(x: bounds.minX, y: y + h - lift - sz.height),
+            // Text rows (marked `.onRule()`) put their baseline on the rule, like writing,
+            // instead of their descender box: otherwise the words float a descender above it.
+            var top = y + h - lift - sz.height
+            if s[OnRule.self] {
+                let base = s.dimensions(in: ProposedViewSize(width: bounds.width, height: sz.height))[.lastTextBaseline]
+                top = y + h - Self.baselineLift - base
+            }
+            s.place(at: CGPoint(x: bounds.minX, y: top),
                     proposal: ProposedViewSize(width: bounds.width, height: sz.height))
             y += h
         }
     }
+
+    /// Gap between a text row's baseline and its rule (pen writing sits just on the line).
+    static let baselineLift: CGFloat = 1.5
+}
+
+/// Marks a ``RuledColumn`` row whose baseline should sit on the rule.
+nonisolated struct OnRule: LayoutValueKey {
+    static let defaultValue = false
+}
+
+extension View {
+    /// A ``RuledColumn`` text row written on the rule (baseline on the line).
+    func onRule() -> some View { layoutValue(key: OnRule.self, value: true) }
 }
 
 /// An empty line on the ruled page (a little air between groups).
@@ -271,18 +291,33 @@ struct SketchControls: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var savedFlash = false
 
+    /// The page heading: classic keeps the interface face; the other pairings letter it in
+    /// their poster title face, like the peak names. A poster face's line box (Bebas, Playfair
+    /// at 24 pt: ~29 pt + lift) is taller than one rule, which pushed the whole form a rule down
+    /// and the trail profile into the button row (review c6); the heading's box is held to one
+    /// rule (the caps still sit on the same rule, nothing is clipped: Text does not clip).
+    @ViewBuilder private var heading: some View {
+        let s = "Sketch your own mountain"
+        if FontPairing.current == .classic {
+            Text(s).font(Typo.body(20, .semibold)).foregroundStyle(Palette.ink)
+        } else {
+            Text(s).font(Typo.poster(24)).tracking(Typo.posterTracking(24)).foregroundStyle(Palette.ink)
+                .frame(height: Notebook.rule - 4, alignment: .bottomLeading)
+        }
+    }
+
     var body: some View {
         @Bindable var model = model
         let m = Procedural.generateMountain(model.sketch)
         RuledColumn(rule: Notebook.rule) {
-            Text("Sketch your own mountain").font(Typo.body(20, .semibold)).foregroundStyle(Palette.ink)
-            Text("It lasts exactly as long as you choose.").font(Typo.body(12.5)).foregroundStyle(Palette.muted)
+            heading.onRule()
+            Text("It lasts exactly as long as you choose.").font(Typo.body(12.5)).foregroundStyle(Palette.muted).onRule()
             BlankLine()
-            Text("Name").kickerStyle(size: 10)
+            Text("Name").kickerStyle(size: 10).onRule()
             HStack(spacing: 8) {
                 TextField("", text: $model.sketch.name)
                     .textFieldStyle(.plain)
-                    .font(Typo.body(16, .medium))
+                    .font(FontPairing.current == .classic ? Typo.body(16, .medium) : Typo.poster(19))
                 Button {
                     withAnimation(Motion.quick) {
                         model.sketch.name = MountainNames.name(seed: Double(UInt32.random(in: 1...999_999)),
@@ -305,6 +340,7 @@ struct SketchControls: View {
                     .foregroundStyle(Palette.ink)
                     .contentTransition(.numericText(value: model.sketch.height))
             }
+            .onRule()
             HStack(spacing: 20) {
                 MinuteStepper(minutes: $model.sketch.minutes, height: Notebook.pill)
                     .frame(width: 96, alignment: .leading)
@@ -313,11 +349,11 @@ struct SketchControls: View {
                     .tint(Palette.accent)
                     .controlSize(.small)
             }
-            Text("Shape").kickerStyle(size: 10)
+            Text("Shape").kickerStyle(size: 10).onRule()
             pills(Procedural.shapes, \.shape)
-            Text("Landscape").kickerStyle(size: 10)
+            Text("Landscape").kickerStyle(size: 10).onRule()
             pills(Procedural.landscapes, \.biome)
-            Text("Reach the top at").kickerStyle(size: 10)
+            Text("Reach the top at").kickerStyle(size: 10).onRule()
             pills(Procedural.summitTimes, \.summitAt)
             HStack(spacing: 20) {
                 Toggle("A lake in front", isOn: Binding(get: { model.sketch.water }, set: { v in

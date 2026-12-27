@@ -1,0 +1,15 @@
+Summit Field Figures (Regular)
+
+A Modified Version of Kalam Regular (SIL Open Font License 1.1, Copyright (c) 2014,
+Indian Type Foundry; https://github.com/google/fonts/tree/main/ofl/kalam). Kalam declares no
+Reserved Font Name; this version is renamed anyway so it never stands in for Kalam.
+
+Changes (Summit, 2026-12-27):
+- Kept only the figures 0-9 and the space (subset).
+- Added a flag to the 1 (a tapered stroke from the top of the stem down to the left) so it
+  never reads as a capital I or a lowercase l; the 1 moved 45 units right and its advance
+  grew by 45 units to make room.
+- Renamed to "Summit Field Figures".
+
+Used by Summit's "Field book" type pairing for the numerals inside Kalam logbook lines.
+Licensed under the SIL Open Font License 1.1 (OFL.txt in this folder).

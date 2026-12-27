@@ -9,7 +9,12 @@ import SwiftUI
 /// never blocks apps, writes state or shows a window on screen.
 @MainActor
 enum SnapshotRunner {
-    static let size = CGSize(width: 1280, height: 820)
+    /// 1280x820, or SUMMIT_SNAPSHOT_SIZE=WxH (e.g. 1100x720, the window's minimum).
+    static let size: CGSize = {
+        if let s = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_SIZE"]?.split(separator: "x"),
+           s.count == 2, let w = Double(s[0]), let h = Double(s[1]) { return CGSize(width: w, height: h) }
+        return CGSize(width: 1280, height: 820)
+    }()
 
     static func run(outputDirectory: URL) {
         let app = NSApplication.shared

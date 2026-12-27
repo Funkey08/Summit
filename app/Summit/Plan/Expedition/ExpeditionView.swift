@@ -77,7 +77,8 @@ struct PlanCard: View {
                         Text(facts.countryTrail).kickerStyle(size: 10.5).lineLimit(1)
                     }
                     Text(m.name)
-                        .font(Typo.display(44))
+                        .font(Typo.poster(44))
+                        .tracking(Typo.posterTracking(44))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)

@@ -66,7 +66,10 @@ struct LogbookView: View {
 
     private func leftPage(entries: [LogEntry], stats: LogbookStats) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Summit logbook").font(Typo.body(24, .semibold)).foregroundStyle(Palette.ink)
+            Text("Summit logbook")
+                .font(FontPairing.current == .classic ? Typo.body(24, .semibold) : Typo.poster(30))
+                .tracking(FontPairing.current == .classic ? 0 : Typo.posterTracking(30))
+                .foregroundStyle(Palette.ink)
             Text("Every climb you finish is stamped here.").font(Typo.body(13)).foregroundStyle(Palette.muted).padding(.top, 2)
             HStack(spacing: 30) {
                 StatCell(value: "\(stats.peaks)", caption: stats.peaks == 1 ? "Summit" : "Summits", valueFont: Typo.display(34))
@@ -169,41 +172,41 @@ struct LogRow: View {
     var body: some View {
         let date = Date(timeIntervalSince1970: entry.startedAt / 1000)
         HStack(alignment: .top, spacing: 0) {
-            Text(date.formatted(.dateTime.day().month(.abbreviated)))
-                .font(Typo.hand(22))
+            Typo.handText(date.formatted(.dateTime.day().month(.abbreviated)), 22)
                 .foregroundStyle(Palette.pen)
                 .frame(width: 92, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    // The slanted bold hand inks past its last glyph's advance and SwiftUI clips the
-                    // ink at the line box ("Half Dom|e"): an invisible trailing period widens the box.
-                    (Text(entry.name) + Text(".").foregroundColor(.clear))
+                    // The slanted bold hands ink past the last glyph's advance and SwiftUI clips
+                    // the ink at the line box ("Half Dom|e"): an invisible trailing period widens it.
+                    (Typo.handText(entry.name, 26, .bold) + Text(".").font(Typo.hand(26, .bold)).foregroundColor(.clear))
                         .font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
                         .accessibilityLabel(entry.name)
+                        .modifier(HandBold())
                     if entry.status == .turnedBack {
-                        Text("turned back").font(Typo.hand(19)).foregroundStyle(Palette.accentDeep)
+                        Typo.handText("turned back", 19).foregroundStyle(Palette.accentDeep)
                     }
                     if let note = look.note {
-                        Text(note).font(Typo.hand(19)).foregroundStyle(Palette.pen.opacity(0.6)).lineLimit(1)
+                        Typo.handText(note, 19).foregroundStyle(Palette.pen.opacity(0.6)).lineLimit(1)
                     }
                 }
-                Text([entry.task, entry.trail.map { "\($0), \(SummitFormat.minutes(entry.minutes))" }].compactMap { $0 }.joined(separator: " · "))
-                    .font(Typo.hand(19))
+                .modifier(WritingLine())
+                Typo.handText([entry.task, entry.trail.map { "\($0), \(SummitFormat.minutes(entry.minutes))" }].compactMap { $0 }.joined(separator: " · "), 19)
                     .foregroundStyle(Palette.pen.opacity(0.78))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 0) {
-                // Same clip as the names: the slanted hand inks past the last glyph ("4,478 |m",
+                // Same clip as the names: the slanted hands ink past the last glyph ("4,478 |m",
                 // "07:2|5"), so each right-aligned figure ends in an invisible period that holds its ink.
                 let reached = SummitFormat.elevation(entry.reachedElevation ?? entry.elevation) + " m"
-                (Text(reached) + Text(".").foregroundColor(.clear))
-                    .font(Typo.hand(22, .bold))
+                (Typo.handText(reached, 22, .bold) + Text(".").font(Typo.hand(22, .bold)).foregroundColor(.clear))
                     .foregroundStyle(Palette.pen)
                     .accessibilityLabel(reached)
+                    .modifier(HandBold(offset: FontPairing.current.handFigureBold.offset, up: FontPairing.current.handFigureBold.up))
                 if let t = entry.gameTime {
-                    (Text("at \(t)") + Text(".").foregroundColor(.clear))
-                        .font(Typo.hand(18)).foregroundStyle(Palette.pen.opacity(0.7))
+                    (Typo.handText("at \(t)", 18) + Text(".").font(Typo.hand(18)).foregroundColor(.clear))
+                        .foregroundStyle(Palette.pen.opacity(0.7))
                         .accessibilityLabel("at \(t)")
                 }
             }
@@ -224,7 +227,8 @@ struct LogRow: View {
             }
         }
         .padding(.horizontal, 30)
-        .padding(.vertical, 9)
+        .padding(.top, FontPairing.current.logRowInsets.top)
+        .padding(.bottom, FontPairing.current.logRowInsets.bottom)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
     }
 }
