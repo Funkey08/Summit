@@ -16,6 +16,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (shared set library)
 from pixlib.canvas import despeckle                           # noqa: E402
+from pixlib.export import mark, export_scene                  # noqa: E402  (app layer export, cycle 5)
 
 W, H, SCALE = 320, 205, 4
 WY = 92                                 # the far shoreline (mirror axis), 45 % down the frame as in ref-1
@@ -582,11 +583,29 @@ def frame(night, f=0):
         _CACHE[night] = static(night)
     pre, post = _CACHE[night]
     c = pre.copy()
+    mark('land', c)
     lake(c, night, f)
+    mark('lake-breaks', c)
     c = np.where(post >= 0, post, c)
+    mark('bank', c)
     if not night:
         kahu(c, f)
+        mark('kahu', c)
     return c
+
+
+class AorakiScene:
+    """export_scene adapter: .P.cols (the set's palette as RGB tuples) and .frame(fi)."""
+    class _P:
+        pass
+
+    def __init__(self, tod):
+        self.night = tod == 'night'
+        self.P = self._P()
+        self.P.cols = [hexrgb((NIGHT if self.night else DAY)[n]) for n in NAMES]
+
+    def frame(self, fi):
+        return frame(self.night, fi)
 
 
 def static(night):
@@ -640,8 +659,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--no-loop', action='store_true')
+    ap.add_argument('--export', default=None, help='also write the app layer folder (summit-pixel-layers/1) here')
+    ap.add_argument('--check', action='store_true', help='with --export: recompose every loop frame from the files')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        res = export_scene(lambda tod: AorakiScene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                           FRAME_MS, check=a.check)
+        print('export', a.export, 'differing pixels per set (recomposed from the files):', res)
     for hh, night in (('12.00', False), ('21.00', True)):
         c = frame(night)
         to_img(c, night, 1).save(os.path.join(a.out, 'aoraki-h%s-native.png' % hh))
