@@ -273,6 +273,18 @@ class Scene:
                             if fg[y, xs + dx] in wa:
                                 fg[y, xs + dx] = gl if y < HZ + 2 + ln // 2 else fo[1]
         if not self.night:
+            # a striped-sail beach catamaran about 1.5 km out (notes: 12-15 m, mast 15-18 m: ~8 art px), in front
+            # of the park line (ref-3 shows one with a blue-and-white sail)
+            bx0, hy = 222, HZ + 3
+            wh, bl = P.ramp('tower')[0], P.ramp('water')[4]
+            for j in range(8):                                   # the sail, wider toward the boom
+                wdt = 1 + j // 2
+                for dx in range(wdt):
+                    fg[hy - 9 + j, bx0 + dx] = bl if (j // 2) % 2 else wh
+            for x in range(bx0 - 2, bx0 + 6):
+                fg[hy - 1, x] = P.ramp('trunk')[1]
+                if x in (bx0 - 2, bx0 - 1, bx0 + 4, bx0 + 5):
+                    fg[hy, x] = P.ramp('trunk')[1]
             hull, ama = P.ramp('trunk')[1], P.ramp('sand')[3]
             for x in range(160, 171):
                 fg[143, x] = hull if 161 <= x <= 169 else fg[143, x]
