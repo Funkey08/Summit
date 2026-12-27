@@ -8,7 +8,7 @@ import random
 import sys
 
 import sp
-
+from kenya_massif import massif
 INKS = {
     "noon": dict(paper="#F2E8D0", Y="#F0BD48", R="#DA4A2E", B="#3381C4", K="#1D2236"),
     "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
@@ -63,64 +63,8 @@ def scene(pr, tod, d):
     pr.poly("B", b1, 0.4 if not night else 0.8)
     pr.poly("R", b1, 0.1 if not night else 0.45)
 
-    # ---- the peaks: rust and grey organ-pipe rock towers, small ice patches ------------------
-    p2, b2 = layer(L[2], 1.0)
-    knock(b2)
-    if night:
-        pr.poly("B", b2, 1.0)
-        pr.poly("R", b2, 0.8)
-    elif dusk:
-        pr.poly("R", b2, 0.6)
-        pr.poly("Y", b2, 0.75)
-        pr.poly("B", b2, 0.3)
-    else:
-        pr.poly("Y", b2, 0.5)
-        pr.poly("R", b2, 0.36)
-        pr.poly("B", b2, 0.55)
-
-    def rid(x):
-        return sp.ridge_y(L[2], x)
-    # vertical columns: darker key pipes of uneven width with shadow on the right
-    crng = random.Random(7)
-    x = 300
-    while x < 1100:
-        top = rid(x) + crng.uniform(4, 40)
-        w = crng.uniform(3, 20)
-        ln = crng.uniform(30, 150)
-        if crng.random() < 0.7:
-            pr.poly("K", [(x, top), (x + w, top + 3), (x + w * 0.5, top + ln), (x + 1, top + ln * 0.8)], crng.choice([0.14, 0.22, 0.3]) if not night else 0.35)
-        x += crng.uniform(16, 60)
-    # Batian and Nelion: twin rock spires with the notch (Gate of the Mists), plus smaller pinnacles
-    spires = [(sx - 26, 70, 22), (sx + 22, 58, 20), (sx - 110, 30, 14), (sx - 170, 22, 12), (sx + 100, 34, 14),
-              (sx + 150, 20, 10), (sx - 240, 18, 10), (sx + 210, 24, 12)]
-    for (cx_, hh, ww) in spires:
-        base_y = min(rid(cx_ - ww), rid(cx_ + ww)) + 6
-        sp_ = [(cx_ - ww * 1.8, base_y + 4), (cx_ - ww * 0.4, base_y - hh * 0.7), (cx_ - ww * 0.1, base_y - hh), (cx_ + ww * 0.3, base_y - hh * 0.8), (cx_ + ww * 1.6, base_y + 4)]
-        knock(sp_)
-        if night:
-            pr.poly("B", sp_, 1.0)
-            pr.poly("R", sp_, 0.8)
-        elif dusk:
-            pr.poly("R", sp_, 0.6)
-            pr.poly("Y", sp_, 0.75)
-            pr.poly("B", sp_, 0.3)
-        else:
-            pr.poly("Y", sp_, 0.5)
-            pr.poly("R", sp_, 0.36)
-            pr.poly("B", sp_, 0.55)
-        pr.poly("K", [(cx_ - ww * 0.1, base_y - hh), (cx_ + ww * 0.3, base_y - hh * 0.8), (cx_ + ww, base_y), (cx_, base_y)], 0.28 if not night else 0.35)
-    # the Lewis/Darwin ice: small paper patches tucked under the towers
-    for (u, v, w, h) in [(-4, 14, 40, 12), (-70, 22, 34, 10), (60, 20, 30, 9)]:
-        x0, y0 = sx + u, sy + v
-        if y0 < rid(x0) + 6:
-            y0 = rid(x0) + 6
-        ice = [(x0 - w / 2, y0 + h), (x0 - w * 0.3, y0), (x0 + w * 0.4, y0 + 2), (x0 + w / 2, y0 + h)]
-        knock(ice)
-        if night:
-            pr.poly("R", ice, 0.5)
-        elif dusk:
-            pr.poly("R", ice, 0.35)
-            pr.poly("Y", ice, 0.3)
+    # ---- the peaks: hand-traced Batian/Nelion block from ref-1/ref-3 (see massif) ----------
+    massif(pr, tod, sx, knock)
 
     # ---- the valley walls: olive-brown tussock moorland with dark rock bands ---------------
     p3, b3 = layer(L[3], 2.0)
@@ -192,19 +136,43 @@ def scene(pr, tod, d):
 
     # ---- giant groundsels and lobelias (the Afro-alpine signature), big in the foreground -----
     def groundsel(x, base, h, s=1.0):
-        # a stout trunk forking into 2-4 arms, each ending in a cabbage rosette
-        pr.poly("K", [(x - 5 * s, base), (x + 5 * s, base), (x + 4 * s, base - h * 0.55), (x - 4 * s, base - h * 0.55)], 0.75)
-        pr.poly("Y", [(x - 5 * s, base), (x + 5 * s, base), (x + 4 * s, base - h * 0.55), (x - 4 * s, base - h * 0.55)], 0.5 if not night else 0.0)
-        arms = [(-0.14, 0.9), (0.02, 1.0), (0.16, 0.84)]
-        for (dx, dy) in arms:
-            ex, ey = x + dx * h, base - dy * h
-            # thick shaggy stems (the dead-leaf skirt), not thin tree branches
-            pr.line("K", [(x, base - h * 0.55), (x + dx * h * 0.6, base - h * 0.72), (ex, ey + 10 * s)], 11 * s, 0.6)
-            pr.line("Y", [(x, base - h * 0.55), (x + dx * h * 0.6, base - h * 0.72), (ex, ey + 10 * s)], 11 * s, 0.45 if not night else 0.0)
-            for r_, v_ in [(28 * s, 0.0), (19 * s, 0.4)]:
-                pr.ellipse("B", ex, ey, r_, r_ * 0.55, (0.7 if v_ == 0 else 0.9) if not night else 1.0)
-                pr.ellipse("Y", ex, ey, r_, r_ * 0.55, (0.7 if v_ == 0 else 0.9) if not night else 0.0)
-                pr.ellipse("K", ex, ey, r_, r_ * 0.55, (0.05 if v_ == 0 else 0.25) if not night else 0.7)
+        # Dendrosenecio: a fat shaggy brown column (dead-leaf skirt) splitting into 2-3 upright stems, each
+        # topped by a domed cabbage rosette about twice the stem width with pointed leaves
+        cw = 9 * s
+        shag = {"R": 0.55, "Y": 0.6, "K": 0.45} if not night else {"B": 1.0, "R": 0.6, "K": 0.35}
+        rose = {"B": 0.75, "Y": 0.8, "K": 0.08} if not night else {"B": 0.9, "R": 0.15, "Y": 0.35}
+        rose_d = {"B": 0.9, "Y": 0.75, "K": 0.3} if not night else {"B": 1.0, "R": 0.3, "K": 0.25}
+        trunk = [(x - cw * 1.2, base), (x + cw * 1.2, base), (x + cw, base - h * 0.45), (x - cw, base - h * 0.45)]
+        for k, v in shag.items():
+            pr.poly(k, trunk, v)
+        stems = [(-1.0, 0.92), (1.1, 1.0)] if h < 140 else [(-1.5, 0.86), (0.2, 1.0), (1.7, 0.8)]
+        for (dx, dy) in stems:
+            sx_ = x + dx * cw * 1.3
+            top = base - dy * h
+            st = [(x + dx * cw * 0.4 - cw * 0.7, base - h * 0.42), (x + dx * cw * 0.4 + cw * 0.7, base - h * 0.42),
+                  (sx_ + cw * 0.75, top + cw), (sx_ - cw * 0.75, top + cw)]
+            for k, v in shag.items():
+                pr.poly(k, st, v)
+            for j in range(3):  # shaggy skirt marks
+                yy = base - h * 0.5 - j * (h * dy - h * 0.5) / 3.0
+                pr.line("K", [(sx_ - cw * 0.6, yy), (sx_ + cw * 0.5, yy + 5 * s)], 1.6 * s, 0.3)
+            r = cw * 2.1
+            ccy = top + cw * 0.6
+            for k in ("B", "R", "Y", "K"):
+                pr.ellipse(k, sx_, ccy, r, r * 0.62, 0.0)
+            for k, v in rose_d.items():
+                pr.ellipse(k, sx_, ccy, r, r * 0.62, v)
+            leaves = []
+            for i in range(11):
+                a = math.pi * (0.08 + 0.84 * i / 10.0)
+                ln = r * (1.12 if i % 2 else 0.92)
+                leaves.append((sx_ - ln * math.cos(a), ccy - ln * 0.82 * math.sin(a)))
+            dome = [(sx_ - r, ccy)] + leaves + [(sx_ + r, ccy)]
+            for k, v in rose_d.items():
+                pr.poly(k, dome, v)
+            for k, v in rose.items():
+                pr.ellipse(k, sx_, ccy - r * 0.18, r * 0.6, r * 0.42, v)
+                pr.poly(k, [(sx_ - r * 0.25, ccy - r * 0.3), (sx_, ccy - r * 0.86), (sx_ + r * 0.25, ccy - r * 0.3)], v)
 
     def lobelia(x, base, h, s=1.0):
         w = 8 * s
@@ -217,6 +185,14 @@ def scene(pr, tod, d):
             pr.line("K", [(x - w * 0.8, y), (x + w * 0.8, y - 3)], 1.0, 0.35)
         pr.ellipse("B", x, base - 4, w * 1.8, 6, 0.8 if not night else 1.0)
         pr.ellipse("Y", x, base - 4, w * 1.8, 6, 0.55 if not night else 0.0)
+    # a grove of smaller groundsels across the valley floor (depth band between camp and foreground)
+    grng = random.Random(31)
+    for i in range(16):
+        gx = grng.uniform(380, 1500)
+        if 860 < gx < 1150:
+            continue
+        gb = FY + grng.uniform(18, 50)
+        groundsel(gx, gb, grng.uniform(34, 56), grng.uniform(0.32, 0.42))
     groundsel(170, 790, 210, 1.4)
     groundsel(330, 760, 150, 1.0)
     groundsel(1260, 780, 190, 1.3)
@@ -230,11 +206,25 @@ def scene(pr, tod, d):
         pr.ellipse("B", bx, by - r * 0.3, r, r * 0.5, 0.3 if not night else 0.7)
 
     # ---- porters with loads on their heads, walking up the valley; a rock hyrax --------------
-    for (px, pb, s, inks) in [(760, 760, 1.6, {"R": 1.0}), (800, 752, 1.45, {"B": 1.0, "Y": 0.4})]:
+    # the trail they walk: a pale footpath from the frame foot up to Shipton's Camp
+    pl, prr = [], []
+    for i in range(24):
+        t = i / 23
+        y = 905 - t * (905 - (FY + 16))
+        x = 690 + 40 * math.sin(t * 3.2) + t * 220
+        w = 11 * (1 - t) + 2.5
+        pl.append((x - w, y))
+        prr.append((x + w, y))
+    path = pl + prr[::-1]
+    knock(path)
+    pr.poly("Y", path, 0.62 if not night else 0.0)
+    pr.poly("R", path, 0.22 if not night else 0.3)
+    pr.poly("B", path, 0.14 if not night else 0.75)
+    for (px, pb, s, inks) in [(846, 760, 1.6, {"R": 1.0}), (881, 722, 1.4, {"B": 1.0, "Y": 0.4})]:
         pr.ellipse("K", px, pb - 40 * s, 4.5 * s, 5 * s, 1.0)
         coat = [(px - 7 * s, pb - 34 * s), (px + 7 * s, pb - 34 * s), (px + 8 * s, pb - 12 * s), (px - 8 * s, pb - 12 * s)]
         knock(coat)
-        for k, v in (inks if not night else {"K": 1.0}).items():
+        for k, v in (inks if not night else ({"R": 0.85, "B": 0.6} if "R" in inks else {"B": 1.0, "Y": 0.35})).items():
             pr.poly(k, coat, v)
         pr.poly("K", [(px - 5 * s, pb - 12 * s), (px - 2 * s, pb - 12 * s), (px - 3 * s, pb), (px - 6 * s, pb)], 1.0)
         pr.poly("K", [(px + 2 * s, pb - 12 * s), (px + 5 * s, pb - 12 * s), (px + 6 * s, pb), (px + 3 * s, pb)], 1.0)
@@ -243,8 +233,11 @@ def scene(pr, tod, d):
         pr.poly("Y", load, 0.9 if not night else 0.4)
         pr.poly("B", load, 0.5 if not night else 0.6)
         pr.ellipse("K", px + 6, pb + 1, 14 * s, 2.2, 0.3)
-        if night:
-            pr.ellipse("Y", px + 3 * s, pb - 42 * s, 2.6, 2.6, 1.0)
+        if night:  # head torch: a lit lamp and a short pale beam on the path ahead (up toward camp)
+            lx, ly = px + 4 * s, pb - 42 * s  # (beam dropped: at app size it read as a grey pole)
+            for k in ("B", "R", "K"):
+                pr.ellipse(k, lx, ly, 3.0, 3.0, 0.0)
+            pr.ellipse("Y", lx, ly, 3.0, 3.0, 1.0)
     hx2, hy2 = 620, 742
     pr.ellipse("K", hx2, hy2, 12, 7, 0.7)
     pr.ellipse("K", hx2 + 10, hy2 - 4, 5, 4.5, 0.7)
