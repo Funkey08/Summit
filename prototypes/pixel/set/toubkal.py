@@ -274,6 +274,21 @@ class Scene:
                     c = gr[0] if q > 0.62 else gr[1] if q > 0.34 else fd[0] if q > 0.18 else gr[2]
                 land[y, x] = c
 
+        # the Mizane's wide grey-pink boulder bed winding down from below Aroumd (ref-3), a thin water channel
+        river = [(186, 139), (198, 145), (212, 149), (228, 154), (246, 159), (264, 162), (290, 166)]
+        sky_c = P.ramp('sky')
+        for i in range(len(river) - 1):
+            (xa, ya), (xb, yb_) = river[i], river[i + 1]
+            for x in range(xa, xb):
+                t = (x - xa) / float(xb - xa)
+                cy = ya + (yb_ - ya) * t
+                hw = 1.5 + (cy - 139) / 7.0
+                for y in range(int(cy - hw), int(cy + hw) + 1):
+                    q = n2(x // 2 / 1.5 + 500, y / 1.5)
+                    c = rk[0] if q > 0.55 else ea[1] if q > 0.3 else rk[1]
+                    if abs(y - cy - math.sin(x / 6.0) * hw * 0.4) < 0.9:
+                        c = sky_c[3] if not night else sky_c[4]        # the braided channel catching the sky
+                    put(land, x, y, c)
         # walnut groves: rounded dense crowns, lit on the sun side, in clumps with gaps
         def crown(img, cx, cb, rr, seed):
             bn = vnoise(seed)
@@ -467,6 +482,10 @@ class Scene:
         self.cloud = layer()
         cloud(self.cloud, P, 278, 34, 22, 7, 71)
         cloud(self.cloud, P, 236, 24, 14, 5, 73)
+        if not night:                                                    # red-billed choughs wheeling over the valley
+            for (bx, by, up) in ((176, 30, 0), (186, 25, 1), (168, 35, 1)):
+                for (dx, dy) in (((0, 0), (1, 1), (2, 1), (3, 0)) if up else ((0, 1), (1, 0), (2, 0), (3, 1))):
+                    put(self.cloud, bx + dx, by + dy, P('bird'))
         self.stars = star_field(5, 120, 100)
 
     def frame(self, fi):
