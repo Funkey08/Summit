@@ -746,10 +746,25 @@ private struct TagPosterTitle: View {
                 .font(Typo.tagPoster(s)).tracking(1.5)
                 .fixedSize()
                 .padding(.top, 6)
+                // A crowded foot (the framed print at the minimum window): smaller balanced
+                // lines before the last resort, which truncated "NEVADO OJOS D..." (c-ui-layouts).
+                if s > 40 { pairBlock(pair, 40) }
+                pairBlock(pair, 34)
+                pairBlock(pair, 28)
             }
             Text(name).font(Typo.tagPoster(58)).tracking(1.5).lineLimit(1).minimumScaleFactor(0.4)
         }
         .accessibilityLabel(name)
+    }
+
+    private func pairBlock(_ pair: (String, String), _ t: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: -15 * t / 48) {
+            Text(pair.0)
+            Text(pair.1)
+        }
+        .font(Typo.tagPoster(t)).tracking(1.5)
+        .fixedSize()
+        .padding(.top, 6)
     }
 
     private func line(_ size: CGFloat) -> some View {
