@@ -55,7 +55,7 @@ PAL = {
         cedar=['#14181d', '#101317', '#0c0f12'],
         roof=['#1b2236', '#10141f'], wall=['#3a3f52', '#23283a'],
         win='#ffcf6e', lamp='#ffaf52',
-        grass=['#464b60', '#393d50', '#2e3242', '#232633'],                          # darker than the mountain
+        grass=['#3c4155', '#323648', '#2a2e3d', '#202330'],                          # darker than the mountain
         rim=['#2d2f36', '#24262c', '#1c1e23', '#15161a'],
         bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8',
     ),
