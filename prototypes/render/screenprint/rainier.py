@@ -146,7 +146,7 @@ def scene(pr, tod, d, mirror=False):
         pr.line("K", [(dx + 9 * s, b - 18 * s), (dx + 11 * s, b - 24 * s)], 0.8, 0.85)
 
 
-def main(peak="rainier", scene_fn=None, bank_fn=None, WY=716.0, BY=842.0, tint_day=(0.62, 0.74, 0.86)):
+def main(peak="rainier", scene_fn=None, bank_fn=None, WY=716.0, BY=842.0, tint_day=(0.62, 0.74, 0.86), squash=0.42):
     out, W, H, tod = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
     import numpy as np
     from PIL import Image
@@ -181,7 +181,7 @@ def main(peak="rainier", scene_fn=None, bank_fn=None, WY=716.0, BY=842.0, tint_d
     s = pr.s
     wy = int(round(WY * s))
     rows = H - wy
-    src = (wy - 1 - (np.arange(rows) / 0.42)).astype(int)
+    src = (wy - 1 - (np.arange(rows) / squash)).astype(int)
     src = np.clip(src, 0, wy - 1)
     refl = a[src, :, :].copy()
     tint = np.array(tint_day, dtype=np.float32) if tod != "night" else np.array([0.55, 0.6, 0.85], dtype=np.float32)

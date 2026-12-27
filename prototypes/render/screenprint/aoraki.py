@@ -364,4 +364,4 @@ def bank(pr, tod):
 
 
 if __name__ == "__main__":
-    rainier.main(peak="aoraki", scene_fn=scene, bank_fn=bank, WY=709.6, BY=842.0, tint_day=(0.5, 0.48, 0.46))
+    rainier.main(peak="aoraki", scene_fn=scene, bank_fn=bank, WY=709.6, BY=842.0, tint_day=(0.5, 0.54, 0.6), squash=0.24)
