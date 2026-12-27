@@ -680,6 +680,7 @@ def riffelhorn(c, night):
     # south (left) flank and shaded on its right; dark gullies between them run down and slightly right.
     # Gully = (x at the crest, x at the foot, width, top y where it starts); ribs differ in width and light.
     GULLIES = [(16, 8, 2, 30), (44, 58, 3, 12), (58, 72, 2, 48), (96, 110, 4, 56), (134, 148, 2, 92)]
+    GULLY_END = [74, 200, 88, 200, 200]                    # c6: two gullies end mid-face (chimneys, not curtains)
     RIB_LIT = [0.42, 0.18, 0.62, 0.12, 0.35, 0.2]          # share of each rib's width in sun (left flank)
     RIB_DARK = [0.95, 0.84, 0.97, 0.8, 0.94, 0.9]          # c6: less deep shade (the crag yields to the peak)
     wobs = [vnoise(H, 13 + 3 * i, 56 + i, 1.1) for i in range(len(GULLIES))]
@@ -711,7 +712,8 @@ def riffelhorn(c, night):
             right = gx[k] if k < len(gx) else max(left + 30, 200.0)
             u = (x - left) / max(1.0, right - left) + (fs[y, x] - 0.5) * 0.25
             n = 'rh1' if u < RIB_LIT[k] else ('rh2' if u < RIB_DARK[k] else 'rh3')
-            if k and x - left < GULLIES[k - 1][2] and y >= GULLIES[k - 1][3] + (x - left) * 2:
+            if k and x - left < GULLIES[k - 1][2] and y >= GULLIES[k - 1][3] + (x - left) * 2 \
+                    and y < GULLY_END[k - 1] + (x - left) * 2:
                 n = 'rh3'                                            # the gully itself (starts below the crest)
             if y - t[x] < 2 and x < 60:
                 n = 'rh1'
