@@ -48,6 +48,11 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   facets on the stepped left arm, near spur of tawny grass and juniper (lowered by a fifth so the peak
   leads), the meadow with a chorten, prayer flags and a stone lodge; noon, night with lit windows and
   butter lamps, dusk alpenglow wallpaper.
+- `table_mountain.py` — Table Mountain from Bloubergstrand: the data's vertical stretch flattened to 0.65 so the
+  massif keeps its real 5.5:1 width, tablecloth cloud hanging in broad lobes, sandstone cliff band, city
+  ribbon with the CBD towers, ships, breakers and black rocks; noon, night with city lights and a moon path, dusk.
+- `half_dome.py` — Half Dome from Glacier Point (started): sheer face with streaks, crown arcs, ledge
+  conifers, far canyon wall, Tenaya forest, overlook apron with railing and manzanita; noon, night, sunset.
 - Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
   (about 1.0-1.2 px at app size), as in Yoshida's prints.
 - `sheet.py` — review contact sheet (`python sheet.py fuji matterhorn kilimanjaro everest ama-dablam`).
