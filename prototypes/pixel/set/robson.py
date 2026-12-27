@@ -23,6 +23,7 @@ PEAK = 'robson'
 FRAME_MS, NF = 90, 1
 FACE_BASE = 128                     # row where the face disappears behind the valley forest
 FOREST_BASE = 161                   # foot of the valley forest (about 500 m away)
+SNOWFIELDS = True                   # pm10: connected snowfields on the upper/mid face
 CAP = False                         # c8: the lens cap read as a disc/UFO at this size; summit clear as ref-4
 
 PAL = {
@@ -84,6 +85,7 @@ def paint_face(P, img, mask, M, ridge, night):
     led, gap = vnoise2(13), vnoise2(14)
     wob = vnoise(15)
     bedn, bedn2 = vnoise(16), vnoise(17)
+    sfn, sfn2 = vnoise2(18), vnoise2(20)
     for x in range(W):
         top = int(ridge[x])
         for y in range(max(0, top), FOREST_BASE + 1):
@@ -115,6 +117,29 @@ def paint_face(P, img, mask, M, ridge, night):
                 c = sn[0] if lit else sn[1]                    # the summit dome / ice cap
                 if t > 0.06 and g < 0.36:                      # c9: gully shade only (no ledge-phase bars on the dome)
                     c = sn[2]
+            elif t < 0.75 and SNOWFIELDS:
+                # pm10 (lead pm9: rows of equal white bars): a few long, connected snowfields lying along the
+                # beds (ref-1), large at the top and shrinking down the face; the rock between them shows its
+                # strata as lighter/darker beds, not as white bars; ledge tails run out of each field
+                sf = sfn(x / 26.0 + 300, b / 6.5 + 300) * 0.8 + sfn2(x / 9.0 + 50, b / 3.0 + 50) * 0.2
+                thr = 0.22 + max(0.0, t - 0.1) * 0.85
+                tail = on_ledge and sf > thr - 0.1 - bedw * 0.08 and bedv > 0.3
+                cliff = ((ph - 0.42) % 1.0) < 2.0 / period and bedv > 0.72 and \
+                    gap(x / 16.0 + 60, b / 2.6) > 0.55
+                if (sf > thr or tail) and not (cliff and t > 0.18):
+                    c = sn[0] if (lit and t < 0.45) else sn[1] if lit else sn[2]
+                    if c == sn[0] and ph < 2.0 / period and bedv > 0.5:
+                        c = sn[1]                              # faint bedding under the snow (low contrast)
+                    if g < 0.32:
+                        c = sn[2] if t < 0.5 else rk[2]        # snow-filled couloirs high, bare low
+                else:
+                    c = rk[1] if lit else rk[2]
+                    if bedv > 0.42 and ph < 0.4:
+                        c = rk[2] if lit else rk[3]            # a darker bed (strata)
+                    elif on_ledge and led(x / (10.0 + bedw * 20.0) + 90, b / 6.0) > 0.56 and t < 0.68:
+                        c = sn[2] if lit else sn[3]            # old snow on a ledge, low contrast
+                    if g < 0.3:
+                        c = rk[3]
             elif t < 0.38:
                 # c9 upper face mostly white (ref-1): rock shows in a few short, uneven cliff bands only
                 ct = min(2 + (1 if bedw > 0.7 else 0) + int(max(0.0, t - 0.22) * 14), int(period) - 2)
