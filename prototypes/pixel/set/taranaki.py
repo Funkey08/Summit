@@ -240,7 +240,7 @@ class Scene:
                 lt = fc(x * 0.07 + 11) > 0.45
                 # pm9: the rim read as stacked stripes: lit tussock patches inside it, a dark foot of varied height
                 pt = fa(x * 0.11 + y * 0.37 + 21) * fc(x * 0.05 + y * 0.2 + 4)
-                foot = WY - 2 + int(round((fb(x * 0.29 + 2) - 0.5) * 3))
+                foot = WY - 2 + int(round((fb(x * 0.06 + 2) - 0.5) * 5))     # pm10: long runs, not dashes
                 fg[y, x] = (tus[1] if lt else tus[2]) if y < t0 + 2 else \
                     (tus[3] if y >= foot else (tus[1] if pt > 0.42 else tus[2]))
         # leatherwood / Hebe shrubs on the far rim: low ragged dark-olive bumps in clusters of varied size
