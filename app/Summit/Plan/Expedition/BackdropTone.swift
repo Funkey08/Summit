@@ -85,8 +85,8 @@ enum BackdropTone {
               let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-        // An image look measures its own picture (tone, edges); geometry (skyline, moon, clouds) stays the scene's.
-        _ = paintImageLook(ctx, mountain: m, hour: m.trail.hour(at: pb) + shift, small: small, focusX: focusX)
+        // An image look measures its own picture (tone, edges, and below its skyline incl. its moon and clouds).
+        let paintedLook = paintImageLook(ctx, mountain: m, hour: m.trail.hour(at: pb) + shift, small: small, focusX: focusX)
 
         // The moon as the renderer places it (it draws it at night or when the sun is down).
         var moonRect: CGRect?
@@ -143,8 +143,28 @@ enum BackdropTone {
             if v.intersects(CGRect(origin: .zero, size: size)) { cloudRects.append(v) }
         }
         let top = scene.trail.summit.applying(ft)
-        let s = Sample(pixels: px, w: w, h: h, moon: moonRect, skyline: sky,
-                       summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: sunRect, clouds: cloudRects)
+        if paintedLook {
+            // The look's own picture: its land, moon and clouds start where a column's colour first jumps
+            // from the sky above it and stays changed (stars and birds are a row or two and do not count).
+            // The title keeps out of both the scene's skyline and the picture's.
+            func d(_ a: Int, _ b: Int) -> Int {
+                abs(Int(px[a]) - Int(px[b])) + abs(Int(px[a + 1]) - Int(px[b + 1])) + abs(Int(px[a + 2]) - Int(px[b + 2]))
+            }
+            for x in 0..<w {
+                var y = 1
+                while y + 3 < h {
+                    let prev = ((y - 1) * w + x) * 4
+                    if d((y * w + x) * 4, prev) > 36, d(((y + 2) * w + x) * 4, prev) > 36, d(((y + 3) * w + x) * 4, prev) > 36 {
+                        sky[x] = min(sky[x], CGFloat(y) / scale)
+                        break
+                    }
+                    y += 1
+                }
+            }
+        }
+        let s = Sample(pixels: px, w: w, h: h, moon: paintedLook ? nil : moonRect, skyline: sky,
+                       summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: paintedLook ? nil : sunRect,
+                       clouds: paintedLook ? [] : cloudRects)
         samples[key] = s
         return s
     }
