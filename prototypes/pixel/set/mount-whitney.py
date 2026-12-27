@@ -109,7 +109,7 @@ class Scene:
         if LPP:                                                       # pm10: Lone Pine Peak as a pyramid (ref-2/ref-3)
             for x in range(0, 60):                                    # eve c1: lowered, the title corner stays calm
                 pk = 1 - (16 - x) / 30.0 if x < 16 else 1 - (x - 16) / 44.0
-                hr[x] = min(hr[x], h0[x] - 8 * max(0.0, pk) ** 1.15)
+                hr[x] = min(hr[x], h0[x] - 5 * max(0.0, pk) ** 1.15)
         for x in range(sxi - 5, sxi + 6):
             hr[x] = min(hr[x], sy0)
         if DROP_RIGHT:
@@ -433,6 +433,27 @@ class Scene:
                             put(self.fg, xx, yy, c)
         for x in range(W):                                    # tors stand on the ground: fill below each pile
             pass
+        # eve c1: a small Mobius Arch-like formation (ref: the Alabama Hills' famous arches): a rounded granite
+        # block with an opening through which the fan behind shows
+        ax, ay, arx, ary = 84, 182, 11.0, 7.0
+        hole = P.ramp('hill')[3]
+        for yy in range(int(ay - ary) - 1, int(ay + ary) + 2):
+            for xx in range(int(ax - arx) - 1, int(ax + arx) + 2):
+                u, v = (xx + 0.5 - ax) / arx, (yy + 0.5 - ay) / ary
+                e = abs(u) ** 2.6 + abs(v) ** 2.6
+                if e > 1.0:
+                    continue
+                hu_, hv_ = (xx + 0.5 - (ax + 1)) / 4.6, (yy + 0.5 - (ay + 4.0)) / 4.2
+                if hu_ * hu_ + hv_ * hv_ <= 1.0:
+                    put(self.fg, xx, yy, bank[4] if hv_ < -0.6 else hole)   # the opening: the far fan behind
+                    continue
+                val = u * 0.45 + v * 0.9
+                c = bank[1] if val < 0.05 else bank[2]
+                if (u + 0.3) ** 2 + (v + 0.45) ** 2 < 0.4:
+                    c = bank[0]
+                if e > 0.6 and v > 0.2:
+                    c = bank[3]
+                put(self.fg, xx, yy, c)
 
     def frame(self, fi):
         # mark(name, img) closes a stage for the app exporter (no-op otherwise): same names, same order every frame
