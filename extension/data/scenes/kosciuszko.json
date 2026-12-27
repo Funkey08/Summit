@@ -869,6 +869,44 @@
     8,
     36
    ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-midtors",
+   "on": "swell",
+   "species": "smalltors",
+   "at": [
+    [
+     430,
+     0.5,
+     13
+    ],
+    [
+     470,
+     0.47,
+     8
+    ],
+    [
+     395,
+     0.52,
+     6
+    ],
+    [
+     620,
+     0.36,
+     7
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "on": "swell",
+   "x": 460,
+   "n": 4,
+   "spread": 60,
+   "species": "grass",
+   "t": 0.55,
+   "tSpread": 0.05
   }
  ],
  "winterGround": "snow"
