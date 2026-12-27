@@ -104,7 +104,7 @@ struct ClimbView: View {
 /// three offset shadows with no blur), so a trunk or crown passing behind a letter never touches it.
 extension View {
     func printHalo(light: Bool) -> some View {
-        let c = light ? Palette.paper.opacity(0.6) : Palette.ink.opacity(0.5)
+        let c = light ? Palette.paper.opacity(0.75) : Palette.ink.opacity(0.5)
         return shadow(color: c, radius: 0, x: 1, y: 0)
             .shadow(color: c, radius: 0, x: -1, y: 0)
             .shadow(color: c, radius: 0, x: 0, y: 1)
