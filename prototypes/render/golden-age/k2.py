@@ -228,7 +228,7 @@ def build(mode, W, H):
     s.rect(fx - 1.5, fy - 150, 3, 150, "#2a2222" if mode != "night" else "#0a0a1e")
     fw, fh = 72, 48
     green = {"noon": "#0f6a34", "night": "#1a2e3a", "dawn": "#18603a"}[mode]
-    white = {"noon": "#f4f2ea", "night": "#6a729a", "dawn": "#f0d8cc"}[mode]
+    white = {"noon": "#f4f2ea", "night": "#a8b0d8", "dawn": "#f0d8cc"}[mode]
     s.rect(fx + 1.5, fy - 150, fw * 0.25, fh, white)
     s.rect(fx + 1.5 + fw * 0.25, fy - 150, fw * 0.75, fh, green)
     cxm, cym = fx + 1.5 + fw * 0.62, fy - 150 + fh / 2
