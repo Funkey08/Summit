@@ -71,6 +71,8 @@ def draw(v, mode, seed=11):
     # --- sky: the bokashi wipe, darkest at the top -------------------------------
     v.bokashi(full, p["sky0"], v.fy0, p["sky1"], WY - 40, gamma=0.8)
     if mode == "night":
+        # c10: designed night sky (deep indigo -> violet-blue -> moon haze at the horizon), not the day ramp darkened
+        wb.night_sky(v, "#060924", "#1c2560", "#4b5590", v.fy0, 330, WY - 60)
         mx, my = 470.0, max(150.0, v.fy0 + 75)  # the moon sits whole inside the tighter app frame
         v.radial(full, "#5b6fa6", mx, my, 20, 190, alpha=0.55)
         srng = np.random.default_rng(5)
@@ -93,12 +95,17 @@ def draw(v, mode, seed=11):
     cone = ridge_poly + [(1600, WY), (0, WY)]
     mcone = v.mask([cone], dx=0.6, dy=0.4)  # colour block a hair off register
     v.bokashi(mcone, p["body0"], 300, p["body1"], 600)
+    if mode == "night":
+        # c10: the moon (left) lights the east flank; the west flank stays in shade (two values, not one dark cone)
+        v.hbokashi(mcone, "#4c5b98", 420, "#1e2652", SUMMIT_X + 60, alpha=0.85)
     # forest skirt, top edge ragged (treeline ~2,500 m)
     fx = np.arange(0, 1601, 8.0)
     ftop = 452 + 6 * np.sin(fx / 37.0) + 5 * np.sin(fx / 13.0 + 1)
     ftop = np.maximum(ftop, np.interp(fx, np.arange(401) * 4.0, RIDGE) + 2)
     forest = [(x, y) for x, y in zip(fx, ftop)] + [(1600, WY), (0, WY)]
     v.bokashi(v.mask([forest]) * mcone, p["forest0"], 450, p["forest1"], WY)
+    if mode == "night":  # c10: the moon side of the forest skirt a value lighter too
+        v.hbokashi(v.mask([forest]) * mcone, "#2a3672", 200, "#141c40", SUMMIT_X + 100, alpha=0.7)
     # snow cap
     low = snow_lower(np.random.default_rng(4))
     top = np.array(RIDGE)
@@ -108,6 +115,8 @@ def draw(v, mode, seed=11):
     # shaded side of the cap (west flank, right), a second block with its own wipe
     sh = msnow * ((v.cols_fx[None, :] - SUMMIT_X - 22) > (v.rows_fy[:, None] - 290) * 0.35)
     v.bokashi(sh, p["snowsh"], 290, p["snow"], 430, alpha=0.85)
+    if mode == "night":
+        v.bokashi(sh, "#7486b8", 290, "#93a3cc", 430, alpha=0.9)  # c10: snow away from the moon in real shade
     # carved gully lines in the snow, a few strokes radiating down the cap
     grng = np.random.default_rng(9)
     XS = np.arange(401) * 4.0
@@ -165,8 +174,12 @@ def draw(v, mode, seed=11):
         v.fill(v.mask([[(cx - w / 2 - 1.2, WY - h + 0.4), (cx - w / 2 + 1.6, WY - h - 2.6), (cx + w / 2 - 1.6, WY - h - 2.6), (cx + w / 2 + 1.2, WY - h + 0.4)]]), roofc)
     v.keyline([(0, WY), (1600, WY)], p["key"], 1.0, seed=8)
     if mode == "night":
-        lights = [(cx + hrng.uniform(-2, 2), WY - h * 0.45) for cx, w, h in houses if hrng.random() < 0.7]
-        v.dots(lights, "#ffc46a", 1.7)
+        lit = [(cx, w, h) for cx, w, h in houses if hrng.random() < 0.7]
+        # c10: warm lit windows with a small lamp glow (reviewers preferred lit windows on the nights)
+        for cx, w, h in lit:
+            v.radial(full, "#e0a45a", cx, WY - h * 0.5, 2, 16, alpha=0.35)
+        v.fill(v.mask([[(cx - w * 0.3, WY - h * 0.7), (cx + w * 0.3, WY - h * 0.7), (cx + w * 0.3, WY - h * 0.25),
+                        (cx - w * 0.3, WY - h * 0.25)] for cx, w, h in lit]), "#ffcf7a")
     # --- the lake and its reflection ----------------------------------------------
     yw = int(round((WY - v.fy0) * v.s))
     if yw < v.H:
@@ -190,15 +203,11 @@ def draw(v, mode, seed=11):
             L = lrng.uniform(60, 260)
             v.keyline([(x0, y), (x0 + L, y)], p["water0"] if mode != "night" else "#5a6fa6", 0.7 + j * 0.03, var=0.5, seed=100 + j, alpha=0.6)
         if mode == "night":
-            for cx, y in [(x, WY) for x, _, _ in houses][::2]:
-                for q in range(3):
-                    yy = WY + 5 + q * 6
-                    v.keyline([(cx - 2, yy), (cx + 2, yy)], "#e8a95a", 0.8, seed=q, alpha=0.7)
-            # the moon's path on the water (moon sits left of the cone)
-            for q in range(10):
-                yy = WY + 12 + q ** 1.5 * 6
-                ww = 8 + q * 4
-                v.keyline([(470 - ww, yy), (470 + ww, yy)], "#cfc9a4", 0.9, seed=200 + q, alpha=0.55)
+            # c10: each lit window's reflection is one short broken vertical streak (not a stack of bars)
+            for cx, w, h in lit:
+                wb.moon_path(v, cx, WY + 2, WY + 22, 1.5, 3.5, "#e8a95a", seed=int(cx), alpha=0.6)
+            # the moon's path on the water (moon sits left of the cone): one continuous tapering broken path
+            wb.moon_path(v, 470, WY + 4, 880, 6, 56, "#d9d2a8", seed=200, alpha=0.6)
     # --- near bank: Oishi Park shore with maples and susuki ------------------------
     bank = [(v.fx0 - 10, 900), (v.fx0 - 10, 862)] + [(x, 858 + 6 * math.sin(x / 70.0) + 3 * math.sin(x / 23.0)) for x in np.arange(v.fx0, v.fx0 + 1620, 10)] + [(v.fx0 + 1620, 900)]
     v.fill(v.mask([bank]), p["bank"])

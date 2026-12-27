@@ -326,14 +326,10 @@ def night_sky(v, top, mid, low, y_top, y_mid, y_low):
 
 def moon_path(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.75, clip=None):
     """c10 moon glitter (blind reviews marked down a ladder of separate bars): one continuous tapering path of many
-    short broken dashes, rows a hair apart so they touch, widening and thinning toward the viewer, over a faint
-    wedge of moon tone so the path reads as one shape."""
+    short broken dashes, rows a hair apart so they touch, widening and thinning toward the viewer.
+    (clip is accepted for older calls and unused.)"""
     rng = np.random.default_rng(seed)
-    wedge = [(mx - w0 * 0.6, y0), (mx + w0 * 0.6, y0), (mx + w1 * 0.8, y1), (mx - w1 * 0.8, y1)]
-    m = v.mask([wedge])
-    if clip is not None:
-        m = m * clip
-    v.bokashi(m, col, y0, col, y1, alpha=alpha * 0.16)
+    # (a faint wedge under the dashes was tried: it read as a hard translucent trapezoid; left out)
     strokes = []
     y = y0 + 1.0
     while y < y1:
@@ -342,12 +338,12 @@ def moon_path(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.75, clip=None):
         for _ in range(1 + int(rng.random() < 0.6)):
             if rng.random() < 0.12 + 0.35 * t:  # breaks grow toward the viewer
                 continue
-            c = mx + rng.normal(0, 0.35) * w
-            L = w * rng.uniform(0.25, 0.8) * (1 - 0.4 * abs(c - mx) / max(w, 1))
+            c = mx + rng.normal(0, 0.3) * w
+            L = w * rng.uniform(0.35, 0.9) * (1 - 0.4 * abs(c - mx) / max(w, 1))
             strokes.append([(c - L / 2, y), (c + L / 2, y + rng.uniform(-0.3, 0.3))])
-        y += 1.6 + 2.6 * t
+        y += 2.4 + 4.0 * t
     if strokes:
-        v.keyline(strokes, col, 0.9, var=0.4, seed=seed + 1, many=True, alpha=alpha)
+        v.keyline(strokes, col, 1.3, var=0.4, seed=seed + 1, many=True, alpha=alpha)
 
 
 class M:
