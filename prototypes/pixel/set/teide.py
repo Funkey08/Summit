@@ -343,24 +343,33 @@ class Scene:
             t -= 3 * max(0, 1 - abs(x - 150) / 18) ** 1.5
             t -= 4 * max(0, 1 - abs(x - 262) / 20) ** 1.5
             t += 2 * max(0, (x - 200) / 120)                        # lower and thinner to the right
-            t += 7 * max(0, 1 - abs(x - 236) / 24) ** 1.2           # a low saddle: the band thins to a few px
+            t += 3 * max(0, 1 - abs(x - 236) / 24) ** 1.2           # the right flow is lower than the left field
             t += 4 * max(0, 1 - abs(x - 128) / 14) ** 1.2
             top[x] = t
             # flow fronts as rounded lobes onto the floor (thickness varies 8-30 px, never one ruled stripe)
             b = 109.0 + 3 * (n1(x * 0.09 + 3) - 0.5) + 2 * (n1b(x * 0.31 + 5) - 0.5)
             # flow tongues of different reach (ref-1: the malpais pushes long lobes into the floor in places,
             # elsewhere the floor runs up to the cone's foot in bays)
-            for (cx, wl, dp) in ((22, 40, 12), (95, 46, 15), (166, 26, 14), (204, 14, 6), (290, 26, 12)):
+            for (cx, wl, dp) in ((22, 40, 12), (95, 46, 15), (148, 18, 8), (238, 16, 5)):
                 if abs(x - cx) < wl:
                     uu = (x - cx) / wl
                     b = max(b, 109 + dp * (1 - uu * uu) ** 0.35       # blunt rounded flow fronts, not fangs
                             + 2.5 * (n1b(x * 0.35 + cx) - 0.5))
-            # bays: the band dips under the caldera floor (a few low blocks only)
-            for (cx, wl) in ((236, 18),):
-                if abs(x - cx) < wl:
-                    f = math.cos((x - cx) / wl * math.pi / 2) ** 0.8
-                    t = t + (111 - t) * f
-                    b = b + (111.5 - b) * f
+            # the field does not span the frame (lead c4): the main flows (left) narrow and end under the cone's
+            # foot; the floor runs up to the cone between x ~168 and ~214; one thin low flow (x 216-268) and then
+            # the bare right flank meets the gravel (ref-1: pale floor reaches the foot in places)
+            env = 0.0
+            if x < 168:
+                env = 1.0 if x < 128 else math.cos((x - 128) / 40 * math.pi / 2) ** 0.7
+            elif 222 < x < 266:
+                env = math.sin((x - 222) / 44 * math.pi) ** 0.5
+            env = max(0.0, min(1.0, env + 0.12 * (n1(x * 0.4 + 9) - 0.5)))
+            if env < 0.15:
+                env = 0.0
+            # where no flow lies, the gravel floor rises in low swells over the cone's foot (no ruled foot line)
+            fy = 109.6 + 2.2 * (n1(x * 0.05 + 20) - 0.5) + 1.2 * (n1b(x * 0.17 + 7) - 0.5)
+            t = t + (fy - t) * (1 - env)
+            b = b + (fy - b) * (1 - env) ** 0.6
             top[x] = t
             bot[x] = math.floor(max(b, t) / 1.0)
         self.mal_top, self.mal_bot = top, bot
