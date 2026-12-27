@@ -474,7 +474,7 @@ def draw(v, mode):
     # standing on the crest surface
     cxs, cys = [q[0] for q in crest[1:-2]], [q[1] for q in crest[1:-2]]
     ends = []
-    for ex in (v.fx0 + fw * 0.22, v.fx0 + fw * 0.34):
+    for ex in (v.fx0 + fw * 0.22, v.fx0 + fw * 0.34, v.fx0 + fw * 0.025):  # c14: the left string ends at a stake too
         gy = float(np.interp(ex, cxs, cys))
         ends.append((ex, gy - 30))
         st = [(ex - 11, gy + 6), (ex - 8, gy - 4), (ex - 2, gy - 9), (ex + 5, gy - 7), (ex + 11, gy + 6)]
@@ -483,7 +483,7 @@ def draw(v, mode):
         v.keyline(st, p["crestkey"], 1.0, seed=int(ex))
         v.keyline([(ex, gy - 6), (ex, gy - 32)], p["pole"], 1.4, seed=int(ex) + 1)
     prayer_flags(v, p, [(pole[0], pole[1], ends[1][0], ends[1][1], 30), (pole[0], pole[1] + 10, ends[0][0], ends[0][1], 20),
-                        (pole[0], pole[1] + 4, v.fx0 - 30, ky - 30, 10)], 75)
+                        (pole[0], pole[1] + 4, ends[2][0], ends[2][1], 7)], 75)
     if mode == "night":
         # c13 (audit c12: a glow blob with no source): the light now comes from a small trekking tent
         # pitched on the crest, its canvas lit from inside
