@@ -3884,7 +3884,7 @@
    "on": "terrace",
    "x": 740,
    "t": 0.6,
-   "scale": 12,
+   "scale": 7.5,
    "rotation": 0,
    "sink": 4
   },
@@ -3894,7 +3894,7 @@
    "on": "terrace",
    "x": 1180,
    "t": 0.5,
-   "scale": 22,
+   "scale": 11,
    "rotation": -3,
    "sink": 4
   },
