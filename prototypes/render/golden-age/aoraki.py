@@ -1,0 +1,219 @@
+"""Aoraki / Mount Cook and Mount Tasman from Lake Matheson, as a golden-age travel poster.
+
+Run: nice uv run --with numpy --with pillow --with skia-python python aoraki.py
+References: references/aoraki/notes.md; ref-1/ref-2 (two white summits close together, Tasman a sharp pyramid on the
+left, Aoraki's long tilted ridge with its high point at the right end; the snow a narrow band above blue-grey rock;
+a dark bush-clad foothill on the left and the forest wall rising on the right make a V around the peaks; a dark
+tannin lake mirrors it all), ref-3/ref-5 (harakeke flax fans at the water), ref-6 (kahikatea: tall straight
+trunk, small dark crown in clumps).
+The Divide is the data ridge (layer 2) at 0.8x vertical about the waterline so its mirror fits in the frame.
+"""
+import math
+import random
+import sys
+import os
+
+sys.path.insert(0, os.path.dirname(__file__))
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cloud_mass)
+from everest import facets
+
+PEAK = load_peak("aoraki")
+WATER = 560.0
+WY = PEAK["water"]["y"]
+
+
+def ymap(y):
+    return WATER + (y - WY) * 0.8
+
+
+# c4 poster framing: the Divide drawn 1.35x about Aoraki's summit (same proportions), Aoraki at ~59% width, Tasman
+# at ~24%, so the snow peaks are the focus instead of a thin strip over the foothills (a lead fault on Rainier)
+XS, X0, DX, Y0 = 1.35, 950.0, 820.0, 150.0
+
+
+def dxm(x):
+    return X0 + (x - DX) * XS
+
+
+def dym(y):
+    return Y0 + (y - 232.0) * 0.8 * XS
+
+
+def div_pts(raw, tol):
+    return [(dxm(x), y) for x, y in ridge_pts(raw, dym, tol=tol)]
+
+
+PAL = {
+    "noon": dict(
+        sky=[(0, "#2a5ca8"), (0.6, "#6fa2d4"), (1, "#cfe0ea")],
+        snow="#fbfaf4", snow_shade="#b6c2de", rock="#5e6a88", rock2="#4a5474", hill="#2c4852", hill2="#233c46",
+        forest="#22402f", forest2="#1a3226", canopy="#2f5236", kahi="#16281e", lake=[(0, "#2a3436"), (1, "#141a1c")],
+        tint="#2a2418", tint_a=0.38, streak="#9fb8c8", flax="#3e5a2a", flax2="#2a4220", stalk="#3a2a22",
+        cloud="#fbfaf6", cloud_under="#c8d2e2", light="right", moon=None),
+    "night": dict(
+        sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3a3c7c")],
+        snow="#d4daf6", snow_shade="#878fc6", rock="#33366e", rock2="#272a5c", hill="#1e2050", hill2="#181a44",
+        forest="#0c0e2a", forest2="#090b22", canopy="#12143a", kahi="#06071a", lake=[(0, "#12143a"), (1, "#07081e")],
+        tint="#08091e", tint_a=0.45, streak="#f2e2ac", flax="#141838", flax2="#0e112c", stalk="#0a0a20",
+        cloud="#8e94cc", cloud_under="#5c629e", light="right", moon=(1330, 130)),
+    "dawn": dict(
+        sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
+        snow="#ffd4c0", snow_shade="#a898cc", rock="#6c5274", rock2="#56405e", hill="#3e3858", hill2="#322e4c",
+        forest="#1e1e30", forest2="#171726", canopy="#28283c", kahi="#121220", lake=[(0, "#3a2e44"), (1, "#16141e")],
+        tint="#2a1e26", tint_a=0.36, streak="#ffd8aa", flax="#3a3a2e", flax2="#2a2a24", stalk="#2a1a1e",
+        cloud="#ffd6b8", cloud_under="#c08ea4", light="right", moon=None),
+}
+
+
+def build(mode, W, H):
+    c = PAL[mode]
+    s = Svg(W, H)
+    mark = s.mark()  # the lake mirrors the sky too (ref-1: blue sky in the water under the peaks)
+    s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
+    if c["moon"]:
+        moon = c["moon"]
+        stars(s, random.Random(37), 240, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        s.circle(*moon, 42, "#fbf3d6")
+    lt = c["light"]
+
+    # ---- the Main Divide (layer 2): blue-grey greywacke with a narrow snow band on the high peaks only
+    raw = PEAK["layers"][2]["ridge"]
+    pts = div_pts(raw, 1.6)
+    base = 470
+    dd = path(pts + [(2000, base), (-600, base)])
+    s.p(dd, c["rock"])
+    dc = s.clip(dd)
+    s.add(f'<g clip-path="url(#{dc})">')
+    facets(s, div_pts(raw, 12.0), base, c["rock2"], lt, lean=0.3)
+
+    def env(x):  # the snow fades out toward both frame ends (dark rock and bush there, notes fault 1)
+        a = min(1.0, max(0.0, (x - 170) / 200))
+        b = min(1.0, max(0.0, (1480 - x) / 260))
+        return (a * a * (3 - 2 * a)) * (b * b * (3 - 2 * b))
+    r2 = random.Random(11)
+    top, bot = [], []
+    x = -10.0
+    while x <= 1612:
+        i = min(400, max(0, int(round((DX + (x - X0) / XS) / 4))))
+        crest = dym(raw[i])
+        depth = max(0.0, (305 - raw[i]) / 70.0) * 105 * env(x)
+        top.append((x, crest - 6))
+        bot.append((x, crest + depth))
+        x += r2.uniform(30, 46)
+    # ragged lower edge: couloir tongues (down) and rock ribs (up) of varied width, cosine-wide (>= 15 px)
+    edge = []
+    for k, (x, y) in enumerate(bot):
+        d = y - top[k][1] - 6
+        if d > 18 and r2.random() < 0.4:
+            w = r2.uniform(11, 15)
+            edge += [(x - w, y), (x - w * 0.2, y + d * r2.uniform(0.15, 0.35)), (x + w * 0.4, y + 2)]
+        elif d > 18 and r2.random() < 0.3:
+            w = r2.uniform(12, 15)
+            edge += [(x - w, y), (x, y - d * r2.uniform(0.2, 0.4)), (x + w, y)]
+        else:
+            edge.append((x, y))
+    snow = path(top + edge[::-1])
+    s.p(snow, c["snow"])
+    sc = s.clip(snow)
+    s.add(f'<g clip-path="url(#{sc})">')
+    facets(s, div_pts(raw, 5.0), base, c["snow_shade"], lt, lean=0.3)
+    s.add("</g>")
+    s.add("</g>")
+
+    # ---- the bush-clad foothills: a big dark mass on the left falling into the V under the peaks, rising
+    # again on the right (ref-1, ref-2)
+    fh = [(-10, 252), (90, 250), (200, 262), (320, 288), (440, 318), (560, 344), (680, 360), (800, 366), (920, 358),
+          (1040, 340), (1160, 318), (1280, 300), (1400, 290), (1520, 280), (1610, 276)]
+    fd = smooth_path(fh, close=False) + f" L1610,{WATER + 2} L-10,{WATER + 2} Z"
+    s.p(fd, c["hill"])
+    fcl = s.clip(fd)
+    s.add(f'<g clip-path="url(#{fcl})">')
+    # nearer spurs: a second, lower foothill ridge on each side in the shadow tone (layered depth, no lens shapes)
+    for pts_ in [[(-10, 318), (140, 306), (320, 334), (470, 384), (600, 440), (700, WATER + 2)],
+                 [(1610, 322), (1460, 318), (1300, 344), (1160, 390), (1040, 440), (940, WATER + 2)]]:
+        s.p(smooth_path(pts_, close=False) + f" L{pts_[-1][0]},{WATER + 2} L{pts_[0][0]},{WATER + 2} Z", c["hill2"])
+    s.add("</g>")
+    # (no mist lens: at this size a thin white wisp in the V read as a floating disc)
+
+    # ---- the far-shore forest wall (layer 3, rising to the right): rounded podocarp canopy, emergent kahikatea
+    near = ridge_pts(PEAK["layers"][3]["ridge"], lambda y: WATER - (WY - y) * 0.95, tol=3.0)
+
+    def near_y(x):
+        for (xa, ya), (xb, yb) in zip(near, near[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
+        return near[-1][1]
+    fr = random.Random(5)
+    # emergent kahikatea first (their feet hide in the canopy drawn over them): narrow columns of stacked clumps in
+    # loose groups, varied heights, taller on the nearer right-hand wall
+    groups = [(40, 4), (170, 2), (430, 3), (700, 2), (930, 5), (1240, 4), (1480, 6)]
+    for (gx, n) in groups:
+        for k in range(n):
+            x = gx + fr.uniform(-45, 45)
+            yb = near_y(x) + 30
+            h = fr.uniform(55, 110) * (1.0 + max(0.0, (x - 900) / 1500))
+            wid = fr.uniform(8, 13)
+            pts_l, pts_r = [], []
+            nn = 6
+            for j in range(nn + 1):
+                t = j / nn
+                yy = yb - h * t
+                bump = wid * (0.5 + 0.5 * math.sin(math.pi * min(1, 0.35 + t * 0.75))) * fr.uniform(0.7, 1.2)
+                pts_l.append((x - bump, yy))
+                pts_r.append((x + bump * fr.uniform(0.8, 1.1), yy))
+            s.p(smooth_path(pts_l + [(x, yb - h - wid * 0.8)] + pts_r[::-1]), c["kahi"])
+    for (dy, col, amp, seed) in [(0, "forest", 16, 5), (40, "forest2", 10, 6)]:
+        g = random.Random(seed)
+        top = []
+        x = -10.0
+        while x < 1620:
+            yb = near_y(x) + dy + (WATER - 8 - near_y(x) - dy) * (0.0 if dy == 0 else 0.45)
+            top.append((x, yb - g.uniform(0, amp)))
+            x += g.uniform(16, 34)
+        s.p(smooth_path(top, close=False) + f" L1620,{WATER + 2} L-10,{WATER + 2} Z", c[col])
+    # (lit canopy lenses were dropped: they read as floating lily pads)
+    s.rect(0, WATER - 3, W, 5, c["forest2"])
+
+    # ---- the tannin-dark lake: a calm crisp mirror (sky included) with a few horizontal breaks
+    s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
+    mirror(s, mark, WATER, c["tint"], c["tint_a"])
+    rp = random.Random(9)
+    for i in range(10):
+        y = WATER + 30 + (i ** 1.4) * 8
+        x0 = rp.uniform(0, 1450)
+        w = rp.uniform(60, 260)
+        s.rect(x0, y, w, 1.4 + i * 0.1, c["streak"], 'fill-opacity="0.22"')
+    # (the moon's reflection comes from the mirror itself: one crisp disc on the calm lake, notes fault 9)
+
+    # ---- near shore: harakeke (flax) fans of varied size in the bottom-left corner, with dark flower stalks
+    s.p(smooth_path([(-10, 900), (160, 912), (330, 950), (450, H + 10)], close=False) + f" L-10,{H + 10} Z", c["flax2"])
+    fl = random.Random(21)
+
+    def fan(cx, cy, hgt, n, col):
+        for j in range(n):
+            a = -math.pi / 2 + (j - (n - 1) / 2) * (0.95 / n) * 1.6 + fl.uniform(-0.08, 0.08)
+            ln = hgt * fl.uniform(0.7, 1.0) * (1 - 0.25 * abs(j - (n - 1) / 2) / n)
+            bend = fl.uniform(0.05, 0.22) * (1 if a > -math.pi / 2 else -1)
+            tx, ty = cx + ln * math.cos(a), cy + ln * math.sin(a)
+            mx_, my_ = cx + ln * 0.55 * math.cos(a - bend), cy + ln * 0.55 * math.sin(a - bend)
+            w = hgt * 0.06
+            s.p(f"M{cx - w:.1f},{cy:.1f} Q{mx_ - w:.1f},{my_:.1f} {tx:.1f},{ty:.1f} Q{mx_ + w:.1f},{my_:.1f} {cx + w:.1f},{cy:.1f} Z",
+                col)
+    for (cx, cy, hgt, n) in [(70, H + 20, 300, 9), (230, H + 30, 210, 8), (350, H + 40, 140, 6), (-30, 940, 170, 6)]:
+        fan(cx, cy, hgt, n, c["flax2"])
+        fan(cx + 8, cy + 6, hgt * 0.82, n - 2, c["flax"])
+    for (x, y0, hgt) in [(135, H, 400), (262, H, 300)]:  # flower stalks up to 4-5 m, flowers along the top third
+        s.p(path([(x - 3.5, y0), (x + 8, y0 - hgt), (x + 12, y0 - hgt), (x + 3.5, y0)]), c["stalk"])
+        for j in range(4):
+            t = 0.7 + 0.08 * j
+            yy = y0 - hgt * t
+            xx = x + 10 * t
+            side = 1 if j % 2 else -1
+            s.p(smooth_path([(xx, yy), (xx + side * 12, yy - 12), (xx + side * 14, yy - 4)]), c["stalk"])
+    return s.text()
+
+
+if __name__ == "__main__":
+    t = render_all(build, "aoraki", "dawn")
+    print("mean s", sum(t) / len(t))
