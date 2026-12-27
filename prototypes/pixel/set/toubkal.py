@@ -245,8 +245,8 @@ class Scene:
                     u, v = (x + 0.5 - cx) / (rr * 1.15), (y + 0.5 - cy) / rr
                     e = 1.0 + (bn(math.atan2(v, u) * 2.5 + 4) - 0.5) * 0.4
                     if u * u + v * v <= e:
-                        s = -u * 0.7 + v * 0.8                          # lit from the upper right
                         q = n2(x // 2 / 2.0 + cx, y / 2.0)
+                        s = -u * 0.7 + v * 0.8 + (n3(x / (1.0 + rr * 0.22) + cx, y / (1.0 + rr * 0.22)) - 0.5) * 1.1  # lit upper right, leaf clumps
                         put(img, x, y, gr[0] if s < -0.45 and q > 0.25 else gr[1] if s < 0.15 else gr[2] if s < 0.7 or q > 0.7 else gr[3])
             for y in range(int(cb), int(cb) + 2):
                 put(img, cx, y, P('trunk'))
@@ -316,8 +316,8 @@ class Scene:
                     c = gr[1] if q > 0.55 else gr[2] if q > 0.3 else fd[0] if q > 0.15 else fd[1]
                 if lane and d > 2:
                     c = fd[0] if (x + y) % 5 else fd[1]                 # a footpath lane between plots
-                if y > H - 24:                                          # the foot of the frame stays calm
-                    c = gr[2] if n2(x / 16.0 + 90, y / 7.0) > 0.42 else gr[3]
+                if y > H - 24 + (n2(x / 9.0 + 70, 3.0) - 0.5) * 8:      # the foot of the frame stays calm
+                    c = gr[3] if (y - (H - 24)) + (n2(x / 12.0 + 90, y / 9.0) - 0.5) * 14 > 13 else gr[2]
                 fg[y, x] = c
         # the stony path climbing from the frame foot up into the valley, a 3-4 px wide track
         path = [(150, H), (146, 196), (152, 186), (162, 178), (170, 172)]
