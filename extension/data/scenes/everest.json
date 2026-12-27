@@ -364,6 +364,61 @@
      "spacing": 40
     }
    ]
+  },
+  {
+   "type": "foreground",
+   "name": "morainelip",
+   "side": "left",
+   "rise": 32,
+   "reach": 0.2,
+   "ink": "M.rock.2",
+   "mix": [
+    "ground2",
+    0.45
+   ],
+   "shade": 0.22,
+   "points": [
+    [
+     -60,
+     40
+    ],
+    [
+     0,
+     36
+    ],
+    [
+     80,
+     32
+    ],
+    [
+     170,
+     20
+    ],
+    [
+     250,
+     6
+    ],
+    [
+     310,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/scree-a",
+     "h": 24,
+     "x": 190,
+     "sink": 10
+    },
+    {
+     "asset": "rock/granite-pile-b",
+     "tint": "mat.moraine",
+     "h": 108,
+     "x": 40,
+     "stand": "front",
+     "rotation": 2
+    }
+   ]
   }
  ]
 }

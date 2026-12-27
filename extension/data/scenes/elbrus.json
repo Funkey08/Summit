@@ -349,6 +349,61 @@
   {
    "type": "headlamps",
    "every": 4
+  },
+  {
+   "type": "foreground",
+   "name": "cinderlip",
+   "side": "left",
+   "rise": 32,
+   "reach": 0.2,
+   "ink": "M.rock.2",
+   "mix": [
+    "ground2",
+    0.4
+   ],
+   "shade": 0.22,
+   "points": [
+    [
+     -60,
+     38
+    ],
+    [
+     0,
+     34
+    ],
+    [
+     80,
+     30
+    ],
+    [
+     170,
+     18
+    ],
+    [
+     250,
+     6
+    ],
+    [
+     310,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "asset": "rock/boulder-c",
+     "h": 34,
+     "x": 185,
+     "sink": 8
+    },
+    {
+     "asset": "rock/volcanic-slabs-a",
+     "tint": "mat.cinder",
+     "h": 100,
+     "x": 40,
+     "stand": "front",
+     "rotation": -2
+    }
+   ]
   }
  ]
 }

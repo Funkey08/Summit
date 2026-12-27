@@ -694,6 +694,65 @@
      "stand": "front"
     }
    ]
+  },
+  {
+   "type": "foreground",
+   "name": "floorlip",
+   "side": "left",
+   "rise": 32,
+   "reach": 0.2,
+   "ink": "mat.soil",
+   "mix": [
+    "ground2",
+    0.45
+   ],
+   "shade": 0.22,
+   "points": [
+    [
+     -60,
+     36
+    ],
+    [
+     0,
+     32
+    ],
+    [
+     80,
+     28
+    ],
+    [
+     170,
+     18
+    ],
+    [
+     250,
+     6
+    ],
+    [
+     310,
+     -30
+    ]
+   ],
+   "items": [
+    {
+     "species": [
+      [
+       "plant/tussock-c",
+       "tussockGold",
+       1
+      ]
+     ],
+     "h": 56,
+     "x": 175
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 98,
+     "x": 34,
+     "stand": "front",
+     "rotation": 3
+    }
+   ]
   }
  ]
 }
