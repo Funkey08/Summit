@@ -432,6 +432,9 @@
    "tone": 2,
    "haze": 0.3,
    "species": "woods",
+   "sizes": {
+    "tree/cryptomeria": 0.75
+   },
    "crowns": 26,
    "scale": [
     1.4,
@@ -1885,7 +1888,7 @@
     },
     {
      "asset": "rock/lava-a",
-     "h": 40,
+     "h": 60,
      "x": 250
     }
    ]
