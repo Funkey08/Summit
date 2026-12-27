@@ -36,7 +36,7 @@ PAL = {
         tus=['#f0d084', '#dbae5a', '#bb8a42', '#8c6532', '#5e4426'],
         moss=['#a8ad4c', '#7d8a38', '#58662a'],
         water=['#a4c8e4', '#86b2d8', '#6c9cc6', '#5888b2', '#46739c', '#93aab0'],
-        wood=['#b09670', '#86704f', '#5a4a38'],
+        wood=['#c4a87c', '#a08560', '#5e4b38'],
         hiker='#d9482e', headlamp='#d9482e', star='#ffffff', star2='#ffffff',
     ),
     'night': dict(
@@ -251,14 +251,17 @@ class Scene:
             self.tussock(fg, x, y, hh, ww, r)
         # boardwalk across the right bank (1 m wide, on short posts), bending toward the far rim
         wd = P.ramp('wood')
+        acc = 0.0
         for y in range(166, H):
             v = (y - 166) / float(H - 166)
             xc = 270 + v * 26 - 4 * math.sin(math.pi * v)
             half = 2.5 + v * 8
+            acc += 1.0 / (2.0 + v * 2.2)                       # planks: 2 rows far .. 4 rows near
+            pl = int(acc) % 2
             xa, xb = int(round(xc - half)), int(round(xc + half))
             for xx in range(xa, xb + 1):
                 if 0 <= xx < W:
-                    fg[y, xx] = wd[0] if xx < xb - max(1, int(half * 0.5)) else wd[1]
+                    fg[y, xx] = wd[0] if (pl == 0 and xx < xb - 1) else wd[1]
             for xx in (xb + 1, xb + 2):                        # the timber's shaded side face
                 if 0 <= xx < W:
                     fg[y, xx] = wd[2]
