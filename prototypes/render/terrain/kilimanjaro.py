@@ -128,6 +128,8 @@ def extras(style, cloud_seed=4):
                 thick *= t * t * (3 - 2 * t)
             base = y_hi + band * (0.95 + 0.12 * np.sin(xs / W * 3.1 + 0.4)) - band * 0.12 * (1 - thick)
             hgt = (band * 0.1 + top) * thick ** 0.6          # rounded tapering ends (no beaks, no loaf walls)
+            if style.get("cloud_feet", True):
+                hgt = hgt * 0.8                              # thinner belt (cycle 10)
             ytop = base - hgt
             ylit = ytop + np.minimum(hgt * 0.55, band * 0.35)
             arr = np.asarray(img).astype(np.float32)
@@ -139,6 +141,17 @@ def extras(style, cloud_seed=4):
             lit = cover(ytop, ylit)[..., None]
             arr = arr * (1 - body) + np.array(shade, np.float32) * body
             arr = arr * (1 - lit) + np.array(light, np.float32) * lit
+            if style.get("cloud_feet", True):
+                # cycle 10 (lead: "flat white loaves standing on the plain"): the belt sits IN the forest: a
+                # nearer forested ridge (the far forest's colour, a step darker) hides the belt's lower half,
+                # its crest wandering gently, so no flat underside stands on the land
+                arr0 = np.asarray(img).astype(np.float32)
+                yb = int(min(H - 1, np.median(base) + band * 0.35))
+                ridge_col = np.median(arr0[yb:yb + max(2, int(band * 0.3))].reshape(-1, 3), axis=0) * 0.88
+                crest = (base - hgt * 0.5 + band * (0.08 * np.sin(xs / W * 9.0 + 1.3)
+                                                    + 0.05 * np.sin(xs / W * 23.0 + 0.2)))
+                ridge = cover(crest, np.full(W, H * 0.86))[..., None]
+                arr = arr * (1 - ridge) + ridge_col[None, None, :] * ridge
             img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
             dr = ImageDraw.Draw(img)
             clusters = []
