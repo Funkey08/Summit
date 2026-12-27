@@ -61,6 +61,14 @@ it are not drawn). Pick t from the route points
 (`--trail-stats P --dump` and the mountain file's `trail` t values): the start of the first run that lies
 on the middle-distance slopes.
 
+`"routeEdits": [{"from": i, "to": j, "points": [[x, y, visible], ...]}]` (top level, optional) redraws
+stretches of the route where the data's line reads wrong from this view: an out-and-back spur to a church
+(Kazbek), a hidden loop past a village or points that fall on the near layer between lifted ones and draw a
+hairpin (Toubkal). Points i...j of the mountain file's route (indices into the data, so ranges never shift)
+are replaced by the given frame points (raw, before `exaggeration`; visible 1/0); their elevation and t are
+interpolated between points i-1 and j+1, so camps, clock and pacing keep the data's t. The mountain data
+(and the JS golden fixtures checked against it) stay untouched.
+
 **The walk is paced along the route as it is seen.** The session's progress is the share walked of the
 drawn route in view: the dash segments inside the viewport (inset by the hiker's margin) and not under a
 nearer foreground, chained in route order. So the hiker always stands on a drawn dash, and the walked line

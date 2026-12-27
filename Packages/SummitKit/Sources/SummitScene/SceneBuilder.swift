@@ -30,6 +30,11 @@ public struct SceneBuilder: Sendable {
                       focusX: CGFloat? = nil) -> SceneModel {
         let comp = mountain.custom ? nil : (compositions ?? assets.compositions)[mountain.id]
         var mountain = mountain
+        // a composition may redraw stretches of the route where the data's line reads wrong from this view
+        // (out-and-back spurs, loops); before the lift below, so edited points climb with the hero like the rest
+        if let edits = comp?["routeEdits"]?.array, !edits.isEmpty {
+            mountain.trail.points = Self.routeEdited(mountain.trail.points, edits: edits)
+        }
         // a composition may lift a flat skyline (low-relief views) within the allowed 1-2x
         if let ex = comp?["mountain"]?["exaggeration"]?.number, ex > 1.0001 {
             mountain = Self.exaggerated(mountain, by: ex)
@@ -37,6 +42,39 @@ public struct SceneBuilder: Sendable {
         let ctx = BuildContext(assets: assets, mountain: mountain, landscape: landscape, progress: progress, hour: hour,
                                season: season, seed: seed, size: size, focusX: focusX.map(Double.init), composition: comp)
         return ctx.run()
+    }
+
+    /// The route with the scene's `routeEdits` applied: each `{"from": i, "to": j, "points": [[x, y, visible], ...]}`
+    /// replaces data points i...j (indices into the data's route, 1 <= i <= j < count - 1) with the given frame
+    /// points; their elevation and t are interpolated by length between points i-1 and j+1, so camps, clock and
+    /// pacing keep the data's t. Edits are applied from the last range back, so every index refers to the data.
+    public static func routeEdited(_ pts: [TrailPoint], edits: [JSONValue]) -> [TrailPoint] {
+        var out = pts
+        let ranges = edits.compactMap { e -> (Int, Int, [JSONValue])? in
+            guard let a = e["from"]?.number, let b = e["to"]?.number, let p = e["points"]?.array else { return nil }
+            return (Int(a), Int(b), p)
+        }.sorted { $0.0 > $1.0 }
+        for (a, b, spec) in ranges where a >= 1 && b >= a && b + 1 < out.count {
+            let p0 = out[a - 1], p1 = out[b + 1]
+            let new = spec.compactMap { v -> (Double, Double, Bool)? in
+                guard let q = v.array, q.count >= 2, let x = q[0].number, let y = q[1].number else { return nil }
+                return (x, y, (q.count > 2 ? q[2].number ?? 1 : 1) != 0)
+            }
+            let chain = [(p0.x, p0.y)] + new.map { ($0.0, $0.1) } + [(p1.x, p1.y)]
+            var seg: [Double] = []
+            for i in 0..<(chain.count - 1) { seg.append(hypot(chain[i + 1].0 - chain[i].0, chain[i + 1].1 - chain[i].1)) }
+            let total = max(seg.reduce(0, +), 1e-9)
+            var acc = 0.0
+            var pts: [TrailPoint] = []
+            for (i, n) in new.enumerated() {
+                acc += seg[i]
+                let f = acc / total
+                pts.append(TrailPoint(x: n.0, y: n.1, elevation: p0.elevation + (p1.elevation - p0.elevation) * f,
+                                      visible: n.2, t: p0.t + (p1.t - p0.t) * f))
+            }
+            out.replaceSubrange(a...b, with: pts)
+        }
+        return out
     }
 
     /// The mountain with its vertical relief above the horizon scaled by `factor` (clamped to 1...2, the
