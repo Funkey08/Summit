@@ -114,6 +114,14 @@ def scene(pr, tod, d):
     # Platteklip Gorge: a shaded cleft right of centre, widening down into the slope
     pg = 905
     pr.poly("K", [(pg - 12, rid(pg) + 36), (pg + 10, rid(pg) + 36), (pg + 2, rid(pg) + 120), (pg - 2, rid(pg) + 120)], 0.1 if not night else 0.12)
+    # broad cliff faces turned from the light: the massif's blue plate raised one step (0.40 -> 0.52)
+    for (x0, x1) in [] if dusk else [(690, 742), (812, 846), (968, 1030)]:
+        yt = max(rid(x0), rid(x1)) + 26
+        face = [(x0, yt), (x1, yt + 4), (x1 - 6, yt + 92), (x0 + 8, yt + 86)]
+        if night:
+            pr.poly("R", face, 0.85)
+        else:
+            pr.poly("B", face, 0.52)
     # bedding bands: two faint horizontal paper-ish lines across the cliffs
     for by in (330, 372):
         pts = [(x, by + 3 * math.sin(x / 50.0)) for x in range(560, 1120, 20) if rid(x) < by - 6]
