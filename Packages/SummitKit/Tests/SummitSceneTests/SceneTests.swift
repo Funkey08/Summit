@@ -592,6 +592,16 @@ struct CompositionTests {
         for (poly, f) in zip(fields.sorted { $0[0].x < $1[0].x }, [[700.0, 760.0], [800, 880], [920, 980]]) {
             #expect(poly.allSatisfy { Double($0.x) >= f[0] - 4 && Double($0.x) <= f[1] + 4 })
         }
+        // taper: 0 is the plain cap; a taper thins both ends to the skyline (end points within 3 units of the top)
+        let plain = MountainShapes.snowCap(ridge, summitY: m.summit.y, base: m.water!.y, fraction: 0.24, seed: 41,
+                                           style: "bands", lobes: 3, taper: 0)
+        #expect(plain == caps)
+        let tapered = MountainShapes.snowCap(ridge, summitY: m.summit.y, base: m.water!.y, fraction: 0.24, seed: 41,
+                                             style: "bands", lobes: 3, taper: 36)
+        for poly in tapered {
+            let first = try #require(poly.first), last = try #require(poly.last)
+            #expect(abs(Double(first.y) - Double(last.y)) <= 3, "cap end steps \(first) -> \(last)")
+        }
     }
 
     @Test func bandsSceneOptionReachesTheHero() throws {
