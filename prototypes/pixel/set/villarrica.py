@@ -393,7 +393,8 @@ class Scene:
         for (bx, by, bl) in moored:
             for x in range(bx, bx + bl):
                 img[by, x] = hull[0] if x < bx + bl - 2 else hull[1]
-                img[by + 1, x] = hull[2]
+                if x > bx:                                         # pm10: raked bow (keel row one shorter)
+                    img[by + 1, x] = hull[2]
                 if by + 2 < H:
                     img[by + 2, x] = wt[3]                         # the hull's dark reflection
             cab = max(3, bl // 2)
