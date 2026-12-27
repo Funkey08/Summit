@@ -658,10 +658,10 @@ class Scene:
         poles = [(232, 186, 16), (150, 190, 11)]
         for px, pb, ph in poles:
             self.rect(px, pb - ph, px + 1, pb, tk[1])
-        strings = [(232, 170, 257, 157, 3.0),      # pole -> gompa top pavilion corner
-                   (232, 171, 210, 174, 2.0),      # pole -> chorten spire
-                   (150, 179, 107, 171, 3.5),      # pole -> lodge roof corner
-                   (150, 180, 186, 180, 2.5)]      # pole -> rim fir
+        strings = [(232, 170, 257, 158, 4.0),      # pole top -> gompa top pavilion eave
+                   (232, 171, 206, 175, 3.0),      # pole -> chorten spire
+                   (150, 179, 112, 171, 5.0),      # pole top -> lodge roof corner (eave)
+                   (150, 180, 184, 160, 4.0)]      # pole -> the rim fir's trunk
         return strings
 
     def draw_flags(self, img, fi):
