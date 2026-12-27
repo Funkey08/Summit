@@ -70,7 +70,7 @@ PAL['dawn'] = dict(
     roof=['#a8584a', '#7c4038'], tin=['#8e8f9e', '#6f7180'], wall=['#d8c4bb', '#b3a29d', '#857a7c'],
     trunk=['#5e4c46', '#3e3332'],
     water=['#f0c8b4', '#d6aeb0', '#b095a8', '#8c7f9c', '#6e6c8c', '#575a7a', '#44496a'], glint='#fff0dc',
-    sand=['#4a4448', '#38343a', '#2a272d'], stone=['#7a7378', '#5f5a61', '#46434b'],
+    sand=['#4a4448', '#38343a', '#2a272d'], stone=['#b0988c', '#8a7670', '#665855'],
     ijuk=['#2c2729', '#1e1a1c', '#141113'], pav=['#d98450', '#a8603e'], bloom='#f8e6dc',
     win='#ffcf6e', lamp='#ffb04a', bird='#3a3048', star='#fff8e6', star2='#c9b8d0', headlamp='#fff4c8',
 )
@@ -413,7 +413,8 @@ class Scene:
         self.tod = tod
         self.night = night = tod == 'night'
         self.dawn = dawn = tod == 'dawn'
-        self.P = P = Palette(PAL[tod], keep_apart=[{'cone', 'abang'}, {'scoria', 'sand'}])
+        self.P = P = Palette(PAL[tod], keep_apart=[{'cone', 'abang'}, {'scoria', 'sand'}, {'stone', 'scoria'},
+                                                   {'stone', 'lava'}, {'sand', 'lava'}, {'stone', 'sand'}])
         self.sky = layer()
         paint_sky(P, self.sky, WY, calm=70, clamp=True)
         self.orb = (288, 22, 4.4) if night else (292, 16, 5.0)
