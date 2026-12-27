@@ -893,6 +893,58 @@
     8,
     34
    ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-midtors",
+   "on": "lookout",
+   "species": "tors",
+   "at": [
+    [
+     300,
+     38
+    ],
+    [
+     352,
+     24
+    ],
+    [
+     640,
+     30
+    ]
+   ],
+   "sink": [
+    6,
+    20
+   ]
+  },
+  {
+   "type": "clump",
+   "name": "afg-midheath",
+   "on": "lookout",
+   "x": 470,
+   "n": 4,
+   "spread": 70,
+   "scale": 70,
+   "sink": [
+    10,
+    40
+   ],
+   "species": "heath"
+  },
+  {
+   "type": "clump",
+   "name": "afg-midgrass",
+   "on": "lookout",
+   "x": 250,
+   "n": 3,
+   "spread": 50,
+   "scale": 70,
+   "sink": [
+    20,
+    60
+   ],
+   "species": "grass"
   }
  ],
  "winterGround": "snow"
