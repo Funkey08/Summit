@@ -34,6 +34,7 @@
 		604DB48398C1E2595E2B38BE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6AD9045CB69994D04459BC6 /* SettingsView.swift */; };
 		6057BE753F68288C2A68E3A0 /* scenery in Resources */ = {isa = PBXBuildFile; fileRef = FD9E84FEC7123110C21D98C8 /* scenery */; };
 		721C9FCFD88A67BB3E93F06D /* BackdropTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1B873B5FF6032EA59B9D32 /* BackdropTone.swift */; };
+		74584FB5B6851C7FAA60AE36 /* FramedExpeditionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2556DC7899F5C1F7034496A /* FramedExpeditionView.swift */; };
 		7856A04293C1FD3654724731 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23C1376DB709C6CFD620CB5C /* SafariWebExtensionHandler.swift */; };
 		7C3244D153775BC00BEAFDC3 /* LogbookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DFD89D067C9CF4589958B96 /* LogbookView.swift */; };
 		809A1A503003C8F4E607B48E /* SummitPosterTheme in Frameworks */ = {isa = PBXBuildFile; productRef = 421FBCD13DFF43804ED0FBFE /* SummitPosterTheme */; };
@@ -41,6 +42,7 @@
 		8A489056D3AC87652EED3903 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 965DE92EF4B731013C165388 /* Controls.swift */; };
 		904A06A44E98A99C9DEA8DDF /* SummitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC12886915EC23D472F7C99 /* SummitApp.swift */; };
 		91C08D145C22D17DAE081517 /* SketchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 451CCABD6F78F007E43A876B /* SketchView.swift */; };
+		9283B73127FA4BD95BBCEE7D /* ExpeditionLayoutsSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF68FB8DA616231CE01F6666 /* ExpeditionLayoutsSnapshot.swift */; };
 		9644B4B83594913814ACE80A /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE68AEADB808BF0180DF17C /* Palette.swift */; };
 		9EF3EE395054B7E08D8505EB /* popup in Resources */ = {isa = PBXBuildFile; fileRef = E9AD36CCB4630AD1C33F19C5 /* popup */; };
 		9F1F0ECA694146BEB1CA9A0D /* sites in Resources */ = {isa = PBXBuildFile; fileRef = 6FE67C44E387CECC7C56DBD5 /* sites */; };
@@ -63,6 +65,7 @@
 		E44FE3F554FFC647E3ECDC6B /* SummitBlocking in Frameworks */ = {isa = PBXBuildFile; productRef = 00BCD69BC77EF7C47925E9CD /* SummitBlocking */; };
 		E53BD8AD9BCEFB8AF4FFF99E /* Summit Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FC9D31990AD1578D6C9E85DB /* Summit Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F10D599A9C8FBFDA3651C25C /* TrailClosedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5F70ACAB0966E27EBB25FE /* TrailClosedView.swift */; };
+		F51CE648FA18C65093A413DB /* DrawerExpeditionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7AB46716C908B11F9210AEA /* DrawerExpeditionView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -129,16 +132,19 @@
 		B5EF34F3B1E767F25456D34A /* LookControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookControls.swift; sourceTree = "<group>"; };
 		B6B8A3F252DCF730FAEDB1F7 /* AtlasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasView.swift; sourceTree = "<group>"; };
 		BF56A45F11CDC7607A87F64F /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		C2556DC7899F5C1F7034496A /* FramedExpeditionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FramedExpeditionView.swift; sourceTree = "<group>"; };
 		C6AD9045CB69994D04459BC6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		CA324A97E647E87B7EA33ED3 /* PermitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermitView.swift; sourceTree = "<group>"; };
 		CA8AF33553D48E24656F0DDF /* Summit.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Summit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF3CAD55B30B2B4FF8A76027 /* SiteLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteLogoView.swift; sourceTree = "<group>"; };
+		CF68FB8DA616231CE01F6666 /* ExpeditionLayoutsSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpeditionLayoutsSnapshot.swift; sourceTree = "<group>"; };
 		D4E0CC638F47598ACDAA0D00 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		DB87AF98BD98836A1C572FEF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DD643E262B951DC0F59ED76E /* TrailProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailProfile.swift; sourceTree = "<group>"; };
 		E10489441166D14F4C615971 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = SOURCE_ROOT; };
 		E9AD36CCB4630AD1C33F19C5 /* popup */ = {isa = PBXFileReference; lastKnownFileType = folder; name = popup; path = ../extension/popup; sourceTree = SOURCE_ROOT; };
 		EEDE84C50E1C7EF252AB0FF8 /* lib */ = {isa = PBXFileReference; lastKnownFileType = folder; name = lib; path = ../extension/lib; sourceTree = SOURCE_ROOT; };
+		F7AB46716C908B11F9210AEA /* DrawerExpeditionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawerExpeditionView.swift; sourceTree = "<group>"; };
 		F7FE9C314632216BA8F27939 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		FABE8172DA3720AE36643FBB /* PeakFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeakFacts.swift; sourceTree = "<group>"; };
 		FC9D31990AD1578D6C9E85DB /* Summit Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Summit Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -188,6 +194,14 @@
 				55DC6478FC0FDF8DC000A8AA /* OFL-Caveat.txt */,
 			);
 			path = fonts;
+			sourceTree = "<group>";
+		};
+		1A01639F7FA86F1F6AFD6876 /* Drawer */ = {
+			isa = PBXGroup;
+			children = (
+				F7AB46716C908B11F9210AEA /* DrawerExpeditionView.swift */,
+			);
+			path = Drawer;
 			sourceTree = "<group>";
 		};
 		31189A97CF83A26C0299FC4D /* Summit */ = {
@@ -361,8 +375,11 @@
 		9F7FC05F39252CB3D81E8C47 /* Expedition */ = {
 			isa = PBXGroup;
 			children = (
+				1A01639F7FA86F1F6AFD6876 /* Drawer */,
+				DD892E8456D0A6A62FB67FD1 /* Framed */,
 				AE1B873B5FF6032EA59B9D32 /* BackdropTone.swift */,
 				16200F84F39AEE56D67D9AEA /* ExpeditionLayout.swift */,
+				CF68FB8DA616231CE01F6666 /* ExpeditionLayoutsSnapshot.swift */,
 				15C0A1D7F90F7DDEF2284191 /* ExpeditionView.swift */,
 			);
 			path = Expedition;
@@ -395,6 +412,14 @@
 				CA8AF33553D48E24656F0DDF /* Summit.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		DD892E8456D0A6A62FB67FD1 /* Framed */ = {
+			isa = PBXGroup;
+			children = (
+				C2556DC7899F5C1F7034496A /* FramedExpeditionView.swift */,
+			);
+			path = Framed;
 			sourceTree = "<group>";
 		};
 		E3E87DAC42B1C1C8671C3CBD /* Debug */ = {
@@ -584,10 +609,13 @@
 				D4552984C6860B248E33A05E /* ClimbView.swift in Sources */,
 				845C8A4D9CFF39E57A737DCF /* Components.swift in Sources */,
 				8A489056D3AC87652EED3903 /* Controls.swift in Sources */,
+				F51CE648FA18C65093A413DB /* DrawerExpeditionView.swift in Sources */,
 				2FB99BA36CD3537EE1EB5788 /* ExpeditionLayout.swift in Sources */,
+				9283B73127FA4BD95BBCEE7D /* ExpeditionLayoutsSnapshot.swift in Sources */,
 				2CE10E74F5CDB35D64894C39 /* ExpeditionView.swift in Sources */,
 				114A3AF95ABF6531CC3A05BB /* FlagView.swift in Sources */,
 				D269D42A8C879E33D9253CBD /* Fonts.swift in Sources */,
+				74584FB5B6851C7FAA60AE36 /* FramedExpeditionView.swift in Sources */,
 				BC75723C9E66A1AA9E1D4D27 /* LayoutSettingsSection.swift in Sources */,
 				7C3244D153775BC00BEAFDC3 /* LogbookView.swift in Sources */,
 				566743CF688EFCC655F8D766 /* LookControls.swift in Sources */,

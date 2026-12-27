@@ -73,10 +73,11 @@ struct SectionsView: View {
     @ViewBuilder private func page(_ t: AppTab) -> some View {
         switch t {
         case .expedition:
+            // The Settings > Layout choice (SUMMIT_SNAPSHOT_LAYOUT overrides it for snapshots).
             switch model.expeditionLayout {
             case .ticket: ExpeditionView()
-            // replaced when DrawerExpeditionView/FramedExpeditionView merge
-            case .drawer, .framed: ExpeditionView()
+            case .drawer: DrawerExpeditionView()
+            case .framed: FramedExpeditionView()
             }
         case .atlas: AtlasView()
         case .sketch: SketchView()

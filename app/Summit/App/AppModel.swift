@@ -70,6 +70,8 @@ final class AppModel {
     var atlasFocus: String?
     /// The peak shown large in the poster view (opened from the Atlas route panel), if any.
     var poster: String?
+    /// Whether the Expedition's plan rail is slid out (UI only; never stored).
+    var planRailOpen = false
     /// The mountain being sketched.
     var sketch: CustomMountainParams
     /// The season chosen on the Sketch page (nil = any season). Surprise me keeps to it.
@@ -445,6 +447,8 @@ final class AppModel {
 
     /// Snapshot-only: show the permit already torn, and the credits revealed.
     @ObservationIgnored var snapshotPermitTorn = false
+    /// Snapshot only: which printed menu of the Expedition poster starts open ("peak", "length", "time", "season").
+    @ObservationIgnored var snapshotExpeditionMenu: String?
     /// Snapshot mode only: show the permit's tag this far torn (0...1).
     @ObservationIgnored var snapshotPermitTear: Double?
     /// Snapshot hook: the logbook opens in edit mode.

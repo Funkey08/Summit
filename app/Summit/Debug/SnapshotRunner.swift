@@ -186,6 +186,12 @@ enum SnapshotRunner {
                 m.openPermitForPlan()
             }),
         ]
+        // The alternative layouts' own Expedition states (pm names), only when that layout is on.
+        switch ExpeditionLayout.envOverride {
+        case .drawer: shots += drawerShots
+        case .framed: shots += framedShots
+        default: break
+        }
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
             let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]!.split(separator: ",").map(String.init)
             shots = shots.filter { s in only.contains { s.0.hasPrefix($0) } }
