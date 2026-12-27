@@ -97,14 +97,20 @@ def paint_lake(P, img, upper, wy, lut, fi, nf, edge=None, night=False, water_ram
 
 
 def light_streaks(P, img, lights, wy, fi, nf, water_ramp='water'):
-    """Night: broken vertical streaks under each light (x, y), re-seeded every 3 frames (periodic)."""
+    """Night: broken vertical streaks under each light (x, y): short 2-3 px dashes with 1-2 px gaps that
+    thin out with distance (no single-pixel rain), re-seeded every 3 frames (periodic)."""
     wr = P.ramp(water_ramp)
     ph = 2 * math.pi * fi / nf
     lr = rng(3000 + (fi // 3) % max(1, nf // 3))
     for (lx, ly) in lights:
         ln = 6 + 2 * (wy - ly) + int(lr.random() * 7)
-        for yy in range(wy + 1, min(H, wy + 1 + ln)):
-            if lr.random() < 0.85 - 0.6 * (yy - wy) / ln:
-                xx = lx + int(round(math.sin(yy * 1.3 + ph * 4) * 0.6))
-                if 0 <= xx < W:
-                    img[yy, xx] = P('lamp') if (yy - wy) < 4 else P('win') if lr.random() < 0.5 else wr[0]
+        yy = wy + 1
+        while yy < min(H, wy + 1 + ln):
+            seg = 2 + int(lr.random() * 2)
+            on = lr.random() < 0.9 - 0.5 * (yy - wy) / ln
+            xx = lx + int(round(math.sin(yy * 1.3 + ph * 4) * 0.6))
+            for j in range(seg):
+                y2 = yy + j
+                if on and 0 <= xx < W and y2 < H:
+                    img[y2, xx] = P('lamp') if (y2 - wy) < 4 else P('win') if (y2 - wy) < ln * 0.6 else wr[0]
+            yy += seg + 1 + int(lr.random() * 2)

@@ -109,14 +109,15 @@ class Fuji:
         r = rng(41)
         top = np.minimum(self.M.ridges[3], wy - 2)
         paint_band(P, img, top, wy, 'hill', seed=53)
-        for x in range(0, W, 3):                                   # crowns along the canopy, autumn mix
+        for x in range(0, W, 3):                                   # crowns along the canopy, autumn in clumps
             if r.random() < 0.5:
                 continue
             cy = top[x] + 1 + r.random() * 3
             if cy > wy - 3:
                 continue
-            rmp = [warm[int(r.random() * 3)], hill[1], hill[2]] if r.random() < 0.4 else [hill[0], hill[1], hill[2]]
-            _crown(img, x + r.random() * 2, cy, 1.6 + r.random() * 1.6, 1.3 + r.random(), rmp, r)
+            autumn = math.sin(x * 0.07) + r.random() * 0.8 > 1.0    # warm crowns gather in a few stands
+            rmp = [warm[int(r.random() * 3)], hill[1], hill[2]] if autumn else [hill[0], hill[1], hill[2]]
+            _crown(img, x + r.random() * 2, cy, (2.2 if autumn else 1.6) + r.random() * 1.6, 1.5 + r.random(), rmp, r)
         for _ in range(60):                                        # lakeside broadleaf trees, some overhanging
             tx = r.random() * W
             _crown(img, tx, wy - 1.5 - r.random() * 2, 1.8 + r.random() * 1.6, 1.5 + r.random(),
@@ -148,8 +149,14 @@ class Fuji:
                 hx = cx0 + 2 + int(r.random() * max(1, size - hw - 4))
                 house(img, hx, base, hw, 6 + int(r.random() * 3), P, roof='hip', walls=('wall', 1, 2),
                       night=night, lights=self.lights, r=r, storeys=True, win_p=0.7)
-        for sx in (204, 228, 253, 283, 305):                         # lone roofs among western trees
-            house(img, sx, base, 3 + int(r.random() * 2), 2, P, roof='hip', night=night, lights=self.lights, r=r)
+        # western hamlets: a pair or a lone farmhouse set back among the trees, never evenly spaced
+        for sx, n, back in ((201, 2, 1), (236, 1, 0), (262, 2, 2), (301, 1, 1)):
+            xx = sx
+            for _ in range(n):
+                w = 3 + int(r.random() * 2)
+                house(img, xx, base - back, w, 2, P, roof='hip' if r.random() < 0.6 else 'gable', night=night,
+                      lights=self.lights, r=r)
+                xx += w + 2
         if night:
             for xx in range(6, 300, 7):
                 if r.random() < 0.7 and (xx < 190 or r.random() < 0.3):
