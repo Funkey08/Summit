@@ -430,7 +430,9 @@ def matterhorn(c, night):
     for y in range(40, LIP + 2):
         x = hornli_x(y)
         if M[y, x - 1]:
-            c[y, x - 1] = I['snL0'] if (53 <= y <= 61 or 74 <= y <= 86 or y >= 100) else I['mr0']
+            c[y, x - 1] = I['snL0'] if (53 <= y <= 61 or 74 <= y <= 86 or y >= 100) else c[y, x - 1]
+            if (53 <= y <= 61 or 74 <= y <= 86 or y >= 100) and M[y, x - 2]:
+                c[y, x - 2] = I['snL0']                   # the crest snow is 2 px wide (no 1-px line)
     # summit block (ref-1, ref-2): the top ~10 rows are a darker, steeper block whose right (Hornli) side
     # drops near-vertically under the hooked tip; a thin snow crest along the summit ridge
     for y in range(36, 50):
@@ -456,10 +458,12 @@ def matterhorn(c, night):
                 c[y, x] = I['mrN1']
             elif v > 0.64:
                 c[y, x] = I['mrN0']
-    for y in range(40, LIP + 2):          # the shaded strip just under the crest
+    for y in range(40, LIP + 2):          # the shaded strip just under the crest (2 px: no 1-px line)
         x = hornli_x(y)
         if north[y, x]:
             c[y, x] = I['mrN0']
+            if x + 1 < W and north[y, x + 1]:
+                c[y, x + 1] = I['mrN0']
     # glaciers at the foot (Furgg glacier, the Hornli shoulder snow) seen just above the lip
     gl = 115 + vnoise(W, 9, 77, 3) + vnoise(W, 3, 78, 0.8)
     gn = vnoise2(W, H, 7, 3, 104)
@@ -467,7 +471,7 @@ def matterhorn(c, night):
         for y in range(gl[x], LIP + 2):
             if east[y, x] or (north[y, x] and y > 112):
                 c[y, x] = I['snL0'] if y - gl[x] < 3 else I['snL1']
-                if y - gl[x] >= 4 and gn[y, x] < 0.22:
+                if y - gl[x] >= 4 and gn[y, x] < 0.22 and False:   # (moraine blocks read as dark squares)
                     c[y, x] = I['mr2']                      # moraine rock showing through
     # Hornli hut + Hotel Belvedere (ref-2, ref-5: a white block with a dark roof on a rock shoulder at the
     # foot of the ridge). 6 px wide on a dark rock pad so it reads against the north-face snow at noon.
@@ -710,18 +714,20 @@ def near_shore(c, shore, night):
                 n = 'tf0'
             c[y, x] = I[n]
         shore[x] = top
-    # sedge tufts: short vertical strokes, darker, grouped (no speckle)
-    for k in range(90):
-        x = int(r.integers(0, W))
+    # sedge tufts: short 2-px blades in small groups, darker, varied height (no 1-px specks)
+    for k in range(40):
+        x = int(r.integers(0, W - 1))
         y = int(shore[x] + r.integers(3, 36))
         if y >= H - 1:
             continue
         hgt = int(r.integers(2, 5))
         for i in range(hgt):
-            if y - i > shore[x]:
-                c[y - i, x] = I['tf0'] if i == hgt - 1 else I['tf2']
-        if x + 1 < W and y - 1 > shore[x + 1]:
-            c[y - 1, x + 1] = I['tf2']
+            for dx in (0, 1):
+                if y - i > shore[x] and (dx == 0 or i < hgt - 1):
+                    c[y - i, x + dx] = I['tf2']
+        if x + 2 < W and y - 1 > shore[x + 2]:
+            c[y - 1, x + 2] = I['tf2']
+            c[y, x + 2] = I['tf2']
     # glacier-polished slab, bottom left (ref-3, ref-4): light top, cracked dark side, contact shadow
     def slab(pts, top_n, mid_n, side_n):
         px, py = zip(*pts)
@@ -737,20 +743,28 @@ def near_shore(c, shore, night):
                 for y in range(tt[i] + 3, min(H, tt[i] + 9)):
                     c[y, x] = I[side_n]
     slab([(0, 172), (18, 168), (40, 167), (58, 172), (70, 180), (76, 190), (80, 205)], 'sl0', 'sl1', 'sl2')
-    # boulders on the near shore (0.5-2 m), each sitting in the turf with a dark contact row
-    def boulder(x0, y0, w, h):
+    # boulders on the near shore (0.5-2 m), each its own angular shape (cycle 3: no stamped dome), sitting in
+    # the turf with a dark contact row; lit facet on the left, shaded facet on the right
+    def boulder(x0, y0, w, h, seed=0):
+        q = np.random.default_rng(300 + seed)
+        peak = x0 + int(w * q.uniform(0.25, 0.65))          # the high point is off-centre
+        flat = int(q.integers(0, max(1, w // 3)))            # a flat top of varied width
+        ridge = peak + int(q.integers(-1, 3))                # the lit/shade split
+        drop = q.uniform(0.55, 0.75)
         for x in range(x0, x0 + w):
-            e = abs((x - x0) - w / 2) / (w / 2)
-            top = y0 + int(round(e * e * h * 0.6))
+            dl = max(0, (peak - flat // 2) - x) / max(1, peak - x0)
+            dr = max(0, x - (peak + flat - flat // 2)) / max(1, x0 + w - peak)
+            e = max(dl, dr)
+            top = y0 + int(round(e * h * drop))
             for y in range(top, y0 + h):
-                lit = (x - x0) < w * 0.45
-                n = 'sl0' if y - top < 2 and lit else ('sl1' if lit or y - top < 2 else 'sl2')
+                lit = x < ridge
+                n = 'sl0' if y - top < 2 and lit else ('sl1' if lit or y - top < 1 else 'sl2')
                 c[y, x] = I[n]
             if y0 + h < H:
                 c[y0 + h, x] = I['tf3']
-    boulder(226, 164, 15, 8)
-    boulder(290, 177, 22, 13)
-    boulder(103, 190, 12, 7)
+    boulder(226, 164, 15, 8, 1)
+    boulder(290, 177, 22, 13, 2)
+    boulder(103, 190, 12, 7, 3)
     # cotton grass (Eriophorum scheuchzeri, ref-1, ref-2): thin stems, drooping white tufts, in clumps
     def clump(cx, base, n, hmin, hmax, seed):
         q = np.random.default_rng(seed)
