@@ -251,7 +251,7 @@ def make_static(P, night):
     fl1, fl2, fl3 = vnoise(141), vnoise(142), vnoise(143)
 
     def nup_sh(x, y, d):
-        u = x + (y - 30) * 0.12                              # flutes lean slightly with the fall line
+        u = math.floor((x + (y - 30) * 0.12) / 2) * 2         # flutes lean with the fall line, >= 2 px wide
         f = fl1(u * 0.42) * 0.7 + fl2(u * 1.1 + 31) * 0.3     # across-face profile: crest / gully
         reach = 24 + fl3(u * 0.21 + 5) * 52                  # how far down each gully/rib runs
         if d < 1:

@@ -224,7 +224,7 @@ def paint_nwall(P, img, night):
     c = np.where(slab > 0.6, g[1], np.where(slab > 0.3, g[2], g[3]))
     c = np.where((slab < 0.22) & (d > 4), g[4], c)
     c = np.where(d < 1.0, g[1], c)
-    st = (v1(XC * 0.4) > 0.84) & (d > 2) & (d < 8 + v1(XC * 0.13 + 7) * 34)
+    st = (v1(np.floor(XC / 2) * 0.8) > 0.84) & (d > 2) & (d < 8 + v1(XC * 0.13 + 7) * 34)
     c = np.where(st, g[3], c)
     tr = (d > 34 + n2(XC * 0.1, 3.0) * 20) & (n3(XC * 0.09, YC * 0.16) > 0.42)
     tr |= (d > 6) & (n3(XC * 0.07 + 30, YC * 0.3) > 0.8)           # trees on a few ledges higher up
@@ -254,7 +254,7 @@ def paint_massif(P, img):
     c = np.where(lit, np.where(slab > 0.7, g[1], np.where(slab > 0.34, g[2], g[3])),
                  np.where(slab > 0.55, g[4], g[5]))
     # streaks down the steep walls: 2-3 px, varied length, sparse
-    sx = v1(XC * 0.32) > 0.78
+    sx = v1(np.floor(XC / 2) * 0.64) > 0.78                           # streaks 2 px wide, never hairlines
     top_s = 70 + v3(XC * 0.11) * 60
     s_len = 10 + v2(XC * 0.21) * 38
     ws = sx & (YC > top_s) & (YC < top_s + s_len)
@@ -291,7 +291,7 @@ def paint_massif(P, img):
     capc = np.where(sheet, g[3], capc)
     capc = np.where((YC > base - 5) & (vnoise(82)(XC * 0.4) > 0.4), g[2], capc)   # the cap's foot
     # faint water streaks down the cap's front (ref-5), 1-2 px, sparse, of varied length
-    cst = (vnoise(89)(XC * 0.55) > 0.8) & (capd > 5) & (capd < 8 + vnoise(90)(XC * 0.3) * 26) & ~flank
+    cst = (vnoise(89)(np.floor(XC / 2) * 1.1) > 0.8) & (capd > 5) & (capd < 8 + vnoise(90)(XC * 0.3) * 26) & ~flank
     capc = np.where(cst, g[2], capc)
     # face: two broad shaded values in vertical bands, long black water streaks from the rim
     fu = XC - face_x(YC)
