@@ -99,8 +99,8 @@ class Scene:
                 if 0 <= xx < W:
                     hr[xx] = min(hr[xx], h0[xx] - hgt * max(0.0, 1 - abs(u) ** 1.5))
                     nside[xx] = u > 0
-        for x in range(0, 0):                                         # (shoulder lift read as a rock strip on the snow: off)
-            hr[x] = min(hr[x], h0[x] - 6 * (1 - x / 60.0) ** 1.3)
+        for x in range(0, 56):                                        # Lone Pine Peak's snowy shoulder at the left edge
+            hr[x] = min(hr[x], h0[x] - 9 * (1 - x / 56.0) ** 1.4)
         for x in range(sxi - 5, sxi + 6):
             hr[x] = min(hr[x], sy0)
         hr = np.round(hr)
@@ -129,7 +129,7 @@ class Scene:
                 self.land[y, x] = rk[k]
         # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
         sk_ = P.ramp('snow')
-        for x in range(W):
+        for x in range(56, W):                                       # (the shoulder x < 56 keeps paint_hero's snow)
             for y in range(int(hr[x]), int(h0[x]) + 1):
                 if 0 <= y < H and mask[y, x]:
                     lit = x > 0 and hr[x - 1] > hr[x] - 0.5 and (x + 1 >= W or hr[x + 1] >= hr[x])
