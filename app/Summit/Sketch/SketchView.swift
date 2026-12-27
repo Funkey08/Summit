@@ -292,18 +292,25 @@ struct SketchControls: View {
     @State private var savedFlash = false
 
     /// The page heading: classic keeps the interface face; the other pairings letter it in
-    /// their poster title face, like the peak names.
-    private var heading: Text {
+    /// their poster title face, like the peak names. A poster face's line box (Bebas, Playfair
+    /// at 24 pt: ~29 pt + lift) is taller than one rule, which pushed the whole form a rule down
+    /// and the trail profile into the button row (review c6); the heading's box is held to one
+    /// rule (the caps still sit on the same rule, nothing is clipped: Text does not clip).
+    @ViewBuilder private var heading: some View {
         let s = "Sketch your own mountain"
-        if FontPairing.current == .classic { return Text(s).font(Typo.body(20, .semibold)) }
-        return Text(s).font(Typo.poster(24)).tracking(Typo.posterTracking(24))
+        if FontPairing.current == .classic {
+            Text(s).font(Typo.body(20, .semibold)).foregroundStyle(Palette.ink)
+        } else {
+            Text(s).font(Typo.poster(24)).tracking(Typo.posterTracking(24)).foregroundStyle(Palette.ink)
+                .frame(height: Notebook.rule - 4, alignment: .bottomLeading)
+        }
     }
 
     var body: some View {
         @Bindable var model = model
         let m = Procedural.generateMountain(model.sketch)
         RuledColumn(rule: Notebook.rule) {
-            heading.foregroundStyle(Palette.ink).onRule()
+            heading.onRule()
             Text("It lasts exactly as long as you choose.").font(Typo.body(12.5)).foregroundStyle(Palette.muted).onRule()
             BlankLine()
             Text("Name").kickerStyle(size: 10).onRule()
