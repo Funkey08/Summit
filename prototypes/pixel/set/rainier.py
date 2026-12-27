@@ -17,7 +17,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, put, rng, vnoise, Palette, paint_sky, star_field, draw_stars,  # noqa: E402
                     make_lut, paint_lake, waterline, despeckle, draw_birds, save_still, save_gif, check_png,
-                    check_frame)
+                    check_frame, mark, export_scene)
 
 PEAK = 'rainier'
 FRAME_MS = 90                      # GIF delays are whole centiseconds (90 ms = 11.1 fps)
@@ -494,8 +494,10 @@ class Scene:
                             img[y, xx] = c
 
     def frame(self, fi):
+        # mark(name, img) closes a stage for the app exporter (no-op otherwise): same names, same order every frame
         P, night, dawn = self.P, self.night, self.dawn
         img = self.back.copy()
+        mark('land', img)
         if dawn:
             draw_stars(P, img, self.stars, fi, NF, below=SKY, sky=self.skyset)
             cx, cy = CAMP_MUIR
@@ -517,9 +519,10 @@ class Scene:
             # a Clark's nutcracker pair crossing low over the far shore, once per loop (off-screen at the seam),
             # grey birds against the dark forest wall below the title area
             draw_birds(img, P('snag', 1), fi, NF, 86, flock=((0, 0), (-8, 2)), x_from=-12, x_to=W + 30, ymax=SHORE - 3)
+        mark('lights-birds', img)
         upper = img.copy()
         paint_lake(P, img, upper, SHORE, self.lut, fi, NF, edge=self.edge, night=night, calm=H,
-                   ripple_seed=21, shimmer=0.3, shimmer_grow=0.03)
+                   ripple_seed=21, shimmer=0.3, shimmer_grow=0.03)                   # marks 'water'
         self.ripples(img, fi) if not dawn else None                # the mirror is calm at first light
         if night or dawn:   # Camp Muir's lights repeat as a broken streak in the calm water
             cx, cy = CAMP_MUIR
@@ -527,9 +530,12 @@ class Scene:
             for k in range(-4, 5):
                 if (k + fi // 4) % 3 != 0 and 0 <= ry + k < H:
                     img[ry + k, cx] = P('lamp') if abs(k) < 2 else P('water', 0)
+        mark('water-detail', img)
         m = self.fg >= 0
         img[m] = self.fg[m]
+        mark('foreground', img)
         self.draw_flowers(img, fi)
+        mark('flowers', img)
         return img
 
 
@@ -537,8 +543,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export', default=None, help='write the app layer folder (summit-pixel-layers/1) here')
+    ap.add_argument('--check', action='store_true', help='with --export: recompose every loop frame from the files')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night', 'dawn': 'dawn'},
+                                     a.export, NF, FRAME_MS, check=a.check))
     stats = {}
     for tod in ('noon', 'night', 'dawn'):
         sc = Scene(tod)
