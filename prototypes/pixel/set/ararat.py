@@ -231,7 +231,7 @@ class Scene:
                 v = g2(x * (0.05 - d * 0.03) + 9, y * (0.30 - d * 0.18) + 3)
                 if y < HZ + 3:
                     k = 0
-                elif v > 0.66:
+                elif v > 0.71:
                     img[y, x] = st[0] if d < 0.35 else st[1]         # a few stubble/straw fields
                     continue
                 else:
