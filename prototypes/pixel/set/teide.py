@@ -144,6 +144,7 @@ class Scene:
         self.paint_malpais()
         self.paint_floor()
         self.paint_plants()
+        self.paint_buildings()
         self.stars = star_field(27, 300 if night else 70, 100)
         hy = cone_y(TX)
 
@@ -183,7 +184,7 @@ class Scene:
         inb = (np.abs(s) < half) & (t > -5) & (ys < 104)
         core = (np.abs(s - 3) < half * 0.5) & (t < 110) & (n3(xs * 0.6, ys * 0.6) > 0.42)
         rift = (np.abs(s + 2 + 3 * (n2(xs + 90, ys) - 0.5)) < 1.6 + 3.0 * n3(xs * 0.5 + 50, ys * 0.5)) & \
-            (t > 30) & (t < 170)
+            (t > 30) & (t < 170) & (n3(xs * 0.4 + 200, ys * 0.4) > 0.38)   # broken dust lanes, not a road
         a = np.where(inb, mw[0], img)
         a = np.where(inb & core, mw[1], a)
         a = np.where(inb & rift, P('sky', 2), a)
@@ -203,12 +204,12 @@ class Scene:
         alp = P.ramp('alpen') if self.dawn else None
         rf = rng(13)
         self.flows = []
-        for i in range(9):                      # 9 dark flows on the shade face (right), the Lavas Negras
-            right = True
-            ang = (0.3 + 0.8 * rf.random()) if right else -(0.25 + 0.55 * rf.random())
-            ys = TY + 14 + rf.random() * 22
-            ln = 18 + rf.random() * 45
-            wd = 3.5 + rf.random() * (4.0 if right else 2.0)
+        for i in range(14):                     # 9 dark flows on the shade face (right, the Lavas Negras),
+            right = i < 9                       # 5 shaded gullies on the lit face (ref-1, ref-3)
+            ang = (0.3 + 0.8 * rf.random()) if right else -(0.15 + 0.7 * rf.random())
+            ys = TY + 14 + rf.random() * 22 + (0 if right else 6)
+            ln = 18 + rf.random() * 45 if right else 14 + rf.random() * 30
+            wd = 3.5 + rf.random() * 4.0 if right else 2.2 + rf.random() * 1.4
             self.flows.append((ang, ys, ln, wd, rf.random() * 6.28))
         for x in range(W):
             y0 = int(math.ceil(cone_y(x)))
@@ -231,7 +232,7 @@ class Scene:
                     t = (y - ys) / ln
                     hw = wd * 0.5 * min(1.0, (y - ys) / 5.0) * (1 - max(0.0, t - 0.75) * 3)
                     if hw >= 0.9 and abs(x + 0.5 - xc) < hw:
-                        k = 3 if not lit else -1                     # -1: a pale pumice streak on the lit face
+                        k = 3 if not lit else 2                      # a shaded gully on the lit face
                         if x + 0.5 - xc < -hw + 1.0 and hw >= 99 and not lit:
                             k = 1                                    # its lit (left) levee
                         break
@@ -254,6 +255,10 @@ class Scene:
             self.top[x] = min(self.top[x], max(0, y0))
         cone_mask = img >= 0
         despeckle(img, mask=cone_mask, passes=2)
+
+    def paint_buildings(self):
+        """Drawn after every despeckle pass (they are deliberate 2-3 px features)."""
+        P, img = self.P, self.land
         # the cable car upper station on La Rambleta: a small grey box (ref-1 shows a speck on the shoulder)
         sx, sy = STATION
         st = P.ramp('station')
@@ -285,7 +290,7 @@ class Scene:
             for y in range(yi, 112):
                 v = n2(x * 0.5, y * 0.9)
                 c = pm[0] if (x < 70 and v > 0.4) or v > 0.62 else pm[1]
-                if x > 100 and v < 0.5:
+                if (x - 104) + (y - 84) * 0.7 + 6 * (v - 0.5) > 0:   # the dome's shaded east end, slanted edge
                     c = pm[2]
                 if y - yi > 12 and v < 0.25:
                     c = pm[2]
@@ -468,6 +473,8 @@ class Scene:
         for xx in range(int(x), int(x + hw + max(1, hw * 0.3))):
             if 0 <= xx < W and 0 <= base < H and h > 3:
                 img[base, xx] = sh
+                if h > 9 and base + 1 < H and xx < x + hw * 0.8:
+                    img[base + 1, xx] = sh                       # a 2-row shadow under the big domes
 
     def block(self, img, x, base, h, w, r):
         """A rust scoria block: angular outline from 3-4 random knots, a lit top/left facet, shade right."""
@@ -514,15 +521,21 @@ class Scene:
             w = int(round(hw)) if k < h - 2 else 2
             if k == h - 1:
                 w = 1 if h < 12 else 2
+            if w >= 3 and k < h - 3:
+                w += (1 if (k * 7 + 3) % 5 < 2 else 0) - (1 if (k * 5 + 1) % 7 == 0 else 0)   # shaggy dead florets
+            off = -1 if (k * 3) % 7 == 2 and w >= 3 else 0
             notch = (k % 4 == 2) and w >= 3                         # tiers of dead florets
             for dx in range(w):
-                xx = x - w // 2 + dx
+                xx = x - w // 2 + dx + off
                 if 0 <= xx < W:
                     img[y, xx] = sp[0] if (dx < (w + 1) // 2 and not (notch and dx == 0)) else sp[1]
-        for dx in range(-2, 3):                                  # the rosette at its foot
-            for dy in range(0, 2 if abs(dx) < 2 else 1):
+        # the rosette at its foot: a spray of narrow silver leaves, pointed tips (wider than the spike)
+        rw = int(max(3, wb * 1.6))
+        for dx in range(-rw, rw + 1):
+            lh = int(round((1 - abs(dx) / (rw + 1)) * max(2, wb * 0.9))) + (1 if dx % 3 == 0 else 0)
+            for dy in range(lh):
                 if 0 <= x + dx < W and 0 <= base - dy < H:
-                    img[base - dy, x + dx] = rp[2] if dx < 0 else rp[3]
+                    img[base - dy, x + dx] = rp[1] if (dx < 0 and dy > 0) else rp[2] if dy > 0 else rp[3]
 
     # ---- frame -------------------------------------------------------------------------------------------
     def frame(self, fi):
