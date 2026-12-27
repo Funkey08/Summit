@@ -60,6 +60,10 @@ per-pixel forest/fynbos into a few large stands (box vote over `k` of the width,
 Table Mountain and Rainier (`rainier.py`, from Reflection Lakes: rib-rule cleavers, fir-spire crest drawn along
 the forest's top edge, forest squeezed for a wide lake mirror, alpenglow wallpaper).
 
+Cycle 8: Half Dome is repainted after the label render (`half_dome.recompose`, per-time `RECOMP_P`): the dome
+zone keeps its own voted light/mid/shade in granite inks, the other walls and the far Sierra become one or two
+flat inks each, and the forest is ONE dark band along the bottom with a seeded conifer-tip edge. Framing fov 28.
+
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
 nearest large neighbour (`despeckle`), and only then coloured and downsampled.
