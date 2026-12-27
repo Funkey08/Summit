@@ -460,10 +460,10 @@ def araucaria(img, P, cx, base, h):
             put(img, x0 + dx, y + 1, con[2])
         run -= 1
         if run > 0:
-            y += 2 + int(r.random() * 2)                              # dense clump
+            y += 1 + int(r.random() * 2)                              # dense clump: whorls merge into one mass
         else:
-            y += 4 + int(r.random() * 4) + int(t * 2)                 # a gap: trunk shows
-            run = 2 + int(r.random() * 3)
+            y += 5 + int(r.random() * 4) + int(t * 2)                 # a gap: trunk shows
+            run = 3 + int(r.random() * 3)
     put(img, int(round(tx(base - h - 1))), base - h - 1, con[0])
 
 
