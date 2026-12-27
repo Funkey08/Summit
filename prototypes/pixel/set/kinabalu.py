@@ -492,7 +492,7 @@ def araucaria(img, P, cx, base, h):
     put(img, int(round(tx(base - h - 1))), base - h - 1, con[0])
 
 
-def caribbean_pine(img, P, cx, base, h, r, tw=3):
+def caribbean_pine(img, P, cx, base, h, r, tw=3, sc=1.0):
     """Caribbean pine (ref-2 left): a tall, slightly kinked trunk bare below and an open crown of a few big,
     flat-topped needle masses at irregular heights, held on short rising limbs (c6: lead-review-c5 'ladder':
     no evenly alternating tufts on 1-px rungs). c7: `tw` trunk width (a near tree is thicker)."""
@@ -514,7 +514,7 @@ def caribbean_pine(img, P, cx, base, h, r, tw=3):
     for gt, side, reach, size in groups:
         gy = base - h + 4 + gt * h
         x0 = int(tx(gy)) + 1
-        gx = x0 + side * reach * (0.85 + r.random() * 0.3)
+        gx = x0 + side * reach * sc * (0.85 + r.random() * 0.3)   # c7: sc = crown scale of a near tree
         gyc = gy - (reach * 0.25 if side else 0)                    # limbs rise toward the mass
         if side:
             n = max(2, int(abs(gx - x0)))
@@ -523,15 +523,15 @@ def caribbean_pine(img, P, cx, base, h, r, tw=3):
                 ly = gy + (gyc - gy) * k / n + 1
                 put(img, lx, ly, tr[1])
                 put(img, lx, ly + 1, tr[1])
-        rx, ry = (7.5 + r.random() * 3) * size, (3.0 + r.random() * 1.2) * size
-        nsub = 12 + int(r.random() * 6)
+        rx, ry = (7.5 + r.random() * 3) * size * sc, (3.0 + r.random() * 1.2) * size * sc
+        nsub = int((12 + int(r.random() * 6)) * sc)
         subs = []
         for i in range(nsub):                                       # needle bunches along the outer limb
             f = 0.35 + 0.75 * r.random() if side else r.random()
             bx = x0 + (gx - x0) * f if side else gx
             subs.append((bx + (r.random() - 0.5) * rx * (0.9 if side else 1.6),
                          gyc + (gy - gyc) * (1 - f) * 0.5 + (r.random() - 0.65) * ry * 1.2,
-                         2.0 + r.random() * 2.0 * size, 1.5 + r.random() * 1.1))
+                         (2.0 + r.random() * 2.0 * size) * sc, (1.5 + r.random() * 1.1) * sc))
         subs.sort(key=lambda q: q[1])
         for qx, qy, qrx, qry in subs:
             for y in range(int(qy - qry) - 1, int(qy + qry) + 2):
@@ -733,7 +733,7 @@ class Scene:
         # c7 (lead-review-c6: the left pine was ten houses tall yet barely nearer than the village): both pines
         # now stand truly near, at the foot of the Perkasa lawn below the frame's bottom edge (trunks run out of
         # the frame), so their size is that of the nearest things in view, not of the village's distance
-        caribbean_pine(land, P, 18, H + 8, 132, rng(11), tw=4)
+        caribbean_pine(land, P, 18, H + 8, 132, rng(11), tw=4, sc=1.35)
         araucaria(land, P, 300, H + 8, 104)
         self.base = land
         # clouds only on the forest under the rock, never over the farm hills or in front of the pines
