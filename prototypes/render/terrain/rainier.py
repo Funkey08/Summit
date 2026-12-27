@@ -126,6 +126,41 @@ def extras(style):
     return f
 
 
+# ---- evening cycle 1: the colours of the place (noon only): reddish-grey andesite, deep fir green, a jade lake
+DAY = dict(DAY,
+           pal=dict(DAY["pal"], rock=[(92, 70, 76), (134, 104, 100), (174, 140, 122)],
+                    forest=[(20, 58, 44), (30, 76, 52), (50, 98, 60)],
+                    grass=[(20, 58, 44), (30, 76, 52), (50, 98, 60)]),
+           water=(40, 118, 140), bank=(32, 60, 40), tuft=(96, 132, 60))
+
+_base_extras = extras
+
+
+def extras(style):
+    """Noon adds the Reflection Lakes summer wildflowers (lupine, paintbrush, bistort) in drifts on the bank."""
+    base = _base_extras(style)
+    if style is not DAY:
+        return base
+
+    def f(img, sc, lab, ss):
+        import numpy as np
+        from PIL import ImageDraw
+        img = base(img, sc, lab, ss)
+        W, H = img.size
+        dr = ImageDraw.Draw(img)
+        rng = np.random.default_rng(41)
+        cols = [(124, 96, 196), (124, 96, 196), (222, 72, 58), (244, 242, 230)]
+        for cx in rng.uniform(0.0, 1.0, 9):
+            col = cols[rng.integers(len(cols))]
+            for _ in range(26):
+                x = (cx + rng.normal(0, 0.03)) * W
+                y = rng.uniform(0.968, 0.995) * H
+                r = H * rng.uniform(0.0028, 0.0045)
+                dr.ellipse([x - r * 0.7, y - r * 1.6, x + r * 0.7, y + r * 0.4], fill=col)
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     # cycle 9 (auditor set08: "lopsided wedge cut by the right edge"): fov 44 -> 56, summit 0.55 -> 0.50: the
