@@ -114,6 +114,7 @@ flat along a cloud bank or the valley floor (Fuji's 5th-station traverse, Half D
 | `near.snow` | patchy snow on a rocky near layer, fraction | 0 |
 | `near.streaks` | gully streaks on that snow | auto |
 | `near.faceDepth` | stop near-layer faces this far below their top | full height when `rock: true` |
+| `near.ceiling` | `[[x, y], ...]`: a line the near layers never rise above over its x range (straight segments), for a foothill the DEM draws taller than the hero behind it (Manaslu's left ridge from Lho); the ridge keeps its own shape wherever it is already lower | none |
 | `plume` | summit snow plume (only peaks over 4500 m with snow) | landscape `plume` |
 
 Any value in `mountain` (and most element fields) may be a **seasonal object**, see *Seasons*.
@@ -125,6 +126,11 @@ gentle step (`shade` 0.5). Fuji keeps the board's one clear shaded side with `"s
 `faces` places the faces by hand: one face per entry, on the summit or shoulder nearest `x`.
 `side` is `"auto"` (away from the light), `"left"` or `"right"`. `strength` overrides `shade`
 for that face. `depth` (0-1) stops the face part of the way down, and the face tapers to a point.
+A face entry with `points` instead (`{"points": [[x, y], ...], "strength": 0.45}`, frame units, clipped to the
+hero) is a face traced from a photograph: it shades rock and snow like a computed face but follows the real
+crest (Manaslu: the crest from the main summit down-right, the face under the pinnacle in shade). Bend the crest
+in a few small steps (never a ruler line) and put the polygon's other edges in the sky or behind the near ridge,
+so only the crest edge shows. A list holding only traced faces has no computed faces.
 ```json
 "mountain": {
   "shade": 0.45,
@@ -159,7 +165,8 @@ A band with `"over": "snow"` is painted after the snow cap instead of under it: 
 and run down a snow face (Vinson: `snow.line` 1.0 makes the whole wall white, then a few broad `cinder` buttresses of
 different widths, each with a darker shade band (same material, lower haze) on one side, and some thin or short ribs at
 uneven gaps, all narrowing into blunt slanted feet in the snow; even, alike ribs read as a curtain, needle feet as icicles). End such ribs well above the near ridge: a rock band
-whose lower edge is cut by a nearer ridge reads as a floating slab.
+whose lower edge is cut by a nearer ridge reads as a floating slab. On Manaslu: one broad stepped buttress, a short
+wide rib, rock on a shoulder's skyline; parallel equal stripes read as claw marks.
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 
