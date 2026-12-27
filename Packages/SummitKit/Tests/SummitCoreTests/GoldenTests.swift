@@ -239,7 +239,7 @@ struct TrailGoldenTests {
     @Test func everyPeak() throws {
         let f = try Fixture.load("trail")
         let lib = try Fixture.library()
-        #expect(lib.entries.count == 48)
+        #expect(lib.entries.count == 49)
         #expect(f["count"]!.i == lib.entries.count)
         for peak in f["peaks"]!.list {
             let m = try lib.mountain(id: peak["id"]!.s)

@@ -54,7 +54,12 @@ def validate_mountain(m, fname=None, report=None):
         ck(isinstance(m.get(k), str) and m[k], f"{k} must be a non-empty string")
     ck(isinstance(m.get("countryCode"), str) and re.fullmatch(r"[A-Z]{2}", m["countryCode"]) is not None,
        "countryCode must be an ISO 3166-1 alpha-2 code")
-    ck(m.get("region") in REGIONS, f"region {m.get('region')!r} not allowed")
+    # a fictional peak (drawn by hand, no elevation data: Death Mountain) says so with "fictional": true,
+    # lives in region "Fictional" and has no survey to check its summit against
+    fictional = m.get("fictional") is True
+    ck(m.get("region") in (REGIONS + ("Fictional",) if fictional else REGIONS), f"region {m.get('region')!r} not allowed")
+    if fictional:
+        ck(isinstance(m.get("source"), str) and m["source"], "a fictional peak must say what it was drawn from (source)")
     ck(m.get("biome") in BIOMES, f"biome {m.get('biome')!r} not allowed")
     ck(m.get("custom") is False, "custom must be false for shipped peaks")
     ck(finite(m.get("lat")) and -90 <= m["lat"] <= 90, "lat out of range")
@@ -174,7 +179,7 @@ def validate_mountain(m, fname=None, report=None):
         ck(raw_ok or r.get("lift"), f"summit in data {r['summit_raw']:.0f} m vs {m['elevation']} m and no correction recorded")
         ck(abs(r["summit_data"] - m["elevation"]) <= 0.015 * m["elevation"],
            f"corrected summit {r['summit_data']:.0f} m still more than 1.5 % from {m['elevation']} m")
-    elif report is not None:
+    elif report is not None and not fictional:
         c.errors.append("no report in tools/mountains/reports/ (summit height check)")
     return c.errors
 

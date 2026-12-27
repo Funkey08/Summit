@@ -1,0 +1,782 @@
+{
+ "note": "Death Mountain (The Legend of Zelda), a fictional peak drawn by hand: the view across Hyrule Field toward Eldin, as in Breath of the Wild and Ocarina of Time. A steep dark basalt cone (cinder) with reddish-brown upper slopes, a glowing lip on the crater notch and two lava streams down the flanks; a ring of smoke cloud hangs round the summit (lenticular + stratus pieces until the renderer has a smoke plume); Eldin's dark volcanic foothills round its foot with the lava moat glinting in the gap under the west flank; in front the green rolls of Hyrule Field with broadleaf clumps, a road toward the mountain and a stone ruin. Original block art; generator tools/scenes/death_mountain.py.",
+ "mountain": {
+  "material": "cinder",
+  "materialHaze": 0.06,
+  "snow": {
+   "line": 0
+  },
+  "shade": 0.55,
+  "farShade": 0.5,
+  "faces": [
+   {
+    "x": 992,
+    "side": "auto",
+    "strength": 0.5,
+    "depth": 0.75
+   }
+  ],
+  "facets": false,
+  "bands": [
+   {
+    "points": [
+     [
+      900,
+      250
+     ],
+     [
+      1180,
+      250
+     ],
+     [
+      1180,
+      340.8
+     ],
+     [
+      1170,
+      339.3
+     ],
+     [
+      1160,
+      338.5
+     ],
+     [
+      1150,
+      339.6
+     ],
+     [
+      1140,
+      343.1
+     ],
+     [
+      1130,
+      348.5
+     ],
+     [
+      1120,
+      353.1
+     ],
+     [
+      1110,
+      353.6
+     ],
+     [
+      1100,
+      349.3
+     ],
+     [
+      1090,
+      342.2
+     ],
+     [
+      1080,
+      335.8
+     ],
+     [
+      1070,
+      332.1
+     ],
+     [
+      1060,
+      331.1
+     ],
+     [
+      1050,
+      331.9
+     ],
+     [
+      1040,
+      333.7
+     ],
+     [
+      1030,
+      335.8
+     ],
+     [
+      1020,
+      338.3
+     ],
+     [
+      1010,
+      341.6
+     ],
+     [
+      1000,
+      346.7
+     ],
+     [
+      990,
+      354.1
+     ],
+     [
+      980,
+      362.1
+     ],
+     [
+      970,
+      366.8
+     ],
+     [
+      960,
+      365.0
+     ],
+     [
+      950,
+      358.1
+     ],
+     [
+      940,
+      350.4
+     ],
+     [
+      930,
+      344.6
+     ],
+     [
+      920,
+      340.9
+     ],
+     [
+      910,
+      338.3
+     ],
+     [
+      900,
+      336.0
+     ]
+    ],
+    "material": "roofRust",
+    "haze": 0.22
+   },
+   {
+    "points": [
+     [
+      1017,
+      282
+     ],
+     [
+      1004,
+      308
+     ],
+     [
+      993,
+      340
+     ],
+     [
+      978,
+      372
+     ],
+     [
+      958,
+      404
+     ],
+     [
+      944,
+      436
+     ],
+     [
+      934,
+      468
+     ],
+     [
+      931,
+      492
+     ],
+     [
+      932,
+      494
+     ],
+     [
+      942,
+      472
+     ],
+     [
+      955,
+      442
+     ],
+     [
+      970,
+      410
+     ],
+     [
+      991,
+      376
+     ],
+     [
+      1006,
+      343
+     ],
+     [
+      1016,
+      311
+     ],
+     [
+      1031,
+      284
+     ]
+    ],
+    "material": "flame",
+    "haze": 0.0,
+    "glow": 1
+   },
+   {
+    "points": [
+     [
+      962,
+      400
+     ],
+     [
+      948,
+      414
+     ],
+     [
+      930,
+      432
+     ],
+     [
+      918,
+      452
+     ],
+     [
+      919,
+      454
+     ],
+     [
+      938,
+      438
+     ],
+     [
+      956,
+      420
+     ],
+     [
+      970,
+      410
+     ]
+    ],
+    "material": "flame",
+    "haze": 0.0,
+    "glow": 1
+   },
+   {
+    "points": [
+     [
+      1049,
+      285
+     ],
+     [
+      1063,
+      314
+     ],
+     [
+      1080,
+      350
+     ],
+     [
+      1095,
+      386
+     ],
+     [
+      1116,
+      424
+     ],
+     [
+      1138,
+      456
+     ],
+     [
+      1152,
+      478
+     ],
+     [
+      1153,
+      480
+     ],
+     [
+      1149,
+      450
+     ],
+     [
+      1129,
+      420
+     ],
+     [
+      1109,
+      384
+     ],
+     [
+      1093,
+      348
+     ],
+     [
+      1076,
+      312
+     ],
+     [
+      1061,
+      283
+     ]
+    ],
+    "material": "flame",
+    "haze": 0.0,
+    "glow": 1
+   },
+   {
+    "points": [
+     [
+      1010,
+      279
+     ],
+     [
+      1040,
+      283
+     ],
+     [
+      1068,
+      277
+     ],
+     [
+      1062,
+      289
+     ],
+     [
+      1040,
+      293
+     ],
+     [
+      1016,
+      290
+     ]
+    ],
+    "material": "flame",
+    "haze": 0.0,
+    "glow": 1
+   },
+   {
+    "points": [
+     [
+      676,
+      639
+     ],
+     [
+      730,
+      635
+     ],
+     [
+      800,
+      634
+     ],
+     [
+      856,
+      637
+     ],
+     [
+      800,
+      641
+     ],
+     [
+      730,
+      642
+     ]
+    ],
+    "material": "flame",
+    "haze": 0.05,
+    "glow": 0.9
+   }
+  ],
+  "near": {
+   "material": "cinder",
+   "rock": false
+  }
+ },
+ "species": {
+  "field": [
+   [
+    "tree/broadleaf",
+    "deep",
+    3
+   ],
+   [
+    "tree/broadleaf",
+    "green",
+    2
+   ],
+   [
+    "tree/walnut",
+    "deep",
+    1.2
+   ],
+   [
+    "tree/maple",
+    "green",
+    0.6
+   ]
+  ],
+  "lone": [
+   [
+    "tree/broadleaf",
+    "green",
+    2
+   ],
+   [
+    "tree/walnut",
+    "deep",
+    1
+   ]
+  ]
+ },
+ "clouds": [
+  {
+   "asset": "cloud/lenticular-a",
+   "alt": 4480,
+   "f": 1,
+   "x": 1040,
+   "scale": 0.85,
+   "night": true
+  },
+  {
+   "asset": "cloud/stratus-a",
+   "alt": 3420,
+   "f": 1,
+   "x": 890,
+   "scale": 0.7
+  },
+  {
+   "asset": "cloud/stratus-b",
+   "alt": 3330,
+   "f": 1,
+   "x": 1190,
+   "flip": true,
+   "day": true,
+   "scale": 0.65
+  },
+  {
+   "asset": "cloud/cumulus-b",
+   "alt": 3000,
+   "f": 2.6,
+   "x": 260,
+   "day": true,
+   "scale": 0.6
+  }
+ ],
+ "birds": [
+  {
+   "kind": "soar",
+   "cx": 1260,
+   "cy": 470,
+   "R": 90,
+   "om": 0.14,
+   "a0": 0.7,
+   "w": 20
+  },
+  {
+   "kind": "flock",
+   "n": 6,
+   "x0": 360,
+   "y0": 620,
+   "v": 38,
+   "spread": 24,
+   "w": 8,
+   "seed": 5
+  }
+ ],
+ "elements": [
+  {
+   "type": "plain",
+   "name": "field",
+   "y0": 692,
+   "y1": 940,
+   "power": 1.5,
+   "wobble": 6,
+   "edge": [
+    [
+     -20,
+     683.6
+    ],
+    [
+     40,
+     681.8
+    ],
+    [
+     100,
+     680.2
+    ],
+    [
+     160,
+     679.0
+    ],
+    [
+     220,
+     678.2
+    ],
+    [
+     280,
+     678.0
+    ],
+    [
+     340,
+     678.5
+    ],
+    [
+     400,
+     679.5
+    ],
+    [
+     460,
+     680.9
+    ],
+    [
+     520,
+     682.6
+    ],
+    [
+     580,
+     684.7
+    ],
+    [
+     640,
+     687.0
+    ],
+    [
+     700,
+     689.5
+    ],
+    [
+     760,
+     690.9
+    ],
+    [
+     820,
+     690.3
+    ],
+    [
+     880,
+     688.6
+    ],
+    [
+     940,
+     686.6
+    ],
+    [
+     1000,
+     684.7
+    ],
+    [
+     1060,
+     682.3
+    ],
+    [
+     1120,
+     679.4
+    ],
+    [
+     1180,
+     676.6
+    ],
+    [
+     1240,
+     674.8
+    ],
+    [
+     1300,
+     674.5
+    ],
+    [
+     1360,
+     675.6
+    ],
+    [
+     1420,
+     677.3
+    ],
+    [
+     1480,
+     679.2
+    ],
+    [
+     1540,
+     681.1
+    ],
+    [
+     1600,
+     682.9
+    ]
+   ],
+   "scale": [
+    1.6,
+    13.6
+   ],
+   "ink": "leaf.green.1",
+   "mix": [
+    "ground0",
+    0.4
+   ]
+  },
+  {
+   "type": "meadows",
+   "on": "field",
+   "patches": [
+    [
+     1180,
+     0.2,
+     120,
+     4,
+     "hay",
+     0.3
+    ]
+   ]
+  },
+  {
+   "type": "road",
+   "on": "field",
+   "points": [
+    [
+     1000,
+     0.0
+    ],
+    [
+     1090,
+     0.15
+    ],
+    [
+     1010,
+     0.38
+    ],
+    [
+     860,
+     0.7
+    ],
+    [
+     760,
+     1.0
+    ]
+   ],
+   "width": [
+    1.2,
+    26
+   ],
+   "ink": "road"
+  },
+  {
+   "type": "clump",
+   "on": "field",
+   "x": 1215,
+   "t": 0.12,
+   "tSpread": 0.02,
+   "n": 6,
+   "spread": 46,
+   "species": "field"
+  },
+  {
+   "type": "clump",
+   "on": "field",
+   "x": 880,
+   "t": 0.22,
+   "tSpread": 0.03,
+   "n": 4,
+   "spread": 34,
+   "species": "field"
+  },
+  {
+   "type": "clump",
+   "on": "field",
+   "x": 1450,
+   "t": 0.3,
+   "tSpread": 0.03,
+   "n": 3,
+   "spread": 30,
+   "species": "field"
+  },
+  {
+   "type": "clump",
+   "on": "field",
+   "x": 640,
+   "t": 0.42,
+   "tSpread": 0.03,
+   "n": 5,
+   "spread": 50,
+   "species": "field"
+  },
+  {
+   "type": "scatter",
+   "on": "field",
+   "species": "lone",
+   "n": 9,
+   "power": 1.6,
+   "t": [
+    0.02,
+    0.7
+   ],
+   "haze": 0.15,
+   "avoid": [
+    [
+     1215,
+     0.12,
+     90
+    ],
+    [
+     880,
+     0.22,
+     70
+    ],
+    [
+     1450,
+     0.3,
+     70
+    ],
+    [
+     640,
+     0.42,
+     90
+    ],
+    [
+     1300,
+     0.16,
+     60
+    ]
+   ]
+  },
+  {
+   "type": "foreground",
+   "side": "right",
+   "rise": 70,
+   "reach": 0.34,
+   "ink": "ground2",
+   "points": [
+    [
+     0,
+     96
+    ],
+    [
+     120,
+     86
+    ],
+    [
+     240,
+     64
+    ],
+    [
+     380,
+     32
+    ],
+    [
+     520,
+     0
+    ]
+   ],
+   "items": [
+    {
+     "asset": "tree/broadleaf-b",
+     "h": 290,
+     "x": 110,
+     "lean": -2
+    },
+    {
+     "asset": "rock/boulder-b",
+     "h": 46,
+     "x": 300
+    }
+   ]
+  }
+ ]
+}

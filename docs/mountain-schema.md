@@ -169,3 +169,14 @@ climbers' lamps along the trail at night), `grass`. Tree kinds: `fir`,
 - For real peaks: the summit height measured in the elevation data is within
   1.5 % of the surveyed `elevation`, or a summit correction was applied and is
   noted in the build report.
+
+## Fictional peaks
+
+A peak drawn by hand with no elevation data (Death Mountain, from The Legend of
+Zelda) uses the same schema plus `"fictional": true` and a `"source"` string
+saying what it was drawn from. Its `region` is `"Fictional"`, its `country` the
+fictional land (`"Hyrule"`) and its `countryCode` a user-assigned ISO code
+(`"XH"`; the app draws a plain swatch for a code without a flag). It has no
+build report, so validate.py skips the summit-height check for it; every other
+invariant holds. Its ridges, trail and composition come from one generator
+script (`tools/scenes/death_mountain.py`), not from `build.py`.

@@ -185,7 +185,7 @@ struct BuilderTests {
 
     @Test func everyPeakBuildsAtFourHours() throws {
         let b = SceneBuilder(assets: Repo.assets)
-        #expect(Repo.library.entries.count == 48)
+        #expect(Repo.library.entries.count == 49)
         for e in Repo.library.entries {
             let m = try Repo.library.mountainWithLandscape(id: e.id)
             for h in Repo.hours {

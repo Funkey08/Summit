@@ -249,6 +249,23 @@
       "clockEnd": 10.51
     },
     {
+      "id": "death-mountain",
+      "name": "Death Mountain",
+      "country": "Hyrule",
+      "countryCode": "XH",
+      "region": "Fictional",
+      "lat": 35.0,
+      "lon": -140.0,
+      "elevation": 4180,
+      "minutes": 60,
+      "trail": "Death Mountain Trail",
+      "startElevation": 861,
+      "biome": "volcanic",
+      "view": "Hyrule Field",
+      "clockStart": 16.0,
+      "clockEnd": 25.5
+    },
+    {
       "id": "nevado-de-toluca",
       "name": "Nevado de Toluca",
       "localName": "Xinantécatl",
