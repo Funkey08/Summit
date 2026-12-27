@@ -274,6 +274,15 @@ def chain(*fs):
     return f
 
 
+# ---- evening cycle 1: the colours of the place: warm Sierra granite (grey with a gold cast), deep green
+# Jeffrey/ponderosa pine forest (the night and dusk keep their palettes)
+DAY = dict(DAY,
+           pal=dict(DAY["pal"], rock=[(108, 106, 118), (184, 172, 156), (236, 224, 198)],
+                    forest=[(26, 64, 48), (38, 82, 54), (62, 104, 60)],
+                    grass=[(26, 64, 48), (38, 82, 54), (62, 104, 60)]),
+           near=[(60, 62, 56), (104, 98, 86)])
+
+
 def main():
     t0 = time.time()
     # cycle 8: fov 36 -> 28, summit 0.60/0.27 -> 0.62/0.30: the dome larger, centred-right, open sky above

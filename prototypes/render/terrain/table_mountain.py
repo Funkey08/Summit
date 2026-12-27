@@ -98,6 +98,15 @@ def beach(style):
     return f
 
 
+# ---- evening cycle 1: the colours of the place: warm grey-ochre Table Mountain sandstone, olive fynbos,
+# Atlantic blue bay (the night and dusk keep their palettes)
+DAY = dict(DAY,
+           pal=dict(DAY["pal"], rock=[(80, 70, 72), (116, 100, 90), (156, 136, 110)],
+                    forest=[(58, 80, 52), (80, 100, 60), (112, 122, 74)],
+                    grass=[(58, 80, 52), (80, 100, 60), (112, 122, 74)]),
+           water=(28, 116, 152), sand=(238, 216, 172), wet=(204, 178, 138))
+
+
 def main():
     t0 = time.time()
     T.PEAKS["table-mountain"]["water"]["probe"] = (-33.86, 18.45)     # open Table Bay
