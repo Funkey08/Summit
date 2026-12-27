@@ -149,7 +149,7 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
     col = mix(col, ic, c5 * st.get("index_alpha", 0.95))
     # occlusion edges (a near ridge in front of far ground) and the skyline: one crisp ridge line
     up = np.vstack([np.full((1, W), np.nan), sc.dist[:-1]])
-    occ = terr & (np.isnan(up) | (np.nan_to_num(up, nan=1e9) > dist * st.get("occ_ratio", 1.35) + 300))
+    occ = terr & (np.isnan(up) | (np.nan_to_num(up, nan=1e9) > dist * st.get("occ_ratio", 1.35) + st.get("occ_add", 300)))
     k = max(1, int(round(st.get("ridge_w", 1.2) * ss)))
     occ2 = occ.copy()
     for i in range(1, k):
