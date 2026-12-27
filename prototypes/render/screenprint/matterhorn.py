@@ -191,9 +191,13 @@ def scene(pr, tod, d):
         if tod == "dawn":
             pr.poly("R", mirpoly, 0.5)
             pr.poly("B", mirpoly, 0.45)
+        else:  # noon: the mirrored east face in the rock's own overprint, a step darker
+            pr.poly("Y", mirpoly, 0.5)
+            pr.poly("R", mirpoly, 0.36)
+            pr.poly("B", mirpoly, 0.68)
         nmir = [(x, LIP + (LIP - y) * RF) for x, y in north]
         pr.poly("Y", [(x, min(LB, max(LIP, y))) for x, y in nmir], 0.12)
-        if tod == "dawn":
+        if tod in ("dawn", "noon"):
             pr.poly("B", [(x, min(LB, max(LIP, y))) for x, y in nmir], 0.95)
             pr.poly("R", [(x, min(LB, max(LIP, y))) for x, y in nmir], 0.2)
     # the summit snow crest in the mirror (cut by the near shore: a partial reflection)
