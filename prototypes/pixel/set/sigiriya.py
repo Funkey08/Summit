@@ -338,6 +338,14 @@ class Scene:
                 for k in range(gl):
                     put(fg, gx + k, gy, P('glint'))
         # near shrubs in front (ref-1 lawn edges): a few bush groups of very different size in the bottom
+        # pm9: a lone mango on the lawn between the big pool and the path, with its noon shadow pooled under it
+        lwr = P.ramp('lawn')
+        for yy in range(176, 181):
+            for xx in range(128, 156):
+                if ((xx + 0.5 - 142) / 13) ** 2 + ((yy + 0.5 - 178.5) / 2.6) ** 2 <= 1:
+                    put(fg, xx, yy, lwr[3])
+        tree_trunk(fg, P, 141, 168, 178, 2)
+        blob_canopy(P, fg, 'mango', 77, 131, 153, (lambda x: 156), 171, size=(4, 7), density=1.6)
         # corners, some overlapping the pool rims, so the garden has a foreground layer
         for (cx, cy, rw, kind, seed) in ((8, 196, 13, 'mango', 51), (30, 201, 8, 'rain', 52), (300, 192, 15, 'mango', 53),
                                          (278, 200, 9, 'rain', 54), (126, 186, 5, 'rain', 55)):
