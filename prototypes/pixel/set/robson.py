@@ -134,7 +134,7 @@ def paint_face(P, img, mask, M, ridge, night):
     # the waterfall streak in the central gully (ref-3): 2 px wide, broken
     wx = int(sx) + 4
     for y in range(int(sy) + 34, FACE_BASE + 4):
-        if (y // 3) % 4 == 3:
+        if y in (int(sy) + 47, int(sy) + 48, int(sy) + 58):   # c8: two short breaks only (no dash line)
             continue
         xx = wx + int((y - sy) * 0.04)
         for d in (0, 1):
@@ -152,17 +152,19 @@ def paint_walls(P, img, M, night):
         top = ridge[x]
         for y in range(max(0, top), FOREST_BASE):
             d = y - top
-            v = n(x / 4.0, y / 3.0)
+            # c8: calm broad stands (no camo): low-frequency value in 2x2 cells, a gentle slope-wise lean
+            xs, ys = x // 2 * 2, y // 2 * 2
+            lean = 0.5 if side[x] == 0 else -0.5
+            v = n(xs / 11.0 + ys * lean / 11.0, ys / 5.0) * 0.8 + n(xs / 4.0 + 90, ys / 3.0 + 90) * 0.2
             # bare rock above the treeline where the wall is high (left wall, upper right)
-            if top < 96 and y < 92 and d < 22:
-                c = wr[0] if (side[x] == 0 and v > 0.45) or (side[x] == 1 and v > 0.6) else wr[1]
-                if v > 0.78 and d > 3:
+            if top < 96 and y < 90 + (v - 0.5) * 8 and d < 26:
+                c = wr[0] if v > 0.5 else wr[1]
+                if v > 0.74 and d > 3:
                     c = sn[2]                                 # snow lingering in the gullies
             else:
-                lit = (side[x] == 1) == (v > 0.5)
-                c = wl[0] if (v > 0.66) else wl[1] if v > 0.42 else wl[2]
+                c = wl[0] if v > 0.68 else wl[1] if v > 0.4 else wl[2]
                 if d > 40:
-                    c = wl[2] if v > 0.5 else wl[3]
+                    c = wl[1] if v > 0.6 else wl[2] if v > 0.3 else wl[3]
             img[y, x] = c
     # a few conifer spires along the forested wall skyline (never on the rock tops)
     msk = np.zeros((H, W), dtype=bool)
@@ -201,21 +203,22 @@ def paint_forest(P, img, night):
 def paint_aspens(P, img, r, night):
     """Trembling aspens at the forest's front edge (ref-3): pale trunks, round light crowns, a few gold."""
     asp, gold, tr = P.ramp('aspen'), P.ramp('gold'), P.ramp('trunk')
-    groups = ((14, 3), (64, 2), (118, 4), (176, 2), (212, 3), (262, 4), (300, 2))
+    groups = ((10, 5), (60, 3), (112, 6), (172, 3), (206, 5), (256, 6), (298, 4))
     for gx, n in groups:
+        x = gx
         for k in range(n):
-            x = gx + k * (4 + int(r.random() * 4)) + int(r.random() * 3)
+            x += 3 + int(r.random() * 3)                       # c8: crowns touch, a grove not a row of lollipops
             yb = FOREST_BASE + int(r.random() * 2)
-            h = 13 + int(r.random() * 9)
-            turned = r.random() < 0.28
+            h = 15 + int(r.random() * 10)
+            turned = r.random() < 0.25
             ramp = [gold[0], gold[1], asp[2]] if turned else asp
-            # trunk: 2 px, pale, bare up to the crown
-            ch = int(h * 0.55)
+            # trunk: 2 px, pale; only the lower third shows under the narrow crown
+            ch = int(h * 0.68)
             for y in range(yb - h + ch // 2, yb + 1):
                 put(img, x, y, tr[0])
                 put(img, x + 1, y, tr[1])
             cx, cy = x + 0.5, yb - h + ch / 2.0
-            rx, ry = 2.6 + r.random() * 1.6, ch / 2.0
+            rx, ry = 2.4 + r.random() * 1.2, ch / 2.0
             nz = vnoise(int(r.random() * 9999))
             for yy in range(int(cy - ry) - 1, int(cy + ry) + 2):
                 for xx in range(int(cx - rx) - 2, int(cx + rx) + 3):
@@ -313,7 +316,8 @@ def paint_fence(P, img):
 def cap_cloud(P, img, M, r):
     """The lens cap cloud resting just above the summit dome (ref-3): smooth lit top, shaded curved base."""
     cl = P.ramp('cloud')
-    cx, cy = M.sx + 4, M.sy - 1                 # c8: resting on the dome (ref-3), not floating above it
+    cx = M.sx + 4
+    cy = min(M.ridge_top if hasattr(M, 'ridge_top') else M.sy, M.sy) + 0.5   # c8: base overlaps the dome
     rx, ry = 21.0, 4.6
     for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
         for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
@@ -345,6 +349,7 @@ class Scene:
         self.land = layer()
         self.mask = np.zeros((H, W), dtype=np.uint8)
         self.ridge = hero_ridge(M)
+        M.ridge_top = float(self.ridge[int(M.sx) - 2:int(M.sx) + 3].min())
         paint_face(P, self.land, self.mask, M, self.ridge, night)
         self.cap = layer()
         cap_cloud(P, self.cap, M, r)
