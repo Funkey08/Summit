@@ -260,6 +260,7 @@ def heather_belt(P, img):
     hb = P.ramp('heath')
     r = rng(41)
     n = vnoise(42)
+    nl = vnoise2(43)
     base = np.array([FLOOR_Y + 2 + (n(x / 8.0) - 0.5) * 4 + (n(x / 23.0 + 70) - 0.5) * 9 for x in range(W)])
     for x in range(W):
         img[int(base[x]) + 2:FLOOR_Y + 8, x] = hb[3]
@@ -293,6 +294,8 @@ def heather_belt(P, img):
                     nx, ny = (xx + 0.5 - x) / rx, (yy + 0.5 - cy) / ry
                     if nx * nx + ny * ny <= 1:
                         img[yy, xx] = hb[0] if (ny * 0.85 + nx * 0.5) < -0.5 else (hb[1] if ny < 0.4 else hb[2])
+                        if ny < 0.0 and nl(xx / 4.0, yy / 2.5) > 0.66:
+                            img[yy, xx] = P('silver', 1)     # cycle 6 (ref-4): grey-green beard lichen on the crowns
             x += rad * (1.5 + r.random() * 0.7)
 
 
