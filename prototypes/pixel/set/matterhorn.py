@@ -475,12 +475,17 @@ def foot_glaciers(c, M, east, north):
     sx_ = np.clip((xx + 0.55 * (yy - 108)).astype(int) + 10, 0, W + 39)
     rib = rn[yy, sx_]                                   # facets elongated along the fall line (down-left)
     ze, zn = zone & east, zone & north
-    c[ze] = np.where(rib < 0.42, I['mr3'], I['mr2'])[ze]          # lower and in haze: darker than the face
-    c[zn] = np.where(rib < 0.5, I['mrN1'], I['mrN0'])[zn]
+    # the lit face's ribs reach down into the base for a few rows (no ruled horizontal cut between them)
+    dy = yy - fl[None, :]
+    ze &= ~((dy < 6) & (rib > 0.5 + 0.06 * dy))
+    c[ze] = np.where(rib < 0.42, I['mrN1'], I['mrN0'])[ze]        # lower and in haze: cool blue-grey (ref-1 base)
+    sxn = np.clip((xx - 0.55 * (yy - 108)).astype(int) + 10, 0, W + 39)
+    ribn = rn[yy, sxn]                                  # the north side's facets fall down-right
+    c[zn] = np.where(ribn < 0.25, I['mrN1'], I['mrN0'])[zn]
     # (x0, x1, top, depth at the middle, lobes [(x centre, half width, extra depth)], seed)
     bodies = [(126, 177, 110, 7, [(146, 8, 7), (166, 5, 2)], 311),
               (209, 236, 103, 6, [(226, 5, 3)], 313),
-              (241, 266, 113, 5, [(252, 6, 2)], 314)]
+              (241, 266, 108, 8, [(252, 6, 2)], 314)]
     snow = np.zeros((H, W), bool)
     for (x0, x1, top, dep, lobes, sd) in bodies:
         tn = vnoise(W, 4, sd, 1.3)
