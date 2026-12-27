@@ -1,0 +1,20 @@
+# g-contour: colour contour-line art
+
+The real terrain, ray-cast per pixel from each scene's viewpoint (cached DEM via tools/mountains, projection copied
+from Track F's terrain renderer into `fcast.py`), drawn as stacked contour lines with hypsometric colour bands between
+them: a coloured relief map stood on edge (Imhof colours: greens low, ochre and rust mid, violet-grey rock, white
+snow). Small flat map-style glyphs (torii, houses, chalets, larches, acacias, elephants, stupas, prayer flags, yaks)
+are placed by real lat/lon (hidden when occluded) or by screen position on the ground.
+
+- `contour.py`: renderer (bands, light/shade tint, distance haze, analytic AA contour lines with crowd fade, index
+  lines every 5th, quarter-step form lines on near ground, occlusion ridge lines, water ripple rows, stepped sky,
+  stars and moon, snow/rock rules).
+- `glyphs.py`: pictograms drawn at 4x per glyph and downsampled; `cluster()` for towns.
+- `fuji.py`, `matterhorn.py`, `kilimanjaro.py`, `everest.py`: per-peak palettes, framing and glyph lists.
+
+Run (from this folder):
+
+    nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python fuji.py [app] [wall]
+
+Output defaults to `/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/g-contour` (override with
+`CONTOUR_OUT`). About 15 s per app image, 35 s per wallpaper.
