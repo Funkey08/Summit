@@ -464,6 +464,27 @@ struct CompositionTests {
         #expect(fh.snowHoles.isEmpty)
     }
 
+    @Test func leanedFaceAndIcePatches() throws {
+        // a face's `lean` swings its shade line out along the ridge; 0 keeps the default face exactly
+        let m = try Repo.library.mountainWithLandscape(id: "kilimanjaro")
+        let ridge = m.layers[m.peakLayer].ridge
+        let x = m.summit.x
+        let plain = MountainShapes.shadeFaces(ridge, away: 1, seed: 5, minProminence: 40, bottom: 800, specs: [FaceSpec(x: x)])
+        let zero = MountainShapes.shadeFaces(ridge, away: 1, seed: 5, minProminence: 40, bottom: 800, specs: [FaceSpec(x: x, lean: 0)])
+        let leaned = MountainShapes.shadeFaces(ridge, away: 1, seed: 5, minProminence: 40, bottom: 800, specs: [FaceSpec(x: x, lean: 0.6)])
+        #expect(plain.map(\.polygon) == zero.map(\.polygon))
+        let area = { (p: [CGPoint]) -> Double in
+            abs(zip(p, p.dropFirst() + [p[0]]).reduce(0) { $0 + Double($1.0.x * $1.1.y - $1.1.x * $1.0.y) }) / 2
+        }
+        #expect(area(leaned[0].polygon) < area(plain[0].polygon))
+        // `patches`: stand-alone ice fields, each one closed shape where it is placed
+        let lobed = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: 800, fraction: 0.05, seed: 41, wander: 0,
+                                             lobes: [], islands: [], fields: [[x - 30, x + 30]], patches: [[x - 70, m.summit.y + 40, 60, 14, -1]])
+        #expect(lobed.shapes.count == 2)
+        let patch = lobed.shapes[1]
+        #expect(patch.allSatisfy { abs(Double($0.x) - (x - 70)) < 34 && abs(Double($0.y) - (m.summit.y + 40)) < 34 })
+    }
+
     @Test func nightCloudsAreFewAndSoft() throws {
         for id in Self.composed {
             let m = try Repo.library.mountainWithLandscape(id: id)

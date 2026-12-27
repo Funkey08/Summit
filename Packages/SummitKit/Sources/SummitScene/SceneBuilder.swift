@@ -310,7 +310,8 @@ final class BuildContext {
                 layer = RidgeLayer(index: i, role: .hero, points: pts, distanceTone: 1, material: nil, rocky: true,
                                    faces: heroFaces.map(\.polygon),
                                    facets: mo?["facets"]?.bool == false ? [] : MountainShapes.shadeFaces(ridge, away: away, seed: 77, minProminence: 12,
-                                                                                                         bottom: base, depthFraction: 0.45).map(\.polygon),
+                                                                                                         bottom: base, depthFraction: 0.45,
+                                                                                                         lean: specs?.map(\.lean).max() ?? 0).map(\.polygon),
                                    snow: MountainShapes.snowCap(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
                                                                 seed: UInt32(snowOpt?["seed"]?.number ?? 41),
                                                                 streaks: seasonalValue(snowOpt?["streaks"])?.number.map { Int($0) },
@@ -324,7 +325,7 @@ final class BuildContext {
                     let lobed = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
                                                          seed: UInt32(snowOpt?["seed"]?.number ?? 41),
                                                          wander: lo["wander"]?.number ?? 4,
-                                                         lobes: nums(lo["at"]), islands: nums(lo["islands"]), fields: nums(lo["fields"]))
+                                                         lobes: nums(lo["at"]), islands: nums(lo["islands"]), fields: nums(lo["fields"]), patches: nums(lo["patches"]))
                     layer.snow = lobed.shapes
                     layer.snowHoles = lobed.holes
                 }
@@ -390,7 +391,8 @@ final class BuildContext {
             guard f.object != nil else { return nil }
             let x = xValue(f["x"], m.summit.x)
             let side: Int? = f["side"]?.string == "left" ? -1 : f["side"]?.string == "right" ? 1 : nil
-            return FaceSpec(x: x, side: side, strength: f["strength"]?.number.map { max(0, min(1, $0)) }, depth: f["depth"]?.number)
+            return FaceSpec(x: x, side: side, strength: f["strength"]?.number.map { max(0, min(1, $0)) }, depth: f["depth"]?.number,
+                            lean: max(0, min(2, f["lean"]?.number ?? 0)))
         }
     }
 

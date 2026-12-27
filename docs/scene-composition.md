@@ -58,7 +58,7 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `snow.wander` | amplitude of the slow edge wave | 12 |
 | `snow.streakLength` | streak length factor | 1 |
 | `snow.seed` | varies the edge | 41 |
-| `snow.lobes` | opt-in: the cap's outline placed from the photographs instead of the streaked cap (may be seasonal). `at`: `[[x, halfWidth, depth], ...]` in frame units, broad cosine lobes (depth > 0 reaches down) and bays (< 0), clamped to depth <= half width and half width >= 30 so nothing reads as a fang or a drip; `islands`: `[[x, y, w, h], ...]` angular rock outcrops cut out of the snow (both snow tones); `fields`: `[[x0, x1], ...]` separate ice fields on a bare summit (no snow outside); `wander`: slow edge wave (4). Replaces `streaks`/`streakLength`. Used on Kilimanjaro, Rainier, Cotopaxi, Ararat, Villarrica, Toubkal | none |
+| `snow.lobes` | opt-in: the cap's outline placed from the photographs instead of the streaked cap (may be seasonal). `at`: `[[x, halfWidth, depth], ...]` in frame units, broad cosine lobes (depth > 0 reaches down) and bays (< 0), clamped to depth <= half width and half width >= 30 so nothing reads as a fang or a drip; `islands`: `[[x, y, w, h, tilt?], ...]` rock emerging from the snow, cut out of it (both snow tones): a rib down the fall line, broad at its foot, `tilt` leaning it along its ridge (dx per dy). Use few and large, only where the photos show rock inside the snow; elsewhere a bay reads better (small symmetric outcrops look pasted on); `fields`: `[[x0, x1], ...]` separate ice fields on a bare summit (no snow outside; each field thins out to the ridge at its ends); `patches`: `[[x, y, length, thickness, slope], ...]` stand-alone ice fields off the cap (Kibo's diagonal tongues, ledges on Everest's dark pyramid), a lens laid along `slope` (dy per dx), fuller at its upper end; `wander`: slow edge wave (4). Replaces `streaks`/`streakLength`. Used on Kilimanjaro, Rainier, Cotopaxi, Ararat, Villarrica, Toubkal, Everest | none |
 | `faceProminence` | min prominence for a shaded face on the hero | 40 |
 | `shade` | how dark the shaded faces are: 0 = the lit tone, 1 = the full shade ink. "A little block shading" | 0.5 |
 | `farShade`, `near.shade` | the same for the far ranges and the near layer | `shade` |
@@ -84,6 +84,9 @@ gentle step (`shade` 0.5). Fuji keeps the board's one clear shaded side with `"s
 `faces` places the faces by hand: one face per entry, on the summit or shoulder nearest `x`.
 `side` is `"auto"` (away from the light), `"left"` or `"right"`. `strength` overrides `shade`
 for that face. `depth` (0-1) stops the face part of the way down, and the face tapers to a point.
+`lean` (0-2, dx per dy; default 0) swings the spur out along the ridge from the summit, so the light/shade
+split through a snow cap follows the ridge the photographs show instead of running straight down
+(Kilimanjaro, Rainier, Ararat, Villarrica use 0.55-0.6); the small facets on that summit lean with it.
 ```json
 "mountain": {
   "shade": 0.45,
