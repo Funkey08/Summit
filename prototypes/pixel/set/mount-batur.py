@@ -34,11 +34,11 @@ PAL = {
         abang=['#4f7f48', '#3d6a3c', '#2e5532', '#213f28'],
         cone=['#86a05a', '#6f8a4b', '#5a733f', '#465c35'],
         scoria=['#a68f70', '#8d7a62', '#736556', '#5b5149'],
-        lava=['#5e5046', '#4a3f38', '#3a322d'],
+        lava=['#55523f', '#454335', '#37362c'],     # from Trunyan only darker patches at the foot (notes)
         roof=['#bf5a3a', '#8e402e'], tin=['#9aa6ab', '#76828a'], wall=['#e8dfcc', '#c2b6a2', '#8c8274'],
         trunk=['#80664f', '#544236'],
         water=['#a9dacf', '#80c6ba', '#5fafa6', '#4a9a94', '#3b8483', '#2f7072', '#255d62'], glint='#ffffff',
-        sand=['#6a625b', '#4e4844', '#38332f'], stone=['#8a8780', '#6c6a66', '#504f4d'],
+        sand=['#5e5c5a', '#494847', '#373636'], stone=['#8a8780', '#6c6a66', '#504f4d'],
         ijuk=['#3c3633', '#272320', '#1a1715'], pav=['#e48c3e', '#b4652c'], bloom='#fbf3df',
         win='#5c5a5c', lamp='#5c5a5c', bird='#2b3446', star='#ffffff', star2='#ffffff', headlamp='#fff4c8',
     ),
