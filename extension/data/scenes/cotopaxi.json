@@ -216,8 +216,8 @@
     "layer": "hero",
     "below": 520,
     "amp": 10,
-    "material": "ash",
-    "haze": 0.12
+    "material": "heather",
+    "haze": 0.15
    }
   },
   {
