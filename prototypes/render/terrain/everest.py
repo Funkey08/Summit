@@ -70,8 +70,8 @@ NIGHT = dict(
     tent=(248, 196, 110),
 )
 
-NIGHT = T.moonlit(NIGHT, pal=dict(snow=[(86, 108, 136), (150, 172, 192), (214, 226, 232)],
-                                  rock=[(54, 66, 90), (104, 120, 144), (132, 148, 170)]),
+NIGHT = T.moonlit(NIGHT, pal=dict(snow=[(96, 104, 182), (184, 190, 236), (238, 240, 252)],
+                                  rock=[(52, 54, 102), (96, 100, 158), (128, 132, 186)]),
                    moon_xy=(0.10, 0.12), glow_r=10.0, glow_amt=0.55, tone_edges=[0.30, 0.62])
 # moon at the upper-left edge (the faces seen from Kala Patthar look south-west): the pyramid's moon-side face
 # is lit, its far face dark, so the summit carries the night's sharpest terminator

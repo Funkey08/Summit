@@ -223,7 +223,24 @@ def materials(sc, m):
         sm = SnowModel(snow, snow.get("seed", 1), sc.cfg["lat"], sc.cfg["lon"])
         ok = terr
         s = np.zeros((H, W), bool)
-        s[ok] = sm.is_snow(sc.lat[ok], sc.lon[ok], h[ok], sl[ok], sc.aspect[ok])
+        hh = h[ok]
+        if snow.get("radial"):
+            # cycle 14 (opt-in): long radial gully stripes around a cone's summit (Fuji ref photos) instead of
+            # round noise blobs: snow reaches lower along narrow, irregularly spaced fall lines
+            rd = snow["radial"]
+            x, y = local_xy(sc.lat[ok], sc.lon[ok], sc.cfg["lat"], sc.cfg["lon"])
+            th = np.arctan2(x, y)
+            rr = np.hypot(x, y)
+            rng_r = np.random.default_rng(rd.get("seed", 3))
+            ph = np.zeros_like(th)
+            for kk in (3, 5, 8):
+                ph = ph + rng_r.uniform(0.3, 0.8) * np.sin(kk * th + rng_r.uniform(0, 6.3))
+            # a slow wobble with distance so the stripes are not ruler-straight
+            ph = ph + rd.get("wobble", 0.35) * np.sin(rr / rd.get("wobble_m", 900.0))
+            g = 0.5 + 0.5 * np.cos(rd.get("n", 44) * th + rd.get("twist", 2.2) * ph)
+            g = g ** rd.get("sharp", 6.0)
+            hh = hh + rd.get("amp", 380.0) * g
+        s[ok] = sm.is_snow(sc.lat[ok], sc.lon[ok], hh, sl[ok], sc.aspect[ok])
         mat[s] = SNOW
     if "rock_above" in m:
         ra = m["rock_above"]

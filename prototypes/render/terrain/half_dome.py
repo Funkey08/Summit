@@ -55,9 +55,9 @@ NIGHT = dict(
 )
 # moonlit granite: the moon over the west rim lights the sheer north-west face pale (the face reads as the
 # night's brightest plane), the shoulder and canyon stay deep blue
-NIGHT = T.moonlit(NIGHT, pal=dict(rock=[(40, 52, 74), (84, 100, 122), (160, 174, 186)],
-                                  forest=[(12, 20, 28), (16, 26, 34), (22, 32, 42)],
-                                  grass=[(12, 20, 28), (16, 26, 34), (22, 32, 42)]),
+NIGHT = T.moonlit(NIGHT, pal=dict(rock=[(42, 44, 92), (88, 92, 152), (172, 176, 220)],
+                                  forest=[(12, 14, 38), (18, 20, 48), (24, 28, 58)],
+                                  grass=[(12, 14, 38), (18, 20, 48), (24, 28, 58)]),
                   tone_edges=[0.38, 0.66])
 
 DUSK = dict(

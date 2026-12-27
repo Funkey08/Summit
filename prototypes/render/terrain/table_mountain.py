@@ -62,12 +62,12 @@ NIGHT = dict(
     # ribbon from the harbour to Sea Point), plus the cable-car top station's light is left out
     lights=dict(n=150, clusters=14, dmin=12000, dmax=24000, hmax=90, slope_max=8, radius=46, seed=8,
                 colour=(255, 208, 136)),
-    sand=(40, 52, 62), foam=(120, 140, 156), wet=(28, 40, 52),
+    sand=(44, 44, 80), foam=(132, 134, 186), wet=(30, 30, 64),
 )
-NIGHT = T.moonlit(NIGHT, pal=dict(rock=[(40, 54, 74), (70, 88, 110), (112, 130, 150)],
-                                  forest=[(14, 22, 30), (18, 28, 38), (24, 36, 48)],
-                                  grass=[(18, 28, 38), (24, 36, 48), (32, 46, 58)]),
-                  water=(22, 40, 62), ripple=(150, 172, 190))
+NIGHT = T.moonlit(NIGHT, pal=dict(rock=[(44, 46, 92), (76, 80, 132), (122, 126, 178)],
+                                  forest=[(16, 18, 44), (22, 24, 54), (28, 32, 64)],
+                                  grass=[(22, 24, 54), (28, 32, 64), (38, 42, 78)]),
+                  water=(28, 30, 82), ripple=(170, 172, 230))
 
 DUSK = dict(
     # summer evening: low sun from the west-north-west warms the table's front cliffs, the bay goes pink
