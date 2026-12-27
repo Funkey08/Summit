@@ -238,7 +238,9 @@ private struct PosterMargin: View {
             } else {
                 Spacer()
             }
-            LuggageTag(enabled: m != nil)
+            // Full bleed has no paper to set a grommet into: the tag lies on the poster
+            // by its own punched hole, with no string tied to the art.
+            LuggageTag(enabled: m != nil, strung: !bleed)
                 .environment(\.posterBleed, false)
         }
         .padding(.leading, Print.border + 28)
@@ -758,6 +760,9 @@ struct PrintedSlip: View {
 /// wholly inside the margin: the task written by hand, and the Begin climb stamp.
 private struct LuggageTag: View {
     var enabled: Bool
+    /// Framed print: the string runs to a brass grommet set into the paper margin.
+    /// Full bleed: no string or grommet (nothing glued onto the art).
+    var strung: Bool = true
     @Environment(AppModel.self) private var model
     @FocusState private var taskFocused: Bool
 
@@ -843,6 +848,7 @@ private struct LuggageTag: View {
             }
             .frame(width: 60, height: 80)
             .offset(x: -42, y: -16)
+            .opacity(strung ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
