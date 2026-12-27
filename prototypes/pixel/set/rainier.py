@@ -136,11 +136,13 @@ class Scene:
                 x = x0 + i
                 y = int(round(y0 - i * slope - 2.5 * math.sin(i / ln * math.pi)))
                 e = min(i, ln - 1 - i)
+                if e < 3:
+                    continue                                            # blunt ends: never a 1-row tail
                 v = th_n(i * 0.09 + seed)
-                th = 1 + (e > 4) + (v > 0.55 and e > 12)                # a feather: thin ends, a 3-row belly
+                th = 2 + (e > 9) + (v > 0.5 and e > 16)                 # a feather: 2-row ends, a 3-4 row belly
                 for j in range(th):
                     if 0 <= x < W and 0 <= y + j < H:
-                        img[y + j, x] = cl[1] if (th == 3 and j == 1) else sk[4] if j == 0 else sk[3]
+                        img[y + j, x] = cl[1] if (0 < j < th - 1) else sk[4] if j == 0 else sk[3]
 
     @staticmethod
     def glow_line(x, gn):
@@ -244,7 +246,7 @@ class Scene:
         # each row's tips stand above the row behind, so only the crowns' upper halves read
         rows = [(0.0, 6, fr[2], fr[0], fr[3]), (0.22, 8, fr[2], fr[0], fr[3]), (0.45, 11, fr[2], fr[1], fr[4]),
                 (0.68, 15, fr[3], fr[1], fr[4]), (0.93, 21, fr[3], fr[1], fr[4])]
-        snag_x = [(71, 0.7), (152, 0.93), (233, 0.72)]
+        snag_x = []   # c3: the white snags read as poles standing in the wall (lead review); removed
         gap = vnoise(10)
         for ri, (u, hgt, body, lit, shade) in enumerate(rows):
             x = -2 + r.random() * 3
@@ -264,12 +266,14 @@ class Scene:
                 base = int(SHORE - 2 - (1 - su) * 30)
                 hh = int(8 + su * 12 + r.random() * 5)
                 lean = 1 if r.random() < 0.3 else 0
-                for k in range(hh):
+                for k in range(hh):   # a 2-px trunk: lit left, grey right; the broken top 1 px only for 2 rows
                     xx = sx + (lean if k > hh * 0.6 else 0)
-                    img[base - k, xx] = P('snag', 1) if (k < hh * 0.35 or k % 6 == 4) else P('snag', 0)
+                    img[base - k, xx] = P('snag', 0) if k > hh * 0.35 else P('snag', 1)
+                    if k < hh - 2:
+                        img[base - k, xx + 1] = P('snag', 1)
                 img[base - int(hh * 0.7), sx - 1] = P('snag', 1)          # broken branch stubs
                 if hh > 14:
-                    img[base - int(hh * 0.45), sx + 1] = P('snag', 1)
+                    img[base - int(hh * 0.45), sx + 2] = P('snag', 1)
         # the far shore: sedge meadow in patches of varied length and height (rounded ends) under the trees,
         # interrupted by tree feet reaching the water
         mn = vnoise(9)
@@ -286,19 +290,26 @@ class Scene:
         own shade), tiers of branches stepping out every 2-3 rows."""
         if h < 3:
             return
-        wmax = max(1.0, h * (0.2 if species == 'silver' else 0.15))
+        # each tree its own: width, tier rhythm, crown curve, a lean of the top, and the odd broken/double leader
+        wf = 0.75 + 0.55 * r.random()
+        phase = int(r.random() * 3)
+        curve = 0.65 + 0.45 * r.random()
+        kind = r.random()
+        lean = (1 if r.random() < 0.5 else -1) if kind < 0.25 else 0
+        wmax = max(1.0, h * (0.2 if species == 'silver' else 0.15) * wf)
         for k in range(h):
             y = base - k
-            if y < 0:
+            if y < 0 or (kind > 0.9 and h > 9 and k > h * 0.82):
                 break
             f = 1 - k / h
-            half = wmax * f ** 0.8
-            if k % 3 == 1 and k < h - 2 and h > 8:
+            half = wmax * f ** curve
+            if (k + phase) % 3 == 1 and k < h - 2 and h > 8:
                 half += 0.6                                         # a branch tier
             hw = int(round(half))
             edges = k >= h * (1 - edge_frac)
+            cx = x + (lean if k > h * 0.7 else 0)
             for dx in range(-hw, hw + 1):
-                xx = x + dx
+                xx = cx + dx
                 if 0 <= xx < W:
                     c = body
                     if edges and hw > 0 and (dx == -hw or (dx == -hw + 1 and hw >= 3)):
@@ -307,9 +318,15 @@ class Scene:
                         c = shade
                     img[y, xx] = c
         tip = base - h
+        x = x + lean
         if species == 'hemlock' and tip - 1 >= 0 and x + 1 < W:
             img[tip, x] = body
             img[tip, x + 1] = body                                   # the nodding leader
+        elif 0.25 <= kind < 0.33 and h > 9 and tip + 1 >= 0 and x + 1 < W:
+            img[tip + 1, x + 1] = body                               # a forked (double) leader
+            img[tip, x - 1 if x > 0 else x] = body
+        elif kind > 0.9 and h > 9:
+            pass                                                     # a broken, flat top
         elif tip >= 0:
             img[tip, x] = body
 
