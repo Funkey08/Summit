@@ -838,6 +838,10 @@ def lobelia(img, P, x, yb, h_m):
         for i in range(w):
             xx = x - w // 2 + i
             c = lb[0] if i == 0 else (lb[2] if i == w - 1 and w > 2 else lb[1])
+            if u > 0.62 and i < w - 1:
+                c = lb[0]                                   # c7: the paler hairy upper spike (ref-1/ref-5)
+            elif w > 3 and 0 < i < w - 1 and (j // 2 + i // 2 + x) % 3 == 0:
+                c = lb[2]                                   # c7: shaggy bract tufts, staggered
             put(img, xx, yb - j, c)
 
 
