@@ -446,6 +446,11 @@ class Scene:
         for y in range(mb - 20, mb - 17):                                # a window, the lamp at night
             put(fg, mx + 2, y, P('lamp') if night else P('win'))
             put(fg, mx + 1, y, P('lamp') if night else P('win'))
+        # trees grown in the gaps of Imlil: a walnut between the clusters, a fig by the lower houses, poplars
+        crown(fg, 66, 175, 5.0, 511)
+        crown(fg, 112, 178, 4.0, 512)
+        poplar(fg, 74, 164, 15)
+        poplar(fg, 118, 168, 13)
         # big walnut trees framing the near corners, at near scale
         crown(fg, 10, 190, 13, 501)
         crown(fg, 300, 186, 15, 502)
