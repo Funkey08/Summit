@@ -238,8 +238,18 @@ def folder_bytes(path):
 def export_scene(make_scene, sets, out, nf, frame_ms=90, phases=None, default='noon', check=True):
     """Export one mountain: sets = {set/keyframe name: argument for make_scene} (e.g. {'noon': 'noon',
     'night': 'night'}); writes <out>/palettes.json and one folder per set. With check, recomposes every
-    frame from the files. Returns {set: differing pixels} (all 0 when exact)."""
+    frame from the files. Returns {set: differing pixels} (all 0 when exact).
+    phases: overrides for the app phase -> set table, merged over the default (PHASES, each phase mapped to
+    its set when that set exists, else `default`): e.g. Rainier's dawn still, phases={'dawn': 'dawn',
+    'goldenAM': 'dawn'}. Unknown phase names or sets raise (a typo would otherwise ship silently)."""
     os.makedirs(out, exist_ok=True)
+    table = {k: (v if v in sets else default) for k, v in PHASES.items()}
+    for k, v in (phases or {}).items():
+        if k not in PHASES:
+            raise ValueError(f'unknown phase {k!r}; phases are {sorted(PHASES)}')
+        if v not in sets:
+            raise ValueError(f'phase {k!r} -> {v!r}: no such set (sets: {sorted(sets)})')
+        table[k] = v
     keyframes, result = {}, {}
     for name, arg in sets.items():
         sc = make_scene(arg)
@@ -251,7 +261,7 @@ def export_scene(make_scene, sets, out, nf, frame_ms=90, phases=None, default='n
             for fi, f in enumerate(frames):
                 assert np.array_equal(f, sc.frame(fi)), f'frame() not deterministic at {fi}'
     pal = {'format': FORMAT, 'width': W, 'height': H, 'transparent': T, 'default': default,
-           'keyframes': keyframes, 'phases': phases or {k: (v if v in sets else default) for k, v in PHASES.items()},
+           'keyframes': keyframes, 'phases': table,
            'sweep': None}
     json.dump(pal, open(os.path.join(out, 'palettes.json'), 'w'), indent=1)
     return result

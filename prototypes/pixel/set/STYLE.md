@@ -143,6 +143,17 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
   windows), street lamps along roads, light streaks in water, **headlamps on the trail if the real climb is at
   night** (Kilimanjaro, Fuji in season, Everest summit push).
 - Birds at night become pale moonlit silhouettes or are left out.
+- **Night values (cycle 4, binding)**: the land must never sink into one black mass. Keep **>= 3
+  distinguishable value steps** in the land at night: far ridges lightest (moonlit haze, a step below the
+  night sky's horizon band), middle ground one step darker, near ground darkest but still not pure black
+  (L* >= 6 on most of it), and **moonlit rims on the hero** (a 1-2 px lit crest/flank on the moon side, snow
+  kept the brightest land value). Darken a day by moving each band down the ramp, never by mapping
+  everything to the two darkest entries.
+  Measure: `night_values(png)` (pixlib.check; the CLI prints it for every `-h21` file) finds the skyline and
+  reports `steps` (value clusters of >= 3 % of the land, >= 3 required), `spread` (L* p90-p10, >= 12),
+  `far_L` > `near_L` (far lighter than near; a lit town or lake at the bottom may flip it: say so),
+  `black_share` (land with L* < 12; above ~0.5 the land reads as one black mass: lift the middle ground).
+  Pass `y1=<waterline>` to leave a lake out of the count. Record the numbers in the peak note.
 
 ## 11. Motion and loops
 - At most **12 fps**, whole-pixel steps. Loops are **4-8 s** (Fuji: 6.5 s, 72 frames of 90 ms).
@@ -184,6 +195,11 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
    ribs as 2-3 px wedges, cirrus as 2-row lenses with a broken lower edge. Radial gullies converge to 1-px
    vertical lines under a summit: `widen_hairlines(layer, mask)` makes every strict vertical run 2 px (Fuji
    strict 16 -> 6; never on layers with poles, masts or flag strings).
+   `hairlines(png_or_native, coords=True)` (CLI `python -m pixlib.check --runs <png>`) also lists every run as
+   `(x, y0, len)` (vertical) / `(x0, y, len)` (horizontal) in native coordinates (x4 = app coordinates).
+   **Deliberate 1-3 px features (huts, refuges, stations, windows, lamps, poles, people) are drawn in a pass
+   AFTER the last `despeckle()`** of every layer they sit on; a later full-layer despeckle erases them (Teide's
+   refuge vanished). Confirm them with a native pixel dump after the final render.
 7. A designed night (moon/stars, lit windows, headlamps if the climb is at night).
 8. Consistent with this sheet: grid, outline rule, sky, clouds, water.
 Ask "could this pass for AI-generated copy-paste?" and fix until the answer is no.
@@ -214,6 +230,16 @@ Ask "could this pass for AI-generated copy-paste?" and fix until the answer is n
   become ramps by stem automatically. Every pixlib helper (paint_sky, cloud_sprite, make_lut with flatten,
   paint_lake, despeckle) then works on the scene's own palette; a 4-step water ramp is fine. A scene-local
   mirror table is also acceptable if it stays inside the palette.
+- **Forest masks and edges** (cycle 4, pixlib.forest): threshold noise into stands, then
+  `drop_small(mask, min_px)` (4-connected components under min_px removed; ~30 px for stands) so no green
+  crumbs scatter over rock like camouflage (half-dome.py). The top of a conifer band is
+  `conifer_edge(img, x0, x1, base, ink, seed, height=(3, 7), width=3, group=(3, 7), gap=(2, 7), lit=None)`:
+  spires in groups with bare gaps between them, every tree its own height, lower toward a group's ends, 1-px
+  tips of at most 2 rows; it returns the ragged top row per column. Never a regular zigzag of equal teeth.
+  Far bands: width 3, height 2-5; near bands: width 5, height 5-11, `fill` rows to close the band.
+- **A near bank's own reflection** (cycle 4): `bank_reflection(img, bank_top, wy, ink, rows=9)` paints the
+  band of water just above a near bank's top edge in the bank's dark reflection (ragged, never above the
+  waterline), so a high cloud or the moon never mirrors right at the near shore (aoraki.py).
 
 ## 13. How to start a new mountain
 1. Read `references/<id>/notes.md`, look at every photo; read `extension/data/mountains/<id>.json`
@@ -245,6 +271,8 @@ from pixlib import mark, export_scene          # mark() is a no-op unless the ex
         return img
 # main(): --export DIR [--check]
 export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, DIR, NF, FRAME_MS, check=a.check)
+# extra sets: export_scene(..., {'noon': 'noon', 'night': 'night', 'dawn': 'dawn'}, ...,
+#             phases={'dawn': 'dawn', 'goldenAM': 'dawn'})   # overrides merged over the default phase table
 ```
 A stage whose pixels are the same in every loop frame becomes a static layer; any other becomes a sprite sheet
 (distinct frames once, a track per frame). `--check` recomposes every loop frame from the written files and
