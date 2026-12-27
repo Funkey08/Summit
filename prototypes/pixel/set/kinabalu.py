@@ -415,12 +415,18 @@ def caribbean_pine(img, P, cx, base, h, r):
         tx, rx, ry = cx + 1 + side * reach, 3.5 + r.random() * 4.5, 2.4 + r.random() * 2.2
         for x in range(int(min(cx + 1, tx)), int(max(cx + 1, tx)) + 1):    # the branch to the tuft
             put(img, x, int(round(ty + 1)), tr[1])
-        for y in range(int(ty - ry) - 1, int(ty + ry) + 2):
-            for x in range(int(tx - rx) - 1, int(tx + rx) + 2):
-                nx, ny = (x + 0.5 - tx) / rx, (y + 0.5 - ty) / ry
-                lump = 0.18 * math.sin(x * 1.7 + i) * math.cos(y * 1.3 + i)      # ragged needle masses
-                if nx * nx + ny * ny <= 1 + lump:
-                    put(img, x, y, con[0] if ny < -0.3 and nx < 0.5 else con[1] if ny < 0.4 else con[2])
+        # c5: each tuft is a ragged cluster of 4-6 sub-tufts (needle bunches), not one smooth lozenge; one
+        # value darker than before so the near tree stands off the lawn
+        dk = con[min(len(con) - 1, 3)]
+        subs = [(tx + (r.random() - 0.5) * rx * 1.5, ty + (r.random() - 0.6) * ry * 1.1,
+                 1.6 + r.random() * 1.6, 1.3 + r.random() * 1.1) for _ in range(4 + int(r.random() * 3))]
+        subs.sort(key=lambda q: q[1])
+        for qx, qy, qrx, qry in subs:
+            for y in range(int(qy - qry) - 1, int(qy + qry) + 2):
+                for x in range(int(qx - qrx) - 1, int(qx + qrx) + 2):
+                    nx, ny = (x + 0.5 - qx) / qrx, (y + 0.5 - qy) / qry
+                    if nx * nx + ny * ny <= 1:
+                        put(img, x, y, con[0] if ny < -0.35 and nx < 0.4 else con[1] if ny < 0.2 else dk)
 
 
 
