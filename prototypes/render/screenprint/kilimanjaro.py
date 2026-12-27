@@ -38,6 +38,18 @@ def scene(pr, tod, d):
         pr.ellipse("B", 1460, 140, 44, val=0.0)
         pr.ellipse("Y", 1460, 140, 44, val=0.5)
         pr.ellipse("Y", 1448, 130, 8, val=0.8)
+    elif tod == "dusk":
+        for y0, y1, inks in [(0, 170, dict(B=0.75)), (170, 320, dict(B=0.22, R=0.45)), (320, 450, dict(R=0.4, Y=0.5)), (450, HZ + 40, dict(Y=0.75, R=0.25))]:
+            for k, v in inks.items():
+                pr.rect(k, 0, y0, 1600, y1, v)
+        pr.ellipse("Y", 330, 455, 46, val=1.0)
+        pr.ellipse("R", 330, 455, 46, val=0.45)
+        pr.ellipse("B", 330, 455, 46, val=0.0)
+        for (x, y, w) in [(1250, 210, 120), (1330, 235, 80), (560, 330, 90)]:
+            wisp = [(x - w, y), (x + w, y - 6), (x + w * 0.8, y + 6), (x - w * 0.7, y + 8)]
+            pr.poly("B", wisp, 0.0)
+            pr.poly("Y", wisp, 0.3)
+            pr.poly("R", wisp, 0.35)
     else:
         pr.rect("B", 0, 0, 1600, HZ + 40, 0.42)
         pr.ellipse("B", 1470, 120, 52, val=0.0)
@@ -63,7 +75,7 @@ def scene(pr, tod, d):
     body = [(-10, 900)] + p2 + [(1610, 900)]
     knock(body)
     pr.poly("B", body, 1.0)
-    pr.poly("R", body, 0.4 if not night else 0.9)
+    pr.poly("R", body, (0.4 if tod != "dusk" else 0.62) if not night else 0.9)
     # light (west/left) facet pulled lighter: less red on the long west flank
     west = [(x, y) for x, y in p2 if x < sx - 60]
     if not night:
@@ -73,6 +85,8 @@ def scene(pr, tod, d):
     rim = [(x, y) for x, y in dense if y < sy + 26 and abs(x - sx) < 190]
     rim_lo = [(x, y + 6) for x, y in rim[::-1]]
     gl_vals = {"B": 0.0, "R": 0.0} if not night else {"B": 0.0, "R": 1.0}
+    if tod == "dusk":  # alpenglow on the ice
+        gl_vals = {"B": 0.0, "R": 0.3, "Y": 0.1}
     for k, v in gl_vals.items():
         pr.poly(k, rim + rim_lo, v)
     for (x0, w, ln, sk) in [(sx - 120, 30, 26, -0.4), (sx - 50, 40, 34, -0.2), (sx + 30, 46, 38, 0.1), (sx + 110, 30, 24, 0.35)]:
@@ -136,7 +150,7 @@ def scene(pr, tod, d):
         pr.poly("K", plain, 0.2)
     else:
         pr.poly("Y", plain, 0.92)
-        pr.poly("R", plain, 0.18)
+        pr.poly("R", plain, 0.18 if tod != "dusk" else 0.32)
     # far bush line: a key-tint strip of low thorn scrub
     for i in range(80):
         x = -10 + i * 21 + rng.uniform(-4, 4)
@@ -246,6 +260,8 @@ def scene(pr, tod, d):
         def P(u, v):  # local coords: u forward, v up
             return (x + u * s * f, base - v * s)
         ink = {"Y": 1.0, "R": 0.45, "B": 0.0} if not night else {"K": 1.0}
+        if tod == "dusk":  # backlit at sunset: giraffes print as deep brown against the gold plain
+            ink = {"Y": 1.0, "R": 0.8, "B": 0.45}
         body = [P(-26, 66), P(10, 74), P(24, 72), P(28, 60), P(20, 52), P(-22, 50), P(-28, 58)]
         neck = [P(12, 72), P(34, 138), P(44, 140), P(28, 62)]
         head = [P(34, 136), P(40, 146), P(58, 138), P(58, 132), P(42, 132)]
