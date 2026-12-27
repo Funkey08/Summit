@@ -32,6 +32,7 @@ NIGHT = dict(
     cloud="#3b4775", cloud2="#34406b",
     far="#2d3963", far_snow="#7f8fb4", mid="#283359", mid_snow="#6b7ba3",
     rock="#2e3152", rock_shade="#232644", rock_band="#282b4a", snow="#c8d3e8", snow_shade="#9aa8c6",
+    ledge="#8f9cc0", ledge_sh="#6a77a0",
     glacier="#8e9cbd",
     lip="#22262f", riff="#141a1c", riff2="#1a2124",
     slope="#1f2a2a", slope2="#243131", meadow="#1a2423", meadow2="#151e1d",
@@ -212,8 +213,8 @@ def build(p, night):
                 piece = [(x, yy + 1), (x + 2, yy - t), (x + L - 2, yy - t - L * sk), (x + L, yy - L * sk + 1)]
                 (ledges_sh if x + L / 2 > cx + (yy - ytop) / SL else ledges).append(piece)
             x += L + wd * rnd.uniform(0.06, 0.2)
-    sc.add(ledges, p["snow"], sh=1.5)
-    sc.add(ledges_sh, p["snow_shade"], sh=1.5)
+    sc.add(ledges, p.get("ledge", p["snow"]), sh=1.5)
+    sc.add(ledges_sh, p.get("ledge_sh", p["snow_shade"]), sh=1.5)
     # summit snow: thin cut pieces along the upper skyline
     for side, col in ((-1, "snow"), (1, "snow_shade")):
         sel = (mx > cx - 70) & (mx < cx) if side < 0 else (mx >= cx) & (mx < cx + 120)
