@@ -300,6 +300,7 @@ FAR_L = [(96, 114), (110, 110), (122, 108), (134, 110), (146, 107), (156, 104), 
 RH_PTS = [(0, 26), (5, 22), (10, 21), (15, 16), (22, 14), (27, 10), (36, 9), (44, 8), (49, 9), (53, 12), (58, 13),
           (62, 18), (65, 24), (68, 25), (72, 32), (77, 39), (84, 49), (90, 57), (96, 62), (105, 72), (115, 82), (126, 92),
           (138, 101), (150, 109), (162, 116), (174, 122), (186, 126), (196, 128)]               # Riffelhorn
+RH_DROP = 24                # cycle 5: rows the drawn Riffelhorn is lowered (summit stays the high point)
 RS_PTS = [(256, 128), (268, 126), (280, 122), (292, 118), (304, 115), (314, 112), (320, 111)]    # turf slope right
 
 
@@ -608,6 +609,7 @@ def matterhorn(c, night):
 
 
 def riffelhorn(c, night):
+    bg = c.copy()
     t = top_of(RH_PTS, 51, 1.2, 2)
     r = np.random.default_rng(9)
     mask = np.zeros((H, W), bool)
@@ -682,6 +684,20 @@ def riffelhorn(c, night):
                 if mask[y + dy, x + dx]:
                     c[y + dy, x + dx] = I['rh0']
     # scree fans and turf at its foot (ref-4, ref-5): grey scree cones below the gullies, turf between
+    # cycle 5 (auditor c4: the Riffelhorn rose above the Matterhorn's summit and took the focus): the drawn
+    # rock drops RH_DROP rows as one piece (its foot goes under the lake lip); what it uncovers is the
+    # background painted before it
+    D = RH_DROP
+    sh = bg.copy()
+    m2 = np.zeros_like(mask)
+    m2[D:] = mask[:-D]
+    m2[LIP + 3:] = False
+    sh[D:][mask[:-D]] = c[:-D][mask[:-D]]
+    keep = ~m2
+    sh[LIP + 3:] = c[LIP + 3:]
+    c[:LIP + 3] = np.where(keep[:LIP + 3], bg[:LIP + 3], sh[:LIP + 3])
+    mask = m2
+    t = np.where(t < H, t + D, t)
     sk = 118 + vnoise(W, 9, 53, 3) + vnoise(W, 3, 58, 1)
     sn = vnoise2(W, H, 10, 3, 55)
     for x in range(0, 200):
