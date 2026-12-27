@@ -98,19 +98,20 @@ class Scene:
         ys, xs = np.nonzero(mask)
         aut = P.ramp('autumn')
         for y, x in zip(ys, xs):
-            c = img[y, x]
-            for zi, ramp in enumerate(zones):
-                if c in ramp:
-                    xq = (x // 2) * 2
-                    f = 0.40 + 0.0028 * (xq - M.sx) + 0.32 * (n2(xq / 9.0 + 3, y / 4.0) - 0.5)
-                    if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
-                        f -= 0.2                                 # the lit skyline lip on the sun side
-                    k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
-                    img[y, x] = ramp[k]
-                    # 20 October: the broadleaf belt (600-1400 m) starts to turn: rust stands, hazed by distance
-                    if zi == 2 and n2(xq / 6.0 + 17, y / 3.0 + 11) > 0.76:
-                        img[y, x] = aut[0 if k < 2 else 1]
-                    break
+            # zone by elevation (not by the colour paint_hero left: after the palette merge some colours belong
+            # to no ramp and kept their radial streaks), the Sasa line ragged by +-80 m
+            e = M.elev_at_y(y + 0.5, BASE_ELEV) + 160 * (n2(x / 5.0 + 29, y / 2.0 + 7) - 0.5)
+            zi = 0 if e >= 1880 else 1 if e >= 1400 else 2
+            ramp = zones[zi]
+            xq = (x // 2) * 2
+            f = 0.40 + 0.0028 * (xq - M.sx) + 0.32 * (n2(xq / 9.0 + 3, y / 4.0) - 0.5)
+            if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
+                f -= 0.2                                         # the lit skyline lip on the sun side
+            k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
+            img[y, x] = ramp[k]
+            # 20 October: the broadleaf belt (600-1400 m) starts to turn: rust stands, hazed by distance
+            if zi == 2 and n2(xq / 6.0 + 17, y / 3.0 + 11) > 0.76:
+                img[y, x] = aut[0 if k < 2 else 1]
         # the summit crest: grey trachyte with a small sheer cliff at its east end (ref-1, ref-6)
         rk = P.ramp('rock')
         sx, sy = int(M.sx), int(round(M.sy))
