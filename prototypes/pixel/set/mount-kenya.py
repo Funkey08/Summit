@@ -32,7 +32,7 @@ PAL = {
         crag=['#6a6152', '#4b453c'],
         gs=['#8dab4c', '#5f8235', '#405c27'],                 # groundsel rosettes
         skirt=['#8a7258', '#64513f', '#45382c'],              # dead-leaf skirts, trunks
-        silver=['#d3d8cd', '#a9b0a2'],
+        silver=['#c8d0bc', '#98a48c'],
         lob=['#9aa88a', '#74826a', '#56624f'],
         water=['#a6c8de', '#7aa0bb'],
         roof=['#4f8456', '#365e3d'], wall=['#c2b8a6', '#938a7c', '#6d665c'],
@@ -324,8 +324,8 @@ def paint_floor(P, img):
         for x in range(W):
             d = (y - FLOOR_Y) / (H - FLOOR_Y)
             # tussock and bog patches (2-D noise, stretched flat by perspective), darker toward the viewer
-            v = n2(x / 16.0, y / (2.5 + d * 9)) + d * 0.5
-            k = 0 if v < 0.3 else 1 if v < 1.02 else 2
+            v = n2(x / 16.0, y / (2.5 + d * 9)) + d * 0.35
+            k = 0 if v < 0.28 else 1 if v < 1.08 else 2
             fl[y, x] = mo[k]
     # gravel outwash beside the stream (ref-4): patches, not stripes
     for y in range(FLOOR_Y, H):
@@ -418,15 +418,26 @@ def lobelia(img, P, x, yb, h_m):
 
 
 def silver_bush(img, P, x, yb, w_m):
+    """Helichrysum (silver everlasting, ref-1): a low mound of 2-3 silvery lumps, lit on top."""
     s = scale_at(yb)
-    rx = max(1.5, w_m * s * 0.6)
-    ry = max(1.0, rx * 0.55)
     sv = P.ramp('silver')
-    for y in range(int(yb - ry * 1.6), yb + 1):
-        for xx in range(int(x - rx) - 1, int(x + rx) + 2):
-            nx, ny = (xx + 0.5 - x) / rx, (y + 0.5 - (yb - ry * 0.6)) / ry
-            if nx * nx + ny * ny <= 1:
-                put(img, xx, y, sv[0] if ny < -0.1 and nx < 0.4 else sv[1])
+    rr = rng(int(x * 31 + yb))
+    base = max(1.5, w_m * s * 0.7)
+    for i in range(2 + (1 if base > 3 else 0)):
+        cx = x + (i - 1) * base * 0.8 + (rr.random() - 0.5) * base * 0.4
+        rx = base * (0.6 + rr.random() * 0.4)
+        ry = max(1.5, rx * 0.95)
+        cy = yb - ry * 0.75
+        for y in range(int(cy - ry) - 1, yb + 1):
+            for xx in range(int(cx - rx) - 1, int(cx + rx) + 2):
+                nx, ny = (xx + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+                if nx * nx + ny * ny <= 1:
+                    if ny < -0.6 and abs(nx) > 0.25 and rx > 2:
+                        continue                          # a rounded, slightly lumpy top
+                    c = sv[0] if ny < -0.15 else sv[1]
+                    if ny > 0.4:
+                        c = P('lob', 2)                   # grey-green shade under the mound
+                    put(img, xx, y, c)
 
 
 def boulder(img, P, x, yb, w_m):
@@ -519,6 +530,22 @@ class Scene:
                  ('gs', 262, 160, 4.5), ('gs', 286, 170, 3.5), ('gs', 196, 150, 4.0), ('gs', 132, 146, 3.2),
                  ('gs', 230, 140, 4.5), ('gs', 30, 196, 4.0), ('lob', 300, 202, 2.4), ('gs', 316, 204, 5.0),
                  ('silver', 176, 196, 1.0), ('boulder', 252, 186, 2.0), ('gs', 70, 152, 3.0)]
+        rs = rng(78)
+        spots = [(x, y) for _, x, y, _ in items]
+        while len(items) < 40:
+            y = int(146 + rs.random() ** 0.8 * 56)
+            x = int(rs.random() * W)
+            if abs(x - stream_x(y)) < 4 + (y - FLOOR_Y) * 0.1:
+                continue
+            if any(abs(x - sx) < 4 + scale_at(y) * 1.5 and abs(y - sy) < 4 for sx, sy in spots):
+                continue
+            if y < wall_foot(x, 'left') - 2 or y < wall_foot(x, 'right') - 2:
+                continue                                   # on a wall's foot, not the floor
+            spots.append((x, y))
+            k = rs.random()
+            items.append(('silver', x, y, 0.6 + rs.random() * 0.6) if k < 0.55 else
+                         ('lob', x, y, 1.2 + rs.random() * 1.3) if k < 0.75 else
+                         ('gs', x, y, 2.0 + rs.random() * 2.5))
         items.sort(key=lambda it: it[2])
         for kind, x, y, m in items:
             if kind == 'gs':
