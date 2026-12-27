@@ -500,6 +500,30 @@ def valley_side(c):
     # left), the rest the stand's tone; crowns in rows 3 px apart, every row offset, so the slope reads as
     # spruce forest; stands of larch (yellow-green, rounder crowns) in lighter patches higher up; the gullies
     # stay crownless and dark; spire tips poke above the forest's top edge (ragged crown line)
+    # pm9 (lead pm8: 'the forest reads as fine speckle'): calm stand interiors. First a majority filter on the tiers
+    # (removes fragments under ~8 px), then crowns only along stand edges and the forest's top edge
+    tv = tier.copy()
+    for _ in range(4):
+        acc = np.zeros((4, H, W), int)
+        for dy in range(-2, 3):
+            for dx in range(-3, 4):
+                sh = np.roll(np.roll(tv, dy, 0), dx, 1)
+                for k in range(4):
+                    acc[k] += (sh == k)
+        best = acc.argmax(0)
+        tv = np.where(tier >= 0, best, -1)
+    tier = tv
+    for x in range(W):
+        for y in range(int(ytop[x]), H):
+            if tier[y, x] >= 0:
+                c[y, x] = I[FV[tier[y, x]]]
+    edge = np.zeros((H, W), bool)
+    for dy in range(-1, 2):
+        for dx in range(-2, 3):
+            sh = np.roll(np.roll(tier, dy, 0), dx, 1)
+            edge |= (sh != tier) & (sh >= 0)
+    yy_, xx_ = np.mgrid[0:H, 0:W]
+    edge |= (yy_ - ytop[None, :] < 6)
     larch = vnoise2(W, H, 16, 7, 141)
     gap = vnoise2(W, H, 9, 5, 142)
     r = np.random.default_rng(140)
@@ -510,7 +534,8 @@ def valley_side(c):
         while x < W + 2:
             xa = min(W - 1, max(0, x))
             ya = min(H - 1, y)
-            ok = ya >= ytop[xa] + 1 and tier[ya, xa] >= 0 and not gully[ya, xa] and gap[ya, xa] < 0.88
+            ok = ya >= ytop[xa] + 1 and tier[ya, xa] >= 0 and not gully[ya, xa] and gap[ya, xa] < 0.88 \
+                and edge[ya, xa]
             if ok:
                 hgt = int(r.integers(4, 8))
                 lx = larch[ya, xa] > 0.70 and ya - ytop[xa] < 40
