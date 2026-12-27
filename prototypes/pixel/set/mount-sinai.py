@@ -489,7 +489,7 @@ class Scene:
         for (x0, y0, x1, y1) in ((10, 144, 16, 158), (304, 142, 300, 158)):
             line(img, [(x0, y0), (x1, y1)], bd[3], mask=img >= 0)
         # the trail across the foreground to the wadi (pale, calm)
-        for y in range(168, 192):
+        for y in range(168, 185):
             c = 120 + (y - 168) * 1.6 + (fz(y * 0.1 + 40) - 0.5) * 4
             hw = 3 + (y - 168) * 0.25
             for x in range(int(c - hw), int(c + hw) + 1):
