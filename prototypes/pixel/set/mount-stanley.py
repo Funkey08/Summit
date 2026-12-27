@@ -131,19 +131,29 @@ def paint_massif(P, img):
             # rime and snow plastered on the crest (ref-3): 1-2 rows, broken
             if d < 2 and nz(x / 3.0 + 50) > 0.45:
                 img[y, x] = ice[1] if d == 0 else ice[2]
-    # the plateau ice: a broad white sheet from the left block's ridge down to its cliff edge
+    # the plateau ice (cycle 5, ref-1/ref-3): a broad sheet from the left block's ridge down to a ragged
+    # ice-cliff edge; shaded hollows in 2-D patches, a few dark rock outcrops (nunataks) poking through,
+    # the cliff 1-2 rows of shaded ice with seracs, never a ruled diagonal
     for x in range(56, 176):
         y0 = MASSIF[x] + 3 + int(round((nz(x / 5.0 + 90) - 0.5) * 3))
-        y1 = ICE_LO[x]
+        y1 = ICE_LO[x] + int(round((nz(x / 4.0 + 200) - 0.5) * 5))
+        if x > 162:
+            y1 = min(y1, y0 + int((176 - x) * 0.9) + 1)    # the sheet thins out against the dark summits
+        cliff = 1 + (1 if nz(x / 2.5 + 260) > 0.55 else 0)
         for y in range(y0, y1 + 1):
             if y <= MASSIF[x]:
                 continue
-            c = ice[0] if y < y1 - 1 else ice[1]
-            if y == y1:
+            c = ice[0] if n2r(x / 6.0 + 30, y / 2.5 + 30) < 0.62 else ice[1]
+            if y > y1 - cliff:
                 c = ice[2]                                  # the ice cliff at the lower edge
+            elif y > y1 - cliff - 2 and c == ice[0]:
+                c = ice[1]
+            if y0 + 2 < y < y1 - 3 and n2r(x / 9.0 + 80, y / 4.0 + 10) > 0.8:
+                c = rk[2] if n2r(x / 9.0 + 80, (y - 1) / 4.0 + 10) > 0.8 else rk[1]   # nunatak, lit top
             img[y, x] = c
-        if y1 + 1 < H:
-            img[y1 + 1, x] = rk[3]                          # the cliff's dark foot
+        for j in range(1, 3 if nz(x / 3.0 + 300) > 0.5 else 2):
+            if y1 + j < H:
+                img[y1 + j, x] = rk[3]                      # the cliff's dark foot
     # smaller glaciers between the right summits (ref-3)
     for cx, y0, ln in ((186, 48, 8), (206, 55, 6)):
         for i in range(ln):
