@@ -403,6 +403,19 @@ class Scene:
                     h = max(3, int(round((3 + r.random() * 2) * scale)))
                 self.flowers.append((kind, x, gy, h, r.random()))
         self.flowers.sort(key=lambda a: a[2])
+        # a gravel spit with pale andesite stones at the water's edge (ref-1, lower left)
+        sr = P.ramp('snag')
+        for sx, w, h in ((9, 4, 2), (17, 3, 2), (27, 5, 3), (40, 3, 2), (49, 2, 1)):
+            t = self.bank_top.get(sx)
+            if t is None:
+                continue
+            for i in range(w):
+                for j in range(h):
+                    yy, xx = t + 1 + j - (1 if 0 < i < w - 1 and j == 0 else 0), sx + i
+                    if yy < H:
+                        f[yy, xx] = sr[0] if (j == 0 and i < w - 1) else sr[1]
+                if t + 1 + h < H:
+                    f[t + 1 + h, sx + i] = bk[3]                       # its shadow in the sedge
         # a young subalpine fir on the right bank (4 m at ~15 m: about 40 px), and huckleberry around it
         fr = P.ramp('forest')
         self.near_fir(f, 296, self.bank_top[296] + 3, 46, r)
