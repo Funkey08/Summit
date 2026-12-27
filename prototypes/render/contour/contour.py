@@ -142,6 +142,9 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
         from scipy import ndimage as ndi
         sl2 = ndi.uniform_filter(np.nan_to_num(sc.slope, nan=0).astype(np.float32), max(3, int(rr[4] * W)))
         rk = terr & (h > rr[0]) & (sl2 > rr[1])
+        if len(rr) > 5 and rr[5]:
+            # close notches/holes in the rock face (a snow knob left at the pyramid's edge read as a stray disc)
+            rk = ndi.binary_closing(rk, iterations=int(rr[5] * W / 2560.0)) & terr & (h > rr[0])
         col[rk] = mix(col[rk], np.array(rr[2], float), rr[3])
     # distance haze in a few steps
     hz = np.digitize(dist, np.array(st["haze_km"]) * 1000.0)

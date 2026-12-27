@@ -22,7 +22,7 @@ DAY = dict(
     shade=(90, 96, 160), light=(255, 246, 224), shade_amt=0.45, light_amt=0.25,
     # rock-by-slope (snow_smooth or rockrule) gave camouflage blobs here: plain hypsometric bands instead;
     # only the steep summit pyramid above 7600 m is bare dark rock (the black pyramid of the photos)
-    rockrule=(7600, 38, (92, 80, 118), 0.8, 0.02),
+    rockrule=(7600, 38, (92, 80, 118), 0.8, 0.02, 30),
     haze=(196, 212, 232), haze_km=[6, 12, 25], haze_amt=[0.0, 0.05, 0.1, 0.18],
     line_mul=0.68, index_mul=0.56, lw=0.85, lw_index=1.25, ridge_mul=0.55, line_alpha=0.9, sky_steps=14,
     sky=[(70, 120, 200), (86, 136, 208), (104, 152, 216), (126, 170, 222), (152, 190, 228), (180, 208, 232),
@@ -31,7 +31,7 @@ DAY = dict(
     g_trunk=(70, 52, 40), g_yak=(52, 40, 36), g_stupa=(246, 242, 232), g_gold=(222, 170, 60),
     g_shadow=(30, 40, 60, 70), g_size=16)
 
-NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (40, 40, 72), 0.8, 0.02),
+NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (40, 40, 72), 0.8, 0.02, 30),
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
              
              haze=(52, 60, 108), haze_amt=[0.0, 0.05, 0.1, 0.16],
@@ -45,7 +45,7 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (
              g_flag_cols=[(36, 56, 120), (130, 134, 160), (110, 40, 52), (40, 84, 70), (130, 112, 56)], g_cord=(40, 40, 60),
              plume_line=(92, 102, 160, 190))
 
-DUSK = dict(DAY, sun_az=260, sun_alt=10, rockrule=(7600, 38, (110, 74, 104), 0.8, 0.02), shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
+DUSK = dict(DAY, sun_az=260, sun_alt=10, rockrule=(7600, 38, (110, 74, 104), 0.8, 0.02, 30), shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
             
             sky=[(80, 96, 170), (118, 120, 186), (166, 140, 190), (214, 160, 180), (240, 184, 166), (250, 206, 172),
                  (252, 226, 194)], haze=(212, 186, 204), plume=[(240, 200, 196, 140), (252, 226, 214, 200)],
@@ -116,7 +116,7 @@ def plume(img, sc, st, ss, terr):
             t = i / 40.0
             x = sx + 0.004 * W + L * t
             yc = yc_(t)
-            hw = 0.028 * H * th * (min(1.0, t * 6 + 0.25) ** 0.7) * (1 - 0.85 * t) ** 0.8
+            hw = 0.028 * H * th * (min(1.0, t * 5) ** 0.8) * (1 - 0.98 * t) ** 0.9
             up.append((x, yc - hw * 0.9))
             lo.append((x, yc + hw * 1.0))
         d.polygon(up + lo[::-1], fill=tc)
