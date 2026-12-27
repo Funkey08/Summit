@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, despeckle, Palette, paint_sky, paint_orb,
-                    star_field, draw_stars, cloud_sprite, blit, tree, make_lut, paint_lake, light_streaks,
+                    star_field, draw_stars, cloud_sprite, blit, tree, make_lut, paint_lake, light_streaks, waterline,
                     Glitter, save_still, check_png, check_frame, mark)
 
 PEAK = 'mount-batur'
@@ -58,7 +58,25 @@ PAL = {
         win='#ffcf6e', lamp='#ffb04a', bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', headlamp='#fff4c8',
     ),
 }
-HOURS = {'noon': '12.00', 'night': '21.00'}
+HOURS = {'noon': '12.00', 'night': '21.00', 'dawn': '06.00'}
+PAL['dawn'] = dict(
+    sky=['#46578f', '#6a6fa3', '#9a86b0', '#c99bb0', '#e8b4a8', '#f3cdb0'],
+    sun='#fff0dc', cloud=['#fbe2d0', '#e9bfb4', '#b994a6', '#8a7594'],
+    far=['#7c6c84', '#6b5e76', '#5c5168'],
+    abang=['#45574f', '#374841', '#2b3a35', '#202d29'],
+    cone=['#a39a66', '#898357', '#6f6c4a', '#58573d'],
+    scoria=['#dcaa8a', '#c19279', '#a27c69', '#84685b'],
+    lava=['#5e4a46', '#4a3a38', '#382c2b'],
+    roof=['#a8584a', '#7c4038'], tin=['#8e8f9e', '#6f7180'], wall=['#d8c4bb', '#b3a29d', '#857a7c'],
+    trunk=['#5e4c46', '#3e3332'],
+    water=['#f0c8b4', '#d6aeb0', '#b095a8', '#8c7f9c', '#6e6c8c', '#575a7a', '#44496a'], glint='#fff0dc',
+    sand=['#4a4448', '#38343a', '#2a272d'], stone=['#7a7378', '#5f5a61', '#46434b'],
+    ijuk=['#2c2729', '#1e1a1c', '#141113'], pav=['#d98450', '#a8603e'], bloom='#f8e6dc',
+    win='#ffcf6e', lamp='#ffb04a', bird='#3a3048', star='#fff8e6', star2='#c9b8d0', headlamp='#fff4c8',
+)
+# the climbers' route on the visible face (from Toya Bungkah / Pura Pasar Agung side up the north-east
+# shoulder to the crater rim): art-pixel waypoints, headlamps strung along it at dawn
+ROUTE = [(262, 122), (255, 113), (247, 106), (243, 98), (236, 91), (232, 84), (229, 76), (225, 69), (221, 64)]
 
 XS = np.arange(W)
 XX, YY = np.meshgrid(np.arange(W), np.arange(H))
@@ -166,9 +184,10 @@ def paint_cone(P, img, tod):
     return m
 
 
-def paint_village(P, img, night, lights):
+def paint_village(P, img, night, lights, lit=None):
     """Toya Bungkah / Songan along the far shore: a continuous low band of red-tile and tin roofs, walls,
     trees and a few shrines, 2-3 px houses (6 m at 3.5 km)."""
+    lit = night if lit is None else lit
     r = rng(71)
     ab = P.ramp('abang')
     # a dark tree/garden band first
@@ -187,7 +206,7 @@ def paint_village(P, img, night, lights):
             for k in range(w):
                 put(img, x + k, y - 1, roof)
                 put(img, x + k, y, P('wall', 1 if k < w - 1 else 2) if not night else P('wall', 2))
-            if night and r.random() < 0.55:
+            if lit and r.random() < (0.55 if night else 0.3):
                 put(img, x + w - 1, y, P('win'))
                 lights.append((x + w - 1, y))
         x += w + int(r.random() * 3)
@@ -356,11 +375,13 @@ class Scene:
     def __init__(self, tod):
         self.tod = tod
         self.night = night = tod == 'night'
+        self.dawn = dawn = tod == 'dawn'
         self.P = P = Palette(PAL[tod], keep_apart=[{'cone', 'abang'}, {'scoria', 'sand'}])
         self.sky = layer()
         paint_sky(P, self.sky, WY, calm=70, clamp=True)
         self.orb = (288, 22, 4.4) if night else (292, 16, 5.0)
-        paint_orb(P, self.sky, *self.orb, crescent=night)
+        if not dawn:                                            # dawn: the sun rises behind the viewer
+            paint_orb(P, self.sky, *self.orb, crescent=night)
         self.skyset = set(P.ramp('sky'))
         r = rng(19)
         # cumulus building on the caldera rim (ref-4, ref-1): bases hidden behind the wall, never in the
@@ -373,12 +394,26 @@ class Scene:
         paint_abang(P, land)
         self.cone_mask = paint_cone(P, land, tod)
         self.lights = []
-        paint_village(P, land, night, self.lights)
+        paint_village(P, land, night, self.lights, lit=night or dawn)
         self.land = land
         self.stars = star_field(5, 140, 100) if night else None
         self.lut = make_lut(P, ['water', 'scoria', 'cone', 'far', 'abang', 'lava'],
-                            mix=0.55, flatten={'scoria': 2, 'cone': 2})
+                            mix=0.5 if dawn else 0.55, dark=0.86 if dawn else 0.92, flatten={'scoria': 2, 'cone': 2})
+        # dawn: the climbers' headlamps strung up the north-east shoulder, the crowd on the crater rim
+        self.lamps = []
+        if dawn:
+            rl = rng(85)
+            for (xa, ya), (xb, yb) in zip(ROUTE, ROUTE[1:]):
+                n = max(1, int(math.hypot(xb - xa, yb - ya) / 3))
+                for k in range(n):
+                    if rl.random() < 0.55:
+                        u = k / n
+                        self.lamps.append((int(round(xa + (xb - xa) * u)), int(round(ya + (yb - ya) * u))))
+            for x in range(204, 226, 3):
+                if rl.random() < 0.7:
+                    self.lamps.append((x, int(CONE[x]) + 1))
         self.glitter = Glitter(P, self.orb[0] - 4, WY + 3, 176, n=26, seed=1000)
+        self.edge = waterline(P, seed=97) if dawn else None     # calm dawn: a broken sky-lit shore line
         # rim lights at night: Penelokan/Kintamani along the caldera's left rim, strings with gaps
         self.rim = []
         if night:
@@ -436,10 +471,16 @@ class Scene:
         stamp(img, self.land)
         for (x, y) in self.rim:
             put(img, x, y, P('win'))
+        for (x, y) in self.lamps:
+            put(img, x, y, P('headlamp'))
         mark('land', img)
         upper = img.copy()
-        paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=night, calm=6, shimmer=0.6,
-                   shimmer_grow=0.08)
+        if self.dawn:                                           # mirror-calm at dawn (notes.md)
+            paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=False, calm=6, shimmer=0.45,
+                       shimmer_grow=0.03, ripples=False)
+        else:
+            paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=night, calm=6, shimmer=0.6,
+                       shimmer_grow=0.08)
         mark('water-detail', img)
         # fish-farm rafts offshore of the far shore (ref-4)
         for (rx, ry, n) in ((54, 131, 5), (150, 130, 3), (262, 132, 4)):
@@ -447,9 +488,10 @@ class Scene:
                 for dx in range(3):
                     put(img, rx + k * 4 + dx, ry, P('trunk', 1) if not night else P('sand', 0))
                 put(img, rx + k * 4 + 1, ry - 1, P('tin', 1))
-        if night:
+        if night or self.dawn:
             light_streaks(P, img, [(x, y) for (x, y) in self.lights if WY - 4 <= y < WY], WY, fi, NF)
-        self.glitter.draw(img, fi)                                  # sun path by day, moon path at night
+        if not self.dawn:
+            self.glitter.draw(img, fi)                              # sun path by day, moon path at night
         mark('glitter', img)
         canoe(img, P, 160, 166, 18)
         stamp(img, self.near)
@@ -464,7 +506,7 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     stats = {}
-    for tod in ('noon', 'night'):
+    for tod in ('noon', 'night', 'dawn'):
         sc = Scene(tod)
         f0 = sc.frame(0)
         app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
