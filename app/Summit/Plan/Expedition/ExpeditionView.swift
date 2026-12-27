@@ -19,7 +19,7 @@ struct ExpeditionView: View {
                     .ignoresSafeArea()
             }
             GeometryReader { geo in
-                PosterTitle(maxWidth: max(280, geo.size.width * 0.44 - Layout.margin))
+                PosterTitle(maxWidth: max(280, geo.size.width * 0.44 - Layout.margin), window: geo.size)
                     .padding(.leading, Layout.margin)
                     .padding(.top, TopBar.height + 22)
             }
@@ -52,24 +52,36 @@ struct ExpeditionView: View {
 struct PosterTitle: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sceneLibraries) private var libs
     var maxWidth: CGFloat
+    /// The window (the scene's frame), to sample the scene behind the title.
+    var window: CGSize = .zero
 
     static let cream = Color(hex: 0xF8F1E4)
     static let printInk = Color(hex: 0x2B2F3A)
 
+    static let printInkLuminance = BackdropTone.relativeLuminance(0x2B / 255.0, 0x2F / 255.0, 0x3A / 255.0)
+    static let creamLuminance = BackdropTone.relativeLuminance(0xF8 / 255.0, 0xF1 / 255.0, 0xE4 / 255.0)
+
     /// The title prints in one flat ink, no offset (a pale offset read as a misregistered
-    /// double print). Ink or cream is picked from the brightness of the sky the scene
-    /// draws behind it: the sky model's light level at the set-off hour (the same
-    /// `SkyState` the renderer uses), ink while the sky is lit (level >= 0.5, sun above
-    /// the horizon), cream once it is twilight-dark or night.
-    static func inkOnSky(_ m: Mountain, hour: Double) -> Bool {
-        SkyState(mountain: m, hour: hour).level >= 0.5
+    /// double print). Ink or cream is picked from the actual brightness behind the title:
+    /// the scene is drawn small and the pixels under the title's box averaged
+    /// (`BackdropTone`); whichever ink has the higher contrast ratio wins. Without the
+    /// scenery (placeholder), the sky model's light level decides.
+    private func inkOnBackdrop(_ m: Mountain) -> Bool {
+        let top = TopBar.height + 22 + 24
+        let rect = CGRect(x: ExpeditionView.Layout.margin, y: top, width: min(maxWidth, 560), height: 108)
+        if let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: model.look, size: window,
+                                            focusX: 0.66, rect: rect) {
+            return BackdropTone.contrast(Self.printInkLuminance, lum) >= BackdropTone.contrast(Self.creamLuminance, lum)
+        }
+        return SkyState(mountain: m, hour: model.look.hour(m, at: 0)).level >= 0.5
     }
 
     var body: some View {
         if let m = model.planMountain {
             let facts = PeakFacts(mountain: m, look: model.look)
-            let day = Self.inkOnSky(m, hour: model.look.hour(m, at: 0))
+            let day = inkOnBackdrop(m)
             let fill = day ? Self.printInk : Self.cream
             VStack(alignment: .leading, spacing: 6) {
                 Text(kicker(m, facts))
