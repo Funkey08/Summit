@@ -510,6 +510,8 @@ class Scene:
             put(fg, hx, my - 14, P('robe'))
             put(fg, hx + 1, my - 14, P('robe'))
             put(fg, hx - 1, my - 8, ea[3])                               # the lead rope hand
+            for rx_ in range(mxs + 14, hx - 1):
+                put(fg, rx_, my - 8, P('trunk'))                          # the lead rope to the mule's head
         despeckle(land, mask=land >= 0)
         self.cloud = layer()
         cloud(self.cloud, P, 278, 34, 22, 7, 71)
