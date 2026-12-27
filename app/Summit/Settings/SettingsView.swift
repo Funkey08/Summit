@@ -145,9 +145,7 @@ struct MenuChoice: View {
             VStack(alignment: .leading, spacing: 8) {
                 ZStack(alignment: .bottomLeading) {
                     if style == .expedition {
-                        LinearGradient(colors: [Color(hex: 0x34437A), Color(hex: 0x6F5C80)], startPoint: .top, endPoint: .bottom)
-                        MountainGlyph().fill(Color(hex: 0x202B4E)).frame(width: 150, height: 52).offset(x: 90)
-                        RoundedRectangle(cornerRadius: 4).fill(Palette.paper).frame(width: 70, height: 46).padding(10)
+                        ExpeditionThumb(layout: layout)
                     } else {
                         Palette.sand
                         Canvas { ctx, size in
