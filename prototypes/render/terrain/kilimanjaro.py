@@ -59,6 +59,10 @@ NIGHT = dict(
 
 NIGHT = T.moonlit(NIGHT, cloud=[(150, 152, 206), (108, 110, 172)])  # cycle 4: house moonlit palette; clouds
 # stay below the moonlit snow in value so Kibo is the lightest thing
+# cycle 15 (lead c14: "the belt reads as flat lavender strips"): a wider value step inside the belt, moonlit
+# crescents on the billow tops a little under Kibo's lit snow, the body a deep shaded indigo, so the lobes read
+# as round volumes lit from the moon's side rather than a flat lavender band
+NIGHT = dict(NIGHT, cloud=[(178, 180, 228), (66, 68, 128)])
 
 DAWN = dict(
     sun_az=100, sun_alt=7, tone_edges=[0.3, 0.6], shadow_below=4600,
