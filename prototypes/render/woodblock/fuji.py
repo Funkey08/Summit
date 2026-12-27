@@ -42,11 +42,11 @@ def snow_lower(rng):
     low = np.full(401, base)
     x = 560.0
     while x < 1040:
-        L = rng.uniform(3, 40) ** 1.0 * (1.0 - min(1.0, abs(x - SUMMIT_X) / 300) * 0.6)
-        w = rng.uniform(4, 11)
-        tri = np.clip(1 - np.abs(xs - x) / w, 0, 1) ** 1.4
+        L = rng.uniform(4, 44) * (1.0 - min(1.0, abs(x - SUMMIT_X) / 300) * 0.6)
+        w = rng.uniform(3, 8) + L * 0.12
+        tri = np.clip(1 - np.abs(xs - x) / w, 0, 1) ** 0.75
         low = np.maximum(low, base + L * tri)
-        x += rng.uniform(11, 30)
+        x += rng.uniform(14, 34)
     return low
 
 
