@@ -76,7 +76,7 @@ NIGHT = dict(
 # reflection: each colour mirrors one step darker / bluer (no new colours)
 REFL = dict(sky0='wa2', sky1='wa1', sky2='wa1', sky3='wa0', sky4='wa0',
             cl0='cl1', cl1='cl2', cl2='cl3', cl3='wa0', far0='far1', far1='far2', far2='wa1',
-            mr0='mr1', mr1='mr2', mr2='mr2', mr3='mr2', mrN0='mrN1', mrN1='rh3',
+            mr0='mr1', mr1='far2', mr2='mrN0', mr3='mrN1', mrN0='mrN1', mrN1='rh3',   # cycle 5: rock mirrors cooler
             snL0='snL1', snL1='snN0', snN0='snN1', snN1='far2',
             rh0='rh1', rh1='rh2', rh2='rh3', rh3='rh3', rh4='rh1', sc0='sc1', sc1='rh2',
             tf0='tf1', tf1='tf2', tf2='tf3', tf3='tf3', sl0='sl1', sl1='sl2', sl2='rh3',
@@ -751,21 +751,24 @@ def flatten_src(c, lt):
     takes its neighbours' colour, so the snow-ledge lattice reflects as rock with only the broad bands."""
     s = c.copy()
     top = int(lt.max()) + 1
-    # hero east face: snow survives only where it is 2+ rows deep (the joined bands), the rest reflects as
-    # one flat rock colour; this is the flattened LUT for the snow-lattice rock
-    R = np.isin(c, [I['mr0'], I['mr1'], I['mr2'], I['mr3']])
-    S = np.isin(c, [I['snL0'], I['snL1']])
-    sn = S.astype(int)
-    cnt = sn.copy()
-    cnt[1:] += sn[:-1]
-    cnt[:-1] += sn[1:]
-    face = (R | S)
-    face[top:] = False
-    s[face] = np.where(cnt[face] >= 2, I['snL1'], I['mr1'])
-    # north face: the shaded snow reflects as one flat blue, its small rock islands vanish
-    nf_ = np.isin(c, [I['snN0'], I['snN1'], I['mrN0'], I['mrN1']])
-    nf_[top:] = False
-    s[nf_] = I['snN0']
+    # cycle 5 (lead review c4: blocky brown patches in the mirror): the hero reflects with its own structure
+    # (snow ledges, ribs, the north face's shelves), only smoothed by two 3x3 majority passes so 1-px detail
+    # drops out; no binarised snow/rock blocks
+    R = np.isin(c, [I[n] for n in ('mr0', 'mr1', 'mr2', 'mr3', 'snL0', 'snL1', 'snN0', 'snN1', 'mrN0', 'mrN1')])
+    R[top:] = False
+    vals = [I[n] for n in ('mr1', 'mr2', 'mr3', 'snL0', 'snL1', 'snN0', 'snN1', 'mrN0', 'mrN1')]
+    merge = {I['mr0']: I['mr1']}
+    for _ in range(2):
+        g = s.copy()
+        for k, v in merge.items():
+            g[g == k] = v
+        cnts = []
+        for v in vals:
+            m = (g == v).astype(np.int16)
+            p = np.pad(m, 1)
+            cnts.append(sum(p[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1)))
+        best = np.array(vals)[np.argmax(np.stack(cnts), axis=0)]
+        s = np.where(R & (np.max(np.stack(cnts), axis=0) >= 4), best, s)
     a, m, b = s[0:top - 2], s[1:top - 1], s[2:top]
     hit = (a == b) & (m != a)
     s[1:top - 1] = np.where(hit, a, m)
