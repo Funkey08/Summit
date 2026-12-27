@@ -216,6 +216,28 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
         sn_steps = cf.get("snow_steps", 3)
         img_poly = []
         fj = np.random.default_rng(31 + b).uniform(-1, 1, len(tris)) * bc.get("forest_jit", 0.0)
+        cap = bc.get("cap")
+        if cap:
+            # snow by shape, not per-pixel flags: a summit cap down to a (jittered) line, minus the steepest facets
+            # (rock ribs), plus a mantle a fixed depth under the skyline (ridges and shoulders), in big runs
+            cx = tris[:, :, 0].mean(1)
+            sky_y = np.interp(cx, pts[:, 0], pts[:, 1])
+            depth = cy - sky_y
+            crng = np.random.default_rng(41 + b)
+            cj = crng.uniform(-1, 1, len(tris)) * cap.get("jit", 0.0)
+            cap_line = np.interp(cx, cap["xs"], cap["ys"])
+            wa, wp = cap.get("wave", (0.0, 60.0))
+            wave = wa * (np.sin(cx / wp * 6.283 + 1.3) + 0.5 * np.sin(cx / (wp * 0.43) * 6.283 + 0.4))
+            cap_line = cap_line + wave
+            in_cap = cy + cj < cap_line
+            steep = nv[:, 2] < cap.get("steep", -1.0)
+            mant = (depth + cj * 0.5 - wave * 0.4 < np.interp(cx, cap["mxs"], cap["mdepth"]))
+            snf = np.where((in_cap & ~steep) | mant, 1.0, 0.0)
+            if cap.get("pairs", True):
+                # decide per mesh cell (two triangles) so snow edges step in quads, not rows of teeth
+                n2 = len(snf) // 2 * 2
+                pm = snf[:n2].reshape(-1, 2).mean(1)
+                snf[:n2] = np.repeat((pm >= 0.5).astype(float), 2)
         for k, t in enumerate(tris):
             if t[:, 1].max() < top - 2:
                 continue
