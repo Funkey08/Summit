@@ -459,7 +459,7 @@ class Scene:
                 lut[rp[1]] = rp[2]
         wt = P.ramp('water')
         for i in P.ramp('sky'):
-            lut[i] = wt[min(4, P.ramp('sky').index(i) // 2 + 1)] if not night else wt[1]
+            lut[i] = wt[min(4, (P.ramp('sky').index(i) + 1) // 2 + 1)] if not night else wt[1]   # pm10: the horizon dither pair (3, 4) mirrors as one tone
         img[ys, xs] = lut[refl]
         rip = vnoise(91)
         wset = set(int(i) for i in wt[:2])                        # ripples only on open (sky-lit) water
