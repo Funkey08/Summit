@@ -23,6 +23,7 @@ FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
 SX, SY = 160, 44                    # summit (crater rim centre), native px (ref-1: centred)
 HZ = 139                            # eye level = the lagoon (summit 13 deg above it: ~97 art px)
 LAKE0, LAKE1 = 135, 141             # the thin lagoon strip (rows)
+TONGUES = [(126, 6, 5), (139, 5, 8), (151, 7, 4), (166, 6, 9), (180, 5, 5), (193, 7, 7)]   # (x, half-width, depth)
 
 PAL = {
     'noon': dict(
@@ -146,19 +147,17 @@ class Scene:
                     if gv > g:
                         g, glen = gv, ln
                 # ice: the upper quarter, edge level-ish (an elevation contour on the face), tongues down gullies
-                ice_edge = 66 + 3.0 * (n1(x * 0.09) - 0.5) + 9.0 * g + 2.0 * (n2(xq / 6.0, 3.0) - 0.5)
+                ice_edge = 66 + 3.0 * (n1(x * 0.09) - 0.5) + 5.0 * (n1(x * 0.035 + 50) - 0.5)
+                for (tx, tw, td) in TONGUES:                       # broad ice tongues down the main gullies
+                    u = (x - tx) / tw
+                    if abs(u) < 1:
+                        ice_edge += td * (0.5 + 0.5 * math.cos(math.pi * u))
                 scor_edge = ice_edge + 12 + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
                 lit = x < SX + dy * 0.18 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
                 if y < ice_edge:
-                    # rock windows in the ice near its edge (ref-1: dark rock showing through)
-                    if y > ice_edge - 5 and n2(xq / 3.0 + 11, y / 2.0) > 0.78:
-                        img[y, x] = sc[2] if lit else sc[3]
-                        continue
                     k = 0 if lit else 1
                     if not lit and n2(xq / 7.0 + 2, y / 4.0) > 0.6:
                         k = 2                                     # pale-blue crevasse/shade bands
-                    if lit and g > 0.5 and y > ice_edge - 9:
-                        k = 1
                     img[y, x] = sn[k]
                 elif y < scor_edge:
                     k = (0 if lit else 2) + (1 if g > 0.45 else 0)
@@ -248,7 +247,7 @@ class Scene:
                 if y < LAKE1 + 2 and not any(self.lake[yy, x] for yy in range(LAKE0, y)):
                     pass
                 d = (y - LAKE1) / 64.0
-                v = n2(xq / 26.0, y / 2.6) + 0.85 * d - 0.15   # long low patches (wet/dry), darker toward us
+                v = n2(xq / 26.0, (y // 2) * 2 / 3.2) + 0.85 * d - 0.15   # long low patches, darker toward us
                 k = 0 if v < 0.45 else 1 if v < 0.78 else 2 if v < 1.05 else 3
                 if y < LAKE0 + 1:
                     k = 1
