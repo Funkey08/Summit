@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus)
 
 PEAK = load_peak("everest")
 HZ = PEAK["projection"]["horizonY"]
@@ -97,9 +97,29 @@ def build(mode, W, H):
         s.p(path([(x0, y), (x0 + w, y - w * 0.12), (x0 + w - 6, y - w * 0.12 + 3), (x0 + 4, y + 3)]), c["far"])
     s.add("</g>")
     s.add("</g>")
-    # the summit plume, blowing to the left (east)
-    pl = smooth_path([(sx + 2, sy + 6), (sx - 30, sy + 2), (sx - 110, sy + 6), (sx - 210, sy + 22), (sx - 150, sy + 34), (sx - 70, sy + 40), (sx - 20, sy + 44), (sx - 8, sy + 26)])
-    s.p(pl, c["plume"], 'fill-opacity="0.92"')
+    # the summit plume: a torn, wind-blown streak streaming right (east) off the top, as in ref-1 — several
+    # thin tapering strands that fan out and break into wisps, never one solid lens
+    pr = random.Random(12)
+    for k, (dy0, ln, wd, drop, op) in enumerate([(4, 270, 20, 30, 0.9), (14, 200, 15, 52, 0.8), (-2, 160, 10, 12, 0.75),
+                                                (10, 330, 7, 40, 0.5)]):
+        x0, y0 = sx + 4, sy + dy0
+        top, bot = [], []
+        n = 9
+        for j in range(n + 1):
+            t = j / n
+            x = x0 + ln * t
+            y = y0 + drop * t ** 1.4 + 4 * math.sin(t * 7 + k)
+            w = wd * math.sin(math.pi / 2 * min(1.0, t * 3 + 0.1)) ** 0.7 * (1 - 0.75 * t) + 0.8
+            top.append((x, y - w * pr.uniform(0.6, 1.1)))
+            bot.append((x, y + w * pr.uniform(0.3, 0.8)))
+        s.p(smooth_path(top + bot[::-1]), c["plume"], f'fill-opacity="{op}"')
+        # torn-off wisps beyond the strand's end
+        for q in range(2):
+            t0 = 1.05 + 0.18 * q + pr.uniform(0, 0.08)
+            wx, wy = x0 + ln * t0, y0 + drop * t0 ** 1.4
+            wl = pr.uniform(14, 30) * (1 - 0.3 * q)
+            s.p(smooth_path([(wx, wy), (wx + wl * 0.5, wy - 1.8), (wx + wl, wy + 1), (wx + wl * 0.4, wy + 2)]), c["plume"],
+                f'fill-opacity="{op * 0.8:.2f}"')
 
     # ---- near range (layer 3): the West Shoulder and Nuptse's great fluted wall
     near = ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=3.0)
@@ -126,40 +146,73 @@ def build(mode, W, H):
         s.p(path([(x - 1, y), (x + 2, y), (x + w + ln * 0.1, y + ln), (x - w * 0.6 + ln * 0.1, y + ln * 0.8)]), c["near_shade"])
     s.add("</g>")
 
-    # ---- a sea of cloud filling the Khumbu valley
-    rng = random.Random(6)
+    # ---- a sea of cloud filling the Khumbu valley (ref-4): a flat sheet whose top heaves into a few broad,
+    # low swells of different size, each lit on top and shaded below
     sea_y = 700
-    lumps = []
-    x = -40
-    while x < 1680:
-        r = rng.uniform(14, 44)
-        lumps.append((x, sea_y - r * rng.uniform(0.1, 0.5), r))
-        x += r * rng.uniform(0.9, 1.4)
-    cl = s.clip(f"M-30,0 H1660 V{sea_y + 30} H-30 Z")
-    s.add(f'<g clip-path="url(#{cl})">')
-    for (x, y, r) in lumps:
-        s.circle(x + 6, y + 16, r, c["sea_under"])
-    for (x, y, r) in lumps:
-        s.circle(x, y, r, c["sea"])
-    s.add("</g>")
-    s.rect(-20, sea_y, 1660, H - sea_y + 20, c["sea"])
+    lt = 1 if c["light"] == "right" else -1
+    s.rect(-20, sea_y - 6, 1660, H - sea_y + 26, c["sea"])
+    for (cx, w, h, sd) in [(140, 420, 34, 41), (520, 360, 26, 42), (930, 520, 40, 43), (1420, 460, 30, 44)]:
+        cumulus(s, cx, sea_y - 4, w, h, sd, c["sea"], c["sea_under"], light=lt, flat=0.8, aspect=1.5)
+    s.rect(-20, sea_y + 4, 1660, H - sea_y + 16, c["sea"])
     s.p(path([(-20, sea_y + 26)] + [(x, sea_y + 30 + 4 * math.sin(x / 29.0)) for x in range(0, 1641, 20)] + [(1640, H + 10), (-20, H + 10)]), c["sea_under"])
 
-    # ---- Kala Patthar's crest of broken blocks, diagonal up to the right, with the cairn and prayer flags
-    crest_pts = [(-10, 900), (120, 880), (210, 872), (260, 850), (330, 846), (380, 830), (470, 826), (520, 800),
-                 (600, 790), (660, 770), (760, 760), (840, 744), (900, 748), (980, 722), (1060, 716), (1100, 700),
-                 (1180, 696), (1240, 680), (1320, 676), (1400, 690), (1470, 712), (1540, 730), (1610, 740)]
-    s.p(path(crest_pts + [(1610, H + 10), (-10, H + 10)]), c["crest"])
-    cc = s.clip(path(crest_pts + [(1610, H + 10), (-10, H + 10)]))
+    # ---- Kala Patthar's crest: a ridge of angular gneiss boulders (ref-5, ref-6), diagonal up to the right,
+    # each boulder an irregular polygon with one lit facet toward the light, smaller rubble lower down
+    cr = random.Random(9)
+    ctrl = [(-10, 905), (300, 852), (620, 792), (900, 748), (1120, 706), (1250, 684), (1380, 690), (1610, 744)]
+
+    def crest_y(x):
+        for (xa, ya), (xb, yb) in zip(ctrl, ctrl[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / (xb - xa)
+        return ctrl[-1][1]
+    crest_pts = []
+    x = -10.0
+    while x < 1610:
+        crest_pts.append((x, crest_y(x) + cr.uniform(-9, 9)))
+        x += cr.uniform(22, 70)
+    crest_pts.append((1610, crest_y(1610)))
+    ground = path(crest_pts + [(1610, H + 10), (-10, H + 10)])
+    s.p(ground, c["crest"])
+    cc = s.clip(ground)
     s.add(f'<g clip-path="url(#{cc})">')
-    # lit block tops facing the light, and a darker lower slab
-    rb = random.Random(9)
-    for k in range(len(crest_pts) - 1):
-        (x0, y0), (x1, y1) = crest_pts[k], crest_pts[k + 1]
-        d = rb.uniform(18, 40)
-        s.p(path([(x0, y0), (x1, y1), (x1 - 8, y1 + d), (x0 + 6, y0 + d * 0.8)]), c["crest_lit"])
-    s.p(path([(-10, 980), (500, 930), (1000, 860), (1610, 820), (1610, H + 10), (-10, H + 10)]), c["crest2"])
+    s.p(path([(-10, 990), (500, 935), (1000, 868), (1610, 826), (1610, H + 10), (-10, H + 10)]), c["crest2"])
     s.add("</g>")
+    lsign = 1 if c["light"] == "right" else -1
+
+    def boulder(bx, by, r, g):
+        n = g.randint(5, 7)
+        pts_ = []
+        for k in range(n):
+            a = math.pi + math.pi * k / (n - 1) + g.uniform(-0.15, 0.15)
+            rr_ = r * g.uniform(0.7, 1.15)
+            pts_.append((bx + rr_ * math.cos(a) * 1.3, by + rr_ * math.sin(a) * g.uniform(0.6, 0.95)))
+        pts_ = [(bx - r * 1.25, by + 2)] + pts_ + [(bx + r * 1.25, by + 2)]
+        d = path(pts_)
+        s.p(d, c["crest2"])
+        # three values per block: the light-side face (split by a break line from the top vertex), the top,
+        # and the shadow side
+        top_i = min(range(len(pts_)), key=lambda i: pts_[i][1])
+        tx, ty = pts_[top_i]
+        bxk = bx - lsign * r * g.uniform(0.1, 0.4)
+        bc = s.clip(d)
+        s.add(f'<g clip-path="url(#{bc})">')
+        s.p(path([(tx, ty - 2), (bxk, by + 4), (bx + lsign * r * 3, by + 4), (bx + lsign * r * 3, ty - 2)]), c["crest"])
+        s.p(path([(tx, ty - 2), (tx - lsign * r * 0.2, ty + r * 0.35), (bx + lsign * r * 3, ty + r * 0.25 + g.uniform(0, r * 0.2)),
+                  (bx + lsign * r * 3, ty - 2)]), c["crest_lit"])
+        s.add("</g>")
+    for k in range(16):
+        bx = -40 + k * 108 + cr.uniform(-30, 30)
+        if 1210 < bx < 1290:
+            continue
+        r = cr.uniform(26, 58) * (0.8 + 0.4 * (1 - bx / 1600))
+        boulder(bx, crest_y(bx) + cr.uniform(4, 14), r, cr)
+    for k in range(9):  # a few big blocks on the slope below the crest (no confetti)
+        bx = -20 + k * 190 + cr.uniform(-40, 40)
+        by = crest_y(bx) + cr.uniform(70, 160)
+        if by > H - 10:
+            continue
+        boulder(bx, by, cr.uniform(18, 34), cr)
     # cairn
     cx, cy = 1250, 680
     for (dx, dy, w, h) in [(-34, 0, 70, 22), (-26, -20, 54, 22), (-18, -38, 38, 20), (-10, -54, 22, 18)]:

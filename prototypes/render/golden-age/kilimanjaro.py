@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus)
 
 PEAK = load_peak("kilimanjaro")
 HZ = PEAK["projection"]["horizonY"]
@@ -67,19 +67,59 @@ def build(mode, W, H):
         s.p(path([(sx + 40, sy - 20), (sx + 160, 760), (1610, 760), (1610, sy - 20)]), c["shade"])
     else:
         s.p(path([(sx - 30, sy - 20), (sx + 90, 760), (1610, 760), (1610, sy - 20)]), c["lit"])
-    # southern icefields: separate white tongues running down-left from the rim, plus a thin rim line
-    tongues = [(-150, 0, 14, 120, 0.9), (-95, 0, 18, 150, 0.85), (-30, 0, 22, 170, 0.8), (35, 0, 16, 120, 0.75),
-               (95, 0, 12, 90, 0.7), (-200, 0, 8, 60, 0.95), (140, 0, 9, 60, 0.7)]
-    for dx, _, w, ln, ang in tongues:
-        x0 = sx + dx
+    # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
+    # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
+    # them, and the rim ice only in broken pieces; the east shoulder stays bare rock.
+    ir = random.Random(17)
+
+    def rim_y(x0):
         i = min(400, max(0, int(round(x0 / 4))))
-        y0 = ymap(ridge[i]) - 4
-        x1, y1 = x0 - ln * math.sin(ang) * 0.9, y0 + ln * math.cos(ang) * 0.75
-        tip = [(x0 - w, y0), (x0 + w, y0), (x0 + w * 0.6 - ln * 0.25, y0 + ln * 0.35), (x1 + 2, y1), (x1 - 4, y1 - 6),
-               (x0 - w * 0.9 - ln * 0.3, y0 + ln * 0.3)]
-        s.p(path(tip), c["ice"] if (c["light"] == "left" or dx > -30) else c["ice_shade"])
-    rim = [(x, y) for x, y in pts if abs(x - sx) < 200]
-    s.p(smooth_path([(x, y - 3) for x, y in rim], close=False) + " " + " ".join(f"L{x:.1f},{y + 4:.1f}" for x, y in rim[::-1]) + " Z", c["rim"])
+        return ymap(ridge[i])
+
+    def band(x0, ln, w, ang, col, seed):
+        g = random.Random(seed)
+        y0 = rim_y(x0) - 3
+        dx, dy = -math.sin(ang), math.cos(ang) * 0.62
+        nx, ny = dy, -dx
+        left, right = [], []
+        n = 7
+        for k in range(n + 1):
+            t = k / n
+            ww = w * (1 - t) ** 0.8 * g.uniform(0.65, 1.2) + 1.0
+            px, py = x0 + dx * ln * t, y0 + dy * ln * t
+            left.append((px - nx * ww + g.uniform(-2, 2), py - ny * ww))
+            right.append((px + nx * ww * 0.7, py + ny * ww * 0.7 + g.uniform(-2, 2)))
+        s.p(path(left + right[::-1]), col)
+    lit_side = c["light"] == "left"
+    for (dx, ln, w, ang, sd) in [(-40, 220, 20, 0.95, 1), (25, 180, 15, 0.9, 2), (-120, 95, 10, 1.0, 3),
+                                 (80, 75, 9, 0.85, 4), (-175, 60, 7, 1.05, 5), (125, 45, 6, 0.8, 6)]:
+        band(sx + dx, ln, w, ang, c["ice"] if (lit_side or dx > -30) else c["ice_shade"], sd)
+    for _ in range(0):  # loose snow flecks (dropped: they read as stray pixels) on the south face, thinning out with distance from the bands
+        fx = sx + ir.uniform(-160, 60)
+        fy = rim_y(fx) + ir.uniform(10, 45) * (1 - abs(fx - sx + 40) / 330)
+        r = ir.uniform(2, 5)
+        s.p(path([(fx - r, fy), (fx - r * 0.2, fy - r * 0.5), (fx + r * 0.8, fy + r * 0.3), (fx - r * 0.3, fy + r * 0.8)]),
+            c["ice"] if lit_side else c["ice_shade"])
+    rim = [(x, y) for x, y in pts if abs(x - sx - 10) < 190]
+    # broken rim ice: runs of the rim line with gaps (each run one polygon, so no seams)
+    runs, cur = [], []
+    for k in range(len(rim) - 1):
+        (xa, ya), (xb, yb) = rim[k], rim[k + 1]
+        steps = max(1, int((xb - xa) / 6))
+        for j in range(steps + 1):
+            t = j / steps
+            xm, ym = xa + (xb - xa) * t, ya + (yb - ya) * t
+            if math.sin(xm / 23.0 + 1.3) + 0.5 * math.sin(xm / 7.0) > -0.2:
+                cur.append((xm, ym))
+            elif cur:
+                runs.append(cur)
+                cur = []
+    if cur:
+        runs.append(cur)
+    for run in runs:
+        if len(run) < 2:
+            continue
+        s.p(path([(x, y - 1.5) for x, y in run] + [(x, y + 2.5) for x, y in run[::-1]]), c["rim"])
     s.add("</g>")
 
     # ---- forest and farm belt: the long dark ramp below the clouds (drawn first; the belt's base sits on it)
@@ -87,25 +127,13 @@ def build(mode, W, H):
     s.p(path([(-10, belt_y + 30), (600, belt_y + 34), (1600, belt_y + 28), (1610, 760), (-10, 760)]), c["forest"])
     s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
 
-    # ---- the cloud belt on the forest zone (2,500-3,000 m): one long band with lumpy tops, Kibo floats above it
-    rng = random.Random(5)
-    lumps = []
-    x = -40
-    while x < 1680:
-        r = rng.uniform(16, 58) * (1.15 if 700 < x < 1300 else 1.0)
-        lumps.append((x, belt_y - r * rng.uniform(0.1, 0.6), r))
-        x += r * rng.uniform(0.8, 1.3)
-    cl = s.clip(f"M-30,0 H1660 V{belt_y + 38} H-30 Z")
-    s.add(f'<g clip-path="url(#{cl})">')
-    for (x, y, r) in lumps:
-        s.circle(x + 8, y + 26, r, c["cloud_under"])
-    s.rect(-20, belt_y + 4, 1660, 40, c["cloud_under"])
-    for (x, y, r) in lumps:
-        s.circle(x, y, r, c["cloud"])
-    s.rect(-20, belt_y - 4, 1660, 18, c["cloud"])
-    s.add("</g>")
-    # the belt's flat, slightly ragged base
-    s.p(path([(-20, belt_y + 34)] + [(x, belt_y + 46 + 6 * math.sin(x / 37.0) + 3 * math.sin(x / 11.0)) for x in range(0, 1641, 20)] + [(1640, belt_y + 34)]), c["cloud_under"])
+    # ---- the cloud belt on the forest zone (2,500-3,000 m): four lobed masses of different size that merge
+    # into one band (ref-1, ref-6); Kibo floats above it. A thin shaded base strip ties them together.
+    lt = -1 if c["light"] == "left" else 1
+    s.p(path([(-20, belt_y + 8)] + [(x, belt_y + 34 + 6 * math.sin(x / 37.0) + 3 * math.sin(x / 11.0)) for x in range(0, 1641, 20)]
+             + [(1640, belt_y + 8)]), c["cloud_under"])
+    for (cx, w, h, sd) in [(1560, 300, 46, 24), (170, 500, 64, 21), (1240, 440, 58, 23), (720, 640, 92, 22)]:
+        cumulus(s, cx, belt_y + 12, w, h, sd, c["cloud"], c["cloud_under"], light=lt, flat=0.6, aspect=1.35)
 
     # ---- dry-season plains with the red laterite road, and Moshi under its shade trees
     s.p(path([(-10, 735), (1610, 728), (1610, H + 10), (-10, H + 10)]), c["plain"])

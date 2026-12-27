@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, blob, mirror, stars, render_all)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, blob, mirror, stars, render_all, cumulus)
 
 PEAK = load_peak("fuji")
 HZ = PEAK["projection"]["horizonY"]
@@ -23,7 +23,7 @@ PAL = {
         sky=[(0, "#2c5fa8"), (0.45, "#6fa3d3"), (0.8, "#cfe0e6"), (1, "#f4e8cc")],
         lit="#8a90c8", mid="#6a6fb0", shade="#4c5092", forest="#2e4466", forest2="#253a58",
         snow_lit="#fdfaf1", snow_mid="#e2e8f4", snow_shade="#b9c5e2", gully="#aebbdc",
-        cloud="#fffbf2", cloud_under="#cdd2ea", shore="#2a4648", shore2="#3a5a52", wall="#efe7d4", roof="#3a4a6a",
+        cloud="#fffbf2", cloud_under="#cdd2ea", shore="#2a4648", shore2="#3a5a52", wall="#ddd0b2", roof="#8a3e30",
         win=None, lake=[(0, "#3c78b8"), (1, "#1e4f8c")], lake_tint="#1f4f8a", lake_a=0.48, streak="#9cc3e6",
         bank="#c9a35c", bank2="#a27c3e", bank3="#7f5a2a", grass="#dcc79a", plume="#f2ead6",
         leaf=["#e8602a", "#d23a1f", "#f39b3b", "#9a2616"], trunk="#3c2a22", light="left"),
@@ -66,7 +66,10 @@ def build(mode, W, H):
                 "#f6b48c", 'fill-opacity="0.85"')
 
     mark = s.mark()
-    # ---- Fuji: the true ridge from the DEM, simplified into a few straight facets
+    # ---- Fuji: the true ridge from the DEM, simplified into a few straight facets.
+    # The whole cone is lifted 1.13x about the waterline: the upper slopes then sit at ~33-35 deg, as in the
+    # Kawaguchi photos (references/fuji/ref-1, ref-3), instead of the broad low hill the raw frame gave.
+    s.add(f'<g transform="translate(0,{WATER}) scale(1,1.13) translate(0,{-WATER})">')
     ridge = PEAK["layers"][2]["ridge"]
     pts = ridge_pts(ridge, ymap, tol=3.0)
     sy = min(y for _, y in pts)
@@ -127,26 +130,37 @@ def build(mode, W, H):
         s.p(path([(x0 - 1.2, y0), (x1, y1), (x0 + 1.8, y0)]), c["gully"], 'fill-opacity="0.8"')
     s.add("</g>")
     s.add("</g>")
+    s.add("</g>")
 
-    # ---- flank cumulus at 2,000-3,000 m (separate puffs, not a belt)
-    def cloud(cx, cy, w, hgt):
-        # flat-bottomed cumulus: a scalloped top, a crisp lavender underside band
-        top = [(cx - w / 2, cy)]
-        nb = 5
-        for i in range(nb):
-            t = (i + 0.5) / nb
-            bx = cx - w / 2 + t * w
-            hh = hgt * (1 - abs(t - 0.42) * 1.5) + 6
-            top.append((bx - w / nb * 0.45, cy - hh * 0.75))
-            top.append((bx, cy - hh))
-            top.append((bx + w / nb * 0.45, cy - hh * 0.75))
-        top.append((cx + w / 2, cy))
-        d = smooth_path(top + [(cx + w * 0.42, cy + 12), (cx - w * 0.42, cy + 12)])
-        s.p(d, c["cloud"])
-        uc = s.clip(d)
-        s.add(f'<g clip-path="url(#{uc})"><rect x="{cx - w}" y="{cy - 4}" width="{2 * w}" height="40" fill="{c["cloud_under"]}"/></g>')
-    cloud(585, 548, 230, 46)
-    cloud(1075, 580, 150, 30)
+    # ---- flank clouds at 2,000-2,800 m: drifting stratocumulus, lobed on top, an uneven rounded underside
+    # (Broders' clouds: one lit mass over one shadow mass whose lower edge bulges and tapers).
+    def cloud(cx, cy, w, hgt, seed, tilt=0.0):
+        g = random.Random(seed)
+        nb = 6
+        top = []
+        for i in range(nb + 1):
+            t = i / nb
+            env = math.sin(math.pi * (0.08 + 0.84 * t)) ** 0.7
+            hh = hgt * env * g.uniform(0.75, 1.15) * (1 - 0.35 * t)
+            top.append((cx - w / 2 + t * w, cy - hh - tilt * (t - 0.5) * w))
+        bot = []
+        for i in range(nb, -1, -1):
+            t = i / nb
+            env = math.sin(math.pi * (0.05 + 0.9 * t)) ** 1.2
+            bot.append((cx - w / 2 + t * w + g.uniform(-6, 6), cy + hgt * 0.32 * env * g.uniform(0.5, 1.2)))
+        ends = [(cx + w / 2 + w * 0.06, cy + 2)]
+        d = smooth_path(top + ends + bot + [(cx - w / 2 - w * 0.05, cy + 1)])
+        s.p(d, c["cloud_under"])
+        # lit upper mass: same top, its lower edge a wave sitting a third of the way down
+        mid = []
+        for i in range(nb * 2, -1, -1):
+            t = i / (nb * 2)
+            mid.append((cx - w / 2 + t * w, cy - hgt * 0.05 + 7 * math.sin(t * 9 + seed) * math.sin(math.pi * t)))
+        s.p(smooth_path(top + mid), c["cloud"])
+    lt = -1 if c["light"] == "left" else 1
+    cumulus(s, 560, 522, 250, 40, 3, c["cloud"], c["cloud_under"], light=lt)
+    cumulus(s, 1085, 560, 160, 28, 8, c["cloud"], c["cloud_under"], light=lt)
+    cumulus(s, 815, 598, 110, 18, 12, c["cloud"], c["cloud_under"], light=lt)
 
     # ---- far shore of Kodachi / Funatsu: dark wooded strip, small houses, hotels to the east (left)
     shore = ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=2.0)
@@ -154,28 +168,40 @@ def build(mode, W, H):
     s.p(path(shore + [(1600, WATER + 2), (0, WATER + 2)]), c["shore2"])
     s.p(path([(0, WATER - 9)] + [(x, WATER - 9 + 2 * math.sin(x / 9)) for x in range(0, 1601, 16)] + [(1600, WATER + 2), (0, WATER + 2)]),
         c["shore"])
+    # Far-shore villages (Kodachi, Funatsu hotels to the east): ~1.5 km away, so a 7 m house is ~9 px tall. Houses
+    # sit in three clusters behind a front strip of deciduous trees, walls muted (never paper-white) and
+    # every roof pitched, so they read as buildings, not as a row of glitches.
     hr = random.Random(5)
-    x = 30
-    while x < 1580:
-        if 700 < x < 900:
-            x += 40
-            continue
-        hotel = x < 480 and hr.random() < 0.35
-        w = hr.uniform(14, 22) if hotel else hr.uniform(7, 11)
-        h = hr.uniform(16, 24) if hotel else hr.uniform(5, 7)
-        y0 = WATER - 2 - h
-        s.rect(x, y0, w, h, c["wall"])
-        s.p(path([(x - 1, y0), (x + w / 2, y0 - (2 if hotel else 3.5)), (x + w + 1, y0)]), c["roof"])
-        if c["win"]:
-            rows = int(h // 5)
-            for r_ in range(rows):
-                for q in range(int(w // 5)):
-                    if hr.random() < 0.45:
-                        s.rect(x + 1.5 + q * 5, y0 + 2 + r_ * 5, 2.2, 2.2, c["win"])
-        x += w + hr.uniform(4, 26)
+    wall = c["wall"]
+    for (x0c, x1c, hotels) in [(40, 330, True), (470, 640, False), (960, 1180, False)]:
+        x = x0c
+        while x < x1c:
+            hotel = hotels and hr.random() < 0.4
+            w = hr.uniform(22, 30) if hotel else hr.uniform(11, 15)
+            h = hr.uniform(18, 26) if hotel else hr.uniform(8, 10)
+            y0 = WATER - 4 - h
+            s.rect(x, y0, w, h + 4, wall, 'fill-opacity="0.82"')
+            if hotel:
+                s.rect(x - 1, y0 - 3, w + 2, 3, c["roof"])
+            else:
+                s.p(path([(x - 2, y0 + 1), (x + w * 0.5, y0 - 5), (x + w + 2, y0 + 1)]), c["roof"])
+            if c["win"]:
+                for r_ in range(int((h - 2) // 6)):
+                    for q in range(int((w - 2) // 6)):
+                        if hr.random() < 0.5:
+                            s.rect(x + 2.5 + q * 6, y0 + 3 + r_ * 6, 2.6, 2.6, c["win"])
+            x += w + hr.uniform(3, 14)
+    # a strip of rounded tree crowns along the water in front of the houses
+    tr_ = random.Random(6)
+    x = -10
+    while x < 1620:
+        rw = tr_.uniform(8, 16)
+        s.p(smooth_path([(x - rw, WATER), (x - rw * 0.8, WATER - rw * 0.6), (x, WATER - rw * 0.9),
+                         (x + rw * 0.8, WATER - rw * 0.6), (x + rw, WATER)]), c["shore"])
+        x += rw * tr_.uniform(1.1, 2.2) if not (330 < x < 470 or 640 < x < 960 or x > 1180) else rw * 1.2
 
     # ---- lake with the mirrored mountain
-    s.rect(0, WATER, W, 900 - WATER, s.vgrad(c["lake"], WATER, 900))
+    s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
     # a few flat ripple bars, crisp, poster-style
     rr = random.Random(9)
@@ -195,15 +221,41 @@ def build(mode, W, H):
             s.rect(xw, WATER + 6 + rr.uniform(0, 30), rr.uniform(3, 7), 1.5, c["win"], 'fill-opacity="0.6"')
 
     # ---- near bank (Oishi Park): diagonal rising to the right, flat ochre masses
-    bank = [(-10, 905), (300, 890), (700, 872), (1100, 850), (1400, 832), (1610, 818), (1610, H + 10), (-10, H + 10)]
-    s.p(smooth_path(bank[:6], close=False).replace("Z", "") + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank"])
-    band = [(-10, 945), (400, 935), (800, 912), (1200, 890), (1610, 872)]
+    # A narrow bank (a third of the old slab) so the reflection keeps the lower frame: a pale wet edge, a
+    # stone revetment line, reeds at the water and fallen maple leaves under the tree.
+    BK = [(-10, 958), (300, 950), (700, 937), (1100, 920), (1400, 906), (1610, 896)]
+    s.p(smooth_path(BK, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank"])
+    band = [(-10, 985), (400, 978), (800, 962), (1200, 946), (1610, 932)]
     s.p(smooth_path(band, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank2"])
-    band2 = [(-10, 990), (500, 982), (1000, 960), (1610, 935)]
+    band2 = [(-10, 1010), (500, 1004), (1000, 990), (1610, 970)]
     s.p(smooth_path(band2, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank3"])
-    # shore line where bank meets water
-    s.p(smooth_path([(-10, 902), (300, 887), (700, 869), (1100, 847), (1400, 829), (1610, 815)], close=False)
-        + " L1610,818 L1400,832 L1100,850 L700,872 L300,890 L-10,905 Z", c["streak"], f'fill-opacity="{0.25 if mode == "night" else 0.5}"')
+    # wet edge where bank meets water
+    s.p(smooth_path([(x, y - 3) for x, y in BK], close=False)
+        + " " + " ".join(f"L{x},{y + 1}" for x, y in reversed(BK)) + " Z", c["streak"],
+        f'fill-opacity="{0.3 if mode == "night" else 0.55}"')
+
+    def bank_y(x):
+        for (xa, ya), (xb, yb) in zip(BK, BK[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / (xb - xa)
+        return BK[-1][1]
+    # reeds: short dark blades standing in the shallows, in three stands
+    rd = random.Random(31)
+    for (x0r, x1r) in [(560, 760), (1040, 1180), (20, 90)]:
+        for _ in range(int((x1r - x0r) / 5)):
+            xr = rd.uniform(x0r, x1r)
+            yb_ = bank_y(xr) + 2
+            hr_ = rd.uniform(18, 42) * (1 - 0.5 * abs((xr - x0r) / (x1r - x0r) - 0.5))
+            lean = rd.uniform(-5, 7)
+            s.p(path([(xr - 1.3, yb_), (xr + lean, yb_ - hr_), (xr + 1.3, yb_)]), c["bank3"] if mode != "night" else "#0c0b24")
+    # fallen maple leaves on the bank under the tree
+    fl_ = random.Random(33)
+    for _ in range(70):
+        fx = fl_.uniform(1180, 1600)
+        fy = fl_.uniform(bank_y(fx) + 10, H)
+        r = fl_.uniform(3, 6)
+        s.p(path([(fx, fy - r), (fx + r * 1.4, fy), (fx, fy + r * 0.8), (fx - r * 1.4, fy)]),
+            c["leaf"][fl_.randrange(4)])
 
     # silver grass (susuki) clumps: thin curved blades and plumes
     def susuki(bx, by, n, hgt, seed):
@@ -217,12 +269,12 @@ def build(mode, W, H):
             # plume: a drooping teardrop
             px, py = tx + 10 * math.sin(a + 0.6), ty + 6
             s.p(smooth_path([(tx, ty), (px + 4, py - 8), (px + 10, py + 10), (px - 2, py + 4)]), c["plume"])
-    susuki(120, 960, 14, 140, 1)
-    susuki(330, 935, 9, 95, 2)
-    susuki(980, 905, 8, 80, 3)
+    susuki(120, 990, 14, 140, 1)
+    susuki(330, 975, 9, 95, 2)
+    susuki(900, 960, 8, 80, 3)
 
     # ---- stone lantern (night: lit) on the bank
-    lx, ly = 470, 925
+    lx, ly = 470, 975
     stone = "#2a2850" if mode == "night" else ("#6e5a52" if mode == "dusk" else "#8f8a7a")
     stone2 = "#1c1a3c" if mode == "night" else ("#4f3f40" if mode == "dusk" else "#6c6758")
     if mode == "night":

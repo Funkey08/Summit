@@ -8,7 +8,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cumulus)
 
 PEAK = load_peak("matterhorn")
 DY = 40.0
@@ -66,12 +66,31 @@ def build(mode, W, H):
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 44, "#fbf3d6")
     if mode == "noon":
-        # a banner cloud streaming from the lee (right) of the summit: a wedge that frays out downwind
-        bpts = [(sx + 6, sy + 14), (sx + 60, sy + 2), (sx + 150, sy + 6), (sx + 230, sy + 22), (sx + 290, sy + 40),
-                (sx + 240, sy + 42), (sx + 260, sy + 52), (sx + 180, sy + 48), (sx + 100, sy + 40), (sx + 30, sy + 30)]
-        bc = smooth_path(bpts)
-        cc = s.clip(bc)
-        banner = (f'<path d="{bc}" fill="#f7f4ec"/><g clip-path="url(#{cc})"><path d="{path([(sx, sy + 40), (sx + 400, sy + 50), (sx + 400, sy + 100), (sx, sy + 100)])}" fill="#c7d3ea"/></g>')
+        # a banner cloud in the summit's lee (right): a soft body hugging the summit that tears into ragged
+        # strands downwind; three layered values (lit top, white body, blue-grey underside), no blur
+        br = random.Random(23)
+        parts = []
+        for k, (dy0, ln, wd, drop, col, op) in enumerate([
+                (30, 230, 20, 20, "#c7d3ea", 0.95), (18, 300, 22, 10, "#f7f4ec", 0.95), (10, 180, 13, -6, "#ffffff", 0.9),
+                (40, 150, 10, 30, "#c7d3ea", 0.7), (24, 380, 6, 16, "#f7f4ec", 0.55)]):
+            x0, y0 = sx + 2, sy + dy0
+            top, bot = [], []
+            n = 10
+            for j in range(n + 1):
+                t = j / n
+                x = x0 + ln * t
+                y = y0 + drop * t ** 1.3 + 3 * math.sin(t * 6 + k)
+                w = wd * math.sin(math.pi / 2 * min(1.0, t * 2.5 + 0.15)) ** 0.6 * (1 - 0.7 * t) + 1.0
+                top.append((x, y - w * br.uniform(0.7, 1.15)))
+                bot.append((x, y + w * br.uniform(0.4, 0.8)))
+            parts.append(f'<path d="{smooth_path(top + bot[::-1])}" fill="{col}" fill-opacity="{op}"/>')
+            for q in range(2):
+                t0 = 1.04 + 0.15 * q + br.uniform(0, 0.06)
+                wx, wy = x0 + ln * t0, y0 + drop * t0 ** 1.3
+                wl = br.uniform(16, 34) * (1 - 0.3 * q)
+                parts.append(f'<path d="{smooth_path([(wx, wy), (wx + wl * 0.5, wy - 2.5), (wx + wl, wy + 1), (wx + wl * 0.4, wy + 3)])}" '
+                             f'fill="{col}" fill-opacity="{op * 0.7:.2f}"/>')
+        banner = "".join(parts)
 
     mark = s.mark()
     # far ranges (13-25 km): pale, snow-capped, the Cardinaux blue
@@ -137,9 +156,16 @@ def build(mode, W, H):
         y += rng.uniform(18, 34)
     s.add("</g>")
     s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    # the valley wedge under the pyramid: two moraine spurs closing in a V toward the lake (Zmutt side),
+    # the near spur's lit flank and the gorge in shadow, so the foot band reads as land in depth
+    s.p(path([(470, 684), (640, 690), (790, WATER + 6), (330, WATER + 6)]), c["glacier_shade"])
+    s.p(path([(640, 690), (1120, 700), (980, WATER + 6), (790, WATER + 6)]), c["north"])
+    s.p(path([(640, 690), (760, 720), (840, WATER + 6), (790, WATER + 6)]), c["east_dark"])
     s.add("</g>")  # layer 2
     if banner:
         s.add(banner)
+        # the banner's billowing head in the summit's lee
+        cumulus(s, sx + 60, sy + 34, 120, 22, 5, "#fbf8f0", "#c7d3ea", light=-1, flat=0.5, aspect=1.5)
 
     # Hornli hut and Hotel Belvedere at the foot of the ridge (a tiny lit speck at night)
     hx, hy = 880, ymap(517)

@@ -79,6 +79,41 @@ def blob(cx, cy, rx, ry, rng, n=9, jitter=0.18):
     return smooth_path(pts)
 
 
+def cumulus(svg, cx, cy, w, h, seed, lit, shade, mid=None, light=-1, flat=0.35, aspect=1.0):
+    """A poster cumulus: a union of lobes of varied size (bigger in the middle), drawn as a shadow mass with
+    a lit mass offset toward the light and clipped to it, so the underside is a shaded, bulging rim rather than
+    a ruler-straight line. `flat` squashes the lower lobes toward the base. Returns the union path."""
+    g = random.Random(seed)
+    n = max(3, int(w / (h * 0.8)))
+    lobes = []
+    for i in range(n):
+        t = (i + 0.5) / n
+        bell = math.sin(math.pi * t) ** 0.6
+        r = h * (0.3 + 0.8 * bell) * g.uniform(0.6, 1.2)
+        x = cx - w / 2 + t * w + g.uniform(-0.15, 0.15) * w / n
+        y = cy - r * g.uniform(0.25, 0.6)
+        lobes.append((x, y, r))
+    # a row of small base lobes: the underside bulges unevenly instead of being straight
+    for i in range(n + 1):
+        t = (i + 0.3) / (n + 1)
+        r = h * g.uniform(0.25, 0.42) * math.sin(math.pi * t) ** 0.4
+        lobes.append((cx - w / 2 + t * w, cy + r * (1 - flat) * 0.6, r))
+
+    def union(ls, dx=0.0, dy=0.0, k=1.0):
+        return " ".join(
+            f"M{x + dx - r * k * aspect:.1f},{y + dy:.1f} a{r * k * aspect:.1f},{r * k:.1f} 0 1,0 {2 * r * k * aspect:.1f},0 "
+            f"a{r * k * aspect:.1f},{r * k:.1f} 0 1,0 {-2 * r * k * aspect:.1f},0 Z" for x, y, r in ls)
+    d = union(lobes)
+    svg.p(d, shade, 'fill-rule="nonzero"')
+    cid = svg.clip(d)
+    svg.add(f'<g clip-path="url(#{cid})">')
+    if mid:
+        svg.p(union(lobes, light * h * 0.08, -h * 0.16, 0.97), mid)
+    svg.p(union(lobes, light * h * 0.16, -h * 0.3, 0.95), lit)
+    svg.add("</g>")
+    return d
+
+
 # ---------------------------------------------------------------- svg document
 class Svg:
     def __init__(self, w, h):
