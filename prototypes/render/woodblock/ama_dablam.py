@@ -173,14 +173,16 @@ def draw(v, mode):
     top = [(x + gr0.uniform(-1.5, 1.5), y - toph[i]) for i, (x, y) in enumerate(zip(lipx, lipy))]
     cliff = top + [(x, y) for x, y in zip(lipx[::-1], lipy[::-1])]
     mcl = v.mask([cliff]) * ms
-    v.bokashi(mcl, p["icesh"], gy - 12, p["snowsh2"], gy + 6, alpha=0.8)
+    # c8 (lead review c7: the white shelf still read as a floating lens/saucer): the Dablam is dropped; the
+    # summit face stays one calm snow plane with flutes (alpha 0 keeps the seeded draws for the rest)
+    v.bokashi(mcl, p["icesh"], gy - 12, p["snowsh2"], gy + 6, alpha=0.0)
     # its shadow on the face below, deepest under the middle, broken at the lower edge
     shy = [y + 3 + 22 * math.sin(math.pi * (x - (gx - 74)) / 136.0) ** 1.3 * (0.7 + 0.3 * gr0.random()) for x, y in zip(lipx, lipy)]
     shadow = [(x, y) for x, y in zip(lipx, lipy)] + [(x, y) for x, y in zip(lipx[::-1], shy[::-1])]
-    v.bokashi(v.mask([shadow]) * ms, p["snowsh"], gy, p["snow"], gy + 30, alpha=0.7)
+    v.bokashi(v.mask([shadow]) * ms, p["snowsh"], gy, p["snow"], gy + 30, alpha=0.0)
     # seracs: a few vertical cuts in the cliff front, uneven spacing
     cuts = [[(x, y - toph[i] + 2), (x + 0.6, y - 1)] for i, (x, y) in enumerate(zip(lipx, lipy)) if i % 4 == 1 and toph[i] > 7]
-    v.keyline(cuts, p["snowsh2"], 0.9, seed=44, alpha=0.6, many=True)
+    v.keyline(cuts, p["snowsh2"], 0.9, seed=44, alpha=0.0, many=True)
     # ice flutes on the summit tooth: short strokes down the fall line
     fr2 = np.random.default_rng(51)
     fls = []
