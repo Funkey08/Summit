@@ -71,7 +71,15 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
 - Cycle 6 fixes: Teide's snow lies in uneven gully groups (wide bands, hairline streaks, streaks starting below the
   cap); Fuji's maple whole inside the frame (0.36x) with silver grass sized by distance; Half Dome's pine in from the
   edge.
+- `toubkal.py` (cycle 7) – Jbel Toubkal from Imlil in December: the data ridge raised about the summit with low
+  crest teeth, rock shaded spur by spur (`denali.spurs`), snow cap and couloir ribbons; the valley sides pressed
+  down into an ochre V with junipers, Aroumd tiered on its spur, the Kasbah on its knoll, winter terraces with bare
+  poplars and walnuts, the Mizane boulder bed. Noon, moonlit night (lit Kasbah and village), rose dawn wallpaper.
+- Cycle 7 fixes: Denali's snow shaded spur by spur (`spurs`) instead of folded planes; Rainier's glaciers as
+  tapering tongues between cleavers with lit faces; Aoraki raised by a bell about its summit (`focal`) so it is the
+  one focal peak; the random pale ripple bars removed from every lake (moon paths kept).
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
+Set `GA_OUT=<dir>` (with a `wallpaper/` subdir) to render drafts somewhere other than the night folder.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
 
