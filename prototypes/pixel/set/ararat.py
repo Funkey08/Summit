@@ -588,6 +588,13 @@ class Scene:
         for x in range(262, 268):                                        # the shafts
             img[188, x] = so[1]
             img[189, x] = so[1]
+        # a grey donkey in the shafts (facing right, ~10 px at near scale)
+        for j, row in enumerate(('...........hh.', '..........hhhh', '.bbbbbbbbbhh..', 'bbbbbbbbbbh...',
+                                 'bbbbbbbbbb....', '.bbbbbbbbb....', '.LL.....LL....', '.LL.....LL....',
+                                 '.LL.....LL....', '.LL.....LL....')):
+            for i, ch in enumerate(row):
+                if ch != '.':
+                    put(img, 266 + i, 185 + j, hl_[0] if (ch in 'bh' and j < 3) else (hl_[1] if ch in 'bh' else hl_[2]))
         widen_hairlines(img, None, min_len=4, side=1)
         widen_hairlines(img.T, None, min_len=4, side=1)
         return img
