@@ -50,7 +50,7 @@ PEAKS = {
                dict(cell=22, tol=0.7, haze=0.1, mat="rock", steps=7, aspect=0.9, snow_blur=10, normal_blur=3,
                     cap=dict(xs=[0, 520, 600, 718, 850, 1000, 1300], ys=[380, 410, 440, 480, 515, 560, 600],
                              jit=4.0, wave=(16.0, 70.0), steep=0.45, mxs=[0, 500, 650, 800, 1000, 1250, 1600],
-                             mdepth=[22, 22, 18, 30, 45, 35, 10]),
+                             mdepth=[32, 30, 20, 30, 45, 35, 10]),
                     calm=dict(blur=40, steps=2, jit=0.04, span=0.7, base=0.15,
                               xs=[0, 520, 600, 718, 850, 1000, 1300], ys=[400, 430, 460, 500, 535, 580, 620])),
                dict(cell=26, tol=1.2, haze=0.07, mat="ground", snow=False,
