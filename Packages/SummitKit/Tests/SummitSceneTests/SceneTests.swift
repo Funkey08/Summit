@@ -453,15 +453,36 @@ struct CompositionTests {
         let xs = fielded.shapes.flatMap { $0 }.map { Double($0.x) }
         #expect(!xs.isEmpty)
         #expect(xs.allSatisfy { $0 >= 596 && $0 <= 904 })
-        // opt-in: Rainier's scene cuts rock islands, Fuji's cap has none
+        // opt-in: Rainier's scene cuts rock islands, Cho Oyu's cap has none
         let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
         let hero = try #require(s.ridges.first { $0.role == .hero })
         #expect(!hero.snow.isEmpty)
         #expect(!hero.snowHoles.isEmpty)
-        let fuji = try Repo.library.mountainWithLandscape(id: "fuji")
-        let fs = SceneBuilder(assets: Repo.assets).build(mountain: fuji, progress: 0.4, hour: 12)
+        let cho = try Repo.library.mountainWithLandscape(id: "cho-oyu")
+        let fs = SceneBuilder(assets: Repo.assets).build(mountain: cho, progress: 0.4, hour: 12)
         let fh = try #require(fs.ridges.first { $0.role == .hero })
         #expect(fh.snowHoles.isEmpty)
+    }
+
+    @Test func taperedSnowRunsCloseOntoTheSkyline() throws {
+        // `snow.lobes.taper`: 0 leaves the runs exactly as before; > 0 closes each run's ends onto the
+        // skyline (the edge meets the top line), so a cap never ends in a vertical step
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        let ridge = m.layers[m.peakLayer].ridge
+        let base = m.water?.y ?? 900
+        let plain = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                             lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]])
+        let zero = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                            lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]], taper: 0)
+        #expect(plain.shapes == zero.shapes)
+        let tapered = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                               lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]], taper: 40)
+        #expect(!tapered.shapes.isEmpty)
+        let closed = tapered.shapes.allSatisfy { p in
+            guard let a = p.first, let b = p.last else { return false }
+            return abs(a.x - b.x) < 0.01 && abs(a.y - b.y) < 0.01
+        }
+        #expect(closed)
     }
 
     @Test func leanedFaceAndIcePatches() throws {
