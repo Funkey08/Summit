@@ -175,7 +175,7 @@ def _spurs():
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
     # pm9 (lead-review-pm8: two dark conifer spires rise into the granite): at 10 km a tree is a few px, so
     # the forest only nudges up the spurs in low, broad lobes, never tall narrow tongues
-    reach = 2 + vnoise(59)(cell * 1.7) * 6
+    reach = 1.5 + vnoise(59)(cell * 1.7) * 3.5   # pm10: no spire pointing into the granite (crop 575-600, 290-330)
     width = 0.22 + vnoise(60)(cell * 2.3) * 0.22
     p = np.clip(1 - np.abs(fu - split) / width, 0, 1) ** 1.3
     rag = (vnoise(61)(xs * 0.7) - 0.5) * 4                              # ragged crowns, not straight V flanks
