@@ -204,9 +204,12 @@ def paint_kibo(P, img, night):
             shade_edge = SX + 14 + d * 0.8 + (n2(y / 3.0 + 900) - 0.5) * 6
             if x > shade_edge and d > 2:        # east face turns a little from the high noon light
                 base = 2
-            if x < 150 and d > 1:               # the far Shira shoulder: one step hazier
+            if x < 146 - d * 0.6 + (n2(y / 4.0 + 700) - 0.5) * 8 and d > 1:   # the far Shira shoulder: hazier
                 base = 0 if not night else 1
             k = base
+            # the lower dome (heath and moorland, 2800-4000 m, ref-1): one step darker, a ragged contour line
+            if y > elev_y(4050) + (n1(x / 6.0 + 300) - 0.5) * 7 and d > 2:
+                k = min(3, base + 1)
             if g > 0.72 and d > 2:
                 k = min(3, base + 1)
             if g < 0.18 and d > 3 and y < elev_y(4300):
@@ -306,7 +309,7 @@ def belt_top(t):
     s = np.zeros(W)
     for lam, a, ph in BELT_WAVES:
         s += a * np.sin(2 * math.pi * (xs / lam - t) + ph)
-    lump = -np.abs(s) * 1.4 * BELT_ENV         # cusped lumps: rounded tops, pinched joins
+    lump = -np.abs(s) * 0.95 * BELT_ENV        # cusped lumps: rounded tops, pinched joins
     return BELT_TOP + 2 + lump + BELT_LIFT
 
 
@@ -411,7 +414,20 @@ def umbrella_thorn(img, P, xb, yb, h_m, r, lean=0.0):
 
 
 def fever_tree(img, P, xb, yb, h_m, r):
-    """A taller, sparser acacia with a pale yellow-green trunk (Vachellia xanthophloea) for variety."""
+    """A rain tree (Samanea saman) at the town edge: short forked trunk, very wide dark umbrella crown."""
+    s = scale_at(yb)
+    hp = h_m * s
+    tr = P.ramp('trunk')
+    for y in range(int(yb - hp * 0.5), yb + 1):
+        img[y, xb] = tr[0]
+        img[y, xb + 1] = tr[1]
+    for side in (-1, 1):
+        for i in range(int(hp * 0.25)):
+            img[int(yb - hp * 0.5 - i), int(xb + (side > 0) + side * i)] = tr[0]
+    crown(img, xb + 0.5, yb - hp * 0.74, hp * 0.6, hp * 0.2, P.ramp('canopy'), r, flat=True)
+
+
+def _unused_fever(img, P, xb, yb, h_m, r):
     s = scale_at(yb)
     hp = h_m * s
     th = P.ramp('thorn')
@@ -557,15 +573,15 @@ def paint_town(P, img, night, r):
     wins = []
     # clusters: (centre x, front row y, number of houses); the track enters town between the left groups
     items = []
-    for cx, cy, nh in ((24, 160, 4), (78, 159, 4), (152, 158, 3), (220, 160, 4), (296, 159, 3)):
+    for cx, cy, nh in ((20, 158, 5), (78, 157, 4), (150, 156, 3), (222, 158, 5), (298, 157, 4)):
         for i in range(nh):
-            items.append(('house', int(cx + (i - nh / 2) * 11 + (r.random() - 0.5) * 4), cy - int(r.random() * 3),
+            items.append(('house', int(cx + (i - nh / 2) * 9 + (r.random() - 0.5) * 6), cy + int(r.random() * 6) - 2,
                           6 + r.random() * 4))
-        for j in range(nh // 2 + 1):
-            items.append(('tree', int(cx + (r.random() - 0.5) * nh * 8), cy - 2 - int(r.random() * 3),
-                          12 + r.random() * 8))
+        for j in range(nh):
+            items.append(('tree', int(cx + (r.random() - 0.5) * nh * 10), cy - 1 + int(r.random() * 7),
+                          9 + r.random() * 9))
         for j in range(2):
-            items.append(('banana', int(cx + (r.random() - 0.5) * nh * 8), cy + 1, 0))
+            items.append(('banana', int(cx + (r.random() - 0.5) * nh * 9), cy + 2 + int(r.random() * 4), 0))
     items.sort(key=lambda it: it[2])
     for kind, x, yb, size in items:
         if abs(x - track_x(yb)) < track_w(yb) / 2 + 3:
@@ -595,7 +611,7 @@ def paint_foreground(P, img, night):
     grass = set(P.ramp('grass'))
     # the savanna at the town edge: thorns at varied sizes and ages, a fever tree, a mango; far -> near
     trees = [
-        ('thorn', 112, 163, 6, 0.1), ('thorn', 262, 164, 5, -0.1), ('fever', 186, 166, 18, 0),
+        ('thorn', 112, 163, 6, 0.1), ('thorn', 262, 164, 5, -0.1), ('fever', 186, 167, 16, 0),
         ('thorn', 38, 168, 8, -0.05), ('mango', 236, 170, 13, 0), ('thorn', 146, 171, 4, 0.15),
         ('thorn', 92, 178, 7, 0.08), ('thorn', 210, 181, 5, -0.12),
         ('thorn', 30, 200, 7, 0.1), ('thorn', 282, 204, 12, -0.08),
@@ -660,8 +676,9 @@ class Scene:
         m = self.fg >= 0
         img[m] = self.fg[m]
         if self.night:
+            walls = set(P.ramp('wall'))
             for (x, y) in self.wins:
-                if 0 <= x < W:
+                if 0 <= x < W and int(self.fg[y - 1, x]) in walls | {P('win')}:
                     img[y - 1, x] = P('win')
         return img
 
