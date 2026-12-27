@@ -55,6 +55,23 @@ def build(mode, W, H):
 
     # ---- Kibo: the true ridge, simplified; a flat-topped dome, never a point
     ridge = [max(v, 302.0) for v in PEAK["layers"][2]["ridge"]]  # the crater rim reads as a level crest, never a point
+    # eve c3 (lead: Kibo still read pointed): from Moshi Kibo is a broad dome with a long, nearly level summit line
+    # (ref-1, ref-6). Raise the shoulders (never lower the summit) into one long gentle crest from x 840 to 1250,
+    # highest near Uhuru, rounding off convexly into the old flanks; the mountain grows, it never shrinks.
+    def _raw(yd):
+        return HZ + (yd - 720) / 1.35
+    for i in range(len(ridge)):
+        x = i * 4.0
+        if 840 <= x <= 1250:
+            yd = 237 + 13 * ((1040 - x) / 200) ** 2 if x < 1040 else 237 + 20 * ((x - 1040) / 210) ** 2
+            yd += 1.6 * math.sin(x / 23.0) + 1.0 * math.sin(x / 9.0)
+        elif 530 <= x < 840:
+            yd = 250 + 200 * ((840 - x) / 310) ** 1.7
+        elif 1250 < x <= 1450:
+            yd = 257 + 85 * ((x - 1250) / 200) ** 1.6
+        else:
+            continue
+        ridge[i] = min(ridge[i], _raw(yd))
     # the long eastern shoulder descends inside the frame (ref-1: the shoulder falls away toward Mawenzi's saddle)
     for i in range(len(ridge)):
         x = i * 4.0
@@ -268,13 +285,44 @@ def build(mode, W, H):
     # dry field strips on the plain (flat, few, ruled like a lithograph's colour plates)
     for (x0, y0, x1, y1, w) in [(-10, 870, 300, 850, 40), (700, 900, 1500, 860, 34), (1000, 960, 1610, 925, 50), (-10, 960, 200, 945, 30)]:
         s.p(path([(x0, y0), (x1, y1), (x1, y1 + w * 0.5), (x0, y0 + w * 0.5)]), c["plain2"])
-    # eve c2 (lead: the wide road wedge at the foot led the eye out of the frame): a narrower red track that enters
-    # at the left edge behind the acacia trunk, swings past the front of the boma and winds up to the town under
-    # the mountain, tapering with distance (the frame foot stays calm plain for the plan line)
-    s.p("M205,926 C380,938 480,930 600,912 C760,893 820,850 880,806 C905,790 940,782 990,776 L1000,779 "
-        "C950,788 920,798 898,812 C840,862 780,912 610,940 C450,962 330,964 205,962 Z", c["road"])
-    s.p("M205,950 C390,958 500,950 610,930 C770,905 830,860 890,810 L898,812 "
-        "C840,862 780,912 610,940 C450,962 330,964 205,962 Z", c["road2"])
+    # eve c3 (lead: the road was still one big diagonal swoosh leading the eye): a modest dirt track, a few units
+    # wide, that winds from behind the acacia trunk past the boma and the farms up to the town, mostly hidden by
+    # thorn hedges and banana groves; only short stretches show between them
+    def ribbon(pts, w0, w1, col):
+        n = len(pts)
+        left, right = [], []
+        for k_, (px_, py_) in enumerate(pts):
+            a_ = pts[max(0, k_ - 1)]
+            b_ = pts[min(n - 1, k_ + 1)]
+            dx_, dy_ = b_[0] - a_[0], b_[1] - a_[1]
+            dl = math.hypot(dx_, dy_) or 1.0
+            ww = (w0 + (w1 - w0) * k_ / (n - 1)) / 2
+            left.append((px_ - dy_ / dl * ww, py_ + dx_ / dl * ww))
+            right.append((px_ + dy_ / dl * ww, py_ - dx_ / dl * ww))
+        s.p(smooth_path(left + right[::-1]), col)
+    track = [(212, 922), (300, 918), (380, 906), (460, 896), (560, 892), (640, 889), (720, 878), (780, 862),
+             (812, 846), (850, 832), (905, 816), (950, 798), (975, 786), (992, 778)]
+    ribbon(track, 9, 2.5, c["road"])
+    ribbon([(x_, y_ + 1.6) for x_, y_ in track[:8]], 4, 1.5, c["road2"])
+    # thorn and euphorbia hedges along the field strips hide most of the track (low lumps, mid green)
+    hz = random.Random(77)
+    hcol = c["tree"]
+
+    def ty_at(x):
+        for (xa, ya), (xb, yb) in zip(track, track[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / (xb - xa)
+        return track[-1][1] if x > track[-1][0] else track[0][1]
+    for (h0, h1, hy, hh) in [(232, 366, 1, 19), (396, 562, 1, 17), (588, 776, 1, 18), (790, 846, 1, 13),
+                             (934, 1008, 1, 8)]:
+        x_ = h0
+        while x_ < h1:
+            w_ = hz.uniform(10, 22) * hh / 10
+            h_ = hz.uniform(0.7, 1.1) * hh
+            yb_ = ty_at(x_ + w_ * 0.5) + 5 + hz.uniform(-1, 1) if hy > 0 else -hy
+            s.p(smooth_path([(x_, yb_), (x_ + w_ * 0.2, yb_ - h_ * 0.8), (x_ + w_ * 0.5, yb_ - h_), (x_ + w_ * 0.8, yb_ - h_ * 0.7),
+                             (x_ + w_, yb_)]), hcol)
+            x_ += w_ * hz.uniform(0.55, 0.85)
     # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
     mx, my = 1190, 870
     s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
@@ -431,6 +479,10 @@ def build(mode, W, H):
                               (gx0 - 40, gy0 + 9, 118, 7)]:
         gsh = dict(noon="#a9813f", night="#141334", dawn="#94583c")[mk]
         s.p(smooth_path([(x_ - h_ * 0.16, y_ + 1), (x_, y_ - 3), (x_ + h_ * 0.3, y_ + 1), (x_ + h_ * 0.12, y_ + 5), (x_ - h_ * 0.08, y_ + 5)]), gsh)
+        banana(x_, y_, h_, sd_)
+    # eve c3: a small banana grove (Chagga shamba) on the plain that hides the track's middle stretch
+    for (x_, y_, h_, sd_) in [(842, 842, 46, 11), (872, 838, 54, 12), (905, 828, 50, 13), (930, 830, 42, 14),
+                              (858, 850, 58, 15), (892, 846, 52, 16)]:
         banana(x_, y_, h_, sd_)
     return s.text()
 
