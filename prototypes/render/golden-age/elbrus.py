@@ -193,6 +193,26 @@ def build(mode, W, H):
     s.circle(hx, hy - 58, 7, "#c89a78" if mode == "noon" else c["burka"])
     s.p(path([(hx - 9, hy - 62), (hx + 9, hy - 62), (hx + 8, hy - 74), (hx - 8, hy - 74)]), "#ece6da" if mode == "noon" else c["wall2"])
     # a tall pine framing the right edge (Pinus sylvestris hamata: flat-topped crown in layers, orange upper trunk)
+    # a grey schist outcrop in the left of the glade with two Caucasian tur (heavy back-curved horns; bigger than
+    # true), lit from the left with a shade side and a ground shadow
+    rock = {"noon": ("#8a8478", "#6a645a"), "night": ("#2a2c50", "#1c1e40"), "dusk": ("#7a5a5a", "#5a4048")}[mode]
+    ox, oy = 150, 872
+    s.p(smooth_path([(ox - 90, oy + 6), (ox - 20, oy - 4), (ox + 80, oy - 2), (ox + 120, oy + 8), (ox + 10, oy + 14)]), c["meadow3"])
+    s.p(path([(ox - 80, oy + 4), (ox - 62, oy - 40), (ox - 20, oy - 62), (ox + 30, oy - 58), (ox + 70, oy - 30), (ox + 100, oy + 6)]), rock[0])
+    s.p(path([(ox + 30, oy - 58), (ox + 70, oy - 30), (ox + 100, oy + 6), (ox + 18, oy + 6), (ox + 22, oy - 30)]), rock[1])
+    tur = {"noon": ("#7a5a3a", "#4a3422"), "night": ("#141430", "#0c0c22"), "dusk": ("#5a3a2e", "#30201c")}[mode]
+
+    def tur_(x, y, sc, flip):
+        f = -1 if flip else 1
+        s.add(f'<g transform="translate({x},{y}) scale({sc * f},{sc})">')
+        s.p("M-16,-22 C-16,-30 -6,-32 8,-31 C16,-30 19,-26 18,-20 L16,-14 C4,-12 -8,-12 -14,-14 Z", tur[0])
+        for lx in (-13, -9, 10, 14):
+            s.rect(lx, -15, 2.6, 15, tur[1])
+        s.p("M14,-30 L24,-36 L28,-30 L20,-24 Z", tur[0])                      # head
+        s.p("M22,-36 C20,-46 10,-50 4,-44 C10,-46 16,-42 19,-34 Z", tur[1])    # horn curving back
+        s.add("</g>")
+    tur_(ox - 18, oy - 59, 1.3, False)
+    tur_(ox + 58, oy - 38, 1.0, False)
     # a lammergeier soaring past the East dome and two choughs (the notes' birds; bigger than true)
     bird = {"noon": "#2a2226", "night": "#0a0a1c", "dusk": "#241a22"}[mode]
     for (bx, by, sc) in [(1180, 360, 1.6), (1090, 410, 0.7), (1130, 395, 0.6)]:
