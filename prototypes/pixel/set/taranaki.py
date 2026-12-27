@@ -31,7 +31,7 @@ PAL = {
         sun='#fffbea', cloud=['#ffffff', '#e6edf3', '#c6d3e0', '#a5b6ca'],
         snow=['#f5f7fa', '#cfd9e6'],
         rock=['#b39383', '#97796a', '#7b6157', '#614c47', '#473a3a'],
-        scrub=['#a2a36c', '#888d5a', '#6d764b', '#56603f', '#434d34'],
+        scrub=['#a3a06c', '#898858', '#6f7049', '#575a3d', '#444832'],
         forest=['#344530', '#263426'],
         tus=['#f0d084', '#dbae5a', '#bb8a42', '#8c6532', '#5e4426'],
         moss=['#a8ad4c', '#7d8a38', '#58662a'],
@@ -240,7 +240,8 @@ class Scene:
         # framing clumps in front of the water (ref-1: tall tussock at the left and middle-right near shore),
         # each its own size
         clumps += [(206, 14.0, (24, 20)), (203, 40.0, (13, 12)), (207, 196.0, (27, 18)), (204, 176.0, (12, 10)),
-                   (210, 92.0, (10, 16)), (206, 232.0, (16, 14)), (208, 128.0, (7, 12))]
+                   (210, 92.0, (10, 16)), (206, 232.0, (16, 14)), (208, 128.0, (7, 12)),
+                   (209, 152.0, (11, 13)), (206, 118.0, (5, 9)), (210, 160.0, (6, 8))]
         clumps.sort(key=lambda c: c[0])
         for (y, x, sz) in clumps:
             depth = (y - WY) / float(H - WY)
