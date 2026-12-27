@@ -1,0 +1,8 @@
+{
+ "format": "summit-looks/1",
+ "id": "g-screenprint",
+ "name": "Screen print",
+ "frame": "app-1280x820",
+ "projection": false,
+ "order": 62
+}
