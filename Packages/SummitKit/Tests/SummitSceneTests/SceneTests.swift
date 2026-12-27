@@ -267,6 +267,26 @@ struct BuilderTests {
         }
     }
 
+    @Test func routeHiddenBehindMiddleGroundHousesAndTrees() throws {
+        // no visible route point lies inside a middle-ground house, tree or town shape above its foot (where it
+        // would be drawn over the roof or crown), on any peak; a `routeFrom` scene draws nothing before it
+        let b = SceneBuilder(assets: Repo.assets)
+        var outlines = 0
+        for e in Repo.library.entries {
+            let m = try Repo.library.mountainWithLandscape(id: e.id)
+            let s = b.build(mountain: m, progress: 0.4, hour: 12)
+            let standing = BuildContext.standingOutlines(s.mid, assets: Repo.assets)
+            outlines += standing.count
+            let bad = s.trail.points.filter { q in q.visible && standing.contains { $0.hides(q.point) } }
+            #expect(bad.isEmpty, "\(e.id): \(bad.count) visible route points behind a house or tree, first \(String(describing: bad.first?.point))")
+        }
+        #expect(outlines > 0)
+        let s = b.build(mountain: try Repo.library.mountainWithLandscape(id: "aconcagua"), progress: 0.01, hour: 12)
+        let first = s.trail.points.first?.t ?? 0
+        #expect(first >= 0.04, "aconcagua's route should start where it enters the middle distance")
+        #expect(s.trail.progress >= 0.04, "the hiker waits where the drawn route begins")
+    }
+
     @Test func noUnsupportedFlagStrings() throws {
         let b = SceneBuilder(assets: Repo.assets)
         var strings = 0
