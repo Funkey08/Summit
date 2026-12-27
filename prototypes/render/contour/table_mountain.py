@@ -31,7 +31,7 @@ DAY = dict(
     city=[(236, 232, 222), (210, 206, 200), (186, 182, 182)], ship=(50, 54, 64), ship_red=(170, 50, 44),
     kite=[(220, 60, 50), (240, 190, 40), (40, 120, 200)], foam=(250, 250, 246),
     g_wall=(246, 244, 238), g_roof_jp=[(150, 150, 156), (176, 92, 64)], g_pampas=(196, 160, 96),
-    g_pampas_stem=(150, 120, 70))
+    g_pampas_stem=(150, 120, 70), cloth=(250, 250, 248), cloth_shade=(214, 222, 236))
 
 NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=300, sun_alt=35,
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
@@ -45,11 +45,12 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=300, sun_alt=35,
              city=[(255, 214, 130), (240, 190, 110), (255, 236, 180)], ship=(16, 18, 30), ship_red=(60, 30, 40),
              kite=[(90, 40, 50), (110, 96, 50), (30, 60, 100)], foam=(120, 130, 170),
              g_wall=(120, 124, 150), g_roof_jp=[(50, 52, 70), (70, 44, 50)], g_pampas=(70, 70, 90), g_pampas_stem=(50, 50, 66),
-             g_window=(255, 200, 110))
+             g_window=(255, 200, 110), cloth=(150, 160, 204), cloth_shade=(96, 104, 150))
 
 DUSK = dict(DAY, sun_az=300, sun_alt=8, shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
             sky=[(80, 96, 170), (118, 120, 186), (166, 140, 190), (214, 160, 180), (240, 184, 166), (250, 206, 172),
-                 (252, 226, 194)], haze=(212, 186, 204), water=(110, 120, 170), water_line=(250, 210, 190))
+                 (252, 226, 194)], haze=(212, 186, 204), water=(110, 120, 170), water_line=(250, 210, 190),
+            cloth=(255, 236, 222), cloth_shade=(220, 190, 206))
 
 _CX = [0.0, 0.2, 0.45, 0.7, 1.0]
 _CY = [0.858, 0.866, 0.872, 0.866, 0.855]
@@ -64,11 +65,34 @@ def shore_row(wat, x):
     return int(rows[0]) if len(rows) else None
 
 
+def tablecloth(img, st, terr, W, H, u):
+    """The south-easter's 'tablecloth': a white cloud lying on the plateau and spilling a short fringe down the front
+    face, tapering at both ends (flat crisp tones, a shaded underside)."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(img)
+    first = np.where(terr.any(0), terr.argmax(0), H)
+    x0, x1 = int(0.375 * W), int(0.735 * W)
+    xs = np.arange(x0, x1 + 1, 2)
+    t = (xs - x0) / float(x1 - x0)
+    taper = np.sin(np.pi * np.clip(t, 0, 1)) ** 0.6
+    top_line = np.array([first[x] for x in xs], float)
+    from scipy import ndimage as ndi
+    top_line = ndi.uniform_filter1d(top_line, 9, mode="nearest")
+    lob = np.abs(np.sin(xs / (14.0 * u))) ** 0.5
+    top = top_line - (4 + 5 * lob) * u * taper
+    fringe = (16 + 26 * (0.5 + 0.5 * np.sin(xs / (29.0 * u) + 0.6)) ** 2 + 8 * (0.5 + 0.5 * np.sin(xs / (11.0 * u)))) * u * taper
+    bot = top_line + fringe
+    d.polygon(list(zip(xs, bot - 4 * u * taper)) + list(zip(xs[::-1], bot[::-1])), fill=st["cloth_shade"])
+    d.polygon(list(zip(xs, top)) + list(zip(xs[::-1], (bot - 4 * u * taper)[::-1])), fill=st["cloth"])
+    return img
+
+
 def bank(img, sc, st, ss, terr, wat):
     """City ribbon on the far shore (towers at the CBD under the table), ships at anchor, kitesurfers, the beach."""
     from PIL import ImageDraw
     W, H = img.size
     u = W / 1280.0
+    img = tablecloth(img, st, terr, W, H, u)
     d = ImageDraw.Draw(img)
     rng = np.random.default_rng(3)
     # city: a pale ribbon of low blocks along the far shore, a CBD cluster of towers left of centre
