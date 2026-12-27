@@ -469,8 +469,9 @@ def paint_massif(P, img, dusk=False):
     capd = YC - cap_top(XC)
     # cap: one calm lit granite, brightest on the sunlit crown, turning grey on the right flank
     capc = np.full((H, W), g[1], dtype=np.int16)
-    capc = np.where((capd < 7 + (DCX - XC) * 0.15) & (XC < DCX + 8), g[0], capc)
-    flank = XC > DCX + 4 + (YC - 34) * 0.45 + (vnoise(80)(YC * 0.3) - 0.5) * 3
+    # c7: the sunlit crown ends on a slanting, slightly wavy line (no vertical seam where it met x = DCX + 8)
+    capc = np.where((capd < 7 + (DCX - XC) * 0.15) & (XC < 228 - capd * 1.4 + (vnoise(187)(YC * 0.4) - 0.5) * 3), g[0], capc)
+    flank = XC > 233 + (YC - 30) * 0.32 + (vnoise(80)(YC * 0.3) - 0.5) * 3      # c7: the east flank turns away
     capc = np.where(flank, g[2], capc)
     # one exfoliation shell edge: c5 an arc concentric with the cap (was horizontal ruled blocks), broken,
     # 2 px, plus a short inner arc (ref-1/ref-5: the shells curve with the dome)
@@ -484,7 +485,7 @@ def paint_massif(P, img, dusk=False):
     ang = np.arctan2(YC - 78, XC - 216)
     arc1 = (np.abs(dist - 6.5 - (vnoise(81)(ang * 5) - 0.5) * 1.6) < 1.0) & (vnoise(85)(ang * 9) > 0.18)
     arc2 = (np.abs(dist - 13) < 1.0) & (ang > -1.2) & (ang < -0.45)
-    sheet = (arc1 | arc2) & (XC > 224) & (YC < base - 6)
+    sheet = arc1 & (XC > 224) & (YC < base - 6)                  # c7: one shell edge (two read as scratches)
     capc = np.where(sheet, g[3], capc)
     capc = np.where((YC > base - 5) & (vnoise(82)(XC * 0.4) > 0.4), g[2], capc)   # the cap's foot
     # faint water streaks down the cap's front (ref-5), 1-2 px, sparse, of varied length
