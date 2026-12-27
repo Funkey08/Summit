@@ -157,7 +157,7 @@ class Scene:
                 depth = 13 + (sv(x / 14.0) - 0.5) * 7 + max(0, 55 - mt[x]) * 0.3
                 tongue = max(0.0, math.cos(min(1.0, abs(u) / (gw * 1.6)) * math.pi / 2)) ** 1.5 * 7
                 if d < depth + tongue:
-                    c = sn[0] if lit else sn[1]
+                    c = sn[1] if (-4.5 - d * 0.04 < u <= 0.5) else sn[0]
                     if not lit and d > 3 and n3(x / 6.0, y / 8.0) > 0.7:
                         c = sn[2]
                 else:
@@ -201,8 +201,8 @@ class Scene:
                     c = (oc[0] if q > 0.66 else oc[1]) if lit else (oc[2] if q > 0.3 else oc[3])
                     if d < 2:
                         c = oc[0] if x > lx else oc[1]
-                    if q < 0.16 and d > 6:
-                        c = rk[1] if lit else rk[2]                     # rock bands and scree
+                    if d > 6 and ns(xr / 2.5 + 31, y / 16.0) < 0.14:
+                        c = rk[0] if lit else rk[1]                     # rock outcrops drawn down the fall line
                     land[y, x] = c
             # junipers and holm oaks: dark olive dots (2-3 px) with a shadow, spread over the whole slope
             for _ in range(70):
@@ -224,9 +224,13 @@ class Scene:
         for x in range(W):
             for y in range(int(vf[x]), H):
                 d = y - vf[x]
-                band = int((y + math.sin(x / 15.0) * 2.5) // 4)          # terraces along the contour
-                q = n3(x / 9.0 + band * 3.1, band * 1.7)
-                if (y + int(math.sin(x / 15.0) * 2.5)) % 4 == 3:
+                plot = int((x - (y - 140) * 1.3) // 29)                    # irrigated plots, slanting lanes
+                yc = y + math.sin(x / 15.0 + plot) * 2.5 + (plot * 7) % 4
+                band = int(yc // 4)
+                q = n3(plot * 2.9 + band * 0.7, band * 1.7)
+                if (x - (y - 140) * 1.3) % 29 < 2 and d > 1:
+                    c = oc[2]                                            # an irrigation lane between plots
+                elif int(yc) % 4 == 3:
                     c = oc[3] if q > 0.5 else oc[2]                      # dry-stone risers
                 else:
                     c = gr[0] if q > 0.62 else gr[1] if q > 0.34 else fd[0] if q > 0.18 else gr[2]
