@@ -77,6 +77,26 @@ def shade_poly(px, py, bx, lx, r):
     return [(sx - 2, sy - 30), (px, py - 30)] + spine + edge
 
 
+def arete_rock(v, px, py, bx, m, col, alpha=0.7):
+    """Rock showing along a ridge's arete: the same zigzag spine as the shade edge (same seed), carved as a
+    broken, tapering strip from just below the peak to about half way down."""
+    rng = np.random.default_rng(int(px))
+    n = 12
+    spine = [(px, py)]
+    for k in range(1, n + 1):
+        t = k / n
+        x = px + (bx - px) * t + (1 if k % 2 else -1) * rng.uniform(8, 34) * math.sin(t * math.pi) ** 0.5
+        spine.append((x, py + (900 - py) * t ** 1.1))
+    gr = np.random.default_rng(int(px) + 1)
+    strips = []
+    for (x0, y0), (x1, y1) in zip(spine[1:6], spine[2:7]):
+        if gr.random() < 0.25:
+            continue  # a gap where snow covers the arete
+        w0 = gr.uniform(4, 9)
+        strips.append([(x0 - w0 * 0.2, y0), (x0 + w0, y0 + 2), (x1 + w0 * 0.5, y1 - 4), (x1 - w0 * 0.1, y1 - 2)])
+    v.fill(v.mask(strips) * m, col, alpha)
+
+
 def flutes(v, r, x0, x1, col, seed, alpha, ymax, w=0.8):
     """Ice flutes: carved strokes running down the fall line from the ridge, irregular spacing and length."""
     rng = np.random.default_rng(seed)
@@ -203,8 +223,8 @@ def draw(v, mode):
         for k in range(7):
             t = k / 6
             puffs.append((SX + 18 + t * 200 + prng.uniform(-4, 4), SY - 5 - 9 * math.sin(t * 2.4) + prng.uniform(-2, 2),
-                          40 - 18 * t + prng.uniform(-3, 3), 10 - 5 * t + prng.uniform(-1, 1)))
-        mpl = v.ellipse_mask(puffs) * v.mask([[(SX - 4, SY + 2), (SX + 300, SY - 40), (SX + 300, SY + 8), (SX + 20, SY + 12)]])
+                          44 - 18 * t + prng.uniform(-3, 3), 15 - 7 * t + prng.uniform(-1.5, 1.5)))
+        mpl = v.ellipse_mask(puffs) * v.mask([[(SX - 4, SY + 2), (SX + 300, SY - 50), (SX + 300, SY + 14), (SX + 20, SY + 16)]])
         v.hbokashi(mpl, p["cloud"], SX + 20, p["cloudsh"], SX + 260, alpha=0.9)
         v.fill(v.ellipse_mask([(x + 4, y + h * 0.5, w * 0.8, h * 0.35) for x, y, w, h in puffs[:6]]) * mpl, p["cloudsh2"], alpha=0.5)
     # --- layer 3: West Shoulder and Nuptse, nearer, brighter ---------------------------------------
@@ -213,9 +233,10 @@ def draw(v, mode):
     for px, py, bx, lx, lay in SPINES:
         if lay == 3:
             v.bokashi(m3 * v.mask([shade_poly(px, py, bx, lx, L3)]), p["snowsh"], py, p["snowsh2"], 640, alpha=0.95)
-    rock_bands(v, L3, 1040, 1600, p["rock2"], 31, m3, alpha=0.6)
-    rock_bands(v, L3, 340, 760, p["rock2"], 32, m3, alpha=0.5)
-    rock_bands(v, L2, 60, 300, p["rock2"], 36, m2 * (1 - m3.full()), alpha=0.55)
+    for px, py, bx, lx, lay in SPINES:
+        if lay == 3:
+            arete_rock(v, px, py, bx, m3, p["rock2"], alpha=0.7)
+    rock_bands(v, L3, 1100, 1600, p["rock2"], 31, m3, alpha=0.45)
     flutes(v, L3, 1300, 1600, p["snowsh2"], 33, 0.75, 640, w=1.1)
     flutes(v, L3, 630, 960, p["snowsh"], 34, 0.85, 640, w=1.1)
     flutes(v, L3, 1020, 1290, p["flute"], 35, 0.7, 640, w=1.1)
