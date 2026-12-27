@@ -131,8 +131,8 @@ def paint_face(P, img, mask, M, ridge, night):
             elif t < 0.75:
                 # mid face: grey rock walls, snow on ledges of varied length; some steep beds bare
                 if on_ledge and ledge_snow and not broken and g > 0.38:   # c9: gullies shed their snow
-                    c = sn[1] if lit else sn[2]
-                    if t < 0.5 and lit and bedw > 0.55:
+                    c = sn[1] if (lit and bedw > 0.45) else sn[2]   # c9: most mid ledges in shaded snow (less zebra)
+                    if False:                                  # (c9: bright sn0 ledges read as white bars)
                         c = sn[0]                              # fresh, broad ledges just below the white
                 else:
                     c = rk[1] if lit else rk[2]
