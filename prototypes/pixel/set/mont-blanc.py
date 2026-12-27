@@ -118,12 +118,12 @@ MASSIF = [(0, 97), (14, 93), (30, 91), (46, 90), (60, 89), (70, 86), (79, 81), (
           (276, 103), (292, 108), (320, 113)]
 # granite needles standing above the base line: (x, height, half-width at base)
 NEEDLES = [(4, 5, 3), (13, 10, 2), (17, 6, 2), (31, 8, 5), (44, 6, 2), (49, 13, 3), (53, 8, 2), (67, 5, 5),
-           (80, 7, 3), (84, 4, 2), (95, 3, 4), (122, 5, 2)]   # clustered groups (Charmoz/Grepon, Blaitiere, Plan),
+           (80, 7, 3), (84, 4, 2), (95, 3, 4), (122, 4, 2)]   # clustered groups (Charmoz/Grepon, Blaitiere, Plan),
                                                              # last: the Aiguille du Midi on the Tacul shoulder
 PEAKS = [(163, 66), (79, 77), (121, 71), (211, 80), (248, 90)]
 
 
-def _tele(pts, base=124, k=1.45, k_dome=1.38):
+def _tele(pts, base=124, k=1.16, k_dome=1.38):   # pm9: needles 1.28 (auditor c8: Aiguilles as tall as the dome)
     """Photo (telephoto) framing: the massif's rise above the valley line drawn 1.45x (ref-1 framing); cycle 5: the
     dome side (x >= 120) only 1.3x so the dome sits lower against the needles (auditor c4, ref-2)."""
     return [(x, int(round(base - (base - y) * (k if x < 104 else (k_dome if x >= 120 else
@@ -131,7 +131,7 @@ def _tele(pts, base=124, k=1.45, k_dome=1.38):
 
 
 MASSIF, PEAKS = _tele(MASSIF), _tele(PEAKS)
-NEEDLES = [(x, int(round(h * 1.15)), w) for x, h, w in NEEDLES]   # cycle 5: spires below the dome's top (notes:
+NEEDLES = [(x, int(round(h * 0.85)), w) for x, h, w in NEEDLES]   # cycle 5: spires below the dome's top (notes:
                                                                    # Mont Blanc 8.3 deg up, the Plan 7.0)
 VALLEY = [(0, 128), (40, 124), (80, 121), (120, 120), (160, 121), (200, 123), (240, 126), (280, 128), (320, 130)]
 NEAR = [(0, 170), (30, 166), (70, 163), (110, 160), (150, 155), (190, 146), (224, 134), (252, 122), (276, 113),
