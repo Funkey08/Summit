@@ -594,9 +594,13 @@ def frame(night):
             c[hy, hx + dx] = I['wood']
             c[hy + 1, hx + dx] = I['st0']
         c[hy, hx] = I['lamp']
-        for x in (256, 251, 246):
-            c[int(top[x]) + 1, x] = I['lamp']
+        if HEADLAMPS:
+            for x in (256, 251, 246):
+                c[int(top[x]) + 1, x] = I['lamp']
     return c
+
+
+HEADLAMPS = True                 # off only while save_loop renders the night loop's base
 
 
 def to_img(c, night, scale=SCALE):
@@ -629,6 +633,36 @@ def save_loop(out, nf=72, ms=90):
     imgs[0].save(p, save_all=True, append_images=imgs[1:], duration=ms, loop=0, optimize=False)
     print('loop', p, 'frames', nf, 'seam(frame N vs 0)', seam, 'last->first step',
           int((frames[nf - 1] != frames[0]).sum()), 'max step', max(steps), 'median', sorted(steps)[len(steps) // 2])
+    # night loop: the rope teams' headlamps on the Gouter ridge blink on a loop harmonic (24-frame period, each its
+    # own phase); the refuge and the Gouter hut windows stay lit
+    global HEADLAMPS
+    on = frame(True)
+    HEADLAMPS = False
+    off = frame(True)
+    HEADLAMPS = True
+    lamps = [tuple(p) for p in np.argwhere((on != off))]
+    npal = []
+    for n in NAMES:
+        npal.extend(hexrgb(NIGHT[n]))
+    npal.extend([0] * (768 - len(npal)))
+    nfr = []
+    for fi in range(nf + 1):
+        c = off.copy()
+        for i, (y, x) in enumerate(lamps):
+            if ((fi // 6) + i * 2) % 4 != 3:
+                c[y, x] = I['lamp']
+        nfr.append(c)
+    nseam = int((nfr[nf] != nfr[0]).sum())
+    nsteps = [int((nfr[i + 1] != nfr[i]).sum()) for i in range(nf - 1)]
+    imgs = []
+    for c in nfr[:nf]:
+        im = Image.fromarray(c.astype(np.uint8), 'P')
+        im.putpalette(npal)
+        imgs.append(im.resize((W * SCALE, H * SCALE), Image.NEAREST))
+    p = os.path.join(out, 'b-pixel-mont-blanc-night-loop.gif')
+    imgs[0].save(p, save_all=True, append_images=imgs[1:], duration=ms, loop=0, optimize=False)
+    print('night loop', p, 'lamps', len(lamps), 'seam', nseam, 'last->first step',
+          int((nfr[nf - 1] != nfr[0]).sum()), 'max step', max(nsteps))
 
 
 def main():
