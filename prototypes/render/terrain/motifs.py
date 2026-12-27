@@ -245,6 +245,26 @@ def stone_lodge(img, x, base, w, wall, wall_shade, roof, window):
                 (cx + ww * 0.35, yb - hw - 0.2 * ww), (cx + ww / 2 + 0.05 * ww, yb - hw)], fill=roof)
 
 
+def gompa(img, x, base, w, wall, wall_shade, red, roof, gold, window):
+    """Tengboche-style gompa: whitewashed lower storey with a row of small windows, a maroon upper band, a wide low
+    hipped roof and a gilded finial (red-and-white with a gold top, per the culture notes)."""
+    W, H = img.size
+    dr = _d(img)
+    cx, yb, ww = x * W, base * H, w * H
+    h1, h2 = 0.32 * ww, 0.14 * ww
+    dr.rectangle([cx - ww / 2, yb - h1, cx + ww / 2, yb], fill=wall)
+    dr.rectangle([cx + ww * 0.22, yb - h1, cx + ww / 2, yb], fill=wall_shade)
+    for k in np.linspace(-0.38, 0.38, 7):
+        wx = cx + k * ww
+        dr.rectangle([wx - 0.025 * ww, yb - h1 * 0.68, wx + 0.025 * ww, yb - h1 * 0.36], fill=window)
+    dr.rectangle([cx - ww * 0.47, yb - h1 - h2, cx + ww * 0.47, yb - h1], fill=red)
+    dr.polygon([(cx - ww * 0.56, yb - h1 - h2), (cx - ww * 0.3, yb - h1 - h2 - 0.16 * ww),
+                (cx + ww * 0.3, yb - h1 - h2 - 0.16 * ww), (cx + ww * 0.56, yb - h1 - h2)], fill=roof)
+    top = yb - h1 - h2 - 0.16 * ww
+    dr.polygon([(cx - 0.035 * ww, top), (cx, top - 0.16 * ww), (cx + 0.035 * ww, top)], fill=gold)
+    dr.ellipse([cx - 0.02 * ww, top - 0.2 * ww, cx + 0.02 * ww, top - 0.15 * ww], fill=gold)
+
+
 def flag_string(img, p0, p1, colours, sag, fw, string, seed=1):
     """A catenary of prayer flags tied at both ends (p0, p1 in px)."""
     dr = _d(img)

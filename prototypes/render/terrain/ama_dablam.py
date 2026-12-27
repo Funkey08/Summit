@@ -135,6 +135,69 @@ def extras(style):
     return f
 
 
+# ---- evening cycle 2: the colours of the place + Tengboche (user: "terrain posters in more colour ... tell at a
+# glance what country it is"; culture notes: the classic shot has the chorten in front of Ama Dablam). Autumn:
+# warm grey granite, dark fir green, a tawny meadow; on the Tengboche meadow knoll the red-and-white gompa with its
+# gold finial, the big white chorten with gilded spire, prayer-flag strings tied from the spire, rhododendron
+# trees, yaks grazing and two stone lodges with blue/green roofs.
+import motifs as M  # noqa: E402
+from PIL import ImageDraw  # noqa: E402
+
+FLAGS_DAY = [(56, 104, 190), (240, 238, 228), (200, 60, 52), (60, 140, 92), (236, 190, 60)]
+DAY = dict(DAY, pal=dict(DAY["pal"], rock=[(88, 78, 88), (132, 116, 112), (178, 158, 140)],
+                         forest=[(26, 60, 48), (38, 78, 56), (58, 98, 64)],
+                         grass=[(118, 88, 56), (158, 120, 72), (194, 154, 94)]),
+           bank=(104, 78, 46), tuft=(160, 124, 72),
+           cult=dict(meadow=(122, 92, 50), white=(246, 242, 232), shade=(200, 198, 206), gold=(226, 172, 60),
+                     red=(140, 36, 40), roof=(110, 46, 40), window=(52, 36, 36), lodge=(150, 138, 124),
+                     lodge_shade=(112, 102, 94), roof_b=(52, 110, 160), roof_g=(60, 126, 96), yak=(42, 32, 28),
+                     horn=(232, 224, 206), trunk=(70, 48, 40), rh_lit=(222, 64, 72), rh_shade=(160, 36, 52),
+                     flags=FLAGS_DAY, string=(60, 48, 40)))
+NIGHT = dict(NIGHT, cult=dict(meadow=(30, 30, 52), white=(176, 180, 226), shade=(108, 112, 166),
+                              gold=(170, 148, 118), red=(70, 36, 62), roof=(40, 28, 50), window=(255, 204, 132),
+                              lodge=(52, 50, 80), lodge_shade=(40, 38, 64), roof_b=(34, 44, 90), roof_g=(32, 50, 72),
+                              yak=(14, 12, 28), horn=(110, 112, 160), trunk=(22, 18, 36), rh_lit=(84, 50, 86),
+                              rh_shade=(58, 36, 68), flags=[(44, 56, 98), (92, 96, 130), (84, 50, 76), (44, 66, 78),
+                                                            (96, 88, 84)], string=(14, 14, 28)))
+DUSK = dict(DUSK, cult=dict(meadow=(84, 62, 70), white=(250, 222, 208), shade=(176, 148, 170), gold=(236, 170, 90),
+                            red=(140, 50, 58), roof=(96, 48, 56), window=(54, 36, 44), lodge=(132, 104, 110),
+                            lodge_shade=(98, 78, 92), roof_b=(70, 90, 150), roof_g=(66, 100, 100), yak=(40, 26, 36),
+                            horn=(232, 206, 190), trunk=(52, 34, 44), rh_lit=(220, 84, 92), rh_shade=(150, 52, 74),
+                            flags=[(80, 100, 170), (240, 220, 210), (200, 70, 70), (80, 130, 100), (236, 180, 90)],
+                            string=(50, 36, 46)))
+_base_extras = extras
+
+
+def extras(style):
+    base = _base_extras(style)
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        c = style["cult"]
+        W, H = img.size
+        top = M.knoll(img, -0.05, 0.44, 0.875, 0.985, c["meadow"], seed=4)
+        for x, h, s in [(0.02, 0.12, 41), (0.40, 0.08, 42)]:
+            M.blossom_tree(img, x, top(x) + 0.012, h, c["trunk"], c["rh_lit"], c["rh_shade"], seed=s)
+        M.gompa(img, 0.15, top(0.15) + 0.006, 0.2, c["white"], c["shade"], c["red"], c["roof"], c["gold"],
+                c["window"])
+        sx, sy = M.chorten(img, 0.33, top(0.33) + 0.006, 0.2, c["white"], c["shade"], c["gold"], c["red"])
+        fw = 0.009 * W
+        # strings from the chorten's spire down to two stakes on the meadow (every string tied to something)
+        for x2, sag in [(0.235, 0.012), (0.42, 0.016)]:
+            px, py = x2 * W, (top(x2) - 0.035) * H
+            ImageDraw.Draw(img).line([(px, py), (px, (top(x2) + 0.01) * H)], fill=c["string"],
+                                     width=max(1, int(W / 900)))
+            M.flag_string(img, (sx, sy), (px, py), c["flags"], sag * H, fw, c["string"], seed=int(x2 * 10))
+        M.blossom_tree(img, 0.255, top(0.255) + 0.014, 0.075, c["trunk"], c["rh_lit"], c["rh_shade"], seed=43)
+        for x, fc in [(0.06, 1), (0.235, -1)]:
+            M.yak(img, x, top(x) + 0.03, 0.035, c["yak"], c["horn"], face=fc)
+        # lodges on the meadow edge at right (blue and green roofs), seated on the tawny bank
+        M.stone_lodge(img, 0.84, 0.975, 0.075, c["lodge"], c["lodge_shade"], c["roof_b"], c["window"])
+        M.stone_lodge(img, 0.93, 0.978, 0.065, c["lodge"], c["lodge_shade"], c["roof_g"], c["window"])
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     T.PEAKS["ama-dablam"]["lift_sigma"] = 45.0      # a narrower summit lift keeps the tooth sharp (30 m DEM smears it)
