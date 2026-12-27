@@ -25,7 +25,8 @@ for f in sorted(os.listdir(rec_dir)) if os.path.isdir(rec_dir) else []:
         except Exception as e:  # a broken record still shows up, so nothing is lost silently
             records.append({"slug": f[:-5], "title": f"(unreadable record {f}: {e})", "track": "?"})
 
-E = html.escape
+def E(s):  # records may hold null fields (an audit record has "branch": null)
+    return html.escape("" if s is None else str(s))
 
 
 def img(slug, peak, hour):
@@ -53,7 +54,8 @@ def card(r):
     for p in peaks:
         base, new = img("base", p, hours[0]), img(slug, p, hours[0])
         if not new:
-            sliders.append(f"<div class='missing'>{E(p)}: no render</div>")
+            if base:  # a real peak this branch should have rendered; anything else ("all 48") is not a peak id
+                sliders.append(f"<div class='missing'>{E(p)}: no render</div>")
             continue
         if not base:  # a new scene (Track E) or a new screen: nothing to compare against
             sliders.append(f"""
@@ -81,8 +83,10 @@ def card(r):
             media.append(f"<video src='{E(rel)}' controls loop muted playsinline></video>")
         else:
             media.append(f"<img src='{E(rel)}' alt='{E(os.path.basename(rel))}'>")
-    review = "".join(f"<li><b>{E(x.get('by', ''))}</b>: {E(x.get('note', ''))}</li>" for x in r.get("review", []))
-    evidence = "".join(f"<li>{E(x)}</li>" for x in r.get("evidence", []))
+    def note(x):  # review notes come as {by, note} or as plain strings
+        return f"<li><b>{E(x.get('by', ''))}</b>: {E(x.get('note', ''))}</li>" if isinstance(x, dict) else f"<li>{E(x)}</li>"
+    review = "".join(note(x) for x in r.get("review") or [])
+    evidence = "".join(f"<li>{E(x if isinstance(x, str) else json.dumps(x, ensure_ascii=False))}</li>" for x in r.get("evidence") or [])
     app = r.get("app")
     app_html = (f"<p class='app'>App: <code>{E(app)}</code> <button class='copy' data-text=\"open '{E(os.path.normpath(os.path.join(night, app)))}'\">copy open command</button></p>"
                 if app else "")
@@ -94,6 +98,7 @@ def card(r):
       <p><b>Problem.</b> {E(r.get('problem', ''))}</p>
       <p><b>Idea.</b> {E(r.get('idea', ''))}</p>
       {f"<p><b>Costs.</b> {E(r['costs'])}</p>" if r.get('costs') else ''}
+      {f"<p><b>Tests.</b> {E(r['tests'])}</p>" if r.get('tests') else ''}
       {measures_table(r.get('measures'))}
       {f"<details><summary>Evidence</summary><ul>{evidence}</ul></details>" if evidence else ''}
       {f"<details><summary>Review notes (not a verdict)</summary><ul>{review}</ul></details>" if review else ''}
