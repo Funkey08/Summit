@@ -24,6 +24,8 @@ FLAT = 0.78                         # vertical squeeze about the horizon: 1.57x 
 ZOOM = 1.40                         # poster enlargement of the shield about its foot (one factor in x and y)
 LIGHT = 'left'                      # noon sun in the south: the left (south-facing) flank a little brighter
 BASE_ELEV = 600                     # the shield's foot at the horizon row (the mid-slope plain)
+GULLIES = [(-1.05, 0.06), (-0.72, 0.05), (-0.45, 0.07), (-0.18, 0.045), (0.12, 0.06), (0.4, 0.05),
+           (0.7, 0.07), (1.0, 0.05)]                  # broad forested gullies down the shield (fan coordinate)
 
 PAL = {
     'noon': dict(
@@ -36,7 +38,7 @@ PAL = {
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
         cedar=['#3f4f3c', '#334234', '#28352b'],
-        roof=['#4f7fa6', '#3b6488'], wall=['#d8d2c2', '#8f8a86'],
+        roof=['#4f7fa6', '#3b6488'], wall=['#d8d2c2', '#8f8a86'], basalt=['#34363a'],
         win='#5f6676', lamp='#5f6676',
         grass=['#ece8dc', '#d2cab4', '#a99d7c', '#7d6f52'],                          # silver grass plumes/stalks
         rim=['#9c8f5e', '#857a4c', '#6b613f', '#524a33'],                            # the crater rim turf
@@ -53,7 +55,7 @@ PAL = {
         hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
         oreum=['#2a303b', '#232832', '#1c2029', '#161920'],
         cedar=['#14181d', '#101317', '#0c0f12'],
-        roof=['#1b2236', '#10141f'], wall=['#3a3f52', '#23283a'],
+        roof=['#1b2236', '#10141f'], wall=['#3a3f52', '#23283a'], basalt=['#0f1116'],
         win='#ffcf6e', lamp='#ffaf52',
         grass=['#3c4155', '#323648', '#2a2e3d', '#202330'],                          # darker than the mountain
         rim=['#2d2f36', '#24262c', '#1c1e23', '#15161a'],
@@ -126,12 +128,24 @@ class Scene:
             zi = 1 if e >= 1400 else 2                      # rock only on the drawn crown (no stray flecks)
             ramp = zones[zi]
             xq = (x // 2) * 2
-            f = (0.40 + 0.0024 * (xq - M.sx) + 0.30 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
-                 + 0.14 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
+            f = (0.40 + 0.0024 * (xq - M.sx) + 0.17 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
+                 + 0.09 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
             if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
                 f -= 0.2                                         # the lit skyline lip on the sun side
             if zi == 2:
                 f += 0.30 * min(1.0, max(0.0, (1400 - e) / 800.0))    # the forest darkens toward its foot (nearer)
+                # pm9 (lead pm8: mottled flat haze): structure. Above ~1150 m a lighter grass/shrub zone below the
+                # Sasa; under it darker forest stands that follow broad gullies falling from the dome
+                if e > 1150:
+                    f -= 0.36 * min(1.0, (e - 1150) / 120.0)
+                else:
+                    ang = (xq - M.sx) / max(12.0, (y - M.sy) * 2.4)
+                    for (ga, gw) in GULLIES:
+                        a2 = ga + 0.03 * math.sin(y * 0.3 + ga * 11)
+                        gv = 1 - abs(ang - a2) / (gw * 1.3)
+                        if gv > 0:
+                            f += 0.38 * min(1.0, gv * 2.2) * min(1.0, (1150 - e) / 120.0)
+                            break
             k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
             img[y, x] = ramp[k]
             # 20 October: the broadleaf belt only starts to turn; at 12-17 km the haze swallows it (no rust stands)
@@ -220,6 +234,7 @@ class Scene:
             seeds.append((fr.random() * (W + 40) - 20, sy_, (0, 1, 1, 2)[int(fr.random() * 4)]))
         sxs = np.array([s[0] for s in seeds])
         sys_ = np.array([s[1] for s in seeds])
+        cid = np.full((H, W), -1, dtype=int)
         for yy in range(y0, 186):
             for xx in range(W):
                 if yy < int(near_top[xx]) + 2 or self.land[yy, xx] not in hl:
@@ -227,7 +242,50 @@ class Scene:
                 # the cells widen toward the viewer: scale the y weight by the row's distance factor
                 wy = 3.5 * (1.0 + (yy - y0) / 12.0)
                 d = (sxs - xx) ** 2 + ((sys_ - yy) * wy) ** 2
-                self.land[yy, xx] = hl[seeds[int(np.argmin(d))][2]]
+                ci = int(np.argmin(d))
+                cid[yy, xx] = ci
+                self.land[yy, xx] = hl[seeds[ci][2]]
+        # pm9 (lead pm8): Jeju's black basalt field walls (batdam) on most field edges between fields of different
+        # tone (a wall between two tones never makes a 1-px strict line), 2 px thick in the nearer rows; and a few
+        # cedar windbreak rows along the upper edge of some fields, taller toward us (ref-4)
+        bas = P('basalt')
+        wallc = cid.copy()
+        for yy in range(y0 + 1, 186):
+            for xx in range(1, W):
+                a = wallc[yy, xx]
+                if a < 0:
+                    continue
+                for (b, ny, nx) in ((wallc[yy - 1, xx], yy - 1, xx), (wallc[yy, xx - 1], yy, xx - 1)):
+                    if b < 0 or b == a or seeds[a][2] == seeds[b][2] or (a * 7 + b * 13) % 5 < 2:
+                        continue
+                    self.land[yy, xx] = bas
+                    if yy > 166 and ny == yy - 1 and yy + 1 < 186 and wallc[yy + 1, xx] == a:
+                        self.land[yy + 1, xx] = bas          # nearer: the wall is 2 rows thick
+        ced0 = P.ramp('cedar')
+        wbr = rng(71)
+        for ci in sorted(range(len(seeds)), key=lambda i: seeds[i][1])[8::9]:
+            cols = np.nonzero((cid == ci).any(axis=0))[0]
+            if len(cols) < 8:
+                continue
+            x0 = int(cols[0])
+            while x0 <= int(cols[-1]):
+                tw = 3 + int(wbr.random() * 2)                    # tree by tree, 3-4 px crowns, rounded tops
+                th = 2 + int(wbr.random() * 2)
+                tone = ced0[0] if wbr.random() < 0.35 else ced0[1]
+                for dx in range(tw):
+                    xx = x0 + dx
+                    if xx >= W:
+                        break
+                    rows = np.nonzero(cid[:, xx] == ci)[0]
+                    if not len(rows):
+                        continue
+                    ytop = int(rows[0])
+                    hgt = th + int((ytop - y0) / 14.0) - (1 if dx in (0, tw - 1) else 0)
+                    for y in range(ytop - hgt + 1, ytop + 1):
+                        if self.land[y, xx] in hl or self.land[y, xx] == bas or self.land[y, xx] in ced0:
+                            self.land[y, xx] = ced0[1] if dx == tw - 1 else tone
+                    self.land[ytop, xx] = ced0[2]
+                x0 += tw
         r = rng(19)
         # gotjawal (evergreen lava forest) and woodlots on the plain (notes, ref-4): a few stands of very
         # different size, each a flat-based mass with a ragged crown top, lit on the left; scaled by distance
@@ -247,7 +305,7 @@ class Scene:
             for (ccx, ccy, rad) in crowns:
                 for y in range(int(ccy - rad), base + 1):
                     for xx in range(int(ccx - rad), int(ccx + rad) + 1):
-                        if not (0 <= xx < W and 0 <= y < H) or self.land[y, xx] not in hl + list(fo):
+                        if not (0 <= xx < W and 0 <= y < H) or self.land[y, xx] not in list(hl) + list(fo) + [bas]:
                             continue
                         nx, ny = (xx + 0.5 - ccx) / rad, (y + 0.5 - ccy) / rad
                         if y < ccy and nx * nx + ny * ny > 1:

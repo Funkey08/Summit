@@ -22,7 +22,7 @@ PEAK = 'cotopaxi'
 FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
 SX, SY = 160, 44                    # summit (crater rim centre), native px (ref-1: centred)
 HZ = 139                            # eye level = the lagoon (summit 13 deg above it: ~97 art px)
-LAKE0, LAKE1 = 135, 141             # the thin lagoon strip (rows)
+LAKE0, LAKE1 = 135, 143             # the thin lagoon strip (rows)
 TONGUES = [(126, 6, 5), (139, 5, 8), (151, 7, 4), (166, 6, 9), (180, 5, 5), (193, 7, 7)]   # (x, half-width, depth)
 
 PAL = {
@@ -153,7 +153,7 @@ class Scene:
                     if abs(u) < 1:
                         ice_edge += td * (0.5 + 0.5 * math.cos(math.pi * u))
                 scor_edge = ice_edge + 12 + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
-                lit = x < SX + dy * 0.18 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
+                lit = x < SX + dy * 0.26 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
                 if y < ice_edge:
                     k = 0 if lit else 1
                     if not lit and n2(xq / 7.0 + 2, y / 4.0) > 0.6:
@@ -164,7 +164,7 @@ class Scene:
                     img[y, x] = sc[k]
                 else:
                     v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 5.0) - 0.5)
-                    k = (0 if v < 0.55 else 1) if lit else (2 if v < 0.55 else 1)
+                    k = (0 if v < 0.7 else 1) if lit else (2 if v < 0.66 else 3)   # lit west flank, shaded east flank (lead pm8)
                     if g > 0.55 and y < scor_edge + glen:
                         k = min(3, k + 2)                         # darker lahar gullies of varied length
                     elif g > 0.6 and y > scor_edge + glen + 4:
@@ -174,6 +174,11 @@ class Scene:
                     img[y, x] = ash[k]
         despeckle(img, mask=img >= 0, passes=2)
         widen_hairlines(img, img >= 0)
+        # no 1-row streaks on the ash apron (a pixel unlike both its upper and lower neighbour, those two equal)
+        for y in range(1, 127):
+            row, up, dn = img[y], img[y - 1], img[y + 1]
+            hit = (row >= 0) & (up >= 0) & (up == dn) & (row != up)
+            img[y, hit] = up[hit]
         # the dark crater rim at the apex (ref-1, ref-3): bare rock lips on the flat top, ice between them
         for x in range(SX - 6, SX + 7):
             t = int(math.ceil(top[x]))
@@ -248,7 +253,7 @@ class Scene:
                 for y in range(LAKE1 - h - 1, LAKE1 + 1):
                     if 0 <= x < W:
                         self.lake[y, x] = False
-                        fg[y, x] = pa[3] if (x - cx) % 3 else pa[4]
+                        fg[y, x] = pa[3] if ((x - cx) // 2) % 2 else pa[4]
         # the near paramo: golden ichu with olive wet patches (2-D noise, ref-4), values darkening toward us
         for x in range(W):
             xq = (x // 2) * 2
@@ -258,7 +263,7 @@ class Scene:
                 if y < LAKE1 + 2 and not any(self.lake[yy, x] for yy in range(LAKE0, y)):
                     pass
                 d = (y - LAKE1) / 64.0
-                v = n2(xq / 26.0, (y // 2) * 2 / 3.2) + 0.85 * d - 0.15   # long low patches, darker toward us
+                v = n2(xq / 17.0 + 0.04 * y, (y // 2) * 2 / 4.6) + 0.85 * d - 0.15   # long low patches, darker toward us
                 k = 0 if v < 0.45 else 1 if v < 0.78 else 2 if v < 1.05 else 3
                 fg[y, x] = pa[min(4, k)]
         # a meandering stream across the wet paramo toward the lagoon (ref-4), 2-3 px wide, widening near us
@@ -272,16 +277,17 @@ class Scene:
         # wild horses grazing at ~30 m (notes: ~11 art px tall, ~17 long), one head down, one looking up (ref-5)
         self.horse(fg, 206, 156, 1, grazing=True)
         self.horse(fg, 232, 154, -1, grazing=False)
-        # chuquiragua shrubs (knee to shoulder of a horse) with orange flower tips, lupines, spread along the bank
-        for (cx, base, ht) in ((24, 172, 7), (128, 162, 5), (176, 186, 9), (268, 170, 7), (300, 196, 10),
-                               (60, 198, 9)):
+        # chuquiragua and lupines in drifts (lead pm8: no even stamp scatter): a shrub group on the near right, a pair
+        # far left, a small pair mid-bank; lupine drifts in front of the horses and along the stream's east bank
+        for (cx, base, ht) in ((22, 171, 7), (33, 174, 5), (130, 163, 5), (139, 165, 4),
+                               (262, 177, 7), (274, 182, 9), (287, 179, 6)):
             self.chuqui(fg, cx, base, ht, rr)
         lu, sh0 = P('lupin'), sh[1]
-        for (cx, base) in ((40, 180), (48, 184), (150, 176), (240, 186), (252, 183), (112, 195), (186, 168),
-                           (194, 172)):
+        for (cx, base) in ((186, 172), (194, 175), (202, 173), (210, 177), (198, 180), (219, 175),
+                           (64, 186), (72, 190), (80, 188), (70, 196), (88, 193)):
             near = (base - 160) / 40.0
             for j in range(2 + int(rr.random() * 3)):          # a little stand of spikes, varied height
-                x = cx + j * 3 + int(rr.random() * 2)
+                x = cx + j * 4 + int(rr.random() * 2) * 2
                 b = base + int(rr.random() * 3) - 1
                 hgt = int(4 + 4 * near + rr.random() * 3)
                 for y in range(b - hgt, b + 1):
@@ -289,7 +295,8 @@ class Scene:
                         if 0 <= x + dx < W and y < H:
                             fg[y, x + dx] = lu if (y < b - 2 and not (y == b - hgt and dx == 1)) else sh0
         # near ichu tussocks at the frame foot: a dark mound with fans of 2-px blades (varied sizes)
-        for (cx, base, ht) in ((8, 205, 24), (90, 206, 14), (156, 207, 11), (236, 205, 17), (312, 204, 26)):
+        for (cx, base, ht) in ((122, 189, 8), (133, 191, 10), (8, 205, 24), (90, 206, 14), (156, 207, 11), (236, 205, 17),
+                               (312, 204, 26)):
             hw, hh = int(ht * 0.55), int(ht * 0.35)
             for x in range(cx - hw, cx + hw + 1):
                 u = (x - cx) / float(hw)
@@ -360,6 +367,7 @@ class Scene:
             ln = int(ht * (0.7 + 0.3 * r.random()) - abs(c) * 0.5)
             tilt = c * 0.2 + 0.12 + (r.random() - 0.5) * 0.15
             back = b % 2 == 0                               # back blades a tone darker, front blades lighter
+            px = None
             for s in range(ln):
                 t = s / float(max(1, ln))
                 y = base - s
@@ -368,9 +376,11 @@ class Scene:
                     col = pa[1] if t > 0.6 else pa[2] if t > 0.3 else pa[4]
                 else:
                     col = pa[0] if t > 0.55 else pa[1] if t > 0.3 else pa[3]
-                for dx in (0, 1):
-                    if 0 <= x + dx < W and 0 <= y < H:
-                        img[y, x + dx] = col
+                x0_, x1_ = (x, x) if px is None else (min(px, x), max(px, x))   # a continuous blade, no dashes
+                px = x
+                for xx in range(x0_, x1_ + 2):
+                    if 0 <= xx < W and 0 <= y < H:
+                        img[y, xx] = col
 
     def water(self, img, fi):
         """The lagoon: whole-pixel mirror of the far shore/ridge squeezed 3x about the far shore line, each source
@@ -383,10 +393,29 @@ class Scene:
         lsky = lum[P.ramp('sky')[4]]
         ys, xs = np.nonzero(self.lake)
         src = img.copy()
+        # the cone's mirror (calm morning air, ref-1/ref-3): the strip is seen at a grazing angle, so each water row
+        # averages a 13-row band of the scene above the far shore: ridge at the far edge, the dark ash, then the ice
+        # cap as a pale wedge near our shore, centred under the summit (lead pm8: the lagoon showed no cone)
+        lsrc = np.array(lum)[src]
+        if not hasattr(self, 'mirror_map'):
+            self.mirror_map = {}
+            for nm in ('snow', 'scoria', 'ash', 'ridge', 'far'):
+                rp = P.ramp(nm)
+                for i, c in enumerate(rp):
+                    self.mirror_map[int(c)] = int(rp[min(len(rp) - 1, i + 1)])
+        S = 11
         for y, x in zip(ys, xs):
-            sy = LAKE0 - 1 - (y - LAKE0) * 3
-            mix = 0.25 + 0.24 * ((y - LAKE0) // 2)          # the near water shows more sky sheen (ref-1: silver strip)
-            v = (1 - mix) * lum[src[sy, x]] + mix * lsky
+            d = y - LAKE0
+            s1 = LAKE0 - 1 - (d // 2) * 2 * S               # 2-row bands (no 1-px hairline rows)
+            s0 = max(0, s1 - 2 * S + 1)
+            mix = 0.12 + 0.05 * (d // 2)                    # a little sky sheen, more toward us
+            v = (1 - mix) * float(lsrc[s0:s1 + 1, x].mean()) + mix * lsky
+            band = src[s0:s1 + 1, x]
+            vals, cnt = np.unique(band, return_counts=True)
+            mc = int(vals[np.argmax(cnt)])
+            if mc in self.mirror_map:                        # land/ice: its own colour a shade deeper (a mirror)
+                img[y, x] = self.mirror_map[mc]
+                continue
             k = int(np.argmin([abs(v - w) for w in wl]))
             img[y, x] = wa[min(len(wa) - 1, max(0, k))]
         # ripples: short light dashes drifting one whole pixel per 6 frames, periodic in the loop (72 / 6 = 12 px)
