@@ -98,8 +98,8 @@ def paint_face(P, img, mask, M, ridge, night):
             period = 5.0 + t * 3.0
             ph = (b / period) % 1.0
             on_ledge = ph < 2.0 / period + 0.02                # each bed's ledge: 2 rows (no hairlines)
-            ledge_snow = led(x / 9.0, b / 6.0) > (0.12 + t * 0.4)    # fewer snowy ledges low down
-            broken = gap(x / 5.0 + 30, b / 4.0) < 0.12 + t * 0.2
+            ledge_snow = led(x / 9.0, b / 6.0) > (0.04 + t * 0.36)    # fewer snowy ledges low down
+            broken = gap(x / 5.0 + 30, b / 4.0) < 0.1 + t * 0.16
             lit = g > 0.5
             if t < 0.12 or depth < 2 and t < 0.32:
                 c = sn[0] if lit else sn[1]                    # the summit dome / ice cap
@@ -126,7 +126,7 @@ def paint_face(P, img, mask, M, ridge, night):
                         c = rk[3]
             else:
                 # lower face: dark rock in haze, sparse old snow
-                if on_ledge and led(x / 9.0, b / 6.0) > 0.72 and not broken and g > 0.55 and t < 0.9:
+                if on_ledge and led(x / 9.0, b / 6.0) > 0.55 and not broken and g > 0.5 and t < 0.92:
                     c = sn[2]
                 else:
                     c = rk[2] if lit else rk[3]
