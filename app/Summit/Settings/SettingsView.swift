@@ -45,7 +45,7 @@ struct SettingsView: View {
             Text("Plan your climbs on").font(Typo.body(15, .semibold)).foregroundStyle(Palette.ink)
             HStack(spacing: 14) {
                 ForEach(MenuStyle.allCases) { style in
-                    MenuChoice(style: style, selected: model.menu == style) {
+                    MenuChoice(style: style, selected: model.menu == style, layout: model.expeditionLayout) {
                         withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.menu = style }
                     }
                 }
@@ -136,6 +136,8 @@ struct SettingsView: View {
 struct MenuChoice: View {
     var style: MenuStyle
     var selected: Bool
+    /// The Expedition layout chosen under Layout (its line names where the plan sits).
+    var layout: ExpeditionLayout = .ticket
     var action: () -> Void
 
     var body: some View {
@@ -169,7 +171,7 @@ struct MenuChoice: View {
                         .foregroundStyle(selected ? Palette.accent : Palette.muted.opacity(0.6))
                         .contentTransition(.symbolEffect(.replace))
                 }
-                Text(style == .expedition ? "The scene first, one paper card for the plan." : "The map first, with a time scale and a route panel.")
+                Text(style == .expedition ? layout.menuLine : "The map first, with a time scale and a route panel.")
                     .font(Typo.body(11.5))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)

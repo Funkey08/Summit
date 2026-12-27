@@ -253,7 +253,7 @@ enum SnapshotRunner {
     /// set-off time crossfades the scene, and a new time on the Atlas moves no label.
     private static func renderLive(dir: URL) async {
         let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]?.split(separator: ",").map(String.init)
-        let live: [(String, (AppModel) -> Void, Step)] = [
+        var live: [(String, (AppModel) -> Void, Step)] = [
             ("27-sketch-live-village", { m in
                 m.tab = .sketch
                 m.sketch = CustomMountainParams(name: "Hollow Crown", minutes: 45, height: 2650, shape: "ridge", biome: "temperate",
@@ -264,6 +264,17 @@ enum SnapshotRunner {
             ("29-atlas-live-time", { m in m.tab = .atlas; m.selectPeak("matterhorn") },
              Step(action: { m in m.selectDuration(90) }, captures: [(140, "b-mid"), (700, "c-done")])),
         ]
+        // Switching the Settings Layout choice mid-run re-renders the open Expedition (no restart):
+        // the ticket is on screen, the choice is set the way LayoutSettingsSection sets it, and the
+        // same window is captured again. Only without SUMMIT_SNAPSHOT_LAYOUT (it pins the layout).
+        if ExpeditionLayout.envOverride == nil {
+            for target in [ExpeditionLayout.drawer, .framed] {
+                live.append(("30-expedition-live-layout-\(target.rawValue)", { _ in }, Step(action: { m in
+                    m.expeditionLayout = target
+                    layoutSwitchLog.append("\(target.rawValue): model \(m.expeditionLayout.rawValue), stored \(m.state.settings.expeditionLayout.rawValue)")
+                }, captures: [(700, "b-switched")])))
+            }
+        }
         for (name, setup, step) in live where only.map({ o in o.contains { name.hasPrefix($0) } }) ?? true {
             let model = freshModel()
             setup(model)
@@ -283,7 +294,13 @@ enum SnapshotRunner {
                 if name.hasPrefix("29-") { compareLabels(before, AtlasDebug.frames, dir: dir, file: "atlas-label-check-live.txt") }
             })
         }
+        if !layoutSwitchLog.isEmpty {
+            try? layoutSwitchLog.joined(separator: "\n").write(to: dir.appendingPathComponent("layout-switch-check.txt"), atomically: true, encoding: .utf8)
+        }
     }
+
+    /// What the live layout switch stored (written to layout-switch-check.txt).
+    private static var layoutSwitchLog: [String] = []
 
     /// Labels must sit at the same frames whatever time is chosen.
     private static func compareLabels(_ a: [String: CGRect], _ b: [String: CGRect], dir: URL, file: String = "atlas-label-check.txt") {
