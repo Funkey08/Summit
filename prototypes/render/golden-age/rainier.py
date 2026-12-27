@@ -65,19 +65,19 @@ def crest_fn(pts):
 PAL = {
     "noon": dict(
         sky=[(0, "#285ca8"), (0.6, "#70a4d6"), (1, "#d6e6ee")],
-        snow="#fbfbf6", snow_shade="#b8c4e0", rock="#7e7486", rock2="#5e5468", far="#8a9ac0",
+        snow="#fbfbf6", snow_shade="#b8c4e0", rock="#7e7486", rock_lit="#a2969e", rock2="#5e5468", far="#8a9ac0",
         fir="#34584a", fir2="#1a3024", snag="#d8d2c2", meadow="#8a9a4a", lake=[(0, "#2e6aa8"), (1, "#163e74")],
         tint="#173f78", tint_a=0.42, streak="#a6c8e6", bank="#6e7a36", bank2="#566028", berry="#a4523a",
         lupine="#7a62b0", cloud="#fcfbf6", cloud_under="#cad4e6", lamp=None, light="right"),
     "night": dict(
         sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3c3c7e")],
-        snow="#d4daf6", snow_shade="#8890c6", rock="#3a3a70", rock2="#2a2a5a", far="#2e3266",
+        snow="#d4daf6", snow_shade="#8890c6", rock="#3a3a70", rock_lit="#4e5088", rock2="#2a2a5a", far="#2e3266",
         fir="#151a3e", fir2="#080a20", snag="#4a4c80", meadow="#1c1e46", lake=[(0, "#181d52"), (1, "#090c2c")],
         tint="#0a0d2e", tint_a=0.45, streak="#f2e2ac", bank="#14163a", bank2="#0e1030", berry="#3a1c3a",
         lupine="#2c2856", cloud="#a2a8da", cloud_under="#6a70ac", lamp="#ffcf6a", light="right"),
     "dawn": dict(
         sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
-        snow="#ffd6c4", snow_shade="#a898cc", rock="#8a5a6e", rock2="#64425a", far="#7c6a9e",
+        snow="#ffd6c4", snow_shade="#a898cc", rock="#8a5a6e", rock_lit="#b07a82", rock2="#64425a", far="#7c6a9e",
         fir="#302a46", fir2="#1a162a", snag="#c8a0a0", meadow="#6a5a48", lake=[(0, "#8a72aa"), (1, "#3a3c80")],
         tint="#3a3c7e", tint_a=0.38, streak="#ffd8aa", bank="#5a4438", bank2="#44322e", berry="#a84a36",
         lupine="#6a4e8a", cloud="#ffd8b8", cloud_under="#c890a6", lamp=None, light="right"),
@@ -113,25 +113,52 @@ def build(mode, W, H):
     # snow above a ragged line: long glacier tongues (Nisqually, Wilson, Kautz) with rock ribs between
     r2 = random.Random(6)
     edge = []
+    ribs = []
     x = 1610.0
     cf = crest_fn(dome_pts(raw, 0.5))
+    # c7 (auditor set09: 'below the snow one flat mauve block'): as in ref-1 the glaciers (Nisqually, Wilson,
+    # Kautz...) run in long wide tongues nearly down to the forest, with narrower rock cleavers between them that
+    # rise as ridges into the snow; each tongue leans away from the summit and narrows to a blunt snout.
     while x >= -10:
         crest = cf(x)
-        line = crest + 84 + 48 * max(0.0, 1 - abs(x - sx) / 600)
-        edge.append((x, line))
-        gap = r2.uniform(48, 132)
-        fx = x - gap * r2.uniform(0.35, 0.65)
-        if r2.random() < 0.5:
-            fw = r2.uniform(12, 29)
-            depth = r2.uniform(48, 144) * max(0.35, 1 - abs(fx - sx) / 840)
-            lean = (fx - sx) * 0.08
-            edge += [(fx + fw, line + 2), (fx + fw * 0.4 + lean * 0.5, line + depth * 0.6), (fx + lean, line + depth),
-                     (fx - fw * 0.4 + lean * 0.4, line + depth * 0.5), (fx - fw, line + 3)]
+        line = crest + 96 + 50 * max(0.0, 1 - abs(x - sx) / 600)
+        # c7c: each cleaver ends in a long point rising into the snow toward the summit (flat tops read as pillars)
+        tip = r2.uniform(10, 42) * (r2.uniform(0.3, 0.7) if r2.random() < 0.3 else 1.0)
+        tpx, tpy = x - (x - sx) * tip / 900.0, line - tip
+        # asymmetric shoulder: a long gentle rise on the shaded (left) side, a short steep drop on the lit side
+        edge.append((x + 8, line + 6))
+        edge.append((tpx + 2, tpy))
+        edge.append((x - 10, line - tip * 0.45))
+        edge.append((x - 22, line + 4))
+        gap = r2.uniform(56, 165)
+        fx = x - gap * r2.uniform(0.42, 0.58)
+        floor = 508.0  # the forest wall's tops
+        if r2.random() < 0.85 or abs(fx - sx) < 380:
+            fw = r2.uniform(26, 40) * max(0.6, 1 - abs(fx - sx) / 1400)
+            depth = max(30.0, (floor - line) * r2.uniform(0.55, 1.05))
+            lean = (fx - sx) * 0.12
+            ribs.append((fx, fw, lean, line, tpx, tpy))
+            # tapering tongue (wide where it leaves the snowfield, narrowing to a blunt snout; no parallel drip sides)
+            edge += [(fx + fw, line + 2), (fx + fw * 0.62 + lean * 0.4, line + depth * 0.4),
+                     (fx + fw * 0.3 + lean * 0.8, line + depth * 0.85), (fx + fw * 0.05 + lean, line + depth),
+                     (fx - fw * 0.2 + lean * 0.85, line + depth * 0.92), (fx - fw * 0.55 + lean * 0.4, line + depth * 0.42),
+                     (fx - fw, line + 3)]
         else:
             fw = r2.uniform(8, 15)
             edge += [(fx + fw, line), (fx, line - r2.uniform(17, 36)), (fx - fw, line + 1)]
         x -= gap
     snow = path([(1620, -10)] + edge + [(-20, -10)])
+    # lit faces of the rock cleavers between the tongues (light from the right): each cleaver's right half is a paler
+    # rock from its crest line to the next tongue, kinked once, so the rock reads as ridges, not one flat block
+    rl = random.Random(14)
+    for (ax_, aw, al, ay_, _, _), (bx_, bw, bl, by_, tx_, ty_) in zip(ribs, ribs[1:]):
+        cx = ((ax_ - aw) + (bx_ + bw)) / 2.0
+        if ax_ - cx > 220:
+            continue
+        cl = (cx - sx) * 0.13
+        mid = (cx + cl * 0.5 + rl.uniform(-6, 6), ay_ + (520 - ay_) * 0.5)
+        s.p(path([(tx_ + 3, ty_ + 6), (ax_ + aw * 0.3, ay_), (ax_ + al, 520), (cx + cl, 520), mid, (cx, ay_ + 4)]),
+            c["rock_lit"])
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
@@ -220,11 +247,7 @@ def build(mode, W, H):
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["tint"], c["tint_a"])
     rp = random.Random(9)
-    for i in range(18):
-        y = WATER + 12 + (i ** 1.35) * 3.4
-        x0 = rp.uniform(0, 1500)
-        w = rp.uniform(50, 240)
-        s.rect(x0, y, w, 1.3 + i * 0.07, c["streak"], 'fill-opacity="0.3"')
+    # (c7: the random pale day streaks were dropped: they read as stray white lines on the water)
     if mode == "night":
         for i in range(16):
             y = WATER + 12 + i * 10
