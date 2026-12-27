@@ -56,7 +56,11 @@ NIGHT = dict(
                 colour=(255, 212, 140), glow=(52, 50, 92)),          # Riffelalp / Zermatt-side hotel windows
 )
 
-NIGHT = T.moonlit(NIGHT, tone_edges=[0.5, 0.84])  # cycle 4: house moonlit palette; Matterhorn keeps its own
+NIGHT = T.moonlit(NIGHT, tone_edges=[0.45, 0.8],  # cycle 4: house moonlit palette; Matterhorn keeps its own
+                  # cycle 14: light from the day's south-east side (moon-side light from the frame's right put the
+                  # pyramid in mid-violet shade); now its east face and snow field are the night's lightest values
+                  # and the revealed left ridge stays dark
+                  moon_light=False, sun_az=140, sun_alt=40)
 # tone edges so the near Riffelhorn wall stays dark and the pyramid is the lit focal shape
 
 DAWN = dict(
