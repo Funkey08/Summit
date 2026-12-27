@@ -21,6 +21,9 @@ struct IconSegments<ID: Hashable>: View {
     /// Printed on paper (the poster ticket): no track or pill, the chosen item in ink with an
     /// accent rule under it, like the ticket's printed durations.
     var printed: Bool = false
+    /// The printed inks (chosen, other): paper ink by default; cream when printed on a dark scene.
+    var printedInk: Color = Palette.ink
+    var printedMuted: Color = Palette.muted
     var choose: (ID) -> Void
     @Namespace private var ns
 
@@ -41,7 +44,7 @@ struct IconSegments<ID: Hashable>: View {
                                 .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
                         }
                     }
-                    .foregroundStyle(printed ? (on ? Palette.ink : Palette.muted)
+                    .foregroundStyle(printed ? (on ? printedInk : printedMuted)
                                      : on ? (dark ? Palette.ink : .white) : (dark ? Color.white.opacity(0.88) : Palette.ink.opacity(0.78)))
                     .padding(.horizontal, printed ? 6 : on || labelsAlways ? 11 : 8)
                     .frame(minWidth: printed ? 24 : 30, minHeight: printed ? 26 : 28)
@@ -85,6 +88,9 @@ struct LookControls: View {
     var only: Part? = nil
     /// With `only`: printed on paper (no track or pill), for the poster ticket.
     var printed: Bool = false
+    /// The printed inks (chosen, other) when printed straight on a scene.
+    var printedInk: Color = Palette.ink
+    var printedMuted: Color = Palette.muted
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Part { case setOff, season }
@@ -96,13 +102,13 @@ struct LookControls: View {
         if let only {
             switch only {
             case .setOff:
-                IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark, printed: printed) { t in
+                IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark, printed: printed, printedInk: printedInk, printedMuted: printedMuted) { t in
                     update { $0.timeOfDay = t }
                 }
                 .accessibilityLabel("Set off")
             case .season:
                 if seasons {
-                    IconSegments(items: seasonItems, selection: look.shownSeason(for: mountain), dark: dark, printed: printed) { s in
+                    IconSegments(items: seasonItems, selection: look.shownSeason(for: mountain), dark: dark, printed: printed, printedInk: printedInk, printedMuted: printedMuted) { s in
                         update { $0.season = s == SeasonRule.typical(for: mountain) ? nil : s }
                     }
                     .accessibilityLabel("Season")

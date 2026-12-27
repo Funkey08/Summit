@@ -9,6 +9,20 @@ import SwiftUI
 struct ExpeditionView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sceneLibraries) private var libs
+    @State private var ticketOpen = false
+
+    /// Dark print ink when the scene behind the plan line is bright, cream when it is dark:
+    /// whichever has the higher contrast against the drawn pixels under the line's band.
+    private func ticketInk(_ size: CGSize) -> Bool {
+        guard let m = model.planMountain else { return true }
+        let band = CGRect(x: Layout.margin, y: size.height - 150, width: min(720, size.width - Layout.margin * 2), height: 130)
+        if let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: model.look, size: size,
+                                            focusX: 0.66, rect: band) {
+            return BackdropTone.contrast(PosterTitle.printInkLuminance, lum) >= BackdropTone.contrast(PosterTitle.creamLuminance, lum)
+        }
+        return SkyState(mountain: m, hour: model.look.hour(m, at: 0)).level >= 0.5
+    }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -25,12 +39,23 @@ struct ExpeditionView: View {
             }
 
             GeometryReader { geo in
-                // The ticket keeps the poster's left margin; narrow windows tighten it.
-                let inset = geo.size.width > 1100 ? Layout.margin : Layout.ticketInset
-                PlanTicket()
-                    .padding(.horizontal, inset)
-                    .padding(.bottom, Layout.ticketInset)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                // The plan prints straight on the art, on the title's left margin at every size.
+                let darkInk = ticketInk(geo.size)
+                ZStack(alignment: .bottomLeading) {
+                    // A soft wash rising from the bottom edge (no edge, no box) so the small type
+                    // holds on busy foregrounds: cream under dark ink, dusk under cream ink.
+                    LinearGradient(colors: [(darkInk ? PosterTitle.cream : PosterTitle.printInk).opacity(0),
+                                            (darkInk ? PosterTitle.cream : PosterTitle.printInk).opacity(darkInk ? 0.30 : 0.34)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: ticketOpen ? 210 : 120)
+                        .frame(maxWidth: .infinity)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    PlanTicket(darkInk: darkInk, open: $ticketOpen)
+                        .padding(.leading, Layout.margin)
+                        .padding(.bottom, Layout.ticketInset)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.page), value: model.plan.peakID)
@@ -39,8 +64,8 @@ struct ExpeditionView: View {
     enum Layout {
         /// The poster's outer margin (title, kicker).
         static let margin: CGFloat = 44
-        /// The ticket's distance from the window edges.
-        static let ticketInset: CGFloat = 20
+        /// The plan line's distance from the window's bottom edge.
+        static let ticketInset: CGFloat = 22
     }
 }
 
@@ -268,13 +293,15 @@ struct PeakStepper: View {
     var day = false
     /// Printed on the ticket's paper: ink, no pill of its own.
     var onPaper = false
+    /// Printed straight on a dark scene: cream instead of ink.
+    var cream = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let peaks = model.peaks(for: model.plan.minutes)
         let i = peaks.firstIndex { $0.id == model.plan.peakID } ?? 0
-        let ink = onPaper || day
+        let ink = onPaper ? !cream : day
         HStack(spacing: 0) {
             arrow("chevron.left", label: "Previous peak", ink: ink) { step(-1, peaks, i) }
             // The count opens every peak of the chosen time (a printed menu, no chip row).
@@ -292,7 +319,7 @@ struct PeakStepper: View {
                 Text("\(i + 1) / \(max(peaks.count, 1))")
                     .font(Typo.body(12, .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(ink ? PosterTitle.printInk : .white.opacity(0.92))
+                    .foregroundStyle(ink ? PosterTitle.printInk : onPaper ? PosterTitle.cream : .white.opacity(0.92))
                     .frame(minWidth: 40, minHeight: 26)
                     .contentShape(Rectangle())
                     .contentTransition(.numericText())
@@ -323,7 +350,7 @@ struct PeakStepper: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(ink ? PosterTitle.printInk : .white)
+                .foregroundStyle(ink ? PosterTitle.printInk : onPaper ? PosterTitle.cream : .white)
                 .frame(width: 26, height: 26)
                 .contentShape(Capsule())
         }
@@ -335,62 +362,39 @@ struct PeakStepper: View {
 
 // MARK: - Ticket
 
-/// The plan as a rail ticket along the bottom edge. Collapsed: one line (duration
-/// stub, peak, set-off, task, Begin). Open: the task field, the six durations, the
-/// set-off time and season, and every peak of the chosen time, above that line.
+/// The plan printed straight on the poster's foot, no card: one quiet line of small type
+/// (duration, peak pager, task, Plan, Begin) on the title's margin. Plan opens the same
+/// settings as three printed rows above it (task, durations and season, set-off time,
+/// peak and Begin). Ink or cream is chosen from the scene behind the line.
 struct PlanTicket: View {
+    /// Dark print ink (bright scene behind) or cream (dark scene).
+    var darkInk: Bool = true
+    @Binding var open: Bool
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var open = false
     @FocusState private var focus: Field?
 
     enum Field: Hashable { case toggle, task }
 
-    static let stubWidth: CGFloat = 84
-    static let lineHeight: CGFloat = 54
-    static let radius: CGFloat = 9
-    /// The open ticket's label column (TASK, FOR, PEAK) and second label column (SEASON, SET OFF).
+    static let lineHeight: CGFloat = 30
+    /// The open rows' label column (TASK, FOR, SET OFF) and the task's ruled line.
     static let labelWidth: CGFloat = 58
-    /// The task's ruled line in the open ticket.
     static let taskWidth: CGFloat = 330
 
+    private var fg: Color { darkInk ? PosterTitle.printInk : PosterTitle.cream }
+    private var dim: Color { fg.opacity(darkInk ? 0.68 : 0.74) }
+
     var body: some View {
-        HStack(alignment: .center, spacing: 0) {
-            stub
-                .frame(width: Self.stubWidth)
-                .frame(maxHeight: .infinity)
-            TicketPerforation()
-                .stroke(Palette.ink.opacity(0.3), style: StrokeStyle(lineWidth: 1.2, dash: [3, 4]))
-                .frame(width: 1.2)
-                .padding(.vertical, 10)
-                .accessibilityHidden(true)
+        Group {
             if open {
                 settings
-                    .padding(.leading, 20)
-                    .padding(.trailing, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
             } else {
                 foldedLine
                     .transition(.opacity)
             }
         }
-        // Folded and open, the ticket hugs its content from the stub (open: about 720 pt, not
-        // the window's width).
         .fixedSize(horizontal: true, vertical: true)
-        .background {
-            // Folded: a paper stub with a flat offset shadow. Open: a lighter, slightly
-            // see-through paper strip with no shadow, so it reads as print on the poster's
-            // margin rather than a card over the foreground.
-            if !open {
-                TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 6)
-                    .fill(Palette.shadow)
-                    .offset(x: 0, y: 3)
-            }
-            TicketShape(radius: Self.radius, notchX: Self.stubWidth, notch: 6)
-                .fill(Palette.paper.opacity(open ? 0.9 : 1))
-        }
         .onChange(of: focus) { _, f in
             if f != nil, !open { setOpen(true) }
         }
@@ -404,40 +408,51 @@ struct PlanTicket: View {
         withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { open = v }
     }
 
-    // The stub: the duration, like a fare.
-    private var stub: some View {
-        VStack(spacing: -3) {
+    /// The duration as printed type: the number in bold, "MIN" small.
+    private var duration: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text("\(model.plan.minutes)")
-                .font(.custom("Avenir Next Condensed", size: open ? 44 : 30).weight(.heavy))
+                .font(Typo.body(15, .bold))
                 .monospacedDigit()
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(fg)
                 .contentTransition(.numericText())
-            Text("minutes")
-                .kickerStyle(Palette.muted, size: 9)
+            Text("min").kickerStyle(dim, size: 9.5)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(model.plan.minutes) minutes")
     }
 
-    // Folded: a small stub (the peak pager and the task; the peak is the poster title and the
-    // set-off time is on its caption line), Plan, Begin.
+    /// A thin printed separator between the line's parts.
+    private var dot: some View {
+        Text("·").font(Typo.body(13, .bold)).foregroundStyle(dim).accessibilityHidden(true)
+    }
+
+    // Folded: duration, the peak pager, the task, Plan and Begin as one printed line.
     private var foldedLine: some View {
         let m = model.planMountain
         let facts = m.map { PeakFacts(mountain: $0, look: model.look) }
-        return HStack(spacing: 0) {
-            PeakStepper(onPaper: true)
-                .padding(.leading, 12)
+        return HStack(alignment: .center, spacing: 12) {
+            duration
+            dot
+            PeakStepper(onPaper: true, cream: !darkInk)
+                .padding(.horizontal, -6)
+            dot
             Button {
                 setOpen(true)
             } label: {
-                HStack(spacing: 22) {
-                    TicketField(caption: "Task", value: model.task.isEmpty ? "Not written yet" : model.task,
-                                muted: model.task.isEmpty)
-                        .frame(maxWidth: 230, alignment: .leading)
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Text("Task").kickerStyle(dim, size: 9.5)
+                        Text(model.task.isEmpty ? "Not written yet" : model.task)
+                            .font(Typo.body(13.5, .semibold))
+                            .foregroundStyle(model.task.isEmpty ? dim : fg)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .contentTransition(.opacity)
+                    }
+                    .frame(maxWidth: 260, alignment: .leading)
                     toggleLabel
                 }
-                .padding(.leading, 14)
-                .padding(.trailing, 12)
                 .frame(height: Self.lineHeight)
                 .contentShape(Rectangle())
             }
@@ -447,41 +462,51 @@ struct PlanTicket: View {
             .accessibilityValue(summaryForVoiceOver(m, facts))
             .accessibilityHint("Shows the task, time, peak, set-off time and season")
             .help("Show every setting")
-
             beginButton
-                .padding(.trailing, 8)
+                .padding(.leading, 6)
         }
     }
 
     private var toggleLabel: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             Text(open ? "Fold" : "Plan")
                 .font(Typo.body(12.5, .semibold))
             Image(systemName: "chevron.up")
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 9, weight: .bold))
                 .rotationEffect(.degrees(open ? 180 : 0))
         }
-        .foregroundStyle(Palette.ink)
-        .padding(.horizontal, 12)
-        .frame(height: 30)
-        .background(Capsule().strokeBorder(Palette.ink.opacity(focus == .toggle ? 0.7 : 0.22), lineWidth: 1.2))
+        .foregroundStyle(fg)
+        .padding(.vertical, 3)
+        .overlay(alignment: .bottom) {
+            // A printed rule under the word: faint, firm when keyboard focus is on it.
+            Rectangle().fill(fg.opacity(focus == .toggle ? 0.9 : 0.35)).frame(height: 1)
+        }
         .fixedSize()
     }
 
+    /// Begin as accent type with an arrow and a short accent rule (no filled pill).
     private var beginButton: some View {
         Button {
             model.openPermitForPlan()
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Text("Begin")
-                Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold))
+                    .font(Typo.body(14, .bold))
+                Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold))
             }
-            .padding(.horizontal, 6)
+            .foregroundStyle(Palette.accent)
+            .padding(.vertical, 3)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Palette.accent).frame(height: 2)
+            }
+            .frame(height: Self.lineHeight)
+            .contentShape(Rectangle())
+            .fixedSize()
         }
-        .buttonStyle(FilledButtonStyle(height: 38))
-        .frame(width: 118)
+        .buttonStyle(PressableStyle())
         .keyboardShortcut(.defaultAction)
         .disabled(model.planMountain == nil)
+        .help("Begin the climb (Return)")
         .accessibilityLabel("Begin the climb")
     }
 
@@ -500,7 +525,7 @@ struct PlanTicket: View {
     }
 
     private func label(_ s: String) -> some View {
-        Text(s).kickerStyle(Palette.muted, size: 9.5)
+        Text(s).kickerStyle(dim, size: 9.5)
             .frame(width: Self.labelWidth, alignment: .leading)
     }
 
@@ -509,19 +534,19 @@ struct PlanTicket: View {
     private var settings: some View {
         @Bindable var model = model
         let m = model.planMountain
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center, spacing: 12) {
                 label("Task")
                 TextField("", text: $model.task,
-                          prompt: Text("Write the task you want to finish").foregroundStyle(Palette.muted.opacity(0.7)))
+                          prompt: Text("Write the task you want to finish").foregroundStyle(dim))
                     .textFieldStyle(.plain)
-                    .font(Typo.body(15, .medium))
-                    .foregroundStyle(Palette.ink)
+                    .font(Typo.body(14.5, .semibold))
+                    .foregroundStyle(fg)
                     .focused($focus, equals: .task)
                     .padding(.vertical, 3)
                     .overlay(alignment: .bottom) {
                         Rectangle()
-                            .fill(focus == .task ? Palette.accent : Palette.rule)
+                            .fill(focus == .task ? Palette.accent : fg.opacity(0.4))
                             .frame(height: focus == .task ? 2 : 1)
                             .animation(Motion.quick, value: focus == .task)
                     }
@@ -531,44 +556,49 @@ struct PlanTicket: View {
                 Button {
                     setOpen(false)
                 } label: {
-                    toggleLabel.contentShape(Capsule())
+                    toggleLabel.contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .focused($focus, equals: .toggle)
                 .accessibilityLabel("Climb settings")
                 .accessibilityHint("Hides the settings")
-                .help("Fold the ticket")
+                .help("Fold the settings")
             }
             HStack(alignment: .center, spacing: 12) {
                 label("For")
                 PrintedDurations(options: Durations.all, selection: Binding(
                     get: { model.plan.minutes },
                     set: { model.selectDuration($0) }
-                ))
+                ), ink: fg, muted: dim)
                 if let m, SeasonRule.applies(to: m) {
                     label("Season")
                         .padding(.leading, 14)
-                    LookControls(mountain: m, look: $model.look, only: .season, printed: true)
+                    LookControls(mountain: m, look: $model.look, only: .season, printed: true,
+                                 printedInk: fg, printedMuted: dim)
                 }
             }
             HStack(alignment: .center, spacing: 12) {
                 label("Set off")
                 if let m {
-                    LookControls(mountain: m, look: $model.look, only: .setOff, printed: true)
+                    LookControls(mountain: m, look: $model.look, only: .setOff, printed: true,
+                                 printedInk: fg, printedMuted: dim)
                 }
                 Spacer(minLength: 14)
-                PeakStepper(onPaper: true)
+                PeakStepper(onPaper: true, cream: !darkInk)
                 beginButton
+                    .padding(.leading, 8)
             }
         }
     }
 }
 
-/// The six durations printed as numbers on the ticket (no box): the chosen one in ink
-/// with an accent rule under it, the others muted.
+/// The six durations printed as numbers (no box): the chosen one in ink with an accent
+/// rule under it, the others muted.
 struct PrintedDurations: View {
     var options: [Int]
     @Binding var selection: Int
+    var ink: Color = Palette.ink
+    var muted: Color = Palette.muted
     @Namespace private var ns
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -582,7 +612,7 @@ struct PrintedDurations: View {
                     Text("\(m)")
                         .font(Typo.body(14, on ? .bold : .medium))
                         .monospacedDigit()
-                        .foregroundStyle(on ? Palette.ink : Palette.muted)
+                        .foregroundStyle(on ? ink : muted)
                         .padding(.horizontal, 6)
                         .frame(height: 26)
                         .overlay(alignment: .bottom) {
@@ -599,58 +629,5 @@ struct PrintedDurations: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-    }
-}
-
-/// One boarding-pass field: a tiny caption over its value.
-struct TicketField: View {
-    var caption: String
-    var value: String
-    var muted = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(caption).kickerStyle(Palette.muted, size: 9)
-            Text(value)
-                .font(Typo.body(14, .semibold))
-                .foregroundStyle(muted ? Palette.muted.opacity(0.8) : Palette.ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .contentTransition(.opacity)
-        }
-    }
-}
-
-/// A vertical line for the stub's tear-off perforation.
-nonisolated struct TicketPerforation: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.midX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.midX, y: r.maxY))
-        return p
-    }
-}
-
-/// A rounded ticket with two half-round notches at the perforation (top and bottom edge).
-nonisolated struct TicketShape: InsettableShape {
-    var radius: CGFloat
-    var notchX: CGFloat
-    var notch: CGFloat
-    var insetAmount: CGFloat = 0
-
-    func path(in rect: CGRect) -> Path {
-        let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
-        let p = Path(roundedRect: r, cornerRadius: radius, style: .continuous)
-        let x = r.minX + notchX
-        var holes = Path()
-        holes.addEllipse(in: CGRect(x: x - notch, y: r.minY - notch, width: notch * 2, height: notch * 2))
-        holes.addEllipse(in: CGRect(x: x - notch, y: r.maxY - notch, width: notch * 2, height: notch * 2))
-        return p.subtracting(holes)
-    }
-
-    func inset(by amount: CGFloat) -> TicketShape {
-        var s = self
-        s.insetAmount += amount
-        return s
     }
 }
