@@ -176,9 +176,14 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
    (combed flutes, 1-px trunks, snags, scratch ribs) and `h_runs` = 1-row horizontal runs >= 6 px (ruled rims,
    cirrus streaks, ruled waterlines). Aim: v_runs near 0 apart from deliberate poles/masts (Everest 64 -> 3);
    compare h_runs before/after a change and name every long one that is deliberate (a broken lit crest row,
-   a flag string). `hairlines(native_array, region=(x0, y0, x1, y1))` measures one area.
+   a flag string). `hairlines(native_array, region=(x0, y0, x1, y1))` measures one area. `v_strict`/`h_strict`
+   count only lines lying on ONE surface (both neighbours the same colour): sticks, scratches, streaks; these
+   should be ~0. The loose counts also include 1-px lit/shade stripes between two surfaces (a 3-px trunk's lit
+   edge), which are fine on small objects.
    Fixes: quantize per-column noise to 2 px (`floor(x / 2)`), trunks >= 2 px wide when taller than 6 px, snow
-   ribs as 2-3 px wedges, cirrus as 2-row lenses with a broken lower edge.
+   ribs as 2-3 px wedges, cirrus as 2-row lenses with a broken lower edge. Radial gullies converge to 1-px
+   vertical lines under a summit: `widen_hairlines(layer, mask)` makes every strict vertical run 2 px (Fuji
+   strict 16 -> 6; never on layers with poles, masts or flag strings).
 7. A designed night (moon/stars, lit windows, headlamps if the climb is at night).
 8. Consistent with this sheet: grid, outline rule, sky, clouds, water.
 Ask "could this pass for AI-generated copy-paste?" and fix until the answer is no.

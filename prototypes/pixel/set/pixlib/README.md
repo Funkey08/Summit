@@ -33,7 +33,8 @@ hero_flutes(img, mask, (sx, sy), P('snow', 0), P('snow', 2), only=set(P.ramp('sn
 tree(img, x, base, h, 'acacia', thorn_ramp4, trunk, r)               # tiered umbrella thorn
 # app export (pixlib.export): mark('stage', img) in frame(); export_scene(make, {'noon': 'noon', 'night': 'night'}, DIR, nf, 90)
 # cycle 3 (requests from the builders; every default keeps existing stills byte-identical)
-hairlines(png_or_native, region=None)   # {'v_runs','v_px','h_runs','h_px'}: 1-px vertical runs >= 6, 1-row horizontal runs >= 6
+hairlines(png_or_native, region=None)   # {'v_runs','v_px','h_runs','h_px','v_strict','h_strict'}: 1-px vertical / 1-row horizontal runs >= 6
+widen_hairlines(layer, mask)            # strict 1-px vertical runs -> 2 px (converging gullies); not on pole/mast layers
 n2 = vnoise2(seed); v = n2(x / 3, y)    # 2-D value noise (scalar or arrays) for ground/wall patches, never n(x)+n(y)
 masses = cloud_masses(P, seed, x0, x1, base, gaps=[(g0, g1)], front='auto', scraps=[(x, y, w, h)])
 paint_masses(img, masses, t=fi / nf); ...land...; paint_masses(img, masses, t, scraps=True)   # separate masses bob 1 px

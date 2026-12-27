@@ -24,7 +24,7 @@ Modules (all numpy + pillow):
 
 Rules live in ../STYLE.md. Start a new mountain from ../_template.py.
 """
-from .canvas import W, H, SCALE, FPS, BAYER, BY, layer, put, stamp, compose, to_pimage, save_still, rng, vnoise, vnoise2, despeckle
+from .canvas import W, H, SCALE, FPS, BAYER, BY, layer, put, stamp, compose, to_pimage, save_still, rng, vnoise, vnoise2, despeckle, widen_hairlines
 from .palette import hexrgb, rgbhex, ramp_from, Palette, NamedPalette, blend_spec
 from .sky import paint_sky, paint_orb, star_field, draw_stars, cloud_sprite, blit, belt_offset
 from .terrain import Mountain, paint_hero, paint_band
