@@ -326,31 +326,40 @@ class Scene:
         # Imlil: houses stacked into the left slope in two clusters, a square minaret with its lantern
         ih = rng(33)
         cl_ = []
-        for (cx, cyb, nn) in ((40, 168, 9), (86, 171, 6)):
-            for i in range(nn):
-                w = 8 + int(ih.random() * 7)
-                h = 7 + int(ih.random() * 4)
-                x = int(cx + (ih.random() - 0.5) * 34)
-                yb = int(cyb - ih.random() * 8)
-                cl_.append((x, yb, w, h))
+        for (cx, cyb, nrow, half) in ((36, 170, 4, 26), (88, 173, 3, 18)):     # houses stacked up the slope
+            for k in range(nrow):
+                yb = cyb - k * 6
+                x = cx - half + k * 4 + int(ih.random() * 4)
+                while x < cx + half - k * 3:
+                    w = 7 + int(ih.random() * 6)
+                    h = 7 + int(ih.random() * 4)
+                    if ih.random() < 0.85:
+                        cl_.append((x, yb + int(ih.random() * 2), w, h, ih.random() < 0.3))
+                    x += w - 1 + (3 if ih.random() < 0.25 else 0)
         cl_.sort(key=lambda t: t[1])
-        for i, (x, yb, w, h) in enumerate(cl_):
-            wins = [(2, 2), (w - 4, 2)] if w >= 9 else [(2, 2)]
-            flat_house(fg, P, x, yb, w, h, wins=wins, night=night, lights=(0,) if i % 3 == 1 else ())
+        for i, (x, yb, w, h, dark) in enumerate(cl_):
+            wins = [(2, 3), (w - 4, 3)] if w >= 9 else [(2, 3)]
+            flat_house(fg, P, x, yb, w, h, lit=not dark, wins=wins, night=night, lights=(0,) if i % 4 == 1 else ())
         # the minaret: a square tower ~4x the houses' storey, crenellated top, a small lantern
-        mx, mb = 58, 166
-        for y in range(mb - 22, mb):
-            for x in range(mx, mx + 4):
-                put(fg, x, y, ea[0] if x < mx + 2 else ea[2])
-        for x in range(mx - 1, mx + 5):                                  # the gallery ledge
-            put(fg, x, mb - 22, ea[1])
-            put(fg, x, mb - 21, ea[2])
-        for y in range(mb - 26, mb - 22):                                # the lantern
-            for x in range(mx + 1, mx + 3):
-                put(fg, x, y, ea[0] if x == mx + 1 else ea[2])
-        put(fg, mx + 1, mb - 27, ea[3])
-        put(fg, mx + 2, mb - 27, ea[3])
-        for y in range(mb - 17, mb - 14):                                # a window, the lamp at night
+        mx, mb = 60, 160
+        for y in range(mb - 28, mb):
+            for x in range(mx, mx + 5):
+                put(fg, x, y, ea[0] if x < mx + 3 else ea[2])
+        for y in range(mb - 27, mb - 25):                                # the green-tiled band under the gallery
+            for x in range(mx, mx + 5):
+                put(fg, x, y, gr[2] if x < mx + 3 else gr[3])
+        for x in range(mx - 1, mx + 6):                                  # the crenellated gallery
+            put(fg, x, mb - 29, ea[1])
+            put(fg, x, mb - 28, ea[1] if x < mx + 3 else ea[2])
+        for x in (mx - 1, mx + 1, mx + 3, mx + 5):
+            put(fg, x, mb - 30, ea[1])
+        for y in range(mb - 35, mb - 29):                                # the lantern
+            for x in range(mx + 1, mx + 4):
+                put(fg, x, y, ea[0] if x < mx + 3 else ea[2])
+        put(fg, mx + 2, mb - 36, ea[3])
+        put(fg, mx + 2, mb - 37, ea[3])
+        for y in range(mb - 20, mb - 17):                                # a window, the lamp at night
+            put(fg, mx + 2, y, P('lamp') if night else P('win'))
             put(fg, mx + 1, y, P('lamp') if night else P('win'))
         # big walnut trees framing the near corners, at near scale
         crown(fg, 10, 190, 13, 501)
@@ -379,6 +388,7 @@ class Scene:
                 put(fg, mxs + dx, my - 6, ea[2] if dx % 4 < 2 else ea[3])
             hx = mxs + 16                                               # the muleteer ahead, white djellaba
             for dy in range(-10, 0):
+                put(fg, hx - 1, my + dy - 1, ea[1] if dy > -3 else P('robe'))
                 put(fg, hx, my + dy - 1, P('robe'))
                 put(fg, hx + 1, my + dy - 1, P('robe') if dy < -3 or dy > -2 else ea[1])
             for (dx, dy) in ((0, -12), (1, -12), (0, -13), (1, -13)):
