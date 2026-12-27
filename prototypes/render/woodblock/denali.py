@@ -109,7 +109,7 @@ def draw(v, mode):
     if mode == "dusk":
         v.radial(full, "#ffcf9e", v.fx0 + fw * 0.95, HZ - 60, 40, 560, alpha=0.35)
     if mode != "night":
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.8, max(150, v.fy0 + 110), 230, 30, 901, p["cloud"], p["cloudsh2"])
+        wb.flat_bank(v, v.fx0 + fw * 0.8, max(150, v.fy0 + 110), 230, 30, 901, p["cloud"], wb.mix(p["cloud"], p["cloudsh2"], 0.4), p["cloudsh2"], tiers=2)  # c8: layered bank
     # --- the massif ------------------------------------------------------------------------------------
     m2 = v.mask([pts(L2) + [(1620, HZ + 2), (-20, HZ + 2)]])
     v.bokashi(m2, p["rock"], 470, p["rock2"], 640)
@@ -256,7 +256,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     fw = 1300.0
     for mode, name in [("noon", "denali-h12.00-app.png"), ("night", "denali-h21.00-app.png")]:

@@ -91,8 +91,9 @@ def draw(v, mode):
         v.radial(full, "#ffcf9e", v.fx0 + fw * 0.1, 520, 40, 520, alpha=0.35)
     if mode != "night":
         # summer cumulus builds low over the High Sierra (the upper-left sky stays calm for a title)
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.9, max(300, v.fy0 + 150), 190, 30, 802, p["cloud"], p["cloudsh2"])
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.13, 452, 150, 22, 803, p["cloud"], p["cloudsh2"])
+        cmid = wb.mix(p["cloud"], p["cloudsh2"], 0.4)  # c8: layered banks instead of lobed puffs
+        wb.flat_bank(v, v.fx0 + fw * 0.9, max(300, v.fy0 + 150), 190, 30, 802, p["cloud"], cmid, p["cloudsh2"], tiers=2)
+        wb.flat_bank(v, v.fx0 + fw * 0.13, 452, 150, 22, 803, p["cloud"], cmid, p["cloudsh2"], tiers=2)
     # --- the High Sierra and Clouds Rest: pale granite, light striations -----------------------------------
     v.fill(v.mask([pts(L0) + [(1620, 900), (-20, 900)]]), p["far0"])
     m1 = v.mask([pts(L1) + [(1620, 900), (-20, 900)]])
@@ -231,7 +232,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     fw = 1150.0
     for mode, name in [("noon", "half-dome-h12.00-app.png"), ("night", "half-dome-h21.00-app.png")]:
