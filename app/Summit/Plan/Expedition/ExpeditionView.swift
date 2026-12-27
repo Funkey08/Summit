@@ -95,6 +95,16 @@ private struct PosterMargin: View {
         .padding(.trailing, Print.border + 22)
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .bottomLeading)
+        .background(alignment: .bottom) {
+            // While a slip is open, a click anywhere else on the poster closes it.
+            if open != nil {
+                Color.white.opacity(0.001)
+                    .frame(width: 6000, height: 6000)
+                    .contentShape(Rectangle())
+                    .onTapGesture { open = nil }
+                    .accessibilityHidden(true)
+            }
+        }
         .animation(Motion.respecting(reduceMotion, Motion.quick), value: open)
         .onExitCommand { open = nil }
         .onAppear {
