@@ -58,7 +58,9 @@ enum Typo {
     static func handText(_ s: String, _ size: CGFloat, _ weight: Font.Weight = .regular) -> Text {
         let p = FontPairing.current
         let trim = p == .classic ? 0 : p.handSpaceTrim
-        guard p != .classic, p.handDigitsFace != nil || trim > 0 else { return Text(s).font(hand(size, weight)) }
+        let figTrack = p == .classic ? 0 : p.handFigureTracking
+        let splitDigits = p.handDigitsFace != nil || figTrack > 0
+        guard p != .classic, splitDigits || trim > 0 else { return Text(s).font(hand(size, weight)) }
         enum Kind { case word, digit, space }
         var out = Text("")
         var run = ""
@@ -68,7 +70,8 @@ enum Typo {
             switch kind {
             case .digit:
                 let face = p.handDigitsFace
-                out = out + Text(run).font(face.map { .custom($0, size: size * p.handScale) } ?? hand(size, weight))
+                let t = Text(run).font(face.map { .custom($0, size: size * p.handScale) } ?? hand(size, weight))
+                out = out + (figTrack > 0 ? t.tracking(figTrack * size * p.handScale) : t)
             case .space:
                 out = out + Text(run).font(hand(size, weight)).kerning(-trim * size * p.handScale)
             case .word:
@@ -76,9 +79,13 @@ enum Typo {
             }
             run = ""
         }
+        var prevDigit = false
         for ch in s {
+            let isDigit = ch.isASCII && ch.isNumber
+            // With figure tracking, a thousands comma between digits is spaced with them.
             let k: Kind = ch == " " && trim > 0 ? .space
-                : (ch.isASCII && ch.isNumber && p.handDigitsFace != nil ? .digit : .word)
+                : ((isDigit || (figTrack > 0 && prevDigit && ch == ",")) && splitDigits ? .digit : .word)
+            prevDigit = isDigit
             if k != kind { flush(); kind = k }
             run.append(ch)
         }
@@ -97,7 +104,7 @@ struct WritingLine: ViewModifier {
                 Rectangle()
                     .fill(Color(red: 0x6a / 255, green: 0x64 / 255, blue: 0x5c / 255).opacity(0.28))
                     .frame(height: 1)
-                    .alignmentGuide(.lastTextBaseline) { _ in -3 }
+                    .alignmentGuide(.lastTextBaseline) { _ in -FontPairing.current.writingLineDrop }
                     .accessibilityHidden(true)
             }
     }
@@ -109,6 +116,8 @@ struct WritingLine: ViewModifier {
 struct HandBold: ViewModifier {
     var offset = FontPairing.current.handFauxBold
     @Environment(\.displayScale) private var scale
+
+    init(offset: CGFloat = FontPairing.current.handFauxBold) { self.offset = offset }
 
     func body(content: Content) -> some View {
         if offset > 0 {

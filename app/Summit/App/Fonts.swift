@@ -169,6 +169,36 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// How far below the name's baseline the pencil writing line runs, pt (``WritingLine``).
+    /// Upright print hands with flat feet (Handlee, Mali) read as floating 2-3 pt above a line
+    /// 3 pt down (review c9); the slanted, looped hands sit on it at 3 pt.
+    var writingLineDrop: CGFloat {
+        switch self {
+        case .alpine, .trailhead: 1.5
+        default: 3
+        }
+    }
+
+    /// Faux-bold offset for the logbook's elevation figures, pt (``HandBold``). Alpine's
+    /// figures (22 pt) read lighter than its bold names (26 pt) at the names' 0.5 pt (review c9),
+    /// so they are gone over a little further.
+    var handFigureBold: CGFloat {
+        switch self {
+        case .alpine: 1.0
+        default: handFauxBold
+        }
+    }
+
+    /// Letter spacing for digit runs in handwritten lines, as a share of the hand's size
+    /// (``Typo/handText``). Patrick Hand's figures are narrow and tightly fitted ("8-9-5 almost
+    /// touch; the comma crowds the 1", review c9), so Riviera opens them a little.
+    var handFigureTracking: CGFloat {
+        switch self {
+        case .riviera: 0.05
+        default: 0
+        }
+    }
+
     /// Logbook row padding (top, bottom), pt, so every hand keeps classic's 75 pt row pitch and
     /// sets its last line's baseline the same 14.5 pt above the rule (measured on snapshots).
     var logRowInsets: (top: CGFloat, bottom: CGFloat) {
