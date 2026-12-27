@@ -169,6 +169,8 @@ def render(mode, out, OW, OH):
 
     # ------------------------------------------------------------- Khumbu glacier, icefall, Base Camp
     gy = base - 6
+    floor = [(-20, base - 4), (200, gy + 14), (420, gy - 2), (600, gy - 12), (760, gy - 22), (900, gy - 18), (1100, gy - 4), (1300, gy + 10), (1300, gy + 120), (-20, gy + 140)]
+    spoly(cv, floor, P['glacier2'])
     gl = [(-20, gy + 50), (200, gy + 26), (420, gy + 8), (600, gy - 4), (760, gy - 16), (900, gy - 10), (1100, gy + 6), (1300, gy + 22), (1300, gy + 120), (-20, gy + 140)]
     spoly(cv, gl, P['glacier'])
     with Clip(cv, smooth_path(gl)):
