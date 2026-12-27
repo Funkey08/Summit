@@ -349,27 +349,44 @@ def temple(img, P, night, lights):
 
 
 def frangipani(img, P, x, base, h, r):
-    """Plumeria: a short trunk forking into a few thick limbs, a broad domed crown of leaf rosettes (wider
-    than tall), white flowers at the rosette tips."""
+    """Plumeria (pm9: was a flat mushroom pad): a short grey trunk forking into 2-3 thick limbs that rise in a
+    candelabra, each limb ending in its own rounded leaf clump at a different height (clumps overlap, gaps of
+    sky between them), white-cream flowers in small clusters on the clump tops."""
     ab, tr = P.ramp('abang'), P.ramp('trunk')
-    top = int(base - h * 0.45)
-    for y in range(top, base + 1):
-        put(img, x, y, tr[1])
+    fork = int(base - h * 0.35)
+    for y in range(fork, base + 1):
+        put(img, x, y, tr[0])
         put(img, x + 1, y, tr[1])
-    cw = h * 0.75                                               # crown half-width
-    ch = h * 0.45                                               # crown height
-    cy0 = top + 1
-    for yy in range(int(cy0 - ch) - 1, cy0 + 1):
-        for xx in range(int(x - cw) - 1, int(x + cw) + 3):
-            u = (xx + 0.5 - (x + 1)) / cw
-            v = (cy0 - (yy + 0.5)) / ch
-            if u * u + v * v * 0.9 <= 1.0 and (v > 0.15 or abs(u) < 0.9):
-                put(img, xx, yy, ab[0] if (v > 0.55 and u < 0.3) else ab[1] if v > 0.1 else ab[2])
-    for _ in range(4):                                           # rosette tips with flowers on the dome top
-        fx = x + 1 + (r.random() - 0.5) * cw * 1.4
-        fy = cy0 - ch * (0.75 + r.random() * 0.2) * math.sqrt(max(0.0, 1 - ((fx - x - 1) / cw) ** 2))
-        put(img, int(fx), int(fy), P('bloom'))
-        put(img, int(fx) + 1, int(fy), P('bloom'))
+    n = 3 if h >= 10 else 2
+    offs = [(-h * 0.55, h * 0.70), (h * 0.62, h * 0.62), (0.1 * h, h * 0.92)][:n]
+    clumps = []
+    for k, (dx, up) in enumerate(offs):
+        dx += (r.random() - 0.5) * 2
+        up += (r.random() - 0.5) * 1.5
+        ex, ey = x + 0.5 + dx, base - up
+        steps = int(max(abs(dx), fork - ey)) + 1
+        for s in range(steps + 1):                                # a 2-px limb from the fork, curving up
+            u = s / steps
+            lx = x + 0.5 + dx * (u ** 0.7)
+            ly = fork - (fork - ey) * u
+            put(img, int(lx), int(ly), tr[0])
+            put(img, int(lx) + 1, int(ly), tr[1])
+        clumps.append((ex, ey, 2.6 + h * 0.2 + r.random() * 1.2))
+    for (ex, ey, rw) in sorted(clumps, key=lambda c: c[1]):       # higher clumps first, lower ones in front
+        rh = rw * 0.62
+        for yy in range(int(ey - rh) - 1, int(ey + rh * 0.5) + 2):
+            for xx in range(int(ex - rw) - 1, int(ex + rw) + 2):
+                u = (xx + 0.5 - ex) / rw
+                v = (ey - (yy + 0.5)) / rh
+                if u * u + v * v <= 1.0 and v > -0.75:
+                    put(img, xx, yy, ab[0] if (v > 0.35 and u < 0.25) else ab[1] if v > -0.25 else ab[2])
+        for _ in range(2):                                         # a flower cluster (2x1 + 1) on the top
+            fx = int(ex + (r.random() - 0.5) * rw)
+            fy = int(ey - rh * 0.55)
+            put(img, fx, fy, P('bloom'))
+            put(img, fx + 1, fy, P('bloom'))
+            if r.random() < 0.5:
+                put(img, fx, fy - 1, P('bloom'))
 
 
 def jetty(img, P, night, lights):
