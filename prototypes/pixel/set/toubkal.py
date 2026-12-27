@@ -320,9 +320,10 @@ class Scene:
                         q = n2(x // 2 / 2.0 + cx, y / 2.0)
                         s = -u * 0.7 + v * 0.8 + (n3(x / (1.0 + rr * 0.22) + cx, y / (1.0 + rr * 0.22)) - 0.5) * 1.1  # lit upper right, leaf clumps
                         put(img, x, y, gr[0] if s < -0.45 and q > 0.25 else gr[1] if s < 0.15 else gr[2] if s < 0.7 or q > 0.7 else gr[3])
-            for y in range(int(cb), int(cb) + 2):
-                put(img, cx, y, P('trunk'))
-                put(img, cx + 1, y, P('trunk'))
+            tw = 3 if rr >= 8 else 2
+            for y in range(int(cb) - (2 if rr >= 8 else 0), int(cb) + (int(rr * 0.45) if rr >= 8 else 2)):
+                for k in range(tw):
+                    put(img, cx + k, y, P('trunk'))
 
         def poplar(img, x, yb, h):
             for y in range(yb - h, yb + 1):
