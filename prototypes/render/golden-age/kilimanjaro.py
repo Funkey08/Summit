@@ -149,12 +149,17 @@ def build(mode, W, H):
     # far town band: one continuous scalloped band of shade-tree crowns, roofs in front
     crowns = [(-10, 760)] + [(x, 742 + 5 * math.sin(x / 7.3) + 4 * math.sin(x / 23.0)) for x in range(0, 1601, 8)] + [(1610, 760), (1610, 790), (-10, 790)]
     s.p(path(crowns), c["tree2"])
-    for i in range(70):
-        x = hr.uniform(0, 1600)
-        y = hr.uniform(745, 785)
-        w, h = hr.uniform(10, 22), hr.uniform(6, 10)
+    # c13 (audit: one even row of identical boxes): houses gathered in villages of different size along the
+    # road and the forest edge, drawn back to front, varied in size and roof; the shade trees drawn after them
+    # hide some of them
+    hs = []
+    for (vc, k, nv) in [(110, 0.9, 9), (420, 1.1, 12), (690, 0.5, 4), (900, 1.2, 13), (1170, 0.7, 6), (1460, 1.0, 10)]:
+        for _ in range(nv):
+            hs.append((vc + hr.gauss(0, 42 * k), hr.uniform(752, 786), hr.uniform(9, 24), hr.uniform(6, 11)))
+    hs.sort(key=lambda h_: h_[1])
+    for (x, y, w, h) in hs:
         s.rect(x, y - h, w, h, c["wall"])
-        s.p(path([(x - 2, y - h), (x + w + 2, y - h), (x + w, y - h - 4), (x, y - h - 4)]), hr.choice(c["roof"]))
+        s.p(path([(x - 2, y - h), (x + w + 2, y - h), (x + w - 1, y - h - 3 - w * 0.1), (x + 1, y - h - 3 - w * 0.1)]), hr.choice(c["roof"]))
         if c["win"] and hr.random() < 0.7:
             s.rect(x + 2.5, y - h + 1.5, 4, 4, c["win"])
             if w > 14:
