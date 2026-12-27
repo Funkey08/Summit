@@ -201,12 +201,19 @@ class Scene:
                     fg[y, x] = fo[0]                                     # the shore wash
                 self.water_px.append((y, x))
         # surf lines on the outer reefs (Queens, Canoes): broken white crests, 2 rows, foam behind
+        sr = rng(91)
         for (x0, x1, y0) in ((120, 176, 148), (190, 236, 146), (250, 300, 150), (60, 104, 156)):
+            ph = sr.random() * 6
             for x in range(x0, x1):
-                if (x * 7 + y0) % 11 < 2 or fg[y0, x] not in wa:
-                    continue
-                fg[y0, x] = fo[0]
-                fg[y0 + 1, x] = fo[1]
+                u = (x - x0) / float(x1 - x0)
+                if nz(x * 0.23 + y0) < 0.28 or u < 0.04 or u > 0.96:
+                    continue                                  # broken crests, gaps of varied length
+                yc = y0 + int(round(1.2 * math.sin(x * 0.09 + ph)))   # the swell line bends
+                th = 2 if 0.2 < u < 0.8 else 1
+                for j in range(th + 1):
+                    yy = yc + j
+                    if 0 <= yy < H and fg[yy, x] in wa:
+                        fg[yy, x] = fo[0] if j < th else fo[1]
         # two leaning coconut palms on the right (18-25 m, close: tall), trunks 2-3 px, fronds drooping
         pa, tr = P.ramp('palm'), P.ramp('trunk')
         for (bx, by, ht, lean) in ((300, 205, 120, -0.35), (276, 205, 92, -0.22)):
