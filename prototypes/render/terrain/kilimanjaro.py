@@ -78,6 +78,21 @@ DAWN = dict(
     bank=(40, 30, 48), tree=(26, 20, 36), field=[(132, 92, 98), (86, 62, 80), (66, 48, 68)],
 )
 
+# cycle 18: the montane forest as the dark middle band, then two nearer foothills stepping LIGHTER and warmer
+# toward the sunlit savanna (forest -> scrub -> plain), framed by the dark near bank
+# ridge geometry: (crest y frac at centre, wave amp, phase, crown seed, tilt across the frame): a spur falling
+# to the right, then a lower savanna foothill rising to the right, so the steps cross instead of stacking
+RIDGE_GEO = [(0.712, 0.010, 0.6, 71, 0.02, (0.46, 0.86)), (0.786, 0.008, 2.4, 83, -0.03, (0.56, 0.14))]
+DAY["mid"] = dict(forest=(58, 92, 82), ridges=[(84, 106, 78), (120, 116, 74)],
+                  rims=[(80, 112, 98), (104, 124, 88), (146, 136, 86)], rim_th=0.008)
+# night: the masses stay dark; only a moon-side (right) lit step under each crest, plus a moonlit plain
+NIGHT["mid"] = dict(forest=(44, 46, 94), ridges=[(30, 31, 72), (22, 22, 54)],
+                    rims=[(70, 72, 134), (60, 62, 120), (50, 52, 104)], rim_th=0.018, rim_from=0.2, rim_min=0.0)
+NIGHT["field"] = [(56, 58, 106), (34, 36, 72), (20, 22, 50)]
+DAWN["mid"] = dict(forest=(70, 60, 88), ridges=[(56, 46, 72), (42, 34, 58)],
+                   rims=[(128, 92, 108), (108, 78, 96), (88, 64, 82)], rim_th=0.014, rim_side=1,
+                   rim_from=0.2, rim_min=0.0)   # sun az 100: east = right
+
 
 def acacia(dr, x, base, s, col):
     """Umbrella thorn: thin forked trunk and a flat, wide, layered crown."""
@@ -99,6 +114,74 @@ BELT = dict(gaps=((0.27, 0.02), (0.83, 0.015)), taper=0.05, wander=0.3, thin=0.7
             # (cycle 12: four gaps, thin 0.8, taper 0.04)
             alt=(2900.0, 3500.0), dist=22000.0, feet=False, rag=0.18, lift_cap=0.5, smooth=0.01, envelope=0.4, body=0.3)
 FRAME = dict(fov=26.0, summit_x=0.52)    # cycle 13: the east shoulder descends inside the frame (was 22 / 0.60)
+
+
+def _crowns(xs, W, H, seed, gap, amp):
+    """Seeded crown tips along a crest: cosine bumps of uneven width/height, always overlapping (crisp edge)."""
+    r = np.random.default_rng(seed)
+    out = np.zeros_like(xs)
+    x = -W * 0.01
+    while x < W * 1.01:
+        w = W * gap * r.uniform(0.6, 1.5)
+        h = H * amp * r.uniform(0.35, 1.0)
+        u = np.clip((xs - x) / w, -1, 1)
+        out = np.maximum(out, np.where(np.abs(xs - x) < w, h * np.cos(u * math.pi / 2) ** 1.5, 0))
+        x += w * r.uniform(0.7, 1.1)
+    return out
+
+
+def _smooth(a, k):
+    k = max(3, int(k) | 1)
+    ker = np.hanning(k + 2)[1:-1]
+    ker /= ker.sum()
+    return np.convolve(np.pad(a, k, mode="edge"), ker, mode="same")[k:-k]
+
+
+def midground(img, mp, base, band):
+    """Cycle 18 (goals: "the middle ground under the belt is a big flat pale-green slab"): the montane forest as a
+    darker band with a crisp seeded crown edge just under the belt, then two nearer forested ridges in value steps
+    down to the plain (ref-1, ref-6: dark forest belt on the lower flank, ridges falling to the farmland). Each
+    mass can carry a lit step under its crest (`rims`), thicker on the light's side (`rim_side` +1 = right)."""
+    W, H = img.size
+    xs = np.arange(W, dtype=np.float64)
+    arr = np.asarray(img).astype(np.float32)
+    rows = np.arange(H, dtype=np.float64)[:, None]
+    floor = np.full(W, H * 0.9)
+
+    def cover(y0, y1):
+        return np.clip(np.minimum(rows + 1, y1[None, :]) - np.maximum(rows, y0[None, :]), 0, 1)[..., None]
+
+    def paint(y0, y1, col):
+        nonlocal arr
+        c = cover(y0, y1)
+        arr = arr * (1 - c) + np.array(col, np.float32) * c
+
+    side = mp.get("rim_side", 1)
+    sx = (xs / W) if side > 0 else (1 - xs / W)
+    crests = []
+    # forest: upper edge follows the belt's underside (smoothed), a little below it, crowns on top
+    f0 = _smooth(base, W * 0.06) + band * mp.get("forest_drop", 0.18)
+    f0 = f0 - _crowns(xs, W, H, 61, 0.0045, 0.006)
+    crests.append(f0)
+    for i, (yf, amp, ph, seed, tilt, fall) in enumerate(mp.get("ridge_geo", RIDGE_GEO)):
+        c = H * yf + H * tilt * (xs / W - 0.5) + H * amp * (np.sin(xs / W * 3.1 + ph)
+                                                             + 0.45 * np.sin(xs / W * 8.3 + ph * 1.7))
+        if fall:                                     # the spur ends: its crest dives below the plain
+            a, b = fall
+            t = np.clip((xs / W - a) / (b - a), 0, 1)
+            c = c + H * 0.2 * t * t * (3 - 2 * t)
+        crests.append(c - _crowns(xs, W, H, seed, 0.004 + 0.0015 * i, 0.005 + 0.002 * i))
+    cols = [mp["forest"]] + list(mp["ridges"])
+    rims = mp.get("rims")
+    for i, (c, col) in enumerate(zip(crests, cols)):
+        paint(c, floor, col)
+        if rims:
+            g = np.clip((sx - mp.get("rim_from", 0.0)) / (1 - mp.get("rim_from", 0.0)), 0, 1)
+            th = H * mp.get("rim_th", 0.014) * (mp.get("rim_min", 0.25) + 0.9 * g ** 1.3) * (1.0 + 0.3 * i)
+            # lit step under the crest: follows the crest's own crowns, lower edge a smooth slow line
+            lo = _smooth(c, W * 0.02) + th
+            paint(c, np.maximum(lo, c), rims[i])
+    return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
 
 
 def extras(style, cloud_seed=4):
@@ -244,6 +327,8 @@ def extras(style, cloud_seed=4):
                 ridge = cover(crest, np.full(W, H * 0.86))[..., None]
                 arr = arr * (1 - ridge) + ridge_col[None, None, :] * ridge
             img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+            if style.get("mid"):
+                img = midground(img, style["mid"], base, band)
             dr = ImageDraw.Draw(img)
             clusters = []
         for x0, x1, yc, hgt in clusters:
@@ -271,10 +356,13 @@ def extras(style, cloud_seed=4):
             T.shore_bank(img, style["field"][1], 0.885, seed=17, tufts=False)
         T.shore_bank(img, style["bank"], 0.94, seed=12, tufts=False)
         rng = np.random.default_rng(21)
-        for x, sz, yb in [(0.06, 0.16, 0.95), (0.15, 0.09, 0.945), (0.86, 0.2, 0.955), (0.95, 0.11, 0.95),
-                          (0.33, 0.05, 0.895), (0.41, 0.035, 0.892), (0.71, 0.04, 0.9), (0.24, 0.025, 0.85)]:
-            col = style["tree"] if yb > 0.93 else style["field"][2] if "field" in style else style["tree"]
-            acacia(dr, x * W, H * (yb + 0.004 * rng.random()), sz * H, col)
+        for x, sz, yb in [(0.06, 0.16, 0.95), (0.15, 0.09, 0.945), (0.86, 0.2, 0.955), (0.95, 0.11, 0.95)]:
+            acacia(dr, x * W, H * (yb + 0.004 * rng.random()), sz * H, style["tree"])
+        # cycle 18 (goals: "a few acacia at one scale"): plain acacias sized by their ground row (one metre
+        # scale: size grows linearly from the plain's far edge), instead of four unrelated sizes
+        for x, yb in [(0.235, 0.858), (0.335, 0.893), (0.418, 0.884), (0.545, 0.869), (0.712, 0.897), (0.775, 0.874)]:
+            col = style["field"][2] if "field" in style else style["tree"]
+            acacia(dr, x * W, H * yb, H * 0.40 * (yb - 0.815), col)
         return img
     return f
 
