@@ -74,7 +74,7 @@ PAL = {
                   cloudsh2="#4a5686"),
     "dawn": dict(sky0="#2e4a92", sky1="#f4cfae", far="#b0a0b8", rock="#f4d2a6", rock2="#e0aa86", rocksh="#9a7a92",
                  rib="#c89a8e", snow="#fff0de", snowsh="#d8b8c0", lpp="#f0c094", lpp2="#d29a7c", lppsh="#8a6a82",
-                 fan="#8a7a74", fan2="#6e6268", sage="#5a5a58", creek="#3a4440", tor="#c8865a", tor2="#a46a4a",
+                 fan="#b48c76", fan2="#98786a", sage="#8a7c66", creek="#3a4440", tor="#c8865a", tor2="#a46a4a",
                  torsh="#5e4048", varnish="#4a3238", sand="#b48a72", sand2="#8e6c62", road="#d6b294",
                  brush="#5e6250", brush2="#454a42", key="#4a3a58", cloud="#ffe4d2", cloudsh="#eab8b8",
                  cloudsh2="#bf90a8"),
@@ -192,7 +192,7 @@ def tor(v, cx, base, w, h, seed, p, light_left=True):
         # remains on the lower right)
         m = v.ellipse_mask([(x, y, rx, ry)])
         v.fill(m, p["torsh"])
-        lt = v.ellipse_mask([(x - rx * 0.16, y - ry * 0.14, rx * 0.88, ry * 0.86)])
+        lt = v.ellipse_mask([(x - rx * 0.1, y - ry * 0.1, rx * 0.92, ry * 0.9)])
         v.bokashi(lt * m, p["tor"], y - ry, p["tor2"], y + ry, gamma=0.9)
     return None
 
@@ -304,8 +304,16 @@ def draw(v, mode):
     v.bokashi(mc, p["rock"], 250, p["rock2"], FOOT, gamma=1.1)
     # vertical buttress shade planes on the lower wall (sun from the left/south: right sides of ribs in shade)
     buttresses(v, 300, 1600, crest_y, lambda x: FOOT + 10, p["rocksh"], 31, 0.13, nmin=24, nmax=60)
-    # snow on the upper face: a mantle under the crest running down couloirs, rock ribs standing out of it
-    mant = v.mask([snow_mantle(v, 300, 1640, crest_y, 41, d0=(10, 46), tongue=(50, 120))]) * mc
+    # snow on the upper face: a mantle under the crest running down couloirs, rock ribs standing out of it; it
+    # starts at the plain crest (the needles rise out of it as bare rock) and below Whitney's sheer summit block
+    xs_, ys_ = zip(*CREST_V)
+
+    def snow_top(x):
+        y = float(np.interp(x, xs_, ys_))
+        d = abs(x - 764.0)
+        return y + (44 if d < 26 else 44 * max(0.0, 1 - (d - 26) / 12))
+
+    mant = v.mask([snow_mantle(v, 300, 1640, snow_top, 41, d0=(10, 46), tongue=(50, 120))]) * mc
     v.bokashi(mant, p["snow"], 250, p["snowsh"], 430, gamma=1.3)
     # a few broad buttresses break the snow (uneven gaps, varied widths; rocks shaded on the right)
     rr = np.random.default_rng(43)
@@ -314,18 +322,13 @@ def draw(v, mode):
                       (x - 2 + 0.08 * L, crest_y(x) + L + 8)]
                      for x, L, w in zip(bxs, rr.uniform(70, 170, 30), rr.uniform(4, 16, 30))])
     v.fill(ribs_m * mant, p["rock2"], alpha=0.9)
-    # Whitney's summit block and the needles are bare granite (too steep to hold snow): rock printed over the
-    # mantle above the plain crest line, lit on the left, shaded on the right of each spire / of the block
-    xs_, ys_ = zip(*CREST_V)
-    nd_lit, nd_sh = [], []
+    # Whitney's summit block and the needles are bare granite: shade on the right of each spire and of the block
+    nd_sh = []
     for nx, wl, wr, h in NEEDLES:
         b = float(np.interp(nx, xs_, ys_))
-        nd_lit.append([(nx - wl - 1, b + 8), (nx, b - h - 2), (nx, b + 10)])
-        nd_sh.append([(nx, b - h - 2), (nx + wr + 1, b + 8), (nx + wr * 0.3, b + 12), (nx, b + 10)])
-    blk = [(737, 250), (790, 250), (796, 268), (790, 300), (776, 318), (748, 312), (734, 282)]
-    blk_sh = [(770, 250), (790, 250), (796, 268), (790, 300), (776, 318), (768, 290)]
-    v.fill(v.mask(nd_lit + [blk]) * mc, p["rock"], alpha=0.95)
-    v.fill(v.mask(nd_sh + [blk_sh]) * mc, p["rocksh"], alpha=0.85)
+        nd_sh.append([(nx, b - h - 2), (nx + wr + 1, b + 1), (nx + 1, b + 3)])
+    blk_sh = [(770, 250), (790, 250), (796, 268), (800, 300), (790, 306), (768, 290)]
+    v.bokashi(v.mask(nd_sh + [blk_sh]) * mc, p["rocksh"], 240, p["rock2"], 330, alpha=0.85)
     v.keyline(top, p["key"], 1.0, seed=3)
     # --- the lower foothills and the Whitney Portal canyon mouth (a darker, nearer layer at the wall's foot) --
     fr = np.random.default_rng(47)
