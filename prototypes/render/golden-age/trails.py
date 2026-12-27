@@ -20,6 +20,12 @@ ROUTES = {
     "kilimanjaro": [(720, 398), (734, 350), (750, 302), (770, 256), (795, 216), (820, 192)],
     # the South-East ridge on the pyramid's right skyline (the lower route is hidden behind Nuptse)
     "everest": [(902, 412), (870, 336), (836, 293), (794, 251), (760, 214), (729, 186)],
+    # the Abruzzi Spur: up the shaded south-east face just inside the right skyline, over the Shoulder to the top
+    "k2": [(900, 470), (905, 420), (905, 370), (895, 322), (878, 290), (856, 266), (832, 243), (806, 214), (780, 188), (746, 162)],
+    # the south route: from the Bochki up the south slope to the saddle, then up the West dome (reframed 1.15x)
+    "elbrus": [(1058, 454), (1021, 394), (975, 330), (929, 275), (883, 220), (851, 189), (791, 165), (745, 149), (704, 139)],
+    # the Goûter route: up the snow right of the Bossons to the Goûter ridge and the summit dome
+    "mont-blanc": [(1010, 430), (990, 380), (960, 330), (920, 292), (880, 264), (840, 238), (800, 205), (760, 182), (718, 160)],
 }
 
 
