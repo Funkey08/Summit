@@ -129,7 +129,7 @@ def paint_massif(P, img, night=False):
             # cycle 7: gullies and ribs radiate down from the summits (slanted fall lines, not barcode columns)
             qx = int(qx - d * 0.45 * (1 if x > 188 else -1) * (0 if x < 160 else 1)) // 2 * 2
             if n2r(qx / 2.5, y / 20.0) > 0.68 and d > 2:
-                k = min(3, k + 1)                           # shaded gullies between buttresses (vertical, ref-3)
+                k = min(2 if night else 3, k + 1)           # shaded gullies (c7: no near-black gully posts by moonlight)
             elif x >= 160 and n2r(qx / 2.5 + 40, y / 20.0) > 0.74 and d > 3:
                 k = 1                                       # a few lit rib crests on the dark summit group
             img[y, x] = rk[k]
