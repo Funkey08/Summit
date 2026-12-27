@@ -207,6 +207,11 @@ def paint_crown(P, img, night):
     s = (vnoise(55)(np.floor(XC / 2) * 0.7 + 9) > 0.82) & (fu < split) & (d > 4) & \
         (d < 10 + vnoise(56)(XC * 0.2) * 30)
     c = np.where(s, rk[2], c)
+    # c6: dark water streaks on the shaded flanks too (ref-2: grey granite with dark streaks), 2 px, sparse,
+    # of varied length, so the big shaded planes are not flat cards
+    s2 = (vnoise(59)(np.floor(XC / 2) * 0.6 + 3) > 0.8) & (fu >= split) & (d > 3) & \
+        (d < 8 + vnoise(60)(XC * 0.17) * 28)
+    c = np.where(s2 & (c == rk[3]), rk[4], c)
     # pale scars: the big south-west slab at the left end and a few 2015 rockfall scars (ref-2)
     slab = (XC > 30) & (XC < 70) & (YC > TOP[XX] + 3) & (YC < 66 + (XC - 30) * 0.15) & \
         (XC - 30 > (YC - 55) * 0.9)
