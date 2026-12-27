@@ -565,8 +565,8 @@ def near(c, night):
     rs = np.random.default_rng(79)
     # cycle 6 (lead c5: rocks scattered): loose stones only in talus groups below the boulders and in two scree
     # fans, bigger near each group's head, thinning outward (gaussian spread, wider across than down the slope)
-    groups = [(69, 187, 9, 4, 14), (185, 167, 6, 3, 7), (303, 155, 7, 3, 8), (107, 175, 8, 4, 10),
-              (214, 184, 8, 3, 9), (262, 172, 7, 3, 8), (40, 196, 10, 3, 9)]
+    groups = [(69, 187, 7, 3, 8), (185, 167, 5, 2, 4), (303, 155, 6, 3, 5), (107, 175, 6, 3, 6),
+              (214, 184, 6, 3, 5), (262, 172, 6, 3, 5), (40, 196, 8, 3, 5)]
     stones = []
     for (gx, gy, sx_, sy_, n_) in groups:
         for _ in range(n_):
@@ -575,7 +575,7 @@ def near(c, night):
     for (x, y, dist_) in stones:
         if not (0 <= x < W - 5 and 112 <= y < H - 4) or y < t[x] + 8:
             continue
-        w = 2 + int(dist_ < 0.9) + int((y - 120) / 60)
+        w = 3 + int(dist_ < 0.8) + int((y - 120) / 60)    # fewer, bigger stones (no gravel dots)
         tall = rs.random() < 0.45                         # some stones stand taller than wide
         if c[y, x] in (I['sn0'], I['sn1'], I['sn2']):
             continue
