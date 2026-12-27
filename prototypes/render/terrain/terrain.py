@@ -766,7 +766,30 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
             rng = np.random.default_rng(5)
             dr = ImageDraw.Draw(img)
             ys_w = np.nonzero(wat[:, int(np.clip(mx, 0, W - 1))])[0]
-            if len(ys_w):
+            if len(ys_w) and style.get("moon_path_style", "broken") == "broken":
+                # cycle 10 (blind reviews marked down "moon glitter as a ladder of separate bars"): ONE continuous
+                # path that tapers toward the horizon and breaks into short staggered dashes at its edges: every
+                # row is filled (no regular gaps), each row of dashes shifted by a random offset so no grid shows
+                y0, y1 = int(ys_w.min()), int(ys_w.max())
+                cell_h = max(2, int(round(1.5 * ss)))
+                cell_w = max(4, int(R * 0.45))
+                arr = np.asarray(img).astype(np.float32)
+                col = np.array(mix(style["water"], style["moon_col"], 0.55), np.float32)
+                xs_all = np.arange(W, dtype=np.float32)
+                for yy in range(y0 + 1, y1 + 1, cell_h):
+                    dpt = (yy - y0) / max(1, y1 - y0)
+                    half = R * (0.5 + 2.4 * dpt)
+                    xc = mx + R * 0.25 * math.sin(yy / (6.0 * ss) + 0.7)
+                    shift = rng.uniform(0, cell_w)
+                    cells = np.floor((xs_all - xc + shift) / cell_w).astype(np.int64)
+                    ru = rng.random(int(cells.max() - cells.min()) + 2)[cells - cells.min()]
+                    dx = np.abs(xs_all - xc) / half
+                    keep = (ru < np.clip(1.05 - dx, 0, 0.92)) & (dx < 1.0)
+                    for r in range(yy, min(yy + cell_h, y1 + 1)):
+                        m = keep & wat[r]
+                        arr[r, m] = arr[r, m] * 0.35 + col * 0.65
+                img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+            elif len(ys_w):
                 y0, y1 = int(ys_w.min()), int(ys_w.max())
                 for yy in range(y0 + 2, y1, max(2, int(3 * ss))):
                     if rng.random() < 0.45:
