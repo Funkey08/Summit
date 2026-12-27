@@ -224,7 +224,7 @@ def g_cairn(d, x, y, s, st, rng):
         _E(d, x - s * w, y - s * (0.22 * i + 0.26), x + s * w, y - s * 0.22 * i, c)
     # prayer-flag strings fanning from a pole on the cairn
     _R(d, x - s * 0.02, y - s * 1.6, x + s * 0.02, y - s * 0.8, st["g_trunk"])
-    cols = [(40, 90, 200), (240, 240, 236), (220, 50, 40), (60, 160, 80), (240, 200, 40)]
+    cols = st.get("g_flag_cols", [(40, 90, 200), (240, 240, 236), (220, 50, 40), (60, 160, 80), (240, 200, 40)])
     for side in (-1, 1):
         cord = []
         for j in range(8):
@@ -299,7 +299,7 @@ def g_flagline(d, x, y, s, st, rng):
     w = s * 1.6
     _R(d, x - w / 2 - s * 0.02, y - s * 1.3, x - w / 2 + s * 0.02, y, t)
     _R(d, x + w / 2 - s * 0.02, y - s * 1.1, x + w / 2 + s * 0.02, y, t)
-    cols = [(40, 90, 200), (240, 240, 236), (220, 50, 40), (60, 160, 80), (240, 200, 40)]
+    cols = st.get("g_flag_cols", [(40, 90, 200), (240, 240, 236), (220, 50, 40), (60, 160, 80), (240, 200, 40)])
     pts = []
     for j in range(11):
         u = j / 10

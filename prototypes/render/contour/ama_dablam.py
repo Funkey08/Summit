@@ -43,7 +43,8 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35,
              g_trunk=(26, 24, 36), g_yak=(28, 26, 36), g_stupa=(150, 156, 190), g_gold=(150, 130, 90),
              g_pine=(18, 30, 40), g_rhodo_leaf=(20, 32, 40), g_rhodo=(90, 40, 60),
              g_whitewash=(140, 146, 180), g_maroon=(70, 34, 48), g_roof_gompa=(90, 40, 50), g_door=(60, 30, 40),
-             g_shadow=(0, 0, 20, 70),
+             g_shadow=(0, 0, 20, 70), g_yak_pack=(100, 40, 52), g_cord=(40, 40, 60),
+             g_flag_cols=[(36, 56, 120), (130, 134, 160), (110, 40, 52), (40, 84, 70), (130, 112, 56)],
              bank_hi=(40, 44, 66), bank_lo=(14, 16, 28), bank_line=(30, 34, 52), bank_ridge=(60, 66, 100))
 
 DAWN = dict(DAY, sun_az=255, sun_alt=8,  # evening alpenglow: the sun behind the viewer lights the face
