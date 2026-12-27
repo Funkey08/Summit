@@ -220,9 +220,9 @@ class Scene:
         for (px, ph, pb) in ((26, 21, 2), (30, 18, 2), (34, 22, 1), (39, 16, 2), (122, 19, 0), (229, 17, 1),
                              (233, 21, 0), (281, 15, 2)):
             items.append(('poplar', px, ph, pb))
-        houses = [(44, 12, 5), (57, 9, 4), (68, 11, 5), (150, 10, 4), (184, 14, 5), (203, 10, 4), (214, 9, 4),
+        houses = [(44, 12, 5), (57, 9, 4), (68, 11, 5), (150, 10, 4), (184, 14, 5), (198, 13, 6), (214, 8, 4),
                   (292, 12, 5), (306, 9, 4)]
-        upslope = {1: 7, 2: 3, 5: 6, 8: 5}                        # chalets up the slope, behind front trees
+        upslope = {1: 7, 2: 3, 8: 5}                              # chalets up the slope, behind front trees
         blocks = (4, 7)                                            # two 3-storey apartment blocks by the water
 
         def draw_house(j):
