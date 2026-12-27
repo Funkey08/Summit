@@ -146,6 +146,67 @@ def beach(style):
     return f
 
 
+# ---- evening cycle 2: the night and the dusk wallpaper were empty bays. Both now carry Table Bay's ships at anchor
+# (bulk carriers waiting for the harbour, notes [V]) and Bloubergstrand's lifeguard hut; the dusk keeps two late
+# kitesurfers and its land in warm fynbos olive under the pink cliffs; at night the ships show deck lights.
+DUSK = dict(DUSK, pal=dict(DUSK["pal"], forest=[(70, 62, 72), (92, 80, 78), (118, 100, 86)],
+                           grass=[(70, 62, 72), (92, 80, 78), (118, 100, 86)]),
+            water=(100, 110, 164),
+            ship=dict(hull=(58, 46, 70), deck=(236, 206, 196), light=None),
+            hut=dict(post=(96, 72, 74), wall=(240, 216, 206), red=(196, 76, 70)),
+            kites=[(0.30, 0.79, 0.04, (226, 90, 80), 0.32, 0.88), (0.66, 0.765, 0.032, (250, 196, 90), 0.64, 0.87)])
+NIGHT = dict(NIGHT, ship=dict(hull=(18, 18, 44), deck=(60, 62, 104), light=(255, 210, 140)),
+             hut=dict(post=(30, 30, 56), wall=(92, 96, 146), red=(78, 46, 76)), kites=[])
+_eve1_beach = beach
+import numpy as np  # noqa: E402
+
+
+def beach(style):
+    base = _eve1_beach(style)
+    if "ship" not in style:
+        return base
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        W, H = img.size
+        dr = ImageDraw.Draw(img)
+        lw = max(1, int(H / 900))
+        wat = (lab == T.WATER_L)
+        rows = np.nonzero(wat.mean(axis=1) > 0.5)[0]
+        yw = rows.min() / H if len(rows) else 0.74
+        s = style["ship"]
+        for sx, sdy, sw in [(0.58, 0.022, 0.07), (0.86, 0.03, 0.055), (0.12, 0.016, 0.045)]:
+            cx, yb, w = sx * W, (yw + sdy) * H, sw * W
+            hh = w * 0.11
+            dr.polygon([(cx - w / 2, yb - hh), (cx + w / 2, yb - hh), (cx + w * 0.44, yb), (cx - w * 0.46, yb)],
+                       fill=s["hull"])
+            dr.rectangle([cx + w * 0.22, yb - hh - w * 0.12, cx + w * 0.4, yb - hh], fill=s["deck"])
+            for k in (-0.3, -0.12, 0.06):
+                dr.line([(cx + k * w, yb - hh), (cx + k * w, yb - hh - w * 0.1)], fill=s["hull"], width=lw)
+            if s["light"]:
+                for k in np.linspace(-0.42, 0.38, 7):
+                    r = max(1.0, H / 700)
+                    dr.ellipse([cx + k * w - r, yb - hh - r, cx + k * w + r, yb - hh + r], fill=s["light"])
+                dr.rectangle([cx + w * 0.25, yb - hh - w * 0.08, cx + w * 0.37, yb - hh - w * 0.05], fill=s["light"])
+        for kx, ky, kw, col, rx, ry in style.get("kites", []):
+            cx, cy, w = kx * W, ky * H, kw * W
+            dr.arc([cx - w, cy - w * 0.35, cx + w, cy + w * 0.75], 195, 345, fill=col, width=max(2, int(0.011 * H)))
+            px, py = rx * W, ry * H
+            for sgn in (-1, 1):
+                dr.line([(cx + sgn * w * 0.92, cy + w * 0.12), (px, py - 0.012 * H)], fill=s["hull"], width=lw)
+            dr.rectangle([px - 0.0025 * H, py - 0.016 * H, px + 0.0025 * H, py], fill=s["hull"])
+            dr.ellipse([px - 0.003 * H, py - 0.022 * H, px + 0.003 * H, py - 0.016 * H], fill=s["hull"])
+        h = style["hut"]
+        hx, hy, hw = 0.86 * W, 0.985 * H, 0.05 * H
+        for sx in (-0.4, 0.4):
+            dr.line([(hx + sx * hw, hy), (hx + sx * hw, hy - 0.9 * hw)], fill=h["post"], width=lw * 2)
+        dr.rectangle([hx - hw * 0.55, hy - 1.6 * hw, hx + hw * 0.55, hy - 0.9 * hw], fill=h["wall"])
+        dr.rectangle([hx - hw * 0.55, hy - 1.35 * hw, hx + hw * 0.55, hy - 1.15 * hw], fill=h["red"])
+        dr.polygon([(hx - hw * 0.7, hy - 1.6 * hw), (hx, hy - 1.95 * hw), (hx + hw * 0.7, hy - 1.6 * hw)], fill=h["red"])
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     T.PEAKS["table-mountain"]["water"]["probe"] = (-33.86, 18.45)     # open Table Bay
