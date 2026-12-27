@@ -309,7 +309,8 @@ def paint_massif(P, img, dusk=False):
     # sheets), and the forested bench below the dome's foot (dark crowns). No small-scale blotches.
     shade_line = 211 - (YC - 84) * 0.45 + (vnoise(96)(YC * 0.12) - 0.5) * 4   # continues the face's shadow
     lit = XC > shade_line
-    slab = n1(XC * 0.018 + YC * 0.008, YC * 0.06 - XC * 0.024)         # long sheets slanting down-right
+    # long exfoliation sheets slanting down-right: a 1-D profile across the sheets, gently broken along them
+    slab = vnoise(98)((YC - (XC - 200) * 0.32) * 0.11) * 0.8 + n1(XC * 0.03, YC * 0.03) * 0.2
     c = np.where(lit, np.where(slab > 0.62, g[1], g[2]), g[4])
     c = np.where(lit & (slab < 0.28), g[3], c)                         # a few shaded steps between sheets
     # the shaded buttress: its lower part sinks one more step into the canyon's shadow (ref-1 lower left)
@@ -345,7 +346,7 @@ def paint_massif(P, img, dusk=False):
     trees &= m & (YC < 186)
     trees = drop_small(trees, 30)
     fc = forest_patch(P, trees, lit, 78)
-    oaks = trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.7) & (YC > 140) & lit      # canyon live oak lower down
+    oaks = trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.8) & (YC > 140) & lit      # canyon live oak lower down
     fc = np.where(oaks, np.where(np.roll(trees, 1, 0), oak[1], oak[0]), fc)
     c = np.where(trees, fc, c)
     up = np.zeros_like(trees)
