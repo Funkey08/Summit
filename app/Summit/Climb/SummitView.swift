@@ -1,4 +1,5 @@
 import SummitCore
+import SummitScene
 import SwiftUI
 
 /// The summit stamp: a round ink stamp with the peak, its height and the date,
@@ -10,6 +11,9 @@ struct SummitStamp: View {
     var summited: Bool = true
     var size: CGFloat = 120
     var angle: Double = -8
+    /// Opt-in: the stamp's lettering in the caption's print ink (legible on any backdrop); the rings
+    /// and glyph keep the accent. nil = the logbook stamp, unchanged.
+    var printInk: Color? = nil
 
     var body: some View {
         let ink = summited ? Palette.accentDeep : Palette.muted
@@ -37,10 +41,10 @@ struct SummitStamp: View {
                     .font(Typo.body(size * 0.07, .medium))
                     .textCase(.uppercase)
             }
-            .foregroundStyle(ink)
+            .foregroundStyle(printInk ?? ink)
         }
         .frame(width: size, height: size)
-        .opacity(0.9)
+        .opacity(printInk == nil ? 0.9 : 1)
         .rotationEffect(.degrees(angle))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(summited ? "Summit" : "Turned back") stamp, \(name)")
@@ -50,16 +54,25 @@ struct SummitStamp: View {
 /// The end of a climb: the summit scene, the stamp landing, and what's next.
 struct SummitView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.sceneLibraries) private var libs
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stamped = false
     var stampedInitially = false
 
     var body: some View {
         if let e = model.celebrated {
+            GeometryReader { geo in
+            let winSize = geo.size
             let m = model.mountain(e.mountainId) ?? model.lastClimbed
-            let light = m.map { ClimbView.lightSky(hour: model.look(of: e).hour($0, at: 1)) } ?? false
+            let look = model.look(of: e)
+            let tone = m.flatMap { mm in
+                BackdropTone.of(mountain: mm, library: libs.library, assets: libs.assets, progress: 1,
+                                hourShift: look.hourShift(for: mm), season: look.season(for: mm), focusX: 0.7,
+                                size: winSize, captionWidth: 640, captionTop: 330)
+            }
+            let light = tone?.light ?? (m.map { ClimbView.lightSky(hour: look.hour($0, at: 1)) } ?? false)
             let print: Color = light ? Palette.ink : .white
-            let quiet: Color = light ? Palette.ink.opacity(0.8) : .white.opacity(0.84)
+            let quiet: Color = light ? Palette.ink : .white.opacity(0.92)
             ZStack(alignment: .bottomLeading) {
                 if let m {
                     SceneHost(mountain: m, progress: 1, now: model.now, focusX: 0.7, look: model.look(of: e))
@@ -68,7 +81,7 @@ struct SummitView: View {
                     Palette.ink2.ignoresSafeArea()
                 }
                 // The same printed poster foot as the climb (edgeless, no box, no blur).
-                PosterWash.foot(light: light)
+                PosterWash.foot(light: light, strength: tone?.strength)
                     .frame(height: 420)
                     .mask(PosterWash.footReach)
                     .frame(maxHeight: .infinity, alignment: .bottom)
@@ -88,7 +101,8 @@ struct SummitView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.5)
                             // The summit stamp lands beside the title, like a stamp on a poster.
-                            SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000), size: 112)
+                            SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000), size: 112,
+                                        printInk: print)
                                 .scaleEffect(stamped ? 1 : 1.7)
                                 .opacity(stamped ? 1 : 0)
                                 .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
@@ -111,7 +125,7 @@ struct SummitView: View {
                         .padding(.top, 16)
                         HStack(spacing: 22) {
                             Button("Plan the next climb") { model.dismissSummit(goTo: model.menu == .atlas ? .atlas : .expedition) }
-                                .buttonStyle(FilledButtonStyle(height: 40))
+                                .buttonStyle(FilledButtonStyle(foreground: Palette.ink, height: 40))
                                 .frame(width: 200)
                                 .keyboardShortcut(.defaultAction)
                             Button {
@@ -139,6 +153,7 @@ struct SummitView: View {
                 }
                 .padding(.leading, 44)
                 .padding(.bottom, 30)
+            }
             }
             .onAppear {
                 if stampedInitially || reduceMotion { stamped = true; return }

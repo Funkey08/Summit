@@ -1,10 +1,13 @@
 import SummitCore
+import SummitPosterTheme
+import SummitScene
 import SwiftUI
 
 /// The climb: the live scene, with a paper trail card holding the task, the
 /// altitude, the time left and the in-game clock.
 struct ClimbView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.sceneLibraries) private var libs
     @State private var rulesOpen = false
 
     /// Daylight hours in the scene's local time (the sky is light enough for print ink).
@@ -17,13 +20,19 @@ struct ClimbView: View {
     var body: some View {
         if let s = model.session, let m = model.climbMountain {
             let p = model.progress()
+            GeometryReader { geo in
             ZStack(alignment: .bottomLeading) {
                 SceneHost(mountain: m, progress: p, now: model.now, focusX: 0.64, look: model.climbLook)
                     .ignoresSafeArea()
                 // A poster foot under the caption: an edgeless wash in the print ink (no box, no
-                // blur), fading out toward the right so the art there stays untouched.
-                let light = Self.lightSky(hour: model.climbHour(m, at: p))
-                PosterWash.foot(light: light)
+                // blur), fading out toward the right so the art there stays untouched. Ink and
+                // strength come from the real backdrop under the caption (quarter-size render).
+                let look = model.climbLook
+                let tone = BackdropTone.of(mountain: m, library: libs.library, assets: libs.assets, progress: p,
+                                           hourShift: look.hourShift(for: m), season: look.season(for: m), focusX: 0.64,
+                                           size: geo.size, captionWidth: ClimbCaption.width + 44, captionTop: 380)
+                let light = tone?.light ?? Self.lightSky(hour: model.climbHour(m, at: p))
+                PosterWash.foot(light: light, strength: tone?.strength)
                     .frame(height: 420)
                     .mask(PosterWash.footReach)
                     .frame(maxHeight: .infinity, alignment: .bottom)
@@ -68,6 +77,7 @@ struct ClimbView: View {
                     .padding(.leading, 44)
                     .padding(.bottom, 30)
             }
+            }
             .sheet(isPresented: $rulesOpen) {
                 VStack(spacing: 0) {
                     RulesView(compact: true)
@@ -91,9 +101,10 @@ struct ClimbView: View {
 /// no blur, no box).
 enum PosterWash {
     /// Night: the print ink under white type. Day: the paper colour under print-ink type.
-    static func foot(light: Bool) -> LinearGradient {
+    static func foot(light: Bool, strength: Double? = nil) -> LinearGradient {
         let c = light ? Palette.paper : Palette.ink
-        let a: [Double] = light ? [0.40, 0.56, 0.70] : [0.46, 0.62, 0.74]
+        let a: [Double] = strength.map { s in BackdropTone.profile.dropFirst().map { $0.1 * s } }
+            ?? (light ? [0.40, 0.56, 0.70] : [0.46, 0.62, 0.74])
         return LinearGradient(
             stops: [.init(color: c.opacity(0), location: 0),
                     .init(color: c.opacity(a[0]), location: 0.2),
@@ -121,7 +132,7 @@ struct ClimbCaption: View {
 
     static let width: CGFloat = 540
     private var print: Color { light ? Palette.ink : .white }
-    private var quiet: Color { light ? Palette.ink.opacity(0.8) : .white.opacity(0.84) }
+    private var quiet: Color { light ? Palette.ink : .white.opacity(0.92) }
 
     var body: some View {
         let pos = mountain.trail.position(at: progress)
@@ -456,5 +467,119 @@ struct HoldButton: View {
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize()
+    }
+}
+
+/// The print ink and the strength of the foot wash, chosen from the real backdrop: the scene is
+/// rendered off-screen at quarter size and sampled under the caption, so the wash is only as
+/// strong as the small print needs (a bright day scene gets dark ink with a light fade; a dark
+/// forest or a night sky gets white ink over an ink fade).
+struct BackdropTone: Equatable {
+    /// Dark print ink (over a paper fade) instead of white (over an ink fade).
+    var light: Bool
+    /// Wash opacity at the foot (the gradient's last stop); the stops above scale with it.
+    var strength: Double
+
+    static let fallbackNight = BackdropTone(light: false, strength: 0.74)
+    static let fallbackDay = BackdropTone(light: true, strength: 0.70)
+    /// Wash profile from the wash's top edge (0) to the window foot (1), relative to `strength`.
+    static let profile: [(Double, Double)] = [(0, 0), (0.2, 0.57), (0.5, 0.8), (1, 1)]
+    static let washHeight: CGFloat = 420
+
+    static func profile(at loc: Double) -> Double {
+        guard loc > 0 else { return 0 }
+        for i in 1..<profile.count where loc <= profile[i].0 {
+            let (a, va) = profile[i - 1], (b, vb) = profile[i]
+            return va + (vb - va) * (loc - a) / (b - a)
+        }
+        return 1
+    }
+
+    private nonisolated(unsafe) static var memo: [String: BackdropTone] = [:]
+
+    /// Tone for a scene drawn at `size` (window points). `captionWidth` bounds the sampled area.
+    @MainActor
+    static func of(mountain: Mountain, library: MountainLibrary?, assets: AssetLibrary?, progress: Double,
+                   hourShift: Double, season: Season?, focusX: CGFloat, size: CGSize, captionWidth: CGFloat,
+                   captionTop: CGFloat) -> BackdropTone? {
+        guard let assets, size.width > 1, size.height > 1 else { return nil }
+        var m = mountain
+        if m.landscape == nil, !m.custom, let library, let full = try? library.mountainWithLandscape(id: m.id) {
+            m.landscape = full.landscape
+        }
+        let p = max(0, min(1, progress))
+        let bucket = Int((p * 20).rounded())  // a live climb resamples at most 20 times
+        let hour = m.trail.hour(at: p) + hourShift
+        var hasher = Hasher()
+        hasher.combine(m)
+        let key = "\(hasher.finalize())|\(season?.rawValue ?? "-")|\(Int((hourShift * 100).rounded()))|\(bucket)|\(Int(size.width))x\(Int(size.height))|\(Int(captionWidth))|\(Int(captionTop))"
+        if let t = memo[key] { return t }
+        let px = CGSize(width: (size.width / 4).rounded(), height: (size.height / 4).rounded())
+        let scene = SceneBuilder(assets: assets).build(mountain: m, progress: p, hour: hour, season: season, size: px, focusX: focusX)
+        guard let img = PosterRenderer(scene: scene, assets: assets, showsTrail: true).image(pixelSize: px),
+              let t = sample(img, size: size, captionWidth: captionWidth, captionTop: captionTop) else { return nil }
+        memo[key] = t
+        if ProcessInfo.processInfo.environment["SUMMIT_TONE_LOG"] != nil {
+            FileHandle.standardError.write(Data("tone \(m.id) p=\(bucket) \(Int(size.width))x\(Int(size.height)) light=\(t.light) strength=\(String(format: "%.2f", t.strength))\n".utf8))
+        }
+        return t
+    }
+
+    private static func lin(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+    private static func lum(_ r: Double, _ g: Double, _ b: Double) -> Double {
+        0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    }
+
+    /// Reads the bitmap top row first (no flip) and finds, for each ink, the weakest wash that keeps
+    /// the darkest (or brightest) 1% of the backdrop at >= 5.5:1 against the type.
+    static func sample(_ img: CGImage, size: CGSize, captionWidth: CGFloat, captionTop: CGFloat) -> BackdropTone? {
+        let w = img.width, h = img.height
+        var buf = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let sx = Double(w) / Double(size.width), sy = Double(h) / Double(size.height)
+        let x1 = min(w, Int(Double(captionWidth) * sx)), y0 = max(0, Int(Double(size.height - captionTop) * sy))
+        let washTop = Double(size.height - washHeight)
+        var px: [(Double, Double, Double, Double)] = []  // r, g, b, wash profile
+        for y in stride(from: y0, to: h, by: 1) {
+            let loc = (Double(y) / sy - washTop) / Double(washHeight)
+            let g = profile(at: loc)
+            for x in stride(from: 0, to: x1, by: 1) {
+                let i = (y * w + x) * 4
+                px.append((Double(buf[i]) / 255, Double(buf[i + 1]) / 255, Double(buf[i + 2]) / 255, g))
+            }
+        }
+        guard !px.isEmpty else { return nil }
+        // Print ink #22252B over paper #F7F3EA; white over ink.
+        let ink = (0x22 / 255.0, 0x25 / 255.0, 0x2B / 255.0), paper = (0xF7 / 255.0, 0xF3 / 255.0, 0xEA / 255.0)
+        let inkL = lum(ink.0, ink.1, ink.2)
+        let needDark = 5.5 * (inkL + 0.05) - 0.05   // backdrop must be at least this bright
+        let needLight = 1.05 / 5.5 - 0.05           // or at most this bright under white type
+        func worst(_ a: Double, dark: Bool) -> Double {
+            let c = dark ? paper : ink
+            var ls = px.map { p -> Double in
+                let k = a * p.3
+                return lum(p.0 + (c.0 - p.0) * k, p.1 + (c.1 - p.1) * k, p.2 + (c.2 - p.2) * k)
+            }
+            ls.sort()
+            let n = ls.count
+            return dark ? ls[n / 100] : ls[n - 1 - n / 100]
+        }
+        func weakest(dark: Bool) -> Double {
+            var a = 0.0
+            while a < 0.9 {
+                let v = worst(a, dark: dark)
+                if dark ? v >= needDark : v <= needLight { return a }
+                a += 0.04
+            }
+            return 0.9
+        }
+        let aDark = weakest(dark: true), aLight = weakest(dark: false)
+        // A small floor keeps the foot reading as one printed band, not bare type.
+        let floor = 0.12
+        return aDark <= aLight ? BackdropTone(light: true, strength: max(floor, aDark))
+                               : BackdropTone(light: false, strength: max(floor, aLight))
     }
 }
