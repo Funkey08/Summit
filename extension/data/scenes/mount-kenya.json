@@ -1073,7 +1073,7 @@
     },
     {
      "asset": "plant/telekii-a",
-     "h": 100,
+     "h": 64,
      "x": 320
     },
     {
@@ -1352,6 +1352,83 @@
     4
    ],
    "leaf": "leafDark"
+  },
+  {
+   "type": "clump",
+   "name": "left-groves",
+   "on": "valley",
+   "x": 330,
+   "t": 0.3,
+   "n": 4,
+   "spread": 64,
+   "tSpread": 0.04,
+   "species": "groundsel"
+  },
+  {
+   "type": "clump",
+   "name": "left-groves2",
+   "on": "valley",
+   "x": 110,
+   "t": 0.52,
+   "n": 3,
+   "spread": 50,
+   "tSpread": 0.04,
+   "species": "groundsel"
+  },
+  {
+   "type": "clump",
+   "name": "left-young",
+   "on": "valley",
+   "x": 500,
+   "t": 0.44,
+   "n": 3,
+   "spread": 40,
+   "tSpread": 0.03,
+   "species": "young"
+  },
+  {
+   "type": "clump",
+   "name": "left-lobelia",
+   "on": "valley",
+   "x": 240,
+   "t": 0.64,
+   "n": 2,
+   "spread": 40,
+   "species": "lobelia"
+  },
+  {
+   "type": "rocks",
+   "name": "left-rocks",
+   "on": "valley",
+   "species": "rocks",
+   "at": [
+    [
+     190,
+     0.2,
+     7
+    ],
+    [
+     470,
+     0.7,
+     14
+    ],
+    [
+     80,
+     0.82,
+     18
+    ]
+   ]
+  },
+  {
+   "type": "clump",
+   "name": "left-moor",
+   "on": "valley",
+   "x": 380,
+   "t": 0.78,
+   "n": 5,
+   "spread": 60,
+   "tSpread": 0.05,
+   "species": "moor"
   }
  ]
 }
