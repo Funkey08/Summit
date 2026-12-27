@@ -221,9 +221,9 @@
    "type": "pole",
    "name": "pole",
    "on": "crest",
-   "x": 880,
-   "scale": 30,
-   "stones": 22,
+   "x": 955,
+   "scale": 20,
+   "stones": 16,
    "rotation": -5,
    "sink": 10
   },
@@ -321,8 +321,9 @@
      "from": "cairn",
      "to": "pole",
      "sag": 45,
-     "size": 105,
-     "spacing": 40
+     "size": 60,
+     "sizeTo": 44,
+     "spacing": 26
     },
     {
      "from": "cairn",
@@ -335,8 +336,9 @@
       430
      ],
      "sag": 50,
-     "size": 110,
-     "spacing": 42
+     "size": 62,
+     "sizeTo": 50,
+     "spacing": 28
     },
     {
      "from": "cairn",
@@ -349,8 +351,9 @@
       960
      ],
      "sag": 26,
-     "size": 115,
-     "spacing": 40
+     "size": 64,
+     "sizeTo": 90,
+     "spacing": 30
     }
    ]
   }

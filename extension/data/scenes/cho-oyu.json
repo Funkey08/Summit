@@ -1230,8 +1230,9 @@
       960
      ],
      "sag": 14,
-     "size": 96,
-     "spacing": 34
+     "size": 52,
+     "sizeTo": 66,
+     "spacing": 24
     },
     {
      "from": "pole",
