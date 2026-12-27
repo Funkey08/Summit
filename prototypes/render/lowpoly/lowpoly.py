@@ -220,6 +220,11 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
         # optional: press a near band toward the frame bottom (draw-time only; stats stay at true positions)
         sq = (lambda y, s_=sqz: s_[0] + (y - s_[0]) * s_[1]) if sqz else (lambda y: y)
         cap = bc.get("cap")
+        if bc.get("snow_pairs") and not cap:
+            # share one snow value per mesh cell (two triangles): the cap edge steps in quads, not a row of teeth
+            n2 = len(snf) // 2 * 2
+            snf = snf.copy()
+            snf[:n2] = np.repeat(snf[:n2].reshape(-1, 2).mean(1), 2)
         if cap:
             # snow by shape, not per-pixel flags: a summit cap down to a (jittered) line, minus the steepest facets
             # (rock ribs), plus a mantle a fixed depth under the skyline (ridges and shoulders), in big runs
