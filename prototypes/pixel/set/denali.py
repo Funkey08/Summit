@@ -502,7 +502,7 @@ class Scene:
                     for k in range(h):
                         y = WY - 1 - k
                         lit = peak and k >= h - 2 and u < 0.3
-                        img[y, xx] = gr[0] if lit else gr[1]
+                        img[y, xx] = gr[0] if lit else (tu[2] if (k == 0 and h >= 3) else gr[1])
                         land[y, xx] = True
             x += w + int(rs.random() * 4)                      # 0-3 px of mud between clumps
         # black spruce on the far bank, two groups: conical crowns 6 px at the base tapering to a 2 px tip,
