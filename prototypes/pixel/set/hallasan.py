@@ -21,7 +21,7 @@ PEAK = 'hallasan'
 FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
 SUMMIT_FRAC = 0.58                  # notes: the summit sits slightly right of centre
 FLAT = 0.78                         # vertical squeeze about the horizon: 1.57x data stretch -> ~1.1x (notes)
-ZOOM = 1.25                         # poster enlargement of the shield about its foot (one factor in x and y)
+ZOOM = 1.40                         # poster enlargement of the shield about its foot (one factor in x and y)
 LIGHT = 'left'                      # noon sun in the south: the left (south-facing) flank a little brighter
 BASE_ELEV = 600                     # the shield's foot at the horizon row (the mid-slope plain)
 
