@@ -115,15 +115,17 @@ def paint_rock(P, img, night):
     c = np.where((fp > 0.71) & (d > 4), fl[0], c)
     c = np.where((fp > 0.71) & (d > 4) & (vnoise2(28)(XC * 0.12, YC * 0.1) > 0.62), fl[1], c)
     # black water streaks: 2 px wide, from the rim or from overhang lips, of varied length
-    sx = np.floor(XC / 2)
+    # pm10: broad, wavering dark stains (ref-5), 4 px wide tapering to 2 at the foot, not ruled sticks
+    xw = XC + (vnoise(34)(YC * 0.13) - 0.5) * 3.0
+    sx = np.floor(xw / 4)
     sv = vnoise(23)(sx * 0.9)
-    sl = 6 + vnoise(24)(sx * 0.37) ** 1.5 * 34            # pm9: a few long streaks from the rim, most short
+    sl = 8 + vnoise(24)(sx * 0.37) ** 1.5 * 34            # pm9: a few long streaks from the rim, most short
     s0 = np.where(vnoise(33)(sx * 0.8) > 0.5, 0, vnoise(25)(sx * 0.5) * 14)   # half start at the rim lip
-    # pm9: streaks taper (shorter toward their foot on alternate columns) and mostly one step above black
-    streak = (sv > 0.7) & (d > s0) & (d < s0 + sl)            # both columns equal: no 1-px tails
+    inner = ((np.floor(xw) % 4) == 1) | ((np.floor(xw) % 4) == 2)
+    streak = (sv > 0.64) & (d > s0) & (d < s0 + sl) & (inner | (d < s0 + sl * 0.6))
     tone = vnoise(32)(sx * 2.1 + 5)
-    c = np.where(streak, np.where(tone < 0.45, rk[3], rk[4]), c)         # pm9: soft and dark streaks mixed
-    c = np.where(streak & (vnoise(26)(sx * 1.3) > 0.72) & (d < s0 + sl * 0.5), st[0], c)
+    c = np.where(streak, np.where(tone < 0.6, rk[3], rk[4]), c)         # mostly soft, a few dark
+    c = np.where(streak & (vnoise(26)(sx * 1.3) > 0.8) & (d < s0 + sl * 0.4) & inner, st[0], c)
     # prow shade: the overhanging left end in shadow below its bulge; right shoulders shaded
     c = np.where((XC < 134) & (YC > 84), np.where(c == rk[1], rk[3], np.where(c == rk[2], rk[3], c)), c)
     c = np.where((XC > 252) & (c == rk[1]), rk[2], c)
