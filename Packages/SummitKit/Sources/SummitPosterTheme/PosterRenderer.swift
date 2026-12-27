@@ -1016,6 +1016,42 @@ public final class PosterRenderer {
 
     static let accent = RGB(hex: "#ff6b3d")
 
+    /// Chaikin corner cutting (two rounds, ends kept): a simplified route bends instead of kinking.
+    static func rounded(_ p: [CGPoint]) -> [CGPoint] {
+        var q = p
+        for _ in 0..<2 where q.count > 2 {
+            var r = [q[0]]
+            for k in 0..<(q.count - 1) {
+                let a = q[k], b = q[k + 1]
+                if k > 0 { r.append(CGPoint(x: 0.75 * a.x + 0.25 * b.x, y: 0.75 * a.y + 0.25 * b.y)) }
+                if k < q.count - 2 { r.append(CGPoint(x: 0.25 * a.x + 0.75 * b.x, y: 0.25 * a.y + 0.75 * b.y)) }
+            }
+            r.append(q[q.count - 1])
+            q = r
+        }
+        return q
+    }
+
+    /// Douglas-Peucker simplification of a polyline (keeps both ends).
+    static func simplified(_ p: [CGPoint], tolerance: Double) -> [CGPoint] {
+        guard p.count > 2 else { return p }
+        var keep = [Bool](repeating: false, count: p.count)
+        keep[0] = true; keep[p.count - 1] = true
+        var stack = [(0, p.count - 1)]
+        while let (a, b) = stack.popLast() {
+            guard b > a + 1 else { continue }
+            let ax = Double(p[a].x), ay = Double(p[a].y), dx = Double(p[b].x) - ax, dy = Double(p[b].y) - ay
+            let len = max(1e-9, hypot(dx, dy))
+            var best = -1.0, k = a
+            for j in (a + 1)..<b {
+                let d = abs((Double(p[j].x) - ax) * dy - (Double(p[j].y) - ay) * dx) / len
+                if d > best { best = d; k = j }
+            }
+            if best > tolerance { keep[k] = true; stack.append((a, k)); stack.append((k, b)) }
+        }
+        return p.indices.filter { keep[$0] }.map { p[$0] }
+    }
+
     func drawTrail(_ cg: CGContext, unit px: Double) {
         let tr = scene.trail
         let label = palette.ink("label")
@@ -1024,12 +1060,54 @@ public final class PosterRenderer {
         cg.saveGState()
         cg.setLineCap(.round)
         cg.setLineJoin(.round)
-        // the route behind ridges: sparse dots
+        // the route behind ridges: dots evenly spaced along each hidden stretch (from the switch into it to the
+        // switch out), so it reads as one dotted line and never as specks where the data's points bunch up
         cg.setFillColor(label.alpha(0.4).cgColor)
+        let gap = 7.0 * px, dot = 1.6 * px
+        var hiddenHiker: CGPoint? = nil
         var i = 0
         while i < pts.count {
-            if !pts[i].visible { cg.fill(CGRect(x: Double(pts[i].point.x) - 0.8 * px, y: Double(pts[i].point.y) - 0.8 * px, width: 1.6 * px, height: 1.6 * px)) }
-            i += 2
+            guard !pts[i].visible else { i += 1; continue }
+            var e = i
+            while e + 1 < pts.count, !pts[e + 1].visible { e += 1 }
+            // tight switchbacks behind a ridge would dot into a cloud: follow the route's general line instead;
+            // a stretch that wanders far behind a ridge and comes back (path much longer than the gap between
+            // its two switches) is linked straight across when the link is short, so the dots join the two dash
+            // runs and draw no loops; a long stretch keeps its general line (a ruler line across a face reads false)
+            let raw = pts[max(0, i - 1)...min(pts.count - 1, e + 1)].map(\.point)
+            let rawLen = zip(raw, raw.dropFirst()).reduce(0.0) { $0 + hypot(Double($1.1.x - $1.0.x), Double($1.1.y - $1.0.y)) }
+            let chord = hypot(Double(raw[raw.count - 1].x - raw[0].x), Double(raw[raw.count - 1].y - raw[0].y))
+            let path = i > 0 && e < pts.count - 1 && rawLen > 1.6 * chord && chord <= 200 ? [raw[0], raw[raw.count - 1]]
+                : Self.rounded(Self.simplified(raw, tolerance: 9 * px))
+            // a hiker out of sight on this stretch rides the drawn dots, not the hidden switchbacks
+            let t0 = pts[max(0, i - 1)].t, t1 = pts[min(pts.count - 1, e + 1)].t
+            if tr.hiker != nil, !tr.hikerVisible, tr.progress >= t0, tr.progress <= t1, t1 > t0 {
+                let total = zip(path, path.dropFirst()).reduce(0.0) { $0 + hypot(Double($1.1.x - $1.0.x), Double($1.1.y - $1.0.y)) }
+                var want = (tr.progress - t0) / (t1 - t0) * total
+                for (a, b) in zip(path, path.dropFirst()) {
+                    let seg = hypot(Double(b.x - a.x), Double(b.y - a.y))
+                    if want <= seg || b == path[path.count - 1] {
+                        let f = seg > 1e-9 ? min(1, want / seg) : 0
+                        hiddenHiker = CGPoint(x: Double(a.x) + Double(b.x - a.x) * f, y: Double(a.y) + Double(b.y - a.y) * f)
+                        break
+                    }
+                    want -= seg
+                }
+            }
+            var carry = gap   // the first dot sits one spacing in from the switch
+            for k in 1..<max(1, path.count) {
+                let a = path[k - 1], b = path[k]
+                let seg = hypot(Double(b.x - a.x), Double(b.y - a.y))
+                var s = carry
+                while s < seg - 0.5 * gap || (s < seg && k < path.count - 1) {
+                    let f = s / max(seg, 1e-9)
+                    cg.fill(CGRect(x: Double(a.x) + Double(b.x - a.x) * f - dot / 2, y: Double(a.y) + Double(b.y - a.y) * f - dot / 2,
+                                   width: dot, height: dot))
+                    s += gap
+                }
+                carry = s - seg
+            }
+            i = e + 1
         }
         func runs(_ upto: Double) -> CGPath {
             let p = CGMutablePath()
@@ -1084,6 +1162,7 @@ public final class PosterRenderer {
                 cg.setFillColor(Self.accent.cgColor)
                 cg.fillEllipse(in: CGRect(x: h.x - r, y: h.y - r, width: r * 2, height: r * 2))
             } else {
+                let h = hiddenHiker ?? h
                 cg.setStrokeColor(Self.accent.cgColor)
                 cg.setLineWidth(2 * px)
                 cg.strokeEllipse(in: CGRect(x: h.x - r, y: h.y - r, width: r * 2, height: r * 2))

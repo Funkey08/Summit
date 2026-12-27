@@ -610,15 +610,18 @@ final class BuildContext {
     // MARK: trail
 
     func makeTrail() -> TrailModel {
-        let pts = m.trail.points.map { TrailModel.Point(point: CGPoint(x: $0.x, y: $0.y), visible: $0.visible, t: $0.t) }
+        // the data's line of sight, fitted to the ridges this scene draws (runs end at a ridge line)
+        let pts = TrailShaping.shape(m.trail.points.map { TrailModel.Point(point: CGPoint(x: $0.x, y: $0.y), visible: $0.visible, t: $0.t) },
+                                     ridges: ridges)
         let pos = m.trail.position(at: progress)
         let camps = m.trail.camps.map { c -> TrailModel.CampMark in
             let p = m.trail.position(at: c.t)
-            return TrailModel.CampMark(name: c.name, point: CGPoint(x: p?.x ?? 0, y: p?.y ?? 0), visible: p?.visible ?? false,
+            return TrailModel.CampMark(name: c.name, point: CGPoint(x: p?.x ?? 0, y: p?.y ?? 0),
+                                       visible: p == nil ? false : (TrailShaping.visible(pts, at: c.t) ?? false),
                                        reached: progress >= c.t - 1e-6)
         }
         return TrailModel(points: pts, progress: progress, hiker: pos.map { CGPoint(x: $0.x, y: $0.y) },
-                          hikerVisible: pos?.visible ?? false, camps: camps, summit: CGPoint(x: m.summit.x, y: m.summit.y),
+                          hikerVisible: pos == nil ? false : (TrailShaping.visible(pts, at: progress) ?? false), camps: camps, summit: CGPoint(x: m.summit.x, y: m.summit.y),
                           reached: progress >= 1)
     }
 
