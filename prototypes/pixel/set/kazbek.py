@@ -438,6 +438,19 @@ class Scene:
                 put(fg, x, sb, gr[2])
                 put(fg, x + 1, sb + 1, gr[2])
 
+        # a rustic wooden hay-meadow fence slanting across the middle of the meadow, behind the cattle
+        wd = P.ramp('hay')
+        fx0, fx1 = 128, 232
+        for x in range(fx0, fx1):
+            yb = int(ng[x] + 2 + (x - fx0) * 0.03)
+            k = x - fx0
+            if k % 9 in (0, 1):                                   # posts, 2 px wide, 7 tall
+                for dy in range(7):
+                    put(fg, x, yb - dy, wd[2] if k % 9 == 1 else wd[1])
+            for dy in (4, 5):                                     # one rail, 2 rows, sagging slightly
+                sag = 1 if 3 <= k % 9 <= 6 else 0
+                put(fg, x, yb - dy + sag, wd[1] if dy == 5 else wd[2])
+
         def beast(img, x, yb, L, bh, lh, body, patch=None, right=True, head_down=False, horse=False):
             """A grazing cow or horse at near-meadow scale: rounded body, 4 legs 2 px wide, neck and head,
             tail; a lighter back row catching the sun."""
