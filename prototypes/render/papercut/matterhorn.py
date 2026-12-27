@@ -181,14 +181,15 @@ def build(p, night):
     it = int(np.argmin(my))
     cx, ytop = mx[it], my[it]
     # north face in shade: right of the Hornli ridge line from the summit down-right
-    yline = ytop + (mx - cx) * 1.55
+    SL = 3.0
+    yline = ytop + (mx - cx) * SL
     m = mx > cx
     sc.add(band(mx[m], my[m], np.minimum(720.0, yline[m])), p["rock_shade"], sh=0)
     # rock strata: thin near-horizontal darker bands on the lit east face
     strata = []
     for k, yy in enumerate(np.arange(ytop + 50, ytop + 250, 52)):
         xl = np.interp(yy, my[:it][::-1] * 1.0, mx[:it][::-1]) if it > 2 else cx - 50
-        xr = cx + (yy - ytop) / 1.55
+        xr = cx + (yy - ytop) / SL
         if xr - xl < 20:
             continue
         x0 = xl + 8 + (k % 2) * 14
@@ -198,18 +199,21 @@ def build(p, night):
     # snow lattice: soft ledges on both faces + snow on the summit roof, each a small cut piece
     rnd = random.Random(9)
     ledges, ledges_sh = [], []
-    for k, yy in enumerate(np.arange(ytop + 26, ytop + 250, 17)):
+    for k, yy in enumerate(np.arange(ytop + 24, ytop + 250, 21)):
         xl = float(np.interp(yy, my[:it][::-1], mx[:it][::-1]))
         xr = float(np.interp(yy, my[it:], mx[it:]))
-        for j in range(3):
-            if rnd.random() < 0.45:
-                continue
-            xx = xl + (xr - xl) * rnd.uniform(0.12, 0.88)
-            L = rnd.uniform(8, 30) * (1 - (yy - ytop) / 380)
-            t = rnd.uniform(2.2, 3.6)
-            sk = rnd.uniform(0.04, 0.14)
-            piece = [(xx - L / 2, yy + 1), (xx - L / 2 + 3, yy - t), (xx + L / 2 - 3, yy - t - L * sk), (xx + L / 2, yy - L * sk + 1)]
-            (ledges_sh if xx > cx + (yy - ytop) / 1.55 else ledges).append(piece)
+        wd = xr - xl
+        if wd < 12:
+            continue
+        x = xl + 2 + rnd.uniform(0, 0.15) * wd
+        while x < xr - 6:
+            L = min(wd * rnd.uniform(0.12, 0.32), xr - 3 - x)
+            if L > 5 and rnd.random() < 0.7:
+                t = rnd.uniform(2.6, 4.0) * (1 - (yy - ytop) / 500)
+                sk = 0.07
+                piece = [(x, yy + 1), (x + 2, yy - t), (x + L - 2, yy - t - L * sk), (x + L, yy - L * sk + 1)]
+                (ledges_sh if x + L / 2 > cx + (yy - ytop) / SL else ledges).append(piece)
+            x += L + wd * rnd.uniform(0.06, 0.2)
     sc.add(ledges, p["snow"], sh=1.5)
     sc.add(ledges_sh, p["snow_shade"], sh=1.5)
     # summit snow: thin cut pieces along the upper skyline
