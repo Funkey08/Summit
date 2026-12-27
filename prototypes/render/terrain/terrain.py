@@ -403,6 +403,8 @@ def moonlit(style, **over):
     instead of the day tinted violet. Moonlit snow is the lightest value (cool off-white, never #fff),
     shadow snow is the sky's hue a step down, rock and forest near-black blue, one warm accent (windows)."""
     s = dict(style)
+    # more of the moon-side faces take the lit snow ink (the moonlit snow is the night's lightest value)
+    s["tone_edges"] = [min(style["tone_edges"][0], 0.42), min(style["tone_edges"][1], 0.72)]
     s.update(
         sky=[(64, 90, 112), (52, 78, 102), (40, 64, 92), (32, 54, 82), (24, 42, 70), (20, 34, 60),
              (16, 28, 52), (14, 24, 46)],
