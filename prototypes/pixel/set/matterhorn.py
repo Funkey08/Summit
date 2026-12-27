@@ -181,14 +181,14 @@ def cloud_mask(w, h, seed):
     r = np.random.default_rng(seed)
     m = np.zeros((h, w), bool)
     yy, xx = np.mgrid[0:h, 0:w]
-    n = max(3, w // 9)
+    n = max(3, w // 7)
     for i in range(n):
         cx = (i + 0.5) / n * w + r.uniform(-2, 2)
         edge = min(cx, w - cx) / (w / 2)
-        rad = (h * (0.45 + 0.55 * edge) * r.uniform(0.75, 1.1))
-        cy = h - 1 - rad * 0.55
-        m |= ((xx - cx) / 1.15) ** 2 + (yy - cy) ** 2 <= rad * rad
-    m[h - 1:, :] &= True
+        rad = h * 0.5 * (0.55 + 0.45 * edge) * r.uniform(0.7, 1.25)
+        cy = h - 1 - rad * 0.5
+        m |= ((xx - cx) / 1.3) ** 2 + (yy - cy) ** 2 <= rad * rad
+    m[int(h * 0.62):, int(w * 0.12):int(w * 0.9)] = True           # flat base
     return m
 
 
@@ -215,8 +215,8 @@ def stamp_cloud(c, m, x0, y0, night, wrap=None):
                     c[y, x] = sh[yy, xx]
 
 
-BANK = [cloud_mask(44, 14, 21), cloud_mask(30, 11, 22), cloud_mask(36, 12, 23)]
-DRIFT = [cloud_mask(34, 9, 31), cloud_mask(22, 7, 32), cloud_mask(16, 6, 33)]
+BANK = [cloud_mask(46, 18, 21), cloud_mask(32, 14, 22), cloud_mask(38, 15, 23)]
+DRIFT = [cloud_mask(30, 12, 31), cloud_mask(22, 10, 32), cloud_mask(16, 6, 33)]
 STRIP = 420                                     # drift wrap length (art px); offset = STRIP*f/NF
 
 
@@ -273,15 +273,19 @@ def matterhorn(c, night):
     # summit block darker, more snow on the lower face; beds dip gently right.
     blob = vnoise2(W, H, 6, 3, 101)
     blob2 = vnoise2(W, H, 3, 2, 102)
+    bare = vnoise2(W, H, 14, 9, 106)                      # larger bare-rock areas
+    per = vnoise2(W, H, 20, 12, 107)                      # bed spacing varies across the face
     for y in range(40, LIP + 2):
         for x in range(W):
             if not east[y, x]:
                 continue
-            ph = y - 0.2 * (x - 190) + 1.5 * blob2[y, x]
-            bed = ph % 4.6
+            ph = y - 0.2 * (x - 190) + 3.5 * blob2[y, x] + 6 * per[y, x]
+            bed = ph % 4.8
             thr = 0.62 - 0.25 * min(1.0, max(0.0, (y - 70) / 35.0))
             if y < 50:
                 thr = 0.72
+            if bare[y, x] < 0.32:
+                thr += 0.25
             if bed < 1.05 and blob[y, x] > thr:
                 c[y, x] = I['snL0'] if blob[y, x] > thr + 0.08 or y > 90 else I['snL1']
             elif bed < 2.05 and blob[y, x] > thr + 0.05 and c[y - 1, x] == I['snL0']:
@@ -370,15 +374,16 @@ def riffelhorn(c, night):
                 n = 'rh1'
             c[y, x] = I[n]
     # strata ledges dipping to the right, with lit tops (serpentinite beds)
-    for k in range(55):
+    for k in range(32):
         y0 = int(r.integers(14, 116))
         xs = np.where(mask[y0])[0]
         if xs.size < 6:
             continue
         x0 = int(r.integers(xs[0], xs[-1]))
-        ln = int(r.integers(4, 13))
+        ln = int(r.integers(3, 15))
+        slope = int(r.integers(2, 6))
         for i in range(ln):
-            x, y = x0 + i, y0 + i // 3
+            x, y = x0 + i, y0 + i // slope
             if not (x < W and mask[y + 1, x]):
                 break
             c[y, x] = I['rh3']
@@ -427,13 +432,20 @@ def lake_lip(c, night, f):
     # the far shore: a low irregular lip of turf and grey-brown rock with boulders
     lt = LIP - 1 + vnoise(W, 9, 71, 1.6) + vnoise(W, 3, 72, 0.6)
     rockish = np.repeat(np.random.default_rng(73).random(W // 3 + 2) < 0.28, 3)[:W]
+    cellc = np.repeat(np.random.default_rng(74).integers(0, 4, W // 4 + 2), 4)[:W]
     for x in range(W):
         for y in range(lt[x], LIP + 2):
             if c[y, x] in (I['far0'], I['far1'], I['far2'], I['snL0'], I['snL1'], I['snN0'], I['snN1'],
                            I['mr1'], I['mr2'], I['mr3'], I['mrN0'], I['mrN1'], I['mr0'], I['cl1'],
                            I['cl2'], I['cl0'], I['cl3']) or y == LIP + 1:
                 c[y, x] = I['sc1'] if rockish[x] else I['tf1']
-        c[lt[x], x] = I['sc0'] if rockish[x] else I['tf0']
+        # broken top row: lit turf, grey rock, dark turf, or nothing, in short runs (no ruled line)
+        if x < 190:
+            top = ('sc1', 'tf2', 'sc0', None)[cellc[x]]
+        else:
+            top = ('tf0', 'sc0', 'tf2', None)[cellc[x]]
+        if top:
+            c[lt[x], x] = I[top]
     for (x, w) in ((112, 3), (150, 4), (172, 3), (186, 2), (204, 5), (226, 2), (256, 4), (271, 3)):
         y = lt[x] - 1
         for dx in range(w):
@@ -463,8 +475,8 @@ def lake(c, lt, night, f):
                 continue
             # breeze ripples grow toward the viewer: whole-pixel horizontal wobble, periodic in the loop
             dep = y - LIP
-            amp = 0 if dep < 8 else 1
-            ph = math.sin(2 * math.pi * (y / 4.0 + f / NF * 2))
+            amp = 0 if dep < 12 else 1
+            ph = math.sin(2 * math.pi * (y / 7.0 + f / NF * 2))
             sx = min(W - 1, max(0, x + (int(round(ph)) if amp else 0)))
             c[y, x] = rmap[c[sy, sx]]
     # sparse ripple dashes (light on dark, dark on light), drifting and cycling with the loop
