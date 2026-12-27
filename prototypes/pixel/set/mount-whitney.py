@@ -113,6 +113,13 @@ class Scene:
         for x in range(sxi - 5, sxi + 6):
             hr[x] = min(hr[x], sy0)
         if DROP_RIGHT:
+            # pm10: the ridge between Lone Pine Peak and the needles sags into a lower saddle (ref-3), so the two
+            # highs (Lone Pine Peak, Whitney) frame the crest instead of one level wall
+            bl = vnoise(179)
+            x0s, x1s = 62, sxi - 36
+            for x in range(x0s, x1s):
+                q = math.sin(math.pi * (x - x0s) / float(x1s - x0s))
+                hr[x] = hr[x] + 6 * q - 3 * max(0.0, bl(x / 6.0) - 0.5) * q
             # pm10 (lead pm9: no focal summit): the crest south of Whitney (Keeler/Day needles, then Mount Muir's
             # lower ridges) falls away so the summit block leads; a few uneven peaks on the way down
             bp = vnoise(177)
