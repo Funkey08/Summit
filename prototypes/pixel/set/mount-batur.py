@@ -212,9 +212,11 @@ def paint_village(P, img, night, lights, lit=None):
             if y >= max(CONE[x], WALL[x]) - (1 if x > 270 else 0):
                 put(img, x, y, ab[1] if j < h_ - 1 else ab[0])
     x = 92
+    cn = vnoise(73)
     while x < 292:
         w = 2 + int(r.random() * 2)
-        if r.random() < 0.72:
+        dense = cn(x * 0.07) > 0.42                             # houses in clusters, gardens/trees between
+        if r.random() < (0.85 if dense else 0.15):
             y = WY - 1 - (r.random() < 0.4)
             roof = P('roof', 0 if r.random() < 0.6 else 1) if r.random() < 0.55 else P('tin', int(r.random() < 0.5))
             for k in range(w):
@@ -223,7 +225,18 @@ def paint_village(P, img, night, lights, lit=None):
             if lit and r.random() < (0.55 if night else 0.3):
                 put(img, x + w - 1, y, P('win'))
                 lights.append((x + w - 1, y))
-        x += w + int(r.random() * 3)
+            if dense and r.random() < 0.5 and y == WY - 1:      # a second roof behind, stepping up the slope
+                for k in range(-1, w - 1):
+                    put(img, x + k, y - 2, P('tin', 0) if roof != P('tin', 0) else P('roof', 1))
+        elif not dense:                                         # garden trees: a 3-row crown
+            for k in range(w + 1):
+                for j in range(2 + (0 < k < w)):
+                    put(img, x + k, WY - 1 - j, ab[2] if j == 0 else ab[1])
+        x += w + int(r.random() * 2)
+    for sx in (148, 238):                                       # village temples: a small dark meru each
+        for j, hw in enumerate((2, 2, 1, 1, 0)):
+            for k in range(-hw, hw + 1):
+                put(img, sx + k, WY - 2 - j, P('ijuk', 0 if k <= 0 else 1))
     # fish-farm rafts (karamba) offshore: short rows of small dark squares on the water, drawn later
 
 
