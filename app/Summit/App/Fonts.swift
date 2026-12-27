@@ -87,9 +87,11 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
     /// A lighter title face for small titles: Alfa Slab One's counters clog below poster
     /// sizes (review c4: "MORNING RIDGE" at 24 pt), so Riviera sets titles under `below` pt in
     /// Zilla Slab Bold (cap height matched to the Alfa titles: 0.778 x 0.78 / 0.650).
+    /// Cycle 7: Summit Riviera Slab = Zilla Slab Bold with its lining figures as the default
+    /// digits (the old-style figures made the stamp read "3o MIN"); app/Fonts/summitrivieraslab.
     var smallTitle: (face: String, scale: CGFloat, below: CGFloat)? {
         switch self {
-        case .riviera: ("ZillaSlab-Bold", 0.93, 40)
+        case .riviera: ("SummitRivieraSlab-Bold", 0.93, 40)
         default: nil
         }
     }
@@ -142,6 +144,16 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         // like the plain Kalam figures; app/Fonts/summitfieldfigures/FONTLOG.txt).
         case .fieldbook: "SummitFieldFigures-Regular"
         default: nil
+        }
+    }
+
+    /// Word space removed from the hand, as a share of the hand's em (``Typo/handText``).
+    /// Kalam's space is 0.40 em (Caveat 0.24, Patrick Hand 0.23, Handlee 0.23), so Field book's
+    /// lines read typed out (review c6: "Mt.  Fuji"); 0.16 brings it to Caveat's 0.24 em.
+    var handSpaceTrim: CGFloat {
+        switch self {
+        case .fieldbook: 0.16
+        default: 0
         }
     }
 

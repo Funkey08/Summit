@@ -1,0 +1,17 @@
+Summit Riviera Slab (Bold)
+
+A Modified Version of Zilla Slab Bold (SIL Open Font License 1.1, Copyright 2017 The Mozilla
+Foundation, https://github.com/google/fonts/tree/main/ofl/zillaslab).
+
+Changes (Summit, 2026-12-27):
+- The default figures are the font's own proportional lining figures: the character map now
+  points 0-9 at the existing glyphs uni0030.pnum_lnum ... uni0039.pnum_lnum (what the `lnum`
+  feature selects). No outline, metric or other glyph was changed.
+- Renamed to "Summit Riviera Slab" (name table only), so it is never mistaken for the original.
+
+Why: Zilla Slab's default figures are old-style; on the Riviera pairing's postage stamp "30 MIN"
+read "3o MIN" (the 3 drops below the line, the 0 is x-height). SwiftUI's .custom fonts cannot
+turn on OpenType features, and a CoreText font with `lnum` changes the line height.
+
+Used by Summit's "Riviera" type pairing for titles under 40 pt. Licensed under the SIL Open Font
+License 1.1 (OFL.txt in this folder).
