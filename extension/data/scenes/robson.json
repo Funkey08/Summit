@@ -53,11 +53,6 @@
      3
     ],
     [
-     "tree/fir-a",
-     "conifer",
-     2
-    ],
-    [
      "tree/white-spruce",
      "conifer",
      1
@@ -68,11 +63,6 @@
      "tree/spruce-c",
      "coniferWinter",
      3
-    ],
-    [
-     "tree/fir-a",
-     "coniferWinter",
-     2
     ],
     [
      "tree/white-spruce",
@@ -121,82 +111,17 @@
     ]
    ]
   },
-  "meadow": {
-   "summer": [
-    [
-     "plant/wildflowers-b",
-     null,
-     2
-    ],
-    [
-     "plant/lupine",
-     null,
-     1
-    ],
-    [
-     "plant/paintbrush",
-     null,
-     1
-    ],
-    [
-     "plant/tussock-b",
-     null,
-     1
-    ]
-   ],
-   "autumn": [
-    [
-     "plant/tussock-a",
-     null,
-     2
-    ],
-    [
-     "plant/tussock-d",
-     null,
-     1
-    ]
-   ],
-   "winter": [
-    [
-     "plant/tussock-b",
-     "winterBare",
-     1
-    ]
-   ],
-   "spring": [
-    [
-     "plant/wildflowers-c",
-     null,
-     2
-    ],
-    [
-     "plant/tussock-b",
-     null,
-     1
-    ]
-   ]
-  },
   "fgfir": {
    "summer": [
     [
      "tree/spruce-c",
      "conifer",
-     2
-    ],
-    [
-     "tree/fir-a",
-     "conifer",
      1
     ]
    ],
    "winter": [
     [
      "tree/spruce-c",
-     "coniferWinter",
-     2
-    ],
-    [
-     "tree/fir-a",
      "coniferWinter",
      1
     ]
@@ -206,25 +131,12 @@
  "clouds": [
   {
    "asset": "cloud/stratus-b",
-   "alt": 2900,
+   "alt": 3900,
    "f": 1.0,
-   "x": 1060,
+   "x": 900,
    "front": true,
    "night": true,
-   "scale": 0.7
-  },
-  {
-   "asset": "cloud/cumulus-c",
-   "alt": 4600,
-   "f": 2.4,
-   "x": 320,
-   "day": true
-  },
-  {
-   "asset": "cloud/cumulus-a",
-   "alt": 4300,
-   "f": 3.0,
-   "x": 1450
+   "scale": 0.75
   }
  ],
  "birds": [
@@ -394,27 +306,6 @@
    ]
   },
   {
-   "type": "clump",
-   "on": "valley",
-   "x": 1080,
-   "t": 0.38,
-   "tSpread": 0.06,
-   "n": 5,
-   "spread": 60,
-   "species": [
-    [
-     "shrub/shrub-a",
-     "green",
-     1
-    ],
-    [
-     "shrub/shrub-b",
-     "olive",
-     1
-    ]
-   ]
-  },
-  {
    "type": "feature",
    "feature": {
     "type": "rail",
@@ -466,38 +357,6 @@
   {
    "type": "clump",
    "on": "valley",
-   "x": 900,
-   "t": 0.82,
-   "tSpread": 0.05,
-   "n": 10,
-   "spread": 110,
-   "scale": 30,
-   "species": "meadow",
-   "seasons": [
-    "spring",
-    "summer",
-    "autumn"
-   ]
-  },
-  {
-   "type": "clump",
-   "on": "valley",
-   "x": 1240,
-   "t": 0.76,
-   "tSpread": 0.04,
-   "n": 6,
-   "spread": 80,
-   "scale": 26,
-   "species": "meadow",
-   "seasons": [
-    "spring",
-    "summer",
-    "autumn"
-   ]
-  },
-  {
-   "type": "clump",
-   "on": "valley",
    "x": 210,
    "t": 0.22,
    "tSpread": 0.05,
@@ -516,59 +375,8 @@
    "species": "aspen"
   },
   {
-   "type": "clump",
-   "on": "valley",
-   "x": 1230,
-   "t": 0.2,
-   "tSpread": 0.03,
-   "n": 5,
-   "spread": 30,
-   "species": "spruce"
-  },
-  {
-   "type": "clump",
-   "on": "valley",
-   "x": 1330,
-   "t": 0.36,
-   "tSpread": 0.03,
-   "n": 2,
-   "spread": 30,
-   "species": "aspen"
-  },
-  {
-   "type": "clump",
-   "on": "valley",
-   "x": 760,
-   "t": 0.5,
-   "tSpread": 0.04,
-   "n": 4,
-   "spread": 40,
-   "species": "aspen"
-  },
-  {
-   "type": "clump",
-   "on": "valley",
-   "x": 1000,
-   "t": 0.62,
-   "tSpread": 0.02,
-   "n": 1,
-   "spread": 10,
-   "species": "aspen"
-  },
-  {
    "type": "headlamps",
    "every": 4
-  },
-  {
-   "type": "feature",
-   "feature": {
-    "type": "fence",
-    "front": true,
-    "y": 868,
-    "from": 820,
-    "to": 1480,
-    "h": 23
-   }
   },
   {
    "type": "foreground",
@@ -587,27 +395,9 @@
      "x": 50
     },
     {
-     "species": "aspen",
-     "h": 250,
-     "x": 165,
-     "lean": 1
-    },
-    {
      "species": "fgfir",
-     "h": 170,
-     "x": 240
-    },
-    {
-     "species": "meadow",
-     "h": 40,
-     "x": 340,
-     "n": 3,
-     "spread": 60,
-     "seasons": [
-      "spring",
-      "summer",
-      "autumn"
-     ]
+     "h": 190,
+     "x": 175
     }
    ]
   }

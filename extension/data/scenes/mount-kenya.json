@@ -265,29 +265,7 @@
       [
         "plant/dendrosenecio-b",
         "groundsel",
-        2.2
-      ],
-      [
-        "plant/dendrosenecio-c",
-        "groundsel",
-        1.4
-      ],
-      [
-        "plant/dendrosenecio-d",
-        "groundsel",
-        0.5
-      ]
-    ],
-    "young": [
-      [
-        "plant/dendrosenecio-c",
-        "groundsel",
         2
-      ],
-      [
-        "plant/dendrosenecio-b",
-        "groundsel",
-        1
       ]
     ],
     "lobelia": [
@@ -301,89 +279,40 @@
       [
         "plant/tussock-e",
         "sedge",
-        3
-      ],
-      [
-        "plant/tussock-b",
-        "tussockGold",
-        1.5
-      ],
-      [
-        "shrub/everlasting",
-        "silver",
         2
-      ]
-    ],
-    "everlasting": [
+      ],
       [
         "shrub/everlasting",
         "silver",
-        1
-      ]
-    ],
-    "tussock": [
-      [
-        "plant/tussock-e",
-        "sedge",
-        3
-      ],
-      [
-        "plant/tussock-b",
-        "tussockGold",
-        1.4
-      ],
-      [
-        "plant/tussock-c",
-        "tussockGold",
         1
       ]
     ],
     "rocks": [
       [
-        "rock/boulder-a",
-        null,
-        1
-      ],
-      [
-        "rock/boulder-b",
-        null,
-        1
-      ],
-      [
         "rock/granite-pile",
         null,
-        0.6
+        1
       ]
     ]
   },
   "clouds": [
     {
-      "asset": "cloud/stratus-b",
-      "alt": 4760,
+      "asset": "cloud/fog-a",
+      "alt": 4700,
       "f": 1.0,
-      "x": 1250,
+      "x": 1180,
       "front": true,
-      "scale": 0.3,
-      "flip": true,
+      "scale": 0.5,
       "night": true
     },
     {
-      "asset": "cloud/cumulus-c",
-      "alt": 5600,
-      "f": 1.6,
-      "x": 1500,
-      "front": true,
-      "day": true,
-      "scale": 0.26
-    },
-    {
-      "asset": "cloud/stratus-a",
-      "alt": 4550,
-      "f": 1.3,
+      "asset": "cloud/fog-b",
+      "alt": 4500,
+      "f": 1.2,
       "x": 420,
       "front": true,
       "day": true,
-      "scale": 0.22
+      "scale": 0.4
     }
   ],
   "birds": [
@@ -612,8 +541,8 @@
       "on": "valley",
       "x": 985,
       "t": 0.15,
-      "n": 8,
-      "spread": 46,
+      "n": 3,
+      "spread": 30,
       "tSpread": 0.04,
       "species": "groundsel"
     },
@@ -622,121 +551,10 @@
       "on": "valley",
       "x": 1235,
       "t": 0.48,
-      "n": 13,
-      "spread": 80,
+      "n": 6,
+      "spread": 70,
       "tSpread": 0.07,
       "species": "groundsel"
-    },
-    {
-      "type": "clump",
-      "on": "valley",
-      "x": 860,
-      "t": 0.36,
-      "n": 3,
-      "spread": 34,
-      "tSpread": 0.03,
-      "species": "groundsel"
-    },
-    {
-      "type": "clump",
-      "on": "valley",
-      "x": 1390,
-      "t": 0.26,
-      "n": 2,
-      "spread": 30,
-      "species": "young"
-    },
-    {
-      "type": "clump",
-      "on": "valley",
-      "x": 700,
-      "t": 0.6,
-      "n": 3,
-      "spread": 50,
-      "species": "lobelia"
-    },
-    {
-      "type": "scatter",
-      "on": "valley",
-      "species": "lobelia",
-      "n": 7,
-      "power": 1.2,
-      "t": [
-        0.1,
-        0.7
-      ],
-      "from": 560,
-      "to": 1460,
-      "haze": 0.1
-    },
-    {
-      "type": "scatter",
-      "on": "valley",
-      "species": "tussock",
-      "n": 30,
-      "power": 0.6,
-      "t": [
-        0.45,
-        0.98
-      ],
-      "from": 520,
-      "to": 1500,
-      "haze": 0
-    },
-    {
-      "type": "clump",
-      "on": "valley",
-      "x": 1040,
-      "t": 0.86,
-      "n": 3,
-      "spread": 50,
-      "species": "everlasting"
-    },
-    {
-      "type": "clump",
-      "on": "valley",
-      "x": 790,
-      "t": 0.9,
-      "n": 5,
-      "spread": 70,
-      "species": "everlasting"
-    },
-    {
-      "type": "rocks",
-      "on": "valley",
-      "species": "rocks",
-      "at": [
-        [
-          700,
-          0.3,
-          6
-        ],
-        [
-          1330,
-          0.22,
-          5
-        ],
-        [
-          880,
-          0.72,
-          14
-        ],
-        [
-          640,
-          0.86,
-          20
-        ]
-      ]
-    },
-    {
-      "type": "clump",
-      "on": "valley",
-      "x": 820,
-      "t": 0.62,
-      "n": 4,
-      "spread": 40,
-      "tSpread": 0.04,
-      "species": "young"
     },
     {
       "type": "clump",
@@ -749,28 +567,8 @@
       "species": "moor"
     },
     {
-      "type": "clump",
-      "on": "valley",
-      "x": 640,
-      "t": 0.5,
-      "n": 7,
-      "spread": 60,
-      "tSpread": 0.05,
-      "species": "moor"
-    },
-    {
-      "type": "clump",
-      "on": "valley",
-      "x": 1380,
-      "t": 0.66,
-      "n": 5,
-      "spread": 50,
-      "tSpread": 0.05,
-      "species": "moor"
-    },
-    {
       "type": "foreground",
-      "side": "right",
+      "side": "left",
       "rise": 120,
       "reach": 0.36,
       "ink": "mat.tussock",
@@ -806,39 +604,16 @@
       ],
       "items": [
         {
-          "asset": "plant/dendrosenecio-a",
-          "h": 330,
-          "x": 70
-        },
-        {
           "asset": "plant/dendrosenecio-c",
-          "h": 150,
-          "x": 230
+          "h": 330,
+          "x": 80
         },
         {
           "asset": "plant/lobelia-a",
           "h": 140,
-          "x": 320
-        },
-        {
-          "asset": "rock/boulder-b",
-          "h": 54,
-          "x": 165
-        },
-        {
-          "species": "moor",
-          "h": 40,
-          "x": 390,
-          "n": 3,
-          "spread": 50
+          "x": 230
         }
       ]
-    },
-    {
-      "type": "grass",
-      "count": 22,
-      "h": 24,
-      "material": "tussock"
     }
   ]
 }

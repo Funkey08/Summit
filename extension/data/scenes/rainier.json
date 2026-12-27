@@ -51,11 +51,6 @@
   "fir": {
    "summer": [
     [
-     "tree/fir-a",
-     "conifer",
-     3
-    ],
-    [
      "tree/mountain-hemlock",
      "coniferBlue",
      3
@@ -63,21 +58,11 @@
     [
      "tree/fir-b",
      "conifer",
-     1.5
-    ],
-    [
-     "tree/spruce-c",
-     "coniferBlue",
-     0.6
+     2
     ]
    ],
    "winter": [
     [
-     "tree/fir-a",
-     "coniferWinter",
-     3
-    ],
-    [
      "tree/mountain-hemlock",
      "coniferWinter",
      3
@@ -85,25 +70,15 @@
     [
      "tree/fir-b",
      "coniferWinter",
-     1.5
+     2
     ]
    ]
   },
   "meadow": {
    "spring": [
     [
-     "plant/wildflowers-c",
+     "plant/lupine",
      null,
-     3
-    ],
-    [
-     "plant/wildflowers-a",
-     null,
-     1
-    ],
-    [
-     "shrub/shrub-b",
-     "fresh",
      1
     ]
    ],
@@ -111,78 +86,25 @@
     [
      "plant/lupine",
      null,
-     4
+     3
     ],
     [
      "plant/paintbrush",
      null,
-     3
-    ],
-    [
-     "plant/wildflowers-c",
-     null,
-     1
+     2
     ]
    ],
    "autumn": [
     [
-     "shrub/shrub-b",
+     "shrub/shrub-c",
      "mapleRed",
-     3
-    ],
-    [
-     "shrub/shrub-b",
-     "mapleOrange",
-     1.5
-    ],
+     1
+    ]
+   ],
+   "winter": [
     [
      "plant/tussock-a",
-     null,
-     2
-    ],
-    [
-     "plant/tussock-d",
-     null,
-     1
-    ]
-   ],
-   "winter": [
-    [
-     "plant/tussock-b",
      "winterBare",
-     1
-    ]
-   ]
-  },
-  "huck": {
-   "summer": [
-    [
-     "shrub/shrub-b",
-     "deep",
-     1
-    ],
-    [
-     "shrub/shrub-a",
-     "green",
-     1
-    ]
-   ],
-   "autumn": [
-    [
-     "shrub/shrub-b",
-     "mapleRed",
-     2
-    ],
-    [
-     "shrub/shrub-a",
-     "mapleOrange",
-     1
-    ]
-   ],
-   "winter": [
-    [
-     "plant/tussock-c",
-     null,
      1
     ]
    ]
@@ -190,36 +112,12 @@
  },
  "clouds": [
   {
-   "asset": "cloud/cumulus-b",
-   "alt": 4100,
-   "f": 2.8,
-   "x": 1380,
-   "day": true
-  },
-  {
-   "asset": "cloud/cumulus-c",
-   "alt": 4600,
-   "f": 3.2,
-   "x": 180
-  },
-  {
-   "asset": "cloud/stratus-b",
-   "alt": 3300,
-   "f": 1.05,
-   "x": 430,
-   "flip": true,
-   "front": true,
-   "mirror": true,
-   "night": true,
-   "scale": 0.8
-  },
-  {
-   "asset": "cloud/cumulus-a",
-   "alt": 3700,
-   "f": 1.6,
-   "x": 1250,
-   "day": true,
-   "scale": 0.7
+   "asset": "cloud/lenticular-a",
+   "alt": 4900,
+   "f": 1.0,
+   "x": 640,
+   "scale": 0.9,
+   "night": true
   }
  ],
  "birds": [
@@ -259,126 +157,6 @@
    "tone": 2,
    "haze": 0.03,
    "crowns": 0
-  },
-  {
-   "type": "farBand",
-   "name": "shoreA",
-   "along": "water",
-   "from": 380,
-   "to": 660,
-   "height": 3,
-   "amp": 2,
-   "jitter": 3,
-   "step": 20,
-   "leaf": {
-    "summer": "conifer",
-    "winter": "coniferWinter"
-   },
-   "tone": 2,
-   "haze": 0.04,
-   "species": "fir",
-   "crowns": 9,
-   "scale": [
-    2.4,
-    7.0
-   ],
-   "crownHaze": 0.0
-  },
-  {
-   "type": "farBand",
-   "name": "shoreB",
-   "along": "water",
-   "from": 770,
-   "to": 850,
-   "height": 3,
-   "amp": 2,
-   "jitter": 3,
-   "step": 20,
-   "leaf": {
-    "summer": "conifer",
-    "winter": "coniferWinter"
-   },
-   "tone": 2,
-   "haze": 0.04,
-   "species": "fir",
-   "crowns": 3,
-   "scale": [
-    2.4,
-    7.0
-   ],
-   "crownHaze": 0.0
-  },
-  {
-   "type": "farBand",
-   "name": "shoreC",
-   "along": "water",
-   "from": 990,
-   "to": 1250,
-   "height": 3,
-   "amp": 2,
-   "jitter": 3,
-   "step": 20,
-   "leaf": {
-    "summer": "conifer",
-    "winter": "coniferWinter"
-   },
-   "tone": 2,
-   "haze": 0.04,
-   "species": "fir",
-   "crowns": 12,
-   "scale": [
-    2.4,
-    7.0
-   ],
-   "crownHaze": 0.0
-  },
-  {
-   "type": "farBand",
-   "name": "shoreD",
-   "along": "water",
-   "from": 1330,
-   "to": 1400,
-   "height": 3,
-   "amp": 2,
-   "jitter": 3,
-   "step": 20,
-   "leaf": {
-    "summer": "conifer",
-    "winter": "coniferWinter"
-   },
-   "tone": 2,
-   "haze": 0.04,
-   "species": "fir",
-   "crowns": 2,
-   "scale": [
-    2.4,
-    7.0
-   ],
-   "crownHaze": 0.0
-  },
-  {
-   "type": "farBand",
-   "name": "shoreE",
-   "along": "water",
-   "from": -20,
-   "to": 140,
-   "height": 3,
-   "amp": 2,
-   "jitter": 3,
-   "step": 20,
-   "leaf": {
-    "summer": "conifer",
-    "winter": "coniferWinter"
-   },
-   "tone": 2,
-   "haze": 0.04,
-   "species": "fir",
-   "crowns": 2,
-   "scale": [
-    2.4,
-    7.0
-   ],
-   "crownHaze": 0.0
   },
   {
    "type": "headlamps",
@@ -443,52 +221,13 @@
    "type": "clump",
    "on": "bank",
    "x": 220,
-   "n": 6,
-   "spread": 70,
+   "n": 3,
+   "spread": 34,
    "scale": 15,
    "species": "fir",
    "sink": [
     2,
     14
-   ]
-  },
-  {
-   "type": "clump",
-   "on": "bank",
-   "x": 1180,
-   "n": 3,
-   "spread": 36,
-   "scale": 13,
-   "species": "fir",
-   "sink": [
-    2,
-    10
-   ]
-  },
-  {
-   "type": "clump",
-   "on": "bank",
-   "x": 960,
-   "n": 1,
-   "spread": 10,
-   "scale": 9,
-   "species": "fir"
-  },
-  {
-   "type": "clump",
-   "on": "bank",
-   "x": 1330,
-   "n": 4,
-   "spread": 50,
-   "scale": 22,
-   "species": "huck",
-   "sink": [
-    2,
-    12
-   ],
-   "seasons": [
-    "summer",
-    "autumn"
    ]
   },
   {
@@ -510,89 +249,10 @@
    ]
   },
   {
-   "type": "clump",
-   "on": "bank",
-   "x": 1110,
-   "n": 8,
-   "spread": 40,
-   "scale": 52,
-   "species": "meadow",
-   "sink": [
-    14,
-    40
-   ],
-   "seasons": [
-    "spring",
-    "summer",
-    "autumn"
-   ]
-  },
-  {
-   "type": "clump",
-   "on": "bank",
-   "x": 610,
-   "n": 4,
-   "spread": 26,
-   "scale": 46,
-   "species": "meadow",
-   "sink": [
-    12,
-    34
-   ],
-   "seasons": [
-    "spring",
-    "summer",
-    "autumn"
-   ]
-  },
-  {
-   "type": "clump",
-   "on": "bank",
-   "x": 980,
-   "n": 2,
-   "spread": 14,
-   "scale": 40,
-   "species": "meadow",
-   "sink": [
-    6,
-    14
-   ],
-   "seasons": [
-    "spring",
-    "summer",
-    "autumn"
-   ]
-  },
-  {
-   "type": "rocks",
-   "on": "bank",
-   "at": [
-    [
-     860,
-     8
-    ],
-    [
-     1010,
-     6
-    ]
-   ]
-  },
-  {
-   "type": "grass",
-   "count": 26,
-   "h": 12,
-   "material": "meadow",
-   "seasons": [
-    "spring",
-    "summer",
-    "autumn"
-   ]
-  },
-  {
    "type": "foreground",
-   "side": "right",
-   "rise": 105,
-   "reach": 0.36,
+   "side": "left",
+   "rise": 70,
+   "reach": 0.3,
    "ink": "ground1",
    "mix": [
     "ground2",
@@ -600,32 +260,16 @@
    ],
    "items": [
     {
-     "species": "fir",
-     "h": 440,
-     "x": 40
-    },
-    {
-     "species": "fir",
-     "h": 300,
-     "x": 120
-    },
-    {
-     "species": "fir",
-     "h": 190,
-     "x": 190
-    },
-    {
-     "species": "huck",
-     "h": 56,
-     "x": 280,
-     "n": 3,
-     "spread": 50
-    },
-    {
-     "asset": "rock/boulder-a",
-     "h": 46,
-     "x": 360,
-     "sink": 10
+     "species": "meadow",
+     "h": 70,
+     "x": 120,
+     "n": 4,
+     "spread": 120,
+     "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+     ]
     }
    ]
   }
