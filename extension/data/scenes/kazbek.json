@@ -1145,25 +1145,6 @@
    ]
   },
   {
-   "type": "clump",
-   "on": "meadow",
-   "x": 430,
-   "n": 3,
-   "spread": 80,
-   "scale": 40,
-   "sink": [
-    2,
-    18
-   ],
-   "species": "cows",
-   "lean": 0,
-   "seasons": [
-    "spring",
-    "summer",
-    "autumn"
-   ]
-  },
-  {
    "type": "foreground",
    "side": "right",
    "rise": 120,
@@ -1197,6 +1178,30 @@
      "h": 70,
      "x": 372,
      "sink": 6
+    },
+    {
+     "asset": "animal/cow-kazbegi-b",
+     "h": 53,
+     "x": 425,
+     "sink": 4,
+     "lean": 0,
+     "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+     ]
+    },
+    {
+     "asset": "animal/cow-kazbegi-a",
+     "h": 45,
+     "x": 495,
+     "sink": 4,
+     "lean": 0,
+     "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+     ]
     }
    ]
   }
