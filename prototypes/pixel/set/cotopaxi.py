@@ -181,6 +181,9 @@ class Scene:
         rt = np.zeros(W, dtype=int)
         for x in range(W):
             ridge = 121 + 3.0 * (n1(x * 0.03) - 0.5) + 1.5 * math.sin(x * 0.045 + 1.0)
+            if x > 180:                                       # ref-1: the shrub ridge swells into a long hill (east)
+                u = (x - 180) / 140.0
+                ridge -= 7.0 * math.sin(math.pi * min(1.0, u * 0.8)) ** 1.3
             if x < 70:
                 u = x / 70.0
                 ridge = min(ridge, 92 + 29 * u ** 1.6 + 2.0 * (n1(x * 0.2 + 30) - 0.5))
@@ -220,8 +223,12 @@ class Scene:
         for x in range(W):
             a = LAKE0 + (1 if n1(x * 0.11) > 0.6 else 0)
             b = LAKE1 + int(round(2 * (n1(x * 0.07 + 40) - 0.5)))
-            if x < 18 + 6 * n1(x * 0.5) or x > 300 - 8 * n1(x * 0.3):
+            if x < 18 + 3 * (n1(x * 0.5) > 0.5) or x > 296:
                 continue
+            tip = min(x - 18, 296 - x)                      # tapered, ragged ends (no vertical cut)
+            if tip < 8:
+                a = max(a, LAKE0 + (8 - tip) // 3)
+                b = min(b, LAKE1 - (8 - tip) // 3)
             for y in range(a, b):
                 self.lake[y, x] = True
         rr = rng(61)
@@ -241,7 +248,7 @@ class Scene:
                 if y < LAKE1 + 2 and not any(self.lake[yy, x] for yy in range(LAKE0, y)):
                     pass
                 d = (y - LAKE1) / 64.0
-                v = n2(xq / 26.0, y / 2.6) + 0.45 * d - 0.1    # long low patches (wet/dry), darker toward us
+                v = n2(xq / 26.0, y / 2.6) + 0.85 * d - 0.15   # long low patches (wet/dry), darker toward us
                 k = 0 if v < 0.45 else 1 if v < 0.78 else 2 if v < 1.05 else 3
                 if y < LAKE0 + 1:
                     k = 1
@@ -273,7 +280,7 @@ class Scene:
                         if 0 <= x + dx < W and y < H:
                             fg[y, x + dx] = lu if (y < b - 2 and not (y == b - hgt and dx == 1)) else sh0
         # near ichu tussocks at the frame foot: a dark mound with fans of 2-px blades (varied sizes)
-        for (cx, base, ht) in ((6, 206, 18), (88, 208, 12), (150, 208, 9), (232, 207, 14), (314, 207, 20)):
+        for (cx, base, ht) in ((8, 205, 24), (90, 206, 14), (156, 207, 11), (236, 205, 17), (312, 204, 26)):
             hw, hh = int(ht * 0.55), int(ht * 0.35)
             for x in range(cx - hw, cx + hw + 1):
                 u = (x - cx) / float(hw)
@@ -376,6 +383,13 @@ class Scene:
                 xx = (x0 + dx) % W
                 if self.lake[y0, xx]:
                     img[y0, xx] = wa[0] if not self.night else wa[1]
+        if self.night:                     # the moon's path: one continuous column, widening toward us
+            mx = int(self.orb[0])
+            for y in range(LAKE0, LAKE1 + 2):
+                hw = 1 + (y - LAKE0) // 3
+                for x in range(mx - hw, mx + hw + 1):
+                    if 0 <= x < W and self.lake[y, x]:
+                        img[y, x] = wa[0] if abs(x - mx) < hw or (x + y + fi // 12) % 3 else wa[1]
 
     def frame(self, fi):
         P, night = self.P, self.night
