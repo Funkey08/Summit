@@ -145,7 +145,7 @@ class Scene:
                 # broad faces: wide sectors (no paper folds), lit (left-facing, east light in ref-1) / shade
                 sec = int(math.floor((ang + 200) / 46))
                 k = 0 if sec % 2 == 0 else 1
-                b1 = 14 + 12 * sl(x * 0.045)                # the shade line wanders: no contour bands
+                b1 = 8 + 24 * sl(x * 0.03 + 5)              # the shade line wanders: no contour bands
                 if d > b1:
                     # lower walls: lit spur ridges running down the face with blue-grey basins between (ref-1),
                     # widths 6-14 px, edges drifting with depth so they are not ruled columns
