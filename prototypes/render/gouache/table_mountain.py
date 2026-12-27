@@ -47,7 +47,7 @@ PAL = {
         cliff='#d89a8a', cliff2='#b88080', cliff3='#986a76', bed='#e6aa96', slope='#6a4a64', slope2='#5a3e58',
         city='#f0c8b4', city2='#d4a8a0', city3='#b08890', tower='#f0d0c0', tower2='#c8a0a0', crane='#b0443a', crane2='#4a6aa8',
         stadium='#fae0d4', stadium_sh='#d0a8b0', win='#ffd27a',
-        sea=['#4a4a8a', '#5a5296', '#7a5e9a', '#a86e96', '#c88a96'], cap='#f6d0c8', foam='#fff0e8', foam2='#f0d0d0',
+        sea=['#4a4a8a', '#524e90', '#5c5494', '#665a98', '#72609c'], cap='#f6d0c8', foam='#fff0e8', foam2='#f0d0d0',
         ship='#2a2030', ship_red='#7a2a30', ship_w='#e8d0c8',
         wet='#a07a78', sand='#f0cdb4', sand2='#e2b8a2', sand3='#cca290', shale='#2a1e26', shale2='#3e2e38',
         dune='#9a7a70', restio='#5a5040', restio2='#7a6a50', fig='#4a5a3a', fig_fl='#d8389a',
