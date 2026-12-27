@@ -4,6 +4,9 @@
   "snow": {
    "line": 0.16,
    "seed": 41,
+   "style": "bands",
+   "lobes": 3,
+   "taper": 32,
    "streaks": 6,
    "streakLength": 1.5,
    "wander": 10

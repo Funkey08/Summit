@@ -9,6 +9,8 @@
     "default": 0.17
    },
    "seed": 19,
+   "style": "bands",
+   "lobes": 3,
    "streaks": {
     "summer": 3,
     "default": 3
