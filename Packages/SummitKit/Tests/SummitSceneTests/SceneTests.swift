@@ -485,6 +485,30 @@ struct CompositionTests {
         #expect(closed)
     }
 
+    @Test func angularLobesHaveFlatFronts() throws {
+        // `snow.lobes.profile: "angular"`: absent leaves the cosine lobes exactly as before; angular gives a
+        // blunt trapezoid tongue, as deep as the cosine one but with a flat front at least 0.45 of its width
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        let ridge = m.layers[m.peakLayer].ridge
+        let base = m.water?.y ?? 900
+        func cut(_ angular: Bool?) -> [[CGPoint]] {
+            if let a = angular {
+                return MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                                lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]], angular: a).shapes
+            }
+            return MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                            lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]]).shapes
+        }
+        #expect(cut(nil) == cut(false))
+        let angular = cut(true).flatMap { $0 }
+        let round = cut(false).flatMap { $0 }
+        #expect(angular != round)
+        let low = angular.map(\.y).max() ?? 0
+        #expect(abs(low - (round.map(\.y).max() ?? 0)) < 0.5)
+        let front = angular.filter { abs($0.y - low) < 0.5 }.map(\.x)
+        #expect((front.max() ?? 0) - (front.min() ?? 0) >= 0.45 * 120 - 8)
+    }
+
     @Test func leanedFaceAndIcePatches() throws {
         // a face's `lean` swings its shade line out along the ridge; 0 keeps the default face exactly
         let m = try Repo.library.mountainWithLandscape(id: "kilimanjaro")

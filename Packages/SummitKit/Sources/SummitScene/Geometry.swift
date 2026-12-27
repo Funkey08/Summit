@@ -375,8 +375,12 @@ enum MountainShapes {
     /// `[x, y, w, h]`, flat irregular octagons) and, for separate ice fields on a bare summit,
     /// `fields`: `[x0, x1]` ranges outside which there is no snow. Lobes are kept broad (cosine bumps,
     /// depth at most the half width, half width at least 30) so a lobe never reads as a fang or a drip.
+    /// `angular` (composition `profile: "angular"`) draws each lobe as a blunt trapezoid instead: straight
+    /// sides and a flat front over the middle `angularFront` of its width (a glacier front, a flat ledge).
+    static let angularFront = 0.45
     static func snowLobed(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
-                          wander: Double, lobes: [[Double]], islands: [[Double]], fields: [[Double]], patches: [[Double]] = [], cap: Bool = true, taper: Double = 0) -> (shapes: [[CGPoint]], holes: [[CGPoint]]) {
+                          wander: Double, lobes: [[Double]], islands: [[Double]], fields: [[Double]], patches: [[Double]] = [], cap: Bool = true, taper: Double = 0,
+                          angular: Bool = false) -> (shapes: [[CGPoint]], holes: [[CGPoint]]) {
         guard fraction > 0 else { return ([], []) }
         var r = SceneRNG(seed)
         let line = summitY + fraction * (base - summitY)
@@ -392,7 +396,11 @@ enum MountainShapes {
                 let hw = max(30, l[1])
                 let d = max(-hw, min(hw, l[2]))
                 let u = abs(x - l[0]) / hw
-                if u < 1 { e += d * (0.5 + 0.5 * cos(.pi * u)); bump += d * (0.5 + 0.5 * cos(.pi * u)) }
+                if u < 1 {
+                    // angular: a trapezoid, flat over the front and straight-sided to the ledge
+                    let f = angular ? min(1, (1 - u) / (1 - Self.angularFront)) : 0.5 + 0.5 * cos(.pi * u)
+                    e += d * f; bump += d * f
+                }
             }
             if !fields.isEmpty {
                 // outside every field no snow; toward a field's ends the ice thins out to the ridge, so a
