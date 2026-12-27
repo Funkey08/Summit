@@ -74,12 +74,32 @@ PAL = {
     ),
 }
 PROTECT = {'star', 'star2', 'win', 'lamp', 'glint', 'lupine', 'brush', 'lily', 'bird'}
-HOURS = {'noon': '12.00', 'night': '21.00'}
+HOURS = {'noon': '12.00', 'night': '21.00', 'dawn': '05.30'}
+# 05:30, the summit push's last half hour (clock 23:47 -> 05:47): blue hour, alpenglow on the upper dome, the
+# glow low in the north-east (right), a few stars left high up, headlamps below the crater rim, a calm mirror
+PAL['dawn'] = dict(
+    sky=['#1c2a58', '#2a3b72', '#45578c', '#6f76a2', '#a68ea6', '#dba79c'],
+    cloud=['#ffc9b0', '#d79e9e'],
+    snow=['#d3d9ee', '#b3bddc', '#939fc6', '#7581ab'],
+    glow=['#ffe1cf', '#f7c0b0', '#d9a2aa', '#b08598'],
+    rock=['#94798c', '#77627a', '#5b4c64', '#41384c'],
+    forest=['#2f4246', '#25363b', '#1c2b31', '#152127', '#0f181c'],
+    snag=['#a9a3ae', '#7e7888'],
+    meadow=['#5d6848', '#4a543c'],
+    water=['#c9a9b2', '#9d93ae', '#737a9c', '#5a6483', '#46506c', '#353e56', '#272e41'],
+    bank=['#5a6440', '#475033', '#373f28', '#283020', '#1b2116'],
+    lupine=['#7a6cc8', '#5548a0', '#3d3478'],
+    brush=['#c84a64', '#8e2a44'],
+    lily='#d8d4c8',
+    trunk=['#3e3230', '#2a2224'],
+    bird='#2a2c38', star='#fff8e6', star2='#c9cce0', win='#ffd27a', lamp='#fff1c2', glint='#ffffff',
+)
 
 
 class Scene:
     def __init__(self, tod):
         self.night = night = tod == 'night'
+        self.dawn = tod == 'dawn'
         self.P = P = Palette(PAL[tod], protect=PROTECT, keep_apart=[{'rock', 'forest'}, {'snow', 'water'}])
         self.back = np.zeros((H, W), dtype=np.int16)
         paint_sky(P, self.back, SHORE, calm=70)
@@ -87,12 +107,21 @@ class Scene:
         self.paint_cirrus()
         self.paint_mountain()
         self.paint_forest()
-        self.stars = star_field(17, n=120, ymax=SHORE - 4) if night else None
-        self.lut = make_lut(P, ['water', 'snow', 'rock', 'forest', 'sky', 'cloud'], tint_step=5,
-                            mix=0.3, dark=0.94)
-        self.edge = waterline(P, night=night, seed=41)
+        self.stars = (star_field(17, n=120, ymax=SHORE - 4) if night else
+                      [s for s in star_field(17, n=120, ymax=40) if s[2] > 0.8] if self.dawn else None)
+        cand = ['water', 'snow', 'rock', 'forest', 'sky', 'cloud'] + (['glow'] if self.dawn else [])
+        self.lut = make_lut(P, cand, tint_step=5, mix=0.3, dark=0.94, flatten={'rock': 2})
+        self.edge = waterline(P, night=night or self.dawn, seed=41)
         self.fg = np.full((H, W), -1, dtype=np.int16)
         self.paint_bank()
+        # dawn: rope teams near the crater rim (clock: summit push 23:47 -> summit 05:47, so at 05:30 the
+        # first teams are at progress ~0.96-0.98 on the app route, mapped into this frame in rainier/route.json)
+        self.lamps = []
+        if self.dawn:
+            pts = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rainier', 'route.json')))['points']
+            for p in (0.955, 0.961, 0.967, 0.976, 0.982):
+                q = min(pts, key=lambda a: abs(a[4] - p))
+                self.lamps.append((int(round(q[0])), int(round(q[1]))))
 
     # ---- high cirrus (ref-1 shows a thin streak; drawn right of the summit so the upper-left title area stays calm)
     def paint_cirrus(self):
@@ -112,6 +141,11 @@ class Scene:
                 for j in range(th):
                     if 0 <= x < W and 0 <= y + j < H:
                         img[y + j, x] = cl[1] if (th == 3 and j == 1) else sk[4] if j == 0 else sk[3]
+
+    @staticmethod
+    def glow_line(x, gn):
+        """Dawn: the alpenglow's lower edge (the upper dome, above ~3,700 m), slightly ragged."""
+        return 37 + 3 * (gn(x * 0.07) - 0.5) + (x - 180) * 0.04
 
     # ---- the mountain from the photo trace: snow and firn by value, rock where the photo is warm and grey
     def paint_mountain(self):
@@ -167,16 +201,22 @@ class Scene:
                     cls[yy, xx] = 1 if x0 < LT_X else 2
         m = cls >= 0
         lutk = [sn[0], sn[1], sn[2], sn[3], rk[0], rk[1], rk[2], rk[3]]
+        gl = P.ramp('glow') if self.dawn else None
+        gn = vnoise(77)
         for y in range(SHORE):
             for x in range(W):
                 if cls[y, x] >= 0:
                     img[y, x] = lutk[cls[y, x]]
+                    # dawn: alpenglow on the upper dome (above ~3,700 m), the lower mountain still in blue shade
+                    if gl is not None and cls[y, x] < 4 and y < self.glow_line(x, gn):
+                        img[y, x] = gl[cls[y, x]]
         # the skyline rim: lit snow on the dome, the rock's own light step on the dark summits (Little Tahoma)
         for x in range(W):
             y = SKY[x]
             if y < SHORE and cls[y, x] >= 0:
                 k = cls[y, x]
-                img[y, x] = sn[0] if k < 4 else rk[max(0, k - 4 - 1)]
+                lit = gl[0] if (gl is not None and y < self.glow_line(x, gn)) else sn[0]
+                img[y, x] = lit if k < 4 else rk[max(0, k - 4 - 1)]
         self.cls = cls
         self.mountain_mask = m
 
@@ -441,9 +481,16 @@ class Scene:
                             img[y, xx] = c
 
     def frame(self, fi):
-        P, night = self.P, self.night
+        P, night, dawn = self.P, self.night, self.dawn
         img = self.back.copy()
-        if night:
+        if dawn:
+            draw_stars(P, img, self.stars, fi, NF, below=SKY, sky=self.skyset)
+            cx, cy = CAMP_MUIR
+            img[cy, cx] = P('win')                                # the hut; the teams have left
+            for j, (x, y) in enumerate(self.lamps):               # headlamps of two rope teams below the rim
+                if ((fi // 6) + j * 3) % 8 != 5:
+                    img[y, x] = P('win')
+        elif night:
             draw_stars(P, img, self.stars, fi, NF, below=SKY, sky=self.skyset)
             # Camp Muir (3100 m): the stone hut's window and the climbers' tents and headlamps around it; the
             # summit push starts near midnight (clock keyframe 23:47), so at 21:00 the camp is still lit
@@ -460,8 +507,8 @@ class Scene:
         upper = img.copy()
         paint_lake(P, img, upper, SHORE, self.lut, fi, NF, edge=self.edge, night=night, calm=H,
                    ripple_seed=21, shimmer=0.3, shimmer_grow=0.03)
-        self.ripples(img, fi)
-        if night:   # Camp Muir's lights repeat as a broken streak in the calm water
+        self.ripples(img, fi) if not dawn else None                # the mirror is calm at first light
+        if night or dawn:   # Camp Muir's lights repeat as a broken streak in the calm water
             cx, cy = CAMP_MUIR
             ry = 2 * SHORE - cy - 1
             for k in range(-4, 5):
@@ -480,20 +527,20 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     stats = {}
-    for tod in ('noon', 'night'):
+    for tod in ('noon', 'night', 'dawn'):
         sc = Scene(tod)
         f0 = sc.frame(0)
         app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
         stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))),
                           check=check_png(app, sc.P))
-        if a.loop:
+        if a.loop and tod != 'dawn':
             raw = [sc.frame(fi) for fi in range(NF)]
             steps = [int((raw[(i + 1) % NF] != raw[i]).sum()) for i in range(NF)]
             stats[tod]['loop_seam_pixels'] = int((sc.frame(NF) != f0).sum())
             stats[tod]['seam_step_pixels'] = steps[-1]
             stats[tod]['step_pixels_median_max'] = [int(np.median(steps)), max(steps[:-1])]
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'noon' else f'b-pixel-{PEAK}-night-loop.gif'
-            save_gif(sc.P, raw, os.path.join(a.out, name), fps=1000 / FRAME_MS)
+            save_gif(sc.P, raw, os.path.join(a.out, name), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 

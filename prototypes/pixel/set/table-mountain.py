@@ -720,7 +720,7 @@ def main():
             stats[tod]['seam_step_pixels'] = steps[-1]
             stats[tod]['step_pixels_median_max'] = [int(np.median(steps)), max(steps)]
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            save_gif(sc.P, raw, os.path.join(out, name), fps=FPS)
+            save_gif(sc.P, raw, os.path.join(out, name), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != 'merged'} for k, v in stats.items()}))
 
