@@ -22,7 +22,7 @@ PEAK = 'cotopaxi'
 FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
 SX, SY = 160, 44                    # summit (crater rim centre), native px (ref-1: centred)
 HZ = 139                            # eye level = the lagoon (summit 13 deg above it: ~97 art px)
-LAKE0, LAKE1 = 135, 143             # the thin lagoon strip (rows)
+LAKE0, LAKE1 = 135, 149             # the lagoon (rows; lead pm9: deeper so the mirror reads)
 TONGUES = [(126, 6, 5), (139, 5, 8), (151, 7, 4), (166, 6, 9), (180, 5, 5), (193, 7, 7)]   # (x, half-width, depth)
 
 PAL = {
@@ -240,9 +240,10 @@ class Scene:
             if x < 18 + 3 * (n1(x * 0.5) > 0.5) or x > 296:
                 continue
             tip = min(x - 18, 296 - x)                      # tapered, ragged ends (no vertical cut)
-            if tip < 8:
-                a = max(a, LAKE0 + (8 - tip) // 3)
-                b = min(b, LAKE1 - (8 - tip) // 3)
+            if tip < 30:                                    # lens-shaped ends (a deep strip cut square reads as a box)
+                sh_ = ((30 - tip) / 30.0) ** 1.6
+                a = max(a, LAKE0 + int(round(sh_ * 3)))
+                b = min(b, LAKE1 - int(round(sh_ * 12)))
             for y in range(a, b):
                 self.lake[y, x] = True
         rr = rng(61)
@@ -274,8 +275,8 @@ class Scene:
             for dx in range(w):
                 self.stream.append((y, int(round(xc)) + dx))
         # wild horses grazing at ~30 m (notes: ~11 art px tall, ~17 long), one head down, one looking up (ref-5)
-        self.horse(fg, 206, 156, 1, grazing=True)
-        self.horse(fg, 232, 154, -1, grazing=False)
+        self.horse(fg, 206, 161, 1, grazing=True)
+        self.horse(fg, 232, 159, -1, grazing=False)
         # chuquiragua and lupines in drifts (lead pm8: no even stamp scatter): a shrub group on the near right, a pair
         # far left, a small pair mid-bank; lupine drifts in front of the horses and along the stream's east bank
         for (cx, base, ht) in ((22, 171, 7), (33, 174, 5), (130, 163, 5), (139, 165, 4),
@@ -402,7 +403,7 @@ class Scene:
                 rp = P.ramp(nm)
                 for i, c in enumerate(rp):
                     self.mirror_map[int(c)] = int(rp[min(len(rp) - 1, i + 1)])
-        S = 11
+        S = 6
         for y, x in zip(ys, xs):
             d = y - LAKE0
             s1 = LAKE0 - 1 - (d // 2) * 2 * S               # 2-row bands (no 1-px hairline rows)
