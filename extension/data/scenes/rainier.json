@@ -643,10 +643,11 @@
     },
     {
      "species": "huck",
-     "h": 56,
+     "h": 26,
      "x": 280,
      "n": 3,
-     "spread": 50
+     "spread": 50,
+     "sink": 4
     },
     {
      "asset": "rock/boulder-a",
