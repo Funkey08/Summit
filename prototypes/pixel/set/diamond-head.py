@@ -116,12 +116,15 @@ class Scene:
                     img[y, x] = tu[k]
                     continue
                 # parallel gullies and ribs straight down the flank: ribs lit on the left, gullies shaded
-                ph = (xq + 6.0 * n2(xq * 0.07 + 40) + 3.0 * math.sin(y * 0.11 + xq * 0.05)) % (12 + 4 * ((xq // 24) % 2))
+                xr = x + (x - sx) * (y - t0) / 140.0 + 2.5 * math.sin(y * 0.09 + x * 0.03)   # ribs fan out downslope
+                xr = (int(xr) // 2) * 2
+                per = 18 + int(6 * n2(xr * 0.02 + 40))
+                ph = (xr + 9.0 * n2(xr * 0.013 + 7)) % per
                 if x > sx + 6:                               # the seaward shoulder is smoother, lit
                     ph = (xq + 2.0 * math.sin(y * 0.07)) % 16
                     k = 0 if ph < 9 else 1
                 else:
-                    k = 0 if ph < 4 else 1 if ph < 9 else 2
+                    k = 0 if ph < 6 else 1 if ph < per - 6 else 2 if ph < per - 2 else 3   # lit rib, slope, gully, core
                 if y > HZ - 14:
                     k = min(3, k + 1)                        # the lower flank in shade/haze toward the park
                 img[y, x] = co[k]
