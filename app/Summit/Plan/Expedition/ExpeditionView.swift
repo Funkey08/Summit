@@ -78,13 +78,14 @@ private struct PosterMargin: View {
         HStack(alignment: .bottom, spacing: 0) {
             if let m {
                 TitleBlock(mountain: m, open: $open)
-                    .frame(width: 400, alignment: .leading)
+                    .frame(minWidth: 270, maxWidth: 400, alignment: .leading)
+                    .layoutPriority(1)
                     .zIndex(open == .peak ? 2 : 0)
                 // The settings line keeps one place, so it never jumps when a value changes length.
                 SettingsBlock(mountain: m, open: $open)
-                    .padding(.leading, 30)
+                    .padding(.leading, 22)
                     .zIndex(open != nil && open != .peak ? 2 : 0)
-                Spacer(minLength: 16)
+                Spacer(minLength: 10)
             } else {
                 Spacer()
             }
@@ -164,6 +165,7 @@ private struct TitleBlock: View {
                 .tracking(2.2)
                 .foregroundStyle(Palette.ink.opacity(0.62))
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .contentTransition(.opacity)
         }
         .frame(maxWidth: 520, alignment: .leading)
@@ -215,7 +217,7 @@ private struct SettingsBlock: View {
                 } adjust: { by in cycle(Durations.all, model.plan.minutes, by) { model.selectDuration($0) } }
                 dot
                 fixed("Set off ")
-                word(.time, look.timeOfDay == .real ? "at the real hour" : "at \(look.timeOfDay.label)",
+                word(.time, setOffPhrase(look.timeOfDay),
                      a11y: "Set off, \(look.timeOfDay.label)") {
                     PrintedSlip(title: "Set off",
                                 items: TimeOfDay.allCases.map { .init(id: $0.rawValue, label: $0.label, detail: hourLabel($0)) },
@@ -254,7 +256,7 @@ private struct SettingsBlock: View {
         }
     }
 
-    private var lineFont: Font { Typo.body(14, .semibold) }
+    private var lineFont: Font { Typo.body(13.5, .semibold) }
 
     private var dot: some View {
         Text("  ·  ").font(lineFont).foregroundStyle(Palette.ink.opacity(0.4)).accessibilityHidden(true)
@@ -289,6 +291,17 @@ private struct SettingsBlock: View {
             }
         }
         .zIndex(open == field ? 1 : 0)
+    }
+
+    private func setOffPhrase(_ t: TimeOfDay) -> String {
+        switch t {
+        case .real: "at the real hour"
+        case .dawn: "at dawn"
+        case .morning: "in the morning"
+        case .afternoon: "in the afternoon"
+        case .evening: "in the evening"
+        case .night: "at night"
+        }
     }
 
     private func hourLabel(_ t: TimeOfDay) -> String {
@@ -501,33 +514,50 @@ private struct LuggageTag: View {
                     Spacer()
                     Text("No. \(model.plan.minutes)").kickerStyle(Palette.ink.opacity(0.45), size: 9)
                 }
-                TextField("", text: $model.task,
-                          prompt: Text("write the task here").foregroundStyle(Palette.pen.opacity(0.45)), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(Typo.tagHand(21))
-                    .foregroundStyle(Palette.pen)
-                    .lineLimit(1...2)
-                    .focused($taskFocused)
-                    .frame(minHeight: 30)
-                    .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(taskFocused ? Palette.accent : Palette.ink.opacity(0.28))
-                            .frame(height: taskFocused ? 1.6 : 0.8)
-                            .animation(Motion.quick, value: taskFocused)
+                // Written by hand: the task wraps onto two lines like ink on a card; clicking
+                // (or tabbing in) swaps in the editable field.
+                let written = !model.task.isEmpty && !taskFocused
+                ZStack(alignment: .topLeading) {
+                    TextField("", text: $model.task,
+                              prompt: Text("write the task here").foregroundStyle(Palette.pen.opacity(0.45)))
+                        .textFieldStyle(.plain)
+                        .font(Typo.tagHand(18))
+                        .foregroundStyle(Palette.pen)
+                        .focused($taskFocused)
+                        .opacity(written ? 0 : 1)
+                        .accessibilityLabel("Today I'm working on")
+                    if written {
+                        Text(model.task)
+                            .font(Typo.tagHand(18))
+                            .foregroundStyle(Palette.pen)
+                            .lineSpacing(-6)
+                            .lineLimit(2)
+                            .truncationMode(.tail)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .contentShape(Rectangle())
+                            .onTapGesture { taskFocused = true }
+                            .accessibilityHidden(true)
                     }
-                    .accessibilityLabel("Today I'm working on")
+                }
+                .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58, alignment: .topLeading)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(taskFocused ? Palette.accent : Palette.ink.opacity(0.28))
+                        .frame(height: taskFocused ? 1.6 : 0.8)
+                        .animation(Motion.quick, value: taskFocused)
+                }
                 HStack(alignment: .center) {
                     Text("Admit one climber").kickerStyle(Palette.ink.opacity(0.45), size: 8.5)
                     Spacer()
                     BoardStamp(enabled: enabled)
                 }
-                .padding(.top, 6)
+                .padding(.top, 2)
             }
             .padding(.leading, 14)
             .padding(.trailing, 14)
-            .padding(.vertical, 10)
+            .padding(.vertical, 8)
         }
-        .frame(width: 310, height: 112)
+        .frame(width: 300, height: 128)
         .background {
             LuggageTagShape().fill(Palette.ink.opacity(0.2)).offset(x: 3, y: 4)
             LuggageTagShape().fill(Print.kraft)
