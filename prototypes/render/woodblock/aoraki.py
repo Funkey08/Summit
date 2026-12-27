@@ -137,8 +137,8 @@ def draw(v, mode):
         for k, (px, py, _) in enumerate(PEAKS[:2]):
             # c7: Aoraki's snow reaches further down (it stands higher), so no dark rock peak echoes it
             # c9: both summits carry deep snow; Aoraki's centred under its long summit ridge
-            cx = px - 60 * k
-            deep += (100, 118)[k] * max(0.0, 1 - abs(x - cx) / (170, 230)[k]) ** 1.2
+            cx = px - 30 * k
+            deep += (100, 150)[k] * max(0.0, 1 - abs(x - cx) / (170, 260)[k]) ** 1.2
         tongue = 22 * max(0.0, math.sin(x / 23.0 + 0.4)) ** 2 + 10 * max(0.0, math.sin(x / 9.7)) ** 2
         low.append((x, y + 30 + deep + tongue + sr.uniform(-2, 2)))
     ms = v.mask([sky_line + low]) * md
