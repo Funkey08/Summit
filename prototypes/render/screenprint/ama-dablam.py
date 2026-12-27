@@ -411,6 +411,19 @@ def scene(pr, tod, d):
     pr.line("K", [(hx + 12 * s, hb), (hx + 10 * s, hb - 36 * s)], 1.4)
     if night:
         pr.ellipse("Y", hx + 4 * s, hb - 42 * s, 3.2, 3.2, 1.0)
+    # a mani wall: a low stone wall of carved prayer stones beside the trail (pass it on the left)
+    mx0, mx1, mb = 880, 1060, MY + 70
+    wall = [(mx0, mb), (mx1, mb), (mx1 - 8, mb - 20), (mx0 + 8, mb - 20)]
+    knock(wall)
+    pr.poly("B", wall, 0.4 if not night else 0.9)
+    pr.poly("R", wall, 0.12 if not night else 0.4)
+    pr.poly("Y", wall, 0.2 if not night else 0.0)
+    pr.poly("K", [(mx0 + 8, mb - 20), (mx1 - 8, mb - 20), (mx1 - 8, mb - 16), (mx0 + 8, mb - 16)], 0.4)
+    for i in range(8):
+        sx_ = mx0 + 16 + i * 20
+        pr.rect("K", sx_, mb - 13, sx_ + 12, mb - 5, 0.55 if i % 2 else 0.35)
+        pr.rect("B" if i % 3 else "R", sx_ + 2, mb - 11, sx_ + 10, mb - 9, 0.0)
+    pr.ellipse("K", (mx0 + mx1) / 2 + 6, mb + 2, (mx1 - mx0) / 2 + 6, 3, 0.3)
 
 
 def main():
