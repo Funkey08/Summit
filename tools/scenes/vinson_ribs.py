@@ -58,8 +58,8 @@ mo = s["mountain"]
 mo["snow"]["line"] = 1.0
 mo["bands"] = bands
 mo["faces"] = [
-    {"x": 820, "side": "auto", "strength": 0.24, "depth": 0.4},
-    {"x": 984, "side": "auto", "strength": 0.2, "depth": 0.34},
+    {"x": 820, "side": "auto", "strength": 0.2, "depth": 0.26},
+    {"x": 984, "side": "auto", "strength": 0.16, "depth": 0.22},
     {"x": 240, "side": "auto", "strength": 0.18, "depth": 0.32},
 ]
 json.dump(s, open(p, "w"), indent=1, ensure_ascii=False)

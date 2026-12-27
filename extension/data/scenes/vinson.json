@@ -20,14 +20,14 @@
    {
     "x": 820,
     "side": "auto",
-    "strength": 0.24,
-    "depth": 0.4
+    "strength": 0.2,
+    "depth": 0.26
    },
    {
     "x": 984,
     "side": "auto",
-    "strength": 0.2,
-    "depth": 0.34
+    "strength": 0.16,
+    "depth": 0.22
    },
    {
     "x": 240,
