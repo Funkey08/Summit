@@ -121,7 +121,7 @@ class Scene:
                     continue
                 # a few broad spurs of different widths divided by shaded gullies (ref-2), not a periodic curtain:
                 # each spur lit on its west side, slope tone east, a narrow dark gully core at its east edge
-                xr = sx + (x - sx) / (1.0 + (y - t0) / 200.0) + 2.0 * math.sin(y * 0.07 + x * 0.02)   # pm10: ribs fan OUT downslope
+                xr = sx + (xq - sx) / (1.0 + (y - t0) / 200.0) + 2.0 * math.sin(y * 0.07 + xq * 0.02)   # pm10: ribs fan OUT downslope
                 xr = (int(xr) // 2) * 2
                 gl_ = GULLIES_DH
                 j = 0
@@ -129,10 +129,10 @@ class Scene:
                     j += 1
                 a_, b_ = gl_[j], gl_[j + 1]
                 u = (xr - a_) / float(b_ - a_)
-                lf = (0.55 if x < sx + 6 else 0.75) + 0.1 * (n2(j * 3.7 + y * 0.05) - 0.5)
+                lf = (0.55 if xq < sx + 6 else 0.75) + 0.1 * (n2(j * 3.7 + y * 0.05) - 0.5)
                 cw = 3.0 / (b_ - a_)                          # the gully core ~3 px wide whatever the spur width
                 k = 0 if u < lf else 1 if u < 1 - 2.2 * cw else 2 if u < 1 - cw else 3
-                if x > sx + 6 and k == 3:
+                if xq >= sx + 6 and k == 3:
                     k = 2                                    # the seaward shoulder: softer gullies
                 if y > HZ - 14 - int(5 * n2(x * 0.06 + 70)) + ((x // 2) % 3 == 0) * 2:
                     k = min(3, k + 1)                        # the lower flank in shade/haze toward the park
