@@ -220,6 +220,19 @@ def draw(v, mode):
         v.fill(v.ellipse_mask([(hx + 3, 717, hw_ * 0.7, 2.5)]), p["field2"], alpha=0.8)
         house(v, hx, 716, hw_, 12, walls_n, p["roof"], p["key"], lit=(mode == "night"))
     # banana plants framing the left edge, rooted below the frame (the Chagga home-garden cue)
+    # dry-grass tufts scattered on the field, larger toward the viewer (one metre scale by distance)
+    tr = np.random.default_rng(57)
+    tufts = []
+    for _ in range(26):
+        ty = tr.uniform(705, 895)
+        tx = tr.uniform(v.fx0 + 40, v.fx0 + fw - 40)
+        sz = 0.4 + 1.4 * ((ty - 700) / 200) ** 1.3
+        for b in range(int(tr.integers(4, 8))):
+            a = -math.pi / 2 + tr.uniform(-0.7, 0.7)
+            L = tr.uniform(8, 16) * sz
+            tufts.append([(tx + b * 1.5 * sz, ty), (tx + b * 1.5 * sz + math.cos(a) * L * 0.5 + 1.5 * sz, ty + math.sin(a) * L * 0.5),
+                          (tx + b * 1.5 * sz + math.cos(a) * L + 3 * sz, ty + math.sin(a) * L)])
+    v.keyline(tufts, p["field2"], 1.1, var=0.4, seed=58, many=True, alpha=0.9)
     banana(v, v.fx0 + 40, 915, 1.55, p, 501)
     banana(v, v.fx0 + 150, 925, 1.2, p, 502)
     banana(v, v.fx0 + fw - 30, 930, 1.3, p, 503)

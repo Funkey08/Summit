@@ -1,0 +1,323 @@
+"""Mount Everest from Kala Patthar, as a shin-hanga print after Hiroshi Yoshida's Himalaya series (1931).
+
+Run: nice uv run --with numpy --with pillow python prototypes/render/woodblock/everest.py
+Writes everest-h12.00-app.png (noon), everest-h21.00-app.png (moonlit night) and
+wallpaper/everest.png (sunset alpenglow) into the night folder.
+
+Layers (from the peak data, 1600x900 frame): layer 2 = Changtse (x~180) and Everest (756, 244);
+layer 3 = the nearer West Shoulder (x~620, y~320) and Nuptse (1292, 230). The Khumbu valley is filled
+with a flat sea of cloud (references/everest/notes.md, ref-4), the near crest of Kala Patthar carries
+the cairn with prayer flags (ref-5, ref-6), and a wind plume streams off the summit (ref-1).
+"""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(__file__))
+import woodblock as wb  # noqa: E402
+
+D = wb.load_peak("everest")
+L1, L2, L3 = (np.array(D["layers"][i]["ridge"], dtype=float) for i in (1, 2, 3))
+XS = np.arange(401) * 4.0
+SX, SY = 756.0, 244.0
+SEA = 632.0  # top of the cloud sea in the Khumbu valley
+
+PAL = {
+    "noon": dict(sky0="#1d2f78", sky1="#c9d9ea", far="#c6d2e6", far2="#a9b8d4", snow="#fbfbf6", snowsh="#9fb1d8",
+                 snowsh2="#7085b8", rock="#3a3442", rock2="#5a4e52", band="#b49a72", key="#1e2440", flute="#c3cee4",
+                 cloud="#ffffff", cloudsh="#d5deec", cloudsh2="#a7b5cf", crest="#3b3536", crest2="#5a5050",
+                 crestkey="#1c1a22", flags=["#2f6fb8", "#f4f1e6", "#c8402e", "#3f8a4c", "#e6b93a"], pole="#2a2424"),
+    "night": dict(sky0="#070b26", sky1="#2c3d78", far="#3a4a80", far2="#2c3a6c", snow="#d4dcf0", snowsh="#7486b8",
+                  snowsh2="#56689c", rock="#141830", rock2="#1e2440", band="#4a4a6a", key="#070a1e", flute="#9aaad0",
+                  cloud="#6f80b2", cloudsh="#4a5b90", cloudsh2="#33427a", crest="#0e1124", crest2="#181c36",
+                  crestkey="#05060f", flags=["#2a3e78", "#8a90b4", "#5a3050", "#2a4a58", "#6a6050"], pole="#05060f"),
+    "dusk": dict(sky0="#2a2f6e", sky1="#f3b98e", far="#c9a3b6", far2="#a68aa8", snow="#ffe1c8", snowsh="#9f93bf",
+                 snowsh2="#7c74a6", rock="#4a3040", rock2="#73464a", band="#d6a070", key="#241f42", flute="#e9c3b8",
+                 cloud="#fbd9c6", cloudsh="#d6a2ae", cloudsh2="#a97f9c", crest="#2e2630", crest2="#4a3a40",
+                 crestkey="#14101a", flags=["#2f5aa0", "#f1e2d0", "#c0402e", "#3a7a50", "#e0a43a"], pole="#1c1618"),
+}
+
+# peaks and their shaded (north-west, left) flanks: (peak x, peak y, base-of-spine x, left limit x, layer)
+SPINES = [(180, 410, 150, -10, 2), (SX, SY, 700, 300, 2), (620, 320, 560, 330, 3), (1292, 230, 1210, 1010, 3)]
+
+
+def pts(r, x0=-20, x1=1620):
+    return [(x, float(np.interp(x, XS, r))) for x in np.arange(x0, x1 + 0.1, 4.0)]
+
+
+def layer_mask(v, r, bottom=900):
+    return v.mask([pts(r) + [(1620, bottom), (-20, bottom)]])
+
+
+def shade_poly(px, py, bx, lx, r):
+    """The face turned away from the sun: between the peak's spine (peak -> base) and the left saddle,
+    whose edge runs down from the saddle (no vertical cut lines)."""
+    xs = np.arange(lx, px, 4.0)
+    ys = np.interp(xs, XS, r)
+    i = int(np.argmax(ys))
+    sx, sy = float(xs[i]), float(ys[i])
+    # the spine is a ragged arete: a stepped line with buttress kinks, not a straight beam
+    rng = np.random.default_rng(int(px))
+    spine = [(px, py)]
+    n = 12
+    for k in range(1, n + 1):
+        t = k / n
+        x = px + (bx - px) * t + (1 if k % 2 else -1) * rng.uniform(8, 34) * math.sin(t * math.pi) ** 0.5
+        spine.append((x, py + (900 - py) * t ** 1.1))
+    # the far edge runs down from the saddle as a second ragged arete
+    edge = []
+    ex = sx + 0.35 * (900 - sy)
+    for k in range(n, -1, -1):
+        t = k / n
+        edge.append((sx + (ex - sx) * t + (1 if k % 2 else -1) * rng.uniform(6, 26) * math.sin(t * math.pi) ** 0.5,
+                     sy + (900 - sy) * t))
+    return [(sx - 2, sy - 30), (px, py - 30)] + spine + edge
+
+
+def flutes(v, r, x0, x1, col, seed, alpha, ymax, w=0.8):
+    """Ice flutes: carved strokes running down the fall line from the ridge, irregular spacing and length."""
+    rng = np.random.default_rng(seed)
+    strokes = []
+    x = x0
+    while x < x1:
+        y0 = float(np.interp(x, XS, r)) + rng.uniform(4, 12)
+        L = rng.uniform(20, 120)
+        lean = rng.uniform(-0.25, 0.25)
+        pts_ = [(x + lean * L * t + math.sin(t * 3 + x) * 2, y0 + L * t) for t in np.linspace(0, 1, 6)]
+        pts_ = [(a, min(b, ymax)) for a, b in pts_]
+        if pts_[-1][1] - pts_[0][1] > 8:
+            strokes.append(pts_)
+        x += rng.uniform(8, 30)
+    v.keyline(strokes, col, w, var=0.45, seed=seed, alpha=alpha, many=True)
+
+
+def rock_bands(v, r, x0, x1, col, seed, m, alpha=0.85):
+    """Rock ribs showing through the ice: dark tapered spurs running down the fall line from the
+    ridge, uneven spacing and length, some with a short side branch (Nuptse's ribbed wall)."""
+    rng = np.random.default_rng(seed)
+    polys = []
+    x = x0
+    while x < x1:
+        top = float(np.interp(x, XS, r)) + rng.uniform(4, 30)
+        L = rng.uniform(25, 120)
+        w = rng.uniform(5, 16)
+        lean = rng.uniform(-0.45, 0.35) * L
+        wig = rng.uniform(-6, 6)
+        # a wedge: broad where the rock breaks through high on the face, tapering into the ice below
+        polys.append([(x - w * 0.3, top), (x + w, top + w * 0.3), (x + w * 0.5 + lean * 0.5 + wig, top + L * 0.5),
+                      (x + lean + 1, top + L), (x + lean * 0.5 + wig - w * 0.3, top + L * 0.45)])
+        if rng.random() < 0.3:
+            bxx, byy = x + lean * 0.5 + wig, top + L * 0.5
+            fl = L * rng.uniform(0.25, 0.45)
+            polys.append([(bxx, byy), (bxx + 3, byy + 1), (bxx + fl * 0.4, byy + fl), (bxx + fl * 0.35 - 2, byy + fl * 0.95)])
+        x += rng.uniform(26, 90)
+    v.fill(v.mask(polys) * m, col, alpha)
+
+
+def prayer_flags(v, p, strings, seed):
+    rng = np.random.default_rng(seed)
+    cols = p["flags"]
+    for (x0, y0, x1, y1, sag) in strings:
+        line = []
+        for t in np.linspace(0, 1, 30):
+            line.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + sag * 4 * t * (1 - t)))
+        v.keyline(line, p["pole"], 0.7, var=0.1, seed=seed)
+        n = int(math.hypot(x1 - x0, y1 - y0) / 9)
+        for k in range(1, n):
+            t = k / n
+            x = x0 + (x1 - x0) * t
+            y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t)
+            w, h = 6.0, rng.uniform(7, 9)
+            sw = rng.uniform(-1.5, 2.5)  # the flag lifts in the wind
+            v.fill(v.mask([[(x - w / 2, y), (x + w / 2, y), (x + w / 2 + sw, y + h), (x - w / 2 + sw, y + h)]]), cols[k % 5],
+                   alpha=0.95)
+
+
+def draw(v, mode):
+    p = PAL[mode]
+    full = np.ones((v.H, v.W), dtype=np.float32)
+    fw = v.W / v.s
+    # --- sky: Yoshida's deep high-altitude blue wiped to pale at the horizon -------------
+    v.bokashi(full, p["sky0"], v.fy0, p["sky1"], 640, gamma=0.75)
+    if mode == "night":
+        mx, my = 380.0, 150.0
+        v.radial(full, "#5468a6", mx, my, 20, 200, alpha=0.5)
+        sr = np.random.default_rng(5)
+        stars = [(sr.uniform(v.fx0, v.fx0 + fw), sr.uniform(v.fy0, 420)) for _ in range(160)]
+        sky_top = np.minimum(L2, L3)
+        stars = [s for s in stars if math.hypot(s[0] - mx, s[1] - my) > 80 and s[1] < np.interp(s[0], XS, sky_top) - 14]
+        v.dots(stars[:100], "#e9ecf8", 0.8, alpha=0.8)
+        v.dots(stars[100:], "#f2f2fa", 1.3, alpha=0.95)
+        v.fill(v.ellipse_mask([(mx, my, 24, 24)]), "#f6efcf")
+    if mode == "dusk":
+        v.radial(full, "#ffcf9e", v.fx0 + fw * 0.05, 600, 40, 560, alpha=0.4)
+    # high wispy cloud bank, upper left (room for a title stays above the summit)
+    if mode != "night":
+        wb.yoshida_cloud(v, v.fx0 + fw * 0.17, max(185, v.fy0 + 100), 260, 30, 401, p["cloud"], p["cloudsh2"])
+    # --- far range (layer 1) -----------------------------------------------------------------
+    v.bokashi(layer_mask(v, L1), p["far"], 560, p["far2"], 680)
+    # --- layer 2: Changtse and Everest --------------------------------------------------------
+    m2 = layer_mask(v, L2)
+    v.bokashi(m2, p["snow"], 240, p["snowsh"], 650, gamma=1.4)
+    for px, py, bx, lx, lay in SPINES:
+        if lay == 2:
+            v.bokashi(m2 * v.mask([shade_poly(px, py, bx, lx, L2)]), p["snowsh"], py, p["snowsh2"], 620, alpha=0.95)
+    # the black pyramid: the wind-scoured summit rock of the south-west face, bounded above by the true
+    # ridge and below by a ragged snow edge; the Yellow Band crosses it
+    pl, pr = SX - 64, SX + 78
+    top_edge = [(x, float(np.interp(x, XS, L2)) - 3) for x in np.arange(pl, pr + 0.1, 4.0)]
+    br = np.random.default_rng(12)
+    low_edge = []
+    for x in np.arange(pr, pl - 0.1, -6.0):
+        t = (x - pl) / (pr - pl)
+        # a V: the rock triangle narrows down to the snow of the south-west face below the summit
+        vdepth = 92 * (1 - abs(t - 0.45) / 0.55) ** 1.2
+        y = float(np.interp(x, XS, L2)) + 6 + max(0.0, vdepth) + br.uniform(-4, 4)
+        low_edge.append((x, y))
+    mp = v.mask([top_edge + low_edge]) * m2
+    v.bokashi(mp, p["rock"], SY, p["rock2"], 350)
+    band = [(SX - 60, 296), (SX + 10, 302), (SX + 76, 292), (SX + 76, 297), (SX + 8, 308), (SX - 60, 302)]
+    v.fill(v.mask([band]) * mp, p["band"], alpha=0.75)
+    # the lit right half of the pyramid, a second rock block
+    v.fill(mp * v.mask([[(SX + 2, SY - 5), (SX + 120, SY - 5), (SX + 120, 400), (SX + 30, 400)]]), p["rock2"], alpha=0.55)
+    # snow ledges on the pyramid, uneven
+    lr = np.random.default_rng(13)
+    ledges = []
+    for k in range(9):
+        y = SY + 22 + k * 11 + lr.uniform(-3, 3)
+        x = SX - 30 + lr.uniform(-10, 40)
+        w = lr.uniform(8, 26)
+        ledges.append([(x, y), (x + w, y + w * 0.25), (x + w - 2, y + w * 0.25 + 2.5), (x + 2, y + 2)])
+    v.fill(v.mask(ledges) * mp, p["snow"], alpha=0.85)
+    flutes(v, L2, 40, 330, p["flute"], 21, 0.5, 600)
+    flutes(v, L2, 830, 1000, p["snowsh2"], 22, 0.45, 600)
+    v.keyline(pts(L2, -20, 1100), p["key"], 1.4, seed=1)
+    # the wind plume off the summit (streams to the right, as in ref-1), a thin layered bokashi streak
+    if mode != "night":
+        # a lobed streak that thins and breaks up downwind (each puff its own size, like a carved block)
+        prng = np.random.default_rng(91)
+        puffs = []
+        for k in range(7):
+            t = k / 6
+            puffs.append((SX + 18 + t * 200 + prng.uniform(-4, 4), SY - 5 - 9 * math.sin(t * 2.4) + prng.uniform(-2, 2),
+                          40 - 18 * t + prng.uniform(-3, 3), 10 - 5 * t + prng.uniform(-1, 1)))
+        mpl = v.ellipse_mask(puffs) * v.mask([[(SX - 4, SY + 2), (SX + 300, SY - 40), (SX + 300, SY + 8), (SX + 20, SY + 12)]])
+        v.hbokashi(mpl, p["cloud"], SX + 20, p["cloudsh"], SX + 260, alpha=0.9)
+        v.fill(v.ellipse_mask([(x + 4, y + h * 0.5, w * 0.8, h * 0.35) for x, y, w, h in puffs[:6]]) * mpl, p["cloudsh2"], alpha=0.5)
+    # --- layer 3: West Shoulder and Nuptse, nearer, brighter ---------------------------------------
+    m3 = layer_mask(v, L3)
+    v.bokashi(m3, p["snow"], 230, p["snowsh"], 660, gamma=1.3)
+    for px, py, bx, lx, lay in SPINES:
+        if lay == 3:
+            v.bokashi(m3 * v.mask([shade_poly(px, py, bx, lx, L3)]), p["snowsh"], py, p["snowsh2"], 640, alpha=0.95)
+    rock_bands(v, L3, 1040, 1600, p["rock2"], 31, m3, alpha=0.6)
+    rock_bands(v, L3, 340, 760, p["rock2"], 32, m3, alpha=0.5)
+    rock_bands(v, L2, 60, 300, p["rock2"], 36, m2 * (1 - m3.full()), alpha=0.55)
+    flutes(v, L3, 1300, 1600, p["snowsh2"], 33, 0.75, 640, w=1.1)
+    flutes(v, L3, 630, 960, p["snowsh"], 34, 0.85, 640, w=1.1)
+    flutes(v, L3, 1020, 1290, p["flute"], 35, 0.7, 640, w=1.1)
+    v.keyline(pts(L3), p["key"], 1.7, seed=2)
+    # Nuptse's grey rock band: a broken strip that follows the wall a set depth below the crest
+    nb = np.random.default_rng(37)
+    bands = []
+    x = 1060.0
+    while x < 1620:
+        w = nb.uniform(30, 90)
+        d0 = 95 + 30 * math.sin(x / 90.0) + nb.uniform(-6, 6)
+        y0 = float(np.interp(x, XS, L3)) + d0
+        y1 = y0 + w * nb.uniform(0.05, 0.18)  # strata dip gently, not along the crest
+        th = nb.uniform(5, 12)
+        bands.append([(x, y0), (x + w, y1), (x + w - 4, y1 + th * 0.8), (x + 3, y0 + th)])
+        x += w + nb.uniform(8, 40)
+    v.fill(v.mask(bands) * m3, p["rock2"], alpha=0.0)  # disabled: thin bars read as sticks (kept for the next pass)
+    # --- the sea of cloud filling the Khumbu valley ------------------------------------------------
+    sea = v.mask([[(-40, SEA + 10), (1640, SEA + 10), (1640, 900), (-40, 900)]])
+    v.bokashi(sea, p["cloud"], SEA, p["cloudsh2"], 900, gamma=1.0)
+    xb = v.fx0 - 140
+    k = 0
+    while xb < v.fx0 + fw + 140:
+        wcl = 170 + (k * 37 % 5) * 45
+        hcl = 20 + (k * 53 % 4) * 8
+        wb.yoshida_cloud(v, xb + wcl / 2, SEA + 16 + (k % 3) * 4, wcl, hcl, 420 + k, p["cloud"], p["cloudsh2"])
+        xb += wcl * 0.75
+        k += 1
+    # a second, nearer tier of cloud tops, lower and larger, then a third, nearest, darker in its shade
+    for tier, (y0c, wbase, hbase, sd0) in enumerate([(742, 260, 30, 460), (842, 360, 44, 480)]):
+        xb = v.fx0 - 100 - tier * 90
+        k = 0
+        while xb < v.fx0 + fw + 140:
+            wcl = wbase + (k * 41 % 4) * 60
+            hcl = hbase + (k * 29 % 3) * 10
+            wb.yoshida_cloud(v, xb + wcl / 2, y0c + (k % 2) * 10, wcl, hcl, sd0 + k, p["cloud"], p["cloudsh2"])
+            xb += wcl * 0.8
+            k += 1
+    # --- the Kala Patthar crest: broken dark blocks, the cairn and prayer flags -----------------------
+    # a dark rock spur at the right corner too (the moraine ridge), so the cloud sea sits in a frame
+    sp = [(v.fx0 + fw + 30, 905), (v.fx0 + fw + 30, 742)]
+    srng = np.random.default_rng(81)
+    x = v.fx0 + fw + 30
+    while x > v.fx0 + fw * 0.8:
+        t = (v.fx0 + fw + 30 - x) / (fw * 0.2 + 30)
+        sp.append((x, 742 + 150 * t ** 1.4 + srng.uniform(-5, 5)))
+        x -= srng.uniform(14, 30)
+    sp.append((v.fx0 + fw * 0.8 - 30, 905))
+    msp = v.mask([sp])
+    v.bokashi(msp, p["crest2"], 742, p["crest"], 900)
+    v.keyline(sp[1:-1], p["crestkey"], 1.5, seed=82)
+    cr = np.random.default_rng(71)
+    cx0 = v.fx0 - 20
+    crest = [(cx0, 900)]
+    x = cx0
+    while x < v.fx0 + fw * 0.72:
+        t = (x - cx0) / (fw * 0.72)
+        y = 716 + 170 * t ** 1.5 + cr.uniform(-6, 6)
+        crest.append((x, y))
+        x += cr.uniform(14, 34)
+    crest += [(v.fx0 + fw * 0.72 + 40, 905), (cx0, 905)]
+    mc = v.mask([crest])
+    v.bokashi(mc, p["crest2"], 760, p["crest"], 900)
+    # block facets: lit tops of a few broken boulders, carved lines between them
+    facets = []
+    for k in range(14):
+        bx = cx0 + cr.uniform(0, fw * 0.55)
+        by = float(np.interp(bx, [q[0] for q in crest[:-2]], [q[1] for q in crest[:-2]])) + cr.uniform(6, 60)
+        s = cr.uniform(10, 26)
+        facets.append([(bx, by), (bx + s, by - s * 0.3), (bx + s * 1.6, by + s * 0.1), (bx + s * 0.6, by + s * 0.35)])
+    v.fill(v.mask(facets) * mc, p["crest2"], alpha=0.9)
+    v.keyline(crest[1:-2], p["crestkey"], 1.6, seed=72)
+    # the cairn on the high point, at one scale with the flags (blocks ~1 m)
+    kx, ky = v.fx0 + fw * 0.09, 726.0
+    cairn = [(kx - 26, ky + 4), (kx - 20, ky - 22), (kx - 9, ky - 40), (kx + 6, ky - 44), (kx + 18, ky - 26), (kx + 26, ky + 6)]
+    v.fill(v.mask([cairn]), p["crest"])
+    v.fill(v.mask([[(kx - 18, ky - 22), (kx - 9, ky - 40), (kx + 4, ky - 42), (kx - 2, ky - 24)]]), p["crest2"])
+    v.keyline(cairn, p["crestkey"], 1.2, seed=73)
+    pole = (kx - 2, ky - 96)
+    v.keyline([(kx - 2, ky - 40), pole], p["pole"], 1.6, seed=74)
+    prayer_flags(v, p, [(pole[0], pole[1], v.fx0 + fw * 0.34, 812, 18), (pole[0], pole[1] + 10, v.fx0 + fw * 0.22, 800, 12),
+                        (pole[0], pole[1] + 4, v.fx0 - 30, ky - 30, 10)], 75)
+    if mode == "night":
+        # a headlamp on the crest: one climber starting down
+        hx, hy = v.fx0 + fw * 0.3, 808
+        v.radial(v.ellipse_mask([(hx, hy, 30, 30)]), "#ffd27a", hx, hy, 2, 30, alpha=0.5)
+        v.dots([(hx, hy)], "#fff1c0", 1.8)
+    v.paper(0.010 if mode != "night" else 0.007)
+
+
+def main():
+    out = wb.NIGHT
+    t0 = time.time()
+    fw = 1405.0
+    for mode, name in [("noon", "everest-h12.00-app.png"), ("night", "everest-h21.00-app.png")]:
+        v = wb.View(1280, 820, 0.0, 0.0, fw, ss=3, seed=7)
+        draw(v, mode)
+        print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
+    v = wb.wall_view(SX - 0.5 * 1200, 100, 1200, ss=2)
+    draw(v, "dusk")
+    print(v.save(os.path.join(out, "wallpaper", "everest.png")), round(time.time() - t0, 1))
+
+
+if __name__ == "__main__":
+    main()
