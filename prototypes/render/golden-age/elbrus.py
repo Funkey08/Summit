@@ -193,6 +193,11 @@ def build(mode, W, H):
     s.circle(hx, hy - 58, 7, "#c89a78" if mode == "noon" else c["burka"])
     s.p(path([(hx - 9, hy - 62), (hx + 9, hy - 62), (hx + 8, hy - 74), (hx - 8, hy - 74)]), "#ece6da" if mode == "noon" else c["wall2"])
     # a tall pine framing the right edge (Pinus sylvestris hamata: flat-topped crown in layers, orange upper trunk)
+    # a lammergeier soaring past the East dome and two choughs (the notes' birds; bigger than true)
+    bird = {"noon": "#2a2226", "night": "#0a0a1c", "dusk": "#241a22"}[mode]
+    for (bx, by, sc) in [(1180, 360, 1.6), (1090, 410, 0.7), (1130, 395, 0.6)]:
+        s.p(f"M{bx - 16 * sc},{by - 2 * sc} Q{bx - 7 * sc},{by - 7 * sc} {bx},{by} Q{bx + 7 * sc},{by - 7 * sc} {bx + 16 * sc},{by - 3 * sc} "
+            f"Q{bx + 7 * sc},{by - 3 * sc} {bx},{by + 3 * sc} Q{bx - 7 * sc},{by - 2 * sc} {bx - 16 * sc},{by - 2 * sc} Z", bird)
     # (a tall framing pine at the right edge was dropped: a bare pole cut by the frame, its crown against the dome)
     return s.text()
     tx, ty = 1520, 1000
