@@ -46,10 +46,10 @@ PAL = {
         rock=['#59607e', '#4a506e', '#3c425e', '#30354e', '#252940'],
         scrub=['#3e4a5a', '#333e4e', '#293343', '#202938', '#18202d'],
         forest=['#151c26', '#0f151d'],
-        tus=['#6e6a66', '#5a5654', '#474444', '#363436', '#262428'],
-        moss=['#3a4440', '#2c3532', '#202725'],
+        tus=['#4c4b50', '#3e3d44', '#323138', '#26252c', '#1b1a20'],
+        moss=['#2e3634', '#242b2a', '#1a201f'],
         water=['#34477a', '#2a3b68', '#213058', '#1a274a', '#141f3e', '#2a3656'],
-        wood=['#4a4c5c', '#363846', '#262834'],
+        wood=['#40424e', '#30323c', '#22242c'],
         hiker='#fff0be', headlamp='#fff4c8', star='#fff8e6', star2='#9aa6c8',
     ),
 }
@@ -67,7 +67,6 @@ def cone_line(M):
         if x > sx:
             y += 2.0 * math.sin(math.pi * min(1.0, max(0.0, (d - 0.55) / 0.45)))   # right shoulder (ref-1)
         top[x] = y
-    top[sx] = YA - 1
     return np.round(top).astype(int), sx, 1.0
 
 
@@ -116,8 +115,8 @@ class Scene:
                 # radial gullies: a 1-D noise over the angle, gently warped with depth; more open lower down
                 u = th * 26.0 + (f_rib2(dy * 0.05) - 0.5) * 2.6 + (f_zone(dy * 0.17 + 3) - 0.5) * 0.6
                 g = f_rib(u * 1.0 + 40)
-                thr = 0.72 - 0.16 * min(1.0, dy / 50.0)
-                gully = g > thr and dy > 7
+                thr = 0.78 - 0.22 * min(1.0, dy / 50.0)
+                gully = g > thr and dy > 10
                 lit_rib = (not gully) and f_rib(u + 0.52 + 40) > thr and dy > 9
                 t = dy / float(YH - YA)
                 zj = (f_zone(x * 0.09) - 0.5) * 0.18
@@ -151,6 +150,9 @@ class Scene:
                         img[y, x] = sn[0 if k < ww - 1 else 1]
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
+        for _ in range(3):                                   # the fall line under the summit: no 1-px columns
+            if widen_hairlines(img, mask, min_len=4, side=-1) == 0:
+                break
         # the forest sliver at the foot (Ahukawakawa basin edge): dark, low, scalloped, barely visible
         fr = P.ramp('forest')
         f = vnoise(41)
@@ -257,6 +259,7 @@ class Scene:
         for (y, x) in ((180, 262.0), (198, 268.0), (206, 316.0), (172, 286.0)):
             self.tussock(fg, x, y, 6 + r.random() * 5, 7 + r.random() * 4, r)
         widen_hairlines(fg, None, min_len=4, side=1)
+        widen_hairlines(fg.T, None, min_len=4, side=1)
 
     def tussock(self, img, cx, by, hh, ww, r):
         """A red-tussock clump (ref-1, ref-3): a fountain of 2-px blades from one dark base, each arching
@@ -320,6 +323,7 @@ class Scene:
         ok = sy >= 0
         refl = np.where(ok, src[np.clip(sy, 0, H - 1), xs], P('water', 0))
         img[ys, xs] = self.lut[refl]
+        widen_hairlines(img, self.water, min_len=4, side=1)      # the LUT can merge a 2-px gully's sides
         # shallow silt floor showing through near the near shore where the reflection is sky
         mark('water', img)
         img[fm] = f[fm]
