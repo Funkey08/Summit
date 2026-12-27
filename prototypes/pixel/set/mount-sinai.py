@@ -40,7 +40,7 @@ PAL = {
         lead=['#9298a2', '#6c7280'], tile=['#c0663c', '#8e4630'],
         cypress=['#34482e', '#22321f'], garden=['#7a9450', '#5a7440', '#3f5630'],
         scrub=['#a3ab86', '#7f8a6a', '#5f6a52'], trunk=['#6e4e3a', '#4a3428'],
-        camel=['#d8b07c', '#b48a5c', '#8a6646'], robe=['#f4f0e4', '#c8c2b4'], cloth=['#2a2428'],
+        camel=['#c8925a', '#9c6c40', '#74502e'], robe=['#f4f0e4', '#c8c2b4'], cloth=['#2a2428'],
         skin='#9a6648', win='#5a4a48', torch='#5a4a48', sun='#fffbea', star='#ffffff', star2='#ffffff',
         bird='#4a3a40',
     ),
@@ -99,21 +99,27 @@ def path_points(pts, step=1.0):
     return out
 
 
-CAMEL_SPRITE = [   # facing left; h head/neck, b body, r saddle rug, t tail, l legs
-    '.hh.................',
-    'hhhh................',
-    '.hhh.......rrr......',
-    '..hh.....rrrrrr.....',
-    '..hh....bbbbbbbb....',
-    '..hhh.bbbbbbbbbbb...',
-    '...hhbbbbbbbbbbbbb..',
-    '....bbbbbbbbbbbbbbbt',
-    '.....bbbbbbbbbbbbb.t',
-    '.....ll..ll..ll..ll.',
-    '.....ll..ll..ll..ll.',
-    '.....ll..ll..ll..ll.',
-    '.....ll..ll..ll..ll.',
-    '.....ll..ll..ll..ll.',
+CAMEL_SPRITE = [   # a dromedary facing left; h head/neck, b body, r saddle rug, t tail, L near legs, l far legs
+    '.hhh....................',
+    'hhhh....................',
+    '..hh..........bbb.......',
+    '..hhh.......bbbbbbb.....',
+    '...hhh.....bbbbbbbbb....',
+    '....hhh...bbbbbbbbbbb...',
+    '.....hhhbbrrrrrrrrbbbb..',
+    '......hhbbrrrrrrrrbbbbbt',
+    '.......bbbrrrrrrrrbbbbbt',
+    '.......bbbbbbbbbbbbbbb.t',
+    '........bbbbbbbbbbbbb...',
+    '........LLll......LLll..',
+    '........LLll......LLll..',
+    '........LLll......LLll..',
+    '........LLll......LLll..',
+    '........LLll......LLll..',
+    '........LLll......LLll..',
+    '........LLll......LLll..',
+    '........LLll......LLll..',
+    '.......LL..ll....LL..ll.',
 ]
 
 
@@ -206,20 +212,20 @@ class Scene:
                         if img[yy, x] in (rk[0], rk[1]):
                             img[yy, x] = rk[2]
         # sand gullies between domes: pale fans widening downward to the talus apron
-        for gx, gy in ((134, 70), (172, 66), (208, 64), (98, 84), (244, 72), (276, 90), (60, 92)):
+        for gx, gy in ((134, 104), (210, 100)):
             for y in range(gy, FOOT + 2):
-                hw = 1.0 + (y - gy) ** 0.75 * 0.45
+                hw = 1.3 + (y - gy) ** 0.7 * 0.45
                 c = gx + (fz(y * 0.12 + gx) - 0.5) * 3
                 for x in range(int(round(c - hw)), int(round(c + hw)) + 1):
                     if 0 <= x < W and img[y, x] >= 0 and y > top[x] + 3:
-                        img[y, x] = sd[1] if x < c else sd[2]
+                        img[y, x] = sd[2] if x < c else rk[2]
         # straight black dykes cutting the granite (two bands, 2 px)
-        for (x0, y0, x1, y1) in ((150, 56, 196, 118), (214, 60, 262, 104), (70, 86, 102, 128)):
+        for (x0, y0, x1, y1) in ((152, 60, 172, 92), (222, 64, 240, 86), (74, 92, 88, 112)):
             n = max(abs(x1 - x0), abs(y1 - y0))
             for t in range(n + 1):
                 x = int(round(x0 + (x1 - x0) * t / n))
                 y = int(round(y0 + (y1 - y0) * t / n))
-                if (t // 9) % 5 == 4:
+                if (t // 5) % 3 == 2:
                     continue                                          # broken where boulders cover it
                 for dx in (0, 1):
                     if 0 <= x + dx < W and img[y, x + dx] >= 0 and y > top[x + dx] + 2:
@@ -236,12 +242,12 @@ class Scene:
         despeckle(img, img >= 0, passes=2)
         onrock = img >= 0
         # the Camel Path (pale, zigzag on the east flank) and the Steps of Repentance up the gully
-        line(img, CAMEL, sd[0], mask=onrock)
-        for y in range(46, 140, 3):
+        line(img, CAMEL, sd[1], mask=onrock)
+        for y in range(50, 136, 5):
             x = int(round(176 + (y - 46) * 0.05 + (fz(y * 0.2 + 70) - 0.5) * 3))
-            for dx in (0, 1, 2):
+            for dx in (0, 1):
                 if onrock[y, x + dx]:
-                    img[y, x + dx] = sd[0]
+                    img[y, x + dx] = sd[1]
         # a stone tea hut on the path
         hx, hy = 124, 124
         for y in range(hy - 4, hy + 1):
@@ -378,7 +384,7 @@ class Scene:
                 img[y, x] = gt[0] if v < 0.5 else gt[1]
         # boulders: rounded granite blocks with lit tops/left, shade right and below
         r = rng(433)
-        bl = [(14, 150, 16, 10), (40, 158, 12, 8), (4, 176, 14, 12), (60, 166, 9, 6), (284, 156, 14, 10),
+        bl = [(92, 158, 7, 5), (176, 166, 6, 4), (204, 170, 8, 5), (232, 162, 5, 3), (14, 150, 16, 10), (40, 158, 12, 8), (4, 176, 14, 12), (60, 166, 9, 6), (284, 156, 14, 10),
               (308, 150, 16, 12), (270, 168, 10, 7), (300, 174, 18, 12), (110, 174, 6, 4), (236, 176, 7, 4)]
         for (cx, cy, rx, ry) in bl:
             for y in range(cy - ry - 2, cy + ry + 2):
@@ -404,31 +410,41 @@ class Scene:
                 if 0 <= x < W and img[y, x] in (gt[0], gt[1]):
                     img[y, x] = sd[0]
         # an umbrella acacia (right), grey-green broom and low shrubs
-        tree(img, 262, 170, 28, 'acacia', P.ramp('scrub'), P.ramp('trunk'), r)
+        tree(img, 300, 182, 30, 'acacia', P.ramp('scrub'), P.ramp('trunk'), r)
         for (x, b, h) in ((70, 172, 6), (92, 176, 5), (226, 178, 6), (244, 172, 5), (32, 186, 7), (290, 190, 6),
                           (150, 168, 4)):
             tree(img, x, b, h, 'broadleaf', P.ramp('scrub'), P.ramp('trunk'), r)
         despeckle(img, img >= 0, passes=1)
+        # a few pilgrims walking up the trail toward the monastery (bright jackets, near scale)
+        for (qx, qb, jc) in ((178, 167, P('tile', 0)), (186, 165, P('robe', 0)), (192, 166, P('lead', 0)),
+                             (214, 160, P('tile', 1))):
+            for y in range(qb - 7, qb + 1):
+                for x in range(qx, qx + 2):
+                    put(img, x, y, (jc if y < qb - 3 else P('cloth')) if y > qb - 6 else P('skin'))
+        for (x, b, h) in ((104, 168, 5), (196, 176, 4), (250, 170, 6), (168, 180, 5)):
+            tree(img, x, b, h, 'broadleaf', P.ramp('scrub'), P.ramp('trunk'), r)
         # a Bedouin (white robe, dark headcloth) leading two camels with red saddle rugs along the path
         cm, rb = P.ramp('camel'), P.ramp('robe')
         tile = P.ramp('tile')
-        for (ox, oy) in ((128, 160), (149, 163)):
+        for (ox, oy) in ((126, 152), (153, 155)):
             for j, row in enumerate(CAMEL_SPRITE):
                 for i, ch in enumerate(row):
                     x, y = ox + i, oy + j
                     if ch == 'h' or ch == 'b':
-                        c = cm[0] if (j < 6 and ch == 'b') or (ch == 'h' and i < 2) else cm[1]
-                        if ch == 'b' and j >= 8:
+                        c = cm[0] if (j < 6 and ch == 'b') or (ch == 'h' and j < 3) else cm[1]
+                        if ch == 'b' and j >= 10:
                             c = cm[2]
                         put(img, x, y, c)
                     elif ch == 'r':
-                        put(img, x, y, tile[0] if j < 3 else tile[1])
+                        put(img, x, y, tile[0] if j < 8 else tile[1])
                     elif ch == 't':
                         put(img, x, y, cm[2])
+                    elif ch == 'L':
+                        put(img, x, y, cm[1])
                     elif ch == 'l':
-                        put(img, x, y, cm[1] if i % 3 == 2 else cm[2])
+                        put(img, x, y, cm[2])
         # the lead rope's man, in front of the first camel
-        px, pb = 120, 175
+        px, pb = 120, 176
         for y in range(pb - 9, pb + 1):
             for x in range(px, px + 3):
                 put(img, x, y, rb[0] if x < px + 2 else rb[1])
