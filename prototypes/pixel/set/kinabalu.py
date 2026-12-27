@@ -591,7 +591,9 @@ class Scene:
         sky = img.copy()
         if night:
             paint_orb(P, img, 262, 22, 4.6, crescent=True)
-            draw_stars(P, img, star_field(9, 150, 64), 0, 1, sky=set(P.ramp('sky')))
+        self.skyb = img.copy()                                          # c6: sky + moon; stars twinkle in frame()
+        self.stars = star_field(9, 150, 64) if night else None
+        self.skyset = set(P.ramp('sky'))
         land = img.copy()
         paint_crown(P, land, night)
         paint_forest(P, land)
@@ -664,7 +666,13 @@ class Scene:
         self.cmask = (YY < ROCK_FOOT[XX] - 4) | (YY >= FARM[XX] - 3) | (land != pre_pines)
 
     def frame(self, fi=0):
-        img = self.base.copy()
+        img = self.skyb.copy()
+        mark('sky', img)
+        if self.stars is not None:
+            draw_stars(self.P, img, self.stars, fi, NF, sky=self.skyset)          # whole-loop harmonics
+        mark('stars', img)
+        lm = self.base != self.skyb
+        img[lm] = self.base[lm]
         mark('land', img)
         if self.masses is not None:
             before = img.copy()
@@ -686,13 +694,14 @@ def main():
         app, _ = save_still(sc.P, f0, out, PEAK, HOURS[tod])
         stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))),
                           check=check_png(app, sc.P))
-        if '--loop' in sys.argv and tod == 'noon':           # c6: the belt's masses puff in place (no drift)
+        if '--loop' in sys.argv:                              # c6: noon clouds puff in place; night stars twinkle
             frames = [sc.frame(i) for i in range(NF)]
             stats[tod]['seam_diff_pixels'] = seam_diff(frames, sc.frame(NF))
             steps = [int((frames[i] != frames[(i + 1) % NF]).sum()) for i in range(NF)]
             stats[tod]['seam_step_changed_px'] = steps[-1]
             stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
-            save_gif(sc.P, frames, os.path.join(out, f'b-pixel-{PEAK}-loop.gif'), frame_ms=FRAME_MS)
+            name = f'b-pixel-{PEAK}-loop.gif' if tod == 'noon' else f'b-pixel-{PEAK}-night-loop.gif'
+            save_gif(sc.P, frames, os.path.join(out, name), frame_ms=FRAME_MS)
     if '--export' in sys.argv:                                   # the app's layer folder (summit-pixel-layers/1)
         from pixlib import export_scene
         exp = sys.argv[sys.argv.index('--export') + 1]
