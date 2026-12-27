@@ -461,6 +461,9 @@ class Scene:
                 f[sy - 3, sx + bx + 1] = P('win')
                 f[sy - 2, sx + (ln - 2 if kind == 'tanker' else 1)] = P('win')
                 f[sy - 4, sx + bx + 1] = P('win')
+                if kind == 'bulk':
+                    for dx in (4, 9):                                  # deck lights along the hatches
+                        f[sy - 2, sx + dx] = P('win')
         # the tug, heading left (bow at the left): red hull, white wheelhouse forward, a black funnel aft, its wake
         tx, ty = 268, 150
         for dx in range(7):
