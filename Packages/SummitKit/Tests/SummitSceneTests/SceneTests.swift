@@ -477,10 +477,18 @@ struct CompositionTests {
         }
         #expect(lit / cells < 0.3, "window density \(lit / cells)")
         #expect(buildings.filter { $0.windows.isEmpty }.count > 3)
-        // lights mirrored in the harbour, and the Peak dominates: no building reaches half way up the slope
+        // lights mirrored in the harbour; the towers at their true size (tools/scenes/vp_city.py): Central's blocks
+        // climb high against the Peak but no plain block reaches the summit line (only Two IFC does, see below)
         #expect(!(s.water?.lights.isEmpty ?? true))
         let summitY = m.summit.y, base = m.water!.y
-        #expect(buildings.allSatisfy { b in b.outline.allSatisfy { Double($0.y) > summitY + 0.5 * (base - summitY) } })
+        let below = buildings.allSatisfy { b in b.outline.allSatisfy { Double($0.y) > summitY + 0.05 * (base - summitY) } }
+        #expect(below)
+        // and none is a sliver: true widths (28-50 m) keep every tower at most about 14 times as tall as wide
+        let slender = buildings.filter { b in
+            let xs = b.outline.map { Double($0.x) }, ys = b.outline.map { Double($0.y) }
+            return (ys.max()! - ys.min()!) > 14 * (xs.max()! - xs.min()!)
+        }
+        #expect(slender.isEmpty, "\(slender.count) sliver towers")
         // the landmark towers
         for name in ["city/highrise-b", "city/ifc-a", "city/the-center-a"] { #expect(s.instances.contains { $0.asset == name }, "\(name)") }
     }
@@ -491,14 +499,22 @@ struct CompositionTests {
         // the far hazed mass stays a silhouette; every detailed layer turns into art groups (one per building)
         var groups: [ArtGroup] = []
         for item in s.mid + s.fore { if case .art(let g) = item.kind, g.clip == nil { groups.append(g) } }
-        #expect(groups.count > 60, "\(groups.count) block buildings")
+        // towers at their true 28-50 m widths: fewer, wider blocks than the old slivers (about 50 at 1280x820)
+        #expect(groups.count > 40, "\(groups.count) block buildings")
         // lit windows at night, and some buildings dark
         #expect(groups.filter { !$0.windows.isEmpty }.count > 20)
         #expect(groups.filter { $0.windows.isEmpty }.count > 3)
-        // the Peak dominates: no block reaches half way up the slope
+        // sized from the view (tools/scenes/vp_city.py): no block reaches the summit line, but Central stands well
+        // up the slope, and Two IFC (412 m at 1.84 km) rises above the Peak (552 m at 3.55 km), as from the Avenue
+        // of Stars; the city is never a thin strip at the foot of the hill
         let summitY = m.summit.y, base = m.water!.y
         let tops = groups.compactMap { g in g.shapes.flatMap { $0.polygons.flatMap { $0 } }.map { Double($0.y) }.min() }
-        #expect(tops.allSatisfy { $0 > summitY + 0.5 * (base - summitY) })
+        let belowSummit = tops.allSatisfy { $0 > summitY + 0.05 * (base - summitY) }
+        #expect(belowSummit)
+        #expect(tops.contains { $0 < summitY + 0.5 * (base - summitY) }, "no block climbs half way up the Peak")
+        let ifc = try #require(s.instances.first { $0.asset == "city/ifc-a" })
+        let ifcTop = Double(ifc.anchor.y) - Double(ifc.pxPerMetre) * 412
+        #expect(ifcTop < summitY, "Two IFC tops out at \(ifcTop), the summit at \(summitY)")
     }
 
     @Test func everestFlagsHangFromTheCairnAndThePole() throws {
