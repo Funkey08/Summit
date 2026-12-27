@@ -349,6 +349,8 @@ def make_foreground(P, night):
             lim = d[j] - d[i]
             if lim < 1.6 * (s[2] * 0.12 + 0.6):
                 c = fg[4] if dy[i] < 0 or lim < 0.8 else fg[3]  # cracks between blocks
+            elif (i * 7919) % 97 < 11:                       # a paler, frost-bleached gneiss block (ref-5)
+                c = cairn[1] if dy[i] < -s[2] * 0.25 else fg[2] if dx[i] > s[2] * 0.35 else cairn[2]
             elif dy[i] < -s[2] * 0.25:
                 c = fg[max(0, tone - 1)]                     # the lit, flat top face of each block
             elif dx[i] > s[2] * 0.35:
