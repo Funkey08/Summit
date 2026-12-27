@@ -9,12 +9,9 @@
     "default": 0.3
    },
    "seed": 41,
-   "streaks": {
-    "winter": 6,
-    "default": 4
-   },
-   "wander": 12,
-   "streakLength": 1.8
+   "style": "bands",
+   "lobes": 2,
+   "wander": 12
   },
   "near": {
    "material": "alpine",
