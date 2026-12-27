@@ -53,13 +53,14 @@ def acacia(sc, x, y, h, p, seed, sh=3):
     ]
     sc.add(trunk, p["bark"], sh=sh * 0.7)
     can = []
-    xs = np.linspace(x - w / 2, x + w / 2, 60)
-    top = ty - h * 0.24 * np.sqrt(np.clip(1 - ((xs - x) / (w / 2)) ** 2, 0, 1)) ** 0.5 - 2 * np.sin(xs / 3.0 + seed)
+    xs = np.linspace(x - w / 2, x + w / 2, 160)
+    top = ty - h * 0.24 * np.sqrt(np.clip(1 - ((xs - x) / (w / 2)) ** 2, 0, 1)) ** 0.5 \
+        - h * 0.035 * np.abs(np.sin((xs - x) / (w / 9.0) * math.pi + seed)) * np.sqrt(np.clip(1 - ((xs - x) / (w / 2)) ** 2, 0, 1))
     bot = ty + h * 0.05 * np.sqrt(np.clip(1 - ((xs - x) / (w / 2)) ** 2, 0, 1))
     sc.add(band(xs, top, bot), p["acacia"], sh=sh)
     xs2 = np.linspace(x - w * 0.42, x + w * 0.3, 40)
     top2 = ty - h * 0.24 * np.sqrt(np.clip(1 - ((xs2 - x + w * 0.06) / (w * 0.36)) ** 2, 0, 1)) ** 0.5 - 1.5
-    sc.add(band(xs2, top2, top2 + h * 0.07), p["acacia2"])
+    sc.add(band(xs2, top2, top2 + h * 0.07 * np.sqrt(np.clip(1 - ((xs2 - x + w * 0.06) / (w * 0.36)) ** 2, 0, 1))), p["acacia2"])
 
 
 def elephant(sc, x, y, s, p, facing=1, tusks=True):
