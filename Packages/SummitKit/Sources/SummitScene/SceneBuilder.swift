@@ -455,7 +455,10 @@ final class BuildContext {
             to >= 0.999 ? H + 20 : topY + to * span + 0.6 * wander * sin(x / 83 + ph.2)
         }
         func forestTop(_ x: Double) -> Double { max(ridgeAt(x), treeLine(x)) }
-        let xs = Array(stride(from: -20.0, through: 1620.0, by: 3.0))
+        // `"kind": "conifer"` (opt-in): each crown a narrow pointed spire (subalpine fir, spruce), so the
+        // forest's top edge is a ragged line of spires instead of soft lumps; sampled finer to keep the tips
+        let spires = o["kind"]?.string == "conifer"
+        let xs = Array(stride(from: -20.0, through: 1620.0, by: spires ? 1.5 : 3.0))
         let lows = xs.map(lower)
         let deepest = zip(xs, lows).map { $1 - forestTop($0) }.max() ?? 0
         var rows: [[CGPoint]] = []
@@ -468,9 +471,15 @@ final class BuildContext {
             var caps: [(c: Double, w: Double, h: Double)] = []
             var cx = -20 - r.next() * ch * 2
             while cx < 1640 {
-                let w = ch * (0.7 + 0.55 * r.next())
-                caps.append((cx, w, ch * (0.55 + 0.4 * r.next())))
-                cx += w * (1.25 + 0.5 * r.next())
+                if spires {
+                    let w = ch * (0.32 + 0.2 * r.next())
+                    caps.append((cx, w, ch * (0.9 + 0.9 * r.next())))
+                    cx += w * (1.0 + 0.7 * r.next())
+                } else {
+                    let w = ch * (0.7 + 0.55 * r.next())
+                    caps.append((cx, w, ch * (0.55 + 0.4 * r.next())))
+                    cx += w * (1.25 + 0.5 * r.next())
+                }
             }
             var top: [CGPoint] = []
             var ci = 0
@@ -479,7 +488,7 @@ final class BuildContext {
                 var bump = 0.0
                 for c in caps[max(0, ci - 1)...min(caps.count - 1, ci + 2)] {
                     let u = (x - c.c) / c.w
-                    if abs(u) < 1 { bump = max(bump, c.h * (1 - u * u).squareRoot()) }
+                    if abs(u) < 1 { bump = max(bump, spires ? c.h * (1 - abs(u)) : c.h * (1 - u * u).squareRoot()) }
                 }
                 let y = forestTop(x) + offset + ch * 0.45 - bump
                 // outside its x range the forest thins out to nothing over 40 units

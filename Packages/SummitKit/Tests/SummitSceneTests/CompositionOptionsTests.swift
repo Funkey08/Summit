@@ -197,6 +197,28 @@ struct CompositionOptionsTests {
         }
     }
 
+    @Test func coniferForestDrawsSpireTips() throws {
+        // `forest.kind: "conifer"` (Rainier's subalpine fir wall): the top row is a ragged line of pointed tips,
+        // many more and sharper than the default soft crowns of the same forest
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        func tips(_ kind: String?) throws -> Int {
+            let s = try Comp.builder("rainier") { o in
+                var mo = o["mountain"] as? [String: Any] ?? [:]
+                var fo = mo["forest"] as? [String: Any] ?? [:]
+                fo["kind"] = kind
+                mo["forest"] = fo
+                o["mountain"] = mo
+            }.build(mountain: m, progress: 0.4, hour: 12)
+            let f = try #require(s.ridges.compactMap { $0.forest }.first)
+            let top = f.rows[0].filter { Double($0.x) > 0 && Double($0.x) < 1600 }
+            var n = 0
+            for i in 1..<(top.count - 1) where top[i].y < top[i - 1].y - 2 && top[i].y < top[i + 1].y - 2 { n += 1 }
+            return n
+        }
+        let spires = try tips("conifer"), soft = try tips(nil)
+        #expect(spires > 2 * max(1, soft), "\(spires) spire tips vs \(soft) soft crowns")
+    }
+
     @Test func foregroundCrestIsBigAndTheCheckNotices() throws {
         let m = try Repo.library.mountainWithLandscape(id: "kosciuszko")
         let small = try Comp.builder("kosciuszko") { o in

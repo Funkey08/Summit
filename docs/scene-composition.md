@@ -115,7 +115,10 @@ follow its contours. It never draws a speckle of tiny trees. `from` and `to` are
 layer's height, from its top (0) down to the base (1). `leaf` is a leaf key and may be
 seasonal. `crown` sets the crown size in frame units; crowns grow by `grow` per row. `wander`
 is how much the tree line waves. `x: [from, to]` limits the forest to a range, and `haze`
-fades it. `layer` is `"hero"` (default) or `"near"`.
+fades it. `layer` is `"hero"` (default) or `"near"`. `"kind": "conifer"` (opt-in) draws each crown as a narrow
+pointed spire, so the forest's top edge is a ragged line of fir and spruce tips instead of soft lumps (Rainier's
+subalpine fir wall across Reflection Lake, Robson's spruce valley walls below their rock); leave it out for
+broadleaf and mixed woods, whose round crowns are the default.
 ```json
 "mountain": { "material": "leaf", "forest": { "from": 0.1, "to": 1.0, "leaf": "leafDark", "crown": 10, "haze": 0.3 } }
 ```
