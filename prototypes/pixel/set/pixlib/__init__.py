@@ -17,11 +17,12 @@ Modules (all numpy + pillow):
 
 Rules live in ../STYLE.md. Start a new mountain from ../_template.py.
 """
-from .canvas import W, H, SCALE, FPS, BAYER, BY, layer, put, stamp, compose, to_pimage, save_still, rng, vnoise
+from .canvas import W, H, SCALE, FPS, BAYER, BY, layer, put, stamp, compose, to_pimage, save_still, rng, vnoise, despeckle
 from .palette import hexrgb, rgbhex, ramp_from, Palette, blend_spec
 from .sky import paint_sky, paint_orb, star_field, draw_stars, cloud_sprite, blit, belt_offset
 from .terrain import Mountain, paint_hero, paint_band
 from .water import make_lut, paint_lake, waterline, Glitter, light_streaks
 from .life import tree, house, grow_town, draw_birds, headlamp, BIRD_FRAMES
 from .loop import render_loop, save_gif, seam_diff
-from .check import check_frame, check_png
+from .check import check_frame, check_png, speckle
+from .extras import flag_string, cloud_bank, stone_field
