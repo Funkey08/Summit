@@ -33,6 +33,15 @@ MODS = {"fuji": "fuji", "matterhorn": "matterhorn", "kilimanjaro": "kilimanjaro"
         "rainier": "rainier", "denali": "denali", "aoraki": "aoraki"}
 # per-peak mask radius around the route (m) and extras-diff threshold
 RADIUS = {"default": 2500.0}
+# Per-peak route rules (evening cycle 3, lead's mask rule: white only where the route really shows on the hero):
+#  hide_below_t: every stretch before this route t is black (approaches that the cast puts over nearer ground,
+#                icefall/valley haze at the frame foot); the line starts where the path comes into view.
+#  show_from_t:  stretches from this t to the summit are white on the hero's own land even when the DEM cast
+#                hides them (the final summit ridge on the skyline; the route itself is on the far side).
+ROUTE = {"everest": {"hide_below_t": 0.92},        # SE ridge to the summit only (Cwm/icefall/col hidden)
+         "ama-dablam": {"hide_below_t": "last_run"},  # SW ridge only; nothing over the near hills
+         "denali": {"show_from_t": 0.94},          # summit ridge (Archdeacon's Tower -> summit) on the crest
+         "half-dome": {"show_from_t": 0.985}}      # summit lip; the cables face away from Glacier Point
 ACCENT = (0xff, 0x6b, 0x3d)
 
 
@@ -157,6 +166,8 @@ def mask_of(cap, lat, lon, d, vis, radius):
     m &= ~painted
     m = binary_opening(m, iterations=2)
     img = Image.fromarray((m * 255).astype(np.uint8), "L").resize(cap.out_size, Image.BOX)
+    hero = Image.fromarray((land * 255).astype(np.uint8), "L").resize(cap.out_size, Image.BOX)
+    mask_of.hero = np.asarray(hero) >= 250              # the drawn land (no sky, water), shrunk 1 px
     return img.point(lambda v: 255 if v >= 128 else 0)
 
 
@@ -213,6 +224,38 @@ def main():
                 dh.line(seg, fill=255, width=13)
         cut = (np.asarray(hid) > 0) & ~(np.asarray(shw) > 0)
         mask = Image.fromarray(np.where(cut, 0, np.asarray(mask)).astype(np.uint8), "L")
+        rule = ROUTE.get(pid, {})
+        if rule:
+            m_now = np.asarray(mask) > 0
+            onm = [0 <= p[0] < Wo and 0 <= p[1] < Ho and m_now[int(p[1]), int(p[0])] for p in pts]
+            lo = rule.get("hide_below_t")
+            if lo == "last_run":                           # start of the visible run that reaches the summit
+                j = len(pts) - 1
+                while j > 0 and onm[j - 1]:
+                    j -= 1
+                lo = pts[j][2] if onm[-1] else None
+            arr = np.asarray(mask).copy()
+            if lo is not None:
+                blk = Image.new("L", (Wo, Ho), 0)
+                db = ImageDraw.Draw(blk)
+                for i in range(len(pts) - 1):
+                    if pts[i + 1][2] <= lo + 1e-9 or pts[i][2] < lo - 1e-9:
+                        db.line([tuple(pts[i][:2]), tuple(pts[i + 1][:2])], fill=255, width=17)
+                keep = Image.new("L", (Wo, Ho), 0)
+                dk = ImageDraw.Draw(keep)
+                for i in range(len(pts) - 1):
+                    if pts[i][2] >= lo - 1e-9 and onm[i] and onm[i + 1]:
+                        dk.line([tuple(pts[i][:2]), tuple(pts[i + 1][:2])], fill=255, width=5)
+                arr[(np.asarray(blk) > 0) & ~(np.asarray(keep) > 0)] = 0
+            hi = rule.get("show_from_t")
+            if hi is not None:
+                sh = Image.new("L", (Wo, Ho), 0)
+                dsh = ImageDraw.Draw(sh)
+                for i in range(len(pts) - 1):
+                    if pts[i][2] >= hi:
+                        dsh.line([tuple(pts[i][:2]), tuple(pts[i + 1][:2])], fill=255, width=9)
+                arr[(np.asarray(sh) > 0) & mask_of.hero] = 255
+            mask = Image.fromarray(arr.astype(np.uint8), "L")
         os.makedirs(T.OUT, exist_ok=True)
         jp = os.path.join(T.OUT, f"{pid}-trail.json")
         json.dump({"format": "summit-trail/1", "points": pts}, open(jp, "w"))
@@ -224,6 +267,9 @@ def main():
         noon = os.path.join(T.OUT, f"{pid}-h12.00-app.png")
         chk = os.path.join(MEDIA or SCRATCH, f"f-terrain-trail-{pid}.png")
         check_image(pid, noon, pts, mask, chk)
+        night = os.path.join(T.OUT, f"{pid}-h21.00-app.png")
+        if os.path.exists(night):
+            check_image(pid, night, pts, mask, chk.replace(".png", "-night.png"))
         stats = {"peak": pid, "points": len(pts), "in_frame": int(inside.sum()), "visible_cast": int(vis.sum()),
                  "in_mask": int(sum(on)), "summit_px": pts[-1][:2], "start_px": pts[0][:2],
                  "mask_white_frac": round(float((m_arr > 0).mean()), 4)}
