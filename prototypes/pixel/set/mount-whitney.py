@@ -24,6 +24,7 @@ SNOW_M, ROCK_M = 4300, 1800         # late spring: snow in the high couloirs onl
 LIGHT = 'left'                      # morning-to-noon sun from the south-east lights the east face's left planes
 BASE_ELEV = 1500                    # the Alabama Hills / Owens Valley floor
 LPP = True
+DROP_RIGHT = True
 
 PAL = {                             # granite pale buff-grey, desert tans, sage greens (ref-1..ref-6)
     'noon': dict(
@@ -109,6 +110,13 @@ class Scene:
                 hr[x] = min(hr[x], h0[x] - 24 * max(0.0, pk) ** 1.15)
         for x in range(sxi - 5, sxi + 6):
             hr[x] = min(hr[x], sy0)
+        if DROP_RIGHT:
+            # pm10 (lead pm9: no focal summit): the crest south of Whitney (Keeler/Day needles, then Mount Muir's
+            # lower ridges) falls away so the summit block leads; a few uneven peaks on the way down
+            bp = vnoise(177)
+            for x in range(sxi + 12, W):
+                q = min(1.0, (x - sxi - 12) / 46.0)
+                hr[x] = hr[x] + 9 * q * q * (3 - 2 * q) - 4 * max(0.0, bp(x / 9.0) - 0.45) * q
         # pm10 (lead pm9: no focal summit): Whitney's sheer, flat-topped block stands clear above the crest
         for x in range(sxi - 11, sxi + 11):
             dx = x - sxi
