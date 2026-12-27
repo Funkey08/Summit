@@ -38,6 +38,20 @@ func elements(_ p: CGPath) -> [(CGPathElementType, [CGPoint])] {
 
 // MARK: SVG path parser
 
+@Suite("Scene route edits")
+struct RouteEditTests {
+    @Test func routeEditsReplaceARangeAndKeepTheDataT() {
+        let pts = (0..<6).map { TrailPoint(x: Double($0) * 10, y: 0, elevation: Double($0) * 100, visible: true, t: Double($0) / 5) }
+        let edit = JSONValue.object(["from": .number(2), "to": .number(3),
+                                     "points": .array([.array([.number(25), .number(5), .number(0)])])])
+        let out = SceneBuilder.routeEdited(pts, edits: [edit])
+        #expect(out.count == 5)
+        #expect(out[2].x == 25 && out[2].y == 5 && !out[2].visible)
+        #expect(out[2].t > pts[1].t && out[2].t < pts[4].t)
+        #expect(out[3].t == pts[4].t && out.last?.t == 1)
+    }
+}
+
 @Suite("SVG path parser")
 struct SVGPathTests {
     @Test func absoluteCommands() throws {
