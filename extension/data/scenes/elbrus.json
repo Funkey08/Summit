@@ -322,7 +322,7 @@
     {
      "kind": "cairn",
      "x": 330,
-     "size": 1.3,
+     "size": 0.4,
      "sink": 12,
      "name": "cairn"
     },
