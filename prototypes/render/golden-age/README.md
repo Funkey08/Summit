@@ -18,8 +18,18 @@ facets, a strong diagonal foreground frame, and room for a title. No text is dra
 - `kilimanjaro.py` – Kibo from Moshi: level crater crest, glacier tongues, one continuous cloud belt, Moshi roofs,
   red laterite road, umbrella thorns and banana leaves. Noon, night, dawn wallpaper.
 - `everest.py` – Everest from Kala Patthar: Nuptse and the West Shoulder as white faceted walls (generic `facets()`
-  helper), the black summit pyramid with the Yellow Band and plume, a cloud sea in the Khumbu, the cairn and
-  prayer-flag strings. Noon, night, dusk wallpaper.
+  helper), the black summit pyramid with the Yellow Band and a torn wind-blown plume, a cloud sea with broad swells,
+  a crest of angular boulders, the cairn and prayer-flag strings. Noon, night, dusk wallpaper.
+- `ama_dablam.py` – Ama Dablam from Tengboche: the snow tooth with its stepped arms over granite ribs, the
+  Lhotse-Nuptse wall at the left, the brown spur and fir forest across the gorge, the meadow with a chorten, the
+  gompa's corner, birches and prayer flags. Noon, night (lit gompa), dusk wallpaper.
+- `table_mountain.py` – Table Mountain from Bloubergstrand: the flat table (drawn at 0.72x the data height) under a
+  tablecloth that hugs the skyline, the city ribbon, Table Bay with breakers, the beach and a restio dune. Noon,
+  night (floodlit face, city lights), dusk wallpaper.
+
+`poster.cumulus()` (cycle 2) is the shared cloud: lobes of varied size, a shaded mass with a lit mass offset toward
+the light clipped onto it, so undersides are shaped; `aspect` widens the lobes, `flat` squashes the base.
+`contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
 
