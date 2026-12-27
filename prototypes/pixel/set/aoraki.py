@@ -112,10 +112,10 @@ def line_of(pts, seed=0, amp=0.0, step=3):
 # ------------------------------------------------------------------ silhouettes (ref-1, ref-2)
 # Main Divide: lesser peaks, Tasman (sharp pyramid), the saddle, Aoraki's long summit ridge rising to the right,
 # then the drop to Dampier / Hicks and La Perouse.
-DIVIDE = [(40, 84), (62, 74), (78, 70), (92, 66), (104, 62), (114, 64), (124, 56), (132, 49), (137, 45), (141, 48),
+DIVIDE = [(40, 84), (62, 74), (78, 70), (92, 66), (104, 62), (114, 64), (122, 62), (129, 54), (134, 47), (137, 42), (140, 46), (144, 52),
           (148, 55), (156, 60), (166, 57), (176, 52), (188, 47), (198, 44), (206, 41), (210, 40), (214, 43),
           (220, 50), (228, 55), (236, 54), (246, 58), (258, 62), (270, 66), (284, 72), (300, 78), (320, 82)]
-PEAKS = [(137, 45), (210, 40)]
+PEAKS = [(137, 42), (210, 40)]
 LEFT_FH = [(0, 46), (16, 40), (30, 42), (46, 50), (62, 60), (80, 72), (98, 84), (114, 94), (128, 102), (142, 108)]
 RIGHT_FH = [(142, 108), (156, 102), (170, 96), (186, 92), (204, 90), (222, 86), (240, 82), (256, 79), (272, 76),
             (290, 76), (306, 72), (320, 70)]
@@ -180,10 +180,16 @@ def divide(c):
 
 
 def haze_ridge(c):
-    t = line_of(HAZE, 5, 1.2, 4)
+    """The far bush ranges in the V, in haze: rounded summits with lit north spurs and shaded gullies."""
+    t = line_of(HAZE, 5, 2.2, 6)
+    sp = vnoise2(W, H, 6, 14, 37)
     for x in range(W):
         for y in range(t[x], WY + 1):
-            c[y, x] = I['hz0' if y - t[x] < 2 else ('hz1' if y - t[x] < 8 else 'hz2')]
+            d = y - t[x]
+            nm = 'hz0' if d < 2 else ('hz1' if sp[y, x] > 0.45 else 'hz2')
+            if d >= 2 and d < 4 and sp[y, x] > 0.6:
+                nm = 'hz0'
+            c[y, x] = I[nm]
 
 
 def foothills(c):
@@ -288,10 +294,11 @@ def lake(c, night):
 
 def near_bank(c):
     t = 180 + vnoise(W, 11, 81, 2) + vnoise(W, 3, 82, 1)
+    bk = vnoise(W, 13, 83, 4)
     for x in range(W):
         for y in range(t[x], H):
             d = y - t[x]
-            c[y, x] = I['bank0' if d == 0 else ('bank1' if d < 8 else 'bank2')]
+            c[y, x] = I['bank0' if d == 0 else ('bank1' if d < 9 + bk[x] else 'bank2')]
 
     # harakeke fans: stiff sword leaves from one base, arching out, with dark flower stalks (ref-3, ref-5)
     def flax(bx, by, h, n, seed):
@@ -326,6 +333,10 @@ def near_bank(c):
     flax(150, H + 3, 15, 9, 5)
     flax(222, H + 2, 18, 10, 6)
     flax(96, H + 3, 14, 8, 7)
+    flax(126, H + 4, 12, 7, 8)
+    flax(188, H + 4, 13, 8, 9)
+    flax(70, H + 5, 11, 7, 10)
+    flax(242, H + 5, 12, 7, 11)
     # sedges and raupo along the water's edge: short upright blades in clumps of varied height
     q = np.random.default_rng(88)
     for k in range(46):
