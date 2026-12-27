@@ -114,7 +114,10 @@ def extras(style):
 
 def main():
     t0 = time.time()
-    sc = T.Scene("rainier", fov=44.0, exag=1.0, summit_x=0.55, summit_y=0.24, dmax_km=30, d0=150.0)
+    # cycle 9 (auditor set08: "lopsided wedge cut by the right edge"): fov 44 -> 56, summit 0.55 -> 0.50: the
+    # dome is centred and both flanks come down to the forest crest inside the frame, Little Tahoma's white
+    # shoulder on the right (scratch c9_frame_var.py)
+    sc = T.Scene("rainier", fov=56.0, exag=1.0, summit_x=0.50, summit_y=0.27, dmax_km=30, d0=150.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)

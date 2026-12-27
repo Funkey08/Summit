@@ -79,7 +79,10 @@ def main():
     t0 = time.time()
     # cycle 7 (lead review: "orange tundra bands heavy, fill the lower third"): zoom 17 -> 15.5 deg and put the
     # summit lower (0.26 -> 0.33), so the massif is bigger and the tundra is one thin band (scratch dn_var_c7.py, b)
-    sc = T.Scene("denali", fov=15.5, exag=1.0, summit_x=0.58, summit_y=0.33, dmax_km=70, d0=200.0)
+    # cycle 9 (auditor set06: "fills the full width and is cut by the right edge"): fov 15.5 -> 20, summit
+    # 0.58/0.33 -> 0.47/0.42: the wall falls to the foothills before the right edge with sky on both sides, and
+    # the open sky above leaves room for a title (scratch c9_frame_var.py)
+    sc = T.Scene("denali", fov=20.0, exag=1.0, summit_x=0.47, summit_y=0.42, dmax_km=70, d0=200.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
