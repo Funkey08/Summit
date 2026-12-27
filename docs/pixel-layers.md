@@ -137,6 +137,10 @@ pm10 `fit_routes.py` also hides the route wherever the noon frame shows the `sky
   ridges (`x_app = a x + b`, `y = c y_app + d`, summit pinned) or by pins (`--summit x,y` plus `--pin i|altNNNN,x,y`
   or `--scale`); the mask keeps the route on the peak (`--rock-box`: colours of a box on the peak, minus sky colours;
   `--max-y`, `--min-x`). Per-peak arguments: `export/masks/<peak>-fit.args`; `trails_c7.sh [peak ...]` re-adds them.
+- Evening (eve c3): Huayna Picchu, Ararat, Toubkal and Mount Sinai (`fit_routes.py`; Ararat by skyline fit, the
+  others pinned in `masks/<peak>-fit.args`: Huayna Picchu and Mount Sinai by summit + one altitude pin along the
+  drawn path, Toubkal by summit + scale with `--max-y 64` so only the final ascent over the rock/snow shows),
+  Villarrica re-pinned to its redrawn crater (169,39; `--sky-to 5` because the hero layer holds the smoke plume).
 - The walked ink is the nearest warm colour of each palette (`nearest_warm`); without a warm colour it falls back to
   the lamp/moon cream at night (Half Dome, Denali) and to the nearest colour by day (Aoraki noon: olive).
 
