@@ -114,8 +114,9 @@ x range (sorted by x, straight segments; the DEM ridge stays outside it, so star
 [{"points": [[x, y]...], "material": "soil", "haze": 0.1}]` paints areas of another material on the hero, clipped
 to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`.
 A band with `"over": "snow"` is painted after the snow cap instead of under it: rock ribs that leave the crest
-and run down a snow face (Vinson: `snow.line` 1.0 makes the whole wall white, then ten `cinder` ribs, wide under
-the crest, narrowing into blunt slanted feet in the snow). End such ribs well above the near ridge: a rock band
+and run down a snow face (Vinson: `snow.line` 1.0 makes the whole wall white, then a few broad `cinder` buttresses of
+different widths, each with a darker shade band (same material, lower haze) on one side, and some thin or short ribs at
+uneven gaps, all narrowing into blunt slanted feet in the snow; even, alike ribs read as a curtain, needle feet as icicles). End such ribs well above the near ridge: a rock band
 whose lower edge is cut by a nearer ridge reads as a floating slab.
 
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
