@@ -254,7 +254,7 @@ def paint_peaks(P, img, night):
                 dx = x - ax
                 if abs(dx) < hw:
                     # one apron, no lit/shade split (that read as little pyramids): pale with soft patches
-                    k = 1 if nm(x / 3.0 + sd * 5, y / 2.0) > 0.62 else 0
+                    k = 1 if nm(x / 3.0 + sd * 5, y / 4.5) > 0.62 else 0
                     ang = math.atan2(dx, dy + 3)
                     if nz(ang * 9.0 + sd * 7) > 0.8 and dy > 6:
                         k = 1                                  # radial streaks down the cone
@@ -795,7 +795,7 @@ class Scene:
         self.night = night = tod == 'night'
         self.P = P = pixlib.Palette(PAL[tod], keep_apart=[{'rock', 'moor'}, {'ice', 'cloud'}])
         img = np.zeros((H, W), dtype=np.int16)
-        pixlib.paint_sky(P, img, 110, calm=80)
+        pixlib.paint_sky(P, img, 110, calm=110)   # cycle 5: hard bands all the way down (no dither patch)
         if night:
             r = rng(5)
             for _ in range(110):
@@ -826,6 +826,8 @@ class Scene:
                 if tear < 0.28:
                     continue                                # torn through
                 tap = math.sin(math.pi * min(1.0, max(0.0, u))) ** 1.4 * min(1.0, (tear - 0.28) * 4)
+                if tap < 0.3:
+                    continue                                # thin wisp ends fade out, no square ends
                 top = int(round(yc - th * tap * (0.2 + 0.9 * na(q / 3.0)) + u * 3))
                 bot = int(round(yc + tap * 1.6 * nb_(q / 4.0) + u * 3))
                 if bot - top < 1:
