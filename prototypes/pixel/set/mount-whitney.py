@@ -39,6 +39,7 @@ PAL = {                             # granite pale buff-grey, desert tans, sage 
         bird='#2b3446', hiker='#ff6b3d', headlamp='#ff6b3d', trail='#c8c0b4', star='#ffffff', star2='#ffffff',
         water=['#a8c9e6', '#7fb0dc', '#5b95c9', '#4a83b9', '#3c70a6', '#305e91', '#264d7c'], glint='#ffffff',
         road=['#e8d6b4', '#d3bd96'], cotton=['#7f9a4a', '#5f7a3a', '#455c2e'],
+        talus=['#a39385', '#8a7e76', '#706864'],                     # pm10: darker lower slopes (ref-2)
     ),
     'night': dict(
         sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
@@ -54,6 +55,7 @@ PAL = {                             # granite pale buff-grey, desert tans, sage 
         bird='#9aa6c8', hiker='#fff0be', headlamp='#fff4c8', trail='#3d4566', star='#fff8e6', star2='#9aa6c8',
         water=['#3b4f80', '#2c3d6a', '#223259', '#1b2a4c', '#152241', '#101b36', '#0b142a'], glint='#f1edd8',
         road=['#4a4852', '#3c3a44'], cotton=['#1f2a22', '#18211b', '#121914'],
+        talus=['#3a3f5c', '#30344d', '#272a3f'],
     ),
 }
 HOURS = {'noon': '12.00', 'night': '21.00'}
@@ -142,6 +144,7 @@ class Scene:
         spurs.append((M.sx + 30, float(hr[sxi + 30]) + 3, 2.0, 0.9, -0.35, 0.2))
         lx = np.array([sp[0] for sp in spurs]); ly = np.array([sp[1] for sp in spurs])
         lc = np.array([sp[2] for sp in spurs]); ls = np.array([sp[3] for sp in spurs])
+        tl = P.ramp('talus')
         ll = np.array([sp[4] for sp in spurs]); lg = np.array([sp[5] for sp in spurs])
         for y in range(H):
             for x in range(W):
@@ -165,6 +168,12 @@ class Scene:
                     k = 2 if dust < 0.6 else 1
                 if abs(x - M.sx) < 14 and y < 112 and lit and not gully:
                     k = 0                                                   # Whitney's lit east buttress
+                low = y - 104 + (n3(x / 11.0 + 20, 7.0) - 0.5) * 14 + (n2(x / 3.0, y / 4.0) - 0.5) * 3
+                if low > 0 and not (abs(x - M.sx) < 14 and y < 112):
+                    # pm10 (ref-2: the escarpment's lower slopes are darker talus and pinyon, not pale dust):
+                    # a darker foot zone with a ragged top so the pale granite wall stands on it
+                    self.land[y, x] = tl[0 if (lit and not gully) else 1 if not gully else 2]
+                    continue
                 self.land[y, x] = rk[k]
         # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
         sk_ = P.ramp('snow')
