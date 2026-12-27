@@ -318,7 +318,7 @@ class Scene:
                             fg[y, x] = wa[2]                         # the trough under each ripple crest
                         # the far bank's trees mirrored in the top rows of the water (dark, broken)
                         wtop = ya + (5 if yb - ya >= 14 else 3)
-                        if y <= wtop + int(vnoise(48)(x * 0.4) * 2.5):
+                        if y <= wtop + int(vnoise(48)(x * 0.13) * 2.5):
                             fg[y, x] = P.ramp('mango')[2] if not night else wa[3]
         # low brick edging along both sides of the path (pavilion-base kerbs); pm10: hugging the path edge,
         # continuous (each row joined to the last, no dashed scratches), 2-3 px wide growing toward us
