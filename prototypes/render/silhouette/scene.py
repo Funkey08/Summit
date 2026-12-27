@@ -381,7 +381,6 @@ def scene_dem(pid, d0, tod, cfg):
             lr = np.random.default_rng(15)
             x_a, x_b, y_w, n_l, r_l = cfg["lights_front"]
             items = [(x, y_w + lr.uniform(-4, 6), r_l, r_l * 0.8) for x in np.sort(lr.uniform(x_a, x_b, n_l))]
-            cv.fill(cv.ellipses([(x, y, r * 3.2, r * 3.2) for x, y, r, _ in items]) * 0.18, p["window"])
             cv.fill(cv.ellipses(items), p["window"])
         if p.get("bird") is not None and cfg.get("birds"):
             S.birds(cv, cfg["birds"], p["bird"], 1.0)
@@ -560,7 +559,6 @@ def scene_old(pid, d, tod, cfg):
             lr = np.random.default_rng(15)
             x_a, x_b, y_w, n_l, r_l = cfg["lights_front"]
             items = [(x, y_w + lr.uniform(-4, 6), r_l, r_l * 0.8) for x in np.sort(lr.uniform(x_a, x_b, n_l))]
-            cv.fill(cv.ellipses([(x, y, r * 3.2, r * 3.2) for x, y, r, _ in items]) * 0.18, p["window"])
             cv.fill(cv.ellipses(items), p["window"])
         if p.get("bird") is not None and cfg.get("birds"):
             S.birds(cv, cfg["birds"], p["bird"], 1.0)
