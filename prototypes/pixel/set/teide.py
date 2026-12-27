@@ -127,7 +127,7 @@ def cone_y(x):
 
 def blanca_y(x):
     """Montaña Blanca: a broad, low, rounded pumice dome in front of the cone's left foot (ref-1, ref-3 left)."""
-    return 78.0 + 17.0 * ((x - 48) / 96.0) ** 2
+    return 78.05 + 17.0 * ((x - 48) / 96.0) ** 2         # .05: no 1-px nub at the crown (c5)
 
 
 class Scene:
@@ -302,22 +302,15 @@ class Scene:
     def paint_buildings(self):
         """Drawn after every despeckle pass (they are deliberate 2-3 px features)."""
         P, img = self.P, self.land
-        # the cable car upper station on La Rambleta: a small grey box (ref-1 shows a speck on the shoulder)
+        # c5 (auditor c4): by day the station and the refuge are too small to read at 8 km (grey specks on the
+        # cone), so only their lights are drawn, at night
+        if not self.night:
+            return
         sx, sy = STATION
-        st = P.ramp('station')
-        for xx in range(sx, sx + 3):
-            img[sy, xx] = st[0] if xx < sx + 2 else st[1]
-            img[sy + 1, xx] = st[1]
-        if self.night:
-            img[sy, sx] = P('lamp')
-        # Altavista refuge: a low stone hut on the flank by the zigzag trail
+        img[sy, sx] = P('lamp')
         rx, ry = REFUGE
-        for xx in range(rx, rx + 3):
-            img[ry, xx] = st[0] if xx == rx else st[1]
-        img[ry + 1, rx:rx + 3] = st[1]
-        if self.night:
-            img[ry + 1, rx + 1] = P('win')
-            img[ry + 1, rx + 2] = P('lamp')
+        img[ry + 1, rx + 1] = P('win')
+        img[ry + 1, rx + 2] = P('lamp')
 
     def paint_blanca(self):
         """Montaña Blanca (2748 m, 4.2 km): pale cream pumice, lit from the upper left, the right side in a
@@ -678,11 +671,8 @@ class Scene:
                 elif (fi // 6) % 4 != 3:
                     put(img, hx, hy, P('headlamp'))
         else:
-            # two hikers on Montaña Blanca's track (the climb's first hours), a pair of ravens over the malpaís
-            for hx in (52, 55):
-                hy = int(round(96 - (hx - 18) * 0.15)) - 1
-                put(img, hx, hy, P('hiker'))
-                put(img, hx, hy - 1, P('hiker'))
+            # c5 (auditor c4): no hikers on Montaña Blanca (at 4.2 km a person is a fraction of a pixel; they read
+            # as floating specks); a pair of ravens over the malpaís
             draw_birds(img, P('bird'), fi, NF, 64, flock=((0, 0), (-9, 3)), x_from=-14, x_to=W + 24, ymax=96)
         mark('life', img)
         return img
