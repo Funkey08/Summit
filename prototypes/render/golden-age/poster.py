@@ -1,0 +1,211 @@
+"""Golden-age travel-poster renderer: hand-composed SVG, rasterised with skia-python.
+
+Design frame: 1600 wide. App images use a 1600x1025 view (-> 1280x820), wallpapers 1600x1000 (-> 2560x1600).
+Everything is drawn at 2x and downsampled with Lanczos so edges stay crisp but anti-aliased.
+"""
+import json
+import math
+import os
+import random
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+OUT = "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-golden-age"
+
+APP = (1600, 1025, 1280, 820)
+WALL = (1600, 1000, 2560, 1600)
+
+
+def load_peak(pid):
+    with open(os.path.join(REPO, "extension", "data", "mountains", pid + ".json")) as f:
+        return json.load(f)
+
+
+# ---------------------------------------------------------------- geometry
+def dp(points, tol):
+    """Douglas-Peucker simplification: the deliberate poster simplification of the true ridge."""
+    if len(points) < 3:
+        return list(points)
+    (x0, y0), (x1, y1) = points[0], points[-1]
+    dx, dy = x1 - x0, y1 - y0
+    n = math.hypot(dx, dy) or 1.0
+    best, idx = -1.0, 0
+    for i in range(1, len(points) - 1):
+        px, py = points[i]
+        d = abs(dy * px - dx * py + x1 * y0 - y1 * x0) / n
+        if d > best:
+            best, idx = d, i
+    if best <= tol:
+        return [points[0], points[-1]]
+    a = dp(points[: idx + 1], tol)
+    b = dp(points[idx:], tol)
+    return a[:-1] + b
+
+
+def ridge_pts(ridge, ymap, tol=4.0, x0=0, x1=400):
+    pts = [(i * 4.0, ymap(ridge[i])) for i in range(x0, x1 + 1)]
+    return dp(pts, tol)
+
+
+def path(pts, close=True):
+    s = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    return s + (" Z" if close else "")
+
+
+def smooth_path(pts, close=True):
+    """Catmull-Rom through points -> cubic Beziers (for soft organic masses)."""
+    n = len(pts)
+    if n < 3:
+        return path(pts, close)
+    P = pts + pts[:2] if close else [pts[0]] + pts + [pts[-1]]
+    s = f"M{P[1][0]:.1f},{P[1][1]:.1f}" if not close else f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
+    rng = range(n) if close else range(1, n)
+    for k in rng:
+        if close:
+            p0, p1, p2, p3 = pts[(k - 1) % n], pts[k], pts[(k + 1) % n], pts[(k + 2) % n]
+        else:
+            p0, p1, p2, p3 = P[k - 1], P[k], P[k + 1], P[k + 2]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        s += f" C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
+    return s + (" Z" if close else "")
+
+
+def blob(cx, cy, rx, ry, rng, n=9, jitter=0.18):
+    pts = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        r = 1 + rng.uniform(-jitter, jitter)
+        pts.append((cx + rx * r * math.cos(a), cy + ry * r * math.sin(a)))
+    return smooth_path(pts)
+
+
+# ---------------------------------------------------------------- svg document
+class Svg:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.defs = []
+        self.body = []
+        self._id = 0
+
+    def uid(self, p="g"):
+        self._id += 1
+        return f"{p}{self._id}"
+
+    def vgrad(self, stops, y0=0, y1=None):
+        gid = self.uid("lg")
+        y1 = self.h if y1 is None else y1
+        st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
+        self.defs.append(
+            f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{y0}" x2="0" y2="{y1}">{st}</linearGradient>')
+        return f"url(#{gid})"
+
+    def lgrad(self, stops, x0, y0, x1, y1):
+        gid = self.uid("lg")
+        st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
+        self.defs.append(
+            f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{x0}" y1="{y0}" x2="{x1}" y2="{y1}">{st}</linearGradient>')
+        return f"url(#{gid})"
+
+    def rgrad(self, stops, cx, cy, r):
+        gid = self.uid("rg")
+        st = "".join(f'<stop offset="{o}" stop-color="{c}" stop-opacity="{a}"/>' for o, c, a in stops)
+        self.defs.append(
+            f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" r="{r}">{st}</radialGradient>')
+        return f"url(#{gid})"
+
+    def clip(self, d):
+        cid = self.uid("cp")
+        self.defs.append(f'<clipPath id="{cid}"><path d="{d}"/></clipPath>')
+        return cid
+
+    def add(self, s):
+        self.body.append(s)
+
+    def p(self, d, fill, extra=""):
+        self.body.append(f'<path d="{d}" fill="{fill}" {extra}/>')
+
+    def rect(self, x, y, w, h, fill, extra=""):
+        self.body.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{fill}" {extra}/>')
+
+    def circle(self, x, y, r, fill, extra=""):
+        self.body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.2f}" fill="{fill}" {extra}/>')
+
+    def open_group(self, attrs=""):
+        self.body.append(f"<g {attrs}>")
+
+    def close_group(self):
+        self.body.append("</g>")
+
+    def mark(self):
+        return len(self.body)
+
+    def since(self, m):
+        return "".join(self.body[m:])
+
+    def text(self):
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" '
+                f'viewBox="0 0 {self.w} {self.h}"><defs>{"".join(self.defs)}</defs>{"".join(self.body)}</svg>')
+
+
+def mirror(svg, mark, water_y, tint, alpha, clip_top=None):
+    """Mirror everything drawn since `mark` about water_y (the lake reflects the mountain), then tint it."""
+    content = svg.since(mark)
+    cid = svg.clip(f"M0,{water_y} H{svg.w} V{svg.h} H0 Z")
+    svg.add(f'<g clip-path="url(#{cid})"><g transform="translate(0,{2 * water_y}) scale(1,-1)">{content}</g>'
+            f'<rect x="0" y="{water_y}" width="{svg.w}" height="{svg.h - water_y}" fill="{tint}" fill-opacity="{alpha}"/></g>')
+
+
+def stars(svg, rng, n, ymax, col="#f4efd8", avoid=None):
+    for _ in range(n):
+        x, y = rng.uniform(0, svg.w), rng.uniform(0, ymax) ** 1.0
+        y = ymax * (rng.random() ** 1.6)
+        if avoid and avoid(x, y):
+            continue
+        r = rng.choice([0.9, 1.1, 1.3, 1.6, 2.2])
+        a = rng.uniform(0.45, 1.0)
+        svg.circle(x, y, r, col, f'fill-opacity="{a:.2f}"')
+        if r > 2:
+            # four-point sparkle, as on the posters' printed stars
+            svg.p(f"M{x - 6},{y} L{x},{y - 0.8} L{x + 6},{y} L{x},{y + 0.8} Z M{x},{y - 6} L{x + 0.8},{y} L{x},{y + 6} L{x - 0.8},{y} Z",
+                  col, f'fill-opacity="{a * 0.8:.2f}"')
+
+
+# ---------------------------------------------------------------- raster
+def rasterise(svg_text, vw, vh, ow, oh, out_png):
+    import numpy as np
+    import skia
+    from PIL import Image
+
+    ss = 2
+    W, H = ow * ss, oh * ss
+    dom = skia.SVGDOM.MakeFromStream(skia.MemoryStream(svg_text.encode()))
+    surf = skia.Surface(W, H)
+    with surf as c:
+        c.clear(skia.ColorWHITE)
+        c.scale(W / vw, H / vh)
+        dom.render(c)
+    img = surf.makeImageSnapshot()
+    arr = img.toarray(colorType=skia.kRGBA_8888_ColorType)
+    im = Image.fromarray(np.ascontiguousarray(arr[:, :, :3]), "RGB")
+    del arr, img, surf
+    im = im.resize((ow, oh), Image.LANCZOS)
+    os.makedirs(os.path.dirname(out_png), exist_ok=True)
+    im.save(out_png, optimize=True)
+    return out_png
+
+
+def render_all(build, peak, wall_mode):
+    import time
+    times = []
+    jobs = [("noon", APP, f"{OUT}/{peak}-h12.00-app.png"),
+            ("night", APP, f"{OUT}/{peak}-h21.00-app.png"),
+            (wall_mode, WALL, f"{OUT}/wallpaper/{peak}.png")]
+    for mode, (vw, vh, ow, oh), out in jobs:
+        t = time.time()
+        svg = build(mode, vw, vh)
+        with open(f"/Users/fmava/.hermes/cache/scratch/summit-night/F-golden-age/{peak}-{mode}-{ow}.svg", "w") as f:
+            f.write(svg)
+        rasterise(svg, vw, vh, ow, oh, out)
+        times.append(time.time() - t)
+        print(f"{out}  {times[-1]:.1f}s")
+    return times

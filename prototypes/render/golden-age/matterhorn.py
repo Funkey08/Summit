@@ -1,0 +1,249 @@
+"""The Matterhorn from the Riffelsee, as a golden-age travel poster (after Cardinaux's 1908 Zermatt poster).
+
+Run: nice uv run --with numpy --with pillow --with skia-python python matterhorn.py
+"""
+import math
+import random
+import sys
+import os
+
+sys.path.insert(0, os.path.dirname(__file__))
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all)
+
+PEAK = load_peak("matterhorn")
+DY = 40.0
+
+
+def ymap(y):
+    return y + DY
+
+
+PAL = {
+    "noon": dict(
+        sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
+        far="#9db2d6", far_snow="#e9f0f9", far_shade="#c4d3ea",
+        east="#c99068", east_dark="#a8694f", east_snow="#fff6e8", north="#3e4f8c", north_snow="#a8bce0",
+        block="#8d5844", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
+        crag="#26332f", crag2="#3a4a40", crag_rust="#6a4a34", crag_lichen="#7f8c70",
+        slope="#8a6e40", slope2="#6e5632", lip="#7c6e58", lip2="#5d5244",
+        lake=[(0, "#2e6a78"), (1, "#173f4c")], lake_tint="#174150", lake_a=0.42, streak="#c6e0ea",
+        turf="#6f7a3a", turf2="#525d2c", turf3="#3c4622", boulder="#9aa09a", boulder2="#6f7672",
+        tuft="#fbf8f0", stem="#c9b98a", train="#c8302a", twin="#f6efe0", hut="#f2ece0", hutwin=None, light="left"),
+    "night": dict(
+        sky=[(0, "#070a26"), (0.55, "#1a1d55"), (0.9, "#323475"), (1, "#3f3f80")],
+        far="#2a2e66", far_snow="#7d86c2", far_shade="#565e9e",
+        east="#2b2e66", east_dark="#22245a", east_snow="#8f9ad0", north="#3a3f80", north_snow="#d6def8",
+        block="#1d1f50", glacier="#9aa6d8", glacier_shade="#6d77b4", foot="#1e2152",
+        crag="#0b0d22", crag2="#12152e", crag_rust="#1b1a36", crag_lichen="#23264a",
+        slope="#171838", slope2="#10112c", lip="#1c1d40", lip2="#121330",
+        lake=[(0, "#151a4c"), (1, "#0a0d2e")], lake_tint="#0a0d2e", lake_a=0.45, streak="#f1e2ad",
+        turf="#15173a", turf2="#101230", turf3="#0b0c26", boulder="#2a2c58", boulder2="#1c1e44",
+        tuft="#c9cdef", stem="#4a4a80", train="#3a1830", twin="#ffcf6a", hut="#2a2c5c", hutwin="#ffcf6a", light="right"),
+    "dawn": dict(
+        sky=[(0, "#2a2f7c"), (0.45, "#6f5c9e"), (0.8, "#e59a90"), (1, "#f7c38e")],
+        far="#7a6fa6", far_snow="#f3c6b8", far_shade="#a493c0",
+        east="#ea8a5c", east_dark="#c86a4e", east_snow="#ffe1c6", north="#4a4c90", north_snow="#9ea4d8",
+        block="#b85a44", glacier="#f6cdbf", glacier_shade="#a99ccc", foot="#5a5690",
+        crag="#1c1d3a", crag2="#2a2a4c", crag_rust="#4a2f3a", crag_lichen="#4e4c6a",
+        slope="#6a4a4a", slope2="#4e3842", lip="#5e4a56", lip2="#433848",
+        lake=[(0, "#5a5a9c"), (1, "#2a2d68")], lake_tint="#2a2d68", lake_a=0.4, streak="#ffd6b0",
+        turf="#4e4a52", turf2="#3c3844", turf3="#2a2836", boulder="#8a7c8e", boulder2="#5c5268",
+        tuft="#fff1e6", stem="#a88c8a", train="#c8302a", twin="#ffe0a0", hut="#ffe8d0", hutwin=None, light="left"),
+}
+
+
+def build(mode, W, H):
+    c = PAL[mode]
+    s = Svg(W, H)
+    WATER = ymap(PEAK["water"]["y"])  # ~765
+    sx, sy = min(ridge_pts(PEAK["layers"][2]["ridge"], ymap, tol=2.5), key=lambda p: p[1])
+    banner = None
+
+    s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
+    if mode == "night":
+        moon = (1270, 150)
+        stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        s.circle(*moon, 44, "#fbf3d6")
+    if mode == "noon":
+        # a banner cloud streaming from the lee (right) of the summit: a wedge that frays out downwind
+        bpts = [(sx + 6, sy + 14), (sx + 60, sy + 2), (sx + 150, sy + 6), (sx + 230, sy + 22), (sx + 290, sy + 40),
+                (sx + 240, sy + 42), (sx + 260, sy + 52), (sx + 180, sy + 48), (sx + 100, sy + 40), (sx + 30, sy + 30)]
+        bc = smooth_path(bpts)
+        cc = s.clip(bc)
+        banner = (f'<path d="{bc}" fill="#f7f4ec"/><g clip-path="url(#{cc})"><path d="{path([(sx, sy + 40), (sx + 400, sy + 50), (sx + 400, sy + 100), (sx, sy + 100)])}" fill="#c7d3ea"/></g>')
+
+    mark = s.mark()
+    # far ranges (13-25 km): pale, snow-capped, the Cardinaux blue
+    far = ridge_pts(PEAK["layers"][1]["ridge"], ymap, tol=3.0)
+    fd = path(far + [(1600, WATER + 6), (0, WATER + 6)])
+    s.p(fd, c["far"])
+    fc = s.clip(fd)
+    s.add(f'<g clip-path="url(#{fc})">')
+    s.p(path([(x, y - 2) for x, y in far] + [(x, y + 18 + 10 * math.sin(x / 23.0)) for x, y in far[::-1]]), c["far_snow"])
+    s.add("</g>")
+
+    # ---- Matterhorn (layer 2), true ridge simplified into big facets
+    ridge = PEAK["layers"][2]["ridge"]
+    pts = ridge_pts(ridge, ymap, tol=2.5)
+    S = min(pts, key=lambda p: p[1])
+    sx, sy = S
+    m = path(pts + [(1600, WATER + 6), (0, WATER + 6)])
+    mc = s.clip(m)
+    s.add(f'<g clip-path="url(#{mc})">')
+    s.p(m, c["glacier"])
+    # glacier shading bands on the shoulders (Theodul / Furgg glaciers)
+    s.p(path([(0, 600), (300, 575), (520, 560), (640, 600), (700, 640), (0, 700)]), c["glacier_shade"])
+    s.p(path([(0, 650), (400, 640), (700, 665), (1600, 700), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    # the pyramid: east face (lit, left of the Hornli ridge) and north face (shade, right)
+    hornli = [(sx + 4, sy + 6), (sx + 40, sy + 70), (sx + 95, sy + 165), (sx + 160, sy + 262), (sx + 250, sy + 360), (sx + 330, sy + 420)]
+    foot = [(sx + 330, sy + 420)] + [(x, 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0)) for x in range(int(sx + 230), 300, -24)] + [(300, 640)]
+    east = path([(sx - 2, sy - 2)] + hornli[1:] + foot[1:] + [(300, sy)])
+    north = path(hornli + [(sx + 560, 780), (1600, 780), (1600, sy - 10), (sx + 4, sy - 12), (sx - 6, sy - 12)])
+    lit_e = c["light"] == "left"
+    s.p(east, c["east"])
+    s.p(north, c["north"])
+    # darker lower band of the east face and the hooked summit block
+    s.p(path([(300, sy + 330), (sx + 160, sy + 262)] + hornli[4:] + foot[1:]), c["east_dark"])
+    s.p(path([(sx - 2, sy - 2), (sx - 40, sy + 62), (sx + 10, sy + 52), (sx + 40, sy + 70), (sx + 4, sy + 6)]), c["block"])
+    # snow ledges: a lattice of tapered near-horizontal bands broken by the rock ribs
+    rng = random.Random(31)
+    ec = s.clip(east)
+    s.add(f'<g clip-path="url(#{ec})">')
+    y = sy + 78
+    while y < sy + 380:
+        x = sx - 330 + rng.uniform(0, 60)
+        while x < sx + 300:
+            w = rng.uniform(25, 90)
+            t = rng.uniform(2.5, 6)
+            tilt = rng.uniform(-0.24, -0.1)
+            if rng.random() < 0.5:
+                s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
+            x += w + rng.uniform(20, 60)
+        y += rng.uniform(18, 34)
+    pass  # (no long gully wedge: it read as a sliver)
+    s.add("</g>")
+    nc = s.clip(north)
+    s.add(f'<g clip-path="url(#{nc})">')
+    y = sy + 30
+    while y < sy + 420:
+        x = sx
+        while x < sx + 560:
+            w = rng.uniform(40, 150)
+            t = rng.uniform(4, 14)
+            if rng.random() < 0.65:
+                s.p(path([(x, y), (x + w * 0.4, y + w * 0.02), (x + w, y + w * 0.14), (x + w * 0.6, y + w * 0.12 + t), (x + 6, y + t)]), c["north_snow"])
+            x += w + rng.uniform(6, 30)
+        y += rng.uniform(18, 34)
+    s.add("</g>")
+    s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    s.add("</g>")  # layer 2
+    if banner:
+        s.add(banner)
+
+    # Hornli hut and Hotel Belvedere at the foot of the ridge (a tiny lit speck at night)
+    hx, hy = 880, ymap(517)
+    if c["hutwin"]:
+        s.rect(hx - 6, hy - 6, 12, 7, c["hut"])
+    if c["hutwin"]:
+        s.circle(hx, hy - 3, 16, s.rgrad([(0, c["hutwin"], 0.55), (1, c["hutwin"], 0)], hx, hy - 3, 16))
+        s.rect(hx - 5, hy - 5, 3, 3, c["hutwin"])
+        s.rect(hx + 1, hy - 5, 3, 3, c["hutwin"])
+
+    # ---- near ground (layer 3): the Riffelhorn crag (left) and the turf slope (right)
+    near = PEAK["layers"][3]["ridge"]
+    npts = ridge_pts(near, ymap, tol=3.0)
+    lip_y = WATER - 4
+    # far lake lip: a low irregular band of rock and turf the lake ends at
+    lip = [(0, lip_y)] + [(x, lip_y - 6 - 5 * abs(math.sin(x / 47.0)) - 4 * (math.sin(x / 13.0) > 0.6)) for x in range(0, 1601, 12)] + [(1600, lip_y)]
+    s.p(path(lip + [(1600, WATER + 3), (0, WATER + 3)]), c["lip"])
+    s.p(path([(0, lip_y - 2)] + [(x, lip_y - 3 + 1.5 * math.sin(x / 9.0)) for x in range(0, 1601, 16)] + [(1600, WATER + 3), (0, WATER + 3)]), c["lip2"])
+    crag = [(x, y) for x, y in npts if x <= 760] + [(760, WATER + 3), (0, WATER + 3)]
+    crag = [(0, -10)] + crag
+    cd = path(crag)
+    s.p(cd, c["crag"])
+    cc = s.clip(cd)
+    s.add(f'<g clip-path="url(#{cc})">')
+    # big facets: lit ledges stepping down to the right, a rust streak, lichen patches
+    s.p(path([(0, 260), (140, 300), (420, 520), (620, 690), (700, 770), (0, 770)]), c["crag2"])
+    s.p(path([(0, 520), (200, 560), (520, 700), (0, 720)]), c["crag"])
+    for (x0, y0, x1, y1, w) in [(120, 120, 320, 420, 10), (60, 330, 260, 560, 8), (300, 480, 470, 640, 6)]:
+        s.p(path([(x0, y0), (x0 + w, y0), (x1 + w, y1), (x1, y1)]), c["crag_rust"])
+    for (x0, y0, w, h) in []:
+        s.p(path([(x0, y0), (x0 + w, y0 + h * 0.4), (x0 + w - 10, y0 + h), (x0 + 8, y0 + h * 0.8)]), c["crag_lichen"])
+    s.add("</g>")
+    slope = [(1100, WATER + 3)] + [(x, y) for x, y in npts if x >= 1120] + [(1600, WATER + 3)]
+    slope = [(1100, WATER + 3), (1180, WATER - 18)] + [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
+    sd = path(slope)
+    s.p(sd, c["slope"])
+    sc = s.clip(sd)
+    s.add(f'<g clip-path="url(#{sc})"><path d="{path([(1180, 740), (1400, 700), (1600, 660), (1600, 800), (1180, 800)])}" fill="{c["slope2"]}"/></g>')
+    # the red Gornergrat train on the slope (lit windows at night)
+    def ry(x):
+        i = min(400, max(0, int(round(x / 4))))
+        return ymap(near[i])
+    for k in range(2):
+        tx = 1390 + k * 37
+        ty = ry(tx) + 26
+        ang = math.degrees(math.atan2(ry(tx + 34) - ry(tx), 34))
+        s.add(f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f})">'
+              f'<rect x="0" y="-7" width="34" height="7" fill="{c["train"]}"/>'
+              + "".join(f'<rect x="{3 + j * 7}" y="-5.5" width="4" height="2.6" fill="{c["twin"]}"/>' for j in range(4))
+              + "</g>")
+
+    # ---- the Riffelsee mirrors everything above
+    s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
+    mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
+    rr = random.Random(9)
+    for i in range(16):
+        y = WATER + 10 + (i ** 1.3) * 3.2
+        x0 = rr.uniform(500, 1500)
+        w = rr.uniform(40, 200)
+        s.rect(x0, y, w, 1.4, c["streak"], 'fill-opacity="0.3"')
+    if mode == "night":
+        for i in range(12):
+            y = WATER + 8 + i * 10
+            w = 50 - i * 1.6 + rr.uniform(-10, 10)
+            s.rect(1270 - w / 2 + rr.uniform(-8, 8), y, w, 2.4, c["streak"], 'fill-opacity="0.7"')
+
+    # ---- near shore: turf, glacier-polished boulders and cotton grass, a diagonal rising to the left
+    shore = [(-10, 880), (300, 900), (700, 930), (1100, 955), (1610, 975)]
+    s.p(smooth_path(shore, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["turf"])
+    s.p(smooth_path([(-10, 930), (500, 960), (1000, 990), (1610, 1005)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["turf2"])
+    s.p(smooth_path([(-10, 985), (600, 1005), (1610, 1020)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["turf3"])
+    for (bx, by, bw, bh) in [(1180, 958, 130, 34), (1290, 970, 70, 22), (980, 945, 60, 18), (160, 888, 90, 24)]:
+        top = [(bx - bw / 2, by + 3), (bx - bw * 0.35, by - bh * 0.75), (bx + bw * 0.05, by - bh), (bx + bw * 0.42, by - bh * 0.6), (bx + bw / 2, by + 3)]
+        s.p(path(top), c["boulder"])
+        s.p(path([(bx + bw * 0.05, by - bh), (bx + bw * 0.42, by - bh * 0.6), (bx + bw / 2, by + 3), (bx + bw * 0.1, by + 3)]), c["boulder2"])
+
+    def cotton(bx, by, n, hgt, seed, scale=1.0):
+        g = random.Random(seed)
+        for _ in range(n):
+            x0 = bx + g.uniform(-60, 60) * scale
+            y0 = by + g.uniform(-6, 8)
+            a = g.uniform(-0.25, 0.3)
+            h = hgt * g.uniform(0.6, 1.0) * scale
+            tx, ty = x0 + math.sin(a) * h, y0 - h
+            s.add(f'<path d="M{x0:.1f},{y0:.1f} Q{x0 + math.sin(a) * h * 0.2:.1f},{y0 - h * 0.6:.1f} {tx:.1f},{ty:.1f}" stroke="{c["stem"]}" stroke-width="{1.5 * scale:.2f}" fill="none"/>')
+            r = 7.5 * scale * g.uniform(0.8, 1.15)
+            # drooping fluffy head: a ball hanging just off the stem tip, with a small lower lobe
+            hx_, hy_ = tx + r * 0.35 * (1 if a > 0 else -1), ty + r * 0.75
+            s.circle(hx_, hy_, r, c["tuft"])
+            s.circle(hx_ + r * 0.25 * (1 if a > 0 else -1), hy_ + r * 0.7, r * 0.62, c["tuft"])
+        # sedge blades round the clump
+        for _ in range(n * 2):
+            x0 = bx + g.uniform(-70, 70) * scale
+            y0 = by + g.uniform(-4, 10)
+            a = g.uniform(-0.6, 0.6)
+            h = hgt * g.uniform(0.25, 0.55) * scale
+            s.add(f'<path d="M{x0 - 2:.1f},{y0:.1f} Q{x0 + math.sin(a) * h * 0.4:.1f},{y0 - h * 0.7:.1f} {x0 + math.sin(a) * h:.1f},{y0 - h:.1f} Q{x0 + math.sin(a) * h * 0.4 + 2:.1f},{y0 - h * 0.6:.1f} {x0 + 2:.1f},{y0:.1f} Z" fill="{c["turf3"] if mode != "night" else c["stem"]}"/>')
+    cotton(380, 935, 22, 95, 1, 1.15)
+    cotton(760, 965, 16, 80, 2, 1.0)
+    cotton(1450, 1000, 18, 90, 3, 1.25)
+    cotton(80, 905, 10, 70, 4, 0.95)
+    return s.text()
+
+
+if __name__ == "__main__":
+    t = render_all(build, "matterhorn", "dawn")
+    print("mean s", sum(t) / len(t))
