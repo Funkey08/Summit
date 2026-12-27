@@ -23,7 +23,7 @@ PAL = {
     'day': dict(
         sky=['#8e9aa6', '#9ca7b2', '#aab4bd', '#b8c0c7', '#c6ccd1', '#d3d7da'],
         cloud=['#eef0f1', '#d9dde0', '#bcc3c9', '#9aa3ab'],
-        rock=['#5d5f66', '#45474f', '#33353c', '#24262c'],
+        rock=['#6b6d74', '#56585f', '#44464d', '#2f3137'],   # cycle 6: a step lighter (ref-3 grey rock, far lighter than near)
         ice=['#f6f8fa', '#d8dfe7', '#aeb9c6'],
         wall=['#4f5c3e', '#3c4a31', '#2c3826', '#1f291c'],
         heath=['#6c7a42', '#52602f', '#3b4724', '#283119'],
