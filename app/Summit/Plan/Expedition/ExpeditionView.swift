@@ -45,9 +45,9 @@ struct ExpeditionView: View {
                     // A soft wash rising from the bottom edge (no edge, no box) so the small type
                     // holds on busy foregrounds: cream under dark ink, dusk under cream ink.
                     LinearGradient(colors: [(darkInk ? PosterTitle.cream : PosterTitle.printInk).opacity(0),
-                                            (darkInk ? PosterTitle.cream : PosterTitle.printInk).opacity(darkInk ? 0.30 : 0.34)],
+                                            (darkInk ? PosterTitle.cream : PosterTitle.printInk).opacity(darkInk ? 0.2 : 0.34)],
                                    startPoint: .top, endPoint: .bottom)
-                        .frame(height: ticketOpen ? 210 : 120)
+                        .frame(height: ticketOpen ? 190 : 110)
                         .frame(maxWidth: .infinity)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -489,12 +489,15 @@ struct PlanTicket: View {
         Button {
             model.openPermitForPlan()
         } label: {
+            // The word in the line's ink (orange type faded on pale ground); the accent is the
+            // arrow and the rule under it.
             HStack(spacing: 6) {
                 Text("Begin")
                     .font(Typo.body(14, .bold))
-                Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(fg)
+                Image(systemName: "arrow.right").font(.system(size: 11, weight: .heavy))
+                    .foregroundStyle(Palette.accent)
             }
-            .foregroundStyle(Palette.accent)
             .padding(.vertical, 3)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(Palette.accent).frame(height: 2)
