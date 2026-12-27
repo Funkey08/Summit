@@ -222,11 +222,8 @@ struct PosterTitle: View {
                     .transition(reduceMotion ? .opacity
                                 : .asymmetric(insertion: .offset(y: 14).combined(with: .opacity), removal: .opacity))
                     .accessibilityAddTraits(.isHeader)
-
-                PeakStepper(day: day)
-                    .padding(.top, 4)
-                    .frame(width: place.pillTrailing ? place.width : nil,
-                           alignment: place.pillTrailing ? .trailing : .leading)
+                // The previous/next pager lives on the ticket's line at the bottom edge,
+                // never in the sky beside the summit.
             }
             .padding(.top, drop)
             .padding(.leading, place.x - ExpeditionView.Layout.margin)
@@ -234,7 +231,9 @@ struct PosterTitle: View {
     }
 
     private func kicker(_ m: Mountain, _ f: PeakFacts) -> String {
-        m.custom ? "Sketched  ·  \(f.summit)" : "\(m.country)  ·  \(f.summit)"
+        // The set-off time prints on the poster's caption line (it left the folded ticket).
+        let place = m.custom ? "Sketched" : m.country
+        return "\(place)  ·  \(f.summit)  ·  Set off \(f.setOff)"
     }
 }
 
@@ -243,25 +242,48 @@ struct PosterTitle: View {
 struct PeakStepper: View {
     /// Paper pill with ink on day skies; dark glass at night.
     var day = false
+    /// Printed on the ticket's paper: ink, no pill of its own.
+    var onPaper = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let peaks = model.peaks(for: model.plan.minutes)
         let i = peaks.firstIndex { $0.id == model.plan.peakID } ?? 0
-        HStack(spacing: 2) {
-            arrow("chevron.left", label: "Previous peak") { step(-1, peaks, i) }
-            Text("\(i + 1) / \(max(peaks.count, 1))")
-                .font(Typo.body(12, .semibold))
-                .monospacedDigit()
-                .foregroundStyle(day ? PosterTitle.printInk : .white.opacity(0.92))
-                .frame(minWidth: 44)
-                .contentTransition(.numericText())
-                .accessibilityLabel("Peak \(i + 1) of \(peaks.count)")
-            arrow("chevron.right", label: "Next peak") { step(1, peaks, i) }
+        let ink = onPaper || day
+        HStack(spacing: 0) {
+            arrow("chevron.left", label: "Previous peak", ink: ink) { step(-1, peaks, i) }
+            // The count opens every peak of the chosen time (a printed menu, no chip row).
+            Menu {
+                ForEach(peaks) { e in
+                    Button {
+                        withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
+                    } label: {
+                        if e.id == model.plan.peakID { Label(e.name, systemImage: "checkmark") } else { Text(e.name) }
+                    }
+                }
+            } label: {
+                Text("\(i + 1) / \(max(peaks.count, 1))")
+                    .font(Typo.body(12, .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(ink ? PosterTitle.printInk : .white.opacity(0.92))
+                    .frame(minWidth: 40, minHeight: 26)
+                    .contentShape(Rectangle())
+                    .contentTransition(.numericText())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Choose a peak")
+            .accessibilityLabel("Peak \(i + 1) of \(peaks.count)")
+            .accessibilityHint("Lists every peak of this time")
+            arrow("chevron.right", label: "Next peak", ink: ink) { step(1, peaks, i) }
         }
-        .padding(3)
-        .background(Capsule().fill(day ? PosterTitle.cream.opacity(0.92) : Palette.glass))
+        .padding(onPaper ? 0 : 3)
+        .background {
+            if !onPaper { Capsule().fill(day ? PosterTitle.cream.opacity(0.92) : Palette.glass) }
+        }
         .disabled(peaks.count < 2)
     }
 
@@ -271,12 +293,12 @@ struct PeakStepper: View {
         withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(next.id) }
     }
 
-    private func arrow(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    private func arrow(_ symbol: String, label: String, ink: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(day ? PosterTitle.printInk : .white)
-                .frame(width: 28, height: 26)
+                .foregroundStyle(ink ? PosterTitle.printInk : .white)
+                .frame(width: 26, height: 26)
                 .contentShape(Capsule())
         }
         .buttonStyle(PressableStyle())
@@ -307,6 +329,8 @@ struct PlanTicket: View {
     static let labelWidth: CGFloat = 58
     /// The open ticket's widest extent: it hugs the settings instead of spanning the window.
     static let openMaxWidth: CGFloat = 1040
+    /// The task's ruled line in the open ticket.
+    static let taskWidth: CGFloat = 330
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
@@ -330,8 +354,9 @@ struct PlanTicket: View {
                     .transition(.opacity)
             }
         }
-        .fixedSize(horizontal: !open, vertical: true)
-        .frame(maxWidth: open ? Self.openMaxWidth : nil, alignment: .leading)
+        // Folded and open, the ticket hugs its content from the stub (open: about 720 pt, not
+        // the window's width).
+        .fixedSize(horizontal: true, vertical: true)
         .background {
             // Folded: a paper stub with a flat offset shadow. Open: a lighter, slightly
             // see-through paper strip with no shadow, so it reads as print on the poster's
@@ -377,22 +402,24 @@ struct PlanTicket: View {
         .accessibilityLabel("\(model.plan.minutes) minutes")
     }
 
-    // Folded: a small stub (set-off and task; the peak is the poster title), Plan, Begin.
+    // Folded: a small stub (the peak pager and the task; the peak is the poster title and the
+    // set-off time is on its caption line), Plan, Begin.
     private var foldedLine: some View {
         let m = model.planMountain
         let facts = m.map { PeakFacts(mountain: $0, look: model.look) }
         return HStack(spacing: 0) {
+            PeakStepper(onPaper: true)
+                .padding(.leading, 12)
             Button {
                 setOpen(true)
             } label: {
                 HStack(spacing: 22) {
-                    TicketField(caption: "Set off", value: setOffText(m, facts))
                     TicketField(caption: "Task", value: model.task.isEmpty ? "Not written yet" : model.task,
                                 muted: model.task.isEmpty)
                         .frame(maxWidth: 230, alignment: .leading)
                     toggleLabel
                 }
-                .padding(.leading, 18)
+                .padding(.leading, 14)
                 .padding(.trailing, 12)
                 .frame(height: Self.lineHeight)
                 .contentShape(Rectangle())
@@ -488,16 +515,13 @@ struct PlanTicket: View {
             .frame(width: Self.labelWidth, alignment: .leading)
     }
 
-    // Everything the plan holds, on one label grid: TASK / FOR / PEAK down the left
-    // column, SEASON / SET OFF down a second column on the right.
+    // Everything the plan holds in three printed rows on one label column: TASK (a ruled line)
+    // with Fold; FOR (printed numbers) and SEASON; SET OFF, the peak pager and Begin.
     private var settings: some View {
         @Bindable var model = model
         let m = model.planMountain
-        let wide = room == 0 || room > 1100
-        return VStack(alignment: .leading, spacing: 8) {
-        HStack(alignment: .top, spacing: 18) {
-        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
-            GridRow {
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .center, spacing: 12) {
                 label("Task")
                 TextField("", text: $model.task,
                           prompt: Text("Write the task you want to finish").foregroundStyle(Palette.muted.opacity(0.7)))
@@ -505,63 +529,86 @@ struct PlanTicket: View {
                     .font(Typo.body(15, .medium))
                     .foregroundStyle(Palette.ink)
                     .focused($focus, equals: .task)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 3)
                     .overlay(alignment: .bottom) {
                         Rectangle()
                             .fill(focus == .task ? Palette.accent : Palette.rule)
                             .frame(height: focus == .task ? 2 : 1)
                             .animation(Motion.quick, value: focus == .task)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.trailing, 10)
+                    .frame(width: Self.taskWidth)
                     .accessibilityLabel("Today I'm working on")
-                if let m, SeasonRule.applies(to: m) {
-                    label("Season")
-                    LookControls(mountain: m, look: $model.look, only: .season)
-                } else {
-                    Color.clear.frame(width: Self.labelWidth, height: 1)
-                    Color.clear.frame(height: 1)
+                Spacer(minLength: 12)
+                Button {
+                    setOpen(false)
+                } label: {
+                    toggleLabel.contentShape(Capsule())
                 }
+                .buttonStyle(PressableStyle())
+                .focused($focus, equals: .toggle)
+                .accessibilityLabel("Climb settings")
+                .accessibilityHint("Hides the settings")
+                .help("Fold the ticket")
             }
-            GridRow {
+            HStack(alignment: .center, spacing: 12) {
                 label("For")
-                DurationPicker(options: Durations.all, selection: Binding(
+                PrintedDurations(options: Durations.all, selection: Binding(
                     get: { model.plan.minutes },
                     set: { model.selectDuration($0) }
-                ), showUnit: wide)
+                ))
+                if let m, SeasonRule.applies(to: m) {
+                    label("Season")
+                        .padding(.leading, 14)
+                    LookControls(mountain: m, look: $model.look, only: .season)
+                }
+            }
+            HStack(alignment: .center, spacing: 12) {
+                label("Set off")
                 if let m {
-                    label("Set off")
                     LookControls(mountain: m, look: $model.look, only: .setOff)
                 }
+                Spacer(minLength: 14)
+                PeakStepper(onPaper: true)
+                beginButton
             }
         }
-        .padding(.top, 2)
-            actions
-        }
-            // Peaks run under the grid (a spanning cell would widen the grid's columns),
-            // on the same left label column.
-            HStack(alignment: .top, spacing: 12) {
-                label("Peak")
-                    .padding(.top, 8)
-                Group {
-                    if wide {
-                        // One line when the peaks fit (most times), wrapped otherwise.
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 5) { peakChips }
-                            FlowLayout(spacing: 5, rowSpacing: 5) { peakChips }
+    }
+}
+
+/// The six durations printed as numbers on the ticket (no box): the chosen one in ink
+/// with an accent rule under it, the others muted.
+struct PrintedDurations: View {
+    var options: [Int]
+    @Binding var selection: Int
+    @Namespace private var ns
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(options, id: \.self) { m in
+                let on = m == selection
+                Button {
+                    withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { selection = m }
+                } label: {
+                    Text("\(m)")
+                        .font(Typo.body(14, on ? .bold : .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(on ? Palette.ink : Palette.muted)
+                        .padding(.horizontal, 6)
+                        .frame(height: 26)
+                        .overlay(alignment: .bottom) {
+                            if on {
+                                Rectangle().fill(Palette.accent).frame(height: 2)
+                                    .padding(.horizontal, 4)
+                                    .matchedGeometryEffect(id: "rule", in: ns)
+                            }
                         }
-                    } else {
-                        // Narrow windows: one scrolling line, so the open ticket stays under 20%
-                        // of the window and below the mountain's foot.
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 5) { peakChips }
-                        }
-                    }
+                        .contentShape(Rectangle())
                 }
-                .animation(Motion.respecting(reduceMotion, Motion.standard), value: model.plan.minutes)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel("\(m) minutes")
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
-            .padding(.trailing, 8)
         }
     }
 }
