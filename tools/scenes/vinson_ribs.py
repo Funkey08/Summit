@@ -17,13 +17,13 @@ def ry(r, x):
 #  shade = paint a darker shade side on the side away from the light, the right)
 ribs = [
     # Shinn's face: one broad buttress and a short stub left of it
-    (232, 170, -70, 112, 30, 0.6, True), (128, 58, -22, 18, 11, 0.4, False),
+    (232, 150, -62, 112, 40, 0.6, True), (128, 58, -22, 18, 11, 0.4, False),
     # the wall left of the summit: a medium buttress, a short stub further right
-    (515, 150, -62, 78, 24, 0.5, True), (648, 52, -18, 16, 10, 0.4, False),
+    (515, 130, -54, 78, 34, 0.5, True), (648, 52, -18, 16, 10, 0.4, False),
     # under the summit: the dominant buttress, then one long thin diagonal rib (ref-1's right rib)
-    (902, 228, 96, 132, 34, 0.62, True), (1048, 165, 100, 30, 18, 0.3, False),
+    (902, 172, 80, 132, 52, 0.62, True), (1048, 120, 76, 30, 24, 0.3, False),
     # the long right wall: one medium buttress, one short rib far right
-    (1196, 122, 56, 66, 22, 0.5, True), (1452, 78, 34, 30, 13, 0.4, False),
+    (1196, 105, 48, 66, 30, 0.5, True), (1452, 78, 34, 30, 13, 0.4, False),
 ]
 bands = []
 shades = []
