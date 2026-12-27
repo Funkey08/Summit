@@ -2,7 +2,7 @@
  "note": "Point Lenana from the upper Mackinder Valley (4006 m) on the Sirimon route in February: Lenana's rock pyramid with its snow patches at the head of the valley, the dark north walls of Batian and Nelion close on the right with ice in their gullies, Shipton's Camp (a stone hut and a few tents) at the valley head, the Liki North stream winding down the moorland floor between groves of giant groundsel (Dendrosenecio keniodendron, candelabras with cabbage rosettes and skirts of dead leaves), giant lobelias (Lobelia telekii) on the drier slopes, tussock sedge, silver everlasting (Helichrysum) and moraine boulders. A big groundsel and a lobelia frame the right edge. Afternoon cloud creeps over the walls; white-necked ravens and an augur buzzard; climbers' headlamps on the pre-dawn push to Lenana.",
  "mountain": {
   "snow": {
-   "line": 0.1,
+   "line": 0.0,
    "seed": 23,
    "streaks": 2,
    "wander": 6,
@@ -499,7 +499,89 @@
      ]
     }
    ]
-  }
+  },
+  "material": "cinder",
+  "materialHaze": 0.16,
+  "bands": [
+   {
+    "material": "ice",
+    "haze": 0.12,
+    "points": [
+     [
+      630,
+      302
+     ],
+     [
+      644,
+      299
+     ],
+     [
+      652,
+      305
+     ],
+     [
+      638,
+      310
+     ],
+     [
+      624,
+      314
+     ]
+    ]
+   },
+   {
+    "material": "ice",
+    "haze": 0.12,
+    "points": [
+     [
+      656,
+      309
+     ],
+     [
+      667,
+      312
+     ],
+     [
+      678,
+      322
+     ],
+     [
+      670,
+      325
+     ],
+     [
+      657,
+      317
+     ]
+    ]
+   },
+   {
+    "material": "ice",
+    "haze": 0.12,
+    "points": [
+     [
+      604,
+      319
+     ],
+     [
+      618,
+      314
+     ],
+     [
+      630,
+      317
+     ],
+     [
+      614,
+      324
+     ],
+     [
+      598,
+      328
+     ]
+    ]
+   }
+  ]
  },
  "species": {
   "groundsel": [
