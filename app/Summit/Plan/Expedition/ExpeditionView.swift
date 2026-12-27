@@ -59,16 +59,12 @@ struct PosterTitle: View {
     static let offsetInk = Color(hex: 0x1A1D24).opacity(0.42)
     static let printInk = Color(hex: 0x2B2F3A)
 
-    /// Day skies are pale: the title prints in ink with a paper offset; dusk and night
-    /// skies are dark: it prints in paper cream with an ink offset.
+    /// Day skies are pale (dawn through late afternoon, even an evening start before
+    /// sunset): the title prints in ink with a paper offset; night skies are dark: it
+    /// prints in paper cream with an ink offset. Decided by the set-off hour shown.
     private func daylight(_ m: Mountain) -> Bool {
-        switch model.look.timeOfDay {
-        case .dawn, .morning, .afternoon: return true
-        case .evening, .night: return false
-        case .real:
-            let h = (model.look.hour(m, at: 0).truncatingRemainder(dividingBy: 24) + 24).truncatingRemainder(dividingBy: 24)
-            return h >= 5 && h < 18.5
-        }
+        let h = (model.look.hour(m, at: 0).truncatingRemainder(dividingBy: 24) + 24).truncatingRemainder(dividingBy: 24)
+        return h >= 5 && h < 18.5
     }
 
     var body: some View {
@@ -101,7 +97,7 @@ struct PosterTitle: View {
                                 : .asymmetric(insertion: .offset(y: 14).combined(with: .opacity), removal: .opacity))
                     .accessibilityAddTraits(.isHeader)
 
-                PeakStepper()
+                PeakStepper(day: day)
                     .padding(.top, 4)
             }
         }
@@ -115,6 +111,8 @@ struct PosterTitle: View {
 /// Previous / next peak of the chosen time, under the title: the quickest way to
 /// leaf through the posters without opening the ticket.
 struct PeakStepper: View {
+    /// Paper pill with ink on day skies; dark glass at night.
+    var day = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -126,14 +124,14 @@ struct PeakStepper: View {
             Text("\(i + 1) / \(max(peaks.count, 1))")
                 .font(Typo.body(12, .semibold))
                 .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.92))
+                .foregroundStyle(day ? PosterTitle.printInk : .white.opacity(0.92))
                 .frame(minWidth: 44)
                 .contentTransition(.numericText())
                 .accessibilityLabel("Peak \(i + 1) of \(peaks.count)")
             arrow("chevron.right", label: "Next peak") { step(1, peaks, i) }
         }
         .padding(3)
-        .background(Capsule().fill(Palette.glass))
+        .background(Capsule().fill(day ? PosterTitle.cream.opacity(0.92) : Palette.glass))
         .disabled(peaks.count < 2)
     }
 
@@ -147,7 +145,7 @@ struct PeakStepper: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(day ? PosterTitle.printInk : .white)
                 .frame(width: 28, height: 26)
                 .contentShape(Capsule())
         }
