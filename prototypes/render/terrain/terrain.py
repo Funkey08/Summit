@@ -436,6 +436,35 @@ def shore_bank(img, color, top_frac, seed, tuft_color=None, tufts=True, lip=None
     return img
 
 
+def clumped_tufts(img, color, top_frac, seed, n_clumps=14):
+    """Cycle 13 (auditor: 'a uniform row of near-identical spiky tufts along one line'): grass in clumps of very
+    different size and height with open gaps between them, some set lower (nearer) and taller. Call after
+    shore_bank(..., tufts=False) with the same top_frac and seed so the tufts stand on the bank's own line."""
+    W, H = img.size
+    rng = np.random.default_rng(seed)
+    xs = np.linspace(0, W, 64)
+    ph = rng.uniform(0, 6.28, 3)                          # same draw order as shore_bank -> same bank line
+    y = H * top_frac + H * 0.012 * (np.sin(xs / W * 5.1 + ph[0]) + 0.6 * np.sin(xs / W * 11.3 + ph[1])
+                                     + 0.8 * (xs / W - 0.5))
+    dr = ImageDraw.Draw(img)
+    r2 = np.random.default_rng(seed + 1000)
+    cx = np.sort(r2.uniform(-0.02, 1.02, n_clumps))
+    for c in cx:
+        width = W * r2.choice([r2.uniform(0.01, 0.025), r2.uniform(0.03, 0.06), r2.uniform(0.07, 0.11)], p=[0.4, 0.4, 0.2])
+        near = r2.uniform(0, 1)
+        hmax = H * (0.025 + 0.045 * near) * r2.uniform(0.8, 1.2)
+        nb = int(width / (H * 0.0045)) + 3
+        for _b in range(nb):
+            u = r2.uniform(-1, 1)
+            x0 = c * W + u * width / 2
+            base = float(np.interp(x0, xs, y)) + H * (0.008 + 0.02 * near)
+            hb = hmax * (1 - 0.55 * abs(u)) * r2.uniform(0.5, 1.0)      # taller in the clump's middle
+            lean = (r2.normal(0, 0.3) + 0.4 * u) * hb * 0.4
+            wb = H * 0.0035 * r2.uniform(0.6, 1.2)
+            dr.polygon([(x0 - wb, base), (x0 + wb, base), (x0 + lean, base - hb)], fill=color)
+    return img
+
+
 def despeckle(lab, min_area):
     """Replace every connected region smaller than min_area px by its nearest large neighbour."""
     from scipy import ndimage

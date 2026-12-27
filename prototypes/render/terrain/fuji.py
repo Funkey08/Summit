@@ -78,8 +78,14 @@ DAWN = dict(
 )
 
 
+CLUMPS = True    # cycle 13: shore grass in uneven clumps (terrain.clumped_tufts) instead of an even row of tufts
+
+
 def extras(style):
     def f(img, sc, lab, ss):
+        if CLUMPS:
+            img = T.shore_bank(img, style["bank"], 0.968, seed=3, tufts=False)
+            return T.clumped_tufts(img, style["tuft"], 0.968, seed=3)
         return T.shore_bank(img, style["bank"], 0.968, seed=3, tuft_color=style["tuft"])
     return f
 
