@@ -427,7 +427,7 @@ class Scene:
                                                    {'stone', 'lava'}, {'sand', 'lava'}, {'stone', 'sand'}])
         self.sky = layer()
         paint_sky(P, self.sky, WY, calm=70, clamp=True)
-        self.orb = (288, 22, 4.4) if night else (292, 16, 5.0)
+        self.orb = (276, 22, 4.4) if night else (272, 16, 5.0)   # pm9: so the one glitter path lies in the open
         if not dawn:                                            # dawn: the sun rises behind the viewer
             paint_orb(P, self.sky, *self.orb, crescent=night)
         self.skyset = set(P.ramp('sky'))
@@ -461,7 +461,20 @@ class Scene:
             for x in range(204, 226, 3):
                 if rl.random() < 0.7:
                     self.lamps.append((x, int(CONE[x]) + 1))
-        self.glitter = Glitter(P, self.orb[0] - 4, WY + 3, 176, n=26, seed=1000)
+        self.glitter = Glitter(P, self.orb[0] - 2, WY + 4, 176, n=30, seed=1000, spread0=2, spread_k=0.22)
+        # pm9: a few ripple rows (wind lanes) of long thin dashes, grouped in 4 bands at uneven depths, each
+        # dash bobbing 1-2 px periodically (seamless in NF); the rest of the lake stays calm
+        rr = rng(1717)
+        self.ripples = []
+        for yb, nrow, dens in ((WY + 14, 2, 0.30), (WY + 24, 3, 0.40), (WY + 37, 2, 0.35), (WY + 47, 3, 0.45)):
+            for k in range(nrow):
+                y = yb + k * 2 + int(rr.random() * 2)
+                x = int(rr.random() * 20)
+                while x < W:
+                    ln = 5 + int(rr.random() * (8 + (y - WY) * 0.2))
+                    if rr.random() < dens:
+                        self.ripples.append((x, y, ln, rr.random() * 2 * math.pi, rr.random() < 0.4))
+                    x += ln + 6 + int(rr.random() * 22)
         self.edge = waterline(P, seed=97) if dawn else None     # calm dawn: a broken sky-lit shore line
         # rim lights at night: Penelokan/Kintamani along the caldera's left rim, strings with gaps
         self.rim = []
@@ -508,6 +521,25 @@ class Scene:
         palm(fg, P, 128, SHORE[128] + 1, 50, 5, 9, fronds=7, ramp=pr)
         self.fg = fg
 
+    def calm_ripples(self, img, fi):
+        """pm9: the few wind-lane ripple rows; light dashes by day (one step lighter than the water under
+        them), dark dashes at night; each dash bobs whole pixels on its own phase (periodic in NF)."""
+        P = self.P
+        wr = P.ramp('water')
+        w5 = wr[min(5, len(wr) - 1)]
+        ph = 2 * math.pi * fi / NF
+        for (x, y, ln, p0, dark) in self.ripples:
+            if y >= H:
+                continue
+            dx = int(round(math.sin(ph + p0) * 1.4))
+            c = w5 if (dark or self.night) else wr[1]
+            if self.night and not dark:
+                c = wr[2]
+            for j in range(ln):
+                xx = x + dx + j
+                if 0 <= xx < W:
+                    img[y, xx] = c
+
     def frame(self, fi=0):
         P, night = self.P, self.night
         img = self.sky.copy()
@@ -529,8 +561,11 @@ class Scene:
             paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=False, calm=6, shimmer=0.45,
                        shimmer_grow=0.03, ripples=False)
         else:
-            paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=night, calm=6, shimmer=0.6,
-                       shimmer_grow=0.08)
+            # pm9 (lead-review-pm8: the whole lake covered in glitter speckle): calm water, a clean mirror,
+            # no per-row ripple dashes; a few ripple rows (calm_ripples) and ONE glitter path under the sun
+            paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=night, calm=10, shimmer=0.3,
+                       shimmer_grow=0.025, ripples=False)
+            self.calm_ripples(img, fi)
         mark('water-detail', img)
         # fish-farm rafts offshore of the far shore (ref-4)
         for (rx, ry, n) in ((54, 131, 5), (150, 130, 3), (262, 132, 4)):
