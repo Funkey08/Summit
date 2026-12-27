@@ -403,8 +403,8 @@ def paint_bog(P, img, night, lights):
         for j in range(hp):
             u = j / hp
             w = wmax * (0.85 + 0.15 * math.sin(math.pi * min(1.0, u * 1.1)))
-            if u > 0.78:
-                w *= max(0.45, (1 - u) / 0.22)              # a blunt, rounded tip (ref-2), not a cone
+            if u > 0.86:
+                w *= max(0.6, (1 - u) / 0.14)              # a blunt, rounded tip (ref-2), not a cone
             w = max(2, int(round(w + (1 if (j // 2) % 2 == 0 and u < 0.85 else 0))))   # ragged bract edge
             for i in range(w):
                 c = lb[0] if i == 0 else (lb[2] if i == w - 1 and w > 3 else lb[1])
