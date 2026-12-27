@@ -26,8 +26,8 @@ SX, SY = 762.0, 252.0  # Whitney's summit block (flat top 738-786)
 FOOT = 560.0  # the escarpment's foot on the fan
 
 # the main crest behind Lone Pine Peak (hand-traced; needles added below)
-CREST_V = [(160, 300), (230, 296), (290, 306), (350, 312), (410, 318), (452, 302), (500, 288), (548, 276),
-           (600, 270), (660, 266), (712, 262), (736, 254), (740, 252), (786, 253), (792, 262), (812, 278),
+CREST_V = [(160, 300), (230, 296), (290, 306), (350, 312), (410, 318), (452, 302), (500, 292), (548, 288),
+           (600, 284), (660, 280), (712, 276), (730, 262), (737, 252), (786, 253), (792, 262), (812, 278),
            (860, 290), (902, 300), (950, 290), (1010, 274), (1070, 262), (1108, 250), (1121, 261), (1134, 252),
            (1150, 262), (1176, 276), (1236, 292), (1300, 300), (1380, 296), (1450, 308), (1520, 316), (1620, 322)]
 # Lone Pine Peak: nearer, a pyramid whose top is the highest point of the frame (11.6 deg vs Whitney's 10.1),
@@ -37,8 +37,8 @@ LPP_V = [(-40, 262), (20, 246), (80, 226), (140, 204), (176, 192), (196, 188), (
          (352, 306), (400, 360), (446, 418), (490, 480), (530, 560)]
 # needles between the Whitney Portal notch and Whitney (Mount Muir to Keeler Needle): sharp spires of uneven
 # width, height and spacing, each with one steeper side (ref-2, ref-3)
-NEEDLES = [(560, 7, 13, 16), (583, 6, 9, 24), (606, 10, 6, 14), (634, 6, 12, 30), (651, 5, 7, 18),
-           (676, 9, 8, 26), (700, 5, 9, 20), (718, 6, 5, 32)]
+NEEDLES = [(560, 8, 14, 26), (583, 7, 10, 30), (606, 11, 7, 20), (634, 7, 13, 28), (651, 6, 8, 18),
+           (676, 10, 9, 24), (700, 6, 10, 16), (718, 7, 6, 18)]  # tips at about Whitney's height (y 254-264)
 
 
 def crest_y(x):
@@ -85,7 +85,7 @@ def poly_under(top_pts, bottom=FOOT + 20):
     return top_pts + [(top_pts[-1][0], bottom), (top_pts[0][0], bottom)]
 
 
-def buttresses(v, xa, xb, top_f, foot_f, col, seed, alpha, light_left=True, nmin=14, nmax=44):
+def buttresses(v, xa, xb, top_f, foot_f, col, seed, alpha, light_left=True, nmin=14, nmax=44, gap=(16, 60)):
     """Vertical granite ribs: each a shaded plane from the crest down to the fan, narrow at the top and widening
     to a blunt foot (shade on the side away from the sun), uneven widths and gaps."""
     r = np.random.default_rng(seed)
@@ -98,7 +98,7 @@ def buttresses(v, xa, xb, top_f, foot_f, col, seed, alpha, light_left=True, nmin
         lean = r.uniform(-0.06, 0.1) * (f - t0)
         wt = w * r.uniform(0.25, 0.45)
         polys.append([(x, t0), (x + wt, t0 + 4), (x + w + lean, f), (x + lean * 0.6 - w * 0.15, f)])
-        x += w + r.uniform(16, 60)
+        x += w + r.uniform(*gap)
     v.fill(v.mask(polys), col, alpha=alpha)
 
 
@@ -303,7 +303,7 @@ def draw(v, mode):
     mc = v.mask([poly_under(top)])
     v.bokashi(mc, p["rock"], 250, p["rock2"], FOOT, gamma=1.1)
     # vertical buttress shade planes on the lower wall (sun from the left/south: right sides of ribs in shade)
-    buttresses(v, 300, 1600, crest_y, lambda x: FOOT + 10, p["rocksh"], 31, 0.13, nmin=24, nmax=60)
+    buttresses(v, 300, 1600, crest_y, lambda x: FOOT + 10, p["rocksh"], 31, 0.16, nmin=26, nmax=70, gap=(50, 150))
     # snow on the upper face: a mantle under the crest running down couloirs, rock ribs standing out of it; it
     # starts at the plain crest (the needles rise out of it as bare rock) and below Whitney's sheer summit block
     xs_, ys_ = zip(*CREST_V)
