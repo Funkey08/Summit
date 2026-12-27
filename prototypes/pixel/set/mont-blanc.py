@@ -22,7 +22,7 @@ from pixlib.canvas import despeckle                           # noqa: E402
 
 W, H, SCALE = 320, 205, 4
 NAMES = ('sky0 sky1 sky2 sky3 sky4 cl0 cl1 cl2 cl3 sn0 sn1 sn2 sn3 gr0 gr1 gr2 gr3 hz0 hz1 hz2 '
-         'fv0 fv1 fv2 fv3 gn0 gn1 gn2 gn3 gs0 gs1 gs2 wood roof lamp star moon rf0 rf1 st0').split()
+         'fv0 fv1 fv2 fv3 gn0 gn1 gn2 gn3 gs0 gs1 gs2 wood roof lamp star moon rf0 rf1 st0 ar0').split()
 I = {n: i for i, n in enumerate(NAMES)}
 DAY = dict(
     sky0='#2c5fab', sky1='#386fbb', sky2='#4683c9', sky3='#5e9bd6', sky4='#86b6e2',
@@ -34,7 +34,7 @@ DAY = dict(
     gn0='#b3b7a6', gn1='#8f9585', gn2='#6c7265', gn3='#4b5148',            # Aiguilles Rouges gneiss
     gs0='#9aa457', gs1='#76823f', gs2='#55602e',                           # alpine grass
     wood='#5a3e2c', roof='#3b3534', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2',
-    rf0='#a3a8b9', rf1='#878da3', st0='#77746c')                          # far rock band; stone footings
+    rf0='#a3a8b9', rf1='#878da3', st0='#77746c', ar0='#b4505e')           # far rock band; stone footings
 NIGHT = dict(
     sky0='#04070f', sky1='#080e1f', sky2='#0d1630', sky3='#132042', sky4='#1a2a52',
     cl0='#6a789f', cl1='#535f88', cl2='#3e4a72', cl3='#2d3758',
@@ -45,7 +45,7 @@ NIGHT = dict(
     gn0='#2b303e', gn1='#21252f', gn2='#191c25', gn3='#12141b',            # slope in value (far lighter)
     gs0='#222a24', gs1='#1b211c', gs2='#141915',
     wood='#2a1f1c', roof='#16151a', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2',
-    rf0='#454b6b', rf1='#373c59', st0='#2a2a30')
+    rf0='#454b6b', rf1='#373c59', st0='#2a2a30', ar0='#2c2027')
 XS = np.arange(W)
 
 
@@ -90,6 +90,12 @@ def vnoise2(w, h, sx, sy, seed):
     a = g[iy][:, ix] * (1 - tx) + g[iy][:, ix + 1] * tx
     b = g[iy + 1][:, ix] * (1 - tx) + g[iy + 1][:, ix + 1] * tx
     return a * (1 - ty[:, None]) + b * ty[:, None]
+
+
+def _cellhash(a, b):
+    h = (a * 374761393 + b * 668265263) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return h ^ (h >> 16)
 
 
 def line_of(pts, seed=0, amp=0.0, step=3):
@@ -213,6 +219,8 @@ def massif(c):
                     n = 'gr0'
                 if y >= sl[x] + (0 if x >= 100 else -4 - benchy[x]):
                     n = 'rf1' if shade else 'rf0'          # the lower rock band is far: lighter, toward the haze
+                    if x < 100:
+                        n = 'gr1' if shade else 'rf1'      # under the needles one step darker (no pale wall)
             c[y, x] = I[n]
     # couloirs between the needles: from each notch down to the glacier bench, 2-3 px, drifting a little
     nx_ = [n[0] for n in NEEDLES if n[0] < 100]
@@ -456,21 +464,27 @@ def near(c, night):
                 continue
             g = gt[y, x] + (gt2[y, x] - 0.5) * 0.18
             if g > 0.64:
-                c[y, x] = I['gs1'] if g < 0.84 else I['gs2']
-                if y > 0 and c[y - 1, x] not in (I['gs1'], I['gs2'], I['gs0']):
-                    c[y, x] = I['gs0']
+                c[y, x] = I['gs1']
+                if y > 0 and c[y - 1, x] not in (I['gs1'], I['gs2'], I['gs0'], I['ar0']):
+                    c[y, x] = I['gs0']                      # lit upper rim
+                elif y + 2 < H and gt[y + 2, x] + (gt2[y + 2, x] - 0.5) * 0.18 <= 0.64:
+                    c[y, x] = I['gs2']                      # shaded lower edge, 2 rows (no dark 'eye' centres)
+                elif g > 0.68 and gt2[y, x] > 0.62 and _cellhash(x // 2, y // 2) % 3 == 0:
+                    c[y, x] = I['ar0']                      # alpenrose in bloom (notes: pink-red in July), 2x2
             elif sc[y, x] > 0.66:
                 c[y, x] = I['gn2'] if sc[y, x] > 0.8 else I['gn1']
     rs = np.random.default_rng(79)
-    for _ in range(900):
-        x, y = int(rs.integers(0, W - 3)), int(rs.integers(112, H - 2))
+    for _ in range(520):
+        x, y = int(rs.integers(0, W - 5)), int(rs.integers(112, H - 3))
         if y < t[x] + 8 or sc[y, x] <= 0.68:
             continue
-        w = 2 + int(rs.random() * 2 + (y - 120) / 70)
+        w = 2 + int(rs.random() * 2 + (y - 120) / 60)
         if c[y, x] in (I['sn0'], I['sn1'], I['sn2']):
             continue
-        c[y, x:x + w] = I['gn0']
+        # one loose stone: a narrower lit top, a body whose right end is in shade, a shadow offset down-right
+        c[y, x + 1:x + w] = I['gn0']
         c[y + 1, x:x + w] = I['gn1']
+        c[y + 1, x + w - 1] = I['gn2']
         if y + 2 < H:
             c[y + 2, x + 1:x + w + 1] = I['gn3']
     for (bx, by, w, h) in ((60, 176, 18, 9), (176, 160, 9, 5), (296, 146, 14, 7), (92, 192, 30, 14),
