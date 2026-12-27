@@ -33,9 +33,9 @@ SNAP="$BUILD/release/summit-scene-snap"
 PEAKARGS=()
 [ "$PEAKS" != "all" ] && PEAKARGS=(--peaks "$PEAKS")
 TMP=$(mktemp -d "$SCRATCH/render.XXXXXX")
-"$SNAP" --data "$WT/extension/data" --assets "$WT/assets/scenery" "${PEAKARGS[@]}" --hours "$HOURS" \
+"$SNAP" --data "$WT/extension/data" --assets "$WT/assets/scenery" ${PEAKARGS[@]+"${PEAKARGS[@]}"} --hours "$HOURS" \
     --compare --focus 0.5 --out "$TMP/app" >/dev/null 2>&1
-"$SNAP" --data "$WT/extension/data" --assets "$WT/assets/scenery" "${PEAKARGS[@]}" --hours "$HOURS" \
+"$SNAP" --data "$WT/extension/data" --assets "$WT/assets/scenery" ${PEAKARGS[@]+"${PEAKARGS[@]}"} --hours "$HOURS" \
     --size 1600x900 --out "$TMP/full" >/dev/null 2>&1
 for f in "$TMP"/app/*-app.png; do [ -e "$f" ] && mv "$f" "$OUT/"; done
 for f in "$TMP"/full/*.png; do
