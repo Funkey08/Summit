@@ -284,15 +284,15 @@ private struct PosterMargin: View {
 
     /// Snapshot-only proof (SUMMIT_SNAPSHOT_TITLELOG=<file>, never set by the live app): the laid-out
     /// title block (padding excluded) and its least clearance above the land under it.
-    private static func logTitle(_ m: Mountain, _ padded: CGRect, skyline: [CGFloat], size: CGFloat) {
+    private static func logTitle(_ m: Mountain, _ padded: CGRect, skyline: [CGFloat], size: CGFloat, extra: String = "") {
         guard let path = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_TITLELOG"], !skyline.isEmpty else { return }
         let step = SceneSkylineKey.step
         let lo = max(0, Int((padded.minX / step).rounded(.down)))
         let hi = min(skyline.count - 1, Int((padded.maxX / step).rounded(.up)))
         var clear = CGFloat.infinity
         if lo <= hi { for j in lo...hi { clear = min(clear, skyline[j] - padded.maxY) } }
-        let line = "\(m.id)\t" + String(format: "size %.0f\tbox x %.0f-%.0f y %.0f-%.0f\tland clear %.1f\n",
-                          size, padded.minX, padded.maxX, padded.minY, padded.maxY, clear)
+        let line = "\(m.id)\t" + String(format: "size %.0f\tbox x %.0f-%.0f y %.0f-%.0f\tland clear %.1f",
+                          size, padded.minX, padded.maxX, padded.minY, padded.maxY, clear) + "\t\(extra)\n"
         if let h = FileHandle(forWritingAtPath: path) {
             h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close()
         } else {
@@ -341,10 +341,10 @@ private struct PosterMargin: View {
             if twoLine(s) {
                 guard let pair else { return CGSize(width: 10_000, height: 10_000) }
                 let nameW = max(TitleMeasure.posterWidth(pair.0, s), TitleMeasure.posterWidth(pair.1, s))
-                return CGSize(width: max(nameW + 205, captionW), height: 6 + 2.4 * s - 15 * s / 48 + 18)
+                return CGSize(width: max(nameW + 202, captionW), height: 6 + 2.4 * s - 15 * s / 48 + 18)
             }
             let nameW = TitleMeasure.posterWidth(name, s)
-            return CGSize(width: max(nameW + 205, captionW), height: 1.2 * s + 21)
+            return CGSize(width: max(nameW + 202, captionW), height: 1.2 * s + 21)
         }
         func clearance(_ r: CGRect) -> CGFloat {
             let step = SceneSkylineKey.step
@@ -374,7 +374,7 @@ private struct PosterMargin: View {
         }
         var spots: [(CGFloat, CGFloat)] = [(base.x, base.y)]
         var x = left
-        while x < summitRoom - 250 { spots.append((x, Print.skyTop)); x += 16 }
+        while x < summitRoom - 250 { spots.append((x, Print.skyTop)); x += 8 }
         for (sx, sy) in spots {
             for s in sizes where fits(sx, sy, s) {
                 return (sx, sy, max(block(s).width, min(560, summitRoom - sx)), s)
@@ -437,7 +437,8 @@ private struct PosterMargin: View {
                 let spot = skySpot(m)
                 TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame, maxTitle: spot.size)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { r in
-                        Self.logTitle(m, r, skyline: skyline, size: spot.size)
+                        Self.logTitle(m, r, skyline: skyline, size: spot.size,
+                                      extra: "discs \(discs.map { "\(Int($0.minX))-\(Int($0.maxX))x\(Int($0.minY))-\(Int($0.maxY))" }) summit \(Int(summit?.x ?? -1)) sky \(stride(from: 0, to: skyline.count, by: 4).map { skyline[$0].isFinite ? Int(skyline[$0]) : -1 })")
                     }
                     .frame(maxWidth: max(330, spot.width), alignment: .leading)
                     .padding(.leading, spot.x)
