@@ -208,24 +208,32 @@ def draw(v, mode):
         v.radial(v.ellipse_mask([(hx, hy - 5, 60, 22)]), "#ffcf7a", hx, hy - 5, 2, 60, alpha=0.3)
         v.dots(T([(782, 186)]), "#ffe0a0", 1.4)  # the cable-car upper station at La Rambleta
     # --- retama domes, lava blocks and dry tajinaste spikes, sized by distance ------------------------------------
+    # c9 (thumbnail review: an even scatter of same-shaped bubbles read as repeated clip-art): retama grow in
+    # loose stands; fewer domes, each broader than tall (broom hemispheres), clustered 1-6 per stand with
+    # open floor between, each seated on its own flat ground shadow
     rr = np.random.default_rng(71)
     domes = []
-    for _ in range(110):
-        y = 470 + DROP + (bot + 20 - 470 - DROP) * rr.random() ** 1.2
-        s = 3 + 46 * ((y - 455 - DROP) / (bot - 455 - DROP)) ** 1.6  # px per 3 m dome at this distance
-        w = s * rr.uniform(0.7, 1.3)
-        x = rr.uniform(-10 + w, 1290 - w)
-        if y - w * 0.5 < 466 + DROP:
-            continue
-        domes.append((x, y, w))
+    for _ in range(26):
+        y0 = 470 + DROP + (bot + 20 - 470 - DROP) * rr.random() ** 1.1
+        s0 = 3 + 46 * ((y0 - 455 - DROP) / (bot - 455 - DROP)) ** 1.6
+        x0 = rr.uniform(-10, 1290)
+        for _k in range(int(rr.integers(1, 7))):
+            y = y0 + rr.normal(0, 0.18 * s0)
+            s = 3 + 46 * (max(0.0, y - 455 - DROP) / (bot - 455 - DROP)) ** 1.6  # px per 3 m dome at this distance
+            w = s * rr.uniform(0.6, 1.35)
+            x = x0 + rr.normal(0, 1.6 * s0)
+            if y - w * 0.5 < 466 + DROP or x < -w or x > 1280 + w:
+                continue
+            domes.append((x, y, w))
     domes.sort(key=lambda d: d[1])
     for x, y, w in domes:
-        # a retama dome: a rounded bushy mound (taller than a stone), lit cap on the right, flat foot on the ground
+        # a retama dome: a broad bushy mound, lit cap on the right, flat foot on its own shadow
+        v.fill(v.ellipse_mask([(x - w * 0.1, y - w * 0.02, w * 0.95, w * 0.12)]), p["floor2"], alpha=0.55)
         cut = v.mask([[(x - w, y - w * 1.2), (x + w, y - w * 1.2), (x + w, y), (x - w, y)]])
-        lobes = [(x, y - w * 0.3, w * 0.55, w * 0.5), (x - w * 0.28, y - w * 0.22, w * 0.3, w * 0.36),
-                 (x + w * 0.26, y - w * 0.24, w * 0.32, w * 0.4)]
+        lobes = [(x, y - w * 0.22, w * 0.62, w * 0.42), (x - w * 0.32, y - w * 0.16, w * 0.34, w * 0.3),
+                 (x + w * 0.3, y - w * 0.18, w * 0.36, w * 0.34)]
         v.fill(v.ellipse_mask(lobes) * cut, p["ret2"])
-        v.fill(v.ellipse_mask([(x + w * 0.08, y - w * 0.46, w * 0.36, w * 0.3), (x + w * 0.3, y - w * 0.34, w * 0.2, w * 0.2)]) * cut,
+        v.fill(v.ellipse_mask([(x + w * 0.12, y - w * 0.38, w * 0.4, w * 0.24), (x + w * 0.36, y - w * 0.28, w * 0.22, w * 0.18)]) * cut,
                p["ret"])
     blocks = []
     for x, y, s in ((140, 600, 24), (420, 670, 38), (880, 630, 28), (1120, 720, 56), (230, 770, 64), (660, 585, 14)):
@@ -241,7 +249,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     for mode, name in [("noon", "teide-h12.00-app.png"), ("night", "teide-h21.00-app.png")]:
         v = wb.View(1280, 820, 0.0, 0.0, 1280.0, ss=3, seed=7)
