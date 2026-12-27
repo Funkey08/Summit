@@ -191,7 +191,7 @@ class Scene:
         # straw/green tones (ref-4), no walls drawn (at 1-3 km a 1.2 m basalt wall is under a pixel)
         hl = P.ramp('hill')
         fr = rng(23)
-        y0 = int(near_top.max()) + 3
+        y0 = int(near_top.min()) + 2                  # fields run up to the plain's far edge (no dark strip)
         # an irregular mosaic of fields (nearest-seed cells, squashed vertically by the low view: x weight 1,
         # y weight 3.5), each cell one of three straw/green tones
         seeds = []
@@ -202,7 +202,7 @@ class Scene:
         sys_ = np.array([s[1] for s in seeds])
         for yy in range(y0, 186):
             for xx in range(W):
-                if yy < int(near_top[xx]) + 3 or self.land[yy, xx] not in hl:
+                if yy < int(near_top[xx]) + 2 or self.land[yy, xx] not in hl:
                     continue
                 # the cells widen toward the viewer: scale the y weight by the row's distance factor
                 wy = 3.5 * (1.0 + (yy - y0) / 12.0)
