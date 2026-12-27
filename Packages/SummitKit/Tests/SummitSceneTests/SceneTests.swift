@@ -483,6 +483,16 @@ struct CompositionTests {
         #expect(lobed.shapes.count == 2)
         let patch = lobed.shapes[1]
         #expect(patch.allSatisfy { abs(Double($0.x) - (x - 70)) < 34 && abs(Double($0.y) - (m.summit.y + 40)) < 34 })
+        // a field with a depth lies along the skyline: every lower-edge point sits within that depth of the ridge
+        let banded = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: 800, fraction: 0.05, seed: 41, wander: 0,
+                                              lobes: [], islands: [], fields: [[x - 120, x - 40, 14]])
+        #expect(banded.shapes.count == 1)
+        let deep = banded.shapes[0].map { p -> Double in
+            let j = max(0, min(ridge.count - 1, Int((Double(p.x) / 4).rounded())))
+            return Double(p.y) - ridge[j]
+        }
+        let within = deep.allSatisfy { $0 <= 16 }
+        #expect(within)
     }
 
     @Test func nightCloudsAreFewAndSoft() throws {
