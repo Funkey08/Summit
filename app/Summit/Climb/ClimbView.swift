@@ -197,7 +197,7 @@ struct ClimbCaption: View {
     }
     private var taskWidth: CGFloat { max(240, min(460, topLineLimit ?? 460)) }
     private var print: Color { light ? Palette.ink : .white }
-    private var quiet: Color { light ? Palette.ink : .white.opacity(0.92) }
+    private var quiet: Color { light ? Palette.ink : .white }
 
     var body: some View {
         let pos = mountain.trail.position(at: progress)

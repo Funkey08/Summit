@@ -81,7 +81,7 @@ struct SummitView: View {
                                                low: [(10, 24), (64, 100), (129, 140)], mid: [],
                                                top: [(143, 255), (263, 272)], splitMax: 60, dropMax: 0)
             let print: Color = light ? Palette.ink : .white
-            let quiet: Color = light ? Palette.ink : .white.opacity(0.92)
+            let quiet: Color = light ? Palette.ink : .white
             ZStack(alignment: .bottomLeading) {
                 if let m {
                     SceneHost(mountain: m, progress: 1, now: model.now, focusX: 0.7, look: model.look(of: e))
