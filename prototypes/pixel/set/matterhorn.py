@@ -701,6 +701,17 @@ def riffelhorn(c, night):
         x0, x1, w, ys = GULLIES[i]
         return x0 + (x1 - x0) * min(1.0, max(0.0, (y - 10) / 110.0)) + wobs[i][y] + jogs[i][y]
     fs = vnoise2(W, H, 9, 5, 54)
+    # c6: each rib's light/shade split steps sideways at its own rock steps (blocky buttresses, not curtains)
+    sq = np.random.default_rng(61)
+    ssteps = []
+    for i in range(len(GULLIES) + 1):
+        s = np.zeros(H + 20)
+        y = int(sq.integers(0, 8))
+        while y < H + 20:
+            ln = int(sq.integers(7, 13))
+            s[y:y + ln] = sq.uniform(-0.14, 0.14)
+            y += ln
+        ssteps.append(s)
     for y in range(H):
         gx = [gully_x(i, y) for i in range(len(GULLIES))]
         for x in range(W):
@@ -710,7 +721,7 @@ def riffelhorn(c, night):
             k = sum(1 for i, g in enumerate(gx) if x >= g)
             left = gx[k - 1] if k else -20.0
             right = gx[k] if k < len(gx) else max(left + 30, 200.0)
-            u = (x - left) / max(1.0, right - left) + (fs[y, x] - 0.5) * 0.25
+            u = (x - left) / max(1.0, right - left) + (fs[y, x] - 0.5) * 0.25 + ssteps[k][y]
             n = 'rh1' if u < RIB_LIT[k] else ('rh2' if u < RIB_DARK[k] else 'rh3')
             if k and x - left < GULLIES[k - 1][2] and y >= GULLIES[k - 1][3] + (x - left) * 2 \
                     and y < GULLY_END[k - 1] + (x - left) * 2:
