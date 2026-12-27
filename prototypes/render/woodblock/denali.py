@@ -177,7 +177,8 @@ def draw(v, mode):
         y = float(np.interp(x, XS, L3)) + hr.uniform(3, 8)
         L = hr.uniform(6, 16)
         gul.append([(x, y), (x - L * 0.3, y + L)])
-    v.keyline(gul, p["gully"], 0.9, var=0.5, seed=42, alpha=0.55, many=True)
+    # c9 (own review: short pale gully strokes read as stray scratches at app size): left out (draws kept)
+    v.keyline(gul, p["gully"], 0.9, var=0.5, seed=42, alpha=0.0, many=True)
     v.keyline(pts(L3), p["hillkey"], 1.0, seed=2, alpha=0.8)
     # --- the tundra lowland and the braided river: thin flat bands to the horizon ------------------------
     flat_top = lambda x: HZ - 16 + 3 * math.sin(x / 90.0)
