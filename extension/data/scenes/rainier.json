@@ -96,8 +96,13 @@
    ],
    "autumn": [
     [
-     "shrub/shrub-c",
+     "plant/tussock-a",
      "mapleRed",
+     2
+    ],
+    [
+     "plant/tussock-a",
+     null,
      1
     ]
    ],

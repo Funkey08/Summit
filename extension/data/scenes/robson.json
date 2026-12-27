@@ -5,7 +5,7 @@
    "line": {
     "winter": 0.5,
     "spring": 0.3,
-    "default": 0.2
+    "default": 0.12
    },
    "seed": 7,
    "streaks": 3,
@@ -318,16 +318,6 @@
    "tSpread": 0.02,
    "n": 6,
    "spread": 40,
-   "species": "spruce"
-  },
-  {
-   "type": "clump",
-   "on": "valley",
-   "x": 1420,
-   "t": 0.4,
-   "tSpread": 0.03,
-   "n": 4,
-   "spread": 50,
    "species": "spruce"
   },
   {
