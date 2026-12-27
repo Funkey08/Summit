@@ -255,20 +255,20 @@ def scene(pr, tod, d):
         y = top
         while y <= bot:
             t = (y - top) / (bot - top)
-            hw = 1.2 + 4 * t  # a thin core, narrow at the far shore, wider toward the viewer
-            j = 1 + 3 * t
+            hw = 0.8 + 2.6 * t  # a thin core, narrow at the far shore, wider toward the viewer
+            j = 0.8 + 2.4 * t
             left.append((1250 - hw - mrng.uniform(0, j), y))
             right.append((1250 + hw + mrng.uniform(0, j), y))
             y += mrng.uniform(2.5, 6)
         path = left + right[::-1]
         pr.poly("B", path, 0.0)
         pr.poly("R", path, 0.0)
-        pr.poly("Y", path, 0.6)
-        for i in range(34):  # thin glints scattered about the core, spreading toward the viewer
+        pr.poly("Y", path, 0.45)
+        for i in range(16):  # sparse thin glints scattered wide about the core (no stacked ladder rungs)
             t = mrng.random() ** 0.8
             gy = top + 4 + t * (bot - top - 8)
-            gx = 1250 + mrng.gauss(0, 6 + 26 * t)
-            gw = mrng.uniform(2, 5 + 12 * t)
+            gx = 1250 + mrng.choice([-1, 1]) * (8 + abs(mrng.gauss(0, 10 + 34 * t)))
+            gw = mrng.uniform(2, 4 + 9 * t)
             pr.rect("B", gx - gw, gy, gx + gw, gy + 1.5, 0.0)
             pr.rect("R", gx - gw, gy, gx + gw, gy + 1.5, 0.0)
             pr.rect("Y", gx - gw, gy, gx + gw, gy + 1.5, 0.7)
@@ -309,12 +309,13 @@ def scene(pr, tod, d):
     bank = [(0, LB - 6), (300, LB - 12), (700, LB - 4), (1100, LB - 8), (1600, LB - 14), (1600, 900), (0, 900)]
     for k, v in ({"Y": 1.0, "B": 0.45, "R": 0.15} if not night else {"B": 1.0, "R": 0.7, "K": 0.15}).items():
         pr.poly(k, bank, v)
-    # lavender rows (violet = blue+red tints) receding along the bank
-    for i in range(7):
-        x0 = 300 + i * 70
-        pr.poly("R", [(x0, LB + 6), (x0 + 50, LB + 6), (x0 + 46, LB + 14), (x0 + 4, LB + 14)], 0.55 if not night else 0.0)
-        pr.poly("Y", [(x0, LB + 6), (x0 + 50, LB + 6), (x0 + 46, LB + 14), (x0 + 4, LB + 14)], 0.0)
-        pr.poly("B", [(x0, LB + 6), (x0 + 50, LB + 6), (x0 + 46, LB + 14), (x0 + 4, LB + 14)], 0.5)
+    # lavender rows (violet = blue+red tints) receding along the bank: uneven lengths and gaps (an even row of
+    # slabs read as a dashed road marking at night)
+    for (x0, w) in [(300, 64), (382, 98), (500, 44), (562, 120), (700, 70), (784, 52)]:
+        row = [(x0, LB + 6), (x0 + w, LB + 6), (x0 + w - 4, LB + 14), (x0 + 4, LB + 14)]
+        pr.poly("R", row, 0.55 if not night else 0.45)
+        pr.poly("Y", row, 0.0)
+        pr.poly("B", row, 0.5 if not night else 0.85)
     # pampas grass (susuki): key stems, plumes as ochre/paper leaves (yellow alone, blue knocked out)
     def susuki(cx, base, hgt, n, seed):
         r = random.Random(seed)
