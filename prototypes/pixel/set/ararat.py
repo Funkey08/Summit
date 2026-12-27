@@ -111,7 +111,7 @@ class Scene:
             paint_orb(P, self.sky, 292, 18, 4.0, crescent=True)
         self.stars = star_field(23, 120, 95)
         r = rng(29)
-        self.cloud = (262, 58, cloud_sprite(P, r, 34, 10, cells=9, flat=0.5))   # orographic puff on the west flank
+        self.cloud = (258, 80, cloud_sprite(P, r, 40, 11, cells=10, flat=0.5))   # midday cumulus on the west flank
         self.gt = greater_top()
         self.lt = little_top()
         self.lights = []
@@ -388,10 +388,11 @@ class Scene:
             below = np.minimum(np.minimum(self.gt, self.lt), H - 1).astype(int)
             draw_stars(P, img, self.stars, fi, NF, below=below, sky=self.skyset)
         mark('stars', img)
-        blit(img, self.cloud[2], self.cloud[0], self.cloud[1])
         mark('clouds-back', img)
         stamp(img, self.mtn)
         mark('hero', img)
+        blit(img, self.cloud[2], self.cloud[0], self.cloud[1])     # in front of the flank (notes: midday cumulus)
+        mark('cloud-flank', img)
         stamp(img, self.plain)
         mark('plain', img)
         stamp(img, self.near)
