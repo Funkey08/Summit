@@ -33,7 +33,7 @@ PEAKS = {
                                               forest=["#22343f", "#3e5a55"], range=["#7489a8", "#a7b9cd"],
                                               shore=["#2a3b3c", "#55695a"])),
             "night": dict(NIGHT_DESIGN, sky_gam=1.25, star_h=0.55, star_fade=0.7, star_big=0.2, star_gain=1.35,
-                          mats=dict(snow=["#464c82", "#e4e9f7", 0.9], volcanic=["#13152e", "#4a4f80"],
+                          mats=dict(snow=["#4e5590", "#eef1fa", 0.6], volcanic=["#13152e", "#4a4f80"],
                                     forest=["#0b0e22", "#1c2142"], range=["#262a58", "#3f4579"],
                                     shore=["#0a0c1f", "#1a1e3c"])),
         },

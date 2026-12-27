@@ -299,7 +299,7 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
     a = np.asarray(mask.resize((W, H), Image.BILINEAR), np.float64)[..., None] / 255.0
     outimg = np.where(a > 0.0, small, sky)
     if tod == "night":
-        outimg = stars(outimg, a[..., 0], cf.get("nstars", 120), H, pal)
+        outimg = stars(outimg, a[..., 0], int(cf.get("nstars", 120) * (W * H) / (1280 * 820)), H, pal)
     Image.fromarray(np.clip(np.round(outimg), 0, 255).astype(np.uint8)).save(out)
     return out
 
@@ -386,14 +386,14 @@ def windows(spec, pal, v, land):
         x = rng.uniform(spec["x0"], spec["x1"])
         y = spec["y"] + rng.uniform(-1, 1) * spec["dy"]
         px, py = v.P(x, y)
-        r = spec["r"] * v.ss
+        r = spec["r"] * v.ss * v.s / (820.0 / FH)  # same size relative to the frame at app and wallpaper size
         c = pal["window"] if rng.random() > 0.3 else pal.get("window2", pal["window"])
         wc = hexc(c)
         if spec.get("refl"):
             # one continuous fading warm streak straight down in the water (no ladder of bars)
             sy = int(round(v.P(0, spec["refl"])[1]))
             y_m = sy + (sy - py)
-            ln = spec.get("refl_len", 10.0) * v.ss * rng.uniform(0.6, 1.2)
+            ln = spec.get("refl_len", 10.0) * v.ss * v.s / (820.0 / FH) * rng.uniform(0.6, 1.2)
             for j in range(int(ln)):
                 yy = int(y_m - r + j)
                 if 0 <= yy < arr.shape[0] and 0 <= int(px) < arr.shape[1]:
