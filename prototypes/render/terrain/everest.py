@@ -27,7 +27,9 @@ LAND = dict(
 )
 # noon/night: rock is one dark ink (snow carries the light, rock the pattern); the dusk wallpaper keeps
 # rock light bands so the sun-lit summit pyramid glows
-LAND_APP = dict(LAND, flat_tone={1: 0})
+LAND_APP = dict(LAND, flat_tone={1: 0},
+                # snow on the faces follows gullies/flutes; steep convex ribs and walls are rock (DEM curvature)
+                ribs=dict(line=5350, above=5000, slope_rib=42, slope_wall=50, conv=25.0, k=0.005, s_min=40, s_max=160), min_area=2000)
 
 DAY = dict(
     sun_az=215, sun_alt=62, tone_edges=[0.62, 0.88],
@@ -43,7 +45,7 @@ DAY = dict(
 )
 
 NIGHT = dict(
-    sun_az=250, sun_alt=40, tone_edges=[0.62, 0.88],
+    sun_az=250, sun_alt=35, tone_edges=[0.58, 0.86], moon_light=True,     # moon-side face lit
     stars=True, star=(250, 246, 226), n_stars=80,
     sky=[(66, 74, 124), (56, 64, 116), (48, 56, 108), (40, 48, 98), (34, 40, 88), (28, 34, 78),
          (22, 28, 68), (18, 22, 58)],
@@ -154,9 +156,16 @@ def crest_and_flags(img, style, seed=5):
 def extras(style):
     def f(img, sc, lab, ss):
         img = cloud_sea(img, sc, ss, style)
+        img = crest_and_flags(img, style)
         if style.get("tent"):
-            pass
-        return crest_and_flags(img, style)
+            # one lit tent standing on the crest's flat below the flags: the night's warm focal accent
+            W, H = img.size
+            dr = ImageDraw.Draw(img)
+            tx, ty, tw, th = 0.70 * W, 0.975 * H, 0.03 * W, 0.034 * H
+            dr.polygon([(tx - tw / 2, ty), (tx - tw * 0.12, ty - th), (tx + tw * 0.12, ty - th * 0.97),
+                        (tx + tw / 2, ty)], fill=style["tent"])
+            dr.polygon([(tx - tw * 0.1, ty), (tx, ty - th * 0.62), (tx + tw * 0.1, ty)], fill=(150, 96, 60))
+        return img
     return f
 
 

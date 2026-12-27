@@ -16,7 +16,11 @@ LAND = dict(
               sun_az=180, aspect_m=120, seed=5),
     haze_km=[2.5, 9.0, 14.0], lake_tol=2.0, lake_max_m=6000, mode=9, min_area=900,
     # the forest skirt is one calm ink per haze step (no shadow mottling): T.FOREST, T.GRASS -> mid tone
-    flat_tone={2: 1, 3: 1}, refl_k=4.0,                    # poster licence: a squeezed mirror shows the cone
+    # poster licence: a squeezed mirror fitted so the lake always shows the whole cone (refl_fit = bank top)
+    flat_tone={2: 1, 3: 1}, refl_fit=0.975,
+    # poster licence: the foothill bands between the cone foot and the far shore squeezed to half, the
+    # freed rows given to the lake (photos from the north shore show a wide lake under a dominant cone)
+    squash=(0.45, 0.5, True),
 )
 
 SKY_EDGES = [1.2, 3.5, 6.5, 9.5, 12.5, 15.5, 18.5]
@@ -31,24 +35,28 @@ DAY = dict(
              rock=[(70, 62, 104), (104, 82, 112), (146, 108, 120)],
              forest=[(30, 62, 70), (44, 82, 78), (70, 108, 84)],
              grass=[(74, 104, 80), (104, 130, 88), (140, 156, 100)]),
-    water=(70, 128, 166), water_mix=0.5, water_dark=0.95, ripple=(240, 240, 228),
+    water=(70, 128, 166), water_mix=0.36, water_dark=0.95, ripple=(240, 240, 228),
     bank=(30, 52, 50), tuft=(44, 70, 58),
 )
 
 NIGHT = dict(
-    sun_az=120, sun_alt=30, tone_edges=[0.6, 0.88],
+    # designed night: the moon (upper right) lights the cone's right face; left face in moon-shadow
+    sun_az=120, sun_alt=25, tone_edges=[0.55, 0.85], moon_light=True,
     sky_edges=SKY_EDGES,
     sky=[(92, 86, 140), (78, 74, 130), (64, 62, 118), (52, 50, 104), (42, 42, 90), (34, 34, 78),
          (26, 28, 66), (20, 22, 56)],
     haze=(80, 78, 132), haze_amt=[0.0, 0.18, 0.36, 0.46], snow_haze=0.3,
-    pal=dict(snow=[(124, 132, 186), (176, 182, 222), (226, 230, 248)],
-             rock=[(36, 32, 68), (50, 44, 84), (66, 58, 104)],
+    pal=dict(snow=[(110, 116, 172), (172, 178, 220), (234, 236, 250)],
+             rock=[(34, 30, 64), (52, 46, 88), (84, 76, 128)],
              forest=[(18, 24, 48), (24, 32, 58), (32, 42, 70)],
              grass=[(26, 32, 56), (34, 42, 68), (44, 52, 80)]),
     water=(44, 50, 104), water_mix=0.4, water_dark=1.0, ripple=(176, 180, 226),
     stars=True, star=(250, 246, 226),
-    moon=(171.0, 11.6, 11.0), moon_xy=(0.9, 0.13), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
+    moon=(110.0, 11.6, 11.0), moon_xy=(0.12, 0.14), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
     bank=(14, 16, 36), tuft=(22, 24, 48),
+    # Fujikawaguchiko's lake-shore houses: a few warm windows in irregular clusters on the far shore
+    lights=dict(n=46, clusters=6, dmin=900, dmax=7000, hmax=1050, slope_max=9, radius=34, seed=4,
+                colour=(255, 212, 140), glow=(70, 64, 92)),
 )
 
 DAWN = dict(
@@ -74,7 +82,8 @@ def extras(style):
 
 def main():
     t0 = time.time()
-    sc = T.Scene("fuji", fov=34.0, exag=1.3, summit_x=0.63, summit_y=0.25)
+    pass
+    sc = T.Scene("fuji", fov=28.0, exag=1.3, summit_x=0.62, summit_y=0.20)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
@@ -82,7 +91,7 @@ def main():
         T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/fuji-h21.00-app.png", extras(NIGHT))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
-        sc.summit_y = 0.26
+        sc.summit_y = 0.21
         sc.cast(3840, 2400)
         T.render(sc, DAWN, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/fuji.png", extras(DAWN))
     print(f"total {time.time() - t0:.0f}s")

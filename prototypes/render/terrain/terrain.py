@@ -65,7 +65,7 @@ class Scene:
         g = self.view.get("ground")
         if g is None:
             g = float(self.D(np.array([self.view["lat"]]), np.array([self.view["lon"]]))[0])
-        self.h0 = g + self.view.get("eye", 1.7)
+        self.h0 = g + self.view.get("eye", 1.7) + cfg.get("eye_lift", 0.0)
         w = cfg.get("water")
         self.lake = None
         if w:
@@ -200,6 +200,27 @@ def materials(sc, m):
     if "rock_above" in m:
         ra = m["rock_above"]
         mat[(np.nan_to_num(h, nan=0) > ra[0]) & (np.nan_to_num(sl, nan=0) > ra[1])] = ROCK
+    if "ribs" in m:
+        # snow follows the real ground: gullies and flutes hold snow, convex ribs and aretes on steep ground
+        # are bare rock (curvature from the DEM at a scale that grows with distance), instead of noise patches
+        rb = m["ribs"]
+        ok = terr & (h > rb.get("above", 0))
+        la, lo, dd = sc.lat[ok], sc.lon[ok], sc.dist[ok].astype(np.float64)
+        s = np.clip(rb.get("k", 0.004) * dd, rb.get("s_min", 25.0), rb.get("s_max", 160.0))
+        dlat = s / 111195.0
+        dlon = dlat / np.cos(np.radians(la))
+        c = sc.D(la, lo)
+        lap = (sc.D(la, lo + dlon) + sc.D(la, lo - dlon) + sc.D(la + dlat, lo) + sc.D(la - dlat, lo) - 4 * c) / (s * s)
+        conv = -lap * 1000.0                                # > 0 on ribs (m per km^2 scale)
+        print(f"    ribs: conv p25/50/75/90 {np.percentile(conv, [25, 50, 75, 90]).round(2)}")
+        slk = sl[ok]
+        rock = (slk > rb.get("slope_wall", 52)) | ((slk > rb.get("slope_rib", 34)) & (conv > rb.get("conv", 1.2)))
+        snowy = h[ok] > rb.get("line", 5300)
+        new = np.where(snowy, np.where(rock, ROCK, SNOW), mat[ok])
+        mat[ok] = new
+        if "rock_above" in m:
+            ra = m["rock_above"]
+            mat[(np.nan_to_num(h, nan=0) > ra[0]) & (np.nan_to_num(sl, nan=0) > ra[1])] = ROCK
     if sc.lake is not None:
         wat = terr & (np.abs(h - sc.lake) < m.get("lake_tol", 1.5)) & (sl < 2.5) & (sc.dist < m.get("lake_max_m", 4000))
         mat[wat] = WATER
@@ -349,8 +370,110 @@ def build_lut(style):
     return lut
 
 
+def moon_screen(sc, style):
+    """Moon centre in render pixels (moon_xy composition override, else from its azimuth/altitude)."""
+    W, H = sc.W, sc.H
+    maz, malt, _mr = style["moon"]
+    mx = W / 2 + ((maz - sc.az_c + 180) % 360 - 180) * sc.ppx
+    my_ = sc.hy - malt * sc.ppy
+    if "moon_xy" in style:
+        mx, my_ = style["moon_xy"][0] * W, style["moon_xy"][1] * H
+    return mx, my_
+
+
+def draw_lights(img, sc, lab, ss, spec):
+    """Lit windows / headlamps: small warm specks in a few irregular clusters on gentle low ground.
+
+    spec: n (total), clusters, dmin/dmax (m), hmax (m), slope_max (deg), xmin/xmax (frac), radius (render px),
+    colour, seed, line (optional: list of (x, y) fractions for a headlamp file along a path)."""
+    W, H = img.size
+    rng = np.random.default_rng(spec.get("seed", 3))
+    terr = (lab >= 1) & (lab < WATER_L)
+    d = np.nan_to_num(sc.dist, nan=1e12)
+    h = np.nan_to_num(sc.h, nan=1e9)
+    ok = terr & (d > spec.get("dmin", 0)) & (d < spec.get("dmax", 1e12)) & (h < spec.get("hmax", 1e9)) \
+        & (np.nan_to_num(sc.slope, nan=90) < spec.get("slope_max", 12))
+    x0, x1 = int(spec.get("xmin", 0) * W), int(spec.get("xmax", 1) * W)
+    ok[:, :x0] = False
+    ok[:, x1:] = False
+    # keep a margin from the region edge so no speck touches the sky or water
+    from scipy import ndimage
+    ok = ndimage.binary_erosion(ok, iterations=int(3 * ss))
+    ys, xs = np.nonzero(ok)
+    dr = ImageDraw.Draw(img)
+    col, glow = spec.get("colour", (255, 214, 140)), spec.get("glow")
+    pts = []
+    if len(ys) and spec.get("clusters", 5) > 0:
+        nc = spec.get("clusters", 5)
+        cidx = rng.choice(len(ys), size=min(nc, len(ys)), replace=False)
+        per = rng.dirichlet(np.ones(len(cidx)) * 1.5) * spec.get("n", 30)
+        rad = spec.get("radius", 30) * ss
+        for ci, k in zip(cidx, per):
+            cy, cx = ys[ci], xs[ci]
+            near = np.nonzero((np.abs(ys - cy) < rad * 0.35) & (np.abs(xs - cx) < rad))[0]
+            if not len(near):
+                continue
+            for j in rng.choice(near, size=min(len(near), max(1, int(round(k)))), replace=False):
+                pts.append((xs[j], ys[j]))
+    for fx, fy in spec.get("line", []):
+        pts.append((fx * W, fy * H))
+    for fx, fy, n, rx in spec.get("groups", []):        # hand-placed villages (fractions of the frame)
+        for _ in range(n):
+            pts.append(((fx + rng.normal(0, rx * 0.5)) * W, (fy + rng.normal(0, rx * 0.12)) * H))
+    for x, y in pts:
+        w_ = ss * rng.uniform(0.9, 1.6)
+        h_ = ss * rng.uniform(0.8, 1.2)
+        if glow:
+            dr.ellipse([x - w_ * 2.2, y - h_ * 2.2, x + w_ * 2.2, y + h_ * 2.2], fill=glow)
+        dr.rectangle([x - w_, y - h_, x + w_, y + h_], fill=col)
+    return img
+
+
+def squash_land(lab, sc, ya_frac, c, flood=False):
+    """Poster licence for lake scenes: squeeze the land between the mountain's foot (ya_frac*H) and the
+    lake's far shore by c, and give the freed rows to the lake. Returns the new labels and a scene proxy
+    whose per-pixel arrays follow the same row map (lights and the mirror stay consistent)."""
+    import types
+    H, W = lab.shape
+    wat = lab == WATER_L
+    rows = np.nonzero(wat.mean(axis=1) > 0.5)[0]
+    if not len(rows):
+        return lab, sc
+    yw = int(rows.min())
+    ya = int(ya_frac * H)
+    L = yw - ya
+    Lc = int(round(L * c))
+    delta = L - Lc
+    idx = np.arange(H)
+    y = np.arange(H)
+    mid = (y >= ya) & (y < ya + Lc)
+    idx[mid] = ya + ((y[mid] - ya) / c).astype(int)
+    ins = (y >= ya + Lc) & (y < ya + Lc + delta)
+    idx[ins] = yw + 1
+    rest = y >= ya + Lc + delta
+    idx[rest] = y[rest]
+    idx = np.clip(idx, 0, H - 1)
+    p = types.SimpleNamespace(**sc.__dict__)
+    for a in ("dist", "h", "slope", "aspect", "lat", "lon"):
+        setattr(p, a, getattr(sc, a)[idx])
+    out = lab[idx]
+    out[ins] = WATER_L                                   # the freed rows are open water in every column
+    if flood:                                            # near-shore slivers under the lake become water too
+        out[rest] = np.where(out[rest] < SKY0, WATER_L, out[rest])
+    return out, p
+
+
 def render(sc, style, m, out_size, ss, path, extras=None, log=print):
+    if style.get("moon_light") and style.get("moon"):
+        # designed night: the face turned toward the moon is the lit one (moon-side light, not noon's)
+        mx, _ = moon_screen(sc, style)
+        # a moon at the frame edge is ~80 deg off the view axis (side light), so the moon-side face is lit
+        off = (mx / sc.W - sc.summit_x) / 0.5 * style.get("moon_spread", 80.0)
+        style = dict(style, sun_az=float(sc.az_s + off))
+        log(f"    moon light from az {style['sun_az']:.0f}")
     lab = labels(sc, style, m)
+    if m.get("squash"):
+        lab, sc = squash_land(lab, sc, *m["squash"])
     lab = mode_clean(lab, m.get("mode", 5) if ss >= 2 else 3)
     lab = mode_clean(lab, 3)
     lab = despeckle(lab, int(m.get("min_area", 260) * ss * ss / 4))
@@ -363,11 +486,19 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
         ang_lake = elevation_angle(sc.lake, 1e5, sc.h0)  # far lake level, ~horizon dip
         my = sc.hy - ang_lake * sc.ppy
         ys, xs = np.nonzero(wat)
-        yr = np.clip(np.round(my - (ys - my) * m.get("refl_k", 1.0)).astype(int), 0, H - 1)
-        src = rgb[yr, xs]
-        src_lab = lab[yr, xs]
+        k = m.get("refl_k", 1.0)
         top = np.full(W, H - 1)
         np.minimum.at(top, xs, ys)
+        if m.get("refl_fit"):
+            # poster mirror about the far shore line (each column's top water row): the water from the shore
+            # down to refl_fit*H shows the whole scene up to just above the summit (the cone's mirror)
+            s_row = sc.hy - sc.summit_ang * sc.ppy
+            ax = float(np.median(top[top < H - 1])) if (top < H - 1).any() else my
+            k = (ax - (s_row - 0.03 * H)) / max(1.0, m["refl_fit"] * H - ax)
+            my = ax
+        yr = np.clip(np.round(my - (ys - my) * k).astype(int), 0, H - 1)
+        src = rgb[yr, xs]
+        src_lab = lab[yr, xs]
         shore_col = rgb[np.clip(top - 2, 0, H - 1), np.arange(W)]
         # smooth the shore colour along x so single dark columns do not streak down the water
         from scipy.ndimage import median_filter
@@ -437,8 +568,17 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
                     if wat[yy, xa:xb].mean() > 0.9 if xb > xa else False:
                         dr.rectangle([xa, yy, xb, yy + max(1, int(ss * 0.8))],
                                      fill=mix(style["water"], style["moon_col"], 0.55))
+    if style.get("lights"):
+        specs = style["lights"] if isinstance(style["lights"], list) else [style["lights"]]
+        for spec in specs:
+            if not spec.get("after"):
+                img = draw_lights(img, sc, lab, ss, spec)
     if extras:
         img = extras(img, sc, lab, ss)
+    if style.get("lights"):                              # lights over the extras' foreground (fields, banks)
+        for spec in specs:
+            if spec.get("after"):
+                img = draw_lights(img, sc, lab, ss, spec)
     img = img.resize(out_size, Image.LANCZOS, reducing_gap=None) if img.size != out_size else img
     img.save(path)
     log(f"  wrote {path}")

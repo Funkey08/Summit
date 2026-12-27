@@ -35,7 +35,7 @@ DAY = dict(
 )
 
 NIGHT = dict(
-    sun_az=150, sun_alt=35, tone_edges=[0.55, 0.86],
+    sun_az=150, sun_alt=30, tone_edges=[0.5, 0.84], moon_light=True,     # moon-side face lit
     sky_edges=SKY_EDGES,
     sky=[(92, 86, 140), (78, 74, 130), (64, 62, 118), (52, 50, 104), (42, 42, 90), (34, 34, 78),
          (26, 28, 66), (20, 22, 56)],
@@ -48,6 +48,8 @@ NIGHT = dict(
     stars=True, star=(250, 246, 226),
     moon=(283.0, 16.5, 11.0), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
     bank=(14, 16, 36), tuft=(22, 24, 48), heads=(150, 152, 196),
+    lights=dict(clusters=0, groups=[(0.86, 0.733, 9, 0.035), (0.73, 0.742, 5, 0.02)], seed=6,
+                colour=(255, 212, 140), glow=(52, 50, 92)),          # Riffelalp / Zermatt-side hotel windows
 )
 
 DAWN = dict(
