@@ -236,6 +236,9 @@ class Scene:
                         if x + 0.5 - xc < -hw + 1.0 and hw >= 99 and not lit:
                             k = 1                                    # its lit (left) levee
                         break
+                    if lit and hw >= 1.2 and -hw - 2 <= x + 0.5 - xc < -hw and y > ys + 3:
+                        k = 0                                        # the 2-px lit rib beside the gully (relief)
+                        break
                 # pale pumice skirts low on the left face (ref-3: tan slopes above Montaña Blanca)
                 pal = (th < -0.62 and n2(th * 30, y * 0.35) > 0.86 - (y - 50) * 0.009) or k == -1
                 c = pm[2] if pal else cn[k]
