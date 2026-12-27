@@ -543,12 +543,16 @@ def paint_wall(P, img, top, side, seed, night):
         ln = 5 + int(r.random() * 18)
         th = 2 + int(r.random() * 2)                       # cycle 5: never a 1-px ruled line
         slope = (top[min(W - 1, x0 + 10)] - top[x0]) / 10.0
+        # cycle 7 (read as sticks/logs lying on the slope): shorter, thicker outcrops, a blocky lens that
+        # is fullest in its middle, lit top row, a darker underside
+        ln = max(4, int(ln * 0.6))
+        th += 1
         for i in range(ln):
             xx = x0 + i
             if not 0 <= xx < W:
                 continue
-            yy = int(round(y0 + i * slope * 0.6 + math.sin(i * 0.7) * 0.6))
-            tt = max(1, th - (1 if i in (0, ln - 1) else 0))
+            yy = int(round(y0 + i * slope * 0.6))
+            tt = max(2, int(round(th * math.sin(math.pi * (i // 2 * 2 + 1) / (ln + 1)) ** 0.5)))
             for j in range(tt):
                 if yy + j > top[xx] + 1 and yy + j < H and yy + j < wall_foot(xx, side) - 2:
                     img[yy + j, xx] = cr[0] if j == 0 else cr[1]
