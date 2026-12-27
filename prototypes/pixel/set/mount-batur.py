@@ -135,6 +135,8 @@ def paint_far(P, img):
     m = (YY >= WALL[XX]) & (YY < WY)
     v = n2(np.floor(XC / 2) * 0.16, YC * 0.09)                 # pm10: spurs down the wall, not level stripes
     c = np.where(v > 0.62, fr[2], np.where(v < 0.3, fr[0], fr[1]))
+    lit = (c == fr[0]) & m                                      # pm10: no lone lit lens patches in the wall
+    c = np.where(lit & ~_drop_small(lit, 14), fr[1], c)
     c = np.where(YY == WALL[XX], fr[0], c)
     img[m] = c[m]
     # the rim's forest edge: low rounded crown lumps along the skyline (varied widths, gaps), so the wall
