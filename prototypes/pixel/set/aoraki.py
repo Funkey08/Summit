@@ -1,0 +1,362 @@
+"""Aoraki / Mount Cook and Mount Tasman from Lake Matheson (West Coast, NZ), looking south-east, pixel set.
+
+Native canvas 320x205, every pixel an index into one named palette keyframed per time of day (noon = a calm
+late-spring day; night = moon and stars over the mirror lake). Scaled x4 to the 1280x820 app crop.
+Composition from ref-1/ref-2: the white Main Divide (Tasman a sharp pyramid on the left, Aoraki's long tilted
+summit ridge with its high point at the right end) inside a V of dark bush-clad foothills, a dark podocarp
+forest wall with kahikatea spires on the far shore, the tannin-black lake as a mirror, harakeke on the near bank.
+
+Run:  nice uv run --with pillow --with numpy python prototypes/pixel/set/aoraki.py --out <dir>
+STATUS: in progress (stills only, no loop yet).
+"""
+import argparse, os, sys
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (shared set library)
+from pixlib.canvas import despeckle                           # noqa: E402
+
+W, H, SCALE = 320, 205, 4
+WY = 92                                 # the far shoreline (mirror axis), 45 % down the frame as in ref-1
+NAMES = ('sky0 sky1 sky2 sky3 sky4 cl0 cl1 cl2 cl3 sn0 sn1 sn2 gr0 gr1 gr2 hz0 hz1 hz2 '
+         'fh0 fh1 fh2 fh3 fo0 fo1 fo2 fo3 kh0 kh1 wa0 wa1 wa2 wa3 fx0 fx1 fx2 fx3 stalk bank0 bank1 bank2 '
+         'star moon').split()
+I = {n: i for i, n in enumerate(NAMES)}
+DAY = dict(
+    sky0='#2f62ae', sky1='#3b74bf', sky2='#4b88cd', sky3='#62a0da', sky4='#86b9e4',
+    cl0='#ffffff', cl1='#e3ebf4', cl2='#c3d0e2', cl3='#9eb0cb',
+    sn0='#fbfcfe', sn1='#dfe7f2', sn2='#b5c4dc',
+    gr0='#8d97ae', gr1='#6c7892', gr2='#535d78',               # greywacke rock, blue-grey
+    hz0='#7d93ad', hz1='#667f9b', hz2='#55708c',               # far foothills in haze
+    fh0='#4d6b6a', fh1='#3c5a57', fh2='#2e4847', fh3='#223837',   # bush-clad foothills, blue-green
+    fo0='#56703c', fo1='#3f5a30', fo2='#2c4426', fo3='#1c2f1c',   # podocarp forest wall
+    kh0='#34492b', kh1='#22331f',                              # kahikatea crowns
+    wa0='#5f8fc4', wa1='#3e6797', wa2='#26405f', wa3='#151f2a',   # tannin-dark water
+    fx0='#8aa04a', fx1='#677c35', fx2='#4a5c28', fx3='#33411d',   # harakeke (flax)
+    stalk='#4a2f24', bank0='#5e6a33', bank1='#3f4826', bank2='#272d19',
+    star='#fff8e6', moon='#f3eed2')
+NIGHT = dict(
+    sky0='#04070f', sky1='#080e1e', sky2='#0d162e', sky3='#132040', sky4='#1a2a50',
+    cl0='#6c7ba3', cl1='#55638c', cl2='#404d75', cl3='#2e395b',
+    sn0='#c3cfec', sn1='#9aa8d2', sn2='#7482b1',
+    gr0='#3c4268', gr1='#30365a', gr2='#262b4a',
+    hz0='#2a3862', hz1='#243158', hz2='#1e2a4e',
+    fh0='#1a2534', fh1='#152030', fh2='#111a28', fh3='#0d1520',
+    fo0='#18221e', fo1='#131c19', fo2='#0f1614', fo3='#0b110f',
+    kh0='#121a16', kh1='#0c120f',
+    wa0='#3b4f80', wa1='#223259', wa2='#131d36', wa3='#090e1a',
+    fx0='#2e3a26', fx1='#24301f', fx2='#1b2418', fx3='#131a11',
+    stalk='#1a1214', bank0='#1c2117', bank1='#151912', bank2='#0e110c',
+    star='#fff8e6', moon='#f3eed2')
+# the mirror: each colour one step darker and browner (tannin water), no new colours
+REFL = dict(sky0='wa3', sky1='wa2', sky2='wa2', sky3='wa1', sky4='wa1', cl0='cl2', cl1='cl2', cl2='cl3', cl3='wa0',
+            sn0='sn1', sn1='sn2', sn2='gr0', gr0='gr1', gr1='gr2', gr2='hz2', hz0='hz1', hz1='hz2', hz2='fh1',
+            fh0='fh1', fh1='fh2', fh2='fh3', fh3='fh3', fo0='fo1', fo1='fo2', fo2='fo3', fo3='wa3', kh0='fo3',
+            kh1='wa3', wa0='wa1', wa1='wa2', wa2='wa3', wa3='wa3', fx0='fx1', fx1='fx2', fx2='fx3', fx3='fx3',
+            stalk='fo3', bank0='bank1', bank1='bank2', bank2='bank2', star='cl3', moon='moon')
+XS = np.arange(W)
+
+
+class _PA:
+    RAMPS = {'sky': ['sky0', 'sky1', 'sky2', 'sky3', 'sky4'], 'cloud': ['cl0', 'cl1', 'cl2', 'cl3']}
+
+    def __call__(self, name, k=0):
+        return I[self.RAMPS[name][k]] if name in self.RAMPS else I[name]
+
+    def ramp(self, name):
+        return [I[n] for n in self.RAMPS[name]]
+
+    def has(self, name):
+        return name in I
+
+
+PA = _PA()
+
+
+def hexrgb(h):
+    n = int(h[1:], 16)
+    return (n >> 16 & 255, n >> 8 & 255, n & 255)
+
+
+def vnoise(n, step, seed, amp):
+    r = np.random.default_rng(seed)
+    k = r.uniform(-1, 1, n // step + 3)
+    xs = np.arange(n) / step
+    i = xs.astype(int)
+    t = xs - i
+    t = t * t * (3 - 2 * t)
+    return np.round((k[i] * (1 - t) + k[i + 1] * t) * amp).astype(int)
+
+
+def vnoise2(w, h, sx, sy, seed):
+    r = np.random.default_rng(seed)
+    g = r.uniform(0, 1, (h // sy + 3, w // sx + 3))
+    ys, xs = np.arange(h) / sy, np.arange(w) / sx
+    iy, ix = ys.astype(int), xs.astype(int)
+    ty, tx = ys - iy, xs - ix
+    ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
+    a = g[iy][:, ix] * (1 - tx) + g[iy][:, ix + 1] * tx
+    b = g[iy + 1][:, ix] * (1 - tx) + g[iy + 1][:, ix + 1] * tx
+    return a * (1 - ty[:, None]) + b * ty[:, None]
+
+
+def line_of(pts, seed=0, amp=0.0, step=3):
+    px, py = zip(*pts)
+    t = np.interp(XS, px, py)
+    if amp:
+        t = t + vnoise(W, step, seed, amp)
+    return np.round(t).astype(int)
+
+
+# ------------------------------------------------------------------ silhouettes (ref-1, ref-2)
+# Main Divide: lesser peaks, Tasman (sharp pyramid), the saddle, Aoraki's long summit ridge rising to the right,
+# then the drop to Dampier / Hicks and La Perouse.
+DIVIDE = [(40, 84), (62, 74), (78, 70), (92, 66), (104, 62), (114, 64), (124, 56), (132, 49), (137, 45), (141, 48),
+          (148, 55), (156, 60), (166, 57), (176, 52), (188, 47), (198, 44), (206, 41), (210, 40), (214, 43),
+          (220, 50), (228, 55), (236, 54), (246, 58), (258, 62), (270, 66), (284, 72), (300, 78), (320, 82)]
+PEAKS = [(137, 45), (210, 40)]
+LEFT_FH = [(0, 46), (16, 40), (30, 42), (46, 50), (62, 60), (80, 72), (98, 84), (114, 94), (128, 102), (142, 108)]
+RIGHT_FH = [(142, 108), (156, 102), (170, 96), (186, 92), (204, 90), (222, 86), (240, 82), (256, 79), (272, 76),
+            (290, 76), (306, 72), (320, 70)]
+HAZE = [(60, 92), (90, 88), (120, 92), (150, 86), (180, 84), (214, 80), (250, 76), (290, 80), (320, 82)]
+
+
+def sq(pts):
+    """Photo framing: the land drawn from the 122-row sketch, compressed to 0.72 above a shoreline at WY."""
+    return [(x, int(round(WY - (122 - y) * 0.72))) for x, y in pts]
+
+
+DIVIDE, PEAKS, LEFT_FH, RIGHT_FH, HAZE = sq(DIVIDE), sq(PEAKS), sq(LEFT_FH), sq(RIGHT_FH), sq(HAZE)
+
+
+def sky(c, night):
+    paint_sky(PA, c, bottom=112, calm=70, ramp='sky')
+    if night:
+        r = np.random.default_rng(5)
+        for k in range(150):
+            x, y = int(r.integers(0, W)), int(r.integers(0, 95))
+            if y < 60 or r.random() < 0.4:
+                c[y, x] = I['star'] if r.random() < 0.35 else I['cl0']
+        mx, my, R = MOON
+        for y in range(my - R, my + R + 1):
+            for x in range(mx - R, mx + R + 1):
+                if (x - mx) ** 2 + (y - my) ** 2 <= R * R + 1:
+                    c[y, x] = I['moon']
+
+
+MOON = (262, 24, 4)
+CLOUDS = [cloud_sprite(PA, np.random.default_rng(s), w, h) for (s, w, h) in ((41, 44, 13), (42, 28, 9))]
+
+
+def divide(c):
+    top = line_of(DIVIDE, 3, 0.8, 2)
+    snowline = np.full(W, 999)
+    # snow covers the top quarter to third of the visible Divide (ref-1), lower on the faces under the peaks
+    for x in range(W):
+        near = min(abs(x - p[0]) for p in PEAKS)
+        snowline[x] = top[x] + 10 + max(0, 9 - near // 3)
+    snowline = snowline + vnoise(W, 3, 31, 1.5) + vnoise(W, 9, 32, 3)
+    sh = vnoise2(W, H, 3, 5, 33)
+    gul = (np.random.default_rng(34).random(W // 2 + 1) < 0.3).repeat(2)[:W]   # snow tongues down gullies
+    for x in range(40, W):
+        # the light comes from the north (left/front): faces right of each summit's fall line are in shade
+        for y in range(top[x], WY + 1):
+            if y < snowline[x]:
+                pk = min(PEAKS, key=lambda p: abs(x - p[0]))
+                shade = x > pk[0] + (y - pk[1]) * 0.15 and y - top[x] > 1
+                n = 'sn1' if shade else 'sn0'
+                if shade and sh[y, x] > 0.72:
+                    n = 'sn2'
+                if not shade and sh[y, x] < 0.14 and y - top[x] > 3:
+                    n = 'gr0'                                   # rock ribs through the snow
+            else:
+                d = y - snowline[x]
+                n = 'gr1' if d < 6 else 'gr2'
+                if d < 4 and gul[x]:
+                    n = 'sn2'                                   # ragged snow tongues on the rock
+            c[y, x] = I[n]
+    return top
+
+
+def haze_ridge(c):
+    t = line_of(HAZE, 5, 1.2, 4)
+    for x in range(W):
+        for y in range(t[x], WY + 1):
+            c[y, x] = I['hz0' if y - t[x] < 2 else ('hz1' if y - t[x] < 8 else 'hz2')]
+
+
+def foothills(c):
+    n = vnoise2(W, H, 6, 4, 51)
+    spur = vnoise2(W, H, 5, 12, 54)                  # spurs and gullies running down the bush slopes
+    for pts, seed, lit in ((LEFT_FH, 52, 'fh1'), (RIGHT_FH, 53, 'fh0')):
+        t = line_of(pts, seed, 1.4, 3)
+        px = [p[0] for p in pts]
+        for x in range(min(px), min(W, max(px) + 1)):
+            for y in range(max(0, t[x]), WY + 1):
+                d = y - t[x]
+                v = 0.7 * spur[y, x] + 0.3 * n[y, x]
+                # bush canopy: value bands by depth, crowns as soft lumps along spurs (no single-pixel noise)
+                nm = lit if v > 0.55 else ('fh2' if v > 0.3 else 'fh3')
+                if d < 2:
+                    nm = 'fh0' if lit == 'fh0' else 'fh1'
+                c[y, x] = I[nm]
+
+
+def forest_wall(c):
+    """Podocarp swamp forest on the far shore: low and level on the left, rising high on the right (ref-1),
+    broken by narrow kahikatea spires (ref-6) standing above the canopy."""
+    top = line_of(sq([(0, 108), (60, 110), (120, 111), (160, 110), (190, 106), (220, 98), (250, 88), (280, 76),
+                   (300, 66), (320, 58)]), 61, 1.6, 2)
+    lump = vnoise2(W, H, 4, 3, 62)
+    for x in range(W):
+        for y in range(top[x], WY + 1):
+            d = y - top[x]
+            v = lump[y, x]
+            nm = 'fo0' if (d < 2 and v > 0.45) else ('fo1' if v > 0.5 else ('fo2' if v > 0.22 else 'fo3'))
+            if y == WY and v < 0.5:
+                nm = 'fo3'                                  # the dark foot of the forest, broken (no ruled line)
+            c[y, x] = I[nm]
+    r = np.random.default_rng(63)
+    spires = sorted(set(int(v) for v in r.integers(0, W, 22)))
+    for x in spires:
+        # kahikatea (ref-6): a bare straight trunk, then a narrow dark crown of bunched clumps, 2-3 px wide
+        h = int(9 + r.integers(0, 12) + (top[x] < 70) * 5)
+        base = top[x] + 3
+        crown0 = int(h * 0.3)
+        for k in range(h):
+            y = base - k
+            if k < crown0:
+                if 0 <= x < W:
+                    c[y, x] = I['kh1']
+                continue
+            lumpy = ((k * 7 + x) % 5)
+            x0 = x - (1 if lumpy in (1, 3) else 0)
+            w = 3 if lumpy != 4 and k < h - 2 else 2
+            if k == h - 1:
+                x0, w = x, 1
+            for dx in range(w):
+                if 0 <= x0 + dx < W:
+                    c[y, x0 + dx] = I['kh0' if dx == 0 else 'kh1']
+    return top
+
+
+def lake(c, night):
+    rmap = np.array([I[REFL[n]] for n in NAMES])
+    src = c.copy()
+    for y in range(WY + 1, 182):
+        sy = 2 * WY - y + 1
+        if sy < 0:
+            c[y] = I['wa3']
+            continue
+        c[y] = rmap[src[sy]]
+    # a few horizontal breaks only (calm morning): long thin streaks in the sky reflection, none near the shore
+    r = np.random.default_rng(71)
+    for k in range(14):
+        y = int(r.integers(WY + 10, 178))
+        x0, ln = int(r.integers(0, W - 20)), int(r.integers(8, 30))
+        for x in range(x0, x0 + ln):
+            if c[y, x] in (I['wa0'], I['wa1']):
+                c[y, x] = I['wa1'] if c[y, x] == I['wa0'] else I['wa0']
+
+
+def near_bank(c):
+    t = 180 + vnoise(W, 11, 81, 2) + vnoise(W, 3, 82, 1)
+    for x in range(W):
+        for y in range(t[x], H):
+            d = y - t[x]
+            c[y, x] = I['bank0' if d == 0 else ('bank1' if d < 8 else 'bank2')]
+
+    # harakeke fans: stiff sword leaves from one base, arching out, with dark flower stalks (ref-3, ref-5)
+    def flax(bx, by, h, n, seed):
+        q = np.random.default_rng(seed)
+        angs = [-1.0 + 2.0 * k / max(1, n - 1) + q.uniform(-0.1, 0.1) for k in range(n)]
+        lens = [h * (0.6 + 0.4 * (1 - abs(a))) * q.uniform(0.85, 1.1) for a in angs]
+        stalk_x = bx + int(q.integers(-2, 3))
+        for i in range(int(h * 1.15)):                      # one dark flower stalk with a pod tip, behind
+            y = by - i
+            x = stalk_x + (i // 12)
+            if 0 <= x < W and 0 <= y < H:
+                c[y, x] = I['stalk']
+                if i > h * 0.9 and i % 3 == 0 and x + 1 < W:
+                    c[y, x + 1] = I['stalk']
+        order = sorted(range(n), key=lambda k: -abs(angs[k]))  # outer leaves first, the upright centre on top
+        for k in order:
+            ang, ln = angs[k], lens[k]
+            lit = ang < 0.05
+            for i in range(int(ln)):
+                s = i / ln
+                x = int(round(bx + np.sin(ang) * i * 0.6 + np.sign(ang) * (s ** 2.2) * h * 0.3))
+                y = int(round(by - i * np.cos(ang * 0.75)))
+                col = ('fx0' if s > 0.35 else 'fx1') if lit else ('fx2' if s > 0.35 else 'fx3')
+                if 0 <= x < W and 0 <= y < H:
+                    c[y, x] = I[col]
+                    if s < 0.8 and 0 <= x + 1 < W:
+                        c[y, x + 1] = I['fx1' if lit else 'fx3']
+    flax(16, H - 1, 36, 17, 1)
+    flax(48, H + 1, 24, 12, 2)
+    flax(294, H - 1, 40, 18, 3)
+    flax(262, H + 1, 22, 11, 4)
+    flax(150, H + 3, 15, 9, 5)
+    flax(222, H + 2, 18, 10, 6)
+    flax(96, H + 3, 14, 8, 7)
+    # sedges and raupo along the water's edge: short upright blades in clumps of varied height
+    q = np.random.default_rng(88)
+    for k in range(46):
+        x = int(q.integers(0, W))
+        hgt = int(q.integers(2, 7))
+        for j in range(int(q.integers(2, 5))):
+            xx = x + j * 2 - 2
+            if not 0 <= xx < W:
+                continue
+            for i in range(hgt - (j % 2)):
+                y = t[xx] + 1 - i
+                if 0 <= y < H:
+                    c[y, xx] = I['fx2' if i < hgt - 2 else 'fx1']
+
+
+def frame(night):
+    c = np.zeros((H, W), np.int16)
+    sky(c, night)
+    if not night:
+        blit(c, CLOUDS[0], 236, 14)       # fair-weather cumulus high on the right, out of the title corner
+        blit(c, CLOUDS[1], 60, 50)        # behind the left foothill
+    divide(c)
+    haze_ridge(c)
+    foothills(c)
+    forest_wall(c)
+    land = np.zeros((H, W), bool)
+    land[20:WY + 1] = True
+    land &= ~np.isin(c, [I['star'], I['cl0'], I['moon']])
+    despeckle(c, mask=land)
+    lake(c, night)
+    near_bank(c)
+    return c
+
+
+def to_img(c, night, scale=SCALE):
+    pal = np.array([hexrgb((NIGHT if night else DAY)[n]) for n in NAMES], dtype=np.uint8)
+    return Image.fromarray(pal[c], 'RGB').resize((W * scale, H * scale), Image.NEAREST)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    for hh, night in (('12.00', False), ('21.00', True)):
+        c = frame(night)
+        to_img(c, night, 1).save(os.path.join(a.out, 'aoraki-h%s-native.png' % hh))
+        p = os.path.join(a.out, 'aoraki-h%s-app.png' % hh)
+        to_img(c, night).save(p)
+        arr = np.asarray(Image.open(p).convert('RGB')).astype(int)
+        blocks = arr.reshape(H, 4, W, 4, 3)
+        nonuni = int((blocks != blocks[:, :1, :, :1, :]).any(axis=(1, 3, 4)).sum())
+        cols = {tuple(v) for v in arr.reshape(-1, 3)}
+        allowed = {hexrgb(v) for v in (NIGHT if night else DAY).values()}
+        print('h%s colours=%d nonuniform4x4=%d offpalette=%d' % (hh, len(cols), nonuni,
+                                                               sum(1 for k in cols if k not in allowed)))
+
+
+if __name__ == '__main__':
+    main()
