@@ -158,6 +158,54 @@ def scene():
     return sc
 
 
+# ---- evening cycle 1: the colours of the place + motifs. Summer Zermatt: grey-ochre gneiss on the Horn,
+# bright alpine meadow greens, dark spruce/larch, a turquoise tarn; a hamlet of Valais chalets (dark larch wood
+# on white stone, slate roofs) with a small white chapel and larches on the meadow at right.
+import motifs as M  # noqa: E402
+
+DAY = dict(DAY,
+           sky=[(246, 238, 214), (226, 232, 226), (198, 222, 234), (166, 204, 232), (136, 184, 226),
+                (110, 164, 218), (90, 144, 208), (72, 124, 196)],
+           pal=dict(snow=[(168, 186, 222), (228, 236, 246), (254, 252, 244)],
+                    rock=[(78, 70, 76), (132, 112, 100), (184, 160, 128)],
+                    forest=[(28, 64, 50), (40, 86, 56), (66, 112, 60)],
+                    grass=[(82, 124, 58), (122, 160, 66), (170, 192, 92)]),
+           water=(40, 132, 156), bank=(36, 62, 38), tuft=(70, 108, 48),
+           cult=dict(meadow=(92, 136, 58), wood=(112, 62, 40), wood_shade=(80, 44, 32), stone=(236, 230, 214),
+                     roof=(86, 84, 92), window=(40, 30, 28), chapel=(246, 242, 230), chapel_shade=(204, 200, 196),
+                     larch=(44, 86, 52), larch_lit=(92, 132, 60)))
+NIGHT = dict(NIGHT,
+             pal=dict(NIGHT["pal"], grass=[(20, 40, 50), (28, 52, 62), (40, 66, 74)],
+                      forest=[(12, 28, 40), (18, 38, 50), (26, 50, 60)]),
+             water=(26, 36, 90), bank=(10, 20, 28), tuft=(18, 34, 44),
+             cult=dict(meadow=(22, 42, 52), wood=(36, 28, 44), wood_shade=(26, 20, 36), stone=(90, 92, 140),
+                       roof=(30, 30, 62), window=(255, 204, 128), chapel=(150, 152, 204), chapel_shade=(96, 98, 150),
+                       larch=(14, 26, 38), larch_lit=(24, 40, 54)))
+DAWN = dict(DAWN,
+            cult=dict(meadow=(86, 86, 96), wood=(92, 52, 50), wood_shade=(66, 38, 44), stone=(236, 206, 196),
+                      roof=(76, 66, 90), window=(40, 30, 40), chapel=(248, 224, 214), chapel_shade=(196, 170, 182),
+                      larch=(48, 56, 66), larch_lit=(84, 84, 86)))
+
+_base_extras = extras
+
+
+def extras(style):
+    base = _base_extras(style)
+
+    def f(img, sc, lab, ss):
+        c = style["cult"]
+        top = M.knoll(img, 0.66, 1.08, 0.855, 0.97, c["meadow"], seed=4)
+        for x, h in [(0.69, 0.09), (0.995, 0.12)]:
+            M.conifer(img, x, top(x) + 0.01, h, c["larch"], c["larch_lit"])
+        M.chalet(img, 0.79, top(0.79) + 0.012, 0.06, c["wood"], c["wood_shade"], c["stone"], c["roof"], c["window"])
+        M.chapel(img, 0.86, top(0.86) + 0.008, 0.11, c["chapel"], c["chapel_shade"], c["roof"])
+        M.chalet(img, 0.94, top(0.94) + 0.012, 0.07, c["wood"], c["wood_shade"], c["stone"], c["roof"], c["window"])
+        M.chalet(img, 0.735, top(0.735) + 0.014, 0.045, c["wood"], c["wood_shade"], c["stone"], c["roof"], c["window"])
+        M.conifer(img, 0.83, top(0.83) + 0.02, 0.07, c["larch"], c["larch_lit"])
+        return base(img, sc, lab, ss)
+    return f
+
+
 def main():
     t0 = time.time()
     sc = scene()

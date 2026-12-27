@@ -410,6 +410,55 @@ def extras(style, cloud_seed=4):
     return f
 
 
+# ---- evening cycle 1: the colours of the place + motifs. Amboseli side in the dry season: red-brown lava on
+# Kibo, a deep green montane forest band, tawny-gold savanna; a Maasai boma (round mud huts inside a thorn ring),
+# giraffes and elephants on the plain.
+import motifs as M  # noqa: E402
+
+DAY = dict(DAY,
+           sky=[(252, 232, 192), (244, 230, 200), (220, 226, 214), (188, 214, 224), (156, 196, 224),
+                (128, 176, 218), (104, 156, 208), (84, 136, 198)],
+           haze=(176, 188, 196),
+           pal=dict(DAY["pal"], rock=[(104, 72, 70), (150, 104, 88), (190, 146, 112)],
+                    forest=[(26, 70, 48), (38, 92, 54), (62, 118, 62)],
+                    grass=[(96, 122, 64), (134, 148, 76), (176, 170, 96)]),
+           field=[(214, 172, 92), (160, 130, 66), (104, 94, 54)], bank=(56, 44, 30), tree=(40, 34, 26),
+           village=((214, 168, 120), (120, 84, 56)),
+           cult=dict(hut=(176, 120, 82), thatch=(120, 86, 56), door=(50, 34, 26), fence=(92, 74, 44),
+                     giraffe=(212, 150, 70), spots=(132, 78, 40), ele=(112, 104, 102), ele_shade=(86, 80, 80)))
+DAY["mid"] = dict(DAY["mid"], forest=(30, 84, 58), ridges=[(70, 112, 60), (150, 136, 74)],
+                  rims=[(48, 104, 70), (96, 132, 70), (182, 160, 90)])
+NIGHT = dict(NIGHT,
+             pal=dict(NIGHT["pal"], rock=[(56, 34, 66), (82, 50, 90), (110, 72, 116)]),
+             cult=dict(hut=(60, 46, 70), thatch=(38, 30, 54), door=(255, 196, 120), fence=(24, 22, 46),
+                       giraffe=(66, 52, 84), spots=(40, 32, 60), ele=(44, 44, 76), ele_shade=(32, 32, 60)))
+NIGHT["field"] = [(70, 62, 106), (44, 40, 78), (24, 22, 50)]
+DAWN = dict(DAWN,
+            cult=dict(hut=(170, 110, 100), thatch=(110, 70, 76), door=(50, 30, 40), fence=(80, 56, 66),
+                      giraffe=(190, 122, 92), spots=(110, 64, 62), ele=(96, 80, 98), ele_shade=(74, 60, 80)))
+
+_base_extras = extras
+
+
+def extras(style, cloud_seed=4):
+    base = _base_extras(style, cloud_seed)
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        c = style["cult"]
+        # elephants far out on the plain, giraffes nearer, the boma nearest (sizes by the plain's row rule)
+        for x, fc in [(0.52, 1), (0.555, 1), (0.585, -1)]:
+            M.elephant(img, x, 0.91, 0.034, c["ele"], c["ele_shade"], face=fc)
+        M.giraffe(img, 0.75, 0.94, 0.13, c["giraffe"], c["spots"], face=-1)
+        M.giraffe(img, 0.795, 0.935, 0.11, c["giraffe"], c["spots"], face=-1)
+        M.thorn_fence(img, 0.27, 0.47, 0.948, 0.02, c["fence"], seed=3)
+        for x, w in [(0.30, 0.045), (0.35, 0.05), (0.405, 0.046), (0.45, 0.04)]:
+            M.round_hut(img, x, 0.944, w, c["hut"], c["thatch"], c["door"])
+        M.thorn_fence(img, 0.26, 0.48, 0.958, 0.012, c["fence"], seed=5)
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     sc = T.Scene("kilimanjaro", fov=FRAME["fov"], exag=1.1, summit_x=FRAME["summit_x"], summit_y=0.36, dmax_km=90,

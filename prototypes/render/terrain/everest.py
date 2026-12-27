@@ -222,6 +222,47 @@ def extras(style):
     return f
 
 
+# ---- evening cycle 1: the colours of the place + motifs. Khumbu from Kala Patthar: brown/ochre moraine crest,
+# warm grey-brown rock on the summit pyramid, deep Himalayan blue sky; a whitewashed chorten with a gilded
+# spire where the prayer-flag strings are tied (every string tied to something), a stone lodge with a blue roof,
+# yaks on the crest.
+import motifs as M  # noqa: E402
+
+DAY = dict(DAY,
+           pal=dict(DAY["pal"], rock=[(66, 50, 54), (112, 86, 80), (160, 126, 102)]),
+           crest=(92, 66, 46), crest_lit=(158, 118, 74),
+           cult=dict(white=(246, 242, 232), shade=(196, 196, 206), gold=(222, 170, 60), red=(170, 52, 42),
+                     wall=(148, 136, 122), wall_shade=(110, 100, 92), roof=(52, 104, 156), window=(40, 34, 36),
+                     yak=(40, 30, 28), horn=(232, 224, 206)))
+NIGHT = dict(NIGHT, crest=(30, 22, 40), crest_lit=(56, 42, 64),
+             cult=dict(white=(184, 186, 232), shade=(110, 112, 170), gold=(176, 150, 120), red=(90, 46, 70),
+                       wall=(54, 50, 82), wall_shade=(40, 38, 66), roof=(36, 46, 92), window=(255, 202, 128),
+                       yak=(14, 12, 28), horn=(120, 120, 170)))
+DUSK = dict(DUSK, crest=(70, 44, 52), crest_lit=(130, 80, 70),
+            cult=dict(white=(250, 222, 210), shade=(176, 148, 172), gold=(236, 170, 90), red=(170, 60, 60),
+                      wall=(132, 102, 110), wall_shade=(98, 76, 92), roof=(70, 90, 150), window=(40, 30, 40),
+                      yak=(36, 24, 34), horn=(232, 206, 190)))
+
+_base_extras = extras
+
+
+def extras(style, *a, **k):
+    base = _base_extras(style, *a, **k)
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        c = style["cult"]
+        W, H = img.size
+        # the chorten stands on the cairn's high point; its spire top is the flag pole's top (strings tied there)
+        M.chorten(img, 0.077, 0.82, 0.185, c["white"], c["shade"], c["gold"], c["red"])
+        # a second short string from the spire to the lodge's roof ridge at right of the chorten
+        M.stone_lodge(img, 0.205, 0.885, 0.075, c["wall"], c["wall_shade"], c["roof"], c["window"])
+        for x, fc in [(0.47, 1), (0.545, -1)]:
+            M.yak(img, x, 0.952, 0.05, c["yak"], c["horn"], face=fc)
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     # cycle 14: tighter (fov 50 -> 37) with the summit left of centre, so the summit pyramid is bigger and Nuptse

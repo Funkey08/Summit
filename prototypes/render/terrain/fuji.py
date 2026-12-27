@@ -93,6 +93,70 @@ def extras(style):
     return f
 
 
+# ---- evening cycle 1: the colours of the place + motifs (user: "terrain posters in more colour ... tell at a
+# glance what country it is"). Late-spring Kawaguchiko: red-brown volcanic scoria on the cone, fresh greens on
+# the Aokigahara/Kawaguchi slopes, a jade lake, warm sky foot; a Chureito-style vermilion pagoda among cherry
+# blossom on a headland, low tiled roofs on the shore (no evergreens on the lake shore).
+import motifs as M  # noqa: E402
+
+DAY = dict(DAY,
+           sky=[(252, 236, 204), (240, 236, 214), (206, 226, 228), (160, 204, 230), (124, 180, 224),
+                (98, 158, 214), (78, 138, 204), (62, 120, 194)],
+           haze=(170, 196, 206), haze_amt=[0.0, 0.18, 0.36, 0.46],
+           pal=dict(snow=[(176, 196, 232), (230, 238, 248), (254, 252, 244)],
+                    rock=[(108, 60, 62), (156, 88, 70), (198, 128, 90)],
+                    forest=[(30, 78, 56), (48, 108, 62), (86, 146, 72)],
+                    grass=[(78, 128, 62), (118, 166, 74), (168, 196, 98)]),
+           water=(48, 140, 158), water_mix=0.4, bank=(34, 66, 40), tuft=(70, 116, 52),
+           cult=dict(knoll=(52, 96, 48), body=(214, 64, 42), roof=(52, 44, 52), trim=(150, 40, 34),
+                     wall=(244, 236, 216), house_roof=(70, 72, 88), dark=(90, 60, 48),
+                     trunk=(74, 48, 48), lit=(252, 204, 214), shade=(232, 150, 172)))
+NIGHT = dict(NIGHT,
+             pal=dict(NIGHT["pal"], rock=[(52, 30, 70), (78, 46, 96), (112, 70, 126)],
+                      forest=[(12, 30, 44), (18, 42, 56), (26, 56, 66)],
+                      grass=[(20, 40, 52), (28, 52, 64), (40, 66, 76)]),
+             water=(26, 40, 92), bank=(10, 20, 30), tuft=(20, 36, 48),
+             cult=dict(knoll=(14, 26, 38), body=(120, 44, 64), roof=(16, 14, 34), trim=(86, 30, 54),
+                       wall=(255, 206, 132), house_roof=(22, 20, 44), dark=(40, 30, 50),
+                       trunk=(26, 20, 40), lit=(178, 150, 204), shade=(118, 96, 160)))
+DAWN = dict(DAWN,
+            pal=dict(DAWN["pal"], rock=[(84, 50, 88), (138, 76, 96), (196, 112, 104)],
+                     forest=[(36, 56, 64), (54, 78, 70), (84, 104, 78)],
+                     grass=[(70, 84, 76), (102, 110, 86), (146, 132, 104)]),
+            water=(86, 104, 158), bank=(36, 36, 52),
+            cult=dict(knoll=(52, 52, 70), body=(206, 70, 60), roof=(48, 38, 60), trim=(150, 48, 52),
+                      wall=(240, 214, 200), house_roof=(70, 60, 88), dark=(92, 62, 70),
+                      trunk=(70, 46, 60), lit=(255, 214, 220), shade=(222, 150, 176)))
+
+_base_extras = extras
+
+
+def extras(style):
+    base = _base_extras(style)
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        c = style["cult"]
+        W, H = img.size
+        r = H / W / (820 / 1280)            # wallpaper (16:10) vs app crop: keep motifs the same share of H
+        top = M.knoll(img, -0.04, 0.36, 0.885, 0.975, c["knoll"], seed=2)
+        for i, (x, h) in enumerate([(0.02, 0.10), (0.21, 0.085), (0.27, 0.06), (0.10, 0.075)]):
+            if i == 3:
+                continue
+            M.blossom_tree(img, x, top(x) + 0.01, h, c["trunk"], c["lit"], c["shade"], seed=10 + i)
+        M.pagoda(img, 0.12, top(0.12) + 0.004, 0.19, c["body"], c["roof"], c["trim"])
+        M.blossom_tree(img, 0.165, top(0.165) + 0.012, 0.07, c["trunk"], c["lit"], c["shade"], seed=21)
+        M.blossom_tree(img, 0.065, top(0.065) + 0.012, 0.065, c["trunk"], c["lit"], c["shade"], seed=22)
+        # low tiled roofs along the right shore, among blossom, on the bank
+        for x, w in [(0.80, 0.07), (0.865, 0.055), (0.925, 0.075)]:
+            M.jp_house(img, x, 0.972, w, c["wall"], c["house_roof"], c["dark"])
+        for x, h, s in [(0.775, 0.06, 31), (0.88, 0.05, 32), (0.95, 0.07, 33)]:
+            M.blossom_tree(img, x, 0.978, h, c["trunk"], c["lit"], c["shade"], seed=s)
+        img = T.shore_bank(img, style["bank"], 0.985, seed=7, tufts=False)
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     pass
