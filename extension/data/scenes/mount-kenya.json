@@ -592,7 +592,8 @@
         {
           "asset": "rock/boulder-b",
           "h": 54,
-          "x": 165
+          "x": 165,
+          "sink": 16
         },
         {
           "species": "moor",
@@ -603,14 +604,16 @@
         },
         {
           "asset": "rock/boulder-c",
-          "h": 96,
+          "h": 84,
           "x": 300,
           "stand": "front"
         },
         {
-          "asset": "plant/lobelia-b",
-          "h": 170,
-          "x": 430,
+          "species": "moor",
+          "h": 64,
+          "x": 440,
+          "n": 2,
+          "spread": 36,
           "stand": "front"
         }
       ]

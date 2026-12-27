@@ -597,7 +597,8 @@
     {
      "asset": "rock/sastrugi-a",
      "h": 34,
-     "x": 330
+     "x": 330,
+     "sink": 20
     },
     {
      "asset": "rock/snowy-a",

@@ -294,7 +294,7 @@
      "x": 215,
      "size": 1.25,
      "name": "cairn",
-     "sink": 18
+     "sink": 28
     },
     {
      "asset": "rock/granite-pile-b",
@@ -309,7 +309,8 @@
     {
      "asset": "rock/scree-a",
      "h": 26,
-     "x": 505
+     "x": 505,
+     "sink": 14
     },
     {
      "asset": "rock/boulder-c",

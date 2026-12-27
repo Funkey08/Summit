@@ -1682,14 +1682,6 @@
      "x": 330,
      "stand": "front",
      "rotation": -2
-    },
-    {
-     "species": "cushions",
-     "h": 54,
-     "x": 400,
-     "n": 2,
-     "spread": 40,
-     "stand": "front"
     }
    ]
   }
