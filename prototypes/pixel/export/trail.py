@@ -155,12 +155,13 @@ def nearest(colors, target):
     return min(range(len(colors)), key=lambda i: sum((a - b) ** 2 for a, b in zip(_rgb(colors[i]), target)))
 
 
-def nearest_warm(colors, target):
+def nearest_warm(colors, target, fallback=None):
     """The walked line's ink: the nearest WARM palette colour (red clearly above green and blue) when the palette has
-    one, so a palette without red (overcast Stanley) gets its lamp yellow rather than an olive that reads as ground."""
+    one, so a palette without red (overcast Stanley) gets its lamp yellow rather than an olive that reads as ground.
+    Without any warm colour, the nearest colour to `fallback` (at night the headlamp/moon yellow), else to target."""
     warm = [i for i, c in enumerate(colors) if _rgb(c)[0] - max(_rgb(c)[1], _rgb(c)[2]) >= 40]
     if not warm:
-        return nearest(colors, target)
+        return nearest(colors, fallback or target)
     return min(warm, key=lambda i: sum((a - b) ** 2 for a, b in zip(_rgb(colors[i]), target)))
 
 
@@ -218,7 +219,8 @@ def add(folder, route, after, with_ahead, hide=None, mask_png=None, drop=()):
         im.putpalette(flat + [0] * (768 - len(flat)))
         im.save(os.path.join(sdir, 'sprites', 'hiker.png'))
         item = {'type': 'trail', 'name': 'trail', 'points': points,
-                'walked': nearest_warm(cols, (255, 150, 70) if night else (232, 86, 60)),
+                'walked': nearest_warm(cols, (255, 150, 70) if night else (232, 86, 60),
+                                       (255, 214, 122) if night else None),
                 'ahead': (nearest(cols, (110, 118, 150)) if with_ahead else None), 'dash': [1, 2],
                 'hiker': {'sheet': 'sprites/hiker.png', 'frameWidth': 3, 'frameHeight': 5, 'frames': 1,
                           'anchor': [1, 4], 'track': [0]}}
