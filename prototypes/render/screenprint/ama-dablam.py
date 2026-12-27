@@ -399,7 +399,7 @@ def scene(pr, tod, d):
         pr.ellipse("Y", *P(26, 12), 2.6 * s, val=1.0)
     yak(660, MY + 62, 1.6, 1)
     yak(790, MY + 52, 1.3, -1)
-    yak(1170, MY + 72, 1.5, -1)
+    yak(1262, MY + 76, 1.5, -1)
     hx, hb, s = 486, MY + 64, 1.6
     pr.ellipse("K", hx, hb - 40 * s, 5 * s, 6 * s, 1.0)
     coat = [(hx - 8 * s, hb - 34 * s), (hx + 8 * s, hb - 34 * s), (hx + 9 * s, hb - 10 * s), (hx - 9 * s, hb - 10 * s)]
