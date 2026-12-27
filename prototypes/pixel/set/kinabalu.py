@@ -215,9 +215,13 @@ def paint_crown(P, img, night):
         (d < 8 + vnoise(60)(XC * 0.17) * 28)
     c = np.where(s2 & (c == rk[3]), rk[4], c)
     # pale scars: the big south-west slab at the left end and a few 2015 rockfall scars (ref-2)
-    slab = (XC > 30) & (XC < 70) & (YC > TOP[XX] + 3) & (YC < 66 + (XC - 30) * 0.15) & \
-        (XC - 30 > (YC - 55) * 0.9)
+    wob = (vnoise(61)(XC * 0.3) - 0.5) * 3.0                                    # c6: no ruled slab edges
+    wob2 = (vnoise(62)(YC * 0.35) - 0.5) * 3.0
+    slab = (XC > 30) & (XC < 70) & (YC > TOP[XX] + 3) & (YC < 66 + (XC - 30) * 0.15 + wob) & \
+        (XC - 30 + wob2 > (YC - 55) * 0.9)
     c = np.where(slab, rk[0], c)
+    foot = ~slab & np.roll(slab, 1, 0) & np.roll(slab, 2, 0) & (XC > 30) & (XC < 70)   # a lit lip under the slab
+    c = np.where(foot, rk[1], c)
     for sx, sy, sw, sh in ((132, 58, 1.6, 12), (246, 66, 1.6, 10)):      # c5: two thin scars, not white blocks
         sc = (np.abs(XC - sx - (YC - sy) * 0.15) < sw * (1 - np.clip((YC - sy) / sh, 0, 1) * 0.6)) & \
             (YC > sy) & (YC < sy + sh)
