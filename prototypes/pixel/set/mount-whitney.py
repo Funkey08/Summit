@@ -279,27 +279,30 @@ class Scene:
         rt = rng(97)
         for (px, py, s) in ((18, 190, 1.4), (62, 186, 0.8), (238, 188, 1.0), (292, 194, 1.7), (110, 186, 0.6)):
             blocks = []
+            # pm10 (lead pm9: boulders plain discs): weathered granite blocks (ref-2, ref-6) -- squarish rounded
+            # blocks wider than tall, a few upright fins in the bigger piles, lit top and left, shaded lower
+            # right, a dark crevice rim along each block's foot so the nearer block cuts the one behind
             for k in range(int(5 + s * 4)):
                 bx = px + (rt.random() - 0.5) * 26 * s
                 by = py - rt.random() * 14 * s * (1 - abs(bx - px) / (16 * s))
                 rx = (3 + rt.random() * 4) * s
-                ry = rx * (0.7 + rt.random() * 0.3)
-                blocks.append((by, bx, rx, ry))
-            # c9: a 2-row contact shadow under the pile (grounded), then blocks back to front so the lower,
-            # nearer blocks overlap the upper ones (a pile, not scattered discs)
-            x0p, x1p = int(px - 15 * s), int(px + 15 * s)
-            for x in range(x0p, x1p + 1):
-                for y in ():                          # (a flat contact bar read as a ruled shadow: off)
-                    if 0 <= x < W and y < H:
-                        put(self.fg, x, y, bank[3])
-            for (by, bx, rx, ry) in sorted(blocks):
+                fin = s >= 1.0 and rt.random() < 0.25
+                ry = rx * (1.25 + rt.random() * 0.3) if fin else rx * (0.55 + rt.random() * 0.3)
+                pe = 2.4 + rt.random() * 1.4
+                blocks.append((by + ry * 0.3, bx, rx, ry, pe))
+            for (by, bx, rx, ry, pe) in sorted(blocks):
+                by -= ry * 0.3
                 for yy in range(int(by - ry) - 1, int(by + ry) + 2):
                     for xx in range(int(bx - rx) - 1, int(bx + rx) + 2):
                         u, v = (xx + 0.5 - bx) / rx, (yy + 0.5 - by) / ry
-                        if u * u + v * v <= 1.0 and yy < H:
-                            c = bank[0] if (u + v) < -0.5 else bank[1] if (u + v) < 0.4 else bank[2]
-                            if u * u + v * v > 0.8 and v > 0.2:
+                        e = abs(u) ** pe + abs(v) ** pe
+                        if e <= 1.0 and yy < H:
+                            val = u * 0.45 + v * 0.9
+                            c = bank[0] if val < -0.4 else bank[1] if val < 0.3 else bank[2]
+                            if e > 0.62 and v > 0.25:
                                 c = bank[3]
+                            if v > 0.55 and e > 0.8 or (u > 0.7 and e > 0.85 and v > -0.2):
+                                c = bank[4]                    # crevice under / right of the block
                             put(self.fg, xx, yy, c)
         for x in range(W):                                    # tors stand on the ground: fill below each pile
             pass
