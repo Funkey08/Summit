@@ -40,7 +40,8 @@
   "near": {
    "material": "hills",
    "rock": false
-  }
+  },
+  "relief": 0.5
  },
  "species": {
   "houses": [
