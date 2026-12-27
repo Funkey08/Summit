@@ -192,14 +192,40 @@ struct BuilderTests {
                 let s = b.build(mountain: m, progress: 0.4, hour: h, size: CGSize(width: 1200, height: 675))
                 #expect(s.ridges.count == m.layers.count, "\(e.id)")
                 #expect(s.viewport.width > 0 && s.viewport.maxX <= 1600.5 && s.viewport.maxY <= 900.5, "\(e.id)")
-                // every data point stays; the scene may add the points where the path meets a ridge line
-                #expect(s.trail.points.count >= m.trail.points.count, "\(e.id)")
+                // the route may be cut to the frame and gain the points where it meets a ridge line; it stays in
+                // order and always keeps the summit end
                 let ordered = zip(s.trail.points, s.trail.points.dropFirst()).allSatisfy { $0.t <= $1.t }
-                #expect(ordered, "\(e.id)")
+                #expect(ordered && s.trail.points.last?.t == 1, "\(e.id)")
                 for r in s.ridges { #expect(r.points.allSatisfy { $0.x.isFinite && $0.y.isFinite }, "\(e.id)") }
                 for i in s.instances { #expect(i.scale.isFinite && i.scale > 0, "\(e.id) \(i.asset)") }
             }
         }
+    }
+
+    /// Routes that start behind or beside the viewpoint (Kosciuszko from its lookout, Mount Kenya, Mount Stanley,
+    /// Half Dome) must not throw points across the frame, and the hiker stays in view on every peak.
+    @Test func routeStaysOnFrameAndHikerInView() throws {
+        let b = SceneBuilder(assets: Repo.assets)
+        let box = CGRect(x: 0, y: 0, width: 1600, height: 900).insetBy(dx: -TrailModel.routeMargin, dy: -TrailModel.routeMargin)
+        for e in Repo.library.entries {
+            let m = try Repo.library.mountainWithLandscape(id: e.id)
+            for p in [0.05, 0.4, 0.95] {
+                let s = b.build(mountain: m, progress: p, hour: 12, size: CGSize(width: 1280, height: 820), focusX: 0.5)
+                let inBox = s.trail.points.allSatisfy { box.insetBy(dx: -0.01, dy: -0.01).contains($0.point) }
+                #expect(inBox, "\(e.id) route point outside the frame margin at \(p)")
+                let h = try #require(s.trail.hiker, "\(e.id)")
+                #expect(s.viewport.contains(h), "\(e.id) hiker off screen at \(p): \(h)")
+            }
+        }
+        // the cut itself: a prefix wrapping behind the viewer is dropped, an excursion is clamped to the box
+        let P = { (x: Double, y: Double, t: Double) in TrailModel.Point(point: CGPoint(x: x, y: y), visible: true, t: t) }
+        let cut = TrailModel.onFrame([P(11000, 930, 0), P(-9400, 915, 0.1), P(100, 700, 0.2), P(-5000, 600, 0.3), P(800, 300, 1)],
+                                     frame: CGRect(x: 0, y: 0, width: 1600, height: 900))
+        #expect(cut.map(\.t) == [0.2, 0.3, 1])
+        #expect(cut[1].point == CGPoint(x: -TrailModel.routeMargin, y: 600))
+        let k = TrailModel.holdIndex(cut, hiker: CGPoint(x: -3000, y: 650), progress: 0.25, view: CGRect(x: 0, y: 0, width: 1600, height: 900))
+        #expect(k == 0)
+        #expect(TrailModel.holdIndex(cut, hiker: CGPoint(x: 500, y: 500), progress: 0.5, view: CGRect(x: 0, y: 0, width: 1600, height: 900)) == nil)
     }
 
     @Test func noUnsupportedFlagStrings() throws {
