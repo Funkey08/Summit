@@ -407,7 +407,7 @@ def paint_near_spruce(P, img, cx=309, base=208, top=74):
                 for d in range(int(tip) + 1):
                     x = cx + side * d
                     if side < 0:
-                        c = fo[1] if (d > tip * 0.55 and j < th - 1) else fo[2]
+                        c = (fo[0] if (d >= tip - 2 and j < th - 2) else fo[1]) if (d > tip * 0.5 and j < th - 1) else fo[2]
                     else:
                         c = fo[3] if d > tip * 0.3 else fo[2]
                     put(img, x, yy, c)
