@@ -100,8 +100,12 @@ def profile(pts, seed=0, rough=0.0):
 FLOOR_Y = 134
 # the massif (ref-1): Alexandra/Margherita block left, the higher dark summit group right, ridges falling away
 MASSIF = profile([(40, 104), (70, 90), (96, 74), (118, 62), (130, 55), (136, 50), (142, 53), (150, 51),
-                  (158, 58), (166, 62), (174, 52), (182, 44), (189, 40), (196, 43), (204, 50), (212, 49),
-                  (220, 57), (236, 66), (250, 64), (262, 72), (290, 86)], 3, 1.4)
+                  # cycle 9 (lead pm8: a clean pyramid): ref-3's ragged crown of uneven towers with deep notches:
+                  # Alexandra (double tip), Margherita (highest), Albert, a lower fourth tower, then the long ridge
+                  (158, 58), (163, 60), (167, 54), (170, 49), (172, 52), (175, 47), (177, 50), (180, 57),
+                  (183, 53), (186, 46), (189, 41), (191, 40), (193, 44), (195, 43), (197, 41), (199, 45),
+                  (202, 53), (205, 55), (208, 49), (210, 48), (213, 54), (217, 57), (222, 56), (228, 62),
+                  (236, 66), (250, 64), (262, 72), (290, 86)], 3, 0.9)
 # set the massif further back: ~15 deg above the hut's horizon (notes), Speke nearer and as high in frame
 MASSIF = np.round(104 - (104 - MASSIF) * 0.9).astype(int)
 # the Stanley Plateau's lower edge: a tilted sheet down-left under the left block (ref-1)
@@ -120,6 +124,10 @@ def paint_massif(P, img, night=False):
     rk, ice = P.ramp('rock'), P.ramp('ice')
     nz = vnoise(21)
     n2r = vnoise2(23)
+    # cycle 9: the summit towers (local tops of the crest) and the notches between them (ref-3)
+    tips = [x for x in range(162, 226) if MASSIF[x] <= MASSIF[x - 2:x + 3].min() and MASSIF[x] < MASSIF[x - 3] + 0
+            and MASSIF[x] < 60]
+    notches = [x for x in range(162, 226) if MASSIF[x] >= MASSIF[x - 2:x + 3].max() and MASSIF[x] > MASSIF[x - 3]]
     for x in range(W):
         top = MASSIF[x]
         if top >= FLOOR_Y:
@@ -127,6 +135,18 @@ def paint_massif(P, img, night=False):
         for y in range(top, FLOOR_Y):
             d = y - top
             k = 1 if x < 160 else 2                         # the right summit group darker (ref-1)
+            if 160 <= x < 228 and tips:
+                t = min(tips, key=lambda tx: abs(tx - x))
+                dd = y - MASSIF[t]
+                # cycle 9: each tower lit on its left (sun) flank, shaded on its right, down to its own foot
+                if x <= t and dd < 34 and (t - x) < 2 + dd * 0.55:
+                    k = 1
+                elif x > t and dd < 34 and (x - t) < 2 + dd * 0.5:
+                    k = 2
+                if notches:
+                    nx = min(notches, key=lambda q: abs(q - x))
+                    if abs(x - nx) <= 1 + d // 10 and 1 < d < 26 and abs(x - nx) < 3:
+                        k = 2 if night else 3               # dark couloir down from each notch
             qx = x // 2 * 2                                 # cycle 6: 2-px columns (no 1-px vertical hairlines)
             # cycle 7: gullies and ribs radiate down from the summits (slanted fall lines, not barcode columns)
             qx = int(qx - d * 0.45 * (1 if x > 188 else -1) * (0 if x < 160 else 1)) // 2 * 2
@@ -166,15 +186,23 @@ def paint_massif(P, img, night=False):
         for j in range(1, 3 if nz(x / 3.0 + 300) > 0.5 else 2):
             if y1 + j < H:
                 img[y1 + j, x] = rk[3]                      # the cliff's dark foot
-    # smaller glaciers between the right summits (ref-3)
-    for cx, dy0, ln in ((186, 1, 11), (206, 1, 9)):
-        y0 = int(MASSIF[cx]) + dy0                        # tied to the crest (no slash floating on the face)
-        for i in range(ln):
-            w = max(2, int(round(4.4 - i * 0.28)))          # cycle 6: a tapering gully tongue, not a square patch
-            for j in range(w):
-                x = cx - i // 3 - w // 2 + j
-                if MASSIF[x] < y0 + i:
-                    img[y0 + i, x] = ice[1] if j < w - 1 else ice[2]
+    # cycle 9 (lead pm8, ref-3): patchy ice on the towers' ledges instead of two long tongues: tilted lenses
+    # of different length, a lit top row, a snowfield in the Margherita-Albert saddle
+    for x in range(160, 232):
+        for y in range(MASSIF[x] + 2, min(FLOOR_Y, MASSIF[x] + 26)):
+            qx = x // 2 * 2
+            v = n2r((qx + y * 0.9) / 6.0 + 140, (y - qx * 0.3) / 2.4 + 60)
+            if v > 0.78 and (y - MASSIF[x]) < 20:
+                img[y, x] = ice[1] if (night or x > 200) else ice[0]
+                if img[y - 1, x] not in (ice[0], ice[1]) and y - 1 > MASSIF[x]:
+                    img[y - 1, x] = ice[0] if not night else ice[0]
+    sx = 194
+    for i in range(7):
+        for j in range(-4 + i // 2, 4 - i // 3):
+            x = sx + j + i // 2
+            y = MASSIF[sx] + 2 + i
+            if MASSIF[x] < y - 1:
+                img[y, x] = ice[0] if i < 4 else ice[1]
 
 
 def paint_wall(P, img, top, side, seed):
