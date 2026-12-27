@@ -203,10 +203,22 @@ def paint_peaks(P, img, night):
             if y > SKY_P[xx] + 1:
                 # in shade (north face, February): shaded ice, a lighter left rim only where it widens
                 img[y, xx] = ice[1] if (j == 0 and ww > 3) else ice[2]
-    for y in range(88, 101):                                # the snow cone at the gully foot
-        hw = (y - 88) * 0.45 + 1
+    for y in range(0):                                      # (cycle 5: the gully-foot snow cone read as a blob)
+        hw = (y - 94) * 0.4 + 1
         for xx in range(int(181 - hw), int(183 + hw * 0.8)):
-            img[y, xx] = ice[0] if xx < 181 else ice[1]
+            img[y, xx] = ice[1] if xx < 181 else ice[2]
+    # Lenana and Point John (ref-2, ref-3): snow lodged on a few ledges and in one gully, never a cap
+    for px, py, pw, sd in ((104, 84, 6, 93), (141, 78, 5, 97)):
+        for j in range(pw):
+            xx = px + j
+            t0 = max(py, SKY_P[xx] + 2) + (1 if nf(xx * 0.9 + sd) > 0.6 else 0)
+            for q in range(2):
+                img[t0 + q, xx] = ice[0] if q == 0 and xx < 136 else (ice[1] if j < pw - 2 else ice[2])
+    for y in range(70, 92):                                 # Lenana's north gully, a dark cleft with ice in it
+        xc = int(round(110 + (y - 70) * 0.25 + wob(y, 99, 1.6)))
+        img[y, xc] = rk[3]
+        img[y, xc + 1] = ice[2] if 74 < y < 86 else rk[3]
+        img[y, xc + 2] = rk[3] if y > 76 else img[y, xc + 2]
     for px, py, pw, sd in ((198, 33, 7, 73), (211, 45, 7, 75), (223, 54, 6, 77), (240, 71, 7, 85),
                            (112, 66, 5, 81)):
         for j in range(pw):
@@ -220,17 +232,39 @@ def paint_peaks(P, img, night):
     # scree fans and moraine below the walls (pale, smooth, a few streaks)
     fan = profile([(60, 120), (84, 112), (100, 104), (116, 108), (130, 100), (146, 106), (160, 97), (176, 101),
                    (190, 93), (206, 99), (222, 96), (240, 104), (270, 112), (330, 118)], 9, 1.6)
+    # cycle 5 (ref-2, ref-3): separate pale scree CONES spreading from each gully foot, lit on their west
+    # half, with dark moraine/rock between them; streaks run radially down each cone (no level band)
+    cones = ((98, 101, 0.62, 3), (128, 98, 0.55, 5), (157, 96, 0.5, 7), (183, 99, 0.7, 11),
+             (214, 95, 0.55, 13), (246, 102, 0.6, 17))
+    nm = vnoise2(29)
     for x in range(56, W):
         for y in range(fan[x], FLOOR_Y + 8):
             if y < SKY_P[x]:
                 continue
             d = y - fan[x]
-            k = 0 if d < 1 else 1
-            if nz(x / 5.0 + y / 14.0) > 0.8 and d > 3:
-                k = 2                                    # a few streaks down the fan
-            if y > FLOOR_Y - 6 and nc(x / 4.0) > 0.5:
+            k = 2 if nm(x / 4.0, y / 3.0) > 0.42 else 1          # moraine between the cones: mid/dark
+            if d < 9 + (nm(x / 3.0 + 40, 2.0) - 0.5) * 6:
+                k = 5                                      # the wall's foot carries on between the cones
+            for ax, ay, spread, sd in cones:
+                dy = y - (fan[ax] - 6)                     # each cone spills out of a chute in the rock
+                if dy < 0:
+                    continue
+                hw = 1.2 + spread * 2.4 * dy ** 0.72 + (nz(dy / 3.0 + sd * 10) - 0.5) * 2.0
+                dx = x - ax
+                if abs(dx) < hw:
+                    # one apron, no lit/shade split (that read as little pyramids): pale with soft patches
+                    k = 1 if nm(x / 3.0 + sd * 5, y / 2.0) > 0.62 else 0
+                    ang = math.atan2(dx, dy + 3)
+                    if nz(ang * 9.0 + sd * 7) > 0.8 and dy > 6:
+                        k = 1                                  # radial streaks down the cone
+                    if abs(dx) > hw - 1.5 and dy > 3:
+                        k = 1                                  # a slightly darker rim against the moraine
+                    break
+            if d < 1 and k != 5:
+                k = min(k, 1)
+            if y > FLOOR_Y - 5 and nc(x / 4.0) > 0.55:
                 k = 2                                    # moraine rubble at the foot, darker
-            img[y, x] = sc[k]
+            img[y, x] = rk[2] if k == 5 else sc[min(2, k)]
     # two lateral moraine crests curving down from the towers (ref-2): a lit crest row, a shaded row under it
     for x0, x1, yc, sag in ():                              # (cycle 4: ruled crest lines removed)
         for x in range(x0, x1):
@@ -774,13 +808,27 @@ class Scene:
         # torn mist drifting across the foot of the towers (ref-5): a ragged flat-shaded band, hard edges
         # cycle 4: the set's cell cumulus (cloud_sprite) instead of an outlined pill: a mass hanging in the
         # Point John gap and a smaller one on Point Dutton's flank, partly hiding the rock (ref-4, ref-5)
-        rc = rng(91)
-        for cx0, cy0, cw, ch, behind in ((116, 62, 40, 13, True), (212, 66, 44, 12, False)):
-            spr = pixlib.cloud_sprite(P, rc, cw, ch)
-            for j in range(ch):
-                for i in range(cw):
-                    if spr[j, i] >= 0 and (not behind or cy0 + j < SKY_P[cx0 + i]):
-                        img[cy0 + j, cx0 + i] = spr[j, i]
+        # cycle 5 (ref-5): torn grey mist drifting across the towers' foot and through the Point John gap:
+        # long, thin, flat-based wisps that taper and tear (no round puffs, no cell cumulus)
+        cl = P.ramp('cloud')
+        for x0, x1, yc, th, sd in ((92, 180, 90, 5.5, 3), (192, 266, 84, 4.5, 7)):
+            na, nb_, nt = vnoise(300 + sd), vnoise(310 + sd), vnoise(320 + sd)
+            for x in range(x0, x1):
+                q = x // 2 * 2
+                u = (q - x0) / float(x1 - x0)
+                tear = nt(q / 6.0)
+                if tear < 0.28:
+                    continue                                # torn through
+                tap = math.sin(math.pi * min(1.0, max(0.0, u))) ** 1.4 * min(1.0, (tear - 0.28) * 4)
+                top = int(round(yc - th * tap * (0.2 + 0.9 * na(q / 3.0)) + u * 3))
+                bot = int(round(yc + tap * 1.6 * nb_(q / 4.0) + u * 3))
+                if bot - top < 1:
+                    continue
+                for y in range(top, bot + 1):
+                    if y < SKY_P[x] + 1:
+                        continue
+                    k = 1 if y <= top + (1 if tap > 0.6 else 0) else 2   # grey, lit only along the crown
+                    img[y, x] = cl[k + (1 if night else 0)]
         fl = paint_floor(P, img)
         pixlib.stamp(img, fl)
         self.lights = []
