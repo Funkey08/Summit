@@ -263,7 +263,9 @@ class Scene:
                 if y < LAKE1 + 2 and not any(self.lake[yy, x] for yy in range(LAKE0, y)):
                     pass
                 d = (y - LAKE1) / 64.0
-                v = n2(xq / 17.0 + 0.04 * y, (y // 2) * 2 / 4.6) + 0.85 * d - 0.15   # long low patches, darker toward us
+                big = n2(xq / 52.0 + 3.0, y / 13.0)                       # lead pm9: a few broad tone areas
+                small = n2(xq / 15.0 + 0.04 * y, (y // 2) * 2 / 4.6)        # tussock drifts at their edges
+                v = 0.8 * big + 0.2 * small + 0.1 + 0.85 * d - 0.15
                 k = 0 if v < 0.45 else 1 if v < 0.78 else 2 if v < 1.05 else 3
                 fg[y, x] = pa[min(4, k)]
         # a meandering stream across the wet paramo toward the lagoon (ref-4), 2-3 px wide, widening near us
