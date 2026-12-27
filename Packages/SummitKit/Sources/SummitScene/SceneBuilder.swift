@@ -610,15 +610,39 @@ final class BuildContext {
     // MARK: trail
 
     func makeTrail() -> TrailModel {
-        let pts = m.trail.points.map { TrailModel.Point(point: CGPoint(x: $0.x, y: $0.y), visible: $0.visible, t: $0.t) }
+        let raw = m.trail.points.map { TrailModel.Point(point: CGPoint(x: $0.x, y: $0.y), visible: $0.visible, t: $0.t) }
+        // routes that start behind or beside the viewpoint project far outside the frame (and wrap at +-180
+        // degrees of azimuth): cut them to the frame, and keep the hiker on the visible part of the route
+        let pts = TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame))
         let pos = m.trail.position(at: progress)
+        var hiker = pos.map { CGPoint(x: $0.x, y: $0.y) }, hikerVisible = pos?.visible ?? false, drawnTo = progress
+        if let h = hiker {
+            // nearer foreground grounds and things (trees, rocks) paint over the route: a hiker there would vanish too
+            var fg: [CGPath] = []
+            for item in fore {
+                switch item.kind {
+                case .ground(let g) where g.polygon.count > 2:
+                    let p = CGMutablePath(); p.addLines(between: g.polygon); p.closeSubpath(); fg.append(p)
+                case .instance(let i):
+                    guard let a = assets[i.asset] else { continue }
+                    let p = CGMutablePath(), t = i.transform
+                    for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath, transform: t) }
+                    if !p.isEmpty { fg.append(p) }
+                default: continue
+                }
+            }
+            if let k = TrailModel.holdIndex(pts, hiker: h, progress: progress, view: viewport,
+                                            covered: { q in fg.contains { $0.contains(q) } }) {
+                hiker = pts[k].point; hikerVisible = pts[k].visible; drawnTo = pts[k].t
+            }
+        }
         let camps = m.trail.camps.map { c -> TrailModel.CampMark in
             let p = m.trail.position(at: c.t)
             return TrailModel.CampMark(name: c.name, point: CGPoint(x: p?.x ?? 0, y: p?.y ?? 0), visible: p?.visible ?? false,
                                        reached: progress >= c.t - 1e-6)
         }
-        return TrailModel(points: pts, progress: progress, hiker: pos.map { CGPoint(x: $0.x, y: $0.y) },
-                          hikerVisible: pos?.visible ?? false, camps: camps, summit: CGPoint(x: m.summit.x, y: m.summit.y),
+        return TrailModel(points: pts, progress: drawnTo, hiker: hiker,
+                          hikerVisible: hikerVisible, camps: camps, summit: CGPoint(x: m.summit.x, y: m.summit.y),
                           reached: progress >= 1)
     }
 

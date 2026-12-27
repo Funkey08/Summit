@@ -565,6 +565,42 @@ public struct TrailModel: Sendable {
     public var reached: Bool
 }
 
+extension TrailModel {
+    /// Route points further than this outside the 1600 x 900 frame are cut (frame units).
+    public static let routeMargin: CGFloat = 160
+    /// The hiker is held this far inside the visible viewport (frame units).
+    public static let hikerInset: CGFloat = 24
+
+    /// The route cut to the frame. A route that starts behind or beside the viewpoint projects far outside the
+    /// frame (cylindrical projection: x jumps by the frame's width times 360 / fov where the azimuth wraps at
+    /// +-180 degrees behind the viewer), and a straight line between two such points can cross the whole view.
+    /// Points before the route first reaches the frame (plus `routeMargin`) and after it last leaves it are
+    /// dropped; points of an excursion out of the frame in between are clamped to that margin box, so the
+    /// line stays out of view there.
+    public static func onFrame(_ pts: [Point], frame: CGRect) -> [Point] {
+        let box = frame.insetBy(dx: -routeMargin, dy: -routeMargin)
+        guard let first = pts.firstIndex(where: { box.contains($0.point) }),
+              let last = pts.lastIndex(where: { box.contains($0.point) }) else { return pts }
+        var out = Array(pts[first...last])
+        for i in out.indices where !box.contains(out[i].point) {
+            out[i].point = CGPoint(x: min(max(out[i].point.x, box.minX), box.maxX), y: min(max(out[i].point.y, box.minY), box.maxY))
+        }
+        return out
+    }
+
+    /// When the hiker at `progress` is outside the visible `view` (inset by `hikerInset`) or `covered` (painted over
+    /// by a nearer foreground), the index of the route point in view and uncovered nearest in t: the hiker waits
+    /// where the route comes into view (and the walked line runs to it) rather than walking off screen or under
+    /// the foreground. Nil when the hiker is in view or no route point is.
+    public static func holdIndex(_ pts: [Point], hiker: CGPoint, progress: Double, view: CGRect,
+                                 covered: (CGPoint) -> Bool = { _ in false }) -> Int? {
+        let v = view.insetBy(dx: hikerInset, dy: hikerInset)
+        guard !v.contains(hiker) || covered(hiker) else { return nil }
+        return pts.indices.filter { v.contains(pts[$0].point) && !covered(pts[$0].point) }
+            .min { abs(pts[$0].t - progress) < abs(pts[$1].t - progress) }
+    }
+}
+
 /// A string of prayer flags between two supported ends, sagging as a catenary.
 public struct FlagString: Sendable {
     public var from: CGPoint
