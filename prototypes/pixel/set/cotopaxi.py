@@ -207,7 +207,7 @@ class Scene:
         for x in range(W):
             fy = 129 + int(round(1.5 * (n1(x * 0.05 + 70) - 0.5))) + (int((70 - x) * 0.05) if x < 70 else 0)
             for y in range(fy, LAKE0 + 2):
-                img[y, x] = far[0] if (n2(x / 9.0 + 3, y) > 0.55) else far[1]
+                img[y, x] = far[0] if (n2(x / 9.0 + 3, (y // 2) * 0.8) > 0.55) else far[1]
         # a small open timber shelter with a pyramidal roof on the far shore (ref-2, ref-6): ~8 m wide at ~400 m
         wd, rf = P.ramp('wood'), P('roof')
         sx0, gy = 70, LAKE0 - 1
@@ -256,8 +256,6 @@ class Scene:
                 d = (y - LAKE1) / 64.0
                 v = n2(xq / 26.0, (y // 2) * 2 / 3.2) + 0.85 * d - 0.15   # long low patches, darker toward us
                 k = 0 if v < 0.45 else 1 if v < 0.78 else 2 if v < 1.05 else 3
-                if y < LAKE0 + 1:
-                    k = 1
                 fg[y, x] = pa[min(4, k)]
         # a meandering stream across the wet paramo toward the lagoon (ref-4), 2-3 px wide, widening near us
         self.stream = []
