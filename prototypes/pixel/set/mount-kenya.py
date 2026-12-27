@@ -656,6 +656,12 @@ def paint_floor(P, img):
         for x in range(int(cx - w / 2), int(cx + w / 2) + 1):
             if 0 <= x < W:
                 fl[y, x] = wa[0] if x < cx else wa[1]
+        # cycle 7 (auditor c6): a few riffle stones breaking the near channel
+        if y in (172, 173, 186, 187, 198, 199):
+            sx = int(cx + (1 if y < 180 else -2))
+            for x in (sx, sx + 1):
+                if 0 <= x < W:
+                    fl[y, x] = sc[1] if y % 2 == 0 else sc[2]
     return fl
 
 
@@ -945,7 +951,7 @@ def shiptons_camp(img, P, night, lights):
     yb = FLOOR_Y + 1
     s = scale_at(yb)
     w, h = int(round(22 * s)), 2
-    x0 = 150
+    x0 = 136                                               # cycle 7: left of the stream (it no longer starts at a door)
     pixlib.house(img, x0, yb, w, h, P, roof='hip', roof_ramp='roof', night=night, lights=lights,
                  r=rng(5), win_p=0.9)
     pixlib.house(img, x0 + w + 3, yb + 1, 4, 2, P, roof='hip', roof_ramp='roof',
