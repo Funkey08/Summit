@@ -95,6 +95,12 @@ enum SnapshotRunner {
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
             }),
+            // A long name under the moon (a tight sky: small title, short kicker).
+            ("01f-expedition-carstensz-night", { m in
+                m.selectDuration(90)
+                m.selectPeak("carstensz")
+                m.look = SceneLook(timeOfDay: .night, season: .winter)
+            }),
             ("03-atlas", { m in m.tab = .atlas }),
             ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),

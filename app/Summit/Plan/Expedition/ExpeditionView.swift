@@ -258,7 +258,9 @@ struct PosterTitle: View {
         let main: Color = light ? Palette.ink : .white
         let small: Color = light ? Palette.ink : .white.opacity(0.95)
         return VStack(alignment: .leading, spacing: 0) {
-            Text(facts.countryTrail)
+            // A small title (a tight sky, e.g. under the moon) keeps only the country in its
+            // kicker when the whole line would run wider than the name.
+            Text(Self.kicker(facts.countryTrail, name: m.name, size: size))
                 .font(Typo.body(12.5, .semibold))
                 .textCase(.uppercase)
                 .tracking(3.2)
@@ -323,6 +325,16 @@ struct PosterTitle: View {
         let plain = textWidth(caption.uppercased(), font: font)
         let n = CGFloat(caption.count)
         return min(2.2, max(0.6, (width - plain) / max(1, n)))
+    }
+
+    /// The kicker: country and route, or only the country when the full line (12.5 pt,
+    /// tracked 3.2) would run past the name's width at `size`.
+    static func kicker(_ full: String, name: String, size: CGFloat) -> String {
+        let font = NSFont(name: "AvenirNext-DemiBold", size: 12.5) ?? .systemFont(ofSize: 12.5, weight: .semibold)
+        let kickerWidth = textWidth(full.uppercased(), font: font) + 3.2 * CGFloat(full.count)
+        let nameWidth = textWidth(name.uppercased(), font: displayFont(size)) + 0.035 * size * CGFloat(name.count)
+        guard kickerWidth > nameWidth + 24 else { return full }
+        return full.components(separatedBy: " · ").first ?? full
     }
 
     /// Whether the caption fits `width` at 1.2 pt tracking or more.
