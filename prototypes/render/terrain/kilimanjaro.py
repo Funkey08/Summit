@@ -86,6 +86,10 @@ def acacia(dr, x, base, s, col):
     dr.ellipse([x - w * 0.7, top - s * 0.24, x + w * 0.6, top - s * 0.04], fill=col)
 
 
+BELT = dict(gaps=((0.05, 0.02), (0.24, 0.04), (0.80, 0.03), (0.97, 0.01)), taper=0.04, wander=0.3, thin=0.8,
+            seat=0.22)   # seat: share of the bank hidden by the nearer ridge (cycle 10-11: 0.5, only bright tops showed)
+
+
 def extras(style, cloud_seed=4):
     def f(img, sc, lab, ss):
         W, H = img.size
@@ -163,13 +167,17 @@ def extras(style, cloud_seed=4):
                     lx += lw * rng.uniform(0.6, 0.95)
                 top = np.minimum(top, band * 0.9)
             thick = np.ones(W)
-            for gx, gw in ((0.22, 0.05), (0.78, 0.035)):  # two gaps of open forest, belt ends taper into them
-                t = np.clip((np.abs(xs / W - gx) - gw) / 0.06, 0, 1)
+            # cycle 12 (lead: "the banks still read a little as white strips along the plain"): more, uneven gaps
+            # so the belt breaks into banks of different lengths, and the banks sit at different heights on the
+            # slope (a long slow wander), thinner; BELT holds the values (cycle 11: 2 gaps, wander 0, thin 0.8)
+            for gx, gw in BELT["gaps"]:                   # gaps of open forest, bank ends taper into them
+                t = np.clip((np.abs(xs / W - gx) - gw) / BELT["taper"], 0, 1)
                 thick *= t * t * (3 - 2 * t)
             base = y_hi + band * (0.95 + 0.12 * np.sin(xs / W * 3.1 + 0.4)) - band * 0.12 * (1 - thick)
+            base = base - band * BELT["wander"] * (0.5 + 0.5 * np.sin(xs / W * 7.4 + 2.2))
             hgt = (band * 0.1 + top) * thick ** 0.6          # rounded tapering ends (no beaks, no loaf walls)
             if style.get("cloud_feet", True):
-                hgt = hgt * 0.8                              # thinner belt (cycle 10)
+                hgt = hgt * BELT["thin"]                     # thinner belt (cycle 10: 0.8)
             ytop = base - hgt
             ylit = ytop + np.minimum(hgt * 0.55, band * 0.35)
             arr = np.asarray(img).astype(np.float32)
@@ -198,8 +206,8 @@ def extras(style, cloud_seed=4):
                 arr0 = np.asarray(img).astype(np.float32)
                 yb = int(min(H - 1, np.median(base) + band * 0.35))
                 ridge_col = np.median(arr0[yb:yb + max(2, int(band * 0.3))].reshape(-1, 3), axis=0) * 0.88
-                crest = (base - hgt * 0.5 + band * (0.08 * np.sin(xs / W * 9.0 + 1.3)
-                                                    + 0.05 * np.sin(xs / W * 23.0 + 0.2)))
+                crest = (base - hgt * BELT["seat"] + band * (0.08 * np.sin(xs / W * 9.0 + 1.3)
+                                                         + 0.05 * np.sin(xs / W * 23.0 + 0.2)))
                 ridge = cover(crest, np.full(W, H * 0.86))[..., None]
                 arr = arr * (1 - ridge) + ridge_col[None, None, :] * ridge
             img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
