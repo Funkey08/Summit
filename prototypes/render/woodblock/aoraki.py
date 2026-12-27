@@ -42,14 +42,16 @@ PAL = {
                  stalk="#1c1414", cloud="#ffe0cc", cloudsh="#d8a8b4"),
 }
 
-# the Main Divide skyline (frame px), traced after ref-1: Tasman (380, 198) and Aoraki (668, 188)
-DIVIDE = [(-20, 352), (60, 336), (120, 318), (170, 300), (214, 288), (252, 294), (290, 262), (330, 236), (358, 214),
-          (380, 198), (402, 214), (430, 232), (462, 246), (496, 256), (530, 266), (556, 250), (584, 236), (604, 224),
-          (626, 214), (648, 204), (668, 188), (686, 200), (712, 226), (742, 244), (772, 240), (800, 252), (832, 264),
+# the Main Divide skyline (frame px), traced after ref-1: Tasman (380, 222) and Aoraki (668, 148).
+# c7 (lead review c6: two near-identical pyramids): Aoraki raised 40 px and Tasman lowered 24 px so Aoraki is
+# the one focal summit (a poster liberty; from Lake Matheson Tasman is nearer and looks almost as high).
+DIVIDE = [(-20, 352), (60, 336), (120, 318), (170, 300), (214, 288), (252, 294), (290, 266), (330, 248), (358, 234),
+          (380, 222), (402, 234), (430, 246), (462, 254), (496, 260), (530, 266), (556, 250), (584, 232), (604, 214),
+          (626, 194), (648, 172), (668, 148), (686, 168), (712, 204), (742, 236), (772, 240), (800, 252), (832, 264),
           (866, 256), (900, 270), (940, 266), (980, 284), (1030, 280), (1080, 300), (1140, 312), (1200, 318), (1300, 330)]
 DX = np.array([p[0] for p in DIVIDE], float)
 DY = np.array([p[1] for p in DIVIDE], float)
-PEAKS = [(380, 198, 470), (668, 188, 760), (214, 288, 250), (556, 250, 590), (866, 256, 900), (1030, 280, 1060)]
+PEAKS = [(380, 222, 470), (668, 148, 760), (214, 288, 250), (556, 250, 590), (866, 256, 900), (1030, 280, 1060)]
 
 
 def ridge(x):
@@ -127,8 +129,9 @@ def draw(v, mode):
     for x in xs[::-1]:
         y = ridge(x)
         deep = 0.0
-        for px, py, _ in PEAKS[:2]:
-            deep += 70 * max(0.0, 1 - abs(x - px) / 170) ** 1.2
+        for k, (px, py, _) in enumerate(PEAKS[:2]):
+            # c7: Aoraki's snow reaches further down (it stands higher), so no dark rock peak echoes it
+            deep += (70, 118)[k] * max(0.0, 1 - abs(x - px) / (170, 200)[k]) ** 1.2
         tongue = 22 * max(0.0, math.sin(x / 23.0 + 0.4)) ** 2 + 10 * max(0.0, math.sin(x / 9.7)) ** 2
         low.append((x, y + 30 + deep + tongue + sr.uniform(-2, 2)))
     ms = v.mask([sky_line + low]) * md
@@ -262,7 +265,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     for mode, name in [("noon", "aoraki-h12.00-app.png"), ("night", "aoraki-h21.00-app.png")]:
         v = wb.View(1280, 820, 0.0, 0.0, 1280.0, ss=3, seed=7)
