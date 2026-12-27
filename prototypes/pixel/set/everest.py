@@ -460,7 +460,7 @@ def draw_overlay(P, img, fi, night):
     strs, _ = strings()
     flags = P.ramp('flag')
     for si, (a, b, sag) in enumerate(strs):
-        flag_string(img, P, a, b, sag, FLAGS[si:] + FLAGS[:si], line='string', every=2, fi=fi, flutter=True)
+        flag_string(img, P, a, b, sag, FLAGS[si:] + FLAGS[:si], line='string', every=2, fi=fi, flutter=True, size=2)
     # flags wrapped around the cairn top (ref-6)
     cx, cb = CAIRN
     for dx, dy, c in ((-3, -5, 0), (-2, -5, 4), (-1, -6, 1), (0, -6, 2), (1, -6, 3), (2, -5, 0), (3, -4, 4), (-4, -3, 2), (4, -3, 1), (-1, -7, 2), (0, -7, 4)):
@@ -575,7 +575,7 @@ def main():
             stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
             stats[tod]['frame_ms'] = FRAME_MS
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            save_gif(sc.P, frames, os.path.join(out, name), fps=FPS)
+            save_gif(sc.P, frames, os.path.join(out, name), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(stats)
 

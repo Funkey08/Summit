@@ -453,6 +453,16 @@ class Scene:
         conifer_tufts(land, P, 304, 186, 42, rng(8), 'fir')
         conifer_tufts(land, P, 290, 184, 24, rng(9), 'fir')
         self.land = land
+        if night:
+            # a designed night: the moon (low in the east, upper right) lights only the dome's cap and the
+            # high crests; everything below sinks two steps into shadow, so the dome is the brightest land
+            g, crr = P.ramp('gran'), P.ramp('cr')
+            lut = {g[i]: g[min(5, i + 2)] for i in range(6)}
+            lut.update({crr[i]: crr[min(3, i + 1)] for i in range(4)})
+            capzone = (YC < 88) & (XC > 186) & (XC < 264)
+            src = land.copy()
+            for a, b in lut.items():
+                land[(src == a) & ~capzone] = b
         self.stars = star_field(5, 140, 70)
 
     def frame(self, fi):
@@ -488,7 +498,7 @@ def main():
             steps = [int((frames[i] != frames[(i + 1) % NF]).sum()) for i in range(NF)]
             stats[tod]['seam_step_changed_px'] = steps[-1]
             stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
-            save_gif(sc.P, frames, os.path.join(out, f'b-pixel-{PEAK}-loop.gif'), fps=1000 / FRAME_MS)
+            save_gif(sc.P, frames, os.path.join(out, f'b-pixel-{PEAK}-loop.gif'), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
