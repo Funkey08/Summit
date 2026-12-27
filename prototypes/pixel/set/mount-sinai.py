@@ -68,8 +68,8 @@ DOMES = [(SX, SY, 22, 18), (152, 44, 20, 20), (224, 42, 18, 22), (116, 58, 22, 2
          (205, 54, 14, 14), (168, 62, 16, 14), (78, 72, 28, 22), (292, 74, 26, 30), (34, 88, 36, 20),
          (136, 84, 20, 16), (238, 82, 22, 16)]
 # the Camel Path (east flank switchbacks) from the wadi to the summit
-CAMEL = [(176, 150), (160, 142), (146, 132), (124, 124), (140, 114), (118, 104), (134, 94), (116, 86),
-         (134, 76), (150, 64), (166, 52), (180, 40), (SX - 2, SY + 3)]
+CAMEL = [(176, 150), (160, 142), (146, 133), (124, 124), (137, 117), (121, 108), (131, 101), (119, 92),
+         (128, 85), (139, 74), (147, 69), (158, 58), (170, 50), (176, 42), (SX - 2, SY + 3)]
 TORCH_CLUSTERS = [(124, 124, 6), (SX - 2, SY + 3, 7)]          # crowds at the tea hut and the summit
 
 
@@ -249,12 +249,14 @@ class Scene:
         despeckle(img, img >= 0, passes=2)
         onrock = img >= 0
         # the Camel Path (pale, zigzag on the east flank) and the Steps of Repentance up the gully
-        line(img, CAMEL, sd[1], mask=onrock)
-        for y in range(50, 136, 5):
-            x = int(round(176 + (y - 46) * 0.05 + (fz(y * 0.2 + 70) - 0.5) * 3))
+        line(img, CAMEL, sd[2], mask=onrock)
+        for y in range(52, 136):                                      # the steps: a faint broken line up the gully
+            if (y // 4) % 3 == 2:
+                continue
+            x = int(round(178 + (y - 46) * 0.06 + (fz(y * 0.09 + 70) - 0.5) * 6))
             for dx in (0, 1):
                 if onrock[y, x + dx]:
-                    img[y, x + dx] = sd[1]
+                    img[y, x + dx] = sd[2]
         # a stone tea hut on the path
         hx, hy = 124, 124
         for y in range(hy - 4, hy + 1):
