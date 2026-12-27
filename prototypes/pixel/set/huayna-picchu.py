@@ -34,7 +34,7 @@ PAL = {                             # cloud forest greens, Machu Picchu granite,
         wall=['#d8d3c6', '#b3ad9f', '#8d897f', '#66645f'],                  # citadel stone
         thatch=['#c9a35e', '#a07c43', '#755830'],                           # ichu grass roofs
         llama=['#f4eee2', '#cfc2ad', '#8a6a4c'],
-        trunk=['#3a2c24'], bird='#2b3446', star='#ffffff', star2='#ffffff', win='#3a3634',
+        trunk=['#3a2c24'], bird='#2b3446', star='#ffffff', star2='#ffffff', win='#3a3634', hiker='#e0442e',
     ),
     'night': dict(
         sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
@@ -48,7 +48,7 @@ PAL = {                             # cloud forest greens, Machu Picchu granite,
         wall=['#8a93ae', '#6c7592', '#525a76', '#3c425a'],                  # the ruins moonlit
         thatch=['#5a5466', '#46404f', '#33303b'],
         llama=['#b8bdd2', '#8a8fa6', '#3e3a48'],
-        trunk=['#0f0c12'], bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', win='#0c0e16',
+        trunk=['#0f0c12'], bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', win='#0c0e16', hiker='#3e3a48',
     ),
 }
 HOURS = {'noon': '12.00', 'night': '21.00'}
@@ -360,7 +360,8 @@ class Scene:
             inset = max(0, int((roof_h - k) * 0.55))
             for x in range(gx0 - 2 + inset, gx0 + gw + 2 - inset):
                 end = x > gx0 + gw - 6 - max(0, inset - 6)
-                c = th[0] if (k < 3 or (x - gx0) % 6 < 3) and not end else th[1] if not end else th[2]
+                tq = n3(x / 1.5 + 200, k / 2.5)
+                c = (th[0] if (k < 2 or tq > 0.42) else th[1]) if not end else (th[1] if tq > 0.7 else th[2])
                 if k >= roof_h:                                               # shaggy eave
                     c = th[2] if (x * 7 + k) % 3 else th[1]
                     if k == roof_h + 1 and x % 3 == 0:
@@ -388,6 +389,14 @@ class Scene:
             put(fg, lx + 7 * flip, ly - 12, shade)
             put(fg, lx + 6 * flip, ly - 13, shade)
         self.stars = star_field(5, 120, 100)
+        # visitors (noon only; the site is closed at night): a few people on the terrace by the Guardhouse,
+        # ~1.7 m = 6 px, a red jacket, a straw-coloured one, a grey one
+        if not night:
+            for (px_, pc) in ((248, P('hiker')), (251, th[0]), (300, wl[2])):
+                py_ = int(ft[px_]) + 4 if px_ < 290 else gb + 3
+                for (dy, c) in ((-6, P('trunk')), (-5, ll[1]), (-4, pc), (-3, pc), (-2, P('trunk')), (-1, P('trunk'))):
+                    put(fg, px_, py_ + dy, c)
+                    put(fg, px_ + 1, py_ + dy, c)
 
     def frame(self, fi):
         P, night = self.P, self.night
