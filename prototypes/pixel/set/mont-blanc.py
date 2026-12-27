@@ -425,6 +425,16 @@ def dome_structure(c, top, m, sl):
                     c[y, x] = I['rf0' if u < 0.4 else 'hz1']    # same rock as the band it rises from
             if 0 <= foot - h - 1 < H and m[foot - h - 1, x] and c[foot - h - 1, x] in snow and h > 2:
                 c[foot - h - 1, x] = I['sn0']                    # a snow lip on its crest
+    # 4) the Grand Plateau (ref-1): a broad shallow basin under the summit, above the Bossons head, one value step
+    #    into shade, its upper rim lit; a lens with cosine ends and a 2-px-stepped wandering edge
+    gp = vnoise(W, 2, 97, 1.0)
+    for x in range(146, 186):
+        u = (x - 146) / 39
+        th = int(round(5 * np.sin(np.pi * u) ** 0.8)) + int(gp[(x // 2) * 2])
+        yc = 84 + int(round((x - 146) * 0.12))
+        for y in range(yc, yc + max(0, th)):
+            if m[y, x] and c[y, x] == I['sn0']:
+                c[y, x] = I['sn1']
     # no 1-px features introduced by the passes above
     for _ in range(2):
         a, mm, b = c[:, :-2], c[:, 1:-1], c[:, 2:]
