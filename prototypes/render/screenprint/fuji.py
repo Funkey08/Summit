@@ -193,12 +193,16 @@ def scene(pr, tod, d):
             items.append((x + 8 + t * 13, 0, rng.uniform(8, 12), "tree"))
     for x, w, h, kind in items:
         y0 = HZ + 3
-        if kind == "tree":
+        if kind == "tree":  # autumn maple / ginkgo groves between the clusters (red or gold)
             r = h
-            pr.ellipse("B", x, y0 - r, r * 0.8, r, 1.0)
-            pr.ellipse("Y", x, y0 - r, r * 0.8, r, 1.0 if not night else 0.0)
+            for k in ("B", "R", "Y", "K"):
+                pr.ellipse(k, x, y0 - r, r * 0.8, r, 0.0)
             if night:
-                pr.ellipse("R", x, y0 - r, r * 0.8, r, 1.0)
+                pr.ellipse("B", x, y0 - r, r * 0.8, r, 1.0)
+                pr.ellipse("R", x, y0 - r, r * 0.8, r, 0.8)
+            else:
+                pr.ellipse("Y", x, y0 - r, r * 0.8, r, 1.0)
+                pr.ellipse("R", x, y0 - r, r * 0.8, r, 0.85 if int(x) % 3 else 0.25)
             continue
         for k in ("B", "R", "Y"):
             pr.rect(k, x, y0 - h, x + w, y0, 0.0)
