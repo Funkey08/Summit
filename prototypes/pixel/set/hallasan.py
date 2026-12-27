@@ -209,6 +209,39 @@ class Scene:
                 d = (sxs - xx) ** 2 + ((sys_ - yy) * wy) ** 2
                 self.land[yy, xx] = hl[seeds[int(np.argmin(d))][2]]
         r = rng(19)
+        # gotjawal (evergreen lava forest) and woodlots on the plain (notes, ref-4): a few stands of very
+        # different size, each a flat-based mass with a ragged crown top, lit on the left; scaled by distance
+        fo = P.ramp('forest')
+        wr = rng(57)
+
+        def stand(cx, base, w, hmax):
+            """A woodlot: overlapping round crowns of varied height on one flat base, lit upper left."""
+            crowns = []
+            x = cx - w // 2
+            while x < cx + w // 2:
+                rad = 2 + wr.random() * 1.6
+                u = (x - cx) / (w / 2.0)
+                ht = hmax * (0.55 + 0.45 * (1 - u * u)) * (0.75 + 0.25 * wr.random())
+                crowns.append((x, base - ht + rad, rad))
+                x += 2 + int(wr.random() * 3)
+            for (ccx, ccy, rad) in crowns:
+                for y in range(int(ccy - rad), base + 1):
+                    for xx in range(int(ccx - rad), int(ccx + rad) + 1):
+                        if not (0 <= xx < W and 0 <= y < H) or self.land[y, xx] not in hl + list(fo):
+                            continue
+                        nx, ny = (xx + 0.5 - ccx) / rad, (y + 0.5 - ccy) / rad
+                        if y < ccy and nx * nx + ny * ny > 1:
+                            continue
+                        if y >= ccy and abs(nx) > 1:
+                            continue
+                        k = 3 if y == base else 1 if (nx + ny < -0.5 and y < ccy) else 2
+                        cur = self.land[y, xx]
+                        if cur in fo and fo.index(cur) == 1 and k == 2 and y >= ccy:
+                            continue
+                        self.land[y, xx] = fo[k]
+        hl = list(hl)
+        for (cx, base, w, hmax) in ((44, 160, 26, 7), (212, 158, 9, 5), (278, 168, 34, 10), (110, 172, 13, 8)):
+            stand(cx, base, w, hmax)
         # oreum: grassy cinder cones rising from the plain (notes: 50-150 m, ref-3, ref-5), each its own profile:
         # (cx, west half-width, east half-width, height, crater notch depth, second hump (dx, h, hw))
         orr = P.ramp('oreum')
@@ -243,13 +276,13 @@ class Scene:
                 x += 1
                 continue
             base = int(near_top[x]) + 5
-            hgt = 4 + int(cr_.random() * 3)
+            hgt = 8 + int(cr_.random() * 4)              # 20-30 m cedars at ~2 km (notes: ~12 art px)
             wd = 3 + int(cr_.random() * 2)
             for dx in range(wd):
                 xx = x + dx
-                th = hgt - (1 if dx in (0, wd - 1) and wd > 2 else 0)
+                th = hgt - (2 + int(cr_.random() * 2) if dx in (0, wd - 1) and wd > 2 else 0)
                 for y in range(base - th, base + 1):
-                    self.land[y, xx] = ced[0] if dx == 0 and y < base - 1 else ced[1] if y < base else ced[2]
+                    self.land[y, xx] = ced[2] if y == base else ced[(x // 3) % 2]       # tree by tree, no 1-px stripes
             x += wd
         # a ranch (notes: no village on this line): a long low shed with a blue tin roof and a small store
         # beside it, on a worn yard, next to the windbreak
@@ -356,6 +389,9 @@ class Scene:
         for lay in (self.fg, self.land):
             widen_hairlines(lay, lay >= 0)
             widen_hairlines(lay.T, (lay >= 0).T)
+        box = np.zeros((H, W), dtype=bool)
+        box[120:165, 140:200] = True                    # the windbreak's tips: no detached single pixels
+        despeckle(self.land, mask=box)
 
     def frame(self, fi):
         P, night, M = self.P, self.night, self.M
