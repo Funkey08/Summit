@@ -336,8 +336,9 @@ def build(mode, W, H):
                 a = 0.42 * (1 - 0.6 * t) * gr.uniform(0.5, 1.0)
                 s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - th:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + th * 0.7:.1f} "
                     f"{x - ln / 2:.1f},{y:.1f} Z", c["streak"], f'fill-opacity="{a:.2f}"')
-        # lit windows: at most a short soft glint each, just under the far shore
-        for wx in glints[:14]:
+        # lit windows: at most a short soft glint each, just under the far shore (night only: at dusk they read
+        # as grey dashes on the bright water)
+        for wx in (glints[:14] if mode == "night" else []):
             s.rect(wx - 1.5, WATER + 3 + rr.uniform(0, 7), rr.uniform(3, 5), 1.2, c["win"], 'fill-opacity="0.35"')
 
     # ---- near bank (Oishi Park): diagonal rising to the right, flat ochre masses
