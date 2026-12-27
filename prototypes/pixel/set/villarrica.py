@@ -363,7 +363,8 @@ class Scene:
                                  (35, 117, 12, 4), (0, 127, 16, 5)):
             for y in range(cy - ry - 2, cy + ry + 2):
                 for x in range(cx - rx - 3, cx + rx + 4):
-                    e = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (fz(x * 0.35, y * 0.5) - 0.5) * 0.6
+                    e = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (fz(x * 0.35, y * 0.5) - 0.5) * 0.6 \
+                        - (0.30 * abs(math.sin((x + cy * 1.7) * 0.33)) if y < cy else 0.0)   # pm10: lumpy crown tops
                     if e <= 1.0 and 0 <= x < W and 0 <= y < H:
                         v = (y - (cy - ry)) / (2.0 * ry)
                         img[y, x] = fo[1] if v < 0.3 else (fo[2] if v < 0.75 else fo[3])
