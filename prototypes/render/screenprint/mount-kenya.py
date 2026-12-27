@@ -84,11 +84,12 @@ def scene(pr, tod, d):
     crng = random.Random(7)
     x = 300
     while x < 1100:
-        top = rid(x) + crng.uniform(4, 20)
-        w = crng.uniform(4, 14)
-        ln = crng.uniform(60, 180)
-        pr.poly("K", [(x, top), (x + w, top + 3), (x + w * 0.8, top + ln), (x + 1, top + ln)], 0.28 if not night else 0.35)
-        x += crng.uniform(14, 40)
+        top = rid(x) + crng.uniform(4, 40)
+        w = crng.uniform(3, 20)
+        ln = crng.uniform(30, 150)
+        if crng.random() < 0.7:
+            pr.poly("K", [(x, top), (x + w, top + 3), (x + w * 0.5, top + ln), (x + 1, top + ln * 0.8)], crng.choice([0.14, 0.22, 0.3]) if not night else 0.35)
+        x += crng.uniform(16, 60)
     # Batian and Nelion: twin rock spires with the notch (Gate of the Mists), plus smaller pinnacles
     spires = [(sx - 26, 70, 22), (sx + 22, 58, 20), (sx - 110, 30, 14), (sx - 170, 22, 12), (sx + 100, 34, 14),
               (sx + 150, 20, 10), (sx - 240, 18, 10), (sx + 210, 24, 12)]
