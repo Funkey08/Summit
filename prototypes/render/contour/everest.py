@@ -29,7 +29,9 @@ DAY = dict(
          (206, 222, 234)], sky_bot=0.45,
     g_window=(60, 56, 64), g_stone=(150, 140, 130), g_roof_np=[(60, 110, 170), (70, 140, 100), (180, 60, 50)],
     g_trunk=(70, 52, 40), g_yak=(52, 40, 36), g_stupa=(246, 242, 232), g_gold=(222, 170, 60),
-    g_shadow=(30, 40, 60, 70), g_size=16)
+    g_shadow=(30, 40, 60, 70), g_size=16,
+    calm_near=dict(frac=0.85, h_min=5600, col=(176, 170, 200), amt=0.42),
+    glacier=(214, 220, 230), glacier_line=(168, 172, 190), tents=[(240, 180, 40), (220, 90, 40), (60, 120, 190)])
 
 NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (40, 40, 72), 0.8, 0.02, 30),
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
@@ -43,13 +45,15 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (
              g_trunk=(26, 24, 36), g_yak=(28, 26, 36), g_stupa=(150, 156, 190), g_gold=(150, 130, 90),
              g_shadow=(0, 0, 20, 70), plume=[(110, 120, 176, 120), (150, 162, 208, 170)], g_yak_pack=(100, 40, 52),
              g_flag_cols=[(36, 56, 120), (130, 134, 160), (110, 40, 52), (40, 84, 70), (130, 112, 56)], g_cord=(40, 40, 60),
-             plume_line=(92, 102, 160, 190))
+             plume_line=(92, 102, 160, 190), calm_near=dict(frac=0.85, h_min=5600, col=(80, 84, 128), amt=0.35),
+             glacier=(70, 78, 118), glacier_line=(50, 56, 90), tents=[(255, 200, 110), (230, 150, 80), (255, 214, 140)])
 
 DUSK = dict(DAY, sun_az=260, sun_alt=10, rockrule=(7600, 38, (110, 74, 104), 0.8, 0.02, 30), shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
             
             sky=[(80, 96, 170), (118, 120, 186), (166, 140, 190), (214, 160, 180), (240, 184, 166), (250, 206, 172),
                  (252, 226, 194)], haze=(212, 186, 204), plume=[(240, 200, 196, 140), (252, 226, 214, 200)],
-            plume_line=(214, 168, 178, 190))
+            plume_line=(214, 168, 178, 190), calm_near=dict(frac=0.85, h_min=5600, col=(196, 164, 186), amt=0.38),
+            glacier=(226, 210, 222), glacier_line=(184, 160, 182))
 
 
 import numpy as _np
@@ -141,6 +145,29 @@ def bank(img, sc, st, ss, terr, wat):
     d = ImageDraw.Draw(img)
     xs = list(range(0, W + 8, 4))
     top = [crest(x / W) * H for x in xs]
+    # Khumbu glacier: a pale ice ribbon at the foot of the range, sliding right behind the knoll, with moraine stripes
+    # (drawn like contours) and the yellow/orange tents of Base Camp on its upper end
+    gx = _np.linspace(0.43, 1.02, 80)
+    ramp_ = _np.clip((gx - 0.43) / 0.12, 0, 1)
+    ramp_ = ramp_ * ramp_ * (3 - 2 * ramp_)            # the ribbon tapers to a point at its left (icefall) end
+    g_up = _np.array([crest(x) + 0.01 - (0.04 + 0.012 * (1 - (x - 0.43) / 0.59)) * r + 0.003 * r * math.sin(x * 31)
+                      for x, r in zip(gx, ramp_)])
+    g_lo = _np.array([crest(x) + 0.01 for x in gx])
+    d.polygon([(x * W, y * H) for x, y in zip(gx, g_up)] + [(x * W, y * H) for x, y in zip(gx[::-1], g_lo[::-1])],
+              fill=st["glacier"])
+    for k in (0.3, 0.55, 0.8):
+        d.line([(x * W, (a + (b - a) * k + 0.003 * math.sin(x * 23 + k * 5)) * H) for x, a, b in zip(gx, g_up, g_lo)],
+               fill=st["glacier_line"], width=max(1, int(0.8 * ss)))
+    rng = _np.random.default_rng(12)
+    u = W / 1280.0
+    for i in range(16):
+        fx = 0.51 + 0.1 * rng.random() ** 1.3
+        gy = float(_np.interp(fx, gx, g_up))
+        y = (gy + 0.004 + 0.012 * rng.random()) * H
+        x = fx * W
+        s = (4.0 + 2.0 * rng.random()) * u
+        c = st["tents"][int(rng.integers(len(st["tents"])))]
+        d.polygon([(x - s, y), (x + s, y), (x + 0.2 * s, y - 1.3 * s)], fill=c)
     fill = (22, 24, 40) if night else (112, 98, 86)
     pts = [(0, H)] + list(zip(xs, top)) + [(W, H)]
     d.polygon(pts, fill=fill)

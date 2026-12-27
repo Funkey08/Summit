@@ -156,6 +156,12 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
             # close notches/holes in the rock face (a snow knob left at the pyramid's edge read as a stray disc)
             rk = ndi.binary_closing(rk, iterations=int(rr[5] * W / 2560.0)) & terr & (h > rr[0])
         col[rk] = mix(col[rk], np.array(rr[2], float), rr[3])
+    cn = st.get("calm_near")
+    if cn:
+        # calm a bright mass nearer than the summit (Everest's Nuptse/West Shoulder): pull it toward one mid tone so the
+        # hero pyramid keeps the strongest value contrast (lower contrast, smaller visual share)
+        m = terr & (dist < sc.d_s * cn["frac"]) & (h > cn["h_min"])
+        col[m] = mix(col[m], np.array(cn["col"], float), cn["amt"])
     # distance haze in a few steps
     hz = np.digitize(dist, np.array(st["haze_km"]) * 1000.0)
     ha = np.array(st["haze_amt"])[hz]
