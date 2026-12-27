@@ -66,7 +66,7 @@ struct SketchView: View {
                     HStack(spacing: 7) {
                         ForEach(model.savedSketches.prefix(12)) { s in
                             if let p = s.params {
-                                ChoicePill(label: "\(s.name) · \(Int(p.minutes)) min", selected: model.sketch == p, fill: Palette.paper) {
+                                RuledPill(label: "\(s.name) · \(Int(p.minutes)) min", selected: model.sketch == p, height: 28) {
                                     withAnimation(Motion.standard) { model.openSketch(s) }
                                 }
                             }
@@ -443,16 +443,17 @@ struct SketchControls: View {
 struct RuledPill: View {
     var label: String
     var selected: Bool
+    var height: CGFloat = Notebook.pill
     var action: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Notebook.pill / 2, style: .circular)
+        let shape = RoundedRectangle(cornerRadius: height / 2, style: .circular)
         Button(action: action) {
             Text(label)
                 .font(Typo.body(12.5, selected ? .semibold : .medium))
                 .foregroundStyle(selected ? .white : Palette.ink)
-                .padding(.horizontal, 11)
-                .frame(height: Notebook.pill)
+                .padding(.horizontal, height < 26 ? 11 : 12)
+                .frame(height: height)
                 .background(shape.fill(selected ? Palette.ink : Palette.paper))
                 .overlay(shape.inset(by: 0.5).stroke(selected ? Color.clear : Palette.ink.opacity(0.22), lineWidth: 1))
                 .contentShape(shape)
