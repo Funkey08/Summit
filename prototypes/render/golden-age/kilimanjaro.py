@@ -287,7 +287,7 @@ def build(mode, W, H):
     # eve c1 (culture at a glance): a Maasai boma of round thatched huts inside a thorn fence on the left plain,
     # and two giraffes browsing by the mid acacia (bigger than true, as on the posters; sized near the tree)
     mk = [k_ for k_ in PAL if PAL[k_] is c][0]
-    gcol = dict(noon=("#c4842e", "#6e3a1a", "#b98440"), night=("#1a1c40", "#1a1c40", "#24285a"),
+    gcol = dict(noon=("#c4842e", "#6e3a1a", "#b98440"), night=("#3c3a6c", "#3c3a6c", "#4a4a80"),
                 dawn=("#c98a5a", "#7a4a38", "#a8704a"))[mk]
     hutc = dict(noon=("#b98a5a", "#7e5a38", "#d8b880", "#a68450"), night=("#1c1e44", "#121434", "#2a2c5c", "#1e2048"),
                 dawn=("#a8745a", "#6e4c44", "#d0a07a", "#9a7060"))[mk]
