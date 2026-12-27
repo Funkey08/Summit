@@ -59,3 +59,44 @@ struct LayoutChoice: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
+
+/// The Expedition's small picture under "Plan your climbs on": the poster with the chosen layout's
+/// plan (a ticket stub, a side drawer, or a paper frame with a luggage tag), mountain first.
+struct ExpeditionThumb: View {
+    var layout: ExpeditionLayout
+
+    var body: some View {
+        ZStack {
+            if layout == .framed { Palette.paper }
+            ZStack(alignment: .bottomLeading) {
+                LinearGradient(colors: [Color(hex: 0x34437A), Color(hex: 0x6F5C80)], startPoint: .top, endPoint: .bottom)
+                MountainGlyph().fill(Color(hex: 0x202B4E)).frame(width: 150, height: 52).offset(x: 90)
+                // The poster title, top left.
+                VStack(alignment: .leading, spacing: 4) {
+                    Rectangle().fill(Color.white.opacity(0.92)).frame(width: 58, height: 7)
+                    Rectangle().fill(Color.white.opacity(0.6)).frame(width: 36, height: 3)
+                }
+                .padding(.leading, 10).padding(.top, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                switch layout {
+                case .ticket:
+                    Rectangle().fill(Palette.paper).frame(width: 34, height: 13).padding(10)
+                case .drawer:
+                    Rectangle().fill(Palette.paper.opacity(0.9)).frame(width: 36)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                case .framed:
+                    EmptyView()
+                }
+            }
+            .clipped()
+            .padding(layout == .framed ? 6 : 0)
+            if layout == .framed {
+                RoundedRectangle(cornerRadius: 2).fill(Color(hex: 0xD8C29B)).frame(width: 30, height: 15)
+                    .overlay(alignment: .leading) { Circle().fill(Palette.paper).frame(width: 4, height: 4).padding(.leading, 4) }
+                    .padding(.leading, 14).padding(.bottom, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
