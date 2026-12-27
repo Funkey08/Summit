@@ -85,14 +85,6 @@ struct SketchView: View {
 
 /// The paper strip under the postcard: Surprise me with its season, and the
 /// preview clock (scrub along the climb to see the light change).
-extension VerticalAlignment {
-    private enum SeasonRow: AlignmentID {
-        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
-    }
-    /// Lines the season choices up with the middle of the Surprise button.
-    static let seasonRow = VerticalAlignment(SeasonRow.self)
-}
-
 struct SketchDarkroom: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -105,23 +97,24 @@ struct SketchDarkroom: View {
     var body: some View {
         let f = PeakFacts(mountain: mountain)
         PaperCard(padding: 14, radius: 12) {
-            // 4 pt (not 12): the season kicker now hangs 8 pt above the button, so the strip keeps its
-            // height (the postcard above, and so the sketch art, stay exactly the same size).
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .seasonRow, spacing: 18) {
+            // The season kicker hangs above the choices as an overlay, so the row keeps the button's
+            // 52 pt and the strip its height (the postcard above, and so the sketch art, stay the
+            // same size): 6 top + 52 + 8 = the old row (kicker + choices, 54) + 12.
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 18) {
                     surprise
-                        .alignmentGuide(.seasonRow) { d in d[VerticalAlignment.center] }
-                    // The season choices centre on the Surprise button (their kicker hangs above);
-                    // centring the whole block put the choices 9 pt below the button's middle.
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Season").kickerStyle(size: 10)
-                        IconSegments(items: seasonItems, selection: model.sketchSeasonChoice, labelsAlways: true) { s in
-                            withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { model.chooseSketchSeason(s) }
-                        }
-                        .alignmentGuide(.seasonRow) { d in d[VerticalAlignment.center] }
+                    // The season choices centre on the Surprise button; centring the block with its
+                    // kicker put the choices 9 pt below the button's middle.
+                    IconSegments(items: seasonItems, selection: model.sketchSeasonChoice, labelsAlways: true) { s in
+                        withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { model.chooseSketchSeason(s) }
+                    }
+                    .overlay(alignment: .topLeading) {
+                        Text("Season").kickerStyle(size: 10).fixedSize()
+                            .alignmentGuide(.top) { d in d[.bottom] + 6 }
                     }
                     Spacer(minLength: 0)
                 }
+                .padding(.top, 6)
                 HStack(spacing: 12) {
                     Text("Preview").kickerStyle(size: 10)
                     Slider(value: $scrub, in: 0...1)
