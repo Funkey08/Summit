@@ -143,10 +143,14 @@ class Scene:
             for y in range(int(lp[x]), H):
                 d = y - lp[x]
                 rib = lv(x / 7.5 + y * 0.09)                     # a few broad ribs slanting down the faces
-                if d < 7 + lv(x / 9.0 + 30) * 5 and rib > 0.3:
-                    c = sn[1] if (x // 1) % 1 == 0 and n2(x / 6.0, 1.0) > 0.35 else sn[2]
+                xs = int(min(max(x - d * 0.5, 2), 159))
+                face_r = lp[min(xs + 3, 161)] >= lp[max(xs - 3, 0)]   # faces turned right catch the sun
+                if d < 11 + lv(x / 9.0 + 30) * 7 and (rib > 0.25 or d < 4):
+                    c = sn[1] if face_r else sn[2]
+                    if d < 2 and face_r:
+                        c = sn[0] if x > 60 else sn[1]           # a crisp lit crest on the higher tops
                 else:
-                    c = hz[0] if rib > 0.5 else hz[1]
+                    c = hz[1] if (rib > 0.5 and face_r) else hz[2]
                 land[y, x] = c
 
         # 2. Kazbek: a broad asymmetric volcanic cone, rounded summit block, the right flank falling in long
