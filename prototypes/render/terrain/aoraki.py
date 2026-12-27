@@ -43,7 +43,7 @@ DAY = dict(
              rock=[(70, 78, 100), (100, 106, 126), (136, 140, 152)],
              forest=[(20, 44, 40), (28, 58, 50), (44, 74, 58)],
              grass=[(20, 44, 40), (28, 58, 50), (44, 74, 58)]),
-    water=(46, 54, 52), water_mix=0.28, water_dark=0.9, ripple=(230, 236, 230), ripple_every=150,
+    water=(46, 54, 52), water_mix=0.28, water_dark=0.9, ripple=(230, 236, 230), ripple_every=1e9,   # c16: no strokes (ref-1 mirror)
     bank=(26, 40, 32), tuft=(64, 96, 58),
 )
 
@@ -53,8 +53,9 @@ NIGHT = dict(
     sky=DAY["sky"], haze=(56, 80, 104), haze_amt=[0.0, 0.16, 0.3, 0.4], snow_haze=0.25,
     pal=dict(snow=[(0, 0, 0)] * 3, rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
     moon=(120.0, 20.0, 10.0), moon_xy=(0.16, 0.14),
+    moon_path=False,     # c16: the glitter ladder read as a white conifer; Lake Matheson is a calm mirror (ref-1)
     bank=(12, 18, 24), tuft=(22, 32, 40),
-    water=(22, 32, 46), water_mix=0.4, water_dark=1.0, ripple=(150, 170, 190), ripple_every=150,
+    water=(22, 32, 46), water_mix=0.4, water_dark=1.0, ripple=(150, 170, 190), ripple_every=1e9,   # c16: no strokes (ref-1 mirror)
 )
 NIGHT = T.moonlit(NIGHT)
 
@@ -72,7 +73,7 @@ DUSK = dict(
              forest=[(34, 34, 58), (42, 40, 64), (52, 48, 72)],
              grass=[(34, 34, 58), (42, 40, 64), (52, 48, 72)]),
     bank=(36, 30, 50), tuft=(64, 50, 70),
-    water=(80, 76, 120), water_mix=0.42, water_dark=0.92, ripple=(252, 222, 196), ripple_every=150,
+    water=(80, 76, 120), water_mix=0.42, water_dark=0.92, ripple=(252, 222, 196), ripple_every=1e9,   # c16: no strokes (ref-1 mirror)
 )
 
 
@@ -99,12 +100,46 @@ def mirror_spires(img, before, lab, ss, k, mix=0.3, water=(46, 54, 52), dark=0.9
     return _I.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8), "RGB")
 
 
+def canopy(img, lab, ss, seed=31, near=None):
+    """Cycle 16 (audit: "a row of identical evenly spaced spruce-like triangles"; ref-1/ref-2: a continuous
+    rounded dark podocarp canopy with occasional emergents): along the forest's top edge, overlapping rounded
+    crowns of varied width and height in the column's own forest ink, so the crest reads as broadleaf bush."""
+    from PIL import ImageDraw
+    H, W = lab.shape
+    land = (lab > 0) & (lab < T.SKY0) & (lab != T.WATER_L)
+    matl = np.where(land, ((lab.astype(np.int32) - 1) // T.NH) // 3, -1)
+    fo = matl == T.FOREST
+    if near is not None:
+        fo &= near
+    has = fo.any(axis=0)
+    top = np.where(has, np.argmax(fo, axis=0), H)
+    arr = np.asarray(img)
+    dr = ImageDraw.Draw(img)
+    rng = np.random.default_rng(seed)
+    x = 0.0
+    while x < W:
+        xi = int(x)
+        r = H * rng.uniform(0.006, 0.016)
+        if has[xi] and top[xi] < H * 0.8:
+            fy = np.nonzero(fo[:, xi])[0]
+            col = tuple(int(v) for v in arr[int(fy[min(len(fy) - 1, int(4 * ss))]), xi])
+            y0 = int(top[xi]) + int(3 * ss)
+            ry = r * rng.uniform(0.55, 0.85)
+            lift = H * rng.uniform(0.0, 0.008)
+            dr.ellipse([xi - r, y0 - lift - ry, xi + r, y0 - lift + ry], fill=col)
+            dr.rectangle([xi - r, y0 - lift, xi + r, y0 + int(6 * ss)], fill=col)
+        x += r * rng.uniform(0.9, 1.6)
+    return img
+
+
 def extras(style):
     def f(img, sc, lab, ss):
         near = np.nan_to_num(sc.dist, nan=1e12) < 2500.0       # trees on the near shore only (metre scale)
         before = img.copy()
-        # cycle 12: kahikatea stand well above the canopy (notes: 50-60 m), sparser and more uneven than firs
-        img = R.spires(img, lab, ss, seed=9, near=near, hr=(0.025, 0.06), gap=(0.008, 0.026), forest_col=True)
+        img = canopy(img, lab, ss, near=near)
+        # cycle 12: kahikatea stand well above the canopy (notes: 50-60 m), sparser and more uneven than firs;
+        # cycle 16: only a few emergents of varied height over the rounded canopy (not a row of triangles)
+        img = R.spires(img, lab, ss, seed=9, near=near, hr=(0.02, 0.07), gap=(0.03, 0.11), forest_col=True)
         img = mirror_spires(img, before, lab, ss, 1.0, style.get("water_mix", 0.3), style["water"],
                             style.get("water_dark", 0.92))
         return T.shore_bank(img, style["bank"], 0.965, seed=23, tuft_color=style["tuft"])
