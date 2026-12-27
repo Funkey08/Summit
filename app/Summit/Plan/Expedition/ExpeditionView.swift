@@ -68,9 +68,9 @@ struct PosterTitle: View {
     /// the scene is drawn small and the pixels under the title's box averaged
     /// (`BackdropTone`); whichever ink has the higher contrast ratio wins. Without the
     /// scenery (placeholder), the sky model's light level decides.
-    private func inkOnBackdrop(_ m: Mountain) -> Bool {
-        let top = TopBar.height + 22 + 24
-        let rect = CGRect(x: ExpeditionView.Layout.margin, y: top, width: min(maxWidth, 560), height: 108)
+    private func inkOnBackdrop(_ m: Mountain, drop: CGFloat) -> Bool {
+        let top = TopBar.height + 22 + 24 + drop
+        let rect = CGRect(x: ExpeditionView.Layout.margin, y: top, width: titleWidth(m), height: 108)
         if let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: model.look, size: window,
                                             focusX: 0.66, rect: rect) {
             return BackdropTone.contrast(Self.printInkLuminance, lum) >= BackdropTone.contrast(Self.creamLuminance, lum)
@@ -78,10 +78,29 @@ struct PosterTitle: View {
         return SkyState(mountain: m, hour: model.look.hour(m, at: 0)).level >= 0.5
     }
 
+    /// The printed width of the title (capped at its frame), for the brightness and moon boxes.
+    private func titleWidth(_ m: Mountain) -> CGFloat {
+        guard let f = NSFont(name: "AvenirNextCondensed-Heavy", size: 112) else { return min(maxWidth, 560) }
+        let w = (m.name.uppercased() as NSString).size(withAttributes: [.font: f, .kern: 0.5]).width
+        return min(maxWidth, w)
+    }
+
+    /// How far the title block moves down so it never prints over the moon: when the
+    /// scene's moon falls inside the kicker + title box, the block starts 12 pt below it.
+    private func moonDrop(_ m: Mountain) -> CGFloat {
+        let top = TopBar.height + 22
+        let block = CGRect(x: ExpeditionView.Layout.margin, y: top, width: titleWidth(m), height: 24 + 132)
+        guard let moon = BackdropTone.moon(mountain: m, library: libs.library, look: model.look, size: window,
+                                           focusX: 0.66),
+              moon.insetBy(dx: -6, dy: -6).intersects(block) else { return 0 }
+        return max(0, moon.maxY + 12 - top)
+    }
+
     var body: some View {
         if let m = model.planMountain {
             let facts = PeakFacts(mountain: m, look: model.look)
-            let day = inkOnBackdrop(m)
+            let drop = moonDrop(m)
+            let day = inkOnBackdrop(m, drop: drop)
             let fill = day ? Self.printInk : Self.cream
             VStack(alignment: .leading, spacing: 6) {
                 Text(kicker(m, facts))
@@ -108,6 +127,7 @@ struct PosterTitle: View {
                 PeakStepper(day: day)
                     .padding(.top, 4)
             }
+            .padding(.top, drop)
         }
     }
 
