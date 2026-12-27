@@ -259,9 +259,9 @@ def draw(v, mode):
 def main():
     out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
-    fw = 1240.0
+    fw = 1140.0  # c9: tighter on the crown (was 1240): less plain forest/lawn below, a bigger focal massif
     for mode, name in [("noon", "kinabalu-h12.00-app.png"), ("night", "kinabalu-h21.00-app.png")]:
-        v = wb.View(1280, 820, 1000 - 0.5 * fw, 860 - fw * 820 / 1280, fw, ss=3, seed=7)
+        v = wb.View(1280, 820, 1050 - 0.5 * fw, 845 - fw * 820 / 1280, fw, ss=3, seed=7)
         draw(v, mode)
         print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
     v = wb.wall_view(1000 - 0.5 * 1240, 860 - 1240 / 1.6, 1240, ss=2)
