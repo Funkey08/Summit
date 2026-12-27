@@ -153,3 +153,28 @@ def save(surf, path):
 
 def R(seed):
     return random.Random(seed)
+
+
+def sky_bands(cv, W, H, colors, bottom, seed=0, picks=None):
+    """Stepped gouache sky: a few UNEVEN flat bands (not ruled stripes). Each edge is a long, slightly
+    tilted wave of its own amplitude; band heights grow toward the horizon. `bottom` is the y where
+    the last band ends (anything below it is covered by land)."""
+    picks = picks or [0, 2, 4, len(colors) - 1]
+    cs = [colors[i] for i in picks]
+    rr = random.Random(seed)
+    fr = [0.0, 0.30, 0.56, 0.80][:len(cs)]
+    rect(cv, -20, -20, W + 40, H + 40, cs[-1])
+    for i in range(len(cs) - 1, 0, -1):
+        pass
+    # paint from the top band down: each band is the area above its lower edge
+    for i in range(len(cs) - 1, -1, -1):
+        if i == len(cs) - 1:
+            continue
+        y0 = bottom * fr[i + 1]
+        amp = rr.uniform(5, 11)
+        wl = rr.uniform(380, 700)
+        ph = rr.uniform(0, 6.28)
+        tilt = rr.uniform(-0.025, 0.025)
+        edge = [(x, y0 + amp * math.sin(x / wl * 6.28 + ph) + tilt * (x - W / 2)
+                 + 3 * math.sin(x / 97 + ph * 2)) for x in range(-20, int(W) + 41, 16)]
+        cv.drawPath(smooth_path([(-20, -30)] + edge + [(W + 40, -30)]), paint(cs[i]))

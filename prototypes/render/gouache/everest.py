@@ -5,7 +5,7 @@ import sys
 import time
 
 from gouache import (Clip, R, blade, circle, curve, line, load_peak, mix, oval, paint, path_of, poly, rect,
-                     ridge_points, rrect, save, smooth_path, spoly, surface)
+                     ridge_points, rrect, save, sky_bands, smooth_path, spoly, surface)
 
 PAL = {
     'noon': dict(
@@ -56,185 +56,231 @@ PAL = {
 }
 
 
+
+# Hand-traced skyline from references/everest/ref-1.jpg (Kala Patthar), in a 1280x820 frame, with poster
+# licence: Everest + Nuptse enlarged about the summit so the dark pyramid is the focal point.
+FAR = [(-20, 452), (60, 418), (150, 372), (225, 334), (300, 300), (345, 318), (395, 352), (448, 376), (492, 348),
+       (526, 334), (566, 360), (610, 392)]
+EVEREST = [(560, 330), (612, 258), (652, 222), (690, 190), (722, 166), (746, 148), (772, 168), (806, 196),
+           (842, 230), (880, 266), (900, 300)]
+SHOULDER = [(360, 540), (440, 474), (500, 420), (548, 360), (590, 300), (622, 268), (648, 262), (676, 280), (712, 306),
+            (748, 330), (782, 360), (800, 392)]
+NUPTSE = [(760, 486), (784, 420), (816, 366), (862, 330), (918, 306), (972, 290), (1022, 262), (1066, 228),
+          (1104, 204), (1136, 194), (1166, 206), (1196, 222), (1232, 214), (1268, 230), (1310, 252)]
+
+
+def ridge_y(ridge, x):
+    for (x0, y0), (x1, y1) in zip(ridge, ridge[1:]):
+        if x0 <= x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / max(1e-6, x1 - x0)
+    return None
+
+
 def render(mode, out, OW, OH):
     t0 = time.time()
     P = PAL[mode]
     W = 1280.0
-    H = OH * W / OW
+    Hs = OH * W / OW
     s = OW / W
     surf = surface(OW, OH)
     cv = surf.getCanvas()
     cv.scale(s, s)
+    cv.translate(0, (Hs - 820) / 2)  # draw in a 1280x820 frame; the 16:10 wallpaper is a centred crop
+    H = 820.0
     night = mode == 'night'
     litw = P['litw']
-    base = H * 0.60
+    base = 500
 
     # ------------------------------------------------------------- sky
-    edges = [0, 0.11, 0.21, 0.30, 0.39, 0.48]
-    for i, c in enumerate(P['sky']):
-        rect(cv, 0, edges[i] * H, W, H, c)
-    for i in range(1, len(P['sky'])):
-        y = edges[i] * H
-        spoly(cv, [(x, y + 3 * math.sin(x / 90 + i)) for x in range(0, 1300, 20)] + [(1300, y - 12), (0, y - 12)], P['sky'][i - 1])
+    sky_bands(cv, W, H, P['sky'], 430, seed=5)
     if P['star']:
         sr = R(14)
         for _ in range(200 if night else 30):
-            x, y = sr.uniform(0, W), sr.uniform(0, H * (0.5 if night else 0.2))
+            x, y = sr.uniform(0, W), sr.uniform(-10, 330 if night else 150)
             if x < W * 0.45 and y < H * 0.30 and sr.random() < 0.7:
                 continue
             circle(cv, x, y, sr.choice([0.6, 0.8, 1.0, 1.3]) if night else 0.6, P['star'], 0.95 if night else 0.6)
-        if night:  # milky way as a stepped pale band of dots
-            for k in range(220):
-                t = sr.random()
-                x = 700 + t * 600
-                y = 20 + t * 200 + sr.gauss(0, 14)
-                circle(cv, x, y, sr.choice([0.5, 0.6, 0.8]), P['star'], 0.6)
     if P['moon']:
-        mx, my = 1130, 80
+        mx, my = 1150, 92
         circle(cv, mx, my, 46, P['moon'], 0.06)
         circle(cv, mx, my, 34, P['moon'], 0.09)
         circle(cv, mx, my, 22, P['moon'])
         circle(cv, mx + 9, my - 6, 19, mix(P['sky'][0], P['moon'], 0.13))
     if P['sun']:
-        circle(cv, 1140, 64, 30, P['sun'], 0.18)
-        circle(cv, 1140, 64, 20, P['sun'])
+        circle(cv, 1150, 84, 30, P['sun'], 0.18)
+        circle(cv, 1150, 84, 20, P['sun'])
 
-    d = load_peak('everest')
-    # far layer (Changtse, Tibet) and the hero layer (West Shoulder, Everest, Nuptse)
-    sxf, syf = 0.56, 0.17
-    rp_far = ridge_points(d, W, H, sxf, syf, base, layer=1)
-    rp = ridge_points(d, W, H, sxf, syf, base, layer=2)
-    far = [(x, min(y, base)) for x, y in rp_far if -60 < x < W + 60]
-    far = [(-80, far[0][1])] + far + [(W + 80, far[-1][1])]
-    fpath = path_of([(far[0][0], base + 10)] + far + [(far[-1][0], base + 10)])
-    cv.save()
-    cv.clipRect(__import__('skia').Rect.MakeLTRB(220, -10, W + 10, H + 10))
-    cv.drawPath(fpath, paint(P['far']))
-    with Clip(cv, fpath):
-        fsn = [(x, y + 14 + 5 * math.sin(x / 11)) for x, y in far]
-        poly(cv, far + fsn[::-1], P['far_snow'])
-    cv.restore()
-    pts = [(x, min(y, base)) for x, y in rp if -60 < x < W + 60]
-    pts = [(-80, pts[0][1])] + pts + [(W + 80, pts[-1][1])]
-    sx, sy = sxf * W, syf * H
-    mpath = path_of([(pts[0][0], base + 10)] + pts + [(pts[-1][0], base + 10)])
-    cv.drawPath(mpath, paint(P['nup']))
-    with Clip(cv, mpath):
-        # snow on the whole massif in stepped flutes, rock bands showing
-        sn = [(x, y + 34 + 16 * abs(math.sin(x / 23)) + 14 * max(0, math.sin(x / 47)) ** 2) for x, y in pts]
-        snow_path = path_of(pts + sn[::-1])
-        cv.drawPath(snow_path, paint(P['nup_snow']))
-        # fluted faces: stepped light/shade flutes kept inside the snow band (no hanging icicles)
-        with Clip(cv, snow_path):
-            fr = R(3)
-            for k in range(70):
-                x = sx + 40 + k * 9 + fr.uniform(-2, 2)
-                ytop = min((y for xx, y in pts if abs(xx - x) < 6), default=base)
-                L = fr.uniform(22, 70)
-                w = fr.uniform(1.6, 3.4)
-                if fr.random() < 0.55:
-                    spoly(cv, [(x - w, ytop - 4), (x + w, ytop - 4), (x + w * 1.1, ytop + L), (x, ytop + L + 4), (x - w * 1.1, ytop + L)], P['nup_snow_sh'])
-            for k in range(40):
-                x = sx - 520 + k * 12 + fr.uniform(-2, 2)
-                ytop = min((y for xx, y in pts if abs(xx - x) < 6), default=base)
-                L = fr.uniform(18, 56)
-                if fr.random() < 0.45:
-                    spoly(cv, [(x - 2, ytop - 4), (x + 2, ytop - 4), (x + 2.2, ytop + L), (x, ytop + L + 3), (x - 2.2, ytop + L)], P['nup_snow_sh'])
-        # Everest's dark summit pyramid: rock zone bounded by the real ridge (clip) and a ragged snow line
-        ev = [(sx - 145, sy - 60), (sx + 140, sy - 60), (sx + 132, sy + 114)]
-        for k in range(12):
-            t = k / 11
-            ev.append((sx + 115 - 250 * t, sy + 112 - 28 * t - 14 * math.sin(t * math.pi) + 6 * math.sin(k * 2.3)))
-        ev.append((sx - 148, sy + 78))
-        evp = path_of(ev)
-        cv.drawPath(evp, paint(P['rock']))
-        with Clip(cv, evp):
-            poly(cv, [(sx + 2, sy - 10), (sx + 60, sy + 140), (sx + 200, sy + 140), (sx + 200, sy - 10)], P['rock2'])
-            # snow on the ledges of the south-west face, slanting with the strata
-            er = R(8)
-            for k in range(22):
-                y0 = sy + 14 + er.uniform(0, 90)
-                x0 = sx + er.uniform(-80, 70)
-                L = er.uniform(10, 26)
-                c = P['snow'] if x0 < sx else P['snow_sh']
-                spoly(cv, [(x0, y0), (x0 + L, y0 + L * 0.35), (x0 + L - 2, y0 + L * 0.35 + 2.6), (x0 - 1, y0 + 2.4)], c)
-        # stepped rock bands lower on the massif
-        for k, (yy, c) in enumerate([(sy + 215, P['nup2']), (sy + 275, mix(P['nup2'], P['glacier2'], 0.4))]):
-            bp = []
-            for x in range(-80, 1360, 6):
-                y = yy + 8 * math.sin(x / 60 + k) + 16 * max(0, math.sin(x / 37 + k * 2)) ** 3
-                bp.append((x, y))
-            poly(cv, [(-80, H)] + bp + [(1360, H)], c)
-        # cool shade on the right-hand faces of the massif
-        poly(cv, [(sx + 40, sy - 100), (sx + 140, sy + 120), (sx + 260, base + 10), (W + 80, base + 10), (W + 80, sy - 100)], P['nup2'], 0.3)
-    # summit wind plume (flat stepped banner of cloud blowing east)
-    plume = [(sx + 2, sy - 1), (sx + 50, sy - 5), (sx + 120, sy - 3), (sx + 190, sy + 6), (sx + 120, sy + 5), (sx + 50, sy + 5), (sx + 8, sy + 6)]
-    spoly(cv, plume, P['cloud'], 0.8 if not night else 0.45)
-    spoly(cv, [(sx + 40, sy + 2), (sx + 110, sy + 1), (sx + 170, sy + 5), (sx + 100, sy + 5)], P['cloud_sh'], 0.8 if not night else 0.45)
+    def closed(r, yb=base + 20):
+        return path_of([(r[0][0], yb)] + r + [(r[-1][0], yb)])
 
-    # ------------------------------------------------------------- Khumbu glacier, icefall, Base Camp
-    gy = base - 6
-    floor = [(-20, base - 4), (200, gy + 14), (420, gy - 2), (600, gy - 12), (760, gy - 22), (900, gy - 18), (1100, gy - 4), (1300, gy + 10), (1300, gy + 120), (-20, gy + 140)]
-    spoly(cv, floor, P['glacier2'])
-    gl = [(-20, gy + 50), (200, gy + 26), (420, gy + 8), (600, gy - 4), (760, gy - 16), (900, gy - 10), (1100, gy + 6), (1300, gy + 22), (1300, gy + 120), (-20, gy + 140)]
-    spoly(cv, gl, P['glacier'])
-    with Clip(cv, smooth_path(gl)):
-        for k in range(5):
-            yy = gy + 6 + k * 18
-            curve(cv, [(-20, yy + 40), (400, yy + 4), (800, yy - 6), (1300, yy + 20)], P['glacier2'], 3)
-        # icefall tumbling out of the Western Cwm
+    def spur(x0, yb, w, L, lit, shade):
+        # one rock buttress: wide foot on the base band, tapering up to a blunt rounded top
+        pts = [(x0 - w * 1.3, yb + 20), (x0 - w * 0.9, yb - L * 0.35), (x0 - w * 0.4, yb - L * 0.85), (x0 + w * 0.05, yb - L),
+               (x0 + w * 0.5, yb - L * 0.8), (x0 + w * 0.95, yb - L * 0.3), (x0 + w * 1.4, yb + 20)]
+        spoly(cv, pts, lit)
+        spoly(cv, [(x0 + w * 0.05, yb - L), (x0 + w * 0.5, yb - L * 0.8), (x0 + w * 0.95, yb - L * 0.3), (x0 + w * 1.4, yb + 20),
+                   (x0 + w * 0.2, yb + 20), (x0 + w * 0.12, yb - L * 0.5)], shade)
+
+    # ------------------------------------------------------------- far: Changtse (Tibet), Lho La, Khumbutse
+    fp = closed(FAR)
+    cv.drawPath(fp, paint(P['far']))
+    with Clip(cv, fp):
+        fsn = [(x, y + 26 + 8 * math.sin(x / 31)) for x, y in FAR]
+        poly(cv, FAR + fsn[::-1], P['far_snow'])
+        # shade face right of Changtse's summit
+        poly(cv, [(300, 300), (345, 318), (395, 352), (448, 376), (470, 520), (330, 520)], P['far_sh'], 0.55)
+
+    # ------------------------------------------------------------- Everest's black pyramid (behind)
+    ep = closed(EVEREST)
+    cv.drawPath(ep, paint(P['rock']))
+    with Clip(cv, ep):
+        # shaded south-east face right of the summit fall line
+        poly(cv, [(746, 148), (900, 300), (900, 520), (792, 520), (770, 300)], P['rock2'])
+        # the Yellow Band: a pale marble stripe slanting across below the summit
+        band = mix(P['rock'], '#c9a46a', 0.42 if not night else 0.2)
+        band2 = mix(P['rock2'], '#c9a46a', 0.3 if not night else 0.14)
+        yb = [(600, 262), (660, 238), (720, 222), (770, 226), (830, 244), (900, 262)]
+        poly(cv, yb + [(x, y + 15 + 3 * math.sin(x / 17)) for x, y in yb[::-1]], band)
+        with Clip(cv, path_of([(746, 148), (900, 300), (900, 520), (792, 520), (770, 300)])):
+            poly(cv, yb + [(x, y + 15 + 3 * math.sin(x / 17)) for x, y in yb[::-1]], band2)
+        # snow on ledges, slanting with the strata, light on the left face, shade on the right
+        er = R(8)
+        for k in range(30):
+            y0 = er.uniform(176, 320)
+            x0 = er.uniform(640, 860)
+            L = er.uniform(10, 26)
+            c = P['snow'] if x0 < 752 else P['snow_sh']
+            spoly(cv, [(x0, y0), (x0 + L, y0 + L * 0.3), (x0 + L - 2, y0 + L * 0.3 + 3), (x0 - 1, y0 + 2.6)], c)
+        # thin snow lip along the south-east ridge
+        poly(cv, [(746, 148), (772, 168), (806, 196), (842, 230), (880, 266), (874, 268), (838, 236), (802, 202), (770, 174)], P['snow_sh'])
+    # summit plume: a flat stepped banner blowing right (east)
+    sx, sy = 746, 148
+    pa = 0.85 if not night else 0.5
+    spoly(cv, [(sx + 4, sy - 2), (sx + 60, sy - 8), (sx + 140, sy - 7), (sx + 230, sy + 2), (sx + 150, sy + 6), (sx + 70, sy + 8), (sx + 10, sy + 8)], P['cloud'], pa)
+    spoly(cv, [(sx + 50, sy + 2), (sx + 130, sy), (sx + 200, sy + 4), (sx + 120, sy + 6)], P['cloud_sh'], pa)
+
+    # ------------------------------------------------------------- West Shoulder (snowy, in front, left)
+    wp = closed(SHOULDER)
+    cv.drawPath(wp, paint(P['nup_snow']))
+    with Clip(cv, wp):
+        # shade face right of the shoulder top, stepped in two tones
+        poly(cv, [(648, 262), (676, 280), (712, 306), (748, 330), (782, 360), (800, 392), (800, 520), (690, 520), (660, 340)], P['nup_snow_sh'])
+        poly(cv, [(712, 306), (748, 330), (782, 360), (800, 392), (800, 520), (744, 520), (730, 380)], P['snow_sh2'])
+        # rock spurs rising from the base (broad feet, blunt tops; never hanging drips)
+        for x0, w, L in [(476, 40, 44), (600, 52, 64), (720, 38, 40)]:
+            spur(x0, 456, w, L, mix(P['nup'], P['nup_snow_sh'], 0.35), mix(P['nup2'], P['nup_snow_sh'], 0.2))
+        # lower rock skirt
+        poly(cv, [(420, 452)] + [(x, 446 + 10 * math.sin(x / 29) + 8 * abs(math.sin(x / 13))) for x in range(430, 810, 10)] + [(810, 520), (420, 520)], P['nup'])
+
+    # ------------------------------------------------------------- Khumbu Icefall out of the Western Cwm
+    ice = [(768, 352), (800, 380), (836, 420), (880, 470), (900, 510), (700, 510), (724, 470), (752, 410)]
+    spoly(cv, ice, P['serac_sh'])
+    with Clip(cv, smooth_path(ice)):
         ir = R(19)
-        for _ in range(60):
-            x = ir.uniform(sx + 40, sx + 160)
-            y = ir.uniform(gy - 30, gy + 20)
-            spoly(cv, [(x - 5, y + 4), (x - 1, y - 6), (x + 4, y - 3), (x + 6, y + 4)], P['serac'] if ir.random() < 0.6 else P['serac_sh'])
-        # ice ridges (seracs) down the glacier centre: rounded humps in two tones, grouped along the medial line
-        for k in range(90):
-            x = 120 + k * 12 + ir.uniform(-5, 5)
-            y = gy + 22 + (1 - x / 1300) * 20 + 3 * math.sin(x / 50) + ir.uniform(-2, 2)
-            w = ir.uniform(5, 11)
-            h = ir.uniform(2.5, 5)
-            spoly(cv, [(x - w / 2, y), (x - w * 0.3, y - h), (x + w * 0.2, y - h * 1.1), (x + w / 2, y)], P['serac'])
-            spoly(cv, [(x + w * 0.05, y - h * 0.9), (x + w * 0.2, y - h * 1.1), (x + w / 2, y), (x + w * 0.1, y)], P['serac_sh'])
-        # Base Camp tents at the foot of the icefall
-        for k in range(50):
-            x = sx + 10 + ir.uniform(0, 180)
-            y = gy + 22 + ir.uniform(0, 16)
-            c = ir.choice(P['tent'])
-            poly(cv, [(x - 3, y), (x, y - 3.4), (x + 3, y)], c)
-            if night and ir.random() < 0.5:
-                circle(cv, x, y - 1.5, 3, P['glow'], 0.25)
+        for _ in range(130):
+            x = ir.uniform(700, 900)
+            y = ir.uniform(360, 510)
+            w = 4 + (y - 360) / 150 * 8
+            spoly(cv, [(x - w, y + w * 0.6), (x - w * 0.3, y - w * 0.6), (x + w * 0.5, y - w * 0.4), (x + w, y + w * 0.6)],
+                  P['serac'] if ir.random() < 0.6 else P['serac_sh'])
 
-    # ------------------------------------------------------------- moraine slope and Gorak Shep lodges
-    mr = [(-20, H), (-20, gy + 90), (200, gy + 76), (500, gy + 84), (800, gy + 70), (1100, gy + 80), (1300, gy + 70), (1300, H)]
-    spoly(cv, mr, P['moraine'])
-    rect(cv, -20, gy + 120, W + 40, H, P['moraine2'])
+    # ------------------------------------------------------------- Nuptse wall (nearest, right)
+    npth = closed(NUPTSE, 540)
+    cv.drawPath(npth, paint(P['nup_snow']))
+    with Clip(cv, npth):
+        # big shade face (west face, turned away from the light) stepped in two tones
+        poly(cv, [(1136, 194), (1166, 206), (1196, 222), (1232, 214), (1268, 230), (1310, 252), (1310, 560), (1000, 560), (1060, 380)], P['nup_snow_sh'])
+        poly(cv, [(1232, 214), (1268, 230), (1310, 252), (1310, 560), (1150, 560), (1190, 360)], P['snow_sh2'])
+        # buttresses: a few broad spurs + narrow ones, uneven gaps (not a curtain)
+        for x0, w, L in [(830, 34, 46), (930, 58, 82), (1040, 40, 56), (1150, 66, 96), (1262, 44, 64)]:
+            spur(x0, 452 - (x0 - 760) * 0.06, w, L, mix(P['nup'], P['nup_snow_sh'], 0.3) if x0 < 1110 else mix(P['nup2'], P['snow_sh2'], 0.3),
+                 P['nup2'] if x0 < 1110 else mix(P['nup2'], P['rock2'], 0.3))
+        # rock base band with snow gullies
+        nb = [(760, 470)] + [(x, 452 - (x - 760) * 0.06 + 10 * math.sin(x / 41) + 12 * abs(math.sin(x / 23))) for x in range(770, 1320, 10)]
+        poly(cv, nb + [(1320, 560), (760, 560)], P['nup2'])
+
+    # ------------------------------------------------------------- Khumbu Glacier trough
+    gl = [(-20, 560), (200, 528), (420, 506), (640, 498), (900, 504), (1100, 520), (1300, 530), (1300, 600), (-20, 640)]
+    spoly(cv, gl, P['glacier2'])
+    gl2 = [(-20, 572), (240, 540), (480, 518), (700, 508), (900, 512), (1300, 540), (1300, 600), (-20, 640)]
+    spoly(cv, gl2, P['glacier'])
+    with Clip(cv, smooth_path(gl2)):
+        ir = R(23)
+        # penitente ridges down the glacier centre, grouped in clusters (not one even row)
+        for cxg, n in [(200, 9), (330, 12), (470, 8), (600, 14), (760, 10)]:
+            for k in range(n):
+                x = cxg + ir.uniform(-46, 46)
+                y = 548 - (x - 200) * 0.05 + ir.uniform(-6, 6)
+                w = ir.uniform(7, 15)
+                h = ir.uniform(4, 9)
+                spoly(cv, [(x - w / 2, y), (x - w * 0.3, y - h), (x + w * 0.2, y - h * 1.1), (x + w / 2, y)], P['serac'])
+                spoly(cv, [(x + w * 0.05, y - h * 0.9), (x + w * 0.2, y - h * 1.1), (x + w / 2, y), (x + w * 0.1, y)], P['serac_sh'])
+        # Base Camp: a cluster of coloured tents at the icefall foot
+        for k in range(34):
+            x = 690 + ir.uniform(0, 140)
+            y = 520 + ir.uniform(0, 16)
+            c = ir.choice(P['tent'])
+            poly(cv, [(x - 4, y), (x, y - 4.5), (x + 4, y)], c)
+            if night and ir.random() < 0.5:
+                circle(cv, x, y - 2, 4, P['glow'], 0.25)
+
+    # ------------------------------------------------------------- Gorak Shep: sandy flat, frozen pond, lodges
+    flat = [(-20, 640), (300, 600), (620, 588), (900, 592), (1300, 604), (1300, 700), (-20, 700)]
+    spoly(cv, flat, P['moraine'])
+    spoly(cv, [(560, 618), (700, 606), (860, 610), (900, 622), (760, 632), (600, 632)], P['serac_sh'])
+    spoly(cv, [(600, 620), (700, 612), (820, 614), (760, 626), (640, 627)], P['serac'], 0.7)
     rr = R(31)
-    for _ in range(50):
+    for _ in range(36):
         x = rr.uniform(0, W)
-        y = rr.uniform(gy + 80, gy + 150)
-        spoly(cv, [(x - 6, y + 2), (x - 2, y - 3), (x + 5, y - 2), (x + 7, y + 2)], rr.choice([P['moraine2'], P['moraine3']]))
+        y = rr.uniform(600, 660)
+        spoly(cv, [(x - 7, y + 2), (x - 2, y - 4), (x + 6, y - 3), (x + 8, y + 2)], rr.choice([P['moraine2'], P['moraine3']]))
 
     def lodge(x, yb, w, h, roof, floors=1):
+        # stone lodge: pale rendered wall, shade side, window rows, low-pitched tin roof
         rect(cv, x, yb - h, w, h, P['wall'])
-        rect(cv, x + w * 0.7, yb - h, w * 0.3, h, P['wall_sh'])
+        rect(cv, x + w * 0.72, yb - h, w * 0.28, h, P['wall_sh'])
         for f in range(floors):
-            for i in range(max(2, int(w / 9))):
-                wx = x + 3 + i * 9
-                if wx + 4 > x + w:
-                    break
-                rect(cv, wx, yb - h + 3 + f * (h / floors), 4, 3.6, litw or P['window'])
-        poly(cv, [(x - 3, yb - h), (x + 4, yb - h - 7), (x + w - 4, yb - h - 7), (x + w + 3, yb - h)], roof)
-        rect(cv, x - 3, yb - h - 1, w + 6, 1.2, mix(roof, '#000000', 0.3))
-    lx = 140
-    for k, (w, h, roof, fl) in enumerate([(46, 20, P['roof_blue'], 2), (34, 14, P['roof_green'], 1), (52, 22, P['roof_blue'], 2), (30, 13, P['roof_red'], 1), (40, 16, P['roof_green'], 1)]):
-        lodge(lx, gy + 112 + (k % 2) * 4, w, h, roof, fl)
-        lx += w + 12
-    # Gorak Shep's frozen sandy flat
-    spoly(cv, [(470, gy + 124), (600, gy + 114), (760, gy + 118), (720, gy + 132), (520, gy + 134)], P['serac_sh'])
-    # yak caravan on the trail
-    trail = [(-20, gy + 150), (300, gy + 136), (700, gy + 140), (1000, gy + 128), (1300, gy + 132)]
-    curve(cv, trail, P['moraine3'], 5)
+            n = max(2, int(w / 13))
+            for i in range(n):
+                wx = x + 5 + i * (w * 0.72 - 6) / n
+                rect(cv, wx, yb - h + 5 + f * (h / floors), 5.5, 5, litw or P['window'])
+        rect(cv, x + w * 0.35, yb - 11, 6, 11, P['eye'])
+        poly(cv, [(x - 4, yb - h), (x + 6, yb - h - 11), (x + w - 6, yb - h - 11), (x + w + 4, yb - h)], roof)
+        rect(cv, x - 4, yb - h - 1.5, w + 8, 2, mix(roof, '#000000', 0.3))
+        if night:
+            circle(cv, x + w * 0.4, yb - h * 0.5, w * 0.5, P['glow'], 0.07)
+
+    # lodge cluster on the flat (blue/green tin roofs), consistent scale
+    for (x, yb, w, h, roof, fl) in [(900, 626, 74, 34, P['roof_blue'], 2), (984, 622, 52, 24, P['roof_green'], 1),
+                                    (1046, 628, 86, 36, P['roof_blue'], 2), (1142, 622, 48, 22, P['roof_red'], 1),
+                                    (1196, 630, 70, 30, P['roof_green'], 2)]:
+        lodge(x, yb, w, h, roof, fl)
+    # stone walls of the yak pens beside the lodges
+    for k in range(9):
+        rrect(cv, 870 - k * 14, 630 + k * 0.6, 12, 6, 2, P['moraine3'] if k % 2 else P['moraine2'])
+
+    # ------------------------------------------------------------- Kala Patthar crest (raised, dark, near)
+    nr = R(41)
+    crest = [(-20, H + 10), (-20, 600), (80, 584), (190, 592), (300, 616), (420, 650), (560, 672), (720, 680),
+             (880, 676), (1010, 662), (1130, 648), (1220, 640), (1300, 636), (1300, H + 10)]
+    spoly(cv, crest, P['near'])
+    with Clip(cv, smooth_path(crest)):
+        for _ in range(60):  # angular gneiss blocks, two tones (lit top, shade body)
+            x = nr.uniform(-20, W)
+            y = nr.uniform(590, 720)
+            w = nr.uniform(20, 56)
+            h = w * nr.uniform(0.35, 0.6)
+            poly(cv, [(x, y + h), (x + w * 0.1, y + h * 0.2), (x + w * 0.55, y), (x + w, y + h * 0.4), (x + w * 0.9, y + h)], P['near2'])
+            poly(cv, [(x + w * 0.1, y + h * 0.2), (x + w * 0.55, y), (x + w * 0.6, y + h * 0.5), (x + w * 0.2, y + h * 0.6)], mix(P['near'], P['moraine'], 0.5))
+        for _ in range(18):
+            x = nr.uniform(0, W)
+            y = nr.uniform(690, 725)
+            for j in range(4):
+                blade(cv, x + j * 2.6 - 4, y, nr.uniform(5, 10), nr.uniform(-3, 3), 1.6, P['grass'] if j % 2 else P['grass2'])
+        # calm foot: one soft-edged darker step (no ruled stripe)
+        spoly(cv, [(-20, 748), (300, 740), (700, 746), (1000, 738), (1300, 744), (1300, H + 20), (-20, H + 20)], P['near3'])
+
+    # trail across the crest
 
     def yak(x, yb, sc, flip=1, white=False):
         c = P['yak_white'] if white else P['yak']
@@ -243,18 +289,14 @@ def render(mode, out, OW, OH):
             line(cv, [(x + lx2 * sc * f, yb - 6 * sc), (x + lx2 * sc * f, yb)], c, 1.8 * sc)
         spoly(cv, [(x - 10 * sc * f, yb - 5 * sc), (x - 10 * sc * f, yb - 12 * sc), (x - 2 * sc * f, yb - 15 * sc), (x + 8 * sc * f, yb - 14 * sc),
                    (x + 10 * sc * f, yb - 6 * sc), (x, yb - 3 * sc)], c)
-        # shaggy skirt
         for k in range(7):
             xx = x + (-9 + k * 3) * sc
             poly(cv, [(xx - 1.5 * sc, yb - 6 * sc), (xx + 1.5 * sc, yb - 6 * sc), (xx, yb - 2 * sc)], c)
         oval(cv, x + 12 * sc * f, yb - 10 * sc, 3.6 * sc, 3 * sc, c)
         curve(cv, [(x + 11 * sc * f, yb - 12 * sc), (x + 9 * sc * f, yb - 16 * sc), (x + 12 * sc * f, yb - 17 * sc)], P['yak_white'] if not white else P['yak2'], 1.0 * sc)
-        # load with coloured blanket
         rrect(cv, x - 6 * sc, yb - 19 * sc, 12 * sc, 6 * sc, 1.5 * sc, P['load'][int(x) % 3])
         rect(cv, x - 6 * sc, yb - 15 * sc, 12 * sc, 1.4 * sc, P['load'][(int(x) + 1) % 3])
-    for k, x in enumerate([780, 812, 846, 880]):
-        yak(x, gy + 140 - k * 1.5, 1.05, white=(k == 2))
-    # porter + trekkers
+
     def person(x, yb, sc, body, pack=None, lamp=False):
         rect(cv, x - 2 * sc, yb - 9 * sc, 1.8 * sc, 9 * sc, P['person'][1])
         rect(cv, x + 0.4 * sc, yb - 9 * sc, 1.8 * sc, 9 * sc, P['person'][1])
@@ -266,36 +308,6 @@ def render(mode, out, OW, OH):
         if lamp:
             circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 6 * sc, P['glow'], 0.22)
             circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 1.2 * sc, P['glow'])
-    person(740, gy + 142, 0.9, P['person'][0], P['load'][1])
-
-    # ------------------------------------------------------------- Kala Patthar summit: blocks, cairn, chorten, prayer flags
-    nr = R(41)
-    crest = [(-20, H + 10), (-20, H - 210), (90, H - 225), (200, H - 214), (330, H - 196), (480, H - 170), (650, H - 150),
-             (820, H - 140), (1000, H - 148), (1150, H - 166), (1300, H - 182), (1300, H + 10)]
-    spoly(cv, crest, P['near'])
-    with Clip(cv, smooth_path(crest)):
-        for _ in range(70):
-            x = nr.uniform(-20, W)
-            y = nr.uniform(H - 225, H - 90)
-            w = nr.uniform(16, 46)
-            h = w * nr.uniform(0.35, 0.6)
-            poly(cv, [(x, y + h), (x + w * 0.1, y + h * 0.2), (x + w * 0.55, y), (x + w, y + h * 0.4), (x + w * 0.9, y + h)], P['near2'])
-            poly(cv, [(x + w * 0.1, y + h * 0.2), (x + w * 0.55, y), (x + w * 0.6, y + h * 0.5), (x + w * 0.2, y + h * 0.6)], mix(P['near'], P['moraine'], 0.5))
-        rect(cv, -20, H - 90, W + 40, 100, P['near3'])
-        for _ in range(26):
-            x = nr.uniform(0, W)
-            y = nr.uniform(H - 150, H - 96)
-            for j in range(4):
-                blade(cv, x + j * 2.4 - 4, y, nr.uniform(4, 9), nr.uniform(-3, 3), 1.5, P['grass'] if j % 2 else P['grass2'])
-    rect(cv, -20, H - 50, W + 40, 60, P['foot'])
-
-    # cairn on the high point (left), wrapped in prayer flags
-    cx0, cy0 = 150, H - 214
-    for k, (w, h) in enumerate([(70, 18), (56, 16), (44, 14), (32, 12), (20, 10)]):
-        y = cy0 - sum(hh for _, hh in [(70, 18), (56, 16), (44, 14), (32, 12), (20, 10)][:k + 1]) + 4
-        rrect(cv, cx0 - w / 2 + (k % 2) * 3, y, w, h, 4, P['near2'] if k % 2 else mix(P['near'], P['moraine'], 0.5))
-    pole_top = (cx0 + 2, cy0 - 130)
-    line(cv, [(cx0 + 2, cy0 - 60), pole_top], P['string'], 2)
 
     def flag_string(p0, p1, sag, n, sc=1.0):
         pts2 = []
@@ -304,21 +316,27 @@ def render(mode, out, OW, OH):
             x = p0[0] + (p1[0] - p0[0]) * t
             y = p0[1] + (p1[1] - p0[1]) * t + sag * 4 * t * (1 - t)
             pts2.append((x, y))
-        curve(cv, pts2, P['string'], 0.8)
+        curve(cv, pts2, P['string'], 1.1)
         for i in range(1, n):
             x, y = pts2[i]
             c = P['flags'][i % 5]
-            w = 9 * sc
-            h = 11 * sc
+            w = 13 * sc
+            h = 15 * sc
             poly(cv, [(x - w / 2, y), (x + w / 2, y + 0.5), (x + w / 2 + 1, y + h), (x - w / 2 + 1, y + h - 0.5)], c, P['flag_a'])
-    flag_string(pole_top, (520, H - 172), 46, 22)
-    flag_string(pole_top, (-20, H - 160), 34, 9)
-    flag_string((cx0 + 2, cy0 - 90), (360, H - 196), 24, 12)
-    flag_string((560, H - 168), (980, H - 150), 30, 22, 0.9)
-    for (x, y) in [(560, H - 168), (980, H - 150), (520, H - 172)]:
-        line(cv, [(x, y + 30), (x, y - 4)], P['string'], 1.6)
 
-    # chorten (small stupa) with painted eyes
+    # cairn on the high point (left), wrapped in prayer flags
+    cx0, cy0 = 120, 596
+    blocks = [(96, 22), (78, 20), (60, 18), (44, 16), (28, 13)]
+    yy = cy0 + 6
+    for k, (w, h) in enumerate(blocks):
+        yy -= h
+        rrect(cv, cx0 - w / 2 + (k % 2) * 4, yy, w, h, 5, P['near2'] if k % 2 else mix(P['near'], P['moraine'], 0.5))
+    pole_top = (cx0 + 3, cy0 - 170)
+    line(cv, [(cx0 + 3, yy + 4), pole_top], P['string'], 2.6)
+    flag_string(pole_top, (560, 668), 60, 18)
+    flag_string(pole_top, (-20, 560), 30, 7)
+    flag_string((cx0 + 3, cy0 - 120), (380, 640), 30, 10)
+    # chorten with painted eyes on the right shoulder of the crest
     def chorten(x, yb, sc):
         rect(cv, x - 18 * sc, yb - 8 * sc, 36 * sc, 8 * sc, P['stupa_sh'])
         rect(cv, x - 14 * sc, yb - 14 * sc, 28 * sc, 6 * sc, P['stupa'])
@@ -332,21 +350,21 @@ def render(mode, out, OW, OH):
             w = (8 - k * 1.3) * sc
             rect(cv, x - w / 2, yb - (38 + k * 3.2) * sc, w, 2.4 * sc, P['gold'])
         poly(cv, [(x - 4 * sc, yb - 54 * sc), (x, yb - 60 * sc), (x + 4 * sc, yb - 54 * sc)], P['gold'])
-    chorten(1080, H - 150, 1.5)
-    flag_string((1080, H - 240), (1300, H - 200), 24, 9, 0.9)
-    flag_string((1080, H - 240), (900, H - 150), 20, 8, 0.9)
-    # mani stones
-    for k in range(6):
-        x = 900 + k * 16
-        rrect(cv, x, H - 152 + (k % 2), 13, 8, 3, P['stupa_sh'] if k % 2 else P['near2'])
-    # trekkers on the summit crest
-    person(330, H - 192, 1.5, P['person'][0], P['person'][2], lamp=night)
-    person(370, H - 186, 1.45, P['person'][3], P['person'][1], lamp=night)
-    person(700, H - 150, 1.5, P['person'][2], P['person'][0], lamp=night)
-    # a raven
+    chorten(1160, 652, 2.0)
+    flag_string((1160, 532), (1300, 600), 22, 7)
+    flag_string((1160, 532), (900, 690), 26, 10)
+    for k in range(6):  # mani stones
+        x = 1040 + k * 20
+        rrect(cv, x, 662 + (k % 2), 17, 10, 3, P['stupa_sh'] if k % 2 else P['near2'])
+    # near life: a yak train with its herder and trekkers on the crest trail (big enough to read)
+    for k, x in enumerate([560, 628, 696]):
+        yak(x, 716 - k, 2.6, white=(k == 1))
+    person(752, 716, 2.3, P['person'][0], P['load'][1], lamp=night)
+    person(330, 706, 2.5, P['person'][3], P['person'][2], lamp=night)
+    person(372, 708, 2.4, P['person'][2], P['person'][0], lamp=night)
     if not night:
-        for (x, y) in [(470, 260)]:
-            curve(cv, [(x - 8, y), (x - 3, y - 3), (x, y), (x + 3, y - 3), (x + 8, y)], P['near3'], 1.6)
+        for (x, y) in [(470, 250), (505, 268)]:
+            curve(cv, [(x - 9, y), (x - 3, y - 4), (x, y), (x + 3, y - 4), (x + 9, y)], P['near3'], 1.8)
 
     save(surf, out)
     return time.time() - t0
