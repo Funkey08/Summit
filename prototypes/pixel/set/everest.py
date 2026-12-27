@@ -325,7 +325,7 @@ def make_static(P, night):
     pin = vnoise(42)
     gtop = vnoise(44)
     for x in range(W):
-        top = int(GLAC_TOP - 1 + gtop(x * 0.05) * 4)
+        top = int(GLAC_TOP - 2 + gtop(x * 0.035) * 6)
         for y in range(top, H):
             if z[y, x] == 3 and y < GLAC_TOP + 6 and 176 < x < 226:
                 continue                                    # the icefall foot spills onto the glacier
@@ -333,6 +333,8 @@ def make_static(P, night):
             c = rub[0] if g > 0.62 else rub[1] if g > 0.36 else rub[2]
             if y == top:
                 c = rub[0]                                  # the lit crest of the lateral moraine
+            elif y <= top + 2 + int(gtop(x * 0.2) * 2):
+                c = rub[2]                                  # its shaded inner wall
             # the pinnacle line: from the icefall foot (196,140) curving down-left out of frame
             cy = 141 + (196 - x) * 0.09
             dyp = y + 0.5 - cy
