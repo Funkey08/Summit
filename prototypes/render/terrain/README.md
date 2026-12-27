@@ -148,3 +148,13 @@ lit; Everest night). Everest: fov 37, summit_x 0.42; its night is lit from the n
 - `rock_flat_deg` (new, opt-in in `terrain.labels`): rock regions on snow whose long axis lies within N deg of
   horizontal become snow (a flat sliver across a saddle read as a floating strip). No other peak uses it.
 - Dusk snow mid ink (250,212,192): no rose double-print edge along the lit faces.
+
+## Cycle 18 (Kilimanjaro middle ground)
+- `kilimanjaro.midground` (style key `mid`): under the belt, the montane forest as one dark band (top follows the
+  belt's smoothed underside, seeded crown tips), then two foothill spurs (`RIDGE_GEO`, each with a `fall` x range
+  where its crest dives below the plain) that cross; optional lit step under each crest (`rims`, thicker on
+  `rim_side`, from `rim_from`). Noon steps forest -> green spur -> olive scrub -> ochre plain; night lights only
+  the moon side (right) and the plain; dawn warm rims on the east.
+- Plain acacias at one scale (size 0.40 x (y - 0.815) H); a few flat shadow lanes on the plain (`lanes`).
+- `grass_rock_below` (new, opt-in in `terrain.labels`): rock below that height becomes GRASS (Kilimanjaro 4000:
+  no purple patches on the low moorland). No other peak uses it.
