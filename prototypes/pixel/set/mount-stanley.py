@@ -221,6 +221,27 @@ def paint_massif(P, img, night=False):
                 img[y, x] = ice[1] if (night or x > 200) else ice[0]
                 if img[y - 1, x] not in (ice[0], ice[1]) and y - 1 > MASSIF[x]:
                     img[y - 1, x] = ice[0] if not night else ice[0]
+    # drop lone ice tiles (< 8 px): small rectangles read as pasted white chips, not ledge ice
+    icem = np.isin(img, [ice[0], ice[1]])
+    icem[:, :160] = False
+    icem[:, 232:] = False
+    seen = np.zeros_like(icem)
+    for y0 in range(H):
+        for x0 in range(160, 232):
+            if icem[y0, x0] and not seen[y0, x0]:
+                comp, st = [], [(y0, x0)]
+                seen[y0, x0] = True
+                while st:
+                    cy, cx = st.pop()
+                    comp.append((cy, cx))
+                    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        ny, nx = cy + dy, cx + dx
+                        if 0 <= ny < H and 0 <= nx < W and icem[ny, nx] and not seen[ny, nx]:
+                            seen[ny, nx] = True
+                            st.append((ny, nx))
+                if len(comp) < 8:
+                    for (cy, cx) in comp:
+                        img[cy, cx] = rk[2 if cx > 188 else 1]
     sx = 194
     for i in range(7):
         for j in range(-4 + i // 2, 4 - i // 3):
