@@ -481,8 +481,8 @@ def jetty(img, P, night, lights):
         # the piles standing in it every few rows (2 px, darkest tone)
         if y < SHORE[236] - 1:
             wr = P.ramp('water')
-            for dx in (3, 4):
-                put(img, cx + hw + dx, y, P('ijuk', 1) if (y - 166) % 5 in (2, 3) and dx == 3 else wr[-1])
+            for dx in (3,):                                     # pm10: a dark under-edge with the piles in it
+                put(img, cx + hw + dx, y, P('ijuk', 1) if (y - 166) % 5 in (2, 3) and dx == 3 else (wr[-1] if dx == 4 else P('sand', 1)))
     # pavilion at the far end: posts + hip roof of orange tile
     px, py = 230, 166
     for y in range(py - 7, py + 1):
