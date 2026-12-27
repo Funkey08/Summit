@@ -67,7 +67,7 @@ def cone_line(sx):
         dx = x - sx
         hw = 118.0 if dx < 0 else 150.0
         d = max(0.0, abs(dx) - 3) / hw
-        top[x] = int(round(YA + (YH - YA) * min(1.0, d) ** 0.82))
+        top[x] = int(round(YA + (YH - YA) * min(1.0, d) ** 0.72))   # pm10: flanks flare at the foot (ref-4)
     return top
 
 
