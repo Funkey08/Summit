@@ -9,7 +9,7 @@ import numpy as np
 import silhouette as S
 from silhouette import hexc as C, mix
 
-OUT = "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette"
+OUT = os.environ.get("SIL_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette")
 
 # ---------------------------------------------------------------- palettes (colour scripts)
 # noon: crisp light blues + cool greens (Firewatch daytime key art); night: indigo -> teal,
@@ -57,7 +57,243 @@ def snow_line(xs, ridge, y_line, fingers, rng, amp=(10, 70), every=16.0, wmul=1.
     return low
 
 
+SCRATCH = "/Users/fmava/.hermes/cache/scratch/summit-night/F-silhouette"
+
+
+def load_bands(pid):
+    """Ray-cast depth bands from bands.py (JSON ridges + npz normal/snow maps)."""
+    import json
+    with open(os.path.join(SCRATCH, f"{pid}-bands.json")) as f:
+        b = json.load(f)
+    z = np.load(os.path.join(SCRATCH, f"{pid}-bands.npz"))
+    return b, z["N"], z["SN"]
+
+
+def box(a, ry, rx):
+    """Separable box blur (edge-clamped) of a 2-D map, radius ry rows / rx cols."""
+    for ax, r in ((0, ry), (1, rx)):
+        if r <= 0:
+            continue
+        p = np.pad(a, [(r, r) if k == ax else (0, 0) for k in range(2)], mode="edge")
+        c = np.cumsum(p, axis=ax, dtype=np.float32)
+        c = np.concatenate([np.zeros_like(np.take(c, [0], axis=ax)), c], axis=ax)
+        n = a.shape[ax]
+        a = (np.take(c, np.arange(2 * r + 1, n + 2 * r + 1), axis=ax) - np.take(c, np.arange(0, n), axis=ax)) / (2 * r + 1)
+    return a
+
+
+def sample(cv, f, ry, r0, r1, mirror_wy=None):
+    """Bilinear-sample map f (rows = frame y * ry, cols = frame x + 1.5) on canvas rows r0:r1."""
+    yy = cv.yy[r0:r1]
+    if mirror_wy is not None:
+        yy = 2 * mirror_wy - yy
+    xx = (np.arange(cv.w, dtype=np.float32) + 0.5) / cv.s + cv.x0
+    fr = np.clip(yy * ry - 0.5, 0, f.shape[0] - 1.001)
+    fc = np.clip(xx + 1.5, 0, f.shape[1] - 1.001)
+    i0, j0 = fr.astype(np.int64), fc.astype(np.int64)
+    ty, tx = (fr - i0)[:, None], (fc - j0)[None, :]
+    a, b = f[i0][:, j0], f[i0][:, j0 + 1]
+    c, d = f[i0 + 1][:, j0], f[i0 + 1][:, j0 + 1]
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
+
+
+def drop_small(mask, min_cells):
+    """Remove islands (and holes) smaller than min_cells map cells: no stray specks."""
+    from scipy import ndimage
+    m = mask > 0.5
+    for val in (True, False):
+        src = m if val else ~m
+        lab, n = ndimage.label(src)
+        if n == 0:
+            continue
+        size = np.bincount(lab.ravel())
+        small = size < min_cells
+        small[0] = False
+        m = np.where(small[lab], not val, m)
+    return m.astype(np.float32)
+
+
+def sun_vec(az, el):
+    a, e = np.radians(az), np.radians(el)
+    return np.array([np.sin(a) * np.cos(e), np.cos(a) * np.cos(e), np.sin(e)], np.float32)
+
+
 def scene(pid, d, tod, cfg):
+    if cfg.get("dem_bands"):
+        return scene_dem(pid, d, tod, cfg)
+    return scene_old(pid, d, tod, cfg)
+
+
+def scene_dem(pid, d0, tod, cfg):
+    """Many ray-cast depth layers, facets from DEM normals, snow from altitude + gullies/ribs."""
+    def conv(v):
+        if isinstance(v, str):
+            return C(v)
+        if isinstance(v, list):
+            return [C(x) for x in v]
+        return v
+    p = {k: conv(v) for k, v in PAL[tod].items()}
+    p = {**p, **{k: conv(v) for k, v in cfg.get("pal", {}).get(tod, {}).items()}}
+    bd, NM, SN = load_bands(pid)
+    d = dict(d0)
+    layers = bd["layers"]
+    pk = bd["peakLayer"]
+    ry = bd["rows_per_px"]
+    hz = d["projection"]["horizonY"]
+    wy = d["water"]["y"] if d.get("water") else None
+    sky = [C(c) if isinstance(c, str) else c for c in PAL[tod]["sky"]]
+    haze = mix(sky[2], sky[1], 0.25)
+    fine = [S.ridge_fine(L["ridge"]) for L in layers]
+    n = len(layers)
+    sv = sun_vec(*cfg["sun"][tod])
+    thr = cfg.get("shade_thr", {}).get(tod, 0.45)
+
+    def colours(i):
+        """(lit, shade, snow_lit, snow_shade, haze_k) for layer i: atmospheric perspective by depth."""
+        if i == pk:
+            return p["lit"], p["shade"], p["snow"], p["snow_sh"], 0.18
+        if i < pk:
+            t = i / max(1, pk - 1) if pk > 1 else 1.0         # 0 farthest .. 1 just behind the peak
+            base = mix(mix(p["far"][0], haze, 0.55), p["far"][1], t)
+            sh = mix(base, p["shade"], 0.18 + 0.22 * t)
+            return base, sh, mix(p["snow"], base, 0.45 - 0.2 * t), mix(p["snow_sh"], sh, 0.5), 0.3
+        t = (i - pk) / max(1, n - 1 - pk)                      # 0 just in front of the peak .. 1 nearest
+        base = mix(mix(p["skirt"], p["near"], 0.5), p["bank"], t)
+        sh = mix(base, p["detail"], 0.35)
+        return base, sh, mix(p["snow"], base, 0.3), mix(p["snow_sh"], sh, 0.4), 0.22 * (1 - t)
+
+    maps = {}
+
+    def band_maps(i):
+        if i not in maps:
+            nm = NM[i].astype(np.float32) / 127.0
+            lam = nm[0] * sv[0] + nm[1] * sv[1] + nm[2] * sv[2]
+            vis = (SN[i] > 0).astype(np.float32)
+            rad = cfg.get("blur", (3, 2))
+            lam = box(np.where(vis > 0, lam, 1.0), rad[0], rad[1])
+            shade = (lam < thr).astype(np.float32)
+            minc = cfg.get("min_cells", (80, 30))
+            shade = drop_small(shade, minc[0])
+            shade = box(shade, rad[0], rad[1])
+            snow = box(drop_small((SN[i] == 2).astype(np.float32), minc[1]), 2, 1)
+            maps[i] = (shade, snow)
+        return maps[i]
+
+    def draw_layers(cv, mirror):
+        for i, (lx, ly) in enumerate(fine):
+            top = float(ly.min())
+            if mirror:
+                if wy is None or (i > pk and float(ly.max()) > wy + 2):
+                    continue
+                poly = S.layer_poly(lx, ly)
+                poly[:, 1] = 2 * wy - poly[:, 1]
+                r0 = int(max(0, (wy - cv.y0) * cv.s))
+                r1 = int(min(cv.h, (2 * wy - top - cv.y0) * cv.s + 2))
+            else:
+                poly = S.layer_poly(lx, ly)
+                r0 = int(max(0, (top - cv.y0) * cv.s - 2))
+                r1 = cv.h
+            if r1 <= r0:
+                continue
+            m = cv.mask([poly])
+            if mirror:
+                m[:r0] = 0
+            lit, sh, snl, snsh, hk = colours(i)
+            if mirror:
+                k = 0.42
+                lit, sh, snl, snsh = (mix(c, p["water"][0], k) for c in (lit, sh, snl, snsh))
+            depth = cfg.get("fade_px", 140.0)
+            yt, yb = (top, top + depth) if not mirror else (2 * wy - top, 2 * wy - top - depth)
+            lit_b, sh_b = mix(lit, haze, hk), mix(sh, haze, hk)
+            if i == pk and cfg.get("skirt_y"):
+                # forest skirt: the flank darkens smoothly into the tree zone below skirt_y
+                sy_ = cfg["skirt_y"]
+                yt, yb = (sy_ - 70, sy_ + 25) if not mirror else (2 * wy - sy_ + 70, 2 * wy - sy_ - 25)
+                lit_b, sh_b = p["skirt"], p["skirt_sh"]
+                if mirror:
+                    lit_b, sh_b = mix(lit_b, p["water"][0], 0.42), mix(sh_b, p["water"][0], 0.42)
+            cv.fill(m, lit, lit_b, yt, yb)
+            shade, snow = band_maps(i)
+            mw = wy if mirror else None
+            sub = m[r0:r1]
+            s_sh = (sample(cv, shade, ry, r0, r1, mw) > 0.5).astype(np.float32) * sub
+            s_sn = (sample(cv, snow, ry, r0, r1, mw) > 0.5).astype(np.float32) * sub
+            full = np.zeros_like(m)
+            full[r0:r1] = s_sh
+            cv.fill(full, sh, sh_b, yt, yb)
+            if cfg.get("snow_layers", True) or i == pk:
+                full[r0:r1] = s_sn * (1 - s_sh)
+                cv.fill(full, snl)
+                full[r0:r1] = s_sn * s_sh
+                cv.fill(full, snsh)
+            del full, s_sh, s_sn
+            if i == pk and not mirror and cfg.get("belt"):
+                pass
+
+    def draw(cv):
+        cv.sky([(cv.y0 - 1, sky[0]), (cfg.get("sky_mid", 380), sky[1]), (hz, sky[2])])
+        if tod == "night":
+            S.stars(cv, np.random.default_rng(11), cfg.get("nstars", 110), hz - 40, p["star"], 260,
+                    avoid=cfg.get("title_zone", (0.0, 760.0, 0.0, 300.0)))
+            mx, my, mr = cfg["moon"]
+            yy = cv.yy[:, None]
+            xx = ((np.arange(cv.w, dtype=np.float32) + 0.5) / cv.s + cv.x0)[None, :]
+            r = np.sqrt((xx - mx) ** 2 + (yy - my) ** 2)
+            halo = np.clip(1 - (r - mr) / (mr * 7), 0, 1) ** 2 * 0.22
+            cv.fill(halo.astype(np.float32), C("#8fb3d6"))
+            del r, halo
+            cv.fill(cv.ellipses([(mx, my, mr, mr)]), p["moon"])
+        if tod == "dusk":
+            yy = cv.yy[:, None]
+            g = np.clip(1 - np.abs(yy - hz) / 260.0, 0, 1) ** 2 * 0.35
+            cv.fill(np.broadcast_to(g, (cv.h, cv.w)).astype(np.float32), C("#ffc58f"))
+        draw_layers(cv, False)
+        if tod in ("night", "dusk") and cfg.get("windows"):
+            wr = np.random.default_rng(5)
+            x_a, x_b, y_w = cfg["windows"]
+            items = [(x, y_w - wr.uniform(0, 5), 0.9, 0.7) for x in np.sort(wr.uniform(x_a, x_b, 34))]
+            cv.fill(cv.ellipses(items), p["window"])
+        if wy is not None:
+            wm = (cv.yy > wy).astype(np.float32)[:, None] * np.ones((1, cv.w), np.float32)
+            cv.fill(wm, p["water"][0], p["water"][1], wy, S.FH)
+            del wm
+            draw_layers(cv, True)
+            rr = np.random.default_rng(9)
+            polys = []
+            for k in range(cfg.get("ripples", 70)):
+                t = rr.random() ** 0.7
+                y = wy + 3 + t * (S.FH - wy)
+                L = rr.uniform(15, 90) * (0.4 + t)
+                x = rr.uniform(-50, S.FW + 50)
+                h = 0.35 + 0.9 * t
+                polys.append(np.array([[x, y], [x + L, y], [x + L - h, y + h], [x + h, y + h]]))
+            cv.fill(cv.mask(polys), p["ripple"] * 1.0)
+            if tod == "night":
+                mx, my, mr = cfg["moon"]
+                pol = []
+                mr_ = np.random.default_rng(12)
+                for k in range(16):
+                    y = wy + 5 + k * 6.5 + mr_.uniform(-1.5, 1.5)
+                    if y > S.FH - 30:
+                        break
+                    L = mr * mr_.uniform(0.3, 1.0) * (1 + 0.08 * k)
+                    c = mx + mr_.uniform(-0.3, 0.3) * mr
+                    pol.append(np.array([[c - L, y], [c + L, y], [c + L - 0.6, y + 1.1], [c - L + 0.6, y + 1.1]]))
+                cv.fill(cv.mask(pol), p["moon"] * 0.85)
+            if tod in ("night", "dusk") and cfg.get("windows"):
+                x_a, x_b, y_w = cfg["windows"]
+                wr = np.random.default_rng(6)
+                pol = [np.array([[x - 0.5, wy + 2], [x + 0.5, wy + 2], [x + 0.5, wy + 2 + wr.uniform(6, 16)],
+                                 [x - 0.5, wy + 2 + 10]]) for x in wr.uniform(x_a, x_b, 14)]
+                cv.fill(cv.mask(pol) * 0.6, p["window"])
+        cfg["foreground"](cv, p, tod)
+        if p.get("bird") is not None and cfg.get("birds"):
+            S.birds(cv, cfg["birds"], p["bird"], 1.0)
+
+    return draw
+
+
+def scene_old(pid, d, tod, cfg):
     def conv(v):
         if isinstance(v, str):
             return C(v)

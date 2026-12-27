@@ -96,6 +96,8 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
 
 PEAKS = {
     "fuji": dict(
+        dem_bands=True, sun={"noon": (250.0, 32.0), "night": (250.0, 32.0), "dusk": (250.0, 32.0)},
+        shade_thr={"noon": 0.25, "night": 0.25, "dusk": 0.25}, blur=(6, 4), min_cells=(160, 30),
         seed=7, snow_y=438.0, skirt_y=472.0, facet_k=0.55, sky_mid=360,
         moon=(1250.0, 140.0, 15.0), windows=(330.0, 780.0, 660.0),
         clouds=[], birds=[(1130, 205, 6), (1152, 216, 4.5), (1108, 224, 4.5)],
@@ -103,12 +105,14 @@ PEAKS = {
         pal={},
     ),
     "matterhorn": dict(
+        dem_bands=True, sun={"noon": (110.0, 30.0), "night": (110.0, 30.0), "dusk": (110.0, 30.0)},
+        shade_thr={"noon": 0.5, "night": 0.5, "dusk": 0.5}, blur=(3, 2),
         seed=8, facet_k=0.18, sky_mid=330, extra_snow={1: 560.0}, snow_rim=(6.0, 34.0, 520.0, 1180.0),
         moon=(1180.0, 130.0, 14.0),
         birds=[(1040, 170, 6), (1063, 181, 4.5), (1020, 188, 4.5)],
         foreground=grass_bank(878.0, 5.0, 300, heads=3, seed=4), wall_tod="dusk", app_frac=0.6, wall_frac=0.5,
         pal={"noon": {"lit": "#8193b8", "shade": "#4a5884", "skirt": "#56607e", "skirt_sh": "#3f4868",
-                      "near": "#8a7b5c", "bank": "#4b4436", "detail": "#24251f"},
+                      "near": "#3d4a42", "bank": "#222b26", "detail": "#24251f"},
              "night": {"near": "#141c30"}},
     ),
     "kilimanjaro": dict(

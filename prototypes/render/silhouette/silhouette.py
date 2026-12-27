@@ -64,6 +64,8 @@ class Canvas:
         if col_bot is None:
             c = col_top[None, None, :]
         else:
+            if y_top > y_bot:                      # mirrored gradients run upward
+                col_top, col_bot, y_top, y_bot = col_bot, col_top, y_bot, y_top
             t = np.clip((self.yy - y_top) / max(1e-3, (y_bot - y_top)), 0, 1)[:, None]
             c = (col_top[None, :] * (1 - t) + col_bot[None, :] * t)[:, None, :]
         a = m[:, :, None]
