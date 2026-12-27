@@ -41,9 +41,9 @@ NIGHT = dict(
     sn0='#c0cbea', sn1='#9ba8d2', sn2='#7886b6', sn3='#5a6797',
     gr0='#3d4262', gr1='#2e3350', gr2='#232741', gr3='#181b2f',
     hz0='#2b3961', hz1='#233056', hz2='#1d284b',
-    fv0='#18222c', fv1='#131c25', fv2='#0f161e', fv3='#0b1117',
-    gn0='#3c4256', gn1='#2f3446', gn2='#242838', gn3='#1a1d29',
-    gs0='#262c28', gs1='#1e231f', gs2='#161a17',
+    fv0='#27353f', fv1='#202c35', fv2='#1a242d', fv3='#151d25',            # cycle 5: forest above the near
+    gn0='#2b303e', gn1='#21252f', gn2='#191c25', gn3='#12141b',            # slope in value (far lighter)
+    gs0='#222a24', gs1='#1b211c', gs2='#141915',
     wood='#2a1f1c', roof='#16151a', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2',
     rf0='#454b6b', rf1='#373c59', st0='#2a2a30')
 XS = np.arange(W)
@@ -124,7 +124,7 @@ VALLEY = [(0, 128), (40, 124), (80, 121), (120, 120), (160, 121), (200, 123), (2
 NEAR = [(0, 170), (30, 166), (70, 163), (110, 160), (150, 155), (190, 146), (224, 134), (252, 122), (276, 113),
         (298, 106), (320, 101)]
 REFUGE = (276, 112)
-MOON = (58, 26, 4)
+MOON = (268, 24, 5)            # upper right (the upper-left sky stays calm for a title); waxing, not the set sprite
 
 
 def sky(c, night):
@@ -139,7 +139,7 @@ def sky(c, night):
         for y in range(my - R, my + R + 1):
             for x in range(mx - R, mx + R + 1):
                 if (x - mx) ** 2 + (y - my) ** 2 <= R * R + 1:
-                    lit = (x - mx + 2) ** 2 + (y - my) ** 2 > (R - 1) ** 2
+                    lit = (x - mx + 3) ** 2 + (y - my) ** 2 > (R - 1) ** 2 + 2
                     c[y, x] = I['moon'] if lit or x > mx else I['sky1']
 
 
@@ -533,8 +533,18 @@ def frame(night):
     near(c, night)
     despeckle(c, mask=land & ~np.isin(c, [I['wood'], I['roof'], I['lamp'], I['st0']]))
     if night:
-        for (x, y) in ((250, 95), (252, 97), (247, 92)):     # rope teams on the Gouter ridge (~02:00)
-            c[y, x] = I['lamp']
+        # cycle 5: the lights belong to things: the Gouter hut (a small dark block with a lit window on the
+        # Aiguille du Gouter's crest) and three rope teams' headlamps above it ON the ridge crest toward the Dome
+        top = line_of(MASSIF, 3, 0.8, 2)
+        hx = 262
+        hy = int(top[hx]) + 2
+        for dx in range(-2, 3):
+            c[hy - 1, hx + dx] = I['roof']
+            c[hy, hx + dx] = I['wood']
+            c[hy + 1, hx + dx] = I['st0']
+        c[hy, hx] = I['lamp']
+        for x in (256, 251, 246):
+            c[int(top[x]) + 1, x] = I['lamp']
     return c
 
 
