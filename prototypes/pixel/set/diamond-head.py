@@ -199,7 +199,7 @@ class Scene:
                     img[y, x] = tw[k]
             for y in range(tp + 2, HZ - 4, 4):
                 for x in range(x0 + 2, x0 + w - 5, 3):
-                    if r.random() < 0.4:
+                    if r.random() < 0.4 and not (sb and y < tp + 10 and (x < x0 + sb or x + 1 >= x0 + w - sb)):
                         self.lights.append((x, y))
         if self.night:
             for (x, y) in self.lights:
