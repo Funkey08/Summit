@@ -209,7 +209,8 @@ class Scene:
                 d = y - rt[x]
                 k = 0 if (d < 2 and x > 60) else (1 if v < 0.5 else 2) if d < 9 else 2 if v < 0.6 else 3
                 if x < 70 and xq < 70 - (y - 92) * 0.6:
-                    k = 1 if v < 0.45 else 2 if v < 0.75 else 3       # the scrub hill's shaggy face
+                    vv = v + 0.025 * (y - rt[x]) - 0.2                   # pm10: lit crest, darker toward its foot
+                    k = 0 if vv < 0.3 else 1 if vv < 0.55 else 2 if vv < 0.8 else 3   # the scrub hill's shaggy face
                 img[y, x] = rd[k]
         self.ridge_top = rt
         # far golden flat between the ridge and the water (lighter than the near bank: farther)
