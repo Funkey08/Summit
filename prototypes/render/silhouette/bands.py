@@ -36,6 +36,8 @@ CFG = {
                  snow=dict(line=2650, amp=60, wl=900, curv_m=55.0, slope_max=42, slope_m=20)),
     "matterhorn": dict(bands=[0.1, 1.4, 3.2, 5.0, 13.0, 17.0, 22.0, 30.0, 42.0, 60.0],
                        snow=dict(line=3250, amp=120, wl=900, curv_m=45.0, slope_max=52, slope_m=22)),
+    "kilimanjaro": dict(bands=[0.2, 1.0, 2.5, 5.0, 9.0, 15.0, 45.0, 60.0, 80.0, 100.0],
+                        snow=dict(line=5300, amp=90, wl=1200, curv_m=60.0, slope_max=45, slope_m=15)),
 }
 
 

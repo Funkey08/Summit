@@ -60,9 +60,9 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
             roofs = []
             for k in range(nroof):
                 rx = cr.uniform(80, S.FW - 80)
-                ry = cy0 + cr.uniform(10, 30)
+                ry = cy0 + cr.uniform(12, 70)
                 w = cr.uniform(9, 16)
-                roofs.append(np.array([[rx - w, ry], [rx + w, ry], [rx + w * 0.8, ry - 3.5], [rx - w * 0.8, ry - 3.5]]))
+                roofs.append(np.array([[rx - w, ry], [rx + w, ry], [rx + w * 0.8, ry - 5.0], [rx - w * 0.8, ry - 5.0]]))
             rc = {"noon": "#9a5a43", "night": "#2a2c3e", "dusk": "#7a4a55"}[tod]
             cv.fill(cv.mask(roofs), C(rc))
             if tod != "noon":
@@ -116,13 +116,15 @@ PEAKS = {
              "night": {"near": "#141c30"}},
     ),
     "kilimanjaro": dict(
-        seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(512.0, 24.0), zoom=1.22, y_shift=105.0,
+        dem_bands=True, sun={"noon": (80.0, 35.0), "night": (80.0, 35.0), "dusk": (80.0, 35.0)},
+        shade_thr={"noon": 0.3, "night": 0.3, "dusk": 0.3}, blur=(6, 4), min_cells=(200, 30),
+        seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(512.0, 54.0), zoom=1.22, y_shift=105.0,
         moon=(1290.0, 150.0, 15.0),
         birds=[(1240, 230, 6), (1262, 241, 4.5), (1218, 248, 4.5)],
         foreground=acacia_bank(806.0, 4.0, 220, [(330.0, 105.0), (1380.0, 88.0), (1480.0, 66.0)], seed=6,
-                               canopy=(742.0, 14)),
+                               canopy=(668.0, 26)),
         wall_tod="dusk", app_frac=0.66, wall_frac=0.6,
-        pal={"noon": {"lit": "#6f7ea6", "shade": "#56648f", "near": "#2d4446", "bank": "#1e2c2c",
+        pal={"noon": {"lit": "#6f7ea6", "shade": "#56648f", "near": "#55766a", "bank": "#22332f",
                       "detail": "#172122", "snow": "#f2efe6", "cloud": "#e6eef4", "cloud_sh": "#bccbdc"},
              "dusk": {"near": "#2f2c4f"}},
     ),
