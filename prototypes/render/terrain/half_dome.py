@@ -112,6 +112,10 @@ GEOM = dict(face_l=((-154, 149), (-104, 484)), face_r=((66, 2), (91, 484)), crow
 RECOMP_P["day"] = dict(RECOMP_P["day"], geom=dict(GEOM, tones=(0, 2, 1)))
 RECOMP_P["night"] = dict(RECOMP_P["night"], geom=dict(GEOM, tones=(2, 1, 1)))
 RECOMP_P["dusk"] = dict(RECOMP_P["dusk"], geom=dict(GEOM, tones=(2, 1, 1)))
+# cycle 10: bowed face edge, sagging crown arc, a second value low on the face and water streaks
+ORGANIC = dict(bow=16, sag=46, step=360, step_t=0.3, streaks=(-100, -62, -24, 12, 44), streak_t=0.4)
+for _k in ("day", "night", "dusk"):
+    RECOMP_P[_k]["geom"] = dict(RECOMP_P[_k]["geom"], organic=ORGANIC)
 
 
 def _mix(a, b, t):
@@ -191,6 +195,16 @@ def recompose(style, P=None):
             left = line(*g["face_l"])
             (ax0, ay0), (ax1, ay1) = g["crown"]
             crown_y = sy + u * ay0 + (xx - (sx + u * ax0)) * (ay1 - ay0) / (ax1 - ax0)
+            org = g.get("organic")
+            if org:
+                # cycle 10 (lead c9: "the vertical seam and pale flat slab look geometric"): the face's right
+                # edge bows out like the dome's rounded corner (ref-1), and the crown's lower edge sags in a
+                # convex arc instead of a ruler diagonal
+                (fx0, fy0), (fx1, fy1) = g["face_r"]
+                t = np.clip((yy - (sy + u * fy0)) / (u * (fy1 - fy0)), 0, 1)
+                right = right + u * org["bow"] * np.sin(np.pi * t)
+                s = np.clip((xx - (sx + u * ax0)) / (u * (ax1 - ax0)), 0, 1)
+                crown_y = crown_y + u * org["sag"] * np.sin(np.pi * s)
             near_dome = terr & ~far & (yy > sy - 4 * u)
             face = near_dome & (xx > left) & (xx < right)
             back = dome & ~face & (xx >= right)
@@ -199,6 +213,26 @@ def recompose(style, P=None):
             arr[face] = _mix(rock[t_face], hz, P["dome_haze"])
             arr[crown] = _mix(rock[t_crown], hz, P["dome_haze"])
             arr[back & ~crown] = _mix(rock[t_low], hz, P["dome_haze"])
+            if org:
+                # the face as two values: the light falls off down the wall (a slanting step two-thirds down,
+                # toward the next ink) and a few tapering dark water streaks hang from the rim (ref-2, ref-4)
+                fc = np.array(_mix(rock[t_face], hz, P["dome_haze"]), np.float32)
+                nb = 1 if t_face == 2 else 0
+                dk = np.array(_mix(rock[nb], hz, P["dome_haze"]), np.float32) if t_face else fc * 0.8
+                low_y = sy + u * (org["step"] + 0.18 * (xx - sx) / u + 8 * np.sin((xx - sx) / u / 40.0 + 0.6))
+                arr[face & (yy > low_y)] = fc * (1 - org["step_t"]) + dk * org["step_t"]
+                srng = np.random.default_rng(7)
+                for fx in org["streaks"]:
+                    w = u * srng.uniform(5.0, 11.0)
+                    y0 = sy - u * 30                       # streaks run out of the rim (cut by the face's top)
+                    ln = u * srng.uniform(220, 400)
+                    ph = srng.uniform(0, 6.3)
+                    cx = sx + u * fx + (yy - y0) * 0.05 + u * 4 * np.sin((yy - y0) / u / 37.0 + ph)
+                    tt = np.clip((yy - y0) / ln, 0, 1)
+                    half = w * (1 - tt) ** 0.6 * (0.75 + 0.25 * np.sin((yy - y0) / u / 19.0 + ph * 2))
+                    cov = np.clip(half - np.abs(xx - cx) + 0.5, 0, 1) * ((yy >= y0) & (tt < 1))
+                    cov = (cov * face)[..., None]
+                    arr[:] = arr * (1 - cov * org["streak_t"]) + dk * cov * org["streak_t"]
             # whatever dome is left of the face strip joins the canyon walls' shade ink
             arr[dome & ~face & (xx <= left)] = inks["mid"][0]
         # conifer tips along the crown edge (seeded, varied width and height)
