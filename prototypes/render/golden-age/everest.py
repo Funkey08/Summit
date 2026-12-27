@@ -175,27 +175,27 @@ def build(mode, W, H):
     # c15: the long curling ribbons read as a sticker; ref-1 shows a SHORT wedge of blown snow leaving the summit on
     # the lee (east) side, widening downwind and fading out: one wedge (crisp top edge, frayed lower edge) whose
     # opacity falls along its length, a fainter wider layer behind, both seated on the summit ridge
+    # c17 (audit: the gradient wedge read as a soft blurred grey smudge): the plume is now flat poster colour with
+    # crisp edges, two tones (a longer outer streamer mixed toward the sky, a shorter bright core), each tapering
+    # to a point downwind; no opacity ramps
+    def mix(a, b, t):
+        a, b = a.lstrip("#"), b.lstrip("#")
+        return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (0, 2, 4))
     pr = random.Random(12)
-    for (ln, wd, drop, op0, sd) in [(230, 46, 26, 0.55, 121), (170, 30, 14, 0.85, 122)]:
+    for (ln, wd, drop, tone, sd) in [(220, 34, 24, 0.45, 121), (130, 20, 12, 0.0, 122)]:
         g = random.Random(sd)
-        gid = s.uid("pl")
-        s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{sx}" y1="0" x2="{sx + ln * 0.92}" y2="0">'
-                      f'<stop offset="0" stop-color="{c["plume"]}" stop-opacity="{op0}"/>'
-                      f'<stop offset="0.45" stop-color="{c["plume"]}" stop-opacity="{op0 * 0.7:.2f}"/>'
-                      f'<stop offset="1" stop-color="{c["plume"]}" stop-opacity="0"/></linearGradient>')
         top, bot = [], []
         n = 16
         for j in range(n + 1):
             t = j / n
             x = sx - 2 + ln * t
             yc = sy + 3 + drop * t ** 1.2
-            w = 3 + wd * t ** 0.8
-            # billowed top (rounded swells growing downwind), softly frayed underside
-            top.append((x, yc - w * 0.4 - (2 + 7 * t) * abs(math.sin(t * 9.0 + sd)) + g.uniform(-0.8, 0.8)))
-            bot.append((x, yc + w * 0.6 * (1.0 if j % 2 else g.uniform(0.8, 0.95)) + 6 * t))
-        # the wedge's root hugs the lee ridge just below the summit
+            w = (3 + wd * t ** 0.8) * (1 - 0.85 * t ** 3)
+            top.append((x, yc - w * 0.45 - (1.5 + 4 * t) * abs(math.sin(t * 9.0 + sd)) + g.uniform(-0.5, 0.5)))
+            bot.append((x, yc + w * 0.55))
         bot[0] = (sx + 10, sy + 16)
-        s.p(smooth_path(top + bot[::-1]), f"url(#{gid})")
+        tip = (sx - 2 + ln * 1.08, sy + 3 + drop * 1.1)
+        s.p(smooth_path(top + [tip] + bot[::-1]), mix(c["plume"], c["sky"][1][1], tone))
     for k, (dy0, ln, wd, drop, op) in enumerate([]):
         x0, y0 = sx + 4, sy + dy0
         top, bot = [], []
