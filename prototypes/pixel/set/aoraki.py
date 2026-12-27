@@ -119,7 +119,7 @@ PEAKS = [(137, 42), (210, 40)]
 LEFT_FH = [(0, 46), (16, 40), (30, 42), (46, 50), (62, 60), (80, 72), (98, 84), (114, 94), (128, 102), (142, 108)]
 RIGHT_FH = [(142, 108), (156, 102), (170, 96), (186, 92), (204, 90), (222, 86), (240, 82), (256, 79), (272, 76),
             (290, 76), (306, 72), (320, 70)]
-HAZE = [(60, 92), (90, 88), (120, 92), (150, 86), (180, 84), (214, 80), (250, 76), (290, 80), (320, 82)]
+HAZE = [(60, 92), (80, 85), (96, 97), (112, 89), (126, 95), (144, 99), (160, 87), (180, 81), (198, 95), (214, 85), (234, 77), (256, 91), (276, 81), (298, 87), (320, 82)]
 
 
 def sq(pts):
@@ -156,7 +156,7 @@ def divide(c):
     for x in range(W):
         near = min(abs(x - p[0]) for p in PEAKS)
         snowline[x] = top[x] + 10 + max(0, 9 - near // 3)
-    snowline = snowline + vnoise(W, 6, 31, 1.0) + vnoise(W, 13, 32, 3.5)
+    snowline = snowline + vnoise(W, 6, 31, 1.0) + vnoise(W, 9, 32, 4.5)
     sh = vnoise2(W, H, 3, 5, 33)
     swob = vnoise(H, 3, 35, 1.6) + vnoise(H, 9, 36, 2.5)     # the lit/shade split wanders (no ruled seam)
     for x in range(40, W):
@@ -188,7 +188,7 @@ def divide(c):
             break
         pk = min(PEAKS, key=lambda p: abs(x - p[0]))
         drift = -0.25 if x < pk[0] else 0.25            # gullies fan away from the summit
-        ln = 4 + int(q.exponential(5))
+        ln = 4 + int(q.exponential(8))
         fork = ln > 7 and q.random() < 0.4
         gx, gy = float(x), int(snowline[x]) - 1
         for i in range(ln):
@@ -291,13 +291,13 @@ def forest_wall(c):
             d = y - top[x]
             v = lump[y, x]
             nm = 'fo1' if d < 2 else ('fo2' if v > 0.4 else 'fo3')
-            if y == WY and v < 0.5:
+            if False:
                 nm = 'fo3'                                  # the dark foot of the forest, broken (no ruled line)
             c[y, x] = I[nm]
     # canopy crowns (rimu, kamahi, rata): rounded lumps 3-5 px with a lit top, denser where the slope faces us
     q = np.random.default_rng(64)
     for k in range(900):
-        cx, cy = int(q.integers(0, W)), int(q.integers(top.min(), WY - 1))
+        cx, cy = int(q.integers(0, W)), int(q.integers(top.min(), WY + 1))
         if cy < top[cx] + 1 or lump[cy, cx] < 0.25 + q.random() * 0.35:
             continue
         w = 3 + int(q.random() < 0.6) + int(q.random() < 0.2)
@@ -305,7 +305,7 @@ def forest_wall(c):
             edge = dx in (0, w - 1)
             for dy, tone in ((0, 'fo0' if not edge else 'fo1'), (1, 'fo1'), (2, 'fo2')):
                 xx, yy = cx + dx, cy + dy + (1 if edge else 0)
-                if 0 <= xx < W and top[xx] <= yy < WY:
+                if 0 <= xx < W and top[xx] <= yy <= WY:
                     c[yy, xx] = I[tone]
     r = np.random.default_rng(63)
     spires = sorted(set(int(v) for v in r.integers(0, W, 22)))
@@ -347,10 +347,32 @@ def mirror(c, night=False):
             continue
         c[y] = rmap[src[sy]]
     bt = 180 + vnoise(W, 11, 81, 2) + vnoise(W, 3, 82, 1)       # the near bank's top (as near_bank draws it)
-    rt = bt - 9 + vnoise(W, 7, 91, 2) + vnoise(W, 17, 92, 3)
+    # cycle 4 (lead review c3: a plain dark strip along the near bank): no flat band; the sedge and flax
+    # at the bank's edge reflect as ragged dark blade tips hanging into the water, in clumps of 2-px blades
+    q = np.random.default_rng(93)
+    hb = np.zeros(W, int)
+    x = 0
+    while x < W:
+        ln = int(q.integers(3, 14))
+        base = int(q.integers(1, 4))
+        for xx in range(x, min(W, x + ln)):
+            e = min(xx - x, x + ln - 1 - xx)
+            hb[xx] = base + min(e, 3) + (2 if (xx // 2) % 3 == 0 and e > 0 else 0)
+        x += ln + int(q.integers(0, 6))
+    hb = (hb // 1)
+    hb[1::2] = hb[0::2][:len(hb[1::2])]                      # 2-px blades (no 1-px sticks)
     for x in range(W):
-        for y in range(max(WY + 1, rt[x]), min(H, bt[x] + 1)):
-            c[y, x] = I['wa3']
+        for y in range(max(WY + 1, bt[x] - hb[x]), min(H, bt[x] + 1)):
+            c[y, x] = I['fx3'] if bt[x] - y > 0 else I['bank2']
+    # the broken waterline at the far shore (pixlib rule: never one ruled line): short sky-lit calm runs
+    q = np.random.default_rng(94)
+    x = int(q.integers(0, 10))
+    while x < W:
+        ln = int(q.integers(4, 16))
+        if q.random() < 0.55:
+            for xx in range(x, min(W, x + ln)):
+                c[WY + 1, xx] = I['wa1'] if not night else I['wa2']
+        x += ln + int(q.integers(6, 24))
 
 
 def lake(c, night, f=0):
@@ -383,20 +405,49 @@ def near_bank(c):
             elif False:
                 n = 'bank2'                                       # wet hollows
             c[y, x] = I[n]
-
+    # cycle 4 (lead review c3: the bank was two plain bands): tussock and sedge mounds of different widths and
+    # heights, drawn far to near, smaller toward the water, each lit on top-left and shaded on its right flank
+    q = np.random.default_rng(87)
+    mounds = []
+    for k in range(34):
+        x0 = int(q.integers(-6, W))
+        dep = q.random() ** 0.8
+        y0 = int(t[min(W - 1, max(0, x0))] + 3 + dep * (H - t.min() - 2))
+        w = int(5 + dep * 14 + q.integers(0, 6))
+        h = int(2 + dep * 4 + q.integers(0, 2))
+        mounds.append((y0, x0, w, h, q.random()))
+    for (y0, x0, w, h, sk) in sorted(mounds):
+        pk = x0 + int(w * (0.3 + 0.4 * sk))
+        for x in range(x0, x0 + w):
+            if not 0 <= x < W:
+                continue
+            e = (pk - x) / max(1, pk - x0) if x < pk else (x - pk) / max(1, x0 + w - pk)
+            top = y0 - int(round(h * (1 - e ** 1.6)))
+            for y in range(max(t[x] + 1, top), min(H, y0 + 1)):
+                d = y - top
+                if d == 0 and x < pk + 1:
+                    n = 'fx2'
+                elif x > pk + (w // 5):
+                    n = 'bank2'
+                else:
+                    n = 'bank1' if d > 1 else 'bank0'
+                c[y, x] = I[n]
     # harakeke fans: stiff sword leaves from one base, arching out, with dark flower stalks (ref-3, ref-5)
-    def flax(bx, by, h, n, seed):
+    def flax(bx, by, h, n, seed, stalks=1, tilt=0.0, spread=1.0):
         q = np.random.default_rng(seed)
-        angs = [-1.0 + 2.0 * k / max(1, n - 1) + q.uniform(-0.1, 0.1) for k in range(n)]
+        angs = [tilt + spread * (-1.0 + 2.0 * k / max(1, n - 1)) + q.uniform(-0.12, 0.12) for k in range(n)]
         lens = [h * (0.6 + 0.4 * (1 - abs(a))) * q.uniform(0.85, 1.1) for a in angs]
-        stalk_x = bx + int(q.integers(-2, 3))
-        for i in range(int(h * 1.15)):                      # one dark flower stalk with a pod tip, behind
-            y = by - i
-            x = stalk_x + (i // 12)
-            if 0 <= x < W and 0 <= y < H:
-                c[y, x] = I['stalk']
-                if (i < h * 0.75 or i % 3 == 0) and x + 1 < W:   # a stout stalk (2 px), pods at the tip
-                    c[y, x + 1] = I['stalk']
+        for s_ in range(stalks):                            # 0-3 dark flower stalks, each its own height and lean
+            sx = bx + int(q.integers(-3, 4)) + s_ * 3
+            sh_ = int(h * q.uniform(0.8, 1.3))
+            sl = int(q.choice([-14, 12, 20, 0]))
+            for i in range(sh_):
+                y = by - i
+                x = sx + (i // sl if sl else 0)
+                if 0 <= x < W and 0 <= y < H:
+                    c[y, x] = I['stalk']
+                    if (i < sh_ * 0.75 or i % 3 == 0) and x + 1 < W:   # a stout stalk (2 px), pods at the tip
+                        c[y, x + 1] = I['stalk']
         order = sorted(range(n), key=lambda k: -abs(angs[k]))  # outer leaves first, the upright centre on top
         for k in order:
             ang, ln = angs[k], lens[k]
@@ -410,13 +461,13 @@ def near_bank(c):
                     c[y, x] = I[col]
                     if s < 0.8 and 0 <= x + 1 < W:
                         c[y, x + 1] = I['fx1' if lit else 'fx3']
-    flax(16, H - 1, 36, 17, 1)
-    flax(48, H + 1, 24, 12, 2)
-    flax(294, H - 1, 40, 18, 3)
-    flax(262, H + 1, 22, 11, 4)
-    flax(158, H + 3, 15, 9, 5)
-    flax(214, H + 4, 12, 8, 6)
-    flax(104, H + 5, 10, 7, 7)
+    flax(16, H - 1, 36, 17, 1, stalks=2, tilt=0.15, spread=1.1)
+    flax(52, H + 1, 22, 10, 2, stalks=0, tilt=-0.25, spread=0.7)
+    flax(296, H - 1, 42, 19, 3, stalks=3, tilt=-0.1, spread=1.0)
+    flax(258, H + 2, 20, 9, 4, stalks=0, tilt=0.3, spread=0.8)
+    flax(158, H + 3, 14, 8, 5, stalks=1, tilt=-0.2, spread=0.6)
+    flax(222, H + 4, 11, 6, 6, stalks=0, tilt=0.1, spread=1.2)
+    flax(100, H + 5, 9, 6, 7, stalks=0, tilt=0.35, spread=0.5)
     # (cycle 3: five more small fans along the bottom edge read as a stamped row; groups now uneven)
     # sedges and raupo along the water's edge: short upright blades in clumps of varied height
     q = np.random.default_rng(88)
