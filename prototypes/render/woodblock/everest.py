@@ -307,7 +307,7 @@ def draw(v, mode):
     # by the skyline on both sides (no blunt ends on the snow, so it reads as rock strata, not a sticker)
     # c9 (lead review c8: a thin even belt wrapped round the pyramid): broader, tilted more, and it fades
     # down into the face (graded wipe band -> snow) instead of a hard lower edge
-    yb0, dip, th = SY + 72, 0.16, 36.0
+    yb0, dip, th = SY + 74, 0.18, 24.0
 
     def band_y(x):
         return yb0 + (x - SX) * dip
@@ -324,9 +324,10 @@ def draw(v, mode):
         top.append((xx, yy + 1.8 * math.sin(xx / 13.0) + lr.uniform(-1.0, 1.0)))
         bot.append((xx, yy + th + 2.4 * math.sin(xx / 17.0 + 1.1) + lr.uniform(-1.2, 1.2)))
     myb = v.mask([top + bot[::-1]]) * m2
-    # one graded wipe for the whole band (per-slice wipes left faint vertical seams), centred on its middle
+    # c13 (audit c12: a soft airbrushed smudge): one crisp printed block with ragged edges, a slight wipe
+    # inside it only (lighter at its top), so the band reads as a sharp layer of rock, not a blur
     yc = band_y((xl + xr) / 2)
-    v.bokashi(myb, p["band"], yc - 2, p["snow"], yc + th + 8, gamma=1.3, alpha=0.75)
+    v.fill(myb, p["band"], alpha=0.8)
     v.fill(myb * shade_full, p["snowsh"], alpha=0.45)
     # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
     # rock is rooted in the mountain (not a cap set on it)
