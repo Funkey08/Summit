@@ -245,9 +245,21 @@ def build(mode, W, H):
             continue
         r = 5 + 0.045 * (y0 - 800) + br.uniform(0, 4)
         r = max(4, r)
-        s.p(path([(x0 - r * 1.3, y0), (x0 - r, y0 - r * 0.7), (x0 + r * 0.2, y0 - r), (x0 + r * 1.2, y0 - r * 0.5),
-                  (x0 + r * 1.4, y0)]), c["gneiss2"])
-        s.p(path([(x0 - r, y0 - r * 0.7), (x0 + r * 0.2, y0 - r), (x0 + r * 1.2, y0 - r * 0.5), (x0, y0 - r * 0.4)]), c["gneiss3"])
+        # eve c2 (one boulder recipe): each stone gets its own aspect and outline from a per-stone rng (the main
+        # draws are unchanged, so positions/sizes stay put): flat slab, tall block or rounded lump
+        rv = random.Random(int(x0 * 7) + 1)
+        kind = rv.randrange(3)
+        sx_, sy_ = [(1.35, 0.6), (0.85, 1.3), (1.0, 1.0)][kind]
+        sx_ *= rv.uniform(0.85, 1.15)
+        sy_ *= rv.uniform(0.85, 1.15)
+        if kind == 2:
+            outline = [(-1.2, 0), (-1.1, -0.5), (-0.5, -0.95), (0.4, -1.0), (1.1, -0.6), (1.3, 0)]
+            top = [(-1.1, -0.5), (-0.5, -0.95), (0.4, -1.0), (1.1, -0.6), (0.1, -0.45)]
+        else:
+            outline = [(-1.3, 0), (-1, -0.7), (0.2, -1), (1.2, -0.5), (1.4, 0)]
+            top = [(-1, -0.7), (0.2, -1), (1.2, -0.5), (0, -0.4)]
+        s.p(path([(x0 + a * r * sx_, y0 + b * r * sy_) for a, b in outline]), c["gneiss2"])
+        s.p(path([(x0 + a * r * sx_, y0 + b * r * sy_) for a, b in top]), c["gneiss3"])
     s.add("</g>")
 
     # ---- Lac Blanc in the foot: milky turquoise, mirroring the near shore (partial reflection), a dark stony lip
