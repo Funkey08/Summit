@@ -56,7 +56,7 @@ PAL = {
         bank=['#2a2d2a', '#202420', '#191c19', '#121512', '#0b0d0b'],
         susuki=['#8f90a0', '#6c6e80', '#4b4d5e'], reed=['#1d211c', '#141712'],
         maple=['#5a2a34', '#4a222d', '#3a1c27', '#2c1620', '#1f1018'], trunk=['#17121a', '#0f0c12'],
-        bird='#0b1024', hiker='#fff0be', trail='#3d4566', star='#fff8e6', star2='#9aa6c8',
+        bird='#9aa6c8', hiker='#fff0be', trail='#3d4566', star='#fff8e6', star2='#9aa6c8',
     ),
 }
 
