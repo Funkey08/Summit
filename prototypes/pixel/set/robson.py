@@ -129,12 +129,14 @@ def paint_face(P, img, mask, M, ridge, night):
                         c = sn[2]                              # shaded snow in the gullies
             elif t < 0.75:
                 # mid face: grey rock walls, snow on ledges of varied length; some steep beds bare
-                if on_ledge and ledge_snow and not broken:
+                if on_ledge and ledge_snow and not broken and g > 0.38:   # c9: gullies shed their snow
                     c = sn[1] if lit else sn[2]
                     if t < 0.5 and lit and bedw > 0.55:
                         c = sn[0]                              # fresh, broad ledges just below the white
                 else:
                     c = rk[1] if lit else rk[2]
+                    if lit and bedw < 0.3:
+                        c = rk[2]                              # c9: a steep darker cliff band (ref-1 layering)
                     if g < 0.32:
                         c = rk[3]
             else:
@@ -155,7 +157,7 @@ def paint_face(P, img, mask, M, ridge, night):
     for y in range(int(sy) + 34, FACE_BASE + 4):
         if y in (int(sy) + 47, int(sy) + 48, int(sy) + 58):   # c8: two short breaks only (no dash line)
             continue
-        xx = wx + int((y - sy) * 0.04 + (wob(y / 4.0 + 40) - 0.5) * 3.2)   # c8: follows the gully, not a ruled line
+        xx = wx + int(round((y - sy) * 0.04 + (wob(y / 7.0 + 40) - 0.5) * 4.5))   # c9: gentle drift, no lightning zigzag
         for d in (0, 1):
             img[y, xx + d] = sn[1] if d == 0 else sn[2]
 
