@@ -157,11 +157,15 @@ enum Audit {
         }
         out["items"] = items
         var trails: [String: Any] = [:]
+        var hikers: [String: Any] = [:]
         for p in [0.05, 0.4, 0.95] {
             let t = builder.build(mountain: m, progress: p, hour: 12, season: nil, seed: 0, size: size, focusX: 0.5)
             trails[String(format: "%.2f", p)] = trail(t)
+            // the hiker as drawn: [x, y, solid (1) or outlined behind a ridge (0)]; [] when there is none
+            hikers[String(format: "%.2f", p)] = t.trail.hiker.map { [r($0.x), r($0.y), t.trail.hikerVisible ? 1 : 0] } ?? []
         }
         out["trail"] = trails
+        out["hiker"] = hikers
         return out
     }
 
