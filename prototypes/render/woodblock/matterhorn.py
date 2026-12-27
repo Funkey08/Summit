@@ -59,8 +59,9 @@ def draw(v, mode):
     if mode == "dawn":
         v.radial(full, "#ffd3b0", v.fx0 + fw * 0.95, 600, 40, 520, alpha=0.45)
     # Yoshida's clouds: long lobed banks; one streams off the lee (right) of the summit like a banner cloud
-    for (cx, cy, w, h, sd) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 46, 201), (930, 285, 300, 30, 202)]:
-        wb.yoshida_cloud(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh2"], base_tilt=-6.0)
+    # c8: layered flat-bottomed banks (blind reviews preferred them to lobed puffs)
+    for (cx, cy, w, h, sd) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 42, 201), (930, 285, 300, 28, 202)]:
+        wb.flat_bank(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- far ranges (layers 0 and 1): pale snowy blocks, a thin coloured key ----------
     v.bokashi(v.mask([pts(L0) + [(1600, WY), (0, WY)]]), p["far2"], 590, p["far"], 700)
     m1 = v.mask([pts(L1) + [(1600, WY), (0, WY)]])
@@ -85,17 +86,16 @@ def draw(v, mode):
         xr = float(np.interp(y, hy, hx)) - 1
         if xr - xl < 12:
             continue
-        xa = lr.uniform(xl, xl + (xr - xl) * 0.5)
-        xb = min(xr, xa + lr.uniform(0.15, 0.6) * (xr - xl))
-        th = lr.uniform(2.0, 6.0)
-        tilt = lr.uniform(-3, 7)  # strata dip a little, each ledge its own way
-        if xb - xa > 40 and lr.random() < 0.5:
-            # a broken ledge: two pieces with a rock gap
-            xm = xa + (xb - xa) * lr.uniform(0.35, 0.6)
-            ledges.append([(xa, y), (xm - 3, y + tilt * 0.4), (xm - 6, y + th * 0.8), (xa + 5, y + th * 0.5)])
-            ledges.append([(xm + 4, y + tilt * 0.5), (xb, y + tilt), (xb - 3, y + tilt + th), (xm + 9, y + tilt * 0.5 + th * 0.6)])
-        else:
-            ledges.append([(xa, y), (xb, y + tilt), (xb - 3, y + tilt + th), (xa + 6, y + th * 0.5)])
+        # c8 (floating white dashes on the face): every ledge now starts AT the skyline edge (cut by the
+        # silhouette) and tapers to a point inward along its stratum, fewer of them, so they read as snow
+        # caught on the strata, not flecks pasted on the face
+        if lr.random() < 0.55:
+            continue
+        xa = xl - 10
+        xb = xl + lr.uniform(0.2, 0.8) * (xr - xl)
+        th = lr.uniform(4.0, 8.5)
+        tilt = lr.uniform(2, 9)
+        ledges.append([(xa, y), (xb, y + tilt), (xb - 4, y + tilt + th * 0.35), (xa, y + th)])
     v.fill(v.mask(ledges) * meast, p["snow"], alpha=0.85)
     # north face: a snow block cut by dark rock ribs running down the fall line
     xe = 1036.0
@@ -163,12 +163,14 @@ def draw(v, mode):
     # the Riffelhorn crag: lighter ledge blocks along its strata (ref-1, ref-4)
     rl, rs = [], []
     for k in range(15):
-        y = 90 + k * 38 + lr.uniform(-10, 10)
+        y = 90 + k * 38 + lr.uniform(-16, 16)
         xr = float(np.interp(y, L3[:190], XS[:190])) - 3
         xa = max(v.fx0 - 30, xr - lr.uniform(60, 200))
         th = lr.uniform(4, 10)
+        if lr.random() < 0.4:  # c8: fewer, unevenly spaced strata (an even ladder of stripes read as ruled)
+            continue
         rl.append([(xa, y + 18), (xr, y), (xr - 6, y + th), (xa + 10, y + 18 + th * 0.8)])
-    v.fill(v.mask(rl) * m3, p["riff2"] if mode != "noon" else "#4f5e4e", alpha=0.85)
+    v.fill(v.mask(rl) * m3, p["riff2"] if mode != "noon" else "#4f5e4e", alpha=0.45)
     v.keyline(pts(L3), p["key"], 1.2, seed=7)
     # night: the Hornli hut and a few climbers' headlamps on the ridge (warm points)
     if mode == "night":
@@ -221,7 +223,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     for mode, name in [("noon", "matterhorn-h12.00-app.png"), ("night", "matterhorn-h21.00-app.png")]:
         v = wb.app_view()
