@@ -326,6 +326,8 @@ class Scene:
             t -= 3 * max(0, 1 - abs(x - 150) / 18) ** 1.5
             t -= 4 * max(0, 1 - abs(x - 262) / 20) ** 1.5
             t += 2 * max(0, (x - 200) / 120)                        # lower and thinner to the right
+            t += 7 * max(0, 1 - abs(x - 236) / 24) ** 1.2           # a low saddle: the band thins to a few px
+            t += 4 * max(0, 1 - abs(x - 128) / 14) ** 1.2
             top[x] = t
             # flow fronts as rounded lobes onto the floor (thickness varies 8-30 px, never one ruled stripe)
             b = 112.0 + 3 * (n1(x * 0.09 + 3) - 0.5) + 2 * (n1b(x * 0.31 + 5) - 0.5)
