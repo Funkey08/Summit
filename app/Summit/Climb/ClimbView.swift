@@ -30,14 +30,22 @@ struct ClimbView: View {
                                                          width: min(560, w.width - 2 * ExpeditionView.Layout.margin),
                                                          height: 230))
                     ZStack(alignment: .bottomLeading) {
-                        // The same edgeless wash as the Expedition's plan line, a little taller:
-                        // cream under dark ink by day, dusk under cream ink at night. No box.
-                        LinearGradient(colors: [(bottomInk ? PosterTitle.cream : PosterTitle.printInk).opacity(0),
-                                                (bottomInk ? PosterTitle.cream : PosterTitle.printInk)
-                                                    .opacity(bottomInk ? 0.3 : 0.4)],
+                        // The same edgeless wash as the Expedition's plan line, taller and held
+                        // under the printed block: it rises from nothing, holds over the small
+                        // print and fades out to the right (no edge, no box): cream under dark
+                        // ink by day, dusk under cream ink at night.
+                        let wash = bottomInk ? PosterTitle.cream : PosterTitle.printInk
+                        let a = 0.5
+                        LinearGradient(stops: [.init(color: wash.opacity(0), location: 0),
+                                               .init(color: wash.opacity(a * 0.8), location: 0.4),
+                                               .init(color: wash.opacity(a), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
-                            .frame(height: 300)
+                            .frame(height: 320)
                             .frame(maxWidth: .infinity)
+                            .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                                         .init(color: .black, location: min(0.8, 540 / max(1, w.width))),
+                                                         .init(color: .clear, location: min(0.98, 780 / max(1, w.width)))],
+                                                 startPoint: .leading, endPoint: .trailing))
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
 
@@ -111,7 +119,7 @@ struct ClimbTitle: View {
     var progress: Double
     var window: CGSize
 
-    struct Placement { var top: CGFloat; var size: CGFloat; var width: CGFloat; var day: Bool }
+    struct Placement { var x: CGFloat; var top: CGFloat; var size: CGFloat; var width: CGFloat; var day: Bool }
 
     static let sizes: [CGFloat] = Array(stride(from: CGFloat(96), through: 40, by: -4))
 
@@ -139,33 +147,40 @@ struct ClimbTitle: View {
             if w > maxWidth { size = max(step * 0.4, (step * maxWidth / w).rounded(.down) - 1); w = maxWidth }
             let fnt = NSFont(name: PosterTitle.titleFace, size: size) ?? font
             let height = 24 + fnt.ascender - fnt.descender
-            var top = TopBar.height + 22
+            let base = TopBar.height + 22
+            var top = base
             // Step under any sun, moon or cloud the block would print over.
             for _ in 0..<3 {
                 let block = CGRect(x: margin, y: top, width: w, height: height)
                 guard let k = keepOut.filter({ $0.insetBy(dx: -12, dy: -12).intersects(block) }).map(\.maxY).max() else { break }
                 top = k + 12
             }
-            let block = CGRect(x: margin, y: top, width: w, height: height)
-            let caps = CGRect(x: margin, y: top + 24 + fnt.ascender - fnt.capHeight, width: w, height: fnt.capHeight)
-            let place = Placement(top: top, size: size, width: w, day: ink(caps))
-            last = place
-            if keepOut.contains(where: { $0.insetBy(dx: -12, dy: -12).intersects(block) }) { continue }
-            if let s = summit, margin + w + 48 > s.x, block.maxY + 48 > s.y { continue }
-            if let land = BackdropTone.landTop(mountain: m, library: libs.library, look: look, size: window, focusX: f,
-                                               from: margin - 16, to: margin + w + 8, progress: progress),
-               land < caps.maxY + 16 { continue }
-            Self.log(m, place, window)
-            return place
+            // Candidates: on the margin under the sun or moon; else at the usual height,
+            // slid right past it (up to 160 pt), like the Expedition's title.
+            var spots: [(x: CGFloat, top: CGFloat)] = [(margin, top)]
+            if top > base { spots += stride(from: margin + 8, through: margin + 160, by: 8).map { ($0, base) } }
+            for (x, top) in spots {
+                let block = CGRect(x: x, y: top, width: w, height: height)
+                let caps = CGRect(x: x, y: top + 24 + fnt.ascender - fnt.capHeight, width: w, height: fnt.capHeight)
+                let place = Placement(x: x, top: top, size: size, width: w, day: ink(caps))
+                if last == nil || x == margin { last = place }
+                if keepOut.contains(where: { $0.insetBy(dx: -12, dy: -12).intersects(block) }) { continue }
+                if let s = summit, x + w + 48 > s.x, block.maxY + 48 > s.y { continue }
+                if let land = BackdropTone.landTop(mountain: m, library: libs.library, look: look, size: window, focusX: f,
+                                                   from: x - 16, to: x + w + 8, progress: progress),
+                   land < caps.maxY + 16 { continue }
+                Self.log(m, place, window)
+                return place
+            }
         }
-        return last ?? Placement(top: TopBar.height + 22, size: 40, width: 200, day: true)
+        return last ?? Placement(x: margin, top: TopBar.height + 22, size: 40, width: 200, day: true)
     }
 
     private static var logged: Set<String> = []
     /// SUMMIT_TITLE_LOG=1: print each placement once (for the snapshot measures).
     static func log(_ m: Mountain, _ p: Placement, _ window: CGSize) {
         guard ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil else { return }
-        let line = "climbtitle \(m.id) \(Int(window.width))x\(Int(window.height)) top=\(Int(p.top)) size=\(Int(p.size)) w=\(Int(p.width)) ink=\(p.day ? "ink" : "cream")"
+        let line = "climbtitle \(m.id) \(Int(window.width))x\(Int(window.height)) x=\(Int(p.x)) top=\(Int(p.top)) size=\(Int(p.size)) w=\(Int(p.width)) ink=\(p.day ? "ink" : "cream")"
         if logged.insert(line).inserted { FileHandle.standardError.write((line + "\n").data(using: .utf8)!) }
     }
 
@@ -189,7 +204,7 @@ struct ClimbTitle: View {
                 .accessibilityAddTraits(.isHeader)
         }
         .padding(.top, place.top)
-        .padding(.leading, ExpeditionView.Layout.margin)
+        .padding(.leading, place.x)
     }
 }
 
