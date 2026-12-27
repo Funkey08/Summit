@@ -44,7 +44,7 @@ PAL = {                             # High Atlas spring: dark andesite wall, och
         ochre=['#4a4a62', '#3e3e55', '#333348', '#28283a'],
         haze=['#2c3860', '#253154'],
         green=['#2c3c40', '#243236', '#1c282c', '#152024'],
-        juniper=['#141c20'],
+        juniper=['#24283a'],
         earth=['#5c5668', '#4a4558', '#3a3648', '#2b2838'],
         field=['#343244', '#2a2838'],
         trunk=['#141016'], robe=['#8a8ea6'], win='#ffcf6e', lamp='#ffaf52',
@@ -147,7 +147,7 @@ class Scene:
         self.P = P = Palette(PAL[tod], keep_apart=[{'ochre', 'earth'}, {'ochre', 'field'}, {'rock', 'ochre'}])
         self.sky = layer()
         paint_sky(P, self.sky, 112, calm=70, clamp=True)
-        self.orb = (276, 22, 4.6) if night else (286, 16, 5.0)
+        self.orb = (259, 13, 4.6) if night else (286, 16, 5.0)
         paint_orb(P, self.sky, *self.orb, crescent=night)
         self.skyset = set(P.ramp('sky'))
         land = self.land = layer()
