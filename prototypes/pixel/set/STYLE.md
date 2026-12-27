@@ -33,6 +33,9 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
 - `paint_sky(P, img, bottom, calm=70)`: flat bands, darkest at the top, palest at the horizon. Band edges
   undulate gently (no ruled lines). **No dither above row 70** (the title area). Below it, a 4-row ordered
   (Bayer) seam where two bands meet: the only dither in a sky.
+- New scenes pass **`clamp=True`** (cycle 3): a band bound that lands at ~68-74 otherwise puts its seam dither
+  (plus the band wave) into the title rows (Half Dome had 41 isolated px at rows 68-70). With clamp, rows above
+  `calm` always get the hard band edge. Default False only so existing stills stay byte-identical.
 - Sun and moon: a **crisp flat disc** (moon a crescent), 4-6 px radius. **No halo, no glow, no dithered ring.**
 - Stars (night only): 1 px, two tones (`star`, `star2`), twinkle on whole-loop harmonics, never over land or
   cloud, sparser near the horizon.
@@ -81,6 +84,13 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
 - **Sea of cloud / cloud belt** (`cloud_belt()`): flat-topped fill with irregular cumulus heaps on top (a back
   row and a lower front row, each with a lit cap), rolling in place (heaps breathe, a low swell runs along the
   top, whole cycles per loop), rounded gaps where the photos show what is behind. Never one striped band.
+- **A broken belt of separate masses** (`cloud_masses(P, seed, x0, x1, base, gaps)` + `paint_masses(img,
+  masses, t)`, lifted from Kilimanjaro, cycle 3): when the photos show separate cumulus masses of very different
+  size sitting on a forest (Kilimanjaro, Kenya, Aoraki's west coast) rather than a flat sea, use this instead of
+  `cloud_belt`: a back row of cell-sprite masses overlapping by ~half, a lower front row of small masses on their
+  feet, `gaps` where the forest shows, optional loose `scraps` drawn after the land in front. Each mass rises
+  and sinks 1 px on its own phase (one cycle per loop): no drift, no sway, no boil. Scraps must be large enough
+  to read as cloud (>= 12x4 px) and sit in front of something; a lone 6-px puff reads as a stray.
 
 ## 8. Water
 - `make_lut()` maps every palette colour to its reflection inside the palette (no alpha).
@@ -94,6 +104,18 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
 - Night: broken vertical light streaks under every lit window and lamp (`light_streaks`).
 - Reflections of finely textured rock (a snow lattice, lit/dark speckle) are calm: `make_lut(..., flatten={'rock':
   2, 'snow': 3})` merges neighbouring steps before the mapping, so the mirror shows one tone per group.
+- **Mirror candidates** (cycle 3): `make_lut` snaps each reflection to the nearest candidate colour, so a pale
+  non-water ramp (snags, meadow, sand, lichen) among the candidates can win over snow and a white peak mirrors
+  as beige blotches (Rainier). Pass only water/snow/ice/rock/forest/hill/sky/cloud ramps (`MIRROR_RAMPS`), or
+  `cand=[indices]` explicitly, or `pale_guard=150` (drops candidates brighter than luma 150 unless they belong to
+  water/snow/ice/sky/cloud/far). Then look at the mirror at full size.
+- **Glassy ponds** (Denali's Reflection Pond, Rainier's Reflection Lake on a still morning): `paint_lake(...,
+  ripples=False)` draws no ripple dashes at all (add `shimmer=0` for a perfectly still mirror); draw your own
+  sparse ripples on top if the scene wants a few, never use a huge `calm` as a switch.
+- **Near bank in front of the reflection** (`paint_lake(..., mirror_rows=...)`): when a tall near bank stands
+  between the lake and the far land, a plain mirror shows mostly the bank. Give `mirror_rows` (a list of
+  `H - wy` source rows, or a function y -> source row; < 0 = open water) so that after a 2-3 row bank edge the
+  lake mirrors the rows above the far land's foot. Such a lake exports as an ordinary stage (no `reflect` item).
 - **Open, windy sea** (bays, oceans: Table Mountain, Diamond Head, Victoria Peak): no mirror. `paint_sea()`:
   value bands from a dark horizon to a light shore, blinking streaks and whitecaps, rolling breakers that build
   far out and die into the wash (one spacing per loop), foam lace on the shore.
@@ -150,6 +172,13 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
    Measure: `python -m pixlib.check <png>` prints `isolated` (art pixels unlike all 4 neighbours) overall and
    in the title rows; the title area should hold only stars/birds. `despeckle(layer, mask)` cleans noise-driven
    shading (paint_hero does it by default); never despeckle a layer holding stars, windows or lamps.
+   **Hairlines** (cycle 3): the same CLI prints `hairlines()`: `v_runs` = 1-px-wide vertical runs >= 6 px
+   (combed flutes, 1-px trunks, snags, scratch ribs) and `h_runs` = 1-row horizontal runs >= 6 px (ruled rims,
+   cirrus streaks, ruled waterlines). Aim: v_runs near 0 apart from deliberate poles/masts (Everest 64 -> 3);
+   compare h_runs before/after a change and name every long one that is deliberate (a broken lit crest row,
+   a flag string). `hairlines(native_array, region=(x0, y0, x1, y1))` measures one area.
+   Fixes: quantize per-column noise to 2 px (`floor(x / 2)`), trunks >= 2 px wide when taller than 6 px, snow
+   ribs as 2-3 px wedges, cirrus as 2-row lenses with a broken lower edge.
 7. A designed night (moon/stars, lit windows, headlamps if the climb is at night).
 8. Consistent with this sheet: grid, outline rule, sky, clouds, water.
 Ask "could this pass for AI-generated copy-paste?" and fix until the answer is no.
@@ -171,6 +200,15 @@ Ask "could this pass for AI-generated copy-paste?" and fix until the answer is n
   built from cell cumulus of varied height with real breaks, never one scalloped strip.
 - **Stone fields** (`stone_field(img, P, y0, y1)`): boulders growing toward the viewer, varied shapes from
   round to blocky, lit top-left; paint the gravel ground first. Never a tiled pavement of equal polygons.
+- **Ground and wall texture** (cycle 3): `vnoise2(seed)(x, y)` is a real 2-D value noise (scalars or arrays).
+  Use it for tussock, bog, gravel, lichen and moorland patches, never `n(x) + n(y)` from two 1-D noises (plaid
+  bands) or `n(x/a + y*b)` (diagonal streaks). Threshold it into 2-3 flat tones; stretch x by 2-3 so patches
+  lie flat in depth; despeckle the result (never over deliberate 1-px features).
+- **Scenes with a fixed named palette** (matterhorn.py, aoraki.py): wrap it once in `NamedPalette(I, cols,
+  ramps={...})` (pixlib.palette) instead of a per-scene `_PA` class; families like `sky0..sky4`, `cl0..cl3`
+  become ramps by stem automatically. Every pixlib helper (paint_sky, cloud_sprite, make_lut with flatten,
+  paint_lake, despeckle) then works on the scene's own palette; a 4-step water ramp is fine. A scene-local
+  mirror table is also acceptable if it stays inside the palette.
 
 ## 13. How to start a new mountain
 1. Read `references/<id>/notes.md`, look at every photo; read `extension/data/mountains/<id>.json`

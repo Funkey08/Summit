@@ -28,6 +28,26 @@ def vnoise(seed, n=512):
     return f
 
 
+def vnoise2(seed, n=64):
+    """2-D value noise f(x, y) in 0..1 (random n x n grid, smoothstep bilinear, periodic with period n).
+    Use for ground/wall patches (tussock, bog, gravel, lichen): n(x) + n(y) gives plaid bands and
+    n(x/a + y*b) diagonal streaks. Scalars or numpy arrays (same values either way; lifted from
+    mount-kenya.py, values identical)."""
+    g = rng(seed).random((n, n))
+
+    def f(x, y):
+        x = np.asarray(x, dtype=float)
+        y = np.asarray(y, dtype=float)
+        xi, yi = np.floor(x).astype(int), np.floor(y).astype(int)
+        tx, ty = x - xi, y - yi
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a, b = g[yi % n, xi % n], g[yi % n, (xi + 1) % n]
+        c, d = g[(yi + 1) % n, xi % n], g[(yi + 1) % n, (xi + 1) % n]
+        v = (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
+        return float(v) if np.ndim(v) == 0 else v
+    return f
+
+
 def layer(fill=-1):
     """A new H x W index layer (-1 = transparent)."""
     return np.full((H, W), fill, dtype=np.int16)
