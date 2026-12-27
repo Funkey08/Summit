@@ -22,7 +22,7 @@ PAL = {
     "noon": dict(
         sky=[(0, "#2a5ca6"), (0.55, "#6b9ccf"), (1, "#d7e4e6")],
         lit="#6f6fa6", shade="#55578e", ice="#fbf9f2", ice_shade="#c9d2ea", rim="#ffffff",
-        cloud="#fffaf0", cloud_under="#cfd3e6", haze="#9799c6", forest="#2f4038", forest2="#263530",
+        cloud="#fbfaf4", cloud_under="#cfd3e6", haze="#9799c6", forest="#2f4038", forest2="#263530",
         plain="#d6b46a", plain2="#c29a52", road="#b9572f", road2="#9a4426",
         wall="#f1e9d8", roof=["#b5452a", "#8a4a36", "#9aa0a2", "#c46a3a"], win=None,
         tree="#3d4e34", tree2="#2e3d29", acacia="#2a2e22", banana="#4f7a3a", banana2="#3b5f2c", light="left"),
@@ -68,13 +68,35 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{dc})">')
     s.p(dome, c["lit"] if c["light"] == "left" else c["shade"])
     # the face toward the light: one big facet split along a fall line that kinks around spurs (never ruled)
-    kink = [(0, -20), (-4, 40), (10, 110), (18, 170), (40, 250), (62, 330), (120, 760 - sy)]
+    # c14: the split zig-zags round spurs and gullies (it read as one straight diagonal): a stepped polyline,
+    # then shade gullies (barrancos) cut into the lit face and lit spurs pushing into the shade face
+    kink = [(0, -20), (-6, 30), (16, 62), (4, 104), (34, 140), (22, 188), (60, 226), (44, 270), (88, 312),
+            (70, 360), (120, 420), (150, 760 - sy)]
     if c["light"] == "left":
         line = [(sx + 40 + dx, sy + dy) for dx, dy in kink]
-        s.p(smooth_path(line, close=False) + f" L1610,760 L1610,{sy - 20} Z", c["shade"])
+        s.p(path(line + [(1610, 760), (1610, sy - 20)]), c["shade"])
     else:
         line = [(sx - 30 + dx * 0.8, sy + dy) for dx, dy in kink]
-        s.p(smooth_path(line, close=False) + f" L1610,760 L1610,{sy - 20} Z", c["lit"])
+        s.p(path(line + [(1610, 760), (1610, sy - 20)]), c["lit"])
+    lit_col = c["lit"] if c["light"] == "left" else c["shade"]
+    far_col = c["shade"] if c["light"] == "left" else c["lit"]
+    gr = random.Random(141)
+
+    def wedge(x0, y0, ln, w, lean, col):
+        # a gully: pointed at both ends, widest a third of the way down, gently curving down the fall line
+        left, right = [], []
+        for k in range(9):
+            t = k / 8
+            ww = w * 0.5 * math.sin(math.pi * min(1.0, t ** 0.75)) + 0.3
+            cx_ = x0 + lean * ln * t + 6 * math.sin(t * 2.2) * lean
+            left.append((cx_ - ww + gr.uniform(-1, 1), y0 + ln * t))
+            right.append((cx_ + ww * 0.8 + gr.uniform(-1, 1), y0 + ln * t))
+        s.p(smooth_path(left + right[::-1]), col)
+    # gullies on the near face, fanning out from the crater rim, of uneven length
+    for (dx, dy0, ln, w, lean) in [(-120, 40, 150, 14, -0.45), (-260, 100, 170, 16, -0.7), (-40, 120, 200, 12, -0.25),
+                                   (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5)]:
+        wedge(sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80), sy + dy0, ln, w,
+              lean * (1 if c["light"] == "left" else -1), far_col)
     # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
     # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
     # them, and the rim ice only in broken pieces; the east shoulder stays bare rock.
@@ -138,9 +160,18 @@ def build(mode, W, H):
     # ---- the cloud belt at the mountain's waist (2,500-3,000 m, ref-1, ref-6): separate masses at different
     # heights wrapping Kibo's lower slopes, shaded undersides, the mountain's foot showing between belt and forest
     lt = -1 if c["light"] == "left" else 1
-    for (cx, dy, w, h, sd) in [(1500, -58, 300, 40, 24), (120, -22, 380, 44, 21), (1180, -40, 420, 52, 23),
-                               (760, -62, 560, 70, 22), (420, -30, 260, 34, 25)]:
-        cloud_mass(s, cx, belt_y + dy, w, h, sd, c["cloud"], c["cloud_under"], light=lt, aspect=1.35)
+    # c14: two rows; the back row higher and smaller, the front row seated in the forest (the forest edge is
+    # redrawn over its bases), so no mass shows a flat lens underside floating over the slope
+    for (cx, dy, w, h, sd) in [(1480, 40, 300, 96, 34), (250, 40, 340, 92, 31), (1120, 40, 340, 112, 33),
+                               (700, 40, 380, 122, 32), (470, 40, 260, 86, 35), (920, 40, 240, 90, 36)]:
+        cloud_mass(s, cx, belt_y + dy, w, h, sd, c["cloud_under"], c["cloud_under"], light=lt, aspect=1.25,
+                   lobes_n=max(4, int(w / 45)))
+    for (cx, dy, w, h, sd) in [(1500, 46, 300, 64, 24), (110, 50, 360, 70, 21), (1200, 44, 380, 74, 23),
+                               (790, 44, 480, 84, 22), (430, 50, 280, 58, 25), (1000, 50, 220, 52, 26)]:
+        cloud_mass(s, cx, belt_y + dy, w, h, sd, c["cloud"], c["cloud_under"], light=lt, aspect=1.25,
+                   lobes_n=max(4, int(w / 40)))
+    s.p(path([(x, belt_y + 31 + 3.5 * math.sin(x / 17.0) + 2.5 * math.sin(x / 6.3)) for x in range(-10, 1611, 10)] + [(1610, 760), (-10, 760)]), c["forest"])
+    s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
 
     # ---- dry-season plains with the red laterite road, and Moshi under its shade trees
     s.p(path([(-10, 735), (1610, 728), (1610, H + 10), (-10, H + 10)]), c["plain"])
