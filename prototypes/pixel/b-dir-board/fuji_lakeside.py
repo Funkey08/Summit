@@ -612,9 +612,9 @@ class Scene:
             drift = (fi * 2 // 3) if y % 2 else -(fi * 2 // 3)       # 64 px per loop; period 64 -> seamless
             for x in range(W):
                 n = (x + drift + (y * 37) % 64) % 64
-                if dy > 1 and n < 2 + dy // 12:
+                if dy > 7 and n < 1 + dy // 10:
                     row[x] = water[1] if not night else water[2]
-                elif dy > 4 and 30 <= n < 32 + dy // 10 and y % 3 == 0:
+                elif dy > 10 and 30 <= n < 31 + dy // 10 and y % 3 == 0:
                     row[x] = water[5]
             img[y] = row
             if dy == 0:
