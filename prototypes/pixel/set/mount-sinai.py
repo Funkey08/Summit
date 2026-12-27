@@ -32,7 +32,7 @@ PAL = {
         sky=['#2f6fc4', '#3b7ccd', '#4c8bd5', '#619bdc', '#7cade2', '#9cc0e6'],
         far=['#c9aebb', '#b499ab', '#9e869c'],
         rock=['#ecae8a', '#d38e70', '#b06a5c', '#844c52'],
-        dyke=['#4e3440'],
+        dyke=['#6a3e48'],
         sand=['#f0d6ae', '#dcb98e', '#c49c76'],
         boulder=['#e09a74', '#bf7458', '#904e4a', '#62363e'],
         grit=['#e4b892', '#d4a37e'],
@@ -48,7 +48,7 @@ PAL = {
         sky=['#03060e', '#070d1c', '#0c152c', '#121e3c', '#19284c', '#22335a'],
         far=['#2e3558', '#282e4e', '#222844'],
         rock=['#6a6488', '#524e74', '#3e3c5e', '#2e2d4a'],
-        dyke=['#1c1a2c'],
+        dyke=['#262438'],
         sand=['#56506e', '#4a4562', '#3e3a56'],
         boulder=['#4c4668', '#3a3656', '#2c2944', '#201e34'],
         grit=['#2e2a44', '#28253c'],
@@ -232,9 +232,7 @@ class Scene:
             for t in range(n + 1):
                 x = int(round(x0 + (x1 - x0) * t / n))
                 y = int(round(y0 + (y1 - y0) * t / n))
-                if (t // 5) % 3 == 2:
-                    continue                                          # broken where boulders cover it
-                for dx in (0, 1):
+                for dx in (0, 1, 2):
                     if 0 <= x + dx < W and img[y, x + dx] >= 0 and y > top[x + dx] + 2:
                         img[y, x + dx] = dk
         # talus apron at the foot: pale grit and boulders, a wavy top
@@ -313,10 +311,13 @@ class Scene:
             tree(img, x, 155, h, 'broadleaf', gr, P.ramp('trunk'), r)
         # a Bedouin tent of black goat hair in the wadi (low, long, open front), tamarisks by the dry bed
         tx0, tb = 50, 151
-        for y in range(tb - 5, tb + 1):
-            inset = max(0, 2 - (y - (tb - 5)))
-            for x in range(tx0 + inset, tx0 + 24 - inset):
-                k = 0 if y < tb - 3 else 1
+        for y in range(tb - 6, tb + 1):
+            for x in range(tx0, tx0 + 24):
+                pole = min(abs(x - tx0 - 5), abs(x - tx0 - 12), abs(x - tx0 - 19))
+                ytop = tb - 4 - (2 if pole < 2 else (1 if pole < 4 else 0)) + (1 if x in (tx0, tx0 + 23) else 0)
+                if y < ytop:
+                    continue
+                k = 0 if y < tb - 2 else 1
                 img[y, x] = P('cloth') if (k == 0 or x < tx0 + 6 or x > tx0 + 17) else P('tile', 1)
         for (x, b, h) in ((36, 150, 7), (84, 149, 6), (92, 151, 8), (280, 149, 7)):
             tree(img, x, b, h, 'broadleaf', P.ramp('scrub'), P.ramp('trunk'), r)
@@ -546,7 +547,7 @@ class Scene:
         stamp(img, self.near)
         mark('near', img)
         if not night:                                                # a pair of ravens over the wadi
-            draw_birds(img, P('bird'), (fi + NF // 3) % NF, NF, 110, flock=((0, 0), (-7, 3)), ymax=FOOT - 20)
+            draw_birds(img, P('bird'), (fi + NF // 3) % NF, NF, 50, flock=((0, 0), (-7, 3)), ymax=70)
         mark('birds', img)
         if night:
             for (x, y) in self.lights:
