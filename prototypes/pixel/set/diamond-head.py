@@ -244,6 +244,18 @@ class Scene:
                     yy = yc + j
                     if 0 <= yy < H and fg[yy, x] in wa:
                         fg[yy, x] = fo[0] if j < th else fo[1]
+        # a naupaka hedge at the bottom-left corner (notes: beach shrubs, not savanna trees): a low leafy mound of
+        # rounded clumps, lit on top, framing the sand
+        pa0 = P.ramp('palm')
+        hr = rng(77)
+        for (cx, rad, ht) in ((-4, 16, 15), (14, 11, 10), (30, 8, 6)):
+            for x in range(max(0, cx - rad), min(W, cx + rad + 1)):
+                u = (x - cx) / float(rad)
+                top = int(round(H - 1 - ht * math.sqrt(max(0.0, 1 - u * u)) - 1.5 * math.sin(x * 0.7)))
+                for y in range(max(0, top), H):
+                    d = y - top
+                    clump = ((x // 3) + (y // 3)) % 3 == 0 and d > 2
+                    fg[y, x] = pa0[0] if (d < 2 and u < 0.4) else pa0[1] if (d < 5 or clump) else pa0[2]
         # an outrigger canoe (OC6, ~13 m) about 1 km out, just under the far shore (notes: ~10 art px), and a few
         # swimmers' heads in the shallows; day only
         if self.night:                                   # the towers' lights streak down the calm inner water
