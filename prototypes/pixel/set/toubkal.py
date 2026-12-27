@@ -270,12 +270,12 @@ class Scene:
                 d = y - vf[x]
                 plot = int((x - (y - 140) * 1.3) // 29)                    # irrigated plots, slanting lanes
                 yc = y + math.sin(x / 15.0 + plot) * 2.5 + (plot * 7) % 4
-                band = int(yc // 4)
+                band = int(yc // 5)
                 q = n3(plot * 2.9 + band * 0.7, band * 1.7)
                 if (x - (y - 140) * 1.3) % 29 < 2 and d > 1:
                     c = oc[2]                                            # an irrigation lane between plots
-                elif int(yc) % 4 == 3:
-                    c = oc[3] if q > 0.5 else oc[2]                      # dry-stone risers
+                elif int(yc) % 5 >= 3:
+                    c = oc[2] if int(yc) % 5 == 3 else oc[3]          # dry-stone risers, 2 rows
                 else:
                     c = gr[0] if q > 0.62 else gr[1] if q > 0.34 else fd[0] if q > 0.18 else gr[2]
                 land[y, x] = c
