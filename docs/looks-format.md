@@ -86,14 +86,28 @@ Night here means the designed night (moon or stars, lit windows): renders at 21:
 
 ## Trail
 
-- `projection: true`: the app draws the route (dashed ahead, accent walked line, hiker ring) from
-  the mountain data's trail points through the image transform above.
-- `trail-mask.png` (optional, any look): 1280 x 820, 8-bit grey; white = the trail may show,
-  black = hidden (near ground, trees, a foreground drawn over the route). Without a mask the
-  whole route shows.
-- `projection: false` without a fitted trail: no trail, the hiker is not drawn (the UI's
-  progress readout still shows the climb). A hand-fitted trail can later ship as
-  `trail.json` (`[[x, y, t], ...]` in image px, t = route progress 0...1); not read yet in v1.
+- `trail.json` (optional, any look; read in v1): the route as the METHOD projected it,
+  `{"format": "summit-trail/1", "points": [[x, y, t], ...]}` in 1280 x 820 image px, t = route
+  progress 0...1 (sorted by t on load). When present it wins over the projection path: the app
+  draws it through the same cover transform as the image (dashed ahead, accent walked line up to
+  the climb's progress, hiker dot at the interpolated point). Methods export it as
+  `<renders>/<peak>-trail.json`; `import_renders.py` copies it to `<peak>/trail.json`.
+- `trail-mask.png` (optional, read with `trail.json`): 1280 x 820, 8-bit grey; white = the trail
+  may show, black = hidden (near ground, trees, a foreground drawn over the route). The route's
+  strokes are drawn through it as a luminance mask; the hiker is drawn only where the mask is
+  >= 128 at its point (never half-cut). Without a mask the whole route shows. Exported as
+  `<renders>/<peak>-trail-mask.png`, imported to `<peak>/trail-mask.png`.
+- `projection: true` without `trail.json`: the app draws the route from the mountain data's trail
+  points through the image transform above (the Colour Block visible runs; no mask).
+- `projection: false` without `trail.json`: no trail, the hiker is not drawn (the UI's progress
+  readout still shows the climb).
+
+## UI ink and title tone
+
+The UI's ink choice (dark print vs cream) and its contrast/edge checks sample the look's own
+image (the phase in force, at quarter size, placed like the view) instead of the Colour Block
+render. The title's keep-out geometry (skyline, moon, sun, clouds) still comes from the Colour
+Block scene (projection looks share it; golden-age images may differ).
 
 ## File format and size budget
 
@@ -111,8 +125,9 @@ python3 tools/looks/import_renders.py <renders dir> <look> [--name "Golden-age"]
 ```
 
 reads `<renders dir>/<peak>-hHH.MM-app.png` (exactly 1280 x 820; others are skipped with a
-note), writes `assets/looks/<look>/<peak>/hHH.MM.jpg` and `look.json`, and prints the per-look
-size. Re-running replaces the look's images (re-import after the method builders re-render).
+note), writes `assets/looks/<look>/<peak>/hHH.MM.jpg` and `look.json`, copies
+`<peak>-trail.json` / `<peak>-trail-mask.png` when the method exported them, and prints the per-look
+size and which peaks carry a trail. Re-running replaces the look's images (re-import after the method builders re-render).
 Run `app/generate.sh` only when adding the `looks` resource the first time.
 
 ## Snapshots

@@ -74,10 +74,36 @@ nonisolated struct LookTrail: Sendable {
 
     /// Whether the mask lets the route show at image point `c` (no mask: always).
     func shows(_ c: CGPoint) -> Bool {
-        guard let g = maskGrey else { return true }
+        guard let g = maskGrey else { return c.x >= 0 && c.x < 1280 && c.y >= 0 && c.y < 820 }
         let x = Int(c.x.rounded(.down)), y = Int(c.y.rounded(.down))
         guard x >= 0, x < 1280, y >= 0, y < 820 else { return false }
         return g[y * 1280 + x] >= 128
+    }
+
+    /// The climb's progress paced along the route stretches that show (both ends in the image and
+    /// unmasked), as the Colour Block look paces its hiker along the dashes in view: the hiker never
+    /// waits off-frame or under cover, and the walked line ends at it. Returns route t.
+    func paced(_ p: Double) -> Double {
+        var segs: [(a: Int, len: Double)] = []
+        var total = 0.0
+        for i in 1..<points.count {
+            let a = points[i - 1], b = points[i]
+            guard shows(CGPoint(x: a.x, y: a.y)), shows(CGPoint(x: b.x, y: b.y)) else { continue }
+            let len = hypot(b.x - a.x, b.y - a.y)
+            guard len > 0 else { continue }
+            segs.append((i - 1, len))
+            total += len
+        }
+        guard total > 0 else { return p }
+        var s = max(0, min(1, p)) * total
+        for seg in segs {
+            if s <= seg.len {
+                let a = points[seg.a], b = points[seg.a + 1]
+                return a.t + (b.t - a.t) * (s / seg.len)
+            }
+            s -= seg.len
+        }
+        return points[segs.last!.a + 1].t
     }
 }
 
@@ -190,8 +216,10 @@ struct ImageLookView: View {
                 if b.t > 0.001 {
                     phaseImage(look.phases[b.b].url, drawn: drawn, at: CGPoint(x: ox, y: oy)).opacity(b.t)
                 }
-                if let lt = look.trail, let p = progress {
-                    // The method's own route (image px), hidden where its mask says nearer ground covers it.
+                if let lt = look.trail, let p0 = progress {
+                    // The method's own route (image px), hidden where its mask says nearer ground covers it;
+                    // progress paced along the stretches that show, so the hiker is always in view.
+                    let p = lt.paced(p0)
                     let mapImg: (CGPoint) -> CGPoint = { CGPoint(x: ox + $0.x * k, y: oy + $0.y * k) }
                     ImageTrailOverlay(trail: lt, progress: p, map: mapImg, scale: unit * k)
                         .mask {
