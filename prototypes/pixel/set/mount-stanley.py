@@ -150,7 +150,8 @@ def paint_massif(P, img):
                 c = ice[2]                                  # the ice cliff at the lower edge
             elif y > y1 - cliff - 2 and c == ice[0]:
                 c = ice[1]
-            if y0 + 2 < y < y1 - 3 and n2r(x / 9.0 + 80, y / 4.0 + 10) > 0.84:
+            if False and y0 + 2 < y < y1 - 3 and n2r(x / 9.0 + 80, y / 4.0 + 10) > 0.84:
+                # (cycle 6, lead c5: the nunataks read as black holes in the snow; removed)
                 c = rk[2] if n2r(x / 9.0 + 80, (y - 1) / 4.0 + 10) > 0.84 else rk[1]   # nunatak, lit top
             img[y, x] = c
         for j in range(1, 3 if nz(x / 3.0 + 300) > 0.5 else 2):
@@ -212,7 +213,7 @@ def paint_wall(P, img, top, side, seed):
             x += rx * (1.5 + rb.random() * 0.8)
 
 
-def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry):
+def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
     cl = P.ramp('cloud')
     mm = np.zeros((H, W), bool)
     # cycle 5 (ref-1): a bank built column by column (2-px columns): a lumpy, rising top, a ragged, thinner
@@ -221,14 +222,16 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry):
     for x in range(max(0, x0), min(W, x1)):
         q = x // 2 * 2
         u = (q - x0) / float(max(1, x1 - x0))
-        tear = nt(q / 9.0)
+        tear = nt(q / 9.0) if not deep else 1.0           # a deep bank never tears into dark posts
         if tear < 0.17:
             continue
         tap = math.sin(math.pi * min(1.0, max(0.0, u))) ** 0.8 * min(1.0, 0.45 + (tear - 0.17) * 3)
         if tap < 0.25:
             continue
-        up = ry * 0.9 * tap * (0.35 + 0.8 * na(q / 4.0))
+        up = ry * 0.9 * tap * (0.35 + 0.8 * na(q / (11.0 if deep else 4.0)))
         dn = ry * 0.4 * tap * (0.3 + 0.9 * nb_(q / 5.0))
+        if deep:
+            dn = y1                                         # hangs down behind what is drawn next
         c = cy + (u - 0.5) * 3
         for y in range(max(y0, int(round(c - up))), min(y1, int(round(c + dn)) + 1)):
             mm[y, x] = True
@@ -241,6 +244,8 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry):
             if mm[y, x]:
                 # soft grey-white (overcast): the lit top one step below pure white, no hard white blocks
                 img[y, x] = cl[1] if not mm[y - 1, x] else (cl[3] if (not mm[y + 1, x] and mm[y - 3, x]) else cl[2])
+                if tone:
+                    img[y, x] = cl[2] if not mm[y - 1, x] else cl[3]   # a nearer, greyer bank in the valley
 
 
 def heather_belt(P, img):
@@ -292,9 +297,10 @@ def paint_bog(P, img, night, lights):
     for y in range(y_top, H):
         for x in range(W):
             d = (y - y_top) / (H - y_top)
-            v = n2(x / 10.0, y / (3.0 + d * 8)) + d * 0.5
+            # cycle 6 (lead c5: 'far bog rows'): rounder 2-D patches (foreshortened only ~2:1), no streaks
+            v = n2(x / 6.0, y / (3.0 + d * 5)) + d * 0.5
             img[y, x] = bg[1] if v < 0.5 else bg[2] if v < 1.05 else bg[3]
-            if d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
+            if False and d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
     # the Bujuku: narrow tea-dark water in tight bends (ref-5)
     for y in range(y_top + 1, H):
@@ -306,14 +312,14 @@ def paint_bog(P, img, night, lights):
     r = rng(52)
     pts = []
     tries = 0
-    while len(pts) < 280 and tries < 8000:
+    while len(pts) < 420 and tries < 12000:
         tries += 1
         y = int(y_top + 2 + r.random() ** 0.75 * (H - y_top - 1))
         x = int(r.random() * W)
         s = scale_at(y)
         wpx = max(2.0, (0.6 + r.random() * 0.6) * s * 1.7)
-        if wpx < 2.6:
-            continue                                        # farthest bog: patches only, no specks
+        if wpx < 2.6 and r.random() < 0.7:
+            continue                                        # farthest bog: small 2-px mop tops, sparser
         if abs(x - river_x(y)) < wpx / 2 + 2:
             continue
         if any(abs(x - px) < (wpx + pw) * 0.3 and abs(y - py) < max(2, wpx * 0.25) for px, py, pw in pts):
@@ -453,6 +459,10 @@ class Scene:
         paint_massif(P, img)
         # the upper valley head (Upper Bigo, Lake Bujuku moraines): a hazier dark ridge that hides the
         # massif's foot, so the massif sits far back at the valley head (ref-1)
+        # cycle 6 (lead c5: 'mist as flat grey bars'): ref-1's mist fills the valley between the massif and
+        # the head ridge: one bank drawn BEFORE the ridge so its underside is hidden behind the heather (no
+        # flat base), and one rising from behind Speke's crest (drawn before the wall); no floating bars
+        paint_mist(P, img, 61, 70, 122, 20, 300, 106, 16, deep=True)
         head = profile([(60, 118), (100, 112), (140, 106), (170, 103), (200, 107), (240, 112), (280, 118)], 7, 1.2)
         hz = P.ramp('wall')
         for x in range(W):
@@ -474,12 +484,9 @@ class Scene:
                             if nx * nx + ny * ny <= 1:
                                 img[yy, xx] = hz[0] if (ny * 0.85 + nx * 0.5) < -0.4 else hz[1]
             x += 2.6 + rh.random() * 2.0
-        paint_mist(P, img, 61, 80, 116, 40, 300, 100, 9)
         yy = np.arange(H)[:, None]
         paint_wall(P, img, SPEKE, 'right', 71)
         paint_wall(P, img, BAKER, 'left', 81)
-        paint_mist(P, img, 62, 70, 120, 0, 110, 106, 8)    # cycle 5: banks at different heights, not one level
-        paint_mist(P, img, 63, 70, 112, 210, 320, 88, 8)   # a bank lying higher along Speke's wall
         heather_belt(P, img)
         self.lights = []
         paint_bog(P, img, night, self.lights)
