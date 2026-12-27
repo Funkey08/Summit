@@ -32,7 +32,7 @@ PAL = {
         crag=['#6a6152', '#4b453c'],
         gs=['#8dab4c', '#5f8235', '#405c27'],                 # groundsel rosettes
         skirt=['#8a7258', '#64513f', '#45382c'],              # dead-leaf skirts, trunks
-        silver=['#c8d0bc', '#98a48c'],
+        silver=['#bcc8a2', '#93a27e', '#6c7b5a'],
         lob=['#9aa88a', '#74826a', '#56624f'],
         water=['#a6c8de', '#7aa0bb'],
         roof=['#4f8456', '#365e3d'], wall=['#c2b8a6', '#938a7c', '#6d665c'],
@@ -49,7 +49,7 @@ PAL = {
         crag=['#22262b', '#191c20'],
         gs=['#26332a', '#1d2821', '#151d18'],
         skirt=['#2a2826', '#211f1e', '#181716'],
-        silver=['#4a5056', '#3a4045'],
+        silver=['#4a5254', '#3a4243', '#2d3434'],
         lob=['#343c3a', '#2a302f', '#212625'],
         water=['#3e4a6a', '#2e3854'],
         roof=['#26302c', '#1c2421'], wall=['#3c3b42', '#2e2d34', '#222128'],
@@ -213,6 +213,82 @@ def paint_peaks(P, img, night):
 
 
 # ---------------------------------------------------------------- walls
+def rosette_plant(img, P, x, yb, hp, r):
+    """A giant groundsel seen from afar (ref-4): the crown of rosettes reads as a green blob on a short dark
+    trunk/skirt.  Crown width, height, lean and branching vary per plant; trunks stay short (no sticks)."""
+    gs, sk = P.ramp('gs'), P.ramp('skirt')
+    hp = max(3, int(round(hp)))
+    cw = max(2, int(round(hp * (0.42 + r.random() * 0.3))))
+    ch = max(1, min(3, int(round(cw * (0.4 + r.random() * 0.3)))))
+    trunk = max(1, min(hp - ch, int(round(hp * (0.3 + r.random() * 0.25)))))
+    tw = 1 if hp < 6 else 2
+    for j in range(trunk):
+        for i in range(tw):
+            put(img, x + i, yb - j, sk[2] if (i == tw - 1 and tw > 1) else sk[1])
+    sh = int(round((r.random() - 0.5) * (cw - tw)))
+    x0 = x - (cw - tw) // 2 + sh // 2
+    crowns = [(x0, yb - trunk, cw, ch)]
+    nb = 0 if hp < 5 else (1 if r.random() < 0.45 else 0) + (1 if hp >= 8 and r.random() < 0.3 else 0)
+    sides = [1, -1] if r.random() < 0.5 else [-1, 1]
+    for b in range(nb):                               # candelabra: arms with their own, smaller crowns
+        side = sides[b]
+        cw2 = max(2, cw - 1 - int(r.random() * 2))
+        drop = min(1 + int(r.random() * 3), trunk - 2)
+        if drop < 0:
+            break
+        bx = x0 + (cw + 1 if side > 0 else -cw2 - 1)
+        crowns.append((bx, yb - trunk + drop, cw2, max(1, ch - 1)))
+        ax = (x + tw) if side > 0 else (x - 1)
+        while (side > 0 and ax < bx + cw2 // 2) or (side < 0 and ax > bx + cw2 // 2):
+            put(img, ax, yb - trunk + drop + 1, sk[1])
+            ax += side
+        put(img, bx + cw2 // 2, yb - trunk + drop + 1, sk[1])
+    for cx0, ybase, w, hh in crowns:
+        for j in range(hh):
+            y = ybase - j
+            # an upright cup of rosettes: narrow at its foot, widest at the top, notched rim
+            inset = 1 if (j == 0 and hh > 1 and w > 2) else 0
+            for i in range(inset, w - inset):
+                if hh == 1:
+                    c = gs[0] if i < (w + 1) // 2 else gs[1]
+                elif j == hh - 1:
+                    c = gs[0] if i < w - 1 else gs[1]
+                    if w > 4 and 0 < i < w - 1 and (i + x) % 3 == 0:
+                        c = gs[1]                       # leaf tips: a notched, uneven rim
+                elif j == 0:
+                    c = gs[2]
+                else:
+                    c = gs[0] if i < w // 2 else gs[1]
+                put(img, cx0 + i, y, c)
+
+
+def groves(P, img, spec, top, side, height_fn, seed):
+    """Groundsel stands (ref-4): a few groves, each many plants packed into an ellipse so the crowns
+    overlap into a stand; sizes by depth (height_fn(y) px), drawn back to front."""
+    r = rng(seed)
+    pts = []
+    for gx, gy, rx, ry, n in spec:
+        tries = 0
+        k = 0
+        while k < n and tries < n * 30:
+            tries += 1
+            a, d = r.random() * 2 * math.pi, r.random() ** 0.7
+            x, y = int(round(gx + math.cos(a) * d * rx)), int(round(gy + math.sin(a) * d * ry))
+            if not 0 <= x < W - 1 or y < top[x] + 4 or y >= H:
+                continue
+            if side is not None and y > wall_foot(x, side) - 1:
+                continue
+            hp = height_fn(y)
+            if any(abs(x - px) < max(2, hp * 0.45) and abs(y - py) < 2 for px, py, _ in pts):
+                continue
+            pts.append((x, y, hp * (0.7 + r.random() * 0.55)))
+            k += 1
+    pts.sort(key=lambda p: p[1])
+    for x, y, hp in pts:
+        rosette_plant(img, P, x, y, hp, r)
+    return len(pts)
+
+
 def groundsel_dot(img, P, x, y, h, r=None):
     """A distant giant groundsel: dark skirt/trunk with a green rosette on top, never a single pixel;
     rosette width and side vary per plant, some branched (two rosettes)."""
@@ -245,13 +321,49 @@ def paint_wall(P, img, top, side, seed, night):
             if y > wall_foot(x, side):
                 break
             d = y - t
-            # the right wall faces the noon sun (lit), the left wall is turned away (shade)
+            # the right wall faces the noon sun (lit), the left wall is turned away (shade); each wall in
+            # three broad value zones down the slope (lit upper tussock, mid, the darker foot), ragged edges
             k = 1 if side == 'right' else 2
+            z = n1(x / 7.0 + 200)
+            if d < (14 if side == 'right' else 8) + z * 10:
+                k -= 1
+            elif d > 52 + z * 14:
+                k += 1
             if d < 2:
                 k = max(0, k - 1)
-            if n2(x / 12.0, y / 6.0) > 0.78:
-                k = min(3, k + 1)                     # tussock patches (2-D noise, sparse)
+            k = max(0, min(3, k))
             img[y, x] = mo[k]
+    # moorland bands down the wall (ref-1, ref-4): heath/scrub belts whose top edge is a row of crowns
+    # (lit caps up-left), broken along the slope so they never run as full stripes; nearer = bigger crowns
+    kb = 1 if side == 'right' else 2
+    body, lit = mo[min(3, kb + 1)], mo[max(0, kb - 1)]
+    rb = rng(seed + 3)
+    nb = vnoise(seed + 5)
+    for bi, off in enumerate((10, 27, 46, 70)):
+        edge = np.array([top[x] + off + (nb(x / 11.0 + bi * 40) - 0.5) * 12 for x in range(W)])
+        thick = np.array([3 + 9 * nb(x / 6.0 + 300 + bi * 40) ** 1.5 for x in range(W)])
+        on = np.array([nb(x / 13.0 + 600 + bi * 70) > 0.42 for x in range(W)])
+
+        def ok(xx, yy):
+            return 0 <= xx < W and top[xx] + 2 < yy < H and yy < wall_foot(xx, side) - 1 and on[xx]
+        for x in range(W):
+            for y in range(int(edge[x] + 1), int(edge[x] + thick[x])):
+                if ok(x, y):
+                    img[y, x] = body
+        x = -2.0
+        while x < W + 2:
+            xi = int(min(W - 1, max(0, x)))
+            rad = 1.1 + max(0.0, edge[xi] - 40) / 130.0 * 2.2 + rb.random() * 0.6
+            cy = edge[xi] + rad * 0.5
+            rx, ry = rad * 1.15, rad * 0.85
+            for yy in range(int(cy - ry) - 1, int(cy + ry) + 2):
+                for xx in range(int(x - rx) - 1, int(x + rx) + 2):
+                    if not ok(xx, yy):
+                        continue
+                    nx, ny = (xx + 0.5 - x) / rx, (yy + 0.5 - cy) / ry
+                    if nx * nx + ny * ny <= 1:
+                        img[yy, xx] = lit if (ny * 0.85 + nx * 0.5) < -0.45 and rad > 1.5 else body
+            x += rad * (1.6 + rb.random() * 0.9)
     # crag bands: dark rock outcrops of varied length following the slope (ref-1 left wall)
     r = rng(seed + 7)
     for _ in range(16):
@@ -418,6 +530,32 @@ def lobelia(img, P, x, yb, h_m):
 
 
 def silver_bush(img, P, x, yb, w_m):
+    """Helichrysum (silver everlasting, ref-1): a low, twiggy, silvery-GREEN shrub with a ragged top of
+    upright shoots (2-px tufts, each its own height), darker green-grey inside and at the foot; wider than
+    tall.  Never a smooth pale dome (that reads as a stone)."""
+    s = scale_at(yb)
+    sv = P.ramp('silver')
+    rr = rng(int(x * 31 + yb))
+    wp = max(5, int(round(w_m * s * 2.2)))
+    hp = max(2.0, wp * (0.28 + rr.random() * 0.1))
+    nb = vnoise(int(rr.random() * 9999))
+    x0 = x - wp // 2
+    for i in range(wp):
+        q = i // 2 if wp > 5 else i
+        u = (i + 0.5) / wp
+        h = hp * min(1.0, math.sin(math.pi * u) * 1.9) * (0.6 + 0.6 * nb(q * 0.9 + 3))
+        h = max(1, int(round(h)))
+        for j in range(h):
+            if j == h - 1:
+                c = sv[0]                                  # sunlit shoot tips
+            elif j == 0:
+                c = sv[2]                                  # shade at the foot
+            else:
+                c = sv[1] if (nb(q * 1.7 + j * 0.6 + 50) > 0.38) else sv[2]
+            put(img, x0 + i, yb - j, c)
+
+
+def silver_bush_old(img, P, x, yb, w_m):
     """Helichrysum (silver everlasting, ref-1): a low mound of 2-3 silvery lumps, lit on top."""
     s = scale_at(yb)
     sv = P.ramp('silver')
@@ -515,14 +653,19 @@ class Scene:
         pixlib.stamp(img, fl)
         self.lights = []
         shiptons_camp(img, P, night, self.lights)
-        # far floor groundsel groves at the valley head and in the middle distance
-        wall_groundsels(P, img, np.full(W, FLOOR_Y), 61, FLOOR_Y + 3, 158, 90,
-                        lambda y: min(7.0, 4.0 * scale_at(y) + 1))
-        # the walls (in front of the floor at their feet)
+        # far floor groundsel stands at the valley head and in the middle distance (sized by scale_at)
+        self.n_plants = groves(P, img, [(124, 141, 20, 5, 14), (206, 136, 15, 4, 9), (252, 152, 18, 5, 10)],
+                               np.full(W, FLOOR_Y - 4), None, lambda y: 5.0 * scale_at(y) + 1, 61)
+        # the walls (in front of the floor at their feet): a dense stand along each wall's foot, a smaller
+        # grove higher up, a few loose plants between (ref-4)
         paint_wall(P, img, RIGHT, 'right', 71, night)
-        wall_groundsels(P, img, RIGHT, 72, 50, H, 230, lambda y: 2 + (y - 40) / 50.0 * 3, side='right')
+        self.n_plants += groves(P, img, [(284, 150, 26, 7, 18), (238, 134, 16, 5, 9), (300, 104, 12, 9, 6),
+                                         (262, 110, 30, 20, 5)],
+                                RIGHT, 'right', lambda y: 2.5 + (y - 60) / 100.0 * 6, 72)
         paint_wall(P, img, LEFT, 'left', 81, night)
-        wall_groundsels(P, img, LEFT, 82, 30, H, 200, lambda y: 2 + (y - 30) / 55.0 * 3, side='left')
+        self.n_plants += groves(P, img, [(28, 163, 26, 7, 18), (80, 136, 16, 5, 9), (36, 100, 14, 9, 6),
+                                         (60, 120, 34, 20, 5)],
+                                LEFT, 'left', lambda y: 2.5 + (y - 60) / 100.0 * 6, 82)
         # near floor: boulders, silver bushes, lobelias, groundsels by depth
         r = rng(77)
         items = [('boulder', 96, 168, 4.5), ('silver', 120, 176, 1.0), ('silver', 60, 186, 0.9),
@@ -532,7 +675,7 @@ class Scene:
                  ('silver', 176, 196, 1.0), ('boulder', 252, 186, 2.0), ('gs', 70, 152, 3.0)]
         rs = rng(78)
         spots = [(x, y) for _, x, y, _ in items]
-        while len(items) < 40:
+        while len(items) < 30:
             y = int(146 + rs.random() ** 0.8 * 56)
             x = int(rs.random() * W)
             if abs(x - stream_x(y)) < 4 + (y - FLOOR_Y) * 0.1:
