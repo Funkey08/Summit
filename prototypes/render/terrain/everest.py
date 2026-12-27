@@ -29,7 +29,7 @@ LAND = dict(
 # rock light bands so the sun-lit summit pyramid glows
 LAND_APP = dict(LAND, flat_tone={1: 0},
                 # snow on the faces follows gullies/flutes; steep convex ribs and walls are rock (DEM curvature)
-                ribs=dict(line=5350, above=5000, slope_rib=42, slope_wall=50, conv=25.0, k=0.005, s_min=40, s_max=160), min_area=2000)
+                ribs=dict(line=5350, above=5000, slope_rib=42, slope_wall=47, conv=60.0, k=0.005, s_min=40, s_max=160), min_area=3000)
 
 DAY = dict(
     sun_az=215, sun_alt=62, tone_edges=[0.62, 0.88],
