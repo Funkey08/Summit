@@ -22,21 +22,21 @@ PAL = {
     "noon": dict(
         sky=[(0, "#0f2a78"), (0.55, "#2f5cae"), (1, "#8fb3dc")],
         far="#e9eef8", far_shade="#aab8dc", far_rock="#7d8aa8",
-        pyr="#3a3550", pyr_shade="#2a2640", band="#c9b07a", plume="#f4f6fb",
+        pyr="#3a3550", pyr_shade="#2a2640", band="#c9b07a", band_shade="#8f7c5c", plume="#f4f6fb",
         near="#f7f8fb", near_shade="#b4c2e2", near_rock="#7a7f96",
         sea="#f4f2ec", sea_under="#c8cfe4", crest="#4a4038", crest2="#352d28", crest_lit="#6e5f50",
         flags=["#2f62c4", "#f4f2ea", "#d23a2a", "#3e9a50", "#f2c230"], string="#3a3030", light="right"),
     "night": dict(
         sky=[(0, "#060822"), (0.6, "#16184e"), (1, "#2f2f6e")],
         far="#a7b0e0", far_shade="#5c64a6", far_rock="#3c4280",
-        pyr="#1a1a40", pyr_shade="#121232", band="#4a4670", plume="#9aa2d8",
+        pyr="#1a1a40", pyr_shade="#121232", band="#4a4670", band_shade="#34325a", plume="#9aa2d8",
         near="#c4cbf0", near_shade="#5a62a4", near_rock="#30356e",
         sea="#4a4f92", sea_under="#2e3270", crest="#0d0d24", crest2="#08081a", crest_lit="#1c1c3c",
         flags=["#24306a", "#5a5e94", "#4a2a50", "#244a50", "#5a5230"], string="#05050f", light="left"),
     "dusk": dict(
         sky=[(0, "#26307a"), (0.5, "#6c5aa0"), (0.85, "#e09a8c"), (1, "#f2be8c")],
         far="#ffd2b0", far_shade="#9c8cc0", far_rock="#8a6a8a",
-        pyr="#8a4a48", pyr_shade="#5a3448", band="#f2b878", plume="#ffe0c8",
+        pyr="#8a4a48", pyr_shade="#5a3448", band="#f2b878", band_shade="#b07a5c", plume="#ffe0c8",
         near="#ffc8a8", near_shade="#8f80bc", near_rock="#7a5a7a",
         sea="#e8b8b0", sea_under="#9a86b8", crest="#2a2236", crest2="#1c1828", crest_lit="#4a3a48",
         flags=["#3a5ab0", "#f2e6d8", "#c8402e", "#3e8a58", "#f0b83a"], string="#1c1420", light="left"),
@@ -82,19 +82,66 @@ def build(mode, W, H):
     facets(s, far, base, c["far_shade"], c["light"])
     sx, sy = min(far, key=lambda p: p[1])
     # the black pyramid: dark rock with snow only on its ledges, and the Yellow Band
-    pyr = path([(sx - 2, sy - 4), (sx - 230, sy + 330), (sx - 120, sy + 300), (sx - 40, sy + 330), (sx + 60, sy + 290), (sx + 170, sy + 330), (sx + 260, sy + 330), (sx + 4, sy - 4)])
+    # left edge (SW face against the West Shoulder snow) broken into short uneven steps, not one ruled line
+    er = random.Random(31)
+    ledge = [(sx - 2, sy - 4)]
+    for k in range(1, 9):
+        t = k / 9
+        ledge.append((sx - 230 * t + er.uniform(-6, 6), sy + 330 * t + er.uniform(-4, 4)))
+    pyr = path(ledge + [(sx - 230, sy + 330), (sx - 120, sy + 300), (sx - 40, sy + 330), (sx + 60, sy + 290), (sx + 170, sy + 330), (sx + 260, sy + 330), (sx + 4, sy - 4)])
     s.p(pyr, c["pyr"])
     pc = s.clip(pyr)
     s.add(f'<g clip-path="url(#{pc})">')
-    s.p(path([(sx + 2, sy - 4), (sx + 110, sy + 340), (sx + 300, sy + 340), (sx + 300, sy - 4)] if c["light"] == "left" else
-             [(sx + 2, sy - 4), (sx - 60, sy + 340), (sx - 300, sy + 340), (sx - 300, sy - 4)]), c["pyr_shade"])
-    s.p(path([(sx - 100, sy + 88), (sx + 120, sy + 66), (sx + 120, sy + 80), (sx - 100, sy + 102)]), c["band"])
-    rr = random.Random(2)
-    for k in range(9):
-        y = sy + 20 + k * 18
-        x0 = sx - 60 + rr.uniform(-30, 30)
-        w = rr.uniform(20, 60)
-        s.p(path([(x0, y), (x0 + w, y - w * 0.12), (x0 + w - 6, y - w * 0.12 + 3), (x0 + 4, y + 3)]), c["far"])
+    shade_poly = ([(sx + 2, sy - 4), (sx + 110, sy + 340), (sx + 300, sy + 340), (sx + 300, sy - 4)] if c["light"] == "left" else
+                  [(sx + 2, sy - 4), (sx - 14, sy + 60), (sx - 34, sy + 150), (sx - 60, sy + 340), (sx - 300, sy + 340), (sx - 300, sy - 4)])
+    # the Yellow Band: a tilted stratum (rising to the right, ref-2/ref-3) of uneven thickness with ragged edges
+    br = random.Random(5)
+    top, bot = [], []
+    for k in range(15):
+        x = sx - 150 + k * 22
+        yc = sy + 92 - (x - sx) * 0.22 + 3 * math.sin(k * 1.3)
+        th = 6 + 6 * math.sin(k * 0.7 + 1.0) ** 2 + br.uniform(-1.5, 1.5)
+        top.append((x, yc - th * 0.5 + br.uniform(-1.5, 1.5)))
+        bot.append((x, yc + th * 0.5 + br.uniform(-1.5, 1.5)))
+    band_d = path(top + bot[::-1])
+    # snow on the pyramid: streaks lying along the strata (same tilt as the band), tapering, of uneven
+    # length, a few broken in two; plus a couple of gullies down the fall line from the summit ridge
+    sr = random.Random(2)
+    snow = []
+    # (y below summit, start fraction across the face, length fraction, width): uneven gaps, both sides
+    for (dyk, f0, fl, wd) in [(30, 0.30, 0.45, 4.0), (52, 0.05, 0.30, 3.5), (61, 0.55, 0.35, 5.0),
+                              (118, 0.62, 0.30, 4.5), (132, -0.02, 0.38, 6.0), (150, 0.40, 0.22, 3.5),
+                              (196, 0.12, 0.30, 5.5), (205, 0.70, 0.22, 4.0), (232, 0.30, 0.42, 6.5),
+                              (268, -0.02, 0.26, 5.0), (281, 0.52, 0.30, 4.0)]:
+        lo_x, hi_x = sx - dyk * 0.62, sx + dyk * 0.8
+        ln = fl * (hi_x - lo_x)
+        x0 = lo_x + f0 * (hi_x - lo_x)
+        y0 = sy + dyk + (x0 - sx) * 0.22 * 0.5
+        ph = sr.uniform(0, 6)
+        segs = [(0.0, 1.0)] if sr.random() < 0.6 else [(0.0, 0.45), (0.6, 1.0)]
+        for a, b in segs:
+            m = 9
+            up, dn = [], []
+            for j in range(m + 1):
+                t = a + (b - a) * j / m
+                u = (t - a) / (b - a)
+                x = x0 + ln * t
+                y = y0 - (x - x0) * 0.22 + 2.2 * math.sin(t * 7 + ph)
+                ww = wd * math.sin(math.pi * min(1.0, 0.08 + u * 0.92)) ** 0.6 + 0.6
+                up.append((x, y - ww * 0.35 + sr.uniform(-0.6, 0.6)))
+                dn.append((x, y + ww * 0.65 + sr.uniform(-1.2, 1.2)))
+            snow.append(path(up + dn[::-1]))
+    # lit face: band + snow; shade face: drawn again in shade tones, clipped to the shade side
+    s.p(band_d, c["band"])
+    for d in snow:
+        s.p(d, c["far"])
+    shc = s.clip(path(shade_poly))
+    s.add(f'<g clip-path="url(#{shc})">')
+    s.p(path(shade_poly), c["pyr_shade"])
+    s.p(band_d, c["band_shade"])
+    for d in snow:
+        s.p(d, c["far_shade"])
+    s.add("</g>")
     s.add("</g>")
     s.add("</g>")
     # the summit plume: a torn, wind-blown streak streaming right (east) off the top, as in ref-1 — several
@@ -162,11 +209,28 @@ def build(mode, W, H):
     # low swells of different size, each lit on top and shaded below
     sea_y = 700
     lt = 1 if c["light"] == "right" else -1
-    s.rect(-20, sea_y - 6, 1660, H - sea_y + 26, c["sea"])
+    def wavy(y0, amp, seed, step=16):
+        g = random.Random(seed)
+        ph = [g.uniform(0, 6.28) for _ in range(3)]
+        return [(x, y0 + amp * (0.55 * math.sin(x / 37.0 + ph[0]) + 0.3 * math.sin(x / 13.0 + ph[1])
+                                 + 0.35 * math.sin(x / 91.0 + ph[2])) + g.uniform(-1.2, 1.2))
+                for x in range(-20, 1661, step)]
+    s.p(path(wavy(sea_y - 6, 5, 61) + [(1660, H + 10), (-20, H + 10)]), c["sea"])
     for (cx, w, h, sd) in [(140, 420, 34, 41), (520, 360, 26, 42), (930, 520, 40, 43), (1420, 460, 30, 44)]:
         cloud_mass(s, cx, sea_y - 4, w, h, sd, c["sea"], c["sea_under"], light=lt, aspect=1.5)
-    s.rect(-20, sea_y + 4, 1660, H - sea_y + 16, c["sea"])
-    s.p(path([(-20, sea_y + 26)] + [(x, sea_y + 30 + 4 * math.sin(x / 29.0)) for x in range(0, 1641, 20)] + [(1640, H + 10), (-20, H + 10)]), c["sea_under"])
+    s.p(path(wavy(sea_y - 13, 4, 62) + [(1660, H + 10), (-20, H + 10)]), c["sea"])
+    # lower cloud tops in shadow: broken lobes of different widths, never one ruled line
+    lob = random.Random(63)
+    pts_ = [(-20, sea_y + 34)]
+    x = -20.0
+    while x < 1660:
+        wl = lob.uniform(40, 150)
+        hl = lob.uniform(4, 13)
+        for k in range(1, 7):
+            t = k / 6
+            pts_.append((x + wl * t, sea_y + 34 + lob.uniform(-2, 4) * 0 - hl * math.sin(math.pi * t) ** 0.8))
+        x += wl
+    s.p(smooth_path(pts_ + [(1660, H + 10), (-20, H + 10)]), c["sea_under"])
 
     # ---- Kala Patthar's crest: a ridge of angular gneiss boulders (ref-5, ref-6), diagonal up to the right,
     # each boulder an irregular polygon with one lit facet toward the light, smaller rubble lower down
@@ -235,8 +299,10 @@ def build(mode, W, H):
         if by > H - 10:
             continue
         boulder(bx, by, cr.uniform(18, 34), cr)
-    # cairn
-    cx, cy = 1250, 680
+    # cairn: seated on a low pile of blocks that merges into the crest (never on the cloud behind)
+    cx, cy = 1250, 692
+    s.p(path([(cx - 92, cy + 26), (cx - 70, cy + 2), (cx - 40, cy - 6), (cx + 36, cy - 8), (cx + 66, cy + 0), (cx + 96, cy + 26)]), c["crest"])
+    s.p(path([(cx - 40, cy - 6), (cx + 36, cy - 8), (cx + 66, cy + 0), (cx + 20, cy + 2)]), c["crest_lit"])
     for (dx, dy, w, h) in [(-34, 0, 70, 22), (-26, -20, 54, 22), (-18, -38, 38, 20), (-10, -54, 22, 18)]:
         s.p(path([(cx + dx, cy + dy), (cx + dx + w, cy + dy), (cx + dx + w - 4, cy + dy - h), (cx + dx + 4, cy + dy - h)]), c["crest_lit"])
     s.add(f'<path d="M{cx},{cy - 72} L{cx},{cy - 140}" stroke="{c["string"]}" stroke-width="4"/>')
