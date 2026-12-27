@@ -217,8 +217,26 @@ def build(mode, W, H):
         w = h * rf.uniform(0.22, 0.3)
         s.p(path([(x - w, FY + 4), (x, FY - h), (x + w, FY + 4)]), c["forest"] if rf.random() < 0.6 else c["forest2"])
         x += rf.uniform(10, 26)
+    # the CN mainline along the forest foot (~1 km out) with a long freight: double-stack wells ~6 m (about 9 px),
+    # the locomotive 22 m (about 30 px) at the head, heading west (left); a pale ballast line under it
+    TY = 711.0
+    s.rect(360, TY, 760, 2.2, {"noon": "#8c8670", "night": "#3a3e6e", "dusk": "#6a5e58"}[mode])
+    cars = {"noon": ["#8a4a36", "#4a5a6e", "#6a6a4a", "#7a3a30", "#3e4a5a"],
+            "night": ["#1c1c3e", "#20224a", "#1a1a38"],
+            "dusk": ["#5a3a3a", "#3e3a52", "#4e4640"]}[mode]
+    rtr = random.Random(83)
+    x = 420.0
+    loco = {"noon": "#b8402e", "night": "#262448", "dusk": "#7a3a34"}[mode]
+    s.p(path([(x, TY), (x, TY - 8.5), (x + 4, TY - 10.5), (x + 30, TY - 10.5), (x + 30, TY)]), loco)
+    if mode == "night":
+        s.circle(x + 1, TY - 7, 2.2, "#ffe7a6")
+    x += 32
+    while x < 1060:
+        ln = 25.0
+        s.rect(x, TY - 9.5 * rtr.uniform(0.9, 1.0), ln, 9.5, cars[rtr.randrange(len(cars))])
+        x += ln + 1.6
     # the meadow (late-summer tawny grass) and the mown visitor-centre lawn nearer
-    s.p(smooth_path([(-20, 712), (400, 708), (900, 714), (1300, 709), (1620, 713)], close=False)
+    s.p(smooth_path([(-20, 714), (400, 712), (900, 715), (1300, 712), (1620, 714)], close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["meadow"])
     s.p(smooth_path([(-20, 760), (500, 754), (1000, 764), (1620, 758)], close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["meadow2"])
