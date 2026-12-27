@@ -209,6 +209,21 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
         nv[~have] = mean_n / np.linalg.norm(mean_n)
         lam = np.clip(nv @ L, 0, 1)
         lam = np.round(lam * bc.get("steps", 6)) / bc.get("steps", 6)
+        calm = bc.get("calm")
+        lam_calm = None
+        if calm:
+            # bare ground as one or two calm planes: light from heavily smoothed normals, few value steps, and a
+            # small seeded per-facet tilt so the facets still read
+            nv2, _, cnt2 = facet_stats(tris, N[b], SN[b], 0, calm["blur"])
+            nv2[cnt2 <= 0] = mean_n / np.linalg.norm(mean_n)
+            l2 = np.clip(nv2 @ L, 0, 1)
+            if "lo" in calm:
+                l2 = np.clip((l2 - calm["lo"]) / (calm["hi"] - calm["lo"]), 0, 1)
+            l2 = np.round(l2 * calm["steps"]) / calm["steps"]
+            l2 = l2 * calm.get("span", 1.0) + calm.get("base", 0.0)
+            lam_calm = np.clip(l2 + np.random.default_rng(51 + b).uniform(-1, 1, len(tris)) * calm.get("jit", 0.03),
+                               0, 1)
+            calm_y = np.interp(tris[:, :, 0].mean(1), calm.get("xs", [0, FW]), calm.get("ys", [-1e9, -1e9]))
         cy = tris[:, :, 1].mean(1)
         haze = bc["haze"]
         mats = pal["mats"]
@@ -252,8 +267,10 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
                 continue
             base_m = mats["forest"] if (bc.get("forest_y") is not None and cy[k] + fj[k] > bc["forest_y"]) \
                 else mats[bc["mat"]]
-            c = mix(hexc(base_m[0]), hexc(base_m[1]), lam[k])
-            if bc.get("snow", True) and snf[k] > sn_lo:
+            is_snow = bc.get("snow", True) and snf[k] > sn_lo
+            lk = lam_calm[k] if (lam_calm is not None and not is_snow and cy[k] > calm_y[k]) else lam[k]
+            c = mix(hexc(base_m[0]), hexc(base_m[1]), lk)
+            if is_snow:
                 m = mats["snow"]
                 cs_ = mix(hexc(m[0]), hexc(m[1]), lam[k] ** m[2])
                 w = np.clip((snf[k] - sn_lo) / (sn_hi - sn_lo), 0, 1)
