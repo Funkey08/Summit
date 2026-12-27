@@ -287,8 +287,12 @@ enum SnapshotRunner {
             let sess = sessionJSON?["session"] as? [String: Any]
             let ok = back.sessionLook == look && back.session?.id == s.id && back.plan?.look == look
                 && back.sketchSeasons == state.sketchSeasons && back.logLooks == state.logLooks && back == state
-            let line = "persistence: \(ok ? "ok" : "MISMATCH") (session keys timeOfDay=\(sess?["timeOfDay"] ?? "-"), season=\(sess?["season"] ?? "-"); "
-                + "\(state.logLooks.count) log looks; sketch seasons \(back.sketchSeasons.count))"
+            // Settings > Look: an old file (no sceneStyle key) decodes as Colour Block; the chosen look round-trips.
+            let old = try JSONDecoder().decode(StoredState.self, from: Data(#"{"settings":{"openTabOnSummit":true}}"#.utf8))
+            let styleOK = old.settings.sceneStyle == .colourBlock && back.settings.sceneStyle == state.settings.sceneStyle
+            let line = "persistence: \(ok && styleOK ? "ok" : "MISMATCH") (session keys timeOfDay=\(sess?["timeOfDay"] ?? "-"), season=\(sess?["season"] ?? "-"); "
+                + "\(state.logLooks.count) log looks; sketch seasons \(back.sketchSeasons.count); "
+                + "look \(back.settings.sceneStyle.rawValue), old file -> \(old.settings.sceneStyle.rawValue))"
             print(line)
             try? line.write(to: dir.appendingPathComponent("persistence-check.txt"), atomically: true, encoding: .utf8)
         } catch {
