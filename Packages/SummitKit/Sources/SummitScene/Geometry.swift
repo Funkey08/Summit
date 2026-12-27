@@ -315,10 +315,11 @@ enum MountainShapes {
     ///   - wander: amplitude of the slow sine of the edge (the board's 12 frame units).
     static func snowCap(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
                         streaks streakCount: Int? = nil, wander: Double = 12, streakLength: Double = 1,
-                        style: String? = nil, lobes: Int? = nil, fields: [[Double]] = []) -> [[CGPoint]] {
+                        style: String? = nil, lobes: Int? = nil, fields: [[Double]] = [],
+                        taper: Double = 0) -> [[CGPoint]] {
         if style == "bands" {
             return bandsCap(ridge, summitY: summitY, base: base, fraction: fraction, seed: seed,
-                            wander: wander, lobes: lobes, fields: fields)
+                            wander: wander, lobes: lobes, fields: fields, taper: taper)
         }
         guard fraction > 0 else { return [] }
         var r = SceneRNG(seed)
@@ -375,7 +376,7 @@ enum MountainShapes {
     /// With `fields` ([[x0, x1, depth], ...] in frame units) the cap is replaced by separate ice blocks
     /// that hug the ridge between x0 and x1 and hang `depth` below it with a rounded foot (Kibo's ice fields).
     static func bandsCap(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
-                         wander: Double, lobes: Int?, fields: [[Double]]) -> [[CGPoint]] {
+                         wander: Double, lobes: Int?, fields: [[Double]], taper: Double = 0) -> [[CGPoint]] {
         var edge = [Double](repeating: -1e9, count: ridge.count)
         if !fields.isEmpty {
             for f in fields where f.count >= 3 && f[1] > f[0] {
@@ -431,8 +432,20 @@ enum MountainShapes {
             if on { run.append(j); continue }
             // runs narrower than ~7 columns are slivers between ridges, not snowfields: drop them
             if run.count > 6 {
+                var e = run.map { edge[$0] }
+                if taper > 0 {
+                    // `snow.taper` (frame units): the cap thins smoothly to the skyline at both ends of a run,
+                    // so it never ends in a short vertical step on a steep shoulder
+                    let n = Double(run.count - 1)
+                    for (i, j) in run.enumerated() {
+                        let d = min(Double(i), n - Double(i)) * 4 / taper
+                        guard d < 1 else { continue }
+                        let s = d * d * (3 - 2 * d)
+                        e[i] = (ridge[j] - 2) + (edge[j] - (ridge[j] - 2)) * s
+                    }
+                }
                 let top = Geo.rdp(run.map { CGPoint(x: Double($0) * 4, y: ridge[$0] - 2) }, 1)
-                let bottom = Geo.rdp(run.reversed().map { CGPoint(x: Double($0) * 4, y: edge[$0]) }, 0.8)
+                let bottom = Geo.rdp(zip(run, e).reversed().map { CGPoint(x: Double($0.0) * 4, y: $0.1) }, 0.8)
                 shapes.append(top + bottom)
             }
             run = []

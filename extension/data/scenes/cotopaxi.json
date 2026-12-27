@@ -6,6 +6,7 @@
    "seed": 23,
    "style": "bands",
    "lobes": 3,
+   "taper": 36,
    "wander": 14
   },
   "near": {
