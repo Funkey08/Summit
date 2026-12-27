@@ -15,6 +15,8 @@ struct ExpeditionView: View {
     @State private var summit: CGPoint?
     /// The land's top edge across the scene (view coordinates, before the open shift).
     @State private var skyline: [CGFloat] = []
+    /// The sky's clouds at the drawn time (view coordinates, before the open shift).
+    @State private var clouds: [CGRect] = []
     /// The title block's bounds (window coordinates), kept clear of stars.
     @State private var titleBounds: CGRect?
 
@@ -60,6 +62,14 @@ struct ExpeditionView: View {
                 .onPreferenceChange(SceneSkylineKey.self) { value in
                     MainActor.assumeIsolated { skyline = value }
                 }
+                .onPreferenceChange(SceneCloudsKey.self) { value in
+                    MainActor.assumeIsolated {
+                        // Whole points, so cloud drift under a point never relays the title out.
+                        let r = value.map { CGRect(x: $0.minX.rounded(.down), y: $0.minY.rounded(.down),
+                                                   width: $0.width.rounded(.up), height: $0.height.rounded(.up)) }
+                        if r != clouds { clouds = r }
+                    }
+                }
                 .clipped()
                 .id(m.id)
                 .transition(.opacity)
@@ -83,34 +93,29 @@ struct ExpeditionView: View {
                 let full = max(geo.size.width, geo.size.height * 16 / 9)
                 let shiftNow = open ? min(full - geo.size.width, Self.openShift) : 0
                 let half = open ? geo.size.width * 0.36 : geo.size.width * 0.5
-                let top0 = titleTop(room: half, full: full, width: geo.size.width, open: open)
-                // The mountain falls away from its summit, so the lower the block's foot sits
-                // (about 170 pt under its top), the further left it must end.
-                let summitRoom = min(half, summit.map { s in
-                    s.x - shiftNow - 56 - max(0, top0 + 170 - s.y) * 1.5
-                } ?? half)
-                // Where the land is known, the block takes the stretch of open sky from the
-                // left margin (or just right of a slope that rises into it) to the next land.
-                // A smaller name needs less height, and lower land may then leave it a longer
-                // stretch: try a few name sizes and keep the one that ends up largest.
                 let ws = min(1, geo.size.width / 1280)
                 let name = model.planMountain?.name ?? ""
-                let candidates: [(span: (left: CGFloat, right: CGFloat)?, cap: CGFloat, size: CGFloat)] =
-                    [104, 88, 76, 66, 58, 50, 44].map { h in
-                        let cap = h * ws
-                        let s = skySpan(top: top0, bottom: top0 + 48 + 1.25 * cap, shift: shiftNow, limit: half)
-                        let width = s.map { $0.right - $0.left } ?? (summitRoom - Self.margin)
-                        return (s, cap, min(cap, PosterTitle.fitSize(for: name, width: max(240, width))))
-                    }
-                let best = candidates.max { $0.size < $1.size }
-                let span = best?.span
-                let left = span?.left ?? Self.margin
-                let room = span.map { $0.right } ?? summitRoom
-                let top = titleTop(room: room, full: full, width: geo.size.width, open: open)
+                // A low sun or moon in the title's corner: the block sits beside it (left of it when
+                // that sky is wide enough, else just right of it) instead of dropping below it.
+                // When the usual place is crossed by a cloud with no clear stretch left, the block
+                // also moves beside the sun or moon, where it is clear. Right of a disc the block
+                // may run on toward the summit (56 pt short of the flag, at most 62% across), since
+                // it starts further in.
+                let wide = min(geo.size.width * 0.62, summit.map { s in
+                    s.x - shiftNow - 56 - max(0, Self.titleTop + 170 - s.y) * 1.5
+                } ?? half)
+                let usual = place(name: name, beside: besideDisc(name: name, scale: ws, shift: shiftNow, limit: half, wide: wide),
+                                  ws: ws, shift: shiftNow, half: half, full: full, width: geo.size.width, open: open)
+                let p = usual.clear ? usual
+                    : besideDisc(name: name, scale: ws, shift: shiftNow, limit: half, wide: wide, anyDisc: true).map {
+                        place(name: name, beside: $0, ws: ws, shift: shiftNow, half: half, full: full,
+                              width: geo.size.width, open: open)
+                    }.flatMap { $0.clear ? $0 : nil } ?? usual
+                let left = p.left, room = p.room, top = p.top
                 // The block ends above the sky's lowest bands (about 38% down), so a title
                 // dropped below the moon gets smaller instead of running into the horizon.
                 PosterTitle(maxWidth: max(240, room - left),
-                            maxHeight: min(geo.size.height * 0.38 - top, 48 + 1.25 * (best?.cap ?? 104) + 1),
+                            maxHeight: min(geo.size.height * 0.38 - top, 48 + 1.25 * p.cap + 1),
                             windowScale: min(1, max(0.8, geo.size.width / 1280)))
                     .background {
                         GeometryReader { g in
@@ -128,6 +133,11 @@ struct ExpeditionView: View {
                     let r = value.map { CGRect(x: $0.minX.rounded(), y: $0.minY.rounded(),
                                                width: $0.width.rounded(), height: $0.height.rounded()) }
                     if r != titleBounds { titleBounds = r }
+                    if let r, ProcessInfo.processInfo.environment["SUMMIT_LAYOUT_LOG"] != nil {
+                        // Debug proof for snapshots: the title block and the cloud boxes (scene coordinates).
+                        let c = clouds.map { "\(Int($0.minX)),\(Int($0.minY)),\(Int($0.maxX)),\(Int($0.maxY))" }.joined(separator: " ")
+                        print("layout \(model.plan.peakID) open=\(model.planRailOpen) title=\(Int(r.minX)),\(Int(r.minY)),\(Int(r.maxX)),\(Int(r.maxY)) clouds=\(c)")
+                    }
                 }
             }
 
@@ -167,22 +177,107 @@ struct ExpeditionView: View {
     /// block, to 16 pt short of the next land (at most `limit` from the window's left).
     /// nil when the land is unknown or the sky stretch would push the title past 40% of
     /// the window (then the summit rule decides).
-    private func skySpan(top: CGFloat, bottom: CGFloat, shift: CGFloat, limit: CGFloat) -> (left: CGFloat, right: CGFloat)? {
+    private func skySpan(top: CGFloat, bottom: CGFloat, shift: CGFloat, start: CGFloat = ExpeditionView.margin,
+                         limit: CGFloat) -> (left: CGFloat, right: CGFloat)? {
         guard !skyline.isEmpty else { return nil }
         let step = SceneSkylineKey.step
         let floor = bottom + 16
+        // Clouds the block would touch (12 pt clear all round) count as land at their top.
+        let near = clouds.map { $0.offsetBy(dx: -shift, dy: 0).insetBy(dx: -12, dy: -12) }
+            .filter { $0.minY < bottom && $0.maxY > top }
         func land(_ x: CGFloat) -> CGFloat {
             let j = Int(((x + shift) / step).rounded())
-            return j >= 0 && j < skyline.count ? skyline[j] : .infinity
+            var y = j >= 0 && j < skyline.count ? skyline[j] : .infinity
+            for c in near where x >= c.minX && x <= c.maxX { y = min(y, c.minY + 16) }
+            return y
         }
-        var x = Self.margin
-        // Step right past any slope that rises into the block.
-        while x < limit * 0.8, land(x) < floor { x += step }
-        guard x < limit * 0.8 else { return nil }
-        let left = x == Self.margin ? x : x + 16
-        var r = left
-        while r < limit, land(r) >= floor { r += step }
-        return (left, min(limit, r - 16))
+        var x = start
+        // Step right past any slope (or cloud) that rises into the block, and past any
+        // stretch too short for a title (under 200 pt) to the next one.
+        while x < limit * 0.8 {
+            while x < limit * 0.8, land(x) < floor { x += step }
+            guard x < limit * 0.8 else { return nil }
+            let left = x == start ? x : x + 16
+            var r = left
+            while r < limit, land(r) >= floor { r += step }
+            let right = min(limit, r - 16)
+            if right - left >= 200 || r >= limit { return (left, right) }
+            x = r
+        }
+        return nil
+    }
+
+    /// When a low sun or moon sits in the title's corner (where the block would have to
+    /// drop below it), the stretch of sky beside it at the usual title height: left of the
+    /// disc when that sky is at least a title wide, else right of it (to the next land,
+    /// cloud or the room's end) when that is. nil keeps the usual placement (below it).
+    private func besideDisc(name: String, scale: CGFloat, shift: CGFloat, limit: CGFloat, wide: CGFloat = 0,
+                            anyDisc: Bool = false) -> (left: CGFloat, right: CGFloat)? {
+        guard !skyline.isEmpty, !name.isEmpty else { return nil }
+        let cap = 58 * scale
+        let top = Self.titleTop, bottom = Self.titleTop + 48 + 1.25 * cap
+        let zone = CGRect(x: Self.margin, y: top, width: limit - Self.margin, height: bottom - top)
+        let hits = discs.map { $0.offsetBy(dx: -shift, dy: 0).insetBy(dx: -28, dy: -24) }.filter { $0.intersects(zone) }
+        // Only a disc low in the zone (centre below its middle): under a high one the block
+        // drops a little; under a low one it would drop far down the sky. (`anyDisc`: any
+        // disc, and a block as narrow as 240 pt, when the usual place is taken by a cloud.)
+        guard let disc = hits.first, hits.count == 1, anyDisc || disc.midY > zone.midY else { return nil }
+        // The block is about as wide as the name at a modest size (never under 240 pt).
+        let need = anyDisc ? 240 : max(240, PosterTitle.nameWidth(name, size: cap))
+        if disc.minX - Self.margin >= need,
+           let s = skySpan(top: top, bottom: bottom, shift: shift, limit: disc.minX), s.left == Self.margin,
+           s.right - s.left >= need {
+            return (Self.margin, disc.minX)
+        }
+        if let s = skySpan(top: top, bottom: bottom, shift: shift, start: disc.maxX, limit: max(limit, wide)),
+           s.right - s.left >= need {
+            return (s.left, max(limit, wide))
+        }
+        return nil
+    }
+
+    /// The title block's place: its left edge, the x it may run to, its top and the cap
+    /// height it was fitted for, and whether it is clear of every cloud (12 pt).
+    private func place(name: String, beside: (left: CGFloat, right: CGFloat)?, ws: CGFloat, shift: CGFloat,
+                       half: CGFloat, full: CGFloat, width: CGFloat, open: Bool)
+        -> (left: CGFloat, room: CGFloat, top: CGFloat, cap: CGFloat, clear: Bool) {
+        let top0 = beside != nil ? Self.titleTop : titleTop(room: half, full: full, width: width, open: open)
+        // The mountain falls away from its summit, so the lower the block's foot sits
+        // (about 170 pt under its top), the further left it must end.
+        let summitRoom = min(half, summit.map { s in
+            s.x - shift - 56 - max(0, top0 + 170 - s.y) * 1.5
+        } ?? half)
+        // Where the land is known, the block takes the stretch of open sky from the
+        // left margin (or just right of a slope that rises into it) to the next land
+        // or cloud. A smaller name needs less height, and lower land may then leave it
+        // a longer stretch: try a few name sizes and keep the one that ends up largest.
+        let candidates: [(span: (left: CGFloat, right: CGFloat)?, cap: CGFloat, size: CGFloat)] =
+            [104, 88, 76, 66, 58, 50, 44].map { h in
+                let cap = h * ws
+                let s = skySpan(top: top0, bottom: top0 + 48 + 1.25 * cap, shift: shift,
+                                start: beside?.left ?? Self.margin, limit: beside?.right ?? half)
+                let w = s.map { $0.right - $0.left } ?? (summitRoom - Self.margin)
+                // A stretch narrower than the smallest block is no place for it; beside a disc the
+                // block needs a stretch, and the summit rule's place must be clear of clouds.
+                guard w >= 200, s != nil || beside == nil else { return (s, cap, 0) }
+                if s == nil {
+                    let box = CGRect(x: Self.margin, y: top0, width: w, height: 48 + 1.25 * cap)
+                    if clouds.contains(where: { $0.offsetBy(dx: -shift, dy: 0).insetBy(dx: -12, dy: -12).intersects(box) }) {
+                        return (s, cap, 0)
+                    }
+                }
+                return (s, cap, min(cap, PosterTitle.fitSize(for: name, width: w)))
+            }
+        let best = candidates.max { $0.size < $1.size }
+        let span = (best?.size ?? 0) > 0 ? best?.span : nil
+        let left = span?.left ?? Self.margin
+        let room = span.map { $0.right } ?? summitRoom
+        let top = beside != nil ? Self.titleTop : titleTop(room: room, full: full, width: width, open: open)
+        let cap = best?.cap ?? 104 * ws
+        // A block placed from the land (span) already keeps off the clouds; the fallback is checked.
+        let box = CGRect(x: left, y: top, width: max(240, room - left), height: 48 + 1.25 * cap)
+        let clear = span != nil || !clouds.contains { $0.offsetBy(dx: -shift, dy: 0).insetBy(dx: -12, dy: -12).intersects(box) }
+        return (left, room, top, cap, clear)
     }
 
     /// The title's top edge: under the tab bar, or just below the sun or the moon when
@@ -326,6 +421,11 @@ struct PosterTitle: View {
         let n = CGFloat(name.count)
         let perPoint = textWidth(name.uppercased(), font: displayFont(100)) / 100 + 0.035 * n
         return perPoint > 0 ? floor(width / perPoint) - 1 : .infinity
+    }
+
+    /// The name's width at `size` (heavy condensed capitals, tracked 3.5%).
+    static func nameWidth(_ name: String, size: CGFloat) -> CGFloat {
+        textWidth(name.uppercased(), font: displayFont(size)) + 0.035 * size * CGFloat(name.count)
     }
 
     /// The caption's letter spacing: 2.2 pt, tightened (down to 0.6) when the line

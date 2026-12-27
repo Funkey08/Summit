@@ -136,6 +136,9 @@ struct SceneHost: View {
                         .preference(key: SceneDiscsKey.self, value: SceneDiscsKey.discs(of: scene, size: geo.size))
                         .preference(key: SceneSummitKey.self, value: SceneSummitKey.summit(of: scene, size: geo.size))
                         .preference(key: SceneSkylineKey.self, value: SceneSkylineKey.skyline(of: scene, size: geo.size))
+                        .preference(key: SceneCloudsKey.self,
+                                    value: SceneCloudsKey.clouds(of: scene, assets: assets, size: geo.size,
+                                                                 time: reduceMotion ? 0 : max(0, Date().timeIntervalSince(start))))
                         .overlay(alignment: .topTrailing) {
                             if posterLabel {
                                 Text(mountain.name.uppercased())
@@ -178,6 +181,33 @@ struct SceneDiscsKey: PreferenceKey {
             let r = c.radius * (c.low ? 1.8 : 1.2) * k
             let x = (c.center.x - vp.minX) * k, y = (c.center.y - vp.minY) * k
             return CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)
+        }
+    }
+}
+
+/// The sky's clouds (behind and in front of the mountain) as boxes in the view's
+/// coordinates at the drawn time `time` (seconds since the scene started), from each
+/// cloud asset's bounds placed the way the renderer places it, so overlaid type can
+/// keep clear of them. Clouds drift slowly (a few frame units a second).
+struct SceneCloudsKey: PreferenceKey {
+    static let defaultValue: [CGRect] = []
+    static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) { value += nextValue() }
+
+    static func clouds(of scene: SceneModel, assets: AssetLibrary, size: CGSize, time: Double) -> [CGRect] {
+        let vp = scene.viewport
+        guard vp.width > 0 else { return [] }
+        let k = size.width / vp.width
+        return (scene.backClouds + scene.frontClouds).compactMap { c in
+            guard let a = assets[c.asset] else { return nil }
+            // The renderer's cloud transform: translate to (x(t), anchor.y), scale (mirrored when flipped).
+            let t = CGAffineTransform(translationX: c.x(at: time), y: c.anchor.y)
+                .scaledBy(x: c.flip ? -c.scale : c.scale, y: c.scale)
+            let drawn = a.layers.filter { $0.tone == .base || $0.tone == .line }
+                .map { $0.path.cgPath.boundingBoxOfPath }.reduce(CGRect.null) { $0.union($1) }
+            // The drawn silhouette (base/line paths; lit/shade layers carry big clip boxes), else the viewBox.
+            let r = (drawn.isNull ? a.viewBox : drawn).applying(t)
+            let v = CGRect(x: (r.minX - vp.minX) * k, y: (r.minY - vp.minY) * k, width: r.width * k, height: r.height * k)
+            return v.intersects(CGRect(origin: .zero, size: size)) ? v : nil
         }
     }
 }
