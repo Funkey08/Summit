@@ -34,11 +34,12 @@ enum BackdropTone {
     private static func sample(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
                                size: CGSize, focusX: CGFloat, progress: Double = 0) -> Sample? {
         guard let assets = SceneLibraries.bundledAssets, size.width > 1, size.height > 1 else { return nil }
-        let shift = look.hourShift(for: mountain)
         let season = look.season(for: mountain)
         // The climb samples its scene at the climb's progress (the in-game hour moves with it),
         // in 5% steps so a running climb redraws the small sample at most 20 times.
         let pb = (min(1, max(0, progress)) * 20).rounded(.down) / 20
+        // Snapshot-only SUMMIT_SNAPSHOT_HOUR: sample the scene at the same in-game hour SceneHost draws.
+        let shift = SceneHost.snapshotHour.map { $0 - mountain.trail.hour(at: pb) } ?? look.hourShift(for: mountain)
         let key = "\(mountain.id)|\(mountain.hashValue)|\(Int((shift * 100).rounded()))|\(season.map { "\($0)" } ?? "-")|"
             + "\(Int(size.width))x\(Int(size.height))|\(focusX)" + (pb > 0 ? "|p\(Int(pb * 100))" : "")
         if let s = samples[key] { return s }
