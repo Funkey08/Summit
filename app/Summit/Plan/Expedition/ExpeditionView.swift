@@ -62,8 +62,9 @@ struct ExpeditionView: View {
     }
 
     enum Layout {
-        /// The poster's outer margin (title, kicker).
-        static let margin: CGFloat = 44
+        /// The poster's outer margin (title, kicker, plan line): a poster's generous left
+        /// margin (44 pt read as tight against the window edge).
+        static let margin: CGFloat = 72
         /// The plan line's distance from the window's bottom edge.
         static let ticketInset: CGFloat = 22
     }
@@ -83,6 +84,9 @@ struct PosterTitle: View {
     var window: CGSize = .zero
 
     static let cream = Color(hex: 0xF8F1E4)
+    /// The title face: condensed Bold (Heavy printed as the darkest mass on the screen and
+    /// outweighed the peak). The fit measures and the printed Text use the same face.
+    static let titleFace = "AvenirNextCondensed-Bold"
     static let printInk = Color(hex: 0x2B2F3A)
 
     static let printInkLuminance = BackdropTone.relativeLuminance(0x2B / 255.0, 0x2F / 255.0, 0x3A / 255.0)
@@ -111,7 +115,7 @@ struct PosterTitle: View {
     /// The printed width of the title (capped at its frame) and the size it really prints at
     /// (the frame shrinks a title wider than it).
     private func titleMetrics(_ m: Mountain, size: CGFloat) -> (width: CGFloat, size: CGFloat) {
-        guard let f = NSFont(name: "AvenirNextCondensed-Heavy", size: size) else { return (min(maxWidth, size * 5), size) }
+        guard let f = NSFont(name: Self.titleFace, size: size) else { return (min(maxWidth, size * 5), size) }
         let w = (m.name.uppercased() as NSString).size(withAttributes: [.font: f, .kern: Self.tracking(size)]).width
         return w > maxWidth ? (maxWidth, max(size * 0.4, (size * maxWidth / w).rounded(.down) - 1)) : (w, size)
     }
@@ -159,14 +163,14 @@ struct PosterTitle: View {
         let sun = BackdropTone.sun(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
         let clouds = BackdropTone.clouds(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
         func inkBox(_ x: CGFloat, _ size: CGFloat, _ w: CGFloat) -> CGRect {
-            let f = NSFont(name: "AvenirNextCondensed-Heavy", size: size)
+            let f = NSFont(name: Self.titleFace, size: size)
             let asc = f?.ascender ?? size * 0.98, cap = f?.capHeight ?? size * 0.7
             let baseline = top + 24 + asc
             return CGRect(x: x, y: baseline - cap, width: w, height: cap)
         }
         /// The previous/next pill under the title (about 110 x 32 pt).
         func stepperBox(_ x: CGFloat, _ size: CGFloat) -> CGRect {
-            let f = NSFont(name: "AvenirNextCondensed-Heavy", size: size)
+            let f = NSFont(name: Self.titleFace, size: size)
             let lineH = (f.map { $0.ascender - $0.descender + $0.leading } ?? size * 1.37)
             return CGRect(x: x, y: top + 24 + lineH + 10, width: 112, height: 32)
         }
@@ -260,7 +264,7 @@ struct PosterTitle: View {
                     .contentTransition(.opacity)
 
                 Text(m.name)
-                    .font(.custom("Avenir Next Condensed", size: place.size).weight(.heavy))
+                    .font(.custom(Self.titleFace, size: place.size))
                     .textCase(.uppercase)
                     .tracking(Self.tracking(place.size))
                     .foregroundStyle(fill)
