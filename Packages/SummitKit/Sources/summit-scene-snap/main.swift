@@ -48,6 +48,8 @@ struct Options {
     var loop: Double?
     /// Pixel art direction: `demo` (engine proof scene, default) or `craft` (CraftFujiScene, Fuji only).
     var direction = "demo"
+    /// A layer folder (docs/pixel-layers.md) to render instead of a coded direction (`--layers DIR`).
+    var layers: URL?
 }
 
 func parse() -> Options {
@@ -85,6 +87,7 @@ func parse() -> Options {
         case "--fps": o.fps = Double(value()) ?? 12
         case "--loop": o.loop = Double(value())
         case "--direction": o.direction = value()
+        case "--layers": o.layers = URL(fileURLWithPath: value()); o.pixel = true; o.direction = "layers"
         case "--tile":
             let p = value().split(separator: "x").compactMap { Double($0) }
             if p.count == 2 { o.tile = CGSize(width: p[0], height: p[1]) }
@@ -219,6 +222,10 @@ if !o.trailStats.isEmpty {
             guard m.id == "fuji" else { FileHandle.standardError.write(Data("craft: \(m.id) skipped (Fuji only)\n".utf8)); continue }
             let c = CraftFujiScene(mountain: m)
             scene = c; entries = c.book.entryCount
+        case "layers":
+            // pre-rendered layers (docs/pixel-layers.md): any peak whose folder loads
+            let l = try PixelLayerScene(directory: o.layers!, mountain: m)
+            scene = l; entries = l.keyframes.values.map(\.palette.count).max() ?? 0
         case "board":
             // the board prototype (b-dir-board, cycle 2) is drawn for Fuji at 320x205 (96-frame loop at 12 fps)
             guard m.id == "fuji" else { FileHandle.standardError.write(Data("board: \(m.id) skipped (Fuji only)\n".utf8)); continue }

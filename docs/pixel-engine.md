@@ -47,6 +47,7 @@ and changes nothing in them: the Colour Block renders stay byte-identical. No UI
 |---|---|---|---|
 | `craft` | `CraftFujiScene` (Fuji only, 320x205, 59 indices, day + night keyframes, 3 cycling ranges, 8 s loop) | `prototypes/pixel/b-dir-craft/fuji_pixel.py` | 0 art pixels differ from the prototype in all 96 noon and 96 night loop frames (`compare.py`, `compare_frames.py` there) |
 | `board` | `BoardFujiScene` (Fuji from Lake Kawaguchi, 320x205, two 48-entry palettes with different index layouts, noon or night chosen whole, 96-frame 8 s loop) | `prototypes/pixel/b-dir-board/fuji_lakeside.py` (cycle 2) | 0 art pixels differ in both stills and all 96 noon and 96 night loop frames (`compare_port.sh`, `compare_frames_board.py` there) |
+| `--layers DIR` | `PixelLayerScene`: any mountain exported to the layer format (docs/pixel-layers.md); no Swift per mountain | `assets/pixel/fuji` from `prototypes/pixel/export/board_fuji_export.py` | 0 art pixels differ from the board prototype in both stills and all 192 loop frames |
 
 `BoardFujiScene` draws its placements from numpy's `default_rng`, so the port carries `NumpyRandom` (SeedSequence +
 PCG64 + `random()`, bit for bit; pure-Python spec `prototypes/pixel/b-dir-board/np_pcg_ref.py`). Its palette merge
