@@ -336,7 +336,9 @@ def massif(c):
     rr = vnoise(W, 2, 61, 1)
     # cycle 7: the single band read as a grey smear (flat lit half / shaded half split down the middle); now two
     # outcrops of unequal length with a snow gap, each a lit top face (2 rows) over a darker shaded wall
-    for (xa, xb_, dy) in ((173, 194, 1),):          # (a second, shorter outcrop left of it read as a bird; off)
+    # pm8 (lead c7: the band floated in the snow like a grey cigar, no rib reaching it): removed; the summit snow
+    # stays clean (ref-1 from Chamonix shows the Rochers Rouges only as a faint grey line at this distance)
+    for (xa, xb_, dy) in ():                         # (a second, shorter outcrop left of it read as a bird; off)
         for x in range(xa, xb_):
             u = (x - xa) / max(1, xb_ - xa - 1)
             th = int(round(2 + 2.5 * np.sin(np.pi * u) ** 0.7)) + rr[(x // 2) * 2]
@@ -469,6 +471,8 @@ def valley_side(c):
         cents.append(g)
     cents = np.array(cents)
     warp2 = vnoise2(W, H, 10, 7, 49)
+    stands = 0.6 * vnoise2(W, H, 30, 11, 143) + 0.4 * vnoise2(W, H, 13, 6, 144)
+    stands = (stands - stands.min()) / max(1e-6, stands.max() - stands.min())
     tier = np.full((H, W), -1, int)                      # 0 lightest .. 3 darkest under the crowns
     gully = np.zeros((H, W), bool)
     ytop = np.zeros(W, int)
@@ -481,17 +485,14 @@ def valley_side(c):
             if d < 0:
                 continue
             gg = x + 0.9 * d + warp[y] + (warp2[y, x] - 0.5) * 8
-            k = int(np.searchsorted(cents, gg))
-            lo = cents[k - 1] if k > 0 else gg - 30
-            hi = cents[k] if k < len(cents) else gg + 30
-            p = (gg - lo) / max(1.0, hi - lo)               # 0 at a spur crest .. 1 at the next
-            lit = p > 0.42                                  # lit flank left of each crest (down-left of it)
+            # pm8 (lead c7: long parallel diagonal dark stripes from the spur shading): light and shade now come
+            # from stands of varied size (two noise scales), not from spur bands; no gullies
+            sv = stands[y, x]
+            lit = sv > 0.50
             dd = d + (depthn[y, x] - 0.5) * 14
             tr = (0 if lit else 1) if dd < 18 else ((1 if lit else 2) if dd < 36 else (2 if lit else 3))
-            # cycle 6: a dark gully (stream bed) down each spur's shaded foot, widening down-slope
-            if d > 5 and 0.30 < p < 0.30 + 0.05 + min(0.10, d * 0.0025):
-                gully[y, x] = True
-                tr = min(3, tr + 2)
+            if sv < 0.24 and d > 8:
+                tr = min(3, tr + 1)                         # a few dark hollows between stands
             tier[y, x] = tr
             c[y, x] = I[FV[tr]]
     # cycle 6 (lead c5: 'one flat green slab with faint stripes'): the canopy as overlapping conifer crowns in
