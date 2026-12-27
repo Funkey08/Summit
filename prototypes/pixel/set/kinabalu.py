@@ -103,16 +103,17 @@ def crown_top():
     # blunt towers and broad notches; Low's Peak, a blunt knob, the top; then St John's (a broad tower), the
     # deep notch, South Peak (the sharp obelisk), the Donkey's Ears (twin ears), the Ugly Sister, and the
     # eastern ridge descending to the right in irregular serrations.
-    base = prof([(0, 96), (12, 86), (24, 72), (36, 60), (48, 54), (62, 51), (80, 50), (100, 49), (120, 48),
-                 (140, 47), (156, 46), (168, 44), (178, 41), (188, 45), (198, 48), (210, 50), (222, 51),
-                 (234, 53), (248, 56), (262, 60), (276, 65), (290, 70), (306, 76), (320, 82)], 41, 0.4, 3)
+    # c5: the plateau lowered (53-56) so the named forms stand 8-15 px clear of it instead of 2-5 px bumps
+    base = prof([(0, 98), (12, 88), (24, 75), (36, 64), (48, 58), (62, 56), (80, 55), (100, 55), (120, 54),
+                 (140, 54), (156, 53), (168, 51), (178, 48), (188, 50), (198, 52), (210, 53), (222, 54),
+                 (234, 56), (248, 59), (262, 62), (276, 66), (290, 71), (306, 77), (320, 83)], 41, 0.4, 3)
     xs = np.arange(W) + 0.5
     top = base.copy()
 
     def add(x, w, h, kind):
         d = np.abs(xs - x)
-        if kind == 'spire':                                          # pointed, straight flanks
-            p = 1 - d / w
+        if kind == 'spire':                                          # pointed, straight flanks, 2-px blunt tip
+            p = np.minimum(1.0, (1 - d / w) * 1.3)
         elif kind == 'tower':                                        # flat top, near-vertical sides
             p = 1 - (d / w) ** 5
         elif kind == 'knob':                                         # blunt, rounded shoulders
@@ -123,22 +124,22 @@ def crown_top():
 
     feats = [
         # left plateau: few, broad, blunt
-        (74, 3.5, 2.5, 'tower'), (86, 2.2, 4, 'notch'), (98, 3.0, 3.5, 'tower'), (118, 4.5, 2.0, 'knob'),
-        (131, 1.8, 5, 'notch'), (142, 2.2, 3.5, 'spire'), (157, 3.0, 2.5, 'tower'), (166, 1.6, 3.5, 'notch'),
-        # Low's Peak
-        (178, 7.0, 4.0, 'knob'),
-        # St John's: a broad square tower; the deep notch; South Peak's obelisk
-        (193, 3.6, 4.5, 'tower'), (203, 2.4, 7, 'notch'), (213, 2.6, 10, 'spire'),
-        # the Donkey's Ears: two close ears with a slot between; the Ugly Sister
-        (226, 1.8, 5, 'notch'), (235, 1.6, 7, 'spire'), (239.5, 1.5, 6, 'spire'), (247, 2.0, 5, 'notch'),
-        (255, 2.4, 6, 'spire'),
-        # eastern ridge: irregular serrations descending to King Edward / Victoria Peak
-        (264, 1.5, 3.5, 'spire'), (270, 2.5, 4, 'notch'), (276, 1.8, 4.5, 'spire'), (283, 1.4, 2.5, 'spire'),
-        (292, 2.2, 5, 'spire'), (299, 2.0, 3, 'notch'), (305, 1.6, 3.5, 'spire'), (314, 2.4, 4, 'spire'),
+        # (c5: fewer, larger, each a different shape and width; uneven spacing)
+        (82, 7.0, 4.0, 'knob'), (99, 5.0, 6.0, 'tower'), (109, 2.5, 4, 'notch'), (126, 9.0, 4.5, 'knob'),
+        (144, 3.0, 7.0, 'spire'), (152, 2.0, 3, 'notch'),
+        # Low's Peak: a broad blunt dome, clearly the top
+        (178, 11.0, 12.0, 'knob'),
+        # St John's: a broad square tower; the deep notch; South Peak's tall obelisk
+        (194, 4.5, 8.0, 'tower'), (203.5, 3.2, 6, 'notch'), (213, 3.6, 15, 'spire'), (221, 2.4, 4, 'notch'),
+        # the Donkey's Ears: two close ears with a slot between; the Ugly Sister, lower and blunter
+        (232.5, 2.2, 10, 'spire'), (238, 1.2, 3, 'notch'), (242, 2.2, 9, 'spire'), (249, 2.4, 3, 'notch'),
+        (258, 4.0, 6, 'knob'),
+        # eastern ridge: a few serrations descending to King Edward / Victoria Peak, unevenly spaced
+        (271, 2.6, 5, 'spire'), (279, 2.0, 3, 'notch'), (291, 4.5, 5, 'tower'), (309, 2.2, 4, 'spire'),
     ]
     for x, w, h, kind in feats:
         p = add(x, w, h, kind)
-        top = np.where(p > 0, np.minimum(top, base - p), np.maximum(top, base - p))
+        top = np.where(p > 0, np.minimum(top, base - p), np.where(p < 0, np.maximum(top, base - p), top))
     d = np.abs(xs - LOWS[0])
     top = np.maximum(top, LOWS[1] + np.where(d < 1.5, 0, 1))         # nothing rises above Low's Peak
     return top
