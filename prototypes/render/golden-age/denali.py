@@ -65,6 +65,73 @@ def facets_zig(s, pts, base, col, lean, rng):
             s.p(path(seg + fall + [(lx, base)]), col)
 
 
+def _spur_line(x0, y0, sx, sy, base, rng, step=16.0):
+    """A ridge spur falling from the crest point (x0, y0) to the foot, fanning out from above the summit (ref-1:
+    the ribs radiate down the north face), wandering a little and stepping (ice benches)."""
+    ax, ay = sx, sy - 260.0
+    dxdy = (x0 - ax) / max(40.0, y0 - ay)
+    pts = [(x0, y0)]
+    x, y = x0, y0
+    while y < base + 12:
+        y += step
+        x += dxdy * step + rng.uniform(-3.5, 3.5)
+        pts.append((x, y))
+    return pts
+
+
+def spurs(s, crest, sx, sy, base, c, rng):
+    """c7 (auditor set04: 'folded paper planes with one dark crease'): the snow is shaded spur by spur. Every spur
+    casts a narrow tapering shade band on its left (light from the right), wider lower down, broken where ice
+    benches cross; the west face left of the summit is one calm shade face with lit rib crests inside it."""
+    # c7b: no separate west-face plane (it read as one flat paper panel): the spurs left of the summit just cast
+    # wider shade bands, so the face reads as lit ribs and shaded gullies like the rest
+    xs = []
+    x = -20.0
+    while x < 1620:
+        xs.append(x)
+        x += rng.uniform(48, 92) if abs(x - sx) > 330 else rng.uniform(44, 64)
+    xs.append(sx + 2)
+    for x0 in xs:
+        y0 = crest(x0) + rng.uniform(4, 16)
+        ln = _spur_line(x0, y0, sx, sy, base, rng, 16.0)
+        n = len(ln)
+        west = sx - 340 < x0 <= sx + 4
+        wmax = rng.uniform(12, 34) * (1.0 + 0.8 * math.exp(-((x0 - sx) / 260.0) ** 2))
+        if west:
+            wmax = rng.uniform(30, 46)
+        sh = []
+        for i, (px, py) in enumerate(ln):
+            t = i / max(1, n - 1)
+            w = wmax * (0.15 + 0.85 * t ** 0.7)
+            if i % 4 == 2:
+                w *= 0.55  # an ice bench bites into the shade band
+            sh.append((px - w, py + 3))
+        s.p(path(ln + sh[::-1]), c["snow_shade"])
+
+
+def ribs_foot(s, crest, sx, sy, base, c, rng):
+    """Dark rock ribs rising from the rock foot into the snow: tapered, leaning with the fan, with a lit right edge."""
+    x = 10.0
+    while x < 1600:
+        cy = crest(x)
+        k = math.exp(-((x - sx) / 300.0) ** 2)
+        snowfoot = cy + 26 + (base + 10 - cy - 26) * k * 1.05
+        h = min(base - cy - 10, rng.uniform(16, 34) + 30 * k)
+        if h > 14:
+            ax, ay = sx, sy - 260.0
+            dxdy = (x - ax) / max(40.0, base - ay)
+            w = rng.uniform(16, 28) + 8 * k
+            top = (x - dxdy * h, base - h)
+            tw = w * 0.32  # blunt buttress tops (thin peaks read as fangs)
+            pts = [(x - w, base + 20), (top[0] - tw, top[1] + h * 0.25), (top[0] - tw * 0.3, top[1]),
+                   (top[0] + tw * 0.6, top[1] + h * 0.1), (x + w * 0.8, base + 20)]
+            if base - h < snowfoot + 40:
+                s.p(path(pts), c["rib"])
+                s.p(path([(top[0] + tw * 0.6, top[1] + h * 0.1), (x + w * 0.8, base + 20), (x + w * 0.1, base + 20),
+                          (top[0] + tw * 0.1, top[1] + h * 0.3)]), c["mrock"])
+        x += rng.uniform(44, 90)
+
+
 PAL = {
     "noon": dict(
         sky=[(0, "#2a5ea8"), (0.6, "#73a6d6"), (1, "#d4e4ec")],
@@ -137,8 +204,10 @@ def build(mode, W, H):
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
-    facets_zig(s, massif_pts(5.0), base, c["snow_shade"], 0.45, random.Random(17))
+    spurs(s, crest, sx, sy, base, c, random.Random(17))
     s.add("</g>")
+    # (c7: blunt rock buttresses at the snow's foot were tried and read as small tombstones; the rock wings and
+    # the foothills carry the rock)
     s.add("</g>")
     # a low cloud belt on the massif's foot, the summit clear (notes: late August)
     lc_ = 1 if lt == "right" else -1
@@ -154,8 +223,8 @@ def build(mode, W, H):
     facets(s, fh, WATER, c["hill2"], lt, lean=0.9)
     # (c5: the small white gully streaks were dropped: at this size they read as stray hanging teeth)
     s.add("</g>")
-    # the McKinley River bar: a pale thin band seen edge-on
-    s.p(path([(0, 506), (1600, 503), (1600, 509), (0, 512)]), c["hill_snow"], 'fill-opacity="0.45"')
+    # (c7: the pale river-bar band and the random pale streaks on the water were dropped: they read as stray
+    # white lines across the foot and on the pond)
     # ---- tundra: a dark band of dwarf birch and willow, loose groups of thin black spruce (kept thin, as from the
     # low bank in ref-1, so the massif's foot sits near the water)
     s.p(smooth_path([(-10, 512), (300, 509), (700, 514), (1100, 508), (1610, 512)], close=False)
@@ -185,11 +254,6 @@ def build(mode, W, H):
     mirror(s, mark, WATER, c["tint"], c["tint_a"])
     s.rect(0, WATER, W, 8, c["tundra2"], 'fill-opacity="0.55"')  # the bank's own dark reflection at the edge
     rp = random.Random(9)
-    for i in range(16):
-        y = WATER + 14 + (i ** 1.35) * 3.2
-        x0 = rp.uniform(0, 1500)
-        w = rp.uniform(50, 240)
-        s.rect(x0, y, w, 1.3 + i * 0.07, c["streak"], 'fill-opacity="0.3"')
     if mode == "night":
         for i in range(14):
             y = WATER + 12 + i * 10
