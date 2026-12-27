@@ -73,19 +73,30 @@ class Glitter:
                     img[yy, xx + j] = c if (j < ln - 1 or ln == 1) else self.cycle[2]
 
 
+def lake_shift(y, wy, fi, nf, calm=10, shimmer=0.35, shimmer_grow=0.05):
+    """paint_lake's whole-pixel row shift for row y at loop frame fi (np.roll amount)."""
+    ph = 2 * math.pi * fi / nf
+    dy = y - wy
+    return int(round(math.sin(y * 1.3 + ph * 4) * (shimmer + max(0, dy - calm) * shimmer_grow)))
+
+
 def paint_lake(P, img, upper, wy, lut, fi, nf, edge=None, night=False, water_ramp='water',
                calm=10, ripple_seed=11, shimmer=0.35, shimmer_grow=0.05):
     """Paint rows wy..H-1 as the lake: whole-pixel mirror of `upper` about row wy (tinted via lut), a row
     shimmer that grows with distance from the shore, sparse irregular ripple dashes that drift exactly
     their 64 px period per loop (seamless), none in the first `calm` rows so the mountain's reflection
-    reads. edge: optional row (W,) for the waterline (-1 keeps the reflection)."""
+    reads. edge: optional row (W,) for the waterline (-1 keeps the reflection).
+    When pixlib.export is recording, the mirror is exported as a `reflect` item (lut + shift table) and
+    the ripples/waterline as a sprite on top."""
     wr = P.ramp(water_ramp)
-    ph = 2 * math.pi * fi / nf
+    from .export import mark_reflect
+    mark_reflect('water', img, wy, lut, int(wr[5]),
+                 [lake_shift(y, wy, fi, nf, calm, shimmer, shimmer_grow) for y in range(wy, H)])
     r = rng(ripple_seed)
     for y in range(wy, H):
         src = 2 * wy - y - 1
         dy = y - wy
-        sh = int(round(math.sin(y * 1.3 + ph * 4) * (shimmer + max(0, dy - calm) * shimmer_grow)))
+        sh = lake_shift(y, wy, fi, nf, calm, shimmer, shimmer_grow)
         row = lut[np.roll(upper[src], sh)] if src >= 0 else np.full(W, wr[5], dtype=np.int16)
         img[y] = row
         # ripples: each row gets 1-2 dashes per 64 px at its own phase and length

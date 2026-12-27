@@ -15,13 +15,23 @@ spr = cloud_sprite(P, rng(1), 40, 11); blit(img, spr, x, y)
 tree(img, x, base, h, 'broadleaf'|'conifer'|'palm'|'acacia'|'bare', ramp, trunk, r)
 house(img, x, base, w, h, P, roof='hip'|'gable'|'flat', night=..., lights=list, r=r, storeys=True)
 grow_town(img, P, r, base, x0, x1, tiers=2, tree_ramp=..., trunk=...)
-lut = make_lut(P, ['water', 'snow', 'rock', 'forest', 'hill'])
+lut = make_lut(P, ['water', 'snow', 'rock', 'forest', 'hill'], flatten={'rock': 2})   # flatten: calm mirror of textured rock
 paint_lake(P, img, upper, wy, lut, fi, nf, edge=waterline(P)); Glitter(P, sun_x, wy+3, H-16).draw(img, fi)
 light_streaks(P, img, lights, wy, fi, nf); draw_stars(P, img, star_field(5), fi, nf)
 draw_birds(img, P('bird'), fi, nf, y); headlamp(img, P, x, y, fi)
 save_still(P, img, out, peak, '12.00')               # -app.png 1280x820 + -native.png 320x205
-save_gif(P, frames, path); seam_diff(frames, frame_fn(nf)) == 0
+save_gif(P, frames, path, frame_ms=90)               # whole centiseconds only (fps=12 raises: GIF would play 12.5 fps)
+seam_step(frames)   # {'seam', 'max', 'median', 'ok'}: last->first step must be <= the largest ordinary step
 check_png(path, P)  # {'colours', 'nonuniform_blocks', 'off_palette', 'size'}
+# cycle 2 (pixlib.features / extras)
+flag_string(img, P, a, b, sag, FLAG_COLOURS, size=2, fi=fi)          # near flags 2x2 with flutter poses
+prayer_flags(img, P, [dict(a=(x, y), b=(x, y), sag=6, size=1, poles=[(x, top, ground)])], t=fi / nf)
+cloud_belt(P, img, top, bottom, t=fi / nf, gaps=0.15)                 # sea of cloud, rolls in place
+paint_sea(P, img, hz, shore_rows, t=fi / nf)                         # windy open bay: breakers, wash, no mirror
+ridge = hero_from_points([(x, y), ...], rough=1.0); mask = np.arange(H)[:, None] >= ridge[None, :]
+hero_flutes(img, mask, (sx, sy), P('snow', 0), P('snow', 2), only=set(P.ramp('snow')))
+tree(img, x, base, h, 'acacia', thorn_ramp4, trunk, r)               # tiered umbrella thorn
+# app export (pixlib.export): mark('stage', img) in frame(); export_scene(make, {'noon': 'noon', 'night': 'night'}, DIR, nf, 90)
 ```
 
 Palette keyframes: one spec per hour (`noon`, `night`; `blend_spec(noon, night, t, tint, amt)` as a dawn/dusk

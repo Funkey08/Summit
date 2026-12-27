@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, BAYER, BY, layer, put, stamp, rng, vnoise, Palette, blend_spec, paint_sky, paint_orb,
                     star_field, draw_stars, cloud_sprite, blit, Mountain, paint_hero, paint_band, make_lut,
                     paint_lake, waterline, Glitter, light_streaks, tree, house, draw_birds, save_still,
-                    save_gif, seam_diff, seam_step, check_png, check_frame)
+                    save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene)
 from pixlib.life import _crown
 
 PEAK = 'fuji'
@@ -281,15 +281,20 @@ class Fuji:
         P, night, wy, M = self.P, self.night, self.wy, self.M
         ph = 2 * math.pi * fi / NF
         img = self.sky.copy()
+        mark('sky', img)
         if night:
             draw_stars(P, img, self.stars, fi, NF, below=np.minimum(M.hero, wy).astype(int), sky=self.skyset)
+        mark('stars', img)
         for c in self.clouds:            # stationary cumulus (orographic, ref-2): no sway, no drift
             if c['band'] == 'back':
                 blit(img, c['spr'], c['x'], c['y'])
+        mark('clouds-back', img)
         stamp(img, self.fuji)
+        mark('hero', img)
         for c in self.clouds:
             if c['band'] == 'flank':
                 blit(img, c['spr'], c['x'], c['y'])
+        mark('cloud-flank', img)
         # trail dots and the climber (progress fixed in a still)
         for i, (x, y, vis, pp) in enumerate(M.trail):
             if i % 3 == 0 and vis and 0 <= int(x) < W and 0 <= int(y) < wy and self.fmask[int(round(y)), int(round(x))]:
@@ -300,9 +305,12 @@ class Fuji:
         img[hy, hx] = P('hiker') if not night else P('trail')
         if night and (fi // 6) % 4 != 3:
             img[hy - 1, hx + 1] = P('hiker')
+        mark('trail', img)
         stamp(img, self.shore)
         img[self.shore == -2] = P.ramp('water')[4]
+        mark('far', img)
         draw_birds(img, P('bird'), fi, NF, 40, ymax=wy)
+        mark('birds', img)
         upper = img.copy()
         upper[self.shore == -2] = P.ramp('water')[4]
         if self.dawn:                     # near-mirror calm morning lake, no sun glitter (sun out of frame)
@@ -312,8 +320,10 @@ class Fuji:
             paint_lake(P, img, upper, wy, self.lut, fi, NF, edge=self.edge, night=night, calm=9, shimmer_grow=0.1)
         d = self.edge_post >= 0
         img[wy + 1, d] = self.edge_post[d]
+        mark('water-detail', img)
         if not self.dawn:
             self.glitter.draw(img, fi)
+        mark('glitter', img)
         if night:
             light_streaks(P, img, self.lights, wy, fi, NF)
         else:                             # a bass boat at anchor, bobbing 1 px (ref-2)
@@ -328,11 +338,14 @@ class Fuji:
             img[by - 1, bx + 2] = P('roof', 1)
             img[by - 1, bx + 3] = P('hiker')
             img[by - 2, bx + 3] = P('trunk', 0)
+        mark('light-streaks' if night else 'boat', img)
         stamp(img, self.fg)
+        mark('foreground', img)
         cs = int(round(0.6 * math.sin(ph * 2)))
         ys, xs = np.nonzero(self.crown >= 0)
         for y, x in zip(ys, xs):
             put(img, x + (cs if y < 140 else 0), y, self.crown[y, x])
+        mark('maple-crown', img)
         sus, reed, bank = P.ramp('susuki'), P.ramp('reed'), P.ramp('bank')
         for b in self.blades:
             for k in range(b['h']):
@@ -349,6 +362,7 @@ class Fuji:
                 else:
                     c = bank[0] if k > b['h'] // 2 else bank[1]
                 img[y, x] = c
+        mark('grass', img)
         return img
 
 
@@ -357,8 +371,16 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--loop', action='store_true')
     ap.add_argument('--gif', default=None, help='path for the day loop GIF (default <out>/b-pixel-fuji-loop.gif)')
+    ap.add_argument('--export', default=None, help='also write the app layer folder (summit-pixel-layers/1) here')
+    ap.add_argument('--check', action='store_true', help='with --export: recompose every loop frame from the files')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        res = export_scene(lambda tod: Fuji(tod), {'noon': 'noon', 'night': 'night', 'dawn': 'dawn'}, a.export,
+                           NF, FRAME_MS, phases={'night': 'night', 'blue': 'night', 'dawn': 'dawn',
+                                                 'goldenAM': 'dawn', 'day': 'noon', 'goldenPM': 'noon',
+                                                 'dusk': 'noon'}, check=a.check)
+        print('export', a.export, 'differing pixels per set (recomposed from the files):', res)
     stats = {}
     for tod in ('noon', 'night', 'dawn'):
         sc = Fuji(tod)
