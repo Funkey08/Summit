@@ -258,7 +258,7 @@ class Scene:
                 if self.water[y, x]:
                     continue
                 pa = fa(x * 0.045 + y * 0.11) * fc(y * 0.09 + x * 0.02)
-                fg[y, x] = tus[3] if (pa > 0.42 or y < WY + 1 + int(fb(x * 0.31 + 8) * 3)) else (tus[1] if pa < 0.06 and y > 150 else tus[2])
+                fg[y, x] = tus[3] if (pa > 0.50 or y < WY + 1 + int(fb(x * 0.31 + 8) * 3)) else (tus[1] if pa < 0.06 and y > 150 else tus[2])
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
@@ -270,7 +270,7 @@ class Scene:
         # the near water edge: dark wet row under the moss lip (2 px, broken)
         # tussock clumps, back to front, bigger when nearer; none on the water
         clumps = []
-        for k in range(138):
+        for k in range(122):
             y = int(r.integers(WY + 2, H + 6))
             x = float(r.integers(-6, W + 6)) if k < 100 else float(r.integers(224, W + 6))
             xi, yi = int(min(W - 1, max(0, x))), int(min(H - 1, y))
