@@ -127,7 +127,9 @@ uv run --with pillow --with numpy python prototypes/pixel/export/trail.py render
     --hour-set noon --progress 0.4 --out x.png         # = summit-scene-snap --layers ... --hours 12 --progress 0.4
 ```
 
-Routes of the other sets (all 15 sets carry a trail):
+Routes of the other sets (all 23 sets carry a trail; pm10 added Hallasan, Robson, Mount Batur, Taranaki, Cotopaxi
+and the drafts Sigiriya, Villarrica, Diamond Head, all by `fit_routes.py`, skyline fit except Villarrica's pins; since
+pm10 `fit_routes.py` also hides the route wherever the noon frame shows the `sky` layer, opt out with `--allow-sky`):
 - Table Mountain, Everest, Kilimanjaro: `map_routes.py` (bearing/altitude per scene, masks in `export/masks/`).
 - Fuji: `fuji_trail.py` (pixlib `Mountain.trail`).
 - Matterhorn, Mont Blanc, Kinabalu, Half Dome, Teide, Mount Kenya, Mount Stanley, Ama Dablam, Aoraki, Denali:
@@ -140,7 +142,11 @@ Routes of the other sets (all 15 sets carry a trail):
 
 After any re-export: `bash prototypes/pixel/export/refresh_all.sh [peak ...]` (re-export from the scripts, dawn
 phases, every trail, then `check_sets.sh`: each set loads in `summit-scene-snap --layers` and equals `trail.py render`
-at progress 0.4 and 0.95, noon at 12:00 and night at 00:00; Denali's 21:00 is a day phase in the app).
+at progress 0.4 and 0.95, noon at 12:00 and night at 00:00; Denali's 21:00 is a day phase in the app), then
+`skyleak.py` (route line pixels over any sky-layer pixel at progress 0.5/0.95, expect `SKY LEAK TOTAL 0`). It runs
+from any cwd; previews of every fitted trail land in `$SCRATCH_OUT/prev/<peak>-0.4|0.95.png`. A new set needs one entry
+in `MARKED` (or `UNMARKED`) and one `peak:land-layer:after-item` entry in `trails_c7.sh` (+ `masks/<peak>-fit.args`
+if the skyline fit misses the summit).
 
 ## Which folder the app uses
 
