@@ -15,6 +15,7 @@ struct SettingsView: View {
                 Text("Settings").font(Typo.body(24, .semibold)).foregroundStyle(Palette.ink)
                 menuSection
                 typeSection
+                lookSection
                 summitSection
                 safariSection
                 HelperCard()
@@ -66,6 +67,25 @@ struct SettingsView: View {
                 }
             }
             Text("Peak names are set in the title face; the logbook is written in the hand.")
+                .font(Typo.body(12))
+                .foregroundStyle(Palette.muted)
+        }
+    }
+
+    private var lookSection: some View {
+        @Bindable var model = model
+        return RuleCard {
+            HStack {
+                Text("Look").font(Typo.body(15, .semibold)).foregroundStyle(Palette.ink)
+                Spacer()
+                Picker("Look", selection: $model.settings.sceneStyle) {
+                    ForEach(SceneStyle.allCases) { s in Text(s.label).tag(s) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            Text("Pixel draws the mountains that have pixel art (Mt. Fuji so far); the others stay in Colour Block.")
                 .font(Typo.body(12))
                 .foregroundStyle(Palette.muted)
         }

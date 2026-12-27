@@ -10,6 +10,16 @@ enum MenuStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     var label: String { self == .expedition ? "Expedition" : "Atlas" }
 }
 
+/// How scenes are drawn (Settings > Look). Stored as `sceneStyle` in `settings`.
+enum SceneStyle: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// The flat colour-block poster look (SummitPosterTheme), the default.
+    case colourBlock = "colour-block"
+    /// Pixel art from pre-rendered layers (assets/pixel/<peak>/) where a peak has them.
+    case pixel
+    var id: String { rawValue }
+    var label: String { self == .colourBlock ? "Colour Block" : "Pixel" }
+}
+
 /// Settings, stored under `settings` with the extension's own key
 /// (`openTabOnSummit`) plus the app's additions.
 struct StoredSettings: Codable, Equatable, Sendable {
@@ -20,6 +30,8 @@ struct StoredSettings: Codable, Equatable, Sendable {
     var summitSound: Bool = true
     /// Title + handwriting faces (`FontPairing` raw value; classic by default).
     var fontPairing: FontPairing = .classic
+    /// Scene look; an optional key, so files written before it decode as Colour Block.
+    var sceneStyle: SceneStyle = .colourBlock
 
     init() {}
 
@@ -29,6 +41,7 @@ struct StoredSettings: Codable, Equatable, Sendable {
         menu = try c.decodeIfPresent(MenuStyle.self, forKey: .menu) ?? .expedition
         summitSound = try c.decodeIfPresent(Bool.self, forKey: .summitSound) ?? true
         fontPairing = (try? c.decodeIfPresent(FontPairing.self, forKey: .fontPairing)) ?? .classic
+        sceneStyle = (try? c.decodeIfPresent(SceneStyle.self, forKey: .sceneStyle)) ?? .colourBlock
     }
 }
 
