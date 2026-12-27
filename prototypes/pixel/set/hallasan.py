@@ -258,8 +258,11 @@ class Scene:
         # oreum: grassy cinder cones rising from the plain (notes: 50-150 m, ref-3, ref-5), each its own profile:
         # (cx, west half-width, east half-width, height, crater notch depth, second hump (dx, h, hw))
         orr = P.ramp('oreum')
-        for (cx, hwl, hwr, ht, notch, hump) in ((60, 34, 22, 13, 1.6, None), (238, 30, 46, 8, 0.0, (22, 5, 14))):
-            base = int(near_top[cx]) + 2
+        for (cx, hwl, hwr, ht, notch, hump) in ((60, 34, 22, 13, 1.6, None), (236, 28, 40, 11, 0.0, (26, 7, 15))):
+            base0 = int(near_top[cx]) + 2
+            span = [int(near_top[x]) + 2 for x in range(max(0, cx - hwl), min(W, cx + hwr + 1))]
+            base = max(span)                                   # the lowest ground under it: both feet reach it
+            ht = ht + (base - base0)                           # summit stays where it was
             for x in range(cx - hwl, cx + hwr + 1):
                 if not (0 <= x < W):
                     continue
@@ -273,7 +276,7 @@ class Scene:
                 top = base - prof
                 if prof <= 0.4:
                     continue
-                for y in range(int(math.ceil(top)), min(H, base + 1)):
+                for y in range(int(math.ceil(top)), min(H, max(base, int(near_top[x]) + 2) + 1)):   # seated
                     d = y - top
                     # lit from the upper left: the light/shade divide runs diagonally down to the right
                     s = u + (y - (base - ht)) / (ht * 3.0) + 0.12 * math.sin(y * 1.3 + cx) * (1 - abs(u))
