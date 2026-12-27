@@ -272,8 +272,12 @@ def heather_belt(P, img):
     for row in range(2):
         x = -3.0
         while x < W + 3:
-            rad = 1.5 + r.random() ** 1.5 * 3.0 + row * 0.6
-            cy = base[int(min(W - 1, max(0, x)))] + row * 3.2 + (r.random() - 0.5) * 1.5
+            g = n(x / 15.0 + row * 40)                     # cycle 6: clumps and low stretches, not an even row
+            rad = (1.2 + r.random() ** 1.5 * 3.0 + row * 0.6) * (0.6 + 0.8 * g)
+            if row == 1 and n(x / 11.0 + 90) < 0.38:
+                x += rad * 1.6
+                continue                                    # gaps in the front row: the back row shows
+            cy = base[int(min(W - 1, max(0, x)))] + row * 3.2 + (r.random() - 0.5) * 1.5 - (g - 0.5) * 3
             rx, ry = rad * 1.15, rad * 0.95
             for yy in range(int(cy - ry) - 1, int(cy + ry) + 2):
                 for xx in range(int(x - rx) - 1, int(x + rx) + 2):
@@ -294,8 +298,13 @@ def paint_bog(P, img, night, lights):
     bg, tu, wa = P.ramp('bog'), P.ramp('tus'), P.ramp('water')
     n2 = vnoise2(51)
     y_top = FLOOR_Y + 8
+    ne = vnoise(53)
+    edge = [int(ne(x // 2 * 2 / 5.0) * 3.4) for x in range(W)]   # cycle 6: the heather's foot ragged, not ruled
     for y in range(y_top, H):
         for x in range(W):
+            if y < y_top + edge[x]:
+                img[y, x] = P('heath', 3)
+                continue
             d = (y - y_top) / (H - y_top)
             # cycle 6 (lead c5: 'far bog rows'): rounder 2-D patches (foreshortened only ~2:1), no streaks
             v = n2(x / 6.0, y / (3.0 + d * 5)) + d * 0.5
