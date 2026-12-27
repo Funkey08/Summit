@@ -43,6 +43,8 @@ struct Options {
     var pixelFrames = 0
     var fps = 12.0
     var loop: Double?
+    /// Pixel art direction: `demo` (engine proof scene, default) or `craft` (CraftFujiScene, Fuji only).
+    var direction = "demo"
 }
 
 func parse() -> Options {
@@ -77,6 +79,7 @@ func parse() -> Options {
         case "--pixel-frames": o.pixelFrames = Int(value()) ?? 0; o.pixel = true
         case "--fps": o.fps = Double(value()) ?? 12
         case "--loop": o.loop = Double(value())
+        case "--direction": o.direction = value()
         case "--tile":
             let p = value().split(separator: "x").compactMap { Double($0) }
             if p.count == 2 { o.tile = CGSize(width: p[0], height: p[1]) }
@@ -171,7 +174,21 @@ if o.pixel {
     let layout = PixelLayout.fit(windowWidth: 1280, windowHeight: 820)
     for m in mountains {
         let loop = o.loop ?? (o.pixelFrames > 0 ? Double(o.pixelFrames) / o.fps : nil)
-        let scene = PixelDemoScene(mountain: m, season: o.season, width: layout.canvasWidth, height: layout.canvasHeight, loopSeconds: loop)
+        let scene: any PixelScene
+        let entries: Int
+        switch o.direction {
+        case "demo":
+            let d = PixelDemoScene(mountain: m, season: o.season, width: layout.canvasWidth, height: layout.canvasHeight, loopSeconds: loop)
+            scene = d; entries = d.book.entryCount
+        case "craft":
+            // the craft prototype is drawn for Fuji at 320x205 (8 s loop on fixed clocks)
+            guard m.id == "fuji" else { FileHandle.standardError.write(Data("craft: \(m.id) skipped (Fuji only)\n".utf8)); continue }
+            let c = CraftFujiScene(mountain: m)
+            scene = c; entries = c.book.entryCount
+        default:
+            FileHandle.standardError.write(Data("unknown --direction \(o.direction) (demo, craft)\n".utf8))
+            exit(2)
+        }
         for h in o.hours {
             let hour = h ?? 12
             let tag = "\(m.id)-h\(hourLabel(hour))\(o.season.map { "-" + $0.rawValue } ?? "")"
@@ -191,7 +208,7 @@ if o.pixel {
                     maxColours = max(maxColours, s.colorsInImage); maxIdx = max(maxIdx, s.indicesUsed)
                 }
                 print(String(format: "%@: %d frames @ %.0f fps (%.2f s loop) palette %d, max colours/frame %d, max indices %d, off-palette %d, broken blocks %d, %.1f ms/frame (render+checks)",
-                             tag, o.pixelFrames, o.fps, Double(o.pixelFrames) / o.fps, scene.book.entryCount, maxColours, maxIdx, worstOff, worstBroken, ms / Double(max(1, o.pixelFrames))))
+                             tag, o.pixelFrames, o.fps, Double(o.pixelFrames) / o.fps, entries, maxColours, maxIdx, worstOff, worstBroken, ms / Double(max(1, o.pixelFrames))))
             } else {
                 let t0 = Date()
                 let fr = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: o.time), scale: layout.scale, crop: (1280, 820), measure: true)
