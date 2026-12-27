@@ -200,9 +200,34 @@ def build(mode, W, H):
                   (px0 + ln * 0.3 - 4, py0 + ln * 0.55), (px0 - 3, py0 + 8)]), c["rock2"])
     # (separate cleaver strokes read as ruler-straight scratches at this size; the snow line's rock ribs carry them)
     # Little Tahoma: the sharp dark pyramid on the right shoulder
+    # c15: was one flat dark triangle; now a ragged rock peak (ref-1) with a lit east face and a shaded west face,
+    # snow ledges across it and a broken snow hem where it rises out of the Emmons/Ingraham snow
     li = dxm(1327)
     ly = dym(raw[int(round(1327 / 4))])
-    s.p(path([(li - 48, ly + 60), (li - 5, ly - 2), (li + 7, ly - 2), (li + 53, ly + 67)]), c["rock2"])
+    lt_ = random.Random(77)
+    outline = [(li - 52, ly + 62), (li - 38, ly + 40), (li - 30, ly + 34), (li - 18, ly + 14), (li - 12, ly + 9),
+               (li - 3, ly - 3), (li + 4, ly - 4), (li + 12, ly + 8), (li + 22, ly + 18), (li + 28, ly + 30),
+               (li + 40, ly + 44), (li + 56, ly + 68)]
+    od = path(outline)
+    s.p(od, c["rock2"])
+    lc = s.clip(od)
+    s.add(f'<g clip-path="url(#{lc})">')
+    # lit face: right of a kinked fall line from the summit
+    s.p(path([(li + 1, ly - 4), (li - 2, ly + 16), (li + 4, ly + 30), (li - 1, ly + 48), (li + 6, ly + 74),
+              (li + 70, ly + 74), (li + 70, ly - 10)]), c["rock_lit"])
+    # snow ledges lying across both faces (tilted with the strata), and the ragged hem at the foot
+    for (dy_, x0, x1, wd) in [(16, -14, 10, 2.5), (28, -24, -4, 3.0), (33, 6, 26, 2.5), (44, -30, 0, 3.5)]:
+        y0 = ly + dy_
+        s.p(path([(li + x0, y0), (li + (x0 + x1) / 2, y0 - wd * 0.6), (li + x1, y0 - 2), (li + x1 - 3, y0 + wd * 0.5),
+                  (li + (x0 + x1) / 2, y0 + wd)]), c["snow"])
+    hem = [(li - 80, ly + 90)]
+    for k in range(15):
+        x = li - 60 + k * 9
+        hem.append((x, ly + 52 + 9 * math.sin(k * 1.9) + lt_.uniform(-5, 5) - (12 if k % 4 == 1 else 0)))
+    hem.append((li + 85, ly + 90))
+    s.add("</g>")
+    # hem drawn outside the clip (snow on snow beyond the outline) so the clip edge leaves no seam at the foot
+    s.p(path(hem), c["snow"])
     if c["lamp"]:
         # Camp Muir's huts lit high on the snowfield left of Gibraltar Rock (~3,100 m)
         mx, my = gx - 35, gy + 132
