@@ -124,6 +124,7 @@ class Scene:
                 qx = x // 2 * 2
                 g = n2(qx / 4.5 + y * 0.02, y / 22.0) * 0.55 + n3(qx / 16.0, y / 40.0) * 0.45
                 g += max(0.0, y - 108) / 26.0 * 0.3                       # c9: the wall's foot fades into dust haze
+                g += 0.28 * math.exp(-((x - M.sx) / 9.0) ** 2) * (1.0 if y < 112 else 0.0)   # c9: Whitney's lit east buttress (focus)
                 k = 0 if g > 0.62 else 1 if g > 0.42 else 2 if g > 0.28 else 3
                 self.land[y, x] = rk[k]
         # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
