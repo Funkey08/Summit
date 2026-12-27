@@ -170,6 +170,11 @@ LOW = dict(
               wall=(232, 206, 196), roof=(72, 64, 92), roof2=(150, 84, 82), window=None),
 )
 _eve1_extras = extras
+# evening cycle 3 (c21): the night's automatic window specks (drawn before the fields) were half covered by the new
+# far-shore patchwork, so they read as stray dots in the fields; now only the new house clusters are lit (most
+# houses one warm window with a small warm step on the wall), and the automatic specks are off.
+LOW["NIGHT"] = dict(LOW["NIGHT"], win_p=0.85, glow=(122, 96, 92))
+NIGHT = dict(NIGHT, lights=None)
 
 
 def lowlands(img, lab, pal, seed=5):
@@ -238,8 +243,11 @@ def lowlands(img, lab, pal, seed=5):
             roof = pal["roof2"] if rng.random() < 0.15 else pal["roof"]
             dr.polygon([(x - hw * 0.62, yb - wh), (x + hw * 0.62, yb - wh), (x + hw * 0.4, yb - wh - rh),
                         (x - hw * 0.4, yb - wh - rh)], fill=roof)
-            if pal["window"] and rng.random() < 0.6:
+            if pal["window"] and rng.random() < pal.get("win_p", 0.6):
                 s = max(1.0, hw * 0.14)
+                if pal.get("glow"):                        # a soft step of warm light on the wall around it
+                    g = s * 2.2
+                    dr.rectangle([x - g, yb - wh * 0.7 - s * 0.6, x + g, yb - wh * 0.7 + s * 2.0], fill=pal["glow"])
                 dr.rectangle([x - s, yb - wh * 0.7, x + s, yb - wh * 0.7 + s * 1.4], fill=pal["window"])
     return img
 
