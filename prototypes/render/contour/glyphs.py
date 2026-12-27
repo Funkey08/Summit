@@ -226,6 +226,11 @@ def g_cairn(d, x, y, s, st, rng):
     _R(d, x - s * 0.02, y - s * 1.6, x + s * 0.02, y - s * 0.8, st["g_trunk"])
     cols = [(40, 90, 200), (240, 240, 236), (220, 50, 40), (60, 160, 80), (240, 200, 40)]
     for side in (-1, 1):
+        cord = []
+        for j in range(8):
+            t = j / 7
+            cord.append((x + side * s * 1.4 * t, y - s * 1.6 + s * 1.3 * t + s * 0.15 * math.sin(t * math.pi)))
+        d.line(cord, fill=st.get("g_cord", (90, 80, 70)), width=max(1, int(s * 0.025)))
         for j in range(7):
             t = (j + 0.5) / 7
             fx = x + side * s * 1.4 * t
