@@ -2,7 +2,7 @@
  "note": "Kilimanjaro from Moshi in February, as the assets-v1 board: Kibo's dome with its southern icefields (one shaded face, the snow stopping short of the bare shoulder toward the Saddle), a broken cloud belt on the forest zone at 2400-3000 m with the snow above it, the Chagga farm belt as a soft olive band with a few crowns, then a plain of hand-drawn fields with a red-earth road winding toward the viewer, villages in clusters along it (tin and rusted roofs, banana and coffee gardens, mango, jacaranda and flame trees, a church tower and a minaret far off), umbrella thorns in the open, a near crest on the right with a big umbrella thorn, a banana stand and coffee bushes framing the view. Black kites and a flock of weavers.",
  "mountain": {
   "snow": {
-   "line": 0.05,
+   "line": 0.06,
    "seed": 41,
    "streaks": 0,
    "wander": 7,
@@ -11,22 +11,17 @@
     "wander": 3,
     "at": [
      [
-      960,
-      45,
+      950,
+      50,
       30
      ],
      [
-      1070,
-      50,
-      34
+      1085,
+      55,
+      36
      ],
      [
-      1015,
-      32,
-      -14
-     ],
-     [
-      1140,
+      1170,
       40,
       -20
      ]
