@@ -142,7 +142,7 @@ def paint_face(P, img, mask, M, ridge, night):
     for y in range(int(sy) + 34, FACE_BASE + 4):
         if y in (int(sy) + 47, int(sy) + 48, int(sy) + 58):   # c8: two short breaks only (no dash line)
             continue
-        xx = wx + int((y - sy) * 0.04)
+        xx = wx + int((y - sy) * 0.04 + (wob(y / 4.0 + 40) - 0.5) * 3.2)   # c8: follows the gully, not a ruled line
         for d in (0, 1):
             img[y, xx + d] = sn[1] if d == 0 else sn[2]
 
