@@ -38,6 +38,8 @@ struct Options {
     var tile = CGSize(width: 640, height: 410)
     var card = false
     var noScenes = false
+    /// Progress values for the trail audit (`--trail-stats 0.05,0.4,0.95`); empty = no audit.
+    var trailStats: [Double] = []
 }
 
 func parse() -> Options {
@@ -68,11 +70,12 @@ func parse() -> Options {
         case "--compare": o.compare = true
         case "--card": o.card = true
         case "--no-scenes": o.noScenes = true
+        case "--trail-stats": o.trailStats = value().split(separator: ",").compactMap { Double($0) }
         case "--tile":
             let p = value().split(separator: "x").compactMap { Double($0) }
             if p.count == 2 { o.tile = CGSize(width: p[0], height: p[1]) }
         case "-h", "--help":
-            print("usage: summit-scene-snap [--peaks a,b] [--hours 5,12] [--progress 0.4] [--size WxH] [--out DIR] [--sheet] [--cols N] [--season S] [--seed N] [--time T] [--no-trail] [--custom] [--focus F] [--compare [--tile WxH] [--card]] [--no-scenes]")
+            print("usage: summit-scene-snap [--peaks a,b] [--hours 5,12] [--progress 0.4] [--size WxH] [--out DIR] [--sheet] [--cols N] [--season S] [--seed N] [--time T] [--no-trail] [--custom] [--focus F] [--compare [--tile WxH] [--card]] [--no-scenes] [--trail-stats 0.05,0.4,0.95]")
             exit(0)
         default:
             FileHandle.standardError.write(Data("unknown option \(a)\n".utf8))
@@ -155,7 +158,17 @@ var notesByPeak: [String: Set<String>] = [:]
     if !scene.notes.isEmpty { notesByPeak[scene.mountainID, default: []].formUnion(scene.notes) }
 }
 let started = Date()
-if o.compare {
+if !o.trailStats.isEmpty {
+    // trail audit in the app's crop (1280x820, as render.sh): one line per peak and progress, no images
+    let size = CGSize(width: 1280, height: 820)
+    for m in mountains {
+        for p in o.trailStats {
+            let scene = builder.build(mountain: m, progress: p, hour: 12, season: o.season, seed: o.seed, size: size, focusX: o.focus ?? 0.5)
+            let s = TrailShaping.stats(scene.trail, ridges: scene.ridges, view: scene.viewport)
+            print("trailstats \(m.id) p\(p) runs \(s.runs) specks \(s.specks) midslope \(s.midSlopeEnds) strayhidden \(s.strayHidden)")
+        }
+    }
+} else if o.compare {
     // Expedition's crop: a 1280x820 window with the summit at `focus` across (default 0.66), one row per peak
     let hours: [Double?] = o.hours == [nil] ? [6, 12, 18, 22] : o.hours
     let size = CGSize(width: 1280, height: 820)
