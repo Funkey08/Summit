@@ -504,6 +504,8 @@ public struct CloudInstance: Sendable {
     public var distance: Double
     /// Also mirrored in the lake.
     public var mirrored: Bool
+    /// Volcanic smoke over a crater (ash tones, lit warm from below at night); it stays put.
+    public var smoke = false
 
     /// The anchor x at time `t`, wrapping across the frame.
     public func x(at t: Double) -> Double {

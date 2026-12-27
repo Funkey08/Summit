@@ -815,7 +815,15 @@ public final class PosterRenderer {
         // than the mountain behind it (a dark lens reads as a heavy slab)
         let n = palette.night
         var override: ((String) -> [RGB]?)?
-        if n > 0.3 {
+        if c.smoke {
+            // volcanic smoke: grey-brown ash, its top a little lighter; at night the underside takes
+            // the lava's glow (the crater lights it from below)
+            let ash = palette.tones(material: "ash", tint: nil), hot = RGB(hex: PosterPalette.materials["flame"] ?? "#d9573b")
+            let k = min(1, max(0, (n - 0.3) / 0.5))
+            let base = ash[0].mix(ash[1], 0.35), lit = ash[1].lighten(0.1)
+            let under = ash[2].mixLab(hot, 0.5 * k), body = base.mixLab(hot, 0.14 * k)
+            override = { $0 == "cloud" ? [body, lit.mix(base, 0.5 * k), under] : nil }
+        } else if n > 0.3 {
             let k = min(1, (n - 0.3) / 0.5)
             let tn = palette.tones(material: "cloud", tint: nil)
             let floor = palette.ink("rock0").lighten(0.06)

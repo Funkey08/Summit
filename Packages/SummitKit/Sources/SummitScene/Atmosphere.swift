@@ -68,6 +68,8 @@ struct CloudPlanner {
         /// Kept at night (night clouds are fewer: only the ones marked or the first few).
         var night: Bool? = nil
         var scale = 1.0
+        /// Volcanic smoke: drawn in ash tones, lit by the lava from below at night (opt-in).
+        var smoke = false
     }
 
     /// Clouds of a composition: `[{"asset": "cloud/stratus-a", "alt": 2250, "f": 1, "x": 1010, "front": true,
@@ -77,7 +79,7 @@ struct CloudPlanner {
             guard let fam = (c["asset"] ?? c["family"])?.string, let alt = c["alt"]?.number else { return nil }
             return Spec(family: fam, alt: alt, f: max(0.3, c["f"]?.number ?? 1), x: ctx.xValue(c["x"], 800), flip: c["flip"]?.bool ?? false,
                         dayOnly: c["day"]?.bool ?? false, mirror: c["mirror"]?.bool ?? false, front: c["front"]?.bool ?? false,
-                        night: c["night"]?.bool, scale: c["scale"]?.number ?? 1)
+                        night: c["night"]?.bool, scale: c["scale"]?.number ?? 1, smoke: c["smoke"]?.bool ?? false)
         }
     }
 
@@ -146,10 +148,13 @@ struct CloudPlanner {
             // night: smaller and softer (more haze toward the night air), never a heavy slab
             let nightK = night > 0.5 ? 0.82 : 1
             let scale = perM * a.heightM / Double(a.unitHeight) * s.scale * nightK
-            let haze = min(0.5, max(0, (s.f - 1) * 0.22)) + (night > 0.5 ? 0.38 : night > 0.2 ? 0.15 : 0)
-            let inst = CloudInstance(asset: name, anchor: CGPoint(x: s.x, y: y), scale: scale, flip: s.flip,
+            var haze = min(0.5, max(0, (s.f - 1) * 0.22)) + (night > 0.5 ? 0.38 : night > 0.2 ? 0.15 : 0)
+            // smoke keeps its dark body at night (the lava lights it, not the moon)
+            if s.smoke { haze = min(0.5, max(0, (s.f - 1) * 0.22)) + (night > 0.5 ? 0.1 : 0) }
+            var inst = CloudInstance(asset: name, anchor: CGPoint(x: s.x, y: y), scale: scale, flip: s.flip,
                                      haze: min(0.75, haze), speed: 2.2 / s.f, altitude: s.alt, distance: s.f,
                                      mirrored: s.mirror && ctx.wy != nil)
+            if s.smoke { inst.smoke = true; inst.speed = 0 }
             if s.front { front.append(inst) } else { back.append(inst) }
         }
         return (back, front)

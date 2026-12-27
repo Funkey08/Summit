@@ -152,6 +152,11 @@ table (`"species": "shore"`) or give one inline.
 - Use real cloud levels: Fuji's flank belt 2200-2500 m, Kilimanjaro's belt on the forest zone
   2500-2900 m with Kibo's snow above, a valley cloud sea below a high viewpoint (Everest
   4950-5050 m). Never over the summit.
+- `"smoke": true` (opt-in, volcanoes only) turns a cloud into volcanic smoke: grey-brown ash
+  tones, its top a step lighter, its underside lit by the lava at night (warm from below); it
+  stays put over the crater and keeps its dark body at night instead of fading to moonlit white.
+  Put its base just under the crater rim (a back cloud), so it rises out of the crater; stack a
+  second, larger puff overlapping it, leaning downwind (Death Mountain).
 
 ### `birds`
 
