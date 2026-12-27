@@ -148,7 +148,7 @@ def paint_massif(P, img, night=False):
             if y <= MASSIF[x]:
                 continue
             # hollows: broad patches drawn along the sheet's down-left slope (no horizontal streaks)
-            c = ice[0] if n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.64 else ice[1]
+            c = ice[0] if n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.74 else ice[1]   # c7: fewer hollows (they matched the mist's tone)
             if night and c == ice[1] and n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.74:
                 c = ice[0]                                  # by moonlight only the deepest hollows show
             if y > y1 - cliff:
