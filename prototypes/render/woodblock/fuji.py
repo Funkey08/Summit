@@ -174,7 +174,9 @@ def draw(v, mode, seed=11):
         # c9 (own review: the direct mirror showed only the forest and the flank clouds as white lenses lying
         # near the shore, stickers on the water): squeeze the mirror (K 0.52, as Denali/Rainier) so the whole
         # cone and its snow cap are mirrored inside the frame, the cloud belt mirrored within the cone
-        src = np.clip(np.round(yw - (rows - yw) / 0.52).astype(int), 0, v.H - 1)
+        fb = v.fy0 + v.H / v.s  # the view's bottom row in frame units (the wallpaper's lake is shorter)
+        K = float(np.clip((fb - 30 - WY) / (WY - min(RIDGE)), 0.3, 0.52))
+        src = np.clip(np.round(yw - (rows - yw) / K).astype(int), 0, v.H - 1)
         refl = v.img[src].copy()
         t = np.clip((v.rows_fy[rows] - WY) / (900 - WY), 0, 1)[:, None, None]
         water = wb.hexc(p["water0"]) * (1 - t) + wb.hexc(p["water1"]) * t
