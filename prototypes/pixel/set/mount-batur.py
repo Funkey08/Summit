@@ -24,7 +24,7 @@ from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, despeckle, Pa
 PEAK = 'mount-batur'
 NF = 72
 WY = 128                       # far shore / lake level row (native)
-SX, SY = 210, 62               # main summit (66 % of the width)
+SX, SY = 210, 52               # main summit (66 % of the width); pm9: cone scaled 1.15x (was 62)
 
 PAL = {
     'noon': dict(
@@ -77,6 +77,16 @@ PAL['dawn'] = dict(
 # the climbers' route on the visible face (from Toya Bungkah / Pura Pasar Agung side up the north-east
 # shoulder to the crater rim): art-pixel waypoints, headlamps strung along it at dawn
 ROUTE = [(262, 122), (255, 113), (247, 106), (243, 98), (236, 91), (232, 84), (229, 76), (225, 69), (221, 64)]
+# pm9 (lead-review-pm8: the cone a little larger, it is the focus): the traced skyline is scaled about the
+# summit's x and the lake line, 1.15x in height and 1.08x in width (same ref-1 proportions)
+CK_H, CK_W = 1.15, 1.08
+
+
+def cone_xy(x, y):
+    return 210 + (x - 210) * CK_W, 128 - (128 - y) * CK_H
+
+
+ROUTE = [tuple(int(round(v)) for v in cone_xy(x, y)) for (x, y) in ROUTE]
 
 XS = np.arange(W)
 XX, YY = np.meshgrid(np.arange(W), np.arange(H))
@@ -90,10 +100,10 @@ def interp(pts):
 
 # the cone's skyline traced from ref-1 (cone base ~3.3x its height, long concave left flank with the lower
 # western top, main crater rim a broad notched crest, the right flank shorter and steeper)
-CONE = interp([(78, WY + 2), (100, 125), (120, 119), (138, 111), (152, 102), (163, 93), (171, 85), (177, 79),
+CONE = interp([cone_xy(x, y) for (x, y) in [(78, WY + 2), (100, 125), (120, 119), (138, 111), (152, 102), (163, 93), (171, 85), (177, 79),
                (182, 76), (188, 75), (193, 76), (197, 73), (201, 67), (204, 63), (208, 62), (213, 62),
                (216, 63), (219, 62), (224, 62), (228, 65), (233, 71), (241, 82), (250, 93), (259, 104), (269, 114),
-               (280, 122), (292, WY + 2)])
+               (280, 122), (292, WY + 2)]])
 CONE = CONE + (vnoise(31)(XS * 0.35) - 0.5) * 1.2 * (CONE < WY - 3)
 CONE = np.round(CONE).astype(int)
 
@@ -162,7 +172,7 @@ def paint_cone(P, img, tod):
     """Upper cone olive-brown scoria with radial gullies, lower green casuarina/scrub in tongues up the
     gullies, old blackish lava at the left foot (ref-3)."""
     sc, co, lv = P.ramp('scoria'), P.ramp('cone'), P.ramp('lava')
-    m = (YY >= CONE[XX]) & (YY < WY) & (XX >= 80) & (XX < 290)
+    m = (YY >= CONE[XX]) & (YY < WY) & (XX >= 64) & (XX < 302)
     a = (WY - YC) / (WY - SY)                                   # 0 at the shore, 1 at the summit
     xq = np.floor(XC / 2) * 2 + 1
     phi = np.arctan2(xq - SX, np.maximum(YC - SY + 4, 1))       # fall-line angle from the summit
