@@ -50,7 +50,7 @@ def publish(night, dest_root):
         src = os.path.join(night, item)
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(dest, item))
-    for sub in ("records", "renders"):
+    for sub in ("records", "renders", "media"):
         src = os.path.join(night, sub)
         if os.path.isdir(src):
             # the page shows the app crops; the full frames stay on the Mac
