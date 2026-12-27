@@ -262,6 +262,14 @@ class Scene:
             for x in range(W):
                 if int(img[y, x]) in trset:
                     img[y, x] = fo[3]
+        # pm10: low shrubs along the shore under the crowns (the understory read as one ruled dark stripe)
+        shb = vnoise(79)
+        for x in range(W):
+            sh = int(round(shb(x * 0.16) * 6 - 1))
+            for k in range(max(0, sh)):
+                y = SH - 2 - k
+                if img[y, x] == fo[3]:
+                    img[y, x] = fo[1] if k == sh - 1 else fo[2]
         for j in range(len(houses)):
             if j not in upslope:
                 draw_house(j)
