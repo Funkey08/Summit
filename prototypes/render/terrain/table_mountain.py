@@ -70,7 +70,7 @@ NIGHT = T.moonlit(NIGHT, pal=dict(rock=[(44, 46, 92), (76, 80, 132), (122, 126, 
                   water=(28, 30, 82), ripple=(170, 172, 230))
 # cycle 15 (lead c14: "dim, low contrast at thumbnail size"): the moonlit sandstone two steps lighter (the shade
 # half of the table a clear mid violet, the lit half near the moon's halo) and a denser, brighter city ribbon
-NIGHT = dict(NIGHT, pal=dict(NIGHT["pal"], rock=[(78, 80, 140), (124, 128, 190), (168, 172, 222)]),
+NIGHT = dict(NIGHT, pal=dict(NIGHT["pal"], rock=[(100, 102, 162), (134, 138, 198), (172, 176, 226)]),
              lights=dict(NIGHT["lights"], n=320, clusters=24))
 
 DUSK = dict(
