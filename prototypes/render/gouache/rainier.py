@@ -1,0 +1,229 @@
+"""Gouache storybook Mount Rainier from Reflection Lakes (Washington, USA).
+Usage: python rainier.py <time: noon|night|dusk> <out.png> <width> <height>"""
+import math
+import sys
+import time
+
+from gouache import (Clip, R, blade, circle, curve, line, mix, oval, paint, path_of, poly, rect, rrect, save,
+                     sky_bands, smooth_path, spoly, surface)
+
+PAL = {
+    'noon': dict(
+        sky=['#2f72c8', '#3c80ce', '#4b8dd4', '#5e9bd9', '#77acde', '#93bde3'],
+        sun='#fff6dc', moon=None, star=None, glow=None, litw=None,
+        snow='#ffffff', snow_sh='#cad7ee', snow_sh2='#a9badd', rock='#9a8a96', rock2='#7e6e80', rock3='#685a6e',
+        fir='#1f3a2c', fir2='#2c4c36', fir3='#173024', meadow='#6a8a3a', meadow2='#82a044', meadow3='#55702e',
+        water='#3c6aa8', water_t='#24406e', rip='#a8c4e6', lupine='#7a5ad0', lupine2='#a08ae8', brush='#e0365a', lily='#f6f2e4',
+        cloud='#ffffff', cloud_sh='#d6e0ee', marmot='#a89070', marmot2='#6a5a48', rockn='#8a8682', rockn2='#6e6a68',
+        person=['#d23a2c', '#2d4a7a', '#e9b23f', '#3f8a5e'], skin='#c9926c', nut='#9aa0a4', nut2='#2a2a30',
+    ),
+    'night': dict(
+        sky=['#090f2a', '#0d1533', '#121c3e', '#182449', '#1f2d55', '#273761'],
+        sun=None, moon='#fff1cf', star='#fff4d6', glow='#ffcf6e', litw='#ffcf6e',
+        snow='#d6e0f4', snow_sh='#8a98c8', snow_sh2='#6e7cb0', rock='#3a3e62', rock2='#2e3256', rock3='#262a4a',
+        fir='#0a0f18', fir2='#0f1520', fir3='#080c14', meadow='#161e2a', meadow2='#1a2432', meadow3='#121822',
+        water='#121a38', water_t='#0a1028', rip='#4a5a8a', lupine='#2e2a50', lupine2='#3a3460', brush='#3e2238', lily='#5a6080',
+        cloud='#33426e', cloud_sh='#2a3862', marmot='#2a2630', marmot2='#1c1a22', rockn='#2a2e44', rockn2='#20243a',
+        person=['#4b2a3e', '#1d2a48', '#5a5560', '#24364a'], skin='#6a5a6a', nut='#3a3e50', nut2='#14141c',
+    ),
+    'dusk': dict(
+        sky=['#3a4890', '#5f5ca2', '#9068a6', '#c97c96', '#ec9a82', '#f6bb84'],
+        sun=None, moon=None, star='#fff4d6', glow='#ffd27a', litw='#ffd27a',
+        snow='#ffd6c2', snow_sh='#c89ac0', snow_sh2='#a684b4', rock='#b07a86', rock2='#8e6278', rock3='#724e68',
+        fir='#221a28', fir2='#2e2434', fir3='#1a1420', meadow='#5a5a3a', meadow2='#6e6a40', meadow3='#4a4a32',
+        water='#6a5a96', water_t='#4a4280', rip='#e8b8c0', lupine='#7a5ac0', lupine2='#a08ad8', brush='#e0365a', lily='#f6e2d8',
+        cloud='#f7c6a2', cloud_sh='#d0909c', marmot='#a07a68', marmot2='#6a4a44', rockn='#8a6e70', rockn2='#6e5660',
+        person=['#c8382c', '#2d3a6a', '#d9a83f', '#3f7a5a'], skin='#b07a62', nut='#a08890', nut2='#2a2030',
+    ),
+}
+
+# skyline traced from references/rainier/ref-1.jpg (Reflection Lakes) by the summit point and one scale (2.0)
+MT = [(-40, 410), (68, 376), (268, 300), (468, 220), (588, 140), (668, 112), (720, 106), (768, 104), (820, 106),
+      (868, 112), (928, 164), (968, 164), (1028, 200), (1108, 224), (1268, 276), (1340, 300)]
+WL = 540.0
+
+
+def render(mode, out, OW, OH):
+    t0 = time.time()
+    P = PAL[mode]
+    W = 1280.0
+    Hs = OH * W / OW
+    s = OW / W
+    surf = surface(OW, OH)
+    cv = surf.getCanvas()
+    cv.scale(s, s)
+    cv.translate(0, (Hs - 820) / 2)
+    H = 820.0
+    night = mode == 'night'
+
+    def sky(mirror=False):
+        sky_bands(cv, W, H, P['sky'], 400, seed=23)
+        if P['star']:
+            sr = R(19)
+            for _ in range(200 if night else 24):
+                x, y = sr.uniform(0, W), sr.uniform(-10, 300 if night else 100)
+                if x < W * 0.45 and y < H * 0.30 and sr.random() < 0.7:
+                    continue
+                circle(cv, x, y, sr.choice([0.6, 0.8, 1.0, 1.3]) if night else 0.6, P['star'], 0.95 if night else 0.6)
+        if P['moon'] and not mirror:
+            mx, my = 1150, 90
+            circle(cv, mx, my, 46, P['moon'], 0.06)
+            circle(cv, mx, my, 34, P['moon'], 0.09)
+            circle(cv, mx, my, 22, P['moon'])
+            circle(cv, mx + 9, my - 6, 19, mix(P['sky'][0], P['moon'], 0.13))
+        if P['sun'] and not mirror:
+            circle(cv, 1160, 70, 30, P['sun'], 0.18)
+            circle(cv, 1160, 70, 20, P['sun'])
+
+    def mountain():
+        mp = path_of(MT + [(1340, 520), (-40, 520)])
+        cv.drawPath(mp, paint(P['snow']))
+        with Clip(cv, mp):
+            # rock below a snow line that runs parallel to the skyline, with radial glacier tongues reaching down
+            def sky_y(x):
+                for (x0, y0), (x1, y1) in zip(MT, MT[1:]):
+                    if x0 <= x <= x1:
+                        return y0 + (y1 - y0) * (x - x0) / max(1e-6, x1 - x0)
+                return MT[-1][1]
+            tongues = [(470, 150, 26), (640, 170, 34), (820, 160, 30), (1000, 150, 22)]
+            def snow_y(x):
+                y = sky_y(x) + 214 + 6 * math.sin(x / 37)
+                for tc, tw, td in tongues:
+                    u = (x - tc) / (tw / 2)
+                    if abs(u) < 1:
+                        y += td * (0.5 + 0.5 * math.cos(math.pi * u))
+                return y
+            sl = [(x, snow_y(x)) for x in range(-40, 1341, 6)]
+            poly(cv, sl + [(1340, 560), (-40, 560)], P['rock2'])
+            # Gibraltar Rock: the dark step on the right shoulder, anchored at the skyline (cut by it)
+            spoly(cv, [(918, 150), (972, 150), (1000, 190), (990, 214), (960, 206), (934, 196), (922, 176)], P['rock2'])
+            spoly(cv, [(950, 150), (972, 150), (1000, 190), (990, 214), (968, 200)], P['rock3'])
+            # a lighter rock tone on the sun side of each rib between tongues
+            for k in range(len(tongues) - 1):
+                xa = tongues[k][0] + tongues[k][1] / 2
+                xb = tongues[k + 1][0] - tongues[k + 1][1] / 2
+                xm = (xa + xb) / 2
+                poly(cv, [(xa, snow_y(xa)), (xm, snow_y(xm) + 2), (xm - 6, snow_y(xm) + 70), (xa - 8, snow_y(xa) + 60)], P['rock'])
+            # shade on the right-hand (east) faces, stepped
+            poly(cv, [(868, 112), (928, 164), (968, 164), (1028, 200), (1108, 224), (1268, 276), (1340, 300), (1340, 520), (1000, 520), (900, 260)], P['snow_sh'], 0.85)
+            # lower rock skirt above the forest
+        # summer cloud on the flank at its real altitude
+        if not night:
+            for (x, y, sc) in [(1150, 250, 1.0), (1240, 262, 0.8)]:
+                for dx, dy, r in [(-30, 0, 16), (-8, -8, 20), (16, -6, 18), (36, 0, 14)]:
+                    circle(cv, x + dx * sc, y + dy * sc + 3, r * sc, P['cloud_sh'])
+                    circle(cv, x + dx * sc - 2, y + dy * sc, r * sc * 0.85, P['cloud'])
+                rect(cv, x - 46 * sc, y + 2, 92 * sc, 10 * sc, P['cloud_sh'])
+
+    def forest():
+        # the forested ridge across the lake: one mass with subalpine fir and hemlock spires on its edge
+        fr = R(7)
+        tips = []
+        x = -20
+        while x < 1320:
+            base = 432 + 30 * math.sin(x / 260 + 1) - 20 * max(0, math.sin(x / 180))
+            h = fr.uniform(26, 60)
+            w = h * fr.uniform(0.16, 0.22)
+            tips += [(x - w, base), (x, base - h), (x + w, base)]
+            x += w * 2 + fr.uniform(-3, 2)
+        poly(cv, [(-20, WL + 4)] + tips + [(1320, WL + 4)], P['fir'])
+        for k in range(0, len(tips) - 2, 6):  # lit right sides on some spires
+            (xa, ya), (xb, yb), (xc, yc) = tips[k:k + 3]
+            poly(cv, [(xb, yb), (xc, yc), (xb + 1, yc)], P['fir2'])
+        poly(cv, [(-20, WL + 4)] + [(x, WL - 30 + 6 * math.sin(x / 70)) for x in range(-20, 1321, 20)] + [(1320, WL + 4)], P['fir3'])
+        rect(cv, -20, WL - 6, W + 40, 8, P['meadow3'])
+
+    sky()
+    mountain()
+    forest()
+
+    # ------------------------------------------------------------- Reflection Lake with a partial mirror
+    lake = path_of([(-20, WL), (1320, WL), (1320, H + 10), (-20, H + 10)])
+    cv.drawPath(lake, paint(P['water']))
+    with Clip(cv, lake):
+        K = 0.7
+        cv.save()
+        cv.translate(0, WL * (1 + K))
+        cv.scale(1, -K)
+        sky(mirror=True)
+        mountain()
+        forest()
+        cv.restore()
+        rect(cv, -20, WL, W + 40, H, P['water_t'], 0.35)
+        rr = R(5)
+        for _ in range(60):
+            y = rr.uniform(WL + 6, H - 100)
+            rrect(cv, rr.uniform(0, W), y, rr.uniform(20, 90), 1.6, 1, P['rip'], 0.5)
+
+    # ------------------------------------------------------------- near meadow bank (left and right corners)
+    def bank(pts, seed):
+        spoly(cv, pts, P['meadow'])
+        br = R(seed)
+        xs = [p[0] for p in pts]
+        x0, x1 = min(xs), max(xs)
+        for _ in range(int((x1 - x0) / 4)):
+            x = br.uniform(x0 + 10, x1 - 10)
+            top = min(p[1] for p in pts if abs(p[0] - x) < 80) if any(abs(p[0] - x) < 80 for p in pts) else 700
+            y = br.uniform(top + 12, 812)
+            k = br.random()
+            if k < 0.45:  # lupine spike
+                for j in range(5):
+                    circle(cv, x, y - 4 - j * 4, 3.2 - j * 0.35, P['lupine'] if j % 2 else P['lupine2'])
+                line(cv, [(x, y), (x, y - 6)], P['meadow3'], 1.4)
+            elif k < 0.7:  # paintbrush
+                spoly(cv, [(x - 3, y), (x - 3, y - 10), (x, y - 15), (x + 3, y - 10), (x + 3, y)], P['brush'])
+            elif k < 0.8:
+                circle(cv, x, y - 6, 3, P['lily'])
+            else:
+                for j in range(4):
+                    blade(cv, x + j * 2.4 - 4, y, br.uniform(8, 16), br.uniform(-3, 3), 1.6, P['meadow2'] if j % 2 else P['meadow3'])
+    bank([(-20, 820), (-20, 640), (120, 650), (260, 690), (380, 740), (460, 820)], 3)
+    bank([(860, 820), (940, 742), (1060, 700), (1180, 672), (1300, 664), (1300, 820)], 4)
+
+    # small subalpine firs on the right bank, a boulder with a hoary marmot, two hikers on the left bank
+    def fir(x, yb, h):
+        for k in range(7):
+            f = k / 7
+            ty = yb - h * (0.1 + 0.88 * f)
+            ww = h * 0.2 * (1 - f) + 2
+            poly(cv, [(x - ww, ty + h * 0.12), (x, ty - h * 0.06), (x + ww, ty + h * 0.12)], P['fir'] if k % 2 else P['fir2'])
+    fir(1210, 700, 170)
+    fir(1150, 690, 110)
+    fir(1260, 676, 120)
+    spoly(cv, [(980, 742), (990, 712), (1030, 700), (1060, 716), (1066, 742)], P['rockn'])
+    spoly(cv, [(1030, 700), (1060, 716), (1066, 742), (1036, 742)], P['rockn2'])
+    mx, my = 1016, 704
+    spoly(cv, [(mx - 12, my), (mx - 10, my - 16), (mx - 2, my - 24), (mx + 6, my - 18), (mx + 8, my)], P['marmot'])
+    circle(cv, mx - 2, my - 26, 5, P['marmot'])
+    spoly(cv, [(mx - 6, my - 28), (mx - 2, my - 32), (mx + 2, my - 28)], P['marmot2'])
+    rect(cv, mx - 12, my - 2, 22, 3, P['marmot2'])
+
+    def person(x, yb, sc, body, pack):
+        rect(cv, x - 2 * sc, yb - 9 * sc, 1.8 * sc, 9 * sc, P['person'][1])
+        rect(cv, x + 0.4 * sc, yb - 9 * sc, 1.8 * sc, 9 * sc, P['person'][1])
+        poly(cv, [(x - 3.4 * sc, yb - 8 * sc), (x - 2.8 * sc, yb - 18 * sc), (x + 2.8 * sc, yb - 18 * sc), (x + 3.4 * sc, yb - 8 * sc)], body)
+        rrect(cv, x - 6.5 * sc, yb - 19 * sc, 4.5 * sc, 10 * sc, 1.2 * sc, pack)
+        circle(cv, x, yb - 20.5 * sc, 2.5 * sc, P['skin'])
+        if night:
+            circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 3.2 * sc, P['glow'], 0.2)
+            circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 1.2 * sc, P['glow'])
+    person(150, 700, 2.5, P['person'][0], P['person'][2])
+    person(196, 706, 2.4, P['person'][3], P['person'][1])
+    # Clark's nutcracker on a snag by the lake
+    line(cv, [(330, 742), (336, 660)], P['marmot2'], 4)
+    line(cv, [(334, 690), (352, 676)], P['marmot2'], 2.4)
+    oval(cv, 336, 654, 7, 5, P['nut'])
+    circle(cv, 342, 649, 3.6, P['nut'])
+    poly(cv, [(344, 649), (352, 650), (344, 651)], P['nut2'])
+    poly(cv, [(329, 652), (322, 660), (332, 658)], P['nut2'])
+    if not night:
+        for (x, y) in [(500, 230), (530, 246)]:
+            curve(cv, [(x - 9, y), (x - 3, y - 4), (x, y), (x + 3, y - 4), (x + 9, y)], P['fir'], 1.8)
+
+    save(surf, out)
+    return time.time() - t0
+
+
+if __name__ == '__main__':
+    mode, out, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+    print(f'{mode} {out} {render(mode, out, w, h):.2f}s')
