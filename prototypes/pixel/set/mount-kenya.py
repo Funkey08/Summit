@@ -905,6 +905,12 @@ def main():
         stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))))
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(stats)
+    if '--export' in sys.argv:
+        # app layer folder (summit-pixel-layers/1): a still scene, one frame per set, recomposed and checked
+        from pixlib.export import export_scene
+        exp = sys.argv[sys.argv.index('--export') + 1]
+        res = export_scene(lambda tod: Scene(tod), {'noon': 'day', 'night': 'night'}, exp, 1)
+        print('export differing pixels', res)
 
 
 if __name__ == '__main__':
