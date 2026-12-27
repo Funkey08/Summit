@@ -107,7 +107,7 @@ def cloud_wisp(img, P, cx, cy, w, h, seed, mask=None):
                 if u * u + v * v <= 1.0 and 0 <= xx < W and 0 <= y < H:
                     if mask is not None and not mask(xx, y):
                         continue
-                    if y > cy + 1 + bn(xx / 3.0) * 6:
+                    if y > cy + 1 + bn(xx / 7.0) * 5:
                         continue
                     c = cl[0] if v < -0.35 and u < 0.5 else cl[1] if v < 0.3 else cl[2] if v < 0.7 else cl[3]
                     img[y, xx] = c
