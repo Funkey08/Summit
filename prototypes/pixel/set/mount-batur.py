@@ -120,6 +120,20 @@ def paint_far(P, img):
     c = np.where(v > 0.62, fr[2], np.where(v < 0.3, fr[0], fr[1]))
     c = np.where(YY == WALL[XX], fr[0], c)
     img[m] = c[m]
+    # the rim's forest edge: low rounded crown lumps along the skyline (varied widths, gaps), so the wall
+    # reads as forested caldera rim, not a ruled haze band
+    r = rng(53)
+    x = 0
+    while x < W:
+        w = 3 + int(r.random() * 5)
+        hh = 1 + (r.random() < 0.45)
+        if r.random() < 0.7:
+            for k in range(w):
+                t = WALL[min(W - 1, x + k)]
+                lift = hh if 0 < k < w - 1 else hh - 1
+                for j in range(lift):
+                    put(img, x + k, t - 1 - j, fr[0] if k < w - 1 else fr[1])
+        x += w + int(r.random() * 3)
 
 
 def paint_abang(P, img):
@@ -311,28 +325,37 @@ def temple(img, P, night, lights):
 
 
 def frangipani(img, P, x, base, h, r):
+    """Plumeria: a short trunk forking into a few thick limbs, a broad domed crown of leaf rosettes (wider
+    than tall), white flowers at the rosette tips."""
     ab, tr = P.ramp('abang'), P.ramp('trunk')
-    top = int(base - h * 0.55)
+    top = int(base - h * 0.45)
     for y in range(top, base + 1):
         put(img, x, y, tr[1])
         put(img, x + 1, y, tr[1])
-    for _ in range(6):
-        cx = x + 1 + (r.random() - 0.5) * h * 0.9
-        cy = top - r.random() * h * 0.3
-        for yy in range(int(cy) - 1, int(cy) + 2):
-            for xx in range(int(cx) - 2, int(cx) + 3):
-                put(img, xx, yy, ab[0] if yy < cy - 0.5 else ab[1])
-        put(img, int(cx) - 1, int(cy) - 1, P('bloom'))
-        put(img, int(cx), int(cy) - 1, P('bloom'))
+    cw = h * 0.75                                               # crown half-width
+    ch = h * 0.45                                               # crown height
+    cy0 = top + 1
+    for yy in range(int(cy0 - ch) - 1, cy0 + 1):
+        for xx in range(int(x - cw) - 1, int(x + cw) + 3):
+            u = (xx + 0.5 - (x + 1)) / cw
+            v = (cy0 - (yy + 0.5)) / ch
+            if u * u + v * v * 0.9 <= 1.0 and (v > 0.15 or abs(u) < 0.9):
+                put(img, xx, yy, ab[0] if (v > 0.55 and u < 0.3) else ab[1] if v > 0.1 else ab[2])
+    for _ in range(4):                                           # rosette tips with flowers on the dome top
+        fx = x + 1 + (r.random() - 0.5) * cw * 1.4
+        fy = cy0 - ch * (0.75 + r.random() * 0.2) * math.sqrt(max(0.0, 1 - ((fx - x - 1) / cw) ** 2))
+        put(img, int(fx), int(fy), P('bloom'))
+        put(img, int(fx) + 1, int(fy), P('bloom'))
 
 
 def jetty(img, P, night, lights):
     """Stone jetty and an orange-tiled pavilion on posts over the water (ref-6), a canoe tied alongside."""
     st, pv, tr = P.ramp('stone'), P.ramp('pav'), P.ramp('trunk')
     # the jetty runs out from the shore toward the far side (up the image), narrowing with distance
-    for y in range(166, SHORE[236] + 1):
-        u = (SHORE[236] - y) / (SHORE[236] - 166)
-        hw = int(round(9 - 4 * u))
+    for y in range(166, H):
+        yc = min(y, SHORE[236])
+        u = (SHORE[236] - yc) / (SHORE[236] - 166)
+        hw = int(round(9 - 4 * u)) + max(0, y - SHORE[236]) // 3
         cx = 236 - int(round(6 * u))
         for x in range(cx - hw, cx + hw + 1):
             put(img, x, y, st[0] if y < SHORE[236] - 1 and x < cx + hw else st[1])
