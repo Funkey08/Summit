@@ -197,10 +197,13 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry):
     cl = P.ramp('cloud')
     mist = vnoise2(seed)
     mm = np.zeros((H, W), bool)
+    xc, hw = (x0 + x1) / 2.0, (x1 - x0) / 2.0
     for y in range(y0, y1):
         for x in range(x0, x1):
-            e = 1 - ((y - cy) / ry) ** 2
-            if mist(x / 14.0, y / 2.6) + e * 0.6 > 1.05:
+            # cycle 5: rounder, torn masses (less stretched noise) that thin out toward the bank's ends,
+            # not long flat bars with square ends
+            e = 1 - ((y - cy) / ry) ** 2 - 0.7 * ((x - xc) / hw) ** 4
+            if mist(x / 11.0, y / 3.0) + e * 0.6 > 1.05:
                 mm[y, x] = True
     for _ in range(2):
         mm &= (np.roll(mm, 1, 0) | np.roll(mm, -1, 0))
@@ -278,23 +281,36 @@ def paint_bog(P, img, night, lights):
         pts.append((x, y, wpx))
     pts.sort(key=lambda p: p[1])
     for x, y, wpx in pts:
-        hp = max(2.0, wpx * (0.42 + r.random() * 0.22))
-        lean = (r.random() - 0.5) * 0.8
+        # cycle 5 (ref-5): Carex mops are FOUNTAINS: a narrow dark foot, blades arching out to the widest
+        # point high up, a rounded, ragged lit crown (each 2-px column its own height); no stripes
+        hp = max(2.0, wpx * (0.5 + r.random() * 0.25))
+        lean = (r.random() - 0.5) * 0.6
         straw = r.random() < 0.6                              # straw-topped or green-topped mop (ref-4)
         nb = vnoise(int(r.random() * 9999))
         wi = int(round(wpx))
+        hh = max(2, int(round(hp)))
+        x0 = x - wi // 2
+        tops = []
         for i in range(wi):
             u = (i + 0.5) / wi
-            h = hp * min(1.0, math.sin(math.pi * min(1.0, max(0.0, u + lean * (1 - u)))) * 2.6) * \
-                (0.75 + 0.4 * nb(i // 2 * 0.8))
-            h = max(1, int(round(h)))
-            for j in range(h):
-                lit = u + lean < 0.6
-                top_c = (tu[0] if lit else tu[1]) if straw else (tu[1] if lit else tu[2])
-                c = top_c if j >= h - max(1, int(h * 0.4)) else (tu[1] if (j >= h * 0.3 and straw) else tu[2])
-                if j == 0:
+            tops.append(hh * (0.55 + 0.45 * math.sin(math.pi * u) ** 0.5) * (0.85 + 0.3 * nb(i // 2 * 1.7)))
+        for j in range(hh + 1):
+            f = j / max(1, hh)                                 # 0 at the foot, 1 at the crown
+            half = wi / 2.0 * (0.45 + 0.55 * min(1.0, math.sin(math.pi * min(1.0, f * 0.75 + 0.2))))
+            for i in range(wi):
+                dx = i + 0.5 - wi / 2.0
+                if abs(dx) > half or j >= tops[i]:
+                    continue
+                u = (i + 0.5) / wi
+                lit = u + lean < 0.5
+                crown = j >= tops[i] - max(1.0, hh * 0.35)
+                if crown:
+                    c = (tu[0] if lit else tu[1]) if straw else (tu[1] if lit else tu[2])
+                elif j <= 1:
                     c = tu[3]
-                put(img, x - wi // 2 + i, y - j, c)
+                else:
+                    c = tu[1] if (straw and lit and f > 0.5) else tu[2]
+                put(img, x0 + i, y - j, c)
     # giant groundsel groves (Dendrosenecio adnivalis, 3-6 m): a shaggy dark skirt on a tall trunk, branched
     # high into 2-4 short arms, each ending in a tight dark-green rosette; groves near the heather edge
     hb, sk = P.ramp('heath'), P.ramp('wall')
