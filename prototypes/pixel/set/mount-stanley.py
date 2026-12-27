@@ -547,11 +547,12 @@ class Scene:
                     continue                                # stars only in the cloud break around the moon
                 if y < MASSIF[x] - 3 and y < BAKER[x] - 3 and y < SPEKE[x] - 3:
                     img[y, x] = P('star') if r.random() < 0.3 else P('sky', 5)
-            cx, cy, rad = 268, 22, 5.0                     # moon in a break of the cloud, right of the title room
+            cx, cy, rad = 268, 22, 5.6                     # moon in a break of the cloud, right of the title room
             for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
                 for x in range(int(cx - rad) - 1, int(cx + rad) + 2):
-                    if math.hypot(x + .5 - cx, y + .5 - cy) <= rad and \
-                            math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
+                    # cycle 7 (auditor c6: the same crescent everywhere): a thin waning crescent lit on its right
+                    dx_, dy_ = x + .5 - cx, y + .5 - cy
+                    if math.hypot(dx_, dy_) <= rad and dx_ >= 0.45 * math.sqrt(max(0.0, rad * rad - dy_ * dy_)) - 0.6:
                         img[y, x] = P('moon')
         paint_massif(P, img, night)
         yy0 = np.arange(H)[:, None]

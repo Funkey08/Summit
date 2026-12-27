@@ -977,12 +977,17 @@ class Scene:
                 x, y = int(r.random() * W), int(r.random() ** 1.3 * 110)
                 if y < SKY_P[x] - 2 and y < LEFT[x] - 2 and y < RIGHT[x] - 2:
                     img[y, x] = P('star') if r.random() < 0.35 else P('sky', 5)
-            cx, cy, rad = 270, 16, 5.2                      # moon over the right wall, clear of the title corner
+            cx, cy, rad = 270, 16, 4.6                      # moon over the right wall, clear of the title corner
+            mm_ = set()
             for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
                 for x in range(int(cx - rad) - 1, int(cx + rad) + 2):
-                    if math.hypot(x + .5 - cx, y + .5 - cy) <= rad and \
-                            math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
-                        img[y, x] = P('moon')
+                    # cycle 7 (auditor c6: the same crescent in every scene): a waxing gibbous moon here
+                    dx_, dy_ = x + .5 - cx, y + .5 - cy
+                    if math.hypot(dx_, dy_) <= rad and dx_ >= -0.5 * math.sqrt(max(0.0, rad * rad - dy_ * dy_)):
+                        mm_.add((x, y))
+            for x, y in mm_:
+                if sum((x + a, y + b) in mm_ for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2:
+                    img[y, x] = P('moon')                   # no 1-px nubs on the rim
         paint_peaks(P, img, night)
         yy = np.arange(H)[:, None]
         pixlib.despeckle(img, mask=(yy >= SKY_P[None, :]) & (yy < 118))   # lone pixels on the rock walls
