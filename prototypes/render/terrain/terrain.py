@@ -718,7 +718,7 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
         rng = np.random.default_rng(7)
         rip = np.zeros((H, W), bool)
         y_top = int(ys.min())
-        for _ in range(int(W / 60)):
+        for _ in range(int(W / style.get("ripple_every", 60))):
             yy = rng.integers(y_top + 2, H - 2)
             depth = (yy - y_top) / max(1, H - y_top)
             ln = int(W * rng.uniform(0.02, 0.07) * (0.4 + depth))

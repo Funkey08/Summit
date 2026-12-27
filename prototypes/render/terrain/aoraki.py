@@ -20,15 +20,15 @@ import rainier as R  # noqa: E402  (fir/kahikatea spires along the forest crest)
 LAND = dict(
     treeline=1250, forest_slope=62, grass_slope=0, grass_below=0,     # bush-clad foothills (notes) to ~1,250 m
     # late summer: snow and ice above ~2,000 m on the Divide, steep walls and aretes bare rock
-    snow=dict(line=1950, amp=150, wavelength_m=2000, slope_lo=34, slope_max=52, slope_m_per_deg=40,
+    snow=dict(line=2150, amp=150, wavelength_m=2000, slope_lo=34, slope_max=46, slope_m_per_deg=40,
               sun_az=0, aspect_m=150, seed=17),
     ribs=dict(line=2000, above=1700, slope_wall=42, slope_rib=32, conv=4.0, k=0.004, s_min=40, s_max=200),
     rock_elong=4.0,
-    haze_km=[2.0, 12.0, 20.0], lake_tol=1.5, lake_max_m=1500, mode=13, min_area=5000,
+    haze_km=[2.0, 12.0, 20.0], lake_tol=1.5, lake_max_m=1500, mode=7, min_area=1400,
     flat_tone={2: 1},                                   # the forest: one calm ink per haze step
     shade_clean=dict(area=0.03, elong=3.0, lit_area=0.012),
     forest_smooth=dict(k=0.03, thr=0.5, min_area=0.004, over=150),
-    squash=(0.42, 0.4, True), refl_fit=0.975,
+    squash=(0.56, 0.45, True), refl_fit=0.975,
 )
 
 DAY = dict(
@@ -41,7 +41,7 @@ DAY = dict(
              rock=[(70, 78, 100), (100, 106, 126), (136, 140, 152)],
              forest=[(20, 44, 40), (28, 58, 50), (44, 74, 58)],
              grass=[(20, 44, 40), (28, 58, 50), (44, 74, 58)]),
-    water=(46, 54, 52), water_mix=0.35, water_dark=0.9, ripple=(230, 236, 230),
+    water=(46, 54, 52), water_mix=0.28, water_dark=0.9, ripple=(230, 236, 230), ripple_every=150,
     bank=(26, 40, 32), tuft=(64, 96, 58),
 )
 
@@ -52,7 +52,7 @@ NIGHT = dict(
     pal=dict(snow=[(0, 0, 0)] * 3, rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
     moon=(120.0, 20.0, 10.0), moon_xy=(0.16, 0.14),
     bank=(12, 18, 24), tuft=(22, 32, 40),
-    water=(22, 32, 46), water_mix=0.4, water_dark=1.0, ripple=(150, 170, 190),
+    water=(22, 32, 46), water_mix=0.4, water_dark=1.0, ripple=(150, 170, 190), ripple_every=150,
 )
 NIGHT = T.moonlit(NIGHT)
 
@@ -69,31 +69,60 @@ DUSK = dict(
              forest=[(34, 34, 58), (42, 40, 64), (52, 48, 72)],
              grass=[(34, 34, 58), (42, 40, 64), (52, 48, 72)]),
     bank=(36, 30, 50), tuft=(64, 50, 70),
-    water=(80, 76, 120), water_mix=0.42, water_dark=0.92, ripple=(252, 222, 196),
+    water=(80, 76, 120), water_mix=0.42, water_dark=0.92, ripple=(252, 222, 196), ripple_every=150,
 )
 
 
 def extras(style):
     def f(img, sc, lab, ss):
         near = np.nan_to_num(sc.dist, nan=1e12) < 2500.0       # trees on the near shore only (metre scale)
-        img = R.spires(img, lab, ss, seed=9, near=near)
+        # cycle 12: kahikatea stand well above the canopy (notes: 50-60 m), sparser and more uneven than firs
+        img = R.spires(img, lab, ss, seed=9, near=near, hr=(0.025, 0.06), gap=(0.008, 0.026), forest_col=True)
         return T.shore_bank(img, style["bank"], 0.965, seed=23, tuft_color=style["tuft"])
     return f
 
 
+def fold(sc, H_out, ya_frac, c):
+    """Cycle 12 poster licence: the lake lies ~9 deg x exag below the summit, out of a frame where the Divide is
+    big. Cast a taller frame, keep the rows above ya_frac*H_out, and compress every row below by c so the forest
+    and the lake fit (per-pixel arrays and row angles follow one row map, like squash_land)."""
+    ya = int(ya_frac * H_out)
+    y = np.arange(H_out)
+    idx = y.copy()
+    low = y >= ya
+    idx[low] = ya + ((y[low] - ya) / c).astype(int)
+    idx = np.clip(idx, 0, sc.H - 1)
+    for a in ("dist", "h", "slope", "aspect", "lat", "lon"):
+        setattr(sc, a, getattr(sc, a)[idx])
+    sc.rows_ang = sc.rows_ang[idx]
+    sc.H = H_out
+    return sc
+
+
+GEOM = dict(fov=24.0, exag=1.3, sy=0.30, cast_k=1.46, ya=0.55, c=0.42)
+
+
+def scene(W, H):
+    g = GEOM
+    Hc = int(H * g["cast_k"])
+    sc = T.Scene("aoraki", fov=g["fov"], exag=g["exag"], summit_x=0.62, summit_y=g["sy"] * H / Hc,
+                 dmax_km=40, d0=150.0)
+    sc.cast(W, Hc)
+    return fold(sc, H, g["ya"], g["c"])
+
+
 def main():
     t0 = time.time()
-    # geometry: the lake lies ~9 deg (x exag) below the summit, so with fov < ~22 or exag > 1 the lake drops out of
-    # the frame (drafts 2-4 lost it); draft 1 (this setting) keeps it, but the peaks are a small band
-    sc = T.Scene("aoraki", fov=24.0, exag=1.0, summit_x=0.62, summit_y=0.30, dmax_km=40, d0=150.0)
+    # geometry (cycle 12): exag 1.3 gives the Divide its photo height and the dark foothill V; the lake, ~12 deg
+    # below the summit, is brought into the frame by `fold` (taller cast, lower rows compressed)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
-        sc.cast(2560, 1640)
+        sc = scene(2560, 1640)
         T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/aoraki-h12.00-app.png", extras(DAY))
         T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/aoraki-h21.00-app.png", extras(NIGHT))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
-        sc.cast(3840, 2400)
+        sc = scene(3840, 2400)
         T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/aoraki.png", extras(DUSK))
     print(f"total {time.time() - t0:.0f}s")
 

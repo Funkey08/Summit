@@ -81,11 +81,13 @@ DUSK = dict(
 )
 
 
-def spires(img, lab, ss, seed=5, near=None):
+def spires(img, lab, ss, seed=5, near=None, hr=(0.018, 0.045), gap=(0.007, 0.016), forest_col=False):
     """The conifer wall's crest as narrow subalpine-fir spires (ref-1: a dense wall of dark spires rises from the
     far shore): along the forest's top edge, tapered triangles in the forest's own colour, ~2-5% of the frame
     high, irregular spacing; drawn at render scale and anti-aliased by the downsample. `near` (bool mask)
-    limits the crest to forest close enough for trees of that size (one metre scale per distance)."""
+    limits the crest to forest close enough for trees of that size (one metre scale per distance).
+    `hr`/`gap` (fractions of H) set heights and spacing; `forest_col` samples the colour from the column's own
+    forest pixels (a thin forest strip otherwise samples the water below, e.g. a moonlit path: Aoraki c12)."""
     import numpy as np
     from PIL import ImageDraw
     H, W = lab.shape
@@ -105,11 +107,14 @@ def spires(img, lab, ss, seed=5, near=None):
         if has[xi] and top[xi] < H * 0.8:
             y0 = int(top[xi]) + int(6 * ss)
             col = tuple(int(v) for v in arr[min(H - 1, y0 + int(4 * ss)), xi])
-            h = H * rng.uniform(0.018, 0.045) * (1.3 if rng.random() < 0.15 else 1.0)
+            if forest_col:
+                fy = np.nonzero(fo[:, xi])[0]
+                col = tuple(int(v) for v in arr[int(fy[min(len(fy) - 1, int(4 * ss))]), xi])
+            h = H * rng.uniform(*hr) * (1.3 if rng.random() < 0.15 else 1.0)
             w = h * rng.uniform(0.16, 0.24)
             dr.polygon([(xi - w, y0), (xi - w * 0.25, y0 - h * 0.55), (xi, y0 - h), (xi + w * 0.25, y0 - h * 0.55),
                         (xi + w, y0)], fill=col)
-        x += H * rng.uniform(0.007, 0.016)
+        x += H * rng.uniform(*gap)
     return img
 
 
