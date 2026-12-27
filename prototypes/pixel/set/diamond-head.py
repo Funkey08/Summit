@@ -13,7 +13,7 @@ import argparse, json, math, os, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pixlib import (W, H, layer, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa
+from pixlib import (W, H, layer, stamp, rng, vnoise, vnoise2, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa
                     cloud_sprite, blit, draw_birds, despeckle, save_still, save_gif, seam_diff, seam_step,
                     check_png, check_frame, mark, export_scene)
 
@@ -235,6 +235,7 @@ class Scene:
         wa, fo, sa = P.ramp('water'), P.ramp('foam'), P.ramp('sand')
         nz = vnoise(52)
         n2 = vnoise(53)
+        R2 = vnoise2(54)
         self.water_px = []
         for x in range(W):
             shore = 160 + 46 * (min(x, 220) / 262.0) ** 1.5 - max(0, x - 220) * 0.24   # sand curves away; the palm bank right
@@ -247,7 +248,7 @@ class Scene:
                     fg[y, x] = sa[0] if d < 2 else sa[1] if d < 5 + 4 * n2(x * 0.05) else sa[1] if v < 0.4 else sa[2] if v < 0.85 else sa[3]
                     continue
                 dd = (y - HZ) / float(H - HZ)
-                reef = nz(x * 0.03 + 20) > 0.42 and 0.2 + 0.1 * n2(x * 0.05) < dd < 0.36 + 0.12 * nz(x * 0.045 + 5)
+                reef = 0.14 < dd < 0.52 and R2((x // 2) * 2 / 34.0 + 4.0, (y // 2) * 2 / 5.0) > 0.6   # lead pm10: 2-D reef patches (no box edges)
                 k = 4 if y < HZ + 2 else 3 if dd < 0.1 + 0.04 * nz(x * 0.05) else 2 if reef else 1 if dd < 0.5 + 0.1 * n2(x * 0.03) else 0
                 fg[y, x] = wa[k]
                 if 0 < shore - y < 2:
