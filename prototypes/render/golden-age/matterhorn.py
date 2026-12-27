@@ -53,6 +53,7 @@ PAL = {
 
 
 def build(mode, W, H):
+    BANNER = False  # c14: the summit banner cloud read as a sticker at every width tried; the clear sky reads cleaner
     c = PAL[mode]
     s = Svg(W, H)
     WATER = ymap(PEAK["water"]["y"])  # ~765
@@ -65,8 +66,8 @@ def build(mode, W, H):
         stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 44, "#fbf3d6")
-    if mode == "noon":
-        # a banner cloud in the summit's lee (right): a soft body hugging the summit that tears into ragged
+    if mode == "noon" and BANNER:
+        # (c14: off, read as a sticker) a banner cloud in the summit's lee (right): a soft body hugging the summit that tears into ragged
         # strands downwind; three layered values (lit top, white body, blue-grey underside), no blur
         br = random.Random(23)
         parts = []
@@ -80,7 +81,7 @@ def build(mode, W, H):
                 t = j / n
                 x = x0 + ln * t
                 y = y0 + drop * t ** 1.3 + 3 * math.sin(t * 6 + k)
-                w = wd * math.sin(math.pi / 2 * min(1.0, t * 2.5 + 0.15)) ** 0.6 * (1 - 0.7 * t) + 1.0
+                w = (wd * math.sin(math.pi / 2 * min(1.0, t * 2.5 + 0.15)) ** 0.6 * (1 - 0.7 * t)) * 0.42 + 0.7
                 top.append((x, y - w * br.uniform(0.7, 1.15)))
                 bot.append((x, y + w * br.uniform(0.4, 0.8)))
             parts.append(f'<path d="{smooth_path(top + bot[::-1])}" fill="{col}" fill-opacity="{op}"/>')
@@ -162,8 +163,9 @@ def build(mode, W, H):
     s.add("</g>")  # layer 2
     if banner:
         s.add(banner)
-        # the banner's billowing head in the summit's lee
-        cumulus(s, sx + 60, sy + 34, 120, 22, 5, "#fbf8f0", "#c7d3ea", light=-1, flat=0.5, aspect=1.5)
+        # c14: the billowing head (a cumulus lens) dropped and the strands thinned: the banner read as a sticker;
+        # now a thin torn streamer in the summit's lee
+        pass
 
     # Hornli hut and Hotel Belvedere at the foot of the ridge (a tiny lit speck at night)
     hx, hy = 880, ymap(517)
