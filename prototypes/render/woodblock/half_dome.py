@@ -25,17 +25,17 @@ XS = np.arange(401) * 4.0
 SX, SY = 760.0, 314.0
 
 PAL = {
-    "noon": dict(sky0="#2a5fae", sky1="#d3e2ee", far0="#c9d3e2", far="#b2bccd", farhi="#dfe4ec", farkey="#8b98b4",
+    "noon": dict(wall="#b4b8c0", wall2="#7e8494", sky0="#2a5fae", sky1="#d3e2ee", far0="#c9d3e2", far="#b2bccd", farhi="#dfe4ec", farkey="#8b98b4",
                  dome="#b9b6b0", dome2="#8e8a8a", crown="#dcd8cf", face="#a7a4a4", streak="#6e6a70", key="#565470",
                  ledge="#3e5a44", forest="#2c4434", forest2="#1c2e26", canyon="#4e6a78",
                  apron="#a9a398", apron2="#7c766c", slab="#e0dcd2", rail="#6a4a32", shrub="#3c5a3a", shrub2="#5a7a4a",
                  cloud="#ffffff", cloudsh2="#aab8d0"),
-    "night": dict(sky0="#060a24", sky1="#2a3a72", far0="#3a4880", far="#2e3a6c", farhi="#4e5c96", farkey="#24305c",
+    "night": dict(wall="#3e4878", wall2="#262e54", sky0="#060a24", sky1="#2a3a72", far0="#3a4880", far="#2e3a6c", farhi="#4e5c96", farkey="#24305c",
                   dome="#5a6494", dome2="#3a4270", crown="#7c88b8", face="#4a5486", streak="#262c50", key="#1e2650",
                   ledge="#18223a", forest="#10182c", forest2="#0a1020", canyon="#141c36",
                   apron="#3a4268", apron2="#262c4c", slab="#5a6490", rail="#1a1420", shrub="#141c30", shrub2="#1e2a40",
                   cloud="#5a6c9e", cloudsh2="#33427a"),
-    "dusk": dict(sky0="#2c3070", sky1="#f4b48a", far0="#b89ab4", far="#9c86a8", farhi="#d8b8c4", farkey="#7a6a96",
+    "dusk": dict(wall="#b896a4", wall2="#7a6480", sky0="#2c3070", sky1="#f4b48a", far0="#b89ab4", far="#9c86a8", farhi="#d8b8c4", farkey="#7a6a96",
                  dome="#c89480", dome2="#8a6672", crown="#f6c4a0", face="#e6a07e", streak="#8a5a62", key="#5a4070",
                  ledge="#3a3a40", forest="#2e3038", forest2="#1e1e2a", canyon="#4a3e5a",
                  apron="#a88a88", apron2="#6e5a64", slab="#e6c2b0", rail="#4a3028", shrub="#3a3a34", shrub2="#5a5440",
@@ -91,6 +91,23 @@ def draw(v, mode):
         x += fr.uniform(14, 40)
     v.keyline(st, p["farkey"], 0.8, var=0.4, seed=9, alpha=0.45, many=True)
     v.keyline(pts(L1, -20, 1620), p["farkey"], 0.9, seed=4)
+    # --- the far wall of Tenaya Canyon (North Dome side): granite cliffs above a forested foot -------------
+    wr = np.random.default_rng(12)
+    wall = []
+    for x in np.arange(-20, 621, 10.0):
+        t = (x + 20) / 640
+        wall.append((x, 478 + 150 * t ** 2.4 + 8 * math.sin(x / 37.0) + wr.uniform(-2, 2)))
+    mw = v.mask([wall + [(620, 905), (-20, 905)]])
+    v.bokashi(mw, p["wall"], 480, p["wall2"], 760)
+    ws = []
+    x = -10.0
+    while x < 600:
+        y0 = float(np.interp(x, [q[0] for q in wall], [q[1] for q in wall])) + wr.uniform(4, 12)
+        L = wr.uniform(30, 120)
+        ws.append([(x, y0), (x + wr.uniform(-4, 4), y0 + L * 0.5), (x + wr.uniform(-6, 6), y0 + L)])
+        x += wr.uniform(18, 60)
+    v.keyline(ws, p["streak"], 0.9, var=0.5, seed=13, alpha=0.25, many=True)
+    v.keyline(wall, p["key"], 0.9, seed=14, alpha=0.7)
     # --- Half Dome ---------------------------------------------------------------------------------------
     m2 = v.mask([pts(L2) + [(1620, 900), (-20, 900)]])
     v.bokashi(m2, p["dome"], 320, p["dome2"], 700)
@@ -133,7 +150,33 @@ def draw(v, mode):
             top.append((x, yy - w * lr.uniform(0.4, 0.8)))
             bot.append((x, yy + w * lr.uniform(0.4, 0.8)))
         bands.append(top + bot[::-1])
-    v.fill(v.mask(bands) * m2 * v.mask([[(712, 380), (1620, 380), (1620, 900), (712, 900)]]), p["ledge"], alpha=0.85)
+    mbands = v.mask(bands) * m2 * v.mask([[(712, 380), (1620, 380), (1620, 900), (712, 900)]])
+    v.fill(mbands, p["ledge"], alpha=0.35)
+    # the trees on the ledges: small conifers of varied size standing on the bands, in broken clusters
+    trees = []
+    for (x0, x1, y, th) in ((872, 960, 418, 7), (900, 1010, 470, 10), (780, 930, 548, 9), (1000, 1150, 598, 12),
+                            (1080, 1300, 640, 8)):
+        x = x0
+        while x < x1:
+            if lr.random() < 0.75:
+                t = (x - x0) / (x1 - x0)
+                yy = y + (x - x0) * 0.28 + lr.uniform(-0.5, 0.6) * th * math.sin(t * math.pi) ** 0.6
+                r = lr.uniform(2.5, 5)
+                trees.append([(x, yy - r * 2.8), (x + r, yy + 1), (x - r, yy + 1)])
+            x += lr.uniform(3, 9)
+    v.fill(v.mask(trees) * m2, p["ledge"], alpha=0.95)
+    # conifers thicken toward the canyon on the dome's lower flank and the far wall's foot (darker values
+    # near the bottom, so the granite above stays the light focus)
+    low_t = []
+    centers = [(lr.uniform(-20, 740), lr.uniform(640, 880), lr.uniform(25, 60)) for _ in range(9)]
+    for cx, cy, cr_ in centers:
+        for _ in range(int(cr_ * 0.9)):
+            a = lr.uniform(0, 2 * math.pi)
+            d = cr_ * math.sqrt(lr.random())
+            x, y = cx + d * math.cos(a) * 1.6, cy + d * math.sin(a) * 0.6
+            r = lr.uniform(2.5, 5)
+            low_t.append([(x, y - r * 2.8), (x + r, y + 1), (x - r, y + 1)])
+    v.fill(v.mask(low_t), p["ledge"], alpha=0.85)
     ld = []
     # shade on the left flank below the face (the lower dark ridge) and slab lines
     sl = []
