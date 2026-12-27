@@ -318,6 +318,16 @@ final class BuildContext {
                                                                 streakLength: seasonalValue(snowOpt?["streakLength"])?.number ?? 1),
                                    bands: [])
                 layer.shade = shade
+                // `snow.lobes`: the cap's outline from the photographs (lobes, bays, rock islands, ice fields)
+                if let lo = seasonalValue(snowOpt?["lobes"]), lo.array == nil, snowline > 0 {
+                    func nums(_ v: JSONValue?) -> [[Double]] { (v?.array ?? []).map { ($0.array ?? []).compactMap(\.number) } }
+                    let lobed = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
+                                                         seed: UInt32(snowOpt?["seed"]?.number ?? 41),
+                                                         wander: lo["wander"]?.number ?? 4,
+                                                         lobes: nums(lo["at"]), islands: nums(lo["islands"]), fields: nums(lo["fields"]))
+                    layer.snow = lobed.shapes
+                    layer.snowHoles = lobed.holes
+                }
                 layer.faceStrengths = heroFaces.map { max(0, min(1, $0.strength ?? shade)) }
                 // a vegetated or differently coloured peak (Victoria Peak's forest): one material over the rock
                 if let mat = seasonalValue(mo?["material"])?.string {

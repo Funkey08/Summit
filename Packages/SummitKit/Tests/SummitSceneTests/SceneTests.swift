@@ -437,6 +437,33 @@ struct CompositionTests {
         for poly in caps { #expect(poly.allSatisfy { Double($0.y) < line + 18 }) }
     }
 
+    @Test func lobedSnowIsBroadAndOptIn() throws {
+        // `snow.lobes`: a narrow, deep lobe is clamped to a broad bump (never a fang or a drip)
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        let ridge = m.layers[m.peakLayer].ridge
+        let line = m.summit.y + 0.3 * ((m.water?.y ?? 900) - m.summit.y)
+        let lobed = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: m.water?.y ?? 900, fraction: 0.3, seed: 41, wander: 0,
+                                             lobes: [[700, 8, 300]], islands: [[700, 300, 40, 30]], fields: [])
+        let deepest = lobed.shapes.flatMap { $0 }.map { Double($0.y) }.max() ?? 0
+        #expect(deepest <= line + 30.5, "lobe reaches \(deepest - line) below the line")
+        #expect(lobed.holes.count == 1)
+        // fields: no snow outside the ranges
+        let fielded = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: m.water?.y ?? 900, fraction: 0.3, seed: 41, wander: 0,
+                                               lobes: [], islands: [], fields: [[600, 900]])
+        let xs = fielded.shapes.flatMap { $0 }.map { Double($0.x) }
+        #expect(!xs.isEmpty)
+        #expect(xs.allSatisfy { $0 >= 596 && $0 <= 904 })
+        // opt-in: Rainier's scene cuts rock islands, Fuji's cap has none
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        let hero = try #require(s.ridges.first { $0.role == .hero })
+        #expect(!hero.snow.isEmpty)
+        #expect(!hero.snowHoles.isEmpty)
+        let fuji = try Repo.library.mountainWithLandscape(id: "fuji")
+        let fs = SceneBuilder(assets: Repo.assets).build(mountain: fuji, progress: 0.4, hour: 12)
+        let fh = try #require(fs.ridges.first { $0.role == .hero })
+        #expect(fh.snowHoles.isEmpty)
+    }
+
     @Test func nightCloudsAreFewAndSoft() throws {
         for id in Self.composed {
             let m = try Repo.library.mountainWithLandscape(id: id)

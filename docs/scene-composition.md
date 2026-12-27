@@ -58,6 +58,7 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `snow.wander` | amplitude of the slow edge wave | 12 |
 | `snow.streakLength` | streak length factor | 1 |
 | `snow.seed` | varies the edge | 41 |
+| `snow.lobes` | opt-in: the cap's outline placed from the photographs instead of the streaked cap (may be seasonal). `at`: `[[x, halfWidth, depth], ...]` in frame units, broad cosine lobes (depth > 0 reaches down) and bays (< 0), clamped to depth <= half width and half width >= 30 so nothing reads as a fang or a drip; `islands`: `[[x, y, w, h], ...]` angular rock outcrops cut out of the snow (both snow tones); `fields`: `[[x0, x1], ...]` separate ice fields on a bare summit (no snow outside); `wander`: slow edge wave (4). Replaces `streaks`/`streakLength`. Used on Kilimanjaro, Rainier, Cotopaxi, Ararat, Villarrica, Toubkal | none |
 | `faceProminence` | min prominence for a shaded face on the hero | 40 |
 | `shade` | how dark the shaded faces are: 0 = the lit tone, 1 = the full shade ink. "A little block shading" | 0.5 |
 | `farShade`, `near.shade` | the same for the far ranges and the near layer | `shade` |

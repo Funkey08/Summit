@@ -362,4 +362,55 @@ enum MountainShapes {
         }
         return shapes
     }
+
+    /// Snow as it lies seen from afar (composition `snow.lobes`, opt-in): a calm line with broad,
+    /// rounded lobes and bays placed from the photographs (`lobes`: `[x, halfWidth, depth]` in frame
+    /// units, depth > 0 reaches down, < 0 is a bay), rock islands cut out of the field (`islands`:
+    /// `[x, y, w, h]`, flat irregular octagons) and, for separate ice fields on a bare summit,
+    /// `fields`: `[x0, x1]` ranges outside which there is no snow. Lobes are kept broad (cosine bumps,
+    /// depth at most the half width, half width at least 30) so a lobe never reads as a fang or a drip.
+    static func snowLobed(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
+                          wander: Double, lobes: [[Double]], islands: [[Double]], fields: [[Double]]) -> (shapes: [[CGPoint]], holes: [[CGPoint]]) {
+        guard fraction > 0 else { return ([], []) }
+        var r = SceneRNG(seed)
+        let line = summitY + fraction * (base - summitY)
+        let ph = r.next() * 6
+        var edge: [Double] = []
+        for j in 0..<ridge.count {
+            let x = Double(j) * 4
+            var e = line + wander * sin(Double(j) / 23 + ph)
+            for l in lobes where l.count >= 3 {
+                // a cosine bump: sloping sides and a rounded tip, never a parallel-sided finger
+                let hw = max(30, l[1])
+                let d = max(-hw, min(hw, l[2]))
+                let u = abs(x - l[0]) / hw
+                if u < 1 { e += d * (0.5 + 0.5 * cos(.pi * u)) }
+            }
+            if !fields.isEmpty, !fields.contains(where: { $0.count >= 2 && x >= $0[0] && x <= $0[1] }) { e = -1000 }
+            edge.append(e)
+        }
+        var shapes: [[CGPoint]] = []
+        var run: [Int] = []
+        for j in 0...ridge.count {
+            let on = j < ridge.count && edge[j] > ridge[j] + 4
+            if on { run.append(j); continue }
+            if run.count > 2 {
+                let top = Geo.rdp(run.map { CGPoint(x: Double($0) * 4, y: ridge[$0] - 2) }, 1)
+                let bottom = Geo.rdp(run.reversed().map { CGPoint(x: Double($0) * 4, y: edge[$0]) }, 1.2)
+                shapes.append(top + bottom)
+            }
+            run = []
+        }
+        var holes: [[CGPoint]] = []
+        for i in islands where i.count >= 4 {
+            // a rock outcrop seen from afar: an angular block, broad foot and a pointed, off-centre crown
+            let shape: [(Double, Double)] = [(-0.5, 0.5), (-0.38, 0.05), (-0.12, -0.5), (0.1, -0.28), (0.5, 0.22), (0.28, 0.5)]
+            let poly = shape.map { s -> CGPoint in
+                let jit = 0.85 + 0.25 * r.next()
+                return CGPoint(x: i[0] + s.0 * i[2] * jit, y: i[1] + s.1 * i[3] * jit)
+            }
+            holes.append(poly)
+        }
+        return (shapes, holes)
+    }
 }

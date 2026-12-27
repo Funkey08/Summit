@@ -297,6 +297,14 @@ public final class PosterRenderer {
             cg.saveGState()
             cg.addPath(sil)
             cg.clip()
+            if !r.snowHoles.isEmpty {
+                // rock islands showing through the snow field: an even-odd clip with the islands as holes
+                let p = CGMutablePath()
+                p.addRect(CGRect(x: -20, y: -20, width: W + 40, height: H + 40))
+                for h in r.snowHoles where h.count > 2 { p.addLines(between: h); p.closeSubpath() }
+                cg.addPath(p)
+                cg.clip(using: .evenOdd)
+            }
             let s0 = palette.ink("snow0"), s1 = palette.ink("snow1")
             let near = r.role == .near
             for sh in r.snow { fill(cg, sh, f(near ? s0.mix(s1, 0.15) : s0)) }
