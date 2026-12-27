@@ -31,7 +31,7 @@ PAL = {                     # Kazbegi in July: red-brown andesite, white ribs, g
         mid=['#86a48a', '#6b8a72'],                                         # middle ridges, green-grey
         green=['#b0cc66', '#8bad4c', '#65893b', '#45652d'],                 # meadows, near ridge
         pine=['#30493a', '#22362b'],                                        # pine plantation
-        church=['#5a4a44', '#33292a'],                                      # the church's stone in silhouette
+        church=['#6e5e54', '#352b2a'],                                      # the church's stone in silhouette
         roof=['#bf4a3a', '#4c8f5c', '#4f76ac', '#c8d0d8'],                  # tin roofs: red, green, blue, silver
         wall=['#dcd5c6', '#aaa294'],
         bark=['#f2eee2', '#2e2a26'],
@@ -266,27 +266,28 @@ class Scene:
         # bell tower to its left, a small sharp silhouette on the crest
         c0, c1 = ch
         cb = 118
-        for y in range(cb - 5, cb):                           # the body, gabled
-            for x in range(106, 118):
-                put(land, x, y, c0 if x < 112 or night else c1)
-        for x in range(105, 119):
-            put(land, x, cb - 6, c1 if not night else c1)
-        for y in range(cb - 11, cb - 5):                      # the tall drum
-            for x in range(110, 114):
+        for y in range(cb - 4, cb):                           # the body (west and east arms)
+            for x in range(104, 120):
+                put(land, x, y, c0 if x < 114 else c1)
+        for x in range(103, 121):                             # roof eaves
+            put(land, x, cb - 5, c1)
+        for (y, xa, xb) in ((cb - 6, 107, 117), (cb - 7, 108, 116)):   # the transept gable under the drum
+            for x in range(xa, xb):
                 put(land, x, y, c0 if x < 112 else c1)
-        for (y, xa, xb) in ((cb - 12, 110, 114), (cb - 13, 110, 114), (cb - 14, 111, 113), (cb - 15, 111, 113)):
-            for x in range(xa, xb):                           # the conical roof
+        for y in range(cb - 12, cb - 7):                      # the tall drum
+            for x in range(109, 115):
+                put(land, x, y, c0 if x < 113 else c1)
+        for (y, xa, xb) in ((cb - 13, 108, 116), (cb - 14, 109, 115), (cb - 15, 110, 114), (cb - 16, 111, 113)):
+            for x in range(xa, xb):                           # the conical roof, eaves wider than the drum
                 put(land, x, y, c1)
-        for y in range(cb - 8, cb):                           # the bell tower, separate
-            for x in range(99, 103):
-                put(land, x, y, c0 if x < 101 else c1)
-        for (y, xa, xb) in ((cb - 9, 99, 103), (cb - 10, 100, 102), (cb - 11, 100, 102)):
+        for y in range(cb - 8, cb):                           # the bell tower, separate, to the left
+            for x in range(97, 101):
+                put(land, x, y, c0 if x < 99 else c1)
+        for (y, xa, xb) in ((cb - 9, 96, 102), (cb - 10, 97, 101), (cb - 11, 98, 100)):
             for x in range(xa, xb):
                 put(land, x, y, c1)
-        if not night:
-            for (x, y) in ((100, cb - 6), (100, cb - 5)):     # the belfry arch
-                put(land, x, y, gr[3])
-                put(land, x + 1, y, gr[3])
+        for (x, y) in ((98, cb - 7), (98, cb - 6), (99, cb - 7), (99, cb - 6)):   # the belfry opening
+            put(land, x, y, c1 if not night else P('win'))
         # floodlight pool on the crest at night
         if night:
             for x in range(96, 122):
