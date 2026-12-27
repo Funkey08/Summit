@@ -361,7 +361,7 @@ def paint_farm(P, img, night, lights):
     # c7 (lead-review-c6: houses still read as small coloured cubes; fewer red roofs, larger clusters): three
     # big hamlets and one small one, mostly green and blue tin, red only as the odd roof; gardens and trees fill
     # the gaps between the houses
-    hamlets = [(44, 10, 20, 7, 14, 'roofg'), (152, 8, 22, 7, 15, 'roofb'), (248, 7, 20, 7, 14, 'roofg'),
+    hamlets = [(62, 15, 28, 4, 12, 'roofg'), (152, 8, 22, 7, 15, 'roofb'), (248, 7, 20, 7, 14, 'roofg'),
                (296, 4, 8, 3, 4, 'roofb')]
     # Kundasang's shophouse row: attached 2-3 storey blocks under gable tin roofs, facing the road (ref-3);
     # c6: one shared green roof with a single red block, walls in two pastels, heights stepping; drawn
@@ -369,10 +369,10 @@ def paint_farm(P, img, night, lights):
     x = 18
     base = int(round(FARM[30] + 13 + np.sin(30.5 * 0.045) * 4))
     for i, (w, hh_) in enumerate(((5, 5), (7, 6), (6, 5), (5, 7), (8, 5), (6, 6), (5, 5))):   # c6: varied blocks
-        house(img, x, base, w, hh_, P, roof='gable', roof_ramp='roof' if i == 4 else 'roofg',
+        house(img, x, base, w, hh_, P, roof='hip', roof_ramp='roof' if i == 4 else 'roofg',
               walls=('wall', 0, 1) if i % 3 else ('wall', 1, 2), night=night, lights=lights, r=r, win_p=0.7,
               storeys=2)
-        x += w + 1
+        x += w + 1 - (i % 2)                    # c7: low hip roofs, blocks attached in pairs (ref-3)
     r = rng(74)
     for hx, hdy, rx, ry, n, main_roof in hamlets:
         cy = road_y(hx) + hdy
