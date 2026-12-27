@@ -27,8 +27,8 @@ PAL = {
         sky=['#4f7fc0', '#5d8cc8', '#6e9bcf', '#82aad5', '#97b9da', '#aec8de'],     # hazy autumn blue
         sun='#fffbea', cloud=['#f6f7f4', '#dde3e6', '#bcc6cf', '#9aa8b6'],
         rock=['#a39d93', '#86817c', '#6b6a6b', '#55565c'],                           # trachyte crest
-        sasa=['#a8a274', '#8e8b62', '#747453', '#5c5f46'],                           # olive/straw dwarf bamboo
-        forest=['#7d7a52', '#6a6243', '#534d39', '#3f3c30'],                         # autumn broadleaf, rust-olive
+        sasa=['#a9a882', '#929271', '#7b7e62', '#666b55'],                           # olive/straw Sasa, in haze
+        forest=['#6f7d68', '#5c6a5a', '#4b584d', '#3c4741'],                         # broadleaf/fir, blue in haze
         haze=['#9fb2c8', '#8ea2bc', '#7f94b0', '#7086a4'],
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
@@ -60,11 +60,19 @@ HOURS = {'noon': '12.00', 'night': '21.00'}
 
 
 def flatten(M):
-    """Take the data's vertical stretch out of every ridge, the summit and the trail (about the horizon)."""
+    """Take the data's vertical stretch out of every ridge, the summit and the trail (about the horizon); then give
+    the summit its flat Baengnokdam crest (~550 m wide: ~18 art px at 17 km), level with small rugged steps."""
     hz = M.horizon_y
     M.ridges = [hz - (hz - r) * FLAT for r in M.ridges]
     M.sy = hz - (hz - M.sy) * FLAT
     M.trail = [(x, hz - (hz - y) * FLAT, v, p) for (x, y, v, p) in M.trail]
+    hero = M.ridges[M.peak_layer]
+    sx = int(M.sx)
+    for x in range(max(0, sx - 13), min(W, sx + 13)):
+        d = abs(x - sx)
+        crest = M.sy + 0.5 + (0.6 if (x * 5) % 7 < 2 else 0.0) + (1.2 if x > sx + 6 else 0.0)   # the east cliff
+        lip = M.sy + 0.5 + max(0, d - 9) * 0.9
+        hero[x] = max(hero[x], min(crest, lip) if d > 9 else crest)
 
 
 class Scene:
@@ -96,19 +104,43 @@ class Scene:
                                    seed=70 + i, bump=0.5))
         near_top = tops[-1] if tops else np.full(W, hz)
         self.near_top = near_top
+        # pasture and fields on the plain: strips that widen toward the viewer, fields of uneven width in three
+        # straw/green tones (ref-4), no walls drawn (at 1-3 km a 1.2 m basalt wall is under a pixel)
+        hl = P.ramp('hill')
+        fr = rng(23)
+        y0 = int(near_top.max()) + 3
+        strips, y = [], y0
+        for hgt in (3, 4, 5, 6, 8, 10):
+            strips.append((y, y + hgt))
+            y += hgt
+        for si, (ya, yb) in enumerate(strips):
+            x = -int(fr.random() * 20)
+            while x < W:
+                w = 14 + int(fr.random() * 30) + (yb - ya) * 2
+                tone = (0, 1, 1, 2)[int(fr.random() * 4)]
+                for xx in range(max(0, x), min(W, x + w)):
+                    # wavy field edges (the plain rolls), never ruled stripes
+                    wa = int(round(1.4 * math.sin(xx * 0.045 + si * 1.7) + 0.8 * math.sin(xx * 0.13 + si)))
+                    wb = int(round(1.4 * math.sin(xx * 0.045 + si * 1.7 + 1.7) + 0.8 * math.sin(xx * 0.13 + si + 1)))
+                    for yy in range(max(ya + wa, int(near_top[xx]) + 3), min(186, yb + wb)):
+                        if self.land[yy, xx] in hl:
+                            self.land[yy, xx] = hl[tone]
+                x += w
         r = rng(19)
         # oreum: smooth grassy cinder domes rising from the plain (notes: 50-150 m, ref-3), lit left
         orr = P.ramp('oreum')
-        for (cx, hw, ht) in ((62, 26, 9), (236, 34, 7)):
+        for (cx, hw, ht) in ((62, 28, 12), (236, 36, 9)):
             base = int(near_top[cx]) + 2
             for x in range(cx - hw, cx + hw + 1):
                 if not (0 <= x < W):
                     continue
                 u = (x - cx) / hw
-                top = base - ht * (1 - u * u) ** 0.8
+                top = base - ht * max(0.0, 1 - u * u) ** 1.1
                 for y in range(int(math.ceil(top)), min(H, base + 3)):
                     d = y - top
-                    k = 0 if (d < 1.5 and u < 0.2) else 1 if u < 0.35 else 2
+                    # lit from the upper left: the light/shade divide runs diagonally down to the right
+                    s = u + (y - (base - ht)) / (ht * 3.0)
+                    k = 0 if (d < 1.5 and u < 0.1) else 1 if s < 0.45 else 2
                     if y >= base + 1:
                         k = 3
                     self.land[y, x] = orr[k]
@@ -125,8 +157,8 @@ class Scene:
         house(self.land, sx, int(near_top[sx]) + 7, 6, 2, P, roof='gable', night=night, lights=self.lights, r=r)
         # the flank cloud belt at ~1400 m: one long flat-based stratocumulus band, thicker on the left
         ycl = int(round(M.horizon_y - (M.horizon_y - M.sy) * 0.55))
-        self.clouds = [dict(x=8, y=ycl, band='flank', spr=cloud_sprite(P, r, 70, 7, flat=0.7)),
-                       dict(x=210, y=ycl + 2, band='flank', spr=cloud_sprite(P, r, 44, 5, flat=0.75))]
+        self.clouds = [dict(x=4, y=ycl - 3, band='flank', spr=cloud_sprite(P, r, 84, 12, flat=0.7)),
+                       dict(x=206, y=ycl - 1, band='flank', spr=cloud_sprite(P, r, 52, 9, flat=0.75))]
         self.stars = star_field(5, 140, 110)
         # foreground: the crater rim turf and silver grass clumps with plumes (big, individual; ref-4)
         self.fg = layer()
