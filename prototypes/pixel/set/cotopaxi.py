@@ -1,0 +1,427 @@
+"""Cotopaxi (5897 m) from the north shore of Laguna de Limpiopungo (3855 m), looking SSE, dry season (August).
+
+IN PROGRESS (Track B slot 6, pm cycle 8 start). Hand-traced from references/cotopaxi ref-1..ref-4 (the data ridge is
+not used for the cone): a symmetric cone with concave flaring flanks and a short flat crater rim, a glacier on the
+upper quarter with ragged tongues down the gullies, the red-maroon scoria band under the ice, grey ash slopes with
+darker lahar gullies, a dark green shrub-paramo ridge hiding the volcano's foot, a steep scrub hill coming in on the
+left, golden ichu paramo, the lagoon as a thin silver-blue strip with rushes, a small timber shelter on the far shore,
+two wild horses by the water (ref-5), chuquiragua and lupines on the near bank. Night: moon, stars, the refuge's lit
+window high on the north face, the moon's path on the lagoon.
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/cotopaxi.py --out <dir> [--loop]
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, Palette, paint_sky, star_field, draw_stars,
+                    cloud_sprite, blit, Mountain, draw_birds, despeckle, widen_hairlines,
+                    save_still, save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene)
+
+PEAK = 'cotopaxi'
+FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
+SX, SY = 160, 44                    # summit (crater rim centre), native px (ref-1: centred)
+HZ = 139                            # eye level = the lagoon (summit 13 deg above it: ~97 art px)
+LAKE0, LAKE1 = 135, 141             # the thin lagoon strip (rows)
+
+PAL = {
+    'noon': dict(
+        sky=['#2f63b8', '#3b71c2', '#4a80cb', '#5b8fd3', '#70a0da', '#8ab3e0'],     # deep high-altitude blue
+        sun='#fffbea', cloud=['#ffffff', '#e4eaf1', '#c3cfdc', '#9fb0c4'],
+        snow=['#f8f9fb', '#dde5ef', '#b9c7da', '#93a6c0'],
+        scoria=['#a7737a', '#8c5c66', '#734b58', '#5b3d4b'],                         # red-maroon band (ref-1..4)
+        ash=['#a49c9a', '#8d8689', '#787379', '#625f68'],                            # grey ash apron
+        ridge=['#53664a', '#43573f', '#354834', '#28392a'],                          # dense shrub paramo ridge
+        far=['#bfae72', '#a99a62'],                                                  # far golden paramo flat
+        paramo=['#cbb26a', '#b09852', '#8f8044', '#6e6a3a', '#505532'],              # ichu, near bank
+        water=['#c9dbec', '#a6c3df', '#7fa2c6', '#5f84aa', '#4b6a8a', '#3a5370'],
+        wood=['#8a6a48', '#5a4532'], roof=['#6b4c36'],
+        horse=['#8a5634', '#6a3f26', '#3a2418'],
+        shrub=['#4e5a36', '#3a4529'], flower=['#e88a2a'], lupin=['#7a6ac8'],
+        bird='#2b3446', star='#ffffff', star2='#ffffff', lamp='#5f6676', glint='#ffffff',
+    ),
+    'night': dict(
+        sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
+        sun='#f1edd8', cloud=['#6c7ba3', '#55638c', '#404d75', '#2e395b'],
+        snow=['#c9d5f0', '#a1afd6', '#7987b5', '#5a6795'],
+        scoria=['#4a3d5c', '#3e3350', '#332a44', '#282138'],
+        ash=['#3f4560', '#353b54', '#2c3147', '#23283b'],
+        ridge=['#1c2430', '#171e28', '#121820', '#0d1218'],
+        far=['#2f3440', '#282c37'],
+        paramo=['#33333c', '#2a2b33', '#22232a', '#1b1c22', '#141519'],
+        water=['#5d6c96', '#465580', '#36446a', '#2a3656', '#1f2944', '#161e33'],
+        wood=['#2a2a30', '#1c1c22'], roof=['#24222a'],
+        horse=['#2a2228', '#1e181d', '#120e12'],
+        shrub=['#1d2220', '#151917'], flower=['#3a3030'], lupin=['#2c2a40'],
+        bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', lamp='#ffcf6e', glint='#f1edd8',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+
+def cone_top():
+    """The cone's skyline, traced from ref-1: a short, slightly ragged flat rim (+-5 px), then concave flanks that
+    flare out to both frame edges (steep near the top, gentle at the foot), the east (right) flank a little longer."""
+    top = np.zeros(W)
+    nz = vnoise(7)
+    for x in range(W):
+        dx = x - SX
+        d = max(0.0, abs(dx) - 5.0)
+        L = 148.0 if dx < 0 else 170.0
+        t = min(1.0, d / L)
+        top[x] = SY + 80.0 * (1 - (1 - t) ** 1.55) + (nz(x * 0.15) - 0.5) * 1.2 * min(1.0, d / 20.0)
+        if abs(dx) <= 5:
+            top[x] = SY + (0.6 if dx in (-3, 2) else 0.0) + (1.0 if abs(dx) == 5 else 0.0)
+    return top
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'snow', 'cloud'}, {'ash', 'scoria'}, {'ridge', 'shrub'}])
+        self.M = M = Mountain(PEAK)
+        top = cone_top()
+        self.top = top
+        M.ridges[M.peak_layer] = top                    # stars and the exporter read the hero skyline
+        self.sky = layer()
+        paint_sky(P, self.sky, HZ - 20, calm=150)
+        self.orb = (44, 26, 5.2) if night else None
+        if night:
+            cx, cy, rr = self.orb
+            for y in range(int(cy - rr) - 1, int(cy + rr) + 2):
+                for x in range(int(cx - rr) - 1, int(cx + rr) + 2):
+                    if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= rr:
+                        self.sky[y, x] = P('sun')
+        self.skyset = set(P.ramp('sky'))
+        # small fair-weather cumulus high in the sky (ref-1, ref-3), upper right kept calm for the title
+        r = rng(19)
+        for (cxx, cyy, cw, chh) in ((52, 46, 24, 8), (96, 30, 14, 6)):
+            blit(self.sky, self.bellied(cloud_sprite(P, r, cw, chh), cxx), cxx, cyy)
+        self.land = layer()
+        self.paint_cone()
+        self.paint_ground()
+        self.clouds = []
+        # the cumulus belt at the base of the ice on the east flank (ref-1..4), and a small steam puff at the rim
+        for (cxx, cyy, cw, chh) in ((182, 62, 34, 11), (210, 68, 40, 12), (246, 76, 34, 10), (272, 84, 30, 8),
+                                    (164, 36, 12, 6)):
+            self.clouds.append((self.bellied(cloud_sprite(P, r, cw, chh), cxx), cxx, cyy))
+        self.stars = [s for s in star_field(5897, 120, 110) if math.hypot(s[0] - 44, s[1] - 26) > 8]
+        self.fg = layer()
+        self.paint_bank()
+
+    def bellied(self, spr, seed):
+        """Lift the cloud's flat base into a bellied, shaded underside (no ruled base)."""
+        cd = self.P.ramp('cloud')
+        h_, w_ = spr.shape
+        for x in range(w_):
+            u = (x + 0.5) / w_ * 2 - 1
+            lift = int(round(2.0 * abs(u) ** 2 + 0.7 * math.sin(x * 0.8 + seed)))
+            col = np.nonzero(spr[:, x] >= 0)[0]
+            if not len(col):
+                continue
+            bot = col[-1] - max(0, lift)
+            spr[bot + 1:, x] = -1
+            if bot >= col[0] + 2:
+                spr[bot, x] = cd[2]
+        return spr
+
+    def paint_cone(self):
+        P, img, top = self.P, self.land, self.top
+        sn, sc, ash = P.ramp('snow'), P.ramp('scoria'), P.ramp('ash')
+        n2 = vnoise2(31)
+        n1 = vnoise(32)
+        # gullies on the north face: fall lines fanning from the rim, x quantized to 2 px (no 1-px combing)
+        gul = [(-0.62, 0.7), (-0.4, 1.0), (-0.22, 0.8), (-0.05, 1.0), (0.12, 0.9), (0.3, 1.0), (0.5, 0.8), (0.7, 0.7)]
+        for x in range(W):
+            t0 = int(math.ceil(top[x]))
+            for y in range(t0, 128):
+                dy = y - SY
+                xq = (x // 2) * 2
+                ang = (xq - SX) / max(6.0, dy * 1.9)       # fan coordinate (constant along a fall line)
+                g = 0.0
+                for (a, s) in gul:
+                    g = max(g, s * max(0.0, 1 - abs(ang - a) / 0.05))
+                # ice: the upper quarter, edge level-ish (an elevation contour on the face), tongues down gullies
+                ice_edge = 66 + 3.0 * (n1(x * 0.09) - 0.5) + 9.0 * g + 2.0 * (n2(xq / 6.0, 3.0) - 0.5)
+                scor_edge = ice_edge + 12 + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
+                lit = x < SX + dy * 0.18 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
+                if y < ice_edge:
+                    # rock windows in the ice near its edge (ref-1: dark rock showing through)
+                    if y > ice_edge - 5 and n2(xq / 3.0 + 11, y / 2.0) > 0.78:
+                        img[y, x] = sc[2] if lit else sc[3]
+                        continue
+                    k = 0 if lit else 1
+                    if not lit and n2(xq / 7.0 + 2, y / 4.0) > 0.6:
+                        k = 2                                     # pale-blue crevasse/shade bands
+                    if lit and g > 0.5 and y > ice_edge - 9:
+                        k = 1
+                    img[y, x] = sn[k]
+                elif y < scor_edge:
+                    k = (0 if lit else 2) + (1 if g > 0.45 else 0)
+                    img[y, x] = sc[k]
+                else:
+                    v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 5.0) - 0.5)
+                    k = (0 if v < 0.55 else 1) if lit else (2 if v < 0.55 else 1)
+                    if g > 0.55 and y < scor_edge + 22:
+                        k = min(3, k + 2)                         # darker lahar gullies down the ash
+                    img[y, x] = ash[k]
+        despeckle(img, mask=img >= 0, passes=2)
+        widen_hairlines(img, img >= 0)
+
+    def paint_ground(self):
+        P, img = self.P, self.land
+        rd, far, pa = P.ramp('ridge'), P.ramp('far'), P.ramp('paramo')
+        n2 = vnoise2(41)
+        n1 = vnoise(42)
+        # the dark shrub-paramo ridge across the foot (hides the volcano's base) and the steep scrub hill on the left
+        rt = np.zeros(W, dtype=int)
+        for x in range(W):
+            ridge = 121 + 3.0 * (n1(x * 0.03) - 0.5) + 1.5 * math.sin(x * 0.045 + 1.0)
+            if x < 70:
+                u = x / 70.0
+                ridge = min(ridge, 92 + 29 * u ** 1.6 + 2.0 * (n1(x * 0.2 + 30) - 0.5))
+            rt[x] = int(round(ridge))
+            for y in range(rt[x], LAKE0 + 2):
+                xq = (x // 2) * 2
+                v = n2(xq / 7.0, y / 3.0)
+                d = y - rt[x]
+                k = 0 if (d < 2 and x > 60) else (1 if v < 0.5 else 2) if d < 9 else 2 if v < 0.6 else 3
+                if x < 70 and xq < 70 - (y - 92) * 0.6:
+                    k = 1 if v < 0.45 else 2 if v < 0.75 else 3       # the scrub hill's shaggy face
+                img[y, x] = rd[k]
+        self.ridge_top = rt
+        # far golden flat between the ridge and the water (lighter than the near bank: farther)
+        for x in range(W):
+            fy = 129 + int(round(1.5 * (n1(x * 0.05 + 70) - 0.5))) + (int((70 - x) * 0.05) if x < 70 else 0)
+            for y in range(fy, LAKE0 + 2):
+                img[y, x] = far[0] if (n2(x / 9.0 + 3, y) > 0.55) else far[1]
+        # a small open timber shelter with a pyramidal roof on the far shore (ref-2, ref-6): ~8 m wide at ~400 m
+        wd, rf = P.ramp('wood'), P('roof')
+        sx0, gy = 70, LAKE0 - 1
+        for i, (x0, x1) in enumerate(((sx0 + 2, sx0 + 6), (sx0 + 1, sx0 + 7), (sx0, sx0 + 8))):
+            for x in range(x0, x1 + 1):
+                img[gy - 6 + i, x] = rf if x < (x0 + x1) // 2 + 1 else wd[1]
+        for x in (sx0, sx0 + 1, sx0 + 7, sx0 + 8):
+            for y in (gy - 3, gy - 2, gy - 1):
+                img[y, x] = wd[1]
+        for x in range(sx0 + 2, sx0 + 7):
+            img[gy - 3, x] = wd[1]
+
+    def paint_bank(self):
+        """Lagoon rows are left transparent here (painted per frame from the mirror); the near paramo bank."""
+        P, fg = self.P, self.fg
+        pa, sh, hr = P.ramp('paramo'), P.ramp('shrub'), P.ramp('horse')
+        n2 = vnoise2(51)
+        n1 = vnoise(52)
+        # the lake's ragged near shore and ends: thin strip, grass on both sides, rush clumps in it
+        self.lake = np.zeros((H, W), dtype=bool)
+        for x in range(W):
+            a = LAKE0 + (1 if n1(x * 0.11) > 0.6 else 0)
+            b = LAKE1 + int(round(2 * (n1(x * 0.07 + 40) - 0.5)))
+            if x < 18 + 6 * n1(x * 0.5) or x > 300 - 8 * n1(x * 0.3):
+                continue
+            for y in range(a, b):
+                self.lake[y, x] = True
+        rr = rng(61)
+        for k in range(9):                                 # rush clumps standing in the water
+            cx = int(30 + rr.random() * 260)
+            w = 3 + int(rr.random() * 6)
+            for x in range(cx, cx + w):
+                h = 1 + int(2 * math.sin(math.pi * (x - cx + 0.5) / w))
+                for y in range(LAKE1 - h - 1, LAKE1 + 1):
+                    if 0 <= x < W:
+                        self.lake[y, x] = False
+                        fg[y, x] = pa[3] if (x - cx) % 3 else pa[4]
+        # the near paramo: golden ichu with olive wet patches (2-D noise, ref-4), values darkening toward us
+        for x in range(W):
+            xq = (x // 2) * 2
+            for y in range(LAKE0, H):
+                if self.lake[y, x] or fg[y, x] >= 0:
+                    continue
+                if y < LAKE1 + 2 and not any(self.lake[yy, x] for yy in range(LAKE0, y)):
+                    pass
+                d = (y - LAKE1) / 64.0
+                v = n2(xq / 9.0, y / 3.5) + 0.35 * d
+                k = 0 if v < 0.42 else 1 if v < 0.7 else 2 if v < 0.95 else 3
+                if y < LAKE0 + 1:
+                    k = 1
+                fg[y, x] = pa[min(4, k)]
+        # a meandering stream across the wet paramo toward the lagoon (ref-4), 2-3 px wide, widening near us
+        self.stream = []
+        for y in range(LAKE1 + 2, H):
+            t = (y - LAKE1) / float(H - LAKE1)
+            xc = 96 - 50 * t + 9 * math.sin(t * 7.0)
+            w = 2 if t < 0.5 else 3
+            for dx in range(w):
+                self.stream.append((y, int(round(xc)) + dx))
+        # wild horses grazing at ~30 m (notes: ~11 art px tall, ~17 long), one head down, one looking up (ref-5)
+        self.horse(fg, 206, 156, 1, grazing=True)
+        self.horse(fg, 232, 154, -1, grazing=False)
+        # chuquiragua shrubs (knee to shoulder of a horse) with orange flower tips, lupines, spread along the bank
+        for (cx, base, ht) in ((24, 172, 7), (128, 162, 5), (176, 186, 9), (268, 170, 7), (300, 196, 10),
+                               (60, 198, 9)):
+            self.chuqui(fg, cx, base, ht, rr)
+        lu, sh0 = P('lupin'), sh[1]
+        for (cx, base) in ((44, 180), (50, 183), (150, 176), (156, 178), (214, 190), (250, 184), (288, 180),
+                           (110, 195), (118, 193)):
+            hgt = 3 + int(rr.random() * 2) + (1 if base > 188 else 0)
+            for y in range(base - hgt, base + 1):
+                for dx in (0, 1):
+                    fg[y, cx + dx] = lu if y < base - 1 else sh0
+        # near ichu tussocks at the frame foot: fans of 2-px blades (corners and between, varied sizes)
+        for (cx, base, ht) in ((6, 206, 18), (88, 208, 12), (150, 208, 9), (232, 207, 14), (314, 207, 20)):
+            self.tussock(fg, cx, base, ht, rr)
+
+    def horse(self, img, x0, base, face, grazing):
+        P = self.P
+        hr = P.ramp('horse')
+        body_l = 12
+        bx0 = x0 - body_l // 2
+        for x in range(bx0, bx0 + body_l):
+            u = (x - bx0) / float(body_l - 1)
+            top = base - 9 + int(round(0.6 * math.sin(u * math.pi * 2)))
+            for y in range(top, base - 4):
+                img[y, x] = hr[0] if y == top else hr[1]
+        for lx in (bx0, bx0 + 1, bx0 + body_l - 3, bx0 + body_l - 2):           # 2-px leg pairs
+            for y in range(base - 4, base + 1):
+                img[y, lx] = hr[1] if y < base else hr[2]
+        # neck + head
+        nx = bx0 + body_l - 1 if face > 0 else bx0
+        sgn = 1 if face > 0 else -1
+        if grazing:
+            pts = [(nx + sgn * i, base - 8 + i) for i in range(6)]
+        else:
+            pts = [(nx + sgn * (i // 2), base - 9 - i) for i in range(4)] + [(nx + sgn * 2, base - 13),
+                                                                         (nx + sgn * 3, base - 12)]
+        for (px, py) in pts:
+            for dx in (0, sgn):
+                img[py, px + dx] = hr[1]
+                img[py + 1, px + dx] = hr[1]
+        # dark mane and tail
+        tx = bx0 - 1 if face > 0 else bx0 + body_l
+        for y in range(base - 8, base - 3):
+            img[y, tx] = hr[2]
+            img[y, tx - sgn] = hr[2] if y > base - 7 else img[y, tx - sgn]
+        mx, my = pts[1] if grazing else pts[2]
+        img[my - 1, mx] = hr[2]
+        img[my - 1, mx + sgn] = hr[2]
+
+    def chuqui(self, img, cx, base, ht, r):
+        sh, fl = self.P.ramp('shrub'), self.P('flower')
+        hw = max(3, int(ht * 0.7))
+        for x in range(cx - hw, cx + hw + 1):
+            u = (x - cx) / float(hw)
+            h = int(round(ht * (1 - u * u) ** 0.6 * (0.85 + 0.3 * r.random())))
+            for y in range(base - h, base + 1):
+                if 0 <= x < W and 0 <= y < H:
+                    img[y, x] = sh[0] if (u < 0 and y < base - h + 3) else sh[1]
+        for k in range(max(2, ht // 3)):                     # orange flower heads at the branch tips, 2x2
+            fx = cx - hw + 1 + int(r.random() * (2 * hw - 2))
+            u = (fx - cx) / float(hw)
+            fy = base - int(round(ht * (1 - u * u) ** 0.6 * 0.8)) - 1
+            for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                if 0 <= fx + dx < W and 0 <= fy + dy < H:
+                    img[fy + dy, fx + dx] = fl
+
+    def tussock(self, img, cx, base, ht, r):
+        pa = self.P.ramp('paramo')
+        nb = 5 + ht // 3
+        for b in range(nb):
+            c = b - (nb - 1) / 2.0
+            ln = int(ht * (0.65 + 0.35 * r.random()) - abs(c) * 0.8)
+            tilt = c * 0.28 + 0.15 + (r.random() - 0.5) * 0.2
+            for s in range(ln):
+                t = s / float(max(1, ln))
+                y = base - s
+                x = int(round(cx + c * 1.4 + tilt * s * (0.5 + t)))
+                col = pa[0] if t > 0.6 else pa[1] if t > 0.3 else pa[3]
+                for dx in (0, 1):
+                    if 0 <= x + dx < W and 0 <= y < H:
+                        img[y, x + dx] = col
+
+    def water(self, img, fi):
+        """The lagoon: whole-pixel mirror of the far shore/ridge squeezed 3x about the far shore line, each source
+        colour mapped to a water tone by value (one palette, no alpha); a few drifting bright ripples."""
+        P = self.P
+        wa = P.ramp('water')
+        cols = P.cols
+        lum = [0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] for c in cols]
+        wl = [lum[i] for i in wa]
+        ys, xs = np.nonzero(self.lake)
+        src = img.copy()
+        for y, x in zip(ys, xs):
+            sy = LAKE0 - 1 - (y - LAKE0) * 3
+            v = lum[src[sy, x]]
+            k = int(np.argmin([abs(v - w) for w in wl]))
+            img[y, x] = wa[min(len(wa) - 1, max(0, k))]
+        # ripples: short light dashes drifting one whole pixel per 6 frames, periodic in the loop (72 / 6 = 12 px)
+        rr = rng(77)
+        for k in range(14):
+            x0 = int(rr.random() * W)
+            y0 = LAKE0 + 1 + int(rr.random() * (LAKE1 - LAKE0 - 1))
+            ln = 3 + int(rr.random() * 3)
+            x0 = (x0 + (fi // 6)) % W
+            for dx in range(ln):
+                xx = (x0 + dx) % W
+                if self.lake[y0, xx]:
+                    img[y0, xx] = wa[0] if not self.night else wa[1]
+
+    def frame(self, fi):
+        P, night = self.P, self.night
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(self.top, H - 1).astype(int), sky=self.skyset)
+        mark('stars', img)
+        stamp(img, self.land)
+        mark('hero', img)
+        for (spr, x, y) in self.clouds:
+            blit(img, spr, x, y)
+        mark('cloud-flank', img)
+        if night:                                     # Refugio Jose Rivas (4864 m) on the north face: a lit window
+            for (x, y) in ((161, 92), (162, 92)):
+                img[y, x] = P('lamp')
+        mark('refuge', img)
+        if not night:
+            draw_birds(img, P('bird'), fi, NF, 58, ymax=110)
+        mark('birds', img)
+        self.water(img, fi)
+        mark('water', img)
+        stamp(img, self.fg)
+        wa = P.ramp('water')
+        for (y, x) in self.stream:
+            if 0 <= x < W:
+                img[y, x] = wa[2] if (x + y) % 5 else wa[1]
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export', default=None)
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+        if a.loop:
+            frames = [sc.frame(fi) for fi in range(NF)]
+            stats[tod]['seam_pixels'] = seam_diff(frames, sc.frame(NF))
+            stats[tod]['seam_step'] = seam_step(frames)
+            save_gif(sc.P, frames, os.path.join(a.out, f'b-pixel-{PEAK}{"" if tod == "noon" else "-night"}-loop.gif'),
+                     frame_ms=FRAME_MS)
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
