@@ -586,6 +586,7 @@
    "items": [
     {
      "asset": "rock/nunatak-a",
+     "tint": "mat.ash",
      "h": 150,
      "x": 105
     },

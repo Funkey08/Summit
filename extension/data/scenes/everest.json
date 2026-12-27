@@ -285,6 +285,7 @@
    "items": [
     {
      "asset": "rock/moraine-blocks-a",
+     "tint": "mat.moraine",
      "h": 150,
      "x": 40,
      "lean": 2,

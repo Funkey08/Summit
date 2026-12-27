@@ -284,6 +284,8 @@ height), it is not clipped, and it overlaps the crest's edge. Use it for one or 
 seated on or behind it; it is nearer than the crest, so draw it a little larger than the crest's
 own things of the same kind, and put it where the crest is low (toward its inner end) so it reads
 against the hill's edge rather than covering it.
+`"tint"` on an item (e.g. `"mat.cinder"`, `"mat.ash"`, `"mat.moraine"`) paints that item's rock in the
+place's own rock colour (species tints only reach foliage); a cairn takes `tint` the same way.
 ```json
 { "type": "foreground", "side": "left", "rise": 100, "reach": 0.38, "ink": "ground2",
   "items": [{ "asset": "tree/snow-gum", "h": 230, "x": 50 }, { "asset": "rock/granite-pile-a", "h": 60, "x": 190 },

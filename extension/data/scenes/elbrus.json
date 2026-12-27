@@ -309,6 +309,7 @@
    "items": [
     {
      "asset": "rock/volcanic-slabs-a",
+     "tint": "mat.cinder",
      "h": 130,
      "x": 105,
      "sink": 22
@@ -324,6 +325,7 @@
      "x": 330,
      "size": 1.3,
      "stone": "rock/flat-stone-a",
+     "tint": "mat.cinder",
      "stones": [[50, 0], [46, 7], [42, -5], [38, 5], [34, -3], [30, 3], [26, -1]],
      "sink": 12,
      "name": "cairn"
@@ -336,6 +338,7 @@
     },
     {
      "asset": "rock/volcanic-slab-b",
+     "tint": "mat.cinder",
      "h": 92,
      "x": 520,
      "stand": "front",
