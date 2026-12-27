@@ -32,7 +32,7 @@ def my(y):
 def near_y(i):
     x = i * 4.0
     # hand-shaped from ref-1: the gneiss slope fills the foot on the left and rises to the right
-    ctrl = [(-10, 900), (400, 885), (800, 850), (1100, 790), (1300, 700), (1610, 560)]
+    ctrl = [(-10, 842), (400, 830), (800, 806), (1100, 762), (1300, 690), (1610, 560)]
     for (xa, ya), (xb, yb) in zip(ctrl, ctrl[1:]):
         if xa <= x <= xb:
             return ya + (yb - ya) * (x - xa) / (xb - xa)
@@ -63,7 +63,7 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 760))
     if mode == "night":
-        moon = (620, 150)
+        moon = (560, 280)  # inside the reframed view (k 1.27 about y 900)
         stars(s, random.Random(21), 260, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 42, "#fbf3d6")
@@ -87,10 +87,34 @@ def build(mode, W, H):
             seg = pts[i:j + 1]
             s.p(path(seg + [(pts[j][0] + 0.32 * (760 - pts[j][1]), 760), (x + 0.32 * (760 - y) - 30, 760)]), c["rock_sh"])
 
+    # the Bossons glacier: one tongue in the snow's own colours, narrowing to a blunt foot, its right side in shade,
+    # short curved crevasse arcs; drawn under the snow mantle (so its head merges into the snow) and again, clipped,
+    # in front of the forest
+    gx = SX + 290
+    gtop = top(gx) + 24 + 250 * math.exp(-((gx - (SX + 80)) / 300.0) ** 2) - 70
+
+    def glacier():
+        gt = [(gx - 70, gtop), (gx + 60, gtop), (gx + 56, 560), (gx + 40, 630), (gx + 34, 690), (gx + 20, 742),
+              (gx + 2, 752), (gx - 16, 744), (gx - 28, 690), (gx - 44, 610), (gx - 60, 540)]
+        s.p(smooth_path(gt), c["snow"])
+        gcl = s.clip(smooth_path(gt))
+        s.add(f'<g clip-path="url(#{gcl})">')
+        s.p(path([(gx + 14, 560), (gx + 90, 560), (gx + 60, 760), (gx + 6, 760)]), c["snow_sh"])
+        cr_ = random.Random(15)
+        for k in range(4):
+            yy = 590 + k * 38
+            hw = 60 - k * 6
+            x0 = gx - hw * cr_.uniform(0.5, 0.9) - 10
+            x1 = gx + hw * cr_.uniform(0.2, 0.6)
+            s.add(f'<path d="M{x0:.1f},{yy} Q{(x0 + x1) / 2:.1f},{yy + 9} {x1:.1f},{yy - 2}" '
+                  f'stroke="{c["ice"] if k % 2 else c["snow_sh"]}" stroke-width="3" fill="none" stroke-linecap="round"/>')
+        s.add("</g>")
+    glacier()
+
     # snow: a mantle under the skyline, thin on the needles, deep on the domes (Tacul, Maudit, Mont Blanc, Goûter)
     def depth(x):
         dome = 250 * math.exp(-((x - (SX + 80)) / 300.0) ** 2) + 90 * math.exp(-((x - 1180) / 170.0) ** 2)
-        d = 6 + (dome + 20) / (1 + math.exp(-(x - 560) / 25.0))  # the needles (x < 560) stay bare granite
+        d = 1 + (dome + 24) / (1 + math.exp(-(x - 560) / 22.0))  # the needles (x < 560) stay bare granite
         return d
     sn = random.Random(4)
     snow_top = [(x, top(x) - 1) for x in range(-10, 1611, 8)]
@@ -107,15 +131,21 @@ def build(mode, W, H):
     s.p(path(snow_poly), c["snow"])
     sc = s.clip(path(snow_poly))
     s.add(f'<g clip-path="url(#{sc})">')
-    # the domes' shaded side: flat facets falling from the summit and the Dôme du Goûter (no smooth blobs)
-    s.p(path([(SX + 2, top(SX) - 2), (SX + 90, top(SX + 90) - 2), (SX + 210, top(SX + 210) - 2), (SX + 170, 520),
-              (SX + 120, 640), (SX + 30, 640), (SX + 12, 470), (SX + 30, 360)]), c["snow_sh"])
-    s.p(path([(1120, top(1120) - 2), (1300, top(1300) - 2), (1420, 600), (1260, 660), (1160, 560)]), c["snow_sh"])
+    # the domes' shaded sides: like the needles, a fall line from each local top down to the right (light from the
+    # left), so the snow faces share the rock's diagonal shading instead of one pasted plane
+    for i in range(2, len(pts) - 2):
+        x, y = pts[i]
+        if y < pts[i - 1][1] and y < pts[i + 1][1] and x >= 560:
+            j = i
+            while j < len(pts) - 1 and pts[j + 1][1] > pts[j][1] and pts[j + 1][0] - x < 260:
+                j += 1
+            seg = pts[i:j + 1]
+            s.p(path(seg + [(pts[j][0] + 0.25 * (760 - pts[j][1]), 760), (x + 0.12 * (760 - y) + 10, 760)]), c["snow_sh"])
     s.add("</g>")
 
     # ---- the Bossons glacier pouring down into the forest (a broad tongue with crevasse bands)
     gx = SX + 290  # the Bossons lies below and right of the summit (ref-1), clear of the dome shade facet
-    gtop = top(gx) + 26 + 250 * math.exp(-((gx - (SX + 80)) / 300.0) ** 2) - 30
+    gtop = top(gx) + 24 + 250 * math.exp(-((gx - (SX + 80)) / 300.0) ** 2) - 70
     gl = [(gx - 80, 520), (gx + 50, 520), (gx + 46, 600), (gx + 36, 680), (gx + 22, 750), (gx + 4, 768), (gx - 16, 752),
           (gx - 40, 640)]
     # ---- the forest wall (spruce and larch) under the massif, with pale avalanche paths
@@ -135,28 +165,16 @@ def build(mode, W, H):
         s.p(path([(ax, 640), (ax + w, 640), (ax + w * 0.6 + 30, 900), (ax + 22, 900)]), c["aval"], 'fill-opacity="0.8"')
     # c-eve v3: depth in the wall: the lower forest one value darker under a wavy edge (the valley's shadow),
     # and a few larch stands lighter along the top
-    wv = [(x, 770 + 22 * math.sin(x / 140.0 + 1.3) + 0.05 * (x - 800)) for x in range(-10, 1631, 20)]
+    wv = [(x, 815 + 22 * math.sin(x / 140.0 + 1.3) + 0.05 * (x - 800)) for x in range(-10, 1631, 20)]
     s.p(smooth_path(wv + [(1630, 1030), (-10, 1030)]), c["forest2"])
-    for lx0 in [180, 470, 1020, 1240]:
+    for lx0 in []:  # larch patches read as lenses; dropped
         s.p(smooth_path([(lx0, 700 + 0.04 * (lx0 - 800)), (lx0 + 50, 690 + 0.04 * (lx0 - 800)), (lx0 + 110, 702 + 0.04 * (lx0 - 800)),
                          (lx0 + 80, 730 + 0.04 * (lx0 - 800)), (lx0 + 20, 728 + 0.04 * (lx0 - 800))]), c["aval"])
     s.add("</g>")
-    # c-eve v3: the Bossons glacier continues the summit snow down through the rock into the forest: one tongue in
-    # the snow's own colours, narrowing to a blunt foot, its right side in shade, short curved crevasse arcs
-    gt = [(gx - 70, gtop), (gx + 60, gtop), (gx + 56, 560), (gx + 40, 630), (gx + 34, 690), (gx + 20, 742), (gx + 2, 752),
-          (gx - 16, 744), (gx - 28, 690), (gx - 44, 610), (gx - 60, 540)]
-    s.p(smooth_path(gt), c["snow"])
-    gcl = s.clip(smooth_path(gt))
-    s.add(f'<g clip-path="url(#{gcl})">')
-    s.p(path([(gx + 10, 420), (gx + 90, 420), (gx + 60, 760), (gx + 6, 760), (gx + 22, 600), (gx + 14, 500)]), c["snow_sh"])
-    cr_ = random.Random(15)
-    for k in range(4):
-        yy = 590 + k * 38
-        hw = 60 - k * 6
-        x0 = gx - hw * cr_.uniform(0.5, 0.9) - 10
-        x1 = gx + hw * cr_.uniform(0.2, 0.6)
-        s.add(f'<path d="M{x0:.1f},{yy} Q{(x0 + x1) / 2:.1f},{yy + 9} {x1:.1f},{yy - 2}" stroke="{c["ice"] if k % 2 else c["snow_sh"]}" '
-              f'stroke-width="3" fill="none" stroke-linecap="round"/>')
+    # the glacier's lower reach again, in front of the forest (its upper part was drawn under the snow mantle)
+    gclip = fc  # only where the forest is, so the lit tongue starts behind the tree tips
+    s.add(f'<g clip-path="url(#{gclip})">')
+    glacier()
     s.add("</g>")
     if False:
         yy = 600 + k * 38
@@ -190,13 +208,25 @@ def build(mode, W, H):
                 (x0 + w + 10, y0 + dy_ + 14), (x0 + w * 0.6, y0 + dy_ * 0.6 + 34), (x0 + 20, y0 + 40)]
         s.p(path(body), c["gneiss2"])
         s.p(path([(x0 + 12, y0 + 2), (x0 + w * 0.5, y0 + dy_ * 0.5 - 8), (x0 + w - 4, y0 + dy_ - 4),
-                         (x0 + w * 0.55, y0 + dy_ * 0.55 + 6), (x0 + 16, y0 + 12)]), c["gneiss3"])
+                         (x0 + w * 0.6, y0 + dy_ * 0.6 + 20), (x0 + 18, y0 + 24)]), c["gneiss3"])
     for (x0, w) in [(-10, 260), (540, 200), (900, 160)]:
         y0 = near_y(min(400, max(0, int(x0 / 4)))) + 4
         s.p(smooth_path([(x0, y0 + 12), (x0 + w * 0.3, y0), (x0 + w * 0.7, y0 + (near_y(min(400, int((x0 + w) / 4))) - y0) * 0.7),
                          (x0 + w, near_y(min(400, int((x0 + w) / 4))) + 14), (x0 + w * 0.5, y0 + 30)]), c["grass"])
     for (x0, y0, w) in [(820, 905, 90), (1060, 842, 70), (640, 960, 60)]:
         s.p(smooth_path([(x0, y0), (x0 + w * 0.5, y0 - 10), (x0 + w, y0 - 16), (x0 + w * 0.7, y0 - 4)]), c["patch"])
+    # loose gneiss boulders of one scale scattered over the slope (a lit top facet each), smaller uphill
+    br = random.Random(23)
+    for _ in range(26):
+        x0 = br.uniform(0, 1300)
+        y0 = near_y(min(400, int(x0 / 4))) + br.uniform(20, 200)
+        if y0 > 1010:
+            continue
+        r = 5 + 0.045 * (y0 - 800) + br.uniform(0, 4)
+        r = max(4, r)
+        s.p(path([(x0 - r * 1.3, y0), (x0 - r, y0 - r * 0.7), (x0 + r * 0.2, y0 - r), (x0 + r * 1.2, y0 - r * 0.5),
+                  (x0 + r * 1.4, y0)]), c["gneiss2"])
+        s.p(path([(x0 - r, y0 - r * 0.7), (x0 + r * 0.2, y0 - r), (x0 + r * 1.2, y0 - r * 0.5), (x0, y0 - r * 0.4)]), c["gneiss3"])
     s.add("</g>")
 
     # ---- the refuge: two dark wooden chalets on stone footings with grey roofs, and the French tricolour
@@ -221,7 +251,7 @@ def build(mode, W, H):
         s.rect(fx + 1.5 + k * 10, fgy - 92, 10, 20, col)
 
     # ---- an ibex on a boulder and alpenrose clumps in the foreground
-    bx, by = 400, 905
+    bx, by = 400, 850
     s.p(smooth_path([(bx - 70, by + 40), (bx - 60, by - 10), (bx - 10, by - 30), (bx + 50, by - 22), (bx + 80, by + 40)]), c["gneiss2"])
     s.p(smooth_path([(bx - 60, by - 8), (bx - 10, by - 28), (bx + 50, by - 20), (bx + 20, by - 12)]), c["gneiss3"])
     ix, iy = bx + 4, by - 26
@@ -230,7 +260,7 @@ def build(mode, W, H):
     s.p(path([(ix + 10, iy - 15), (ix + 16, iy - 26), (ix + 22, iy - 24), (ix + 19, iy - 17), (ix + 14, iy - 12)]), c["ibex"])
     s.add(f'<path d="M{ix + 15},{iy - 24} C{ix + 6},{iy - 38} {ix - 8},{iy - 36} {ix - 10},{iy - 26}" stroke="{c["ibex"]}" '
           f'stroke-width="3.2" fill="none" stroke-linecap="round"/>')
-    for (rx, ry_, n) in [(170, 930, 9), (640, 920, 7), (880, 900, 6)]:
+    for (rx, ry_, n) in [(170, 905, 9), (640, 880, 7), (880, 850, 6)]:
         g = random.Random(rx)
         s.p(smooth_path([(rx - 40, ry_ + 6), (rx - 30, ry_ - 14), (rx, ry_ - 20), (rx + 32, ry_ - 12), (rx + 42, ry_ + 6)]), c["forest"])
         for _ in range(n):
