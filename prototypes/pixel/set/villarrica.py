@@ -334,8 +334,8 @@ class Scene:
                 img[y, fx + 1] = dock[1]
         # moored motorboats, nosed in along the dock and in loose rows beyond (varied length and spacing)
         moored = [(4, 147, 9), (21, 148, 7), (31, 147, 10), (48, 148, 8), (65, 147, 9), (6, 155, 11),
-                  (24, 156, 8), (47, 155, 10), (66, 156, 7), (96, 143, 9), (110, 145, 6), (131, 142, 8),
-                  (150, 144, 7), (214, 141, 9), (232, 143, 6), (268, 140, 8)]
+                  (24, 156, 8), (47, 155, 10), (66, 156, 7), (94, 143, 9), (101, 147, 6), (127, 142, 8),
+                  (210, 141, 9), (222, 145, 6), (229, 141, 7), (270, 140, 8)]   # pm10: in loose groups, not a row
         for (bx, by, bl) in moored:
             for x in range(bx, bx + bl):
                 img[by, x] = hull[0] if x < bx + bl - 2 else hull[1]
