@@ -620,7 +620,7 @@ class Scene:
         r = rng(81)
         # Malmesbury shale outcrops awash at the left (ref-2): flat-topped, dark, foam at the base
         for cx, cy, w, h in ((8, 172, 22, 6), (34, 171, 11, 4), (56, 168, 7, 3), (118, 156, 5, 2)):
-            top = [cy - h + int(round(1.5 * math.sin(i * 0.7 + cx) + (i * 3 % 5) * 0.3)) for i in range(w)]
+            top = [cy - h + int(round(1.2 * math.sin(i * 0.33 + cx) + 0.6 * math.sin(i * 0.9 + 2 * cx))) for i in range(w)]
             for i in range(w):
                 e = min(i, w - 1 - i)
                 tt = top[i] + (2 - e if e < 2 else 0)
@@ -628,7 +628,7 @@ class Scene:
                     # lit tops (ref-2/ref-6: the wet shale's upper faces catch the sun), a mid body, a dark wet
                     # foot; the right (shade) third one step darker
                     k = 1
-                    if y <= tt + (1 if h >= 4 else 0) and (i < w * 0.7 or y == tt):
+                    if y <= tt + (1 if h >= 3 else 0) and (i < w * 0.7 or y == tt):
                         k = 3 if i < w * 0.7 else 0
                     elif y <= tt + 2 and i < w * 0.45:
                         k = 0
