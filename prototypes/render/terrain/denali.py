@@ -75,6 +75,60 @@ def extras(style):
     return f
 
 
+# ---- evening cycle 2: Denali culture at a glance (culture notes: moose in the pond, autumn tundra, black spruce):
+# slender black spruce on the bank at right and magenta fireweed drifts along it.
+import motifs as M  # noqa: E402
+from PIL import ImageDraw  # noqa: E402
+
+CULT = dict(day=dict(spruce=(28, 44, 36), spruce_lit=(52, 70, 50), moose=(52, 36, 30), antler=(176, 150, 110),
+                     fire=[(206, 60, 140), (232, 96, 170)]),
+            night=dict(spruce=(8, 12, 24), spruce_lit=(18, 26, 40), moose=(10, 10, 22), antler=(60, 62, 92),
+                       fire=[(70, 40, 92), (90, 56, 110)]),
+            dusk=dict(spruce=(34, 26, 44), spruce_lit=(60, 44, 62), moose=(36, 24, 34), antler=(170, 120, 110),
+                      fire=[(196, 70, 130), (226, 110, 150)]))
+_base_extras = extras
+
+
+def moose(img, x, base, h, body, antler, face=1):
+    W, H = img.size
+    dr = ImageDraw.Draw(img)
+    cx, yb, hh, s = x * W, base * H, h * H, face
+    dr.polygon([(cx - 0.55 * hh * s, yb - 0.5 * hh), (cx - 0.5 * hh * s, yb - 0.85 * hh), (cx + 0.1 * hh * s, yb - 0.98 * hh),
+                (cx + 0.35 * hh * s, yb - 0.85 * hh), (cx + 0.4 * hh * s, yb - 0.5 * hh)], fill=body)
+    for lx in (-0.45, -0.3, 0.22, 0.34):
+        dr.rectangle([cx + lx * hh * s - 0.035 * hh, yb - 0.55 * hh, cx + lx * hh * s + 0.035 * hh, yb], fill=body)
+    hx = cx + 0.5 * hh * s
+    dr.polygon([(cx + 0.3 * hh * s, yb - 0.9 * hh), (hx + 0.2 * hh * s, yb - 0.72 * hh), (hx + 0.26 * hh * s, yb - 0.6 * hh),
+                (hx + 0.08 * hh * s, yb - 0.58 * hh), (cx + 0.32 * hh * s, yb - 0.66 * hh)], fill=body)
+    for sgn in (-1, 1):
+        ax = hx + sgn * 0.14 * hh
+        dr.polygon([(hx, yb - 0.92 * hh), (ax - 0.08 * hh, yb - 1.08 * hh), (ax + 0.08 * hh, yb - 1.1 * hh),
+                    (ax + 0.04 * hh, yb - 0.98 * hh)], fill=antler)
+
+
+def extras(style):
+    base = _base_extras(style)
+    c = CULT["night"] if style.get("stars") else (CULT["dusk"] if style.get("sun_alt", 30) < 10 else CULT["day"])
+
+    def f(img, sc, lab, ss):
+        import numpy as np
+        img = base(img, sc, lab, ss)
+        W, H = img.size
+        dr = ImageDraw.Draw(img)
+        rng = np.random.default_rng(23)
+        for cx in (0.18, 0.42, 0.63, 0.78):
+            for _ in range(40):
+                x = (cx + rng.normal(0, 0.035)) * W
+                y = rng.uniform(0.972, 0.996) * H
+                hs = H * rng.uniform(0.012, 0.022)
+                dr.line([(x, y), (x, y - hs)], fill=c["fire"][int(rng.integers(2))], width=max(2, int(H / 330)))
+        for x, h in [(0.90, 0.20), (0.955, 0.26), (0.985, 0.16)]:
+            M.conifer(img, x, 0.99, h, c["spruce"], c["spruce_lit"], w=0.16)
+        # (a moose was tried at x 0.10: at 50 px it read as a table; left out)
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     # cycle 7 (lead review: "orange tundra bands heavy, fill the lower third"): zoom 17 -> 15.5 deg and put the
