@@ -83,6 +83,7 @@ def paint_face(P, img, mask, M, ridge, night):
     gul, gul2 = vnoise(11), vnoise(12)
     led, gap = vnoise2(13), vnoise2(14)
     wob = vnoise(15)
+    bedn, bedn2 = vnoise(16), vnoise(17)
     for x in range(W):
         top = int(ridge[x])
         for y in range(max(0, top), FOREST_BASE + 1):
@@ -95,10 +96,18 @@ def paint_face(P, img, mask, M, ridge, night):
             g = gul(th * 9 + 3) * 0.7 + gul2(x / 6.0) * 0.3    # >0.5 rib, <0.5 gully
             # bedding: gently tilted beds (down to the left), a slow wobble, beds thicken downwards
             b = y + 0.06 * (x - sx) + (wob(x / 13.0) - 0.5) * 2.0
-            period = 4.4 + t * 2.4                             # c8: denser beds (ref-1, ref-3)
-            ph = (b / period) % 1.0
-            on_ledge = ph < 2.0 / period + 0.02                # each bed's ledge: 2 rows (no hairlines)
-            ledge_snow = led(x / 9.0, b / 6.0) > (0.04 + t * 0.36)    # fewer snowy ledges low down
+            d0 = b - sy                                        # c9: bed phase from a smooth depth (noisy t curled
+            t0 = min(1.0, max(0.0, d0 / float(FACE_BASE - sy)))   # the phase into rings)
+            period = 4.4 + t0 * 2.4 + max(0.0, t0 - 0.3) * 2.0
+            ph = (d0 / period) % 1.0
+            # c9 (lead pm8: zebra of equal white bars): every bed gets its own character -- ledge thickness,
+            # how long its snow runs are, and whether it is a steep bare band -- varying slowly along x
+            bi = math.floor(d0 / period)
+            bedv = bedn(bi * 0.93 + x / 37.0)
+            bedw = bedn2(bi * 1.31 + x / 23.0 + 9)
+            thick = 2 + (1 if bedv > 0.86 else 0)
+            on_ledge = ph < thick / period + 0.02
+            ledge_snow = led(x / (7.0 + bedw * 13.0), b / 6.0) > (0.14 + t * 0.36) and bedv > 0.22
             broken = gap(x / 5.0 + 30, b / 4.0) < 0.1 + t * 0.16
             lit = g > 0.5
             if t < 0.12 or depth < 2 and t < 0.32:
@@ -106,8 +115,10 @@ def paint_face(P, img, mask, M, ridge, night):
                 if t > 0.06 and not on_ledge and g < 0.36:
                     c = sn[2]
             elif t < 0.38:
-                # c8 upper face: white, crossed by long grey cliff bands (2 rows, broken), ref-3/ref-5
-                cliff = (0.42 < ph < 0.42 + 2.0 / period) and gap(x / 17.0 + 60, b / 2.6) > 0.34
+                # c9 upper face mostly white (ref-1): rock shows in a few short, uneven cliff bands only
+                ct = min(2 + (1 if bedw > 0.7 else 0) + int(max(0.0, t - 0.22) * 14), int(period) - 2)
+                cliff = ((ph - 0.42) % 1.0) < ct / period and bedv > 0.45 - max(0.0, t - 0.2) * 2.5 and \
+                    gap(x / (6.0 + bedw * 12.0) + 60, b / 2.6) > 0.42 - max(0.0, t - 0.15) * 1.6
                 if cliff:
                     c = rk[1] if lit else rk[2]
                     if g < 0.3:
@@ -117,16 +128,18 @@ def paint_face(P, img, mask, M, ridge, night):
                     if g < 0.3:
                         c = sn[2]                              # shaded snow in the gullies
             elif t < 0.75:
-                # mid face: grey rock walls, snow only on the ledges
+                # mid face: grey rock walls, snow on ledges of varied length; some steep beds bare
                 if on_ledge and ledge_snow and not broken:
                     c = sn[1] if lit else sn[2]
+                    if t < 0.5 and lit and bedw > 0.55:
+                        c = sn[0]                              # fresh, broad ledges just below the white
                 else:
                     c = rk[1] if lit else rk[2]
                     if g < 0.32:
                         c = rk[3]
             else:
                 # lower face: dark rock in haze, sparse old snow
-                if on_ledge and led(x / 9.0, b / 6.0) > 0.55 and not broken and g > 0.5 and t < 0.92:
+                if on_ledge and led(x / (6.0 + bedw * 10.0), b / 6.0) > 0.5 and bedv > 0.3 and not broken and t < 0.95:
                     c = sn[2]
                 else:
                     c = rk[2] if lit else rk[3]
