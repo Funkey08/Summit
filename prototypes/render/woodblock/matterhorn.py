@@ -23,6 +23,18 @@ SX, SY = 716.0, 255.0
 _lw = np.clip((680.0 - XS) / 520.0, 0, 1)
 # c13 (audit c12, all methods: the dark left slope still rose almost to the frame top): pressed harder
 L3 = WY - (WY - L3) * (1 - 0.40 * _lw)
+# c14 (handoff c13: a pale far sliver left of the peak read as a hairline): where a far range shows only a thin
+# sliver (< 16 px) above the nearer skyline, sink it behind that skyline; ramp back to the true line by ~27 px
+_front = np.minimum(L2, L3)
+
+
+def _sink(far):
+    t = _front - far
+    keep = np.clip((t - 16.0) * 2.2, 0.0, t + 3.0)
+    return np.where(t > 0, _front + 3.0 - keep, far)
+
+
+L0, L1 = _sink(L0), _sink(L1)
 # the Hornli ridge: the edge between the lit east face (left) and the north face in shade (right)
 HORNLI = [(SX - 1, SY + 6), (728, 310), (740, 370), (754, 430), (772, 490), (796, 545), (830, 600)]
 
