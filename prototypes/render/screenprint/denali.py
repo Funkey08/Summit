@@ -307,12 +307,13 @@ def scene(pr, tod, d):
 
         def P(u, v):
             return (x + u * s, base - v * s * f)
-        body = [P(-30, 22), P(-28, 44), P(-8, 50), P(18, 52), P(26, 44), P(28, 24), P(-24, 20)]
+        body = [P(-30, 24), P(-30, 40), P(-20, 48), P(0, 50), P(12, 58), P(20, 56), P(26, 46), P(26, 26), P(-24, 22)]
         pr.poly("K", body, 1.0 if not mirror else 0.45)
         neck = [P(20, 48), P(34, 56), P(40, 50), P(30, 38)]
         pr.poly("K", neck, 1.0 if not mirror else 0.45)
-        head = [P(34, 56), P(46, 52), P(50, 42), P(44, 40), P(38, 48)]
+        head = [P(34, 56), P(42, 54), P(54, 42), P(54, 36), P(46, 36), P(38, 46)]
         pr.poly("K", head, 1.0 if not mirror else 0.45)
+        pr.poly("K", [P(42, 42), P(46, 40), P(44, 30), P(41, 32)], 1.0 if not mirror else 0.45)  # bell
         for lu in (-22, -14, 16, 22):
             pr.poly("K", [P(lu - 2.5, 22), P(lu + 2.5, 22), P(lu + 2, 0), P(lu - 2, 0)], 1.0 if not mirror else 0.45)
         # palmate antlers
