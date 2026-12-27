@@ -3,13 +3,18 @@
 NIGHT_BASE = dict(sky_top="#0a1430", sky_bot="#34476f", haze="#2c3c62", glow="#8ea3c8", moon="#f1ead2",
                   water="#15223e", ripple="#6f82aa", bank=["#1c2639", "#0c121e"], window="#ffc46b",
                   window2="#ffe2a0", star="#f3f1e6")
+# designed moonlit night (cycle 10): deep indigo sky to a violet horizon glow, a large haloed moon, moon-side faces
+# clearly lighter than the shade, a near-black foreground and warm lamps
+NIGHT_DESIGN = dict(NIGHT_BASE, sky_top="#090a24", sky_bot="#3d3f7c", haze="#2f3368", glow="#a9acd8",
+                    moon="#f8f0d4", glow_a=0.5, glow_r=13.0, water="#10132e", ripple="#5c62a0",
+                    bank=["#141631", "#07081a"], star="#f6f2e4")
 NOON_BASE = dict(sky_top="#3a6aa6", sky_bot="#d9e6ee", haze="#cddbe7", water="#3f6e9b", ripple="#d4e3ee",
                  bank=["#6d7a55", "#2f3a2c"])
 
 PEAKS = {
     "fuji": dict(
         light={"noon": (250.0, 38.0), "night": (225.0, 30.0)},
-        moon=(1270.0, 150.0, 15.0), sky_y=640.0, skip_near=1, snow_ramp=(0.3, 0.6), nstars=110,
+        moon=(1270.0, 150.0, 20.0), sky_y=640.0, skip_near=1, snow_ramp=(0.3, 0.6), nstars=260,
         # far -> near: 80-110, 62-80, 48-62, 38-48, 30-38, 10-30 (summit), 7-10, 4.5-7, 2.5-4.5, 1.2-2.5 km
         bands=[dict(cell=60, tol=3.0, haze=0.55, mat="range"), dict(cell=55, tol=3.0, haze=0.5, mat="range"),
                dict(cell=50, tol=3.0, haze=0.45, mat="range"), dict(cell=46, tol=2.5, haze=0.4, mat="range"),
@@ -22,21 +27,22 @@ PEAKS = {
                dict(cell=26, tol=1.0, haze=0.05, mat="shore", snow=False)],
         lake=dict(shore=664.0, squeeze=0.55, tint=0.32, tint_grow=0.3, ripples=14),
         bank=dict(y=872.0, amp=3.0, n=11, tilt=5.0, seed=3),
-        windows=dict(x0=330.0, x1=760.0, y=657.0, dy=2.0, n=26, r=1.1, seed=5),
+        windows=dict(x0=330.0, x1=760.0, y=657.0, dy=2.0, n=26, r=1.2, seed=5, refl=664.0, refl_len=9.0),
         pal={
             "noon": dict(NOON_BASE, mats=dict(snow=["#a7b6cf", "#f8f9fb", 0.8], volcanic=["#454563", "#8a7d93"],
                                               forest=["#22343f", "#3e5a55"], range=["#7489a8", "#a7b9cd"],
                                               shore=["#2a3b3c", "#55695a"])),
-            "night": dict(NIGHT_BASE, mats=dict(snow=["#3c4b70", "#cbd6eb", 0.9], volcanic=["#1a1f37", "#3d4469"],
-                                                forest=["#141e35", "#243453"], range=["#26324f", "#3c4b70"],
-                                                shore=["#141d31", "#253350"])),
+            "night": dict(NIGHT_DESIGN, sky_gam=1.25, star_h=0.55, star_fade=0.7, star_big=0.2, star_gain=1.35,
+                          mats=dict(snow=["#464c82", "#e4e9f7", 0.9], volcanic=["#13152e", "#4a4f80"],
+                                    forest=["#0b0e22", "#1c2142"], range=["#262a58", "#3f4579"],
+                                    shore=["#0a0c1f", "#1a1e3c"])),
         },
         app_frac=0.55, app_zoom=1.0, app_y0=0.0,
         wall_tod="night", wall_frac=0.5, wall_zoom=1.0, wall_y0=0.0,
     ),
     "matterhorn": dict(
         light={"noon": (115.0, 34.0), "night": (195.0, 34.0)},
-        moon=(330.0, 150.0, 14.0), sky_y=660.0, skip_near=1, snow_frac=0.5, nstars=120,
+        moon=(330.0, 150.0, 20.0), sky_y=660.0, skip_near=1, snow_frac=0.5, nstars=260,
         # far -> near: 42-60, 30-42, 22-30, 17-22, 13-17, 5-13 (summit), 3.2-5, 1.4-3.2 km
         bands=[dict(cell=50, tol=2.5, haze=0.5, mat="range"), dict(cell=46, tol=2.5, haze=0.45, mat="range"),
                dict(cell=42, tol=2.0, haze=0.4, mat="range"), dict(cell=38, tol=2.0, haze=0.34, mat="range"),
@@ -52,14 +58,14 @@ PEAKS = {
                dict(cell=26, tol=1.2, haze=0.04, mat="ground", snow=False)],
         lake=dict(shore=700.0, squeeze=0.5, tint=0.3, tint_grow=0.3, ripples=10),
         bank=dict(y=876.0, amp=3.0, n=10, tilt=-5.0, seed=4),
-        windows=dict(x0=868.0, x1=884.0, y=516.0, dy=1.0, n=4, r=1.1, seed=6),
+        windows=dict(x0=868.0, x1=884.0, y=516.0, dy=1.0, n=4, r=1.5, seed=6),
         pal={
             "noon": dict(NOON_BASE, sky_top="#3567a8", mats=dict(
                 snow=["#9fb0cc", "#f7f8fb", 0.8], rock=["#3d3a48", "#958679"], forest=["#2a3a37", "#4c6052"],
                 range=["#6f84a6", "#b0bfd2"], ground=["#3c4240", "#7b7f6c"])),
-            "night": dict(NIGHT_BASE, mats=dict(
-                snow=["#55638c", "#c9d5ea", 0.9], rock=["#161b31", "#3c4262"], forest=["#0f1729", "#1c283b"],
-                range=["#25314f", "#3a4970"], ground=["#121a2c", "#222d43"])),
+            "night": dict(NIGHT_DESIGN, sky_gam=1.25, star_h=0.55, star_fade=0.7, star_big=0.2, star_gain=1.35, mats=dict(
+                snow=["#4a5086", "#e3e8f7", 0.9], rock=["#0f1129", "#4b5183"], forest=["#0a0d20", "#181c38"],
+                range=["#252a57", "#40467c"], ground=["#0a0c1f", "#1b1f3e"])),
         },
         app_frac=0.55, app_zoom=1.0, app_y0=0.0,
         wall_tod="noon", wall_frac=0.5, wall_zoom=1.0, wall_y0=0.0,

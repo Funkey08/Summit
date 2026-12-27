@@ -177,9 +177,9 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
     glow = None
     if moon:
         mx, my = v.P(moon[0], moon[1])
-        glow = (mx / ss, my / ss, moon[2] * 9 * s, pal["glow"], 0.35)
-    sky = sky_rgb(W, H, (pal["sky_top"], pal["sky_bot"], pal.get("sky_y", (cf["sky_y"] - y0) * s / H), 0.85),
-                  3, glow)
+        glow = (mx / ss, my / ss, moon[2] * pal.get("glow_r", 9.0) * s, pal["glow"], pal.get("glow_a", 0.35))
+    sky = sky_rgb(W, H, (pal["sky_top"], pal["sky_bot"], pal.get("sky_y", (cf["sky_y"] - y0) * s / H),
+                         pal.get("sky_gam", 0.85)), 3, glow)
     land = Image.fromarray(np.clip(np.repeat(np.repeat(sky, ss, 0), ss, 1), 0, 255).astype(np.uint8))
     mask = Image.new("L", (WW, HH), 0)
     dl, dm = ImageDraw.Draw(land), ImageDraw.Draw(mask)
@@ -381,13 +381,26 @@ def bank(bk, pal, v, land, mask, tod):
 def windows(spec, pal, v, land):
     rng = np.random.default_rng(spec.get("seed", 9))
     d = ImageDraw.Draw(land)
+    arr = np.asarray(land)
     for _ in range(spec["n"]):
         x = rng.uniform(spec["x0"], spec["x1"])
         y = spec["y"] + rng.uniform(-1, 1) * spec["dy"]
         px, py = v.P(x, y)
         r = spec["r"] * v.ss
         c = pal["window"] if rng.random() > 0.3 else pal.get("window2", pal["window"])
-        d.rectangle([px - r, py - r * 0.8, px + r, py + r * 0.8], fill=tuple(int(q) for q in hexc(c)))
+        wc = hexc(c)
+        if spec.get("refl"):
+            # one continuous fading warm streak straight down in the water (no ladder of bars)
+            sy = int(round(v.P(0, spec["refl"])[1]))
+            y_m = sy + (sy - py)
+            ln = spec.get("refl_len", 10.0) * v.ss * rng.uniform(0.6, 1.2)
+            for j in range(int(ln)):
+                yy = int(y_m - r + j)
+                if 0 <= yy < arr.shape[0] and 0 <= int(px) < arr.shape[1]:
+                    bg = arr[yy, int(px)].astype(np.float64)
+                    col = mix(bg, wc, 0.75 * (1 - j / ln))
+                    d.line([(px - r * 0.6, yy), (px + r * 0.6, yy)], fill=tuple(int(q) for q in col))
+        d.rectangle([px - r, py - r * 0.8, px + r, py + r * 0.8], fill=tuple(int(q) for q in wc))
 
 
 def stars(img, a, n, H, pal):
@@ -395,12 +408,15 @@ def stars(img, a, n, H, pal):
     out = img.copy()
     Wd = img.shape[1]
     for _ in range(n):
-        x, y = int(rng.uniform(4, Wd - 4)), int(rng.uniform(4, H * 0.42) ** 1.0)
+        x, y = int(rng.uniform(4, Wd - 4)), int(rng.uniform(4, H * pal.get("star_h", 0.42)))
         if a[y, x] > 0:
             continue
-        b = rng.uniform(0.25, 0.8) * (1 - y / (H * 0.5))
+        b = rng.uniform(0.25, 0.8) * pal.get("star_gain", 1.0) * (1 - y / (H * pal.get("star_fade", 0.5)))
+        if b <= 0:
+            continue
+        b = min(b, 1.0)
         out[y, x] = mix(out[y, x], hexc(pal["star"]), b)
-        if rng.random() < 0.12:
+        if rng.random() < pal.get("star_big", 0.12):
             for dx, dy in ((1, 0), (0, 1), (1, 1)):
                 out[y + dy, x + dx] = mix(out[y + dy, x + dx], hexc(pal["star"]), b * 0.5)
     return out
