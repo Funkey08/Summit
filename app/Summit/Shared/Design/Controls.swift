@@ -48,6 +48,8 @@ struct PeakChip: View {
     var countryCode: String?
     var selected: Bool
     var dark: Bool = true
+    /// Take the whole width offered (a justified FlowLayout row), content centred.
+    var fills = false
     var action: () -> Void
 
     var body: some View {
@@ -59,6 +61,7 @@ struct PeakChip: View {
                     .lineLimit(1)
                     .fixedSize()
             }
+            .frame(maxWidth: fills ? .infinity : nil)
             .foregroundStyle(selected ? Palette.ink : (dark ? .white : Palette.ink))
             .padding(.horizontal, 12)
             .frame(height: 30)
@@ -104,6 +107,33 @@ struct ChoicePill: View {
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
     var rowSpacing: CGFloat = 6
+    /// Stretch every row's items to the full width (each gets an equal share of
+    /// the row's spare room), so wrapped rows end flush with no ragged gaps.
+    var justify = false
+
+    private func placeJustified(in bounds: CGRect, subviews: Subviews) {
+        var rows: [[(LayoutSubview, CGSize)]] = [[]]
+        var x: CGFloat = 0
+        for s in subviews {
+            let sz = s.sizeThatFits(.unspecified)
+            if x > 0, x + sz.width > bounds.width { rows.append([]); x = 0 }
+            rows[rows.count - 1].append((s, sz))
+            x += sz.width + spacing
+        }
+        var y = bounds.minY
+        for row in rows where !row.isEmpty {
+            let used = row.reduce(0) { $0 + $1.1.width } + spacing * CGFloat(row.count - 1)
+            let extra = max(0, bounds.width - used) / CGFloat(row.count)
+            var px = bounds.minX
+            let rowH = row.map(\.1.height).max() ?? 0
+            for (s, sz) in row {
+                let w = sz.width + extra
+                s.place(at: CGPoint(x: px, y: y), proposal: ProposedViewSize(width: w, height: sz.height))
+                px += w + spacing
+            }
+            y += rowH + rowSpacing
+        }
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
@@ -115,10 +145,14 @@ struct FlowLayout: Layout {
             maxX = max(maxX, x - spacing)
             rowH = max(rowH, sz.height)
         }
-        return CGSize(width: min(maxX, width), height: y + rowH)
+        return CGSize(width: justify && width.isFinite ? width : min(maxX, width), height: y + rowH)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        if justify, bounds.width.isFinite {
+            placeJustified(in: bounds, subviews: subviews)
+            return
+        }
         var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
         for s in subviews {
             let sz = s.sizeThatFits(.unspecified)

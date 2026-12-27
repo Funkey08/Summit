@@ -76,7 +76,8 @@ struct LookControls: View {
 
     var body: some View {
         let seasons = SeasonRule.applies(to: mountain)
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: labelsAbove ? 16 : 9))
+        // labelsAbove matches the plan rail's sections (20 pt apart, 10.5 pt kicker 9 pt above).
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: labelsAbove ? 20 : 9))
                              : AnyLayout(HStackLayout(alignment: .center, spacing: 22))
         layout {
             row("Set off") {
@@ -104,8 +105,8 @@ struct LookControls: View {
 
     @ViewBuilder private func row(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         if labelsAbove {
-            VStack(alignment: .leading, spacing: 7) {
-                Text(title).kickerStyle(dark ? .white.opacity(0.82) : Palette.muted, size: 10)
+            VStack(alignment: .leading, spacing: 9) {
+                Text(title).kickerStyle(dark ? .white.opacity(0.82) : Palette.muted, size: 10.5)
                 content()
             }
         } else {
