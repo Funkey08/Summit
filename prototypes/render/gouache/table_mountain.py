@@ -275,8 +275,9 @@ def render(mode, out, OW, OH):
         poly(cv, [(rx0 - 4, ry0 - 11), (rx0 - 3, ry0 - 22), (rx0 + 4, ry0 - 22), (rx0 + 4, ry0 - 11)], P['ship'])
         circle(cv, rx0 + 1, ry0 - 25, 3, P['skin'])
         curve(cv, [(rx0 - 16, ry0 + 2), (rx0 - 30, ry0 + 4), (rx0 - 44, ry0 + 3)], P['foam'], 2)
-    kite(360, 420, 40, 16, (420, HZ + 150), 0)
-    kite(900, 448, 30, 12, (860, HZ + 128), 1)
+    if not night:  # kitesurfers ride by day only
+        kite(360, 420, 40, 16, (420, HZ + 150), 0)
+        kite(900, 448, 30, 12, (860, HZ + 128), 1)
 
     # Bloubergstrand: whitewashed thatched fisherman's cottage (Ons Huisie) and a beach house on the dune, left
     spoly(cv, [(-20, 700), (40, 680), (140, 676), (230, 690), (300, 712), (300, 760), (-20, 760)], P['dune'])

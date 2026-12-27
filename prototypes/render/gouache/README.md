@@ -8,7 +8,8 @@ value bands, but with smooth edges instead of a pixel grid. Hero skylines are tr
 reference photo by the summit point and one scale (Everest, Kilimanjaro, Ama Dablam).
 
 - `gouache.py` shared helpers (colours, smooth paths, clipping, ridge tracing, `sky_bands` uneven stepped sky, PNG save).
-- `fuji.py`, `matterhorn.py`, `kilimanjaro.py`, `everest.py`, `ama_dablam.py` (peak id `ama-dablam`): one scene per
+- `fuji.py`, `matterhorn.py`, `kilimanjaro.py`, `everest.py`, `ama_dablam.py` (peak id `ama-dablam`),
+  `table_mountain.py` (peak id `table-mountain`): one scene per
   mountain, three palettes each (`noon`, `night`, `dusk`). Deterministic (seeded).
 - `render_all.sh [out_dir]`: noon + night app crops (1280x820) and the dusk wallpaper (2560x1600) per peak.
 - `export_look.py <renders dir> <worktree> <peak>...`: writes the app look `assets/looks/g-gouache/` (JPEG q90 +
