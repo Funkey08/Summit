@@ -431,7 +431,7 @@ def paint_lane(P, img):
         for x in range(x0, x1 + 1):
             put(img, x, y, wr[1])
         if w > 5:
-            put(img, x0 - 1, y, mw[0])                                # gravel verge
+            pass                                                     # pm10: the 1-px verge read as a dotted line
             put(img, x0, y, wr[0])
 
 
