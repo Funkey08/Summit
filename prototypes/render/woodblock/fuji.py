@@ -88,7 +88,7 @@ def draw(v, mode, seed=11):
         for (rx, cy, w, h, sd) in [(0.21, 215, 290, 52, 101), (0.88, 165, 220, 38, 102)]:
             cx = v.fx0 + rx * fw
             cy = max(cy, v.fy0 + 105)
-            wb.yoshida_cloud(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh2"])
+            wb.flat_bank(v, cx, cy, w, h * 0.8, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)  # c8: layered bank
     # --- the cone ----------------------------------------------------------------
     cone = ridge_poly + [(1600, WY), (0, WY)]
     mcone = v.mask([cone], dx=0.6, dy=0.4)  # colour block a hair off register
@@ -134,9 +134,10 @@ def draw(v, mode, seed=11):
     v.keyline([pt for pt in ridge_poly if pt[1] < WY - 2], p["key"], 1.15, seed=1)
     v.keyline([(i * 4.0, low[i]) for i in range(401) if low[i] > top[i] + 1], p["snowsh"] if mode != "night" else "#7d8fbd", 0.9, seed=3)
     # flank cloud belt at its real altitude (~2,200-2,500 m, y 440-490), not over the summit
-    for (cx, cy, w, h, sd) in [(1320, 482, 330, 30, 114), (420, 490, 420, 34, 111), (700, 500, 280, 22, 113),
-                               (1060, 494, 360, 28, 112)]:
-        wb.yoshida_cloud(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh2"], base_tilt=4.0)
+    # c8 (blind reviews: rows of puffs across a slope lose): two long flat-bottomed layered banks of different
+    # length and height (Yoshida), leaving a gap at the cone's centre line, instead of four lens puffs
+    for (cx, cy, w, h, sd) in [(470, 506, 400, 44, 111), (1050, 498, 300, 34, 112)]:
+        wb.flat_bank(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- far shore: the low Kodachi / Funatsu shore with deciduous crowns -----------
     sh_pts = wb.ridge_pts(SHORE)
     v.bokashi(v.mask([sh_pts + [(1600, WY + 1), (0, WY + 1)]]), p["shorehi"], 570, p["shore"], 640)
@@ -241,7 +242,7 @@ def draw(v, mode, seed=11):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     # closer framing than the app's default crop so the cone fills more of the poster
     fw = 1180.0
