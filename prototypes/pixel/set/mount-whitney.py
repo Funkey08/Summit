@@ -38,7 +38,7 @@ PAL = {                             # granite pale buff-grey, desert tans, sage 
         win='#5f6676', lamp='#5f6676', trunk=['#6a5844', '#4a3c30'],
         bank=['#e2c294', '#c9a274', '#a47f58', '#7c5e42', '#56402e'],
         bird='#2b3446', hiker='#ff6b3d', headlamp='#ff6b3d', trail='#c8c0b4', star='#ffffff', star2='#ffffff',
-        water=['#a8c9e6', '#7fb0dc', '#5b95c9', '#4a83b9', '#3c70a6', '#305e91', '#264d7c'], glint='#ffffff',
+        # pm10: no water in this view: its 7 slots go to the scene's own ramps (Palette caps at 48)
         road=['#e8d6b4', '#d3bd96'], cotton=['#7f9a4a', '#5f7a3a', '#455c2e'],
         talus=['#a39385', '#8a7e76', '#706864'],                     # pm10: darker lower slopes (ref-2)
     ),
@@ -54,7 +54,6 @@ PAL = {                             # granite pale buff-grey, desert tans, sage 
         win='#ffcf6e', lamp='#ffaf52', trunk=['#17121a', '#0f0c12'],
         bank=['#3c3a44', '#312f38', '#27252d', '#1e1c23', '#151419'],
         bird='#9aa6c8', hiker='#fff0be', headlamp='#fff4c8', trail='#3d4566', star='#fff8e6', star2='#9aa6c8',
-        water=['#3b4f80', '#2c3d6a', '#223259', '#1b2a4c', '#152241', '#101b36', '#0b142a'], glint='#f1edd8',
         road=['#4a4852', '#3c3a44'], cotton=['#1f2a22', '#18211b', '#121914'],
         talus=['#3a3f5c', '#30344d', '#272a3f'],
     ),
