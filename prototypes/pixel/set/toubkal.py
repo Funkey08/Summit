@@ -169,7 +169,7 @@ class Scene:
         mt = profile(crest, 98, W, 1.0, 13, amp=1.2, sc=2.0)
         self.skyline = np.minimum(far, mt)
         # spurs fan down from the crest (xr bends fall lines outward with depth, never inward), uneven gaps
-        gullies = [116, 139, 151, 172, 197, 213, 241, 252, 281, 306]
+        gullies = [121, 146, 166, 209, 236, 291]                 # uneven gaps: buttresses of different widths
         SX, LF = 200.0, 70.0
         ridges_ = [150, 200, 247, 292]
         sv = vnoise(17)
@@ -182,7 +182,7 @@ class Scene:
                 xr = SX + (x - SX) / (1.0 + d / LF)
                 g = min(gullies, key=lambda s: abs(s - xr))
                 u = xr - g                                         # signed px from the nearest gully
-                lit = u > 0                                        # spur faces turned right take the noon sun
+                lit = u > 0 or abs(u) > 7 + sv(xr / 3.0 + 80) * 5     # broad buttress faces take the noon sun
                 gw = 1.2 + d * 0.025                               # gully half-width grows down the face
                 ing = abs(u) < gw
                 # calm snow mantle: smooth lower edge, broad blunt couloir tongues (depth < half width)
