@@ -63,6 +63,16 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   rock, Gibraltar Rock's cleaver, Little Tahoma, a subalpine fir wall (spires, two greens, white snags; drawn
   70 px lower than the data so more mountain shows), the lake mirror (squeezed 0.4); noon, night with Camp
   Muir's lights, dawn wallpaper.
+- `aoraki.py` — Aoraki and Tasman from Lake Matheson: the snowy pair in a dark V between a foothill and a
+  podocarp forest wall, kahikatea spires of varied height on the far shore, the whole scene mirrored in the
+  tannin-dark lake (unsqueezed), flax in the corner; noon, moonlit night, dawn wallpaper.
+- `mount_kenya.py` — Mount Kenya from the Mackinder Valley: Batian and Nelion (split by the Gate of the Mists),
+  Point John and Lenana as grey-brown rock towers with shade faces and snow only in couloirs, pale scree fans,
+  olive moorland walls dotted with giant groundsels, a flat tussock floor with the stream, Shipton's Camp at
+  the valley head (lit at night), groundsels, lobelias and silver everlasting in the foreground sized by
+  distance; noon, moonlit night, dusk alpenglow wallpaper.
+- Everest (c6): the summit pyramid is snow split into a lit and a shaded face with rock strata (not a dark cap);
+  the cloud sea carries two cloud masses at different depths instead of rows of puffs.
 - Keylines are a darker shade of the neighbouring fill (navy-violet on snow, never black) and thin
   (about 1.0-1.2 px at app size), as in Yoshida's prints.
 - `sheet.py` — review contact sheet (`python sheet.py fuji matterhorn kilimanjaro everest ama-dablam`).
