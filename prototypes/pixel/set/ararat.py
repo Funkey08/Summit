@@ -113,7 +113,7 @@ class Scene:
             paint_orb(P, self.sky, 292, 18, 4.0, crescent=True)
         self.stars = star_field(23, 120, 95)
         r = rng(29)
-        self.cloud = (258, 80, cloud_sprite(P, r, 40, 11, cells=10, flat=0.5))   # midday cumulus on the west flank
+        self.cloud = (260, 76, cloud_sprite(P, r, 34, 14, cells=8, flat=0.35))   # midday cumulus on the west flank
         self.gt = greater_top()
         self.lt = little_top()
         self.lights = []
@@ -185,7 +185,37 @@ class Scene:
         widen_hairlines(img, img >= 0, min_len=4, side=1)
         widen_hairlines(img.T, (img >= 0).T, min_len=4, side=1)
         despeckle(img, img >= 0, passes=2)
+        self.clean_flecks(img, set(int(v) for v in snow), 7, rock[1])
+        self.clean_flecks(img, set(int(v) for v in rock), 7, snow[1])
         return img
+
+    @staticmethod
+    def clean_flecks(img, cols, min_px, repl):
+        """Islands of `cols` smaller than min_px inside the land read as stray flecks: give them `repl`
+        (or their surrounding colour)."""
+        seen = np.zeros(img.shape, bool)
+        for y0 in range(H):
+            for x0 in range(W):
+                if seen[y0, x0] or int(img[y0, x0]) not in cols:
+                    continue
+                comp, stack, border = [], [(y0, x0)], {}
+                seen[y0, x0] = True
+                while stack:
+                    cy, cx = stack.pop()
+                    comp.append((cy, cx))
+                    for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                        if 0 <= ny < H and 0 <= nx < W:
+                            v = int(img[ny, nx])
+                            if v in cols:
+                                if not seen[ny, nx]:
+                                    seen[ny, nx] = True
+                                    stack.append((ny, nx))
+                            else:
+                                border[v] = border.get(v, 0) + 1
+                if len(comp) < min_px and -1 not in border and border:
+                    c = max(border, key=border.get)
+                    for (cy, cx) in comp:
+                        img[cy, cx] = c
 
     # ------------------------------------------------------------------ the Ararat plain
     def paint_plain(self):
