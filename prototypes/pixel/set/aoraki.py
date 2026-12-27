@@ -158,7 +158,6 @@ def divide(c):
         snowline[x] = top[x] + 10 + max(0, 9 - near // 3)
     snowline = snowline + vnoise(W, 3, 31, 1.5) + vnoise(W, 9, 32, 3)
     sh = vnoise2(W, H, 3, 5, 33)
-    gul = (np.random.default_rng(34).random(W // 2 + 1) < 0.3).repeat(2)[:W]   # snow tongues down gullies
     for x in range(40, W):
         # the light comes from the north (left/front): faces right of each summit's fall line are in shade
         for y in range(top[x], WY + 1):
@@ -173,9 +172,33 @@ def divide(c):
             else:
                 d = y - snowline[x]
                 n = 'gr1' if d < 6 else 'gr2'
-                if d < 2 + (x * 13) % 5 and gul[x]:
-                    n = 'sn2'                                   # ragged snow tongues on the rock
             c[y, x] = I[n]
+    # snow-filled gullies (ref-1): tongues that leave the snowfield and run down the fall line, 2 px then 1 px,
+    # some forking; between them bare greywacke ribs. Lengths and spacing vary.
+    q = np.random.default_rng(34)
+    x = 44
+    while x < W - 2:
+        x += 3 + int(q.integers(0, 7))
+        if x >= W:
+            break
+        pk = min(PEAKS, key=lambda p: abs(x - p[0]))
+        drift = -0.25 if x < pk[0] else 0.25            # gullies fan away from the summit
+        ln = 3 + int(q.exponential(5))
+        fork = ln > 6 and q.random() < 0.4
+        gx, gy = float(x), int(snowline[x]) - 1
+        for i in range(ln):
+            xi = int(round(gx))
+            if not (40 <= xi < W - 1) or gy + i > WY - 6:
+                break
+            w = 2 if i < ln * 0.4 else 1
+            for dx in range(w):
+                c[gy + i, xi + dx] = I['sn2' if i > 1 else 'sn1']
+            if fork and i == ln // 2:
+                for j in range(1, ln // 2):
+                    xf = xi - int(round(j * drift * 3)) - (1 if drift > 0 else -1)
+                    if 40 <= xf < W and gy + i + j <= WY - 6:
+                        c[gy + i + j, xf] = I['sn2']
+            gx += drift
     return top
 
 
