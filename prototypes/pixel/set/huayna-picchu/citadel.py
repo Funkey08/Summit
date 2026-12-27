@@ -41,7 +41,7 @@ def citadel(land, P, sad_top, n2):
         # houses below the plaza, a short ragged row
         (156, 204, 165, 2, 6),
     ]
-    roofs = []
+    roofs, roof_rows = [], []
     for ri, (x0, x1, yc, sag, dep) in enumerate(rows):
         xm = (x0 + x1) / 2.0
         yof = lambda x: int(round(yc + sag * ((x - xm) / ((x1 - x0) / 2.0)) ** 2))
@@ -88,8 +88,9 @@ def citadel(land, P, sad_top, n2):
                     for xx in range(a, b + 1):
                         setp(xx, yy, win)
             g = rc.random()
-            if g < 0.22 and w >= 8 and len(roofs) < 7:
+            if g < 0.34 and w >= 7 and len(roofs) < 5 and roof_rows.count(ri) < 1 and all(abs(x - r_[0]) > 14 for r_ in roofs):   # one re-thatched house per row
                 roofs.append((x, y0, w))
+                roof_rows.append(ri)
             elif g < 0.55:                                   # a pointed stone gable on the cross wall
                 gx = x + 1
                 for k in range(1, 4):
