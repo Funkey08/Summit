@@ -304,8 +304,8 @@ def heather_belt(P, img, night=False):
                     nx, ny = (xx + 0.5 - x) / rx, (yy + 0.5 - cy) / ry
                     if nx * nx + ny * ny <= 1:
                         img[yy, xx] = hb[0] if (ny * 0.85 + nx * 0.5) < -0.5 else (hb[1] if ny < 0.4 else hb[2])
-                        if ny < 0.0 and nl(xx / 4.0, yy / 2.5) > 0.66:
-                            img[yy, xx] = P('silver', 2 if night else 1)   # cycle 6 (ref-4): grey-green beard lichen on the crowns
+                        if ny < 0.0 and nl(xx / 4.0, yy / 2.5) > 0.76:
+                            img[yy, xx] = P('silver', 2)   # cycle 6 (ref-4): grey-green beard lichen; c7: fewer, darker (read as grey dashes)
             x += rad * (1.5 + r.random() * 0.7)
 
 
@@ -423,31 +423,55 @@ def paint_bog(P, img, night, lights):
             k += 1
     plants.sort(key=lambda p: p[1])
     for x, y, m in plants:
+        # cycle 7 (same fault as Kenya's: 'acacia/stick trees'): Dendrosenecio adnivalis as a fat shaggy
+        # brown column branching high into 1-3 UPRIGHT stems, each with a tall domed cabbage rosette
         hp = max(6, int(round(m * scale_at(y))))
-        tw = 2 if hp < 12 else 3                              # cycle 7: skirted columns, never twigs
-        fork = y - int(hp * 0.45)
-        for yy in range(fork, y + 1):
-            for i in range(tw):
-                put(img, x + i, yy, P('bog', 2) if i == 0 else P('bog', 3))   # cycle 6: brown dead-leaf skirt, not black
-        narm = 1 if hp < 12 else 2 + int(rg.random() * 2)     # far plants: one crown on the trunk
-        for a in range(narm):
-            cw = max(3, int(round(hp * (0.6 if narm == 1 else 0.36))))
-            dx = int(round((a - (narm - 1) / 2) * (cw - 1)))   # cycle 7: close upright candelabra, no spread
-            top = fork - int(hp * (0.18 + rg.random() * 0.3))       # each arm its own height (no table top)
-            # the arm leaves the trunk diagonally (one px out per row), then rises straight: never a bar
-            for yy in range(top, fork + 1):
-                k_out = min(abs(dx), fork - yy)
-                put(img, x + (k_out if dx > 0 else -k_out), yy, P('bog', 3))
-                if tw > 1 and fork - yy < abs(dx):
-                    put(img, x + (k_out if dx > 0 else -k_out) + 1, yy, P('bog', 3))
-            rows = 2 if cw < 4 else 3
-            rows += 1                                         # cycle 7: upright cabbage heads, not flat crowns
-            for j in range(rows):                        # a rounded rosette: narrow foot, full middle, lit crown
-                inset = 1 if (j == 0 or (j == rows - 1 and rows >= 3)) else 0
-                for i in range(inset, cw - inset):
-                    xx = x + dx - cw // 2 + i
-                    c = hb[2] if j == 0 else (hb[0] if (j == rows - 1 and i < cw // 2) else hb[1])
-                    put(img, xx, top - j, c)
+        sk3 = [P('bog', 2), P('bog', 3), P('heath', 3)]     # dark shaggy skirts (stand out of the straw)
+        cw = max(3, int(round(hp * 0.25)))
+        narm = 1 if hp < 12 else 2 + int(rg.random() * 2)
+        bw = cw if narm == 1 else max(3, cw - 1)
+        rw = max(3, int(round(bw * 2.2 + 1)))
+        rw += 1 - rw % 2
+        rh = max(3, int(round(rw * 0.8)))
+        fork = y - int(hp * 0.22) if narm > 1 else y - hp + rh
+
+        def col(cx, y0, y1, w):
+            for yy in range(int(y0), int(y1) + 1):
+                x0 = int(round(cx - w / 2.0))
+                for i in range(w):
+                    u = i / max(1, w - 1)
+                    put(img, x0 + i, yy, sk3[0] if (u < 0.34 and w > 2) else (sk3[2] if u > 0.66 else sk3[1]))
+        col(x, fork, y, cw)
+        tips = []
+        if narm == 1:
+            tips.append((x, y - hp + rh))
+        else:
+            gap = rw * 0.95
+            offs = [-gap / 2, gap / 2] if narm == 2 else [-gap, 0.0, gap]
+            for o in offs:
+                ty = y - hp + rh + int(rg.random() * hp * 0.15)
+                bend = fork - max(1, int(min(abs(o), (fork - ty) * 0.5)))
+                for i in range(int(fork - bend) + 1):
+                    col(x + o * i / max(1, fork - bend), fork - i, fork - i, bw)
+                col(x + o, ty, bend, bw)
+                tips.append((x + o, ty))
+        for tx, ty in tips:
+            cx = int(round(tx))
+            half = rw // 2
+            for row in range(rh):
+                yy = int(ty) - row
+                v = row / max(1, rh - 1)
+                hwid = (bw / 2.0 + 0.5) + (half - bw / 2.0 - 0.5) * min(1.0, v / 0.7) ** 0.8
+                for xx in range(cx - half, cx + half + 1):
+                    d = xx - cx
+                    lim = rh - 1 - round(1.8 * (abs(d) / max(1.0, half)) ** 2)
+                    if abs(d) > hwid or row > lim:
+                        continue
+                    if row == lim and rw >= 7 and ((xx - cx + half) // 2) % 2 == 1:
+                        continue                            # spiky rim
+                    u = (d + half) / (2.0 * half)
+                    k = 0 if (u < 0.5 and row >= rh * 0.3) else (2 if (u > 0.75 and row < rh * 0.5) else 1)
+                    put(img, xx, yy, hb[k])
     # giant lobelia columns standing out of the bog (ref-2): 2-5 m, sized by depth, a few near ones tall
     lb = P.ramp('lob')
     for x, y, m in ((40, 168, 3.5), (96, 152, 3.0), (212, 158, 4.0), (262, 176, 4.5), (300, 200, 4.2),
