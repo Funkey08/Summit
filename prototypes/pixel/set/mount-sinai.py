@@ -210,6 +210,8 @@ class Scene:
                 q = x // 2
                 if n2(q * 0.9 + 3, y * 0.025 + i * 3) > 0.75 and dy > 4:
                     k = min(3, k + 1 if k else 2)
+                if ty >= 72 and k == 0 and v < 0.55:
+                    k = 1                                             # nearer, lower domes a value heavier
                 img[y, x] = rk[k]
         # dome rims: where a nearer dome overlaps a farther one, the farther one's foot is in its shadow
         for y in range(1, H):
