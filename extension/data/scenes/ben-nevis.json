@@ -138,8 +138,13 @@
    ],
    "winter": [
     [
-     "tree/birch",
-     "winterBare",
+     "tree/bare-deciduous-a",
+     null,
+     1
+    ],
+    [
+     "tree/bare-deciduous-b",
+     null,
      1
     ]
    ]
