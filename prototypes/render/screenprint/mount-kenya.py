@@ -202,9 +202,9 @@ def scene(pr, tod, d):
             pr.line("K", [(x, base - h * 0.55), (x + dx * h * 0.6, base - h * 0.72), (ex, ey + 10 * s)], 11 * s, 0.6)
             pr.line("Y", [(x, base - h * 0.55), (x + dx * h * 0.6, base - h * 0.72), (ex, ey + 10 * s)], 11 * s, 0.45 if not night else 0.0)
             for r_, v_ in [(28 * s, 0.0), (19 * s, 0.4)]:
-                pr.ellipse("B", ex, ey, r_, r_ * 0.55, 1.0 if not night else 1.0)
-                pr.ellipse("Y", ex, ey, r_, r_ * 0.55, (0.75 if v_ == 0 else 0.95) if not night else 0.0)
-                pr.ellipse("K", ex, ey, r_, r_ * 0.55, (0.2 if v_ == 0 else 0.45) if not night else 0.7)
+                pr.ellipse("B", ex, ey, r_, r_ * 0.55, (0.7 if v_ == 0 else 0.9) if not night else 1.0)
+                pr.ellipse("Y", ex, ey, r_, r_ * 0.55, (0.7 if v_ == 0 else 0.9) if not night else 0.0)
+                pr.ellipse("K", ex, ey, r_, r_ * 0.55, (0.05 if v_ == 0 else 0.25) if not night else 0.7)
 
     def lobelia(x, base, h, s=1.0):
         w = 8 * s
