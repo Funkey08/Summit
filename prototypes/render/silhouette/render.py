@@ -50,7 +50,8 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
             # Moshi's town grown into the land: three rows of shade-tree crowns on rolling ground lines,
             # far rows lighter/hazier, and small flat facades whose walls sit on a row and whose feet are
             # hidden by the crowns of the row in front (no roof floats on a flat band).
-            cy0, nroof = canopy
+            cy0, nroof = canopy[:2]
+            hs = canopy[2] if len(canopy) > 2 else 1.0      # lodge size factor (near villages are bigger)
             cr = np.random.default_rng(seed + 90)
             rows = [(cy0 - 4.0, 0.55, mix(p["near"], p["bank"], 0.05), 0.6),
                     (cy0 + 34.0, 0.8, mix(p["near"], p["bank"], 0.3), 0.8),
@@ -78,13 +79,13 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
                 for j in range(per_row[k]):
                     hx = cr.uniform(60, S.FW - 60)
                     g = float(np.interp(hx, xs_, gl)) + 1.5 * sc
-                    w = cr.uniform(6, 11) * sc
-                    h = cr.uniform(5, 8) * sc
+                    w = cr.uniform(6, 11) * sc * hs
+                    h = cr.uniform(5, 8) * sc * hs
                     walls.append(np.array([[hx - w, g], [hx + w, g], [hx + w, g - h], [hx - w, g - h]]))
-                    roofs.append(np.array([[hx - w - 1.2 * sc, g - h], [hx + w + 1.2 * sc, g - h],
-                                           [hx + w * 0.7, g - h - 3.2 * sc], [hx - w * 0.7, g - h - 3.2 * sc]]))
+                    roofs.append(np.array([[hx - w - 1.2 * sc * hs, g - h], [hx + w + 1.2 * sc * hs, g - h],
+                                           [hx + w * 0.7, g - h - 3.2 * sc * hs], [hx - w * 0.7, g - h - 3.2 * sc * hs]]))
                     if cr.random() < 0.75:
-                        wins.append((hx + cr.uniform(-0.45, 0.45) * w, g - h * 0.42, 1.5 * sc, 1.4 * sc))
+                        wins.append((hx + cr.uniform(-0.45, 0.45) * w, g - h * 0.42, 1.5 * sc * hs, 1.4 * sc * hs))
                 if walls:
                     cv.fill(cv.mask(walls), C(wall))
                     cv.fill(cv.mask(roofs), C(roofc))
@@ -146,6 +147,19 @@ PEAKS = {
         birds=[(1180, 170, 6), (1203, 181, 4.5), (1160, 188, 4.5)],
         foreground=grass_bank(884.0, 4.0, 90, seed=5), wall_tod="dusk", app_frac=0.6, wall_frac=0.5,
         pal={"noon": {"skirt": "#8a7f72", "near": "#776d61", "bank": "#4a433b", "detail": "#2e2a26"},
+             "dusk": {"skirt": "#5e4f5c", "near": "#4c3f4b", "bank": "#2c2430", "detail": "#1c1720"},
+             "night": {"skirt": "#2a2e42", "near": "#232638", "bank": "#14161f", "detail": "#0d0e14"}},
+    ),
+    "ama-dablam": dict(
+        dem_bands=True, sun={"noon": (200.0, 40.0), "night": (200.0, 35.0), "dusk": (250.0, 18.0)},
+        shade_thr={"noon": 0.45, "night": 0.45, "dusk": 0.45}, blur=(3, 2), min_cells=(2500, 30),
+        seed=11, sky_mid=320, snow_max_layer=4, shade_max_layer=4, snow_calm=(4, 4, 900),
+        moon=(1060.0, 140.0, 14.0), nstars=120,
+        birds=[(1120, 170, 6), (1143, 181, 4.5), (1100, 188, 4.5)],
+        foreground=acacia_bank(770.0, 3.0, 110, [], seed=12, canopy=(716.0, 12, 1.4)),
+        zoom=1.25, y_shift=55.0, wall_zoom=1.2, wall_y_shift=60.0,
+        wall_tod="dusk", app_frac=0.6, wall_frac=0.55,
+        pal={"noon": {"skirt": "#7d6a55", "near": "#6e5d4a", "bank": "#3f362d", "detail": "#2a241f"},
              "dusk": {"skirt": "#5e4f5c", "near": "#4c3f4b", "bank": "#2c2430", "detail": "#1c1720"},
              "night": {"skirt": "#2a2e42", "near": "#232638", "bank": "#14161f", "detail": "#0d0e14"}},
     ),

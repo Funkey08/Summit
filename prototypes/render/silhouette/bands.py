@@ -41,6 +41,9 @@ CFG = {
     "everest": dict(bands=[0.1, 0.8, 2.0, 3.5, 5.5, 8.0, 16.0, 25.0, 40.0, 70.0, 100.0],
                     snow=dict(line=5500, amp=0, wl=1200, curv_m=6.0, slope_max=43, slope_m=14,
                               slope_sc=400.0, curv_clip=60.0)),
+    "ama-dablam": dict(bands=[0.1, 0.6, 1.5, 3.0, 5.0, 7.5, 13.5, 20.0, 35.0, 60.0, 90.0],
+                       snow=dict(line=5000, amp=0, wl=1200, curv_m=6.0, slope_max=55, slope_m=6,
+                                 slope_sc=300.0, curv_clip=60.0)),
 }
 
 
