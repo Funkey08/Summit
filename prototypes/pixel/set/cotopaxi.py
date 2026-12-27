@@ -420,8 +420,11 @@ class Scene:
             s0 = max(0, s1 - 2 * S + 1)
             mix = 0.12 + 0.05 * (d // 2)                    # a little sky sheen, more toward us
             v = (1 - mix) * float(lsrc[s0:s1 + 1, x].mean()) + mix * lsky
-            band = src[s0:s1 + 1, x]
+            band = src[s0:s1 + 1, max(0, x - 4):x + 5].ravel()   # pm10: a 9-px window (no dash flicker)
             vals, cnt = np.unique(band, return_counts=True)
+            if d < 2:                                        # the far shore's mirror: one steady dark ridge line
+                rset = set(int(c) for c in self.P.ramp('ridge'))
+                cnt = np.array([c * 3 if int(v_) in rset else c for v_, c in zip(vals, cnt)])
             mc = int(vals[np.argmax(cnt)])
             if mc in self.mirror_map:                        # land/ice: its own colour a shade deeper (a mirror)
                 img[y, x] = self.mirror_map[mc]
