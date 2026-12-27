@@ -19,7 +19,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa: E402
                     save_still, check_png, despeckle, house, tree, put)
-from pixlib.features import cloud_belt  # noqa: E402
+from pixlib.features import cloud_belt, cloud_masses, paint_masses  # noqa: E402
 
 PEAK = 'kinabalu'
 HOURS = {'noon': '12.00', 'night': '21.00'}
@@ -98,27 +98,50 @@ LOWS = (178, 38)
 
 
 def crown_top():
-    base = prof([(0, 96), (12, 88), (24, 76), (36, 63), (46, 56), (58, 53), (72, 52), (88, 50), (104, 50),
-                 (120, 48), (136, 49), (150, 47), (164, 45), (178, 41), (190, 45), (200, 50), (212, 52),
-                 (224, 50), (236, 52), (250, 57), (264, 60), (278, 66), (292, 71), (306, 76), (320, 82)], 41, 0.6, 3)
+    # c4 (lead-review-c3: "an even comb of spikes"): the skyline as named landmarks over a plateau (ref-2,
+    # ref-1, notes): the smooth south-west slab shoulder rising from the left; a long high plateau with a few
+    # blunt towers and broad notches; Low's Peak, a blunt knob, the top; then St John's (a broad tower), the
+    # deep notch, South Peak (the sharp obelisk), the Donkey's Ears (twin ears), the Ugly Sister, and the
+    # eastern ridge descending to the right in irregular serrations.
+    # c5: the plateau lowered (53-56) so the named forms stand 8-15 px clear of it instead of 2-5 px bumps
+    base = prof([(0, 98), (12, 88), (24, 75), (36, 64), (48, 58), (62, 56), (80, 55), (100, 55), (120, 54),
+                 (140, 54), (156, 53), (168, 51), (178, 48), (188, 50), (198, 52), (210, 53), (222, 54),
+                 (234, 56), (248, 59), (262, 62), (276, 66), (290, 71), (306, 77), (320, 83)], 41, 0.4, 3)
     xs = np.arange(W) + 0.5
-    r = rng(42)
     top = base.copy()
-    # spires: narrow and sharp, more and slenderer on the right half; a few broad towers on the left
-    x = 50.0
-    while x < 312:
-        right = x > LOWS[0] + 8
-        w = (1.6 + r.random() * 1.8) if right else (2.5 + r.random() * 3.5)
-        h = (3.5 + r.random() * 6.5) if right else (2.0 + r.random() * 4.0)
-        flat = not right and r.random() < 0.4                       # flat-topped towers on the left plateau
+
+    def add(x, w, h, kind):
         d = np.abs(xs - x)
-        prof_s = np.where(d < w, h * (1 - (d / w) ** (3 if flat else 1)), 0)
-        top = np.minimum(top, base - prof_s)
-        x += w * 1.4 + r.random() * (4 if right else 7)
-    # Low's Peak: a blunt knob, the top of the skyline
+        if kind == 'spire':                                          # pointed, straight flanks, 2-px blunt tip
+            p = np.minimum(1.0, (1 - d / w) * 1.3)
+        elif kind == 'tower':                                        # flat top, near-vertical sides
+            p = 1 - (d / w) ** 5
+        elif kind == 'knob':                                         # blunt, rounded shoulders
+            p = 1 - (d / w) ** 2.2
+        else:                                                        # notch: a V cut into the crest
+            p = -(1 - d / w)
+        return np.where(d < w, h * p, 0)
+
+    feats = [
+        # left plateau: few, broad, blunt
+        # (c5: fewer, larger, each a different shape and width; uneven spacing)
+        (82, 7.0, 4.0, 'knob'), (99, 5.0, 6.0, 'tower'), (109, 2.5, 4, 'notch'), (126, 9.0, 4.5, 'knob'),
+        (144, 3.0, 7.0, 'spire'), (152, 2.0, 3, 'notch'),
+        # Low's Peak: a broad blunt dome, clearly the top
+        (178, 11.0, 12.0, 'knob'),
+        # St John's: a broad square tower; the deep notch; South Peak's tall obelisk
+        (194, 4.5, 8.0, 'tower'), (203.5, 3.2, 6, 'notch'), (213, 3.6, 15, 'spire'), (221, 2.4, 4, 'notch'),
+        # the Donkey's Ears: two close ears with a slot between; the Ugly Sister, lower and blunter
+        (232.5, 2.2, 10, 'spire'), (238, 1.2, 3, 'notch'), (242, 2.2, 9, 'spire'), (249, 2.4, 3, 'notch'),
+        (258, 4.0, 6, 'knob'),
+        # eastern ridge: a few serrations descending to King Edward / Victoria Peak, unevenly spaced
+        (271, 2.6, 5, 'spire'), (279, 2.0, 3, 'notch'), (291, 4.5, 5, 'tower'), (309, 2.2, 4, 'spire'),
+    ]
+    for x, w, h, kind in feats:
+        p = add(x, w, h, kind)
+        top = np.where(p > 0, np.minimum(top, base - p), np.where(p < 0, np.maximum(top, base - p), top))
     d = np.abs(xs - LOWS[0])
-    top = np.minimum(top, np.where(d < 7, LOWS[1] + (d / 7) ** 2 * 5, 999))
-    top = np.maximum(top, LOWS[1] + np.where(d < 1.5, 0, 2))        # nothing rises above Low's Peak
+    top = np.maximum(top, LOWS[1] + np.where(d < 1.5, 0, 1))         # nothing rises above Low's Peak
     return top
 
 
@@ -145,8 +168,11 @@ def _spurs():
     cell, fu = spur_cells(u, 48, 30, 64)
     cell = cell + 100
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
-    reach = 3 + vnoise(59)(cell * 1.7) * 16
-    return ROCK_FOOT - reach * np.clip(1 - np.abs(fu - split) / 0.3, 0, 1) ** 1.6
+    reach = 2 + vnoise(59)(cell * 1.7) * 18
+    width = 0.12 + vnoise(60)(cell * 2.3) * 0.26                       # c5: tongues of varied width
+    p = np.clip(1 - np.abs(fu - split) / width, 0, 1) ** 1.3
+    rag = (vnoise(61)(xs * 0.7) - 0.5) * 4                              # ragged crowns, not straight V flanks
+    return ROCK_FOOT - reach * p + rag * np.minimum(1.0, p * 3)
 
 
 ROCK_FOOT = _spurs()
@@ -163,11 +189,11 @@ def paint_crown(P, img, night):
     # big buttress facets: each spur between two gullies has a lit left flank and a shaded right flank
     # (light from the upper left), its edges broken and slanting; no column texture
     u = XC + (YC - 40) * 0.25 + (vnoise(51)(YC * 0.15) - 0.5) * 4
-    cell, fu = spur_cells(u)
+    cell, fu = spur_cells(u, 50, 20, 48)                               # c5: fewer, broader facets (ref-1)
     # below the crown the slabs are broader: wider cells, so the face reads as a few big sheets (ref-1)
     crown_d = 13 + vnoise(49)(XC * 0.12) * 6
     ub = XC + (YC - 40) * 0.12
-    cb, fb = spur_cells(ub, 48, 30, 64)
+    cb, fb = spur_cells(ub, 48, 40, 84)
     low = d > crown_d
     cell, fu = np.where(low, cb + 100, cell), np.where(low, fb, fu)
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
@@ -185,10 +211,10 @@ def paint_crown(P, img, night):
     slab = (XC > 30) & (XC < 70) & (YC > TOP[XX] + 3) & (YC < 66 + (XC - 30) * 0.15) & \
         (XC - 30 > (YC - 55) * 0.9)
     c = np.where(slab, rk[0], c)
-    for sx, sy, sw, sh in ((132, 58, 3, 12), (212, 60, 2.5, 14), (246, 66, 2.5, 10), (104, 62, 2.5, 9)):
+    for sx, sy, sw, sh in ((132, 58, 1.6, 12), (246, 66, 1.6, 10)):      # c5: two thin scars, not white blocks
         sc = (np.abs(XC - sx - (YC - sy) * 0.15) < sw * (1 - np.clip((YC - sy) / sh, 0, 1) * 0.6)) & \
             (YC > sy) & (YC < sy + sh)
-        c = np.where(sc, rk[0], c)
+        c = np.where(sc, rk[1], c)
     c = np.where(d < 1, np.where(fu < split, rk[0], rk[1]), c)          # lit crest row
     img[m] = c[m]
     # the scrub fringe: a dark, ragged band of stunted cloud forest at the rock foot, reaching up gullies
@@ -198,12 +224,45 @@ def paint_crown(P, img, night):
 
 
 def crowns(P, mask, ramp, seed, light):
-    """Forest canopy as massed crowns: lit crown tops, body, shaded gaps; flat shapes, no per-pixel noise."""
+    """Forest canopy as massed crowns (c5, findings-c4 "fine speckle"): a jittered, staggered grid of tree
+    crowns of varied size (power diagram), each lit on its upper-left, shaded lower-right, with dark gaps
+    between crowns; whole shapes 4-8 px, never per-pixel noise."""
     cr = P.ramp(ramp)
-    n1 = vnoise2(seed)(XC * 0.5, YC * 0.7)
-    n2 = vnoise2(seed + 1)(XC * 0.35, YC * 0.5)
-    c = np.where(n2 > 0.62, cr[min(len(cr) - 1, 2)], cr[1])
-    c = np.where((n1 > 0.62) & (n2 < 0.62), cr[0], c)
+    dark = cr[min(len(cr) - 1, 2)]
+    r = rng(seed)
+    sx, sy = 6.5, 4.5
+    gw, gh = int(W / sx) + 4, int(H / sy) + 4
+    jx, jy, wt = r.random((gh, gw)), r.random((gh, gw)), 0.6 + r.random((gh, gw)) * 0.9
+    gx = np.floor(XC / sx).astype(int)
+    gy = np.floor(YC / sy).astype(int)
+    best = np.full((H, W), 1e9)
+    second = np.full((H, W), 1e9)
+    bdx = np.zeros((H, W))
+    bdy = np.zeros((H, W))
+    for oy in (-1, 0, 1):
+        for ox in (-1, 0, 1):
+            ci = np.clip(gx + ox, 0, gw - 1)
+            cj = np.clip(gy + oy, 0, gh - 1)
+            cxp = (ci + 0.15 + jx[cj, ci] * 0.7 + (cj % 2) * 0.5) * sx
+            cyp = (cj + 0.15 + jy[cj, ci] * 0.7) * sy
+            dx, dy = XC - cxp, (YC - cyp) * 1.35
+            dist = np.sqrt(dx * dx + dy * dy) / wt[cj, ci]
+            closer = dist < best
+            second = np.where(closer, best, np.minimum(second, dist))
+            bdx = np.where(closer, dx, bdx)
+            bdy = np.where(closer, dy, bdy)
+            best = np.where(closer, dist, best)
+    # big canopy masses: the forest drapes the spurs, so each spur has a lit left flank and a shaded right
+    # flank (2-3 masses across the frame); crowns only modulate inside a mass
+    u = XC + (YC - 100) * 0.35 + (vnoise(seed + 7)(YC * 0.1) - 0.5) * 8
+    cell, fu = spur_cells(u, seed + 40, 34, 80)
+    split = 0.55 + (vnoise(seed + 8)(cell * 2.9) - 0.5) * 0.3
+    litf = fu < split
+    deep = cr[min(len(cr) - 1, 3)]
+    top = bdx + bdy * 1.2 < -1.8
+    under = (second - best < 1.0) & (bdy > 0.5)                         # shadow under a crown, not a ring
+    c = np.where(litf, np.where(top, cr[0], cr[1]), np.where(top, cr[1], dark))
+    c = np.where(under, np.where(litf, dark, deep), c)
     above = np.zeros_like(mask)
     above[1:] = mask[:-1]
     tips = vnoise(seed + 2)(XC * 1.5) > 0.5
@@ -242,11 +301,12 @@ def paint_farm(P, img, night, lights):
         best = np.where(closer, dist, best)
         h = np.where(closer, rp.random(), h)
     c = np.where(h < 0.34, fm[1], np.where(h < 0.55, fm[0], np.where(h < 0.72, fm[2], np.where(h < 0.86, fm[3], fm[4]))))
-    # rain shelters: whole plots under white plastic, a grey shaded foot row (never stripes or bricks)
-    shelter = (h > 0.95) & (d > 6)
-    below = np.zeros_like(shelter)
-    below[:-1] = shelter[1:]
-    c = np.where(shelter, np.where(below, sh[0], sh[1]), c)
+    # rain shelters: a few whole plots under plastic, a lit ridge row over a grey body (c5: fewer, and greyed so
+    # they read as roofs, not snow in the tropics; findings-c4)
+    shelter = (h > 0.975) & (d > 6)
+    above = np.zeros_like(shelter)
+    above[1:] = shelter[:-1]
+    c = np.where(shelter, np.where(above, sh[1], sh[0]), c)
     c = np.where(d < 1, fm[0], c)
     # a winding road along the hills
     ry = FARM[XX] + 14 + np.sin(XC * 0.045) * 4
@@ -254,7 +314,7 @@ def paint_farm(P, img, night, lights):
     c = np.where(road, P('road'), c)
     img[m] = c[m]
     despeckle(img, mask=m, passes=2)               # plot corners only: lamps, trees and houses come after
-    if night:                                      # street lamps along the road, irregular spacing
+    if False:                                      # c5: no street lamps in the open fields (findings-c4)
         rl = rng(78)
         x = 4.0
         while x < W - 2:
@@ -268,10 +328,10 @@ def paint_farm(P, img, night, lights):
     r = rng(76)
     for cx, cy_off, n in ((70, 6, 6), (140, 22, 4), (205, 5, 7), (262, 26, 4), (40, 30, 3), (180, 30, 3),
                           (300, 12, 4)):
-        for _ in range(n):
-            x = cx + (r.random() - 0.5) * n * 3.2
-            base = int(round(FARM[int(np.clip(x, 0, W - 1))] + cy_off + (r.random() - 0.5) * 4))
-            tree(img, x, base, 4 + int(r.random() * 3), 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
+        for _ in range(n + 3):                    # c5: tight clumps, not lollipops spaced apart
+            x = cx + (r.random() - 0.5) * n * 1.7
+            base = int(round(FARM[int(np.clip(x, 0, W - 1))] + cy_off + (r.random() - 0.5) * 2))
+            tree(img, x, base, 5 + int(r.random() * 3), 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
     # houses in clusters along the road and the town at the left (shophouses: 2-3 storeys, gable tin roofs)
     r = rng(75)
     roofs = ['roof', 'roofg', 'roofb']
@@ -280,13 +340,15 @@ def paint_farm(P, img, night, lights):
         for row in range(rows):
             x = x0 + row * 3 + int(r.random() * 3)
             while x < x1 - 4:
-                w = 4 + int(r.random() * 4)
+                w = 5 + int(r.random() * 5)                                     # c5: long, low houses
                 base = int(round(FARM[min(W - 1, x)] + 16 + np.sin((x + 0.5) * 0.045) * 4 + row * 6)) - 1
-                if r.random() < 0.85 and base < H - 1:
-                    hh = 4 if (x0 < 60 and row == 0) else 3                  # shophouses taller
-                    house(img, x, base, w, hh, P, roof='hip' if r.random() < 0.6 else 'gable',
+                if r.random() < 0.8 and base < H - 1:
+                    hh = 4 if (x0 < 60 and row == 0) else 2 + int(r.random() < 0.4)   # shophouses taller
+                    house(img, x, base, w, hh, P, roof='hip' if r.random() < 2 else 'gable',   # c5: no pyramids
                           roof_ramp=roofs[int(r.random() * 3)], night=night, lights=lights, r=r, win_p=0.9)
-                x += w + 2 + int(r.random() * 3)
+                elif base < H - 1:                                              # a garden tree in the gap
+                    tree(img, x + 2, base, 5, 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
+                x += w + 2 + int(r.random() * 4)
     # Kundasang's shophouse row: attached 2-3 storey blocks under gable tin roofs, facing the road (ref-3)
     x = 18
     base = int(round(FARM[30] + 13 + np.sin(30.5 * 0.045) * 4))
@@ -298,35 +360,47 @@ def paint_farm(P, img, night, lights):
 
 
 def araucaria(img, P, cx, base, h):
-    """Cook pine: a narrow tiered column, tiers of short level branches drooping at the tips (ref-4)."""
+    """Cook pine: a narrow tiered column (ref-4). c5: whorls at uneven spacing (3-6 px), each side its own reach
+    and droop, an occasional missing branch, branches curving down to hanging tip pads (no ladder of bars)."""
     con, tr = P.ramp('near'), P.ramp('trunk')
     for y in range(base - h, base + 1):
         put(img, cx, y, tr[1])
         put(img, cx + 1, y, tr[1])
-    r = rng(cx)
-    # the top 14 % is a dense spire of young whorls
-    top_n = int(h * 0.14)
+    r = rng(cx + 5)
+    top_n = int(h * 0.12)
     for k in range(top_n):
         y = base - h + k
         half = int(k * 0.35)
         for dx in range(-half, half + 2):
             put(img, cx + dx, y, con[0] if dx <= 0 else con[1])
-    k = 0
     y = base - h + top_n
-    while y < base - 5:
+    while y < base - 9:
         t = (y - (base - h)) / h
-        hl = int(round(2 + t * 6 + r.random() * 2))                    # each side its own reach
-        hr = int(round(2 + t * 6 + r.random() * 2))
-        for dx in range(-hl, hr + 2):
-            edge = dx in (-hl, hr + 1)
-            put(img, cx + dx, y, con[0] if dx <= 0 else con[1])         # lit upper side of the whorl
-            put(img, cx + dx, y + 1, con[1] if dx <= 0 else con[2])
-            if not edge and abs(dx) > 1:
-                put(img, cx + dx, y + 2, con[2])                        # shaded underside, branch tips droop
-        put(img, cx - hl - 1, y + 2, con[2])
-        put(img, cx + hr + 2, y + 2, con[2])
-        y += 4 + (1 if r.random() < 0.5 else 0) + (1 if t > 0.55 and r.random() < 0.5 else 0)
-        k += 1
+        for side in (-1, 1):
+            if t > 0.25 and r.random() < 0.13:                            # a branch lost to the wind
+                continue
+            reach = max(2, int(round(2 + t * 5.5 + (r.random() - 0.5) * 4)))
+            droop = 1.0 + r.random() * 2.0 + t * 1.5
+            x0 = cx if side < 0 else cx + 1
+            lit, mid, dark = (con[0], con[1], con[2]) if side < 0 else (con[1], con[1], con[2])
+            for k in range(1, reach + 1):
+                yy = y + int(round((k / reach) ** 1.8 * droop))
+                x = x0 + side * k
+                if k < reach - 1:
+                    put(img, x, yy - 1, lit)                              # needle tufts on top of the branch
+                put(img, x, yy, lit if k < reach else mid)
+                put(img, x, yy + 1, mid if k <= reach * 0.5 else dark)
+                if k > 1:
+                    put(img, x, yy + 2, dark)                             # hanging branchlets
+            tx, ty = x0 + side * reach, y + int(round(droop))
+            for dx, dy in ((0, 2), (-side, 3), (0, 3)) if r.random() < 0.7 else ((0, 2),):   # hanging tip pad
+                put(img, tx + dx, ty + dy, dark)
+        for dx in (-1, 0, 1, 2):                                          # whorl collar hides the trunk
+            put(img, cx + dx, y, con[1] if dx < 1 else con[2])
+            put(img, cx + dx, y + 1, con[2])
+        if r.random() < 0.6:
+            put(img, cx, y + 2, con[2])
+        y += 3 + int(r.random() * 3) + (1 if t > 0.5 and r.random() < 0.4 else 0)
     put(img, cx, base - h - 1, con[0])
 
 
@@ -344,12 +418,18 @@ def caribbean_pine(img, P, cx, base, h, r):
         tx, rx, ry = cx + 1 + side * reach, 3.5 + r.random() * 4.5, 2.4 + r.random() * 2.2
         for x in range(int(min(cx + 1, tx)), int(max(cx + 1, tx)) + 1):    # the branch to the tuft
             put(img, x, int(round(ty + 1)), tr[1])
-        for y in range(int(ty - ry) - 1, int(ty + ry) + 2):
-            for x in range(int(tx - rx) - 1, int(tx + rx) + 2):
-                nx, ny = (x + 0.5 - tx) / rx, (y + 0.5 - ty) / ry
-                lump = 0.18 * math.sin(x * 1.7 + i) * math.cos(y * 1.3 + i)      # ragged needle masses
-                if nx * nx + ny * ny <= 1 + lump:
-                    put(img, x, y, con[0] if ny < -0.3 and nx < 0.5 else con[1] if ny < 0.4 else con[2])
+        # c5: each tuft is a ragged cluster of 4-6 sub-tufts (needle bunches), not one smooth lozenge; one
+        # value darker than before so the near tree stands off the lawn
+        dk = con[min(len(con) - 1, 3)]
+        subs = [(tx + (r.random() - 0.5) * rx * 1.5, ty + (r.random() - 0.6) * ry * 1.1,
+                 1.6 + r.random() * 1.6, 1.3 + r.random() * 1.1) for _ in range(4 + int(r.random() * 3))]
+        subs.sort(key=lambda q: q[1])
+        for qx, qy, qrx, qry in subs:
+            for y in range(int(qy - qry) - 1, int(qy + qry) + 2):
+                for x in range(int(qx - qrx) - 1, int(qx + qrx) + 2):
+                    nx, ny = (x + 0.5 - qx) / qrx, (y + 0.5 - qy) / qry
+                    if nx * nx + ny * ny <= 1:
+                        put(img, x, y, con[0] if ny < -0.35 and nx < 0.4 else con[1] if ny < 0.2 else dk)
 
 
 
@@ -357,6 +437,7 @@ def banana(img, P, cx, base, h):
     fe, tr = P.ramp('fern'), P.ramp('trunk')
     for y in range(base - h + 2, base + 1):
         put(img, cx, y, fe[2])
+        put(img, cx + 1, y, fe[2])                      # c5: 2-px pseudostem, never a 1-px stick
     top = base - h + 2
     for dx, dy in ((-1, -1), (-2, -1), (-3, 0), (-4, 1), (1, -1), (2, -1), (3, 0), (4, 1), (0, -2), (-1, -3),
                    (1, -3), (-2, 0), (2, 0)):
@@ -389,14 +470,13 @@ class Scene:
         paint_crown(P, land, night)
         paint_forest(P, land)
         if not night:
-            # the late-morning cloud belt lying on the forest just under the rock (ref-4), with gaps
-            top = prof([(0, 104), (120, 96), (200, 97), (320, 104)]) + vnoise(91)(np.arange(W) * 0.05) * 4
-            for sx0, sx1, sd in ((20, 124, 13), (160, 270, 17)):            # two long banks with a gap
-                xs = np.arange(W) + 0.5
-                env = np.clip(1 - ((xs - (sx0 + sx1) / 2) / ((sx1 - sx0) / 2)) ** 2, 0, 1) ** 0.5
-                cloud_belt(P, land, top + (1 - env) * 10, top + 10, t=0.0, seed=sd, heap=6.0, cell=(16, 36),
-                           gaps=0.0, x0=sx0, x1=sx1,
-                           mask=(YY < (RIDGE_A[XX] + 2)) & (YY > ROCK_FOOT[XX]) & (env[XX] > 0.05))
+            # c4: the late-morning cloud belt lying on the forest just under the rock (ref-4) as the set's
+            # separate cumulus masses (pixlib cloud_masses), with two gaps where the forest shows through
+            masses = cloud_masses(P, 417, 6, 286, 109, gaps=[(118, 150), (232, 248)], size=(10, 34),
+                                  height=(3, 9), front=[(40, 24, 6), (176, 30, 7)], jitter=7,
+                                  scraps=[(128, 117, 16, 4), (252, 113, 11, 3)])   # c5: wisps in the gaps
+            paint_masses(land, masses, 0.0, mask=(YY < ROCK_FOOT[XX] - 4))
+            paint_masses(land, masses, 0.0, scraps=True, mask=(YY < ROCK_FOOT[XX] - 4))
         despeckle(land, mask=(land != sky) & (YY > 40), passes=1)       # crown and forest only
         lights = []
         paint_farm(P, land, night, lights)                               # windows are deliberate 1-px lights
@@ -410,6 +490,30 @@ class Scene:
         banana(land, P, 254, int(NEAR[254]) + 3, 7)
         for sx, sh_ in ((60, 7), (66, 5), (150, 6), (196, 8), (203, 6), (270, 6)):   # lawn shrubs, varied
             tree(land, sx, int(NEAR[sx]) + 2, sh_, 'broadleaf', P.ramp('near'), P.ramp('trunk'), r)
+        # c5: a ragged garden border along the lawn's crest (hibiscus/croton shrubs) hides the stems, so the
+        # ferns, bananas and shrubs rise from one planted mass instead of standing as sticks on bare grass
+        nr = P.ramp('near')
+        hn = vnoise(331)
+        for x0b, x1b in ((48, 136), (142, 212), (230, 262)):
+            for x in range(x0b, x1b):
+                env = min(1.0, (x - x0b) / 6, (x1b - 1 - x) / 6)
+                gap = vnoise(333)(x * 0.11)                                     # c5: clumps with lawn gaps
+                if min(abs(x - p) for p in (92, 120, 128, 238, 254)) < 6:
+                    gap = 1.0                                                   # (never a gap at a plant's foot)
+                env *= float(np.clip((gap - 0.3) / 0.12, 0, 1))
+                hh = int(round((2 + hn(x * 0.35) * 4) * env))
+                if hh <= 0:
+                    continue
+                yb = int(NEAR[x]) + 3
+                for k in range(hh + 1):
+                    y = yb - k
+                    put(land, x, y, nr[0] if k >= hh - 1 and hn(x * 0.9 + 7) > 0.35 else
+                        (nr[1] if k > 1 else nr[2]))
+        # mown lawn: two broad, soft patches of longer grass one value darker (2-D, no stripes)
+        lw = P.ramp('lawn')
+        lawn_m = (YY >= NEAR[XX] + 6) & (land == lw[0])
+        patch_ = vnoise2(332)(XC * 0.05, YC * 0.12) > 0.66
+        land[lawn_m & patch_] = lw[1]
         caribbean_pine(land, P, 22, int(NEAR[22]) + 10, 104, rng(11))
         araucaria(land, P, 298, int(NEAR[298]) + 10, 76)
         self.img = land
@@ -428,6 +532,14 @@ def main():
         app, _ = save_still(sc.P, f0, out, PEAK, HOURS[tod])
         stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))),
                           check=check_png(app, sc.P))
+    if '--export' in sys.argv:                                   # the app's layer folder (summit-pixel-layers/1)
+        from pixlib import export_scene
+        exp = sys.argv[sys.argv.index('--export') + 1]
+        res = export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, exp, 1, 90,
+                           phases={'night': 'night', 'blue': 'night', 'dawn': 'noon', 'goldenAM': 'noon',
+                                   'day': 'noon', 'goldenPM': 'noon', 'dusk': 'noon'},
+                           check='--check' in sys.argv)
+        stats['export'] = dict(dir=exp, differing_px=res)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 

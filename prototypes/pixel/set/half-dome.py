@@ -18,7 +18,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa: E402
-                    cloud_sprite, blit, save_still, save_gif, seam_diff, check_png, draw_birds, despeckle)
+                    cloud_sprite, blit, save_still, save_gif, seam_diff, check_png, draw_birds, despeckle,
+                    mark, export_scene)
 
 PEAK = 'half-dome'
 FRAME_MS, NF = 90, 64
@@ -133,7 +134,7 @@ MASSIF_L = [(184, 70), (176, 76), (166, 79), (155, 80), (148, 84), (140, 90), (1
             (111, 134), (104, 148), (98, 160), (94, 175), (90, 205)]
 SHOULDER = [(261, 79), (270, 82), (280, 86), (291, 91), (303, 97), (314, 102), (320, 104)]
 GULF = prof([(50, 112), (70, 104), (88, 99), (104, 97), (120, 98), (140, 101), (160, 100), (184, 96)], 37, 1.5, 4)
-VFLOOR = prof([(40, 205), (70, 184), (86, 170), (96, 166), (106, 172), (118, 186), (130, 205)], 35, 1.2, 3)
+VFLOOR = prof([(40, 205), (70, 184), (86, 170), (96, 166), (106, 172), (118, 186), (134, 192), (152, 195), (168, 205)], 35, 1.2, 3)
 APRON = prof([(140, 205), (160, 196), (182, 190), (205, 187), (232, 185), (262, 183), (290, 182),
               (320, 181)], 36, 0.8, 5)
 
@@ -328,16 +329,50 @@ def paint_massif(P, img, dusk=False):
     lit = XC > shade_line
     # long exfoliation sheets slanting down-right: a 1-D profile across the sheets, gently broken along them
     slab = vnoise(98)((YC - (XC - 200) * 0.32) * 0.11) * 0.8 + n1(XC * 0.03, YC * 0.03) * 0.2
-    c = np.where(lit, np.where(slab > 0.62, g[1], g[2]), g[4])
-    c = np.where(lit & (slab < 0.28), g[3], c)                         # a few shaded steps between sheets
+    # c5 (lead-review-c4: "the big lit slab is plain"): the lit wall as exfoliation sheets of uneven width
+    # (4-12 px), each in one of two lit tones, with a broken 1-2 px shaded step under each sheet's lip
+    # (ref-1, ref-5: overlapping shells along the dip), not broad soft bands
+    sw = (YC - (XC - 200) * 0.32) + (n1(XC * 0.035 + 7, YC * 0.035) - 0.5) * 3.5
+    rs = rng(301)
+    sedges = [-120.0]
+    while sedges[-1] < 330:
+        sedges.append(sedges[-1] + 6 + rs.random() * 10)
+    sedges = np.array(sedges)
+    stone = rs.random(len(sedges))
+    slip = rs.random(len(sedges))
+    ki = np.clip(np.searchsorted(sedges, sw, side='right') - 1, 0, len(sedges) - 2)
+    swid = sedges[ki + 1] - sedges[ki]
+    sfu = (sw - sedges[ki]) / swid
+    sheet_c = np.where(stone[ki] > 0.45, g[1], g[2])
+    lip = (sfu > 1 - 2.0 / swid) & (slip[ki] > 0.4) & \
+        (vnoise(302)(XC * 0.07 + ki * 3.7) > 0.38)                     # broken step: sheets end and merge
+    sheet_c = np.where(lip, g[3], sheet_c)
+    c = np.where(lit, sheet_c, g[4])
+    c = np.where(lit & (slab < 0.22) & (n2(XC * 0.06, YC * 0.06) > 0.55), g[3], c)   # a few shaded recesses
     # the shaded buttress: its lower part sinks one more step into the canyon's shadow (ref-1 lower left)
     deep = ~lit & (YC > 128 + (XC - 120) * 0.35 + (vnoise(97)(XC * 0.15) - 0.5) * 10)
     c = np.where(deep, g[5], c)
-    # streaks/gullies down the walls along the fall line: 2 px wide, varied length, sparse
-    sx = v1(np.floor(XC / 2) * 0.64) > np.where(XC > shade_line, 0.72, 0.8)
+    # c5: the shaded buttress is not one flat plane: a few steep rib edges parallel to the face's shadow line
+    # (ref-1), 2 px, broken, one step darker (one step lighter where the buttress is already deep)
+    bu = XC + (YC - 84) * 0.45 + (n1(XC * 0.04 + 50, YC * 0.04) - 0.5) * 5
+    rb = rng(303)
+    bedges = [60.0]
+    while bedges[-1] < 330:
+        bedges.append(bedges[-1] + 14 + rb.random() * 16)
+    bedges = np.array(bedges)
+    bi = np.clip(np.searchsorted(bedges, bu, side='right') - 1, 0, len(bedges) - 2)
+    bf = bu - bedges[bi]
+    bkeep = rb.random(len(bedges)) > 0.35
+    rib = ~lit & (bf < 2) & bkeep[bi] & (vnoise(304)(YC * 0.035 + bi * 5.1) > 0.3) & (XC < shade_line - 3)
+    c = np.where(rib, np.where(deep, g[4], g[5]), c)
+    # c5: the sheets continue round into the shadow: a few of their lips as dark steps on the upper buttress
+    c = np.where(~lit & ~deep & lip & (stone[ki] > 0.5) & (XC < shade_line - 4), g[5], c)
+    # streaks/gullies down the walls along the fall line: 2 px wide, varied length, sparse (never across a lip)
+    sx = v1(np.floor(XC / 2) * 0.64) > np.where(XC > shade_line, 0.66, 0.8)
     top_s = 74 + v3(XC * 0.11) * 50
     s_len = 14 + v2(XC * 0.21) * 46
     ws = sx & (YC > top_s) & (YC < top_s + s_len)
+    ws &= np.cumsum(lit & lip & (YC > top_s), axis=0) == 0              # c5: a streak ends at the next sheet lip
     c = np.where(ws, np.where(lit, g[3], np.where(deep, g[4], g[5])), c)
     # forest as coherent stands: (a) the bench under the dome's foot and the gentle shoulder, one dark mass
     # with a ragged lower edge (ref-5's dark band right of the dome); (b) stands running down a few gullies;
@@ -360,7 +395,7 @@ def paint_massif(P, img, dusk=False):
     trees &= m & (YC < 196)
     trees = drop_small(trees, 30)
     fc = forest_patch(P, trees, lit, 78)
-    oaks = trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.8) & (YC > 140) & lit & (XC < 200)   # canyon live oak low
+    oaks = drop_small(trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.8) & (YC > 140) & lit & (XC < 200), 25)   # c5
     fc = np.where(oaks, np.where(np.roll(trees, 1, 0), oak[1], oak[0]), fc)
     c = np.where(trees, fc, c)
     # outcrop shading: grey granite showing through the stand (ref-1), never brighter than the lit wall:
@@ -392,8 +427,13 @@ def paint_massif(P, img, dusk=False):
     capc = np.where((capd < 7 + (DCX - XC) * 0.15) & (XC < DCX + 8), g[0], capc)
     flank = XC > DCX + 4 + (YC - 34) * 0.45 + (vnoise(80)(YC * 0.3) - 0.5) * 3
     capc = np.where(flank, g[2], capc)
-    # one exfoliation sheet edge: a broken step on the flank, not a ring
-    sheet = flank & (XC > DCX + 20 + (YC - 34) * 0.4) & (vnoise(81)(YC * 0.25) > 0.45)
+    # one exfoliation shell edge: c5 an arc concentric with the cap (was horizontal ruled blocks), broken,
+    # 2 px, plus a short inner arc (ref-1/ref-5: the shells curve with the dome)
+    rn = np.sqrt(((XC - DCX) / DRX) ** 2 + ((YC - DCY) / DRY) ** 2)
+    ang = np.arctan2(YC - DCY, XC - DCX)
+    arc1 = (np.abs(rn - 0.86 - (vnoise(81)(ang * 5) - 0.5) * 0.04) < 0.022) & (vnoise(85)(ang * 9) > 0.3)
+    arc2 = (np.abs(rn - 0.7) < 0.022) & (ang > -1.2) & (ang < -0.45)
+    sheet = (arc1 | arc2) & (XC > DCX + 6) & (YC < base - 6)
     capc = np.where(sheet, g[3], capc)
     capc = np.where((YC > base - 5) & (vnoise(82)(XC * 0.4) > 0.4), g[2], capc)   # the cap's foot
     # faint water streaks down the cap's front (ref-5), 1-2 px, sparse, of varied length
@@ -425,7 +465,8 @@ def paint_valley(P, img):
     n, n2 = vnoise2(81), vnoise2(82)
     m = YC >= VFLOOR[XX]
     c = forest_patch(P, m, np.zeros_like(m), 85)
-    c = np.where((n2(XC * 0.12, YC * 0.12) > 0.72) & (YC > VFLOOR[XX] + 3), oak[1], c)   # black oaks in gaps
+    oakm = drop_small((n2(XC * 0.12, YC * 0.12) > 0.87) & (YC > VFLOOR[XX] + 3) & m, 25) & False   # c5: off
+    c = np.where(oakm, oak[1], c)                                       # (slivers read as olive scratches)
     img[m] = c[m]
 
 
@@ -451,22 +492,49 @@ def paint_foreground(P, img, night):
     c = np.where(d < 1, g[1], c)
     # manzanita / huckleberry-oak mats: lumpy flat-topped mats, lit tops, dark undersides, red stems
     mats = [(166, 197, 12, 5), (214, 192, 9, 4), (250, 190, 7, 3), (300, 200, 18, 6), (186, 203, 10, 4)]
+    rm = rng(97)
     for mx, my, rx, ry in mats:
-        e = ((XC - mx) / rx) ** 2 + ((YC - my) / ry) ** 2 + (n2(XC * 0.6, YC * 0.6) - 0.5) * 0.6
-        inside = e < 1
-        k = np.where(YC < my - ry * 0.35, manz[0], np.where(YC > my + ry * 0.3, manz[2], manz[1]))
+        # c5: a mat is 3-4 overlapping lobes of different height (lumpy crown), lit only on the lobes' tops
+        inside = np.zeros((H, W), dtype=bool)
+        lit_top = np.zeros((H, W), dtype=bool)
+        nl = 3 + int(rm.random() * 2)
+        for j in range(nl):
+            lx = mx - rx * 0.6 + rx * 1.2 * (j + 0.5) / nl + (rm.random() - 0.5) * rx * 0.25
+            lry = ry * (0.75 + rm.random() * 0.5)
+            lrx = rx / nl * (1.1 + rm.random() * 0.5)
+            ly = my + ry * 0.2 - lry * 0.2
+            e = ((XC - lx) / lrx) ** 2 + ((YC - ly) / lry) ** 2 + (n2(XC * 0.6, YC * 0.6) - 0.5) * 0.4
+            lobe = (e < 1) & (YC <= my + ry * 0.55)
+            inside |= lobe
+            lit_top |= lobe & (YC < ly - lry * 0.45)
+        k = np.where(lit_top, manz[0], np.where(YC > my + ry * 0.25, manz[2], manz[1]))
         c = np.where(inside, k, c)
-        stem = inside & (YC > my + ry * 0.45) & (np.abs(((XC - mx) % 5) - 2.5) < 0.5)
+        below_in = np.zeros_like(inside)
+        below_in[:-1] = inside[1:]
+        below2 = np.zeros_like(inside)
+        below2[:-2] = inside[2:]
+        c = np.where(inside & ~below2, manz[2], c)                      # c5: shaded underside, 2 rows
+        stem = inside & ~below_in & (np.abs(((XC - mx) % 5) - 2.5) < 0.5)   # red stems at the foot
         c = np.where(stem, P('stem'), c)
     img[m] = c[m]
     # the left foreground: a granite knob under the Jeffrey pine, with mats (ref-5)
     knob = prof([(0, 176), (14, 172), (30, 174), (46, 182), (58, 193), (66, 205)], 95, 0.8, 4)
     mk = YC >= knob[XX]
     dk = YC - knob[XX]
-    kc = np.where(dk < 4 + n3(XC * 0.2, 1.0) * 3, g[3], np.where(XC < 20 + (YC - 175) * 0.8, g[5], g[4]))
-    kc = np.where(dk < 1, g[3], kc)
-    mat = (dk < 4 + n2(XC * 0.15 + 30, 1.0) * 5) & (n2(XC * 0.08 + 60, 2.0) > 0.45) & (XC > 34)   # a low mat
-    kc = np.where(mat, np.where(dk < 2, manz[0], np.where(dk < 5, manz[1], manz[2])), kc)
+    # c5 (lead-review-c4: "the near grey boulder is bland"): an exfoliating granite knob, lit from the upper
+    # left: a pale crown, one sheet lip curving round it, a shaded right flank, a crack, pine-needle duff
+    # under the pine and a manzanita mat seated on the crest (ref-5)
+    kc = np.where(XC < 22 + (YC - 172) * 0.9, g[4], g[5])                       # lit left / shaded right
+    kc = np.where(XC > 34 + (YC - 180) * 0.5, g[5], kc)                          # flank turning from the sun
+    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC < 40), g[3], kc)       # pale crown
+    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC >= 40), g[4], kc)
+    lipd = 9 + (n3(XC * 0.12, 3.0) - 0.5) * 3                                     # one sheet lip round the knob
+    kc = np.where((dk >= lipd) & (dk < lipd + 2) & (XC > 6), g[5], kc)
+    kc = np.where((dk >= lipd + 2) & (dk < lipd + 6) & (XC < 26), g[4], kc)      # the sheet below, lit again
+    crack = (np.abs(XC - (26 + (YC - 178) * 0.35)) < 1.0) & (dk > lipd + 2) & (dk < lipd + 14)
+    kc = np.where(crack, g[5], kc)
+    kc = np.where((dk < 2) & (XC > 6) & (XC < 26) & (n2(XC * 0.5, 4.0) > 0.35), sand[1], kc)   # needle duff
+    kc = np.where(dk < 1, np.where(XC < 40, g[3], g[4]), kc)
     img[mk] = kc[mk]
 
 
@@ -525,12 +593,15 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
                 yb = int(round(ty + 2 - f * 2))
                 if 0 <= x < W and 0 <= yb < H:
                     img[yb, x] = bark[1]
-        for tx, ty, rx, ry, side in tufts:
-            for y in range(int(ty - ry) - 1, int(ty + ry) + 2):
-                for x in range(int(tx - rx) - 1, int(tx + rx) + 2):
-                    nx, ny = (x + 0.5 - tx) / rx, (y + 0.5 - ty) / ry
-                    if 0 <= x < W and 0 <= y < H and nx * nx + ny * ny <= 1:
-                        img[y, x] = con[1] if ny < -0.3 and nx < 0.4 else con[2] if ny < 0.45 else con[3]
+        for tx, ty, rx, ry, side in tufts:                      # c5: each tuft a ragged cluster of needle bunches
+            subs = [(tx + (r.random() - 0.5) * rx * 1.4, ty + (r.random() - 0.6) * ry * 1.0,
+                     1.6 + r.random() * 1.5, 1.3 + r.random() * 1.0) for _ in range(3 + int(r.random() * 3))]
+            for qx, qy, qrx, qry in sorted(subs, key=lambda q: q[1]):
+                for y in range(int(qy - qry) - 1, int(qy + qry) + 2):
+                    for x in range(int(qx - qrx) - 1, int(qx + qrx) + 2):
+                        nx, ny = (x + 0.5 - qx) / qrx, (y + 0.5 - qy) / qry
+                        if 0 <= x < W and 0 <= y < H and nx * nx + ny * ny <= 1:
+                            img[y, x] = con[1] if ny < -0.3 and nx < 0.4 else con[2] if ny < 0.45 else con[3]
         for y in range(base - h - 1, base - h + 4):              # the leader
             for x in range(cx - 1, cx + 2):
                 if 0 <= y < H and not (y == base - h - 1 and x != cx):
@@ -538,14 +609,33 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
     else:                                                       # red fir spire
         for y in range(base - h, base + 1):
             img[y, cx] = bark[1]
-        for k in range(h):
-            y = base - k
-            half = int(round((h - k) / h * h * 0.2 + (0.8 if k % 3 == 0 else 0)))
-            if k < 2:
-                continue
-            for dx in range(-half, half + 1):
-                img[y, cx + dx] = con[1] if dx < 0 else con[2] if dx < half else con[3]
-        img[base - h - 1, cx] = con[1]
+        # c5: tiers of short drooping branches (uneven 3-5 px), each tier widest at its drooping tips and
+        # lit on its upper-left; a dark row under each tier's inner half; serrated, not a flat triangle
+        tiers, y, rr = [], base - h + 3, r
+        while y < base - 2:
+            p = 3 + int(rr.random() * 3)
+            tiers.append((y, min(base - 2, y + p)))
+            y += p
+        for k in range(2, h - 2):
+            yy = base - h + k
+            img[yy, cx] = con[1]
+        for t0, t1 in tiers:
+            for yy in range(t0, t1):
+                f = (yy - t0) / max(1, t1 - t0 - 1)                     # 0 at tier top, 1 at its tips
+                frac = (yy - (base - h)) / h
+                half = int(round(frac * h * 0.2 * (0.45 + 0.55 * f) + 0.5 + (rr.random() < 0.35)))
+                for dx in range(-half, half + 1):
+                    if dx < 0:
+                        col = con[1] if (yy == t0 or (f < 0.4 and dx < -1)) else con[2]
+                    else:
+                        col = con[2] if dx < half - 1 else con[3]
+                    if yy == t1 - 1 and 0 <= dx < half - 1:
+                        col = con[3]                                    # shadow under the tier
+                    img[yy, cx + dx] = col
+        for yy in range(base - h - 1, base - h + 3):                    # leader
+            img[yy, cx] = con[1]
+        img[base - h + 2, cx - 1] = con[1]
+        img[base - h + 2, cx + 1] = con[2]
 
 
 class Scene:
@@ -606,18 +696,23 @@ class Scene:
     def frame(self, fi):
         P = self.P
         img = self.sky.copy()
+        mark('sky', img)
         if self.night:
             draw_stars(P, img, self.stars, fi, NF, sky=self.skyset)
+        mark('stars', img)
         # clouds behind the hero and the High Sierra's far ridge? no: the cumulus stands over the far ridge
         land_mask = self.land != self.sky
         for spr, x, y in (self.cloud2, self.cloud):
             blit(img, spr, x, y)
+        mark('clouds', img)
         far_mask = self.land_far != self.sky
         img[far_mask] = self.land_far[far_mask]
         img[land_mask] = self.land[land_mask]
         despeckle(img, mask=land_mask | far_mask, passes=2)   # land only: stars, moon and sky untouched
+        mark('land', img)
         if not self.night:
             draw_birds(img, P('bird'), fi, NF, 112, flock=((0, 0), (-10, 4)), ymax=160)   # two ravens over the gulf
+        mark('birds', img)
         return img
 
 
@@ -638,6 +733,13 @@ def main():
             stats[tod]['seam_step_changed_px'] = steps[-1]
             stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
             save_gif(sc.P, frames, os.path.join(out, f'b-pixel-{PEAK}-loop.gif'), frame_ms=FRAME_MS)
+    if '--export' in sys.argv:                                   # the app's layer folder (summit-pixel-layers/1)
+        exp = sys.argv[sys.argv.index('--export') + 1]
+        res = export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'dusk': 'dusk', 'night': 'night'}, exp, NF,
+                           FRAME_MS, phases={'night': 'night', 'blue': 'night', 'dawn': 'noon', 'goldenAM': 'noon',
+                                             'day': 'noon', 'goldenPM': 'dusk', 'dusk': 'dusk'},
+                           check='--check' in sys.argv)
+        stats['export'] = dict(dir=exp, differing_px=res)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
