@@ -389,7 +389,9 @@ Lengths of the art (house widths, jitters, tree sizes) are the concept board's v
   "trees": { "poplar": ["deep", "green"], "garden": ["green", "deep"] } }
 ```
 - Depth: `f(y) = (y - horizon) / unit` scales everything at y (match it to the plain's own scale); streets
-  and field columns (`column` wide at f = 1, numbered k) run to the vanishing point x `vanish`.
+  and field columns (`column` wide at f = 1, numbered k) run to the vanishing point x `vanish`. On a real plain
+  below the eye, `horizon` is the projection's `horizonY` (a horizon above it inflates the far rows most), and
+  `unit = 8.5 x size / 3 x eye height / K` draws every house K times true size (Quito: eye 70 m, K 1.75).
 - `rows`: the depth rows of lots (gaps growing toward the viewer). `edge`: the town's far edge (make it
   irregular, with fields reaching in); `nearEdge`: where fields begin again toward the viewer (keep a town in
   the middle distance: flat-toned blocks near the viewer read as Lego). `fieldsTo`: field plots in perspective
@@ -467,6 +469,11 @@ on a slope; for villages and towns use `town`, above). A layer with
     { "from": 700, "to": 800, "metres": true, "scale": 3.4, "sink": [-15, -10], "height": [4.5, 6.5], "width": [6, 9], "gap": [-1, 4], "haze": 0.14, "roofs": { ... } }
   ] }
 ```
+A grounded layer also takes `profile` (heights by x, as on a flat base), so a district of towers on a plain peaks
+where the real towers are (Quito's La Carolina, `tools/scenes/rucu_city.py`). Never stand a city that lies across a
+plain on a fixed base line near the horizon: a plain point at y is eye height x fy / (y - horizonY) away, so a base
+line at the horizon is infinitely far. Stand it `on` the plain at its real distance and size it from the town's
+house there (tower = house x (metres / 7)^0.75).
 - `on` (element or layer) names a bank or plain; on a plain give the layer's `t`. Each house stands
   at the ground's lowest point under it, sunk by `sink: [min, max]` (negative lifts a row up the
   slope behind, onto the ground drawn there), and its height is measured from the uphill side.
