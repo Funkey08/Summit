@@ -468,7 +468,7 @@ private struct PosterMargin: View {
                                   // Full bleed: the slip stands on the foot band, on a flat ink panel
                                   // rising from it (never across the art), 22 pt left of the tag.
                                   bottom: bleed ? Print.footBand + Self.panelPad : Print.margin + 10,
-                                  inset: Print.border + 10,
+                                  inset: bleed ? 10 : Print.border + 10,
                                   maxRight: bleed ? proxy.size.width - Self.tagReach - 22 : nil) {
                         MarginSlip(field: field, mountain: m, open: $open)
                             .environment(\.posterBleed, false)
