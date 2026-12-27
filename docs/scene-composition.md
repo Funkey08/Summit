@@ -283,7 +283,12 @@ height), it is not clipped, and it overlaps the crest's edge. Use it for one or 
 (a big rock, a plant clump) so the foreground mixes things in front of the near hill with things
 seated on or behind it; it is nearer than the crest, so draw it a little larger than the crest's
 own things of the same kind, and put it where the crest is low (toward its inner end) so it reads
-against the hill's edge rather than covering it.
+against the hill's edge rather than covering it. A front item stands on its own crest's ground, so to put
+one at the OTHER frame edge, give that edge its own low lip (a second `foreground` with `side` the other way,
+`rise` 25-40, its own `name`) carrying the front item plus a smaller seated thing behind it (Damavand, Mount
+Kenya, Cotopaxi); a front item placed far beyond its crest's span counts as floating. Vary the edge and the kind
+(tree, rock, plant clump) between scenes, and let the item be cropped by the frame edge like a photographer's
+foreground.
 `"tint"` on an item (e.g. `"mat.cinder"`, `"mat.ash"`, `"mat.moraine"`) paints that item's rock in the
 place's own rock colour (species tints only reach foliage); a cairn takes `tint` the same way.
 ```json
