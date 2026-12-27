@@ -13,7 +13,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (Palette, paint_sky, paint_orb, star_field, draw_stars, save_still, check_png,  # noqa: E402
-                    to_pimage, save_gif)
+                    to_pimage, save_gif, despeckle, mark, export_scene)
 
 PEAK = 'table-mountain'
 W, H, SCALE = 320, 205, 4
@@ -154,6 +154,16 @@ class Scene:
             self.sky_ids = set(P.ramp('sky'))
             paint_orb(P, img, 282, 26, 5.2, crescent=True, colour='moon')   # crisp crescent, no halo
 
+    # Devil's Peak's light/shade divide (ref-2, ref-1): it runs down the east ridge crest, but in steps: each
+    # rib (spur) carries the lit face a few pixels east, then the divide snaps back west along the gully under it
+    RIBS = [(0, 0.0), (5, 2.5), (9, -1.0), (15, 3.5), (19, 0.0), (26, 4.0), (31, 1.0), (40, 3.0), (60, 0.0)]
+
+    def dev_edge(self, y):
+        dy = y - S[DEV_X]
+        ys = [a for a, b in self.RIBS]
+        off = float(np.interp(dy, ys, [b for a, b in self.RIBS]))
+        return DEV_X - dy * 0.62 - off
+
     # ---- the massif
     def paint_massif(self):
         P, img = self.P, self.back
@@ -187,7 +197,7 @@ class Scene:
                 in_back = (PL1 + 6 < x < LH_X) and not in_lh and y < S[x] + 5 + 3 * gul(x * 0.2)
                 lit_side = True
                 wob = 6 * (gul(y * 0.11 + x * 0.05 + 70) - 0.5)
-                if x < DEV_X + 2 and y > S[x] and (DEV_X - x) + wob > (y - S[DEV_X]) * 0.62:
+                if x < DEV_X + 2 and y > S[x] and x < self.dev_edge(y):
                     lit_side = False                                   # Devil's Peak's east flank in shade
                 if in_lh and x < LH_X and (LH_X - x) + wob > (y - LH_Y) * 0.42:
                     lit_side = False                                   # Lion's Head's east flank in shade
@@ -216,6 +226,24 @@ class Scene:
                     if not lit_side:
                         k = min(3, k + (2 if depth < 0.45 else 1))
                     img[y, x] = sl[k]
+        # Devil's Peak's face (ref-2): a few gullies drop from the summit cap, each a 2-px shade groove with its
+        # lit rib on the up-sun (right) side; on the shaded east flank the spurs catch one step of light instead
+        rg = rng(14)
+        for sx, dxr, ln in ((DEV_X + 3, 0.55, 22), (DEV_X + 9, 0.45, 17), (DEV_X - 2, -0.3, 24),
+                            (DEV_X - 9, -0.75, 18), (DEV_X - 17, -0.95, 14)):
+            x, y0 = float(sx), S[sx] + 3
+            for k in range(ln):
+                y, xi = y0 + k, int(round(x))
+                if y >= 120 or not (1 <= xi < W - 2):
+                    break
+                for j, xx in enumerate((xi, xi + 1)):
+                    cur = img[y, xx]
+                    if cur in sl[:3]:
+                        img[y, xx] = sl[sl.index(cur) + 1]
+                rib = img[y, xi + 2]
+                if rib in sl[1:] and k % 7 < 5:
+                    img[y, xi + 2] = sl[sl.index(rib) - 1]
+                x += dxr + (rg.random() - 0.5) * 0.5
         # talus gullies under the cliffs: short dark runs, irregular
         rv = rng(19)
         for px0, side in ((DEV_X - 6, -1), (DEV_X - 14, -1), (DEV_X - 24, -1), (DEV_X + 4, 1), (DEV_X + 12, 1),
@@ -281,19 +309,26 @@ class Scene:
             for y in range(top, HZ - 1):
                 if y <= S[x] + 3 or img[y, x] == P('pine'):
                     continue
-                v = cellv[y, (x + y % 3) // 3]                     # 3-px cells: a house or a short terrace
+                # blocks of 4x2 px (a street block at 13 km), rows offset like terraces on a slope;
+                # each block: a lit west facet and a 1-px shade facet on its east side
+                row = y // 2
+                bx = (x + 2 * (row % 2)) // 4
+                v = cellv[row, bx]
+                east = (x + 2 * (row % 2)) % 4 == 3
                 if night:
-                    img[y, x] = (lamp if v < 0.17 else win if v < 0.3 else c[3])
+                    img[y, x] = (lamp if v < 0.14 else win if v < 0.26 else c[3])
                 else:
-                    img[y, x] = c[2] if v < 0.5 or (y < 121 and v < 0.7) else c[1] if v < 0.92 else c[0]
-                    if v > 0.985:
-                        img[y, x] = P('roof')
-        if not night:   # merge single-pixel specks into two-pixel houses (flat facades, calm band)
-            for y in range(110, HZ - 1):
-                for x in range(x0 + 1, x1 - 1):
-                    if img[y, x] == c[0] and img[y, x - 1] != c[0] and img[y, x + 1] != c[0]:
-                        img[y, x + 1] = c[0]
-        # the shore ribbon (harbour to Sea Point), continuous, 2-4 px of blocks
+                    if v < 0.42 or (y < 121 and v < 0.62):
+                        img[y, x] = c[2]                               # gardens, lanes, shade between blocks
+                    else:
+                        img[y, x] = c[2] if east else (c[1] if v < 0.86 else c[0])
+                        if v > 0.975 and not east:
+                            img[y, x] = P('roof')
+        bowl = np.zeros((H, W), dtype=bool)
+        bowl[100:HZ - 1, x0:x1] = True
+        despeckle(img, mask=bowl, passes=2)
+        # the shore ribbon (harbour to Sea Point): blocks in clusters with gaps (dunes, parks, the river mouth),
+        # varied heights, its foot broken where the slope or sea shows through (no ruled line)
         base = HZ - 1
         x = int(px(0.03))
         while x < W:
@@ -301,6 +336,10 @@ class Scene:
             hgt = 2 + int(r.random() * 2) + (1 if nz(x * 0.07) > 0.6 else 0)
             if px(0.93) < x:
                 hgt = max(1, hgt - 2)
+            gap = nz(x * 0.045 + 7) < 0.3
+            if gap:
+                x += w
+                continue
             for dx in range(w):
                 xx = x + dx
                 if xx >= W:
@@ -310,11 +349,13 @@ class Scene:
                         img[yy, xx] = c[2] if (yy + xx) % 3 else c[3]
                     else:
                         img[yy, xx] = c[0] if dx < w - 1 else c[1]
-                        if yy == base:
+                        if yy == base and (dx == w - 1 or hgt < 3):
                             img[yy, xx] = c[2]
-            x += w + (1 if r.random() < 0.25 else 0)
-        if night:   # the continuous orange-and-white band along the shore
+            x += w + (1 if r.random() < 0.25 else 0) + (2 if r.random() < 0.15 else 0)
+        if night:   # the orange-and-white band along the shore, in clusters like the blocks
             for xx in range(int(px(0.04)), W):
+                if img[base, xx] not in (c[2], c[3]):
+                    continue
                 for yy in (base - 1, base):
                     if r.random() < 0.62:
                         img[yy, xx] = lamp if r.random() < 0.6 else win
@@ -396,6 +437,10 @@ class Scene:
                 f[yy - 4 + k, xx] = P('cloud', 1) if not night else P('cloud', 2)
         for xx in range(yx - 1, yx + 4):
             f[yy, xx] = hull[1]
+        # a kelp gull gliding over the bay (ref-2 shows one, low at the left), well below the title area
+        if not night:
+            for dx, dy, k in ((0, 0, 1), (1, 1, 1), (2, 1, 0), (3, 1, 0), (4, 0, 1), (5, -1, 1)):
+                f[101 + dy, 40 + dx] = P('gull', k)
 
     def shore(self, x, t=0.0):
         return 168 + 0.03 * x + 1.2 * math.sin(x * 0.045 + 1.3) + 0.9 * math.sin(2 * math.pi * t + x * 0.07)
@@ -501,17 +546,22 @@ class Scene:
         n1, n2 = vnoise(71), vnoise(72)
         x0, x1 = PL0 - 1, int(px(0.598))
         ty = S[PL0]
+        xr = PL0 + int((PL1 - PL0) * 0.58)              # west of here the cloth thins and the lit lip shows
+        x1 = PL1 + 2
         for x in range(x0, x1 + 1):
-            # the cloud sits on the table (flat-topped, 2-4 px of puffs) and pours down the front face
+            # the cloth sits on the table (flat-topped, 2-4 px of puffs) and pours down the front face; the
+            # south-easter feeds it from the east (left), so it thins to a low wisp at the western end
             a = n1(x * 0.21)
-            top = ty - 2 - int(round(2.2 * a))
+            thin = min(1.0, max(0.0, (x - xr) / max(1, PL1 - xr)))
+            top = ty - 2 - int(round(2.2 * a * (1 - 0.7 * thin)))
             e = min(x - x0, x1 - x)
             if e < 7:
                 top += int(round((7 - e) ** 2 / 12))          # rounded ends, not a cut slab
             fall = 2.5 + 6 * n2(x * 0.075) + 1.6 * math.sin(2 * math.pi * (t + x * 0.031))
-            if x > PL1:
-                fall *= 0.6
-            bot = S[x] + int(round(fall))
+            fall *= max(0.0, 1 - 1.6 * thin)
+            bot = S[x] + int(round(fall)) if fall >= 1 else S[x] - 1
+            if top > bot:
+                continue
             for y in range(top, bot + 1):
                 if y < S[x]:
                     k = 0 if y < top + 1 or a > 0.6 else 1
@@ -521,16 +571,24 @@ class Scene:
                 img[y, x] = cl[k]
 
     def frame(self, fi):
+        # mark(name, img) closes a stage for the app exporter (no-op otherwise): same names, same order every frame
         t = (fi % NF) / NF
         img = self.back.copy()
+        mark('land', img)
         if self.stars:
             draw_stars(self.P, img, self.stars, fi % NF, NF, below=S, sky=self.sky_ids)
+        mark('stars', img)
         self.paint_tablecloth(img, t)
+        mark('tablecloth', img)
         self.paint_sea(img, t)
+        mark('sea', img)
         self.paint_beach(img, t)
+        mark('beach', img)
         m = self.front >= 0
         img[m] = self.front[m]
+        mark('boats', img)
         self.paint_near(img, t)
+        mark('near', img)
         return img
 
     # ---- near foreground (drawn every frame, static): rocks in the wash, kelp, walkers, gulls, dune fynbos
@@ -653,6 +711,10 @@ class Scene:
 def main():
     out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else sys.argv[1]
     os.makedirs(out, exist_ok=True)
+    if '--export' in sys.argv:   # the app layer folder (summit-pixel-layers/1); --check recomposes every frame
+        exp = sys.argv[sys.argv.index('--export') + 1]
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'day', 'night': 'night'}, exp, NF, FRAME_MS,
+                                     check='--check' in sys.argv))
     stats = {}
     for tod, hour in (('day', '12.00'), ('night', '21.00')):
         sc = Scene(tod)
@@ -670,7 +732,7 @@ def main():
             stats[tod]['seam_step_pixels'] = steps[-1]
             stats[tod]['step_pixels_median_max'] = [int(np.median(steps)), max(steps)]
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            save_gif(sc.P, raw, os.path.join(out, name), fps=FPS)
+            save_gif(sc.P, raw, os.path.join(out, name), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != 'merged'} for k, v in stats.items()}))
 
