@@ -42,7 +42,7 @@ PAL = {
         cloud="#ffd9b8", cloud_under="#c58ba6", shore="#2b2a52", shore2="#3a3462", wall="#b598a8", roof="#2f2c58",
         win="#ffd27a", lake=[(0, "#7d6aa6"), (1, "#3b3d80")], lake_tint="#3a3c7e", lake_a=0.45, streak="#ffd6a8",
         bank="#a8654a", bank2="#7f4a3e", bank3="#5a3236", grass="#c48a62", plume="#f6d9b8",
-        leaf=["#e4502a", "#c4301e", "#f28a36", "#7e1e1a"], trunk="#2e1d22", light="right"),
+        leaf=["#cc5e3c", "#aa4630", "#d8804a", "#6e2c26"], trunk="#2e1d22", light="right"),
 }
 
 
