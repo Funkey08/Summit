@@ -3,9 +3,9 @@ import SwiftUI
 
 /// Expedition as a travel poster: the scene fills the window, the peak's name is
 /// the poster title (upper left, clear of the summit, which sits right of centre),
-/// and the whole plan folds into one ticket strip along the bottom edge. The
-/// ticket shows one line (duration stub, peak, set-off, task, Begin) and opens
-/// on click or keyboard focus to show every setting.
+/// and the plan prints straight on the art along the bottom edge (no card): one line
+/// (duration, peak pager, task, Plan, Begin) that opens on click or keyboard focus
+/// into three printed rows with every setting.
 struct ExpeditionView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
