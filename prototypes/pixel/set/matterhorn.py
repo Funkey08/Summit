@@ -1098,7 +1098,10 @@ def banner(c, f):
         if abs(p - puff_at) < 3:
             th += 1
         top = int(round(mid - th * 0.6))
-        bot = int(round(mid + th * 0.4 + botn[(p // 4) * 4] * (1 - s)))   # underside in 4-px steps (no drips)
+        g = (p // 4) * 4
+        thg = 6.5 * (1 - g / L) ** 0.9
+        bot = int(round(43 + (g * 5) // L + thg * 0.4 + botn[g] * (1 - g / L)))   # underside in 4-px steps (no drips)
+        bot = max(bot, int(round(mid)))
         if bot - top < 1:
             bot = top + 1                                       # never one row (no hairline)
         for y in range(top, bot + 1):
