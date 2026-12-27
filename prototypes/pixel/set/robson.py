@@ -274,7 +274,7 @@ def paint_meadow(P, img, night):
         yq = (y - FOREST_BASE - 1) // 2 * 2 + FOREST_BASE + 1        # c8: whole 2-row steps (no 1-row streaks)
         d = (yq - FOREST_BASE) / float(H - FOREST_BASE)
         for x in range(W):
-            v = n(x / (13.0 + d * 10), yq / (4.5 + d * 7)) + d * 0.9   # c8: broad soft patches, not dashes
+            v = n((x + yq * 0.8) / (11.0 + d * 8), yq / (5.5 + d * 7)) + d * 0.9   # c9: sheared patches, not level stripes
             img[y, x] = mw[0] if v < 0.48 else mw[1] if v < 0.95 else mw[2] if v < 1.4 else mw[3]
     # c8: the mown visitor-centre lawn in front (notes, ref-2): a green apron with a gently curved far edge
     lw = P.ramp('lawn')
@@ -282,7 +282,11 @@ def paint_meadow(P, img, night):
     ln2 = vnoise2(48)
     lawn_top = []
     for x in range(W):
-        top = int(round(190 - 7 * math.exp(-((x - 40) / 70.0) ** 2) + (ln(x / 9.0) - 0.5) * 2.4 + x * 0.015))
+        # c9 (lead pm8: stacked horizontal ground bands): the lawn's far edge sweeps in a long curve, high by
+        # the centre on the left and falling away to the right, with one bay, so no band runs level across
+        ss = min(1.0, max(0.0, (x - 40) / 260.0))
+        top = int(round(176 + 22 * ss * ss * (3 - 2 * ss) + 4 * math.sin(x / 38.0 + 1.0)
+                        - 5 * math.exp(-((x - 150) / 22.0) ** 2) + (ln(x / 9.0) - 0.5) * 2.4))
         lawn_top.append(top)
         for y in range(top, H):
             v = ln2(x / 12.0, (y // 2 * 2) / 4.0) + (y - top) * 0.02
