@@ -16,7 +16,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, Palette, paint_sky, paint_orb, star_field,
                     draw_stars, cloud_sprite, blit, tree, house, save_still, check_png, check_frame, mark,
-                    export_scene, despeckle, widen_hairlines)
+                    export_scene, despeckle, widen_hairlines, draw_birds)
 
 PEAK = 'ararat'
 FRAME_MS, NF = 90, 72
@@ -39,7 +39,7 @@ PAL = {
         hill=['#b29a78', '#97806a', '#7a6758', '#5e5048'],
         roof=['#a0583e', '#7a4232'], wall=['#e2d8c4', '#bfb3a0', '#8f8476'],
         vine=['#6f9a3c', '#557c30', '#3e5e26'], soil=['#b59870', '#987c5a'],
-        win='#6a6070', sun='#fffbea', star='#ffffff', star2='#ffffff', lamp='#6a6070',
+        win='#6a6070', sun='#fffbea', star='#ffffff', star2='#ffffff', lamp='#6a6070', dove='#fbfaf4',
     ),
     'night': dict(
         sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
@@ -55,7 +55,7 @@ PAL = {
         hill=['#3a3646', '#302d3c', '#272532', '#1f1d28'],
         roof=['#22263a', '#181b2a'], wall=['#3c4058', '#30344a', '#25283a'],
         vine=['#1c2a2a', '#172222', '#121b1b'], soil=['#2a2a36', '#22222e'],
-        win='#ffcf6e', sun='#f1edd8', star='#fff8e6', star2='#9aa6c8', lamp='#ffaf52',
+        win='#ffcf6e', sun='#f1edd8', star='#fff8e6', star2='#9aa6c8', lamp='#ffaf52', dove='#9aa6c8',
     ),
 }
 HOURS = {'noon': '12.00', 'night': '21.00'}
@@ -264,11 +264,15 @@ class Scene:
                 ht[x] = int(round(y))
                 for yy in range(ht[x], hf[x] + 1):
                     d = yy - ht[x]
-                    k = 0 if d < 2 else 1
+                    lit = x < 70 - d * 0.8                             # the east (left) face in the sun
+                    k = 0 if (d < 2 or lit) else 1
                     if g2(x * 0.05 + 2, yy * 0.10) > 0.74 and d > 3:
                         k = 2                                          # a few rock outcrops
-                    if x > 138 and d > 2:
-                        k = min(3, k + 1)                              # the shaded west end
+                    elif g2(x * 0.07 + 30, yy * 0.16 + 5) > 0.62 and d > 2 and x < 138:
+                        img[yy, x] = P('straw', 1)                    # dry grass on the slopes
+                        continue
+                    if x > 138 - d * 0.6 and d > 2:
+                        k = min(3, k + 2 if x > 150 else k + 1)        # the shaded west end
                     img[yy, x] = hl[k]
         # the monastery: walls with round towers around the church, on the hilltop (ref photos of Khor Virap)
         wb = 147                                                     # wall foot row
@@ -276,6 +280,23 @@ class Scene:
         for x in range(wl, wr + 1):
             for y in range(wb - 7, min(wb + 2, ht[x] + 3)):
                 img[y, x] = tf[1] if y > wb - 7 else tf[0]
+            if (x - wl) % 5 in (1, 2):
+                img[wb - 8, x] = tf[0]                               # merlons along the wall top
+        # the small chapel of St Gevorg (over Gregory's pit) inside the east wall: gabled, a small drum + cone
+        gx = 128
+        for y in range(wb - 14, wb - 6):
+            for x in range(gx - 5, gx + 6):
+                img[y, x] = tf[0] if x < gx + 2 else tf[2]
+        for k in range(1, 4):
+            for x in range(gx - 5 + k, gx + 6 - k):
+                img[wb - 14 - k, x] = tf[1] if x <= gx else tf[3]
+        for y in range(wb - 21, wb - 17):
+            for x in range(gx - 2, gx + 3):
+                img[y, x] = tf[0] if x <= gx else tf[2]
+        for k in range(0, 4):
+            hw = max(0, 2 - k // 2 - (1 if k == 3 else 0))
+            for x in range(gx - hw - 1, gx + hw + 1):
+                img[wb - 22 - k, x] = tf[1] if x < gx else tf[3]
         for tx in (wl, 92, wr - 3):                                   # round towers: 5 px wide, lit left
             for y in range(wb - 12, wb + 2):
                 for x in range(tx - 1, tx + 4):
@@ -341,6 +362,9 @@ class Scene:
                 img[y, x] = vn[1] if f < 0.42 else (vn[0] if f < 0.52 else so[0] if y < 172 else so[1])
         # near poplars at the hill's foot (bigger: nearer), a framing pair on the right
         po = P.ramp('poplar')
+        r = rng(339)
+        for (x, h) in ((22, 9), (31, 11), (40, 8), (150, 10), (159, 12), (167, 9), (196, 10), (205, 8)):
+            tree(img, x, hf[min(W - 1, x)] + 1, h, 'broadleaf', po, P.ramp('soil'), r)   # apricot orchard at the foot
         for (x, base, h) in ((176, 166, 26), (181, 167, 22), (300, 170, 34), (306, 171, 30), (312, 172, 33)):
             for k in range(h):
                 hw = 2 if (3 <= k <= int(h * 0.65)) else 1
@@ -366,6 +390,11 @@ class Scene:
         stamp(img, self.plain)
         mark('plain', img)
         stamp(img, self.near)
+        mark('near', img)
+        if not night:                                              # Khor Virap's white doves, released by visitors
+            draw_birds(img, P('dove'), (fi + NF * 2 // 5) % NF, NF, 92,
+                       flock=((0, 0), (-6, 4), (-11, -2), (-15, 6), (-20, 2), (-25, 5)), ymax=HZ)
+        mark('birds', img)
         widen_hairlines(img, None, min_len=4, side=1)              # seams where layers meet (poplar stands)
         widen_hairlines(img.T, None, min_len=4, side=1)
         if night:
