@@ -477,6 +477,7 @@ class Scene:
         far_mask = self.land_far != self.sky
         img[far_mask] = self.land_far[far_mask]
         img[land_mask] = self.land[land_mask]
+        despeckle(img, mask=land_mask | far_mask, passes=2)   # land only: stars, moon and sky untouched
         if not self.night:
             draw_birds(img, P('bird'), fi, NF, 112, flock=((0, 0), (-10, 4)), ymax=160)   # two ravens over the gulf
         return img

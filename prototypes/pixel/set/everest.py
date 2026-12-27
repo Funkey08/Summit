@@ -15,7 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, SCALE, BAYER, rng, vnoise, Palette, to_pimage, save_still, paint_sky,  # noqa: E402
-                    save_gif, seam_diff, check_png)
+                    save_gif, seam_diff, check_png, despeckle)
 from pixlib.extras import flag_string  # noqa: E402
 
 FRAME_MS, NF = 90, 64                  # 64 x 90 ms = 5.76 s; a multiple of 8, so flag_string's flutter closes
@@ -542,7 +542,11 @@ class Scene:
         self.night = tod == 'night'
         self.P = Palette(PAL[tod])
         self.bg, self.z = make_static(self.P, self.night)
+        keep = np.zeros_like(self.z, dtype=bool)
+        keep[GLAC_TOP:GLAC_TOP + 12, 180:216] = True            # base-camp tents are single pixels on purpose
+        self.despeckled = despeckle(self.bg, mask=(self.z > 0) & ~keep, passes=2)
         self.fg = make_foreground(self.P, self.night)
+        self.despeckled += despeckle(self.fg, passes=2)
 
     def frame(self, fi):
         img = self.bg.copy()
