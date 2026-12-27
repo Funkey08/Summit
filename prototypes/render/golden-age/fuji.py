@@ -121,6 +121,9 @@ def build(mode, W, H):
         if kind < 0.45:      # long gully tongue, wide at the top, tapering to a point, leaning with the slope
             fw = r2.uniform(8, 16)
             depth = r2.uniform(45, 110) * centre
+            # c18: a tongue reaching below y 500 mirrors as a lone pale stick poking up out of the lake just above
+            # the near bank (its wider upper part is hidden by the bank); keep every tip above that line
+            depth = min(depth, 500 - base)
             lean = (fx - sx) * 0.15 * depth / 100
             edge += [(fx + fw, base + 2), (fx + fw * 0.45 + lean * 0.4, base + depth * 0.4),
                      (fx + fw * 0.2 + lean * 0.8, base + depth * 0.8), (fx + fw * 0.12 + lean, base + depth),
