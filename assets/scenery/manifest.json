@@ -734,6 +734,13 @@
     "ref": "Lobelia telekii, a slimmer woolly spike",
     "species": "lobelia",
     "leaf": "lobelia"
+   },
+   {
+    "file": "plant/lobelia-c.svg",
+    "heightM": 2.2,
+    "ref": "Lobelia telekii, Mount Kenya: a stout woolly column with a rounded top on a low rosette",
+    "species": "lobelia",
+    "leaf": "lobelia"
    }
   ],
   "plant.cactus": [

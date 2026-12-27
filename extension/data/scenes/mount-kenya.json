@@ -454,41 +454,51 @@
       [
         "plant/dendrosenecio-a",
         "groundsel",
-        2
+        1.4
+      ],
+      [
+        "plant/groundsel-a",
+        "groundsel",
+        1.6
       ],
       [
         "plant/dendrosenecio-b",
         "groundsel",
-        2.2
+        1.0
+      ],
+      [
+        "plant/groundsel-b",
+        "groundsel",
+        1.2
       ],
       [
         "plant/dendrosenecio-c",
         "groundsel",
-        1.4
-      ],
-      [
-        "plant/dendrosenecio-d",
-        "groundsel",
-        0.5
+        0.6
       ]
     ],
     "young": [
       [
-        "plant/dendrosenecio-c",
+        "plant/groundsel-c",
         "groundsel",
         2
       ],
       [
-        "plant/dendrosenecio-b",
+        "plant/groundsel-b",
         "groundsel",
         1
       ]
     ],
     "lobelia": [
       [
-        "plant/lobelia",
+        "plant/lobelia-c",
         "lobelia",
-        1
+        2
+      ],
+      [
+        "plant/lobelia-b",
+        "lobelia",
+        0.6
       ]
     ],
     "moor": [
@@ -775,7 +785,7 @@
       "asset": "house/refuge-a",
       "x": 1110,
       "t": 0.09,
-      "h": 12
+      "h": 24
     },
     {
       "type": "landmark",
@@ -783,7 +793,7 @@
       "asset": "tent/dome-a",
       "x": 1150,
       "t": 0.1,
-      "h": 5
+      "h": 9
     },
     {
       "type": "landmark",
@@ -791,7 +801,7 @@
       "asset": "tent/dome-b",
       "x": 1172,
       "t": 0.11,
-      "h": 5
+      "h": 9
     },
     {
       "type": "landmark",
@@ -799,7 +809,7 @@
       "asset": "tent/dome-a",
       "x": 1072,
       "t": 0.095,
-      "h": 4.5
+      "h": 8.5
     },
     {
       "type": "clump",
@@ -1005,13 +1015,13 @@
           "x": 70
         },
         {
-          "asset": "plant/dendrosenecio-c",
-          "h": 150,
+          "asset": "plant/groundsel-a",
+          "h": 190,
           "x": 230
         },
         {
-          "asset": "plant/lobelia-a",
-          "h": 140,
+          "asset": "plant/lobelia-c",
+          "h": 100,
           "x": 320
         },
         {
