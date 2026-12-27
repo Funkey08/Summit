@@ -184,10 +184,10 @@ def build(p, night):
     fx_ = np.linspace(-20, W + 20, 300)
     fy_ = 520 + 8 * np.sin(fx_ / 47.0) + 4 * np.sin(fx_ / 13.0) - 30 * np.exp(-((fx_ - cx) / 380) ** 2)
     sc.add(band(fx_, fy_, 640.0), p["forest"], sh=3)
-    cl = [cloud(cx - 260, 486, 300, 40, seed=1, n=6), cloud(cx + 120, 478, 360, 44, seed=2, n=7),
-          cloud(cx + 420, 500, 240, 34, seed=3, n=5), cloud(cx - 520, 506, 260, 30, seed=7, n=5)]
+    cl = [cloud(640, 494, 1440, 54, seed=1, n=17)]
+    pass
     sc.add(cl, p["cloud2"], sh=4)
-    sc.add([cloud(cx - 60, 508, 380, 34, seed=5, n=7), cloud(cx + 330, 516, 260, 28, seed=6, n=5)], p["cloud"], sh=4)
+    sc.add([cloud(470, 514, 860, 40, seed=5, n=11), cloud(1090, 514, 600, 36, seed=6, n=8)], p["cloud"], sh=4)
     # far plain with tiny acacias and a line of far elephants
     px = np.linspace(-20, W + 20, 300)
     py = 568 + 3 * np.sin(px / 61.0) + 2 * np.sin(px / 17.0)
