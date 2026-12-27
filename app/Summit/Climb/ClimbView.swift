@@ -73,7 +73,8 @@ struct ClimbView: View {
                 .frame(height: TopBar.height)
                 .frame(maxHeight: .infinity, alignment: .top)
 
-                ClimbCaption(session: s, mountain: m, progress: p, light: light)
+                ClimbCaption(session: s, mountain: m, progress: p, light: light,
+                             topLineLimit: tone?.trailLeft.map { CGFloat($0) - 44 - ClimbCaption.trailGap })
                     .padding(.leading, 44)
                     .padding(.bottom, 30)
             }
@@ -129,8 +130,14 @@ struct ClimbCaption: View {
     var progress: Double
     /// Printed on a light (daylight, paper-washed) backdrop: print ink instead of white.
     var light: Bool = false
+    /// Right limit (from the caption's left edge) for the route line and the task when the walked
+    /// trail or the hiker comes near them; nil = the usual widths.
+    var topLineLimit: CGFloat? = nil
 
     static let width: CGFloat = 540
+    /// Clear space kept between the top lines and the walked trail.
+    static let trailGap: CGFloat = 28
+    private var taskWidth: CGFloat { max(240, min(460, topLineLimit ?? 460)) }
     private var print: Color { light ? Palette.ink : .white }
     private var quiet: Color { light ? Palette.ink : .white.opacity(0.92) }
 
@@ -147,15 +154,17 @@ struct ClimbCaption: View {
                     .textCase(.uppercase)
                     .tracking(2.2)
                     .foregroundStyle(print)
-                    .lineLimit(1)
+                    .lineLimit(topLineLimit == nil ? 1 : 2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: topLineLimit.map { max(240, min(Self.width, $0)) } ?? Self.width, alignment: .leading)
             if let task = session.task {
                 Text(task)
                     .font(Typo.body(16, .medium))
                     .foregroundStyle(print)
-                    .lineLimit(2)
+                    .lineLimit(topLineLimit == nil ? 2 : 3)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 460, alignment: .leading)
+                    .frame(maxWidth: taskWidth, alignment: .leading)
                     .padding(.top, 7)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -479,6 +488,9 @@ struct BackdropTone: Equatable {
     var light: Bool
     /// Wash opacity at the foot (the gradient's last stop); the stops above scale with it.
     var strength: Double
+    /// Left edge (window points) of the walked trail / hiker where they come near the caption's top
+    /// lines (route line and task), found as accent pixels in the same off-screen render; nil = clear.
+    var trailLeft: Double? = nil
 
     static let fallbackNight = BackdropTone(light: false, strength: 0.74)
     static let fallbackDay = BackdropTone(light: true, strength: 0.70)
@@ -520,7 +532,7 @@ struct BackdropTone: Equatable {
               let t = sample(img, size: size, captionWidth: captionWidth, captionTop: captionTop) else { return nil }
         memo[key] = t
         if ProcessInfo.processInfo.environment["SUMMIT_TONE_LOG"] != nil {
-            FileHandle.standardError.write(Data("tone \(m.id) p=\(bucket) \(Int(size.width))x\(Int(size.height)) light=\(t.light) strength=\(String(format: "%.2f", t.strength))\n".utf8))
+            FileHandle.standardError.write(Data("tone \(m.id) p=\(bucket) \(Int(size.width))x\(Int(size.height)) light=\(t.light) strength=\(String(format: "%.2f", t.strength)) trailLeft=\(t.trailLeft.map { String(format: "%.0f", $0) } ?? "-")\n".utf8))
         }
         return t
     }
@@ -577,9 +589,27 @@ struct BackdropTone: Equatable {
             return 0.9
         }
         let aDark = weakest(dark: true), aLight = weakest(dark: false)
+        // Walked trail and hiker (accent #FF6B3D) beside the route line and task: rows from the caption's
+        // top to the readout, columns right of the caption's left margin.
+        var trailLeft: Double?
+        let ty0 = max(0, Int(Double(size.height - 375) * sy)), ty1 = min(h, Int(Double(size.height - 250) * sy))
+        let tx0 = Int(44 * sx), tx1 = min(w, Int(Double(captionWidth + 120) * sx))
+        if ty0 < ty1, tx0 < tx1 {
+            for y in ty0..<ty1 {
+                for x in tx0..<tx1 {
+                    let i = (y * w + x) * 4
+                    let r = Int(buf[i]), g = Int(buf[i + 1]), b = Int(buf[i + 2])
+                    if r > 200, g > 70, g < 150, b < 110, r - g > 90 {
+                        let xp = Double(x) / sx
+                        trailLeft = min(trailLeft ?? xp, xp)
+                        break
+                    }
+                }
+            }
+        }
         // A small floor keeps the foot reading as one printed band, not bare type.
         let floor = 0.12
-        return aDark <= aLight ? BackdropTone(light: true, strength: max(floor, aDark))
-                               : BackdropTone(light: false, strength: max(floor, aLight))
+        return aDark <= aLight ? BackdropTone(light: true, strength: max(floor, aDark), trailLeft: trailLeft)
+                               : BackdropTone(light: false, strength: max(floor, aLight), trailLeft: trailLeft)
     }
 }
