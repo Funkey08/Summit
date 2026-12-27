@@ -86,6 +86,23 @@ struct CompositionOptionsTests {
         #expect(heroA.bands.contains { $0.overSnow } && !heroB.bands.contains { $0.overSnow })
     }
 
+    @Test func tracedFaceFollowsItsPointsAndReplacesComputedFaces() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "manaslu")
+        let poly: [[Double]] = [[801, 150], [1234, 150], [1234, 430], [1150, 520], [1030, 520], [930, 352], [801, 205]]
+        let traced = try Comp.builder("manaslu") { o in
+            Comp.mountain(&o) { $0["faces"] = [["points": poly, "strength": 0.45]] }
+        }
+        let computed = try Comp.builder("manaslu") { o in
+            Comp.mountain(&o) { $0["faces"] = [["x": 802, "side": "right", "strength": 0.45]] }
+        }
+        let t = try #require(traced.build(mountain: m, progress: 0.4, hour: 12, season: .autumn).ridges.first { $0.role == .hero })
+        let c = try #require(computed.build(mountain: m, progress: 0.4, hour: 12, season: .autumn).ridges.first { $0.role == .hero })
+        #expect(t.faces.count == 1, "only the traced face, no computed ones")
+        #expect(t.faces.first == poly.map { CGPoint(x: $0[0], y: $0[1]) })
+        #expect(t.faceStrength(0) == 0.45)
+        #expect(c.faces.count == 1 && c.faces.first != t.faces.first)
+    }
+
     @Test func seasonsFilterSeasonalAssetsAndWinterGround() throws {
         let m = try Repo.library.mountainWithLandscape(id: "kosciuszko")
         let b = try Comp.builder("kosciuszko") { o in

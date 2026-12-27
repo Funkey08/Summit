@@ -276,6 +276,7 @@ final class BuildContext {
         // a little block shading: faces are a gentle step from the lit tone unless a composition asks for more
         let shade = max(0, min(1, seasonalValue(mo?["shade"])?.number ?? Self.defaultShade))
         let specs = faceSpecs(mo?["faces"])
+        let tracedFaces = tracedFaceSpecs(mo?["faces"])
         for (i, L) in layers.enumerated() {
             guard L.ridge.count >= 3 else { continue }
             var ridge = L.ridge.map { $0.isFinite ? $0 : 900 }
@@ -320,7 +321,7 @@ final class BuildContext {
                 let snowline = seasonalValue(snowOpt?["line"])?.number ?? seasonalValue(snowOpt)?.number ?? land.snowline ?? (m.snow != nil ? 0.3 : 0)
                 let snowBase = seasonalValue(snowOpt?["base"])?.number ?? base
                 let heroFaces = MountainShapes.shadeFaces(ridge, away: away, seed: 5, minProminence: seasonalValue(mo?["faceProminence"])?.number ?? 40,
-                                                          bottom: base, depthFraction: seasonalValue(mo?["faceDepth"])?.number, specs: specs)
+                                                          bottom: base, depthFraction: seasonalValue(mo?["faceDepth"])?.number, specs: specs) + tracedFaces
                 layer = RidgeLayer(index: i, role: .hero, points: pts, distanceTone: 1, material: nil, rocky: true,
                                    faces: heroFaces.map(\.polygon),
                                    facets: mo?["facets"]?.bool == false ? [] : MountainShapes.shadeFaces(ridge, away: away, seed: 77, minProminence: 12,
@@ -392,10 +393,26 @@ final class BuildContext {
     func faceSpecs(_ v: JSONValue?) -> [FaceSpec]? {
         guard let list = seasonalValue(v)?.array else { return nil }
         return list.compactMap { f -> FaceSpec? in
-            guard f.object != nil else { return nil }
+            guard f.object != nil, f["points"] == nil else { return nil }
             let x = xValue(f["x"], m.summit.x)
             let side: Int? = f["side"]?.string == "left" ? -1 : f["side"]?.string == "right" ? 1 : nil
             return FaceSpec(x: x, side: side, strength: f["strength"]?.number.map { max(0, min(1, $0)) }, depth: f["depth"]?.number)
+        }
+    }
+
+    /// `mountain.faces` entries with `points`: a shaded face traced by hand from a photograph (frame
+    /// units, clipped to the hero), `[{"points": [[x, y], ...], "strength": 0.45}]`. It shades rock and snow
+    /// exactly like a computed face, so it follows the real crest instead of a generated spine.
+    func tracedFaceSpecs(_ v: JSONValue?) -> [ShadeFace] {
+        guard let list = seasonalValue(v)?.array else { return [] }
+        return list.compactMap { f -> ShadeFace? in
+            guard let raw = f["points"]?.array else { return nil }
+            let poly = raw.compactMap { p -> CGPoint? in
+                guard let a = p.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+                return CGPoint(x: x, y: y)
+            }
+            guard poly.count >= 3 else { return nil }
+            return ShadeFace(polygon: poly, strength: f["strength"]?.number.map { max(0, min(1, $0)) })
         }
     }
 

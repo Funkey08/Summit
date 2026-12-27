@@ -84,6 +84,11 @@ gentle step (`shade` 0.5). Fuji keeps the board's one clear shaded side with `"s
 `faces` places the faces by hand: one face per entry, on the summit or shoulder nearest `x`.
 `side` is `"auto"` (away from the light), `"left"` or `"right"`. `strength` overrides `shade`
 for that face. `depth` (0-1) stops the face part of the way down, and the face tapers to a point.
+A face entry with `points` instead (`{"points": [[x, y], ...], "strength": 0.45}`, frame units, clipped to the
+hero) is a face traced from a photograph: it shades rock and snow like a computed face but follows the real
+crest (Manaslu: the crest from the main summit down-right, the face under the pinnacle in shade). Bend the crest
+in a few small steps (never a ruler line) and put the polygon's other edges in the sky or behind the near ridge,
+so only the crest edge shows. A list holding only traced faces has no computed faces.
 ```json
 "mountain": {
   "shade": 0.45,
