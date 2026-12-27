@@ -273,7 +273,7 @@ class Scene:
         for y in range(LAKE1 + 2, H):
             t = (y - LAKE1) / float(H - LAKE1)
             xc = 96 - 50 * t + 9 * math.sin(t * 7.0)
-            w = 2 if t < 0.5 else 3
+            w = 2 if t < 0.3 else 3 if t < 0.7 else 4
             for dx in range(w):
                 self.stream.append((y, int(round(xc)) + dx))
         # wild horses grazing at ~30 m (notes: ~11 art px tall, ~17 long), one head down, one looking up (ref-5)
