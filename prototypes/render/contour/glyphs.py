@@ -310,6 +310,17 @@ def g_flagline(d, x, y, s, st, rng):
         _R(d, fx - s * 0.05, fy, fx + s * 0.05, fy + s * 0.13, cols[j % 5])
 
 
+def g_protea(d, x, y, s, st, rng):
+    """King protea shrub: grey-green leaves and a big pink cup flower with a pale crown."""
+    _E(d, x - s * 0.45, y - s * 0.45, x + s * 0.45, y, st.get("g_protea_leaf", (110, 130, 100)))
+    for fx in (-0.18, 0.2):
+        cx, cy = x + s * fx, y - s * 0.5
+        _P(d, [(cx - s * 0.2, cy - s * 0.25), (cx - s * 0.12, cy + s * 0.08), (cx + s * 0.12, cy + s * 0.08),
+               (cx + s * 0.2, cy - s * 0.25), (cx + s * 0.08, cy - s * 0.12), (cx, cy - s * 0.28),
+               (cx - s * 0.08, cy - s * 0.12)], st.get("g_protea", (226, 120, 150)))
+        _E(d, cx - s * 0.08, cy - s * 0.12, cx + s * 0.08, cy + s * 0.02, st.get("g_protea_core", (246, 226, 214)))
+
+
 SHAPES = {k[2:]: v for k, v in globals().items() if k.startswith("g_")}
 
 

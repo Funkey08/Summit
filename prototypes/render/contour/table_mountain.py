@@ -45,7 +45,8 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=300, sun_alt=35,
              city=[(255, 214, 130), (240, 190, 110), (255, 236, 180)], ship=(16, 18, 30), ship_red=(60, 30, 40),
              kite=[(90, 40, 50), (110, 96, 50), (30, 60, 100)], foam=(120, 130, 170),
              g_wall=(120, 124, 150), g_roof_jp=[(50, 52, 70), (70, 44, 50)], g_pampas=(70, 70, 90), g_pampas_stem=(50, 50, 66),
-             g_window=(255, 200, 110), cloth=(150, 160, 204), cloth_shade=(96, 104, 150), night=True)
+             g_window=(255, 200, 110), cloth=(150, 160, 204), cloth_shade=(96, 104, 150), night=True,
+             g_protea=(110, 60, 84), g_protea_leaf=(40, 50, 58), g_protea_core=(130, 122, 140))
 
 DUSK = dict(DAY, sun_az=300, sun_alt=8, shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
             sky=[(80, 96, 170), (118, 120, 186), (166, 140, 190), (214, 160, 180), (240, 184, 166), (250, 206, 172),
@@ -149,7 +150,8 @@ def glyphs():
     g = []
     for i, (k, fx, dy, s) in enumerate([("house_jp", 0.08, 0.018, 1.4), ("house_jp", 0.13, 0.026, 1.6),
                                          ("pampas", 0.2, 0.03, 1.2), ("pampas", 0.86, 0.03, 1.1),
-                                         ("house_jp", 0.92, 0.022, 1.5), ("house_jp", 0.955, 0.016, 1.2)]):
+                                         ("house_jp", 0.92, 0.022, 1.5), ("house_jp", 0.955, 0.016, 1.2),
+                                         ("protea", 0.245, 0.03, 1.3), ("protea", 0.815, 0.032, 1.2), ("protea", 0.83, 0.02, 0.9)]):
         g.append(dict(kind=k, fx=fx, fy=crest(fx) + dy, size=s, check=False, seed=i + 1))
     return g
 
