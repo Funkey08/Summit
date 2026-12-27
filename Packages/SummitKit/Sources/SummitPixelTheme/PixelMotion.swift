@@ -161,7 +161,11 @@ public struct PixelTime: Sendable, Hashable {
     public var hour: Double
     /// Animation seconds (drives the motion), frame-quantised.
     public var seconds: Double
-    public init(hour: Double, seconds: Double) { self.hour = hour; self.seconds = seconds }
+    /// The climb's progress 0...1 (drives a layer folder's `trail` item: walked route and hiker); nil = no trail.
+    public var progress: Double?
+    public init(hour: Double, seconds: Double, progress: Double? = nil) {
+        self.hour = hour; self.seconds = seconds; self.progress = progress
+    }
 }
 
 /// What a pixel art direction provides. The engine owns canvas, palette resolution, scaling, clock and checks;

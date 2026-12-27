@@ -20,6 +20,81 @@ public struct PixelLayerScene: PixelScene {
         case layer(name: String, pixels: [UInt8])
         case sprite(name: String, sheet: [UInt8], sheetWidth: Int, frameWidth: Int, frameHeight: Int, track: [[Int]])
         case reflect(name: String, axis: Int, fill: UInt8, lut: [UInt8], shift: [[Int]])
+        case trail(Trail)
+    }
+
+    /// The climb's route in art pixels and a hiker sprite, drawn from `PixelTime.progress` (docs/pixel-layers.md,
+    /// `trail`). Reference: `prototypes/pixel/export/trail.py` (`raster`, `draw_trail`).
+    public struct Trail: Sendable {
+        public struct Pixel: Sendable, Equatable { public let x: Int, y: Int; public let progress: Double }
+        public let name: String
+        /// The route rasterised in path order (whole-pixel lines between the points, progress interpolated).
+        public let path: [Pixel]
+        public let walked: UInt8
+        public let ahead: UInt8?
+        public let dashOn: Int, dashOff: Int
+        /// Visible where the mask is not transparent (nil = everywhere on the canvas).
+        public let mask: [UInt8]?
+        public let hiker: Hiker?
+
+        public struct Hiker: Sendable {
+            public let sheet: [UInt8]
+            public let sheetWidth: Int, frameWidth: Int, frameHeight: Int
+            public let anchorX: Int, anchorY: Int
+            public let track: [Int]
+        }
+
+        /// Whole-pixel lines between integer points: n = max(|dx|, |dy|) steps; step j at
+        /// x0 + sign(dx) * ((2|dx|j + n) / 2n) (same for y); a pixel equal to the previous one is skipped.
+        public static func raster(_ points: [(x: Int, y: Int, p: Double)]) -> [Pixel] {
+            var out: [Pixel] = []
+            for (i, pt) in points.enumerated() {
+                if i == 0 { out.append(Pixel(x: pt.x, y: pt.y, progress: pt.p)); continue }
+                let a = points[i - 1]
+                let dx = pt.x - a.x, dy = pt.y - a.y
+                let n = max(abs(dx), abs(dy))
+                if n == 0 {
+                    if let l = out.last, pt.p > l.progress { out[out.count - 1] = Pixel(x: l.x, y: l.y, progress: pt.p) }
+                    continue
+                }
+                for j in 1...n {
+                    let px = a.x + (dx > 0 ? 1 : -1) * ((2 * abs(dx) * j + n) / (2 * n))
+                    let py = a.y + (dy > 0 ? 1 : -1) * ((2 * abs(dy) * j + n) / (2 * n))
+                    let q = a.p + (pt.p - a.p) * Double(j) / Double(n)
+                    if let l = out.last, l.x == px, l.y == py { continue }
+                    out.append(Pixel(x: px, y: py, progress: q))
+                }
+            }
+            return out
+        }
+
+        /// Draws the route (walked solid, ahead dashed) and the hiker at the last visible walked pixel (or, before
+        /// the route comes into view, at its first visible pixel).
+        func draw(into img: inout [UInt8], width W: Int, height H: Int, progress: Double, frame f: Int, transparent T: UInt8) {
+            var last: (Int, Int)? = nil, first: (Int, Int)? = nil
+            let period = max(1, dashOn + dashOff)
+            for (k, p) in path.enumerated() {
+                guard p.x >= 0, p.x < W, p.y >= 0, p.y < H else { continue }
+                if let m = mask, m[p.y * W + p.x] == T { continue }
+                if first == nil { first = (p.x, p.y) }
+                if p.progress <= progress {
+                    img[p.y * W + p.x] = walked
+                    last = (p.x, p.y)
+                } else if let a = ahead, k % period < dashOn {
+                    img[p.y * W + p.x] = a
+                }
+            }
+            guard let h = hiker, let at = last ?? first else { return }
+            let n = h.track[f % h.track.count]
+            guard n >= 0 else { return }
+            for y in 0..<h.frameHeight {
+                for x in 0..<h.frameWidth {
+                    let v = h.sheet[y * h.sheetWidth + n * h.frameWidth + x]
+                    let X = at.0 - h.anchorX + x, Y = at.1 - h.anchorY + y
+                    if v != T, X >= 0, X < W, Y >= 0, Y < H { img[Y * W + X] = v }
+                }
+            }
+        }
     }
 
     public struct LayerSet: Sendable {
@@ -75,6 +150,16 @@ public struct PixelLayerScene: PixelScene {
     /// True when `dir` holds a layer folder this loader can read (the app's switch for the Pixel look).
     public static func exists(at dir: URL) -> Bool {
         FileManager.default.fileExists(atPath: dir.appendingPathComponent("palettes.json").path)
+    }
+
+    /// The layer folder for a peak under `root` (the bundle's `pixel/`): the pixel set's export `<id>-set/`
+    /// (pixlib, prototypes/pixel/set) when present, else `<id>/` (older single exports such as the board Fuji).
+    public static func directory(forPeak id: String, in root: URL) -> URL? {
+        for name in ["\(id)-set", id] {
+            let d = root.appendingPathComponent(name, isDirectory: true)
+            if exists(at: d) { return d }
+        }
+        return nil
     }
 
     /// The keyframe for an hour: the sky phase the hour is closest to (as the block look's `SkyState`), mapped
@@ -133,6 +218,8 @@ public struct PixelLayerScene: PixelScene {
                         img[y * W + x] = lut[Int(upper[src * W + sx])]
                     }
                 }
+            case let .trail(t):
+                if let p = time.progress { t.draw(into: &img, width: W, height: H, progress: p, frame: f, transparent: T) }
             }
         }
         for y in 0..<min(canvas.height, H) {
@@ -185,6 +272,36 @@ public struct PixelLayerScene: PixelScene {
                 var lut = (it["lut"] as? [Int] ?? []).map { UInt8(clamping: $0) }
                 lut += (lut.count..<256).map { UInt8($0) }      // indices past the table reflect as themselves
                 stack.append(.reflect(name: nm, axis: axis, fill: UInt8(it["fill"] as? Int ?? 0), lut: lut, shift: shift))
+            case "trail":
+                let raw = it["points"] as? [[NSNumber]] ?? []
+                guard raw.count >= 1, raw.allSatisfy({ $0.count >= 3 }), let walked = it["walked"] as? Int else {
+                    throw LoadError("\(name)/\(nm): trail needs points [[x, y, progress], ...] and walked")
+                }
+                let pts = raw.map { (x: $0[0].intValue, y: $0[1].intValue, p: $0[2].doubleValue) }
+                let dash = it["dash"] as? [Int] ?? [1, 0]
+                var mask: [UInt8]? = nil
+                if let mp = it["mask"] as? String {
+                    let png = try IndexedPNG(url: dir.appendingPathComponent(mp))
+                    guard png.width == width, png.height == height else { throw LoadError("\(name)/\(nm): mask is \(png.width)x\(png.height)") }
+                    mask = png.pixels
+                }
+                var hiker: Trail.Hiker? = nil
+                if let h = it["hiker"] as? [String: Any] {
+                    let png = try IndexedPNG(url: dir.appendingPathComponent(h["sheet"] as? String ?? ""))
+                    let fw = h["frameWidth"] as? Int ?? png.width, fh = h["frameHeight"] as? Int ?? png.height
+                    let anchor = h["anchor"] as? [Int] ?? [fw / 2, fh - 1]
+                    let track = h["track"] as? [Int] ?? [0]
+                    guard !track.isEmpty, loopFrames % track.count == 0, fh <= png.height, anchor.count == 2,
+                          track.allSatisfy({ ($0 + 1) * fw <= png.width }) else {
+                        throw LoadError("\(name)/\(nm): bad hiker sheet or track")
+                    }
+                    hiker = Trail.Hiker(sheet: png.pixels, sheetWidth: png.width, frameWidth: fw, frameHeight: fh,
+                                        anchorX: anchor[0], anchorY: anchor[1], track: track)
+                }
+                stack.append(.trail(Trail(name: nm, path: Trail.raster(pts), walked: UInt8(clamping: walked),
+                                          ahead: (it["ahead"] as? Int).map { UInt8(clamping: $0) },
+                                          dashOn: dash.first ?? 1, dashOff: dash.count > 1 ? dash[1] : 0,
+                                          mask: mask, hiker: hiker)))
             default:
                 throw LoadError("\(name)/\(nm): unknown item type")
             }

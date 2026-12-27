@@ -18,8 +18,9 @@ import SwiftUI
 //
 // Motion: frames advance at the layer set's own rate, capped at 12 fps, and
 // stop when the view is gone, the app is not active, or Reduce Motion is on.
-// The trail and hiker are the ones baked into the layers (the board export bakes
-// progress 0.55); the app's own hiker is not drawn on top yet.
+// The trail and hiker come from the folder's `trail` item, drawn from the
+// climb's progress (a folder without one shows only what its art bakes in,
+// e.g. the board Fuji's trail at progress 0.55).
 
 enum PixelLook {
     /// Loaded scenes by peak id (nil = no folder or it failed to load), loaded once each.
@@ -32,9 +33,8 @@ enum PixelLook {
     static func scene(for mountain: Mountain, library: MountainLibrary?) -> PixelLayerScene? {
         guard !mountain.custom, let root else { return nil }
         if let hit = cache[mountain.id] { return hit }
-        let dir = root.appendingPathComponent(mountain.id, isDirectory: true)
         var loaded: PixelLayerScene? = nil
-        if PixelLayerScene.exists(at: dir) {
+        if let dir = PixelLayerScene.directory(forPeak: mountain.id, in: root) {
             loaded = try? PixelLayerScene(directory: dir, mountain: mountain)
         }
         cache[mountain.id] = loaded
@@ -60,6 +60,8 @@ struct PixelSceneView: View {
     var scene: PixelLayerScene
     /// In-game hour (picks the palette keyframe).
     var hour: Double
+    /// Climb progress 0...1 for the layer folder's `trail` item (walked route + hiker); nil hides the trail.
+    var progress: Double?
     var focusX: CGFloat?
     /// When the animation clock started (seconds since then drive the loop).
     var start: Date
@@ -83,7 +85,7 @@ struct PixelSceneView: View {
             TimelineView(.animation(minimumInterval: 1 / fps, paused: !animated || !visible || scenePhase != .active)) { tl in
                 let seconds = animated ? max(0, tl.date.timeIntervalSince(start)) : 0
                 let frame = FrameClockTime.quantised(seconds, fps: fps)
-                if let image = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: frame), scale: 1).image {
+                if let image = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: frame, progress: progress), scale: 1).image {
                     Image(decorative: image, scale: 1)
                         .resizable()
                         .interpolation(.none)

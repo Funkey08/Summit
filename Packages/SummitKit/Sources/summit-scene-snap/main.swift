@@ -22,6 +22,8 @@ struct Options {
     var peaks: [String] = []
     var hours: [Double?] = [nil]
     var progress = 0.4
+    /// True when `--progress` was given (pixel layer folders then draw their `trail` item at it).
+    var progressGiven = false
     var out = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
     var size = CGSize(width: 1600, height: 900)
     var sheet = false
@@ -61,7 +63,7 @@ func parse() -> Options {
         switch a {
         case "--peaks": o.peaks = value().split(separator: ",").map(String.init)
         case "--hours": o.hours = value().split(separator: ",").map { $0 == "auto" ? nil : Double($0) }
-        case "--progress": o.progress = Double(value()) ?? 0.4
+        case "--progress": o.progress = Double(value()) ?? 0.4; o.progressGiven = true
         case "--out": o.out = URL(fileURLWithPath: value())
         case "--size":
             let p = value().split(separator: "x").compactMap { Double($0) }
@@ -245,7 +247,7 @@ if !o.trailStats.isEmpty {
                 var worstOff = 0, worstBroken = 0, maxColours = 0, maxIdx = 0, ms = 0.0
                 for f in 0..<o.pixelFrames {
                     let t0 = Date()
-                    let fr = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: clock.time(ofFrame: f)), scale: layout.scale,
+                    let fr = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: clock.time(ofFrame: f), progress: o.progressGiven ? o.progress : nil), scale: layout.scale,
                                                   crop: (1280, 820), measure: true)
                     ms += Date().timeIntervalSince(t0) * 1000
                     guard let img = fr.image, let s = fr.stats else { continue }
@@ -257,7 +259,7 @@ if !o.trailStats.isEmpty {
                              tag, o.pixelFrames, o.fps, Double(o.pixelFrames) / o.fps, entries, maxColours, maxIdx, worstOff, worstBroken, ms / Double(max(1, o.pixelFrames))))
             } else {
                 let t0 = Date()
-                let fr = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: o.time), scale: layout.scale, crop: (1280, 820), measure: true)
+                let fr = PixelRenderer.render(scene, at: PixelTime(hour: hour, seconds: o.time, progress: o.progressGiven ? o.progress : nil), scale: layout.scale, crop: (1280, 820), measure: true)
                 let ms = Date().timeIntervalSince(t0) * 1000
                 guard let img = fr.image, let s = fr.stats else { continue }
                 try writePNG(img, o.out.appendingPathComponent("\(tag)-app.png"))

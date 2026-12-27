@@ -99,6 +99,7 @@ struct SceneHost: View {
             if style == .pixel, let pixel = PixelLook.scene(for: mountain, library: libs.library) {
                 // The Pixel look, where the peak has a layer folder; every other peak keeps the block look.
                 PixelSceneView(scene: pixel, hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
+                               progress: showTrail ? max(0, min(1, progress)) : nil,
                                focusX: focusX, start: start, animated: !reduceMotion)
                     .overlay(alignment: .topTrailing) {
                         if posterLabel {
