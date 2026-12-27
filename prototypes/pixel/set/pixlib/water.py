@@ -1,0 +1,110 @@
+"""Water: reflections inside the palette (LUT), whole-pixel mirror, broken waterline, ripples, glitter by
+colour cycling, light streaks at night. Everything periodic in the loop (nf frames)."""
+import math
+import numpy as np
+from .canvas import W, H, rng, vnoise
+
+
+def make_lut(P, cand_ramps, tint_ramp='water', tint_step=4, mix=0.42, dark=0.92):
+    """Map every palette index to its reflection colour, chosen from the candidate ramps (no alpha).
+    reflection = (colour * (1-mix) + water[tint_step] * mix) * dark, snapped to the nearest candidate."""
+    cols = np.array(P.cols, dtype=float)
+    tint = np.array(P.cols[P.ramp(tint_ramp)[tint_step]], dtype=float)
+    cand = sorted({i for r in cand_ramps for i in P.ramp(r)})
+    cc = np.array([P.cols[i] for i in cand], dtype=float)
+    lut = np.zeros(len(cols), dtype=np.int16)
+    for i, c in enumerate(cols):
+        t = (c * (1 - mix) + tint * mix) * dark
+        lut[i] = cand[int(((cc - t) ** 2).sum(1).argmin())]
+    return lut
+
+
+def waterline(P, water_ramp='water', seed=97, night=False):
+    """A broken edge row: short calm sky-lit runs where sheltered, -1 (= the shore's own dark reflection)
+    elsewhere. Never one ruled pale line across the frame. Callers add jetties into the returned row."""
+    wr = P.ramp(water_ramp)
+    en = vnoise(seed)
+    row = np.full(W, -1, dtype=np.int16)
+    for x in range(W):
+        v = en(x * 0.18)
+        if v > 0.74 and not night:
+            row[x] = wr[1]
+        elif v > 0.72:
+            row[x] = wr[2]
+    return row
+
+
+class Glitter:
+    """A glitter path under the sun/moon by colour cycling: fixed glint cells, each cycling through
+    (glint, light water, off) with its own phase, every 2 frames. Periodic if nf % (2*len(cycle)) == 0."""
+
+    def __init__(self, P, x, y0, y1, n=40, seed=1000, spread0=5, spread_k=0.9, water_ramp='water'):
+        r = rng(seed)
+        self.cells = []
+        for _ in range(n):
+            yy = y0 + int(r.random() ** 1.3 * (y1 - y0))
+            sp = spread0 + (yy - y0) * spread_k
+            xx = int(round(x + (r.random() - 0.5) * 2 * sp))
+            ln = 1 + int(r.random() * 3 + (yy - y0) * 0.04)
+            self.cells.append((xx, yy, ln, int(r.random() * 8)))
+        wr = P.ramp(water_ramp)
+        self.cycle = [P('glint'), P('glint'), wr[0], -1, -1, wr[0], -1, -1]
+
+    def draw(self, img, fi):
+        L = len(self.cycle)
+        for xx, yy, ln, ph in self.cells:
+            c = self.cycle[(fi // 2 + ph) % L]
+            if c < 0:
+                continue
+            for j in range(ln):
+                if 0 <= xx + j < W and 0 <= yy < H:
+                    img[yy, xx + j] = c if (j < ln - 1 or ln == 1) else self.cycle[2]
+
+
+def paint_lake(P, img, upper, wy, lut, fi, nf, edge=None, night=False, water_ramp='water',
+               calm=10, ripple_seed=11, shimmer=0.35):
+    """Paint rows wy..H-1 as the lake: whole-pixel mirror of `upper` about row wy (tinted via lut), a row
+    shimmer that grows with distance from the shore, sparse irregular ripple dashes that drift exactly
+    their 64 px period per loop (seamless), none in the first `calm` rows so the mountain's reflection
+    reads. edge: optional row (W,) for the waterline (-1 keeps the reflection)."""
+    wr = P.ramp(water_ramp)
+    ph = 2 * math.pi * fi / nf
+    r = rng(ripple_seed)
+    for y in range(wy, H):
+        src = 2 * wy - y - 1
+        dy = y - wy
+        sh = int(round(math.sin(y * 1.3 + ph * 4) * (shimmer + max(0, dy - calm) * 0.05)))
+        row = lut[np.roll(upper[src], sh)] if src >= 0 else np.full(W, wr[5], dtype=np.int16)
+        img[y] = row
+        # ripples: each row gets 1-2 dashes per 64 px at its own phase and length
+        if dy > calm:
+            drift = (fi * 64 // nf) * (1 if y % 2 else -1)
+            k = 1 + (dy > 30)
+            starts = (r.random(k) * 64).astype(int)
+            lens = 1 + (r.random(k) * (1 + dy / 12)).astype(int)
+            dark = r.random() < 0.35
+            for s, ln in zip(starts, lens):
+                for x0 in range(-64, W + 64, 64):
+                    for j in range(ln):
+                        xx = (x0 + s + j + drift)
+                        if 0 <= xx < W:
+                            img[y, xx] = (wr[5] if dark else (wr[1] if not night else wr[2]))
+        else:
+            r.random(5)
+        if dy == 0 and edge is not None:
+            e = edge >= 0
+            img[y, e] = edge[e]
+
+
+def light_streaks(P, img, lights, wy, fi, nf, water_ramp='water'):
+    """Night: broken vertical streaks under each light (x, y), re-seeded every 3 frames (periodic)."""
+    wr = P.ramp(water_ramp)
+    ph = 2 * math.pi * fi / nf
+    lr = rng(3000 + (fi // 3) % max(1, nf // 3))
+    for (lx, ly) in lights:
+        ln = 6 + 2 * (wy - ly) + int(lr.random() * 7)
+        for yy in range(wy + 1, min(H, wy + 1 + ln)):
+            if lr.random() < 0.85 - 0.6 * (yy - wy) / ln:
+                xx = lx + int(round(math.sin(yy * 1.3 + ph * 4) * 0.6))
+                if 0 <= xx < W:
+                    img[yy, xx] = P('lamp') if (yy - wy) < 4 else P('win') if lr.random() < 0.5 else wr[0]
