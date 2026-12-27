@@ -299,6 +299,8 @@ class Scene:
                         fg[y, x] = br[0] if y <= ya + 1 else br[1]
                     elif y <= ya + 2:
                         fg[y, x] = br[2]                            # the shaded inner wall under the rim
+                    elif yb - ya >= 14 and y <= ya + 4:             # pm9 (ref-6): one stepped ledge down
+                        fg[y, x] = br[1] if y == ya + 3 else br[2]
                     else:
                         # pm9: calm water (no brick-dash): sky reflection paling toward the near rim, a
                         # few long soft ripple dashes on alternate rows only
@@ -310,7 +312,8 @@ class Scene:
                                 vnoise(47)((x - 1) * 0.07 + (y - 1) * 3.1) > 0.72:
                             fg[y, x] = wa[2]                         # the trough under each ripple crest
                         # the far bank's trees mirrored in the top rows of the water (dark, broken)
-                        if y <= ya + 3 + int(vnoise(48)(x * 0.4) * 2.5):
+                        wtop = ya + (5 if yb - ya >= 14 else 3)
+                        if y <= wtop + int(vnoise(48)(x * 0.4) * 2.5):
                             fg[y, x] = P.ramp('mango')[2] if not night else wa[3]
         # low brick edging along both sides of the path (pavilion-base kerbs), 2 px, broken at gaps
         for side in (-1, 1):
