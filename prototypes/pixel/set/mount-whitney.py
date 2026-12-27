@@ -146,6 +146,7 @@ class Scene:
         lc = np.array([sp[2] for sp in spurs]); ls = np.array([sp[3] for sp in spurs])
         tl = P.ramp('talus')
         sfing = {P.ramp('snow')[2], P.ramp('snow')[3]}       # pm10: shaded snow fingers read as scratches
+        lq = np.sin(np.array([sp[0] for sp in spurs]) * 12.9898) * 0.3
         ll = np.array([sp[4] for sp in spurs]); lg = np.array([sp[5] for sp in spurs])
         for y in range(H):
             for x in range(W):
@@ -154,7 +155,8 @@ class Scene:
                     continue
                 qx = x + (n2(x / 7.0, y / 5.0) - 0.5) * 3.0
                 dy = y - ly
-                cx = lx + ll * np.maximum(dy, 0)
+                dpos = np.maximum(dy, 0)
+                cx = lx + ll * dpos + lq * dpos * dpos / 70.0     # pm10: spurs curve as they fan out (no ruled lines)
                 f = lc - np.abs(qx - cx) * ls - np.where(dy < -1, 1e6, 0.0) + lg * np.maximum(dy, 0)
                 o = np.argsort(f)
                 i1, i2 = o[-1], o[-2]
