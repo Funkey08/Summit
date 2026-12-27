@@ -206,6 +206,15 @@ def render(mode, out, OW, OH):
     spoly(cv, gl2, P['glacier'])
     with Clip(cv, smooth_path(gl2)):
         ir = R(23)
+        # medial moraines: two tapering rubble stripes curving down-glacier from the icefall foot
+        for k, (y0, w0) in enumerate([(516, 9), (534, 7)]):
+            top = [(x, y0 + (700 - x) * (0.07 + 0.02 * k) + 3 * math.sin(x / 61 + k)) for x in range(-20, 760, 20)]
+            wid = [w0 * (0.4 + 0.6 * (760 - x) / 780) for x, _ in top]
+            poly(cv, top + [(x, y + w) for (x, y), w in zip(top[::-1], wid[::-1])], P['glacier2'])
+        # lateral moraine crest along the near edge, lit top
+        lat = [(x, 590 - x * 0.04 + 4 * math.sin(x / 47)) for x in range(-20, 1320, 20)]
+        poly(cv, lat + [(1320, 660), (-20, 660)], P['moraine2'])
+        poly(cv, lat + [(x, y + 5) for x, y in lat[::-1]], P['moraine'])
         # penitente ridges down the glacier centre, grouped in clusters (not one even row)
         for cxg, n in [(200, 9), (330, 12), (470, 8), (600, 14), (760, 10)]:
             for k in range(n):
