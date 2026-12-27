@@ -22,7 +22,7 @@ from pixlib.canvas import despeckle                           # noqa: E402
 
 W, H, SCALE = 320, 205, 4
 NAMES = ('sky0 sky1 sky2 sky3 sky4 cl0 cl1 cl2 cl3 sn0 sn1 sn2 sn3 gr0 gr1 gr2 gr3 hz0 hz1 hz2 '
-         'fv0 fv1 fv2 fv3 gn0 gn1 gn2 gn3 gs0 gs1 gs2 wood roof lamp star moon').split()
+         'fv0 fv1 fv2 fv3 gn0 gn1 gn2 gn3 gs0 gs1 gs2 wood roof lamp star moon rf0 rf1 st0 ar0').split()
 I = {n: i for i, n in enumerate(NAMES)}
 DAY = dict(
     sky0='#2c5fab', sky1='#386fbb', sky2='#4683c9', sky3='#5e9bd6', sky4='#86b6e2',
@@ -33,17 +33,19 @@ DAY = dict(
     fv0='#5d7d6a', fv1='#466752', fv2='#355341', fv3='#253d30',            # spruce/larch valley side in haze
     gn0='#b3b7a6', gn1='#8f9585', gn2='#6c7265', gn3='#4b5148',            # Aiguilles Rouges gneiss
     gs0='#9aa457', gs1='#76823f', gs2='#55602e',                           # alpine grass
-    wood='#5a3e2c', roof='#3b3534', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2')
+    wood='#5a3e2c', roof='#3b3534', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2',
+    rf0='#a3a8b9', rf1='#878da3', st0='#77746c', ar0='#b4505e')           # far rock band; stone footings
 NIGHT = dict(
     sky0='#04070f', sky1='#080e1f', sky2='#0d1630', sky3='#132042', sky4='#1a2a52',
     cl0='#6a789f', cl1='#535f88', cl2='#3e4a72', cl3='#2d3758',
     sn0='#c0cbea', sn1='#9ba8d2', sn2='#7886b6', sn3='#5a6797',
     gr0='#3d4262', gr1='#2e3350', gr2='#232741', gr3='#181b2f',
     hz0='#2b3961', hz1='#233056', hz2='#1d284b',
-    fv0='#18222c', fv1='#131c25', fv2='#0f161e', fv3='#0b1117',
-    gn0='#3c4256', gn1='#2f3446', gn2='#242838', gn3='#1a1d29',
-    gs0='#262c28', gs1='#1e231f', gs2='#161a17',
-    wood='#2a1f1c', roof='#16151a', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2')
+    fv0='#27353f', fv1='#202c35', fv2='#1a242d', fv3='#151d25',            # cycle 5: forest above the near
+    gn0='#2b303e', gn1='#21252f', gn2='#191c25', gn3='#12141b',            # slope in value (far lighter)
+    gs0='#222a24', gs1='#1b211c', gs2='#141915',
+    wood='#2a1f1c', roof='#16151a', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2',
+    rf0='#454b6b', rf1='#373c59', st0='#2a2a30', ar0='#2c2027')
 XS = np.arange(W)
 
 
@@ -90,6 +92,12 @@ def vnoise2(w, h, sx, sy, seed):
     return a * (1 - ty[:, None]) + b * ty[:, None]
 
 
+def _cellhash(a, b):
+    h = (a * 374761393 + b * 668265263) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return h ^ (h >> 16)
+
+
 def line_of(pts, seed=0, amp=0.0, step=3):
     px, py = zip(*pts)
     t = np.interp(XS, px, py)
@@ -105,23 +113,27 @@ MASSIF = [(0, 97), (14, 93), (30, 91), (46, 90), (60, 89), (70, 86), (79, 81), (
           (174, 67.4), (182, 69.2), (190, 72.5), (202, 77), (211, 80), (222, 84), (232, 88), (240, 93), (247, 94), (254, 97), (262, 98),
           (276, 103), (292, 108), (320, 113)]
 # granite needles standing above the base line: (x, height, half-width at base)
-NEEDLES = [(5, 6, 3), (15, 11, 2), (20, 5, 3), (33, 9, 4), (47, 7, 2), (52, 12, 3), (64, 6, 4), (79, 5, 3),
-           (93, 3, 3), (122, 5, 2)]                  # last: the Aiguille du Midi on the Tacul shoulder
+NEEDLES = [(4, 5, 3), (13, 10, 2), (17, 6, 2), (31, 8, 5), (44, 6, 2), (49, 13, 3), (53, 8, 2), (67, 5, 5),
+           (80, 7, 3), (84, 4, 2), (95, 3, 4), (122, 5, 2)]   # clustered groups (Charmoz/Grepon, Blaitiere, Plan),
+                                                             # last: the Aiguille du Midi on the Tacul shoulder
 PEAKS = [(163, 66), (79, 77), (121, 71), (211, 80), (248, 90)]
 
 
-def _tele(pts, base=124, k=1.45):
-    """Photo (telephoto) framing: the massif's rise above the valley line drawn 1.45x (ref-1 framing)."""
-    return [(x, int(round(base - (base - y) * k))) for x, y in pts]
+def _tele(pts, base=124, k=1.45, k_dome=1.38):
+    """Photo (telephoto) framing: the massif's rise above the valley line drawn 1.45x (ref-1 framing); cycle 5: the
+    dome side (x >= 120) only 1.3x so the dome sits lower against the needles (auditor c4, ref-2)."""
+    return [(x, int(round(base - (base - y) * (k if x < 104 else (k_dome if x >= 120 else
+                                                                   k + (k_dome - k) * (x - 104) / 16))))) for x, y in pts]
 
 
 MASSIF, PEAKS = _tele(MASSIF), _tele(PEAKS)
-NEEDLES = [(x, int(round(h * 1.45)), w) for x, h, w in NEEDLES]
+NEEDLES = [(x, int(round(h * 1.15)), w) for x, h, w in NEEDLES]   # cycle 5: spires below the dome's top (notes:
+                                                                   # Mont Blanc 8.3 deg up, the Plan 7.0)
 VALLEY = [(0, 128), (40, 124), (80, 121), (120, 120), (160, 121), (200, 123), (240, 126), (280, 128), (320, 130)]
 NEAR = [(0, 170), (30, 166), (70, 163), (110, 160), (150, 155), (190, 146), (224, 134), (252, 122), (276, 113),
         (298, 106), (320, 101)]
 REFUGE = (276, 112)
-MOON = (58, 26, 4)
+MOON = (268, 24, 5)            # upper right (the upper-left sky stays calm for a title); waxing, not the set sprite
 
 
 def sky(c, night):
@@ -136,7 +148,7 @@ def sky(c, night):
         for y in range(my - R, my + R + 1):
             for x in range(mx - R, mx + R + 1):
                 if (x - mx) ** 2 + (y - my) ** 2 <= R * R + 1:
-                    lit = (x - mx + 2) ** 2 + (y - my) ** 2 > (R - 1) ** 2
+                    lit = (x - mx + 3) ** 2 + (y - my) ** 2 > (R - 1) ** 2 + 2
                     c[y, x] = I['moon'] if lit or x > mx else I['sky1']
 
 
@@ -163,10 +175,26 @@ def massif(c):
     sl = np.minimum(sl, VALLEY_T - 8)
     big = vnoise2(W, H, 14, 6, 39)
     rocks = vnoise2(W, H, 7, 4, 40)
+    benchn = vnoise2(W, 4, 9, 2, 41)[1]
+    benchy = vnoise(W, 13, 42, 5) + vnoise(W, 5, 43, 1)
+    bench2 = vnoise2(W, H, 10, 4, 44)                  # cycle 5: coarser, so the ledge snow breaks into patches
     # the lit/shade split follows the skyline: a face is in shade where the ridge above it falls to the right;
     # sampled further left lower down, so shade planes run down-right from each summit (no vertical seams)
     falls = np.zeros(W, bool)
     falls[3:-3] = top[6:] - top[:-6] > 1
+    # cycle 5: a lit run narrower than 6 columns between shade planes drew a thin diagonal white/grey streak
+    # down the Gouter side (read as a drip / light beam): such short lit runs take the shade
+    x = 0
+    while x < W:
+        if not falls[x]:
+            x2 = x
+            while x2 < W and not falls[x2]:
+                x2 += 1
+            if x2 - x < 6 and x > 0 and x2 < W:
+                falls[x:x2] = True
+            x = x2
+        else:
+            x += 1
     for x in range(W):
         for y in range(top[x], VALLEY_T[x] + 1):
             xs_ = int(np.clip(x - (y - top[x]) * 0.6 + swob[y], 0, W - 1))
@@ -174,9 +202,10 @@ def massif(c):
             needle_zone = x < 100 and y < top[x] + 12
             snowy = (y < sl[x] and not needle_zone) or (needle_zone and big[y, x] > 0.84 and y > top[x] + 3)
             if x < 100:
-                # the needles (ref-1, ref-2): bare granite, snow only on the glacier bench below them and in
-                # narrow couloirs (drawn below); no round snow blobs on the spires
-                snowy = sl[x] - 7 <= y < sl[x]
+                # the needles (ref-1, ref-2): bare granite, snow only on ledges of the glacier bench below them
+                # (patchy, at varying heights and thickness, never one belt) and in a few couloirs (drawn below)
+                bt = 3 + int(benchn[x] * 5)
+                snowy = sl[x] - 4 - benchy[x] <= y < sl[x] - 4 - benchy[x] + bt and bench2[y, x] > 0.5
             if abs(x - 122) <= 3 and y < top[x] + 8:
                 snowy = False                             # the Midi's granite spire stands out of the snow
             if False:
@@ -191,16 +220,22 @@ def massif(c):
                 n = 'gr2' if shade else 'gr1'
                 if not shade and y - top[x] < 2 and x < 100:
                     n = 'gr0'
+                if y >= sl[x] + (0 if x >= 100 else -4 - benchy[x]):
+                    n = 'rf1' if shade else 'rf0'          # the lower rock band is far: lighter, toward the haze
+                    if x < 100:
+                        n = 'gr1' if shade else 'rf1'      # under the needles one step darker (no pale wall)
             c[y, x] = I[n]
     # couloirs between the needles: from each notch down to the glacier bench, 2-3 px, drifting a little
     nx_ = [n[0] for n in NEEDLES if n[0] < 100]
-    for a_, b_ in zip(nx_[:-1], nx_[1:]):
+    for gi, (a_, b_) in enumerate(zip(nx_[:-1], nx_[1:])):
+        if b_ - a_ < 8 or gi % 3 == 1:
+            continue                                      # only a few, wider gaps hold a couloir
         xn = (a_ + b_) // 2
-        y = top[xn] + 1
+        y = top[xn] + 2 + (gi * 5) % 7                    # each starts at its own height
         k = 0
-        while y < sl[xn] - 6 and k < 60:
+        while y < sl[xn] - 4 - benchy[xn] and k < 60:
             xx = xn + (k // 5) * (1 if xn % 2 else -1) // 2
-            for dx in range(2 + (1 if k % 6 < 2 else 0)):
+            for dx in range(2 + min(2, k // 7)):            # cycle 5: a wedge widening down-slope, not a streak
                 if 0 <= xx + dx < W and m[y, xx + dx]:
                     c[y, xx + dx] = I['sn1']
             y += 1
@@ -228,18 +263,9 @@ def massif(c):
                 x = xc + dx
                 if 0 <= x < W and m[y, x] and y > top[x] + 2:
                     c[y, x] = I['gr1' if dx == 0 else ('gr2' if dx < w - 1 else 'gr3')]
-    # glacier tongues reaching down toward the valley (ref-1: Bossons is the long one under the dome)
-    for (x0, ln, w0, drift) in ((214, 30, 8, 0.12), (242, 24, 6, 0.18)):
-        y0 = int(sl[x0]) - 2
-        e = vnoise(80, 4, x0, 1.0)
-        for i in range(ln):
-            y = y0 + i
-            w = max(1, int(round(w0 * (1 - i / ln) ** 0.7)) + (e[i] if i < ln - 4 else 0))
-            xc = int(round(x0 + i * drift))
-            for dx in range(w):
-                x = xc + dx
-                if 0 <= x < W and m[y, x]:
-                    c[y, x] = I['sn1' if dx < w - 2 else 'sn2']
+    # glacier tongues: drawn in bossons() after the forest (broad Bossons + short Taconnaz), not here
+    global SL
+    SL = sl.copy()
     # no 1-px lines on the massif: a 1-px feature between two equal neighbours takes their colour
     for _ in range(2):
         a, mm, b = c[:, :-2], c[:, 1:-1], c[:, 2:]
@@ -248,49 +274,141 @@ def massif(c):
         a, mm, b = c[:-2], c[1:-1], c[2:]
         fix = (a == b) & (mm != a) & m[1:-1]
         c[1:-1][fix] = a[fix]
+    # cycle 5: the Rochers Rouges (ref-1): ONE wide band of rock just under the summit on the north face, drawn after
+    # the 1-px cleanup so it keeps its shape: ragged in 2-px steps, thick in the middle, lit left / shaded right,
+    # a snow lip lying on its top edge
+    rr = vnoise(W, 2, 61, 1)
+    for x in range(160, 194):
+        u = (x - 160) / 33
+        th = int(round(2 + 3 * np.sin(np.pi * u) ** 0.7)) + rr[(x // 2) * 2]
+        y0 = top[x] + 11 + rr[(x // 2) * 2 + 1]
+        for k in range(max(2, th)):
+            if m[y0 + k, x]:
+                c[y0 + k, x] = I['rf0' if u < 0.4 else 'rf1']
+        if m[y0 - 1, x]:
+            c[y0 - 1, x] = I['sn0']
+    for _ in range(2):                                   # clean the band's own 1-px notches (title-row speckle)
+        a, mm, b = c[:, :-2], c[:, 1:-1], c[:, 2:]
+        fix = (a == b) & (mm != a) & m[:, 1:-1]
+        fix[:, :150] = False
+        fix[:, 200:] = False
+        c[:, 1:-1][fix] = a[fix]
     return top
 
 
 VALLEY_T = None
+SL = None
 
 
 def valley_side(c):
     """The forested foot of the massif across the Chamonix valley, in haze; a mist band lies in the valley."""
     t = VALLEY_T
+    # cycle 5 (auditor c4: 'flat horizontal green stripes'): the forested valley side as conifer masses on a few
+    # spurs falling down-left from the massif foot (ref-1), each spur lit on its left flank and shaded on its
+    # right, value darkening with depth along ragged (not ruled) boundaries; a crown line of spire tips on top
+    topn = vnoise(W, 11, 45, 2)
+    warp = vnoise(H, 9, 46, 3)
+    depthn = vnoise2(W, H, 12, 5, 47)
+    q = np.random.default_rng(48)
+    cents = []
+    g = -60.0
+    while g < W + 120:
+        g += 32 + q.random() * 26
+        cents.append(g)
+    cents = np.array(cents)
+    warp2 = vnoise2(W, H, 10, 7, 49)
     for x in range(W):
-        for y in range(t[x] - 6 + vnoise(W, 11, 45, 2)[x], H):
+        y_top = t[x] - 6 + topn[x]
+        for y in range(y_top, H):
             d = y - (t[x] - 6)
             if d < 0:
                 continue
-            # one calm band: a hazy top, the spruce slope, darker lower down (far light, near dark), crossed by a
-            # few spur planes falling down-left from the massif foot (ref-1): lit flank one step lighter
-            nm = 'hz1' if d < 2 else ('fv0' if d < 8 else ('fv1' if d < 20 else ('fv2' if d < 32 else 'fv3')))
-            for (sx, k, lw, sw) in ():   # (straight spur planes read as light beams; left off)
-                y0 = t[sx] - 6
-                if y < y0 + 3:
-                    continue
-                xs = sx + (y - y0) / k
-                dd = x - xs
-                if -lw <= dd < 0 and d >= 2:
-                    nm = 'fv0' if d < 22 else 'fv1'
-                elif 0 <= dd < sw and d >= 2:
-                    nm = 'fv2'
+            gg = x + 0.9 * d + warp[y] + (warp2[y, x] - 0.5) * 8
+            k = int(np.searchsorted(cents, gg))
+            lo = cents[k - 1] if k > 0 else gg - 30
+            hi = cents[k] if k < len(cents) else gg + 30
+            p = (gg - lo) / max(1.0, hi - lo)               # 0 at a spur crest .. 1 at the next
+            lit = p > 0.42                                  # lit flank left of each crest (down-left of it)
+            dd = d + (depthn[y, x] - 0.5) * 14
+            if dd < 18:
+                nm = 'fv0' if lit else 'fv1'
+            elif dd < 36:
+                nm = 'fv1' if lit else 'fv2'
+            else:
+                nm = 'fv2' if lit else 'fv3'
             c[y, x] = I[nm]
+        # crown line: spire tips of 2 px standing above the forest edge in groups with gaps
+        if (x // 2) % 3 != 2 and depthn[0, x] > 0.3:
+            for k in range(1, 1 + ((x // 2) * 7 % 3 > 0) + 1):
+                if y_top - k >= 0:
+                    c[y_top - k, x] = I['fv1']
 
 
 def bossons(c):
-    """The Glacier des Bossons tongue (ref-1): it pours from under the dome down through the forest toward the
-    valley floor, narrowing, lit on its left edge, its snout hidden by the near slope."""
+    """Cycle 5 (ref-1, auditor sev-1 'vertical white drips'): the Glacier des Bossons as ONE broad glacier: a wide
+    basin under the dome narrowing down-right through the rock band (an icefall of serac blocks where it steepens)
+    and into the forest, its body crossed by bowed crevasse bands, lit on the left, shaded on the right with a grey
+    lateral moraine, ending in a ragged blue-grey serac front above the forest floor. The Taconnaz to its right is
+    a short tapered tongue that stays on the mountain (ends at the rock band)."""
     t = VALLEY_T
-    e = vnoise(80, 5, 91, 1.2)
-    for i in range(34):
-        y = t[214] - 10 + i
-        w = max(2, int(round(9 - i * 0.16)) + e[i])
-        x0 = 212 + int(round(i * 0.35))
-        for dx in range(w):
-            x = x0 + dx
-            if 0 <= x < W and 0 <= y < H:
-                c[y, x] = I['sn1' if dx < 2 else ('sn2' if dx < w - 1 else 'sn3')]
+    q = np.random.default_rng(93)
+    e = vnoise(120, 4, 94, 1.0)
+    def body(y0, y1, x_top, x_bot, w_top, w_bot, front_rows, crev, seracs, seed):
+        jl = vnoise(120, 5, seed, 1.2)
+        jr = vnoise(120, 4, seed + 1, 1.3)
+        spans = []
+        for i, y in enumerate(range(y0, y1)):
+            f = i / max(1, y1 - y0 - 1)
+            xc = x_top + (x_bot - x_top) * f
+            w = w_top + (w_bot - w_top) * f ** 0.8
+            xl = int(round(xc - w / 2)) + jl[i]
+            xr = int(round(xc + w / 2)) + jr[i]
+            spans.append((y, xl, xr))
+        for i, (y, xl, xr) in enumerate(spans):
+            n = y1 - 1 - y                                   # rows above the snout
+            for x in range(max(0, xl), min(W, xr)):
+                u = (x - xl) / max(1, xr - xl)               # 0 left (lit) .. 1 right (shade)
+                nm = 'sn0' if u < 0.38 else ('sn1' if u < 0.78 else 'sn2')
+                if n < front_rows:                           # serac front: blue-grey ice face under a lit lip
+                    nm = 'sn3' if n < front_rows - 1 or u > 0.6 else 'sn1'
+                c[y, x] = I[nm]
+            # lateral moraine on the shaded right edge where the tongue is in the forest (2 px, grey)
+            if y >= t[min(W - 1, xr)] - 6 and n >= front_rows:
+                for x in (xr, xr + 1):
+                    if 0 <= x < W:
+                        c[y, x] = I['gr1']
+        # crevasse bands: bowed arcs across the body (ends curve up-glacier), each broken in 1-2 places,
+        # 2 rows (dark crack + its shaded lip), spaced irregularly
+        y = y0 + 8
+        while y < y1 - front_rows - 2:
+            i = y - y0
+            _, xl, xr = spans[i]
+            wd = xr - xl
+            for x in range(xl + 1, xr - 1):
+                u = (x - xl) / max(1, wd) * 2 - 1
+                yy = y - int(round(3.2 * u * u))
+                if y0 <= yy < y1 - 1:
+                    c[yy, x] = I['sn2' if u < 0.3 else 'sn3']
+                    if abs(u) < 0.75:
+                        c[yy + 1, x] = I['sn2' if u < 0.3 else 'sn3']
+            y += int(q.integers(6, 9))
+        # icefall: where the glacier steepens over the rock band, a row of serac blocks (each 2-4 px, lit top/left,
+        # blue shade right), offset rows so they never line up
+        for (ys, k) in seracs:
+            _, xl, xr = spans[ys - y0]
+            x = xl + int(q.integers(0, 2))
+            while x < xr - 1:
+                bw = int(q.integers(2, 5))
+                dy = int(q.integers(0, 2))
+                for xx in range(x, min(x + bw, xr)):
+                    c[ys + dy, xx] = I['sn0']
+                    c[ys + dy + 1, xx] = I['sn2' if xx == x + bw - 1 else 'sn1']
+                    c[ys + dy + 2, xx] = I['sn3']
+                x += bw + int(q.integers(1, 3))
+    # Bossons: from the dome's snow (y ~ SL) to its snout in the forest; the near slope hides its foot
+    y0 = int(SL[205]) - 4
+    body(y0, t[222] + 12, 204, 223, 26, 9, 3, True, ((y0 + 12, 0),), 95)
+    # (the Taconnaz tongue read as a second thin drip beside the rock; one broad glacier only)
 
 
 def mist(c):
@@ -336,8 +454,8 @@ def near(c, night):
             c[y, x] = I[nm]
     # July snow patches lying in hollows (ref-1): each its own shape (lopsided, tilted with the slope, one with a
     # notch), a shaded lower edge
-    for (x0, y0, w, h, skew, tilt) in ((22, 182, 34, 7, 0.35, -2), (232, 150, 20, 5, 0.7, 4), (266, 174, 40, 9, 0.55, 7),
-                                       (128, 172, 14, 4, 0.5, 1)):
+    for (x0, y0, w, h, skew, tilt) in ((22, 182, 34, 7, 0.35, -2), (232, 149, 18, 6, 0.6, 3), (266, 174, 40, 9, 0.55, 7),
+                                       (128, 171, 12, 5, 0.45, 1)):   # cycle 5: small patches thicker (no slivers)
         e = vnoise(80, 5, x0 + y0, 1.2)
         pk = max(1, int(w * skew))
         for i in range(w):
@@ -348,45 +466,103 @@ def near(c, night):
             for k in range(max(0, hh)):
                 y = y0 + k - (i * tilt) // w
                 if 0 <= y < H and y > t[x0 + i]:
-                    c[y, x0 + i] = I['sn0' if k < hh - 1 else 'sn2']
-    # gneiss boulders, each its own angular shape (off-centre high point, flat top of varied width), with a
-    # lit facet, a shaded facet and a contact shadow; sizes grow toward the viewer
+                    # seated in a hollow: the upper lip in shade, lit body, shaded lower rim, wet dark rock under it
+                    c[y, x0 + i] = I['sn1' if (k == 0 and hh > 2) else ('sn0' if k < hh - 1 else 'sn2')]
+            yb = y0 + max(0, hh) - (i * tilt) // w
+            if hh > 0 and 0 <= yb < H and yb > t[x0 + i]:
+                c[yb, x0 + i] = I['gn2']
+    # cycle 5 (auditor c4: one prism stamped five times): each boulder its own outline from 3-5 random top knots
+    # (blocky, slabby, leaning), a lit left facet split from the shaded right one by a slanted edge, a 2-row
+    # contact shadow; plus clustered scree and grass tufts so the nearest plane carries the most detail
     q = np.random.default_rng(74)
+    gt = vnoise2(W, H, 26, 11, 76)
+    gt2 = vnoise2(W, H, 8, 4, 78)
+    sc = vnoise2(W, H, 24, 10, 77)
+    # coarse zones (ref-1): a few grass swaths between the slabs (smooth edges, a lit upper rim), and a couple of
+    # scree fields of loose stones of varied size; the rest stays polished slab
+    for y in range(110, H):
+        for x in range(W):
+            if y < t[x] + 7 or c[y, x] in (I['sn0'], I['sn1'], I['sn2'], I['gn2']):
+                continue
+            ys = min(H - 3, max(0, y + int(0.24 * (x - 160))))    # swaths follow the slope's contour (rise right)
+            g = gt[ys, x] + (gt2[y, x] - 0.5) * 0.22
+            if g > 0.64:
+                c[y, x] = I['gs1']
+                if y > 0 and c[y - 1, x] not in (I['gs1'], I['gs2'], I['gs0'], I['ar0']):
+                    c[y, x] = I['gs0']                      # lit upper rim
+                elif y + 2 < H and gt[min(H - 1, ys + 2), x] + (gt2[y + 2, x] - 0.5) * 0.22 <= 0.64:
+                    c[y, x] = I['gs2']                      # shaded lower edge, 2 rows (no dark 'eye' centres)
+                elif False:
+                    c[y, x] = I['ar0']                      # alpenrose in bloom (notes: pink-red in July), 2x2
+            elif sc[y, x] > 0.66:
+                c[y, x] = I['gn2'] if sc[y, x] > 0.8 else I['gn1']
+    # alpenrose in bloom (notes: pink-red in July): small 2x2 / 3x2 clumps, only where a whole clump sits inside a
+    # grass swath, more of them where the swath is thick
+    for cy in range(56, H // 2 - 1):
+        for cx in range(0, W // 2 - 2):
+            y, x = cy * 2, cx * 2
+            if gt2[y, x] <= 0.6 or _cellhash(cx, cy) % 5:
+                continue
+            w = 3 if _cellhash(cy, cx) % 2 else 2
+            if np.all(c[y:y + 2, x:x + w] == I['gs1']):
+                c[y:y + 2, x:x + w] = I['ar0']
+    rs = np.random.default_rng(79)
+    for _ in range(360):
+        x, y = int(rs.integers(0, W - 5)), int(rs.integers(112, H - 4))
+        if y < t[x] + 8 or sc[y, x] <= 0.68:
+            continue
+        w = 2 + int(rs.random() * 2 + (y - 120) / 60)
+        tall = rs.random() < 0.45                         # some stones stand taller than wide
+        if c[y, x] in (I['sn0'], I['sn1'], I['sn2']):
+            continue
+        # one loose stone: a narrower lit top, a body whose right end is in shade, a shadow offset down-right
+        c[y, x + 1:x + w] = I['gn0']
+        c[y + 1, x:x + w] = I['gn1']
+        c[y + 1, x + w - 1] = I['gn2']
+        if tall:
+            c[y + 2, x:x + w] = I['gn2']
+            y += 1
+        if y + 2 < H:
+            c[y + 2, x + 1:x + w + 1] = I['gn3']
     for (bx, by, w, h) in ((60, 176, 18, 9), (176, 160, 9, 5), (296, 146, 14, 7), (92, 192, 30, 14),
-                           (206, 174, 15, 8), (250, 190, 24, 12)):
-        peak = bx + int(w * q.uniform(0.25, 0.65))
-        flat = int(q.integers(0, max(1, w // 3)))
-        drop = q.uniform(0.45, 0.75)
-        for x in range(bx, bx + w):
+                           (206, 174, 15, 8), (250, 190, 24, 12), (140, 182, 7, 4), (228, 156, 6, 3)):
+        nk = int(q.integers(3, 6))
+        kx = np.linspace(0, w - 1, nk)
+        ky = np.concatenate([[q.uniform(0.35, 0.8)], q.uniform(0.0, 0.45, nk - 2), [q.uniform(0.3, 0.9)]]) * h
+        topy = np.interp(np.arange(w), kx, ky)
+        hi = int(np.argmin(topy))
+        lean = q.uniform(-0.5, 0.5)
+        for i in range(w):
+            x = bx + i
             if x >= W:
                 break
-            if x < peak - flat // 2:
-                e = (peak - flat // 2 - x) / max(1, peak - flat // 2 - bx)
-            elif x > peak + flat - flat // 2:
-                e = (x - peak - flat + flat // 2) / max(1, bx + w - peak - flat + flat // 2)
-            else:
-                e = 0.0
-            top = by + int(round(e * h * drop))
+            top = by + int(round(topy[i]))
             for y in range(top, min(H, by + h)):
-                lit = x < peak
-                c[y, x] = I['gn0' if lit and y - top < 2 else ('gn1' if lit else 'gn2')]
-            if by + h < H:
-                c[by + h, x] = I['gn3']
-    # the refuge (ref-4): two dark wooden chalets on stone footings on the right shoulder
+                edge = hi + (y - top) * lean
+                lit = i < edge
+                nm = 'gn0' if (lit and y - top < 2) else ('gn1' if lit else ('gn2' if y - top < h // 2 + 1 else 'gn3'))
+                c[y, x] = I[nm]
+            for k in (0, 1):
+                if by + h + k < H and (k == 0 or 2 < i < w - 3):
+                    c[by + h + k, x] = I['gn3']
+    # the refuge (ref-4): two dark wooden chalets with pitched dark roofs (eaves overhanging) on stone footings
+    # that step down into the slope (cycle 5: no plain boxes)
     rx, ry = REFUGE
-    for (ox, w, hgt) in ((0, 9, 5), (11, 7, 4)):
+    for (ox, w, hgt) in ((0, 9, 3), (11, 7, 3)):
+        base = ry + ox // 4
         for dx in range(w):
             x = rx + ox + dx
-            base = t[min(W - 1, x)] if False else ry + ox // 4
+            # stone footing from the floor down to the ground (seated, never floating)
+            for y in range(base - 1, max(base, t[min(W - 1, x)]) + 2):
+                c[y, x] = I['st0']
             for k in range(hgt):
-                c[base - k, x] = I['wood']
-            c[base, x] = I['gn2']                         # stone footing
-            ridge = hgt + min(dx, w - 1 - dx) // 2
-            c[base - hgt, x] = I['roof']
-            if ridge > hgt:
-                c[base - hgt - 1, x] = I['roof']
+                c[base - 2 - k, x] = I['wood']
+        top_w = base - 2 - hgt                            # first roof row (eaves) above the walls
+        for r, (a, b) in enumerate(((-1, w + 1), (0, w), (1, w - 1))):
+            for dx in range(a, b):
+                c[top_w - r, rx + ox + dx] = I['roof']
         for wx in range(2, w - 2, 3):
-            c[ry + ox // 4 - 2, rx + ox + wx] = I['lamp' if night else 'roof']
+            c[base - 3, rx + ox + wx] = I['lamp' if night else 'roof']
     return t
 
 
@@ -401,17 +577,30 @@ def frame(night):
     massif(c)
     valley_side(c)
     bossons(c)
-    if not night:
-        mist(c)
+    # (cycle 5: the valley mist strip read as a pasted snow band (auditor c4) and ref-1 has none at noon; off)
     land = np.zeros((H, W), bool)
     land[60:] = True
     land &= ~np.isin(c, [I['star'], I['cl0'], I['moon'], I['lamp']])
     near(c, night)
-    despeckle(c, mask=land & ~np.isin(c, [I['wood'], I['roof'], I['lamp']]))
+    despeckle(c, mask=land & ~np.isin(c, [I['wood'], I['roof'], I['lamp'], I['st0']]))
     if night:
-        for (x, y) in ((250, 95), (252, 97), (247, 92)):     # rope teams on the Gouter ridge (~02:00)
-            c[y, x] = I['lamp']
+        # cycle 5: the lights belong to things: the Gouter hut (a small dark block with a lit window on the
+        # Aiguille du Gouter's crest) and three rope teams' headlamps above it ON the ridge crest toward the Dome
+        top = line_of(MASSIF, 3, 0.8, 2)
+        hx = 262
+        hy = int(top[hx]) + 2
+        for dx in range(-2, 3):
+            c[hy - 1, hx + dx] = I['roof']
+            c[hy, hx + dx] = I['wood']
+            c[hy + 1, hx + dx] = I['st0']
+        c[hy, hx] = I['lamp']
+        if HEADLAMPS:
+            for x in (256, 251, 246):
+                c[int(top[x]) + 1, x] = I['lamp']
     return c
+
+
+HEADLAMPS = True                 # off only while save_loop renders the night loop's base
 
 
 def to_img(c, night, scale=SCALE):
@@ -419,11 +608,71 @@ def to_img(c, night, scale=SCALE):
     return Image.fromarray(pal[c], 'RGB').resize((W * scale, H * scale), Image.NEAREST)
 
 
+def save_loop(out, nf=72, ms=90):
+    """Day loop (cycle 5): a small flock of alpine choughs crossing the sky once per loop, off-screen at the seam
+    (pixlib draw_birds); everything else still (free cumulus stays put: set rule). Indexed GIF, 90 ms frames."""
+    from pixlib.life import draw_birds
+    base = frame(False)
+    pal = []
+    for n in NAMES:
+        pal.extend(hexrgb(DAY[n]))
+    pal.extend([0] * (768 - len(pal)))
+    frames = []
+    for fi in range(nf + 1):
+        c = base.copy()
+        draw_birds(c, I['gr3'], fi % nf if fi < nf else nf, nf, 34, x_from=-30, x_to=W + 40)
+        frames.append(c)
+    seam = int((frames[nf] != frames[0]).sum())
+    steps = [int((frames[i + 1] != frames[i]).sum()) for i in range(nf - 1)]
+    imgs = []
+    for c in frames[:nf]:
+        im = Image.fromarray(c.astype(np.uint8), 'P')
+        im.putpalette(pal)
+        imgs.append(im.resize((W * SCALE, H * SCALE), Image.NEAREST))
+    p = os.path.join(out, 'b-pixel-mont-blanc-loop.gif')
+    imgs[0].save(p, save_all=True, append_images=imgs[1:], duration=ms, loop=0, optimize=False)
+    print('loop', p, 'frames', nf, 'seam(frame N vs 0)', seam, 'last->first step',
+          int((frames[nf - 1] != frames[0]).sum()), 'max step', max(steps), 'median', sorted(steps)[len(steps) // 2])
+    # night loop: the rope teams' headlamps on the Gouter ridge blink on a loop harmonic (24-frame period, each its
+    # own phase); the refuge and the Gouter hut windows stay lit
+    global HEADLAMPS
+    on = frame(True)
+    HEADLAMPS = False
+    off = frame(True)
+    HEADLAMPS = True
+    lamps = [tuple(p) for p in np.argwhere((on != off))]
+    npal = []
+    for n in NAMES:
+        npal.extend(hexrgb(NIGHT[n]))
+    npal.extend([0] * (768 - len(npal)))
+    nfr = []
+    for fi in range(nf + 1):
+        c = off.copy()
+        for i, (y, x) in enumerate(lamps):
+            if ((fi // 6) + i * 2) % 4 != 3:
+                c[y, x] = I['lamp']
+        nfr.append(c)
+    nseam = int((nfr[nf] != nfr[0]).sum())
+    nsteps = [int((nfr[i + 1] != nfr[i]).sum()) for i in range(nf - 1)]
+    imgs = []
+    for c in nfr[:nf]:
+        im = Image.fromarray(c.astype(np.uint8), 'P')
+        im.putpalette(npal)
+        imgs.append(im.resize((W * SCALE, H * SCALE), Image.NEAREST))
+    p = os.path.join(out, 'b-pixel-mont-blanc-night-loop.gif')
+    imgs[0].save(p, save_all=True, append_images=imgs[1:], duration=ms, loop=0, optimize=False)
+    print('night loop', p, 'lamps', len(lamps), 'seam', nseam, 'last->first step',
+          int((nfr[nf - 1] != nfr[0]).sum()), 'max step', max(nsteps))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
+    ap.add_argument('--loop', action='store_true')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.loop:
+        save_loop(a.out)
     for hh, night in (('12.00', False), ('21.00', True)):
         c = frame(night)
         to_img(c, night, 1).save(os.path.join(a.out, 'mont-blanc-h%s-native.png' % hh))

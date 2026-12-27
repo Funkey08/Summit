@@ -150,27 +150,32 @@ class Scene:
                 # broad faces: wide sectors (no paper folds), lit (left-facing, east light in ref-1) / shade
                 sec = int(math.floor((ang + 200) / 46))
                 k = 0 if sec % 2 == 0 else 1
-                b1 = 8 + 24 * sl(x * 0.03 + 5)              # the shade line wanders: no contour bands
+                # the shade line wanders: no contour bands; cycle 5: faceted (straight runs between nodes every
+                # 7 px) so basins read as angular ice basins, not round blobs
+                x0n = math.floor(x / 7) * 7
+                fn = (x - x0n) / 7
+                b1 = 8 + 24 * (sl(x0n * 0.03 + 5) * (1 - fn) + sl((x0n + 7) * 0.03 + 5) * fn)
+                b2 = 14 + 8 * (sl(x0n * 0.07 + 40) * (1 - fn) + sl((x0n + 7) * 0.07 + 40) * fn)
                 if d > b1:
                     # lower walls: lit spur ridges running down the face with blue-grey basins between (ref-1),
                     # widths 6-14 px, edges drifting with depth so they are not ruled columns
                     rib = sl(x * 0.085 + y * 0.035 + 17)
                     k = 1 if rib > 0.5 else 2
-                    if d > b1 + 14 + 8 * sl(x * 0.07 + 40):
+                    if d > b1 + b2:
                         k += 1
                     k = min(3, k)
                     img[y, x] = snow[k]
                     continue
                 if d > 10**9:
                     k += 1                              # the lower walls and basins sit in blue-grey shade
-                if d > b1 + 14 + 8 * sl(x * 0.07 + 40):
+                if d > b1 + b2:
                     k = min(3, k + 1)
                 img[y, x] = snow[min(3, k)]
         # shadowed couloirs and basins (ref-1): wedges that start narrow just under a ridge and widen down the
         # face into the shaded lower walls, edges ragged; the ridges between stay lit (no paper folds)
         cq = vnoise(11)
-        for ax, ln, wd, lean, off in ((178, 40, 6, -0.3, 2), (204, 34, 5, 0.2, 2), (150, 30, 5, -0.35, 2),
-                                      (236, 26, 4, 0.4, 2)):
+        # cycle 5: three couloirs of clearly different size (no four parallel stripes), dark edge on the largest only
+        for ax, ln, wd, lean, off in ((178, 40, 8, -0.3, 2), (204, 26, 5, 0.25, 3), (236, 18, 4, 0.45, 4)):
             ay = int(math.ceil(top[ax])) + off
             for i in range(ln):
                 y = ay + i
@@ -181,7 +186,7 @@ class Scene:
                     if not (0 <= x < W and 0 <= y < H) or not mask[y, x] or y < top[x] + 3:
                         continue
                     u = (x + 0.5 - cx) / max(1.0, hw)
-                    img[y, x] = snow[3] if (u < -0.4 and t < 0.6) else snow[2]
+                    img[y, x] = snow[3] if (u < -0.45 and t < 0.6 and wd >= 7) else snow[2]
         self.mask = mask
         pixlib.despeckle(img, mask)
         return
@@ -292,13 +297,13 @@ class Scene:
                 lit = lit_at(x, y, pf, 0.35)
                 k = (0 if d < 5 else 1) if lit else (1 if d < 3 else 2)
                 img[y, x] = hf[k]
-        # late-August snow left in the gullies under the higher tops: tapering streaks on the shade side
-        for gx, gy in pf:
-            if gy > 98:
-                continue
-            for i in range(6):
-                w = 2 if i < 4 else 1
-                xx = int(gx + 1 + i * 0.5)
+        # late-August snow left in the gullies under the two highest far tops only (cycle 5: one identical streak
+        # under every top read as stamped ticks): each its own length, lean and width, tapering, on the shade side
+        tops = sorted([p for p in pf if p[1] <= 98], key=lambda p: p[1])[:2]
+        for (gx, gy), (ln, lean, w0) in zip(tops, ((7, 0.6, 3), (5, -0.35, 2))):
+            for i in range(ln):
+                w = max(2, w0 - i // 3) if i < ln - 1 else 1
+                xx = int(round(gx + 1 + i * lean))
                 for dx in range(w):
                     put(img, xx + dx, int(gy) + 2 + i, snow[2])
         for x in range(W):
@@ -377,18 +382,33 @@ class Scene:
                         img[y, x] = sp[1] if u < -0.35 else sp[2]
         # the braided river: channel slivers (sky-blue water, 1-2 rows) with a darker gravel shoulder under them,
         # at a depth that wanders, broken by willow islands into pieces of different lengths
-        for x in range(W):
-            v = n(x * 0.06 + 3)
-            if v < 0.46:
-                continue
-            yc = LB + 4.0 + (x / W) * 4.0 + 2.6 * math.sin(x * 0.027 + 0.4) + 1.3 * math.sin(x * 0.083 + 2.0)
-            wet = 1 + (1 if v > 0.66 else 0)
-            y0 = int(yc)
-            for j in range(wet):
-                img[y0 + j, x] = wt[1] if j == 0 else wt[2]
-            img[y0 + wet, x] = gr[1]
-            if v > 0.6:
+        # cycle 5: each channel piece is a lens (tapered ends, 1 -> 2-3 rows in the middle), the water mostly the
+        # darker blue with the bright sky reflection only in the lens core, gravel shoulders above and below, so the
+        # braids read as channels in a gravel bar and not as thin ruled strips
+        runs, x = [], 0
+        while x < W:
+            if n(x * 0.06 + 3) >= 0.46:
+                x2 = x
+                while x2 < W and n(x2 * 0.06 + 3) >= 0.46:
+                    x2 += 1
+                runs.append((x, x2))
+                x = x2
+            else:
+                x += 1
+        for (a, b) in runs:
+            L = b - a
+            mth = 1 + (1 if L > 10 else 0) + (1 if L > 26 else 0)
+            for x in range(a, b):
+                tt = (x + 0.5 - a) / L
+                th = max(1, int(round(mth * math.sin(math.pi * tt) + 0.2)))
+                yc = LB + 4.0 + (x / W) * 4.0 + 2.6 * math.sin(x * 0.027 + 0.4) + 1.3 * math.sin(x * 0.083 + 2.0)
+                y0 = int(round(yc - th / 2))
                 img[y0 - 1, x] = gr[0]
+                for j in range(th):
+                    img[y0 + j, x] = wt[1] if (th >= 2 and j == 0 and 0.2 < tt < 0.8) else wt[2]
+                img[y0 + th, x] = gr[1]
+                if th >= 2:
+                    img[y0 + th + 1, x] = gr[1]
         # spruce in groups on the flats, pointed, sized by depth, touching within a group
         r = rng(43)
         groups = [(10, 6, 129), (40, 4, 124), (86, 7, 131), (118, 3, 125), (150, 5, 128), (196, 4, 123),
@@ -421,6 +441,7 @@ class Scene:
 
         def kn(x):
             return (17 * math.exp(-((x - 8) / 72) ** 2) + 6.5 * math.exp(-((x - 292) / 34) ** 2)
+                    + 4.5 * math.exp(-((x - 196) / 20) ** 2) - 4.0 * math.exp(-((x - 243) / 7) ** 2)
                     + 6.5 + 2.4 * math.sin(x * 0.024 + 1.2) + 1.2 * n(x * 0.2))
         top = np.array([WY - 1 - kn(x + 0.5) for x in range(W)])
         self.bank_top = top
@@ -432,9 +453,9 @@ class Scene:
                 d = y - t0
                 qx, qy = math.floor(x / 2) * 2, math.floor(y / 2) * 2    # patches at least 2 px each way
                 fy = (qy - 118) / (WY - 118)              # 0 far .. 1 at the water: patches grow toward us
-                sc = 0.12 - 0.05 * fy
-                a = pa(qx * sc, qy * sc * 0.7)
-                b = pb(qx * sc * 1.3 + 7, qy * sc * 0.8)
+                sc = 0.15 - 0.06 * fy                     # cycle 5: rounder, smaller patches (no long brick slabs)
+                a = pa(qx * sc, qy * sc * 1.0)
+                b = pb(qx * sc * 1.3 + 7, qy * sc * 1.1)
                 c = tu[0] if (d < 2 and x < 170) else tu[1]
                 if a > 0.6:
                     c = red[1] if a > 0.7 else red[2]       # dwarf birch, rust
@@ -458,18 +479,45 @@ class Scene:
                     img[y, x] = sp[0] if (pc(math.floor(x / 2) * 0.8, math.floor(y / 2)) > 0.45 or y < t0) else tu[2]
                     land[y, x] = True
         # sedge at the water only along the middle reach (ref-1), 2-4 rows with a ragged top; dark bank elsewhere
+        # Cycle 5: no ruled strip. The edge is a row of separate sedge tussocks (mounds 4-11 px wide, 2-5 px tall,
+        # a few 2-px blade tips) in 2 values: olive body, a pale lit cap on the left (sun side) of each mound only;
+        # dark mud shows between them, clumps sparser and lower toward the reach ends.
         for x in range(W):
-            reach = (48 < x < 118) or (126 < x < 236)
-            ends = min(abs(x - 48), abs(x - 118), abs(x - 126), abs(x - 236))
-            v = n(x * 0.05 + 11)
-            gap = n(x * 0.11 + 40) < 0.2                      # the bank's dark mud shows through in places
-            if reach and v > 0.18 and not gap:
-                hgt = 1 + int(v * 2.0) + (1 if n(x * 0.7 + 5) > 0.62 else 0) + (1 if n(x * 0.33) > 0.7 else 0)
-                hgt = max(2, min(hgt, 1 + ends // 3))         # reaches taper at their ends, never 1 row
-                for k in range(hgt):
-                    img[WY - 1 - k, x] = gr[1] if k == 0 else gr[0]
-            else:
-                img[WY - 1, x] = tu[2]
+            img[WY - 1, x] = tu[2]
+        rs = np.random.default_rng(58)
+        jit = np.random.default_rng(59).integers(-1, 2, size=W // 2 + 2)
+        x = 44
+        while x < 242:
+            w = int(4 + rs.random() * 8)
+            cx = x + w / 2
+            inreach = (48 < cx < 116) or (128 < cx < 236)
+            ends = min(abs(cx - 48), abs(cx - 116), abs(cx - 128), abs(cx - 236))
+            hmax = 2 + rs.random() * 3.2
+            hmax = min(hmax, 1.5 + ends / 5)
+            if inreach and hmax >= 2 and rs.random() > 0.18:
+                tip = int(x + 1 + rs.random() * max(1, w - 3))   # one taller 2-px blade tuft
+                tiph = 1 + int(rs.random() * 2)
+                for xx in range(x, x + w):
+                    u = (xx + 0.5 - cx) / (w / 2)
+                    h = int(round(hmax * math.sqrt(max(0.0, 1 - u * u)) + 0.4))
+                    h += int(jit[xx // 2])                     # ragged blade top, 2-px steps
+                    if tip <= xx < tip + 2:
+                        h += tiph
+                    h = max(1, h)
+                    peak = tip <= xx < tip + 2
+                    for k in range(h):
+                        y = WY - 1 - k
+                        lit = peak and k >= h - 2 and u < 0.3
+                        img[y, xx] = gr[0] if lit else (tu[2] if (k == 0 and h >= 3) else gr[1])
+                        land[y, xx] = True
+            x += w + int(rs.random() * 4)                      # 0-3 px of mud between clumps
+        # cycle 5: no 1-row strips on the bank (h_strict): a pixel between two equal neighbours above/below takes
+        # their colour (sedge blades excluded)
+        for y in range(int(top.min()), WY - 1):
+            for x in range(W):
+                a_, b_ = img[y - 1, x], img[y + 1, x]
+                if land[y, x] and a_ == b_ and img[y, x] != a_ and img[y, x] not in (gr[0], gr[1]):
+                    img[y, x] = a_
         # black spruce on the far bank, two groups: conical crowns 6 px at the base tapering to a 2 px tip,
         # one ragged branch tier notch, heights varied (no poles)
         for (x, b, h) in ((262, 139, 13), (268, 140, 9), (274, 138, 14), (281, 140, 8),
