@@ -284,7 +284,7 @@ class Scene:
         vx, vy = 198, lawn_top
         for y in range(vy + 1, H):
             t = (y - vy) / (H - vy)
-            hw = 1.5 + t * 46
+            hw = 3.5 + t * 44
             cxp = vx - t * 18
             for x in range(int(cxp - hw), int(cxp + hw) + 1):
                 if 0 <= x < W:
@@ -317,15 +317,20 @@ class Scene:
                         wtop = ya + (5 if yb - ya >= 14 else 3)
                         if y <= wtop + int(vnoise(48)(x * 0.4) * 2.5):
                             fg[y, x] = P.ramp('mango')[2] if not night else wa[3]
-        # low brick edging along both sides of the path (pavilion-base kerbs), 2 px, broken at gaps
+        # low brick edging along both sides of the path (pavilion-base kerbs); pm10: hugging the path edge,
+        # continuous (each row joined to the last, no dashed scratches), 2-3 px wide growing toward us
         for side in (-1, 1):
+            px_prev = None
             for y in range(vy + 3, H):
                 t = (y - vy) / (H - vy)
-                x = int(round(vx - t * 18 + side * (1.5 + t * 46 + 2 + t * 4)))
-                if vnoise(49 + side)(y * 0.3) < 0.2:
-                    continue
-                put(fg, x, y, br[0])
-                put(fg, x + side, y, br[1])
+                x = int(round(vx - t * 18 + side * (3.5 + t * 44 + 1)))
+                wk = 2 + (t > 0.55)
+                a0 = x if px_prev is None else (min(x, px_prev) if side > 0 else min(x, px_prev))
+                a1 = x if px_prev is None else max(x, px_prev)
+                for xx in range(a0, a1 + 1):
+                    for k in range(wk):
+                        put(fg, xx + side * k, y, br[0] if k == 0 else br[1])
+                px_prev = x
         # one visitor on the path (ref-1), walking toward the rock (by day only: the site closes at dusk)
         px, py = 186, 168
         pc = P.ramp('person')
