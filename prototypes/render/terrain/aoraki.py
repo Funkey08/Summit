@@ -70,7 +70,9 @@ DUSK = dict(
     sky_inks=[(252, 206, 156), (232, 166, 158), (180, 148, 180), (124, 126, 184)],
     haze=(186, 156, 176), haze_amt=[0.0, 0.16, 0.28, 0.38], snow_haze=0.26,
     # cycle 12: shaded snow a soft rose-violet (a deep violet made thin slivers along the aretes read as specks)
-    pal=dict(snow=[(190, 150, 176), (244, 190, 176), (255, 226, 200)],
+    # cycle 16: the mid ink one short step under the lit one (a rose mid band along the lit edges read as a
+    # misregistered second print)
+    pal=dict(snow=[(190, 150, 176), (250, 212, 192), (255, 226, 200)],
              rock=[(70, 56, 86), (126, 86, 100), (176, 116, 108)],
              forest=[(34, 34, 58), (42, 40, 64), (52, 48, 72)],
              grass=[(34, 34, 58), (42, 40, 64), (52, 48, 72)]),
