@@ -540,6 +540,11 @@ def sky_gradient(sc, style, lab, ss=2.0):
         g = np.exp(-np.maximum(d - 1.0, 0) / style.get("glow_r", 9.0)) * style.get("glow_amt", 0.55)
         gc = np.array(style.get("glow_col", style.get("moon_halo", (90, 90, 140))), np.float32)
         out = out * (1 - g[..., None]) + gc * g[..., None]
+        if style.get("halo2"):                         # a tight pale halo ring hugging the disc
+            h2 = style["halo2"]
+            g2 = np.exp(-np.maximum(d - 1.0, 0) / h2["r"]) * h2["amt"]
+            c2 = np.array(h2["col"], np.float32)
+            out = out * (1 - g2[..., None]) + c2 * g2[..., None]
     return out
 
 
@@ -554,6 +559,8 @@ def moonlit(style, **over):
     """Cycle 4 house night (poster notes sec. 5, Hasui ex-9 / Yoshida ex-12): a blue-teal moonlit palette
     instead of the day tinted violet. Moonlit snow is the lightest value (cool off-white, never #fff),
     shadow snow is the sky's hue a step down, rock and forest near-black blue, one warm accent (windows)."""
+    if NIGHT_DESIGN == "indigo":
+        return moonlit_indigo(style, **over)
     s = dict(style)
     # more of the moon-side faces take the lit snow ink (the moonlit snow is the night's lightest value)
     s["tone_edges"] = [min(style["tone_edges"][0], 0.42), min(style["tone_edges"][1], 0.72)]
@@ -582,6 +589,49 @@ def moonlit(style, **over):
     if "lights" in style:
         sp = style["lights"]
         s["lights"] = [dict(x, glow=(46, 56, 64)) for x in sp] if isinstance(sp, list) else dict(sp, glow=(46, 56, 64))
+    s.update(over)
+    return s
+
+
+NIGHT_DESIGN = os.environ.get("TERRAIN_NIGHT", "indigo")   # "teal" = the cycle-4..13 night
+
+
+def moonlit_indigo(style, **over):
+    """Cycle 14 night poster (blind reviews: the teal-grey night lost 0-12 as "a darkened day"). A deliberate
+    indigo-to-violet sky with a lighter violet band at the horizon, a moon ~1.7x larger with a soft halo,
+    moon-facing snow the lightest value (near white, cool), shade snow and faces a deep saturated blue,
+    rock and forest violet-black, and warm lit windows as the one accent."""
+    s = dict(style)
+    s["tone_edges"] = [min(style["tone_edges"][0], 0.40), min(style["tone_edges"][1], 0.70)]
+    s.update(
+        sky=[(84, 84, 156), (68, 68, 142), (54, 54, 126), (42, 42, 108), (32, 32, 92), (26, 26, 78),
+             (20, 20, 64), (16, 16, 52)],
+        sky_grad=[(92, 88, 160), (56, 54, 128), (30, 30, 88), (15, 15, 48)], sky_stops=[0.0, 0.10, 0.40, 1.0],
+        haze=(72, 72, 142), star=(252, 248, 228), n_stars=max(110, style.get("n_stars", 90)),
+        moon_col=(252, 246, 222), moon_halo=(96, 94, 168), glow_col=(124, 120, 196), glow_amt=0.6, glow_r=4.5,
+        halo2=dict(col=(176, 172, 226), amt=0.42, r=0.55),
+        water=(28, 30, 82), ripple=(170, 172, 230),
+        bank=(10, 10, 30), tuft=(20, 22, 48), heads=(140, 140, 196),
+        tree=(10, 10, 28), crest=(12, 12, 34), crest_lit=(30, 32, 66), string=(10, 10, 28),
+    )
+    if style.get("moon"):
+        az, alt, r = style["moon"]
+        s["moon"] = (az, alt, r * style.get("moon_scale", 1.7))
+    pal = dict(snow=[(96, 104, 182), (184, 190, 236), (238, 240, 252)],
+               rock=[(30, 30, 72), (46, 46, 96), (72, 74, 130)],
+               forest=[(14, 16, 42), (20, 24, 54), (28, 32, 68)],
+               grass=[(20, 24, 52), (28, 32, 64), (40, 44, 82)])
+    s["pal"] = {k: pal[k] for k in style["pal"]}
+    if "cloud" in style:
+        cl = [(188, 190, 232), (134, 136, 200), (96, 98, 164)]
+        s["cloud"] = cl[:len(style["cloud"])]
+    if "field" in style:
+        s["field"] = [(36, 40, 76), (28, 30, 62), (20, 22, 50)][:len(style["field"])]
+    if "flags" in style:
+        s["flags"] = [(52, 64, 120), (104, 106, 140), (92, 58, 84), (48, 74, 96), (108, 96, 90)]
+    if "lights" in style:
+        sp = style["lights"]
+        s["lights"] = [dict(x, glow=(66, 54, 84)) for x in sp] if isinstance(sp, list) else dict(sp, glow=(66, 54, 84))
     s.update(over)
     return s
 
