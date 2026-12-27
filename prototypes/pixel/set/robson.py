@@ -208,23 +208,31 @@ def paint_forest(P, img, night):
     return tops
 
 
-def paint_aspens(P, img, r, night):
-    """Trembling aspens at the forest's front edge (ref-3): pale trunks, round light crowns, a few gold."""
+def paint_aspens(P, img, r, night, front=False):
+    """Trembling aspens at the forest's front edge (ref-3): pale trunks, round light crowns, a few gold.
+    front=False draws the groves behind the railway, front=True the ones standing forward in the meadow."""
+    r = rng(51)
     asp, gold, tr = P.ramp('aspen'), P.ramp('gold'), P.ramp('trunk')
-    groups = ((10, 5), (60, 3), (112, 6), (172, 3), (206, 5), (256, 6), (298, 4))
-    for gx, n in groups:
+    # c8: clonal groves of very different size (aspen clones turn colour together), a tall middle, some
+    # groves standing a little forward into the meadow so the forest edge is not one ruled line
+    groups = ((4, 7, 1), (52, 2, 3), (100, 1, 0), (122, 8, 2), (180, 3, 4), (214, 5, 0), (248, 2, 1),
+              (268, 9, 3), (312, 2, 0))
+    for gi, (gx, n, fwd) in enumerate(groups):
         x = gx
+        tgt = img if (fwd >= 2) == front else layer()
+        clone_gold = r.random() < 0.4
         for k in range(n):
-            x += 3 + int(r.random() * 3)                       # c8: crowns touch, a grove not a row of lollipops
-            yb = FOREST_BASE + int(r.random() * 2)
-            h = 15 + int(r.random() * 10)
-            turned = r.random() < 0.25
+            x += 2 + int(r.random() * 4)                       # crowns touch, a grove not a row of lollipops
+            yb = FOREST_BASE + fwd + int(r.random() * 2)
+            mid = 1.0 - abs((k + 0.5) / n - 0.5) * 0.8 if n > 2 else 0.9
+            h = int((12 + r.random() * 8) * (0.7 + 0.5 * mid) + fwd * 1.2)
+            turned = clone_gold and r.random() < 0.85
             ramp = [gold[0], gold[1], asp[2]] if turned else asp
             # trunk: 2 px, pale; only the lower third shows under the narrow crown
-            ch = int(h * 0.68)
+            ch = int(h * (0.62 + r.random() * 0.14 + (0.16 if fwd >= 2 else 0.0)))   # forward: crown low over the track
             for y in range(yb - h + ch // 2, yb + 1):
-                put(img, x, y, tr[0])
-                put(img, x + 1, y, tr[1])
+                put(tgt, x, y, tr[0])
+                put(tgt, x + 1, y, tr[1])
             cx, cy = x + 0.5, yb - h + ch / 2.0
             rx, ry = 2.4 + r.random() * 1.2, ch / 2.0
             nz = vnoise(int(r.random() * 9999))
@@ -234,9 +242,9 @@ def paint_aspens(P, img, r, night):
                     rr_ = 1.0 + (nz(math.atan2(v, u) * 2 + 5) - 0.5) * 0.5
                     if u * u + v * v <= rr_:
                         c = ramp[0] if (u * 0.7 + v * 0.7) < -0.25 else ramp[1] if v < 0.45 else ramp[2]
-                        put(img, xx, yy, c)
+                        put(tgt, xx, yy, c)
             # trunk shows through the crown's lower gap
-            put(img, x, yb - h + ch, tr[0])
+            put(tgt, x, yb - h + ch, tr[0])
 
 
 def paint_meadow(P, img, night):
@@ -423,6 +431,7 @@ class Scene:
         paint_meadow(P, self.near, night)
         paint_aspens(P, self.near, rng(51), night)
         paint_train(P, self.near, night, self.lights)
+        paint_aspens(P, self.near, None, night, front=True)
         paint_centre(P, self.near, night, self.lights)
         self.fg = layer()
         paint_fence(P, self.fg)
