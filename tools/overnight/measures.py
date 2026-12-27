@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Turn `summit-scene-snap --audit` raw measures into the per-peak report (run by tools/overnight/measures.sh).
 
-    python3 tools/overnight/measures.py <raw.json> <assets.json from audit_assets.py> <out.json>
+    python3 tools/overnight/measures.py <raw.json> <assets.json from audit_assets.py> <out.json> [<scenes dir>]
 
 Categories (each flag: peak, category, where = [x, y, w, h] in the 1280x820 app crop (Expedition, focus 0.5),
 what, value):
   size      an instance whose size disagrees with its neighbours on one ground by more than 1.5x after the
-            small-things rule (apparent = house x (metres/7)^0.75), and city blocks smaller than nearby houses
+            small-things rule (apparent = house x (metres/7)^0.75), and city blocks smaller than nearby houses.
+            Foreground items that stand in front of the crest (`"stand": "front"` in the scene's foreground
+            element; scene files from the 4th argument) are nearer than the crest's items: a group of their own.
   floating  an instance whose foot (the lowest painted columns of its shape) hangs over air: its own ground's
             top lies more than max(3 px, 6 % of its height) below the foot, or the ground is absent there; or a
             big item (>= 50 app px) whose uncovered flat foot is sunk more than 15 % of its height below its
@@ -15,20 +17,67 @@ what, value):
   trail     at progress 0.05 / 0.4 / 0.95: dash runs broken by hidden stretches (breaks), dash fragments
             shorter than 14 app px, isolated stray dots (hidden stretches of 1-4 points), dashes painted where a
             nearer foreground ground covers them, and dash segments that jump > 150 frame px (route points thrown
-            far outside the frame; `points_far_off_frame` counts them)
+            far outside the frame; `points_far_off_frame` counts them). A hidden stretch that the line of sight
+            and the ridges alone would show (audit field 6) and that runs behind a middle-ground house, tree or
+            structure (field 5) is the route passing behind art, not a break: it is counted apart as
+            `trail_hidden_by_art` (not in `trail`). Older dumps without those fields count every stretch.
   reuse     peaks sharing at least half their assets (audit_assets.py)
   detail    uneven detail: elements (instances, skyline blocks, art polygons, field patches) per quarter of the
             app crop; flagged when the busiest quarter holds 4x the quietest (+1) and at least 20 elements
 Only things inside the app crop count. Frame coordinates are 1600x900; `where` is always in the app crop.
 """
-import json, statistics, sys
+import json, os, statistics, sys
 from collections import Counter
 
-raw = json.load(open(sys.argv[1]))
-reuse = json.load(open(sys.argv[2]))
-OUT = sys.argv[3]
 AW, AH = 1280, 820
+FH = 900                # frame height
 SIZE_RATIO = 1.5
+reuse = {"likely_copies": [], "per_peak": {}}
+SCENES = None           # directory of the scene files (extension/data/scenes), for `stand: front` items
+
+
+def front_spots(scene, viewport):
+    """Where the scene's `"stand": "front"` foreground items stand: [(x, tolerance, min anchor y)] in frame units.
+
+    Mirrors the composer: an item `x` (d) inward from the view's edge on each side of the element, its anchor
+    at or below max(view bottom, frame bottom) (base below the frame); several (`n`) spread around it."""
+    vx, vy, vw, vh = viewport
+    out = []
+    for e in (scene or {}).get("elements", []):
+        if not isinstance(e, dict) or e.get("type") != "foreground":
+            continue
+        side = e.get("side", "right")
+        sides = ["left", "right"] if side == "both" else ["left" if side == "left" else "right"]
+        for n, item in enumerate(e.get("items") or []):
+            if not isinstance(item, dict) or item.get("stand") != "front" or item.get("kind") == "cairn":
+                continue
+            d = item.get("x", 30 + n * 110)
+            count = max(1, int(item.get("n", 1)))
+            h = item.get("h", 180)
+            spread = item.get("spread", h * 0.4) if count > 1 else 0
+            for sd in sides:
+                s, edge = (1, vx) if sd == "left" else (-1, vx + vw)
+                out.append((edge + s * d, 3 + 1.5 * spread, max(vy + vh, FH) - 1))
+    return out
+
+
+def mark_front(P, scene):
+    """Sets it["front"] on the fore instances that stand in front of the crest (or keeps a dump's own flag)."""
+    spots = front_spots(scene, P["viewport"])
+    for it in P["items"]:
+        if it["k"] != "instance" or it.get("stage") != "fore" or not isinstance(it.get("support"), int):
+            continue
+        if it.get("front"):
+            continue
+        x, y = it["anchor"]
+        it["front"] = any(abs(x - sx) <= tol and y >= ymin for sx, tol, ymin in spots)
+
+
+def load_scene(pid):
+    if not SCENES:
+        return None
+    path = os.path.join(SCENES, pid + ".json")
+    return json.load(open(path)) if os.path.exists(path) else None
 
 
 def top_at(sf, x):
@@ -61,6 +110,7 @@ def peak_report(P):
     items = P["items"]
     flags = []
     pid = P["id"]
+    mark_front(P, load_scene(pid))
 
     def flag(cat, box, what, value, frame_box=True):
         flags.append({"peak": pid, "category": cat, "where": to_app(box) if frame_box else box, "what": what, "value": value})
@@ -69,12 +119,13 @@ def peak_report(P):
     # ---- 1. sizes: px height / (metres / 7)^0.75 = the house height that item implies; neighbours on one ground
     for it in inst:
         it["eq"] = it["box"][3] / max(0.05, (it["heightM"] / 7) ** 0.75)
+    # one group per ground; items standing in front of a crest are nearer than its items: a group of their own
     by_ground = {}
     for it in inst:
         if isinstance(it.get("support"), int):
-            by_ground.setdefault(it["support"], []).append(it)
+            by_ground.setdefault((it["support"], bool(it.get("front"))), []).append(it)
     size_n = 0
-    for g, lst in by_ground.items():
+    for (g, front), lst in by_ground.items():
         for it in lst:
             x, y = it["anchor"]
             nb = [o["eq"] for o in lst if o is not it and abs(o["anchor"][1] - y) <= 25 and abs(o["anchor"][0] - x) <= 260]
@@ -85,7 +136,7 @@ def peak_report(P):
             it["implied_m"] = round(7 * (it["box"][3] / med) ** (4 / 3), 1) if med > 0 else None
             if r > SIZE_RATIO or r < 1 / SIZE_RATIO:
                 size_n += 1
-                flag("size", it["box"], f"{it['asset']} on {S[g]['name']}: {it['box'][3]:.0f} px for {it['heightM']:g} m, "
+                flag("size", it["box"], f"{it['asset']} {'in front of' if front else 'on'} {S[g]['name']}: {it['box'][3]:.0f} px for {it['heightM']:g} m, "
                      f"{r:.2f}x its {len(nb)} neighbours (house-equivalent {it['eq']:.0f} vs {med:.0f} px)", round(r, 2))
     houses = [it for it in inst if "house" in it["asset"] or it["asset"].startswith("structure/") and it["heightM"] <= 12]
     for it in items:
@@ -177,7 +228,7 @@ def peak_report(P):
                     flag("layering", b["box"], f"skyline layer {it['layer']} block painted over nearer ground {b['over']}", 1)
     # ---- 4. trail
     trail = {}
-    trail_n = 0
+    trail_n = art_n = 0
     for prog, pts in sorted(P["trail"].items()):
         A = [(pt_app(p[0], p[1]), p[2] == 1 and p[4] == 0, p[4] == 1) for p in pts]
         inside = [0 <= a[0] <= AW and 0 <= a[1] <= AH for a, _, _ in A]
@@ -199,13 +250,24 @@ def peak_report(P):
             return [round(min(xs)), round(min(ys)), round(max(xs) - min(xs)) + 1, round(max(ys) - min(ys)) + 1]
 
         dash = [r for d, r in runs if d]
-        breaks = frags = strays = 0
+        breaks = frags = strays = art = 0
+
+        def behind_art(ix):
+            """A hidden stretch the line of sight and ridges alone would show, passing behind a standing outline."""
+            return (all(len(pts[j]) > 6 and pts[j][6] == 1 for j in ix)
+                    and any(pts[j][5] == 1 for j in ix))
+
         for n, (d, ix) in enumerate(runs):
             mid = 0 < n < len(runs) - 1
             if d and length(ix) < 14 and len(dash) > 1:
                 frags += 1
                 flag("trail", bbox(ix), f"p{prog}: dash fragment {length(ix):.0f} px long", round(length(ix), 1), frame_box=False)
-            if not d and mid:
+            if not d and mid and behind_art(ix):
+                art += 1
+                flag("trail_hidden_by_art", bbox(ix), f"p{prog}: {len(ix)} hidden points ({length(ix):.0f} px) behind "
+                     f"middle-ground houses/trees ({sum(1 for j in ix if pts[j][5] == 1)} inside their outlines); "
+                     "the ridges alone would show them", round(length(ix), 1), frame_box=False)
+            elif not d and mid:
                 breaks += 1
                 if len(ix) <= 4:
                     strays += 1
@@ -231,7 +293,7 @@ def peak_report(P):
                              f"p{prog}: dash segment jumps between route points {i - 1} and {i} "
                              f"(frame {a[0]:.0f},{a[1]:.0f} -> {b[0]:.0f},{b[1]:.0f})", round(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5), frame_box=False)
         trail[prog] = {"points": sum(inside), "dash_runs": len(dash), "breaks": breaks, "fragments": frags, "stray_dots": strays,
-                       "hidden_by_fore": len(hid), "jumps": jumps,
+                       "hidden_by_art": art, "hidden_by_fore": len(hid), "jumps": jumps,
                        "points_far_off_frame": sum(1 for p in pts if not (-1600 <= p[0] <= 3200 and -900 <= p[1] <= 1800))}
         # the hiker's centre inside the app crop and not painted over by a nearer fore ground; absent in older dumps
         h = P.get("hiker", {}).get(prog)
@@ -245,6 +307,7 @@ def peak_report(P):
                      + (f" (frame {h[0]:.0f},{h[1]:.0f})" if h else ""), 1, frame_box=False)
         if prog == "0.40":
             trail_n = breaks + frags + jumps + (1 if hid else 0)
+            art_n = art
     # ---- 6. detail per quarter of the app crop
     quarters = [0, 0, 0, 0]
     per_ground = Counter()
@@ -283,11 +346,13 @@ def peak_report(P):
     for j, a, b, common in pairs:
         if a == pid:
             flags.append({"peak": pid, "category": "reuse", "where": None, "what": f"shares {j:.0%} of its assets with {b}: {', '.join(common)}", "value": j})
-    counts = {"size": size_n, "floating": float_n, "layering": layer_n, "trail": trail_n, "reuse": len(pairs), "detail": detail_n}
+    counts = {"size": size_n, "floating": float_n, "layering": layer_n, "trail": trail_n, "reuse": len(pairs), "detail": detail_n,
+              "trail_hidden_by_art": art_n}
     kinds = Counter(it["k"] for it in items)
     return {
         "composed": P["composed"], "counts": counts,
         "inventory": {"instances": len(inst), "by_kind": dict(Counter(it["asset"].split("/")[0] for it in inst)),
+                      "front_items": [it["asset"] for it in inst if it.get("front")],
                       "skyline_blocks": sum(len(it["buildings"]) for it in items if it["k"] == "skyline"),
                       "art_groups": kinds.get("art", 0), "grounds": kinds.get("ground", 0)},
         "trail": trail, "detail_quarters": quarters, "detail_per_ground": dict(per_ground.most_common()),
@@ -317,22 +382,36 @@ def severity(f):
     return round(m * math.sqrt(area), 1)
 
 
-report = {"_about": {"source": "summit-scene-snap --audit + tools/overnight/measures.py", "crop": "1280x820 app crop, focus 0.5, noon",
-                     "frame": "1600x900", "size_rule": "apparent = house x (metres/7)^0.75; flagged beyond 1.5x",
-                     "severity": "magnitude x sqrt(visible app area); only a rough rank for _top"}}
-totals = Counter()
-allflags = []
-for P in raw["peaks"]:
-    r = peak_report(P)
-    for f in r["flags"]:
-        f["severity"] = severity(f)
-    allflags += r["flags"]
-    report[P["id"]] = r
-    totals.update(r["counts"])
-report["_top"] = sorted(allflags, key=lambda f: -f["severity"])[:30]
-report["_totals"] = dict(totals)
-report["_totals"]["reuse"] = len(reuse["likely_copies"])
-report["_totals"]["peaks"] = len(raw["peaks"])
-json.dump(report, open(OUT, "w"), indent=1)
-print(f"{len(raw['peaks'])} peaks -> {OUT}")
-print("totals:", json.dumps(report["_totals"]))
+def main(argv):
+    global reuse, SCENES
+    raw = json.load(open(argv[1]))
+    reuse = json.load(open(argv[2]))
+    OUT = argv[3]
+    SCENES = argv[4] if len(argv) > 4 else None
+    report = {"_about": {"source": "summit-scene-snap --audit + tools/overnight/measures.py", "crop": "1280x820 app crop, focus 0.5, noon",
+                         "frame": "1600x900", "size_rule": "apparent = house x (metres/7)^0.75; flagged beyond 1.5x",
+                         "front_items": "foreground items with \"stand\": \"front\" are sized among themselves, not with the crest"
+                                        + ("" if SCENES else " (no scene files given: not found)"),
+                         "trail_hidden_by_art": "hidden stretches the ridges alone would show, behind middle-ground houses/trees; "
+                                                "not in `trail`",
+                         "severity": "magnitude x sqrt(visible app area); only a rough rank for _top"}}
+    totals = Counter()
+    allflags = []
+    for P in raw["peaks"]:
+        r = peak_report(P)
+        for f in r["flags"]:
+            f["severity"] = severity(f)
+        allflags += r["flags"]
+        report[P["id"]] = r
+        totals.update(r["counts"])
+    report["_top"] = sorted(allflags, key=lambda f: -f["severity"])[:30]
+    report["_totals"] = dict(totals)
+    report["_totals"]["reuse"] = len(reuse["likely_copies"])
+    report["_totals"]["peaks"] = len(raw["peaks"])
+    json.dump(report, open(OUT, "w"), indent=1)
+    print(f"{len(raw['peaks'])} peaks -> {OUT}")
+    print("totals:", json.dumps(report["_totals"]))
+
+
+if __name__ == "__main__":
+    main(sys.argv)

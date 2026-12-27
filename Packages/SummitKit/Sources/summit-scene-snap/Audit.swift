@@ -59,11 +59,92 @@ enum Audit {
         return out
     }
 
-    static func trail(_ s: SceneModel) -> [[Double]] {
+    /// A middle-ground house, tree or structure as drawn (the outlines a route can pass behind): its silhouette,
+    /// its foot, the ground its art is clipped to, and the nearer middle grounds that cover it.
+    struct Standing {
+        var path: CGPath
+        var box: CGRect
+        var foot: CGFloat
+        var clip: [CGPoint]?
+        var nearer: [[CGPoint]]
+
+        /// True when `q` lies inside the outline, above its foot (by more than `footClear`), inside its clip and
+        /// not under a nearer ground: a route point there runs behind the thing.
+        func covers(_ q: CGPoint, footClear: CGFloat = 3) -> Bool {
+            guard q.y < foot - footClear, box.contains(q), path.contains(q) else { return false }
+            if let clip, clip.count > 2, !Audit.contains(clip, q) { return false }
+            return !nearer.contains { Audit.contains($0, q) }
+        }
+    }
+
+    /// The standing outlines of the middle ground: placed trees, houses, structures, city blocks and shrubs
+    /// (base + line layers), and town/wood art shapes inked roof, wall or leaf (never meadows, fields or lanes).
+    /// Read from the scene as built, so the audit works on any renderer (one that hides the route behind them
+    /// or not).
+    static func standing(_ s: SceneModel, assets: AssetLibrary) -> [Standing] {
+        let grounds: [(Double, [CGPoint], CGRect)] = s.mid.compactMap {
+            guard case .ground(let g) = $0.kind, g.polygon.count > 2 else { return nil }
+            return ($0.depth, g.polygon, bounds(g.polygon))
+        }
+        func nearer(_ d: Double, _ b: CGRect) -> [[CGPoint]] { grounds.filter { $0.0 > d && $0.2.intersects(b) }.map(\.1) }
+        var out: [Standing] = []
+        for item in s.mid {
+            switch item.kind {
+            case .instance(let i):
+                guard ["tree/", "house/", "structure/", "city/", "shrub/"].contains(where: { i.asset.hasPrefix($0) }),
+                      let a = assets[i.asset] else { continue }
+                let p = CGMutablePath()
+                for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath, transform: i.transform) }
+                if !p.isEmpty {
+                    let b = p.boundingBoxOfPath
+                    out.append(Standing(path: p, box: b, foot: i.anchor.y, clip: nil, nearer: nearer(item.depth, b)))
+                }
+            case .art(let g):
+                for sh in g.shapes where ["roof.", "wall.", "leaf."].contains(where: { sh.ink.key.hasPrefix($0) }) {
+                    for poly in sh.polygons where poly.count > 2 {
+                        let p = CGMutablePath()
+                        p.addLines(between: poly)
+                        p.closeSubpath()
+                        let b = p.boundingBoxOfPath
+                        out.append(Standing(path: p, box: b, foot: b.maxY, clip: g.clip, nearer: nearer(item.depth, b)))
+                    }
+                }
+            default: continue
+            }
+        }
+        return out
+    }
+
+    /// The route's visibility from the line of sight and the scene's ridges alone (the base renderer's trail),
+    /// keyed by the point's t: a point the renderer hides that is visible here is hidden by something else
+    /// (a house or tree it passes behind). Nil when the scene has no route points to copy.
+    static func ridgeVisibility(_ s: SceneModel, _ m: Mountain) -> [Int: Bool]? {
+        guard let proto = s.trail.points.first else { return nil }
+        let raw = m.trail.points.map { tp -> TrailModel.Point in
+            var q = proto
+            q.point = CGPoint(x: tp.x, y: tp.y); q.visible = tp.visible; q.t = tp.t
+            return q
+        }
+        let shaped = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: s.ridges)
+        var out: [Int: Bool] = [:]
+        for q in shaped { out[tKey(q.t)] = q.visible }
+        return out
+    }
+
+    static func tKey(_ t: Double) -> Int { Int((t * 1_000_000).rounded()) }
+
+    /// Per route point: [x, y, drawn (1) or hidden (0), t, drawn under a nearer fore ground (1),
+    /// inside a middle-ground standing outline (1), visible by line of sight and ridges alone (1; -1 unknown)].
+    static func trail(_ s: SceneModel, _ m: Mountain, assets: AssetLibrary) -> [[Double]] {
         let foreGrounds: [[CGPoint]] = s.fore.compactMap { if case .ground(let g) = $0.kind { return g.polygon } else { return nil } }
+        let outlines = standing(s, assets: assets)
+        let ridgeVis = ridgeVisibility(s, m)
         return s.trail.points.map { q in
             let hidden = q.visible && foreGrounds.contains { contains($0, q.point) }
-            return [r(q.point.x), r(q.point.y), q.visible ? 1 : 0, (q.t * 1000).rounded() / 1000, hidden ? 1 : 0]
+            let behind = outlines.contains { $0.covers(q.point) }
+            let rv: Double = ridgeVis?[tKey(q.t)].map { $0 ? 1 : 0 } ?? -1
+            return [r(q.point.x), r(q.point.y), q.visible ? 1 : 0, (q.t * 1000).rounded() / 1000, hidden ? 1 : 0,
+                    behind ? 1 : 0, rv]
         }
     }
 
@@ -160,7 +241,7 @@ enum Audit {
         var hikers: [String: Any] = [:]
         for p in [0.05, 0.4, 0.95] {
             let t = builder.build(mountain: m, progress: p, hour: 12, season: nil, seed: 0, size: size, focusX: 0.5)
-            trails[String(format: "%.2f", p)] = trail(t)
+            trails[String(format: "%.2f", p)] = trail(t, m, assets: assets)
             // the hiker as drawn: [x, y, solid (1) or outlined behind a ridge (0), under a nearer fore ground (1)]
             let fg: [[CGPoint]] = t.fore.compactMap { if case .ground(let g) = $0.kind { return g.polygon } else { return nil } }
             hikers[String(format: "%.2f", p)] = t.trail.hiker.map { h in
