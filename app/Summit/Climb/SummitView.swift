@@ -167,9 +167,6 @@ struct SummitView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(PressableStyle())
-                            Text("Stamped into your logbook.")
-                                .font(Typo.body(12.5, .semibold))
-                                .foregroundStyle(quiet)
                         }
                         .padding(.top, 14)
                         .overlay(alignment: .top) { Rectangle().fill(print.opacity(0.4)).frame(height: 1) }
