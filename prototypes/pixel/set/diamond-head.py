@@ -217,7 +217,7 @@ class Scene:
                     k = (3 if tone else 2) if side else (0 if col and tone else tone)
                     if not side and w >= 15 and (x - x0) in (w // 2 - 1, w // 2):
                         k = min(3, tone + 1)                     # a recessed lanai column splits a wide face
-                    elif not side and not tone and ti % 2 == 1 and (y - tp) % 8 in (5, 6):
+                    elif False:                                  # pm10: no slab grid (flat facades, no windows by day)
                         k = 1                                    # faint balcony slabs every few floors
                     if False:
                         k = 0 if (y - tp) % 6 < 3 else 1                 # the balcony stack's floor slabs
