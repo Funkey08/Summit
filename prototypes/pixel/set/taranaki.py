@@ -412,9 +412,7 @@ class Scene:
         img[m] = self.upper[m]
         blit(img, self.clouds[1]['spr'], self.clouds[1]['x'], self.clouds[1]['y'], mask=None)
         mark('hero', img)
-        if night:                                          # headlamps on the north ridge route, high on the cone
-            for j, (dx, dy) in enumerate(((-3, 22), (-5, 28), (-8, 35))):
-                headlamp(img, P, self.sx + dx, YA + dy, fi + j * 7)
+        # pm10 (auditor c9): no headlamps; Taranaki is a day climb from the Pouakai side, and 1-px lamps read as specks
         mark('trail', img)
         # the far rim and banks over the cone foot, then the reflection in the tarn
         f = self.fore
