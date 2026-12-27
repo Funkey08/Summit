@@ -294,7 +294,7 @@ class Scene:
                         k = min(3, k + 2)
                     img[y, x] = sl[k]
         # talus gullies under the cliffs: short dark runs, irregular
-        for i in range(26):
+        for i in range(14):
             x = int(px(0.20) + r.random() * (px(0.84) - px(0.20)))
             y0 = cliff_bot[x] + int(r.random() * 3)
             ln = 3 + int(r.random() * 7)
@@ -331,37 +331,32 @@ class Scene:
         win, lamp = P('win'), P('lamp')
         r = rng(23)
         nz = vnoise(29)
-        # the bowl: houses in clusters along contour lanes, thinning uphill, pines in the gaps
+        # the bowl: one continuous urban mass (hazy grey at 13 km) climbing the slope with a ragged top, suburbs
+        # reaching up the spurs; inside it houses and terraces, lanes and gardens, pines left standing
         x0, x1 = int(px(0.27)), int(px(0.80))
-        cr = rng(24)
-        clusters = []
-        for i in range(46):
-            cx = x0 + cr.random() * (x1 - x0)
-            core = px(0.36) < cx < px(0.70)
-            cy = 128 - (cr.random() ** (1.4 if core else 2.5)) * (12 if core else 6)
-            clusters.append((cx, cy, 2.5 + cr.random() * 5, 1.2 + cr.random() * 1.6))
-        for cx, cy, rx, ry in clusters:
-            hr = rng(int(cx * 31 + cy * 7))
-            for y in range(int(cy - ry), int(cy + ry) + 1):
-                if y >= HZ - 1:
+        cellv = rng(24).random((H, W))
+        uh = vnoise(25)
+        for x in range(x0, x1):
+            core = px(0.36) < x < px(0.70)
+            hgt = (5 + 7 * uh(x * 0.09)) if core else (2 + 4 * uh(x * 0.13))
+            if (x * 5) % 17 < 2 and core:
+                hgt += 2                                          # a street climbing the spur
+            top = int(round(HZ - 2 - hgt))
+            for y in range(top, HZ - 1):
+                if y <= S[x] + 3 or img[y, x] == P('pine'):
                     continue
-                x = int(cx - rx)
-                while x <= int(cx + rx):
-                    w = 1 + int(hr.random() * 3)               # a house or a short terrace
-                    gap = hr.random() < 0.35
-                    for dx in range(w):
-                        xx = x + dx
-                        if gap or not (0 <= xx < W) or y <= S[xx] + 3 or img[y, xx] == P('pine'):
-                            continue
-                        if ((xx - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1:
-                            continue
-                        if night:
-                            img[y, xx] = (lamp if hr.random() < 0.4 else win) if hr.random() < 0.6 else c[2]
-                        else:
-                            img[y, xx] = c[1] if dx == 0 and w > 1 else c[0]
-                            if hr.random() < 0.06:
-                                img[y, xx] = P('roof')
-                    x += w + 1
+                v = cellv[y, (x + y % 3) // 3]                     # 3-px cells: a house or a short terrace
+                if night:
+                    img[y, x] = (lamp if v < 0.17 else win if v < 0.3 else c[3])
+                else:
+                    img[y, x] = c[2] if v < 0.5 or (y < 121 and v < 0.7) else c[1] if v < 0.92 else c[0]
+                    if v > 0.985:
+                        img[y, x] = P('roof')
+        if not night:   # merge single-pixel specks into two-pixel houses (flat facades, calm band)
+            for y in range(110, HZ - 1):
+                for x in range(x0 + 1, x1 - 1):
+                    if img[y, x] == c[0] and img[y, x - 1] != c[0] and img[y, x + 1] != c[0]:
+                        img[y, x + 1] = c[0]
         # the shore ribbon (harbour to Sea Point), continuous, 2-4 px of blocks
         base = HZ - 1
         x = int(px(0.03))
@@ -397,21 +392,20 @@ class Scene:
                     if night:
                         img[yy, tx + dx] = win if ((yy + dx * 2 + tx) % 3 == 0) else c[3]
                     else:
-                        img[yy, tx + dx] = c[0] if dx == w - 1 else c[2]
+                        img[yy, tx + dx] = c[0] if dx == w - 1 else c[3]
                         if yy == base - 2 - h:
                             img[yy, tx + dx] = c[1] if dx == w - 1 else c[3]
         # Ben Schoeman Dock gantry cranes (70-90 m: ~5 px), booms up
-        for fx in (0.318, 0.330, 0.343, 0.352):
+        for fx in (0.320, 0.334, 0.350):
             cx = int(px(fx))
             col = P('win') if night else c[3]
             for yy in range(base - 5, base - 1):
                 img[yy, cx] = col
-                img[yy, cx + 2] = col
-            for dx in range(-1, 4):
+                img[yy, cx + 3] = col
+            for dx in range(-1, 5):
                 img[base - 5, cx + dx] = col
-            img[base - 6, cx + 1] = col
-            img[base - 7, cx + 1] = col
-            img[base - 8, cx + 2] = col
+            for k in range(4):                                  # boom raised to the sea side
+                img[base - 6 - k, cx + 1 - k // 2] = col
         # Cape Town Stadium, Green Point: a white drum ~4 px high, ~13 px wide
         sx = int(px(0.835))
         for yy in range(base - 4, base):
@@ -518,15 +512,17 @@ class Scene:
                         img[y, x] = P('moon')
         # breakers: three rolling lines, spacing 6 px, each moves one spacing per loop (seamless)
         bn = vnoise(57)
-        for k in range(3):
-            off = 18 - 6 * (k + t)                      # rows above the shore
-            if off < 2.5:
+        for k in range(4):
+            off = 24 - 6 * (k + t)                      # rows above the shore
+            if off < 1.5:
                 continue
+            # a line builds out of the swell far out and dies into the wash: no pop at the loop seam
+            thr = 0.36 + max(0.0, off - 15) * 0.075 + max(0.0, 5 - off) * 0.18
             for x in range(W):
                 sh = shore0[x]
                 yb = int(round(sh - off + 0.9 * math.sin(x * 0.05 + off * 0.7)))
                 seg = bn(x * 0.022 + off * 0.53)
-                if seg < 0.36 or yb <= HZ:
+                if seg < thr or yb <= HZ:
                     continue
                 th = 1 if (off > 12 or seg < 0.45) else 2
                 if off < 13:
@@ -571,8 +567,9 @@ class Scene:
             # the cloud sits on the table (flat-topped, 2-4 px of puffs) and pours down the front face
             a = n1(x * 0.21)
             top = ty - 2 - int(round(2.2 * a))
-            if x - x0 < 3 or x1 - x < 4:
-                top += 2
+            e = min(x - x0, x1 - x)
+            if e < 7:
+                top += int(round((7 - e) ** 2 / 12))          # rounded ends, not a cut slab
             fall = 2.5 + 6 * n2(x * 0.075) + 1.6 * math.sin(2 * math.pi * (t + x * 0.031))
             if x > PL1:
                 fall *= 0.6
@@ -616,14 +613,15 @@ class Scene:
                 if 0 <= cx + i < W and ((i * 5 + int(t * 6 * 3)) % 4) != 0:
                     img[cy + 1, cx + i] = foam[0] if (i % 3) else foam[1]
         # kelp wrack and shells along the high-water line (left half, balances the dune at the right)
-        for i in range(10):
+        for i in range(9):
             x = 8 + int(r.random() * 190)
             y = int(178 + 0.03 * x + r.random() * 4)
             ln = 2 + int(r.random() * 3)
-            for k in range(ln):
-                img[y, x + k] = P('restio', 3) if (k + i) % 3 else rk[1]
-            if i % 3 == 0:
-                img[y - 1, x + 1] = P('restio', 2)
+            for k in range(ln):                                # a twisted kelp frond: steps up or down by one
+                yy = y - (1 if (k == 1 and i % 2) or (k == 2 and i % 3 == 0) else 0)
+                img[yy, x + k] = P('restio', 3) if (k + i) % 3 else rk[1]
+            if i % 4 == 1:
+                img[y + 1, x + ln] = P('sand', 3)
         # two walkers at the waterline (1.75 m at ~150 m: 7-8 px) and their wet-sand shadows
         for wx, wy, shirt in ((140, 186, P('person', 1)), (144, 186, P('person', 2))):
             img[wy - 7, wx] = P('person', 0)
@@ -734,9 +732,14 @@ def main():
         stats[tod] = dict(palette_entries=len(sc.P.cols), palette_before_merge=sc.P.raw_entries,
                           merged=sc.P.merged, colours_in_frame=int(len(np.unique(f0))))
         if '--loop' in sys.argv:
-            frames = [to_pimage(sc.P, sc.frame(fi)) for fi in range(NF)]
-            seam = int((sc.frame(NF) != f0).sum())
-            stats[tod]['loop_seam_pixels'] = seam
+            raw = [sc.frame(fi) for fi in range(NF)]
+            frames = [to_pimage(sc.P, fr) for fr in raw]
+            steps = [int((raw[(i + 1) % NF] != raw[i]).sum()) for i in range(NF)]
+            # frame(NF) == frame(0) by construction (all motion is a function of fi mod NF); the real seam test
+            # is that the last->first step is no bigger than an ordinary step
+            stats[tod]['loop_seam_pixels'] = int((sc.frame(NF) != f0).sum())
+            stats[tod]['seam_step_pixels'] = steps[-1]
+            stats[tod]['step_pixels_median_max'] = [int(np.median(steps)), max(steps)]
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
             frames[0].save(os.path.join(out, name), save_all=True, append_images=frames[1:],
                            duration=int(1000 / FPS), loop=0, optimize=False, disposal=1)
