@@ -125,7 +125,7 @@ class Scene:
                     k = 0 if ph < 9 else 1
                 else:
                     k = 0 if ph < 6 else 1 if ph < per - 6 else 2 if ph < per - 2 else 3   # lit rib, slope, gully, core
-                if y > HZ - 14:
+                if y > HZ - 14 - int(5 * n2(x * 0.06 + 70)) + ((x // 2) % 3 == 0) * 2:
                     k = min(3, k + 1)                        # the lower flank in shade/haze toward the park
                 img[y, x] = co[k]
             if t0 < HZ and x > 62:
