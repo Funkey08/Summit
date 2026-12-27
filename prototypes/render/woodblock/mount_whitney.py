@@ -26,19 +26,28 @@ SX, SY = 762.0, 252.0  # Whitney's summit block (flat top 738-786)
 FOOT = 560.0  # the escarpment's foot on the fan
 
 # the main crest behind Lone Pine Peak (hand-traced; needles added below)
+# c16 (audit c15: the needles were identical evenly spaced sawteeth, Whitney a small box): the needles are
+# hand-traced into the crest itself, towers of uneven width, height and spacing with deep notches (ref-3), and
+# Whitney is a broad flat-topped block standing clearly above them
 CREST_V = [(160, 300), (230, 296), (290, 306), (350, 312), (410, 318), (452, 302), (500, 292), (548, 288),
-           (600, 284), (660, 280), (712, 276), (730, 262), (737, 252), (786, 253), (792, 262), (812, 278),
+           (556, 278), (561, 273), (567, 282), (576, 286), (582, 268), (586, 260), (591, 264), (597, 283),
+           (607, 287), (614, 274), (620, 272), (625, 284), (636, 289), (641, 270), (647, 257), (653, 255),
+           (657, 263), (663, 281), (672, 283), (678, 266), (683, 263), (689, 276), (694, 270), (700, 259),
+           (705, 262), (711, 277), (718, 273), (723, 262), (728, 255), (732, 259),
+           (736, 244), (741, 236), (797, 238), (801, 245), (806, 262), (816, 278),
            (860, 290), (902, 300), (950, 290), (1010, 274), (1070, 262), (1108, 250), (1121, 261), (1134, 252),
            (1150, 262), (1176, 276), (1236, 292), (1300, 300), (1380, 296), (1450, 308), (1520, 316), (1620, 322)]
 # Lone Pine Peak: nearer, a pyramid whose top is the highest point of the frame (11.6 deg vs Whitney's 10.1),
 # its north-east ridge falling to the fan in the left third (ref-2, ref-3)
-LPP_TOP = (196.0, 188.0)
-LPP_V = [(-40, 262), (20, 246), (80, 226), (140, 204), (176, 192), (196, 188), (214, 192), (250, 214), (300, 256),
-         (352, 306), (400, 360), (446, 418), (490, 480), (530, 560)]
+# c16 (audit c15: it read as a smooth outlined dome): a sharp pyramid, straight-ish west ridge, the north-east
+# ridge stepping down in ribs and notches (ref-2, ref-3); its foot is hidden by the nearer foothills
+LPP_TOP = (180.0, 190.0)
+LPP_V = [(-40, 312), (0, 290), (36, 268), (70, 250), (100, 232), (128, 218), (150, 206), (166, 196), (180, 190),
+         (190, 197), (204, 203), (214, 220), (232, 228), (246, 250), (264, 258), (280, 286), (300, 296),
+         (318, 326), (342, 340), (362, 372), (388, 392), (414, 432), (444, 452), (480, 500), (520, 560)]
 # needles between the Whitney Portal notch and Whitney (Mount Muir to Keeler Needle): sharp spires of uneven
 # width, height and spacing, each with one steeper side (ref-2, ref-3)
-NEEDLES = [(560, 8, 14, 26), (583, 7, 10, 30), (606, 11, 7, 20), (634, 7, 13, 28), (651, 6, 8, 18),
-           (676, 10, 9, 24), (700, 6, 10, 16), (718, 7, 6, 18)]  # tips at about Whitney's height (y 254-264)
+NEEDLES = []  # c16: traced into CREST_V instead
 
 
 def crest_y(x):
@@ -56,7 +65,7 @@ def lpp_y(x):
     return float(np.interp(x, xs, ys, left=ys[0], right=2000))
 
 
-XC = np.arange(-40, 1641, 2.0)
+XC = np.arange(-40, 1641, 1.0)
 CREST = np.array([crest_y(x) for x in XC])
 
 PAL = {
@@ -66,8 +75,10 @@ PAL = {
                  torsh="#7e5a44", varnish="#5e4234", sand="#e2c89c", sand2="#cfae7c", road="#ecdcb8",
                  brush="#87906e", brush2="#646c52", key="#4c4a5c", cloud="#ffffff", cloudsh="#dbe4ee",
                  cloudsh2="#b4c0d2"),
-    "night": dict(sky0="#060924", sky1="#3c4c86", far="#2c3866", rock="#7d8ab8", rock2="#5e6a9a", rocksh="#36406e",
-                  rib="#47527e", snow="#c9d6f0", snowsh="#8a9cc6", lpp="#6a77a8", lpp2="#505c8c", lppsh="#2e3762",
+    # c16 (audit c15: the night was the noon tinted blue): the moon stands behind the range (west), so the east
+    # face is a deep blue-grey silhouette with faint snow, lit only on its skyline rim
+    "night": dict(sky0="#060924", sky1="#3c4c86", far="#2c3866", rock="#2a3462", rock2="#222b54", rocksh="#151c3e",
+                  rib="#1e2650", snow="#43507e", snowsh="#2e3866", lpp="#232c58", lpp2="#1c244c", lppsh="#121836",
                   fan="#2c3454", fan2="#222a48", sage="#1c2440", creek="#121a30", tor="#4c4e74", tor2="#3a3c62",
                   torsh="#1e2242", varnish="#161a34", sand="#46507a", sand2="#30385c", road="#6a76a0",
                   brush="#222a48", brush2="#171d36", key="#1a2048", cloud="#9aa8cc", cloudsh="#6a78a6",
@@ -325,17 +336,38 @@ def draw(v, mode):
     mc = v.mask([poly_under(top)])
     v.bokashi(mc, p["rock"], 250, p["rock2"], FOOT, gamma=1.1)
     # vertical buttress shade planes on the lower wall (sun from the left/south: right sides of ribs in shade)
-    buttresses(v, 300, 1600, crest_y, lambda x: FOOT + 10, p["rocksh"], 31, 0.16, nmin=26, nmax=70, gap=(50, 150), vary=True)
+    buttresses(v, 300, 1600, lambda x: crest_y(x) + (70 if 545 < x < 830 else 0), lambda x: FOOT + 10, p["rocksh"],
+               31, 0.16, nmin=26, nmax=70, gap=(50, 150), vary=True)  # c16: none on the needles/block (pasted boxes)
     # snow on the upper face: a mantle under the crest running down couloirs, rock ribs standing out of it; it
     # starts at the plain crest (the needles rise out of it as bare rock) and below Whitney's sheer summit block
     xs_, ys_ = zip(*CREST_V)
 
     def snow_top(x):
-        y = float(np.interp(x, xs_, ys_))
-        d = abs(x - 764.0)
-        return y + (44 if d < 26 else 44 * max(0.0, 1 - (d - 26) / 12))
+        # c16 (audit c15: the crest read as a continuous white cap): bare granite along the skyline, the snow
+        # starting a little below it; under the needles and Whitney's block one smooth snow line (blended in)
+        y = float(np.interp(x, xs_, ys_)) + 18
+        w = min(1.0, max(0.0, (x - 545) / 15)) * min(1.0, max(0.0, (830 - x) / 15))
+        return y * (1 - w) + (302 + 12 * max(0.0, 1 - abs(x - 770) / 60)) * w
 
-    mant = v.mask([snow_mantle(v, 300, 1640, snow_top, 41, d0=(10, 46), tongue=(50, 120))]) * mc
+    # c16: each needle's shaded right face (peak down to its notch, opaque) and Whitney's sheer shaded east side
+    # as one solid plane, ending just inside the snow's upper edge (the old translucent shade box read as a
+    # pasted rectangle)
+    nd_sh = []
+    for i in range(1, len(CREST_V) - 1):
+        (x0, y0), (x1, y1), (x2, y2) = CREST_V[i - 1], CREST_V[i], CREST_V[i + 1]
+        if 550 < x1 < 735 and y1 < y0 and y1 <= y2:
+            j = i + 1
+            while j + 1 < len(CREST_V) and CREST_V[j + 1][1] >= CREST_V[j][1]:
+                j += 1
+            xn, yn = CREST_V[j]
+            xm = x1 + 0.3 * (xn - x1)
+            nd_sh.append(CREST_V[i:j + 1] + [(xn, snow_top(xn) + 1), (xm, snow_top(xm) + 1)])
+    blk_sh = [(772, 237.5), (797, 238), (801, 245), (806, 262), (816, 278), (822, snow_top(822) + 1),
+              (790, snow_top(790) + 1), (780, 286), (776, 258)]
+    v.fill(v.mask(nd_sh) * mc, p["rocksh"], alpha=0.85)
+    v.fill(v.mask([blk_sh]) * mc, p["rocksh"])
+
+    mant = v.mask([snow_mantle(v, 300, 1640, snow_top, 41, d0=(3, 14), tongue=(50, 130))]) * mc
     v.bokashi(mant, p["snow"], 250, p["snowsh"], 430, gamma=1.3)
     # a few broad buttresses break the snow (uneven gaps, varied widths; rocks shaded on the right)
     rr = np.random.default_rng(43)
@@ -344,14 +376,32 @@ def draw(v, mode):
                       (x - 2 + 0.08 * L, crest_y(x) + L + 8)]
                      for x, L, w in zip(bxs, rr.uniform(70, 170, 30), rr.uniform(4, 16, 30))])
     v.fill(ribs_m * mant, p["rock2"], alpha=0.9)
-    # Whitney's summit block and the needles are bare granite: shade on the right of each spire and of the block
-    nd_sh = []
-    for nx, wl, wr, h in NEEDLES:
-        b = float(np.interp(nx, xs_, ys_))
-        nd_sh.append([(nx, b - h - 2), (nx + wr + 1, b + 1), (nx + 1, b + 3)])
-    blk_sh = [(770, 250), (790, 250), (796, 268), (800, 300), (790, 306), (768, 290)]
-    v.bokashi(v.mask(nd_sh + [blk_sh]) * mc, p["rocksh"], 240, p["rock2"], 330, alpha=0.85)
+    # the block's lit west face: one notch line (a dihedral) so it reads as a block, not a slab
+    v.keyline([(756, 240), (758, 262), (754, 290)], p["rocksh"], 0.9, seed=9, alpha=0.7)
     v.keyline(top, p["key"], 1.0, seed=3)
+    if mode == "night":  # moonlight rim on the skyline
+        v.keyline(top, "#b8c6ec", 1.1, seed=13, alpha=0.85, dy=0.6)
+    # --- Lone Pine Peak (nearer, left) ----------------------------------------------------------------
+    # c16: drawn before the foothills so its foot sinks behind them (audit c15: it stood on a hard straight edge)
+    lt = [(x, lpp_y(x)) for x in np.arange(-40, 531, 1.0)]
+    ml = v.mask([lt + [(530, FOOT + 20), (-40, FOOT + 20)]])
+    v.bokashi(ml, p["lpp"], 190, p["lpp2"], FOOT, gamma=1.0)
+    # its east/north face (right of the summit's fall line) in shade: a broad plane with a stepped edge
+    zr = np.random.default_rng(55)
+    edge = [(LPP_TOP[0] + 1 + 22 * k + zr.uniform(-5, 5), LPP_TOP[1] + 46 * k) for k in range(9)]
+    v.fill(v.mask([edge + [(540, FOOT + 20), (540, LPP_TOP[1])]]) * ml, p["lppsh"], alpha=0.5)
+    lm = v.mask([snow_mantle(v, -40, 530, lambda x: lpp_y(x) + 14, 59, d0=(3, 12), tongue=(40, 130))]) * ml
+    v.bokashi(lm, p["snow"], 190, p["snowsh"], 420, gamma=1.3)
+    v.fill(v.mask([edge + [(540, FOOT + 20), (540, LPP_TOP[1])]]) * lm, p["snowsh"], alpha=0.6)
+    rr = np.random.default_rng(61)
+    ribs_l = v.mask([[(x - 2, lpp_y(x)), (x + 2, lpp_y(x)), (x + 10 + 0.12 * L, lpp_y(x) + L),
+                      (x - 5 + 0.12 * L, lpp_y(x) + L + 6)]
+                     for x, L in zip(np.cumsum(rr.uniform(16, 42, 30)) - 40, rr.uniform(70, 190, 30))])
+    v.fill(ribs_l * lm, p["lppsh"], alpha=0.8)
+    buttresses(v, -40, 500, lpp_y, lambda x: FOOT + 10, p["lppsh"], 57, 0.25, nmin=12, nmax=30)
+    v.keyline(lt, p["key"], 1.0, seed=4)
+    if mode == "night":
+        v.keyline([q for q in lt if q[1] < 330], "#b8c6ec", 1.1, seed=14, alpha=0.85, dy=0.6)
     # --- the lower foothills and the Whitney Portal canyon mouth (a darker, nearer layer at the wall's foot) --
     fr = np.random.default_rng(47)
     fh = [(x, 488 + 22 * math.sin(x / 170.0 + 0.7) + 10 * math.sin(x / 61.0) + fr.uniform(-1.5, 1.5)
@@ -365,24 +415,6 @@ def draw(v, mode):
            for x in pr.uniform(-40, 1640, 260)]
     v.dots(pin, p["creek"], 1.1, alpha=0.5)
     v.keyline(fh, p["key"], 0.8, seed=5, alpha=0.6)
-    # --- Lone Pine Peak (nearer, left) ----------------------------------------------------------------
-    lt = [(x, lpp_y(x)) for x in np.arange(-40, 531, 3.0)]
-    ml = v.mask([lt + [(530, FOOT + 20), (-40, FOOT + 20)]])
-    v.bokashi(ml, p["lpp"], 190, p["lpp2"], FOOT, gamma=1.0)
-    # its east/north face (right of the summit's fall line) in shade: a broad plane with a stepped edge
-    zr = np.random.default_rng(55)
-    edge = [(LPP_TOP[0] + 1 + 22 * k + zr.uniform(-5, 5), LPP_TOP[1] + 46 * k) for k in range(9)]
-    v.fill(v.mask([edge + [(540, FOOT + 20), (540, LPP_TOP[1])]]) * ml, p["lppsh"], alpha=0.5)
-    lm = v.mask([snow_mantle(v, -40, 530, lpp_y, 59, d0=(16, 40), tongue=(60, 170))]) * ml
-    v.bokashi(lm, p["snow"], 190, p["snowsh"], 420, gamma=1.3)
-    v.fill(v.mask([edge + [(540, FOOT + 20), (540, LPP_TOP[1])]]) * lm, p["snowsh"], alpha=0.6)
-    rr = np.random.default_rng(61)
-    ribs_l = v.mask([[(x - 2, lpp_y(x)), (x + 2, lpp_y(x)), (x + 10 + 0.12 * L, lpp_y(x) + L),
-                      (x - 5 + 0.12 * L, lpp_y(x) + L + 6)]
-                     for x, L in zip(np.cumsum(rr.uniform(16, 42, 30)) - 40, rr.uniform(70, 190, 30))])
-    v.fill(ribs_l * lm, p["lppsh"], alpha=0.8)
-    buttresses(v, -40, 500, lpp_y, lambda x: FOOT + 10, p["lppsh"], 57, 0.25, nmin=12, nmax=30)
-    v.keyline(lt, p["key"], 1.2, seed=4)
     # --- the sagebrush fan (bajada) and Lone Pine Creek's cottonwoods ------------------------------------
     fan_top = [(x, FOOT - 4 + 6 * math.sin(x / 210.0)) for x in np.arange(-40, 1641, 8.0)]
     mf = v.mask([fan_top + [(1640, 900), (-40, 900)]])
