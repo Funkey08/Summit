@@ -703,7 +703,9 @@ def near(c, night):
                 y = y0 + to + k - (i * tilt) // w
                 if 0 <= y < H and y > t[x0 + i]:
                     # seated in a hollow: the upper lip in shade, lit body, shaded lower rim, wet dark rock under it
-                    nm = 'sn1' if (k == 0 and hh > 2) else ('sn0' if k < hh - 1 else 'sn2')
+                    # (cycle 7: no blue lower rim: lit-top/shaded-base is the cloud construction, so the patches
+                    #  read as clouds lying on the grass; the wet dark rock row under it is the only base)
+                    nm = 'sn1' if (k == 0 and hh > 2) else 'sn0'
                     c[y, x0 + i] = I[sh.get(nm, nm)]
             yb = y0 + to + max(0, hh) - (i * tilt) // w
             if hh > 0 and 0 <= yb < H and yb > t[x0 + i]:
