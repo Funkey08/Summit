@@ -226,8 +226,9 @@ struct CompositionOptionsTests {
         let s = try Comp.builder("rainier") { _ in }.build(mountain: m, progress: 0.4, hour: 12)
         let hero = try #require(s.ridges.first { $0.role == .hero })
         let overs = hero.bands.filter { $0.over }
-        #expect(overs.count == 3)
-        #expect(overs.allSatisfy { $0.material == "cinder" })
+        // three cinder cleavers plus Little Tahoma's lit (ash) and shaded (cinder) faces
+        #expect(overs.count == 5)
+        #expect(overs.filter { $0.material == "cinder" }.count == 4)
         #expect(abs((s.water?.mirrorTint ?? 0) - 0.62) < 1e-9)
         let plain = try Comp.builder("rainier") { o in
             var mo = o["mountain"] as? [String: Any] ?? [:]

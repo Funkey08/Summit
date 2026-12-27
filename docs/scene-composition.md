@@ -140,7 +140,9 @@ standing out of a glacier cap (Rainier: Gibraltar Rock and the Kautz and Success
 feet on the cap's lower edge). Without it nothing changes.
 When the landmark stands on the first near layer instead (Mount Kenya: Batian and Nelion, 4.3 km, are nearer than
 the hero Point Lenana), `near.profile` and `near.bands` do the same on that layer (Batian's twin spires with the
-Gate of the Mists notch from the photographs, `"material": "ice"` tongues in the gullies).
+Gate of the Mists notch from the photographs, dark `roofDark` couloirs with `"material": "ice"` only in their heads,
+Point John and Point Peter as sunlit `soil` spikes in front, and one `moraine` scree slope with short tongues up the
+gullies; bands paint in list order, so the scree goes after the spikes and the moorland band last).
 
 **Sliding the crop (`view.shift`).** The app crops the 1600 x 900 frame around the summit; when a landmark every
 photograph shows lies outside that crop, a top-level `"view": {"shift": 180}` (frame units) slides it sideways,
