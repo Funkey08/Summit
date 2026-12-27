@@ -496,23 +496,22 @@ def house(img, P, x, yb, w_m, r, wins):
         for xx in range(x - 1 + j, x + w + 1 - j):
             if 0 <= xx < W:
                 img[yy, xx] = rc
-    if w >= 4:
+    if w >= 3:
         wx = x + 1 + int(r.random() * (w - 3))
         img[yb - max(0, wh - 2), wx] = P('win')
         wins.append((wx, yb - max(0, wh - 2) + 1))
+        if w >= 7 and wx + 3 < x + w - 1:
+            img[yb - max(0, wh - 2), wx + 3] = P('win')
+            wins.append((wx + 3, yb - max(0, wh - 2) + 1))
 
 
 def banana(img, P, x, yb):
-    """A small banana clump (3-5 m) beside a house: a fan of leaves, no trunk visible at this distance."""
+    """A small banana clump (3-5 m) beside a house."""
     cp = P.ramp('canopy')
     s = scale_at(yb)
     h = max(2, int(round(4.5 * s)))
-    for j in range(h):
-        y = yb - j
-        half = 0 if j == 0 else min(2, j)
-        for xx in range(x - half, x + half + 1):
-            if 0 <= xx < W:
-                img[y, xx] = cp[0] if (j == h - 1 or xx < x) else cp[1]
+    # a low rounded clump of broad leaves, sitting on the ground (no funnel shape, no trunk at this distance)
+    crown(img, x + 0.5, yb - h * 0.45, max(1.6, h * 0.6), max(1.2, h * 0.45), cp[:3], rng(x * 7 + yb), flat=True)
 
 
 def paint_town(P, img, night, r):
