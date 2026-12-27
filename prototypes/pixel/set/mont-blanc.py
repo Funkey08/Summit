@@ -334,13 +334,19 @@ def near(c, night):
             if d == 0:
                 nm = 'gs0'
             c[y, x] = I[nm]
-    # July snow patches lying in hollows (ref-1): a few, with a shaded lower edge
-    for (x0, y0, w, h) in ((22, 182, 30, 6), (232, 150, 22, 5), (268, 176, 34, 7), (128, 172, 16, 4)):
+    # July snow patches lying in hollows (ref-1): each its own shape (lopsided, tilted with the slope, one with a
+    # notch), a shaded lower edge
+    for (x0, y0, w, h, skew, tilt) in ((22, 182, 34, 7, 0.35, -2), (232, 150, 20, 5, 0.7, 4), (266, 174, 40, 9, 0.55, 7),
+                                       (128, 172, 14, 4, 0.5, 1)):
         e = vnoise(80, 5, x0 + y0, 1.2)
+        pk = max(1, int(w * skew))
         for i in range(w):
-            hh = int(round(h * np.sin(np.pi * (i + 0.5) / w) ** 0.6)) + e[i]
+            s_ = (i + 0.5) / pk if i < pk else (w - i - 0.5) / max(1, w - pk)
+            hh = int(round(h * min(1.0, s_) ** 0.7)) + e[i]
+            if w > 30 and abs(i - int(w * 0.7)) < 2:
+                hh -= 2                                     # a rock notch splits the big patch
             for k in range(max(0, hh)):
-                y = y0 + k - (i * 3) // w
+                y = y0 + k - (i * tilt) // w
                 if 0 <= y < H and y > t[x0 + i]:
                     c[y, x0 + i] = I['sn0' if k < hh - 1 else 'sn2']
     # gneiss boulders, each its own angular shape (off-centre high point, flat top of varied width), with a
