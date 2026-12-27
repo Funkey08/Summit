@@ -317,7 +317,7 @@ def paint_farm(P, img, night, lights):
     c = np.where(h < 0.34, fm[1], np.where(h < 0.55, fm[0], np.where(h < 0.72, fm[2], np.where(h < 0.86, fm[3], fm[4]))))
     # rain shelters: a few whole plots under plastic, a lit ridge row over a grey body (c5: fewer, and greyed so
     # they read as roofs, not snow in the tropics; findings-c4)
-    shelter = (h > 0.955) & (d > 6)
+    shelter = (h > 2.0) & (d > 6)                  # c7: plot-wide shelters off (thin terraces made white bars)
     # c6: each shelter plot is a block of long tunnel houses along the contour: a lit ridge row, a grey body
     # row, a crop row between tunnels (ref-5), so it reads as farm structures, not a grey slab or snow
     tph = (np.floor(YC) + np.floor(h * 1000)) % 3                 # (YC is a pixel centre, y + 0.5)
@@ -329,6 +329,26 @@ def paint_farm(P, img, night, lights):
     c = np.where(road, P('road'), c)
     img[m] = c[m]
     despeckle(img, mask=m, passes=2)               # plot corners only: lamps, trees and houses come after
+    # c7: rain shelters as explicit blocks of plastic tunnel houses (ref-5) in a few fields: each tunnel a lit
+    # roof row over a grey side row with a dark end, tunnels 3 rows apart with crops between, lengths and
+    # counts varied per block, each row stepping a little along the contour
+    rt = rng(79)
+    for bx, bd in ((96, 21), (122, 34), (198, 23), (230, 31), (284, 27)):
+        nt_ = 2 + int(rt.random() * 2)
+        ln = 12 + int(rt.random() * 9)
+        for k in range(nt_):
+            x0 = bx + k * (1 if rt.random() < 0.5 else 0) + int((rt.random() - 0.5) * 2)
+            lk = ln + int((rt.random() - 0.5) * 3)
+            for x in range(x0, x0 + lk + 1):
+                if not 0 <= x < W:
+                    continue
+                y = int(FARM[min(W - 1, max(0, bx))] + bd + 3 * k + (x - bx) * 0.06)   # straight, along the contour
+                if not (0 <= y < H - 1) or not m[y, x]:
+                    continue
+                if img[y, x] == P('road') or img[y + 1, x] == P('road'):
+                    continue
+                img[y, x] = sh[0] if x < x0 + lk else sh[1]
+                img[y + 1, x] = sh[1] if x < x0 + lk else fm[2]
     if False:                                      # c5: no street lamps in the open fields (findings-c4)
         rl = rng(78)
         x = 4.0
