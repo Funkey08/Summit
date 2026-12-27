@@ -14,10 +14,13 @@ struct SummitStamp: View {
     /// Opt-in: the stamp's lettering in the caption's print ink (legible on any backdrop); the rings
     /// and glyph keep the accent. nil = the logbook stamp, unchanged.
     var printInk: Color? = nil
+    /// Opt-in: a faint disc of the wash colour inside the rings, so the lettering holds over busy art.
+    var disc: Color? = nil
 
     var body: some View {
         let ink = summited ? Palette.accentDeep : Palette.muted
         ZStack {
+            if let disc { Circle().fill(disc).padding(size * 0.07) }
             Circle().strokeBorder(ink, lineWidth: size * 0.035)
             Circle().strokeBorder(ink, lineWidth: size * 0.012).padding(size * 0.07)
             VStack(spacing: size * 0.012) {
@@ -102,7 +105,7 @@ struct SummitView: View {
                                 .minimumScaleFactor(0.5)
                             // The summit stamp lands beside the title, like a stamp on a poster.
                             SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000), size: 112,
-                                        printInk: print)
+                                        printInk: print, disc: (light ? Palette.paper : Palette.ink).opacity(0.55))
                                 .scaleEffect(stamped ? 1 : 1.7)
                                 .opacity(stamped ? 1 : 0)
                                 .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
