@@ -365,7 +365,7 @@ class Scene:
         for i, (x, yb, w, h, rc) in enumerate(houses):
             tin_house(land, P, x, yb, w, h, rc, night=night, lit_win=(i % 3 != 1))
 
-        def crown(img, cx, cb, rr, seed, ramp=None, pale=False):
+        def crown(img, cx, cb, rr, seed, ramp=None, pale=False, stub=True):
             g = ramp or gr
             bn = vnoise(seed)
             cy = cb - rr
@@ -377,7 +377,7 @@ class Scene:
                         s = -u * 0.7 + v * 0.8 + (n3(x / (1.0 + rr * 0.22) + cx, y / (1.0 + rr * 0.22)) - 0.5) * 1.1
                         put(img, x, y, g[0] if s < -0.35 else g[1] if s < 0.25 else g[2] if s < 0.75 else g[3])
             tw = 2
-            for y in range(int(cb) - 1, int(cb) + 2):
+            for y in range(int(cb) - 1, int(cb) + 2 if stub else int(cb) - 1):
                 for k in range(tw):
                     put(img, cx + k, y, P('bark', 1))
 
@@ -483,16 +483,17 @@ class Scene:
         tb = P.ramp('bark')
         for y in range(70, H):
             t = (H - y) / float(H - 70)
-            cx = 304 - math.sin(t * 2.4) * 10 + t * 4
+            cx = 306 - math.sin(t * 3.6) * 9 - t * 4
             hw = 3.2 - t * 1.6
             for x in range(int(cx - hw), int(cx + hw) + 1):
                 c = tb[0] if x < cx + hw * 0.3 else P.ramp('wall')[1]
-                if (y * 7 + int(cx)) % 11 < 2 and x < cx + hw * 0.2:
+                if n2(y / 1.6 + 900, 3.0) > 0.72 and x < cx + hw * 0.2 and x > cx - hw + (y % 3):
                     c = tb[1]                                  # bark marks
                 put(fg, x, y, c)
         for (ya, xb, yb_) in ((132, 282, 112), (110, 316, 92), (150, 288, 140)):
             n = 24
-            ax = int(304 - math.sin(((H - ya) / float(H - 70)) * 2.4) * 10 + (H - ya) / float(H - 70) * 4)
+            tt = (H - ya) / float(H - 70)
+            ax = int(306 - math.sin(tt * 3.6) * 9 - tt * 4)
             for i in range(n + 1):
                 xx = int(round(ax + (xb - ax) * i / float(n)))
                 yy = int(round(ya + (yb_ - ya) * i / float(n)))
@@ -502,7 +503,7 @@ class Scene:
         birch_g = [gr[0], gr[1], gr[1], gr[2]]
         for (cx, cb, rr, sd) in ((300, 84, 10, 805), (288, 118, 11, 801), (314, 102, 12, 802),
                                  (318, 132, 9, 803), (282, 146, 7, 804), (302, 122, 8, 806)):
-            crown(fg, cx, cb, rr, sd, ramp=birch_g)
+            crown(fg, cx, cb, rr, sd, ramp=birch_g, stub=False)
         despeckle(fg, mask=fg >= 0)
 
         self.cloud = layer()
