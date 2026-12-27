@@ -223,6 +223,9 @@ visual work.
   accent, the hiker dot (outlined while behind a ridge). Routes that start behind or
   beside the viewpoint are cut to the frame (SummitScene `TrailModel.onFrame`), and the
   hiker waits where the route comes into view, clear of the foreground (`holdIndex`).
+  Dashes and the walked line come from one set of runs (`TrailModel.visibleRuns`): the
+  walked line is the visible dashes up to the hiker turned solid, never a link across a
+  hidden stretch. On sunlit snow the dashes are inked in a cool slate (fading out by night).
 
 ## Native app (app/)
 
