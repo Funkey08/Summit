@@ -346,7 +346,7 @@ def moon_path(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.75, clip=None):
         v.keyline(strokes, col, 1.3, var=0.4, seed=seed + 1, many=True, alpha=alpha)
 
 
-def moon_column(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.6, core=None):
+def moon_column(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.6, core=None, fine=False):
     """c11 moon glitter: dashes still read as a stacked ladder at app size, so print ONE continuous tapering shape
     (narrow at the shore, wide toward the viewer) whose edges step in and out row by row, with a few thin
     irregular water-line breaks, a brighter narrow core, and a scatter of flecks only along its broken edges."""
@@ -356,6 +356,8 @@ def moon_column(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.6, core=None):
     while y < y1:
         t = (y - y0) / (y1 - y0)
         h = 3.0 + 7.0 * t * rng.uniform(0.7, 1.3)
+        if fine:  # c11 Denali: tall rows with a wide bright core read as stacked slabs at 2x; finer rows
+            h = 2.0 + 0.5 * (h - 3.0)
         w = w0 + (w1 - w0) * t ** 0.9
         c = mx + rng.normal(0, 0.06) * w
         rows.append((y, min(y + h, y1), c - w * rng.uniform(0.22, 0.58), c + w * rng.uniform(0.22, 0.58), t))
@@ -364,8 +366,8 @@ def moon_column(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.6, core=None):
     for i, (ya, yb, l, r, t) in enumerate(rows):
         cur.append((ya, yb, l, r))
         c = (l + r) / 2 + rng.normal(0, 0.08) * (r - l)
-        cw = (r - l) * rng.uniform(0.12, 0.3)
-        if rng.random() < 0.25 + 0.3 * t:  # the bright core is broken more often than the column
+        cw = (r - l) * rng.uniform(0.12, 0.3) * (0.55 if fine else 1.0)
+        if rng.random() < (0.25 + 0.3 * t if not fine else 0.06):  # the bright core is broken more often
             if curc:
                 cores.append(curc)
             curc = []

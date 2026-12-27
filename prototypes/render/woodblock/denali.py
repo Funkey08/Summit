@@ -231,6 +231,9 @@ def draw(v, mode):
         rip.append([(x0, y), (x0 + rp.uniform(60, 260), y)])
         y += rp.uniform(10, 30) * (1 + (y - HZ) / 150)
     v.keyline(rip, p["ripple"], 0.8, var=0.3, seed=52, alpha=0.35, many=True)
+    if mode == "night":
+        # c11: the moon stands over the pond (frame right): its path on the ruffled water, one continuous column
+        wb.moon_column(v, mx, HZ + 6, v.fy0 + v.H / v.s, 4, 130, "#d2cfa8", seed=230, alpha=0.42, core="#efe9c4", fine=True)
     # --- the near bank: a low dark sedge and dwarf-birch lip in the lower-left corner (frames the pond) ----
     bot = v.fy0 + v.H / v.s
     x1 = v.fx0 + fw * 0.46
