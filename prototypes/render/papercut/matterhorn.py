@@ -14,7 +14,7 @@ NOON = dict(
     cloud="#fbf7ec", cloud2="#e9ecea",
     far="#bccbd6", far_snow="#eef2f4", mid="#9fb3c4", mid_snow="#e4ebf1",
     rock="#9a7f6a", rock_shade="#6e5f5e", rock_band="#86705f", snow="#fbfaf4", snow_shade="#cfd9e6",
-    glacier="#e8eef2",
+    glacier="#e8eef2", foot="#7f7068",
     lip="#8a7a5c", riff="#3f4a44", riff2="#4f5c52",
     slope="#8f9a4c", slope2="#a3ab5a", meadow="#6f8a3d", meadow2="#5d7733",
     lake="#5d93b4", refl="#4f7f9f", refl_snow="#9fbfd2", refl_shade="#45708f",
@@ -33,7 +33,7 @@ NIGHT = dict(
     far="#2d3963", far_snow="#7f8fb4", mid="#283359", mid_snow="#6b7ba3",
     rock="#2e3152", rock_shade="#232644", rock_band="#282b4a", snow="#c8d3e8", snow_shade="#9aa8c6",
     ledge="#8f9cc0", ledge_sh="#6a77a0",
-    glacier="#8e9cbd",
+    glacier="#8e9cbd", foot="#262946",
     lip="#22262f", riff="#141a1c", riff2="#1a2124",
     slope="#1f2a2a", slope2="#243131", meadow="#1a2423", meadow2="#151e1d",
     lake="#1d2b4c", refl="#272c4c", refl_snow="#56688e", refl_shade="#20243f",
@@ -222,6 +222,8 @@ def build(p, night):
         thick = 5 + 3 * np.sin(xs_ / 4.0)
         sc.add(band(xs_, ys_, ys_ + thick), p[col], sh=1.5)
     # glacier shoulders at the foot (Theodul / Furgg) : rounded white sheet
+    fl = 478 + 12 * np.sin(mx / 37.0) + 5 * np.sin(mx / 13.0)
+    sc.add(band(mx, np.maximum(my, fl), 720.0), p.get("foot", p["rock_band"]), sh=3)
     gx = np.linspace(-20, W + 20, 400)
     gy = 540 - 26 * np.exp(-((gx - 420) / 160) ** 2) - 18 * np.exp(-((gx - 900) / 120) ** 2) + 9 * np.sin(gx / 41.0) + 4 * np.sin(gx / 13.0)
     sc.add(band(gx, gy, 720.0), p["glacier"], sh=3)
