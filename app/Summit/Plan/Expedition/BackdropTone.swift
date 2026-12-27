@@ -162,7 +162,30 @@ enum BackdropTone {
                 }
             }
         }
-        let s = Sample(pixels: px, w: w, h: h, moon: paintedLook ? nil : moonRect, skyline: sky,
+        var imageMoon: CGRect?
+        if paintedLook {
+            // The picture's own moon at night: the box of bright pixels whose four neighbours are bright too
+            // (stars are a pixel or two at this size), in the upper half, when the sky is dark.
+            func bright(_ x: Int, _ y: Int) -> Bool {
+                let i = (y * w + x) * 4
+                return px[i] > 205 && px[i + 1] > 195 && px[i + 2] > 150
+            }
+            var topLum = 0.0
+            for x in 0..<w { let i = x * 4; topLum += Double(px[i]) + Double(px[i + 1]) + Double(px[i + 2]) }
+            if topLum / Double(w * 3) < 90 {
+                var box = CGRect.null
+                for y in 1..<(h / 2) {
+                    for x in 1..<(w - 1) where bright(x, y) && bright(x - 1, y) && bright(x + 1, y) && bright(x, y - 1) && bright(x, y + 1) {
+                        box = box.union(CGRect(x: x, y: y, width: 1, height: 1))
+                    }
+                }
+                if !box.isNull, box.width < CGFloat(w) / 4 {
+                    imageMoon = CGRect(x: box.minX / scale, y: box.minY / scale, width: box.width / scale,
+                                       height: box.height / scale).insetBy(dx: -14, dy: -14)
+                }
+            }
+        }
+        let s = Sample(pixels: px, w: w, h: h, moon: paintedLook ? imageMoon : moonRect, skyline: sky,
                        summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: paintedLook ? nil : sunRect,
                        clouds: paintedLook ? [] : cloudRects)
         samples[key] = s
