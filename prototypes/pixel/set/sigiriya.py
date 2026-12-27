@@ -39,7 +39,7 @@ PAL = {
         lawn=['#9cc157', '#86ad4a', '#70963f', '#5a7f36'],
         path=['#d08a5a', '#b8744a', '#9c603e'],
         brick=['#8a4a36', '#6c3a2c', '#4e2c24'],
-        water=['#a7c6d6', '#86aebf', '#6a95a6', '#55808f'],
+        water=['#9fbcb4', '#80a29a', '#678882', '#516f6a'],   # pm10 (ref-1): green-grey tank water, not pale sky blue
         trunk=['#6e5a4a', '#4a3c34'],
         person=['#e8eef4', '#2c4f8c'], skin='#8a5a40',
         star='#ffffff', star2='#ffffff', glint='#ffffff',
