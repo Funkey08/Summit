@@ -291,7 +291,7 @@ class Scene:
                 ang = math.atan2(dx, max(1.0, y - SY + 6))
                 s = math.sin(ang * 26 + fl(y * 0.12) * 2.5)
                 k = (0 if s > -0.25 else 1) + shade
-                if y < SY + 9:
+                if y < SY + 6:
                     k = shade                           # the flutes converge into 1-px lines at the top: plain cap
                 # rock: ribs along the fall lines (noise stretched down-slope), more on the left arm and
                 # low on the massif, the face under the summit mostly ice (ref-1)
@@ -320,37 +320,29 @@ class Scene:
                         img[y, x] = rock[min(3, kk)]
                 else:
                     img[y, x] = snow[min(3, k)]
-        # the Dablam (ref-1 zoom): a compact bulging serac block just under the summit, left of the fall
-        # line; lit lumpy top, a 3-row blue ice cliff with a ragged lower edge, a grey rock step under it
-        gx, gy, grx, gry = 201, 41, 9.0, 2.5
+        # the Dablam (ref-1 zoom, cycle 4): a SMALL serac block about 12 px under the summit, a little left of
+        # its fall line, about 6 px wide: lit lumpy top, a 2-row blue ice cliff with a ragged lower edge, a grey
+        # rock step under its middle; a second, smaller block lower on the face (ref-1). No side ribs: the
+        # cycle-3 18-px-wide block with a rib on each side read as a ring round the spire.
         lip = vnoise(36)
-        for x in range(gx - int(grx) - 1, gx + int(grx) + 2):
-            nx = (x + 0.5 - gx) / grx
-            if abs(nx) > 1:
-                continue
-            yb = gy + 1.6 * (1 - nx * nx) ** 0.8 + (lip(x * 0.9) - 0.5) * 1.0       # bulging lower lip
-            yt = gy - gry * (1 - nx * nx) ** 0.5
-            for y in range(int(yt), int(yb) + 1):
-                if y >= top[x] + 2:
-                    img[y, x] = snow[0]
-            ybi = int(yb)
-            depth = (2 + int(lip(x * 1.7 + 3) * 2.99)) if abs(nx) < 0.85 else 0   # ragged serac teeth
-            for dy in range(1, depth + 1):
-                c = snow[2] if dy == 1 else snow[3]
-                if ybi + dy >= top[x] + 2:
-                    img[ybi + dy, x] = c
-            dep = int(1 + 2 * (1 - nx * nx) * lip(x * 0.9 + 7))
-            for dy in range(depth + 1, depth + 1 + dep):
-                if abs(nx) < 0.6:
-                    img[ybi + dy, x] = rock[1]
-        # the block sits in a notch between two granite ribs (ref-1 zoom): short 2-px ribs at its sides
-        for rx0, sl in ((gx - 10, -0.15), (gx + 9, 0.2)):
-            for i in range(10):
-                yy = gy - 2 + i
-                xx = int(round(rx0 + sl * i))
-                for w, c in ((0, rock[2]), (1, rock[2])):
-                    if yy >= top[xx + w] + 2:
-                        img[yy, xx + w] = c
+        for gx, gy, grx, gry in ((203, 42, 4.4, 1.6), (199, 53, 3.0, 1.0)):
+            for x in range(gx - int(grx) - 1, gx + int(grx) + 2):
+                nx = (x + 0.5 - gx) / grx
+                if abs(nx) > 1:
+                    continue
+                yb = gy + 0.8 * (1 - nx * nx) ** 0.8 + (lip(x * 0.9) - 0.5) * 0.8 + 0.25 * (x - gx)
+                yt = gy - gry * (1 - nx * nx) ** 0.5
+                for y in range(int(yt), int(yb) + 1):
+                    if y >= top[x] + 2:
+                        img[y, x] = snow[0]
+                ybi = int(yb)
+                depth = (3 + int(lip(x * 1.7 + 3) * 1.99)) if abs(nx) < 0.75 else 2
+                for dy in range(1, depth + 1):
+                    c = snow[2] if dy == 1 else snow[3]
+                    if ybi + dy >= top[x] + 2:
+                        img[ybi + dy, x] = c
+                if abs(nx) < 0.5 and grx > 3:
+                    img[ybi + depth + 1, x] = rock[1]
         # snowy dark rock ribs down the right flank (the mother's right arm) & left arm towers
         for (x0, y0, ln, sl) in ((224, 60, 22, 0.35), (233, 70, 16, 0.5), (170, 64, 20, -0.15),
                                  (157, 58, 18, -0.25), (143, 60, 22, -0.4)):
@@ -417,6 +409,26 @@ class Scene:
                 return hgt * a * math.sqrt(max(0.0, 1 - u * u))
         return 0.0
 
+    def spires(self, x, seed, hgt):
+        """Forest edge as grouped fir spires (cycle 4): groups of 2-6 trees spaced 3-5 px with their own heights,
+        gaps of 6-18 px with only low ragged canopy between, so the edge is not a regular zigzag."""
+        if not hasattr(self, '_spires'):
+            self._spires = {}
+        if seed not in self._spires:
+            r = rng(700 + seed)
+            sp, p = [], -int(r.random() * 10)
+            while p < W + 8:
+                for _ in range(2 + int(r.random() * 5)):
+                    sp.append((p, 1.6 + r.random() * 1.2, 0.35 + 0.65 * r.random()))
+                    p += 3 + int(r.random() * 3)
+                p += 6 + int(r.random() * 13)
+            self._spires[seed] = sp
+        best = 0.0
+        for c, hw, a in self._spires[seed]:
+            if abs(x + 0.5 - c) < hw + 0.5:
+                best = max(best, hgt * a * (1 - abs(x + 0.5 - c) / (hw + 0.5)))
+        return best
+
     def paint_spurs(self):
         P, f = self.P, self.front
         spur, forest, sfar = P.ramp('spur'), P.ramp('forest'), P.ramp('spurfar')
@@ -439,12 +451,12 @@ class Scene:
             for x in range(max(0, x0), min(W, x1)):
                 tt = int(math.ceil(t[x]))
                 # forest line: about 18 px below the crest, ragged with fir spires
-                fy = tt + 26 + fl(x * 0.25 + seed) * 10 - self.crowns(x, seed + 9, 3.0)
+                fy = tt + 26 + fl(x * 0.25 + seed) * 10 - self.spires(x, seed + 9, 6.0)
                 # value bands, not mottle: a lit crest band, the grass slope, and a juniper-scrub band
                 # above the forest whose top edge is a row of rounded crowns (2-3 px bumps)
                 crest_b = tt + 3 + fl(x * 0.15 + 3) * 3
                 bump = self.crowns(x, seed, 2.5)
-                scrub_b = fy - 7 - fl(x * 0.08 + 21) * 5 - bump
+                scrub_b = fy + self.spires(x, seed + 9, 6.0) * 0.7 - 7 - fl(x * 0.08 + 21) * 5 - bump
                 for y in range(tt, H):
                     if y >= fy:
                         cb = fy + 9 + fl(x * 0.2 + 31) * 4 - self.crowns(x, seed + 5, 2.0)
