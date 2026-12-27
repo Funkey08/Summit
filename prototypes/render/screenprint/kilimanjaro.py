@@ -169,7 +169,7 @@ def scene(pr, tod, d):
     # red laterite track: a thin curving ribbon from the bush line down to the Maasai, ending
     # in the grass well above the foot of the frame
     def bez(t):
-        p0, p1, p2 = (1000, 614), (700, 676), (912, 794)
+        p0, p1, p2 = (1000, 614), (700, 676), (912, 786)
         a, b, c = (1 - t) ** 2, 2 * t * (1 - t), t * t
         return (a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1])
     lft, rgt = [], []
