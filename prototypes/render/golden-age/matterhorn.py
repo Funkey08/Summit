@@ -243,9 +243,10 @@ def build(mode, W, H):
             s.rect(x - w * 0.3 + j * w * 0.4, gy - h * 0.8, w * 0.18, h * 0.18, win if lit_win else wall_)
     shore_y = WATER - 2  # eve c1: on the left shore (the right slope leaves the reframed view)
     # a pale alp meadow shelf on the shore that the buildings stand on (grounds them; mirrored with the rest)
-    s.p(smooth_path([(150, WATER + 1), (200, shore_y - 22), (290, shore_y - 40), (390, shore_y - 44), (460, shore_y - 30),
-                     (520, WATER + 1)]), c["turf"])
-    s.p(smooth_path([(390, shore_y - 44), (460, shore_y - 30), (520, WATER + 1), (440, WATER + 1), (430, shore_y - 22)]), c["turf2"])
+    s.p(smooth_path([(140, WATER + 16), (165, shore_y - 16), (200, shore_y - 28), (290, shore_y - 40), (390, shore_y - 44),
+                     (460, shore_y - 30), (505, shore_y - 14), (525, WATER + 16)]), c["turf"])
+    s.p(smooth_path([(390, shore_y - 44), (460, shore_y - 30), (505, shore_y - 14), (525, WATER + 16), (440, WATER + 16),
+                     (430, shore_y - 22)]), c["turf2"])
     chalet(250, 30, 30, shore_y - 22)
     chalet(298, 24, 25, shore_y - 30)
     # chapel
