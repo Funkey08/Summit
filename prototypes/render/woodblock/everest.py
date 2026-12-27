@@ -175,6 +175,40 @@ def spurs(v, m, r, x0, x1, shade, light, seed, a_sh, a_lt):
     v.keyline(lt, light, 1.3, var=0.5, seed=seed + 3, alpha=a_lt * 2, many=True)
 
 
+def flat_bank(v, cx, cy, w, h, seed, light, mid, shade, tiers=3):
+    """Yoshida's Himalaya cloud: flat-bottomed tiers stacked like cut paper. Each tier is a long low slab
+    with a cut-flat base, a gently undulating top and rounded ends; upper tiers are shorter and shifted.
+    Printed light at the top -> mid at the base, with a shade slip under each upper tier."""
+    rng = np.random.default_rng(seed)
+    base = cy
+    polys = []
+    for k in range(tiers):
+        tw = w * (1.0 - 0.3 * k) * rng.uniform(0.9, 1.05)
+        th = h * (0.55 - 0.12 * k) * rng.uniform(0.85, 1.1)
+        x0 = cx - tw / 2 + rng.uniform(-0.12, 0.12) * w * k
+        ph, f = rng.uniform(0, 6.28), rng.uniform(2.2, 3.4)
+        top = []
+        for t in np.linspace(0, 1, 60):
+            end = math.sin(math.pi * t) ** 0.45
+            wave = 1 + 0.22 * math.sin(2 * math.pi * f * t + ph) + 0.08 * math.sin(2 * math.pi * 2.7 * f * t)
+            top.append((x0 + tw * t, base - th * end * wave))
+        polys.append((top + [(x0 + tw, base), (x0, base)], base, th))
+        base = base - th * 0.62
+    for k, (poly, b, th) in enumerate(polys):
+        m = v.mask([poly])
+        v.bokashi(m, light, b - th, mid, b, gamma=0.9)
+        if k + 1 < len(polys):  # the shade slip the next tier casts on this one
+            nb = polys[k + 1]
+            xs_ = [q[0] for q in nb[0]]
+            v.fill(m * v.mask([[(min(xs_) + 6, nb[1] - 1), (max(xs_) - 6, nb[1] - 1), (max(xs_) - 14, nb[1] + th * 0.22),
+                                (min(xs_) + 14, nb[1] + th * 0.22)]]), shade, alpha=0.45)
+    # the carved shade line along the flat base of the lowest tier
+    poly0, b0, th0 = polys[0]
+    xs_ = [q[0] for q in poly0]
+    v.fill(v.mask([poly0]) * v.mask([[(min(xs_), b0 - th0 * 0.12), (max(xs_), b0 - th0 * 0.12), (max(xs_), b0 + 1),
+                                       (min(xs_), b0 + 1)]]), shade, alpha=0.7)
+
+
 def prayer_flags(v, p, strings, seed):
     rng = np.random.default_rng(seed)
     cols = p["flags"]
@@ -214,7 +248,7 @@ def draw(v, mode):
         v.radial(full, "#ffcf9e", v.fx0 + fw * 0.05, 600, 40, 560, alpha=0.4)
     # high wispy cloud bank, upper left (room for a title stays above the summit)
     if mode != "night":
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.17, max(185, v.fy0 + 100), 260, 30, 401, p["cloud"], p["cloudsh2"])
+        flat_bank(v, v.fx0 + fw * 0.17, max(185, v.fy0 + 100), 250, 40, 401, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- far range (layer 1) -----------------------------------------------------------------
     v.bokashi(layer_mask(v, L1), p["far"], 560, p["far2"], 680)
     # --- layer 2: Changtse and Everest --------------------------------------------------------
@@ -242,22 +276,46 @@ def draw(v, mode):
     # the summit spine into a lit east face and a shaded south-west face (the SPINES shade plane), with
     # the summit rock showing only as broken strata bands that dip gently across both faces.
     shade_side = v.mask([shade_poly(SX, SY, 700, 300, L2)]) * mp
+    # c7 (lead review c6: thin strokes read as scratches): TWO broken rock bands with real thickness plus
+    # the Yellow Band between them, each a few long blocks with ragged upper/lower edges that dip gently
+    # to the right (the strata of the summit pyramid seen from Kala Patthar, ref-1/ref-5).
     lr = np.random.default_rng(13)
     strata = []
-    for k, (dy, x0, x1) in enumerate([(44, -44, 56), (80, -78, 94), (118, -96, 104)]):
-        x = SX + x0 + lr.uniform(-6, 6)
+    for dy, x0, x1, th0 in [(50, -150, 160, 15.0), (124, -190, 200, 19.0)]:
+        x = SX + x0 + lr.uniform(-4, 4)
         while x < SX + x1:
-            w = lr.uniform(34, 80)
-            th = lr.uniform(4.5, 7.0)
-            y0 = SY + dy + (x - SX) * 0.08 + lr.uniform(-1.5, 1.5)
-            y1 = y0 + w * 0.08
-            strata.append([(x, y0), (x + w, y1), (x + w - 3, y1 + th * 0.7), (x + 2, y0 + th)])
-            x += w + lr.uniform(4, 12)
-    ms = v.mask(strata) * mp
-    v.fill(ms, p["rock2"], alpha=0.42)
-    v.fill(ms * shade_side, p["rock"], alpha=0.45)
-    band = [(SX - 74, SY + 92), (SX + 10, SY + 99), (SX + 90, SY + 86), (SX + 90, SY + 92), (SX + 8, SY + 106), (SX - 74, SY + 99)]
-    v.fill(v.mask([band]) * mp, p["band"], alpha=0.6)
+            w = min(lr.uniform(110, 190), SX + x1 - x + 6)
+            if w < 70:
+                break
+            th = th0 * lr.uniform(0.8, 1.15)
+            y0 = SY + dy + (x - SX) * 0.07
+            top, bot = [], []
+            for t in np.linspace(0, 1, 7):
+                xx = x + w * t
+                yy = y0 + w * t * 0.07
+                taper = min(1.0, 4 * t, 4 * (1 - t)) ** 0.5  # blunt ends, not bars
+                top.append((xx, yy + lr.uniform(-1.6, 1.6) * taper + (1 - taper) * th * 0.5))
+                bot.append((xx, yy + th * (1 - 0.5 * (1 - taper)) * lr.uniform(0.9, 1.0)))
+            strata.append(top + bot[::-1])
+            x += w + lr.uniform(10, 22)
+    ms = v.mask(strata) * m2  # c7: bands run out to the skyline on both sides (no floating lozenges)
+    shade_full = v.mask([shade_poly(SX, SY, 700, 300, L2)]) * m2
+    v.fill(ms, p["rock2"], alpha=0.62)
+    v.fill(ms * shade_full, p["rock"], alpha=0.6)
+    # the Yellow Band: one thicker ochre band between the two, broken once at the spine
+    yb = []
+    for xa, xb in [(SX - 170, SX - 6), (SX + 6, SX + 180)]:
+        top, bot = [], []
+        for t in np.linspace(0, 1, 7):
+            xx = xa + (xb - xa) * t
+            yy = SY + 86 + (xx - SX) * 0.07
+            taper = min(1.0, 4 * t, 4 * (1 - t)) ** 0.5
+            top.append((xx, yy + lr.uniform(-1.2, 1.2) * taper + (1 - taper) * 7))
+            bot.append((xx, yy + 14 - (1 - taper) * 7))
+        yb.append(top + bot[::-1])
+    myb = v.mask(yb) * m2
+    v.fill(myb, p["band"], alpha=0.7)
+    v.fill(myb * shade_full, p["rock2"], alpha=0.3)
     # rock ribs running on down the face from the pyramid's foot into the snow, tapering, so the summit
     # rock is rooted in the mountain (not a cap set on it)
     rr = np.random.default_rng(17)
@@ -325,9 +383,10 @@ def draw(v, mode):
         streaks.append([(x, y), (x + L, y + 1), (x + L - 20, y + 3.2), (x + 14, y + 3)])
     v.fill(v.mask(streaks), p["cloudsh"], alpha=0.55)
     # the far mass rises out of the sea at the mountain's foot, left of centre (a wide, low cumulus bank)
-    wb.yoshida_cloud(v, v.fx0 + fw * 0.4, SEA + 64, 620, 70, 444, p["cloud"], p["cloudsh2"])
+    # c7: flat-bottomed layered slabs (Yoshida), not rounded puff lenses
+    flat_bank(v, v.fx0 + fw * 0.4, SEA + 56, 600, 84, 444, p["cloud"], p["cloudsh"], p["cloudsh2"])
     # the near mass, larger and lower, filling the right of the valley above the moraine spur
-    wb.yoshida_cloud(v, v.fx0 + fw * 0.72, 815, 940, 84, 471, p["cloud"], p["cloudsh2"])
+    flat_bank(v, v.fx0 + fw * 0.74, 805, 900, 104, 471, p["cloud"], p["cloudsh"], p["cloudsh2"])
     # --- the Kala Patthar crest: broken dark blocks, the cairn and prayer flags -----------------------
     # a dark rock spur at the right corner too (the moraine ridge), so the cloud sea sits in a frame
     sp = [(v.fx0 + fw + 30, 905), (v.fx0 + fw + 30, 742)]
@@ -381,7 +440,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     fw = 1405.0
     for mode, name in [("noon", "everest-h12.00-app.png"), ("night", "everest-h21.00-app.png")]:
