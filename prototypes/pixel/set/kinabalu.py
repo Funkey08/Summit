@@ -461,11 +461,11 @@ def araucaria(img, P, cx, base, h, tw=2):
     a short upturned foliage pad of its own length, the two sides never matching (c6: lead-review-c5 'ladder')."""
     con, tr = P.ramp('near'), P.ramp('trunk')
     r = rng(cx + 7)
-    lean = -3.0                                                   # the crown bends left, toward the mountain
+    lean = -7.0                                                   # pm8: the top leans clearly toward the mountain
 
     def tx(y):                                                    # trunk centre at row y (curves near the top)
         u = (base - y) / h
-        return cx + lean * u ** 2.2
+        return cx + lean * max(0.0, (u - 0.55) / 0.45) ** 2.0
 
     for y in range(base - h, base + 1):
         x = int(round(tx(y)))
@@ -481,36 +481,38 @@ def araucaria(img, P, cx, base, h, tw=2):
         for dx in range(-half, half + 2):
             put(img, x + dx, y, con[0] if dx <= 0 else con[1])
     y = base - h + top_n
-    run = 2 + int(r.random() * 3)                                 # whorls left in this clump
+    # pm8 (lead-review-c7: a ladder of equal whorls): tiers of very different width (stubs, mid pads, a few long
+    # drooping limbs with up-turned tips), each side its own reach, irregular spacing with real gaps
+    seq = [0.5, 1.0, 0.35, 0.8, 1.35, 0.55, 0.0, 1.1, 0.45, 0.9, 1.5, 0.3, 0.75, 0.0, 1.2, 0.6, 1.0, 0.4, 1.3]
+    gaps = [0, 1, 0, 5, 1, 0, 1, 0, 6, 0, 1, 0, 1, 4, 0, 1, 0, 1, 5]
+    i = 0
     while y < base - 12:
         t = (y - (base - h)) / h
         x0 = int(round(tx(y)))
-        env = 2.0 + 5.0 * math.sin(min(1.0, t * 1.15) * math.pi * 0.62)   # widest a little below the middle
-        for side in (-1, 1):
-            if r.random() < 0.12 + 0.1 * t:                          # a branch lost
-                continue
-            reach = max(2, int(round(env * (0.55 + r.random() * 0.7))))
-            lift = 1 if r.random() < 0.6 else 0                      # tips turn up
-            xa = x0 if side < 0 else x0 + 1
-            thick = 2 + (r.random() < 0.45)
-            for k in range(1, reach + 1):
-                x = xa + side * k
-                tip = k >= reach - 1
-                yy = y - (lift if tip else 0)
-                rows = 1 if k == reach and reach > 2 else thick + (1 if k <= reach // 2 else 0)
-                notch = 1 < k < reach - 1 and r.random() < 0.25          # ragged top edge (needle bunches)
-                for j in range(int(notch), rows):
-                    c = (con[0] if side < 0 else con[1]) if j == 0 else (con[1] if j < thick - 1 else con[2])
-                    put(img, x, yy + j, c)
-        for dx in (-1, 0, 1, 2):                                      # collar over the trunk
-            put(img, x0 + dx, y, con[1] if dx < 1 else con[2])
-            put(img, x0 + dx, y + 1, con[2])
-        run -= 1
-        if run > 0:
-            y += 1 + int(r.random() * 2)                              # dense clump: whorls merge into one mass
-        else:
-            y += 5 + int(r.random() * 4) + int(t * 2)                 # a gap: trunk shows
-            run = 3 + int(r.random() * 3)
+        env = 2.0 + 6.0 * math.sin(min(1.0, t * 1.15) * math.pi * 0.62)   # widest a little below the middle
+        sz = seq[i % len(seq)]
+        if sz > 0:
+            for side in (-1, 1):
+                asym = 0.55 + r.random() * 0.8
+                reach = max(2, int(round(env * sz * asym)))
+                if r.random() < 0.15:
+                    reach = 2                                        # a broken stub
+                thick = 3 + (sz > 0.9) + (r.random() < 0.4)
+                xa = x0 if side < 0 else x0 + 1
+                for k in range(1, reach + 1):
+                    x = xa + side * k
+                    u = k / reach
+                    sag = int(round(reach * 0.18 * math.sin(u * math.pi * 0.8)))   # droop, then the tip turns up
+                    yy = y + sag - (1 if u > 0.85 and reach > 4 else 0)
+                    rows = max(2, thick - (1 if u > 0.7 else 0) - (r.random() < 0.2))
+                    for j in range(rows):
+                        c = (con[0] if side < 0 else con[1]) if j == 0 else (con[1] if j < rows - 1 else con[2])
+                        put(img, x, yy + j, c)
+            for dx in (-1, 0, 1, 2):                                  # collar over the trunk
+                put(img, x0 + dx, y, con[1] if dx < 1 else con[2])
+                put(img, x0 + dx, y + 1, con[2])
+        y += 2 + gaps[i % len(gaps)] + int(t * 1.5)
+        i += 1
     put(img, int(round(tx(base - h - 1))), base - h - 1, con[0])
 
 
