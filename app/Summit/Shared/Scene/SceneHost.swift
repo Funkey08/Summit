@@ -32,10 +32,20 @@ private struct SceneLibrariesKey: EnvironmentKey {
     static let defaultValue = SceneLibraries(library: nil)
 }
 
+private struct SceneStyleKey: EnvironmentKey {
+    static let defaultValue = SceneStyle.colourBlock
+}
+
 extension EnvironmentValues {
     var sceneLibraries: SceneLibraries {
         get { self[SceneLibrariesKey.self] }
         set { self[SceneLibrariesKey.self] = newValue }
+    }
+
+    /// The look chosen in Settings (RootView sets it from `settings.sceneStyle`).
+    var sceneStyle: SceneStyle {
+        get { self[SceneStyleKey.self] }
+        set { self[SceneStyleKey.self] = newValue }
     }
 }
 
@@ -76,6 +86,7 @@ struct SceneHost: View {
     }
 
     @Environment(\.sceneLibraries) private var libs
+    @Environment(\.sceneStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var memo = SceneHostMemo()
     @State private var start = Date()
@@ -85,7 +96,20 @@ struct SceneHost: View {
     var body: some View {
         let _ = fadeDone
         Group {
-            if let assets = libs.assets {
+            if style == .pixel, let pixel = PixelLook.scene(for: mountain, library: libs.library) {
+                // The Pixel look, where the peak has a layer folder; every other peak keeps the block look.
+                PixelSceneView(scene: pixel, hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
+                               focusX: focusX, start: start, animated: !reduceMotion)
+                    .overlay(alignment: .topTrailing) {
+                        if posterLabel {
+                            Text(mountain.name.uppercased())
+                                .font(Typo.display(22))
+                                .tracking(2)
+                                .foregroundStyle(.white.opacity(0.92))
+                                .padding(.top, 26).padding(.trailing, 28)
+                        }
+                    }
+            } else if let assets = libs.assets {
                 GeometryReader { geo in
                     if let scene = memo.scene(mountain: mountain, library: libs.library, assets: assets, progress: progress,
                                               size: geo.size, focusX: focusX, hourShift: hourShift, season: season,

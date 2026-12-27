@@ -9,56 +9,59 @@
 /* Begin PBXBuildFile section */
 		05C5FED930B4F74DBFD876A3 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6127576B8026F91A8208314 /* Persistence.swift */; };
 		06A293043DA7EBC57974E007 /* SummitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99F0A379A54EC600086B190C /* SummitView.swift */; };
-		0D5820DCC6BAD98333280D6D /* caveat.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = E08E7F7C952F1A9FB3B70C3F /* caveat.woff2 */; };
 		0F61F7A8B2913EB4717D7ADB /* TrailProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD643E262B951DC0F59ED76E /* TrailProfile.swift */; };
 		10CE16B8DF6C8C0B9F6FEE3C /* SnapshotRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 378A31A3728EDCB3ABEB78FD /* SnapshotRunner.swift */; };
 		114A3AF95ABF6531CC3A05BB /* FlagView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66A977629F7A923B40626508 /* FlagView.swift */; };
 		1273238300644E63DA417BFE /* SiteLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3CAD55B30B2B4FF8A76027 /* SiteLogoView.swift */; };
+		19FD7364D50567C3C97C53FE /* SummitPixelTheme in Frameworks */ = {isa = PBXBuildFile; productRef = CE79C3141C7BAAA5FAFBEC74 /* SummitPixelTheme */; };
+		1FA7503FD081D9CFC84E1178 /* data in Resources */ = {isa = PBXBuildFile; fileRef = F8DBB3CB0195F21389A59880 /* data */; };
 		2002598F89689502E40A43A3 /* ClimbController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37101D874DDEF229969ECB4F /* ClimbController.swift */; };
 		285285EEE9A61655B8BFC630 /* SummitBlockDaemonCore in Frameworks */ = {isa = PBXBuildFile; productRef = 21658432334A65ED6B6D5A5F /* SummitBlockDaemonCore */; };
 		2A4DEF656B6D6BD5BD6E6940 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB87AF98BD98836A1C572FEF /* Assets.xcassets */; };
-		2BF6EA738CAFCF46F1ACCEC8 /* sites in Resources */ = {isa = PBXBuildFile; fileRef = 4FA3FFB204F9613E56AE96B1 /* sites */; };
+		2ADEA7FC572640323E6652B5 /* caveat.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = D156A72E81A0563885EC0E99 /* caveat.woff2 */; };
 		2CE10E74F5CDB35D64894C39 /* ExpeditionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15C0A1D7F90F7DDEF2284191 /* ExpeditionView.swift */; };
 		2F0357A4D0CC54A6AB02ED1D /* SceneLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152FFBB2FACCC11555AA4F5A /* SceneLook.swift */; };
 		37D9EAAAC4BD2A2B5F5FD1F0 /* Postcard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97FE2E97AC805377D2CDC41D /* Postcard.swift */; };
+		45B800F5F724F41478739E4B /* data in Resources */ = {isa = PBXBuildFile; fileRef = F8DBB3CB0195F21389A59880 /* data */; };
+		4B7F80D8EEDEAA5C082CF831 /* icons in Resources */ = {isa = PBXBuildFile; fileRef = C98B6C4BE1F4C41B07FFC512 /* icons */; };
 		4C3AA13474452791DCBACE76 /* PosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F56383FEC9636758020A5BD /* PosterView.swift */; };
 		4F9926CB421BF258447D5A88 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FE9C314632216BA8F27939 /* AppModel.swift */; };
 		560EAF8BEE384845682EC33E /* RulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AAA3FECE25D26DEC573FA84 /* RulesView.swift */; };
 		566743CF688EFCC655F8D766 /* LookControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5EF34F3B1E767F25456D34A /* LookControls.swift */; };
 		566C234770967BE839454D61 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E0CC638F47598ACDAA0D00 /* RootView.swift */; };
-		5731AFCF25128364DE4D9CBC /* flags in Resources */ = {isa = PBXBuildFile; fileRef = 0A6DCCBD40BFE1CD00985E03 /* flags */; };
 		604DB48398C1E2595E2B38BE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6AD9045CB69994D04459BC6 /* SettingsView.swift */; };
 		7856A04293C1FD3654724731 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23C1376DB709C6CFD620CB5C /* SafariWebExtensionHandler.swift */; };
-		787323CFE37EAA1B596D157B /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 6A427A71A2EF5BDE15AA2E5B /* manifest.json */; };
 		7C3244D153775BC00BEAFDC3 /* LogbookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DFD89D067C9CF4589958B96 /* LogbookView.swift */; };
 		809A1A503003C8F4E607B48E /* SummitPosterTheme in Frameworks */ = {isa = PBXBuildFile; productRef = 421FBCD13DFF43804ED0FBFE /* SummitPosterTheme */; };
 		845C8A4D9CFF39E57A737DCF /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF56A45F11CDC7607A87F64F /* Components.swift */; };
 		8A489056D3AC87652EED3903 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 965DE92EF4B731013C165388 /* Controls.swift */; };
-		8CFC2ADC274E16086CCFEB0B /* OFL-Caveat.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5B9CD463C7EC06B31DBF608A /* OFL-Caveat.txt */; };
+		8FFF49373375C5D29E9B734E /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = F9B242171E4A315FE1E616A4 /* background.js */; };
 		904A06A44E98A99C9DEA8DDF /* SummitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC12886915EC23D472F7C99 /* SummitApp.swift */; };
 		91C08D145C22D17DAE081517 /* SketchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 451CCABD6F78F007E43A876B /* SketchView.swift */; };
 		9644B4B83594913814ACE80A /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE68AEADB808BF0180DF17C /* Palette.swift */; };
-		AAED4EE7F7F3DCF5DC44F457 /* pages in Resources */ = {isa = PBXBuildFile; fileRef = C3FEC50157644C60B91C3054 /* pages */; };
+		9C0970D952424AE608B5BC95 /* scenery in Resources */ = {isa = PBXBuildFile; fileRef = 1E8CB228E5F3049AB0BE3807 /* scenery */; };
+		9E2C2A30D32A8C79BFB8B01F /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 6CA7AC89472D1F09C01D2B59 /* manifest.json */; };
 		B25C0F055B47B32406CDE295 /* SceneHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2230759D6C04222BA46CBD97 /* SceneHost.swift */; };
 		B5739BD11CB89A7416739B32 /* PeakFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FABE8172DA3720AE36643FBB /* PeakFacts.swift */; };
-		BAF8B511F811492B9FE62E92 /* data in Resources */ = {isa = PBXBuildFile; fileRef = 11102B1098BEB614D36A80E0 /* data */; };
+		BA4FA01B9B01E256A745ECCE /* popup in Resources */ = {isa = PBXBuildFile; fileRef = 6DA60D1F91722B8CFD2E588B /* popup */; };
+		BAFA5B7F8F172E5FD154DDDA /* pixel in Resources */ = {isa = PBXBuildFile; fileRef = F7FFECB191D4ED1E83C6E98A /* pixel */; };
 		BB5170746A6994ABCFF3B077 /* SummitCore in Frameworks */ = {isa = PBXBuildFile; productRef = E97AD9CDA281F3057BE7A10A /* SummitCore */; };
 		BF0D3DCBAF3A63A20F1D354E /* PermitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA324A97E647E87B7EA33ED3 /* PermitView.swift */; };
-		C2016B61B952556082881F88 /* scenery in Resources */ = {isa = PBXBuildFile; fileRef = FEAD99DC76F5C41926AD4412 /* scenery */; };
 		CA965BEB8055F84872AA6D59 /* AtlasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6B8A3F252DCF730FAEDB1F7 /* AtlasView.swift */; };
-		CC3E5E6E9AD0E5B70FFCDB26 /* data in Resources */ = {isa = PBXBuildFile; fileRef = 11102B1098BEB614D36A80E0 /* data */; };
 		CDD5B04BF19940DD9B154296 /* AtlasLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61154378460EEE40428A5817 /* AtlasLayout.swift */; };
-		CEDCC881F0E0270833E52B62 /* lib in Resources */ = {isa = PBXBuildFile; fileRef = 65C329B3FF26A73961727DE8 /* lib */; };
-		CF9F90B578E85C14D57B18A5 /* popup in Resources */ = {isa = PBXBuildFile; fileRef = 35FBE92C02DD7B66964BC5FC /* popup */; };
+		D119EB943DB01DB731A0D978 /* lib in Resources */ = {isa = PBXBuildFile; fileRef = 7EC02C7C5CE18201622831D1 /* lib */; };
 		D1356167D28FDF3CD3BD7F0B /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79833130824931C2C30636F4 /* Typography.swift */; };
 		D269D42A8C879E33D9253CBD /* Fonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48DEC55F5450725827E19FF4 /* Fonts.swift */; };
 		D4552984C6860B248E33A05E /* ClimbView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9EBE0089C82FFA97CFEAEA /* ClimbView.swift */; };
+		DB5A0D16187E72F23E4367E5 /* pages in Resources */ = {isa = PBXBuildFile; fileRef = 94378659BAA4FA999088D78B /* pages */; };
+		DC4E268A74843EB752E85043 /* sites in Resources */ = {isa = PBXBuildFile; fileRef = 21790CBA62B5B9F72825571F /* sites */; };
 		DF305A2313CF9861D8BE59AF /* SummitScene in Frameworks */ = {isa = PBXBuildFile; productRef = AAE5CE04578D6DD2B5E9EA97 /* SummitScene */; };
+		E30380A98EAA37FB7DEFF7A9 /* OFL-Caveat.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1DF3B46A8D2AB55AB7D79A3F /* OFL-Caveat.txt */; };
 		E44FE3F554FFC647E3ECDC6B /* SummitBlocking in Frameworks */ = {isa = PBXBuildFile; productRef = 00BCD69BC77EF7C47925E9CD /* SummitBlocking */; };
 		E53BD8AD9BCEFB8AF4FFF99E /* Summit Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FC9D31990AD1578D6C9E85DB /* Summit Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E9BF7527C890205BC76F2CDE /* flags in Resources */ = {isa = PBXBuildFile; fileRef = 1F89112886871906791BFAF9 /* flags */; };
 		F10D599A9C8FBFDA3651C25C /* TrailClosedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5F70ACAB0966E27EBB25FE /* TrailClosedView.swift */; };
-		F12E79074921D61106915ABA /* icons in Resources */ = {isa = PBXBuildFile; fileRef = 14EF64122C605C8CE56474CC /* icons */; };
-		F57AF40539365AAD66EEAF5F /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 95D0533CC13C1B37BA9BCF38 /* background.js */; };
+		FCA3D123D15735245ED27EEB /* PixelSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0030D0543B55D163A453CD48 /* PixelSceneView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -86,15 +89,16 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		0A6DCCBD40BFE1CD00985E03 /* flags */ = {isa = PBXFileReference; lastKnownFileType = folder; name = flags; path = ../assets/flags; sourceTree = SOURCE_ROOT; };
-		11102B1098BEB614D36A80E0 /* data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = data; path = ../extension/data; sourceTree = SOURCE_ROOT; };
-		14EF64122C605C8CE56474CC /* icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = icons; path = ../extension/icons; sourceTree = SOURCE_ROOT; };
+		0030D0543B55D163A453CD48 /* PixelSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelSceneView.swift; sourceTree = "<group>"; };
 		152FFBB2FACCC11555AA4F5A /* SceneLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneLook.swift; sourceTree = "<group>"; };
 		15C0A1D7F90F7DDEF2284191 /* ExpeditionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpeditionView.swift; sourceTree = "<group>"; };
+		1DF3B46A8D2AB55AB7D79A3F /* OFL-Caveat.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-Caveat.txt"; sourceTree = "<group>"; };
+		1E8CB228E5F3049AB0BE3807 /* scenery */ = {isa = PBXFileReference; lastKnownFileType = folder; name = scenery; path = ../assets/scenery; sourceTree = SOURCE_ROOT; };
+		1F89112886871906791BFAF9 /* flags */ = {isa = PBXFileReference; lastKnownFileType = folder; name = flags; path = ../assets/flags; sourceTree = SOURCE_ROOT; };
+		21790CBA62B5B9F72825571F /* sites */ = {isa = PBXFileReference; lastKnownFileType = folder; name = sites; path = ../assets/sites; sourceTree = SOURCE_ROOT; };
 		2230759D6C04222BA46CBD97 /* SceneHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneHost.swift; sourceTree = "<group>"; };
 		23C1376DB709C6CFD620CB5C /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
 		2E5F70ACAB0966E27EBB25FE /* TrailClosedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailClosedView.swift; sourceTree = "<group>"; };
-		35FBE92C02DD7B66964BC5FC /* popup */ = {isa = PBXFileReference; lastKnownFileType = folder; name = popup; path = ../extension/popup; sourceTree = SOURCE_ROOT; };
 		37101D874DDEF229969ECB4F /* ClimbController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClimbController.swift; sourceTree = "<group>"; };
 		378A31A3728EDCB3ABEB78FD /* SnapshotRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotRunner.swift; sourceTree = "<group>"; };
 		3F56383FEC9636758020A5BD /* PosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PosterView.swift; sourceTree = "<group>"; };
@@ -103,18 +107,17 @@
 		493BD8A2B27D28D6A59E94B5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		4AAA3FECE25D26DEC573FA84 /* RulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesView.swift; sourceTree = "<group>"; };
 		4DE68AEADB808BF0180DF17C /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
-		4FA3FFB204F9613E56AE96B1 /* sites */ = {isa = PBXFileReference; lastKnownFileType = folder; name = sites; path = ../assets/sites; sourceTree = SOURCE_ROOT; };
-		5B9CD463C7EC06B31DBF608A /* OFL-Caveat.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-Caveat.txt"; sourceTree = "<group>"; };
 		61154378460EEE40428A5817 /* AtlasLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasLayout.swift; sourceTree = "<group>"; };
-		65C329B3FF26A73961727DE8 /* lib */ = {isa = PBXFileReference; lastKnownFileType = folder; name = lib; path = ../extension/lib; sourceTree = SOURCE_ROOT; };
 		66A977629F7A923B40626508 /* FlagView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlagView.swift; sourceTree = "<group>"; };
-		6A427A71A2EF5BDE15AA2E5B /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
+		6CA7AC89472D1F09C01D2B59 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
+		6DA60D1F91722B8CFD2E588B /* popup */ = {isa = PBXFileReference; lastKnownFileType = folder; name = popup; path = ../extension/popup; sourceTree = SOURCE_ROOT; };
 		6EA0308D1F762E75B59EDDF7 /* Summit.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Summit.entitlements; sourceTree = "<group>"; };
 		79833130824931C2C30636F4 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		7A9EBE0089C82FFA97CFEAEA /* ClimbView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClimbView.swift; sourceTree = "<group>"; };
+		7EC02C7C5CE18201622831D1 /* lib */ = {isa = PBXFileReference; lastKnownFileType = folder; name = lib; path = ../extension/lib; sourceTree = SOURCE_ROOT; };
 		7FC12886915EC23D472F7C99 /* SummitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummitApp.swift; sourceTree = "<group>"; };
 		8DFD89D067C9CF4589958B96 /* LogbookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogbookView.swift; sourceTree = "<group>"; };
-		95D0533CC13C1B37BA9BCF38 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
+		94378659BAA4FA999088D78B /* pages */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pages; path = ../extension/pages; sourceTree = SOURCE_ROOT; };
 		965DE92EF4B731013C165388 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
 		97FE2E97AC805377D2CDC41D /* Postcard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Postcard.swift; sourceTree = "<group>"; };
 		99F0A379A54EC600086B190C /* SummitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummitView.swift; sourceTree = "<group>"; };
@@ -122,19 +125,21 @@
 		B5EF34F3B1E767F25456D34A /* LookControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookControls.swift; sourceTree = "<group>"; };
 		B6B8A3F252DCF730FAEDB1F7 /* AtlasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasView.swift; sourceTree = "<group>"; };
 		BF56A45F11CDC7607A87F64F /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
-		C3FEC50157644C60B91C3054 /* pages */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pages; path = ../extension/pages; sourceTree = SOURCE_ROOT; };
 		C6AD9045CB69994D04459BC6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C98B6C4BE1F4C41B07FFC512 /* icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = icons; path = ../extension/icons; sourceTree = SOURCE_ROOT; };
 		CA324A97E647E87B7EA33ED3 /* PermitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermitView.swift; sourceTree = "<group>"; };
 		CA8AF33553D48E24656F0DDF /* Summit.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Summit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF3CAD55B30B2B4FF8A76027 /* SiteLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteLogoView.swift; sourceTree = "<group>"; };
+		D156A72E81A0563885EC0E99 /* caveat.woff2 */ = {isa = PBXFileReference; path = caveat.woff2; sourceTree = "<group>"; };
 		D4E0CC638F47598ACDAA0D00 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		DB87AF98BD98836A1C572FEF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DD643E262B951DC0F59ED76E /* TrailProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailProfile.swift; sourceTree = "<group>"; };
-		E08E7F7C952F1A9FB3B70C3F /* caveat.woff2 */ = {isa = PBXFileReference; path = caveat.woff2; sourceTree = "<group>"; };
 		F7FE9C314632216BA8F27939 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		F7FFECB191D4ED1E83C6E98A /* pixel */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pixel; path = ../assets/pixel; sourceTree = SOURCE_ROOT; };
+		F8DBB3CB0195F21389A59880 /* data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = data; path = ../extension/data; sourceTree = SOURCE_ROOT; };
+		F9B242171E4A315FE1E616A4 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
 		FABE8172DA3720AE36643FBB /* PeakFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeakFacts.swift; sourceTree = "<group>"; };
 		FC9D31990AD1578D6C9E85DB /* Summit Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Summit Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
-		FEAD99DC76F5C41926AD4412 /* scenery */ = {isa = PBXFileReference; lastKnownFileType = folder; name = scenery; path = ../assets/scenery; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -147,21 +152,13 @@
 				285285EEE9A61655B8BFC630 /* SummitBlockDaemonCore in Frameworks */,
 				DF305A2313CF9861D8BE59AF /* SummitScene in Frameworks */,
 				809A1A503003C8F4E607B48E /* SummitPosterTheme in Frameworks */,
+				19FD7364D50567C3C97C53FE /* SummitPixelTheme in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		054DD5E48D9080935A923A13 /* fonts */ = {
-			isa = PBXGroup;
-			children = (
-				E08E7F7C952F1A9FB3B70C3F /* caveat.woff2 */,
-				5B9CD463C7EC06B31DBF608A /* OFL-Caveat.txt */,
-			);
-			path = fonts;
-			sourceTree = "<group>";
-		};
 		15B3F2105658CD7BF5B49E4E /* Atlas */ = {
 			isa = PBXGroup;
 			children = (
@@ -234,9 +231,18 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		4D6E68EFB060FA78EC5869AF /* lib */ = {
+			isa = PBXGroup;
+			children = (
+				702DA1C109B78F144CF8DB53 /* fonts */,
+			);
+			path = lib;
+			sourceTree = "<group>";
+		};
 		4ED43EE849CBE71A98B94323 /* Scene */ = {
 			isa = PBXGroup;
 			children = (
+				0030D0543B55D163A453CD48 /* PixelSceneView.swift */,
 				2230759D6C04222BA46CBD97 /* SceneHost.swift */,
 				152FFBB2FACCC11555AA4F5A /* SceneLook.swift */,
 			);
@@ -268,6 +274,16 @@
 			path = Permit;
 			sourceTree = "<group>";
 		};
+		5C812C4EB57B289DDB0C63A7 /* 2026-12-27-B-7 */ = {
+			isa = PBXGroup;
+			children = (
+				A5EB9625ACC11BFDF6233F89 /* assets */,
+				C52CBE3B650B88897D351078 /* extension */,
+			);
+			name = "2026-12-27-B-7";
+			path = ..;
+			sourceTree = "<group>";
+		};
 		62AFE2803D2EC226459BBFF9 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -284,22 +300,21 @@
 			path = Rules;
 			sourceTree = "<group>";
 		};
+		702DA1C109B78F144CF8DB53 /* fonts */ = {
+			isa = PBXGroup;
+			children = (
+				D156A72E81A0563885EC0E99 /* caveat.woff2 */,
+				1DF3B46A8D2AB55AB7D79A3F /* OFL-Caveat.txt */,
+			);
+			path = fonts;
+			sourceTree = "<group>";
+		};
 		7B291E46A7D0BB0FF83915FA /* Root */ = {
 			isa = PBXGroup;
 			children = (
 				D4E0CC638F47598ACDAA0D00 /* RootView.swift */,
 			);
 			path = Root;
-			sourceTree = "<group>";
-		};
-		824D56A2C7DCAD5AA9F5114B /* Summit */ = {
-			isa = PBXGroup;
-			children = (
-				EEA5742AA04B0D269F798BC7 /* assets */,
-				FDCB75DB113EC2369B82C20B /* extension */,
-			);
-			name = Summit;
-			path = ..;
 			sourceTree = "<group>";
 		};
 		8B7707592EBC6E2A923EB522 /* Settings */ = {
@@ -313,9 +328,9 @@
 		8E55BD66375A9C292BABFDAC = {
 			isa = PBXGroup;
 			children = (
+				5C812C4EB57B289DDB0C63A7 /* 2026-12-27-B-7 */,
 				54C0A8888EFEBFF2DA5BB596 /* Extension */,
 				31189A97CF83A26C0299FC4D /* Summit */,
-				824D56A2C7DCAD5AA9F5114B /* Summit */,
 				D974A04369CD25DAA140C4E6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -341,12 +356,15 @@
 			path = Expedition;
 			sourceTree = "<group>";
 		};
-		A402EC4CA0B3C9EF33C56952 /* lib */ = {
+		A5EB9625ACC11BFDF6233F89 /* assets */ = {
 			isa = PBXGroup;
 			children = (
-				054DD5E48D9080935A923A13 /* fonts */,
+				1F89112886871906791BFAF9 /* flags */,
+				F7FFECB191D4ED1E83C6E98A /* pixel */,
+				1E8CB228E5F3049AB0BE3807 /* scenery */,
+				21790CBA62B5B9F72825571F /* sites */,
 			);
-			path = lib;
+			path = assets;
 			sourceTree = "<group>";
 		};
 		AB3BF11B9FB2950E8EF75927 /* Climb */ = {
@@ -357,6 +375,21 @@
 				2E5F70ACAB0966E27EBB25FE /* TrailClosedView.swift */,
 			);
 			path = Climb;
+			sourceTree = "<group>";
+		};
+		C52CBE3B650B88897D351078 /* extension */ = {
+			isa = PBXGroup;
+			children = (
+				4D6E68EFB060FA78EC5869AF /* lib */,
+				F9B242171E4A315FE1E616A4 /* background.js */,
+				F8DBB3CB0195F21389A59880 /* data */,
+				C98B6C4BE1F4C41B07FFC512 /* icons */,
+				7EC02C7C5CE18201622831D1 /* lib */,
+				6CA7AC89472D1F09C01D2B59 /* manifest.json */,
+				94378659BAA4FA999088D78B /* pages */,
+				6DA60D1F91722B8CFD2E588B /* popup */,
+			);
+			path = extension;
 			sourceTree = "<group>";
 		};
 		D974A04369CD25DAA140C4E6 /* Products */ = {
@@ -374,31 +407,6 @@
 				378A31A3728EDCB3ABEB78FD /* SnapshotRunner.swift */,
 			);
 			path = Debug;
-			sourceTree = "<group>";
-		};
-		EEA5742AA04B0D269F798BC7 /* assets */ = {
-			isa = PBXGroup;
-			children = (
-				0A6DCCBD40BFE1CD00985E03 /* flags */,
-				FEAD99DC76F5C41926AD4412 /* scenery */,
-				4FA3FFB204F9613E56AE96B1 /* sites */,
-			);
-			path = assets;
-			sourceTree = "<group>";
-		};
-		FDCB75DB113EC2369B82C20B /* extension */ = {
-			isa = PBXGroup;
-			children = (
-				A402EC4CA0B3C9EF33C56952 /* lib */,
-				95D0533CC13C1B37BA9BCF38 /* background.js */,
-				11102B1098BEB614D36A80E0 /* data */,
-				14EF64122C605C8CE56474CC /* icons */,
-				65C329B3FF26A73961727DE8 /* lib */,
-				6A427A71A2EF5BDE15AA2E5B /* manifest.json */,
-				C3FEC50157644C60B91C3054 /* pages */,
-				35FBE92C02DD7B66964BC5FC /* popup */,
-			);
-			path = extension;
 			sourceTree = "<group>";
 		};
 		FEAFEF284B255369020CB52F /* Sites */ = {
@@ -442,6 +450,7 @@
 				21658432334A65ED6B6D5A5F /* SummitBlockDaemonCore */,
 				AAE5CE04578D6DD2B5E9EA97 /* SummitScene */,
 				421FBCD13DFF43804ED0FBFE /* SummitPosterTheme */,
+				CE79C3141C7BAAA5FAFBEC74 /* SummitPixelTheme */,
 			);
 			productName = Summit;
 			productReference = CA8AF33553D48E24656F0DDF /* Summit.app */;
@@ -510,13 +519,13 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F57AF40539365AAD66EEAF5F /* background.js in Resources */,
-				CC3E5E6E9AD0E5B70FFCDB26 /* data in Resources */,
-				F12E79074921D61106915ABA /* icons in Resources */,
-				CEDCC881F0E0270833E52B62 /* lib in Resources */,
-				787323CFE37EAA1B596D157B /* manifest.json in Resources */,
-				AAED4EE7F7F3DCF5DC44F457 /* pages in Resources */,
-				CF9F90B578E85C14D57B18A5 /* popup in Resources */,
+				8FFF49373375C5D29E9B734E /* background.js in Resources */,
+				1FA7503FD081D9CFC84E1178 /* data in Resources */,
+				4B7F80D8EEDEAA5C082CF831 /* icons in Resources */,
+				D119EB943DB01DB731A0D978 /* lib in Resources */,
+				9E2C2A30D32A8C79BFB8B01F /* manifest.json in Resources */,
+				DB5A0D16187E72F23E4367E5 /* pages in Resources */,
+				BA4FA01B9B01E256A745ECCE /* popup in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -525,12 +534,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				2A4DEF656B6D6BD5BD6E6940 /* Assets.xcassets in Resources */,
-				8CFC2ADC274E16086CCFEB0B /* OFL-Caveat.txt in Resources */,
-				0D5820DCC6BAD98333280D6D /* caveat.woff2 in Resources */,
-				BAF8B511F811492B9FE62E92 /* data in Resources */,
-				5731AFCF25128364DE4D9CBC /* flags in Resources */,
-				C2016B61B952556082881F88 /* scenery in Resources */,
-				2BF6EA738CAFCF46F1ACCEC8 /* sites in Resources */,
+				E30380A98EAA37FB7DEFF7A9 /* OFL-Caveat.txt in Resources */,
+				2ADEA7FC572640323E6652B5 /* caveat.woff2 in Resources */,
+				45B800F5F724F41478739E4B /* data in Resources */,
+				E9BF7527C890205BC76F2CDE /* flags in Resources */,
+				BAFA5B7F8F172E5FD154DDDA /* pixel in Resources */,
+				9C0970D952424AE608B5BC95 /* scenery in Resources */,
+				DC4E268A74843EB752E85043 /* sites in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -579,6 +589,7 @@
 				B5739BD11CB89A7416739B32 /* PeakFacts.swift in Sources */,
 				BF0D3DCBAF3A63A20F1D354E /* PermitView.swift in Sources */,
 				05C5FED930B4F74DBFD876A3 /* Persistence.swift in Sources */,
+				FCA3D123D15735245ED27EEB /* PixelSceneView.swift in Sources */,
 				37D9EAAAC4BD2A2B5F5FD1F0 /* Postcard.swift in Sources */,
 				4C3AA13474452791DCBACE76 /* PosterView.swift in Sources */,
 				566C234770967BE839454D61 /* RootView.swift in Sources */,
@@ -932,6 +943,10 @@
 		AAE5CE04578D6DD2B5E9EA97 /* SummitScene */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SummitScene;
+		};
+		CE79C3141C7BAAA5FAFBEC74 /* SummitPixelTheme */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SummitPixelTheme;
 		};
 		E97AD9CDA281F3057BE7A10A /* SummitCore */ = {
 			isa = XCSwiftPackageProductDependency;

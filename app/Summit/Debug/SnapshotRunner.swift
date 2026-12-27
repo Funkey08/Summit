@@ -33,6 +33,10 @@ enum SnapshotRunner {
             s.logLooks = looks
         }
         m.helperBundled = true
+        // SUMMIT_SNAPSHOT_LOOK=pixel renders every shot with Settings > Look = Pixel (the plan peak is Fuji).
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_LOOK"] == "pixel" {
+            m.overwriteForSnapshot { s in s.settings.sceneStyle = .pixel }
+        }
         return m
     }
 

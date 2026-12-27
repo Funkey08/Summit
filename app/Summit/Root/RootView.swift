@@ -41,6 +41,7 @@ struct RootView: View {
         .animation(Motion.respecting(reduceMotion, Motion.page), value: route)
         .animation(Motion.respecting(reduceMotion, Motion.standard), value: model.pending != nil)
         .environment(\.sceneLibraries, SceneLibraries(library: model.library))
+        .environment(\.sceneStyle, model.settings.sceneStyle)
         .background(Palette.sand)
     }
 }

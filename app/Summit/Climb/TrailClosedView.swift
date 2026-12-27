@@ -61,6 +61,7 @@ struct TrailClosedView: View {
         let p = s.progress(at: now)
         let here = m.trail.position(at: p)?.elevation ?? m.elevation
         SceneHost(mountain: m, progress: p, now: model.now, look: model.climbLook)
+            .environment(\.sceneStyle, model.settings.sceneStyle)
             .frame(width: 560, height: 280)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         badge.padding(.top, -40)
