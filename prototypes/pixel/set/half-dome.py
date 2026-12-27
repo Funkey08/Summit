@@ -286,6 +286,15 @@ def paint_nwall(P, img, night):
     c = np.where(d < 1.0, g[1], c)
     st = (v1(np.floor(XC / 2) * 0.8) > 0.84) & (d > 2) & (d < 8 + v1(XC * 0.13 + 7) * 34)
     c = np.where(st, np.where(c == g[1], g[3], g[4]), c)
+    # c6 (lead-review-c5: far left grey cliff read as one flat slab, x 0-20 art all g[4]): broad slanted
+    # buttress facets in three values with a dark crack along each facet's shaded side, only where it was flat
+    f2 = vnoise2(71)((XC + YC * 0.45) * 0.11, YC * 0.04) * 0.8 + vnoise2(72)(XC * 0.3, YC * 0.12) * 0.2
+    lw_ = m & (XC < 30) & (d > 3)
+    lc = np.where(f2 > 0.48, g[3], g[4])
+    lc = np.where(f2 > 0.66, g[2], lc)
+    crk = (f2 < 0.48) & (np.roll(f2, -2, axis=1) >= 0.48)              # shade side of a lit facet: a crack
+    lc = np.where(crk, g[5], lc)
+    c = np.where(lw_ & (c == g[4]), lc, c)
     gully = np.zeros((H, W), bool)
     for gx, k, w in ((22, 0.05, 2.5), (50, 0.12, 3.0), (78, 0.08, 2.0)):
         cx_ = gx + (YC - 80) * k + (vnoise(67)(YC * 0.2 + gx) - 0.5) * 3
@@ -526,9 +535,18 @@ def paint_foreground(P, img, night):
     # under the pine and a manzanita mat seated on the crest (ref-5)
     kc = np.where(XC < 22 + (YC - 172) * 0.9, g[4], g[5])                       # lit left / shaded right
     kc = np.where(XC > 34 + (YC - 180) * 0.5, g[5], kc)                          # flank turning from the sun
-    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC < 40), g[3], kc)       # pale crown
-    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC >= 40), g[4], kc)
+    # c6 (lead-review-c5 'flat slab', far left 0-380 x 560-1000 full frame): the lit sheet above the lip one
+    # value lighter, a second, lower lip, and soft 2-D weathering patches on the lit face
     lipd = 9 + (n3(XC * 0.12, 3.0) - 0.5) * 3                                     # one sheet lip round the knob
+    lit_side = XC < 22 + (YC - 172) * 0.9
+    kc = np.where(lit_side & (dk < lipd) & (XC < 34), g[3], kc)
+    wpatch = vnoise2(96)(np.floor(XC / 2) * 0.16, YC * 0.13) > 0.64
+    kc = np.where(lit_side & wpatch & (dk > 3), np.where(kc == g[3], g[4], g[5]), kc)
+    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC < 40), g[2], kc)       # pale crown
+    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC >= 40), g[4], kc)
+    lip2 = lipd + 14 + (n3(XC * 0.1, 6.0) - 0.5) * 4
+    kc = np.where((dk >= lip2) & (dk < lip2 + 2) & (XC > 2) & (XC < 30), g[5], kc)
+    kc = np.where((dk >= lip2 + 2) & (dk < lip2 + 5) & (XC < 18), g[3], kc)
     kc = np.where((dk >= lipd) & (dk < lipd + 2) & (XC > 6), g[5], kc)
     kc = np.where((dk >= lipd + 2) & (dk < lipd + 6) & (XC < 26), g[4], kc)      # the sheet below, lit again
     crack = (np.abs(XC - (26 + (YC - 178) * 0.35)) < 1.0) & (dk > lipd + 2) & (dk < lipd + 14)
