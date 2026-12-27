@@ -41,8 +41,25 @@ def dym(y):
     return Y0 + (y - 232.0) * 0.8 * XS
 
 
-def div_pts(raw, tol):
+def _div_raw(raw, tol):
     return [(dxm(x), y) for x, y in ridge_pts(raw, dym, tol=tol)]
+
+
+_R = PEAK["layers"][2]["ridge"]
+SXA = min(_div_raw(_R, 1.0), key=lambda p: p[1])[0]
+FOOT = 470.0
+
+
+def focal(x, y):
+    """c7 (auditor set11: 'a full-width jagged wall with no focal summit'): heights above the Divide's foot are
+    scaled by a bell about Aoraki's summit (1.12x there, 0.8x on the far wings), so Aoraki stands clear as the one
+    focal peak and Tasman and the outer Divide step down from it (poster licence, recorded)."""
+    f = 0.8 + 0.32 * math.exp(-((x - SXA) / 430.0) ** 2)
+    return FOOT - (FOOT - y) * f
+
+
+def div_pts(raw, tol):
+    return [(x, focal(x, y)) for x, y in _div_raw(raw, tol)]
 
 
 PAL = {
@@ -100,8 +117,8 @@ def build(mode, W, H):
         i = min(400, max(0, int(round((DX + (x - X0) / XS) / 4))))
         crest = dym(raw[i])
         depth = max(0.0, (318 - raw[i]) / 70.0) * 150 * (XS / 1.35) * env(x)
-        top.append((x, crest - 6))
-        bot.append((x, crest + depth))
+        top.append((x, focal(x, crest) - 6))
+        bot.append((x, focal(x, crest + depth)))
         x += r2.uniform(30, 46)
     # ragged lower edge: couloir tongues (down) and rock ribs (up) of varied width, cosine-wide (>= 15 px)
     edge = []
@@ -183,11 +200,7 @@ def build(mode, W, H):
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["tint"], c["tint_a"])
     rp = random.Random(9)
-    for i in range(10):
-        y = WATER + 30 + (i ** 1.4) * 8
-        x0 = rp.uniform(0, 1450)
-        w = rp.uniform(60, 260)
-        s.rect(x0, y, w, 1.4 + i * 0.1, c["streak"], 'fill-opacity="0.22"')
+    # (c7: the random pale streaks were dropped: they read as stray white lines on the water)
     # (the moon's reflection comes from the mirror itself: one crisp disc on the calm lake, notes fault 9)
 
     # ---- near shore: harakeke (flax) fans of varied size in the bottom-left corner, with dark flower stalks
