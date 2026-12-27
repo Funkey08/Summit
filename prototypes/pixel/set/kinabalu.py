@@ -355,9 +355,8 @@ def paint_farm(P, img, night, lights):
     # first, the town's houses below stand in front of it
     x = 18
     base = int(round(FARM[30] + 13 + np.sin(30.5 * 0.045) * 4))
-    for i in range(7):
-        w = 5 + (i % 2)
-        house(img, x, base, w, 5 + (i in (2, 5)), P, roof='gable', roof_ramp='roof' if i == 4 else 'roofg',
+    for i, (w, hh_) in enumerate(((5, 5), (7, 6), (6, 5), (5, 7), (8, 5), (6, 6), (5, 5))):   # c6: varied blocks
+        house(img, x, base, w, hh_, P, roof='gable', roof_ramp='roof' if i == 4 else 'roofg',
               walls=('wall', 0, 1) if i % 3 else ('wall', 1, 2), night=night, lights=lights, r=r, win_p=0.7,
               storeys=2)
         x += w + 1
