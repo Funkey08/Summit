@@ -258,6 +258,23 @@ class Scene:
                     d = y - top
                     clump = ((x // 3) + (y // 3)) % 3 == 0 and d > 2
                     fg[y, x] = pa0[0] if (d < 2 and u < 0.4) else pa0[1] if (d < 5 or clump) else pa0[2]
+        # a few people at the waterline along the curving beach (~120-180 m: 1.7 m ~ 8-9 art px), day only
+        if not self.night:
+            tu, tw2, tr2, wa2 = P.ramp('tuff'), P.ramp('tower'), P.ramp('trunk'), P.ramp('water')
+            for (px, py, shirt, ht) in ((26, 166, wa2[4], 9), (31, 167, tu[2], 8), (58, 171, tw2[0], 8),
+                                        (92, 177, tu[0], 9)):
+                for j in range(ht):
+                    y = py - ht + 1 + j
+                    if j < 2:
+                        col = tu[1]                                  # head
+                    elif j < ht - 4:
+                        col = shirt
+                    else:
+                        col = tr2[0] if j < ht - 1 else tr2[1]        # legs
+                    w_ = 2 if j < ht - 4 or j == 0 else 2
+                    for dx in range(w_):
+                        if 0 <= px + dx < W and 0 <= y < H:
+                            fg[y, px + dx] = col
         # an outrigger canoe (OC6, ~13 m) about 1 km out, just under the far shore (notes: ~10 art px), and a few
         # swimmers' heads in the shallows; day only
         if self.night:                                   # the towers' lights streak down the calm inner water
