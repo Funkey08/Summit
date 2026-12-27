@@ -120,7 +120,7 @@ def cloud_belt(img, sc, st, ss, terr):
     lobes = []
     x = -0.03 * W
     while x < 1.03 * W:
-        r = W * rng.choice([0.012, 0.022, 0.036], p=[0.38, 0.4, 0.22])
+        r = W * rng.choice([0.012, 0.022, 0.036, 0.055], p=[0.34, 0.36, 0.22, 0.08])
         lobes.append((x, r))
         x += r * rng.uniform(0.7, 1.15)
     xi = _np.arange(0, W + 1, 2, dtype=float)
@@ -138,7 +138,7 @@ def cloud_belt(img, sc, st, ss, terr):
 
     d = ImageDraw.Draw(img)
     base = _np.interp(xi, xs, yb)
-    bot = base + thick * (0.55 + 0.12 * _np.sin(xi / (0.05 * W)))
+    bot = base + thick * (0.5 + 0.12 * _np.sin(xi / (0.05 * W)) + 0.22 * _np.sin(xi / (0.13 * W) + 1.0) ** 2)
     t_sh = env(1.0, 0.0, 0.0)
     d.polygon(list(zip(xi, t_sh)) + list(zip(xi[::-1], bot[::-1])), fill=st["cloud_shade"])
     t_lt = env(0.84, -0.14, -0.1)
