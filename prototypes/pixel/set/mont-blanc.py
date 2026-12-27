@@ -249,8 +249,19 @@ def valley_side(c):
             d = y - (t[x] - 6)
             if d < 0:
                 continue
-            # one calm band: a hazy top, the spruce slope, darker lower down (far light, near dark)
-            nm = 'hz1' if d < 2 else ('fv0' if d < 8 else ('fv1' if d < 20 else 'fv2'))
+            # one calm band: a hazy top, the spruce slope, darker lower down (far light, near dark), crossed by a
+            # few spur planes falling down-left from the massif foot (ref-1): lit flank one step lighter
+            nm = 'hz1' if d < 2 else ('fv1' if d < 22 else 'fv2')
+            for (sx, k, lw, sw) in ():   # (straight spur planes read as light beams; left off)
+                y0 = t[sx] - 6
+                if y < y0 + 3:
+                    continue
+                xs = sx + (y - y0) / k
+                dd = x - xs
+                if -lw <= dd < 0 and d >= 2:
+                    nm = 'fv0' if d < 22 else 'fv1'
+                elif 0 <= dd < sw and d >= 2:
+                    nm = 'fv2'
             c[y, x] = I[nm]
 
 
