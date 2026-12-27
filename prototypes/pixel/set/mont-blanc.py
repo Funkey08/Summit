@@ -106,7 +106,7 @@ MASSIF = [(0, 97), (14, 93), (30, 91), (46, 90), (60, 89), (70, 86), (79, 81), (
           (276, 103), (292, 108), (320, 113)]
 # granite needles standing above the base line: (x, height, half-width at base)
 NEEDLES = [(5, 6, 3), (15, 11, 2), (20, 5, 3), (33, 9, 4), (47, 7, 2), (52, 12, 3), (64, 6, 4), (79, 5, 3),
-           (93, 3, 3)]
+           (93, 3, 3), (122, 5, 2)]                  # last: the Aiguille du Midi on the Tacul shoulder
 PEAKS = [(163, 66), (79, 77), (121, 71), (211, 80), (248, 90)]
 
 
@@ -177,6 +177,8 @@ def massif(c):
                 # the needles (ref-1, ref-2): bare granite, snow only on the glacier bench below them and in
                 # narrow couloirs (drawn below); no round snow blobs on the spires
                 snowy = sl[x] - 7 <= y < sl[x]
+            if abs(x - 122) <= 3 and y < top[x] + 8:
+                snowy = False                             # the Midi's granite spire stands out of the snow
             if False:
                 snowy = False                             # bare granite faces among the needles
             if snowy:
@@ -191,7 +193,7 @@ def massif(c):
                     n = 'gr0'
             c[y, x] = I[n]
     # couloirs between the needles: from each notch down to the glacier bench, 2-3 px, drifting a little
-    nx_ = [n[0] for n in NEEDLES]
+    nx_ = [n[0] for n in NEEDLES if n[0] < 100]
     for a_, b_ in zip(nx_[:-1], nx_[1:]):
         xn = (a_ + b_) // 2
         y = top[xn] + 1
