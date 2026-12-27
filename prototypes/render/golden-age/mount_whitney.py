@@ -159,22 +159,25 @@ def build(mode, W, H):
     sx, sy = WX, far(WX)
 
     def cols(colour):
+        # c9 (lead: 'a curtain of evenly spaced grey pillars'): hand-placed buttress faces instead of a regular
+        # column loop. A few broad shaded faces dominate (under the needles, under Russell, far right), each
+        # starting at a skyline notch and fanning out to the foot with a stepped right edge (a buttress edge,
+        # not a parallel-sided strip); only three narrow gullies, at uneven gaps, between them.
         rbf = random.Random(61)
-        x = 520.0
-        while x < 1620:
-            wtop = rbf.uniform(4, 14)
-            wbot = rbf.choice([rbf.uniform(24, 50), rbf.uniform(50, 90), rbf.uniform(90, 140)])
-            y0 = far(x) + 3
-            lean = (x - sx) * 0.04
-            pts_r, pts_l = [], []
-            for k in range(9):
-                t = k / 8
+        faces = [(704, -96, 40), (786, -30, 104), (874, -22, 16), (1066, -28, 10), (1126, -54, 132),
+                 (1236, -18, 12), (1352, -40, 22), (1486, -84, 70)]
+        for xt, dl, dr in faces:
+            y0 = far(xt) + 2
+            lean = (xt - sx) * 0.03
+            left, right = [], []
+            for k in range(7):
+                t = k / 6
                 yy = y0 + (650 - y0) * t
-                xc = x + lean * t + rbf.uniform(-3, 3) * (0 < k < 8)
-                pts_r.append((xc, yy))
-                pts_l.append((xc - (wtop + (wbot - wtop) * t ** 0.8) * (0.88 if k % 3 == 1 else 1.0), yy))
-            s.p(path(pts_r + pts_l[::-1]), colour)
-            x += wbot + rbf.uniform(30, 130)
+                xc = xt + lean * t
+                left.append((xc + dl * t ** 0.9 + rbf.uniform(-2, 2) * (0 < k < 6), yy))
+                step = 0.82 if k in (2, 4) else 1.0  # stepped buttress edge
+                right.append((xc + 3 + dr * (t ** 0.75) * step, yy))
+            s.p(path(right + left[::-1]), colour)
         # Whitney's sheer east face: one calm shade plane under the block's right edge (ref-2: the summit block)
         s.p(path([(990, 222), (996, 250), (1010, 266), (1030, 420), (1004, 560), (972, 420), (982, 300)]), colour)
     cols(c["rock_sh"])
@@ -253,7 +256,9 @@ def build(mode, W, H):
         s.p(smooth_path([(x - sz * 1.4, y), (x - sz, y - sz * 0.7), (x - sz * 0.2, y - sz), (x + sz * 0.7, y - sz * 0.8),
                          (x + sz * 1.4, y)]), col)
     # a big near boulder formation entering from the right (the classic Movie Road repoussoir, ref-1/ref-4)
-    boulder_pile(s, c, 1360, 1010, 250, 270, random.Random(71))
+    # c9: the near pile was ~2x the hills' piles over a short gap (lead: 'very large vs the others'); smaller and
+    # further right so it frames the corner as the nearest pile instead of a second mountain
+    boulder_pile(s, c, 1420, 1010, 200, 205, random.Random(71))
     if c["lamp"]:
         # designed night: a line of headlamps climbing the Mountaineers' route toward the crest, and a camper's light
         for k in range(6):
