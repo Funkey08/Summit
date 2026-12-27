@@ -258,10 +258,16 @@ def paint_forest(P, img):
             img[y, x] = fr[k]
     # lower spurs of the farm belt (nearer, darker): a second soft contour with a 1-row lit edge
     spur = 135 + (n(xs / 17.0 + 40) - 0.5) * 6 + (n(xs / 5.0 + 80) - 0.5) * 1.5
-    spur = np.round(spur).astype(int)
+    spur = np.round(spur).astype(int) - (n(xs / 1.6 + 123) > 0.62).astype(int)     # crown bumps on the edge
     for x in range(W):
         for y in range(spur[x], HZ + 2):
             img[y, x] = fr[0] if y == spur[x] and n(x / 9.0 + 200) > 0.45 else fr[2]
+    # the cultivated farm belt nearest the town: a third, lower contour of tree crowns, lit row in the mid step
+    farm = 141 + (n(xs / 21.0 + 400) - 0.5) * 4 - (n(xs / 1.9 + 77) > 0.55)
+    farm = np.round(farm).astype(int)
+    for x in range(W):
+        for y in range(farm[x], HZ + 2):
+            img[y, x] = fr[1] if y == farm[x] else fr[2]
     return top
 
 
