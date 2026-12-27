@@ -274,6 +274,43 @@ NIGHT = dict(NIGHT, sun_az=213, sun_alt=34, tone_edges=[0.6, 0.87])
 LAND_NIGHT = LAND_APP
 
 
+# ---- evening cycle 3 (c21; auditor: "the night reads as a dimmed day, smallest noon/night difference of the set"):
+# a designed moonlit night. Deep indigo shade and mid snow, only the moon-side upper faces keep the pale moonlit
+# ink (tone edges raised, so the lit share drops), violet-black rock on the pyramid, more stars; the warm accents
+# are the lodge windows, the tent and a butter-lamp glow at the chorten's foot (stepped warm rings, no blur).
+NIGHT = dict(NIGHT, pal=dict(NIGHT["pal"], snow=[(38, 40, 100), (84, 88, 166), (212, 216, 248)],
+                             rock=[(30, 30, 72), (58, 58, 114), (100, 102, 162)]),
+             tone_edges=[0.66, 0.9], n_stars=170, lamp=(255, 186, 104))
+_eve2_extras = extras
+
+
+def extras(style, *a, **k):
+    base = _eve2_extras(style, *a, **k)
+    if "lamp" not in style:
+        return base
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        W, H = img.size
+        ov = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        dr = ImageDraw.Draw(ov)
+        lr, lg, lb = style["lamp"]
+        for cx, cy, r0 in [(0.077, 0.815, 0.07), (0.205, 0.88, 0.05), (0.70, 0.96, 0.04)]:
+            for i, f_ in enumerate((1.0, 0.7, 0.45)):      # three stepped rings
+                r = r0 * f_ * H
+                dr.ellipse([cx * W - r, cy * H - r * 0.5, cx * W + r, cy * H + r * 0.5],
+                           fill=(lr, lg, lb, 16 + 8 * i))
+        # the glow lies on the dark crest ground only (never a disc over the snow or the sky)
+        dark = np.asarray(img.convert("L")) < 60
+        a = np.asarray(ov)[..., 3] * dark
+        ov.putalpha(Image.fromarray(a.astype(np.uint8), "L"))
+        img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
+        c = style["cult"]                                  # motifs redrawn over their glow
+        M.chorten(img, 0.077, 0.82, 0.185, c["white"], c["shade"], c["gold"], c["red"])
+        M.stone_lodge(img, 0.205, 0.885, 0.075, c["wall"], c["wall_shade"], c["roof"], c["window"])
+        return img
+    return f
+
 def main():
     t0 = time.time()
     # cycle 14: tighter (fov 50 -> 37) with the summit left of centre, so the summit pyramid is bigger and Nuptse
