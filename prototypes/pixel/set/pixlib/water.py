@@ -5,10 +5,22 @@ import numpy as np
 from .canvas import W, H, rng, vnoise
 
 
-def make_lut(P, cand_ramps, tint_ramp='water', tint_step=4, mix=0.42, dark=0.92):
+def make_lut(P, cand_ramps, tint_ramp='water', tint_step=4, mix=0.42, dark=0.92, flatten=None):
     """Map every palette index to its reflection colour, chosen from the candidate ramps (no alpha).
-    reflection = (colour * (1-mix) + water[tint_step] * mix) * dark, snapped to the nearest candidate."""
+    reflection = (colour * (1-mix) + water[tint_step] * mix) * dark, snapped to the nearest candidate.
+
+    flatten: {ramp name: group size} (or a list of names = group size 2) merges neighbouring steps of a ramp
+    before the mapping, so fine texture on the source (a snow lattice on rock, lit/dark rock speckle) reflects
+    as one calm tone per group instead of a busy copy. E.g. flatten={'rock': 2, 'snow': 3}."""
     cols = np.array(P.cols, dtype=float)
+    if flatten:
+        if not isinstance(flatten, dict):
+            flatten = {k: 2 for k in flatten}
+        for name, g in flatten.items():
+            rp = P.ramp(name)
+            for s in range(0, len(rp), max(1, g)):
+                grp = rp[s:s + g]
+                cols[grp] = cols[grp].mean(0)
     tint = np.array(P.cols[P.ramp(tint_ramp)[tint_step]], dtype=float)
     cand = sorted({i for r in cand_ramps for i in P.ramp(r)})
     cc = np.array([P.cols[i] for i in cand], dtype=float)
