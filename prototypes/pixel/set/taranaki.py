@@ -96,6 +96,9 @@ class Scene:
         self.paint_tarn_and_banks()
         self.lut = make_lut(P, ['water', 'snow', 'rock', 'scrub', 'forest', 'tus', 'moss', 'sky', 'cloud'],
                             tint_step=2, mix=0.30, dark=0.95, flatten={'rock': 2, 'scrub': 2})
+        tr = P.ramp('tus')                                   # the golden rim mirrors as darker gold, not as rock
+        for k, i in enumerate(tr):
+            self.lut[i] = tr[min(len(tr) - 1, k + 1)]
 
     # ------------------------------------------------------------------ the cone
     def paint_cone(self):
@@ -177,7 +180,7 @@ class Scene:
         fa, fb, fc = vnoise(51), vnoise(52), vnoise(53)
         # far tussock rim: a golden band with a ragged top, from the forest sliver to the far water edge
         for x in range(W):
-            t0 = 111 - int(round(fa(x * 0.05) * 3 + fb(x * 0.23 + 5) * 2.2))
+            t0 = 113 - int(round(fa(x * 0.025) * 6 + fb(x * 0.23 + 5) * 2))
             for y in range(t0, WY + 1):
                 lt = fc(x * 0.07 + 11) > 0.45
                 fg[y, x] = (tus[1] if lt else tus[2]) if y < t0 + 2 else tus[2] if y < WY - 1 else tus[3]
@@ -187,7 +190,7 @@ class Scene:
         while x < W:
             for b in range(1 + int(r.integers(0, 4))):
                 w = 3 + int(r.integers(0, 6))
-                base = 112 - int(round(fa(x * 0.05) * 3))
+                base = 114 - int(round(fa(x * 0.025) * 6))
                 hh = 1 + int(r.integers(0, 4))
                 for dx in range(w):
                     hcol = int(round(hh * math.sin(math.pi * (dx + 0.5) / w) ** 0.6))
@@ -212,13 +215,16 @@ class Scene:
                 if y <= near_y(x) and x <= right_x(y) and x >= left_x(y) and \
                         y >= WY + int(round(fb(x * 0.13 + 4) * 2.4)):
                     self.water[y, x] = True
+        # no 1-row water slivers along the far edge (they read as a ruled line)
+        thin = self.water[1:-1] & ~self.water[2:] & ~self.water[:-2]
+        self.water[1:-1][thin] = False
         # banks: every non-water pixel below the far edge is tussock sward; a moss lip on the water's edge
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
                     continue
                 pa = fa(x * 0.045 + y * 0.11) * fc(y * 0.09 + x * 0.02)
-                fg[y, x] = tus[3] if pa > 0.42 else (tus[1] if pa < 0.06 and y > 150 else tus[2])
+                fg[y, x] = tus[3] if (pa > 0.42 or y < WY + 3) else (tus[1] if pa < 0.06 and y > 150 else tus[2])
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
@@ -337,6 +343,7 @@ class Scene:
         refl = np.where(ok, src[np.clip(sy, 0, H - 1), xs], P('water', 0))
         img[ys, xs] = self.lut[refl]
         widen_hairlines(img, self.water, min_len=4, side=1)      # the LUT can merge a 2-px gully's sides
+        widen_hairlines(img.T, self.water.T, min_len=4, side=1)
         despeckle(img, self.water, passes=1)
         # shallow silt floor showing through near the near shore where the reflection is sky
         mark('water', img)
