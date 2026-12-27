@@ -23,8 +23,8 @@ PAL = {
                  cloud="#ffffff", cloudsh="#cfd8e6", cloudsh2="#a3b2cb", bleaf="#5f8a3e", bleaf2="#2f5a2e", bstem="#6b7a3a", belt="#3f5a4a", belt2="#2b4636", field="#c7a65a", field2="#a9873f",
                  road="#b2512e", tree="#26392c", tree2="#3d5a3e", trunk="#3a2a24", roof="#9c4a2c"),
     "night": dict(sky0="#0b1232", sky1="#33497e", dome="#232c58", dome2="#2f3b6e", ice="#d9e2f4", icesh="#97a9cf", key="#1e2650",
-                  cloud="#56689c", cloudsh="#34437a", cloudsh2="#26326a", bleaf="#18223e", bleaf2="#0c1226", bstem="#141c34", belt="#121b36", belt2="#0d1428", field="#2a2f50", field2="#1f2442",
-                  road="#3a2c46", tree="#0b0f20", tree2="#141a33", trunk="#0a0c1a", roof="#26213c"),
+                  cloud="#56689c", cloudsh="#34437a", cloudsh2="#26326a", bleaf="#18223e", bleaf2="#0c1226", bstem="#141c34", belt="#121b36", belt2="#0d1428", field="#353b66", field2="#1f2442",
+                  road="#4c5280", tree="#0b0f20", tree2="#141a33", trunk="#0a0c1a", roof="#26213c"),
     "dawn": dict(sky0="#33427e", sky1="#f7c9a6", dome="#5f5282", dome2="#8a789e", ice="#ffe3d2", icesh="#c9b2cf", key="#4a4270",
                  cloud="#fde6d8", cloudsh="#d9adbb", cloudsh2="#b68ca2", bleaf="#4e5a44", bleaf2="#2a2e30", bstem="#4a4638", belt="#3a3f4e", belt2="#2a2f40", field="#d2a167", field2="#a87a4f",
                  road="#b8573a", tree="#221f2e", tree2="#3a3346", trunk="#1d1a26", roof="#8e4a3a"),
@@ -99,6 +99,7 @@ def draw(v, mode):
     fw = v.W / v.s
     v.bokashi(full, p["sky0"], v.fy0, p["sky1"], 600, gamma=0.85)
     if mode == "night":
+        wb.night_sky(v, "#060924", "#1b2660", "#4a5892", v.fy0, 330, 560)  # c10: designed three-stop night sky
         mx, my = v.fx0 + fw * 0.22, 170.0
         v.radial(full, "#5d72aa", mx, my, 22, 180, alpha=0.5)
         sr = np.random.default_rng(5)
@@ -116,6 +117,9 @@ def draw(v, mode):
     # --- Kibo: the wide flat dome --------------------------------------------------
     md = v.mask([pts(L2) + [(1600, 700), (0, 700)]], dx=0.5, dy=0.4)
     v.bokashi(md, p["dome2"], 290, p["dome"], 520)
+    if mode == "night":
+        # c10: the moon (left) lights Kibo's west flank a value above the shaded east (light on the moon side)
+        v.hbokashi(md, "#46559a", v.fx0 + fw * 0.30, "#232c58", SX + 60, alpha=0.75)
     # shaded east (right) side: a second block whose edge follows the ragged east shoulder (buttress kinks,
     # never a ruled diagonal), fading out at the foot
     er_ = np.random.default_rng(41)
