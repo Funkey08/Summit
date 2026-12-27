@@ -143,8 +143,8 @@ def render(mode, out, OW, OH):
             spoly(cv, [(x0 - 1, y0), (x0 + 1, y0), ((x0 + x1) / 2 + w, (y0 + y1) / 2), (x1 + w * 0.8, y1), (x1 - w * 0.8, y1),
                        ((x0 + x1) / 2 - w, (y0 + y1) / 2)], P['snow_sh'])
         # the Dablam: the hanging glacier's bulging serac front (top blends into the face, so it reads as a bulge)
-        front = [(x, 300 - (x - 686) * 0.1 + 2 * math.sin(x / 9)) for x in range(624, 912, 6)]
-        low = [(x, y + 18 + 4 * ((x // 12) % 2) + 3 * math.sin(x / 23)) for x, y in front]
+        front = [(x, 300 - (x - 686) * 0.1 + 2 * math.sin(x / 9) + 7 * math.sin(math.pi * (x - 624) / 288) + 3 * math.sin(x / 23)) for x in range(624, 912, 6)]
+        low = [(x, y + (18 + 4 * ((x // 12) % 2) + 3 * math.sin(x / 23)) * max(0.15, min(1.0, (x - 624) / 36, (906 - x) / 36))) for x, y in front]
         poly(cv, front + low[::-1], P['ice_sh'])
         poly(cv, [(x, y + 10) for x, y in front] + low[::-1], P['snow_sh2'])
         with Clip(cv, path_of([(842, 0), (1200, 0), (1200, 640), (842, 640)])):
