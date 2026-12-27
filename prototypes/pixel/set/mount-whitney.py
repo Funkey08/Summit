@@ -236,7 +236,7 @@ class Scene:
                 d = (y - ftop[x]) / max(1.0, float(bottom - ftop[x]))
                 v = fa((x + y * 0.6) / 24.0, y / 5.0) * 0.55 + d * 0.7   # pm10: broader, calmer tone areas
                 c = hl[0] if v < 0.42 else hl[1] if v < 0.62 else hl[2] if v < 0.8 else hl[3]
-                if fb(x / 12.0, y / 3.0) > 0.75:                 # pm10: sage in a few long drifts
+                if fb(x / 12.0, (y // 2 * 2) / 3.0) > 0.75:                 # pm10: sage in a few long drifts
                     c = sg[1] if v < 0.6 else sg[2]
                 self.land[y, x] = c
         an = vnoise(151)
@@ -315,7 +315,7 @@ class Scene:
             for y in range(t, H):
                 d = y - t
                 # pm10 (stacked full-width bands): sandy ground in sheared 2-D tone patches, lit lip only on top
-                v = gz((x // 2 * 2 + y * 1.2) / 16.0, y / 3.5) * 0.7 + min(d, 12) / 24.0
+                v = gz((x // 2 * 2 + y * 1.2) / 16.0, (y // 2 * 2) / 3.5) * 0.7 + min(d, 12) / 24.0
                 self.fg[y, x] = bank[0] if d < 2 else bank[0] if v < 0.42 else bank[1] if v < 0.8 else bank[2]
         rs = rng(91)
         for _ in range(60):                                   # sage mounds in drifts (not stamps)
