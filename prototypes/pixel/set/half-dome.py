@@ -328,13 +328,31 @@ def paint_massif(P, img, dusk=False):
     lit = XC > shade_line
     # long exfoliation sheets slanting down-right: a 1-D profile across the sheets, gently broken along them
     slab = vnoise(98)((YC - (XC - 200) * 0.32) * 0.11) * 0.8 + n1(XC * 0.03, YC * 0.03) * 0.2
-    c = np.where(lit, np.where(slab > 0.62, g[1], g[2]), g[4])
-    c = np.where(lit & (slab < 0.28), g[3], c)                         # a few shaded steps between sheets
+    # c5 (lead-review-c4: "the big lit slab is plain"): the lit wall as exfoliation sheets of uneven width
+    # (4-12 px), each in one of two lit tones, with a broken 1-2 px shaded step under each sheet's lip
+    # (ref-1, ref-5: overlapping shells along the dip), not broad soft bands
+    sw = (YC - (XC - 200) * 0.32) + (n1(XC * 0.035 + 7, YC * 0.035) - 0.5) * 3.5
+    rs = rng(301)
+    sedges = [-120.0]
+    while sedges[-1] < 330:
+        sedges.append(sedges[-1] + 6 + rs.random() * 10)
+    sedges = np.array(sedges)
+    stone = rs.random(len(sedges))
+    slip = rs.random(len(sedges))
+    ki = np.clip(np.searchsorted(sedges, sw, side='right') - 1, 0, len(sedges) - 2)
+    swid = sedges[ki + 1] - sedges[ki]
+    sfu = (sw - sedges[ki]) / swid
+    sheet_c = np.where(stone[ki] > 0.45, g[1], g[2])
+    lip = (sfu > 1 - 2.0 / swid) & (slip[ki] > 0.4) & \
+        (vnoise(302)(XC * 0.07 + ki * 3.7) > 0.38)                     # broken step: sheets end and merge
+    sheet_c = np.where(lip, g[3], sheet_c)
+    c = np.where(lit, sheet_c, g[4])
+    c = np.where(lit & (slab < 0.22) & (n2(XC * 0.06, YC * 0.06) > 0.55), g[3], c)   # a few shaded recesses
     # the shaded buttress: its lower part sinks one more step into the canyon's shadow (ref-1 lower left)
     deep = ~lit & (YC > 128 + (XC - 120) * 0.35 + (vnoise(97)(XC * 0.15) - 0.5) * 10)
     c = np.where(deep, g[5], c)
     # streaks/gullies down the walls along the fall line: 2 px wide, varied length, sparse
-    sx = v1(np.floor(XC / 2) * 0.64) > np.where(XC > shade_line, 0.72, 0.8)
+    sx = v1(np.floor(XC / 2) * 0.64) > np.where(XC > shade_line, 0.66, 0.8)
     top_s = 74 + v3(XC * 0.11) * 50
     s_len = 14 + v2(XC * 0.21) * 46
     ws = sx & (YC > top_s) & (YC < top_s + s_len)
