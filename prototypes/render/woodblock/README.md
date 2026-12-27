@@ -31,9 +31,17 @@ Outputs go to `~/overnight-runs/summit/nights/2026-12-27/renders/f-woodblock/`
 About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpaper).
 
 ## Files
-- `woodblock.py` — shared library (View, blocks, keylines, cloud and tree-crown shapes).
+- `woodblock.py` — shared library (View, blocks, keylines, tree-crown shapes). `yoshida_cloud` prints each
+  cloud from three blocks (shade mass with bokashi, lit lobe faces shifted up-left, a carved foot line) over
+  `cloud_lobes`, which builds a different irregular lobe set per seed (off-centre dome, uneven lobes, an
+  upper tier, trailing streaks). Give every cloud its own seed; never reuse one shape.
 - `fuji.py` — Fuji from Oishi Park, Lake Kawaguchi: November snow cap, flank cloud belt, deciduous far shore,
   Japanese maple and susuki in front; noon, moonlit night, dawn wallpaper.
-- `matterhorn.py` — Matterhorn from the Riffelsee: lit east face with snow ledges, north face in shade,
-  Riffelhorn crag, cotton grass; noon, night (moon, Hornli hut and headlamps), alpenglow dawn wallpaper.
-- `sheet.py` — review contact sheet.
+- `matterhorn.py` — Matterhorn from the Riffelsee: lit east face with broken snow ledges, north face in shade
+  with couloir tongues and uneven rock buttresses, Riffelhorn crag, cotton grass; noon, night, alpenglow dawn.
+- `kilimanjaro.py` — Kibo from Moshi: diagonal southern icefields, continuous cloud belt, farm belt with
+  homesteads, dry field with tufts, laterite road, umbrella thorns, banana plants; noon, night, dawn.
+- `everest.py` — Everest from Kala Patthar after Yoshida's Himalaya series (started): dark summit pyramid and
+  plume, Nuptse and West Shoulder with ragged shaded aretes, sea of cloud, cairn and prayer flags; noon,
+  night, sunset wallpaper.
+- `sheet.py` — review contact sheet (`python sheet.py fuji matterhorn kilimanjaro everest`).
