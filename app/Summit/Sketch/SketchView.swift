@@ -399,7 +399,8 @@ struct SketchControls: View {
                 }))
             }
             .toggleStyle(LabeledSwitchStyle())
-            if !compact { BlankLine() }
+            // A blank line before the chart at every size (the compact page has room for it).
+            BlankLine()
             HStack {
                 Text("Trail profile").kickerStyle(size: 10)
                 Spacer()
