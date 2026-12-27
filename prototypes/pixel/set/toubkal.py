@@ -151,7 +151,7 @@ class Scene:
                 g = min(gullies, key=lambda s: abs(s - xr))
                 u = xr - g                                         # signed px from the nearest gully
                 lit = u > 0                                        # spur faces turned right take the noon sun
-                gw = 3.0 + d * 0.06                                # gully half-width grows down the face
+                gw = 1.2 + d * 0.025                               # gully half-width grows down the face
                 ing = abs(u) < gw
                 # calm snow mantle: smooth lower edge, broad blunt couloir tongues (depth < half width)
                 depth = 13 + (sv(x / 14.0) - 0.5) * 7 + max(0, 55 - mt[x]) * 0.3
@@ -165,9 +165,11 @@ class Scene:
                     if ing:
                         c = rk[2] if q > 0.4 else rk[3]           # the gully floor in shade
                     elif lit:
-                        c = rk[0] if q > 0.55 else rk[1]
+                        c = rk[0] if q > 0.3 else rk[1]           # sunlit spur faces, warm grey-brown
                     else:
-                        c = rk[1] if q > 0.7 else rk[2]
+                        c = rk[1] if q > 0.62 else rk[2]
+                    if d > depth + 40 + sv(xr / 4.0 + 50) * 26 and n3(x // 2 / 3.0 + 9, y / 7.0) < 0.5:
+                        c = oc[2] if lit else oc[3]               # scree aprons warming toward the foot
                 land[y, x] = c
         # snow lying on a few ledges below the mantle: sloping lenses, lit tops, never stand-alone slashes
         for (lx_, ly_, lw) in ledges:
@@ -268,17 +270,17 @@ class Scene:
         rh = rng(21)
         self.windows = []
         houses = []
-        for tier in range(6):
-            yb = 140 - tier * 3
-            x0 = 200 + tier * 4 + int(rh.random() * 4)
-            x1 = 262 - tier * 2
+        for tier in range(4):                                           # four tiers up the spur, rock between
+            yb = 141 - tier * 6
+            x0 = 198 + tier * 6 + int(rh.random() * 4)
+            x1 = 262 - tier * 4
             x = x0
             while x < x1:
-                w = 4 + int(rh.random() * 4)
-                h = 4 + int(rh.random() * 2)
-                if rh.random() < 0.85:
+                w = 5 + int(rh.random() * 4)
+                h = 5 + int(rh.random() * 2)
+                if rh.random() < 0.72:
                     houses.append((x, yb + int(rh.random() * 2), w, h))
-                x += w + (1 if rh.random() < 0.3 else 0)
+                x += w + (2 if rh.random() < 0.35 else 0)
         houses.sort(key=lambda t: t[1])
         for i, (x, yb, w, h) in enumerate(houses):
             wins = [(1, 2)] if w >= 5 else []
