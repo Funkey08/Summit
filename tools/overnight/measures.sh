@@ -31,4 +31,4 @@ PEAKARGS=()
 RAW="${OUT%.json}-raw.json"
 "$SNAP" --data "$WT/extension/data" --assets "$WT/assets/scenery" ${PEAKARGS[@]+"${PEAKARGS[@]}"} --audit "$RAW"
 python3 "$WT/tools/overnight/audit_assets.py" "$WT" --json "${OUT%.json}-assets.json" >/dev/null
-python3 "$WT/tools/overnight/measures.py" "$RAW" "${OUT%.json}-assets.json" "$OUT"
+python3 "$WT/tools/overnight/measures.py" "$RAW" "${OUT%.json}-assets.json" "$OUT" "$WT/extension/data/scenes"
