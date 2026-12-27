@@ -5,8 +5,9 @@ References: references/mount-whitney/notes.md; ref-2/ref-4 (the Sierra escarpmen
 of needles, Whitney a blunt block among them, Lone Pine Peak's pyramid on the left; vertical buttresses and couloirs
 with snow streaks in winter), ref-1/ref-2/ref-4 (the Alabama Hills: rounded orange-tan granite boulder piles with
 dark varnish in the cracks, sagebrush, the pale dirt road), ref-3 (the sagebrush fan and the escarpment's foot).
-Poster licence (recorded): the crest's height above its foot is raised by a bell about Whitney's needles (1.14x) and
-Lone Pine Peak eased down (0.9x) so the Whitney group is the one focal summit; needles added on the data crest.
+Poster licence (recorded): the skyline is hand-traced from ref-2/ref-4 (Lone Pine Peak's pyramid left, the needles and
+Whitney's flat block with its sheer east edge centre-right, Russell's double top right) with Whitney drawn as the
+highest point, although from Movie Road Lone Pine Peak and Russell stand a little higher in the frame.
 """
 import math
 import random
@@ -15,60 +16,52 @@ import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import (Svg, load_peak, path, smooth_path, stars, render_all, dp)
-from denali import spurs
+
 
 PEAK = load_peak("mount-whitney")
-RAW = PEAK["layers"][2]["ridge"]
-FOOT = 560.0
-WX = 760.0  # Whitney (notes: frame x ~750)
+FOOT = 600.0
+WX = 930.0  # Whitney's summit block (centre-right)
+
+# c8 rebuild (lead + handoff: 'the wall is one flat mid-grey with no value structure; Lone Pine Peak a distinct
+# pyramid on the left; ribbons hang like icicles; the needle group small'): the skyline is hand-traced from ref-2 /
+# ref-4 instead of the data line. Far: the Whitney crest -- Muir and the needles (Keeler, Day) left of Whitney's broad
+# block with its sheer east (right) edge, Russell's double top to the right. Near: Lone Pine Peak's big pyramid
+# on the left. Poster licence (recorded): Whitney is drawn as the highest point (from Movie Road Lone Pine Peak and
+# Russell appear a little higher, notes table).
+FAR = [(520, 400), (580, 372), (640, 352), (690, 330), (722, 318), (738, 296), (748, 304), (762, 282), (772, 292),
+       (786, 270), (797, 286), (810, 262), (822, 280), (836, 254), (848, 272), (862, 246), (874, 262), (888, 236),
+       (900, 214), (912, 208), (958, 204), (980, 210), (990, 222), (996, 250), (1010, 266), (1040, 262), (1066, 274),
+       (1092, 300), (1124, 296), (1150, 270), (1166, 258), (1178, 266), (1192, 252), (1206, 262), (1226, 288),
+       (1262, 304), (1310, 300), (1350, 318), (1400, 330), (1442, 322), (1480, 340), (1540, 336), (1620, 352)]
+LPP = [(-20, 330), (40, 300), (110, 268), (170, 250), (214, 238), (236, 242), (262, 236), (290, 256), (330, 284),
+       (380, 318), (440, 356), (500, 398), (560, 444), (620, 492), (680, 548), (720, 600)]
 
 
-def lift(x, y):
-    f = 0.9 + 0.24 * math.exp(-((x - WX) / 320.0) ** 2)
-    return FOOT - (FOOT - (y + 10)) * f
-
-
-# the Whitney pinnacles: (x, width, height above the crest); Keeler/Day needles left of Whitney's blunt block
-NEEDLES = [(560, 26, 22), (600, 22, 30), (636, 24, 36), (668, 20, 40), (702, 26, 30), (790, 30, 14), (1090, 28, 26),
-           (1118, 22, 34), (330, 30, 18), (380, 24, 22)]
-
-
-def crest_pts():
-    base = [(i * 4.0, lift(i * 4.0, RAW[i])) for i in range(401)]
-    out = list(base)
-    for (nx, nw, nh) in NEEDLES:
-        i = int(nx / 4)
-        y = base[i][1]
-        out += [(nx - nw * 0.5, y + 2), (nx - nw * 0.18, y - nh), (nx + nw * 0.12, y - nh + 3), (nx + nw * 0.5, y + 2)]
-    out.sort(key=lambda p: p[0])
-    # keep the needles: drop base samples that fall inside a needle's span
-    res = []
-    for p in out:
-        inside = any(abs(p[0] - nx) < nw * 0.5 - 0.1 for nx, nw, _ in NEEDLES)
-        is_needle = any(abs(p[0] - (nx + k * nw)) < 0.01 for nx, nw, _ in NEEDLES for k in (-0.5, -0.18, 0.12, 0.5))
-        if inside and not is_needle:
-            continue
-        res.append(p)
-    # Whitney's own blunt summit block (flat top with a sheer east face)
-    return res
+def poly_fn(pts):
+    def f(x):
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
+        return pts[0][1] if x < pts[0][0] else pts[-1][1]
+    return f
 
 
 PAL = {
     "noon": dict(
         sky=[(0, "#1f56a8"), (0.6, "#5c96d2"), (1, "#cfe0ea")],
-        rock="#a8a6b0", rock_sh="#7c7a90", snow="#fbfaf6", snow_sh="#bcc6e0", fan="#b8a27a", fan2="#a08a66",
+        rock="#c2c0cc", rock_sh="#9a98b0", near="#b2a8a6", near_mid="#978c92", near_sh="#6e6878", snow="#fbfaf6", snow_sh="#bcc6e0", fan="#b8a27a", fan2="#a08a66",
         sage="#8a9474", sage_sh="#6a7458", creek="#4a6440", hill="#7a5e48", hill_sh="#5e4638", boulder="#d8a26a",
         boulder_sh="#a86e44", boulder_dk="#7a4a30", road="#e2cfa8", road_sh="#c4ae86", ground="#c8a676",
         ground2="#b48e60", cloud="#fbfaf6", cloud_sh="#cad2e4", lamp=None, moon=None),
     "night": dict(
         sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3c3c7e")],
-        rock="#4a4a80", rock_sh="#34346a", snow="#d2d8f4", snow_sh="#8a90c4", fan="#2c2a52", fan2="#26244a",
+        rock="#5c5e96", rock_sh="#3e4076", near="#4a4a84", near_mid="#3c3c72", near_sh="#2a2a58", snow="#d2d8f4", snow_sh="#8a90c4", fan="#2c2a52", fan2="#26244a",
         sage="#22264a", sage_sh="#1a1e40", creek="#141634", hill="#201e44", hill_sh="#18163a", boulder="#4a4274",
         boulder_sh="#332e5c", boulder_dk="#221e46", road="#5a5888", road_sh="#44426e", ground="#2e2a54",
         ground2="#26224a", cloud="#8e94cc", cloud_sh="#5c629e", lamp="#ffcf6a", moon=(1330, 130)),
     "dawn": dict(
         sky=[(0, "#2a3a8a"), (0.5, "#6a84c4"), (0.85, "#f0b49a"), (1, "#f8d0a0")],
-        rock="#f0b48e", rock_sh="#a87a8a", snow="#ffe4cc", snow_sh="#c8a0b8", fan="#8a6a5a", fan2="#74584c",
+        rock="#f4bc94", rock_sh="#b8848e", near="#e6a686", near_mid="#c4867e", near_sh="#86607a", snow="#ffe4cc", snow_sh="#c8a0b8", fan="#8a6a5a", fan2="#74584c",
         sage="#6a6650", sage_sh="#545040", creek="#3a3a30", hill="#6a4a44", hill_sh="#523a38", boulder="#e89a5e",
         boulder_sh="#a8603e", boulder_dk="#6e3a2c", road="#e8c4a0", road_sh="#c8a07e", ground="#b08060",
         ground2="#986a50", cloud="#ffd8b8", cloud_sh="#c890a6", lamp=None, moon=None),
@@ -89,13 +82,61 @@ def boulder_pile(s, c, cx, by, w, h, rng):
     blocks.sort(key=lambda b: b[1])
     for (bx, byy, bw, bh) in blocks:
         tilt = rng.uniform(-0.15, 0.15) * bh
-        s.p(smooth_path([(bx - bw * 0.5, byy), (bx - bw * 0.55, byy - bh * 0.5 + tilt), (bx - bw * 0.28, byy - bh * 0.95 + tilt),
-                         (bx + bw * 0.15, byy - bh - tilt * 0.5), (bx + bw * 0.48, byy - bh * 0.6 - tilt), (bx + bw * 0.5, byy)]),
-            c["boulder"])
-        s.p(smooth_path([(bx + bw * 0.12, byy), (bx + bw * 0.3, byy - bh * 0.5), (bx + bw * 0.22, byy - bh * 0.92 - tilt * 0.4),
-                         (bx + bw * 0.48, byy - bh * 0.6 - tilt), (bx + bw * 0.5, byy)]), c["boulder_sh"])
+
+        def shape(ox, oy, k):
+            return [(bx + ox - bw * 0.5 * k, byy + oy), (bx + ox - bw * 0.55 * k, byy + oy - bh * 0.5 * k + tilt),
+                    (bx + ox - bw * 0.28 * k, byy + oy - bh * 0.95 * k + tilt), (bx + ox + bw * 0.15 * k, byy + oy - bh * k - tilt * 0.5),
+                    (bx + ox + bw * 0.48 * k, byy + oy - bh * 0.6 * k - tilt), (bx + ox + bw * 0.5 * k, byy + oy)]
+        # c8: the varnished shade is the block itself, the lit skin an offset copy clipped to it, so the shade is
+        # one smooth crescent on the right and underside (separate shade wedges read as teeth)
+        bd = smooth_path(shape(0, 0, 1.0))
+        s.p(bd, c["boulder_sh"])
+        bc = s.clip(bd)
+        s.add(f'<g clip-path="url(#{bc})">')
+        s.p(smooth_path(shape(-bw * 0.2, -bh * 0.1, 1.0)), c["boulder"])
+        s.add("</g>")
         s.p(path([(bx - bw * 0.46, byy - 1.5), (bx + bw * 0.48, byy - 1.5), (bx + bw * 0.4, byy + 1.5), (bx - bw * 0.4, byy + 1.5)]),
             c["boulder_dk"])
+
+
+def couloir(s, c, x0, y0, ln, w, dx, rng):
+    """c8: a snow couloir as in ref-2/ref-4: narrow where it leaves a notch, widening down the gully into a rounded
+    apron (the old ribbons were widest at the top and read as icicles hanging from the crest)."""
+    left, right = [], []
+    n = 8
+    xx = x0
+    for k in range(n + 1):
+        t = k / n
+        yy = y0 + ln * t
+        if k:
+            xx += dx * ln / n + rng.uniform(-1.5, 1.5) * (k < n)
+        hw = w * (0.12 + 0.88 * t ** 0.8)
+        left.append((xx - hw, yy))
+        right.append((xx + hw * 0.85, yy))
+    bot = (xx - w * 0.1, y0 + ln + w * 0.55)
+    s.p(smooth_path([(x0, y0 - 4)] + right + [bot] + left[::-1]), c["snow"])
+    s.p(smooth_path([(x0, y0 - 4)] + [(p[0] + (right[i][0] - p[0]) * 0.32, p[1]) for i, p in enumerate(left)]
+                    + [bot] + left[::-1]), c["snow_sh"])
+
+
+def snow_band(fn, x0, x1, dfn, rng):
+    """c8: the winter snow of ref-2 as one band under a skyline: its lower edge ragged, with tongues down the gullies
+    and rock bays between (one calm mass, not drips)."""
+    edge = []
+    x = x0
+    while x <= x1:
+        d = dfn(x) * rng.uniform(0.9, 1.1)
+        if rng.random() < 0.3:
+            w = rng.uniform(18, 34)
+            ext = rng.uniform(0.25, 0.6) * d
+            # a blunt, lopsided trapezoid tongue (narrow pointed ones read as icicles, smoothed ones as drips)
+            edge += [(x - w, fn(x - w) + d), (x - w * 0.55, fn(x) + d + ext * 0.9), (x + w * 0.35, fn(x) + d + ext),
+                     (x + w, fn(x + w) + d)]
+            x += w + rng.uniform(30, 60)
+        else:
+            edge.append((x, fn(x) + d))
+            x += rng.uniform(30, 60)
+    return path([(x0 - 30, -60)] + edge + [(x1 + 30, -60)])
 
 
 def build(mode, W, H):
@@ -108,66 +149,66 @@ def build(mode, W, H):
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 42, "#fbf3d6")
 
-    # ---- the escarpment: pale granite, buttresses shaded spur by spur, snow streaks in the couloirs
-    cp = crest_pts()
-    pts = dp(cp, 0.8)
-    dense = cp
-
-    def crest(x):
-        for (xa, ya), (xb, yb) in zip(dense, dense[1:]):
-            if xa <= x <= xb:
-                return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
-        return dense[0][1] if x < dense[0][0] else dense[-1][1]
-    md = path(pts + [(1620, 660), (-20, 660)])
-    s.p(md, c["rock"])
-    mc = s.clip(md)
+    # ---- the escarpment (far): pale granite crest, buttresses of varied width shaded on their left, snow lying in
+    # the couloirs (each starts below a notch, widest at the gully's head, narrowing down; never from the skyline)
+    far = poly_fn(FAR)
+    fd = path([(-20, 420)] + FAR + [(1620, 660), (-20, 660)])
+    s.p(fd, c["rock"])
+    mc = s.clip(fd)
     s.add(f'<g clip-path="url(#{mc})">')
-    sx, sy = WX, crest(WX)
-    # c7b: broad buttress faces of very different widths (a comb of equal spurs read as a curtain): each buttress's
-    # shaded left face runs from a crest notch to the foot, its edge stepping a little
-    rbf = random.Random(61)
-    x = -30.0
-    while x < 1620:
-        wtop = rbf.uniform(6, 18)
-        wbot = rbf.choice([rbf.uniform(30, 60), rbf.uniform(60, 110), rbf.uniform(110, 170)])
-        y0 = crest(x) + 4
-        lean = (x - sx) * 0.05
-        pts_r, pts_l = [], []
-        for k in range(9):
-            t = k / 8
-            yy = y0 + (650 - y0) * t
-            xc = x + lean * t + rbf.uniform(-3, 3) * (0 < k < 8)
-            pts_r.append((xc, yy))
-            pts_l.append((xc - (wtop + (wbot - wtop) * t ** 0.8) * (0.85 if k % 3 == 1 else 1.0), yy))
-        s.p(path(pts_r + pts_l[::-1]), c["rock_sh"])
-        x += wbot + rbf.uniform(40, 160)
-    r = random.Random(7)
-    ax, ay = sx, sy - 1400.0
-    x = -10.0
-    while x < 1610:
-        grp = r.choice([1, 2, 2, 3])
-        for g in range(grp):
-            gx = x + g * r.uniform(12, 22)
-            y0 = crest(gx) + r.uniform(14, 40)
-            ln = r.choice([r.uniform(40, 80), r.uniform(70, 130), r.uniform(110, 170)])
-            w = r.choice([r.uniform(4, 7), r.uniform(7, 11), r.uniform(10, 16)])
-            dxdy = (gx - ax) / max(40.0, y0 - ay)
-            left, right = [], []
-            for k in range(7):
-                t = k / 6
-                yy = y0 + ln * t
-                xx = gx + dxdy * ln * t + r.uniform(-2, 2) * (0 < k < 6)
-                hw = w * (0.35 + 0.65 * math.sin(math.pi * min(1.0, 0.15 + t * 0.95))) * (1 - 0.6 * t) + 0.6
-                left.append((xx - hw, yy))
-                right.append((xx + hw, yy))
-            tip = (gx + dxdy * ln * 1.06, y0 + ln * 1.06)
-            s.p(path([(gx, y0 - 10)] + left + [tip] + right[::-1]), c["snow"])
-            s.p(path(left + [tip] + [(p[0] + (right[i][0] - p[0]) * 0.4, p[1]) for i, p in enumerate(left)][::-1]),
-                c["snow_sh"])
-        x += r.uniform(40, 105)
+    sx, sy = WX, far(WX)
+
+    def cols(colour):
+        rbf = random.Random(61)
+        x = 520.0
+        while x < 1620:
+            wtop = rbf.uniform(4, 14)
+            wbot = rbf.choice([rbf.uniform(24, 50), rbf.uniform(50, 90), rbf.uniform(90, 140)])
+            y0 = far(x) + 3
+            lean = (x - sx) * 0.04
+            pts_r, pts_l = [], []
+            for k in range(9):
+                t = k / 8
+                yy = y0 + (650 - y0) * t
+                xc = x + lean * t + rbf.uniform(-3, 3) * (0 < k < 8)
+                pts_r.append((xc, yy))
+                pts_l.append((xc - (wtop + (wbot - wtop) * t ** 0.8) * (0.88 if k % 3 == 1 else 1.0), yy))
+            s.p(path(pts_r + pts_l[::-1]), colour)
+            x += wbot + rbf.uniform(30, 130)
+        # Whitney's sheer east face: one calm shade plane under the block's right edge (ref-2: the summit block)
+        s.p(path([(990, 222), (996, 250), (1010, 266), (1030, 420), (1004, 560), (972, 420), (982, 300)]), colour)
+    cols(c["rock_sh"])
+    # winter snow (ref-2): one band under the crest, deepest under Whitney, tongues down the gullies; the buttress
+    # shade continues through it as blue snow shade
+    sb = snow_band(far, 520, 1620, lambda x: 70 + 50 * math.exp(-((x - sx) / 260.0) ** 2), random.Random(7))
+    s.p(sb, c["snow"])
+    sbc = s.clip(sb)
+    s.add(f'<g clip-path="url(#{sbc})">')
+    cols(c["snow_sh"])
+    s.add("</g>")
+    s.add("</g>")
+
+    # ---- Lone Pine Peak (near, left): a big pyramid, its west facet in shade, the lit front face and one
+    # mid-tone facet under the north-east ridge, snowed from the ridges down like the crest behind
+    near = poly_fn(LPP)
+    ld = path(LPP + [(720, 660), (-20, 660)])
+    s.p(ld, c["near"])
+    lc = s.clip(ld)
+    s.add(f'<g clip-path="url(#{lc})">')
+    west = path([(-20, 330), (40, 300), (110, 268), (170, 250), (214, 238), (226, 300), (190, 380), (150, 470),
+                 (120, 560), (90, 660), (-20, 660)])
+    s.p(west, c["near_sh"])
+    s.p(path([(262, 236), (290, 256), (330, 284), (380, 318), (440, 356), (500, 398), (560, 444), (620, 492),
+              (680, 548), (720, 600), (720, 660), (520, 660), (430, 520), (340, 380), (290, 290)]), c["near_mid"])
+    lb = snow_band(near, -20, 560, lambda x: 34 + 76 * math.exp(-((x - 236) / 200.0) ** 2), random.Random(11))
+    s.p(lb, c["snow"])
+    lbc = s.clip(lb)
+    s.add(f'<g clip-path="url(#{lbc})">')
+    s.p(west, c["snow_sh"])
+    s.add("</g>")
     s.add("</g>")
     # the escarpment's foot fades into the bright desert air (a smooth poster gradient, crisp edges kept)
-    s.rect(0, 420, W, 200, s.vgrad([(0, c["fan"], 0.0), (1, c["fan"], 0.55)], 420, 620))
+    s.rect(0, 470, W, 150, s.vgrad([(0, c["fan"], 0.0), (1, c["fan"], 0.6)], 470, 620))
     # ---- the sagebrush fan rising to the escarpment's foot, Lone Pine Creek's thin line of trees
     s.p(smooth_path([(-20, 600), (400, 596), (800, 604), (1200, 598), (1620, 606)], close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["fan"])
@@ -212,11 +253,11 @@ def build(mode, W, H):
         s.p(smooth_path([(x - sz * 1.4, y), (x - sz, y - sz * 0.7), (x - sz * 0.2, y - sz), (x + sz * 0.7, y - sz * 0.8),
                          (x + sz * 1.4, y)]), col)
     # a big near boulder formation entering from the right (the classic Movie Road repoussoir, ref-1/ref-4)
-    boulder_pile(s, c, 1500, 1010, 380, 300, random.Random(71))
+    boulder_pile(s, c, 1360, 1010, 250, 270, random.Random(71))
     if c["lamp"]:
         # designed night: a line of headlamps climbing the Mountaineers' route toward the crest, and a camper's light
         for k in range(6):
-            hx, hy = 690 + k * 9, 470 - k * 22
+            hx, hy = 1046 - k * 7, 452 - k * 24
             s.circle(hx, hy, 6, s.rgrad([(0, c["lamp"], 0.5), (1, c["lamp"], 0)], hx, hy, 6))
             s.circle(hx, hy, 1.6, c["lamp"])
         s.circle(1180, 742, 26, s.rgrad([(0, c["lamp"], 0.3), (1, c["lamp"], 0)], 1180, 742, 26))

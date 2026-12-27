@@ -78,6 +78,13 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
 - Cycle 7 fixes: Denali's snow shaded spur by spur (`spurs`) instead of folded planes; Rainier's glaciers as
   tapering tongues between cleavers with lit faces; Aoraki raised by a bell about its summit (`focal`) so it is the
   one focal peak; the random pale ripple bars removed from every lake (moon paths kept).
+- `mount_whitney.py` (cycle 8) – Mount Whitney from Movie Road in winter: a skyline hand-traced from the photos
+  (Lone Pine Peak's pyramid left, the needles and Whitney's flat block centre-right, Russell right), one snow band
+  under each crest with blunt tongues (`snow_band`), buttress shade running through rock and snow, the Alabama Hills'
+  boulder piles shaded as one crescent per block, sagebrush, Movie Road. Noon, moonlit night with headlamps on the
+  route and a camper's light, alpenglow dawn wallpaper.
+- Cycle 8 fixes: Denali's face as varied flutes with two broad shaded faces (`flutes`); Rainier's dome lower with
+  fewer, broader cleavers at varied heights; Toubkal's couloirs at uneven gaps and leans, its rock shaded by `flutes`.
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
 Set `GA_OUT=<dir>` (with a `wallpaper/` subdir) to render drafts somewhere other than the night folder.
 
