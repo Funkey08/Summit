@@ -301,7 +301,7 @@ class Scene:
         top = poly_ridge(LH_PTS, 1.6, 21, 0.5)
         far = P.ramp('far')
         fl = vnoise2(23)
-        rk = noise2(24, 16, 3)          # rock bands run across the wall (stretched horizontally)
+        rk = noise2(24, 7, 9)           # buttresses run down the wall
         self.lh_top = top
         for x in range(0, 125):
             t = int(math.ceil(top[x]))
@@ -313,8 +313,8 @@ class Scene:
                 k = 0 if s < 0.52 else 1
                 if d > 22:
                     k = 1 if s < 0.6 else 2
-                if rk[y, x] > 0.72 and d > 5:         # rock bands on the wall: blue-grey, not black
-                    k = 3 if rk[y, x] > 0.79 else 2
+                if rk[y, x] > 0.8 and d > 12:         # a few rock buttresses low on the wall
+                    k = 2
                 if 26 <= x <= 34 and d < 6 and x > 27 + d * 0.0:
                     k = max(k, 2 if x > 29 else k)    # Lhotse's summit rock on the shaded side
                 img[y, x] = far[k]
@@ -373,7 +373,7 @@ class Scene:
                     img[y, x] = snow[min(3, k)]
         # the Dablam: a bulging hanging glacier left-under the summit (ref-1): pale lumpy apron on top,
         # a two-row blue serac cliff along its lower lip
-        gx, gy, grx, gry = 198, 46, 13, 4.0
+        gx, gy, grx, gry = 198, 47, 15, 5.0
         lip = vnoise(36)
         for x in range(gx - grx - 1, gx + grx + 2):
             nx = (x + 0.5 - gx) / grx
@@ -388,6 +388,11 @@ class Scene:
             for dy, c in ((1, snow[2]), (2, snow[3])):
                 if abs(nx) < 0.92 and ybi + dy >= top[x] + 2:
                     img[ybi + dy, x] = c
+            # the rock step the glacier hangs over: grey granite under the ice cliff (ref-1)
+            dep = int(2 + 3 * (1 - nx * nx) * (0.6 + 0.8 * lip(x * 0.9 + 7)))
+            for dy in range(3, 3 + dep):
+                if abs(nx) < 0.85:
+                    img[ybi + dy, x] = rock[1] if lip(x * 0.7 + dy * 5.3 + 40) > 0.42 else rock[2]
         # snowy dark rock ribs down the right flank (the mother's right arm) & left arm towers
         for (x0, y0, ln, sl) in ((224, 60, 22, 0.35), (233, 70, 16, 0.5), (170, 64, 20, -0.15),
                                  (157, 58, 18, -0.25), (143, 60, 22, -0.4)):
@@ -567,9 +572,15 @@ class Scene:
         self.lodge(99, 178, 13, 'roofr', storeys=1, lit=(1,), stone_base=True)
         # stone wall along the meadow from the lodges to the gompa (low, 1-2 courses)
         st = P.ramp('stone')
-        for x in range(170, 236):
-            self.rect(x, 184, x + 1, 186, st[0] if (x // 3) % 2 else st[1])
-            self.rect(x, 186, x + 1, 187, st[2])
+        r = rng(71)
+        x = 170
+        while x < 236:                                                       # dry-stone courses, uneven blocks
+            for row, (y0, y1) in enumerate(((184, 185), (185, 186))):
+                xx = x + (row * 2)
+                w = 2 + int(r.random() * 3)
+                self.rect(xx, y0, min(236, xx + w), y1, st[0] if r.random() < 0.55 else st[1])
+            x += 2 + int(r.random() * 3)
+        self.rect(170, 186, 236, 187, st[2])
         # the gompa (ref-4, ref-6): 3 storeys whitewashed, maroon window frames, dark frieze,
         # stacked roofs with a gilded finial; ~25 m wide -> 34 px, ~14 m -> 20 px
         gx0, gx1, gb = 240, 274, 184
@@ -635,11 +646,17 @@ class Scene:
     def birch(self, x, base, h, r):
         """Himalayan birch: white papery trunk, gold October crown (night: dark)."""
         tk, bc = self.P.ramp('trunk'), self.P.ramp('birch')
-        self.rect(x, base - h // 2, x + 1, base, tk[0])
-        lumps = [(x + (r.random() - 0.5) * 6, base - h * 0.62 + (r.random() - 0.5) * 4,
-                  2.5 + r.random() * 2, 2 + r.random() * 1.5) for _ in range(4)]
-        lumps.append((x + 0.5, base - h * 0.65, h * 0.25, h * 0.3))
-        for y in range(base - h - 2, base - h // 3):
+        # crown: several small loose clumps up a leaning stem (Betula utilis is twisted, open-crowned)
+        lean = 1 if r.random() < 0.5 else -1
+        lumps = []
+        for i in range(6):
+            u = 0.35 + 0.65 * i / 5
+            lumps.append((x + lean * u * 2 + (r.random() - 0.5) * h * 0.45, base - h * u,
+                          1.6 + r.random() * h * 0.12, 1.3 + r.random() * h * 0.08))
+        for i in range(h * 2 // 3):                                             # white papery stem
+            xx = x + int(round(lean * i / max(1, h) * 2))
+            self.front[base - 1 - i, xx] = tk[0] if i % 5 else tk[1]
+        for y in range(base - h - 3, base - h // 4):
             for xx in range(x - 8, x + 9):
                 best = 9
                 for lx, ly, rx, ry in lumps:
@@ -677,6 +694,14 @@ class Scene:
                            (304, 205, 7, 5)):
             self.shrub(x, b, w, h)
         # mani stones and a boulder lower left (foreground, grounded)
+        self.shrub(40, 205, 11, 6)
+        self.shrub(56, 205, 6, 4)
+        # two trekkers on the trail (1.7 m -> 3-4 px this near), red and blue jackets, dark legs
+        tk = self.P.ramp('trunk')
+        for (px, py, jacket) in (((150, 199, ('roofr', 0)), (158, 197, ('roofb', 0))) if not self.night else ()):
+            self.rect(px, py - 4, px + 1, py - 3, tk[1])                         # head / hat
+            self.rect(px, py - 3, px + 2, py - 1, self.P(*jacket))               # jacket + pack
+            self.rect(px, py - 1, px + 1, py, tk[2])                             # legs
         st = self.P.ramp('stone')
         for x0, y0, w, h in ((4, 198, 12, 4), (16, 200, 7, 3), (0, 194, 5, 6)):
             self.rect(x0, y0, x0 + w, y0 + h, st[1])
