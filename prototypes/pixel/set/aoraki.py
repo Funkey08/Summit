@@ -39,21 +39,21 @@ DAY = dict(
 NIGHT = dict(
     sky0='#04070f', sky1='#080e1e', sky2='#0d162e', sky3='#132040', sky4='#1a2a50',
     cl0='#6c7ba3', cl1='#55638c', cl2='#404d75', cl3='#2e395b',
-    sn0='#c3cfec', sn1='#9aa8d2', sn2='#7482b1',
+    sn0='#aebbe0', sn1='#8592c0', sn2='#66729f',
     gr0='#3c4268', gr1='#30365a', gr2='#262b4a',
     hz0='#2a3862', hz1='#243158', hz2='#1e2a4e',
-    fh0='#1a2534', fh1='#152030', fh2='#111a28', fh3='#0d1520',
-    fo0='#18221e', fo1='#131c19', fo2='#0f1614', fo3='#0b110f',
-    kh0='#121a16', kh1='#0c120f',
+    fh0='#26344a', fh1='#1e2b3f', fh2='#172234', fh3='#111a29',
+    fo0='#2b3b35', fo1='#202d29', fo2='#17211e', fo3='#0f1613',
+    kh0='#1b2521', kh1='#121a16',
     wa0='#3b4f80', wa1='#223259', wa2='#131d36', wa3='#090e1a',
-    fx0='#2e3a26', fx1='#24301f', fx2='#1b2418', fx3='#131a11',
-    stalk='#1a1214', bank0='#1c2117', bank1='#151912', bank2='#0e110c',
+    fx0='#3d4d33', fx1='#2f3c28', fx2='#232d1e', fx3='#171e14',
+    stalk='#2a1c1e', bank0='#2b3425', bank1='#20281c', bank2='#151b13',
     star='#fff8e6', moon='#f3eed2')
 # the mirror: each colour one step darker and browner (tannin water), no new colours
-REFL = dict(sky0='wa3', sky1='wa2', sky2='wa2', sky3='wa1', sky4='wa1', cl0='cl2', cl1='cl2', cl2='cl3', cl3='wa0',
+REFL = dict(sky0='wa2', sky1='wa2', sky2='wa2', sky3='wa1', sky4='wa1', cl0='cl2', cl1='cl2', cl2='cl3', cl3='wa0',
             sn0='sn1', sn1='sn2', sn2='gr0', gr0='gr1', gr1='gr2', gr2='hz2', hz0='hz1', hz1='hz2', hz2='fh1',
-            fh0='fh1', fh1='fh2', fh2='fh3', fh3='fh3', fo0='fo1', fo1='fo2', fo2='fo3', fo3='wa3', kh0='fo3',
-            kh1='wa3', wa0='wa1', wa1='wa2', wa2='wa3', wa3='wa3', fx0='fx1', fx1='fx2', fx2='fx3', fx3='fx3',
+            fh0='fh1', fh1='fh2', fh2='fh3', fh3='fh3', fo0='fo1', fo1='fo2', fo2='fo3', fo3='fo3', kh0='fo3',
+            kh1='fo3', wa0='wa1', wa1='wa2', wa2='wa3', wa3='wa3', fx0='fx1', fx1='fx2', fx2='fx3', fx3='fx3',
             stalk='fo3', bank0='bank1', bank1='bank2', bank2='bank2', star='cl3', moon='moon')
 XS = np.arange(W)
 
@@ -159,6 +159,7 @@ def divide(c):
     snowline = snowline + vnoise(W, 6, 31, 1.0) + vnoise(W, 9, 32, 4.5)
     sh = vnoise2(W, H, 3, 5, 33)
     swob = vnoise(H, 3, 35, 1.6) + vnoise(H, 9, 36, 2.5)     # the lit/shade split wanders (no ruled seam)
+    rk = vnoise2(W, H, 4, 9, 38)
     for x in range(40, W):
         # the light comes from the north (left/front): faces right of each summit's fall line are in shade;
         # the split runs down-right from each summit so the shaded faces read as broad planes (ref-1, ref-2)
@@ -177,6 +178,10 @@ def divide(c):
                 pk = min(PEAKS, key=lambda p: abs(x - p[0]))
                 shade = x > pk[0] + (y - pk[1]) * 0.7 + swob[y]
                 n = 'gr2' if shade else 'gr1'
+                # cycle 4 (lead review c3: one grey band with a level foot): snow reaches down the rock in
+                # fingers and pockets that thin out with depth below the snowline (ref-1, ref-2)
+                if rk[y, x] > 0.58 + 0.028 * (y - snowline[x]):
+                    n = 'sn1' if shade else 'sn0'
             c[y, x] = I[n]
     # snow-filled gullies (ref-1): tongues that leave the snowfield and run down the fall line, 2 px then 1 px,
     # some forking; between them bare greywacke ribs. Lengths and spacing vary.
@@ -369,7 +374,7 @@ def mirror(c, night=False):
     x = int(q.integers(0, 10))
     while x < W:
         ln = int(q.integers(4, 16))
-        if q.random() < 0.55:
+        if q.random() < 0.0:   # (dashes at even spacing read as a dotted rule; left off)
             for xx in range(x, min(W, x + ln)):
                 c[WY + 1, xx] = I['wa1'] if not night else I['wa2']
         x += ln + int(q.integers(6, 24))
@@ -388,8 +393,8 @@ def lake(c, night, f=0):
         x0 += (st // 3) * (1 if k % 2 else -1)
         ln -= (ln // 3) * (st // 7)
         for x in range(max(0, x0), min(W, x0 + ln)):
-            if c[y, x] in (I['wa0'], I['wa1']):
-                c[y, x] = I['wa1'] if c[y, x] == I['wa0'] else I['wa0']
+            if c[y, x] in (I['wa0'], I['wa1'], I['wa2']):
+                c[y, x] = I['wa1'] if c[y, x] != I['wa1'] else I['wa0']
 
 
 def near_bank(c):
@@ -409,12 +414,12 @@ def near_bank(c):
     # heights, drawn far to near, smaller toward the water, each lit on top-left and shaded on its right flank
     q = np.random.default_rng(87)
     mounds = []
-    for k in range(34):
+    for k in range(24):
         x0 = int(q.integers(-6, W))
         dep = q.random() ** 0.8
         y0 = int(t[min(W - 1, max(0, x0))] + 3 + dep * (H - t.min() - 2))
-        w = int(5 + dep * 14 + q.integers(0, 6))
-        h = int(2 + dep * 4 + q.integers(0, 2))
+        w = int(8 + dep * 18 + q.integers(0, 8))
+        h = int(2 + dep * 2 + q.integers(0, 2))
         mounds.append((y0, x0, w, h, q.random()))
     for (y0, x0, w, h, sk) in sorted(mounds):
         pk = x0 + int(w * (0.3 + 0.4 * sk))
@@ -426,11 +431,11 @@ def near_bank(c):
             for y in range(max(t[x] + 1, top), min(H, y0 + 1)):
                 d = y - top
                 if d == 0 and x < pk + 1:
-                    n = 'fx2'
+                    n = 'fx1'
                 elif x > pk + (w // 5):
-                    n = 'bank2'
+                    n = 'bank1'
                 else:
-                    n = 'bank1' if d > 1 else 'bank0'
+                    n = 'bank0'
                 c[y, x] = I[n]
     # harakeke fans: stiff sword leaves from one base, arching out, with dark flower stalks (ref-3, ref-5)
     def flax(bx, by, h, n, seed, stalks=1, tilt=0.0, spread=1.0):
