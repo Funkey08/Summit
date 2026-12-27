@@ -478,7 +478,7 @@ def big_groundsel(img, P, x, yb, h_m, r):
     gs, sk = P.ramp('gs'), P.ramp('skirt')
     tw = max(2, int(round(hp * 0.2)))
     arms = 1 if hp < 14 else (2 if r.random() < 0.6 else 1)
-    nsec = 6 + int(r.random() * 3)                         # leaf count differs per plant
+    nsec = 3 + int(r.random() * 2)                         # few broad leaves (cabbage, ref-5), not a fan
     fork = yb - hp * (0.55 + r.random() * 0.1)
     # skirt + trunk: the dead-leaf skirt hangs widest right under the rosette and narrows to the foot
     for y in range(int(fork), yb + 1):
