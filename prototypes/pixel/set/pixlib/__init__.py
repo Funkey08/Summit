@@ -25,3 +25,4 @@ from .water import make_lut, paint_lake, waterline, Glitter, light_streaks
 from .life import tree, house, grow_town, draw_birds, headlamp, BIRD_FRAMES
 from .loop import render_loop, save_gif, seam_diff
 from .check import check_frame, check_png
+from .extras import flag_string, cloud_bank, stone_field

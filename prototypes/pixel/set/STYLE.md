@@ -123,6 +123,15 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
 8. Consistent with this sheet: grid, outline rule, sky, clouds, water.
 Ask "could this pass for AI-generated copy-paste?" and fix until the answer is no.
 
+## 12a. Shared helpers for recurring features (pixlib.extras)
+- **Prayer flags** (`flag_string(img, P, a, b, sag, flags)`): a sagging string between two anchors you draw
+  (pole, cairn, roof, rock); 1x2 px flags every 2 px in the five colours, every third fluttering 1 px. Strings
+  at different angles and heights; never a string lying along the ground, never a loose end.
+- **Cloud banks** (`cloud_bank(P, seed, w, h, gaps)`): a long belt (Kilimanjaro's forest cloud, valley fog)
+  built from cell cumulus of varied height with real breaks, never one scalloped strip.
+- **Stone fields** (`stone_field(img, P, y0, y1)`): boulders growing toward the viewer, varied shapes from
+  round to blocky, lit top-left; paint the gravel ground first. Never a tiled pavement of equal polygons.
+
 ## 13. How to start a new mountain
 1. Read `references/<id>/notes.md`, look at every photo; read `extension/data/mountains/<id>.json`
    (`view`, `projection`, `layers`, `summit`, `water`, `trail`) and the block look's render
