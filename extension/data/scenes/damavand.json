@@ -871,7 +871,7 @@
     },
     {
      "asset": "shrub/astragalus-a",
-     "h": 40,
+     "h": 25,
      "x": 190
     },
     {
@@ -881,14 +881,14 @@
     },
     {
      "species": "steppe",
-     "h": 52,
+     "h": 30,
      "x": 270,
      "n": 3,
      "spread": 70
     },
     {
      "asset": "shrub/astragalus-b",
-     "h": 28,
+     "h": 22,
      "x": 360
     }
    ]
