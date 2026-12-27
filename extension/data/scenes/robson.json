@@ -14,9 +14,9 @@
   },
   "faceProminence": 120,
   "near": {
-   "material": "spruce",
-   "rock": false,
-   "shade": 0.25
+   "material": "rock",
+   "rock": true,
+   "shade": 0.3
   },
   "material": "spruce",
   "materialHaze": 0.22,
@@ -24,16 +24,17 @@
   "farShade": 0.28,
   "forest": {
    "layer": "near",
-   "from": 0.08,
+   "from": 0.3,
    "to": 1.0,
    "leaf": {
     "default": "conifer",
     "winter": "coniferWinter"
    },
-   "crown": 17,
-   "grow": 0.5,
-   "haze": 0.1,
-   "wander": 30
+   "crown": 15,
+   "grow": 0.4,
+   "haze": 0.06,
+   "wander": 40,
+   "kind": "conifer"
   },
   "faces": [
    {
@@ -53,12 +54,12 @@
      3
     ],
     [
-     "tree/fir-a",
+     "tree/white-spruce",
      "conifer",
      2
     ],
     [
-     "tree/white-spruce",
+     "tree/pine-a",
      "conifer",
      1
     ]
@@ -70,12 +71,12 @@
      3
     ],
     [
-     "tree/fir-a",
+     "tree/white-spruce",
      "coniferWinter",
      2
     ],
     [
-     "tree/white-spruce",
+     "tree/pine-a",
      "coniferWinter",
      1
     ]
@@ -89,8 +90,8 @@
      3
     ],
     [
-     "tree/aspen",
-     "fresh",
+     "tree/poplar",
+     "leafGreen",
      1
     ]
    ],
@@ -101,7 +102,7 @@
      3
     ],
     [
-     "tree/aspen",
+     "tree/poplar",
      "ginkgo",
      1
     ]
@@ -110,12 +111,22 @@
     [
      "tree/aspen",
      "winterBare",
+     2
+    ],
+    [
+     "tree/poplar",
+     "winterBare",
      1
     ]
    ],
    "spring": [
     [
      "tree/aspen",
+     "fresh",
+     2
+    ],
+    [
+     "tree/poplar",
      "fresh",
      1
     ]
@@ -129,50 +140,35 @@
      2
     ],
     [
-     "plant/lupine",
+     "plant/tussock-e",
      null,
-     1
-    ],
-    [
-     "plant/paintbrush",
-     null,
-     1
-    ],
-    [
-     "plant/tussock-b",
-     null,
-     1
+     2
     ]
    ],
    "autumn": [
     [
-     "plant/tussock-a",
-     null,
+     "plant/tussock-e",
+     "tussockGold",
      2
-    ],
-    [
-     "plant/tussock-d",
-     null,
-     1
     ]
    ],
    "winter": [
     [
-     "plant/tussock-b",
+     "plant/tussock-e",
      "winterBare",
      1
     ]
    ],
    "spring": [
     [
-     "plant/wildflowers-c",
+     "plant/tussock-e",
      null,
      2
     ],
     [
-     "plant/tussock-b",
+     "plant/wildflowers-b",
      null,
-     1
+     0.5
     ]
    ]
   },
@@ -184,7 +180,7 @@
      2
     ],
     [
-     "tree/fir-a",
+     "tree/white-spruce",
      "conifer",
      1
     ]
@@ -196,7 +192,7 @@
      2
     ],
     [
-     "tree/fir-a",
+     "tree/white-spruce",
      "coniferWinter",
      1
     ]
@@ -403,12 +399,12 @@
    "spread": 60,
    "species": [
     [
-     "shrub/shrub-a",
+     "shrub/shrub-c",
      "green",
      1
     ],
     [
-     "shrub/shrub-b",
+     "shrub/shrub-c",
      "olive",
      1
     ]

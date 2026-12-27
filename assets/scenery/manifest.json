@@ -224,6 +224,14 @@
     "leaf": "conifer"
    }
   ],
+  "tree.snag": [
+   {
+    "file": "tree/snag-a.svg",
+    "heightM": 18,
+    "ref": "Silver snag (dead subalpine fir / mountain hemlock), Reflection Lakes shore",
+    "species": "snag"
+   }
+  ],
   "tree.fir": [
    {
     "file": "tree/fir-a.svg",

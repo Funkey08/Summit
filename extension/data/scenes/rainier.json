@@ -36,10 +36,11 @@
     "default": "conifer",
     "winter": "coniferWinter"
    },
-   "crown": 13,
-   "grow": 0.4,
-   "haze": 0.2,
-   "wander": 24
+   "crown": 10,
+   "grow": 0.35,
+   "haze": 0.04,
+   "wander": 24,
+   "kind": "conifer"
   },
   "farShade": 0.28
  },
@@ -66,9 +67,9 @@
      1.5
     ],
     [
-     "tree/spruce-c",
-     "coniferBlue",
-     0.6
+     "tree/snag",
+     null,
+     0.8
     ]
    ],
    "winter": [
@@ -86,25 +87,25 @@
      "tree/fir-b",
      "coniferWinter",
      1.5
+    ],
+    [
+     "tree/snag",
+     null,
+     0.8
     ]
    ]
   },
   "meadow": {
    "spring": [
     [
-     "plant/wildflowers-c",
+     "plant/wildflowers-a",
      null,
      3
     ],
     [
-     "plant/wildflowers-a",
+     "shrub/heather",
      null,
-     1
-    ],
-    [
-     "shrub/shrub-b",
-     "fresh",
-     1
+     1.5
     ]
    ],
    "summer": [
@@ -119,36 +120,31 @@
      3
     ],
     [
-     "plant/wildflowers-c",
+     "shrub/heather",
      null,
      1
     ]
    ],
    "autumn": [
     [
-     "shrub/shrub-b",
+     "shrub/heather",
      "mapleRed",
      3
     ],
     [
-     "shrub/shrub-b",
+     "shrub/heather",
      "mapleOrange",
      1.5
     ],
     [
-     "plant/tussock-a",
+     "plant/paintbrush",
      null,
-     2
-    ],
-    [
-     "plant/tussock-d",
-     null,
-     1
+     0.6
     ]
    ],
    "winter": [
     [
-     "plant/tussock-b",
+     "plant/tussock-c",
      "winterBare",
      1
     ]
@@ -157,24 +153,19 @@
   "huck": {
    "summer": [
     [
-     "shrub/shrub-b",
+     "shrub/heather",
      "deep",
-     1
-    ],
-    [
-     "shrub/shrub-a",
-     "green",
      1
     ]
    ],
    "autumn": [
     [
-     "shrub/shrub-b",
+     "shrub/heather",
      "mapleRed",
      2
     ],
     [
-     "shrub/shrub-a",
+     "shrub/heather",
      "mapleOrange",
      1
     ]
@@ -182,8 +173,44 @@
    "winter": [
     [
      "plant/tussock-c",
-     null,
+     "winterBare",
      1
+    ]
+   ]
+  },
+  "firlive": {
+   "summer": [
+    [
+     "tree/fir-a",
+     "conifer",
+     3
+    ],
+    [
+     "tree/mountain-hemlock",
+     "coniferBlue",
+     3
+    ],
+    [
+     "tree/fir-b",
+     "conifer",
+     1.5
+    ]
+   ],
+   "winter": [
+    [
+     "tree/fir-a",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/mountain-hemlock",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/fir-b",
+     "coniferWinter",
+     1.5
     ]
    ]
   }
@@ -446,7 +473,7 @@
    "n": 6,
    "spread": 70,
    "scale": 15,
-   "species": "fir",
+   "species": "firlive",
    "sink": [
     2,
     14
@@ -459,7 +486,7 @@
    "n": 3,
    "spread": 36,
    "scale": 13,
-   "species": "fir",
+   "species": "firlive",
    "sink": [
     2,
     10
@@ -472,7 +499,7 @@
    "n": 1,
    "spread": 10,
    "scale": 9,
-   "species": "fir"
+   "species": "firlive"
   },
   {
    "type": "clump",
@@ -600,17 +627,17 @@
    ],
    "items": [
     {
-     "species": "fir",
+     "species": "firlive",
      "h": 440,
      "x": 40
     },
     {
-     "species": "fir",
+     "species": "firlive",
      "h": 300,
      "x": 120
     },
     {
-     "species": "fir",
+     "species": "firlive",
      "h": 190,
      "x": 190
     },
