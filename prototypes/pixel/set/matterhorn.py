@@ -137,7 +137,7 @@ M_TOP = np.where((XS > 208) | (XS < 186), M_TOP + jit, M_TOP).round().astype(int
 
 
 def hornli_x(y):           # the Hornli ridge: the edge between the lit east face and the shaded north face
-    return int(round(np.interp(y, [40, 55, 70, 85, 100, 118], [198, 203, 209, 217, 227, 239])))
+    return int(round(np.interp(y, [40, 55, 70, 85, 100, 118, 134], [198, 203, 209, 217, 227, 239, 253])))  # c5: no vertical foot
 
 
 HUT = (226, 99)            # Hornli hut + Belvedere at the ridge foot (notes: x 875/1600, y 517/900)
