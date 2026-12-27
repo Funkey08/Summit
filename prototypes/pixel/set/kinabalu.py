@@ -601,7 +601,7 @@ def belt_masses(P):
     rw = rng(421)
     rp = P.ramp('cloud')
     wisps = []
-    for wx, wy, ww, wh, sl in ((36, 115, 52, 5, 6.0), (190, 118, 40, 4, 4.0), (236, 114, 56, 5, 7.0)):
+    for wx, wy, ww, wh, sl in ():   # pm10: low wisps dropped (read as flat stickers under the big masses)
         # a mist streamer draped on the forest: a tapered lens whose middle line follows the slope and wanders,
         # thickest off-centre, ragged top, lit top row, grey underside (never a ruled bar)
         nw, nt = vnoise(int(rw.random() * 1000)), vnoise(int(rw.random() * 1000))
