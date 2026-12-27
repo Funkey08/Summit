@@ -212,6 +212,14 @@ def render(mode, out, OW, OH):
             wid = [w0 * (0.4 + 0.6 * (760 - x) / 780) for x, _ in top]
             poly(cv, top + [(x, y + w) for (x, y), w in zip(top[::-1], wid[::-1])], P['glacier2'])
         # lateral moraine crest along the near edge, lit top
+        rb = R(57)
+        for _ in range(60):  # rubble on the ice, flattened stones in two tones
+            x = rb.uniform(0, 1280)
+            y = rb.uniform(512, 585) - x * 0.03
+            oval(cv, x, y, rb.uniform(2.5, 6), rb.uniform(1.2, 2.4), P['glacier2'] if rb.random() < 0.6 else P['moraine2'])
+        for (x, y, w) in [(140, 562, 22), (420, 540, 16), (980, 536, 20)]:  # meltwater pools
+            oval(cv, x, y, w, 3.6, P['serac_sh'])
+            oval(cv, x - 3, y - 1, w * 0.6, 1.6, P['serac'])
         lat = [(x, 590 - x * 0.04 + 4 * math.sin(x / 47)) for x in range(-20, 1320, 20)]
         poly(cv, lat + [(1320, 660), (-20, 660)], P['moraine2'])
         poly(cv, lat + [(x, y + 5) for x, y in lat[::-1]], P['moraine'])
