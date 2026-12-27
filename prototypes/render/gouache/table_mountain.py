@@ -343,8 +343,9 @@ def render(mode, out, OW, OH):
     for lx in (-6, -2, 4, 8):
         rect(cv, 640 + lx, 770, 2, 6, P['dog'])
     person(820, 752, 2.4, P['person'][3], P['person'][1], P['skin'])
-    line(cv, [(826, 712), (900, 640)], P['shale2'], 1.6)
-    curve(cv, [(900, 640), (930, 680), (950, 736)], P['shale2'], 0.6)
+    line(cv, [(826, 712), (904, 636)], P['shale2'], 1.8)
+    curve(cv, [(904, 636), (950, 660), (992, 694)], P['shale2'], 0.7)
+    circle(cv, 992, 695, 2.2, P['kite'][0])
     person(740, 750, 2.2, P['person'][2], P['person'][1], P['skin2'])
     person(756, 752, 2.3, P['person'][0], P['person'][1], P['skin'])
     # kelp gulls
