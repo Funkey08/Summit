@@ -267,19 +267,25 @@ class Scene:
             cols = np.nonzero((cid == ci).any(axis=0))[0]
             if len(cols) < 8:
                 continue
-            for x0 in range(int(cols[0]), int(cols[-1]) + 1, 2):
-                rows = np.nonzero(cid[:, x0] == ci)[0]
-                if not len(rows):
-                    continue
-                ytop = int(rows[0])
-                hgt = 2 + int((ytop - y0) / 14.0) + int(wbr.random() * 2)
-                for xx in (x0, x0 + 1):
-                    if xx >= W or cid[ytop, xx] != ci:
+            x0 = int(cols[0])
+            while x0 <= int(cols[-1]):
+                tw = 3 + int(wbr.random() * 2)                    # tree by tree, 3-4 px crowns, rounded tops
+                th = 2 + int(wbr.random() * 2)
+                tone = ced0[0] if wbr.random() < 0.35 else ced0[1]
+                for dx in range(tw):
+                    xx = x0 + dx
+                    if xx >= W:
+                        break
+                    rows = np.nonzero(cid[:, xx] == ci)[0]
+                    if not len(rows):
                         continue
+                    ytop = int(rows[0])
+                    hgt = th + int((ytop - y0) / 14.0) - (1 if dx in (0, tw - 1) else 0)
                     for y in range(ytop - hgt + 1, ytop + 1):
-                        if self.land[y, xx] in hl or self.land[y, xx] == bas:
-                            self.land[y, xx] = ced0[1] if (x0 // 2) % 3 else ced0[0]
+                        if self.land[y, xx] in hl or self.land[y, xx] == bas or self.land[y, xx] in ced0:
+                            self.land[y, xx] = ced0[1] if dx == tw - 1 else tone
                     self.land[ytop, xx] = ced0[2]
+                x0 += tw
         r = rng(19)
         # gotjawal (evergreen lava forest) and woodlots on the plain (notes, ref-4): a few stands of very
         # different size, each a flat-based mass with a ragged crown top, lit on the left; scaled by distance
@@ -299,7 +305,7 @@ class Scene:
             for (ccx, ccy, rad) in crowns:
                 for y in range(int(ccy - rad), base + 1):
                     for xx in range(int(ccx - rad), int(ccx + rad) + 1):
-                        if not (0 <= xx < W and 0 <= y < H) or self.land[y, xx] not in hl + list(fo):
+                        if not (0 <= xx < W and 0 <= y < H) or self.land[y, xx] not in list(hl) + list(fo) + [bas]:
                             continue
                         nx, ny = (xx + 0.5 - ccx) / rad, (y + 0.5 - ccy) / rad
                         if y < ccy and nx * nx + ny * ny > 1:
