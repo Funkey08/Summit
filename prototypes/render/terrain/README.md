@@ -40,7 +40,7 @@ Posterizing (`terrain.py`):
   the foreground), e.g. Fujikawaguchiko's shore, Riffelalp, Moshi's villages, Tengboche; Everest has a lit tent;
 - `ribs` (Everest): snow above the line, rock on steep walls (and optionally convex ribs from DEM
   curvature). At 30 m resolution the curvature ribs come out as rounded patches, so cycle 4 turns them
-  off (rock only on walls > 57 deg + the summit pyramid above 7,950 m).
+  off (rock only on walls > 60 deg + the summit pyramid above 7,950 m).
 
 Table Mountain (`table_mountain.py`): from Bloubergstrand across Table Bay; the sea is the lake rule with a
 probe in the bay and a weak mirror (`water_mix` ~0.9), a sand/wet-sand/foam beach as the foreground, and the
