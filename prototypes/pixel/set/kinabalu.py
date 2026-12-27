@@ -231,14 +231,22 @@ def paint_farm(P, img, night, lights):
     fm, sh = P.ramp('farm'), P.ramp('shelter')
     m = YC >= FARM[XX]
     d = YC - FARM[XX]
-    band = np.floor((d + vnoise(71)(XC * 0.05) * 6) / 4.0)              # contour rows 4 px tall
-    seg = np.floor((XC + band * 7.3 + vnoise(72)(XC * 0.1) * 5) / (14 + (band % 3) * 6))
-    h = (np.sin(band * 12.9898 + seg * 78.233) * 43758.5453) % 1.0      # one value per plot
+    # plots: irregular cells stretched along the contours (Voronoi in (x / 2.6, d)), one crop per plot
+    rp = rng(77)
+    pts = np.stack([rp.random(360) * (W + 40) - 20, rp.random(360) * 55], 1)
+    best = np.full((H, W), 1e9)
+    h = np.zeros((H, W))
+    for i, (px, pd) in enumerate(pts):
+        dist = ((XC - px) / 3.2) ** 2 + (d - pd) ** 2
+        closer = dist < best
+        best = np.where(closer, dist, best)
+        h = np.where(closer, rp.random(), h)
     c = np.where(h < 0.34, fm[1], np.where(h < 0.55, fm[0], np.where(h < 0.72, fm[2], np.where(h < 0.86, fm[3], fm[4]))))
-    # rain shelters: a few long white slivers (1 lit row over 1 grey row) along the contour, never bricks
-    sl = (d + vnoise(71)(XC * 0.05) * 6) % 4
-    shelter = (h > 0.955) & (d > 6) & (sl >= 1) & (sl < 3)
-    c = np.where(shelter, np.where(sl < 2, sh[0], sh[1]), c)
+    # rain shelters: whole plots under white plastic, a grey shaded foot row (never stripes or bricks)
+    shelter = (h > 0.95) & (d > 6)
+    below = np.zeros_like(shelter)
+    below[:-1] = shelter[1:]
+    c = np.where(shelter, np.where(below, sh[0], sh[1]), c)
     c = np.where(d < 1, fm[0], c)
     # a winding road along the hills
     ry = FARM[XX] + 14 + np.sin(XC * 0.045) * 4
@@ -268,6 +276,14 @@ def paint_farm(P, img, night, lights):
                     house(img, x, base, w, hh, P, roof='hip' if r.random() < 0.6 else 'gable',
                           roof_ramp=roofs[int(r.random() * 3)], night=night, lights=lights, r=r, win_p=0.9)
                 x += w + 2 + int(r.random() * 3)
+    # Kundasang's shophouse row: attached 2-3 storey blocks under gable tin roofs, facing the road (ref-3)
+    x = 18
+    base = int(round(FARM[30] + 13 + np.sin(30.5 * 0.045) * 4))
+    for i in range(7):
+        w = 5 + (i % 2)
+        house(img, x, base, w, 5 + (i % 3 == 1), P, roof='gable', roof_ramp=roofs[(i * 2) % 3], night=night,
+              lights=lights, r=r, win_p=0.7, storeys=2)
+        x += w + 1
 
 
 def araucaria(img, P, cx, base, h):
