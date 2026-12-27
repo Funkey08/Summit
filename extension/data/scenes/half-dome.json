@@ -609,7 +609,7 @@
     },
     {
      "asset": "rock/granite-pile-b",
-     "h": 80,
+     "h": 56,
      "x": 230
     },
     {
@@ -624,13 +624,13 @@
     },
     {
      "species": "fg",
-     "h": 170,
+     "h": 280,
      "x": 300,
      "n": 1
     },
     {
      "species": "manzanita",
-     "h": 44,
+     "h": 24,
      "x": 330,
      "n": 3,
      "spread": 70
