@@ -395,7 +395,8 @@ def paint_massif(P, img, dusk=False):
     trees = (XC > 212 + (vnoise(85)(YC * 0.2) - 0.5) * 4) & (YC < shoulder_lo) & (d > np.where(XC > 261, 0, 2))
     # outcrops: granite steps showing through the stand along the sheets' dip (ref-1: grey ribs and slab
     # steps in the forest), angular, never round pills
-    oc = n3(XC * 0.07, YC * 0.09) + (n2(XC * 0.3, YC * 0.3) - 0.5) * 0.12
+    oc = n3(XC * 0.07, YC * 0.09) + (n2(XC * 0.3, YC * 0.3) - 0.5) * 0.12 \
+        + (vnoise2(97)(np.floor(XC / 2) * 0.35, YC * 0.3) - 0.5) * 0.18       # c6: ragged ends, no cut sides
     outcrop = (slab < 0.34) & (oc > 0.52) & (YC < shoulder_lo - 6) & (d > 8) & (XC > 222)
     outcrop = drop_small(outcrop, 24)
     trees &= ~outcrop
@@ -415,8 +416,12 @@ def paint_massif(P, img, dusk=False):
     ab2[2:] = ob[:-2]
     bl1[:-1] = ob[1:]
     bl2[:-2] = ob[2:]
-    oc_c = np.where(~ab1 | ~ab2, g[2], g[3])
-    oc_c = np.where(~bl1 | ~bl2, g[4], oc_c)
+    # c6 (outcrops read as flat grey boxes): the body splits into a lit and a shaded facet along a slanting
+    # joint, so every outcrop reads as a tilted granite step, not a flat card
+    fac_o = vnoise2(98)((XC - YC * 0.9) * 0.1, YC * 0.06) > 0.5
+    oc_c = np.where(fac_o, g[3], g[4])
+    oc_c = np.where(~ab1 | ~ab2, g[2], oc_c)
+    oc_c = np.where(~bl1 | ~bl2, np.where(fac_o, g[4], g[5]), oc_c)
     c = np.where(ob, oc_c, c)
     up = np.zeros_like(trees)
     up[:-1] = trees[1:]
