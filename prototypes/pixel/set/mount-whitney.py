@@ -203,7 +203,7 @@ class Scene:
         xx0 = -8.0
         while xx0 < W + 8:
             hw = 6 + rd.random() * 13
-            hh = 4 + rd.random() * 8
+            hh = 4 + rd.random() * 10
             cx = xx0 + hw
             for x in range(max(0, int(cx - hw)), min(W, int(cx + hw) + 1)):
                 u = (x + 0.5 - cx) / hw
@@ -212,11 +212,22 @@ class Scene:
                     if v < tt[x]:
                         tt[x], capx[x] = v, u
             xx0 += hw * (1.0 + rd.random() * 0.7)
+        # pm10 (the hills read as one flat brown stripe): each dome lit on its sun side and shaded on the other,
+        # weathered outcrop patches (2-D noise, x quantized to 2 px) a step lighter, darker toward its foot
+        from pixlib import vnoise2 as _vn2b
+        on = _vn2b(159)
         for x in range(W):
             t = int(round(tt[x]))
             for y in range(t, bottom):
                 dd = y - t
-                self.land[y, x] = bk[2] if (dd < 2 and capx[x] < 0.2) else bk[3]
+                lit = capx[x] < 0.15
+                ov = on(x / 6.0, y / 3.0)
+                c = bk[3]
+                if lit and dd < 3 + int(ov * 4):
+                    c = bk[2]                                   # the dome's sun-side cap, ragged depth
+                elif ov > 0.7 and dd > 3:
+                    c = bk[4]                                   # shaded clefts between the rock piles
+                self.land[y, x] = c
         # clouds at real altitude (TODO from photos); never in the title corner (x < 120, y < 70)
         r = rng(19)
         self.clouds = [dict(x=x, y=y, band=b, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h, b) in
