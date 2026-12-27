@@ -10,7 +10,12 @@ are placed by real lat/lon (hidden when occluded) or by screen position on the g
   lines every 5th, quarter-step form lines on near ground, occlusion ridge lines, water ripple rows, stepped sky,
   stars and moon, snow/rock rules).
 - `glyphs.py`: pictograms drawn at 4x per glyph and downsampled; `cluster()` for towns.
-- `fuji.py`, `matterhorn.py`, `kilimanjaro.py`, `everest.py`: per-peak palettes, framing and glyph lists.
+- `fuji.py`, `matterhorn.py`, `kilimanjaro.py`, `everest.py`, `ama_dablam.py`: per-peak palettes, framing and glyph
+  lists. Near ground that the DEM leaves empty is a raised, contoured foreground bank (`crest()` + `bank()` in the
+  peak script: stepped bands with parallel contour lines) carrying the big glyphs, so the frame foot stays calm;
+  Kilimanjaro adds a cloud belt on its 2500-3000 m forest zone, Everest a wind plume from the drawn summit.
+- App look: `assets/looks/g-contour/` (summit-looks/1, JPEG 90) is exported from the renders by the builder's
+  export script; re-export after re-rendering.
 
 Run (from this folder):
 
