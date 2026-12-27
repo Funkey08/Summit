@@ -70,9 +70,10 @@ def conifer(h, w_k=0.28, tiers=5):
 def round_tree(h, seed):
     """Sakura / maple: a trunk forking into a wide cloud of round crowns. Returns (trunk polys, crowns)."""
     r = np.random.default_rng(seed)
-    trunk = [np.array([[-0.05 * h, 0], [-0.03 * h, -0.45 * h], [0.03 * h, -0.45 * h], [0.05 * h, 0]]),
-             np.array([[-0.02 * h, -0.4 * h], [-0.3 * h, -0.62 * h], [-0.26 * h, -0.66 * h], [0.0, -0.46 * h]]),
-             np.array([[0.02 * h, -0.4 * h], [0.32 * h, -0.6 * h], [0.28 * h, -0.65 * h], [0.0, -0.46 * h]])]
+    trunk = [np.array([[-0.075 * h, 0], [-0.045 * h, -0.45 * h], [0.045 * h, -0.45 * h], [0.075 * h, 0]]),
+             np.array([[-0.045 * h, -0.38 * h], [-0.3 * h, -0.6 * h], [-0.24 * h, -0.67 * h], [0.02 * h, -0.47 * h]]),
+             np.array([[0.045 * h, -0.38 * h], [0.32 * h, -0.58 * h], [0.27 * h, -0.65 * h], [-0.02 * h, -0.47 * h]]),
+             np.array([[-0.035 * h, -0.44 * h], [-0.02 * h, -0.7 * h], [0.04 * h, -0.7 * h], [0.035 * h, -0.44 * h]])]
     crowns = []
     for k in range(9):
         a = k / 9 * np.pi
@@ -80,6 +81,9 @@ def round_tree(h, seed):
                        -0.66 * h - np.sin(a) * 0.22 * h + r.uniform(-0.03, 0.03) * h,
                        r.uniform(0.14, 0.2) * h, r.uniform(0.11, 0.15) * h))
     crowns.append((0, -0.72 * h, 0.3 * h, 0.18 * h))
+    # eve c2: lower lobes hang over the branch tips, so the trunk disappears into blossom (no bare Y fork)
+    crowns += [(-0.27 * h, -0.6 * h, 0.17 * h, 0.11 * h), (0.28 * h, -0.59 * h, 0.17 * h, 0.11 * h),
+               (0.0, -0.6 * h, 0.14 * h, 0.09 * h)]
     return trunk, crowns
 
 
@@ -171,6 +175,29 @@ def boat(L):
             _R(-L * 0.12, -0.3 * L, L * 0.16, -0.13 * L)]
 
 
+def torii(h):
+    """Shrine gate standing in the shallows: two pillars, a lower tie beam (nuki) and an upswept lintel (kasagi)."""
+    s = h / 10.0
+    pil = [np.array([[-3.1 * s, 0], [-2.7 * s, -8.6 * s], [-2.15 * s, -8.6 * s], [-2.45 * s, 0]]),
+           np.array([[2.45 * s, 0], [2.15 * s, -8.6 * s], [2.7 * s, -8.6 * s], [3.1 * s, 0]])]
+    nuki = _R(-3.4 * s, -7.0 * s, 3.4 * s, -6.35 * s)
+    shimaki = _R(-3.6 * s, -8.9 * s, 3.6 * s, -8.4 * s)
+    kasagi = np.array([[-4.6 * s, -10.0 * s], [-3.6 * s, -9.2 * s], [3.6 * s, -9.2 * s], [4.6 * s, -10.0 * s],
+                       [4.5 * s, -10.35 * s], [0, -9.9 * s], [-4.5 * s, -10.35 * s]])
+    gaku = _R(-0.35 * s, -8.4 * s, 0.35 * s, -7.0 * s)
+    return pil + [nuki, shimaki, kasagi, gaku]
+
+
+def mirrored(polys):
+    """A motif mirrored about its ground line (its reflection in still water)."""
+    out = []
+    for P in polys:
+        q = np.array(P, float).copy()
+        q[:, 1] *= -1
+        out.append(q)
+    return out
+
+
 # ------------------------------------------------------------------ placement
 class View:
     def __init__(self, cv):
@@ -221,6 +248,8 @@ def draw(cv, p, tod, spec):
     for kind, geo, col in spec(V, p, tod):
         if kind == "poly" and len(geo):
             cv.fill(cv.mask(geo), col)
+        elif kind == "clip":                  # (polys, clip polys): polys shown only inside the clip
+            cv.fill(cv.mask(geo[0]) * cv.mask(geo[1]), col)
         elif kind == "ell" and len(geo):
             cv.fill(cv.ellipses(geo), col)
 

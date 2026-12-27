@@ -55,6 +55,44 @@ def fuji(V, p, tod):
             shore_pts.append((u, 0.735 - 0.005))
     out.append(("poly", houses, mix(mid, far, 0.35)))
     out += _windows(V, shore_pts[::2], tod, p, 0.22)
+    # eve c2: the lake carries life: the village roofs mirrored in the still water under the shore, and at
+    # night each lit window drops one warm streak into the lake
+    refl = []
+    for P in houses:
+        q = np.array(P, float).copy()
+        q[:, 1] = 2 * (V.cv.y0 + 0.737 * V.vh) - q[:, 1]
+        refl.append(q)
+    out.append(("poly", refl, mix(mix(mid, far, 0.35), p["water"][1], 0.35)))
+    if tod != "noon":
+        streaks = []
+        for u, v in shore_pts[::2]:
+            x = V.cv.x0 + u * V.vw
+            y = V.cv.y0 + 0.739 * V.vh
+            L = V.vh * (0.03 + 0.02 * ((u * 97) % 1))
+            w = 0.16 * V.k
+            streaks.append(np.array([[x - w, y], [x + w, y], [x + w * 0.4, y + L], [x - w * 0.4, y + L]]))
+        out.append(("poly", streaks, mix(p.get("window", C("#ffc46b")), p["water"][0], 0.35)))
+    # a torii gate standing in the shallows on the right, with its reflection broken by ripples
+    tor = T(tod, "#cf4a2e", "#4b2d5c", "#b8443a")
+    tu, tv, th = 0.785, 0.885, 9.0
+    # the reflection is cut into wavering slices (water between them), shorter than the gate, fading out
+    bands = []
+    y = tv + 0.002
+    k = 0
+    while y < tv + 0.075:
+        hgt = 0.0075 - 0.0009 * k
+        dx = 0.004 * (1 if k % 2 else -1)
+        bands.append(np.array([[V.cv.x0 + (tu - 0.06 + dx) * V.vw, V.cv.y0 + y * V.vh],
+                               [V.cv.x0 + (tu + 0.06 + dx) * V.vw, V.cv.y0 + y * V.vh],
+                               [V.cv.x0 + (tu + 0.06 + dx) * V.vw, V.cv.y0 + (y + hgt) * V.vh],
+                               [V.cv.x0 + (tu - 0.06 + dx) * V.vw, V.cv.y0 + (y + hgt) * V.vh]]))
+        y += hgt + 0.004 + 0.0012 * k
+        k += 1
+    out.append(("clip", (V.place(K.mirrored(K.torii(th)), tu, tv), bands), mix(tor, p["water"][1], 0.6)))
+    out.append(("poly", V.place(K.torii(th), tu, tv), tor))
+    # a second, smaller boat further out toward the right shore
+    out.append(("poly", V.place(K.boat(5.0), 0.865, 0.80), mix(mid, far, 0.3)))
+    out += _windows(V, [(0.867, 0.795)], tod, p, 0.25)
     # a lake boat on the water with its cabin light at night
     out.append(("poly", V.place(K.boat(8.0), 0.68, 0.86), mid))
     out += _windows(V, [(0.684, 0.852)], tod, p, 0.35)
@@ -73,17 +111,17 @@ def fuji(V, p, tod):
     out.append(("poly", V.place(K.pagoda(25.0), 0.115, K.ground(prof, 0.115) + 0.006), near))
     pag_red = T(tod, "#b8402f", "#2b2552", "#7e2f3c")
     out.append(("poly", V.place([K._R(-0.5, -6.0, 0.5, -1.0)], 0.115, K.ground(prof, 0.115) + 0.006), pag_red))
+    out.append(("poly", trunks, near))          # eve c2: trunks first, blossom over the branch tips
     out.append(("ell", crowns_sh, sak_sh))
     out.append(("ell", crowns, sak))
-    out.append(("poly", trunks, near))
     out += _windows(V, [(0.115, K.ground(prof, 0.115) - 0.035), (0.115, K.ground(prof, 0.115) - 0.085)], tod, p, 0.35)
     # right corner: a red maple (momiji) on a low bank
     bank, prof2 = V.mound([(0.80, 1.03), (0.88, 0.93), (0.95, 0.885), (1.03, 0.88)])
     out.append(("poly", [bank], near))
     tr, cr = K.round_tree(15.0, 11)
     g = K.ground(prof2, 0.955)
-    out.append(("ell", V.place_e(cr, 0.955, g + 0.004), T(tod, "#c9472f", "#4b3a76", "#b84a4a")))
     out.append(("poly", V.place(tr, 0.955, g + 0.004), near))
+    out.append(("ell", V.place_e(cr, 0.955, g + 0.004), T(tod, "#c9472f", "#4b3a76", "#b84a4a")))
     return out
 
 
