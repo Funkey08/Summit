@@ -10,6 +10,7 @@ early-winter cap on the top third). Pure Python + Pillow, no SummitKit changes.
     uv run --with pillow python fuji_pixel.py OUTDIR --loop FRAMES --night
     uv run --with pillow python check.py OUTDIR FRAMES                    # rule-10 checks (JSON)
 Then `ffmpeg -framerate 12 -i FRAMES/%04d.png -vf scale=iw:ih:flags=neighbor -c:v libx264 -pix_fmt yuv420p -crf 12 out.mp4`.
+All of it at once: `bash build.sh SCRATCHDIR NIGHTDIR` (stills, noon + night loops, checks, mp4 + gif).
 
 ## Format
 - Native canvas 320x205 (rule 1), x4 nearest -> 1280x820. One `bytearray` of palette indices per frame.
@@ -25,6 +26,8 @@ Then `ffmpeg -framerate 12 -i FRAMES/%04d.png -vf scale=iw:ih:flags=neighbor -c:
 1. Sky bands; stars and a ringed moon (indices invisible in the noon palette).
 2. Cirrocumulus patch top-left (ref-2), cells drift 1 px/s through a fixed field (8 px period -> seamless).
 3. Stratus streaks right (ref-2), dashed, 2 px/s, 16 px period.
+   Summit snow plume: 110 one-pixel particles blown east (left) at 4-5.5 px/s, stepping
+   snow -> cloud -> pale sky as they age (no alpha), emission periodic in 8 s.
 4. Fuji: real ridge from `extension/data/mountains/fuji.json` layer 2 (1600 frame -> app crop x0.911,
    offset 88.6 -> /4), flat summit at native (158, 64). Snow cap to ~2,800 m with three gully fingers;
    pale scoria band; forest skirt below the ~2,500 m treeline with tongues up the gullies; darker lower band.
