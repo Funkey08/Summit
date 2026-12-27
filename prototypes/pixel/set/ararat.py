@@ -224,6 +224,11 @@ class Scene:
                     house(img, xx, base + int(r.random() * 2), w, hh, P, roof='flat' if r.random() < 0.6 else 'hip',
                           walls=('wall', 0, 1), roof_ramp='roof', night=night, lights=self.lights, r=r, win_p=0.75)
                 xx += w + 2 + int(r.random() * 3)
+            if night:                                                # street lamps along the village lane
+                xx = x0 + 3
+                while xx < x1:
+                    put(img, xx, base + 2, P('lamp'))
+                    xx += 6 + int(r.random() * 6)
             # poplar windbreaks along the lanes: short stands of uneven heights with gaps (not a barcode)
             xx = x0 - 6 + int(r.random() * 6)
             while xx < x1 + 6:
