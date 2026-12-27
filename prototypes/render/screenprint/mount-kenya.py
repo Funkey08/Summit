@@ -134,7 +134,7 @@ def scene(pr, tod, d):
         pr.poly("Y", b3, 0.75)
         pr.poly("R", b3, 0.38 if not dusk else 0.5)
         pr.poly("B", b3, 0.6)
-    for (x0, x1, yo) in [(860, 1610, 60), (900, 1610, 140), (-10, 420, 70)]:
+    for (x0, x1, yo) in []:  # (rock bands dropped: they read as roads/scribbles)
         band = [(x, sp.ridge_y(L[3], x) + 30 + yo + 8 * math.sin(x / 40.0)) for x in range(int(x0), int(x1), 20)]
         band = band + [(x, y + 10) for x, y in band[::-1]]
         pr.poly("K", band, 0.3 if not night else 0.4)
