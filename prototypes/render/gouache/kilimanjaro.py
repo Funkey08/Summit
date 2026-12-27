@@ -149,9 +149,14 @@ def render(mode, out, OW, OH):
             spoly(cv, [(x0 - w, sy + 18), (x0 + w, sy + 20), (x0 + w * 0.3, sy + 18 + h), (x0 - w * 0.4, sy + 18 + h * 0.8)], P['ice_sh'])
 
     # cloud belt wrapping the mountain's waist (stepped flat cumulus row)
-    def cloud(x, y, sc):
-        t = [P['cloud'], P['cloud_sh'], P['cloud_sh2']]
-        lobes = [(-40, 0, 16), (-20, -10, 20), (4, -16, 24), (28, -8, 19), (46, 0, 14)]
+    def cloud(x, y, sc, seed=0, tones=None):
+        t = tones or [P['cloud'], P['cloud_sh'], P['cloud_sh2']]
+        lr = R(seed)
+        n = lr.randint(4, 7)
+        lobes = []
+        for k in range(n):
+            f = k / (n - 1)
+            lobes.append((-46 + 92 * f + lr.uniform(-5, 5), -4 - 14 * math.sin(f * math.pi) + lr.uniform(-4, 4), 12 + 12 * math.sin(f * math.pi) + lr.uniform(-3, 4)))
         cv.drawPath(smooth_path([(x - 58 * sc, y + 6 * sc), (x - 50 * sc, y - 4 * sc), (x + 50 * sc, y - 4 * sc),
                                  (x + 62 * sc, y + 6 * sc), (x, y + 9 * sc)]), paint(t[2]))
         for dx2, dy, r in lobes:
@@ -161,21 +166,16 @@ def render(mode, out, OW, OH):
         rect(cv, x - 58 * sc, y + 4 * sc, 120 * sc, 6 * sc, t[2])
     cb = hz - 80
     cr = R(5)
-    # back row, smaller and in the shade tone, then a varied front row
-    for i in range(12):
-        x = -20 + i * 115 + cr.uniform(-20, 20)
-        sc = cr.uniform(0.6, 0.9)
-        t_save = (P['cloud'], P['cloud_sh'])
-        cloud(x, cb - 14 + cr.uniform(-8, 4), sc)
-    rect(cv, 0, cb + 10, W, 14, P['cloud_sh2'])
-    for i in range(11):
-        x = -40 + i * 128 + cr.uniform(-30, 30)
-        cloud(x, cb + cr.uniform(-2, 10), cr.uniform(0.8, 1.45))
-    if False:
-        x = -40 + i * 90 + cr.uniform(-15, 15)
-        cloud(x, cb + cr.uniform(-6, 8), cr.uniform(0.9, 1.3))
-    cloud(980, 200, 0.7)
-    cloud(330, 150, 0.45)
+    # broken belt: back wisps in the shade tone, then varied front cumulus with gaps where the flank shows
+    for i in range(9):
+        x = 20 + i * 150 + cr.uniform(-30, 30)
+        cloud(x, cb - 18 + cr.uniform(-10, 4), cr.uniform(0.55, 0.85), seed=50 + i, tones=[P['cloud_sh'], P['cloud_sh2'], P['cloud_sh2']])
+    xs = [-30, 80, 230, 330, 520, 640, 760, 930, 1040, 1200, 1300]
+    for i, x in enumerate(xs):
+        cloud(x + cr.uniform(-15, 15), cb + cr.uniform(-4, 12), cr.uniform(0.75, 1.5), seed=i)
+    rect(cv, 0, cb + 16, W, 10, P['cloud_sh2'])
+    cloud(980, 200, 0.7, seed=91)
+    cloud(330, 150, 0.45, seed=92)
 
     # far savanna band and the horizon tree line
     rect(cv, 0, hz - 26, W, 40, P['far'])

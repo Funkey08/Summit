@@ -32,7 +32,7 @@ PAL = {
         sun=None, cloud='#3a4a78', cloud_sh='#2e3c66', cloud_sh2='#26335a',
         far='#2a3a64', far_sh='#24335a',
         m_hi='#3d4776', m_mid='#323d68', m_lo='#2a345c', m_forest='#1b2645', m_forest2='#1f2b4c',
-        m_shade='#05081c', m_shade_a=0.30,
+        m_shade='#05081c', m_shade_a=0.18,
         snow='#dfe6f7', snow_sh='#a9b6dc', snow_sh2='#8c9bcb', rib='#9fadd6',
         shore_tree=['#15203b', '#1a2643', '#1e2b4a', '#111a33'], autumn=['#3a2a3e', '#3b2f45', '#33243a'],
         wall='#4d5278', wall_sh='#3a3f63', roof_red='#4c2e44', roof_red2='#3b2436', roof_gray='#262e52',

@@ -130,11 +130,16 @@ def render(mode, out, OW, OH):
             for k in range(70):
                 x = sx + 40 + k * 9 + fr.uniform(-2, 2)
                 ytop = min((y for xx, y in pts if abs(xx - x) < 6), default=base)
-                spoly(cv, [(x - 2.5, ytop - 4), (x + 2.5, ytop - 4), (x + 3, ytop + 70), (x - 3, ytop + 70)], P['nup_snow_sh'] if k % 2 else P['nup_snow'])
+                L = fr.uniform(22, 70)
+                w = fr.uniform(1.6, 3.4)
+                if fr.random() < 0.55:
+                    spoly(cv, [(x - w, ytop - 4), (x + w, ytop - 4), (x + w * 1.1, ytop + L), (x, ytop + L + 4), (x - w * 1.1, ytop + L)], P['nup_snow_sh'])
             for k in range(40):
                 x = sx - 520 + k * 12 + fr.uniform(-2, 2)
                 ytop = min((y for xx, y in pts if abs(xx - x) < 6), default=base)
-                spoly(cv, [(x - 2, ytop - 4), (x + 2, ytop - 4), (x + 2.5, ytop + 60), (x - 2.5, ytop + 60)], P['nup_snow_sh'] if k % 3 == 0 else P['nup_snow'])
+                L = fr.uniform(18, 56)
+                if fr.random() < 0.45:
+                    spoly(cv, [(x - 2, ytop - 4), (x + 2, ytop - 4), (x + 2.2, ytop + L), (x, ytop + L + 3), (x - 2.2, ytop + L)], P['nup_snow_sh'])
         # Everest's dark summit pyramid: rock zone bounded by the real ridge (clip) and a ragged snow line
         ev = [(sx - 145, sy - 60), (sx + 140, sy - 60), (sx + 132, sy + 114)]
         for k in range(12):
