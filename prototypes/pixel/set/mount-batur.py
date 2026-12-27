@@ -316,7 +316,7 @@ def palm(img, P, x0, base, h, lean, seed, fronds=7, ramp='cone'):
         u = k / h
         x = x0 + lean * u ** 1.8
         y = base - k
-        w = tw if u < 0.4 else tw - 1
+        w = tw if u < 0.8 else tw - 1                       # pm10: taper only near the crown (no mid-trunk notch)
         for dx in range(w):
             put(img, int(round(x)) + dx, y, tr[0] if dx < (w + 1) // 2 - 1 or dx == 0 else tr[1])
     cx, cy = int(round(top[0])) + 1, top[1]
