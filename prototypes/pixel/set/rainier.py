@@ -306,7 +306,9 @@ class Scene:
             if (k + phase) % 3 == 1 and k < h - 2 and h > 8:
                 half += 0.6                                         # a branch tier
             hw = int(round(half))
-            edges = k >= h * (1 - edge_frac)
+            if k < h - 2:
+                hw = max(hw, 1)                                     # a 1-px leader for 2 rows at most
+            edges = k >= h * (1 - edge_frac) and hw >= 2            # narrow tiers stay one flat colour
             cx = x + (lean if k > h * 0.7 else 0)
             for dx in range(-hw, hw + 1):
                 xx = cx + dx
