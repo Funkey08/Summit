@@ -150,7 +150,7 @@ PEAKS = {
         # cycle 6: the near hills pressed into a thin low band (poster licence) and the view zoomed on the
         # snow wall; near tones light cool blue-grey haze instead of heavy brown
         squash={6: (0.32, 870.0), 7: (0.35, 885.0)}, reveal={6: (3, 4, 5), 7: (3, 4, 5)},
-        zoom=1.18, y_shift=70.0, wall_zoom=1.12, wall_y_shift=60.0, lights_front=(905.0, 1005.0, 795.0, 9, 1.5),
+        zoom=1.18, y_shift=70.0, wall_zoom=1.12, wall_y_shift=60.0,   # eve c2: lights_front dropped (lodges carry windows)
         moon=(1110.0, 140.0, 16.0), nstars=170, valley_mist=(6, 470.0, 800.0, 0.85),
         birds=[(1060, 200, 6), (1083, 211, 4.5), (1040, 218, 4.5)],
         foreground=grass_bank(892.0, 3.0, 60, seed=5), wall_tod="dusk", app_frac=0.6, wall_frac=0.5,
