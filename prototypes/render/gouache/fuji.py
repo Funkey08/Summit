@@ -333,16 +333,16 @@ def render(mode, out, OW, OH):
             circle(cv, x, y - 1.5 * sc - k * 1.6 * sc, 0.8 * sc, P['roof_gray2'])
 
     # pagoda on the left wooded hill (Chureito-style), with its hillside of maples
-    hill = [(30, lake_y + 2), (60, lake_y - 30), (110, lake_y - 44), (160, lake_y - 38), (205, lake_y - 14), (230, lake_y + 2)]
+    hill = [(190, lake_y + 2), (220, lake_y - 30), (270, lake_y - 44), (320, lake_y - 38), (365, lake_y - 14), (390, lake_y + 2)]
     spoly(cv, hill, P['shore_tree'][0])
     hr = R(31)
     for _ in range(26):
-        x = hr.uniform(55, 210)
-        top = lake_y - 40 + abs(x - 120) * 0.35
+        x = hr.uniform(215, 370)
+        top = lake_y - 40 + abs(x - 280) * 0.35
         y = hr.uniform(top, lake_y - 4)
         c = hr.choice(P['autumn'] + P['shore_tree'][:2])
         circle(cv, x, y, hr.uniform(3.5, 6), c)
-    pagoda(118, lake_y - 36, 1.15)
+    pagoda(278, lake_y - 36, 1.15)
 
     # town clusters along the far shore (Kawaguchiko onsen town)
     tr = R(41)
@@ -391,7 +391,7 @@ def render(mode, out, OW, OH):
         rect(cv, x - 9 * sc, yb, 2.2 * sc, 12 * sc, c1, 0.45)
         rect(cv, x + 6.8 * sc, yb, 2.2 * sc, 12 * sc, c1, 0.45)
         rect(cv, x - 11 * sc, yb + 16 * sc, 22 * sc, 1.6 * sc, c1, 0.35)
-    torii(330, lake_y + 22, 1.0)
+    torii(470, lake_y + 22, 1.0)
 
     # ------------------------------------------------------------------ boats and life on the water
     def ripples(seed, y0, y1, n, c, a=0.9):
@@ -462,10 +462,16 @@ def render(mode, out, OW, OH):
     rowboat(905, lake_y + 112, 1.0, lantern=night)
     # wooden jetty from the near bank with moored boats
     jx = 1120
-    for k in range(7):
-        rect(cv, jx + k * 2, near_y - 40 + k * 6, 2, 10, P['wood'])
-    poly(cv, [(jx - 6, near_y - 42), (jx + 6, near_y - 42), (jx + 34, near_y + 4), (jx + 18, near_y + 4)], P['wood'])
-    poly(cv, [(jx - 6, near_y - 42), (jx + 6, near_y - 42), (jx + 7, near_y - 39), (jx - 5, near_y - 39)], mix(P['wood'], '#000000', 0.25))
+    for k in range(5):
+        yk = near_y - 30 + k * 8
+        wk = 4 + k * 3
+        rect(cv, jx + 8 - wk / 2 - 1, yk, 1.6, 6 + k, P['trunk'])
+        rect(cv, jx + 8 + wk / 2 - 0.6, yk, 1.6, 6 + k, P['trunk'])
+    poly(cv, [(jx + 4, near_y - 32), (jx + 12, near_y - 32), (jx + 19, near_y + 6), (jx - 3, near_y + 6)], P['wood'])
+    for k in range(1, 4):
+        yk = near_y - 32 + k * 9.5
+        f = k / 4
+        line(cv, [(jx + 4 - 7 * f, yk), (jx + 12 + 7 * f, yk)], mix(P['wood'], '#000000', 0.2), 0.6)
     rowboat(jx - 24, near_y - 22, 0.8, flip=-1)
     rowboat(jx + 52, near_y - 14, 0.85)
     # ducks
@@ -485,6 +491,13 @@ def render(mode, out, OW, OH):
     rect(cv, -10, near_y + 16, W + 20, H, P['bank2'])
     spoly(cv, [(-10, H + 10), (-10, H - 70)] + [(x, H - 70 + 4 * math.sin(x / 160)) for x in range(0, 1300, 50)] + [(1300, H - 70), (1300, H + 10)], P['bank3'])
     rect(cv, -10, H - 50, W + 20, 60, P['foot'])
+    # low grass tufts on the lower bank (stepped tones, kept sparse so the foot stays calm)
+    tr2 = R(63)
+    for k in range(34):
+        x = tr2.uniform(0, W)
+        y = H - 70 + tr2.uniform(-2, 14)
+        for j in range(5):
+            blade(cv, x + j * 2.2 - 4, y, tr2.uniform(5, 11), tr2.uniform(-4, 4), 1.5, P['bank2'] if j % 2 else P['bank'])
     # stone lantern (toro) by the shore
     def toro(x, yb, sc):
         rect(cv, x - 5 * sc, yb - 3 * sc, 10 * sc, 3 * sc, P['stone_sh'])
@@ -586,8 +599,32 @@ def render(mode, out, OW, OH):
     poly(cv, [(tx - 7, ty), (tx - 3, ty - 120), (tx + 3, ty - 120), (tx + 8, ty)], P['trunk'])
     for (bx3, by3, ex, ey, w) in [(tx, ty - 80, tx + 70, ty - 150, 3.2), (tx, ty - 95, tx - 60, ty - 170, 3.0), (tx, ty - 115, tx + 20, ty - 200, 2.6), (tx, ty - 60, tx - 80, ty - 110, 2.6)]:
         line(cv, [(bx3, by3), ((bx3 + ex) / 2, (by3 + ey) / 2 + 6), (ex, ey)], P['trunk'], w)
+    def scallop(cx, cy, rx, ry, n, depth, seed):
+        sr2 = R(seed)
+        ph = sr2.uniform(0, 6.28)
+        pts2 = []
+        for i in range(n * 6):
+            a = i / (n * 6) * math.tau
+            bump = 1 - depth * (abs(math.sin(a * n / 2 + ph))) ** 0.5
+            pts2.append((cx + math.cos(a) * rx * bump, cy + math.sin(a) * ry * bump))
+        return pts2
+
+    clumps = [(tx - 66, ty - 150, 60, 38), (tx + 10, ty - 192, 68, 44), (tx + 80, ty - 150, 58, 38),
+              (tx - 8, ty - 140, 66, 40), (tx + 44, ty - 112, 48, 28), (tx - 58, ty - 108, 46, 26),
+              (tx - 40, ty - 182, 46, 30), (tx + 58, ty - 186, 44, 28), (tx + 20, ty - 160, 50, 30)]
+    for i, (x, y, rx, ry) in enumerate(clumps):
+        poly(cv, scallop(x + 3, y + 5, rx, ry, 9, 0.14, 100 + i), P['maple'][3])
+    for i, (x, y, rx, ry) in enumerate(clumps):
+        poly(cv, scallop(x - 3, y - 3, rx * 0.86, ry * 0.8, 8, 0.16, 200 + i), P['maple'][2])
+    for i, (x, y, rx, ry) in enumerate(clumps):
+        poly(cv, scallop(x - 8, y - 8, rx * 0.6, ry * 0.52, 7, 0.18, 300 + i), P['maple'][0])
+    for i, (x, y, rx, ry) in enumerate(clumps):
+        poly(cv, scallop(x - 14, y - 12, rx * 0.28, ry * 0.25, 5, 0.2, 400 + i), P['maple'][1])
+    # branch glimpses through the crown
+    for (x0, y0, x1, y1) in []:
+        line(cv, [(x0, y0), (x1, y1)], P['trunk'], 2.2)
     blobs = []
-    for _ in range(40):
+    for _ in range(0):
         a = mr.uniform(0, math.pi * 2)
         rr = mr.uniform(0, 1) ** 0.6
         blobs.append((tx + 5 + math.cos(a) * 110 * rr, ty - 165 + math.sin(a) * 55 * rr, mr.uniform(14, 24)))
