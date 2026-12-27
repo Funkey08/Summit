@@ -234,7 +234,8 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
             cap_line = cap_line + wave
             in_cap = cy + cj < cap_line
             steep = nv[:, 2] < cap.get("steep", -1.0)
-            mant = (depth + cj * 0.5 - wave * 0.4 < np.interp(cx, cap["mxs"], cap["mdepth"]))
+            md = np.interp(cx, cap["mxs"], cap["mdepth"])
+            mant = (md > 0) & (depth + cj * 0.5 - wave * 0.4 < md)
             snf = np.where((in_cap & ~steep) | mant, 1.0, 0.0)
             if cap.get("pairs", True):
                 # decide per mesh cell (two triangles) so snow edges step in quads, not rows of teeth
