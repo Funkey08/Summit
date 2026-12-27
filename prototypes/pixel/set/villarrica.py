@@ -1,0 +1,333 @@
+"""Volcan Villarrica from the Muelle La Poza, Pucon (pixel set, slot 5, stretch; in progress).
+
+The lone stratovolcano slightly right of centre, its top half under summer snow broken into radiating streaks by
+dark lava ribs (ref-1, ref-4), a gas plume drifting east (left) from the crater; dark forested ridges flank it;
+across the small bay (300-800 m) the wooded Peninsula de Pucon with coigues, Lombardy poplars and timber chalets;
+moored motorboats and two yachts on the calm bay, a floating dock from the left; the near shore of dark volcanic
+sand and grass with reeds. Sun behind the camera (looking SSE in January): no glitter path.
+Night: stars, moon, the crater and plume underside glowing red-orange from the lava lake, lit chalets and boats.
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/villarrica.py --out <dir>
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
+                    cloud_sprite, blit, Mountain, tree, house, save_still, check_png, check_frame, mark)
+from pixlib.canvas import widen_hairlines, despeckle
+
+PEAK = 'villarrica'
+NF = 72
+YA, YH = 50, 104                    # summit row and the cone's (hidden) foot row
+SH = 129                            # far shore / water line of La Poza (mirror axis just above)
+AX2 = 2 * SH - 1                    # reflected row = AX2 - y
+NEAR = 188                          # near shore top (mean)
+
+PAL = {
+    'noon': dict(
+        sky=['#3f7fcc', '#4f8fd6', '#63a0de', '#7cb2e6', '#98c4ec', '#b4d5f0'],
+        sun='#fffbea', cloud=['#ffffff', '#e4ebf3', '#c3d0de', '#9fb0c6'],
+        snow=['#f7f9fc', '#d9e2ee', '#b3c1d6'],
+        rock=['#6e6a70', '#57545c', '#433f48', '#312e36'],
+        ridge=['#4f6a5a', '#41594d', '#344a41', '#283a34'],
+        forest=['#4d6b3c', '#3c5731', '#2d4427', '#20321e'],
+        poplar=['#7f9a3e', '#5f7a30', '#435a25'],
+        roof=['#5a3a30', '#3a2622'], wall=['#c9b08c', '#9a8063', '#6a5644'],
+        win='#3a3a44', trunk=['#5a4434', '#3a2c24'],
+        water=['#5f8fb8', '#4f7fa8', '#41709a', '#355f86', '#2b4f72'],
+        hull=['#f2f2f0', '#c8ccd2', '#8c96a4'], accent='#c8503a',
+        sand=['#5a5450', '#45403e', '#332f2e'], grass=['#8aa04a', '#6c8438', '#50662a', '#3a4c20'],
+        glow=['#ffb24a', '#e8642c', '#a83a26'], star='#ffffff', star2='#ffffff', lamp='#3a3a44',
+    ),
+    'night': dict(
+        sky=['#050914', '#0a1124', '#0f1932', '#152242', '#1c2c52', '#253862'],
+        sun='#f1edd8', cloud=['#7a86a8', '#5e6a8e', '#465174', '#323b5a'],
+        snow=['#bcc8e6', '#94a2c8', '#6e7ca6'],
+        rock=['#2c3046', '#23273a', '#1b1e2e', '#141623'],
+        ridge=['#161d2a', '#121823', '#0e131c', '#0a0e16'],
+        forest=['#151c22', '#11171c', '#0d1217', '#090d11'],
+        poplar=['#1c242a', '#161d22', '#11171b'],
+        roof=['#1a1d28', '#10121a'], wall=['#3a3a48', '#2c2c38', '#20202a'],
+        win='#ffcf6e', trunk=['#14110f', '#0c0a09'],
+        water=['#1f2c4e', '#1a2644', '#15203a', '#111a30', '#0c1426'],
+        hull=['#6a7088', '#4c5268', '#363b4e'], accent='#ffcf6e',
+        sand=['#1c1c22', '#16161b', '#101014'], grass=['#1e2620', '#181f1a', '#131814', '#0e120f'],
+        glow=['#ffb24a', '#e8642c', '#a83a26'], star='#fff8e6', star2='#9aa6c8', lamp='#ffaf52',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+
+def cone_line(sx):
+    """Straight 30-35 deg flanks, a small flat crater top, the west (right) skirt longer than the east."""
+    top = np.zeros(W, int)
+    for x in range(W):
+        dx = x - sx
+        hw = 118.0 if dx < 0 else 150.0
+        d = max(0.0, abs(dx) - 3) / hw
+        top[x] = int(round(YA + (YH - YA) * min(1.0, d) ** 0.82))
+    return top
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'rock', 'ridge'}, {'forest', 'ridge'}])
+        self.M = M = Mountain(PEAK)
+        self.sx = sx = int(round(M.sx))
+        self.top = cone_line(sx)
+        r = rng(9)
+        self.sky = layer()
+        paint_sky(P, self.sky, YH, calm=70)
+        self.skyset = set(P.ramp('sky'))
+        if night:
+            paint_orb(P, self.sky, 58, 22, 4.0, crescent=True)
+        self.stars = star_field(13, 120, 100)
+        # the plume: low lumpy cells trailing east (left) from the crater, thinning; a fair cumulus far right
+        self.plume = [(sx - 9, YA - 8, cloud_sprite(P, r, 18, 7)), (sx - 26, YA - 12, cloud_sprite(P, r, 16, 6)),
+                      (sx - 41, YA - 15, cloud_sprite(P, r, 11, 5))]
+        self.cloud = (262, 30, cloud_sprite(P, r, 34, 9))
+        self.cone = self.paint_cone()
+        self.mid = self.paint_ridges_and_shore()
+        self.water = np.zeros((H, W), bool)
+        self.near = self.paint_near()
+
+    # ------------------------------------------------------------------ the cone
+    def paint_cone(self):
+        P, sx, top = self.P, self.sx, self.top
+        img = layer()
+        mask = np.zeros((H, W), bool)
+        f1, f2, f3 = vnoise(61), vnoise(62), vnoise(63)
+        snow, rock = P.ramp('snow'), P.ramp('rock')
+        for x in range(W):
+            for y in range(top[x], YH + 2):
+                mask[y, x] = True
+                dy = y - YA
+                dxx = x - sx
+                th = math.atan2(dxx, dy + 5.0)
+                u = th * 14.0 * (1 + 0.4 * abs(th)) + (f2(dy * 0.05) - 0.5) * 0.8
+                g = f1(u + 20)                                     # high = rib of dark lava
+                sl = f1(u + 20.12) - f1(u + 19.88)
+                t = dy / float(YH - YA)
+                # summer snow: whole top ~45 %, then streaks between ribs down to ~70 %, bare below
+                line = 0.42 + (f3(x * 0.08) - 0.5) * 0.10
+                rib = g > 0.70 - 0.25 * min(1.0, t * 1.6) and dy > 3
+                streak = g < 0.40 and t < 0.72 + (f3(u * 2 + 5) - 0.5) * 0.12
+                side = 1 if dxx > 4 else 0
+                if (t < line and not rib) or (t >= line and streak and not rib):
+                    k = side + (1 if sl > 0.06 else 0)
+                    img[y, x] = snow[min(2, k)]
+                else:
+                    k = 1 + side
+                    if sl < -0.06:
+                        k -= 1
+                    if t > 0.75:
+                        k = min(3, k + 1)
+                    img[y, x] = rock[k]
+        for x in range(sx - 3, sx + 4):                           # crater rim: a dark notch line under snow
+            img[top[x], x] = rock[1]
+        widen_hairlines(img, mask, min_len=4, side=1)
+        widen_hairlines(img.T, mask.T, min_len=4, side=1)
+        despeckle(img, mask, passes=2)
+        self.cone_mask = mask
+        return img
+
+    # ------------------------------------------------------------------ ridges, foothills, far shore
+    def paint_ridges_and_shore(self):
+        P, night = self.P, self.night
+        img = layer()
+        rd, fo = P.ramp('ridge'), P.ramp('forest')
+        fa, fb = vnoise(71), vnoise(72)
+        r = rng(73)
+        # dark forested ridges flanking the cone: high on the left, low on the right (ref-1, ref-3)
+        for x in range(W):
+            if x < 150:
+                ty = 78 + int(round(x * 0.16 + (fa(x * 0.06) - 0.5) * 8))
+            else:
+                ty = 101 + int(round((fa(x * 0.05 + 9) - 0.5) * 5))
+            for y in range(ty, SH):
+                k = 0 if y < ty + 2 else (1 if y < ty + 10 else 2)
+                if fb(x * 0.09 + y * 0.21) > 0.72 and y > ty + 3:
+                    k = min(3, k + 1)                              # darker stands in the hollows
+                img[y, x] = rd[k]
+        # nearer foothill forest band with a crown line
+        for x in range(W):
+            ty = 108 + int(round((fa(x * 0.04 + 30) - 0.5) * 6))
+            for y in range(ty, SH):
+                img[y, x] = fo[2] if y < ty + 2 else fo[3]
+        x = 0
+        while x < W:                                               # crowns on the band's top edge (lumpy)
+            ty = 108 + int(round((fa(x * 0.04 + 30) - 0.5) * 6))
+            w = 4 + int(r.integers(0, 5))
+            h = 2 + int(r.integers(0, 3))
+            for dx in range(w):
+                hc = int(round(h * math.sin(math.pi * (dx + 0.5) / w) ** 0.7))
+                for k in range(hc):
+                    put(img, x + dx, ty - k, fo[1] if dx < w // 2 else fo[2])
+            x += w - 1
+        # the peninsula: coigue crowns, poplar columns, chalets among them (600 m: chalet ~6 px, poplar ~20)
+        lights = []
+        items = []
+        xs = 0
+        while xs < W + 4:
+            items.append(('coigue', xs + int(r.integers(0, 4)), 9 + int(r.integers(0, 6))))
+            xs += 7 + int(r.integers(0, 6))
+        for px in (34, 38, 96, 101, 168, 173, 177, 244, 290, 295):
+            items.append(('poplar', px, 17 + int(r.integers(0, 5))))
+        houses = [(48, 7, 6), (60, 6, 5), (118, 8, 6), (132, 6, 5), (190, 7, 6), (214, 9, 7), (258, 7, 5),
+                  (306, 6, 5)]
+        items.sort(key=lambda it: it[1] * 0.37 % 5)
+        for (kind, x0, h) in items:
+            if kind == 'coigue':
+                tree(img, x0, SH - 1, h, 'broadleaf', fo[0:3], P.ramp('trunk'), r)
+            else:
+                pp = P.ramp('poplar')
+                for k in range(h):
+                    hw = 1 if k < 2 or k > h - 4 else 2
+                    for dx in range(-hw, hw + 1):
+                        put(img, x0 + dx, SH - 1 - k, pp[0] if dx < 0 else (pp[1] if dx == 0 else pp[2]))
+        for (hx, hw, hh) in houses:
+            house(img, hx, SH - 1, hw, hh - 2, P, roof='gable', walls=('wall', 0, 1), roof_ramp='roof',
+                  night=night, lights=lights, r=r, win_p=0.7)
+        self.lights = lights
+        return img
+
+    # ------------------------------------------------------------------ the bay, boats, near shore
+    def paint_near(self):
+        P, night = self.P, self.night
+        img = layer()
+        fa, fb = vnoise(81), vnoise(82)
+        r = rng(83)
+        sand, grass = P.ramp('sand'), P.ramp('grass')
+        self.near_top = np.zeros(W, int)
+        for x in range(W):
+            ny = NEAR + int(round((fa(x * 0.03) - 0.5) * 10 - x * 0.03))
+            self.near_top[x] = ny
+            for y in range(SH, H):
+                if y < ny:
+                    self.water[y, x] = True
+                    continue
+                d = y - ny
+                if d < 2:
+                    img[y, x] = sand[0] if (x // 9) % 3 else sand[1]
+                elif fb(x * 0.05 + y * 0.12) > 0.42 + 0.1 * (d < 6):
+                    img[y, x] = grass[1 if fb(x * 0.13 + y * 0.3) > 0.55 else 2]
+                else:
+                    img[y, x] = sand[1] if d < 6 else grass[3]
+        # reed clumps along the shore, of varied size
+        for cx in (12, 44, 51, 140, 228, 233, 300):
+            hh = 5 + int(r.integers(0, 6))
+            for b in range(-3, 4, 2):
+                for k in range(hh - abs(b)):
+                    put(img, cx + b + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[0] if b < 0 else grass[2])
+                    put(img, cx + b + 1 + (k * b) // 8, self.near_top[min(W - 1, cx)] + 1 - k, grass[1])
+        return img
+
+    def boats(self, img):
+        P, night = self.P, self.night
+        hull = P.ramp('hull')
+        dock = P.ramp('trunk')
+        # floating dock from the left, a little proud of the water
+        for x in range(0, 86):
+            for y in (150, 151):
+                img[y, x] = dock[0] if y == 150 else dock[1]
+        moored = [(8, 147, 9), (22, 147, 8), (36, 147, 10), (52, 147, 8), (66, 147, 9), (14, 156, 10),
+                  (30, 157, 8), (48, 156, 9), (70, 157, 8), (104, 143, 9), (126, 145, 8), (150, 141, 7),
+                  (212, 142, 8), (236, 140, 7)]
+        for (bx, by, bl) in moored:
+            for x in range(bx, bx + bl):
+                img[by, x] = hull[0] if x < bx + bl - 2 else hull[1]
+                img[by + 1, x] = hull[2]
+            for x in range(bx + 2, bx + 2 + max(3, bl // 2)):
+                img[by - 1, x] = hull[1] if not night else P('accent')
+            if night and bl > 8:
+                img[by - 1, bx + 2] = P('accent')
+        for (mx, my) in ((180, 141), (196, 143)):                   # two yachts: 2-px masts, short booms
+            for x in range(mx - 4, mx + 6):
+                img[my, x] = hull[0]
+                img[my + 1, x] = hull[2]
+            for k in range(1, 12):
+                img[my - k, mx] = hull[0]
+                img[my - k, mx + 1] = hull[1]
+
+    # ------------------------------------------------------------------ frame
+    def frame(self, fi):
+        P, night = self.P, self.night
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(self.top, H - 1).astype(int), sky=self.skyset)
+        blit(img, *self.cloud[2:], ) if False else blit(img, self.cloud[2], self.cloud[0], self.cloud[1])
+        mark('clouds-back', img)
+        m = self.cone >= 0
+        img[m] = self.cone[m]
+        for (px, py, spr) in self.plume:
+            blit(img, spr, px, py)
+        if night:                                                  # the lava lake lights the crater and plume
+            gl = P.ramp('glow')
+            for x in range(self.sx - 3, self.sx + 4):
+                img[self.top[x], x] = gl[0] if abs(x - self.sx) < 2 else gl[1]
+                img[self.top[x] - 1, x] = gl[1] if abs(x - self.sx) < 3 else img[self.top[x] - 1, x]
+            for (px, py, spr) in self.plume[:2]:
+                hh, ww = spr.shape
+                for x in range(ww):
+                    col = np.nonzero(spr[:, x] >= 0)[0]
+                    if len(col):
+                        yb = py + col.max()
+                        img[yb, px + x] = gl[2]
+                        if px + x > self.sx - 16:
+                            img[yb - 1, px + x] = gl[2]
+        mark('hero', img)
+        mm = self.mid >= 0
+        img[mm] = self.mid[mm]
+        mark('mid', img)
+        # the bay: mirror of everything above the shore, one step darker, calm ripple rows
+        src = img.copy()
+        ys, xs = np.nonzero(self.water)
+        sy = AX2 - ys
+        ok = sy >= 0
+        refl = np.where(ok, src[np.clip(sy, 0, H - 1), xs], P('water', 0))
+        lut = np.arange(256, dtype=np.int16)
+        for nm in ('sky', 'cloud', 'snow', 'rock', 'ridge', 'forest', 'poplar', 'roof', 'wall', 'trunk', 'glow'):
+            rp = P.ramp(nm)
+            for k, i in enumerate(rp):
+                lut[i] = rp[min(len(rp) - 1, k + 1)]
+        wt = P.ramp('water')
+        for i in P.ramp('sky'):
+            lut[i] = wt[min(4, P.ramp('sky').index(i) // 2 + 1)] if not night else wt[1]
+        img[ys, xs] = lut[refl]
+        rip = vnoise(91)
+        for y in range(SH + 3, H, 5):                              # a few ripple rows breaking the mirror
+            for x in range(W):
+                if self.water[y, x] and rip(x * 0.09 + y * 1.7) > 0.64:
+                    img[y, x] = wt[2]
+                    if x + 1 < W and self.water[y, x + 1]:
+                        img[y, x + 1] = wt[2]
+        widen_hairlines(img, self.water, min_len=4, side=1)
+        despeckle(img, self.water, passes=1)
+        mark('water', img)
+        self.boats(img)
+        nm_ = self.near >= 0
+        img[nm_] = self.near[nm_]
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
