@@ -59,8 +59,7 @@ def build(mode, W, H):
         stars(s, random.Random(11), 230, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 46, "#fbf3d6")
-    if mode == "dusk":
-        # a low, warm band of sun-lit cloud strips (flat, crisp-edged)
+    if mode == "dusk" and False:  # c14: the low band of flat sun-lit sky strips read as stickers; dropped
         for (x, y, w) in [(120, 520, 320), (980, 470, 260), (1180, 560, 380), (60, 600, 240)]:
             s.p(smooth_path([(x, y), (x + w * 0.3, y - 10), (x + w, y - 3), (x + w * 0.95, y + 7), (x + 10, y + 8)]),
                 "#f6b48c", 'fill-opacity="0.85"')
