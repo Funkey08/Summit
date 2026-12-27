@@ -25,7 +25,9 @@ enum SnapshotRunner {
     private static func freshModel() -> AppModel {
         let m = AppModel(store: .memory, dataDirectory: AppResources.dataDirectory)
         m.overwriteForSnapshot { s in
-            s.plan = StoredPlan(minutes: 45, peakID: "fuji", task: "Finish the STAT139 problem set")
+            // SUMMIT_SNAPSHOT_PEAK=<id> plans (and climbs) another catalog peak instead of Fuji.
+            let peak = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_PEAK"] ?? "fuji"
+            s.plan = StoredPlan(minutes: 45, peakID: peak, task: "Finish the STAT139 problem set")
         }
         let (log, looks) = sampleLog(m)
         m.overwriteForSnapshot { s in
