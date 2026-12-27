@@ -37,7 +37,7 @@ PAL = {
         far=['#5d7f74', '#4b6b62', '#3c5850'],
         forest=['#4f7049', '#3b5a3d', '#2c4732', '#1f3528'],
         farm=['#a8c95a', '#7fae48', '#5b8c3e', '#9a7552', '#76583f'],
-        shelter=['#e2e6e2', '#b9bfbc'],      # c7: weathered plastic, one step greyer (less eye-catching)
+        shelter=['#c6cbc4', '#8f9890'],      # pm8: one muted roof tone + a shade row (no white stacks)
         lawn=['#8fb455', '#6f9443', '#557636'],
         near=['#6f9a4a', '#4f7a3c', '#34552e'],
         fern=['#7fa850', '#5e8640', '#43662f'],
@@ -332,23 +332,23 @@ def paint_farm(P, img, night, lights):
     # c7: rain shelters as explicit blocks of plastic tunnel houses (ref-5) in a few fields: each tunnel a lit
     # roof row over a grey side row with a dark end, tunnels 3 rows apart with crops between, lengths and
     # counts varied per block, each row stepping a little along the contour
+    # pm8 (lead-review-c7: striped white stacks): three blocks only, each ONE muted roof mass (the tunnels'
+    # roofs merge at this distance) with a single shade row along its foot, lengths and depths varied
     rt = rng(79)
-    for bx, bd in ((96, 21), (122, 34), (198, 23), (230, 31), (284, 27)):
-        nt_ = 2 + int(rt.random() * 2)
-        ln = 12 + int(rt.random() * 9)
-        for k in range(nt_):
-            x0 = bx + k * (1 if rt.random() < 0.5 else 0) + int((rt.random() - 0.5) * 2)
-            lk = ln + int((rt.random() - 0.5) * 3)
+    for bx, bd, ln, rows in ((122, 33, 17, 3), (230, 30, 13, 2), (286, 27, 8, 2)):
+        for k in range(rows + 1):
+            x0 = bx + (k % 2) - (1 if k == rows else 0)
+            lk = ln - (k % 2)
             for x in range(x0, x0 + lk + 1):
                 if not 0 <= x < W:
                     continue
-                y = int(FARM[min(W - 1, max(0, bx))] + bd + 3 * k + (x - bx) * 0.06)   # straight, along the contour
-                if not (0 <= y < H - 1) or not m[y, x]:
+                y = int(FARM[min(W - 1, max(0, bx))] + bd + k + (x - bx) * 0.06)   # straight, along the contour
+                if not (0 <= y < H) or not m[y, x]:
                     continue
-                if img[y, x] == P('road') or img[y + 1, x] == P('road'):
+                if img[y, x] == P('road'):
                     continue
-                img[y, x] = sh[0] if x < x0 + lk else sh[1]
-                img[y + 1, x] = sh[1] if x < x0 + lk else fm[2]
+                img[y, x] = sh[1] if k == rows else sh[0]
+    del rt
     if False:                                      # c5: no street lamps in the open fields (findings-c4)
         rl = rng(78)
         x = 4.0
@@ -461,11 +461,11 @@ def araucaria(img, P, cx, base, h, tw=2):
     a short upturned foliage pad of its own length, the two sides never matching (c6: lead-review-c5 'ladder')."""
     con, tr = P.ramp('near'), P.ramp('trunk')
     r = rng(cx + 7)
-    lean = -3.0                                                   # the crown bends left, toward the mountain
+    lean = -7.0                                                   # pm8: the top leans clearly toward the mountain
 
     def tx(y):                                                    # trunk centre at row y (curves near the top)
         u = (base - y) / h
-        return cx + lean * u ** 2.2
+        return cx + lean * max(0.0, (u - 0.55) / 0.45) ** 2.0
 
     for y in range(base - h, base + 1):
         x = int(round(tx(y)))
@@ -481,36 +481,38 @@ def araucaria(img, P, cx, base, h, tw=2):
         for dx in range(-half, half + 2):
             put(img, x + dx, y, con[0] if dx <= 0 else con[1])
     y = base - h + top_n
-    run = 2 + int(r.random() * 3)                                 # whorls left in this clump
+    # pm8 (lead-review-c7: a ladder of equal whorls): tiers of very different width (stubs, mid pads, a few long
+    # drooping limbs with up-turned tips), each side its own reach, irregular spacing with real gaps
+    seq = [0.5, 1.0, 0.35, 0.8, 1.35, 0.55, 0.0, 1.1, 0.45, 0.9, 1.5, 0.3, 0.75, 0.0, 1.2, 0.6, 1.0, 0.4, 1.3]
+    gaps = [0, 1, 0, 5, 1, 0, 1, 0, 6, 0, 1, 0, 1, 4, 0, 1, 0, 1, 5]
+    i = 0
     while y < base - 12:
         t = (y - (base - h)) / h
         x0 = int(round(tx(y)))
-        env = 2.0 + 5.0 * math.sin(min(1.0, t * 1.15) * math.pi * 0.62)   # widest a little below the middle
-        for side in (-1, 1):
-            if r.random() < 0.12 + 0.1 * t:                          # a branch lost
-                continue
-            reach = max(2, int(round(env * (0.55 + r.random() * 0.7))))
-            lift = 1 if r.random() < 0.6 else 0                      # tips turn up
-            xa = x0 if side < 0 else x0 + 1
-            thick = 2 + (r.random() < 0.45)
-            for k in range(1, reach + 1):
-                x = xa + side * k
-                tip = k >= reach - 1
-                yy = y - (lift if tip else 0)
-                rows = 1 if k == reach and reach > 2 else thick + (1 if k <= reach // 2 else 0)
-                notch = 1 < k < reach - 1 and r.random() < 0.25          # ragged top edge (needle bunches)
-                for j in range(int(notch), rows):
-                    c = (con[0] if side < 0 else con[1]) if j == 0 else (con[1] if j < thick - 1 else con[2])
-                    put(img, x, yy + j, c)
-        for dx in (-1, 0, 1, 2):                                      # collar over the trunk
-            put(img, x0 + dx, y, con[1] if dx < 1 else con[2])
-            put(img, x0 + dx, y + 1, con[2])
-        run -= 1
-        if run > 0:
-            y += 1 + int(r.random() * 2)                              # dense clump: whorls merge into one mass
-        else:
-            y += 5 + int(r.random() * 4) + int(t * 2)                 # a gap: trunk shows
-            run = 3 + int(r.random() * 3)
+        env = 2.0 + 6.0 * math.sin(min(1.0, t * 1.15) * math.pi * 0.62)   # widest a little below the middle
+        sz = seq[i % len(seq)]
+        if sz > 0:
+            for side in (-1, 1):
+                asym = 0.55 + r.random() * 0.8
+                reach = max(2, int(round(env * sz * asym)))
+                if r.random() < 0.15:
+                    reach = 2                                        # a broken stub
+                thick = 3 + (sz > 0.9) + (r.random() < 0.4)
+                xa = x0 if side < 0 else x0 + 1
+                for k in range(1, reach + 1):
+                    x = xa + side * k
+                    u = k / reach
+                    sag = int(round(reach * 0.18 * math.sin(u * math.pi * 0.8)))   # droop, then the tip turns up
+                    yy = y + sag - (1 if u > 0.85 and reach > 4 else 0)
+                    rows = max(2, thick - (1 if u > 0.7 else 0) - (r.random() < 0.2))
+                    for j in range(rows):
+                        c = (con[0] if side < 0 else con[1]) if j == 0 else (con[1] if j < rows - 1 else con[2])
+                        put(img, x, yy + j, c)
+            for dx in (-1, 0, 1, 2):                                  # collar over the trunk
+                put(img, x0 + dx, y, con[1] if dx < 1 else con[2])
+                put(img, x0 + dx, y + 1, con[2])
+        y += 2 + gaps[i % len(gaps)] + int(t * 1.5)
+        i += 1
     put(img, int(round(tx(base - h - 1))), base - h - 1, con[0])
 
 
