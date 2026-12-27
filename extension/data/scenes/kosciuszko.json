@@ -810,7 +810,7 @@
    "items": [
     {
      "species": "grass",
-     "h": 62,
+     "h": 38,
      "x": 90,
      "n": 3,
      "spread": 60,
@@ -827,7 +827,7 @@
     },
     {
      "species": "flowers",
-     "h": 40,
+     "h": 28,
      "x": 440,
      "n": 2,
      "spread": 30,
