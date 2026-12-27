@@ -175,7 +175,7 @@ class Scene:
                 o = np.argsort(f)
                 i1, i2 = o[-1], o[-2]
                 lit = qx < cx[i1]
-                gully = f[i1] - f[i2] < 1.1
+                gully = f[i1] - f[i2] < 1.1 + 0.9 * min(1.0, max(0.0, (y - 70) / 50.0))   # pm10: gullies widen downward
                 dust = max(0.0, y - 110 + (n2(x / 9.0 + 40, 3.0) - 0.5) * 10) / 22.0   # foot fades into dust haze
                 tex = n3(x // 2 / 5.0, y / 9.0)
                 if gully:
