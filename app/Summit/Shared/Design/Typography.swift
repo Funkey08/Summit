@@ -17,6 +17,7 @@ enum Typo {
     static func poster(_ size: CGFloat, _ weight: Font.Weight = .bold, pairing: FontPairing? = nil) -> Font {
         let p = pairing ?? FontPairing.current
         guard let face = p.titleFace else { return display(size, weight) }
+        if let small = p.smallTitle, size < small.below { return .custom(small.face, size: size * small.scale) }
         return .custom(face, size: size * p.titleScale)
     }
 

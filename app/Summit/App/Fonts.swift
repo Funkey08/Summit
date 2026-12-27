@@ -56,7 +56,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .classic: "Avenir Next Condensed with Caveat"
         case .fieldbook: "Bebas Neue with Kalam"
         case .riviera: "Alfa Slab One with Patrick Hand"
-        case .alpine: "Playfair Display SC with Itim"
+        case .alpine: "Playfair Display SC with Handlee"
         case .trailhead: "Bebas Neue with Mali"
         }
     }
@@ -81,6 +81,16 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// A lighter title face for small titles: Alfa Slab One's counters clog below poster
+    /// sizes (review c4: "MORNING RIDGE" at 24 pt), so Riviera sets titles under `below` pt in
+    /// Zilla Slab Bold (cap height matched to the Alfa titles: 0.778 x 0.78 / 0.650).
+    var smallTitle: (face: String, scale: CGFloat, below: CGFloat)? {
+        switch self {
+        case .riviera: ("ZillaSlab-Bold", 0.93, 40)
+        default: nil
+        }
+    }
+
     /// Letter spacing for titles, as a share of the size.
     var titleTracking: CGFloat {
         switch self {
@@ -98,7 +108,10 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         // lines use Kalam Regular gone over once (faux bold) instead.
         case .fieldbook: "Kalam-Regular"
         case .riviera: "PatrickHand-Regular"
-        case .alpine: "Itim-Regular"
+        // Cycle 5: Itim read as a typeset sans (review c4). Handlee is a ballpoint print hand
+        // (open, even strokes, flagged 1); Gaegu was tried and set like a typewriter, with a
+        // fallback capital for the o-umlaut.
+        case .alpine: "Handlee-Regular"
         // Trailhead: Mali, an upright print hand with native distinct 1 (flagged), 7 (crossed),
         // l and I (serifed), and a real SemiBold for names.
         case .trailhead: bold ? "Mali-SemiBold" : "Mali-Regular"
@@ -137,7 +150,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .classic: (9, 9)
         case .fieldbook: (11.5, 6.5)
         case .riviera: (11, 10)
-        case .alpine: (21, 11)
+        case .alpine: (20, 9)
         case .trailhead: (22, 12)
         }
     }
@@ -148,7 +161,9 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .classic: 1
         case .fieldbook: 0.8
         case .riviera: 0.9
-        case .alpine: 0.8
+        // Handlee's x-height is 0.493 em (Itim 0.441 at 0.8): 0.75 sets it a touch larger
+        // than Itim was, and the longest note still fits.
+        case .alpine: 0.75
         // Mali is wide: 0.7 is the largest size at which the longest sample note fits the column.
         case .trailhead: 0.7
         }

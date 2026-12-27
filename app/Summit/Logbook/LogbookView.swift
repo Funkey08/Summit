@@ -197,11 +197,17 @@ struct LogRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 0) {
-                Typo.handText(SummitFormat.elevation(entry.reachedElevation ?? entry.elevation) + " m", 22, .bold)
+                // Same clip as the names: the slanted hands ink past the last glyph ("4,478 |m",
+                // "07:2|5"), so each right-aligned figure ends in an invisible period that holds its ink.
+                let reached = SummitFormat.elevation(entry.reachedElevation ?? entry.elevation) + " m"
+                (Typo.handText(reached, 22, .bold) + Text(".").font(Typo.hand(22, .bold)).foregroundColor(.clear))
                     .foregroundStyle(Palette.pen)
+                    .accessibilityLabel(reached)
                     .modifier(HandBold())
                 if let t = entry.gameTime {
-                    Typo.handText("at \(t)", 18).foregroundStyle(Palette.pen.opacity(0.7))
+                    (Typo.handText("at \(t)", 18) + Text(".").font(Typo.hand(18)).foregroundColor(.clear))
+                        .foregroundStyle(Palette.pen.opacity(0.7))
+                        .accessibilityLabel("at \(t)")
                 }
             }
             .frame(width: 92, alignment: .trailing)
