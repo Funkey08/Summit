@@ -42,7 +42,7 @@ def scene(pr, tod, d):
         pr.ellipse("Y", 1262, 165, 6, val=0.75)
     elif tod == "dusk":
         # stepped bands of overprint, no gradient: yellow low, red mid, blue high
-        bands = [(0, 180, dict(B=0.55)), (180, 330, dict(B=0.35, R=0.25)), (330, 470, dict(R=0.35, Y=0.35)), (470, HZ, dict(Y=0.6, R=0.3))]
+        bands = [(0, 180, dict(B=0.8)), (180, 330, dict(B=0.45, R=0.35)), (330, 470, dict(R=0.4, Y=0.45)), (470, HZ, dict(Y=0.7, R=0.3))]
         for y0, y1, inks in bands:
             for k, v in inks.items():
                 pr.rect(k, 0, y0, 1600, y1, v)
@@ -78,6 +78,7 @@ def scene(pr, tod, d):
     # ---- Fuji -------------------------------------------------------------------
     pts = sp.stylize(sp.ridge_points(ridge), 2.5)
     body = [(0, 900)] + [(x, y) for x, y in pts] + [(1600, 900)]
+    pr.poly("Y", body, 0.0)  # nothing of the sky's yellow prints through the cone
     if night:
         pr.poly("R", body, 1.0)
         pr.poly("B", body, 1.0)
@@ -107,7 +108,7 @@ def scene(pr, tod, d):
                 pr.ellipse("K", x, y, 9, 7, 0.3)
 
     # light facet (the west/right flank in sun): pull red off the right half
-    facet = [(sx + 6, sy + 2)] + [(x, y) for x, y in pts if x > sx + 6 and y < 560] + [(1600, 560), (sx + 160, 560)]
+    facet = [(sx + 6, sy + 2)] + [(x, y) for x, y in pts if x > sx + 6 and y < 548] + [(1600, 548), (sx + 120, 548)]
     if not night:
         pr.poly("R", facet, 0.12 if tod == "noon" else 0.3)
 
@@ -127,6 +128,8 @@ def scene(pr, tod, d):
         teeth.append((x, snow_y - 6 + w * (16 + 16 * max(0.0, math.sin(t * math.pi * 9.0)) ** 2)))
     snow = top + teeth
     snow_vals = {"B": 0.0, "R": 0.0, "Y": 0.0} if not night else {"B": 0.0, "R": 1.0}
+    if tod == "dusk":  # alpenglow: a red tint on the paper snow prints pink
+        snow_vals = {"B": 0.0, "R": 0.28, "Y": 0.08}
     for k, v in snow_vals.items():
         pr.poly(k, snow, v)
     # shaded (east, left) facet of the snow: a lavender overprint (red+blue tints)
