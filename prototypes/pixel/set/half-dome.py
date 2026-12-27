@@ -133,7 +133,7 @@ MASSIF_L = [(184, 70), (176, 76), (166, 79), (155, 80), (148, 84), (140, 90), (1
             (111, 134), (104, 148), (98, 160), (94, 175), (90, 205)]
 SHOULDER = [(261, 79), (270, 82), (280, 86), (291, 91), (303, 97), (314, 102), (320, 104)]
 GULF = prof([(50, 112), (70, 104), (88, 99), (104, 97), (120, 98), (140, 101), (160, 100), (184, 96)], 37, 1.5, 4)
-VFLOOR = prof([(40, 205), (70, 184), (86, 170), (96, 166), (106, 172), (118, 186), (130, 205)], 35, 1.2, 3)
+VFLOOR = prof([(40, 205), (70, 184), (86, 170), (96, 166), (106, 172), (118, 186), (134, 192), (152, 195), (168, 205)], 35, 1.2, 3)
 APRON = prof([(140, 205), (160, 196), (182, 190), (205, 187), (232, 185), (262, 183), (290, 182),
               (320, 181)], 36, 0.8, 5)
 
@@ -461,7 +461,7 @@ def paint_valley(P, img):
     n, n2 = vnoise2(81), vnoise2(82)
     m = YC >= VFLOOR[XX]
     c = forest_patch(P, m, np.zeros_like(m), 85)
-    c = np.where((n2(XC * 0.12, YC * 0.12) > 0.72) & (YC > VFLOOR[XX] + 3), oak[1], c)   # black oaks in gaps
+    c = np.where((n2(XC * 0.12, YC * 0.12) > 0.87) & (YC > VFLOOR[XX] + 3), oak[1], c)   # c5: fewer oak gaps
     img[m] = c[m]
 
 
@@ -584,14 +584,33 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
     else:                                                       # red fir spire
         for y in range(base - h, base + 1):
             img[y, cx] = bark[1]
-        for k in range(h):
-            y = base - k
-            half = int(round((h - k) / h * h * 0.2 + (0.8 if k % 3 == 0 else 0)))
-            if k < 2:
-                continue
-            for dx in range(-half, half + 1):
-                img[y, cx + dx] = con[1] if dx < 0 else con[2] if dx < half else con[3]
-        img[base - h - 1, cx] = con[1]
+        # c5: tiers of short drooping branches (uneven 3-5 px), each tier widest at its drooping tips and
+        # lit on its upper-left; a dark row under each tier's inner half; serrated, not a flat triangle
+        tiers, y, rr = [], base - h + 3, r
+        while y < base - 2:
+            p = 3 + int(rr.random() * 3)
+            tiers.append((y, min(base - 2, y + p)))
+            y += p
+        for k in range(2, h - 2):
+            yy = base - h + k
+            img[yy, cx] = con[1]
+        for t0, t1 in tiers:
+            for yy in range(t0, t1):
+                f = (yy - t0) / max(1, t1 - t0 - 1)                     # 0 at tier top, 1 at its tips
+                frac = (yy - (base - h)) / h
+                half = int(round(frac * h * 0.2 * (0.45 + 0.55 * f) + 0.5 + (rr.random() < 0.35)))
+                for dx in range(-half, half + 1):
+                    if dx < 0:
+                        col = con[0] if (yy == t0 or (f < 0.4 and dx < -1)) else con[1]
+                    else:
+                        col = con[2] if dx < half else con[3]
+                    if yy == t1 - 1 and 0 <= dx < half - 1:
+                        col = con[3]                                    # shadow under the tier
+                    img[yy, cx + dx] = col
+        for yy in range(base - h - 1, base - h + 3):                    # leader
+            img[yy, cx] = con[1]
+        img[base - h + 2, cx - 1] = con[1]
+        img[base - h + 2, cx + 1] = con[2]
 
 
 class Scene:
