@@ -282,6 +282,26 @@ DAY = dict(DAY,
                     grass=[(26, 64, 48), (38, 82, 54), (62, 104, 60)]),
            near=[(60, 62, 56), (104, 98, 86)])
 
+import motifs as M  # noqa: E402
+import numpy as np  # noqa: E402
+
+_base_ng = near_ground
+
+
+def near_ground(style):
+    """Noon: tall Sierra conifers on the Glacier Point lip at left framing the dome (flat stepped cones)."""
+    base = _base_ng(style)
+    if style is not DAY:
+        return base
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        # tall incense-cedar / red-fir cones on the lip (stepped flat-print conifers)
+        for x, h, w in [(0.035, 0.52, 0.30), (0.115, 0.40, 0.32), (0.175, 0.30, 0.34)]:
+            M.conifer(img, x, 1.01, h, (22, 52, 38), (48, 86, 54), w=w)
+        return img
+    return f
+
 
 def main():
     t0 = time.time()
