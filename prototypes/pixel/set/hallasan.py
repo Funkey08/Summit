@@ -158,10 +158,23 @@ class Scene:
         hl = P.ramp('hill')
         fr = rng(23)
         y0 = int(near_top.max()) + 3
-        strips, y = [], y0
-        for hgt in (3, 4, 5, 6, 8, 10):
-            strips.append((y, y + hgt))
-            y += hgt
+        # an irregular mosaic of fields (nearest-seed cells, squashed vertically by the low view: x weight 1,
+        # y weight 3.5), each cell one of three straw/green tones
+        seeds = []
+        for k in range(84):
+            sy_ = y0 + (186 - y0) * fr.random() ** 1.3
+            seeds.append((fr.random() * (W + 40) - 20, sy_, (0, 1, 1, 2)[int(fr.random() * 4)]))
+        sxs = np.array([s[0] for s in seeds])
+        sys_ = np.array([s[1] for s in seeds])
+        for yy in range(y0, 186):
+            for xx in range(W):
+                if yy < int(near_top[xx]) + 3 or self.land[yy, xx] not in hl:
+                    continue
+                # the cells widen toward the viewer: scale the y weight by the row's distance factor
+                wy = 3.5 * (1.0 + (yy - y0) / 12.0)
+                d = (sxs - xx) ** 2 + ((sys_ - yy) * wy) ** 2
+                self.land[yy, xx] = hl[seeds[int(np.argmin(d))][2]]
+        strips = []
         for si, (ya, yb) in enumerate(strips):
             x = -int(fr.random() * 20)
             while x < W:
