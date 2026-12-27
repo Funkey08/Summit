@@ -103,7 +103,7 @@ tools/overnight/render.sh <worktree> <out-dir> [peaks|all] [hours]   # a branch'
 python3 tools/overnight/morning.py <night-dir>                        # the morning review page
 # pixel look (SummitPixelTheme, docs/pixel-engine.md: indexed 320x205 canvas, keyframe palettes, x4 nearest
 # neighbour, frame clock, colour cycling; not wired into the app yet). Stills, then a loop as MP4 + GIF:
-summit-scene-snap --pixel --peaks fuji --hours 12,21 --out DIR
+summit-scene-snap --pixel --peaks fuji --hours 12,21 --out DIR          # --direction craft: CraftFujiScene (Fuji only)
 summit-scene-snap --pixel-frames 96 --fps 12 --peaks fuji --hours 12 --out DIR && tools/overnight/pixel_anim.sh DIR/fuji-h12.00-frames OUT/fuji-loop 12
 python3 tools/overnight/audit_assets.py .                             # asset reuse between peaks
 ```

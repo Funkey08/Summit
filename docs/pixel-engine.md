@@ -38,8 +38,20 @@ and changes nothing in them: the Colour Block renders stay byte-identical. No UI
    `ColorCycle.apply`.
 4. For a looping export, pass the loop length to the scene and pick periods that divide it; the tests check
    `ColorCycle.isSeamless` and that frame `N` equals frame 0.
-5. Render: `summit-scene-snap --pixel ...` uses `PixelDemoScene` today; add a `--direction` switch when the first
-   direction is ported.
+5. Render: `summit-scene-snap --pixel --direction <slug> ...` (`demo` is the default; add a case to the switch in
+   `summit-scene-snap/main.swift` for each ported direction).
+
+## Ported directions
+
+| Slug | Scene | Source | Match |
+|---|---|---|---|
+| `craft` | `CraftFujiScene` (Fuji only, 320x205, 59 indices, day + night keyframes, 3 cycling ranges, 8 s loop) | `prototypes/pixel/b-dir-craft/fuji_pixel.py` | 0 art pixels differ from the prototype in all 96 noon and 96 night loop frames (`compare.py`, `compare_frames.py` there) |
+
+`CraftFujiScene` keeps the prototype's arithmetic so the port is exact: its integer hash (`craftHash`), Python's
+`round` (half to even, `pyRound`), floor division and modulo (`pyDiv`, `pyMod`, `pyFMod`). It reads Fuji's ridge
+layers the way the prototype does (1600-frame ridge -> app crop x0.911, offset 88.6, /4), not through
+`SceneBuilder.viewport`. Every phase that is not night or blue hour shows the day keyframe (the prototype has only
+noon and 21:00); dawn, golden and dusk keyframes are the next step if the user picks this direction.
 
 ## Commands
 
