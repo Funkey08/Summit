@@ -152,6 +152,40 @@ def extras(style):
     return f
 
 
+# ---- evening cycle 2: New Zealand at a glance on the near bank (culture notes: flax/harakeke [V]): two harakeke
+# clumps, fans of long pointed blades with a few dark flower stalks, framing the bank at both edges.
+FLAX = dict(day=((40, 74, 46), (74, 108, 58), (70, 40, 34)), night=((10, 18, 24), (20, 32, 40), (14, 12, 20)),
+            dusk=((40, 38, 50), (70, 62, 70), (50, 30, 38)))
+_eve1_extras = extras
+
+
+def extras(style):
+    base = _eve1_extras(style)
+    dark, lit, stalk = FLAX["night"] if style.get("stars") else (FLAX["dusk"] if style.get("sun_alt", 30) < 10
+                                                                 else FLAX["day"])
+
+    def f(img, sc, lab, ss):
+        from PIL import ImageDraw
+        img = base(img, sc, lab, ss)
+        W, H = img.size
+        dr = ImageDraw.Draw(img)
+        rng = np.random.default_rng(31)
+        for cx, hh in [(0.045, 0.15), (0.955, 0.12)]:
+            x0, y0, h = cx * W, 1.0 * H, hh * H
+            for k in range(2):
+                sx = x0 + rng.normal(0, 0.01 * W)
+                dr.line([(sx, y0), (sx + rng.normal(0, 0.01) * W, y0 - h * 1.35)], fill=stalk, width=max(2, int(H / 300)))
+            for i, a in enumerate(np.linspace(-62, 62, 13)):
+                t = np.radians(a + rng.normal(0, 5))
+                L = h * (1.0 - 0.35 * abs(a) / 62) * rng.uniform(0.85, 1.05)
+                tip = (x0 + np.sin(t) * L, y0 - np.cos(t) * L)
+                bw = 0.012 * W
+                col = lit if i % 3 == 1 else dark
+                dr.polygon([(x0 - bw / 2, y0), tip, (x0 + bw / 2, y0)], fill=col)
+        return img
+    return f
+
+
 def fold(sc, H_out, ya_frac, c):
     """Cycle 12 poster licence: the lake lies ~9 deg x exag below the summit, out of a frame where the Divide is
     big. Cast a taller frame, keep the rows above ya_frac*H_out, and compress every row below by c so the forest
