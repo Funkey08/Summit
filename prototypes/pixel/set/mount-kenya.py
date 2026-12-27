@@ -326,7 +326,7 @@ def rosette_plant(img, P, x, yb, hp, r, hidden_trunk=False):
                 if j == hh - 1 and hh > 1 and w > 2 and (i == 0 or i == ww - 1) and r.random() < 0.45:
                     continue                                    # ragged leaf tips at the rim corners
                 if j == hh - 1:
-                    c = gs[0] if (i < ww // 2 and ww >= 3) else gs[1]   # lit leaf tips only on broad crowns
+                    c = gs[0] if (i < ww // 2 and ww >= 3 and not hidden_trunk) else gs[1]   # lit tips: rim plants only
                 else:
                     c = gs[1] if (i < ww // 2 and ww >= 3) else gs[2]
                 put(img, x0 + i, y, c)
@@ -336,11 +336,11 @@ def rosette_plant(img, P, x, yb, hp, r, hidden_trunk=False):
         head(x, yb, w, 1 if hp < 5 else 2)
         return
     hw = 2 + int(r.random() * 2) + (1 if hp >= 9 else 0)
-    hh = 1 if hp < 6 else 2
-    trunk = max(2, int(round(hp * 0.62)) - hh + 1)        # cycle 6: shorter skirt, so far plants are not sticks
-    tw = 1 if hp < 5 else 2
+    hh = 1 if hp < 3.5 else (2 if hp < 9 else 3)            # cycle 7: upright cups, not flat crowns
+    trunk = max(2, int(round(hp * 0.55)) - hh + 1)        # cycle 6: shorter skirt, so far plants are not sticks
+    tw = 1 if hp < 4 else 2
     hw = max(hw, tw + 1)
-    if form in ('fork', 'three') and hp < 7:
+    if form in ('fork', 'three') and hp < 12:
         form = 'single'
     lean = 0
     if form == 'lean':
@@ -365,7 +365,8 @@ def rosette_plant(img, P, x, yb, hp, r, hidden_trunk=False):
         ln = 0 if a == 0 else 1 + int(r.random() * 2) + (1 if hp >= 9 else 0)
         ax, ay = int(round(tx)), ty
         for s in range(ln):
-            ax += a
+            if s < 1 or s % 2 == 0:
+                ax += a                                     # out one px, then mostly straight up (candelabra)
             ay -= 1
             put(img, ax, ay + 1, sk[2])
         head(ax, ay, max(2, hw - 1), hh)
@@ -384,7 +385,7 @@ def dense_groves(P, img, top, side, height_fn, seed, thresh=0.5, y_max=None):
     pts = []
     for y in range(0, H, 2):
         hp = height_fn(y)
-        sp = max(2.5, hp * 0.55)
+        sp = max(3.0, hp * 0.75)                            # cycle 7: looser, calmer stands
         x = -r.random() * sp
         while x < W:
             x += sp * (0.7 + r.random() * 0.6)
@@ -413,8 +414,18 @@ def dense_groves(P, img, top, side, height_fn, seed, thresh=0.5, y_max=None):
             dn = nd(xi / 34.0 + seed * 0.37, yi / 15.0)
             c = (dn - thresh) / 0.12 - gap(xi, yi) + (nh(xi / 3.0, yi / 2.0) - 0.5) * 0.5
             if c > 0.3:
-                img[yi, xi] = gs[2] if nh(xi / 2.0 + 9, yi / 3.0) > 0.45 else sk[1]
+                # cycle 7 (lead c6: 'even stick/dot texture'): one calm dark mass, the skirts showing only
+                # as broad low-frequency patches (no checker of green/brown single pixels)
+                img[yi, xi] = gs[2] if nh((xi // 2) / 4.0 + 9, yi / 5.0) > 0.38 else sk[2]
     for x, y, hp, core in pts:
+        if core > 0.7:
+            # cycle 7: inside a stand only a sparse scatter of rosette tops shows on the dark mass (no rows
+            # of trunks: those made a brick weave); full plants stand only on the stand's rim
+            if r.random() < 0.45:
+                w = 2 + (1 if hp > 5 and r.random() < 0.5 else 0)
+                for i in range(w):
+                    put(img, x + i, y - int(hp * 0.5), gs[1])
+            continue
         rosette_plant(img, P, x, y, hp, r, hidden_trunk=core > 0.7)
     return len(pts)
 
@@ -649,8 +660,105 @@ def paint_floor(P, img):
 
 
 def big_groundsel(img, P, x, yb, h_m, r):
-    """Dendrosenecio keniodendron (ref-5): thick trunk in a shaggy dead-leaf skirt, a few stout arms, big
-    cabbage rosettes (lit upper leaves, darker centre) that are large relative to the trunk."""
+    """Dendrosenecio keniodendron (ref-5), cycle 7 (lead c6: 'flat-topped acacias'): a fat column wrapped in
+    a shaggy brown dead-leaf skirt, unbranched or a candelabra of 2-3 UPRIGHT parallel stems from a low fork,
+    each stem ending in a tall upright cabbage rosette (a cup of spiky leaves, wider than its stem, lit on
+    the left, dark heart, a pale dead-leaf collar under it).  No arms spread sideways, no flat canopy."""
+    s = scale_at(yb)
+    hp = max(6.0, h_m * s)
+    gs, sk = P.ramp('gs'), P.ramp('skirt')
+    nsk = vnoise2(int(x * 7 + yb) % 997 + 3)
+    nst = 1 if (hp < 22 or r.random() < 0.4) else (2 if r.random() < 0.6 else 3)
+    cw = max(3, int(round(hp * (0.24 if nst == 1 else 0.2))))          # main column width
+    bw = max(3, int(round(cw * 0.85))) if nst > 1 else cw                # stem width: skirted, never twigs
+    rw = max(5, int(round(bw * 2.3 + 1)))                                # rosette width (top), ref-5: big
+    if rw % 2 == 0:
+        rw += 1
+    rh = max(3, int(round(rw * 0.78)))                                   # rosette height
+    top_y = yb - hp + rh                                                 # where rosettes sit
+    fork = int(round(yb - (hp - rh) * (0.25 + r.random() * 0.12))) if nst > 1 else int(top_y)
+    lean = (r.random() - 0.5) * 0.12
+
+    def skirt_px(xx, y, j, w, dark=False):
+        # shaggy skirt: lit left third, shade right third, hanging dead leaves as 2-px-wide dark streaks
+        u = j / max(1, w - 1)
+        c = sk[0] if u < 0.3 else (sk[2] if u > 0.72 else sk[1])
+        if 0.15 < u < 0.85 and nsk((xx // 2) * 0.9 + 40, y / 3.0) > 0.66:
+            c = sk[2] if c != sk[2] else sk[1]
+        if dark and c == sk[0]:
+            c = sk[1]
+        put(img, xx, y, c)
+
+    def column(cx, y0, y1, w, ragged=True):
+        for y in range(int(y0), int(y1) + 1):
+            dx = int(round((yb - y) * lean))
+            rag = 1 if (ragged and w >= 3 and nsk(cx * 0.3 + 7, y / 2.0) > 0.7) else 0   # loose leaf ends
+            x0 = int(round(cx - w / 2.0)) + dx - rag
+            for j in range(w + rag):
+                skirt_px(x0 + j, y, j, w + rag)
+
+    # main column from the foot to the fork; a slight widening at the foot
+    column(x, fork, yb, cw)
+    for j in range(-1, cw + 1):
+        put(img, int(round(x - cw / 2.0)) + j, yb, sk[2])
+    tips = []
+    if nst == 1:
+        tips.append((x + (yb - top_y) * lean, top_y))
+    else:
+        gap = rw * 1.0
+        offs = [-gap / 2, gap / 2] if nst == 2 else [-gap, 0.0, gap]
+        for k, o in enumerate(offs):
+            ty = top_y + (r.random() * 0.25 * hp if o != 0 else -1)          # stems end at different heights
+            sx = x + o
+            # stem leaves the fork steeply, then rises straight (candelabra, ref-5)
+            bend = fork - max(2, abs(o) * 1.3)
+            steps = int(fork - bend) + 1
+            for i in range(steps):
+                u = i / max(1, steps - 1)
+                cx = x + o * u
+                column(cx, fork - i, fork - i, bw, ragged=False)
+            column(sx, ty, bend, bw)
+            tips.append((sx + (yb - ty) * lean, ty))
+    for tx, ty in sorted(tips, key=lambda t: t[1]):
+        cx = int(round(tx))
+        half = rw // 2
+        # a pale dead-leaf collar right under the rosette (only a little wider than the stem)
+        for j in range(-(bw // 2 + 1), bw - bw // 2 + 1):
+            put(img, cx + j, int(ty) + 1, sk[0] if j < 0 else sk[1])
+        # rosette: an upright cup, narrow at its base and widest near the top, the crown domed (middle
+        # leaves stand tallest), spiky 2-px leaf tips
+        for row in range(rh):
+            y = int(ty) - row
+            v = row / max(1, rh - 1)                                   # 0 bottom .. 1 top
+            hw = (bw / 2.0 + 0.5) + (half - bw / 2.0 - 0.5) * min(1.0, v / 0.7) ** 0.8
+            for xx in range(cx - half, cx + half + 1):
+                d = xx - cx
+                if abs(d) > hw:
+                    continue
+                if row > rh - 1 - round(2.2 * (abs(d) / max(1.0, half)) ** 2) and rw >= 7:
+                    continue                                        # domed crown: outer leaves lower
+                leaf = ((xx - cx + half) // 2) % 2                  # 2-px leaves standing side by side
+                lim = rh - 1 - round(2.2 * (abs(d) / max(1.0, half)) ** 2)
+                if row >= lim - 1 and rw >= 7:
+                    if (row == lim and leaf == 1) or (row == lim - 1 and leaf == 1 and abs(d) >= half - 1):
+                        continue                                    # spiky rim: alternate leaf tips
+                u = (d + half) / (2.0 * half)
+                if rw >= 13 and nsk((xx // 2) * 1.7 + 90, row / 2.5) < 0.3:
+                    leaf = 1 - leaf                                   # big rosettes: leaves overlap unevenly
+                if abs(d) <= max(0, bw // 2 - 1) and row < rh * 0.4:
+                    k = 2                                             # the dark heart of the cup
+                elif u < 0.42:
+                    k = 0 if (leaf == 0 or row >= rh * 0.55) else 1   # lit leaves, mid-tone midribs between
+                elif u < 0.75:
+                    k = 1 if (leaf == 1 or row < rh * 0.5) else 0
+                else:
+                    k = 2 if (row < rh * 0.55 or leaf == 1) else 1
+                put(img, xx, y, gs[k])
+    return
+
+
+def big_groundsel_c6(img, P, x, yb, h_m, r):
+    """cycle 6 version (read as flat-topped acacias; kept for history, unused)."""
     s = scale_at(yb)
     hp = max(5.0, h_m * s)
     gs, sk = P.ramp('gs'), P.ramp('skirt')
@@ -881,8 +989,7 @@ class Scene:
         # cycle 6 (lead c5: 'level bars'): each wisp lies along a tilted axis (clinging to the slope it
         # drifts over), its top a few rounded lobes of different size, its underside ragged 1-3 rows, and it
         # thins into a 2-row tail at each end; three wisps at three heights
-        for x0, x1, yc, th, slope, sd in ((84, 124, 104, 7.0, -0.32, 3), (142, 172, 94, 5.0, 0.10, 5),
-                                          (186, 230, 88, 8.0, 0.16, 7), (236, 268, 92, 6.0, 0.30, 9)):
+        for x0, x1, yc, th, slope, sd in ():     # cycle 7: wisps replaced by rising mist masses (below)
             rl = rng(400 + sd)
             lobes = []
             lx = x0 + 5 + rl.random() * 3
@@ -919,6 +1026,43 @@ class Scene:
                     if bot - top >= 3 and y >= bot - (1 if env < 0.6 else 2):
                         k = 3                               # a shaded underside gives the wisp volume
                     img[y, x] = cl[min(len(cl) - 1, k + (1 if night else 0))]
+        # cycle 7 (lead c6: 'mist bars on the face still flat'): mist rising out of the valley head and
+        # wrapping the towers' foot (ref-5): separate heaped masses of different heights whose feet sink
+        # behind the floor and the walls (no underside ever shows), gaps where the scree and the Point John
+        # couloir show through
+        from pixlib.features import cloud_masses, paint_masses
+        cl_ = [P('cloud', i) for i in range(4)]
+        nt, nv = vnoise(733), vnoise2(737)
+        rl = rng(739)
+        lobes = []
+        lx = 80.0
+        while lx < 270:                                     # a heaped bank of merged rounded lobes
+            lw = 7 + rl.random() * 9
+            lobes.append((lx, lw, 7 + rl.random() * 10))
+            lx += lw * (0.9 + rl.random() * 0.6)
+        lobes += [(181, 6, 22), (243, 7, 19), (141, 6, 17)]  # mist climbing the gullies higher (ref-5)
+        # cycle 7 decision: every mist on the face tried (wisps, cumulus masses, a low bank, a lobed bank) read
+        # as bars, puffs or a jagged ice bank at this size; ref-2/ref-3 (Shipton's Camp, the scene's own
+        # view) show the towers clear, so the face is left clear (a clean wallpaper)
+        for x in ():
+            q = x // 2 * 2
+            h = 0.0
+            for gx, gw, gh in lobes:
+                t = (q + 1 - gx) / float(gw)
+                if abs(t) < 1:
+                    h = max(h, gh * math.cos(t * math.pi / 2) ** 0.8)
+            top = int(round(FLOOR_Y - 1 - h))
+            for y in range(top, FLOOR_Y + 3):
+                if y < SKY_P[x] + 1:
+                    continue
+                d = y - top
+                if d < 2:
+                    c = 1                                   # lit crown along each lobe
+                elif nv(q / 6.0, y / 3.0) < 0.32 and d > 3:
+                    c = 3                                   # shaded folds between the lobes
+                else:
+                    c = 2
+                img[y, x] = cl_[min(3, c + (1 if night else 0))]
         fl = paint_floor(P, img)
         pixlib.stamp(img, fl)
         self.lights = []
@@ -936,11 +1080,11 @@ class Scene:
                                       thresh=0.61)
         # near floor: boulders, silver bushes, lobelias, groundsels by depth
         r = rng(77)
-        items = [('boulder', 96, 168, 4.5), ('silver', 120, 176, 1.0), ('silver', 60, 186, 0.9),
-                 ('silver', 230, 172, 0.8), ('lob', 214, 166, 2.2), ('lob', 140, 160, 1.6),
+        items = [('boulder', 96, 168, 4.5), ('silver', 120, 176, 1.5), ('silver', 60, 186, 0.5),
+                 ('silver', 230, 172, 1.1), ('lob', 214, 166, 2.2), ('lob', 140, 160, 1.6),
                  ('gs', 262, 160, 4.5), ('gs', 286, 170, 3.5), ('gs', 210, 151, 4.0), ('gs', 132, 146, 3.2),
                  ('gs', 230, 140, 4.5), ('gs', 30, 196, 4.0), ('lob', 300, 202, 2.4), ('gs', 316, 204, 5.0),
-                 ('silver', 176, 196, 1.0), ('boulder', 258, 199, 2.6), ('gs', 70, 152, 3.0)]
+                 ('silver', 176, 196, 0.6), ('boulder', 258, 199, 2.6), ('gs', 70, 152, 3.0)]
         rs = rng(78)
         spots = [(x, y) for _, x, y, _ in items]
         while len(items) < 30:
@@ -954,8 +1098,8 @@ class Scene:
                 continue                                   # on a wall's foot, not the floor
             spots.append((x, y))
             k = rs.random()
-            items.append(('silver', x, y, 0.6 + rs.random() * 0.6) if k < 0.55 else
-                         ('lob', x, y, 1.2 + rs.random() * 1.3) if k < 0.75 else
+            items.append(('silver', x, y, 0.35 + rs.random() ** 2 * 1.3) if k < 0.45 else
+                         ('lob', x, y, 1.2 + rs.random() * 1.3) if k < 0.7 else
                          ('gs', x, y, 2.0 + rs.random() * 2.5))
         items.sort(key=lambda it: it[2])
         for kind, x, y, m in items:
@@ -964,7 +1108,16 @@ class Scene:
             elif kind == 'lob':
                 lobelia(img, P, x, y, m)
             elif kind == 'silver':
-                silver_bush(img, P, x, y, m)
+                # cycle 7 (lead c6: 'pale mounds in a row'): each Helichrysum is a loose clump of 1-3 bushes
+                # of different size, some sunk behind the tussock, so the bushes never repeat one mound
+                rc = rng(int(x * 13 + y * 7))
+                nb = 1 + int(rc.random() * 2.6)
+                parts = [(x, y, m)]
+                for _ in range(nb - 1):
+                    dx = (rc.random() - 0.5) * 2.0 * max(3, m * scale_at(y) * 1.6)
+                    parts.append((int(x + dx), y - 1 - int(rc.random() * 2), m * (0.35 + rc.random() * 0.4)))
+                for px_, py_, pm in sorted(parts, key=lambda p: p[1]):
+                    silver_bush(img, P, px_, py_, pm)
             else:
                 boulder(img, P, x, y, m, 'tall' if m > 3 else 'slab', seed=x)
         self.img = img
