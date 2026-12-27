@@ -21,6 +21,9 @@ Modules (all numpy + pillow):
   cycle 3  check.hairlines() (1-px vertical/horizontal runs), canvas.vnoise2() (2-D value noise),
            features.cloud_masses()/paint_masses() (broken belt of separate masses), paint_lake(ripples=False,
            mirror_rows=...), paint_sky(clamp=True), make_lut(cand=..., pale_guard=...), palette.NamedPalette
+  cycle 4  forest.drop_small() (4-connected crumbs out of a mask), forest.conifer_edge() (grouped spire tops),
+           forest.bank_reflection() (a near bank's own dark reflection), check.hairlines(coords=True) (run
+           coordinates), check.night_values() (night land value steps), export_scene(phases={...}) overrides
 
 Rules live in ../STYLE.md. Start a new mountain from ../_template.py.
 """
@@ -36,3 +39,5 @@ from .extras import flag_string, cloud_bank, stone_field
 from .features import (prayer_flags, catenary_points, cloud_belt, paint_sea, hero_from_points, hero_flutes,
                        FLAG_COLOURS, cloud_masses, paint_masses, mass_dy)
 from .export import mark, export_scene
+from .forest import drop_small, conifer_edge, bank_reflection
+from .check import night_values, land_skyline
