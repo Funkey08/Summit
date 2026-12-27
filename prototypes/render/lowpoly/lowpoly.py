@@ -216,6 +216,9 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
         sn_steps = cf.get("snow_steps", 3)
         img_poly = []
         fj = np.random.default_rng(31 + b).uniform(-1, 1, len(tris)) * bc.get("forest_jit", 0.0)
+        sqz = bc.get("squash")
+        # optional: press a near band toward the frame bottom (draw-time only; stats stay at true positions)
+        sq = (lambda y, s_=sqz: s_[0] + (y - s_[0]) * s_[1]) if sqz else (lambda y: y)
         cap = bc.get("cap")
         if cap:
             # snow by shape, not per-pixel flags: a summit cap down to a (jittered) line, minus the steepest facets
@@ -251,13 +254,13 @@ def render(pid, tod, W, H, frac_x, zoom, ytop, out, ss=2):
                 w = np.round(w * sn_steps) / sn_steps
                 c = mix(c, cs_, w)
             c = mix(c, haze_c, haze)
-            img_poly.append(([v.P(x, y) for x, y in t], tuple(int(round(q)) for q in c)))
+            img_poly.append(([v.P(x, sq(y)) for x, y in t], tuple(int(round(q)) for q in c)))
         band_img = Image.new("RGB", (WW, HH))
         bd = ImageDraw.Draw(band_img)
         for poly, col in img_poly:
             bd.polygon(poly, fill=col, outline=col)
         bm = Image.new("L", (WW, HH), 0)
-        poly = [v.P(x, y) for x, y in pts] + [v.P(pts[-1, 0], FH + 60), v.P(pts[0, 0], FH + 60)]
+        poly = [v.P(x, sq(y)) for x, y in pts] + [v.P(pts[-1, 0], FH + 60), v.P(pts[0, 0], FH + 60)]
         ImageDraw.Draw(bm).polygon(poly, fill=255)
         land.paste(band_img, (0, 0), bm)
         mask.paste(255, (0, 0), bm)

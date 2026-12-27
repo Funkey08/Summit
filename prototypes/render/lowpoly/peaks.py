@@ -88,19 +88,30 @@ PEAKS = {
         light={"noon": (235.0, 48.0), "night": (215.0, 34.0)},
         moon=(1180.0, 150.0, 12.0), sky_y=660.0, skip_near=2, snow_ramp=(0.45, 0.55), snow_steps=1, nstars=140,
         # far -> near: 70-100, 40-70, 25-40, 16-25, 8-16 (Everest, Lhotse), 5.5-8 (Nuptse), 3.5-5.5, 2-3.5 km
-        bands=[dict(cell=48, tol=2.0, haze=0.45, mat="range", normal_blur=10),
-               dict(cell=44, tol=2.0, haze=0.4, mat="range", normal_blur=10),
-               dict(cell=38, tol=1.6, haze=0.32, mat="range", normal_blur=8),
-               dict(cell=30, tol=1.2, haze=0.24, mat="range", normal_blur=8),
-               dict(cell=14, tol=0.5, haze=0.12, mat="rock", steps=3, aspect=0.9, snow_blur=10, normal_blur=12),
-               dict(cell=18, tol=0.7, haze=0.08, mat="rock", steps=3, aspect=0.9, snow_blur=16, normal_blur=16),
-               dict(cell=26, tol=1.2, haze=0.1, mat="ground", steps=2, snow_blur=20, normal_blur=20),
-               dict(cell=30, tol=1.5, haze=0.08, mat="ground", steps=2, snow=False, normal_blur=20)],
+        bands=[dict(cell=48, tol=2.0, haze=0.45, mat="range", normal_blur=10, cap=dict(
+                    xs=[0, 1600], ys=[900, 900], steep=0.4, mxs=[0, 1600], mdepth=[0, 0])),
+               dict(cell=44, tol=2.0, haze=0.4, mat="range", normal_blur=10, cap=dict(
+                    xs=[0, 1600], ys=[900, 900], steep=0.4, mxs=[0, 1600], mdepth=[0, 0])),
+               dict(cell=38, tol=1.6, haze=0.32, mat="range", normal_blur=8, cap=dict(
+                    xs=[0, 1600], ys=[900, 900], jit=4.0, steep=0.45, mxs=[0, 1600], mdepth=[20, 20])),
+               dict(cell=30, tol=1.2, haze=0.24, mat="range", normal_blur=8, cap=dict(
+                    xs=[0, 1600], ys=[460, 460], jit=6.0, wave=(14.0, 80.0), steep=0.45, mxs=[0, 1600],
+                    mdepth=[24, 24])),
+               dict(cell=24, tol=0.5, haze=0.12, mat="rock", steps=4, aspect=0.9, normal_blur=6, cap=dict(
+                    xs=[0, 600, 760, 900, 1600], ys=[420, 400, 420, 430, 440], jit=6.0, wave=(16.0, 70.0),
+                    steep=0.42, mxs=[0, 700, 760, 820, 1600], mdepth=[26, 26, 6, 26, 26])),
+               dict(cell=26, tol=0.7, haze=0.08, mat="rock", steps=4, aspect=0.9, normal_blur=8, cap=dict(
+                    xs=[0, 1100, 1300, 1600], ys=[470, 440, 430, 460], jit=6.0, wave=(18.0, 90.0),
+                    steep=0.3, mxs=[0, 1600], mdepth=[30, 30])),
+               dict(cell=30, tol=1.2, haze=0.2, mat="ground", steps=3, normal_blur=20, squash=(900.0, 0.35), cap=dict(
+                    xs=[0, 1600], ys=[0, 0], jit=5.0, wave=(6.0, 60.0), mxs=[0, 1600], mdepth=[16, 16])),
+               dict(cell=34, tol=1.5, haze=0.12, mat="ground", steps=3, snow=False, normal_blur=20,
+                    squash=(900.0, 0.3))],
         windows=dict(x0=380.0, x1=470.0, y=842.0, dy=2.0, n=6, r=1.0, seed=8),
         pal={
             "noon": dict(NOON_BASE, sky_top="#2f5f9f", mats=dict(
                 snow=["#9fb0cc", "#f7f8fb", 0.8], rock=["#3b3644", "#8a7c78"], forest=["#2a3a37", "#4c6052"],
-                range=["#7086a8", "#b5c3d5"], ground=["#6a6566", "#a39a92"])),
+                range=["#7086a8", "#b5c3d5"], ground=["#4a4448", "#857a74"])),
             "night": dict(NIGHT_BASE, mats=dict(
                 snow=["#38476c", "#c9d5ea", 0.9], rock=["#161b31", "#3c4262"], forest=["#0f1729", "#1c283b"],
                 range=["#25314f", "#3a4970"], ground=["#1c2439", "#323e5c"])),
