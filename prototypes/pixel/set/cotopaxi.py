@@ -280,7 +280,7 @@ class Scene:
         # chuquiragua and lupines in drifts (lead pm8: no even stamp scatter): a shrub group on the near right, a pair
         # far left, a small pair mid-bank; lupine drifts in front of the horses and along the stream's east bank
         for (cx, base, ht) in ((22, 171, 7), (33, 174, 5), (130, 163, 5), (139, 165, 4),
-                               (276, 184, 7), (291, 192, 10), (304, 199, 8)):
+                               (262, 177, 7), (274, 182, 9), (287, 179, 6)):
             self.chuqui(fg, cx, base, ht, rr)
         lu, sh0 = P('lupin'), sh[1]
         for (cx, base) in ((186, 172), (194, 175), (202, 173), (210, 177), (198, 180), (219, 175),
@@ -367,6 +367,7 @@ class Scene:
             ln = int(ht * (0.7 + 0.3 * r.random()) - abs(c) * 0.5)
             tilt = c * 0.2 + 0.12 + (r.random() - 0.5) * 0.15
             back = b % 2 == 0                               # back blades a tone darker, front blades lighter
+            px = None
             for s in range(ln):
                 t = s / float(max(1, ln))
                 y = base - s
@@ -375,9 +376,11 @@ class Scene:
                     col = pa[1] if t > 0.6 else pa[2] if t > 0.3 else pa[4]
                 else:
                     col = pa[0] if t > 0.55 else pa[1] if t > 0.3 else pa[3]
-                for dx in (0, 1):
-                    if 0 <= x + dx < W and 0 <= y < H:
-                        img[y, x + dx] = col
+                x0_, x1_ = (x, x) if px is None else (min(px, x), max(px, x))   # a continuous blade, no dashes
+                px = x
+                for xx in range(x0_, x1_ + 2):
+                    if 0 <= xx < W and 0 <= y < H:
+                        img[y, xx] = col
 
     def water(self, img, fi):
         """The lagoon: whole-pixel mirror of the far shore/ridge squeezed 3x about the far shore line, each source
