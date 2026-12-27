@@ -3904,9 +3904,9 @@
     {
      "from": "chorten",
      "to": "pole",
-     "sag": 26,
-     "size": 60,
-     "spacing": 26
+     "sag": 22,
+     "size": 26,
+     "spacing": 15
     },
     {
      "from": "chorten",
@@ -3919,8 +3919,8 @@
       960
      ],
      "sag": 10,
-     "size": 64,
-     "spacing": 28
+     "size": 38,
+     "spacing": 19
     },
     {
      "from": "chorten",
@@ -3933,8 +3933,8 @@
       960
      ],
      "sag": 8,
-     "size": 64,
-     "spacing": 28
+     "size": 38,
+     "spacing": 19
     },
     {
      "from": "pole",
@@ -3947,8 +3947,8 @@
       960
      ],
      "sag": 10,
-     "size": 66,
-     "spacing": 28
+     "size": 40,
+     "spacing": 20
     }
    ]
   },
