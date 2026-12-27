@@ -1,4 +1,6 @@
 {
+ "routeEdits": [{"from": 76, "to": 100, "points": []}],
+ "routeFrom": 0.325,
  "note": "Hallasan from Sangumburi crater, eastern Jeju, looking west-south-west across the mid-slope grasslands: the broad, gentle shield of Hallasan, hazy blue-green with forest and paler Sasa (dwarf bamboo) slopes near its summit dome; the woods of the eastern mid-slopes in front (Japanese cedar plantations and broadleaf trees that turn red, orange and rust in autumn); a pasture with cedar windbreaks; and the silver-grass (eulalia, Miscanthus) on the crater rim right in front, silver plumes in autumn. A cloud belt sits on Hallasan's flank at about 1,300-1,500 m. In winter Hallasan carries a real snow cap down its upper shield (the Sasa slopes and the crater rim white from December to March) and the mid-slope grass turns straw; in spring the last snow lies in the summit crater.",
  "mountain": {
   "forest": {

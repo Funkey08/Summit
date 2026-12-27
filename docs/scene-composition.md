@@ -49,6 +49,48 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 }
 ```
 
+**The route** comes from the mountain data. Where it passes behind a middle-ground house, tree or
+structure (a placed asset, or a town/wood shape inked `roof.*`, `wall.*` or `leaf.*`, never meadows,
+fields or lanes) above that thing's foot, it is hidden like a stretch behind a ridge (sparse dots, no
+dashes, no walked line); a nearer ground drawn over the thing, or the ground its art is clipped to, limits
+the outline to what is really seen, and gaps shorter than one dash are widened so they never draw as a stray
+dot. `"routeFrom": t` (0...1, top level, optional) is for a route that sets off beside or behind the
+viewpoint and first crosses the near ground (Aconcagua from Horcones, Arthur's Seat from Holyrood): the
+route is drawn only from that fraction of its length, where it enters the middle distance (camps before
+it are not drawn). Pick t from the route points
+(`--trail-stats P --dump` and the mountain file's `trail` t values): the start of the first run that lies
+on the middle-distance slopes.
+
+`"routeEdits": [{"from": i, "to": j, "points": [[x, y, visible], ...]}]` (top level, optional) redraws
+stretches of the route where the data's line reads wrong from this view: an out-and-back spur to a church
+(Kazbek), a hidden loop past a village or points that fall on the near layer between lifted ones and draw a
+hairpin (Toubkal). Points i...j of the mountain file's route (indices into the data, so ranges never shift)
+are replaced by the given frame points (raw, before `exaggeration`; visible 1/0); their elevation and t are
+interpolated between points i-1 and j+1, so camps, clock and pacing keep the data's t. The mountain data
+(and the JS golden fixtures checked against it) stay untouched. `"routeLeadup": [[x, y, visible], ...]` (frame
+points in walking order) draws the approach to the data's first point where the data starts mid-face
+(Matterhorn: from the Hörnli hut, so the line now climbs from the near bank's edge up the ridge foot to the hut);
+its points get t below 0, so camps and clock keep the data's t.
+
+**The walk is paced along the route as it is seen.** The session's progress is the share walked of the
+drawn route in view: the dash segments inside the viewport (inset by the hiker's margin) and not under a
+nearer foreground, chained in route order. So the hiker always stands on a drawn dash, and the walked line
+(the dashes up to the hiker turned solid accent) always ends at the hiker, from the first seen dash at the
+start to the last one at the end, even where the real route's first half is behind ridges, houses or trees
+(Everest, Cho Oyu, Denali). Only a route with no drawn dash in view falls back to the hiker held at the
+route point in view nearest its progress. **Front clouds hide the route:** its dots, dashes, walked line and
+camps are not drawn where a cloud bank drifting in front of the mountain is (the hiker and the summit flag
+stay on top). **Camps are tents ahead only:** a camp the hiker has already reached is not drawn (it sits on the
+walked line, where a filled triangle reads as an arrowhead); camps still ahead keep their pale tents. **The walk comes out of hiding with a lead-in:** where a walked run starts right after a stretch
+hidden behind a ridge, that stretch's last 90 frame units are dotted in the accent instead of the faint label
+dots, fading in toward the walked line (`TrailModel.walkEmerges`, `leadIn`), so the walk never starts from
+nothing on an open face. A run that starts where the drawn route starts (the data's first point, the frame
+edge, `routeFrom`) has no lead-in, nor one coming out from behind middle-ground houses or trees (points marked
+`behindArt`): accent dots would be painted over the roofs and crowns; there the faint hidden-route dots are left
+out too, so no dot sits on a roof or crown. Where a route's first drawn stretch lies
+flat along a cloud bank or the valley floor (Fuji's 5th-station traverse, Half Dome's valley trail), the scene's
+`routeFrom` starts it where it climbs out of the cloud or from behind the pine.
+
 ### `mountain` (all optional)
 
 | key | meaning | default |

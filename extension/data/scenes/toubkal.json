@@ -1,5 +1,6 @@
 {
  "note": "Jbel Toubkal's massif from the north edge of Imlil (1782 m) up the Mizane valley in June: the grey summit rocks at the head of the valley, bare of snow by mid-June, bare ochre and grey upper walls, the lower slopes dotted with thuriferous junipers, Aroumd's flat-roofed rammed-earth houses stacked on their spur at the valley head, the Kasbah du Toubkal on its knoll (moved a little right of its true bearing so it clears the plan card), then the valley floor of Imlil: walnut groves and poplars along the Mizane, terraced barley and maize, a few Imlil houses, a near terrace on the right with a big walnut and a poplar framing the view. Afternoon cumulus builds behind the massif; red-billed choughs and a booted eagle. Seasons: snow on the massif from December to April (Imlil frosted in winter), cherry orchards in blossom in April, walnuts gold in October.",
+ "routeEdits": [{"from": 70, "to": 76, "points": [[852, 545, 1], [838, 533, 1], [822, 520, 1]]}, {"from": 80, "to": 249, "points": [[745, 492, 0], [728, 480, 0], [738, 466, 0], [760, 456, 0]]}, {"from": 333, "to": 339, "points": [[864.8, 309.4, 0], [865.9, 309.4, 0], [864.6, 309.4, 0], [849.8, 295.2, 0], [837.4, 295.6, 0], [822.6, 292.2, 0], [812.3, 288.4, 0]]}],
  "mountain": {
   "snow": {
    "line": {

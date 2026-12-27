@@ -129,6 +129,33 @@ public enum TrailShaping {
             if !explained && length(pts, s - 1, e + 1) <= fillReach { for k in s...e { pts[k].visible = true } }
         }
         // 3. drop specks
+        return dropSpecks(pts)
+    }
+
+    /// A route point this far (frame units) or less above a standing thing's foot passes in front of it.
+    public static let footClear: CGFloat = 3
+
+    /// Dashes shorter than this (frame units) between two stretches hidden behind houses or trees stay hidden.
+    public static let bridgeRun = 30.0
+
+    /// Widens hidden gaps between two visible runs that are shorter than ``minRun`` or than five points (a thin trunk or a roof corner
+    /// over the route: they would draw as one stray dot) by hiding the neighbouring points on both sides until the
+    /// gap is a real hidden stretch.
+    public static func widenGaps(_ input: [TrailModel.Point]) -> [TrailModel.Point] {
+        var pts = input
+        for (s0, e0, vis) in runs(input) where !vis && s0 > 0 && e0 < input.count - 1 {
+            var s = s0, e = e0
+            while (length(pts, s - 1, e + 1) < minRun || e - s < 4) && (s > 1 || e < pts.count - 2) {
+                if s > 1 { s -= 1; pts[s].visible = false }
+                if e < pts.count - 2 { e += 1; pts[e].visible = false }
+            }
+        }
+        return pts
+    }
+
+    /// Hides visible runs shorter than ``minRun`` (they read as stray dashes); a route that is one run stays.
+    public static func dropSpecks(_ input: [TrailModel.Point]) -> [TrailModel.Point] {
+        var pts = input
         for (s, e, vis) in runs(pts) where vis && length(pts, s, e) < minRun && !(s == 0 && e == pts.count - 1) {
             for k in s...e { pts[k].visible = false }
         }

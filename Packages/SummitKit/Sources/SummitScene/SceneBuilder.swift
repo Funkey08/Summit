@@ -30,6 +30,28 @@ public struct SceneBuilder: Sendable {
                       focusX: CGFloat? = nil) -> SceneModel {
         let comp = mountain.custom ? nil : (compositions ?? assets.compositions)[mountain.id]
         var mountain = mountain
+        // a composition may redraw stretches of the route where the data's line reads wrong from this view
+        // (out-and-back spurs, loops); before the lift below, so edited points climb with the hero like the rest
+        if let edits = comp?["routeEdits"]?.array, !edits.isEmpty {
+            mountain.trail.points = Self.routeEdited(mountain.trail.points, edits: edits)
+        }
+        // ...and may draw the approach to the data's first point (`routeLeadup`, frame points [[x, y, visible], ...]
+        // in walking order) where the data starts mid-face: the route then comes out from behind the near ridge.
+        // The lead-up gets t below 0 (in units of the data route's frame length), so camps and clock keep theirs.
+        if let lead = comp?["routeLeadup"]?.array, !lead.isEmpty, let first = mountain.trail.points.first {
+            let q = lead.compactMap { v -> (Double, Double, Bool)? in
+                guard let a = v.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+                return (x, y, (a.count > 2 ? a[2].number ?? 1 : 1) != 0)
+            }
+            let data = mountain.trail.points
+            let dataLen = max(zip(data, data.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }, 1)
+            var toStart = 0.0, prev = (first.x, first.y), pre: [TrailPoint] = []
+            for p in q.reversed() {
+                toStart += hypot(p.0 - prev.0, p.1 - prev.1); prev = (p.0, p.1)
+                pre.insert(TrailPoint(x: p.0, y: p.1, elevation: first.elevation, visible: p.2, t: -toStart / dataLen), at: 0)
+            }
+            mountain.trail.points = pre + data
+        }
         // a composition may lift a flat skyline (low-relief views) within the allowed 1-2x
         if let ex = comp?["mountain"]?["exaggeration"]?.number, ex > 1.0001 {
             mountain = Self.exaggerated(mountain, by: ex)
@@ -37,6 +59,39 @@ public struct SceneBuilder: Sendable {
         let ctx = BuildContext(assets: assets, mountain: mountain, landscape: landscape, progress: progress, hour: hour,
                                season: season, seed: seed, size: size, focusX: focusX.map(Double.init), composition: comp)
         return ctx.run()
+    }
+
+    /// The route with the scene's `routeEdits` applied: each `{"from": i, "to": j, "points": [[x, y, visible], ...]}`
+    /// replaces data points i...j (indices into the data's route, 1 <= i <= j < count - 1) with the given frame
+    /// points; their elevation and t are interpolated by length between points i-1 and j+1, so camps, clock and
+    /// pacing keep the data's t. Edits are applied from the last range back, so every index refers to the data.
+    public static func routeEdited(_ pts: [TrailPoint], edits: [JSONValue]) -> [TrailPoint] {
+        var out = pts
+        let ranges = edits.compactMap { e -> (Int, Int, [JSONValue])? in
+            guard let a = e["from"]?.number, let b = e["to"]?.number, let p = e["points"]?.array else { return nil }
+            return (Int(a), Int(b), p)
+        }.sorted { $0.0 > $1.0 }
+        for (a, b, spec) in ranges where a >= 1 && b >= a && b + 1 < out.count {
+            let p0 = out[a - 1], p1 = out[b + 1]
+            let new = spec.compactMap { v -> (Double, Double, Bool)? in
+                guard let q = v.array, q.count >= 2, let x = q[0].number, let y = q[1].number else { return nil }
+                return (x, y, (q.count > 2 ? q[2].number ?? 1 : 1) != 0)
+            }
+            let chain = [(p0.x, p0.y)] + new.map { ($0.0, $0.1) } + [(p1.x, p1.y)]
+            var seg: [Double] = []
+            for i in 0..<(chain.count - 1) { seg.append(hypot(chain[i + 1].0 - chain[i].0, chain[i + 1].1 - chain[i].1)) }
+            let total = max(seg.reduce(0, +), 1e-9)
+            var acc = 0.0
+            var pts: [TrailPoint] = []
+            for (i, n) in new.enumerated() {
+                acc += seg[i]
+                let f = acc / total
+                pts.append(TrailPoint(x: n.0, y: n.1, elevation: p0.elevation + (p1.elevation - p0.elevation) * f,
+                                      visible: n.2, t: p0.t + (p1.t - p0.t) * f))
+            }
+            out.replaceSubrange(a...b, with: pts)
+        }
+        return out
     }
 
     /// The mountain with its vertical relief above the horizon scaled by `factor` (clamped to 1...2, the
@@ -609,40 +664,136 @@ final class BuildContext {
 
     // MARK: trail
 
+    /// A middle-ground thing the route can pass behind: its outline as drawn, its foot, and what covers it.
+    struct StandingOutline {
+        var path: CGPath
+        /// The y of its foot: a route point at or below `foot - footClear` passes in front of it.
+        var foot: CGFloat
+        /// The ground its art is clipped to (nil = none).
+        var clip: [CGPoint]?
+        /// Grounds drawn after it (nearer): where they cover the outline it is not seen, so it hides nothing there.
+        var nearer: [[CGPoint]]
+
+        func hides(_ q: CGPoint) -> Bool {
+            guard q.y < foot - TrailShaping.footClear, path.boundingBoxOfPath.contains(q), path.contains(q) else { return false }
+            if let clip, clip.count > 2, !Geo.contains(clip, q) { return false }
+            return !nearer.contains(where: { Geo.contains($0, q) })
+        }
+    }
+
+    /// Houses, trees and structures of the middle ground (placed assets, and town/wood `.art` shapes inked roof,
+    /// wall or leaf; never meadows, fields or lanes), as the route-hiding outlines ``makeTrail()`` uses.
+    func standingOutlines() -> [StandingOutline] { Self.standingOutlines(mid, assets: assets) }
+
+    static func standingOutlines(_ mid: [DepthItem], assets: AssetLibrary) -> [StandingOutline] {
+        let grounds: [(Double, [CGPoint], CGRect)] = mid.compactMap {
+            guard case .ground(let g) = $0.kind, g.polygon.count > 2 else { return nil }
+            let xs = g.polygon.map(\.x), ys = g.polygon.map(\.y)
+            let box = CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+            return ($0.depth, g.polygon, box)
+        }
+        func nearer(_ d: Double, _ box: CGRect) -> [[CGPoint]] {
+            grounds.filter { $0.0 > d && $0.2.intersects(box) }.map(\.1)
+        }
+        var out: [StandingOutline] = []
+        for item in mid {
+            switch item.kind {
+            case .instance(let i):
+                guard ["tree/", "house/", "structure/", "city/", "shrub/"].contains(where: { i.asset.hasPrefix($0) }),
+                      let a = assets[i.asset] else { continue }
+                let p = CGMutablePath(), t = i.transform
+                for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath, transform: t) }
+                if !p.isEmpty { out.append(StandingOutline(path: p, foot: i.anchor.y, clip: nil, nearer: nearer(item.depth, p.boundingBoxOfPath))) }
+            case .art(let g):
+                for s in g.shapes where ["roof.", "wall.", "leaf."].contains(where: { s.ink.key.hasPrefix($0) }) {
+                    for poly in s.polygons where poly.count > 2 {
+                        let p = CGMutablePath()
+                        p.addLines(between: poly)
+                        p.closeSubpath()
+                        let box = p.boundingBoxOfPath
+                        out.append(StandingOutline(path: p, foot: box.maxY, clip: g.clip, nearer: nearer(item.depth, box)))
+                    }
+                }
+            default: continue
+            }
+        }
+        return out
+    }
+
     func makeTrail() -> TrailModel {
         let raw = m.trail.points.map { TrailModel.Point(point: CGPoint(x: $0.x, y: $0.y), visible: $0.visible, t: $0.t) }
         // routes that start behind or beside the viewpoint project far outside the frame (and wrap at +-180
         // degrees of azimuth): cut them to the frame, then fit the line of sight to the ridges this scene draws
         // (runs end at a ridge line), and keep the hiker on the visible part of the route
-        let pts = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: ridges)
-        let pos = m.trail.position(at: progress)
-        var hiker = pos.map { CGPoint(x: $0.x, y: $0.y) }, drawnTo = progress
-        var hikerVisible = pos == nil ? false : (TrailShaping.visible(pts, at: progress) ?? false)
-        if let h = hiker {
-            // nearer foreground grounds and things (trees, rocks) paint over the route: a hiker there would vanish too
-            var fg: [CGPath] = []
-            for item in fore {
-                switch item.kind {
-                case .ground(let g) where g.polygon.count > 2:
-                    let p = CGMutablePath(); p.addLines(between: g.polygon); p.closeSubpath(); fg.append(p)
-                case .instance(let i):
-                    guard let a = assets[i.asset] else { continue }
-                    let p = CGMutablePath(), t = i.transform
-                    for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath, transform: t) }
-                    if !p.isEmpty { fg.append(p) }
-                default: continue
-                }
+        var pts = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: ridges)
+        // houses and trees of the middle ground are drawn under the route but stand in front of the stretch that
+        // runs behind them (a point inside one, above its foot): that stretch is out of sight like one behind a
+        // ridge, so the dashes and the walked line never cross roofs or tree crowns
+        let standing = standingOutlines()
+        if !standing.isEmpty {
+            var changed = false
+            let shaped = pts
+            for k in pts.indices {
+                guard standing.contains(where: { $0.hides(pts[k].point) }) else { continue }
+                pts[k].behindArt = true
+                if pts[k].visible { pts[k].visible = false; changed = true }
             }
-            if let k = TrailModel.holdIndex(pts, hiker: h, progress: progress, view: viewport,
-                                            covered: { q in fg.contains { $0.contains(q) } }) {
-                hiker = pts[k].point; hikerVisible = pts[k].visible; drawnTo = pts[k].t
+            if changed {
+                // a short stretch of dashes between two things it passes behind (between two crowns) reads as a
+                // stray dash: the route stays hidden across it
+                for (s, e, vis) in TrailShaping.runs(pts) where vis && s > 0 && e < pts.count - 1
+                    && TrailShaping.length(pts, s, e) < TrailShaping.bridgeRun
+                    && (shaped[s - 1].visible || shaped[e + 1].visible) {
+                    for k in s...e { pts[k].visible = false }
+                }
+                pts = TrailShaping.dropSpecks(TrailShaping.widenGaps(pts))
             }
         }
-        let camps = m.trail.camps.map { c -> TrailModel.CampMark in
+        // `routeFrom` (0...1): a route that sets off beside or behind the viewpoint first crosses the near ground,
+        // where a line reads as lying on the foreground, detached from the mountain: it is drawn only from where
+        // it enters the middle distance, and until then the hiker waits there
+        let routeFrom = max(0, min(1, composition?["routeFrom"]?.number ?? 0))
+        if routeFrom > 0 {
+            pts = TrailShaping.dropSpecks(pts.filter { $0.t >= routeFrom })
+            // a sliver of hidden route left before the first dash would draw as a stray dot
+            if let fv = pts.firstIndex(where: \.visible), fv > 0, TrailShaping.length(pts, 0, fv) < TrailShaping.minRun {
+                pts.removeFirst(fv)
+            }
+        }
+        let walkAt = max(progress, routeFrom)
+        let pos = m.trail.position(at: walkAt)
+        var hiker = pos.map { CGPoint(x: $0.x, y: $0.y) }, drawnTo = walkAt
+        var hikerVisible = pos == nil ? false : (TrailShaping.visible(pts, at: walkAt) ?? false)
+        // nearer foreground grounds and things (trees, rocks) paint over the route: a hiker there would vanish too
+        var fg: [CGPath] = []
+        for item in fore {
+            switch item.kind {
+            case .ground(let g) where g.polygon.count > 2:
+                let p = CGMutablePath(); p.addLines(between: g.polygon); p.closeSubpath(); fg.append(p)
+            case .instance(let i):
+                guard let a = assets[i.asset] else { continue }
+                let p = CGMutablePath(), t = i.transform
+                for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath, transform: t) }
+                if !p.isEmpty { fg.append(p) }
+            default: continue
+            }
+        }
+        let covered = { (q: CGPoint) in fg.contains { $0.boundingBoxOfPath.contains(q) && $0.contains(q) } }
+        // the walk is paced along the route as it is SEEN: progress is the share of the visible route in view
+        // (drawn dashes inside the viewport, not under the foreground) walked so far. The hiker is always on a
+        // visible dash, and the walked line (the dashes up to the hiker, turned solid) always ends at the hiker:
+        // a route whose first stretch is out of sight (behind ridges, houses or trees) still shows its walk
+        if let (h, t) = TrailModel.seenWalk(pts, progress: progress, view: viewport, covered: covered) {
+            hiker = h; hikerVisible = true; drawnTo = t
+        } else if let h = hiker,
+                  let k = TrailModel.holdIndex(pts, hiker: h, progress: walkAt, view: viewport, covered: covered) {
+            hiker = pts[k].point; hikerVisible = pts[k].visible; drawnTo = pts[k].t
+        }
+        let camps = m.trail.camps.filter { $0.t >= routeFrom }.map { c -> TrailModel.CampMark in
             let p = m.trail.position(at: c.t)
             return TrailModel.CampMark(name: c.name, point: CGPoint(x: p?.x ?? 0, y: p?.y ?? 0),
                                        visible: p == nil ? false : (TrailShaping.visible(pts, at: c.t) ?? false),
-                                       reached: progress >= c.t - 1e-6)
+                                       reached: drawnTo >= c.t - 1e-6)
         }
         return TrailModel(points: pts, progress: drawnTo, hiker: hiker,
                           hikerVisible: hikerVisible, camps: camps, summit: CGPoint(x: m.summit.x, y: m.summit.y),

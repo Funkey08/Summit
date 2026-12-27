@@ -1,5 +1,6 @@
 {
  "note": "Kazbek from the Church of Elijah the Prophet above Stepantsminda, looking west across the Terek: Gergeti Trinity Church alone on its grassy hilltop, the birch wood on the slope below it that the path climbs through, the stone houses of Gergeti with their red, green and blue tin roofs on the slope across the river, and Kazbek's white cone and glaciers behind, with a cloud belt on its lower flanks; a July meadow in front with wildflowers and a Caucasian birch framing the right edge; a griffon vulture circling, swifts.",
+ "routeEdits": [{"from": 41, "to": 87, "points": [[664, 635, 1], [672, 618, 1], [686, 604, 1], [705, 596, 1], [724, 592, 1]]}],
  "mountain": {
   "snow": {
    "line": {

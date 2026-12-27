@@ -549,6 +549,11 @@ public struct TrailModel: Sendable {
         public var point: CGPoint
         public var visible: Bool
         public var t: Double
+        /// Inside a middle-ground house, tree or town shape (above its foot): the route runs behind its art here.
+        public var behindArt: Bool = false
+        public init(point: CGPoint, visible: Bool, t: Double, behindArt: Bool = false) {
+            self.point = point; self.visible = visible; self.t = t; self.behindArt = behindArt
+        }
     }
     public struct CampMark: Sendable {
         public var name: String
@@ -598,6 +603,86 @@ extension TrailModel {
         guard !v.contains(hiker) || covered(hiker) else { return nil }
         return pts.indices.filter { v.contains(pts[$0].point) && !covered(pts[$0].point) }
             .min { abs(pts[$0].t - progress) < abs(pts[$1].t - progress) }
+    }
+
+    /// The walk paced along the route as it is seen: the drawn segments (both ends visible) inside `view` (inset by
+    /// `hikerInset`) and not `covered`, chained in route order; `progress` (0...1) is the share of their length
+    /// walked. Returns the hiker's point and the route t it stands at, always on a drawn dash, so the walked line
+    /// (``visibleRuns(_:upto:)`` at that t) ends exactly at the hiker. Nil when no drawn segment is in view.
+    public static func seenWalk(_ pts: [Point], progress: Double, view: CGRect,
+                                covered: (CGPoint) -> Bool = { _ in false }) -> (CGPoint, Double)? {
+        let v = view.insetBy(dx: hikerInset, dy: hikerInset)
+        let shown = pts.map { $0.visible && v.contains($0.point) && !covered($0.point) }
+        var segs: [(Int, Double)] = [], total = 0.0
+        for k in pts.indices.dropFirst() where shown[k - 1] && shown[k] && pts[k].t >= pts[k - 1].t {
+            let len = hypot(Double(pts[k].point.x - pts[k - 1].point.x), Double(pts[k].point.y - pts[k - 1].point.y))
+            segs.append((k, len)); total += len
+        }
+        guard total > 1e-9 else { return nil }
+        var want = max(0, min(1, progress)) * total
+        var k = segs[segs.count - 1].0, f = 1.0
+        for (j, len) in segs {
+            if want <= len { k = j; f = len > 1e-9 ? want / len : 1; break }
+            want -= len
+        }
+        let a = pts[k - 1], b = pts[k], span = b.t - a.t
+        if span <= 1e-12 {
+            // repeated t: the walked line takes every point of that t, so the hiker stands on the last of them
+            var e = k
+            while e + 1 < pts.count, pts[e + 1].visible, pts[e + 1].t - b.t <= 1e-12 { e += 1 }
+            return (pts[e].point, b.t)
+        }
+        if f >= 1 {
+            var e = k
+            while e + 1 < pts.count, pts[e + 1].visible, pts[e + 1].t - b.t <= 1e-12 { e += 1 }
+            return (pts[e].point, b.t)
+        }
+        let p = CGPoint(x: Double(a.point.x) + Double(b.point.x - a.point.x) * f,
+                        y: Double(a.point.y) + Double(b.point.y - a.point.y) * f)
+        return (p, a.t + span * f)
+    }
+
+    /// Frame units of hidden route, before the walked line's first dash, dotted in the accent (the walked lead-in).
+    public static let leadIn: CGFloat = 90
+    /// A lead-in with fewer dots than this (a hidden stretch shorter than ~3 dot gaps) is left out.
+    public static let leadInMinDots = 3
+
+    /// Where the walked line comes out of hiding: the first drawn point of each walked run (visible runs at `upto`)
+    /// whose route just before is hidden behind a ridge. The hidden stretch's last ``leadIn`` units are dotted in
+    /// the accent, fading in toward the walked line, so the walk reads as coming from behind the ridge instead of
+    /// starting from nothing on an open face. A run starting where the drawn route starts (its first point, cut at
+    /// the frame or by `routeFrom`) has no lead-in, nor one coming out from behind houses or trees (`behindArt`
+    /// anywhere on the hidden stretch): accent dots there would be painted over roofs and crowns.
+    public static func walkEmerges(_ pts: [Point], upto: Double) -> [Int] {
+        pts.indices.filter { f in
+            guard f > 0 && f + 1 < pts.count && pts[f].visible && pts[f + 1].visible && !pts[f - 1].visible
+                    && pts[f].t <= upto else { return false }
+            var k = f - 1
+            while k >= 0, !pts[k].visible {
+                if pts[k].behindArt { return false }
+                k -= 1
+            }
+            return true
+        }
+    }
+
+    /// Dots spaced `gap` along `path` (from one spacing in), each with its distance to the path's end.
+    public static func dots(along path: [CGPoint], gap: Double) -> [(CGPoint, Double)] {
+        guard path.count > 1, gap > 0 else { return [] }
+        let lens = zip(path, path.dropFirst()).map { hypot(Double($1.x - $0.x), Double($1.y - $0.y)) }
+        let total = lens.reduce(0, +)
+        var out: [(CGPoint, Double)] = [], carry = gap, done = 0.0
+        for k in 1..<path.count {
+            let a = path[k - 1], b = path[k], seg = lens[k - 1]
+            var s = carry
+            while s < seg - 0.5 * gap || (s < seg && k < path.count - 1) {
+                let f = s / max(seg, 1e-9)
+                out.append((CGPoint(x: Double(a.x) + Double(b.x - a.x) * f, y: Double(a.y) + Double(b.y - a.y) * f), total - done - s))
+                s += gap
+            }
+            carry = s - seg; done += seg
+        }
+        return out
     }
 
     /// The visible runs of the route (the dashed line): consecutive visible points, split wherever the route

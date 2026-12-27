@@ -88,7 +88,7 @@ public final class PosterRenderer {
             drawTrains(cg, t)
             drawKites(cg, t, unit: unit)
             drawHeadlamps(cg, t, unit: unit)
-            if showsTrail { drawTrail(cg, unit: unit) }
+            if showsTrail { drawTrail(cg, unit: unit, t: t) }
         }
         layer(.fore)
         dynamic {
@@ -1052,12 +1052,28 @@ public final class PosterRenderer {
         return p.indices.filter { keep[$0] }.map { p[$0] }
     }
 
-    func drawTrail(_ cg: CGContext, unit px: Double) {
+    func drawTrail(_ cg: CGContext, unit px: Double, t: Double = 0) {
         let tr = scene.trail
         let label = palette.ink("label")
         let pts = tr.points
         guard !pts.isEmpty else { return }
         cg.saveGState()
+        // the route runs on the mountain, behind the cloud banks drifting in front of it: its dots, dashes, walked
+        // line and camps are not drawn where a front cloud is (the hiker and the summit flag stay on top)
+        cg.saveGState()
+        let clouds = CGMutablePath()
+        for c in scene.frontClouds {
+            guard let a = assets[c.asset] else { continue }
+            let ct = cloudTransform(c, x: c.x(at: t))
+            for l in a.layers where l.tone == .base || l.tone == .line { clouds.addPath(l.path.cgPath, transform: ct) }
+        }
+        if !clouds.isEmpty {
+            let out = CGMutablePath()
+            out.addRect(CGRect(x: -4000, y: -4000, width: 9600, height: 8900))
+            out.addPath(clouds)
+            cg.addPath(out)
+            cg.clip(using: .evenOdd)
+        }
         cg.setLineCap(.round)
         cg.setLineJoin(.round)
         // the route behind ridges: dots evenly spaced along each hidden stretch (from the switch into it to the
@@ -1065,6 +1081,8 @@ public final class PosterRenderer {
         cg.setFillColor(label.alpha(0.4).cgColor)
         let gap = 7.0 * px, dot = 1.6 * px
         var hiddenHiker: CGPoint? = nil
+        let emerges = Set(TrailModel.walkEmerges(pts, upto: tr.progress))
+        var leadDots: [(CGRect, Double)] = []
         var i = 0
         while i < pts.count {
             guard !pts[i].visible else { i += 1; continue }
@@ -1094,18 +1112,25 @@ public final class PosterRenderer {
                     want -= seg
                 }
             }
-            var carry = gap   // the first dot sits one spacing in from the switch
-            for k in 1..<max(1, path.count) {
-                let a = path[k - 1], b = path[k]
-                let seg = hypot(Double(b.x - a.x), Double(b.y - a.y))
-                var s = carry
-                while s < seg - 0.5 * gap || (s < seg && k < path.count - 1) {
-                    let f = s / max(seg, 1e-9)
-                    cg.fill(CGRect(x: Double(a.x) + Double(b.x - a.x) * f - dot / 2, y: Double(a.y) + Double(b.y - a.y) * f - dot / 2,
-                                   width: dot, height: dot))
-                    s += gap
+            // the first dot sits one spacing in from the switch; where the walked line comes out of hiding at the end
+            // of this stretch, its last `leadIn` units are dotted in the accent, fading in toward the walked line
+            var lead = emerges.contains(e + 1) ? Double(TrailModel.leadIn) * px : 0
+            // where the route runs behind middle-ground houses or trees no dot is drawn: dots over roofs and crowns
+            // read as a path across them
+            let stretch = Array(pts[max(0, i - 1)...min(pts.count - 1, e + 1)])
+            let artBehind = stretch.contains(where: \.behindArt)
+            let dotted = TrailModel.dots(along: path, gap: gap)
+            // a hidden stretch too short for a few lead-in dots gets none: one faint accent dot reads as a speck
+            if lead > 0, dotted.filter({ $0.1 < lead }).count < TrailModel.leadInMinDots { lead = 0 }
+            for (q, toEnd) in dotted {
+                if artBehind, let near = stretch.min(by: { hypot(Double($0.point.x - q.x), Double($0.point.y - q.y))
+                    < hypot(Double($1.point.x - q.x), Double($1.point.y - q.y)) }), near.behindArt { continue }
+                if toEnd < lead {
+                    let w = 1 - toEnd / lead, d = (1.7 + 0.6 * w) * px
+                    leadDots.append((CGRect(x: Double(q.x) - d / 2, y: Double(q.y) - d / 2, width: d, height: d), 0.35 + 0.65 * w))
+                } else {
+                    cg.fill(CGRect(x: Double(q.x) - dot / 2, y: Double(q.y) - dot / 2, width: dot, height: dot))
                 }
-                carry = s - seg
             }
             i = e + 1
         }
@@ -1155,12 +1180,22 @@ public final class PosterRenderer {
         cg.setLineWidth(2.2 * px)
         cg.addPath(runs(tr.progress))
         cg.strokePath()
-        // camps: little tents
-        let tent = 4.2 * px
-        for c in tr.camps where c.visible {
-            let x = Double(c.point.x), y = Double(c.point.y)
-            fill(cg, [CGPoint(x: x - tent, y: y), CGPoint(x: x, y: y - tent * 1.5), CGPoint(x: x + tent, y: y)], c.reached ? Self.accent : label.alpha(0.8))
+        // the walk's lead-in: accent dots fading in where the walked line comes out from behind a ridge
+        for (r, a) in leadDots {
+            cg.setFillColor(Self.accent.alpha(a).cgColor)
+            cg.fillEllipse(in: r)
         }
+        // camps: little tents on the route still ahead. A camp already reached sits on the walked line, where a
+        // filled triangle reads as an arrowhead (audit-14: Table Mountain, Cotopaxi, Ben Nevis, Hallasan,
+        // Rucu Pichincha), so the walked line simply runs through it
+        let tent = 4.2 * px
+        for c in tr.camps where c.visible && !c.reached {
+            let x = Double(c.point.x), y = Double(c.point.y)
+            fill(cg, [CGPoint(x: x - tent, y: y), CGPoint(x: x, y: y - tent * 1.5), CGPoint(x: x + tent, y: y)], label.alpha(0.8))
+        }
+        cg.restoreGState()   // end of the cloud clip
+        cg.setLineCap(.round)
+        cg.setLineJoin(.round)
         // the summit flag
         let sx = Double(tr.summit.x), sy = Double(tr.summit.y)
         cg.setStrokeColor(label.cgColor)

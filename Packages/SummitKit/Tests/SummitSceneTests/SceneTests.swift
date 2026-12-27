@@ -38,6 +38,20 @@ func elements(_ p: CGPath) -> [(CGPathElementType, [CGPoint])] {
 
 // MARK: SVG path parser
 
+@Suite("Scene route edits")
+struct RouteEditTests {
+    @Test func routeEditsReplaceARangeAndKeepTheDataT() {
+        let pts = (0..<6).map { TrailPoint(x: Double($0) * 10, y: 0, elevation: Double($0) * 100, visible: true, t: Double($0) / 5) }
+        let edit = JSONValue.object(["from": .number(2), "to": .number(3),
+                                     "points": .array([.array([.number(25), .number(5), .number(0)])])])
+        let out = SceneBuilder.routeEdited(pts, edits: [edit])
+        #expect(out.count == 5)
+        #expect(out[2].x == 25 && out[2].y == 5 && !out[2].visible)
+        #expect(out[2].t > pts[1].t && out[2].t < pts[4].t)
+        #expect(out[3].t == pts[4].t && out.last?.t == 1)
+    }
+}
+
 @Suite("SVG path parser")
 struct SVGPathTests {
     @Test func absoluteCommands() throws {
@@ -265,6 +279,84 @@ struct BuilderTests {
                 #expect(ok, "\(e.id) at p=\(p): walked line leaves the visible trail")
             }
         }
+    }
+
+    @Test func walkedLineEndsAtTheHikerOnASeenRoute() throws {
+        // the walk is paced along the route as seen: on every peak at every checked progress the hiker stands on a
+        // drawn dash in view and the walked line (solid accent) is not empty and ends exactly at the hiker
+        let P = { (x: Double, v: Bool, t: Double) in TrailModel.Point(point: CGPoint(x: x, y: 500), visible: v, t: t) }
+        let pts = [P(0, false, 0), P(100, false, 0.3), P(200, true, 0.5), P(400, true, 1)]
+        let w = TrailModel.seenWalk(pts, progress: 0.4, view: CGRect(x: 0, y: 0, width: 1600, height: 900))
+        #expect(w?.0 == CGPoint(x: 280, y: 500), "40% of the seen route, though its first half is hidden")
+        let b = SceneBuilder(assets: Repo.assets)
+        var unseen = Set<String>()
+        for e in Repo.library.entries {
+            let m = try Repo.library.mountainWithLandscape(id: e.id)
+            for p in [0.05, 0.4, 0.95] {
+                let tr = b.build(mountain: m, progress: p, hour: 12).trail
+                guard let h = tr.hiker else { Issue.record("\(e.id) at p=\(p): no hiker"); continue }
+                // a route with no dash drawn at all (Denali: the West Buttress is on the far side) has nothing to walk
+                if !TrailModel.visibleRuns(tr.points).contains(where: { $0.count > 1 }) { unseen.insert(e.id); continue }
+                let end = TrailModel.visibleRuns(tr.points, upto: tr.progress).last { $0.count > 1 }?.last
+                let joined = end.map { hypot(Double($0.x - h.x), Double($0.y - h.y)) < 0.5 } ?? false
+                #expect(tr.hikerVisible && joined, "\(e.id) at p=\(p): walked line ends at \(String(describing: end)), hiker at \(h)")
+            }
+        }
+        #expect(unseen.isSubset(of: ["denali"]), "routes with no drawn dash: \(unseen.sorted())")
+    }
+
+    @Test func walkedLineComesOutOfHidingWithALeadIn() throws {
+        // a walked run never starts from nothing mid-route: each one starts at the drawn route's first point
+        // (trailhead, frame edge or routeFrom) or right after a hidden stretch, whose last leadIn units are dotted
+        // in the accent and fade in toward it (walkEmerges + dots(along:)); on every peak at 0.05/0.4/0.95
+        let P = { (x: Double, v: Bool, t: Double) in TrailModel.Point(point: CGPoint(x: x, y: 500), visible: v, t: t) }
+        let pts = [P(0, true, 0), P(50, true, 0.1), P(100, false, 0.3), P(300, false, 0.5), P(400, true, 0.6), P(500, true, 1)]
+        #expect(TrailModel.walkEmerges(pts, upto: 0.7) == [4])
+        #expect(TrailModel.walkEmerges(pts, upto: 0.55).isEmpty, "not walked yet: no lead-in")
+        var village = pts
+        village[3].behindArt = true
+        #expect(TrailModel.walkEmerges(village, upto: 0.7).isEmpty, "out from behind houses or trees: no accent dots over them")
+        let d = TrailModel.dots(along: [CGPoint(x: 50, y: 500), CGPoint(x: 400, y: 500)], gap: 7)
+        let toEnd = d.map(\.1)
+        let falling = zip(toEnd, toEnd.dropFirst()).allSatisfy { $0 > $1 }
+        #expect(falling && (toEnd.last ?? 99) <= 7, "lead-in dots run up to the walked line")
+        let b = SceneBuilder(assets: Repo.assets)
+        var leads = 0
+        for e in Repo.library.entries {
+            let m = try Repo.library.mountainWithLandscape(id: e.id)
+            for p in [0.05, 0.4, 0.95] {
+                let tr = b.build(mountain: m, progress: p, hour: 12).trail
+                let q = tr.points
+                let em = Set(TrailModel.walkEmerges(q, upto: tr.progress))
+                leads += em.count
+                for k in q.indices where k > 0 && k + 1 < q.count && q[k].visible && q[k + 1].visible
+                    && !q[k - 1].visible && q[k].t <= tr.progress {
+                    let behindArt = q[..<k].reversed().prefix { !$0.visible }.contains { $0.behindArt }
+                    #expect(em.contains(k) != behindArt, "\(e.id) at p=\(p): walked run from \(q[k].point): lead-in \(em.contains(k)), behind art \(behindArt)")
+                }
+            }
+        }
+        #expect(leads > 0)
+    }
+
+    @Test func routeHiddenBehindMiddleGroundHousesAndTrees() throws {
+        // no visible route point lies inside a middle-ground house, tree or town shape above its foot (where it
+        // would be drawn over the roof or crown), on any peak; a `routeFrom` scene draws nothing before it
+        let b = SceneBuilder(assets: Repo.assets)
+        var outlines = 0
+        for e in Repo.library.entries {
+            let m = try Repo.library.mountainWithLandscape(id: e.id)
+            let s = b.build(mountain: m, progress: 0.4, hour: 12)
+            let standing = BuildContext.standingOutlines(s.mid, assets: Repo.assets)
+            outlines += standing.count
+            let bad = s.trail.points.filter { q in q.visible && standing.contains { $0.hides(q.point) } }
+            #expect(bad.isEmpty, "\(e.id): \(bad.count) visible route points behind a house or tree, first \(String(describing: bad.first?.point))")
+        }
+        #expect(outlines > 0)
+        let s = b.build(mountain: try Repo.library.mountainWithLandscape(id: "aconcagua"), progress: 0.01, hour: 12)
+        let first = s.trail.points.first?.t ?? 0
+        #expect(first >= 0.04, "aconcagua's route should start where it enters the middle distance")
+        #expect(s.trail.progress >= 0.04, "the hiker waits where the drawn route begins")
     }
 
     @Test func noUnsupportedFlagStrings() throws {
