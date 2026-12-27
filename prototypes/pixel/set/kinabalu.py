@@ -566,6 +566,7 @@ def belt_masses(P):
                 elif s[y, x] == rp[3]:
                     s[y, x] = rp[2]
             del col
+        despeckle(m['spr'], passes=2)            # c6: clouds are no longer under the land's despeckle pass
     return masses
 
 
@@ -666,7 +667,11 @@ class Scene:
         img = self.base.copy()
         mark('land', img)
         if self.masses is not None:
+            before = img.copy()
             paint_masses(img, self.masses, fi / NF, mask=self.cmask)   # sin-periodic: no fi wrap
+            ch = img != before                                          # clean the cloud edges on the forest
+            zone = ch | np.roll(ch, 1, 0) | np.roll(ch, -1, 0) | np.roll(ch, 1, 1) | np.roll(ch, -1, 1)
+            despeckle(img, mask=zone & ~self.cmask, passes=1)
         mark('clouds', img)
         return img
 
