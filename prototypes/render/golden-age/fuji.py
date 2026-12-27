@@ -123,7 +123,8 @@ def build(mode, W, H):
             depth = r2.uniform(45, 110) * centre
             lean = (fx - sx) * 0.15 * depth / 100
             edge += [(fx + fw, base + 2), (fx + fw * 0.45 + lean * 0.4, base + depth * 0.4),
-                     (fx + fw * 0.1 + lean * 0.8, base + depth * 0.8), (fx + lean, base + depth),
+                     (fx + fw * 0.2 + lean * 0.8, base + depth * 0.8), (fx + fw * 0.12 + lean, base + depth),
+                     (fx - fw * 0.22 + lean * 0.97, base + depth * 0.97),
                      (fx - fw * 0.3 + lean * 0.5, base + depth * 0.5), (fx - fw, base + 3)]
         elif kind < 0.88:    # broad short lobe of snow, lopsided
             fw = r2.uniform(14, 28)
@@ -138,8 +139,9 @@ def build(mode, W, H):
         k += 1
     snow = path([(1200, -10)] + edge + [(400, -10)])
     # a few detached snow patches lower down the main gullies (not a row of streaks)
+    # c18: the two detached patches lower down read as floating slivers/stray marks at app size: dropped
     streaks = ""
-    for (gx, gy, ln, w_) in [(712, 528, 34, 5.0), (905, 512, 26, 4.0)]:
+    for (gx, gy, ln, w_) in []:
         lean = (gx - sx) * 0.15 * ln / 100
         streaks += path([(gx - w_, gy), (gx + w_ * 0.6, gy + 2), (gx + lean + 0.8, gy + ln), (gx + lean - 0.8, gy + ln * 0.9)]) + " "
     snow_all = snow + " " + streaks
