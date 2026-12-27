@@ -215,6 +215,7 @@ class Scene:
         # far golden flat between the ridge and the water (lighter than the near bank: farther)
         for x in range(W):
             fy = 129 + int(round(1.5 * (n1(x * 0.05 + 70) - 0.5))) + (int((70 - x) * 0.05) if x < 70 else 0)
+            fy += int(round(6 * max(0.0, n1(x * 0.04 + 90) - 0.55) / 0.45))   # pm10: shrub spurs reach the shore
             for y in range(fy, LAKE0 + 2):
                 img[y, x] = far[0] if (n2(x / 9.0 + 3, (y // 2) * 0.8) > 0.55) else far[1]
         # a small open timber shelter with a pyramidal roof on the far shore (ref-2, ref-6): ~8 m wide at ~400 m
