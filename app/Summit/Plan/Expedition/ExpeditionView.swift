@@ -559,13 +559,13 @@ struct PlanTicket: View {
                 if let m, SeasonRule.applies(to: m) {
                     label("Season")
                         .padding(.leading, 14)
-                    LookControls(mountain: m, look: $model.look, only: .season)
+                    LookControls(mountain: m, look: $model.look, only: .season, printed: true)
                 }
             }
             HStack(alignment: .center, spacing: 12) {
                 label("Set off")
                 if let m {
-                    LookControls(mountain: m, look: $model.look, only: .setOff)
+                    LookControls(mountain: m, look: $model.look, only: .setOff, printed: true)
                 }
                 Spacer(minLength: 14)
                 PeakStepper(onPaper: true)

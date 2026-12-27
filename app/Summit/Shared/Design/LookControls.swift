@@ -18,6 +18,9 @@ struct IconSegments<ID: Hashable>: View {
     var dark: Bool = false
     /// Show every label, not only the chosen one's.
     var labelsAlways: Bool = false
+    /// Printed on paper (the poster ticket): no track or pill, the chosen item in ink with an
+    /// accent rule under it, like the ticket's printed durations.
+    var printed: Bool = false
     var choose: (ID) -> Void
     @Namespace private var ns
 
@@ -38,14 +41,22 @@ struct IconSegments<ID: Hashable>: View {
                                 .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
                         }
                     }
-                    .foregroundStyle(on ? (dark ? Palette.ink : .white) : (dark ? Color.white.opacity(0.88) : Palette.ink.opacity(0.78)))
-                    .padding(.horizontal, on || labelsAlways ? 11 : 8)
-                    .frame(minWidth: 30, minHeight: 28)
+                    .foregroundStyle(printed ? (on ? Palette.ink : Palette.muted)
+                                     : on ? (dark ? Palette.ink : .white) : (dark ? Color.white.opacity(0.88) : Palette.ink.opacity(0.78)))
+                    .padding(.horizontal, printed ? 6 : on || labelsAlways ? 11 : 8)
+                    .frame(minWidth: printed ? 24 : 30, minHeight: printed ? 26 : 28)
                     .background {
-                        if on {
+                        if on && !printed {
                             Capsule()
                                 .fill(dark ? Color.white : Palette.ink)
                                 .matchedGeometryEffect(id: "pill", in: ns)
+                        }
+                    }
+                    .overlay(alignment: .bottom) {
+                        if on && printed {
+                            Rectangle().fill(Palette.accent).frame(height: 2)
+                                .padding(.horizontal, 4)
+                                .matchedGeometryEffect(id: "rule", in: ns)
                         }
                     }
                     .contentShape(Capsule())
@@ -56,8 +67,8 @@ struct IconSegments<ID: Hashable>: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(Capsule().fill(dark ? Palette.glass : Palette.ink.opacity(0.06)))
+        .padding(printed ? 0 : 3)
+        .background(Capsule().fill(printed ? Color.clear : dark ? Palette.glass : Palette.ink.opacity(0.06)))
     }
 }
 
@@ -72,6 +83,8 @@ struct LookControls: View {
     var stacked: Bool = true
     /// Show only one of the two controls, without its caption (a host lays out its own labels).
     var only: Part? = nil
+    /// With `only`: printed on paper (no track or pill), for the poster ticket.
+    var printed: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Part { case setOff, season }
@@ -83,13 +96,13 @@ struct LookControls: View {
         if let only {
             switch only {
             case .setOff:
-                IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark) { t in
+                IconSegments(items: timeItems, selection: look.timeOfDay, dark: dark, printed: printed) { t in
                     update { $0.timeOfDay = t }
                 }
                 .accessibilityLabel("Set off")
             case .season:
                 if seasons {
-                    IconSegments(items: seasonItems, selection: look.shownSeason(for: mountain), dark: dark) { s in
+                    IconSegments(items: seasonItems, selection: look.shownSeason(for: mountain), dark: dark, printed: printed) { s in
                         update { $0.season = s == SeasonRule.typical(for: mountain) ? nil : s }
                     }
                     .accessibilityLabel("Season")
