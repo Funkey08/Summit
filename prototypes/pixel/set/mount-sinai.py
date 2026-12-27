@@ -405,7 +405,7 @@ class Scene:
         for tx in (X0, 212, 232, X1 - 3):
             for y in range(WT - 2, WB + 1):
                 for x in range(tx, tx + 4):
-                    img[y, x] = wh if x < tx + 2 else ws
+                    img[y, x] = (P("white", 1) if y < WT else wl) if x < tx + 2 else wh
         for y in range(WB - 5, WB):                                   # the old gate (walled up) and a postern
             for x in (203, 204):
                 img[y, x] = ws
