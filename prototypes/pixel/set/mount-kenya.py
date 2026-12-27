@@ -858,8 +858,9 @@ def silver_bush(img, P, x, yb, w_m):
     rr = rng(int(x * 31 + yb))
     wp = max(5, int(round(w_m * s * 2.2)))
     hp = max(2.5, wp * (0.34 + rr.random() * 0.1))       # cycle 5: rounder bushes, not flat pale stones
-    if wp < 9:
-        hp = max(2.0, wp * 0.34)                           # small far bushes stay low mounds (no triangles)
+    if wp < 14:
+        hp = max(2.6, wp * 0.48)                           # c7: small far bushes are round tufts, never flat dashes
+        wp = min(wp, 8)
     nb = vnoise(int(rr.random() * 9999))
     x0 = x - wp // 2
     for i in range(wp):
@@ -870,7 +871,7 @@ def silver_bush(img, P, x, yb, w_m):
         h = max(1, int(round(h)))
         for j in range(h):
             if j == h - 1:
-                c = sv[0] if u < 0.6 else sv[1]             # sunlit shoot tips on the lit side
+                c = sv[0] if (u < 0.6 and wp >= 9) else sv[1]   # sunlit tips (c7: small far tufts stay mid-tone)
             elif j == 0 or u > 0.7:
                 c = sv[2]                                  # shade at the foot and on the right
             else:
