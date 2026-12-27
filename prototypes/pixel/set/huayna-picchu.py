@@ -258,6 +258,8 @@ class Scene:
                 if ft[x] >= 999:
                     continue
                 yy = int(ft[x] + off + (x - xs) * 0.02)
+                if n2(x / 4.0 + off * 7, 40.0) > 0.78:
+                    continue                                                  # a collapsed stretch, grass over it
                 for j in range(hgt):
                     if yy + j < H - 20:
                         fg[yy + j, x] = wl[1] if (x // 3 + j) % 4 else wl[2]
