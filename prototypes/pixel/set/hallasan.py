@@ -24,6 +24,8 @@ FLAT = 0.78                         # vertical squeeze about the horizon: 1.57x 
 ZOOM = 1.40                         # poster enlargement of the shield about its foot (one factor in x and y)
 LIGHT = 'left'                      # noon sun in the south: the left (south-facing) flank a little brighter
 BASE_ELEV = 600                     # the shield's foot at the horizon row (the mid-slope plain)
+GULLIES = [(-1.05, 0.06), (-0.72, 0.05), (-0.45, 0.07), (-0.18, 0.045), (0.12, 0.06), (0.4, 0.05),
+           (0.7, 0.07), (1.0, 0.05)]                  # broad forested gullies down the shield (fan coordinate)
 
 PAL = {
     'noon': dict(
@@ -132,6 +134,18 @@ class Scene:
                 f -= 0.2                                         # the lit skyline lip on the sun side
             if zi == 2:
                 f += 0.30 * min(1.0, max(0.0, (1400 - e) / 800.0))    # the forest darkens toward its foot (nearer)
+                # pm9 (lead pm8: mottled flat haze): structure. Above ~1150 m a lighter grass/shrub zone below the
+                # Sasa; under it darker forest stands that follow broad gullies falling from the dome
+                if e > 1150:
+                    f -= 0.36 * min(1.0, (e - 1150) / 120.0)
+                else:
+                    ang = (xq - M.sx) / max(12.0, (y - M.sy) * 2.4)
+                    for (ga, gw) in GULLIES:
+                        a2 = ga + 0.03 * math.sin(y * 0.3 + ga * 11)
+                        gv = 1 - abs(ang - a2) / (gw * 1.3)
+                        if gv > 0:
+                            f += 0.38 * min(1.0, gv * 2.2) * min(1.0, (1150 - e) / 120.0)
+                            break
             k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
             img[y, x] = ramp[k]
             # 20 October: the broadleaf belt only starts to turn; at 12-17 km the haze swallows it (no rust stands)
