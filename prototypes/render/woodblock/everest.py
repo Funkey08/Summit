@@ -37,8 +37,10 @@ PAL = {
                  snowsh2="#7085b8", rock="#3a3442", rock2="#5a4e52", band="#b49a72", key="#4a5a90", flute="#c3cee4",
                  gap="#9aa9c9", cloud="#ffffff", cloudsh="#d5deec", cloudsh2="#a7b5cf", crest="#3b3536", crest2="#5a5050",
                  crestkey="#1c1a22", flags=["#2f6fb8", "#f4f1e6", "#c8402e", "#3f8a4c", "#e6b93a"], pole="#2a2424"),
-    "night": dict(sky0="#070b26", sky1="#2c3d78", far="#3a4a80", far2="#2c3a6c", snow="#d4dcf0", snowsh="#7486b8",
-                  snowsh2="#56689c", rock="#141830", rock2="#1e2440", band="#8a88ac", key="#28335e", flute="#9aaad0",
+    # c13 (audit c12: the night kept the day's snow values): shade faces two steps deeper, only the
+    # moon-facing planes stay pale
+    "night": dict(sky0="#070b26", sky1="#2c3d78", far="#34437a", far2="#26325f", snow="#cfd8ee", snowsh="#4a5a92",
+                  snowsh2="#2c3868", rock="#141830", rock2="#1e2440", band="#8a88ac", key="#28335e", flute="#9aaad0",
                   gap="#26326a", cloud="#6f80b2", cloudsh="#4a5b90", cloudsh2="#33427a", crest="#0e1124", crest2="#181c36",
                   crestkey="#05060f", flags=["#2a3e78", "#8a90b4", "#5a3050", "#2a4a58", "#6a6050"], pole="#05060f"),
     "dusk": dict(sky0="#2a2f6e", sky1="#f3b98e", far="#c9a3b6", far2="#a68aa8", snow="#ffe1c8", snowsh="#9f93bf",
@@ -341,16 +343,28 @@ def draw(v, mode):
     v.keyline(pts(L2, -20, 1100), p["key"], 1.0, seed=1)
     # the wind plume off the summit (streams to the right, as in ref-1), a thin layered bokashi streak
     if mode != "night":
-        # a lobed streak that thins and breaks up downwind (each puff its own size, like a carved block)
+        # c13 (audit c12: a flat grey sausage): a thin wind-torn streamer that leaves the summit rock itself,
+        # thins downwind and tears into a few ragged shreds with widening gaps (ref-1)
         prng = np.random.default_rng(91)
-        puffs = []
-        for k in range(7):
-            t = k / 6
-            puffs.append((SX + 18 + t * 200 + prng.uniform(-4, 4), SY - 5 - 9 * math.sin(t * 2.4) + prng.uniform(-2, 2),
-                          44 - 18 * t + prng.uniform(-3, 3), 15 - 7 * t + prng.uniform(-1.5, 1.5)))
-        mpl = v.ellipse_mask(puffs) * v.mask([[(SX - 4, SY + 2), (SX + 300, SY - 50), (SX + 300, SY + 14), (SX + 20, SY + 16)]])
-        v.hbokashi(mpl, p["cloud"], SX + 20, p["cloudsh"], SX + 260, alpha=0.9)
-        v.fill(v.ellipse_mask([(x + 4, y + h * 0.5, w * 0.8, h * 0.35) for x, y, w, h in puffs[:6]]) * mpl, p["cloudsh2"], alpha=0.5)
+        segs = [(0.0, 0.42), (0.47, 0.66), (0.72, 0.83), (0.88, 0.95)]
+        span = 250.0
+        shreds = []
+        for a, b in segs:
+            tt = np.linspace(a, b, 14)
+            top, bot = [], []
+            for t in tt:
+                x = SX - 2 + t * span
+                yc = SY + 4 - 16 * t + 5 * math.sin(t * 7.0)
+                th = 13.0 * (1 - t) ** 0.9 * min(1.0, 0.25 + t / 0.12) + 1.5
+                taper = min(1.0, (t - a) / 0.04 + 0.25, (b - t) / 0.05 + 0.15) if a > 0 else min(1.0, (b - t) / 0.05 + 0.15)
+                yc += 0 if t > 0.1 else (0.1 - t) * 40  # the root hugs the summit's lee slope
+                top.append((x, yc - th * 0.45 * taper + prng.uniform(-0.8, 0.8)))
+                bot.append((x + 3, yc + th * 0.55 * taper + prng.uniform(-1.2, 1.2)))
+            shreds.append(top + bot[::-1])
+        mpl = v.mask(shreds)
+        v.hbokashi(mpl, p["cloud"], SX, p["cloudsh"], SX + span, alpha=0.85)
+        # a shade slip along the streamer's underside, only near the summit where it is thick
+        v.fill(mpl * v.mask([[(SX, SY + 6), (SX + 110, SY - 10), (SX + 110, SY + 20), (SX, SY + 20)]]), p["cloudsh2"], alpha=0.35)
     # --- layer 3: West Shoulder and Nuptse, nearer, brighter ---------------------------------------
     m3 = layer_mask(v, L3)
     v.bokashi(m3, p["snow"], 230, p["snowsh"], 660, gamma=1.3)
@@ -446,13 +460,31 @@ def draw(v, mode):
     v.keyline(cairn, p["crestkey"], 1.2, seed=73)
     pole = (kx - 2, ky - 96)
     v.keyline([(kx - 2, ky - 40), pole], p["pole"], 1.6, seed=74)
-    prayer_flags(v, p, [(pole[0], pole[1], v.fx0 + fw * 0.34, 812, 18), (pole[0], pole[1] + 10, v.fx0 + fw * 0.22, 800, 12),
+    # c13 (audit c12: strings ended mid-slope): each lower string ends at a stake set in a small stone pile
+    # standing on the crest surface
+    cxs, cys = [q[0] for q in crest[1:-2]], [q[1] for q in crest[1:-2]]
+    ends = []
+    for ex in (v.fx0 + fw * 0.22, v.fx0 + fw * 0.34):
+        gy = float(np.interp(ex, cxs, cys))
+        ends.append((ex, gy - 30))
+        st = [(ex - 11, gy + 6), (ex - 8, gy - 4), (ex - 2, gy - 9), (ex + 5, gy - 7), (ex + 11, gy + 6)]
+        v.fill(v.mask([st]), p["crest"])
+        v.fill(v.mask([[(ex - 7, gy - 3), (ex - 2, gy - 8), (ex + 3, gy - 6), (ex - 1, gy - 2)]]), p["crest2"])
+        v.keyline(st, p["crestkey"], 1.0, seed=int(ex))
+        v.keyline([(ex, gy - 6), (ex, gy - 32)], p["pole"], 1.4, seed=int(ex) + 1)
+    prayer_flags(v, p, [(pole[0], pole[1], ends[1][0], ends[1][1], 30), (pole[0], pole[1] + 10, ends[0][0], ends[0][1], 20),
                         (pole[0], pole[1] + 4, v.fx0 - 30, ky - 30, 10)], 75)
     if mode == "night":
-        # a headlamp on the crest: one climber starting down
-        hx, hy = v.fx0 + fw * 0.3, 808
-        v.radial(v.ellipse_mask([(hx, hy, 30, 30)]), "#ffd27a", hx, hy, 2, 30, alpha=0.5)
-        v.dots([(hx, hy)], "#fff1c0", 1.8)
+        # c13 (audit c12: a glow blob with no source): the light now comes from a small trekking tent
+        # pitched on the crest, its canvas lit from inside
+        tx = v.fx0 + fw * 0.28
+        ty = float(np.interp(tx, cxs, cys)) + 4
+        v.radial(v.ellipse_mask([(tx, ty - 10, 46, 26)]), "#ffc870", tx, ty - 10, 6, 46, alpha=0.22)
+        tent = [(tx - 22, ty), (tx - 4, ty - 24), (tx + 2, ty - 25), (tx + 24, ty)]
+        v.fill(v.mask([tent]), "#f0b45a")
+        v.fill(v.mask([[(tx - 1, ty - 24), (tx + 2, ty - 25), (tx + 24, ty), (tx + 8, ty)]]), "#c98638")
+        v.fill(v.mask([[(tx - 6, ty), (tx - 1, ty - 13), (tx + 3, ty)]]), "#fff0c4")
+        v.keyline(tent, p["crestkey"], 1.1, seed=77)
     v.paper(0.010 if mode != "night" else 0.007)
 
 
