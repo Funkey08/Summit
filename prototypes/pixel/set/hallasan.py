@@ -128,8 +128,8 @@ class Scene:
             zi = 1 if e >= 1400 else 2                      # rock only on the drawn crown (no stray flecks)
             ramp = zones[zi]
             xq = (x // 2) * 2
-            f = (0.40 + 0.0024 * (xq - M.sx) + (0.30 if zi != 2 else 0.17) * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
-                 + 0.14 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
+            f = (0.40 + 0.0024 * (xq - M.sx) + 0.17 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
+                 + 0.09 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
             if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
                 f -= 0.2                                         # the lit skyline lip on the sun side
             if zi == 2:
