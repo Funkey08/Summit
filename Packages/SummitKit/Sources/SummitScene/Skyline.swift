@@ -443,8 +443,14 @@ extension BuildContext {
             let sink = r.range(k0, k1)
             let lowest = max(g0.y, g1.y), highest = min(g0.y, g1.y)
             let yb = lowest + sink - spec.lift
-            let (h0, h1) = spec.heights ?? (4, 9)
-            var h = r.range(h0, h1) * s
+            var h: Double
+            if !spec.profile.isEmpty {
+                // a district of towers on its ground peaks where the real towers are, like a flat-based layer
+                h = Geo.yAt(spec.profile, x + w / 2) * r.range(0.6, 1.0) * s
+            } else {
+                let (h0, h1) = spec.heights ?? (4, 9)
+                h = r.range(h0, h1) * s
+            }
             if r.chance(spec.tall) { h *= r.range(1.2, 1.45) }
             // measured from the uphill side, so the roofline stands clear of the slope
             h += lowest - highest
