@@ -26,7 +26,7 @@ PAL = {                             # High Atlas spring: dark andesite wall, och
         sky=['#3a74c2', '#4885cf', '#5c97d8', '#76a9df', '#93bce6', '#b1cfec'],
         sun='#fffbea', cloud=['#ffffff', '#e4e9f0', '#bfcad8'],
         snow=['#f6f8fb', '#d5deeb', '#aab7cc'],
-        rock=['#8e7c72', '#6f6162', '#564a4e', '#3f3539'],                  # dark grey-brown andesite
+        rock=['#9c8a7c', '#7f706a', '#655858', '#4c4044'],                  # dark grey-brown andesite
         ochre=['#dcae78', '#c3905e', '#a5734b', '#82593c'],                 # sunburnt slopes, rust
         haze=['#b9b2bf', '#a09cb0'],                                        # far side ridges
         green=['#a6c75c', '#80a947', '#5e8737', '#41642a'],                 # terraces, walnuts, poplars
