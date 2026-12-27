@@ -175,6 +175,31 @@ def paint_abang(P, img):
         x += w + int(r.random() * 2)
 
 
+def _drop_small(mask, min_px):
+    """Remove 4-connected components smaller than min_px (as half-dome.drop_small)."""
+    lab = np.zeros(mask.shape, dtype=np.int32)
+    out = mask.copy()
+    hh, ww = mask.shape
+    cur = 0
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if lab[y0, x0]:
+            continue
+        cur += 1
+        stack, comp = [(y0, x0)], []
+        lab[y0, x0] = cur
+        while stack:
+            y, x = stack.pop()
+            comp.append((y, x))
+            for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= yy < hh and 0 <= xx < ww and mask[yy, xx] and not lab[yy, xx]:
+                    lab[yy, xx] = cur
+                    stack.append((yy, xx))
+        if len(comp) < min_px:
+            for y, x in comp:
+                out[y, x] = False
+    return out
+
+
 def paint_cone(P, img, tod):
     """Upper cone olive-brown scoria with radial gullies, lower green casuarina/scrub in tongues up the
     gullies, old blackish lava at the left foot (ref-3)."""
@@ -193,7 +218,7 @@ def paint_cone(P, img, tod):
     right = phi > 0.32 + (g2 - 0.5) * 0.3 + (rough - 0.5) * 0.1   # the shaded side: a ridge line from the rim
     # pm10 (lead-review-pm9: a checkerboard of brown squares): broad lava flows in 3 tones, each a wide
     # tongue along the fall line (low angular frequency, smooth in altitude), lit left, shaded right
-    fl = vnoise(64)(phi * 7 + 5) + (n2(phi * 3 + 20, a * 1.6) - 0.5) * 0.25
+    fl = vnoise(64)(phi * 4 + 5) + (n2(phi * 2 + 20, a * 1.2) - 0.5) * 0.3
     s_idx = np.where(right, np.where(fl > 0.58, 3, 2), np.where(fl < 0.42, 0, 1))
     c = np.array(sc)[s_idx]
     # green: crowns of casuarina/scrub as 2-D patches, darker in the gullies and on the right
@@ -203,10 +228,11 @@ def paint_cone(P, img, tod):
     # the lit scoria crest row under the summit skyline (no outline: one value step)
     c = np.where((YY == CONE[XX]) & (a > 0.6), sc[0] if tod != 'night' else sc[0], c)
     # old lava fields at the left foot: blocky black-brown tongues following the fall line, patched with grass
-    lvn = n2(phi * 22 + 7, a * 5 + 3)                           # tongues along the fall line (radial)
+    lvn = n2(phi * 10 + 7, a * 3 + 3)                           # pm10: broader fields (narrow tongues read as logs)
     # extent tapers to the east as a soft envelope (no vertical edge): reach in altitude falls with x
     reach = 0.34 * np.clip(1 - np.abs(XC - 140) / 42, 0, 1) ** 0.7 + (g2 - 0.5) * 0.16 - (g > 0.6) * 0.05
     lava = (a < reach) & (lvn > 0.48) & (YY < WY - 1)
+    lava = _drop_small(lava & m, 40)                            # pm10: no stray sticks/flecks of lava
     lv_idx = np.clip((n2(phi * 40, a * 12) > 0.6).astype(int) + (g > 0.62), 0, 2)
     c = np.where(lava, np.array(lv)[lv_idx], c)
     grass = lava & (n2(phi * 30 + 90, a * 9) > 0.68)
