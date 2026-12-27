@@ -7,7 +7,7 @@ import time
 import numpy as np
 
 from paper import (Scene, W, H, band, circle, cloud, crescent, load_peak, rect, resample,
-                   ridge_design, wavy)
+                   ridge_design, scallop, wavy)
 
 NOON = dict(
     sky0="#d6e6e2", sky1="#bfd8de", sky2="#a7c8d7", sun="#fae3a0", sun2="#f6d27e",
@@ -187,7 +187,7 @@ def maple(sc, x, y, scale, p, seed):
             bx = x + rnd.uniform(-150, 150) * s - k * 10 * s
             by = y - (250 + rnd.uniform(-60, 70)) * s - k * 18 * s
             r = rnd.uniform(48, 74) * s * (1 - 0.15 * k)
-            blobs.append(circle(bx, by, r, n=36, ry=r * 0.78))
+            blobs.append(scallop(bx, by, r, r * 0.78, lobes=rnd.choice([7, 8, 9]), phase=rnd.random() * 6))
         sc.add(blobs, tone, sh=4.5)
 
 

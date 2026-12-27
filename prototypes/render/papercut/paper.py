@@ -88,6 +88,16 @@ def circle(cx, cy, r, n=72, ry=None):
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + ry * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
+def scallop(cx, cy, r, ry, lobes=8, phase=0.0, n=144, depth=0.09):
+    """Scalloped (lobed) cut edge, e.g. a maple or broadleaf canopy cut with round bites."""
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        k = 1 - depth + depth * abs(math.sin(lobes * a / 2 + phase))
+        pts.append((cx + r * k * math.cos(a), cy + ry * k * math.sin(a)))
+    return pts
+
+
 def crescent(cx, cy, r, off=0.45, n=90):
     """Lit crescent: outer circle minus a circle shifted to the upper-left (lit side right/below)."""
     pts = []
