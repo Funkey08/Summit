@@ -314,10 +314,10 @@ class Scene:
                 xx = cx + dx
                 if 0 <= xx < W:
                     c = body
-                    if edges and hw > 0 and (dx == -hw or (dx == -hw + 1 and hw >= 3)):
-                        c = lit
-                    elif edges and dx == hw and hw > 0:
-                        c = shade
+                    if edges and hw > 0 and dx <= -hw + 1:
+                        c = lit                                      # a 2-px lit side (no 1-px combing)
+                    elif edges and dx == hw and hw > 0 and (k + phase) % 3 != 2:
+                        c = shade                                    # the shade edge broken at every tier
                     img[y, xx] = c
         tip = base - h
         x = x + lean
