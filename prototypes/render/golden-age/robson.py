@@ -62,7 +62,7 @@ PAL = {
         sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
         rock="#b07c88", rock_mid="#986a7e", rock_sh="#6e5276", rock_sh2="#62486c", snow="#ffd8c0", snow_sh="#a898cc",
         wall="#3a3a4e", wall_rock="#7a6278", forest="#262634", forest2="#181824",
-        meadow="#6a6248", meadow2="#585238", lawn="#5a5440", lawn2="#4c4636", river="#6c5c98", river_hi="#b09ac8",
+        meadow="#6a6248", meadow2="#585238", lawn="#5a5440", lawn2="#4c4636", river="#5e5680", river_hi="#8e86ac",
         fireweed="#a84a6a", rail="#4a3430", rail_sh="#322220",
         hut="#7a4a36", hut_roof="#3a2a30", win="#ffcf6a", moon=None),
 }
@@ -278,7 +278,7 @@ def build(mode, W, H):
     # the CN mainline along the forest foot (~1 km out) with a long freight: double-stack wells ~6 m (about 9 px),
     # the locomotive 22 m (about 30 px) at the head, heading west (left); a pale ballast line under it
     TY = 711.0
-    s.rect(360, TY, 760, 2.2, {"noon": "#8c8670", "night": "#3a3e6e", "dusk": "#6a5e58"}[mode])
+    s.rect(360, TY, 1280, 2.2, {"noon": "#8c8670", "night": "#3a3e6e", "dusk": "#6a5e58"}[mode])
     cars = {"noon": ["#8a4a36", "#4a5a6e", "#6a6a4a", "#7a3a30", "#3e4a5a"],
             "night": ["#1c1c3e", "#20224a", "#1a1a38"],
             "dusk": ["#5a3a3a", "#3e3a52", "#4e4640"]}[mode]
@@ -287,7 +287,7 @@ def build(mode, W, H):
     loco = {"noon": "#b8402e", "night": "#262448", "dusk": "#7a3a34"}[mode]
     s.p(path([(x, TY), (x, TY - 8.5), (x + 4, TY - 10.5), (x + 30, TY - 10.5), (x + 30, TY)]), loco)
     x += 32
-    while x < 1060:
+    while x < 1640:
         ln = 25.0
         s.rect(x, TY - 9.5 * rtr.uniform(0.9, 1.0), ln, 9.5, cars[rtr.randrange(len(cars))])
         x += ln + 1.6
@@ -329,6 +329,8 @@ def build(mode, W, H):
     hl = [(1170, 716), (1222, 742), (1262, 770), (1272, 800), (1252, 846), (1262, 900), (1322, 958), (1390, H + 10),
           (1420, H + 10), (1346, 956), (1290, 898), (1284, 846), (1300, 800), (1284, 766), (1240, 740), (1182, 716)]
     s.p(smooth_path(hl, close=True), c["river_hi"])
+    # c16: the train runs on off-frame to the right over a low girder bridge where the river leaves the forest
+    s.rect(1112, TY - 0.5, 76, 3.4, {"noon": "#3a3430", "night": "#12122a", "dusk": "#2a2228"}[mode])
     # (c12: willow clumps along the banks were tried and dropped: they read as loaves and overlapped the water)
     # fireweed drifts on the far meadow edge (c16: at the train's distance a 1.5 m plant is 2-3 px, so the drifts
     # are low magenta patches of small flecks, not spikes taller than the freight cars)
