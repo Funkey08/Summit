@@ -141,9 +141,9 @@ class Scene:
                 mask[y, x] = True
                 d = y - t
                 ang = math.degrees(math.atan2(x + 0.5 - tx, max(1.0, y + 0.5 - ty + 3)))
-                ang += (jit(y * 0.3 + x * 0.04) - 0.5) * 16
-                # broad facets: 22-degree sectors, lit (left-facing, east light in ref-1) / shade alternate
-                sec = int(math.floor((ang + 200) / 28))
+                ang += (jit(y * 0.3 + x * 0.04) - 0.5) * 24
+                # broad faces: wide sectors (no paper folds), lit (left-facing, east light in ref-1) / shade
+                sec = int(math.floor((ang + 200) / 46))
                 k = 0 if sec % 2 == 0 else 1
                 if d > 18:
                     k += 1                              # the lower walls and basins sit in blue-grey shade
@@ -259,7 +259,7 @@ class Scene:
                 w = 2 if i < 4 else 1
                 xx = int(gx + 1 + i * 0.5)
                 for dx in range(w):
-                    put(img, xx + dx, int(gy) + 2 + i, snow[2] if dx == 0 else snow[3])
+                    put(img, xx + dx, int(gy) + 2 + i, snow[2])
         for x in range(W):
             # near brown-violet foothills overlapping the far ones, valleys between them
             t2 = int(math.ceil(near[x]))
@@ -324,7 +324,8 @@ class Scene:
             for x in range(max(0, sx), min(W, sx + sw)):
                 u = (x + 0.5 - sx) / sw * 2 - 1
                 depth = sd * math.sqrt(max(0.0, 1 - u * u)) + n2(x * 0.5 + sx) * 1.5
-                for y in range(LB, int(LB + depth)):
+                crest = 1 + 2.5 * n2(x * 0.45 + sx * 2) * math.sqrt(max(0.0, 1 - u * u))   # crowns over the foot
+                for y in range(int(LB - crest), int(LB + depth)):
                     if y < H:
                         img[y, x] = sp[1] if u < -0.35 else sp[2]
         # the braided McKinley River (ref-1, notes): it enters far left and bends forward across the flats,
@@ -333,7 +334,7 @@ class Scene:
             v = n(x * 0.045)
             if v < 0.3:
                 continue                                         # an island of willow scrub
-            yc = LB + 1.0 + (x / W) ** 1.3 * 8.5 + 1.8 * math.sin(x * 0.028 + 0.6)
+            yc = LB + 1.0 + (x / W) ** 1.3 * 7.5 + 3.2 * math.sin(x * 0.019 + 0.9)
             th = 1 + int((v - 0.3) * 3.0 + (yc - LB) / 4.5)
             for j in range(th):
                 img[int(yc) + j, x] = gr[0] if j < th - 1 or th == 1 else gr[1]
@@ -348,13 +349,13 @@ class Scene:
             x = gx
             for i in range(cnt):
                 b = gb + int(r.random() * 2)
-                h = int(2 + (b - LB) * 0.45 + r.random() * 2)
+                h = int(2 + (b - LB) * 0.45 + r.random() * 3.5)
                 for k in range(h):
                     y = b - k
-                    top = k == h - 1
-                    for dx in ((0,) if top else (-1, 0, 1)):
-                        put(img, x + dx, y, sp[0] if dx < 0 else sp[1] if dx == 0 else sp[2])
-                x += 2 + int(r.random() * 3)
+                    cols = (0,) if k >= h - 2 else (-1, 0, 1)            # pointed spire tops
+                    for dx in cols:
+                        put(img, x + dx, y, sp[2])
+                x += 2 + int(r.random() * 2)
         self.base = img
         return
         r = rng(43)
@@ -408,9 +409,14 @@ class Scene:
                           (20, 139, 13), (27, 140, 9), (33, 139, 11)):
             for k in range(h):
                 y = b - k
-                half = 0 if (k == 0 or k > h * 0.72) else 1      # crown tapers to a short spire tip
-                for dx in range(-half, half + 1):
-                    put(img, x + dx, y, sp[0] if dx < 0 else sp[1] if dx == 0 else sp[2])
+                if k == 0 or k > h * 0.72:
+                    cols = (-1, 0)                                            # 2 px spire tip
+                elif k > h * 0.4:
+                    cols = (-1, 0, 1)
+                else:
+                    cols = (-2, -1, 0, 1)                                     # 4 px lower crown
+                for dx in cols:
+                    put(img, x + dx, y, sp[0] if dx < 0 else sp[2])
         self.base = img
 
     # ---------------------------------------------------------------- frame
@@ -425,14 +431,14 @@ class Scene:
         upper = img.copy()
         # Reflection Pond mirrors the massif (ref-1): the low bank is close and only a few decimetres high, so
         # in the mirror it shows as a thin dark edge and the foothills and snow follow right under it (the
-        # flats and bank, seen nearly edge-on from the water, drop out of the reflection)
+        # flats and bank, seen nearly edge-on from the water, drop out of the reflection): pixlib mirror_rows
         edge_rows = 3
-        for j in range(edge_rows, H - WY + 1):
-            src = LB - 1 - (j - edge_rows)
-            if 0 <= src:
-                upper[WY - 1 - j] = img[src]
+
+        def mrow(y):
+            j = y - WY
+            return WY - 1 - j if j < edge_rows else LB - 1 - (j - edge_rows)
         paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=self.edge, night=self.night, calm=48,
-                   shimmer=0.2, shimmer_grow=0.012)
+                   shimmer=0.2, shimmer_grow=0.012, mirror_rows=mrow)
         return img
 
 

@@ -291,6 +291,8 @@ class Scene:
                 ang = math.atan2(dx, max(1.0, y - SY + 6))
                 s = math.sin(ang * 26 + fl(y * 0.12) * 2.5)
                 k = (0 if s > -0.25 else 1) + shade
+                if y < SY + 9:
+                    k = shade                           # the flutes converge into 1-px lines at the top: plain cap
                 # rock: ribs along the fall lines (noise stretched down-slope), more on the left arm and
                 # low on the massif, the face under the summit mostly ice (ref-1)
                 rr = 0.7 * rk2(ang * 16, y * 0.07) + 0.3 * rk2(ang * 40 + 50, y * 0.2)
@@ -326,13 +328,13 @@ class Scene:
             nx = (x + 0.5 - gx) / grx
             if abs(nx) > 1:
                 continue
-            yb = gy + 3.2 * (1 - nx * nx) ** 0.8 + (lip(x * 0.9) - 0.5) * 1.0       # convex lower lip
+            yb = gy + 1.6 * (1 - nx * nx) ** 0.8 + (lip(x * 0.9) - 0.5) * 1.0       # bulging lower lip
             yt = gy - gry * (1 - nx * nx) ** 0.5
             for y in range(int(yt), int(yb) + 1):
                 if y >= top[x] + 2:
                     img[y, x] = snow[0]
             ybi = int(yb)
-            depth = 3 if abs(nx) < 0.45 else 2 if abs(nx) < 0.75 else 0
+            depth = (2 + int(lip(x * 1.7 + 3) * 2.99)) if abs(nx) < 0.85 else 0   # ragged serac teeth
             for dy in range(1, depth + 1):
                 c = snow[2] if dy == 1 else snow[3]
                 if ybi + dy >= top[x] + 2:
@@ -341,6 +343,14 @@ class Scene:
             for dy in range(depth + 1, depth + 1 + dep):
                 if abs(nx) < 0.6:
                     img[ybi + dy, x] = rock[1]
+        # the block sits in a notch between two granite ribs (ref-1 zoom): short 2-px ribs at its sides
+        for rx0, sl in ((gx - 10, -0.15), (gx + 9, 0.2)):
+            for i in range(10):
+                yy = gy - 2 + i
+                xx = int(round(rx0 + sl * i))
+                for w, c in ((0, rock[1]), (1, rock[2])):
+                    if yy >= top[xx + w] + 2:
+                        img[yy, xx + w] = c
         # snowy dark rock ribs down the right flank (the mother's right arm) & left arm towers
         for (x0, y0, ln, sl) in ((224, 60, 22, 0.35), (233, 70, 16, 0.5), (170, 64, 20, -0.15),
                                  (157, 58, 18, -0.25), (143, 60, 22, -0.4)):
@@ -350,7 +360,7 @@ class Scene:
                 for w in (0, 1):
                     if 0 <= xx + w < W and mask[yy, xx + w]:
                         img[yy, xx + w] = rock[2] if w == 0 else rock[1]
-        self.base = despeckle(img, mask)
+        self.base = despeckle(despeckle(img, mask), mask)
         self.ad_mask = mask
 
     # ------------------------------------------------ clouds (in the gorge, at 4,500-5,500 m)
@@ -707,7 +717,7 @@ class Scene:
         """Himalayan fir: narrow dark spire with horizontal tiers (ref-4: tall, bare lower trunk)."""
         fr, tk = self.P.ramp('forest'), self.P.ramp('trunk')
         bare = h // 4
-        self.rect(x, base - bare, x + 1, base, tk[2])
+        self.rect(x, base - bare, x + 2, base, tk[2])
         for i in range(h - bare):
             y = base - bare - i
             tier = (i % 4)
@@ -715,7 +725,7 @@ class Scene:
             for dx in range(-half, half + 1):
                 if 0 <= x + dx < W and 0 <= y < H:
                     self.front[y, x + dx] = (fr[0] if (dx <= -half + 1 and dx < 0 and tier < 3) else
-                                             fr[1] if dx < 0 else fr[2] if dx == 0 else fr[3])
+                                             fr[1] if dx <= 0 else fr[3])
         self.front[base - h, x] = fr[2]
 
     def birch(self, x, base, h, r):
