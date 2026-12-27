@@ -132,8 +132,8 @@ def paint_massif(P, img, night=False):
                 k = 1                                       # a few lit rib crests on the dark summit group
             img[y, x] = rk[k]
             # rime and snow plastered on the crest (ref-3): 1-2 rows, broken
-            if d < 2 and nz(x / 9.0 + 50) > 0.45:            # long rime runs, never dashes
-                img[y, x] = ice[1] if d == 0 else ice[2]
+            if d < 2 and nz(x / 9.0 + 50) > 0.45 and x < 214:   # long rime runs, never dashes; cycle 7: none on the
+                img[y, x] = ice[1] if d == 0 else ice[2]          # long right ridge (read as a hairline outline)
     # the plateau ice (cycle 5, ref-1/ref-3): a broad sheet from the left block's ridge down to a ragged
     # ice-cliff edge; shaded hollows in 2-D patches, a few dark rock outcrops (nunataks) poking through,
     # the cliff 1-2 rows of shaded ice with seracs, never a ruled diagonal
@@ -240,7 +240,7 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
         if deep:
             # cycle 7 (lead c6: 'ruled level top'): the bank heaps up against the ice on the left and sinks
             # toward Speke; big swells of different height, one high plume climbing the plateau's foot
-            up = ry * tap * (0.25 + 1.15 * na(q / 7.0) ** 1.4) + 9 * math.exp(-((q - 104) / 12.0) ** 2) \
+            up = ry * tap * (0.25 + 1.15 * na(q / 7.0) ** 1.4) + 3 * math.exp(-((q - 104) / 12.0) ** 2) \
                 + 5 * math.exp(-((q - 206) / 9.0) ** 2)
         dn = ry * 0.4 * tap * (0.3 + 0.9 * nb_(q / 5.0))
         if deep:
@@ -350,7 +350,7 @@ def paint_bog(P, img, night, lights):
     r = rng(52)
     pts = []
     tries = 0
-    while len(pts) < 330 and tries < 12000:
+    while len(pts) < 280 and tries < 12000:
         tries += 1
         y = int(y_top + 2 + r.random() ** 0.75 * (H - y_top - 1))
         x = int(r.random() * W)
@@ -424,15 +424,15 @@ def paint_bog(P, img, night, lights):
     plants.sort(key=lambda p: p[1])
     for x, y, m in plants:
         hp = max(6, int(round(m * scale_at(y))))
-        tw = 2 if hp < 16 else 3
+        tw = 2 if hp < 12 else 3                              # cycle 7: skirted columns, never twigs
         fork = y - int(hp * 0.45)
         for yy in range(fork, y + 1):
             for i in range(tw):
                 put(img, x + i, yy, P('bog', 2) if i == 0 else P('bog', 3))   # cycle 6: brown dead-leaf skirt, not black
         narm = 1 if hp < 12 else 2 + int(rg.random() * 2)     # far plants: one crown on the trunk
         for a in range(narm):
-            cw = max(3, int(round(hp * (0.7 if narm == 1 else 0.4))))
-            dx = int(round((a - (narm - 1) / 2) * (cw + 2)))
+            cw = max(3, int(round(hp * (0.6 if narm == 1 else 0.36))))
+            dx = int(round((a - (narm - 1) / 2) * (cw - 1)))   # cycle 7: close upright candelabra, no spread
             top = fork - int(hp * (0.18 + rg.random() * 0.3))       # each arm its own height (no table top)
             # the arm leaves the trunk diagonally (one px out per row), then rises straight: never a bar
             for yy in range(top, fork + 1):
@@ -441,8 +441,9 @@ def paint_bog(P, img, night, lights):
                 if tw > 1 and fork - yy < abs(dx):
                     put(img, x + (k_out if dx > 0 else -k_out) + 1, yy, P('bog', 3))
             rows = 2 if cw < 4 else 3
+            rows += 1                                         # cycle 7: upright cabbage heads, not flat crowns
             for j in range(rows):                        # a rounded rosette: narrow foot, full middle, lit crown
-                inset = 1 if (j == 0 or (j == rows - 1 and rows == 3)) else 0
+                inset = 1 if (j == 0 or (j == rows - 1 and rows >= 3)) else 0
                 for i in range(inset, cw - inset):
                     xx = x + dx - cw // 2 + i
                     c = hb[2] if j == 0 else (hb[0] if (j == rows - 1 and i < cw // 2) else hb[1])
@@ -492,12 +493,13 @@ def paint_bog(P, img, night, lights):
     for hx, hw in ((56, 6), (64, 5)):
         yb = FLOOR_Y + 11                                  # cycle 6: on the straw in front of the heather foot (was lost in it)
         for i in range(hw):
-            put(img, hx + i, yb - 2, P('lob', 1))                 # roof (green iron)
+            put(img, hx + i, yb - 2, P('lob', 1) if not night else P('rock', 0))   # roof (green iron)
             put(img, hx + i, yb - 1, P('bog', 3) if i not in (1, hw - 2) else
                 (P('lamp') if night else P('bog', 2)))           # wooden wall, a window
             put(img, hx + i, yb, P('bog', 3))
         for i in range(1, hw - 1):
-            put(img, hx + i, yb - 3, P('lob', 0))                 # the roof's lit upper slope
+            put(img, hx + i, yb - 3, P('lob', 0) if not night else P('ice', 2))   # cycle 7: moonlit iron roof at night
+                                                                                 # (lights no longer float, auditor c6)
 
 
 class Scene:
