@@ -1147,10 +1147,10 @@
   {
    "type": "clump",
    "on": "meadow",
-   "x": 840,
+   "x": 430,
    "n": 3,
    "spread": 80,
-   "scale": 22,
+   "scale": 40,
    "sink": [
     2,
     18
