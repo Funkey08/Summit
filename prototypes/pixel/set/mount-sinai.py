@@ -49,9 +49,9 @@ PAL = {
         far=['#2e3558', '#282e4e', '#222844'],
         rock=['#6a6488', '#524e74', '#3e3c5e', '#2e2d4a'],
         dyke=['#1c1a2c'],
-        sand=['#7a7494', '#605c7e', '#4a4868'],
+        sand=['#56506e', '#4a4562', '#3e3a56'],
         boulder=['#4c4668', '#3a3656', '#2c2944', '#201e34'],
-        grit=['#34304c', '#2c2944'],
+        grit=['#2e2a44', '#28253c'],
         wall=['#6a6688', '#54516f', '#3e3c58'], white=['#8a88a8', '#6a6888'],
         lead=['#3a3c56', '#2c2e46'], tile=['#3e3448', '#30293a'],
         cypress=['#141a22', '#0e1218'], garden=['#1e2830', '#182028', '#121820'],
@@ -302,6 +302,17 @@ class Scene:
                     img[y, x] = gr[1] if n2(x * 0.5 + 4, y * 0.5) > 0.5 else gr[2]
         for (x, h) in ((160, 7), (166, 8), (173, 6), (180, 8), (186, 7)):
             tree(img, x, 155, h, 'broadleaf', gr, P.ramp('trunk'), r)
+        # a Bedouin tent of black goat hair in the wadi (low, long, open front), tamarisks by the dry bed
+        tx0, tb = 50, 151
+        for y in range(tb - 5, tb + 1):
+            inset = max(0, 2 - (y - (tb - 5)))
+            for x in range(tx0 + inset, tx0 + 24 - inset):
+                k = 0 if y < tb - 3 else 1
+                img[y, x] = P('cloth') if (k == 0 or x < tx0 + 6 or x > tx0 + 17) else P('tile', 1)
+        for (x, b, h) in ((36, 150, 7), (84, 149, 6), (92, 151, 8), (280, 149, 7)):
+            tree(img, x, b, h, 'broadleaf', P.ramp('scrub'), P.ramp('trunk'), r)
+        if night:
+            self.lights += [(tx0 + 10, tb - 1), (tx0 + 11, tb - 1)]
         # fortress walls: front face, square towers, the parapet; inner roofs seen from above
         X0, X1, WT, WB = 190, 250, 140, 158
         for y in range(WT - 6, WT + 1):                              # the far (south) wall, seen over the court
