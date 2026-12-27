@@ -368,7 +368,8 @@ def paint_massif(P, img, dusk=False):
     sx = v1(np.floor(XC / 2) * 0.64) > np.where(XC > shade_line, 0.66, 0.8)
     top_s = 74 + v3(XC * 0.11) * 50
     s_len = 14 + v2(XC * 0.21) * 46
-    ws = sx & (YC > top_s) & (YC < top_s + s_len) & ~(lit & lip)
+    ws = sx & (YC > top_s) & (YC < top_s + s_len)
+    ws &= np.cumsum(lit & lip & (YC > top_s), axis=0) == 0              # c5: a streak ends at the next sheet lip
     c = np.where(ws, np.where(lit, g[3], np.where(deep, g[4], g[5])), c)
     # forest as coherent stands: (a) the bench under the dome's foot and the gentle shoulder, one dark mass
     # with a ragged lower edge (ref-5's dark band right of the dome); (b) stands running down a few gullies;
