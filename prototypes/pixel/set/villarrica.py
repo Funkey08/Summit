@@ -93,8 +93,8 @@ class Scene:
         for x in range(sx - 70, sx + 3):
             d = sx - x
             cy = YA - 2 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6
-            th = 3.0 + d * 0.07 + (fp(d * 0.35 + 7) - 0.5) * 7.0       # lumpy: thickness swings by puff
-            if d > 50 and fp((d // 5) * 1.3 + 3) < 0.45:
+            th = 3.0 + d * 0.07 + (fp(d * 0.2 + 7) - 0.5) * 6.0 - max(0, d - 55) * 0.25   # lumpy, tapering: thickness swings by puff
+            if d > 52 and fp((d // 6) * 1.3 + 3) < 0.40:
                 continue                                           # the far end breaks into lumps
             th = max(3.0, th)
             y0, y1 = int(round(cy - th * 0.55)), int(round(cy + th * 0.45))
@@ -215,10 +215,10 @@ class Scene:
         despeckle(img, img >= 0, passes=2)                     # crown-edge flecks (before the lit windows)
         for j, (hx, hw, hh) in enumerate(houses):
             if j in (2, 5):                                        # two 3-storey apartment blocks by the water
-                house(img, hx, SH - 3, hw, 8, P, roof='flat', walls=('block', 0, 1), roof_ramp='roof',
+                house(img, hx, SH - 3, hw, 8, P, roof="flat", walls=('block', 0, 1), roof_ramp='roof',
                       night=night, lights=lights, r=r, win_p=0.8, storeys=3)
                 continue
-            house(img, hx, SH - 3, hw, hh, P, roof='hip', walls=('wall', 0, 1), roof_ramp='roof',
+            house(img, hx, SH - 3, hw, hh, P, roof="hip", walls=('wall', 0, 1), roof_ramp='roof',
                   night=night, lights=lights, r=r, win_p=0.7)
         sd = P.ramp('sand')                                        # the peninsula's shore: a dark stony lip
         for x in range(W):
