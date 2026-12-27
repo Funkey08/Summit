@@ -198,7 +198,7 @@ def forest_patch(P, mask, lit, seed):
     c = np.where(crowns & ~gap, np.where(lit, con[0], con[1]), c)
     tips = vnoise(seed + 1)(XC * 1.7) > 0.45                      # crown tips: the top edge is serrated
     c = np.where(~above & lit & tips, con[0], c)                  # a few lit tips, not a rim
-    c = np.where(~below, con[3], c)
+    c = np.where(~below & (vnoise(seed + 2)(XC * 1.3) > 0.5), con[3], c)   # a broken shaded foot, not a ruled hem
     return c
 
 
@@ -284,6 +284,13 @@ def paint_massif(P, img, dusk=False):
         + (vnoise2(87)(XC * 0.5, YC * 0.5) - 0.5) * 0.08               # ragged, tree-tip edges
     thr = 0.66 - np.clip((XC - 200) / 120, 0, 1) * 0.12 - np.clip((YC - 90) / 110, 0, 1) * 0.05
     trees = (ledge > thr) & (d > 3)
+    # ragged lower edge: trees thin out downslope in short runs instead of ending on a flat line
+    below_edge = np.zeros_like(trees)
+    below_edge[1:] = trees[:-1] & ~trees[1:]
+    trees |= below_edge & (vnoise(92)(XC * 1.1) > 0.45)
+    below2 = np.zeros_like(trees)
+    below2[1:] = below_edge[:-1]
+    trees |= below2 & (vnoise(93)(XC * 0.9) > 0.62)
     fc = forest_patch(P, trees, lit, 78)
     oaks = trees & (n4(XC * 0.1 + 40, YC * 0.1) > 0.7) & (YC > 130) & lit      # canyon live oak lower down
     fc = np.where(oaks, np.where(np.roll(trees, 1, 0), oak[1], oak[0]), fc)
