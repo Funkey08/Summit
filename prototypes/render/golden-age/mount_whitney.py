@@ -92,7 +92,7 @@ def boulder_pile(s, c, cx, by, w, h, rng):
         s.p(smooth_path([(bx - bw * 0.5, byy), (bx - bw * 0.55, byy - bh * 0.5 + tilt), (bx - bw * 0.28, byy - bh * 0.95 + tilt),
                          (bx + bw * 0.15, byy - bh - tilt * 0.5), (bx + bw * 0.48, byy - bh * 0.6 - tilt), (bx + bw * 0.5, byy)]),
             c["boulder"])
-        s.p(smooth_path([(bx + bw * 0.02, byy), (bx + bw * 0.2, byy - bh * 0.45), (bx + bw * 0.15, byy - bh - tilt * 0.5),
+        s.p(smooth_path([(bx + bw * 0.12, byy), (bx + bw * 0.3, byy - bh * 0.5), (bx + bw * 0.22, byy - bh * 0.92 - tilt * 0.4),
                          (bx + bw * 0.48, byy - bh * 0.6 - tilt), (bx + bw * 0.5, byy)]), c["boulder_sh"])
         s.p(path([(bx - bw * 0.46, byy - 1.5), (bx + bw * 0.48, byy - 1.5), (bx + bw * 0.4, byy + 1.5), (bx - bw * 0.4, byy + 1.5)]),
             c["boulder_dk"])
@@ -123,7 +123,24 @@ def build(mode, W, H):
     mc = s.clip(md)
     s.add(f'<g clip-path="url(#{mc})">')
     sx, sy = WX, crest(WX)
-    spurs(s, crest, sx, sy, 640, dict(snow_shade=c["rock_sh"]), random.Random(61), bite=0.8, fan=1400.0)
+    # c7b: broad buttress faces of very different widths (a comb of equal spurs read as a curtain): each buttress's
+    # shaded left face runs from a crest notch to the foot, its edge stepping a little
+    rbf = random.Random(61)
+    x = -30.0
+    while x < 1620:
+        wtop = rbf.uniform(6, 18)
+        wbot = rbf.choice([rbf.uniform(30, 60), rbf.uniform(60, 110), rbf.uniform(110, 170)])
+        y0 = crest(x) + 4
+        lean = (x - sx) * 0.05
+        pts_r, pts_l = [], []
+        for k in range(9):
+            t = k / 8
+            yy = y0 + (650 - y0) * t
+            xc = x + lean * t + rbf.uniform(-3, 3) * (0 < k < 8)
+            pts_r.append((xc, yy))
+            pts_l.append((xc - (wtop + (wbot - wtop) * t ** 0.8) * (0.85 if k % 3 == 1 else 1.0), yy))
+        s.p(path(pts_r + pts_l[::-1]), c["rock_sh"])
+        x += wbot + rbf.uniform(40, 160)
     r = random.Random(7)
     ax, ay = sx, sy - 1400.0
     x = -10.0
@@ -183,8 +200,8 @@ def build(mode, W, H):
                      (716, 904), (640, 966), (590, H + 10)], close=True), c["road_sh"])
     # sagebrush: low grey-green mounds in loose clumps, sized by distance, each on the ground
     rs = random.Random(29)
-    clumps = [(rs.uniform(0, 1600), 0) for _ in range(14)]
-    for _ in range(60):
+    clumps = [(rs.uniform(0, 1600), 0) for _ in range(18)]
+    for _ in range(110):
         cx_, _ = clumps[rs.randrange(len(clumps))]
         x = cx_ + rs.gauss(0, 60)
         y = 800 + (H - 800) * math.sqrt(rs.random())
