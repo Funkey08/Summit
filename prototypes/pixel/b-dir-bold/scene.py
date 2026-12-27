@@ -29,7 +29,7 @@ NFR = FPS * SECONDS            # 96 frames, loop period
 #  0 ink        1 deep/forest  2 cone scoria  3 cone light   4 snow shade   5 snow / cloud
 #  6 sky deep   7 sky mid      8 sky low      9 water deep  10 water mid   11 shore hill
 # 12 straw      13 straw light 14 maple       15 lamp/window
-NOON = ["#1a1730", "#2b3160", "#46518f", "#6676b4", "#a8b7e2", "#f6f3ea",
+NOON = ["#1a1730", "#303a70", "#4b589a", "#6a7bb8", "#a8b7e2", "#f6f3ea",
         "#1f4fc0", "#3a78dc", "#86b6f0", "#173a7a", "#2c63ad", "#22343a",
         "#b9813a", "#e7c17a", "#c63c2c", "#efe2c4"]
 NIGHT = ["#06070e", "#141936", "#20284f", "#2f3a6a", "#6f7aa6", "#d8ddef",
@@ -243,7 +243,8 @@ def drift_band(img, t):
     makes them form at one end and dissolve at the other (hard threshold, no blending)."""
     xs = (XX + 64 * t) % 64
     d = np.zeros((H, W))
-    for (px, py, rx, ry) in [(8, 7, 9, 1.8), (27, 4, 6, 1.5), (42, 9, 10, 2.0), (57, 5, 5, 1.4)]:
+    for (px, py, rx, ry) in [(8, 7, 9, 1.8), (27, 4, 6, 1.5), (42, 9, 10, 2.0), (57, 5, 5, 1.4),
+                             (5, 5.6, 4, 1.3), (45, 7.4, 4.5, 1.4), (39, 8, 3, 1.2), (29, 2.8, 2.5, 1.0)]:
         d = np.maximum(d, 1 - ((xs - px) / rx) ** 2 - ((YY - py) / ry) ** 2)
     env = np.clip(1 - np.abs(XX - 52) / 54.0, 0, 1)
     m = (d * env > 0.18) & (YY < 14)
@@ -409,6 +410,8 @@ def compose(t, night):
         if src < 0:
             src = 0
         amp = 0.25 + 1.6 * (d / float(BANK - HY)) ** 1.3
+        if d < 6:
+            amp = 0.0                                     # glassy strip under the far shore
         row = upper[src].copy()
         shift = np.round(amp * np.sin(TAU * (t * 2) + d * 0.85 + XX[0] / 31.0)).astype(int)
         cols = np.clip(XX[0] + shift, 0, W - 1)
