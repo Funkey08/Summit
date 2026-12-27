@@ -110,6 +110,37 @@ def flat_house(img, P, x, yb, w, h, lit=True, wins=(), night=False, lights=()):
             put(img, x + dx, yb - h + dy + k, P('win') if (on or not night) else ea[3])
 
 
+def drop_small(img, mask, cols, minpx):
+    """Recolour 4-connected same-colour components (colours in `cols`, inside mask) smaller than minpx to the
+    most common colour around them."""
+    seen = np.zeros(img.shape, dtype=bool)
+    for y0 in range(H):
+        for x0 in range(W):
+            if seen[y0, x0] or not mask[y0, x0] or img[y0, x0] not in cols:
+                continue
+            c = img[y0, x0]
+            comp, st = [], [(y0, x0)]
+            seen[y0, x0] = True
+            while st:
+                y, x = st.pop()
+                comp.append((y, x))
+                for (yy, xx) in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= yy < H and 0 <= xx < W and not seen[yy, xx] and img[yy, xx] == c and mask[yy, xx]:
+                        seen[yy, xx] = True
+                        st.append((yy, xx))
+            if len(comp) < minpx:
+                nb = {}
+                cs = set(comp)
+                for (y, x) in comp:
+                    for (yy, xx) in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= yy < H and 0 <= xx < W and (yy, xx) not in cs and img[yy, xx] in cols:
+                            nb[img[yy, xx]] = nb.get(img[yy, xx], 0) + 1
+                if nb:
+                    to = max(nb, key=nb.get)
+                    for (y, x) in comp:
+                        img[y, x] = to
+
+
 class Scene:
     def __init__(self, tod):
         self.night = night = tod == 'night'
@@ -214,9 +245,16 @@ class Scene:
                     continue
                 for (dx, dy) in ((0, 0), (1, 0), (0, -1), (1, -1)):
                     put(land, x + dx, y + dy, jun)
-                put(land, x + 2, y, oc[3])
-                put(land, x + 2, y - 1, oc[3])
+                put(land, x + 2, y, rk[3])
+                put(land, x + 2, y - 1, rk[3])
         self.skyline = np.minimum(self.skyline, np.minimum(lm, rm))
+        # drop tiny shade islands on the slopes (2-8 px specks read as glyphs at app size)
+        slope = np.zeros((H, W), dtype=bool)
+        for x in range(W):
+            t_ = min(lm[x], rm[x])
+            if t_ < 999:
+                slope[int(t_) + 2:, x] = True
+        drop_small(land, slope, set(oc), 18)
 
         # 4. the irrigated valley floor: a green ribbon of terraces, walnuts and poplars under the ochre slopes
         vf = profile([(20, 150), (60, 144), (110, 140), (150, 138), (190, 140), (230, 146), (270, 150),
