@@ -186,11 +186,11 @@ def paint_crown(P, img, night):
     # big buttress facets: each spur between two gullies has a lit left flank and a shaded right flank
     # (light from the upper left), its edges broken and slanting; no column texture
     u = XC + (YC - 40) * 0.25 + (vnoise(51)(YC * 0.15) - 0.5) * 4
-    cell, fu = spur_cells(u)
+    cell, fu = spur_cells(u, 50, 20, 48)                               # c5: fewer, broader facets (ref-1)
     # below the crown the slabs are broader: wider cells, so the face reads as a few big sheets (ref-1)
     crown_d = 13 + vnoise(49)(XC * 0.12) * 6
     ub = XC + (YC - 40) * 0.12
-    cb, fb = spur_cells(ub, 48, 30, 64)
+    cb, fb = spur_cells(ub, 48, 40, 84)
     low = d > crown_d
     cell, fu = np.where(low, cb + 100, cell), np.where(low, fb, fu)
     split = 0.45 + (vnoise(52)(cell * 3.1) - 0.5) * 0.3
@@ -208,10 +208,10 @@ def paint_crown(P, img, night):
     slab = (XC > 30) & (XC < 70) & (YC > TOP[XX] + 3) & (YC < 66 + (XC - 30) * 0.15) & \
         (XC - 30 > (YC - 55) * 0.9)
     c = np.where(slab, rk[0], c)
-    for sx, sy, sw, sh in ((132, 58, 3, 12), (212, 60, 2.5, 14), (246, 66, 2.5, 10), (104, 62, 2.5, 9)):
+    for sx, sy, sw, sh in ((132, 58, 1.6, 12), (246, 66, 1.6, 10)):      # c5: two thin scars, not white blocks
         sc = (np.abs(XC - sx - (YC - sy) * 0.15) < sw * (1 - np.clip((YC - sy) / sh, 0, 1) * 0.6)) & \
             (YC > sy) & (YC < sy + sh)
-        c = np.where(sc, rk[0], c)
+        c = np.where(sc, rk[1], c)
     c = np.where(d < 1, np.where(fu < split, rk[0], rk[1]), c)          # lit crest row
     img[m] = c[m]
     # the scrub fringe: a dark, ragged band of stunted cloud forest at the rock foot, reaching up gullies
