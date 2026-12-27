@@ -109,7 +109,7 @@ def main():
     h[20, 5:30] = 2            # a 25-px 1-row line
     h[25:28, 20:22] = 3        # a 2-px-wide block: not a hairline
     r = hairlines(h)
-    ok('hairlines synthetic', r == dict(v_runs=1, v_px=10, h_runs=1, h_px=25), str(r))
+    ok('hairlines synthetic', r == dict(v_runs=1, v_px=10, h_runs=1, h_px=25, v_strict=1, h_strict=1), str(r))
     for p in a.png:
         print('     ', p, hairlines(p))
     if fails:
