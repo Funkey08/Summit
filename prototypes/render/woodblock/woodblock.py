@@ -316,6 +316,40 @@ def flat_bank(v, cx, cy, w, h, seed, light, mid, shade, tiers=3):
                                        (min(xs_), b0 + 1)]]), shade, alpha=0.7)
 
 
+def night_sky(v, top, mid, low, y_top, y_mid, y_low):
+    """c10 designed night sky (blind reviews: nights read as the day darkened): a three-stop wipe, deep indigo at
+    the top through a violet-blue middle to a pale moon-haze band at the horizon, not one dark-to-blue ramp."""
+    full = np.ones((v.H, v.W), dtype=np.float32)
+    v.bokashi(full, top, y_top, mid, y_mid, gamma=0.9)
+    v.bokashi(full * (v.rows_fy[:, None] > y_mid), mid, y_mid, low, y_low, gamma=1.0)
+
+
+def moon_path(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.75, clip=None):
+    """c10 moon glitter (blind reviews marked down a ladder of separate bars): one continuous tapering path of many
+    short broken dashes, rows a hair apart so they touch, widening and thinning toward the viewer, over a faint
+    wedge of moon tone so the path reads as one shape."""
+    rng = np.random.default_rng(seed)
+    wedge = [(mx - w0 * 0.6, y0), (mx + w0 * 0.6, y0), (mx + w1 * 0.8, y1), (mx - w1 * 0.8, y1)]
+    m = v.mask([wedge])
+    if clip is not None:
+        m = m * clip
+    v.bokashi(m, col, y0, col, y1, alpha=alpha * 0.16)
+    strokes = []
+    y = y0 + 1.0
+    while y < y1:
+        t = (y - y0) / (y1 - y0)
+        w = w0 + (w1 - w0) * t
+        for _ in range(1 + int(rng.random() < 0.6)):
+            if rng.random() < 0.12 + 0.35 * t:  # breaks grow toward the viewer
+                continue
+            c = mx + rng.normal(0, 0.35) * w
+            L = w * rng.uniform(0.25, 0.8) * (1 - 0.4 * abs(c - mx) / max(w, 1))
+            strokes.append([(c - L / 2, y), (c + L / 2, y + rng.uniform(-0.3, 0.3))])
+        y += 1.6 + 2.6 * t
+    if strokes:
+        v.keyline(strokes, col, 0.9, var=0.4, seed=seed + 1, many=True, alpha=alpha)
+
+
 class M:
     """A mask cropped to its bounding box (keeps small strokes cheap on a big canvas)."""
 
