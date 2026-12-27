@@ -46,6 +46,36 @@ enum Typo {
         return .custom(face, size: sz)
     }
 
+    /// The framed-print (luggage tag) layout's poster capitals: Bebas Neue whatever the pairing.
+    static func tagPoster(_ size: CGFloat) -> Font {
+        .custom("Bebas Neue", size: size)
+    }
+
+    /// The luggage-tag hand (Kalam, bundled): the task written on the framed print's tag.
+    static func tagHand(_ size: CGFloat) -> Font {
+        .custom("Kalam", size: size)
+    }
+
+    /// The tag hand with its figures set in Summit Field Figures (Kalam's own figures with a
+    /// flagged 1, SIL OFL), so "STAT139" never reads "STATI39". Digit runs get their own font.
+    static func tagHandText(_ s: String, _ size: CGFloat) -> Text {
+        var out = Text("")
+        var run = ""
+        var runIsDigit = false
+        func flush() {
+            guard !run.isEmpty else { return }
+            out = out + Text(run).font(runIsDigit ? .custom("SummitFieldFigures-Regular", size: size) : tagHand(size))
+            run = ""
+        }
+        for ch in s {
+            let d = ch.isASCII && ch.isNumber
+            if d != runIsDigit { flush(); runIsDigit = d }
+            run.append(ch)
+        }
+        flush()
+        return out
+    }
+
     static let kicker = body(11, .medium)
     static let label = body(12.5, .regular)
     static let button = body(14, .semibold)

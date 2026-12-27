@@ -23,6 +23,13 @@ struct PeakFacts {
     var gain: String { "+" + SummitFormat.elevation(max(0, mountain.elevation - start)) + " m" }
     var setOff: String { SummitFormat.clock(mountain.trail.hour(at: 0) + shift) }
     var top: String { SummitFormat.clock(mountain.trail.hour(at: 1) + shift) }
+    /// Whole days between setting off and the top (0 = same day), by the clock's midnights.
+    var topDays: Int {
+        let a = mountain.trail.hour(at: 0) + shift, b = mountain.trail.hour(at: 1) + shift
+        return max(0, Int((b / 24).rounded(.down)) - Int((a / 24).rounded(.down)))
+    }
+    /// The top time with a next-day marker when the climb crosses midnight ("13:06 +1").
+    var topMarked: String { topDays > 0 ? "\(top) +\(topDays)" : top }
     var minutes: String { SummitFormat.minutes(mountain.minutes) }
 
     /// "Japan · Yoshida Trail".

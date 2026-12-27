@@ -39,6 +39,14 @@ struct FlagView: View {
     var code: String?
     var height: CGFloat = 12
 
+    /// The flag's drawn width at `height` (for layouts that measure a line before drawing it).
+    static func width(code: String?, height: CGFloat) -> CGFloat {
+        let img = code.flatMap { c in
+            BundledSVG.image(folder: "flags", name: c.lowercased()) ?? BundledSVG.image(folder: "flags", name: c.uppercased())
+        }
+        return height * (img.map { $0.size.width / max(1, $0.size.height) } ?? 1.5)
+    }
+
     var body: some View {
         let img = code.flatMap { c in
             BundledSVG.image(folder: "flags", name: c.lowercased()) ?? BundledSVG.image(folder: "flags", name: c.uppercased())
@@ -60,5 +68,24 @@ struct FlagView: View {
                 .strokeBorder(Color.black.opacity(0.14), lineWidth: 0.6)
         )
         .accessibilityHidden(true)
+    }
+}
+
+/// The flag printed on a poster kicker line, before the country: the kicker's cap height tall
+/// (12 pt Avenir Next Demi Bold caps = 8.5 pt), its foot on the text baseline. Decorative.
+struct KickerFlag: View {
+    var code: String?
+    static let height: CGFloat = 8.5
+    static let gap: CGFloat = 7
+    /// The room the flag takes on the line (flag + gap), 0 when the peak has no flag.
+    static func room(_ code: String?) -> CGFloat {
+        guard let code, !code.isEmpty else { return 0 }
+        return FlagView.width(code: code, height: height) + gap
+    }
+
+    var body: some View {
+        FlagView(code: code, height: Self.height)
+            .alignmentGuide(.firstTextBaseline) { d in d[.bottom] }
+            .accessibilityHidden(true)
     }
 }

@@ -14,6 +14,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Settings").font(Typo.body(24, .semibold)).foregroundStyle(Palette.ink)
                 menuSection
+                LayoutSettingsSection()
                 typeSection
                 summitSection
                 safariSection

@@ -157,7 +157,7 @@ struct PosterTitle: View {
         let margin = ExpeditionView.Layout.margin
         let drop = moonDrop(m)
         let top = TopBar.height + 22 + drop
-        let kw = kickerWidth(kicker)
+        let kw = kickerWidth(kicker) + (m.custom ? 0 : KickerFlag.room(m.countryCode))
         let summit = BackdropTone.summit(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
         let moon = BackdropTone.moon(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
         let sun = BackdropTone.sun(mountain: m, library: libs.library, look: model.look, size: window, focusX: 0.66)
@@ -255,14 +255,18 @@ struct PosterTitle: View {
             let day = place.day
             let fill = day ? Self.printInk : Self.cream
             VStack(alignment: .leading, spacing: 6) {
-                Text(kicker(m, facts))
-                    .font(Typo.body(12, .semibold))
-                    .textCase(.uppercase)
-                    .tracking(2.4)
-                    .foregroundStyle(fill)
-                    .lineLimit(1)
-                    .contentTransition(.opacity)
-
+                HStack(alignment: .firstTextBaseline, spacing: KickerFlag.gap) {
+                    if !m.custom, let code = m.countryCode, !code.isEmpty {
+                        KickerFlag(code: code)
+                    }
+                    Text(kicker(m, facts))
+                        .font(Typo.body(12, .semibold))
+                        .textCase(.uppercase)
+                        .tracking(2.4)
+                        .foregroundStyle(fill)
+                        .lineLimit(1)
+                        .contentTransition(.opacity)
+                }
                 Text(m.name)
                     .font(.custom(Self.titleFace, size: place.size))
                     .textCase(.uppercase)

@@ -80,11 +80,14 @@ struct SummitView: View {
                 GeometryReader { geo in
                     let w = geo.size
                     let day = m.map { topBright($0, look, w) } ?? false
-                    let darkInk = day || (m.map { dark($0, look, w) } ?? false)
+                    // By day no wash (no "white fog"): ink from the ground under the block plus
+                    // the climb's crisp keyline; at night cream over the dusk wash, as before.
+                    let darkInk = m.map { dark($0, look, w) } ?? false
                     let fg = darkInk ? PosterTitle.printInk : PosterTitle.cream
-                    let washAlpha: Double? = day ? PosterWash.dayAlpha(m.flatMap { blockLum($0, look, w) }) : nil
                     ZStack(alignment: .bottomLeading) {
-                        PosterWash(darkInk: darkInk, width: w.width, alpha: washAlpha)
+                        if !day {
+                            PosterWash(darkInk: darkInk, width: w.width, alpha: nil)
+                        }
                         if let m {
                             ClimbTitle(mountain: m, progress: 1, window: w, look: look, focusX: Self.focusX,
                                        caption: "Summit reached  ·  " + date.formatted(.dateTime.day().month(.abbreviated).year()))
@@ -96,7 +99,7 @@ struct SummitView: View {
                                                                     focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: 1),
                                 window: w, spans: PrintClearance.summitSpans(task: e.task), fewerMisses: true, label: "summit \(mm.id)")
                         } ?? PrintClearance.Fit()
-                        printed(e, fg, date, taskGap: fit.gap, tuck: fit.tuck)
+                        printed(e, fg, date, taskGap: fit.gap, tuck: fit.tuck, keyline: day, darkInk: darkInk)
                             .padding(.leading, ExpeditionView.Layout.margin)
                             .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
@@ -112,13 +115,17 @@ struct SummitView: View {
         }
     }
 
-    private func printed(_ e: LogEntry, _ fg: Color, _ date: Date, taskGap: CGFloat = 0, tuck: CGFloat = 0) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func printed(_ e: LogEntry, _ fg: Color, _ date: Date, taskGap: CGFloat = 0, tuck: CGFloat = 0,
+                         keyline: Bool = false, darkInk: Bool = false) -> some View {
+        // By day every printed row carries the 1 pt keyline; the stamp keeps its own rings.
+        let k = PrintKeyline(on: keyline, darkInk: darkInk)
+        return VStack(alignment: .leading, spacing: 0) {
             if let task = e.task {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.good)
                     Text(task).font(Typo.body(17, .medium)).lineLimit(2)
                 }
+                .modifier(k)
                 .frame(maxWidth: 520, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, taskGap)
@@ -133,6 +140,7 @@ struct SummitView: View {
                     Text(" M CLIMBED")
                         .font(.custom(PosterTitle.titleFace, size: 24))
                 }
+                .modifier(k)
                 .accessibilityElement(children: .combine)
                 SummitStamp(name: e.name, elevation: e.elevation, date: date, size: 88, print: fg)
                     .scaleEffect(stamped ? 1 : 1.7)
@@ -144,8 +152,8 @@ struct SummitView: View {
             HStack(alignment: .firstTextBaseline, spacing: 22) {
                 fact(SummitFormat.minutes(e.minutes), "focused")
                 fact(e.gameTime ?? "--:--", "at the top")
-                Text("Stamped into your logbook.").font(Typo.body(13, .semibold))
             }
+            .modifier(k)
             .padding(.top, 4)
             HStack(alignment: .firstTextBaseline, spacing: 28) {
                 Button { model.dismissSummit(goTo: .logbook) } label: {
@@ -168,6 +176,7 @@ struct SummitView: View {
                 .buttonStyle(PressableStyle())
                 .keyboardShortcut(.defaultAction)
             }
+            .modifier(k)
             .padding(.top, 14)
         }
         .foregroundStyle(fg)
