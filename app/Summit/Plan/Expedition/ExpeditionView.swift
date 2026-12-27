@@ -1,3 +1,4 @@
+import AppKit
 import SummitCore
 import SummitScene
 import SwiftUI
@@ -26,6 +27,8 @@ struct ExpeditionView: View {
     @State private var discs: [CGRect] = []
     /// The summit in window points (full bleed keeps the title left of it).
     @State private var summit: CGPoint?
+    /// The land's top edge, one y every `SceneSkylineKey.step` pt (full bleed keeps the title above it).
+    @State private var skyline: [CGFloat] = []
     /// Snapshot-only: SUMMIT_SNAPSHOT_FRAME=bleed|framed (the live app never sets it).
     private static let forcedFrame = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_FRAME"]
 
@@ -44,6 +47,9 @@ struct ExpeditionView: View {
                             }
                             .onPreferenceChange(SceneSummitKey.self) { value in
                                 MainActor.assumeIsolated { if value != summit { summit = value } }
+                            }
+                            .onPreferenceChange(SceneSkylineKey.self) { value in
+                                MainActor.assumeIsolated { if value != skyline { skyline = value } }
                             }
                             .id(m.id)
                             .transition(.opacity)
@@ -70,7 +76,8 @@ struct ExpeditionView: View {
                     .accessibilityHidden(true)
                     .transition(.opacity)
             }
-            PosterMargin(discs: bleed ? discs : [], summit: bleed ? summit : nil, toggleFrame: {
+            PosterMargin(discs: bleed ? discs : [], summit: bleed ? summit : nil,
+                         skyline: bleed ? skyline : [], toggleFrame: {
                 if Self.forcedFrame == nil {
                     withAnimation(Motion.respecting(reduceMotion, Motion.page)) { storedBleed.toggle() }
                 }
@@ -237,6 +244,8 @@ private struct SlipPlacement: Layout {
     var anchorX: CGFloat
     var bottom: CGFloat
     var inset: CGFloat
+    /// Full bleed: the slip's right edge stays left of this x (22 pt clear of the tag).
+    var maxRight: CGFloat? = nil
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
@@ -245,7 +254,8 @@ private struct SlipPlacement: Layout {
     func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for s in subviews {
             let size = s.sizeThatFits(.unspecified)
-            let x = max(b.minX + inset, min(b.minX + anchorX, b.maxX - inset - size.width))
+            let right = min(b.maxX - inset, maxRight.map { b.minX + $0 } ?? .infinity)
+            let x = max(b.minX + inset, min(b.minX + anchorX, right - size.width))
             s.place(at: CGPoint(x: x, y: b.maxY - bottom), anchor: .bottomLeading, proposal: ProposedViewSize(size))
         }
     }
@@ -257,17 +267,44 @@ private struct SlipPlacement: Layout {
 private struct PosterMargin: View {
     var discs: [CGRect] = []
     var summit: CGPoint? = nil
+    var skyline: [CGFloat] = []
     var toggleFrame: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.posterBleed) private var bleed
     @State private var open: MarginField?
+    /// The open slip's frame (full bleed draws its ink panel behind it).
+    @State private var slipFrame: CGRect?
+    private static let space = "posterMargin"
+    /// Full bleed: the ink panel's margin around an open slip.
+    private static let panelPad: CGFloat = 12
+    /// Full bleed: the tag's scale and how far it reaches in from the window's right edge.
+    static let bleedTagScale: CGFloat = 0.8
+    private static let tagReach: CGFloat = Print.border + 20 + 292 * bleedTagScale + 4
+
+    /// Snapshot-only proof (SUMMIT_SNAPSHOT_TITLELOG=<file>, never set by the live app): the laid-out
+    /// title block (padding excluded) and its least clearance above the land under it.
+    private static func logTitle(_ m: Mountain, _ padded: CGRect, skyline: [CGFloat], size: CGFloat) {
+        guard let path = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_TITLELOG"], !skyline.isEmpty else { return }
+        let step = SceneSkylineKey.step
+        let lo = max(0, Int((padded.minX / step).rounded(.down)))
+        let hi = min(skyline.count - 1, Int((padded.maxX / step).rounded(.up)))
+        var clear = CGFloat.infinity
+        if lo <= hi { for j in lo...hi { clear = min(clear, skyline[j] - padded.maxY) } }
+        let line = "\(m.id)\t" + String(format: "size %.0f\tbox x %.0f-%.0f y %.0f-%.0f\tland clear %.1f\n",
+                          size, padded.minX, padded.maxX, padded.minY, padded.maxY, clear)
+        if let h = FileHandle(forWritingAtPath: path) {
+            h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close()
+        } else {
+            try? line.write(toFile: path, atomically: true, encoding: .utf8)
+        }
+    }
 
     /// Full bleed: where the title block stands in the sky (leading x, top y, width).
     /// Under the tab bar at the left margin; when the sun or the moon would sit behind
     /// the block, it starts just right of the disc if the sky there is wide enough before
     /// the summit (the name then fits that width), else it drops just below the disc.
-    private var skySpot: (x: CGFloat, y: CGFloat, width: CGFloat) {
+    private func naturalSpot() -> (x: CGFloat, y: CGFloat, width: CGFloat) {
         let left = Print.border + 28
         let summitRoom = summit.map { $0.x - 56 } ?? (left + 560)
         let zone = CGRect(x: left, y: Print.skyTop, width: 560, height: 150)
@@ -279,6 +316,83 @@ private struct PosterMargin: View {
             return (beside, Print.skyTop, min(560, summitRoom - beside))
         }
         return (left, disc.maxY, min(560, summitRoom - left))
+    }
+
+    /// Full bleed: where the title block stands and the largest title size that keeps the
+    /// whole block (title, pager, frame button, caption) >= 12 pt above the land at every x it
+    /// spans, off the sun/moon and left of the summit. Sizes are tried at the usual spot first
+    /// (88, 76, 66, 58, two lines of 48); if none fits there, the block steps right of the cliff.
+    private func skySpot(_ m: Mountain) -> (x: CGFloat, y: CGFloat, width: CGFloat, size: CGFloat) {
+        let base = naturalSpot()
+        guard !skyline.isEmpty else { return (base.x, base.y, base.width, 88) }
+        let left = Print.border + 28
+        let summitRoom = summit.map { $0.x - 56 } ?? (left + 560)
+        let rings = discs.map { $0.insetBy(dx: -24, dy: -20) }
+        let windowW = CGFloat(skyline.count - 1) * SceneSkylineKey.step
+        let name = posterName(m.name)
+        let caption = TitleBlock.subtitle(m)
+        let captionW = TitleMeasure.capsWidth(caption) + 3
+        // Single lines 88-44; 48 and 40 stand for two balanced lines at that size.
+        let sizes: [CGFloat] = [88, 76, 66, 58, 48, 50, 44, 40]
+        let pair = PosterTitle.balanced(name)
+        func twoLine(_ s: CGFloat) -> Bool { s == 48 || s == 40 }
+        func block(_ s: CGFloat) -> CGSize {
+            // Title row = the name + 28 + pager (about 115) + 28 + frame button (about 30).
+            if twoLine(s) {
+                guard let pair else { return CGSize(width: 10_000, height: 10_000) }
+                let nameW = max(TitleMeasure.posterWidth(pair.0, s), TitleMeasure.posterWidth(pair.1, s))
+                return CGSize(width: max(nameW + 205, captionW), height: 6 + 2.4 * s - 15 * s / 48 + 18)
+            }
+            let nameW = TitleMeasure.posterWidth(name, s)
+            return CGSize(width: max(nameW + 205, captionW), height: 1.2 * s + 21)
+        }
+        func clearance(_ r: CGRect) -> CGFloat {
+            let step = SceneSkylineKey.step
+            let lo = max(0, Int((r.minX / step).rounded(.down)))
+            let hi = min(skyline.count - 1, Int((r.maxX / step).rounded(.up)))
+            guard lo <= hi else { return .infinity }
+            var c = CGFloat.infinity
+            for j in lo...hi { c = min(c, skyline[j] - r.maxY) }
+            return c
+        }
+        // If no spot clears the land by 12 pt, keep the one that overlaps it least.
+        var best: (x: CGFloat, y: CGFloat, width: CGFloat, size: CGFloat, clear: CGFloat)?
+        func fits(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat, right: Bool = false) -> Bool {
+            let b = block(s)
+            let r = CGRect(x: x, y: y, width: b.width, height: b.height)
+            if right {
+                guard r.maxX <= windowW - left, r.minX >= (summit?.x ?? 0) + 56 else { return false }
+            } else {
+                guard r.maxX <= summitRoom else { return false }
+            }
+            guard !rings.contains(where: { $0.intersects(r) }) else { return false }
+            let c = clearance(r)
+            if c > (best?.clear ?? -.infinity) {
+                best = (x, y, right ? b.width : max(b.width, min(560, summitRoom - x)), s, c)
+            }
+            return c >= 12
+        }
+        var spots: [(CGFloat, CGFloat)] = [(base.x, base.y)]
+        var x = left
+        while x < summitRoom - 250 { spots.append((x, Print.skyTop)); x += 16 }
+        for (sx, sy) in spots {
+            for s in sizes where fits(sx, sy, s) {
+                return (sx, sy, max(block(s).width, min(560, summitRoom - sx)), s)
+            }
+        }
+        // No room left of the summit (a cliff fills the left sky): the block stands right of
+        // the summit instead, as far left as the sky there allows.
+        if let summit {
+            var rx = summit.x + 56
+            while rx < windowW - left - 250 {
+                for s in sizes where fits(rx, Print.skyTop, s, right: true) {
+                    return (rx, Print.skyTop, block(s).width, s)
+                }
+                rx += 16
+            }
+        }
+        if let best { return (best.x, best.y, best.width, best.size) }
+        return (base.x, base.y, base.width, 48)
     }
     var body: some View {
         let m = model.planMountain
@@ -306,6 +420,10 @@ private struct PosterMargin: View {
             // by its own punched hole, with no string tied to the art.
             LuggageTag(enabled: m != nil, strung: !bleed)
                 .environment(\.posterBleed, false)
+                // Full bleed: a smaller tag seated low on the foot band, so it covers less of
+                // the foreground; the framed print keeps the full-size tag in its margin.
+                .scaleEffect(bleed ? Self.bleedTagScale : 1, anchor: .bottomTrailing)
+                .offset(y: bleed ? 14 : 0)
         }
         .padding(.leading, Print.border + 28)
         .padding(.trailing, Print.border + 20)
@@ -316,8 +434,11 @@ private struct PosterMargin: View {
             // Full bleed: the title stands in the open sky at the top left, like a
             // travel poster's headline, away from the summit and the foreground.
             if bleed, let m {
-                let spot = skySpot
-                TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame)
+                let spot = skySpot(m)
+                TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame, maxTitle: spot.size)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { r in
+                        Self.logTitle(m, r, skyline: skyline, size: spot.size)
+                    }
                     .frame(maxWidth: max(330, spot.width), alignment: .leading)
                     .padding(.leading, spot.x)
                     .padding(.top, spot.y)
@@ -342,18 +463,41 @@ private struct PosterMargin: View {
                 if let m, let field = open {
                     let word = anchors[field].map { proxy[$0] }
                     SlipPlacement(anchorX: (word?.minX ?? Print.border + 22) - 10,
-                                  // Every slip opens above the tag's top edge (the tag stands in the
-                                  // bottom 148 pt in both states), so no slip ever covers the tag;
-                                  // full bleed's title is in the sky, far above.
-                                  bottom: Print.margin + 10,
-                                  inset: Print.border + 10) {
+                                  // Framed: every slip opens above the tag's top edge (the tag stands
+                                  // in the bottom 148 pt), so no slip ever covers the tag.
+                                  // Full bleed: the slip stands on the foot band, on a flat ink panel
+                                  // rising from it (never across the art), 22 pt left of the tag.
+                                  bottom: bleed ? Print.footBand + Self.panelPad : Print.margin + 10,
+                                  inset: Print.border + 10,
+                                  maxRight: bleed ? proxy.size.width - Self.tagReach - 22 : nil) {
                         MarginSlip(field: field, mountain: m, open: $open)
                             .environment(\.posterBleed, false)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { r in
+                                slipFrame = r
+                            }
                             .transition(.opacity.combined(with: .offset(y: 8)))
                     }
                 }
             }
         }
+        .background {
+            // Full bleed: the open slip's flat ink panel, flush on the foot band (same ink),
+            // so the slip sits on a quiet ground instead of over trees and lake strokes.
+            GeometryReader { proxy in
+                if bleed, open != nil, let r = slipFrame {
+                    let bandTop = (proxy.size.height - Print.footBand).rounded()
+                    let top = (r.minY - Self.panelPad).rounded(.down)
+                    Rectangle()
+                        .fill(Palette.ink.opacity(0.86))
+                        .frame(width: (r.width + 2 * Self.panelPad).rounded(), height: max(0, bandTop - top))
+                        .offset(x: (r.minX - Self.panelPad).rounded(), y: top)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                }
+            }
+        }
+        .coordinateSpace(.named(Self.space))
         .animation(Motion.respecting(reduceMotion, Motion.quick), value: open)
         .onExitCommand { open = nil }
         .onAppear {
@@ -369,6 +513,8 @@ private struct TitleBlock: View {
     var mountain: Mountain
     @Binding var open: MarginField?
     var toggleFrame: () -> Void
+    /// The largest poster size the title may take (full bleed: what the open sky allows).
+    var maxTitle: CGFloat = 88
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.posterBleed) private var bleed
@@ -379,7 +525,7 @@ private struct TitleBlock: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .center, spacing: 28) {
                 Button { open = open == .peak ? nil : .peak } label: {
-                    PosterTitle(name: posterName(mountain.name))
+                    PosterTitle(name: posterName(mountain.name), maxSize: maxTitle)
                         .modifier(PrintInk(color: open == .peak ? (bleed ? Palette.accent : Print.stampInk) : Palette.ink))
                         .padding(.top, 8)
                         .padding(.bottom, -8)
@@ -421,9 +567,32 @@ private struct TitleBlock: View {
         }
     }
 
-    private var subtitle: String {
+    private var subtitle: String { Self.subtitle(mountain) }
+
+    static func subtitle(_ mountain: Mountain) -> String {
         let place = mountain.custom ? "Sketched" : mountain.country
         return "\(place) · \(SummitFormat.elevation(mountain.elevation)) m · \(mountain.trail.name)"
+    }
+}
+
+/// Text widths for placing the full-bleed title block before it is laid out.
+@MainActor
+private enum TitleMeasure {
+    static func width(_ s: String, font: NSFont?, tracking: CGFloat) -> CGFloat {
+        guard let font else { return CGFloat(s.count) * 40 }
+        let w = (s as NSString).size(withAttributes: [.font: font]).width
+        return ceil(w + tracking * CGFloat(s.count))
+    }
+    static func posterWidth(_ name: String, _ size: CGFloat) -> CGFloat {
+        width(name, font: NSFont(name: "BebasNeue-Regular", size: size), tracking: size > 70 ? 2 : 1.5)
+    }
+    static func twoLineWidth(_ name: String) -> CGFloat {
+        guard let pair = PosterTitle.balanced(name) else { return posterWidth(name, 58) }
+        return max(posterWidth(pair.0, 48), posterWidth(pair.1, 48))
+    }
+    static func capsWidth(_ s: String) -> CGFloat {
+        let f = NSFont(name: "AvenirNext-DemiBold", size: Print.capsSize)
+        return width(s.uppercased(), font: f, tracking: Print.capsTracking)
     }
 }
 
@@ -431,20 +600,25 @@ private struct TitleBlock: View {
 /// then two balanced lines for long names, never an ellipsis.
 private struct PosterTitle: View {
     var name: String
+    var maxSize: CGFloat = 88
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            line(88)
-            line(76)
-            line(66)
-            line(58)
+            if maxSize >= 88 { line(88) }
+            if maxSize >= 76 { line(76) }
+            if maxSize >= 66 { line(66) }
+            if maxSize >= 58 { line(58) }
+            // Full bleed under a low skyline only: smaller single lines.
+            if maxSize == 50 { line(50) }
+            if maxSize == 50 || maxSize == 44 { line(44) }
             if let pair = Self.balanced(name) {
                 // Two lines set solid (tight leading), so they stand no taller than one 88 pt line.
-                VStack(alignment: .leading, spacing: -15) {
+                let s: CGFloat = maxSize == 40 ? 40 : 48
+                VStack(alignment: .leading, spacing: -15 * s / 48) {
                     Text(pair.0)
                     Text(pair.1)
                 }
-                .font(Typo.poster(48)).tracking(1.5)
+                .font(Typo.poster(s)).tracking(1.5)
                 .fixedSize()
                 .padding(.top, 6)
             }
