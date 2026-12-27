@@ -869,10 +869,11 @@ def near_shore(c, shore, night):
                 d = y - tt[i]
                 # cycle 4: three facets (lit top, a warm cracked middle plane, a shaded right side) so the
                 # slab is not one flat grey shape; a dark crack separates the planes
-                kx = 30 + int(0.7 * (y - 172))
-                if d < 2 + (x // 20) % 2:
+                # cycle 5 (lead review c4: the slab filled the corner): a smaller slab, facets scaled to it
+                kx = xs0 + int(0.5 * (xs1 - xs0)) + int(0.6 * (y - 181))
+                if d < 2 + (x // 14) % 2:
                     n = top_n
-                elif x < 58 + (y - 180) // 3:
+                elif x < xs1 - 12 + (y - 186) // 3:
                     n = mid_n if x < kx else 'sc0'
                     if x == kx and d > 3:
                         n = side_n
@@ -882,7 +883,11 @@ def near_shore(c, shore, night):
             if 0 < i < len(tt) - 1 and x in ():
                 for y in range(tt[i] + 3, min(H, tt[i] + 9)):
                     c[y, x] = I[side_n]
-    slab([(0, 172), (18, 168), (40, 167), (58, 172), (70, 180), (76, 190), (80, 205)], 'sl0', 'sl1', 'sl2')
+    slab([(0, 186), (9, 182), (22, 180), (33, 183), (41, 190), (46, 198), (48, 205)], 'sl0', 'sl1', 'sl2')
+    for x in range(0, 50, 2):                         # turf and sedge grow over the slab's foot (seated)
+        hh = int(r.integers(0, 4))
+        for y in range(H - hh, H):
+            c[y, x] = c[y, x + 1] = I['tf2' if y > H - hh else 'tf1']
     # boulders on the near shore (0.5-2 m), each its own angular shape (cycle 3: no stamped dome), sitting in
     # the turf with a dark contact row; lit facet on the left, shaded facet on the right
     def boulder(x0, y0, w, h, seed=0):
@@ -941,6 +946,7 @@ def near_shore(c, shore, night):
     clump(146, 203, 3, 10, 13, 5, 3)
     clump(232, 184, 2, 5, 7, 6, 2)
     clump(94, 201, 5, 9, 14, 7, 6)
+    clump(62, 196, 7, 8, 13, 8, 8)                 # cycle 5: cotton grass where the big slab used to be
     # a stone cairn on the shore path at the right: stacked flat stones
     y = 177
     for (w, sh) in ((9, 0), (7, 1), (8, 0), (6, -1), (5, 0), (4, 1), (3, 0)):
@@ -1002,38 +1008,44 @@ def choughs(c, f):
 
 
 def banner(c, f):
-    """Banner cloud in the lee (right) of the summit (ref-2, ref-5): a body 3-4 rows deep that thins downwind
-    and tears into loose shreds. It stands in place and puffs: a swell runs along it twice per loop and
-    the shreds at the torn end drift out and re-form (all periodic in NF)."""
-    L = 44
-    ph = (f * 2 % NF) / NF                                  # puff phase, 2 puffs per loop
+    """Banner cloud in the lee (right) of the summit (ref-2, ref-5). Cycle 5 (lead review c4: a flat strip):
+    a ragged plume that leaves the summit block thick and lumpy, tapers downwind with a wavering top and an
+    uneven, shaded underside, and tears into two lumps of decreasing size. It stands in place and puffs:
+    a swell runs along it twice per loop, the torn lumps drift out over half a loop and re-form (periodic in NF)."""
+    L = 40
+    ph = (f * 2 % NF) / NF
     puff_at = ph * L
-    topn = vnoise(L + 8, 4, 142, 1.0)
+    topn = vnoise(L + 8, 3, 142, 1.6)
+    botn = vnoise(L + 8, 5, 143, 1.2)
     for p in range(L):
-        x = 199 + p
-        yb = 45 + (p * 6) // 44                              # base sinks a little downwind
-        th = 5 if p < 12 else (4 if p < 26 else 3)
-        th += topn[p] if p > 4 else 0
+        x = 200 + p
+        s = p / L
+        mid = 43 + (p * 5) // L                                # the plume sinks a little downwind
+        th = 6.5 * (1 - s) ** 0.9 + topn[p] * (1 - s)          # tapering, ragged top
         if abs(p - puff_at) < 3:
-            th += 1                                          # the swell
-        if p in (37, 38):
-            continue                                         # torn: one gap opens in the tail
-        for k in range(max(1, th)):
-            y = yb - k
-            nm = 'cl0' if k >= th - 2 else ('cl1' if k else 'cl2')
-            if p > 34 and k == 0:
-                nm = 'cl1'
+            th += 1
+        top = int(round(mid - th * 0.6))
+        bot = int(round(mid + th * 0.4 + botn[(p // 4) * 4] * (1 - s)))   # underside in 4-px steps (no drips)
+        if bot - top < 1:
+            bot = top + 1                                       # never one row (no hairline)
+        for y in range(top, bot + 1):
+            d = y - top
+            nm = 'cl0' if d <= 1 else ('cl1' if y < bot else 'cl2')
+            if bot - top <= 2:
+                nm = 'cl1' if y == bot else 'cl0'
             c[y, x] = I[nm]
-    # shreds leaving the torn end: two small wisps that drift out over half a loop, then re-form
-    for s, (oy, w0) in enumerate(((-2, 8), (1, 6))):
-        pp = ((f * 2 + s * NF // 2) % (NF * 2)) / (NF * 2.0)  # 0..1, period NF
-        x0 = 245 + int(pp * 14)
-        w = max(3, w0 - int(pp * (w0 - 2)))
-        y = 50 + oy + int(pp * 2)
+    # torn lumps leaving the tail: each 2-3 rows, drifting out over half a loop, then re-forming
+    for s_, (oy, w0, h0) in enumerate(((-1, 7, 3), (2, 5, 2))):
+        pp = ((f * 2 + s_ * NF // 2) % (NF * 2)) / (NF * 2.0)
+        x0 = 244 + s_ * 4 + int(pp * 12)
+        w = max(3, w0 - int(pp * (w0 - 3)))
+        y0 = 47 + oy + int(pp * 2)
+        hh = h0 if pp < 0.6 else 2
         for i in range(w):
-            c[y, x0 + i] = I['cl1']
-            if 0 < i < w - 1 or w <= 3:
-                c[y - 1, x0 + i] = I['cl0']
+            e = min(i, w - 1 - i)
+            t0 = y0 - (hh - 1) + (0 if e >= 1 else 1)
+            for y in range(t0, y0 + 1):
+                c[y, x0 + i] = I['cl1' if y == y0 and hh > 2 else 'cl0']
 
 
 # ------------------------------------------------------------------ output + checks
