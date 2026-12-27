@@ -344,8 +344,8 @@ class Scene:
                     c = lv[0] if up < 0 else lv[1]
                 elif v < 0.38:
                     c = lv[2] if w > 0.4 else lv[3]
-                if y == yi:
-                    c = lv[0] if v > 0.4 else lv[1]
+                if y - yi < 2:
+                    c = lv[0] if (v > 0.45 or y == yi and w > 0.5) else c   # lit tops on the lumps, not a ruled rim
                 if y > bot[x] - 3:
                     c = lv[2]
                 img[y, x] = c
