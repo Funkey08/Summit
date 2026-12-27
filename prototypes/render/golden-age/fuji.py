@@ -338,7 +338,7 @@ def build(mode, W, H):
             base = WATER - 6 - tier * 6 - vr.uniform(0, 2)
             if hotel:
                 nhot += 1
-                w, h = vr.uniform(22, 26), vr.uniform(9.5, 11.5)
+                w, h = vr.uniform(20, 24), vr.uniform(8, 9.5)
             else:
                 w, h = vr.uniform(12, 18), vr.uniform(4, 5.5)
             top = base - h
