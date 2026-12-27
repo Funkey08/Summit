@@ -25,6 +25,9 @@ LAND = dict(
     rock_above=(8250, 28),                         # the wind-swept black summit pyramid (notes, ref-3)
     haze_km=[2.5, 7.0, 14.0], mode=9, min_area=1400,
 )
+# noon/night: rock is one dark ink (snow carries the light, rock the pattern); the dusk wallpaper keeps
+# rock light bands so the sun-lit summit pyramid glows
+LAND_APP = dict(LAND, flat_tone={1: 0})
 
 DAY = dict(
     sun_az=215, sun_alt=62, tone_edges=[0.62, 0.88],
@@ -163,8 +166,8 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/everest-h12.00-app.png", extras(DAY))
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/everest-h21.00-app.png", extras(NIGHT))
+        T.render(sc, DAY, LAND_APP, (1280, 820), 2, f"{T.OUT}/everest-h12.00-app.png", extras(DAY))
+        T.render(sc, NIGHT, LAND_APP, (1280, 820), 2, f"{T.OUT}/everest-h21.00-app.png", extras(NIGHT))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
