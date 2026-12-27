@@ -166,13 +166,11 @@ class Scene:
                     continue
                 u = (x - cx) / hw
                 top = base - ht * max(0.0, 1 - u * u) ** 1.1
-                for y in range(int(math.ceil(top)), min(H, base + 3)):
+                for y in range(int(math.ceil(top)), min(H, base + 1)):
                     d = y - top
                     # lit from the upper left: the light/shade divide runs diagonally down to the right
                     s = u + (y - (base - ht)) / (ht * 3.0) + 0.12 * math.sin(y * 1.3 + cx) * (1 - abs(u))
                     k = 0 if (d < 1.5 and u < 0.1) else 1 if s < 0.45 else 2
-                    if y >= base + 1:
-                        k = 3
                     self.land[y, x] = orr[k]
         # a cedar windbreak: a dark, neatly edged block of narrow cones on the plain (ref-4)
         ced = P.ramp('cedar')
