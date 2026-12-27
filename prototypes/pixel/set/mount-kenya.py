@@ -820,7 +820,7 @@ class Scene:
         # cycle 5 (ref-5): torn grey mist drifting across the towers' foot and through the Point John gap:
         # long, thin, flat-based wisps that taper and tear (no round puffs, no cell cumulus)
         cl = P.ramp('cloud')
-        for x0, x1, yc, th, sd in ((92, 180, 90, 5.5, 3), (192, 266, 84, 4.5, 7)):
+        for x0, x1, yc, th, sd in ((92, 182, 92, 8.0, 3), (194, 268, 86, 6.5, 7)):
             na, nb_, nt = vnoise(300 + sd), vnoise(310 + sd), vnoise(320 + sd)
             for x in range(x0, x1):
                 q = x // 2 * 2
