@@ -185,6 +185,21 @@ def draw(v, mode):
     below2 = v.mask([[(x_, y_ + 12) for x_, y_ in foot] + [(1620, 900), (-20, 900)]])
     for mm in (band, under):
         v.bokashi(mm * m2 * below2, p["forestlt"], 500, p["forest"], 640)
+    # c9 (own thumbnail review: the montane forest was one flat plain band): a few forested spurs run down
+    # from the crown's foot, each a shaded flank in the darker forest ink with a stepped edge, their feet
+    # hidden behind the farm hills (uneven spacing and width)
+    spr = np.random.default_rng(45)
+    flanks = []
+    for x0, wd, ln in ((330.0, 70, 260), (610.0, 110, 240), (760.0, 60, 220), (1130.0, 120, 260), (1390.0, 80, 230)):
+        y0 = max(float(np.interp(x0, XS, L2)) + 40, 470 + 0.07 * (x0 - 400) + 10 * math.sin(x0 / 160.0))
+        left, right = [], []
+        for k in range(7):
+            t = k / 6
+            yy = y0 + ln * t
+            left.append((x0 + 40 * t + spr.uniform(-4, 4), yy))
+            right.append((x0 + 40 * t + wd * t ** 0.8 + spr.uniform(-6, 6), yy))
+        flanks.append(left + right[::-1])
+    v.fill(v.mask(flanks) * m2 * below2, p["forest2"], alpha=0.55)
     v.keyline(pts(L2), p["key"], 1.0, seed=1)
     # --- Kundasang's farm hills (layer 3) -----------------------------------------------------------
     m3 = v.mask([pts(L3) + [(1620, 900), (-20, 900)]])
