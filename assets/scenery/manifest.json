@@ -224,6 +224,14 @@
     "leaf": "conifer"
    }
   ],
+  "tree.snag": [
+   {
+    "file": "tree/snag-a.svg",
+    "heightM": 18,
+    "ref": "Silver snag (dead subalpine fir / mountain hemlock), Reflection Lakes shore",
+    "species": "snag"
+   }
+  ],
   "tree.fir": [
    {
     "file": "tree/fir-a.svg",
@@ -724,6 +732,13 @@
     "file": "plant/lobelia-b.svg",
     "heightM": 1.6,
     "ref": "Lobelia telekii, a slimmer woolly spike",
+    "species": "lobelia",
+    "leaf": "lobelia"
+   },
+   {
+    "file": "plant/telekii-a.svg",
+    "heightM": 2.2,
+    "ref": "Lobelia telekii, Mount Kenya: a stout woolly column with a rounded top on a low rosette",
     "species": "lobelia",
     "leaf": "lobelia"
    }

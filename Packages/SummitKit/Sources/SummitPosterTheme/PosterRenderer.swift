@@ -868,7 +868,7 @@ public final class PosterRenderer {
         cg.clip(to: CGRect(x: -10, y: w.y, width: W + 20, height: H - w.y + 10))
         mirror(cg, w)
         for i in w.reflectedRidges where i < scene.ridges.count {
-            drawRidge(cg, scene.ridges[i], filter: { $0.mix(water, 0.36) })
+            drawRidge(cg, scene.ridges[i], filter: { $0.mix(water, w.mirrorTint) })
         }
         for item in scene.mid {
             switch item.kind {
