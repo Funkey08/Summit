@@ -14,17 +14,20 @@ All of it at once: `bash build.sh SCRATCHDIR NIGHTDIR` (stills, noon + night loo
 
 ## Format
 - Native canvas 320x205 (rule 1), x4 nearest -> 1280x820. One `bytearray` of palette indices per frame.
-- Palette: 59 indexed entries (43 static roles + 16 cycling), laid out by role (sky, stars/moon, clouds,
+- Palette: 48 indexed entries (37 static roles + 11 cycling), laid out by role (sky, moon/stars, clouds,
   snow, scoria/forest, foothills, town, lake, reeds, park, maple, then cycling ranges). Noon and night
   are palette swaps over the same pixels (rule 4); only night overlays the moon glitter path and lamp
-  reflections. Distinct colours: 43 at noon, 52 at night; off-palette pixels 0.
+  reflections. Distinct colours: 41 at noon, 45 at night; off-palette pixels 0. Shared entries (ALIAS):
+  star -> moon, sc_shade -> sc, lamp/lampref -> win, moonring -> sky4 (night only), plume_hi -> cl_lit,
+  reed_dark -> earth, path/boat -> wall, bird -> hill_dark.
 - Ramps hue-shift: shadows toward blue-violet (snow `#f4f6fd > #d3ddf2 > #a5b4dc`), lights toward yellow
   (susuki `#6b5236 > #a17d4c > #d2b077 > #eedcab`, maple `#7c1f2b > #c2352b > #ec7436`).
 - Dither: only the 2-row ordered seams between the six sky bands (rule 6).
 
 ## Layers (back to front)
 1. Sky bands; stars and a ringed moon (indices invisible in the noon palette).
-2. Cirrocumulus patch top-left (ref-2), cells drift 1 px/s through a fixed field (8 px period -> seamless).
+2. Cirrocumulus patch top-left (ref-2): 36 separate cells on a jittered grid, 3-10 px wide, 1-3 rows,
+   largest at the patch centre; static, each breathing 1 px on a 2/4/8 s clock (seamless).
 3. Stratus streaks right (ref-2), dashed, 2 px/s, 16 px period.
    Summit snow plume: 110 one-pixel particles blown east (left) at 4-5.5 px/s, stepping
    snow -> cloud -> pale sky as they age (no alpha), emission periodic in 8 s.
@@ -32,10 +35,11 @@ All of it at once: `bash build.sh SCRATCHDIR NIGHTDIR` (stills, noon + night loo
    offset 88.6 -> /4), flat summit at native (158, 64). Snow cap to ~2,800 m with three gully fingers;
    pale scoria band; forest skirt below the ~2,500 m treeline with tongues up the gullies; darker lower band.
 5. Flank cumulus on the east flank (ref-2), static, three tones.
-6. Foothills (fuji.json layer 3) + knoll (ref-1); far-shore town (Kodachi/Funatsu) in clusters, hotels
-   denser east (left), shore trees as crown groups; 1 px light line at the shore.
+6. Foothills (fuji.json layer 3) + knoll (ref-1); far-shore town (Kodachi/Funatsu): 7 hotels with eave
+   overhang, hipped or flat roofs and a shaded end wall, 28 gabled houses in groups of 2-3, rust roofs
+   (ref-2), shore trees as crown groups hiding the building feet; 1 px light line at the shore.
 7. Lake: broken mirror of the shore (first 7 rows), row offsets on a 4 s wave; ripple dashes that lengthen
-   toward the viewer, coloured by cycling ranges R1 (6 @ 3/s), R2 (6 @ 4.5/s), R3 glitter (4 @ 4/s);
+   toward the viewer, coloured by cycling ranges R1 (4 @ 2/s), R2 (4 @ 3/s), R3 glitter (3 @ 3/s);
    all whole turns in 8 s.
 8. Rowing boat bobbing 1 px (4 s). Two black kites soaring 8 s circles, 3 flap frames, noon only.
 9. Bank: susuki tufts, bases fixed, top third sways 1 px in 4 poses on 2 / 4 / 2.67 s clocks with a
