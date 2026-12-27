@@ -77,7 +77,10 @@ def load_scene(pid):
     if not SCENES:
         return None
     path = os.path.join(SCENES, pid + ".json")
-    return json.load(open(path)) if os.path.exists(path) else None
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        return json.load(f)
 
 
 def top_at(sf, x):
