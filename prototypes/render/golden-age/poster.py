@@ -177,7 +177,8 @@ class Svg:
     def vgrad(self, stops, y0=0, y1=None):
         gid = self.uid("lg")
         y1 = self.h if y1 is None else y1
-        st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
+        st = "".join(f'<stop offset="{s_[0]}" stop-color="{s_[1]}"'
+                     + (f' stop-opacity="{s_[2]}"' if len(s_) > 2 else "") + "/>" for s_ in stops)
         self.defs.append(
             f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{y0}" x2="0" y2="{y1}">{st}</linearGradient>')
         return f"url(#{gid})"

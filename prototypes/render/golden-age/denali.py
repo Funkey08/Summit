@@ -65,10 +65,10 @@ def facets_zig(s, pts, base, col, lean, rng):
             s.p(path(seg + fall + [(lx, base)]), col)
 
 
-def _spur_line(x0, y0, sx, sy, base, rng, step=16.0):
+def _spur_line(x0, y0, sx, sy, base, rng, step=16.0, fan=260.0):
     """A ridge spur falling from the crest point (x0, y0) to the foot, fanning out from above the summit (ref-1:
     the ribs radiate down the north face), wandering a little and stepping (ice benches)."""
-    ax, ay = sx, sy - 260.0
+    ax, ay = sx, sy - fan
     dxdy = (x0 - ax) / max(40.0, y0 - ay)
     pts = [(x0, y0)]
     x, y = x0, y0
@@ -79,7 +79,7 @@ def _spur_line(x0, y0, sx, sy, base, rng, step=16.0):
     return pts
 
 
-def spurs(s, crest, sx, sy, base, c, rng, bite=0.55):
+def spurs(s, crest, sx, sy, base, c, rng, bite=0.55, fan=260.0):
     """c7 (auditor set04: 'folded paper planes with one dark crease'): the snow is shaded spur by spur. Every spur
     casts a narrow tapering shade band on its left (light from the right), wider lower down, broken where ice
     benches cross; the west face left of the summit is one calm shade face with lit rib crests inside it."""
@@ -93,7 +93,7 @@ def spurs(s, crest, sx, sy, base, c, rng, bite=0.55):
     xs.append(sx + 2)
     for x0 in xs:
         y0 = crest(x0) + rng.uniform(4, 16)
-        ln = _spur_line(x0, y0, sx, sy, base, rng, 16.0)
+        ln = _spur_line(x0, y0, sx, sy, base, rng, 16.0, fan)
         n = len(ln)
         west = sx - 340 < x0 <= sx + 4
         wmax = rng.uniform(12, 34) * (1.0 + 0.8 * math.exp(-((x0 - sx) / 260.0) ** 2))
