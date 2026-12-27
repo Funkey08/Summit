@@ -19,7 +19,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa: E402
                     save_still, check_png, despeckle, house, tree, put)
-from pixlib.features import cloud_belt  # noqa: E402
+from pixlib.features import cloud_belt, cloud_masses, paint_masses  # noqa: E402
 
 PEAK = 'kinabalu'
 HOURS = {'noon': '12.00', 'night': '21.00'}
@@ -98,27 +98,49 @@ LOWS = (178, 38)
 
 
 def crown_top():
-    base = prof([(0, 96), (12, 88), (24, 76), (36, 63), (46, 56), (58, 53), (72, 52), (88, 50), (104, 50),
-                 (120, 48), (136, 49), (150, 47), (164, 45), (178, 41), (190, 45), (200, 50), (212, 52),
-                 (224, 50), (236, 52), (250, 57), (264, 60), (278, 66), (292, 71), (306, 76), (320, 82)], 41, 0.6, 3)
+    # c4 (lead-review-c3: "an even comb of spikes"): the skyline as named landmarks over a plateau (ref-2,
+    # ref-1, notes): the smooth south-west slab shoulder rising from the left; a long high plateau with a few
+    # blunt towers and broad notches; Low's Peak, a blunt knob, the top; then St John's (a broad tower), the
+    # deep notch, South Peak (the sharp obelisk), the Donkey's Ears (twin ears), the Ugly Sister, and the
+    # eastern ridge descending to the right in irregular serrations.
+    base = prof([(0, 96), (12, 86), (24, 72), (36, 60), (48, 54), (62, 51), (80, 50), (100, 49), (120, 48),
+                 (140, 47), (156, 46), (168, 44), (178, 41), (188, 45), (198, 48), (210, 50), (222, 51),
+                 (234, 53), (248, 56), (262, 60), (276, 65), (290, 70), (306, 76), (320, 82)], 41, 0.4, 3)
     xs = np.arange(W) + 0.5
-    r = rng(42)
     top = base.copy()
-    # spires: narrow and sharp, more and slenderer on the right half; a few broad towers on the left
-    x = 50.0
-    while x < 312:
-        right = x > LOWS[0] + 8
-        w = (1.6 + r.random() * 1.8) if right else (2.5 + r.random() * 3.5)
-        h = (3.5 + r.random() * 6.5) if right else (2.0 + r.random() * 4.0)
-        flat = not right and r.random() < 0.4                       # flat-topped towers on the left plateau
+
+    def add(x, w, h, kind):
         d = np.abs(xs - x)
-        prof_s = np.where(d < w, h * (1 - (d / w) ** (3 if flat else 1)), 0)
-        top = np.minimum(top, base - prof_s)
-        x += w * 1.4 + r.random() * (4 if right else 7)
-    # Low's Peak: a blunt knob, the top of the skyline
+        if kind == 'spire':                                          # pointed, straight flanks
+            p = 1 - d / w
+        elif kind == 'tower':                                        # flat top, near-vertical sides
+            p = 1 - (d / w) ** 5
+        elif kind == 'knob':                                         # blunt, rounded shoulders
+            p = 1 - (d / w) ** 2.2
+        else:                                                        # notch: a V cut into the crest
+            p = -(1 - d / w)
+        return np.where(d < w, h * p, 0)
+
+    feats = [
+        # left plateau: few, broad, blunt
+        (74, 3.5, 2.5, 'tower'), (86, 2.2, 4, 'notch'), (98, 3.0, 3.5, 'tower'), (118, 4.5, 2.0, 'knob'),
+        (131, 1.8, 5, 'notch'), (142, 2.2, 3.5, 'spire'), (157, 3.0, 2.5, 'tower'), (166, 1.6, 3.5, 'notch'),
+        # Low's Peak
+        (178, 7.0, 4.0, 'knob'),
+        # St John's: a broad square tower; the deep notch; South Peak's obelisk
+        (193, 3.6, 4.5, 'tower'), (203, 2.4, 7, 'notch'), (213, 2.6, 10, 'spire'),
+        # the Donkey's Ears: two close ears with a slot between; the Ugly Sister
+        (226, 1.8, 5, 'notch'), (235, 1.6, 7, 'spire'), (239.5, 1.5, 6, 'spire'), (247, 2.0, 5, 'notch'),
+        (255, 2.4, 6, 'spire'),
+        # eastern ridge: irregular serrations descending to King Edward / Victoria Peak
+        (264, 1.5, 3.5, 'spire'), (270, 2.5, 4, 'notch'), (276, 1.8, 4.5, 'spire'), (283, 1.4, 2.5, 'spire'),
+        (292, 2.2, 5, 'spire'), (299, 2.0, 3, 'notch'), (305, 1.6, 3.5, 'spire'), (314, 2.4, 4, 'spire'),
+    ]
+    for x, w, h, kind in feats:
+        p = add(x, w, h, kind)
+        top = np.where(p > 0, np.minimum(top, base - p), np.maximum(top, base - p))
     d = np.abs(xs - LOWS[0])
-    top = np.minimum(top, np.where(d < 7, LOWS[1] + (d / 7) ** 2 * 5, 999))
-    top = np.maximum(top, LOWS[1] + np.where(d < 1.5, 0, 2))        # nothing rises above Low's Peak
+    top = np.maximum(top, LOWS[1] + np.where(d < 1.5, 0, 1))         # nothing rises above Low's Peak
     return top
 
 
@@ -389,14 +411,11 @@ class Scene:
         paint_crown(P, land, night)
         paint_forest(P, land)
         if not night:
-            # the late-morning cloud belt lying on the forest just under the rock (ref-4), with gaps
-            top = prof([(0, 104), (120, 96), (200, 97), (320, 104)]) + vnoise(91)(np.arange(W) * 0.05) * 4
-            for sx0, sx1, sd in ((20, 124, 13), (160, 270, 17)):            # two long banks with a gap
-                xs = np.arange(W) + 0.5
-                env = np.clip(1 - ((xs - (sx0 + sx1) / 2) / ((sx1 - sx0) / 2)) ** 2, 0, 1) ** 0.5
-                cloud_belt(P, land, top + (1 - env) * 10, top + 10, t=0.0, seed=sd, heap=6.0, cell=(16, 36),
-                           gaps=0.0, x0=sx0, x1=sx1,
-                           mask=(YY < (RIDGE_A[XX] + 2)) & (YY > ROCK_FOOT[XX]) & (env[XX] > 0.05))
+            # c4: the late-morning cloud belt lying on the forest just under the rock (ref-4) as the set's
+            # separate cumulus masses (pixlib cloud_masses), with two gaps where the forest shows through
+            masses = cloud_masses(P, 417, 6, 286, 109, gaps=[(118, 150), (232, 248)], size=(12, 30),
+                                  height=(4, 8), front=[(40, 24, 6), (176, 30, 7)], jitter=3)
+            paint_masses(land, masses, 0.0, mask=(YY < ROCK_FOOT[XX] - 4))
         despeckle(land, mask=(land != sky) & (YY > 40), passes=1)       # crown and forest only
         lights = []
         paint_farm(P, land, night, lights)                               # windows are deliberate 1-px lights
