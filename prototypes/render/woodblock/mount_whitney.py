@@ -422,39 +422,55 @@ def draw(v, mode):
     # a soft band of sage tone across the fan (big sagebrush seen from afar)
     sg = [(x, FOOT + 22 + 8 * math.sin(x / 150.0 + 1)) for x in np.arange(-40, 1641, 8.0)]
     v.fill(v.mask([sg + [(1640, 900), (-40, 900)]]) * mf, p["sage"], alpha=0.35)
-    # the creek's cottonwood ribbon: one continuous dark-green band (broad rounded crowns merged), narrow and
-    # far at the canyon mouth, wider toward the viewer, its top edge a run of crown bumps
+    # c16 (audit c15: the ribbon read as a pasted brush stroke): Lone Pine Creek's cottonwoods as a clumpy line of
+    # rounded crowns of varied size, small and broken at the canyon mouth, fuller toward the viewer, with gaps
     cr = np.random.default_rng(63)
-    topc, botc = [], []
-    for t in np.linspace(0, 1, 160):
+    crowns, crsh = [], []
+    t = 0.0
+    while t < 1.0:
         x = 600 + 640 * t
         y = FOOT + 6 + 44 * t ** 1.4 + 3 * math.sin(t * 9)
-        h = 2.5 + 11 * t
-        bump = abs(math.sin(t * (40 + 10 * t))) ** 0.6
-        topc.append((x, y - h * (0.6 + 0.4 * bump) - cr.uniform(0, 0.6)))
-        botc.append((x, y + 1.5 + h * 0.2))
-    v.fill(v.mask([topc + botc[::-1]]) * mf, p["creek"], alpha=0.9)
+        rx = (2.2 + 9 * t) * cr.uniform(0.7, 1.35)
+        ry = rx * cr.uniform(0.55, 0.8)
+        crowns.append((x, y - ry * 0.7, rx, ry))
+        crsh.append((x + rx * 0.3, y - ry * 0.45, rx * 0.75, ry * 0.7))
+        step = rx * cr.uniform(1.1, 1.9) / 640
+        if cr.random() < 0.12:
+            step += cr.uniform(0.01, 0.03)  # a gap in the line
+        t += step
+    cm = v.ellipse_mask(crowns) * mf
+    v.fill(cm, p["creek"], alpha=0.92)
+    v.fill(v.ellipse_mask(crsh) * cm, p["brush2"] if mode != "night" else "#0c1226", alpha=0.45)
     # --- the Alabama Hills: rounded tors in the middle ground, a big formation on the right ----------------
     hill_base = 690.0
     hills = [(x, hill_base - 40 - 22 * math.sin((x - 100) / 260.0) ** 2 + 6 * math.sin(x / 37.0)) for x in np.arange(-40, 1641, 8.0)]
     mh = v.mask([hills + [(1640, 900), (-40, 900)]])
     v.bokashi(mh, p["tor2"], 600, p["sand2"], 720)
-    for (cx, b, w, h, sd) in [(250, 668, 170, 70, 1), (470, 676, 120, 46, 2), (640, 672, 90, 34, 3),
-                              (900, 678, 140, 52, 4), (1270, 690, 330, 170, 5), (1450, 700, 220, 120, 6)]:
-        tor(v, cx, b, w, h, sd, p)
-    # --- near ground: sand, Movie Road, sagebrush mounds -----------------------------------------------
-    gr = np.random.default_rng(71)
-    ground = [(x, 712 + 8 * math.sin(x / 140.0) + gr.uniform(-1, 1)) for x in np.arange(-40, 1641, 10.0)]
-    mg = v.mask([ground + [(1640, 905), (-40, 905)]])
-    v.bokashi(mg, p["sand"], 712, p["sand2"], 900)
     ctr = []
     for t in np.linspace(0, 1, 40):
         x = 860 + 240 * (1 - t) ** 1.2 * math.cos(t * 2.2) - 120 * t
         y = 905 - (905 - 714) * t
         ctr.append((x, y, 120 * (1 - t) ** 1.6 + 6))
+    # c16 (audit c15: the road began abruptly at the band's edge): Movie Road winds on between the tors, narrowing,
+    # until it drops behind the far rise (starts exactly where the near road ends)
+    rx0, ry0 = ctr[-1][0], ctr[-1][1]
+    far_rd = [(rx0 - 2, ry0 + 8, 6.4), (rx0, ry0, 6.0)] + [
+        (rx0 + dx, ry0 - dy, w) for dx, dy, w in [(6, 10, 5.2), (10, 20, 4.4), (7, 30, 3.8), (-2, 39, 3.2),
+                                                  (-6, 48, 2.7), (-2, 56, 2.3), (6, 64, 1.9), (12, 72, 1.5)]]
+    v.fill(v.mask([[(x - w / 2, y) for x, y, w in far_rd] + [(x + w / 2, y) for x, y, w in far_rd[::-1]]]) * mh,
+           p["road"], alpha=0.8)
+    for (cx, b, w, h, sd) in [(250, 668, 170, 70, 1), (470, 676, 120, 46, 2), (640, 672, 90, 34, 3),
+                              (900, 678, 140, 52, 4), (1270, 690, 330, 170, 5), (1450, 700, 220, 120, 6)]:
+        tor(v, cx, b, w, h, sd, p)
+    # --- near ground: sand, Movie Road, sagebrush mounds -----------------------------------------------
+    gr = np.random.default_rng(71)
+    ground = [(x, 712 + 8 * math.sin(x / 140.0) + 3 * math.sin(x / 23.0 + 1.3) + gr.uniform(-1.5, 1.5))
+              for x in np.arange(-40, 1641, 6.0)]
+    mg = v.mask([ground + [(1640, 905), (-40, 905)]])
+    v.bokashi(mg, p["sand"], 712, p["sand2"], 900)
     road = [(x - w / 2, y) for x, y, w in ctr] + [(x + w / 2, y) for x, y, w in ctr[::-1]]
     v.fill(v.mask([road]) * mg, p["road"], alpha=0.85)
-    v.keyline(ground, p["key"], 0.9, seed=72, alpha=0.5)
+    # c16: no keyline along the sand's edge (audit: a straight grey rule across the frame)
     # sagebrush: low grey-green domes with a flat foot on the sand, wider than tall, no trunk, in loose stands,
     # sized by distance (near larger); lit top-left, shade low right
     br = np.random.default_rng(81)
@@ -484,8 +500,7 @@ def draw(v, mode):
         v.radial(v.ellipse_mask([(vx + 8, vy - 6, 26, 18)]), "#ffcf7a", vx + 8, vy - 6, 2, 26, alpha=0.35)
         v.fill(v.mask([[(vx - 2, vy), (vx + 18, vy), (vx + 18, vy - 10), (vx + 2, vy - 10), (vx - 2, vy - 6)]]), "#2a3054")
         v.fill(v.mask([[(vx + 4, vy - 4), (vx + 12, vy - 4), (vx + 12, vy - 8), (vx + 4, vy - 8)]]), "#ffcf7a")
-        # headlamps of a pre-dawn party on the Whitney trail above the Portal (a short dotted climb)
-        v.dots([(600, 488), (606, 478), (613, 470)], "#ffd890", 1.1, alpha=0.95)
+        # (c16: the headlamp dots floated with no trail drawn; removed)
     v.paper(0.010 if mode != "night" else 0.007)
 
 
