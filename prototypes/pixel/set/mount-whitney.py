@@ -312,11 +312,14 @@ class Scene:
         while tq < 1.0:
             x = 30 + 95 * tq
             ty = int(min(bottom - 1, top[int(x)] + 3 + (1 - tq) * 22))
-            n = 2 + int(r.random() * 3)
+            n = 1 + int(r.random() * 5)                       # pm10: groves of 1-5 trees, uneven spacing and size
+            xs_ = x
             for k in range(n):
-                tree(self.near, x + k * 2.2, ty + (k % 2), 3 + int((1 - tq) * 3 + r.random() * 2), 'broadleaf', cot,
-                     P.ramp('trunk'), r)
-            tq += (n * 2.2 + 3 + r.random() * 6) / 95.0
+                big = r.random() < 0.25
+                tree(self.near, xs_, ty + (k % 2), 3 + int((1 - tq) * 3 + r.random() * 2) + (2 if big else 0),
+                     'broadleaf', cot, P.ramp('trunk'), r)
+                xs_ += 1.6 + r.random() * 1.8
+            tq += (xs_ - x + 3 + r.random() * 8) / 95.0
         self.stars = star_field(5, 120, 110)
         # water (none in this view)
         if M.water_y is not None:
