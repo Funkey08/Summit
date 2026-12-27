@@ -210,6 +210,7 @@ class Scene:
                     hw = 1 if k < 2 or k > h - 4 else 2
                     for dx in range(-hw, hw + 1):
                         put(img, x0 + dx, base - k, pp[0] if dx < 0 else (pp[1] if dx == 0 else pp[2]))
+        despeckle(img, img >= 0, passes=2)                     # crown-edge flecks (before the lit windows)
         for j, (hx, hw, hh) in enumerate(houses):
             if j in (2, 5):                                        # two 3-storey apartment blocks by the water
                 house(img, hx, SH - 3, hw, 8, P, roof='flat', walls=('block', 0, 1), roof_ramp='roof',
@@ -225,7 +226,6 @@ class Scene:
                 img[y, x] = sd[2] if y == SH - 1 else sd[1]
         widen_hairlines(img, None, min_len=4, side=1)          # 1-px trunks and wall ends at the shore
         widen_hairlines(img.T, None, min_len=4, side=1)
-        despeckle(img, img >= 0, passes=2)                     # crown-edge flecks
         self.lights = lights
         return img
 
@@ -361,6 +361,11 @@ class Scene:
                                 img[yy, x + 1] = wt[2]
         widen_hairlines(img, self.water, min_len=4, side=1)
         despeckle(img, self.water, passes=1)
+        if night:                                                  # lit windows mirror in the calm bay
+            for (lx, ly) in self.lights:
+                ry = AX2 - ly
+                if 0 <= ry < H and self.water[ry, lx]:
+                    img[ry, lx] = P('win')
         mark('water', img)
         self.boats(img)
         nm_ = self.near >= 0
