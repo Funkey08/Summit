@@ -18,7 +18,7 @@ PEAK = load_peak("robson")
 
 
 def ymap2(y):
-    return y + 6
+    return 700 - (700 - y) * 1.22  # c8 draft: the face raised 1.22x about the valley floor (it read small)
 
 
 def ymap3(y):
@@ -80,19 +80,26 @@ def build(mode, W, H):
     # clipped to the shade faces)
     rb = random.Random(5)
     bands = []
-    y = sy + 40
-    while y < 640:
-        th = rb.uniform(3, 10) * (1.3 if y < sy + 160 else 1.0)
+    y = sy + 30
+    while y < 660:
+        th = rb.uniform(5, 16) * (1.3 if y < sy + 160 else 1.0)
+        tilt = rb.uniform(0.06, 0.13)
         x = -20.0
         while x < 1620:
-            ln = rb.uniform(90, 380)
-            if rb.random() < 0.72:
-                tilt = 0.1
+            ln = rb.uniform(60, 240)
+            if rb.random() < 0.8:
                 a, b = x, x + ln
-                bands.append([(a, y - tilt * (a - sx) * 0.0 + (sx - a) * tilt), (b, y + (sx - b) * tilt),
-                              (b - 10, y + (sx - b) * tilt + th * 0.6), (a + 10, y + (sx - a) * tilt + th)])
-            x += ln + rb.uniform(30, 160)
-        y += rb.uniform(22, 54)
+                ya, yb = y + (sx - a) * tilt, y + (sx - b) * tilt
+                # a ledge: crisp top edge, the lower edge ragged where snow spills down the step below
+                lo = []
+                n = max(2, int(ln / 26))
+                for k in range(n + 1):
+                    u = k / n
+                    xx = b - (b - a) * u
+                    lo.append((xx, ya + (yb - ya) * (1 - u) + th * rb.uniform(0.5, 1.3) * math.sin(math.pi * u) ** 0.5))
+                bands.append([(a, ya), (b, yb)] + lo)
+            x += ln + rb.uniform(16, 90)
+        y += rb.uniform(16, 40)
     for b in bands:
         s.p(path(b), c["snow"])
     # summit ice cap and the snowed shoulder (white all year)
@@ -100,7 +107,7 @@ def build(mode, W, H):
     x = -20.0
     while x <= 1620:
         k = math.exp(-((x - sx) / 230.0) ** 2)
-        d = 18 + 70 * k + (26 if sx < x < sx + 480 else 0) + rb.uniform(-6, 8)
+        d = 14 + 46 * k + (14 if sx < x < sx + 480 else 0) + rb.uniform(-6, 8)
         cap.append((x, crest(x) + d))
         x += rb.uniform(18, 40)
     s.p(path([(x_, crest(x_) - 10) for x_, _ in cap] + cap[::-1]), c["snow"])
@@ -109,7 +116,7 @@ def build(mode, W, H):
     s.add("</g>")
     if mode != "night":
         # the cap cloud streaming east from the summit (ref-1)
-        cloud_mass(s, sx + 230, sy - 30, 360, 22, 4, c["cloud"], c["cloud_sh"], light=1, aspect=3.2)
+        cloud_mass(s, sx + 200, sy + 6, 300, 20, 4, c["cloud"], c["cloud_sh"], light=1, aspect=3.2)
 
     # ---- the valley walls (layer 3, pressed down): forested, grey rock above the trees
     wl = ridge_pts(PEAK["layers"][3]["ridge"], ymap3, tol=2.0)
@@ -134,9 +141,10 @@ def build(mode, W, H):
         x += rf.uniform(10, 26)
     x = 30.0
     while x < 1600:
-        if rf.random() < 0.45:
-            th = rf.uniform(40, 70)
-            s.rect(x, FY - th + 30, 3.2, th, c["aspen"])
+        if rf.random() < 0.45:  # aspen: a pale trunk standing on the forest floor with a small bare crown
+            th = rf.uniform(36, 60)
+            s.rect(x, FY + 2 - th, 3.2, th, c["aspen"])
+            s.p(path([(x - 7, FY - th + 14), (x + 1.6, FY - th - 6), (x + 10, FY - th + 14)]), c["aspen"])
         x += rf.uniform(30, 90)
     # meadow and the visitor-centre lawn
     s.p(smooth_path([(-20, 730), (400, 724), (900, 732), (1300, 726), (1620, 730)], close=False)
