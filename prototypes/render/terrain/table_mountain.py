@@ -207,6 +207,85 @@ def beach(style):
     return f
 
 
+# ---- evening cycle 3 (c21): the night shows Cape Town's lights along the far shore but the noon showed only fynbos
+# there. The noon now draws the city bowl where the night lights are (the same low ground: 12-24 km, under 90 m,
+# gentle slopes): one calm band of flat block facades in few colours (white, cream, sandstone, pale grey) seated
+# on the shore, the City Bowl towers as a taller group under the table, gaps of green between suburbs (the
+# Victoria Peak / Diamond Head skyline standard).
+DAY = dict(DAY, city=dict(cols=[(246, 244, 238), (236, 226, 206), (214, 198, 172), (200, 202, 204),
+                                (226, 214, 196)],
+                          shade=0.86, cbd=(0.33, 0.47), seed=21, xmax=0.71))
+_eve2_beach = beach
+
+
+def city_bowl(img, sc, lab, ss, spec):
+    W, H = img.size
+    k = H / 820.0                                          # app px -> render px
+    rng = np.random.default_rng(spec.get("seed", 21))
+    sp = NIGHT["lights"]
+    terr = (lab >= 1) & (lab < T.WATER_L)
+    d = np.nan_to_num(sc.dist, nan=1e12)
+    h = np.nan_to_num(sc.h, nan=1e9)
+    ok = terr & (d > sp["dmin"]) & (d < sp["dmax"]) & (h < sp["hmax"]) & (np.nan_to_num(sc.slope, nan=90) < sp["slope_max"])
+    wat = lab == T.WATER_L
+    cols = np.nonzero(ok.any(axis=0))[0]
+    if not len(cols):
+        return img
+    # shore row per column: first water row below the lowest city row
+    shore = np.full(W, -1)
+    for x in cols:
+        yb = np.nonzero(ok[:, x])[0].max()
+        wr = np.nonzero(wat[yb:, x])[0]
+        if len(wr) and wr[0] < 12 * k:
+            shore[x] = yb + wr[0]
+    dr = ImageDraw.Draw(img)
+    x1 = min(int(cols.max()), int(spec.get("xmax", 1.0) * W))
+    c0, c1 = spec["cbd"][0] * W, spec["cbd"][1] * W
+    pal = spec["cols"]
+    land = np.asarray(img)[shore[cols[0]] - int(14 * k), cols[0]].astype(float)  # the slope's own ink (haze)
+    for row in (1, 0):                                     # back row up the slope first, then the shore row
+        x = int(cols.min())
+        while x < x1:
+            bw = int(rng.uniform(5, 13) * k)
+            if shore[x] < 0 or shore[min(W - 1, x + bw)] < 0:
+                x += max(1, int(2 * k))
+                continue
+            if rng.random() < (0.16 if row else 0.07):     # a green gap between suburbs
+                x += int(rng.uniform(6, 18) * k)
+                continue
+            base = int(min(shore[x], shore[min(W - 1, x + bw)])) + 1
+            incbd = c0 < x < c1
+            if row:                                        # up the slope: taller from the shore, so never floating
+                bh = rng.uniform(9, 14) * k
+            else:
+                bh = (rng.uniform(9, 24) if incbd and rng.random() < 0.7 else rng.uniform(3.5, 7.5)) * k
+            col = pal[int(rng.integers(len(pal)))]
+            if row:                                        # farther up: a step into the slope's haze
+                col = tuple(int(0.72 * c + 0.28 * g) for c, g in zip(col, land))
+            dr.rectangle([x, base - bh, x + bw - 1, base], fill=col)
+            # the shaded side (sun from the left at noon): one flat darker step, a third of the width
+            sh = tuple(int(c * spec["shade"]) for c in col)
+            dr.rectangle([x + int(bw * 0.68), base - bh, x + bw - 1, base], fill=sh)
+            if bh > 8 * k:                                  # towers: two faint window bands
+                wc = tuple(int(c * 0.9) for c in col)
+                for f in (0.3, 0.6):
+                    yy = base - bh * f
+                    dr.rectangle([x + k, yy, x + bw * 0.62, yy + k], fill=wc)
+            x += bw + int(rng.uniform(0, 1.5) * k)
+    return img
+
+
+def beach(style):
+    base = _eve2_beach(style)
+    if "city" not in style:
+        return base
+
+    def f(img, sc, lab, ss):
+        img = city_bowl(img, sc, lab, ss, style["city"])
+        return base(img, sc, lab, ss)
+    return f
+
+
 def main():
     t0 = time.time()
     T.PEAKS["table-mountain"]["water"]["probe"] = (-33.86, 18.45)     # open Table Bay
