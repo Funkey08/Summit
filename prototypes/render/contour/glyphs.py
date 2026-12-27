@@ -279,6 +279,37 @@ def g_chagga(d, x, y, s, st, rng):
     _R(d, x - w * 0.08, y - s * 0.32, x + w * 0.08, y, st["g_window"])
 
 
+def g_gompa(d, x, y, s, st, rng):
+    """Tengboche gompa: whitewashed base, maroon upper storey, gold-trimmed hipped roof with a finial."""
+    w = s * 1.6
+    _R(d, x - w / 2, y - s * 0.55, x + w / 2, y, st.get("g_whitewash", (242, 238, 228)))
+    _R(d, x - w * 0.42, y - s * 0.9, x + w * 0.42, y - s * 0.55, st.get("g_maroon", (130, 40, 40)))
+    _P(d, [(x - w * 0.55, y - s * 0.88), (x - w * 0.3, y - s * 1.12), (x + w * 0.3, y - s * 1.12),
+           (x + w * 0.55, y - s * 0.88)], st.get("g_roof_gompa", (190, 60, 40)))
+    _R(d, x - w * 0.32, y - s * 1.14, x + w * 0.32, y - s * 1.09, st.get("g_gold", (220, 170, 60)))
+    _P(d, [(x - s * 0.06, y - s * 1.12), (x + s * 0.06, y - s * 1.12), (x, y - s * 1.42)], st.get("g_gold", (220, 170, 60)))
+    for xx in (-0.3, -0.1, 0.1, 0.3):
+        _R(d, x + w * xx - s * 0.04, y - s * 0.8, x + w * xx + s * 0.04, y - s * 0.66, st["g_window"])
+    _R(d, x - s * 0.1, y - s * 0.35, x + s * 0.1, y, st.get("g_door", (120, 40, 36)))
+
+
+def g_flagline(d, x, y, s, st, rng):
+    """Two wooden poles with a sagging string of prayer flags (lung-ta order) between them."""
+    t = st["g_trunk"]
+    w = s * 1.6
+    _R(d, x - w / 2 - s * 0.02, y - s * 1.3, x - w / 2 + s * 0.02, y, t)
+    _R(d, x + w / 2 - s * 0.02, y - s * 1.1, x + w / 2 + s * 0.02, y, t)
+    cols = [(40, 90, 200), (240, 240, 236), (220, 50, 40), (60, 160, 80), (240, 200, 40)]
+    pts = []
+    for j in range(11):
+        u = j / 10
+        pts.append((x - w / 2 + w * u, y - s * 1.3 + s * 0.2 * u - s * 0.25 * math.sin(math.pi * u)))
+    d.line(pts, fill=st.get("g_cord", (90, 80, 70)), width=max(1, int(s * 0.025)))
+    for j in range(1, 10):
+        fx, fy = pts[j]
+        _R(d, fx - s * 0.05, fy, fx + s * 0.05, fy + s * 0.13, cols[j % 5])
+
+
 SHAPES = {k[2:]: v for k, v in globals().items() if k.startswith("g_")}
 
 

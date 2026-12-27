@@ -1,0 +1,131 @@
+"""Ama Dablam from Tengboche as colour contour-line art.
+
+Run: nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python ama_dablam.py [app] [wall]
+"""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import contour as C  # noqa: E402
+
+# fir-and-rhododendron forest, juniper olive, tawny grass, grey-brown rock, violet-grey high rock, white ice
+HYPS_DAY = [(3200, (52, 96, 66)), (3800, (60, 108, 70)), (4100, (128, 140, 84)), (4500, (176, 156, 98)),
+            (4900, (168, 132, 104)), (5300, (146, 126, 150)), (5700, (204, 204, 226)), (6000, (240, 242, 248)),
+            (6812, (252, 252, 254))]
+HYPS_NIGHT = [(3200, (20, 36, 48)), (4100, (34, 46, 64)), (4900, (58, 60, 92)), (5500, (96, 104, 156)),
+              (6000, (150, 160, 210)), (6812, (176, 186, 228))]
+
+DAY = dict(
+    step=100, hyps=HYPS_DAY, sun_az=160, sun_alt=45, sub=True, occ_ratio=1.3, occ_add=400,
+    shade=(90, 96, 160), light=(255, 246, 224), shade_amt=0.45, light_amt=0.25,
+    haze=(196, 212, 232), haze_km=[6, 12, 25], haze_amt=[0.0, 0.05, 0.1, 0.18],
+    line_mul=0.68, index_mul=0.56, lw=0.85, lw_index=1.25, ridge_mul=0.55, line_alpha=0.9, sky_steps=14,
+    sky=[(70, 120, 200), (86, 136, 208), (104, 152, 216), (126, 170, 222), (152, 190, 228), (180, 208, 232),
+         (206, 222, 234)], sky_bot=0.5,
+    g_window=(60, 56, 64), g_stone=(150, 140, 130), g_roof_np=[(60, 110, 170), (70, 140, 100), (180, 60, 50)],
+    g_trunk=(70, 52, 40), g_yak=(52, 40, 36), g_stupa=(246, 242, 232), g_gold=(222, 170, 60),
+    g_pine=(40, 80, 60), g_rhodo_leaf=(48, 88, 60), g_rhodo=(214, 52, 70),
+    g_shadow=(30, 40, 60, 70), g_size=16, rockrule=None,  # rock by slope gave grey blobs on the spire (tried 44 and 58 deg)
+    bank_hi=(196, 168, 104), bank_lo=(120, 96, 66), bank_line=(150, 124, 80), bank_ridge=(120, 96, 64))
+
+NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35,
+             shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
+             haze=(52, 60, 108), haze_amt=[0.0, 0.05, 0.1, 0.16],
+             line_mul=1.25, line_add=(14, 22, 34), index_mul=1.45, index_add=(30, 40, 60), ridge_mul=1.0,
+             ridge_add=(40, 50, 80), line_alpha=0.7,
+             sky=[(10, 14, 40), (14, 20, 52), (20, 26, 64), (26, 34, 78), (36, 44, 92), (48, 56, 106), (62, 70, 118)],
+             stars=600, moon=(0.88, 0.1, 13), moon_col=(252, 244, 214), moon_rings=[(34, 42, 90), (44, 52, 102)],
+             g_window=(255, 200, 110), g_stone=(56, 56, 78), g_roof_np=[(36, 52, 90), (36, 64, 70), (90, 40, 50)],
+             g_trunk=(26, 24, 36), g_yak=(28, 26, 36), g_stupa=(150, 156, 190), g_gold=(150, 130, 90),
+             g_pine=(18, 30, 40), g_rhodo_leaf=(20, 32, 40), g_rhodo=(90, 40, 60),
+             g_whitewash=(140, 146, 180), g_maroon=(70, 34, 48), g_roof_gompa=(90, 40, 50), g_door=(60, 30, 40),
+             g_shadow=(0, 0, 20, 70),
+             bank_hi=(40, 44, 66), bank_lo=(14, 16, 28), bank_line=(30, 34, 52), bank_ridge=(60, 66, 100))
+
+DAWN = dict(DAY, sun_az=100, sun_alt=10, shade=(100, 90, 160), light=(255, 200, 160), light_amt=0.45, shade_amt=0.35,
+            sky=[(96, 110, 180), (136, 132, 192), (184, 156, 192), (228, 176, 180), (246, 198, 170), (252, 220, 182),
+                 (252, 236, 206)], haze=(214, 192, 206))
+
+# the Tengboche meadow, raised in front of the gorge (poster licence): gently tilted, high at the right where the
+# gompa stands, its edge falling away into the Imja gorge
+_CX = [0.0, 0.15, 0.32, 0.5, 0.68, 0.85, 1.0]
+_CY = [0.80, 0.805, 0.815, 0.81, 0.795, 0.785, 0.79]
+
+
+def crest(fx):
+    return float(np.interp(fx, _CX, _CY)) + 0.003 * math.sin(fx * 21.0 + 1.3)
+
+
+def glyphs():
+    g = []
+    items = [
+        ("pine", 0.03, 0.06, 3.0), ("pine", 0.075, 0.03, 2.2), ("rhodo", 0.11, 0.05, 1.6), ("rhodo", 0.15, 0.04, 1.2),
+        ("lodge", 0.22, 0.012, 1.3), ("lodge", 0.265, 0.02, 1.5), ("lodge", 0.31, 0.014, 1.25),
+        ("flagline", 0.365, 0.03, 1.5), ("yak", 0.43, 0.04, 1.8), ("yak", 0.48, 0.045, 1.6), ("yak", 0.52, 0.04, 1.4),
+        ("stupa", 0.64, 0.03, 2.2), ("gompa", 0.78, 0.022, 2.4), ("flagline", 0.875, 0.026, 1.4),
+        ("pine", 0.945, 0.05, 2.6), ("pine", 0.985, 0.06, 3.1), ("rhodo", 0.915, 0.055, 1.3)]
+    roofs = {0.22: 1, 0.265: 0, 0.31: 2}
+    for i, (k, fx, dy, s) in enumerate(items):
+        seed = i + 1
+        if k == "lodge":
+            seed = _seed_for(roofs[fx])
+        g.append(dict(kind=k, fx=fx, fy=crest(fx) + dy, size=s, check=False, seed=seed))
+    g.sort(key=lambda t: t["fy"])
+    return g
+
+
+def _seed_for(idx, n=3):
+    s = 1
+    while int(np.random.default_rng(s).integers(n)) != idx:
+        s += 1
+    return s
+
+
+def bank(img, sc, st, ss, terr, wat):
+    from PIL import ImageDraw
+    W, H = img.size
+    d = ImageDraw.Draw(img)
+    xs = list(range(0, W + 8, 4))
+    top = [crest(x / W) * H for x in xs]
+    u = W / 1280.0
+    lines = []
+    for k in range(1, 13):
+        off = (k ** 1.4) * 3.4 * u
+        wob = 1.0 * u * k ** 0.5
+        lines.append([(x, t + off + wob * math.sin(x / (66.0 * u) + k * 1.9)) for x, t in zip(xs, top)])
+    c_hi, c_lo = st["bank_hi"], st["bank_lo"]
+    d.polygon([(0, H)] + list(zip(xs, top)) + [(W, H)], fill=c_hi)
+    for k, ln in enumerate(lines):
+        v = (k + 1) / len(lines)
+        c = tuple(int(c_hi[i] + (c_lo[i] - c_hi[i]) * v ** 0.7) for i in range(3))
+        d.polygon([(0, H)] + ln + [(W, H)], fill=c)
+    for ln in lines:
+        d.line(ln, fill=st["bank_line"], width=max(1, int(0.9 * ss)))
+    d.line(list(zip(xs, top)), fill=st["bank_ridge"], width=max(1, int(1.3 * ss)))
+    return img
+
+
+def main():
+    t0 = time.time()
+    fov = float(os.environ.get("FOV", "29"))
+    sc = C.F.Scene("ama-dablam", fov=fov, exag=1.1, summit_x=0.6, summit_y=0.2, dmax_km=40, d0=25.0)
+    C.lift_eye(sc, float(os.environ.get("EYE", "150")))
+    which = sys.argv[1:] or ["app", "wall"]
+    if "app" in which:
+        sc.cast(2560, 1640)
+        C.render(sc, DAY, 2, (1280, 820), f"{C.OUT}/ama-dablam-h12.00-app.png", glyphs(), bank)
+        C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/ama-dablam-h21.00-app.png", glyphs(), bank)
+        print(f"app done {time.time() - t0:.0f}s")
+    if "wall" in which:
+        sc.summit_y = 0.21
+        sc.cast(3840, 2400)
+        C.render(sc, DAWN, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/ama-dablam.png", glyphs(), bank)
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
