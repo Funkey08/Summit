@@ -181,6 +181,8 @@ def paint_massif(P, img, night=False):
                 k = min(2 if night else 3, k + 1)           # shaded gullies (c7: no near-black gully posts by moonlight)
             elif x >= 160 and n2r(qx / 2.5 + 40, y / 20.0) > 0.74 and d > 3:
                 k = 1                                       # a few lit rib crests on the dark summit group
+            if night and 160 <= x < 228 and k > 0 and d < 30:
+                k -= 1                                      # c9: moonlit summit towers a step above the night sky
             img[y, x] = rk[k] if k >= 0 else P('cloud', 2)   # k -1: moonlit rim (night only)
             if d < 2 and nz(x / 9.0 + 50) > 0.45 and x < 214:   # long rime runs, never dashes; cycle 7: none on the
                 img[y, x] = ice[1] if d == 0 else ice[2]          # long right ridge (read as a hairline outline)
