@@ -116,35 +116,39 @@ enum Audit {
     }
 
     /// The route's visibility from the line of sight and the scene's ridges alone (the base renderer's trail),
-    /// keyed by the point's t: a point the renderer hides that is visible here is hidden by something else
-    /// (a house or tree it passes behind). Nil when the scene has no route points to copy.
-    static func ridgeVisibility(_ s: SceneModel, _ m: Mountain) -> [Int: Bool]? {
-        guard let proto = s.trail.points.first else { return nil }
+    /// for each point of the scene's route (1 visible, 0 hidden, -1 unknown): a point the renderer hides that is
+    /// visible here is hidden by something else (a house or tree it passes behind). The scene's route may be a
+    /// part of the shaped one (a route drawn from `routeFrom`), so points are matched in order by t and position.
+    static func ridgeVisibility(_ s: SceneModel, _ m: Mountain) -> [Double] {
+        let drawn = s.trail.points
+        guard let proto = drawn.first else { return [] }
         let raw = m.trail.points.map { tp -> TrailModel.Point in
             var q = proto
             q.point = CGPoint(x: tp.x, y: tp.y); q.visible = tp.visible; q.t = tp.t
             return q
         }
         let shaped = TrailShaping.shape(TrailModel.onFrame(raw, frame: CGRect(origin: .zero, size: SceneModel.frame)), ridges: s.ridges)
-        var out: [Int: Bool] = [:]
-        for q in shaped { out[tKey(q.t)] = q.visible }
+        var out: [Double] = []
+        var j = 0
+        for q in drawn {
+            var k = j
+            while k < shaped.count, !(shaped[k].t == q.t && shaped[k].point == q.point) { k += 1 }
+            if k < shaped.count { out.append(shaped[k].visible ? 1 : 0); j = k + 1 } else { out.append(-1) }
+        }
         return out
     }
 
-    static func tKey(_ t: Double) -> Int { Int((t * 1_000_000).rounded()) }
-
     /// Per route point: [x, y, drawn (1) or hidden (0), t, drawn under a nearer fore ground (1),
-    /// inside a middle-ground standing outline (1), visible by line of sight and ridges alone (1; -1 unknown)].
+    /// inside a middle-ground standing outline (1), visible by line of sight and ridges alone (1; 0; -1 unknown)].
     static func trail(_ s: SceneModel, _ m: Mountain, assets: AssetLibrary) -> [[Double]] {
         let foreGrounds: [[CGPoint]] = s.fore.compactMap { if case .ground(let g) = $0.kind { return g.polygon } else { return nil } }
         let outlines = standing(s, assets: assets)
         let ridgeVis = ridgeVisibility(s, m)
-        return s.trail.points.map { q in
+        return s.trail.points.enumerated().map { n, q in
             let hidden = q.visible && foreGrounds.contains { contains($0, q.point) }
             let behind = outlines.contains { $0.covers(q.point) }
-            let rv: Double = ridgeVis?[tKey(q.t)].map { $0 ? 1 : 0 } ?? -1
             return [r(q.point.x), r(q.point.y), q.visible ? 1 : 0, (q.t * 1000).rounded() / 1000, hidden ? 1 : 0,
-                    behind ? 1 : 0, rv]
+                    behind ? 1 : 0, n < ridgeVis.count ? ridgeVis[n] : -1]
         }
     }
 
