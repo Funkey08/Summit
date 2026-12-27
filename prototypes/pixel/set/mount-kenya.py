@@ -352,7 +352,7 @@ def rosette_plant(img, P, x, yb, hp, r, hidden_trunk=False):
             if hidden_trunk:                                # inside a stand: the skirt sinks into its shade
                 put(img, x + dx + i, yb - j, gs[2] if j < trunk - 1 else sk[1])
                 continue
-            put(img, x + dx + i, yb - j, sk[1] if (i == 0 and tw > 1) else sk[2])
+            put(img, x + dx + i, yb - j, sk[1] if ((i == 0 and tw > 1) or tw == 1) else sk[2])   # far 1-px skirts mid-tone
     tx = x + lean + (tw - 1) / 2.0
     ty = yb - trunk
     if form in ('single', 'lean'):
