@@ -147,7 +147,9 @@ def draw(v, mode, seed=11):
     # foot (as Kilimanjaro's), the ends off the frame, the foot hidden behind the far shore
     bw = v.W / v.s
     for k, (yt, amp) in enumerate([(538.0, 12), (556.0, 13)]):
-        wb.billow_belt(v, v.fx0 - 80, v.fx0 + bw + 80, yt, amp, 111 + k, p["cloud"], p["cloudsh"], p["cloudsh2"], SHORE_FOOT,
+        # c14c: the nearer tier one value down (its top in the shade tone), so the belt has a lit/shade structure
+        lt = p["cloud"] if k == 0 else wb.mix(p["cloud"], p["cloudsh"], 0.7)
+        wb.billow_belt(v, v.fx0 - 80, v.fx0 + bw + 80, yt, amp, 111 + k, lt, p["cloudsh"] if k == 0 else p["cloudsh2"], p["cloudsh2"], SHORE_FOOT,
                        end=40.0, wave=4.0)
     # --- far shore: the low Kodachi / Funatsu shore with deciduous crowns -----------
     sh_pts = wb.ridge_pts(SHORE)
