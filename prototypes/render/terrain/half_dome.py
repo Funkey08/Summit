@@ -116,6 +116,10 @@ RECOMP_P["dusk"] = dict(RECOMP_P["dusk"], geom=dict(GEOM, tones=(2, 1, 1)))
 ORGANIC = dict(bow=16, sag=46, step=360, step_t=0.3, streaks=(-100, -62, -24, 12, 44), streak_t=0.4)
 for _k in ("day", "night", "dusk"):
     RECOMP_P[_k]["geom"] = dict(RECOMP_P[_k]["geom"], organic=ORGANIC)
+# cycle 15 (lead c14: "one flat lavender wall, little value structure"): the canyon walls drop to a deep indigo
+# and the High Sierra to a mid violet one step under the dome's shoulder, so the moonlit face is the one pale
+# plane, the shoulder a lit second value, and the valley sinks into the dark forest band
+RECOMP_P["night"]["inks"] = {"mid": ((30, 30, 70), (30, 30, 70)), "far": ((54, 54, 108), (54, 54, 108))}
 
 
 def _mix(a, b, t):
@@ -150,6 +154,7 @@ def recompose(style, P=None):
             "mid": (_mix(_mix(rock[0], rock[1], 0.5), hz, P["mid_haze"]), _mix(rock[2], hz, P["mid_haze"])),
             "far": (_mix(rock[1], hz, P["far_haze"]), _mix(rock[2], hz, P["far_haze"])),
         }
+        inks.update(P.get("inks", {}))                   # cycle 15: per-time ink overrides (night walls)
         for name, sel, k in (("mid", mid, P["k_mid"]), ("far", far, P["k_far"])):
             kk = max(3, int(k * W))
             lit = ndi.uniform_filter(((tone == 2) & sel).astype(np.float32), kk, mode="nearest")
