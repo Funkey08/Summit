@@ -366,7 +366,7 @@ def paint_bog(P, img, night, lights):
     for x, y, wpx in pts:
         # cycle 5 (ref-5): Carex mops are FOUNTAINS: a narrow dark foot, blades arching out to the widest
         # point high up, a rounded, ragged lit crown (each 2-px column its own height); no stripes
-        hp = max(2.0, wpx * (0.5 + r.random() * 0.25))
+        hp = max(2.0, wpx * (0.4 + r.random() * 0.45))      # cycle 6: squat and tall mops mixed
         lean = (r.random() - 0.5) * 0.6
         straw = r.random() < 0.2 + 0.75 * n2(x / 22.0 + 300, y / 7.0 + 300)   # cycle 6: straw/green by clump (ref-4)
         nb = vnoise(int(r.random() * 9999))
