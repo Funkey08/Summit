@@ -835,6 +835,7 @@ def main():
         if '--no-loop' not in sys.argv:
             frames = [sc.frame(fi) for fi in range(NF + 1)]
             stats[tod]['loop_seam_pixels'] = int((frames[NF] != frames[0]).sum())
+            stats[tod]['seam_step'] = pixlib.seam_step(frames[:NF])
             ims = [to_pimage(sc.P, f).resize((W * SCALE, H * SCALE), Image.NEAREST) for f in frames[:NF]]
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
             ims[0].save(os.path.join(out, name), save_all=True, append_images=ims[1:], duration=1000 // FPS,
