@@ -10,7 +10,7 @@ import argparse, json, math, os, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pixlib import (W, H, BAYER, BY, layer, put, stamp, rng, vnoise, Palette, paint_sky, paint_orb,
+from pixlib import (W, H, BAYER, BY, layer, put, stamp, rng, vnoise, Palette, blend_spec, paint_sky, paint_orb,
                     star_field, draw_stars, cloud_sprite, blit, Mountain, paint_hero, paint_band, make_lut,
                     paint_lake, waterline, Glitter, light_streaks, tree, house, draw_birds, save_still,
                     save_gif, seam_diff, check_png, check_frame)
@@ -57,12 +57,24 @@ PAL = {
         bird='#9aa6c8', hiker='#fff0be', trail='#3d4566', star='#fff8e6', star2='#9aa6c8',
     ),
 }
-HOURS = {'noon': '12.00', 'night': '21.00'}
+HOURS = {'noon': '12.00', 'night': '21.00', 'dawn': '06.00'}
+
+# Dawn keyframe: a calm November sunrise (the sun rises out of frame to the left, east); the snow cap
+# catches pink-orange first light, the lake is near-mirror calm (the famous morning reflection).
+PAL['dawn'] = blend_spec(PAL['noon'], PAL['night'], 0.45, tint='#ff9a78', tint_amt=0.12)
+PAL['dawn'].update(
+    sky=['#2b3a6e', '#3d4a80', '#5a5f93', '#7d72a0', '#a685a6', '#d19ba2', '#f0b99e'],
+    sun='#ffe2b0', glint='#ffd9a8',
+    snow=['#ffd6c4', '#e6b2b4', '#a08cad', '#7a6e98'],
+    cloud=['#ffd2b4', '#e8a8a4', '#a885a0', '#7a6688'],
+    win='#ffcf6e', lamp='#ffaf52', star='#fff8e6', star2='#c0b0c8', bird='#3a3048',
+)
 
 
 class Fuji:
     def __init__(self, tod):
         self.night = night = tod == 'night'
+        self.dawn = dawn = tod == 'dawn'
         self.P = P = Palette(PAL[tod], keep_apart=[{'rock', 'forest'}])
         self.M = M = Mountain(PEAK)
         self.wy = wy = M.water_y                                    # 151: the far shore
@@ -70,14 +82,15 @@ class Fuji:
         self.sky = layer()
         paint_sky(P, self.sky, wy, calm=70)
         self.orb = (262, 24, 4.6) if night else (276, 11, 5.5)
-        paint_orb(P, self.sky, *self.orb, crescent=night)
+        if not dawn:                                                # at dawn the sun is out of frame (east)
+            paint_orb(P, self.sky, *self.orb, crescent=night)
         self.skyset = set(P.ramp('sky'))
         # Fuji (fuji.json layer 2), November snow line 2,700 m, scoria to the treeline 2,300 m, forest skirt
         self.fuji = layer()
         self.fmask = np.zeros((H, W), dtype=np.uint8)
         paint_hero(P, self.fuji, self.fmask, M, wy,
                    zones=[('snow', 2700, 260), ('rock', 2300, 200), ('forest', -1e9, 0)],
-                   light='back', base_elev=830, fingers=700)
+                   light='left' if dawn else 'back', base_elev=830, fingers=700)
         # clouds: hard-edged irregular cumulus, all at their real height (below ~3,000 m over the
         # Kofu side, fair-weather cumulus high in the sky), the summit left clear (ref-2)
         r = rng(19)
@@ -292,10 +305,15 @@ class Fuji:
         draw_birds(img, P('bird'), fi, NF, 40, ymax=wy)
         upper = img.copy()
         upper[self.shore == -2] = P.ramp('water')[4]
-        paint_lake(P, img, upper, wy, self.lut, fi, NF, edge=self.edge, night=night, calm=9, shimmer_grow=0.1)
+        if self.dawn:                     # near-mirror calm morning lake, no sun glitter (sun out of frame)
+            paint_lake(P, img, upper, wy, self.lut, fi, NF, edge=self.edge, night=False, calm=22, shimmer=0.2,
+                       shimmer_grow=0.04)
+        else:
+            paint_lake(P, img, upper, wy, self.lut, fi, NF, edge=self.edge, night=night, calm=9, shimmer_grow=0.1)
         d = self.edge_post >= 0
         img[wy + 1, d] = self.edge_post[d]
-        self.glitter.draw(img, fi)
+        if not self.dawn:
+            self.glitter.draw(img, fi)
         if night:
             light_streaks(P, img, self.lights, wy, fi, NF)
         else:                             # a bass boat at anchor, bobbing 1 px (ref-2)
@@ -342,12 +360,12 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     stats = {}
-    for tod in ('noon', 'night'):
+    for tod in ('noon', 'night', 'dawn'):
         sc = Fuji(tod)
         f0 = sc.frame(0)
         app, nat = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
         stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P), raw_entries=sc.P.raw_entries)
-        if a.loop:
+        if a.loop and tod != 'dawn':
             frames = [sc.frame(fi) for fi in range(NF)]
             seam = sc.frame(NF)
             stats[tod]['seam_pixels'] = seam_diff(frames, seam)
