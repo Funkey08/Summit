@@ -225,20 +225,21 @@ def headlamp_path():
     """The Barafu route's summit push: zigzags up the east scree from Barafu (4670 m) to Stella Point on the rim."""
     pts = []
     y0, y1 = elev_y(4650), KIBO[226] + 1
-    x = 238
-    rows = int(y0 - y1)
-    turn = 5
+    x, y = 238.0, float(y0)
     dirn = -1
-    for i in range(rows + 1):
-        y = y0 - i
-        pts.append((x, y))
-        if i % 1 == 0:
+    while y > y1:
+        for _ in range(7):                    # one switchback leg: 7 px across, climbing 3 rows
+            pts.append((x, y))
             x += dirn
-        if (i + 1) % turn == 0:
-            dirn = -dirn
+            y -= 3 / 7
+            if y <= y1:
+                break
+        dirn = -dirn
     out = []
     for x, y in pts:
-        out.append((int(x), int(round(y))))
+        p = (int(x), int(round(y)))
+        if not out or out[-1] != p:
+            out.append(p)
     return out
 
 
@@ -532,10 +533,10 @@ def paint_town(P, img, night, r):
     wins = []
     # clusters: (centre x, front row y, number of houses); the track enters town between the left groups
     items = []
-    for cx, cy, nh in ((20, 158, 5), (78, 157, 4), (150, 156, 3), (222, 158, 5), (298, 157, 4)):
+    for cx, cy, nh in ((20, 158, 6), (78, 157, 5), (150, 156, 3), (222, 158, 6), (298, 157, 4)):
         for i in range(nh):
-            items.append(('house', int(cx + (i - nh / 2) * 9 + (r.random() - 0.5) * 6), cy + int(r.random() * 6) - 2,
-                          6 + r.random() * 4))
+            items.append(('house', int(cx + (i - nh / 2) * 8 + (r.random() - 0.5) * 6), cy + int(r.random() * 6) - 2,
+                          7 + r.random() * 5))
         for j in range(nh):
             items.append(('tree', int(cx + (r.random() - 0.5) * nh * 10), cy - 1 + int(r.random() * 7),
                           9 + r.random() * 9))
@@ -628,7 +629,7 @@ class Scene:
             L = len(self.path)
             nl = 7
             for i in range(nl):
-                p = (i / nl + t) % 1.0
+                p = ((i + t) / nl) % 1.0        # each lamp walks to the next one's place per loop: slow, seamless
                 j = int(p * (L - 1))
                 x, y = self.path[j]
                 img[y, x] = P('headlamp')
