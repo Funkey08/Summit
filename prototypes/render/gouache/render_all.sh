@@ -4,7 +4,7 @@
 set -e
 O=${1:-/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/g-gouache}
 mkdir -p "$O/wallpaper"
-for peak in fuji matterhorn; do
+for peak in fuji matterhorn kilimanjaro; do
   nice uv run --with skia-python --with numpy python "$peak.py" noon "$O/$peak-h12.00-app.png" 1280 820
   nice uv run --with skia-python --with numpy python "$peak.py" night "$O/$peak-h21.00-app.png" 1280 820
   nice uv run --with skia-python --with numpy python "$peak.py" dusk "$O/wallpaper/$peak.png" 2560 1600
