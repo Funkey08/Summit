@@ -2892,9 +2892,9 @@
    "on": "terrace",
    "size": 0.95,
    "seed": 6,
-   "horizon": 673.0,
+   "horizon": 700.0,
    "vanish": 1060,
-   "unit": 90.0,
+   "unit": 87.0,
    "column": 80,
    "rows": [
     746.0,
