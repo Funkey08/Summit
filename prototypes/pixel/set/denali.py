@@ -382,11 +382,18 @@ class Scene:
         n = vnoise(51)
         # shrub tundra bank in two depths: smaller crowns behind, larger in front (dwarf birch red, willow
         # gold, a few pale tussock patches), on a russet ground; varied widths and heights
-        def kn(x):   # a low knoll rising on the left (ref-1) and a smaller one on the right: the bank overlaps
-            return 13 * math.exp(-((x - 6) / 58) ** 2) + 5 * math.exp(-((x - 268) / 30) ** 2)
+        def kn(x):   # a low knoll rising on the left (ref-1) and a smaller one on the right; the bank thins to the right
+            return (13 * math.exp(-((x - 6) / 58) ** 2) + 5 * math.exp(-((x - 268) / 30) ** 2)
+                    + 4.0 * (1 - x / W) - 1.5)
+        openings = ((112, 138), (186, 208))          # sedge meadow openings in the back shrub row
         for xx in range(W):
-            for y in range(int(133 - kn(xx)), WY):
+            t0 = int(133 - kn(xx))
+            for y in range(t0, WY):
                 img[y, xx] = red[2]
+            if any(a <= xx < b for a, b in openings):
+                u = min(xx - a for a, b in openings if a <= xx < b), min(b - xx for a, b in openings if a <= xx < b)
+                for y in range(t0, t0 + 2 + min(3, min(u) // 3)):
+                    img[y, xx] = gr[1]
         for row, (base, wmin, wvar, hmin, hvar, seed) in enumerate(((135, 4, 7, 2, 2.5, 52),
                                                                      (139, 6, 12, 3, 3.5, 53))):
             r = rng(seed)
@@ -397,6 +404,9 @@ class Scene:
                 ramp = gold if kind < 0.28 else red
                 hgt = hmin + r.random() * hvar
                 bb = base + int(r.random() * 2) - int(kn(x + w / 2) * (1.0 if row == 0 else 0.45))
+                if row == 0 and any(a - 2 <= x + w / 2 < b + 2 for a, b in openings):
+                    x += w
+                    continue
                 for xx in range(x, x + w):
                     u = (xx + 0.5 - x) / w * 2 - 1
                     top = bb - hgt * math.sqrt(max(0.0, 1 - u * u))
@@ -410,6 +420,8 @@ class Scene:
             if v > 0.35:
                 img[WY - 2, xx] = gr[0]
                 img[WY - 1, xx] = gr[1]
+                if v > 0.62:
+                    img[WY - 3, xx] = gr[0]                  # taller sedge tussocks: the edge is not ruled
         # black spruce on the far bank (5-10 m at ~300 m: 10-17 px), club-topped, spindly, in two groups
         for (x, b, h) in ((262, 139, 15), (268, 140, 11), (273, 138, 17), (280, 140, 10), (285, 139, 13),
                           (20, 139, 13), (27, 140, 9), (33, 139, 11)):
