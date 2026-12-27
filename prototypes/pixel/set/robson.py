@@ -191,9 +191,10 @@ def paint_forest(P, img, night):
     nb = vnoise(31)
     for x in range(W):
         base[x] = 146 + int((nb(x / 14.0) - 0.5) * 8)
+    sn2 = vnoise2(32)
     for x in range(W):
         for y in range(base[x], FOREST_BASE + 1):
-            img[y, x] = fo[2] if (y + x // 3) % 7 else fo[3]
+            img[y, x] = fo[2]
     # tall spires of spruce and subalpine fir, grouped, each its own height
     tops = conifer_edge(img, 0, W, base, fo[2], seed=33, height=(9, 24), width=5, group=(3, 8), gap=(1, 5),
                         spacing=(3, 5), lit=fo[1], lit_side=-1, envelope=0.55, fill=3)
@@ -204,7 +205,8 @@ def paint_forest(P, img, night):
     for x in range(W):
         for y in range(base2[x] + 1, FOREST_BASE + 1):
             if img[y, x] == fo[2] or y > base2[x] + 3:
-                img[y, x] = fo[2] if (x // 2 + y // 2) % 5 else fo[3]
+                # c8: dark trunk-space shadows as soft stand masses (no regular diagonal hatching)
+                img[y, x] = fo[3] if sn2(x // 2 * 2 / 5.0, y // 2 * 2 / 3.0) > 0.62 else fo[2]
     return tops
 
 
@@ -227,7 +229,7 @@ def paint_aspens(P, img, r, night, front=False):
             mid = 1.0 - abs((k + 0.5) / n - 0.5) * 0.8 if n > 2 else 0.9
             h = int((12 + r.random() * 8) * (0.7 + 0.5 * mid) + fwd * 1.2)
             turned = clone_gold and r.random() < 0.85
-            ramp = [gold[0], gold[1], asp[2]] if turned else asp
+            ramp = [gold[0], gold[1], P('meadow', 2)] if turned else asp   # c8: whole crown turned
             # trunk: 2 px, pale; only the lower third shows under the narrow crown
             ch = int(h * (0.62 + r.random() * 0.14 + (0.16 if fwd >= 2 else 0.0)))   # forward: crown low over the track
             for y in range(yb - h + ch // 2, yb + 1):
