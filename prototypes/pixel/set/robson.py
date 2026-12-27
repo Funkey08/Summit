@@ -176,8 +176,9 @@ def paint_face(P, img, mask, M, ridge, night):
             if mask[y, x]:
                 img[y, x] = sn[3]
     # the waterfall streak in the central gully (ref-3): 2 px wide, broken
+    # pm10 (lead pm9: the streak read as a crack down the face): dropped
     wx = int(sx) + 4
-    for y in range(int(sy) + 34, FACE_BASE + 4):
+    for y in range(0):
         if y in (int(sy) + 47, int(sy) + 48, int(sy) + 58):   # c8: two short breaks only (no dash line)
             continue
         xx = wx + int(round((y - sy) * 0.04 + (wob(y / 7.0 + 40) - 0.5) * 4.5))   # c9: gentle drift, no lightning zigzag
