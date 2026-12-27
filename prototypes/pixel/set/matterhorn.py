@@ -427,15 +427,16 @@ def north_face(c, north):
     yy, xx = np.mgrid[0:H, 0:W]
     depth = np.clip((yy - 40) / 80.0, 0, 1)
     # ledge-aligned noise: long along a down-right dip, short across it
-    a = vnoise2(W + 80, H + 120, 16, 3, 301)
+    a = vnoise2(W + 80, H + 120, 16, 5, 301)
     b = vnoise2(W + 80, H + 120, 28, 7, 302)
     u = np.clip(yy - (xx - 200) * 3 // 10 + 60, 0, H + 119)
-    v = 0.6 * a[u, xx] + 0.4 * b[u, xx]
+    blob = vnoise2(W, H, 11, 9, 304)                       # cycle 5: unsheared blobs break the parallel shelves
+    v = 0.45 * a[u, xx] + 0.3 * b[u, xx] + 0.25 * blob
     # fall-line ribs: narrow, slanted down-right, break the shelves into pieces
     rb = vnoise2(W + 200, H, 4, 16, 303)
     rib = rb[yy, np.clip(xx - (yy * 6) // 10 + 120, 0, W + 199)]
-    snow = north & (v > 0.64 - 0.10 * depth) & (rib < 0.62)
-    core = snow & (v > 0.80 - 0.08 * depth)
+    snow = north & (v > 0.56 - 0.10 * depth) & (rib < 0.62)
+    core = snow & (v > 0.68 - 0.08 * depth)
     dark = north & ~snow & (rib > 0.58)
     # morphology on the masks: drop islands < 10 px, fill rock holes < 8 px inside snow
     for m, lim in ((snow, 10), (core, 6), (dark, 8)):
