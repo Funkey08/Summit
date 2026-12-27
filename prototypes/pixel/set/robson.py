@@ -256,7 +256,7 @@ def paint_meadow(P, img, night):
         yq = (y - FOREST_BASE - 1) // 2 * 2 + FOREST_BASE + 1        # c8: whole 2-row steps (no 1-row streaks)
         d = (yq - FOREST_BASE) / float(H - FOREST_BASE)
         for x in range(W):
-            v = n(x / (10.0 + d * 10), yq / (2.4 + d * 8)) + d * 0.9
+            v = n(x / (13.0 + d * 10), yq / (4.5 + d * 7)) + d * 0.9   # c8: broad soft patches, not dashes
             img[y, x] = mw[0] if v < 0.48 else mw[1] if v < 0.95 else mw[2] if v < 1.4 else mw[3]
     # c8: the mown visitor-centre lawn in front (notes, ref-2): a green apron with a gently curved far edge
     lw = P.ramp('lawn')
