@@ -551,7 +551,7 @@ def paint_floor(P, img):
         for x in range(W):
             d = (y - FLOOR_Y) / (H - FLOOR_Y)
             # tussock and bog patches (2-D noise, stretched flat by perspective), darker toward the viewer
-            v = n2(x / 16.0, y / (4.5 + d * 8)) + d * 0.35
+            v = n2(x / 9.0, y / (3.0 + d * 5)) * 0.7 + n2(x / 22.0 + 50, y / (5.0 + d * 9)) * 0.5 + d * 0.3 - 0.1
             k = 0 if v < 0.3 else 1 if v < 0.8 else 2
             fl[y, x] = mo[k]
     # gravel bars along the stream banks (ref-4): elongated with the channel, never round blobs
