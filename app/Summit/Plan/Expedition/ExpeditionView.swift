@@ -529,7 +529,7 @@ struct PosterHint: View {
                 .foregroundStyle(Palette.accent)
                 .frame(height: 26)
                 .overlay(alignment: .bottom) {
-                    Rectangle().fill(Palette.accent).frame(height: 1.5).offset(y: -2)
+                    Rectangle().fill(Palette.accent).frame(height: 1.5).offset(y: 2)
                 }
                 .contentShape(Rectangle())
             }
