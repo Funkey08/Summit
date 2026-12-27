@@ -1,0 +1,102 @@
+{
+ "id": "kirkjufell",
+ "name": "Kirkjufell",
+ "notes": [
+  "camp Kirkjufellsfoss car park: 6 m from route",
+  "camp Foot of the ridge: 0 m from route",
+  "camp First rope: 0 m from route",
+  "camp Summit ropes: 0 m from route"
+ ],
+ "dem": [
+  "Copernicus GLO-30"
+ ],
+ "summit_raw": 429.64133052192363,
+ "summit_source": "Copernicus GLO-30",
+ "lift": {
+  "amount": 33.4,
+  "sigma_m": 80.0
+ },
+ "summit_data": 463.0,
+ "view_ground": 20.0,
+ "snow_columns": 0,
+ "water": "sea at 0 m, far shore 20.00 km",
+ "route_notes": [
+  "park snapped 6 m",
+  "trail snapped 0 m",
+  "ridge snapped 0 m",
+  "rope1 snapped 0 m",
+  "rope2 snapped 0 m",
+  "summit snapped 0 m"
+ ],
+ "trail_km": 2.1585825052261507,
+ "trail_points": 140,
+ "visible_fraction": 1.0000000000000009,
+ "in_frame_fraction": 0.9260505823549834,
+ "trail_source": "OpenStreetMap",
+ "leg_kinds": [
+  "osm"
+ ],
+ "osm_fraction": 1.0000000000000009,
+ "file_kb": 14.298828125,
+ "summit_xy": [
+  760.0000000000002,
+  280.0
+ ],
+ "peak_ridge_min": 276.6,
+ "projection": {
+  "azimuth": 6.94,
+  "fov": 68.0,
+  "pxPerDegX": 23.529,
+  "pxPerDegY": 24.526,
+  "horizonY": 660
+ },
+ "exaggeration": 1.0423704442389363,
+ "view": "Kirkjufellsfoss",
+ "distance_km": 1.5913504664867413,
+ "elevation": 463,
+ "start_elevation": 20,
+ "trail_start_elevation": 16,
+ "camps": [
+  {
+   "name": "Kirkjufellsfoss car park",
+   "elevation": 20,
+   "t": 0.0
+  },
+  {
+   "name": "Foot of the ridge",
+   "elevation": 200,
+   "t": 0.5518
+  },
+  {
+   "name": "First rope",
+   "elevation": 320,
+   "t": 0.7882
+  },
+  {
+   "name": "Summit ropes",
+   "elevation": 360,
+   "t": 0.8888
+  }
+ ],
+ "clock": [
+  [
+   0.0,
+   21.09
+  ],
+  [
+   0.5518,
+   21.79
+  ],
+  [
+   1.0,
+   22.99
+  ]
+ ],
+ "seconds": 0.6256418228149414,
+ "trail_sources": [
+  "OpenStreetMap paths of the summit route: from the Kirkjufellsfoss car park west of the falls across the meadow to the mountain's south-west foot, up the steep grass path (sac_scale demanding_mountain_hiking) to the ridge, then the alpine_hiking ways with three demanding_alpine_hiking rope steps to the summit",
+  "Route facts: about 7.9 km return and at least 3 hours, from the Kirkjufellsfoss car park, steep grass then rocky scrambling with three fixed ropes of about 5, 5.5 and 9 m (adventures.is, 'Kirkjufell: How to See the Most Photographed Mountain'; happywhenhiking.com)",
+  "Clock (Iceland, UTC+0, 21 June): leave the car park about two hours before sunset, on top as the midnight sun sets into the sea (AllTrails reviews: 'we summited near midnight'; about 1.5 h up for a fit pair, the round trip about 3 h)"
+ ],
+ "dem_note": ""
+}
