@@ -168,10 +168,10 @@ class Scene:
                     k = 0 if (y - ly[i1] < 26 + tex * 16 or dust > 0.6) else 1   # lit face, darker low down
                 else:
                     k = 2 if dust < 0.6 else 1
-                if abs(x - M.sx) < 14 and y < 112 and lit and not gully:
+                if abs(x - M.sx) < 14 and y < 96 and lit and not gully:   # pm10: only the upper buttress
                     k = 0                                                   # Whitney's lit east buttress
                 low = y - 104 + (n3(x / 11.0 + 20, 7.0) - 0.5) * 14 + (n2(x / 3.0, y / 4.0) - 0.5) * 3
-                if low > 0 and not (abs(x - M.sx) < 14 and y < 112):
+                if low > 0:
                     # pm10 (ref-2: the escarpment's lower slopes are darker talus and pinyon, not pale dust):
                     # a darker foot zone with a ragged top so the pale granite wall stands on it
                     self.land[y, x] = tl[0 if (lit and not gully) else 1 if not gully else 2]
