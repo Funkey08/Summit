@@ -667,9 +667,9 @@ struct BackdropTone: Equatable {
         let inkL = lum(ink.0, ink.1, ink.2)
         let needDark = 5.5 * (inkL + 0.05) - 0.05   // backdrop must be at least this bright
         let needLight = 1.05 / 5.5 - 0.05           // or at most this bright under white type
-        func worst(_ a: Double, dark: Bool) -> Double {
+        func worst(_ a: Double, dark: Bool, in set: [(Double, Double, Double, Double)]) -> Double {
             let c = dark ? paper : ink
-            var ls = px.map { p -> Double in
+            var ls = set.map { p -> Double in
                 let k = a * p.3
                 return lum(p.0 + (c.0 - p.0) * k, p.1 + (c.1 - p.1) * k, p.2 + (c.2 - p.2) * k)
             }
@@ -677,16 +677,25 @@ struct BackdropTone: Equatable {
             let n = ls.count
             return dark ? ls[n / 100] : ls[n - 1 - n / 100]
         }
-        func weakest(dark: Bool) -> Double {
+        func weakest(dark: Bool, in set: [(Double, Double, Double, Double)]) -> Double {
             var a = 0.0
             while a < 0.9 {
-                let v = worst(a, dark: dark)
+                let v = worst(a, dark: dark, in: set)
                 if dark ? v >= needDark : v <= needLight { return a }
                 a += 0.04
             }
             return 0.9
         }
-        let aDark = weakest(dark: true), aLight = weakest(dark: false)
+        let aDarkAll = weakest(dark: true, in: px), aLightAll = weakest(dark: false, in: px)
+        // The foot rows (the controls and the facts, bottom 120 pt, where a lifted caption's controls
+        // still sit) must hold on their own: a trunk or crown behind one short line is under 1% of the
+        // whole caption area. This only strengthens the wash for the ink already chosen; it never flips
+        // day/night ink.
+        let footY0 = max(y0, Int(Double(size.height - 120) * sy)), rowLen = max(1, x1)
+        let foot = Array(px[min(px.count, (footY0 - y0) * rowLen)...])
+        let aDark = foot.count > 100 ? max(aDarkAll, weakest(dark: true, in: foot)) : aDarkAll
+        let aLight = foot.count > 100 ? max(aLightAll, weakest(dark: false, in: foot)) : aLightAll
+        let pickLight = aDarkAll <= aLightAll
         // Walked trail and hiker (accent #FF6B3D) beside the route line and task: rows from the caption's
         // top to the readout, columns right of the caption's left margin.
         var trailLeft: Double?
@@ -722,7 +731,7 @@ struct BackdropTone: Equatable {
                 if Double(hit) >= 0.55 * Double(ex1 - ex0) { edges.append(Double(size.height) - Double(y) / sy) }
             }
         }
-        return aDark <= aLight ? BackdropTone(light: true, strength: max(floor, aDark), trailLeft: trailLeft, edges: edges)
-                               : BackdropTone(light: false, strength: max(floor, aLight), trailLeft: trailLeft, edges: edges)
+        return pickLight ? BackdropTone(light: true, strength: max(floor, aDark), trailLeft: trailLeft, edges: edges)
+                         : BackdropTone(light: false, strength: max(floor, aLight), trailLeft: trailLeft, edges: edges)
     }
 }
