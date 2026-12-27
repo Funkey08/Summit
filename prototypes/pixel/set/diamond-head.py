@@ -32,7 +32,7 @@ PAL = {
         tower=['#efe6d2', '#d3c7b0', '#aa9f8e', '#857c70'],
         glass=['#8d98a6'],
         water=['#7fd3cf', '#4fb9c0', '#2f97b0', '#23799d', '#1d6189'], foam=['#f4fbfa', '#c9ecea'],
-        sand=['#ecd9a8', '#dcc48f', '#c6ab78', '#a68e62'],
+        sand=['#e2cf9e', '#cdb582', '#b49a6a', '#937b55'],
         palm=['#5f8a3c', '#456c30', '#304f26'], trunk=['#9a8466', '#6e5c47'],
         bird='#2b3446', star='#ffffff', star2='#ffffff', lamp='#8d98a6',
     ),
@@ -45,7 +45,7 @@ PAL = {
         tower=['#47506a', '#3a4259', '#2e3549', '#23293a'],
         glass=['#ffcf6e'],
         water=['#2a4068', '#22365b', '#1b2c4e', '#152441', '#101c35'], foam=['#8f9cc0', '#5f6d93'],
-        sand=['#3d4258', '#33384b', '#292d3e', '#202331'],
+        sand=['#2e3346', '#262a3b', '#1f2231', '#181a26'],
         palm=['#141a20', '#10151a', '#0b0f13'], trunk=['#1c1c24', '#15151b'],
         bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', lamp='#ffaf52',
     ),
@@ -228,6 +228,18 @@ class Scene:
                         fg[yy, x] = fo[0] if j < th else fo[1]
         # an outrigger canoe (OC6, ~13 m) about 1 km out, just under the far shore (notes: ~10 art px), and a few
         # swimmers' heads in the shallows; day only
+        if self.night:                                   # the towers' lights streak down the calm inner water
+            gl = P('glass')
+            rr = rng(97)
+            for xs in range(2, 106, 5):
+                if rr.random() < 0.35:
+                    continue
+                ln = 6 + int(rr.random() * 10)
+                for y in range(HZ + 2, HZ + 2 + ln, 2):
+                    if rr.random() < 0.75:
+                        for dx in (0, 1):
+                            if fg[y, xs + dx] in wa:
+                                fg[y, xs + dx] = gl if y < HZ + 2 + ln // 2 else fo[1]
         if not self.night:
             hull, ama = P.ramp('trunk')[1], P.ramp('sand')[3]
             for x in range(160, 171):
