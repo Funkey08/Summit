@@ -283,15 +283,15 @@ def build(mode, W, H):
     # eve c1 (culture at a glance): a Maasai boma of round thatched huts inside a thorn fence on the left plain,
     # and two giraffes browsing by the mid acacia (bigger than true, as on the posters; sized near the tree)
     mk = [k_ for k_ in PAL if PAL[k_] is c][0]
-    gcol = dict(noon=("#d6a050", "#8a5426", "#b98440"), night=("#1a1c40", "#10122e", "#24285a"),
+    gcol = dict(noon=("#c4842e", "#6e3a1a", "#b98440"), night=("#1a1c40", "#10122e", "#24285a"),
                 dawn=("#c98a5a", "#7a4a38", "#a8704a"))[mk]
     hutc = dict(noon=("#b98a5a", "#7e5a38", "#d8b880", "#a68450"), night=("#1c1e44", "#121434", "#2a2c5c", "#1e2048"),
                 dawn=("#a8745a", "#6e4c44", "#d0a07a", "#9a7060"))[mk]
     bx, byy = 470, 846
-    kb = (byy - 730) * 0.07
+    kb = (byy - 730) * 0.07 * 1.35  # poster licence: the boma a little larger than its depth
     s.p(smooth_path([(bx - 115, byy + 6), (bx - 60, byy - 6), (bx + 60, byy - 7), (bx + 118, byy + 5), (bx + 60, byy + 14),
                      (bx - 60, byy + 14)]), c["plain2"])
-    huts = [(-70, -2), (-28, -6), (18, -5), (62, -1), (-48, 8), (36, 9)]
+    huts = [(-78, -3), (-30, -7), (22, -6), (74, -2), (-52, 8), (44, 9)]
     for (dx, dy) in sorted(huts, key=lambda q: q[1]):
         hx, hy = bx + dx, byy + dy
         hw, hh = kb * 2.3, kb * 1.5
@@ -304,12 +304,16 @@ def build(mode, W, H):
         s.rect(hx - hw * 0.55, hy - hh * 0.7, hw * 0.4, hh * 0.7, hutc[1])
     # the thorn fence: a low ragged ring in front
     fz = random.Random(5)
-    fence = [(bx - 112, byy + 8)]
-    for i in range(1, 30):
-        t = i / 30
-        fence.append((bx - 112 + 226 * t, byy + 12 - (5 if i % 2 else 1) * fz.uniform(0.6, 1.3)))
-    fence += [(bx + 114, byy + 8), (bx + 114, byy + 15), (bx - 112, byy + 15)]
-    s.p(path(fence), c["acacia"])
+    # (a thorn hedge of small irregular bushes in a mid brown, not a ruled black line)
+    fcol = dict(noon="#8a6a3a", night="#14163a", dawn="#7a5248")[mk]
+    x_ = bx - 122
+    while x_ < bx + 122:
+        w_ = fz.uniform(9, 20)
+        h_ = fz.uniform(5, 10)
+        yb_ = byy + 15 + fz.uniform(-1, 1)
+        s.p(smooth_path([(x_, yb_), (x_ + w_ * 0.2, yb_ - h_ * 0.8), (x_ + w_ * 0.5, yb_ - h_), (x_ + w_ * 0.8, yb_ - h_ * 0.7),
+                         (x_ + w_, yb_)]), fcol)
+        x_ += w_ * fz.uniform(0.6, 0.9)
 
     def giraffe(gx, gy, sc, flip, browse):
         f = -1 if flip else 1
@@ -333,8 +337,8 @@ def build(mode, W, H):
         for (nx, ny) in [(18, -58), (22, -68), (26, -78), (30, -87)]:
             s.p(path([(nx, ny), (nx + 3, ny - 1), (nx + 4, ny + 3), (nx + 1, ny + 3)]), spot)
         s.add("</g>")
-    giraffe(1268, 876, 1.25, False, True)
-    giraffe(1345, 884, 1.1, True, False)
+    giraffe(1300, 880, 1.2, True, True)  # browsing the mid acacia
+    giraffe(1095, 892, 1.05, False, False)
     # ---- umbrella thorn acacia framing the left: flat layered crown on a forked trunk
     a = c["acacia"]
     s.p(f"M190,{H + 10} C200,900 205,780 170,640 L186,636 C222,760 222,880 226,{H + 10} Z", a)
