@@ -15,6 +15,11 @@ facets, a strong diagonal foreground frame, and room for a title. No text is dra
   hooked summit block, banner cloud, the dark Riffelhorn crag as the diagonal frame, Gornergrat train, cotton grass.
   Noon, night (moonlit north face, lit Hornli hut and train windows), dawn wallpaper (alpenglow on the east face).
 - `contact_sheet.py` – 320x205 thumbnails and full-res crops for the finish checklist.
+- `kilimanjaro.py` – Kibo from Moshi: level crater crest, glacier tongues, one continuous cloud belt, Moshi roofs,
+  red laterite road, umbrella thorns and banana leaves. Noon, night, dawn wallpaper.
+- `everest.py` – Everest from Kala Patthar: Nuptse and the West Shoulder as white faceted walls (generic `facets()`
+  helper), the black summit pyramid with the Yellow Band and plume, a cloud sea in the Khumbu, the cairn and
+  prayer-flag strings. Noon, night, dusk wallpaper.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
 
