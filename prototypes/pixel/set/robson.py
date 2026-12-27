@@ -239,7 +239,7 @@ def paint_walls(P, img, M, night):
             # c8: calm broad stands (no camo): low-frequency value in 2x2 cells, a gentle slope-wise lean
             xs, ys = x // 2 * 2, y // 2 * 2
             lean = 0.5 if side[x] == 0 else -0.5
-            v = n(xs / 11.0 + ys * lean / 11.0, ys / 5.0) * 0.8 + n(xs / 4.0 + 90, ys / 3.0 + 90) * 0.2
+            v = n(xs / 11.0 + ys * lean / 11.0, ys / 5.0) * 0.9 + n(xs / 4.0 + 90, ys / 3.0 + 90) * 0.1   # pm10: calmer stands
             # bare rock above the treeline where the wall is high (left wall, upper right)
             if top < 96 and y < 90 + (v - 0.5) * 8 and d < 26:
                 # c8: bare rock as long slope-wise streaks (scree and ribs), no brick-like patches
