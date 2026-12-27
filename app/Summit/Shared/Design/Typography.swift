@@ -53,20 +53,33 @@ enum Typo {
     /// A handwritten line whose numerals may come from another face
     /// (``FontPairing/handDigitsFace``): digit runs get that face at the hand's size, the rest
     /// the hand. Without a digits face it is plain `Text(s)` in the hand.
+    /// Spaces are narrowed by ``FontPairing/handSpaceTrim`` (Kalam's 0.40 em word space read
+    /// typed, review c6): each space run is its own `Text` with negative kerning.
     static func handText(_ s: String, _ size: CGFloat, _ weight: Font.Weight = .regular) -> Text {
         let p = FontPairing.current
-        guard p != .classic, let face = p.handDigitsFace else { return Text(s).font(hand(size, weight)) }
+        let trim = p == .classic ? 0 : p.handSpaceTrim
+        guard p != .classic, p.handDigitsFace != nil || trim > 0 else { return Text(s).font(hand(size, weight)) }
+        enum Kind { case word, digit, space }
         var out = Text("")
         var run = ""
-        var runIsDigit = false
+        var kind = Kind.word
         func flush() {
             guard !run.isEmpty else { return }
-            out = out + Text(run).font(runIsDigit ? .custom(face, size: size * p.handScale) : hand(size, weight))
+            switch kind {
+            case .digit:
+                let face = p.handDigitsFace
+                out = out + Text(run).font(face.map { .custom($0, size: size * p.handScale) } ?? hand(size, weight))
+            case .space:
+                out = out + Text(run).font(hand(size, weight)).kerning(-trim * size * p.handScale)
+            case .word:
+                out = out + Text(run).font(hand(size, weight))
+            }
             run = ""
         }
         for ch in s {
-            let d = ch.isASCII && ch.isNumber
-            if d != runIsDigit { flush(); runIsDigit = d }
+            let k: Kind = ch == " " && trim > 0 ? .space
+                : (ch.isASCII && ch.isNumber && p.handDigitsFace != nil ? .digit : .word)
+            if k != kind { flush(); kind = k }
             run.append(ch)
         }
         flush()

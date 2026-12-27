@@ -179,15 +179,15 @@ struct LogRow: View {
                 HStack(spacing: 8) {
                     // The slanted bold hands ink past the last glyph's advance and SwiftUI clips
                     // the ink at the line box ("Half Dom|e"): an invisible trailing period widens it.
-                    (Text(entry.name) + Text(".").foregroundColor(.clear))
+                    (Typo.handText(entry.name, 26, .bold) + Text(".").font(Typo.hand(26, .bold)).foregroundColor(.clear))
                         .font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
                         .accessibilityLabel(entry.name)
                         .modifier(HandBold())
                     if entry.status == .turnedBack {
-                        Text("turned back").font(Typo.hand(19)).foregroundStyle(Palette.accentDeep)
+                        Typo.handText("turned back", 19).foregroundStyle(Palette.accentDeep)
                     }
                     if let note = look.note {
-                        Text(note).font(Typo.hand(19)).foregroundStyle(Palette.pen.opacity(0.6)).lineLimit(1)
+                        Typo.handText(note, 19).foregroundStyle(Palette.pen.opacity(0.6)).lineLimit(1)
                     }
                 }
                 .modifier(WritingLine())
