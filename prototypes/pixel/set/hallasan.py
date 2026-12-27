@@ -173,14 +173,15 @@ class Scene:
                 self.fg[y, x] = rim[0 if d < 2 else 1 if d < 6 else 2 if d < 12 else 3]
         gr = P.ramp('grass')
         rg = rng(29)
-        for k in range(16):
-            cx = int(6 + k * 20 + rg.random() * 10)
-            if cx >= W:
-                break
-            base = min(H - 1, rt[min(W - 1, cx)] + 4 + int(rg.random() * 6))
-            hgt = 12 + int(rg.random() * 10)
+        clumps = []
+        for k in range(18):
+            cx = int(rg.random() * (W + 10)) - 5
+            base = min(H - 1, rt[min(W - 1, max(0, cx))] + 3 + int(rg.random() * 14))
+            hgt = int((8 + rg.random() * 10) * (0.7 + (base - 186) / 20.0))     # nearer (lower) clumps taller
+            clumps.append((base, cx, hgt, [rg.random() for _ in range(5)]))
+        for base, cx, hgt, jit in sorted(clumps):                              # far first, near over them
             for b in range(5):
-                ang = (b - 2) * 0.22 + (rg.random() - 0.5) * 0.15
+                ang = (b - 2) * 0.22 + (jit[b] - 0.5) * 0.15
                 x0 = cx + (b - 2) * 2
                 for s in range(hgt - abs(b - 2) * 2):
                     y = base - s
