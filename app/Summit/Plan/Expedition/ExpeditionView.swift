@@ -13,6 +13,8 @@ struct ExpeditionView: View {
     @State private var discs: [CGRect] = []
     /// The scene's summit (view coordinates, before the open shift).
     @State private var summit: CGPoint?
+    /// The land's top edge across the scene (view coordinates, before the open shift).
+    @State private var skyline: [CGFloat] = []
 
     /// The plan rail's width (including its inset from the window edge).
     static let railWidth: CGFloat = 336
@@ -47,6 +49,9 @@ struct ExpeditionView: View {
                 .onPreferenceChange(SceneSummitKey.self) { value in
                     MainActor.assumeIsolated { summit = value }
                 }
+                .onPreferenceChange(SceneSkylineKey.self) { value in
+                    MainActor.assumeIsolated { skyline = value }
+                }
                 .clipped()
                 .id(m.id)
                 .transition(.opacity)
@@ -73,16 +78,22 @@ struct ExpeditionView: View {
                 let top0 = titleTop(room: half, full: full, width: geo.size.width, open: open)
                 // The mountain falls away from its summit, so the lower the block's foot sits
                 // (about 170 pt under its top), the further left it must end.
-                let room = min(half, summit.map { s in
+                let summitRoom = min(half, summit.map { s in
                     s.x - shiftNow - 56 - max(0, top0 + 170 - s.y) * 1.5
                 } ?? half)
+                // Where the land is known, the block takes the stretch of open sky from the
+                // left margin (or just right of a slope that rises into it) to the next land.
+                let span = skySpan(top: top0, bottom: top0 + 48 + 1.25 * 104 * min(1, geo.size.width / 1280),
+                                   shift: shiftNow, limit: half)
+                let left = span?.left ?? Self.margin
+                let room = span.map { $0.right } ?? summitRoom
                 let top = titleTop(room: room, full: full, width: geo.size.width, open: open)
                 // The block ends above the sky's lowest bands (about 38% down), so a title
                 // dropped below the moon gets smaller instead of running into the horizon.
-                PosterTitle(maxWidth: max(240, room - Self.margin),
+                PosterTitle(maxWidth: max(240, room - left),
                             maxHeight: geo.size.height * 0.38 - top,
                             windowScale: min(1, max(0.8, geo.size.width / 1280)))
-                    .padding(.leading, Self.margin)
+                    .padding(.leading, left)
                     .padding(.top, top)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
@@ -116,6 +127,29 @@ struct ExpeditionView: View {
         }
         .animation(Motion.respecting(reduceMotion, Motion.page), value: model.plan.peakID)
         .animation(Motion.respecting(reduceMotion, Motion.spring), value: open)
+    }
+
+    /// The stretch of open sky for the title block between `top` and `bottom` (plus a
+    /// 16 pt gap): from the left margin, or 16 pt right of a slope that rises into the
+    /// block, to 16 pt short of the next land (at most `limit` from the window's left).
+    /// nil when the land is unknown or the sky stretch would push the title past 40% of
+    /// the window (then the summit rule decides).
+    private func skySpan(top: CGFloat, bottom: CGFloat, shift: CGFloat, limit: CGFloat) -> (left: CGFloat, right: CGFloat)? {
+        guard !skyline.isEmpty else { return nil }
+        let step = SceneSkylineKey.step
+        let floor = bottom + 16
+        func land(_ x: CGFloat) -> CGFloat {
+            let j = Int(((x + shift) / step).rounded())
+            return j >= 0 && j < skyline.count ? skyline[j] : .infinity
+        }
+        var x = Self.margin
+        // Step right past any slope that rises into the block.
+        while x < limit * 0.8, land(x) < floor { x += step }
+        guard x < limit * 0.8 else { return nil }
+        let left = x == Self.margin ? x : x + 16
+        var r = left
+        while r < limit, land(r) >= floor { r += step }
+        return (left, min(limit, r - 16))
     }
 
     /// The title's top edge: under the tab bar, or just below the sun or the moon when

@@ -114,6 +114,7 @@ struct SceneHost: View {
                         }
                         .preference(key: SceneDiscsKey.self, value: SceneDiscsKey.discs(of: scene, size: geo.size))
                         .preference(key: SceneSummitKey.self, value: SceneSummitKey.summit(of: scene, size: geo.size))
+                        .preference(key: SceneSkylineKey.self, value: SceneSkylineKey.skyline(of: scene, size: geo.size))
                         .overlay(alignment: .topTrailing) {
                             if posterLabel {
                                 Text(mountain.name.uppercased())
@@ -171,6 +172,44 @@ struct SceneSummitKey: PreferenceKey {
         let k = size.width / vp.width
         let s = scene.trail.summit
         return CGPoint(x: (s.x - vp.minX) * k, y: (s.y - vp.minY) * k)
+    }
+}
+
+/// The top edge of the land (every ridge line) sampled every `step` points across the
+/// view, in the view's coordinates (infinity where no ridge rises), so overlaid type can
+/// stay in the sky.
+struct SceneSkylineKey: PreferenceKey {
+    static let step: CGFloat = 8
+    static let defaultValue: [CGFloat] = []
+    static func reduce(value: inout [CGFloat], nextValue: () -> [CGFloat]) {
+        let n = nextValue()
+        if !n.isEmpty { value = n }
+    }
+
+    static func skyline(of scene: SceneModel, size: CGSize) -> [CGFloat] {
+        let vp = scene.viewport
+        guard vp.width > 0, size.width > 0 else { return [] }
+        let k = size.width / vp.width
+        let n = Int(size.width / step) + 1
+        var ys = [CGFloat](repeating: .infinity, count: n)
+        for ridge in scene.ridges {
+            let p = ridge.points
+            guard p.count > 1 else { continue }
+            for i in 0..<(p.count - 1) {
+                let ax = (p[i].x - vp.minX) * k, ay = (p[i].y - vp.minY) * k
+                let bx = (p[i + 1].x - vp.minX) * k, by = (p[i + 1].y - vp.minY) * k
+                let lo = max(0, Int((min(ax, bx) / step).rounded(.up)))
+                let hi = min(n - 1, Int((max(ax, bx) / step).rounded(.down)))
+                guard lo <= hi else { continue }
+                for j in lo...hi {
+                    let x = CGFloat(j) * step
+                    let t = bx == ax ? 0 : (x - ax) / (bx - ax)
+                    let y = bx == ax ? min(ay, by) : ay + (by - ay) * t
+                    if y < ys[j] { ys[j] = y }
+                }
+            }
+        }
+        return ys
     }
 }
 
