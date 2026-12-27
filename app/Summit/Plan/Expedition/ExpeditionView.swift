@@ -227,6 +227,14 @@ private enum PlanEdit {
 
 // MARK: - The margin
 
+/// Full bleed, crowded skies: the compact title block's name size and arrangement.
+struct CompactTitle: Equatable {
+    var size: CGFloat
+    var twoLine: Bool
+    /// The pager and frame button beneath the caption (narrow sky) instead of beside it.
+    var stacked: Bool
+}
+
 /// The printed controls a slip can open from.
 enum MarginField: String { case peak, length, time, season }
 
@@ -322,9 +330,9 @@ private struct PosterMargin: View {
     /// whole block (title, pager, frame button, caption) >= 12 pt above the land at every x it
     /// spans, off the sun/moon and left of the summit. Sizes are tried at the usual spot first
     /// (88, 76, 66, 58, two lines of 48); if none fits there, the block steps right of the cliff.
-    private func skySpot(_ m: Mountain) -> (x: CGFloat, y: CGFloat, width: CGFloat, size: CGFloat) {
+    private func skySpot(_ m: Mountain) -> (x: CGFloat, y: CGFloat, width: CGFloat, size: CGFloat, compact: CompactTitle?) {
         let base = naturalSpot()
-        guard !skyline.isEmpty else { return (base.x, base.y, base.width, 88) }
+        guard !skyline.isEmpty else { return (base.x, base.y, base.width, 88, nil) }
         let left = Print.border + 28
         let summitRoom = summit.map { $0.x - 56 } ?? (left + 560)
         let rings = discs.map { $0.insetBy(dx: -24, dy: -20) }
@@ -377,7 +385,7 @@ private struct PosterMargin: View {
         while x < summitRoom - 250 { spots.append((x, Print.skyTop)); x += 8 }
         for (sx, sy) in spots {
             for s in sizes where fits(sx, sy, s) {
-                return (sx, sy, max(block(s).width, min(560, summitRoom - sx)), s)
+                return (sx, sy, max(block(s).width, min(560, summitRoom - sx)), s, nil)
             }
         }
         // No room left of the summit (a cliff fills the left sky): the block stands right of
@@ -386,13 +394,51 @@ private struct PosterMargin: View {
             var rx = summit.x + 56
             while rx < windowW - left - 250 {
                 for s in sizes where fits(rx, Print.skyTop, s, right: true) {
-                    return (rx, Print.skyTop, block(s).width, s)
+                    return (rx, Print.skyTop, block(s).width, s, nil)
                 }
                 rx += 16
             }
         }
-        if let best { return (best.x, best.y, best.width, best.size) }
-        return (base.x, base.y, base.width, 48)
+        // Crowded skies (no normal block clears the land by 12 pt, e.g. the moon at the left
+        // and ridges on both sides): a compact block - the name alone on one or two smaller
+        // lines, the caption with the pager and frame button on its line (or beneath it when
+        // the sky is narrow). Tried only here, so every sky that fits a normal block is unchanged.
+        let peaks = model.peaks(for: model.plan.minutes)
+        let index = peaks.firstIndex { $0.id == m.id } ?? 0
+        let pagerW = 26 + 6 + TitleMeasure.capsWidth("\(index + 1) of \(peaks.count)") + 6 + 26 + 14 + 26
+        // Largest name first; at each size the caption row before the stacked (narrower, taller) block.
+        let compactSizes: [(CGFloat, Bool)] = [(50, false), (44, false), (44, true), (40, false), (40, true),
+                                               (36, false), (36, true), (32, false)]
+        let compacts: [CompactTitle] = compactSizes.flatMap { p in
+            [CompactTitle(size: p.0, twoLine: p.1, stacked: false), CompactTitle(size: p.0, twoLine: p.1, stacked: true)]
+        }
+        func compactBlock(_ c: CompactTitle) -> CGSize? {
+            let nameW: CGFloat, nameH: CGFloat
+            if c.twoLine {
+                guard let pair else { return nil }
+                nameW = max(TitleMeasure.posterWidth(pair.0, c.size), TitleMeasure.posterWidth(pair.1, c.size))
+                nameH = 6 + 2.4 * c.size - 15 * c.size / 48
+            } else {
+                nameW = TitleMeasure.posterWidth(name, c.size)
+                nameH = 1.2 * c.size
+            }
+            // +4 pt: the laid-out compact block stands ~2 pt taller than these sums (log, cycle 9).
+            if c.stacked { return CGSize(width: max(nameW, captionW, pagerW), height: nameH + 2 + 18 + 4 + 26 + 4) }
+            return CGSize(width: max(nameW, captionW + 16 + pagerW), height: nameH + 2 + 26 + 4)
+        }
+        var cx = left
+        var cspots: [(CGFloat, CGFloat)] = [(base.x, base.y)]
+        while cx < summitRoom - 200 { cspots.append((cx, Print.skyTop)); cx += 8 }
+        for (sx, sy) in cspots {
+            for c in compacts {
+                guard let b = compactBlock(c) else { continue }
+                let r = CGRect(x: sx, y: sy, width: b.width, height: b.height)
+                guard r.maxX <= summitRoom, !rings.contains(where: { $0.intersects(r) }) else { continue }
+                if clearance(r) >= 12 { return (sx, sy, b.width, c.size, c) }
+            }
+        }
+        if let best { return (best.x, best.y, best.width, best.size, nil) }
+        return (base.x, base.y, base.width, 48, nil)
     }
     var body: some View {
         let m = model.planMountain
@@ -435,10 +481,10 @@ private struct PosterMargin: View {
             // travel poster's headline, away from the summit and the foreground.
             if bleed, let m {
                 let spot = skySpot(m)
-                TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame, maxTitle: spot.size)
+                TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame, maxTitle: spot.size, compact: spot.compact)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { r in
                         Self.logTitle(m, r, skyline: skyline, size: spot.size,
-                                      extra: "discs \(discs.map { "\(Int($0.minX))-\(Int($0.maxX))x\(Int($0.minY))-\(Int($0.maxY))" }) summit \(Int(summit?.x ?? -1)) sky \(stride(from: 0, to: skyline.count, by: 4).map { skyline[$0].isFinite ? Int(skyline[$0]) : -1 })")
+                                      extra: (spot.compact.map { "compact \($0.twoLine ? "two-line" : "one-line") \($0.stacked ? "stacked" : "row") " } ?? "") + "discs \(discs.map { "\(Int($0.minX))-\(Int($0.maxX))x\(Int($0.minY))-\(Int($0.maxY))" }) summit \(Int(summit?.x ?? -1)) sky \(stride(from: 0, to: skyline.count, by: 4).map { skyline[$0].isFinite ? Int(skyline[$0]) : -1 })")
                     }
                     .frame(maxWidth: max(330, spot.width), alignment: .leading)
                     .padding(.leading, spot.x)
@@ -516,11 +562,70 @@ private struct TitleBlock: View {
     var toggleFrame: () -> Void
     /// The largest poster size the title may take (full bleed: what the open sky allows).
     var maxTitle: CGFloat = 88
+    /// Full bleed, crowded skies only: a compact block (smaller name, pager on the caption line).
+    var compact: CompactTitle? = nil
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.posterBleed) private var bleed
 
     var body: some View {
+        if let compact { compactBody(compact) } else { normalBody }
+    }
+
+    /// Crowded skies (full bleed): the name alone on its line(s), then the caption with the
+    /// pager and frame button beside it (or beneath it when the sky is narrow).
+    @ViewBuilder private func compactBody(_ c: CompactTitle) -> some View {
+        let peaks = model.peaks(for: model.plan.minutes)
+        let index = peaks.firstIndex { $0.id == mountain.id } ?? 0
+        let controls = HStack(spacing: 14) {
+            HStack(spacing: 6) {
+                ArrowStamp(symbol: "chevron.left", label: "Previous peak") { PlanEdit.stepPeak(-1, model, reduce: reduceMotion) }
+                Text("\(index + 1) of \(peaks.count)")
+                    .printCaps(Print.muted)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .contentTransition(.numericText())
+                    .accessibilityHidden(true)
+                ArrowStamp(symbol: "chevron.right", label: "Next peak") { PlanEdit.stepPeak(1, model, reduce: reduceMotion) }
+            }
+            .disabled(peaks.count < 2)
+            ArrowStamp(symbol: bleed ? "rectangle.inset.filled" : "arrow.up.left.and.arrow.down.right",
+                       label: bleed ? "Show as a framed print" : "Show full bleed",
+                       action: toggleFrame)
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+                .accessibilityValue(bleed ? "Full bleed" : "Framed print")
+        }
+        let caption = Text(subtitle)
+            .printCaps(Print.muted)
+            .lineLimit(1)
+            .fixedSize()
+            .contentTransition(.opacity)
+            .padding(.leading, 3)
+        VStack(alignment: .leading, spacing: 2) {
+            Button { open = open == .peak ? nil : .peak } label: {
+                PosterTitle(name: posterName(mountain.name), forced: c)
+                    .modifier(PrintInk(color: open == .peak ? (bleed ? Palette.accent : Print.stampInk) : Palette.ink))
+                    .padding(.top, 8)
+                    .padding(.bottom, -8)
+                    .contentTransition(.opacity)
+            }
+            .buttonStyle(PrintedWordStyle(underline: false, active: open == .peak))
+            .anchorPreference(key: MarginAnchors.self, value: .bounds) { [.peak: $0] }
+            .accessibilityLabel("Peak, \(mountain.name)")
+            .accessibilityValue("\(index + 1) of \(peaks.count) \(model.plan.minutes)-minute climbs")
+            .accessibilityHint("Opens the list of peaks; arrow keys step through them")
+            .accessibilityAdjustableAction { dir in PlanEdit.stepPeak(dir == .increment ? 1 : -1, model, reduce: reduceMotion) }
+            .arrowKeys { PlanEdit.stepPeak($0, model, reduce: reduceMotion) }
+            if c.stacked {
+                caption
+                controls.padding(.top, 2)
+            } else {
+                HStack(alignment: .center, spacing: 16) { caption; controls }
+            }
+        }
+    }
+
+    @ViewBuilder private var normalBody: some View {
         let peaks = model.peaks(for: model.plan.minutes)
         let index = peaks.firstIndex { $0.id == mountain.id } ?? 0
         VStack(alignment: .leading, spacing: 2) {
@@ -602,8 +707,30 @@ private enum TitleMeasure {
 private struct PosterTitle: View {
     var name: String
     var maxSize: CGFloat = 88
+    /// Compact block (crowded skies): exactly this size, one line or two balanced lines.
+    var forced: CompactTitle? = nil
 
     var body: some View {
+        if let forced { forcedBody(forced) } else { fitting }
+    }
+
+    @ViewBuilder private func forcedBody(_ c: CompactTitle) -> some View {
+        if c.twoLine, let pair = Self.balanced(name) {
+            VStack(alignment: .leading, spacing: -15 * c.size / 48) {
+                Text(pair.0)
+                Text(pair.1)
+            }
+            .font(Typo.poster(c.size)).tracking(1.5)
+            .fixedSize()
+            .padding(.top, 6)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name)
+        } else {
+            line(c.size).accessibilityLabel(name)
+        }
+    }
+
+    @ViewBuilder private var fitting: some View {
         ViewThatFits(in: .horizontal) {
             if maxSize >= 88 { line(88) }
             if maxSize >= 76 { line(76) }
