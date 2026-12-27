@@ -176,6 +176,10 @@ def build(p, night):
     for r in runs(m):
         sc.add(band(ax[r], ay[r], np.minimum(np.minimum(sline[r], bot[r]), ay[r] + 260)), p["snow_sh"])
     # (no separate flutes or glacier lens: both read as posts/UFOs/strips at app size)
+    # lower buttresses: a stacked card ridge in front of the massif's foot, one value darker
+    t2 = smooth(ay, 121) + 250 + 16 * np.sin(ax / 53.0 + 1.3)
+    t2 = np.maximum(t2, bot + 40)
+    sc.add(band(ax, t2, 720.0), p["rock_sh"], sh=3)
     # rock towers on the left arm: keep the crest bare grey with a thin snow crust only
     # near spurs: the left grey spur and the big right brown spur crossing to the meadow
     lx = np.linspace(-20, 560, 300)
