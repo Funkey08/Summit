@@ -5,6 +5,7 @@ import sys
 import time
 
 import skia
+from gouache import sky_bands
 from gouache import (Clip, R, blade, circle, curve, line, load_peak, mix, oval, paint, path_of, poly, rect,
                      ridge_points, rrect, save, smooth_path, spoly, surface)
 
@@ -78,13 +79,7 @@ def render(mode, out, OW, OH):
     lip_y = H * 0.605      # far lake lip / where the ground drops away
     near_y = H * 0.80      # near shore
     # ------------------------------------------------------------- sky
-    edges = [0, 0.11, 0.21, 0.30, 0.39, 0.48]
-    for i, c in enumerate(P['sky']):
-        rect(cv, 0, edges[i] * H, W, H, c)
-    for i in range(1, len(P['sky'])):
-        y = edges[i] * H
-        pts = [(x, y + 3 * math.sin(x / 90 + i)) for x in range(0, 1300, 20)] + [(1300, y - 12), (0, y - 12)]
-        spoly(cv, pts, P['sky'][i - 1])
+    sky_bands(cv, W, H, P['sky'], lip_y - 120, seed=4)
     if P['star']:
         sr = R(12)
         for _ in range(170 if night else 30):
@@ -405,9 +400,9 @@ def render(mode, out, OW, OH):
         if night:
             circle(cv, x + 2 * sc, yb - 21 * sc, 5 * sc, P['glow'], 0.25)
             circle(cv, x + 2 * sc, yb - 21 * sc, 1.2 * sc, P['glow'])
-    hiker(820, near_y + 18, 1.4, P['person'][0], P['person'][2])
-    hiker(850, near_y + 20, 1.3, P['person'][3], P['person'][0])
-    hiker(700, near_y + 16, 1.2, P['person'][2], P['person'][1])
+    hiker(822, near_y + 22, 2.6, P['person'][0], P['person'][2])
+    hiker(872, near_y + 24, 2.5, P['person'][3], P['person'][0])
+    hiker(560, near_y + 22, 2.4, P['person'][2], P['person'][1])
 
     # Valais Blacknose sheep
     def sheep(x, yb, sc, flip=1):
@@ -420,10 +415,10 @@ def render(mode, out, OW, OH):
         oval(cv, hx2, yb - 12 * sc, 2.6 * sc, 3.2 * sc, P['black'])
         oval(cv, hx2 - 2.6 * sc * flip, yb - 14 * sc, 2 * sc, 1 * sc, P['black'])
         curve(cv, [(hx2 - 1 * sc, yb - 15 * sc), (hx2 + 1.5 * sc * flip, yb - 17 * sc), (hx2 + 2.5 * sc * flip, yb - 15 * sc)], P['wool_sh'], 1.0 * sc)
-    sheep(930, near_y + 24, 1.6)
-    sheep(975, near_y + 30, 1.5, -1)
-    sheep(1110, near_y + 26, 1.4)
-    sheep(395, near_y + 26, 1.4, -1)
+    sheep(930, near_y + 30, 2.7)
+    sheep(1000, near_y + 38, 2.5, -1)
+    sheep(1120, near_y + 32, 2.4)
+    sheep(385, near_y + 32, 2.5, -1)
     # marmot on the boulder
     mx0, my0 = 470, near_y + 14 - 33
     oval(cv, mx0, my0 - 6, 4, 6, '#9a7350' if not night else P['boulder3'])
