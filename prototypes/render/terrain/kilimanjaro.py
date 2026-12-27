@@ -92,6 +92,8 @@ NIGHT["mid"] = dict(forest=(44, 46, 94), ridges=[(30, 31, 72), (22, 22, 54)],
 # (forest rim = its own ink: a lit forest crest right under the belt's shaded body merged with the cloud)
 NIGHT["field"] = [(56, 58, 106), (34, 36, 72), (20, 22, 50)]
 DAY["lanes"] = NIGHT["lanes"] = DAWN["lanes"] = 0.35     # cycle 18: shadow lenses on the plain (mix toward field[1])
+DAY["village"] = ((222, 210, 182), (150, 86, 62))
+DAWN["village"] = ((206, 156, 146), (108, 62, 72))
 DAWN["mid"] = dict(forest=(70, 60, 88), ridges=[(56, 46, 72), (42, 34, 58)],
                    rims=[(128, 92, 108), (108, 78, 96), (88, 64, 82)], rim_th=0.014, rim_side=1,
                    rim_from=0.2, rim_min=0.0)   # sun az 100: east = right
@@ -371,6 +373,30 @@ def extras(style, cloud_seed=4):
                     pts += [(float(a), float(b + h)) for a, b, h in zip(xs_[::-1], yc_[::-1], half[::-1])]
                     ImageDraw.Draw(img).polygon(pts, fill=lc)
             T.shore_bank(img, style["field"][1], 0.885, seed=17, tufts=False)
+        if style.get("village"):
+            # cycle 18: the night's village lights stand on the plain by day too: a few low lime-washed houses
+            # with rust roofs at each light group, sized by their ground row like the acacias (tree ~7 m)
+            wall, roof = style["village"]
+            vr = np.random.default_rng(57)
+            vd = ImageDraw.Draw(img)
+            for fx, fy, n, rx in NIGHT["lights"]["groups"]:
+                ppm = H * 0.40 * (fy - 0.815) / 7.0
+                k = max(2, n // 2)
+                hx = np.sort(fx * W + vr.uniform(-1, 1, k) * rx * 0.55 * W)
+                # grown in: shade acacias of the row's own size behind and between the houses (field[2] ink)
+                s_row = H * 0.40 * (fy - 0.815)
+                x0, x1 = hx[0] - 0.6 * s_row, hx[-1] + 0.6 * s_row
+                for cx in np.linspace(x0, x1, max(2, int((x1 - x0) / (1.1 * s_row)) + 1)):
+                    acacia(vd, cx + vr.uniform(-0.15, 0.15) * s_row, fy * H - 0.4 * ppm,
+                           s_row * vr.uniform(0.8, 1.05), style["field"][2])
+                for j, x in enumerate(hx):
+                    yb = fy * H + vr.uniform(-0.002, 0.002) * H
+                    w_ = 5.0 * ppm * vr.uniform(0.8, 1.3) / 2
+                    hw = 2.4 * ppm
+                    hr = 1.1 * ppm
+                    vd.rectangle([x - w_, yb - hw, x + w_, yb], fill=wall)
+                    vd.polygon([(x - w_ * 1.12, yb - hw), (x - w_ * 0.55, yb - hw - hr), (x + w_ * 0.55, yb - hw - hr),
+                                (x + w_ * 1.12, yb - hw)], fill=roof)
         T.shore_bank(img, style["bank"], 0.94, seed=12, tufts=False)
         rng = np.random.default_rng(21)
         for x, sz, yb in [(0.06, 0.16, 0.95), (0.15, 0.09, 0.945), (0.86, 0.2, 0.955), (0.95, 0.11, 0.95)]:
