@@ -497,7 +497,7 @@ def render(mode, out, OW, OH):
         x = tr2.uniform(0, W)
         y = H - 70 + tr2.uniform(-2, 14)
         for j in range(5):
-            blade(cv, x + j * 2.2 - 4, y, tr2.uniform(5, 11), tr2.uniform(-4, 4), 1.5, P['bank2'] if j % 2 else P['bank'])
+            blade(cv, x + j * 2.2 - 4, y, tr2.uniform(5, 11), tr2.uniform(-4, 4), 1.5, P['grass'] if j % 2 else P['bank'])
     # stone lantern (toro) by the shore
     def toro(x, yb, sc):
         rect(cv, x - 5 * sc, yb - 3 * sc, 10 * sc, 3 * sc, P['stone_sh'])
