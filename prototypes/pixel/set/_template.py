@@ -14,10 +14,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
                     cloud_sprite, blit, Mountain, paint_hero, paint_band, tree, house, draw_birds, headlamp,
                     make_lut, paint_lake, waterline, Glitter,
-                    save_still, save_gif, seam_diff, check_png, check_frame)
+                    save_still, save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene)
 
 PEAK = 'matterhorn'                 # TODO: the peak id (extension/data/mountains/<id>.json)
-FPS, NF = 12, 96                    # 8 s loop
+FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps (GIF delays are whole centiseconds)
 SUMMIT_FRAC = None                  # TODO: None = centred crop; 0.66 = summit at 66 % of the width
 SNOW_M, ROCK_M = 3200, 2500         # TODO: snow line and treeline (m) for the climb's season
 LIGHT = 'left'                      # TODO: sun side of the hero ('left', 'right', 'back')
@@ -112,17 +112,23 @@ class Scene:
                 self.fg[y, x] = bank[0 if d == 0 else 1 if d < 3 else 2 if d < 7 else 3]
 
     def frame(self, fi):
+        # mark(name, img) closes a stage for the app exporter (no-op otherwise): same names, same order every frame
         P, night, M = self.P, self.night, self.M
         img = self.sky.copy()
+        mark('sky', img)
         if night:
             draw_stars(P, img, self.stars, fi, NF, below=np.minimum(M.hero, H - 1).astype(int), sky=self.skyset)
+        mark('stars', img)
         for c in self.clouds:
             if c['band'] == 'back':
                 blit(img, c['spr'], c['x'], c['y'])
+        mark('clouds-back', img)
         stamp(img, self.land)
+        mark('hero', img)
         for c in self.clouds:
             if c['band'] == 'flank':
                 blit(img, c['spr'], c['x'], c['y'])
+        mark('cloud-flank', img)
         # trail + climbers: by day one hiker; at night a string of headlamps if the real climb is at night
         for i, (x, y, vis, p) in enumerate(M.trail):
             if i % 3 == 0 and vis and 0 <= x < W and 0 <= y < H and self.hero_mask[int(y), int(x)]:
@@ -134,13 +140,19 @@ class Scene:
             else:
                 put(img, hx, hy - 1, P('hiker'))
                 put(img, hx, hy, P('hiker'))
+        mark('trail', img)
         stamp(img, self.near)
+        mark('near', img)
         draw_birds(img, P('bird'), fi, NF, 60, ymax=self.bottom)
+        mark('birds', img)
         if self.M.water_y is not None:      # a lake: whole-pixel mirror, broken waterline, glitter
             upper = img.copy()
-            paint_lake(P, img, upper, self.bottom, self.lut, fi, NF, edge=self.edge, night=night)
+            paint_lake(P, img, upper, self.bottom, self.lut, fi, NF, edge=self.edge, night=night)   # marks 'water'
+            mark('water-detail', img)
             self.glitter.draw(img, fi)
+            mark('glitter', img)
         stamp(img, self.fg)
+        mark('foreground', img)
         return img
 
 
@@ -148,7 +160,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--loop', action='store_true')
+    ap.add_argument('--export', default=None, help='write the app layer folder (summit-pixel-layers/1) here')
+    ap.add_argument('--check', action='store_true', help='with --export: recompose every loop frame from the files')
     a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
     stats = {}
     for tod in ('noon', 'night'):
         sc = Scene(tod)
@@ -158,7 +176,9 @@ def main():
         if a.loop:
             frames = [sc.frame(fi) for fi in range(NF)]
             stats[tod]['seam_pixels'] = seam_diff(frames, sc.frame(NF))
-            save_gif(sc.P, frames, os.path.join(a.out, f'b-pixel-{PEAK}{"" if tod == "noon" else "-night"}-loop.gif'))
+            stats[tod]['seam_step'] = seam_step(frames)          # last->first step must be <= the max step
+            save_gif(sc.P, frames, os.path.join(a.out, f'b-pixel-{PEAK}{"" if tod == "noon" else "-night"}-loop.gif'),
+                     frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
