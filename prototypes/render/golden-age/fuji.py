@@ -70,7 +70,19 @@ def build(mode, W, H):
     # The whole cone is lifted 1.13x about the waterline: the upper slopes then sit at ~33-35 deg, as in the
     # Kawaguchi photos (references/fuji/ref-1, ref-3), instead of the broad low hill the raw frame gave.
     s.add(f'<g transform="translate(0,{WATER}) scale(1,1.13) translate(0,{-WATER})">')
-    ridge = PEAK["layers"][2]["ridge"]
+    ridge = list(PEAK["layers"][2]["ridge"])
+    # c13 (audit: a stepped plateau and notch on the right flank): smooth the east flank with a moving mean
+    # and make it fall monotonically, so it reads as Fuji's continuous concave curve; the left flank is untouched
+    i0 = min(range(len(ridge)), key=lambda i: ridge[i])
+    raw = ridge[:]
+    run_max = raw[i0]
+    for i in range(i0 + 1, len(raw)):
+        lo_, hi_ = max(i0, i - 14), min(len(raw), i + 15)
+        v = sum(raw[lo_:hi_]) / (hi_ - lo_)
+        w = min(1.0, (i - i0) / 12.0)
+        v = raw[i] * (1 - w) + v * w
+        run_max = max(run_max, v)
+        ridge[i] = run_max
     pts = ridge_pts(ridge, ymap, tol=3.0)
     sy = min(y for _, y in pts)
     sx = 800.0
