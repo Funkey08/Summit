@@ -247,9 +247,10 @@ def near_left(fg, P, lg, n2):
                 put(fg, lx, ly, c)
                 put(fg, lx + 1, ly, c)
         if red:
-            for dy in range(6, 11):
-                put(fg, bx, by - dy, flower)
-                put(fg, bx + 1, by - dy, flower)
+            for dy in range(5, 10):                                     # a flower spike, bracts widening upward
+                hw_ = 1 if dy < 7 else 2
+                for xx in range(bx + 1 - hw_, bx + 1 + hw_):
+                    put(fg, xx, by - dy, flower)
     # mossy granite rocks at the lip
     for (ox, oy, rw, rh) in ((54, 199, 6, 4), (106, 203, 5, 3)):
         for y in range(oy - rh, oy + 1):
