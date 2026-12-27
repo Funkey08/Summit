@@ -126,9 +126,11 @@ def paint_massif(P, img, night=False):
             d = y - top
             k = 1 if x < 160 else 2                         # the right summit group darker (ref-1)
             qx = x // 2 * 2                                 # cycle 6: 2-px columns (no 1-px vertical hairlines)
-            if n2r(qx / 2.5, y / 12.0) > 0.68 and d > 2:
+            # cycle 7: gullies and ribs radiate down from the summits (slanted fall lines, not barcode columns)
+            qx = int(qx - d * 0.45 * (1 if x > 188 else -1) * (0 if x < 160 else 1)) // 2 * 2
+            if n2r(qx / 2.5, y / 20.0) > 0.68 and d > 2:
                 k = min(3, k + 1)                           # shaded gullies between buttresses (vertical, ref-3)
-            elif x >= 160 and n2r(qx / 2.5 + 40, y / 12.0) > 0.74 and d > 3:
+            elif x >= 160 and n2r(qx / 2.5 + 40, y / 20.0) > 0.74 and d > 3:
                 k = 1                                       # a few lit rib crests on the dark summit group
             img[y, x] = rk[k]
             # rime and snow plastered on the crest (ref-3): 1-2 rows, broken
