@@ -185,7 +185,7 @@ PEAKS = {
         dem_bands=True, sun={"noon": (80.0, 35.0), "night": (80.0, 35.0), "dusk": (80.0, 35.0)},
         shade_thr={"noon": 0.3, "night": 0.3, "dusk": 0.3}, blur=(6, 4), min_cells=(3000, 30),
         seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(497.0, 56.0), zoom=2.1, y_shift=250.0, jag=[(3, 1322.0, 1428.0, 16.0, 4)],
-        near_haze=0.2, near_depth=0.35, lights_front=(420.0, 1220.0, 668.0, 16, 0.9), ridge_cap={4: 549.0},
+        near_haze=0.2, near_depth=0.35, lights_front=(420.0, 1220.0, 668.0, 16, 0.9), ridge_cap={4: 541.0}, belt_flat_foot=True,
         moon=(1100.0, 280.0, 9.0),
         birds=[(1060, 300, 4), (1075, 307, 3), (1046, 311, 3)],
         foreground=acacia_bank(700.0, 2.0, 120, [], seed=6, canopy=(640.0, 26, 0.75)),

@@ -300,7 +300,8 @@ def scene_dem(pid, d0, tod, cfg):
                 rect = np.array([[-100, by], [S.FW + 100, by], [S.FW + 100, by + bh], [-100, by + bh]])
                 cm = np.maximum(cm, cv.mask([rect])) * (cv.yy < by + bh)[:, None]
                 cv.fill(cm, p["cloud"])
-                cv.fill(cm * (cv.yy > by + bh * 0.55)[:, None], p["cloud_sh"])
+                if not cfg.get("belt_flat_foot"):          # flat foot: no ruled shadow stripe along the belt
+                    cv.fill(cm * (cv.yy > by + bh * 0.55)[:, None], p["cloud_sh"])
 
     def draw(cv):
         cv.sky([(cv.y0 - 1, sky[0]), (cfg.get("sky_mid", 380), sky[1]), (hz, sky[2])])
@@ -475,7 +476,8 @@ def scene_old(pid, d, tod, cfg):
                 rect = np.array([[-100, by], [S.FW + 100, by], [S.FW + 100, by + bh], [-100, by + bh]])
                 cm = np.maximum(cm, cv.mask([rect])) * (cv.yy < by + bh)[:, None]
                 cv.fill(cm, p["cloud"])
-                cv.fill(cm * (cv.yy > by + bh * 0.55)[:, None], p["cloud_sh"])
+                if not cfg.get("belt_flat_foot"):          # flat foot: no ruled shadow stripe along the belt
+                    cv.fill(cm * (cv.yy > by + bh * 0.55)[:, None], p["cloud_sh"])
 
     def draw(cv):
         cv.sky([(cv.y0 - 1, sky[0]), (cfg.get("sky_mid", 380), sky[1]), (hz, sky[2])])
