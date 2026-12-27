@@ -687,7 +687,11 @@ class Scene:
             for k in range(n):
                 for dx in range(3):
                     put(img, rx + k * 4 + dx, ry, P('trunk', 1) if not night else P('sand', 0))
+                    put(img, rx + k * 4 + dx, ry + 1, P('trunk', 0) if not night else P('sand', 1))   # pm10: 2-row frames
                 put(img, rx + k * 4 + 1, ry - 1, P('tin', 1))
+            for dx in range(3):                                     # pm10: a keeper's hut on the first raft
+                put(img, rx + dx, ry - 2, P('roof', 1) if not night else P('tin', 1))
+                put(img, rx + dx, ry - 1, P('wall', 1) if not night else P('wall', 2))
         if night or self.dawn:
             light_streaks(P, img, [(x, y) for (x, y) in self.lights if WY - 4 <= y < WY], WY, fi, NF)
         if not self.dawn:
