@@ -66,7 +66,7 @@ def card(r):
     review = "".join(f"<li><b>{E(x.get('by', ''))}</b>: {E(x.get('note', ''))}</li>" for x in r.get("review", []))
     evidence = "".join(f"<li>{E(x)}</li>" for x in r.get("evidence", []))
     app = r.get("app")
-    app_html = (f"<p class='app'>App: <code>{E(app)}</code> <button class='copy' data-text=\"open '{E(os.path.join(night, app))}'\">copy open command</button></p>"
+    app_html = (f"<p class='app'>App: <code>{E(app)}</code> <button class='copy' data-text=\"open '{E(os.path.normpath(os.path.join(night, app)))}'\">copy open command</button></p>"
                 if app else "")
     return f"""
     <article class="card" id="{E(slug)}" data-slug="{E(slug)}" data-title="{E(r.get('title', slug))}">
