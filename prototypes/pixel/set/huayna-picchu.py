@@ -274,10 +274,12 @@ class Scene:
                 land[hy + 2, x] = th[2] if x % 2 else th[1]
         # agricultural terraces stepping down the left (ref-1): curved green steps with grey retaining walls,
         # each step 4-5 rows: 2-3 rows of grass then a 2-row stone wall face
+        tn = vnoise(77)
         for k in range(8):
-            cy = 150 + k * 5
-            for x in range(40 + k * 3, 112 - k * 2):
-                yy = int(cy + ((x - 76) / 40.0) ** 2 * 6 + k * 0.0)
+            cy = 146 + k * 5
+            xa = 50 + k * 5 + int(tn(k * 3.1) * 8)                 # ragged ends: the forest takes each step
+            for x in range(xa, 116 - k):
+                yy = int(cy + (116 - x) * 0.2 + ((x - 84) / 40.0) ** 2 * 3)   # steps follow the falling slope
                 if yy + 4 >= H:
                     continue
                 for j in range(3):
@@ -366,8 +368,8 @@ class Scene:
                 fg[y, x] = c
         # llamas: ~1.8 m to the head = ~6-7 px; white and a brown-cream one, grazing / heads up
         ll = P.ramp('llama')
-        for (lx, ly, flip, col) in ((226, 184, 1, 0), (246, 177, -1, 1)):
-            ly = int(ft[lx] + (ly - 176))
+        for (lx, lof, flip, col) in ((214, 7, 1, 0), (262, 17, -1, 1)):
+            ly = int(ft[lx] + lof)
             body, shade = ll[col], ll[1] if col == 0 else ll[2]
             for x in range(8):                                                 # body (bigger than true: legible)
                 for y in range(4):
