@@ -223,6 +223,7 @@
    "on": "crest",
    "x": 880,
    "scale": 40,
+   "stones": 22,
    "rotation": -5,
    "sink": 10
   },

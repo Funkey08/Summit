@@ -3873,6 +3873,7 @@
    "on": "meadow",
    "x": 860,
    "scale": 30,
+   "stones": 10.4,
    "rotation": 2,
    "sink": 10
   },
@@ -3882,6 +3883,7 @@
    "on": "meadow",
    "x": 1165,
    "scale": 22,
+   "stones": 10.4,
    "rotation": -3,
    "sink": 8
   },
