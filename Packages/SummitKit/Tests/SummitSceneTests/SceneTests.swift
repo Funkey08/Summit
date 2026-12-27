@@ -598,8 +598,12 @@ struct CompositionTests {
         let m = try Repo.library.mountainWithLandscape(id: "kilimanjaro")
         let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
         let hero = try #require(s.ridges.first { $0.role == .hero })
-        // Kibo: separate ice fields, not a lid
-        #expect(hero.snow.count >= 2)
+        // Kibo: one broad, shallow summit ice field (calm, never scattered stains), not a lid down the flanks
+        #expect(hero.snow.count >= 1)
+        for poly in hero.snow {
+            let ys = poly.map(\.y)
+            #expect((ys.max() ?? 0) - (ys.min() ?? 0) < 80)
+        }
     }
 
     @Test func nightCloudsAreFewAndSoft() throws {
