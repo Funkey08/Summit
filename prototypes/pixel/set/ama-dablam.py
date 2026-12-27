@@ -16,8 +16,7 @@ import pixlib.palette            # noqa: E402
 
 PEAK = 'ama-dablam'
 W, H, SCALE = 320, 205, 4
-FPS, LOOP_S = 10, 6
-NF = FPS * LOOP_S
+FRAME_MS, NF = 90, 72            # 90 ms frames (11.1 fps), 72 frames = 6.48 s
 
 BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
 BY = np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W]
@@ -231,21 +230,33 @@ class Scene:
         fl = vnoise2(23)
         rk = noise2(24, 7, 9)           # buttresses run down the wall
         self.lh_top = top
+        # broad facets: spur ridges fan down from the two tops (Lhotse 27,49 and Lhotse Shar 45,54); the
+        # face left of each spur takes the light, the face right of it is in shade (sun from the south-east
+        # in the photos lights the left-facing facets); a few fluted gullies run down the shaded facets
+        jit = vnoise(25)
+        # (top x, top y, spur angles in degrees from vertical, + = to the right)
+        tops = ((27, 49, (-62, -34, -8, 14, 38)), (45, 54, (-6, 20, 44)))
+        gullies = ((27, 49, -20), (27, 49, 3), (45, 54, 8), (45, 54, 31), (27, 49, -48))
         for x in range(0, 125):
             t = int(math.ceil(top[x]))
             for y in range(t, 112):
                 d = y - t
-                # flutes: down-slope streaks of irregular length and spacing, slanting with the face
-                u = (x - 0.22 * d) * 0.6
-                s = fl(u, d * 0.1)
-                k = 0 if s < 0.52 else 1
-                if d > 22:
-                    k = 1 if s < 0.6 else 2
-                if rk[y, x] > 0.8 and d > 12:         # a few rock buttresses low on the wall
+                tx, ty, spurs = tops[0] if x < 37 + (y - 49) * 0.3 else tops[1]
+                ang = math.degrees(math.atan2(x + 0.5 - tx, max(0.5, y + 0.5 - ty)))
+                ang += (jit(y * 0.35 + x * 0.05) - 0.5) * 6      # ragged spur crests
+                i = sum(1 for a in spurs if ang > a)
+                k = 0 if i % 2 == 0 else 1
+                if d > 26:
+                    k += 1                                     # the lower wall one step darker
+                for gx, gy, ga in gullies:                     # fluted gullies, 2 px wide
+                    if (gx, gy) != (tx, ty) or y - gy < 6:
+                        continue
+                    gxx = gx + math.tan(math.radians(ga)) * (y - gy) + (jit(y * 0.2 + ga) - 0.5) * 3
+                    if 0 <= x - gxx < 2 and y - gy < 44:
+                        k = min(3, k + 1)
+                if rk[y, x] > 0.82 and d > 14:                 # a few rock buttresses low on the wall
                     k = 2
-                if 26 <= x <= 34 and d < 6 and x > 27 + d * 0.0:
-                    k = max(k, 2 if x > 29 else k)    # Lhotse's summit rock on the shaded side
-                img[y, x] = far[k]
+                img[y, x] = far[min(3, k)]
         # value: the lower wall sinks into a pale haze band (valley air)
         self.base = despeckle(img, np.ones((H, W), bool), keep=())
 
@@ -369,6 +380,24 @@ class Scene:
         return spr
 
     # ------------------------------------------------ near spurs across the gorge
+    def crowns(self, x, seed, hgt):
+        """Height of a row of rounded crowns (widths 4-7 px, set by seed) at column x: a scalloped edge."""
+        if not hasattr(self, '_crowns'):
+            self._crowns = {}
+        if seed not in self._crowns:
+            r = rng(900 + seed)
+            edges, p = [], -int(r.random() * 6)
+            while p < W + 8:
+                w = 4 + int(r.random() * 4)
+                edges.append((p, w, 0.6 + 0.4 * r.random()))
+                p += w
+            self._crowns[seed] = edges
+        for p, w, a in self._crowns[seed]:
+            if p <= x < p + w:
+                u = (x + 0.5 - p) / w * 2 - 1
+                return hgt * a * math.sqrt(max(0.0, 1 - u * u))
+        return 0.0
+
     def paint_spurs(self):
         P, f = self.P, self.front
         spur, forest, sfar = P.ramp('spur'), P.ramp('forest'), P.ramp('spurfar')
@@ -382,34 +411,32 @@ class Scene:
             fyy = t0 + 3 + spr2(x * 0.3) * 4
             for y in range(t0, H):
                 if y >= fyy:
-                    f[y, x] = forest[2] if pat[y, x] > 0.5 else forest[3]
+                    f[y, x] = forest[2] if y < fyy + 4 + spr2(x * 0.5 + 9) * 3 else forest[3]
                 else:
-                    f[y, x] = sfar[0] if (y - t0 < 1 or pat[y, x] > 0.62) else sfar[1]
+                    f[y, x] = sfar[0] if y - t0 < 2 else sfar[1]
         for pts, seed, lit in ((SPUR_L, 44, 1), (SPUR_R, 45, 0)):
             t = poly_ridge(pts, 2.2, seed, 0.3)
             x0, x1 = int(pts[0][0]), int(pts[-1][0])
             for x in range(max(0, x0), min(W, x1)):
                 tt = int(math.ceil(t[x]))
                 # forest line: about 18 px below the crest, ragged with fir spires
-                fy = tt + 26 + fl(x * 0.25 + seed) * 10
-                if (x * 7 + seed) % 5 == 0:
-                    fy -= 2 + (x % 3)
+                fy = tt + 26 + fl(x * 0.25 + seed) * 10 - self.crowns(x, seed + 9, 3.0)
+                # value bands, not mottle: a lit crest band, the grass slope, and a juniper-scrub band
+                # above the forest whose top edge is a row of rounded crowns (2-3 px bumps)
+                crest_b = tt + 3 + fl(x * 0.15 + 3) * 3
+                bump = self.crowns(x, seed, 2.5)
+                scrub_b = fy - 7 - fl(x * 0.08 + 21) * 5 - bump
                 for y in range(tt, H):
-                    p = pat[y, x]
                     if y >= fy:
-                        k = 1 if p > 0.6 else 2
-                        if y > fy + 12:
-                            k = 2 if p > 0.55 else 3
+                        cb = fy + 9 + fl(x * 0.2 + 31) * 4 - self.crowns(x, seed + 5, 2.0)
+                        k = 1 if y < cb else 2
+                        if y > fy + 20 + fl(x * 0.1 + 41) * 6:
+                            k = 3
                         f[y, x] = forest[k]
                     else:
-                        # grass and juniper patches, light on the sun side and on the crest
-                        k = 1 if p > 0.5 else 2
-                        if p < 0.26:
-                            k = 3                     # juniper scrub patches
-                        if lit and p > 0.7:
-                            k = 0
-                        if y - tt < 1:
-                            k = 0 if lit else 1
+                        k = (0 if lit else 1) if y < crest_b else (1 if lit else 2)
+                        if y >= scrub_b:
+                            k = 3                     # juniper / rhododendron scrub band
                         f[y, x] = spur[k]
         # fir spires breaking the forest line (narrow tiers, ref-4 / notes: Abies spectabilis)
         r = rng(46)
@@ -434,24 +461,36 @@ class Scene:
         rim = poly_ridge(RIM, 1.2, 51, 0.5)
         pat = noise2(52, 14, 5)
         self.rim = rim
+        b1 = vnoise(53)
         for x in range(W):
+            # two calm bands of grass (sunlit far meadow, darker near grass) with a wavy boundary
+            nb = 16 + b1(x * 0.06) * 8
             for y in range(int(math.ceil(rim[x])), H):
                 d = y - rim[x]
-                p = pat[y, x]
-                k = 0 if p > 0.62 else 1 if p > 0.4 else 2
-                if d > 26:
-                    k = min(3, k + 1)               # the near grass darker (value: near dark)
+                k = 1 if d < nb else 2
+                if d > 30 + b1(x * 0.05 + 70) * 4:
+                    k = 3                           # the near grass darker (value: near dark)
                 if d < 1.5:
                     k = 2
                 f[y, x] = md[k]
-        # the worn trail: from the bottom left up to the gate, a curving dirt band (ref-5)
-        for y in range(186, H):
-            u = (y - 186) / (H - 186)
+        # the worn trail: from the bottom left up to the gate, a curving dirt band (ref-5), at least 2 px
+        # tall everywhere (no hairline), the lower edge a darker rut
+        band, rut = set(), set()
+        for i in range(1200):
+            u = i / 1199
+            y = 186 + (H - 186) * u
             cx = 222 - 150 * u ** 1.4 + 10 * math.sin(u * 4)
-            wdt = 1.5 + 5 * u
-            for x in range(int(cx - wdt), int(cx + wdt) + 1):
-                if 0 <= x < W:
-                    f[y, x] = tr[0] if x < cx + wdt * 0.4 else tr[1]
+            th = 2 + int(2 * u)
+            hw = 0.8 + 2.5 * u
+            for x in range(int(round(cx - hw)), int(round(cx + hw)) + 1):
+                for dy in range(th + 1):
+                    yy = int(y) + dy
+                    if 0 <= x < W and yy < H:
+                        (band if dy < th else rut).add((yy, x))
+        for (yy, x) in rut - band:
+            f[yy, x] = tr[1]
+        for (yy, x) in band:
+            f[yy, x] = tr[0]
         self.front = despeckle(f, np.ones((H, W), bool))
 
     # ------------------------------------------------ buildings (one scale: ~1.4 px per metre)
@@ -493,11 +532,41 @@ class Scene:
 
     def paint_buildings(self):
         P = self.P
-        # lodges on the meadow's south-west side (ref-3, ref-5): two-storey, coloured tin roofs
-        self.lodge(14, 183, 22, 'roofg', lit=(1, 4), annex=1)
-        self.lodge(46, 180, 18, 'roofr', lit=(0,), stone_base=True)
-        self.lodge(73, 182, 22, 'roofb', lit=(2, 3), annex=-1)
-        self.lodge(99, 178, 13, 'roofr', storeys=1, lit=(1,), stone_base=True)
+        st = P.ramp('stone')
+        r0 = rng(62)
+        # lodges grown into the slope in three tiers (ref-3, ref-5): each stands on its own dry-stone terrace,
+        # back tiers higher up the meadow, firs, birches and scrub in the gaps; drawn back to front
+        items = [
+            (175, 'lodge', (30, 175, 16, 'roofb'), dict(storeys=1, lit=(0,))),
+            (174, 'lodge', (70, 174, 18, 'roofr'), dict(lit=(1, 3), stone_base=True)),
+            (176, 'fir', (48, 176, 20)),
+            (177, 'fir', (90, 177, 16)),
+            (179, 'lodge', (95, 179, 15, 'roofb'), dict(storeys=1, lit=(1,))),
+            (180, 'lodge', (50, 180, 16, 'roofr'), dict(lit=(0,), stone_base=True)),
+            (181, 'lodge', (9, 181, 20, 'roofg'), dict(lit=(1, 4), annex=1)),
+            (182, 'birch', (70, 182, 12)),
+            (183, 'shrub', (88, 183, 4, 3)),
+            (187, 'lodge', (28, 187, 18, 'roofr'), dict(lit=(2,), annex=-1)),
+            (188, 'birch', (50, 188, 12)),
+            (189, 'fir', (4, 189, 26)),
+        ]
+        items.sort(key=lambda it: it[0])
+        for it in items:
+            kind, args = it[1], it[2]
+            if kind == 'lodge':
+                x, base, w = args[0], args[1], args[2]
+                kw = it[3]
+                ax0 = x - 9 if kw.get('annex', 0) < 0 else x - 2
+                ax1 = x + w + 9 if kw.get('annex', 0) > 0 else x + w + 2
+                self.rect(ax0, base, ax1, base + 2, st[1])                  # terrace wall
+                self.rect(ax0, base + 1, ax1, base + 2, st[2])
+                self.lodge(*args, **kw)
+            elif kind == 'fir':
+                self.fir(*args)
+            elif kind == 'birch':
+                self.birch(*args, r0)
+            else:
+                self.shrub(*args)
         # stone wall along the meadow from the lodges to the gompa (low, 1-2 courses)
         st = P.ramp('stone')
         r = rng(71)
@@ -509,33 +578,68 @@ class Scene:
                 self.rect(xx, y0, min(236, xx + w), y1, st[0] if r.random() < 0.55 else st[1])
             x += 2 + int(r.random() * 3)
         self.rect(170, 186, 236, 187, st[2])
-        # the gompa (ref-4, ref-6): 3 storeys whitewashed, maroon window frames, dark frieze,
-        # stacked roofs with a gilded finial; ~25 m wide -> 34 px, ~14 m -> 20 px
+        # Tengboche gompa as in ref-4: on a dry-stone terrace with central steps, a wide whitewashed
+        # three-storey hall with rows of maroon windows, a central porch, a maroon frieze and a wide dark
+        # flat-hipped roof with upturned corners; above it a smaller white second hall with a golden frieze and
+        # its own dark roof; on top a small maroon lantern with a golden roof and the gilded gyaltsen finial;
+        # a lower whitewashed wing on the right.  ~25 m wide -> 34 px
         gx0, gx1, gb = 240, 274, 184
         wh, mr, gd = P.ramp('white'), P.ramp('maroon'), P.ramp('gold')
-        self.rect(gx0, gb - 16, gx1, gb, wh[0])
-        self.rect(gx1 - 4, gb - 16, gx1, gb, wh[1])
-        self.rect(gx0, gb - 2, gx1, gb, st[1])                                 # stone plinth
-        lit = {(0, 0), (0, 2), (0, 5), (1, 1), (1, 4), (2, 1), (2, 3), (0, 3), (1, 2)}   # monks' rooms, ~half
-        for s in range(3):
-            wy = gb - 5 - s * 4
-            for i, wx in enumerate(range(gx0 + 2, gx1 - 3, 5)):
-                c = mr[0]
-                if self.night:
-                    c = P('lamp') if (s, i) in lit else mr[1]
-                self.rect(wx, wy, wx + 3, wy + 2, c)
-                if not self.night:
-                    self.rect(wx + 1, wy, wx + 2, wy + 2, mr[1])
-        self.rect(gx0, gb - 18, gx1, gb - 16, mr[1])                            # maroon frieze
-        self.rect(gx0 - 2, gb - 19, gx1 + 2, gb - 18, st[2])                     # main roof eaves
-        self.rect(gx0 + 6, gb - 22, gx1 - 6, gb - 19, wh[0])                     # upper hall
-        self.rect(gx0 + 6, gb - 22, gx0 + 22, gb - 21, mr[1])
-        self.rect(gx0 + 4, gb - 23, gx1 - 4, gb - 22, st[2])
-        self.rect(gx0 + 12, gb - 25, gx1 - 12, gb - 23, mr[1])                   # top pavilion
-        self.rect(gx0 + 11, gb - 26, gx1 - 11, gb - 25, gd[1])
         cx = (gx0 + gx1) // 2
-        self.rect(cx - 1, gb - 28, cx + 1, gb - 26, gd[0])                       # gilded finial
-        self.rect(cx, gb - 29, cx + 1, gb - 28, gd[0])
+        lit = {(0, 0), (0, 4), (1, 1), (1, 3), (2, 0), (2, 2), (2, 4)}           # monks' rooms, ~half
+        # right wing (behind the terrace line, lower)
+        self.rect(gx1, gb - 12, gx1 + 9, gb - 3, wh[0])
+        self.rect(gx1 + 7, gb - 12, gx1 + 9, gb - 3, wh[1])
+        self.rect(gx1, gb - 13, gx1 + 10, gb - 12, st[2])
+        for i, wx in enumerate((gx1 + 2, gx1 + 5)):
+            for wy in (gb - 10, gb - 6):
+                c = mr[0] if not self.night else (P('lamp') if (i + wy) % 2 else mr[1])
+                self.rect(wx, wy, wx + 2, wy + 2, c)
+        # main hall
+        self.rect(gx0, gb - 17, gx1, gb - 3, wh[0])
+        self.rect(gx1 - 3, gb - 17, gx1, gb - 3, wh[1])                          # shaded east end
+        for s, wy in enumerate((gb - 7, gb - 11, gb - 15)):
+            for i, wx in enumerate(range(gx0 + 2, gx1 - 3, 6)):
+                if s == 0 and i == 2:
+                    continue                                                    # porch below
+                if self.night:
+                    self.rect(wx, wy, wx + 3, wy + 2, P('lamp') if (s, i) in lit else mr[1])
+                else:
+                    self.rect(wx, wy, wx + 3, wy + 2, mr[1])
+                    self.rect(wx + 1, wy + 1, wx + 2, wy + 2, mr[0])
+        self.rect(cx - 3, gb - 8, cx + 4, gb - 7, gd[1])                         # porch lintel
+        self.rect(cx - 3, gb - 7, cx + 4, gb - 3, mr[1])                         # porch / doorway
+        self.rect(cx - 1, gb - 6, cx + 2, gb - 3, P('lamp') if self.night else mr[0])
+        self.rect(gx0, gb - 19, gx1, gb - 17, mr[1])                             # maroon frieze
+        self.rect(gx0 - 3, gb - 20, gx1 + 3, gb - 19, st[2])                     # wide dark eaves
+        self.rect(gx0 - 3, gb - 21, gx0 - 2, gb - 20, st[2])                     # upturned corners
+        self.rect(gx1 + 2, gb - 21, gx1 + 3, gb - 20, st[2])
+        self.rect(gx0 - 1, gb - 21, gx1 + 1, gb - 20, st[1])                     # roof slope
+        # second hall
+        hx0, hx1 = gx0 + 7, gx1 - 7
+        self.rect(hx0, gb - 26, hx1, gb - 21, wh[0])
+        self.rect(hx1 - 2, gb - 26, hx1, gb - 21, wh[1])
+        for wx in range(hx0 + 2, hx1 - 2, 4):
+            self.rect(wx, gb - 24, wx + 2, gb - 22, P('lamp') if self.night and wx % 8 < 4 else mr[1])
+        self.rect(hx0, gb - 27, hx1, gb - 26, gd[1])                             # golden frieze
+        self.rect(hx0 - 2, gb - 28, hx1 + 2, gb - 27, st[2])                     # its dark roof
+        self.rect(hx0 - 2, gb - 29, hx0 - 1, gb - 28, st[2])
+        self.rect(hx1 + 1, gb - 29, hx1 + 2, gb - 28, st[2])
+        self.rect(hx0, gb - 29, hx1, gb - 28, st[1])
+        # lantern with a golden roof and the gyaltsen finial
+        self.rect(cx - 3, gb - 32, cx + 4, gb - 29, mr[1])
+        self.rect(cx - 1, gb - 31, cx + 2, gb - 30, gd[1])
+        self.rect(cx - 4, gb - 33, cx + 5, gb - 32, gd[1])
+        self.rect(cx - 2, gb - 34, cx + 3, gb - 33, gd[0])
+        self.rect(cx - 1, gb - 36, cx + 2, gb - 34, gd[0])                       # gyaltsen bulb
+        self.rect(cx, gb - 38, cx + 1, gb - 36, gd[1])
+        self.gompa_eave = (hx0 - 2, gb - 29)                                     # a flag string's tie
+        # dry-stone terrace with central steps
+        self.rect(gx0 - 3, gb - 3, gx1 + 10, gb, st[1])
+        self.rect(gx0 - 3, gb - 3, gx1 + 10, gb - 2, st[0])
+        self.rect(gx1 + 6, gb - 2, gx1 + 10, gb, st[2])
+        for yy in range(gb - 3, gb):
+            self.rect(cx - 2, yy, cx + 3, yy + 1, st[0] if (yy - gb) % 2 else st[2])
         # the painted gate (kani) in front: maroon posts, golden roof (ref-4)
         kx, kb = 222, 189
         self.rect(kx, kb - 7, kx + 2, kb, mr[0])
@@ -553,7 +657,7 @@ class Scene:
         self.rect(cx, cb - 12, cx + 1, cb - 8, gd[0])
         self.rect(cx - 1, cb - 10, cx + 2, cb - 9, gd[0])
         # a second, smaller lodge row behind the gompa's right side
-        self.lodge(278, 178, 16, 'roofb', storeys=1, lit=(0,))
+        self.lodge(287, 177, 14, 'roofb', storeys=1, lit=(0,))
 
     # ------------------------------------------------ trees and shrubs at the meadow edges
     def fir(self, x, base, h):
@@ -572,6 +676,13 @@ class Scene:
         self.front[base - h, x] = fr[2]
 
     def birch(self, x, base, h, r):
+        """Himalayan birch: a rounded gold October crown (pixlib broadleaf) on a white papery stem."""
+        tk, bc = self.P.ramp('trunk'), self.P.ramp('birch')
+        pixlib.tree(self.front, x, base, h, 'broadleaf', bc, [tk[0], tk[0]], r)
+        for i in range(max(2, h // 3)):                                        # white stem, dark bark marks
+            self.front[base - 1 - i, x] = tk[0] if i % 4 != 2 else tk[1]
+
+    def _old_birch(self, x, base, h, r):
         """Himalayan birch: white papery trunk, gold October crown (night: dark)."""
         tk, bc = self.P.ramp('trunk'), self.P.ramp('birch')
         # crown: several small loose clumps up a leaning stem (Betula utilis is twisted, open-crowned)
@@ -613,7 +724,7 @@ class Scene:
         self.birch(160, 170, 14, r)
         self.birch(124, 169, 12, r)
         # firs and birches standing on the meadow edge left and right of the lodges / gompa
-        for x, b, h in ((290, 182, 30), (300, 184, 36), (8, 184, 30)):
+        for x, b, h in ((290, 182, 30), (300, 184, 36)):
             self.fir(x, b, h)
         self.birch(282, 184, 18, r)
         self.birch(116, 186, 16, r)
@@ -675,23 +786,31 @@ class Scene:
         poles = [(232, 186, 16), (150, 190, 11)]
         for px, pb, ph in poles:
             self.rect(px, pb - ph, px + 1, pb, tk[1])
-        strings = [(232, 170, 257, 158, 4.0),      # pole top -> gompa top pavilion eave
-                   (232, 171, 206, 175, 3.0),      # pole -> chorten spire
-                   (150, 179, 112, 171, 5.0),      # pole top -> lodge roof corner (eave)
-                   (150, 180, 184, 160, 4.0)]      # pole -> the rim fir's trunk
+        ge = self.gompa_eave
+        strings = [(232, 170, ge[0], ge[1], 4.0),  # pole top -> the gompa's upper-roof corner
+                   (232, 171, 205, 175, 3.0),      # pole -> chorten spire
+                   (150, 179, 110, 173, 4.0),      # pole top -> the tier-2 lodge's roof eave corner
+                   (150, 180, 184, 166, 3.0)]      # pole -> the rim fir's bare trunk
         return strings
 
     def draw_flags(self, img, fi):
         fc = self.P.ramp('flag')
+        cord = self.P('trunk', 1)
         for si, (x0, y0, x1, y1, sag) in enumerate(self.flag_strings):
             n = int(abs(x1 - x0))
-            for i in range(1, n, 2):
+            # the cord itself, end to end, so both ties show
+            for i in range(n + 1):
+                u = i / n
+                x = int(round(x0 + (x1 - x0) * u))
+                y = int(round(y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)))
+                img[y, x] = cord
+            for i in range(2, n - 1, 2):
                 u = i / n
                 x = int(round(x0 + (x1 - x0) * u))
                 y = int(round(y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)))
                 c = fc[(i // 2 + si) % 5]
                 # flutter: each flag lifts one pixel on its own phase (period divides the loop)
-                ph = (fi // 5 + i + si) % 4
+                ph = (fi // 6 + i + si) % 4                     # 24-frame period divides NF = 72
                 dy = 1 if ph == 0 else 0
                 img[y + 1 - dy, x] = c
                 if dy == 0:
@@ -745,9 +864,10 @@ def main():
         if '--loop' in sys.argv:
             frames, seam = pixlib.render_loop(sc.frame, NF)
             stats[tod]['loop_seam_pixels'] = pixlib.seam_diff(frames, seam)
+            stats[tod]['seam_step'] = pixlib.seam_step(frames)
             stats[tod]['loop_frames'] = NF
             name = f'b-pixel-{PEAK}-loop.gif' if tod == 'day' else f'b-pixel-{PEAK}-night-loop.gif'
-            pixlib.save_gif(sc.P, frames, os.path.join(out, name), fps=FPS)
+            pixlib.save_gif(sc.P, frames, os.path.join(out, name), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
