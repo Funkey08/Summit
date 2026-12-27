@@ -147,9 +147,10 @@ def paint_band(P, img, ridge, bottom, ramp, seed=53, bump=1.2, dither_rows=6, ma
         tops[x] = t
         for y in range(max(0, t), bottom):
             d = y - t
-            k = 0 if d < 1 else 1 if d < 3 else 2 if d < dither_rows else 3
-            if 0 < d and k < 3 and BAYER[y & 3][x & 3] > 0.75:
-                k += 1
+            k = 0 if d < 1 else 1 if d < dither_rows else 2 if d < dither_rows * 2 else 3
+            # dither only in a 2-row seam where the body meets the foot (never on the crest, never speckle)
+            if k == 1 and d >= dither_rows - 2 and BAYER[y & 3][x & 3] > 0.5:
+                k = 2
             img[y, x] = rp[min(len(rp) - 1, k)]
             if mask is not None:
                 mask[y, x] = 1

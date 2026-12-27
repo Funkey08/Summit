@@ -82,8 +82,8 @@ class Fuji:
         # Kofu side, fair-weather cumulus high in the sky), the summit left clear (ref-2)
         r = rng(19)
         self.clouds = []
-        for (x, y, w, h, band) in ((206, 22, 40, 12, 'back'), (96, 40, 26, 8, 'back'), (292, 50, 28, 8, 'back'),
-                                   (98, 97, 42, 12, 'flank'), (74, 103, 20, 7, 'flank')):
+        for (x, y, w, h, band) in ((196, 24, 44, 16, 'back'), (268, 56, 26, 9, 'back'),
+                                   (106, 106, 44, 14, 'flank'), (86, 114, 20, 8, 'flank')):
             self.clouds.append(dict(x=x, y=y, band=band, spr=cloud_sprite(P, r, w, h)))
         self.shore = layer()
         self.lights = []
@@ -109,14 +109,15 @@ class Fuji:
         r = rng(41)
         top = np.minimum(self.M.ridges[3], wy - 2)
         paint_band(P, img, top, wy, 'hill', seed=53)
-        for x in range(0, W, 3):                                   # crowns along the canopy, autumn mix
+        for x in range(0, W, 3):                                   # crowns along the canopy, autumn in clumps
             if r.random() < 0.5:
                 continue
             cy = top[x] + 1 + r.random() * 3
             if cy > wy - 3:
                 continue
-            rmp = [warm[int(r.random() * 3)], hill[1], hill[2]] if r.random() < 0.4 else [hill[0], hill[1], hill[2]]
-            _crown(img, x + r.random() * 2, cy, 1.6 + r.random() * 1.6, 1.3 + r.random(), rmp, r)
+            autumn = math.sin(x * 0.07) + r.random() * 0.8 > 1.0    # warm crowns gather in a few stands
+            rmp = [warm[int(r.random() * 3)], hill[1], hill[2]] if autumn else [hill[0], hill[1], hill[2]]
+            _crown(img, x + r.random() * 2, cy, (2.2 if autumn else 1.6) + r.random() * 1.6, 1.5 + r.random(), rmp, r)
         for _ in range(60):                                        # lakeside broadleaf trees, some overhanging
             tx = r.random() * W
             _crown(img, tx, wy - 1.5 - r.random() * 2, 1.8 + r.random() * 1.6, 1.5 + r.random(),
@@ -146,10 +147,16 @@ class Fuji:
             if cx0 < 130:                                            # one ryokan/hotel per east cluster
                 hw = 6 + int(r.random() * 3)
                 hx = cx0 + 2 + int(r.random() * max(1, size - hw - 4))
-                house(img, hx, base, hw, 6 + int(r.random() * 3), P, roof='hip' if r.random() < 0.5 else 'flat',
+                house(img, hx, base, hw, 6 + int(r.random() * 3), P, roof='hip', walls=('wall', 1, 2),
                       night=night, lights=self.lights, r=r, storeys=True, win_p=0.7)
-        for sx in (204, 228, 253, 283, 305):                         # lone roofs among western trees
-            house(img, sx, base, 3 + int(r.random() * 2), 2, P, roof='hip', night=night, lights=self.lights, r=r)
+        # western hamlets: a pair or a lone farmhouse set back among the trees, never evenly spaced
+        for sx, n, back in ((201, 2, 1), (236, 1, 0), (262, 2, 2), (301, 1, 1)):
+            xx = sx
+            for _ in range(n):
+                w = 3 + int(r.random() * 2)
+                house(img, xx, base - back, w, 2, P, roof='hip' if r.random() < 0.6 else 'gable', night=night,
+                      lights=self.lights, r=r)
+                xx += w + 2
         if night:
             for xx in range(6, 300, 7):
                 if r.random() < 0.7 and (xx < 190 or r.random() < 0.3):
@@ -224,14 +231,24 @@ class Fuji:
                 for ddx in (0, 1):
                     crown[hy, min(W - 1, hx + ddx)] = -1
         blades = []
-        for i in range(190):
-            x = int(r.random() * W)
-            edge = x < 80 or x > 230
-            if not edge and r.random() < 0.45:
+        # susuki and reeds grow in clumps (taller at the frame edges, framing the view), never an even comb
+        nclumps = 0
+        while nclumps < 34:
+            x0 = r.random() * W
+            edge = x0 < 80 or x0 > 230
+            if not edge and r.random() < 0.55:
                 continue
-            h = 6 + int(r.random() * 11) if edge else 3 + int(r.random() * 6)
-            blades.append(dict(x=x, base=bt[x] + 1 + int(r.random() * 3), h=h, ph=x * 0.08 + r.random() * 1.2,
-                               plume=r.random() < 0.5, reed=r.random() < 0.25))
+            nclumps += 1
+            ch = (8 + r.random() * 9) if edge else (4 + r.random() * 5)
+            reedy = r.random() < 0.3
+            for _ in range(4 + int(r.random() * 6)):
+                x = int(round(x0 + (r.random() - 0.5) * 7))
+                if not 0 <= x < W:
+                    continue
+                h = max(3, int(round(ch * (0.6 + r.random() * 0.5))))
+                blades.append(dict(x=x, base=bt[x] + 1 + int(r.random() * 3), h=h,
+                                   ph=x0 * 0.08 + r.random() * 0.6, plume=(not reedy) and r.random() < 0.6,
+                                   reed=reedy))
         blades.sort(key=lambda b: b['base'])
         self.fg, self.crown, self.blades, self.bank_top = fg, crown, blades, bt
 
@@ -264,7 +281,7 @@ class Fuji:
         draw_birds(img, P('bird'), fi, NF, 40, ymax=wy)
         upper = img.copy()
         upper[self.shore == -2] = P.ramp('water')[4]
-        paint_lake(P, img, upper, wy, self.lut, fi, NF, edge=self.edge, night=night, calm=9)
+        paint_lake(P, img, upper, wy, self.lut, fi, NF, edge=self.edge, night=night, calm=9, shimmer_grow=0.1)
         d = self.edge_post >= 0
         img[wy + 1, d] = self.edge_post[d]
         self.glitter.draw(img, fi)
