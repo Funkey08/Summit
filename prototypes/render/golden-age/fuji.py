@@ -467,6 +467,13 @@ def build(mode, W, H):
         s.p(path([(px0 - w_ - 3, yb - 5), (px0 + w_ + 3, yb - 5), (px0 + w_ * 0.7, yb - 9), (px0 - w_ * 0.7, yb - 9)]), dark)
     s.rect(px0 - 0.8, pyb - 58, 1.6, 14, dark)
     s.add("</g>")
+    # eve c2: seat the pagoda in its temple grove: a few crowns and two temple roofs around its foot
+    for (dx, dy, r_, col) in [(-30, 2, 11, "shore"), (28, 3, 12, "shore"), (-14, 4, 8, "shore2"), (44, 4, 8, "shore2")]:
+        s.circle(px0 + dx, pyb + dy - r_ * 0.6, r_, c[col])
+    for (dx, w_) in [(-50, 22), (58, 18)]:
+        hx_, hy_ = px0 + dx, pyb + 4
+        s.rect(hx_ - w_ / 2, hy_ - 8, w_, 8, c["wall"])
+        s.p(path([(hx_ - w_ / 2 - 3, hy_ - 7), (hx_ + w_ / 2 + 3, hy_ - 7), (hx_ + w_ / 2 - 2, hy_ - 13), (hx_ - w_ / 2 + 2, hy_ - 13)]), c["roof"])
     # rowboats (hull, a thwart line, an oarsman), each with a short dim reflection
     for (bx_, by_, bw, flip) in [(905, 800, 44, 1), (1040, 772, 30, -1)]:
         s.add(f'<g transform="translate({bx_},{by_}) scale(1.5) translate({-bx_},{-by_})">')
