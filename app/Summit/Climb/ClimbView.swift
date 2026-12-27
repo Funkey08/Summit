@@ -33,8 +33,13 @@ struct ClimbView: View {
                     let day = topInk
                     let bottomInk = day || dark(m, p, w, block)
                     let washAlpha: Double? = day ? PosterWash.dayAlpha(lum(m, p, w, block)) : nil
+                    let fit = PrintClearance.fit(
+                        edges: BackdropTone.horizontalEdges(mountain: m, library: libs.library, look: model.climbLook, size: w,
+                                                            focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: p),
+                        window: w, spans: PrintClearance.climbSpans(task: s.task), tucks: [0, 8, 12], label: "climb \(m.id)")
                     ZStack(alignment: .bottomLeading) {
-                        PosterWash(darkInk: bottomInk, width: w.width, alpha: washAlpha)
+                        // The wash rises with the block when it moves up off a shoreline.
+                        PosterWash(darkInk: bottomInk, width: w.width, alpha: washAlpha, height: 360 + max(0, fit.dy))
 
                         ClimbTitle(mountain: m, progress: p, window: w)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -61,10 +66,6 @@ struct ClimbView: View {
                         .frame(height: TopBar.height)
                         .frame(maxHeight: .infinity, alignment: .top)
 
-                        let fit = PrintClearance.fit(
-                            edges: BackdropTone.horizontalEdges(mountain: m, library: libs.library, look: model.climbLook, size: w,
-                                                                focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: p),
-                            window: w, spans: PrintClearance.climbSpans(task: s.task), tucks: [0, 8, 12], label: "climb \(m.id)")
                         ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk, taskGap: fit.gap, tuck: fit.tuck)
                             .padding(.leading, ExpeditionView.Layout.margin)
                             .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
@@ -194,6 +195,8 @@ struct PosterWash: View {
     /// Day: the cream wash's strength, only as strong as the dark ink needs over the drawn
     /// ground (`PosterWash.dayAlpha`); nil keeps the fixed 50% / 66%.
     var alpha: Double? = nil
+    /// The wash's height above the window's bottom.
+    var height: CGFloat = 360
 
     /// The least cream wash (0...0.55) that lifts a backdrop of mean luminance `lum` far enough
     /// for the dark print ink to read at `target`:1 (sRGB blend, as the compositor draws it).
@@ -243,7 +246,7 @@ struct PosterWash: View {
             return Gradient.Stop(color: .black.opacity(1 - Self.ramp(t)), location: min(1, x / w))
         }
         LinearGradient(stops: rise, startPoint: .top, endPoint: .bottom)
-            .frame(height: 360)
+            .frame(height: height)
             .frame(maxWidth: .infinity)
             .mask(LinearGradient(stops: fade, startPoint: .leading, endPoint: .trailing))
             .opacity(a > 0.005 && ProcessInfo.processInfo.environment["SUMMIT_NO_WASH"] == nil ? 1 : 0)
