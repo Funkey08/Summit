@@ -349,7 +349,7 @@ class Scene:
             # a striped-sail beach catamaran about 1.5 km out (notes: 12-15 m, mast 15-18 m: ~8 art px), in front
             # of the park line (ref-3 shows one with a blue-and-white sail)
             bx0, hy = 222, HZ + 3
-            wh, bl = P.ramp('tower')[0], P.ramp('water')[4]
+            wh, bl = P.ramp('tower')[0], P.ramp('tuff')[0]     # pm10: red-and-white stripes (the dark blue merged into the sea)
             for j in range(8):                                   # the sail, wider toward the boom
                 wdt = 1 + j // 2
                 for dx in range(wdt):
