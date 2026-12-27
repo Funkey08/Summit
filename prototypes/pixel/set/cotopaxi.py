@@ -165,8 +165,8 @@ class Scene:
                     k = (0 if lit else 2) + (1 if g > 0.45 else 0)
                     img[y, x] = sc[k]
                 else:
-                    v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 5.0) - 0.5)
-                    k = (0 if v < 0.7 else 1) if lit else (2 if v < 0.66 else 3)   # lit west flank, shaded east flank (lead pm8)
+                    v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 12.0) - 0.5)   # pm10: patches along the fall line (no rungs)
+                    k = (0 if v < 0.7 else 1) if lit else (2 if v < 0.72 else 3)   # lit west flank, shaded east flank (lead pm8)
                     if g > 0.35 and gside > 0:
                         k = min(3, k + 1)                         # broad channel: its shaded east half one step down
                     elif g > 0.35 and gside <= 0 and lit:
