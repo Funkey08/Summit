@@ -136,7 +136,8 @@ PEAKS = {
         foreground=grass_bank(878.0, 5.0, 300, heads=3, seed=4), wall_tod="dusk", app_frac=0.6, wall_frac=0.42,
         wall_zoom=1.06, wall_y_shift=50.0, snow_calm=(3, 3, 60), squash={8: (0.5, 724.8)},
         pal={"noon": {"lit": "#8193b8", "shade": "#4a5884", "skirt": "#56607e", "skirt_sh": "#3f4868",
-                      "near": "#55678a", "bank": "#3e4d6c", "detail": "#2c3854"}},
+                      "near": "#55678a", "bank": "#3e4d6c", "detail": "#2c3854"},
+             "dusk": {"near": "#4f4870", "bank": "#3e3860", "detail": "#2b2748"}},
     ),
     "everest": dict(
         dem_bands=True, sun={"noon": (240.0, 30.0), "night": (240.0, 30.0), "dusk": (250.0, 18.0)},
