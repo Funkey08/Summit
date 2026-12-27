@@ -893,7 +893,10 @@ class Scene:
                 u = (q - x0) / float(x1 - x0)
                 # one spindle per wisp, fullest a third of the way along, tapering into tails; a few
                 # broad lobes ride on its top
-                body = math.sin(math.pi * min(1.0, max(0.0, u ** 0.8))) ** 0.9
+                body = (u / 0.28) ** 0.7 if u < 0.28 else ((1 - u) / 0.72) ** 1.2   # blunt head, long trailing tail
+                body = max(0.0, min(1.0, body))
+                if u > 0.55 and vnoise(330 + sd)(q / 5.0) < 0.25:
+                    continue                                # the tail tears
                 env = 0.0
                 for lc, lw, lh in lobes:
                     t = (q - lc) / lw
