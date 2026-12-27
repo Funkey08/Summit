@@ -91,18 +91,32 @@ class Scene:
         self.plume_img = pl = layer()
         cl = P.ramp('cloud')
         fp = vnoise(65)
-        for x in range(sx - 70, sx + 3):
-            d = sx - x
-            cy = YA - 4 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6 * min(1.0, d / 12)   # rises out of the crater
-            th = 3.0 + d * 0.07 + (fp(d * 0.2 + 7) - 0.5) * 6.0 - max(0, d - 55) * 0.25   # lumpy, tapering: thickness swings by puff
-            if d > 52 and fp((d // 6) * 1.3 + 3) < 0.40:
-                continue                                           # the far end breaks into lumps
-            th = max(3.0, th)
-            y0, y1 = int(round(cy - th * 0.55)), int(round(cy + th * 0.45))
-            if d < 9:
-                y1 = max(y1, YA - 1 - d // 2)                        # the plume rises from the crater rim, leaning east
-            for y in range(y0, y1 + 1):
-                pl[y, x] = cl[0] if y == y0 else (cl[2] if y == y1 else cl[1])
+        # pm10 (a tube read as a ribbon): the plume is a chain of overlapping round puffs along the drift path,
+        # growing downwind, unioned into one mass; each column is lit on its top 2 rows, shaded on its lower third
+        pm = np.zeros((H, W), bool)
+        d = 0.0
+        while d < 72:
+            cy = YA - 4 - d * 0.22 - (fp(d * 0.12) - 0.5) * 6 * min(1.0, d / 12)
+            rad = 1.6 + d * 0.055 + (fp(d * 0.2 + 7) - 0.5) * 2.4 - max(0, d - 58) * 0.15
+            if d < 16:
+                rad = max(2.2, rad)                                  # unbroken where it leaves the crater
+            if not (d > 52 and fp((d // 6) * 1.3 + 3) < 0.40) and rad > 1.2:
+                cx = sx - d
+                for yy in range(int(cy - rad) - 1, int(cy + rad) + 2):
+                    for xx in range(int(cx - rad) - 1, int(cx + rad) + 2):
+                        if (xx - cx) ** 2 + ((yy - cy) * 1.15) ** 2 <= rad * rad and 0 <= yy < H and 0 <= xx < W:
+                            pm[yy, xx] = True
+            d += max(1.0, rad * 0.6)
+        for x in range(sx - 2, sx + 3):                            # rooted in the crater
+            for y in range(YA - 4, YA):
+                pm[y, x] = True
+        for x in range(W):
+            ys = np.nonzero(pm[:, x])[0]
+            if len(ys) == 0:
+                continue
+            y0, y1 = ys.min(), ys.max()
+            for y in ys:
+                pl[y, x] = cl[1] if y < y0 + 2 else (cl[3] if y > y1 - max(1, (y1 - y0) // 3) else cl[2])
         despeckle(pl, pl >= 0, passes=2)
         self.plume = []
         self.cloud = (256, 26, cloud_sprite(P, r, 40, 13, cells=11, flat=0.45))
