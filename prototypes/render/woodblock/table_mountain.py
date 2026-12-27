@@ -141,8 +141,17 @@ def draw(v, mode):
     v.keyline(g, p["gully"], 0.9, var=0.4, seed=12, alpha=0.6, many=True)
     gorge_x = ref_x(478)
     gy0 = float(np.interp(gorge_x, XS, L2))
-    gz = zig((gorge_x, gy0 + 2), (gorge_x - 4, gy0 + 34), 6, 2, np.random.default_rng(13))
-    v.fill(v.mask([gz + [(gorge_x + 3, gy0 + 34), (gorge_x + 5, gy0 + 2)]]) * m2, p["gully"], alpha=0.8)
+    # c15 (lead review c14: the thin dark slit read as a stray stroke): the gorge is a broad V cleft, wide at the
+    # rim and narrowing down the face to the cliff foot, its shaded west wall wiping into the slope colour and the
+    # east wall a lighter half-tone, so it reads as a cut in the rock (ref photos: the gorge splits the front face)
+    gfoot = float(np.interp(gorge_x, [f[0] for f in foot], [f[1] for f in foot])) + 6
+    gr = np.random.default_rng(13)
+    gl = zig((gorge_x - 13, gy0 + 1), (gorge_x - 2, gfoot), 7, 1.5, gr)
+    gm = zig((gorge_x + 1, gy0 + 1), (gorge_x - 1, gfoot), 7, 1.2, gr)
+    grt = zig((gorge_x + 12, gy0 + 1), (gorge_x + 1, gfoot), 7, 1.5, gr)
+    v.fill(v.mask([gl + gm[::-1]]) * m2, p["gully"], alpha=0.55)
+    v.fill(v.mask([gm + grt[::-1]]) * m2, p["gully"], alpha=0.22)
+    v.keyline(gl, p["gully"], 0.8, var=0.3, seed=15, alpha=0.7)
     # faint horizontal bedding on the cliff face (broken, each its own dip)
     beds = []
     for k in range(9):
