@@ -265,21 +265,27 @@ def palm(img, P, x0, base, h, lean, seed, fronds=7, ramp='cone'):
         for dx in range(w):
             put(img, int(round(x)) + dx, y, tr[0] if dx < (w + 1) // 2 - 1 or dx == 0 else tr[1])
     cx, cy = int(round(top[0])) + 1, top[1]
-    angs = sorted(r.random() * 0.25 + i / fronds for i in range(fronds))
+    # pm9 (open fault: stringy, umbrella-arch crown): fronds radiate as a star, from hanging below the
+    # horizontal on both sides to a short upright spear, each with its own length and droop
+    angs = [i / (fronds - 1) + (r.random() - 0.5) * 0.08 for i in range(fronds)]
     for f in angs:
-        th = math.pi * (1.02 + 0.96 * f)                        # fan from left to right, upper half
+        th = math.pi * (0.88 + 1.24 * f)                        # 158 deg .. 381 deg: hanging left .. hanging right
+        up = -math.sin(th)                                      # 1 = straight up
         ln = (22 + r.random() * 10) * h / 96 + 6
+        ln *= 0.65 + 0.35 * (1 - max(0.0, up) ** 2) + r.random() * 0.15   # upright spears shorter
+        droop = 0.45 + r.random() * 0.45
         dxv, dyv = math.cos(th), math.sin(th)
         for k in range(int(ln)):
             u = k / ln
             x = cx + dxv * k
-            y = cy + dyv * k * 0.6 + (u ** 2) * ln * 0.75       # droop
+            y = cy + dyv * k * 0.7 + (u ** 2) * ln * droop       # droop
             put(img, x, y, ab[0] if u < 0.55 else ab[1])
             put(img, x, y + 1, ab[1])
-            put(img, x, y + 2, ab[2])
+            if u < 0.8:
+                put(img, x, y + 2, ab[2])
             if u > 0.15 and k % 2 == 0:                         # leaflets hanging from the rachis
                 put(img, x, y + 3, ab[2] if u < 0.7 else ab[3])
-                if u > 0.4:
+                if u > 0.4 and k % 4 == 0:
                     put(img, x, y + 4, ab[3])
     for dx in (-1, 0, 1, 2, 3):                                 # the nut cluster
         put(img, cx + dx - 1, cy + 2, tr[1])
