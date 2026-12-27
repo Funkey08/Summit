@@ -156,7 +156,8 @@ class Scene:
                         ice_edge += td * (0.5 + 0.5 * math.cos(math.pi * u))
                 scor_edge = max(ice_edge + 6, ice0 + 15 + 0.35 * (ice_edge - ice0)) + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
                 lit = x < SX + dy * 0.26 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
-                if y < ice_edge:
+                mantle = x < SX - 4 and y < top[x] + (9.0 + 4.0 * (n2(xq / 6.0 + 40, 3.0) - 0.5)) * max(0.0, 1 - (SX - x) / 62.0) ** 0.8   # pm10: ref-1 snow down the west ridge
+                if y < ice_edge or mantle:
                     k = 0 if lit else 1
                     if not lit and n2(xq / 7.0 + 2, y / 4.0) > 0.6:
                         k = 2                                     # pale-blue crevasse/shade bands
