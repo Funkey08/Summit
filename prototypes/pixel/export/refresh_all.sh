@@ -18,7 +18,8 @@ want() { [ "$WANT" = "  " ] || [[ "$WANT" == *" $1 "* ]]; }
 cd prototypes/pixel/set
 for p in $MARKED; do
   want $p || continue
-  $U $p.py --out $X --export $WT/assets/pixel/$p-set --check 2>&1 | grep -E "^export|Error|error" | cut -c1-200 | sed "s/^/$p: /"
+  $U $p.py --out $X --export $WT/assets/pixel/$p-set --check > $X/$p-export.log 2>&1 || echo "$p: EXPORT FAILED (see $X/$p-export.log)"
+  grep -E "^export|Error" $X/$p-export.log | cut -c1-160 | sed "s/^/$p: /"
 done
 for p in $UNMARKED; do
   want $p || continue

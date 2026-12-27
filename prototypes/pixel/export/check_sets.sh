@@ -11,15 +11,16 @@ for dir in assets/pixel/*-set; do
   set_=$(basename $dir); peak=${set_%-set}
   trail=$(grep -l '"type":"trail"' $dir/*/motion.json 2>/dev/null | wc -l | tr -d ' ')
   mkdir -p $D/still
-  $S --layers $dir --peaks $peak --hours 12,21 --out $D/still >/dev/null 2>&1
-  ok=0; [ -s $D/still/$peak-h12.00-app.png ] && [ -s $D/still/$peak-h21.00-app.png ] && ok=1
+  # night is checked at 00:00: in the app 21:00 can still be a day phase (Denali in its June climb season)
+  $S --layers $dir --peaks $peak --hours 12,0 --out $D/still >/dev/null 2>&1
+  ok=0; [ -s $D/still/$peak-h12.00-app.png ] && [ -s $D/still/$peak-h00.00-app.png ] && ok=1
   res=""
   for p in 0.4 0.95; do
     mkdir -p $D/sw$p $D/py$p
-    $S --layers $dir --peaks $peak --hours 12,21 --progress $p --out $D/sw$p >/dev/null 2>&1
+    $S --layers $dir --peaks $peak --hours 12,0 --progress $p --out $D/sw$p >/dev/null 2>&1
     $U prototypes/pixel/export/trail.py render $dir --hour-set noon --progress $p --out $D/py$p/$peak-h12.00-app.png >/dev/null
-    $U prototypes/pixel/export/trail.py render $dir --hour-set night --progress $p --out $D/py$p/$peak-h21.00-app.png >/dev/null
-    res="$res p$p:$($U $C $D/sw$p $D/py$p $peak-h12.00-app.png $peak-h21.00-app.png | tail -1)"
+    $U prototypes/pixel/export/trail.py render $dir --hour-set night --progress $p --out $D/py$p/$peak-h00.00-app.png >/dev/null
+    res="$res p$p:$($U $C $D/sw$p $D/py$p $peak-h12.00-app.png $peak-h00.00-app.png | tail -1)"
   done
   echo "$peak loads=$ok trail_sets=$trail$res"
 done
