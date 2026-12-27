@@ -44,7 +44,7 @@ PAL = {
                   gap="#26326a", cloud="#6f80b2", cloudsh="#4a5b90", cloudsh2="#33427a", crest="#0e1124", crest2="#181c36",
                   crestkey="#05060f", flags=["#2a3e78", "#8a90b4", "#5a3050", "#2a4a58", "#6a6050"], pole="#05060f"),
     "dusk": dict(sky0="#2a2f6e", sky1="#f3b98e", far="#c9a3b6", far2="#a68aa8", snow="#ffe1c8", snowsh="#9f93bf",
-                 snowsh2="#7c74a6", rock="#4a3040", rock2="#73464a", band="#d6a070", key="#5a4a78", flute="#e9c3b8",
+                 snowsh2="#7c74a6", rock="#4a3040", rock2="#73464a", band="#c4977c", key="#5a4a78", flute="#e9c3b8",
                  gap="#9c7f9e", cloud="#fbd9c6", cloudsh="#d6a2ae", cloudsh2="#a97f9c", crest="#2e2630", crest2="#4a3a40",
                  crestkey="#14101a", flags=["#2f5aa0", "#f1e2d0", "#c0402e", "#3a7a50", "#e0a43a"], pole="#1c1618"),
 }
