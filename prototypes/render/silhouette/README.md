@@ -35,6 +35,11 @@ peak), `snow_calm=(ry, rx, min_cells)` (merges a busy snow web into calm shapes)
 snow range drawn with darker rock so the peak behind separates), `wall_zoom`/`wall_y_shift` (wallpaper framing),
 and `acacia_bank(..., canopy=(y, houses))` draws a town as three rows of tree crowns with houses standing on them.
 
+Cycle 4 keys: bands.py `snow.slope_sc` (m) decides snow on the slope and curvature smoothed over that distance
+(Everest 400 m, Ama Dablam 300 m; per-pixel slope gave a camouflage pattern) with `curv_clip` rescaling the
+curvature; render.py `shade_max_layer` (bands nearer than it get no shade: flat calm hills), `squash={layer:
+(k, base_y)}` (lowers a near wall toward a base line, Matterhorn's Riffelhorn), and `canopy=(y, houses, size)`.
+
 Output: `~/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette/` -
 `<peak>-h12.00-app.png`, `<peak>-h21.00-app.png` (1280x820, 3x supersampled) and
 `wallpaper/<peak>.png` (2560x1600, 2x supersampled, dusk palette).
