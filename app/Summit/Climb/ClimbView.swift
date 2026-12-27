@@ -403,18 +403,9 @@ struct ClimbPrint: View {
     var offsetShadow = false
 
     private var fg: Color { darkInk ? PosterTitle.printInk : PosterTitle.cream }
-    private var shade: Color { darkInk ? PosterTitle.cream.opacity(0.88) : PosterTitle.printInk.opacity(0.85) }
 
     var body: some View {
-        if offsetShadow {
-            content
-                .shadow(color: shade, radius: 0, x: 1, y: 0)
-                .shadow(color: shade, radius: 0, x: -1, y: 0)
-                .shadow(color: shade, radius: 0, x: 0, y: 1)
-                .shadow(color: shade, radius: 0, x: 0, y: -1)
-        } else {
-            content
-        }
+        content.modifier(PrintKeyline(on: offsetShadow, darkInk: darkInk))
     }
 
     @ViewBuilder private var content: some View {
@@ -482,6 +473,26 @@ struct ClimbPrint: View {
         let s = sites == 1 ? "1 site" : "\(sites) sites"
         let a = apps == 1 ? "1 app" : "\(apps) apps"
         return "\(s) and \(a) blocked until the summit"
+    }
+}
+
+/// A crisp 1 pt keyline in the opposite ink round every glyph of a printed block (four
+/// offset copies, no blur): what keeps day print legible on the art without a cream wash.
+struct PrintKeyline: ViewModifier {
+    var on: Bool
+    var darkInk: Bool
+
+    func body(content: Content) -> some View {
+        let shade = darkInk ? PosterTitle.cream.opacity(0.88) : PosterTitle.printInk.opacity(0.85)
+        if on {
+            content
+                .shadow(color: shade, radius: 0, x: 1, y: 0)
+                .shadow(color: shade, radius: 0, x: -1, y: 0)
+                .shadow(color: shade, radius: 0, x: 0, y: 1)
+                .shadow(color: shade, radius: 0, x: 0, y: -1)
+        } else {
+            content
+        }
     }
 }
 
