@@ -191,7 +191,7 @@ def paint_kibo(P, img, night):
             # long eastern shoulder turns away; the split runs down-right from the summit along spur crests
             # and zigzags (never a straight spotlight edge)
             base = 0
-            zig = (n2(y / 2.2 + 900) - 0.5) * 9 + (n1(y / 7.0 + 40) - 0.5) * 10
+            zig = (n2(y / 4.5 + 900) - 0.5) * 6 + (n1(y / 9.0 + 40) - 0.5) * 10
             shade_edge = SX + 6 + d * 0.62 + zig
             if x > shade_edge and d > 1:
                 base = 2
