@@ -374,6 +374,12 @@ def dense_groves(P, img, top, side, height_fn, seed, thresh=0.5, y_max=None):
     (spacing grows with plant size) kept where a 2-D noise says 'grove', thinning out at the grove edges."""
     r = rng(seed)
     nd = vnoise2(seed + 1)
+    ng = vnoise(seed + 11)
+
+    def gap(xi, yi):
+        # bare tussock gullies running down the wall's fall line break long stands into a few
+        return 2.2 * max(0.0, 0.42 - ng((xi + yi * (0.9 if side == 'right' else -0.9)) / 10.0)) / 0.42
+
     pts = []
     for y in range(0, H, 2):
         hp = height_fn(y)
@@ -389,7 +395,7 @@ def dense_groves(P, img, top, side, height_fn, seed, thresh=0.5, y_max=None):
             # cycle 6 (lead c5: 'even stick/dot texture'): a few big stands (low-frequency noise) packed at
             # their core and thinning to single plants at the rim, bare tussock between the stands
             dn = nd(xi / 34.0 + seed * 0.37, yi / 15.0)
-            core = (dn - thresh) / 0.12
+            core = (dn - thresh) / 0.12 - gap(xi, yi)
             if core < 0 or r.random() > min(1.0, 0.05 + core * core):
                 continue
             pts.append((xi, yi, hp * (0.6 + r.random() * 0.5 + 0.25 * min(1.0, core)), core))
@@ -404,7 +410,7 @@ def dense_groves(P, img, top, side, height_fn, seed, thresh=0.5, y_max=None):
             if yi < top[xi] + 7 or (side is not None and yi > wall_foot(xi, side) - 2):
                 continue
             dn = nd(xi / 34.0 + seed * 0.37, yi / 15.0)
-            c = (dn - thresh) / 0.12 + (nh(xi / 3.0, yi / 2.0) - 0.5) * 0.5
+            c = (dn - thresh) / 0.12 - gap(xi, yi) + (nh(xi / 3.0, yi / 2.0) - 0.5) * 0.5
             if c > 0.3:
                 img[yi, xi] = gs[2] if nh(xi / 2.0 + 9, yi / 3.0) > 0.45 else sk[1]
     for x, y, hp, core in pts:
