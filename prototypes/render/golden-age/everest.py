@@ -176,7 +176,14 @@ def build(mode, W, H):
     s.p(ground, c["crest"])
     cc = s.clip(ground)
     s.add(f'<g clip-path="url(#{cc})">')
-    s.p(path([(-10, 990), (500, 935), (1000, 868), (1610, 826), (1610, H + 10), (-10, H + 10)]), c["crest2"])
+    lo = random.Random(19)
+    lower = []
+    x = -10.0
+    while x < 1620:
+        lower.append((x, 990 - (x + 10) * 0.103 + lo.uniform(-14, 14)))
+        x += lo.uniform(40, 110)
+    lower.append((1610, 826))
+    s.p(path(lower + [(1610, H + 10), (-10, H + 10)]), c["crest2"])
     s.add("</g>")
     lsign = 1 if c["light"] == "right" else -1
 
