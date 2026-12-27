@@ -36,27 +36,50 @@ def dym(y):
 
 
 def dome_pts(raw, tol):
-    return [(dxm(x), y) for x, y in ridge_pts(raw, dym, tol=tol)]
+    """c5 (lead fault: the west flank was one straight ramp to a sharp summit corner): the crest is lifted onto a
+    broad convex dome about the summit (flat crown, shoulders that round over), never lowered, so Point Success and
+    the rounded crown of ref-1/ref-2 read; the outer flanks keep the true data line."""
+    pts = [(dxm(i * 4.0), dym(raw[i])) for i in range(401)]
+    sx, sy = min(pts, key=lambda p: p[1])
+    out = []
+    for x, y in pts:
+        span, hh = (640.0, 262.0) if x < sx else (780.0, 300.0)
+        u = abs(x - sx) / span
+        if u < 1:
+            d = sy + 3 + hh * (max(0.0, u - 0.07) / 0.93) ** 1.75
+            y = min(y, d)
+        out.append((x, y))
+    from poster import dp
+    return dp(out, tol)
+
+
+def crest_fn(pts):
+    def f(x):
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
+        return pts[0][1] if x < pts[0][0] else pts[-1][1]
+    return f
 
 
 PAL = {
     "noon": dict(
         sky=[(0, "#285ca8"), (0.6, "#70a4d6"), (1, "#d6e6ee")],
         snow="#fbfbf6", snow_shade="#b8c4e0", rock="#7e7486", rock2="#5e5468", far="#8a9ac0",
-        fir="#24402e", fir2="#1a3024", snag="#d8d2c2", meadow="#8a9a4a", lake=[(0, "#2e6aa8"), (1, "#163e74")],
-        tint="#173f78", tint_a=0.42, streak="#a6c8e6", bank="#6e7a36", bank2="#566028", berry="#c0442c",
+        fir="#34584a", fir2="#1a3024", snag="#d8d2c2", meadow="#8a9a4a", lake=[(0, "#2e6aa8"), (1, "#163e74")],
+        tint="#173f78", tint_a=0.42, streak="#a6c8e6", bank="#6e7a36", bank2="#566028", berry="#a4523a",
         lupine="#7a62b0", cloud="#fcfbf6", cloud_under="#cad4e6", lamp=None, light="right"),
     "night": dict(
         sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3c3c7e")],
         snow="#d4daf6", snow_shade="#8890c6", rock="#3a3a70", rock2="#2a2a5a", far="#2e3266",
-        fir="#0c0e2a", fir2="#080a20", snag="#4a4c80", meadow="#1c1e46", lake=[(0, "#181d52"), (1, "#090c2c")],
+        fir="#151a3e", fir2="#080a20", snag="#4a4c80", meadow="#1c1e46", lake=[(0, "#181d52"), (1, "#090c2c")],
         tint="#0a0d2e", tint_a=0.45, streak="#f2e2ac", bank="#14163a", bank2="#0e1030", berry="#3a1c3a",
         lupine="#2c2856", cloud="#a2a8da", cloud_under="#6a70ac", lamp="#ffcf6a", light="right"),
     "dawn": dict(
         sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
         snow="#ffd6c4", snow_shade="#a898cc", rock="#8a5a6e", rock2="#64425a", far="#7c6a9e",
-        fir="#241e36", fir2="#1a162a", snag="#c8a0a0", meadow="#6a5a48", lake=[(0, "#8a72aa"), (1, "#3a3c80")],
-        tint="#3a3c7e", tint_a=0.38, streak="#ffd8aa", bank="#5a4438", bank2="#44322e", berry="#c8482e",
+        fir="#302a46", fir2="#1a162a", snag="#c8a0a0", meadow="#6a5a48", lake=[(0, "#8a72aa"), (1, "#3a3c80")],
+        tint="#3a3c7e", tint_a=0.38, streak="#ffd8aa", bank="#5a4438", bank2="#44322e", berry="#a84a36",
         lupine="#6a4e8a", cloud="#ffd8b8", cloud_under="#c890a6", lamp=None, light="right"),
 }
 
@@ -91,9 +114,9 @@ def build(mode, W, H):
     r2 = random.Random(6)
     edge = []
     x = 1610.0
+    cf = crest_fn(dome_pts(raw, 0.5))
     while x >= -10:
-        i = min(400, max(0, int(round((DX + (x - X0) / XS) / 4))))
-        crest = dym(raw[i])
+        crest = cf(x)
         line = crest + 84 + 48 * max(0.0, 1 - abs(x - sx) / 600)
         edge.append((x, line))
         gap = r2.uniform(48, 132)
@@ -112,12 +135,42 @@ def build(mode, W, H):
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
-    facets(s, dome_pts(raw, 8.0), base, c["snow_shade"], lt, lean=0.25)  # c4: shade only the snow, not the rock band
+    # c5 (lead fault: a ruler-straight vertical light/shade cut from the summit): the west flank's shade is bounded
+    # by a curving, stepped glacier edge that falls down-left from the crown (as the ridges and lobes in ref-1), and
+    # three cleaver shadows lean down-right on the lit side, each widening as it falls.
+    rs = random.Random(12)
+    bnd = []
+    for k in range(12):
+        t = k / 11.0
+        bx = sx - 6 - 330 * t ** 1.25 + rs.uniform(-9, 9) * (k > 0)
+        by = sy - 8 + (base - sy + 20) * t
+        bnd.append((bx, by))
+        if 0 < k < 11:
+            bnd.append((bx - rs.uniform(10, 22), by + rs.uniform(10, 20)))
+    s.p(smooth_path([(-60, sy - 40)] + bnd + [(-60, base + 30)]), c["snow_shade"])
+    for (cx0, ln, ang, w0) in [(sx + 150, 170, 0.55, 26), (sx + 330, 150, 0.6, 30), (sx + 520, 120, 0.5, 24)]:
+        cy0 = cf(cx0) + 2
+        ex, ey = cx0 + ln * ang, cy0 + ln
+        s.p(smooth_path([(cx0 - 3, cy0 - 4), (cx0 + 5, cy0 - 2), (cx0 + ln * ang * 0.5 + 4, cy0 + ln * 0.5),
+                         (ex + w0 * 0.3, ey), (ex - w0, ey + 4), (cx0 + ln * ang * 0.45 - w0 * 0.55, cy0 + ln * 0.55)]),
+            c["snow_shade"])
     s.add("</g>")
-    # Gibraltar Rock: the dark wedge right of the summit dome; cleavers as long dark ribs
+    # Gibraltar Rock: a ragged dark rock band right of the crown, falling along its cleaver (no pasted slab)
     gx = dxm(875)
-    gy = dym(raw[int(round(875 / 4))])
-    s.p(path([(gx - 10, gy - 5), (gx + 31, gy - 5), (gx + 55, gy + 72), (gx + 24, gy + 89), (gx - 5, gy + 48)]), c["rock2"])
+    gy = cf(gx)
+    rg = random.Random(3)
+    left_e, right_e = [], []
+    for k in range(9):
+        t = k / 8.0
+        px, py = gx + 6 + 62 * t, gy + 6 + 118 * t
+        w = (9 + 12 * math.sin(math.pi * min(1.0, t * 1.4))) * (1 - 0.6 * t)
+        left_e.append((px - w * 0.7 + rg.uniform(-3, 3), py + rg.uniform(-3, 3)))
+        right_e.append((px + w + rg.uniform(-3, 3), py - 4 + rg.uniform(-3, 3)))
+    s.p(path(left_e + right_e[::-1]), c["rock2"])
+    for (ox, oy, ln) in [(-150, 70, 60), (215, 40, 52)]:  # two smaller ragged outcrops on the cleavers
+        px0, py0 = gx + ox, cf(gx + ox) + oy
+        s.p(path([(px0, py0), (px0 + 8, py0 - 3), (px0 + ln * 0.5 + 5, py0 + ln * 0.6), (px0 + ln * 0.45 + 1, py0 + ln),
+                  (px0 + ln * 0.3 - 4, py0 + ln * 0.55), (px0 - 3, py0 + 8)]), c["rock2"])
     # (separate cleaver strokes read as ruler-straight scratches at this size; the snow line's rock ribs carry them)
     # Little Tahoma: the sharp dark pyramid on the right shoulder
     li = dxm(1327)
@@ -143,15 +196,19 @@ def build(mode, W, H):
                 return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
         return near[-1][1]
 
+    # c5 (auditor set01: a uniform comb; lone spikes cut by the frame edges): spires of mixed heights, now and then a
+    # taller one, tapering to the forest height near both edges; the far row is lighter so the rows separate.
     for (shift, col, hmin, hmax, seed) in [(0, "fir", 12, 34, 41), (46, "fir2", 18, 52, 42)]:
         fr = random.Random(seed)
         top = []
         x = -10.0
         while x < 1620:
             y = near_y(x) + shift + (WATER - 30 - near_y(x) - shift) * (0.0 if shift == 0 else 0.6)
-            step = fr.uniform(6, 15)
+            step = fr.uniform(6, 17)
+            edge_k = max(0.25, min(1.0, min(x, 1600 - x) / 40.0))
+            hh = fr.uniform(hmin, hmax) * (fr.uniform(1.3, 1.7) if fr.random() < 0.12 else fr.uniform(0.7, 1.0))
             top.append((x, y - fr.uniform(0, 4)))
-            top.append((x + step * 0.5, y - fr.uniform(hmin, hmax)))
+            top.append((x + step * 0.5, y - hh * edge_k))
             x += step
         s.p(path(top + [(1620, WATER + 2), (-10, WATER + 2)]), c[col])
     # (white snags were dropped: at this size they read as stray vertical lines)
@@ -192,14 +249,21 @@ def build(mode, W, H):
             w = hb.uniform(30, 80)
             y = bank_y(x) + hb.uniform(8, 22)
             h = w * hb.uniform(0.3, 0.55)
+            # c5 (auditor: the most saturated thing in the frame): muted red with a darker underside
             s.p(smooth_path([(x - w / 2, y), (x - w * 0.3, y - h * 0.8), (x, y - h), (x + w * 0.3, y - h * 0.75), (x + w / 2, y)]),
                 c["berry"])
+            s.p(smooth_path([(x - w * 0.45, y), (x - w * 0.1, y - h * 0.3), (x + w * 0.35, y - h * 0.25), (x + w * 0.48, y)]),
+                c["bank2"], 'fill-opacity="0.55"')
             x += w * hb.uniform(0.35, 0.6)
-    for _ in range(26):  # lupine spikes
-        x = hb.uniform(420, 940)
-        y = bank_y(x) + hb.uniform(6, 30)
-        h = hb.uniform(16, 30)
-        s.p(smooth_path([(x - 3, y), (x - 2.5, y - h * 0.7), (x, y - h), (x + 2.5, y - h * 0.7), (x + 3, y)]), c["lupine"])
+    for k in range(7):  # lupine in clumps: a leafy base and a few tapered flower spikes
+        cx = 440 + k * 72 + hb.uniform(-18, 18)
+        cy = bank_y(cx) + hb.uniform(14, 28)
+        s.p(smooth_path([(cx - 16, cy), (cx - 8, cy - 9), (cx + 6, cy - 10), (cx + 16, cy)]), c["bank2"])
+        for j in range(hb.randint(3, 5)):
+            x = cx + hb.uniform(-11, 11)
+            y = cy - 6
+            h = hb.uniform(18, 30)
+            s.p(smooth_path([(x - 4, y), (x - 3.5, y - h * 0.6), (x, y - h), (x + 3.5, y - h * 0.6), (x + 4, y)]), c["lupine"])
     # one young subalpine fir on the bank at the right (a narrow spire, ~4 m at ~25 m away)
     fx, fy = 1480, bank_y(1480) + 8
     s.p(path([(fx - 34, fy), (fx - 6, fy - 120), (fx, fy - 150), (fx + 6, fy - 120), (fx + 34, fy)]), c["fir2"])
