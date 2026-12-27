@@ -25,7 +25,7 @@ NOON = dict(
 )
 NIGHT = dict(
     sky0="#2f3b69", sky1="#25305a", sky2="#1b2447", sun="#f4e8c2", sun2="#f4e8c2",
-    cloud="#3b4775", cloud2="#34406b",
+    cloud="#5a6694", cloud2="#4c5886",
     mtn="#3b4573", mtn_shade="#2e3762", snow="#c8d3e8", snow_shade="#9aa8c6",
     forest="#1b2633", forest2="#17212c",
     plain_far="#2e3248", plain_mid="#262a3c", plain_near="#1f2230", grass="#1a1c26", grass2="#15171f",
