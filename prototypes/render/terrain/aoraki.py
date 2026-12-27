@@ -125,16 +125,16 @@ def canopy(img, lab, ss, seed=31, near=None):
     x = 0.0
     while x < W:
         xi = int(x)
-        r = H * rng.uniform(0.006, 0.016)
+        r = H * float(np.clip(rng.lognormal(np.log(0.009), 0.45), 0.004, 0.024))
         if has[xi] and top[xi] < H * 0.8:
             fy = np.nonzero(fo[:, xi])[0]
             col = tuple(int(v) for v in arr[int(fy[min(len(fy) - 1, int(4 * ss))]), xi])
             y0 = int(top[xi]) + int(3 * ss)
-            ry = r * rng.uniform(0.55, 0.85)
-            lift = H * rng.uniform(0.0, 0.008)
+            ry = r * rng.uniform(0.5, 0.9)
+            lift = H * rng.uniform(0.0, 0.004) + r * rng.uniform(0.0, 0.6)
             dr.ellipse([xi - r, y0 - lift - ry, xi + r, y0 - lift + ry], fill=col)
             dr.rectangle([xi - r, y0 - lift, xi + r, y0 + int(6 * ss)], fill=col)
-        x += r * rng.uniform(0.9, 1.6)
+        x += r * rng.uniform(0.7, 1.8)
     return img
 
 
