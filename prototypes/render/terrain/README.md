@@ -155,6 +155,7 @@ lit; Everest night). Everest: fov 37, summit_x 0.42; its night is lit from the n
   where its crest dives below the plain) that cross; optional lit step under each crest (`rims`, thicker on
   `rim_side`, from `rim_from`). Noon steps forest -> green spur -> olive scrub -> ochre plain; night lights only
   the moon side (right) and the plain; dawn warm rims on the east.
-- Plain acacias at one scale (size 0.40 x (y - 0.815) H); a few flat shadow lanes on the plain (`lanes`).
+- Plain acacias at one scale (size 0.40 x (y - 0.815) H); a few flat shadow lanes on the plain (`lanes`); by day
+  and dawn small hamlets (`village` = wall, roof inks) among row-sized acacias at the night's light groups.
 - `grass_rock_below` (new, opt-in in `terrain.labels`): rock below that height becomes GRASS (Kilimanjaro 4000:
   no purple patches on the low moorland). No other peak uses it.
