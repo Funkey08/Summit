@@ -1,7 +1,7 @@
 """Terrain: ridge loading from extension/data/mountains/<id>.json, hero shading, far value bands."""
 import json, math, os
 import numpy as np
-from .canvas import W, H, SCALE, BAYER, vnoise
+from .canvas import W, H, SCALE, BAYER, vnoise, despeckle
 
 _REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
 
@@ -72,7 +72,7 @@ class Mountain:
 
 
 def paint_hero(P, img, mask, M, bottom, zones, light='back', seed=7, base_elev=0, ridge=None,
-               fingers=700, rough=1.0):
+               fingers=700, rough=1.0, clean=2):
     """Shade the hero mountain between its ridge and row `bottom`.
 
     zones: list of (ramp_name, min_elev_m, edge_jitter_m) from the top down, e.g.
@@ -132,6 +132,8 @@ def paint_hero(P, img, mask, M, bottom, zones, light='back', seed=7, base_elev=0
                         c = rp[0]
                     img[y, x] = c
                     break
+    if clean:                       # no single-pixel speckle from the noise-driven shading (STYLE 6)
+        despeckle(img, mask, passes=clean)
 
 
 def paint_band(P, img, ridge, bottom, ramp, seed=53, bump=1.2, dither_rows=6, mask=None):

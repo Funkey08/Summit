@@ -64,15 +64,15 @@ def cloud_sprite(P, r, w, h, ramp='cloud', cells=None, flat=0.55):
     Returns an int16 sprite (-1 = transparent), every cell kept inside the sprite box."""
     rp = P.ramp(ramp)
     spr = np.full((h, w), -1, dtype=np.int16)
-    n = cells or (5 + int(r.random() * 4) + w // 14)
+    n = cells or (6 + int(r.random() * 4) + w // 10)
     cs = []
     for i in range(n):
-        u = (i + 0.5 + (r.random() - 0.5) * 0.8) / n
-        cr = h * (0.25 + 0.5 * math.sin(math.pi * u) ** 0.8) * (0.7 + r.random() * 0.5)
-        cr = min(h * 0.62, cr, w / 2.4)
-        ex = 1.0 + r.random() * 0.5                 # cells are wider than tall
+        u = (i + 0.5 + (r.random() - 0.5) * 0.9) / n
+        cr = h * (0.2 + 0.32 * math.sin(math.pi * u) ** 0.7) * (0.7 + r.random() * 0.6)
+        cr = min(h * 0.48, cr, w / 2.6)
+        ex = 1.0 + r.random() * 0.35                # cells are a little wider than tall
         cx = cr * ex + u * (w - 2 * cr * ex)
-        cy = h - cr * flat - r.random() * h * 0.12
+        cy = h - cr * flat - r.random() * h * 0.3 - math.sin(math.pi * u) * h * 0.18
         cs.append((cx, max(cr, cy), cr, ex, r.random()))
     base = h - 1
     for y in range(h):
@@ -81,14 +81,21 @@ def cloud_sprite(P, r, w, h, ramp='cloud', cells=None, flat=0.55):
             for cx, cy, cr, ex, sd in cs:
                 nx, ny = (x + 0.5 - cx) / (cr * ex), (y + 0.5 - cy) / cr
                 d = nx * nx + ny * ny
-                if d <= 1 and (best is None or cy < best[0]):     # the higher cell lies in front
+                if d <= 1 and (best is None or cy > best[0]):     # the lower (nearer) cell lies in front
                     best = (cy, nx, ny, d, sd)
             if best is None:
                 continue
             _, nx, ny, d, sd = best
-            v = ny * 0.8 + nx * 0.35 + (sd - 0.5) * 0.25
-            k = 0 if v < -0.45 else 1 if v < 0.15 else 2
-            if y >= base - 1 or (ny > 0.55 and d > 0.5):
+            # each cell: lit rim on its upper-left edge, body, shaded lower part; the cell in front cuts a
+            # clear edge into the shaded underside of the cell behind, so every cell reads on its own
+            rim = d > 0.45 + sd * 0.15 and (ny * 0.85 + nx * 0.5) < -0.25
+            if rim:
+                k = 0
+            elif ny > 0.35 - sd * 0.2:
+                k = 2
+            else:
+                k = 1
+            if y >= base - 1:
                 k = max(k, 2 if y < base else 3)
             spr[y, x] = rp[min(len(rp) - 1, k)]
     return spr
