@@ -119,7 +119,7 @@ class Scene:
                 u = th * 26.0 * (1 + 0.9 * abs(th)) + (f_rib2(dy * 0.05) - 0.5) * 2.6 + (f_zone(dy * 0.17 + 3) - 0.5) * 0.6
                 g = f_rib(u * 1.0 + 40)
                 thr = 0.78 - 0.22 * min(1.0, dy / 50.0)
-                gully = g > thr and dy > 10
+                gully = g > thr and dy > 10 and y > top[x] + 3
                 lit_rib = (not gully) and f_rib(u + 0.52 + 40) > thr and dy > 9
                 t = dy / float(YH - YA)
                 zj = (f_zone(x * 0.09) - 0.5) * 0.18
