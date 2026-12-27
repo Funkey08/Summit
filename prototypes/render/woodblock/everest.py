@@ -120,7 +120,10 @@ def flutes(v, r, x0, x1, col, seed, alpha, ymax, w=0.8):
         if pts_[-1][1] - pts_[0][1] > 8:
             strokes.append(pts_)
         x += rng.uniform(8, 30)
-    v.keyline(strokes, col, w, var=0.45, seed=seed, alpha=alpha, many=True)
+    v.keyline(strokes, col, w, var=0.45, seed=seed, alpha=alpha * FLUTE_K, many=True)
+
+
+FLUTE_K = 0.6  # c18e: flutes printed lighter (at full strength the faces read as scratched / rain-streaked)
 
 
 def rock_bands(v, r, x0, x1, col, seed, m, alpha=0.85):
