@@ -174,15 +174,32 @@ def scene(pr, tod, d):
         pr.rect("Y", 380, HZ - 6, 1600, HZ + 6, 0.85)
     else:
         pr.rect("R", 380, HZ - 6, 1600, HZ + 6, 1.0)
-    x = 470
-    while x < 1560:
-        if 520 < x < 700 and rng.random() < 0.6:  # hotel block
-            w, h = rng.uniform(26, 40), rng.uniform(28, 42)
-            kind = "hotel"
-        else:
-            w, h = rng.uniform(12, 18), rng.uniform(9, 13)
-            kind = "house"
+    # clusters of houses along lanes, with tree groves and open shore between them;
+    # ryokan/hotel blocks gather in the east (left) onsen cluster
+    clusters = [(470, 7, True), (735, 4, False), (930, 6, False), (1215, 5, False), (1430, 3, False)]
+    items = []
+    for cx0, n, hotels in clusters:
+        x = cx0
+        for j in range(n):
+            if hotels and j in (1, 3, 4):
+                w, h = rng.uniform(26, 40), rng.uniform(28, 42)
+                items.append((x, w, h, "hotel"))
+            else:
+                w, h = rng.uniform(12, 18), rng.uniform(9, 15)
+                items.append((x, w, h, "house"))
+            x += w + rng.uniform(1, 5)
+        # a grove after the cluster
+        for t in range(rng.randint(2, 4)):
+            items.append((x + 8 + t * 13, 0, rng.uniform(8, 12), "tree"))
+    for x, w, h, kind in items:
         y0 = HZ + 3
+        if kind == "tree":
+            r = h
+            pr.ellipse("B", x, y0 - r, r * 0.8, r, 1.0)
+            pr.ellipse("Y", x, y0 - r, r * 0.8, r, 1.0 if not night else 0.0)
+            if night:
+                pr.ellipse("R", x, y0 - r, r * 0.8, r, 1.0)
+            continue
         for k in ("B", "R", "Y"):
             pr.rect(k, x, y0 - h, x + w, y0, 0.0)
         if night:
@@ -203,15 +220,6 @@ def scene(pr, tod, d):
                     ink = "K" if not night else "Y"
                     if lit:
                         pr.rect(ink, x + 3 + c_ * 7, y0 - h + 4 + r_ * 7, x + 6 + c_ * 7, y0 - h + 7 + r_ * 7, 1.0)
-        # lakeside tree between houses
-        if rng.random() < 0.5:
-            tx = x + w + 6
-            pr.ellipse("B", tx, y0 - 9, 7, 9, 1.0)
-            pr.ellipse("Y", tx, y0 - 9, 7, 9, 1.0 if not night else 0.0)
-            if night:
-                pr.ellipse("R", tx, y0 - 9, 7, 9, 1.0)
-            x += 14
-        x += w + rng.uniform(4, 16)
 
     # ---- lake ------------------------------------------------------------------------
     LB = 790.0
@@ -236,12 +244,30 @@ def scene(pr, tod, d):
         L = rng.uniform(60, 260)
         for k in ("B", "R"):
             pr.rect(k, x0, y, x0 + L, y + 1.6, 0.0 if not night else 0.4)
-    if night:  # moon path: yellow dashes on the water
-        for i in range(12):
-            y = HZ + 14 + i * 9
-            w = 28 - i * 1.2 + rng.uniform(-4, 4)
-            pr.rect("B", 1250 - w, y, 1250 + w, y + 2.2, 0.0)
-            pr.rect("Y", 1250 - w, y, 1250 + w, y + 2.2, 1.0)
+    if night:  # moon path: one continuous tapering streak with broken edges, plus sparse glints
+        mrng = random.Random(77)
+        top, bot = HZ + 8, LB - 16
+        left, right = [], []
+        y = top
+        while y <= bot:
+            t = (y - top) / (bot - top)
+            hw = 1.2 + 4 * t  # a thin core, narrow at the far shore, wider toward the viewer
+            j = 1 + 3 * t
+            left.append((1250 - hw - mrng.uniform(0, j), y))
+            right.append((1250 + hw + mrng.uniform(0, j), y))
+            y += mrng.uniform(2.5, 6)
+        path = left + right[::-1]
+        pr.poly("B", path, 0.0)
+        pr.poly("R", path, 0.0)
+        pr.poly("Y", path, 0.6)
+        for i in range(34):  # thin glints scattered about the core, spreading toward the viewer
+            t = mrng.random() ** 0.8
+            gy = top + 4 + t * (bot - top - 8)
+            gx = 1250 + mrng.gauss(0, 6 + 26 * t)
+            gw = mrng.uniform(2, 5 + 12 * t)
+            pr.rect("B", gx - gw, gy, gx + gw, gy + 1.5, 0.0)
+            pr.rect("R", gx - gw, gy, gx + gw, gy + 1.5, 0.0)
+            pr.rect("Y", gx - gw, gy, gx + gw, gy + 1.5, 0.7)
     # torii in the water (east shore shrine gate), with its broken reflection
     tx, tb = 1110, 742
     gate_ink = "R"
