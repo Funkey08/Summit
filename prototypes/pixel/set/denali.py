@@ -150,20 +150,25 @@ class Scene:
                 # broad faces: wide sectors (no paper folds), lit (left-facing, east light in ref-1) / shade
                 sec = int(math.floor((ang + 200) / 46))
                 k = 0 if sec % 2 == 0 else 1
-                b1 = 8 + 24 * sl(x * 0.03 + 5)              # the shade line wanders: no contour bands
+                # the shade line wanders: no contour bands; cycle 5: faceted (straight runs between nodes every
+                # 7 px) so basins read as angular ice basins, not round blobs
+                x0n = math.floor(x / 7) * 7
+                fn = (x - x0n) / 7
+                b1 = 8 + 24 * (sl(x0n * 0.03 + 5) * (1 - fn) + sl((x0n + 7) * 0.03 + 5) * fn)
+                b2 = 14 + 8 * (sl(x0n * 0.07 + 40) * (1 - fn) + sl((x0n + 7) * 0.07 + 40) * fn)
                 if d > b1:
                     # lower walls: lit spur ridges running down the face with blue-grey basins between (ref-1),
                     # widths 6-14 px, edges drifting with depth so they are not ruled columns
                     rib = sl(x * 0.085 + y * 0.035 + 17)
                     k = 1 if rib > 0.5 else 2
-                    if d > b1 + 14 + 8 * sl(x * 0.07 + 40):
+                    if d > b1 + b2:
                         k += 1
                     k = min(3, k)
                     img[y, x] = snow[k]
                     continue
                 if d > 10**9:
                     k += 1                              # the lower walls and basins sit in blue-grey shade
-                if d > b1 + 14 + 8 * sl(x * 0.07 + 40):
+                if d > b1 + b2:
                     k = min(3, k + 1)
                 img[y, x] = snow[min(3, k)]
         # shadowed couloirs and basins (ref-1): wedges that start narrow just under a ridge and widen down the
