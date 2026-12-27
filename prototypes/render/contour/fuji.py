@@ -52,24 +52,29 @@ DAWN = dict(DAY, sun_az=80, sun_alt=10, shade=(110, 90, 150), light=(255, 214, 1
 
 
 def glyphs():
+    import numpy as np
     g = []
-    # the south-shore town (Kodachi / Funatsu): red and blue roofs with lakeside trees
-    g += cluster(35.5045, 138.7520, 26, 320, ["house_jp", "house_jp", "tree"], seed=3)
-    g += cluster(35.5000, 138.7650, 26, 340, ["house_jp", "house_jp", "maple"], seed=5)
-    g += cluster(35.5035, 138.7360, 18, 300, ["house_jp", "tree", "house_jp"], seed=7)
-    g += cluster(35.4960, 138.7480, 16, 500, ["tree", "pine", "house_jp"], seed=9)
-    g += [dict(kind="pagoda", lat=35.5011, lon=138.8017, size=1.6)]   # Chureito pagoda (if in view)
-    # lake: rowing boats (screen placed on the water)
-    g += [dict(kind="boat", fx=0.32, fy=0.935, size=0.6), dict(kind="boat", fx=0.74, fy=0.925, size=0.5),
-          dict(kind="boat", fx=0.50, fy=0.915, size=0.4)]
-    # near shore: a red torii, maples at the frame edges, pampas grass
-    g += [dict(kind="maple", fx=0.03, fy=0.97, size=2.6, check=False, seed=1),
-          dict(kind="maple", fx=0.09, fy=0.985, size=1.9, check=False, seed=2),
-          dict(kind="maple", fx=0.965, fy=0.985, size=2.4, check=False, seed=3),
-          dict(kind="torii", fx=0.17, fy=0.975, size=1.5, check=False),
-          dict(kind="pampas", fx=0.24, fy=0.985, size=0.9, check=False, seed=4),
-          dict(kind="pampas", fx=0.88, fy=0.99, size=1.0, check=False, seed=5),
-          dict(kind="pampas", fx=0.91, fy=0.985, size=0.8, check=False, seed=6)]
+    # the south-shore town (Kodachi / Funatsu) as clusters in depth on the shore flat: lanes of red and blue roofs
+    # among maples and garden trees, back houses smaller and higher (no evergreens round the lake)
+    rng = np.random.default_rng(21)
+    for cx, cy, n in [(0.10, 0.85, 7), (0.40, 0.84, 8), (0.705, 0.853, 7), (0.56, 0.805, 5), (0.25, 0.80, 4)]:
+        items = []
+        for k in range(n):
+            items.append(("house_jp", cx + rng.uniform(-0.055, 0.055), cy + rng.uniform(-0.016, 0.016)))
+        for k in range(n // 2 + 1):
+            items.append((["tree", "maple", "tree"][k % 3], cx + rng.uniform(-0.07, 0.07), cy + rng.uniform(-0.014, 0.016)))
+        items.sort(key=lambda t: t[2])
+        for j, (kind, fx, fy) in enumerate(items):
+            s = 0.5 + (fy - 0.78) * 8.5
+            g.append(dict(kind=kind, fx=fx, fy=fy, size=s * (1.0 if kind == "house_jp" else 1.15), seed=300 + j + int(cx * 100)))
+    g += [dict(kind="pagoda", fx=0.915, fy=0.80, size=2.0, seed=2)]   # Chureito pagoda on the hill (poster licence)
+    # lake shore: a red torii at the water's edge with pampas, rowing boats on the lake
+    g += [dict(kind="torii", fx=0.305, fy=0.885, size=1.5, check=False),
+          dict(kind="pampas", fx=0.27, fy=0.886, size=0.9, check=False, seed=4),
+          dict(kind="pampas", fx=0.345, fy=0.887, size=0.8, check=False, seed=5),
+          dict(kind="maple", fx=0.965, fy=0.875, size=2.6, check=False, seed=3),
+          dict(kind="maple", fx=0.86, fy=0.88, size=1.6, check=False, seed=6)]
+    g += [dict(kind="boat", fx=0.47, fy=0.935, size=1.0), dict(kind="boat", fx=0.62, fy=0.92, size=0.8)]
     return g
 
 
