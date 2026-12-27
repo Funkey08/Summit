@@ -47,6 +47,7 @@ PAL = {
         sasa=['#3d4560', '#343b53', '#2b3146', '#22273a'],
         forest=['#283044', '#222838', '#1b202e', '#151924'],
         autumn=['#2a2c3c', '#222432'],
+        glow=['#5a4e5e'],                                    # Jeju City / Seogwipo light on the cloud belt's base
         haze=['#2f3d62', '#29365a', '#233052', '#1e2a4a'],
         hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
         oreum=['#2a303b', '#232832', '#1c2029', '#161920'],
@@ -210,6 +211,14 @@ class Scene:
         ycl = int(round(M.horizon_y - (M.horizon_y - M.sy) * 0.55))
         self.clouds = [dict(x=4, y=ycl - 3, band='flank', spr=cloud_sprite(P, r, 84, 12, flat=0.7)),
                        dict(x=206, y=ycl - 1, band='flank', spr=cloud_sprite(P, r, 52, 9, flat=0.75))]
+        if night:
+            # the towns' light from below on the belt's flat base (notes fault 8): the lowest 2 rows warm-dim
+            for c in self.clouds:
+                spr = c['spr']
+                for x in range(spr.shape[1]):
+                    col = np.nonzero(spr[:, x] >= 0)[0]
+                    for y in col[-2:]:
+                        spr[y, x] = P('glow')
         self.stars = star_field(5, 140, 110)
         # foreground: the crater rim turf and silver grass clumps with plumes (big, individual; ref-4)
         self.fg = layer()
