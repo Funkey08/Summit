@@ -120,3 +120,7 @@ About 5 s per app image, 10-25 s per wallpaper; peak memory about 0.8 GB (wallpa
   window, headlamps), dawn wallpaper.
 - Cycle 12: Kinabalu night has a moonlit lawn, a moonlit farm-hill rim and lit window panes; Matterhorn's
   Riffelhorn crag is lower and printed with stepped lit ledges (four nested blocks) in every mode.
+- Cycle 18: Everest's cloud sea is three billowed tiers shaded by depth below each tier's own (smoothed) top
+  (`everest.contour_wipe`), so no ruled bands sit between the rows; the Yellow Band is a thin stratum that bends at
+  the summit spine, darker on the shade face, cut by two snow couloirs; flutes are printed lighter (`FLUTE_K`) and
+  the summit plume widens downwind and fades into the sky (`PLUME_FAN`).
