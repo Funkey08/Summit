@@ -33,7 +33,7 @@ PAL = {
         rock=['#6e6a70', '#57545c', '#433f48', '#312e36'],
         ridge=['#4f6a5a', '#41594d', '#344a41', '#283a34'],
         forest=['#4d6b3c', '#3c5731', '#2d4427', '#20321e'],
-        poplar=['#7f9a3e', '#5f7a30', '#435a25'],
+        poplar=['#6c8a3a', '#56722e', '#3f5524'],
         roof=['#5a3a30', '#3a2622'], wall=['#8a6a4c', '#6a5038', '#4a3828'], block=['#e8e4da', '#bdb6aa'],
         win='#3a3a44', trunk=['#5a4434', '#3a2c24'],
         water=['#5f8fb8', '#4f7fa8', '#41709a', '#355f86', '#2b4f72'],
@@ -250,7 +250,8 @@ class Scene:
             else:
                 pp = P.ramp('poplar')
                 for k in range(h):
-                    hw = 1 if k < 2 or k > h - 4 else 2
+                    # pm10: a spindle (widest a third up, tapering to a 3-px tip), not a straight green bar
+                    hw = 2 if (2 <= k <= int(h * 0.62)) else 1
                     for dx in range(-hw, hw + 1):
                         put(img, x0 + dx, base - k, pp[0] if dx < 0 else (pp[1] if dx == 0 else pp[2]))
         # pm10 (lead pm9: 'barcode reflections'): the coigue trunks stood in a row of dark bars along the shore and
