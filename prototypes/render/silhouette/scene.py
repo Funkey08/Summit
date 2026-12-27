@@ -298,6 +298,21 @@ def scene_dem(pid, d0, tod, cfg):
                     x += r * br_.uniform(1.2, 2.0)
                 cm = cv.ellipses(items)
                 rect = np.array([[-100, by], [S.FW + 100, by], [S.FW + 100, by + bh], [-100, by + bh]])
+                if cfg.get("belt_masses"):
+                    # separate cloud masses with tapered ends at the belt's altitude instead of one full-width band
+                    items = []
+                    for (cx, w) in cfg["belt_masses"]:
+                        x = cx - w / 2
+                        while x < cx + w / 2:
+                            t = (x - (cx - w / 2)) / w
+                            env = np.sin(np.pi * t) ** 0.7
+                            r = (8 + 22 * env) * br_.uniform(0.8, 1.15)
+                            items.append((x, by + bh - r * 0.9 * env - 6, r * 1.5, r * (0.6 + 0.5 * env)))
+                            x += r * br_.uniform(0.9, 1.4)
+                    cm = cv.ellipses(items) * (cv.yy < by + bh)[:, None]
+                    cv.fill(cm, p["cloud"])
+                    cv.fill(cm * (cv.yy > by + bh * 0.78)[:, None], p["cloud_sh"])
+                    continue
                 cm = np.maximum(cm, cv.mask([rect])) * (cv.yy < by + bh)[:, None]
                 cv.fill(cm, p["cloud"])
                 if not cfg.get("belt_flat_foot"):          # flat foot: no ruled shadow stripe along the belt
