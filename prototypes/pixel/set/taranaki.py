@@ -30,8 +30,8 @@ PAL = {
         sky=['#5d96d2', '#6aa2d9', '#7aaedf', '#8cbae4', '#a0c7e8', '#b6d4ec'],
         sun='#fffbea', cloud=['#ffffff', '#e6edf3', '#c6d3e0', '#a5b6ca'],
         snow=['#f5f7fa', '#cfd9e6'],
-        rock=['#a69a88', '#8e8272', '#776c5f', '#61584e', '#4b4540'],     # pm10: grey-brown scoria, not mauve
-        scrub=['#a0a272', '#868a5e', '#6e754d', '#59613f', '#465034'],
+        rock=['#9c9080', '#81766a', '#685f55', '#514a43', '#3d3833'],     # pm10: grey-brown scoria, not mauve
+        scrub=['#8f945f', '#747c4c', '#5c653e', '#475033', '#363e28'],
         forest=['#344530', '#263426'],
         tus=['#e4c27a', '#c99c50', '#a67a3a', '#7a572c', '#523a22'],
         moss=['#a8ad4c', '#7d8a38', '#58662a'],
