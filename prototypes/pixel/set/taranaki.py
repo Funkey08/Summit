@@ -95,7 +95,7 @@ class Scene:
         self.water = np.zeros((H, W), bool)
         self.paint_tarn_and_banks()
         self.lut = make_lut(P, ['water', 'snow', 'rock', 'scrub', 'forest', 'tus', 'moss', 'sky', 'cloud'],
-                            tint_step=2, mix=0.30, dark=0.95, flatten={'rock': 2, 'scrub': 2})
+                            tint_step=3, mix=0.38, dark=0.90, flatten={'rock': 2, 'scrub': 2})
         tr = P.ramp('tus')                                   # the golden rim mirrors as darker gold, not as rock
         for k, i in enumerate(tr):
             self.lut[i] = tr[min(len(tr) - 1, k + 1)]
