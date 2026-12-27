@@ -557,15 +557,21 @@ class Scene:
         for y in range(172, tb + 1):
             for x in range(tx - 1, tx + 2 + (1 if y > 196 else 0)):
                 img[y, x] = so[1] if x < tx + 1 else hl_[3]
+        cmask = set()
         for y in range(150, 182):
             for x in range(266, 320):
                 d = ((x - 293) / 25.0) ** 2 + ((y - 166) / 13.0) ** 2
-                if d < 1.0 - (g2(x * 0.25 + 3, y * 0.25) - 0.5) * 0.55:
+                lump = (g2(x * 0.16 + 3, y * 0.22) - 0.5) * 0.9                 # big leafy lumps on the edge
+                if d < 1.0 - lump:
                     v = g2(x * 0.2 + 40, y * 0.25 + 9)
                     lit = (x - 293) + (y - 166) * 1.4 < -6 if not night else (x - 293) - (y - 166) > 16
-                    img[y, x] = po[0] if lit and v > 0.3 else (po[1] if v > 0.38 else po[2])
+                    under = y > 166 + 13 * (0.55 - 0.25 * abs(x - 293) / 25.0)
+                    img[y, x] = vn[2] if under else (vn[0] if lit and v > 0.3 else (vn[1] if v > 0.38 else vn[2]))
+                    cmask.add((x, y))
         for (fx, fy) in ((276, 160), (284, 170), (298, 158), (305, 168), (290, 176), (312, 163), (271, 171),
-                         (300, 175), (281, 155)):
+                         (300, 175), (281, 155), (293, 163), (287, 159)):
+            if not all((fx + dx, fy + dy) in cmask for dx in (-1, 0, 1, 2) for dy in (-1, 0, 1, 2)):
+                continue                                              # fruit only inside the crown
             for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
                 img[fy + dy, fx + dx] = fr[0] if dx == 0 and dy == 0 else fr[1]
         # a cart heaped with grapes under the tree
