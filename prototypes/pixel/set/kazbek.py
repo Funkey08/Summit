@@ -142,7 +142,7 @@ class Scene:
                 continue
             for y in range(int(lp[x]), H):
                 d = y - lp[x]
-                rib = lv(x / 4.0 + y * 0.12)                     # ribs slanting down the faces
+                rib = lv(x / 7.5 + y * 0.09)                     # a few broad ribs slanting down the faces
                 if d < 7 + lv(x / 9.0 + 30) * 5 and rib > 0.3:
                     c = sn[1] if (x // 1) % 1 == 0 and n2(x / 6.0, 1.0) > 0.35 else sn[2]
                 else:
@@ -188,7 +188,7 @@ class Scene:
                     if rv > 0.45 and band < 1.6 and y > sline + 2:
                         c = rk[3] if not flank_lit else rk[2]   # cliff bands of the lava flows
                     if y > 84 + sv(xr / 4.0 + 19) * 10:          # the lower flanks in cloud shadow
-                        c = rk[2] if (flank_lit and lit) else rk[3]
+                        c = rk[1] if (flank_lit and lit) else rk[2]
                 land[y, x] = c
         # the Gergeti glacier tongue spilling from the left flank, grey-white, a calm tapered tongue
         for y in range(50, 92):
@@ -211,15 +211,16 @@ class Scene:
                     continue
                 for y in range(int(top[x]), H):
                     d = y - top[x]
-                    xr = lx + (x - lx) / (1.0 + d / 30.0)
-                    sp = ns(xr / 8.0 + 3, 2.0) + (ns(x // 2 / 6.0, y / 12.0 + 20) - 0.5) * 0.5
-                    land[y, x] = cols[0] if sp > 0.48 or d < 1 else cols[1]
+                    sp = ns((x + d * 0.9) / 9.0 + 3, d / 13.0) + (ns(x // 2 / 6.0, y / 12.0 + 20) - 0.5) * 0.3
+                    land[y, x] = cols[0] if sp > 0.46 or d < 1 else cols[1]
             return top
 
-        r1 = ridge([(0, 96), (30, 92), (60, 96), (96, 90), (130, 98), (170, 102), (210, 96), (246, 92),
-                    (280, 88), (320, 90)], 0, W, 41, (hz[2], md[1]), 170)
+        r1 = ridge([(0, 96), (30, 92), (60, 96), (96, 90), (124, 95), (150, 92), (176, 96), (210, 91), (246, 89),
+                    (280, 87), (320, 88)], 0, W, 41, (hz[2], md[1]), 170)
         r2 = ridge([(0, 104), (24, 100), (54, 106), (84, 102), (120, 110), (160, 112), (196, 108),
                     (226, 112), (256, 116), (290, 104), (320, 98)], 0, W, 43, (md[0], md[1]), 120)
+        r2b = ridge([(150, 124), (176, 116), (196, 119), (224, 113), (248, 120), (276, 116), (300, 111),
+                     (320, 113)], 146, W, 44, (md[1], gr[2]), 230)
         r3 = ridge([(0, 116), (20, 112), (44, 118), (70, 124), (100, 128), (140, 126), (170, 122),
                     (196, 126), (220, 132), (250, 140)], 0, 252, 45, (gr[2], gr[3]), 60)
         r3b = ridge([(268, 132), (290, 118), (306, 112), (320, 110)], 262, W, 47, (gr[2], gr[3]), 300)
