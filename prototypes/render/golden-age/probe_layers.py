@@ -1,7 +1,16 @@
-import json, os, sys
+"""Print each ridge layer's extent for a peak (pick a relief factor and framing before drawing).
+
+Run: python3 probe_layers.py ama-dablam table-mountain
+"""
+import json
+import os
+import sys
+
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "extension", "data", "mountains")
 for pid in sys.argv[1:]:
-    d = json.load(open(f"" + os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "extension", "data", "mountains") + "/{pid}.json"))
-    print(pid, d["projection"], "water" in d and d.get("water"))
+    with open(os.path.join(DATA, pid + ".json")) as f:
+        d = json.load(f)
+    print(pid, d["projection"], d.get("water"))
     for i, L in enumerate(d["layers"]):
         r = L["ridge"]
         m = min(r)
