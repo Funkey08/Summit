@@ -201,8 +201,10 @@ def build(p, night):
     for i in range(40):
         sx_ = rnd.uniform(320, 1280) if i < 24 else -99
         sy_ = 612 + rnd.uniform(0, 20)
-        h = rnd.uniform(5, 11)
-        ser.append([(sx_ - h * 0.5, sy_), (sx_ - h * 0.1, sy_ - h), (sx_ + h * 0.15, sy_ - h * 0.7), (sx_ + h * 0.5, sy_)])
+        h = rnd.uniform(5, 10)
+        w0 = h * rnd.uniform(1.2, 2.0)
+        ser.append([(sx_ - w0 / 2, sy_), (sx_ - w0 * 0.4, sy_ - h * 0.75), (sx_ - w0 * 0.05, sy_ - h), (sx_ + w0 * 0.35, sy_ - h * 0.85),
+                    (sx_ + w0 / 2, sy_)])
     sc.add(ser, p["serac"], sh=1.5)
     my_ = 640 + 6 * np.sin(gx / 25.0) + 3 * np.sin(gx / 8.0)
     sc.add(band(gx, my_, H + 20), p["moraine"], sh=3)
