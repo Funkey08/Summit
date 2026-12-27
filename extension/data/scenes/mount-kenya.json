@@ -491,7 +491,7 @@
     ],
     "lobelia": [
       [
-        "plant/lobelia-c",
+        "plant/telekii-a",
         "lobelia",
         2
       ],
@@ -1020,7 +1020,7 @@
           "x": 230
         },
         {
-          "asset": "plant/lobelia-c",
+          "asset": "plant/telekii-a",
           "h": 100,
           "x": 320
         },
