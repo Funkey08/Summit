@@ -87,11 +87,11 @@ def groundsel(x, yb, h, rng):
           (x + w * 1.1, yb - h * 0.38), (x + w * 1.25, yb)]
     arms, ros = [], []
     n = int(rng.integers(2, 5))
-    fork = yb - h * rng.uniform(0.6, 0.68)
+    fork = yb - h * rng.uniform(0.55, 0.58)
     for k in range(n):
         dx = (k - (n - 1) / 2) * h * rng.uniform(0.17, 0.22)
         top = yb - h * rng.uniform(0.84, 1.0)
-        aw = w * 0.45
+        aw = w * 0.7
         arms.append([(x - aw, fork + 2), (x + dx - aw, top + h * 0.06), (x + dx + aw, top + h * 0.06), (x + aw, fork + 2)])
         r = h * rng.uniform(0.12, 0.15)
         ros.append((x + dx, top, r, r * 0.72))
@@ -329,7 +329,9 @@ def draw(v, mode):
             tx = x + ((k * 37) % 7 - 3) * h * 0.012
             ticks.append([(tx - h * 0.05, ty), (tx + h * 0.04, ty + 3)])
     v.keyline(ticks, p["trunk"], 1.0, var=0.3, seed=74, alpha=0.6, many=True)
-    v.fill(v.mask(arms), p["trunk"])
+    # the arms wear the same dead-leaf skirt up to the rosettes (no bare sticks), carved apart by the trunk ink
+    v.fill(v.mask(arms), p["skirt"])
+    v.keyline([[a[0], a[1]] for a in arms] + [[a[3], a[2]] for a in arms], p["trunk"], 0.9, var=0.2, seed=75, alpha=0.7, many=True)
     # rosettes: a cabbage head with pointed leaves fanning up and out (not a ball, not a parasol)
     leaves = []
     for x, y, r, ry in ros:
