@@ -82,8 +82,8 @@ class Fuji:
         # Kofu side, fair-weather cumulus high in the sky), the summit left clear (ref-2)
         r = rng(19)
         self.clouds = []
-        for (x, y, w, h, band) in ((206, 22, 40, 12, 'back'), (96, 40, 26, 8, 'back'), (292, 50, 28, 8, 'back'),
-                                   (98, 97, 42, 12, 'flank'), (74, 103, 20, 7, 'flank')):
+        for (x, y, w, h, band) in ((200, 30, 46, 11, 'back'), (262, 58, 34, 8, 'back'), (20, 84, 40, 9, 'back'),
+                                   (98, 97, 44, 12, 'flank'), (74, 104, 22, 7, 'flank'), (232, 92, 30, 8, 'flank')):
             self.clouds.append(dict(x=x, y=y, band=band, spr=cloud_sprite(P, r, w, h)))
         self.shore = layer()
         self.lights = []
