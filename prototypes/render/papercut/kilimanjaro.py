@@ -182,7 +182,7 @@ def build(p, night):
     pass
     # forest belt and the cloud belt floating across Kibo's lower slopes
     fx_ = np.linspace(-20, W + 20, 300)
-    fy_ = 520 + 8 * np.sin(fx_ / 47.0) + 4 * np.sin(fx_ / 13.0) - 30 * np.exp(-((fx_ - cx) / 380) ** 2)
+    fy_ = np.minimum(510.0, 520 + 8 * np.sin(fx_ / 47.0) + 4 * np.sin(fx_ / 13.0) - 30 * np.exp(-((fx_ - cx) / 380) ** 2))
     sc.add(band(fx_, fy_, 640.0), p["forest"], sh=3)
     cl = [cloud(640, 494, 1440, 54, seed=1, n=17)]
     pass
