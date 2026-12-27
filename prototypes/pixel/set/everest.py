@@ -408,7 +408,7 @@ def make_foreground(P, night):
             spr[yy, xx] = c
     # the summit cairn: paler stacked stones (ref-6), on the high point
     cx, cb = CAIRN
-    rows = [(10, 0), (9, 1), (8, 2), (7, 3), (6, 4), (5, 5), (3, 6)]
+    rows = [(12, 0), (11, 1), (11, 2), (10, 3), (9, 4), (8, 5), (6, 6), (4, 7)]
     for w, h in rows:
         y = cb - h
         for x in range(cx - w // 2, cx - w // 2 + w):
@@ -434,7 +434,7 @@ def pole_top(x, h):
 
 def strings():
     cx, cb = CAIRN
-    ct = (cx, cb - 6)
+    ct = (cx, cb - 7)
     p0, p1, p2 = [pole_top(x, h) for x, h in POLES]
     rock = (186, int(round(FG[186])) - 3)
     return [(ct, p0, 4.0), (ct, p1, 5.0), ((cx + 2, cb - 4), rock, 8.0), (p1, p2, 9.0)], rock
@@ -484,24 +484,25 @@ def draw_overlay(P, img, fi, night):
                     img[y + dy, x + dx] = col
     # flags wrapped around the cairn top (ref-6)
     cx, cb = CAIRN
-    for dx, dy, c in ((-2, -5, 0), (-1, -5, 4), (0, -6, 1), (1, -5, 2), (2, -4, 3), (-3, -3, 4), (3, -3, 0)):
+    for dx, dy, c in ((-3, -5, 0), (-2, -5, 4), (-1, -6, 1), (0, -6, 2), (1, -6, 3), (2, -5, 0), (3, -4, 4), (-4, -3, 2), (4, -3, 1), (-1, -7, 2), (0, -7, 4)):
         img[cb + dy, cx + dx] = flags[c]
 
 
 def draw_people(P, img, night):
-    """Two trekkers by the cairn (1.7 m: 8 px, cairn 1.3 m: 7 px) set the scale."""
+    """Two trekkers by the cairn (1.7 m: 10 px, cairn 1.3 m: 8 px) set the scale."""
     if night:
         return
     for x, jk in ((84, 0), (90, 1)):
         base = int(round(FG[x]))
         col = P('jacket', jk)
-        for dy in range(0, 2):
+        for dy in range(0, 3):
             img[base - dy, x] = P('dark'); img[base - dy, x + 1] = P('dark')
-        for dy in range(2, 6):
+        for dy in range(3, 8):
             img[base - dy, x] = col; img[base - dy, x + 1] = col
-        img[base - 4, x - 1] = col if jk == 0 else P('dark')
-        img[base - 6, x] = P('dark'); img[base - 6, x + 1] = P('dark')
-        img[base - 7, x] = P('dark')
+        img[base - 6, x - 1] = col if jk == 0 else P('dark')      # an arm raised to the view / a backpack
+        img[base - 7, x - 1] = col if jk == 0 else P('dark')
+        img[base - 8, x] = P('dark'); img[base - 8, x + 1] = P('dark')
+        img[base - 9, x] = P('dark'); img[base - 9, x + 1] = P('dark')
 
 
 def draw_plume(P, img, z, fi):
