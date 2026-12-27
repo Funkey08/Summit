@@ -707,31 +707,36 @@ final class BuildContext {
         let pos = m.trail.position(at: walkAt)
         var hiker = pos.map { CGPoint(x: $0.x, y: $0.y) }, drawnTo = walkAt
         var hikerVisible = pos == nil ? false : (TrailShaping.visible(pts, at: walkAt) ?? false)
-        if let h = hiker {
-            // nearer foreground grounds and things (trees, rocks) paint over the route: a hiker there would vanish too
-            var fg: [CGPath] = []
-            for item in fore {
-                switch item.kind {
-                case .ground(let g) where g.polygon.count > 2:
-                    let p = CGMutablePath(); p.addLines(between: g.polygon); p.closeSubpath(); fg.append(p)
-                case .instance(let i):
-                    guard let a = assets[i.asset] else { continue }
-                    let p = CGMutablePath(), t = i.transform
-                    for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath, transform: t) }
-                    if !p.isEmpty { fg.append(p) }
-                default: continue
-                }
+        // nearer foreground grounds and things (trees, rocks) paint over the route: a hiker there would vanish too
+        var fg: [CGPath] = []
+        for item in fore {
+            switch item.kind {
+            case .ground(let g) where g.polygon.count > 2:
+                let p = CGMutablePath(); p.addLines(between: g.polygon); p.closeSubpath(); fg.append(p)
+            case .instance(let i):
+                guard let a = assets[i.asset] else { continue }
+                let p = CGMutablePath(), t = i.transform
+                for l in a.layers where l.tone == .base || l.tone == .line { p.addPath(l.path.cgPath, transform: t) }
+                if !p.isEmpty { fg.append(p) }
+            default: continue
             }
-            if let k = TrailModel.holdIndex(pts, hiker: h, progress: walkAt, view: viewport,
-                                            covered: { q in fg.contains { $0.contains(q) } }) {
-                hiker = pts[k].point; hikerVisible = pts[k].visible; drawnTo = pts[k].t
-            }
+        }
+        let covered = { (q: CGPoint) in fg.contains { $0.boundingBoxOfPath.contains(q) && $0.contains(q) } }
+        // the walk is paced along the route as it is SEEN: progress is the share of the visible route in view
+        // (drawn dashes inside the viewport, not under the foreground) walked so far. The hiker is always on a
+        // visible dash, and the walked line (the dashes up to the hiker, turned solid) always ends at the hiker:
+        // a route whose first stretch is out of sight (behind ridges, houses or trees) still shows its walk
+        if let (h, t) = TrailModel.seenWalk(pts, progress: progress, view: viewport, covered: covered) {
+            hiker = h; hikerVisible = true; drawnTo = t
+        } else if let h = hiker,
+                  let k = TrailModel.holdIndex(pts, hiker: h, progress: walkAt, view: viewport, covered: covered) {
+            hiker = pts[k].point; hikerVisible = pts[k].visible; drawnTo = pts[k].t
         }
         let camps = m.trail.camps.filter { $0.t >= routeFrom }.map { c -> TrailModel.CampMark in
             let p = m.trail.position(at: c.t)
             return TrailModel.CampMark(name: c.name, point: CGPoint(x: p?.x ?? 0, y: p?.y ?? 0),
                                        visible: p == nil ? false : (TrailShaping.visible(pts, at: c.t) ?? false),
-                                       reached: progress >= c.t - 1e-6)
+                                       reached: drawnTo >= c.t - 1e-6)
         }
         return TrailModel(points: pts, progress: drawnTo, hiker: hiker,
                           hikerVisible: hikerVisible, camps: camps, summit: CGPoint(x: m.summit.x, y: m.summit.y),

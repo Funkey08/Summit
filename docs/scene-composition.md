@@ -56,10 +56,20 @@ dashes, no walked line); a nearer ground drawn over the thing, or the ground its
 the outline to what is really seen, and gaps shorter than one dash are widened so they never draw as a stray
 dot. `"routeFrom": t` (0...1, top level, optional) is for a route that sets off beside or behind the
 viewpoint and first crosses the near ground (Aconcagua from Horcones, Arthur's Seat from Holyrood): the
-route is drawn only from that fraction of its length, where it enters the middle distance, and until the
-hiker reaches it they wait there (camps before it are not drawn). Pick t from the route points
+route is drawn only from that fraction of its length, where it enters the middle distance (camps before
+it are not drawn). Pick t from the route points
 (`--trail-stats P --dump` and the mountain file's `trail` t values): the start of the first run that lies
 on the middle-distance slopes.
+
+**The walk is paced along the route as it is seen.** The session's progress is the share walked of the
+drawn route in view: the dash segments inside the viewport (inset by the hiker's margin) and not under a
+nearer foreground, chained in route order. So the hiker always stands on a drawn dash, and the walked line
+(the dashes up to the hiker turned solid accent) always ends at the hiker, from the first seen dash at the
+start to the last one at the end, even where the real route's first half is behind ridges, houses or trees
+(Everest, Cho Oyu, Denali). Only a route with no drawn dash in view falls back to the hiker held at the
+route point in view nearest its progress. **Front clouds hide the route:** its dots, dashes, walked line and
+camps are not drawn where a cloud bank drifting in front of the mountain is (the hiker and the summit flag
+stay on top).
 
 ### `mountain` (all optional)
 

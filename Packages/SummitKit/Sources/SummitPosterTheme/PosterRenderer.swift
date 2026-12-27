@@ -88,7 +88,7 @@ public final class PosterRenderer {
             drawTrains(cg, t)
             drawKites(cg, t, unit: unit)
             drawHeadlamps(cg, t, unit: unit)
-            if showsTrail { drawTrail(cg, unit: unit) }
+            if showsTrail { drawTrail(cg, unit: unit, t: t) }
         }
         layer(.fore)
         dynamic {
@@ -1052,12 +1052,28 @@ public final class PosterRenderer {
         return p.indices.filter { keep[$0] }.map { p[$0] }
     }
 
-    func drawTrail(_ cg: CGContext, unit px: Double) {
+    func drawTrail(_ cg: CGContext, unit px: Double, t: Double = 0) {
         let tr = scene.trail
         let label = palette.ink("label")
         let pts = tr.points
         guard !pts.isEmpty else { return }
         cg.saveGState()
+        // the route runs on the mountain, behind the cloud banks drifting in front of it: its dots, dashes, walked
+        // line and camps are not drawn where a front cloud is (the hiker and the summit flag stay on top)
+        cg.saveGState()
+        let clouds = CGMutablePath()
+        for c in scene.frontClouds {
+            guard let a = assets[c.asset] else { continue }
+            let ct = cloudTransform(c, x: c.x(at: t))
+            for l in a.layers where l.tone == .base || l.tone == .line { clouds.addPath(l.path.cgPath, transform: ct) }
+        }
+        if !clouds.isEmpty {
+            let out = CGMutablePath()
+            out.addRect(CGRect(x: -4000, y: -4000, width: 9600, height: 8900))
+            out.addPath(clouds)
+            cg.addPath(out)
+            cg.clip(using: .evenOdd)
+        }
         cg.setLineCap(.round)
         cg.setLineJoin(.round)
         // the route behind ridges: dots evenly spaced along each hidden stretch (from the switch into it to the
@@ -1161,6 +1177,9 @@ public final class PosterRenderer {
             let x = Double(c.point.x), y = Double(c.point.y)
             fill(cg, [CGPoint(x: x - tent, y: y), CGPoint(x: x, y: y - tent * 1.5), CGPoint(x: x + tent, y: y)], c.reached ? Self.accent : label.alpha(0.8))
         }
+        cg.restoreGState()   // end of the cloud clip
+        cg.setLineCap(.round)
+        cg.setLineJoin(.round)
         // the summit flag
         let sx = Double(tr.summit.x), sy = Double(tr.summit.y)
         cg.setStrokeColor(label.cgColor)

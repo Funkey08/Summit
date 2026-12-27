@@ -600,6 +600,43 @@ extension TrailModel {
             .min { abs(pts[$0].t - progress) < abs(pts[$1].t - progress) }
     }
 
+    /// The walk paced along the route as it is seen: the drawn segments (both ends visible) inside `view` (inset by
+    /// `hikerInset`) and not `covered`, chained in route order; `progress` (0...1) is the share of their length
+    /// walked. Returns the hiker's point and the route t it stands at, always on a drawn dash, so the walked line
+    /// (``visibleRuns(_:upto:)`` at that t) ends exactly at the hiker. Nil when no drawn segment is in view.
+    public static func seenWalk(_ pts: [Point], progress: Double, view: CGRect,
+                                covered: (CGPoint) -> Bool = { _ in false }) -> (CGPoint, Double)? {
+        let v = view.insetBy(dx: hikerInset, dy: hikerInset)
+        let shown = pts.map { $0.visible && v.contains($0.point) && !covered($0.point) }
+        var segs: [(Int, Double)] = [], total = 0.0
+        for k in pts.indices.dropFirst() where shown[k - 1] && shown[k] && pts[k].t >= pts[k - 1].t {
+            let len = hypot(Double(pts[k].point.x - pts[k - 1].point.x), Double(pts[k].point.y - pts[k - 1].point.y))
+            segs.append((k, len)); total += len
+        }
+        guard total > 1e-9 else { return nil }
+        var want = max(0, min(1, progress)) * total
+        var k = segs[segs.count - 1].0, f = 1.0
+        for (j, len) in segs {
+            if want <= len { k = j; f = len > 1e-9 ? want / len : 1; break }
+            want -= len
+        }
+        let a = pts[k - 1], b = pts[k], span = b.t - a.t
+        if span <= 1e-12 {
+            // repeated t: the walked line takes every point of that t, so the hiker stands on the last of them
+            var e = k
+            while e + 1 < pts.count, pts[e + 1].visible, pts[e + 1].t - b.t <= 1e-12 { e += 1 }
+            return (pts[e].point, b.t)
+        }
+        if f >= 1 {
+            var e = k
+            while e + 1 < pts.count, pts[e + 1].visible, pts[e + 1].t - b.t <= 1e-12 { e += 1 }
+            return (pts[e].point, b.t)
+        }
+        let p = CGPoint(x: Double(a.point.x) + Double(b.point.x - a.point.x) * f,
+                        y: Double(a.point.y) + Double(b.point.y - a.point.y) * f)
+        return (p, a.t + span * f)
+    }
+
     /// The visible runs of the route (the dashed line): consecutive visible points, split wherever the route
     /// passes out of sight. With `upto`, only the part walked by then: each run is cut at t = `upto`, its last
     /// point interpolated on the drawn segment (never a link to a point off the drawn route), so the walked line
