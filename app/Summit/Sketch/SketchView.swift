@@ -32,7 +32,9 @@ struct SketchView: View {
         }
         .padding(.top, TopBar.height + 6)
         .padding(.horizontal, 32)
-        .padding(.bottom, 22)
+        // At the 1100x720 minimum the strip and the page (plus their 6 pt offset shadows) touched
+        // the window foot: a wider bottom margin there; 820 pt high keeps 22 (postcard art unchanged).
+        .padding(.bottom, compact ? 34 : 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Palette.kraft)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { area = $0 }
@@ -83,6 +85,14 @@ struct SketchView: View {
 
 /// The paper strip under the postcard: Surprise me with its season, and the
 /// preview clock (scrub along the climb to see the light change).
+extension VerticalAlignment {
+    private enum SeasonRow: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+    /// Lines the season choices up with the middle of the Surprise button.
+    static let seasonRow = VerticalAlignment(SeasonRow.self)
+}
+
 struct SketchDarkroom: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -95,14 +105,20 @@ struct SketchDarkroom: View {
     var body: some View {
         let f = PeakFacts(mountain: mountain)
         PaperCard(padding: 14, radius: 12) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center, spacing: 18) {
+            // 4 pt (not 12): the season kicker now hangs 8 pt above the button, so the strip keeps its
+            // height (the postcard above, and so the sketch art, stay exactly the same size).
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .seasonRow, spacing: 18) {
                     surprise
+                        .alignmentGuide(.seasonRow) { d in d[VerticalAlignment.center] }
+                    // The season choices centre on the Surprise button (their kicker hangs above);
+                    // centring the whole block put the choices 9 pt below the button's middle.
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Season").kickerStyle(size: 10)
                         IconSegments(items: seasonItems, selection: model.sketchSeasonChoice, labelsAlways: true) { s in
                             withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { model.chooseSketchSeason(s) }
                         }
+                        .alignmentGuide(.seasonRow) { d in d[VerticalAlignment.center] }
                     }
                     Spacer(minLength: 0)
                 }
@@ -137,24 +153,29 @@ struct SketchDarkroom: View {
             HStack(spacing: 10) {
                 Image(systemName: "dice.fill")
                     .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Palette.accent)
                     .rotationEffect(.degrees(diceTurns * 180))
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Surprise me").font(Typo.body(14, .bold))
                     Text(model.sketchSeasonChoice.map { "a mountain in \($0.lookLabel.lowercased())" } ?? "any mountain, any season")
                         .font(Typo.body(11, .medium))
-                        .opacity(0.88)
+                        .foregroundStyle(Palette.muted)
                         .contentTransition(.opacity)
                 }
                 .fixedSize()
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Palette.ink)
             .padding(.leading, 16)
             .padding(.trailing, 20)
             .frame(height: 52)
-            .background(
-                Capsule().fill(Palette.accent)
-                    .background(Capsule().fill(Palette.accentDeep).offset(y: 4))
-            )
+            // A quiet printed button (paper, hairline ink outline, offset kraft shadow, accent dice):
+            // Begin the climb on the notebook page is the screen's one orange call.
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 26, style: .circular)
+                shape.fill(Palette.paper)
+                    .overlay(shape.inset(by: 0.5).stroke(Palette.ink.opacity(0.28), lineWidth: 1))
+                    .background(shape.fill(Palette.kraftDeep.opacity(0.55)).offset(y: 3))
+            }
         }
         .buttonStyle(PressableStyle())
         .help("A random shape, landscape, height and name, in the chosen season")
@@ -223,8 +244,9 @@ enum Notebook {
 /// lines, and its content sits just above the lower rule, like writing on a line.
 nonisolated struct RuledColumn: Layout {
     var rule: CGFloat
-    /// Gap between a row's content and the rule under it.
-    var lift: CGFloat = 3
+    /// Gap between a row's content and the rule under it: 0, so pills, the stepper, the switches
+    /// and the buttons stand ON their line (a 3 pt lift left every control floating over it).
+    var lift: CGFloat = 0
 
     private func slot(_ h: CGFloat) -> CGFloat { max(1, ((h + lift) / rule).rounded(.up)) * rule }
 
@@ -326,7 +348,8 @@ struct SketchControls: View {
                 BlankLine()
             }
             Text("Name").kickerStyle(size: 10).onRule()
-            HStack(spacing: 8) {
+            // The name is written on its line; the small redraw button stands on the same line.
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
                 TextField("", text: $model.sketch.name)
                     .textFieldStyle(.plain)
                     .font(FontPairing.current == .classic ? Typo.body(16, .medium) : Typo.poster(19))
@@ -340,8 +363,10 @@ struct SketchControls: View {
                 }
                 .buttonStyle(OutlineButtonStyle(height: Notebook.pill))
                 .background(RoundedRectangle(cornerRadius: 10).fill(Palette.paper))
+                .alignmentGuide(.lastTextBaseline) { d in d[.bottom] - RuledColumn.baselineLift }
                 .help("Another name")
             }
+            .onRule()
             HStack(spacing: 20) {
                 Text("Minutes").kickerStyle(size: 10).frame(width: 96, alignment: .leading)
                 Text("Summit height").kickerStyle(size: 10)
@@ -385,20 +410,14 @@ struct SketchControls: View {
                     .foregroundStyle(Palette.muted)
                     .contentTransition(.numericText())
             }
-            // (not on the rule: the chart's lid is that rule, so the label keeps a few points off it)
-            // The chart box runs from one rule to another (its top on a rule, its paper and
-            // frame carried down over the row's 3 pt lift onto the next), never stopping just
-            // short of a rule.
+            .onRule()
+            // The chart box runs from one rule to another (its lid is the rule the label is written on).
             let chart = (compact ? 1 : 2) * Notebook.rule
-            Color.clear
-                .frame(height: chart - 3)
-                .overlay(alignment: .top) {
-                    // Inset inside its box so the summit dot at the right end is not cut in half.
-                    TrailProfile(mountain: m, inset: 6)
-                        .frame(height: chart)
-                        .background(Palette.paper)
-                        .overlay(Rectangle().strokeBorder(Palette.ink.opacity(0.14), lineWidth: 1))
-                }
+            // Inset inside its box so the summit dot at the right end is not cut in half.
+            TrailProfile(mountain: m, inset: 6)
+                .frame(height: chart)
+                .background(Palette.paper)
+                .overlay(Rectangle().strokeBorder(Palette.ink.opacity(0.14), lineWidth: 1))
             HStack(spacing: 10) {
                 Button {
                     withAnimation(Motion.standard) { model.redrawRidges() }
