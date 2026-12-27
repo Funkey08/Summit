@@ -157,6 +157,102 @@ def extras(style):
     return f
 
 
+# ---- evening cycle 2 (lead fault: "the lowlands are a flat green haze band"): the far shore between the lake and
+# the forest skirt becomes Fujiyoshida/Kawaguchi country: a patchwork of rice and tea fields, wooded knolls in a
+# darker value step, and clusters of low houses with grey-blue tiled roofs grown among them (no rows). Drawn only
+# on the shore band's own forest/grass pixels, before the motifs, so the knoll, pagoda and bank stay in front.
+LOW = dict(
+    DAY=dict(fields=[(122, 164, 86), (106, 152, 80), (140, 174, 94), (94, 140, 76)], wood=(44, 98, 60),
+             wall=(236, 230, 212), roof=(84, 92, 112), roof2=(150, 86, 64), window=None),
+    NIGHT=dict(fields=[(26, 50, 62), (32, 58, 70), (22, 44, 56), (36, 62, 74)], wood=(10, 26, 38),
+               wall=(44, 52, 76), roof=(16, 18, 38), roof2=(30, 24, 44), window=(255, 206, 132)),
+    DAWN=dict(fields=[(110, 118, 84), (92, 108, 78), (138, 128, 96), (78, 96, 72)], wood=(40, 60, 58),
+              wall=(232, 206, 196), roof=(72, 64, 92), roof2=(150, 84, 82), window=None),
+)
+_eve1_extras = extras
+
+
+def lowlands(img, lab, pal, seed=5):
+    import numpy as np
+    from PIL import ImageDraw
+    W, H = img.size
+    lab = lab.astype(np.int32)
+    wat = lab == T.WATER_L
+    rows = np.nonzero(wat.mean(axis=1) > 0.5)[0]
+    if not len(rows):
+        return img
+    yw = int(rows.min())
+    mat = np.where((lab >= 1) & (lab < T.SKY0) & ~wat, (lab - 1) // (3 * T.NH), -1)
+    land = (mat == T.FOREST) | (mat == T.GRASS)
+    y0, y1 = int(yw - 0.085 * H), int(yw - 0.006 * H)
+    rng = np.random.default_rng(seed)
+    dr = ImageDraw.Draw(img)
+
+    def ok(xa, ya, xb, yb):
+        xa, xb = max(0, int(xa)), min(W - 1, int(xb))
+        ya, yb = max(0, int(ya)), min(H - 1, int(yb))
+        return xb > xa and yb >= ya and land[ya:yb + 1, xa:xb + 1].all()
+    # field patchwork: wide, short parcels in loose rows (perspective), colours one small step off the band's green
+    fh = H * 0.006
+    y = y0 + 0.45 * (y1 - y0)
+    while y < y1 - fh:
+        x = rng.uniform(0, W * 0.03)
+        hrow = fh * (0.8 + 0.6 * (y - y0) / max(1, y1 - y0))
+        while x < W:
+            w = W * rng.uniform(0.025, 0.06)
+            if rng.random() < 0.4 and ok(x, y, x + w, y + hrow):
+                dr.rectangle([x, y, x + w - max(1, W * 0.0015), y + hrow - max(1, H * 0.0009)],
+                             fill=pal["fields"][int(rng.integers(len(pal["fields"])))])
+            x += w
+        y += hrow
+    # wooded knolls: domes in a darker value step rising out of the band (base on the band, so grounded)
+    knolls = []
+    for _ in range(14):
+        cx, w = rng.uniform(0, W), W * rng.uniform(0.06, 0.13)
+        yb = rng.uniform(y0 + 0.55 * (y1 - y0), y1)
+        hh = H * rng.uniform(0.018, 0.032)
+        if ok(cx - w / 2, yb - 2, cx + w / 2, yb):
+            xs = np.linspace(cx - w / 2, cx + w / 2, 32)
+            top = yb - hh * np.sin(np.linspace(0, np.pi, 32)) ** 0.6
+            dr.polygon(list(zip(xs, top)) + [(cx + w / 2, yb), (cx - w / 2, yb)], fill=pal["wood"])
+            knolls.append((cx, yb, w))
+            if len(knolls) >= 5:
+                break
+    land = land.copy()
+    # house clusters grown at the knolls' feet and among the fields (tight groups, varied widths, tiled roofs);
+    # drawn nearest-last so lower (nearer) houses overlap the ones behind
+    centres = [(cx + rng.choice([-0.4, 0.4]) * w, yb) for cx, yb, w in knolls]
+    centres += [(rng.uniform(0.35, 0.95) * W, rng.uniform(y0 + 0.6 * (y1 - y0), y1 - 0.008 * H)) for _ in range(2)]
+    houses = []
+    for cx, cy in centres:
+        for _ in range(int(rng.integers(4, 9))):
+            hw = W * rng.uniform(0.007, 0.012)
+            houses.append((cy + rng.normal(0, H * 0.004), cx + rng.normal(0, W * 0.012), hw))
+    for yb, x, hw in sorted(houses):
+        if True:
+            yb = min(yb, y1)
+            wh, rh = hw * 0.5, hw * 0.42
+            if not ok(x - hw / 2, yb - 1, x + hw / 2, yb):
+                continue
+            dr.rectangle([x - hw / 2, yb - wh, x + hw / 2, yb], fill=pal["wall"])
+            roof = pal["roof2"] if rng.random() < 0.15 else pal["roof"]
+            dr.polygon([(x - hw * 0.62, yb - wh), (x + hw * 0.62, yb - wh), (x + hw * 0.4, yb - wh - rh),
+                        (x - hw * 0.4, yb - wh - rh)], fill=roof)
+            if pal["window"] and rng.random() < 0.6:
+                s = max(1.0, hw * 0.14)
+                dr.rectangle([x - s, yb - wh * 0.7, x + s, yb - wh * 0.7 + s * 1.4], fill=pal["window"])
+    return img
+
+
+def extras(style):
+    base = _eve1_extras(style)
+    key = "NIGHT" if style.get("stars") else ("DAWN" if style.get("sun_alt", 40) < 15 else "DAY")
+
+    def f(img, sc, lab, ss):
+        return base(lowlands(img, lab, LOW[key]), sc, lab, ss)
+    return f
+
+
 def main():
     t0 = time.time()
     pass
