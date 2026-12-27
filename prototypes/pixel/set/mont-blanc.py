@@ -167,6 +167,19 @@ def massif(c):
     # sampled further left lower down, so shade planes run down-right from each summit (no vertical seams)
     falls = np.zeros(W, bool)
     falls[3:-3] = top[6:] - top[:-6] > 1
+    # cycle 5: a lit run narrower than 6 columns between shade planes drew a thin diagonal white/grey streak
+    # down the Gouter side (read as a drip / light beam): such short lit runs take the shade
+    x = 0
+    while x < W:
+        if not falls[x]:
+            x2 = x
+            while x2 < W and not falls[x2]:
+                x2 += 1
+            if x2 - x < 6 and x > 0 and x2 < W:
+                falls[x:x2] = True
+            x = x2
+        else:
+            x += 1
     for x in range(W):
         for y in range(top[x], VALLEY_T[x] + 1):
             xs_ = int(np.clip(x - (y - top[x]) * 0.6 + swob[y], 0, W - 1))
@@ -228,18 +241,9 @@ def massif(c):
                 x = xc + dx
                 if 0 <= x < W and m[y, x] and y > top[x] + 2:
                     c[y, x] = I['gr1' if dx == 0 else ('gr2' if dx < w - 1 else 'gr3')]
-    # glacier tongues reaching down toward the valley (ref-1: Bossons is the long one under the dome)
-    for (x0, ln, w0, drift) in ((214, 30, 8, 0.12), (242, 24, 6, 0.18)):
-        y0 = int(sl[x0]) - 2
-        e = vnoise(80, 4, x0, 1.0)
-        for i in range(ln):
-            y = y0 + i
-            w = max(1, int(round(w0 * (1 - i / ln) ** 0.7)) + (e[i] if i < ln - 4 else 0))
-            xc = int(round(x0 + i * drift))
-            for dx in range(w):
-                x = xc + dx
-                if 0 <= x < W and m[y, x]:
-                    c[y, x] = I['sn1' if dx < w - 2 else 'sn2']
+    # glacier tongues: drawn in bossons() after the forest (broad Bossons + short Taconnaz), not here
+    global SL
+    SL = sl.copy()
     # no 1-px lines on the massif: a 1-px feature between two equal neighbours takes their colour
     for _ in range(2):
         a, mm, b = c[:, :-2], c[:, 1:-1], c[:, 2:]
@@ -252,6 +256,7 @@ def massif(c):
 
 
 VALLEY_T = None
+SL = None
 
 
 def valley_side(c):
@@ -279,18 +284,70 @@ def valley_side(c):
 
 
 def bossons(c):
-    """The Glacier des Bossons tongue (ref-1): it pours from under the dome down through the forest toward the
-    valley floor, narrowing, lit on its left edge, its snout hidden by the near slope."""
+    """Cycle 5 (ref-1, auditor sev-1 'vertical white drips'): the Glacier des Bossons as ONE broad glacier: a wide
+    basin under the dome narrowing down-right through the rock band (an icefall of serac blocks where it steepens)
+    and into the forest, its body crossed by bowed crevasse bands, lit on the left, shaded on the right with a grey
+    lateral moraine, ending in a ragged blue-grey serac front above the forest floor. The Taconnaz to its right is
+    a short tapered tongue that stays on the mountain (ends at the rock band)."""
     t = VALLEY_T
-    e = vnoise(80, 5, 91, 1.2)
-    for i in range(34):
-        y = t[214] - 10 + i
-        w = max(2, int(round(9 - i * 0.16)) + e[i])
-        x0 = 212 + int(round(i * 0.35))
-        for dx in range(w):
-            x = x0 + dx
-            if 0 <= x < W and 0 <= y < H:
-                c[y, x] = I['sn1' if dx < 2 else ('sn2' if dx < w - 1 else 'sn3')]
+    q = np.random.default_rng(93)
+    e = vnoise(120, 4, 94, 1.0)
+    def body(y0, y1, x_top, x_bot, w_top, w_bot, front_rows, crev, seracs, seed):
+        jl = vnoise(120, 5, seed, 1.2)
+        jr = vnoise(120, 4, seed + 1, 1.3)
+        spans = []
+        for i, y in enumerate(range(y0, y1)):
+            f = i / max(1, y1 - y0 - 1)
+            xc = x_top + (x_bot - x_top) * f
+            w = w_top + (w_bot - w_top) * f ** 0.8
+            xl = int(round(xc - w / 2)) + jl[i]
+            xr = int(round(xc + w / 2)) + jr[i]
+            spans.append((y, xl, xr))
+        for i, (y, xl, xr) in enumerate(spans):
+            n = y1 - 1 - y                                   # rows above the snout
+            for x in range(max(0, xl), min(W, xr)):
+                u = (x - xl) / max(1, xr - xl)               # 0 left (lit) .. 1 right (shade)
+                nm = 'sn0' if u < 0.38 else ('sn1' if u < 0.78 else 'sn2')
+                if n < front_rows:                           # serac front: blue-grey ice face under a lit lip
+                    nm = 'sn3' if n < front_rows - 1 or u > 0.6 else 'sn1'
+                c[y, x] = I[nm]
+            # lateral moraine on the shaded right edge where the tongue is in the forest (2 px, grey)
+            if y >= t[min(W - 1, xr)] - 6 and n >= front_rows:
+                for x in (xr, xr + 1):
+                    if 0 <= x < W:
+                        c[y, x] = I['gr1']
+        # crevasse bands: bowed arcs across the body (ends curve up-glacier), each broken in 1-2 places,
+        # 2 rows (dark crack + its shaded lip), spaced irregularly
+        y = y0 + 8
+        while y < y1 - front_rows - 2:
+            i = y - y0
+            _, xl, xr = spans[i]
+            wd = xr - xl
+            for x in range(xl + 1, xr - 1):
+                u = (x - xl) / max(1, wd) * 2 - 1
+                yy = y - int(round(3.2 * u * u))
+                if y0 <= yy < y1 - 1:
+                    c[yy, x] = I['sn2' if u < 0.3 else 'sn3']
+                    if abs(u) < 0.75:
+                        c[yy + 1, x] = I['sn2' if u < 0.3 else 'sn3']
+            y += int(q.integers(6, 9))
+        # icefall: where the glacier steepens over the rock band, a row of serac blocks (each 2-4 px, lit top/left,
+        # blue shade right), offset rows so they never line up
+        for (ys, k) in seracs:
+            _, xl, xr = spans[ys - y0]
+            x = xl + int(q.integers(0, 2))
+            while x < xr - 1:
+                bw = int(q.integers(2, 5))
+                dy = int(q.integers(0, 2))
+                for xx in range(x, min(x + bw, xr)):
+                    c[ys + dy, xx] = I['sn0']
+                    c[ys + dy + 1, xx] = I['sn2' if xx == x + bw - 1 else 'sn1']
+                    c[ys + dy + 2, xx] = I['sn3']
+                x += bw + int(q.integers(1, 3))
+    # Bossons: from the dome's snow (y ~ SL) to its snout in the forest; the near slope hides its foot
+    y0 = int(SL[205]) - 4
+    body(y0, t[222] + 12, 204, 223, 26, 9, 3, True, ((y0 + 12, 0),), 95)
+    # (the Taconnaz tongue read as a second thin drip beside the rock; one broad glacier only)
 
 
 def mist(c):
@@ -401,8 +458,7 @@ def frame(night):
     massif(c)
     valley_side(c)
     bossons(c)
-    if not night:
-        mist(c)
+    # (cycle 5: the valley mist strip read as a pasted snow band (auditor c4) and ref-1 has none at noon; off)
     land = np.zeros((H, W), bool)
     land[60:] = True
     land &= ~np.isin(c, [I['star'], I['cl0'], I['moon'], I['lamp']])
