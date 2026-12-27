@@ -435,7 +435,7 @@ def paint_farm(P, img, night, lights):
     del fe
 
 
-def araucaria(img, P, cx, base, h):
+def araucaria(img, P, cx, base, h, tw=2):
     """Cook pine (Araucaria columnaris, ref-4): a narrow column that curves a little toward the light, its
     short branches in irregular clumps (dense runs of 2-4 whorls, then gaps where the trunk shows), each branch
     a short upturned foliage pad of its own length, the two sides never matching (c6: lead-review-c5 'ladder')."""
@@ -451,6 +451,8 @@ def araucaria(img, P, cx, base, h):
         x = int(round(tx(y)))
         put(img, x, y, tr[0])
         put(img, x + 1, y, tr[1])
+        if tw > 2 and (base - y) < h * 0.85:                      # c7: a near trunk is thicker below the crown
+            put(img, x + 2, y, tr[1])
     top_n = int(h * 0.10)
     for k in range(top_n):                                        # the leader: a slim lit spike
         y = base - h + k
@@ -734,7 +736,7 @@ class Scene:
         # now stand truly near, at the foot of the Perkasa lawn below the frame's bottom edge (trunks run out of
         # the frame), so their size is that of the nearest things in view, not of the village's distance
         caribbean_pine(land, P, 18, H + 8, 132, rng(11), tw=4, sc=1.35)
-        araucaria(land, P, 300, H + 8, 104)
+        araucaria(land, P, 300, H + 8, 104, tw=3)
         self.base = land
         # clouds only on the forest under the rock, never over the farm hills or in front of the pines
         self.cmask = (YY < ROCK_FOOT[XX] - 4) | (YY >= FARM[XX] - 3) | (land != pre_pines)
