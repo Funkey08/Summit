@@ -17,7 +17,7 @@ import terrain as T  # noqa: E402
 LAND = dict(
     treeline=900, forest_slope=8, grass_slope=14, grass_below=1500,   # taiga flats, tundra on the foothills
     # late August: the massif white down to ~2,300 m, foothills bare with snow only in the high gullies
-    snow=dict(line=2300, amp=160, wavelength_m=1500, slope_lo=40, slope_max=62, slope_m_per_deg=30,
+    snow=dict(line=2300, amp=160, wavelength_m=1500, slope_lo=48, slope_max=75, slope_m_per_deg=30,
               sun_az=180, aspect_m=150, seed=7),
     haze_km=[10.0, 30.0, 60.0], mode=11, min_area=6000, lake_tol=0.0,   # Reflection Pond: no mirror yet
     flat_tone={1: 1, 2: 1, 3: 1},                            # foothill rock, forest, tundra: one calm ink per haze step
@@ -53,7 +53,7 @@ NIGHT = T.moonlit(NIGHT, tone_edges=[0.22, 0.5])
 
 DUSK = dict(
     # late-summer evening: the sun low in the north-west paints the massif rose and apricot over shadowed flats
-    sun_az=300, sun_alt=5, tone_edges=[0.28, 0.58], shadow_below=1400, shadow_amp=150,
+    sun_az=300, sun_alt=5, tone_edges=[0.28, 0.58], shadow_below=2100, shadow_amp=150,   # foothills in shade
     sky=[(252, 206, 156), (246, 184, 150), (226, 164, 160), (196, 150, 172), (160, 136, 178),
          (128, 120, 176), (98, 102, 166), (78, 86, 152)],
     sky_inks=[(252, 206, 156), (232, 166, 158), (180, 148, 180), (124, 126, 184)],
