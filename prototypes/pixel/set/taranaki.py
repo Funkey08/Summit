@@ -124,7 +124,7 @@ class Scene:
                 side = 1 if dxx > 0 else 0                           # right flank one step darker (ref-1)
                 if veg:
                     k = 1 + side
-                    if t > 0.80 + zj:
+                    if t > 0.80 + zj * 2.2 + (f_rib2(x * 0.21 + 7) - 0.5) * 0.08:
                         k += 1
                     if gully:
                         k = min(4, k + 2)
@@ -132,7 +132,7 @@ class Scene:
                         k = max(0, k - 1)
                     img[y, x] = scrub[k]
                 else:
-                    k = side + (1 if t > 0.28 else 0)
+                    k = side + (1 if t > 0.30 + zj * 1.8 + (f_rib2(x * 0.19 + 3) - 0.5) * 0.10 else 0)
                     if gully:
                         k = min(4, k + 2)
                     elif lit_rib:
@@ -140,10 +140,14 @@ class Scene:
                     img[y, x] = rock[k]
         # late-summer snow: a few white streaks in the top gullies just right of the summit (ref-1)
         sn = P.ramp('snow')
-        for (a, l0, l1, w) in ((0.10, 3, 15, 2), (0.24, 5, 20, 2), (0.40, 6, 13, 2), (-0.12, 4, 9, 2)):
+        fs = vnoise(35)
+        for (a, l0, l1, w) in ((0.07, 2, 14, 2), (0.34, 5, 19, 2), (0.62, 7, 13, 2), (-0.22, 4, 9, 2),
+                               (0.48, 15, 22, 2)):
             for dy in range(l0, l1):
-                xc = sx + int(round(math.tan(a) * (dy + 4)))
-                ww = w + (1 if l0 + 2 < dy < l1 - 3 else 0)
+                if fs(dy * 0.5 + a * 40) > 0.80 and l0 + 2 < dy < l1 - 2:
+                    continue                                  # broken where a rib crosses
+                xc = sx + int(round(math.tan(a) * (dy + 4) + (fs(dy * 0.3 + a * 17) - 0.5) * 1.4))
+                ww = w
                 for k in range(ww):
                     x, y = xc + k, YA + dy
                     if mask[y, x] and y > top[x] + 1:
