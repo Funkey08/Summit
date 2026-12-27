@@ -929,9 +929,13 @@ def near_shore(c, shore, night):
     boulder(226, 164, 15, 8, 1)
     boulder(290, 177, 22, 13, 2)
     boulder(103, 190, 12, 7, 3)
-    # cotton grass (Eriophorum scheuchzeri, ref-1, ref-2): thin stems, drooping white tufts, in clumps
+    # cotton grass (Eriophorum scheuchzeri, ref-1, ref-2): white heads on stems rising out of a sedge mass.
+    # cycle 5 (auditor c4: one stamp repeated, 1-px stems): each clump grows from its own sedge tussock (2-px
+    # blades in two values, its own width and height) that hides the lower stems; heads differ in size
+    # (2x2 buds to 4x3 open tufts), height and nod, and stems show only a few pixels above the tussock
     def clump(cx, base, n, hmin, hmax, seed, spread=10):
         q = np.random.default_rng(seed)
+        heads = []
         for k in range(n):
             x = cx + int(q.integers(-spread, spread + 1))
             b = min(H - 1, base + int(q.integers(-3, 3)) + (abs(x - cx) * 3) // max(4, spread))
@@ -940,24 +944,36 @@ def near_shore(c, shore, night):
             for i in range(hgt):
                 xx = x + (lean if i > hgt * 0.55 else 0)
                 c[b - i, xx] = I['stem']
-                if i < hgt * 0.5:                                       # sedge leaves sheathe the lower stem
-                    c[b - i, xx + (1 if (k + i // 3) % 2 else -1)] = I['tf2']
-            hx, hy = x + lean, b - hgt
-            shape = int(q.integers(0, 3))
-            # a fluffy tuft, 3 px wide, hanging a little to the lean side
-            cells = [(-1, 0), (0, 0), (1, 0), (-1, -1), (0, -1), (1, -1), (0, -2)]
-            if shape == 1:
-                cells += [(-1, -2), (2, 0)]
-            elif shape == 2:
-                cells += [(1, -2), (-2, -1)]
+            heads.append((x + lean, b - hgt, int(q.integers(0, 4)), lean))
+        # the tussock: a mound of upright 2-px blades over the stems' lower part
+        tw = 2 * spread + 6
+        th = max(3, int((hmin + hmax) * 0.28) + int(q.integers(-1, 2)))
+        for j in range(0, tw, 2):
+            x = cx - tw // 2 + j
+            u = abs(j - tw / 2) / (tw / 2)
+            bh = max(1, int(round(th * (1 - u ** 2))) + int(q.integers(-1, 2)))
+            yb = min(H - 1, base + 1 + int(u * 3))
+            for i in range(bh):
+                for dx in (0, 1):
+                    if 0 <= x + dx < W and 0 <= yb - i < H:
+                        c[yb - i, x + dx] = I['tf1' if (i >= bh - 1 and j < tw * 0.6) else 'tf2']
+        for (hx, hy, shape, lean) in heads:
+            if shape == 0:                                          # a 2x2 bud
+                cells = [(0, 0), (1, 0), (0, -1), (1, -1)]
+                under = [(0, 1)]
+            elif shape == 1:                                        # a round tuft
+                cells = [(-1, 0), (0, 0), (1, 0), (-1, -1), (0, -1), (1, -1), (0, -2)]
+                under = [(0, 1), (lean or 1, 1)]
+            elif shape == 2:                                        # a wide open tuft, nodding
+                cells = [(-1, 0), (0, 0), (1, 0), (2, 0), (-1, -1), (0, -1), (1, -1), (0, -2), (1, -2)]
+                under = [(0, 1), (1, 1)]
+            else:                                                   # a lopsided tuft
+                cells = [(-2, -1), (-1, 0), (0, 0), (1, 0), (-1, -1), (0, -1), (0, -2)]
+                under = [(-1, 1), (0, 1)]
             for (dx, dy) in cells:
                 c[hy + dy, hx + dx] = I['cg0']
-            c[hy + 1, hx] = I['cg1']                                    # the drooping, shaded underside
-            c[hy + 1, hx + (1 if lean >= 0 else -1)] = I['cg1']
-            # sedge blades at the foot
-            for (dx, dh) in ((-1, 3), (1, 4), (-2, 2), (2, 2)):
-                for j in range(dh):
-                    c[b - j, x + dx] = I['tf2'] if j < dh - 1 else I['tf1']
+            for (dx, dy) in under:
+                c[hy + dy, hx + dx] = I['cg1']                      # the shaded underside
     clump(124, 186, 12, 8, 12, 1, 15)
     clump(166, 180, 4, 5, 8, 2, 4)
     clump(196, 197, 17, 7, 15, 3, 20)
