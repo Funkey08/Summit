@@ -235,11 +235,25 @@ class Scene:
                 continue
             for y in range(int(cr[x]), H):
                 d = y - cr[x]
-                lit = x > 111 + (y - 117) * 0.1 if x > 100 else ns(x / 7.0, y / 10.0) > 0.62
+                xd = 111 - (y - 117) * 0.45 + (ns(y / 6.0, 40.0) - 0.5) * 8      # the ridge's spine
+                fold = ns((x - d * 0.7) / 8.0 + 60, d / 12.0)
+                lit = (x > xd and fold > 0.3) or (x <= xd and fold > 0.72)
                 c = gr[1] if lit else gr[2]
                 if d < 2:
                     c = gr[0] if lit else gr[1]
+                # mown hay plots on the lower left face: pale slanted parcels with a darker uncut edge
+                u, v = x + (y - 140) * 1.4, y - 0.35 * x
+                if (d > 21 or (x < 36 and d > 6)) and x < 100 and int(u // 22) % 3 != 1:
+                    c = gr[0] if (u % 22) > 2 else gr[2]
                 land[y, x] = c
+        rs = rng(55)                                            # hay stooks on the mown plots, ~3-4 m tall
+        for _ in range(60):
+            x = int(4 + rs.random() * 92)
+            y = int(cr[x] + 8 + rs.random() * 30)
+            if 0 <= y < H and land[y, x] == gr[0] and land[y - 3, x] == gr[0] and land[y, x + 2] == gr[0]:
+                for (dx, dy, cc) in ((0, -3, 1), (1, -3, 1), (-1, -2, 1), (0, -2, 0), (1, -2, 0), (2, -2, 1),
+                                     (-1, -1, 1), (0, -1, 0), (1, -1, 0), (2, -1, 2)):
+                    put(land, x + dx, y + dy, P.ramp('hay')[cc])
         # the pine plantation: a dark band a few px below the crest, its top edge a row of crowns
         rp = rng(51)
         for x in range(36, 196):
@@ -390,8 +404,8 @@ class Scene:
                 fg[y, x] = c
         # flower drifts: 2x2 heads clustered in a few broad patches, density fading at patch edges
         rf = rng(73)
-        for (px, py, rx_, ry_, col, n) in ((30, 176, 26, 6, 0, 46), (120, 184, 22, 4, 1, 30),
-                                           (206, 186, 30, 4, 0, 40), (80, 172, 14, 4, 1, 18)):
+        for (px, py, rx_, ry_, col, n) in ((30, 177, 18, 4, 0, 80), (122, 181, 14, 3, 1, 60),
+                                           (214, 181, 18, 3, 0, 70), (82, 174, 10, 3, 1, 34), (156, 178, 9, 2, 0, 26)):
             for _ in range(n):
                 a, b = rf.random() * 2 - 1, rf.random() * 2 - 1
                 if a * a + b * b > 1:
@@ -436,14 +450,18 @@ class Scene:
             for lx in (1, 2, L - 4, L - 3):
                 for dy in range(lh):
                     put(img, x + lx * s, yb - lh + dy, rk[3] if lx in (2, L - 3) else body)
-            if horse:
+            if horse and not head_down:
                 nk = [(L, -2), (L, -3), (L + 1, -3), (L + 1, -4), (L + 2, -4), (L + 2, -5)]
+            elif horse:
+                nk = [(L, -2), (L, -1), (L + 1, 0), (L + 1, 1), (L + 2, 2)]
             else:
                 nk = [(L, 0), (L, 1)]
-            hx0, hy0 = (L + 1, bh + 1) if head_down else ((L + 2, -6) if horse else (L, -1))
+            hx0, hy0 = (L + 1, 3) if head_down else ((L + 2, -6) if horse else (L, -1))
+            if horse and head_down:
+                hx0, hy0 = L + 2, 4
             for (dx, dy) in nk:
                 for k in range(2):
-                    put(img, x + dx * s, top + dy + k + (2 if head_down else 0), body)
+                    put(img, x + dx * s, top + dy + k + (2 if (head_down and not horse) else 0), body)
             hw, hh = (4, 3) if horse else (4, 4)
             for dx in range(hw):
                 for dy in range(hh):
@@ -453,7 +471,7 @@ class Scene:
                 put(img, x + (hx0 + 3) * s, top + hy0 - 1, P('bark', 0))
             else:                                             # dark mane
                 for (dx, dy) in nk[1::2]:
-                    put(img, x + dx * s, top + dy - 1 + (2 if head_down else 0), rk[3])
+                    put(img, x + dx * s, top + dy - 1, rk[3])
             for dy in range(1, bh + (3 if horse else 1)):     # tail
                 put(img, x - s, top + dy, rk[3])
 
