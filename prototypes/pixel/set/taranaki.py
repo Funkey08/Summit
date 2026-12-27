@@ -309,27 +309,34 @@ class Scene:
             xi, yi = int(min(W - 1, max(0, x))), int(min(H - 1, y))
             if self.water[yi, xi]:
                 continue
-            if x > 236 and y > 130 and (k * 7919) % 10 < 6:
-                continue                     # pm10: thin the right bank's blade carpet; big fountains added below
-            clumps.append((y, x, None))
+            skip = x > 236 and y > 130 and (k * 7919) % 10 < 6
+            # pm10: thin the right bank's blade carpet (skipped clumps still draw their random numbers into a
+            # scratch layer, so every other clump keeps its shape); big fountains added below with their own rng
+            clumps.append((y, x, None, 'skip' if skip else 'r'))
         # pm10: a few large, distinct fountains on the right bank with calm sward between (ref-1 middle-right)
-        clumps += [(150, 250.0, (14, 13)), (172, 304.0, (17, 15)), (186, 244.0, (16, 14)), (196, 318.0, (20, 16)),
-                   (160, 286.0, (11, 10))]
+        clumps += [(150, 250.0, (14, 13), 'r2'), (172, 304.0, (17, 15), 'r2'), (186, 244.0, (16, 14), 'r2'),
+                   (196, 318.0, (20, 16), 'r2'), (160, 286.0, (11, 10), 'r2')]
         # framing clumps in front of the water (ref-1: tall tussock at the left and middle-right near shore),
         # each its own size
-        clumps += [(206, 14.0, (24, 20)), (203, 40.0, (13, 12)), (207, 196.0, (27, 18)), (204, 176.0, (12, 10)),
-                   (210, 92.0, (10, 16)), (206, 232.0, (16, 14)), (208, 128.0, (7, 12)),
-                   (209, 152.0, (11, 13)), (206, 118.0, (5, 9)), (210, 160.0, (6, 8)),
-                   (203, 104.0, (10, 12)), (205, 127.0, (13, 15)), (202, 145.0, (8, 10))]
+        clumps += [(yy, xx, sz, 'r') for (yy, xx, sz) in
+                   [(206, 14.0, (24, 20)), (203, 40.0, (13, 12)), (207, 196.0, (27, 18)), (204, 176.0, (12, 10)),
+                    (210, 92.0, (10, 16)), (206, 232.0, (16, 14)), (208, 128.0, (7, 12)),
+                    (209, 152.0, (11, 13)), (206, 118.0, (5, 9)), (210, 160.0, (6, 8)),
+                    (203, 104.0, (10, 12)), (205, 127.0, (13, 15)), (202, 145.0, (8, 10))]]
         clumps.sort(key=lambda c: c[0])
-        for (y, x, sz) in clumps:
+        r2 = rng(78)
+        scratch = layer()
+        for (y, x, sz, kind) in clumps:
             depth = (y - WY) / float(H - WY)
             if sz is None:
                 hh = 3 + depth * 15 + r.random() * (3 + depth * 8)
                 ww = 5 + depth * 12 + r.random() * (3 + depth * 8)
             else:
                 hh, ww = sz
-            self.tussock(fg, x, y, hh, ww, r)
+            if kind == 'r2':
+                self.tussock(fg, x, y, hh, ww, r2)
+            else:
+                self.tussock(scratch if kind == 'skip' else fg, x, y, hh, ww, r)
         # boardwalk across the right bank (1 m wide, on short posts), bending toward the far rim
         wd = P.ramp('wood')
         acc = 0.0
