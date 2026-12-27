@@ -118,13 +118,13 @@ def paint_rock(P, img, night):
     # pm10: broad, wavering dark stains (ref-5), 4 px wide tapering to 2 at the foot, not ruled sticks
     xw = XC + (vnoise(34)(YC * 0.13) - 0.5) * 3.0
     sx = np.floor(xw / 4)
-    sv = vnoise(23)(sx * 0.9)
+    sv = vnoise(23)(sx * 0.9) + np.clip((XC - 175) / 40, 0, 1) * 0.2   # pm10: stains across the right half too
     sl = 8 + vnoise(24)(sx * 0.37) ** 1.5 * 34            # pm9: a few long streaks from the rim, most short
     s0 = np.where(vnoise(33)(sx * 0.8) > 0.5, 0, vnoise(25)(sx * 0.5) * 14)   # half start at the rim lip
     inner = ((np.floor(xw) % 4) == 1) | ((np.floor(xw) % 4) == 2)
     streak = (sv > 0.64) & (d > s0) & (d < s0 + sl) & (inner | (d < s0 + sl * 0.6))
     tone = vnoise(32)(sx * 2.1 + 5)
-    c = np.where(streak, np.where(tone < 0.6, rk[3], rk[4]), c)         # mostly soft, a few dark
+    c = np.where(streak, np.where((tone < 0.6) & ((XC < 190) | (c == rk[1]) | (c == rk[0])), rk[3], rk[4]), c)         # mostly soft, a few dark
     c = np.where(streak & (vnoise(26)(sx * 1.3) > 0.8) & (d < s0 + sl * 0.4) & inner, st[0], c)
     # prow shade: the overhanging left end in shadow below its bulge; right shoulders shaded
     c = np.where((XC < 134) & (YC > 84), np.where(c == rk[1], rk[3], np.where(c == rk[2], rk[3], c)), c)
