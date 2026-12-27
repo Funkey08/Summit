@@ -40,11 +40,34 @@ def grass_bank(y0, amp, blades, heads=None, seed=1):
     return fg
 
 
-def acacia_bank(y0, amp, blades, trees, seed=1):
-    """Grass bank plus umbrella-thorn silhouettes (flat crowns), rooted on the bank line."""
+def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
+    """Grass bank plus umbrella-thorn silhouettes (flat crowns), rooted on the bank line.
+    canopy=(y, roofs): a band of round shade-tree crowns (Moshi's town) with a few iron roofs."""
     grass = grass_bank(y0, amp, blades, seed=seed)
 
     def fg(cv, p, tod):
+        if canopy:
+            cy0, nroof = canopy
+            cr = np.random.default_rng(seed + 90)
+            crowns, x = [], -60.0
+            while x < S.FW + 60:
+                r = cr.uniform(9, 20)
+                crowns.append((x, cy0 + cr.uniform(-3, 6), r * 1.3, r))
+                x += r * cr.uniform(1.3, 2.1)
+            band = np.array([[-80, cy0 + 4], [S.FW + 80, cy0 + 4], [S.FW + 80, S.FH + 60], [-80, S.FH + 60]])
+            cm = np.maximum(cv.ellipses(crowns), cv.mask([band]))
+            cv.fill(cm, mix(p["near"], p["bank"], 0.55))
+            roofs = []
+            for k in range(nroof):
+                rx = cr.uniform(80, S.FW - 80)
+                ry = cy0 + cr.uniform(10, 30)
+                w = cr.uniform(9, 16)
+                roofs.append(np.array([[rx - w, ry], [rx + w, ry], [rx + w * 0.8, ry - 3.5], [rx - w * 0.8, ry - 3.5]]))
+            rc = {"noon": "#9a5a43", "night": "#2a2c3e", "dusk": "#7a4a55"}[tod]
+            cv.fill(cv.mask(roofs), C(rc))
+            if tod != "noon":
+                win = [(r[0][0] + 4, r[0][1] + 3, 0.9, 0.8) for r in roofs[::2]]
+                cv.fill(cv.ellipses(win), p.get("window", C("#ffc46b")))
         xs = np.linspace(-60, S.FW + 60, 400)
         yb = y0 + amp * np.sin(xs / 140.0 + 0.7) + 0.4 * amp * np.sin(xs / 47.0)
         rng = np.random.default_rng(seed + 50)
@@ -92,7 +115,8 @@ PEAKS = {
         seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(512.0, 24.0), zoom=1.22, y_shift=105.0,
         moon=(1290.0, 150.0, 15.0),
         birds=[(1240, 230, 6), (1262, 241, 4.5), (1218, 248, 4.5)],
-        foreground=acacia_bank(806.0, 4.0, 220, [(330.0, 105.0), (1380.0, 88.0), (1480.0, 66.0)], seed=6),
+        foreground=acacia_bank(806.0, 4.0, 220, [(330.0, 105.0), (1380.0, 88.0), (1480.0, 66.0)], seed=6,
+                               canopy=(742.0, 14)),
         wall_tod="dusk", app_frac=0.66, wall_frac=0.6,
         pal={"noon": {"lit": "#6f7ea6", "shade": "#56648f", "near": "#2d4446", "bank": "#1e2c2c",
                       "detail": "#172122", "snow": "#f2efe6", "cloud": "#e6eef4", "cloud_sh": "#bccbdc"},
