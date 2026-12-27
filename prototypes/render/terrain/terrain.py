@@ -269,6 +269,11 @@ def materials(sc, m):
         if "rock_above" in m:
             ra = m["rock_above"]
             mat[(np.nan_to_num(h, nan=0) > ra[0]) & (np.nan_to_num(sl, nan=0) > ra[1])] = ROCK
+    if "snow_above" in m:
+        # cycle 7: a summit dome under permanent ice (Rainier's Columbia Crest) stays white above a height on
+        # slopes under a limit, whatever the rib rule said
+        sa = m["snow_above"]
+        mat[terr & (np.nan_to_num(h, nan=0) > sa[0]) & (np.nan_to_num(sl, nan=90) < sa[1])] = SNOW
     if sc.lake is not None:
         wat = terr & (np.abs(h - sc.lake) < m.get("lake_tol", 1.5)) & (sl < 2.5) & (sc.dist < m.get("lake_max_m", 4000))
         mat[wat] = WATER
