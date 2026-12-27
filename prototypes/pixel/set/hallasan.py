@@ -253,13 +253,15 @@ class Scene:
                     t = s / max(1.0, ln)
                     top_part = t > 0.6
                     x = int(round(x0 + ang * s * 0.6 + (bend * (t - 0.6) ** 2 * 6 if top_part else 0)))
-                    for dx in (0, 1):
+                    wide = top_part and 0.7 < t < 0.93 and ln >= 14             # the plume's feathery middle
+                    for dx in ((-1, 0, 1) if wide else (0, 1)):
                         xx = x + dx
                         if 0 <= xx < W and 0 <= y < H:
                             if top_part:
                                 self.fg[y, xx] = gr[0] if dx == 0 else gr[1]
                             else:
-                                self.fg[y, xx] = gr[2] if dx == 0 else gr[3]
+                                # stalks one tone each (lit left culms, shaded right ones): no 1-px combing
+                                self.fg[y, xx] = gr[2] if c <= 0 else gr[3]
 
     def frame(self, fi):
         P, night, M = self.P, self.night, self.M
