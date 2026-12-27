@@ -1010,5 +1010,17 @@
       ]
     }
   ],
-  "winterGround": "snow"
+  "winterGround": "snow",
+  "routeEdits": [
+    {
+      "from": 123,
+      "to": 143,
+      "points": []
+    },
+    {
+      "from": 163,
+      "to": 169,
+      "points": []
+    }
+  ]
 }
