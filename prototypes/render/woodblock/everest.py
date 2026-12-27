@@ -402,17 +402,24 @@ def draw(v, mode):
     # and the two flat banks are gone; the sea is now built of overlapping cloud tiers, each with a
     # billowed lit top (cosine lobes >= 30 px) shading down into the next tier, so it reads as a cloud sea.
     tr = np.random.default_rng(433)
+    # c13 (audit c12: a stack of identical scalloped stripes): each tier's base line now rolls (low-frequency
+    # swell, its own phase), its lobes mix three size classes with heights tied to their width, and a few
+    # tall billow heads rise out of the nearer tiers, so the tiers stop reading as parallel ruled bands
     for k, (ytop, amp, lo, hi) in enumerate([(SEA + 4, 16, 50, 150), (SEA + 58, 20, 70, 190),
                                               (SEA + 128, 24, 90, 240), (SEA + 210, 26, 110, 280)]):
         xs = np.arange(v.fx0 - 60, v.fx0 + fw + 61, 4.0)
-        ys = np.full(len(xs), float(ytop))
+        ph, per = tr.uniform(0, 6.28), tr.uniform(260, 420)
+        swell = (6 + 5 * k) * np.sin(xs / per + ph) + (3 + 2 * k) * np.sin(xs / (per * 0.37) + 2 * ph)
+        base_y = ytop + swell
+        ys = base_y.copy()
         x = v.fx0 - 60 - tr.uniform(0, 80)
         while x < v.fx0 + fw + 60:
-            w = tr.uniform(lo, hi)
-            hgt = amp * tr.uniform(0.35, 1.0)
+            cls = tr.choice(3, p=[0.45, 0.4, 0.15])
+            w = [tr.uniform(lo * 0.45, lo), tr.uniform(lo, hi), tr.uniform(hi, hi * 1.5)][cls]
+            hgt = min(amp * 2.2, w * tr.uniform(0.12, 0.22)) * (1.0 if k else 0.7)
             u = (xs - x) / w
-            ys = np.where((u > 0) & (u < 1), np.minimum(ys, ytop - hgt * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.8), ys)
-            x += w * tr.uniform(0.55, 0.9)
+            ys = np.where((u > 0) & (u < 1), np.minimum(ys, base_y - hgt * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.8), ys)
+            x += w * tr.uniform(0.45, 0.85)
         top = list(zip(xs, ys))
         mt = v.mask([top + [(xs[-1], 905), (xs[0], 905)]])
         v.bokashi(mt, p["cloud"], ytop - amp, p["cloudsh"], ytop + 34 + 8 * k, gamma=1.2)
