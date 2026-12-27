@@ -429,11 +429,37 @@ struct SketchControls: View {
     private func pills(_ options: [Procedural.Option], _ key: WritableKeyPath<CustomMountainParams, String>) -> some View {
         FlowLayout(spacing: 6, rowSpacing: Notebook.rule - Notebook.pill) {
             ForEach(options) { o in
-                ChoicePill(label: o.label, selected: model.sketch[keyPath: key] == o.id, fill: Palette.paper, height: Notebook.pill) {
+                RuledPill(label: o.label, selected: model.sketch[keyPath: key] == o.id) {
                     withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { model.sketch[keyPath: key] = o.id }
                 }
             }
         }
+    }
+}
+
+/// A choice on the ruled page: the shared ChoicePill's look (paper fill, hairline ink outline,
+/// chosen in solid ink) drawn as a rounded rectangle with a half-height radius. The Capsule
+/// outline left a short vertical tick past each end in snapshots ("( Volcano )|").
+struct RuledPill: View {
+    var label: String
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Notebook.pill / 2, style: .circular)
+        Button(action: action) {
+            Text(label)
+                .font(Typo.body(12.5, selected ? .semibold : .medium))
+                .foregroundStyle(selected ? .white : Palette.ink)
+                .padding(.horizontal, 11)
+                .frame(height: Notebook.pill)
+                .background(shape.fill(selected ? Palette.ink : Palette.paper))
+                .overlay(shape.inset(by: 0.5).stroke(selected ? Color.clear : Palette.ink.opacity(0.22), lineWidth: 1))
+                .contentShape(shape)
+        }
+        .buttonStyle(PressableStyle())
+        .animation(Motion.quick, value: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -455,8 +481,8 @@ struct MinuteStepper: View {
         .frame(height: height)
         // Paper under, outline over: drawn the other way round the paper covered the stroke and
         // only the capsule's ends showed, as two loose brackets.
-        .background(Capsule().fill(Palette.paper))
-        .overlay(Capsule().inset(by: 0.5).stroke(Palette.ink.opacity(0.22), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: height / 2, style: .circular).fill(Palette.paper))
+        .overlay(RoundedRectangle(cornerRadius: height / 2, style: .circular).inset(by: 0.5).stroke(Palette.ink.opacity(0.22), lineWidth: 1))
     }
 
     private func step(_ d: Double, _ icon: String) -> some View {
