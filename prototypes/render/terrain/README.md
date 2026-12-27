@@ -159,3 +159,17 @@ lit; Everest night). Everest: fov 37, summit_x 0.42; its night is lit from the n
   and dawn small hamlets (`village` = wall, roof inks) among row-sized acacias at the night's light groups.
 - `grass_rock_below` (new, opt-in in `terrain.labels`): rock below that height becomes GRASS (Kilimanjaro 4000:
   no purple patches on the low moorland). No other peak uses it.
+
+Evening 2026-12-27, cycle 1: place colours and cultural motifs.
+- Each flagship file ends with an "evening cycle 1" block that overrides DAY/NIGHT/DAWN (DUSK) inks with the
+  place's own colours (Fuji: red-brown scoria, spring greens, jade lake; Matterhorn: meadow greens, grey-ochre
+  gneiss, turquoise tarn; Kilimanjaro: red-brown lava, montane green, tawny savanna; Everest: brown/ochre moraine
+  crest) and adds a `cult` ink dict per time of day, then wraps `extras` (`_base_extras`) to draw motifs.
+- `motifs.py`: flat screen-print shapes standing on a ground line (sizes as fractions of H): `knoll`, `pagoda`,
+  `jp_house`, `blossom_tree`, `conifer`, `chalet`, `chapel`, `round_hut`, `thorn_fence`, `giraffe`, `elephant`,
+  `chorten` (returns its spire top for flag strings), `yak`, `stone_lodge`, `flag_string`.
+- Fuji: Chureito-style pagoda + cherry blossom on a headland, low tiled roofs on the right shore. Matterhorn:
+  Valais chalets, a white chapel and larches on a meadow knoll. Kilimanjaro: Maasai boma, giraffes, elephants.
+  Everest: chorten at the flag pole (strings tied at its spire), stone lodge, yaks. Table Mountain noon:
+  sandstone/fynbos colours, kitesurfers and a lifeguard hut (night/dusk unchanged). Half Dome noon: warm granite
+  and pine greens (night/dusk unchanged).
