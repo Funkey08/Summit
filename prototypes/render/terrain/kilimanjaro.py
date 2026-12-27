@@ -89,6 +89,7 @@ DAY["mid"] = dict(forest=(58, 92, 82), ridges=[(84, 106, 78), (120, 116, 74)],
 NIGHT["mid"] = dict(forest=(44, 46, 94), ridges=[(30, 31, 72), (22, 22, 54)],
                     rims=[(70, 72, 134), (60, 62, 120), (50, 52, 104)], rim_th=0.018, rim_from=0.2, rim_min=0.0)
 NIGHT["field"] = [(56, 58, 106), (34, 36, 72), (20, 22, 50)]
+DAY["lanes"] = NIGHT["lanes"] = DAWN["lanes"] = 0.35     # cycle 18: shadow lenses on the plain (mix toward field[1])
 DAWN["mid"] = dict(forest=(70, 60, 88), ridges=[(56, 46, 72), (42, 34, 58)],
                    rims=[(128, 92, 108), (108, 78, 96), (88, 64, 82)], rim_th=0.014, rim_side=1,
                    rim_from=0.2, rim_min=0.0)   # sun az 100: east = right
@@ -353,6 +354,20 @@ def extras(style, cloud_seed=4):
         # near ground in value steps: a sunlit farm/savanna band, a mid field band, then the dark bank
         if "field" in style:
             T.shore_bank(img, style["field"][0], 0.835, seed=31, tufts=False)
+            if style.get("lanes"):
+                # cycle 18 (goals: "the savanna plain is a flat ochre strip"): a few long thin lenses of a step
+                # darker ochre lying flat on the plain (cloud shadows / bush lines, as on the Amboseli side)
+                lc = tuple(int(a + (b - a) * style["lanes"]) for a, b in zip(style["field"][0], style["field"][1]))
+                lr = np.random.default_rng(44)
+                for cx, yc, ln in [(0.12, 0.851, 0.22), (0.47, 0.862, 0.3), (0.80, 0.848, 0.2), (0.62, 0.874, 0.16)]:
+                    n = 48
+                    u = np.linspace(-1, 1, n)
+                    half = H * lr.uniform(0.0045, 0.0075) * np.cos(u * math.pi / 2) ** 0.8
+                    xs_ = (cx + u * ln / 2) * W
+                    yc_ = H * yc + H * 0.002 * np.sin(u * 3 + lr.uniform(0, 6))
+                    pts = [(float(a), float(b - h * 0.6)) for a, b, h in zip(xs_, yc_, half)]
+                    pts += [(float(a), float(b + h)) for a, b, h in zip(xs_[::-1], yc_[::-1], half[::-1])]
+                    ImageDraw.Draw(img).polygon(pts, fill=lc)
             T.shore_bank(img, style["field"][1], 0.885, seed=17, tufts=False)
         T.shore_bank(img, style["bank"], 0.94, seed=12, tufts=False)
         rng = np.random.default_rng(21)
