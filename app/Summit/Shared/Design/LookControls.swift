@@ -76,7 +76,7 @@ struct LookControls: View {
 
     var body: some View {
         let seasons = SeasonRule.applies(to: mountain)
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 9))
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: labelsAbove ? 16 : 9))
                              : AnyLayout(HStackLayout(alignment: .center, spacing: 22))
         layout {
             row("Set off") {

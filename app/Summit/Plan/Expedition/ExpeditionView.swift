@@ -73,45 +73,51 @@ struct PosterTitle: View {
         if let m = model.planMountain {
             let facts = PeakFacts(mountain: m, look: model.look)
             let size = Self.titleSize(for: m.name)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(facts.countryTrail)
-                    .font(Typo.body(12.5, .semibold))
-                    .textCase(.uppercase)
-                    .tracking(3.2)
-                    .foregroundStyle(.white.opacity(0.94))
-                    .lineLimit(1)
-                    .padding(.bottom, 2)
-                Text(m.name.uppercased())
-                    .font(Typo.display(size, .heavy))
-                    .tracking(size * 0.035)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(.bottom, size * 0.04)
-                    .contentTransition(.opacity)
-                HStack(spacing: 0) {
-                    Rectangle().fill(Palette.accent).frame(width: 34, height: 3)
-                    Rectangle().fill(.white.opacity(0.85)).frame(height: 1)
-                }
-                .frame(height: 3)
-                .padding(.bottom, 11)
-                Text(Self.caption(facts: facts, minutes: m.minutes))
-                    .font(Typo.body(12, .semibold))
-                    .textCase(.uppercase)
-                    .tracking(2.2)
-                    .foregroundStyle(.white.opacity(0.94))
-                    .lineLimit(1)
-                    .contentTransition(.numericText())
+            // A flat offset print of the block in ink sits under the white type (no blur),
+            // so the title reads on pale snow and sand as well as on night skies.
+            ZStack(alignment: .topLeading) {
+                block(m, facts: facts, size: size, tint: Palette.ink.opacity(0.42))
+                    .offset(x: 0, y: 3)
+                    .accessibilityHidden(true)
+                block(m, facts: facts, size: size, tint: nil)
             }
             .fixedSize()
-            // Two flat offset shadows (no blur) keep the white type off pale snow and sand.
-            .shadow(color: Palette.ink.opacity(0.35), radius: 0, x: 0, y: 1)
-            .shadow(color: Palette.ink.opacity(0.4), radius: 0, x: 0, y: 3)
             .id(m.id)
             .transition(.asymmetric(insertion: .offset(y: 10).combined(with: .opacity), removal: .opacity))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(m.name), \(facts.countryTrail). \(Self.caption(facts: facts, minutes: m.minutes))")
             .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// The title block, in its own colours or wholly in `tint` (its shadow print).
+    private func block(_ m: Mountain, facts: PeakFacts, size: CGFloat, tint: Color?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(facts.countryTrail)
+                .font(Typo.body(12.5, .semibold))
+                .textCase(.uppercase)
+                .tracking(3.2)
+                .foregroundStyle(tint ?? .white.opacity(0.95))
+                .lineLimit(1)
+                .padding(.bottom, 2)
+            Text(m.name.uppercased())
+                .font(Typo.display(size, .heavy))
+                .tracking(size * 0.035)
+                .foregroundStyle(tint ?? .white)
+                .lineLimit(1)
+                .padding(.bottom, size * 0.04)
+            HStack(spacing: 0) {
+                Rectangle().fill(tint ?? Palette.accent).frame(width: 34, height: 3)
+                Rectangle().fill(tint ?? .white.opacity(0.85)).frame(height: 1)
+            }
+            .frame(height: 3)
+            .padding(.bottom, 11)
+            Text(Self.caption(facts: facts, minutes: m.minutes))
+                .font(Typo.body(12, .semibold))
+                .textCase(.uppercase)
+                .tracking(2.2)
+                .foregroundStyle(tint ?? .white.opacity(0.95))
+                .lineLimit(1)
         }
     }
 
