@@ -183,7 +183,9 @@ def scene_dem(pid, d0, tod, cfg):
         for i, (lx, ly) in enumerate(fine):
             top = float(ly.min())
             if mirror:
-                if wy is None or (i > pk and float(ly.max()) > wy + 2):
+                # reflect every layer that rises above the water line (near shores too);
+                # bands lying on the water itself (ridge at or below it) have nothing to mirror
+                if wy is None or float(ly.min()) > wy - 1.0:
                     continue
                 poly = S.layer_poly(lx, ly)
                 poly[:, 1] = 2 * wy - poly[:, 1]
