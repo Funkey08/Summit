@@ -28,18 +28,20 @@ struct ClimbView: View {
                     let topInk = dark(m, p, w, CGRect(x: 0, y: 0, width: w.width, height: TopBar.height))
                     let block = CGRect(x: ExpeditionView.Layout.margin, y: w.height - 250,
                                        width: min(560, w.width - 2 * ExpeditionView.Layout.margin), height: 230)
-                    // By day (bright sky over the window) the block prints in dark ink over a cream
-                    // wash only as strong as the ground needs; at night cream over the dusk wash.
+                    // By day there is no wash at all (the user: no "white fog" in the bottom left): the
+                    // block prints in the ink the ground under it needs, with a crisp 1 pt offset
+                    // shadow in the opposite ink (no blur). At night cream over the dusk wash.
                     let day = topInk
-                    let bottomInk = day || dark(m, p, w, block)
-                    let washAlpha: Double? = day ? PosterWash.dayAlpha(lum(m, p, w, block)) : nil
+                    let bottomInk = dark(m, p, w, block)
                     let fit = PrintClearance.fit(
                         edges: BackdropTone.horizontalEdges(mountain: m, library: libs.library, look: model.climbLook, size: w,
                                                             focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: p),
                         window: w, spans: PrintClearance.climbSpans(task: s.task), tucks: [0, 8, 12], label: "climb \(m.id)")
                     ZStack(alignment: .bottomLeading) {
                         // The wash rises with the block when it moves up off a shoreline.
-                        PosterWash(darkInk: bottomInk, width: w.width, alpha: washAlpha, height: 360 + max(0, fit.dy))
+                        if !day {
+                            PosterWash(darkInk: bottomInk, width: w.width, alpha: nil, height: 360 + max(0, fit.dy))
+                        }
 
                         ClimbTitle(mountain: m, progress: p, window: w)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -66,7 +68,8 @@ struct ClimbView: View {
                         .frame(height: TopBar.height)
                         .frame(maxHeight: .infinity, alignment: .top)
 
-                        ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk, taskGap: fit.gap, tuck: fit.tuck)
+                        ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk, taskGap: fit.gap, tuck: fit.tuck,
+                                   offsetShadow: day)
                             .padding(.leading, ExpeditionView.Layout.margin)
                             .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
@@ -357,12 +360,17 @@ struct ClimbTitle: View {
         let place = placement()
         let fill = place.day ? PosterTitle.printInk : PosterTitle.cream
         VStack(alignment: .leading, spacing: 6) {
-            Text(kicker)
-                .font(Typo.body(12, .semibold))
-                .textCase(.uppercase)
-                .tracking(2.4)
-                .foregroundStyle(fill)
-                .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: KickerFlag.gap) {
+                if caption == nil, !mountain.custom, let code = mountain.countryCode, !code.isEmpty {
+                    KickerFlag(code: code)
+                }
+                Text(kicker)
+                    .font(Typo.body(12, .semibold))
+                    .textCase(.uppercase)
+                    .tracking(2.4)
+                    .foregroundStyle(fill)
+                    .lineLimit(1)
+            }
             Text(mountain.name)
                 .font(.custom(Self.face, size: place.size))
                 .textCase(.uppercase)
@@ -390,10 +398,26 @@ struct ClimbPrint: View {
     var taskGap: CGFloat = 0
     /// How far the readout row sinks toward the trail line (into its empty descent).
     var tuck: CGFloat = 0
+    /// By day (no wash): a crisp 1 pt keyline in the opposite ink round every glyph (four
+    /// offset copies, no blur), so each line holds its contrast over busy ground.
+    var offsetShadow = false
 
     private var fg: Color { darkInk ? PosterTitle.printInk : PosterTitle.cream }
+    private var shade: Color { darkInk ? PosterTitle.cream.opacity(0.88) : PosterTitle.printInk.opacity(0.85) }
 
     var body: some View {
+        if offsetShadow {
+            content
+                .shadow(color: shade, radius: 0, x: 1, y: 0)
+                .shadow(color: shade, radius: 0, x: -1, y: 0)
+                .shadow(color: shade, radius: 0, x: 0, y: 1)
+                .shadow(color: shade, radius: 0, x: 0, y: -1)
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         let pos = mountain.trail.position(at: progress)
         let hour = model.climbHour(mountain, at: progress)
         let next = mountain.trail.nextCamp(after: progress)
