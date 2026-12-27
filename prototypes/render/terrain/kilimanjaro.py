@@ -17,14 +17,14 @@ import terrain as T  # noqa: E402
 LAND = dict(
     treeline=2900, forest_slope=40, grass_slope=2.0, grass_below=1300,
     grass_above=(2900, 4300, 30),                  # heath and moorland above the forest
-    snow=dict(line=5350, amp=120, wavelength_m=1200, slope_lo=24, slope_max=42, slope_m_per_deg=25, seed=9),
+    snow=dict(line=5150, amp=160, wavelength_m=900, slope_lo=26, slope_max=46, slope_m_per_deg=25, seed=9),
     haze_km=[6.0, 16.0, 26.0], mode=9,
 )
 
 SKY_EDGES = [1.0, 2.6, 4.6, 6.8, 9.0, 11.2, 13.4]
 
 DAY = dict(
-    sun_az=60, sun_alt=55, tone_edges=[0.62, 0.88],
+    sun_az=165, sun_alt=68, tone_edges=[0.75, 0.93],
     sky_edges=SKY_EDGES,
     sky=[(246, 230, 196), (238, 228, 204), (216, 224, 216), (188, 214, 222), (160, 198, 220),
          (134, 180, 214), (112, 162, 206), (94, 144, 196)],
@@ -34,11 +34,11 @@ DAY = dict(
              forest=[(30, 58, 52), (42, 74, 58), (64, 96, 64)],
              grass=[(112, 112, 74), (150, 140, 86), (186, 166, 98)]),
     cloud=[(252, 248, 238), (222, 226, 232)],
-    bank=(54, 44, 36), tree=(34, 40, 34),
+    bank=(28, 40, 34), tree=(20, 28, 24),
 )
 
 NIGHT = dict(
-    sun_az=60, sun_alt=40, tone_edges=[0.62, 0.9],
+    sun_az=160, sun_alt=45, tone_edges=[0.7, 0.92],
     sky_edges=SKY_EDGES,
     sky=[(92, 86, 140), (78, 74, 130), (64, 62, 118), (52, 50, 104), (42, 42, 90), (34, 34, 78),
          (26, 28, 66), (20, 22, 56)],
@@ -49,7 +49,7 @@ NIGHT = dict(
              grass=[(30, 32, 60), (38, 40, 70), (48, 50, 82)]),
     cloud=[(120, 120, 172), (92, 92, 148)],
     stars=True, star=(250, 246, 226),
-    moon=(343.0, 12.0, 11.0), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
+    moon=(352.5, 13.0, 11.0), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
     bank=(14, 16, 36), tree=(10, 12, 28),
 )
 
@@ -102,11 +102,11 @@ def extras(style, cloud_seed=4):
             x += w * rng.uniform(0.7, 1.1)
         for x, yc, w, h in puffs:
             dr.ellipse([x - w, yc - h * 0.5, x + w, yc + h * 0.5], fill=shade)
-        dr.rectangle([-10, y_hi + band * 0.55, W + 10, y_lo + band * 0.2], fill=shade)
+            dr.ellipse([x - w * 0.9, yc - h * 0.1, x + w * 0.95, yc + h * 0.75], fill=shade)
         for x, yc, w, h in puffs:
             dr.ellipse([x - w * 0.86, yc - h * 0.62, x + w * 0.8, yc + h * 0.22], fill=light)
         # near ground: a dark farm bank with umbrella thorns
-        T.shore_bank(img, style["bank"], 0.9, seed=12, tufts=True, tuft_color=style["bank"])
+        T.shore_bank(img, style["bank"], 0.92, seed=12, tufts=False)
         rng = np.random.default_rng(21)
         for x, sz in [(0.07, 0.16), (0.16, 0.1), (0.84, 0.2), (0.93, 0.12), (0.3, 0.07)]:
             acacia(dr, x * W, H * (0.93 + 0.01 * rng.random()), sz * H, style["tree"])
