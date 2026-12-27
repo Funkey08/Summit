@@ -243,8 +243,8 @@ def paint_peaks(P, img, night):
     foot = profile([(56, 112), (90, 108), (120, 110), (150, 107), (175, 109), (200, 106), (230, 110),
                     (260, 108), (330, 114)], 31, 2.2)
     # (chute x at its top, chute top y, spread, seed): the chimneys of the fissure list + Lenana's gully
-    cones = ((103, 97, 0.42, 3), (147, 96, 0.62, 7), (182, 93, 0.70, 11), (218, 95, 0.50, 13),
-             (243, 101, 0.36, 17))
+    cones = ((103, 99, 0.42, 3), (147, 89, 0.62, 7), (182, 99, 0.70, 11), (218, 86, 0.50, 13),
+             (243, 102, 0.36, 17))   # cycle 7: chute tops at very different heights (no row of equal cones)
     nm = vnoise2(29)
     nb = vnoise(33)
     for x in range(56, W):
