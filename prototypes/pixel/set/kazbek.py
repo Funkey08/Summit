@@ -239,7 +239,7 @@ class Scene:
                 continue
             for y in range(int(cr[x]), H):
                 d = y - cr[x]
-                xd = 111 - (y - 117) * 0.45 + (ns(y / 6.0, 40.0) - 0.5) * 8      # the ridge's spine
+                xd = 111 - (y - 117) * 1.0 + (ns(y / 6.0, 40.0) - 0.5) * 8       # the ridge's spine
                 fold = ns((x - d * 0.7) / 8.0 + 60, d / 12.0)
                 lit = (x > xd and fold > 0.3) or (x <= xd and fold > 0.72)
                 c = gr[1] if lit else gr[2]
@@ -247,7 +247,7 @@ class Scene:
                     c = gr[0] if lit else gr[1]
                 # mown hay plots on the lower left face: pale slanted parcels with a darker uncut edge
                 u, v = x + (y - 140) * 1.4, y - 0.35 * x
-                if (d > 21 or (x < 36 and d > 6)) and x < 100 and int(u // 22) % 3 != 1:
+                if (d > 21 or (x < 36 and d > 6)) and x < 92 + (150 - y) * 0.9 and int(u // 22) % 3 != 1:
                     c = gr[0] if (u % 22) > 2 else gr[2]
                 land[y, x] = c
         rs = rng(55)                                            # hay stooks on the mown plots, ~3-4 m tall
@@ -263,6 +263,8 @@ class Scene:
         for x in range(36, 196):
             band_top = cr[x] + 5 + (2 if abs(x - 111) < 18 else 0) + int(sv(x / 5.0 + 70) * 3)
             band_bot = cr[x] + 15 + int(sv(x / 7.0 + 90) * 6)
+            taper = min(1.0, (x - 36) / 16.0, (196 - x) / 16.0)          # the plantation thins out at its ends
+            band_bot = band_top + max(0, int((band_bot - band_top) * taper + sv(x / 3.0 + 40) * 3 - 1))
             for y in range(int(band_top), int(band_bot)):
                 if 0 <= y < H:
                     land[y, x] = pn[0] if (x > 111 and n2(x / 3.0, y / 4.0) > 0.45) else pn[1]
