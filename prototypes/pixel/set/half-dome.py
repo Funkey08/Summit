@@ -490,12 +490,29 @@ def paint_foreground(P, img, night):
     c = np.where(d < 1, g[1], c)
     # manzanita / huckleberry-oak mats: lumpy flat-topped mats, lit tops, dark undersides, red stems
     mats = [(166, 197, 12, 5), (214, 192, 9, 4), (250, 190, 7, 3), (300, 200, 18, 6), (186, 203, 10, 4)]
+    rm = rng(97)
     for mx, my, rx, ry in mats:
-        e = ((XC - mx) / rx) ** 2 + ((YC - my) / ry) ** 2 + (n2(XC * 0.6, YC * 0.6) - 0.5) * 0.6
-        inside = e < 1
-        k = np.where(YC < my - ry * 0.35, manz[0], np.where(YC > my + ry * 0.3, manz[2], manz[1]))
+        # c5: a mat is 3-4 overlapping lobes of different height (lumpy crown), lit only on the lobes' tops
+        inside = np.zeros((H, W), dtype=bool)
+        lit_top = np.zeros((H, W), dtype=bool)
+        nl = 3 + int(rm.random() * 2)
+        for j in range(nl):
+            lx = mx - rx * 0.6 + rx * 1.2 * (j + 0.5) / nl + (rm.random() - 0.5) * rx * 0.25
+            lry = ry * (0.75 + rm.random() * 0.5)
+            lrx = rx / nl * (1.1 + rm.random() * 0.5)
+            ly = my + ry * 0.2 - lry * 0.2
+            e = ((XC - lx) / lrx) ** 2 + ((YC - ly) / lry) ** 2 + (n2(XC * 0.6, YC * 0.6) - 0.5) * 0.4
+            lobe = (e < 1) & (YC <= my + ry * 0.55)
+            inside |= lobe
+            lit_top |= lobe & (YC < ly - lry * 0.45)
+        k = np.where(lit_top, manz[0], np.where(YC > my + ry * 0.25, manz[2], manz[1]))
         c = np.where(inside, k, c)
-        stem = inside & (YC > my + ry * 0.45) & (np.abs(((XC - mx) % 5) - 2.5) < 0.5)
+        below_in = np.zeros_like(inside)
+        below_in[:-1] = inside[1:]
+        below2 = np.zeros_like(inside)
+        below2[:-2] = inside[2:]
+        c = np.where(inside & ~below2, manz[2], c)                      # c5: shaded underside, 2 rows
+        stem = inside & ~below_in & (np.abs(((XC - mx) % 5) - 2.5) < 0.5)   # red stems at the foot
         c = np.where(stem, P('stem'), c)
     img[m] = c[m]
     # the left foreground: a granite knob under the Jeffrey pine, with mats (ref-5)
