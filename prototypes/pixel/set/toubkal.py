@@ -138,8 +138,9 @@ class Scene:
         mt = profile(crest, 98, W, 1.0, 13, amp=1.2, sc=2.0)
         self.skyline = np.minimum(far, mt)
         # spurs fan down from the crest (xr bends fall lines outward with depth, never inward), uneven gaps
-        gullies = [112, 131, 144, 160, 171, 186, 197, 214, 225, 243, 256, 274, 293, 309]
+        gullies = [116, 139, 151, 172, 197, 213, 241, 252, 281, 306]
         SX, LF = 200.0, 70.0
+        ridges_ = [150, 200, 247, 292]
         sv = vnoise(17)
         ledges = []                                            # stand-alone ledge lenses read as slashes
         for x in range(98, W):
@@ -157,7 +158,8 @@ class Scene:
                 depth = 13 + (sv(x / 14.0) - 0.5) * 7 + max(0, 55 - mt[x]) * 0.3
                 tongue = max(0.0, math.cos(min(1.0, abs(u) / (gw * 1.6)) * math.pi / 2)) ** 1.5 * 7
                 if d < depth + tongue:
-                    c = sn[1] if (-4.5 - d * 0.04 < u <= 0.5) else sn[0]
+                    rid = min(ridges_, key=lambda s: abs(s - xr))      # a few broad shaded snow planes
+                    c = sn[1] if (rid - 11 - d * 0.15 < xr <= rid) else sn[0]
                     if not lit and d > 3 and n3(x / 6.0, y / 8.0) > 0.7:
                         c = sn[2]
                 else:
