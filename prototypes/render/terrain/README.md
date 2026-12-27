@@ -74,6 +74,11 @@ instead of rows of puffs. Rainier gets an opt-in `rock_runs` label key (keep the
 above a height), which melts small round rock patches on the summit ice. Other peaks are byte-identical (the new
 keys are opt-in or per-peak).
 
+Cycle 10: Kilimanjaro's cloud banks sit in the forest behind a nearer ridge (`cloud_feet`, default on; thinner
+banks). Half Dome's `geom` takes an `organic` block (`ORGANIC` in half_dome.py): bowed face edge, sagging crown
+arc, a darker lower third on the face and tapering water streaks. The moon path on water (terrain.py) is one
+continuous tapering path of staggered dashes (`moon_path_style`, default "broken"; "bars" gives the old ladder).
+
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
 nearest large neighbour (`despeckle`), and only then coloured and downsampled.
