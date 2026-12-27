@@ -168,25 +168,33 @@ class Scene:
                 lit = sv(xw / 5.5 + 0.35) < sv(xw / 5.5)          # rib faces turned to the sun
                 sline = 61 + (sv(xr / 9.0 + 40) - 0.5) * 14      # July snowline ~3,900 m
                 gully_tongue = (0.38 - rv) * 80 if rv < 0.38 else 0
-                rib_rock = rv > 0.66 and y > 42 + (0.8 - rv) * 40 # dark rock ribs through the upper snow
-                if (y < sline and not rib_rock) or (y < sline + gully_tongue):
+                rib_rock = rv > 0.6 and y > 40 + (0.8 - rv) * 30 # rock ribs through the upper snow
+                named = False
+                for (rx_, rw_, ry_) in ((204.0, 1.3, 43), (227.0, 1.6, 41), (238.0, 1.2, 47), (196.0, 1.0, 50)):
+                    if y > ry_ + sv(y / 3.0 + rx_) * 2 and abs(xr - rx_) < rw_ * (1 + (y - ry_) / 20.0):
+                        named = True                             # named rock ribs reaching up toward the top
+                if ((y < sline and not rib_rock) or (y < sline + gully_tongue)) and not named:
                     c = sn[0] if (x > SX - (y - 34) * 0.2 and (lit or rv < 0.5)) else sn[1]
                     if y > sline + gully_tongue - 2 and y > sline:
                         c = sn[1]
                 else:
-                    c = (rk[0] if lit else rk[2]) if rv > 0.52 else (rk[1] if lit else rk[2])
-                    if y > 80 + sv(xr / 6.0 + 9) * 8:
-                        c = rk[1] if lit else rk[2]
-                    if rv < 0.3 and not lit:
-                        c = rk[3]                                # deep gully floors
+                    flank_lit = x > SX - 6 + (y - 34) * 0.35 + (sv(y / 6.0 + 500) - 0.5) * 6
+                    c = rk[1] if flank_lit else rk[2]            # broad planes: right flank in sun
+                    if rv > 0.62:
+                        c = rk[0] if lit else (rk[1] if flank_lit else rk[2])   # a few strong ribs
+                    if rv < 0.28 and not lit:
+                        c = rk[3] if not flank_lit else rk[2]   # gully floors
+                    band = (y + (sv(xr / 3.0 + 600) - 0.5) * 4) % 11
+                    if rv > 0.45 and band < 1.6 and y > sline + 2:
+                        c = rk[3] if not flank_lit else rk[2]   # cliff bands of the lava flows
                     if y > 84 + sv(xr / 4.0 + 19) * 10:          # the lower flanks in cloud shadow
-                        c = rk[2] if lit else rk[3]
+                        c = rk[2] if (flank_lit and lit) else rk[3]
                 land[y, x] = c
         # the Gergeti glacier tongue spilling from the left flank, grey-white, a calm tapered tongue
-        for y in range(52, 94):
-            t = (y - 52) / 42.0
-            cx = 197 - t * 22 - math.sin(t * 3.0) * 2
-            hw = 4.5 - t * 3.0
+        for y in range(50, 92):
+            t = (y - 50) / 42.0
+            cx = 198 - t * 20 - math.sin(t * 3.4) * 4
+            hw = 5.0 - t * 3.0
             for x in range(int(cx - hw), int(cx + hw) + 1):
                 if land[y, x] >= 0 and y >= mt[x] + 2:
                     land[y, x] = sn[1] if x < cx + hw * 0.3 else sn[0]
