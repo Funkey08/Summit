@@ -180,12 +180,12 @@ def scene(pr, tod, d):
     for i in range(7):
         y0 = fl_y0 + i * fh / 7 * 1.0
         if i % 2 == 0:
-            pr.rect("R", fl_x0, y0, fl_x0 + fw, y0 + fh / 7, 1.0 if not night else 0.6)
+            pr.rect("R", fl_x0, y0, fl_x0 + fw, y0 + fh / 7, 1.0)
     pr.rect("B", fl_x0, fl_y0, fl_x0 + fw * 0.42, fl_y0 + fh * 0.55, 1.0)
     for k in ("R",):
         pr.rect(k, fl_x0, fl_y0, fl_x0 + fw * 0.42, fl_y0 + fh * 0.55, 0.0)
     if night:
-        pr.rect("K", fl_x0, fl_y0, fl_x0 + fw, fl_y0 + fh, 0.4)
+        pr.rect("K", fl_x0, fl_y0, fl_x0 + fw, fl_y0 + fh, 0.15)
 
     # ---- Glacier Point overlook: granite apron, stone parapet and brown steel railing -------
     AY = 724
