@@ -286,6 +286,15 @@ def paint_nwall(P, img, night):
     c = np.where(d < 1.0, g[1], c)
     st = (v1(np.floor(XC / 2) * 0.8) > 0.84) & (d > 2) & (d < 8 + v1(XC * 0.13 + 7) * 34)
     c = np.where(st, np.where(c == g[1], g[3], g[4]), c)
+    # c6 (lead-review-c5: far left grey cliff read as one flat slab, x 0-20 art all g[4]): broad slanted
+    # buttress facets in three values with a dark crack along each facet's shaded side, only where it was flat
+    f2 = vnoise2(71)((XC + YC * 0.45) * 0.11, YC * 0.04) * 0.8 + vnoise2(72)(XC * 0.3, YC * 0.12) * 0.2
+    lw_ = m & (XC < 30) & (d > 3)
+    lc = np.where(f2 > 0.48, g[3], g[4])
+    lc = np.where(f2 > 0.66, g[2], lc)
+    crk = (f2 < 0.48) & (np.roll(f2, -2, axis=1) >= 0.48)              # shade side of a lit facet: a crack
+    lc = np.where(crk, g[5], lc)
+    c = np.where(lw_ & (c == g[4]), lc, c)
     gully = np.zeros((H, W), bool)
     for gx, k, w in ((22, 0.05, 2.5), (50, 0.12, 3.0), (78, 0.08, 2.0)):
         cx_ = gx + (YC - 80) * k + (vnoise(67)(YC * 0.2 + gx) - 0.5) * 3
@@ -365,6 +374,13 @@ def paint_massif(P, img, dusk=False):
     bkeep = rb.random(len(bedges)) > 0.35
     rib = ~lit & (bf < 2) & bkeep[bi] & (vnoise(304)(YC * 0.035 + bi * 5.1) > 0.3) & (XC < shade_line - 3)
     c = np.where(rib, np.where(deep, g[4], g[5]), c)
+    # c6 (buttress read as one flat plane): a few facets catch reflected light from the lit wall: one step
+    # lighter on their left part, upper buttress only, so the shade reads as broad tilted planes
+    bwid = bedges[bi + 1] - bedges[bi]
+    refl = rng(305).random(len(bedges)) > 0.55
+    facet = ~lit & ~deep & ~rib & refl[bi] & (bf > 2) & (bf < bwid * (0.4 + 0.15 * n1(XC * 0.05, YC * 0.05))) & \
+        (XC < shade_line - 14) & (YC > 92) & (c == g[4])                # keep the dark margin under the face
+    c = np.where(facet, g[3], c)
     # c5: the sheets continue round into the shadow: a few of their lips as dark steps on the upper buttress
     c = np.where(~lit & ~deep & lip & (stone[ki] > 0.5) & (XC < shade_line - 4), g[5], c)
     # streaks/gullies down the walls along the fall line: 2 px wide, varied length, sparse (never across a lip)
@@ -386,7 +402,8 @@ def paint_massif(P, img, dusk=False):
     trees = (XC > 212 + (vnoise(85)(YC * 0.2) - 0.5) * 4) & (YC < shoulder_lo) & (d > np.where(XC > 261, 0, 2))
     # outcrops: granite steps showing through the stand along the sheets' dip (ref-1: grey ribs and slab
     # steps in the forest), angular, never round pills
-    oc = n3(XC * 0.07, YC * 0.09) + (n2(XC * 0.3, YC * 0.3) - 0.5) * 0.12
+    oc = n3(XC * 0.07, YC * 0.09) + (n2(XC * 0.3, YC * 0.3) - 0.5) * 0.12 \
+        + (vnoise2(97)(np.floor(XC / 2) * 0.35, YC * 0.3) - 0.5) * 0.18       # c6: ragged ends, no cut sides
     outcrop = (slab < 0.34) & (oc > 0.52) & (YC < shoulder_lo - 6) & (d > 8) & (XC > 222)
     outcrop = drop_small(outcrop, 24)
     trees &= ~outcrop
@@ -406,8 +423,12 @@ def paint_massif(P, img, dusk=False):
     ab2[2:] = ob[:-2]
     bl1[:-1] = ob[1:]
     bl2[:-2] = ob[2:]
-    oc_c = np.where(~ab1 | ~ab2, g[2], g[3])
-    oc_c = np.where(~bl1 | ~bl2, g[4], oc_c)
+    # c6 (outcrops read as flat grey boxes): the body splits into a lit and a shaded facet along a slanting
+    # joint, so every outcrop reads as a tilted granite step, not a flat card
+    fac_o = vnoise2(98)((XC - YC * 0.9) * 0.1, YC * 0.06) > 0.5
+    oc_c = np.where(fac_o, g[3], g[4])
+    oc_c = np.where(~ab1 | ~ab2, g[2], oc_c)
+    oc_c = np.where(~bl1 | ~bl2, np.where(fac_o, g[4], g[5]), oc_c)
     c = np.where(ob, oc_c, c)
     up = np.zeros_like(trees)
     up[:-1] = trees[1:]
@@ -431,7 +452,7 @@ def paint_massif(P, img, dusk=False):
     # 2 px, plus a short inner arc (ref-1/ref-5: the shells curve with the dome)
     rn = np.sqrt(((XC - DCX) / DRX) ** 2 + ((YC - DCY) / DRY) ** 2)
     ang = np.arctan2(YC - DCY, XC - DCX)
-    arc1 = (np.abs(rn - 0.86 - (vnoise(81)(ang * 5) - 0.5) * 0.04) < 0.022) & (vnoise(85)(ang * 9) > 0.3)
+    arc1 = (np.abs(rn - 0.86 - (vnoise(81)(ang * 5) - 0.5) * 0.04) < 0.022) & (vnoise(85)(ang * 9) > 0.18)
     arc2 = (np.abs(rn - 0.7) < 0.022) & (ang > -1.2) & (ang < -0.45)
     sheet = (arc1 | arc2) & (XC > DCX + 6) & (YC < base - 6)
     capc = np.where(sheet, g[3], capc)
@@ -526,9 +547,18 @@ def paint_foreground(P, img, night):
     # under the pine and a manzanita mat seated on the crest (ref-5)
     kc = np.where(XC < 22 + (YC - 172) * 0.9, g[4], g[5])                       # lit left / shaded right
     kc = np.where(XC > 34 + (YC - 180) * 0.5, g[5], kc)                          # flank turning from the sun
-    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC < 40), g[3], kc)       # pale crown
-    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC >= 40), g[4], kc)
+    # c6 (lead-review-c5 'flat slab', far left 0-380 x 560-1000 full frame): the lit sheet above the lip one
+    # value lighter, a second, lower lip, and soft 2-D weathering patches on the lit face
     lipd = 9 + (n3(XC * 0.12, 3.0) - 0.5) * 3                                     # one sheet lip round the knob
+    lit_side = XC < 22 + (YC - 172) * 0.9
+    kc = np.where(lit_side & (dk < lipd) & (XC < 34), g[3], kc)
+    wpatch = vnoise2(96)(np.floor(XC / 2) * 0.16, YC * 0.13) > 0.64
+    kc = np.where(lit_side & wpatch & (dk > 3), np.where(kc == g[3], g[4], g[5]), kc)
+    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC < 40), g[2], kc)       # pale crown
+    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC >= 40), g[4], kc)
+    lip2 = lipd + 14 + (n3(XC * 0.1, 6.0) - 0.5) * 4
+    kc = np.where((dk >= lip2) & (dk < lip2 + 2) & (XC > 2) & (XC < 30), g[5], kc)
+    kc = np.where((dk >= lip2 + 2) & (dk < lip2 + 5) & (XC < 18), g[3], kc)
     kc = np.where((dk >= lipd) & (dk < lipd + 2) & (XC > 6), g[5], kc)
     kc = np.where((dk >= lipd + 2) & (dk < lipd + 6) & (XC < 26), g[4], kc)      # the sheet below, lit again
     crack = (np.abs(XC - (26 + (YC - 178) * 0.35)) < 1.0) & (dk > lipd + 2) & (dk < lipd + 14)
@@ -567,15 +597,19 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
             k = (y - trunk_top) / (H - trunk_top)
             half = 1 if k < 0.35 else 2
             plate = next((p for a, b, p in bounds if a <= y < b), None)
+            plate_r = next((p for a, b, p in bounds if a <= y + 3 + (y // 11) % 3 < b), None)   # c6: staggered
             for dx in range(-half, half + 1):
                 x = cx + dx
                 if 0 <= x < W and 0 <= y < H:
+                    # c6: the right-hand plates are offset from the left ones, so fissures step like a jigsaw
+                    # instead of ruling the trunk with evenly spaced horizontal ticks (a ladder)
+                    pl = plate_r if (half == 2 and dx >= 0) else plate
                     shade = dx >= half - (1 if half == 2 else 0) and dx > 0
-                    if shade or plate is None:                  # shaded side, and the 2-px fissure between plates
+                    if shade or pl is None:                     # shaded side, and the 2-px fissure between plates
                         col = bark[1] if shade or dx in (-1, 0) else bark[0]
                     else:
-                        hl = (half == 2 and dx in (-2, -1) and plate % 3 != 1) or (half == 1 and dx == -1 and
-                                                                                 plate % 3 == 0)
+                        hl = (half == 2 and dx in (-2, -1) and pl % 3 != 1) or (half == 1 and dx == -1 and
+                                                                              pl % 3 == 0)
                         col = bark[2] if hl else bark[0]
                     img[y, x] = col
         # crown: open, irregular masses of needle tufts on upswept branches over the upper 60 %, with sky
@@ -625,17 +659,19 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
                 frac = (yy - (base - h)) / h
                 half = int(round(frac * h * 0.2 * (0.45 + 0.55 * f) + 0.5 + (rr.random() < 0.35)))
                 for dx in range(-half, half + 1):
+                    # c6 (red firs blended into the forest): near trees as dark silhouettes (con[3]) against the
+                    # lighter far stands, tier tops one step lighter on the sunlit left (2 px, no specks)
                     if dx < 0:
-                        col = con[1] if (yy == t0 or (f < 0.4 and dx < -1)) else con[2]
+                        col = con[2] if (yy == t0 and -half < dx <= -half + 2) else con[3]
                     else:
-                        col = con[2] if dx < half - 1 else con[3]
+                        col = con[3]
                     if yy == t1 - 1 and 0 <= dx < half - 1:
                         col = con[3]                                    # shadow under the tier
                     img[yy, cx + dx] = col
-        for yy in range(base - h - 1, base - h + 3):                    # leader
-            img[yy, cx] = con[1]
-        img[base - h + 2, cx - 1] = con[1]
-        img[base - h + 2, cx + 1] = con[2]
+        for yy in range(base - h - 1, base - h + 3):                    # leader (c6: part of the silhouette)
+            img[yy, cx] = con[3]
+        img[base - h + 2, cx - 1] = con[2]
+        img[base - h + 2, cx + 1] = con[3]
 
 
 class Scene:
