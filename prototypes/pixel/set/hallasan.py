@@ -14,13 +14,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, stamp, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
                     cloud_sprite, blit, Mountain, paint_hero, paint_band, tree, house, draw_birds,
                     save_still, save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene, vnoise2,
-                    widen_hairlines)
+                    widen_hairlines, despeckle)
 from pixlib.features import cloud_masses, paint_masses  # noqa: E402
 
 PEAK = 'hallasan'
 FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
 SUMMIT_FRAC = 0.58                  # notes: the summit sits slightly right of centre
 FLAT = 0.78                         # vertical squeeze about the horizon: 1.57x data stretch -> ~1.1x (notes)
+ZOOM = 1.25                         # poster enlargement of the shield about its foot (one factor in x and y)
 LIGHT = 'left'                      # noon sun in the south: the left (south-facing) flank a little brighter
 BASE_ELEV = 600                     # the shield's foot at the horizon row (the mid-slope plain)
 
@@ -71,6 +72,15 @@ def flatten(M):
     M.trail = [(x, hz - (hz - y) * FLAT, v, p) for (x, y, v, p) in M.trail]
     hero = M.ridges[M.peak_layer]
     sx = int(M.sx)
+    # poster scale (the mountain is the focus): enlarge the shield by one factor in x and y about the point on
+    # the horizon under the summit, which keeps its true low-angle shape (only the hero and the layers behind it)
+    xs = np.arange(W, dtype=float)
+    for i in range(M.peak_layer + 1):
+        r_ = np.asarray(M.ridges[i], dtype=float)
+        src = np.interp(M.sx + (xs - M.sx) / ZOOM, xs, r_)
+        M.ridges[i] = hz - (hz - src) * ZOOM
+    M.sy = hz - (hz - M.sy) * ZOOM
+    hero = M.ridges[M.peak_layer]
     # the summit dome: the last ~300 m steepen out of the long shoulders (ref-2: a flat-topped knob on the whale
     # back); a cosine lift over +-34 px, more on the east (right) side where the knob ends in a steeper drop
     for x in range(max(0, sx - 46), min(W, sx + 40)):
@@ -116,12 +126,14 @@ class Scene:
             zi = 0 if e >= 1880 else 1 if e >= 1400 else 2
             ramp = zones[zi]
             xq = (x // 2) * 2
-            f = 0.40 + 0.0028 * (xq - M.sx) + 0.30 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
+            f = (0.40 + 0.0024 * (xq - M.sx) + 0.30 * (n2(xq / 22.0 + 3, y / 5.5) - 0.5)
+                 + 0.14 * (n2(xq / 12.0 + 21, y / 4.0 + 13) - 0.5))      # 2nd octave: no vertical contours
             if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
                 f -= 0.2                                         # the lit skyline lip on the sun side
             k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
             img[y, x] = ramp[k]
             # 20 October: the broadleaf belt only starts to turn; at 12-17 km the haze swallows it (no rust stands)
+        despeckle(img, mask=mask.astype(bool), passes=2)       # no single-pixel flecks in the haze
         # the summit crest: grey trachyte with a small sheer cliff at its east end (ref-1, ref-6)
         rk = P.ramp('rock')
         sx, sy = int(M.sx), int(round(M.sy))
@@ -161,6 +173,8 @@ class Scene:
         mask = np.zeros((H, W), dtype=np.uint8)
         for i in range(M.peak_layer):
             paint_band(P, self.land, M.ridges[i], bottom, 'haze', seed=60 + i, bump=0.4)
+        hzr = P.ramp('haze')                         # the far flank behind the shield: lighter (farther)
+        self.land[np.isin(self.land, hzr[1:])] = hzr[0]
         paint_hero(P, self.land, mask, M, bottom,
                    zones=[('rock', 1880, 30), ('sasa', 1400, 110), ('haze', -1e9, 0)],
                    light=LIGHT, base_elev=BASE_ELEV, fingers=120, rough=0.6)
