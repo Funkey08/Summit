@@ -535,6 +535,8 @@ public struct WaterModel: Sendable {
     public var moonlit: Bool
     /// City lights mirrored in the water at night (short warm dashes under a skyline).
     public var lights: [GlitterBar] = []
+    /// Mirror the front clouds marked `mirror` (`water.mirrorClouds: false` drops them).
+    public var mirrorClouds: Bool = true
 }
 
 public struct GlitterBar: Sendable {

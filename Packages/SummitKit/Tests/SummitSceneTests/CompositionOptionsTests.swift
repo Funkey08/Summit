@@ -178,6 +178,27 @@ struct CompositionOptionsTests {
         }
     }
 
+    @Test func mirrorToAndMirrorCloudsAreOptIn() throws {
+        // `water.mirrorTo` squeezes the lake mirror so the mirrored summit lands at that frame y, and
+        // `mirrorClouds: false` drops the mirrored cloud lenses; without either key the old fit and clouds hold
+        let m = try Repo.library.mountainWithLandscape(id: "fuji")
+        let s = try Comp.builder("fuji") { _ in }.build(mountain: m, progress: 0.4, hour: 12)
+        let w = try #require(s.water)
+        let plain = try Comp.builder("fuji") { o in
+            var wa = o["water"] as? [String: Any] ?? [:]
+            wa["mirrorTo"] = nil
+            wa["mirrorClouds"] = nil
+            o["water"] = wa
+        }.build(mountain: m, progress: 0.4, hour: 12)
+        let pw = try #require(plain.water)
+        // the mirrored summit lands at 785 with the option; the default fit follows from the same summit height
+        let rise = (785 - w.y) / w.fit
+        #expect(!w.mirrorClouds)
+        #expect(pw.mirrorClouds)
+        #expect(pw.fit > w.fit)
+        #expect(abs(pw.fit - min(1, (Double(SceneModel.frame.height) - pw.y) * 0.92 / rise)) < 1e-6)
+    }
+
     @Test func foregroundCrestIsBigAndTheCheckNotices() throws {
         let m = try Repo.library.mountainWithLandscape(id: "kosciuszko")
         let small = try Comp.builder("kosciuszko") { o in

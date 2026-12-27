@@ -573,7 +573,10 @@ final class BuildContext {
         guard let wy else { return nil }
         let wo = composition?["water"]
         let reflect = wo?["reflect"]?.bool ?? (land.reflect != false)
-        let fit = min(1, ((H - wy) * 0.92) / max(1, wy - m.summit.y))
+        var fit = min(1, ((H - wy) * 0.92) / max(1, wy - m.summit.y))
+        // opt-in: squeeze the mirror so the mirrored summit lands at frame y `mirrorTo` (inside the visible water,
+        // above the near shore), so the whole peak shows upside down instead of only its mirrored lower slopes
+        if let to = wo?["mirrorTo"]?.number, to > wy { fit = max(0.05, min(1, (to - wy) / max(1, wy - m.summit.y))) }
         var r = rng("water")
         var lines: [CGRect] = []
         for i in 0..<Int(wo?["wind"]?.number ?? 9) {
@@ -603,8 +606,10 @@ final class BuildContext {
         }
         if wo?["glitter"]?.bool == false { glitter = [] }
         let reflected = ridges.filter { $0.role == .hero || $0.role == .near }.map(\.index)
-        return WaterModel(y: wy, reflect: reflect, fit: fit, reflectedRidges: reflect ? reflected : [], windLines: lines,
-                          glitter: glitter, moonlit: moonlit, lights: harbourLights)
+        var wm = WaterModel(y: wy, reflect: reflect, fit: fit, reflectedRidges: reflect ? reflected : [], windLines: lines,
+                            glitter: glitter, moonlit: moonlit, lights: harbourLights)
+        if wo?["mirrorClouds"]?.bool == false { wm.mirrorClouds = false }
+        return wm
     }
 
     // MARK: trail

@@ -30,6 +30,8 @@
   ]
  },
  "water": {
+  "mirrorTo": 820,
+  "mirrorClouds": false,
   "reflect": true,
   "wind": 7,
   "glitter": true

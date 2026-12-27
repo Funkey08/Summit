@@ -869,7 +869,7 @@ public final class PosterRenderer {
         let water = palette.ink("water")
         cg.saveGState()
         cg.clip(to: CGRect(x: -10, y: w.y, width: W + 20, height: H - w.y + 10))
-        if w.reflect {
+        if w.reflect && w.mirrorClouds {
             cg.saveGState()
             mirror(cg, w)
             for c in scene.frontClouds where c.mirrored { drawCloud(cg, c, t, filter: { $0.mix(water, 0.55) }) }
