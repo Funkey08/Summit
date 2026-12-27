@@ -472,7 +472,7 @@ def bossons(c):
                 x += bw
     # Bossons: from the dome's snow (y ~ SL) to its snout in the forest; the near slope hides its foot
     y0 = int(SL[205]) - 4
-    body(y0, t[222] + 7, 203, 223, 30, 12, 4, True, ((y0 + 12, 0),), 95)   # cycle 6: one serac step
+    body(y0, t[222] + 7, 203, 223, 30, 12, 4, True, ((y0 + 12, 0), (y0 + 19, 0)), 95)   # c6: two serac steps
     # (the Taconnaz tongue read as a second thin drip beside the rock; one broad glacier only)
 
 
