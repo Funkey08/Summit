@@ -375,6 +375,10 @@ class Scene:
         for y in range(WT, WB + 1):
             for x in range(X0, X1 + 1):
                 img[y, x] = wl if y > WT else wh
+                if WT + 1 < y < WB - 1 and n2(x * 0.25 + 40, y * 0.5 + 3) > 0.68:
+                    img[y, x] = wh                                    # patched granite masonry, lighter blocks
+                elif y >= WB - 1:
+                    img[y, x] = ws                                    # the plinth in shadow
         for x in range(X1 + 1, X1 + 5):                               # the east end, receding into shade
             for y in range(WT + (x - X1) // 2, WB + 1):
                 img[y, x] = ws
