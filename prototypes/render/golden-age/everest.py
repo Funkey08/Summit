@@ -126,7 +126,7 @@ def build(mode, W, H):
                 t = a + (b - a) * j / m
                 u = (t - a) / (b - a)
                 x = x0 + ln * t
-                y = y0 - (x - x0) * 0.22 + 2.2 * math.sin(t * 7 + ph)
+                y = y0 - (x - x0) * 0.22 + 0.9 * math.sin(t * 5 + ph)
                 ww = wd * math.sin(math.pi * min(1.0, 0.08 + u * 0.92)) ** 0.6 + 0.6
                 up.append((x, y - ww * 0.35 + sr.uniform(-0.6, 0.6)))
                 dn.append((x, y + ww * 0.65 + sr.uniform(-1.2, 1.2)))
@@ -169,7 +169,13 @@ def build(mode, W, H):
                 f'fill-opacity="{op * 0.8:.2f}"')
 
     # ---- near range (layer 3): the West Shoulder and Nuptse's great fluted wall
-    near = ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=3.0)
+    # c13: Nuptse pressed down about the valley floor (a poster liberty) so Everest's dark pyramid is the one
+    # highest summit; blended in from x 950 to 1150 so the col keeps its shape
+    def nup(x, y, base_=base + 40, k=0.84):
+        t = min(1.0, max(0.0, (x - 950) / 200.0))
+        t = t * t * (3 - 2 * t)
+        return base_ - (base_ - y) * (1 - (1 - k) * t)
+    near = [(x, nup(x, y)) for x, y in ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=3.0)]
     nd = path(near + [(1600, base + 40), (0, base + 40)])
     nc = s.clip(nd)
     s.add(f'<g clip-path="url(#{nc})">')
@@ -196,7 +202,7 @@ def build(mode, W, H):
         x = lo_i * 4.0
         while x < hi_i * 4.0:
             i = int(x / 4)
-            y = ymap(ridge3[i]) + rr.uniform(2, 10)
+            y = nup(x, ymap(ridge3[i])) + rr.uniform(2, 10)
             ln = rr.uniform(70, 280) * scale * (0.6 if rr.random() < 0.35 else 1.0)
             w = rr.uniform(6, 15) * scale
             flute(x, y, ln, w, lean, c["near_shade"], rr)
