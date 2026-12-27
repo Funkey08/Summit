@@ -3891,9 +3891,9 @@
     {
      "from": "pole",
      "to": "pole2",
-     "sag": 30,
-     "size": 66,
-     "spacing": 28
+     "sag": 26,
+     "size": 26,
+     "spacing": 15
     },
     {
      "from": "pole",
@@ -3906,8 +3906,8 @@
       960
      ],
      "sag": 16,
-     "size": 72,
-     "spacing": 30
+     "size": 40,
+     "spacing": 20
     },
     {
      "from": "pole",
@@ -3920,8 +3920,8 @@
       960
      ],
      "sag": 14,
-     "size": 72,
-     "spacing": 30
+     "size": 40,
+     "spacing": 20
     },
     {
      "from": "pole2",
@@ -3934,8 +3934,8 @@
       960
      ],
      "sag": 14,
-     "size": 70,
-     "spacing": 30
+     "size": 40,
+     "spacing": 20
     }
    ]
   },
