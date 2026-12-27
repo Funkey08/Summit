@@ -38,6 +38,7 @@ struct Options {
     var tile = CGSize(width: 640, height: 410)
     var card = false
     var noScenes = false
+    var audit: URL?
 }
 
 func parse() -> Options {
@@ -68,11 +69,12 @@ func parse() -> Options {
         case "--compare": o.compare = true
         case "--card": o.card = true
         case "--no-scenes": o.noScenes = true
+        case "--audit": o.audit = URL(fileURLWithPath: value())
         case "--tile":
             let p = value().split(separator: "x").compactMap { Double($0) }
             if p.count == 2 { o.tile = CGSize(width: p[0], height: p[1]) }
         case "-h", "--help":
-            print("usage: summit-scene-snap [--peaks a,b] [--hours 5,12] [--progress 0.4] [--size WxH] [--out DIR] [--sheet] [--cols N] [--season S] [--seed N] [--time T] [--no-trail] [--custom] [--focus F] [--compare [--tile WxH] [--card]] [--no-scenes]")
+            print("usage: summit-scene-snap [--peaks a,b] [--hours 5,12] [--progress 0.4] [--size WxH] [--out DIR] [--sheet] [--cols N] [--season S] [--seed N] [--time T] [--no-trail] [--custom] [--focus F] [--compare [--tile WxH] [--card]] [--no-scenes] [--audit OUT.json]")
             exit(0)
         default:
             FileHandle.standardError.write(Data("unknown option \(a)\n".utf8))
@@ -146,6 +148,11 @@ if o.custom {
         p.village = i % 3 != 2
         mountains.append(Procedural.generateMountain(p))
     }
+}
+
+if let auditURL = o.audit {
+    try Audit.run(mountains, builder: builder, assets: assets, out: auditURL)
+    exit(0)
 }
 
 var skippedAll = Set<String>()
