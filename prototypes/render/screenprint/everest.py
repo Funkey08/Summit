@@ -38,6 +38,10 @@ def scene(pr, tod, d):
         pr.ellipse("Y", 1150, 120, 40, val=0.45)
         pr.ellipse("B", 1166, 110, 36, val=1.0)
         pr.ellipse("Y", 1166, 110, 36, val=0.0)
+    elif tod == "dusk":
+        for y0, y1, inks in [(0, 170, dict(B=0.75)), (170, 330, dict(B=0.3, R=0.4)), (330, 500, dict(R=0.38, Y=0.5)), (500, 900, dict(Y=0.7, R=0.25))]:
+            for k, v in inks.items():
+                pr.rect(k, 0, y0, 1600, y1, v)
     else:
         pr.rect("B", 0, 0, 1600, 900, 0.66)
         pr.ellipse("B", 1220, 110, 46, val=0.0)
@@ -69,6 +73,10 @@ def scene(pr, tod, d):
     # lit (south-west, right) face: less red, so it prints a lighter blue
     lit = [(sx, sy)] + [(x, y) for x, y in p2 if sx < x < sx + 220 and y < sy + 190] + [(sx + 40, sy + 190)]
     pr.poly("R", lit, 0.12 if not night else 0.55)
+    if tod == "dusk":  # last light on the summit pyramid: gold over the blue
+        pr.poly("B", lit, 0.3)
+        pr.poly("R", lit, 0.45)
+        pr.poly("Y", lit, 0.55)
     # snow: broad paper facets lying on the lit face's ledges, never a cap
     for (pts_) in [[(sx + 8, sy + 40), (sx + 30, sy + 52), (sx + 14, sy + 70)],
                    [(sx + 30, sy + 100), (sx + 78, sy + 122), (sx + 40, sy + 136)],
@@ -97,6 +105,10 @@ def scene(pr, tod, d):
         pr.poly("B", b3, 0.45)
     else:
         pr.poly("B", b3, 0.14)
+        if tod == "dusk":  # alpenglow on the Nuptse wall
+            pr.poly("B", b3, 0.0)
+            pr.poly("R", b3, 0.32)
+            pr.poly("Y", b3, 0.2)
     # rock bands and flutes: blue/violet stripes falling from the ridge
     dense = sp.densify(p3, 4)
     for i in range(0, len(dense), 5):
@@ -107,6 +119,8 @@ def scene(pr, tod, d):
         w = 5 + 3 * abs(math.sin(i * 1.3))
         fl = [(x - w / 2, y + 4), (x + w / 2, y + 4), (x + w * 0.3 + 6, y + ln), (x - w * 0.3 + 6, y + ln)]
         pr.poly("B", fl, 0.35 if not night else 0.7)
+        if tod == "dusk":
+            pr.poly("R", fl, 0.5)
     # dark rock band across the wall (the Yellow Band analogue): stepped key tint
     rock = [(x, y + 110 + 14 * math.sin(x / 40.0)) for x, y in dense]
     rock = rock + [(1610, 900), (-10, 900)]
