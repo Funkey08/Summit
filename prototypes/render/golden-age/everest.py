@@ -22,7 +22,7 @@ PAL = {
     "noon": dict(
         sky=[(0, "#0f2a78"), (0.55, "#2f5cae"), (1, "#8fb3dc")],
         far="#e9eef8", far_shade="#aab8dc", far_rock="#7d8aa8",
-        pyr="#3a3550", pyr_shade="#2a2640", band="#c9b07a", band_shade="#8f7c5c", plume="#f4f6fb",
+        pyr="#56576f", pyr_shade="#34344e", band="#c9b07a", band_shade="#8f7c5c", plume="#f4f6fb",
         near="#f7f8fb", near_shade="#b4c2e2", near_rock="#7a7f96",
         sea="#f4f2ec", sea_under="#c8cfe4", crest="#4a4038", crest2="#352d28", crest_lit="#6e5f50",
         flags=["#2f62c4", "#f4f2ea", "#d23a2a", "#3e9a50", "#f2c230"], string="#3a3030", light="right"),
@@ -131,6 +131,32 @@ def build(mode, W, H):
                 up.append((x, y - ww * 0.35 + sr.uniform(-0.6, 0.6)))
                 dn.append((x, y + ww * 0.65 + sr.uniform(-1.2, 1.2)))
             snow.append(path(up + dn[::-1]))
+    # c14: snow tongues where the rock meets the snowfields (ref-1: the pyramid is joined to the ridges by
+    # snow-streaked faces, never a clean cut): tapering gullies rising from the lower edges into the rock, longer
+    # and denser toward the foot, each leaning up the fall line toward the summit
+    tg = random.Random(140)
+    for k in range(26):
+        u = tg.uniform(0.18, 1.0)              # depth below the summit (fraction of the 330 px face)
+        yb_ = sy + 330 * u + 8
+        side = tg.choice([-1, 1])
+        # foot of the tongue on the face's edge, pulled a little inside
+        ex = sx - 230 * u if side < 0 else sx + 260 * u
+        bx_ = ex + (-side) * tg.uniform(14, 80) * u
+        ln = tg.uniform(40, 120) * (0.4 + u)
+        wd = tg.uniform(3, 8) * (0.5 + u)
+        tx_ = bx_ + (sx - bx_) * ln / max(60.0, (yb_ - sy)) * 0.9
+        ty_ = yb_ - ln
+        mx, my = (bx_ + tx_) / 2 + tg.uniform(-4, 4), (yb_ + ty_) / 2
+        snow.append(smooth_path([(bx_ - wd, yb_ + 6), (mx - wd * 0.45, my), (tx_, ty_), (mx + wd * 0.35, my + 3),
+                                 (bx_ + wd, yb_ + 6)]))
+    # snow skirt: the lowest part of the face is mostly snow with rock ribs, so the dark rock ends in a ragged hem
+    hem = [(sx - 260, sy + 360)]
+    for k in range(29):
+        x = sx - 240 + k * 18
+        dy_ = 205 + 22 * math.sin(k * 1.7) + tg.uniform(-14, 14) + (26 if k % 3 == 0 else 0) + max(0, x - sx) * 0.12
+        hem.append((x, sy + dy_ + (x - sx) * 0.08))
+    hem.append((sx + 300, sy + 360))
+    snow.append(path(hem))
     # lit face: band + snow; shade face: drawn again in shade tones, clipped to the shade side
     s.p(band_d, c["band"])
     for d in snow:
