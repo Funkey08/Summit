@@ -363,7 +363,7 @@ def paint_bog(P, img, night, lights):
         # point high up, a rounded, ragged lit crown (each 2-px column its own height); no stripes
         hp = max(2.0, wpx * (0.5 + r.random() * 0.25))
         lean = (r.random() - 0.5) * 0.6
-        straw = r.random() < 0.6                              # straw-topped or green-topped mop (ref-4)
+        straw = r.random() < 0.2 + 0.75 * n2(x / 22.0 + 300, y / 7.0 + 300)   # cycle 6: straw/green by clump (ref-4)
         nb = vnoise(int(r.random() * 9999))
         wi = int(round(wpx))
         hh = max(2, int(round(hp)))
