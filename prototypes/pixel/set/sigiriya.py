@@ -203,7 +203,7 @@ class Scene:
         self.P = P = Palette(PAL[tod], keep_apart=[{'rock', 'path'}, {'brick', 'streak'}, {'lawn', 'rain'}])
         self.sky = layer()
         paint_sky(P, self.sky, HZ, calm=70, clamp=True)
-        self.orb = (64, 30, 4.4) if night else (290, 18, 5.0)    # night: moon low in the west-ish left sky
+        self.orb = (294, 26, 4.4) if night else (290, 18, 5.0)   # both out of the upper-left title area
         paint_orb(P, self.sky, *self.orb, crescent=False if night else False)
         self.skyset = set(P.ramp('sky'))
         r = rng(31)
@@ -277,6 +277,9 @@ class Scene:
                     else:
                         k = 0 if (y - ya) < (yb - ya) * 0.35 else 1
                         fg[y, x] = wa[k] if vnoise(47)(x * 0.2 + y) > 0.25 else wa[2]
+                        # the far bank's trees mirrored in the top rows of the water (dark, broken)
+                        if y <= ya + 3 + int(vnoise(48)(x * 0.4) * 2.5):
+                            fg[y, x] = P.ramp('mango')[2] if not night else wa[3]
         # low brick edging along both sides of the path (pavilion-base kerbs), 2 px, broken at gaps
         for side in (-1, 1):
             for y in range(vy + 3, H):
@@ -286,14 +289,25 @@ class Scene:
                     continue
                 put(fg, x, y, br[0])
                 put(fg, x + side, y, br[1])
-        # one visitor on the path (ref-1), walking toward the rock
+        # one visitor on the path (ref-1), walking toward the rock (by day only: the site closes at dusk)
         px, py = 186, 168
         pc = P.ramp('person')
-        for dy in range(4):
+        for dy in range(4 if not night else 0):
             put(fg, px, py - dy, pc[1] if dy < 2 else pc[0])
             put(fg, px + 1, py - dy, pc[1] if dy < 2 else pc[0])
-        put(fg, px, py - 4, P('skin'))
-        put(fg, px + 1, py - 4, P('skin'))
+        if not night:
+            put(fg, px, py - 4, P('skin'))
+            put(fg, px + 1, py - 4, P('skin'))
+        else:                                                    # the moon's glint in the far right pool
+            for (gx, gy, gl) in ((288, 155, 4), (290, 157, 3), (287, 158, 2)):
+                for k in range(gl):
+                    put(fg, gx + k, gy, P('glint'))
+        # near shrubs in front (ref-1 lawn edges): a few bush groups of very different size in the bottom
+        # corners, some overlapping the pool rims, so the garden has a foreground layer
+        for (cx, cy, rw, kind, seed) in ((8, 196, 13, 'mango', 51), (30, 201, 8, 'rain', 52), (300, 192, 15, 'mango', 53),
+                                         (278, 200, 9, 'rain', 54), (126, 186, 5, 'rain', 55)):
+            blob_canopy(P, fg, kind, seed, cx - rw, cx + rw, (lambda x, cy=cy, rw=rw: cy - rw * 0.7), cy + rw * 0.3,
+                        size=(max(3, rw * 0.35), max(4, rw * 0.6)), density=1.5)
         self.stars = star_field(7, 120, 100) if night else None
 
     def frame(self, fi=0):
