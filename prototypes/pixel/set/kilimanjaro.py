@@ -83,6 +83,20 @@ def vnoise(seed, n=1024):
     return f
 
 
+def vnoise2(seed, n=64):
+    """2-D value noise (smoothstep bilinear on a random grid): patches, never plaid or stripes."""
+    g = rng(seed).random((n, n))
+
+    def f(x, y):
+        xi, yi = int(math.floor(x)), int(math.floor(y))
+        tx, ty = x - xi, y - yi
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a, b = g[yi % n, xi % n], g[yi % n, (xi + 1) % n]
+        c, d = g[(yi + 1) % n, xi % n], g[(yi + 1) % n, (xi + 1) % n]
+        return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
+    return f
+
+
 # ---------------------------------------------------------------- geometry
 # Moshi (873 m) looks 355 deg at Kibo 28.8 km away.  Horizon at native y 150 (app ridge data, horizonY 660);
 # Uhuru (5895 m) on the crest at y 56 -> about 53 m per native row on the dome's face.
@@ -127,7 +141,8 @@ SEAM = 4
 
 def paint_sky(P, img):
     """The set's sky (pixlib): flat bands, no dither in the title area above row 70, 4-row seams below."""
-    pixlib.paint_sky(P, img, HZ - 22, calm=80)    # 80: the first dithered seam's wave stays below row 70
+    pixlib.paint_sky(P, img, HZ - 22, calm=110)   # hard band edges down to the belt: the one dithered seam
+    # left of Kibo (app 0-410, 383-400) read as a smudge line (style review c2)
 
 
 def paint_stars(P, img):
@@ -172,12 +187,16 @@ def paint_kibo(P, img, night):
             u = x - d * slant * 0.9
             g = n1(u / 2.6) * 0.7 + n2(u / 7.0 + y / 40.0) * 0.3
             g = g * (0.55 + 0.6 * n2(u / 3.0 + y / 6.5 + 500))      # gullies start and end: no ruled lines
-            base = 1
-            shade_edge = SX + 14 + d * 0.8 + (n2(y / 3.0 + 900) - 0.5) * 6
-            if x > shade_edge and d > 2:        # east face turns a little from the high noon light
+            # one broad lit/shade split (ref-1): the south-west face under the ice catches the light, the
+            # long eastern shoulder turns away; the split runs down-right from the summit along spur crests
+            # and zigzags (never a straight spotlight edge)
+            base = 0
+            zig = (n2(y / 4.5 + 900) - 0.5) * 6 + (n1(y / 9.0 + 40) - 0.5) * 10
+            shade_edge = SX + 6 + d * 0.62 + zig
+            if x > shade_edge and d > 1:
                 base = 2
             if x < 146 - d * 0.6 + (n2(y / 4.0 + 700) - 0.5) * 8 and d > 1:   # the far Shira shoulder: hazier
-                base = 0 if not night else 1
+                base = 0
             k = base
             # the lower dome (heath and moorland, 2800-4000 m, ref-1): one step darker, a ragged contour line
             if y > elev_y(4050) + (n1(x / 6.0 + 300) - 0.5) * 7 and d > 2:
@@ -193,7 +212,91 @@ def paint_kibo(P, img, night):
 
 
 def paint_ice(P, img, night):
-    """February ice (ref-6, ref-1): Kibo's glaciers are ice CLIFFS, not streaks.  Flat summit icefields lie on
+    """February ice (ref-1, ref-6): a few continuous icefields lying on the rim (the Southern Icefield the
+    biggest, right of Uhuru) and the south-west glaciers as long diagonal tongues that leave the rim and run
+    down-left along the gullies, tapering.  Shading comes from the ice body as one shape: the upper-left
+    edge and the flat tops lit, the right and lower edges one step shaded, the icefields' lower ends a short
+    shaded cliff face with its shadow on the rock (day)."""
+    ice = P.ramp('ice')
+    rk = P.ramp('rock')
+    nz = vnoise(27)
+    nw = vnoise(28)
+    lab = np.zeros((H, W), dtype=np.int8)        # 0 none, 1 tongue, 2 rim field
+    cross = np.zeros((H, W))                     # across-tongue position 0 (left, lit) .. 1 (right)
+
+    def field(x0, x1, thick, seed):
+        for x in range(x0, x1 + 1):
+            u = (x - x0 + 0.5) / (x1 - x0 + 1)
+            t = thick * math.sin(math.pi * u) ** 0.45 + (nz(x / 3.1 + seed) - 0.5) * 1.6
+            t = max(1, int(round(t)))
+            for j in range(t):
+                lab[KIBO[x] + j, x] = 2
+
+    def tongue(xs, dy0, length, w0, w1, slope, seed):
+        y0 = KIBO[xs] + dy0
+        for i in range(length):
+            y = y0 + i
+            f = i / max(1, length - 1)
+            w = w0 + (w1 - w0) * f + (nw(i / 2.3 + seed) - 0.5) * 1.4
+            w = max(1.6, w)
+            cx = xs - i * slope + (nw(i / 4.0 + seed + 50) - 0.5) * 1.2
+            for x in range(int(math.floor(cx - w / 2)), int(math.ceil(cx + w / 2))):
+                if 0 <= x < W and y >= KIBO[x] and lab[y, x] == 0:
+                    lab[y, x] = 1
+                    cross[y, x] = (x + 0.5 - (cx - w / 2)) / w
+        # join the tongue's head to the rim (no floating slab)
+        for y in range(KIBO[xs], y0):
+            for x in range(xs - 2, xs + 2):
+                if y >= KIBO[x]:
+                    lab[y, x] = max(lab[y, x], 1)
+
+    # the south-west glaciers (Heim, Kersten, Decken, ref-1 / ref-6): long diagonal tongues, each its own
+    # length and width, joined at their heads to the rim icefield
+    tongue(197, 1, 17, 12.0, 3.0, 0.95, 10)     # Kersten: the longest, a broad wedge from the rim
+    tongue(178, 1, 12, 8.0, 2.4, 1.1, 40)       # Heim
+    tongue(219, 2, 9, 6.0, 2.2, 0.7, 70)        # Decken
+    # rim icefields: the big Southern Icefield, the smaller fields west of Uhuru and the Rebmann remnant
+    field(174, 201, 4.0, 300)
+    field(205, 247, 5.6, 330)
+    field(250, 257, 2.4, 360)
+    mask = lab > 0
+    for y in range(H):
+        for x in range(W):
+            if not mask[y, x]:
+                continue
+            below = y + 1 < H and mask[y + 1, x]
+            right = x + 1 < W and mask[y, x + 1]
+            above = mask[y - 1, x]
+            if lab[y, x] == 1:
+                c = ice[0] if cross[y, x] < 0.55 or not above else ice[1]
+            else:
+                c = ice[0] if (not above or below) else ice[1]
+            if not below:
+                c = ice[2]                         # the shaded lower edge / cliff face
+                if lab[y, x] == 2 and x > 214 and not right:
+                    c = ice[3]
+            elif not right:
+                c = ice[1] if lab[y, x] == 2 else ice[2]
+            img[y, x] = c
+    # the icefields' lower ends are short cliffs: their shadow on the rock right under them
+    if not night:
+        for y in range(H - 1):
+            for x in range(W):
+                if lab[y, x] == 2 and x > 205 and not mask[y + 1, x] and nz(x / 2.0 + 77) > 0.45:
+                    img[y + 1, x] = rk[3]
+    # a few snow patches lodged in gullies of the eastern face (ref-6 right half), each its own shape
+    for pts in ():   # (cycle 3: the lone gully patches read as specks; removed)
+        for x, y in pts:
+            if y >= KIBO[x] and not mask[y, x]:
+                img[y, x] = ice[0] if (x, y - 1) not in pts else ice[1]
+    # a short broken line of snow along the western rim crest (ref-1)
+    for x in range(158, 172):
+        if x not in (164, 165) and not mask[KIBO[x], x]:
+            img[KIBO[x], x] = ice[0]
+
+
+def paint_ice_slabs(P, img, night):
+    """Cycle-2 version (unused): February ice (ref-6, ref-1): Kibo's glaciers are ice CLIFFS, not streaks.  Flat summit icefields lie on
     the rim as slabs (lit flat top, shaded vertical face, the face's shadow on the rock under it); the
     south-face glaciers come down in terraces: each step a lit flat top and a shaded cliff face, the next step
     lower and offset down-slope.  Small snow patches sit in the gullies of the eastern face."""
@@ -375,7 +478,7 @@ def belt_masses(P):
         spr = pixlib.cloud_sprite(P, r, w, h)
         out.append(dict(spr=spr, x=x, y=int(BELT_BOT + 3 - h), ph=r.random(), depth=1.0 + r.random()))
     # loose scraps lower down in front of the middle forest band (ref-1, lower left)
-    for x, y, w, h in ((30, 131, 16, 5), (182, 135, 12, 4)):
+    for x, y, w, h in ():      # (cycle 3: the two lone scraps read as stray puffs; removed)
         spr = pixlib.cloud_sprite(P, r, w, h)
         out.append(dict(spr=spr, x=x, y=y, ph=r.random(), depth=3.0, scrap=True))
     out.sort(key=lambda m: m['depth'])
@@ -495,10 +598,14 @@ def mango(img, P, xb, yb, h_m, r):
 
 
 def ground_shadow(img, P, xb, yb, w, base):
+    """A flat noon shadow under a crown: two rows (the lower one shorter), never a 1-row ruled line."""
     sh = P('grass', 3)
-    for x in range(int(xb - w / 2), int(xb + w / 2) + 1):
-        if 0 <= x < W and 0 <= yb < H and img[yb, x] in base:
-            img[yb, x] = sh
+    for dy, f in ((0, 1.0), (1, 0.55)):
+        hw = w / 2 * f
+        for x in range(int(round(xb - hw)), int(round(xb + hw)) + 1):
+            y = yb + dy
+            if 0 <= x < W and 0 <= y < H and img[y, x] in base:
+                img[y, x] = sh
 
 
 def track_x(y):
@@ -563,7 +670,7 @@ def paint_ground(P, img, night):
     # sizes by distance; spaced by a minimum gap so they never fall into rows
     placed = []
     tries = 0
-    while len(placed) < 34 and tries < 600:
+    while len(placed) < 20 and tries < 600:
         tries += 1
         y = int(162 + r.random() ** 0.55 * 42)
         x = int(r.random() * W)
@@ -590,12 +697,35 @@ def paint_ground(P, img, night):
                                          g[1] if j == hh - 1 else g[2])
                 img[yy, xx] = c
         # (no seed stalks: at this size they read as hatch marks)
-    # tall dry grass banks in the near foreground on both sides of the track (ref-4): masses with a
-    # bumpy lit top edge (clumps), not scattered tufts
+    # tall dry grass banks in the near foreground on both sides of the track (ref-4): one mass per side with
+    # a ragged top of clumps and seed heads of varied width (never a row of one round lump); lit where the
+    # top faces up-left, shade patches inside from a 2-D noise, darker toward the frame's foot
     bank = np.full((H, W), -1, dtype=np.int16)
     top = spur_line(45, 211, [(10, 21, 30, 40), (66, 15, 25, 22), (214, 15, 20, 40), (290, 23, 40, 30)],
                     noise=1.5)
-    crown_band(bank, top, H, g[1], g[2], g[3], 1.6, 3.0, 451, rows=2, row_dy=3.0)
+    nb, nc, nd = vnoise(461), vnoise(462), vnoise2(463)
+    rj = rng(465)
+    jit = rj.random(W // 2 + 2) ** 1.6 * 3.4                  # blade-tuft heights per 2-px column
+    tops = np.zeros(W, dtype=int)
+    for x in range(W):
+        xq = x // 2                                         # 2-px blades at least: no 1-px sticks
+        clump = 3.2 * max(0.0, nb(x / 4.3) - 0.3) + 1.6 * max(0.0, nb(x / 1.9 + 70) - 0.55)
+        head = 2 if nc(xq / 1.3 + 9) > 0.84 else 0          # a few seed-head plumes above the mass
+        tops[x] = int(round(top[x] - clump - head - jit[xq]))
+    for x in range(W):
+        xq = x // 2
+        for y in range(max(0, tops[x]), H):
+            d = y - tops[x]
+            s2 = nd(x / 6.0, y / 3.5)
+            if d < 1 + (jit[xq] > 1.4):
+                k = 0                                       # sunlit straw tips
+            elif d < 4:
+                k = 1
+            else:
+                k = 1 if s2 > 0.55 else 2
+                if y > 196 + s2 * 8:
+                    k = 3 if s2 < 0.45 else 2
+            bank[y, x] = g[k]
     for y in range(H):
         cx, w = track_x(y), track_w(y)
         for x in range(W):
@@ -679,6 +809,8 @@ def paint_town(P, img, night, r):
                 for xx in range(hx - int(r.random() * 2), hx + ww - int(r.random() * 3)):
                     if 0 <= xx < W:
                         img[ly, xx] = e[0]
+                        if ly + 1 < H and xx > hx:
+                            img[ly + 1, xx] = e[1]        # a 2-row yard, never a 1-px ruled lane
             # shade trees behind the tier (mango, rain tree): each at its own depth, sized by that depth
             for _ in range(max(1, (a1 - a0) // 22)):
                 tx = int(a0 + r.random() * max(1, a1 - a0))
@@ -778,7 +910,7 @@ class Scene:
         fr = P.ramp('forest')
         mid = spur_line(32, 136, [(20, 9, 40, 12), (98, 12, 55, 14), (176, 8, 45, 12), (232, 11, 50, 15),
                                   (300, 9, 40, 12)], noise=1.0)
-        crown_band(self.mid, mid, HZ + 2, fr[1], fr[2], fr[3], 1.2, 2.0, 302, rows=2, row_dy=3.2)
+        crown_band(self.mid, mid, HZ + 2, fr[0], fr[1], fr[2], 1.2, 2.0, 302, rows=2, row_dy=3.2)
         self.near = np.full((H, W), -1, dtype=np.int16)
         near = spur_line(33, 145, [(50, 5, 45, 13), (136, 6, 50, 12), (205, 4, 35, 12), (278, 6, 55, 14)],
                          noise=1.0)
