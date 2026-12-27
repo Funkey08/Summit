@@ -7,7 +7,7 @@ import sys
 import time
 
 from gouache import (Clip, R, blade, circle, curve, line, load_peak, mix, oval, paint, path_of, poly, rect,
-                     ridge_points, rrect, save, smooth_path, spoly, surface)
+                     ridge_points, rrect, save, sky_bands, smooth_path, spoly, surface)
 
 PAL = {
     'noon': dict(
@@ -62,12 +62,7 @@ def render(mode, out, OW, OH):
     hz = H * 0.60   # plain horizon
 
     # ------------------------------------------------------------- sky
-    edges = [0, 0.11, 0.21, 0.30, 0.39, 0.48]
-    for i, c in enumerate(P['sky']):
-        rect(cv, 0, edges[i] * H, W, H, c)
-    for i in range(1, len(P['sky'])):
-        y = edges[i] * H
-        spoly(cv, [(x, y + 3 * math.sin(x / 90 + i)) for x in range(0, 1300, 20)] + [(1300, y - 12), (0, y - 12)], P['sky'][i - 1])
+    sky_bands(cv, W, H, P['sky'], hz - 40, seed=3)
     if P['star']:
         sr = R(13)
         for _ in range(180 if night else 30):
@@ -89,7 +84,7 @@ def render(mode, out, OW, OH):
 
     # ------------------------------------------------------------- Kibo (mirrored Moshi ridge) and Mawenzi
     d = load_peak('kilimanjaro')
-    rp = ridge_points(d, W, H, 0.5, 0.15, hz + 10, kx=0.6)
+    rp = ridge_points(d, W, H, 0.5, 0.10, hz + 10, kx=0.74)
     kx_center = 0.5 * W
     rp = [(2 * kx_center - x, y) for x, y in rp][::-1]
     # shift so the summit sits at ~60% width
@@ -99,7 +94,20 @@ def render(mode, out, OW, OH):
     pts = [(-80, pts[0][1])] + pts + [(W + 80, pts[-1][1])]
     sx, sy = 0.62 * W, top[1]
     # the long eastern shoulder falls away steadily toward Mawenzi (keeps the title corner open)
-    pts = [(x, max(y, sy + (sx - x) * 0.27) if x < sx - 120 else y) for x, y in pts]
+    pts = [(x, max(y, sy + (sx - x - 120) * 0.62 + 6) if x < sx - 120 else y) for x, y in pts]
+    # Kibo from Amboseli (references/kilimanjaro): a long, almost level summit plateau with gentle shoulders.
+    # Hand-traced profile in frame px (poster licence: enlarged); replaces the data ridge's narrow summit.
+    KIBO = [(-80, hz - 70), (40, hz - 104), (160, hz - 146), (280, hz - 196), (400, hz - 250), (500, hz - 300),
+            (580, hz - 338), (640, hz - 360), (700, hz - 368), (760, hz - 372), (800, hz - 376), (850, hz - 373),
+            (900, hz - 370), (950, hz - 364), (1000, hz - 352), (1060, hz - 330), (1130, hz - 300), (1210, hz - 268),
+            (1300, hz - 236), (1380, hz - 210)]
+    pts = []
+    for (x0, y0), (x1, y1) in zip(KIBO, KIBO[1:]):
+        for k in range(10):
+            u = k / 10
+            pts.append((x0 + (x1 - x0) * u, y0 + (y1 - y0) * (3 * u * u - 2 * u * u * u) + 1.5 * math.sin((x0 + (x1 - x0) * u) / 11)))
+    pts.append(KIBO[-1])
+    sx, sy = 800.0, hz - 376
     # Mawenzi drawn later, in front of Kibo's eastern shoulder
     mpath = path_of([(pts[0][0], hz + 20)] + pts + [(pts[-1][0], hz + 20)])
     cv.drawPath(mpath, paint(P['kibo']))
@@ -108,30 +116,36 @@ def render(mode, out, OW, OH):
             bp = [(x, yy + 6 * math.sin(x / 80 + k) + 0.00008 * (x - sx) ** 2) for x in range(-40, 1340, 10)]
             poly(cv, [(-40, H)] + bp + [(1340, H)], [P['kibo2'], P['kibo_sh']][k])
         # (no hard terminator: the dome is lit from above, stepped bands carry the form)
-        # icefields: a stepped white crown along the near-level rim, lower edge irregular, short glacier stubs
-        ice = []
-        for x in range(int(sx - 230), int(sx + 250), 4):
-            dd = (x - sx) / 240
-            yy = sy + 16 + 26 * dd * dd + 5 * math.sin(x / 9) + 10 * max(0, math.sin(x / 23)) ** 2
-            ice.append((x, yy))
-        icep = path_of([(sx - 230, sy - 30)] + ice + [(sx + 250, sy - 30)])
+        # shade face: the right-hand (south-east) flank turned from the light, a blunt spur-shaped terminator
+        poly(cv, [(sx + 60, sy - 40), (sx + 120, sy + 30), (sx + 150, sy + 110), (sx + 230, sy + 170), (sx + 300, sy + 260),
+                  (W + 80, sy + 280), (W + 80, sy - 40)], mix(P['kibo_sh'], P['kibo2'], 0.3))
+        # icefields: a calm white crown along the rim, its lower edge in a few flat steps (no fingers)
+        def cap_y(x, d0):
+            dd = (x - sx) / 230
+            return sy + d0 + 34 * dd * dd
+        # broad blunt tongues (cosine bumps, depth well under half their width): the Southern Icefields
+        tongues = [(-190, 70, 16), (-80, 60, 20), (30, 80, 24), (150, 66, 16)]
+        edge = []
+        for x in range(int(sx - 250), int(sx + 271), 5):
+            dlt = 0.0
+            for tc, tw, tdp in tongues:
+                u = (x - sx - tc) / (tw / 2)
+                if abs(u) < 1:
+                    dlt += tdp * (0.5 + 0.5 * math.cos(math.pi * u))
+            edge.append((x, cap_y(x, 20) + dlt))
+        icep = smooth_path([(sx - 250, sy - 30)] + edge + [(sx + 270, sy - 30)])
         cv.drawPath(icep, paint(P['ice']))
         with Clip(cv, icep):
-            poly(cv, [(sx - 230, sy - 30), (sx - 70, sy - 30), (sx - 110, sy + 70), (sx - 230, sy + 70)], P['ice_sh'])
-        for (x0, w, h) in [(sx - 150, 9, 7), (sx - 70, 7, 6), (sx + 40, 10, 8), (sx + 120, 8, 6), (sx + 190, 9, 5)]:
-            yb0 = sy + 16 + 26 * ((x0 - sx) / 240) ** 2 + 2
-            spoly(cv, [(x0 - w, yb0), (x0 + w, yb0), (x0 + w * 0.7, yb0 + h), (x0 - w * 0.7, yb0 + h * 0.9)], P['ice'])
+            poly(cv, [(sx + 60, sy - 40), (sx + 120, sy + 30), (sx + 150, sy + 110), (sx + 300, sy + 110), (sx + 300, sy - 40)], P['ice_sh'])
     # Mawenzi, jagged, standing left of Kibo above its eastern shoulder
-    maw = [(150, hz - 140), (220, hz - 180), (262, hz - 208), (276, hz - 228), (290, hz - 214), (304, hz - 236), (318, hz - 218),
-           (334, hz - 230), (352, hz - 204), (400, hz - 182), (460, hz - 164), (500, hz - 150)]
-    maw = maw + [(500, hz), (150, hz)]
+    maw = [(40, hz - 70), (110, hz - 118), (150, hz - 146), (220, hz - 180), (262, hz - 208), (276, hz - 228), (290, hz - 214), (304, hz - 236), (318, hz - 218),
+           (334, hz - 230), (352, hz - 204), (400, hz - 182), (460, hz - 164), (520, hz - 140), (590, hz - 108), (660, hz - 84)]
+    maw = maw + [(660, hz), (40, hz)]
     poly(cv, maw, P['maw'])
     with Clip(cv, path_of(maw)):
-        poly(cv, [(304, hz - 238), (326, hz - 190), (390, hz - 160), (520, hz - 140), (520, hz - 300)], P['maw2'])
+        poly(cv, [(304, hz - 238), (326, hz - 190), (390, hz - 160), (520, hz - 130), (700, hz - 60), (700, hz - 300)], P['maw2'])
         for (x, y) in [(276, hz - 224), (304, hz - 232), (334, hz - 226)]:
             spoly(cv, [(x - 4, y + 3), (x, y - 3), (x + 5, y + 4), (x + 1, y + 9)], P['ice_sh'])
-        bp = [(x, hz - 150 + 6 * math.sin(x / 50)) for x in range(140, 520, 10)]
-        poly(cv, [(140, hz)] + bp + [(520, hz)], P['kibo_sh'])
     if False:
         ice = []
         for x in range(int(sx - 210), int(sx + 230), 4):
@@ -173,7 +187,7 @@ def render(mode, out, OW, OH):
     xs = [-30, 80, 230, 330, 520, 640, 760, 930, 1040, 1200, 1300]
     for i, x in enumerate(xs):
         cloud(x + cr.uniform(-15, 15), cb + cr.uniform(-4, 12), cr.uniform(0.75, 1.5), seed=i)
-    rect(cv, 0, cb + 16, W, 10, P['cloud_sh2'])
+    spoly(cv, [(-30, cb + 4)] + [(x, cb + 6 + 5 * math.sin(x / 70) + 4 * math.sin(x / 23)) for x in range(0, 1320, 30)] + [(1320, cb + 4), (1320, hz - 20), (-30, hz - 20)], P['cloud_sh2'])
     cloud(980, 200, 0.7, seed=91)
     cloud(330, 150, 0.45, seed=92)
 
@@ -324,17 +338,21 @@ def render(mode, out, OW, OH):
     tr2 = [(-20, hz + 100), (300, hz + 84), (620, hz + 74), (900, hz + 78), (1300, hz + 92), (1300, hz + 100), (900, hz + 86), (620, hz + 82), (300, hz + 94), (-20, hz + 112)]
     spoly(cv, tr2, P['dust'])
     acacia(1000, hz + 74, 0.95, 3)
-    giraffe(1050, hz + 82, 1.25)
-    giraffe(1090, hz + 86, 1.05, flip=-1)
+    giraffe(1046, hz + 84, 1.7)
+    giraffe(1100, hz + 88, 1.45, flip=-1)
     for k, (x, f) in enumerate([(160, 1), (186, -1), (206, 1), (236, 1), (262, -1)]):
-        zebra(x, hz + 90 + (k % 2) * 4, 1.0, f)
+        zebra(x * 1.2 - 20, hz + 92 + (k % 2) * 4, 1.5, f)
     landcruiser(470, hz + 86, 1.0)
     # near band: Maasai herders with their cattle, big acacia framing right
-    for k, x in enumerate([700, 724, 748]):
-        maasai(x, hz + 150 + k * 2, 1.5, spear=(k != 1))
+    for k, x in enumerate([700, 730, 760]):
+        maasai(x - 30 + k * 18, hz + 168 + k * 2, 2.5, spear=(k != 1))
     # zebu cattle
-    for k, x in enumerate([790, 830, 862]):
-        yb = hz + 150 + (k % 2) * 6
+    for k, x in enumerate([820, 880, 930]):
+        yb = hz + 168 + (k % 2) * 6
+        cv.save()
+        cv.translate(x, yb)
+        cv.scale(2.1, 2.1)
+        cv.translate(-x, -yb)
         c = [P['tusk'], P['ele'], P['gir']][k]
         for lx in (-6, -3, 4, 7):
             line(cv, [(x + lx, yb - 8), (x + lx, yb)], c, 1.8)
@@ -342,10 +360,11 @@ def render(mode, out, OW, OH):
         oval(cv, x + 12, yb - 14, 3.4, 2.6, c)
         curve(cv, [(x + 11, yb - 16), (x + 9, yb - 20), (x + 6, yb - 21)], P['tusk'], 1.0)
         curve(cv, [(x + 13, yb - 16), (x + 16, yb - 20), (x + 19, yb - 21)], P['tusk'], 1.0)
+        cv.restore()
     # near elephant family crossing, termite mound, gazelles and an ostrich pair
-    elephant(300, hz + 196, 1.7)
-    elephant(380, hz + 202, 1.9)
-    elephant(440, hz + 204, 1.0, calf=True)
+    elephant(250, hz + 226, 2.5)
+    elephant(372, hz + 232, 2.8)
+    elephant(462, hz + 234, 1.5, calf=True)
     spoly(cv, [(560, hz + 214), (566, hz + 186), (572, hz + 168), (578, hz + 160), (584, hz + 176), (594, hz + 196), (602, hz + 214)], P['hut2'])
     spoly(cv, [(566, hz + 212), (572, hz + 176), (578, hz + 162), (581, hz + 180), (584, hz + 212)], P['hut'])
     gz = R(77)
@@ -367,8 +386,8 @@ def render(mode, out, OW, OH):
         spoly(cv, [(x + 5, yb - 16), (x + 6, yb - 28), (x + 8, yb - 28), (x + 7, yb - 15)], P['skin'] if not night else P['ele'])
         circle(cv, x + 7.5, yb - 29, 1.6, P['skin'] if not night else P['ele'])
     # warthog family and a flock of helmeted guineafowl in the near grass
-    for k, (x, sc) in enumerate([(820, 1.3), (846, 0.8), (862, 0.75), (878, 0.8)]):
-        yb = hz + 212 + (k % 2) * 3
+    for k, (x, sc) in enumerate([(640, 2.2), (684, 1.3), (712, 1.2), (740, 1.3)]):
+        yb = hz + 230 + (k % 2) * 3
         c = P['ele2']
         for lx in (-5, -2, 3, 6):
             line(cv, [(x + lx * sc, yb - 5 * sc), (x + lx * sc, yb)], c, 1.6 * sc)

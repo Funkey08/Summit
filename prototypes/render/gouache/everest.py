@@ -248,7 +248,7 @@ def render(mode, out, OW, OH):
         poly(cv, [(x - 4, yb - h), (x + 6, yb - h - 11), (x + w - 6, yb - h - 11), (x + w + 4, yb - h)], roof)
         rect(cv, x - 4, yb - h - 1.5, w + 8, 2, mix(roof, '#000000', 0.3))
         if night:
-            circle(cv, x + w * 0.4, yb - h * 0.5, w * 0.5, P['glow'], 0.07)
+            rect(cv, x - 6, yb - 1, w + 12, 3, P['glow'], 0.18)
 
     # lodge cluster on the flat (blue/green tin roofs), consistent scale
     for (x, yb, w, h, roof, fl) in [(900, 626, 74, 34, P['roof_blue'], 2), (984, 622, 52, 24, P['roof_green'], 1),
@@ -306,7 +306,7 @@ def render(mode, out, OW, OH):
         circle(cv, x, yb - 20.5 * sc, 2.5 * sc, P['skin'])
         oval(cv, x, yb - 22.6 * sc, 3 * sc, 1.6 * sc, body)
         if lamp:
-            circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 6 * sc, P['glow'], 0.22)
+            circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 3.2 * sc, P['glow'], 0.2)
             circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 1.2 * sc, P['glow'])
 
     def flag_string(p0, p1, sag, n, sc=1.0):
