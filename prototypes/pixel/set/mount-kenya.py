@@ -170,13 +170,16 @@ def paint_peaks(P, img, night):
     for cx, y0, y1, w, lean in ((181, 40, 68, 3, 0.06), (170, 46, 62, 2, -0.12), (195, 46, 72, 3, 0.16),
                                 (160, 62, 78, 2, -0.1), (116, 64, 74, 2, 0.12)):
         for y in range(y0, y1):
+            if (y * 3 + cx) % 11 < 2 and y > y0 + 3:
+                continue                                   # the ice breaks over steps in the couloir
             xc = cx + (y - y0) * lean
             u = (y - y0) / (y1 - y0)
             ww = max(1, int(round(w * (1.0 - 0.6 * u) + (0.8 if (y * 7 + cx) % 9 < 3 else 0))))
             for j in range(ww):
                 xx = int(round(xc)) + j
                 if 0 <= xx < W and y > SKY_P[xx] + 1:
-                    img[y, xx] = ice[1] if j == ww - 1 and ww > 1 else ice[0]
+                    # north faces in shade (February): the couloir ice is mostly the shaded ice tone
+                    img[y, xx] = ice[0] if (u < 0.25 and j == 0) else (ice[2] if j == ww - 1 and ww > 1 else ice[1])
     for x0, y, w in ((150, 71, 3), (199, 61, 3), (208, 67, 4), (106, 75, 4), (125, 70, 2), (176, 70, 3)):
         for i in range(w):
             if y > SKY_P[x0 + i]:
@@ -184,16 +187,18 @@ def paint_peaks(P, img, night):
                 if i < w - 1:
                     img[y + 1, x0 + i] = ice[2]
     # scree fans and moraine below the walls (pale, smooth, a few streaks)
-    fan = profile([(60, 120), (90, 110), (120, 102), (140, 106), (165, 98), (190, 94), (215, 100), (240, 104),
-                   (270, 112), (330, 118)], 9, 1.0)
+    fan = profile([(60, 120), (84, 112), (100, 104), (116, 108), (130, 100), (146, 106), (160, 97), (176, 101),
+                   (190, 93), (206, 99), (222, 96), (240, 104), (270, 112), (330, 118)], 9, 1.6)
     for x in range(56, W):
         for y in range(fan[x], FLOOR_Y + 8):
             if y < SKY_P[x]:
                 continue
             d = y - fan[x]
-            k = 0 if d < 2 else 1
+            k = 0 if d < 1 else 1
             if nz(x / 5.0 + y / 14.0) > 0.8 and d > 3:
                 k = 2                                    # a few streaks down the fan
+            if y > FLOOR_Y - 6 and nc(x / 4.0) > 0.5:
+                k = 2                                    # moraine rubble at the foot, darker
             img[y, x] = sc[k]
 
 
@@ -476,7 +481,7 @@ class Scene:
         for y in range(70, 100):
             for x in range(110, 250):
                 e = 1 - ((x - 182) / 70.0) ** 2 - ((y - 86) / 9.0) ** 2
-                if mist(x / 7.0, y / 2.2) * 0.9 + e * 0.75 > 1.0:
+                if mist(x / 5.0, y / 3.5) * 0.9 + e * 0.75 > 1.0:
                     mm[y, x] = True
         for y in range(70, 100):
             for x in range(110, 250):
