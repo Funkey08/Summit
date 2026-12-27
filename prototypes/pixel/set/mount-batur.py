@@ -30,11 +30,11 @@ PAL = {
     'noon': dict(
         sky=['#3a7cce', '#4889d6', '#5a98de', '#72aae4', '#8ebeea', '#b0d2ef'],
         sun='#fffbea', cloud=['#ffffff', '#e3eaf2', '#bccbdc', '#96a8c0'],
-        far=['#7f9f93', '#6b8c80', '#5a7a70'],
+        far=['#6a8f78', '#587d69', '#4a6c5d'],
         abang=['#4f7f48', '#3d6a3c', '#2e5532', '#213f28'],
         cone=['#86a05a', '#6f8a4b', '#5a733f', '#465c35'],
         scoria=['#a68f70', '#8d7a62', '#736556', '#5b5149'],
-        lava=['#54473f', '#3d3430', '#2c2624'],
+        lava=['#5e5046', '#4a3f38', '#3a322d'],
         roof=['#bf5a3a', '#8e402e'], tin=['#9aa6ab', '#76828a'], wall=['#e8dfcc', '#c2b6a2', '#8c8274'],
         trunk=['#80664f', '#544236'],
         water=['#a9dacf', '#80c6ba', '#5fafa6', '#4a9a94', '#3b8483', '#2f7072', '#255d62'], glint='#ffffff',
@@ -72,24 +72,24 @@ def interp(pts):
 
 # the cone's skyline traced from ref-1 (cone base ~3.3x its height, long concave left flank with the lower
 # western top, main crater rim a broad notched crest, the right flank shorter and steeper)
-CONE = interp([(84, WY + 2), (104, 125), (122, 120), (140, 113), (154, 104), (164, 95), (171, 87), (176, 80),
-               (180, 76), (184, 75), (188, 76), (192, 77), (196, 73), (200, 67), (205, 63), (209, 62),
-               (213, 62), (216, 63), (219, 65), (223, 69), (229, 77), (238, 89), (248, 101), (259, 112),
-               (271, 121), (286, WY + 2)])
+CONE = interp([(78, WY + 2), (100, 125), (120, 119), (138, 111), (152, 102), (163, 93), (171, 85), (177, 79),
+               (182, 76), (188, 75), (193, 76), (197, 74), (201, 69), (205, 65), (209, 63), (214, 62),
+               (219, 62), (223, 63), (227, 66), (233, 72), (241, 82), (250, 93), (259, 104), (269, 114),
+               (280, 122), (292, WY + 2)])
 CONE = CONE + (vnoise(31)(XS * 0.35) - 0.5) * 1.2 * (CONE < WY - 3)
 CONE = np.round(CONE).astype(int)
 
 
 def wall_top():
     n = vnoise(41)
-    base = interp([(0, 103), (40, 105), (90, 108), (140, 110), (220, 110), (280, 108), (320, 107)])
+    base = interp([(0, 111), (40, 112), (90, 114), (140, 115), (220, 115), (280, 114), (320, 113)])
     return np.round(base + (n(XS * 0.06) - 0.5) * 2.2 + (n(XS * 0.31 + 50) - 0.5) * 0.9).astype(int)
 
 
 WALL = wall_top()
 ABANG = np.round(interp([(276, 140), (288, 118), (298, 104), (308, 94), (320, 86)])
                  + (vnoise(43)(XS * 0.4) - 0.5) * 1.6).astype(int)
-SHORE = np.round(interp([(0, 178), (60, 177), (120, 180), (170, 184), (220, 185), (270, 183), (320, 181)])
+SHORE = np.round(interp([(0, 184), (60, 183), (120, 186), (170, 190), (220, 191), (270, 189), (320, 187)])
                  + (vnoise(47)(XS * 0.2) - 0.5) * 1.5).astype(int)
 
 
@@ -154,11 +154,13 @@ def paint_cone(P, img, tod):
     c = np.where((YY == CONE[XX]) & (a > 0.6), sc[0] if tod != 'night' else sc[0], c)
     # old lava fields at the left foot: blocky black-brown tongues following the fall line, patched with grass
     lvn = n2(XC * 0.12 + 7, YC * 0.5 + 3)
-    lava = (XX > 100) & (XX < 172) & (a < 0.36 + (g2 - 0.5) * 0.2) & (lvn > 0.42) & (YY < WY - 1)
-    lv_idx = np.clip((n2(XC * 0.5, YC * 0.6) > 0.55).astype(int) + (g > 0.6), 0, 2)
+    # extent tapers to the east as a soft envelope (no vertical edge): reach in altitude falls with x
+    reach = 0.34 * np.clip(1 - np.abs(XC - 140) / 42, 0, 1) ** 0.7 + (g2 - 0.5) * 0.16 - (g > 0.6) * 0.05
+    lava = (a < reach) & (lvn > 0.48) & (YY < WY - 1)
+    lv_idx = np.clip((n2(XC * 0.25, YC * 0.6) > 0.6).astype(int) + (g > 0.62), 0, 2)
     c = np.where(lava, np.array(lv)[lv_idx], c)
-    grass = lava & (n2(XC * 0.6 + 90, YC * 0.6) > 0.72)
-    c = np.where(grass, co[2], c)
+    grass = lava & (n2(XC * 0.3 + 90, YC * 0.5) > 0.66)
+    c = np.where(grass, co[3], c)
     img[m] = c[m]
     despeckle(img, mask=m, passes=2)
     return m
@@ -181,10 +183,10 @@ def paint_village(P, img, night, lights):
         w = 2 + int(r.random() * 2)
         if r.random() < 0.72:
             y = WY - 1 - (r.random() < 0.4)
-            roof = P('roof', 0) if r.random() < 0.55 else P('tin', 0)
+            roof = P('roof', 0 if r.random() < 0.6 else 1) if r.random() < 0.55 else P('tin', int(r.random() < 0.5))
             for k in range(w):
                 put(img, x + k, y - 1, roof)
-                put(img, x + k, y, P('wall', 0 if k < w - 1 else 1) if not night else P('wall', 2))
+                put(img, x + k, y, P('wall', 1 if k < w - 1 else 2) if not night else P('wall', 2))
             if night and r.random() < 0.55:
                 put(img, x + w - 1, y, P('win'))
                 lights.append((x + w - 1, y))
@@ -201,26 +203,29 @@ def palm(img, P, x0, base, h, lean, seed, fronds=7):
         u = k / h
         x = x0 + lean * u ** 1.8
         y = base - k
-        w = 3 if u < 0.5 else 2
+        w = 4 if u < 0.35 else 3
         for dx in range(w):
             put(img, int(round(x)) + dx, y, tr[0] if dx == 0 else tr[1])
     cx, cy = int(round(top[0])) + 1, top[1]
     angs = sorted(r.random() * 0.25 + i / fronds for i in range(fronds))
     for f in angs:
-        th = math.pi * (1.05 + 0.9 * f)                         # fan from left to right, upper half
-        ln = 13 + r.random() * 7
+        th = math.pi * (1.02 + 0.96 * f)                        # fan from left to right, upper half
+        ln = (22 + r.random() * 10) * h / 96 + 6
         dxv, dyv = math.cos(th), math.sin(th)
         for k in range(int(ln)):
             u = k / ln
             x = cx + dxv * k
-            y = cy + dyv * k * 0.7 + (u ** 2) * ln * 0.55       # droop
-            put(img, x, y, ab[0] if u < 0.6 else ab[1])
-            put(img, x, y + 1, ab[2])
-            if u > 0.2 and k % 2 == 0:                          # leaflets hanging from the rachis
-                put(img, x, y + 2, ab[2] if u < 0.7 else ab[3])
-    for dx in (-1, 0, 1, 2):                                    # the nut cluster
-        put(img, cx + dx - 1, cy + 1, tr[1])
-        put(img, cx + dx - 1, cy + 2, ab[3])
+            y = cy + dyv * k * 0.6 + (u ** 2) * ln * 0.75       # droop
+            put(img, x, y, ab[0] if u < 0.55 else ab[1])
+            put(img, x, y + 1, ab[1])
+            put(img, x, y + 2, ab[2])
+            if u > 0.15 and k % 2 == 0:                         # leaflets hanging from the rachis
+                put(img, x, y + 3, ab[2] if u < 0.7 else ab[3])
+                if u > 0.4:
+                    put(img, x, y + 4, ab[3])
+    for dx in (-1, 0, 1, 2, 3):                                 # the nut cluster
+        put(img, cx + dx - 1, cy + 2, tr[1])
+        put(img, cx + dx - 1, cy + 3, ab[3])
 
 
 def meru(img, P, cx, base, tiers, w0, night, lights):
@@ -356,7 +361,7 @@ class Scene:
         # cumulus building on the caldera rim (ref-4, ref-1): bases hidden behind the wall, never in the
         # title corner; one higher cloud over the cone's right
         self.clouds = []
-        for (x, y, w, h) in ((2, 86, 46, 18), (40, 92, 34, 14), (250, 90, 40, 17), (118, 98, 22, 10)):
+        for (x, y, w, h) in ((2, 96, 46, 18), (40, 101, 34, 14), (252, 99, 40, 17), (116, 106, 22, 10)):
             self.clouds.append((x, y, cloud_sprite(P, r, w, h)))
         land = layer()
         paint_far(P, land)
@@ -366,7 +371,7 @@ class Scene:
         paint_village(P, land, night, self.lights)
         self.land = land
         self.stars = star_field(5, 140, 100) if night else None
-        self.lut = make_lut(P, ['water', 'scoria', 'cone', 'far', 'abang', 'sky', 'cloud', 'lava'],
+        self.lut = make_lut(P, ['water', 'scoria', 'cone', 'far', 'abang', 'lava'],
                             mix=0.55, flatten={'scoria': 2, 'cone': 2})
         self.glitter = Glitter(P, self.orb[0] - 4, WY + 3, 176, n=26, seed=1000)
         # rim lights at night: Penelokan/Kintamani along the caldera's left rim, strings with gaps
@@ -391,13 +396,26 @@ class Scene:
         rf = rng(91)
         for (x, h) in ((14, 12), (112, 10), (130, 9)):
             frangipani(near, P, x, SHORE[x] - 1, h, rf)
-        for (x, h) in ((122, 11), (138, 8)):
-            tree(near, x, SHORE[x] - 1, h, 'palm', P.ramp('abang'), P.ramp('trunk'), rf)
         jetty(near, P, night, self.lights)
+        # shore plants along the water's edge and foreground foliage in both bottom corners (ref-1's
+        # leaves): lumpy mounds of 2-D texture, lit tops, darker toward the frame bottom
+        ab = P.ramp('abang')
+        nb = vnoise(93)
+        nt = vnoise2(94)
+        for x in range(W):
+            corner = max(0.0, 1 - x / 70) ** 1.3 * 18 + max(0.0, (x - 262) / 58) ** 1.2 * 16
+            hgt = int(round(corner + 1.5 + nb(x * 0.22) * 3.5))
+            top = H - hgt if corner > 2 else SHORE[x] + 3 + int(nb(x * 0.13 + 9) * 3)
+            if corner <= 2 and 205 <= x <= 248:
+                continue                                        # the jetty's foot stays open
+            for y in range(max(0, top), H):
+                v = nt((x + 0.5) * 0.3, (y + 0.5) * 0.35)
+                d = y - top
+                near[y, x] = ab[0] if (d == 0 and v > 0.4) else ab[1] if (d < 3 or v > 0.62) else ab[2] if v > 0.3 else ab[3]
         self.near = near
         fg = layer()
-        palm(fg, P, 300, H + 2, 96, -10, 7, fronds=8)
-        palm(fg, P, 152, H + 2, 40, 4, 9, fronds=6)
+        palm(fg, P, 302, H + 2, 98, -12, 7, fronds=9)
+        palm(fg, P, 128, SHORE[128] + 1, 50, 5, 9, fronds=7)
         self.fg = fg
 
     def frame(self, fi=0):
