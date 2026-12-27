@@ -201,9 +201,12 @@ def build(mode, W, H):
         top.append((cx + rx, cy + ry * 0.3))
         s.p(smooth_path(top, close=False) + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.5:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.55:.1f} Z", a)
 
-    # ---- banana leaves in the bottom-right corner (Chagga home gardens)
-    for (bx, by, ang, ln, col) in [(1600, 1000, -2.4, 330, "banana"), (1560, 1030, -2.0, 300, "banana2"),
-                                   (1500, 1040, -1.75, 260, "banana"), (1610, 900, -2.8, 260, "banana2")]:
+    # ---- a banana plant in the bottom-right corner (Chagga home gardens); c13: its leaves now spring from one
+    # crown on a visible pseudostem rising from the frame foot (a leaf cluster with no stem read as floating)
+    crx, cry = 1585, 955
+    s.p(f"M1552,{H + 10} C1560,1000 1570,975 {crx - 9},{cry} L{crx + 9},{cry} C1594,985 1600,1005 1606,{H + 10} Z", c["banana2"])
+    for (bx, by, ang, ln, col) in [(crx + 4, cry + 4, -2.4, 300, "banana"), (crx - 2, cry + 6, -2.0, 280, "banana2"),
+                                   (crx - 4, cry + 8, -1.75, 240, "banana"), (crx + 6, cry, -2.8, 230, "banana2")]:
         dx, dy = math.cos(ang), math.sin(ang)
         nx, ny = -dy, dx
         tx, ty = bx + dx * ln, by + dy * ln
