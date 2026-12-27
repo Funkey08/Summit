@@ -339,7 +339,7 @@ def draw(v, mode):
     XSP = 748.0  # the spine at band height (shade_poly(SX, SY, 700, ...) at ~t 0.1)
 
     def band_y(x):
-        vee = 9.0 * max(0.0, 1.0 - abs(x - XSP) / 70.0) ** 1.5
+        vee = 9.0 * max(0.0, 1.0 - abs(x - XSP) / 70.0) ** 1.5  # c18: 14/90 tried: sagged, left a fleck
         return yb0 + (x - SX) * dip + vee
 
     def edge(step):
@@ -527,6 +527,8 @@ def draw(v, mode):
         s = cr.uniform(10, 26)
         facets.append([(bx, by), (bx + s, by - s * 0.3), (bx + s * 1.6, by + s * 0.1), (bx + s * 0.6, by + s * 0.35)])
     v.fill(v.mask(facets) * mc, p["crest2"], alpha=0.9)
+    # c18c: a lit rim wipe along the crest line was tried and dropped (it read as a halo with stepped ends);
+    # c18d: a valley-haze fade toward the crest's far end was marginal (not clearly better), also dropped
     v.keyline(crest[1:-2], p["crestkey"], 1.6, seed=72)
     # the cairn on the high point, at one scale with the flags (blocks ~1 m)
     kx, ky = v.fx0 + fw * 0.09, 726.0
