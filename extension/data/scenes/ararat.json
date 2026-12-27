@@ -24,6 +24,7 @@
     },
     "default": {
      "wander": 5,
+     "taper": 32,
      "at": [
       [
        300,
