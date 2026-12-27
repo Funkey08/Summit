@@ -26,7 +26,7 @@ NEAR = 166                             # mean top of the near shore
 # ------------------------------------------------------------------ palette (48 names)
 NAMES = ('sky0 sky1 sky2 sky3 sky4 cl0 cl1 cl2 cl3 far0 far1 far2 mr0 mr1 mr2 mr3 mrN0 mrN1 '
          'snL0 snL1 snN0 snN1 rh0 rh1 rh2 rh3 rh4 sc0 sc1 tf0 tf1 tf2 tf3 sl0 sl1 sl2 '
-         'wa0 wa1 wa2 wa3 cg0 cg1 stem hut lamp star moon jacket').split()
+         'wa0 wa1 wa2 wa3 cg0 cg1 stem hut lamp star moon jacket rhW0 rhW1').split()
 I = {n: i for i, n in enumerate(NAMES)}
 
 
@@ -58,7 +58,8 @@ DAY = dict(
     sl0='#bcc0b1', sl1='#8f9586', sl2='#5f675d',
     wa0='#6f9db1', wa1='#3e7186', wa2='#2a5466', wa3='#1b3a48',
     cg0='#fbfaf2', cg1='#cdcfc2', stem='#8a7b49',
-    hut='#ebe6da', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2', jacket='#d8402c')
+    hut='#ebe6da', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2', jacket='#d8402c',
+    rhW0='#4b524c', rhW1='#363e3b')       # c6: the crag in the water, dark green-grey (ref-4: left water dark)
 NIGHT = dict(
     sky0='#050913', sky1='#0a1124', sky2='#0f1a34', sky3='#162545', sky4='#1f3156',
     cl0='#5d6b92', cl1='#48557c', cl2='#363f63', cl3='#272f4c',
@@ -72,14 +73,15 @@ NIGHT = dict(
     sl0='#525a6b', sl1='#434a59', sl2='#2e3440',
     wa0='#2f4066', wa1='#1d2a48', wa2='#141f38', wa3='#0c1428',
     cg0='#b9c0d6', cg1='#8890a8', stem='#2e3126',
-    hut='#3a3f52', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2', jacket='#5a2a30')
+    hut='#3a3f52', lamp='#ffd27a', star='#f4f0dc', moon='#f3eed2', jacket='#5a2a30',
+    rhW0='#1e2433', rhW1='#161b27')
 
 # reflection: each colour mirrors one step darker / bluer (no new colours)
 REFL = dict(sky0='wa2', sky1='wa1', sky2='wa1', sky3='wa0', sky4='wa0',
             cl0='cl1', cl1='cl2', cl2='cl3', cl3='wa0', far0='far1', far1='far2', far2='wa1',
             mr0='mr1', mr1='far2', mr2='mrN0', mr3='mrN1', mrN0='mrN1', mrN1='rh3',   # cycle 5: rock mirrors cooler
             snL0='snL1', snL1='snN0', snN0='snN1', snN1='far2',
-            rh0='rh1', rh1='rh2', rh2='rh3', rh3='rh3', rh4='rh1', sc0='sc1', sc1='rh2',
+            rh0='rh2', rh1='rhW0', rh2='rhW0', rh3='rhW1', rh4='rhW0', rhW0='rhW1', rhW1='rhW1', sc0='sc1', sc1='rh2',
             tf0='tf1', tf1='tf2', tf2='tf3', tf3='tf3', sl0='sl1', sl1='sl2', sl2='rh3',
             wa0='wa1', wa1='wa2', wa2='wa3', wa3='wa3', cg0='cg1', cg1='sl1', stem='tf2',
             hut='snL1', lamp='lamp', star='sl2', moon='moon', jacket='rh4')
