@@ -436,6 +436,7 @@ class Scene:
 
         def kn(x):
             return (17 * math.exp(-((x - 8) / 72) ** 2) + 6.5 * math.exp(-((x - 292) / 34) ** 2)
+                    + 4.5 * math.exp(-((x - 196) / 20) ** 2) - 4.0 * math.exp(-((x - 243) / 7) ** 2)
                     + 6.5 + 2.4 * math.sin(x * 0.024 + 1.2) + 1.2 * n(x * 0.2))
         top = np.array([WY - 1 - kn(x + 0.5) for x in range(W)])
         self.bank_top = top
