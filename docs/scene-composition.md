@@ -286,7 +286,9 @@ own things of the same kind, and put it where the crest is low (toward its inner
 against the hill's edge rather than covering it. A front item stands on its own crest's ground, so to put
 one at the OTHER frame edge, give that edge its own low lip (a second `foreground` with `side` the other way,
 `rise` 25-40, its own `name`) carrying the front item plus a smaller seated thing behind it (Damavand, Mount
-Kenya, Cotopaxi); a front item placed far beyond its crest's span counts as floating. Vary the edge and the kind
+Kenya, Cotopaxi, Everest, Elbrus, Aconcagua, Ararat); a front item placed far beyond its crest's span counts as
+floating. Give such a lip `"shade": 0.22` (the crest's darkening, default 0.06) so it reads as its own near band
+against the plain behind, which often shares its ink. Vary the edge and the kind
 (tree, rock, plant clump) between scenes, and let the item be cropped by the frame edge like a photographer's
 foreground.
 `"tint"` on an item (e.g. `"mat.cinder"`, `"mat.ash"`, `"mat.moraine"`) paints that item's rock in the
