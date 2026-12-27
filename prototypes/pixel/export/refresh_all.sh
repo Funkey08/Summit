@@ -1,0 +1,46 @@
+#!/bin/bash
+# Final refresh of the app's pixel sets (cycle 8): re-export every set from this worktree's scripts, restore the
+# app-only additions an export wipes (dawn phases, climber trails), then check every set in Swift vs Python.
+# Run from the B-7 worktree AFTER merging the art branch (night/2026-12-27/b-pixel-set):
+#   bash prototypes/pixel/export/refresh_all.sh            # all sets
+#   bash prototypes/pixel/export/refresh_all.sh teide fuji  # only these
+# Then: git status assets/pixel; commit; render.sh + cmp (Colour Block); test.sh; build_app.sh.
+set -u
+WT=$(pwd)
+X=${SCRATCH_OUT:-/Users/fmava/.hermes/cache/scratch/summit-night/B-7/refresh-all}
+U="nice uv run --with pillow --with numpy python"
+E=$WT/prototypes/pixel/export
+mkdir -p $X
+MARKED="aoraki fuji half-dome kinabalu matterhorn mont-blanc mount-kenya mount-stanley rainier table-mountain teide"
+UNMARKED="ama-dablam denali everest kilimanjaro"
+WANT=" $* "
+want() { [ "$WANT" = "  " ] || [[ "$WANT" == *" $1 "* ]]; }
+cd prototypes/pixel/set
+for p in $MARKED; do
+  want $p || continue
+  $U $p.py --out $X --export $WT/assets/pixel/$p-set --check 2>&1 | grep -E "^export|Error|error" | cut -c1-200 | sed "s/^/$p: /"
+done
+for p in $UNMARKED; do
+  want $p || continue
+  $U $E/export_unmarked.py . $p.py $WT/assets/pixel/$p-set 2>&1 | tail -1 | cut -c1-200 | sed "s/^/$p: /"
+done
+cd $WT
+# dawn keyframes for the dawn and golden-morning phases (an export resets palettes.json phases)
+want rainier && python3 $E/set_phases.py assets/pixel/rainier-set dawn=dawn goldenAM=dawn
+want teide && python3 $E/set_phases.py assets/pixel/teide-set dawn=dawn goldenAM=dawn
+# trails: Fuji (from pixlib Mountain.trail), the c4 four (trails.sh), and the rest (fit_routes.py via trails_c7.sh)
+if want fuji; then
+  $U $E/fuji_trail.py assets/pixel/fuji-set $E/masks/fuji-trail-mask.png | tail -1
+  $U $E/trail.py add assets/pixel/fuji-set --route prototypes/pixel/set/fuji/route.json --after cloud-flank --ahead \
+     --mask $E/masks/fuji-trail-mask.png --drop trail | tail -1
+fi
+M=$E/masks
+want rainier && $U $E/trail.py add assets/pixel/rainier-set --route prototypes/pixel/set/rainier/route.json --after water-detail --ahead --hide 56755a,3f5d49,2e4a3b,213a30,172a25 | tail -1
+want table-mountain && $U $E/trail.py add assets/pixel/table-mountain-set --route prototypes/pixel/set/table-mountain/route.json --after land --ahead --mask $M/table-mountain-trail-mask.png | tail -1
+want everest && $U $E/trail.py add assets/pixel/everest-set --route prototypes/pixel/set/everest/route.json --after top --ahead --mask $M/everest-trail-mask.png | tail -1
+want kilimanjaro && $U $E/trail.py add assets/pixel/kilimanjaro-set --route prototypes/pixel/set/kilimanjaro/route.json --after top --ahead --mask $M/kilimanjaro-trail-mask.png | tail -1
+REST=""
+for p in matterhorn mont-blanc kinabalu half-dome teide mount-kenya mount-stanley ama-dablam aoraki denali; do want $p && REST="$REST $p"; done
+[ -n "$REST" ] && bash $E/trails_c7.sh $REST 2>&1 | grep -E "mask visible|Error" | cut -c1-120
+bash $E/check_sets.sh $X/check
+git status --short assets/pixel | cut -c4- | cut -d/ -f3 | sort | uniq -c
