@@ -231,11 +231,31 @@ nonisolated struct RuledColumn: Layout {
         for s in subviews {
             let sz = s.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             let h = slot(sz.height)
-            s.place(at: CGPoint(x: bounds.minX, y: y + h - lift - sz.height),
+            // Text rows (marked `.onRule()`) put their baseline on the rule, like writing,
+            // instead of their descender box: otherwise the words float a descender above it.
+            var top = y + h - lift - sz.height
+            if s[OnRule.self] {
+                let base = s.dimensions(in: ProposedViewSize(width: bounds.width, height: sz.height))[.lastTextBaseline]
+                top = y + h - Self.baselineLift - base
+            }
+            s.place(at: CGPoint(x: bounds.minX, y: top),
                     proposal: ProposedViewSize(width: bounds.width, height: sz.height))
             y += h
         }
     }
+
+    /// Gap between a text row's baseline and its rule (pen writing sits just on the line).
+    static let baselineLift: CGFloat = 1.5
+}
+
+/// Marks a ``RuledColumn`` row whose baseline should sit on the rule.
+nonisolated struct OnRule: LayoutValueKey {
+    static let defaultValue = false
+}
+
+extension View {
+    /// A ``RuledColumn`` text row written on the rule (baseline on the line).
+    func onRule() -> some View { layoutValue(key: OnRule.self, value: true) }
 }
 
 /// An empty line on the ruled page (a little air between groups).
@@ -275,10 +295,10 @@ struct SketchControls: View {
         @Bindable var model = model
         let m = Procedural.generateMountain(model.sketch)
         RuledColumn(rule: Notebook.rule) {
-            Text("Sketch your own mountain").font(Typo.body(20, .semibold)).foregroundStyle(Palette.ink)
-            Text("It lasts exactly as long as you choose.").font(Typo.body(12.5)).foregroundStyle(Palette.muted)
+            Text("Sketch your own mountain").font(Typo.body(20, .semibold)).foregroundStyle(Palette.ink).onRule()
+            Text("It lasts exactly as long as you choose.").font(Typo.body(12.5)).foregroundStyle(Palette.muted).onRule()
             BlankLine()
-            Text("Name").kickerStyle(size: 10)
+            Text("Name").kickerStyle(size: 10).onRule()
             HStack(spacing: 8) {
                 TextField("", text: $model.sketch.name)
                     .textFieldStyle(.plain)
@@ -305,6 +325,7 @@ struct SketchControls: View {
                     .foregroundStyle(Palette.ink)
                     .contentTransition(.numericText(value: model.sketch.height))
             }
+            .onRule()
             HStack(spacing: 20) {
                 MinuteStepper(minutes: $model.sketch.minutes, height: Notebook.pill)
                     .frame(width: 96, alignment: .leading)
@@ -313,11 +334,11 @@ struct SketchControls: View {
                     .tint(Palette.accent)
                     .controlSize(.small)
             }
-            Text("Shape").kickerStyle(size: 10)
+            Text("Shape").kickerStyle(size: 10).onRule()
             pills(Procedural.shapes, \.shape)
-            Text("Landscape").kickerStyle(size: 10)
+            Text("Landscape").kickerStyle(size: 10).onRule()
             pills(Procedural.landscapes, \.biome)
-            Text("Reach the top at").kickerStyle(size: 10)
+            Text("Reach the top at").kickerStyle(size: 10).onRule()
             pills(Procedural.summitTimes, \.summitAt)
             HStack(spacing: 20) {
                 Toggle("A lake in front", isOn: Binding(get: { model.sketch.water }, set: { v in
