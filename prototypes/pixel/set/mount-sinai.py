@@ -449,7 +449,24 @@ class Scene:
                 if 0 <= x < W and img[y, x] in (gt[0], gt[1]):
                     img[y, x] = sd[0]
         # an umbrella acacia (right), grey-green broom and low shrubs
-        tree(img, 300, 182, 30, 'acacia', P.ramp('scrub'), P.ramp('trunk'), r)
+        # an umbrella acacia (right): a forked trunk from the ground, a flat, ragged, layered crown
+        sc, tk = P.ramp('scrub'), P.ramp('trunk')
+        ax, ab = 272, 196
+        for y in range(ab - 22, ab + 1):
+            for x in (ax, ax + 1):
+                img[y, x] = tk[0] if x == ax else tk[1]
+        for k in range(10):                                           # the fork: two leaning limbs
+            for (bx0, sg) in ((ax, -1), (ax + 1, 1)):
+                x = bx0 + sg * (k * 1.3)
+                put(img, x, ab - 22 - k, tk[1])
+                put(img, x + sg, ab - 22 - k, tk[0] if sg < 0 else tk[1])
+        for y in range(ab - 40, ab - 28):
+            for x in range(ax - 22, ax + 25):
+                u = (x - ax - 1) / 23.0
+                yt = ab - 38 + abs(u) ** 2 * 4 + (fz(x * 0.4 + 3) - 0.5) * 2.5
+                yb = ab - 30 - abs(u) * 2.0 + (fz(x * 0.5 + 9) - 0.5) * 2.5
+                if yt <= y <= yb and abs(u) <= 1:
+                    img[y, x] = sc[0] if y < yt + 2 else (sc[1] if y < yb - 1 else sc[2])
         for (x, b, h) in ((70, 172, 6), (92, 176, 5), (226, 178, 6), (244, 172, 5), (32, 186, 7), (290, 190, 6),
                           (150, 168, 4)):
             tree(img, x, b, h, 'broadleaf', P.ramp('scrub'), P.ramp('trunk'), r)
