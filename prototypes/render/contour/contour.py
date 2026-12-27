@@ -117,6 +117,12 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
             wat = (sz > 0.002 * H * W)[lab]
         print(f"    water {wat.mean():.3f} of frame")
         col[wat] = st["water"]
+    sr = st.get("snowrule")
+    if sr:
+        # glaciers and snowfields: gentle ground above a height goes white whatever its band (steep rock stays)
+        sl2 = np.nan_to_num(sc.slope, nan=90)
+        sn = terr & (h > sr[0]) & (sl2 < sr[1])
+        col[sn] = mix(col[sn], np.array(sr[2], float), sr[3] if len(sr) > 3 else 0.85)
     # distance haze in a few steps
     hz = np.digitize(dist, np.array(st["haze_km"]) * 1000.0)
     ha = np.array(st["haze_amt"])[hz]
@@ -135,6 +141,10 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
     lc = np.clip(col * st["line_mul"] + np.array(st.get("line_add", (0, 0, 0))), 0, 255)
     ic = np.clip(col * st["index_mul"] + np.array(st.get("index_add", (0, 0, 0))), 0, 255)
     a1 = c1 * st.get("line_alpha", 0.85)
+    if st.get("sub", True):
+        # form lines at a quarter step, only where they are far apart (near ground), so close slopes still read
+        c4 = line_cov(fm * 4.0, ss, st.get("lw", 0.8) * lu * 0.8, min_sp=st.get("sub_min_sp", 7.0), fade=4.0, mask=okc)
+        a1 = np.maximum(a1, c4 * st.get("line_alpha", 0.85) * 0.6)
     col = mix(col, lc, a1)
     col = mix(col, ic, c5 * st.get("index_alpha", 0.95))
     # occlusion edges (a near ridge in front of far ground) and the skyline: one crisp ridge line
@@ -149,7 +159,7 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
     # water lines: even steps of log-distance read as calm ripple rows
     if wat.any():
         fw = np.log(dist) * st.get("water_k", 16.0)
-        cw = line_cov(fw, ss, st.get("water_lw", 0.7), min_sp=2.0, mask=wat.astype(float))
+        cw = line_cov(fw, ss, st.get("water_lw", 0.7), min_sp=3.0, fade=2.0, mask=wat.astype(float))
         col = mix(col, st["water_line"], cw * st.get("water_alpha", 0.6))
     # sky
     sk = sky(H, W, st["sky"], 0.0, st.get("sky_bot", 0.62), st.get("sky_steps"))
