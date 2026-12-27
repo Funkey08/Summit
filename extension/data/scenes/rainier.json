@@ -691,6 +691,32 @@
     {
       "type": "clump",
       "on": "bank",
+      "x": 220,
+      "n": 6,
+      "spread": 70,
+      "scale": 15,
+      "species": "firlive",
+      "sink": [
+        2,
+        14
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "bank",
+      "x": 1180,
+      "n": 3,
+      "spread": 36,
+      "scale": 13,
+      "species": "firlive",
+      "sink": [
+        2,
+        10
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "bank",
       "x": 960,
       "n": 1,
       "spread": 10,
@@ -704,7 +730,7 @@
       "n": 4,
       "spread": 50,
       "scale": 22,
-      "species": "firlive",
+      "species": "huck",
       "sink": [
         2,
         12
@@ -721,7 +747,7 @@
       "n": 12,
       "spread": 56,
       "scale": 45,
-      "species": "firlive",
+      "species": "meadow",
       "sink": [
         22,
         60
