@@ -162,6 +162,14 @@ class Scene:
                     if t > 0.80 and fb_c(x * 0.07 + y * 0.3) > 0.5:
                         k = min(3, k + 1)                          # tephra-dusted lower cone, patchy
                     img[y, x] = rock[k]
+        # pm10: on the low skirts the skyline rows came out snow over bare rock (a white rim along the edge): they
+        # take the ground 4 rows below them
+        rockset = set(int(v) for v in rock)
+        for x in range(W):
+            if (top[x] - YA) / float(YH - YA) > 0.62:
+                for y in range(top[x] + 3, top[x] - 1, -1):
+                    if y + 4 < H and int(img[y + 4, x]) in rockset:
+                        img[y, x] = img[y + 4, x]
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
         despeckle(img, mask, passes=2)
