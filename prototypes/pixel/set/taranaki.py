@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, layer, put, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
                     cloud_sprite, blit, Mountain, headlamp, make_lut,
                     save_still, check_png, check_frame, mark, export_scene)
-from pixlib.canvas import widen_hairlines
+from pixlib.canvas import widen_hairlines, despeckle
 
 PEAK = 'taranaki'
 FRAME_MS, NF = 90, 72
@@ -157,6 +157,7 @@ class Scene:
         for _ in range(3):                                   # the fall line under the summit: no 1-px columns
             if widen_hairlines(img, mask, min_len=4, side=-1) == 0:
                 break
+        despeckle(img, mask, passes=2)
         # the forest sliver at the foot (Ahukawakawa basin edge): dark, low, scalloped, barely visible
         fr = P.ramp('forest')
         f = vnoise(41)
@@ -229,7 +230,7 @@ class Scene:
         # the near water edge: dark wet row under the moss lip (2 px, broken)
         # tussock clumps, back to front, bigger when nearer; none on the water
         clumps = []
-        for k in range(170):
+        for k in range(138):
             y = int(r.integers(WY + 2, H + 6))
             x = float(r.integers(-6, W + 6)) if k < 100 else float(r.integers(224, W + 6))
             xi, yi = int(min(W - 1, max(0, x))), int(min(H - 1, y))
@@ -270,6 +271,7 @@ class Scene:
             self.tussock(fg, x, y, 6 + r.random() * 5, 7 + r.random() * 4, r)
         widen_hairlines(fg, None, min_len=4, side=1)
         widen_hairlines(fg.T, None, min_len=4, side=1)
+        despeckle(fg, passes=2)
 
     def tussock(self, img, cx, by, hh, ww, r):
         """A red-tussock clump (ref-1, ref-3): a fountain of 2-px blades from one dark base, each arching
@@ -334,6 +336,7 @@ class Scene:
         refl = np.where(ok, src[np.clip(sy, 0, H - 1), xs], P('water', 0))
         img[ys, xs] = self.lut[refl]
         widen_hairlines(img, self.water, min_len=4, side=1)      # the LUT can merge a 2-px gully's sides
+        despeckle(img, self.water, passes=1)
         # shallow silt floor showing through near the near shore where the reflection is sky
         mark('water', img)
         img[fm] = f[fm]
