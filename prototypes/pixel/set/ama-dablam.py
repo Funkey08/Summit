@@ -621,6 +621,23 @@ class Scene:
                            (110, 186, 5, 3), (24, 190, 4, 2), (286, 190, 6, 3), (316, 204, 10, 8),
                            (304, 205, 7, 5)):
             self.shrub(x, b, w, h)
+        # a mani wall beside the trail lower left (carved stones on a low dry-stone wall, ~1 m high) with
+        # a small whitewashed chorten at its end: fills the lower-left third with real Khumbu detail
+        r2 = rng(83)
+        st = self.P.ramp('stone')
+        wh, gd = self.P.ramp('white'), self.P.ramp('gold')
+        x = 58
+        while x < 92:
+            w = 2 + int(r2.random() * 3)
+            self.rect(x, 191, min(92, x + w), 193, st[0] if r2.random() < 0.5 else st[1])
+            if r2.random() < 0.35:
+                self.rect(x, 190, x + 2, 191, st[0])                   # an upright carved slab
+            x += w
+        self.rect(58, 193, 92, 194, st[2])
+        self.rect(92, 189, 97, 194, wh[0])                             # small chorten
+        self.rect(95, 189, 97, 194, wh[1])
+        self.rect(93, 187, 96, 189, wh[0])
+        self.rect(94, 184, 95, 187, gd[1])
         # mani stones and a boulder lower left (foreground, grounded)
         self.shrub(40, 205, 11, 6)
         self.shrub(56, 205, 6, 4)
