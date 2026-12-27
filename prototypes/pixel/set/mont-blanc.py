@@ -296,15 +296,18 @@ def massif(c):
     # the 1-px cleanup so it keeps its shape: ragged in 2-px steps, thick in the middle, lit left / shaded right,
     # a snow lip lying on its top edge
     rr = vnoise(W, 2, 61, 1)
-    for x in range(160, 194):
-        u = (x - 160) / 33
-        th = int(round(2 + 3 * np.sin(np.pi * u) ** 0.7)) + rr[(x // 2) * 2]
-        y0 = top[x] + 11 + rr[(x // 2) * 2 + 1]
-        for k in range(max(2, th)):
-            if m[y0 + k, x]:
-                c[y0 + k, x] = I['rf0' if u < 0.4 else 'rf1']
-        if m[y0 - 1, x]:
-            c[y0 - 1, x] = I['sn0']
+    # cycle 7: the single band read as a grey smear (flat lit half / shaded half split down the middle); now two
+    # outcrops of unequal length with a snow gap, each a lit top face (2 rows) over a darker shaded wall
+    for (xa, xb_, dy) in ((160, 173, 0), (177, 194, 1)):
+        for x in range(xa, xb_):
+            u = (x - xa) / max(1, xb_ - xa - 1)
+            th = int(round(2 + 2.5 * np.sin(np.pi * u) ** 0.7)) + rr[(x // 2) * 2]
+            y0 = top[x] + 11 + dy + rr[(x // 2) * 2 + 1]
+            for k in range(max(2, th)):
+                if m[y0 + k, x]:
+                    c[y0 + k, x] = I['rf0' if k < 2 and u < 0.7 else ('gr1' if u < 0.75 else 'gr2')]
+            if m[y0 - 1, x]:
+                c[y0 - 1, x] = I['sn0']
     for _ in range(2):                                   # clean the band's own 1-px notches (title-row speckle)
         a, mm, b = c[:, :-2], c[:, 1:-1], c[:, 2:]
         fix = (a == b) & (mm != a) & m[:, 1:-1]
