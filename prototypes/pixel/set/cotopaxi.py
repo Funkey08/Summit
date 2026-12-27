@@ -388,12 +388,14 @@ class Scene:
             x0 = int(rr.random() * W)
             y0 = LAKE0 + 1 + int(rr.random() * (LAKE1 - LAKE0 - 1))
             ln = 3 + int(rr.random() * 3)
-            x0 = (x0 + (fi // 6)) % W
+            x0 = x0 + ((fi // 18 + k) % 2)                  # ripples shimmer in place: period 36 frames (72 = 2x)
+            if (fi // 12 + k) % 3 == 0:                      # each ripple dark for a third of its cycle (72 = 6x12)
+                continue
             for dx in range(ln):
                 xx = (x0 + dx) % W
                 if self.lake[y0, xx]:
                     img[y0, xx] = wa[0] if not self.night else wa[1]
-        if self.night:                     # the moon's path: one continuous column, widening toward us
+        if False:                          # moon path: dropped (a 6-row strip turns it into a white blob)
             mx = int(self.orb[0])
             for y in range(LAKE0, LAKE1 + 2):
                 hw = 1 + (y - LAKE0) // 3
