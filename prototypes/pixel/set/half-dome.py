@@ -590,15 +590,19 @@ def conifer_tufts(img, P, cx, base, h, r, kind):
             k = (y - trunk_top) / (H - trunk_top)
             half = 1 if k < 0.35 else 2
             plate = next((p for a, b, p in bounds if a <= y < b), None)
+            plate_r = next((p for a, b, p in bounds if a <= y + 3 + (y // 11) % 3 < b), None)   # c6: staggered
             for dx in range(-half, half + 1):
                 x = cx + dx
                 if 0 <= x < W and 0 <= y < H:
+                    # c6: the right-hand plates are offset from the left ones, so fissures step like a jigsaw
+                    # instead of ruling the trunk with evenly spaced horizontal ticks (a ladder)
+                    pl = plate_r if (half == 2 and dx >= 0) else plate
                     shade = dx >= half - (1 if half == 2 else 0) and dx > 0
-                    if shade or plate is None:                  # shaded side, and the 2-px fissure between plates
+                    if shade or pl is None:                     # shaded side, and the 2-px fissure between plates
                         col = bark[1] if shade or dx in (-1, 0) else bark[0]
                     else:
-                        hl = (half == 2 and dx in (-2, -1) and plate % 3 != 1) or (half == 1 and dx == -1 and
-                                                                                 plate % 3 == 0)
+                        hl = (half == 2 and dx in (-2, -1) and pl % 3 != 1) or (half == 1 and dx == -1 and
+                                                                              pl % 3 == 0)
                         col = bark[2] if hl else bark[0]
                     img[y, x] = col
         # crown: open, irregular masses of needle tufts on upswept branches over the upper 60 %, with sky
