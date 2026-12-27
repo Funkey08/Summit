@@ -101,8 +101,8 @@ def build(mode, W, H):
         s.add(f'<g clip-path="url(#{gcl})">')
         s.p(path([(gx + 14, 560), (gx + 90, 560), (gx + 60, 760), (gx + 6, 760)]), c["snow_sh"])
         cr_ = random.Random(15)
-        for k in range(4):
-            yy = 590 + k * 38
+        for k in range(3):
+            yy = 672 + k * 26
             hw = 60 - k * 6
             x0 = gx - hw * cr_.uniform(0.5, 0.9) - 10
             x1 = gx + hw * cr_.uniform(0.2, 0.6)
@@ -229,6 +229,23 @@ def build(mode, W, H):
         s.p(path([(x0 - r, y0 - r * 0.7), (x0 + r * 0.2, y0 - r), (x0 + r * 1.2, y0 - r * 0.5), (x0, y0 - r * 0.4)]), c["gneiss3"])
     s.add("</g>")
 
+    # ---- the hikers' path up to the refuge (a pale worn trail across the slope) with two hikers on it
+    trail = [(250, 1040), (360, 985), (560, 955), (700, 920), (860, 880), (980, 838), (1030, 812)]
+    left = [(x - 9 * (1 - i / 6) - 2, y) for i, (x, y) in enumerate(trail)]
+    right = [(x + 9 * (1 - i / 6) + 2, y + 3) for i, (x, y) in enumerate(trail)]
+    s.p(smooth_path(left + right[::-1]), c["gneiss3"])
+    hk = {"noon": ("#c8302a", "#2a4aa8", "#3a3030"), "night": ("#1c1e44", "#1c1e44", "#0c0d24"),
+          "dawn": ("#c8403a", "#3a4aa0", "#2a2030")}[mode]
+    for (hx, hy, col, sc_) in [(560, 952, hk[0], 1.0), (720, 914, hk[1], 0.85)]:
+        s.add(f'<g transform="translate({hx},{hy}) scale({sc_})">')
+        s.rect(-3, -22, 7, 12, col)
+        s.rect(-6, -21, 4, 9, hk[2])  # rucksack
+        s.rect(-2.5, -10, 2.4, 10, hk[2])
+        s.rect(1, -10, 2.4, 10, hk[2])
+        s.circle(0.5, -25.5, 3.4, hk[2])
+        s.add(f'<path d="M5,-18 L9,0" stroke="{hk[2]}" stroke-width="1.2"/>')
+        s.add("</g>")
+
     # ---- the refuge: two dark wooden chalets on stone footings with grey roofs, and the French tricolour
     def chalet(x, w, h):
         gy = near_y(min(400, int((x - w / 2) / 4))) + 10  # seated at the downhill corner, so no side floats
@@ -255,11 +272,13 @@ def build(mode, W, H):
     s.p(smooth_path([(bx - 70, by + 40), (bx - 60, by - 10), (bx - 10, by - 30), (bx + 50, by - 22), (bx + 80, by + 40)]), c["gneiss2"])
     s.p(smooth_path([(bx - 60, by - 8), (bx - 10, by - 28), (bx + 50, by - 20), (bx + 20, by - 12)]), c["gneiss3"])
     ix, iy = bx + 4, by - 26
+    s.add(f'<g transform="translate({ix},{iy}) scale(1.6) translate({-ix},{-iy})">')  # poster licence: bigger than true
     s.p(path([(ix - 20, iy - 14), (ix + 12, iy - 16), (ix + 16, iy - 8), (ix + 14, iy - 2), (ix + 11, iy), (ix + 9, iy - 6),
               (ix - 12, iy - 6), (ix - 14, iy), (ix - 17, iy), (ix - 19, iy - 7), (ix - 23, iy - 11)]), c["ibex"])
     s.p(path([(ix + 10, iy - 15), (ix + 16, iy - 26), (ix + 22, iy - 24), (ix + 19, iy - 17), (ix + 14, iy - 12)]), c["ibex"])
     s.add(f'<path d="M{ix + 15},{iy - 24} C{ix + 6},{iy - 38} {ix - 8},{iy - 36} {ix - 10},{iy - 26}" stroke="{c["ibex"]}" '
           f'stroke-width="3.2" fill="none" stroke-linecap="round"/>')
+    s.add("</g>")
     for (rx, ry_, n) in [(170, 905, 9), (640, 880, 7), (880, 850, 6)]:
         g = random.Random(rx)
         s.p(smooth_path([(rx - 40, ry_ + 6), (rx - 30, ry_ - 14), (rx, ry_ - 20), (rx + 32, ry_ - 12), (rx + 42, ry_ + 6)]), c["forest"])
