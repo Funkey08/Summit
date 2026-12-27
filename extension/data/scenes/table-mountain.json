@@ -1,5 +1,93 @@
 {
-  "routeEdits": [{"from": 6, "to": 32, "points": [[846, 493, 1], [835, 478, 1], [848, 462, 1]]}, {"from": 33, "to": 88, "points": [[857.8, 450.2, 1], [871.1, 441.7, 1], [882.6, 424.7, 1], [892.6, 401.7, 1], [900.3, 372.7, 1], [909.1, 352.1, 1], [914.1, 331.8, 1], [920.1, 322.3, 1], [924.1, 317.5, 1], [932.8, 311.6, 1], [945.0, 302.6, 1], [950.7, 291.9, 1]]}],
+  "routeEdits": [
+    {
+      "from": 6,
+      "to": 32,
+      "points": [
+        [
+          846,
+          493,
+          1
+        ],
+        [
+          835,
+          478,
+          1
+        ],
+        [
+          848,
+          462,
+          1
+        ]
+      ]
+    },
+    {
+      "from": 33,
+      "to": 88,
+      "points": [
+        [
+          857.8,
+          450.2,
+          1
+        ],
+        [
+          871.1,
+          441.7,
+          1
+        ],
+        [
+          882.6,
+          424.7,
+          1
+        ],
+        [
+          892.6,
+          401.7,
+          1
+        ],
+        [
+          900.3,
+          372.7,
+          1
+        ],
+        [
+          909.1,
+          352.1,
+          1
+        ],
+        [
+          914.1,
+          331.8,
+          1
+        ],
+        [
+          920.1,
+          322.3,
+          1
+        ],
+        [
+          924.1,
+          317.5,
+          1
+        ],
+        [
+          932.8,
+          311.6,
+          1
+        ],
+        [
+          945.0,
+          302.6,
+          1
+        ],
+        [
+          950.7,
+          291.9,
+          1
+        ]
+      ]
+    }
+  ],
   "note": "Table Mountain from Bloubergstrand across Table Bay on a January afternoon: the flat-topped sandstone massif with Devil's Peak on the left and the slopes running down to Kloof Nek and Signal Hill on the right (Lion's Head just beyond the view), its lower slopes in olive fynbos and pine, the City Bowl's houses climbing toward it, the CBD's few towers at its foot, the container cranes of the harbour to the left and Cape Town Stadium under Signal Hill to the right. Ships at anchor and a yacht on the bay, which mirrors the mountain on a calm day; then the beach: a line of surf, wet and dry sand, dune restios, sour figs and a granite boulder pile. Cape cormorants stream low over the water; kelp gulls wheel. Kitesurfers ride the south-easter off the beach from spring to autumn;",
   "mountain": {
     "snow": {
@@ -630,31 +718,31 @@
       "points": [
         [
           -20,
-          838
+          794
         ],
         [
           260,
-          834
+          790
         ],
         [
           560,
-          840
+          796
         ],
         [
           860,
-          836
+          792
         ],
         [
           1160,
-          840
+          796
         ],
         [
           1400,
-          836
+          792
         ],
         [
           1620,
-          840
+          796
         ]
       ]
     },
@@ -665,31 +753,31 @@
       "points": [
         [
           -20,
-          845
+          801
         ],
         [
           300,
-          842
+          798
         ],
         [
           620,
-          848
+          804
         ],
         [
           900,
-          845
+          801
         ],
         [
           1200,
-          849
+          805
         ],
         [
           1450,
-          845
+          801
         ],
         [
           1620,
-          848
+          804
         ]
       ]
     },
@@ -700,43 +788,43 @@
       "points": [
         [
           -20,
-          872
+          826
         ],
         [
           200,
-          866
+          819
         ],
         [
           420,
-          874
+          825
         ],
         [
           700,
-          880
+          830
         ],
         [
           900,
-          877
+          826
         ],
         [
           1060,
-          870
+          816
         ],
         [
           1200,
-          864
+          806
         ],
         [
           1340,
-          860
+          798
         ],
         [
           1480,
-          858
+          794
         ],
         [
           1620,
-          862
+          798
         ]
       ]
     },
@@ -751,32 +839,36 @@
       "scale": 30,
       "points": [
         [
-          1080,
+          980,
           940
         ],
         [
-          1170,
-          905
+          1070,
+          862
         ],
         [
-          1250,
-          874
+          1160,
+          806
+        ],
+        [
+          1240,
+          768
         ],
         [
           1320,
-          852
+          744
         ],
         [
           1400,
-          840
+          730
         ],
         [
           1500,
-          836
+          724
         ],
         [
           1620,
-          842
+          728
         ]
       ]
     },
@@ -798,15 +890,15 @@
       "at": [
         [
           880,
-          30
+          42
         ],
         [
           935,
-          16
+          22
         ],
         [
           1010,
-          20
+          28
         ]
       ],
       "sink": [
@@ -818,9 +910,9 @@
       "type": "clump",
       "on": "dune",
       "x": 1330,
-      "n": 9,
-      "spread": 80,
-      "scale": 34,
+      "n": 12,
+      "spread": 110,
+      "scale": 44,
       "sink": [
         6,
         40
@@ -831,9 +923,9 @@
       "type": "clump",
       "on": "beach",
       "x": 980,
-      "n": 3,
+      "n": 4,
       "spread": 40,
-      "scale": 22,
+      "scale": 30,
       "sink": [
         3,
         16
@@ -864,7 +956,7 @@
     {
       "type": "foreground",
       "side": "right",
-      "rise": 96,
+      "rise": 150,
       "reach": 0.38,
       "ink": "mat.sand",
       "mix": [
@@ -874,57 +966,101 @@
       "points": [
         [
           0,
-          118
+          159.3
         ],
         [
           130,
-          108
+          145.8
         ],
         [
           260,
-          80
+          108.0
         ],
         [
           380,
-          44
+          59.4
         ],
         [
           520,
-          0
+          0.0
         ]
       ],
       "items": [
         {
           "species": "restio",
-          "h": 170,
+          "h": 230,
           "x": 60
         },
         {
           "asset": "shrub/restio-b",
-          "h": 120,
+          "h": 162,
           "x": 160
         },
         {
           "species": "dunebush",
-          "h": 80,
+          "h": 108,
           "x": 250,
           "n": 2,
-          "spread": 40
+          "spread": 54
         },
         {
           "species": "dune",
-          "h": 50,
+          "h": 68,
           "x": 360,
           "n": 3,
-          "spread": 50
+          "spread": 68
         }
       ]
     },
     {
       "type": "grass",
-      "count": 8,
-      "h": 16,
+      "count": 10,
+      "h": 22,
       "material": "restio"
+    },
+    {
+      "type": "clump",
+      "name": "afg-left",
+      "on": "beach",
+      "x": 170,
+      "n": 5,
+      "spread": 80,
+      "scale": 30,
+      "sink": [
+        3,
+        16
+      ],
+      "species": "dune"
+    },
+    {
+      "type": "rocks",
+      "on": "beach",
+      "species": [
+        [
+          "rock/granite-pile",
+          null,
+          1
+        ],
+        [
+          "rock/boulder-c",
+          null,
+          1
+        ]
+      ],
+      "at": [
+        [
+          330,
+          30
+        ],
+        [
+          372,
+          16
+        ]
+      ],
+      "sink": [
+        0,
+        12
+      ]
     }
   ]
 }
