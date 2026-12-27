@@ -240,7 +240,7 @@ def build(p, night):
     sc.add(band(fx[m], fy[m], bot[m]), p["fuji_shade"], sh=0)
     # snow cap: rounded fingers, gentle, one sheet with its own shadow
     snowline = ytop + 110 + 26 * np.clip(np.cos((fx - cx) / 17.0), 0, 1) ** 2 + 10 * np.sin((fx - cx) / 41.0) \
-        + 12 * np.clip(np.cos((fx - cx) / 6.5 + 1.3), 0, 1) ** 4 * (np.abs(fx - cx) > 30)
+        + 7 * np.clip(np.cos((fx - cx) / 9.0 + 1.3), 0, 1) ** 2 * (np.abs(fx - cx) > 30)
     snowline = snowline + np.where(np.abs(fx - cx) < 45, 0, (np.abs(fx - cx) - 45) * 0.05)
     ms = snowline > fy + 1
     # keep only the contiguous run around the summit

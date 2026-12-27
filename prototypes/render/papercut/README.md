@@ -1,0 +1,19 @@
+# g-papercut: layered paper-cut diorama
+
+Each depth band is one sheet of flat coloured card (no gradients inside a sheet) with a crisp
+anti-aliased cut edge and a hard offset shadow (a translucent dark copy of the silhouette shifted
+down-right, no blur) on the sheet behind. The mountain sheet carries separately cut snow and shade
+pieces; near sheets carry small cut-paper motifs of the place. Night swaps to dark papers, a cut
+moon, stars and warm yellow paper behind window holes. Matches the app's field-notebook shadows.
+
+- `paper.py`: shared library (Scene of polygon pieces, supersampled render with per-piece shadow
+  masks, geometry helpers, ridge loader from extension/data/mountains/<id>.json).
+- `fuji.py`, `matterhorn.py`, ...: one script per peak with a noon and a night palette.
+
+Run (deterministic, ~1-3 s per peak):
+
+    R=/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/g-papercut
+    nice uv run --with numpy --with pillow python fuji.py $R/fuji-h12.00-app.png $R/fuji-h21.00-app.png $R/wallpaper/fuji.png
+
+App crops are 1280x820 (3x supersampled); wallpapers 2560x1600 (design space 1280x820 scaled 2x,
+top 20 design px of sky cropped).
