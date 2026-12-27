@@ -198,13 +198,18 @@ def massif(c):
             x = x2
         else:
             x += 1
+    # cycle 6: the needles/dome boundary was the column x = 100 (a ruled vertical rock/snow edge 190 app px tall);
+    # it now leans (rock buttress widening toward its foot) and wanders a pixel or two
+    xbn = vnoise(H, 5, 86, 1.5)
+    XB = [100 + int(round((y - 80) * 0.4)) + int(xbn[y]) for y in range(H)]
     for x in range(W):
         for y in range(top[x], VALLEY_T[x] + 1):
             xs_ = int(np.clip(x - (y - top[x]) * 0.6 + swob[y], 0, W - 1))
             shade = bool(falls[xs_])
-            needle_zone = x < 100 and y < top[x] + 12
+            left = x < XB[y]
+            needle_zone = left and y < top[x] + 12
             snowy = (y < sl[x] and not needle_zone) or (needle_zone and big[y, x] > 0.84 and y > top[x] + 3)
-            if x < 100:
+            if left:
                 # the needles (ref-1, ref-2): bare granite, snow only on ledges of the glacier bench below them
                 # (patchy, at varying heights and thickness, never one belt) and in a few couloirs (drawn below)
                 bt = 3 + int(benchn[x] * 5)
@@ -221,11 +226,11 @@ def massif(c):
                     n = 'gr2' if shade else 'gr1'           # rock outcrops in the snow (Rochers Rouges, ribs)
             else:
                 n = 'gr2' if shade else 'gr1'
-                if not shade and y - top[x] < 2 and x < 100:
+                if not shade and y - top[x] < 2 and left:
                     n = 'gr0'
-                if y >= sl[x] + (0 if x >= 100 else -4 - benchy[x]):
+                if y >= sl[x] + (0 if not left else -4 - benchy[x]):
                     n = 'rf1' if shade else 'rf0'          # the lower rock band is far: lighter, toward the haze
-                    if x < 100:
+                    if left:
                         n = 'gr1' if shade else 'rf1'      # under the needles one step darker (no pale wall)
             c[y, x] = I[n]
     # couloirs between the needles: from each notch down to the glacier bench, 2-3 px, drifting a little
