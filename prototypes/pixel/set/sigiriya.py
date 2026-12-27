@@ -300,8 +300,8 @@ class Scene:
                 s = (y - ya) * skew
                 l, rgt = int(xa + s), int(xb + s * 1.6)
                 for x in range(max(0, l), min(W, rgt + 1)):
-                    if y <= ya + 1 or y >= yb or x <= l + 1 or x >= rgt - 1:
-                        fg[y, x] = br[0] if y <= ya + 1 else br[1]
+                    if y <= ya + 1 or y >= yb - 1 or x <= l + 1 or x >= rgt - 1:
+                        fg[y, x] = br[0] if (y <= ya + 1 or y == yb - 1) else br[1]   # pm10: 2-row near kerb
                     elif y <= ya + 2:
                         fg[y, x] = br[2]                            # the shaded inner wall under the rim
                     elif yb - ya >= 14 and y <= ya + 4:             # pm9 (ref-6): one stepped ledge down
