@@ -385,7 +385,7 @@ struct SketchControls: View {
                     .foregroundStyle(Palette.muted)
                     .contentTransition(.numericText())
             }
-            .onRule()
+            // (not on the rule: the chart's lid is that rule, so the label keeps a few points off it)
             // The chart box runs from one rule to another (its top on a rule, its paper and
             // frame carried down over the row's 3 pt lift onto the next), never stopping just
             // short of a rule.
@@ -393,7 +393,8 @@ struct SketchControls: View {
             Color.clear
                 .frame(height: chart - 3)
                 .overlay(alignment: .top) {
-                    TrailProfile(mountain: m)
+                    // Inset inside its box so the summit dot at the right end is not cut in half.
+                    TrailProfile(mountain: m, inset: 6)
                         .frame(height: chart)
                         .background(Palette.paper)
                         .overlay(Rectangle().strokeBorder(Palette.ink.opacity(0.14), lineWidth: 1))
