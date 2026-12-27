@@ -153,8 +153,21 @@ def crest_and_flags(img, style, seed=5):
     ends = [(0.42 * W, 0.885 * H), (0.62 * W, 1.02 * H), (0.30 * W, 0.98 * H)]
     fl = style["flags"]
     fw = W * 0.0085
+    cxs = [p[0] for p in pts]
+    cys = [p[1] for p in pts]
     for j, (ex, ey) in enumerate(ends):
         sx, sy = px, ptop + j * 0.012 * H
+        if ey < H and style.get("flag_stake", True):
+            # a string that ends on the crest is tied to a short stake set in a little stone pile on the
+            # crest's surface (no string ending in mid-air)
+            gy = float(np.interp(ex, cxs, cys)) + 0.006 * H
+            stake_h = 0.05 * H
+            dr.line([(ex, gy), (ex + 0.002 * W, gy - stake_h)], fill=style["string"], width=max(2, int(W / 900)))
+            dr.polygon([(ex - 0.012 * W, gy + 0.004 * H), (ex - 0.006 * W, gy - 0.012 * H),
+                        (ex + 0.004 * W, gy - 0.014 * H), (ex + 0.012 * W, gy + 0.004 * H)], fill=style["crest"])
+            dr.polygon([(ex - 0.006 * W, gy - 0.012 * H), (ex + 0.004 * W, gy - 0.014 * H),
+                        (ex + 0.002 * W, gy - 0.006 * H)], fill=style["crest_lit"])
+            ex, ey = ex + 0.002 * W, gy - stake_h
         n = int(math.hypot(ex - sx, ey - sy) / (fw * 1.45))
         sag = 0.05 * H
         prev = None
