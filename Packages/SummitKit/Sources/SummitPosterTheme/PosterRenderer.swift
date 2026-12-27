@@ -1016,6 +1016,22 @@ public final class PosterRenderer {
 
     static let accent = RGB(hex: "#ff6b3d")
 
+    /// Chaikin corner cutting (two rounds, ends kept): a simplified route bends instead of kinking.
+    static func rounded(_ p: [CGPoint]) -> [CGPoint] {
+        var q = p
+        for _ in 0..<2 where q.count > 2 {
+            var r = [q[0]]
+            for k in 0..<(q.count - 1) {
+                let a = q[k], b = q[k + 1]
+                if k > 0 { r.append(CGPoint(x: 0.75 * a.x + 0.25 * b.x, y: 0.75 * a.y + 0.25 * b.y)) }
+                if k < q.count - 2 { r.append(CGPoint(x: 0.25 * a.x + 0.75 * b.x, y: 0.25 * a.y + 0.75 * b.y)) }
+            }
+            r.append(q[q.count - 1])
+            q = r
+        }
+        return q
+    }
+
     /// Douglas-Peucker simplification of a polyline (keeps both ends).
     static func simplified(_ p: [CGPoint], tolerance: Double) -> [CGPoint] {
         guard p.count > 2 else { return p }
@@ -1062,7 +1078,7 @@ public final class PosterRenderer {
             let rawLen = zip(raw, raw.dropFirst()).reduce(0.0) { $0 + hypot(Double($1.1.x - $1.0.x), Double($1.1.y - $1.0.y)) }
             let chord = hypot(Double(raw[raw.count - 1].x - raw[0].x), Double(raw[raw.count - 1].y - raw[0].y))
             let path = i > 0 && e < pts.count - 1 && rawLen > 1.6 * chord && chord <= 200 ? [raw[0], raw[raw.count - 1]]
-                : Self.simplified(raw, tolerance: 9 * px)
+                : Self.rounded(Self.simplified(raw, tolerance: 9 * px))
             // a hiker out of sight on this stretch rides the drawn dots, not the hidden switchbacks
             let t0 = pts[max(0, i - 1)].t, t1 = pts[min(pts.count - 1, e + 1)].t
             if tr.hiker != nil, !tr.hikerVisible, tr.progress >= t0, tr.progress <= t1, t1 > t0 {
