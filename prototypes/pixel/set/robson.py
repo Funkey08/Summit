@@ -113,13 +113,13 @@ def paint_face(P, img, mask, M, ridge, night):
             lit = g > 0.5
             if t < 0.12 or depth < 2 and t < 0.32:
                 c = sn[0] if lit else sn[1]                    # the summit dome / ice cap
-                if t > 0.06 and not on_ledge and g < 0.36:
+                if t > 0.06 and g < 0.36:                      # c9: gully shade only (no ledge-phase bars on the dome)
                     c = sn[2]
             elif t < 0.38:
                 # c9 upper face mostly white (ref-1): rock shows in a few short, uneven cliff bands only
                 ct = min(2 + (1 if bedw > 0.7 else 0) + int(max(0.0, t - 0.22) * 14), int(period) - 2)
                 cliff = ((ph - 0.42) % 1.0) < ct / period and bedv > 0.45 - max(0.0, t - 0.2) * 2.5 and \
-                    gap(x / (6.0 + bedw * 12.0) + 60, b / 2.6) > 0.42 - max(0.0, t - 0.15) * 1.6
+                    gap(x / (6.0 + bedw * 12.0) + 60, b / 2.6) > 0.58 - max(0.0, t - 0.15) * 2.4
                 if cliff:
                     c = rk[1] if lit else rk[2]
                     if g < 0.3:
