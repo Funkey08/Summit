@@ -460,9 +460,36 @@ def extras(style, cloud_seed=4):
     return f
 
 
+# ---- evening cycle 2 (lead fault: "the mid slope is a flat sage band and Kibo reads low and flat"): the moorland
+# is printed in heath browns with less blue haze, the land between the forest and 3,700 m takes a darker olive-brown
+# heath ink so heath and the pale alpine desert above it split along a true height line, and Kibo is drawn at 1.3x
+# vertical exaggeration (was 1.1; stated, poster licence) so the summit dome has presence (variants in scratch ki2/).
+EXAG = 1.3
+DAY = dict(DAY, pal=dict(DAY["pal"], grass=[(112, 88, 62), (150, 118, 78), (188, 156, 100)]),
+           haze=(196, 186, 170), haze_amt=[a * 0.7 for a in DAY["haze_amt"]], heath=((86, 82, 52), 0.45))
+DAWN = dict(DAWN, heath=((70, 52, 58), 0.35))
+_eve1_extras = extras
+
+
+def extras(style, cloud_seed=4):
+    base = _eve1_extras(style, cloud_seed)
+    if "heath" not in style:
+        return base
+    col, amt = style["heath"]
+
+    def f(img, sc, lab, ss):
+        a = np.asarray(img).astype(np.float32)
+        h = np.nan_to_num(sc.h, nan=-1)
+        m = ((lab >= 1) & (lab < T.SKY0) & (lab != T.WATER_L) & ((lab - 1) // (3 * T.NH) == T.GRASS)
+             & (h > 2600) & (h < 3700))
+        a[m] = a[m] * (1 - amt) + np.array(col, np.float32) * amt
+        return base(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB"), sc, lab, ss)
+    return f
+
+
 def main():
     t0 = time.time()
-    sc = T.Scene("kilimanjaro", fov=FRAME["fov"], exag=1.1, summit_x=FRAME["summit_x"], summit_y=0.36, dmax_km=90,
+    sc = T.Scene("kilimanjaro", fov=FRAME["fov"], exag=EXAG, summit_x=FRAME["summit_x"], summit_y=0.36, dmax_km=90,
                  d0=40.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
