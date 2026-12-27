@@ -143,9 +143,9 @@ def build(p, night):
     xshift, stretch, base = 110.0, 1.25, 620.0
     sc.add(rect(-10, -60, W + 10, H + 10), p["sky0"])
     xs, ys = wavy(-20, W + 20, 290, 6, 1.2, seed=3)
-    sc.add(band(xs, ys, -60.0)[::-1], p["sky1"], sh=3)
+    sc.add(band(xs, ys, -60.0)[::-1], p["sky1"], sh=4, sha=34)
     xs, ys = wavy(-20, W + 20, 140, 7, 1.6, phase=1.0, seed=5)
-    sc.add(band(xs, ys, -60.0)[::-1], p["sky2"], sh=3)
+    sc.add(band(xs, ys, -60.0)[::-1], p["sky2"], sh=4, sha=34)
     if night:
         sc.add(crescent(MOON_X, 112, 38, off=0.35), p["sun"], sh=3.5)
         rnd = random.Random(17)

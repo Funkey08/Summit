@@ -28,14 +28,14 @@ class Scene:
         self.shadow = shadow
         self.shadow_alpha = shadow_alpha
 
-    def add(self, polys, color, sh=0.0, alpha=None):
+    def add(self, polys, color, sh=0.0, alpha=None, sha=None):
         """polys: one polygon or a list of polygons (lists of (x, y)). sh: shadow offset in design px."""
         if polys and isinstance(polys[0][0], (int, float, np.number)):
             polys = [polys]
         polys = [p for p in polys if len(p) >= 3]
         if not polys:
             return
-        self.pieces.append((polys, hexc(color) if isinstance(color, str) else color, sh, alpha))
+        self.pieces.append((polys, hexc(color) if isinstance(color, str) else color, sh, alpha, sha))
 
     def render(self, out, size=(W, H), ss=3, crop_top=0.0):
         k = size[0] / W * ss
@@ -47,7 +47,7 @@ class Scene:
         def tr(p, dx=0.0, dy=0.0):
             return [((x + dx) * k, (y + dy - oy) * k) for x, y in p]
 
-        for polys, color, sh, alpha in self.pieces:
+        for polys, color, sh, alpha, sha in self.pieces:
             if sh > 0:
                 pts = [tr(p, sh, sh * 1.15) for p in polys]
                 xs = [x for p in pts for x, _ in p]
@@ -58,7 +58,7 @@ class Scene:
                     m = Image.new("L", (x1 - x0, y1 - y0), 0)
                     md = ImageDraw.Draw(m)
                     for p in pts:
-                        md.polygon([(x - x0, y - y0) for x, y in p], fill=self.shadow_alpha)
+                        md.polygon([(x - x0, y - y0) for x, y in p], fill=self.shadow_alpha if sha is None else sha)
                     img.paste(Image.new("RGB", m.size, self.shadow), (x0, y0), m)
             if alpha is not None:
                 pts = [tr(p) for p in polys]

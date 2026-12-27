@@ -198,9 +198,9 @@ def build(p, night):
     sc.add(rect(-10, -60, W + 10, H + 10), p["sky0"])
     # stepped sky: two hanging sheets with gentle wavy cut edges
     xs, ys = wavy(-20, W + 20, 300, 6, 1.2, seed=3)
-    sc.add(band(xs, ys, -60.0)[::-1], p["sky1"], sh=3)
+    sc.add(band(xs, ys, -60.0)[::-1], p["sky1"], sh=4, sha=34)
     xs, ys = wavy(-20, W + 20, 150, 7, 1.6, phase=1.0, seed=5)
-    sc.add(band(xs, ys, -60.0)[::-1], p["sky2"], sh=3)
+    sc.add(band(xs, ys, -60.0)[::-1], p["sky2"], sh=4, sha=34)
     # sun / moon (right of the summit, clear of the title corner)
     if night:
         sc.add(crescent(MOON_X, 118, 40, off=0.35), p["sun"], sh=3.5)
