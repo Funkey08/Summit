@@ -21,7 +21,7 @@ from pixlib.canvas import widen_hairlines, despeckle
 
 PEAK = 'taranaki'
 FRAME_MS, NF = 90, 72
-YA, YH = 42, 108                    # summit row and the cone's foot row (behind the far rim)
+YA, YH = 38, 108                    # summit row and the cone's foot row (behind the far rim)
 AXIS2 = 231                         # mirror: reflected row = AXIS2 - y (axis at 115.5, just above the far rim)
 WY = 116                            # first water row (far edge of the tarn)
 
@@ -63,7 +63,10 @@ def cone_line(M):
     top = np.zeros(W)
     for x in range(W):
         d = abs(x - sx) / 166.0
-        y = YA + (YH - YA) * d ** 0.93
+        # pm9 (lead pm8: 'shallower than the photo'): ref-1 is concave, ~37 deg near the summit flaring to ~10 deg
+        # at the foot (half the drop within the inner quarter of the half-width)
+        dd = min(1.0, d)
+        y = YA + (YH - YA) * (((dd * dd + 4e-4) ** 0.31 - 4e-4 ** 0.31) / ((1 + 4e-4) ** 0.31 - 4e-4 ** 0.31))   # rounded top
         if x > sx:
             y += 2.0 * math.sin(math.pi * min(1.0, max(0.0, (d - 0.55) / 0.45)))   # right shoulder (ref-1)
         top[x] = y
