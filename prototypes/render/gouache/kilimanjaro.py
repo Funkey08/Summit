@@ -133,7 +133,19 @@ def render(mode, out, OW, OH):
                 if abs(u) < 1:
                     dlt += tdp * (0.5 + 0.5 * math.cos(math.pi * u))
             edge.append((x, cap_y(x, 20) + dlt))
-        icep = smooth_path([(sx - 250, sy - 30)] + edge + [(sx + 270, sy - 30)])
+        # end the crown on the right with a short, even taper to the skyline (no long thin sliver)
+        def sky_at(x):
+            for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+                if xa <= x <= xb:
+                    return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
+            return pts[-1][1]
+        x_end, x_t0 = sx + 230, sx + 170
+        edge = [(x, y) if x < x_t0 else (x, min(y, sky_at(x) + max(0.0, (y - sky_at(x))) * max(0.0, (x_end - x) / (x_end - x_t0))))
+                for x, y in edge if x <= x_end]
+        xl0, xl1 = sx - 250, sx - 190  # same taper on the left end
+        edge = [(x, y) if x > xl1 else (x, min(y, sky_at(x) + max(0.0, (y - sky_at(x))) * max(0.0, (x - xl0) / (xl1 - xl0))))
+                for x, y in edge]
+        icep = path_of([(sx - 250, sy - 30)] + edge + [(sx + 232, sy - 30)])
         cv.drawPath(icep, paint(P['ice']))
         with Clip(cv, icep):
             poly(cv, [(sx + 60, sy - 40), (sx + 120, sy + 30), (sx + 150, sy + 110), (sx + 300, sy + 110), (sx + 300, sy - 40)], P['ice_sh'])
