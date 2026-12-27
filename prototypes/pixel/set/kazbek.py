@@ -112,7 +112,7 @@ def tin_house(img, P, x, yb, w, h, roofc, night=False, lit_win=False):
     for xx in range(x, x + w):
         put(img, xx, yb - h - 3, rc)
     for xx in range(x - 1, x + w + 1):                   # the roof's lower (shaded) row
-        put(img, xx, yb - h - 1, rf[3] if roofc == 3 else P('win') if night else rc)
+        put(img, xx, yb - h - 1, rf[3] if roofc == 3 else rc)
     for wx in ([x + 1] if w < 8 else [x + 1, x + w - 4]):
         for k in range(2):
             put(img, wx, yb - h + 2 + k, P('win') if (lit_win or not night) else wa[1])
@@ -393,7 +393,7 @@ class Scene:
                         if fg[y + dy, x + dx] in (gr[0], gr[1]):
                             fg[y + dy, x + dx] = fl[col]
         # conical haystacks around a pole, lit on the right
-        for (sx, sb, sh, sw) in ((40, 186, 22, 9), (70, 182, 15, 6), (262, 190, 18, 8)):
+        for (sx, sb, sh, sw) in ((24, 176, 22, 9), (40, 172, 14, 6), (236, 181, 16, 7)):
             for y in range(sb - sh, sb):
                 t = (y - (sb - sh)) / float(sh)
                 hw = max(1.0, sw * (t ** 0.75))
@@ -409,52 +409,49 @@ class Scene:
                 put(fg, x, sb, gr[2])
                 put(fg, x + 1, sb + 1, gr[2])
 
-        def cow(img, x, yb, body, patch, face_right=True, head_down=False):
-            """A Caucasian cow, ~16 px long: body, 4 legs (2 px), head, horns, a patch."""
-            s = 1 if face_right else -1
-            for dx in range(0, 13):
-                for dy in range(-8, -3):
-                    if (dx, dy) in ((0, -8), (12, -8)):
-                        continue
-                    xx = x + dx * s
+        def beast(img, x, yb, L, bh, lh, body, patch=None, right=True, head_down=False, horse=False):
+            """A grazing cow or horse at near-meadow scale: rounded body, 4 legs 2 px wide, neck and head,
+            tail; a lighter back row catching the sun."""
+            s = 1 if right else -1
+            top = yb - lh - bh
+            for dx in range(L):
+                for dy in range(bh):
+                    if (dx in (0, L - 1)) and dy in (0, bh - 1):
+                        continue                              # rounded corners
                     c = body
-                    if patch is not None and 3 <= dx <= 7 and dy >= -7:
+                    if patch is not None and L // 4 <= dx <= L // 2 + 1 and 1 <= dy <= bh - 2:
                         c = patch
-                    if dy == -4:
-                        c = rk[3] if body != P('bark', 0) else P.ramp('wall')[1]
-                    put(img, xx, yb + dy, c)
-            for lx in (1, 2, 9, 10):
-                for dy in (-3, -2, -1):
-                    put(img, x + lx * s, yb + dy, rk[3])
-            hy0 = -5 if head_down else -9
-            for (dx, dy) in ((13, 0), (14, 0), (15, 0), (13, 1), (14, 1), (15, 1), (16, 1), (14, 2), (15, 2),
-                             (16, 2)):
-                put(img, x + dx * s, yb + hy0 + dy, body)
-            put(img, x + 14 * s, yb + hy0 - 1, P('bark', 0))
-            put(img, x + 16 * s, yb + hy0 - 1, P('bark', 0))
-            for dy in (-7, -6, -5):                            # the tail
-                put(img, x - 1 * s, yb + dy, rk[3])
+                    if dy == bh - 1:
+                        c = rk[3]                             # belly shade
+                    put(img, x + dx * s, top + dy, c)
+            for lx in (1, 2, L - 4, L - 3):
+                for dy in range(lh):
+                    put(img, x + lx * s, yb - lh + dy, rk[3] if lx in (2, L - 3) else body)
+            if horse:
+                nk = [(L, -2), (L, -3), (L + 1, -3), (L + 1, -4), (L + 2, -4), (L + 2, -5)]
+            else:
+                nk = [(L, 0), (L, 1)]
+            hx0, hy0 = (L + 1, bh + 1) if head_down else ((L + 2, -6) if horse else (L, -1))
+            for (dx, dy) in nk:
+                for k in range(2):
+                    put(img, x + dx * s, top + dy + k + (2 if head_down else 0), body)
+            hw, hh = (4, 3) if horse else (4, 4)
+            for dx in range(hw):
+                for dy in range(hh):
+                    put(img, x + (hx0 + dx) * s, top + hy0 + dy, body if dx < hw - 1 or dy < hh - 1 else rk[3])
+            if not horse:                                     # pale horns
+                put(img, x + hx0 * s, top + hy0 - 1, P('bark', 0))
+                put(img, x + (hx0 + 3) * s, top + hy0 - 1, P('bark', 0))
+            else:                                             # dark mane
+                for (dx, dy) in nk[1::2]:
+                    put(img, x + dx * s, top + dy - 1 + (2 if head_down else 0), rk[3])
+            for dy in range(1, bh + (3 if horse else 1)):     # tail
+                put(img, x - s, top + dy, rk[3])
 
-        cow(fg, 126, 196, rk[1], P('bark', 0), True, True)
-        cow(fg, 170, 193, P('bark', 0), rk[2], False, False)
-        cow(fg, 214, 198, rk[2], None, True, True)
-        # a chestnut horse grazing, taller legs, a dark mane
-        hx, hb = 92, 191
-        for dx in range(0, 14):
-            for dy in range(-11, -5):
-                if (dx, dy) in ((0, -11), (13, -11)):
-                    continue
-                put(fg, hx + dx, hb + dy, rk[1] if dy > -10 else rk[0])
-        for lx in (1, 2, 11, 12):
-            for dy in range(-5, 0):
-                put(fg, hx + lx, hb + dy, rk[3])
-        for (dx, dy) in ((14, -10), (15, -9), (16, -8), (17, -7), (17, -6), (18, -5), (18, -4), (19, -4),
-                         (15, -10), (16, -9), (17, -8), (18, -7), (18, -6), (19, -5), (19, -3), (18, -3)):
-            put(fg, hx + dx, hb + dy, rk[1])
-        for (dx, dy) in ((14, -11), (15, -11), (16, -10), (17, -9)):
-            put(fg, hx + dx, hb + dy, rk[3])
-        for dy in (-10, -9, -8, -7, -6):
-            put(fg, hx - 1, hb + dy, rk[3])
+        beast(fg, 96, 180, 15, 6, 4, rk[1], P('bark', 0), True, True)
+        beast(fg, 160, 181, 15, 6, 4, P('bark', 0), rk[2], False, False)
+        beast(fg, 196, 181, 14, 6, 4, rk[2], None, True, True)
+        beast(fg, 62, 177, 15, 6, 6, rk[1], None, False, True, horse=True)
         # the crooked Caucasian birch framing the right edge: white bark with dark marks, a leaning trunk
         tb = P.ramp('bark')
         for y in range(70, H):
@@ -486,7 +483,7 @@ class Scene:
         cloud(self.cloud, P, 262, 70, 22, 6, 73)
         cloud(self.cloud, P, 240, 22, 14, 5, 75)
         self.bird = layer()
-        if True:                                                  # a griffon vulture soaring over the ridges
+        if not night:                                             # a griffon vulture soaring over the ridges
             bx, by = 166, 54
             col = P('bird')
             for dx in range(-8, 9):
