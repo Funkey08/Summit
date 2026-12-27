@@ -210,16 +210,22 @@ class Scene:
         for k in range(18):
             cx = int(rg.random() * (W + 10)) - 5
             base = min(H - 1, rt[min(W - 1, max(0, cx))] + 3 + int(rg.random() * 14))
-            hgt = int((8 + rg.random() * 10) * (0.7 + (base - 186) / 20.0))     # nearer (lower) clumps taller
-            clumps.append((base, cx, hgt, [rg.random() for _ in range(5)]))
+            hgt = int((9 + rg.random() * 12) * (0.75 + (base - 186) / 12.0))    # nearer (lower) clumps taller
+            clumps.append((base, cx, hgt, [rg.random() for _ in range(24)]))
         for base, cx, hgt, jit in sorted(clumps):                              # far first, near over them
-            for b in range(5):
-                ang = (b - 2) * 0.22 + (jit[b] - 0.5) * 0.15
-                x0 = cx + (b - 2) * 2
-                for s in range(hgt - abs(b - 2) * 2):
+            nb = 4 + int(jit[23] * 4)                                          # 4-7 culms per clump
+            lean = (jit[22] - 0.5) * 0.5                                       # the wind leans some clumps
+            for b in range(nb):
+                c = b - (nb - 1) / 2.0
+                ang = c * 0.2 + lean + (jit[b] - 0.5) * 0.18
+                ln = int(hgt * (0.62 + 0.38 * jit[b + 8]) - abs(c) * 1.5)
+                bend = (1 if c > 0 else -1) * (0.5 + jit[b + 16])            # plumes nod outward
+                x0 = cx + int(round(c * 2))
+                for s in range(max(3, ln)):
                     y = base - s
-                    x = int(round(x0 + ang * s * 0.6))
-                    top_part = s > (hgt - abs(b - 2) * 2) * 0.62
+                    t = s / max(1.0, ln)
+                    top_part = t > 0.6
+                    x = int(round(x0 + ang * s * 0.6 + (bend * (t - 0.6) ** 2 * 6 if top_part else 0)))
                     for dx in (0, 1):
                         xx = x + dx
                         if 0 <= xx < W and 0 <= y < H:
