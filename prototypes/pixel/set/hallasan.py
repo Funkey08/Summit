@@ -104,7 +104,7 @@ class Scene:
             zi = 0 if e >= 1880 else 1 if e >= 1400 else 2
             ramp = zones[zi]
             xq = (x // 2) * 2
-            f = 0.40 + 0.0028 * (xq - M.sx) + 0.32 * (n2(xq / 9.0 + 3, y / 4.0) - 0.5)
+            f = 0.40 + 0.0028 * (xq - M.sx) + 0.30 * (n2(xq / 14.0 + 3, y / 3.0) - 0.5)
             if y - (M.hero[x] if 0 <= x < W else y) < 1.5 and xq < M.sx:
                 f -= 0.2                                         # the lit skyline lip on the sun side
             k = 0 if f < 0.25 else 1 if f < 0.5 else 2 if f < 0.72 else 3
