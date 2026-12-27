@@ -166,7 +166,7 @@ class Scene:
         # take the ground 4 rows below them
         rockset = set(int(v) for v in rock)
         for x in range(W):
-            if (top[x] - YA) / float(YH - YA) > 0.62:
+            if (top[x] - YA) / float(YH - YA) > 0.50:
                 for y in range(top[x] + 3, top[x] - 1, -1):
                     if y + 4 < H and int(img[y + 4, x]) in rockset:
                         img[y, x] = img[y + 4, x]
