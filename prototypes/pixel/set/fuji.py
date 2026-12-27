@@ -13,11 +13,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, BAYER, BY, layer, put, stamp, rng, vnoise, Palette, blend_spec, paint_sky, paint_orb,
                     star_field, draw_stars, cloud_sprite, blit, Mountain, paint_hero, paint_band, make_lut,
                     paint_lake, waterline, Glitter, light_streaks, tree, house, draw_birds, save_still,
-                    save_gif, seam_diff, check_png, check_frame)
+                    save_gif, seam_diff, seam_step, check_png, check_frame)
 from pixlib.life import _crown
 
 PEAK = 'fuji'
-FPS, NF = 12, 96            # 8 s loop
+FRAME_MS, NF = 90, 72       # 6.5 s loop at 11.1 fps (GIF delays are whole centiseconds; 72 = 3 x 24-frame cycles)
 
 PAL = {
     'noon': dict(
@@ -369,9 +369,10 @@ def main():
             frames = [sc.frame(fi) for fi in range(NF)]
             seam = sc.frame(NF)
             stats[tod]['seam_pixels'] = seam_diff(frames, seam)
+            stats[tod]['seam_step'] = seam_step(frames)
             stats[tod]['colours_in_loop'] = len(set(np.unique(np.array(frames)).tolist()))
             suffix = '' if tod == 'noon' else '-night'
-            save_gif(sc.P, frames, a.gif if (a.gif and tod == 'noon') else os.path.join(a.out, f'b-pixel-fuji{suffix}-loop.gif'), FPS)
+            save_gif(sc.P, frames, a.gif if (a.gif and tod == 'noon') else os.path.join(a.out, f'b-pixel-fuji{suffix}-loop.gif'), frame_ms=FRAME_MS)
     json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
