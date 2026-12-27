@@ -221,11 +221,7 @@ def build(mode, W, H):
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
     rr = random.Random(9)
-    for i in range(16):
-        y = WATER + 10 + (i ** 1.3) * 3.2
-        x0 = rr.uniform(500, 1500)
-        w = rr.uniform(40, 200)
-        s.rect(x0, y, w, 1.4, c["streak"], 'fill-opacity="0.3"')
+    # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
     if mode == "night":
         for i in range(12):
             y = WATER + 8 + i * 10

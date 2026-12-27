@@ -245,13 +245,8 @@ def build(mode, W, H):
     # ---- lake with the mirrored mountain
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
-    # a few flat ripple bars, crisp, poster-style
+    # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
     rr = random.Random(9)
-    for i in range(22):
-        y = WATER + 12 + (i ** 1.35) * 2.6
-        x0 = rr.uniform(0, 1500)
-        w = rr.uniform(40, 220) * (1 + i / 20)
-        s.rect(x0, y, w, 1.4 + i * 0.08, c["streak"], 'fill-opacity="0.35"')
     if mode == "night":
         for i in range(16):  # moon glint path
             y = WATER + 10 + i * 9.5
