@@ -17,8 +17,9 @@ from pixlib import (Palette, paint_sky, paint_orb, star_field, draw_stars, save_
 
 PEAK = 'table-mountain'
 W, H, SCALE = 320, 205, 4
-FPS, LOOP_S = 12, 8
-NF = FPS * LOOP_S
+FRAME_MS = 90               # GIF delays are whole centiseconds: 83 ms would be stored as 80 ms = 12.5 fps (> 12)
+FPS = 1000 / FRAME_MS        # 11.1 fps
+NF = 84                      # 84 x 90 ms = 7.56 s loop
 HZ = 132                     # first sea row (horizon)
 
 BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
