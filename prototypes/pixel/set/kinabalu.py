@@ -332,76 +332,133 @@ def paint_farm(P, img, night, lights):
             x = cx + (r.random() - 0.5) * n * 1.7
             base = int(round(FARM[int(np.clip(x, 0, W - 1))] + cy_off + (r.random() - 0.5) * 2))
             tree(img, x, base, 5 + int(r.random() * 3), 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
-    # houses in clusters along the road and the town at the left (shophouses: 2-3 storeys, gable tin roofs)
+    # c6: houses grown into the land (lead-review-c5: no rows of coloured cubes): each hamlet sits on its own
+    # cleared yard reached by a lane off the road; houses scattered at varied depth, long and low, in two
+    # shared roof colours (rust-red and green tin; each hamlet mostly one), walls cream or dull pastel, with
+    # garden trees and bananas in the gaps, drawn back to front
     r = rng(75)
-    roofs = ['roof', 'roofg', 'roofb']
-    clusters = [(10, 58, 3), (96, 126, 2), (148, 176, 2), (226, 266, 3), (286, 312, 1)]
-    for x0, x1, rows in clusters:
-        for row in range(rows):
-            x = x0 + row * 3 + int(r.random() * 3)
-            while x < x1 - 4:
-                w = 5 + int(r.random() * 5)                                     # c5: long, low houses
-                base = int(round(FARM[min(W - 1, x)] + 16 + np.sin((x + 0.5) * 0.045) * 4 + row * 6)) - 1
-                if r.random() < 0.8 and base < H - 1:
-                    hh = 4 if (x0 < 60 and row == 0) else 2 + int(r.random() < 0.4)   # shophouses taller
-                    house(img, x, base, w, hh, P, roof='hip' if r.random() < 2 else 'gable',   # c5: no pyramids
-                          roof_ramp=roofs[int(r.random() * 3)], night=night, lights=lights, r=r, win_p=0.9)
-                elif base < H - 1:                                              # a garden tree in the gap
-                    tree(img, x + 2, base, 5, 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
-                x += w + 2 + int(r.random() * 4)
-    # Kundasang's shophouse row: attached 2-3 storey blocks under gable tin roofs, facing the road (ref-3)
+    fe = P.ramp('fern')
+
+    def road_y(x):
+        xi = int(np.clip(x, 0, W - 1))
+        return FARM[xi] + 14 + math.sin((xi + 0.5) * 0.045) * 4
+
+    hamlets = [(40, 10, 18, 4, 9, 'roofg'), (108, 4, 13, 4, 6, 'roof'), (160, 9, 12, 4, 6, 'roofg'),
+               (204, 3, 9, 3, 4, 'roof'), (240, 7, 16, 5, 9, 'roof'), (280, 4, 7, 3, 4, 'roofg')]
+    # Kundasang's shophouse row: attached 2-3 storey blocks under gable tin roofs, facing the road (ref-3);
+    # c6: one shared green roof with a single red block, walls in two pastels, heights stepping; drawn
+    # first, the town's houses below stand in front of it
     x = 18
     base = int(round(FARM[30] + 13 + np.sin(30.5 * 0.045) * 4))
     for i in range(7):
         w = 5 + (i % 2)
-        house(img, x, base, w, 5 + (i % 3 == 1), P, roof='gable', roof_ramp=roofs[(i * 2) % 3], night=night,
-              lights=lights, r=r, win_p=0.7, storeys=2)
+        house(img, x, base, w, 5 + (i in (2, 5)), P, roof='gable', roof_ramp='roof' if i == 4 else 'roofg',
+              walls=('wall', 0, 1) if i % 3 else ('wall', 1, 2), night=night, lights=lights, r=r, win_p=0.7,
+              storeys=2)
         x += w + 1
+    r = rng(74)
+    for hx, hdy, rx, ry, n, main_roof in hamlets:
+        cy = road_y(hx) + hdy
+        yard = (((XC - hx) / (rx + 4)) ** 2 + ((YC - cy) / (ry + 3)) ** 2
+                + (vnoise2(500 + hx)(XC * 0.2, YC * 0.3) - 0.5) * 0.5) < 1
+        img[yard & m & np.isin(img, fm)] = fm[0]                # never over the road or the shophouses
+        # a lane from the road down/up into the hamlet, 2 px wide, bending once
+        y0, y1 = int(round(road_y(hx))), int(round(cy))
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            xl = hx + int(round((y - y0) * 0.6))
+            put(img, xl, y, P('road'))
+            put(img, xl + 1, y, P('road'))
+        items = []
+        boxes = []
+        for _ in range(n * 15):
+            if len(boxes) >= n:
+                break
+            w = 5 + int(r.random() * 5)
+            x = int(round(hx + (r.random() - 0.5) * 2 * rx - w / 2))
+            base = int(round(cy + (r.random() - 0.5) * 2 * ry))
+            hh = 2 + int(r.random() < 0.35)
+            box = (x - 2, base - hh - 3, x + w + 2, base + 1)
+            if any(not (box[2] <= b[0] or b[2] <= box[0] or box[3] <= b[1] or b[3] <= box[1]) for b in boxes):
+                continue
+            boxes.append(box)
+            roof = main_roof if r.random() < 0.75 else ('roof' if main_roof == 'roofg' else 'roofg')
+            walls = ('wall', 0, 1) if r.random() < 0.6 else ('wall', 1, 2)
+            items.append((base, 'h', x, w, hh, roof, walls))
+        for _ in range(n + 2):                                   # garden trees / bananas in the gaps
+            x = hx + (r.random() - 0.5) * 2 * (rx + 3)
+            base = int(round(cy + (r.random() - 0.5) * 2 * ry + 1))
+            if any(b[0] + 2 <= x <= b[2] - 2 and b[1] <= base <= b[3] for b in boxes):
+                continue
+            items.append((base, 'b' if r.random() < 0.35 else 't', x, 0, 0, None, None))
+        items.sort(key=lambda q: (q[0], q[2]))
+        for base, kind, x, w, hh, roof, walls in items:
+            if base >= H - 1:
+                continue
+            if kind == 'h':
+                house(img, x, base, w, hh, P, roof='hip', walls=walls, roof_ramp=roof, night=night,
+                      lights=lights, r=r, win_p=0.9)
+            elif kind == 'b':
+                banana(img, P, int(x), base, 5)
+            else:
+                tree(img, x, base, 5 + int(r.random() * 2), 'broadleaf', P.ramp('forest'), P.ramp('trunk'), r)
+    del fe
 
 
 def araucaria(img, P, cx, base, h):
-    """Cook pine: a narrow tiered column (ref-4). c5: whorls at uneven spacing (3-6 px), each side its own reach
-    and droop, an occasional missing branch, branches curving down to hanging tip pads (no ladder of bars)."""
+    """Cook pine (Araucaria columnaris, ref-4): a narrow column that curves a little toward the light, its
+    short branches in irregular clumps (dense runs of 2-4 whorls, then gaps where the trunk shows), each branch
+    a short upturned foliage pad of its own length, the two sides never matching (c6: lead-review-c5 'ladder')."""
     con, tr = P.ramp('near'), P.ramp('trunk')
+    r = rng(cx + 7)
+    lean = -3.0                                                   # the crown bends left, toward the mountain
+
+    def tx(y):                                                    # trunk centre at row y (curves near the top)
+        u = (base - y) / h
+        return cx + lean * u ** 2.2
+
     for y in range(base - h, base + 1):
-        put(img, cx, y, tr[1])
-        put(img, cx + 1, y, tr[1])
-    r = rng(cx + 5)
-    top_n = int(h * 0.12)
-    for k in range(top_n):
+        x = int(round(tx(y)))
+        put(img, x, y, tr[0])
+        put(img, x + 1, y, tr[1])
+    top_n = int(h * 0.10)
+    for k in range(top_n):                                        # the leader: a slim lit spike
         y = base - h + k
-        half = int(k * 0.35)
+        x = int(round(tx(y)))
+        half = int(k * 0.3)
         for dx in range(-half, half + 2):
-            put(img, cx + dx, y, con[0] if dx <= 0 else con[1])
+            put(img, x + dx, y, con[0] if dx <= 0 else con[1])
     y = base - h + top_n
-    while y < base - 9:
+    run = 2 + int(r.random() * 3)                                 # whorls left in this clump
+    while y < base - 12:
         t = (y - (base - h)) / h
+        x0 = int(round(tx(y)))
+        env = 2.0 + 5.0 * math.sin(min(1.0, t * 1.15) * math.pi * 0.62)   # widest a little below the middle
         for side in (-1, 1):
-            if t > 0.25 and r.random() < 0.13:                            # a branch lost to the wind
+            if r.random() < 0.12 + 0.1 * t:                          # a branch lost
                 continue
-            reach = max(2, int(round(2 + t * 5.5 + (r.random() - 0.5) * 4)))
-            droop = 1.0 + r.random() * 2.0 + t * 1.5
-            x0 = cx if side < 0 else cx + 1
-            lit, mid, dark = (con[0], con[1], con[2]) if side < 0 else (con[1], con[1], con[2])
+            reach = max(2, int(round(env * (0.55 + r.random() * 0.7))))
+            lift = 1 if r.random() < 0.6 else 0                      # tips turn up
+            xa = x0 if side < 0 else x0 + 1
+            thick = 2 + (r.random() < 0.45)
             for k in range(1, reach + 1):
-                yy = y + int(round((k / reach) ** 1.8 * droop))
-                x = x0 + side * k
-                if k < reach - 1:
-                    put(img, x, yy - 1, lit)                              # needle tufts on top of the branch
-                put(img, x, yy, lit if k < reach else mid)
-                put(img, x, yy + 1, mid if k <= reach * 0.5 else dark)
-                if k > 1:
-                    put(img, x, yy + 2, dark)                             # hanging branchlets
-            tx, ty = x0 + side * reach, y + int(round(droop))
-            for dx, dy in ((0, 2), (-side, 3), (0, 3)) if r.random() < 0.7 else ((0, 2),):   # hanging tip pad
-                put(img, tx + dx, ty + dy, dark)
-        for dx in (-1, 0, 1, 2):                                          # whorl collar hides the trunk
-            put(img, cx + dx, y, con[1] if dx < 1 else con[2])
-            put(img, cx + dx, y + 1, con[2])
-        if r.random() < 0.6:
-            put(img, cx, y + 2, con[2])
-        y += 3 + int(r.random() * 3) + (1 if t > 0.5 and r.random() < 0.4 else 0)
-    put(img, cx, base - h - 1, con[0])
+                x = xa + side * k
+                tip = k >= reach - 1
+                yy = y - (lift if tip else 0)
+                rows = 1 if k == reach and reach > 2 else thick + (1 if k <= reach // 2 else 0)
+                notch = 1 < k < reach - 1 and r.random() < 0.25          # ragged top edge (needle bunches)
+                for j in range(int(notch), rows):
+                    c = (con[0] if side < 0 else con[1]) if j == 0 else (con[1] if j < thick - 1 else con[2])
+                    put(img, x, yy + j, c)
+        for dx in (-1, 0, 1, 2):                                      # collar over the trunk
+            put(img, x0 + dx, y, con[1] if dx < 1 else con[2])
+            put(img, x0 + dx, y + 1, con[2])
+        run -= 1
+        if run > 0:
+            y += 2 + int(r.random() * 2)                              # dense clump
+        else:
+            y += 4 + int(r.random() * 4) + int(t * 2)                 # a gap: trunk shows
+            run = 2 + int(r.random() * 3)
+    put(img, int(round(tx(base - h - 1))), base - h - 1, con[0])
 
 
 def caribbean_pine(img, P, cx, base, h, r):
