@@ -1,0 +1,378 @@
+"""Matterhorn from the Riffelsee as a mid-century screen print.
+
+Plates: Y (yellow), R (red by day / violet by night), B (blue), K (key).
+Usage: python matterhorn.py <out.png> <W> <H> <noon|night>
+"""
+import math
+import random
+import sys
+
+import sp
+
+INKS = {
+    "noon": dict(paper="#F2E8D0", Y="#F0BD48", R="#DE3B30", B="#3A8CCB", K="#1D2236"),
+    "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
+}
+
+
+def scene(pr, tod, d):
+    night = tod == "night"
+    rng = random.Random(3)
+    L = [l["ridge"] for l in d["layers"]]
+    sx, sy = d["summit"]["x"], d["summit"]["y"]
+    LIP = 706.0   # far lip of the lake
+    LB = 792.0    # near shore
+    RF = 0.42     # mirror squash: the reflection shows the lower faces, never the whole peak
+
+    # ---- sky ------------------------------------------------------------------
+    if night:
+        pr.rect("B", 0, 0, 1600, LIP, 1.0)
+        for i in range(150):
+            x, y = rng.uniform(0, 1600), rng.uniform(8, 470)
+            pr.ellipse("B", x, y, rng.choice([1.1, 1.1, 1.4, 1.8]), val=0.0)
+        for (x, y) in [(1010, 90), (360, 380), (1220, 300)]:
+            pr.poly("B", [(x, y - 9), (x + 2, y - 2), (x + 9, y), (x + 2, y + 2), (x, y + 9), (x - 2, y + 2), (x - 9, y), (x - 2, y - 2)], 0.0)
+        pr.ellipse("B", 1150, 140, 40, val=0.0)
+        pr.ellipse("Y", 1150, 140, 40, val=0.45)
+        pr.ellipse("B", 1168, 128, 36, val=1.0)   # crescent: blue plate covers part of the disc
+        pr.ellipse("Y", 1168, 128, 36, val=0.0)
+    else:
+        pr.rect("B", 0, 0, 1600, LIP, 0.42)
+        pr.ellipse("B", 1200, 120, 50, val=0.0)
+        pr.ellipse("Y", 1200, 120, 50, val=1.0)
+        for i in range(12):
+            a = i * math.pi / 6
+            c, s_ = math.cos(a), math.sin(a)
+            pr.poly("Y", [(1200 + 64 * c - 6 * s_, 120 + 64 * s_ + 6 * c), (1200 + 86 * c, 120 + 86 * s_), (1200 + 64 * c + 6 * s_, 120 + 64 * s_ - 6 * c)], 1.0)
+        # alpine choughs (key plate)
+        for (x, y) in [(980, 210), (1010, 196), (1040, 220), (1300, 260)]:
+            pr.line("K", [(x - 8, y - 3), (x, y + 1), (x + 8, y - 3)], 1.6)
+
+    # banner cloud streaming from the lee (right) side of the summit
+    bc = [(sx + 8, sy + 22), (sx + 60, sy + 4), (sx + 150, sy + 6), (sx + 240, sy + 22), (sx + 300, sy + 30),
+          (sx + 200, sy + 40), (sx + 90, sy + 46), (sx + 20, sy + 40)]
+
+    def ridgepoly(r, tol=2.0):
+        pts = sp.stylize(sp.ridge_points(r), tol)
+        return pts, [(-10, 900)] + pts + [(1610, 900)]
+
+    # ---- far range (25-60 km): pale blue tint with paper snow tops ------------------
+    p0, b0 = ridgepoly(L[0], 3)
+    pr.poly("B", b0, 0.62 if not night else 1.0)
+    if night:
+        pr.poly("R", b0, 0.5)
+    # ---- 13-25 km: Breithorn / Dent d'Herens side: snowy, blue shadow --------------
+    p1, b1 = ridgepoly(L[1], 2.5)
+    for k in ("B", "R", "Y"):
+        pr.poly(k, b1, 0.0)
+    if night:
+        pr.poly("R", b1, 0.75)
+        pr.poly("B", b1, 0.35)
+    else:
+        pr.poly("B", b1, 0.18)
+    # rock bands under the snow on that range
+    rb = [(x, y + 34 + 10 * math.sin(x / 37.0)) for x, y in sp.densify(p1, 8)]
+    band = rb + [(1610, 900), (-10, 900)]
+    pr.poly("B", band, 0.75 if not night else 1.0)
+    if not night:
+        pr.poly("R", band, 0.2)
+    else:
+        pr.poly("R", band, 1.0)
+
+    # ---- the Matterhorn (peak layer): lit east face left, shaded north face right ---
+    p2, b2 = ridgepoly(L[2], 1.6)
+    for k in ("B", "R", "Y"):
+        pr.poly(k, b2, 0.0)
+    if night:
+        pr.poly("B", b2, 1.0)
+        pr.poly("R", b2, 0.85)
+    else:
+        pr.poly("Y", b2, 0.5)
+        pr.poly("R", b2, 0.32)
+        pr.poly("B", b2, 0.55)
+    # Hörnli ridge: the edge between the faces runs from the summit down to the right
+    hx = [(sx, sy), (sx + 20, sy + 40), (sx + 34, sy + 110), (sx + 60, sy + 170), (sx + 82, sy + 260), (sx + 130, 660), (sx + 220, 900)]
+    rside = [p for p in p2 if p[0] > sx]
+    north = hx + [(1610, 900)] + [p for p in rside[::-1]]
+    if night:
+        pr.poly("B", north, 1.0)
+        pr.poly("K", north, 0.35)
+    else:
+        pr.poly("B", north, 1.0)
+        pr.poly("Y", north, 0.0)
+        pr.poly("R", north, 0.18)
+    # snow: paper ledges on the east face (a lattice, not a cap), blue-white bands on the north face
+    for i, (yy, x_l, x_r, t) in enumerate([(sy + 28, -14, 0, 6), (sy + 70, -30, 10, 7), (sy + 120, -52, 30, 8), (sy + 170, -78, 52, 8),
+                                           (sy + 225, -100, 70, 9), (sy + 285, -130, 82, 10)]):
+        # ledge across the east face: thin slanted paper strip, clipped to the face by construction
+        xl = sx + x_l + 6
+        xr = sx + x_r + (34 + i * 10) * 0.6 - 30
+        if xr <= xl + 8:
+            xr = xl + 20
+        pts = [(xl, yy), (xr, yy + 10), (xr - 6, yy + 10 + t), (xl + 4, yy + t + 2)]
+        for k in ("B", "R", "Y"):
+            pr.poly(k, pts, 0.0 if not night else (1.0 if k == "R" else 0.0))
+    # north-face snow bands (shade tint over paper)
+    for i, (y0, h) in enumerate([(sy + 60, 12), (sy + 130, 16), (sy + 200, 16), (sy + 275, 18)]):
+        xa = sx + 30 + i * 18
+        Lb = 120 + i * 40
+        top_e = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in sp.densify([(xa, y0), (xa + Lb, y0 + Lb * 0.42)], 6)]
+        pts = top_e + [(xa - 4, y0 + h)]
+        for k in ("B", "R", "Y", "K"):
+            pr.poly(k, pts, 0.0)
+        pr.poly("B", pts, 0.45 if not night else 0.6)
+        if night:
+            pr.poly("R", pts, 1.0)
+    # summit snow crest: paper along the top edge
+    crest = [p for p in sp.densify(p2, 2) if p[1] < sy + 60]
+    crest_lo = [(x, y + 7) for x, y in crest[::-1]]
+    for k in ("B", "R", "Y", "K"):
+        pr.poly(k, crest + crest_lo, 0.0)
+    if night:
+        pr.poly("R", crest + crest_lo, 1.0)
+    # Theodul glacier shoulder at the foot (paper) with blue crevasse lines
+    gl = [(470, 610), (560, 585), (660, 598), (760, 590), (860, 612), (900, 660), (440, 660)]
+    gl = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in gl]
+    for k in ("B", "R", "Y", "K"):
+        pr.poly(k, gl, 0.0)
+    pr.poly("B", gl, 0.15 if not night else 0.7)
+    if night:
+        pr.poly("R", gl, 0.9)
+    for i in range(6):
+        x = 500 + i * 60
+        pr.line("B", [(x, 625), (x + 24, 640)], 2.0, 0.6)
+    # Hörnli hut on the ridge foot (key with windows)
+    hux, huy = sx + 84, 588
+    if night:
+        pr.rect("K", hux - 5, huy - 4, hux + 5, huy, 1.0)
+        pr.rect("Y", hux - 3, huy - 3, hux + 3, huy - 1.5, 1.0)
+    if night:  # headlamp line climbing the Hörnli ridge
+        for t in [0.18, 0.3, 0.42, 0.55, 0.68, 0.8]:
+            i = t * (len(hx) - 1)
+            a, b = hx[int(i)], hx[min(len(hx) - 1, int(i) + 1)]
+            f = i - int(i)
+            x, y = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+            pr.ellipse("B", x, y, 2.6, val=0.0)
+            pr.ellipse("R", x, y, 2.6, val=0.0)
+            pr.ellipse("Y", x, y, 2.6, val=1.0)
+    # banner cloud on top of everything in the sky band
+    for k in ("B", "R", "Y"):
+        pr.poly(k, bc, 0.0 if not night else (0.55 if k == "B" else 0.0))
+        for (ex, ey, rx, ry) in [(sx + 70, sy + 18, 44, 18), (sx + 130, sy + 14, 50, 16), (sx + 190, sy + 24, 46, 14)]:
+            pr.ellipse(k, ex, ey, rx, ry, 0.0 if not night else (0.55 if k == "B" else 0.0))
+
+    # ---- lake with the mirror (partial, broken by ripple cuts) ------------------------
+    lake = [(-10, LIP), (1610, LIP), (1610, LB), (-10, LB)]
+    for k in ("B", "R", "Y", "K"):
+        pr.poly(k, lake, 0.0)
+    pr.poly("B", lake, 0.6 if not night else 1.0)
+    pr.poly("Y", lake, 0.25 if not night else 0.0)   # green-blue water
+    mir = [(x, LIP + (LIP - y) * RF) for x, y in p2]
+    mirpoly = [(-10, LIP)] + [(x, min(LB, max(LIP, y))) for x, y in mir] + [(1610, LIP)]
+    pr.poly("B", mirpoly, 0.95)
+    pr.poly("R", mirpoly, 0.3 if not night else 0.8)
+    if not night:  # the lit east face mirrored warm, the north face blue
+        pr.poly("Y", mirpoly, 0.45)
+        nmir = [(x, LIP + (LIP - y) * RF) for x, y in north]
+        pr.poly("Y", [(x, min(LB, max(LIP, y))) for x, y in nmir], 0.12)
+    # the summit snow crest in the mirror (cut by the near shore: a partial reflection)
+    cm = [(x, LIP + (LIP - y) * RF) for x, y in crest + crest_lo]
+    for k in ("B", "R", "Y"):
+        pr.poly(k, cm, 0.0 if not night else (0.8 if k == "R" else 0.3))
+    # mirrored summit snow: paper bands inside the mirror (only the lower faces show)
+    for i in range(9):
+        y = LIP + 8 + i * 9
+        x0 = rng.uniform(-10, 1300)
+        Lr = rng.uniform(80, 300)
+        for k in ("B", "R", "Y"):
+            pr.rect(k, x0, y, x0 + Lr, y + 1.8, 0.0 if not night else 0.3)
+    if night:
+        for i in range(8):
+            y = LIP + 10 + i * 9
+            w = 22 - i * 1.5
+            pr.rect("B", 1150 - w, y, 1150 + w, y + 2.2, 0.0)
+            pr.rect("Y", 1150 - w, y, 1150 + w, y + 2.2, 1.0)
+
+    # ---- near ground (0.1-3.2 km): Riffelhorn left (held low for the title), Gornergrat slope right
+    p3 = sp.ridge_points(L[3], 4)
+    p3 = [(x, max(y, 470 + 0.25 * max(0, 300 - x))) if x < 520 else (x, y) for x, y in p3]
+    # the Gornergrat slope rises on the right (stylised, carries the railway, chalet and larches)
+    p3 = [(x, min(y, LIP - max(0.0, x - 960) * 0.2 - max(0.0, x - 1150) * 0.08)) if x > 960 else (x, y) for x, y in p3]
+    p3 = [(x, min(y, LIP + 2)) for x, y in p3]
+    p3 = sp.stylize(p3, 2.0)
+    g3 = [(-10, LIP + 2)] + p3 + [(1610, LIP + 2)]
+    g3 = [(-10, 900)] + [(x, y) for x, y in p3] + [(1610, 900)]
+    lake_cut = [(x, y) for x, y in g3]
+    # only above the lip: the ground mass on the sides
+    for k in ("B", "R", "Y", "K"):
+        pr.poly(k, [(x, min(y, LIP + 1)) for x, y in g3[1:-1]] + [(1610, LIP + 1), (-10, LIP + 1)], 0.0)
+    side = [(x, min(y, LIP + 1)) for x, y in g3[1:-1]] + [(1610, LIP + 1), (-10, LIP + 1)]
+    if night:
+        pr.poly("B", side, 1.0)
+        pr.poly("K", side, 0.55)
+    else:
+        pr.poly("Y", side, 0.85)
+        pr.poly("R", side, 0.4)
+        pr.poly("B", side, 0.62)
+        # sunlit turf facets on the right slope
+        lit = [(x, y) for x, y in p3 if x > 1180]
+        if lit:
+            facet = lit + [(1610, LIP + 1), (lit[0][0] + 120, LIP + 1)]
+            pr.poly("B", facet, 0.0)
+            pr.poly("B", facet, 0.3)
+    # Gornergrat rack railway along the right slope, red two-car train, lit at night
+    def gy(x):
+        return min(sp.ridge_y(L[3], x), LIP - max(0.0, x - 960) * 0.2 - max(0.0, x - 1150) * 0.08)
+    trk = [(1180, 700), (1250, 672), (1380, 630), (1610, 570)]
+    trk = [(x, gy(x) + 14) for x, y in trk]
+    pr.line("K", trk, 2.2)
+    tx0 = 1262
+    ty0 = trk[1][1] + (trk[2][1] - trk[1][1]) * (tx0 - trk[1][0]) / (trk[2][0] - trk[1][0])
+    ang = math.atan2(trk[2][1] - trk[1][1], trk[2][0] - trk[1][0])
+    ca, sa = math.cos(ang), math.sin(ang)
+
+    def rot(u, v):
+        return (tx0 + u * ca - v * sa, ty0 + u * sa + v * ca)
+    for car in (0, 1):
+        u0 = car * 44
+        body = [rot(u0, -2), rot(u0 + 42, -2), rot(u0 + 42, -20), rot(u0, -20)]
+        for k in ("B", "Y"):
+            pr.poly(k, body, 0.0)
+        pr.poly("R" if not night else "K", body, 1.0)
+        for w in range(4):
+            win = [rot(u0 + 5 + w * 9, -11), rot(u0 + 11 + w * 9, -11), rot(u0 + 11 + w * 9, -16), rot(u0 + 5 + w * 9, -16)]
+            for k in ("R", "K"):
+                pr.poly(k, win, 0.0)
+            if night:
+                pr.poly("Y", win, 1.0)
+    # pantograph
+    pr.line("K", [rot(20, -20), rot(28, -28), rot(36, -20)], 1.2)
+    # chalet with stone plinth (Riffelberg) and two larches on the right slope
+    cx, cyb = 1150, 690
+    pr.rect("K", cx - 30, cyb - 12, cx + 30, cyb, 0.5)           # stone plinth (key tint)
+    for k in ("B", "R", "Y", "K"):
+        pr.rect(k, cx - 26, cyb - 44, cx + 26, cyb - 12, 0.0)
+    if night:
+        pr.rect("K", cx - 26, cyb - 44, cx + 26, cyb - 12, 0.8)
+    else:
+        pr.rect("R", cx - 26, cyb - 44, cx + 26, cyb - 12, 0.85)
+        pr.rect("K", cx - 26, cyb - 44, cx + 26, cyb - 12, 0.55)  # dark larch timber
+    pr.poly("K", [(cx - 36, cyb - 42), (cx + 36, cyb - 42), (cx, cyb - 66)], 1.0)
+    for wx in (-16, -2, 12):
+        for wy in (-36, -24):
+            pr.rect("K", cx + wx, cyb + wy, cx + wx + 7, cyb + wy + 7, 0.0)
+            pr.rect("Y" if night else "R", cx + wx, cyb + wy, cx + wx + 7, cyb + wy + 7, 1.0 if night else 0.0)
+            if not night:
+                pr.rect("B", cx + wx, cyb + wy, cx + wx + 7, cyb + wy + 7, 0.0)
+    pr.rect("R", cx - 26, cyb - 20, cx + 26, cyb - 17, 0.0 if night else 1.0)  # geranium balcony
+    # Swiss flag on a pole beside the chalet
+    fx, fy = cx + 50, cyb
+    pr.line("K", [(fx, fy), (fx, fy - 86)], 2.0)
+    for k in ("B", "Y", "K"):
+        pr.rect(k, fx + 1, fy - 86, fx + 31, fy - 56, 0.0)
+    pr.rect("R", fx + 1, fy - 86, fx + 31, fy - 56, 1.0 if not night else 0.0)
+    if night:
+        pr.rect("K", fx + 1, fy - 86, fx + 31, fy - 56, 0.7)
+    for k in ("R", "K"):
+        pr.rect(k, fx + 13, fy - 80, fx + 19, fy - 62, 0.0)
+        pr.rect(k, fx + 7, fy - 74, fx + 25, fy - 68, 0.0)
+
+    def larch(x, base, h):
+        # tiered golden larch: yellow + a touch of red over the green slope
+        for i in range(5):
+            yy = base - h * (0.2 + i * 0.17)
+            w = h * (0.26 - i * 0.045)
+            tri = [(x - w, yy + h * 0.12), (x + w, yy + h * 0.12), (x, yy - h * 0.12)]
+            for k in ("B", "K"):
+                pr.poly(k, tri, 0.0)
+            pr.poly("Y", tri, 1.0)
+            pr.poly("R", tri, 0.25 if not night else 0.0)
+            if night:
+                pr.poly("B", tri, 1.0)
+                pr.poly("K", tri, 0.7)
+        pr.line("K", [(x, base), (x, base - h * 0.95)], max(1.5, h * 0.03))
+
+    larch(1040, 704, 96)
+    larch(1082, 704, 128)
+    larch(1392, 704, 150)
+    shore = [(-10, LB - 4), (400, LB - 10), (800, LB - 2), (1200, LB - 8), (1610, LB - 14), (1610, 900), (-10, 900)]
+    for k in ("B", "R", "Y", "K"):
+        pr.poly(k, shore, 0.0)
+    if night:
+        pr.poly("B", shore, 1.0)
+        pr.poly("R", shore, 0.6)
+        pr.poly("K", shore, 0.25)
+    else:
+        pr.poly("Y", shore, 1.0)
+        pr.poly("B", shore, 0.55)
+        pr.poly("R", shore, 0.1)
+    # Hérens cows grazing on the near shore (key, with a yellow bell)
+    for (x, y, s) in [(430, LB + 14, 1.5), (492, LB + 12, 1.35)]:
+        pr.ellipse("K", x, y - 12 * s, 16 * s, 8 * s)
+        pr.ellipse("K", x + 16 * s, y - 16 * s, 6 * s, 5 * s)
+        pr.line("K", [(x + 13 * s, y - 21 * s), (x + 10 * s, y - 25 * s)], 1.4)
+        pr.line("K", [(x + 19 * s, y - 21 * s), (x + 22 * s, y - 25 * s)], 1.4)
+        for lx in (-11, -5, 6, 11):
+            pr.rect("K", x + lx * s - 1.5, y - 6 * s, x + lx * s + 1.5, y, 1.0)
+        pr.ellipse("Y", x + 14 * s, y - 9 * s, 2.4 * s, 1.0)
+
+    # ---- near shore: turf, boulders, cotton grass, cairn, hikers ----------------------
+    # boulders: blue-grey slabs with a key shadow facet
+    for (x, y, w, h) in [(120, LB + 4, 70, 26), (560, LB + 2, 50, 18), (1040, LB + 2, 60, 22)]:
+        bp = [(x - w, y + 6), (x - w * 0.6, y - h), (x + w * 0.3, y - h - 4), (x + w, y + 6)]
+        for k in ("Y", "R"):
+            pr.poly(k, bp, 0.0)
+        pr.poly("B", bp, 0.45 if not night else 1.0)
+        pr.poly("K", [(x + w * 0.3, y - h - 4), (x + w, y + 6), (x + w * 0.1, y + 6)], 0.5)
+    # cairn
+    cx2, cb = 640, LB + 10
+    for i, (w, h) in enumerate([(16, 9), (13, 8), (10, 7), (7, 6), (4, 5)]):
+        yb = cb - sum(hh for _, hh in [(16, 9), (13, 8), (10, 7), (7, 6), (4, 5)][:i])
+        pr.ellipse("K", cx2 + (i % 2) * 2 - 1, yb - h / 2, w, h / 2, 0.75)
+    # hikers with red jackets and a walking pole
+    for (x, s) in [(820, 1.0), (850, 0.92)]:
+        b = LB + 18
+        pr.ellipse("K", x, b - 38 * s, 4.5 * s)
+        jacket = [(x - 6 * s, b - 32 * s), (x + 6 * s, b - 32 * s), (x + 7 * s, b - 14 * s), (x - 7 * s, b - 14 * s)]
+        pr.poly("B", jacket, 0.0)
+        pr.poly("Y", jacket, 0.0)
+        pr.poly("R" if not night else "K", jacket, 1.0)
+        pr.rect("K", x - 9 * s, b - 34 * s, x - 4 * s, b - 18 * s, 1.0)   # rucksack
+        pr.rect("K", x - 5 * s, b - 14 * s, x - 2 * s, b, 1.0)
+        pr.rect("K", x + 2 * s, b - 14 * s, x + 5 * s, b, 1.0)
+        pr.line("K", [(x + 9 * s, b - 24 * s), (x + 14 * s, b)], 1.0)
+        if night:
+            pr.ellipse("Y", x + 4 * s, b - 40 * s, 2.2 * s, 1.0)
+    # cotton grass tufts: key stems, paper heads (all inks knocked out)
+    def cotton(cx, base, n, h, seed):
+        r = random.Random(seed)
+        for j in range(n):
+            x = cx + r.uniform(-28, 28)
+            top = base - h * r.uniform(0.6, 1.0)
+            pr.line("K", [(x, base), (x + r.uniform(-4, 4), top)], 1.2)
+            for k in ("B", "R", "Y", "K"):
+                pr.ellipse(k, x, top - 5, 5.5, 6.0, 0.0)
+            if night:
+                pr.ellipse("B", x, top - 5, 5.5, 6.0, 0.35)
+        for j in range(n + 4):
+            x = cx + r.uniform(-30, 30)
+            a = -math.pi / 2 + r.uniform(-0.6, 0.6)
+            Lh = h * r.uniform(0.25, 0.45)
+            pr.poly("K", [(x - 1.5, base), (x + math.cos(a) * Lh, base + math.sin(a) * Lh), (x + 1.5, base)], 0.75)
+
+    for (cx, n, h, seed) in [(260, 9, 70, 1), (340, 6, 56, 2), (720, 6, 50, 3), (960, 8, 64, 4), (1180, 9, 74, 5), (1290, 6, 58, 6)]:
+        cotton(cx, LB + 20, n, h, seed)
+
+
+def main():
+    out, W, H, tod = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+    d = sp.load("matterhorn")
+    ink = dict(INKS["night" if tod == "night" else "noon"])
+    paper = ink.pop("paper")
+    pr = sp.Print(W, H, ink, paper, ss=3 if W <= 1600 else 2, focus_x=d["summit"]["x"])
+    scene(pr, tod, d)
+    sp.save(pr.render(), out)
+
+
+if __name__ == "__main__":
+    main()

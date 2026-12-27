@@ -50,8 +50,8 @@ class Print:
         self.s = H / frame_h
         sw = frame_w * self.s
         off = (sw - W) / 2.0
-        if focus_x is not None:  # shift so the focus stays inside
-            off = min(max(off, 0), sw - W)
+        if focus_x is not None:  # put the focus (summit) at about 55% of the width
+            off = min(max(focus_x * self.s - 0.55 * W, 0), sw - W)
         self.off = off
         self.inks = {k: hexrgb(v) for k, v in inks.items()}
         self.order = list(inks.keys())
