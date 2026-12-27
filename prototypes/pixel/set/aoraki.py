@@ -435,6 +435,7 @@ def lake(c, night, f=0):
     r = np.random.default_rng(71)
     for k in range(14):
         y = int(r.integers(WY + 10, 178))
+        y = WY + 10 + (y - WY - 10) * 2 // 3           # cycle 5: keep the breaks off the near bank's water
         x0, ln = int(r.integers(0, W - 20)), int(r.integers(8, 30))
         # each break glides 3 px and fades, then re-forms: 12 steps of 6 frames = one loop of NF = 72
         st = (f // 6 + k * 5) % 12
@@ -473,20 +474,40 @@ def near_bank(c):
         mounds.append((y0, x0, w, h, q.random()))
     for (y0, x0, w, h, sk) in sorted(mounds):
         pk = x0 + int(w * (0.3 + 0.4 * sk))
+        qb = np.random.default_rng(int(sk * 1e6))
+        blades = qb.integers(0, 4, w // 2 + 2)              # cycle 5: tussock blade tips on the crown, 2 px wide
         for x in range(x0, x0 + w):
             if not 0 <= x < W:
                 continue
             e = (pk - x) / max(1, pk - x0) if x < pk else (x - pk) / max(1, x0 + w - pk)
             top = y0 - int(round(h * (1 - e ** 1.6)))
-            for y in range(max(t[x] + 1, top), min(H, y0 + 1)):
+            bl = int(blades[(x - x0) // 2]) if e < 0.9 else 0
+            for y in range(max(t[x] + 1, top - bl), min(H, y0 + 1)):
                 d = y - top
-                if d == 0 and x < pk + 1:
+                if d < 0:
+                    n = 'fx0' if x <= pk else 'fx1'           # blade tips: straw-lit on the sun side
+                elif d == 0 and x < pk + 1:
                     n = 'fx1'
                 elif x > pk + (w // 5):
-                    n = 'bank1'
+                    n = 'bank1' if d < 3 else 'bank2'
                 else:
-                    n = 'bank0'
+                    n = 'bank0' if d < 3 else 'bank1'
                 c[y, x] = I[n]
+    # a few schist stones bedded in the bank (ref-3), each its own size and tilt, lit top-left, shaded right
+    q = np.random.default_rng(91)
+    for (sx, w, h) in ((108, 17, 6), (232, 13, 5)):
+        sy = int(t[sx] + 10 + q.integers(4, 14))
+        tl = q.uniform(-0.3, 0.3)
+        for x in range(sx, min(W, sx + w)):
+            u = (x - sx) / max(1, w - 1)
+            top = sy - int(round(h * (1 - abs(2 * u - 1) ** 2.5) + tl * (u - 0.5) * h))
+            for y in range(top, min(H, sy + 1)):
+                n = 'gr0' if (y == top and u < 0.6) else ('gr2' if u > 0.65 or y >= sy - 1 else 'gr1')
+                c[y, x] = I[n]
+        for x in range(sx - 1, min(W, sx + w + 1), 2):     # tussock blades in front of the stone's foot
+            if 0 <= x < W - 1 and q.random() < 0.6:
+                for y in range(sy - int(q.integers(1, 3)), min(H, sy + 2)):
+                    c[y, x] = c[y, x + 1] = I['fx1']
     # harakeke fans: stiff sword leaves from one base, arching out, with dark flower stalks (ref-3, ref-5)
     def flax(bx, by, h, n, seed, stalks=1, tilt=0.0, spread=1.0):
         q = np.random.default_rng(seed)
