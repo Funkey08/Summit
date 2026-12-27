@@ -459,12 +459,8 @@ def half_dome(V, p, tod):
     out.append(("poly", V.place(q[:1], ug, g), T(tod, "#7a4e2e", "#262a5c", "#5a3a3e")))
     out.append(("poly", V.place(q[1:], ug, g), T(tod, "#3f6a45", "#151c46", "#2f3a44")))
     out.append(("poly", V.place([K._R(3.0, -12.5, 4.6, -8.0)], ug, g), T(tod, "#8a8478", "#232858", "#4a4050")))
-    wins = [(ug - 0.012, g - 0.013), (ug + 0.012, g - 0.013)]
-    if tod != "noon":
-        out += _windows(V, wins, tod, p, 0.42)
-    else:
-        out.append(("poly", V.place([K._R(-5.2, -6.2, -3.0, -3.8), K._R(3.0, -6.2, 5.2, -3.8)], ug, g),
-                    C("#3a2a20")))
+    lit_win = V.place([K._R(-5.2, -6.2, -3.0, -3.8), K._R(3.0, -6.2, 5.2, -3.8)], ug, g)
+    out.append(("poly", lit_win, C("#3a2a20") if tod == "noon" else p.get("window", C("#ffc46b"))))
     pt, pc = _pine(50.0, 41)
     out.append(("poly", V.place(pt, 0.975, K.ground(pr, 0.975) + 0.006), T(tod, "#5a3e2c", "#141a40", "#3a2838")))
     out.append(("ell", V.place_e(pc, 0.975, K.ground(pr, 0.975) + 0.006), forest))
