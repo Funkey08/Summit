@@ -116,7 +116,7 @@ class Scene:
                 dxx = x - sx
                 th = math.atan2(dxx, dy + 4.0)                       # radial angle from the summit
                 # radial gullies: a 1-D noise over the angle, gently warped with depth; more open lower down
-                u = th * 26.0 + (f_rib2(dy * 0.05) - 0.5) * 2.6 + (f_zone(dy * 0.17 + 3) - 0.5) * 0.6
+                u = th * 26.0 * (1 + 0.9 * abs(th)) + (f_rib2(dy * 0.05) - 0.5) * 2.6 + (f_zone(dy * 0.17 + 3) - 0.5) * 0.6
                 g = f_rib(u * 1.0 + 40)
                 thr = 0.78 - 0.22 * min(1.0, dy / 50.0)
                 gully = g > thr and dy > 10
@@ -127,7 +127,7 @@ class Scene:
                 side = 1 if dxx > 0 else 0                           # right flank one step darker (ref-1)
                 if veg:
                     k = 1 + side
-                    if t > 0.80 + zj * 2.2 + (f_rib2(x * 0.21 + 7) - 0.5) * 0.08:
+                    if t > 0.86 + zj * 0.6 + (f_rib2(x * 0.11 + 7) - 0.5) * 0.06:
                         k += 1
                     if gully:
                         k = min(4, k + 2)
