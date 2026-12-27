@@ -149,7 +149,7 @@ class Scene:
                 # rock, patches elongated down the fall line (2-D noise in slope coordinates), bare near the foot
                 line = 0.40 + (f3(x * 0.06) - 0.5) * 0.12
                 nv = n2(th * 13.0 + 7, dy * 0.06 + 3) * 0.7 + n2(th * 30.0 + 40, dy * 0.20 + 9) * 0.3
-                bare = (t - line) * 1.25 + 0.08
+                bare = (t - line) * 1.25 + 0.08 - 0.10 * min(1.0, max(0.0, (dxx - 25) / 30.0))   # long west skirt keeps snow streaks (ref-4)
                 rib = t > line and nv < bare
                 side = 1 if th > 0.03 + 0.16 * t + (f3(dy * 0.09 + 17) - 0.5) * 0.16 else 0       # shaded west flank, split along a spur
                 if not rib:
