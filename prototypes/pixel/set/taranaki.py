@@ -119,6 +119,19 @@ class Scene:
         f_rib2 = vnoise(32)
         f_zone = vnoise(33)
         rock, scrub = P.ramp('rock'), P.ramp('scrub')
+
+        def n2(u, v, seed=91):                               # 2-D value noise (grid + smoothstep bilinear)
+            iu, iv = math.floor(u), math.floor(v)
+            fu, fv = u - iu, v - iv
+            fu, fv = fu * fu * (3 - 2 * fu), fv * fv * (3 - 2 * fv)
+
+            def hv(a, b):
+                h = (a * 374761393 + b * 668265263 + seed * 2246822519) & 0xFFFFFFFF
+                h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+                return (h & 0xFFFF) / 65535.0
+            a0 = hv(iu, iv) + (hv(iu + 1, iv) - hv(iu, iv)) * fu
+            a1 = hv(iu, iv + 1) + (hv(iu + 1, iv + 1) - hv(iu, iv + 1)) * fu
+            return a0 + (a1 - a0) * fv
         for x in range(W):
             for y in range(top[x], YH + 2):
                 mask[y, x] = True
@@ -136,7 +149,7 @@ class Scene:
                 gn = int(math.floor(u + 40.5))
                 start = 6 + 40 * (((gn * 2654435761) >> 7) % 1000) / 1000.0
                 live = dy > start
-                thr = 0.80 - 0.16 * min(1.0, dy / 50.0)
+                thr = 0.76 - 0.06 * min(1.0, dy / 50.0)
                 gully = live and g > thr and dy > 8 and y > top[x] + 3
                 sl_k = 0.07 + 0.05 * max(0.0, 1 - dy / 30.0)
                 shade_wall = live and (not gully) and slope > sl_k and dy > 6
@@ -150,6 +163,13 @@ class Scene:
                     k = 1 + side
                     if t > 0.86 + zj * 0.6 + (f_rib2(x * 0.11 + 7) - 0.5) * 0.06:
                         k += 1
+                    # pm10: broad hummocks and hollows on the scrub slopes (ref-1), elongated down the fall line,
+                    # so the lower cone is not a fan of radial stripes
+                    hm = n2(th * 7.0 + 30, dy * 0.075 + 5)
+                    if hm > 0.66 and not gully:
+                        k = max(0, k - 1)
+                    elif hm < 0.30:
+                        k = min(4, k + 1)
                     if gully:
                         k = min(4, k + 2)
                     elif shade_wall:
