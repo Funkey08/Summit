@@ -302,9 +302,9 @@ class Scene:
         # doubled in the mirror; hide them in a dark understory (shrubs, ferns) as in ref-4
         trset = set(int(v) for v in P.ramp('trunk'))
         und = vnoise2(77)
-        for y in range(SH - 12, SH):
+        for y in range(SH - 28, SH):                               # eve-c1: also under the wooded rise
             for x in range(W):
-                if int(img[y, x]) in trset:
+                if int(img[y, x]) in trset and not hmask[y, x]:     # (house roofs may share the trunk browns)
                     img[y, x] = fo[3]
         # pm10: low shrubs along the shore under the crowns (the understory read as one ruled dark stripe)
         shb = vnoise(79)
@@ -323,7 +323,7 @@ class Scene:
                 img[ly, lx] = P('win')
         sd = P.ramp('sand')                                        # the peninsula's shore: a dark stony lip
         for x in range(W):                                         # pm10: one dark stony lip, rarely broken
-            if fa(x * 0.07 + 50) < 0.22:
+            if fa(x * 0.07 + 50) < 0.38:
                 continue                                           # the lip is broken (no ruled waterline)
             for y in range(SH - 1 - (1 if fa(x * 0.2 + 50) > 0.6 else 0), SH):
                 img[y, x] = sd[2]
