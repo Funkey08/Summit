@@ -86,14 +86,14 @@ def cloud(img, P, cx, cy, w, h, seed):
     while x < cx + w / 2.0:
         rw = 3 + r.random() * 3
         t = 1 - 0.6 * abs(x - cx) / (w / 2.0 + 1)
-        lobes.append((x + rw * 0.5, cy - h * 0.5 * t + r.random() * 1.5, rw * 1.1, h * 0.6 * t + 1.5))
+        lobes.append((x + rw * 0.5, cy - h * 0.5 * t + r.random() * 3.0 - 1.0, rw * 1.1, h * 0.6 * t + 1.5 + r.random() * 1.5))
         x += rw * 0.9
     bn = vnoise(seed + 3)
     for (lx, ly, rw, rh) in lobes:
         for y in range(int(ly - rh) - 1, int(ly + rh) + 2):
             for xx in range(int(lx - rw) - 1, int(lx + rw) + 2):
                 u, v = (xx + 0.5 - lx) / rw, (y + 0.5 - ly) / rh
-                if u * u + v * v <= 1.0 and 0 <= xx < W and 0 <= y < H and y <= cy + 1 + bn(xx / 2.5) * 2:
+                if u * u + v * v <= 1.0 and 0 <= xx < W and 0 <= y < H and y <= cy - 1 + bn(xx / 4.0) * 5:
                     img[y, xx] = cl[0] if v < -0.2 else cl[1] if v < 0.45 else cl[2]
 
 
@@ -184,7 +184,7 @@ class Scene:
                         c = rk[0] if lit else (rk[1] if flank_lit else rk[2])   # a few strong ribs
                     if rv < 0.28 and not lit:
                         c = rk[3] if not flank_lit else rk[2]   # gully floors
-                    band = (y + (sv(xr / 3.0 + 600) - 0.5) * 4) % 11
+                    band = (y + (sv(xr / 3.0 + 600) - 0.5) * 9) % 13
                     if rv > 0.45 and band < 1.6 and y > sline + 2:
                         c = rk[3] if not flank_lit else rk[2]   # cliff bands of the lava flows
                     if y > 84 + sv(xr / 4.0 + 19) * 10:          # the lower flanks in cloud shadow
@@ -506,8 +506,8 @@ class Scene:
         despeckle(fg, mask=fg >= 0)
 
         self.cloud = layer()
-        cloud(self.cloud, P, 156, 82, 30, 7, 71)                 # the midday cloud belt on the lower flanks
-        cloud(self.cloud, P, 262, 70, 22, 6, 73)
+        cloud(self.cloud, P, 152, 84, 34, 11, 71)                # the midday cloud belt on the lower flanks
+        cloud(self.cloud, P, 268, 72, 24, 9, 73)
         cloud(self.cloud, P, 240, 22, 14, 5, 75)
         self.bird = layer()
         if not night:                                             # a griffon vulture soaring over the ridges
