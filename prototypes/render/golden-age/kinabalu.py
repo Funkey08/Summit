@@ -104,7 +104,7 @@ def build(mode, W, H):
             right = x > sx
             h = rg.choice([rg.uniform(5, 10), rg.uniform(10, 20), rg.uniform(20, 34)]) * (1.3 if right else 0.8)
             h *= min(1.0, (360 - y) / 40)
-            h = min(h, y - sy - 6)
+            h = min(h, y - sy - 6, w * 1.3)       # towers, not needles
             if h > 4:
                 lean = rg.uniform(-0.15, 0.15) * w
                 if w > 20 and rg.random() < 0.5:   # a twin-tipped tower
@@ -140,10 +140,8 @@ def build(mode, W, H):
     tx = -10.0
     while tx < 1612:
         tx += rr.uniform(80, 180)
-        if rr.random() < 0.85:
+        if True:   # c6: only slab aprons; narrow forest gullies read as teeth at this size
             tongues.append((tx, rr.uniform(18, 34), rr.uniform(20, 40)))     # a slab apron (down)
-        else:
-            tongues.append((tx, rr.uniform(10, 16), -rr.uniform(20, 36)))    # a narrow forested gully (up)
     edge = []
     x = -10.0
     while x <= 1612:
@@ -171,7 +169,7 @@ def build(mode, W, H):
     for k, x0 in enumerate(xs):
         w = fb.uniform(24, 60)
         y0 = crest_y(x0) - 40
-        y1 = crest_y(x0) + fb.uniform(150, 280)
+        y1 = crest_y(x0) + fb.uniform(300, 420)      # runs to the rock's foot (clipped), never a flat end mid-face
         lean = fb.uniform(-0.32, -0.12)
         dy = y1 - y0
         # a buttress's shaded west face (ref-1): a plane hanging from a crest notch, widening and leaning down-left
@@ -183,10 +181,12 @@ def build(mode, W, H):
     s.p(path([(lx - 120, crest_y(lx - 120) + 26), (lx - 30, crest_y(lx - 30) + 10), (lx + 70, crest_y(lx + 70) + 18),
               (lx + 40, crest_y(lx + 40) + 110), (lx - 40, crest_y(lx - 40) + 140), (lx - 130, crest_y(lx - 130) + 90)]),
         c["rock_lit"])
-    # lit right-facing faces of the spires and buttresses near the summit
-    for x0, ww, dd in [(sx + 30, 46, 120), (sx + 150, 40, 150), (sx - 140, 54, 130), (sx + 260, 36, 110)]:
+    # lit east-facing slabs of the towers near the summit: leaning wedges tapering down to a point, parallel to
+    # the shade planes (ref-1), never upright panels
+    for x0, ww, dd in [(sx + 30, 40, 130), (sx + 150, 34, 160), (sx - 140, 46, 140), (sx + 260, 30, 110)]:
         y0 = crest_y(x0) - 10
-        s.p(path([(x0, y0), (x0 + ww, y0 + 6), (x0 + ww * 0.8, y0 + dd), (x0 + ww * 0.1, y0 + dd * 0.85)]),
+        ln = -0.22
+        s.p(path([(x0, y0), (x0 + ww, y0 + 4), (x0 + ww * 0.6 + dd * ln, y0 + dd), (x0 + dd * ln * 0.6, y0 + dd * 0.6)]),
             c["rock_lit"], 'fill-opacity="0.8"')
     # dark water streaks: long thin vertical stains of varied length under the crest (notes: striped granite)
     st = random.Random(19)
