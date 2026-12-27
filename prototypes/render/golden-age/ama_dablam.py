@@ -9,7 +9,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
 from everest import facets
 
 PEAK = load_peak("ama-dablam")
@@ -115,12 +115,37 @@ def build(mode, W, H):
         th = 1 + 14 * math.sin(math.pi * t) ** 0.8
         top_.append((x, yc))
         bot_.append((x, yc + th * (g_.uniform(0.6, 1.2) if 0 < k < 14 else 1)))
-    # (Dablam marks dropped this cycle: a lens or crescent on the white face read as a floating object at
-    # this scale; see the handoff.)
+    # The Dablam (ref-1: a white bulge just under the summit, upper middle of the face, shadow and grey rock
+    # under its ice cliff). Drawn only in the face's own colours, never as an outlined object: the bulge's
+    # shadow (shade-facet blue) whose top edge is the convex ice front and whose foot breaks into two runnels,
+    # two granite outcrops inside it, and a thin blue ice-cliff lip along the front.
+    face_col = c["snow"] if lt == "left" else c["snow_shade"]
+    shadow_col = c["snow_shade"] if lt == "left" else c["rock"]
+    gx, gy = sx - 60, sy + 140
+    g_ = random.Random(77)
+    hw = 64
+    # the bulge's shadow: its top edge is the apron's convex front, its foot breaks into flute tails of
+    # different length (the ice and rock runnels below the Dablam in ref-1); no outline, face colours only
+    top, foot = [], []
+    for k in range(15):
+        t = k / 14
+        x = gx - hw + 2 * hw * t
+        bump = math.sin(math.pi * t ** 0.85)
+        top.append((x, gy + 18 * bump))
+        tail = g_.uniform(6, 16) + (g_.uniform(30, 50) if k in (4, 10) else 0)
+        foot.append((x + g_.uniform(-2, 2), gy + 18 * bump + tail * (0.3 + 0.7 * bump)))
+    s.p(path(top + foot[::-1]), shadow_col)
+    # a few granite outcrops showing inside the shadow
+    for (ox, oy, ow, oh) in [(-30, 22, 14, 9), (24, 26, 10, 10)]:
+        x0, y0 = gx + ox, gy + oy
+        s.p(path([(x0, y0 + oh), (x0 + ow * 0.2, y0), (x0 + ow * 0.7, y0 + oh * 0.2), (x0 + ow, y0 + oh)]), c["rock2"])
+    # a thin blue-white ice cliff lip just under the bulge's front
+    lip = [(x, y + 2 + 3 * math.sin(math.pi * k / 14)) for k, (x, y) in enumerate(top)]
+    s.p(path(top + lip[::-1]), c["dablam_edge"])
     s.add("</g>")
 
     # a thin cloud bank lying in the gorge between the massif and the near spurs (behind the spur)
-    cumulus(s, 430, 640, 560, 34, 7, c["far"], c["far_shade"], light=-1 if lt == "left" else 1, flat=0.7, aspect=1.5)
+    cloud_mass(s, 430, 640, 560, 34, 7, c["far"], c["far_shade"], light=-1 if lt == "left" else 1, aspect=1.5)
 
     # ---- middle: the spurs across the Imja gorge (layer 3), brown-olive grass above, dark forest below.
     # Lowered by ~40% toward the gorge so the near spur frames the summit instead of rivalling it.
@@ -131,8 +156,20 @@ def build(mode, W, H):
     nc = s.clip(nd)
     s.add(f'<g clip-path="url(#{nc})">')
     facets(s, near, 900, c["spur2"], lt, lean=0.3)
-    # one lit grass ledge following the slope
-    s.p(path([(900, 640), (1600, 470), (1600, 492), (900, 652)]), c["spur_lit"])
+    # broken grass ledges following the slope at different heights and lengths (ref-1's near spur: tawny
+    # grass banded by rock steps)
+    lg = random.Random(12)
+    for (x0, x1, y0, th) in [(880, 1600, 648, 22), (1040, 1500, 712, 14), (680, 1000, 650, 13), (1200, 1600, 560, 16)]:
+        pts_t, pts_b = [], []
+        n = 6
+        for k in range(n + 1):
+            t = k / n
+            x = x0 + (x1 - x0) * t
+            y = y0 - (x - x0) * 0.24 + lg.uniform(-3, 3)
+            w = th * math.sin(math.pi * (0.1 + 0.8 * t)) * lg.uniform(0.6, 1.2) + 1
+            pts_t.append((x, y))
+            pts_b.append((x, y + w))
+        s.p(path(pts_t + pts_b[::-1]), c["spur_lit"])
     # the forest line: fir forest fills the lower part of the spur with a scalloped top edge
     fl = [(x, 770 - 0.08 * x + 6 * math.sin(x / 19.0) + 4 * math.sin(x / 7.0)) for x in range(-20, 1641, 12)]
     s.p(path(fl + [(1640, H + 10), (-20, H + 10)]), c["forest"])
