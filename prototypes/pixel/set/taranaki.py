@@ -30,10 +30,10 @@ PAL = {
         sky=['#5d96d2', '#6aa2d9', '#7aaedf', '#8cbae4', '#a0c7e8', '#b6d4ec'],
         sun='#fffbea', cloud=['#ffffff', '#e6edf3', '#c6d3e0', '#a5b6ca'],
         snow=['#f5f7fa', '#cfd9e6'],
-        rock=['#b39383', '#97796a', '#7b6157', '#614c47', '#473a3a'],
-        scrub=['#a3a06c', '#898858', '#6f7049', '#575a3d', '#444832'],
+        rock=['#bba092', '#a3897c', '#8a7268', '#715e58', '#5a4c4a'],
+        scrub=['#acaa7c', '#93936a', '#7b7e5a', '#65694b', '#51573f'],
         forest=['#344530', '#263426'],
-        tus=['#f0d084', '#dbae5a', '#bb8a42', '#8c6532', '#5e4426'],
+        tus=['#e4c27a', '#c99c50', '#a67a3a', '#7a572c', '#523a22'],
         moss=['#a8ad4c', '#7d8a38', '#58662a'],
         water=['#a4c8e4', '#86b2d8', '#6c9cc6', '#5888b2', '#46739c', '#93aab0'],
         wood=['#c4a87c', '#a08560', '#5e4b38'],
@@ -99,6 +99,10 @@ class Scene:
         tr = P.ramp('tus')                                   # the golden rim mirrors as darker gold, not as rock
         for k, i in enumerate(tr):
             self.lut[i] = tr[min(len(tr) - 1, k + 1)]
+        for nm in ('rock', 'scrub', 'snow', 'forest'):       # the cone mirrors one step darker in its own ramp
+            rp = P.ramp(nm)                                  # (a tinted nearest match turned the scrub mauve)
+            for k, i in enumerate(rp):
+                self.lut[i] = rp[min(len(rp) - 1, k + 1)]
 
     # ------------------------------------------------------------------ the cone
     def paint_cone(self):
