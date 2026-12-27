@@ -161,7 +161,7 @@ PEAKS = {
         dem_bands=True, sun={"noon": (200.0, 40.0), "night": (200.0, 40.0), "dusk": (250.0, 18.0)},
         shade_thr={"noon": 0.45, "night": 0.45, "dusk": 0.45}, blur=(3, 2), min_cells=(2500, 30),
         seed=11, sky_mid=320, snow_max_layer=4, shade_max_layer=4, snow_calm=(4, 4, 900),
-        moon=(1060.0, 140.0, 14.0), nstars=150, lights_front=(330.0, 1280.0, 722.0, 13, 1.3),
+        moon=(1060.0, 140.0, 14.0), nstars=150,   # eve c2: lights_front dropped (stray glows on bare bank)
         birds=[(1120, 170, 6), (1143, 181, 4.5), (1100, 188, 4.5)],
         foreground=acacia_bank(748.0, 3.0, 80, [], seed=12, canopy=(712.0, 10, 1.3)),
         # cycle 6: brown spurs pressed into a low band under a valley haze; the Dablam wall is the focus

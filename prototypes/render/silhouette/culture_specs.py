@@ -225,7 +225,7 @@ def ama_dablam(V, p, tod):
     # rhododendron bushes (red blossom) on both banks
     bush, bloom = [], []
     rng = np.random.default_rng(21)
-    for u, prof in ((0.02, pl), (0.05, pl), (0.27, pl), (0.31, pl), (0.80, pr), (0.95, pr)):
+    for u, prof in ((0.04, pl), (0.075, pl), (0.27, pl), (0.31, pl), (0.80, pr), (0.95, pr)):   # eve c2: off the left edge
         g = K.ground(prof, u)
         for j in range(4):
             x = rng.uniform(-1.2, 1.2)
