@@ -325,7 +325,8 @@ final class BuildContext {
                     let lobed = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
                                                          seed: UInt32(snowOpt?["seed"]?.number ?? 41),
                                                          wander: lo["wander"]?.number ?? 4,
-                                                         lobes: nums(lo["at"]), islands: nums(lo["islands"]), fields: nums(lo["fields"]), patches: nums(lo["patches"]), cap: lo["cap"]?.bool ?? true)
+                                                         lobes: nums(lo["at"]), islands: nums(lo["islands"]), fields: nums(lo["fields"]), patches: nums(lo["patches"]), cap: lo["cap"]?.bool ?? true,
+                                                         taper: max(0, lo["taper"]?.number ?? 0))
                     layer.snow = lobed.shapes
                     layer.snowHoles = lobed.holes
                 }

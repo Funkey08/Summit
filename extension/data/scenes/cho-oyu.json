@@ -9,6 +9,7 @@
    "streakLength": 0.8,
    "lobes": {
     "wander": 9,
+    "taper": 28,
     "at": [
      [
       290,

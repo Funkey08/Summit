@@ -9,6 +9,7 @@
    "wander": 12,
    "lobes": {
     "wander": 3,
+    "taper": 40,
     "at": [
      [
       680,

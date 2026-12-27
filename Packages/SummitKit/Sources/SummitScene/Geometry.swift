@@ -376,7 +376,7 @@ enum MountainShapes {
     /// `fields`: `[x0, x1]` ranges outside which there is no snow. Lobes are kept broad (cosine bumps,
     /// depth at most the half width, half width at least 30) so a lobe never reads as a fang or a drip.
     static func snowLobed(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
-                          wander: Double, lobes: [[Double]], islands: [[Double]], fields: [[Double]], patches: [[Double]] = [], cap: Bool = true) -> (shapes: [[CGPoint]], holes: [[CGPoint]]) {
+                          wander: Double, lobes: [[Double]], islands: [[Double]], fields: [[Double]], patches: [[Double]] = [], cap: Bool = true, taper: Double = 0) -> (shapes: [[CGPoint]], holes: [[CGPoint]]) {
         guard fraction > 0 else { return ([], []) }
         var r = SceneRNG(seed)
         let line = summitY + fraction * (base - summitY)
@@ -422,7 +422,19 @@ enum MountainShapes {
             if on { run.append(j); continue }
             if run.count > 2 {
                 let top = Geo.rdp(run.map { CGPoint(x: Double($0) * 4, y: ridge[$0] - 2) }, 1)
-                let bottom = Geo.rdp(run.reversed().map { CGPoint(x: Double($0) * 4, y: edge[$0]) }, 1.2)
+                var low = run.map { edge[$0] }
+                if taper > 0, let a = run.first, let b = run.last {
+                    // `taper`: a run's ends (other than at the frame's sides) close onto the skyline over
+                    // `taper` frame units, so a cap ends in a sliver, never a small vertical step
+                    for (k, j) in run.enumerated() {
+                        let da = a > 0 ? Double(j - a) * 4 : .infinity
+                        let db = b < ridge.count - 1 ? Double(b - j) * 4 : .infinity
+                        let u = max(0, min(1, min(da, db) / taper))
+                        let s = u * u * (3 - 2 * u)
+                        low[k] = ridge[j] - 2 + (edge[j] - (ridge[j] - 2)) * s
+                    }
+                }
+                let bottom = Geo.rdp(zip(run, low).reversed().map { CGPoint(x: Double($0.0) * 4, y: $0.1) }, 1.2)
                 shapes.append(top + bottom)
             }
             run = []
