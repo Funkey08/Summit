@@ -40,6 +40,7 @@ PAL = {
         meadow=['#c4ae68', '#a99553', '#8c7d45', '#6c6337', '#504a2b'],
         roof=['#5b4a42', '#3f332e'], wall_b=['#b48a5c', '#8a6543', '#5f4632'],
         rail=['#9c8466', '#6e5a45', '#4a3c30'],
+        cont=['#9a5038', '#456a86'], loco=['#c9472e', '#2c2a2a'],
         win='#3d3a3a', star='#ffffff', star2='#dfe7f2',
     ),
     'night': dict(
@@ -56,6 +57,7 @@ PAL = {
         meadow=['#3a3d36', '#30332d', '#272a25', '#1f221e', '#181a17'],
         roof=['#2a2c36', '#1e2029'], wall_b=['#3a3330', '#2c2725', '#211d1c'],
         rail=['#3a352f', '#2c2824', '#201d1a'],
+        cont=['#3a352f', '#2a2c36'], loco=['#3a3330', '#1e2029'],    # night: reuse entries (no merges)
         win='#ffcf6e', star='#fff8e6', star2='#8e9ac0',
     ),
 }
@@ -260,6 +262,45 @@ def paint_meadow(P, img, night):
                 put(img, x + i, y - j, mw[3] if j == 0 else (mw[1] if i < w / 2 else mw[2]))
 
 
+def paint_train(P, img, night, lights):
+    """A CN double-stack freight on the valley floor at the forest's foot (scene intent; ~500 m away: a 6 m
+    stack is ~5 px, a 22 m locomotive ~16 px).  Containers in muted, varied colours; two locomotives east."""
+    ct, lo, wr, rl = P.ramp('cont'), P.ramp('loco'), P.ramp('wrock'), P.ramp('rail')
+    rb = P.ramp('roof')
+    base = FOREST_BASE + 1
+    for x in range(84, W):                                    # ballast: 2 rows, no ruled hairline
+        img[base, x] = wr[1]
+        img[base + 1, x] = rl[2] if x % 5 else wr[1]
+    rc = rng(61)
+    cols = [ct[0], ct[1], wr[0], P('meadow', 3), ct[0], rb[0], ct[1], wr[0]]
+    x = 90
+    while x < 262:
+        wlen = 9
+        lo_c, up_c = cols[int(rc.random() * len(cols))], cols[int(rc.random() * len(cols))]
+        for i in range(wlen):
+            img[base - 1, x + i] = rb[1]                      # well car frame + wheels
+            for j in (2, 3):
+                img[base - j, x + i] = lo_c if i < wlen - 1 else rb[1]
+            if rc.random() < 0.92 or i:                       # an occasional empty top slot
+                for j in (4, 5):
+                    img[base - j, x + i] = up_c if i < wlen - 1 else rb[1]
+        for j in (1, 2):
+            img[base - j, x + wlen] = rb[1]                   # coupler: no background shows between wells
+        x += wlen + 1
+    # two locomotives (red-orange cabs, dark hoods), facing east
+    for lx in (263, 280):
+        for i in range(16):
+            img[base - 1, lx + i] = rb[1]
+            for j in (2, 3, 4):
+                img[base - j, lx + i] = lo[0] if j < 4 or i > 12 else lo[1]
+            if i > 11:
+                img[base - 5, lx + i] = lo[1]
+        if lx == 280:
+            img[base - 4, lx + 15] = P('win')
+            if night:
+                lights.append((lx + 15, base - 4))
+
+
 def paint_centre(P, img, night, lights):
     """The visitor centre (ref-2): a long low gabled timber building on the meadow's far edge, left."""
     rf, wb = P.ramp('roof'), P.ramp('wall_b')
@@ -368,6 +409,7 @@ class Scene:
         paint_forest(P, self.near, night)
         paint_meadow(P, self.near, night)
         paint_aspens(P, self.near, rng(51), night)
+        paint_train(P, self.near, night, self.lights)
         paint_centre(P, self.near, night, self.lights)
         self.fg = layer()
         paint_fence(P, self.fg)
