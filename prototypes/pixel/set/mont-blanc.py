@@ -119,13 +119,16 @@ NEEDLES = [(4, 5, 3), (13, 10, 2), (17, 6, 2), (31, 8, 5), (44, 6, 2), (49, 13, 
 PEAKS = [(163, 66), (79, 77), (121, 71), (211, 80), (248, 90)]
 
 
-def _tele(pts, base=124, k=1.45):
-    """Photo (telephoto) framing: the massif's rise above the valley line drawn 1.45x (ref-1 framing)."""
-    return [(x, int(round(base - (base - y) * k))) for x, y in pts]
+def _tele(pts, base=124, k=1.45, k_dome=1.38):
+    """Photo (telephoto) framing: the massif's rise above the valley line drawn 1.45x (ref-1 framing); cycle 5: the
+    dome side (x >= 120) only 1.3x so the dome sits lower against the needles (auditor c4, ref-2)."""
+    return [(x, int(round(base - (base - y) * (k if x < 104 else (k_dome if x >= 120 else
+                                                                   k + (k_dome - k) * (x - 104) / 16))))) for x, y in pts]
 
 
 MASSIF, PEAKS = _tele(MASSIF), _tele(PEAKS)
-NEEDLES = [(x, int(round(h * 1.45)), w) for x, h, w in NEEDLES]
+NEEDLES = [(x, int(round(h * 1.15)), w) for x, h, w in NEEDLES]   # cycle 5: spires below the dome's top (notes:
+                                                                   # Mont Blanc 8.3 deg up, the Plan 7.0)
 VALLEY = [(0, 128), (40, 124), (80, 121), (120, 120), (160, 121), (200, 123), (240, 126), (280, 128), (320, 130)]
 NEAR = [(0, 170), (30, 166), (70, 163), (110, 160), (150, 155), (190, 146), (224, 134), (252, 122), (276, 113),
         (298, 106), (320, 101)]
