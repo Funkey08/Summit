@@ -115,6 +115,13 @@ enum SnapshotRunner {
                 m.selectPeak("kilimanjaro")
                 m.look = SceneLook(timeOfDay: .evening, season: .winter)
             }),
+            // The Expedition poster with a printed slip open (c-poster-tag).
+            ("01c-expedition-settings-open", { m in
+                m.look = SceneLook(timeOfDay: .dawn, season: .autumn)
+                m.snapshotExpeditionMenu = "time"
+            }),
+            ("01d-expedition-peak-list", { m in m.snapshotExpeditionMenu = "peak" }),
+            ("01e-expedition-task-written", { m in m.task = "Draft the chapter 3 outline and send it to Maya" }),
             // The Atlas with a chosen peak at two different times: the labels must not move.
             ("19-atlas-selected-45", { m in m.tab = .atlas; m.selectPeak("matterhorn") }),
             ("20-atlas-selected-90", { m in m.tab = .atlas; m.selectDuration(90); m.selectPeak("kilimanjaro") }),

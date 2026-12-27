@@ -17,6 +17,16 @@ enum Typo {
         .custom(Fonts.handFamily, size: size).weight(weight)
     }
 
+    /// Travel-poster capitals (Bebas Neue, bundled): the peak name on the Expedition.
+    static func poster(_ size: CGFloat) -> Font {
+        .custom(Fonts.posterFamily, size: size)
+    }
+
+    /// The luggage-tag hand (Kalam, bundled): the task written on the Expedition's tag.
+    static func tagHand(_ size: CGFloat) -> Font {
+        .custom(Fonts.tagHandFamily, size: size)
+    }
+
     static let kicker = body(11, .medium)
     static let label = body(12.5, .regular)
     static let button = body(14, .semibold)
