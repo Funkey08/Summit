@@ -30,20 +30,24 @@ CREST_V = [(160, 300), (230, 296), (290, 306), (350, 312), (410, 318), (452, 302
            (600, 270), (660, 266), (712, 262), (736, 254), (740, 252), (786, 253), (792, 262), (812, 278),
            (860, 290), (902, 300), (950, 290), (1010, 274), (1070, 262), (1108, 250), (1121, 261), (1134, 252),
            (1150, 262), (1176, 276), (1236, 292), (1300, 300), (1380, 296), (1450, 308), (1520, 316), (1620, 322)]
-# Lone Pine Peak: nearer, its north-east ridge falling from the top-left into the left quarter
-LPP_V = [(-30, 196), (20, 192), (70, 200), (120, 214), (170, 236), (215, 268), (262, 312), (300, 352), (338, 398),
-         (372, 446), (402, 500), (430, 560)]
-# needles between the Whitney Portal notch and Whitney (Mount Muir to Keeler Needle): sharp spires
-NEEDLES = [(566, 12, 22), (600, 10, 26), (628, 12, 20), (662, 9, 30), (690, 11, 24), (716, 8, 26)]
+# Lone Pine Peak: nearer, a pyramid whose top is the highest point of the frame (11.6 deg vs Whitney's 10.1),
+# its north-east ridge falling to the fan in the left third (ref-2, ref-3)
+LPP_TOP = (196.0, 188.0)
+LPP_V = [(-40, 262), (20, 246), (80, 226), (140, 204), (176, 192), (196, 188), (214, 192), (250, 214), (300, 256),
+         (352, 306), (400, 360), (446, 418), (490, 480), (530, 560)]
+# needles between the Whitney Portal notch and Whitney (Mount Muir to Keeler Needle): sharp spires of uneven
+# width, height and spacing, each with one steeper side (ref-2, ref-3)
+NEEDLES = [(560, 7, 13, 16), (583, 6, 9, 24), (606, 10, 6, 14), (634, 6, 12, 30), (651, 5, 7, 18),
+           (676, 9, 8, 26), (700, 5, 9, 20), (718, 6, 5, 32)]
 
 
 def crest_y(x):
     xs, ys = zip(*CREST_V)
     y = float(np.interp(x, xs, ys))
-    for nx, hw, h in NEEDLES:
-        d = abs(x - nx) / hw
+    for nx, wl, wr, h in NEEDLES:
+        d = (nx - x) / wl if x < nx else (x - nx) / wr
         if d < 1:
-            y = min(y, float(np.interp(nx, xs, ys)) - h * (1 - d) ** 1.3)
+            y = min(y, float(np.interp(nx, xs, ys)) - h * (1 - d) ** 1.15)
     return y
 
 
@@ -56,11 +60,11 @@ XC = np.arange(-40, 1641, 2.0)
 CREST = np.array([crest_y(x) for x in XC])
 
 PAL = {
-    "noon": dict(sky0="#2f62b0", sky1="#cfe0ee", far="#aab7c8", rock="#d4d6da", rock2="#b2b4bc", rocksh="#8a90a2",
+    "noon": dict(sky0="#2f62b0", sky1="#cfe0ee", far="#aab7c8", rock="#bec1ca", rock2="#9a9eae", rocksh="#7a8096",
                  rib="#9ca2b2", snow="#fbfbf8", snowsh="#c4cede", lpp="#c6c4c2", lpp2="#a6a4a6", lppsh="#7e8292",
-                 fan="#b8ab88", fan2="#a49a78", sage="#7f8a6a", creek="#4a5e3c", tor="#d9a66e", tor2="#c08850",
+                 fan="#b8ab88", fan2="#a49a78", sage="#a2a886", creek="#4a5e3c", tor="#d9a66e", tor2="#c08850",
                  torsh="#8e5e3c", varnish="#6e4630", sand="#e2c89c", sand2="#cfae7c", road="#ecdcb8",
-                 brush="#7d8a64", brush2="#5f6c4e", key="#4c4a5c", cloud="#ffffff", cloudsh="#dbe4ee",
+                 brush="#87906e", brush2="#646c52", key="#4c4a5c", cloud="#ffffff", cloudsh="#dbe4ee",
                  cloudsh2="#b4c0d2"),
     "night": dict(sky0="#060924", sky1="#3c4c86", far="#2c3866", rock="#7d8ab8", rock2="#5e6a9a", rocksh="#36406e",
                   rib="#47527e", snow="#c9d6f0", snowsh="#8a9cc6", lpp="#6a77a8", lpp2="#505c8c", lppsh="#2e3762",
@@ -124,7 +128,122 @@ def couloirs(v, xa, xb, top_f, snow, snowsh, seed, alpha=0.95, depth=(60, 170)):
     v.fill(v.mask(sh) * v.mask(polys), snowsh, alpha=0.55)
 
 
+def snow_mantle(v, xa, xb, top_f, seed, d0=(18, 40), tongue=(40, 130)):
+    """Snow on the upper face (ref-2: winter/spring): a mantle under the crest whose lower edge runs down the
+    couloirs as blunt trapezoid tongues (>= 30 units of rock between them; no drips, no icicles), returned as
+    one polygon; rock ribs are printed over it afterwards."""
+    r = np.random.default_rng(seed)
+    xs = np.arange(xa, xb + 0.1, 2.0)
+    dep = np.array([d0[0] + (d0[1] - d0[0]) * (0.5 + 0.5 * math.sin(x / 47.0 + seed)) for x in xs])
+    x = xa + r.uniform(10, 30)
+    while x < xb:
+        L = r.uniform(*tongue)
+        hw0 = r.uniform(9, 18)
+        hw1 = hw0 + r.uniform(4, 10)  # a broad blunt couloir foot, shoulders sloping into the mantle
+        sel = np.abs(xs - x) < hw1 + 6
+        for i in np.where(sel)[0]:
+            dx = abs(xs[i] - x)
+            # trapezoid: full depth across the foot's half-width, sloping shoulders above
+            dd = L if dx < hw0 else L * max(0.0, 1 - (dx - hw0) / (hw1 + 6 - hw0)) ** 0.6
+            dep[i] = max(dep[i], dd)
+        x += r.uniform(55, 120)
+    upper = [(x_, top_f(x_) - 3) for x_ in xs]
+    lower = [(x_, top_f(x_) + d) for x_, d in zip(xs, dep)]
+    return upper + lower[::-1]
+
+
+def ribs_over(v, xa, xb, top_f, col, seed, alpha, lmin=30, lmax=110):
+    """Dark granite ribs and buttress crests standing out of the snow: narrow at the crest, widening down,
+    slanting slightly, uneven spacing; a lighter lit edge on the sun side (left)."""
+    r = np.random.default_rng(seed)
+    polys = []
+    x = xa + r.uniform(0, 14)
+    while x < xb:
+        t0 = top_f(x) + r.uniform(0, 8)
+        L = r.uniform(lmin, lmax)
+        w0, w1 = r.uniform(2, 4), r.uniform(7, 15)
+        lean = r.uniform(-0.15, 0.12) * L
+        polys.append([(x - w0, t0), (x + w0, t0), (x + lean + w1, t0 + L), (x + lean - w1 * 0.4, t0 + L + 6)])
+        x += r.uniform(14, 40)
+    v.fill(v.mask(polys), col, alpha=alpha)
+
+
 def tor(v, cx, base, w, h, seed, p, light_left=True):
+    """An Alabama Hills formation: a heap of rounded granite boulders (pillows wider than tall, of very different
+    sizes, the big ones low), each resting on the ones below inside a dome-shaped envelope; dark desert varnish
+    behind shows in the cracks, lit top-left, shaded low right (ref-2, ref-4)."""
+    r = np.random.default_rng(seed)
+    ells = []
+    for k in range(int(6 + w / 12)):
+        t = r.uniform(-0.48, 0.48)
+        env = max(0.0, 1 - (2 * abs(t)) ** 1.8)
+        rx = w * r.uniform(0.07, 0.17) * (0.6 + 0.6 * env)
+        ry = rx * r.uniform(0.6, 0.85)
+        # height up the heap: random within the envelope at this x, resting (centre >= ry above base)
+        hy = r.uniform(0, 1) ** 1.6 * max(0.0, h * env - ry * 1.6)
+        sc = 1 - 0.45 * hy / max(h, 1)  # boulders higher up the heap are smaller (no mushroom caps)
+        rx, ry = rx * sc, ry * sc
+        ells.append((cx + t * w, base - ry - hy, rx, ry))
+    ells.sort(key=lambda e: -e[1])  # paint low boulders first
+    back = [(x, y + 1.5, rx + 1.6, ry + 1.4) for x, y, rx, ry in ells]
+    v.fill(v.ellipse_mask(back), p["varnish"], alpha=0.9)
+    for x, y, rx, ry in ells:
+        # two flat blocks per boulder: the shade tone, then the lit body shifted up-left (a shade crescent
+        # remains on the lower right)
+        m = v.ellipse_mask([(x, y, rx, ry)])
+        v.fill(m, p["torsh"])
+        lt = v.ellipse_mask([(x - rx * 0.16, y - ry * 0.14, rx * 0.88, ry * 0.86)])
+        v.bokashi(lt * m, p["tor"], y - ry, p["tor2"], y + ry, gamma=0.9)
+    return None
+
+
+def _old_tor2(v, cx, base, w, h, seed, p, light_left=True):
+    """An Alabama Hills formation: a pile of rounded granite blocks (pillows) in 2-4 tiers on a common base,
+    warm tan with orange: a dark varnish mass behind shows as cracks between the blocks, each block lit on its
+    top-left and shaded on its right (ref-2, ref-4)."""
+    r = np.random.default_rng(seed)
+    blocks = []
+    tiers = max(2, min(4, int(h / 26) + 1))
+    y = base
+    tw = w
+    for k in range(tiers):
+        th = h / tiers * r.uniform(0.85, 1.15)
+        x = cx - tw / 2 + r.uniform(-0.06, 0.06) * w
+        while x < cx + tw / 2 - 6:
+            bw = min(r.uniform(0.18, 0.4) * w, cx + tw / 2 - x)
+            if bw < 8:
+                break
+            bh = th * r.uniform(0.8, 1.05)
+            rad = min(bw, bh) * r.uniform(0.35, 0.5)
+            blocks.append((x + 1.2, y - bh, x + bw - 1.2, y, rad))
+            x += bw
+        y -= th * 0.92
+        tw *= r.uniform(0.55, 0.75)
+
+    def rrect(x0, y0, x1, y1, rad):
+        pts = []
+        for (ccx, ccy, a0) in ((x1 - rad, y0 + rad, -90), (x1 - rad, y1 - rad, 0), (x0 + rad, y1 - rad, 90),
+                               (x0 + rad, y0 + rad, 180)):
+            for a in np.linspace(a0, a0 + 90, 7):
+                pts.append((ccx + rad * math.cos(math.radians(a)), ccy + rad * math.sin(math.radians(a))))
+        return pts
+
+    polys = [rrect(*b) for b in blocks]
+    back = [rrect(b[0] - 1.5, b[1] + 1.5, b[2] + 1.5, b[3], b[4]) for b in blocks]
+    v.fill(v.mask(back), p["varnish"], alpha=0.85)
+    m = v.mask(polys)
+    v.bokashi(m, p["tor"], base - h, p["tor2"], base, gamma=0.9)
+    shade = [[((b[0] + b[2]) / 2 + (b[2] - b[0]) * 0.12, b[1] + 1), (b[2] + 2, b[1]), (b[2] + 2, b[3]),
+              ((b[0] + b[2]) / 2, b[3])] for b in blocks]
+    v.fill(v.mask(shade) * m, p["torsh"], alpha=0.55)
+    lit = [[(b[0] + 2, b[1] + (b[3] - b[1]) * 0.45), (b[0] + (b[2] - b[0]) * 0.2, b[1] + 1.5),
+            (b[0] + (b[2] - b[0]) * 0.6, b[1] + 1.5), (b[0] + (b[2] - b[0]) * 0.3, b[1] + (b[3] - b[1]) * 0.3)]
+           for b in blocks]
+    v.fill(v.mask(lit) * m, p["sand"], alpha=0.45)
+    return m
+
+
+def _old_tor(v, cx, base, w, h, seed, p, light_left=True):
     """An Alabama Hills formation: a pile of rounded, cracked granite blocks (pillows and fins) on a common base,
     warm tan with orange, a shaded right side and dark varnish in the cracks."""
     r = np.random.default_rng(seed)
@@ -134,11 +253,12 @@ def tor(v, cx, base, w, h, seed, p, light_left=True):
         t = r.uniform(-0.5, 0.5)
         env = 1 - (2 * abs(t)) ** 1.6
         bx = cx + t * w
-        bh = h * env * r.uniform(0.35, 0.6)
-        bw = r.uniform(0.12, 0.24) * w
-        by = base - h * env * r.uniform(0.35, 0.75)
-        ells.append((bx, by, bw * 0.55, bh * 0.55))
-        ells.append((bx, (by + base) / 2, bw * 0.6, (base - by) / 2 + 2))
+        # pillows: rounded blocks wider than tall, stacked (ref-2, ref-4), not fingers
+        bw = r.uniform(0.14, 0.26) * w
+        bh = min(bw * r.uniform(0.6, 0.9), h * env * 0.6 + 4)
+        by = base - h * env * r.uniform(0.4, 0.85)
+        ells.append((bx, by, bw * 0.6, bh * 0.6))
+        ells.append((bx, (by + base) / 2, bw * 0.62, (base - by) / 2 + 2))
     # the mass: union of blocks, flat base on the ground
     m = v.ellipse_mask(ells)
     v.bokashi(m, p["tor"], base - h, p["tor2"], base, gamma=0.9)
@@ -175,33 +295,68 @@ def draw(v, mode):
     if mode == "dawn":
         v.radial(full, "#ffd8b8", v.fx0 + fw * 0.5, 600, 40, 700, alpha=0.35)
     if mode != "night":
-        # a Sierra wave cloud: one long lenticular bank standing over the crest (winter/spring, notes.md)
-        wb.flat_bank(v, v.fx0 + fw * 0.30, max(150, v.fy0 + 110), 380, 34, 777, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+        # a Sierra wave cloud: one long lenticular standing just east of (above) Whitney (notes.md), framing the
+        # summit block as the focal point
+        wb.flat_bank(v, SX + 30, max(170, v.fy0 + 120), 300, 30, 777, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- the far escarpment (main crest) ------------------------------------------------------------
     top = [(x, y) for x, y in zip(XC, CREST)]
     mc = v.mask([poly_under(top)])
     v.bokashi(mc, p["rock"], 250, p["rock2"], FOOT, gamma=1.1)
-    # vertical buttress shade planes (sun from the left/south: the right sides of ribs in shade)
-    buttresses(v, 300, 1600, crest_y, lambda x: FOOT + 10, p["rocksh"], 31, 0.42, nmin=16, nmax=40)
-    buttresses(v, 300, 1600, crest_y, lambda x: FOOT - 60 - 40 * math.sin(x / 130.0), p["rib"], 37, 0.32, nmin=6, nmax=16)
-    # Whitney's sheer east face catches the light: a paler block below the flat summit
-    face = [(738, 254), (788, 254), (796, 300), (786, 380), (760, 420), (730, 380), (728, 300)]
-    v.fill(v.mask([face]) * mc, p["rock"], alpha=0.75)
-    couloirs(v, 320, 1560, crest_y, p["snow"], p["snowsh"], 41, depth=(50, 150))
+    # vertical buttress shade planes on the lower wall (sun from the left/south: right sides of ribs in shade)
+    buttresses(v, 300, 1600, crest_y, lambda x: FOOT + 10, p["rocksh"], 31, 0.13, nmin=24, nmax=60)
+    # snow on the upper face: a mantle under the crest running down couloirs, rock ribs standing out of it
+    mant = v.mask([snow_mantle(v, 300, 1640, crest_y, 41, d0=(10, 46), tongue=(50, 120))]) * mc
+    v.bokashi(mant, p["snow"], 250, p["snowsh"], 430, gamma=1.3)
+    # a few broad buttresses break the snow (uneven gaps, varied widths; rocks shaded on the right)
+    rr = np.random.default_rng(43)
+    bxs = np.cumsum(rr.uniform(40, 110, 30)) + 300
+    ribs_m = v.mask([[(x - 3, crest_y(x) + 6), (x + 3, crest_y(x) + 4), (x + 8 + w + 0.08 * L, crest_y(x) + L),
+                      (x - 2 + 0.08 * L, crest_y(x) + L + 8)]
+                     for x, L, w in zip(bxs, rr.uniform(70, 170, 30), rr.uniform(4, 16, 30))])
+    v.fill(ribs_m * mant, p["rock2"], alpha=0.9)
+    # Whitney's summit block and the needles are bare granite (too steep to hold snow): rock printed over the
+    # mantle above the plain crest line, lit on the left, shaded on the right of each spire / of the block
+    xs_, ys_ = zip(*CREST_V)
+    nd_lit, nd_sh = [], []
+    for nx, wl, wr, h in NEEDLES:
+        b = float(np.interp(nx, xs_, ys_))
+        nd_lit.append([(nx - wl - 1, b + 8), (nx, b - h - 2), (nx, b + 10)])
+        nd_sh.append([(nx, b - h - 2), (nx + wr + 1, b + 8), (nx + wr * 0.3, b + 12), (nx, b + 10)])
+    blk = [(737, 250), (790, 250), (796, 268), (790, 300), (776, 318), (748, 312), (734, 282)]
+    blk_sh = [(770, 250), (790, 250), (796, 268), (790, 300), (776, 318), (768, 290)]
+    v.fill(v.mask(nd_lit + [blk]) * mc, p["rock"], alpha=0.95)
+    v.fill(v.mask(nd_sh + [blk_sh]) * mc, p["rocksh"], alpha=0.85)
     v.keyline(top, p["key"], 1.0, seed=3)
-    # the fan's haze at the foot of the wall (desert air), graded up into the rock
-    v.bokashi(mc * v.mask([[(-40, FOOT - 70), (1640, FOOT - 70), (1640, FOOT + 30), (-40, FOOT + 30)]]),
-              p["rock2"], FOOT - 70, p["fan"], FOOT + 10, alpha=0.6)
+    # --- the lower foothills and the Whitney Portal canyon mouth (a darker, nearer layer at the wall's foot) --
+    fr = np.random.default_rng(47)
+    fh = [(x, 488 + 22 * math.sin(x / 170.0 + 0.7) + 10 * math.sin(x / 61.0) + fr.uniform(-1.5, 1.5)
+           + 46 * max(0.0, 1 - abs(x - 590) / 70)) for x in np.arange(-40, 1641, 6.0)]
+    mfh = v.mask([fh + [(1640, FOOT + 30), (-40, FOOT + 30)]])
+    v.bokashi(mfh, p["lpp2"], 470, p["fan"], FOOT + 10, gamma=0.9)
+    buttresses(v, -40, 1640, lambda x: float(np.interp(x, [q[0] for q in fh], [q[1] for q in fh])),
+               lambda x: FOOT + 10, p["rocksh"], 49, 0.22, nmin=10, nmax=26)
+    pr = np.random.default_rng(53)  # scattered pinyon on the lower walls: dark speckles (notes.md)
+    pin = [(x, float(np.interp(x, [q[0] for q in fh], [q[1] for q in fh])) + pr.uniform(6, 60))
+           for x in pr.uniform(-40, 1640, 260)]
+    v.dots(pin, p["creek"], 1.1, alpha=0.5)
+    v.keyline(fh, p["key"], 0.8, seed=5, alpha=0.6)
     # --- Lone Pine Peak (nearer, left) ----------------------------------------------------------------
-    lt = [(x, lpp_y(x)) for x in np.arange(-40, 431, 3.0)]
-    ml = v.mask([lt + [(430, FOOT + 20), (-40, FOOT + 20)]])
-    v.bokashi(ml, p["lpp"], 200, p["lpp2"], FOOT, gamma=1.0)
-    # its north face (right of the summit ridge line) in shade: a broad plane with a zigzag edge
+    lt = [(x, lpp_y(x)) for x in np.arange(-40, 531, 3.0)]
+    ml = v.mask([lt + [(530, FOOT + 20), (-40, FOOT + 20)]])
+    v.bokashi(ml, p["lpp"], 190, p["lpp2"], FOOT, gamma=1.0)
+    # its east/north face (right of the summit's fall line) in shade: a broad plane with a stepped edge
     zr = np.random.default_rng(55)
-    edge = [(40 + 34 * k / 8 * 4 + zr.uniform(-6, 6), 196 + 46 * k) for k in range(9)]
-    v.fill(v.mask([edge + [(430, FOOT + 20), (430, 196)]]) * ml, p["lppsh"], alpha=0.55)
-    buttresses(v, -40, 300, lpp_y, lambda x: FOOT + 10, p["lppsh"], 57, 0.35, nmin=12, nmax=30)
-    couloirs(v, -30, 330, lpp_y, p["snow"], p["snowsh"], 59, depth=(70, 190))
+    edge = [(LPP_TOP[0] + 1 + 22 * k + zr.uniform(-5, 5), LPP_TOP[1] + 46 * k) for k in range(9)]
+    v.fill(v.mask([edge + [(540, FOOT + 20), (540, LPP_TOP[1])]]) * ml, p["lppsh"], alpha=0.5)
+    lm = v.mask([snow_mantle(v, -40, 530, lpp_y, 59, d0=(16, 40), tongue=(60, 170))]) * ml
+    v.bokashi(lm, p["snow"], 190, p["snowsh"], 420, gamma=1.3)
+    v.fill(v.mask([edge + [(540, FOOT + 20), (540, LPP_TOP[1])]]) * lm, p["snowsh"], alpha=0.6)
+    rr = np.random.default_rng(61)
+    ribs_l = v.mask([[(x - 2, lpp_y(x)), (x + 2, lpp_y(x)), (x + 10 + 0.12 * L, lpp_y(x) + L),
+                      (x - 5 + 0.12 * L, lpp_y(x) + L + 6)]
+                     for x, L in zip(np.cumsum(rr.uniform(16, 42, 30)) - 40, rr.uniform(70, 190, 30))])
+    v.fill(ribs_l * lm, p["lppsh"], alpha=0.8)
+    buttresses(v, -40, 500, lpp_y, lambda x: FOOT + 10, p["lppsh"], 57, 0.25, nmin=12, nmax=30)
     v.keyline(lt, p["key"], 1.2, seed=4)
     # --- the sagebrush fan (bajada) and Lone Pine Creek's cottonwoods ------------------------------------
     fan_top = [(x, FOOT - 4 + 6 * math.sin(x / 210.0)) for x in np.arange(-40, 1641, 8.0)]
@@ -210,15 +365,18 @@ def draw(v, mode):
     # a soft band of sage tone across the fan (big sagebrush seen from afar)
     sg = [(x, FOOT + 22 + 8 * math.sin(x / 150.0 + 1)) for x in np.arange(-40, 1641, 8.0)]
     v.fill(v.mask([sg + [(1640, 900), (-40, 900)]]) * mf, p["sage"], alpha=0.35)
-    # the creek's cottonwood ribbon: one continuous dark-green band of round crowns from the canyon mouth
+    # the creek's cottonwood ribbon: one continuous dark-green band (broad rounded crowns merged), narrow and
+    # far at the canyon mouth, wider toward the viewer, its top edge a run of crown bumps
     cr = np.random.default_rng(63)
-    crowns = []
-    for t in np.linspace(0, 1, 70):
-        x = 560 + 700 * t
-        y = FOOT + 8 + 46 * t ** 1.4 + 4 * math.sin(t * 9)
-        r = 2.5 + 5 * t
-        crowns.append((x + cr.uniform(-2, 2), y - r * 0.6, r * cr.uniform(1.0, 1.5), r * 0.8))
-    v.fill(v.ellipse_mask(crowns) * mf, p["creek"], alpha=0.9)
+    topc, botc = [], []
+    for t in np.linspace(0, 1, 160):
+        x = 600 + 640 * t
+        y = FOOT + 6 + 44 * t ** 1.4 + 3 * math.sin(t * 9)
+        h = 2.5 + 11 * t
+        bump = abs(math.sin(t * (40 + 10 * t))) ** 0.6
+        topc.append((x, y - h * (0.6 + 0.4 * bump) - cr.uniform(0, 0.6)))
+        botc.append((x, y + 1.5 + h * 0.2))
+    v.fill(v.mask([topc + botc[::-1]]) * mf, p["creek"], alpha=0.9)
     # --- the Alabama Hills: rounded tors in the middle ground, a big formation on the right ----------------
     hill_base = 690.0
     hills = [(x, hill_base - 40 - 22 * math.sin((x - 100) / 260.0) ** 2 + 6 * math.sin(x / 37.0)) for x in np.arange(-40, 1641, 8.0)]
@@ -240,22 +398,29 @@ def draw(v, mode):
     road = [(x - w / 2, y) for x, y, w in ctr] + [(x + w / 2, y) for x, y, w in ctr[::-1]]
     v.fill(v.mask([road]) * mg, p["road"], alpha=0.85)
     v.keyline(ground, p["key"], 0.9, seed=72, alpha=0.5)
-    # sagebrush: low round grey-green mounds, wider than tall, no trunk, sized by distance (near larger)
+    # sagebrush: low grey-green domes with a flat foot on the sand, wider than tall, no trunk, in loose stands,
+    # sized by distance (near larger); lit top-left, shade low right
     br = np.random.default_rng(81)
-    mounds, mshade = [], []
-    for k in range(70):
-        y = br.uniform(722, 890)
-        t = (y - 712) / 190
-        x = br.uniform(v.fx0 - 20, v.fx0 + fw + 20)
-        # keep the road clear
-        if any(abs(x - cx_) < w_ / 2 + 8 and abs(y - cy_) < 10 for cx_, cy_, w_ in ctr):
-            continue
-        rw = 5 + 26 * t ** 1.3 * br.uniform(0.7, 1.2)
-        mounds.append((x, y - rw * 0.3, rw, rw * 0.55))
-        mshade.append((x + rw * 0.3, y - rw * 0.15, rw * 0.75, rw * 0.4))
-    mm = v.ellipse_mask(mounds)
+    domes, dshade, dlit = [], [], []
+    stands = [(br.uniform(v.fx0, v.fx0 + fw), br.uniform(726, 885)) for _ in range(30)]
+    for sx, sy in stands:
+        for _ in range(int(br.integers(2, 7))):
+            y = sy + br.uniform(-10, 10)
+            t = (y - 712) / 190
+            x = sx + br.uniform(-40, 40) * (0.5 + t)
+            if any(abs(x - cx_) < w_ / 2 + 10 and abs(y - cy_) < 14 for cx_, cy_, w_ in ctr):
+                continue
+            rw = (6 + 30 * t ** 1.3) * br.uniform(0.7, 1.25)
+            rh = rw * br.uniform(0.5, 0.65)
+            dome = [(x + rw * math.cos(a), y - rh * math.sin(a) * (1 + 0.08 * math.sin(5 * a + sx)))
+                    for a in np.linspace(0, math.pi, 24)]
+            domes.append(dome)
+            dshade.append([(x + rw * 0.1, y), (x + rw, y)] + [(x + rw * math.cos(a), y - rh * math.sin(a)) for a in np.linspace(0, 1.2, 8)][::-1][:-1] + [(x + rw * 0.25, y - rh * 0.55)])
+            dlit.append([(x - rw * 0.7, y - rh * 0.55), (x - rw * 0.2, y - rh * 0.95), (x + rw * 0.15, y - rh * 0.92), (x - rw * 0.35, y - rh * 0.6)])
+    mm = v.mask(domes)
     v.fill(mm, p["brush"])
-    v.fill(v.ellipse_mask(mshade) * mm, p["brush2"], alpha=0.6)
+    v.fill(v.mask(dshade) * mm, p["brush2"], alpha=0.6)
+    v.fill(v.mask(dlit) * mm, p["sage"], alpha=0.0 if mode == "night" else 0.5)
     if mode == "night":
         # a camper van parked by Movie Road with a lit window and a lamp glow (ref-2's van, ~6 m long)
         vx, vy = 1010.0, 716.0
@@ -274,7 +439,7 @@ def main():
         v = wb.app_view()
         draw(v, mode)
         print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
-    v = wb.wall_view(130, 160, 1340, ss=2)
+    v = wb.wall_view(100, 24, 1400, ss=2)  # 1400 x 875: from above Lone Pine Peak down to the near sand
     draw(v, "dawn")
     print(v.save(os.path.join(out, "wallpaper", "mount-whitney.png")), round(time.time() - t0, 1))
 
