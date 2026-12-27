@@ -32,9 +32,9 @@ PAL = {
         sky=['#4f7fc0', '#5d8cc8', '#6e9bcf', '#82aad5', '#97b9da', '#aec8de'],     # hazy autumn blue
         sun='#fffbea', cloud=['#f6f7f4', '#dde3e6', '#bcc6cf', '#9aa8b6'],
         rock=['#a9acb4', '#959aa5', '#838a98', '#737b8c'],                           # trachyte crest, 17 km haze
-        sasa=['#adb1a2', '#9ca394', '#8c9589', '#7e887f'],                           # grey-olive Sasa in haze
+        sasa=['#bbb69a', '#a8a68b', '#959680', '#848875'],                           # grey-olive Sasa in haze
         forest=['#6f7d68', '#5c6a5a', '#4b584d', '#3c4741'],                         # nearer gotjawal / woods
-        haze=['#94a19c', '#84938f', '#758682', '#677976'],                           # the shield's forest, green-grey
+        haze=['#9aa596', '#829385', '#6c8176', '#5c7067'],                           # the shield's forest, green-grey
         hill=['#a09a62', '#878452', '#6d6c45', '#555739'],                           # pasture / straw plain
         oreum=['#8f9058', '#767949', '#5e623d', '#484d33'],
         cedar=['#3f4f3c', '#334234', '#28352b'],
