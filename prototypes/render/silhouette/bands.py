@@ -36,7 +36,10 @@ CFG = {
                  snow=dict(line=2650, amp=60, wl=900, curv_m=55.0, slope_max=42, slope_m=20)),
     "matterhorn": dict(bands=[0.1, 1.4, 3.2, 5.0, 13.0, 17.0, 22.0, 30.0, 42.0, 60.0],
                        snow=dict(line=3250, amp=120, wl=900, curv_m=45.0, slope_max=52, slope_m=22)),
+    # cycle 5: view turned east (azimuth 6) so Mawenzi stands in frame right of Kibo, and the data's
+    # vertical stretch (pxPerDegY/X 1.32) cut to 1.1 so Kibo reads as the broad flat dome seen from Moshi
     "kilimanjaro": dict(bands=[0.2, 1.0, 2.5, 5.0, 9.0, 15.0, 45.0, 60.0, 80.0, 100.0],
+                        proj=dict(azimuth=6.0, pxPerDegY=31.43),
                         snow=dict(line=5300, amp=90, wl=1200, curv_m=60.0, slope_max=45, slope_m=15)),
     "everest": dict(bands=[0.1, 0.8, 2.0, 3.5, 5.5, 8.0, 16.0, 25.0, 40.0, 70.0, 100.0],
                     snow=dict(line=5500, amp=0, wl=1200, curv_m=6.0, slope_max=43, slope_m=14,
@@ -52,7 +55,7 @@ def main(pid):
     cf = CFG[pid]
     with open(os.path.join(REPO, "extension", "data", "mountains", f"{pid}.json")) as f:
         data = json.load(f)
-    pj = data["projection"]
+    pj = {**data["projection"], **cf.get("proj", {})}
     view = dict(pk["view"])
     bands_m = [b * 1000.0 for b in cf["bands"]]
     az_s0, d_s0 = inverse(view["lat"], view["lon"], pk["lat"], pk["lon"])
@@ -165,6 +168,8 @@ def main(pid):
     out = {"id": pid, "projection": pj, "peakLayer": nb - 1 - pb, "layers": layers[::-1],
            "summit": {"x": float(proj.x(az_s0)), "y": float(proj.y(elevation_angle(s_h, float(d_s), h0)))},
            "rows_per_px": RY}
+    if cf.get("proj"):
+        out["proj_override"] = True
     with open(os.path.join(SCRATCH, f"{pid}-bands.json"), "w") as f:
         json.dump(out, f)
     np.savez_compressed(os.path.join(SCRATCH, f"{pid}-bands.npz"), N=N[::-1], SN=SN[::-1])

@@ -155,6 +155,20 @@ def scene_dem(pid, d0, tod, cfg):
             sl = (ly[j2] - ly[j]) / max(1.0, lx[j2] - lx[j])
             ly = np.where(clipped, ly[j] - sl * (lx[j] - lx), ly)
         fine[i] = (lx, ly)
+    for (i, x_a, x_b, amp, jseed) in cfg.get("jag", ()):
+        # poster licence on a true summit the 30 m DEM rounds off (Mawenzi): crisp rock spires on the real ridge
+        lx, ly = fine[i]
+        jr = np.random.default_rng(jseed)
+        add = np.zeros_like(ly)
+        x = x_a
+        while x < x_b:
+            w = jr.uniform(8.0, 24.0)
+            h = amp * jr.uniform(0.3, 1.0) ** 1.6 * np.sin(np.pi * (x - x_a) / (x_b - x_a)) ** 0.5
+            c = x + w * jr.uniform(0.25, 0.75)
+            tri = np.where(lx < c, (lx - x) / max(1e-3, c - x), (x + w - lx) / max(1e-3, x + w - c))
+            add = np.maximum(add, np.clip(tri, 0, 1) * h * ((lx >= x) & (lx <= x + w)))
+            x += w * jr.uniform(0.4, 0.85)
+        fine[i] = (lx, ly - add)
     n = len(layers)
     sv = sun_vec(*cfg["sun"][tod])
     thr = cfg.get("shade_thr", {}).get(tod, 0.45)
@@ -181,9 +195,21 @@ def scene_dem(pid, d0, tod, cfg):
 
     def band_maps(i):
         if i not in maps:
-            nm = NM[i].astype(np.float32) / 127.0
+            nmi, sni = NM[i], SN[i]
+            hide = [k for k, beh in cfg.get("reveal", {}).items() if i in beh]
+            if hide:
+                # ground revealed by a squashed nearer wall was hidden in the ray-cast; bands.py carries each
+                # column's last seen ground down, which draws vertical stripes: show it as plain rock instead
+                rk = np.asarray(layers[hide[0]]["ridge"], np.float32)
+                cx = np.arange(sni.shape[1]) - 1.5
+                ry_c = np.interp(cx, np.linspace(0, S.FW, len(rk)), rk) + 6.0
+                rows = (np.arange(sni.shape[0])[:, None] + 0.5) / ry
+                below = (rows > ry_c[None, :]) & (sni > 0)
+                sni = np.where(below, 1, sni).astype(sni.dtype)
+                nmi = np.where(below[None], np.array([0, 0, 127], np.int8)[:, None, None], nmi)
+            nm = nmi.astype(np.float32) / 127.0
             lam = nm[0] * sv[0] + nm[1] * sv[1] + nm[2] * sv[2]
-            vis = (SN[i] > 0).astype(np.float32)
+            vis = (sni > 0).astype(np.float32)
             rad = cfg.get("blur", (3, 2))
             lam = box(np.where(vis > 0, lam, 1.0), rad[0], rad[1])
             shade = (lam < thr).astype(np.float32)
@@ -192,7 +218,7 @@ def scene_dem(pid, d0, tod, cfg):
             minc = cfg.get("min_cells", (80, 30))
             shade = drop_small(shade, minc[0])
             shade = box(shade, rad[0], rad[1])
-            snow = box(drop_small((SN[i] == 2).astype(np.float32), minc[1]), 2, 1)
+            snow = box(drop_small((sni == 2).astype(np.float32), minc[1]), 2, 1)
             sb = cfg.get("snow_calm")              # (blur ry, rx, min cells): merge a busy snow web into calm shapes
             if sb:
                 snow = (box(snow, sb[0], sb[1]) > 0.5).astype(np.float32)
@@ -499,6 +525,11 @@ def scene_old(pid, d, tod, cfg):
 
 def run(pid, cfg):
     d = S.load(pid)
+    if cfg.get("dem_bands"):
+        # bands.py may turn or re-scale the view (proj override): frame on its summit and projection
+        bd = load_bands(pid)[0]
+        if bd.get("proj_override"):
+            d = {**d, "summit": bd["summit"], "projection": {**d["projection"], **bd["projection"]}}
     os.makedirs(os.path.join(OUT, "wallpaper"), exist_ok=True)
     times = []
     zoom, ysh = cfg.get("zoom", 1.0), cfg.get("y_shift", 0.0)
