@@ -26,7 +26,9 @@ LAND = dict(
     rock_elong=4.0,
     haze_km=[2.0, 12.0, 20.0], lake_tol=1.5, lake_max_m=1500, mode=7, min_area=1400,
     flat_tone={2: 1},                                   # the forest: one calm ink per haze step
-    shade_clean=dict(area=0.03, elong=3.0, lit_area=0.012),
+    # c16 (audit: snow masses read as lumpy cumulus): merge only small shade/lit patches into the mid tone (was
+    # 0.03/0.012 of the frame, which flattened whole faces into one mid-tone mass), so the faces stay as planes
+    shade_clean=dict(area=0.004, elong=3.0, lit_area=0.002),
     forest_smooth=dict(k=0.03, thr=0.5, min_area=0.004, over=150),
     squash=(0.56, 0.45, True), refl_fit=0.975,
 )
