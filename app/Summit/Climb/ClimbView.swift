@@ -138,8 +138,8 @@ enum PrintClearance {
 
     /// Summit: task, readout with the stamp beside it, facts, links (with their rules).
     static func summitSpans(task: String?) -> [Span] {
-        var s: [Span] = [(96, 200, 1), (70, 89, 0), (26, 50, 0)]
-        if task != nil { s.append((200, twoLines(task) ? 242 : 220, 2)) }
+        var s: [Span] = [(94, 172, 1), (70, 89, 0), (26, 50, 0)]
+        if task != nil { s.append((189, twoLines(task) ? 231 : 209, 2)) }
         return s
     }
 
@@ -308,8 +308,8 @@ struct ClimbTitle: View {
             // Step under any sun, moon or cloud the block would print over.
             for _ in 0..<3 {
                 let block = CGRect(x: margin, y: top, width: w, height: height)
-                guard let k = keepOut.filter({ $0.insetBy(dx: -12, dy: -12).intersects(block) }).map(\.maxY).max() else { break }
-                top = k + 12
+                guard let k = keepOut.filter({ $0.insetBy(dx: -16, dy: -16).intersects(block) }).map(\.maxY).max() else { break }
+                top = k + 16
             }
             // Candidates: on the margin under the sun or moon; else at the usual height,
             // slid right past it (up to 160 pt), like the Expedition's title.
@@ -320,7 +320,7 @@ struct ClimbTitle: View {
                 let caps = CGRect(x: x, y: top + 24 + fnt.ascender - fnt.capHeight, width: w, height: fnt.capHeight)
                 let place = Placement(x: x, top: top, size: size, width: w, day: ink(caps))
                 if last == nil || x == margin { last = place }
-                if keepOut.contains(where: { $0.insetBy(dx: -12, dy: -12).intersects(block) }) { continue }
+                if keepOut.contains(where: { $0.insetBy(dx: -16, dy: -16).intersects(block) }) { continue }
                 if let s = summit, x + w + 48 > s.x, block.maxY + 48 > s.y { continue }
                 if let land = BackdropTone.landTop(mountain: m, library: libs.library, look: look, size: window, focusX: f,
                                                    from: x - 16, to: x + w + 8, progress: progress),

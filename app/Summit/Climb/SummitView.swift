@@ -96,7 +96,7 @@ struct SummitView: View {
                                                                     focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: 1),
                                 window: w, spans: PrintClearance.summitSpans(task: e.task), label: "summit \(mm.id)")
                         } ?? PrintClearance.Fit()
-                        printed(e, fg, date, taskGap: fit.gap)
+                        printed(e, fg, date, taskGap: fit.gap, tuck: fit.tuck)
                             .padding(.leading, ExpeditionView.Layout.margin)
                             .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
@@ -112,7 +112,7 @@ struct SummitView: View {
         }
     }
 
-    private func printed(_ e: LogEntry, _ fg: Color, _ date: Date, taskGap: CGFloat = 0) -> some View {
+    private func printed(_ e: LogEntry, _ fg: Color, _ date: Date, taskGap: CGFloat = 0, tuck: CGFloat = 0) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let task = e.task {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -123,21 +123,24 @@ struct SummitView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, taskGap)
             }
-            // The readout, with the stamp landing just right of it (inside the wash).
+            // The readout, with the stamp landing just right of it (inside the wash), set 4 pt
+            // lower than the row's centre so its ring tops out near the digits' cap line.
             HStack(alignment: .center, spacing: 26) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text("+" + SummitFormat.elevation(max(0, (e.reachedElevation ?? e.elevation) - (e.startElevation ?? 0))))
-                        .font(.custom(PosterTitle.titleFace, size: 76))
+                        .font(.custom(PosterTitle.titleFace, size: 68))
                         .monospacedDigit()
                     Text(" M CLIMBED")
-                        .font(.custom(PosterTitle.titleFace, size: 26))
+                        .font(.custom(PosterTitle.titleFace, size: 24))
                 }
                 .accessibilityElement(children: .combine)
-                SummitStamp(name: e.name, elevation: e.elevation, date: date, size: 100, print: fg)
+                SummitStamp(name: e.name, elevation: e.elevation, date: date, size: 88, print: fg)
                     .scaleEffect(stamped ? 1 : 1.7)
                     .opacity(stamped ? 1 : 0)
                     .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
+                    .offset(y: 4)
             }
+            .padding(.bottom, -tuck)
             HStack(alignment: .firstTextBaseline, spacing: 22) {
                 fact(SummitFormat.minutes(e.minutes), "focused")
                 fact(e.gameTime ?? "--:--", "at the top")
