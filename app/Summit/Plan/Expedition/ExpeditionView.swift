@@ -346,7 +346,7 @@ struct PlanTicket: View {
                 settings
                     .padding(.leading, 20)
                     .padding(.trailing, 10)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
             } else {
@@ -520,7 +520,7 @@ struct PlanTicket: View {
     private var settings: some View {
         @Bindable var model = model
         let m = model.planMountain
-        return VStack(alignment: .leading, spacing: 9) {
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 12) {
                 label("Task")
                 TextField("", text: $model.task,
