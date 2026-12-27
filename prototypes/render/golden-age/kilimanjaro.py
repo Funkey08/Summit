@@ -22,21 +22,21 @@ PAL = {
     "noon": dict(
         sky=[(0, "#2a5ca6"), (0.55, "#6b9ccf"), (1, "#d7e4e6")],
         lit="#6f6fa6", shade="#55578e", ice="#fbf9f2", ice_shade="#c9d2ea", rim="#ffffff",
-        cloud="#fffaf0", cloud_under="#cfd3e6", forest="#2f4038", forest2="#263530",
+        cloud="#fffaf0", cloud_under="#cfd3e6", haze="#9799c6", forest="#2f4038", forest2="#263530",
         plain="#d6b46a", plain2="#c29a52", road="#b9572f", road2="#9a4426",
         wall="#f1e9d8", roof=["#b5452a", "#8a4a36", "#9aa0a2", "#c46a3a"], win=None,
         tree="#3d4e34", tree2="#2e3d29", acacia="#2a2e22", banana="#4f7a3a", banana2="#3b5f2c", light="left"),
     "night": dict(
         sky=[(0, "#080a28"), (0.6, "#1d1f5a"), (1, "#3c3a7c")],
         lit="#3b3d80", shade="#2c2e6c", ice="#dfe5fa", ice_shade="#9aa4d6", rim="#eef1ff",
-        cloud="#555a9a", cloud_under="#33366e", forest="#121430", forest2="#0e1028",
+        cloud="#555a9a", cloud_under="#33366e", haze="#3e4184", forest="#121430", forest2="#0e1028",
         plain="#24224a", plain2="#1c1b40", road="#3a2440", road2="#2c1c38",
         wall="#2c2c58", roof=["#1a1a3a", "#20183a", "#1c1c40", "#221a3c"], win="#ffcf6a",
         tree="#141634", tree2="#0e0f2a", acacia="#07081c", banana="#131636", banana2="#0d0f2a", light="right"),
     "dawn": dict(
         sky=[(0, "#2c3480"), (0.5, "#8a6aa4"), (0.85, "#eea08c"), (1, "#f8c88a")],
         lit="#a27290", shade="#5a5790", ice="#ffdcc6", ice_shade="#a8a6d6", rim="#fff0e0",
-        cloud="#ffd8b8", cloud_under="#c58ba6", forest="#2e2e50", forest2="#25264a",
+        cloud="#ffd8b8", cloud_under="#c58ba6", haze="#a886a8", forest="#2e2e50", forest2="#25264a",
         plain="#c98a5a", plain2="#a86a48", road="#b04a30", road2="#8a3a2a",
         wall="#f0d2b8", roof=["#a8402a", "#7a3a30", "#8a7a8a", "#b8603a"], win="#ffd27a",
         tree="#3a3448", tree2="#2c283c", acacia="#1c1a2c", banana="#3e4a3a", banana2="#2e382c", light="right"),
@@ -55,6 +55,11 @@ def build(mode, W, H):
 
     # ---- Kibo: the true ridge, simplified; a flat-topped dome, never a point
     ridge = [max(v, 302.0) for v in PEAK["layers"][2]["ridge"]]  # the crater rim reads as a level crest, never a point
+    # the long eastern shoulder descends inside the frame (ref-1: the shoulder falls away toward Mawenzi's saddle)
+    for i in range(len(ridge)):
+        x = i * 4.0
+        if x > 1250:
+            ridge[i] += ((x - 1250) / 350.0) ** 1.5 * 95
     pts = ridge_pts(ridge, ymap, tol=2.0)
     sx = 1035.0
     sy = min(y for _, y in pts)
@@ -62,11 +67,14 @@ def build(mode, W, H):
     dc = s.clip(dome)
     s.add(f'<g clip-path="url(#{dc})">')
     s.p(dome, c["lit"] if c["light"] == "left" else c["shade"])
-    # the face toward the light: one big facet split along a gentle fall line
+    # the face toward the light: one big facet split along a fall line that kinks around spurs (never ruled)
+    kink = [(0, -20), (-4, 40), (10, 110), (18, 170), (40, 250), (62, 330), (120, 760 - sy)]
     if c["light"] == "left":
-        s.p(path([(sx + 40, sy - 20), (sx + 160, 760), (1610, 760), (1610, sy - 20)]), c["shade"])
+        line = [(sx + 40 + dx, sy + dy) for dx, dy in kink]
+        s.p(smooth_path(line, close=False) + f" L1610,760 L1610,{sy - 20} Z", c["shade"])
     else:
-        s.p(path([(sx - 30, sy - 20), (sx + 90, 760), (1610, 760), (1610, sy - 20)]), c["lit"])
+        line = [(sx - 30 + dx * 0.8, sy + dy) for dx, dy in kink]
+        s.p(smooth_path(line, close=False) + f" L1610,760 L1610,{sy - 20} Z", c["lit"])
     # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
     # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
     # them, and the rim ice only in broken pieces; the east shoulder stays bare rock.
@@ -127,13 +135,12 @@ def build(mode, W, H):
     s.p(path([(-10, belt_y + 30), (600, belt_y + 34), (1600, belt_y + 28), (1610, 760), (-10, 760)]), c["forest"])
     s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
 
-    # ---- the cloud belt on the forest zone (2,500-3,000 m): four lobed masses of different size that merge
-    # into one band (ref-1, ref-6); Kibo floats above it. A thin shaded base strip ties them together.
+    # ---- the cloud belt at the mountain's waist (2,500-3,000 m, ref-1, ref-6): separate masses at different
+    # heights wrapping Kibo's lower slopes, shaded undersides, the mountain's foot showing between belt and forest
     lt = -1 if c["light"] == "left" else 1
-    s.p(path([(-20, belt_y + 8)] + [(x, belt_y + 34 + 6 * math.sin(x / 37.0) + 3 * math.sin(x / 11.0)) for x in range(0, 1641, 20)]
-             + [(1640, belt_y + 8)]), c["cloud_under"])
-    for (cx, w, h, sd) in [(1560, 300, 46, 24), (170, 500, 64, 21), (1240, 440, 58, 23), (720, 640, 92, 22)]:
-        cloud_mass(s, cx, belt_y + 12, w, h, sd, c["cloud"], c["cloud_under"], light=lt, aspect=1.35)
+    for (cx, dy, w, h, sd) in [(1500, -58, 300, 40, 24), (120, -22, 380, 44, 21), (1180, -40, 420, 52, 23),
+                               (760, -62, 560, 70, 22), (420, -30, 260, 34, 25)]:
+        cloud_mass(s, cx, belt_y + dy, w, h, sd, c["cloud"], c["cloud_under"], light=lt, aspect=1.35)
 
     # ---- dry-season plains with the red laterite road, and Moshi under its shade trees
     s.p(path([(-10, 735), (1610, 728), (1610, H + 10), (-10, H + 10)]), c["plain"])
