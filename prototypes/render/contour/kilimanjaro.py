@@ -99,6 +99,81 @@ def glyphs():
 
 
 def cloud_belt(img, sc, st, ss, terr):
+    """Cycle 3 belt: billowed and uneven, edge to edge in two tiers. A few heaps tower (lobes larger and lifted where a
+    heap envelope peaks, tapered lift), low stretches between them; a paler back tier peeks over; the underside hangs in
+    broad uneven lobes with a greyer shaded band; a sun-side lit crown on every lobe."""
+    from PIL import ImageDraw
+    from scipy import ndimage as ndi
+    W, H = img.size
+    h = _np.nan_to_num(sc.h, nan=-1.0)
+    band = terr & (h > 2500) & (h < 3000)
+    rows = _np.arange(H)[:, None].repeat(W, 1)
+    cnt = band.sum(0)
+    yb = _np.where(cnt > 0, (rows * band).sum(0) / _np.maximum(cnt, 1), _np.nan)
+    ok = ~_np.isnan(yb)
+    if not ok.any():
+        return img
+    xs = _np.arange(W)
+    yb = _np.interp(xs, xs[ok], yb[ok])
+    yb = ndi.uniform_filter1d(yb, max(3, int(0.12 * W)), mode="nearest")
+    thick = 0.026 * H
+    xi = _np.arange(0, W + 1, 2, dtype=float)
+    base = _np.interp(xi, xs, yb)
+
+    def heaps(seed):
+        r_ = _np.random.default_rng(seed)
+        g = _np.zeros(len(xi))
+        for _ in range(5):
+            c, w, a = r_.uniform(-0.05, 1.05) * W, r_.uniform(0.05, 0.11) * W, r_.uniform(0.5, 1.0)
+            g = _np.maximum(g, a * _np.exp(-((xi - c) / w) ** 2))
+        return g
+
+    def tier(seed, gseed, lift, rmul):
+        rng = _np.random.default_rng(seed)
+        g = heaps(gseed)
+        lobes = []
+        x = -0.04 * W
+        while x < 1.04 * W:
+            q = float(_np.interp(x, xi, g))
+            r = W * rng.choice([0.011, 0.02, 0.032], p=[0.35, 0.4, 0.25]) * rmul * (0.75 + 0.9 * q)
+            lobes.append((x, r, q))
+            x += r * rng.uniform(0.55, 0.9)            # step < lobe width: no vertical steps between lobes
+
+        def env(scale, dx, dy):
+            top = _np.full(len(xi), _np.inf)
+            for cx, r, q in lobes:
+                rr = r * scale
+                c = cx + dx * r
+                m = _np.abs(xi - c) < rr
+                yc = _np.interp(c, xi, base) - 0.4 * r + dy * r
+                top[m] = _np.minimum(top[m], yc - _np.sqrt(rr * rr - (xi[m] - c) ** 2) * 0.62)
+            # heaps lift the envelope as a smooth field (lifting single lobes left vertical steps at their sides)
+            return _np.minimum(top - lift * thick * g ** 1.35, base - 0.004 * H)
+        return env
+
+    d = ImageDraw.Draw(img)
+    lit, shd = _np.array(st["cloud_lit"], float), _np.array(st["cloud_shade"], float)
+    hang = 0.5 + 0.5 * _np.cos(2 * _np.pi * xi / (0.083 * W) + 0.4) * (0.6 + 0.4 * _np.cos(2 * _np.pi * xi / (0.037 * W)))
+    bot = base + thick * (0.3 + 0.75 * hang)
+    # back tier: paler (sky-ward) heaps behind
+    back = tier(9, 21, 2.6, 1.15)
+    b_sh = back(1.0, 0.0, 0.0)
+    d.polygon(list(zip(xi, b_sh)) + list(zip(xi[::-1], base[::-1])), fill=tuple(int(v) for v in 0.55 * lit + 0.45 * shd))
+    b_lt = back(0.82, -0.16, -0.1)
+    d.polygon(list(zip(xi, b_lt)) + list(zip(xi[::-1], base[::-1])), fill=tuple(int(v) for v in 0.85 * lit + 0.15 * shd))
+    # front tier
+    front = tier(5, 33, 1.6, 1.0)
+    t_sh = front(1.0, 0.0, 0.0)
+    d.polygon(list(zip(xi, t_sh)) + list(zip(xi[::-1], bot[::-1])), fill=st["cloud_shade"])
+    t_lt = front(0.82, -0.16, -0.1)
+    lt_bot = _np.minimum(bot - thick * (0.3 + 0.2 * hang), base + 0.004 * H)
+    d.polygon(list(zip(xi, t_lt)) + list(zip(xi[::-1], lt_bot[::-1])), fill=st["cloud_lit"])
+    # one thin contour-style line along the front crowns, as the map draws cloud edges
+    d.line(list(zip(xi, t_sh)), fill=st["cloud_line"], width=max(1, int(0.8 * ss)))
+    return img
+
+
+def cloud_belt_c2(img, sc, st, ss, terr):
     """A calm cloud belt lying on the forest zone under Kibo: lobes in three size classes, a lit crown on each lobe
     (up-left, the sun side) over a shaded body, flat underside."""
     from PIL import ImageDraw
