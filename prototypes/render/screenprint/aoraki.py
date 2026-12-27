@@ -45,7 +45,133 @@ def scene(pr, tod, d):
         pr.ellipse("B", 1300, 110, 40, val=0.0)
         pr.ellipse("Y", 1300, 110, 40, val=1.0)
 
-    # ---- the Main Divide: white snow band above blue-grey greywacke ------------------------
+    traced(pr, tod, sx, rng)
+    return
+
+
+def traced(pr, tod, sx, rng):
+    """Hand-traced Lake Matheson view (ref-1/ref-2): Tasman a sharp pyramid left, Aoraki's long tilted ridge with
+    its high point at the right end, snow only on the central cluster, a dark bush foothill on the left and the
+    podocarp wall climbing high on the right (the dark V)."""
+    night = tod == "night"
+    dusk = tod == "dusk"
+
+    def A(ax, ay):  # app-crop px (1280x820, summit at 704) -> frame units
+        return (sx + (ax - 704) / 0.9111, ay / 0.9111)
+
+    def AP(pts):
+        return [A(x, y) for x, y in pts]
+
+    def knock(pts):
+        for k in ("B", "R", "Y", "K"):
+            pr.poly(k, pts, 0.0)
+
+    def fill(pts, inks):
+        knock(pts)
+        for k, v in inks.items():
+            pr.poly(k, pts, v)
+
+    sky_pts = [(-400, 330), (150, 312), (230, 292), (300, 266), (345, 252), (392, 270), (440, 250), (470, 262),
+               (520, 206), (566, 250), (600, 252), (640, 226), (680, 208), (712, 192), (742, 228), (790, 258),
+               (830, 250), (870, 262), (905, 246), (950, 268), (1000, 262), (1060, 286), (1130, 298), (1700, 320)]
+
+    def sky_y(ax):
+        for (x0, y0), (x1, y1) in zip(sky_pts, sky_pts[1:]):
+            if x0 <= ax <= x1:
+                return y0 + (y1 - y0) * (ax - x0) / (x1 - x0)
+        return 320
+
+    # greywacke body of the Divide
+    body = sky_pts + [(1700, 820), (-400, 820)]
+    fill(AP(body), {"B": 1.0, "R": 0.55, "K": 0.25} if night else {"B": 0.66, "R": 0.3 if dusk else 0.18, "Y": 0.08, "K": 0.06})
+    # snow on the central cluster only: lower edge with broad blunt lobes, deeper under the two summits
+    srng = random.Random(4)
+    top = [(x, sky_y(x) - 1) for x in range(250, 1092, 6)]
+    low = []
+    for x in range(1090, 249, -14):
+        taper = min(1.0, (x - 250) / 90.0, (1090 - x) / 110.0)
+        dep = 40 + 70 * math.exp(-((x - 700) / 70.0) ** 2) + 58 * math.exp(-((x - 520) / 55.0) ** 2) \
+            + 22 * math.cos((x - 250) / 41.0) ** 2 + srng.uniform(-4, 4)
+        low.append((x, sky_y(x) + max(2, dep * taper)))
+    snow = top + low
+    snow_inks = {"R": 0.5, "B": 0.38} if night else ({"R": 0.38, "Y": 0.34} if dusk else {})
+    fill(AP(snow), snow_inks)
+    # snow shade faces (sun from the right: faces left of each summit spur are in shade), straight-edged planes
+    for (lx, px, depth) in [(470, 520, 95), (600, 712, 120), (870, 905, 50), (790, 830, 46), (392, 440, 50), (300, 345, 40)]:
+        py, ly = sky_y(px), sky_y(lx)
+        face = [(lx, ly + 1), (px, py + 1), (px - 8, py + depth), (lx + (px - lx) * 0.35, ly + depth * 0.55)]
+        pr.poly("B", AP(face), 0.5 if night else 0.3)
+    # (rock ribs dropped: free-standing ribs under the snow read as hanging posts)
+    # greywacke spurs below the snow: lit wedges hanging from the snow foot, widening down behind the bush
+    def snow_low(x):
+        taper = min(1.0, max(0.0, (x - 250) / 90.0), max(0.0, (1090 - x) / 110.0))
+        dep = 40 + 70 * math.exp(-((x - 700) / 70.0) ** 2) + 58 * math.exp(-((x - 520) / 55.0) ** 2) \
+            + 22 * math.cos((x - 250) / 41.0) ** 2
+        return sky_y(x) + max(2, dep * taper)
+    # (lit spur wedges dropped: pointed wedges under the snow read as searchlight beams)
+    # a far bush ridge stepping in front of the greywacke (rounded crests, palest bush tone)
+    f0 = [(-400, 400), (330, 392), (380, 372), (440, 384), (520, 410), (600, 396), (660, 412), (760, 430), (830, 404),
+          (880, 388), (960, 398), (1040, 372), (1110, 360), (1700, 350), (1700, 820), (-400, 820)]
+    fill(AP(f0), {"B": 1.0, "R": 0.3, "K": 0.32} if night else {"B": 0.68, "Y": 0.24, "R": 0.08, "K": 0.06})
+
+    # bush-clad foothills in front of the Divide: lighter far, darker near
+    f1 = [(-400, 430), (150, 404), (300, 436), (450, 470), (600, 452), (760, 484), (900, 446), (1050, 418), (1700, 400), (1700, 820), (-400, 820)]
+    fill(AP(f1), {"B": 1.0, "K": 0.42} if night else {"B": 0.74, "Y": 0.32, "K": 0.1})
+    f2 = [(-400, 510), (250, 522), (500, 540), (700, 566), (900, 548), (1700, 520), (1700, 820), (-400, 820)]
+    fill(AP(f2), {"B": 1.0, "K": 0.5} if night else {"B": 0.85, "Y": 0.48, "K": 0.2})
+    # the big dark bush foothill framing the left (ref-1)
+    lf = [(-400, 250), (40, 240), (90, 232), (140, 250), (210, 302), (300, 378), (390, 452), (470, 528), (540, 600), (560, 820), (-400, 820)]
+    fill(AP(lf), {"B": 1.0, "K": 0.62} if night else {"B": 0.92, "Y": 0.5, "K": 0.38})
+    # its lit spur faces (stepped planes, flat inks)
+    for spur in [[(90, 232), (140, 250), (205, 330), (150, 372)], [(210, 302), (300, 378), (300, 450), (225, 425)]]:
+        if not night:
+            fill(AP(spur), {"B": 0.86, "Y": 0.6, "K": 0.26})
+    # the podocarp wall rising on the right, canopy lumps + kahikatea spires
+    rw = [(720, 646), (780, 600), (860, 560), (960, 500), (1060, 440), (1150, 386), (1230, 336), (1700, 300), (1700, 820), (720, 820)]
+    wall_inks = {"B": 1.0, "K": 0.72} if night else {"B": 0.96, "Y": 0.62, "K": 0.48}
+    fill(AP(rw), wall_inks)
+    shore_band = [(-400, 606), (1700, 596), (1700, 700), (-400, 700)]
+    fill(AP(shore_band), wall_inks)
+    frng = random.Random(6)
+
+    def crown_line(ax):
+        if ax < 720:
+            return 606
+        for (x0, y0), (x1, y1) in zip(rw, rw[1:7]):
+            if x0 <= ax <= x1:
+                return min(606, y0 + (y1 - y0) * (ax - x0) / (x1 - x0))
+        return 330
+    ax = -380
+    while ax < 1700:
+        y = crown_line(ax)
+        r = frng.uniform(9, 18)
+        for k, v in wall_inks.items():
+            pr.ellipse(k, *A(ax, y + 3), r, r * 0.72, v)
+        if frng.random() < 0.34:  # kahikatea: tall straight trunk, small tiered dark crowns
+            h = frng.uniform(46, 96) * (1.25 if ax > 800 else 1.0)
+            for t, (ox, rx_, ry_) in enumerate([(0, 5, 0.13), (-4, 6, 0.1), (4, 6, 0.1), (0, 7, 0.09)]):
+                cy = y - h + 6 + t * h * 0.1
+                for k, v in wall_inks.items():
+                    pr.ellipse(k, *A(ax + ox, cy), rx_, max(6, h * ry_), min(1.0, v + 0.05))
+            pr.line("K", AP([(ax, y), (ax, y - h * 0.75)]), 2.2, 0.8)
+        ax += frng.uniform(13, 26)
+    # a pale morning mist strip at the forest foot (flat band, crisp edge)
+    if not night:
+        mist = AP([(-400, 634), (200, 630), (600, 636), (1000, 631), (1700, 634), (1700, 644), (-400, 644)])
+        knock(mist)
+        pr.poly("B", mist, 0.38)
+        pr.poly("Y", mist, 0.18)
+    # the far shore line: raupo reeds on the water
+    shore = AP([(-400, 640), (1700, 638), (1700, 648), (-400, 648)])
+    fill(shore, {"B": 1.0, "K": 0.4} if night else {"Y": 0.75, "R": 0.3, "B": 0.35})
+    # kahu (swamp harrier) gliding, wings in a shallow V, right of the summit (day only)
+    hx, hy = 1010, 150
+    if not night:
+        pr.poly("K", AP([(hx - 30, hy - 8), (hx - 6, hy + 2), (hx, hy - 1), (hx + 6, hy + 2), (hx + 30, hy - 8), (hx + 4, hy + 5), (hx, hy + 9), (hx - 4, hy + 5)]), 0.85)
+    return
+
+
+def _unused(pr, tod, d, L, sx, sy, night, dusk, layer, knock):
     p2, b2 = layer(L[2], 1.4)
     knock(b2)
     if night:
@@ -174,7 +300,7 @@ def bank(pr, tod):
         pts = []
         for t in range(9):
             u = t / 8
-            pts.append((fx + 6 + math.cos(a) * ln * u, fb - fh + math.sin(a) * ln * u * 0.7 + 60 * u * u))
+            pts.append((fx + 6 + math.cos(a) * ln * u, fb - fh + math.sin(a) * ln * u * 0.45 + 22 * u * u))
         pr.line("B", pts, 7, 1.0)
         pr.line("Y", pts, 7, 0.6 if not night else 0.0)
         pr.line("K", pts, 7, 0.45 if not night else 0.75)
@@ -203,6 +329,31 @@ def bank(pr, tod):
         pr.poly("K", [(vx + 2 * s, b - 12 * s), (vx + 5 * s, b - 12 * s), (vx + 5 * s, b), (vx + 2 * s, b)], 1.0)
     if night:
         pr.ellipse("Y", 1256, jy - 6 - 42 * 1.5, 2.6, 2.6, 1.0)
+    # paradise shelducks on the dark water: drake dark grey, duck chestnut with a white head, wake lines
+    if night:  # sparse thin moon glints under the moon (no ladder), and the visitor's torch on the deck
+        grng = random.Random(9)
+        for i, gy in enumerate([724, 741, 752, 774, 790, 818]):
+            gw = grng.uniform(8, 24) * (1 - i / 9)
+            gx = 1330 + grng.uniform(-34, 34)
+            g = [(gx - gw, gy), (gx + gw, gy - 0.6), (gx + gw, gy + 1.4), (gx - gw, gy + 1.6)]
+            for k in ("B", "R", "Y", "K"):
+                pr.poly(k, g, 0.0)
+            pr.poly("Y", g, 0.4)
+            pr.poly("B", g, 0.12)
+    for (dx, dy, body, head) in [(560, 790, {"K": 0.85}, {"K": 0.9}), (604, 796, {"R": 0.9, "Y": 0.7, "K": 0.25}, {})]:
+        bx, by = dx, dy
+        pr.line("B", [(bx - 40, by + 9), (bx + 16, by + 9)], 1.4, 0.0 if night else 0.35)
+        pr.poly("K" if not body.get("R") else "R", [(bx - 16, by), (bx + 12, by - 2), (bx + 15, by + 6), (bx - 14, by + 7)], 1.0)
+        for k, v in body.items():
+            pr.poly(k, [(bx - 16, by), (bx + 12, by - 2), (bx + 15, by + 6), (bx - 14, by + 7)], v)
+        pr.line("K", [(bx + 9, by - 1), (bx + 11, by - 12)], 3.2, 0.9)
+        if head:
+            pr.ellipse("K", bx + 12, by - 14, 5, 4.4, 0.95)
+        else:
+            for k in ("B", "R", "Y", "K"):
+                pr.ellipse(k, bx + 12, by - 14, 5, 4.4, 0.0)
+            pr.ellipse("K", bx + 12, by - 14, 5, 4.4, 0.08)
+        pr.poly("Y" if not night else "K", [(bx + 16, by - 15), (bx + 22, by - 13), (bx + 16, by - 11)], 0.9)
     # a kererū (wood pigeon) on a flax stalk: green back, white breast
     kx, ky = 216, 700
     pr.ellipse("B", kx, ky, 11, 8, 1.0)
