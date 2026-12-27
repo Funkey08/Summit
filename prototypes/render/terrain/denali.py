@@ -15,7 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
 
 LAND = dict(
-    treeline=900, forest_slope=8, grass_slope=14, grass_below=1500,   # taiga flats, tundra on the foothills
+    # cycle 6: tundra on EVERY slope below 1,300 m (a slope rule left red-gold blotches on the grey foothills),
+    # so the foothills read as calm bands: grey rock ridges above, red-gold tundra below
+    treeline=900, forest_slope=8, grass_slope=90, grass_below=1300,
     # late August: the massif white down to ~2,300 m, foothills bare with snow only in the high gullies
     snow=dict(line=2300, amp=160, wavelength_m=1500, slope_lo=48, slope_max=75, slope_m_per_deg=30,
               sun_az=180, aspect_m=150, seed=7),
