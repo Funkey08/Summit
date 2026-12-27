@@ -322,7 +322,7 @@ def paint_bog(P, img, night, lights):
                 continue
             d = (y - y_top) / (H - y_top)
             # cycle 6 (lead c5: 'far bog rows'): rounder 2-D patches (foreshortened only ~2:1), no streaks
-            v = n2(x / 6.0, y / (3.0 + d * 5)) + d * 0.5
+            v = n2(x / 6.0, (y // 2 * 2) / (3.0 + d * 5)) + d * 0.5   # 2-row steps: no 1-row stripes
             img[y, x] = bg[1] if v < 0.5 else bg[2] if v < 1.05 else bg[3]
             if False and d < 0.3 and n2(x / 6.0 + 40, y / 3.5 + 40) > 0.66:
                 img[y, x] = bg[0] if v < 0.8 else bg[1]     # far tussock tops as a broken straw texture
