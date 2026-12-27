@@ -805,11 +805,33 @@
      "x": 80
     },
     {
-     "species": "tussock",
-     "h": 32,
-     "x": 260,
-     "n": 3,
-     "spread": 60
+     "species": [
+      [
+       "plant/tussock-a",
+       "tussockGold",
+       2
+      ],
+      [
+       "plant/tussock-c",
+       "tussockGold",
+       1
+      ]
+     ],
+     "h": 40,
+     "x": 270,
+     "n": 2,
+     "spread": 50
+    },
+    {
+     "species": [
+      [
+       "plant/tussock-e",
+       "sedge",
+       1
+      ]
+     ],
+     "h": 22,
+     "x": 200
     }
    ]
   }
