@@ -70,6 +70,8 @@ struct LookControls: View {
     var dark: Bool = false
     /// Rows stacked (plan card) or side by side (poster).
     var stacked: Bool = true
+    /// Each row's label above its pills (the narrow plan rail).
+    var labelsAbove: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -100,13 +102,20 @@ struct LookControls: View {
         withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { look = l }
     }
 
-    private func row(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
-        HStack(spacing: 10) {
-            Text(title)
-                .kickerStyle(dark ? .white.opacity(0.82) : Palette.muted, size: 10)
-                .frame(width: stacked ? 54 : nil, alignment: .leading)
-                .fixedSize()
-            content()
+    @ViewBuilder private func row(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        if labelsAbove {
+            VStack(alignment: .leading, spacing: 7) {
+                Text(title).kickerStyle(dark ? .white.opacity(0.82) : Palette.muted, size: 10)
+                content()
+            }
+        } else {
+            HStack(spacing: 10) {
+                Text(title)
+                    .kickerStyle(dark ? .white.opacity(0.82) : Palette.muted, size: 10)
+                    .frame(width: stacked ? 54 : nil, alignment: .leading)
+                    .fixedSize()
+                content()
+            }
         }
     }
 

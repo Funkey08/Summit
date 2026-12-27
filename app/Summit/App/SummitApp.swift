@@ -147,6 +147,8 @@ struct SummitApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            // ⌘P toggles the Expedition's plan rail, so no Print item.
+            CommandGroup(replacing: .printItem) {}
             CommandMenu("Go") {
                 ForEach(Array(AppTab.allCases.enumerated()), id: \.element) { i, t in
                     Button(t.title) { withAnimation(Motion.page) { model.show(t) } }

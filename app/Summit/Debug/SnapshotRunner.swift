@@ -77,6 +77,14 @@ enum SnapshotRunner {
         var shots: [(String, (AppModel) -> Void)] = [
             ("01-expedition", { m in m.tab = .expedition }),
             ("02-expedition-90min", { m in m.selectDuration(90) }),
+            // The poster with its plan rail slid out (day, and the night-winter look of 17).
+            ("01c-expedition-settings-open", { m in m.tab = .expedition; m.planRailOpen = true }),
+            ("01d-expedition-settings-open-night", { m in
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night, season: .winter)
+                m.planRailOpen = true
+            }),
+            ("02c-expedition-90min-settings-open", { m in m.selectDuration(90); m.planRailOpen = true }),
             ("03-atlas", { m in m.tab = .atlas }),
             ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),

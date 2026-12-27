@@ -70,6 +70,8 @@ final class AppModel {
     var atlasFocus: String?
     /// The peak shown large in the poster view (opened from the Atlas route panel), if any.
     var poster: String?
+    /// Whether the Expedition's plan rail is slid out (UI only; never stored).
+    var planRailOpen = false
     /// The mountain being sketched.
     var sketch: CustomMountainParams
     /// The season chosen on the Sketch page (nil = any season). Surprise me keeps to it.
