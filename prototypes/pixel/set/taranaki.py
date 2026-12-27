@@ -30,8 +30,8 @@ PAL = {
         sky=['#5d96d2', '#6aa2d9', '#7aaedf', '#8cbae4', '#a0c7e8', '#b6d4ec'],
         sun='#fffbea', cloud=['#ffffff', '#e6edf3', '#c6d3e0', '#a5b6ca'],
         snow=['#f5f7fa', '#cfd9e6'],
-        rock=['#bba092', '#a3897c', '#8a7268', '#715e58', '#5a4c4a'],
-        scrub=['#acaa7c', '#93936a', '#7b7e5a', '#65694b', '#51573f'],
+        rock=['#a69a88', '#8e8272', '#776c5f', '#61584e', '#4b4540'],     # pm10: grey-brown scoria, not mauve
+        scrub=['#a0a272', '#868a5e', '#6e754d', '#59613f', '#465034'],
         forest=['#344530', '#263426'],
         tus=['#e4c27a', '#c99c50', '#a67a3a', '#7a572c', '#523a22'],
         moss=['#a8ad4c', '#7d8a38', '#58662a'],
@@ -66,7 +66,10 @@ def cone_line(M):
         # pm9 (lead pm8: 'shallower than the photo'): ref-1 is concave, ~37 deg near the summit flaring to ~10 deg
         # at the foot (half the drop within the inner quarter of the half-width)
         dd = min(1.0, d)
-        y = YA + (YH - YA) * (((dd * dd + 4e-4) ** 0.31 - 4e-4 ** 0.31) / ((1 + 4e-4) ** 0.31 - 4e-4 ** 0.31))   # rounded top
+        # pm10 (lead pm9: 'ruler-straight triangle'): more concave (steep upper cone, flaring foot) and a broader
+        # rounded summit dome (e: dome radius ~5 px)
+        e, p = 1.0e-3, 0.56
+        y = YA + (YH - YA) * (((dd * dd + e) ** (p / 2) - e ** (p / 2)) / ((1 + e) ** (p / 2) - e ** (p / 2)))
         if x > sx:
             y += 2.0 * math.sin(math.pi * min(1.0, max(0.0, (d - 0.55) / 0.45)))   # right shoulder (ref-1)
         top[x] = y
@@ -125,14 +128,19 @@ class Scene:
                 # pm9 (lead pm8: 'radial gullies read as combed stripes'): fewer, broader gullies. The flank is a
                 # height field h(u) = -g over the radial angle; spurs between gullies are lit on their left (sun
                 # from the left/north-west, ref-1) and shaded on their right; gully floors darkest
-                u = th * 9.0 * (1 + 0.45 * abs(th)) + (f_rib2(dy * 0.04) - 0.5) * 0.9 + (f_zone(dy * 0.11 + 3) - 0.5) * 0.35
+                u = th * 6.0 * (1 + 0.45 * abs(th)) + (f_rib2(dy * 0.05) - 0.5) * 1.3 + (f_zone(dy * 0.11 + 3) - 0.5) * 0.45
                 g = f_rib(u + 40)
                 slope = f_rib(u + 40 + 0.12) - f_rib(u + 40 - 0.12)     # > 0: ground falls to the right
+                # pm10 (lead pm9: 'radial stripes converging like a sunburst'): each gully/spur starts at its own
+                # depth below the summit, so only a few reach the top and the upper cone stays plain
+                gn = int(math.floor(u + 40.5))
+                start = 6 + 40 * (((gn * 2654435761) >> 7) % 1000) / 1000.0
+                live = dy > start
                 thr = 0.80 - 0.16 * min(1.0, dy / 50.0)
-                gully = g > thr and dy > 8 and y > top[x] + 3
+                gully = live and g > thr and dy > 8 and y > top[x] + 3
                 sl_k = 0.07 + 0.05 * max(0.0, 1 - dy / 30.0)
-                shade_wall = (not gully) and slope > sl_k and dy > 6
-                lit_rib = (not gully) and slope < -sl_k and dy > 6
+                shade_wall = live and (not gully) and slope > sl_k and dy > 6
+                lit_rib = live and (not gully) and slope < -sl_k and dy > 6
                 t = dy / float(YH - YA)
                 zj = (f_zone(x * 0.09) - 0.5) * 0.18
                 veg = t > 0.60 + zj - (0.12 if gully else 0.0)      # scrub creeps up the gullies first
