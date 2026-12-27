@@ -177,7 +177,7 @@ def east_snow(east):
     snow = east & (yy >= 56) & (v > 0.73 - 0.16 * depth)
     # three long ledge bands crossing the face (ref-1: the snow ledges that cross the east face), 2-3 rows,
     # ragged ends, dipping right
-    for (x0, x1, y0, th) in ((168, 200, 66, 2), (150, 214, 84, 2), (132, 226, 100, 3)):
+    for (x0, x1, y0, th) in ((168, 200, 66, 2), (150, 214, 84, 2), (158, 206, 99, 2)):
         e0 = vnoise(W, 5, x0, 1.0)
         for x in range(x0, x1):
             yb = y0 + (x - x0) // 9 + e0[x]
@@ -459,6 +459,63 @@ def north_face(c, north):
     c[north] = out[north]
 
 
+def foot_glaciers(c, M, east, north):
+    """cycle 6 (lead review c5: the foot was one broad flat white band). Seen over the lip, the foot of the
+    mountain is grey rock (the Hornli foot, the Furgg ridge) carrying separate glacier bodies (ref-1, ref-4):
+    the broad Furgg glacier under the Furggen ridge with a rock island, a small field mid-face, the Hornli
+    shoulder snow with a tongue, and the shaded Matterhorn glacier under the north face. Each body has its own
+    ragged top, cosine lobes on its lower edge (depth <= half the lobe width: no drips) and dark rock between."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    fl = 108 + vnoise(W, 11, 301, 2.0)
+    zone = M & (yy >= fl[None, :]) & (yy <= LIP + 1)
+    rn = vnoise2(W + 40, H, 6, 9, 302)
+    sx_ = np.clip((xx + 0.55 * (yy - 108)).astype(int) + 10, 0, W + 39)
+    rib = rn[yy, sx_]                                   # facets elongated along the fall line (down-left)
+    ze, zn = zone & east, zone & north
+    c[ze] = np.where(rib < 0.42, I['mr2'], I['mr1'])[ze]
+    c[zn] = np.where(rib < 0.5, I['mrN1'], I['mrN0'])[zn]
+    # (x0, x1, top, depth at the middle, lobes [(x centre, half width, extra depth)], seed)
+    bodies = [(126, 177, 110, 7, [(146, 8, 7), (166, 5, 2)], 311),
+              (209, 236, 103, 6, [(226, 5, 3)], 313),
+              (241, 266, 113, 5, [(252, 6, 2)], 314)]
+    snow = np.zeros((H, W), bool)
+    for (x0, x1, top, dep, lobes, sd) in bodies:
+        tn = vnoise(W, 4, sd, 1.3)
+        bn = vnoise(W, 6, sd + 50, 0.7)
+        for x in range(x0, x1):
+            u = (x - x0) / max(1, x1 - x0 - 1)
+            d = dep * math.sin(math.pi * u) ** 0.6
+            for (lx, hw, ex) in lobes:
+                if abs(x - lx) < hw:
+                    d += ex * 0.5 * (1 + math.cos(math.pi * (x - lx) / hw))
+            yt = top + tn[x] - int(2 * (1 - math.sin(math.pi * u)))       # body tapers up at both ends
+            yb = int(round(top + d + bn[x]))
+            for y in range(max(yt, 0), min(yb, LIP + 1) + 1):
+                if M[y, x]:
+                    snow[y, x] = True
+    # a rock island (nunatak) in the Furgg glacier, and rock ribs splitting the Hornli shoulder snow
+    for (cx, cy, rx, ry) in ((153, 112, 5, 2), (216, 109, 3, 3)):
+        snow &= ~(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1.0)
+    for _ in range(2):                                           # no 1-row / 1-column snow
+        up = np.zeros_like(snow); up[1:] = snow[:-1]
+        dn = np.zeros_like(snow); dn[:-1] = snow[1:]
+        lf = np.zeros_like(snow); lf[:, 1:] = snow[:, :-1]
+        rt = np.zeros_like(snow); rt[:, :-1] = snow[:, 1:]
+        snow &= (up | dn) & (lf | rt)
+    below = np.zeros_like(snow); below[:-1] = snow[1:]
+    below2 = np.zeros_like(snow); below2[:-2] = snow[2:]
+    lowrow = snow & ~below                                       # the body's lower edge
+    for y, x in zip(*np.nonzero(snow)):
+        lit = east[y, x]
+        # lower two rows of each body in the shade tone (the snout), the rest lit / shaded by face
+        edge = not below[y, x] or not below2[y, x]
+        if lit:
+            c[y, x] = I['snL1'] if edge else I['snL0']
+        else:
+            c[y, x] = I['snN1'] if edge else I['snN0']
+    # (the rock under each snout stays the foot's own rock: a dark 2-row rim read as an icing outline, c6)
+
+
 def matterhorn(c, night):
     r = np.random.default_rng(7)
     M = np.zeros((H, W), bool)
@@ -552,8 +609,8 @@ def matterhorn(c, night):
     for y in range(40, LIP + 2):
         x = hornli_x(y)
         if M[y, x - 1]:
-            c[y, x - 1] = I['snL0'] if (53 <= y <= 61 or 74 <= y <= 86 or y >= 100) else c[y, x - 1]
-            if (53 <= y <= 61 or 74 <= y <= 86 or y >= 100) and M[y, x - 2]:
+            c[y, x - 1] = I['snL0'] if (53 <= y <= 61 or 74 <= y <= 86 or 100 <= y <= 106) else c[y, x - 1]
+            if (53 <= y <= 61 or 74 <= y <= 86 or 100 <= y <= 106) and M[y, x - 2]:
                 c[y, x - 2] = I['snL0']                   # the crest snow is 2 px wide (no 1-px line)
     # summit block (ref-1, ref-2): the top ~10 rows are a darker, steeper block whose right (Hornli) side
     # drops near-vertically under the hooked tip; a thin snow crest along the summit ridge
@@ -577,14 +634,7 @@ def matterhorn(c, night):
             if x + 1 < W and north[y, x + 1]:
                 c[y, x + 1] = I['mrN0']
     # glaciers at the foot (Furgg glacier, the Hornli shoulder snow) seen just above the lip
-    gl = 115 + vnoise(W, 9, 77, 3) + vnoise(W, 3, 78, 0.8)
-    gn = vnoise2(W, H, 7, 3, 104)
-    for x in range(140, 236):
-        for y in range(gl[x], LIP + 2):
-            if east[y, x] or (north[y, x] and y > 112):
-                c[y, x] = I['snL0'] if y - gl[x] < 3 else I['snL1']
-                if y - gl[x] >= 4 and gn[y, x] < 0.22 and False:   # (moraine blocks read as dark squares)
-                    c[y, x] = I['mr2']                      # moraine rock showing through
+    foot_glaciers(c, M, east, north)
     # cycle 3: no 1-row streaks on the east face (a 1-row feature between two equal rows takes their colour)
     for y in range(41, LIP):
         row = c[y].copy()
