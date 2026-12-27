@@ -492,8 +492,8 @@ class Scene:
         # cumulus building on the caldera rim (ref-4, ref-1): bases hidden behind the wall, never in the
         # title corner; one higher cloud over the cone's right
         self.clouds = []
-        for (x, y, w, h) in ((2, 96, 46, 18), (40, 101, 34, 14), (252, 99, 40, 17), (116, 106, 22, 10),
-                             (150, 30, 34, 10)):
+        for (x, y, w, h) in ((2, 87, 50, 22), (42, 93, 36, 16), (250, 90, 44, 20),
+                             (150, 30, 34, 10)):          # pm10: rim heaps sized to the taller wall; lone puff gone
             self.clouds.append((x, y, cloud_sprite(P, r, w, h)))
         land = layer()
         paint_far(P, land)
