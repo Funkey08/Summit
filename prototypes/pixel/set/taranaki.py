@@ -178,7 +178,8 @@ class Scene:
         for x in range(W):
             t0 = 111 - int(round(fa(x * 0.05) * 3 + fb(x * 0.23 + 5) * 2.2))
             for y in range(t0, WY + 1):
-                fg[y, x] = tus[1] if y < t0 + 2 else tus[2] if y < WY - 1 else tus[3]
+                lt = fc(x * 0.07 + 11) > 0.45
+                fg[y, x] = (tus[1] if lt else tus[2]) if y < t0 + 2 else tus[2] if y < WY - 1 else tus[3]
         # leatherwood / Hebe shrubs on the far rim: low ragged dark-olive bumps in clusters of varied size
         sc = P.ramp('scrub')
         x = 2
@@ -194,7 +195,7 @@ class Scene:
                         if 0 <= x + dx < W:
                             fg[y, x + dx] = sc[3] if dx < w / 2 else sc[4]
                 x += w - 1
-            x += 8 + int(r.integers(0, 34))
+            x += 4 + int(r.integers(0, 22))
         # the tarn: far edge at WY, open to the left behind a tussock lobe, near shore wavy, right bank curving in
         def near_y(x):
             return 192 + int(round((fb(x * 0.06) - 0.5) * 8)) - (6 if x < 30 else 0)
@@ -207,14 +208,16 @@ class Scene:
             return int(round(v))
         for y in range(WY, H):
             for x in range(W):
-                if y <= near_y(x) and x <= right_x(y) and x >= left_x(y):
+                if y <= near_y(x) and x <= right_x(y) and x >= left_x(y) and \
+                        y >= WY + int(round(fb(x * 0.13 + 4) * 2.4)):
                     self.water[y, x] = True
         # banks: every non-water pixel below the far edge is tussock sward; a moss lip on the water's edge
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
                     continue
-                fg[y, x] = tus[2] if (x + y // 3) % 7 else tus[2]
+                pa = fa(x * 0.045 + y * 0.11) * fc(y * 0.09 + x * 0.02)
+                fg[y, x] = tus[3] if pa > 0.42 else (tus[1] if pa < 0.06 and y > 150 else tus[2])
         for y in range(WY, H):
             for x in range(W):
                 if self.water[y, x]:
@@ -226,9 +229,9 @@ class Scene:
         # the near water edge: dark wet row under the moss lip (2 px, broken)
         # tussock clumps, back to front, bigger when nearer; none on the water
         clumps = []
-        for k in range(110):
+        for k in range(170):
             y = int(r.integers(WY + 2, H + 6))
-            x = float(r.integers(-6, W + 6))
+            x = float(r.integers(-6, W + 6)) if k < 100 else float(r.integers(224, W + 6))
             xi, yi = int(min(W - 1, max(0, x))), int(min(H - 1, y))
             if self.water[yi, xi]:
                 continue
