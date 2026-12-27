@@ -248,7 +248,7 @@ class Scene:
                 for y in range(LAKE1 - h - 1, LAKE1 + 1):
                     if 0 <= x < W:
                         self.lake[y, x] = False
-                        fg[y, x] = pa[3] if (x - cx) % 3 else pa[4]
+                        fg[y, x] = pa[3] if ((x - cx) // 2) % 2 else pa[4]
         # the near paramo: golden ichu with olive wet patches (2-D noise, ref-4), values darkening toward us
         for x in range(W):
             xq = (x // 2) * 2
@@ -282,7 +282,7 @@ class Scene:
                            (64, 186), (72, 190), (80, 188), (70, 196), (88, 193)):
             near = (base - 160) / 40.0
             for j in range(2 + int(rr.random() * 3)):          # a little stand of spikes, varied height
-                x = cx + j * 3 + int(rr.random() * 2)
+                x = cx + j * 4 + int(rr.random() * 2) * 2
                 b = base + int(rr.random() * 3) - 1
                 hgt = int(4 + 4 * near + rr.random() * 3)
                 for y in range(b - hgt, b + 1):
