@@ -312,8 +312,8 @@ def paint_nwall(P, img, night):
         cx_ = gx + (YC - 80) * k + (vnoise(67)(YC * 0.2 + gx) - 0.5) * 3
         gully |= (np.abs(XC - cx_) < w + d * 0.03) & (d > 3)
     c = np.where(gully, g[5], c)
-    foot = 40 + vnoise(68)(XC * 0.08) * 22 - np.clip(XC - 60, 0, 60) * 0.25
-    tr = (d > foot) | (gully & (d > foot - 14 + vnoise(69)(XC * 0.4) * 6))
+    foot = 40 + vnoise(68)(XC * 0.08) * 22 - np.clip(XC - 60, 0, 60) * 0.25 - np.clip(XC - 64, 0, 44) * 1.25   # c7: no rock fang into the forest
+    tr = (d > foot) | (gully & (d > foot - 14 + vnoise(69)(XC * 0.4) * 6)) | (XC > 84 + (vnoise(70)(YC * 0.3) - 0.5) * 4)   # c7: forested toe
     # two benches stepping the cliffs (ref-1 left: forested ledges between cliff bands), each with a stand on
     # top and a shaded cliff step below, broken where gullies cut them
     # c4: the bench belts read as vines on bare rock (lead-review-c3): only the rock steps remain, forest
