@@ -25,6 +25,10 @@ LAND = dict(
     # narrow strips only (compact rock patches go back to snow)
     ribs=dict(line=2200, above=1900, slope_wall=42, slope_rib=30, conv=5.0, k=0.006, s_min=40, s_max=200),
     rock_elong=4.5, snow_above=(3850, 36),             # the summit dome white (ref-1)
+    # cycle 9 (lead review c8: "rounded rock outcrops round the summit"): wide rock runs above 3,300 m keep
+    # only their middle 70%, so small round patches melt into the ice and the rest narrow toward the fall line
+    # (scratch c9_rn_var.py 3300 0.7 0.02)
+    rock_runs=dict(above=3300, keep=0.7, min_w=0.02),
     # poster licence (as Fuji): the forest wall squeezed, the freed rows given to the lake for the mirror
     squash=(0.56, 0.45, True),
     shade_clean=dict(area=0.03, elong=3.0, lit_area=0.012),

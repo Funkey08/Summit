@@ -272,6 +272,23 @@ def materials(sc, m):
                 drop = rk & ~keep[comp]
                 mat[drop] = SNOW
                 print(f"    rock_elong: {n} rock regions, kept {int(keep[1:].sum())}")
+        if "rock_runs" in m:
+            # cycle 9 (opt-in): wide rounded rock patches on a snow dome read as stickers; keep only the middle
+            # `keep` of every horizontal rock run above `above` m, so each patch narrows toward its fall line
+            # and reads as a cleaver (its full height stays)
+            rr = m["rock_runs"]
+            rk = terr & (mat == ROCK) & (np.nan_to_num(h, nan=0) > rr["above"])
+            for y in np.nonzero(rk.any(axis=1))[0]:
+                row = rk[y]
+                d = np.diff(np.concatenate([[0], row.astype(np.int8), [0]]))
+                st, en = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]
+                for a, b in zip(st, en):
+                    w = b - a
+                    if w < rr.get("min_w", 0.01) * W:
+                        continue
+                    cut = int(w * (1 - rr["keep"]) / 2)
+                    mat[y, a:a + cut] = SNOW
+                    mat[y, b - cut:b] = SNOW
         if "rock_above" in m:
             ra = m["rock_above"]
             mat[(np.nan_to_num(h, nan=0) > ra[0]) & (np.nan_to_num(sl, nan=0) > ra[1])] = ROCK
