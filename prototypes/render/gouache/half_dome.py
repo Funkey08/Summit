@@ -257,6 +257,19 @@ def render(mode, out, OW, OH):
     person(820, 700, 2.4, P['person'][4], P['person'][1], P['skin'])
     rect(cv, 828, 650, 8, 6, P['window'] if not night else P['person'][1])
     jx, jy = 900, 652
+    # a mule deer doe and fawn crossing the granite apron (big ears, black-tipped tail)
+    def deer(x, yb, sc, c, c2):
+        for lx in (-7, -4, 5, 8):
+            line(cv, [(x + lx * sc, yb - 12 * sc), (x + lx * sc, yb)], c2, 1.6 * sc)
+        spoly(cv, [(x - 10 * sc, yb - 12 * sc), (x - 9 * sc, yb - 19 * sc), (x + 6 * sc, yb - 20 * sc), (x + 10 * sc, yb - 13 * sc), (x, yb - 10 * sc)], c)
+        poly(cv, [(x + 6 * sc, yb - 19 * sc), (x + 10 * sc, yb - 29 * sc), (x + 13 * sc, yb - 28 * sc), (x + 10 * sc, yb - 17 * sc)], c)
+        spoly(cv, [(x + 10 * sc, yb - 30 * sc), (x + 17 * sc, yb - 27 * sc), (x + 16 * sc, yb - 25 * sc), (x + 10 * sc, yb - 26 * sc)], c)
+        for side in (-1, 1):
+            spoly(cv, [(x + 11 * sc, yb - 30 * sc), (x + (11 + side * 3) * sc, yb - 35 * sc), (x + (12 + side * 4) * sc, yb - 31 * sc)], c)
+        oval(cv, x - 10 * sc, yb - 16 * sc, 1.6 * sc, 2.6 * sc, P['bear'])
+        oval(cv, x - 8 * sc, yb - 15 * sc, 2.4 * sc, 2.6 * sc, P['apron'])
+    deer(360, 744, 2.0, mix(P['bark'], P['apron3'], 0.35), P['bark2'])
+    deer(410, 742, 1.4, mix(P['bark'], P['apron3'], 0.35), P['bark2'])
     oval(cv, jx, jy, 8, 5, P['jay'])
     poly(cv, [(jx + 4, jy - 4), (jx + 8, jy - 14), (jx + 10, jy - 4)], P['jay2'])
     circle(cv, jx + 8, jy - 5, 3.4, P['jay2'])
