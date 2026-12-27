@@ -80,6 +80,20 @@ def put(img, x, y, c):
         img[int(y), int(x)] = c
 
 
+def vnoise2(seed, n=64):
+    """2-D value noise (smoothstep bilinear on a random grid): patches, never plaid or stripes."""
+    g = rng(seed).random((n, n))
+
+    def f(x, y):
+        xi, yi = int(math.floor(x)), int(math.floor(y))
+        tx, ty = x - xi, y - yi
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a, b = g[yi % n, xi % n], g[yi % n, (xi + 1) % n]
+        c, d = g[(yi + 1) % n, xi % n], g[(yi + 1) % n, (xi + 1) % n]
+        return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
+    return f
+
+
 def profile(pts, seed=0, rough=0.0):
     xs = np.arange(W) + 0.5
     px, py = zip(*pts)
@@ -207,7 +221,7 @@ def paint_wall(P, img, top, side, seed, night):
     The wall stops at its foot, where the flat valley floor begins (left wall: left of the foot line)."""
     mo = P.ramp('moor')
     cr = P.ramp('crag')
-    n1, n2 = vnoise(seed), vnoise(seed + 1)
+    n1, n2 = vnoise(seed), vnoise2(seed + 1)
     for x in range(W):
         t = top[x]
         if t >= H:
@@ -220,8 +234,8 @@ def paint_wall(P, img, top, side, seed, night):
             k = 1 if side == 'right' else 2
             if d < 2:
                 k = max(0, k - 1)
-            if n1(x / 16.0 + 100) + n2(y / 4.0 + 50) > 1.42:
-                k = min(3, k + 1)                     # tussock patches (long blobs along the slope)
+            if n2(x / 12.0, y / 6.0) > 0.78:
+                k = min(3, k + 1)                     # tussock patches (2-D noise, sparse)
             img[y, x] = mo[k]
     # crag bands: dark rock outcrops of varied length following the slope (ref-1 left wall)
     r = rng(seed + 7)
@@ -289,23 +303,23 @@ def paint_floor(P, img):
     sc = P.ramp('scree')
     wa = P.ramp('water')
     n = vnoise(41)
-    n2 = vnoise(42)
+    n2 = vnoise2(42)
     fl = np.full((H, W), -1, dtype=np.int16)
     for y in range(FLOOR_Y - 4, H):
         for x in range(W):
             d = (y - FLOOR_Y) / (H - FLOOR_Y)
-            # value by distance (lighter far, darker near) with broad tussock/bog patches (blobs, no stripes)
-            k = 0 if d < 0.25 else 1 if d < 0.7 else 2
-            if n(x / 14.0 + 3) + n2(y / (3.0 + d * 6) + 9) > 1.35:
-                k = min(3, k + 1)
+            # tussock and bog patches (2-D noise, stretched flat by perspective), darker toward the viewer
+            v = n2(x / 16.0, y / (2.5 + d * 9)) + d * 0.5
+            k = 0 if v < 0.3 else 1 if v < 1.02 else 2
             fl[y, x] = mo[k]
     # gravel outwash beside the stream (ref-4): patches, not stripes
     for y in range(FLOOR_Y, H):
         cx = stream_x(y)
+        d = (y - FLOOR_Y) / (H - FLOOR_Y)
         w = 3 + (y - FLOOR_Y) * 0.25
         for x in range(int(cx - w * 2.2), int(cx + w * 2.2) + 1):
-            if 0 <= x < W and n(x / 6.0 + 50) + n2(y / 2.5 + 70) > 1.25:
-                fl[y, x] = sc[1] if n2(x / 5.0 + 30) > 0.5 else sc[0]
+            if 0 <= x < W and n2(x / 5.0 + 20, y / (1.5 + d * 5) + 20) > 0.66:
+                fl[y, x] = sc[0] if n2(x / 3.0 + 40, y / 2.0) > 0.5 else sc[1]
     # the stream: 1 px far, widening toward the viewer, a lit edge on the far bank
     for y in range(FLOOR_Y + 2, H):
         cx = stream_x(y)
