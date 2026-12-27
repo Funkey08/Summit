@@ -759,7 +759,15 @@ class Scene:
         paint_sky(P, img, 98, calm=70)                          # band seams at y 75 and 96: none in the title rows
         self.skyset = set(P.ramp('sky'))
         if night:
-            paint_orb(P, img, 276, 20, 4.6, crescent=True)      # a waxing crescent over the High Sierra
+            # c7 (findings-c6: the same crescent sprite in every night scene): a first-quarter-plus moon, the lit
+            # side toward the set sun in the west (left), a crisp flat disc cut by its own shadow ellipse
+            mr, mcx, mcy = 5.2, 276, 21
+            for y in range(int(mcy - mr) - 1, int(mcy + mr) + 2):
+                for x in range(int(mcx - mr) - 1, int(mcx + mr) + 2):
+                    if math.hypot(x + 0.5 - mcx, y + 0.5 - mcy) <= mr and \
+                            ((x + 0.5 - mcx - mr * 0.55) / (mr * 0.75)) ** 2 + ((y + 0.5 - mcy) / mr) ** 2 > 1:
+                        img[y, x] = P('sun')
+        self.moon_disc = (np.hypot(XC - 276, YC - 21) <= 6.0) if night else None
         self.sky = img.copy()
         land = img.copy()
         paint_far(P, land)
@@ -829,6 +837,7 @@ class Scene:
         mark('sky', img)
         if self.night:
             draw_stars(P, img, self.stars, fi, NF, sky=self.skyset)
+            img[self.moon_disc] = self.sky[self.moon_disc]          # c7: no star inside the moon's dark limb
         mark('stars', img)
         # clouds behind the hero and the High Sierra's far ridge? no: the cumulus stands over the far ridge
         land_mask = self.land != self.sky

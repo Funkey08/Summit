@@ -663,7 +663,20 @@ class Scene:
         paint_sky(P, img, 100, calm=70)
         sky = img.copy()
         if night:
-            paint_orb(P, img, 262, 22, 4.6, crescent=True)
+            # c7 (findings-c6: the same crescent sprite in every night scene): a thin waning crescent, lit side
+            # to the east (right), tilted as seen near the equator, a crisp flat shape
+            mr, mcx, mcy = 4.2, 262, 22
+            moon = np.zeros((H, W), bool)
+            for y in range(int(mcy - mr) - 1, int(mcy + mr) + 2):
+                for x in range(int(mcx - mr) - 1, int(mcx + mr) + 2):
+                    if math.hypot(x + 0.5 - mcx, y + 0.5 - mcy) <= mr and \
+                            math.hypot(x + 0.5 - mcx + mr * 0.4, y + 0.5 - mcy - mr * 0.25) >= mr * 0.92:
+                        moon[y, x] = True
+            nb = np.zeros((H, W), int)                                   # no lone moon pixel at the horn tips
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nb += np.roll(np.roll(moon, dy, 0), dx, 1)
+            img[moon & (nb >= 2)] = P('sun')
+        self.moon_disc = (np.hypot(XC - 262, YC - 22) <= 5.0) if night else None
         self.skyb = img.copy()                                          # c6: sky + moon; stars twinkle in frame()
         self.stars = star_field(9, 150, 64) if night else None
         self.skyset = set(P.ramp('sky'))
@@ -746,6 +759,7 @@ class Scene:
         mark('sky', img)
         if self.stars is not None:
             draw_stars(self.P, img, self.stars, fi, NF, sky=self.skyset)          # whole-loop harmonics
+            img[self.moon_disc] = self.skyb[self.moon_disc]         # c7: no star inside the moon's dark limb
         mark('stars', img)
         lm = self.base != self.skyb
         img[lm] = self.base[lm]
