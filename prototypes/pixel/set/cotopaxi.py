@@ -22,7 +22,7 @@ PEAK = 'cotopaxi'
 FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps
 SX, SY = 160, 44                    # summit (crater rim centre), native px (ref-1: centred)
 HZ = 139                            # eye level = the lagoon (summit 13 deg above it: ~97 art px)
-LAKE0, LAKE1 = 135, 141             # the thin lagoon strip (rows)
+LAKE0, LAKE1 = 135, 143             # the thin lagoon strip (rows)
 TONGUES = [(126, 6, 5), (139, 5, 8), (151, 7, 4), (166, 6, 9), (180, 5, 5), (193, 7, 7)]   # (x, half-width, depth)
 
 PAL = {
@@ -383,10 +383,29 @@ class Scene:
         lsky = lum[P.ramp('sky')[4]]
         ys, xs = np.nonzero(self.lake)
         src = img.copy()
+        # the cone's mirror (calm morning air, ref-1/ref-3): the strip is seen at a grazing angle, so each water row
+        # averages a 13-row band of the scene above the far shore: ridge at the far edge, the dark ash, then the ice
+        # cap as a pale wedge near our shore, centred under the summit (lead pm8: the lagoon showed no cone)
+        lsrc = np.array(lum)[src]
+        if not hasattr(self, 'mirror_map'):
+            self.mirror_map = {}
+            for nm in ('snow', 'scoria', 'ash', 'ridge', 'far'):
+                rp = P.ramp(nm)
+                for i, c in enumerate(rp):
+                    self.mirror_map[int(c)] = int(rp[min(len(rp) - 1, i + 1)])
+        S = 11
         for y, x in zip(ys, xs):
-            sy = LAKE0 - 1 - (y - LAKE0) * 3
-            mix = 0.25 + 0.24 * ((y - LAKE0) // 2)          # the near water shows more sky sheen (ref-1: silver strip)
-            v = (1 - mix) * lum[src[sy, x]] + mix * lsky
+            d = y - LAKE0
+            s1 = LAKE0 - 1 - (d // 2) * 2 * S               # 2-row bands (no 1-px hairline rows)
+            s0 = max(0, s1 - 2 * S + 1)
+            mix = 0.12 + 0.05 * (d // 2)                    # a little sky sheen, more toward us
+            v = (1 - mix) * float(lsrc[s0:s1 + 1, x].mean()) + mix * lsky
+            band = src[s0:s1 + 1, x]
+            vals, cnt = np.unique(band, return_counts=True)
+            mc = int(vals[np.argmax(cnt)])
+            if mc in self.mirror_map:                        # land/ice: its own colour a shade deeper (a mirror)
+                img[y, x] = self.mirror_map[mc]
+                continue
             k = int(np.argmin([abs(v - w) for w in wl]))
             img[y, x] = wa[min(len(wa) - 1, max(0, k))]
         # ripples: short light dashes drifting one whole pixel per 6 frames, periodic in the loop (72 / 6 = 12 px)
