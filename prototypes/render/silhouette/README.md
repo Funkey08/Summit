@@ -14,9 +14,20 @@ Every ridge is real geography: the layers are the 401-sample ridgelines in
 - `scene.py` - colour scripts (noon / night / dusk) and the generic layered scene.
 - `render.py` - per-peak configs (snow, facet slope, moon, windows, foreground) and the entry point.
 
-Run (deterministic, ~20-40 s per image, < 400 MB):
+- `bands.py` - (cycle 2) ray-casts 9-11 distance bands from the cached elevation tiles with the app's
+  own projection (tools/mountains: dem, scene.raycast), and for every band's visible ground stores the
+  ground normal and a snow flag per screen pixel. Snow = altitude line lowered in gullies (concave
+  ground) and raised on ribs, never on rock steeper than `slope_max`. Cached in
+  `~/.hermes/cache/scratch/summit-night/F-silhouette/<id>-bands.{json,npz}` (~35 s, ~830 MB peak).
+  Peaks with `dem_bands=True` in render.py use these layers; light/shade facets come from the normals
+  and a per-peak sun direction (Hörnli ridge on the Matterhorn, real gullies on Fuji), islands smaller
+  than `min_cells` are dropped (needs scipy).
 
-    nice uv run --with numpy --with pillow python render.py fuji matterhorn
+Run (deterministic, ~10-50 s per image):
+
+    nice uv run --with numpy --with pillow --with tifffile --with imagecodecs --with pyproj python bands.py fuji matterhorn
+    nice uv run --with numpy --with pillow --with scipy python render.py fuji matterhorn
+    SIL_OUT=/some/dir ...render.py   # render somewhere else (scratch) first
 
 Output: `~/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette/` -
 `<peak>-h12.00-app.png`, `<peak>-h21.00-app.png` (1280x820, 3x supersampled) and
