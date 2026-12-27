@@ -25,6 +25,9 @@ LAND = dict(
 # regions under 4,000 px at 2x merged (scratch tm_var_c7.py, variant c)
 LAND = dict(LAND, forest_smooth=dict(mat=T.GRASS, k=0.03, thr=0.5, min_area=0.002),
             tone_smooth=dict(k=0.035, mats=[T.ROCK]), min_area=4000)
+# cycle 9 (lead review c8: "front ridge with a curled hook spur at x 175-200, y 440-470"): open the fynbos
+# stands with a disk of 0.8% of the width, so thin tongues along the ridges go back to the cliff rock
+LAND["forest_smooth"] = dict(LAND["forest_smooth"], open=0.008)
 # night: the moon-lit tone left one pale round spot and one dark round patch on the table face; compact
 # light/shade regions on the cliffs take the mid tone
 LAND_NIGHT = dict(LAND, shade_clean=dict(area=0.01, elong=2.5, lit_area=0.01, mats=[T.ROCK]))
@@ -41,6 +44,12 @@ DAY = dict(
     water=(44, 122, 156), water_mix=0.9, water_dark=1.0, ripple=(236, 244, 240),
     sand=(232, 218, 186), foam=(248, 248, 240), wet=(196, 180, 150),
 )
+# cycle 9 (auditor set10: "the lavender table is close in value to the sky at thumbnail size; darken the
+# cliffs"): less haze at the table's distance and darker, warmer grey sandstone, so the table stands as one
+# mid-dark plane against the pale horizon sky
+DAY = dict(DAY, haze_amt=[0.0, 0.14, 0.2, 0.4],
+           pal=dict(DAY["pal"], rock=[(62, 66, 84), (82, 84, 100), (108, 108, 120)],
+                    grass=[(44, 62, 70), (56, 76, 76), (74, 92, 80)]))
 
 NIGHT = dict(
     sun_az=40, sun_alt=35, tone_edges=[0.5, 0.82], moon_light=True,

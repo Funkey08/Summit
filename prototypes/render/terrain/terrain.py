@@ -203,6 +203,12 @@ def materials(sc, m):
         cap = tl + fs.get("over", 150) if fm == FOREST else fs.get("below")
         if cap is not None:
             f &= np.nan_to_num(h, nan=1e9) < cap
+        if fs.get("open"):
+            # cycle 9 (opt-in): a disk opening (radius `open` x width) removes thin tongues and hooked spurs of
+            # the stand that the box vote leaves along ridges (Table Mountain's curled fynbos spur)
+            r = fs["open"] * W
+            core = ndi.distance_transform_edt(f) > r
+            f = (ndi.distance_transform_edt(~core) <= r) & f
         f = ndi.binary_fill_holes(f) & terr
         comp, n = ndi.label(f)
         if n:
