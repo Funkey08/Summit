@@ -444,6 +444,48 @@ def banana(img, P, cx, base, h):
         put(img, cx + dx, top + dy, fe[0] if dy < 0 else fe[1])
 
 
+def belt_masses(P):
+    """c6: the late-morning belt as heaped cumulus (lead-review-c5: no flat white strips with level bases).
+    cloud_masses gives separate masses; each sprite is then reshaped: heaped crown (taller in the middle,
+    rounded ends), a base that is not ruled (ends lifted, a few notches), and a grey shaded lower third with
+    the darkest tone in a broken band at the foot, so every mass sits in the air with its own shadow."""
+    masses = cloud_masses(P, 419, 4, 290, 110, gaps=[(116, 152), (230, 250)], size=(12, 40),
+                          height=(7, 12), step=(0.5, 0.35), front=[(44, 26, 9), (180, 34, 11), (262, 20, 8)],
+                          jitter=12, scraps=[(126, 120, 14, 5), (252, 116, 12, 4)])
+    rp = P.ramp('cloud')
+    rn = rng(420)
+    for m in masses:
+        s = m['spr']
+        h, w = s.shape
+        on = s >= 0
+        n = vnoise(int(rn.random() * 1000))
+        for x in range(w):
+            ys = np.nonzero(on[:, x])[0]
+            if len(ys) == 0:
+                continue
+            u = (x + 0.5) / w
+            top, bot = ys[0], ys[-1]
+            # lift the base toward both ends (a rounded foot, never a ruled one) plus a few notches
+            lift = int(round((1 - math.sin(math.pi * u)) ** 1.6 * min(5, h * 0.35) + (n(x * 0.3) > 0.78) * 1))
+            nb = bot - lift
+            s[nb + 1:bot + 1, x] = -1
+            if nb <= top:
+                s[:, x] = -1
+                continue
+            col = s[top:nb + 1, x]
+            hh = nb - top + 1
+            sh0 = top + int(round(hh * (0.5 + 0.12 * (n(x * 0.21 + 5) - 0.5))))   # shade line wanders
+            for y in range(top, nb + 1):
+                if y >= nb - (1 if n(x * 0.5 + 9) > 0.45 else 0):
+                    s[y, x] = rp[3]
+                elif y >= sh0:
+                    s[y, x] = rp[2]
+                elif s[y, x] == rp[3]:
+                    s[y, x] = rp[2]
+            del col
+    return masses
+
+
 def paint_near(P, img):
     lw = P.ramp('lawn')
     m = YC >= NEAR[XX]
@@ -472,9 +514,7 @@ class Scene:
         if not night:
             # c4: the late-morning cloud belt lying on the forest just under the rock (ref-4) as the set's
             # separate cumulus masses (pixlib cloud_masses), with two gaps where the forest shows through
-            masses = cloud_masses(P, 417, 6, 286, 109, gaps=[(118, 150), (232, 248)], size=(10, 34),
-                                  height=(3, 9), front=[(40, 24, 6), (176, 30, 7)], jitter=7,
-                                  scraps=[(128, 117, 16, 4), (252, 113, 11, 3)])   # c5: wisps in the gaps
+            masses = belt_masses(P)                                     # c6: heaped, shaded, varied
             paint_masses(land, masses, 0.0, mask=(YY < ROCK_FOOT[XX] - 4))
             paint_masses(land, masses, 0.0, scraps=True, mask=(YY < ROCK_FOOT[XX] - 4))
         despeckle(land, mask=(land != sky) & (YY > 40), passes=1)       # crown and forest only
