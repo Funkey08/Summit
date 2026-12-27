@@ -168,12 +168,12 @@ def divide(c):
                 n = 'sn1' if shade else 'sn0'
                 if shade and sh[y, x] > 0.72:
                     n = 'sn2'
-                if not shade and sh[y, x] < 0.14 and y - top[x] > 3:
+                if not shade and sh[y, x] < 0.06 and y - top[x] > 3:
                     n = 'gr0'                                   # rock ribs through the snow
             else:
                 d = y - snowline[x]
                 n = 'gr1' if d < 6 else 'gr2'
-                if d < 4 and gul[x]:
+                if d < 2 + (x * 13) % 5 and gul[x]:
                     n = 'sn2'                                   # ragged snow tongues on the rock
             c[y, x] = I[n]
     return top
