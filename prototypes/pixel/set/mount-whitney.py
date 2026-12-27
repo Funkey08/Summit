@@ -350,7 +350,9 @@ class Scene:
                         e = abs(u) ** pe + abs(v) ** pe
                         if e <= 1.0 and yy < H:
                             val = u * 0.45 + v * 0.9
-                            c = bank[0] if val < -0.4 else bank[1] if val < 0.3 else bank[2]
+                            c = bank[1] if val < 0.3 else bank[2]
+                            if (u + 0.3) ** 2 + (v + 0.45) ** 2 < 0.42:
+                                c = bank[0]                    # pm10: a rounded sunlit crown, not stripe bands
                             if e > 0.62 and v > 0.25:
                                 c = bank[3]
                             if v > 0.55 and e > 0.8 or (u > 0.7 and e > 0.85 and v > -0.2):
