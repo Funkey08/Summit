@@ -1,0 +1,91 @@
+"""Matterhorn from the Riffelsee (east shore) as a screen-printed park poster.
+
+Run: nice uv run --with numpy --with pillow --with tifffile --with imagecodecs --with pyproj python matterhorn.py [app] [wall]
+"""
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import terrain as T  # noqa: E402
+
+LAND = dict(
+    treeline=2250, forest_slope=40, grass_slope=3.0, grass_below=2300,
+    grass_above=(2300, 3050, 28),                 # alpine turf on the gentle ground below the moraines
+    # August snowline (scene config): glaciers and gentle high slopes white, steep faces bare
+    snow=dict(line=3300, amp=140, wavelength_m=1100, slope_lo=30, slope_max=52, slope_m_per_deg=24,
+              sun_az=180, aspect_m=180, seed=11),
+    haze_km=[1.2, 6.0, 11.0], lake_tol=1.2, lake_max_m=600, mode=9,
+)
+
+SKY_EDGES = [1.5, 4.5, 8.0, 11.5, 15.0, 18.5, 22.0]
+
+DAY = dict(
+    sun_az=140, sun_alt=50, tone_edges=[0.55, 0.84],
+    sky_edges=SKY_EDGES,
+    sky=[(240, 234, 214), (222, 230, 226), (196, 220, 230), (168, 204, 228), (140, 186, 222),
+         (116, 166, 214), (96, 146, 204), (80, 128, 192)],
+    haze=(160, 182, 212), haze_amt=[0.0, 0.2, 0.36, 0.5], snow_haze=0.2,
+    pal=dict(snow=[(164, 182, 216), (226, 234, 244), (252, 251, 244)],
+             rock=[(66, 64, 86), (110, 98, 104), (160, 138, 122)],
+             forest=[(36, 60, 62), (52, 80, 70), (76, 104, 78)],
+             grass=[(84, 98, 74), (116, 122, 82), (152, 150, 96)]),
+    water=(56, 106, 150), water_mix=0.42, water_dark=0.94, ripple=(240, 240, 230),
+    bank=(42, 50, 50), tuft=(60, 72, 62), heads=(246, 244, 232),
+)
+
+NIGHT = dict(
+    sun_az=150, sun_alt=35, tone_edges=[0.55, 0.86],
+    sky_edges=SKY_EDGES,
+    sky=[(92, 86, 140), (78, 74, 130), (64, 62, 118), (52, 50, 104), (42, 42, 90), (34, 34, 78),
+         (26, 28, 66), (20, 22, 56)],
+    haze=(80, 78, 132), haze_amt=[0.0, 0.16, 0.32, 0.44], snow_haze=0.25,
+    pal=dict(snow=[(118, 126, 184), (172, 178, 222), (224, 228, 248)],
+             rock=[(30, 28, 60), (44, 40, 78), (62, 56, 100)],
+             forest=[(18, 24, 48), (24, 32, 58), (32, 42, 70)],
+             grass=[(26, 30, 58), (34, 40, 70), (44, 50, 82)]),
+    water=(28, 32, 72), water_mix=0.42, water_dark=0.92, ripple=(176, 180, 226),
+    stars=True, star=(250, 246, 226),
+    moon=(283.0, 16.5, 11.0), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
+    bank=(14, 16, 36), tuft=(22, 24, 48), heads=(150, 152, 196),
+)
+
+DAWN = dict(
+    sun_az=75, sun_alt=6, tone_edges=[0.25, 0.55], shadow_below=3500,
+    sky_edges=SKY_EDGES,
+    sky=[(250, 222, 186), (246, 208, 182), (232, 196, 186), (208, 184, 194), (176, 170, 198),
+         (146, 154, 196), (118, 136, 188), (96, 118, 178)],
+    haze=(170, 160, 194), haze_amt=[0.0, 0.2, 0.36, 0.48], snow_haze=0.25,
+    pal=dict(snow=[(150, 150, 200), (246, 200, 190), (255, 228, 204)],
+             rock=[(62, 56, 92), (168, 96, 92), (214, 130, 104)],
+             forest=[(34, 40, 70), (48, 54, 80), (70, 70, 90)],
+             grass=[(60, 62, 90), (84, 82, 100), (110, 104, 108)]),
+    water=(80, 88, 150), water_mix=0.4, water_dark=0.95, ripple=(252, 222, 196),
+    bank=(36, 32, 58), tuft=(52, 46, 74), heads=(250, 226, 214),
+)
+
+
+def extras(style):
+    def f(img, sc, lab, ss):
+        return T.shore_bank(img, style["bank"], 0.95, seed=8, tuft_color=style["tuft"], heads=style.get("heads"))
+    return f
+
+
+def main():
+    t0 = time.time()
+    sc = T.Scene("matterhorn", fov=42.0, exag=1.0, summit_x=0.46, summit_y=0.27, dmax_km=40, d0=4.0)
+    which = sys.argv[1:] or ["app", "wall"]
+    if "app" in which:
+        sc.cast(2560, 1640)
+        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/matterhorn-h12.00-app.png", extras(DAY))
+        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/matterhorn-h21.00-app.png", extras(NIGHT))
+        print(f"app done {time.time() - t0:.0f}s")
+    if "wall" in which:
+        sc.summit_y = 0.28
+        sc.cast(3840, 2400)
+        T.render(sc, DAWN, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/matterhorn.png", extras(DAWN))
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()

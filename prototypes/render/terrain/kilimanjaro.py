@@ -1,0 +1,127 @@
+"""Kilimanjaro (Kibo) from Moshi as a screen-printed park poster.
+
+Telephoto framing (fov 30 deg, as ref-1 / ref-6), vertical exaggeration 1.35x.
+Run: nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python kilimanjaro.py [app] [wall]
+"""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+from PIL import ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import terrain as T  # noqa: E402
+
+LAND = dict(
+    treeline=2900, forest_slope=40, grass_slope=2.0, grass_below=1300,
+    grass_above=(2900, 4300, 30),                  # heath and moorland above the forest
+    snow=dict(line=5600, amp=80, wavelength_m=2500, slope_lo=22, slope_max=36, slope_m_per_deg=25, seed=9),
+    haze_km=[6.0, 16.0, 26.0], mode=9,
+)
+
+SKY_EDGES = [1.0, 2.6, 4.6, 6.8, 9.0, 11.2, 13.4]
+
+DAY = dict(
+    sun_az=60, sun_alt=55, tone_edges=[0.62, 0.88],
+    sky_edges=SKY_EDGES,
+    sky=[(246, 230, 196), (238, 228, 204), (216, 224, 216), (188, 214, 222), (160, 198, 220),
+         (134, 180, 214), (112, 162, 206), (94, 144, 196)],
+    haze=(168, 184, 204), haze_amt=[0.0, 0.25, 0.44, 0.55], snow_haze=0.15,
+    pal=dict(snow=[(186, 198, 224), (236, 240, 246), (254, 252, 246)],
+             rock=[(92, 82, 104), (128, 104, 112), (166, 134, 124)],
+             forest=[(30, 58, 52), (42, 74, 58), (64, 96, 64)],
+             grass=[(112, 112, 74), (150, 140, 86), (186, 166, 98)]),
+    cloud=[(252, 248, 238), (222, 226, 232)],
+    bank=(54, 44, 36), tree=(34, 40, 34),
+)
+
+NIGHT = dict(
+    sun_az=60, sun_alt=40, tone_edges=[0.62, 0.9],
+    sky_edges=SKY_EDGES,
+    sky=[(92, 86, 140), (78, 74, 130), (64, 62, 118), (52, 50, 104), (42, 42, 90), (34, 34, 78),
+         (26, 28, 66), (20, 22, 56)],
+    haze=(80, 78, 132), haze_amt=[0.0, 0.16, 0.32, 0.42], snow_haze=0.2,
+    pal=dict(snow=[(124, 132, 188), (178, 184, 224), (228, 232, 250)],
+             rock=[(36, 32, 68), (50, 44, 84), (66, 58, 104)],
+             forest=[(18, 24, 48), (24, 32, 58), (32, 42, 70)],
+             grass=[(30, 32, 60), (38, 40, 70), (48, 50, 82)]),
+    cloud=[(120, 120, 172), (92, 92, 148)],
+    stars=True, star=(250, 246, 226),
+    moon=(343.0, 12.0, 11.0), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
+    bank=(14, 16, 36), tree=(10, 12, 28),
+)
+
+DAWN = dict(
+    sun_az=100, sun_alt=7, tone_edges=[0.3, 0.6], shadow_below=4600,
+    sky_edges=SKY_EDGES,
+    sky=[(252, 214, 160), (250, 198, 150), (240, 182, 150), (218, 168, 160), (186, 156, 172),
+         (150, 142, 176), (120, 126, 172), (96, 110, 164)],
+    haze=(200, 160, 170), haze_amt=[0.0, 0.22, 0.4, 0.5], snow_haze=0.15,
+    pal=dict(snow=[(162, 150, 198), (246, 204, 196), (255, 234, 214)],
+             rock=[(78, 60, 96), (146, 88, 100), (196, 118, 108)],
+             forest=[(34, 36, 62), (46, 46, 70), (66, 62, 80)],
+             grass=[(70, 58, 82), (100, 80, 92), (134, 104, 100)]),
+    cloud=[(252, 226, 206), (220, 180, 186)],
+    bank=(40, 30, 48), tree=(26, 20, 36),
+)
+
+
+def acacia(dr, x, base, s, col):
+    """Umbrella thorn: thin forked trunk and a flat, wide, layered crown."""
+    th = s * 0.06
+    top = base - s * 0.62
+    dr.polygon([(x - th, base), (x + th, base), (x + th * 0.6, top), (x - th * 0.6, top)], fill=col)
+    for dx in (-0.22, 0.26):
+        dr.line([(x, base - s * 0.35), (x + dx * s, top - s * 0.02)], fill=col, width=max(1, int(th * 1.1)))
+    w = s * 0.75
+    dr.ellipse([x - w, top - s * 0.14, x + w, top + s * 0.06], fill=col)
+    dr.ellipse([x - w * 0.7, top - s * 0.24, x + w * 0.6, top - s * 0.04], fill=col)
+
+
+def extras(style, cloud_seed=4):
+    def f(img, sc, lab, ss):
+        W, H = img.size
+        dr = ImageDraw.Draw(img)
+        # cloud belt at its real altitude (about 2,700-3,700 m) on the forest band, ~20 km out
+        from geo import elevation_angle
+        y_lo = sc.hy - float(elevation_angle(2700.0, 21000.0, sc.h0)) * sc.ppy
+        y_hi = sc.hy - float(elevation_angle(3700.0, 21000.0, sc.h0)) * sc.ppy
+        rng = np.random.default_rng(cloud_seed)
+        xs = np.linspace(-20, W + 20, 90)
+        for k, col in enumerate(style["cloud"][::-1]):
+            ph = rng.uniform(0, 6.28, 3)
+            top = y_hi + (y_lo - y_hi) * (0.15 + 0.2 * k) + (y_lo - y_hi) * 0.35 * (
+                np.sin(xs / W * 9 + ph[0]) * 0.6 + np.sin(xs / W * 23 + ph[1]) * 0.4)
+            bot = y_lo + (y_lo - y_hi) * (0.15 - 0.1 * k) + (y_lo - y_hi) * 0.15 * np.sin(xs / W * 7 + ph[2])
+            pts = [(float(a), float(b)) for a, b in zip(xs, top)] + \
+                  [(float(a), float(b)) for a, b in zip(xs[::-1], bot[::-1])]
+            dr.polygon(pts, fill=col)
+        # near ground: a dark farm bank with umbrella thorns
+        T.shore_bank(img, style["bank"], 0.9, seed=12, tufts=True, tuft_color=style["bank"])
+        rng = np.random.default_rng(21)
+        for x, sz in [(0.07, 0.16), (0.16, 0.1), (0.84, 0.2), (0.93, 0.12), (0.3, 0.07)]:
+            acacia(dr, x * W, H * (0.93 + 0.01 * rng.random()), sz * H, style["tree"])
+        return img
+    return f
+
+
+def main():
+    t0 = time.time()
+    sc = T.Scene("kilimanjaro", fov=30.0, exag=1.35, summit_x=0.56, summit_y=0.36, dmax_km=90, d0=40.0)
+    which = sys.argv[1:] or ["app", "wall"]
+    if "app" in which:
+        sc.cast(2560, 1640)
+        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/kilimanjaro-h12.00-app.png", extras(DAY))
+        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/kilimanjaro-h21.00-app.png", extras(NIGHT))
+        print(f"app done {time.time() - t0:.0f}s")
+    if "wall" in which:
+        sc.summit_y = 0.37
+        sc.cast(3840, 2400)
+        T.render(sc, DAWN, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/kilimanjaro.png", extras(DAWN))
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
