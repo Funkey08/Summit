@@ -1,0 +1,455 @@
+"""Mount Batur (1,717 m) from Trunyan across Lake Batur, Bali (pixel set, Track B slot 4).
+
+The view (references/mount-batur, ref-1 from the Trunyan cemetery shore, ref-2 the jetty panorama): a low,
+broad young cone with a double summit (main crater rim, lower western top on the left) sitting inside the
+huge Batur caldera, its long level dark-green wall behind on both sides, Abang's forested slope entering at
+the right edge; the upper cone olive-brown/grey scoria with gullies, the lower two-thirds green casuarina and
+scrub, old blackish lava fields at the left foot (ref-3); Toya Bungkah's band of red-tile and tin roofs and
+trees along the far shore, fish-farm rafts (ref-4); green-turquoise wind-rippled lake (ref-1, ref-6); on the
+near Trunyan shore a dark volcanic-stone temple wall with a split gate and a 7-tier meru thatched in black
+ijuk, an orange-tiled jetty pavilion (ref-6), coconut palms, frangipani, bananas and a jukung canoe.
+Noon, night (rim lights of Penelokan/Kintamani, warm shore lights) and the climbers' dawn (06:00: calm
+mirror, headlamps at the crater rim, the cone lit by the sun rising behind the viewer).
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/mount-batur.py --out <dir>
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, despeckle, Palette, paint_sky, paint_orb,
+                    star_field, draw_stars, cloud_sprite, blit, tree, make_lut, paint_lake, light_streaks,
+                    Glitter, save_still, check_png, check_frame, mark)
+
+PEAK = 'mount-batur'
+NF = 72
+WY = 128                       # far shore / lake level row (native)
+SX, SY = 210, 62               # main summit (66 % of the width)
+
+PAL = {
+    'noon': dict(
+        sky=['#3a7cce', '#4889d6', '#5a98de', '#72aae4', '#8ebeea', '#b0d2ef'],
+        sun='#fffbea', cloud=['#ffffff', '#e3eaf2', '#bccbdc', '#96a8c0'],
+        far=['#7f9f93', '#6b8c80', '#5a7a70'],
+        abang=['#4f7f48', '#3d6a3c', '#2e5532', '#213f28'],
+        cone=['#86a05a', '#6f8a4b', '#5a733f', '#465c35'],
+        scoria=['#a68f70', '#8d7a62', '#736556', '#5b5149'],
+        lava=['#54473f', '#3d3430', '#2c2624'],
+        roof=['#bf5a3a', '#8e402e'], tin=['#9aa6ab', '#76828a'], wall=['#e8dfcc', '#c2b6a2', '#8c8274'],
+        trunk=['#80664f', '#544236'],
+        water=['#a9dacf', '#80c6ba', '#5fafa6', '#4a9a94', '#3b8483', '#2f7072', '#255d62'], glint='#ffffff',
+        sand=['#6a625b', '#4e4844', '#38332f'], stone=['#8a8780', '#6c6a66', '#504f4d'],
+        ijuk=['#3c3633', '#272320', '#1a1715'], pav=['#e48c3e', '#b4652c'], bloom='#fbf3df',
+        win='#5c5a5c', lamp='#5c5a5c', bird='#2b3446', star='#ffffff', star2='#ffffff', headlamp='#fff4c8',
+    ),
+    'night': dict(
+        sky=['#05080f', '#09101f', '#0e182f', '#142241', '#1b2c51', '#253860'],
+        sun='#f1edd8', cloud=['#66759d', '#505e87', '#3d4a71', '#2c3758'],
+        far=['#2a3956', '#24314c', '#1f2a43'],
+        abang=['#1a2633', '#16202c', '#121a24', '#0e141c'],
+        cone=['#2f3c55', '#283449', '#222c3f', '#1c2435'],
+        scoria=['#46506e', '#3b4561', '#323a54', '#2a3147'],
+        lava=['#1c1e2a', '#171822', '#12131b'],
+        roof=['#2a2836', '#1f1e2a'], tin=['#3a4256', '#2c3345'], wall=['#4a4f62', '#3a3f52', '#2d3244'],
+        trunk=['#1d1a22', '#141218'],
+        water=['#3a4e7e', '#2c3c68', '#223157', '#1b294a', '#15213f', '#101a34', '#0b1429'], glint='#f1edd8',
+        sand=['#1d1f26', '#17181e', '#111217'], stone=['#30333f', '#262934', '#1d1f28'],
+        ijuk=['#14131a', '#0f0e14', '#0a090e'], pav=['#5a4a4a', '#433739'], bloom='#6c7290',
+        win='#ffcf6e', lamp='#ffb04a', bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8', headlamp='#fff4c8',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+XS = np.arange(W)
+XX, YY = np.meshgrid(np.arange(W), np.arange(H))
+XC, YC = XX + 0.5, YY + 0.5
+
+
+def interp(pts):
+    xs, ys = zip(*pts)
+    return np.interp(XS + 0.5, xs, ys)
+
+
+# the cone's skyline traced from ref-1 (cone base ~3.3x its height, long concave left flank with the lower
+# western top, main crater rim a broad notched crest, the right flank shorter and steeper)
+CONE = interp([(84, WY + 2), (104, 125), (122, 120), (140, 113), (154, 104), (164, 95), (171, 87), (176, 80),
+               (180, 76), (184, 75), (188, 76), (192, 77), (196, 73), (200, 67), (205, 63), (209, 62),
+               (213, 62), (216, 63), (219, 65), (223, 69), (229, 77), (238, 89), (248, 101), (259, 112),
+               (271, 121), (286, WY + 2)])
+CONE = CONE + (vnoise(31)(XS * 0.35) - 0.5) * 1.2 * (CONE < WY - 3)
+CONE = np.round(CONE).astype(int)
+
+
+def wall_top():
+    n = vnoise(41)
+    base = interp([(0, 103), (40, 105), (90, 108), (140, 110), (220, 110), (280, 108), (320, 107)])
+    return np.round(base + (n(XS * 0.06) - 0.5) * 2.2 + (n(XS * 0.31 + 50) - 0.5) * 0.9).astype(int)
+
+
+WALL = wall_top()
+ABANG = np.round(interp([(276, 140), (288, 118), (298, 104), (308, 94), (320, 86)])
+                 + (vnoise(43)(XS * 0.4) - 0.5) * 1.6).astype(int)
+SHORE = np.round(interp([(0, 178), (60, 177), (120, 180), (170, 184), (220, 185), (270, 183), (320, 181)])
+                 + (vnoise(47)(XS * 0.2) - 0.5) * 1.5).astype(int)
+
+
+def paint_far(P, img):
+    """The caldera wall: one level hazy band, a lit top row and broad shaded folds, no stripes."""
+    fr = P.ramp('far')
+    n2 = vnoise2(52)
+    m = (YY >= WALL[XX]) & (YY < WY)
+    v = n2(np.floor(XC / 2) * 0.12, YC * 0.2)
+    c = np.where(v > 0.62, fr[2], np.where(v < 0.3, fr[0], fr[1]))
+    c = np.where(YY == WALL[XX], fr[0], c)
+    img[m] = c[m]
+
+
+def paint_abang(P, img):
+    ab = P.ramp('abang')
+    n2 = vnoise2(57)
+    m = (YY >= ABANG[XX]) & (YY < SHORE[XX])
+    v = n2(XC * 0.22, YC * 0.22)
+    d = YY - ABANG[XX]
+    c = np.where(v > 0.6, ab[2], np.where(v < 0.32, ab[0], ab[1]))
+    c = np.where((d > 6) & (v > 0.74), ab[3], c)
+    img[m] = c[m]
+    # canopy crowns on the skyline: small lumps (no comb)
+    r = rng(58)
+    x = 278
+    while x < W:
+        t = ABANG[min(W - 1, x)]
+        w = 3 + int(r.random() * 3)
+        for k in range(w):
+            hh = int(round(1.6 * math.sin(math.pi * (k + 0.5) / w)))
+            for j in range(hh):
+                put(img, x + k, t - 1 - j, ab[0] if k < w // 2 else ab[1])
+        x += w + int(r.random() * 2)
+
+
+def paint_cone(P, img, tod):
+    """Upper cone olive-brown scoria with radial gullies, lower green casuarina/scrub in tongues up the
+    gullies, old blackish lava at the left foot (ref-3)."""
+    sc, co, lv = P.ramp('scoria'), P.ramp('cone'), P.ramp('lava')
+    m = (YY >= CONE[XX]) & (YY < WY) & (XX >= 80) & (XX < 290)
+    a = (WY - YC) / (WY - SY)                                   # 0 at the shore, 1 at the summit
+    xq = np.floor(XC / 2) * 2 + 1
+    phi = np.arctan2(xq - SX, np.maximum(YC - SY + 4, 1))       # fall-line angle from the summit
+    g = vnoise(61)(phi * 34 + 40)                               # gullies: constant along the fall line
+    g2 = vnoise(62)(phi * 13 + 10)
+    n2 = vnoise2(63)
+    rough = n2(XC * 0.18, YC * 0.3)
+    # scoria / green boundary: higher on the gully floors (green tongues climb them), with 2-D wobble
+    edge = 0.52 + (g2 - 0.5) * 0.22 + (rough - 0.5) * 0.12 - (g > 0.62) * 0.08
+    upper = a > edge
+    right = (xq - SX) > (YC - SY) * 0.15                        # the eastern (sun-away at noon) half
+    shade = right.astype(int) + (g > 0.66)                      # gully shade streaks, 2 px quantized
+    lit = (g < 0.3) & ~right
+    s_idx = np.clip(np.where(lit, 0, 1 + shade), 0, 3)
+    c = np.array(sc)[s_idx]
+    # green: crowns of casuarina/scrub as 2-D patches, darker in the gullies and on the right
+    gv = n2(XC * 0.35 + 30, YC * 0.45)
+    g_idx = np.clip(1 + right.astype(int) + (gv > 0.66) - (gv < 0.3) + (g > 0.7), 0, 3)
+    c = np.where(upper, c, np.array(co)[g_idx])
+    # the lit scoria crest row under the summit skyline (no outline: one value step)
+    c = np.where((YY == CONE[XX]) & (a > 0.6), sc[0] if tod != 'night' else sc[0], c)
+    # old lava fields at the left foot: blocky black-brown tongues following the fall line, patched with grass
+    lvn = n2(XC * 0.12 + 7, YC * 0.5 + 3)
+    lava = (XX > 100) & (XX < 172) & (a < 0.36 + (g2 - 0.5) * 0.2) & (lvn > 0.42) & (YY < WY - 1)
+    lv_idx = np.clip((n2(XC * 0.5, YC * 0.6) > 0.55).astype(int) + (g > 0.6), 0, 2)
+    c = np.where(lava, np.array(lv)[lv_idx], c)
+    grass = lava & (n2(XC * 0.6 + 90, YC * 0.6) > 0.72)
+    c = np.where(grass, co[2], c)
+    img[m] = c[m]
+    despeckle(img, mask=m, passes=2)
+    return m
+
+
+def paint_village(P, img, night, lights):
+    """Toya Bungkah / Songan along the far shore: a continuous low band of red-tile and tin roofs, walls,
+    trees and a few shrines, 2-3 px houses (6 m at 3.5 km)."""
+    r = rng(71)
+    ab = P.ramp('abang')
+    # a dark tree/garden band first
+    for x in range(86, 300):
+        h_ = 2 + int(vnoise(72)(x * 0.3) * 2.5)
+        for j in range(h_):
+            y = WY - 1 - j
+            if y >= max(CONE[x], WALL[x]) - (1 if x > 270 else 0):
+                put(img, x, y, ab[1] if j < h_ - 1 else ab[0])
+    x = 92
+    while x < 292:
+        w = 2 + int(r.random() * 2)
+        if r.random() < 0.72:
+            y = WY - 1 - (r.random() < 0.4)
+            roof = P('roof', 0) if r.random() < 0.55 else P('tin', 0)
+            for k in range(w):
+                put(img, x + k, y - 1, roof)
+                put(img, x + k, y, P('wall', 0 if k < w - 1 else 1) if not night else P('wall', 2))
+            if night and r.random() < 0.55:
+                put(img, x + w - 1, y, P('win'))
+                lights.append((x + w - 1, y))
+        x += w + int(r.random() * 3)
+    # fish-farm rafts (karamba) offshore: short rows of small dark squares on the water, drawn later
+
+
+def palm(img, P, x0, base, h, lean, seed, fronds=7):
+    """A coconut palm: a curved 2-3 px trunk and a crown of drooping fronds (2 px thick, lit tops)."""
+    ab, tr = P.ramp('abang'), P.ramp('trunk')
+    r = rng(seed)
+    top = (x0 + lean, base - h)
+    for k in range(h + 1):
+        u = k / h
+        x = x0 + lean * u ** 1.8
+        y = base - k
+        w = 3 if u < 0.5 else 2
+        for dx in range(w):
+            put(img, int(round(x)) + dx, y, tr[0] if dx == 0 else tr[1])
+    cx, cy = int(round(top[0])) + 1, top[1]
+    angs = sorted(r.random() * 0.25 + i / fronds for i in range(fronds))
+    for f in angs:
+        th = math.pi * (1.05 + 0.9 * f)                         # fan from left to right, upper half
+        ln = 13 + r.random() * 7
+        dxv, dyv = math.cos(th), math.sin(th)
+        for k in range(int(ln)):
+            u = k / ln
+            x = cx + dxv * k
+            y = cy + dyv * k * 0.7 + (u ** 2) * ln * 0.55       # droop
+            put(img, x, y, ab[0] if u < 0.6 else ab[1])
+            put(img, x, y + 1, ab[2])
+            if u > 0.2 and k % 2 == 0:                          # leaflets hanging from the rachis
+                put(img, x, y + 2, ab[2] if u < 0.7 else ab[3])
+    for dx in (-1, 0, 1, 2):                                    # the nut cluster
+        put(img, cx + dx - 1, cy + 1, tr[1])
+        put(img, cx + dx - 1, cy + 2, ab[3])
+
+
+def meru(img, P, cx, base, tiers, w0, night, lights):
+    """A Balinese meru: a stone base and `tiers` black ijuk roofs narrowing upward, dark wood between."""
+    st, ij = P.ramp('stone'), P.ramp('ijuk')
+    bw = w0 - 4
+    for y in range(base - 5, base + 1):                         # stone base (bebaturan)
+        for x in range(cx - bw // 2, cx + bw // 2 + 1):
+            put(img, x, y, st[0] if y == base - 5 else (st[1] if x < cx + bw // 2 else st[2]))
+    y = base - 6
+    for t in range(tiers):
+        w = max(5, int(round(w0 - t * (w0 - 5) / max(1, tiers - 1))))
+        for x in range(cx - w // 2, cx + w // 2 + 1):           # eaves flare: 2 rows, lit top
+            put(img, x, y, ij[0] if x <= cx else ij[1])
+            put(img, x, y - 1, ij[1] if abs(x - cx) < w // 2 else ij[0])
+        for x in range(cx - w // 2 + 1, cx + w // 2):
+            put(img, x, y - 2, ij[1])
+        y -= 3
+        for x in range(cx - 1, cx + 2):                         # the dark wooden storey between roofs
+            put(img, x, y + 0, ij[2])
+        y -= 1
+    for k in range(3):                                          # the finial
+        put(img, cx, y - k, P('stone', 0) if k else ij[0])
+
+
+def temple(img, P, night, lights):
+    """Trunyan's temple on the near shore: a dark volcanic-stone wall with coping, a candi bentar split gate,
+    a 7-tier meru and a small 3-tier one behind the wall, frangipani and bananas."""
+    st = P.ramp('stone')
+    x0, x1 = 6, 118
+    meru(img, P, 34, SHORE[34] - 6, 7, 21, night, lights)
+    meru(img, P, 96, SHORE[96] - 6, 3, 11, night, lights)
+    # shrines' small pavilion (bale) with orange tiles between the meru
+    pv = P.ramp('pav')
+    for x in range(56, 70):
+        put(img, x, SHORE[60] - 13, pv[0] if x < 63 else pv[1])
+        put(img, x + (1 if x < 69 else 0), SHORE[60] - 12, pv[1])
+    for y in range(SHORE[60] - 11, SHORE[60] - 5):
+        put(img, 57, y, P('trunk', 1))
+        put(img, 58, y, P('trunk', 1))
+        put(img, 67, y, P('trunk', 1))
+        put(img, 68, y, P('trunk', 1))
+    for x in range(x0, x1):
+        top = SHORE[x] - 6
+        for y in range(top, SHORE[x] + 1):
+            put(img, x, y, st[0] if y == top else (st[1] if y < SHORE[x] - 1 else st[2]))
+    # candi bentar: two stepped towers with a narrow gap
+    gx = 76
+    for side, xa in ((0, gx - 7), (1, gx + 2)):
+        for k in range(16):
+            y = SHORE[gx] - k
+            half = 3 - (k > 7) - (k > 11) - (k > 14)
+            xs = range(xa + (0 if side == 0 else 0), xa + 5) if half >= 3 else range(xa + 3 - half if side == 0 else xa, xa + half + (2 if side == 0 else 0))
+            for x in xs:
+                c = st[0] if (k in (8, 12) or x == (xa + 4 if side == 0 else xa)) else st[1]
+                put(img, x, y, c)
+    if night:
+        for lx in (gx - 1, gx + 1):
+            put(img, lx, SHORE[gx] - 3, P('lamp'))
+            lights.append((lx, SHORE[gx] - 3))
+
+
+def frangipani(img, P, x, base, h, r):
+    ab, tr = P.ramp('abang'), P.ramp('trunk')
+    for k in range(h // 2):
+        put(img, x, base - k, tr[1])
+        put(img, x + 1, base - k, tr[1])
+    for _ in range(5):
+        cx = x + (r.random() - 0.5) * h * 0.9
+        cy = base - h * 0.6 - r.random() * h * 0.3
+        for yy in range(int(cy) - 1, int(cy) + 2):
+            for xx in range(int(cx) - 2, int(cx) + 2):
+                put(img, xx, yy, ab[0] if yy < cy else ab[1])
+        put(img, int(cx) - 1, int(cy) - 1, P('bloom'))
+
+
+def jetty(img, P, night, lights):
+    """Stone jetty and an orange-tiled pavilion on posts over the water (ref-6), a canoe tied alongside."""
+    st, pv, tr = P.ramp('stone'), P.ramp('pav'), P.ramp('trunk')
+    # the jetty runs out from the shore toward the far side (up the image), narrowing with distance
+    for y in range(166, SHORE[236] + 1):
+        u = (SHORE[236] - y) / (SHORE[236] - 166)
+        hw = int(round(9 - 4 * u))
+        cx = 236 - int(round(6 * u))
+        for x in range(cx - hw, cx + hw + 1):
+            put(img, x, y, st[0] if y < SHORE[236] - 1 and x < cx + hw else st[1])
+        put(img, cx + hw + 1, y, st[2])
+        put(img, cx + hw + 2, y, st[2])
+    # pavilion at the far end: posts + hip roof of orange tile
+    px, py = 230, 166
+    for y in range(py - 7, py + 1):
+        for x in (px - 7, px - 6, px + 5, px + 6):
+            put(img, x, y, tr[1])
+    for k, (dx0, dx1) in enumerate(((-3, 3), (-6, 6), (-9, 9), (-10, 10))):
+        y = py - 13 + k
+        for x in range(px + dx0, px + dx1 + 1):
+            put(img, x, y, pv[0] if x < px + 2 and k < 3 else pv[1])
+    for x in range(px - 10, px + 11):
+        put(img, x, py - 9, tr[1])
+    if night:
+        put(img, px - 1, py - 7, P('lamp'))
+        put(img, px, py - 7, P('lamp'))
+        lights.append((px, py - 7))
+
+
+def canoe(img, P, x, y, ln):
+    """A jukung: a long dark hull (2 rows) with an upturned prow, outrigger float alongside, a person."""
+    tr, wl = P.ramp('trunk'), P.ramp('wall')
+    for k in range(ln):
+        put(img, x + k, y, wl[1] if k < ln - 2 else tr[0])
+        put(img, x + k, y + 1, tr[1])
+    put(img, x - 1, y - 1, wl[1])
+    put(img, x + ln, y - 1, wl[1])
+    for k in range(3, ln - 3):                                  # the outrigger float, nearer, 2 px wide band
+        if k % 6 in (0, 1, 2, 3):
+            put(img, x + k, y + 3, tr[1])
+    for yy in range(y - 4, y):                                  # the paddler
+        put(img, x + ln // 2, yy, P('ijuk', 0))
+        put(img, x + ln // 2 + 1, yy, P('ijuk', 1))
+
+
+class Scene:
+    def __init__(self, tod):
+        self.tod = tod
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'cone', 'abang'}, {'scoria', 'sand'}])
+        self.sky = layer()
+        paint_sky(P, self.sky, WY, calm=70, clamp=True)
+        self.orb = (288, 22, 4.4) if night else (292, 16, 5.0)
+        paint_orb(P, self.sky, *self.orb, crescent=night)
+        self.skyset = set(P.ramp('sky'))
+        r = rng(19)
+        # cumulus building on the caldera rim (ref-4, ref-1): bases hidden behind the wall, never in the
+        # title corner; one higher cloud over the cone's right
+        self.clouds = []
+        for (x, y, w, h) in ((2, 86, 46, 18), (40, 92, 34, 14), (250, 90, 40, 17), (118, 98, 22, 10)):
+            self.clouds.append((x, y, cloud_sprite(P, r, w, h)))
+        land = layer()
+        paint_far(P, land)
+        paint_abang(P, land)
+        self.cone_mask = paint_cone(P, land, tod)
+        self.lights = []
+        paint_village(P, land, night, self.lights)
+        self.land = land
+        self.stars = star_field(5, 140, 100) if night else None
+        self.lut = make_lut(P, ['water', 'scoria', 'cone', 'far', 'abang', 'sky', 'cloud', 'lava'],
+                            mix=0.55, flatten={'scoria': 2, 'cone': 2})
+        self.glitter = Glitter(P, self.orb[0] - 4, WY + 3, 176, n=26, seed=1000)
+        # rim lights at night: Penelokan/Kintamani along the caldera's left rim, strings with gaps
+        self.rim = []
+        if night:
+            rr = rng(81)
+            x = 2
+            while x < 110:
+                if vnoise(82)(x * 0.08) > 0.38:
+                    self.rim.append((x, WALL[x] + 1 + int(rr.random() < 0.3)))
+                x += 2 + int(rr.random() * 4)
+        # near shore: dark volcanic sand + stone, temple, palms, jetty, canoe
+        near = layer()
+        sd = P.ramp('sand')
+        n2 = vnoise2(90)
+        for x in range(W):
+            for y in range(SHORE[x], H):
+                d = y - SHORE[x]
+                v = n2((x + 0.5) * 0.2, (y + 0.5) * 0.3)
+                near[y, x] = sd[0] if d == 0 else (sd[1] if v < 0.55 or d < 3 else sd[2])
+        temple(near, P, night, self.lights)
+        rf = rng(91)
+        for (x, h) in ((14, 12), (112, 10), (130, 9)):
+            frangipani(near, P, x, SHORE[x] - 1, h, rf)
+        for (x, h) in ((122, 11), (138, 8)):
+            tree(near, x, SHORE[x] - 1, h, 'palm', P.ramp('abang'), P.ramp('trunk'), rf)
+        jetty(near, P, night, self.lights)
+        self.near = near
+        fg = layer()
+        palm(fg, P, 300, H + 2, 96, -10, 7, fronds=8)
+        palm(fg, P, 152, H + 2, 40, 4, 9, fronds=6)
+        self.fg = fg
+
+    def frame(self, fi=0):
+        P, night = self.P, self.night
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.full(W, WY - 20), sky=self.skyset)
+        mark('stars', img)
+        for x, y, spr in self.clouds:
+            blit(img, spr, x, y)
+        mark('clouds', img)
+        stamp(img, self.land)
+        for (x, y) in self.rim:
+            put(img, x, y, P('win'))
+        mark('land', img)
+        upper = img.copy()
+        paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=night, calm=6, shimmer=0.6,
+                   shimmer_grow=0.08)
+        mark('water-detail', img)
+        # fish-farm rafts offshore of the far shore (ref-4)
+        for (rx, ry, n) in ((54, 131, 5), (150, 130, 3), (262, 132, 4)):
+            for k in range(n):
+                for dx in range(3):
+                    put(img, rx + k * 4 + dx, ry, P('trunk', 1) if not night else P('sand', 0))
+                put(img, rx + k * 4 + 1, ry - 1, P('tin', 1))
+        if night:
+            light_streaks(P, img, [(x, y) for (x, y) in self.lights if y < WY] + self.rim[::3], WY, fi, NF)
+        else:
+            self.glitter.draw(img, fi)
+        mark('glitter', img)
+        canoe(img, P, 160, 166, 18)
+        stamp(img, self.near)
+        stamp(img, self.fg)
+        mark('near', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P), palette_raw=sc.P.raw_entries)
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
