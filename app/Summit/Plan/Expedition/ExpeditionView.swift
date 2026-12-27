@@ -15,12 +15,17 @@ struct ExpeditionView: View {
     @State private var summit: CGPoint?
     /// The land's top edge across the scene (view coordinates, before the open shift).
     @State private var skyline: [CGFloat] = []
+    /// The title block's bounds (window coordinates), kept clear of stars.
+    @State private var titleBounds: CGRect?
 
     /// The plan rail's width (including its inset from the window edge).
-    static let railWidth: CGFloat = 336
+    static let railWidth: CGFloat = 318
     static let railInset: CGFloat = 14
-    /// The poster's outer margin.
-    static let margin: CGFloat = 44
+    /// The poster's outer margin: the wordmark's left edge, so the logo, the title and
+    /// the hint line start on one vertical.
+    static let margin: CGFloat = TopBar.leading
+    /// The bottom margin (the hint line and the controls).
+    static let footMargin: CGFloat = 40
     /// Room kept clear for Plan + Begin (about 260 px) and a gap, right of the title.
     static let controlsReserve: CGFloat = 330
     /// How far the scene slides left while the rail is open (at most the frame's spare width).
@@ -39,7 +44,10 @@ struct ExpeditionView: View {
                 GeometryReader { geo in
                     let full = max(geo.size.width, geo.size.height * 16 / 9)
                     let shift = open ? min(full - geo.size.width, Self.openShift) : 0
-                    SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
+                    // No stars under the title block: a star between two letters reads as
+                    // punctuation (a dot turned into a colon). Only those few stars go.
+                    let clear = titleBounds.map { [$0.offsetBy(dx: shift, dy: 0).insetBy(dx: -10, dy: -8)] } ?? []
+                    SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look, starClearings: clear)
                         .frame(width: full, height: geo.size.height)
                         .offset(x: -shift)
                 }
@@ -60,10 +68,10 @@ struct ExpeditionView: View {
             // A flat band of shade along the foot of the poster keeps the hint line and the
             // controls readable on bright snow and sand (a gradient, never a blur).
             LinearGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .black.opacity(0.16), location: 0.5),
-                                   .init(color: .black.opacity(0.36), location: 1)],
+                                   .init(color: .black.opacity(0.2), location: 0.5),
+                                   .init(color: .black.opacity(0.44), location: 1)],
                            startPoint: .top, endPoint: .bottom)
-                .frame(height: 190)
+                .frame(height: 200)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .allowsHitTesting(false)
 
@@ -93,22 +101,35 @@ struct ExpeditionView: View {
                 PosterTitle(maxWidth: max(240, room - left),
                             maxHeight: geo.size.height * 0.38 - top,
                             windowScale: min(1, max(0.8, geo.size.width / 1280)))
+                    .background {
+                        GeometryReader { g in
+                            Color.clear.preference(key: PosterTitleBoundsKey.self, value: g.frame(in: .named("poster")))
+                        }
+                    }
                     .padding(.leading, left)
                     .padding(.top, top)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .ignoresSafeArea()
+            .onPreferenceChange(PosterTitleBoundsKey.self) { value in
+                MainActor.assumeIsolated {
+                    // Whole points, so a sub-point relayout never rebuilds the scene.
+                    let r = value.map { CGRect(x: $0.minX.rounded(), y: $0.minY.rounded(),
+                                               width: $0.width.rounded(), height: $0.height.rounded()) }
+                    if r != titleBounds { titleBounds = r }
+                }
+            }
 
             if !open {
                 PosterHint()
                     .padding(.leading, Self.margin)
-                    .padding(.bottom, Self.margin)
+                    .padding(.bottom, Self.footMargin)
                     .padding(.trailing, Self.controlsReserve)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .transition(.opacity)
                 PosterControls()
-                    .padding(.trailing, Self.margin - 8)
-                    .padding(.bottom, Self.margin)
+                    .padding(.trailing, Self.footMargin)
+                    .padding(.bottom, Self.footMargin)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : 12)))
             } else {
@@ -125,6 +146,7 @@ struct ExpeditionView: View {
                     .zIndex(2)
             }
         }
+        .coordinateSpace(name: "poster")
         .animation(Motion.respecting(reduceMotion, Motion.page), value: model.plan.peakID)
         .animation(Motion.respecting(reduceMotion, Motion.spring), value: open)
     }
@@ -162,7 +184,7 @@ struct ExpeditionView: View {
         let kickerWidth = CGFloat((model.planMountain.map { PeakFacts(mountain: $0, look: model.look).countryTrail.count }) ?? 20) * 9.6
         var top = Self.titleTop
         for d in discs {
-            let disc = d.offsetBy(dx: -shift, dy: 0).insetBy(dx: -16, dy: -16)
+            let disc = d.offsetBy(dx: -shift, dy: 0).insetBy(dx: -28, dy: -24)
             guard disc.intersects(zone) else { continue }
             let nameFirst = disc.maxY - 20
             let kicker = CGRect(x: Self.margin, y: nameFirst, width: kickerWidth, height: 20)
@@ -173,6 +195,12 @@ struct ExpeditionView: View {
 }
 
 // MARK: - Poster title
+
+/// The poster title block's frame in the poster's coordinates.
+struct PosterTitleBoundsKey: PreferenceKey {
+    static let defaultValue: CGRect? = nil
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) { value = nextValue() ?? value }
+}
 
 /// The peak's name set like a travel poster's: a tracked kicker (country and
 /// route), the name in heavy condensed capitals, a thin rule and a caption line
@@ -369,8 +397,9 @@ struct PosterHint: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Palette.ink)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(Palette.glass))
+                .background(Circle().fill(Palette.paper.opacity(0.92)))
                 .contentShape(Circle())
         }
         .buttonStyle(PressableStyle())
@@ -426,17 +455,21 @@ struct PlanToggle: View {
                         .font(Typo.body(14, .semibold))
                     Text("⌘P")
                         .font(Typo.body(11, .medium))
-                        .opacity(0.6)
+                        .opacity(0.7)
                 }
             }
-            .foregroundStyle(onPaper ? Palette.ink : .white)
+            .foregroundStyle(Palette.ink)
             .padding(.horizontal, onPaper ? 0 : 16)
             .frame(width: onPaper ? 30 : nil, height: onPaper ? 30 : 42)
             .background {
                 if onPaper {
                     Circle().fill(Palette.ink.opacity(0.06))
                 } else {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.glass)
+                    // A paper button (ink on paper, about 12:1) reads on dark trees and bright
+                    // snow alike; a flat offset print in ink, no blur.
+                    RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.ink.opacity(0.35))
+                        .offset(y: 2)
+                    RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.paper)
                 }
             }
             .contentShape(Rectangle())
@@ -501,12 +534,20 @@ struct PlanRail: View {
                         ), showUnit: true)
                     }
                     section("\(model.plan.minutes)-minute peaks") {
-                        FlowLayout(spacing: 6, rowSpacing: 6, justify: true) {
-                            ForEach(model.peaks(for: model.plan.minutes)) { e in
-                                PeakChip(name: e.name, countryCode: e.countryCode, selected: e.id == model.plan.peakID, dark: false, fills: true) {
-                                    withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
+                        // One grid of equal cells (two columns), so the peaks line up in even rows.
+                        let peaks = model.peaks(for: model.plan.minutes)
+                        Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                            ForEach(Array(stride(from: 0, to: peaks.count, by: 2)), id: \.self) { i in
+                                GridRow {
+                                    ForEach(peaks[i..<min(i + 2, peaks.count)]) { e in
+                                        PeakChip(name: e.name, countryCode: e.countryCode, selected: e.id == model.plan.peakID, dark: false, fills: true) {
+                                            withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                                    }
+                                    if i + 1 >= peaks.count { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                                 }
-                                .transition(.opacity.combined(with: .scale(scale: 0.92)))
                             }
                         }
                         .animation(Motion.respecting(reduceMotion, Motion.standard), value: model.plan.minutes)
@@ -552,7 +593,7 @@ struct PlanRail: View {
             .keyboardShortcut(.defaultAction)
             .disabled(m == nil)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 16)
         .padding(.top, 18)
         .padding(.bottom, 20)
         .frame(maxHeight: .infinity, alignment: .top)

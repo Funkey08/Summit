@@ -56,14 +56,22 @@ struct PeakChip: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 FlagView(code: countryCode, height: 11)
-                Text(name)
-                    .font(Typo.body(12.5, selected ? .semibold : .medium))
-                    .lineLimit(1)
-                    .fixedSize()
+                if fills {
+                    // In an equal-width grid cell a long name shrinks a little instead of spilling out.
+                    Text(name)
+                        .font(Typo.body(12.5, selected ? .semibold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                } else {
+                    Text(name)
+                        .font(Typo.body(12.5, selected ? .semibold : .medium))
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
             .frame(maxWidth: fills ? .infinity : nil)
             .foregroundStyle(selected ? Palette.ink : (dark ? .white : Palette.ink))
-            .padding(.horizontal, 12)
+            .padding(.horizontal, fills ? 8 : 12)
             .frame(height: 30)
             .background(
                 Capsule().fill(selected ? Color.white : (dark ? Palette.glass : Palette.ink.opacity(0.06)))

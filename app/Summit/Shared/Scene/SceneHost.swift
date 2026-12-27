@@ -55,9 +55,11 @@ struct SceneHost: View {
     var hourShift: Double = 0
     /// The season drawn; nil = the season of the route's real climbing date.
     var season: Season? = nil
+    /// Areas (view coordinates) where no star is drawn, e.g. behind overlaid type.
+    var starClearings: [CGRect] = []
 
     init(mountain: Mountain, progress: Double, now: Date = .now, focusX: CGFloat? = nil, showTrail: Bool = true,
-         posterLabel: Bool = false, hourShift: Double = 0, season: Season? = nil) {
+         posterLabel: Bool = false, hourShift: Double = 0, season: Season? = nil, starClearings: [CGRect] = []) {
         self.mountain = mountain
         self.progress = progress
         self.now = now
@@ -66,13 +68,32 @@ struct SceneHost: View {
         self.posterLabel = posterLabel
         self.hourShift = hourShift
         self.season = season
+        self.starClearings = starClearings
     }
 
     /// A scene in a chosen look (set-off time and season; the season only where seasons show).
     init(mountain: Mountain, progress: Double, now: Date = .now, focusX: CGFloat? = nil, showTrail: Bool = true,
-         posterLabel: Bool = false, look: SceneLook) {
+         posterLabel: Bool = false, look: SceneLook, starClearings: [CGRect] = []) {
         self.init(mountain: mountain, progress: progress, now: now, focusX: focusX, showTrail: showTrail,
-                  posterLabel: posterLabel, hourShift: look.hourShift(for: mountain), season: look.season(for: mountain))
+                  posterLabel: posterLabel, hourShift: look.hourShift(for: mountain), season: look.season(for: mountain),
+                  starClearings: starClearings)
+    }
+
+    /// The scene without the stars that fall in `starClearings` (nothing else changes).
+    private func clearingStars(_ scene: SceneModel, size: CGSize) -> SceneModel {
+        guard !starClearings.isEmpty, !scene.stars.isEmpty, scene.viewport.width > 0 else { return scene }
+        let k = size.width / scene.viewport.width
+        var s = scene
+        s.stars.removeAll { star in
+            let p = CGPoint(x: (star.point.x - scene.viewport.minX) * k, y: (star.point.y - scene.viewport.minY) * k)
+            return starClearings.contains { $0.contains(p) }
+        }
+        return s
+    }
+
+    /// Part of the scene view's identity: a new clearing means a fresh renderer.
+    private var clearingKey: String {
+        starClearings.map { "\(Int($0.minX)),\(Int($0.minY)),\(Int($0.width)),\(Int($0.height))" }.joined(separator: ";")
     }
 
     @Environment(\.sceneLibraries) private var libs
@@ -95,13 +116,13 @@ struct SceneHost: View {
                             let a = memo.fadeAlpha(at: tl.date)
                             ZStack {
                                 if let under = memo.under, a < 1 {
-                                    MountainSceneView(scene: under, assets: assets, animated: true, showsTrail: showTrail, start: start)
-                                        .id(memo.underID)
+                                    MountainSceneView(scene: clearingStars(under, size: geo.size), assets: assets, animated: true, showsTrail: showTrail, start: start)
+                                        .id("\(memo.underID)|\(clearingKey)")
                                 }
                                 // A new content id means a new view (and a fresh renderer and layer cache):
                                 // the theme's renderer cache only keys on the peak id, hour and progress.
-                                MountainSceneView(scene: scene, assets: assets, animated: true, showsTrail: showTrail, start: start)
-                                    .id(memo.contentID)
+                                MountainSceneView(scene: clearingStars(scene, size: geo.size), assets: assets, animated: true, showsTrail: showTrail, start: start)
+                                    .id("\(memo.contentID)|\(clearingKey)")
                                     .opacity(a)
                             }
                         }
