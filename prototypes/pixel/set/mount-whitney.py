@@ -20,7 +20,7 @@ from pixlib import (W, H, layer, put, stamp, rng, vnoise, Palette, paint_sky, pa
 PEAK = 'mount-whitney'
 FRAME_MS, NF = 90, 72               # 6.5 s loop at 11.1 fps (GIF delays are whole centiseconds)
 SUMMIT_FRAC = None                  # centred: Whitney near the middle of the crest (notes: frame x 750 of 1600)
-SNOW_M, ROCK_M = 4150, 1800         # late spring: snow in the high couloirs only; no forest belt (bare escarpment)
+SNOW_M, ROCK_M = 4300, 1800         # late spring: snow in the high couloirs only; no forest belt (bare escarpment)
 LIGHT = 'left'                      # morning-to-noon sun from the south-east lights the east face's left planes
 BASE_ELEV = 1500                    # the Alabama Hills / Owens Valley floor
 
@@ -252,7 +252,7 @@ class Scene:
         mark('cloud-flank', img)
         # trail + climbers: by day one hiker; at night a string of headlamps if the real climb is at night
         for i, (x, y, vis, p) in enumerate(M.trail):
-            if i % 3 == 0 and vis and 0 <= x < W and 0 <= y < H and self.hero_mask[int(y), int(x)]:
+            if False and i % 3 == 0 and vis and 0 <= x < W and 0 <= y < H and self.hero_mask[int(y), int(x)]:
                 img[int(y), int(x)] = P('trail')
         for j, p in enumerate((0.55,) if not night else (0.35, 0.5, 0.62)):
             hx, hy = (int(round(v)) for v in M.trail_point(p))
