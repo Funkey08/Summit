@@ -315,24 +315,27 @@ def paint_bog(P, img, night, lights):
     for x, y, m in plants:
         hp = max(6, int(round(m * scale_at(y))))
         tw = 2 if hp < 16 else 3
-        fork = y - int(hp * 0.6)
+        fork = y - int(hp * 0.45)
         for yy in range(fork, y + 1):
             for i in range(tw):
                 put(img, x + i, yy, sk[2] if i < tw - 1 else sk[3])   # dead-leaf skirt, shaded right
-        narm = 2 + int(rg.random() * 2)
+        narm = 1 if hp < 12 else 2 + int(rg.random() * 2)     # far plants: one crown on the trunk
         for a in range(narm):
-            dx = int(round((a - (narm - 1) / 2) * max(2, hp * 0.18)))
-            top = fork - int(hp * (0.2 + rg.random() * 0.15))
+            cw = max(3, int(round(hp * (0.6 if narm == 1 else 0.36))))
+            dx = int(round((a - (narm - 1) / 2) * (cw + 1)))
+            top = fork - int(hp * (0.12 + rg.random() * 0.12))
             for yy in range(top, fork + 1):
                 put(img, x + dx, yy, sk[2])
             if tw > 1:
                 for i in range(min(dx, 0), max(dx, 0) + 1):
                     put(img, x + i, fork, sk[2])
-            cw = max(3, int(round(hp * 0.22)))
-            for j in range(2 if cw < 5 else 3):
-                for i in range(cw - (1 if j == 0 else 0)):
-                    xx = x + dx - cw // 2 + i + (1 if j == 0 else 0)
-                    put(img, xx, top - j, hb[0] if (j > 0 and i < cw // 2) else hb[1] if j > 0 else hb[2])
+            rows = 2 if cw < 4 else 3
+            for j in range(rows):                        # a rounded rosette: narrow foot, full middle, lit crown
+                inset = 1 if (j == 0 or (j == rows - 1 and rows == 3)) else 0
+                for i in range(inset, cw - inset):
+                    xx = x + dx - cw // 2 + i
+                    c = hb[2] if j == 0 else (P('tus', 1) if (j == rows - 1 or i < cw // 2) else hb[1])
+                    put(img, xx, top - j, c)
     # giant lobelia columns standing out of the bog (ref-2): 2-5 m, sized by depth, a few near ones tall
     lb = P.ramp('lob')
     for x, y, m in ((40, 168, 3.5), (96, 152, 3.0), (212, 158, 4.0), (262, 176, 4.5), (300, 200, 4.2),
@@ -343,13 +346,13 @@ def paint_bog(P, img, night, lights):
         for j in range(hp):
             u = j / hp
             w = wmax * (0.7 + 0.3 * math.sin(math.pi * min(1.0, u * 1.15)))
-            if u > 0.8:
-                w *= max(0.35, (1 - u) / 0.2)
-            w = max(2, int(round(w)))
+            if u > 0.55:
+                w *= max(0.25, (1 - u) / 0.45)              # the spike tapers to a blunt tip
+            w = max(2, int(round(w + (1 if (j // 2) % 2 == 0 and u < 0.85 else 0))))   # ragged bract edge
             for i in range(w):
                 c = lb[0] if i == 0 else (lb[2] if i == w - 1 and w > 3 else lb[1])
-                if w > 3 and 0 < i < w - 1 and (j + i * 2 + x) % 4 == 0:
-                    c = lb[0] if i < w / 2 else lb[2]        # overlapping bracts: short offset scales
+                if w > 3 and 0 < i < w - 1 and (j // 2 + x) % 5 == 0 and i < w / 2:
+                    c = lb[0]                                # bract rows on the lit side, 2 rows tall
                 put(img, x - w // 2 + i, y - j, c)
     # John Matte Hut: two small cabins (green iron roofs, wooden walls) at the forest edge, left of the river
     for hx, hw in ((56, 6), (64, 5)):
@@ -373,6 +376,8 @@ class Scene:
             r = rng(5)
             for _ in range(60):
                 x, y = int(r.random() * W), int(r.random() ** 1.3 * 80)
+                if math.hypot(x - 268, (y - 22) * 1.8) > 60:
+                    continue                                # stars only in the cloud break around the moon
                 if y < MASSIF[x] - 3 and y < BAKER[x] - 3 and y < SPEKE[x] - 3:
                     img[y, x] = P('star') if r.random() < 0.3 else P('sky', 5)
             cx, cy, rad = 268, 22, 5.0                     # moon in a break of the cloud, right of the title room
