@@ -314,7 +314,12 @@ enum MountainShapes {
     ///   - streaks: number of gullies (the board's 5); they are spread over the snow-covered columns.
     ///   - wander: amplitude of the slow sine of the edge (the board's 12 frame units).
     static func snowCap(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
-                        streaks streakCount: Int? = nil, wander: Double = 12, streakLength: Double = 1) -> [[CGPoint]] {
+                        streaks streakCount: Int? = nil, wander: Double = 12, streakLength: Double = 1,
+                        style: String? = nil, lobes: Int? = nil, fields: [[Double]] = []) -> [[CGPoint]] {
+        if style == "bands" {
+            return bandsCap(ridge, summitY: summitY, base: base, fraction: fraction, seed: seed,
+                            wander: wander, lobes: lobes, fields: fields)
+        }
         guard fraction > 0 else { return [] }
         var r = SceneRNG(seed)
         let line = summitY + fraction * (base - summitY)
@@ -356,6 +361,78 @@ enum MountainShapes {
             if run.count > 2 {
                 let top = Geo.rdp(run.map { CGPoint(x: Double($0) * 4, y: ridge[$0] - 2) }, 1)
                 let bottom = Geo.rdp(run.reversed().map { CGPoint(x: Double($0) * 4, y: edge[$0]) }, 1.4)
+                shapes.append(top + bottom)
+            }
+            run = []
+        }
+        return shapes
+    }
+
+    /// `snow.style: "bands"`: snow as a screen-printed travel poster (the scenery-v3 board's flat cap).
+    /// No streaks, gullies or fingers: one calm lower edge at the snowline with a few broad rounded lobes
+    /// (each hangs at most `wander` below the line and rejoins it with zero slope, so no cusps or teeth).
+    /// The lit/shaded split still comes from the hero's shadow faces, so the cap prints in two flat tones.
+    /// With `fields` ([[x0, x1, depth], ...] in frame units) the cap is replaced by separate ice blocks
+    /// that hug the ridge between x0 and x1 and hang `depth` below it with a rounded foot (Kibo's ice fields).
+    static func bandsCap(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
+                         wander: Double, lobes: Int?, fields: [[Double]]) -> [[CGPoint]] {
+        var edge = [Double](repeating: -1e9, count: ridge.count)
+        if !fields.isEmpty {
+            for f in fields where f.count >= 3 && f[1] > f[0] {
+                let mid = (f[0] + f[1]) / 2, half = (f[1] - f[0]) / 2
+                for j in ridge.indices {
+                    let u = (Double(j) * 4 - mid) / half
+                    guard abs(u) < 1 else { continue }
+                    // a rounded block, its foot a little lower in the middle
+                    let d = f[2] * pow(1 - pow(abs(u), 2.5), 0.5) * (0.85 + 0.15 * (1 - u * u))
+                    edge[j] = max(edge[j], ridge[j] + d)
+                }
+            }
+        } else {
+            guard fraction > 0 else { return [] }
+            var r = SceneRNG(seed)
+            let line = summitY + fraction * (base - summitY)
+            let snowy = ridge.indices.filter { ridge[$0] < line - 6 }
+            guard !snowy.isEmpty else { return [] }
+            // lobes are laid out per snowy stretch (each summit's own cap), so a wide range of several peaks
+            // never gets a few huge, invisible lobes
+            var stretches: [(lo: Int, hi: Int)] = []
+            for j in snowy {
+                if let last = stretches.last, j - last.hi <= 3 { stretches[stretches.count - 1].hi = j } else { stretches.append((j, j)) }
+            }
+            // lobes deep enough to read at poster scale: at least a fifth of the cap's own depth
+            let amp = max(wander, min(0.2 * (line - summitY), 3 * wander))
+            var lobeList: [(c: Double, w: Double, a: Double)] = []
+            let longest = Double(stretches.map { $0.hi - $0.lo }.max() ?? 1)
+            for s in stretches where s.hi - s.lo >= 6 {
+                let span = Double(s.hi - s.lo)
+                // `lobes` counts the main cap's lobes; smaller stretches get fewer
+                let n = lobes.map { max(1, Int((Double($0) * span / longest).rounded())) } ?? max(1, min(4, Int((span / 45).rounded())))
+                let gap = span / Double(n)
+                for k in 0..<n {
+                    let c = Double(s.lo) + gap * (Double(k) + 0.5) + gap * 0.18 * (r.next() * 2 - 1)
+                    lobeList.append((c, gap * (0.56 + 0.14 * r.next()), amp * (0.6 + 0.4 * r.next())))
+                }
+            }
+            for j in ridge.indices {
+                // between lobes the edge rises a little above the line (a scallop, never a flat ruled stretch)
+                var e = line - 0.3 * amp
+                for l in lobeList {
+                    let u = (Double(j) - l.c) / l.w
+                    if abs(u) < 1 { e += l.a * pow(1 - u * u, 1.6) }
+                }
+                edge[j] = e
+            }
+        }
+        var shapes: [[CGPoint]] = []
+        var run: [Int] = []
+        for j in 0...ridge.count {
+            let on = j < ridge.count && edge[j] > ridge[j] + 4
+            if on { run.append(j); continue }
+            // runs narrower than ~7 columns are slivers between ridges, not snowfields: drop them
+            if run.count > 6 {
+                let top = Geo.rdp(run.map { CGPoint(x: Double($0) * 4, y: ridge[$0] - 2) }, 1)
+                let bottom = Geo.rdp(run.reversed().map { CGPoint(x: Double($0) * 4, y: edge[$0]) }, 0.8)
                 shapes.append(top + bottom)
             }
             run = []

@@ -437,6 +437,40 @@ struct CompositionTests {
         for poly in caps { #expect(poly.allSatisfy { Double($0.y) < line + 18 }) }
     }
 
+    @Test func bandsSnowIsLobedNeverFingers() throws {
+        // `snow.style: "bands"`: one calm edge with a few broad lobes, nothing hangs past the deepest lobe
+        let m = try Repo.library.mountainWithLandscape(id: "fuji")
+        let ridge = m.layers[m.peakLayer].ridge
+        let line = m.summit.y + 0.24 * (m.water!.y - m.summit.y)
+        let amp = max(12, min(0.2 * (line - m.summit.y), 36))
+        let caps = MountainShapes.snowCap(ridge, summitY: m.summit.y, base: m.water!.y, fraction: 0.24, seed: 41,
+                                          style: "bands", lobes: 3)
+        #expect(!caps.isEmpty)
+        for poly in caps {
+            #expect(poly.allSatisfy { Double($0.y) <= line + amp + 0.5 })
+            // the lower edge (x falling): count its local lowest points; a lobed edge has at most 3, a comb has many
+            let bottom = poly.indices.dropFirst().filter { Double(poly[$0].x) < Double(poly[$0 - 1].x) }.map { Double(poly[$0].y) }
+            var lows = 0
+            for i in bottom.indices.dropFirst().dropLast() where bottom[i] > bottom[i - 1] && bottom[i] >= bottom[i + 1] { lows += 1 }
+            #expect(lows <= 3, "\(lows) lobes")
+        }
+        // ice fields: one separate block per field, each hanging below the ridge only where asked
+        let fields = MountainShapes.snowCap(ridge, summitY: m.summit.y, base: m.water!.y, fraction: 0.24, seed: 41,
+                                            style: "bands", fields: [[700, 760, 20], [800, 880, 30], [920, 980, 18]])
+        #expect(fields.count == 3)
+        for (poly, f) in zip(fields.sorted { $0[0].x < $1[0].x }, [[700.0, 760.0], [800, 880], [920, 980]]) {
+            #expect(poly.allSatisfy { Double($0.x) >= f[0] - 4 && Double($0.x) <= f[1] + 4 })
+        }
+    }
+
+    @Test func bandsSceneOptionReachesTheHero() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "kilimanjaro")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        let hero = try #require(s.ridges.first { $0.role == .hero })
+        // Kibo: separate ice fields, not a lid
+        #expect(hero.snow.count >= 2)
+    }
+
     @Test func nightCloudsAreFewAndSoft() throws {
         for id in Self.composed {
             let m = try Repo.library.mountainWithLandscape(id: id)
