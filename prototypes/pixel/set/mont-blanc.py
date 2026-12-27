@@ -287,6 +287,12 @@ def massif(c):
                 c[y0 + k, x] = I['rf0' if u < 0.4 else 'rf1']
         if m[y0 - 1, x]:
             c[y0 - 1, x] = I['sn0']
+    for _ in range(2):                                   # clean the band's own 1-px notches (title-row speckle)
+        a, mm, b = c[:, :-2], c[:, 1:-1], c[:, 2:]
+        fix = (a == b) & (mm != a) & m[:, 1:-1]
+        fix[:, :150] = False
+        fix[:, 200:] = False
+        c[:, 1:-1][fix] = a[fix]
     return top
 
 
