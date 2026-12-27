@@ -319,11 +319,16 @@ def paint_bog(P, img, night, lights):
     n2 = vnoise2(51)
     y_top = FLOOR_Y + 8
     ne = vnoise(53)
-    edge = [int(ne(x // 2 * 2 / 5.0) * 3.4) for x in range(W)]   # cycle 6: the heather's foot ragged, not ruled
+    edge = [int(ne(x // 2 * 2 / 5.0) * 3.4 + max(0.0, ne(x // 2 * 2 / 31.0 + 50) - 0.42) * 16)
+            for x in range(W)]   # cycle 6: ragged; c7 (auditor: dead-straight edge): heather spurs reach onto the bog
     for y in range(y_top, H):
         for x in range(W):
             if y < y_top + edge[x]:
                 img[y, x] = P('heath', 3)
+                if y >= y_top + 3:
+                    # c7: the spur is low heather/scrub in lumps (not a flat dark wedge)
+                    lv = n2((x // 2 * 2) / 3.5 + 500, y / 2.5 + 500)
+                    img[y, x] = P('heath', 1) if lv > 0.72 else (P('heath', 2) if lv > 0.5 else P('heath', 3))
                 continue
             d = (y - y_top) / (H - y_top)
             # cycle 6 (lead c5: 'far bog rows'): rounder 2-D patches (foreshortened only ~2:1), no streaks
