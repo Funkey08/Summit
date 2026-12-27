@@ -145,9 +145,10 @@ class Scene:
                 # broad faces: wide sectors (no paper folds), lit (left-facing, east light in ref-1) / shade
                 sec = int(math.floor((ang + 200) / 46))
                 k = 0 if sec % 2 == 0 else 1
-                if d > 18:
+                b1 = 14 + 12 * sl(x * 0.045)                # the shade line wanders: no contour bands
+                if d > b1:
                     k += 1                              # the lower walls and basins sit in blue-grey shade
-                if d > 34:
+                if d > b1 + 14 + 8 * sl(x * 0.07 + 40):
                     k = min(3, k + 1)
                 img[y, x] = snow[min(3, k)]
         # shadowed couloirs and basins (ref-1): wedges that start narrow just under a ridge and widen down the
@@ -321,10 +322,15 @@ class Scene:
         # irregular dark masses with a scalloped crown edge, so the flats are not one green stripe
         rs = rng(44)
         for sx, sw, sd in ((0, 34, 5), (58, 22, 4), (104, 40, 6), (176, 18, 3), (224, 46, 5), (290, 30, 4)):
+            # crown tops: one spire per 3-px slot, heights drawn per slot (no repeat), lower toward the ends
+            slots = [1 + int(rs.random() * 3) for _ in range(sw // 3 + 2)]
             for x in range(max(0, sx), min(W, sx + sw)):
                 u = (x + 0.5 - sx) / sw * 2 - 1
-                depth = sd * math.sqrt(max(0.0, 1 - u * u)) + n2(x * 0.5 + sx) * 1.5
-                crest = 1 + 2.5 * n2(x * 0.45 + sx * 2) * math.sqrt(max(0.0, 1 - u * u))   # crowns over the foot
+                env = math.sqrt(max(0.0, 1 - u * u))
+                depth = sd * env + n2(x * 0.5 + sx) * 1.5
+                j = (x - sx) // 3
+                mid = (x - sx) % 3 == 1
+                crest = (slots[j] if mid else slots[j] - 1) * (0.5 + 0.5 * env) + 0.5
                 for y in range(int(LB - crest), int(LB + depth)):
                     if y < H:
                         img[y, x] = sp[1] if u < -0.35 else sp[2]
@@ -335,9 +341,9 @@ class Scene:
             if v < 0.3:
                 continue                                         # an island of willow scrub
             yc = LB + 1.0 + (x / W) ** 1.3 * 7.5 + 3.2 * math.sin(x * 0.019 + 0.9)
-            th = 1 + int((v - 0.3) * 3.0 + (yc - LB) / 4.5)
+            th = 2 + int((v - 0.3) * 3.0 + (yc - LB) / 5.0)             # >= 2 rows: no ruled 1-px line
             for j in range(th):
-                img[int(yc) + j, x] = gr[0] if j < th - 1 or th == 1 else gr[1]
+                img[int(yc) + j, x] = gr[0] if j < th - 2 or th <= 3 else gr[1]
             if th >= 3 and n2(x * 0.2 + 30) > 0.5:
                 img[int(yc) + 1, x] = wt[3]                       # a channel through the bar
         # black / white spruce in groups on the flats (ref-2), crowns 3 px wide with a pointed top, sized by
