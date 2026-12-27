@@ -185,13 +185,13 @@ def paint_cone(P, img, tod):
     # the lit scoria crest row under the summit skyline (no outline: one value step)
     c = np.where((YY == CONE[XX]) & (a > 0.6), sc[0] if tod != 'night' else sc[0], c)
     # old lava fields at the left foot: blocky black-brown tongues following the fall line, patched with grass
-    lvn = n2(XC * 0.12 + 7, YC * 0.5 + 3)
+    lvn = n2(phi * 22 + 7, a * 5 + 3)                           # tongues along the fall line (radial)
     # extent tapers to the east as a soft envelope (no vertical edge): reach in altitude falls with x
     reach = 0.34 * np.clip(1 - np.abs(XC - 140) / 42, 0, 1) ** 0.7 + (g2 - 0.5) * 0.16 - (g > 0.6) * 0.05
     lava = (a < reach) & (lvn > 0.48) & (YY < WY - 1)
-    lv_idx = np.clip((n2(XC * 0.25, YC * 0.6) > 0.6).astype(int) + (g > 0.62), 0, 2)
+    lv_idx = np.clip((n2(phi * 40, a * 12) > 0.6).astype(int) + (g > 0.62), 0, 2)
     c = np.where(lava, np.array(lv)[lv_idx], c)
-    grass = lava & (n2(XC * 0.3 + 90, YC * 0.5) > 0.66)
+    grass = lava & (n2(phi * 30 + 90, a * 9) > 0.68)
     c = np.where(grass, co[3], c)
     img[m] = c[m]
     despeckle(img, mask=m, passes=2)
