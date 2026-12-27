@@ -227,9 +227,9 @@ def paint_village(P, img, night, lights, lit=None):
     # fish-farm rafts (karamba) offshore: short rows of small dark squares on the water, drawn later
 
 
-def palm(img, P, x0, base, h, lean, seed, fronds=7):
+def palm(img, P, x0, base, h, lean, seed, fronds=7, ramp='cone'):
     """A coconut palm: a curved 2-3 px trunk and a crown of drooping fronds (2 px thick, lit tops)."""
-    ab, tr = P.ramp('cone'), P.ramp('trunk')                   # fronds yellow-green: they read on dark forest
+    ab, tr = P.ramp(ramp), P.ramp('trunk')                     # fronds yellow-green: they read on dark forest
     r = rng(seed)
     top = (x0 + lean, base - h)
     tw = 5 if h > 70 else 3
@@ -478,8 +478,9 @@ class Scene:
                 near[y, x] = ab[0] if (d == 0 and v > 0.4) else ab[1] if (d < 3 or v > 0.62) else ab[2] if v > 0.3 else ab[3]
         self.near = near
         fg = layer()
-        palm(fg, P, 302, H + 2, 98, -12, 7, fronds=9)
-        palm(fg, P, 128, SHORE[128] + 1, 50, 5, 9, fronds=7)
+        pr = 'abang' if night else 'cone'                       # night: near palms are dark silhouettes
+        palm(fg, P, 302, H + 2, 98, -12, 7, fronds=9, ramp=pr)
+        palm(fg, P, 128, SHORE[128] + 1, 50, 5, 9, fronds=7, ramp=pr)
         self.fg = fg
 
     def frame(self, fi=0):
