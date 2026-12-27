@@ -111,10 +111,10 @@ class Scene:
             rad = (4.2 + d * 0.17) * (0.72 + 0.56 * fp(d * 0.9 + 7))
             lobes.append((cx, cy, rad))
             if d > 6:                                              # billows: a smaller lobe on top, one under
-                lobes.append((cx + rad * 0.3, cy - rad * (0.55 + 0.3 * fp(d + 41)), rad * (0.45 + 0.25 * fp(d + 5))))
+                lobes.append((cx + rad * 0.35, cy - rad * (0.60 + 0.3 * fp(d + 41)), rad * (0.55 + 0.30 * fp(d + 5))))
                 if fp(d * 1.7 + 9) > 0.45:
-                    lobes.append((cx - rad * 0.4, cy + rad * 0.5, rad * 0.5))
-            d += max(2.5, rad * 0.85)
+                    lobes.append((cx - rad * 0.5, cy + rad * 0.45, rad * 0.55))
+            d += max(2.5, rad * 1.0)
         shade = np.zeros((H, W), np.int8)
         for (cx, cy, rad) in reversed(lobes):                      # downwind lobes first, the column on top
             for yy in range(int(cy - rad) - 1, int(cy + rad) + 2):
