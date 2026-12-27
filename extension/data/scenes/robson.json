@@ -14,17 +14,17 @@
   },
   "faceProminence": 120,
   "near": {
-   "material": "spruce",
-   "rock": false,
-   "shade": 0.25
+   "material": "rock",
+   "rock": true,
+   "snow": 0.12,
+   "shade": 0.3,
+   "faceDepth": 0.5
   },
-  "material": "spruce",
-  "materialHaze": 0.22,
   "shade": 0.34,
   "farShade": 0.28,
   "forest": {
    "layer": "near",
-   "from": 0.08,
+   "from": 0.34,
    "to": 1.0,
    "leaf": {
     "default": "conifer",
@@ -33,7 +33,7 @@
    "crown": 17,
    "grow": 0.5,
    "haze": 0.1,
-   "wander": 30
+   "wander": 40
   },
   "faces": [
    {
@@ -53,12 +53,12 @@
      3
     ],
     [
-     "tree/fir-a",
+     "tree/white-spruce",
      "conifer",
      2
     ],
     [
-     "tree/white-spruce",
+     "tree/black-spruce",
      "conifer",
      1
     ]
@@ -70,12 +70,12 @@
      3
     ],
     [
-     "tree/fir-a",
+     "tree/white-spruce",
      "coniferWinter",
      2
     ],
     [
-     "tree/white-spruce",
+     "tree/black-spruce",
      "coniferWinter",
      1
     ]
@@ -129,17 +129,12 @@
      2
     ],
     [
-     "plant/lupine",
+     "plant/wildflowers-a",
      null,
      1
     ],
     [
-     "plant/paintbrush",
-     null,
-     1
-    ],
-    [
-     "plant/tussock-b",
+     "plant/tussock-a",
      null,
      1
     ]
@@ -158,46 +153,50 @@
    ],
    "winter": [
     [
-     "plant/tussock-b",
+     "plant/tussock-d",
      "winterBare",
      1
     ]
    ],
    "spring": [
     [
-     "plant/wildflowers-c",
+     "plant/wildflowers-a",
      null,
      2
     ],
     [
-     "plant/tussock-b",
+     "plant/tussock-a",
      null,
      1
     ]
    ]
   },
-  "fgfir": {
+  "cottonwood": {
    "summer": [
     [
-     "tree/spruce-c",
-     "conifer",
-     2
-    ],
+     "tree/poplar",
+     "leafGreen",
+     1
+    ]
+   ],
+   "autumn": [
     [
-     "tree/fir-a",
-     "conifer",
+     "tree/poplar",
+     "aspenGold",
      1
     ]
    ],
    "winter": [
     [
-     "tree/spruce-c",
-     "coniferWinter",
-     2
-    ],
+     "tree/poplar",
+     "winterBare",
+     1
+    ]
+   ],
+   "spring": [
     [
-     "tree/fir-a",
-     "coniferWinter",
+     "tree/poplar",
+     "fresh",
      1
     ]
    ]
@@ -214,7 +213,7 @@
    "scale": 0.7
   },
   {
-   "asset": "cloud/cumulus-c",
+   "asset": "cloud/cumulus-a",
    "alt": 4600,
    "f": 2.4,
    "x": 320,
@@ -224,7 +223,8 @@
    "asset": "cloud/cumulus-a",
    "alt": 4300,
    "f": 3.0,
-   "x": 1450
+   "x": 1450,
+   "flip": true
   }
  ],
  "birds": [
@@ -582,25 +582,25 @@
    ],
    "items": [
     {
-     "species": "fgfir",
-     "h": 420,
-     "x": 50
+     "species": "cottonwood",
+     "h": 400,
+     "x": 60
     },
     {
      "species": "aspen",
-     "h": 250,
-     "x": 165,
+     "h": 260,
+     "x": 170,
      "lean": 1
     },
     {
-     "species": "fgfir",
-     "h": 170,
-     "x": 240
+     "species": "aspen",
+     "h": 190,
+     "x": 235
     },
     {
      "species": "meadow",
      "h": 40,
-     "x": 340,
+     "x": 330,
      "n": 3,
      "spread": 60,
      "seasons": [

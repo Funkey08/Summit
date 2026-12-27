@@ -64,11 +64,6 @@
      "tree/fir-b",
      "conifer",
      1.5
-    ],
-    [
-     "tree/spruce-c",
-     "coniferBlue",
-     0.6
     ]
    ],
    "winter": [
@@ -97,12 +92,7 @@
      3
     ],
     [
-     "plant/wildflowers-a",
-     null,
-     1
-    ],
-    [
-     "shrub/shrub-b",
+     "shrub/heather-a",
      "fresh",
      1
     ]
@@ -126,29 +116,24 @@
    ],
    "autumn": [
     [
-     "shrub/shrub-b",
+     "shrub/shrub-c",
      "mapleRed",
      3
     ],
     [
-     "shrub/shrub-b",
+     "shrub/shrub-c",
      "mapleOrange",
      1.5
     ],
     [
-     "plant/tussock-a",
+     "shrub/heather-b",
      null,
      2
-    ],
-    [
-     "plant/tussock-d",
-     null,
-     1
     ]
    ],
    "winter": [
     [
-     "plant/tussock-b",
+     "shrub/heather-b",
      "winterBare",
      1
     ]
@@ -157,38 +142,46 @@
   "huck": {
    "summer": [
     [
-     "shrub/shrub-b",
+     "shrub/shrub-c",
      "deep",
      1
     ],
     [
-     "shrub/shrub-a",
-     "green",
+     "shrub/heather-a",
+     null,
      1
     ]
    ],
    "autumn": [
     [
-     "shrub/shrub-b",
+     "shrub/shrub-c",
      "mapleRed",
      2
     ],
     [
-     "shrub/shrub-a",
+     "shrub/shrub-c",
      "mapleOrange",
      1
     ]
    ],
    "winter": [
     [
-     "plant/tussock-c",
-     null,
+     "shrub/heather-b",
+     "winterBare",
      1
     ]
    ]
   }
  },
  "clouds": [
+  {
+   "asset": "cloud/lenticular-a",
+   "alt": 4750,
+   "f": 1.0,
+   "x": 800,
+   "day": true,
+   "scale": 0.75
+  },
   {
    "asset": "cloud/cumulus-b",
    "alt": 4100,
@@ -197,14 +190,8 @@
    "day": true
   },
   {
-   "asset": "cloud/cumulus-c",
-   "alt": 4600,
-   "f": 3.2,
-   "x": 180
-  },
-  {
-   "asset": "cloud/stratus-b",
-   "alt": 3300,
+   "asset": "cloud/fog-b",
+   "alt": 3000,
    "f": 1.05,
    "x": 430,
    "flip": true,
@@ -212,14 +199,6 @@
    "mirror": true,
    "night": true,
    "scale": 0.8
-  },
-  {
-   "asset": "cloud/cumulus-a",
-   "alt": 3700,
-   "f": 1.6,
-   "x": 1250,
-   "day": true,
-   "scale": 0.7
   }
  ],
  "birds": [
@@ -590,7 +569,7 @@
   },
   {
    "type": "foreground",
-   "side": "right",
+   "side": "left",
    "rise": 105,
    "reach": 0.36,
    "ink": "ground1",
@@ -601,30 +580,30 @@
    "items": [
     {
      "species": "fir",
-     "h": 440,
-     "x": 40
+     "h": 450,
+     "x": 36
     },
     {
      "species": "fir",
-     "h": 300,
-     "x": 120
+     "h": 330,
+     "x": 104
     },
     {
      "species": "fir",
-     "h": 190,
-     "x": 190
+     "h": 210,
+     "x": 168
     },
     {
      "species": "huck",
      "h": 56,
-     "x": 280,
+     "x": 260,
      "n": 3,
      "spread": 50
     },
     {
-     "asset": "rock/boulder-a",
+     "asset": "rock/boulder-c",
      "h": 46,
-     "x": 360,
+     "x": 340,
      "sink": 10
     }
    ]
