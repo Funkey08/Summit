@@ -216,6 +216,9 @@ PEAKS = {
 
 
 if __name__ == "__main__":
+    import culture_specs as CS
+    for _n in ("fuji", "matterhorn", "kilimanjaro", "everest"):
+        PEAKS[_n]["culture"] = getattr(CS, _n)
     names = sys.argv[1:] or list(PEAKS)
     for n in names:
         cfg = dict(PEAKS[n])

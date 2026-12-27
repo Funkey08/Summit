@@ -9,13 +9,14 @@ import numpy as np
 import silhouette as S
 from silhouette import hexc as C, mix
 
-OUT = os.environ.get("SIL_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette")
+OUT = os.environ.get("SIL_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/f-silhouette")
 
 # ---------------------------------------------------------------- palettes (colour scripts)
 # noon: crisp light blues + cool greens (Firewatch daytime key art); night: indigo -> teal,
 # moonlit facets; dusk: Firewatch's warm orange horizon against violet layers.
 PAL = {
-    "noon": dict(sky=["#3f7fc6", "#7fb3dd", "#d5ebf2"], far=["#a9c6d8", "#8fb0c8"],
+    # eve c1: a warmer Firewatch day: deep teal-blue zenith to a warm cream horizon, teal far ranges
+    "noon": dict(sky=["#2a6fae", "#79b4cf", "#f4e2bf"], far=["#a3cbc6", "#80aebb"],
                  lit="#6d86b4", shade="#46598c", skirt="#3b5a72", skirt_sh="#2f4863",
                  snow="#f5f1e8", snow_sh="#bccbe4", near="#2c4f57", bank="#1d3438",
                  water=["#6f9fc4", "#3f6f95"], ripple="#c9e0ee", detail="#16282c",
@@ -456,6 +457,10 @@ def scene_dem(pid, d0, tod, cfg):
                                  [x - 0.5, wy + 2 + 10]]) for x in wr.uniform(x_a, x_b, 14)]
                 cv.fill(cv.mask(pol) * 0.6, p["window"])
         cfg["foreground"](cv, p, tod)
+        if cfg.get("culture"):
+            # eve c1: landmarks and life as silhouettes seated on near mounds and the far shore
+            import culture
+            culture.draw(cv, p, tod, cfg["culture"])
         if tod in ("night", "dusk") and cfg.get("lights_front"):
             # lodge / village lights in front of the near band (a few warm points: the night's only warm note)
             lr = np.random.default_rng(15)
@@ -639,6 +644,10 @@ def scene_old(pid, d, tod, cfg):
                                  [x - 0.5, wy + 2 + 10]]) for x in wr.uniform(x_a, x_b, 14)]
                 cv.fill(cv.mask(pol) * 0.6, p["window"])
         cfg["foreground"](cv, p, tod)
+        if cfg.get("culture"):
+            # eve c1: landmarks and life as silhouettes seated on near mounds and the far shore
+            import culture
+            culture.draw(cv, p, tod, cfg["culture"])
         if tod in ("night", "dusk") and cfg.get("lights_front"):
             # lodge / village lights in front of the near band (a few warm points: the night's only warm note)
             lr = np.random.default_rng(15)
