@@ -9,7 +9,7 @@ import os
 import random
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-OUT = os.environ.get("GA_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27-pm/renders/f-golden-age")
+OUT = os.environ.get("GA_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/f-golden-age")
 
 APP = (1600, 1025, 1280, 820)
 WALL = (1600, 1000, 2560, 1600)
@@ -307,7 +307,9 @@ def stars(svg, rng, n, ymax, col="#f4efd8", avoid=None):
 
 
 # ---------------------------------------------------------------- raster
-def rasterise(svg_text, vw, vh, ow, oh, out_png):
+def rasterise(svg_text, vw, vh, ow, oh, out_png, frame=None):
+    """frame=(k, py): eve c1 app reframing -- the whole design is scaled k about (0, py) so the summit moves right
+    (toward 55-70% of the width) and the frame's left edge, sky and ground still cover the view (no gaps)."""
     import numpy as np
     import skia
     from PIL import Image
@@ -319,6 +321,11 @@ def rasterise(svg_text, vw, vh, ow, oh, out_png):
     with surf as c:
         c.clear(skia.ColorWHITE)
         c.scale(W / vw, H / vh)
+        if frame:
+            k, py = frame
+            c.translate(0, py)
+            c.scale(k, k)
+            c.translate(0, -py)
         dom.render(c)
     img = surf.makeImageSnapshot()
     arr = img.toarray(colorType=skia.kRGBA_8888_ColorType)
@@ -330,7 +337,7 @@ def rasterise(svg_text, vw, vh, ow, oh, out_png):
     return out_png
 
 
-def render_all(build, peak, wall_mode):
+def render_all(build, peak, wall_mode, frame=None):
     import time
     times = []
     jobs = [("noon", APP, f"{OUT}/{peak}-h12.00-app.png"),
@@ -341,7 +348,7 @@ def render_all(build, peak, wall_mode):
         svg = build(mode, vw, vh)
         with open(f"/Users/fmava/.hermes/cache/scratch/summit-night/F-golden-age/{peak}-{mode}-{ow}.svg", "w") as f:
             f.write(svg)
-        rasterise(svg, vw, vh, ow, oh, out)
+        rasterise(svg, vw, vh, ow, oh, out, frame)
         times.append(time.time() - t)
         print(f"{out}  {times[-1]:.1f}s")
     return times

@@ -48,7 +48,7 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 720))
     if mode == "night":
-        moon = (330, 170)
+        moon = (700, 95)  # eve c1: out of the title sky at the upper left
         stars(s, random.Random(13), 240, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 44, "#fbf3d6")
@@ -280,6 +280,61 @@ def build(mode, W, H):
         s.p(smooth_path([(cx - rx, cy + ry * 0.4), (cx - rx * 0.5, cy - ry * 0.8), (cx, cy - ry), (cx + rx * 0.55, cy - ry * 0.8), (cx + rx, cy + ry * 0.3)], close=False)
             + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.6:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.6:.1f} Z", c["acacia"])
 
+    # eve c1 (culture at a glance): a Maasai boma of round thatched huts inside a thorn fence on the left plain,
+    # and two giraffes browsing by the mid acacia (bigger than true, as on the posters; sized near the tree)
+    mk = [k_ for k_ in PAL if PAL[k_] is c][0]
+    gcol = dict(noon=("#d6a050", "#8a5426", "#b98440"), night=("#1a1c40", "#10122e", "#24285a"),
+                dawn=("#c98a5a", "#7a4a38", "#a8704a"))[mk]
+    hutc = dict(noon=("#b98a5a", "#7e5a38", "#d8b880", "#a68450"), night=("#1c1e44", "#121434", "#2a2c5c", "#1e2048"),
+                dawn=("#a8745a", "#6e4c44", "#d0a07a", "#9a7060"))[mk]
+    bx, byy = 470, 846
+    kb = (byy - 730) * 0.07
+    s.p(smooth_path([(bx - 115, byy + 6), (bx - 60, byy - 6), (bx + 60, byy - 7), (bx + 118, byy + 5), (bx + 60, byy + 14),
+                     (bx - 60, byy + 14)]), c["plain2"])
+    huts = [(-70, -2), (-28, -6), (18, -5), (62, -1), (-48, 8), (36, 9)]
+    for (dx, dy) in sorted(huts, key=lambda q: q[1]):
+        hx, hy = bx + dx, byy + dy
+        hw, hh = kb * 2.3, kb * 1.5
+        s.p(f"M{hx - hw},{hy} L{hx - hw},{hy - hh} L{hx + hw},{hy - hh} L{hx + hw},{hy} Q{hx},{hy + 3} {hx - hw},{hy} Z", hutc[0])
+        s.p(f"M{hx + hw * 0.25},{hy + 1.5} L{hx + hw * 0.25},{hy - hh} L{hx + hw},{hy - hh} L{hx + hw},{hy} Z", hutc[1])
+        s.p(path([(hx - hw * 1.18, hy - hh + 1), (hx - hw * 0.2, hy - hh - kb * 2.0), (hx + hw * 0.2, hy - hh - kb * 2.0),
+                  (hx + hw * 1.18, hy - hh + 1)]), hutc[2])
+        s.p(path([(hx + hw * 0.05, hy - hh - kb * 2.0), (hx + hw * 0.2, hy - hh - kb * 2.0), (hx + hw * 1.18, hy - hh + 1),
+                  (hx + hw * 0.4, hy - hh + 1)]), hutc[3])
+        s.rect(hx - hw * 0.55, hy - hh * 0.7, hw * 0.4, hh * 0.7, hutc[1])
+    # the thorn fence: a low ragged ring in front
+    fz = random.Random(5)
+    fence = [(bx - 112, byy + 8)]
+    for i in range(1, 30):
+        t = i / 30
+        fence.append((bx - 112 + 226 * t, byy + 12 - (5 if i % 2 else 1) * fz.uniform(0.6, 1.3)))
+    fence += [(bx + 114, byy + 8), (bx + 114, byy + 15), (bx - 112, byy + 15)]
+    s.p(path(fence), c["acacia"])
+
+    def giraffe(gx, gy, sc, flip, browse):
+        f = -1 if flip else 1
+        s.add(f'<g transform="translate({gx},{gy}) scale({sc * f},{sc})">')
+        body, spot, lit = gcol
+        # legs, body sloping down to the rump, long neck rising to the head
+        for lx in (-14, -9, 13, 18):
+            s.rect(lx, -34, 3, 34, body)
+        s.p("M-18,-36 C-18,-46 -8,-50 6,-52 C16,-53 22,-50 24,-44 L22,-34 C10,-32 -6,-31 -16,-33 Z", body)
+        neck_top = (34, -96) if not browse else (40, -92)
+        s.p(f"M14,-50 C20,-64 26,-80 {neck_top[0] - 4},{neck_top[1]} L{neck_top[0] + 5},{neck_top[1] + 2} "
+            f"C34,-78 28,-60 24,-44 Z", body)
+        hx_, hy_ = neck_top
+        s.p(f"M{hx_ - 4},{hy_ - 2} L{hx_ + 12},{hy_ + 2} L{hx_ + 13},{hy_ + 6} L{hx_ + 2},{hy_ + 6} Z", body)
+        s.rect(hx_ - 1, hy_ - 8, 1.6, 6, spot)
+        s.rect(hx_ + 3, hy_ - 8, 1.6, 6, spot)
+        sp = random.Random(int(gx))
+        for _ in range(9):
+            px_, py_ = sp.uniform(-14, 18), sp.uniform(-49, -37)
+            s.p(path([(px_, py_), (px_ + 4, py_ - 1), (px_ + 5, py_ + 3), (px_ + 1, py_ + 4)]), spot)
+        for (nx, ny) in [(18, -58), (22, -68), (26, -78), (30, -87)]:
+            s.p(path([(nx, ny), (nx + 3, ny - 1), (nx + 4, ny + 3), (nx + 1, ny + 3)]), spot)
+        s.add("</g>")
+    giraffe(1268, 876, 1.25, False, True)
+    giraffe(1345, 884, 1.1, True, False)
     # ---- umbrella thorn acacia framing the left: flat layered crown on a forked trunk
     a = c["acacia"]
     s.p(f"M190,{H + 10} C200,900 205,780 170,640 L186,636 C222,760 222,880 226,{H + 10} Z", a)

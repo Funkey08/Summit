@@ -67,7 +67,7 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 640))
     if mode == "night":
-        moon = (250, 130)
+        moon = (690, 75)  # eve c1: out of the title sky at the upper left
         stars(s, random.Random(14), 300, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 42, "#fbf3d6")
@@ -286,7 +286,7 @@ def build(mode, W, H):
     # ---- Kala Patthar's crest: a ridge of angular gneiss boulders (ref-5, ref-6), diagonal up to the right,
     # each boulder an irregular polygon with one lit facet toward the light, smaller rubble lower down
     cr = random.Random(9)
-    ctrl = [(-10, 905), (300, 852), (620, 792), (900, 748), (1120, 706), (1250, 684), (1380, 690), (1610, 744)]
+    ctrl = [(-10, 800), (300, 784), (620, 768), (900, 748), (1120, 706), (1250, 684), (1380, 690), (1610, 744)]
 
     def crest_y(x):
         for (xa, ya), (xb, yb) in zip(ctrl, ctrl[1:]):
@@ -357,6 +357,7 @@ def build(mode, W, H):
     # c13: built from irregular stacked stones (the four even trapezoids read as a wedding cake)
     cg = random.Random(77)
     rows = [(-36, 36, 0, 3), (-28, 28, -17, 3), (-22, 20, -33, 2), (-15, 14, -48, 2), (-10, 8, -61, 1)]
+    rows = []  # eve c1: the chorten below replaces the stacked-stone cairn
     for (xa, xb, dy, nst) in rows:
         cuts = sorted([xa] + [cg.uniform(xa + 8, xb - 8) for _ in range(nst - 1)] + [xb])
         for a_, b_ in zip(cuts, cuts[1:]):
@@ -369,7 +370,69 @@ def build(mode, W, H):
             lit = [st[2], st[3], st[4], ((st[4][0] + st[5][0]) / 2, (st[4][1] + st[5][1]) / 2 + 2),
                    (cx + (a_ + b_) / 2 + 3, yb_ - hh * 0.5), ((st[1][0] + st[2][0]) / 2 + 1, (st[1][1] + st[2][1]) / 2)]
             s.p(path(lit), c["crest_lit"])
-    s.add(f'<path d="M{cx},{cy - 66} L{cx},{cy - 140}" stroke="{c["string"]}" stroke-width="4"/>')
+    s.add(f'<path d="M{cx},{cy - 66} L{cx},{cy - 140}" stroke="{c["string"]}" stroke-width="4"/>') if rows else None
+
+    # eve c1 (culture at a glance): a whitewashed Sherpa chorten on the block pile replaces the stone cairn, the
+    # prayer-flag strings tied to its gilt spire; two yaks with a red saddle cloth stand on the crest against
+    # the cloud sea (bigger than true: they give life, as on the posters).
+    ch = dict(noon=("#f8efd6", "#a9aec8", "#d6a640", "#9c7428", "#b8452e"),
+              night=("#9ea6d8", "#5a609c", "#6e6a7c", "#46425c", "#3c2a4a"),
+              dusk=("#ffe2cc", "#b89cbc", "#f0b850", "#a8743a", "#b8452e"))
+    mode_key = [k for k in PAL if PAL[k] is c][0]
+    wh, wsh, gold, gold2, red = ch[mode_key]
+    by0 = cy - 4
+    sh_ = -1 if c["light"] == "right" else 1  # shade on the side away from the light
+    # two-step plinth
+    for (hw, y0, y1) in [(40, by0 - 18, by0), (31, by0 - 34, by0 - 18)]:
+        s.rect(cx - hw, y0, 2 * hw, y1 - y0, wh)
+        s.rect(cx + (0 if sh_ > 0 else -hw), y0, hw, y1 - y0, wsh)
+    # the bell-shaped dome (bumpa)
+    dy0 = by0 - 34
+    s.p(f"M{cx - 27},{dy0} C{cx - 29},{dy0 - 22} {cx - 18},{dy0 - 36} {cx},{dy0 - 37} "
+        f"C{cx + 18},{dy0 - 36} {cx + 29},{dy0 - 22} {cx + 27},{dy0} Z", wh)
+    s.p(f"M{cx},{dy0} L{cx},{dy0 - 37} C{cx + sh_ * 18},{dy0 - 36} {cx + sh_ * 29},{dy0 - 22} {cx + sh_ * 27},{dy0} Z", wsh)
+    # harmika box and the tapered gilt spire of rings with its parasol
+    hy = dy0 - 37
+    s.rect(cx - 9, hy - 12, 18, 12, wh)
+    s.rect(cx + (0 if sh_ > 0 else -9), hy - 12, 9, 12, wsh)
+    s.rect(cx - 10, hy - 14, 20, 3, red)
+    sy0, sy1 = hy - 14, cy - 140
+    s.p(path([(cx - 7, sy0), (cx - 2.5, sy1 + 10), (cx + 2.5, sy1 + 10), (cx + 7, sy0)]), gold)
+    s.p(path([(cx, sy0), (cx, sy1 + 10), (cx + sh_ * 2.5, sy1 + 10), (cx + sh_ * 7, sy0)]), gold2)
+    for k in range(1, 7):
+        yy = sy0 + (sy1 + 10 - sy0) * k / 7
+        s.rect(cx - 7 + 4.5 * k / 7, yy - 0.8, 14 - 9 * k / 7, 1.6, gold2)
+    s.p(f"M{cx - 9},{sy1 + 11} Q{cx},{sy1 + 2} {cx + 9},{sy1 + 11} Z", gold)
+    s.p(path([(cx - 1.6, sy1 + 4), (cx, sy1 - 2), (cx + 1.6, sy1 + 4)]), gold)
+
+    def yak(x, flip, seed, load):
+        g = random.Random(seed)
+        y = crest_y(x) - 6
+        f = -1 if flip else 1
+        body = c["crest2"]
+        lit = c["crest_lit"]
+        s.add(f'<g transform="translate({x},{y}) scale(1.45) translate({-x},{-y})">')
+        pts_ = [(x - 30 * f, y - 30), (x - 18 * f, y - 40), (x + 4 * f, y - 42), (x + 14 * f, y - 50), (x + 24 * f, y - 44),
+                (x + 30 * f, y - 34), (x + 38 * f, y - 36), (x + 46 * f, y - 30), (x + 44 * f, y - 20), (x + 34 * f, y - 22),
+                (x + 30 * f, y - 16), (x + 26 * f, y - 10), (x + 24 * f, y), (x + 19 * f, y), (x + 18 * f, y - 9),
+                (x + 12 * f, y - 12), (x + 4 * f, y - 10), (x - 10 * f, y - 11), (x - 16 * f, y - 8), (x - 18 * f, y),
+                (x - 23 * f, y), (x - 24 * f, y - 10), (x - 30 * f, y - 14), (x - 34 * f, y - 22)]
+        s.p(path(pts_), body)
+        # lit back on the light side
+        s.p(path([(x - 18 * f, y - 40), (x + 4 * f, y - 42), (x + 14 * f, y - 50), (x + 24 * f, y - 44), (x + 12 * f, y - 40),
+                  (x - 14 * f, y - 36)]), lit)
+        # horns (pale) and the tail
+        s.add(f'<path d="M{x + 36 * f},{y - 35} q{3 * f},-9 {9 * f},-10 M{x + 41 * f},{y - 34} q{4 * f},-5 {8 * f},-3" '
+              f'stroke="#e8e0cc" stroke-width="2" fill="none" stroke-linecap="round"/>' if c["light"] == "right" else
+              f'<path d="M{x + 36 * f},{y - 35} q{3 * f},-9 {9 * f},-10 M{x + 41 * f},{y - 34} q{4 * f},-5 {8 * f},-3" '
+              f'stroke="{lit}" stroke-width="2" fill="none" stroke-linecap="round"/>')
+        s.p(path([(x - 32 * f, y - 26), (x - 40 * f, y - 14), (x - 36 * f, y - 12), (x - 30 * f, y - 22)]), body)
+        if load:
+            s.p(path([(x - 12 * f, y - 40), (x + 12 * f, y - 44), (x + 13 * f, y - 26), (x - 12 * f, y - 24)]), red)
+            s.p(path([(x - 12 * f, y - 40), (x + 12 * f, y - 44), (x + 11 * f, y - 41), (x - 11 * f, y - 37)]), gold)
+        s.add("</g>")
+    yak(640, False, 3, True)
+    yak(770, False, 4, False)
 
     # prayer-flag strings: catenaries from the pole down to rocks, small flat flags in the five colours
     def string(x0, y0, x1, y1, sag, nflags, seed):
@@ -394,5 +457,5 @@ def build(mode, W, H):
 
 
 if __name__ == "__main__":
-    t = render_all(build, "everest", "dusk")
+    t = render_all(build, "everest", "dusk", frame=(1.2, 0))  # eve c1: summit to ~57% of the width
     print("mean s", sum(t) / len(t))
