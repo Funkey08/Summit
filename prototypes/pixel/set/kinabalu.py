@@ -653,7 +653,7 @@ def belt_masses(P):
                 continue
             u = (x + 0.5) / w
             # pm10: a heaped, domed crown (lower toward both ends, a few bumps), never a flat top
-            dome = int(round((1 - math.sin(math.pi * u)) ** 1.2 * h * 0.42 + (n(x * 0.13 + 40) - 0.5) * 4))
+            dome = int(round((1 - math.sin(math.pi * u)) ** 0.9 * h * 0.55 + (n(x * 0.13 + 40) - 0.5) * 4))
             if dome > 0:
                 s[:ys[0] + dome, x] = -1
                 ys = np.nonzero(s[:, x] >= 0)[0]
