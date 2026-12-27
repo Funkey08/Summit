@@ -160,17 +160,23 @@ class Scene:
         # late-summer snow: a few white streaks in the top gullies just right of the summit (ref-1)
         sn = P.ramp('snow')
         fs = vnoise(35)
-        for (a, l0, l1, w) in ((0.07, 2, 14, 2), (0.34, 5, 19, 2), (0.62, 7, 13, 2), (-0.22, 4, 9, 2),
-                               (0.48, 15, 22, 2)):
+        # pm9: the streaks read as scratched dashes: fewer breaks, each tapering (3 px wide high, 2 px low), of
+        # varied length, plus a patchy snow rim round the summit crater (ref-1)
+        for (a, l0, l1, w) in ((0.07, 1, 17, 3), (0.34, 4, 22, 3), (0.62, 7, 14, 2), (-0.22, 3, 10, 2),
+                               (0.48, 15, 21, 2)):
             for dy in range(l0, l1):
-                if fs(dy * 0.5 + a * 40) > 0.80 and l0 + 2 < dy < l1 - 2:
+                if fs(dy * 0.5 + a * 40) > 0.86 and l0 + 3 < dy < l1 - 3:
                     continue                                  # broken where a rib crosses
                 xc = sx + int(round(math.tan(a) * (dy + 4) + (fs(dy * 0.3 + a * 17) - 0.5) * 1.4))
-                ww = w
+                ww = w if dy < (l0 + l1) // 2 else 2
                 for k in range(ww):
                     x, y = xc + k, YA + dy
                     if mask[y, x] and y > top[x] + 1:
                         img[y, x] = sn[0 if k < ww - 1 else 1]
+        for x in range(sx - 4, sx + 6):                      # crater rim: snow just under the skyline, broken
+            for y in range(top[x] + 1, top[x] + 3):
+                if fs(x * 0.7 + 3) < 0.72:
+                    img[y, x] = sn[0 if x <= sx else 1]
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
         for _ in range(3):                                   # the fall line under the summit: no 1-px columns
