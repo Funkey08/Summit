@@ -153,7 +153,7 @@ class Scene:
                     if abs(u) < 1:
                         ice_edge += td * (0.5 + 0.5 * math.cos(math.pi * u))
                 scor_edge = ice_edge + 12 + 6.0 * (n2(xq / 9.0 + 5, 7.0) - 0.5) + 4.0 * g
-                lit = x < SX + dy * 0.18 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
+                lit = x < SX + dy * 0.26 - 2 + 4.0 * (n2(xq / 5.0, y / 7.0) - 0.5)
                 if y < ice_edge:
                     k = 0 if lit else 1
                     if not lit and n2(xq / 7.0 + 2, y / 4.0) > 0.6:
@@ -164,7 +164,7 @@ class Scene:
                     img[y, x] = sc[k]
                 else:
                     v = 0.5 + 0.5 * (n2(xq / 11.0 + 9, y / 5.0) - 0.5)
-                    k = (0 if v < 0.55 else 1) if lit else (2 if v < 0.55 else 1)
+                    k = (0 if v < 0.6 else 1) if lit else (2 if v < 0.6 else 3)   # lit west flank, shaded east flank (lead pm8)
                     if g > 0.55 and y < scor_edge + glen:
                         k = min(3, k + 2)                         # darker lahar gullies of varied length
                     elif g > 0.6 and y > scor_edge + glen + 4:
