@@ -160,16 +160,60 @@ def build(mode, W, H):
     # ---- the cloud belt at the mountain's waist (2,500-3,000 m, ref-1, ref-6): separate masses at different
     # heights wrapping Kibo's lower slopes, shaded undersides, the mountain's foot showing between belt and forest
     lt = -1 if c["light"] == "left" else 1
+
+    # c15: the belt masses read as cotton puffs (big smooth half-domes). Belt cloud here is a stratocumulus
+    # bank: a broad low plateau (flat-ish top) carrying many small billows of uneven size with their cusps kept,
+    # lit cap on top, shaded body below; bases hidden by the forest, masses overlapping each other
+    def belt_cloud(cx, cy, w, h, sd, lit, shade):
+        g = random.Random(sd)
+        x0, x1 = cx - w / 2, cx + w / 2
+        bl = []
+        x = x0 + g.uniform(0, 10)
+        while x < x1:
+            r = h * g.uniform(0.1, 0.32) * (1.6 if g.random() < 0.18 else 1.0)
+            bl.append((x, r, g.uniform(-0.06, 0.1) * h))
+            x += r * g.uniform(1.1, 1.9)
+        m = 120
+        xs = [x0 + (x1 - x0) * k / m for k in range(m + 1)]
+        tilt = g.uniform(-0.12, 0.12)
+
+        def top_at(x):
+            t = (x - x0) / (x1 - x0)
+            plat = math.sin(math.pi * t) ** 0.5          # flat plateau, tapering ends
+            base_top = cy - h * 0.62 * plat - tilt * h * (t - 0.5)
+            best = base_top
+            for lx, r, off in bl:
+                u = (x - lx) / (r * 1.25)
+                if abs(u) < 1:
+                    best = min(best, base_top + off - r * math.sqrt(1 - u * u) * plat)
+            return best
+        ys = [top_at(x) for x in xs]
+        ys = [ys[0]] + [(ys[k - 1] + 4 * ys[k] + ys[k + 1]) / 6 for k in range(1, m)] + [ys[-1]]
+        top = [(xs[k], min(ys[k], cy - 1)) for k in range(m + 1)]
+        bot = [(x1 + 4, cy + 30), (x0 - 4, cy + 30)]
+        d = path(top + bot)
+        s.p(d, shade)
+        cid = s.clip(d)
+        s.add(f'<g clip-path="url(#{cid})">')
+        dx, dy = lt * h * 0.05, -h * 0.05
+        ph = g.uniform(0, 6)
+        lower = []
+        ysm = [sum(ys[max(0, k - 10):k + 11]) / len(ys[max(0, k - 10):k + 11]) for k in range(m + 1)]
+        for k in range(m, -1, -4):
+            t = k / m
+            # the lit cap's lower edge: a slow scalloped line under the billows (not parallel to the top)
+            lower.append((xs[k] + dx, ysm[k] + h * (0.4 + 0.09 * math.sin(t * 11 + ph) + 0.05 * math.sin(t * 29 + ph))))
+        s.p(path([(x + dx, y + dy) for x, y in top] + lower), lit)
+        s.add("</g>")
+
     # c14: two rows; the back row higher and smaller, the front row seated in the forest (the forest edge is
     # redrawn over its bases), so no mass shows a flat lens underside floating over the slope
     for (cx, dy, w, h, sd) in [(1480, 40, 300, 96, 34), (250, 40, 340, 92, 31), (1120, 40, 340, 112, 33),
                                (700, 40, 380, 122, 32), (470, 40, 260, 86, 35), (920, 40, 240, 90, 36)]:
-        cloud_mass(s, cx, belt_y + dy, w, h, sd, c["cloud_under"], c["cloud_under"], light=lt, aspect=1.25,
-                   lobes_n=max(4, int(w / 45)))
+        belt_cloud(cx, belt_y + dy, w * 1.15, h * 1.25, sd, c["cloud_under"], c["cloud_under"])
     for (cx, dy, w, h, sd) in [(1500, 46, 300, 64, 24), (110, 50, 360, 70, 21), (1200, 44, 380, 74, 23),
                                (790, 44, 480, 84, 22), (430, 50, 280, 58, 25), (1000, 50, 220, 52, 26)]:
-        cloud_mass(s, cx, belt_y + dy, w, h, sd, c["cloud"], c["cloud_under"], light=lt, aspect=1.25,
-                   lobes_n=max(4, int(w / 40)))
+        belt_cloud(cx, belt_y + dy, w * 1.1, h * 1.45, sd, c["cloud"], c["cloud_under"])
     s.p(path([(x, belt_y + 31 + 3.5 * math.sin(x / 17.0) + 2.5 * math.sin(x / 6.3)) for x in range(-10, 1611, 10)] + [(1610, 760), (-10, 760)]), c["forest"])
     s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
 
