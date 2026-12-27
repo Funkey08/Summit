@@ -297,10 +297,10 @@ class Scene:
                         col = shirt
                     else:
                         col = tr2[0] if j < ht - 1 else tr2[1]        # legs
-                    w_ = 2 if j < ht - 4 or j == 0 else 2
+                    w_ = 3 if 2 <= j < ht - 4 else 2                 # pm10: shoulders + a hanging arm (no posts)
                     for dx in range(w_):
                         if 0 <= px + dx < W and 0 <= y < H:
-                            fg[y, px + dx] = col
+                            fg[y, px + dx] = col if dx < 2 or j == 2 else tu[1]
         # an outrigger canoe (OC6, ~13 m) about 1 km out, just under the far shore (notes: ~10 art px), and a few
         # swimmers' heads in the shallows; day only
         if self.night:                                   # the towers' lights streak down the calm inner water
