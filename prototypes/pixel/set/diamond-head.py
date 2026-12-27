@@ -222,7 +222,7 @@ class Scene:
                 if y >= shore:
                     d = y - shore
                     xq = (x // 2) * 2
-                    v = n2(xq * 0.035 + (y // 2) * 0.09) + 0.35 * (y - 170) / 35.0   # trodden patches, darker near us
+                    v = n2(xq * 0.035 + (y // 2) * 0.09) + 0.6 * (y - 170) / 35.0   # trodden patches, darker near us
                     fg[y, x] = sa[0] if d < 2 else sa[1] if d < 5 + 4 * n2(x * 0.05) else sa[1] if v < 0.4 else sa[2] if v < 0.85 else sa[3]
                     continue
                 dd = (y - HZ) / float(H - HZ)
