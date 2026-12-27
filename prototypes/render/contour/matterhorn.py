@@ -33,7 +33,7 @@ DAY = dict(
     g_trunk=(80, 56, 44), g_cow=(120, 72, 48), g_train=(196, 40, 36), g_pole=(220, 220, 220),
     g_shadow=(30, 40, 60, 70), g_size=16)
 
-NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=240, sun_alt=35,
+NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=240, sun_alt=35, g_flag_red=(150, 40, 48), g_flag_white=(206, 208, 226),
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
              snowrule=(3300, 24, (176, 190, 230), 0.8),
              water=(26, 40, 80), water_line=(110, 130, 196), water_alpha=0.55,
@@ -70,7 +70,7 @@ def glyphs():
             (0.465, 0.822, "chalet", 1.15), (0.50, 0.816, "chalet", 0.9), (0.535, 0.822, "flag", 1.2),
             (0.455, 0.805, "larch", 0.9), (0.40, 0.81, "larch", 0.8), (0.58, 0.82, "larch", 1.0),
             (0.615, 0.818, "cow", 0.55), (0.64, 0.815, "cow", 0.5), (0.66, 0.812, "larch", 0.75)]
-    for i, (fx, fy, k, s) in enumerate(mead):
+    for i, (fx, fy, k, s) in enumerate(sorted(mead, key=lambda t: t[1])):
         g.append(dict(kind=k, fx=fx, fy=fy, size=s, seed=20 + i))
     # right shore: a chalet pair with cows; left slope: a larch stand and the Gornergrat train on the hillside
     for i, (fx, fy, k, s) in enumerate([(0.905, 0.862, "chalet", 1.2), (0.94, 0.858, "chalet", 1.0),

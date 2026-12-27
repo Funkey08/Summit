@@ -128,10 +128,10 @@ def g_church(d, x, y, s, st, rng):
 def g_flag(d, x, y, s, st, rng):
     _R(d, x - s * 0.03, y - s * 1.3, x + s * 0.03, y, st.get("g_pole", (200, 200, 200)))
     fx0, fy0, fs = x + s * 0.03, y - s * 1.3, s * 0.5
-    _R(d, fx0, fy0, fx0 + fs, fy0 + fs, (218, 41, 28))
+    _R(d, fx0, fy0, fx0 + fs, fy0 + fs, st.get("g_flag_red", (218, 41, 28)))
     a, b = fs * 0.2, fs * 0.4
-    _R(d, fx0 + b, fy0 + a, fx0 + fs - b, fy0 + fs - a, (255, 255, 255))
-    _R(d, fx0 + a, fy0 + b, fx0 + fs - a, fy0 + fs - b, (255, 255, 255))
+    _R(d, fx0 + b, fy0 + a, fx0 + fs - b, fy0 + fs - a, st.get("g_flag_white", (255, 255, 255)))
+    _R(d, fx0 + a, fy0 + b, fx0 + fs - a, fy0 + fs - b, st.get("g_flag_white", (255, 255, 255)))
 
 
 def g_cow(d, x, y, s, st, rng, col=None, spots=True):
