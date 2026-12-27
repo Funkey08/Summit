@@ -562,7 +562,25 @@ def bossons(c):
                 x += bw
     # Bossons: from the dome's snow (y ~ SL) to its snout in the forest; the near slope hides its foot
     y0 = int(SL[205]) - 4
-    body(y0, t[222] + 7, 203, 223, 30, 12, 4, True, ((y0 + 12, 0), (y0 + 19, 0)), 95)   # c6: two serac steps
+    # cycle 7 (auditor c6 sev 1: the tongue ran down to the near slope, so far glacier and near slope read as one
+    # plane): the snout now ends inside the forest band, ~6 px above the near crest, and spruce spires stand in
+    # front of its foot
+    y1 = t[222] + 1
+    body(y0, y1, 203, 223, 30, 12, 4, True, ((y0 + 12, 0), (y0 + 19, 0)), 95)   # c6: two serac steps
+    xs_ = [x for x in range(190, 245) if c[y1 - 1, x] in (I['sn0'], I['sn1'], I['sn2'], I['sn3'], I['mo0'])]
+    if xs_:
+        x = min(xs_) - 2
+        k = 0
+        while x <= max(xs_) + 2:
+            hgt = 4 + (_cellhash(x, 17) % 3)
+            for kk in range(hgt):
+                yy = y1 + 1 - hgt + kk
+                hw = 0 if kk < 2 else (1 if kk < hgt - 1 else 2)
+                for dx in range(-hw, hw + 1):
+                    if 0 <= x + dx < W:
+                        c[yy, x + dx] = I['fv1' if dx < 0 or (dx == 0 and hw == 0) else 'fv2']
+            x += 3 + (_cellhash(x, 19) % 2)
+            k += 1
     # (the Taconnaz tongue read as a second thin drip beside the rock; one broad glacier only)
 
 
