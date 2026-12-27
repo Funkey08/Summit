@@ -291,19 +291,53 @@ def bank(pr, tod):
         pr.line("K", [(cx + 4, cb), (cx + 10, cb - 150 * s)], 2.0, 0.9)
         for i in range(4):
             pr.ellipse("R" if not night else "K", cx + 9, cb - 110 * s - i * 9 * s, 3, 4, 0.9)
-    # ponga (silver tree fern): a dark trunk and a crown of arching fronds, framing the left edge
+    # ponga (silver tree fern): a straight shaggy trunk and a flat, lacy crown of fronds (each frond a tapering
+    # blade with serrated pinnae, so it reads as fern, not palm)
     fx, fb, fh = 120, 870, 300
-    pr.line("K", [(fx, fb), (fx + 6, fb - fh)], 9, 0.85)
-    for j in range(9):
-        a = math.radians(-170 + j * 20)
-        ln = 150 + 30 * math.sin(j)
-        pts = []
-        for t in range(9):
-            u = t / 8
-            pts.append((fx + 6 + math.cos(a) * ln * u, fb - fh + math.sin(a) * ln * u * 0.45 + 22 * u * u))
-        pr.line("B", pts, 7, 1.0)
-        pr.line("Y", pts, 7, 0.6 if not night else 0.0)
-        pr.line("K", pts, 7, 0.45 if not night else 0.75)
+    trunk = [(fx - 8, fb), (fx + 8, fb), (fx + 11, fb - fh), (fx + 1, fb - fh)]
+    for k in ("B", "R", "Y", "K"):
+        pr.poly(k, trunk, 0.0)
+    for k, v in ({"R": 0.35, "Y": 0.4, "K": 0.78} if not night else {"B": 1.0, "K": 0.7}).items():
+        pr.poly(k, trunk, v)
+    for i in range(10):  # old frond bases on the trunk
+        yy = fb - 40 - i * 26
+        pr.line("K", [(fx - 7, yy), (fx + 9, yy - 6)], 2.0, 0.95)
+    for j in range(11):
+        a = math.radians(-172 + j * 16.4)
+        ln = 140 + 26 * math.sin(j * 1.7)
+        cx0, cy0 = fx + 6, fb - fh
+        cen = []
+        for t in range(13):
+            u = t / 12
+            cen.append((cx0 + math.cos(a) * ln * u, cy0 + math.sin(a) * ln * u * 0.55 + 52 * u * u))
+        lft, rgt = [], []
+        for t in range(1, 13):
+            (x0, y0), (x1, y1) = cen[t - 1], cen[t]
+            dx, dy = x1 - x0, y1 - y0
+            n = math.hypot(dx, dy) or 1
+            px_, py_ = -dy / n, dx / n
+            u = t / 12
+            w = (9 if t % 2 else 5) * (1 - u) + 1
+            lft.append((x1 + px_ * w, y1 + py_ * w))
+            rgt.append((x1 - px_ * w, y1 - py_ * w))
+        blade = [cen[0]] + lft + rgt[::-1]
+        for k, v in ({"B": 1.0, "Y": 0.6, "K": 0.42 if j % 2 else 0.55} if not night else {"B": 1.0, "K": 0.75}).items():
+            pr.poly(k, blade, v)
+        if not night:
+            pr.line("K", cen, 1.2, 0.6)
+    # koru: young fronds uncurling in the crown's centre (the NZ fern spiral)
+    for (kx, kh, sgn) in [(fx - 4, 46, 1), (fx + 18, 38, -1), (fx + 6, 56, 1)]:
+        pts = [(kx, fb - fh)]
+        for t in range(1, 9):
+            pts.append((kx + sgn * t * 0.6, fb - fh - kh * t / 8))
+        cxk, cyk, rk = pts[-1][0] + sgn * 6, pts[-1][1], 6.0
+        for t in range(16):
+            ang = math.pi + sgn * t * 0.5
+            r_ = rk * (1 - t / 22)
+            pts.append((cxk + math.cos(ang) * r_ * sgn, cyk + math.sin(ang) * r_))
+        pr.line("B", pts, 3.0, 1.0)
+        pr.line("Y", pts, 3.0, 0.75 if not night else 0.0)
+        pr.line("K", pts, 3.0, 0.3 if not night else 0.7)
     # the jetty ("View of Views") on the right with two visitors
     jx0, jx1, jy = 1080, 1400, 852
     deck = [(jx0, jy - 6), (jx1, jy - 10), (jx1, jy - 2), (jx0, jy + 2)]
