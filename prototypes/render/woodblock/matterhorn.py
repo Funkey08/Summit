@@ -17,6 +17,11 @@ L0, L1, L2, L3 = (np.array(L["ridge"], dtype=float) for L in D["layers"])
 WY = D["water"]["y"]  # 724.8
 XS = np.arange(401) * 4.0
 SX, SY = 716.0, 255.0
+# c12 (cycle-12 goal: the left Riffelhorn slab was the largest dark shape at noon and night): the crag is
+# pressed down toward the lake about the waterline on the left (x < 680), still leaving the frame top-left as in
+# ref-1, so the Matterhorn's west flank keeps more open sky
+_lw = np.clip((680.0 - XS) / 520.0, 0, 1)
+L3 = WY - (WY - L3) * (1 - 0.22 * _lw)
 # the Hornli ridge: the edge between the lit east face (left) and the north face in shade (right)
 HORNLI = [(SX - 1, SY + 6), (728, 310), (740, 370), (754, 430), (772, 490), (796, 545), (830, 600)]
 
@@ -168,6 +173,30 @@ def draw(v, mode):
         # c10: the Riffelhorn slope facing the moon (right) catches a cool light along its crest, so the left
         # foreground is a moonlit slope in shade, not a black slab
         v.hbokashi(m3 * (1 - ramp), "#10162c", v.fx0, "#2c3a6c", 560, alpha=0.8)
+    # c12: a second, lighter value on the crag's upper ledges (the faces turned to the sun/moon on the right):
+    # a crest band cut by the skyline whose lower edge steps down along the strata (dip to the right), with a
+    # few deeper lit slab facets, so the crag reads as stepped rock (ref-1, ref-4), not one dark slab
+    lit_c = {"noon": "#5d6352", "night": "#34447a", "dawn": "#6a5450"}[mode]
+    lit_c2 = {"noon": "#70745f", "night": "#43548c", "dawn": "#80625a"}[mode]
+    cr = np.random.default_rng(912)
+    xs_b = np.arange(v.fx0 - 30, 640.1, 4.0)
+    depth = np.zeros_like(xs_b)
+    xc = v.fx0 - 30
+    while xc < 640:
+        w = cr.uniform(70, 150)
+        d0 = cr.uniform(30, 70)
+        seg = (xs_b >= xc) & (xs_b < xc + w)
+        # each stratum step: deeper on its right end (the strata dip toward the lake), a step between
+        depth[seg] = d0 + (xs_b[seg] - xc) / w * cr.uniform(10, 30)
+        xc += w
+    depth *= np.clip((570 - xs_b) / 220, 0, 1) ** 0.7  # tapering out before the crag meets the lake
+    # the steps between strata slant (a 28-unit ramp) instead of cutting a vertical seam down the crag
+    depth = np.convolve(np.pad(depth, 3, mode="edge"), np.ones(7) / 7, mode="valid")
+    sky_edge = [(x, float(np.interp(x, XS, L3)) - 4) for x in xs_b]
+    # printed as three nested blocks (a stepped bokashi): lightest along the crest, fading down the ledges
+    for f, a, c in ((2.2, 0.3, lit_c), (1.4, 0.45, lit_c), (0.8, 0.55, lit_c), (0.25, 0.6, lit_c2)):
+        low_edge = [(x, float(np.interp(x, XS, L3)) + d * f) for x, d in zip(xs_b, depth)]
+        v.fill(v.mask([sky_edge + low_edge[::-1]]) * m3, c, alpha=a)
     # the Riffelhorn crag: lighter ledge blocks along its strata (ref-1, ref-4)
     rl, rs = [], []
     for k in range(15):
