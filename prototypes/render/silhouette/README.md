@@ -40,6 +40,12 @@ Cycle 4 keys: bands.py `snow.slope_sc` (m) decides snow on the slope and curvatu
 curvature; render.py `shade_max_layer` (bands nearer than it get no shade: flat calm hills), `squash={layer:
 (k, base_y)}` (lowers a near wall toward a base line, Matterhorn's Riffelhorn), and `canopy=(y, houses, size)`.
 
+Cycle 6 keys (composition + designed night): `valley_mist=(before_layer, y_top, y_bot, k)` (smooth valley haze
+over the lower frame, drawn before the near layers), `lights_front=(x_a, x_b, y, n, r)` (warm lights with a soft
+glow after the foreground), `ridge_cap={layer: y}`, `belt_flat_foot` (cloud belt without the ruled shadow band),
+`win_r`/`win_n` (window size/count). The near hills are pressed into a thin low band with `squash` + `reveal`
+(reveal takes the highest of all hiding ridges). One shared night palette in `PAL["night"]`.
+
 Output: `~/overnight-runs/summit/nights/2026-12-27/renders/f-silhouette/` -
 `<peak>-h12.00-app.png`, `<peak>-h21.00-app.png` (1280x820, 3x supersampled) and
 `wallpaper/<peak>.png` (2560x1600, 2x supersampled, dusk palette).
