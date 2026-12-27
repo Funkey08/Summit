@@ -101,20 +101,29 @@ def face(s, c, lit):
     snow = c["snow"] if lit else c["snow_sh"]
     s.rect(-20, 0, 1640, 760, rock)
     xs = [x * 6.0 - 20 for x in range(275)]
+    # c13: ledges were evenly ruled white stripes on every band; now each bed gets its own snow weight (some
+    # none, some heavy), the noise swings wider so runs break into uneven lengths, and the darker beds fall
+    # irregularly instead of every other band
+    wr = random.Random(23)
     for j, (y0, p, seed) in enumerate(bands()):
+        wsnow = wr.choice([0.0, 0.75, 1.0, 1.0, 1.25, 1.5])
+        dark = wr.random() < 0.45
+        dk = wr.uniform(0.4, 0.7)
         def ly(x):
             return y0 + TILT * (x - SX) + relief(x)
         top = [(x, ly(x)) for x in xs]
-        if j % 2:
-            s.p(path(top + [(x, y + p * 0.55) for x, y in top][::-1]), mid)
+        if dark:
+            s.p(path(top + [(x, y + p * dk) for x, y in top][::-1]), mid)
         # snow along the top of the band: its share falls with depth below the skyline, varies along the band by
         # a smooth noise and breaks where it runs out, so ledges start and end naturally
         run = []
         for x, y in top:
             d = y - crest(x)
             frac = 0.1 + 0.8 * math.exp(-max(0.0, d) / 95.0)
-            t = p * frac * (0.7 + 0.65 * noise(x, seed))
-            if t > 3.2 and d > -4:
+            near_cap = math.exp(-max(0.0, d) / 60.0)
+            w = max(wsnow, near_cap)
+            t = p * frac * w * (0.55 + 1.0 * noise(x, seed))
+            if t > 3.4 and d > -4:
                 run.append((x, y, t - 3.0))
             elif run:
                 if len(run) > 5:
