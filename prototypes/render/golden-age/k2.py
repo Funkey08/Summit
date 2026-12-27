@@ -151,20 +151,64 @@ def build(mode, W, H):
         s.p(smooth_path(top + bot[::-1]), c["ice"][1])
     # medial moraines: three dark rubble stripes of uneven width that start at different distances and wander
     # as they run toward the viewer (never all meeting in one point); lateral moraines along both walls' feet
-    for (x0, y0, xb, wb, bend, sd) in [(936, 662, 180, 70, -70, 1), (975, 664, 700, 52, 30, 2), (1000, 672, 1500, 64, 60, 3)]:
-        yb = 980
-        n = 14
+    # eve c3 (lead: flat white glacier with ruler-straight converging stripes read schematic/empty): the Baltoro as
+    # a living foreground -- stone-covered ice in warm greys. Each medial moraine is a debris belt with lumpy edges
+    # that widens toward the viewer and bends with the valley, a darker rubble core wandering inside it; broad
+    # lumpy lateral moraines hide the glacier's straight edges along both walls; stones on the debris.
+    deb = {"noon": ["#c9c0b4", "#aa9f92", "#8a7e72"], "night": ["#3e4274", "#34386a", "#2a2d5a"],
+           "dawn": ["#b49cae", "#9a8296", "#7e687c"]}[mode]
+    stones = []
+
+    def belt(cen, widths, col, seed, jit=0.22):
+        g = random.Random(seed)
         lft, rgt = [], []
+        for (x, y), w in zip(cen, widths):
+            lft.append((x - w / 2 * (1 + g.uniform(-jit, jit)), y))
+            rgt.append((x + w / 2 * (1 + g.uniform(-jit, jit)), y))
+        s.p(smooth_path(lft + rgt[::-1]), col)
+
+    for (x0, y0, xb, wb, bend, sd) in [(936, 662, 150, 190, -110, 1), (975, 664, 700, 120, 30, 2),
+                                       (1000, 672, 1520, 200, 90, 3)]:
+        yb = 990
+        n = 22
+        cen, wd, core, cw = [], [], [], []
         for k in range(n + 1):
             t = k / n
-            x = x0 + (xb - x0) * t + bend * math.sin(math.pi * t) + 10 * t * math.sin(t * 9 + sd)
+            x = x0 + (xb - x0) * t + bend * math.sin(math.pi * t) + 26 * t * math.sin(t * 7.5 + sd) + 46 * t * math.sin(2 * math.pi * t + sd)
             y = y0 + (yb - y0) * t ** 1.6
-            w = 2 + wb * t ** 1.5 * (0.8 + 0.3 * math.sin(t * 7 + sd))
-            lft.append((x - w / 2, y))
-            rgt.append((x + w / 2, y))
-        s.p(smooth_path(lft + rgt[::-1]), c["mor"][0])
-    s.p(smooth_path([(-20, 740), (300, 706), (600, 680), (850, 670), (874, 674), (860, 680), (600, 700), (300, 742), (-20, 800)]), c["mor"][1])
-    s.p(smooth_path([(1640, 740), (1300, 694), (1100, 676), (1000, 671), (990, 677), (1010, 682), (1300, 714), (1640, 790)]), c["mor"][1])
+            cen.append((x, y))
+            wd.append(3 + wb * t ** 1.3 * (0.85 + 0.25 * math.sin(t * 9 + sd)))
+            core.append((x + wb * 0.26 * t * math.sin(t * 10 + sd * 2), y))
+            cw.append(1.5 + wb * 0.3 * t ** 1.6 * (0.55 + 0.6 * abs(math.sin(t * 8.3 + sd))))
+        belt(cen, wd, deb[0], 40 + sd)
+        belt(core, cw, c["mor"][0], 50 + sd, 0.35)
+        g = random.Random(60 + sd)
+        for _ in range(26):
+            t = g.uniform(0.25, 1.0)
+            k = min(n, int(t * n))
+            stones.append((cen[k][0] + g.uniform(-0.42, 0.42) * wd[k], cen[k][1] + g.uniform(-4, 4), 2 + 9 * t ** 1.4))
+    # lateral moraines: broad lumpy belts along each wall foot (the ice edge underneath was a ruled line)
+    lt = [(x, 760 + (668 - 760) * (x + 10) / 890 - 3) for x in range(-20, 891, 30)]
+    lb = [(x, y + 6 + 120 * ((880 - x) / 900) ** 1.5 + 10 * math.sin(x / 37.0) + 6 * math.sin(x / 13.0)) for x, y in lt]
+    s.p(smooth_path(lt + lb[::-1]), deb[1])
+    rt = [(x, 668 + (760 - 668) * (x - 990) / 650 - 3) for x in range(980, 1661, 30)]
+    rbm = [(x, y + 6 + 110 * ((x - 980) / 660) ** 1.5 + 9 * math.sin(x / 41.0) + 5 * math.sin(x / 11.0)) for x, y in rt]
+    s.p(smooth_path(rt + rbm[::-1]), deb[1])
+    g = random.Random(71)
+    for _ in range(40):
+        x = g.uniform(-10, 860)
+        f = (880 - x) / 900
+        stones.append((x, 760 + (668 - 760) * (x + 10) / 890 + g.uniform(4, 100 * f ** 1.5 + 6), 2 + 10 * f ** 1.4))
+        x = g.uniform(1000, 1640)
+        f = (x - 980) / 660
+        stones.append((x, 668 + (760 - 668) * (x - 990) / 650 + g.uniform(4, 95 * f ** 1.5 + 6), 2 + 10 * f ** 1.4))
+    for (x, y, w) in stones:
+        s.p(path([(x - w, y), (x - w * 0.6, y - w * 0.45), (x + w * 0.5, y - w * 0.5), (x + w, y)]), deb[2])
+    # small ice pinnacles in the clean-ice ribbons between the belts (mid distance, sized for their depth)
+    for (x, y, h, w) in [(812, 730, 30, 18), (840, 736, 22, 13), (1092, 748, 36, 21), (1122, 754, 26, 15),
+                         (600, 792, 50, 30), (640, 800, 36, 22)]:
+        s.p(path([(x - w, y), (x - w * 0.4, y - h * 0.6), (x - w * 0.05, y - h), (x + w * 0.35, y - h * 0.5), (x + w, y)]), c["ice"][0])
+        s.p(path([(x - w * 0.05, y - h), (x + w * 0.35, y - h * 0.5), (x + w, y), (x + w * 0.05, y)]), c["ice"][2])
     # ice cliffs: shaded faces of the hummocks across the mid glacier (horizontal lenses with a lit top)
     # (ice-cliff lenses dropped: flat lenses on the glacier read as stickers)
     gi = random.Random(9)
