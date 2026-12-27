@@ -46,6 +46,13 @@ Table Mountain (`table_mountain.py`): from Bloubergstrand across Table Bay; the 
 probe in the bay and a weak mirror (`water_mix` ~0.9), a sand/wet-sand/foam beach as the foreground, and the
 city as a ribbon of warm windows on low ground 12-24 km out at night. Exaggeration 1.15x (stated).
 
+Cycle 6: `shade_clean` (land rules) turns compact shadow regions under `area` of the frame (elongation <
+`elong`) to the mid tone, and with `lit_area` also compact lit blobs, on the materials in `mats` (default
+snow). With a sun that rakes across the real faces (Everest 235/48, Ama Dablam 225/45) light and shade then
+follow ribs and faces as long facets instead of rounded camouflage patches. Half Dome (`half_dome.py`, from
+Glacier Point) uses it on granite (`mats=[T.ROCK]`); Denali (`denali.py`, from Reflection Pond, fov 17,
+stated) uses a low north-east summer sun and swings the moon's light onto the north faces (`moon_spread`).
+
 Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
 mode-filtered, then every region under ~65 final pixels is merged into its
 nearest large neighbour (`despeckle`), and only then coloured and downsampled.
@@ -55,7 +62,7 @@ nearest large neighbour (`despeckle`), and only then coloured and downsampled.
     cd prototypes/render/terrain
     nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python fuji.py
     nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python matterhorn.py
-    # same for kilimanjaro.py, everest.py, ama_dablam.py, table_mountain.py
+    # same for kilimanjaro.py, everest.py, ama_dablam.py, table_mountain.py, half_dome.py, denali.py
 
 `app` / `wall` arguments render only the 1280x820 noon+night pair or the
 2560x1600 dawn/dusk wallpaper. Output: `overnight-runs/summit/nights/2026-12-27/renders/f-terrain/`.
