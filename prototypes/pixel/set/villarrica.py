@@ -300,10 +300,13 @@ class Scene:
                 beach = 3 + int(fa(x * 0.07 + 5) * 5)                  # dark volcanic sand beach, varied width
                 if d < beach:
                     img[y, x] = sand[1] if d == 0 else (sand[0] if g2(x * 0.12, y * 0.3 + 3) > 0.35 else sand[2])
-                elif g2(x * 0.06, y * 0.16) > 0.40 + 0.1 * (d < 6):
-                    img[y, x] = grass[1 if g2(x * 0.11 + 20, y * 0.3 + 9) > 0.5 else 2]
+                elif d >= 6 or g2(x * 0.06, y * 0.16) > 0.50:
+                    # pm10 (camouflage blotches): a calm lawn (ref-1) in two broad tones, wide flat patches in
+                    # perspective, a few darker tussock drifts
+                    v = g2(x * 0.022 + 40, y * 0.09 + 11) * 0.75 + g2(x * 0.09 + 3, y * 0.3 + 2) * 0.25
+                    img[y, x] = grass[2] if v > 0.60 else (grass[3] if v < 0.16 else grass[1])
                 else:
-                    img[y, x] = sand[1] if d < 6 else grass[3]
+                    img[y, x] = sand[1]
         # reed clumps along the shore, of varied size
         for cx in (12, 44, 51, 140, 228, 233, 300):
             hh = 7 + int(r.integers(0, 8))
