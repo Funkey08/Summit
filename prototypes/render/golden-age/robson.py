@@ -55,14 +55,14 @@ PAL = {
         sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3c3c7e")],
         rock="#464a82", rock_mid="#3a3e74", rock_sh="#2c2e60", rock_sh2="#262858", snow="#d4daf6", snow_sh="#8a92c8",
         wall="#1c2048", wall_rock="#34386c", forest="#0e1030", forest2="#080a22",
-        meadow="#1e2248", meadow2="#181c40", lawn="#1a1e44", lawn2="#151838", river="#3a4486", river_hi="#6a74b8",
+        meadow="#343a70", meadow2="#2c3266", lawn="#283062", lawn2="#232a58", river="#4a54a0", river_hi="#8a94d0",
         fireweed="#3a2a5a", rail="#24203e", rail_sh="#16142c",
         hut="#2a2448", hut_roof="#1a1636", win="#ffcf6a", moon=(1300, 120)),
     "dusk": dict(
         sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
         rock="#b07c88", rock_mid="#986a7e", rock_sh="#6e5276", rock_sh2="#62486c", snow="#ffd8c0", snow_sh="#a898cc",
         wall="#3a3a4e", wall_rock="#7a6278", forest="#262634", forest2="#181824",
-        meadow="#6a6248", meadow2="#585238", lawn="#5a5440", lawn2="#4c4636", river="#b08aa6", river_hi="#e8b4a4",
+        meadow="#6a6248", meadow2="#585238", lawn="#5a5440", lawn2="#4c4636", river="#6c5c98", river_hi="#b09ac8",
         fireweed="#a84a6a", rail="#4a3430", rail_sh="#322220",
         hut="#7a4a36", hut_roof="#3a2a30", win="#ffcf6a", moon=None),
 }
@@ -277,6 +277,7 @@ def build(mode, W, H):
         hgt = (gy(x) - 700) * 0.75
         w = hgt * 0.07
         s.p(path([(x - w, gy(x)), (x - w, gy(x) - hgt), (x + w, gy(x) - hgt * 1.03), (x + w, gy(x))]), c["rail_sh"])
+    # (c12: a near fireweed clump in the bottom-left corner was tried and dropped: spindly stems and twig leaves)
     return s.text()
 
 
