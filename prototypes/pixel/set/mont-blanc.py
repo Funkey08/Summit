@@ -360,7 +360,7 @@ def valley_side(c):
         while x < W + 2:
             xa = min(W - 1, max(0, x))
             ya = min(H - 1, y)
-            ok = ya >= ytop[xa] + 1 and tier[ya, xa] >= 0 and not gully[ya, xa] and gap[ya, xa] < 0.80
+            ok = ya >= ytop[xa] + 1 and tier[ya, xa] >= 0 and not gully[ya, xa] and gap[ya, xa] < 0.88
             if ok:
                 hgt = int(r.integers(4, 8))
                 lx = larch[ya, xa] > 0.70 and ya - ytop[xa] < 40
@@ -377,7 +377,7 @@ def valley_side(c):
                         if lx:
                             nm = 'lx0' if dx < 0 or (dx == 0 and hw == 0) else 'lx1'
                         else:
-                            nm = FV[max(0, tr - 1)] if dx < 0 or (dx == 0 and hw == 0) else FV[tr]
+                            nm = FV[max(0, tr - 1)] if dx < 0 or (dx == 0 and hw == 0) else FV[max(1, tr)]
                         c[yy, xx] = I[nm]
             x += 4 + int(r.integers(0, 3))
         y += 3
