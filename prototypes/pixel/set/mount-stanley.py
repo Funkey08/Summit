@@ -129,7 +129,7 @@ def paint_massif(P, img):
                 k = min(3, k + 1)                           # rock buttresses in shade (2-D patches)
             img[y, x] = rk[k]
             # rime and snow plastered on the crest (ref-3): 1-2 rows, broken
-            if d < 2 and nz(x / 3.0 + 50) > 0.45:
+            if d < 2 and nz(x / 9.0 + 50) > 0.45:            # long rime runs, never dashes
                 img[y, x] = ice[1] if d == 0 else ice[2]
     # the plateau ice (cycle 5, ref-1/ref-3): a broad sheet from the left block's ridge down to a ragged
     # ice-cliff edge; shaded hollows in 2-D patches, a few dark rock outcrops (nunataks) poking through,
@@ -180,7 +180,7 @@ def paint_wall(P, img, top, side, seed):
             if y < rock_to:
                 k = 2 if side == 'left' else 1
                 img[y, x] = rk[k]
-                if d == 0 and y < 72 and n1(x / 2.5 + 30) > 0.55:
+                if d <= 1 and y < 72 and n1(x / 9.0 + 30) > 0.6:   # snow dust in long runs (no dashes)
                     img[y, x] = ice[2]                      # snow dusting on the high crest only
             else:
                 img[y, x] = wl[1 if side == 'right' else 2] if d < 40 + n1(x / 9 + 9) * 10 else wl[3]
