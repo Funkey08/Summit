@@ -132,13 +132,16 @@ def draw(v, mode):
     # left), printed before the snow so the snow block covers their tops
     fr_ = np.random.default_rng(31)
     facets = []
-    for tx, tw, tl in ((300.0, 22, 200), (385.0, 40, 260), (470.0, 28, 180), (548.0, 46, 250), (625.0, 24, 150)):
+    for tx, tw, tl in ((536.0, 86, 250),):  # c9: one broad lit face on the main tower, not five strips
         ty = float(np.interp(tx, XS, L2)) - 10
         lean = fr_.uniform(-50, -20)
-        a = zig((tx, ty), (tx + lean, ty + tl), 8, 10, fr_)
-        b = zig((tx + tw, ty), (tx + lean + tw * 0.4, ty + tl), 8, 10, fr_)
+        # c9 (thumbnail review: 8-step zigzags read as pale wriggling worms): 3 straight steps, small offsets,
+        # and run each plane down behind the near spur so no flat end floats mid-face
+        tl += 240
+        a = zig((tx, ty), (tx + lean, ty + tl), 3, 4, fr_)
+        b = zig((tx + tw, ty), (tx + lean + tw * 0.4, ty + tl), 3, 4, fr_)
         facets.append(a + b[::-1])
-    v.bokashi(v.mask(facets) * m2, p["rocklt"], 300, p["rock"], 600, alpha=0.7)
+    v.bokashi(v.mask(facets) * m2, p["rocklt"], 300, p["rock"], 640, alpha=0.5)
     low = snow_line(np.random.default_rng(14))
     snow_poly = [(x, float(np.interp(x, XS, L2)) - 2) for x in np.arange(-20, 1620.1, 4.0)] + \
                 [(x, float(np.interp(x, XS, low))) for x in np.arange(1620, -20.1, -4.0)]
