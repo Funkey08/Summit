@@ -1,0 +1,271 @@
+"""Table Mountain from Bloubergstrand, as a shin-hanga print.
+
+Run: nice uv run -q --with numpy --with pillow python prototypes/render/woodblock/table_mountain.py
+Writes table-mountain-h12.00-app.png (noon), table-mountain-h21.00-app.png (moonlit night) and
+wallpaper/table-mountain.png (dusk) into the night folder.
+
+From the beach the massif is low and wide across Table Bay (references/table-mountain/notes.md, ref-2):
+Devil's Peak on the left, the dead-flat front table, Lion's Head on the right; the tablecloth cloud lies on
+the plateau and spills a little way down the front face; the city is a thin pale ribbon on the waterline;
+breakers and black shale rocks in front. The data's vertical stretch (pxPerDegY/pxPerDegX = 1.83) is flattened
+to 0.65 so the massif keeps its real width-to-height ratio (about 5.5 to 1 in ref-2).
+"""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(__file__))
+import woodblock as wb  # noqa: E402
+
+D = wb.load_peak("table-mountain")
+HZ = 655.0
+FLAT = 0.65
+L1, L2 = (HZ - (HZ - np.array(D["layers"][i]["ridge"], dtype=float)) * FLAT for i in (1, 2))
+XS = np.arange(401) * 4.0
+WY = 661.0
+
+PAL = {
+    "noon": dict(sky0="#2a5aa6", sky1="#cfe0ee", far="#b7c6d8", cliff="#a9b2c4", cliff2="#8d97ad", slope="#66798f",
+                 slope2="#4c5e74", key="#46506e", bed="#c3cad8", gully="#78829c",
+                 cloud="#ffffff", cloudsh="#dde5f0", cloudsh2="#aab8cf",
+                 city="#d8dade", city2="#b8bec6", cityk="#9aa0aa", sea0="#2a5f96", sea1="#3f9aa6", crest="#ffffff",
+                 sand="#efe6d2", sand2="#d6c8aa", wet="#a89c86", rock="#2c2a2c", rock2="#4a4648", hull="#2a2e36", hullr="#b0402e"),
+    "night": dict(sky0="#060a24", sky1="#2a3a72", far="#2a3664", cliff="#4a5688", cliff2="#3a4676", slope="#1a2240",
+                  slope2="#121834", key="#222c58", bed="#5a66a0", gully="#323e6e",
+                  cloud="#8a9ac8", cloudsh="#5e6ea4", cloudsh2="#3c4a80",
+                  city="#3a4068", city2="#2c3258", cityk="#1e2448", sea0="#0e1638", sea1="#1c2a5a", crest="#8a9ac8",
+                  sand="#4a4e6e", sand2="#3a3e5e", wet="#2a2e4c", rock="#0a0c18", rock2="#161a2c", hull="#0a0c18", hullr="#3a2030"),
+    "dusk": dict(sky0="#2c3270", sky1="#f6b98c", far="#b69ab0", cliff="#e6a68c", cliff2="#c08890", slope="#6a5470",
+                 slope2="#4a3c5a", key="#5a4470", bed="#f2c0a0", gully="#a07888",
+                 cloud="#ffe0cc", cloudsh="#e6b0b4", cloudsh2="#b48aa4",
+                 city="#f2d6c4", city2="#c8a8b0", cityk="#9a7c90", sea0="#3a3c78", sea1="#c88a8a", crest="#ffe6d6",
+                 sand="#f0d6be", sand2="#cfae98", wet="#9a7c78", rock="#2a2028", rock2="#4a3a40", hull="#2a2230", hullr="#a03a2e"),
+}
+
+
+def pts(r, x0=-20, x1=1620):
+    return [(x, float(np.interp(x, XS, r))) for x in np.arange(x0, x1 + 0.1, 4.0)]
+
+
+def zig(p0, p1, n, amp, rng, bow=0.5):
+    out = [p0]
+    for k in range(1, n):
+        t = k / n
+        out.append((p0[0] + (p1[0] - p0[0]) * t + (1 if k % 2 else -1) * rng.uniform(0.3, 1.0) * amp * math.sin(t * math.pi) ** bow,
+                    p0[1] + (p1[1] - p0[1]) * t))
+    out.append(p1)
+    return out
+
+
+def draw(v, mode):
+    p = PAL[mode]
+    fw = v.W / v.s
+    full = np.ones((v.H, v.W), dtype=np.float32)
+    # --- sky -------------------------------------------------------------------------------------
+    v.bokashi(full, p["sky0"], v.fy0, p["sky1"], WY, gamma=0.8)
+    if mode == "night":
+        mx, my = v.fx0 + fw * 0.8, max(150.0, v.fy0 + 90)
+        v.radial(full, "#5468a6", mx, my, 20, 190, alpha=0.5)
+        sr = np.random.default_rng(5)
+        stars = [(sr.uniform(v.fx0, v.fx0 + fw), sr.uniform(v.fy0, 400)) for _ in range(150)]
+        stars = [s for s in stars if math.hypot(s[0] - mx, s[1] - my) > 80 and s[1] < np.interp(s[0], XS, L2) - 40]
+        v.dots(stars[:100], "#e9ecf8", 0.8, alpha=0.8)
+        v.dots(stars[100:], "#f2f2fa", 1.3, alpha=0.95)
+        v.fill(v.ellipse_mask([(mx, my, 24, 24)]), "#f6efcf")
+    if mode == "dusk":
+        v.radial(full, "#ffd0a0", v.fx0 + fw * 0.95, 640, 40, 600, alpha=0.4)
+    if mode != "night":
+        wb.yoshida_cloud(v, v.fx0 + fw * 0.16, max(150, v.fy0 + 110), 250, 30, 701, p["cloud"], p["cloudsh2"])
+        wb.yoshida_cloud(v, v.fx0 + fw * 0.86, max(205, v.fy0 + 160), 190, 24, 702, p["cloud"], p["cloudsh2"])
+    # --- far hills (layer 1) -------------------------------------------------------------------------
+    v.fill(v.mask([pts(L1) + [(1620, WY + 2), (-20, WY + 2)]]), p["far"])
+    # --- the massif ----------------------------------------------------------------------------------
+    m2 = v.mask([pts(L2) + [(1620, WY + 2), (-20, WY + 2)]])
+    v.bokashi(m2, p["cliff"], 440, p["slope"], 600)
+    # the cliff band: the top ~45 px below the skyline (sandstone), its foot ragged over the slopes
+    cr = np.random.default_rng(11)
+    foot = []
+    for x in np.arange(-20, 1620.1, 8.0):
+        y = float(np.interp(x, XS, L2))
+        taper = min(1.0, max(0.0, (x - 520) / 80), max(0.0, (1180 - x) / 80))
+        depth = (44 + 10 * math.sin(x / 47.0) + cr.uniform(-3, 3)) * taper + 1
+        foot.append((x, min(y + depth, WY - 30)))
+    band = pts(L2) + foot[::-1]
+    mb = v.mask([band]) * m2
+    v.bokashi(mb, p["cliff"], 430, p["cliff2"], 500)
+    # the lower slopes: fynbos and pine below the cliffs, darker toward the city
+    low = [(x, y) for x, y in foot] + [(1620, WY + 2), (-20, WY + 2)]
+    v.bokashi(v.mask([low]) * m2, p["slope"], 470, p["slope2"], WY)
+    # buttresses and gullies down the cliff: short vertical carved strokes at uneven spacing,
+    # Platteklip Gorge as the one deep notch right of centre
+    g = []
+    x = 260.0
+    while x < 1480:
+        y0 = float(np.interp(x, XS, L2)) + cr.uniform(3, 8)
+        y1 = float(np.interp(x, [f[0] for f in foot], [f[1] for f in foot])) - cr.uniform(0, 10)
+        if y1 - y0 > 10:
+            g.append([(x, y0), (x + cr.uniform(-2, 2), (y0 + y1) / 2), (x + cr.uniform(-3, 3), y1)])
+        x += cr.uniform(14, 42)
+    v.keyline(g, p["gully"], 0.9, var=0.4, seed=12, alpha=0.6, many=True)
+    gorge_x = 820.0
+    gy0 = float(np.interp(gorge_x, XS, L2))
+    gz = zig((gorge_x, gy0 + 2), (gorge_x - 4, gy0 + 34), 6, 2, np.random.default_rng(13))
+    v.fill(v.mask([gz + [(gorge_x + 3, gy0 + 34), (gorge_x + 5, gy0 + 2)]]) * m2, p["gully"], alpha=0.8)
+    # faint horizontal bedding on the cliff face (broken, each its own dip)
+    beds = []
+    for k in range(9):
+        x0 = 620 + cr.uniform(0, 380)
+        w = cr.uniform(30, 100)
+        y = float(np.interp(x0, XS, L2)) + cr.uniform(10, 34)
+        beds.append([(x0, y), (x0 + w, y + cr.uniform(-1.5, 1.5))])
+    v.keyline(beds, p["bed"], 0.8, var=0.3, seed=14, alpha=0.55, many=True)
+    # spurs on the lower slopes: ragged shade flanks (light from the north-west, upper left)
+    sp = np.random.default_rng(15)
+    flanks = []
+    for x0 in (360.0, 520.0, 700.0, 930.0, 1110.0, 1300.0):
+        ytop = float(np.interp(x0, [f[0] for f in foot], [f[1] for f in foot]))
+        a = zig((x0, ytop), (x0 + 40, WY - 6), 6, 6, sp)
+        b = zig((x0 + 14, ytop + 4), (x0 + 110, WY - 6), 6, 6, sp)
+        flanks.append(a + b[::-1])
+    v.fill(v.mask(flanks) * m2, p["slope2"], alpha=0.45)
+    v.keyline(pts(L2), p["key"], 1.1, seed=1)
+    # --- the tablecloth: a white cloud lying on the plateau, spilling down the front face ---------------
+    t0, t1 = 600.0, 1110.0
+    top = []
+    tr = np.random.default_rng(21)
+    for x in np.arange(t0, t1 + 0.1, 6.0):
+        y = float(np.interp(x, XS, L2))
+        e = math.sin((x - t0) / (t1 - t0) * math.pi) ** 0.35
+        top.append((x, y + 2 - (12 + 6 * math.sin((x - t0) / (t1 - t0) * math.pi) + 2.5 + 2 * math.sin(x / 23.0) + 1.2 * math.sin(x / 9.7)) * e))
+    # a thick layer on the plateau whose lower edge hangs over the cliff in a few broad rounded lobes of
+    # different length (it evaporates within the top third of the cliff), never a fringe of teeth
+    lxs = np.arange(t0, t1 + 0.1, 4.0)
+    drop = np.zeros_like(lxs)
+    x = t0 + tr.uniform(10, 30)
+    while x < t1 - 10:
+        L = tr.uniform(4, 18)
+        w = tr.uniform(30, 70)
+        drop = np.maximum(drop, L * (0.5 + 0.5 * np.cos(np.pi * np.clip(np.abs(lxs - x) / w, 0, 1))))
+        x += tr.uniform(40, 100)
+    env = np.sin((lxs - t0) / (t1 - t0) * math.pi) ** 0.4
+    spill = [(x, float(np.interp(x, XS, L2)) + 3 + d * e) for x, d, e in zip(lxs[::-1], drop[::-1], env[::-1])]
+    mt = v.mask([top + spill])
+    v.bokashi(mt, p["cloud"], top[0][1] - 10, p["cloudsh"], float(np.interp(800, XS, L2)) + 30)
+    # the shaded underside where it pours over the edge
+    under = [(x, float(np.interp(x, XS, L2)) - 2) for x in np.arange(t0, t1 + 0.1, 6.0)]
+    under = under + [(x, y + 5) for x, y in under[::-1]]
+    # (no extra underside strip: over the white it read as a ruled line)
+    # --- the city: a thin pale ribbon on the waterline, towers clustered below left-centre --------------
+    cr2 = np.random.default_rng(31)
+    blocks = []
+    x = 180.0
+    while x < 1560:
+        dense = math.exp(-((x - 790) / 120) ** 2)
+        w = cr2.uniform(5, 12)
+        h = cr2.uniform(3, 7) + dense * cr2.uniform(4, 20)
+        blocks.append([(x, WY), (x + w, WY), (x + w, WY - h), (x, WY - h)])
+        x += w + cr2.uniform(0, 3)
+    mc = v.mask(blocks)
+    v.fill(mc, p["city"])
+    v.fill(mc * v.mask([[(-20, WY - 3), (1620, WY - 3), (1620, WY + 1), (-20, WY + 1)]]), p["city2"])
+    # harbour cranes on the left (booms up)
+    cranes = []
+    for cx in (372.0, 386.0, 402.0):
+        cranes.append([(cx, WY - 2), (cx, WY - 16)])
+        cranes.append([(cx, WY - 16), (cx - 6, WY - 24)])
+    v.keyline(cranes, p["cityk"], 0.8, var=0.1, seed=32, many=True)
+    if mode == "night":
+        lights = []
+        for _ in range(180):
+            lx = cr2.uniform(180, 1560)
+            dense = math.exp(-((lx - 790) / 120) ** 2)
+            lights.append((lx, WY - cr2.uniform(1, 5 + 18 * dense)))
+        lights = [q for q in lights if q[1] > WY - 30]
+        v.dots(lights, "#ffcf7a", 0.9, alpha=0.95)
+        # houses climbing the City Bowl slopes, a few scattered lights
+        bowl = [(cr2.uniform(620, 1000), WY - cr2.uniform(8, 40)) for _ in range(40)]
+        v.dots(bowl, "#ffc46a", 0.7, alpha=0.8)
+    # --- Table Bay --------------------------------------------------------------------------------------
+    sea = v.mask([[(-20, WY), (1620, WY), (1620, 900), (-20, 900)]])
+    v.bokashi(sea, p["sea0"], WY, p["sea1"], 790)
+    v.keyline([(-20, WY), (1620, WY)], p["key"], 0.8, seed=40, alpha=0.6)
+    wr = np.random.default_rng(41)
+    caps = []
+    for _ in range(70):
+        y = wr.uniform(WY + 6, 780)
+        x = wr.uniform(v.fx0 - 10, v.fx0 + fw + 10)
+        L = 4 + (y - WY) * wr.uniform(0.05, 0.15)
+        caps.append([(x, y), (x + L, y + wr.uniform(-0.5, 0.5))])
+    v.keyline(caps, p["crest"], 0.8, var=0.4, seed=42, alpha=0.55, many=True)
+    if mode == "night":
+        # moon path on the bay
+        mpath = []
+        for k in range(26):
+            y = WY + 4 + k * 5.0
+            w = 6 + k * 1.6 + wr.uniform(-3, 3)
+            if wr.random() < 0.3:
+                continue  # gaps between the glints, so the path is broken water, not a ladder
+            off = wr.uniform(-0.4, 0.4) * w
+            mpath.append([(mx - w * wr.uniform(0.3, 1.0) + off, y), (mx + w * wr.uniform(0.3, 1.0) + off, y)])
+        v.keyline(mpath, "#e8dfb8", 0.9, var=0.5, seed=43, alpha=0.7, many=True)
+    # two ships at anchor, small dark hulls with red bottoms
+    for (sx, sl) in ((v.fx0 + fw * 0.2, 22), (v.fx0 + fw * 0.62, 16)):
+        sy = WY + 6
+        v.fill(v.mask([[(sx, sy), (sx + sl, sy), (sx + sl - 2, sy + 2.2), (sx + 2, sy + 2.2)]]), p["hullr"])
+        v.fill(v.mask([[(sx - 1, sy), (sx + sl + 1, sy), (sx + sl + 1, sy - 3), (sx - 1, sy - 3)]]), p["hull"])
+        v.fill(v.mask([[(sx + sl - 6, sy - 3), (sx + sl - 1, sy - 3), (sx + sl - 1, sy - 7), (sx + sl - 6, sy - 7)]]), p["hull"])
+        if mode == "night":
+            v.dots([(sx + sl - 3, sy - 8)], "#ffd27a", 1.0)
+    # --- the beach: breaker lines, foam, black shale rocks, sand ----------------------------------------
+    br = np.random.default_rng(51)
+    for k, y in enumerate((772.0, 795.0, 818.0)):
+        segs = []
+        x = v.fx0 - 30
+        while x < v.fx0 + fw + 30:
+            L = br.uniform(60, 200)
+            segs.append([(xx, y + 2.5 * math.sin(xx / 30.0 + k)) for xx in np.arange(x, x + L, 8.0)])
+            x += L + br.uniform(10, 60)
+        v.keyline(segs, p["crest"], 1.4 + k * 0.5, var=0.5, seed=52 + k, alpha=0.85, many=True)
+    # wet sand and dry sand
+    shore = [(x, 836 + 5 * math.sin(x / 90.0) + br.uniform(-1, 1)) for x in np.arange(v.fx0 - 30, v.fx0 + fw + 31, 10.0)]
+    v.fill(v.mask([shore + [(v.fx0 + fw + 30, 905), (v.fx0 - 30, 905)]]), p["wet"])
+    dry = [(x, y + 9 + 3 * math.sin(x / 40.0)) for x, y in shore]
+    v.bokashi(v.mask([dry + [(v.fx0 + fw + 30, 905), (v.fx0 - 30, 905)]]), p["sand"], 845, p["sand2"], 900)
+    foam = [[(x, y), (x + 40, y + 1)] for x, y in shore[::5]]
+    v.keyline(foam, p["crest"], 1.2, var=0.5, seed=58, alpha=0.8, many=True)
+    # black rocks awash: low irregular blocks, each a lit top and a dark body, foam at the foot
+    rocks = [(v.fx0 + fw * 0.06, 812, 70, 16), (v.fx0 + fw * 0.15, 820, 40, 10), (v.fx0 + fw * 0.82, 806, 90, 20),
+             (v.fx0 + fw * 0.93, 816, 46, 12)]
+    for i, (rx, ry, rw, rh) in enumerate(rocks):
+        rr = np.random.default_rng(60 + i)
+        poly = [(rx - rw / 2, ry)]
+        n = 7
+        for k in range(1, n):
+            t = k / n
+            poly.append((rx - rw / 2 + rw * t, ry - rh * math.sin(t * math.pi) ** 0.6 * rr.uniform(0.75, 1.1)))
+        poly.append((rx + rw / 2, ry))
+        v.fill(v.mask([poly]), p["rock"])
+        lit = [(x - 3, y + 1) for x, y in poly[1:4]] + [(poly[3][0] - 4, poly[3][1] + rh * 0.4), (poly[1][0], poly[1][1] + rh * 0.5)]
+        v.fill(v.mask([lit]), p["rock2"], alpha=0.9)
+        v.keyline([(rx - rw / 2 - 8, ry + 1), (rx + rw / 2 + 8, ry + 1)], p["crest"], 1.6, var=0.5, seed=70 + i, alpha=0.9)
+    v.paper(0.010 if mode != "night" else 0.007)
+
+
+def main():
+    out = wb.NIGHT
+    t0 = time.time()
+    fw = 1300.0
+    for mode, name in [("noon", "table-mountain-h12.00-app.png"), ("night", "table-mountain-h21.00-app.png")]:
+        v = wb.View(1280, 820, 880 - 0.5 * fw, 862 - fw * 820 / 1280, fw, ss=3, seed=7)
+        draw(v, mode)
+        print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
+    v = wb.wall_view(880 - 0.5 * 1240, 862 - 1240 / 1.6, 1240, ss=2)
+    draw(v, "dusk")
+    print(v.save(os.path.join(out, "wallpaper", "table-mountain.png")), round(time.time() - t0, 1))
+
+
+if __name__ == "__main__":
+    main()
