@@ -89,10 +89,10 @@ PEAKS = {
                dict(cell=44, tol=2.0, haze=0.4, mat="range", normal_blur=10),
                dict(cell=38, tol=1.6, haze=0.32, mat="range", normal_blur=8),
                dict(cell=30, tol=1.2, haze=0.24, mat="range", normal_blur=8),
-               dict(cell=14, tol=0.5, haze=0.12, mat="rock", steps=6, aspect=0.9, snow_blur=10, normal_blur=8),
-               dict(cell=18, tol=0.7, haze=0.08, mat="rock", steps=5, aspect=0.9, snow_blur=16, normal_blur=10),
-               dict(cell=26, tol=1.2, haze=0.08, mat="ground", steps=4, snow_blur=20, normal_blur=14),
-               dict(cell=30, tol=1.5, haze=0.05, mat="ground", steps=3, snow=False, normal_blur=12)],
+               dict(cell=14, tol=0.5, haze=0.12, mat="rock", steps=3, aspect=0.9, snow_blur=10, normal_blur=12),
+               dict(cell=18, tol=0.7, haze=0.08, mat="rock", steps=3, aspect=0.9, snow_blur=16, normal_blur=16),
+               dict(cell=26, tol=1.2, haze=0.1, mat="ground", steps=2, snow_blur=20, normal_blur=20),
+               dict(cell=30, tol=1.5, haze=0.08, mat="ground", steps=2, snow=False, normal_blur=20)],
         windows=dict(x0=380.0, x1=470.0, y=842.0, dy=2.0, n=6, r=1.0, seed=8),
         pal={
             "noon": dict(NOON_BASE, sky_top="#2f5f9f", mats=dict(
