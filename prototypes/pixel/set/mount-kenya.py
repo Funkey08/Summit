@@ -308,9 +308,9 @@ def rosette_plant(img, P, x, yb, hp, r):
                 if j == hh - 1 and hh > 1 and w > 2 and (i == 0 or i == ww - 1) and r.random() < 0.45:
                     continue                                    # ragged leaf tips at the rim corners
                 if j == hh - 1:
-                    c = gs[0] if i < (ww + 1) // 2 else gs[1]
+                    c = gs[0] if (i < ww // 2 and ww >= 3) else gs[1]   # lit leaf tips only on broad crowns
                 else:
-                    c = gs[1] if i < ww // 2 else gs[2]
+                    c = gs[1] if (i < ww // 2 and ww >= 3) else gs[2]
                 put(img, x0 + i, y, c)
 
     if form == 'young':                                         # a stemless rosette on the ground
@@ -576,9 +576,9 @@ def paint_floor(P, img):
             continue
         x = rt.random() * tw * 3
         while x < W:
-            x += tw * (2.4 + rt.random() * 3.5)
+            x += tw * (1.7 + rt.random() * 2.2)
             xi = int(x)
-            if 0 <= xi < W and nt(xi / 10.0, y / 4.0) > 0.45 and abs(xi - stream_x(y)) > tw + 3:
+            if 0 <= xi < W and nt(xi / 10.0, y / 4.0) > 0.34 and abs(xi - stream_x(y)) > tw + 3:
                 tufts.append((xi, y + int(rt.random() * 3), tw * (0.7 + rt.random() * 0.7)))
     for xi, y, tw in tufts:
         # a grass tuft: a low mound with an uneven spiky top (each 2-px column its own height), lit left half
@@ -629,17 +629,22 @@ def big_groundsel(img, P, x, yb, h_m, r):
         tips.append((x, fork))
     else:
         for a in range(arms):
-            ang = (a - (arms - 1) / 2) * 0.75 + (r.random() - 0.5) * 0.3
-            ln = hp * (0.25 + r.random() * 0.12)
-            tx, ty = x + math.sin(ang) * ln, fork - math.cos(ang) * ln * 0.8
+            ang = (a - (arms - 1) / 2) * 1.05 + (r.random() - 0.5) * 0.35
+            ln = hp * (0.34 + r.random() * 0.16) * (0.8 if a == (arms - 1) / 2 else 1.0)
+            tx, ty = x + math.sin(ang) * ln, fork - math.cos(ang) * ln * 0.75 - ln * 0.25
             steps = int(ln) + 1
             for i in range(steps):
                 u = i / steps
-                put(img, int(round(x + (tx - x) * u)), int(round(fork + (ty - fork) * u)), sk[1])
-                put(img, int(round(x + (tx - x) * u)) + 1, int(round(fork + (ty - fork) * u)), sk[2])
+                # arms curve upward (candelabra): out first, then up
+                ax_ = x + (tx - x) * min(1.0, u * 1.6)
+                ay_ = fork + (ty - fork) * u
+                put(img, int(round(ax_)), int(round(ay_)), sk[1])
+                put(img, int(round(ax_)) + 1, int(round(ay_)), sk[2])
+                if u > 0.5:                                  # a short dead-leaf collar under each rosette
+                    put(img, int(round(ax_)) - 1, int(round(ay_)), sk[0])
             tips.append((tx, ty))
     for tx, ty in tips:
-        rr = max(2.5, hp * (0.19 if arms > 2 else 0.23 if arms > 1 else 0.33))
+        rr = max(2.5, hp * (0.15 if arms > 2 else 0.18 if arms > 1 else 0.3))
         # rosette: an upright cabbage of leaves (ref-5), a tall dome with leaf notches on the rim
         for y in range(int(ty - rr * 1.15), int(ty + rr * 0.35) + 1):
             for xx in range(int(tx - rr) - 1, int(tx + rr) + 2):
