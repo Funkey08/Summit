@@ -374,6 +374,13 @@ def paint_massif(P, img, dusk=False):
     bkeep = rb.random(len(bedges)) > 0.35
     rib = ~lit & (bf < 2) & bkeep[bi] & (vnoise(304)(YC * 0.035 + bi * 5.1) > 0.3) & (XC < shade_line - 3)
     c = np.where(rib, np.where(deep, g[4], g[5]), c)
+    # c6 (buttress read as one flat plane): a few facets catch reflected light from the lit wall: one step
+    # lighter on their left part, upper buttress only, so the shade reads as broad tilted planes
+    bwid = bedges[bi + 1] - bedges[bi]
+    refl = rng(305).random(len(bedges)) > 0.55
+    facet = ~lit & ~deep & ~rib & refl[bi] & (bf > 2) & (bf < bwid * (0.4 + 0.15 * n1(XC * 0.05, YC * 0.05))) & \
+        (XC < shade_line - 14) & (YC > 92) & (c == g[4])                # keep the dark margin under the face
+    c = np.where(facet, g[3], c)
     # c5: the sheets continue round into the shadow: a few of their lips as dark steps on the upper buttress
     c = np.where(~lit & ~deep & lip & (stone[ki] > 0.5) & (XC < shade_line - 4), g[5], c)
     # streaks/gullies down the walls along the fall line: 2 px wide, varied length, sparse (never across a lip)
