@@ -389,7 +389,7 @@ def groves(P, img, spec, top, side, height_fn, seed):
             tries += 1
             a, d = r.random() * 2 * math.pi, r.random() ** 0.7
             x, y = int(round(gx + math.cos(a) * d * rx)), int(round(gy + math.sin(a) * d * ry))
-            if not 0 <= x < W - 1 or y < top[x] + 4 or y >= H:
+            if not 0 <= x < W - 1 or y < top[x] + 4 or y >= H or abs(x - stream_x(y)) < 3:
                 continue
             if side is not None and y > wall_foot(x, side) - 1:
                 continue
@@ -612,6 +612,7 @@ def big_groundsel(img, P, x, yb, h_m, r):
     hp = max(5.0, h_m * s)
     gs, sk = P.ramp('gs'), P.ramp('skirt')
     tw = max(2, int(round(hp * 0.2)))
+    nsk = vnoise2(int(x * 7 + yb))
     arms = 1 if hp < 10 else (3 if r.random() < 0.45 else 2)          # candelabra (ref-5)
     nsec = 3 + int(r.random() * 2)                         # few broad leaves (cabbage, ref-5), not a fan
     fork = yb - hp * (0.55 + r.random() * 0.1)
@@ -622,8 +623,8 @@ def big_groundsel(img, P, x, yb, h_m, r):
         for j in range(w):
             xx = x - w // 2 + j
             c = sk[0] if j == 0 else (sk[2] if j == w - 1 else sk[1])
-            if 0 < j < w - 1 and ((xx * 5 + int(y / 3)) % 4 == 0):
-                c = sk[2]                                    # hanging dead leaves: vertical dark streaks
+            if 0 < j < w - 1 and nsk(xx / 1.5 + 40, y / 4.0) > 0.6:
+                c = sk[2]                                    # hanging dead leaves: ragged dark streaks
             put(img, xx, y, c)
     tips = []
     if arms == 1:
@@ -856,9 +857,9 @@ class Scene:
         r = rng(77)
         items = [('boulder', 96, 168, 4.5), ('silver', 120, 176, 1.0), ('silver', 60, 186, 0.9),
                  ('silver', 230, 172, 0.8), ('lob', 214, 166, 2.2), ('lob', 140, 160, 1.6),
-                 ('gs', 262, 160, 4.5), ('gs', 286, 170, 3.5), ('gs', 196, 150, 4.0), ('gs', 132, 146, 3.2),
+                 ('gs', 262, 160, 4.5), ('gs', 286, 170, 3.5), ('gs', 210, 151, 4.0), ('gs', 132, 146, 3.2),
                  ('gs', 230, 140, 4.5), ('gs', 30, 196, 4.0), ('lob', 300, 202, 2.4), ('gs', 316, 204, 5.0),
-                 ('silver', 176, 196, 1.0), ('boulder', 240, 197, 2.6), ('gs', 70, 152, 3.0)]
+                 ('silver', 176, 196, 1.0), ('boulder', 258, 199, 2.6), ('gs', 70, 152, 3.0)]
         rs = rng(78)
         spots = [(x, y) for _, x, y, _ in items]
         while len(items) < 30:
