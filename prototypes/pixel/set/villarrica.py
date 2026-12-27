@@ -380,7 +380,8 @@ class Scene:
             for x in range(tx0 - hw, tx0 + hw + 1):
                 put(img, x, y, tr[0] if x < tx0 else tr[1])
         # branch whorls, longest at the bottom of the umbrella: (row, reach left, reach right)
-        whorls = ((CT + 2, 9, 10), (CT + 7, 16, 18), (CT + 12, 22, 25), (CT + 17, 26, 30), (CT + 22, 20, 26))
+        whorls = ((CT + 2, 8, 9), (CT + 6, 14, 15), (CT + 10, 19, 21), (CT + 14, 23, 26), (CT + 18, 26, 30),
+                  (CT + 23, 21, 25))
         for (wy, rl, rr_) in whorls:
             for sgn, reach in ((-1, rl), (1, rr_)):
                 for j in range(0, reach + 1):
