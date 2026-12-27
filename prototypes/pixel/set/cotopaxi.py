@@ -140,12 +140,12 @@ class Scene:
                 dy = y - SY
                 xq = (x // 2) * 2
                 ang = (xq - SX) / max(6.0, dy * 1.9)       # fan coordinate (constant along a fall line)
-                g, glen = 0.0, 0
+                g, glen, gside = 0.0, 0, 0.0
                 for (a, s, ln, gw) in gul:
                     a2 = a + 0.025 * math.sin(dy * 0.21 + a * 9)          # gullies wander a little
                     gv = s * max(0.0, 1 - abs(ang - a2) / gw)
                     if gv > g:
-                        g, glen = gv, ln
+                        g, glen, gside = gv, ln, ang - a2
                 # ice: the upper quarter, edge level-ish (an elevation contour on the face), tongues down gullies
                 ice_edge = 66 + 3.0 * (n1(x * 0.09) - 0.5) + 5.0 * (n1(x * 0.035 + 50) - 0.5)
                 for (tx, tw, td) in TONGUES:                       # broad ice tongues down the main gullies
@@ -167,6 +167,10 @@ class Scene:
                     k = (0 if v < 0.55 else 1) if lit else (2 if v < 0.55 else 1)
                     if g > 0.55 and y < scor_edge + glen:
                         k = min(3, k + 2)                         # darker lahar gullies of varied length
+                    elif g > 0.6 and y > scor_edge + glen + 4:
+                        k = min(3, k + 1)                         # the lahar channel runs on, shallower, to the foot
+                    elif 0.15 < g < 0.5 and gside < 0 and y > scor_edge + 6 and lit:
+                        k = 0                                     # its sunlit west levee
                     img[y, x] = ash[k]
         despeckle(img, mask=img >= 0, passes=2)
         widen_hairlines(img, img >= 0)
