@@ -63,6 +63,14 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
   curving glacier edge plus leaning cleaver shadows, Gibraltar Rock a ragged band; Aoraki's Divide 1.7x with a
   deeper snow band and lower foothills/forest; Denali raised 1.2x about its summit with rock wings, a stepped
   diagonal shade (`facets_zig`) and a mirror about the real shoreline.
+- `kinabalu.py` (cycle 6) – Mount Kinabalu from Kundasang: the data ridge 1.15x about Low's Peak's foot and shifted
+  left, a granite crown of towers (never above Low's Peak), leaning shade planes, the pale south-west slab, water
+  streaks, forest belt and spurs, terraced farm hill patches with rain shelters, a coloured tin-roof town at its true
+  1 km size, near houses, a road, Araucaria and a Caribbean pine. Noon, moonlit night with town lights, gold dawn
+  wallpaper. No cloud belt (drawn at this size it read as a snow mound).
+- Cycle 6 fixes: Teide's snow lies in uneven gully groups (wide bands, hairline streaks, streaks starting below the
+  cap); Fuji's maple whole inside the frame (0.36x) with silver grass sized by distance; Half Dome's pine in from the
+  edge.
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
