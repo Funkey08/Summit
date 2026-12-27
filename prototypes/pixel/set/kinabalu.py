@@ -462,32 +462,51 @@ def araucaria(img, P, cx, base, h):
 
 
 def caribbean_pine(img, P, cx, base, h, r):
-    """Caribbean pine: a straight trunk and an open, irregular crown of tufted masses (ref-2 left)."""
+    """Caribbean pine (ref-2 left): a tall, slightly kinked trunk bare below and an open crown of a few big,
+    flat-topped needle masses at irregular heights, held on short rising limbs (c6: lead-review-c5 'ladder':
+    no evenly alternating tufts on 1-px rungs)."""
     con, tr = P.ramp('near'), P.ramp('trunk')
+    dk = con[min(len(con) - 1, 3)]
+
+    def tx(y):                                                    # a gentle lean in the upper trunk
+        u = (base - y) / h
+        return cx + 2.0 * max(0.0, (u - 0.45) / 0.55) ** 2
+
     for y in range(base - h + 4, base + 1):
+        x = int(tx(y))
         for dx in (0, 1, 2):
-            put(img, cx + dx, y, tr[0] if dx == 0 else tr[1])
-    for i in range(18):
-        t = (i + r.random()) / 18
-        ty = base - h + 3 + t * h * 0.55
-        side = -1 if r.random() < 0.5 else 1
-        reach = (2 + math.sin(min(1.0, t * 1.2) * math.pi * 0.9) * 12) * (0.4 + r.random() * 0.7)
-        tx, rx, ry = cx + 1 + side * reach, 3.5 + r.random() * 4.5, 2.4 + r.random() * 2.2
-        for x in range(int(min(cx + 1, tx)), int(max(cx + 1, tx)) + 1):    # the branch to the tuft
-            put(img, x, int(round(ty + 1)), tr[1])
-        # c5: each tuft is a ragged cluster of 4-6 sub-tufts (needle bunches), not one smooth lozenge; one
-        # value darker than before so the near tree stands off the lawn
-        dk = con[min(len(con) - 1, 3)]
-        subs = [(tx + (r.random() - 0.5) * rx * 1.5, ty + (r.random() - 0.6) * ry * 1.1,
-                 1.6 + r.random() * 1.6, 1.3 + r.random() * 1.1) for _ in range(4 + int(r.random() * 3))]
+            put(img, x + dx, y, tr[0] if dx == 0 else tr[1])
+    # crown masses: (height fraction from the top, side, reach px, size) spaced unevenly, the top one central
+    groups = [(0.02, 0, 3, 1.3), (0.1, 1, 10, 1.0), (0.17, -1, 8, 0.95), (0.27, 1, 13, 1.15),
+              (0.35, -1, 13, 1.2), (0.46, 1, 8, 0.9), (0.55, -1, 7, 0.8)]
+    for gt, side, reach, size in groups:
+        gy = base - h + 4 + gt * h
+        x0 = int(tx(gy)) + 1
+        gx = x0 + side * reach * (0.85 + r.random() * 0.3)
+        gyc = gy - (reach * 0.25 if side else 0)                    # limbs rise toward the mass
+        if side:
+            n = max(2, int(abs(gx - x0)))
+            for k in range(n + 1):                                  # a 2-px limb, rising, mostly under needles
+                lx = x0 + (gx - x0) * k / n
+                ly = gy + (gyc - gy) * k / n + 1
+                put(img, lx, ly, tr[1])
+                put(img, lx, ly + 1, tr[1])
+        rx, ry = (6.5 + r.random() * 3) * size, (2.6 + r.random() * 1.2) * size
+        nsub = 9 + int(r.random() * 5)
+        subs = []
+        for i in range(nsub):                                       # needle bunches along the outer limb
+            f = 0.35 + 0.75 * r.random() if side else r.random()
+            bx = x0 + (gx - x0) * f if side else gx
+            subs.append((bx + (r.random() - 0.5) * rx * (0.9 if side else 1.6),
+                         gyc + (gy - gyc) * (1 - f) * 0.5 + (r.random() - 0.65) * ry * 1.2,
+                         1.8 + r.random() * 1.8 * size, 1.4 + r.random() * 1.0))
         subs.sort(key=lambda q: q[1])
         for qx, qy, qrx, qry in subs:
             for y in range(int(qy - qry) - 1, int(qy + qry) + 2):
                 for x in range(int(qx - qrx) - 1, int(qx + qrx) + 2):
                     nx, ny = (x + 0.5 - qx) / qrx, (y + 0.5 - qy) / qry
                     if nx * nx + ny * ny <= 1:
-                        put(img, x, y, con[0] if ny < -0.35 and nx < 0.4 else con[1] if ny < 0.2 else dk)
-
+                        put(img, x, y, con[0] if ny < -0.35 and nx < 0.4 else con[1] if ny < 0.25 else dk)
 
 
 def banana(img, P, cx, base, h):
