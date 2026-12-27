@@ -111,8 +111,8 @@ def draw(v, mode):
         v.radial(full, "#ffd6b4", v.fx0 + fw * 0.85, 560, 40, 520, alpha=0.45)
     if mode != "night":
         cy = max(170, v.fy0 + 110)
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.2, cy, 300, 42, 301, p["cloud"], p["cloudsh2"])
-        wb.yoshida_cloud(v, v.fx0 + fw * 0.9, cy + 40, 200, 28, 302, p["cloud"], p["cloudsh2"])
+        wb.flat_bank(v, v.fx0 + fw * 0.2, cy, 300, 40, 301, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
+        wb.flat_bank(v, v.fx0 + fw * 0.9, cy + 40, 200, 30, 302, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- Kibo: the wide flat dome --------------------------------------------------
     md = v.mask([pts(L2) + [(1600, 700), (0, 700)]], dx=0.5, dy=0.4)
     v.bokashi(md, p["dome2"], 290, p["dome"], 520)
@@ -148,14 +148,10 @@ def draw(v, mode):
     # --- the cloud belt on the forest zone: one continuous flat band with lumpy, layered tops -------
     belt_band = v.mask([[(-200, BELT + 6), (1800, BELT + 6), (1800, 640), (-200, 640)]])
     v.bokashi(belt_band, p["cloud"], BELT - 10, p["cloudsh"], BELT + 46, gamma=1.3)
-    xb = v.fx0 - 120
-    k = 0
-    while xb < v.fx0 + fw + 120:
-        wcl = 150 + (k * 37 % 5) * 40
-        hcl = 18 + (k * 53 % 4) * 7
-        wb.yoshida_cloud(v, xb + wcl / 2, BELT + 12 + (k % 3) * 3, wcl, hcl, 320 + k, p["cloud"], p["cloudsh2"])
-        xb += wcl * 0.78
-        k += 1
+    # c8 (blind reviews: rows of puff clouds lose): the belt's top is three long flat-bottomed layered banks of
+    # different widths and heights (Yoshida), overlapping, instead of a row of equal puffs
+    for fx, wcl, hcl, dy, sd in ((0.12, 760, 50, 4, 331), (0.86, 680, 44, 8, 333), (0.5, 560, 38, 12, 332)):
+        wb.flat_bank(v, v.fx0 + fw * fx, BELT + 20 + dy, wcl, hcl, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- farm belt and forest (layer 3) ---------------------------------------------------
     m3 = v.mask([pts(L3) + [(1600, 900), (0, 900)]])
     v.bokashi(m3, p["belt"], 530, p["belt2"], 640)
@@ -247,7 +243,7 @@ def draw(v, mode):
 
 
 def main():
-    out = wb.NIGHT
+    out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
     for mode, name in [("noon", "kilimanjaro-h12.00-app.png"), ("night", "kilimanjaro-h21.00-app.png")]:
         v = wb.app_view()
