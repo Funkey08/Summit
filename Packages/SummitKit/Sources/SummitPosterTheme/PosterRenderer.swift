@@ -1109,24 +1109,47 @@ public final class PosterRenderer {
             }
             i = e + 1
         }
+        // the dashed route and the walked part share one set of visible runs: walked = the visible dashes up to
+        // the hiker turned solid, so the accent never crosses a stretch where the dashes are hidden
         func runs(_ upto: Double) -> CGPath {
             let p = CGMutablePath()
-            var pen = false
-            for (k, q) in pts.enumerated() {
-                if q.t > upto {
-                    if pen, k > 0, pts[k - 1].visible, q.visible, let h = tr.hiker { p.addLine(to: h) }
-                    break
-                }
-                if !q.visible { pen = false; continue }
-                if pen { p.addLine(to: q.point) } else { p.move(to: q.point); pen = true }
-            }
+            for r in TrailModel.visibleRuns(pts, upto: upto) where r.count > 1 { p.addLines(between: r) }
             return p
         }
+        let dashed = runs(1.01)
         cg.setStrokeColor(label.alpha(0.72).cgColor)
         cg.setLineWidth(1.4 * px)
         cg.setLineDash(phase: 0, lengths: [2.5 * px, 3.5 * px])
-        cg.addPath(runs(1.01))
+        cg.addPath(dashed)
         cg.strokePath()
+        // white dashes vanish on sunlit snow: where the route crosses a snowfield still in view (not under a
+        // nearer ridge), the same dashes are inked in a cool slate instead (flat, same dash rhythm); by night the
+        // snow is dark and the white dashes read, so the slate fades out with the light
+        let day = max(0, min(1, (0.55 - palette.night) / 0.3))
+        if day > 0, !dashed.isEmpty {
+            let slate = palette.ink("snow1").mixLab(RGB(hex: "#27323f"), 0.78)
+            let big = CGRect(x: -4000, y: -4000, width: 9600, height: 8900)
+            for (j, r) in scene.ridges.enumerated() where !r.snow.isEmpty && r.points.count > 2 {
+                cg.saveGState()
+                cg.addPath(silhouette(r.points))
+                cg.clip()
+                let snow = CGMutablePath()
+                for sh in r.snow where sh.count > 2 { snow.addLines(between: sh); snow.closeSubpath() }
+                cg.addPath(snow)
+                cg.clip()
+                for k in scene.ridges.indices where k > j && scene.ridges[k].role != .far && scene.ridges[k].points.count > 2 {
+                    let out = CGMutablePath()
+                    out.addRect(big)
+                    out.addPath(silhouette(scene.ridges[k].points))
+                    cg.addPath(out)
+                    cg.clip(using: .evenOdd)
+                }
+                cg.setStrokeColor(slate.alpha(0.9 * day).cgColor)
+                cg.addPath(dashed)
+                cg.strokePath()
+                cg.restoreGState()
+            }
+        }
         cg.setLineDash(phase: 0, lengths: [])
         cg.setStrokeColor(Self.accent.cgColor)
         cg.setLineWidth(2.2 * px)

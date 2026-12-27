@@ -599,6 +599,28 @@ extension TrailModel {
         return pts.indices.filter { v.contains(pts[$0].point) && !covered(pts[$0].point) }
             .min { abs(pts[$0].t - progress) < abs(pts[$1].t - progress) }
     }
+
+    /// The visible runs of the route (the dashed line): consecutive visible points, split wherever the route
+    /// passes out of sight. With `upto`, only the part walked by then: each run is cut at t = `upto`, its last
+    /// point interpolated on the drawn segment (never a link to a point off the drawn route), so the walked line
+    /// is always the visible dashes turned solid and never crosses a hidden stretch.
+    public static func visibleRuns(_ pts: [Point], upto: Double = .infinity) -> [[CGPoint]] {
+        var out: [[CGPoint]] = [], run: [CGPoint] = []
+        for (k, q) in pts.enumerated() {
+            if q.t > upto {
+                if !run.isEmpty, k > 0, pts[k - 1].visible, q.visible {
+                    let a = pts[k - 1], span = q.t - a.t
+                    let f = span > 1e-12 ? max(0, min(1, (upto - a.t) / span)) : 0
+                    let e = CGPoint(x: a.point.x + (q.point.x - a.point.x) * f, y: a.point.y + (q.point.y - a.point.y) * f)
+                    if e != run[run.count - 1] { run.append(e) }
+                }
+                break
+            }
+            if q.visible { run.append(q.point) } else if !run.isEmpty { out.append(run); run = [] }
+        }
+        if !run.isEmpty { out.append(run) }
+        return out
+    }
 }
 
 /// A string of prayer flags between two supported ends, sagging as a catenary.
