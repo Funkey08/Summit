@@ -35,7 +35,7 @@ SEA = 632.0  # top of the cloud sea in the Khumbu valley
 PAL = {
     "noon": dict(sky0="#1d2f78", sky1="#c9d9ea", far="#c6d2e6", far2="#a9b8d4", snow="#fbfbf6", snowsh="#9fb1d8",
                  snowsh2="#7085b8", rock="#3a3442", rock2="#5a4e52", band="#b49a72", key="#4a5a90", flute="#c3cee4",
-                 gap="#9aa9c9", cloud="#ffffff", cloudsh="#d5deec", cloudsh2="#a7b5cf", crest="#3b3536", crest2="#5a5050",
+                 gap="#7686b2", cloud="#ffffff", cloudsh="#cdd7ea", cloudsh2="#8494bf", crest="#3b3536", crest2="#5a5050",
                  crestkey="#1c1a22", flags=["#2f6fb8", "#f4f1e6", "#c8402e", "#3f8a4c", "#e6b93a"], pole="#2a2424"),
     # c13 (audit c12: the night kept the day's snow values): shade faces two steps deeper, only the
     # moon-facing planes stay pale
@@ -425,8 +425,10 @@ def draw(v, mode):
             x += w * tr.uniform(0.45, 0.85)
         top = list(zip(xs, ys))
         mt = v.mask([top + [(xs[-1], 905), (xs[0], 905)]])
-        v.bokashi(mt, p["cloud"], ytop - amp, p["cloudsh"], ytop + 34 + 8 * k, gamma=1.2)
-        v.bokashi(mt, p["cloudsh"], ytop + 34 + 8 * k, p["cloudsh2"], ytop + 90 + 14 * k, alpha=0.9)
+        v.bokashi(mt, p["cloud"], ytop - amp, p["cloudsh"], ytop + 14 + 4 * k, gamma=1.2)
+        # c15 (lead review c14: the lower half pale, low contrast): each tier shades to the deep tone sooner, so the
+        # next tier's lit top stands against a dark trough (lit/shade structure across the sea)
+        v.bokashi(mt, p["cloudsh"], ytop + 14 + 4 * k, p["cloudsh2"], ytop + 40 + 8 * k, alpha=1.0)
         v.keyline(top, p["cloudsh2"], 0.9, seed=440 + k, alpha=0.45)
     # --- the Kala Patthar crest: broken dark blocks, the cairn and prayer flags -----------------------
     # a dark rock spur at the right corner too (the moraine ridge), so the cloud sea sits in a frame
