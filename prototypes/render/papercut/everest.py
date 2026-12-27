@@ -242,6 +242,12 @@ def build(p, night):
         cairn.append([(160 - w0 / 2, yb), (160 - w0 / 2 + 4, yb - hh), (160 + w0 / 2 - 3, yb - hh - 2), (160 + w0 / 2, yb)])
         yb -= hh - 2
     sc.add(cairn, p["rock2"], sh=4)
+    # trekkers resting at the top (red and blue jackets)
+    for tx_, col in ((236, "jacket"), (262, "f1")):
+        ty_ = float(np.interp(tx_, fx, fy)) + 2
+        sc.add([rect(tx_ - 2.6, ty_ - 12, tx_ - 0.6, ty_), rect(tx_ + 0.6, ty_ - 12, tx_ + 2.6, ty_), circle(tx_, ty_ - 27, 3.6, n=16)],
+               p["person"], sh=2)
+        sc.add([(tx_ - 5, ty_ - 23), (tx_ + 5, ty_ - 23), (tx_ + 5.5, ty_ - 11), (tx_ - 5.5, ty_ - 11)], p[col], sh=2)
     sc.add(rect(158, yb - 60, 162, yb + 2), p["string"], sh=2)
     flag_string(sc, 160, yb - 58, -20, 640, 14, p, size=12)
     flag_string(sc, 160, yb - 58, 470, 738, 22, p, size=12)
