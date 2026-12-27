@@ -54,6 +54,15 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
   Noon, night (moon left, headlamps to Lenana, lit bunkhouse), dawn wallpaper.
 - Cycle 4 fixes: Half Dome's face is broad and leaning with a short face against a wide rounded crown (no
   concentric arcs); Fuji's maple is a small corner accent (0.46x, cut by the frame).
+- `teide.py` (cycle 5) – Pico del Teide from El Portillo, cone drawn by hand from ref-1/ref-3 (two-step top: La
+  Rambleta shoulder and the pale Piton tip), December snow as a ragged cap breaking into long radial fingers (denser
+  on the shaded north-east face), pale Montana Blanca at its left foot, a lumpy rust-topped lava band, an ochre
+  lapilli floor with retama domes, dry tajinaste spikes and rust scoria blocks. Noon (sun off-frame left), night
+  (moon left, one light at the Altavista refuge, lit El Portillo centre), dawn wallpaper.
+- Cycle 5 fixes: Rainier's crest is lifted onto a broad convex dome (`dome_pts`), its shade bounded by a stepped
+  curving glacier edge plus leaning cleaver shadows, Gibraltar Rock a ragged band; Aoraki's Divide 1.7x with a
+  deeper snow band and lower foothills/forest; Denali raised 1.2x about its summit with rock wings, a stepped
+  diagonal shade (`facets_zig`) and a mirror about the real shoreline.
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
