@@ -16,7 +16,8 @@ enum Fonts {
     static func registerBundled() {
         guard !registered else { return }
         registered = true
-        for (name, ext) in [("caveat", "woff2"), ("BebasNeue-Regular", "ttf"), ("Kalam-Regular", "ttf")] {
+        for (name, ext) in [("caveat", "woff2"), ("BebasNeue-Regular", "ttf"), ("Kalam-Regular", "ttf"),
+                          ("SummitFieldFigures-Regular", "ttf")] {
             guard let url = Bundle.main.url(forResource: name, withExtension: ext) else { continue }
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }

@@ -13,15 +13,25 @@ import SwiftUI
 ///
 /// Type: three styles only: the poster face (title, stamp), one tracked caps
 /// style (every small line), and the hand (the task).
+///
+/// Two states, one control (the frame button beside the peak arrows, ⌘⇧F): the
+/// framed print, and full bleed, where the art fills the window like a wallpaper
+/// and the same title, settings and tag sit over its foreground as cream print
+/// with a flat ink offset (no card, no scrim).
 struct ExpeditionView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("expeditionFullBleed") private var storedBleed = true
+    /// Snapshot-only: SUMMIT_SNAPSHOT_FRAME=bleed|framed (the live app never sets it).
+    private static let forcedFrame = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_FRAME"]
+
+    private var bleed: Bool { Self.forcedFrame.map { $0 == "bleed" } ?? storedBleed }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             Print.paper.ignoresSafeArea()
             GeometryReader { geo in
-                let pic = Print.picture(in: geo.size)
+                let pic = bleed ? CGRect(origin: .zero, size: geo.size) : Print.picture(in: geo.size)
                 ZStack {
                     if let m = model.planMountain {
                         SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
@@ -34,11 +44,49 @@ struct ExpeditionView: View {
                 .position(x: pic.midX, y: pic.midY)
             }
             .ignoresSafeArea()
-            PrintBorder()
-                .allowsHitTesting(false)
-            PosterMargin()
+            if !bleed {
+                PrintBorder()
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+            PosterMargin(toggleFrame: {
+                if Self.forcedFrame == nil {
+                    withAnimation(Motion.respecting(reduceMotion, Motion.page)) { storedBleed.toggle() }
+                }
+            })
+            .environment(\.posterBleed, bleed)
         }
         .animation(Motion.respecting(reduceMotion, Motion.page), value: model.plan.peakID)
+    }
+}
+
+private struct PosterBleedKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// True while the Expedition is full bleed: printed words sit over the art, not on paper.
+    var posterBleed: Bool {
+        get { self[PosterBleedKey.self] }
+        set { self[PosterBleedKey.self] = newValue }
+    }
+}
+
+/// Ink for printed words. On paper: the print ink. Full bleed: cream print with a
+/// flat 1 pt ink offset (no blur), legible over light and dark foregrounds.
+private struct PrintInk: ViewModifier {
+    var color: Color
+    @Environment(\.posterBleed) private var bleed
+
+    func body(content: Content) -> some View {
+        if bleed {
+            let c = color == Print.muted ? Print.paper.opacity(0.9) : (color == Palette.ink ? Print.paper : color)
+            content.foregroundStyle(c)
+                // A flat ink offset plus a hairline counter-offset: an outline-like edge that
+                // holds the cream over pale savannah and dark forest alike (no blur, no scrim).
+                .shadow(color: Palette.ink.opacity(0.6), radius: 0, x: -0.6, y: -0.6)
+                .shadow(color: Palette.ink.opacity(0.95), radius: 0, x: 1.4, y: 1.4)
+        } else {
+            content.foregroundStyle(color)
+        }
     }
 }
 
@@ -73,7 +121,7 @@ extension View {
         font(Typo.body(Print.capsSize, .semibold))
             .textCase(.uppercase)
             .tracking(Print.capsTracking)
-            .foregroundStyle(color)
+            .modifier(PrintInk(color: color))
     }
 }
 
@@ -166,19 +214,21 @@ private struct SlipPlacement: Layout {
 /// the luggage tag on the right. An open slip rises from the margin's top edge
 /// over the foreground, at the left, away from the summit.
 private struct PosterMargin: View {
+    var toggleFrame: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.posterBleed) private var bleed
     @State private var open: MarginField?
 
     var body: some View {
         let m = model.planMountain
         HStack(alignment: .bottom, spacing: 0) {
             if let m {
-                TitleBlock(mountain: m, open: $open)
+                TitleBlock(mountain: m, open: $open, toggleFrame: toggleFrame)
                     .frame(minWidth: 250, maxWidth: 540, alignment: .leading)
                     .layoutPriority(1)
                 // A thin printed rule between the title and the settings.
-                Rectangle().fill(Palette.ink.opacity(0.3)).frame(width: 0.75, height: 64)
+                Rectangle().fill((bleed ? Print.paper : Palette.ink).opacity(bleed ? 0.6 : 0.3)).frame(width: 0.75, height: 64)
                     .padding(.horizontal, 26)
                     .padding(.bottom, 4)
                     .accessibilityHidden(true)
@@ -189,6 +239,7 @@ private struct PosterMargin: View {
                 Spacer()
             }
             LuggageTag(enabled: m != nil)
+                .environment(\.posterBleed, false)
         }
         .padding(.leading, Print.border + 28)
         .padding(.trailing, Print.border + 20)
@@ -211,9 +262,11 @@ private struct PosterMargin: View {
                 if let m, let field = open {
                     let word = anchors[field].map { proxy[$0] }
                     SlipPlacement(anchorX: (word?.minX ?? Print.border + 22) - 10,
-                                  bottom: Print.margin + 10,
+                                  // Full bleed has no margin to clear: the strip sits lower, off the far shore.
+                                  bottom: bleed ? 128 : Print.margin + 10,
                                   inset: Print.border + 10) {
                         MarginSlip(field: field, mountain: m, open: $open)
+                            .environment(\.posterBleed, false)
                             .transition(.opacity.combined(with: .offset(y: 8)))
                     }
                 }
@@ -233,8 +286,10 @@ private struct PosterMargin: View {
 private struct TitleBlock: View {
     var mountain: Mountain
     @Binding var open: MarginField?
+    var toggleFrame: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.posterBleed) private var bleed
 
     var body: some View {
         let peaks = model.peaks(for: model.plan.minutes)
@@ -243,7 +298,7 @@ private struct TitleBlock: View {
             HStack(alignment: .center, spacing: 16) {
                 Button { open = open == .peak ? nil : .peak } label: {
                     PosterTitle(name: posterName(mountain.name))
-                        .foregroundStyle(open == .peak ? Print.stampInk : Palette.ink)
+                        .modifier(PrintInk(color: open == .peak ? (bleed ? Palette.accent : Print.stampInk) : Palette.ink))
                         .padding(.top, 8)
                         .padding(.bottom, -8)
                         .contentTransition(.opacity)
@@ -268,6 +323,12 @@ private struct TitleBlock: View {
                     ArrowStamp(symbol: "chevron.right", label: "Next peak") { PlanEdit.stepPeak(1, model, reduce: reduceMotion) }
                 }
                 .disabled(peaks.count < 2)
+                // The one frame control: framed print <-> full bleed (⌘⇧F).
+                ArrowStamp(symbol: bleed ? "rectangle.inset.filled" : "arrow.up.left.and.arrow.down.right",
+                           label: bleed ? "Show as a framed print" : "Show full bleed",
+                           action: toggleFrame)
+                    .keyboardShortcut("f", modifiers: [.command, .shift])
+                    .accessibilityValue(bleed ? "Full bleed" : "Framed print")
             }
             Text(subtitle)
                 .printCaps(Print.muted)
@@ -488,26 +549,42 @@ struct PrintedWordStyle: ButtonStyle {
         let active: Bool
         @State private var hover = false
         @Environment(\.isFocused) private var focused
+        @Environment(\.posterBleed) private var bleed
 
         var body: some View {
+            // Printed small print, not a web link: a tiny caret marks a value you can
+            // change; the solid underline appears only on hover, focus or while open.
+            let mark = bleed ? Palette.accent : Palette.accentDeep
+            // The caret rides in an overlay so the word keeps its own text baseline.
             configuration.label
+                .padding(.trailing, underline ? 11 : 0)
+                .overlay(alignment: .trailing) {
+                    if underline {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 6.5, weight: .heavy))
+                            .foregroundStyle(mark)
+                            .shadow(color: bleed ? Palette.ink.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
+                            .rotationEffect(.degrees(active ? 180 : 0))
+                            .offset(y: -0.5)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .padding(.horizontal, 3)
                 .padding(.vertical, 1)
                 .overlay(alignment: .bottom) {
                     if underline {
                         Line()
-                            .stroke(Palette.accentDeep.opacity(active || hover ? 1 : 0.85),
-                                    style: StrokeStyle(lineWidth: active ? 2 : 1.5, lineCap: .round,
-                                                       dash: active ? [] : [1.5, 3.2]))
+                            .stroke(mark, style: StrokeStyle(lineWidth: active ? 2 : 1.5, lineCap: .round))
                             .frame(height: 2)
                             .padding(.horizontal, 3)
                             .offset(y: 2)
+                            .opacity(active || hover || focused ? 1 : 0)
                     }
                 }
                 .background(
                     // The small printed words get a soft wash; the big title changes ink instead.
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Palette.ink.opacity(underline && (hover || active) ? 0.06 : 0))
+                        .fill(Palette.ink.opacity(underline && (hover || active) ? (bleed ? 0.3 : 0.06) : 0))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -536,15 +613,18 @@ private struct ArrowStamp: View {
     var action: () -> Void
     @State private var hover = false
     @FocusState private var focused: Bool
+    @Environment(\.posterBleed) private var bleed
 
     var body: some View {
+        let ink = bleed ? Print.paper : Palette.ink
+        let ground = bleed ? Palette.ink : Print.paper
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(hover ? Print.paper : Palette.ink)
+                .foregroundStyle(hover ? ground : ink)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(hover ? Palette.ink : Color.clear))
-                .overlay(Circle().strokeBorder(Palette.ink.opacity(0.6), lineWidth: 1))
+                .background(Circle().fill(hover ? ink : (bleed ? Palette.ink.opacity(0.35) : Color.clear)))
+                .overlay(Circle().strokeBorder(ink.opacity(bleed ? 0.85 : 0.6), lineWidth: 1))
                 .overlay(Circle().strokeBorder(Palette.accent, lineWidth: focused ? 2 : 0).padding(-3))
                 .contentShape(Circle())
         }
@@ -708,8 +788,7 @@ private struct LuggageTag: View {
                         .opacity(written ? 0 : 1)
                         .accessibilityLabel("Today I'm working on")
                     if written {
-                        Text(model.task)
-                            .font(Typo.tagHand(18))
+                        Typo.tagHandText(model.task, 18)
                             .foregroundStyle(Palette.pen)
                             .lineSpacing(-7)
                             .lineLimit(2)
@@ -751,9 +830,16 @@ private struct LuggageTag: View {
             ZStack(alignment: .topLeading) {
                 TagString()
                     .stroke(Color(hex: 0x8A7457), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                Circle().fill(Color(hex: 0xB08D57)).frame(width: 9, height: 9)
-                    .overlay(Circle().fill(Palette.ink.opacity(0.55)).frame(width: 3.5, height: 3.5))
-                    .offset(x: 12 - 4.5, y: 14 - 4.5)
+                // A brass grommet set into the print: flat offset shadow, washer ring,
+                // and a dark hole the string passes through, so the string is tied to something.
+                ZStack {
+                    Circle().fill(Palette.ink.opacity(0.35)).frame(width: 15, height: 15).offset(x: 1.5, y: 1.5)
+                    Circle().fill(Color(hex: 0xB08D57)).frame(width: 15, height: 15)
+                    Circle().strokeBorder(Color(hex: 0x7A5F36), lineWidth: 1).frame(width: 15, height: 15)
+                    Circle().strokeBorder(Color(hex: 0xE2C690), lineWidth: 1).frame(width: 11, height: 11)
+                    Circle().fill(Color(hex: 0x2A2620)).frame(width: 6, height: 6)
+                }
+                .offset(x: 12 - 7.5, y: 14 - 7.5)
             }
             .frame(width: 60, height: 80)
             .offset(x: -42, y: -16)
@@ -861,7 +947,7 @@ private struct BeginStamp: View {
                         .fill(pressed ? Color(hex: 0x8C2C0E) : (hovered ? Print.stampInk : Print.paper.opacity(0.4))))
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Print.stampInk, lineWidth: 2))
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.ink, lineWidth: focused ? 2 : 0).padding(-3))
-                    .rotationEffect(.degrees(-2))
+                    // Square to the tag: the tag's own -1.2° hang is the one deliberate tilt.
                     .scaleEffect(pressed && !reduceMotion ? 0.95 : 1)
                     .offset(y: pressed && !reduceMotion ? 1.5 : 0)
                     .animation(reduceMotion ? nil : .snappy(duration: 0.12), value: pressed)

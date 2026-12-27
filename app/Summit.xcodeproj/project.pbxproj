@@ -15,6 +15,7 @@
 		1273238300644E63DA417BFE /* SiteLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3CAD55B30B2B4FF8A76027 /* SiteLogoView.swift */; };
 		1CCDC5AA6485F3F461A178DB /* icons in Resources */ = {isa = PBXBuildFile; fileRef = 3A553BD60FEEBE959D71A990 /* icons */; };
 		1D245FFACE197897877BDE8F /* caveat.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = 68BE6AFAC9381895F194B333 /* caveat.woff2 */; };
+		1EBEA9E281EEFA0A13AEEAE2 /* OFL-SummitFieldFigures.txt in Resources */ = {isa = PBXBuildFile; fileRef = 20F929E2634F2E167D700263 /* OFL-SummitFieldFigures.txt */; };
 		2002598F89689502E40A43A3 /* ClimbController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37101D874DDEF229969ECB4F /* ClimbController.swift */; };
 		285285EEE9A61655B8BFC630 /* SummitBlockDaemonCore in Frameworks */ = {isa = PBXBuildFile; productRef = 21658432334A65ED6B6D5A5F /* SummitBlockDaemonCore */; };
 		2A4DEF656B6D6BD5BD6E6940 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB87AF98BD98836A1C572FEF /* Assets.xcassets */; };
@@ -24,6 +25,7 @@
 		37D9EAAAC4BD2A2B5F5FD1F0 /* Postcard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97FE2E97AC805377D2CDC41D /* Postcard.swift */; };
 		4C3AA13474452791DCBACE76 /* PosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F56383FEC9636758020A5BD /* PosterView.swift */; };
 		4F9926CB421BF258447D5A88 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FE9C314632216BA8F27939 /* AppModel.swift */; };
+		4FDF4ECE2C1E5B0F3FB9BCC2 /* FONTLOG-SummitFieldFigures.txt in Resources */ = {isa = PBXBuildFile; fileRef = 39D1BE668E9330AF4715F5D7 /* FONTLOG-SummitFieldFigures.txt */; };
 		560EAF8BEE384845682EC33E /* RulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AAA3FECE25D26DEC573FA84 /* RulesView.swift */; };
 		566743CF688EFCC655F8D766 /* LookControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5EF34F3B1E767F25456D34A /* LookControls.swift */; };
 		566C234770967BE839454D61 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E0CC638F47598ACDAA0D00 /* RootView.swift */; };
@@ -42,6 +44,7 @@
 		8E0D368B8620AB33C17E5D73 /* data in Resources */ = {isa = PBXBuildFile; fileRef = F2AA2FCF8B37CCCE2446F25F /* data */; };
 		904A06A44E98A99C9DEA8DDF /* SummitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC12886915EC23D472F7C99 /* SummitApp.swift */; };
 		91C08D145C22D17DAE081517 /* SketchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 451CCABD6F78F007E43A876B /* SketchView.swift */; };
+		9352DDB9FCF59EC2A0B30D74 /* SummitFieldFigures-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1EF462156DA31D55EF842C1B /* SummitFieldFigures-Regular.ttf */; };
 		9610E8E88EA0DECDE05F3E0E /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 2972BE4B79946850DC7C5A0B /* background.js */; };
 		9644B4B83594913814ACE80A /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE68AEADB808BF0180DF17C /* Palette.swift */; };
 		A13B4D6210A5C80775161773 /* lib in Resources */ = {isa = PBXBuildFile; fileRef = B1FFADAB2A0E666D50F75470 /* lib */; };
@@ -94,6 +97,8 @@
 		101E08B22FF424F809271A06 /* scenery */ = {isa = PBXFileReference; lastKnownFileType = folder; name = scenery; path = ../assets/scenery; sourceTree = SOURCE_ROOT; };
 		152FFBB2FACCC11555AA4F5A /* SceneLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneLook.swift; sourceTree = "<group>"; };
 		15C0A1D7F90F7DDEF2284191 /* ExpeditionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpeditionView.swift; sourceTree = "<group>"; };
+		1EF462156DA31D55EF842C1B /* SummitFieldFigures-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SummitFieldFigures-Regular.ttf"; sourceTree = "<group>"; };
+		20F929E2634F2E167D700263 /* OFL-SummitFieldFigures.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-SummitFieldFigures.txt"; sourceTree = "<group>"; };
 		2230759D6C04222BA46CBD97 /* SceneHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneHost.swift; sourceTree = "<group>"; };
 		23C1376DB709C6CFD620CB5C /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
 		2972BE4B79946850DC7C5A0B /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
@@ -101,6 +106,7 @@
 		2E7987B4386E45B6B46C8E7D /* BebasNeue-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BebasNeue-Regular.ttf"; sourceTree = "<group>"; };
 		37101D874DDEF229969ECB4F /* ClimbController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClimbController.swift; sourceTree = "<group>"; };
 		378A31A3728EDCB3ABEB78FD /* SnapshotRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotRunner.swift; sourceTree = "<group>"; };
+		39D1BE668E9330AF4715F5D7 /* FONTLOG-SummitFieldFigures.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "FONTLOG-SummitFieldFigures.txt"; sourceTree = "<group>"; };
 		3A553BD60FEEBE959D71A990 /* icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = icons; path = ../extension/icons; sourceTree = SOURCE_ROOT; };
 		3F56383FEC9636758020A5BD /* PosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PosterView.swift; sourceTree = "<group>"; };
 		451CCABD6F78F007E43A876B /* SketchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchView.swift; sourceTree = "<group>"; };
@@ -183,9 +189,12 @@
 			isa = PBXGroup;
 			children = (
 				2E7987B4386E45B6B46C8E7D /* BebasNeue-Regular.ttf */,
+				39D1BE668E9330AF4715F5D7 /* FONTLOG-SummitFieldFigures.txt */,
 				4CFB1A640D8AF3115EE86070 /* Kalam-Regular.ttf */,
 				FA358AF762B82445C3C40D4F /* OFL-BebasNeue.txt */,
 				B41E8F4C5C30513118E20FA7 /* OFL-Kalam.txt */,
+				20F929E2634F2E167D700263 /* OFL-SummitFieldFigures.txt */,
+				1EF462156DA31D55EF842C1B /* SummitFieldFigures-Regular.ttf */,
 			);
 			path = Fonts;
 			sourceTree = "<group>";
@@ -546,10 +555,13 @@
 			files = (
 				2A4DEF656B6D6BD5BD6E6940 /* Assets.xcassets in Resources */,
 				C80B34E65965860B3DEF8CC9 /* BebasNeue-Regular.ttf in Resources */,
+				4FDF4ECE2C1E5B0F3FB9BCC2 /* FONTLOG-SummitFieldFigures.txt in Resources */,
 				A985323B7F6050B6DF6CBBC3 /* Kalam-Regular.ttf in Resources */,
 				63BAEC4608BC540F1800D85D /* OFL-BebasNeue.txt in Resources */,
 				CDDCE075B5C4EBF8420A9B6A /* OFL-Caveat.txt in Resources */,
 				6CBCBD3B0A5D4B96C2AF0134 /* OFL-Kalam.txt in Resources */,
+				1EBEA9E281EEFA0A13AEEAE2 /* OFL-SummitFieldFigures.txt in Resources */,
+				9352DDB9FCF59EC2A0B30D74 /* SummitFieldFigures-Regular.ttf in Resources */,
 				1D245FFACE197897877BDE8F /* caveat.woff2 in Resources */,
 				D057D5DCB0CEA893EB9703C9 /* data in Resources */,
 				C5387B0DC3B9E382CFE1263F /* flags in Resources */,
