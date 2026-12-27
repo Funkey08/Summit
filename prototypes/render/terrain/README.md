@@ -135,3 +135,14 @@ lit; Everest night). Everest: fov 37, summit_x 0.42; its night is lit from the n
 - Kilimanjaro night: belt `cloud` inks with a wider step (lit rims (178,180,228) over a deep (66,68,128) body).
 - Everest noon: `snow` mid/shade inks bluer and darker, so the big faces read as light / half-light / shadow.
 - Tried, not kept: a deeper Fuji forest ink at noon (the haze washes it out; no visible gain).
+
+## Cycle 16 (Aoraki audit fixes)
+- Lake: `ripple_every` 1e9 (no ripple strokes) and `moon_path=False` at night: Lake Matheson is a mirror.
+- Shore: `aoraki.canopy` draws rounded podocarp crowns (lognormal sizes, uneven heights) along the forest
+  crest; `rainier.spires` only for a few kahikatea (gap 0.03-0.11 H).
+- Snow: `shade_clean` area 0.004 / lit_area 0.002 (was 0.03 / 0.012, which flattened whole faces into one
+  mid-tone mass). Looser `ribs` rules (walls 36 deg, ribs 26 deg) turned Aoraki to bare rock: not kept.
+- Front ranges: `treeline` 1700, `forest_slope` 75: the white Divide sits in a dark bush V (ref-1).
+- `rock_flat_deg` (new, opt-in in `terrain.labels`): rock regions on snow whose long axis lies within N deg of
+  horizontal become snow (a flat sliver across a saddle read as a floating strip). No other peak uses it.
+- Dusk snow mid ink (250,212,192): no rose double-print edge along the lit faces.
