@@ -95,7 +95,7 @@ def paint_face(P, img, mask, M, ridge, night):
             g = gul(th * 9 + 3) * 0.7 + gul2(x / 6.0) * 0.3    # >0.5 rib, <0.5 gully
             # bedding: gently tilted beds (down to the left), a slow wobble, beds thicken downwards
             b = y + 0.06 * (x - sx) + (wob(x / 13.0) - 0.5) * 2.0
-            period = 5.0 + t * 3.0
+            period = 4.4 + t * 2.4                             # c8: denser beds (ref-1, ref-3)
             ph = (b / period) % 1.0
             on_ledge = ph < 2.0 / period + 0.02                # each bed's ledge: 2 rows (no hairlines)
             ledge_snow = led(x / 9.0, b / 6.0) > (0.04 + t * 0.36)    # fewer snowy ledges low down
