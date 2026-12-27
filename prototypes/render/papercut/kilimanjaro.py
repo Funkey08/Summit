@@ -217,11 +217,9 @@ def build(p, night):
     qy = 636 + 4 * np.sin(qx / 41.0) + 2 * np.sin(qx / 11.0)
     sc.add(band(qx, qy, H + 20), p["plain_mid"], sh=4)
     acacia(sc, 960, 642, 70, p, seed=31)
-    giraffe(sc, 1010, 650, 0.9, p, facing=-1)
-    giraffe(sc, 1075, 652, 1.05, p, facing=-1)
-    elephant(sc, 560, 664, 1.2, p, facing=1)
-    elephant(sc, 625, 668, 0.75, p, facing=1, tusks=False)
-    elephant(sc, 690, 666, 1.35, p, facing=-1)
+    elephant(sc, 560, 668, 1.5, p, facing=1)
+    elephant(sc, 640, 672, 0.9, p, facing=1, tusks=False)
+    elephant(sc, 720, 670, 1.65, p, facing=-1)
     for i, hx in enumerate((210, 246, 282)):
         hut(sc, hx, 646 + i * 1.5, 26, p, lit=night)
     if night:
@@ -234,6 +232,8 @@ def build(p, night):
     sc.add(band(gx, gy, H + 20), p["plain_near"], sh=5)
     acacia(sc, 120, 712, 250, p, seed=41, sh=5)
     acacia(sc, 1215, 718, 150, p, seed=42, sh=5)
+    giraffe(sc, 1080, 742, 1.75, p, facing=-1)
+    giraffe(sc, 1150, 738, 1.45, p, facing=1)
     maasai(sc, 360, 745, 1.5, p)
     maasai(sc, 392, 747, 1.4, p, cloth="maasai2", staff=False)
     maasai(sc, 870, 744, 1.45, p)
