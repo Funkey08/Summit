@@ -93,15 +93,19 @@ def scene(pr, tod, d):
         pr.poly("B", lit, 0.3)
         pr.poly("R", lit, 0.45)
         pr.poly("Y", lit, 0.55)
-    # snow: broad paper facets lying on the lit face's ledges, never a cap
-    for (pts_) in [[(8, 40), (30, 52), (14, 70)],
-                   [(30, 100), (78, 122), (40, 136)],
-                   [(50, 150), (120, 168), (60, 186)]]:
-        pts_ = [(sx + u * G, sy + v * G) for u, v in pts_]
+    # snow: ledge bands anchored on the lit right skyline, slanting down-left into the face and tapering (free
+    # triangles read as pasted stickers at night)
+    for (ua, ln, wd, sl) in [(24, 48, 8, 0.62), (76, 128, 12, 0.36), (146, 78, 10, 0.5)]:
+        xa = sx + ua * G
+        ya = sp.ridge_y(L[2], xa)
+        ln, wd = ln * G, wd * G
+        pts_ = [(xa + 2, ya + 1), (xa - ln * 0.55, ya + ln * sl * 0.68), (xa - ln, ya + ln * sl),
+                (xa - ln * 0.5, ya + ln * sl * 0.68 + wd), (xa + 2, ya + wd * 1.6)]
         pts_ = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in pts_]
         knock(pts_)
         if night:
-            pr.poly("R", pts_, 1.0)
+            pr.poly("R", pts_, 0.8)
+            pr.poly("B", pts_, 0.35)
     # left (north-west) face in shadow: a key tint facet
     shadow = [(sx, sy)] + [(x, y) for x, y in p2 if sx - 150 * G < x < sx and y < sy + 200 * G] + [(sx - 150 * G, sy + 260 * G), (sx - 20 * G, sy + 260 * G)]
     pr.poly("K", shadow, 0.3 if not night else 0.4)
