@@ -637,6 +637,39 @@ extension TrailModel {
         return (p, a.t + span * f)
     }
 
+    /// Frame units of hidden route, before the walked line's first dash, dotted in the accent (the walked lead-in).
+    public static let leadIn: CGFloat = 90
+
+    /// Where the walked line comes out of hiding: the first drawn point of each walked run (visible runs at `upto`)
+    /// whose route just before is hidden (behind a ridge, houses or trees). The hidden stretch's last ``leadIn``
+    /// units are dotted in the accent, fading in toward the walked line, so the walk reads as coming from behind the
+    /// ridge instead of starting from nothing on an open face. A run starting where the drawn route starts (its
+    /// first point, cut at the frame or by `routeFrom`) has no lead-in.
+    public static func walkEmerges(_ pts: [Point], upto: Double) -> [Int] {
+        pts.indices.filter { f in
+            f > 0 && f + 1 < pts.count && pts[f].visible && pts[f + 1].visible && !pts[f - 1].visible && pts[f].t <= upto
+        }
+    }
+
+    /// Dots spaced `gap` along `path` (from one spacing in), each with its distance to the path's end.
+    public static func dots(along path: [CGPoint], gap: Double) -> [(CGPoint, Double)] {
+        guard path.count > 1, gap > 0 else { return [] }
+        let lens = zip(path, path.dropFirst()).map { hypot(Double($1.x - $0.x), Double($1.y - $0.y)) }
+        let total = lens.reduce(0, +)
+        var out: [(CGPoint, Double)] = [], carry = gap, done = 0.0
+        for k in 1..<path.count {
+            let a = path[k - 1], b = path[k], seg = lens[k - 1]
+            var s = carry
+            while s < seg - 0.5 * gap || (s < seg && k < path.count - 1) {
+                let f = s / max(seg, 1e-9)
+                out.append((CGPoint(x: Double(a.x) + Double(b.x - a.x) * f, y: Double(a.y) + Double(b.y - a.y) * f), total - done - s))
+                s += gap
+            }
+            carry = s - seg; done += seg
+        }
+        return out
+    }
+
     /// The visible runs of the route (the dashed line): consecutive visible points, split wherever the route
     /// passes out of sight. With `upto`, only the part walked by then: each run is cut at t = `upto`, its last
     /// point interpolated on the drawn segment (never a link to a point off the drawn route), so the walked line

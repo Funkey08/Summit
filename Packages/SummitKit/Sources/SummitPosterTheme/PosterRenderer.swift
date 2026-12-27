@@ -1081,6 +1081,8 @@ public final class PosterRenderer {
         cg.setFillColor(label.alpha(0.4).cgColor)
         let gap = 7.0 * px, dot = 1.6 * px
         var hiddenHiker: CGPoint? = nil
+        let emerges = Set(TrailModel.walkEmerges(pts, upto: tr.progress))
+        var leadDots: [(CGRect, Double)] = []
         var i = 0
         while i < pts.count {
             guard !pts[i].visible else { i += 1; continue }
@@ -1110,18 +1112,16 @@ public final class PosterRenderer {
                     want -= seg
                 }
             }
-            var carry = gap   // the first dot sits one spacing in from the switch
-            for k in 1..<max(1, path.count) {
-                let a = path[k - 1], b = path[k]
-                let seg = hypot(Double(b.x - a.x), Double(b.y - a.y))
-                var s = carry
-                while s < seg - 0.5 * gap || (s < seg && k < path.count - 1) {
-                    let f = s / max(seg, 1e-9)
-                    cg.fill(CGRect(x: Double(a.x) + Double(b.x - a.x) * f - dot / 2, y: Double(a.y) + Double(b.y - a.y) * f - dot / 2,
-                                   width: dot, height: dot))
-                    s += gap
+            // the first dot sits one spacing in from the switch; where the walked line comes out of hiding at the end
+            // of this stretch, its last `leadIn` units are dotted in the accent, fading in toward the walked line
+            let lead = emerges.contains(e + 1) ? Double(TrailModel.leadIn) * px : 0
+            for (q, toEnd) in TrailModel.dots(along: path, gap: gap) {
+                if toEnd < lead {
+                    let w = 1 - toEnd / lead, d = (1.7 + 0.6 * w) * px
+                    leadDots.append((CGRect(x: Double(q.x) - d / 2, y: Double(q.y) - d / 2, width: d, height: d), 0.35 + 0.65 * w))
+                } else {
+                    cg.fill(CGRect(x: Double(q.x) - dot / 2, y: Double(q.y) - dot / 2, width: dot, height: dot))
                 }
-                carry = s - seg
             }
             i = e + 1
         }
@@ -1171,6 +1171,11 @@ public final class PosterRenderer {
         cg.setLineWidth(2.2 * px)
         cg.addPath(runs(tr.progress))
         cg.strokePath()
+        // the walk's lead-in: accent dots fading in where the walked line comes out from behind a ridge
+        for (r, a) in leadDots {
+            cg.setFillColor(Self.accent.alpha(a).cgColor)
+            cg.fillEllipse(in: r)
+        }
         // camps: little tents
         let tent = 4.2 * px
         for c in tr.camps where c.visible {
