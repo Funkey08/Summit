@@ -51,6 +51,26 @@ def stamp(img, src, mask=None):
 compose = stamp
 
 
+def despeckle(img, mask=None, passes=1):
+    """Replace every isolated pixel (different from all 4 neighbours) by its most common neighbour colour,
+    optionally only where mask is true. Removes single-pixel speckle left by noise-driven shading without
+    touching edges, lines or 2+ pixel features. In place; returns the number of pixels changed."""
+    changed = 0
+    for _ in range(passes):
+        f = img
+        c = f[1:-1, 1:-1]
+        nb = np.stack([f[:-2, 1:-1], f[2:, 1:-1], f[1:-1, :-2], f[1:-1, 2:]])
+        iso = (c >= 0) & (nb != c).all(0) & (nb >= 0).all(0)
+        if mask is not None:
+            iso &= mask[1:-1, 1:-1].astype(bool)
+        ys, xs = np.nonzero(iso)
+        for y, x in zip(ys, xs):
+            v, n = np.unique(nb[:, y, x], return_counts=True)
+            img[y + 1, x + 1] = v[n.argmax()]
+        changed += len(ys)
+    return changed
+
+
 def to_pimage(P, img, scale=SCALE):
     """Indexed PIL image ('P' mode) with the scene palette, scaled nearest-neighbour."""
     assert img.min() >= 0, 'transparent pixel left in a frame'

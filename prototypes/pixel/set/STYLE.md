@@ -119,9 +119,21 @@ the craft guide (`references/_pixel/notes.md` section 0) and the user's taste li
 4. 32-48 colours per frame, 0 off-palette, 0 non-uniform 4x4 blocks (`pixlib.check_png`).
 5. Nothing floats, drawing order right, one scale per distance.
 6. No speckle, no stamped repeats, no dither on edges or small objects, no hairlines, no single-pixel holes.
+   Measure: `python -m pixlib.check <png>` prints `isolated` (art pixels unlike all 4 neighbours) overall and
+   in the title rows; the title area should hold only stars/birds. `despeckle(layer, mask)` cleans noise-driven
+   shading (paint_hero does it by default); never despeckle a layer holding stars, windows or lamps.
 7. A designed night (moon/stars, lit windows, headlamps if the climb is at night).
 8. Consistent with this sheet: grid, outline rule, sky, clouds, water.
 Ask "could this pass for AI-generated copy-paste?" and fix until the answer is no.
+
+## 12a. Shared helpers for recurring features (pixlib.extras)
+- **Prayer flags** (`flag_string(img, P, a, b, sag, flags)`): a sagging string between two anchors you draw
+  (pole, cairn, roof, rock); 1x2 px flags every 2 px in the five colours, every third fluttering 1 px. Strings
+  at different angles and heights; never a string lying along the ground, never a loose end.
+- **Cloud banks** (`cloud_bank(P, seed, w, h, gaps)`): a long belt (Kilimanjaro's forest cloud, valley fog)
+  built from cell cumulus of varied height with real breaks, never one scalloped strip.
+- **Stone fields** (`stone_field(img, P, y0, y1)`): boulders growing toward the viewer, varied shapes from
+  round to blocky, lit top-left; paint the gravel ground first. Never a tiled pavement of equal polygons.
 
 ## 13. How to start a new mountain
 1. Read `references/<id>/notes.md`, look at every photo; read `extension/data/mountains/<id>.json`
