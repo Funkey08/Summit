@@ -32,6 +32,53 @@ def wrap180(a):
     return (np.asarray(a) + 180.0) % 360.0 - 180.0
 
 
+# app-px polygons where the route runs over ground that reads as nearer land / haze, not the hero's own faces
+MASK_HIDE = {
+    # the Khumbu approach under Nuptse: valley haze and the hazed spurs (lead fault, cycle 20)
+    "everest": [[(600, 820), (600, 455), (870, 455), (960, 545), (960, 820)]],
+    # the walk-in across the hazed lower slab below the Dablam wall (reads as a nearer foothill); the SW ridge
+    # crest above stays shown
+    "ama-dablam": [[(560, 820), (560, 520), (900, 422), (1160, 438), (1280, 454), (1280, 820)]],
+}
+MIN_RUN = 60.0   # px: a shown stretch shorter than this, apart from the summit run, reads as a stray stroke
+
+
+def clean_mask(pid, mask, ix, iy):
+    m = Image.fromarray(mask, "L")
+    dr = ImageDraw.Draw(m)
+    for poly in MASK_HIDE.get(pid, []):
+        dr.polygon(poly, fill=0)
+    a = np.asarray(m)
+    inside = (ix >= 0) & (ix < W) & (iy >= 0) & (iy < H)
+    ii = np.clip(iy.astype(int), 0, H - 1)
+    jj = np.clip(ix.astype(int), 0, W - 1)
+    on = inside & (a[ii, jj] > 0)
+    runs, cur = [], []
+    for j in range(len(ix)):
+        if on[j]:
+            cur.append(j)
+        elif cur:
+            runs.append(cur)
+            cur = []
+    if cur:
+        runs.append(cur)
+    for r in runs[:-1]:      # the last run reaches the summit
+        ln = float(np.hypot(np.diff(ix[r]), np.diff(iy[r])).sum()) if len(r) > 1 else 0.0
+        near_top = np.hypot(ix[r] - ix[-1], iy[r] - iy[-1]).min() < 120.0   # summit ridge grazing the skyline
+        if ln < MIN_RUN and not near_top:
+            seg = [(float(ix[k]), float(iy[k])) for k in r]
+            if r[0] > 0:
+                seg.insert(0, ((ix[r[0]] + ix[r[0] - 1]) / 2.0, (iy[r[0]] + iy[r[0] - 1]) / 2.0))
+            if r[-1] + 1 < len(ix):
+                seg.append(((ix[r[-1]] + ix[r[-1] + 1]) / 2.0, (iy[r[-1]] + iy[r[-1] + 1]) / 2.0))
+            seg = [(float(x), float(y)) for x, y in seg]
+            dr.line(seg, fill=0, width=18)
+            for x, y in seg:
+                dr.ellipse((x - 9, y - 9, x + 9, y + 9), fill=0)
+            print(f"{pid}: hid a {ln:.0f} px stray run at {seg[1] if len(seg) > 1 else seg[0]}")
+    return np.asarray(m).copy()
+
+
 def project(pid, cfg, d0, bd):
     pts = np.array([[p[0], p[1], p[3], p[4]] for p in d0["trail"]["points"]], np.float64)
     x, y, vis, t = pts.T
@@ -87,20 +134,24 @@ def main(pid):
     del cv
     dist = np.abs(a - np.array([255.0, 0.0, 255.0])).max(axis=2)
     mask = (dist < 110).astype(np.uint8) * 255
+    mask = clean_mask(pid, mask, ix, iy)
     Image.fromarray(mask, "L").save(os.path.join(OUT, f"{pid}-trail-mask.png"))
-    # check image: route over noon through the mask, plus where it would run in sky
-    noon = Image.open(os.path.join(OUT, f"{pid}-h12.00-app.png")).convert("RGB")
+    # check images: route through the mask over the noon AND the night render (faint white = hidden part)
     line = Image.new("L", (W, H), 0)
     dr = ImageDraw.Draw(line)
     xy = list(zip(ix.tolist(), iy.tolist()))
     dr.line(xy, fill=255, width=4)
     lm = np.asarray(line) > 0
     shown = lm & (mask > 0)
-    out = np.asarray(noon).copy()
-    out[shown] = ACCENT
     ghost = lm & ~(mask > 0)
-    out[ghost] = (out[ghost] * 0.75 + np.array([255, 255, 255]) * 0.25).astype(np.uint8)   # faint: hidden part
-    Image.fromarray(out).save(os.path.join(MEDIA, f"f-silhouette-trail-{pid}.png"))
+    for hh, suf in (("12.00", ""), ("21.00", "-night")):
+        src = os.path.join(OUT, f"{pid}-h{hh}-app.png")
+        if not os.path.exists(src):
+            continue
+        out = np.asarray(Image.open(src).convert("RGB")).copy()
+        out[shown] = ACCENT
+        out[ghost] = (out[ghost] * 0.75 + np.array([255, 255, 255]) * 0.25).astype(np.uint8)
+        Image.fromarray(out).save(os.path.join(MEDIA, f"f-silhouette-trail-{pid}{suf}.png"))
     inside = (ix >= 0) & (ix < W) & (iy >= 0) & (iy < H)
     ii = np.clip(iy.astype(int), 0, H - 1)
     jj = np.clip(ix.astype(int), 0, W - 1)
