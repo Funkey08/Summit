@@ -21,7 +21,7 @@ struct ExpeditionView: View {
     @State private var titleBounds: CGRect?
 
     /// The plan rail's width (including its inset from the window edge).
-    static let railWidth: CGFloat = 300
+    static let railWidth: CGFloat = 260
     static let railInset: CGFloat = 14
     /// The poster's outer margin: the wordmark's left edge, so the logo, the title and
     /// the hint line start on one vertical.
@@ -144,27 +144,22 @@ struct ExpeditionView: View {
             }
 
             if !open {
+                // One printed foot line: pager, length, task, then Plan and Begin as words.
+                // No buttons stand on the foreground art.
                 PosterHint()
                     .padding(.leading, Self.margin)
                     .padding(.bottom, Self.footMargin)
-                    .padding(.trailing, Self.controlsReserve)
+                    .padding(.trailing, Self.footMargin)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .transition(.opacity)
-                PosterControls()
-                    .padding(.trailing, Self.footMargin)
-                    .padding(.bottom, Self.footMargin)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : 12)))
             } else {
-                GeometryReader { geo in
-                    // In a short window the set-off/top/climb readouts (which the poster's
-                    // caption already shows) give their room to the settings above them.
-                    PlanRail(showsReadouts: geo.size.height >= 700)
-                }
+                // The set-off/top/climb readouts are left to the poster's caption, so the
+                // sheet is only as tall as the settings.
+                PlanRail(showsReadouts: false)
                     .frame(width: Self.railWidth)
                     .padding(.top, TopBar.height + 4)
                     .padding([.trailing, .bottom], Self.railInset)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                     .zIndex(2)
             }
@@ -492,23 +487,65 @@ struct PosterHint: View {
                     .accessibilityLabel("Peak \(index + 1) of \(peaks.count)")
                 stepButton("chevron.right", label: "Next peak", key: .rightArrow) { step(1, peaks: peaks, index: index) }
             }
+            .disabled(peaks.count < 2)
             Text("\(model.plan.minutes)-minute peaks")
                 .font(Typo.body(11.5, .semibold))
                 .textCase(.uppercase)
                 .tracking(1.6)
                 .opacity(0.85)
-            Rectangle().fill(.white.opacity(0.45)).frame(width: 1, height: 14)
+            rule
             Text(task.isEmpty ? "No task yet: add one in Plan" : task)
                 .font(Typo.body(13.5, .medium))
                 .opacity(task.isEmpty ? 0.7 : 0.95)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .accessibilityLabel(task.isEmpty ? "No task yet" : "Task: \(task)")
+                .layoutPriority(-1)
+            rule
+            // Plan and Begin are printed words on the same line, not buttons on the art:
+            // Plan in the line's small caps, Begin in the accent with a short underline.
+            Button {
+                model.planRailOpen.toggle()
+            } label: {
+                Text("Plan")
+                    .font(Typo.body(11.5, .bold))
+                    .textCase(.uppercase)
+                    .tracking(1.6)
+                    .frame(height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+            .keyboardShortcut("p", modifiers: .command)
+            .help("Show the plan: task, time, peak, set-off time and season (⌘P)")
+            .accessibilityLabel("Show the climb plan")
+            Button {
+                model.openPermitForPlan()
+            } label: {
+                HStack(spacing: 5) {
+                    Text("Begin")
+                        .font(Typo.body(14.5, .bold))
+                    Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold))
+                }
+                .foregroundStyle(Palette.accent)
+                .frame(height: 26)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Palette.accent).frame(height: 1.5).offset(y: -2)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+            .keyboardShortcut(.defaultAction)
+            .disabled(model.planMountain == nil)
+            .help("Begin the climb (Return)")
+            .accessibilityLabel("Begin the \(model.plan.minutes)-minute climb")
         }
         .foregroundStyle(.white)
         .shadow(color: Palette.ink.opacity(0.55), radius: 0, x: 0, y: 1)
         .frame(height: 38)
-        .disabled(peaks.count < 2)
+    }
+
+    private var rule: some View {
+        Rectangle().fill(.white.opacity(0.45)).frame(width: 1, height: 14)
     }
 
     private func step(_ d: Int, peaks: [CatalogEntry], index: Int) {
@@ -535,31 +572,6 @@ struct PosterHint: View {
 }
 
 // MARK: - Closed-state controls
-
-/// The poster's only controls: Plan (opens the rail) and Begin.
-struct PosterControls: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        HStack(spacing: 10) {
-            PlanToggle()
-            Button {
-                model.openPermitForPlan()
-            } label: {
-                HStack(spacing: 8) {
-                    Text("Begin")
-                    Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold))
-                }
-                .padding(.horizontal, 22)
-            }
-            .buttonStyle(FilledButtonStyle(height: 38))
-            .fixedSize()
-            .keyboardShortcut(.defaultAction)
-            .disabled(model.planMountain == nil)
-            .accessibilityLabel("Begin the \(model.plan.minutes)-minute climb")
-        }
-    }
-}
 
 /// The one control that slides the plan rail in and out (⌘P).
 struct PlanToggle: View {
@@ -658,24 +670,28 @@ struct PlanRail: View {
                         ))
                     }
                     section("\(model.plan.minutes)-minute peaks") {
-                        // Printed like a timetable: two columns of names, no boxes; the chosen
-                        // peak in ink with an accent mark, the others in a lighter ink.
+                        // One printed line instead of the whole list (the foot pager also
+                        // steps through them): the chosen peak with arrows either side.
                         let peaks = model.peaks(for: model.plan.minutes)
-                        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 2) {
-                            ForEach(Array(stride(from: 0, to: peaks.count, by: 2)), id: \.self) { i in
-                                GridRow {
-                                    ForEach(peaks[i..<min(i + 2, peaks.count)]) { e in
-                                        PrintedPeak(name: e.name, selected: e.id == model.plan.peakID) {
-                                            withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(e.id) }
-                                        }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .transition(.opacity)
-                                    }
-                                    if i + 1 >= peaks.count { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
-                                }
-                            }
+                        let index = peaks.firstIndex { $0.id == model.plan.peakID } ?? 0
+                        HStack(spacing: 8) {
+                            railStep("chevron.left", label: "Previous peak", peaks: peaks, to: index - 1)
+                            Text(m?.name ?? "")
+                                .font(Typo.body(14, .semibold))
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .contentTransition(.opacity)
+                            Spacer(minLength: 4)
+                            Text("\(index + 1) / \(peaks.count)")
+                                .font(Typo.body(12.5, .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.ink.opacity(0.66))
+                                .accessibilityLabel("Peak \(index + 1) of \(peaks.count)")
+                            railStep("chevron.right", label: "Next peak", peaks: peaks, to: index + 1)
                         }
-                        .animation(Motion.respecting(reduceMotion, Motion.standard), value: model.plan.minutes)
+                        .frame(height: 26)
+                        .disabled(peaks.count < 2)
                     }
                     if let m {
                         LookControls(mountain: m, look: $model.look, labelsAbove: true, printed: true)
@@ -748,6 +764,23 @@ struct PlanRail: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Climb plan")
+    }
+
+    private func railStep(_ symbol: String, label: String, peaks: [CatalogEntry], to i: Int) -> some View {
+        Button {
+            guard !peaks.isEmpty else { return }
+            let next = peaks[(i + peaks.count) % peaks.count]
+            withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectPeak(next.id) }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Palette.ink.opacity(0.7))
+                .frame(width: 18, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .help(label)
+        .accessibilityLabel(label)
     }
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {

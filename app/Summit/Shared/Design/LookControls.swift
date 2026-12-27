@@ -29,11 +29,13 @@ struct IconSegments<ID: Hashable>: View {
     }
 
     private var printedRow: some View {
-        HStack(spacing: 4) {
+        // Tight enough that six set-off times (the chosen one with its label) fit the
+        // 260 pt rail.
+        HStack(spacing: 1) {
             ForEach(items, id: \.id) { item in
                 let on = item.id == selection
                 Button { choose(item.id) } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         if let symbol = item.symbol {
                             Image(systemName: symbol).font(.system(size: 11.5, weight: on ? .bold : .medium))
                         }
@@ -46,8 +48,8 @@ struct IconSegments<ID: Hashable>: View {
                         }
                     }
                     .foregroundStyle(on ? Palette.ink : Palette.ink.opacity(0.62))
-                    .padding(.horizontal, 4)
-                    .frame(minWidth: 26, minHeight: 26)
+                    .padding(.horizontal, 3)
+                    .frame(minWidth: 24, minHeight: 26)
                     .overlay(alignment: .bottom) {
                         if on {
                             Rectangle().fill(Palette.accent).frame(height: 2)
@@ -62,7 +64,7 @@ struct IconSegments<ID: Hashable>: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.leading, -4)
+        .padding(.leading, -3)
     }
 
     private var pillRow: some View {
