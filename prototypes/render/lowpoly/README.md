@@ -13,6 +13,10 @@ The real terrain, cut into flat-coloured facets.
    Lakes mirror the faceted land about the shore (squeezed) and tint toward the water; a low faceted bank closes
    the bottom edge; a few warm windows at night.
 3. `peaks.py` holds per-peak config (bands' cells/haze/materials, light per hour, palettes, lake, crop).
+   Optional per band: `cap` decides snow by shape instead of the per-pixel snow flags (a summit cap above a
+   wavy line, minus facets steeper than `steep`, plus a `mantle` of `mdepth` px under the band's skyline),
+   per mesh cell so edges step in quads (used on Matterhorn, Everest and Kilimanjaro drafts); `squash`
+   (base_y, k) presses a near band toward the frame bottom at draw time.
 
 Run (renders 1280x820 noon/night and a 2560x1600 wallpaper into the scratch dir, ~1-4 s each):
 
