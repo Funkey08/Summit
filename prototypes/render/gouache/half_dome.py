@@ -156,6 +156,13 @@ def render(mode, out, OW, OH):
                 h = spr.uniform(10, 26)
                 poly(cv, [(x - h * 0.28, y + 6), (x, y - h), (x + h * 0.28, y + 6)], P['forest2'])
                 poly(cv, [(x, y - h), (x + h * 0.28, y + 6), (x + 1, y + 6)], P['forest'])
+        # lighter stands of fir inside the dark band, grouped, so the forest is not one flat mass
+        for (gx, n, gy) in [(520, 6, 560), (760, 8, 548), (1010, 5, 540), (1180, 7, 532)]:
+            for k in range(n):
+                x = gx + k * 9 + spr.uniform(-3, 3)
+                y = gy + spr.uniform(-6, 6)
+                h = spr.uniform(14, 26)
+                poly(cv, [(x - h * 0.26, y), (x, y - h), (x + h * 0.26, y)], P['forest2'])
         # bare granite slabs breaking through the forest (broad, blunt)
         for (x0, y0, w, h) in []:
             spoly(cv, [(x0 - w / 2, y0 + h), (x0 - w * 0.3, y0 + h * 0.2), (x0, y0), (x0 + w * 0.35, y0 + h * 0.3), (x0 + w / 2, y0 + h)], P['gran2'])
