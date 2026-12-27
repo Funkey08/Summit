@@ -374,7 +374,7 @@ def paint_bog(P, img, night, lights):
         fork = y - int(hp * 0.45)
         for yy in range(fork, y + 1):
             for i in range(tw):
-                put(img, x + i, yy, sk[2] if i < tw - 1 else sk[3])   # dead-leaf skirt, shaded right
+                put(img, x + i, yy, P('bog', 3) if i == 0 else (sk[1] if i < tw - 1 else sk[2]))   # dead-leaf skirt, shaded right
         narm = 1 if hp < 12 else 2 + int(rg.random() * 2)     # far plants: one crown on the trunk
         for a in range(narm):
             cw = max(3, int(round(hp * (0.6 if narm == 1 else 0.3))))
