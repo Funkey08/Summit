@@ -169,6 +169,9 @@ enum PrintClearance {
                     }
                 }
             }
+            // Still through a line at its best: leave the block where it was (a big move
+            // that does not clear the edge only costs the layout).
+            if bestWorst < -6 { best = Fit() }
         }
         if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
             let line = String(format: "printfit %@ %dx%d dy=%.0f gap=%.0f tuck=%.0f clear %.0f -> %.0f", label,

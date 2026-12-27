@@ -216,7 +216,7 @@ enum BackdropTone {
                     let b2 = ((y + 2) * s.w + x) * 4
                     for c in 0..<3 { d2 += abs(Int(s.pixels[a + c]) - Int(s.pixels[b2 + c])) }
                 }
-                if d >= 18 || d2 >= 30 { hits += 1 }
+                if d >= 18 || d2 >= 40 { hits += 1 }
             }
             // A line across nearly the whole block (a shoreline), not ripples or a tree's crown.
             if Double(hits) >= 0.75 * Double(x1 - x0) { out.append(CGFloat(y + 1) / scale) }
