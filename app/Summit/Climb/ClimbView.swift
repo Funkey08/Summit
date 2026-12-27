@@ -30,7 +30,7 @@ struct ClimbView: View {
                 let look = model.climbLook
                 let tone = BackdropTone.of(mountain: m, library: libs.library, assets: libs.assets, progress: p,
                                            hourShift: look.hourShift(for: m), season: look.season(for: m), focusX: 0.64,
-                                           size: geo.size, captionWidth: ClimbCaption.width + 44, captionTop: 380)
+                                           size: geo.size, captionWidth: 540 + 44, captionTop: 380)
                 let light = tone?.light ?? Self.lightSky(hour: model.climbHour(m, at: p))
                 PosterWash.foot(light: light, strength: tone?.strength)
                     .frame(height: 420)
@@ -73,10 +73,12 @@ struct ClimbView: View {
                 .frame(height: TopBar.height)
                 .frame(maxHeight: .infinity, alignment: .top)
 
+                let place = ClimbCaption.placement(edges: tone?.edges ?? [], hasTask: s.task != nil)
                 ClimbCaption(session: s, mountain: m, progress: p, light: light,
-                             topLineLimit: tone?.trailLeft.map { CGFloat($0) - 44 - ClimbCaption.trailGap })
+                             topLineLimit: tone?.trailLeft.map { CGFloat($0) - 44 - ClimbCaption.trailGap },
+                             place: place)
                     .padding(.leading, 44)
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 30 + place.lift)
             }
             }
             .sheet(isPresented: $rulesOpen) {
@@ -113,10 +115,15 @@ enum PosterWash {
                     .init(color: c.opacity(a[2]), location: 1)],
             startPoint: .top, endPoint: .bottom)
     }
-    /// Horizontal reach of the foot: full under the caption, gone by four fifths of the width.
+    /// Horizontal reach of the foot: full under the caption, then a long smoothstep fade gone by 92%
+    /// of the width (eleven stops, so no column-to-column step reads as a vertical band).
     static let footReach = LinearGradient(
-        stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.47),
-                .init(color: .black.opacity(0), location: 0.8)],
+        stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.46)]
+            + (1...10).map { i -> Gradient.Stop in
+                let u = Double(i) / 10
+                let s = 1 - u * u * (3 - 2 * u)
+                return .init(color: .black.opacity(s), location: 0.46 + 0.5 * u)
+            },
         startPoint: .leading, endPoint: .trailing)
 }
 
@@ -133,10 +140,61 @@ struct ClimbCaption: View {
     /// Right limit (from the caption's left edge) for the route line and the task when the walked
     /// trail or the hiker comes near them; nil = the usual widths.
     var topLineLimit: CGFloat? = nil
+    /// Where the caption sits against the backdrop's strong horizontal edges (lift and line gaps).
+    var place: Placement = Placement()
 
-    static let width: CGFloat = 540
+    static let width: CGFloat = 580
     /// Clear space kept between the top lines and the walked trail.
     static let trailGap: CGFloat = 28
+    /// Glyph boxes of the caption's lines, in points above the caption's foot, measured on the
+    /// snapshots: facts row, next camp (below the profile hairline), then the readout, the task and
+    /// the route line (above it).
+    static let lowBands: [(Double, Double)] = [(4, 42), (71, 82)]
+    static let readoutBand: (Double, Double) = (123, 171)
+    static let topBands: [(Double, Double)] = [(189, 202), (217, 228)]
+
+    struct Placement { var lift: CGFloat = 0; var split: CGFloat = 0; var drop: CGFloat = 0; var gap: Double = .infinity }
+
+    /// Places the caption so no line's glyph box comes within 6 pt of a strong horizontal edge of the
+    /// backdrop (a lake shore runs between lines, never through one): lifts the whole caption (-10 to
+    /// 60 pt), opens the gap above the readout (`split`, 0-24) and above the profile (`drop`, 0-16),
+    /// choosing the smallest change that clears every edge (else the one with the widest gap).
+    static func placement(edges: [Double], hasTask: Bool, foot: Double = 30) -> Placement {
+        let tops = hasTask ? topBands : [(189.0, 200.0)]
+        return placement(edges: edges, low: lowBands, mid: [readoutBand], top: tops, splitMax: 24, dropMax: 16, foot: foot)
+    }
+
+    /// The search behind `placement`: `low` bands stay, `mid` bands move up by `drop`, `top` bands by
+    /// `drop + split`; all move with `lift`.
+    static func placement(edges: [Double], low: [(Double, Double)], mid: [(Double, Double)], top: [(Double, Double)],
+                          splitMax: Double, dropMax: Double, foot: Double = 30) -> Placement {
+        guard !edges.isEmpty else { return Placement() }
+        var best = Placement(gap: -1), bestCost = Double.infinity
+        for l in stride(from: -10.0, through: 60.0, by: 2.0) {
+            for t in stride(from: 0.0, through: dropMax, by: 2.0) {
+                for s in stride(from: 0.0, through: splitMax, by: 2.0) {
+                    let bands = low + mid.map { ($0.0 + t, $0.1 + t) } + top.map { ($0.0 + t + s, $0.1 + t + s) }
+                    var gap = Double.infinity
+                    for e in edges {
+                        let y = e - foot - l
+                        for (a, b) in bands { gap = min(gap, y < a ? a - y : (y > b ? y - b : 0)) }
+                    }
+                    let cost = abs(l) + 1.5 * (s + t)
+                    if gap >= 6 {
+                        if best.gap < 6 || cost < bestCost {
+                            best = Placement(lift: CGFloat(l), split: CGFloat(s), drop: CGFloat(t), gap: gap); bestCost = cost
+                        }
+                    } else if best.gap < 6, gap > best.gap || (gap == best.gap && cost < bestCost) {
+                        best = Placement(lift: CGFloat(l), split: CGFloat(s), drop: CGFloat(t), gap: gap); bestCost = cost
+                    }
+                }
+            }
+        }
+        if ProcessInfo.processInfo.environment["SUMMIT_TONE_LOG"] != nil {
+            FileHandle.standardError.write(Data("place lift=\(best.lift) split=\(best.split) drop=\(best.drop) gap=\(String(format: "%.0f", best.gap)) edges=\(edges.map { String(format: "%.0f", $0) }.joined(separator: ","))\n".utf8))
+        }
+        return best
+    }
     private var taskWidth: CGFloat { max(240, min(460, topLineLimit ?? 460)) }
     private var print: Color { light ? Palette.ink : .white }
     private var quiet: Color { light ? Palette.ink : .white.opacity(0.92) }
@@ -167,20 +225,20 @@ struct ClimbCaption: View {
                     .frame(maxWidth: taskWidth, alignment: .leading)
                     .padding(.top, 7)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(SummitFormat.elevation(pos?.elevation ?? mountain.elevation))
-                    .font(Typo.display(96, .bold))
+                    .font(Typo.display(56, .bold))
                     .monospacedDigit()
                     .foregroundStyle(print)
                     .contentTransition(.numericText(value: pos?.elevation ?? 0))
-                Text("m").font(Typo.display(32, .semibold)).foregroundStyle(quiet)
+                Text("m").font(Typo.display(22, .semibold)).foregroundStyle(quiet)
             }
-            .padding(.top, -6)
+            .padding(.top, -2 + place.split)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Altitude \(SummitFormat.elevation(pos?.elevation ?? mountain.elevation)) metres")
             TrailProfileStrip(mountain: mountain, progress: progress, ink: print)
-                .frame(height: 40)
-                .padding(.top, -10)
+                .frame(height: 18)
+                .padding(.top, 2 + place.drop)
             HStack(alignment: .firstTextBaseline) {
                 Text(next.map { "Next  \($0.name) · \(SummitFormat.elevation($0.elevation)) m" } ?? "The final push to the summit")
                     .lineLimit(1)
@@ -191,26 +249,28 @@ struct ClimbCaption: View {
             .textCase(.uppercase)
             .tracking(1.3)
             .foregroundStyle(quiet)
-            .padding(.top, 6)
-            HStack(alignment: .center, spacing: 22) {
+            .padding(.top, 5)
+            HStack(alignment: .center, spacing: 18) {
                 fact(SummitFormat.remaining(left), "Time left")
                 fact(SummitFormat.clock(hour), "Local time")
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "lock.fill").font(.system(size: 9.5, weight: .semibold))
+                    Image(systemName: "lock.fill").font(.system(size: 10.5, weight: .semibold))
                     Text(blockedSummary)
-                        .font(Typo.body(11.5, .medium))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(Typo.body(12.5, .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 .foregroundStyle(quiet)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(blockedSummaryLong)
+                Spacer(minLength: 8)
                 HoldButton(title: "Hold to turn back", duration: 1.4, printed: true, printInk: print) { model.turnBack() }
             }
-            .padding(.top, 14)
+            .padding(.top, 10)
             .overlay(alignment: .top) {
                 Rectangle().fill(print.opacity(0.4)).frame(height: 1)
             }
-            .padding(.top, 12)
+            .padding(.top, 9)
         }
         .frame(width: Self.width, alignment: .leading)
         .shadow(color: light ? .white.opacity(0.3) : .black.opacity(0.28), radius: 0, x: 0, y: 1)
@@ -224,15 +284,24 @@ struct ClimbCaption: View {
                 .foregroundStyle(print)
                 .contentTransition(.numericText())
             Text(caption)
-                .font(Typo.display(11, .semibold))
+                .font(Typo.display(12, .semibold))
                 .textCase(.uppercase)
                 .tracking(1.3)
                 .foregroundStyle(quiet)
         }
+        .fixedSize()
         .accessibilityElement(children: .combine)
     }
 
+    /// One printed line: "14 sites · 4 apps blocked".
     private var blockedSummary: String {
+        let sites = model.blocklist.count, apps = model.appBlocklist.count
+        let s = sites == 1 ? "1 site" : "\(sites) sites"
+        let a = apps == 1 ? "1 app" : "\(apps) apps"
+        return "\(s) · \(a) blocked"
+    }
+
+    private var blockedSummaryLong: String {
         let sites = model.blocklist.count, apps = model.appBlocklist.count
         let s = sites == 1 ? "1 site" : "\(sites) sites"
         let a = apps == 1 ? "1 app" : "\(apps) apps"
@@ -240,9 +309,8 @@ struct ClimbCaption: View {
     }
 }
 
-/// The trail's height profile as a thin printed strip, like a guidebook's route profile: the
-/// walked part solid accent, the rest dashed white (as the trail is drawn in the scene), camps
-/// as small ticks on a base rule, the hiker on the line.
+/// The trail's height profile as one quiet printed hairline in the caption ink, the walked part
+/// in accent and the hiker on the line (no ticks, no dashes: it must not read as a second route).
 struct TrailProfileStrip: View {
     var mountain: Mountain
     var progress: Double
@@ -257,18 +325,11 @@ struct TrailProfileStrip: View {
                 return CGPoint(x: w * t, y: h - 2 - (h - 6) * samples[i])
             }
             ZStack(alignment: .topLeading) {
-                Rectangle().fill(ink.opacity(0.4)).frame(width: w, height: 1).offset(y: h - 1)
                 ProfileLine(samples: samples, from: progress, to: 1)
-                    .stroke(ink.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4]))
+                    .stroke(ink.opacity(0.7), style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
                 ProfileLine(samples: samples, from: 0, to: progress)
-                    .stroke(Palette.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                ForEach(Array(mountain.trail.camps.enumerated()), id: \.offset) { _, c in
-                    Rectangle()
-                        .fill(c.t <= progress ? Palette.accent : ink.opacity(0.7))
-                        .frame(width: 1.5, height: 6)
-                        .position(x: max(1, min(w - 1, w * c.t)), y: h - 4)
-                }
-                HikerDot(size: 11).position(pt(progress))
+                    .stroke(Palette.accent, style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
+                HikerDot(size: 8).position(pt(progress))
             }
         }
         .animation(.linear(duration: 1), value: progress)
@@ -440,10 +501,13 @@ struct HoldButton: View {
 
     var body: some View {
         let p = previewProgress ?? progress
-        let rest = printed ? printInk.opacity(0.75) : Palette.ink.opacity(0.25)
-        label(printed ? printInk : Palette.ink)
-            .padding(.horizontal, printed ? 14 : 12)
-            .frame(height: printed ? 34 : 32)
+        let rest = Palette.ink.opacity(0.25)
+        if printed {
+            printedBody(p)
+        } else {
+        label(Palette.ink)
+            .padding(.horizontal, 12)
+            .frame(height: 32)
             .overlay {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
@@ -466,6 +530,38 @@ struct HoldButton: View {
             }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }
+        }
+    }
+
+    /// Printed on the art: the words with an accent arrow and a 2 pt accent rule under them (no box,
+    /// no fill). While held, a print-ink rule sweeps along the accent rule; release before the end
+    /// and it runs back.
+    private func printedBody(_ p: CGFloat) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: "arrow.uturn.backward")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Palette.accent)
+            label(printInk)
+        }
+        .padding(.vertical, 6)
+        .overlay(alignment: .bottomLeading) {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Palette.accent).frame(height: 2)
+                    Rectangle().fill(printInk).frame(width: g.size.width * p, height: 2)
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .allowsHitTesting(false)
+        }
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: duration) {
+            action()
+        } onPressingChanged: { pressing in
+            withAnimation(pressing ? .linear(duration: duration) : Motion.quick) { progress = pressing ? 1 : 0 }
+        }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
     }
 
     private func label(_ color: Color) -> some View {
@@ -491,7 +587,9 @@ struct BackdropTone: Equatable {
     /// Left edge (window points) of the walked trail / hiker where they come near the caption's top
     /// lines (route line and task), found as accent pixels in the same off-screen render; nil = clear.
     var trailLeft: Double? = nil
-
+    /// Strong horizontal edges of the backdrop under the caption (lake shores), in points above the
+    /// window foot; the caption's lines are placed so none crosses one.
+    var edges: [Double] = []
     static let fallbackNight = BackdropTone(light: false, strength: 0.74)
     static let fallbackDay = BackdropTone(light: true, strength: 0.70)
     /// Wash profile from the wash's top edge (0) to the window foot (1), relative to `strength`.
@@ -532,7 +630,7 @@ struct BackdropTone: Equatable {
               let t = sample(img, size: size, captionWidth: captionWidth, captionTop: captionTop) else { return nil }
         memo[key] = t
         if ProcessInfo.processInfo.environment["SUMMIT_TONE_LOG"] != nil {
-            FileHandle.standardError.write(Data("tone \(m.id) p=\(bucket) \(Int(size.width))x\(Int(size.height)) light=\(t.light) strength=\(String(format: "%.2f", t.strength)) trailLeft=\(t.trailLeft.map { String(format: "%.0f", $0) } ?? "-")\n".utf8))
+            FileHandle.standardError.write(Data("tone \(m.id) p=\(bucket) \(Int(size.width))x\(Int(size.height)) light=\(t.light) strength=\(String(format: "%.2f", t.strength)) trailLeft=\(t.trailLeft.map { String(format: "%.0f", $0) } ?? "-") edges=\(t.edges.map { String(format: "%.0f", $0) }.joined(separator: ","))\n".utf8))
         }
         return t
     }
@@ -609,7 +707,22 @@ struct BackdropTone: Equatable {
         }
         // A small floor keeps the foot reading as one printed band, not bare type.
         let floor = 0.12
-        return aDark <= aLight ? BackdropTone(light: true, strength: max(floor, aDark), trailLeft: trailLeft)
-                               : BackdropTone(light: false, strength: max(floor, aLight), trailLeft: trailLeft)
+        // Strong horizontal edges of the backdrop under the caption (a lake shore, a bank top): rows
+        // where the colour jumps across most of the caption's width, as distances from the window foot.
+        var edges: [Double] = []
+        let ex0 = Int(44 * sx), ex1 = min(w, Int(Double(captionWidth - 20) * sx))
+        if ex1 > ex0 + 4 {
+            for y in max(1, y0)..<h {
+                var hit = 0
+                for x in ex0..<ex1 {
+                    let i = (y * w + x) * 4, j = ((y - 1) * w + x) * 4
+                    let d = abs(Int(buf[i]) - Int(buf[j])) + abs(Int(buf[i + 1]) - Int(buf[j + 1])) + abs(Int(buf[i + 2]) - Int(buf[j + 2]))
+                    if d > 30 { hit += 1 }
+                }
+                if Double(hit) >= 0.55 * Double(ex1 - ex0) { edges.append(Double(size.height) - Double(y) / sy) }
+            }
+        }
+        return aDark <= aLight ? BackdropTone(light: true, strength: max(floor, aDark), trailLeft: trailLeft, edges: edges)
+                               : BackdropTone(light: false, strength: max(floor, aLight), trailLeft: trailLeft, edges: edges)
     }
 }

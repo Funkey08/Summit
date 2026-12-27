@@ -74,6 +74,12 @@ struct SummitView: View {
                                 size: winSize, captionWidth: 640, captionTop: 330)
             }
             let light = tone?.light ?? (m.map { ClimbView.lightSky(hour: look.hour($0, at: 1)) } ?? false)
+            // Keep the title, stamp and every line clear of the backdrop's strong horizontal edges (the
+            // lake shore): lift the caption and/or open the gap under the title. Bands = glyph boxes in
+            // points above the caption's foot, measured on the snapshots.
+            let place = ClimbCaption.placement(edges: tone?.edges ?? [],
+                                               low: [(10, 24), (64, 100), (129, 140)], mid: [],
+                                               top: [(143, 255), (263, 272)], splitMax: 60, dropMax: 0)
             let print: Color = light ? Palette.ink : .white
             let quiet: Color = light ? Palette.ink : .white.opacity(0.92)
             ZStack(alignment: .bottomLeading) {
@@ -111,6 +117,7 @@ struct SummitView: View {
                                 .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
                         }
                         .padding(.top, -4)
+                        .padding(.bottom, place.split)
                         if let task = e.task {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.accent)
@@ -126,11 +133,27 @@ struct SummitView: View {
                             fact(e.gameTime ?? "--:--", "At the top", print, quiet)
                         }
                         .padding(.top, 16)
-                        HStack(spacing: 22) {
-                            Button("Plan the next climb") { model.dismissSummit(goTo: model.menu == .atlas ? .atlas : .expedition) }
-                                .buttonStyle(FilledButtonStyle(foreground: Palette.ink, height: 40))
-                                .frame(width: 200)
-                                .keyboardShortcut(.defaultAction)
+                        HStack(alignment: .firstTextBaseline, spacing: 26) {
+                            // Printed like Hold to turn back: words, an accent arrow and a 2 pt accent rule.
+                            Button {
+                                model.dismissSummit(goTo: model.menu == .atlas ? .atlas : .expedition)
+                            } label: {
+                                HStack(spacing: 7) {
+                                    Text("Plan the next climb")
+                                        .font(Typo.display(14, .semibold))
+                                        .textCase(.uppercase)
+                                        .tracking(1.6)
+                                        .foregroundStyle(print)
+                                    Image(systemName: "arrow.right")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(Palette.accent)
+                                }
+                                .padding(.vertical, 6)
+                                .overlay(alignment: .bottom) { Rectangle().fill(Palette.accent).frame(height: 2) }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressableStyle())
+                            .keyboardShortcut(.defaultAction)
                             Button {
                                 model.dismissSummit(goTo: .logbook)
                             } label: {
@@ -145,7 +168,7 @@ struct SummitView: View {
                             }
                             .buttonStyle(PressableStyle())
                             Text("Stamped into your logbook.")
-                                .font(Typo.body(11.5, .medium))
+                                .font(Typo.body(12.5, .semibold))
                                 .foregroundStyle(quiet)
                         }
                         .padding(.top, 14)
@@ -155,7 +178,7 @@ struct SummitView: View {
                     .shadow(color: light ? .white.opacity(0.3) : .black.opacity(0.28), radius: 0, x: 0, y: 1)
                 }
                 .padding(.leading, 44)
-                .padding(.bottom, 30)
+                .padding(.bottom, 30 + place.lift)
             }
             }
             .onAppear {
@@ -171,7 +194,7 @@ struct SummitView: View {
     private func fact(_ value: String, _ caption: String, _ print: Color, _ quiet: Color) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value).font(Typo.display(22, .semibold)).monospacedDigit().foregroundStyle(print)
-            Text(caption).font(Typo.display(11, .semibold)).textCase(.uppercase).tracking(1.3).foregroundStyle(quiet)
+            Text(caption).font(Typo.display(12, .semibold)).textCase(.uppercase).tracking(1.3).foregroundStyle(quiet)
         }
         .accessibilityElement(children: .combine)
     }
