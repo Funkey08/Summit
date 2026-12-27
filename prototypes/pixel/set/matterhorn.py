@@ -380,7 +380,8 @@ def matterhorn(c, night):
         for x in range(W):
             if snow[y, x]:
                 below = y + 1 < H and snow[y + 1, x]
-                c[y, x] = I['snL0'] if below else I['snL1']
+                deep = y - 3 >= 0 and snow[y - 3, x]          # a shaded lower lip only under deep fields
+                c[y, x] = I['snL0'] if below or not deep else I['snL1']
                 if x > hornli_x(y) - 7:
                     c[y, x] = I['snL1'] if below else I['snN0']     # turning away from the sun at the ridge
     q = np.random.default_rng(108)
@@ -473,6 +474,12 @@ def matterhorn(c, night):
                 c[y, x] = I['snL0'] if y - gl[x] < 3 else I['snL1']
                 if y - gl[x] >= 4 and gn[y, x] < 0.22 and False:   # (moraine blocks read as dark squares)
                     c[y, x] = I['mr2']                      # moraine rock showing through
+    # cycle 3: no 1-row streaks on the east face (a 1-row feature between two equal rows takes their colour)
+    for y in range(41, LIP):
+        row = c[y].copy()
+        up, dn = c[y - 1], c[y + 1]
+        fix = east[y] & (up == dn) & (row != up) & np.isin(row, [I['mr1'], I['mr2'], I['mr3']])
+        c[y][fix] = up[fix]
     # Hornli hut + Hotel Belvedere (ref-2, ref-5: a white block with a dark roof on a rock shoulder at the
     # foot of the ridge). 6 px wide on a dark rock pad so it reads against the north-face snow at noon.
     hx, hy = HUT
