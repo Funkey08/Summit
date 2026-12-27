@@ -91,15 +91,26 @@ struct ExpeditionView: View {
                 } ?? half)
                 // Where the land is known, the block takes the stretch of open sky from the
                 // left margin (or just right of a slope that rises into it) to the next land.
-                let span = skySpan(top: top0, bottom: top0 + 48 + 1.25 * 104 * min(1, geo.size.width / 1280),
-                                   shift: shiftNow, limit: half)
+                // A smaller name needs less height, and lower land may then leave it a longer
+                // stretch: try a few name sizes and keep the one that ends up largest.
+                let ws = min(1, geo.size.width / 1280)
+                let name = model.planMountain?.name ?? ""
+                let candidates: [(span: (left: CGFloat, right: CGFloat)?, cap: CGFloat, size: CGFloat)] =
+                    [104, 88, 76, 66, 58, 50, 44].map { h in
+                        let cap = h * ws
+                        let s = skySpan(top: top0, bottom: top0 + 48 + 1.25 * cap, shift: shiftNow, limit: half)
+                        let width = s.map { $0.right - $0.left } ?? (summitRoom - Self.margin)
+                        return (s, cap, min(cap, PosterTitle.fitSize(for: name, width: max(240, width))))
+                    }
+                let best = candidates.max { $0.size < $1.size }
+                let span = best?.span
                 let left = span?.left ?? Self.margin
                 let room = span.map { $0.right } ?? summitRoom
                 let top = titleTop(room: room, full: full, width: geo.size.width, open: open)
                 // The block ends above the sky's lowest bands (about 38% down), so a title
                 // dropped below the moon gets smaller instead of running into the horizon.
                 PosterTitle(maxWidth: max(240, room - left),
-                            maxHeight: geo.size.height * 0.38 - top,
+                            maxHeight: min(geo.size.height * 0.38 - top, 48 + 1.25 * (best?.cap ?? 104) + 1),
                             windowScale: min(1, max(0.8, geo.size.width / 1280)))
                     .background {
                         GeometryReader { g in
