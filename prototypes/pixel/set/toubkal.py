@@ -157,7 +157,7 @@ class Scene:
         n2, n3 = vnoise2(31), vnoise2(37)
 
         # 1. far side ridges (haze), low at the left so the title corner stays open
-        far = profile([(0, 96), (40, 90), (90, 84), (120, 80), (320, 76)], 0, W, 2.5, 11, sc=5.0)
+        far = profile([(0, 84), (24, 79), (50, 81), (80, 75), (110, 72), (140, 74), (320, 72)], 0, W, 2.5, 11, sc=5.0)
         for x in range(W):
             for y in range(int(far[x]), H):
                 land[y, x] = hz[0] if y - far[x] < 3 and n2(x / 5.0, 2.0) > 0.45 else hz[1]
