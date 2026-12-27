@@ -334,8 +334,8 @@ class Scene:
                     fg[y, x] = fo[2] if q > 0.55 and y - lg[x] < 4 else fo[3]
             if ft[x] < 999:
                 for y in range(int(ft[x]), H):
-                    v = n3((x // 2 * 2 + y * 0.8) / 18.0 + 40, y / 5.0)
-                    fg[y, x] = gr[0] if y - ft[x] < 2 else (gr[1] if v < 0.62 else gr[2])
+                    v = n3((x // 2 * 2 + y * 0.8) / 18.0 + 40, y / 5.0) + (y - ft[x]) / 70.0   # nearer = darker
+                    fg[y, x] = gr[0] if y - ft[x] < 2 else (gr[1] if v < 0.62 else gr[2] if v < 1.0 else gr[3])
         # two stone terrace walls across the slope (2-3 rows tall, the near one taller)
         for (off, hgt, xs) in ((9, 2, 196), (20, 3, 176)):
             for x in range(xs, W):
