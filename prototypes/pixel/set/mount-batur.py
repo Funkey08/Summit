@@ -664,6 +664,14 @@ class Scene:
             put(img, x, y, P('headlamp'))
         mark('land', img)
         upper = img.copy()
+        # pm10: the sky's ordered-dither rows mirrored low in the water read as a ruled stipple line (night,
+        # native row ~182): in the mirror source, each 1-px checker cell of the sky takes the row above
+        y1_ = WY - 20
+        for _ in range(3):                                      # dither bands are 2-3 rows deep
+            sk = upper[1:y1_, 1:-1]
+            lft, rgt, abv = upper[1:y1_, :-2], upper[1:y1_, 2:], upper[0:y1_ - 1, 1:-1]
+            chk = (lft == rgt) & (sk != lft)
+            sk[chk] = abv[chk]
         if self.dawn:                                           # mirror-calm at dawn (notes.md)
             paint_lake(P, img, upper, WY, self.lut, fi, NF, edge=None, night=False, calm=6, shimmer=0.45,
                        shimmer_grow=0.03, ripples=False)
