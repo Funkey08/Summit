@@ -54,6 +54,10 @@ DAY = dict(
     flags=[(70, 118, 196), (238, 236, 226), (204, 72, 64), (76, 146, 104), (232, 192, 72)], string=(40, 36, 44),
     tent=(222, 110, 58), tent_door=(120, 52, 36),
 )
+# cycle 15 (blind review: terrain lost poster feel 2-7; lead: "Everest's big empty snow planes"): the mid and
+# shade snow one clear step bluer and darker, so the faces read as separate planes of light, half-light and
+# shadow (as a printed poster's three snow inks) instead of one near-white sheet
+DAY = dict(DAY, pal=dict(DAY["pal"], snow=[(124, 144, 202), (186, 200, 236), (250, 250, 246)]))
 
 NIGHT = dict(
     sun_az=250, sun_alt=35, tone_edges=[0.58, 0.86], moon_light=True,     # moon-side face lit
