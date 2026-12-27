@@ -778,7 +778,7 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
                 xs_all = np.arange(W, dtype=np.float32)
                 for yy in range(y0 + 1, y1 + 1, cell_h):
                     dpt = (yy - y0) / max(1, y1 - y0)
-                    half = R * (0.5 + 2.4 * dpt)
+                    half = R * (0.4 + 3.2 * dpt)
                     xc = mx + R * 0.25 * math.sin(yy / (6.0 * ss) + 0.7)
                     shift = rng.uniform(0, cell_w)
                     cells = np.floor((xs_all - xc + shift) / cell_w).astype(np.int64)
@@ -787,7 +787,7 @@ def render(sc, style, m, out_size, ss, path, extras=None, log=print):
                     keep = (ru < np.clip(1.05 - dx, 0, 0.92)) & (dx < 1.0)
                     for r in range(yy, min(yy + cell_h, y1 + 1)):
                         m = keep & wat[r]
-                        arr[r, m] = arr[r, m] * 0.35 + col * 0.65
+                        arr[r, m] = arr[r, m] * 0.45 + col * 0.55
                 img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
             elif len(ys_w):
                 y0, y1 = int(ys_w.min()), int(ys_w.max())
