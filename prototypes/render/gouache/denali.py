@@ -131,10 +131,13 @@ def render(mode, out, OW, OH):
     poly(cv, rb + [(x, y + 12 + 2 * math.sin(x / 47)) for x, y in rb[::-1]], P['river'])
     poly(cv, [(-20, HZ + 2)] + [(x, HZ + 2 + 3 * math.sin(x / 80)) for x in range(0, 1321, 40)] + [(1320, WL + 20), (-20, WL + 20)], P['taiga'])
     tr = R(31)
-    for _ in range(60):  # tundra patches turning gold
+    for k in range(60):  # tundra patches turning gold (every other one drawn, longer and flatter; rng draws kept)
         x = tr.uniform(0, W)
         y = tr.uniform(HZ + 12, WL - 30)
-        oval(cv, x, y, tr.uniform(20, 60), tr.uniform(3, 6), P['taiga2'] if tr.random() < 0.6 else P['tundra'])
+        rx, ry = tr.uniform(20, 60), tr.uniform(3, 6)
+        c = P['taiga2'] if tr.random() < 0.6 else P['tundra']
+        if k % 2 == 0:
+            oval(cv, x, y, rx * 1.4, ry * 0.7, c)
 
     def spruce(x, yb, h, c=None):
         c = c or P['spruce']
