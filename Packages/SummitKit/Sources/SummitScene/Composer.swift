@@ -867,8 +867,11 @@ extension BuildContext {
         let y = g.y + (e.num("sink") ?? 4)
         guard let inst = place(name, x: x, y: y, perMetre: s, stage: g.stage, rotation: rot, support: .ground(g.surface), r: &r) else { return }
         if let rb = assets["rock/boulder-b"], let ra = assets["rock/boulder-a"] {
-            place(rb.name, x: x - 6, y: y + 6, perMetre: s * 0.19, stage: g.stage, support: .ground(g.surface), r: &r)
-            place(ra.name, x: x + 12, y: y + 8, perMetre: s * 0.14, stage: g.stage, support: .ground(g.surface), r: &r)
+            // `stones` (opt-in): the steadying stones' own px per metre, to size them with their neighbours;
+            // default: from the pole's scale (s x 0.19 and s x 0.14), as before
+            let sb = e.num("stones") ?? s * 0.19, sa = e.num("stones").map { $0 * 0.14 / 0.19 } ?? s * 0.14
+            place(rb.name, x: x - 6, y: y + 6, perMetre: sb, stage: g.stage, support: .ground(g.surface), r: &r)
+            place(ra.name, x: x + 12, y: y + 8, perMetre: sa, stage: g.stage, support: .ground(g.surface), r: &r)
         }
         anchors[e.str("name") ?? "pole"] = inst.tip(of: a)
     }

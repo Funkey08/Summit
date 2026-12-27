@@ -518,7 +518,10 @@ offset]...]`, the board's five by default; `size` scales it, `sink` pushes the b
 ground). Its top is an anchor named `name` (default `"cairn"`).
 
 **`pole`**: a prayer-flag pole steadied by two stones (`scale` 42, `rotation`); its tip is an
-anchor named `name` (default `"pole"`).
+anchor named `name` (default `"pole"`). The stones take the pole's scale x 0.19 / x 0.14, which makes
+them 2-3 px on a pole drawn at a small px/m; `stones` (opt-in, px per metre) sizes them with their
+neighbours instead (the 1.1 m stone at `stones`, the 1.6 m one at x 0.74): on the house rule,
+`stones` = the ground's house-equivalent x 0.226.
 
 **`flagStrings`**: `{"strings": [{"from": "cairn", "to": "pole", "sag": 70}, {"from": "cairn",
 "fromOffset": [3, 4], "to": [1540, 960], "sag": 40}]}`. Each end is an anchor name or a point
