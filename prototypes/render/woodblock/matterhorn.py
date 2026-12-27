@@ -48,6 +48,8 @@ def draw(v, mode):
     # --- sky ----------------------------------------------------------------------
     v.bokashi(full, p["sky0"], v.fy0, p["sky1"], 640, gamma=0.85)
     if mode == "night":
+        # c10: designed night sky (deep indigo -> violet-blue -> moon haze over the far snow), not the day darkened
+        wb.night_sky(v, "#060924", "#1b2660", "#4a5892", v.fy0, 360, 620)
         mx, my = v.fx0 + fw * 0.80, 170.0
         v.radial(full, "#6a80b6", mx, my, 22, 170, alpha=0.5)
         srng = np.random.default_rng(5)
@@ -61,6 +63,8 @@ def draw(v, mode):
     # Yoshida's clouds: long lobed banks; one streams off the lee (right) of the summit like a banner cloud
     # c8: layered flat-bottomed banks (blind reviews preferred them to lobed puffs)
     for (cx, cy, w, h, sd) in [(v.fx0 + fw * 0.2, max(190, v.fy0 + 120), 320, 42, 201), (930, 285, 300, 28, 202)]:
+        if mode == "night":  # c10: no sky banks at night (open sky; reviewers marked flat cloud loaves down)
+            continue
         wb.flat_bank(v, cx, cy, w, h, sd, p["cloud"], p["cloudsh"], p["cloudsh2"], tiers=2)
     # --- far ranges (layers 0 and 1): pale snowy blocks, a thin coloured key ----------
     v.bokashi(v.mask([pts(L0) + [(1600, WY), (0, WY)]]), p["far2"], 590, p["far"], 700)
@@ -160,6 +164,10 @@ def draw(v, mode):
     v.bokashi(m3, p["riff2"], 0, p["riff"], 700)
     ramp = np.clip((v.cols_fx[None, :] - 680) / 200, 0, 1)
     v.bokashi(m3 * ramp, p["near2"], 560, p["near"], 720)
+    if mode == "night":
+        # c10: the Riffelhorn slope facing the moon (right) catches a cool light along its crest, so the left
+        # foreground is a moonlit slope in shade, not a black slab
+        v.hbokashi(m3 * (1 - ramp), "#10162c", v.fx0, "#2c3a6c", 560, alpha=0.8)
     # the Riffelhorn crag: lighter ledge blocks along its strata (ref-1, ref-4)
     rl, rs = [], []
     for k in range(15):
@@ -175,7 +183,10 @@ def draw(v, mode):
     v.keyline(pts(L3), p["key"], 1.2, seed=7)
     # night: the Hornli hut and a few climbers' headlamps on the ridge (warm points)
     if mode == "night":
-        v.dots([(795, 541)], "#ffc46a", 2.2)
+        # c10: the Hornli hut as a lit building (window block + lamp glow), headlamps on the ridge above
+        v.radial(full, "#e0a45a", 797, 541, 2, 22, alpha=0.4)
+        v.fill(v.mask([[(790, 545), (790, 538), (797, 534), (804, 538), (804, 545)]]), "#1a2246")
+        v.fill(v.mask([[(792.5, 543.5), (795.5, 543.5), (795.5, 540), (792.5, 540)], [(798.5, 543.5), (801.5, 543.5), (801.5, 540), (798.5, 540)]]), "#ffcf7a")
         v.dots([(784, 514), (777, 494), (769, 474)], "#ffd890", 1.2)
     # --- the lake -------------------------------------------------------------------
     yw = int(round((WY - v.fy0) * v.s))
@@ -194,6 +205,8 @@ def draw(v, mode):
         x0 = lrng.uniform(v.fx0, v.fx0 + fw - 200)
         rip.append([(x0, y), (x0 + lrng.uniform(60, 200), y)])
     v.keyline(rip, p["water0"] if mode != "night" else "#5a6fa6", 0.8, var=0.5, seed=100, many=True, alpha=0.55)
+    if mode == "night":  # c10: the moon's path on the lake, one continuous tapering broken path
+        wb.moon_path(v, v.fx0 + fw * 0.80, WY + 3, 866, 8, 72, "#e2dbb0", seed=210, alpha=0.72)
     # --- foreground: bank with cotton grass (Eriophorum, ref-2) -------------------------
     bank = [(v.fx0 - 10, 900), (v.fx0 - 10, 872)] + [(x, 868 + 5 * math.sin(x / 60.0) + 3 * math.sin(x / 19.0)) for x in np.arange(v.fx0, v.fx0 + fw + 20, 10)] + [(v.fx0 + fw + 20, 900)]
     v.fill(v.mask([bank]), p["bank"])
