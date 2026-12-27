@@ -346,6 +346,74 @@ def moon_path(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.75, clip=None):
         v.keyline(strokes, col, 1.3, var=0.4, seed=seed + 1, many=True, alpha=alpha)
 
 
+def moon_column(v, mx, y0, y1, w0, w1, col, seed=0, alpha=0.6, core=None):
+    """c11 moon glitter: dashes still read as a stacked ladder at app size, so print ONE continuous tapering shape
+    (narrow at the shore, wide toward the viewer) whose edges step in and out row by row, with a few thin
+    irregular water-line breaks, a brighter narrow core, and a scatter of flecks only along its broken edges."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    y = y0
+    while y < y1:
+        t = (y - y0) / (y1 - y0)
+        h = 3.0 + 7.0 * t * rng.uniform(0.7, 1.3)
+        w = w0 + (w1 - w0) * t ** 0.9
+        c = mx + rng.normal(0, 0.06) * w
+        rows.append((y, min(y + h, y1), c - w * rng.uniform(0.22, 0.58), c + w * rng.uniform(0.22, 0.58), t))
+        y += h
+    polys, cores, cur, curc = [], [], [], []
+    for i, (ya, yb, l, r, t) in enumerate(rows):
+        cur.append((ya, yb, l, r))
+        c = (l + r) / 2 + rng.normal(0, 0.08) * (r - l)
+        cw = (r - l) * rng.uniform(0.12, 0.3)
+        if rng.random() < 0.25 + 0.3 * t:  # the bright core is broken more often than the column
+            if curc:
+                cores.append(curc)
+            curc = []
+        else:
+            curc.append((ya, yb, c - cw, c + cw))
+        if i > 1 and rng.random() < 0.10 + 0.22 * t:  # a thin water-line break
+            polys.append(cur)
+            cores.append(curc)
+            cur, curc = [], []
+    polys.append(cur)
+    cores.append(curc)
+
+    def outline(seg, gap):
+        if not seg:
+            return None
+        left = []
+        right = []
+        for ya, yb, l, r in seg:
+            left += [(l, ya), (l, yb - gap)]
+            right += [(r, ya), (r, yb - gap)]
+        return left + right[::-1]
+
+    # shave each break: the last row of every segment ends a little short of the next segment
+    shapes = []
+    for k, s in enumerate(polys):
+        if not s:
+            continue
+        s = list(s)
+        if k < len(polys) - 1:
+            ya, yb, l, r = s[-1]
+            s[-1] = (ya, yb - min(2.2, 0.4 * (yb - ya)), l, r)
+        shapes.append(outline(s, 0.0))
+    v.fill(v.mask(shapes), col, alpha=alpha * 0.22)
+    cshapes = [outline(s, 0.0) for s in cores if s]
+    v.fill(v.mask([c for c in cshapes if c]), core or col, alpha=alpha)
+    # flecks only beside the broken edges (glints just off the column)
+    fl = []
+    for ya, yb, l, r, t in rows:
+        if rng.random() < 0.45:
+            side = -1 if rng.random() < 0.5 else 1
+            x = (l if side < 0 else r) + side * rng.uniform(2, 6 + 10 * t)
+            L = rng.uniform(3, 6 + 14 * t)
+            yy = ya + rng.uniform(0, yb - ya)
+            fl.append([(x - L / 2, yy), (x + L / 2, yy)])
+    if fl:
+        v.keyline(fl, col, 1.2, var=0.3, seed=seed + 1, many=True, alpha=alpha * 0.7)
+
+
 class M:
     """A mask cropped to its bounding box (keeps small strokes cheap on a big canvas)."""
 

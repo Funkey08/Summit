@@ -207,7 +207,8 @@ def draw(v, mode, seed=11):
             for cx, w, h in lit:
                 wb.moon_path(v, cx, WY + 2, WY + 22, 1.5, 3.5, "#e8a95a", seed=int(cx), alpha=0.6)
             # the moon's path on the water (moon sits left of the cone): one continuous tapering broken path
-            wb.moon_path(v, 470, WY + 4, 880, 6, 56, "#d9d2a8", seed=200, alpha=0.6)
+            # c11: dashes still read as a stacked ladder at app size -> one continuous tapering stepped column
+            wb.moon_column(v, 470, WY + 4, 880, 5, 100, "#d9d2a8", seed=200, alpha=0.5, core="#f2ecc8")
     # --- near bank: Oishi Park shore with maples and susuki ------------------------
     bank = [(v.fx0 - 10, 900), (v.fx0 - 10, 862)] + [(x, 858 + 6 * math.sin(x / 70.0) + 3 * math.sin(x / 23.0)) for x in np.arange(v.fx0, v.fx0 + 1620, 10)] + [(v.fx0 + 1620, 900)]
     v.fill(v.mask([bank]), p["bank"])
