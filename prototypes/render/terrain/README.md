@@ -1,0 +1,161 @@
+# terrain: screen-printed park posters from real elevation data
+
+Each mountain is ray-cast from its real viewpoint (the scene's `view` in
+`tools/mountains/peaks/starter.py`) through the cached DEM tiles
+(`~/Library/Caches/Summit/mountains`, readers in `tools/mountains/dem.py`):
+one ray per image column, heights sampled at growing steps out to 40-80 km,
+apparent elevation angles with earth curvature and standard refraction
+(`geo.elevation_angle`). Per pixel the cast gives distance, height and a
+slope normal (central differences whose baseline grows with distance, so far
+ground is smoother).
+
+Posterizing (`terrain.py`):
+- material per pixel: snow (snowline + slope + aspect, `scene.SnowModel`),
+  rock, forest (below the treeline), grass/turf (flat low ground), water (lake level);
+- light: 3 flat bands (shadow / mid / lit) from the normal and a sun or moon direction;
+- atmospheric depth: distance quantized into 4 haze steps, each a flat mix toward a haze colour;
+- sky (cycle 4): ONE smooth gradient per image (`sky_gradient`): the sky inks as stops from the lowest
+  open skyline to the frame top, joined by a monotone cubic (no kinks at the stops), with a soft moon glow
+  at night, and +-1 LSB triangular dither on sky and water so 8-bit steps never show (the earlier 3-4
+  flat bands read as unfinished stripes to blind reviewers). `sky_grad`/`sky_stops` set it per style;
+  night adds ~80 small stars and a moon placed by composition (`moon_xy`), with a broken moon path on water;
+- `moonlit(style)` (cycle 4): the shared designed-night palette (blue-teal sky, cool off-white moonlit
+  snow as the lightest value, near-black blue forest/rock, warm windows as the one accent) instead of
+  each peak's day tinted violet;
+- dawn/dusk light: only ground above a threshold is lit, and the threshold follows the ground
+  (geographic noise + east-facing ribs stay lit lower), so the alpenglow edge is not a ruler line;
+- `flat_tone` gives calm materials (Fuji's forest skirt) one ink per haze step; `rock_above` keeps a
+  wind-swept summit pyramid dark (Everest); `refl_k` squeezes the lake mirror so a thin strip of
+  water still reflects the peak (poster licence, Fuji);
+- summit lift: `Scene` applies the same Gaussian summit Lift as `tools/mountains/build.py` (Everest +119 m);
+- lake: a mirrored copy of the scene about the lake horizon, tinted, with flat ripple strokes (the
+  per-column shore colour is median-smoothed along x so it cannot streak);
+- a flat dark shore bank with grass tufts (cotton grass at the Riffelsee) as the poster foreground;
+- lake framing (`squash` + `refl_fit`, Fuji): the foothill bands between the cone's foot and the far
+  shore are squeezed and the freed rows become lake; the mirror is fitted so the water from the shore
+  to the bank shows the whole cone (poster licence);
+- designed nights (`moon_light`): the light comes from the moon's side of the frame (about 80 degrees off
+  the view axis at the frame edge), so the moon-side faces are lit; `lights` draws small warm windows in
+  irregular clusters (auto-placed on gentle low ground, or hand-placed `groups`; `after` draws them over
+  the foreground), e.g. Fujikawaguchiko's shore, Riffelalp, Moshi's villages, Tengboche; Everest has a lit tent;
+- `ribs` (Everest): snow above the line, rock on steep walls (and optionally convex ribs from DEM
+  curvature). At 30 m resolution the curvature ribs come out as rounded patches, so cycle 4 turns them
+  off (rock only on walls > 60 deg + the summit pyramid above 7,950 m).
+
+Table Mountain (`table_mountain.py`): from Bloubergstrand across Table Bay; the sea is the lake rule with a
+probe in the bay and a weak mirror (`water_mix` ~0.9), a sand/wet-sand/foam beach as the foreground, and the
+city as a ribbon of warm windows on low ground 12-24 km out at night. Exaggeration 1.15x (stated).
+
+Cycle 6: `shade_clean` (land rules) turns compact shadow regions under `area` of the frame (elongation <
+`elong`) to the mid tone, and with `lit_area` also compact lit blobs, on the materials in `mats` (default
+snow). With a sun that rakes across the real faces (Everest 235/48, Ama Dablam 225/45) light and shade then
+follow ribs and faces as long facets instead of rounded camouflage patches. Half Dome (`half_dome.py`, from
+Glacier Point) uses it on granite (`mats=[T.ROCK]`); Denali (`denali.py`, from Reflection Pond, fov 17,
+stated) uses a low north-east summer sun and swings the moon's light onto the north faces (`moon_spread`).
+
+Cycle 7 (all opt-in, other peaks byte-identical): `forest_smooth` (land rules; `mat` FOREST or GRASS) turns
+per-pixel forest/fynbos into a few large stands (box vote over `k` of the width, holes filled, stands under
+`min_area` dropped); `tone_smooth` (box vote of light/shade on `mats`) gives cliffs 2-3 clean faces;
+`snow_above` keeps a summit dome white; style `shadow_tilt` slants a dusk earth-shadow line. Used by Half Dome,
+Table Mountain and Rainier (`rainier.py`, from Reflection Lakes: rib-rule cleavers, fir-spire crest drawn along
+the forest's top edge, forest squeezed for a wide lake mirror, alpenglow wallpaper).
+
+Cycle 8: Half Dome is repainted after the label render (`half_dome.recompose`, per-time `RECOMP_P`): the dome
+zone keeps its own voted light/mid/shade in granite inks, the other walls and the far Sierra become one or two
+flat inks each, and the forest is ONE dark band along the bottom with a seeded conifer-tip edge. Framing fov 28.
+
+Cycle 9: Half Dome's dome is three straight-edged planes anchored on the summit (`recompose` `geom`: the sheer
+north-west face strip, the crown above a diagonal, the shoulder; tones per time of day), replacing the voted
+shade that drew a curving ghost. `forest_smooth` takes an opt-in `open` (disk opening, fraction of the width)
+that removes thin tongues of a stand (Table Mountain's hooked fynbos spur); Table Mountain's cliffs are darker
+with less haze. Denali (fov 20, summit 0.47/0.42) and Rainier (fov 56, summit 0.50/0.27) are reframed wider so
+sky shows on both sides. Kilimanjaro's cloud belt is drawn as long scalloped banks (`cloud_belt`, default on)
+instead of rows of puffs. Rainier gets an opt-in `rock_runs` label key (keep the middle part of wide rock runs
+above a height), which melts small round rock patches on the summit ice. Other peaks are byte-identical (the new
+keys are opt-in or per-peak).
+
+Cycle 10: Kilimanjaro's cloud banks sit in the forest behind a nearer ridge (`cloud_feet`, default on; thinner
+banks). Half Dome's `geom` takes an `organic` block (`ORGANIC` in half_dome.py): bowed face edge, sagging crown
+arc, a darker lower third on the face and tapering water streaks. The moon path on water (terrain.py) is one
+continuous tapering path of staggered dashes (`moon_path_style`, default "broken"; "bars" gives the old ladder).
+Cycle 17: `moon_path_style="shimmer"` (Fuji, Matterhorn, Rainier, Table Mountain nights) scatters a few faint thin
+dashes wide under the moon instead, so no vertical column reads as a white conifer at thumbnail; Aoraki has none.
+
+Cycle 11: Kilimanjaro's banks are billows of varied size (`cloud_billow`, default on), each lit only in a sun-side
+crescent over a half-lit rim, the lower billows dimmer. Rainier's night takes its moonlight from the day's side
+(`moon_spread` 190), so the dome reads as moonlit snow instead of dark blotches.
+
+Cycle 12: Aoraki from Lake Matheson (`aoraki.py`). Exaggeration 1.3 puts the lake ~12 deg below the summit, out of
+frame; `aoraki.fold` casts a taller frame and compresses every row below the Divide's foot so the forest and lake
+fit (then `squash` widens the lake as for Rainier). Kahikatea spires use `rainier.spires` with opt-in `hr`/`gap`/
+`forest_col` (colour from the column's forest, not the water below) and are mirrored about the shore
+(`aoraki.mirror_spires`). `ripple_every` (style, default 60) thins the lake's ripple strokes. Kilimanjaro's belt
+values live in `kilimanjaro.BELT` (uneven gaps, height wander, thickness, `seat` = share hidden by the nearer ridge).
+
+Cycle 13: Kilimanjaro's belt lies on the mountain's flank (`BELT` alt 2,900-3,500 m at 22 km, `feet=False` = no
+nearer ridge, so the forest slope shows below it; `rag` ragged underside, `lift_cap` + `smooth` round the lobe cusps,
+`envelope` slow swell, `body` = thickness under the lumps); `FRAME` fov 26 / summit_x 0.52 shows the east shoulder.
+Matterhorn: `matterhorn.NearFlat` (opt-in via `NEAR`, poster licence) wraps the DEM so ground within `d1`..`d2` m of
+the eye is scaled toward the lake level by `k` (the Riffelhorn wall frames instead of filling a third of the frame);
+`cottongrass()` (`COTTON`) draws clumped heads at varied depth instead of heads on blade tips. Everest: flag strings
+ending on the crest tie to a stake in a stone pile (`flag_stake`, default on). Fuji noon: deeper sky, lighter cap.
+
+Clean-up: everything is a label image rendered at 2x (1.5x for wallpapers),
+mode-filtered, then every region under ~65 final pixels is merged into its
+nearest large neighbour (`despeckle`), and only then coloured and downsampled.
+
+## Run
+
+    cd prototypes/render/terrain
+    nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python fuji.py
+    nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs --with pyproj python matterhorn.py
+    # same for kilimanjaro.py, everest.py, ama_dablam.py, table_mountain.py, half_dome.py, denali.py, rainier.py, aoraki.py
+
+`app` / `wall` arguments render only the 1280x820 noon+night pair or the
+2560x1600 dawn/dusk wallpaper. Output: `$TERRAIN_OUT` (default `overnight-runs/summit/nights/2026-12-27/renders/f-terrain/`;
+set it for the afternoon folder `nights/2026-12-27-pm/...`).
+About 10-45 s per peak for all three images with a warm DEM cache, peak memory ~650 MB.
+
+Vertical exaggeration: Fuji 1.3x (the app uses ~1.18x), Matterhorn 1.0x (none).
+
+## Cycle 14: indigo moonlit nights
+
+`terrain.moonlit()` now returns `moonlit_indigo()` (env `TERRAIN_NIGHT=teal` gives the cycle-4..13 blue-teal
+night back): indigo-to-violet sky with a lighter horizon band, the moon scaled by `moon_scale` (1.7) with a
+pale `halo2` ring over the glow, moonlit snow (238,240,252) the lightest value, shade snow deep blue,
+rock/forest violet-black. Per-peak night `pal` overrides (Everest, Half Dome, Table Mountain, Kilimanjaro clouds)
+were retinted to the same hues. New opt-in keys: `snow.radial` (radial gully stripes around the summit:
+`n`, `amp` m, `sharp`, `twist`, `seed`; Fuji) and `shade_clean.mid_area` (compact mid-tone holes in lit snow ->
+lit; Everest night). Everest: fov 37, summit_x 0.42; its night is lit from the noon's south-west side.
+
+## Cycle 15: night value structure, Everest noon snow
+
+- Half Dome night: `recompose` takes an `inks` override per time of day; at night the canyon walls are one deep
+  indigo and the High Sierra a mid violet, so the moonlit face and the shoulder are the two light planes.
+- Table Mountain night: the sandstone `rock` inks lifted (shade face a clear mid violet) and the city ribbon
+  denser (`lights` n 320, 24 clusters). Lower `tone_edges` (0.25/0.5) were tried: blotchy, not kept.
+- Kilimanjaro night: belt `cloud` inks with a wider step (lit rims (178,180,228) over a deep (66,68,128) body).
+- Everest noon: `snow` mid/shade inks bluer and darker, so the big faces read as light / half-light / shadow.
+- Tried, not kept: a deeper Fuji forest ink at noon (the haze washes it out; no visible gain).
+
+## Cycle 16 (Aoraki audit fixes)
+- Lake: `ripple_every` 1e9 (no ripple strokes) and `moon_path=False` at night: Lake Matheson is a mirror.
+- Shore: `aoraki.canopy` draws rounded podocarp crowns (lognormal sizes, uneven heights) along the forest
+  crest; `rainier.spires` only for a few kahikatea (gap 0.03-0.11 H).
+- Snow: `shade_clean` area 0.004 / lit_area 0.002 (was 0.03 / 0.012, which flattened whole faces into one
+  mid-tone mass). Looser `ribs` rules (walls 36 deg, ribs 26 deg) turned Aoraki to bare rock: not kept.
+- Front ranges: `treeline` 1700, `forest_slope` 75: the white Divide sits in a dark bush V (ref-1).
+- `rock_flat_deg` (new, opt-in in `terrain.labels`): rock regions on snow whose long axis lies within N deg of
+  horizontal become snow (a flat sliver across a saddle read as a floating strip). No other peak uses it.
+- Dusk snow mid ink (250,212,192): no rose double-print edge along the lit faces.
+
+## Cycle 18 (Kilimanjaro middle ground)
+- `kilimanjaro.midground` (style key `mid`): under the belt, the montane forest as one dark band (top follows the
+  belt's smoothed underside, seeded crown tips), then two foothill spurs (`RIDGE_GEO`, each with a `fall` x range
+  where its crest dives below the plain) that cross; optional lit step under each crest (`rims`, thicker on
+  `rim_side`, from `rim_from`). Noon steps forest -> green spur -> olive scrub -> ochre plain; night lights only
+  the moon side (right) and the plain; dawn warm rims on the east.
+- Plain acacias at one scale (size 0.40 x (y - 0.815) H); a few flat shadow lanes on the plain (`lanes`); by day
+  and dawn small hamlets (`village` = wall, roof inks) among row-sized acacias at the night's light groups.
+- `grass_rock_below` (new, opt-in in `terrain.labels`): rock below that height becomes GRASS (Kilimanjaro 4000:
+  no purple patches on the low moorland). No other peak uses it.
