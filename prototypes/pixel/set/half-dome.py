@@ -18,7 +18,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,  # noqa: E402
-                    cloud_sprite, blit, save_still, save_gif, seam_diff, check_png, draw_birds, despeckle)
+                    cloud_sprite, blit, save_still, save_gif, seam_diff, check_png, draw_birds, despeckle,
+                    mark, export_scene)
 
 PEAK = 'half-dome'
 FRAME_MS, NF = 90, 64
@@ -673,18 +674,23 @@ class Scene:
     def frame(self, fi):
         P = self.P
         img = self.sky.copy()
+        mark('sky', img)
         if self.night:
             draw_stars(P, img, self.stars, fi, NF, sky=self.skyset)
+        mark('stars', img)
         # clouds behind the hero and the High Sierra's far ridge? no: the cumulus stands over the far ridge
         land_mask = self.land != self.sky
         for spr, x, y in (self.cloud2, self.cloud):
             blit(img, spr, x, y)
+        mark('clouds', img)
         far_mask = self.land_far != self.sky
         img[far_mask] = self.land_far[far_mask]
         img[land_mask] = self.land[land_mask]
         despeckle(img, mask=land_mask | far_mask, passes=2)   # land only: stars, moon and sky untouched
+        mark('land', img)
         if not self.night:
             draw_birds(img, P('bird'), fi, NF, 112, flock=((0, 0), (-10, 4)), ymax=160)   # two ravens over the gulf
+        mark('birds', img)
         return img
 
 
@@ -705,6 +711,13 @@ def main():
             stats[tod]['seam_step_changed_px'] = steps[-1]
             stats[tod]['max_ordinary_step_px'] = max(steps[:-1])
             save_gif(sc.P, frames, os.path.join(out, f'b-pixel-{PEAK}-loop.gif'), frame_ms=FRAME_MS)
+    if '--export' in sys.argv:                                   # the app's layer folder (summit-pixel-layers/1)
+        exp = sys.argv[sys.argv.index('--export') + 1]
+        res = export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'dusk': 'dusk', 'night': 'night'}, exp, NF,
+                           FRAME_MS, phases={'night': 'night', 'blue': 'night', 'dawn': 'noon', 'goldenAM': 'noon',
+                                             'day': 'noon', 'goldenPM': 'dusk', 'dusk': 'dusk'},
+                           check='--check' in sys.argv)
+        stats['export'] = dict(dir=exp, differing_px=res)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
