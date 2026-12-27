@@ -50,7 +50,8 @@ PAL = {
     ),
     'night': dict(
         sky=['#04060e', '#060a16', '#090e1e', '#0c1428', '#111a33', '#16213d'],
-        cone=['#25273a', '#1f2131', '#1a1b29', '#151621', '#0e0f17'],
+        cone=['#383b52', '#2f3146', '#27293b', '#1f202f', '#161722'],          # c5: lighter than the floor
+        rim=['#5a5e7e'],                                                       # c5: starlit skyline rim
         pumice=['#3a3a50', '#303045', '#28283a'],
         sulph=['#40405a'],
         lava=['#1c1a24', '#17161f', '#121119', '#0d0c13'],
@@ -121,12 +122,15 @@ def cone_y(x):
         e = -14 - d
         return TY + 9.5 + e * 0.6 - 0.0008 * e * e
     e = d - 15
-    return TY + 9.6 + e * 0.62 - 0.0007 * e * e
+    # c5 (auditor c4: "ruler-straight"): the north-east flank flattens a little toward its foot and carries the
+    # low steps of the Lavas Negras levees (ref-1/ref-2), never a ruled diagonal
+    return (TY + 9.6 + e * 0.62 - 0.0011 * e * e
+            + 1.1 * math.sin(e * 0.085 + 1.3) * min(1.0, e / 25.0) + 0.6 * math.sin(e * 0.23 + 0.4) * min(1.0, e / 40.0))
 
 
 def blanca_y(x):
     """Montaña Blanca: a broad, low, rounded pumice dome in front of the cone's left foot (ref-1, ref-3 left)."""
-    return 78.0 + 17.0 * ((x - 48) / 96.0) ** 2
+    return 78.05 + 17.0 * ((x - 48) / 96.0) ** 2         # .05: no 1-px nub at the crown (c5)
 
 
 class Scene:
@@ -151,8 +155,26 @@ class Scene:
         self.paint_floor()
         self.paint_plants()
         self.paint_buildings()
+        self.calm_sky_edges()
         self.stars = star_field(27, 300 if night else 70, 100)
         hy = cone_y(TX)
+
+    # c5 (auditor c4): keep the sky's ordered dither off the cone's flank: sky pixels within 5 px of the land take
+    # their row's main sky colour (only the sky ramp; the Milky Way and stars are untouched)
+    def calm_sky_edges(self):
+        sky, land = self.sky, self.land >= 0
+        ramp = list(set(self.P.ramp('sky')))
+        near = np.zeros_like(land)
+        for d in range(-5, 6):
+            for e in range(-3, 4):
+                near |= np.roll(np.roll(land, d, axis=1), e, axis=0)
+        for y in range(H):
+            isk = np.isin(sky[y], ramp) & ~land[y]
+            row = sky[y][isk]
+            if row.size == 0:
+                continue
+            vals, cnt = np.unique(row, return_counts=True)
+            sky[y][isk & near[y]] = vals[np.argmax(cnt)]
 
     # ---- sky ----------------------------------------------------------------------------------------------
     def paint_dawn_sky(self):
@@ -271,6 +293,10 @@ class Scene:
                     c = alp[0] if (dx < 2 and y < TY + 9) else alp[1] if y < TY + 9 else alp[2]
                 if depth == 0 and not self.night and c in (cn[1], cn[2]):
                     c = cn[0] if lit else cn[1]                       # the skyline's lit rim
+                if self.night and x < TX - 9 and depth <= 1:
+                    c = P('rim')                                      # c5: a pale cool rim (left flank) against the stars
+                elif self.night and x < TX - 9 and depth <= 5 and c in (cn[1], cn[2], cn[3]):
+                    c = cn[0]                                         # ... stepping down into the face, not an outline
                 img[y, x] = c
             self.top[x] = min(self.top[x], max(0, y0))
         cone_mask = img >= 0
@@ -279,22 +305,15 @@ class Scene:
     def paint_buildings(self):
         """Drawn after every despeckle pass (they are deliberate 2-3 px features)."""
         P, img = self.P, self.land
-        # the cable car upper station on La Rambleta: a small grey box (ref-1 shows a speck on the shoulder)
+        # c5 (auditor c4): by day the station and the refuge are too small to read at 8 km (grey specks on the
+        # cone), so only their lights are drawn, at night
+        if not self.night:
+            return
         sx, sy = STATION
-        st = P.ramp('station')
-        for xx in range(sx, sx + 3):
-            img[sy, xx] = st[0] if xx < sx + 2 else st[1]
-            img[sy + 1, xx] = st[1]
-        if self.night:
-            img[sy, sx] = P('lamp')
-        # Altavista refuge: a low stone hut on the flank by the zigzag trail
+        img[sy, sx] = P('lamp')
         rx, ry = REFUGE
-        for xx in range(rx, rx + 3):
-            img[ry, xx] = st[0] if xx == rx else st[1]
-        img[ry + 1, rx:rx + 3] = st[1]
-        if self.night:
-            img[ry + 1, rx + 1] = P('win')
-            img[ry + 1, rx + 2] = P('lamp')
+        img[ry + 1, rx + 1] = P('win')
+        img[ry + 1, rx + 2] = P('lamp')
 
     def paint_blanca(self):
         """Montaña Blanca (2748 m, 4.2 km): pale cream pumice, lit from the upper left, the right side in a
@@ -343,24 +362,33 @@ class Scene:
             t -= 3 * max(0, 1 - abs(x - 150) / 18) ** 1.5
             t -= 4 * max(0, 1 - abs(x - 262) / 20) ** 1.5
             t += 2 * max(0, (x - 200) / 120)                        # lower and thinner to the right
-            t += 7 * max(0, 1 - abs(x - 236) / 24) ** 1.2           # a low saddle: the band thins to a few px
+            t += 3 * max(0, 1 - abs(x - 236) / 24) ** 1.2           # the right flow is lower than the left field
             t += 4 * max(0, 1 - abs(x - 128) / 14) ** 1.2
             top[x] = t
             # flow fronts as rounded lobes onto the floor (thickness varies 8-30 px, never one ruled stripe)
             b = 109.0 + 3 * (n1(x * 0.09 + 3) - 0.5) + 2 * (n1b(x * 0.31 + 5) - 0.5)
             # flow tongues of different reach (ref-1: the malpais pushes long lobes into the floor in places,
             # elsewhere the floor runs up to the cone's foot in bays)
-            for (cx, wl, dp) in ((22, 40, 12), (95, 46, 15), (166, 26, 14), (204, 14, 6), (290, 26, 12)):
+            for (cx, wl, dp) in ((22, 40, 12), (95, 46, 15), (148, 18, 8), (238, 16, 5)):
                 if abs(x - cx) < wl:
                     uu = (x - cx) / wl
                     b = max(b, 109 + dp * (1 - uu * uu) ** 0.35       # blunt rounded flow fronts, not fangs
                             + 2.5 * (n1b(x * 0.35 + cx) - 0.5))
-            # bays: the band dips under the caldera floor (a few low blocks only)
-            for (cx, wl) in ((236, 18),):
-                if abs(x - cx) < wl:
-                    f = math.cos((x - cx) / wl * math.pi / 2) ** 0.8
-                    t = t + (111 - t) * f
-                    b = b + (111.5 - b) * f
+            # the field does not span the frame (lead c4): the main flows (left) narrow and end under the cone's
+            # foot; the floor runs up to the cone between x ~168 and ~214; one thin low flow (x 216-268) and then
+            # the bare right flank meets the gravel (ref-1: pale floor reaches the foot in places)
+            env = 0.0
+            if x < 168:
+                env = 1.0 if x < 128 else math.cos((x - 128) / 40 * math.pi / 2) ** 0.7
+            elif 222 < x < 266:
+                env = math.sin((x - 222) / 44 * math.pi) ** 0.5
+            env = max(0.0, min(1.0, env + 0.12 * (n1(x * 0.4 + 9) - 0.5)))
+            if env < 0.15:
+                env = 0.0
+            # where no flow lies, the gravel floor rises in low swells over the cone's foot (no ruled foot line)
+            fy = 109.6 + 2.2 * (n1(x * 0.05 + 20) - 0.5) + 1.2 * (n1b(x * 0.17 + 7) - 0.5)
+            t = t + (fy - t) * (1 - env)
+            b = b + (fy - b) * (1 - env) ** 0.6
             top[x] = t
             bot[x] = math.floor(max(b, t) / 1.0)
         self.mal_top, self.mal_bot = top, bot
@@ -646,11 +674,8 @@ class Scene:
                 elif (fi // 6) % 4 != 3:
                     put(img, hx, hy, P('headlamp'))
         else:
-            # two hikers on Montaña Blanca's track (the climb's first hours), a pair of ravens over the malpaís
-            for hx in (52, 55):
-                hy = int(round(96 - (hx - 18) * 0.15)) - 1
-                put(img, hx, hy, P('hiker'))
-                put(img, hx, hy - 1, P('hiker'))
+            # c5 (auditor c4): no hikers on Montaña Blanca (at 4.2 km a person is a fraction of a pixel; they read
+            # as floating specks); a pair of ravens over the malpaís
             draw_birds(img, P('bird'), fi, NF, 64, flock=((0, 0), (-9, 3)), x_from=-14, x_to=W + 24, ymax=96)
         mark('life', img)
         return img

@@ -41,7 +41,7 @@ PAL = {
         foam=['#ffffff', '#dcebee', '#b1d4d9'],
         sand=['#f4ecdb', '#e6d9c0', '#d0c0a1', '#b5a585'],
         wet=['#aba491', '#8d8a7d'],
-        rock=['#514a46', '#3b3634', '#282526'],
+        rock=['#514a46', '#3b3634', '#282526', '#8a7d6f'],                  # .. [3] = sunlit shale tops
         restio=['#a89e60', '#857d47', '#615d37', '#434529'],
         scrub=['#8f9e8a', '#6e7f6f', '#536451'],
         fig=['#82944a', '#b35b40'],
@@ -63,7 +63,7 @@ PAL = {
         foam=['#aab7d4', '#8391b5', '#5e6c93'],
         sand=['#5e6176', '#4f5268', '#42455b', '#363a4f'],
         wet=['#2f3549', '#262c3f'],
-        rock=['#22242f', '#191b24', '#111219'],
+        rock=['#22242f', '#191b24', '#111219', '#3a3e50'],
         restio=['#4a4a4e', '#3a3b40', '#2b2d33', '#1e2026'],
         scrub=['#3a4250', '#2d3441', '#222833'],
         fig=['#2c3530', '#3b2a33'],
@@ -94,14 +94,17 @@ def vnoise(seed, n=1024):
 # ---------------------------------------------------------------- geometry (traced from ref-2, checked on ref-1/ref-3)
 # photo (fx, fy) -> native: x = 4 + (fx - 0.08) * 390 ; y = HZ - (0.655 - fy) * 249  (1.2x vertical lift)
 PROFILE_PHOTO = [
-    (0.035, 0.652), (0.07, 0.640), (0.10, 0.625), (0.14, 0.604), (0.18, 0.575), (0.21, 0.548), (0.235, 0.522),
-    (0.250, 0.497), (0.258, 0.486), (0.263, 0.482), (0.270, 0.484), (0.282, 0.491), (0.300, 0.500),
-    (0.318, 0.503), (0.330, 0.498), (0.336, 0.484), (0.342, 0.477), (0.360, 0.476), (0.420, 0.477),
+    (0.035, 0.652), (0.07, 0.640), (0.10, 0.623), (0.14, 0.600), (0.18, 0.566), (0.200, 0.545), (0.215, 0.537),
+    (0.228, 0.532), (0.236, 0.520), (0.243, 0.503), (0.250, 0.486), (0.256, 0.474), (0.262, 0.470),
+    (0.268, 0.471), (0.274, 0.478), (0.282, 0.494), (0.290, 0.506), (0.300, 0.512), (0.312, 0.508),
+    (0.324, 0.500), (0.332, 0.490), (0.338, 0.480), (0.342, 0.477), (0.360, 0.476), (0.420, 0.477),
     (0.480, 0.477), (0.540, 0.478), (0.566, 0.480), (0.575, 0.487), (0.586, 0.498), (0.596, 0.506),
     (0.608, 0.512), (0.618, 0.530), (0.628, 0.548), (0.645, 0.552), (0.662, 0.558), (0.684, 0.566),
-    (0.702, 0.570), (0.716, 0.566), (0.730, 0.556), (0.744, 0.545), (0.756, 0.536), (0.764, 0.531),
-    (0.772, 0.536), (0.784, 0.552), (0.798, 0.574), (0.812, 0.592), (0.830, 0.603), (0.852, 0.611),
-    (0.872, 0.624), (0.895, 0.640), (0.92, 0.650), (0.95, 0.655)]
+    (0.702, 0.570), (0.716, 0.567), (0.728, 0.561), (0.738, 0.555), (0.745, 0.549), (0.749, 0.540),
+    (0.752, 0.530), (0.755, 0.524), (0.759, 0.520), (0.764, 0.518), (0.770, 0.519), (0.774, 0.523),
+    (0.777, 0.532), (0.779, 0.545), (0.784, 0.556),
+    (0.790, 0.570), (0.800, 0.578), (0.815, 0.586), (0.835, 0.595), (0.855, 0.604), (0.875, 0.614),
+    (0.895, 0.630), (0.92, 0.646), (0.95, 0.655)]
 
 
 def px(fx):
@@ -124,8 +127,8 @@ for x in range(W):
 S = np.clip(np.round(SKY_LINE).astype(int), 0, HZ)
 S[PL0:PL1 + 1] = int(round(py(0.477)))
 S[PL0 + 3:PL0 + 6] -= 1                              # Maclear's Beacon: the plateau's one small high point
-DEV_X = int(px(0.263))                               # Devil's Peak tip
-LH_X, LH_Y = int(px(0.764)), int(round(py(0.531)))    # Lion's Head tip
+DEV_X = int(px(0.265))                               # Devil's Peak tip
+LH_X, LH_Y = int(px(0.764)), int(round(py(0.518)))    # Lion's Head tip
 
 
 def lh_flank(x):  # Lion's Head's left flank continues below the Kloof Nek saddle line
@@ -140,6 +143,7 @@ class Scene:
         self.back = np.zeros((H, W), dtype=np.int16)
         self.paint_sky()
         self.paint_massif()
+        self.calm_sky_edges()
         self.paint_city()
         self.front = np.full((H, W), -1, dtype=np.int16)
         self.paint_front()
@@ -164,6 +168,25 @@ class Scene:
         off = float(np.interp(dy, ys, [b for a, b in self.RIBS]))
         return DEV_X - dy * 0.62 - off
 
+    # c5 (auditor c4): keep the sky's ordered dither off the silhouettes: sky pixels within 5 px of the land take
+    # their row's main sky colour (the dither seams still cross the open sky)
+    def calm_sky_edges(self):
+        img = self.back
+        sky = np.isin(img, list(set(self.P.ramp('sky'))))
+        land = ~sky
+        near = np.zeros_like(land)
+        for d in range(-5, 6):
+            for e in range(-3, 4):
+                near |= np.roll(np.roll(land, d, axis=1), e, axis=0)
+        for y in range(HZ):
+            row = img[y][sky[y]]
+            if row.size == 0:
+                continue
+            vals, cnt = np.unique(row, return_counts=True)
+            main = vals[np.argmax(cnt)]
+            m = sky[y] & near[y]
+            img[y][m] = main
+
     # ---- the massif
     def paint_massif(self):
         P, img = self.P, self.back
@@ -185,8 +208,10 @@ class Scene:
                 d = 6 * (1 - abs(x - DEV_X) / 16) + 2 * (but(x * 0.4 + 9) - 0.5)
             elif PL1 + 14 < x < LH_X - 9:
                 d = 3 + 2 * but(x * 0.5 + 3)                      # Twelve Apostles' rock crest
-            elif abs(x - LH_X) <= 9:
-                d = 7 * (1 - abs(x - LH_X) / 11) + 1               # Lion's Head summit cliff ring
+            elif -6 <= x - LH_X <= 5:
+                # Lion's Head's summit cliff ring (the "head"): a sheer band all round the knob, deepest at the
+                # steep west end
+                d = (9 * (1 - (LH_X - x) / 12) if x <= LH_X else 9 * (1 - (x - LH_X) / 8)) + 1
             else:
                 d = 0
             cliff_bot[x] = top + int(round(d))
@@ -199,7 +224,7 @@ class Scene:
                 wob = 6 * (gul(y * 0.11 + x * 0.05 + 70) - 0.5)
                 if x < DEV_X + 2 and y > S[x] and x < self.dev_edge(y):
                     lit_side = False                                   # Devil's Peak's east flank in shade
-                if in_lh and x < LH_X and (LH_X - x) + wob > (y - LH_Y) * 0.42:
+                if in_lh and x < LH_X and (LH_X - x) + 1.4 * wob > (y - LH_Y) * 0.7:
                     lit_side = False                                   # Lion's Head's east flank in shade
                 if y < cliff_bot[x]:
                     # grey sandstone: buttresses lit, gullies one step down, bedding faint on the lit faces
@@ -412,24 +437,47 @@ class Scene:
         P, f, night = self.P, self.front, self.night
         r = rng(31)
         hull, ship = P.ramp('hull'), P('cloud', 0) if not night else P('cloud', 2)
-        # ships at anchor (200-300 m at 8-12 km: 14-18 px long, 2-3 px high), red bottoms, white bridge aft
-        for sx, sy, ln, kind in ((26, 134, 16, 'tanker'), (226, 135, 18, 'bulk'), (300, 133, 11, 'tanker')):
+        # ships at anchor in Table Bay (ref-2: different ships): a tanker (16 px, red boot-top, bridge aft) and a
+        # bulk carrier (18 px, dark hull, hatch covers, bridge aft) at ~10 km (0.06 px/m); a harbour tug (25 m)
+        # nearer, at the yacht's distance (~3 km, 0.3 px/m: 7 px)
+        for sx, sy, ln, kind in ((26, 134, 16, 'tanker'), (226, 135, 18, 'bulk')):
             for dx in range(ln):
                 taper = 1 if dx == ln - 1 else 0
                 f[sy - 1, sx + dx] = hull[1]
                 if not taper:
-                    f[sy, sx + dx] = hull[0]
-            for dx in range(2, 5):
+                    f[sy, sx + dx] = hull[0] if kind == 'tanker' else hull[1]
+            bx = 2 if kind == 'tanker' else ln - 5
+            for dx in range(bx, bx + 3):
                 f[sy - 2, sx + dx] = ship
                 f[sy - 3, sx + dx] = ship
-            f[sy - 4, sx + 3] = hull[1]
+            f[sy - 4, sx + bx + 1] = hull[1]
             if kind == 'bulk':
-                for dx in (8, 12, 15):
-                    f[sy - 2, sx + dx] = hull[1]
+                for dx in (2, 3, 6, 7, 10):
+                    f[sy - 2, sx + dx] = P('cloud', 2) if not night else hull[1]
+            else:
+                for dx in range(6, ln - 2):
+                    f[sy - 2, sx + dx] = hull[1] if dx % 4 else f[sy - 2, sx + dx]
             if night:
-                f[sy - 3, sx + 3] = P('win')
-                f[sy - 2, sx + ln - 2] = P('win')
-                f[sy - 4, sx + 3] = P('win')
+                f[sy - 3, sx + bx + 1] = P('win')
+                f[sy - 2, sx + (ln - 2 if kind == 'tanker' else 1)] = P('win')
+                f[sy - 4, sx + bx + 1] = P('win')
+                if kind == 'bulk':
+                    for dx in (4, 9):                                  # deck lights along the hatches
+                        f[sy - 2, sx + dx] = P('win')
+        # the tug, heading left (bow at the left): red hull, white wheelhouse forward, a black funnel aft, its wake
+        tx, ty = 268, 150
+        for dx in range(7):
+            f[ty, tx + dx] = hull[0] if dx not in (0,) else hull[1]
+            f[ty - 1, tx + dx] = hull[1] if dx in (0, 6) else hull[0]
+        for dx in (1, 2):
+            f[ty - 2, tx + dx] = ship
+            f[ty - 3, tx + dx] = ship
+        f[ty - 2, tx + 4] = hull[1]
+        if not night:
+            for dx, k in ((7, 0), (8, 1), (9, 1), (11, 2)):          # a short wake behind the stern
+                f[ty, tx + dx] = P('foam', k)
+        if night:
+            f[ty - 3, tx + 1] = P('win')
         # a yacht (10 m mast at ~3 km: ~3 px)
         yx, yy = 170, 147
         for k, (a, b) in enumerate(((1, 1), (1, 2), (0, 2), (0, 3))):
@@ -553,7 +601,8 @@ class Scene:
             # south-easter feeds it from the east (left), so it thins to a low wisp at the western end
             a = n1(x * 0.21)
             thin = min(1.0, max(0.0, (x - xr) / max(1, PL1 - xr)))
-            top = ty - 2 - int(round(2.2 * a * (1 - 0.7 * thin)))
+            # c5 (auditor c4): a thin flat layer, so the table's dead-flat line still reads through it
+            top = ty - 2
             e = min(x - x0, x1 - x)
             if e < 7:
                 top += int(round((7 - e) ** 2 / 12))          # rounded ends, not a cut slab
@@ -598,13 +647,21 @@ class Scene:
         r = rng(81)
         # Malmesbury shale outcrops awash at the left (ref-2): flat-topped, dark, foam at the base
         for cx, cy, w, h in ((8, 172, 22, 6), (34, 171, 11, 4), (56, 168, 7, 3), (118, 156, 5, 2)):
-            top = [cy - h + int(round(1.5 * math.sin(i * 0.7 + cx) + (i * 3 % 5) * 0.3)) for i in range(w)]
+            top = [cy - h + int(round(1.2 * math.sin(i * 0.33 + cx) + 0.6 * math.sin(i * 0.9 + 2 * cx))) for i in range(w)]
             for i in range(w):
                 e = min(i, w - 1 - i)
                 tt = top[i] + (2 - e if e < 2 else 0)
                 for y in range(tt, cy + 1):
-                    k = 0 if y == tt else 1 if y < cy - 1 else 2
-                    if i > w * 0.6 and k == 1:
+                    # lit tops (ref-2/ref-6: the wet shale's upper faces catch the sun), a mid body, a dark wet
+                    # foot; the right (shade) third one step darker
+                    k = 1
+                    if y <= tt + (1 if h >= 3 else 0) and (i < w * 0.7 or y == tt):
+                        k = 3 if i < w * 0.7 else 0
+                    elif y <= tt + 2 and i < w * 0.45:
+                        k = 0
+                    if i > w * 0.7 and k == 1:
+                        k = 2
+                    if y >= cy - 1 and k != 3:
                         k = 2
                     img[y, cx + i] = rk[k]
             for i in range(-2, w + 2):
@@ -647,7 +704,8 @@ class Scene:
         dune = {}
         for x in range(206, W):
             u = (x - 206) / (W - 206)
-            dune[x] = int(round(199 - 26 * math.sin(min(1.0, u * 1.25) * math.pi / 2) + 2.5 * (dn(x * 0.11) - 0.5)))
+            dune[x] = int(round(199 - 26 * math.sin(min(1.0, u * 1.25) * math.pi / 2) + 2.5 * (dn(x * 0.11) - 0.5)
+                                - 4.5 * (dn(x * 0.045 + 31) - 0.5) * min(1.0, u * 4)))   # c5: hummocks, no ruled crest
             for y in range(dune[x], H):
                 img[y, x] = sand[1] if y < dune[x] + 2 else sand[2]
         # left dune lip, low, with sour fig
