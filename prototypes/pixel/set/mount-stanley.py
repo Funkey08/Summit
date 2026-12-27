@@ -114,7 +114,7 @@ def scale_at(y):
     return 0.7 + 9.0 * t ** 2.2
 
 
-def paint_massif(P, img):
+def paint_massif(P, img, night=False):
     rk, ice = P.ramp('rock'), P.ramp('ice')
     nz = vnoise(21)
     n2r = vnoise2(23)
@@ -138,7 +138,7 @@ def paint_massif(P, img):
     # the cliff 1-2 rows of shaded ice with seracs, never a ruled diagonal
     for x in range(56, 176):
         # cycle 6: the ice reaches the crest in long runs and leaves rock bands in others (no dark outline)
-        y0 = MASSIF[x] + (1 if nz(x / 7.0 + 90) > 0.42 else 4)
+        y0 = MASSIF[x] + (1 if (night or nz(x / 7.0 + 90) > 0.42) else 4)   # night: one clean moonlit crest
         y1 = ICE_LO[x] + int(round((nz(x / 4.0 + 200) - 0.5) * 5))
         if x > 162:
             y1 = min(y1, y0 + int((176 - x) * 0.9) + 1)    # the sheet thins out against the dark summits
@@ -148,6 +148,8 @@ def paint_massif(P, img):
                 continue
             # hollows: broad patches drawn along the sheet's down-left slope (no horizontal streaks)
             c = ice[0] if n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.64 else ice[1]
+            if night and c == ice[1] and n2r((x + y * 0.8) / 7.0 + 30, (y - x * 0.35) / 4.5 + 30) < 0.74:
+                c = ice[0]                                  # by moonlight only the deepest hollows show
             if y > y1 - cliff:
                 c = ice[2]                                  # the ice cliff at the lower edge
             elif y > y1 - cliff - 2 and c == ice[0]:
@@ -484,7 +486,7 @@ class Scene:
                     if math.hypot(x + .5 - cx, y + .5 - cy) <= rad and \
                             math.hypot(x + .5 - cx - rad * 0.55, y + .5 - cy + rad * 0.2) >= rad * 0.85:
                         img[y, x] = P('moon')
-        paint_massif(P, img)
+        paint_massif(P, img, night)
         # the upper valley head (Upper Bigo, Lake Bujuku moraines): a hazier dark ridge that hides the
         # massif's foot, so the massif sits far back at the valley head (ref-1)
         # cycle 6 (lead c5: 'mist as flat grey bars'): ref-1's mist fills the valley between the massif and
