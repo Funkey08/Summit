@@ -44,7 +44,7 @@ PAL = {
         cloud=['#5c6688', '#4a5476', '#3b4463', '#2d344e'],
         rock=['#4a4e6e', '#3a3d5a', '#2d3049', '#22253a', '#181a2a'],
         ice=['#b9c6e4', '#8c9cc4', '#66759f'],
-        scree=['#4a4e66', '#3c4057', '#303348'],
+        scree=['#3e4258', '#32364b', '#282b3d'],
         moor=['#2e3433', '#262b2b', '#1e2323', '#171b1b'],
         crag=['#22262b', '#191c20'],
         gs=['#26332a', '#1d2821', '#151d18'],
@@ -200,6 +200,16 @@ def paint_peaks(P, img, night):
             if y > FLOOR_Y - 6 and nc(x / 4.0) > 0.5:
                 k = 2                                    # moraine rubble at the foot, darker
             img[y, x] = sc[k]
+    # two lateral moraine crests curving down from the towers (ref-2): a lit crest row, a shaded row under it
+    for x0, x1, yc, sag in ((96, 168, 112, 5.0), (186, 262, 108, 6.0)):
+        for x in range(x0, x1):
+            u = (x - x0) / (x1 - x0)
+            y = int(round(yc + sag * (2 * u - 1) ** 2 - sag + (u if x0 > 150 else 1 - u) * 6))
+            if y > SKY_P[x] + 2 and y >= fan[x] + 2 and y < FLOOR_Y + 4:
+                img[y, x] = sc[0]
+                img[y + 1, x] = sc[2]
+                if (x - x0) % 9 < 6:
+                    img[y + 2, x] = sc[2]
 
 
 # ---------------------------------------------------------------- walls
@@ -341,13 +351,13 @@ def big_groundsel(img, P, x, yb, h_m, r):
     s = scale_at(yb)
     hp = max(5.0, h_m * s)
     gs, sk = P.ramp('gs'), P.ramp('skirt')
-    tw = max(2, int(round(hp * 0.24)))
-    arms = 1 if hp < 24 else 2
+    tw = max(2, int(round(hp * 0.2)))
+    arms = 1 if hp < 30 else 2
     fork = yb - hp * (0.55 + r.random() * 0.1)
-    # skirt + trunk
+    # skirt + trunk: the dead-leaf skirt hangs widest right under the rosette and narrows to the foot
     for y in range(int(fork), yb + 1):
         f = (y - fork) / max(1, yb - fork)
-        w = tw + (1 if f > 0.2 else 0)
+        w = tw + int(round((1 - f) * hp * 0.12))
         for j in range(w):
             xx = x - w // 2 + j
             c = sk[0] if j == 0 else (sk[2] if j == w - 1 else sk[1])
@@ -369,7 +379,7 @@ def big_groundsel(img, P, x, yb, h_m, r):
                 put(img, int(round(x + (tx - x) * u)) + 1, int(round(fork + (ty - fork) * u)), sk[2])
             tips.append((tx, ty))
     for tx, ty in tips:
-        rr = max(2.5, hp * (0.24 if arms > 1 else 0.3))
+        rr = max(2.5, hp * (0.28 if arms > 1 else 0.4))
         # rosette: an upright cabbage of leaves (ref-5), a tall dome with leaf notches on the rim
         for y in range(int(ty - rr * 1.15), int(ty + rr * 0.35) + 1):
             for xx in range(int(tx - rr) - 1, int(tx + rr) + 2):
