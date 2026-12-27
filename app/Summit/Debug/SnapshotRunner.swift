@@ -41,8 +41,13 @@ enum SnapshotRunner {
         }
         m.helperBundled = true
         // SUMMIT_SNAPSHOT_LOOK=pixel renders every shot with Settings > Look = Pixel (the plan peak is Fuji).
-        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_LOOK"] == "pixel" {
-            m.overwriteForSnapshot { s in s.settings.sceneStyle = .pixel }
+        // Any other look id (terrain, golden-age or goldenage, silhouette, a manifest id) works the same way.
+        if var look = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_LOOK"], !look.isEmpty {
+            if look == "colourblock" { look = SceneStyle.colourBlock.rawValue }
+            if look == "goldenage" { look = "golden-age" }
+            if look != SceneStyle.colourBlock.rawValue {
+                m.overwriteForSnapshot { s in s.settings.sceneStyle = SceneStyle(rawValue: look) }
+            }
         }
         return m
     }

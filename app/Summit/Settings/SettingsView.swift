@@ -85,7 +85,7 @@ struct SettingsView: View {
                 .labelsHidden()
                 .fixedSize()
             }
-            Text("Pixel draws the mountains that have pixel art (Mt. Fuji so far); the others stay in Colour Block.")
+            Text("Each look draws the mountains it has art for; the others stay in Colour Block.")
                 .font(Typo.body(12))
                 .foregroundStyle(Palette.muted)
         }

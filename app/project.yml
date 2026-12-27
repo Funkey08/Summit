@@ -56,6 +56,11 @@ targets:
         type: folder
         buildPhase: resources
         optional: true
+      # Image looks (docs/looks-format.md): assets/looks/<look>/look.json + <peak>/hHH.MM.jpg.
+      - path: ../assets/looks
+        type: folder
+        buildPhase: resources
+        optional: true
       # Caveat (SIL OFL), the logbook handwriting; registered at launch (Fonts.swift).
       - path: ../extension/lib/fonts/caveat.woff2
         buildPhase: resources

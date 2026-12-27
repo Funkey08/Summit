@@ -93,10 +93,40 @@ struct SceneHost: View {
     /// Bumped when a crossfade ends, so the old scene is dropped.
     @State private var fadeDone = 0
 
+    /// Snapshot-only: `SUMMIT_SNAPSHOT_HOUR=<h>` with `--snapshot` shifts every scene so its in-game hour is h.
+    static let snapshotHour: Double? = {
+        guard CommandLine.arguments.contains("--snapshot") else { return nil }
+        return ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_HOUR"].flatMap(Double.init)
+    }()
+
     var body: some View {
+        if let h = Self.snapshotHour {
+            var copy = self
+            copy.hourShift = h - mountain.trail.hour(at: max(0, min(1, progress)))
+            return AnyView(copy.content)
+        }
+        return AnyView(content)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         let _ = fadeDone
         Group {
-            if style == .pixel, let pixel = PixelLook.scene(for: mountain, library: libs.library) {
+            if style != .colourBlock, style != .pixel, let images = ImageLooks.phases(look: style.rawValue, mountain: mountain) {
+                // An image look (assets/looks), where the peak has images; every other peak keeps the block look.
+                ImageLookView(mountain: mountain, look: images,
+                              hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
+                              progress: showTrail ? max(0, min(1, progress)) : nil, focusX: focusX)
+                    .overlay(alignment: .topTrailing) {
+                        if posterLabel {
+                            Text(mountain.name.uppercased())
+                                .font(Typo.display(22))
+                                .tracking(2)
+                                .foregroundStyle(.white.opacity(0.92))
+                                .padding(.top, 26).padding(.trailing, 28)
+                        }
+                    }
+            } else if style == .pixel, let pixel = PixelLook.scene(for: mountain, library: libs.library) {
                 // The Pixel look, where the peak has a layer folder; every other peak keeps the block look.
                 PixelSceneView(scene: pixel, hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
                                progress: showTrail ? max(0, min(1, progress)) : nil,

@@ -302,6 +302,20 @@ visual work.
   (docs/pixel-layers.md; Rainier has one; hidden where the block look hides its trail).
   Snapshots: `SUMMIT_SNAPSHOT_LOOK=pixel` renders every shot in Pixel;
   `SUMMIT_SNAPSHOT_PEAK=<id>` changes the plan peak (default Fuji).
+- **Look: image looks** (Terrain, Golden-age, Silhouette, + any folder with a manifest):
+  `SceneStyle` is a string-backed struct (`.colourBlock`, `.pixel`, else an image look id);
+  `SceneStyle.allCases` = Colour Block, Pixel, then `ImageLooks.manifests` (bundled
+  `looks/<look>/look.json`, format `summit-looks/1`, docs/looks-format.md), so Track G adds a
+  look by adding a folder. SceneHost draws `ImageLookView` when the peak has >= 2 phase images
+  (`looks/<look>/<peak>/hHH.MM.jpg`), else Colour Block. Images are the 1280x820 app crop
+  (SceneBuilder.viewport at focus 0.66), drawn cover, bottom-aligned, summit held at `focusX`;
+  phases on a 24 h ring, each holds until 1.5 h before the next, then crossfades
+  (`ImageLooks.blend`). Looks with `"projection": true` (terrain, silhouette) get the route,
+  walked line and hiker drawn over them; golden-age (hand-composed) gets none. Re-import a
+  method's renders with `python3 tools/looks/import_renders.py <renders dir> <look>` (JPEG q89
+  4:4:4, ~70 KB each). Snapshots: `SUMMIT_SNAPSHOT_LOOK=<id>` (also `colourblock`,
+  `goldenage`), `SUMMIT_SNAPSHOT_HOUR=<h>` (with `--snapshot` only) shifts every scene to
+  in-game hour h.
 - **Atlas:** labels are placed once per map size for all peaks (`AtlasLayoutCache`,
   highest peaks first) and never move; a time or selection change only animates
   marker size and colour (`AtlasMarkers`, one animatable value). Land dots are one
