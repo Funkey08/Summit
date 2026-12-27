@@ -153,11 +153,28 @@ class Scene:
                     c = sg[1] if v < 0.6 else sg[2]
                 self.land[y, x] = c
         an = vnoise(151)
+        # c9: the Alabama Hills ridge as rounded weathered domes of different size (ref-2, ref-6), lit cap
+        # on each dome's sun side, not a spiky saw band
+        rd = rng(157)
+        tt = np.full(W, 178.0)
+        capx = np.zeros(W)
+        xx0 = -8.0
+        while xx0 < W + 8:
+            hw = 6 + rd.random() * 13
+            hh = 4 + rd.random() * 8
+            cx = xx0 + hw
+            for x in range(max(0, int(cx - hw)), min(W, int(cx + hw) + 1)):
+                u = (x + 0.5 - cx) / hw
+                if abs(u) < 1:
+                    v = 175 - hh * (1 - u * u) ** 0.6
+                    if v < tt[x]:
+                        tt[x], capx[x] = v, u
+            xx0 += hw * (1.0 + rd.random() * 0.7)
         for x in range(W):
-            t = int(round(169 + (an(x / 9.0) - 0.5) * 14 + (an(x / 3.0 + 40) - 0.5) * 4))
+            t = int(round(tt[x]))
             for y in range(t, bottom):
                 dd = y - t
-                self.land[y, x] = bk[2] if dd < 2 and an(x / 2.0 + 90) > 0.45 else bk[3]
+                self.land[y, x] = bk[2] if (dd < 2 and capx[x] < 0.2) else bk[3]
         # clouds at real altitude (TODO from photos); never in the title corner (x < 120, y < 70)
         r = rng(19)
         self.clouds = [dict(x=x, y=y, band=b, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h, b) in
