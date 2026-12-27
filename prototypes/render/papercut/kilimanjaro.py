@@ -49,7 +49,7 @@ def acacia(sc, x, y, h, p, seed, sh=3):
     trunk = [
         [(x - t, y), (x - t * 0.6, y - h * 0.4), (x - w * 0.22, ty), (x - w * 0.22 + t * 1.2, ty), (x + t * 0.4, y - h * 0.42), (x + t, y)],
         [(x - t * 0.3, y - h * 0.38), (x + w * 0.24, ty), (x + w * 0.24 + t * 1.2, ty), (x + t * 0.8, y - h * 0.4)],
-        [(x - t * 0.3, y - h * 0.5), (x + w * 0.02, ty), (x + w * 0.02 + t, ty), (x + t * 0.5, y - h * 0.5)],
+        [(x - t * 0.3, y - h * 0.38), (x + w * 0.02, ty), (x + w * 0.02 + t, ty), (x + t * 0.7, y - h * 0.4)],
     ]
     sc.add(trunk, p["bark"], sh=sh * 0.7)
     can = []
@@ -201,7 +201,7 @@ def build(p, night):
     # Amboseli marsh with a partial cut reflection of the snow cap and egrets
     mx_ = np.linspace(420, 1020, 200)
     mtop = 594 + 4 * np.sin(mx_ / 21.0)
-    mbot = 620 + 5 * np.sin(mx_ / 31.0) - 14 * np.clip((np.abs(mx_ - 720) - 220) / 80, 0, 1)
+    mbot = 620 + 5 * np.sin(mx_ / 31.0) - 28 * np.clip((np.abs(mx_ - 720) - 200) / 100, 0, 1)
     sc.add(band(mx_, mtop, mbot), p["marsh"], sh=0)
     if len(idx):
         k = 0.22
@@ -211,7 +211,7 @@ def build(p, night):
         sc.add(band(sx_[sel], rt, np.minimum(rb, 614)), p["refl"])
     sc.add([rect(500 + i * 37, 597 + (i % 3) * 5, 516 + i * 37, 598.6 + (i % 3) * 5) for i in range(12)], p["marsh"])
     sc.add([circle(560, 608, 2.2, n=10), circle(600, 604, 2.2, n=10), circle(860, 610, 2.2, n=10)], p["egret"], sh=1)
-    sc.add(band(np.linspace(400, 1040, 120), 616 + 4 * np.sin(np.linspace(400, 1040, 120) / 9.0), 640.0), p["marsh_green"], sh=2)
+    _gx = np.linspace(400, 1040, 160); sc.add(band(_gx, 642 - 26 * np.sqrt(np.clip(1 - ((_gx - 720) / 320) ** 2, 0, 1)) + 2 * np.sin(_gx / 9.0) * np.sqrt(np.clip(1 - ((_gx - 720) / 320) ** 2, 0, 1)), 642.0), p["marsh_green"], sh=2)
     # mid plain: elephant family, giraffes, a manyatta
     qx = np.linspace(-20, W + 20, 300)
     qy = 636 + 4 * np.sin(qx / 41.0) + 2 * np.sin(qx / 11.0)
