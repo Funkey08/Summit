@@ -351,11 +351,24 @@ def paint_massif(P, img, dusk=False):
     # the shaded buttress: its lower part sinks one more step into the canyon's shadow (ref-1 lower left)
     deep = ~lit & (YC > 128 + (XC - 120) * 0.35 + (vnoise(97)(XC * 0.15) - 0.5) * 10)
     c = np.where(deep, g[5], c)
-    # streaks/gullies down the walls along the fall line: 2 px wide, varied length, sparse
+    # c5: the shaded buttress is not one flat plane: a few steep rib edges parallel to the face's shadow line
+    # (ref-1), 2 px, broken, one step darker (one step lighter where the buttress is already deep)
+    bu = XC + (YC - 84) * 0.45 + (n1(XC * 0.04 + 50, YC * 0.04) - 0.5) * 5
+    rb = rng(303)
+    bedges = [60.0]
+    while bedges[-1] < 330:
+        bedges.append(bedges[-1] + 14 + rb.random() * 16)
+    bedges = np.array(bedges)
+    bi = np.clip(np.searchsorted(bedges, bu, side='right') - 1, 0, len(bedges) - 2)
+    bf = bu - bedges[bi]
+    bkeep = rb.random(len(bedges)) > 0.35
+    rib = ~lit & (bf < 2) & bkeep[bi] & (vnoise(304)(YC * 0.035 + bi * 5.1) > 0.3) & (XC < shade_line - 3)
+    c = np.where(rib, np.where(deep, g[4], g[5]), c)
+    # streaks/gullies down the walls along the fall line: 2 px wide, varied length, sparse (never across a lip)
     sx = v1(np.floor(XC / 2) * 0.64) > np.where(XC > shade_line, 0.66, 0.8)
     top_s = 74 + v3(XC * 0.11) * 50
     s_len = 14 + v2(XC * 0.21) * 46
-    ws = sx & (YC > top_s) & (YC < top_s + s_len)
+    ws = sx & (YC > top_s) & (YC < top_s + s_len) & ~(lit & lip)
     c = np.where(ws, np.where(lit, g[3], np.where(deep, g[4], g[5])), c)
     # forest as coherent stands: (a) the bench under the dome's foot and the gentle shoulder, one dark mass
     # with a ragged lower edge (ref-5's dark band right of the dome); (b) stands running down a few gullies;
