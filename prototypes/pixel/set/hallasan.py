@@ -240,6 +240,19 @@ class Scene:
                             continue
                         self.land[y, xx] = fo[k]
         hl = list(hl)
+        # a farm track: from below the rim (in front) up across the fields to the ranch, narrowing with distance
+        # (lanes and fields first); 2 px wide down to the far third so no 1-px line
+        lane = P.ramp('wall')[1]
+        ty0, tx0 = 186, 176.0
+        ty1 = int(near_top[133]) + 8
+        for y in range(ty1, ty0):
+            t = (y - ty1) / float(ty0 - ty1)                     # 0 at the ranch, 1 at the rim
+            xc = 133 + (tx0 - 133) * t ** 1.6 - 12 * math.sin(t * math.pi) * (1 - 0.5 * t)    # bends with the ground
+            wd = 2 if t < 0.45 else 3 if t < 0.8 else 4
+            for dx in range(wd):
+                xx = int(round(xc)) + dx
+                if 0 <= xx < W and self.land[y, xx] in hl:
+                    self.land[y, xx] = lane
         for (cx, base, w, hmax) in ((44, 160, 26, 7), (212, 158, 9, 5), (278, 168, 34, 10), (110, 172, 13, 8)):
             stand(cx, base, w, hmax)
         # oreum: grassy cinder cones rising from the plain (notes: 50-150 m, ref-3, ref-5), each its own profile:
