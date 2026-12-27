@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib import (W, H, BAYER, BY, layer, put, stamp, rng, vnoise, Palette, blend_spec, paint_sky, paint_orb,
                     star_field, draw_stars, cloud_sprite, blit, Mountain, paint_hero, paint_band, make_lut,
                     paint_lake, waterline, Glitter, light_streaks, tree, house, draw_birds, save_still,
-                    save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene)
+                    save_gif, seam_diff, seam_step, check_png, check_frame, mark, export_scene, widen_hairlines)
 from pixlib.life import _crown
 
 PEAK = 'fuji'
@@ -71,6 +71,22 @@ PAL['dawn'].update(
 )
 
 
+def crater_rim(ridge):
+    """Fuji's top seen from Lake Kawaguchi is a short level crater rim (ref-1: the flat top is ~8 % of the
+    cone's width at the forest line), not a rounded dome: level the app ridge over 21 columns at the summit row
+    with one low 1-px rise toward the west end (Kengamine, right from the north shore), and steepen the shoulders
+    into it (concave cone). Two equal bumps read as ears."""
+    r = np.array(ridge, dtype=float)
+    for x in range(145, 166):
+        r[x] = 64.4
+    for x in (160, 161, 162, 163):
+        r[x] = 63.4
+    for x, v in ((144, 65.0), (143, 65.9), (142, 66.8), (141, 67.6), (140, 68.5),
+                 (166, 65.5), (167, 66.5), (168, 67.5), (169, 68.6), (170, 69.8), (171, 71.0)):
+        r[x] = v
+    return r
+
+
 class Fuji:
     def __init__(self, tod):
         self.night = night = tod == 'night'
@@ -90,7 +106,9 @@ class Fuji:
         self.fmask = np.zeros((H, W), dtype=np.uint8)
         paint_hero(P, self.fuji, self.fmask, M, wy,
                    zones=[('snow', 2700, 260), ('rock', 2300, 200), ('forest', -1e9, 0)],
-                   light='left' if dawn else 'back', base_elev=830, fingers=700)
+                   light='left' if dawn else 'back', base_elev=830, fingers=700, ridge=crater_rim(M.hero))
+        # the radial gullies converge to 1-px vertical lines under the summit (hairline measure): 2 px wide
+        widen_hairlines(self.fuji, mask=self.fmask.astype(bool))
         # clouds: hard-edged irregular cumulus, all at their real height (below ~3,000 m over the
         # Kofu side, fair-weather cumulus high in the sky), the summit left clear (ref-2)
         r = rng(19)

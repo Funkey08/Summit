@@ -18,18 +18,21 @@ Modules (all numpy + pillow):
   features prayer_flags() (catenary strings, 5 colours, periodic flutter), cloud_belt() (sea of cloud),
            paint_sea() (windy open bay), hero_from_points() + hero_flutes() (ridge from photo points, ribs)
   export   build_set(), write_set(), compose(), check_set(): app layer folders (summit-pixel-layers/1)
+  cycle 3  check.hairlines() (1-px vertical/horizontal runs), canvas.vnoise2() (2-D value noise),
+           features.cloud_masses()/paint_masses() (broken belt of separate masses), paint_lake(ripples=False,
+           mirror_rows=...), paint_sky(clamp=True), make_lut(cand=..., pale_guard=...), palette.NamedPalette
 
 Rules live in ../STYLE.md. Start a new mountain from ../_template.py.
 """
-from .canvas import W, H, SCALE, FPS, BAYER, BY, layer, put, stamp, compose, to_pimage, save_still, rng, vnoise, despeckle
-from .palette import hexrgb, rgbhex, ramp_from, Palette, blend_spec
+from .canvas import W, H, SCALE, FPS, BAYER, BY, layer, put, stamp, compose, to_pimage, save_still, rng, vnoise, vnoise2, despeckle, widen_hairlines
+from .palette import hexrgb, rgbhex, ramp_from, Palette, NamedPalette, blend_spec
 from .sky import paint_sky, paint_orb, star_field, draw_stars, cloud_sprite, blit, belt_offset
 from .terrain import Mountain, paint_hero, paint_band
-from .water import make_lut, paint_lake, waterline, Glitter, light_streaks
+from .water import make_lut, paint_lake, waterline, Glitter, light_streaks, MIRROR_RAMPS
 from .life import tree, house, grow_town, draw_birds, headlamp, BIRD_FRAMES
 from .loop import render_loop, save_gif, seam_diff, seam_step, gif_delay_ms, FRAME_MS
-from .check import check_frame, check_png, speckle
+from .check import check_frame, check_png, speckle, hairlines
 from .extras import flag_string, cloud_bank, stone_field
 from .features import (prayer_flags, catenary_points, cloud_belt, paint_sea, hero_from_points, hero_flutes,
-                       FLAG_COLOURS)
+                       FLAG_COLOURS, cloud_masses, paint_masses, mass_dy)
 from .export import mark, export_scene
