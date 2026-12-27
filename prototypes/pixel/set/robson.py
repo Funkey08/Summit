@@ -146,6 +146,28 @@ def paint_face(P, img, mask, M, ridge, night):
                 else:
                     c = rk[2] if lit else rk[3]
             img[y, x] = c
+    # c9 (ref-1): triangular buttresses on the lower face between the gullies -- a crest line from an apex
+    # widening down to the forest, lit facet left, shaded facet right, ragged 2-row stepped edges, different
+    # sizes; ledge snow carries across them in the facet's own light
+    bn = vnoise(19)
+    snow_set = set(sn)
+    for bx, ay, hw, sl in ((-52, 96, 0.55, 0.8), (-22, 101, 0.75, 1.1), (30, 99, 0.6, 0.9), (63, 104, 0.8, 1.3),
+                           (92, 108, 0.5, 0.7)):
+        ax = int(sx) + bx
+        for y in range(ay, FACE_BASE + 1):
+            dy = y - ay
+            jit = (bn((y // 2) / 1.7 + bx) - 0.5) * 2.4
+            xl = int(round(ax - dy * hw * 1.15 + jit))
+            xr = int(round(ax + dy * hw * sl + jit * 0.7))
+            crest = ax + int(round(dy * (sl - 1.15) * hw * 0.25))
+            for x in range(max(0, xl), min(W, xr + 1)):
+                if not mask[y, x] or y < ridge[x] + 3:
+                    continue
+                cur = int(img[y, x])
+                if x <= crest:
+                    img[y, x] = sn[1] if cur in snow_set else rk[1]
+                else:
+                    img[y, x] = sn[2] if cur in snow_set else (rk[3] if x >= xr - 1 and dy > 6 else rk[2])
     # the summit's hanging ice cliff under the dome's right flank (ref-3, ref-4): a short blue-grey step
     for x in range(int(sx) + 6, int(sx) + 22):
         y0 = int(ridge[x]) + 5 + (x - int(sx) - 6) // 6
