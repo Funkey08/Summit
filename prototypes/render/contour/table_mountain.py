@@ -31,7 +31,7 @@ DAY = dict(
     city=[(236, 232, 222), (210, 206, 200), (186, 182, 182)], ship=(50, 54, 64), ship_red=(170, 50, 44),
     kite=[(220, 60, 50), (240, 190, 40), (40, 120, 200)], foam=(250, 250, 246),
     g_wall=(246, 244, 238), g_roof_jp=[(150, 150, 156), (176, 92, 64)], g_pampas=(196, 160, 96),
-    g_pampas_stem=(150, 120, 70), cloth=(250, 250, 248), cloth_shade=(214, 222, 236))
+    g_pampas_stem=(150, 120, 70), cloth=(250, 250, 248), cloth_shade=(190, 198, 216))
 
 NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=300, sun_alt=35,
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
@@ -91,12 +91,61 @@ def tablecloth(img, st, terr, W, H, u):
     return img
 
 
+def tablecloth_pour(img, st, terr, W, H, u):
+    """Cycle 3 tablecloth: a cloud LYING on the plateau (low flat top, gentle domes) that POURS over the front edge in
+    broad flat lobes with a greyer shaded underside, then a stepped translucent veil sliding further down the face
+    (crisp edges, no blur). Ends taper into the plateau's shoulders."""
+    from PIL import Image as _I, ImageDraw
+    from scipy import ndimage as ndi
+    first = np.where(terr.any(0), terr.argmax(0), H).astype(float)
+    fs = ndi.uniform_filter1d(first, max(3, int(9 * u)), mode="nearest")
+    top_y = fs.min()
+    xm = int(np.argmin(fs))
+    on = fs < top_y + 0.03 * H                        # the flat table, as one run around the highest point
+    x0 = xm
+    while x0 > 0 and on[x0 - 1]:
+        x0 -= 1
+    x1 = xm
+    while x1 < W - 1 and on[x1 + 1]:
+        x1 += 1
+    x0, x1 = int(x0 + 0.02 * W), int(x1 - 0.01 * W)
+    xs = np.arange(x0, x1 + 1, max(1, int(u)))
+    t = (xs - x0) / float(x1 - x0)
+    taper = np.clip(np.sin(np.pi * t) * 1.6, 0, 1) ** 0.8
+    rim = fs[xs]
+    # lobes: two incommensurate broad cosines, so the lobes differ in width and depth (never an even scallop)
+    lob = 0.55 * (0.5 + 0.5 * np.cos(2 * np.pi * xs / (150.0 * u) + 0.7)) \
+        + 0.45 * (0.5 + 0.5 * np.cos(2 * np.pi * xs / (97.0 * u) + 2.1))
+    dome = 0.6 * (0.5 + 0.5 * np.cos(2 * np.pi * xs / (77.0 * u) + 1.3)) \
+        + 0.4 * (0.5 + 0.5 * np.cos(2 * np.pi * xs / (46.0 * u) + 0.4))
+    top = rim - (8 + 7 * dome) * u * taper
+    pour = rim + (22 + 16 * lob) * u * taper           # opaque body's lower edge (broad flat lobes)
+    veil1 = rim + (44 + 18 * lob) * u * taper          # first veil step
+    veil2 = rim + (66 + 24 * lob) * u * taper          # second, fainter step
+    over = _I.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(over)
+    cl, cs = st["cloth"], st["cloth_shade"]
+    vc = tuple(int(0.5 * a + 0.5 * b) for a, b in zip(cl, cs))
+    P = lambda up, lo: list(zip(xs, up)) + list(zip(xs[::-1], lo[::-1]))  # noqa: E731
+    d.polygon(P(pour - 2 * u * taper, veil2), fill=vc + (90,))
+    d.polygon(P(pour - 2 * u * taper, veil1), fill=vc + (150,))
+    d.polygon(P(top, pour), fill=cs + (255,))
+    shade_top = pour - (8 + 5 * lob) * u * taper     # the underside band follows each lobe
+    d.polygon(P(top, shade_top), fill=cl + (255,))
+    # two thin flow lines down the pour, the cloud drawn like the map
+    for k in (0.35, 0.7):
+        d.line(list(zip(xs, rim + (pour - rim) * k * 0.8)), fill=cs + (255,), width=max(1, int(1.0 * u)))
+    img = img.convert("RGBA")
+    img.alpha_composite(over)
+    return img.convert("RGB")
+
+
 def bank(img, sc, st, ss, terr, wat):
     """City ribbon on the far shore (towers at the CBD under the table), ships at anchor, kitesurfers, the beach."""
     from PIL import ImageDraw
     W, H = img.size
     u = W / 1280.0
-    img = tablecloth(img, st, terr, W, H, u)
+    img = tablecloth_pour(img, st, terr, W, H, u)
     d = ImageDraw.Draw(img)
     rng = np.random.default_rng(3)
     # city: a pale ribbon of low blocks along the far shore, a CBD cluster of towers left of centre
@@ -133,8 +182,10 @@ def bank(img, sc, st, ss, terr, wat):
         d.polygon([(0, H)] + ln + [(W, H)], fill=c)
         d.line(ln, fill=st["bank_line"], width=max(1, int(0.9 * ss)))
     # kitesurfers on the bay: an arc kite on lines over a small rider
-    for i, (fx, fy, s) in enumerate([] if st.get("night") else [(0.62, 0.805, 1.3), (0.7, 0.79, 0.95), (0.38, 0.825, 1.5)]):
-        x, y = fx * W, fy * H
+    for i, (fx, fy, s) in enumerate([] if st.get("night") else [(0.62, 0.83, 1.0), (0.71, 0.815, 0.8), (0.38, 0.84, 1.15)]):
+        x = fx * W
+        sr_ = shore_row(wat, int(x))
+        y = (sr_ if sr_ is not None else 0.755 * H) + (fy - 0.755) * H   # below the far shore in every frame
         kx, ky = x + 18 * s * u, y - 46 * s * u
         col = st["kite"][i % 3]
         d.arc([kx - 16 * s * u, ky - 8 * s * u, kx + 16 * s * u, ky + 14 * s * u], 200, 340, fill=col,
@@ -148,10 +199,11 @@ def bank(img, sc, st, ss, terr, wat):
 
 def glyphs():
     g = []
-    for i, (k, fx, dy, s) in enumerate([("house_jp", 0.08, 0.018, 1.4), ("house_jp", 0.13, 0.026, 1.6),
-                                         ("pampas", 0.2, 0.03, 1.2), ("pampas", 0.86, 0.03, 1.1),
-                                         ("house_jp", 0.92, 0.022, 1.5), ("house_jp", 0.955, 0.016, 1.2),
-                                         ("protea", 0.245, 0.03, 1.3), ("protea", 0.815, 0.032, 1.2), ("protea", 0.83, 0.02, 0.9)]):
+    for i, (k, fx, dy, s) in enumerate([("house_jp", 0.075, 0.02, 1.8), ("house_jp", 0.135, 0.03, 2.0),
+                                         ("pampas", 0.2, 0.034, 1.6), ("pampas", 0.865, 0.036, 1.5),
+                                         ("house_jp", 0.92, 0.026, 1.9), ("house_jp", 0.965, 0.018, 1.5),
+                                         ("protea", 0.245, 0.04, 2.2), ("protea", 0.275, 0.028, 1.6),
+                                         ("protea", 0.81, 0.042, 2.1), ("protea", 0.835, 0.026, 1.5)]):
         g.append(dict(kind=k, fx=fx, fy=crest(fx) + dy, size=s, check=False, seed=i + 1))
     return g
 
@@ -159,7 +211,7 @@ def glyphs():
 def main():
     t0 = time.time()
     C.F.PEAKS["table-mountain"]["water"] = dict(probe=(-33.86, 18.45))
-    sc = C.F.Scene("table-mountain", fov=24.0, exag=1.35, summit_x=0.42, summit_y=0.44, dmax_km=40, d0=25.0)
+    sc = C.F.Scene("table-mountain", fov=19.0, exag=1.35, summit_x=0.42, summit_y=0.38, dmax_km=40, d0=25.0)
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
@@ -167,7 +219,7 @@ def main():
         C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/table-mountain-h21.00-app.png", glyphs(), bank)
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
-        sc.summit_y = 0.45
+        sc.summit_y = 0.39
         sc.cast(3840, 2400)
         C.render(sc, DUSK, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/table-mountain.png", glyphs(), bank)
     print(f"total {time.time() - t0:.0f}s")
