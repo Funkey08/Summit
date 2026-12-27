@@ -6,7 +6,7 @@ E=prototypes/pixel/export
 P=/Users/fmava/.hermes/cache/scratch/summit-night/B-7/c7/prev
 mkdir -p $P
 # peak:land-layer-for-fit:after-item[:extra fit args]
-ALL="matterhorn:hero:hero mont-blanc:hero:hero kinabalu:land:land half-dome:land:land teide:land:land mount-kenya:-:top mount-stanley:-:top ama-dablam:-:top"
+ALL="matterhorn:hero:hero mont-blanc:hero:hero kinabalu:land:land half-dome:land:land teide:land:land mount-kenya:-:top mount-stanley:-:top ama-dablam:-:top aoraki:-:land denali:-:top"
 WANT="$*"
 for spec in $ALL; do
   IFS=: read peak land after extra <<< "$spec"
