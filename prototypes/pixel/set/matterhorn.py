@@ -16,6 +16,7 @@ from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (sha
 from pixlib.water import waterline              # noqa: E402
 from pixlib.canvas import despeckle             # noqa: E402
 from pixlib.life import draw_birds, headlamp                            # noqa: E402
+from pixlib.export import mark, export_scene                            # noqa: E402  (app export, cycle 5)
 
 W, H, SCALE = 320, 205, 4
 FPS, NF = 10, 60                       # 6 s loop at 10 fps
@@ -48,10 +49,10 @@ DAY = dict(
     sky0='#2a5fae', sky1='#3570bd', sky2='#4383cb', sky3='#5b98d6', sky4='#82b2de',
     cl0='#ffffff', cl1='#e4ecf5', cl2='#c0cee1', cl3='#9aaecb',
     far0='#e2e9f2', far1='#98a6c1', far2='#7887a6',
-    mr0='#bba591', mr1='#8e7d72', mr2='#6a5e59', mr3='#4b4247',
+    mr0='#b9ab9c', mr1='#8c8079', mr2='#69605d', mr3='#4a4447',     # cycle 5: less warm (ref-2/ref-5 grey gneiss)
     mrN0='#6b7491', mrN1='#4d5571',
     snL0='#fbfaf5', snL1='#dce1ea', snN0='#c2d0e6', snN1='#9db0d1',
-    rh0='#979a82', rh1='#6d705e', rh2='#53574b', rh3='#3b3f37', rh4='#6f4b33',
+    rh0='#928e7f', rh1='#6b685c', rh2='#524f48', rh3='#3a3935', rh4='#6f4b33',   # cycle 5: brown-grey serpentinite
     sc0='#9d9a8a', sc1='#706e61',
     tf0='#aaa65a', tf1='#808341', tf2='#5b6331', tf3='#3a4123',
     sl0='#bcc0b1', sl1='#8f9586', sl2='#5f675d',
@@ -76,7 +77,7 @@ NIGHT = dict(
 # reflection: each colour mirrors one step darker / bluer (no new colours)
 REFL = dict(sky0='wa2', sky1='wa1', sky2='wa1', sky3='wa0', sky4='wa0',
             cl0='cl1', cl1='cl2', cl2='cl3', cl3='wa0', far0='far1', far1='far2', far2='wa1',
-            mr0='mr1', mr1='mr2', mr2='mr2', mr3='mr2', mrN0='mrN1', mrN1='rh3',
+            mr0='mr1', mr1='far2', mr2='mrN0', mr3='mrN1', mrN0='mrN1', mrN1='rh3',   # cycle 5: rock mirrors cooler
             snL0='snL1', snL1='snN0', snN0='snN1', snN1='far2',
             rh0='rh1', rh1='rh2', rh2='rh3', rh3='rh3', rh4='rh1', sc0='sc1', sc1='rh2',
             tf0='tf1', tf1='tf2', tf2='tf3', tf3='tf3', sl0='sl1', sl1='sl2', sl2='rh3',
@@ -136,7 +137,7 @@ M_TOP = np.where((XS > 208) | (XS < 186), M_TOP + jit, M_TOP).round().astype(int
 
 
 def hornli_x(y):           # the Hornli ridge: the edge between the lit east face and the shaded north face
-    return int(round(np.interp(y, [40, 55, 70, 85, 100, 118], [198, 203, 209, 217, 227, 239])))
+    return int(round(np.interp(y, [40, 55, 70, 85, 100, 118, 134], [198, 203, 209, 217, 227, 239, 253])))  # c5: no vertical foot
 
 
 HUT = (226, 99)            # Hornli hut + Belvedere at the ridge foot (notes: x 875/1600, y 517/900)
@@ -300,6 +301,7 @@ FAR_L = [(96, 114), (110, 110), (122, 108), (134, 110), (146, 107), (156, 104), 
 RH_PTS = [(0, 26), (5, 22), (10, 21), (15, 16), (22, 14), (27, 10), (36, 9), (44, 8), (49, 9), (53, 12), (58, 13),
           (62, 18), (65, 24), (68, 25), (72, 32), (77, 39), (84, 49), (90, 57), (96, 62), (105, 72), (115, 82), (126, 92),
           (138, 101), (150, 109), (162, 116), (174, 122), (186, 126), (196, 128)]               # Riffelhorn
+RH_DROP = 24                # cycle 5: rows the drawn Riffelhorn is lowered (summit stays the high point)
 RS_PTS = [(256, 128), (268, 126), (280, 122), (292, 118), (304, 115), (314, 112), (320, 111)]    # turf slope right
 
 
@@ -394,10 +396,10 @@ def clouds_back(c, f, night):
     # stand still in the loop (cycle-2 decision); the motion lives in the banner cloud, water and choughs
     if not night:
         # midday cumulus building over the Zmutt / Dent Blanche ridges (ref-4, ref-2): behind the far range
-        blit(c, BANK[0], 252, 72)
-        blit(c, BANK[1], 286, 78)
-        blit(c, BANK[2], 128, 92)
-    for m, x, y in ((DRIFT[0], 40, 30), (DRIFT[1], 122, 12)):
+        blit(c, BANK[0], 252, 62)        # cycle 5: lifted clear of the far snow (auditor c4: merged with it)
+        blit(c, BANK[1], 288, 70)
+        # (cycle 5: the third bank at the hero's left foot merged with the foot snow; left off)
+    for m, x, y in ((DRIFT[1], 122, 12),):  # cycle 5: DRIFT[0] would sit on the lowered Riffelhorn like a hat
         if night and m is not DRIFT[0]:
             continue
         blit(c, m, x, y)
@@ -416,6 +418,45 @@ def far_ranges(c, night):
                 if n != 'far0' and (x * 7 + y * 3) % 23 == 0 and y < snowline[x] + 5:
                     n = 'far0'
                 c[y, x] = I[n]
+
+
+def north_face(c, north):
+    """The shaded north face: mid blue-grey rock (mrN0) with darker ribs and buttresses (mrN1), snow on the
+    ledges and in fields (snN1, brighter cores snN0). The ledges dip gently down-right across the face and
+    the ribs run down the fall line, so the snow breaks into long slanted shelves, never level stripes.
+    Small islands are merged away (no speckle), 1-row snow is thickened or dropped (no hairlines)."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    depth = np.clip((yy - 40) / 80.0, 0, 1)
+    # ledge-aligned noise: long along a down-right dip, short across it
+    a = vnoise2(W + 80, H + 120, 16, 5, 301)
+    b = vnoise2(W + 80, H + 120, 28, 7, 302)
+    u = np.clip(yy - (xx - 200) * 3 // 10 + 60, 0, H + 119)
+    blob = vnoise2(W, H, 11, 9, 304)                       # cycle 5: unsheared blobs break the parallel shelves
+    v = 0.45 * a[u, xx] + 0.3 * b[u, xx] + 0.25 * blob
+    # fall-line ribs: narrow, slanted down-right, break the shelves into pieces
+    rb = vnoise2(W + 200, H, 4, 16, 303)
+    rib = rb[yy, np.clip(xx - (yy * 6) // 10 + 120, 0, W + 199)]
+    snow = north & (v > 0.56 - 0.10 * depth) & (rib < 0.62)
+    core = snow & (v > 0.68 - 0.08 * depth)
+    dark = north & ~snow & (rib > 0.58)
+    # morphology on the masks: drop islands < 10 px, fill rock holes < 8 px inside snow
+    for m, lim in ((snow, 10), (core, 6), (dark, 8)):
+        for ys, xs in components(m):
+            if len(ys) < lim:
+                m[ys, xs] = False
+    for ys, xs in components(north & ~snow):
+        if len(ys) < 8:
+            snow[ys, xs] = True
+    base = np.where(dark, I['mrN1'], I['mrN0'])
+    out = np.where(core, I['snN0'], np.where(snow, I['snN1'], base))
+    # no 1-row snow: a snow row with rock above and below takes the rock
+    for _ in range(2):
+        s = np.isin(out, [I['snN0'], I['snN1']])
+        thin = s.copy()
+        thin[1:-1] &= ~s[:-2] & ~s[2:]
+        thin[0] = thin[-1] = False
+        out = np.where(thin & north, base, out)
+    c[north] = out[north]
 
 
 def matterhorn(c, night):
@@ -526,22 +567,9 @@ def matterhorn(c, night):
             c[y, x] = I['snL0']
             if x <= 197 and M[y + 1, x]:
                 c[y + 1, x] = I['snL0'] if east[y + 1, x] else I['snN0']
-    # north face: snow in shade with rock ribs running down the fall line (cycle 4: noise islands read as
-    # camouflage); ribs are long, narrow and slanted down-right, a few of them reaching the foot
-    yy_, xx_ = np.mgrid[0:H, 0:W]
-    nbs = vnoise2(W + 200, H, 3, 14, 103)
-    nb = nbs[yy_, np.clip(xx_ - (yy_ * 7) // 10 + 120, 0, W + 199)]
-    nb2 = vnoise2(W, H, 6, 6, 105)
-    for y in range(44, LIP + 2):
-        hx = hornli_x(y)
-        for x in range(hx, W):
-            if not north[y, x]:
-                continue
-            v = 0.8 * nb[y, x] + 0.2 * nb2[y, x]
-            if v > 0.80:
-                c[y, x] = I['mrN1']
-            elif v > 0.71:
-                c[y, x] = I['mrN0']
+    # north face (cycle 5, lead review c4: one flat pale-blue plane): shaded rock with snow lying on ledges
+    # and in broad fields, like ref-3/ref-4 (blue-grey rock in shade, white-blue snow on the ledges)
+    north_face(c, north)
     for y in range(40, LIP + 2):          # the shaded strip just under the crest (2 px: no 1-px line)
         x = hornli_x(y)
         if north[y, x]:
@@ -564,7 +592,8 @@ def matterhorn(c, night):
         fix = east[y] & (up == dn) & (row != up) & np.isin(row, [I['mr1'], I['mr2'], I['mr3']])
         c[y][fix] = up[fix]
     # Hornli hut + Hotel Belvedere (ref-2, ref-5: a white block with a dark roof on a rock shoulder at the
-    # foot of the ridge). 6 px wide on a dark rock pad so it reads against the north-face snow at noon.
+    # foot of the ridge. (cycle 5: at this scale it read as an odd dark rectangle (auditor c4); left off.)
+    return M
     hx, hy = HUT
     for dx in range(-2, 8):
         for dy in (1,):
@@ -582,6 +611,7 @@ def matterhorn(c, night):
 
 
 def riffelhorn(c, night):
+    bg = c.copy()
     t = top_of(RH_PTS, 51, 1.2, 2)
     r = np.random.default_rng(9)
     mask = np.zeros((H, W), bool)
@@ -595,9 +625,22 @@ def riffelhorn(c, night):
     RIB_LIT = [0.42, 0.18, 0.62, 0.12, 0.35, 0.2]          # share of each rib's width in sun (left flank)
     RIB_DARK = [0.9, 0.7, 0.95, 0.66, 0.88, 0.8]           # where its shaded right flank starts
     wobs = [vnoise(H, 13 + 3 * i, 56 + i, 1.1) for i in range(len(GULLIES))]
+    # cycle 5 (open fault: ribs read as curtains): each gully jogs sideways at rock steps 8-14 rows apart, so
+    # the ribs break into stacked blocks with ledges, as the Riffelhorn's serpentinite steps (ref-4, ref-6)
+    jq = np.random.default_rng(59)
+    jogs = []
+    for i in range(len(GULLIES)):
+        j = np.zeros(H + 20)
+        y, off = 0, 0.0
+        while y < H + 20:
+            ln = int(jq.integers(8, 15))
+            j[y:y + ln] = off
+            off = float(np.clip(off + jq.choice([-3, -2, 2, 3]), -5, 5))
+            y += ln
+        jogs.append(j)
     def gully_x(i, y):
         x0, x1, w, ys = GULLIES[i]
-        return x0 + (x1 - x0) * min(1.0, max(0.0, (y - 10) / 110.0)) + wobs[i][y]
+        return x0 + (x1 - x0) * min(1.0, max(0.0, (y - 10) / 110.0)) + wobs[i][y] + jogs[i][y]
     fs = vnoise2(W, H, 9, 5, 54)
     for y in range(H):
         gx = [gully_x(i, y) for i in range(len(GULLIES))]
@@ -656,6 +699,20 @@ def riffelhorn(c, night):
                 if mask[y + dy, x + dx]:
                     c[y + dy, x + dx] = I['rh0']
     # scree fans and turf at its foot (ref-4, ref-5): grey scree cones below the gullies, turf between
+    # cycle 5 (auditor c4: the Riffelhorn rose above the Matterhorn's summit and took the focus): the drawn
+    # rock drops RH_DROP rows as one piece (its foot goes under the lake lip); what it uncovers is the
+    # background painted before it
+    D = RH_DROP
+    sh = bg.copy()
+    m2 = np.zeros_like(mask)
+    m2[D:] = mask[:-D]
+    m2[LIP + 3:] = False
+    sh[D:][mask[:-D]] = c[:-D][mask[:-D]]
+    keep = ~m2
+    sh[LIP + 3:] = c[LIP + 3:]
+    c[:LIP + 3] = np.where(keep[:LIP + 3], bg[:LIP + 3], sh[:LIP + 3])
+    mask = m2
+    t = np.where(t < H, t + D, t)
     sk = 118 + vnoise(W, 9, 53, 3) + vnoise(W, 3, 58, 1)
     sn = vnoise2(W, H, 10, 3, 55)
     for x in range(0, 200):
@@ -725,21 +782,24 @@ def flatten_src(c, lt):
     takes its neighbours' colour, so the snow-ledge lattice reflects as rock with only the broad bands."""
     s = c.copy()
     top = int(lt.max()) + 1
-    # hero east face: snow survives only where it is 2+ rows deep (the joined bands), the rest reflects as
-    # one flat rock colour; this is the flattened LUT for the snow-lattice rock
-    R = np.isin(c, [I['mr0'], I['mr1'], I['mr2'], I['mr3']])
-    S = np.isin(c, [I['snL0'], I['snL1']])
-    sn = S.astype(int)
-    cnt = sn.copy()
-    cnt[1:] += sn[:-1]
-    cnt[:-1] += sn[1:]
-    face = (R | S)
-    face[top:] = False
-    s[face] = np.where(cnt[face] >= 2, I['snL1'], I['mr1'])
-    # north face: the shaded snow reflects as one flat blue, its small rock islands vanish
-    nf_ = np.isin(c, [I['snN0'], I['snN1'], I['mrN0'], I['mrN1']])
-    nf_[top:] = False
-    s[nf_] = I['snN0']
+    # cycle 5 (lead review c4: blocky brown patches in the mirror): the hero reflects with its own structure
+    # (snow ledges, ribs, the north face's shelves), only smoothed by two 3x3 majority passes so 1-px detail
+    # drops out; no binarised snow/rock blocks
+    R = np.isin(c, [I[n] for n in ('mr0', 'mr1', 'mr2', 'mr3', 'snL0', 'snL1', 'snN0', 'snN1', 'mrN0', 'mrN1')])
+    R[top:] = False
+    vals = [I[n] for n in ('mr1', 'mr2', 'mr3', 'snL0', 'snL1', 'snN0', 'snN1', 'mrN0', 'mrN1')]
+    merge = {I['mr0']: I['mr1']}
+    for _ in range(2):
+        g = s.copy()
+        for k, v in merge.items():
+            g[g == k] = v
+        cnts = []
+        for v in vals:
+            m = (g == v).astype(np.int16)
+            p = np.pad(m, 1)
+            cnts.append(sum(p[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1)))
+        best = np.array(vals)[np.argmax(np.stack(cnts), axis=0)]
+        s = np.where(R & (np.max(np.stack(cnts), axis=0) >= 4), best, s)
     a, m, b = s[0:top - 2], s[1:top - 1], s[2:top]
     hit = (a == b) & (m != a)
     s[1:top - 1] = np.where(hit, a, m)
@@ -843,10 +903,11 @@ def near_shore(c, shore, night):
                 d = y - tt[i]
                 # cycle 4: three facets (lit top, a warm cracked middle plane, a shaded right side) so the
                 # slab is not one flat grey shape; a dark crack separates the planes
-                kx = 30 + int(0.7 * (y - 172))
-                if d < 2 + (x // 20) % 2:
+                # cycle 5 (lead review c4: the slab filled the corner): a smaller slab, facets scaled to it
+                kx = xs0 + int(0.5 * (xs1 - xs0)) + int(0.6 * (y - 181))
+                if d < 2 + (x // 14) % 2:
                     n = top_n
-                elif x < 58 + (y - 180) // 3:
+                elif x < xs1 - 12 + (y - 186) // 3:
                     n = mid_n if x < kx else 'sc0'
                     if x == kx and d > 3:
                         n = side_n
@@ -856,7 +917,11 @@ def near_shore(c, shore, night):
             if 0 < i < len(tt) - 1 and x in ():
                 for y in range(tt[i] + 3, min(H, tt[i] + 9)):
                     c[y, x] = I[side_n]
-    slab([(0, 172), (18, 168), (40, 167), (58, 172), (70, 180), (76, 190), (80, 205)], 'sl0', 'sl1', 'sl2')
+    slab([(0, 186), (9, 182), (22, 180), (33, 183), (41, 190), (46, 198), (48, 205)], 'sl0', 'sl1', 'sl2')
+    for x in range(0, 50, 2):                         # turf and sedge grow over the slab's foot (seated)
+        hh = int(r.integers(0, 4))
+        for y in range(H - hh, H):
+            c[y, x] = c[y, x + 1] = I['tf2' if y > H - hh else 'tf1']
     # boulders on the near shore (0.5-2 m), each its own angular shape (cycle 3: no stamped dome), sitting in
     # the turf with a dark contact row; lit facet on the left, shaded facet on the right
     def boulder(x0, y0, w, h, seed=0):
@@ -869,7 +934,7 @@ def near_shore(c, shore, night):
             dl = max(0, (peak - flat // 2) - x) / max(1, peak - x0)
             dr = max(0, x - (peak + flat - flat // 2)) / max(1, x0 + w - peak)
             e = max(dl, dr)
-            top = y0 + int(round(e * h * drop))
+            top = y0 + int(round(e ** 1.7 * h * drop))         # cycle 5: rounded shoulders, not prisms
             for y in range(top, y0 + h):
                 lit = x < ridge
                 n = 'sl0' if y - top < 2 and lit else ('sl1' if lit or y - top < 1 else 'sl2')
@@ -879,9 +944,13 @@ def near_shore(c, shore, night):
     boulder(226, 164, 15, 8, 1)
     boulder(290, 177, 22, 13, 2)
     boulder(103, 190, 12, 7, 3)
-    # cotton grass (Eriophorum scheuchzeri, ref-1, ref-2): thin stems, drooping white tufts, in clumps
+    # cotton grass (Eriophorum scheuchzeri, ref-1, ref-2): white heads on stems rising out of a sedge mass.
+    # cycle 5 (auditor c4: one stamp repeated, 1-px stems): each clump grows from its own sedge tussock (2-px
+    # blades in two values, its own width and height) that hides the lower stems; heads differ in size
+    # (2x2 buds to 4x3 open tufts), height and nod, and stems show only a few pixels above the tussock
     def clump(cx, base, n, hmin, hmax, seed, spread=10):
         q = np.random.default_rng(seed)
+        heads = []
         for k in range(n):
             x = cx + int(q.integers(-spread, spread + 1))
             b = min(H - 1, base + int(q.integers(-3, 3)) + (abs(x - cx) * 3) // max(4, spread))
@@ -890,24 +959,36 @@ def near_shore(c, shore, night):
             for i in range(hgt):
                 xx = x + (lean if i > hgt * 0.55 else 0)
                 c[b - i, xx] = I['stem']
-                if i < hgt * 0.5:                                       # sedge leaves sheathe the lower stem
-                    c[b - i, xx + (1 if (k + i // 3) % 2 else -1)] = I['tf2']
-            hx, hy = x + lean, b - hgt
-            shape = int(q.integers(0, 3))
-            # a fluffy tuft, 3 px wide, hanging a little to the lean side
-            cells = [(-1, 0), (0, 0), (1, 0), (-1, -1), (0, -1), (1, -1), (0, -2)]
-            if shape == 1:
-                cells += [(-1, -2), (2, 0)]
-            elif shape == 2:
-                cells += [(1, -2), (-2, -1)]
+            heads.append((x + lean, b - hgt, int(q.integers(0, 4)), lean))
+        # the tussock: a mound of upright 2-px blades over the stems' lower part
+        tw = 2 * spread + 6
+        th = max(3, int((hmin + hmax) * 0.28) + int(q.integers(-1, 2)))
+        for j in range(0, tw, 2):
+            x = cx - tw // 2 + j
+            u = abs(j - tw / 2) / (tw / 2)
+            bh = max(1, int(round(th * (1 - u ** 2))) + int(q.integers(-1, 2)))
+            yb = min(H - 1, base + 1 + int(u * 3))
+            for i in range(bh):
+                for dx in (0, 1):
+                    if 0 <= x + dx < W and 0 <= yb - i < H:
+                        c[yb - i, x + dx] = I['tf1' if (i >= bh - 1 and j < tw * 0.6) else 'tf2']
+        for (hx, hy, shape, lean) in heads:
+            if shape == 0:                                          # a 2x2 bud
+                cells = [(0, 0), (1, 0), (0, -1), (1, -1)]
+                under = [(0, 1)]
+            elif shape == 1:                                        # a round tuft
+                cells = [(-1, 0), (0, 0), (1, 0), (-1, -1), (0, -1), (1, -1), (0, -2)]
+                under = [(0, 1), (lean or 1, 1)]
+            elif shape == 2:                                        # a wide open tuft, nodding
+                cells = [(-1, 0), (0, 0), (1, 0), (2, 0), (-1, -1), (0, -1), (1, -1), (0, -2), (1, -2)]
+                under = [(0, 1), (1, 1)]
+            else:                                                   # a lopsided tuft
+                cells = [(-2, -1), (-1, 0), (0, 0), (1, 0), (-1, -1), (0, -1), (0, -2)]
+                under = [(-1, 1), (0, 1)]
             for (dx, dy) in cells:
                 c[hy + dy, hx + dx] = I['cg0']
-            c[hy + 1, hx] = I['cg1']                                    # the drooping, shaded underside
-            c[hy + 1, hx + (1 if lean >= 0 else -1)] = I['cg1']
-            # sedge blades at the foot
-            for (dx, dh) in ((-1, 3), (1, 4), (-2, 2), (2, 2)):
-                for j in range(dh):
-                    c[b - j, x + dx] = I['tf2'] if j < dh - 1 else I['tf1']
+            for (dx, dy) in under:
+                c[hy + dy, hx + dx] = I['cg1']                      # the shaded underside
     clump(124, 186, 12, 8, 12, 1, 15)
     clump(166, 180, 4, 5, 8, 2, 4)
     clump(196, 197, 17, 7, 15, 3, 20)
@@ -915,6 +996,7 @@ def near_shore(c, shore, night):
     clump(146, 203, 3, 10, 13, 5, 3)
     clump(232, 184, 2, 5, 7, 6, 2)
     clump(94, 201, 5, 9, 14, 7, 6)
+    clump(62, 196, 7, 8, 13, 8, 8)                 # cycle 5: cotton grass where the big slab used to be
     # a stone cairn on the shore path at the right: stacked flat stones
     y = 177
     for (w, sh) in ((9, 0), (7, 1), (8, 0), (6, -1), (5, 0), (4, 1), (3, 0)):
@@ -931,12 +1013,12 @@ def headlamps(c, f=0):
     """Rope teams leaving the Hornli hut, strung up the lower Hornli ridge (the climb starts 02:45).
     Lamps blink as climbers turn (pixlib headlamp, 30-frame period: seamless in the 60-frame loop)."""
     hx, hy = HUT
-    c[hy, hx + 1] = I['lamp']                                     # lit hut windows
+    c[hy, hx + 1] = I['lamp']                                     # lit hut windows (the hut itself is dark)
     c[hy, hx + 3] = I['lamp']
-    c[hy - 1, hx + 1] = I['lamp']
-    for k, y in enumerate((95, 92, 91, 87, 83, 82, 78)):
-        x = hornli_x(y) - 2
-        if k in (1, 4, 6):
+    # cycle 5 (auditor c4: an evenly spaced string of beads): two rope teams only, irregular, one blinking
+    for k, y in enumerate((90, 81)):
+        x = hornli_x(y) - 2 - k
+        if k == 1:
             headlamp(c, PA, x, y, f + 12 * k, on_frames=(0, 1, 2, 3), period=5, colour='lamp')
         else:
             c[y, x] = I['lamp']
@@ -945,11 +1027,14 @@ def headlamps(c, f=0):
 def frame(f, night):
     c = np.zeros((H, W), np.int16)
     sky(c, night, f)
+    mark('sky', c)
     clouds_back(c, f, night)
     far_ranges(c, night)
     matterhorn(c, night)
+    mark('hero', c)
     if not night:
         banner(c, f)
+        mark('banner', c)
     riffelhorn(c, night)
     right_slope(c)
     # pixlib despeckle on the land above the lake (never on stars, clouds, the hut or lamps)
@@ -960,14 +1045,34 @@ def frame(f, night):
     hx, hy = HUT
     land[hy - 5:hy + 3, hx - 4:hx + 10] = False
     despeckle(c, mask=land)
+    mark('crag', c)
     if night:
         headlamps(c, f)
+        mark('lamps', c)
     lt = lake_lip(c, night, f)
+    mark('lip', c)
     shore = lake(c, lt, night, f)
+    mark('lake', c)
     near_shore(c, shore, night)
+    mark('shore', c)
     if not night:
         choughs(c, f)
+        mark('choughs', c)
     return c
+
+
+class MatterhornScene:
+    """export_scene adapter: .P.cols (the set's palette as RGB tuples) and .frame(fi)."""
+    class _P:
+        pass
+
+    def __init__(self, tod):
+        self.night = tod == 'night'
+        self.P = self._P()
+        self.P.cols = [hexrgb((NIGHT if self.night else DAY)[n]) for n in NAMES]
+
+    def frame(self, fi):
+        return frame(fi, self.night)
 
 
 def choughs(c, f):
@@ -976,38 +1081,47 @@ def choughs(c, f):
 
 
 def banner(c, f):
-    """Banner cloud in the lee (right) of the summit (ref-2, ref-5): a body 3-4 rows deep that thins downwind
-    and tears into loose shreds. It stands in place and puffs: a swell runs along it twice per loop and
-    the shreds at the torn end drift out and re-form (all periodic in NF)."""
-    L = 44
-    ph = (f * 2 % NF) / NF                                  # puff phase, 2 puffs per loop
+    """Banner cloud in the lee (right) of the summit (ref-2, ref-5). Cycle 5 (lead review c4: a flat strip):
+    a ragged plume that leaves the summit block thick and lumpy, tapers downwind with a wavering top and an
+    uneven, shaded underside, and tears into two lumps of decreasing size. It stands in place and puffs:
+    a swell runs along it twice per loop, the torn lumps drift out over half a loop and re-form (periodic in NF)."""
+    L = 40
+    ph = (f * 2 % NF) / NF
     puff_at = ph * L
-    topn = vnoise(L + 8, 4, 142, 1.0)
+    topn = vnoise(L + 8, 3, 142, 1.6)
+    botn = vnoise(L + 8, 5, 143, 1.2)
     for p in range(L):
-        x = 199 + p
-        yb = 45 + (p * 6) // 44                              # base sinks a little downwind
-        th = 5 if p < 12 else (4 if p < 26 else 3)
-        th += topn[p] if p > 4 else 0
+        x = 200 + p
+        s = p / L
+        mid = 43 + (p * 5) // L                                # the plume sinks a little downwind
+        th = 6.5 * (1 - s) ** 0.9 + topn[p] * (1 - s)          # tapering, ragged top
         if abs(p - puff_at) < 3:
-            th += 1                                          # the swell
-        if p in (37, 38):
-            continue                                         # torn: one gap opens in the tail
-        for k in range(max(1, th)):
-            y = yb - k
-            nm = 'cl0' if k >= th - 2 else ('cl1' if k else 'cl2')
-            if p > 34 and k == 0:
-                nm = 'cl1'
+            th += 1
+        top = int(round(mid - th * 0.6))
+        g = (p // 4) * 4
+        thg = 6.5 * (1 - g / L) ** 0.9
+        bot = int(round(43 + (g * 5) // L + thg * 0.4 + botn[g] * (1 - g / L)))   # underside in 4-px steps (no drips)
+        bot = max(bot, int(round(mid)))
+        if bot - top < 1:
+            bot = top + 1                                       # never one row (no hairline)
+        for y in range(top, bot + 1):
+            d = y - top
+            nm = 'cl0' if d <= 1 else ('cl1' if y < bot else 'cl2')
+            if bot - top <= 2:
+                nm = 'cl1' if y == bot else 'cl0'
             c[y, x] = I[nm]
-    # shreds leaving the torn end: two small wisps that drift out over half a loop, then re-form
-    for s, (oy, w0) in enumerate(((-2, 8), (1, 6))):
-        pp = ((f * 2 + s * NF // 2) % (NF * 2)) / (NF * 2.0)  # 0..1, period NF
-        x0 = 245 + int(pp * 14)
-        w = max(3, w0 - int(pp * (w0 - 2)))
-        y = 50 + oy + int(pp * 2)
+    # torn lumps leaving the tail: each 2-3 rows, drifting out over half a loop, then re-forming
+    for s_, (oy, w0, h0) in enumerate(((-1, 7, 3), (2, 5, 2))):
+        pp = ((f * 2 + s_ * NF // 2) % (NF * 2)) / (NF * 2.0)
+        x0 = 244 + s_ * 4 + int(pp * 12)
+        w = max(3, w0 - int(pp * (w0 - 3)))
+        y0 = 47 + oy + int(pp * 2)
+        hh = h0 if pp < 0.6 else 2
         for i in range(w):
-            c[y, x0 + i] = I['cl1']
-            if 0 < i < w - 1 or w <= 3:
-                c[y - 1, x0 + i] = I['cl0']
+            e = min(i, w - 1 - i)
+            t0 = y0 - (hh - 1) + (0 if e >= 1 else 1)
+            for y in range(t0, y0 + 1):
+                c[y, x0 + i] = I['cl1' if y == y0 and hh > 2 else 'cl0']
 
 
 # ------------------------------------------------------------------ output + checks
@@ -1031,8 +1145,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--no-loop', action='store_true')
+    ap.add_argument('--export', default=None, help='also write the app layer folder (summit-pixel-layers/1) here')
+    ap.add_argument('--check', action='store_true', help='with --export: recompose every loop frame from the files')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        res = export_scene(lambda tod: MatterhornScene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                           1000 // FPS, check=a.check)
+        print('export', a.export, 'differing pixels per set (recomposed from the files):', res)
     for hh, night in (('12.00', False), ('21.00', True)):
         c = frame(0, night)
         to_img(c, night, 1).save(os.path.join(a.out, 'matterhorn-h%s-native.png' % hh))
