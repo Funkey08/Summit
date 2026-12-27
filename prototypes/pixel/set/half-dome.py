@@ -553,32 +553,43 @@ def paint_foreground(P, img, night):
         cc = np.where(top, g[1], np.where(foot, g[3], g[2]))
         c = np.where(inside, cc, c)
     c = np.where(d < 1, g[1], c)
-    # manzanita / huckleberry-oak mats: lumpy flat-topped mats, lit tops, dark undersides, red stems
-    mats = [(166, 197, 12, 5), (214, 192, 9, 4), (250, 190, 7, 3), (300, 200, 18, 6), (186, 203, 10, 4)]
+    # c7 (findings-c6: mats were flat-topped green blocks of one construction): manzanita / huckleberry-oak
+    # shrubs as clusters of rounded domes of different width and height (cosine profile, ragged by a little
+    # noise), lit on the upper left, shaded on the lower right, dark red stems showing at the foot in places
+    mats = [(166, 199, 12, 6), (214, 193, 9, 4), (250, 191, 7, 4), (300, 202, 18, 7), (186, 205, 10, 5)]
     rm = rng(97)
+    hn = vnoise(98)
     for mx, my, rx, ry in mats:
-        # c5: a mat is 3-4 overlapping lobes of different height (lumpy crown), lit only on the lobes' tops
-        inside = np.zeros((H, W), dtype=bool)
-        lit_top = np.zeros((H, W), dtype=bool)
-        nl = 3 + int(rm.random() * 2)
-        for j in range(nl):
-            lx = mx - rx * 0.6 + rx * 1.2 * (j + 0.5) / nl + (rm.random() - 0.5) * rx * 0.25
-            lry = ry * (0.75 + rm.random() * 0.5)
-            lrx = rx / nl * (1.1 + rm.random() * 0.5)
-            ly = my + ry * 0.2 - lry * 0.2
-            e = ((XC - lx) / lrx) ** 2 + ((YC - ly) / lry) ** 2 + (n2(XC * 0.6, YC * 0.6) - 0.5) * 0.4
-            lobe = (e < 1) & (YC <= my + ry * 0.55)
-            inside |= lobe
-            lit_top |= lobe & (YC < ly - lry * 0.45)
-        k = np.where(lit_top, manz[0], np.where(YC > my + ry * 0.25, manz[2], manz[1]))
-        c = np.where(inside, k, c)
-        below_in = np.zeros_like(inside)
-        below_in[:-1] = inside[1:]
-        below2 = np.zeros_like(inside)
-        below2[:-2] = inside[2:]
-        c = np.where(inside & ~below2, manz[2], c)                      # c5: shaded underside, 2 rows
-        stem = inside & ~below_in & (np.abs(((XC - mx) % 5) - 2.5) < 0.5)   # red stems at the foot
-        c = np.where(stem, P('stem'), c)
+        domes = []
+        nd = 2 + int(rm.random() * 2) + (rx > 14)
+        for j in range(nd):
+            dx_ = mx - rx * 0.7 + rx * 1.4 * (j + 0.5) / nd + (rm.random() - 0.5) * rx * 0.3
+            domes.append((dx_, rx / nd * (1.0 + rm.random() * 0.6), ry * (0.6 + rm.random() * 0.5)))
+        domes.sort(key=lambda q: q[2])
+        for dx_, w_, h_ in domes:
+            for x in range(int(dx_ - w_), int(dx_ + w_) + 1):
+                if not 0 <= x < W:
+                    continue
+                u = (x + 0.5 - dx_) / w_
+                if abs(u) > 1:
+                    continue
+                hh = int(round(h_ * math.cos(u * math.pi / 2) ** 0.7 + (hn(x * 0.8 + dx_) - 0.5) * 1.4))
+                if hh < 1:
+                    continue
+                yb = int(my)
+                for k in range(hh + 1):
+                    y = yb - k
+                    if not 0 <= y < H:
+                        continue
+                    if k == 0:
+                        col = P('stem') if (abs(u) < 0.5 and (x % 4 == 1)) else manz[2]
+                    elif k >= hh - 1 and u < 0.3:
+                        col = manz[0]
+                    elif u > 0.4 or k <= 1:
+                        col = manz[2]
+                    else:
+                        col = manz[1]
+                    c[y, x] = col
     img[m] = c[m]
     # the left foreground: a granite knob under the Jeffrey pine, with mats (ref-5)
     knob = prof([(0, 176), (14, 172), (30, 174), (46, 182), (58, 193), (66, 205)], 95, 0.8, 4)
@@ -611,16 +622,22 @@ def paint_foreground(P, img, night):
 
 
 def paint_railing(P, img):
-    """The brown steel railing along the overlook's lip (ref-2): posts every 13 px, two rails, ~1 m."""
+    """The brown steel railing along the overlook's lip (ref-2): posts every 13 px, two rails, ~1 m.
+    c7 (findings-c6: 1-px rails stepping with the ground, posts ending in mid-air): two 2-row rails that run
+    level along a smoothed lip, 2-px posts set into the platform (their feet one row into the gravel)."""
     rail = P.ramp('rail')
     x0, x1 = 196, 318
+    ap = np.convolve(np.pad(APRON, 8, mode='edge'), np.ones(17) / 17, mode='same')[8:-8]
     for x in range(x0, x1 + 1):
-        base = int(round(APRON[x])) - 1
-        img[base - 5, x] = rail[0]
-        img[base - 2, x] = rail[1]
-        if (x - x0) % 13 == 0:
-            for y in range(base - 5, base + 1):
-                img[y, x] = rail[1] if y > base - 5 else rail[0]
+        base = int(round(ap[x])) - 1
+        for y in (base - 6, base - 5):
+            img[y, x] = rail[0] if y == base - 6 else rail[1]
+        for y in (base - 3, base - 2):
+            img[y, x] = rail[1]
+        if (x - x0) % 13 in (0, 1):
+            foot = max(base + 1, int(round(APRON[x])))
+            for y in range(base - 6, foot + 1):
+                img[y, x] = rail[0] if (x - x0) % 13 == 0 and y < base - 4 else rail[1]
 
 
 def conifer_tufts(img, P, cx, base, h, r, kind):
@@ -770,6 +787,15 @@ class Scene:
             src = land.copy()
             for a, b in lut.items():
                 land[(src == a) & ~capzone] = b
+            # c7 (findings-c6: the night platform was nearly as light as the dome): the overlook in front lies
+            # one more step down, so the moonlit cap stays the brightest land
+            sand = P.ramp('sand')
+            fg = (YC >= APRON[XX] - 8) | ((XC < 64) & (YC > 171 + np.clip(XC - 30, 0, 40) * 0.6))
+            lut2 = {g[i]: g[min(5, i + 1)] for i in range(6)}
+            lut2.update({sand[0]: sand[1], sand[1]: g[5]})
+            src = land.copy()
+            for a, b in lut2.items():
+                land[(src == a) & fg] = b
         self.stars = star_field(5, 140, 70)
 
     def frame(self, fi):
