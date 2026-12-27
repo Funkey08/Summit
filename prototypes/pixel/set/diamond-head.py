@@ -168,15 +168,23 @@ class Scene:
                     lit = u < lu and y < tt + lw + (u < lu - 0.6)
                     img[y, xx] = pk[0] if lit else pk[1] if y < base - 1 else pk[2]
             x += int(rad * 1.4) + int(r.random() * 3)
-        for px in (150, 171, 188, 232):                      # far-shore palms (~25 m at ~2.5 km: ~9 px)
-            for y in range(HZ - 10, HZ - 3):
-                img[y, px] = pk[2]
-                img[y, px + 1] = pk[2]
-            for dx in range(-4, 6):                          # a drooping star of fronds, 2 rows
-                yy = HZ - 12 + (abs(dx - 0.5) > 2.5) + (abs(dx - 0.5) > 3.5)
-                img[yy, px + dx] = pk[1]
-                if abs(dx - 0.5) < 3:
-                    img[yy + 1, px + dx] = pk[2]
+        pr = rng(43)                                         # far-shore coconut palms (~25 m at ~2.5 km: ~9 px),
+        for (px, ph) in ((98, 9), (103, 11), (144, 8), (149, 11), (155, 9), (170, 10), (175, 8),   # in groups of
+                         (190, 11), (230, 9), (235, 11), (241, 8)):                             # varied height
+            lean = int(pr.random() * 3) - 1
+            for y in range(HZ - ph, HZ - 3):
+                xo = px + (lean if y < HZ - ph + 3 else 0)
+                img[y, xo] = pk[2]
+                img[y, xo + 1] = pk[2]
+            cx_ = px + lean
+            sp = 3 + int(pr.random() * 2)
+            for dx in range(-sp, sp + 2):                    # drooping fronds: arms arch down from a raised heart
+                a_ = max(0.0, abs(dx - 0.5) - 0.5)
+                yy = HZ - ph - 2 + int(round(a_ * a_ / sp * 0.9)) + (a_ >= sp - 0.5 and pr.random() < 0.5)
+                img[yy, cx_ + dx] = pk[1]
+                img[yy + 1, cx_ + dx] = pk[2]
+            img[HZ - ph - 3, cx_] = pk[1]
+            img[HZ - ph - 3, cx_ + 1] = pk[1]
         self.lights = []
         # Gold Coast condos (8-15 storeys at ~2.8 km: 5-9 px) under the seaward shoulder
         for (x0, w, h) in ((246, 9, 7), (257, 7, 9), (266, 11, 6), (280, 8, 8)):
