@@ -204,7 +204,7 @@ class Scene:
                     fg[y, x] = sa[0] if d < 2 else sa[1] if d < 6 + 4 * n2(x * 0.05) else sa[2]
                     continue
                 dd = (y - HZ) / float(H - HZ)
-                reef = nz(x * 0.06 + 20) + 0.6 * (n2(y * 0.3) - 0.5) > 0.58 and 0.18 < dd < 0.5
+                reef = nz(x * 0.03 + 20) > 0.42 and 0.2 + 0.1 * n2(x * 0.05) < dd < 0.36 + 0.12 * nz(x * 0.045 + 5)
                 k = 4 if y < HZ + 2 else 3 if dd < 0.1 + 0.04 * nz(x * 0.05) else 2 if reef else 1 if dd < 0.5 + 0.1 * n2(x * 0.03) else 0
                 fg[y, x] = wa[k]
                 if 0 < shore - y < 2:
@@ -224,6 +224,19 @@ class Scene:
                     yy = yc + j
                     if 0 <= yy < H and fg[yy, x] in wa:
                         fg[yy, x] = fo[0] if j < th else fo[1]
+        # an outrigger canoe (OC6, ~13 m) about 1 km out, just under the far shore (notes: ~10 art px), and a few
+        # swimmers' heads in the shallows; day only
+        if not self.night:
+            hull, ama = P.ramp('trunk')[1], P.ramp('sand')[3]
+            for x in range(160, 171):
+                fg[143, x] = hull if 161 <= x <= 169 else fg[143, x]
+            for x in (162, 165, 168):
+                fg[142, x] = P.ramp("tower")[3]                 # paddlers
+            for x in range(161, 169):
+                fg[145, x] = ama if x in (161, 162, 167, 168) else fg[145, x]   # the ama on its booms
+            for (hx, hy) in ((118, 166), (126, 168), (178, 163)):
+                for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                    fg[hy + dy, hx + dx] = P.ramp('trunk')[1] if dy == 0 else P.ramp('water')[2]
         # two leaning coconut palms on the right (18-25 m, close: tall), trunks 2-3 px, fronds drooping
         pa, tr = P.ramp('palm'), P.ramp('trunk')
         for (bx, by, ht, lean) in ((300, 205, 120, -0.35), (276, 205, 92, -0.22)):
