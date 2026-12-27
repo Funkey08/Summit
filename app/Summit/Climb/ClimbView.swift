@@ -293,11 +293,11 @@ struct ClimbCaption: View {
                 Spacer(minLength: 8)
                 HoldButton(title: "Hold to turn back", duration: 1.4, printed: true, printInk: print) { model.turnBack() }
             }
-            .padding(.top, 10)
+            .padding(.top, 10 + place.rise / 2)
             .overlay(alignment: .top) {
                 Rectangle().fill(print.opacity(0.4)).frame(height: 1)
             }
-            .padding(.top, 9 + place.rise)
+            .padding(.top, 9 + place.rise / 2)
         }
         .frame(width: Self.width, alignment: .leading)
         .printHalo(light: light)
