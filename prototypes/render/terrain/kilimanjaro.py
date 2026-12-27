@@ -9,7 +9,7 @@ import sys
 import time
 
 import numpy as np
-from PIL import ImageDraw
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
@@ -108,6 +108,40 @@ def extras(style, cloud_seed=4):
             yc = y_hi + band * (0.45 + 0.35 * math.sin(x / W * 4.3 + 0.7) + rng.uniform(-0.12, 0.12))
             clusters.append((x, x + cw, yc, band * rng.uniform(0.55, 1.15)))
             x += cw + W * rng.choice([0.0, 0.0, rng.uniform(0.03, 0.09)])
+        if style.get("cloud_belt", True):
+            # cycle 9 (blind reviews: "puff clouds in rows across slopes" lose): ONE continuous belt at the same
+            # altitude: a smooth upper envelope of cosine lobes of very different widths, thinning to nothing in
+            # two gaps, a gently wandering flat underside, a lit top band over a shaded body (no ellipses)
+            xs = np.arange(W, dtype=np.float64)
+            top = np.zeros(W)
+            lx = -0.05 * W
+            while lx < 1.05 * W:
+                lw = W * rng.choice([rng.uniform(0.012, 0.02), rng.uniform(0.02, 0.032), rng.uniform(0.035, 0.05)])
+                u = np.clip((xs - lx) / lw, -1, 1)
+                lift = band * rng.uniform(0.0, 0.25)
+                top = np.maximum(top, np.where(np.abs(xs - lx) < lw, lift + lw * 0.8 * np.sqrt(1 - u * u), 0))
+                lx += lw * rng.uniform(0.6, 0.95)
+            top = np.minimum(top, band * 0.9)
+            thick = np.ones(W)
+            for gx, gw in ((0.22, 0.05), (0.78, 0.035)):  # two gaps of open forest, belt ends taper into them
+                t = np.clip((np.abs(xs / W - gx) - gw) / 0.06, 0, 1)
+                thick *= t * t * (3 - 2 * t)
+            base = y_hi + band * (0.95 + 0.12 * np.sin(xs / W * 3.1 + 0.4)) - band * 0.12 * (1 - thick)
+            hgt = (band * 0.1 + top) * thick ** 0.6          # rounded tapering ends (no beaks, no loaf walls)
+            ytop = base - hgt
+            ylit = ytop + np.minimum(hgt * 0.55, band * 0.35)
+            arr = np.asarray(img).astype(np.float32)
+            rows = np.arange(H, dtype=np.float64)[:, None]
+
+            def cover(y0, y1):                               # vertical anti-aliased coverage of [y0, y1)
+                return np.clip(np.minimum(rows + 1, y1[None, :]) - np.maximum(rows, y0[None, :]), 0, 1)
+            body = cover(ytop, base)[..., None]
+            lit = cover(ytop, ylit)[..., None]
+            arr = arr * (1 - body) + np.array(shade, np.float32) * body
+            arr = arr * (1 - lit) + np.array(light, np.float32) * lit
+            img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+            dr = ImageDraw.Draw(img)
+            clusters = []
         for x0, x1, yc, hgt in clusters:
             n = max(2, int((x1 - x0) / (W * 0.035)))
             px = np.sort(rng.uniform(x0, x1, n))
