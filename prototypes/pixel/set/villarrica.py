@@ -201,17 +201,21 @@ class Scene:
                 back = int(r.integers(0, 2)) * (2 + int(r.integers(0, 3)))   # some stand further back
                 items.append(('coigue', xs + int(r.integers(0, 4)), int(6 + gv * 13 + r.integers(0, 3)), back))
             xs += 5 + int(r.integers(0, 6)) + (6 if gv < 0.35 else 0)
-        for px in (34, 38, 96, 101, 168, 173, 177, 244, 290, 295):
-            items.append(('poplar', px, 17 + int(r.integers(0, 5)), int(r.integers(0, 3))))
-        houses = [(44, 13, 5), (60, 10, 4), (114, 14, 5), (136, 10, 4), (188, 12, 5), (210, 15, 6), (250, 12, 5),
-                  (302, 12, 4)]
-        upslope = {1: 6, 3: 5, 6: 7}                              # a few chalets up the slope, behind front trees
+        # pm10 (lead pm9: 'chalets and poplars stamped in a row'): poplars as one windbreak row of uneven heights,
+        # a pair and a few singles; houses in three clusters among the trees, staggered up the slope, varied
+        for (px, ph, pb) in ((26, 21, 2), (30, 18, 2), (34, 22, 1), (39, 16, 2), (122, 19, 0), (229, 17, 1),
+                             (233, 21, 0), (281, 15, 2)):
+            items.append(('poplar', px, ph, pb))
+        houses = [(44, 12, 5), (57, 9, 4), (68, 11, 5), (150, 10, 4), (184, 14, 5), (203, 10, 4), (214, 9, 4),
+                  (292, 12, 5), (306, 9, 4)]
+        upslope = {1: 7, 2: 3, 5: 6, 8: 5}                        # chalets up the slope, behind front trees
+        blocks = (4, 7)                                            # two 3-storey apartment blocks by the water
 
         def draw_house(j):
             hx, hw, hh = houses[j]
             before = img.copy()
             base = SH - 3 - upslope.get(j, 0)
-            if j in (2, 5):                                        # two 3-storey apartment blocks by the water
+            if j in blocks:
                 house(img, hx, base, hw, 8, P, roof="flat", walls=('block', 0, 1), roof_ramp='roof',
                       night=night, lights=lights, r=r, win_p=0.8, storeys=3)
             else:
@@ -235,6 +239,14 @@ class Scene:
                     hw = 1 if k < 2 or k > h - 4 else 2
                     for dx in range(-hw, hw + 1):
                         put(img, x0 + dx, base - k, pp[0] if dx < 0 else (pp[1] if dx == 0 else pp[2]))
+        # pm10 (lead pm9: 'barcode reflections'): the coigue trunks stood in a row of dark bars along the shore and
+        # doubled in the mirror; hide them in a dark understory (shrubs, ferns) as in ref-4
+        trset = set(int(v) for v in P.ramp('trunk'))
+        und = vnoise2(77)
+        for y in range(SH - 12, SH):
+            for x in range(W):
+                if int(img[y, x]) in trset:
+                    img[y, x] = fo[2] if und(x * 0.15, y * 0.4) > 0.45 else fo[1]
         for j in range(len(houses)):
             if j not in upslope:
                 draw_house(j)
