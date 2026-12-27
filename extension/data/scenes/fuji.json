@@ -378,7 +378,9 @@
       "twin": 0
      }
     }
-   ]
+   ],
+   "look": "blocks",
+   "dayWindows": 0.75
   },
   {
    "type": "skyline",
@@ -430,7 +432,9 @@
       "twin": 0
      }
     }
-   ]
+   ],
+   "look": "blocks",
+   "dayWindows": 0.75
   },
   {
    "type": "headlamps",

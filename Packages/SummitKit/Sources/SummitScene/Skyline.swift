@@ -160,7 +160,9 @@ extension BuildContext {
                 let share = L["dayWindows"]?.number ?? e.num("dayWindows") ?? 0.75
                 for (i, b) in buildings.enumerated() {
                     let o = cityBlock(b, VX: VX, HY: HY, dayShare: share, windowScale: spec.windowScale)
-                    appendArt(o.shapes, windows: b.windows, haze: spec.haze, depth: yb - 0.5 + Double(i) * 1e-7, stage: stage)
+                    // about one building in nine stays dark at night (a hash of its place: no draw from the stream)
+                    let dark = Int(abs(Double(b.box.minX)) * 7) % 9 == 0
+                    appendArt(o.shapes, windows: dark ? [] : b.windows, haze: spec.haze, depth: yb - 0.5 + Double(i) * 1e-7, stage: stage)
                 }
             } else {
                 append(DepthItem(depth: yb - 0.5, kind: .skyline(SkylineLayer(index: li, buildings: buildings, haze: spec.haze))), stage)
@@ -425,6 +427,7 @@ extension BuildContext {
         guard groundY(on: onName, x: (from + to) / 2, t: t) != nil else { skipped.insert("skyline.on.\(onName)"); return }
         let metres = L["metres"]?.bool ?? e["metres"]?.bool ?? false
         let homes = L["homes"]?.bool ?? e["homes"]?.bool ?? false
+        let blocks = (L["look"]?.string ?? e.str("look")) == "blocks" && !spec.mass && spec.detail >= 0.5
         let (k0, k1) = pairOf(L["sink"]) ?? (L["sink"]?.number).map { ($0, $0) } ?? (1, 3)
         var x = from - r.next() * spec.width.1 * 0.5
         var guardN = 0
@@ -457,7 +460,17 @@ extension BuildContext {
             }
             if spec.detail < 0.5 || spec.mass { b.shade = []; b.lit = [] }
             if !r.chance(spec.lit) { b.windows = Array(b.windows.prefix(b.windows.count / 5)) }
-            append(DepthItem(depth: yb - 0.5, kind: .skyline(SkylineLayer(index: li, buildings: [b], haze: spec.haze))), g0.stage)
+            if blocks, let g = artGround(onName) {
+                // the `blocks` look on a ground (towers among a town's houses): drawn in the town's order, and left out
+                // where a nearer ground would hide their walls, like the town's own houses
+                if !coveredByNearer(g, x + w / 2, yb, margin: h * 0.3) {
+                    let o = cityBlock(b, VX: e.num("vanish") ?? 800, HY: e.num("horizon") ?? (yb - 6),
+                                      dayShare: L["dayWindows"]?.number ?? e.num("dayWindows") ?? 0.75, windowScale: spec.windowScale)
+                    appendArt(o.shapes, windows: b.windows, haze: spec.haze, depth: townDepth(g, yb), stage: g.stage)
+                }
+            } else {
+                append(DepthItem(depth: yb - 0.5, kind: .skyline(SkylineLayer(index: li, buildings: [b], haze: spec.haze))), g0.stage)
+            }
             x += w + r.range(spec.gap.0, spec.gap.1) * s
         }
     }

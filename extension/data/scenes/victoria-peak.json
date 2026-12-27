@@ -494,7 +494,9 @@
      "layer": 8,
      "haze": 0.06
     }
-   ]
+   ],
+   "look": "blocks",
+   "dayWindows": 0.75
   },
   {
    "type": "boats",

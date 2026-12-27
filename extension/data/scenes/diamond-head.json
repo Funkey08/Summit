@@ -156,8 +156,8 @@
    "species": "park",
    "crowns": 24,
    "scale": [
-    2.8,
-    5.0
+    2.0,
+    3.4
    ],
    "crownHaze": 0.14
   },
@@ -186,8 +186,8 @@
     {
      "haze": 0.22,
      "height": [
-      10,
-      20
+      37,
+      46
      ],
      "width": [
       14,
@@ -206,7 +206,9 @@
      }
     }
    ],
-   "landmarks": []
+   "landmarks": [],
+   "look": "blocks",
+   "dayWindows": 0.75
   },
   {
    "type": "skyline",
@@ -237,8 +239,8 @@
     {
      "haze": 0.3,
      "height": [
-      18,
-      30
+      42,
+      54
      ],
      "width": [
       10,
@@ -261,23 +263,23 @@
      "profile": [
       [
        1250,
-       22
+       28
       ],
       [
        1330,
-       44
+       57
       ],
       [
        1400,
-       38
+       51
       ],
       [
        1460,
-       30
+       44
       ],
       [
        1500,
-       16
+       26
       ]
      ],
      "width": [
@@ -299,7 +301,9 @@
      }
     }
    ],
-   "landmarks": []
+   "landmarks": [],
+   "look": "blocks",
+   "dayWindows": 0.75
   },
   {
    "type": "boats",

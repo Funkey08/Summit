@@ -391,6 +391,30 @@ extension BuildContext {
         appendArt(shapes, haze: e.num("haze") ?? 0, clip: g.clip, depth: g.flatDepth, stage: g.stage)
     }
 
+    /// `plan`: flat built shapes lying on a ground (pools, basins, paved courts, brick terraces), given in frame
+    /// coordinates `[[x, y], ...]` in drawing order: `{"on": "gardens", "shapes": [{"ink": "water", "points": [...]}]}`.
+    /// They draw right after the ground, before anything standing on it, clipped to its visible part; a generator
+    /// works out the perspective (tools/scenes/sigiriya_garden.py).
+    func planElement(_ e: SceneComposition.Element) {
+        guard let g = artGround(e.str("on")) else { skipped.insert("plan.on"); return }
+        var shapes: [ArtShape] = []
+        for sh in e["shapes"]?.array ?? [] {
+            let poly = (sh["points"]?.array ?? []).compactMap { v -> CGPoint? in
+                guard let a = v.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+                return CGPoint(x: x, y: y)
+            }
+            guard poly.count > 2, let key = seasonalValue(sh["ink"])?.string else { continue }
+            let ink: ArtInk
+            if let m = sh["mix"]?.array, m.count >= 2, let k = m[0].string, let a = m[1].number {
+                ink = ArtInk(key, mix: k == "ground" ? g.ink : k, a, shift: sh["shift"]?.number ?? 0)
+            } else {
+                ink = ArtInk(key == "ground" ? g.ink : key, shift: sh["shift"]?.number ?? 0)
+            }
+            shapes.append(ArtShape([poly], ink))
+        }
+        appendArt(shapes, haze: e.num("haze") ?? 0, clip: g.clip, depth: g.flatDepth + 0.0008, stage: g.stage)
+    }
+
     /// The outward normal faces up for a clockwise outline in y-down screen coordinates.
     static func isClockwise(_ p: [CGPoint]) -> Bool {
         var s = 0.0

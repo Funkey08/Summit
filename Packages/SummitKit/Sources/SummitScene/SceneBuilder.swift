@@ -278,7 +278,21 @@ final class BuildContext {
         let specs = faceSpecs(mo?["faces"])
         for (i, L) in layers.enumerated() {
             guard L.ridge.count >= 3 else { continue }
-            let ridge = L.ridge.map { $0.isFinite ? $0 : 900 }
+            var ridge = L.ridge.map { $0.isFinite ? $0 : 900 }
+            // `mountain.profile`: a hand-drawn outline replacing the hero's ridge over its x range (Sigiriya's sheer
+            // inselberg, which the 30 m DEM smears into a dome)
+            if i == peak, let prof = mo?["profile"]?.array {
+                let pts = prof.compactMap { v -> CGPoint? in
+                    guard let a = v.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+                    return CGPoint(x: x, y: y)
+                }.sorted { $0.x < $1.x }
+                if pts.count >= 2 {
+                    for j in ridge.indices {
+                        let x = Double(j) * 4
+                        if x >= Double(pts[0].x) && x <= Double(pts[pts.count - 1].x) { ridge[j] = Geo.yAt(pts, x) }
+                    }
+                }
+            }
             var layer: RidgeLayer
             if i < peak {
                 let pts = Geo.rdp(Geo.ridgePoints(ridge), 3)
@@ -309,6 +323,15 @@ final class BuildContext {
                 if let mat = seasonalValue(mo?["material"])?.string {
                     layer.bands.append(RidgeBand(polygon: [CGPoint(x: -10, y: -10), CGPoint(x: 1610, y: -10), CGPoint(x: 1610, y: 910), CGPoint(x: -10, y: 910)],
                                                  material: mat, haze: mo?["materialHaze"]?.number ?? 0))
+                }
+                // `mountain.bands`: areas of another material on the hero (a cliff's coloured stripe), clipped to it
+                for b in mo?["bands"]?.array ?? [] {
+                    let poly = (b["points"]?.array ?? []).compactMap { v -> CGPoint? in
+                        guard let a = v.array, a.count >= 2, let x = a[0].number, let y = a[1].number else { return nil }
+                        return CGPoint(x: x, y: y)
+                    }
+                    guard poly.count > 2, let mat = seasonalValue(b["material"])?.string else { continue }
+                    layer.bands.append(RidgeBand(polygon: poly, material: mat, haze: b["haze"]?.number ?? mo?["materialHaze"]?.number ?? 0))
                 }
                 if let fo = mo?["forest"], (fo["layer"]?.string ?? "hero") == "hero" {
                     layer.forest = makeForest(fo, ridge: ridge, base: base, seed: 101)

@@ -1270,7 +1270,21 @@
      "cedar",
      "fresh"
     ]
-   }
+   },
+   "plazas": [
+    [
+     1008,
+     656,
+     70,
+     3.2
+    ],
+    [
+     995,
+     674,
+     118,
+     5.5
+    ]
+   ]
   },
   {
    "type": "wood",
@@ -1385,61 +1399,97 @@
   },
   {
    "type": "skyline",
+   "name": "lonsdale",
+   "look": "blocks",
+   "vanish": 820,
+   "horizon": 605.0,
    "y": 674,
-   "from": 860,
-   "to": 1130,
-   "lights": 0.3,
+   "from": 885,
+   "to": 1105,
+   "lights": 0.45,
+   "dayWindows": 0.8,
    "tones": [
-    [
-     "wall.concrete",
-     3
-    ],
     [
      "glass",
      3
     ],
     [
+     "wall.concrete",
+     3
+    ],
+    [
      "wall.cream",
-     1.5
+     1.6
+    ],
+    [
+     "wall.white",
+     1.2
     ],
     [
      "wall.stone",
-     1.4
+     0.8
     ]
    ],
    "layers": [
     {
-     "haze": 0.46,
+     "on": "lowerslopes",
+     "t": 0.444,
+     "from": 945,
+     "to": 1070,
      "height": [
-      7,
-      19
+      24.7,
+      56.4
      ],
+     "tall": 0.14,
      "width": [
-      7,
+      12.4,
+      19.1
+     ],
+     "gap": [
+      4,
       14
      ],
-     "gap": [
-      3,
-      16
+     "sink": [
+      0.5,
+      1.5
      ],
-     "lift": 2.5,
-     "tall": 0.15
+     "haze": 0.14,
+     "lit": 0.7,
+     "windows": 0.8,
+     "roofs": {
+      "flat": 0.7,
+      "setback": 0.3
+     }
     },
     {
-     "haze": 0.36,
+     "on": "lowerslopes",
+     "t": 0.917,
+     "from": 885,
+     "to": 1105,
      "height": [
-      4,
-      9
+      33.0,
+      75.1
      ],
+     "tall": 0.14,
      "width": [
-      10,
-      22
+      16.5,
+      25.5
      ],
      "gap": [
-      8,
-      30
+      2,
+      10
      ],
-     "lift": 0.6
+     "sink": [
+      0.5,
+      1.5
+     ],
+     "haze": 0.1,
+     "lit": 0.7,
+     "windows": 0.8,
+     "roofs": {
+      "flat": 0.7,
+      "setback": 0.3
+     }
     }
    ],
    "landmarks": []
@@ -1449,7 +1499,7 @@
    "asset": "structure/crane-a",
    "on": "farshore",
    "x": 760,
-   "h": 34,
+   "h": 66,
    "sink": 1
   },
   {
@@ -1457,7 +1507,7 @@
    "asset": "structure/crane-a",
    "on": "farshore",
    "x": 792,
-   "h": 28,
+   "h": 58,
    "sink": 1
   },
   {
@@ -1465,7 +1515,7 @@
    "asset": "structure/crane-a",
    "on": "farshore",
    "x": 1260,
-   "h": 30,
+   "h": 61,
    "sink": 1
   },
   {

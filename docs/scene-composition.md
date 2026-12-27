@@ -108,6 +108,12 @@ fades it. `layer` is `"hero"` (default) or `"near"`.
 "mountain": { "material": "leaf", "forest": { "from": 0.1, "to": 1.0, "leaf": "leafDark", "crown": 10, "haze": 0.3 } }
 ```
 
+**A hand-drawn outline (`profile`) and coloured areas (`bands`).** When the DEM smears a landform (Sigiriya's
+sheer inselberg comes out of the 30 m DEM as a dome), `profile: [[x, y], ...]` redraws the hero's ridge over its
+x range (sorted by x, straight segments; the DEM ridge stays outside it, so start and end on it). `bands:
+[{"points": [[x, y]...], "material": "soil", "haze": 0.1}]` paints areas of another material on the hero, clipped
+to it: stains down a cliff, a gallery's plaster band. Generator: `tools/scenes/sigiriya_garden.py`.
+
 ### `water` (lakes and harbours; the mountain file decides whether there is water)
 
 `{"reflect": true, "wind": 9, "glitter": true}`: the mirrored peak (switch it off for a busy
@@ -206,7 +212,8 @@ promenade). Smoothed through the points; extended to the frame sides.
 `mat.concrete` (a landscape material), `leaf.<key>.<0-2>`. `"mix": ["ground2", 0.5]` blends a
 second ink. `scale` sets the default frame units per metre for things on it (12).
 Draw the line by hand: a gentle rise toward one side, a dip; never a ruler line, never noise.
-`"sharp": true` skips the smoothing: straight edges and crisp corners for built things (a walled
+A `plain` takes `depth` to move it in the drawing order (Sigiriya's garden plain draws after the far tree band
+whose line lies just below its far edge). `"sharp": true` on a bank skips the smoothing: straight edges and crisp corners for built things (a walled
 pool, a paved path; Sigiriya's water garden). The spline overshoots at sharp corners into little
 ears and loops, and doubled corner points make it worse. The points are sorted by x, so a side
 can lean outward going down but never back inward.
@@ -315,6 +322,17 @@ base: farther layers higher), `tall` (share of 20-45 % taller buildings), `windo
 size), `detail` (0 = no shade/lit edge), `lit` (share of buildings lit at night),
 `roofs` (weights of `flat`, `setback`, `boxes`, `slant`, `mast`, `crown`, `twin`), `tones`.
 Neighbours share a tone for a few buildings (one block, one era), so streets read as runs.
+`look: "blocks"` draws every building of the detailed layers the way a grid town draws its blocks (front face,
+side face toward `vanish`, roof seen from above below `horizon` or a cornice above it, setback tiers and roof boxes
+as boxes, sparse punched windows by day, floor bands on glass), in the towns' inks, so a city and the villages of
+one view read as one hand (the user's choice, "cities like the towns", option A). `mass` and `detail: 0` layers
+stay flat silhouettes behind. A layer `on` a ground (with `t` on a plain) stands its towers on it in the town's
+drawing order, and leaves out the ones a nearer ground would hide.
+**Size towers against their neighbours**: at one distance, a 7 m house, a 22 m palm and a tower share one metre
+scale, with small things drawn larger than true so they read and the exaggeration fading for big ones: tower =
+house height x (metres / 7)^0.75, so a 25-storey tower stands about six houses tall and stays modest against the
+mountain (`tools/scenes/cities_a.py`: Lonsdale under Grouse sized from the town's own floor height, Waikiki's
+condos against Kapiolani's palms, Quito's towers against the houses on Pichincha's slope).
 Landmarks: `city/highrise-b` (Bank of China Tower), `city/ifc-a` (Two IFC),
 `city/the-center-a` (The Center), `city/highrise-a/c/d` and `city/block-a..d` (generic).
 **Scale towers by real distance and keep the mountain dominant**: the hero's slope must stay
@@ -466,6 +484,15 @@ monastery, gergeti, darchor) at `x` on a bank or plain, `h` frame units tall (or
 
 **`boats`**: `{"lanes": [{"asset": "boat/ferry-a", "y": 712, "size": 9, "period": 230,
 "reverse": false, "offset": 0}]}`, sizes by distance (farther lanes higher and smaller).
+
+**`plan`**: flat built shapes lying on a ground, in frame coordinates, drawn right after the ground and before
+anything standing on it, clipped to its visible part: pools, basins, paved courts, brick terraces, steps.
+`{"type": "plan", "on": "gardens", "shapes": [{"ink": "water", "mix": ["sky1", 0.18], "points": [[x, y]...]}]}`
+(`ink` is a theme ink; `"ground"` as an ink or a mix means the ground's own colour). Work out the perspective in a
+generator: for an eye at h metres, y = horizon + (h - z) * fy / D and x = vanish + X * fx / D for a point X metres
+across, D ahead and z up (fx, fy: the projection's px per radian). Sigiriya's water gardens are the reference
+(`tools/scenes/sigiriya_garden.py`): a laterite path, sunken brick pools showing their far wall and a strip of
+water, brick pavilion bases at the entrance, all at one eye-level scale with the trees on the same plain.
 
 ### Rocks, cairns and flags (everything that hangs is held)
 

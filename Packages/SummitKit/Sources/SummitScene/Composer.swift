@@ -98,6 +98,7 @@ extension BuildContext {
             case "scrub": scrubElement(e, &r)
             case "grove": groveElement(e, &r)
             case "town": townElement(e, &r)
+            case "plan": planElement(e)
             case "kites": kitesFeature(e.fields, &r)
             case "headlamps": headlampsFeature(LandscapeFeature(json: .object(e.fields))!)
             case "grass": grassFeature(LandscapeFeature(json: .object(e.fields))!, &r)
@@ -327,9 +328,11 @@ extension BuildContext {
         g.ink = e.str("ink") ?? (e.str("material") == nil ? "ground0" : nil)
         g.winter = winterGround(e.fields, ink: g.ink, material: g.ink == nil ? g.material : nil)
         g.rim = true
-        append(DepthItem(depth: y0 - 40, kind: .ground(g)), stage)
+        // `depth` moves it in the drawing order (after a far tree band whose line lies below its far edge)
+        let depth = y0 - 40 + (e.num("depth") ?? 0)
+        append(DepthItem(depth: depth, kind: .ground(g)), stage)
         plains[name] = Plain(name: name, y0: y0, y1: y1, power: e.num("power") ?? 1.5, wobble: e.num("wobble") ?? 8,
-                             far: far, near: near, surface: si, stage: stage, depth: y0 - 40)
+                             far: far, near: near, surface: si, stage: stage, depth: depth)
     }
 
     /// `farBand`: a soft lumpy silhouette (a far shore of trees, a forest belt) in a hazed leaf colour,
@@ -414,7 +417,7 @@ extension BuildContext {
                 x += w + 10 + r.next() * 60
             }
         }
-        if !patches.isEmpty { append(DepthItem(depth: p.y0 - 39, kind: .patches(patches)), p.stage) }
+        if !patches.isEmpty { append(DepthItem(depth: p.depth + 1, kind: .patches(patches)), p.stage) }
     }
 
     /// `road`: a road winding toward the viewer across a plain, wider as it nears.
@@ -437,7 +440,7 @@ extension BuildContext {
         g.ink = e.str("ink") ?? "road"
         // a road keeps its colour in winter unless it asks for a cover itself
         if e["winterGround"] != nil { g.winter = winterGround(e.fields) }
-        append(DepthItem(depth: p.y0 - 38, kind: .ground(g)), p.stage)
+        append(DepthItem(depth: p.depth + 2, kind: .ground(g)), p.stage)
     }
 
     /// `river`: water lying on a plain or a bank, narrow in the distance and wide near the viewer, with the
@@ -464,7 +467,7 @@ extension BuildContext {
                 widths.append(w0 + (w1 - w0) * max(0, min(1.2, k)))
             }
             stage = p.stage
-            depth = p.y0 - 37
+            depth = p.depth + 3
             surface = p.surface
         } else if let b = banks[onName ?? ""] ?? banks.values.min(by: { $0.name < $1.name }) {
             let n = Double(max(1, given.count - 1))

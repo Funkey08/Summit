@@ -425,7 +425,11 @@ struct CompositionTests {
 
     @Test func skylineIsHazedVariedAndLitSparsely() throws {
         let m = try Repo.library.mountainWithLandscape(id: "victoria-peak")
-        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0, hour: 22, size: CGSize(width: 1280, height: 820), focusX: 0.66)
+        // the flat skyline look (Victoria Peak draws its towers as town blocks, `look: "blocks"`; see below)
+        let flat = try Comp.builder("victoria-peak") { o in
+            Comp.elements(&o) { els in for i in els.indices where els[i]["type"] as? String == "skyline" { els[i]["look"] = nil } }
+        }
+        let s = flat.build(mountain: m, progress: 0, hour: 22, size: CGSize(width: 1280, height: 820), focusX: 0.66)
         var layers: [SkylineLayer] = []
         for item in s.mid + s.fore { if case .skyline(let l) = item.kind { layers.append(l) } }
         #expect(layers.count >= 3)
@@ -450,6 +454,22 @@ struct CompositionTests {
         #expect(buildings.allSatisfy { b in b.outline.allSatisfy { Double($0.y) > summitY + 0.5 * (base - summitY) } })
         // the landmark towers
         for name in ["city/highrise-b", "city/ifc-a", "city/the-center-a"] { #expect(s.instances.contains { $0.asset == name }, "\(name)") }
+    }
+
+    @Test func skylineInTheBlocksLookIsDrawnLikeTownBlocks() throws {
+        let m = try Repo.library.mountainWithLandscape(id: "victoria-peak")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0, hour: 22, size: CGSize(width: 1280, height: 820), focusX: 0.66)
+        // the far hazed mass stays a silhouette; every detailed layer turns into art groups (one per building)
+        var groups: [ArtGroup] = []
+        for item in s.mid + s.fore { if case .art(let g) = item.kind, g.clip == nil { groups.append(g) } }
+        #expect(groups.count > 60, "\(groups.count) block buildings")
+        // lit windows at night, and some buildings dark
+        #expect(groups.filter { !$0.windows.isEmpty }.count > 20)
+        #expect(groups.filter { $0.windows.isEmpty }.count > 3)
+        // the Peak dominates: no block reaches half way up the slope
+        let summitY = m.summit.y, base = m.water!.y
+        let tops = groups.compactMap { g in g.shapes.flatMap { $0.polygons.flatMap { $0 } }.map { Double($0.y) }.min() }
+        #expect(tops.allSatisfy { $0 > summitY + 0.5 * (base - summitY) })
     }
 
     @Test func everestFlagsHangFromTheCairnAndThePole() throws {
