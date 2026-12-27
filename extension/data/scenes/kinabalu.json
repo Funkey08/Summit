@@ -355,9 +355,9 @@
    "on": "farm",
    "size": 0.8,
    "seed": 12,
-   "horizon": 654.0,
+   "horizon": 630.0,
    "vanish": 1000,
-   "unit": 32.0,
+   "unit": 44.9,
    "column": 85,
    "rows": [
     676.0,
