@@ -54,7 +54,7 @@ PEAKS = {
                 snow=["#9fb0cc", "#f7f8fb", 0.8], rock=["#3d3a48", "#958679"], forest=["#2a3a37", "#4c6052"],
                 range=["#6f84a6", "#b0bfd2"], ground=["#3c4240", "#7b7f6c"])),
             "night": dict(NIGHT_BASE, mats=dict(
-                snow=["#38476c", "#c9d5ea", 0.9], rock=["#161b31", "#3c4262"], forest=["#0f1729", "#1c283b"],
+                snow=["#55638c", "#c9d5ea", 0.9], rock=["#161b31", "#3c4262"], forest=["#0f1729", "#1c283b"],
                 range=["#25314f", "#3a4970"], ground=["#121a2c", "#222d43"])),
         },
         app_frac=0.55, app_zoom=1.0, app_y0=0.0,
