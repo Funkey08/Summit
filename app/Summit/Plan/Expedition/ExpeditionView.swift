@@ -106,11 +106,13 @@ struct ExpeditionView: View {
                 } ?? half)
                 let usual = place(name: name, beside: besideDisc(name: name, scale: ws, shift: shiftNow, limit: half, wide: wide),
                                   ws: ws, shift: shiftNow, half: half, full: full, width: geo.size.width, open: open)
-                let p = usual.clear ? usual
-                    : besideDisc(name: name, scale: ws, shift: shiftNow, limit: half, wide: wide, anyDisc: true).map {
-                        place(name: name, beside: $0, ws: ws, shift: shiftNow, half: half, full: full,
-                              width: geo.size.width, open: open)
-                    }.flatMap { $0.clear ? $0 : nil } ?? usual
+                // Beside a disc wins too when the usual place leaves the name much smaller (a cloud
+                // under the moon squeezing it into a short stretch).
+                let other = besideDisc(name: name, scale: ws, shift: shiftNow, limit: half, wide: wide, anyDisc: true).map {
+                    place(name: name, beside: $0, ws: ws, shift: shiftNow, half: half, full: full,
+                          width: geo.size.width, open: open)
+                }.flatMap { $0.clear ? $0 : nil }
+                let p = other.map { o in !usual.clear || o.size > usual.size * 1.2 ? o : usual } ?? usual
                 let left = p.left, room = p.room, top = p.top
                 // The block ends above the sky's lowest bands (about 38% down), so a title
                 // dropped below the moon gets smaller instead of running into the horizon.
@@ -240,7 +242,7 @@ struct ExpeditionView: View {
     /// height it was fitted for, and whether it is clear of every cloud (12 pt).
     private func place(name: String, beside: (left: CGFloat, right: CGFloat)?, ws: CGFloat, shift: CGFloat,
                        half: CGFloat, full: CGFloat, width: CGFloat, open: Bool)
-        -> (left: CGFloat, room: CGFloat, top: CGFloat, cap: CGFloat, clear: Bool) {
+        -> (left: CGFloat, room: CGFloat, top: CGFloat, cap: CGFloat, size: CGFloat, clear: Bool) {
         let top0 = beside != nil ? Self.titleTop : titleTop(room: half, full: full, width: width, open: open)
         // The mountain falls away from its summit, so the lower the block's foot sits
         // (about 170 pt under its top), the further left it must end.
@@ -277,7 +279,7 @@ struct ExpeditionView: View {
         // A block placed from the land (span) already keeps off the clouds; the fallback is checked.
         let box = CGRect(x: left, y: top, width: max(240, room - left), height: 48 + 1.25 * cap)
         let clear = span != nil || !clouds.contains { $0.offsetBy(dx: -shift, dy: 0).insetBy(dx: -12, dy: -12).intersects(box) }
-        return (left, room, top, cap, clear)
+        return (left, room, top, cap, best?.size ?? 0, clear)
     }
 
     /// The title's top edge: under the tab bar, or just below the sun or the moon when
