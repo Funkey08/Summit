@@ -231,6 +231,36 @@ class Scene:
                 img[y, x] = gl
                 if x + 1 < W:
                     img[y, x + 1] = gl
+        # pm10: Kuhio Beach park trees and palms in front of the towers' feet (ref-2: the towers rise from a palm
+        # line, not straight out of the water)
+        r2 = rng(44)
+        x = 0
+        while x < 112:
+            rad = 2.5 + 2.5 * r2.random()
+            cx, base = x + rad, HZ - 1
+            hgt = rad * (0.7 + 0.3 * r2.random()) + 1.5
+            for xx in range(int(cx - rad), int(cx + rad) + 1):
+                if not (0 <= xx < W):
+                    continue
+                u = (xx + 0.5 - cx) / rad
+                if abs(u) > 1:
+                    continue
+                tt = int(round(base - hgt * math.sqrt(1 - u * u)))
+                for y in range(tt, base + 1):
+                    img[y, xx] = pk[0] if (u < -0.1 and y < tt + 2) else pk[1] if y < base - 1 else pk[2]
+            x += int(rad * 1.5) + int(r2.random() * 4)
+        for (px, ph) in ((12, 12), (17, 14), (47, 11), (70, 13), (75, 10), (104, 12)):
+            for y in range(HZ - ph, HZ - 2):
+                img[y, px] = pk[2]
+                img[y, px + 1] = pk[2]
+            sp = 3 + (px % 2)
+            for dx in range(-sp, sp + 2):
+                a_ = max(0.0, abs(dx - 0.5) - 0.5)
+                yy = HZ - ph - 2 + int(round(a_ * a_ / sp * 0.9))
+                img[yy, px + dx] = pk[1]
+                img[yy + 1, px + dx] = pk[2]
+            img[HZ - ph - 3, px] = pk[1]
+            img[HZ - ph - 3, px + 1] = pk[1]
 
     def paint_beach(self):
         """Reef water (turquoise near, blue-green over reef, a deeper band at the horizon), broken surf lines on the
