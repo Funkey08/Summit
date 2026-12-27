@@ -986,7 +986,7 @@ class Scene:
                 x, y = int(r.random() * W), int(r.random() ** 1.3 * 110)
                 if y < SKY_P[x] - 2 and y < LEFT[x] - 2 and y < RIGHT[x] - 2:
                     img[y, x] = P('star') if r.random() < 0.35 else P('sky', 5)
-            cx, cy, rad = 270, 16, 4.6                      # moon over the right wall, clear of the title corner
+            cx, cy, rad = 270.5, 16.5, 4.8                  # moon over the right wall, clear of the title corner
             mm_ = set()
             for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
                 for x in range(int(cx - rad) - 1, int(cx + rad) + 2):
