@@ -235,23 +235,37 @@ def paint_peaks(P, img, night):
                    (190, 93), (206, 99), (222, 96), (240, 104), (270, 112), (330, 118)], 9, 1.6)
     # cycle 5 (ref-2, ref-3): separate pale scree CONES spreading from each gully foot, lit on their west
     # half, with dark moraine/rock between them; streaks run radially down each cone (no level band)
-    cones = ((98, 101, 0.62, 3), (128, 98, 0.55, 5), (157, 96, 0.5, 7), (183, 99, 0.7, 11),
-             (214, 95, 0.55, 13), (246, 102, 0.6, 17))
+    # cycle 6 (lead c5: 'pale bubbles in a row'): the rock foot is one ragged line low on the massif; each
+    # apron starts INSIDE the rock as a narrow chute at the foot of its chimney/gully and is already wide
+    # where it leaves the rock; dark rock buttresses run down between the aprons; aprons of different
+    # widths and lengths merge into moraine at the floor (no domes: the pale tops are the chutes)
+    foot = profile([(56, 112), (90, 108), (120, 110), (150, 107), (175, 109), (200, 106), (230, 110),
+                    (260, 108), (330, 114)], 31, 2.2)
+    # (chute x at its top, chute top y, spread, seed): the chimneys of the fissure list + Lenana's gully
+    cones = ((103, 97, 0.42, 3), (118, 100, 0.30, 5), (147, 96, 0.62, 7), (182, 93, 0.70, 11),
+             (218, 95, 0.50, 13), (243, 101, 0.36, 17), (162, 102, 0.3, 19), (200, 100, 0.3, 23))
     nm = vnoise2(29)
+    nb = vnoise(33)
     for x in range(56, W):
-        for y in range(fan[x], FLOOR_Y + 8):
-            if y < SKY_P[x]:
+        for y in range(min(fan[x], 90), FLOOR_Y + 8):
+            if y < SKY_P[x] + 3:
                 continue
-            d = y - fan[x]
-            k = 2 if nm(x / 4.0, y / 3.0) > 0.42 else 1          # moraine between the cones: mid/dark
-            if d < 9 + (nm(x / 3.0 + 40, 2.0) - 0.5) * 6:
-                k = 5                                      # the wall's foot carries on between the cones
+            d = y - foot[x]
+            k = -1                                         # keep the rock above the foot
+            if d >= 0:
+                k = 2 if nm(x / 4.0, y / 3.0) > 0.42 else 1      # moraine low between the aprons
+                if d < 2 + nb(x / 9.0) * 5:
+                    k = 5                                  # ragged buttress feet between the gully tongues
+                else:
+                    k = 0 if nm(x / 5.0 + 7, y / 4.0) < 0.68 else 1   # one continuous scree slope below
             for ax, ay, spread, sd in cones:
-                dy = y - (fan[ax] - 6)                     # each cone spills out of a chute in the rock
-                if dy < 0:
+                dy = y - ay
+                if dy < 0 or k in (0, 1) and d >= 0:
                     continue
-                hw = 1.2 + spread * 2.4 * dy ** 0.72 + (nz(dy / 3.0 + sd * 10) - 0.5) * 2.0
-                dx = x - ax
+                hw = 1.5 + spread * 1.4 * dy ** 0.85 + (nz(dy / 5.0 + sd * 10) - 0.5) * 0.8
+                if d < 0:
+                    hw = min(hw, 1.2 + dy * 0.22)          # a tongue reaching up its gully
+                dx = x - (ax + (dy * 0.04 if ax > 160 else -dy * 0.04))
                 if abs(dx) < hw:
                     # one apron, no lit/shade split (that read as little pyramids): pale with soft patches
                     k = 1 if nm(x / 3.0 + sd * 5, y / 4.5) > 0.62 else 0
@@ -261,8 +275,10 @@ def paint_peaks(P, img, night):
                     if abs(dx) > hw - 1.5 and dy > 3:
                         k = 1                                  # a slightly darker rim against the moraine
                     break
-            if d < 1 and k != 5:
-                k = min(k, 1)
+            if k < 0:
+                continue
+            if d < 0 and k != 5:
+                k = 1 if (k == 0 and y < foot[x] - 3) else k      # chutes slightly darker high up
             if y > FLOOR_Y - 5 and nc(x / 4.0) > 0.55:
                 k = 2                                    # moraine rubble at the foot, darker
             img[y, x] = rk[2] if k == 5 else sc[min(2, k)]
@@ -279,7 +295,7 @@ def paint_peaks(P, img, night):
 
 
 # ---------------------------------------------------------------- walls
-def rosette_plant(img, P, x, yb, hp, r):
+def rosette_plant(img, P, x, yb, hp, r, hidden_trunk=False):
     """A giant groundsel seen from afar (ref-2, ref-4), cycle 4: never one T stamp.  Five growth forms picked
     per plant (single head, leaning single, Y fork, three-head candelabra, young stemless rosette); forks rise
     diagonally (one px per row, never a horizontal bar); heads 1-4 px wide with ragged lit tops; trunks are the
@@ -333,6 +349,9 @@ def rosette_plant(img, P, x, yb, hp, r):
     for j in range(trunk):
         dx = lean if j >= step_at else 0
         for i in range(tw):
+            if hidden_trunk:                                # inside a stand: the skirt sinks into its shade
+                put(img, x + dx + i, yb - j, gs[2] if j < trunk - 1 else sk[1])
+                continue
             put(img, x + dx + i, yb - j, sk[1] if (i == 0 and tw > 1) else sk[2])
     tx = x + lean + (tw - 1) / 2.0
     ty = yb - trunk
@@ -358,7 +377,7 @@ def dense_groves(P, img, top, side, height_fn, seed, thresh=0.5, y_max=None):
     pts = []
     for y in range(0, H, 2):
         hp = height_fn(y)
-        sp = max(3.0, hp * 0.75)
+        sp = max(2.5, hp * 0.55)
         x = -r.random() * sp
         while x < W:
             x += sp * (0.7 + r.random() * 0.6)
@@ -367,13 +386,29 @@ def dense_groves(P, img, top, side, height_fn, seed, thresh=0.5, y_max=None):
                 continue
             if side is not None and yi > wall_foot(xi, side) - 1:
                 continue
-            dn = nd(xi / 14.0, yi / 7.0)
-            if dn < thresh or (dn < thresh + 0.08 and r.random() < 0.6):
+            # cycle 6 (lead c5: 'even stick/dot texture'): a few big stands (low-frequency noise) packed at
+            # their core and thinning to single plants at the rim, bare tussock between the stands
+            dn = nd(xi / 34.0 + seed * 0.37, yi / 15.0)
+            core = (dn - thresh) / 0.12
+            if core < 0 or r.random() > min(1.0, 0.05 + core * core):
                 continue
-            pts.append((xi, yi, hp * (0.6 + r.random() * 0.7)))
+            pts.append((xi, yi, hp * (0.6 + r.random() * 0.5 + 0.25 * min(1.0, core)), core))
     pts.sort(key=lambda p: p[1])
-    for x, y, hp in pts:
-        rosette_plant(img, P, x, y, hp, r)
+    # cycle 6: the stand's shaded interior (dead-leaf skirts and shade between packed crowns) under the core,
+    # so a stand reads as one mass with plants on its rim, not rows of sticks; its edge follows the noise
+    gs = P.ramp('gs')
+    sk = P.ramp('skirt')
+    nh = vnoise2(seed + 7)
+    for yi in range(H):
+        for xi in range(W):
+            if yi < top[xi] + 7 or (side is not None and yi > wall_foot(xi, side) - 2):
+                continue
+            dn = nd(xi / 34.0 + seed * 0.37, yi / 15.0)
+            c = (dn - thresh) / 0.12 + (nh(xi / 3.0, yi / 2.0) - 0.5) * 0.5
+            if c > 0.3:
+                img[yi, xi] = gs[2] if nh(xi / 2.0 + 9, yi / 3.0) > 0.45 else sk[1]
+    for x, y, hp, core in pts:
+        rosette_plant(img, P, x, y, hp, r, hidden_trunk=core > 0.7)
     return len(pts)
 
 
@@ -820,7 +855,62 @@ class Scene:
         # cycle 5 (ref-5): torn grey mist drifting across the towers' foot and through the Point John gap:
         # long, thin, flat-based wisps that taper and tear (no round puffs, no cell cumulus)
         cl = P.ramp('cloud')
-        for x0, x1, yc, th, sd in ((92, 182, 92, 8.0, 3), (194, 268, 86, 6.5, 7)):
+        # cycle 6 (lead c5: 'level bars'): each wisp lies along a tilted axis (clinging to the slope it
+        # drifts over), its top a few rounded lobes of different size, its underside ragged 1-3 rows, and it
+        # thins into a 2-row tail at each end; three wisps at three heights
+        for x0, x1, yc, th, slope, sd in ((84, 124, 104, 7.0, -0.32, 3), (142, 172, 94, 5.0, 0.10, 5),
+                                          (186, 230, 88, 8.0, 0.16, 7), (236, 268, 92, 6.0, 0.30, 9)):
+            rl = rng(400 + sd)
+            lobes = []
+            lx = x0 + 5 + rl.random() * 3
+            while lx < x1 - 5:
+                lobes.append((lx, 5 + rl.random() * 5, 0.35 + rl.random() * 0.65))
+                lx += 5 + rl.random() * 6
+            nb_ = vnoise(310 + sd)
+            for x in range(x0, x1):
+                q = x // 2 * 2
+                u = (q - x0) / float(x1 - x0)
+                # one spindle per wisp, fullest a third of the way along, tapering into tails; a few
+                # broad lobes ride on its top
+                body = math.sin(math.pi * min(1.0, max(0.0, u ** 0.8))) ** 0.9
+                env = 0.0
+                for lc, lw, lh in lobes:
+                    t = (q - lc) / lw
+                    if abs(t) < 1:
+                        env = max(env, lh * math.cos(t * math.pi / 2) ** 2)
+                env = body * (0.3 + 0.7 * env)
+                if env < 0.12:
+                    continue
+                axis = yc + slope * (q - x0)
+                top = int(round(axis - th * env))
+                bot = int(round(axis + 0.5 + env * (0.5 + 3.0 * nb_(q / 2.5))))
+                if bot - top < 1:
+                    bot = top + 1
+                for y in range(top, bot + 1):
+                    if y < SKY_P[x] + 1:
+                        continue
+                    k = 1 if (y <= top and env > 0.35) else 2       # grey, lit only along the crown
+                    img[y, x] = cl[k + (1 if night else 0)]
+        for x0, x1 in ():
+            for x in range(x0, x1):
+                env = 0.0
+                for lc, lw, lh in lobes:
+                    t = (q - lc) / lw
+                    if abs(t) < 1:
+                        env = max(env, lh * math.cos(t * math.pi / 2) ** 2)
+                if env < 0.06:
+                    continue                                # torn between lobes that do not touch
+                axis = yc + slope * (q - x0)
+                top = int(round(axis - 1 - th * env))
+                bot = int(round(axis + 1 + (nb_(q / 3.0) - 0.4) * 2.5 * min(1.0, env * 3 + 0.2)))
+                if bot - top < 1:
+                    bot = top + 1
+                for y in range(top, bot + 1):
+                    if y < SKY_P[x] + 1:
+                        continue
+                    k = 1 if (y <= top and env > 0.3) else 2       # grey, lit only along the lobe crowns
+                    img[y, x] = cl[k + (1 if night else 0)]
+        for x0, x1, yc, th, sd in ():                       # (cycle 5 level wisps, replaced)
             na, nb_, nt = vnoise(300 + sd), vnoise(310 + sd), vnoise(320 + sd)
             for x in range(x0, x1):
                 q = x // 2 * 2
@@ -851,10 +941,10 @@ class Scene:
         # grove higher up, a few loose plants between (ref-4)
         paint_wall(P, img, RIGHT, 'right', 71, night)
         self.n_plants += dense_groves(P, img, RIGHT, 'right', lambda y: 2.6 + max(0, y - 60) / 100.0 * 4.6, 72,
-                                      thresh=0.57)
+                                      thresh=0.63)
         paint_wall(P, img, LEFT, 'left', 81, night)
         self.n_plants += dense_groves(P, img, LEFT, 'left', lambda y: 2.6 + max(0, y - 60) / 100.0 * 4.6, 82,
-                                      thresh=0.55)
+                                      thresh=0.61)
         # near floor: boulders, silver bushes, lobelias, groundsels by depth
         r = rng(77)
         items = [('boulder', 96, 168, 4.5), ('silver', 120, 176, 1.0), ('silver', 60, 186, 0.9),
