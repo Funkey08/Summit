@@ -62,7 +62,7 @@ def build(mode, W, H):
 
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if mode == "night":
-        moon = (1270, 150)
+        moon = (1150, 262)  # eve c1: inside the reframed view (k 1.25 about y 700)
         stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 44, "#fbf3d6")
@@ -189,7 +189,7 @@ def build(mode, W, H):
     cd = path(crag)
     # c13: the Riffelhorn crag pressed down about the waterline (it rose to the frame top and covered a third
     # of the picture); one vertical scale keeps its facets and streaks in proportion
-    ck = 0.6
+    ck = 0.45  # eve c1: lower still, so the crag stays out of the title sky in the reframed view
     s.add(f'<g transform="translate(0,{WATER * (1 - ck):.1f}) scale(1,{ck})">')
     s.p(cd, c["crag"])
     cc = s.clip(cd)
@@ -214,13 +214,57 @@ def build(mode, W, H):
         i = min(400, max(0, int(round(x / 4))))
         return ymap(near[i])
     for k in range(2):
-        tx = 1390 + k * 37
+        tx = 1110 + k * 56
         ty = ry(tx) + 26
-        ang = math.degrees(math.atan2(ry(tx + 34) - ry(tx), 34))
-        s.add(f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f})">'
+        ang = math.degrees(math.atan2(ry(tx + 54) - ry(tx), 54))
+        s.add(f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f}) scale(1.55)">'
               f'<rect x="0" y="-7" width="34" height="7" fill="{c["train"]}"/>'
               + "".join(f'<rect x="{3 + j * 7}" y="-5.5" width="4" height="2.6" fill="{c["twin"]}"/>' for j in range(4))
               + "</g>")
+
+    # eve c1 (culture at a glance): the little white Riffelberg chapel with its steep roof and belfry, two
+    # larch-wood chalets on stone bases, and a Swiss flag on a pole, grounded on the slope (bigger than true)
+    mk = [k_ for k_ in PAL if PAL[k_] is c][0]
+    wall_ = dict(noon="#f2ece0", night="#2a2c5c", dawn="#ffe2cc")[mk]
+    wall_sh = dict(noon="#c9c0b0", night="#1c1e48", dawn="#c89a9a")[mk]
+    roof_ = dict(noon="#4a3a34", night="#0e0f2a", dawn="#4a3040")[mk]
+    wood = dict(noon="#7a4a2a", night="#1a1838", dawn="#7a4438")[mk]
+    flag_r = dict(noon="#d22a2a", night="#4a2440", dawn="#d0443a")[mk]
+    flag_w = dict(noon="#ffffff", night="#8a8cc0", dawn="#ffe8d8")[mk]
+    win = c["hutwin"] or c["twin"]
+    lit_win = c["hutwin"] is not None
+
+    def chalet(x, w, h, gy=None):
+        gy = gy if gy is not None else max(ry(x - w / 2), ry(x + w / 2)) + 30
+        s.rect(x - w / 2, gy - h * 0.35, w, h * 0.35 + 4, wall_sh)          # stone base
+        s.rect(x - w / 2, gy - h, w, h * 0.65, wood)                         # larch-wood storey
+        s.p(path([(x - w / 2 - 6, gy - h + 1), (x, gy - h - w * 0.32), (x + w / 2 + 6, gy - h + 1)]), roof_)
+        for j in range(2):
+            s.rect(x - w * 0.3 + j * w * 0.4, gy - h * 0.8, w * 0.18, h * 0.18, win if lit_win else wall_)
+    shore_y = WATER - 2  # eve c1: on the left shore (the right slope leaves the reframed view)
+    # a pale alp meadow shelf on the shore that the buildings stand on (grounds them; mirrored with the rest)
+    s.p(smooth_path([(178, WATER + 1), (215, shore_y - 6), (300, shore_y - 10), (400, shore_y - 9), (450, shore_y - 5),
+                     (488, WATER + 1)]), c["turf"])
+    chalet(250, 30, 30, shore_y)
+    chalet(298, 24, 25, shore_y - 3)
+    # chapel
+    cx_ = 372
+    gy = shore_y - 4
+    s.rect(cx_ - 14, gy - 30, 28, 34, wall_)
+    s.rect(cx_ + 2, gy - 30, 12, 34, wall_sh)
+    s.p(path([(cx_ - 18, gy - 29), (cx_, gy - 50), (cx_ + 18, gy - 29)]), roof_)
+    s.rect(cx_ - 20, gy - 47, 9, 22, wall_)
+    s.p(path([(cx_ - 22, gy - 46), (cx_ - 15.5, gy - 66), (cx_ - 9, gy - 46)]), roof_)
+    s.p(f"M{cx_ - 4},{gy + 4} L{cx_ - 4},{gy - 12} Q{cx_},{gy - 17} {cx_ + 4},{gy - 12} L{cx_ + 4},{gy + 4} Z", roof_)
+    if lit_win:
+        s.circle(cx_, gy - 14, 18, s.rgrad([(0, win, 0.4), (1, win, 0)], cx_, gy - 14, 18))
+    # Swiss flag on a pole: a square red flag with the white cross
+    fx_ = 420
+    fgy = shore_y - 2
+    s.rect(fx_ - 1.2, fgy - 62, 2.4, 62, roof_)
+    s.rect(fx_ + 1.2, fgy - 62, 18, 18, flag_r)
+    s.rect(fx_ + 8.4, fgy - 58.4, 3.6, 10.8, flag_w)
+    s.rect(fx_ + 4.8, fgy - 54.8, 10.8, 3.6, flag_w)
 
     # ---- the Riffelsee mirrors everything above
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
@@ -269,5 +313,5 @@ def build(mode, W, H):
 
 
 if __name__ == "__main__":
-    t = render_all(build, "matterhorn", "dawn")
+    t = render_all(build, "matterhorn", "dawn", frame=(1.25, 700))  # eve c1: summit to ~56% of the width
     print("mean s", sum(t) / len(t))

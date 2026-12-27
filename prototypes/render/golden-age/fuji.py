@@ -461,7 +461,7 @@ def build(mode, W, H):
         s.p(path([(px0 - w_ - 3, yb - 5), (px0 + w_ + 3, yb - 5), (px0 + w_ * 0.7, yb - 9), (px0 - w_ * 0.7, yb - 9)]), dark)
     s.rect(px0 - 0.8, pyb - 58, 1.6, 14, dark)
     # rowboats (hull, a thwart line, an oarsman), each with a short dim reflection
-    for (bx_, by_, bw, flip) in [(760, 808, 46, 1), (1015, 778, 32, -1)]:
+    for (bx_, by_, bw, flip) in [(905, 800, 44, 1), (1040, 772, 30, -1)]:
         s.p(path([(bx_ - bw / 2, by_ - 5), (bx_ + bw / 2, by_ - 6), (bx_ + bw * 0.4, by_), (bx_ - bw * 0.42, by_)]), dark)
         s.p(path([(bx_ - bw / 2, by_ + 1), (bx_ + bw * 0.4, by_ + 1), (bx_ + bw * 0.45, by_ + 4), (bx_ - bw * 0.45, by_ + 4)]),
             dark, 'fill-opacity="0.25"')
