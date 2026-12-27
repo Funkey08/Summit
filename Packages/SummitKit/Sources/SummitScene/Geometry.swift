@@ -158,12 +158,16 @@ public struct FaceSpec: Sendable, Hashable {
     public var side: Int?
     public var strength: Double?
     public var depth: Double?
+    /// how far the spur leans outward from the summit (dx per dy, 0 = the default steep spur): a face
+    /// whose shade line follows a ridge running down diagonally instead of a near-vertical split
+    public var lean: Double
 
-    public init(x: Double, side: Int? = nil, strength: Double? = nil, depth: Double? = nil) {
+    public init(x: Double, side: Int? = nil, strength: Double? = nil, depth: Double? = nil, lean: Double = 0) {
         self.x = x
         self.side = side
         self.strength = strength
         self.depth = depth
+        self.lean = lean
     }
 }
 
@@ -190,7 +194,7 @@ enum MountainShapes {
     /// The faces of a ridge: one per summit above `minProminence`, or exactly the hand-placed `specs`.
     /// `depthFraction` (0...1) stops every face that fraction of the way from its summit to `bottom`.
     static func shadeFaces(_ ridge: [Double], away: Int, seed: UInt32, minProminence: Double, bottom: Double,
-                           maxDepth: Double? = nil, depthFraction: Double? = nil, specs: [FaceSpec]? = nil) -> [ShadeFace] {
+                           maxDepth: Double? = nil, depthFraction: Double? = nil, specs: [FaceSpec]? = nil, lean: Double = 0) -> [ShadeFace] {
         let pts = Geo.rdp(Geo.ridgePoints(ridge), 4)
         guard pts.count >= 3 else { return [] }
         var out: [ShadeFace] = []
@@ -203,7 +207,7 @@ enum MountainShapes {
                 if best < 0 { best = pts.indices.min { abs(Double(pts[$0].x) - s.x) < abs(Double(pts[$1].x) - s.x) } ?? 0 }
                 var rr = SceneRNG(seed &+ UInt32(n * 97 + 13))
                 let depth = s.depth.map { max(0.05, min(1, $0)) * max(60, bottom - Double(pts[best].y)) } ?? maxDepth
-                if let f = face(pts, best, side: s.side ?? away, bottom: bottom, maxDepth: depth, r: &rr) {
+                if let f = face(pts, best, side: s.side ?? away, bottom: bottom, maxDepth: depth, lean: s.lean, r: &rr) {
                     out.append(ShadeFace(polygon: f, strength: s.strength))
                 }
             }
@@ -217,7 +221,7 @@ enum MountainShapes {
             while k < pts.count - 1 && pts[k + 1].y >= pts[k].y { k += 1 }
             if Double(min(pts[l].y, pts[k].y) - pts[i].y) < minProminence { continue }
             let depth = depthFraction.map { max(0.05, min(1, $0)) * max(60, bottom - Double(pts[i].y)) } ?? maxDepth
-            if let f = face(pts, i, side: away, bottom: bottom, maxDepth: depth, r: &r) { out.append(ShadeFace(polygon: f, strength: nil)) }
+            if let f = face(pts, i, side: away, bottom: bottom, maxDepth: depth, lean: lean, r: &r) { out.append(ShadeFace(polygon: f, strength: nil)) }
         }
         return out
     }
@@ -226,7 +230,7 @@ enum MountainShapes {
     /// the summit steeply (about 9 degrees off vertical), bends outward as it descends (about 26 degrees)
     /// and wanders in one or two slow bends; the outer edge is the outline down to the col, then a gully
     /// line. With `maxDepth` the spur swings out to meet the outer edge, so the face ends in a point.
-    static func face(_ pts: [CGPoint], _ i: Int, side: Int, bottom: Double, maxDepth: Double?, r: inout SceneRNG) -> [CGPoint]? {
+    static func face(_ pts: [CGPoint], _ i: Int, side: Int, bottom: Double, maxDepth: Double?, lean: Double = 0, r: inout SceneRNG) -> [CGPoint]? {
         let away = side >= 0 ? 1 : -1
         let sd = Double(away)
         var edge = [pts[i]]
@@ -266,7 +270,9 @@ enum MountainShapes {
         let jPh = (r.next() * 6.28, r.next() * 6.28)
         func spurOffset(_ y: Double) -> Double {
             let t = max(0, (y - py) / H)
-            let g = k * H * (0.16 * t + 0.15 * t * t) * spread
+            // `lean` (opt-in, 0 by default): the spur leaves the summit along the ridge, easing toward the
+            // default bend lower down
+            let g = k * H * (0.16 * t + 0.15 * t * t) * spread + lean * (y - py) * (1 - 0.4 * min(1, t))
             // one or two slow bends plus a little wander (the spur's knolls and steps); both fade in below
             // the summit, so the face always starts at the top
             let jitter = 3.2 * sin(y / 23 + jPh.0) + 1.6 * sin(y / 9.5 + jPh.1)
@@ -361,5 +367,115 @@ enum MountainShapes {
             run = []
         }
         return shapes
+    }
+
+    /// Snow as it lies seen from afar (composition `snow.lobes`, opt-in): a calm line with broad,
+    /// rounded lobes and bays placed from the photographs (`lobes`: `[x, halfWidth, depth]` in frame
+    /// units, depth > 0 reaches down, < 0 is a bay), rock islands cut out of the field (`islands`:
+    /// `[x, y, w, h]`, flat irregular octagons) and, for separate ice fields on a bare summit,
+    /// `fields`: `[x0, x1]` ranges outside which there is no snow. Lobes are kept broad (cosine bumps,
+    /// depth at most the half width, half width at least 30) so a lobe never reads as a fang or a drip.
+    static func snowLobed(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
+                          wander: Double, lobes: [[Double]], islands: [[Double]], fields: [[Double]], patches: [[Double]] = [], cap: Bool = true, taper: Double = 0) -> (shapes: [[CGPoint]], holes: [[CGPoint]]) {
+        guard fraction > 0 else { return ([], []) }
+        var r = SceneRNG(seed)
+        let line = summitY + fraction * (base - summitY)
+        let ph = r.next() * 6
+        var edge: [Double] = []
+        for j in 0..<ridge.count {
+            let x = Double(j) * 4
+            let wave = wander * sin(Double(j) / 23 + ph)
+            var e = line + wave
+            var bump = 0.0
+            for l in lobes where l.count >= 3 {
+                // a cosine bump: sloping sides and a rounded tip, never a parallel-sided finger
+                let hw = max(30, l[1])
+                let d = max(-hw, min(hw, l[2]))
+                let u = abs(x - l[0]) / hw
+                if u < 1 { e += d * (0.5 + 0.5 * cos(.pi * u)); bump += d * (0.5 + 0.5 * cos(.pi * u)) }
+            }
+            if !fields.isEmpty {
+                // outside every field no snow; toward a field's ends the ice thins out to the ridge, so a
+                // field ends in a taper, never a vertical cut
+                var inside = false
+                for f in fields where f.count >= 2 && x >= f[0] && x <= f[1] {
+                    inside = true
+                    // a third value lays the field along the skyline at that depth (an ice band on a
+                    // sloping rim or flank, as Kibo's southern icefields), lobes and bays still apply
+                    if f.count >= 3 { e = ridge[j] + max(4, f[2]) + 0.3 * wave + bump }
+                    let u = max(0, min(1, min(x - f[0], f[1] - x) / max(8, min(36, 0.3 * (f[1] - f[0])))))
+                    let s = u * u * (3 - 2 * u)
+                    e = ridge[j] + (e - ridge[j]) * s
+                }
+                if !inside { e = -1000 }
+            }
+            if !cap {
+                // `cap: false`: no cap at all, only the stand-alone patches (a bare rock summit with snow streaks)
+                e = -1000
+            }
+            edge.append(e)
+        }
+        var shapes: [[CGPoint]] = []
+        var run: [Int] = []
+        for j in 0...ridge.count {
+            let on = j < ridge.count && edge[j] > ridge[j] + 4
+            if on { run.append(j); continue }
+            if run.count > 2 {
+                let top = Geo.rdp(run.map { CGPoint(x: Double($0) * 4, y: ridge[$0] - 2) }, 1)
+                var low = run.map { edge[$0] }
+                if taper > 0, let a = run.first, let b = run.last {
+                    // `taper`: a run's ends (other than at the frame's sides) close onto the skyline over
+                    // `taper` frame units, so a cap ends in a sliver, never a small vertical step
+                    for (k, j) in run.enumerated() {
+                        let da = a > 0 ? Double(j - a) * 4 : .infinity
+                        let db = b < ridge.count - 1 ? Double(b - j) * 4 : .infinity
+                        let u = max(0, min(1, min(da, db) / taper))
+                        let s = u * u * (3 - 2 * u)
+                        low[k] = ridge[j] - 2 + (edge[j] - (ridge[j] - 2)) * s
+                    }
+                }
+                let bottom = Geo.rdp(zip(run, low).reversed().map { CGPoint(x: Double($0.0) * 4, y: $0.1) }, 1.2)
+                shapes.append(top + bottom)
+            }
+            run = []
+        }
+        var holes: [[CGPoint]] = []
+        for i in islands where i.count >= 4 {
+            // rock emerging from the snow, seen from afar: a rib lying down the fall line (`tilt`, the 5th
+            // value, leans it along its ridge, dx per dy), broad and ragged at its foot, narrowing upward
+            // to a blunt, off-centre head; never a small symmetric triangle
+            let tilt = i.count >= 5 ? max(-1.5, min(1.5, i[4])) : 0
+            let shape: [(Double, Double)] = [(-0.06, -0.5), (0.14, -0.36), (0.2, -0.08), (0.42, 0.18), (0.5, 0.42),
+                                             (0.16, 0.5), (-0.22, 0.44), (-0.5, 0.3), (-0.3, 0.02), (-0.22, -0.3)]
+            let poly = shape.map { s -> CGPoint in
+                let jit = 0.88 + 0.22 * r.next()
+                let dy = s.1 * i[3] * jit
+                return CGPoint(x: i[0] + s.0 * i[2] * jit + tilt * dy, y: i[1] + dy)
+            }
+            holes.append(poly)
+        }
+        // stand-alone ice fields (Kibo's tongues): `patches` `[x, y, length, thickness, slope]`, a long
+        // lens laid along `slope` (dy per dx), ragged a little along its sides, blunt at the top end
+        for p in patches where p.count >= 4 {
+            let slope = p.count >= 5 ? p[4] : 0
+            let len = max(20, p[2]), th = max(6, min(p[3], 0.5 * len))
+            let n = hypot(1, slope)
+            let ax = 1 / n, ay = slope / n          // along the patch
+            let nx = -ay, ny = ax                    // across it
+            var top: [CGPoint] = [], bot: [CGPoint] = []
+            let steps = 10
+            for k in 0...steps {
+                let u = Double(k) / Double(steps) * 2 - 1
+                // fuller at the upper end, tapering down to a rounded tip
+                let up = slope >= 0 ? -u : u
+                let wv = sqrt(max(0, 1 - u * u)) * (0.75 + 0.25 * up)
+                let j1 = 0.85 + 0.25 * r.next(), j2 = 0.85 + 0.25 * r.next()
+                let cx = p[0] + ax * u * len / 2, cy = p[1] + ay * u * len / 2
+                top.append(CGPoint(x: cx + nx * th / 2 * wv * j1, y: cy + ny * th / 2 * wv * j1))
+                bot.append(CGPoint(x: cx - nx * th / 2 * wv * j2, y: cy - ny * th / 2 * wv * j2))
+            }
+            shapes.append(top + bot.reversed())
+        }
+        return (shapes, holes)
     }
 }

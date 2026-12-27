@@ -2,11 +2,87 @@
  "note": "Huayna Potosí from the south shore of Laguna Milluni (4,530 m) on the road from El Alto to the Zongo pass: the lake mirrors the glaciated pyramid; puna hills of ichu bunchgrass close the view on both sides; on the near shore, rust-stained stones from the old Milluni mines, tussocks, a herder's adobe hut and a herd of llamas and alpacas grazing; a big llama frames the right edge. Andean gulls cross the lake. On the summit night, roped teams' headlamps move up the glacier.",
  "mountain": {
   "snow": {
-   "line": 0.64,
+   "line": 0.36,
    "seed": 11,
-   "streaks": 5,
+   "streaks": 0,
    "streakLength": 1.0,
-   "wander": 14
+   "wander": 14,
+   "lobes": {
+    "wander": 4,
+    "at": [
+     [
+      470,
+      36,
+      -6
+     ],
+     [
+      548,
+      72,
+      -14
+     ],
+     [
+      628,
+      34,
+      -12
+     ],
+     [
+      690,
+      40,
+      12
+     ],
+     [
+      780,
+      58,
+      32
+     ],
+     [
+      848,
+      32,
+      -14
+     ],
+     [
+      900,
+      46,
+      10
+     ]
+    ],
+    "fields": [
+     [
+      400,
+      960
+     ]
+    ],
+    "islands": [
+     [
+      578,
+      352,
+      22,
+      70,
+      0.55
+     ],
+     [
+      716,
+      360,
+      14,
+      52,
+      0.5
+     ],
+     [
+      668,
+      424,
+      12,
+      34,
+      0.4
+     ],
+     [
+      788,
+      412,
+      18,
+      88,
+      0.42
+     ]
+    ]
+   }
   },
   "near": {
    "material": "tussock",
@@ -18,7 +94,8 @@
     "x": 620,
     "side": "auto",
     "strength": 0.4,
-    "depth": 0.7
+    "depth": 0.55,
+    "lean": 0.5
    }
   ]
  },

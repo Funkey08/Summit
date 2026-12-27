@@ -568,6 +568,85 @@ struct CompositionTests {
         for poly in caps { #expect(poly.allSatisfy { Double($0.y) < line + 18 }) }
     }
 
+    @Test func lobedSnowIsBroadAndOptIn() throws {
+        // `snow.lobes`: a narrow, deep lobe is clamped to a broad bump (never a fang or a drip)
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        let ridge = m.layers[m.peakLayer].ridge
+        let line = m.summit.y + 0.3 * ((m.water?.y ?? 900) - m.summit.y)
+        let lobed = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: m.water?.y ?? 900, fraction: 0.3, seed: 41, wander: 0,
+                                             lobes: [[700, 8, 300]], islands: [[700, 300, 40, 30]], fields: [])
+        let deepest = lobed.shapes.flatMap { $0 }.map { Double($0.y) }.max() ?? 0
+        #expect(deepest <= line + 30.5, "lobe reaches \(deepest - line) below the line")
+        #expect(lobed.holes.count == 1)
+        // fields: no snow outside the ranges
+        let fielded = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: m.water?.y ?? 900, fraction: 0.3, seed: 41, wander: 0,
+                                               lobes: [], islands: [], fields: [[600, 900]])
+        let xs = fielded.shapes.flatMap { $0 }.map { Double($0.x) }
+        #expect(!xs.isEmpty)
+        #expect(xs.allSatisfy { $0 >= 596 && $0 <= 904 })
+        // opt-in: Rainier's scene cuts rock islands, Cho Oyu's cap has none
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        let hero = try #require(s.ridges.first { $0.role == .hero })
+        #expect(!hero.snow.isEmpty)
+        #expect(!hero.snowHoles.isEmpty)
+        let cho = try Repo.library.mountainWithLandscape(id: "cho-oyu")
+        let fs = SceneBuilder(assets: Repo.assets).build(mountain: cho, progress: 0.4, hour: 12)
+        let fh = try #require(fs.ridges.first { $0.role == .hero })
+        #expect(fh.snowHoles.isEmpty)
+    }
+
+    @Test func taperedSnowRunsCloseOntoTheSkyline() throws {
+        // `snow.lobes.taper`: 0 leaves the runs exactly as before; > 0 closes each run's ends onto the
+        // skyline (the edge meets the top line), so a cap never ends in a vertical step
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        let ridge = m.layers[m.peakLayer].ridge
+        let base = m.water?.y ?? 900
+        let plain = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                             lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]])
+        let zero = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                            lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]], taper: 0)
+        #expect(plain.shapes == zero.shapes)
+        let tapered = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                               lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]], taper: 40)
+        #expect(!tapered.shapes.isEmpty)
+        let closed = tapered.shapes.allSatisfy { p in
+            guard let a = p.first, let b = p.last else { return false }
+            return abs(a.x - b.x) < 0.01 && abs(a.y - b.y) < 0.01
+        }
+        #expect(closed)
+    }
+
+    @Test func leanedFaceAndIcePatches() throws {
+        // a face's `lean` swings its shade line out along the ridge; 0 keeps the default face exactly
+        let m = try Repo.library.mountainWithLandscape(id: "kilimanjaro")
+        let ridge = m.layers[m.peakLayer].ridge
+        let x = m.summit.x
+        let plain = MountainShapes.shadeFaces(ridge, away: 1, seed: 5, minProminence: 40, bottom: 800, specs: [FaceSpec(x: x)])
+        let zero = MountainShapes.shadeFaces(ridge, away: 1, seed: 5, minProminence: 40, bottom: 800, specs: [FaceSpec(x: x, lean: 0)])
+        let leaned = MountainShapes.shadeFaces(ridge, away: 1, seed: 5, minProminence: 40, bottom: 800, specs: [FaceSpec(x: x, lean: 0.6)])
+        #expect(plain.map(\.polygon) == zero.map(\.polygon))
+        let area = { (p: [CGPoint]) -> Double in
+            abs(zip(p, p.dropFirst() + [p[0]]).reduce(0) { $0 + Double($1.0.x * $1.1.y - $1.1.x * $1.0.y) }) / 2
+        }
+        #expect(area(leaned[0].polygon) < area(plain[0].polygon))
+        // `patches`: stand-alone ice fields, each one closed shape where it is placed
+        let lobed = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: 800, fraction: 0.05, seed: 41, wander: 0,
+                                             lobes: [], islands: [], fields: [[x - 30, x + 30]], patches: [[x - 70, m.summit.y + 40, 60, 14, -1]])
+        #expect(lobed.shapes.count == 2)
+        let patch = lobed.shapes[1]
+        #expect(patch.allSatisfy { abs(Double($0.x) - (x - 70)) < 34 && abs(Double($0.y) - (m.summit.y + 40)) < 34 })
+        // a field with a depth lies along the skyline: every lower-edge point sits within that depth of the ridge
+        let banded = MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: 800, fraction: 0.05, seed: 41, wander: 0,
+                                              lobes: [], islands: [], fields: [[x - 120, x - 40, 14]])
+        #expect(banded.shapes.count == 1)
+        let deep = banded.shapes[0].map { p -> Double in
+            let j = max(0, min(ridge.count - 1, Int((Double(p.x) / 4).rounded())))
+            return Double(p.y) - ridge[j]
+        }
+        let within = deep.allSatisfy { $0 <= 16 }
+        #expect(within)
+    }
+
     @Test func nightCloudsAreFewAndSoft() throws {
         for id in Self.composed {
             let m = try Repo.library.mountainWithLandscape(id: id)

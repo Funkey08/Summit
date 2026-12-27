@@ -3,10 +3,30 @@
  "mountain": {
   "exaggeration": 1.5,
   "snow": {
-   "line": 0.13,
+   "line": 0.08,
    "seed": 41,
-   "streaks": 3,
-   "wander": 6
+   "streaks": 0,
+   "wander": 6,
+   "lobes": {
+    "wander": 3,
+    "at": [
+     [
+      996,
+      34,
+      22
+     ],
+     [
+      1060,
+      32,
+      -12
+     ],
+     [
+      1108,
+      40,
+      26
+     ]
+    ]
+   }
   },
   "faceProminence": 50,
   "near": {
