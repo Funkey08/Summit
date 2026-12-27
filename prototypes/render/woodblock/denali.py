@@ -85,10 +85,10 @@ def snow_low(rng):
     cap = np.full(401, 590.0)
     x = -20.0 + rng.uniform(0, 30)
     while x < 1640:
-        w = rng.uniform(30, 80)
-        hgt = rng.uniform(30, 85)
-        cap = np.minimum(cap, 590 - hgt * np.clip(1 - np.abs(XS - x) / w, 0, 1) ** 1.2)
-        x += w * rng.uniform(0.8, 1.5)
+        w = rng.uniform(22, 110)
+        hgt = rng.uniform(18, 100) * (0.5 + w / 110)
+        cap = np.minimum(cap, 590 - hgt * np.clip(1 - np.abs(XS - x) / w, 0, 1) ** rng.uniform(0.9, 1.5))
+        x += w * rng.uniform(0.6, 1.7)
     return np.minimum(L2 + d, cap)
 
 
