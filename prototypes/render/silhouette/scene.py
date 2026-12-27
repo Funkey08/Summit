@@ -172,6 +172,10 @@ def scene_dem(pid, d0, tod, cfg):
             add = np.maximum(add, np.clip(tri, 0, 1) * h * ((lx >= x) & (lx <= x + w)))
             x += w * jr.uniform(0.4, 0.85)
         fine[i] = (lx, ly - add)
+    for i, cap in cfg.get("ridge_cap", {}).items():
+        # keep a near ridge from dropping below a cloud belt's foot (no sky-coloured gap stripe under the belt)
+        lx, ly = fine[i]
+        fine[i] = (lx, np.minimum(ly, cap))
     n = len(layers)
     sv = sun_vec(*cfg["sun"][tod])
     thr = cfg.get("shade_thr", {}).get(tod, 0.45)
@@ -356,6 +360,13 @@ def scene_dem(pid, d0, tod, cfg):
                                  [x - 0.5, wy + 2 + 10]]) for x in wr.uniform(x_a, x_b, 14)]
                 cv.fill(cv.mask(pol) * 0.6, p["window"])
         cfg["foreground"](cv, p, tod)
+        if tod in ("night", "dusk") and cfg.get("lights_front"):
+            # lodge / village lights in front of the near band (a few warm points: the night's only warm note)
+            lr = np.random.default_rng(15)
+            x_a, x_b, y_w, n_l, r_l = cfg["lights_front"]
+            items = [(x, y_w + lr.uniform(-4, 6), r_l, r_l * 0.8) for x in np.sort(lr.uniform(x_a, x_b, n_l))]
+            cv.fill(cv.ellipses([(x, y, r * 3.2, r * 3.2) for x, y, r, _ in items]) * 0.18, p["window"])
+            cv.fill(cv.ellipses(items), p["window"])
         if p.get("bird") is not None and cfg.get("birds"):
             S.birds(cv, cfg["birds"], p["bird"], 1.0)
 
@@ -527,6 +538,13 @@ def scene_old(pid, d, tod, cfg):
                                  [x - 0.5, wy + 2 + 10]]) for x in wr.uniform(x_a, x_b, 14)]
                 cv.fill(cv.mask(pol) * 0.6, p["window"])
         cfg["foreground"](cv, p, tod)
+        if tod in ("night", "dusk") and cfg.get("lights_front"):
+            # lodge / village lights in front of the near band (a few warm points: the night's only warm note)
+            lr = np.random.default_rng(15)
+            x_a, x_b, y_w, n_l, r_l = cfg["lights_front"]
+            items = [(x, y_w + lr.uniform(-4, 6), r_l, r_l * 0.8) for x in np.sort(lr.uniform(x_a, x_b, n_l))]
+            cv.fill(cv.ellipses([(x, y, r * 3.2, r * 3.2) for x, y, r, _ in items]) * 0.18, p["window"])
+            cv.fill(cv.ellipses(items), p["window"])
         if p.get("bird") is not None and cfg.get("birds"):
             S.birds(cv, cfg["birds"], p["bird"], 1.0)
 
