@@ -488,7 +488,7 @@ def paint_wall(P, img, top, side, seed, night):
             continue
         y0 = top[x0] + 3 + int(r.random() * 40)
         ln = 5 + int(r.random() * 18)
-        th = 1 + int(r.random() * 3)
+        th = 2 + int(r.random() * 2)                       # cycle 5: never a 1-px ruled line
         slope = (top[min(W - 1, x0 + 10)] - top[x0]) / 10.0
         for i in range(ln):
             xx = x0 + i
