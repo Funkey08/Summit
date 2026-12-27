@@ -174,20 +174,6 @@ class Scene:
                 wy = 3.5 * (1.0 + (yy - y0) / 12.0)
                 d = (sxs - xx) ** 2 + ((sys_ - yy) * wy) ** 2
                 self.land[yy, xx] = hl[seeds[int(np.argmin(d))][2]]
-        strips = []
-        for si, (ya, yb) in enumerate(strips):
-            x = -int(fr.random() * 20)
-            while x < W:
-                w = 14 + int(fr.random() * 30) + (yb - ya) * 2
-                tone = (0, 1, 1, 2)[int(fr.random() * 4)]
-                for xx in range(max(0, x), min(W, x + w)):
-                    # wavy field edges (the plain rolls), never ruled stripes
-                    wa = int(round(1.4 * math.sin(xx * 0.045 + si * 1.7) + 0.8 * math.sin(xx * 0.13 + si)))
-                    wb = int(round(1.4 * math.sin(xx * 0.045 + si * 1.7 + 1.7) + 0.8 * math.sin(xx * 0.13 + si + 1)))
-                    for yy in range(max(ya + wa, int(near_top[xx]) + 3), min(186, yb + wb)):
-                        if self.land[yy, xx] in hl:
-                            self.land[yy, xx] = hl[tone]
-                x += w
         r = rng(19)
         # oreum: smooth grassy cinder domes rising from the plain (notes: 50-150 m, ref-3), lit left
         orr = P.ramp('oreum')
