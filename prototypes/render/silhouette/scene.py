@@ -30,7 +30,8 @@ PAL = {
                   water=["#2a3672", "#121839"], ripple="#8d9ad6", detail="#0e1232",
                   bird=None, cloud="#6d78b4", cloud_sh="#4f5a96", star="#fbf6e2",
                   moon="#fff4d2", window="#ffb54f"),
-    "dusk": dict(sky=["#2b3769", "#9a6c9a", "#f3b27f"], far=["#b48aa2", "#946f95"],
+    # eve c1: warmer Firewatch dusk: rose mid-sky over an orange horizon, warm far ranges
+    "dusk": dict(sky=["#33346c", "#b8708e", "#ffb26a"], far=["#c98e9c", "#a07096"],
                  lit="#7a5f8f", shade="#4c406f", skirt="#3f3a63", skirt_sh="#332f55",
                  snow="#ffd9c8", snow_sh="#a99ac4", near="#2f2c4f", bank="#1a1832",
                  water=["#b0849f", "#4a3c68"], ripple="#f6c8a4", detail="#110f22",
