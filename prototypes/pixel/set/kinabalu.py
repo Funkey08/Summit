@@ -313,19 +313,23 @@ def caribbean_pine(img, P, cx, base, h, r):
     """Caribbean pine: a straight trunk and an open, irregular crown of tufted masses (ref-2 left)."""
     con, tr = P.ramp('near'), P.ramp('trunk')
     for y in range(base - h + 4, base + 1):
-        for dx in (0, 1):
+        for dx in (0, 1, 2):
             put(img, cx + dx, y, tr[0] if dx == 0 else tr[1])
-    for i in range(14):
-        t = (i + r.random()) / 14
-        ty = base - h + 2 + t * h * 0.6
-        side = -1 if i % 2 else 1
-        reach = (1 + math.sin(t * math.pi) * 10) * (0.5 + r.random() * 0.6)
-        tx, rx, ry = cx + side * reach, 3.0 + r.random() * 3.0, 1.8 + r.random() * 1.4
+    for i in range(18):
+        t = (i + r.random()) / 18
+        ty = base - h + 3 + t * h * 0.55
+        side = -1 if r.random() < 0.5 else 1
+        reach = (2 + math.sin(min(1.0, t * 1.2) * math.pi * 0.9) * 12) * (0.4 + r.random() * 0.7)
+        tx, rx, ry = cx + 1 + side * reach, 3.5 + r.random() * 4.5, 2.4 + r.random() * 2.2
+        for x in range(int(min(cx + 1, tx)), int(max(cx + 1, tx)) + 1):    # the branch to the tuft
+            put(img, x, int(round(ty + 1)), tr[1])
         for y in range(int(ty - ry) - 1, int(ty + ry) + 2):
             for x in range(int(tx - rx) - 1, int(tx + rx) + 2):
                 nx, ny = (x + 0.5 - tx) / rx, (y + 0.5 - ty) / ry
-                if nx * nx + ny * ny <= 1:
-                    put(img, x, y, con[0] if ny < -0.3 else con[1] if ny < 0.4 else con[2])
+                lump = 0.18 * math.sin(x * 1.7 + i) * math.cos(y * 1.3 + i)      # ragged needle masses
+                if nx * nx + ny * ny <= 1 + lump:
+                    put(img, x, y, con[0] if ny < -0.3 and nx < 0.5 else con[1] if ny < 0.4 else con[2])
+
 
 
 def banana(img, P, cx, base, h):
@@ -385,7 +389,7 @@ class Scene:
         banana(land, P, 254, int(NEAR[254]) + 3, 7)
         for sx, sh_ in ((60, 7), (66, 5), (150, 6), (196, 8), (203, 6), (270, 6)):   # lawn shrubs, varied
             tree(land, sx, int(NEAR[sx]) + 2, sh_, 'broadleaf', P.ramp('near'), P.ramp('trunk'), r)
-        caribbean_pine(land, P, 24, int(NEAR[24]) + 8, 58, rng(11))
+        caribbean_pine(land, P, 22, int(NEAR[22]) + 10, 104, rng(11))
         araucaria(land, P, 298, int(NEAR[298]) + 10, 76)
         self.img = land
 
