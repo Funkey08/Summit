@@ -59,22 +59,24 @@ def glyphs():
     # Zermatt-side hamlets, larch stands (hidden automatically where the ridge in front covers them)
     g += cluster(45.9940, 7.7350, 14, 350, ["chalet", "larch", "chalet", "larch"], seed=3)
     g += cluster(46.0000, 7.7300, 12, 400, ["larch", "chalet", "larch"], seed=4)
-    # foreground (screen placed): chalets on stone plinths, a Swiss flag, cows, larches at the frame edges
+    # framing larches at the bottom corners only; the life sits on the far meadow and shores, grouped and bigger
     g += [dict(kind="larch", fx=0.03, fy=0.99, size=3.2, check=False, seed=1),
           dict(kind="larch", fx=0.075, fy=0.995, size=2.5, check=False, seed=2),
-          dict(kind="larch", fx=0.97, fy=0.99, size=3.0, check=False, seed=5),
-          dict(kind="chalet", fx=0.14, fy=0.975, size=1.8, check=False),
-          dict(kind="flag", fx=0.19, fy=0.975, size=1.6, check=False),
-          dict(kind="cow", fx=0.26, fy=0.985, size=0.8, check=False),
-          dict(kind="cow", fx=0.29, fy=0.98, size=0.7, check=False),
-          dict(kind="cow", fx=0.86, fy=0.985, size=0.8, check=False),
-          dict(kind="chalet", fx=0.91, fy=0.975, size=1.6, check=False)]
-    # far shore meadow: grazing cows, a hut and larches (screen placed, kept only on dry ground)
-    for i, (fx, fy, k) in enumerate([(0.24, 0.835, "cow"), (0.27, 0.83, "cow"), (0.33, 0.825, "larch"),
-                                      (0.40, 0.82, "chalet"), (0.44, 0.825, "larch"), (0.52, 0.815, "cow"),
-                                      (0.58, 0.82, "larch"), (0.62, 0.82, "chalet"),
-                                      (0.95, 0.86, "cow"), (0.12, 0.74, "larch"), (0.15, 0.745, "larch")]):
-        g.append(dict(kind=k, fx=fx, fy=fy, size=0.45 if k != "cow" else 0.32, seed=20 + i))
+          dict(kind="larch", fx=0.97, fy=0.99, size=3.0, check=False, seed=5)]
+    # far-shore meadow (the Riffelalp side): a chalet hamlet on stone plinths with the Swiss flag, a herd of cows,
+    # golden and green larches; back items smaller
+    mead = [(0.20, 0.835, "larch", 1.0), (0.225, 0.838, "larch", 0.8), (0.30, 0.83, "cow", 0.75),
+            (0.335, 0.835, "cow", 0.7), (0.36, 0.828, "cow", 0.6), (0.43, 0.818, "chalet", 1.0),
+            (0.465, 0.822, "chalet", 1.15), (0.50, 0.816, "chalet", 0.9), (0.535, 0.822, "flag", 1.2),
+            (0.455, 0.805, "larch", 0.9), (0.40, 0.81, "larch", 0.8), (0.58, 0.82, "larch", 1.0),
+            (0.615, 0.818, "cow", 0.55), (0.64, 0.815, "cow", 0.5), (0.66, 0.812, "larch", 0.75)]
+    for i, (fx, fy, k, s) in enumerate(mead):
+        g.append(dict(kind=k, fx=fx, fy=fy, size=s, seed=20 + i))
+    # right shore: a chalet pair with cows; left slope: a larch stand and the Gornergrat train on the hillside
+    for i, (fx, fy, k, s) in enumerate([(0.905, 0.862, "chalet", 1.2), (0.94, 0.858, "chalet", 1.0),
+                                         (0.875, 0.868, "cow", 0.7), (0.12, 0.74, "larch", 0.8),
+                                         (0.15, 0.745, "larch", 0.7), (0.135, 0.735, "larch", 0.6)]):
+        g.append(dict(kind=k, fx=fx, fy=fy, size=s, seed=60 + i))
     return g
 
 
