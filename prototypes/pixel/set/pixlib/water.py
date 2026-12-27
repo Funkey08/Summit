@@ -62,7 +62,7 @@ class Glitter:
 
 
 def paint_lake(P, img, upper, wy, lut, fi, nf, edge=None, night=False, water_ramp='water',
-               calm=10, ripple_seed=11, shimmer=0.35):
+               calm=10, ripple_seed=11, shimmer=0.35, shimmer_grow=0.05):
     """Paint rows wy..H-1 as the lake: whole-pixel mirror of `upper` about row wy (tinted via lut), a row
     shimmer that grows with distance from the shore, sparse irregular ripple dashes that drift exactly
     their 64 px period per loop (seamless), none in the first `calm` rows so the mountain's reflection
@@ -73,7 +73,7 @@ def paint_lake(P, img, upper, wy, lut, fi, nf, edge=None, night=False, water_ram
     for y in range(wy, H):
         src = 2 * wy - y - 1
         dy = y - wy
-        sh = int(round(math.sin(y * 1.3 + ph * 4) * (shimmer + max(0, dy - calm) * 0.05)))
+        sh = int(round(math.sin(y * 1.3 + ph * 4) * (shimmer + max(0, dy - calm) * shimmer_grow)))
         row = lut[np.roll(upper[src], sh)] if src >= 0 else np.full(W, wr[5], dtype=np.int16)
         img[y] = row
         # ripples: each row gets 1-2 dashes per 64 px at its own phase and length

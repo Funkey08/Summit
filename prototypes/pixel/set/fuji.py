@@ -281,7 +281,7 @@ class Fuji:
         draw_birds(img, P('bird'), fi, NF, 40, ymax=wy)
         upper = img.copy()
         upper[self.shore == -2] = P.ramp('water')[4]
-        paint_lake(P, img, upper, wy, self.lut, fi, NF, edge=self.edge, night=night, calm=9)
+        paint_lake(P, img, upper, wy, self.lut, fi, NF, edge=self.edge, night=night, calm=9, shimmer_grow=0.1)
         d = self.edge_post >= 0
         img[wy + 1, d] = self.edge_post[d]
         self.glitter.draw(img, fi)
