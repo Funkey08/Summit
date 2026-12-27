@@ -481,10 +481,20 @@ def paint_foreground(P, img, night):
     knob = prof([(0, 176), (14, 172), (30, 174), (46, 182), (58, 193), (66, 205)], 95, 0.8, 4)
     mk = YC >= knob[XX]
     dk = YC - knob[XX]
-    kc = np.where(dk < 4 + n3(XC * 0.2, 1.0) * 3, g[3], np.where(XC < 20 + (YC - 175) * 0.8, g[5], g[4]))
-    kc = np.where(dk < 1, g[3], kc)
-    mat = (dk < 4 + n2(XC * 0.15 + 30, 1.0) * 5) & (n2(XC * 0.08 + 60, 2.0) > 0.45) & (XC > 34)   # a low mat
-    kc = np.where(mat, np.where(dk < 2, manz[0], np.where(dk < 5, manz[1], manz[2])), kc)
+    # c5 (lead-review-c4: "the near grey boulder is bland"): an exfoliating granite knob, lit from the upper
+    # left: a pale crown, one sheet lip curving round it, a shaded right flank, a crack, pine-needle duff
+    # under the pine and a manzanita mat seated on the crest (ref-5)
+    kc = np.where(XC < 22 + (YC - 172) * 0.9, g[4], g[5])                       # lit left / shaded right
+    kc = np.where(XC > 34 + (YC - 180) * 0.5, g[5], kc)                          # flank turning from the sun
+    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC < 40), g[3], kc)       # pale crown
+    kc = np.where((dk < 5 + n3(XC * 0.2, 1.0) * 2) & (XC >= 40), g[4], kc)
+    lipd = 9 + (n3(XC * 0.12, 3.0) - 0.5) * 3                                     # one sheet lip round the knob
+    kc = np.where((dk >= lipd) & (dk < lipd + 2) & (XC > 6), g[5], kc)
+    kc = np.where((dk >= lipd + 2) & (dk < lipd + 6) & (XC < 26), g[4], kc)      # the sheet below, lit again
+    crack = (np.abs(XC - (26 + (YC - 178) * 0.35)) < 1.0) & (dk > lipd + 2) & (dk < lipd + 14)
+    kc = np.where(crack, g[5], kc)
+    kc = np.where((dk < 2) & (XC > 6) & (XC < 26) & (n2(XC * 0.5, 4.0) > 0.35), sand[1], kc)   # needle duff
+    kc = np.where(dk < 1, np.where(XC < 40, g[3], g[4]), kc)
     img[mk] = kc[mk]
 
 
