@@ -221,8 +221,8 @@ def paint_nwall(P, img, night):
     m = YC >= NWALL[XX]
     d = YC - NWALL[XX]
     slab = n(XC * 0.04 + YC * 0.02, YC * 0.04)
-    c = np.where(slab > 0.52, g[1], g[2])
-    c = np.where((slab < 0.3) & (d > 4), g[3], c)
+    c = np.where(slab > 0.6, g[1], np.where(slab > 0.3, g[2], g[3]))
+    c = np.where((slab < 0.22) & (d > 4), g[4], c)
     c = np.where(d < 1.0, g[1], c)
     st = (v1(XC * 0.4) > 0.84) & (d > 2) & (d < 8 + v1(XC * 0.13 + 7) * 34)
     c = np.where(st, g[3], c)
@@ -234,7 +234,7 @@ def paint_nwall(P, img, night):
 
 def face_in(y):
     """Inner edge of the dark face plane: narrow under the summit lip, widening downward (ref-1, ref-5)."""
-    return face_x(y) + 4.0 + (y - 30) * 0.3
+    return face_x(y) + 5.0 + (y - 30) * 0.42
 
 
 def paint_massif(P, img):
@@ -250,7 +250,7 @@ def paint_massif(P, img):
     # --- lower massif: broad slabs; left of shade_line the NW buttress faces away from the sun
     shade_line = 200 - (YC - 60) * 0.3
     lit = XC > shade_line
-    slab = n1(XC * 0.035 + YC * 0.012, YC * 0.045)
+    slab = n1(XC * 0.05 + YC * 0.02, YC * 0.09 - XC * 0.025)          # sheets slant down to the right
     c = np.where(lit, np.where(slab > 0.7, g[1], np.where(slab > 0.34, g[2], g[3])),
                  np.where(slab > 0.55, g[4], g[5]))
     # streaks down the steep walls: 2-3 px, varied length, sparse
@@ -290,6 +290,9 @@ def paint_massif(P, img):
     sheet = flank & (XC > DCX + 20 + (YC - 34) * 0.4) & (vnoise(81)(YC * 0.25) > 0.45)
     capc = np.where(sheet, g[3], capc)
     capc = np.where((YC > base - 5) & (vnoise(82)(XC * 0.4) > 0.4), g[2], capc)   # the cap's foot
+    # faint water streaks down the cap's front (ref-5), 1-2 px, sparse, of varied length
+    cst = (vnoise(89)(XC * 0.55) > 0.8) & (capd > 5) & (capd < 8 + vnoise(90)(XC * 0.3) * 26) & ~flank
+    capc = np.where(cst, g[2], capc)
     # face: two broad shaded values in vertical bands, long black water streaks from the rim
     fu = XC - face_x(YC)
     facec = np.where(v1(fu * 0.22 + 40) > 0.45, g[5], g[4])
