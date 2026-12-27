@@ -228,6 +228,58 @@ def ama_dablam(V, p, tod):
     return out
 
 
+# ------------------------------------------------------------------ Table Mountain from Bloubergstrand
+def table_mountain(V, p, tod):
+    far, mid, near, win = K.tones(p, tod)
+    out = []
+    sand = T(tod, "#d8c08e", "#1e2654", "#6a4a5a")
+    fyn = T(tod, "#4e6a4a", "#141b44", "#2f2a48")
+    left, pl = V.mound([(-0.03, 0.90), (0.08, 0.875), (0.18, 0.89), (0.28, 0.95), (0.34, 1.03)])
+    right, pr = V.mound([(0.66, 1.03), (0.76, 0.915), (0.88, 0.885), (1.03, 0.88)])
+    out.append(("poly", [left, right], sand))
+    # fynbos tufts along the dune crests
+    tufts = []
+    rng = np.random.default_rng(41)
+    for prof, a, b in ((pl, 0.0, 0.26), (pr, 0.74, 1.0)):
+        for u in np.linspace(a, b, 14):
+            g = K.ground(prof, u)
+            tufts += V.place_e([(rng.uniform(-0.6, 0.6), -0.6, rng.uniform(0.9, 1.6), rng.uniform(0.6, 1.0))], u, g + 0.004)
+    out.append(("ell", tufts, fyn))
+    # Cape Dutch farmhouse on the right dune: whitewashed walls, curved central gable, dark thatch
+    u, g = 0.87, K.ground(pr, 0.87) + 0.004
+    w, h = 14.0, 5.0
+    wall = [K._R(-w / 2, -h * 0.55, w / 2, 0)]
+    gable = [np.array([[-1.8, -h * 0.5], [-1.8, -h * 1.05], [-1.0, -h * 1.25], [0, -h * 1.45], [1.0, -h * 1.25],
+                       [1.8, -h * 1.05], [1.8, -h * 0.5]])]
+    thatch = [np.array([[-w * 0.53, -h * 0.5], [-w * 0.4, -h], [w * 0.4, -h], [w * 0.53, -h * 0.5]])]
+    out.append(("poly", V.place(thatch, u, g), T(tod, "#4a3a2a", "#141a40", "#2e2436")))
+    out.append(("poly", V.place(wall + gable, u, g), T(tod, "#f2ece0", "#9aa3d4", "#f0cbbc")))
+    out.append(("poly", V.place([K._R(x - 0.5, -h * 0.42, x + 0.5, -h * 0.12) for x in (-5, -3, 3, 5)]
+                                + [K._R(-0.7, -h * 0.5, 0.7, 0)], u, g), T(tod, "#3a4a3a", "#ffb54f", "#ffc46b")))
+    # kitesurfers off Blouberg (the beach's signature) and a yacht on the bay
+    if tod != "night":
+        kites = []
+        for (ku, kv, s, col) in ((0.46, 0.60, 1.0, "#e8452c"), (0.58, 0.63, 0.8, "#f2b632"), (0.37, 0.66, 0.7, "#2f8ac0")):
+            cx, cy = V.cv.x0 + ku * V.vw, V.cv.y0 + kv * V.vh
+            th = np.linspace(np.pi * 1.1, np.pi * 1.9, 24)
+            R1, R2 = 3.2 * s * V.k, 2.5 * s * V.k
+            arc = np.concatenate([np.stack([cx + R1 * np.cos(th), cy + R1 * np.sin(th) + R1], 1),
+                                  np.stack([cx + R2 * np.cos(th[::-1]), cy + R2 * np.sin(th[::-1]) + R1 * 1.02], 1)])
+            out.append(("poly", [arc], C(col)))
+            rider_u, rider_v = ku + 0.025 * s, kv + 0.10
+            lx = V.cv.x0 + rider_u * V.vw
+            ly = V.cv.y0 + rider_v * V.vh
+            kites.append(np.array([[cx, cy], [lx, ly - 2.0 * V.k * s], [lx + 0.2, ly - 2.0 * V.k * s], [cx + 0.3, cy]]))
+            kites += V.place([K._R(-0.3, -2.2, 0.3, 0), K._R(-1.4, 0, 1.4, 0.3)], rider_u, rider_v, s)
+        out.append(("poly", kites, near))
+    yu, yv = 0.62, 0.79
+    sail = [np.array([[0, -0.2], [0, -7.0], [2.6, -0.2]]), np.array([[-0.3, -0.2], [-0.3, -5.6], [-2.2, -0.2]])]
+    out.append(("poly", V.place(sail, yu, yv), T(tod, "#f6f1e6", "#8f99cc", "#f6d2bf")))
+    out.append(("poly", V.place([np.array([[-3.2, 0], [3.4, 0], [2.6, 0.9], [-2.6, 0.9]])], yu, yv), mid))
+    out += _windows(V, [(yu, yv - 0.004)], tod, p, 0.25)
+    return out
+
+
 # ------------------------------------------------------------------ Everest from Kala Patthar / Gorak Shep
 def everest(V, p, tod):
     far, mid, near, win = K.tones(p, tod)

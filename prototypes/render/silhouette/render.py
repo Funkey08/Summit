@@ -217,7 +217,7 @@ PEAKS = {
 
 if __name__ == "__main__":
     import culture_specs as CS
-    for _n in ("fuji", "matterhorn", "kilimanjaro", "everest", "ama-dablam"):
+    for _n in ("fuji", "matterhorn", "kilimanjaro", "everest", "ama-dablam", "table-mountain"):
         PEAKS[_n]["culture"] = getattr(CS, _n.replace("-", "_"))
     names = sys.argv[1:] or list(PEAKS)
     for n in names:
