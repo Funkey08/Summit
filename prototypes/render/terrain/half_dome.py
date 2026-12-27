@@ -303,6 +303,26 @@ def near_ground(style):
     return f
 
 
+# ---- evening cycle 2: the night and the dusk wallpaper get the same Sierra conifers framing the left edge as the
+# noon (in each time's own inks), so all three read as Yosemite from Glacier Point, not a bare granite study.
+CONIFER_INK = dict(night=((10, 16, 30), (22, 34, 52)), dusk=((44, 36, 54), (78, 62, 72)))
+_eve1_ng = near_ground
+
+
+def near_ground(style):
+    base = _eve1_ng(style)
+    if style is DAY:
+        return base
+    dark, lit = CONIFER_INK["night"] if style.get("stars") else CONIFER_INK["dusk"]
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        for x, h, w in [(0.035, 0.52, 0.30), (0.115, 0.40, 0.32), (0.175, 0.30, 0.34)]:
+            M.conifer(img, x, 1.01, h, dark, lit, w=w)
+        return img
+    return f
+
+
 def main():
     t0 = time.time()
     # cycle 8: fov 36 -> 28, summit 0.60/0.27 -> 0.62/0.30: the dome larger, centred-right, open sky above
