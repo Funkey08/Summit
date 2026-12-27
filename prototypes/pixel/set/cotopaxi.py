@@ -202,14 +202,12 @@ class Scene:
         # a small open timber shelter with a pyramidal roof on the far shore (ref-2, ref-6): ~8 m wide at ~400 m
         wd, rf = P.ramp('wood'), P('roof')
         sx0, gy = 70, LAKE0 - 1
-        for i, (x0, x1) in enumerate(((sx0 + 2, sx0 + 6), (sx0 + 1, sx0 + 7), (sx0, sx0 + 8))):
+        for i, (x0, x1) in enumerate(((sx0 + 3, sx0 + 5), (sx0 + 1, sx0 + 7), (sx0 - 1, sx0 + 9))):
             for x in range(x0, x1 + 1):
-                img[gy - 6 + i, x] = rf if x < (x0 + x1) // 2 + 1 else wd[1]
-        for x in (sx0, sx0 + 1, sx0 + 7, sx0 + 8):
-            for y in (gy - 3, gy - 2, gy - 1):
+                img[gy - 6 + i, x] = wd[0] if x <= (x0 + x1) // 2 else rf    # lit west slope, shaded east
+        for x in (sx0, sx0 + 8):
+            for y in (gy - 3, gy - 2, gy - 1, gy):
                 img[y, x] = wd[1]
-        for x in range(sx0 + 2, sx0 + 7):
-            img[gy - 3, x] = wd[1]
 
     def paint_bank(self):
         """Lagoon rows are left transparent here (painted per frame from the mirror); the near paramo bank."""
@@ -264,15 +262,26 @@ class Scene:
                                (60, 198, 9)):
             self.chuqui(fg, cx, base, ht, rr)
         lu, sh0 = P('lupin'), sh[1]
-        for (cx, base) in ((44, 180), (50, 183), (150, 176), (156, 178), (214, 190), (250, 184), (288, 180),
-                           (110, 195), (118, 193)):
-            hgt = 3 + int(rr.random() * 2) + (1 if base > 188 else 0)
-            for y in range(base - hgt, base + 1):
-                for dx in (0, 1):
-                    fg[y, cx + dx] = lu if y < base - 1 else sh0
-        # near ichu tussocks at the frame foot: fans of 2-px blades (corners and between, varied sizes)
+        for (cx, base) in ((44, 180), (150, 176), (214, 190), (250, 184), (288, 178), (112, 195), (186, 168)):
+            near = (base - 160) / 40.0
+            for j in range(2 + int(rr.random() * 3)):          # a little stand of spikes, varied height
+                x = cx + j * 3 + int(rr.random() * 2)
+                b = base + int(rr.random() * 3) - 1
+                hgt = int(4 + 4 * near + rr.random() * 3)
+                for y in range(b - hgt, b + 1):
+                    for dx in (0, 1):
+                        if 0 <= x + dx < W and y < H:
+                            fg[y, x + dx] = lu if (y < b - 2 and not (y == b - hgt and dx == 1)) else sh0
+        # near ichu tussocks at the frame foot: a dark mound with fans of 2-px blades (varied sizes)
         for (cx, base, ht) in ((6, 206, 18), (88, 208, 12), (150, 208, 9), (232, 207, 14), (314, 207, 20)):
-            self.tussock(fg, cx, base, ht, rr)
+            hw, hh = int(ht * 0.55), int(ht * 0.35)
+            for x in range(cx - hw, cx + hw + 1):
+                u = (x - cx) / float(hw)
+                h = int(round(hh * max(0.0, 1 - u * u) ** 0.5))
+                for y in range(base - h, min(H, base + 1)):
+                    if 0 <= x < W:
+                        fg[y, x] = pa[3] if y < base - h + 2 else pa[4]
+            self.tussock(fg, cx, base - hh + 1, ht, rr)
 
     def horse(self, img, x0, base, face, grazing):
         P = self.P
@@ -393,7 +402,7 @@ class Scene:
         wa = P.ramp('water')
         for (y, x) in self.stream:
             if 0 <= x < W:
-                img[y, x] = wa[2] if (x + y) % 5 else wa[1]
+                img[y, x] = wa[2]
         mark('foreground', img)
         return img
 
