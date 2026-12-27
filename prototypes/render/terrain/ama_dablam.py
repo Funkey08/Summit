@@ -24,9 +24,14 @@ LAND = dict(
     # (a DEM-curvature rib rule was tried here: at 30 m the ribs come out as round patches, so the face
     # stays clean snow with rock only on the steepest walls)
 )
+# cycle 6 noon: light from the south-west at 45 degrees splits the face along its ridges; compact shade
+# patches (< 3% of the frame) and compact white blobs (< 1.2%) take the mid tone, as on Everest. The Dablam
+# shelf was tried again (narrower, flatter, softer serac wall; scratch ad_var_c6.py b/d/e/f): it still reads as
+# a lens pasted on the face, so it stays off.
+LAND_DAY = dict(LAND, shade_clean=dict(area=0.03, elong=3.0, lit_area=0.012))
 
 DAY = dict(
-    sun_az=200, sun_alt=50, tone_edges=[0.6, 0.86],
+    sun_az=225, sun_alt=45, tone_edges=[0.6, 0.86],     # cycle 6: was 200/50 (rounded shade patches on the face)
     sky=[(222, 228, 236), (200, 214, 232), (172, 196, 226), (146, 178, 220), (120, 158, 212),
          (98, 138, 200), (80, 118, 188), (64, 100, 176)],
     sky_pick=[1, 3, 5, 7],
@@ -99,13 +104,13 @@ def dablam(img, sc, lab, ss, style):
     R = xc0
     while R < W - 1 and terr_row[R + 1]:
         R += 1
-    xc, a = 0.5 * (L + R) - 0.03 * (R - L), 0.47 * (R - L)
+    xc, a = 0.5 * (L + R) - 0.03 * (R - L), style.get("dablam_w", 0.47) * (R - L)
     X = np.arange(W)[None, :]
     u = np.clip(np.abs(X - xc) / a, 0, 1.5)
     w2 = 1 - np.minimum(u, 1) ** 2
     # the apron bulges DOWN in the middle (a hanging shelf across the face): a thin lit ice lip over a deep
     # shaded serac wall; the face above keeps its own tone, so the shelf has no top outline
-    bot = 6430 - 70 * w2
+    bot = style.get("dablam_bot", 6430) - style.get("dablam_sag", 70) * w2
     band = near & snowlab & (u < 1) & (h > bot - 10 - 60 * w2) & (h < bot + 8 + 22 * w2)
     comp, n = ndi.label(band)
     if n > 1:
@@ -137,7 +142,7 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/ama-dablam-h12.00-app.png", extras(DAY))
+        T.render(sc, DAY, LAND_DAY, (1280, 820), 2, f"{T.OUT}/ama-dablam-h12.00-app.png", extras(DAY))
         T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/ama-dablam-h21.00-app.png", extras(NIGHT))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
