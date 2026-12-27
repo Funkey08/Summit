@@ -1,0 +1,540 @@
+"""Mount Kazbek from above Stepantsminda, Greater Caucasus, Georgia (pixel set, slot 3, evening cycle 3).
+
+The view (notes, ref-1/ref-3/ref-5): looking WNW across the Terek in July. The broad red-brown volcano with long
+white snow ribs and the Gergeti glacier tongue rises to the upper right, the lower snowy peaks of the massif to the
+left; in front, green ridges fade into blue haze; the Gergeti Trinity Church (cross-dome church with tall drum and
+cone + separate bell tower) stands alone on the crest of its grassy ridge above a dark pine plantation; Gergeti's
+tin roofs (red, green, blue, silver) grow into the slope above the grey braided Terek; a flowering hay meadow with
+haystacks, cattle and a horse in front, a crooked Caucasian birch framing the right edge, a griffon vulture
+soaring. Night: crescent moon, stars, warm windows, the church floodlit.
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/kazbek.py --out <dir>
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, Palette, paint_sky, paint_orb, star_field,
+                    draw_stars, save_still, check_png, check_frame, mark, export_scene)
+from pixlib.canvas import despeckle
+
+PEAK = 'kazbek'
+FRAME_MS, NF = 90, 72
+
+PAL = {                     # Kazbegi in July: red-brown andesite, white ribs, green ridges, tin roofs, hay meadow
+    'noon': dict(
+        sky=['#3c78c4', '#4a88d0', '#5e99d8', '#78aade', '#94bce4', '#b0cde9'],
+        sun='#fffbea', cloud=['#ffffff', '#e2e8f0', '#bcc8d8'],
+        snow=['#f6f8fb', '#d3dcea', '#a9b6cc'],
+        rock=['#b07a62', '#8f5c4a', '#6e4439', '#50302c'],                  # red-brown andesite
+        haze=['#a9bccc', '#8ea5bc', '#7690a8'],                             # far ridges in blue haze
+        mid=['#86a48a', '#6b8a72'],                                         # middle ridges, green-grey
+        green=['#b0cc66', '#8bad4c', '#65893b', '#45652d'],                 # meadows, near ridge
+        pine=['#30493a', '#22362b'],                                        # pine plantation
+        church=['#5a4a44', '#33292a'],                                      # the church's stone in silhouette
+        roof=['#bf4a3a', '#4c8f5c', '#4f76ac', '#c8d0d8'],                  # tin roofs: red, green, blue, silver
+        wall=['#dcd5c6', '#aaa294'],
+        bark=['#f2eee2', '#2e2a26'],
+        flower=['#ecd44c', '#9a7cd2'],                                      # Inula yellow, scabious violet
+        hay=['#dcbc6c', '#b4924c', '#86683a'],
+        win='#3a3034', bird='#3a2e2a', star='#ffffff', star2='#ffffff',
+    ),
+    'night': dict(
+        sky=['#04070f', '#080e1e', '#0d162e', '#132040', '#1a2a50', '#24365f'],
+        sun='#f1edd8', cloud=['#6c7ba3', '#55638c', '#404d75'],
+        snow=['#c3cfea', '#98a6cf', '#7181ad'],
+        rock=['#4a4462', '#3c3854', '#302d46', '#242238'],
+        haze=['#33406a', '#2c3860', '#253154'],
+        mid=['#263450', '#212d46'],
+        green=['#2a3a44', '#22313a', '#1b2830', '#141f26'],
+        pine=['#121a20', '#0d1418'],
+        church=['#f0d49a', '#c09a62'],                                      # floodlit stone
+        roof=['#4a3446', '#2c3a44', '#2c3654', '#56607a'],
+        wall=['#4c4a5c', '#3a384a'],
+        bark=['#8a90a8', '#101418'],
+        flower=['#3a4250', '#30344a'],
+        hay=['#4a4a5a', '#3a3a4a', '#2c2c3a'],
+        win='#ffcf6e', bird='#9aa6c8', star='#fff8e6', star2='#9aa6c8',
+    ),
+}
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+
+def interp(pts, x):
+    if x <= pts[0][0]:
+        return pts[0][1]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / float(x1 - x0)
+    return pts[-1][1]
+
+
+def profile(pts, x0, x1, rough, seed, amp=1.6, sc=3.0):
+    n = vnoise(seed)
+    out = np.full(W, 999.0)
+    for x in range(max(0, x0), min(W, x1)):
+        out[x] = interp(pts, x) + (n(x / sc) - 0.5) * amp * rough
+    return np.round(out)
+
+
+def cloud(img, P, cx, cy, w, h, seed):
+    """A fair-weather cumulus: overlapping lobes, lit crown, shaded foot that is never ruled."""
+    r = rng(seed)
+    cl = P.ramp('cloud')
+    lobes = []
+    x = cx - w / 2.0
+    while x < cx + w / 2.0:
+        rw = 3 + r.random() * 3
+        t = 1 - 0.6 * abs(x - cx) / (w / 2.0 + 1)
+        lobes.append((x + rw * 0.5, cy - h * 0.5 * t + r.random() * 1.5, rw * 1.1, h * 0.6 * t + 1.5))
+        x += rw * 0.9
+    bn = vnoise(seed + 3)
+    for (lx, ly, rw, rh) in lobes:
+        for y in range(int(ly - rh) - 1, int(ly + rh) + 2):
+            for xx in range(int(lx - rw) - 1, int(lx + rw) + 2):
+                u, v = (xx + 0.5 - lx) / rw, (y + 0.5 - ly) / rh
+                if u * u + v * v <= 1.0 and 0 <= xx < W and 0 <= y < H and y <= cy + 1 + bn(xx / 2.5) * 2:
+                    img[y, xx] = cl[0] if v < -0.2 else cl[1] if v < 0.45 else cl[2]
+
+
+def tin_house(img, P, x, yb, w, h, roofc, night=False, lit_win=False):
+    """A plain Kazbegi house: rendered wall (lit front, shaded right end), a low-pitched tin roof in one colour
+    with a darker lower row, one or two small windows (warm at night)."""
+    wa, rf = P.ramp('wall'), P.ramp('roof')
+    rc = rf[roofc]
+    for y in range(yb - h, yb):
+        for xx in range(x, x + w):
+            put(img, xx, y, wa[0] if xx < x + w - 2 else wa[1])
+    for k in range(3):                                   # roof: 3 rows, eaves 1 px over each end, low pitch
+        y = yb - h - 3 + k
+        for xx in range(x - 1 + (1 - k if k < 1 else 0), x + w + 1):
+            put(img, xx, y, rc)
+    for xx in range(x, x + w):
+        put(img, xx, yb - h - 3, rc)
+    for xx in range(x - 1, x + w + 1):                   # the roof's lower (shaded) row
+        put(img, xx, yb - h - 1, rf[3] if roofc == 3 else P('win') if night else rc)
+    for wx in ([x + 1] if w < 8 else [x + 1, x + w - 4]):
+        for k in range(2):
+            put(img, wx, yb - h + 2 + k, P('win') if (lit_win or not night) else wa[1])
+            put(img, wx + 1, yb - h + 2 + k, P('win') if (lit_win or not night) else wa[1])
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'rock', 'church'}, {'mid', 'haze'}, {'green', 'mid'}])
+        self.sky = layer()
+        paint_sky(P, self.sky, 112, calm=70, clamp=True)
+        self.orb = (292, 18, 4.6) if night else (292, 17, 5.0)
+        paint_orb(P, self.sky, *self.orb, crescent=night)
+        self.skyset = set(P.ramp('sky'))
+        land = self.land = layer()
+        sn, rk, hz, md = P.ramp('snow'), P.ramp('rock'), P.ramp('haze'), P.ramp('mid')
+        gr, pn, ch = P.ramp('green'), P.ramp('pine'), P.ramp('church')
+        n2, n3 = vnoise2(31), vnoise2(37)
+
+        # 1. the lower snowy peaks of the massif at the left (Ortsveri, Sabertse): hazier, dimmer than Kazbek
+        lp = profile([(0, 92), (20, 86), (40, 80), (56, 74), (66, 71), (76, 74), (90, 72), (104, 66), (114, 64),
+                      (124, 68), (140, 76), (160, 84)], 0, 162, 1.2, 11, amp=1.4, sc=2.5)
+        lv = vnoise(12)
+        for x in range(W):
+            if lp[x] >= 999:
+                continue
+            for y in range(int(lp[x]), H):
+                d = y - lp[x]
+                rib = lv(x / 4.0 + y * 0.12)                     # ribs slanting down the faces
+                if d < 7 + lv(x / 9.0 + 30) * 5 and rib > 0.3:
+                    c = sn[1] if (x // 1) % 1 == 0 and n2(x / 6.0, 1.0) > 0.35 else sn[2]
+                else:
+                    c = hz[0] if rib > 0.5 else hz[1]
+                land[y, x] = c
+
+        # 2. Kazbek: a broad asymmetric volcanic cone, rounded summit block, the right flank falling in long
+        #    icy ridges toward a lower subsidiary top
+        crest = [(118, 98), (134, 90), (150, 80), (164, 70), (178, 59), (190, 49), (200, 41), (207, 36),
+                 (212, 34), (218, 33), (224, 35), (230, 39), (238, 45), (248, 51), (258, 55), (266, 55),
+                 (274, 52), (280, 53), (290, 58), (302, 62), (320, 66)]
+        mt = profile(crest, 116, W, 0.8, 13, amp=1.0, sc=2.0)
+        SX, LF = 215.0, 55.0
+        sv = vnoise(17)
+        for x in range(116, W):
+            if mt[x] >= 999:
+                continue
+            for y in range(int(mt[x]), H):
+                d = y - mt[x]
+                xr = SX + (x - SX) / (1.0 + d / LF)              # fall lines fanning from the summit
+                xw = xr + (sv(y / 9.0 + 300) - 0.5) * 3.0       # ribs wander a little, never ruled
+                rv = sv(xw / 5.5) * 0.75 + sv(xw / 2.3 + 77) * 0.25   # broad ribs (high), gullies (low)
+                lit = sv(xw / 5.5 + 0.35) < sv(xw / 5.5)          # rib faces turned to the sun
+                sline = 60 + (sv(xr / 9.0 + 40) - 0.5) * 12      # July snowline ~3,900 m
+                gully_tongue = (0.36 - rv) * 70 if rv < 0.36 else 0
+                rib_rock = rv > 0.66 and y > 42 + (0.8 - rv) * 40 # dark rock ribs through the upper snow
+                if (y < sline and not rib_rock) or (y < sline + gully_tongue):
+                    c = sn[0] if (x > SX - (y - 34) * 0.2 and (lit or rv < 0.5)) else sn[1]
+                    if y > sline + gully_tongue - 2 and y > sline:
+                        c = sn[1]
+                else:
+                    c = (rk[0] if lit else rk[2]) if rv > 0.52 else (rk[1] if lit else rk[2])
+                    if y > 80 + sv(xr / 6.0 + 9) * 8:
+                        c = rk[1] if lit else rk[2]
+                    if rv < 0.3 and not lit:
+                        c = rk[3]                                # deep gully floors
+                land[y, x] = c
+        # the Gergeti glacier tongue spilling from the left flank, grey-white, a calm tapered tongue
+        for y in range(52, 94):
+            t = (y - 52) / 42.0
+            cx = 197 - t * 22 - math.sin(t * 3.0) * 2
+            hw = 4.5 - t * 3.0
+            for x in range(int(cx - hw), int(cx + hw) + 1):
+                if land[y, x] >= 0 and y >= mt[x] + 2:
+                    land[y, x] = sn[1] if x < cx + hw * 0.3 else sn[0]
+                    if y > 86 and x > cx:
+                        land[y, x] = sn[2]
+        self.skyline = np.minimum(lp, mt)
+
+        # 3. green ridges fading into blue haze: far haze, green-grey, green; the Terek gorge opening right
+        def ridge(pts, x0, x1, seed, cols, lx, sc=4.0, rough=1.5):
+            top = profile(pts, x0, x1, rough, seed, amp=1.5, sc=sc)
+            ns = vnoise2(seed + 1)
+            for x in range(W):
+                if top[x] >= 999:
+                    continue
+                for y in range(int(top[x]), H):
+                    d = y - top[x]
+                    xr = lx + (x - lx) / (1.0 + d / 30.0)
+                    sp = ns(xr / 8.0 + 3, 2.0) + (ns(x // 2 / 6.0, y / 12.0 + 20) - 0.5) * 0.5
+                    land[y, x] = cols[0] if sp > 0.48 or d < 1 else cols[1]
+            return top
+
+        r1 = ridge([(0, 96), (30, 92), (60, 96), (96, 90), (130, 98), (170, 102), (210, 96), (246, 92),
+                    (280, 88), (320, 90)], 0, W, 41, (hz[1], hz[2]), 170)
+        r2 = ridge([(0, 104), (24, 100), (54, 106), (84, 102), (120, 110), (160, 112), (196, 108),
+                    (226, 112), (256, 116), (290, 104), (320, 98)], 0, W, 43, (md[0], md[1]), 120)
+        r3 = ridge([(0, 116), (20, 112), (44, 118), (70, 124), (100, 128), (140, 126), (170, 122),
+                    (196, 126), (220, 132), (250, 140)], 0, 252, 45, (gr[2], gr[3]), 60)
+        r3b = ridge([(268, 132), (290, 118), (306, 112), (320, 110)], 262, W, 47, (gr[2], gr[3]), 300)
+        self.skyline = np.minimum(self.skyline, np.minimum(r1, r2))
+
+        # 4. the church ridge: a grassy pyramid, the church alone on its crest, pine plantation below
+        cr = profile([(0, 146), (30, 140), (60, 132), (84, 124), (98, 119), (106, 117), (116, 117), (126, 120),
+                      (146, 128), (170, 136), (196, 144), (220, 152)], 0, 222, 0.8, 49, amp=1.2, sc=3.0)
+        ns = vnoise2(50)
+        for x in range(W):
+            if cr[x] >= 999:
+                continue
+            for y in range(int(cr[x]), H):
+                d = y - cr[x]
+                lit = x > 111 + (y - 117) * 0.1 if x > 100 else ns(x / 7.0, y / 10.0) > 0.62
+                c = gr[1] if lit else gr[2]
+                if d < 2:
+                    c = gr[0] if lit else gr[1]
+                land[y, x] = c
+        # the pine plantation: a dark band a few px below the crest, its top edge a row of crowns
+        rp = rng(51)
+        for x in range(36, 196):
+            band_top = cr[x] + 5 + (2 if abs(x - 111) < 18 else 0) + int(sv(x / 5.0 + 70) * 3)
+            band_bot = cr[x] + 15 + int(sv(x / 7.0 + 90) * 6)
+            for y in range(int(band_top), int(band_bot)):
+                if 0 <= y < H:
+                    land[y, x] = pn[0] if (x > 111 and n2(x / 3.0, y / 4.0) > 0.45) else pn[1]
+        x = 38
+        while x < 194:                                         # pointed crowns on the top edge, varied heights
+            h = 2 + int(rp.random() * 3)
+            bt = int(cr[x] + 5 + (2 if abs(x - 111) < 18 else 0) + int(sv(x / 5.0 + 70) * 3))
+            for k in range(h):
+                for xx in range(x - (1 if k < h - 1 else 0), x + 2 - (0 if k < h - 1 else 1)):
+                    put(land, xx, bt - 1 - k, pn[1])
+            x += 3 + int(rp.random() * 3)
+        # birches along the plantation's lower edge (pale-green crowns)
+        for bx in (48, 74, 150, 168, 182):
+            by = int(cr[bx] + 15 + sv(bx / 7.0 + 90) * 6)
+            for (dx, dy) in ((0, 0), (1, 0), (2, 0), (0, -1), (1, -1), (2, -1), (1, -2), (0, -2)):
+                put(land, bx + dx, by + dy, gr[1])
+        # the jeep road zigzagging up the ridge's lit face
+        for (xa, ya, xb, yb) in ((200, 150, 150, 138), (150, 138, 176, 133), (176, 133, 132, 126),
+                                 (132, 126, 118, 120)):
+            n = max(abs(xb - xa), abs(yb - ya))
+            for i in range(n + 1):
+                xx = int(round(xa + (xb - xa) * i / float(n)))
+                yy = int(round(ya + (yb - ya) * i / float(n)))
+                put(land, xx, yy, P.ramp('hay')[1] if not night else gr[1])
+                put(land, xx, yy + 1, P.ramp('hay')[2] if not night else gr[2])
+
+        # the Gergeti Trinity Church: cross-dome church (gabled body, tall drum, conical roof) and the separate
+        # bell tower to its left, a small sharp silhouette on the crest
+        c0, c1 = ch
+        cb = 118
+        for y in range(cb - 5, cb):                           # the body, gabled
+            for x in range(106, 118):
+                put(land, x, y, c0 if x < 112 or night else c1)
+        for x in range(105, 119):
+            put(land, x, cb - 6, c1 if not night else c1)
+        for y in range(cb - 11, cb - 5):                      # the tall drum
+            for x in range(110, 114):
+                put(land, x, y, c0 if x < 112 else c1)
+        for (y, xa, xb) in ((cb - 12, 110, 114), (cb - 13, 110, 114), (cb - 14, 111, 113), (cb - 15, 111, 113)):
+            for x in range(xa, xb):                           # the conical roof
+                put(land, x, y, c1)
+        for y in range(cb - 8, cb):                           # the bell tower, separate
+            for x in range(99, 103):
+                put(land, x, y, c0 if x < 101 else c1)
+        for (y, xa, xb) in ((cb - 9, 99, 103), (cb - 10, 100, 102), (cb - 11, 100, 102)):
+            for x in range(xa, xb):
+                put(land, x, y, c1)
+        if not night:
+            for (x, y) in ((100, cb - 6), (100, cb - 5)):     # the belfry arch
+                put(land, x, y, gr[3])
+                put(land, x + 1, y, gr[3])
+        # floodlight pool on the crest at night
+        if night:
+            for x in range(96, 122):
+                for y in range(cb, cb + 2):
+                    put(land, x, y, gr[0])
+
+        # 5. the valley floor and Gergeti: hay plots in irregular slope-following shapes, tin-roofed houses in
+        #    clusters with trees in the gaps, the grey braided Terek at the right
+        vf = profile([(150, 146), (180, 140), (210, 138), (240, 140), (270, 142), (300, 146), (320, 148)],
+                     140, W, 1.0, 61, amp=1.2)
+        for x in range(W):
+            if vf[x] >= 999:
+                continue
+            for y in range(int(vf[x]), H):
+                plot = int((x - (y - 140) * 1.6) // 23)
+                yc = y + math.sin(x / 13.0 + plot) * 2.0
+                band = int(yc // 6)
+                q = n3(plot * 2.9 + band * 0.7, band * 1.7)
+                c = gr[0] if q > 0.6 else gr[1] if q > 0.32 else P.ramp('hay')[0] if q > 0.2 else gr[1]
+                if (x - (y - 140) * 1.6) % 23 < 1.2 and y > vf[x] + 1:
+                    c = gr[2]                                  # hedgerow / stone wall between plots
+                land[y, x] = c
+        # the Terek: a grey braided bed with two channels catching the sky
+        hy = P.ramp('hay')
+        for x in range(232, W):
+            cy = 150 + (x - 232) * 0.34 + math.sin(x / 11.0) * 2
+            hw = 2.5 + (x - 232) / 25.0
+            for y in range(int(cy - hw), int(cy + hw) + 1):
+                q = n2(x // 2 / 1.5 + 500, y / 1.5)
+                c = P.ramp('wall')[1] if q > 0.45 else P.ramp('wall')[0]
+                if abs(y - cy - math.sin(x / 5.0) * hw * 0.5) < 0.8 or abs(y - cy + math.sin(x / 7.0 + 1) * hw * 0.6) < 0.6:
+                    c = hz[0] if not night else P.ramp('sky')[4]
+                put(land, x, y, c)
+        # houses: clusters grown along lanes on the slope
+        rh = rng(21)
+        self.houses = houses = []
+        for (cx, cyb, half, rows) in ((176, 150, 16, 3), (214, 147, 20, 3), (252, 146, 12, 2), (196, 162, 14, 2)):
+            for k in range(rows):
+                yb = cyb - k * 5
+                x = cx - half + k * 3 + int(rh.random() * 3)
+                while x < cx + half - k * 3:
+                    w = 6 + int(rh.random() * 4)
+                    h = 4 + int(rh.random() * 2)
+                    if rh.random() < 0.7:
+                        houses.append((x, yb + int(rh.random() * 2), w, h, int(rh.random() * 4)))
+                    x += w + 1 + (4 if rh.random() < 0.35 else 0)
+        houses.sort(key=lambda t: t[1])
+        # lanes first (pale tracks under the clusters)
+        for (xa, xb, yy) in ((160, 232, 151), (196, 240, 147), (178, 214, 163)):
+            for x in range(xa, xb):
+                put(land, x, yy + int(math.sin(x / 9.0) * 1.2), hy[1] if not night else gr[2])
+        for i, (x, yb, w, h, rc) in enumerate(houses):
+            tin_house(land, P, x, yb, w, h, rc, night=night, lit_win=(i % 3 != 1))
+
+        def crown(img, cx, cb, rr, seed, ramp=None, pale=False):
+            g = ramp or gr
+            bn = vnoise(seed)
+            cy = cb - rr
+            for y in range(int(cy - rr) - 2, int(cb) + 1):
+                for x in range(int(cx - rr * 1.2) - 1, int(cx + rr * 1.2) + 2):
+                    u, v = (x + 0.5 - cx) / (rr * 1.15), (y + 0.5 - cy) / rr
+                    e = 1.0 + (bn(math.atan2(v, u) * 2.5 + 4) - 0.5) * 0.45
+                    if u * u + v * v <= e:
+                        s = -u * 0.7 + v * 0.8 + (n3(x / (1.0 + rr * 0.22) + cx, y / (1.0 + rr * 0.22)) - 0.5) * 1.1
+                        put(img, x, y, g[0] if s < -0.35 else g[1] if s < 0.25 else g[2] if s < 0.75 else g[3])
+            tw = 2
+            for y in range(int(cb) - 1, int(cb) + 2):
+                for k in range(tw):
+                    put(img, cx + k, y, P('bark', 1))
+
+        rw = rng(9)
+        for (gx, gy) in ((165, 156), (190, 148), (200, 155), (236, 150), (240, 158), (262, 152), (226, 166),
+                         (182, 167), (158, 165), (282, 150)):
+            crown(land, gx + int(rw.random() * 3), gy, 2.6 + rw.random() * 1.4, 300 + gx)
+        despeckle(land, mask=land >= 0)
+
+        # 6. the near hay meadow: flowers in drifts, haystacks, cattle and a horse grazing, a crooked birch
+        fg = self.fg = layer()
+        fl = P.ramp('flower')
+        ng = profile([(0, 158), (40, 162), (90, 168), (140, 174), (190, 178), (240, 180), (290, 178),
+                      (320, 176)], 0, W, 1.0, 71, amp=1.4)
+        for x in range(W):
+            for y in range(int(ng[x]), H):
+                d = y - ng[x]
+                q = n2(x / 9.0 + 200, y / 6.0)
+                c = gr[0] if q > 0.55 else gr[1]
+                if d < 2:
+                    c = gr[0]
+                if y > H - 24 + (n2(x / 9.0 + 70, 3.0) - 0.5) * 8:     # the foot of the frame stays calm
+                    c = gr[3] if (y - (H - 24)) + (n2(x / 12.0 + 90, y / 9.0) - 0.5) * 14 > 13 else gr[2]
+                fg[y, x] = c
+        # flower drifts: 2x2 heads clustered in a few broad patches, density fading at patch edges
+        rf = rng(73)
+        for (px, py, rx_, ry_, col, n) in ((30, 176, 26, 6, 0, 46), (120, 184, 22, 4, 1, 30),
+                                           (206, 186, 30, 4, 0, 40), (80, 172, 14, 4, 1, 18)):
+            for _ in range(n):
+                a, b = rf.random() * 2 - 1, rf.random() * 2 - 1
+                if a * a + b * b > 1:
+                    continue
+                x, y = int(px + a * rx_), int(py + b * ry_)
+                if fg[y, x] in (gr[0], gr[1]) and y < H - 26:
+                    for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                        if fg[y + dy, x + dx] in (gr[0], gr[1]):
+                            fg[y + dy, x + dx] = fl[col]
+        # conical haystacks around a pole, lit on the right
+        for (sx, sb, sh, sw) in ((40, 186, 22, 9), (70, 182, 15, 6), (262, 190, 18, 8)):
+            for y in range(sb - sh, sb):
+                t = (y - (sb - sh)) / float(sh)
+                hw = max(1.0, sw * (t ** 0.75))
+                for x in range(int(sx - hw), int(sx + hw) + 1):
+                    c = hy[0] if x > sx - hw * 0.1 else hy[1]
+                    if y > sb - 3:
+                        c = hy[2] if x < sx + hw * 0.4 else hy[1]
+                    put(fg, x, y, c)
+            for y in range(sb - sh - 3, sb - sh):
+                put(fg, sx, y, P('bark', 1))
+                put(fg, sx + 1, y, P('bark', 1))
+            for x in range(int(sx - sw - 1), int(sx + sw + 3)):    # shadow on the grass
+                put(fg, x, sb, gr[2])
+                put(fg, x + 1, sb + 1, gr[2])
+
+        def cow(img, x, yb, body, patch, face_right=True, head_down=False):
+            """A Caucasian cow, ~16 px long: body, 4 legs (2 px), head, horns, a patch."""
+            s = 1 if face_right else -1
+            for dx in range(0, 13):
+                for dy in range(-8, -3):
+                    if (dx, dy) in ((0, -8), (12, -8)):
+                        continue
+                    xx = x + dx * s
+                    c = body
+                    if patch is not None and 3 <= dx <= 7 and dy >= -7:
+                        c = patch
+                    if dy == -4:
+                        c = rk[3] if body != P('bark', 0) else P.ramp('wall')[1]
+                    put(img, xx, yb + dy, c)
+            for lx in (1, 2, 9, 10):
+                for dy in (-3, -2, -1):
+                    put(img, x + lx * s, yb + dy, rk[3])
+            hy0 = -5 if head_down else -9
+            for (dx, dy) in ((13, 0), (14, 0), (15, 0), (13, 1), (14, 1), (15, 1), (16, 1), (14, 2), (15, 2),
+                             (16, 2)):
+                put(img, x + dx * s, yb + hy0 + dy, body)
+            put(img, x + 14 * s, yb + hy0 - 1, P('bark', 0))
+            put(img, x + 16 * s, yb + hy0 - 1, P('bark', 0))
+            for dy in (-7, -6, -5):                            # the tail
+                put(img, x - 1 * s, yb + dy, rk[3])
+
+        cow(fg, 126, 196, rk[1], P('bark', 0), True, True)
+        cow(fg, 170, 193, P('bark', 0), rk[2], False, False)
+        cow(fg, 214, 198, rk[2], None, True, True)
+        # a chestnut horse grazing, taller legs, a dark mane
+        hx, hb = 92, 191
+        for dx in range(0, 14):
+            for dy in range(-11, -5):
+                if (dx, dy) in ((0, -11), (13, -11)):
+                    continue
+                put(fg, hx + dx, hb + dy, rk[1] if dy > -10 else rk[0])
+        for lx in (1, 2, 11, 12):
+            for dy in range(-5, 0):
+                put(fg, hx + lx, hb + dy, rk[3])
+        for (dx, dy) in ((14, -10), (15, -9), (16, -8), (17, -7), (17, -6), (18, -5), (18, -4), (19, -4),
+                         (15, -10), (16, -9), (17, -8), (18, -7), (18, -6), (19, -5), (19, -3), (18, -3)):
+            put(fg, hx + dx, hb + dy, rk[1])
+        for (dx, dy) in ((14, -11), (15, -11), (16, -10), (17, -9)):
+            put(fg, hx + dx, hb + dy, rk[3])
+        for dy in (-10, -9, -8, -7, -6):
+            put(fg, hx - 1, hb + dy, rk[3])
+        # the crooked Caucasian birch framing the right edge: white bark with dark marks, a leaning trunk
+        tb = P.ramp('bark')
+        for y in range(70, H):
+            t = (H - y) / float(H - 70)
+            cx = 304 - math.sin(t * 2.4) * 10 + t * 4
+            hw = 3.2 - t * 1.6
+            for x in range(int(cx - hw), int(cx + hw) + 1):
+                c = tb[0] if x < cx + hw * 0.3 else P.ramp('wall')[1]
+                if (y * 7 + int(cx)) % 11 < 2 and x < cx + hw * 0.2:
+                    c = tb[1]                                  # bark marks
+                put(fg, x, y, c)
+        for (ya, xb, yb_) in ((132, 282, 112), (110, 316, 92), (150, 288, 140)):
+            n = 24
+            ax = int(304 - math.sin(((H - ya) / float(H - 70)) * 2.4) * 10 + (H - ya) / float(H - 70) * 4)
+            for i in range(n + 1):
+                xx = int(round(ax + (xb - ax) * i / float(n)))
+                yy = int(round(ya + (yb_ - ya) * i / float(n)))
+                put(fg, xx, yy, tb[0])
+                put(fg, xx, yy + 1, P.ramp('wall')[1])
+        birch_g = [gr[0], gr[1], gr[1], gr[2]]
+        for (cx, cb, rr, sd) in ((292, 110, 9, 801), (312, 96, 10, 802), (318, 124, 8, 803), (284, 140, 6, 804),
+                                 (306, 76, 7, 805)):
+            crown(fg, cx, cb, rr, sd, ramp=birch_g)
+        despeckle(fg, mask=fg >= 0)
+
+        self.cloud = layer()
+        cloud(self.cloud, P, 156, 82, 30, 7, 71)                 # the midday cloud belt on the lower flanks
+        cloud(self.cloud, P, 262, 70, 22, 6, 73)
+        cloud(self.cloud, P, 240, 22, 14, 5, 75)
+        self.bird = layer()
+        if True:                                                  # a griffon vulture soaring over the ridges
+            bx, by = 166, 54
+            col = P('bird')
+            for dx in range(-8, 9):
+                ady = abs(dx)
+                dy = -1 if 2 < ady < 7 else 0
+                put(self.bird, bx + dx, by + dy, col)
+                if ady < 7:
+                    put(self.bird, bx + dx, by + dy + 1, col)
+            for dx in (-9, 9):
+                put(self.bird, bx + dx, by - 1, col)
+            put(self.bird, bx, by - 1, P.ramp('hay')[0] if not night else col)   # the pale ruff
+            put(self.bird, bx + 1, by - 1, P.ramp('hay')[0] if not night else col)
+            put(self.bird, bx, by + 2, col)
+            put(self.bird, bx + 1, by + 2, col)
+        self.stars = star_field(5, 120, 100)
+
+    def frame(self, fi):
+        P, night = self.P, self.night
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(self.skyline, H - 1).astype(int), sky=self.skyset)
+        mark('stars', img)
+        stamp(img, self.land)
+        mark('hero', img)
+        stamp(img, self.cloud)
+        mark('clouds', img)
+        stamp(img, self.bird)
+        stamp(img, self.fg)
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--export', default=None)
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+    json.dump(stats, open(os.path.join(a.out, 'stats.json'), 'w'), indent=1)
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
