@@ -396,6 +396,10 @@ def build(mode, W, H):
     s.rect(cx - 9, hy - 12, 18, 12, wh)
     s.rect(cx + (0 if sh_ > 0 else -9), hy - 12, 9, 12, wsh)
     s.rect(cx - 10, hy - 14, 20, 3, red)
+    # the painted Buddha eyes on the harmika, facing the viewer
+    for ex in (-4.5, 4.5):
+        s.p(f"M{cx + ex - 3},{hy - 6} Q{cx + ex},{hy - 9} {cx + ex + 3},{hy - 6} Q{cx + ex},{hy - 7.4} {cx + ex - 3},{hy - 6} Z",
+            "#2a2440" if mode_key != "night" else "#1a1c40")
     sy0, sy1 = hy - 14, cy - 140
     s.p(path([(cx - 7, sy0), (cx - 2.5, sy1 + 10), (cx + 2.5, sy1 + 10), (cx + 7, sy0)]), gold)
     s.p(path([(cx, sy0), (cx, sy1 + 10), (cx + sh_ * 2.5, sy1 + 10), (cx + sh_ * 7, sy0)]), gold2)

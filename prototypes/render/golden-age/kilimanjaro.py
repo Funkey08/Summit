@@ -314,6 +314,29 @@ def build(mode, W, H):
         s.p(smooth_path([(x_, yb_), (x_ + w_ * 0.2, yb_ - h_ * 0.8), (x_ + w_ * 0.5, yb_ - h_), (x_ + w_ * 0.8, yb_ - h_ * 0.7),
                          (x_ + w_, yb_)]), fcol)
         x_ += w_ * fz.uniform(0.6, 0.9)
+    # a Maasai herder in a red shuka with his cattle beside the boma; at night a fire glows inside the hedge
+    if mk == "night":
+        s.circle(bx - 5, byy - 4, 46, s.rgrad([(0, "#ffb85a", 0.45), (0.35, "#ffb85a", 0.16), (1, "#ffb85a", 0)], bx - 5, byy - 4, 46))
+        s.rect(bx - 7, byy - 8, 4, 4, "#ffcf6a")
+    else:
+        shuka = dict(noon="#c8302a", dawn="#b8403a")[mk]
+        skin = "#3a2620"
+        hx_, hy_ = bx + 150, byy + 18
+        s.rect(hx_ - 3.5, hy_ - 19, 7, 15, shuka)
+        s.p(path([(hx_ - 3.5, hy_ - 19), (hx_ + 3.5, hy_ - 19), (hx_ + 5, hy_ - 4), (hx_ - 5, hy_ - 4)]), shuka)
+        s.rect(hx_ - 3, hy_ - 4, 2, 4, skin)
+        s.rect(hx_ + 1, hy_ - 4, 2, 4, skin)
+        s.circle(hx_, hy_ - 22, 3, skin)
+        s.add(f'<path d="M{hx_ + 6},{hy_} L{hx_ + 8},{hy_ - 28}" stroke="{skin}" stroke-width="1.4"/>')
+        cows = dict(noon=("#e8dcc4", "#6a4a32", "#3a2a22"), dawn=("#d8b8a0", "#6a4238", "#3a2228"))[mk]
+        for i, (dx, dy, col) in enumerate([(178, 14, 0), (204, 19, 1), (232, 12, 2), (196, 26, 0)]):
+            cx2, cy2 = bx + dx, byy + dy
+            cc_ = cows[col]
+            s.p(path([(cx2 - 11, cy2 - 13), (cx2 + 9, cy2 - 14), (cx2 + 11, cy2 - 7), (cx2 - 11, cy2 - 6)]), cc_)
+            s.p(path([(cx2 + 9, cy2 - 15), (cx2 + 15, cy2 - 13), (cx2 + 15, cy2 - 9), (cx2 + 10, cy2 - 9)]), cc_)
+            s.add(f'<path d="M{cx2 + 10},{cy2 - 15} q2,-4 5,-4" stroke="#e8e0cc" stroke-width="1" fill="none"/>')
+            for lx in (-9, -6, 6, 9):
+                s.rect(cx2 + lx - 0.8, cy2 - 7, 1.6, 7, cc_ if col else cows[1])
 
     def giraffe(gx, gy, sc, flip, browse):
         f = -1 if flip else 1
