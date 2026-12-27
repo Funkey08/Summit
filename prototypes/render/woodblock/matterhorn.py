@@ -170,7 +170,8 @@ def draw(v, mode):
         if lr.random() < 0.4:  # c8: fewer, unevenly spaced strata (an even ladder of stripes read as ruled)
             continue
         rl.append([(xa, y + 18), (xr, y), (xr - 6, y + th), (xa + 10, y + 18 + th * 0.8)])
-    v.fill(v.mask(rl) * m3, p["riff2"] if mode != "noon" else "#4f5e4e", alpha=0.45)
+    # c9 (own review: thin pale strips starting mid-slope read as floating scratches): left out (draws kept)
+    v.fill(v.mask(rl) * m3, p["riff2"] if mode != "noon" else "#4f5e4e", alpha=0.0)
     v.keyline(pts(L3), p["key"], 1.2, seed=7)
     # night: the Hornli hut and a few climbers' headlamps on the ridge (warm points)
     if mode == "night":
@@ -199,9 +200,11 @@ def draw(v, mode):
     v.keyline(bank[1:-1], p["key"], 1.3, seed=50)
     grng = np.random.default_rng(61)
     stems, heads, blades = [], [], []
-    clumps = [v.fx0 + fw * f for f in (0.03, 0.11, 0.2, 0.27, 0.72, 0.8, 0.9, 0.97)]
-    for ccx in clumps:
-        for _ in range(int(grng.integers(5, 10))):
+    # c9 (own review: eight equal clumps evenly spaced read as a clip-art row): six clumps at uneven gaps,
+    # each with its own stem count (a lone pair up to a dense tussock)
+    clumps = [(v.fx0 + fw * f, n) for f, n in ((0.025, 9), (0.075, 3), (0.215, 12), (0.33, 2), (0.79, 7), (0.955, 10))]
+    for ccx, nst in clumps:
+        for _ in range(nst):
             cx = ccx + grng.uniform(-22, 22)
             base = 868 + 5 * math.sin(cx / 60.0) + 6
             Lh = grng.uniform(26, 64)
