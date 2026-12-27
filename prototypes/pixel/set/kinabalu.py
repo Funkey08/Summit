@@ -522,6 +522,14 @@ def main():
         app, _ = save_still(sc.P, f0, out, PEAK, HOURS[tod])
         stats[tod] = dict(palette_entries=len(sc.P.cols), colours_in_frame=int(len(np.unique(f0))),
                           check=check_png(app, sc.P))
+    if '--export' in sys.argv:                                   # the app's layer folder (summit-pixel-layers/1)
+        from pixlib import export_scene
+        exp = sys.argv[sys.argv.index('--export') + 1]
+        res = export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, exp, 1, 90,
+                           phases={'night': 'night', 'blue': 'night', 'dawn': 'noon', 'goldenAM': 'noon',
+                                   'day': 'noon', 'goldenPM': 'noon', 'dusk': 'noon'},
+                           check='--check' in sys.argv)
+        stats['export'] = dict(dir=exp, differing_px=res)
     json.dump(stats, open(os.path.join(out, 'stats.json'), 'w'), indent=1)
     print(json.dumps(stats))
 
