@@ -249,6 +249,8 @@ def paint_mist(P, img, seed, y0, y1, x0, x1, cy, ry, deep=False, tone=0):
             if mm[y, x]:
                 # soft grey-white (overcast): the lit top one step below pure white, no hard white blocks
                 img[y, x] = cl[1] if not mm[y - 1, x] else (cl[3] if (not mm[y + 1, x] and mm[y - 3, x]) else cl[2])
+                if deep and not mm[y - 1, x] and nsh(x / 6.0 + 50, 3.0) < 0.45:
+                    img[y, x] = cl[2]                       # the lit rim breaks: lit only on the swelling lobes
                 if tone:
                     img[y, x] = cl[2] if not mm[y - 1, x] else cl[3]   # a nearer, greyer bank in the valley
                 elif deep and mm[y - 4, x] and nsh(x / 9.0, y / 3.5) > 0.6 - (y - y0) * 0.006:
