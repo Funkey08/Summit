@@ -410,7 +410,8 @@ def paint_massif(P, img, dusk=False):
     # runs down-right (the slope widens toward the frame edge), with granite outcrops breaking through it as
     # broad lit slabs; (b) the talus foot of the shaded buttress at the canyon floor (ref-1 lower middle).
     rag = (vnoise(86)(XC * 0.5) - 0.5) * 8 + (vnoise(87)(XC * 1.3) - 0.5) * 3
-    shoulder_lo = 100 + np.clip(XC - 214, 0, 200) ** 1.25 * 0.62 + rag + (vnoise(89)(XC * 0.07) - 0.5) * 24
+    shoulder_lo = 100 + np.clip(XC - 214, 0, 200) ** 1.25 * 0.62 + rag + (vnoise(89)(XC * 0.07) - 0.5) * 24 \
+        + (vnoise(186)(XC * 0.16) - 0.5) * 14          # c7: bays and spurs, never one straight diagonal edge
     trees = (XC > 212 + (vnoise(85)(YC * 0.2) - 0.5) * 4) & (YC < shoulder_lo) & (d > np.where(XC > 261, 0, 2))
     # outcrops: granite steps showing through the stand along the sheets' dip (ref-1: grey ribs and slab
     # steps in the forest), angular, never round pills
