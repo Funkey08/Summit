@@ -58,6 +58,14 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `snow.wander` | amplitude of the slow edge wave | 12 |
 | `snow.streakLength` | streak length factor | 1 |
 | `snow.seed` | varies the edge | 41 |
+| `snow.pattern` | `"gullies"` or `"radial"`: snow as the photos show it (see "Patterned snow" below); off = the calm cap above | off |
+| `snow.fingers` | (pattern) number of gully fingers | 1 per 14 snowy columns, 5-14 |
+| `snow.fingerLength` | (pattern) finger length as a share of the cap depth | 0.8 (`radial` 1.1) |
+| `snow.ribs` | (pattern) how far rock ribs climb into the cap between fingers, 0-1 (near 1: separate glaciers) | 0.45 |
+| `snow.spread` | (pattern) finger direction: 0 straight down, 1 radial from the summit | 0.5 (`radial` 1) |
+| `snow.span` | (pattern) `[x0, x1]` frame x range that carries snow (ice only on one side of a dome) | whole ridge |
+| `snow.shadeSlant` | (pattern) lean of the lit/shaded snow split: horizontal run per unit of drop | 0.55 |
+| `snow.shade` | (pattern) how far shaded snow leans from `snow0` to `snow1` | 0.2 + 0.4 x `shade` |
 | `faceProminence` | min prominence for a shaded face on the hero | 40 |
 | `shade` | how dark the shaded faces are: 0 = the lit tone, 1 = the full shade ink. "A little block shading" | 0.5 |
 | `farShade`, `near.shade` | the same for the far ranges and the near layer | `shade` |
@@ -75,6 +83,27 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `plume` | summit snow plume (only peaks over 4500 m with snow) | landscape `plume` |
 
 Any value in `mountain` (and most element fields) may be a **seasonal object**, see *Seasons*.
+
+**Patterned snow** (`snow.pattern`, opt-in; peaks without it draw the calm cap unchanged). Real
+snow lies in gullies between dark rock ribs and fades downward in tapering fingers. The cap's lower
+edge climbs to a point inside the cap on each rock rib (`ribs`) and breaks into `fingers`:
+pointed wedges of different widths and lengths (most short, a few long) that run down the fall
+lines, straight down at `spread` 0 and radial from the summit at 1. `"radial"` is the volcano
+preset (Cotopaxi, Villarrica, Damavand, Teide); `"gullies"` suits ribbed massifs (Toubkal, Rainier,
+Ararat). `ribs` near 1 cuts the cap through, so it falls apart into separate glaciers
+(Kilimanjaro, with `span` keeping the ice on the left of the dome). Robson's banded ledges are
+not covered yet (a first try with contour ledges drew floating stripes across the mountain). The
+shaded snow is one diagonal split leaning out from the
+summit (`shadeSlant`) in a softer tone (`snow.shade`), never the faces' hard vertical seam; the rock
+faces themselves keep their shade. Fingers are pointed, never rounded, so many of them still don't
+read as drips; keep `fingerLength` at or below about 1.3. Set `line` from the photographs (snow
+over the top quarter of Cotopaxi's cone, half of Villarrica's), seasonal where seasons show.
+Every pattern key may be seasonal. When a winter cap reaches the foot of the hero, give it
+`"ribs": {"winter": 0, ...}`: ribs rising from a hidden edge show as dark spikes standing on the
+foot.
+```json
+"snow": { "line": 0.3, "pattern": "radial", "fingers": 13, "fingerLength": 1.2, "ribs": 0.4 }
+```
 
 **Shaded faces.** Each face runs from a summit down the side away from the light. Its inner edge
 is a spur ridge: it leaves the summit steeply, bends outward as it falls, and wanders in one or

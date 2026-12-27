@@ -151,6 +151,11 @@ public struct RidgeLayer: Sendable {
     public var forest: RidgeForest? = nil
     /// Winter cover of a vegetated near layer (`snow`, `straw`, `frost`), as ``GroundShape/winter``.
     public var winter: String? = nil
+    /// Patterned snow (composition `snow.pattern`): the shaded side of the snow, replacing the
+    /// ``faces`` clip for the snow only (nil = snow shaded where it crosses ``faces``).
+    public var snowShade: [[CGPoint]]? = nil
+    /// How far the shaded snow leans from `snow0` to `snow1` (with ``snowShade``).
+    public var snowShadeMix: Double = 0.5
 
     /// The strength of face `i`.
     public func faceStrength(_ i: Int) -> Double { i < faceStrengths.count ? faceStrengths[i] : shade }

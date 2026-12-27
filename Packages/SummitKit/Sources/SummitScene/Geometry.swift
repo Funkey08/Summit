@@ -362,4 +362,120 @@ enum MountainShapes {
         }
         return shapes
     }
+
+    /// Snow as the photographs show it (composition `snow.pattern`): a cap whose lower edge climbs
+    /// into pointed rock ribs and breaks into gully fingers of varied length and width that run down
+    /// the fall lines (radial from the summit on a cone).
+    /// Flat shapes, crisp edges; pointed tips, never rounded drips.
+    /// - Parameters:
+    ///   - fingers: number of gully fingers (nil: one per ~14 snowy columns, 5-14).
+    ///   - fingerLength: finger length as a share of the cap's depth (longest about 1.15x this).
+    ///   - ribs: how far the rock ribs between fingers climb into the cap (0-1 of the cap depth there;
+    ///     near 1 they cut through and the cap falls apart into separate glaciers).
+    ///   - spread: 0 = fingers run straight down, 1 = radial from the summit (a volcano cone).
+    static func snowGullies(_ ridge: [Double], summitY: Double, base: Double, fraction: Double, seed: UInt32,
+                            fingers: Int? = nil, fingerLength: Double = 0.8, ribs: Double = 0.45,
+                            spread: Double = 0.5, wander: Double = 8,
+                            span: ClosedRange<Double>? = nil) -> [[CGPoint]] {
+        guard fraction > 0, ridge.count > 2 else { return [] }
+        var r = SceneRNG(seed)
+        let line = summitY + fraction * (base - summitY)
+        let sj = ridge.indices.min { ridge[$0] < ridge[$1] } ?? 0
+        let sx = Double(sj) * 4, sy = ridge[sj]
+        let snowy = ridge.indices.filter { ridge[$0] < line - 6 && (span?.contains(Double($0) * 4) ?? true) }
+        guard let lo = snowy.first, let hi = snowy.last, hi > lo else { return [] }
+        let capDepth = max(10, line - sy)
+        let count = max(1, fingers ?? max(5, min(14, Int(Double(hi - lo) / 14))))
+        // fingers at uneven spacing: a few long, most short, every width different
+        var fs: [(j: Double, w: Double, len: Double, bend: Double)] = []
+        for k in 0..<count {
+            let j = Double(lo) + Double(hi - lo) * (Double(k) + 0.15 + 0.7 * r.next()) / Double(count)
+            let u = r.next()
+            fs.append((j, 5 + r.next() * 11, (0.22 + 0.93 * u * u) * capDepth * fingerLength, (r.next() - 0.5) * 0.18))
+        }
+        let ph = [r.next() * 6, r.next() * 6, r.next() * 6]
+        var edge: [Double] = []
+        for j in 0..<ridge.count {
+            let jd = Double(j)
+            edge.append(line + wander * sin(jd / 23 + ph[0]) + 5 * sin(jd / 9.3 + ph[1]) + 2.5 * sin(jd / 3.7 + ph[2]))
+        }
+        // rock ribs: between neighbouring fingers the edge climbs to a point inside the cap
+        if let span {
+            // outside the span no snow; inside, the cap thins to the crest over the last ~25 columns
+            // (a tapering end, never a cut-off vertical edge)
+            for j in ridge.indices {
+                let x = Double(j) * 4
+                let inside = min(x - span.lowerBound, span.upperBound - x) / 100
+                if inside <= 0 { edge[j] = ridge[j] } else if inside < 1 {
+                    let k = inside * inside * (3 - 2 * inside)
+                    edge[j] = ridge[j] + (edge[j] - ridge[j]) * k
+                }
+            }
+        }
+        let sorted = fs.map(\.j).sorted()
+        let gaps = zip([Double(lo) - 12] + sorted, sorted + [Double(hi) + 12])
+        for (a, b) in gaps where b - a > 3 {
+            // narrow spurs at uneven places, some gaps without one: never a comb of equal teeth
+            let keep = r.next() > 0.22
+            let m = a + (b - a) * (0.3 + 0.4 * r.next()), hw = (b - a) / 2 * (0.3 + 0.4 * r.next())
+            let mc = max(0, min(ridge.count - 1, Int(m.rounded())))
+            let rise = ribs * max(0, line - ridge[mc]) * (0.4 + 0.6 * r.next())
+            guard keep else { continue }
+            for j in max(0, Int(m - hw))...min(ridge.count - 1, Int(m + hw) + 1) {
+                let u = abs(Double(j) - m) / hw
+                if u < 1 { edge[j] -= rise * pow(1 - u, 1.4) }
+            }
+        }
+        var shapes: [[CGPoint]] = []
+        var run: [Int] = []
+        for j in 0...ridge.count {
+            let on = j < ridge.count && edge[j] > ridge[j] + 4
+            if on { run.append(j); continue }
+            if run.count > 2 {
+                let top = Geo.rdp(run.map { CGPoint(x: Double($0) * 4, y: ridge[$0] - 2) }, 1)
+                let bottom = Geo.rdp(run.reversed().map { CGPoint(x: Double($0) * 4, y: edge[$0]) }, 1.2)
+                shapes.append(top + bottom)
+            }
+            run = []
+        }
+        // gully fingers: pointed wedges from the cap edge down the fall line
+        for f in fs {
+            let jc = max(0, min(ridge.count - 1, Int(f.j.rounded())))
+            // a finger is never much longer than the snow above it, so no stray streak runs down a bare
+            // shoulder from a thin end of the cap
+            let len = min(f.len, 20 + 1.5 * max(0, line - ridge[jc]))
+            let x0 = f.j * 4, y0 = max(edge[jc] - 8, ridge[jc] + 2)
+            var dx = (x0 - sx) / max(1, y0 - sy + 40) * spread, dy = 1.0
+            let n = (dx * dx + dy * dy).squareRoot(); dx /= n; dy /= n
+            let nx = -dy, ny = dx
+            var left: [CGPoint] = [], right: [CGPoint] = []
+            for s in 0...5 {
+                let t = Double(s) / 5
+                let bend = f.bend * len * sin(Double.pi * t)
+                let cx = x0 + dx * len * t + nx * bend, cy = y0 + dy * len * t + ny * bend
+                let h = f.w / 2 * (s == 0 ? 1.5 : pow(1 - t, 0.85))
+                left.append(CGPoint(x: cx + nx * h, y: cy + ny * h))
+                right.append(CGPoint(x: cx - nx * h, y: cy - ny * h))
+            }
+            shapes.append(left + right.reversed().dropFirst())
+        }
+        return shapes
+    }
+
+    /// The shaded part of a patterned snow cap: everything on the `away` side of a line that leaves
+    /// the summit and slants outward as it falls (`slant` = horizontal run per unit of drop), so the
+    /// lit and shaded snow meet on a diagonal, never one hard vertical seam.
+    static func snowShadeSide(_ ridge: [Double], away: Int, slant: Double, bottom: Double) -> [CGPoint] {
+        let sj = ridge.indices.min { ridge[$0] < ridge[$1] } ?? 0
+        let sx = Double(sj) * 4, sy = ridge[sj]
+        let a = Double(away >= 0 ? 1 : -1), far = a > 0 ? 1800.0 : -200.0
+        var pts = [CGPoint(x: far, y: sy - 200), CGPoint(x: sx, y: sy - 200), CGPoint(x: sx, y: sy)]
+        for s in 1...6 {
+            let dy = (bottom + 100 - sy) * Double(s) / 6
+            // gently curved: steeper near the top, leaning out further down
+            pts.append(CGPoint(x: sx + a * slant * dy * (0.7 + 0.3 * Double(s) / 6), y: sy + dy))
+        }
+        pts.append(CGPoint(x: far, y: bottom + 100))
+        return pts
+    }
 }

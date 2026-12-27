@@ -300,7 +300,18 @@ public final class PosterRenderer {
             let s0 = palette.ink("snow0"), s1 = palette.ink("snow1")
             let near = r.role == .near
             for sh in r.snow { fill(cg, sh, f(near ? s0.mix(s1, 0.15) : s0)) }
-            for (i, p) in r.faces.enumerated() {
+            if let side = r.snowShade {
+                // patterned snow: one soft diagonal split instead of the faces' vertical seams
+                let shadeSnow = s0.mixLab(s1, max(0, min(1, r.snowShadeMix)))
+                for p in side {
+                    cg.saveGState()
+                    cg.addPath(polyPath([p]))
+                    cg.clip()
+                    for sh in r.snow { fill(cg, sh, f(shadeSnow)) }
+                    cg.restoreGState()
+                }
+            }
+            for (i, p) in r.faces.enumerated() where r.snowShade == nil {
                 cg.saveGState()
                 cg.addPath(polyPath([p]))
                 cg.clip()

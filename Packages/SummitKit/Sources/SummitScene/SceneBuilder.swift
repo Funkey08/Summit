@@ -307,17 +307,39 @@ final class BuildContext {
                 let snowBase = seasonalValue(snowOpt?["base"])?.number ?? base
                 let heroFaces = MountainShapes.shadeFaces(ridge, away: away, seed: 5, minProminence: seasonalValue(mo?["faceProminence"])?.number ?? 40,
                                                           bottom: base, depthFraction: seasonalValue(mo?["faceDepth"])?.number, specs: specs)
+                let pattern = seasonalValue(snowOpt?["pattern"])?.string
+                let snowShapes: [[CGPoint]]
+                if let pattern, pattern == "gullies" || pattern == "radial" {
+                    snowShapes = MountainShapes.snowGullies(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
+                                                            seed: UInt32(snowOpt?["seed"]?.number ?? 41),
+                                                            fingers: seasonalValue(snowOpt?["fingers"])?.number.map { Int($0) },
+                                                            fingerLength: seasonalValue(snowOpt?["fingerLength"])?.number ?? (pattern == "radial" ? 1.1 : 0.8),
+                                                            ribs: seasonalValue(snowOpt?["ribs"])?.number ?? 0.45,
+                                                            spread: seasonalValue(snowOpt?["spread"])?.number ?? (pattern == "radial" ? 1 : 0.5),
+                                                            wander: snowOpt?["wander"]?.number ?? 8,
+                                                            span: seasonalValue(snowOpt?["span"])?.array.flatMap { a -> ClosedRange<Double>? in
+                                                                guard a.count == 2, let x0 = a[0].number, let x1 = a[1].number, x1 > x0 else { return nil }
+                                                                return x0...x1
+                                                            })
+                } else {
+                    snowShapes = MountainShapes.snowCap(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
+                                                        seed: UInt32(snowOpt?["seed"]?.number ?? 41),
+                                                        streaks: seasonalValue(snowOpt?["streaks"])?.number.map { Int($0) },
+                                                        wander: snowOpt?["wander"]?.number ?? 12,
+                                                        streakLength: seasonalValue(snowOpt?["streakLength"])?.number ?? 1)
+                }
                 layer = RidgeLayer(index: i, role: .hero, points: pts, distanceTone: 1, material: nil, rocky: true,
                                    faces: heroFaces.map(\.polygon),
                                    facets: mo?["facets"]?.bool == false ? [] : MountainShapes.shadeFaces(ridge, away: away, seed: 77, minProminence: 12,
                                                                                                          bottom: base, depthFraction: 0.45).map(\.polygon),
-                                   snow: MountainShapes.snowCap(ridge, summitY: m.summit.y, base: snowBase, fraction: snowline,
-                                                                seed: UInt32(snowOpt?["seed"]?.number ?? 41),
-                                                                streaks: seasonalValue(snowOpt?["streaks"])?.number.map { Int($0) },
-                                                                wander: snowOpt?["wander"]?.number ?? 12,
-                                                                streakLength: seasonalValue(snowOpt?["streakLength"])?.number ?? 1),
+                                   snow: snowShapes,
                                    bands: [])
                 layer.shade = shade
+                if pattern == "gullies" || pattern == "radial" {
+                    layer.snowShade = [MountainShapes.snowShadeSide(ridge, away: away,
+                                                                    slant: seasonalValue(snowOpt?["shadeSlant"])?.number ?? 0.55, bottom: base)]
+                    layer.snowShadeMix = seasonalValue(snowOpt?["shade"])?.number ?? (0.15 + 0.35 * shade)
+                }
                 layer.faceStrengths = heroFaces.map { max(0, min(1, $0.strength ?? shade)) }
                 // a vegetated or differently coloured peak (Victoria Peak's forest): one material over the rock
                 if let mat = seasonalValue(mo?["material"])?.string {
