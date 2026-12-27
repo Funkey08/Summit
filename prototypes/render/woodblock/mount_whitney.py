@@ -451,6 +451,7 @@ def draw(v, mode):
         x = 860 + 240 * (1 - t) ** 1.2 * math.cos(t * 2.2) - 120 * t
         y = 905 - (905 - 714) * t
         ctr.append((x, y, 120 * (1 - t) ** 1.6 + 6))
+    ctr.append((ctr[-1][0] + 2, 700.0, 5.8))  # c16: on up to the sand's wavy edge, so no gap opens at the seam
     # c16 (audit c15: the road began abruptly at the band's edge): Movie Road winds on between the tors, narrowing,
     # until it drops behind the far rise (starts exactly where the near road ends)
     rx0, ry0 = ctr[-1][0], ctr[-1][1]
@@ -495,11 +496,17 @@ def draw(v, mode):
     v.fill(v.mask(dshade) * mm, p["brush2"], alpha=0.6)
     v.fill(v.mask(dlit) * mm, p["sage"], alpha=0.0 if mode == "night" else 0.5)
     if mode == "night":
-        # a camper van parked by Movie Road with a lit window and a lamp glow (ref-2's van, ~6 m long)
-        vx, vy = 1010.0, 716.0
-        v.radial(v.ellipse_mask([(vx + 8, vy - 6, 26, 18)]), "#ffcf7a", vx + 8, vy - 6, 2, 26, alpha=0.35)
-        v.fill(v.mask([[(vx - 2, vy), (vx + 18, vy), (vx + 18, vy - 10), (vx + 2, vy - 10), (vx - 2, vy - 6)]]), "#2a3054")
-        v.fill(v.mask([[(vx + 4, vy - 4), (vx + 12, vy - 4), (vx + 12, vy - 8), (vx + 4, vy - 8)]]), "#ffcf7a")
+        # a camper van parked beside Movie Road with lit windows and a low lamp glow (ref-2's van, ~6 m long:
+        # about four sagebrush widths at this distance). c16 (audit: a lone glowing rectangle read as a sticker)
+        vx, vy = 772.0, 734.0
+        v.radial(v.ellipse_mask([(vx + 14, vy - 4, 34, 14)]), "#ffcf7a", vx + 14, vy - 4, 2, 34, alpha=0.22)
+        body = [(vx, vy - 2), (vx, vy - 11), (vx + 3, vy - 14), (vx + 22, vy - 14), (vx + 27, vy - 9), (vx + 30, vy - 8),
+                (vx + 30, vy - 2)]
+        v.fill(v.mask([body]), "#2a3054")
+        v.fill(v.mask([[(vx + 3, vy - 14), (vx + 22, vy - 14), (vx + 22, vy - 12.6), (vx + 3, vy - 12.6)]]), "#5a6696")
+        for wx in (vx + 4, vx + 11):
+            v.fill(v.mask([[(wx, vy - 6), (wx + 5, vy - 6), (wx + 5, vy - 11), (wx, vy - 11)]]), "#ffcf7a")
+        v.fill(v.ellipse_mask([(vx + 6, vy - 1.5, 2.6, 2.6), (vx + 24, vy - 1.5, 2.6, 2.6)]), "#10142a")
         # (c16: the headlamp dots floated with no trail drawn; removed)
     v.paper(0.010 if mode != "night" else 0.007)
 
