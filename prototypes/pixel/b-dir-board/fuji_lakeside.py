@@ -639,6 +639,21 @@ class Scene:
                         xx = lx + int(round(math.sin(yy * 1.3 + ph * 4) * 0.6))
                         if 0 <= xx < W:
                             img[yy, xx] = P('lamp') if (yy - WATER_Y) < 4 else P('win') if lr.random() < 0.5 else water[0]
+        # a small bass boat at anchor (ref-2), bobbing one pixel; its hull darkens the water under it
+        if not night:
+            bob = 1 if math.sin(ph * 2) > 0.3 else 0
+            bx, by = 214, 167 + bob
+            hull = P('wall', 0)
+            for x in range(bx, bx + 7):
+                img[by, x] = hull
+            img[by, bx + 6] = P('wall', 1)
+            for x in range(bx, bx + 7):
+                img[by + 1, x] = P('roof', 1)              # the dark hull side at the waterline
+            for x in range(bx + 1, bx + 6):
+                img[by + 2, x] = water[6]                 # its shadow / reflection
+            img[by - 1, bx + 2] = P('roof', 1)
+            img[by - 1, bx + 3] = P('hiker')              # an angler's orange jacket
+            img[by - 2, bx + 3] = P('trunk', 0)
         # ---------------- foreground bank, maple, grass
         m = self.fg >= 0
         img[m] = self.fg[m]
