@@ -195,10 +195,12 @@ def scene(pr, tod, d):
         # a stout trunk forking into 2-4 arms, each ending in a cabbage rosette
         pr.poly("K", [(x - 5 * s, base), (x + 5 * s, base), (x + 4 * s, base - h * 0.55), (x - 4 * s, base - h * 0.55)], 0.75)
         pr.poly("Y", [(x - 5 * s, base), (x + 5 * s, base), (x + 4 * s, base - h * 0.55), (x - 4 * s, base - h * 0.55)], 0.5 if not night else 0.0)
-        arms = [(-0.28, 0.92), (0.05, 1.0), (0.3, 0.86)]
+        arms = [(-0.14, 0.9), (0.02, 1.0), (0.16, 0.84)]
         for (dx, dy) in arms:
             ex, ey = x + dx * h, base - dy * h
-            pr.line("K", [(x, base - h * 0.55), (x + dx * h * 0.5, base - h * 0.7), (ex, ey + 10 * s)], 6 * s, 0.75)
+            # thick shaggy stems (the dead-leaf skirt), not thin tree branches
+            pr.line("K", [(x, base - h * 0.55), (x + dx * h * 0.6, base - h * 0.72), (ex, ey + 10 * s)], 11 * s, 0.6)
+            pr.line("Y", [(x, base - h * 0.55), (x + dx * h * 0.6, base - h * 0.72), (ex, ey + 10 * s)], 11 * s, 0.45 if not night else 0.0)
             for r_, v_ in [(28 * s, 0.0), (19 * s, 0.4)]:
                 pr.ellipse("B", ex, ey, r_, r_ * 0.55, 1.0 if not night else 1.0)
                 pr.ellipse("Y", ex, ey, r_, r_ * 0.55, (0.75 if v_ == 0 else 0.95) if not night else 0.0)
