@@ -195,8 +195,8 @@ class Fuji:
             for y in range(t, H):
                 d = y - t
                 k = 0 if d == 0 else 1 if d < 3 else 2 if d < 7 else 3
-                if d > 2 and k < 3 and BAYER[y & 3][x & 3] > 0.7:
-                    k += 1
+                if 5 <= d <= 7 and BAYER[y & 3][x & 3] > 0.5:       # one dithered seam, not a textured bank
+                    k = 3
                 fg[y, x] = bank[k]
         # kochia (summer cypress) on the Oishi beds: rounded bushes in loose rows, faded rust-red in
         # November (notes.md), lit top-left, each standing on the bank

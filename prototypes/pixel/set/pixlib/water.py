@@ -81,7 +81,7 @@ def paint_lake(P, img, upper, wy, lut, fi, nf, edge=None, night=False, water_ram
             drift = (fi * 64 // nf) * (1 if y % 2 else -1)
             k = 1 + (dy > 30)
             starts = (r.random(k) * 64).astype(int)
-            lens = 1 + (r.random(k) * (1 + dy / 12)).astype(int)
+            lens = 2 + (r.random(k) * (dy / 12)).astype(int)
             dark = r.random() < 0.35
             for s, ln in zip(starts, lens):
                 for x0 in range(-64, W + 64, 64):
