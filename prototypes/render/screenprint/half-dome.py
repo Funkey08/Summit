@@ -230,6 +230,26 @@ def scene(pr, tod, d):
         pr.ellipse("K", bx_ + 8, by_ + 5, bw * 1.05, 3, 0.25)
         pr.line("K", [(bx_ - bw * 0.6, by_ - bh * 0.4), (bx_ + bw * 0.2, by_ - bh * 0.55)], 1.0, 0.25)
 
+    # a mule deer doe and fawn crossing the apron (big ears, black-tipped tail)
+    for (dx, db, s) in [(860, AY + 92, 2.6), (770, AY + 98, 1.8)]:
+        pr.ellipse("K", dx + 6, db + 1, 14 * s, 2.2, 0.25)
+        body = [(dx - 10 * s, db - 18 * s), (dx + 8 * s, db - 20 * s), (dx + 11 * s, db - 13 * s), (dx - 10 * s, db - 11 * s)]
+        for k in ("B", "R", "Y", "K"):
+            pr.poly(k, body, 0.0)
+        for k, v in ({"R": 0.55, "Y": 0.75, "B": 0.35} if not night else {"K": 0.85}).items():
+            pr.poly(k, body, v)
+        for lx in (-8, -5, 6, 9):
+            pr.line("K", [(dx + lx * s, db - 12 * s), (dx + lx * s, db)], 1.0 * s, 0.85)
+        neck = [(dx + 6 * s, db - 19 * s), (dx + 10 * s, db - 19 * s), (dx + 14 * s, db - 29 * s), (dx + 10 * s, db - 30 * s)]
+        pr.poly("K" if night else "R", neck, 0.85 if night else 0.55)
+        if not night:
+            pr.poly("Y", neck, 0.75)
+            pr.poly("B", neck, 0.35)
+        pr.ellipse("K", dx + 15 * s, db - 30 * s, 3.2 * s, 2.2 * s, 0.8)
+        pr.poly("K", [(dx + 11 * s, db - 31 * s), (dx + 7 * s, db - 36 * s), (dx + 12 * s, db - 33 * s)], 0.8)
+        pr.poly("K", [(dx + 14 * s, db - 32 * s), (dx + 15 * s, db - 38 * s), (dx + 16 * s, db - 32 * s)], 0.8)
+        pr.ellipse("K", dx - 11 * s, db - 17 * s, 1.4 * s, 2.4 * s, 1.0)
+
     # ---- visitors at the rail: a family with binoculars and a ranger in the flat hat --------
     def person(x, base, s, coat, hat=None):
         pr.ellipse("K", x, base - 40 * s, 4.5 * s, 5.5 * s, 1.0)
