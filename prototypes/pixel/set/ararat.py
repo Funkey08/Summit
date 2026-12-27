@@ -21,7 +21,7 @@ from pixlib import (W, H, layer, put, stamp, rng, vnoise, vnoise2, Palette, pain
 PEAK = 'ararat'
 FRAME_MS, NF = 90, 72
 GX, GY = 206, 24                    # Greater Ararat's summit (native px): ~64 % of the width
-LX, LY = 64, 63                     # Little Ararat's summit, farther and lower, left of the saddle
+LX, LY = 66, 52                     # Little Ararat's summit (photo: ~25 % lower than Greater, above the saddle)
 HZ = 121                            # the hazy foot / far edge of the plain
 
 PAL = {
@@ -72,7 +72,7 @@ def greater_top():
             y = GY + (dx / 26.0) ** 2 * 6.0 + (0.8 if -22 < dx < -8 else 0.0)   # broad ice dome, a flatter east cap
         elif dx < 0:
             s = min(1.0, (-dx - 26) / 104.0)
-            y = GY + 6 + 58 * (1 - (1 - s) ** 1.35)
+            y = GY + 6 + 58 * (1 - (1 - s) ** 1.35) + max(0, 108 - x) * 0.55   # dips under Little Ararat past the saddle
         else:
             # Khor Virap photo (Commons DJI_0016-3): west of the summit a long high snowy shoulder descends slowly,
             # then drops more steeply to the west foot (off frame)
