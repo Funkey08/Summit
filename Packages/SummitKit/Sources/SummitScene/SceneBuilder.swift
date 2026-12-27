@@ -413,7 +413,8 @@ final class BuildContext {
                                                          seed: UInt32(snowOpt?["seed"]?.number ?? 41),
                                                          wander: lo["wander"]?.number ?? 4,
                                                          lobes: nums(lo["at"]), islands: nums(lo["islands"]), fields: nums(lo["fields"]), patches: nums(lo["patches"]), cap: lo["cap"]?.bool ?? true,
-                                                         taper: max(0, lo["taper"]?.number ?? 0))
+                                                         taper: max(0, lo["taper"]?.number ?? 0),
+                                                         angular: lo["profile"]?.string == "angular")
                     layer.snow = lobed.shapes
                     layer.snowHoles = lobed.holes
                 }
@@ -461,7 +462,8 @@ final class BuildContext {
                                                          wander: lo["wander"]?.number ?? 4,
                                                          lobes: nums(lo["at"]), islands: nums(lo["islands"]), fields: nums(lo["fields"]),
                                                          patches: nums(lo["patches"]), cap: lo["cap"]?.bool ?? true,
-                                                         taper: max(0, lo["taper"]?.number ?? 0))
+                                                         taper: max(0, lo["taper"]?.number ?? 0),
+                                                         angular: lo["profile"]?.string == "angular")
                     layer.snow = lobed.shapes
                     layer.snowHoles = lobed.holes
                 }

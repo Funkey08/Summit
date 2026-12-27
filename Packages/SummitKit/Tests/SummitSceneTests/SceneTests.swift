@@ -642,6 +642,40 @@ struct CompositionTests {
         #expect(closed)
     }
 
+    @Test func angularLobesHaveFlatFronts() throws {
+        // `snow.lobes.profile: "angular"`: absent leaves the cosine lobes exactly as before; angular gives a
+        // blunt trapezoid tongue, as deep as the cosine one but with a flat front at least 0.45 of its width
+        let m = try Repo.library.mountainWithLandscape(id: "rainier")
+        let ridge = m.layers[m.peakLayer].ridge
+        let base = m.water?.y ?? 900
+        func cut(_ angular: Bool?) -> [[CGPoint]] {
+            if let a = angular {
+                return MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                                lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]], angular: a).shapes
+            }
+            return MountainShapes.snowLobed(ridge, summitY: m.summit.y, base: base, fraction: 0.3, seed: 41, wander: 0,
+                                            lobes: [[700, 60, 30]], islands: [], fields: [[600, 900]]).shapes
+        }
+        #expect(cut(nil) == cut(false))
+        // on a level skyline (no ridge cuts the tongue) the angular tongue is as deep as the cosine one
+        // and flat across its front
+        let level = [Double](repeating: 300, count: 401)
+        func flat(_ a: Bool) -> [CGPoint] {
+            MountainShapes.snowLobed(level, summitY: 300, base: 900, fraction: 0.3, seed: 41, wander: 0,
+                                     lobes: [[700, 60, 30]], islands: [], fields: [], angular: a).shapes.flatMap { $0 }
+                .filter { abs($0.x - 700) <= 60 && $0.y > 310 }
+        }
+        let angular = flat(true)
+        let round = flat(false)
+        #expect(angular != round)
+        let low = angular.map(\.y).max() ?? 0
+        #expect(abs(low - (round.map(\.y).max() ?? 0)) < 0.5)
+        #expect(abs(low - (300 + 0.3 * 600 + 30)) < 0.5)
+        // within the outline simplification's tolerance (1.2) of the deepest point
+        let front = angular.filter { abs($0.y - low) < 1.5 }.map(\.x)
+        #expect((front.max() ?? 0) - (front.min() ?? 0) >= 0.45 * 120 - 8)
+    }
+
     @Test func leanedFaceAndIcePatches() throws {
         // a face's `lean` swings its shade line out along the ridge; 0 keeps the default face exactly
         let m = try Repo.library.mountainWithLandscape(id: "kilimanjaro")
