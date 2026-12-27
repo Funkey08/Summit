@@ -47,66 +47,48 @@ struct SummitStamp: View {
     }
 }
 
-/// The end of a climb: the summit scene, the stamp landing, and what's next.
+/// The end of a climb as the last poster of the series: the summit scene fills the window,
+/// the peak's name is the poster title in open sky ("Summit reached" and the date above
+/// it), and the result prints on the art at the poster's margin (no card): the task ticked,
+/// the metres climbed as the big readout, focused time and the hour at the top, then the
+/// two ways on (logbook, next climb) as printed links, with the stamp landing beside them.
 struct SummitView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sceneLibraries) private var libs
     @State private var stamped = false
     var stampedInitially = false
+
+    static let focusX: CGFloat = 0.7
 
     var body: some View {
         if let e = model.celebrated {
             let m = model.mountain(e.mountainId) ?? model.lastClimbed
-            ZStack(alignment: .leading) {
+            let look = model.look(of: e)
+            let date = Date(timeIntervalSince1970: e.endedAt / 1000)
+            ZStack(alignment: .bottomLeading) {
                 if let m {
-                    SceneHost(mountain: m, progress: 1, now: model.now, focusX: 0.7, look: model.look(of: e))
+                    SceneHost(mountain: m, progress: 1, now: model.now, focusX: Self.focusX, look: look)
                         .ignoresSafeArea()
                 } else {
                     Palette.ink2.ignoresSafeArea()
                 }
-                Palette.ink.opacity(0.10).ignoresSafeArea()
-                PaperCard(padding: 34) {
-                    VStack(spacing: 0) {
-                        SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000), size: 132)
-                            .scaleEffect(stamped ? 1 : 1.7)
-                            .opacity(stamped ? 1 : 0)
-                            .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
-                        Text("Summit reached").kickerStyle(Palette.accentDeep, size: 11.5).padding(.top, 18)
-                        Text(e.name)
-                            .font(Typo.display(46))
-                            .foregroundStyle(Palette.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .padding(.top, 4)
-                        if let task = e.task {
-                            HStack(spacing: 8) {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.good)
-                                Text(task).font(Typo.body(15, .medium)).foregroundStyle(Palette.ink).lineLimit(2)
-                            }
-                            .padding(.top, 8)
+                GeometryReader { geo in
+                    let w = geo.size
+                    let darkInk = m.map { dark($0, look, w) } ?? false
+                    let fg = darkInk ? PosterTitle.printInk : PosterTitle.cream
+                    ZStack(alignment: .bottomLeading) {
+                        PosterWash(darkInk: darkInk, width: w.width)
+                        if let m {
+                            ClimbTitle(mountain: m, progress: 1, window: w, look: look, focusX: Self.focusX,
+                                       caption: "Summit reached  ·  " + date.formatted(.dateTime.day().month(.abbreviated).year()))
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         }
-                        HStack(spacing: 34) {
-                            StatCell(value: SummitFormat.minutes(e.minutes), caption: "Focused")
-                            StatCell(value: "+" + SummitFormat.elevation(max(0, (e.reachedElevation ?? e.elevation) - (e.startElevation ?? 0))) + " m", caption: "Climbed")
-                            StatCell(value: e.gameTime ?? "--:--", caption: "At the top")
-                        }
-                        .padding(.top, 20)
-                        Text("Stamped into your logbook.")
-                            .font(Typo.body(13))
-                            .foregroundStyle(Palette.muted)
-                            .padding(.top, 20)
-                        HStack(spacing: 12) {
-                            Button("Open the logbook") { model.dismissSummit(goTo: .logbook) }
-                                .buttonStyle(OutlineButtonStyle(height: 44, stretch: true))
-                            Button("Plan the next climb") { model.dismissSummit(goTo: model.menu == .atlas ? .atlas : .expedition) }
-                                .buttonStyle(FilledButtonStyle(height: 44))
-                                .keyboardShortcut(.defaultAction)
-                        }
-                        .padding(.top, 14)
+                        printed(e, fg, date)
+                            .padding(.leading, ExpeditionView.Layout.margin)
+                            .padding(.bottom, ExpeditionView.Layout.ticketInset + 4)
                     }
-                    .frame(width: 420)
                 }
-                .padding(.leading, 56)
             }
             .onAppear {
                 if stampedInitially || reduceMotion { stamped = true; return }
@@ -116,5 +98,81 @@ struct SummitView: View {
                 }
             }
         }
+    }
+
+    private func printed(_ e: LogEntry, _ fg: Color, _ date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let task = e.task {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.good)
+                    Text(task).font(Typo.body(17, .medium)).lineLimit(2)
+                }
+                .frame(maxWidth: 520, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            // The readout, with the stamp landing just right of it (inside the wash).
+            HStack(alignment: .center, spacing: 26) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text("+" + SummitFormat.elevation(max(0, (e.reachedElevation ?? e.elevation) - (e.startElevation ?? 0))))
+                        .font(.custom(PosterTitle.titleFace, size: 76))
+                        .monospacedDigit()
+                    Text(" M CLIMBED")
+                        .font(.custom(PosterTitle.titleFace, size: 26))
+                }
+                .accessibilityElement(children: .combine)
+                SummitStamp(name: e.name, elevation: e.elevation, date: date, size: 100)
+                    .scaleEffect(stamped ? 1 : 1.7)
+                    .opacity(stamped ? 1 : 0)
+                    .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 22) {
+                fact(SummitFormat.minutes(e.minutes), "focused")
+                fact(e.gameTime ?? "--:--", "at the top")
+                Text("Stamped into your logbook.").font(Typo.body(12.5, .medium))
+            }
+            .padding(.top, 4)
+            HStack(alignment: .firstTextBaseline, spacing: 28) {
+                Button { model.dismissSummit(goTo: .logbook) } label: {
+                    Text("Open the logbook")
+                        .font(Typo.body(14, .semibold))
+                        .padding(.vertical, 6)
+                        .overlay(alignment: .bottom) { Rectangle().fill(fg.opacity(0.6)).frame(height: 1.5) }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                Button { model.dismissSummit(goTo: model.menu == .atlas ? .atlas : .expedition) } label: {
+                    HStack(spacing: 6) {
+                        Text("Plan the next climb").font(Typo.body(14, .bold))
+                        Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.accent)
+                    }
+                    .padding(.vertical, 6)
+                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.accent).frame(height: 2) }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .keyboardShortcut(.defaultAction)
+            }
+            .padding(.top, 14)
+        }
+        .foregroundStyle(fg)
+    }
+
+    private func fact(_ value: String, _ caption: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(value).font(Typo.body(15, .semibold)).monospacedDigit()
+            Text(caption.uppercased()).font(Typo.body(10.5, .semibold)).tracking(1.4)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Dark print ink when the drawn scene under the printed block is bright, cream when dark.
+    private func dark(_ m: Mountain, _ look: SceneLook, _ size: CGSize) -> Bool {
+        let rect = CGRect(x: ExpeditionView.Layout.margin, y: size.height - 250,
+                          width: min(560, size.width - 2 * ExpeditionView.Layout.margin), height: 230)
+        if let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: look, size: size,
+                                            focusX: Self.focusX, rect: rect, progress: 1) {
+            return BackdropTone.contrast(PosterTitle.printInkLuminance, lum) >= BackdropTone.contrast(PosterTitle.creamLuminance, lum)
+        }
+        return false
     }
 }

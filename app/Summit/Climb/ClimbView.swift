@@ -30,24 +30,7 @@ struct ClimbView: View {
                                                          width: min(560, w.width - 2 * ExpeditionView.Layout.margin),
                                                          height: 230))
                     ZStack(alignment: .bottomLeading) {
-                        // The same edgeless wash as the Expedition's plan line, taller and held
-                        // under the printed block: it rises from nothing, holds over the small
-                        // print and fades out to the right (no edge, no box): cream under dark
-                        // ink by day, dusk under cream ink at night.
-                        let wash = bottomInk ? PosterTitle.cream : PosterTitle.printInk
-                        let a = bottomInk ? 0.5 : 0.66
-                        LinearGradient(stops: [.init(color: wash.opacity(0), location: 0),
-                                               .init(color: wash.opacity(a * 0.8), location: 0.3),
-                                               .init(color: wash.opacity(a), location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                            .frame(height: 360)
-                            .frame(maxWidth: .infinity)
-                            .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                                         .init(color: .black, location: min(0.8, 540 / max(1, w.width))),
-                                                         .init(color: .clear, location: min(0.98, 780 / max(1, w.width)))],
-                                                 startPoint: .leading, endPoint: .trailing))
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
+                        PosterWash(darkInk: bottomInk, width: w.width)
 
                         ClimbTitle(mountain: m, progress: p, window: w)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -108,6 +91,32 @@ struct ClimbView: View {
     }
 }
 
+/// The same edgeless wash as the Expedition's plan line, taller and held under a printed
+/// block at the lower left: it rises from nothing, holds over the small print and fades out
+/// to the right (no edge, no box, no blur): cream under dark ink by day, dusk under cream
+/// ink at night.
+struct PosterWash: View {
+    var darkInk: Bool
+    var width: CGFloat
+
+    var body: some View {
+        let wash = darkInk ? PosterTitle.cream : PosterTitle.printInk
+        let a = darkInk ? 0.5 : 0.66
+        LinearGradient(stops: [.init(color: wash.opacity(0), location: 0),
+                               .init(color: wash.opacity(a * 0.8), location: 0.3),
+                               .init(color: wash.opacity(a), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(height: 360)
+            .frame(maxWidth: .infinity)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                         .init(color: .black, location: min(0.8, 540 / max(1, width))),
+                                         .init(color: .clear, location: min(0.98, 780 / max(1, width)))],
+                                 startPoint: .leading, endPoint: .trailing))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The peak's name as the climb's poster title: the Expedition's face, tracking and inks,
 /// with a small tracked kicker (country, route). It takes the largest size whose block
 /// sits in open sky: under the sun, moon and clouds (12 pt clear), 16 pt above every ridge
@@ -118,18 +127,24 @@ struct ClimbTitle: View {
     var mountain: Mountain
     var progress: Double
     var window: CGSize
+    /// The scene's look and summit placement (the climb's by default; the summit screen
+    /// passes its own), and an optional kicker in place of country and route.
+    var look: SceneLook? = nil
+    var focusX: CGFloat = ClimbView.focusX
+    var caption: String? = nil
 
     struct Placement { var x: CGFloat; var top: CGFloat; var size: CGFloat; var width: CGFloat; var day: Bool }
 
     static let sizes: [CGFloat] = Array(stride(from: CGFloat(96), through: 40, by: -4))
 
     private var kicker: String {
+        if let caption { return caption }
         let place = mountain.custom ? "Sketched" : mountain.country
         return "\(place)  ·  \(mountain.trail.name)"
     }
 
     private func placement() -> Placement {
-        let m = mountain, look = model.climbLook, f = ClimbView.focusX
+        let m = mountain, look = self.look ?? model.climbLook, f = focusX
         let margin = ExpeditionView.Layout.margin
         let maxWidth = max(260, window.width * 0.42 - margin)
         let keepOut = BackdropTone.sky(mountain: m, library: libs.library, look: look, size: window, focusX: f, progress: progress)
