@@ -164,7 +164,19 @@ PEAKS = {
              "dusk": {"skirt": "#5e4f5c", "near": "#4c3f4b", "bank": "#2c2430", "detail": "#1c1720"},
              "night": {"skirt": "#2a2e42", "near": "#232638", "bank": "#14161f", "detail": "#0d0e14"}},
     ),
-    "kilimanjaro": dict(
+    "table-mountain": dict(
+        # Bloubergstrand across Table Bay: the massif's north face lit by a northern (southern-hemisphere) sun,
+        # warm at dusk from the north-west; Cape Town's lights along the far shore at night
+        dem_bands=True, sun={"noon": (10.0, 50.0), "night": (10.0, 50.0), "dusk": (300.0, 12.0)},
+        shade_thr={"noon": 0.45, "night": 0.45, "dusk": 0.45}, blur=(3, 2), min_cells=(500, 30),
+        seed=12, sky_mid=380, snow_layers=False, moon=(1360.0, 270.0, 13.0), nstars=120,
+        windows=(150.0, 1550.0, 655.0),
+        birds=[(1180, 330, 6), (1203, 341, 4.5), (1160, 348, 4.5)],
+        foreground=grass_bank(884.0, 4.0, 120, seed=8),
+        zoom=1.15, y_shift=146.0, wall_zoom=1.15, wall_y_shift=146.0,
+        wall_tod="dusk", app_frac=0.37, wall_frac=0.37,
+        pal={},
+    ),
         dem_bands=True, sun={"noon": (80.0, 35.0), "night": (80.0, 35.0), "dusk": (80.0, 35.0)},
         shade_thr={"noon": 0.3, "night": 0.3, "dusk": 0.3}, blur=(6, 4), min_cells=(3000, 30),
         seed=9, facet_k=0.35, facet_dx=150.0, sky_mid=340, belt=(497.0, 165.0), zoom=1.1, y_shift=45.0, jag=[(3, 1322.0, 1428.0, 16.0, 4)],

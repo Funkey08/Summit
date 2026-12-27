@@ -47,6 +47,10 @@ CFG = {
     "ama-dablam": dict(bands=[0.1, 0.6, 1.5, 3.0, 5.0, 7.5, 13.5, 20.0, 35.0, 60.0, 90.0],
                        snow=dict(line=5000, amp=0, wl=1200, curv_m=6.0, slope_max=55, slope_m=6,
                                  slope_sc=300.0, curv_clip=60.0)),
+    # cycle 5: Table Mountain from Bloubergstrand across Table Bay; the data's 1.83 vertical stretch cut to 1.18
+    "table-mountain": dict(bands=[0.1, 3.0, 8.0, 12.0, 14.5, 24.0, 35.0, 50.0, 80.0],
+                           proj=dict(pxPerDegY=70.0),
+                           snow=dict(line=9000, amp=0, wl=1200, curv_m=0.0, slope_max=90, slope_m=0)),
 }
 
 
