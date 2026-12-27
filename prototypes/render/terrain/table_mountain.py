@@ -106,6 +106,45 @@ DAY = dict(DAY,
                     grass=[(58, 80, 52), (80, 100, 60), (112, 122, 74)]),
            water=(28, 116, 152), sand=(238, 216, 172), wet=(204, 178, 138))
 
+import motifs as M  # noqa: E402
+from PIL import ImageDraw  # noqa: E402
+
+_base_beach = beach
+
+
+def beach(style):
+    """Noon adds Bloubergstrand's kitesurfers on the bay (kites as flat crescents, two lines to a rider on a board)
+    and a red-and-white lifeguard hut on the sand: the beach the view is famous for."""
+    base = _base_beach(style)
+    if style is not DAY:
+        return base
+
+    def f(img, sc, lab, ss):
+        img = base(img, sc, lab, ss)
+        W, H = img.size
+        dr = ImageDraw.Draw(img)
+        lw = max(1, int(H / 900))
+        for kx, ky, kw, col, rx, ry in [(0.22, 0.60, 0.05, (226, 70, 60), 0.25, 0.80),
+                                         (0.47, 0.645, 0.035, (250, 196, 60), 0.49, 0.835),
+                                         (0.78, 0.585, 0.045, (40, 170, 150), 0.74, 0.815)]:
+            cx, cy, w = kx * W, ky * H, kw * W
+            dr.arc([cx - w, cy - w * 0.35, cx + w, cy + w * 0.75], 195, 345, fill=col, width=max(2, int(0.011 * H)))
+            px, py = rx * W, ry * H
+            for sgn in (-1, 1):
+                dr.line([(cx + sgn * w * 0.92, cy + w * 0.12), (px, py - 0.012 * H)], fill=(40, 44, 52), width=lw)
+            dr.rectangle([px - 0.0025 * H, py - 0.016 * H, px + 0.0025 * H, py], fill=(30, 34, 40))       # rider
+            dr.ellipse([px - 0.003 * H, py - 0.022 * H, px + 0.003 * H, py - 0.016 * H], fill=(30, 34, 40))
+            dr.line([(px - 0.01 * H, py + 0.001 * H), (px + 0.01 * H, py - 0.001 * H)], fill=(250, 250, 244), width=lw * 2)
+        # lifeguard hut on stilts on the dry sand
+        hx, hy, hw = 0.86 * W, 0.985 * H, 0.05 * H
+        for sx in (-0.4, 0.4):
+            dr.line([(hx + sx * hw, hy), (hx + sx * hw, hy - 0.9 * hw)], fill=(120, 96, 70), width=lw * 2)
+        dr.rectangle([hx - hw * 0.55, hy - 1.6 * hw, hx + hw * 0.55, hy - 0.9 * hw], fill=(244, 240, 230))
+        dr.rectangle([hx - hw * 0.55, hy - 1.35 * hw, hx + hw * 0.55, hy - 1.15 * hw], fill=(214, 60, 50))
+        dr.polygon([(hx - hw * 0.7, hy - 1.6 * hw), (hx, hy - 1.95 * hw), (hx + hw * 0.7, hy - 1.6 * hw)], fill=(214, 60, 50))
+        return img
+    return f
+
 
 def main():
     t0 = time.time()
