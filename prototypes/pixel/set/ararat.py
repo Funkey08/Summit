@@ -408,7 +408,7 @@ class Scene:
         r = rng(339)
         for (x, h) in ((22, 9), (31, 11), (40, 8), (150, 10), (159, 12), (167, 9), (196, 10), (205, 8)):
             tree(img, x, hf[min(W - 1, x)] + 1, h, 'broadleaf', po, P.ramp('soil'), r)   # apricot orchard at the foot
-        for (x, base, h) in ((176, 166, 26), (181, 167, 22), (300, 170, 34), (306, 171, 30), (312, 172, 33)):
+        for (x, base, h) in ((7, 169, 29), (13, 170, 24), (300, 170, 34), (306, 171, 30), (312, 172, 33)):
             for k in range(h):
                 hw = 2 if (3 <= k <= int(h * 0.65)) else 1
                 for xx in range(x - hw, x + hw + 1):
