@@ -459,6 +459,12 @@ def jetty(img, P, night, lights):
             put(img, x, y, st[0] if y < SHORE[236] - 1 and x < cx + hw else st[1])
         put(img, cx + hw + 1, y, st[2])
         put(img, cx + hw + 2, y, st[2])
+        # pm10 (findings-c9: a flat slab on the water): its shadow on the water beside the side face, with
+        # the piles standing in it every few rows (2 px, darkest tone)
+        if y < SHORE[236] - 1:
+            wr = P.ramp('water')
+            for dx in (3, 4):
+                put(img, cx + hw + dx, y, P('ijuk', 1) if (y - 166) % 5 in (2, 3) and dx == 3 else wr[-1])
     # pavilion at the far end: posts + hip roof of orange tile
     px, py = 230, 166
     for y in range(py - 7, py + 1):
