@@ -150,9 +150,9 @@ def bank(img, sc, st, ss, terr, wat):
     c_lo = (16, 18, 32) if night else (92, 78, 70)
     lines = []
     for k in range(1, 14):
-        off = (k ** 1.35) * 4.2 * ss
-        wob = 1.2 * ss * k ** 0.5
-        lines.append([(x, t + off + wob * math.sin(x / (60.0 * ss) + k * 1.7)) for x, t in zip(xs, top)])
+        off = (k ** 1.35) * 4.2 * (W / 1280.0)
+        wob = 1.2 * (W / 1280.0) * k ** 0.5
+        lines.append([(x, t + off + wob * math.sin(x / (60.0 * W / 1280.0) + k * 1.7)) for x, t in zip(xs, top)])
     for k, ln in enumerate(lines):
         u = (k + 1) / len(lines)
         c = tuple(int(c_hi[i] + (c_lo[i] - c_hi[i]) * u ** 0.7) for i in range(3))
