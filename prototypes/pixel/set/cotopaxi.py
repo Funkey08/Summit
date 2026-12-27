@@ -277,7 +277,8 @@ class Scene:
                                (60, 198, 9)):
             self.chuqui(fg, cx, base, ht, rr)
         lu, sh0 = P('lupin'), sh[1]
-        for (cx, base) in ((44, 180), (150, 176), (214, 190), (250, 184), (288, 178), (112, 195), (186, 168)):
+        for (cx, base) in ((40, 180), (48, 184), (150, 176), (240, 186), (252, 183), (112, 195), (186, 168),
+                           (194, 172)):
             near = (base - 160) / 40.0
             for j in range(2 + int(rr.random() * 3)):          # a little stand of spikes, varied height
                 x = cx + j * 3 + int(rr.random() * 2)
