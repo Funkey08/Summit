@@ -30,8 +30,8 @@ PAL = {
         sky=['#5d96d2', '#6aa2d9', '#7aaedf', '#8cbae4', '#a0c7e8', '#b6d4ec'],
         sun='#fffbea', cloud=['#ffffff', '#e6edf3', '#c6d3e0', '#a5b6ca'],
         snow=['#f5f7fa', '#cfd9e6'],
-        rock=['#bba092', '#a3897c', '#8a7268', '#715e58', '#5a4c4a'],
-        scrub=['#acaa7c', '#93936a', '#7b7e5a', '#65694b', '#51573f'],
+        rock=['#9c9080', '#81766a', '#685f55', '#514a43', '#3d3833'],     # pm10: grey-brown scoria, not mauve
+        scrub=['#8f945f', '#747c4c', '#5c653e', '#475033', '#363e28'],
         forest=['#344530', '#263426'],
         tus=['#e4c27a', '#c99c50', '#a67a3a', '#7a572c', '#523a22'],
         moss=['#a8ad4c', '#7d8a38', '#58662a'],
@@ -66,7 +66,10 @@ def cone_line(M):
         # pm9 (lead pm8: 'shallower than the photo'): ref-1 is concave, ~37 deg near the summit flaring to ~10 deg
         # at the foot (half the drop within the inner quarter of the half-width)
         dd = min(1.0, d)
-        y = YA + (YH - YA) * (((dd * dd + 4e-4) ** 0.31 - 4e-4 ** 0.31) / ((1 + 4e-4) ** 0.31 - 4e-4 ** 0.31))   # rounded top
+        # pm10 (lead pm9: 'ruler-straight triangle'): more concave (steep upper cone, flaring foot) and a broader
+        # rounded summit dome (e: dome radius ~5 px)
+        e, p = 2.2e-3, 0.52
+        y = YA + (YH - YA) * (((dd * dd + e) ** (p / 2) - e ** (p / 2)) / ((1 + e) ** (p / 2) - e ** (p / 2)))
         if x > sx:
             y += 2.0 * math.sin(math.pi * min(1.0, max(0.0, (d - 0.55) / 0.45)))   # right shoulder (ref-1)
         top[x] = y
@@ -116,6 +119,19 @@ class Scene:
         f_rib2 = vnoise(32)
         f_zone = vnoise(33)
         rock, scrub = P.ramp('rock'), P.ramp('scrub')
+
+        def n2(u, v, seed=91):                               # 2-D value noise (grid + smoothstep bilinear)
+            iu, iv = math.floor(u), math.floor(v)
+            fu, fv = u - iu, v - iv
+            fu, fv = fu * fu * (3 - 2 * fu), fv * fv * (3 - 2 * fv)
+
+            def hv(a, b):
+                h = (a * 374761393 + b * 668265263 + seed * 2246822519) & 0xFFFFFFFF
+                h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+                return (h & 0xFFFF) / 65535.0
+            a0 = hv(iu, iv) + (hv(iu + 1, iv) - hv(iu, iv)) * fu
+            a1 = hv(iu, iv + 1) + (hv(iu + 1, iv + 1) - hv(iu, iv + 1)) * fu
+            return a0 + (a1 - a0) * fv
         for x in range(W):
             for y in range(top[x], YH + 2):
                 mask[y, x] = True
@@ -125,23 +141,35 @@ class Scene:
                 # pm9 (lead pm8: 'radial gullies read as combed stripes'): fewer, broader gullies. The flank is a
                 # height field h(u) = -g over the radial angle; spurs between gullies are lit on their left (sun
                 # from the left/north-west, ref-1) and shaded on their right; gully floors darkest
-                u = th * 9.0 * (1 + 0.45 * abs(th)) + (f_rib2(dy * 0.04) - 0.5) * 0.9 + (f_zone(dy * 0.11 + 3) - 0.5) * 0.35
+                u = th * 6.0 * (1 + 0.45 * abs(th)) + (f_rib2(dy * 0.05) - 0.5) * 1.3 + (f_zone(dy * 0.11 + 3) - 0.5) * 0.45
                 g = f_rib(u + 40)
                 slope = f_rib(u + 40 + 0.12) - f_rib(u + 40 - 0.12)     # > 0: ground falls to the right
-                thr = 0.80 - 0.16 * min(1.0, dy / 50.0)
-                gully = g > thr and dy > 8 and y > top[x] + 3
+                # pm10 (lead pm9: 'radial stripes converging like a sunburst'): each gully/spur starts at its own
+                # depth below the summit, so only a few reach the top and the upper cone stays plain
+                gn = int(math.floor(u + 40.5))
+                start = 6 + 40 * (((gn * 2654435761) >> 7) % 1000) / 1000.0
+                live = dy > start
+                thr = 0.76 - 0.06 * min(1.0, dy / 50.0)
+                gully = live and g > thr and dy > 8 and y > top[x] + 3
                 sl_k = 0.07 + 0.05 * max(0.0, 1 - dy / 30.0)
-                shade_wall = (not gully) and slope > sl_k and dy > 6
-                lit_rib = (not gully) and slope < -sl_k and dy > 6
+                shade_wall = live and (not gully) and slope > sl_k and dy > 6
+                lit_rib = live and (not gully) and slope < -sl_k and dy > 6
                 t = dy / float(YH - YA)
                 zj = (f_zone(x * 0.09) - 0.5) * 0.18
                 veg = t > 0.60 + zj - (0.12 if gully else 0.0)      # scrub creeps up the gullies first
                 # pm9: the light/shade split follows a radial spur line, not a vertical seam under the summit
-                side = 1 if th > 0.06 + (f_zone(dy * 0.13 + 17) - 0.5) * 0.16 else 0   # right flank darker (ref-1)
+                side = 1 if th > 0.02 + 0.22 * t + (f_zone(dy * 0.13 + 17) - 0.5) * 0.16 else 0   # right flank darker (ref-1); pm10: slanting spur
                 if veg:
                     k = 1 + side
                     if t > 0.86 + zj * 0.6 + (f_rib2(x * 0.11 + 7) - 0.5) * 0.06:
                         k += 1
+                    # pm10: broad hummocks and hollows on the scrub slopes (ref-1), elongated down the fall line,
+                    # so the lower cone is not a fan of radial stripes
+                    hm = n2(th * 7.0 + 30, dy * 0.075 + 5)
+                    if hm > 0.66 and not gully:
+                        k = max(0, k - 1)
+                    elif hm < 0.30:
+                        k = min(4, k + 1)
                     if gully:
                         k = min(4, k + 2)
                     elif shade_wall:
@@ -174,10 +202,14 @@ class Scene:
                     x, y = xc + k, YA + dy
                     if mask[y, x] and y > top[x] + 1:
                         img[y, x] = sn[0 if k < ww - 1 else 1]
-        for x in range(sx - 3, sx + 6):                      # crater rim: snow just under the skyline, whole
-            for y in range(top[x] + 1, top[x] + 3):
-                if x < sx + 4 or y == top[x] + 1:
-                    img[y, x] = sn[0 if x <= sx else 1]
+        # pm10 (lead pm9: 'more snow on the cap'): a small ragged cap over the summit dome, deeper on the shaded
+        # right, its lower edge in cosine lobes that lead into the streaks
+        for x in range(sx - 9, sx + 11):
+            dxc = x - sx
+            depth = 7.0 * math.cos(min(1.0, abs(dxc - 1) / 10.5) * math.pi / 2) + (fs(x * 0.45 + 3) - 0.5) * 3.0
+            for y in range(top[x], top[x] + max(0, int(round(depth)))):
+                if mask[y, x]:
+                    img[y, x] = sn[0 if dxc <= 1 else 1]
         widen_hairlines(img, mask, min_len=4, side=1)
         widen_hairlines(img.T, mask.T, min_len=4, side=1)
         for _ in range(3):                                   # the fall line under the summit: no 1-px columns
@@ -208,7 +240,7 @@ class Scene:
                 lt = fc(x * 0.07 + 11) > 0.45
                 # pm9: the rim read as stacked stripes: lit tussock patches inside it, a dark foot of varied height
                 pt = fa(x * 0.11 + y * 0.37 + 21) * fc(x * 0.05 + y * 0.2 + 4)
-                foot = WY - 2 + int(round((fb(x * 0.29 + 2) - 0.5) * 3))
+                foot = WY - 2 + int(round((fb(x * 0.06 + 2) - 0.5) * 5))     # pm10: long runs, not dashes
                 fg[y, x] = (tus[1] if lt else tus[2]) if y < t0 + 2 else \
                     (tus[3] if y >= foot else (tus[1] if pt > 0.42 else tus[2]))
         # leatherwood / Hebe shrubs on the far rim: low ragged dark-olive bumps in clusters of varied size
@@ -267,7 +299,8 @@ class Scene:
                 nb = any(0 <= x + dx < W and 0 <= y + dy < H and self.water[y + dy, x + dx]
                          for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 1, 2))
                 if nb and y > WY + 1:
-                    fg[y, x] = moss[1] if y < 150 else moss[0]
+                    # pm10: the lip is broken by dark wet peat so it never reads as a ruled green line
+                    fg[y, x] = (moss[1] if y < 150 else moss[0]) if fb(x * 0.21 - y * 0.19 + 31) > 0.40 else tus[3]
         # the near water edge: dark wet row under the moss lip (2 px, broken)
         # tussock clumps, back to front, bigger when nearer; none on the water
         clumps = []
@@ -277,22 +310,34 @@ class Scene:
             xi, yi = int(min(W - 1, max(0, x))), int(min(H - 1, y))
             if self.water[yi, xi]:
                 continue
-            clumps.append((y, x, None))
+            skip = x > 236 and y > 130 and (k * 7919) % 10 < 6
+            # pm10: thin the right bank's blade carpet (skipped clumps still draw their random numbers into a
+            # scratch layer, so every other clump keeps its shape); big fountains added below with their own rng
+            clumps.append((y, x, None, 'skip' if skip else 'r'))
+        # pm10: a few large, distinct fountains on the right bank with calm sward between (ref-1 middle-right)
+        clumps += [(150, 250.0, (14, 13), 'r2'), (172, 304.0, (17, 15), 'r2'), (186, 244.0, (16, 14), 'r2'),
+                   (196, 318.0, (20, 16), 'r2'), (160, 286.0, (11, 10), 'r2')]
         # framing clumps in front of the water (ref-1: tall tussock at the left and middle-right near shore),
         # each its own size
-        clumps += [(206, 14.0, (24, 20)), (203, 40.0, (13, 12)), (207, 196.0, (27, 18)), (204, 176.0, (12, 10)),
-                   (210, 92.0, (10, 16)), (206, 232.0, (16, 14)), (208, 128.0, (7, 12)),
-                   (209, 152.0, (11, 13)), (206, 118.0, (5, 9)), (210, 160.0, (6, 8)),
-                   (203, 104.0, (10, 12)), (205, 127.0, (13, 15)), (202, 145.0, (8, 10))]
+        clumps += [(yy, xx, sz, 'r') for (yy, xx, sz) in
+                   [(206, 14.0, (24, 20)), (203, 40.0, (13, 12)), (207, 196.0, (27, 18)), (204, 176.0, (12, 10)),
+                    (210, 92.0, (10, 16)), (206, 232.0, (16, 14)), (208, 128.0, (7, 12)),
+                    (209, 152.0, (11, 13)), (206, 118.0, (5, 9)), (210, 160.0, (6, 8)),
+                    (203, 104.0, (10, 12)), (205, 127.0, (13, 15)), (202, 145.0, (8, 10))]]
         clumps.sort(key=lambda c: c[0])
-        for (y, x, sz) in clumps:
+        r2 = rng(78)
+        scratch = layer()
+        for (y, x, sz, kind) in clumps:
             depth = (y - WY) / float(H - WY)
             if sz is None:
                 hh = 3 + depth * 15 + r.random() * (3 + depth * 8)
                 ww = 5 + depth * 12 + r.random() * (3 + depth * 8)
             else:
                 hh, ww = sz
-            self.tussock(fg, x, y, hh, ww, r)
+            if kind == 'r2':
+                self.tussock(fg, x, y, hh, ww, r2)
+            else:
+                self.tussock(scratch if kind == 'skip' else fg, x, y, hh, ww, r)
         # boardwalk across the right bank (1 m wide, on short posts), bending toward the far rim
         wd = P.ramp('wood')
         acc = 0.0
@@ -380,9 +425,7 @@ class Scene:
         img[m] = self.upper[m]
         blit(img, self.clouds[1]['spr'], self.clouds[1]['x'], self.clouds[1]['y'], mask=None)
         mark('hero', img)
-        if night:                                          # headlamps on the north ridge route, high on the cone
-            for j, (dx, dy) in enumerate(((-3, 22), (-5, 28), (-8, 35))):
-                headlamp(img, P, self.sx + dx, YA + dy, fi + j * 7)
+        # pm10 (auditor c9): no headlamps; Taranaki is a day climb from the Pouakai side, and 1-px lamps read as specks
         mark('trail', img)
         # the far rim and banks over the cone foot, then the reflection in the tarn
         f = self.fore
