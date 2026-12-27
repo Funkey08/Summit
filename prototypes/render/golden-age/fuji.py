@@ -163,7 +163,11 @@ def build(mode, W, H):
         y0 = sy + 8 + off
         ln = ln - off * 0.5
         x1, y1 = x0 + ln * math.sin(ang) * 1.3, y0 + ln
-        s.p(path([(x0 - 1.2, y0), (x1, y1), (x0 + 1.8, y0)]), c["gully"], 'fill-opacity="0.8"')
+        # eve c2 (known fault: gully hairlines): broader couloir bands, widest a third of the way down, blunt foot
+        w0 = [5, 4, 7, 5, 6, 4, 5][i_]
+        xm, ym = x0 + (x1 - x0) * 0.35, y0 + (y1 - y0) * 0.35
+        s.p(path([(x0 - w0 * 0.3, y0), (xm - w0 * 0.6, ym), (x1 - 1.5, y1), (x1 + 1.5, y1), (xm + w0 * 0.6, ym),
+                  (x0 + w0 * 0.3, y0)]), c["gully"], 'fill-opacity="0.6"')
     s.add("</g>")
     s.add("</g>")
     s.add("</g>")
