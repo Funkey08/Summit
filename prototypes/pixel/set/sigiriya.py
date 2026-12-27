@@ -262,10 +262,15 @@ class Scene:
                                    (306, 118, 18, 'rain'), (238, 140, 6, 'mango')):
             base = cy + rw * 0.6 + (10 if kind == 'rain' else 5)
             tree_trunk(near, P, int(cx), cy, base, 2 if rw < 12 else 3)
-            if kind == 'rain':                                # rain tree: a few forks under a wide umbrella
-                for dx in (-rw * 0.45, rw * 0.4):
-                    for k in range(int(rw * 0.5)):
-                        put(near, int(cx + dx * k / (rw * 0.5)), int(base - 6 - k * 0.5), P.ramp('trunk')[0])
+            if kind == 'rain':                                # rain tree: two thick forks rising into the umbrella
+                y0 = cy + rw * 0.45 + 3
+                for dx in (-rw * 0.4, rw * 0.35):
+                    n_ = int(rw * 0.5)
+                    for k in range(n_):
+                        fx = int(cx + 1 + dx * k / n_)
+                        fy = int(y0 - (y0 - cy) * k / n_)
+                        put(near, fx, fy, P.ramp('trunk')[0])
+                        put(near, fx + 1, fy, P.ramp('trunk')[1])
             blob_canopy(P, near, kind, int(cx * 7 + cy), cx - rw, cx + rw,
                         (lambda x, cy=cy, rw=rw: cy - rw * (0.55 if kind == 'rain' else 0.8)), cy + rw * 0.2,
                         size=(max(3, rw * 0.3), max(5, rw * 0.6)), density=1.4)
