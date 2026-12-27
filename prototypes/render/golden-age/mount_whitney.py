@@ -49,19 +49,19 @@ def poly_fn(pts):
 PAL = {
     "noon": dict(
         sky=[(0, "#1f56a8"), (0.6, "#5c96d2"), (1, "#cfe0ea")],
-        rock="#c2c0cc", rock_sh="#9a98b0", near="#b2a8a6", near_mid="#978c92", near_sh="#6e6878", snow="#fbfaf6", snow_sh="#bcc6e0", fan="#b8a27a", fan2="#a08a66",
+        rock="#c2c0cc", rock_sh="#9a98b0", near="#b2a8a6", near_mid="#978c92", near_sh="#6e6878", snow="#fbfaf6", snow_sh="#bcc6e0", foot="#ad9f94", foot_sh="#8c8090", fan="#b8a27a", fan2="#a08a66",
         sage="#8a9474", sage_sh="#6a7458", creek="#4a6440", hill="#7a5e48", hill_sh="#5e4638", boulder="#d8a26a",
         boulder_sh="#a86e44", boulder_dk="#7a4a30", road="#e2cfa8", road_sh="#c4ae86", ground="#c8a676",
         ground2="#b48e60", cloud="#fbfaf6", cloud_sh="#cad2e4", lamp=None, moon=None),
     "night": dict(
         sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3c3c7e")],
-        rock="#5c5e96", rock_sh="#3e4076", near="#4a4a84", near_mid="#3c3c72", near_sh="#2a2a58", snow="#d2d8f4", snow_sh="#8a90c4", fan="#2c2a52", fan2="#26244a",
+        rock="#5c5e96", rock_sh="#3e4076", near="#4a4a84", near_mid="#3c3c72", near_sh="#2a2a58", snow="#d2d8f4", snow_sh="#8a90c4", foot="#3a3a6a", foot_sh="#2e2e5a", fan="#2c2a52", fan2="#26244a",
         sage="#22264a", sage_sh="#1a1e40", creek="#141634", hill="#201e44", hill_sh="#18163a", boulder="#4a4274",
         boulder_sh="#332e5c", boulder_dk="#221e46", road="#5a5888", road_sh="#44426e", ground="#2e2a54",
         ground2="#26224a", cloud="#8e94cc", cloud_sh="#5c629e", lamp="#ffcf6a", moon=(1330, 130)),
     "dawn": dict(
         sky=[(0, "#2a3a8a"), (0.5, "#6a84c4"), (0.85, "#f0b49a"), (1, "#f8d0a0")],
-        rock="#f4bc94", rock_sh="#b8848e", near="#e6a686", near_mid="#c4867e", near_sh="#86607a", snow="#ffe4cc", snow_sh="#c8a0b8", fan="#8a6a5a", fan2="#74584c",
+        rock="#f4bc94", rock_sh="#b8848e", near="#e6a686", near_mid="#c4867e", near_sh="#86607a", snow="#ffe4cc", snow_sh="#c8a0b8", foot="#c08a78", foot_sh="#94687a", fan="#8a6a5a", fan2="#74584c",
         sage="#6a6650", sage_sh="#545040", creek="#3a3a30", hill="#6a4a44", hill_sh="#523a38", boulder="#e89a5e",
         boulder_sh="#a8603e", boulder_dk="#6e3a2c", road="#e8c4a0", road_sh="#c8a07e", ground="#b08060",
         ground2="#986a50", cloud="#ffd8b8", cloud_sh="#c890a6", lamp=None, moon=None),
@@ -158,7 +158,7 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{mc})">')
     sx, sy = WX, far(WX)
 
-    def cols(colour):
+    def cols(colour, broad_only=False):
         # c9 (lead: 'a curtain of evenly spaced grey pillars'): hand-placed buttress faces instead of a regular
         # column loop. A few broad shaded faces dominate (under the needles, under Russell, far right), each
         # starting at a skyline notch and fanning out to the foot with a stepped right edge (a buttress edge,
@@ -177,6 +177,8 @@ def build(mode, W, H):
                 left.append((xc + dl * t ** 0.9 + rbf.uniform(-2, 2) * (0 < k < 6), yy))
                 step = 0.82 if k in (2, 4) else 1.0  # stepped buttress edge
                 right.append((xc + 3 + dr * (t ** 0.75) * step, yy))
+            if broad_only and xt in (704, 874, 1066, 1352):
+                continue  # c10: narrow gully shade stays on the rock (in the snow it read as a pale ribbon)
             s.p(path(right + left[::-1]), colour)
         # Whitney's sheer east face: one calm shade plane under the block's right edge (ref-2: the summit block)
         s.p(path([(990, 222), (996, 250), (1010, 266), (1034, 420), (1046, 650), (966, 650), (972, 420), (982, 300)]),
@@ -188,9 +190,20 @@ def build(mode, W, H):
     s.p(sb, c["snow"])
     sbc = s.clip(sb)
     s.add(f'<g clip-path="url(#{sbc})">')
-    cols(c["snow_sh"])
+    cols(c["snow_sh"], broad_only=True)
     s.add("</g>")
     s.add("</g>")
+    # c10 (lead: 'pale translucent vertical ribbons remain below the snow'): the faded feet of the buttress shade
+    # read as see-through ribbons. The escarpment's foot now stands behind an opaque band of lower granite
+    # foothills (ref-2: the lower slopes and moraines between the wall and the fan), so every buttress ends on
+    # solid ground and the shade planes stop well below the snow as rock, not as a fading strip.
+    ft = [(400, 560), (520, 546), (620, 534), (720, 540), (820, 526), (930, 534), (1040, 522), (1150, 532),
+          (1260, 520), (1380, 530), (1500, 518), (1620, 528)]
+    s.p(smooth_path(ft, close=False) + " L1620,660 L400,660 Z", c["foot"])
+    # a nearer, lower row of the same foothills in shade (far light, near dark; no repeated stripes)
+    ft2 = [(400, 580), (560, 572), (700, 566), (860, 576), (1000, 562), (1140, 572), (1300, 560), (1460, 570),
+           (1620, 562)]
+    s.p(smooth_path(ft2, close=False) + " L1620,660 L400,660 Z", c["foot_sh"])
 
     # ---- Lone Pine Peak (near, left): a big pyramid, its west facet in shade, the lit front face and one
     # mid-tone facet under the north-east ridge, snowed from the ridges down like the crest behind
@@ -211,8 +224,6 @@ def build(mode, W, H):
     s.p(west, c["snow_sh"])
     s.add("</g>")
     s.add("</g>")
-    # the escarpment's foot fades into the bright desert air (a smooth poster gradient, crisp edges kept)
-    s.rect(0, 470, W, 150, s.vgrad([(0, c["fan"], 0.0), (1, c["fan"], 0.6)], 470, 620))
     # ---- the sagebrush fan rising to the escarpment's foot, Lone Pine Creek's thin line of trees
     s.p(smooth_path([(-20, 600), (400, 596), (800, 604), (1200, 598), (1620, 606)], close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["fan"])
