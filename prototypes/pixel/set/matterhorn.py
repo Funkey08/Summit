@@ -13,7 +13,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixlib.sky import paint_sky, cloud_sprite, blit          # noqa: E402  (shared set library)
-from pixlib.life import draw_birds                              # noqa: E402
+from pixlib.life import draw_birds, headlamp                            # noqa: E402
 
 W, H, SCALE = 320, 205, 4
 FPS, NF = 10, 60                       # 6 s loop at 10 fps
@@ -36,6 +36,9 @@ class _PA:
 
     def ramp(self, name):
         return [I[n] for n in self.RAMPS[name]]
+
+    def has(self, name):
+        return name in I or name in self.RAMPS
 
 
 PA = _PA()
@@ -687,14 +690,19 @@ def near_shore(c, shore, night):
         c[179, 308 + i] = I['tf3']
 
 
-def headlamps(c):
-    """Rope teams leaving the Hornli hut, strung up the lower Hornli ridge (the climb starts 02:45)."""
+def headlamps(c, f=0):
+    """Rope teams leaving the Hornli hut, strung up the lower Hornli ridge (the climb starts 02:45).
+    Lamps blink as climbers turn (pixlib headlamp, 30-frame period: seamless in the 60-frame loop)."""
     hx, hy = HUT
-    c[hy, hx] = I['lamp']                                         # lit hut windows
-    c[hy, hx + 2] = I['lamp']
-    for y in (95, 92, 91, 87, 83, 82, 78):
+    c[hy, hx + 1] = I['lamp']                                     # lit hut windows
+    c[hy, hx + 3] = I['lamp']
+    c[hy - 1, hx + 1] = I['lamp']
+    for k, y in enumerate((95, 92, 91, 87, 83, 82, 78)):
         x = hornli_x(y) - 2
-        c[y, x] = I['lamp']
+        if k in (1, 4, 6):
+            headlamp(c, PA, x, y, f + 12 * k, on_frames=(0, 1, 2, 3), period=5, colour='lamp')
+        else:
+            c[y, x] = I['lamp']
 
 
 def frame(f, night):
@@ -706,7 +714,7 @@ def frame(f, night):
     if not night:
         banner(c, f)
     if night:
-        headlamps(c)
+        headlamps(c, f)
     riffelhorn(c, night)
     right_slope(c)
     lt = lake_lip(c, night, f)
@@ -749,11 +757,11 @@ def banner(c, f):
     for s, (oy, w0) in enumerate(((-3, 5), (1, 4))):
         pp = ((f * 2 + s * NF // 2) % (NF * 2)) / (NF * 2.0)  # 0..1, period NF
         x0 = 245 + int(pp * 14)
-        w = max(1, w0 - int(pp * w0))
+        w = max(2, w0 - int(pp * (w0 - 1)))
         y = 50 + oy + int(pp * 2)
         for i in range(w):
             c[y, x0 + i] = I['cl1']
-            if i and i < w - 1:
+            if i < w - 1 or w == 2:
                 c[y - 1, x0 + i] = I['cl0']
 
 
@@ -792,7 +800,7 @@ def main():
         frames = [frame(f, night) for f in range(NF + 1)]
         seam = int((frames[NF] != frames[0]).sum())
         steps = [int((frames[i + 1] != frames[i]).sum()) for i in range(NF)]
-        print(name, 'seam pixels (frame N vs 0) =', seam, 'max step change =', max(steps))
+        print(name, 'seam pixels (frame N vs 0) =', seam, 'seam step (last->first) =', steps[-1], 'max step change =', max(steps))
         pal = lut(NIGHT if night else DAY)
         flat = pal.reshape(-1).tolist() + [0] * (768 - pal.size)
         ims = []
@@ -801,7 +809,7 @@ def main():
             im.putpalette(flat)
             ims.append(im.resize((W * SCALE, H * SCALE), Image.NEAREST))
         ims[0].save(os.path.join(a.out, name), save_all=True, append_images=ims[1:],
-                    duration=1000 // FPS, loop=0, optimize=False, disposal=1)
+                    duration=100, loop=0, optimize=False, disposal=1)
 
 
 if __name__ == '__main__':
