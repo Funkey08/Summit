@@ -170,10 +170,8 @@ def build(p, night):
         rx, ry = resample(rx, ry)
         sc.add(band(rx, ry, 700.0), p[col], sh=2.5)
         top = ry.min()
-        snl = ry + 10 + 6 * np.sin(rx / 9.0)
-        m = ry < top + 60
-        if m.any():
-            sc.add(band(rx[m], ry[m], np.maximum(snl[m], ry[m])), p[scol], sh=1.5)
+        dep = np.clip((np.percentile(ry, 40) - ry) / 25, 0, 1) * (11 + 5 * np.sin(rx / 9.0))
+        sc.add(band(rx, ry, ry + dep), p[scol], sh=1.5)
     # Matterhorn sheet
     mx, my = ridge_design(peak, 2, xshift=xshift, stretch=stretch, base=base)
     mx, my = resample(mx, my, n=900)
@@ -263,8 +261,8 @@ def build(p, night):
         + np.where(rx < 60, (60 - rx) * 0.4, 0) + 8 * np.sin(rx / 11.0) + 5 * np.sin(rx / 4.3)
     pass
     sc.add(band(rx, ry, H + 20), p["riff"], sh=5)
-    sc.add([[(30, 360), (110, 372), (150, 420), (60, 400)], [(120, 450), (210, 470), (240, 520), (150, 500)],
-            [(10, 470), (70, 480), (90, 540), (20, 520)]], p["riff2"])
+    sc.add([[(20, 395), (90, 400), (120, 450), (40, 440)], [(120, 470), (200, 500), (230, 560), (150, 530)],
+            [(10, 500), (70, 510), (90, 570), (20, 550)]], p["riff2"])
     # right slope with the Gornergrat railway, larches, chalets and a Swiss flag
     sx = np.linspace(760, W + 20, 260)
     sy = SHORE + 4 - 150 * (np.clip(sx - 860, 0, None) / 440) ** 1.4 + np.clip(860 - sx, 0, None) * 0.9 + 4 * np.sin(sx / 17.0)
