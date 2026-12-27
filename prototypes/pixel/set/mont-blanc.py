@@ -177,7 +177,7 @@ def massif(c):
     rocks = vnoise2(W, H, 7, 4, 40)
     benchn = vnoise2(W, 4, 9, 2, 41)[1]
     benchy = vnoise(W, 13, 42, 5) + vnoise(W, 5, 43, 1)
-    bench2 = vnoise2(W, H, 6, 3, 44)
+    bench2 = vnoise2(W, H, 10, 4, 44)                  # cycle 5: coarser, so the ledge snow breaks into patches
     # the lit/shade split follows the skyline: a face is in shade where the ridge above it falls to the right;
     # sampled further left lower down, so shade planes run down-right from each summit (no vertical seams)
     falls = np.zeros(W, bool)
@@ -205,7 +205,7 @@ def massif(c):
                 # the needles (ref-1, ref-2): bare granite, snow only on ledges of the glacier bench below them
                 # (patchy, at varying heights and thickness, never one belt) and in a few couloirs (drawn below)
                 bt = 3 + int(benchn[x] * 5)
-                snowy = sl[x] - 4 - benchy[x] <= y < sl[x] - 4 - benchy[x] + bt and bench2[y, x] > 0.42
+                snowy = sl[x] - 4 - benchy[x] <= y < sl[x] - 4 - benchy[x] + bt and bench2[y, x] > 0.5
             if abs(x - 122) <= 3 and y < top[x] + 8:
                 snowy = False                             # the Midi's granite spire stands out of the snow
             if False:
