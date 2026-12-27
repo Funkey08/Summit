@@ -36,7 +36,7 @@ REF = [(-200, 360), (150, 360), (172, 354), (196, 344), (220, 328), (244, 308), 
        (900, 360), (1200, 360)]
 # Devil's Peak's long left flank is shortened (foot at ref x 150, not 110) and Signal Hill's tail ends at 900, so
 # the whole massif sits inside the frame; the horizontal scale is 0.9 of the vertical (a mild poster liberty).
-S_REF, SX_REF, CXR, CXF = 2.1, 1.9, 530.0, 890.0
+S_REF, SX_REF, CXR, CXF = 2.25, 1.9, 530.0, 890.0  # c8: S 2.1 -> 2.25 (a little taller, with the tighter frame)
 
 
 def ref_x(xr):
@@ -292,12 +292,14 @@ def draw(v, mode):
 def main():
     out = os.environ.get("WB_OUT", wb.NIGHT)
     t0 = time.time()
-    fw = 1480.0  # c7: wide enough for Devil's Peak (left) to Lion's Head (right), as every Blouberg photo frames it
+    # c8 (lead review c7: small in a large empty sky): framed tighter (1480 -> 1340) so the massif is larger;
+    # the long outer slopes of Devil's Peak and Signal Hill now run off the frame edges, the tips stay inside
+    fw = 1340.0
     for mode, name in [("noon", "table-mountain-h12.00-app.png"), ("night", "table-mountain-h21.00-app.png")]:
         v = wb.View(1280, 820, 880 - 0.5 * fw, 862 - fw * 820 / 1280, fw, ss=3, seed=7)
         draw(v, mode)
         print(v.save(os.path.join(out, name)), round(time.time() - t0, 1))
-    v = wb.wall_view(880 - 0.5 * 1480, 862 - 1480 / 1.6, 1480, ss=2)
+    v = wb.wall_view(880 - 0.5 * fw, 862 - fw / 1.6, fw, ss=2)
     draw(v, "dusk")
     print(v.save(os.path.join(out, "wallpaper", "table-mountain.png")), round(time.time() - t0, 1))
 
