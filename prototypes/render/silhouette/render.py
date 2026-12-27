@@ -167,7 +167,7 @@ PEAKS = {
         zoom=1.4, y_shift=90.0, wall_zoom=1.32, wall_y_shift=90.0,
         wall_tod="dusk", app_frac=0.6, wall_frac=0.55,
         pal={"noon": {"skirt": "#5d7590", "near": "#4b6380", "bank": "#38506b", "detail": "#263a50"},
-             "dusk": {"skirt": "#5e4f5c", "near": "#4c3f4b", "bank": "#2c2430", "detail": "#1c1720"}},
+             "dusk": {"skirt": "#6a5f84", "near": "#5a5278", "bank": "#463f66", "detail": "#2f2a4c"}},
     ),
     "table-mountain": dict(
         # Bloubergstrand across Table Bay: the massif's north face lit by a northern (southern-hemisphere) sun,
