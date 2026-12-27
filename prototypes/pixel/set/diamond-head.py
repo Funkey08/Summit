@@ -264,14 +264,14 @@ class Scene:
             ph = sr.random() * 6
             for x in range(x0, x1):
                 u = (x - x0) / float(x1 - x0)
-                if nz(x * 0.23 + y0) < 0.28 or u < 0.04 or u > 0.96:
+                if nz(x * 0.08 + y0) < 0.2 or u < 0.04 or u > 0.96:
                     continue                                  # broken crests, gaps of varied length
                 yc = y0 + int(round(1.2 * math.sin(x * 0.09 + ph)))   # the swell line bends
                 th = 2 if 0.2 < u < 0.8 else 1
-                for j in range(th + 1):
+                for j in range(th + (3 if 0.15 < u < 0.85 else 1)):   # crest, foam, then a pale wash behind
                     yy = yc + j
                     if 0 <= yy < H and fg[yy, x] in wa:
-                        fg[yy, x] = fo[0] if j < th else fo[1]
+                        fg[yy, x] = fo[0] if j < th else fo[1] if j == th else wa[0]
         # a naupaka hedge at the bottom-left corner (notes: beach shrubs, not savanna trees): a low leafy mound of
         # rounded clumps, lit on top, framing the sand
         pa0 = P.ramp('palm')
