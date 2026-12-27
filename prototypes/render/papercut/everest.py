@@ -213,12 +213,12 @@ def build(p, night):
     hx = np.linspace(-20, W + 20, 400)
     hy = 690 - 120 * np.clip((560 - hx) / 560, 0, 1) ** 1.2 + 4 * np.sin(hx / 15.0) + 2 * np.sin(hx / 5.0)
     sc.add(band(hx, hy, H + 20), p["hill"], sh=5)
-    for i, x in enumerate((640, 676, 712)):
-        yak(sc, x, 695 + i * 0.5, 1.15, p, facing=1, loaded=True)
-    sc.add([circle(612, 688, 3.2, n=14), rect(609, 691, 615, 702)], p["person"], sh=1.5)
-    stupa(sc, 1040, 700, 1.25, p)
-    flag_string(sc, 1040, 618, 1240, 664, 12, p, size=8)
-    flag_string(sc, 1040, 618, 900, 676, 10, p, size=8)
+    for i, x in enumerate((560, 628, 696)):
+        yak(sc, x, 699 + i * 0.5, 1.6, p, facing=1, loaded=True)
+    sc.add([circle(522, 684, 4.4, n=16), rect(518, 688, 526, 702)], p["person"], sh=1.5)
+    stupa(sc, 1060, 703, 1.6, p)
+    flag_string(sc, 1060, 598, 1250, 668, 14, p, size=10)
+    flag_string(sc, 1060, 598, 900, 690, 12, p, size=10)
     # foreground crest of broken blocks with the summit cairn wrapped in flags
     fx = np.linspace(-20, W + 20, 400)
     fy = 752 + 5 * np.sin(fx / 30.0) - np.clip((360 - fx) / 360, 0, 1) * 70 + 3 * np.sin(fx / 7.0)
