@@ -76,9 +76,38 @@ class Scene:
         mask = np.zeros((H, W), dtype=np.uint8)
         for i in range(M.peak_layer):
             paint_band(P, self.land, M.ridges[i], bottom, 'haze', seed=60 + i, bump=0.6)
+        # c9 (notes, ref-3/ref-5): correct the data crest: Lone Pine Peak's shoulder rising at the left edge
+        # (nearer, it stands higher in frame), a row of uneven granite needles left of Whitney (bare rock, only a
+        # fleck of snow on some tips), Whitney a broad flat-topped block
+        h0 = M.hero.astype(float).copy()
+        hr = h0.copy()
+        sxi = int(M.sx)
+        sy0 = float(h0[sxi - 3:sxi + 4].min())
+        rn = rng(171)
+        needles = []
+        nside = np.zeros(W, dtype=bool)          # True = the needle's shaded right half
+        x = sxi - 62
+        while x < sxi - 10:
+            w = 3 + int(rn.random() * 4)
+            hgt = 2.5 + rn.random() * 4.5
+            needles.append((x, w, hgt))
+            x += w + 1 + int(rn.random() * 4)
+        for (nx, w, hgt) in needles:
+            for i in range(w + 2):
+                u = (i - (w + 1) / 2.0) / ((w + 1) / 2.0)
+                xx = nx + i
+                if 0 <= xx < W:
+                    hr[xx] = min(hr[xx], h0[xx] - hgt * max(0.0, 1 - abs(u) ** 1.5))
+                    nside[xx] = u > 0
+        for x in range(0, 0):                                         # (shoulder lift read as a rock strip on the snow: off)
+            hr[x] = min(hr[x], h0[x] - 6 * (1 - x / 60.0) ** 1.3)
+        for x in range(sxi - 5, sxi + 6):
+            hr[x] = min(hr[x], sy0)
+        hr = np.round(hr)
+        self.hero = hr
         paint_hero(P, self.land, mask, M, bottom,
                    zones=[('snow', SNOW_M, 220), ('rock', ROCK_M, 150), ('forest', -1e9, 0)],
-                   light=LIGHT, base_elev=BASE_ELEV, fingers=500)
+                   light=LIGHT, base_elev=BASE_ELEV, fingers=500, ridge=hr)
         self.hero_mask = mask.copy()
         # c9: the escarpment is a wall carved into steep ribs and buttresses (ref-3/ref-5), not a cone of
         # radial flutes: repaint the hero's rock with fall-line 2-D noise (x quantized to 2 px), lit rib faces,
@@ -96,6 +125,15 @@ class Scene:
                 g = n2(qx / 4.5 + y * 0.02, y / 22.0) * 0.7 + n3(qx / 11.0, y / 9.0) * 0.3
                 k = 0 if g > 0.62 else 1 if g > 0.42 else 2 if g > 0.28 else 3
                 self.land[y, x] = rk[k]
+        # the raised needles / shoulder are bare granite (lit left, shaded right), a 1-row snow fleck on some tips
+        sk_ = P.ramp('snow')
+        for x in range(W):
+            for y in range(int(hr[x]), int(h0[x]) + 1):
+                if 0 <= y < H and mask[y, x]:
+                    lit = x > 0 and hr[x - 1] > hr[x] - 0.5 and (x + 1 >= W or hr[x + 1] >= hr[x])
+                    self.land[y, x] = rk[2] if nside[x] else rk[1]
+                    if False:                                  # (1-px snow flecks on tips read as speckle: off)
+                        self.land[y, x] = sk_[1]
         for i in range(M.peak_layer + 1, len(M.ridges)):
             paint_band(P, self.land, np.maximum(M.ridges[i], 0), bottom, 'hill' if i == len(M.ridges) - 1 else 'forest',
                        seed=70 + i)
@@ -199,7 +237,7 @@ class Scene:
         img = self.sky.copy()
         mark('sky', img)
         if night:
-            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(M.hero, H - 1).astype(int), sky=self.skyset)
+            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(self.hero, H - 1).astype(int), sky=self.skyset)
         mark('stars', img)
         for c in self.clouds:
             if c['band'] == 'back':
