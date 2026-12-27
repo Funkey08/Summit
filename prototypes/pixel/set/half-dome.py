@@ -452,7 +452,7 @@ def paint_massif(P, img, dusk=False):
     # 2 px, plus a short inner arc (ref-1/ref-5: the shells curve with the dome)
     rn = np.sqrt(((XC - DCX) / DRX) ** 2 + ((YC - DCY) / DRY) ** 2)
     ang = np.arctan2(YC - DCY, XC - DCX)
-    arc1 = (np.abs(rn - 0.86 - (vnoise(81)(ang * 5) - 0.5) * 0.04) < 0.022) & (vnoise(85)(ang * 9) > 0.3)
+    arc1 = (np.abs(rn - 0.86 - (vnoise(81)(ang * 5) - 0.5) * 0.04) < 0.022) & (vnoise(85)(ang * 9) > 0.18)
     arc2 = (np.abs(rn - 0.7) < 0.022) & (ang > -1.2) & (ang < -0.45)
     sheet = (arc1 | arc2) & (XC > DCX + 6) & (YC < base - 6)
     capc = np.where(sheet, g[3], capc)
