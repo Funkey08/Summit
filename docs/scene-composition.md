@@ -584,3 +584,9 @@ vocabulary does not cover yet. Use sparingly and check it.)
 - `--focus F` and `--season S` also work for single renders and `--sheet`; `--no-scenes`
   renders the old landscape features for a before/after.
 - `--dump` lists every placed instance, cloud and flag string.
+- `--audit OUT.json` renders nothing: it dumps raw measures of every scene at the Expedition crop
+  (1280 x 820, focus 0.5, noon): surfaces, every mid/fore item in drawing order (instances with frame
+  box, metres, px per metre and foot profile; skyline blocks; towers; art polygons), the nearer ground
+  each is painted over, and the trail at progress 0.05, 0.4, 0.95. `tools/overnight/measures.sh
+  <worktree> <out.json>` builds it and writes the per-peak report (sizes after the small-things rule,
+  floating feet, layering, trail breaks and jumps, asset reuse, detail per quarter) to compare branches.
