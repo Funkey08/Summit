@@ -42,7 +42,18 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
 - `rainier.py` (cycle 3) – Mount Rainier from Reflection Lakes: the broad dome from the data ridge (0.8x vertical)
   with glacier tongues and rock ribs at the snow line, Gibraltar Rock and Little Tahoma as the dark masses, a thin
   flank cloud, two walls of fir spires, the lake mirror, huckleberry thickets, lupine and one young fir. Noon, night
-  (moon right, Camp Muir's lights high on the snowfield), dawn wallpaper.
+  (moon right, Camp Muir's lights high on the snowfield), dawn wallpaper. Cycle 4: the dome is drawn 1.2x larger
+  about its summit and the fir wall pressed down, so the mountain fills the upper half.
+- `aoraki.py` (cycle 4) – Aoraki and Tasman from Lake Matheson: the Divide from the data ridge drawn 1.35x about
+  Aoraki's summit, a narrow snow band only on the high peaks over blue-grey rock, bush-clad foothills forming the V,
+  the forest wall with emergent kahikatea, a tannin-dark lake mirroring sky and peaks, harakeke flax. Noon, night
+  (moonlit snow, the moon's disc mirrored), dawn wallpaper.
+- `mount_kenya.py` (cycle 4) – Mount Kenya from the Mackinder Valley, peaks drawn by hand from ref-2/ref-3:
+  the Batian-Nelion block of columnar rock with ice in the couloirs, smaller spikes and Lenana, a pale scree apron,
+  the moorland bench, Shipton's Camp, giant groundsels (shaggy trunks, cabbage rosettes), lobelias, Helichrysum.
+  Noon, night (moon left, headlamps to Lenana, lit bunkhouse), dawn wallpaper.
+- Cycle 4 fixes: Half Dome's face is broad and leaning with a short face against a wide rounded crown (no
+  concentric arcs); Fuji's maple is a small corner accent (0.46x, cut by the frame).
 `contact_sheet.py big <peaks...>` writes a 640-px noon/night/wallpaper sheet per peak for review.
 
 Run (deterministic, ~1-3 s per image, well under 1 GB):
