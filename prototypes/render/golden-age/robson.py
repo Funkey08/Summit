@@ -284,15 +284,36 @@ def build(mode, W, H):
         ln = 25.0
         s.rect(x, TY - 9.5 * rtr.uniform(0.9, 1.0), ln, 9.5, cars[rtr.randrange(len(cars))])
         x += ln + 1.6
-    # the meadow (late-summer tawny grass) and the mown visitor-centre lawn nearer
+    # the meadow (late-summer tawny grass) and the mown visitor-centre lawn nearer; c16: band edges roll gently
+    # (swales), and grass tufts sized by distance texture each band, so the lower third is not flat strips
+    def roll(y0, amp, seed):
+        g = random.Random(seed)
+        return [(-20 + k * 120, y0 + g.uniform(-amp, amp)) for k in range(15)]
     s.p(smooth_path([(-20, 714), (400, 712), (900, 715), (1300, 712), (1620, 714)], close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["meadow"])
-    s.p(smooth_path([(-20, 760), (500, 754), (1000, 764), (1620, 758)], close=False)
+    s.p(smooth_path(roll(758, 7, 41), close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["meadow2"])
-    s.p(smooth_path([(-20, 846), (600, 836), (1100, 848), (1620, 840)], close=False)
+    s.p(smooth_path(roll(844, 10, 42), close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["lawn"])
-    s.p(smooth_path([(-20, 950), (700, 940), (1200, 952), (1620, 944)], close=False)
+    s.p(smooth_path(roll(948, 12, 43), close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["lawn2"])
+    rg2 = random.Random(77)
+    tuft_c = {"noon": ("#a2944e", "#8a7e44", "#7a7840", "#6c6838"),
+              "night": ("#272c5c", "#232856", "#1f244e", "#1b2048"),
+              "dusk": ("#605840", "#4e4832", "#504a38", "#423e30")}[mode]
+    y = 718.0
+    while y < H + 6:
+        sc = (y - 700) / 60.0
+        n = int(1600 / (14 + 10 * sc))
+        band = 0 if y < 758 else 1 if y < 844 else 2 if y < 948 else 3
+        for _ in range(n):
+            x = rg2.uniform(-20, 1620)
+            h = rg2.uniform(1.5, 3.0) * sc
+            w = h * 0.5
+            yy = y + rg2.uniform(-2, 2) * sc
+            s.p(path([(x - w, yy), (x - w * 0.6, yy - h * 0.8), (x - w * 0.15, yy - h * 0.2), (x, yy - h),
+                      (x + w * 0.2, yy - h * 0.25), (x + w * 0.7, yy - h * 0.7), (x + w, yy)]), tuft_c[band])
+        y += 5 + 4.5 * sc
     # the Robson River: milky glacier water coming out of the forest, narrow far and widening near
     rt = [(1130, 711), (1150, 722), (1200, 742), (1240, 768), (1250, 800), (1225, 846), (1230, 900), (1290, 960),
           (1360, H + 10)]
