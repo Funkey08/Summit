@@ -145,6 +145,15 @@ def build(mode, W, H):
                 j += 1
             seg = pts[i:j + 1]
             s.p(path(seg + [(pts[j][0] + 0.25 * (760 - pts[j][1]), 760), (x + 0.12 * (760 - y) + 10, 760)]), c["snow_sh"])
+    # eve c2 (lead: plain lit dome field): two broad faint faces drawn as solid shapes in one mid tone between the
+    # lit snow and its shade -- a spur face on Tacul's slope and one on the Goûter side -- tops above the skyline
+    # (clipped by the snow), feet in the forest, so no edge floats
+    def mix(a, b, t):
+        a, b = a.lstrip("#"), b.lstrip("#")
+        return "#" + "".join(f"{round(int(a[k:k + 2], 16) * (1 - t) + int(b[k:k + 2], 16) * t):02x}" for k in (0, 2, 4))
+    midc = mix(c["snow"], c["snow_sh"], 0.38)
+    s.p(path([(570, 330), (640, 315), (692, 583), (668, 760), (606, 760), (600, 613)]), midc)
+    s.p(path([(984, 410), (1046, 412), (1142, 633), (1150, 760), (1080, 760), (1073, 652)]), midc)
     s.add("</g>")
     glacier()  # over the snow's shade (same colour), so its head merges with no edge line
 
