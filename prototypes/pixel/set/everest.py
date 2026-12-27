@@ -249,7 +249,7 @@ def make_static(P, night):
             return band[0] if lit else band[1]
         u = fall(x, y, 0.9 if lit else -0.9)
         strata = y - (x - SX) * (0.28 if lit else -0.12)      # snow lies on the down-sloping strata ledges
-        ledge = q3(x * 0.3 + 7, strata * 0.7) > 0.72
+        ledge = q3(x * 0.16 + 7, strata * 0.85) > 0.73
         if ledge and d > 2:
             return snow[1] if lit else snow[2]
         if d < 1 and lit:
