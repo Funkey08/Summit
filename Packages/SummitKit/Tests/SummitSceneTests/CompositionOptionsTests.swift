@@ -137,6 +137,25 @@ struct CompositionOptionsTests {
         #expect(SceneBuilder.exaggerated(m, by: 0.5).summit.y == m.summit.y)
     }
 
+    @Test func reliefFlattensEveryLayerAboutTheHorizon() throws {
+        let m = try Repo.library.mountain(id: "table-mountain")
+        let hz = m.projection.horizonY
+        let f = SceneBuilder.flattened(m, by: 0.6)
+        #expect(abs((hz - f.summit.y) - 0.6 * (hz - m.summit.y)) < 1e-6)
+        // every layer moves (near ones too), and nothing at or below the horizon moves
+        for i in m.layers.indices {
+            for (a, b) in zip(m.layers[i].ridge, f.layers[i].ridge) where a.isFinite {
+                let ok = a >= hz ? b == a : abs((hz - b) - 0.6 * (hz - a)) < 1e-6
+                #expect(ok)
+            }
+        }
+        for (a, b) in zip(m.trail.points, f.trail.points) { #expect(a.x == b.x) }
+        // clamped to 0.5-1: 1 (or more) changes nothing, 0.1 acts as 0.5
+        #expect(SceneBuilder.flattened(m, by: 1.2).summit.y == m.summit.y)
+        let low = SceneBuilder.flattened(m, by: 0.1)
+        #expect(abs((hz - low.summit.y) - 0.5 * (hz - m.summit.y)) < 1e-6)
+    }
+
     @Test func riverLiesOnItsGroundAndWidensTowardTheViewer() throws {
         let m = try Repo.library.mountainWithLandscape(id: "kosciuszko")
         let b = try Comp.builder("kosciuszko") { o in

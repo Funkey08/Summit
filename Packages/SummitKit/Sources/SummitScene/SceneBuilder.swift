@@ -34,6 +34,10 @@ public struct SceneBuilder: Sendable {
         if let ex = comp?["mountain"]?["exaggeration"]?.number, ex > 1.0001 {
             mountain = Self.exaggerated(mountain, by: ex)
         }
+        // a composition may take back the projection's built-in vertical stretch (true proportions, opt-in)
+        if let r = comp?["mountain"]?["relief"]?.number, r < 0.9999 {
+            mountain = Self.flattened(mountain, by: r)
+        }
         let ctx = BuildContext(assets: assets, mountain: mountain, landscape: landscape, progress: progress, hour: hour,
                                season: season, seed: seed, size: size, focusX: focusX.map(Double.init), composition: comp)
         return ctx.run()
@@ -63,6 +67,24 @@ public struct SceneBuilder: Sendable {
             return near.contains { k < $0.count && $0[k].isFinite && y >= $0[k] - 3 }
         }
         for i in out.trail.points.indices where !onNear(Double(out.trail.points[i].x), Double(out.trail.points[i].y)) { out.trail.points[i].y = f(out.trail.points[i].y) }
+        return out
+    }
+
+    /// The mountain with the relief of EVERY layer above the horizon scaled by `factor` (clamped to 0.5...1):
+    /// undoes the vertical stretch the projection bakes in (`pxPerDegY / pxPerDegX`), so a low, broad landform
+    /// (Table Mountain, Ben Nevis, Hallasan) keeps the proportions it has in photographs. Unlike
+    /// ``exaggerated(_:by:)`` the near layers scale too, so the hero never sinks behind its foothills; the snow,
+    /// summit and every trail point move with their ground, and anything at or below the horizon stays put.
+    public static func flattened(_ m: Mountain, by factor: Double) -> Mountain {
+        let k = max(0.5, min(1, factor.isFinite ? factor : 1))
+        guard k < 0.9999 else { return m }
+        let hz = m.projection.horizonY
+        func f(_ y: Double) -> Double { y < hz ? hz - (hz - y) * k : y }
+        var out = m
+        for i in out.layers.indices { out.layers[i].ridge = out.layers[i].ridge.map { $0.isFinite ? f($0) : $0 } }
+        if var s = out.snow { s.lower = s.lower.map { $0.map(f) }; out.snow = s }
+        out.summit.y = f(out.summit.y)
+        for i in out.trail.points.indices { out.trail.points[i].y = f(out.trail.points[i].y) }
         return out
     }
 

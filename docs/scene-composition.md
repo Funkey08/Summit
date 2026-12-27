@@ -64,6 +64,7 @@ covers the lower left (about x 4-38 %, y 41-87 % of the view). So:
 | `faceDepth` | stop every hero face this fraction of the way from its summit to the base (it tapers to a point) | full height |
 | `faces` | hand-placed faces, replacing `faceProminence` (see below) | auto |
 | `exaggeration` | vertical relief of the far ranges and the hero about the horizon, 1.0-2.0 (low-relief views); near layers keep their height | 1.0 |
+| `relief` | scales EVERY layer's height above the horizon, 0.5-1, to take back the projection's built-in vertical stretch (true proportions) | 1.0 |
 | `forest` | rows of soft crowns along the slope's contours (see below) | none |
 | `facets` | `false` removes the small mid-tone facets | true |
 | `material` | repaint the hero in a material (a forested peak: `"leaf"`, `"rainforest"`), with `materialHaze` | rock |
@@ -97,6 +98,17 @@ low-relief views that render as flat bands (Kosciuszko 1.4, Nevado de Toluca 1.4
 Pichincha 1.45, Ojos del Salado 1.5). The value is clamped to 1-2, and the summit always stays
 60 units inside the frame. It does not help a view whose crest already fills the frame, such as
 Whitney's escarpment.
+
+**True proportions (`relief`).** The mountain data bakes a vertical stretch into the projection
+(`pxPerDegY / pxPerDegX`, up to 1.8 for low views), and `exaggeration` multiplies it. Broad, low landforms then
+read as peaks: Table Mountain was drawn 1.8x taller than it looks, Ben Nevis and Hallasan about 1.5x. `"relief":
+0.6` scales every layer (near ones too, so the hero never sinks behind its foothills), the snow, the summit and
+the trail about the horizon line; sizes follow, because the metre scale comes from the summit's height. Choose
+it so that the total stretch, `pxPerDegY / pxPerDegX x exaggeration x relief`, is about 1.1 (the summit's angle
+above eye level from the viewpoint, as in the photographs). Frame-unit fields that sit on the land above the
+horizon (`bank` points, `plain` `edge`/`y0`, `town` `rows`, hero `band` `below`) do not move by themselves:
+scale them the same way, y' = horizonY - (horizonY - y) x relief. Used by Table Mountain 0.6, Hallasan 0.7 and
+Ben Nevis 0.76; Robson simply drops its `exaggeration`.
 
 **Forested slopes.** `forest` covers a big forested slope with rows of soft, lumpy crowns that
 follow its contours. It never draws a speckle of tiny trees. `from` and `to` are fractions of the
