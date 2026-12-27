@@ -92,7 +92,7 @@ struct PostageStamp: View {
             VStack(spacing: 4) {
                 MountainGlyph().fill(.white).frame(width: 26, height: 16)
                 Text(text)
-                    .font(Typo.display(11.5))
+                    .font(Typo.poster(11.5))
                     .tracking(0.6)
                     .foregroundStyle(.white)
                     .lineLimit(1)

@@ -54,8 +54,8 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .classic: "Avenir Next Condensed with Caveat"
         case .fieldbook: "Bebas Neue with Kalam"
-        case .riviera: "Limelight with Patrick Hand"
-        case .alpine: "Playfair Display SC with Shadows Into Light Two"
+        case .riviera: "Alfa Slab One with Patrick Hand"
+        case .alpine: "Playfair Display SC with Itim"
         }
     }
 
@@ -64,7 +64,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .classic: nil
         case .fieldbook: "BebasNeue-Regular"
-        case .riviera: "Limelight-Regular"
+        case .riviera: "AlfaSlabOne-Regular"
         case .alpine: "PlayfairDisplaySC-Bold"
         }
     }
@@ -74,7 +74,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .classic: 1
         case .fieldbook: 1.08
-        case .riviera: 0.88
+        case .riviera: 0.78
         case .alpine: 0.86
         }
     }
@@ -92,20 +92,32 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
     func handFace(bold: Bool) -> String {
         switch self {
         case .classic: Fonts.handFamily
-        case .fieldbook: bold ? "Kalam-Bold" : "Kalam-Regular"
+        // Field book: Kalam Bold names were heavier than the Bebas title (review), so bold
+        // lines use Kalam Regular gone over once (faux bold) instead.
+        case .fieldbook: "Kalam-Regular"
         case .riviera: "PatrickHand-Regular"
-        case .alpine: "ShadowsIntoLightTwo-Regular"
+        case .alpine: "Itim-Regular"
         }
     }
 
-    /// Faux-bold offset, pt, for hands that ship one weight (Patrick Hand, Shadows Into Light
-    /// Two have no bold in google/fonts): bold lines are drawn again this far right and half as
-    /// far up, about a pen stroke heavier (one device pixel on a 2x screen; text snaps to whole
-    /// pixels). Lifts the peak-name/note stroke ratio from 1.32-1.36 to 1.64-1.86 (classic 1.81).
-    /// 0 = the face has a real bold.
+    /// Face for the digits inside handwritten lines (nil = the hand's own). Kalam Regular's 1 is
+    /// a bare serifed stroke that reads as I ("15 min" read "IS min"); Kalam Bold's 1 has a
+    /// clear flag, so Field book writes every numeral, in every line, with Kalam Bold's figures
+    /// (the same 1 at every weight).
+    var handDigitsFace: String? {
+        switch self {
+        case .fieldbook: "Kalam-Bold"
+        default: nil
+        }
+    }
+
+    /// Faux-bold offset, pt, for hands without a usable bold (Patrick Hand, Itim ship one
+    /// weight; Kalam Bold is heavier than Field book's title): bold lines are drawn again this
+    /// far right and half as far up, about a pen stroke heavier (one device pixel on a 2x
+    /// screen; text snaps to whole pixels). 0 = the face's real bold.
     var handFauxBold: CGFloat {
         switch self {
-        case .riviera, .alpine: 0.5
+        case .fieldbook, .riviera, .alpine: 0.5
         default: 0
         }
     }
@@ -117,7 +129,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .classic: (9, 9)
         case .fieldbook: (11.5, 6.5)
         case .riviera: (11, 10)
-        case .alpine: (10, 10)
+        case .alpine: (15, 15)
         }
     }
 
@@ -127,7 +139,7 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         case .classic: 1
         case .fieldbook: 0.8
         case .riviera: 0.9
-        case .alpine: 0.86
+        case .alpine: 0.8
         }
     }
 }

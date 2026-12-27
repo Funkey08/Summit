@@ -172,13 +172,16 @@ struct LogRow: View {
     var body: some View {
         let date = Date(timeIntervalSince1970: entry.startedAt / 1000)
         HStack(alignment: .top, spacing: 0) {
-            Text(date.formatted(.dateTime.day().month(.abbreviated)))
-                .font(Typo.hand(22))
+            Typo.handText(date.formatted(.dateTime.day().month(.abbreviated)), 22)
                 .foregroundStyle(Palette.pen)
                 .frame(width: 92, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    Text(entry.name).font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
+                    // The slanted bold hands ink past the last glyph's advance and SwiftUI clips
+                    // the ink at the line box ("Half Dom|e"): an invisible trailing period widens it.
+                    (Text(entry.name) + Text(".").foregroundColor(.clear))
+                        .font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
+                        .accessibilityLabel(entry.name)
                         .modifier(HandBold())
                     if entry.status == .turnedBack {
                         Text("turned back").font(Typo.hand(19)).foregroundStyle(Palette.accentDeep)
@@ -187,19 +190,18 @@ struct LogRow: View {
                         Text(note).font(Typo.hand(19)).foregroundStyle(Palette.pen.opacity(0.6)).lineLimit(1)
                     }
                 }
-                Text([entry.task, entry.trail.map { "\($0), \(SummitFormat.minutes(entry.minutes))" }].compactMap { $0 }.joined(separator: " · "))
-                    .font(Typo.hand(19))
+                .modifier(WritingLine())
+                Typo.handText([entry.task, entry.trail.map { "\($0), \(SummitFormat.minutes(entry.minutes))" }].compactMap { $0 }.joined(separator: " · "), 19)
                     .foregroundStyle(Palette.pen.opacity(0.78))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 0) {
-                Text(SummitFormat.elevation(entry.reachedElevation ?? entry.elevation) + " m")
-                    .font(Typo.hand(22, .bold))
+                Typo.handText(SummitFormat.elevation(entry.reachedElevation ?? entry.elevation) + " m", 22, .bold)
                     .foregroundStyle(Palette.pen)
                     .modifier(HandBold())
                 if let t = entry.gameTime {
-                    Text("at \(t)").font(Typo.hand(18)).foregroundStyle(Palette.pen.opacity(0.7))
+                    Typo.handText("at \(t)", 18).foregroundStyle(Palette.pen.opacity(0.7))
                 }
             }
             .frame(width: 92, alignment: .trailing)

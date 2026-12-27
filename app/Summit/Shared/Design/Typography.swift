@@ -37,6 +37,45 @@ enum Typo {
     static let kicker = body(11, .medium)
     static let label = body(12.5, .regular)
     static let button = body(14, .semibold)
+
+    /// A handwritten line whose numerals may come from another face
+    /// (``FontPairing/handDigitsFace``): digit runs get that face at the hand's size, the rest
+    /// the hand. Without a digits face it is plain `Text(s)` in the hand.
+    static func handText(_ s: String, _ size: CGFloat, _ weight: Font.Weight = .regular) -> Text {
+        let p = FontPairing.current
+        guard p != .classic, let face = p.handDigitsFace else { return Text(s).font(hand(size, weight)) }
+        var out = Text("")
+        var run = ""
+        var runIsDigit = false
+        func flush() {
+            guard !run.isEmpty else { return }
+            out = out + Text(run).font(runIsDigit ? .custom(face, size: size * p.handScale) : hand(size, weight))
+            run = ""
+        }
+        for ch in s {
+            let d = ch.isASCII && ch.isNumber
+            if d != runIsDigit { flush(); runIsDigit = d }
+            run.append(ch)
+        }
+        flush()
+        return out
+    }
+}
+
+/// A faint pencil writing line under a handwritten line, at its last baseline (2 pt below), so
+/// the hand sits on a line like ink in a field book. Flat, 1 pt (2 device px), pencil #6a645c.
+struct WritingLine: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: Alignment(horizontal: .leading, vertical: .lastTextBaseline)) {
+                Rectangle()
+                    .fill(Color(red: 0x6a / 255, green: 0x64 / 255, blue: 0x5c / 255).opacity(0.28))
+                    .frame(height: 1)
+                    .alignmentGuide(.lastTextBaseline) { _ in -3 }
+                    .accessibilityHidden(true)
+            }
+    }
 }
 
 /// Bold logbook hand for faces that ship one weight: the line drawn again a fraction of a
