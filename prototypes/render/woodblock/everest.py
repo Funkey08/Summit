@@ -412,7 +412,7 @@ def draw(v, mode):
         # c14 (own check: the three detached shreds downwind read as flecks floating in the sky): one continuous
         # streamer from the summit rock that thins out to a fine tip, no loose pieces
         segs = [(0.0, 0.72)]
-        span = 250.0
+        span = 250.0  # c18f: 190 tried: still a ribbon, only shorter (not clearly better)
         shreds = []
         for a, b in segs:
             tt = np.linspace(a, b, 30)
