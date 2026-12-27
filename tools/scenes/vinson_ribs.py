@@ -1,5 +1,6 @@
-import json, math
-WT = "/Users/fmava/Code/summit-night/2026-12-27-A-1"
+# Writes Vinson's rock ribs (mountain.bands over snow), snow line and faces into scenes/vinson.json.
+import json, os
+WT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 m = json.load(open(f"{WT}/extension/data/mountains/vinson.json"))
 L = m["layers"]
 hero = L[2]["ridge"]; near = L[3]["ridge"]

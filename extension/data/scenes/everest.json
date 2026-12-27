@@ -411,10 +411,10 @@
      "sink": 10
     },
     {
-     "asset": "rock/granite-pile-b",
+     "asset": "rock/lava-a",
      "tint": "mat.moraine",
-     "h": 108,
-     "x": 40,
+     "h": 120,
+     "x": 85,
      "stand": "front",
      "rotation": 2
     }
