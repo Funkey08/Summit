@@ -144,7 +144,6 @@ struct SummitView: View {
             HStack(alignment: .firstTextBaseline, spacing: 22) {
                 fact(SummitFormat.minutes(e.minutes), "focused")
                 fact(e.gameTime ?? "--:--", "at the top")
-                Text("Stamped into your logbook.").font(Typo.body(13, .semibold))
             }
             .padding(.top, 4)
             HStack(alignment: .firstTextBaseline, spacing: 28) {
