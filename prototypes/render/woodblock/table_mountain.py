@@ -53,8 +53,8 @@ DPX, LHX = ref_x(298), ref_x(763)  # Devil's Peak and Lion's Head tips
 WY = 661.0
 
 PAL = {
-    "noon": dict(sky0="#2a5aa6", sky1="#cfe0ee", far="#b7c6d8", cliff="#a9b2c4", cliff2="#8d97ad", slope="#66798f",
-                 slope2="#4c5e74", key="#46506e", bed="#c3cad8", gully="#78829c",
+    "noon": dict(sky0="#2a5aa6", sky1="#cfe0ee", far="#b7c6d8", cliff="#9a958f", cliff2="#8d97ad", slope="#66798f",
+                 slope2="#4c5e74", key="#46506e", bed="#b4ada4", gully="#6e6c74",
                  cloud="#ffffff", cloudsh="#dde5f0", cloudsh2="#aab8cf",
                  city="#d8dade", city2="#b8bec6", cityk="#9aa0aa", sea0="#2a5f96", sea1="#3f9aa6", crest="#ffffff",
                  sand="#efe6d2", sand2="#d6c8aa", wet="#a89c86", rock="#2c2a2c", rock2="#4a4648", hull="#2a2e36", hullr="#b0402e"),
@@ -188,7 +188,9 @@ def draw(v, mode):
     env = np.sin((lxs - t0) / (t1 - t0) * math.pi) ** 0.4
     spill = [(x, float(np.interp(x, XS, L2)) + 3 + d * e) for x, d, e in zip(lxs[::-1], drop[::-1], env[::-1])]
     mt = v.mask([top + spill])
-    v.bokashi(mt, p["cloud"], top[0][1] - 10, p["cloudsh"], float(np.interp(800, XS, L2)) + 30)
+    # c9 (auditor set01 / lead review c8: the white cap with a scalloped edge read as snow on the table): left
+    # out (alpha 0, seeded draws kept); the table shows its grey sandstone cliff band right up to the skyline
+    v.bokashi(mt, p["cloud"], top[0][1] - 10, p["cloudsh"], float(np.interp(800, XS, L2)) + 30, alpha=0.0)
     # the shaded underside where it pours over the edge
     under = [(x, float(np.interp(x, XS, L2)) - 2) for x in np.arange(t0, t1 + 0.1, 6.0)]
     under = under + [(x, y + 5) for x, y in under[::-1]]
