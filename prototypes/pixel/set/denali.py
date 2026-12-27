@@ -458,18 +458,38 @@ class Scene:
                     img[y, x] = sp[0] if (pc(math.floor(x / 2) * 0.8, math.floor(y / 2)) > 0.45 or y < t0) else tu[2]
                     land[y, x] = True
         # sedge at the water only along the middle reach (ref-1), 2-4 rows with a ragged top; dark bank elsewhere
+        # Cycle 5: no ruled strip. The edge is a row of separate sedge tussocks (mounds 4-11 px wide, 2-5 px tall,
+        # a few 2-px blade tips) in 2 values: olive body, a pale lit cap on the left (sun side) of each mound only;
+        # dark mud shows between them, clumps sparser and lower toward the reach ends.
         for x in range(W):
-            reach = (48 < x < 118) or (126 < x < 236)
-            ends = min(abs(x - 48), abs(x - 118), abs(x - 126), abs(x - 236))
-            v = n(x * 0.05 + 11)
-            gap = n(x * 0.11 + 40) < 0.2                      # the bank's dark mud shows through in places
-            if reach and v > 0.18 and not gap:
-                hgt = 1 + int(v * 2.0) + (1 if n(x * 0.7 + 5) > 0.62 else 0) + (1 if n(x * 0.33) > 0.7 else 0)
-                hgt = max(2, min(hgt, 1 + ends // 3))         # reaches taper at their ends, never 1 row
-                for k in range(hgt):
-                    img[WY - 1 - k, x] = gr[1] if k == 0 else gr[0]
-            else:
-                img[WY - 1, x] = tu[2]
+            img[WY - 1, x] = tu[2]
+        rs = np.random.default_rng(58)
+        jit = np.random.default_rng(59).integers(-1, 2, size=W // 2 + 2)
+        x = 44
+        while x < 242:
+            w = int(4 + rs.random() * 8)
+            cx = x + w / 2
+            inreach = (48 < cx < 116) or (128 < cx < 236)
+            ends = min(abs(cx - 48), abs(cx - 116), abs(cx - 128), abs(cx - 236))
+            hmax = 2 + rs.random() * 3.2
+            hmax = min(hmax, 1.5 + ends / 5)
+            if inreach and hmax >= 2 and rs.random() > 0.18:
+                tip = int(x + 1 + rs.random() * max(1, w - 3))   # one taller 2-px blade tuft
+                tiph = 1 + int(rs.random() * 2)
+                for xx in range(x, x + w):
+                    u = (xx + 0.5 - cx) / (w / 2)
+                    h = int(round(hmax * math.sqrt(max(0.0, 1 - u * u)) + 0.4))
+                    h += int(jit[xx // 2])                     # ragged blade top, 2-px steps
+                    if tip <= xx < tip + 2:
+                        h += tiph
+                    h = max(1, h)
+                    peak = tip <= xx < tip + 2
+                    for k in range(h):
+                        y = WY - 1 - k
+                        lit = peak and k >= h - 2 and u < 0.3
+                        img[y, xx] = gr[0] if lit else gr[1]
+                        land[y, xx] = True
+            x += w + int(rs.random() * 4)                      # 0-3 px of mud between clumps
         # black spruce on the far bank, two groups: conical crowns 6 px at the base tapering to a 2 px tip,
         # one ragged branch tier notch, heights varied (no poles)
         for (x, b, h) in ((262, 139, 13), (268, 140, 9), (274, 138, 14), (281, 140, 8),
