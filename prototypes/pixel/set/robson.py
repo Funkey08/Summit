@@ -84,17 +84,19 @@ def paint_face(P, img, mask, M, ridge, night):
         top = int(ridge[x])
         for y in range(max(0, top), FACE_BASE + 6):
             mask[y, x] = 1
-            t = (y - sy) / float(FACE_BASE - sy)              # 0 at the summit, 1 at the face foot
+            # c8: zone by a noisy depth so the zone changes never draw a ruled line across the face
+            t = (y - sy) / float(FACE_BASE - sy) + (led(x / 11.0 + 70, y / 9.0 + 70) - 0.5) * 0.12
             depth = y - top                                    # rows below the local skyline
-            th = math.atan2(x + 0.5 - sx, y + 0.5 - (sy - 20))
-            g = gul(th * 34 + 3) * 0.65 + gul2(th * 80) * 0.35    # >0.5 rib, <0.5 gully
+            th = math.atan2(x + 0.5 - sx, y + 0.5 - (sy - 40))
+            # c8: broad ribs and gullies (few, wide), not fine radial rays
+            g = gul(th * 9 + 3) * 0.7 + gul2(x / 6.0) * 0.3    # >0.5 rib, <0.5 gully
             # bedding: gently tilted beds (down to the left), a slow wobble, beds thicken downwards
-            b = y + 0.05 * (x - sx) + (wob(x / 9.0) - 0.5) * 2.2
-            period = 4.2 + t * 3.0
+            b = y + 0.06 * (x - sx) + (wob(x / 13.0) - 0.5) * 2.0
+            period = 5.0 + t * 3.0
             ph = (b / period) % 1.0
-            on_ledge = ph < (0.5 if t < 0.3 else 0.36)        # the ledge rows of each bed
-            ledge_snow = led(x / 7.0, b / 5.0) > (0.28 + t * 0.55)   # fewer snowy ledges low down
-            broken = gap(x / 4.0 + 30, b / 3.0) < 0.25 + t * 0.2
+            on_ledge = ph < 2.0 / period + 0.02                # each bed's ledge: 2 rows (no hairlines)
+            ledge_snow = led(x / 9.0, b / 6.0) > (0.2 + t * 0.45)    # fewer snowy ledges low down
+            broken = gap(x / 5.0 + 30, b / 4.0) < 0.18 + t * 0.2
             lit = g > 0.5
             if t < 0.12 or depth < 2 and t < 0.32:
                 c = sn[0] if lit else sn[1]                    # the summit dome / ice cap
@@ -230,9 +232,10 @@ def paint_meadow(P, img, night):
     mw = P.ramp('meadow')
     n = vnoise2(41)
     for y in range(FOREST_BASE + 1, H):
-        d = (y - FOREST_BASE) / float(H - FOREST_BASE)
+        yq = (y - FOREST_BASE - 1) // 2 * 2 + FOREST_BASE + 1        # c8: whole 2-row steps (no 1-row streaks)
+        d = (yq - FOREST_BASE) / float(H - FOREST_BASE)
         for x in range(W):
-            v = n(x / (10.0 + d * 10), (y // 2 * 2) / (2.4 + d * 8)) + d * 0.9
+            v = n(x / (10.0 + d * 10), yq / (2.4 + d * 8)) + d * 0.9
             img[y, x] = mw[0] if v < 0.48 else mw[1] if v < 0.95 else mw[2] if v < 1.4 else mw[3]
     # the meadow's near edge: grass clumps a step darker, standing up (no flat stripe)
     rg = rng(43)
@@ -310,8 +313,8 @@ def paint_fence(P, img):
 def cap_cloud(P, img, M, r):
     """The lens cap cloud resting just above the summit dome (ref-3): smooth lit top, shaded curved base."""
     cl = P.ramp('cloud')
-    cx, cy = M.sx + 3, M.sy - 6
-    rx, ry = 26.0, 5.2
+    cx, cy = M.sx + 4, M.sy - 1                 # c8: resting on the dome (ref-3), not floating above it
+    rx, ry = 21.0, 4.6
     for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
         for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
             u, v = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
