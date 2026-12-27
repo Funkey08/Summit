@@ -3,10 +3,10 @@
  "mountain": {
   "snow": {
    "line": {
-    "winter": 0.52,
-    "spring": 0.4,
-    "autumn": 0.27,
-    "default": 0.24
+    "winter": 0.55,
+    "spring": 0.42,
+    "autumn": 0.3,
+    "default": 0.34
    },
    "seed": 41,
    "streaks": {
@@ -14,7 +14,25 @@
     "default": 6
    },
    "streakLength": 1.3,
-   "wander": 15
+   "wander": 15,
+   "pattern": "radial",
+   "fingers": 13,
+   "fingerLength": 1.2,
+   "ribs": {
+    "winter": 0,
+    "spring": 0.3,
+    "default": 0.6
+   },
+   "span": {
+    "winter": [
+     0,
+     1600
+    ],
+    "default": [
+     380,
+     1280
+    ]
+   }
   },
   "faceProminence": 60,
   "near": {

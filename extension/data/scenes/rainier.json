@@ -11,7 +11,16 @@
    "seed": 37,
    "streaks": 4,
    "wander": 18,
-   "streakLength": 1.4
+   "streakLength": 1.4,
+   "pattern": "gullies",
+   "fingers": 10,
+   "fingerLength": 0.7,
+   "ribs": {
+    "winter": 0,
+    "spring": 0.25,
+    "default": 0.4
+   },
+   "spread": 0.8
   },
   "faceProminence": 40,
   "near": {
