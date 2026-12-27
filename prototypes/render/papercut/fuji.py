@@ -226,17 +226,21 @@ def build(p, night):
     # Fuji sheet
     fx, fy = ridge_design(peak, 2, xshift=xshift, stretch=stretch, base=SHORE)
     fx, fy = resample(fx, fy)
-    sc.add(band(fx, fy, 640.0), p["fuji"], sh=4)
     i_top = int(np.argmin(fy))
-    cx, ytop = fx[i_top], fy[i_top]
+    cx = fx[i_top]
+    # flat crater rim (ref-1): clip the rounded data peak to a level top with two small notches
+    fy = np.maximum(fy, fy[i_top] + 9)
+    fy = fy + np.where(np.abs(fx - cx - 12) < 4, 2.0, 0) + np.where(np.abs(fx - cx + 20) < 3, 1.5, 0)
+    ytop = float(fy.min())
+    sc.add(band(fx, fy, 640.0), p["fuji"], sh=4)
     # shade face (right/west flank), a separately cut darker piece
     yline = ytop + (fx - (cx + 8)) * 3.2
     m = fx > cx + 8
     bot = np.minimum(640.0, yline)
     sc.add(band(fx[m], fy[m], bot[m]), p["fuji_shade"], sh=0)
     # snow cap: rounded fingers, gentle, one sheet with its own shadow
-    snowline = ytop + 118 + 26 * np.clip(np.cos((fx - cx) / 17.0), 0, 1) ** 2 + 10 * np.sin((fx - cx) / 41.0) \
-        - 0.0 * (fx - cx)
+    snowline = ytop + 110 + 26 * np.clip(np.cos((fx - cx) / 17.0), 0, 1) ** 2 + 10 * np.sin((fx - cx) / 41.0) \
+        + 12 * np.clip(np.cos((fx - cx) / 6.5 + 1.3), 0, 1) ** 4 * (np.abs(fx - cx) > 30)
     snowline = snowline + np.where(np.abs(fx - cx) < 45, 0, (np.abs(fx - cx) - 45) * 0.05)
     ms = snowline > fy + 1
     # keep only the contiguous run around the summit
