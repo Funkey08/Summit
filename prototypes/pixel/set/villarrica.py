@@ -100,7 +100,7 @@ class Scene:
             th = max(3.0, th)
             y0, y1 = int(round(cy - th * 0.55)), int(round(cy + th * 0.45))
             if d < 9:
-                y1 = max(y1, YA - 1)                               # the plume stands on the crater rim
+                y1 = max(y1, YA - 1 - d // 2)                        # the plume rises from the crater rim, leaning east
             for y in range(y0, y1 + 1):
                 pl[y, x] = cl[0] if y == y0 else (cl[2] if y == y1 else cl[1])
         despeckle(pl, pl >= 0, passes=2)
