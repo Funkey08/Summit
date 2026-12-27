@@ -136,3 +136,53 @@ class Palette:
         """Index of the palette colour closest to rgb (optionally among a list of indices)."""
         cand = among if among is not None else range(len(self.cols))
         return min(cand, key=lambda i: sum((self.cols[i][q] - rgb[q]) ** 2 for q in range(3)))
+
+
+class NamedPalette:
+    """Adapter for scenes with their own FIXED named palette (no merging), so every pixlib helper (paint_sky,
+    cloud_sprite, make_lut(flatten=...), paint_lake, despeckle, headlamp, ...) can draw into it.
+
+        I = {'sky0': 0, 'sky1': 1, ..., 'wa0': 20, ...}    # the scene's name -> index table
+        cols = [(r, g, b), ...]                            # index -> RGB (or hex strings)
+        PA = NamedPalette(I, cols, ramps={'water': ['wa0', 'wa1', 'wa2', 'wa3']})
+        PA('lamp'); PA('sky', 2); PA.ramp('cloud'); PA.has('glint')
+
+    ramps: {pixlib ramp name: [scene names light -> dark]}. With auto=True, every family of names
+    '<stem><digit>' (sky0..sky4, cl0..cl3) is also a ramp under its stem ('sky', 'cl'); explicit ramps
+    win. A plain scene name is a one-step ramp. Water ramps may be shorter than pixlib's 7 steps (paint_lake
+    then uses the last step for its dark tone). Replaces the per-scene `_PA` classes (matterhorn, aoraki)."""
+
+    def __init__(self, index, cols, ramps=None, auto=True):
+        import re
+        self.index = dict(index)
+        self.cols = [hexrgb(c) if isinstance(c, str) else tuple(int(v) for v in c) for c in cols]
+        self.ramps = {}
+        if auto:
+            fam = {}
+            for name in self.index:
+                m = re.fullmatch(r'(.*?[A-Za-z_])(\d+)', name)
+                if m:
+                    fam.setdefault(m.group(1), []).append((int(m.group(2)), name))
+            for stem, items in fam.items():
+                self.ramps[stem] = [n for _, n in sorted(items)]
+        for k, v in (ramps or {}).items():
+            self.ramps[k] = list(v)
+
+    def __call__(self, name, k=0):
+        if name in self.ramps:
+            return self.index[self.ramps[name][k]]
+        if k:
+            raise KeyError(f'{name} is not a ramp')
+        return self.index[name]
+
+    def has(self, name):
+        return name in self.index or name in self.ramps
+
+    def ramp(self, name):
+        if name in self.ramps:
+            return [self.index[n] for n in self.ramps[name]]
+        return [self.index[name]] if name in self.index else []
+
+    def nearest(self, rgb, among=None):
+        cand = among if among is not None else range(len(self.cols))
+        return min(cand, key=lambda i: sum((self.cols[i][q] - rgb[q]) ** 2 for q in range(3)))
