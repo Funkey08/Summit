@@ -324,6 +324,15 @@ def paint_bog(P, img, night, lights):
         w = 1.6 + (y - y_top) / (H - y_top) * 6
         for x in range(int(cx - w / 2), int(cx + w / 2) + 1):
             put(img, x, y, wa[0] if x < cx else wa[1])
+    # cycle 6: a few dark bog pools in the open sedge flats (Bigo bog), foreshortened, the far rim catching
+    # the grey sky; drawn before the mops so nearer tussocks overlap them
+    for px_, py_, pw_ in ():                               # (cycle 6 tried bog pools: read as grey stones)
+        ph_ = max(1.0, pw_ * 0.16 + scale_at(py_) * 0.2)
+        for yy in range(int(py_ - ph_), int(py_ + ph_) + 1):
+            for xx in range(int(px_ - pw_ / 2) - 1, int(px_ + pw_ / 2) + 2):
+                nx_, ny_ = (xx + 0.5 - px_) / (pw_ / 2.0), (yy + 0.5 - py_) / (ph_ + 0.5)
+                if nx_ * nx_ + ny_ * ny_ <= 1 and abs(xx - river_x(yy)) > 4:
+                    put(img, xx, yy, wa[0] if ny_ < -0.35 else wa[1])
     # mop-head tussocks (ref-4, ref-5): the main texture, many sizes by depth, each its own shape
     r = rng(52)
     pts = []
@@ -340,7 +349,7 @@ def paint_bog(P, img, night, lights):
             continue
         # cycle 6: mops grow in clumps with open sedge flats between (Bigo bog), not an even carpet
         dd = (y - y_top) / float(H - y_top)
-        if n2(x / (14.0 + dd * 30) + 200, y / (3.0 + dd * 8) + 200) < 0.36 and r.random() < 0.85:
+        if n2(x / (14.0 + dd * 30) + 200, y / (3.0 + dd * 8) + 200) < 0.44 and r.random() < 0.9:
             continue
         if any(abs(x - px) < (wpx + pw) * 0.3 and abs(y - py) < max(2, wpx * 0.25) for px, py, pw in pts):
             continue
