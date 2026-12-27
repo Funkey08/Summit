@@ -137,6 +137,20 @@ def render(mode, out, OW, OH):
             (xa, ya), (xb, yb), (xc, yc) = tips[k:k + 3]
             poly(cv, [(xb, yb), (xc, yc), (xb + 1, yc)], P['fir2'])
         poly(cv, [(-20, WL + 4)] + [(x, WL - 30 + 6 * math.sin(x / 70)) for x in range(-20, 1321, 20)] + [(1320, WL + 4)], P['fir3'])
+        # far-shore meadow strip with tree islands of younger firs (lighter), lupine dots
+        poly(cv, [(-20, WL + 4)] + [(x, WL - 14 + 4 * math.sin(x / 53)) for x in range(-20, 1321, 20)] + [(1320, WL + 4)], P['meadow3'])
+        ir = R(29)
+        for _ in range(70):
+            circle(cv, ir.uniform(0, W), WL - ir.uniform(2, 10), 1.6, P['lupine2'])
+        for (cx, n) in [(250, 5), (610, 4), (900, 6)]:
+            for k in range(n):
+                x = cx + k * 11 + ir.uniform(-3, 3)
+                h = ir.uniform(26, 46)
+                for j in range(5):
+                    f = j / 5
+                    ty = WL - 6 - h * (0.1 + 0.85 * f)
+                    ww = h * 0.18 * (1 - f) + 1.5
+                    poly(cv, [(x - ww, ty + h * 0.12), (x, ty - h * 0.06), (x + ww, ty + h * 0.12)], P['fir2'])
         rect(cv, -20, WL - 6, W + 40, 8, P['meadow3'])
 
     sky()
