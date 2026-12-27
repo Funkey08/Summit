@@ -174,6 +174,11 @@ class Scene:
                     img[y, x] = ash[k]
         despeckle(img, mask=img >= 0, passes=2)
         widen_hairlines(img, img >= 0)
+        # no 1-row streaks on the ash apron (a pixel unlike both its upper and lower neighbour, those two equal)
+        for y in range(1, 127):
+            row, up, dn = img[y], img[y - 1], img[y + 1]
+            hit = (row >= 0) & (up >= 0) & (up == dn) & (row != up)
+            img[y, hit] = up[hit]
         # the dark crater rim at the apex (ref-1, ref-3): bare rock lips on the flat top, ice between them
         for x in range(SX - 6, SX + 7):
             t = int(math.ceil(top[x]))
