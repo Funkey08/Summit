@@ -156,7 +156,8 @@ def render(mode, out, OW, OH):
             y = sy - 6
             while y <= y_end:
                 dd = max(0.0, y - sy)
-                out.append((sx + side * (a + b * dd + c * dd * dd), y))
+                # the terminator follows spurs: a gentle wave that grows away from the summit (not a ruled diagonal)
+                out.append((sx + side * (a + b * dd + c * dd * dd + min(9.0, dd * 0.07) * math.sin(dd / 19)), y))
                 y += 4
             return out
 
