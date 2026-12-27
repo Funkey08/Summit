@@ -1,0 +1,17 @@
+# Screen print (Track G, g-screenprint)
+
+Mid-century screen prints (Charley Harper, David Klein airline posters, Jim Flora): each ink is its own
+plate, a coverage mask, and the plates are multiplied over cream paper, so 4 transparent inks give ~10
+colours where they overlap (blue over yellow = green forest, red over yellow = orange maples, blue + red
+= violet shadow) and paper shows through for snow, clouds and white walls. No gradients, no grain, no blur:
+plates are drawn at 2-3x and Lanczos-downsampled for clean registered edges. A dark key plate carries the
+small details (windows, people, branches, stems).
+
+- `sp.py`: engine (`Print` with per-ink plates in the 1600x900 mountain-data frame, multiplicative
+  composite, ridge loading and geometric simplification).
+- `<peak>.py <out.png> <W> <H> <noon|night|dusk>`: one scene per peak; ink set per time of day
+  (night: deep blue, violet, lamp yellow, key, on toned-down paper).
+- `sh run.sh <peak> [wallpaper_tod]`: writes the noon and night app crops and the 2560x1600 wallpaper to
+  the night's renders/g-screenprint/.
+
+Run: `nice uv run --with numpy --with pillow python fuji.py out.png 1280 820 noon`. Deterministic, ~1 s.

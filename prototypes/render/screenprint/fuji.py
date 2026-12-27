@@ -1,0 +1,366 @@
+"""Fuji from Lake Kawaguchi as a mid-century screen print.
+
+Plates: Y (yellow), R (vermilion by day / violet by night), B (blue), K (key).
+Usage: python fuji.py <out.png> <W> <H> <noon|night|dusk>
+"""
+import math
+import random
+import sys
+
+import sp
+
+INKS = {
+    "noon": dict(paper="#F2E8D0", Y="#F1BE45", R="#E2513A", B="#3A8CCB", K="#1D2236"),
+    "dusk": dict(paper="#F0DEC4", Y="#F0A848", R="#D9506A", B="#3E5FA6", K="#1B1A33"),
+    "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
+}
+
+
+def scene(pr, tod, d):
+    night = tod == "night"
+    rng = random.Random(7)
+    ridge = d["_ridge"]
+    sx, sy = d["summit"]["x"], d["summit"]["y"]
+    HZ = 660.0
+
+    # ---- sky ------------------------------------------------------------------
+    if night:
+        pr.rect("B", 0, 0, 1600, HZ, 1.0)
+        # stars: knocked out of the blue plate (paper shows), a few big four-point
+        for i in range(140):
+            x, y = rng.uniform(80, 1560), rng.uniform(10, 520)
+            if abs(x - 1250) < 70 and abs(y - 150) < 70:
+                continue
+            r = rng.choice([1.1, 1.1, 1.4, 1.8])
+            pr.ellipse("B", x, y, r, val=0.0)
+        for (x, y) in [(980, 80), (1460, 330), (560, 420), (1120, 260)]:
+            pr.poly("B", [(x, y - 9), (x + 2, y - 2), (x + 9, y), (x + 2, y + 2), (x, y + 9), (x - 2, y + 2), (x - 9, y), (x - 2, y - 2)], 0.0)
+        # moon: paper disc with a warm tint
+        pr.ellipse("B", 1250, 150, 46, val=0.0)
+        pr.ellipse("Y", 1250, 150, 46, val=0.45)
+        pr.ellipse("Y", 1235, 140, 9, val=0.75)
+        pr.ellipse("Y", 1262, 165, 6, val=0.75)
+    elif tod == "dusk":
+        # stepped bands of overprint, no gradient: yellow low, red mid, blue high
+        bands = [(0, 180, dict(B=0.55)), (180, 330, dict(B=0.35, R=0.25)), (330, 470, dict(R=0.35, Y=0.35)), (470, HZ, dict(Y=0.6, R=0.3))]
+        for y0, y1, inks in bands:
+            for k, v in inks.items():
+                pr.rect(k, 0, y0, 1600, y1, v)
+        pr.ellipse("Y", 1300, 470, 60, val=1.0)
+        pr.ellipse("R", 1300, 470, 60, val=0.0)
+    else:
+        pr.rect("B", 0, 0, 1600, HZ, 0.40)
+        pr.ellipse("B", 1300, 150, 62, val=0.0)
+        pr.ellipse("Y", 1300, 150, 62, val=1.0)
+        for i in range(12):  # sun rays as a ring of paper triangles in the yellow
+            a = i * math.pi / 6
+            c, s_ = math.cos(a), math.sin(a)
+            pr.poly("Y", [(1300 + 78 * c - 7 * s_, 150 + 78 * s_ + 7 * c), (1300 + 104 * c, 150 + 104 * s_), (1300 + 78 * c + 7 * s_, 150 + 78 * s_ - 7 * c)], 1.0)
+
+    # clouds: flat-bottomed mid-century cumulus, knocked out to paper
+    def cloud(cx, cy, w, h, ink_vals):
+        shapes = [(cx - w * 0.28, cy - h * 0.35, w * 0.26, h * 0.6), (cx + w * 0.05, cy - h * 0.6, w * 0.3, h * 0.85),
+                  (cx + w * 0.33, cy - h * 0.3, w * 0.22, h * 0.55)]
+        for k, v in ink_vals.items():
+            for (ex, ey, rx, ry) in shapes:
+                pr.ellipse(k, ex, ey, rx, ry, v)
+            pr.rect(k, cx - w * 0.5, cy - h * 0.4, cx + w * 0.52, cy, v)
+            pr.ellipse(k, cx - w * 0.5, cy - h * 0.2, h * 0.2, h * 0.2, v)
+            pr.ellipse(k, cx + w * 0.52, cy - h * 0.2, h * 0.2, h * 0.2, v)
+
+    if not night:
+        cv = {"B": 0.0, "R": 0.0, "Y": 0.0} if tod == "noon" else {"B": 0.0, "R": 0.35, "Y": 0.2}
+        cloud(1380, 330, 150, 52, cv)
+        cloud(930, 215, 120, 40, cv)
+    else:
+        cloud(1380, 330, 150, 52, {"B": 0.55})
+
+    # ---- Fuji -------------------------------------------------------------------
+    pts = sp.stylize(sp.ridge_points(ridge), 2.5)
+    body = [(0, 900)] + [(x, y) for x, y in pts] + [(1600, 900)]
+    if night:
+        pr.poly("R", body, 1.0)
+        pr.poly("B", body, 1.0)
+    else:
+        pr.poly("B", body, 1.0)
+        pr.poly("R", body, 0.35 if tod == "noon" else 0.55)
+    # forest skirt: yellow under the blue makes green; its top is a row of rounded tree crowns
+    def skirt(y_top, y_bot, r, seed):
+        rr = random.Random(seed)
+        top = []
+        x = -20.0
+        while x < 1620:
+            ry = sp.ridge_y(ridge, x)
+            top.append((x, max(y_top + rr.uniform(-4, 4), ry)))
+            x += r
+        return top, [(1620, y_bot), (-20, y_bot)]
+
+    for (yt, val, seed) in ([(545, 0.5, 11), (592, 0.9, 12)] if not night else [(592, 0.0, 12)]):
+        top, base = skirt(yt, HZ + 2, 14, seed)
+        if not night:
+            pr.poly("Y", top + base, val)
+            for (x, y) in [p for p in top[::2] if p[1] > sp.ridge_y(ridge, p[0]) + 8]:
+                pr.ellipse("Y", x, y, 9, 7, val)
+        else:
+            pr.poly("K", top + base, 0.3)
+            for (x, y) in [p for p in top[::2] if p[1] > sp.ridge_y(ridge, p[0]) + 8]:
+                pr.ellipse("K", x, y, 9, 7, 0.3)
+
+    # light facet (the west/right flank in sun): pull red off the right half
+    facet = [(sx + 6, sy + 2)] + [(x, y) for x, y in pts if x > sx + 6 and y < 560] + [(1600, 560), (sx + 160, 560)]
+    if not night:
+        pr.poly("R", facet, 0.12 if tod == "noon" else 0.3)
+
+    # snow cap: paper knocked out of the mountain, lower edge as geometric gully teeth
+    snow_y = 405.0
+    dense = sp.densify(pts, 2.0)
+    top = [(x, y) for x, y in dense if y < snow_y]
+    xl = min(x for x, _ in top)
+    xr = max(x for x, _ in top)
+    # gentle scalloped lower edge (rounded gully tongues, not spiky fingers)
+    teeth = []
+    n = 60
+    for i in range(n + 1):
+        t = i / n
+        x = xr - t * (xr - xl)
+        w = math.sin(t * math.pi)  # deepest tongues in the middle of the cap
+        teeth.append((x, snow_y - 6 + w * (16 + 16 * max(0.0, math.sin(t * math.pi * 9.0)) ** 2)))
+    snow = top + teeth
+    snow_vals = {"B": 0.0, "R": 0.0, "Y": 0.0} if not night else {"B": 0.0, "R": 1.0}
+    for k, v in snow_vals.items():
+        pr.poly(k, snow, v)
+    # shaded (east, left) facet of the snow: a lavender overprint (red+blue tints)
+    shade = [(x, y) for x, y in top if x <= sx - 4] + [(sx - 4, sy + 1), (sx - 60, snow_y - 8)] + [p for p in teeth if p[0] < sx - 60]
+    if not night:
+        pr.poly("B", shade, 0.16)
+        pr.poly("R", shade, 0.16)
+    else:
+        pr.poly("B", shade, 0.35)
+    # kasa cloud on the east flank
+    cloud(640, 470, 150, 40, {"B": 0.0, "R": 0.0, "Y": 0.0} if not night else {"B": 0.45, "R": 0.0})
+
+    # ---- left hill with the Chureito pagoda ------------------------------------------
+    hill = [(0, HZ + 4), (0, 540), (90, 528), (190, 540), (300, 566), (420, 608), (520, 642), (600, HZ + 4)]
+    for k, v in ({"B": 1.0, "Y": 1.0, "R": 0.0} if not night else {"B": 1.0, "R": 1.0, "Y": 0.0}).items():
+        pr.poly(k, hill, v)
+    # rounded tree masses on the hill (key-plate tint shapes) and maple accents
+    for i, (tx, ty, r) in enumerate([(120, 546, 26), (170, 552, 22), (250, 566, 24), (320, 584, 20), (390, 604, 22), (460, 626, 18), (60, 540, 24)]):
+        if i % 2 == 1 and not night:  # autumn maples: blue knocked out so red+yellow print orange
+            pr.ellipse("B", tx, ty + 4, r, r * 0.8, 0.0)
+            pr.ellipse("R", tx, ty + 4, r, r * 0.8, 0.8)
+        else:
+            pr.ellipse("K", tx, ty + 6, r, r * 0.8, 0.3)
+        pr.rect("K", tx - 1.5, ty + 4 + r * 0.6, tx + 1.5, ty + 4 + r * 0.95, 1.0)
+    # pagoda: five red tiers with key roofs
+    px, py = 232, 556
+    if True:
+        for k in ("B", "Y"):
+            pr.rect(k, px - 10, py - 58, px + 10, py, 0.0)
+        for t in range(5):
+            yb = py - t * 11
+            w = 19 - t * 2.4
+            pr.rect("R", px - w * 0.55, yb - 9, px + w * 0.55, yb, 1.0)
+            pr.poly("K", [(px - w, yb - 8), (px + w, yb - 8), (px + w * 0.55, yb - 12), (px - w * 0.55, yb - 12)], 1.0)
+            if night:
+                pr.rect("Y", px - 2, yb - 7, px + 2, yb - 2, 1.0)
+        pr.line("K", [(px, py - 58), (px, py - 74)], 1.6)
+
+    # ---- far shore town: white walls, red and slate roofs, hotels to the east -------
+    pr.rect("B", 380, HZ - 6, 1600, HZ + 6, 1.0)
+    if not night:
+        pr.rect("Y", 380, HZ - 6, 1600, HZ + 6, 0.85)
+    else:
+        pr.rect("R", 380, HZ - 6, 1600, HZ + 6, 1.0)
+    x = 470
+    while x < 1560:
+        if 520 < x < 700 and rng.random() < 0.6:  # hotel block
+            w, h = rng.uniform(26, 40), rng.uniform(28, 42)
+            kind = "hotel"
+        else:
+            w, h = rng.uniform(12, 18), rng.uniform(9, 13)
+            kind = "house"
+        y0 = HZ + 3
+        for k in ("B", "R", "Y"):
+            pr.rect(k, x, y0 - h, x + w, y0, 0.0)
+        if night:
+            pr.rect("B", x, y0 - h, x + w, y0, 0.75)
+            pr.rect("R", x, y0 - h, x + w, y0, 0.5)
+        if kind == "house":
+            roof_ink = "R" if rng.random() < 0.55 else "K"
+            pr.poly(roof_ink if not night else "K", [(x - 2, y0 - h), (x + w + 2, y0 - h), (x + w * 0.5, y0 - h - 6)], 1.0)
+            if night and rng.random() < 0.75:
+                pr.rect("Y", x + w * 0.25, y0 - h + 3, x + w * 0.65, y0 - h + 8, 1.0)
+            elif not night:
+                pr.rect("K", x + w * 0.4, y0 - h + 3, x + w * 0.6, y0 - h + 6, 1.0)
+        else:
+            pr.rect("K", x - 1, y0 - h - 3, x + w + 1, y0 - h, 1.0)
+            for r_ in range(int(h // 7)):
+                for c_ in range(int(w // 7)):
+                    lit = (not night) or rng.random() < 0.55
+                    ink = "K" if not night else "Y"
+                    if lit:
+                        pr.rect(ink, x + 3 + c_ * 7, y0 - h + 4 + r_ * 7, x + 6 + c_ * 7, y0 - h + 7 + r_ * 7, 1.0)
+        # lakeside tree between houses
+        if rng.random() < 0.5:
+            tx = x + w + 6
+            pr.ellipse("B", tx, y0 - 9, 7, 9, 1.0)
+            pr.ellipse("Y", tx, y0 - 9, 7, 9, 1.0 if not night else 0.0)
+            if night:
+                pr.ellipse("R", tx, y0 - 9, 7, 9, 1.0)
+            x += 14
+        x += w + rng.uniform(4, 16)
+
+    # ---- lake ------------------------------------------------------------------------
+    LB = 790.0
+    lake = [(0, HZ + 4), (1600, HZ + 4), (1600, LB), (0, LB)]
+    for k in ("R", "Y", "K"):
+        pr.poly(k, lake, 0.0)
+    pr.poly("B", lake, 0.55 if not night else 1.0)
+    # partial reflection of the cone (lower body only), cut by ripple lines
+    refl = [(x, 2 * HZ - y) for x, y in pts]
+    refl = [(0, HZ + 4)] + [(x, min(LB, max(HZ + 4, y))) for x, y in refl] + [(1600, HZ + 4)]
+    pr.poly("B", refl, 0.95 if not night else 1.0)
+    if night:
+        pr.poly("R", refl, 0.6)
+    else:
+        pr.poly("R", refl, 0.25)
+    # ripple cuts (paper lines) across the lake
+    for i in range(18):
+        y = HZ + 12 + i * 7
+        if y > LB - 6:
+            break
+        x0 = rng.uniform(100, 1300)
+        L = rng.uniform(60, 260)
+        for k in ("B", "R"):
+            pr.rect(k, x0, y, x0 + L, y + 1.6, 0.0 if not night else 0.4)
+    if night:  # moon path: yellow dashes on the water
+        for i in range(12):
+            y = HZ + 14 + i * 9
+            w = 28 - i * 1.2 + rng.uniform(-4, 4)
+            pr.rect("B", 1250 - w, y, 1250 + w, y + 2.2, 0.0)
+            pr.rect("Y", 1250 - w, y, 1250 + w, y + 2.2, 1.0)
+    # torii in the water (east shore shrine gate), with its broken reflection
+    tx, tb = 1110, 742
+    gate_ink = "R"
+    for k, v in ({"R": 1.0, "Y": 0.6} if not night else {"K": 1.0}).items():
+        pr.rect(k, tx - 30, tb - 70, tx - 23, tb, v)
+        pr.rect(k, tx + 23, tb - 70, tx + 30, tb, v)
+        pr.rect(k, tx - 34, tb - 58, tx + 34, tb - 53, v)
+        pr.poly(k, [(tx - 46, tb - 74), (tx + 46, tb - 74), (tx + 40, tb - 66), (tx - 40, tb - 66)], v)
+    pr.poly("K", [(tx - 46, tb - 80), (tx + 46, tb - 80), (tx + 48, tb - 74), (tx - 48, tb - 74)], 1.0)
+    for i in range(4):
+        yy = tb + 4 + i * 7
+        for xx in (tx - 27, tx + 27):
+            pr.rect("R" if not night else "K", xx - 3.5, yy, xx + 3.5, yy + 4, 0.6)
+    # rowing boat with a fisherman (key plate)
+    bx, by = 560, 728
+    pr.poly("K", [(bx - 40, by - 8), (bx + 44, by - 8), (bx + 32, by + 2), (bx - 30, by + 2)], 1.0)
+    pr.rect("R", bx - 34, by - 8, bx + 38, by - 5, 1.0 if not night else 0.0)
+    pr.ellipse("K", bx + 6, by - 30, 5)
+    pr.poly("K", [(bx, by - 24), (bx + 12, by - 24), (bx + 14, by - 8), (bx - 2, by - 8)], 1.0)
+    pr.poly("Y" if not night else "K", [(bx - 4, by - 32), (bx + 16, by - 32), (bx + 6, by - 42)], 1.0)  # straw hat
+    pr.line("K", [(bx + 12, by - 20), (bx + 70, by - 52)], 1.4)
+    pr.line("K", [(bx + 70, by - 52), (bx + 74, by + 4)], 0.8)
+    if night:
+        pr.ellipse("Y", bx - 34, by - 18, 5, 6, 1.0)  # boat lantern
+        pr.line("K", [(bx - 34, by - 8), (bx - 34, by - 12)], 1.2)
+        for i in range(4):
+            pr.rect("Y", bx - 40 + i, by + 6 + i * 6, bx - 28 - i, by + 8 + i * 6, 1.0)
+    # swan pedal boat, far
+    sbx, sby = 860, 688
+    pr.ellipse("B", sbx, sby, 10, 5, 0.0)
+    pr.ellipse("R" if night else "K", sbx, sby, 10, 5, 0.2 if not night else 0.0)
+    pr.line("K", [(sbx + 7, sby - 2), (sbx + 9, sby - 14), (sbx + 13, sby - 14)], 1.4)
+
+    # ---- near shore: ochre bank, lavender rows, pampas, a red maple, stone lantern -------
+    bank = [(0, LB - 6), (300, LB - 12), (700, LB - 4), (1100, LB - 8), (1600, LB - 14), (1600, 900), (0, 900)]
+    for k, v in ({"Y": 1.0, "B": 0.45, "R": 0.15} if not night else {"B": 1.0, "R": 0.7, "K": 0.15}).items():
+        pr.poly(k, bank, v)
+    # lavender rows (violet = blue+red tints) receding along the bank
+    for i in range(7):
+        x0 = 300 + i * 70
+        pr.poly("R", [(x0, LB + 6), (x0 + 50, LB + 6), (x0 + 46, LB + 14), (x0 + 4, LB + 14)], 0.55 if not night else 0.0)
+        pr.poly("Y", [(x0, LB + 6), (x0 + 50, LB + 6), (x0 + 46, LB + 14), (x0 + 4, LB + 14)], 0.0)
+        pr.poly("B", [(x0, LB + 6), (x0 + 50, LB + 6), (x0 + 46, LB + 14), (x0 + 4, LB + 14)], 0.5)
+    # pampas grass (susuki): key stems, plumes as ochre/paper leaves (yellow alone, blue knocked out)
+    def susuki(cx, base, hgt, n, seed):
+        r = random.Random(seed)
+        for j in range(n):
+            a = -math.pi / 2 + r.uniform(-0.55, 0.55)
+            L = hgt * r.uniform(0.7, 1.0)
+            tipx, tipy = cx + math.cos(a) * L, base + math.sin(a) * L
+            bend = 0.18 * L * (1 if a > -math.pi / 2 else -1)
+            midx, midy = (cx + tipx) / 2 + bend * 0.5, (base + tipy) / 2
+            pr.line("K", [(cx, base), (midx, midy), (tipx, tipy)], 1.5)
+            # plume: a feather leaf
+            dx, dy = tipx - midx, tipy - midy
+            nn = math.hypot(dx, dy) or 1
+            ux, uy = dx / nn, dy / nn
+            px_, py_ = -uy, ux
+            plume = [(tipx + ux * 26, tipy + uy * 26), (tipx + px_ * 6 + ux * 8, tipy + py_ * 6 + uy * 8),
+                     (tipx - ux * 6, tipy - uy * 6), (tipx - px_ * 6 + ux * 8, tipy - py_ * 6 + uy * 8)]
+            for k, v in ({"B": 0.0, "R": 0.0, "Y": 0.55, "K": 0.0} if not night else {"B": 0.0, "R": 1.0, "K": 0.0}).items():
+                pr.poly(k, plume, v)
+        # leaf blades
+        for j in range(n + 3):
+            a = -math.pi / 2 + r.uniform(-1.1, 1.1)
+            L = hgt * r.uniform(0.35, 0.6)
+            pr.poly("K", [(cx - 2, base), (cx + math.cos(a) * L, base + math.sin(a) * L), (cx + 2, base)], 0.85)
+
+    for (cx, hgt, n, seed) in [(140, 120, 8, 1), (215, 90, 6, 2), (880, 80, 5, 3), (1010, 96, 7, 4)]:
+        susuki(cx, LB + 22, hgt, n, seed)
+    # stone lantern (toro) by the water: key silhouette, lit at night
+    lx, lb = 330, LB + 20
+    pr.rect("K", lx - 4, lb - 30, lx + 4, lb, 1.0)
+    pr.rect("K", lx - 12, lb - 4, lx + 12, lb, 1.0)
+    pr.rect("K", lx - 9, lb - 44, lx + 9, lb - 30, 1.0)
+    pr.poly("K", [(lx - 18, lb - 44), (lx + 18, lb - 44), (lx, lb - 58)], 1.0)
+    pr.ellipse("K", lx, lb - 60, 3)
+    pr.rect("K", lx - 5, lb - 41, lx + 5, lb - 33, 0.0)
+    pr.rect("Y", lx - 5, lb - 41, lx + 5, lb - 33, 1.0 if night else 0.6)
+    # Japanese maple at the right edge: key trunk and branches, layered flat canopies
+    mx, mb = 1470, LB + 24
+    # layered flat tiers, each fed by a key branch from the trunk
+    canopy = [(1395, 560, 85, 28), (1500, 515, 100, 30), (1430, 470, 75, 24), (1545, 590, 75, 24), (1360, 615, 62, 20), (1555, 455, 62, 22)]
+    for (cx, cy, rx, ry) in canopy:
+        for k, v in ({"R": 1.0, "Y": 0.85, "B": 0.0} if not night else {"R": 1.0, "B": 1.0, "Y": 0.0}).items():
+            pr.ellipse(k, cx, cy, rx, ry, v)
+            pr.ellipse(k, cx - rx * 0.35, cy - ry * 0.55, rx * 0.5, ry * 0.7, v)
+            pr.ellipse(k, cx + rx * 0.3, cy - ry * 0.45, rx * 0.45, ry * 0.6, v)
+    for (cx, cy, rx, ry) in canopy[1::2]:  # deeper crimson under-tier
+        pr.ellipse("Y" if not night else "K", cx + 10, cy + ry * 0.35, rx * 0.8, ry * 0.45, 0.3 if not night else 0.35)
+    pr.poly("K", [(mx - 9, mb), (mx - 5, 600), (mx + 3, 600), (mx + 9, mb)], 1.0)
+    for (a, b) in [((mx - 6, 660), (1395, 566)), ((mx - 3, 610), (1500, 522)), ((mx - 4, 600), (1430, 476)), ((mx + 4, 640), (1545, 596)),
+                   ((1395, 566), (1360, 618)), ((1500, 522), (1555, 460))]:
+        pr.line("K", [a, b], 3.4)
+    # a few falling leaves
+    for i in range(10):
+        x, y = rng.uniform(1240, 1600), rng.uniform(640, 800)
+        pr.poly("R" if not night else "K", [(x, y - 4), (x + 4, y), (x, y + 4), (x - 4, y)], 1.0 if not night else 0.6)
+    # strollers on the promenade (key)
+    for (px_, s_) in [(640, 1.0), (668, 0.9)]:
+        b = LB + 22
+        pr.ellipse("K", px_, b - 30 * s_, 4.5 * s_)
+        pr.poly("K", [(px_ - 6 * s_, b - 24 * s_), (px_ + 6 * s_, b - 24 * s_), (px_ + 8 * s_, b - 6 * s_), (px_ - 8 * s_, b - 6 * s_)], 1.0)
+        pr.rect("K", px_ - 5 * s_, b - 6 * s_, px_ - 2 * s_, b, 1.0)
+        pr.rect("K", px_ + 2 * s_, b - 6 * s_, px_ + 5 * s_, b, 1.0)
+    pr.poly("R", [(632, LB - 6), (648, LB - 6), (640, LB - 16)], 0.0)
+    # parasol over the strollers
+    pr.poly("R" if not night else "Y", [(620, LB - 6), (662, LB - 6), (641, LB - 20)], 1.0)
+    pr.line("K", [(641, LB - 20), (641, LB - 4)], 1.0)
+    # the calm foot: a single flat band of the bank, nothing else below LB+30
+
+
+def main():
+    out, W, H, tod = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+    d = sp.load("fuji")
+    ink = dict(INKS[tod])
+    paper = ink.pop("paper")
+    ss = 3 if W <= 1600 else 2
+    pr = sp.Print(W, H, ink, paper, ss=ss)
+    scene(pr, tod, d)
+    sp.save(pr.render(), out)
+
+
+if __name__ == "__main__":
+    main()
