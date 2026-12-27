@@ -229,16 +229,17 @@ def paint_village(P, img, night, lights, lit=None):
 
 def palm(img, P, x0, base, h, lean, seed, fronds=7):
     """A coconut palm: a curved 2-3 px trunk and a crown of drooping fronds (2 px thick, lit tops)."""
-    ab, tr = P.ramp('abang'), P.ramp('trunk')
+    ab, tr = P.ramp('cone'), P.ramp('trunk')                   # fronds yellow-green: they read on dark forest
     r = rng(seed)
     top = (x0 + lean, base - h)
+    tw = 5 if h > 70 else 3
     for k in range(h + 1):
         u = k / h
         x = x0 + lean * u ** 1.8
         y = base - k
-        w = 4 if u < 0.35 else 3
+        w = tw if u < 0.4 else tw - 1
         for dx in range(w):
-            put(img, int(round(x)) + dx, y, tr[0] if dx == 0 else tr[1])
+            put(img, int(round(x)) + dx, y, tr[0] if dx < (w + 1) // 2 - 1 or dx == 0 else tr[1])
     cx, cy = int(round(top[0])) + 1, top[1]
     angs = sorted(r.random() * 0.25 + i / fronds for i in range(fronds))
     for f in angs:
