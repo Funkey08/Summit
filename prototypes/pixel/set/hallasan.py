@@ -265,6 +265,13 @@ class Scene:
                     self.land[yy, xx] = bas
                     if yy > 166 and ny == yy - 1 and yy + 1 < 186 and wallc[yy + 1, xx] == a:
                         self.land[yy + 1, xx] = bas          # nearer: the wall is 2 rows thick
+        # pm10: drop lone wall pixels (no wall neighbour in 3x3): they read as specks, not walls
+        for yy in range(y0 + 1, 186):
+            for xx in range(1, W - 1):
+                if self.land[yy, xx] == bas and cid[yy, xx] >= 0:
+                    nb = self.land[yy - 1:yy + 2, xx - 1:xx + 2]
+                    if int((nb == bas).sum()) <= 1:
+                        self.land[yy, xx] = hl[seeds[cid[yy, xx]][2]]
         ced0 = P.ramp('cedar')
         wbr = rng(71)
         for ci in sorted(range(len(seeds)), key=lambda i: seeds[i][1])[8::9]:
