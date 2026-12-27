@@ -102,7 +102,7 @@ class Scene:
                 pl[y, x] = cl[0] if y == y0 else (cl[2] if y == y1 else cl[1])
         despeckle(pl, pl >= 0, passes=2)
         self.plume = []
-        self.cloud = (262, 30, cloud_sprite(P, r, 34, 9))
+        self.cloud = (256, 26, cloud_sprite(P, r, 40, 13, cells=11, flat=0.45))
         self.cone = self.paint_cone()
         self.mid = self.paint_ridges_and_shore()
         self.water = np.zeros((H, W), bool)
