@@ -10,18 +10,23 @@ struct SketchView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrub: Double = 0.92
+    /// The window's size: below ~800 pt high the ruled page drops its blank lines and subtitle and
+    /// a shorter trail profile, so the whole page fits (at 1100x720 it overflowed the window and
+    /// pushed the top bar out); below ~1200 pt wide the season choices drop their icons.
+    @State private var area: CGSize = CGSize(width: 1280, height: 820)
 
     var body: some View {
         let m = Procedural.generateMountain(model.sketch)
+        let compact = area.height < 800
         HStack(alignment: .top, spacing: 26) {
             VStack(alignment: .leading, spacing: 12) {
                 postcard(m)
-                SketchDarkroom(mountain: m, scrub: $scrub)
+                SketchDarkroom(mountain: m, scrub: $scrub, narrow: area.width < 1200)
                 saved
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             NotebookPage {
-                SketchControls()
+                SketchControls(compact: compact)
             }
             .frame(width: 430)
         }
@@ -30,6 +35,7 @@ struct SketchView: View {
         .padding(.bottom, 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Palette.kraft)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { area = $0 }
     }
 
     private func postcard(_ m: Mountain) -> some View {
@@ -54,7 +60,7 @@ struct SketchView: View {
     @ViewBuilder private var saved: some View {
         if !model.savedSketches.isEmpty {
             HStack(spacing: 10) {
-                Text("Your sketches").kickerStyle(Palette.ink.opacity(0.62), size: 10)
+                Text("Your sketches").kickerStyle(Palette.ink.opacity(0.8), size: 10)
                     .fixedSize()
                 ScrollView(.horizontal) {
                     HStack(spacing: 7) {
@@ -82,6 +88,8 @@ struct SketchDarkroom: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var mountain: Mountain
     @Binding var scrub: Double
+    /// Narrow window (1100 pt): the season choices print words only, or "Summer" runs into the chosen pill.
+    var narrow: Bool = false
     @State private var diceTurns: Double = 0
 
     var body: some View {
@@ -155,7 +163,7 @@ struct SketchDarkroom: View {
     private var seasonItems: [IconSegments<Season?>.Item] {
         [IconSegments<Season?>.Item(id: nil, label: "Any", symbol: nil, help: "Any season: Surprise me draws one")]
             + Season.allCases.map { s in
-                IconSegments<Season?>.Item(id: s, label: s.lookLabel, symbol: s.lookSymbol, help: "Draw it in \(s.lookLabel.lowercased())")
+                IconSegments<Season?>.Item(id: s, label: s.lookLabel, symbol: narrow ? nil : s.lookSymbol, help: "Draw it in \(s.lookLabel.lowercased())")
             }
     }
 }
@@ -290,6 +298,8 @@ struct SketchControls: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var savedFlash = false
+    /// A short window: no subtitle or blank lines, a one-line trail profile (the page then fits 720 pt).
+    var compact: Bool = false
 
     /// The page heading: classic keeps the interface face; the other pairings letter it in
     /// their poster title face, like the peak names. A poster face's line box (Bebas, Playfair
@@ -311,8 +321,10 @@ struct SketchControls: View {
         let m = Procedural.generateMountain(model.sketch)
         RuledColumn(rule: Notebook.rule) {
             heading.onRule()
-            Text("It lasts exactly as long as you choose.").font(Typo.body(12.5)).foregroundStyle(Palette.muted).onRule()
-            BlankLine()
+            if !compact {
+                Text("It lasts exactly as long as you choose.").font(Typo.body(12.5)).foregroundStyle(Palette.muted).onRule()
+                BlankLine()
+            }
             Text("Name").kickerStyle(size: 10).onRule()
             HStack(spacing: 8) {
                 TextField("", text: $model.sketch.name)
@@ -364,7 +376,7 @@ struct SketchControls: View {
                 }))
             }
             .toggleStyle(LabeledSwitchStyle())
-            BlankLine()
+            if !compact { BlankLine() }
             HStack {
                 Text("Trail profile").kickerStyle(size: 10)
                 Spacer()
@@ -373,10 +385,19 @@ struct SketchControls: View {
                     .foregroundStyle(Palette.muted)
                     .contentTransition(.numericText())
             }
-            TrailProfile(mountain: m)
-                .frame(height: 50)
-                .background(Palette.paper)
-                .overlay(Rectangle().strokeBorder(Palette.ink.opacity(0.1), lineWidth: 1).padding(-1))
+            .onRule()
+            // The chart box runs from one rule to another (its top on a rule, its paper and
+            // frame carried down over the row's 3 pt lift onto the next), never stopping just
+            // short of a rule.
+            let chart = (compact ? 1 : 2) * Notebook.rule
+            Color.clear
+                .frame(height: chart - 3)
+                .overlay(alignment: .top) {
+                    TrailProfile(mountain: m)
+                        .frame(height: chart)
+                        .background(Palette.paper)
+                        .overlay(Rectangle().strokeBorder(Palette.ink.opacity(0.14), lineWidth: 1))
+                }
             HStack(spacing: 10) {
                 Button {
                     withAnimation(Motion.standard) { model.redrawRidges() }
@@ -432,8 +453,10 @@ struct MinuteStepper: View {
             step(5, "plus")
         }
         .frame(height: height)
+        // Paper under, outline over: drawn the other way round the paper covered the stroke and
+        // only the capsule's ends showed, as two loose brackets.
         .background(Capsule().fill(Palette.paper))
-        .background(Capsule().strokeBorder(Palette.ink.opacity(0.22), lineWidth: 1))
+        .overlay(Capsule().inset(by: 0.5).stroke(Palette.ink.opacity(0.22), lineWidth: 1))
     }
 
     private func step(_ d: Double, _ icon: String) -> some View {
