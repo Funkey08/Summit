@@ -182,6 +182,13 @@ if !o.trailStats.isEmpty {
                                  TrailShaping.length(pts, max(0, a - 1), min(pts.count - 1, k))))
                     a = k
                 }
+                if ProcessInfo.processInfo.environment["SNAP_POINTS"] != nil {
+                    let v = scene.viewport
+                    print(String(format: "  viewport %.0f,%.0f %.0fx%.0f", Double(v.minX), Double(v.minY), Double(v.width), Double(v.height)))
+                    for (k, q) in pts.enumerated() {
+                        print(String(format: "  pt %d t %.4f  %.0f,%.0f %@", k, q.t, Double(q.point.x), Double(q.point.y), q.visible ? "seen" : "hidden"))
+                    }
+                }
                 for r in scene.ridges where r.role != .far {
                     print("  ridge \(r.index) \(r.role.rawValue) " + stride(from: 0, to: 1601, by: 50).map { x in
                         TrailShaping.ridgeY(r.points.sorted { $0.x < $1.x }, Double(x)).map { "\(x):\(Int($0))" } ?? "\(x):-" }.joined(separator: " "))
