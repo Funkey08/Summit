@@ -47,7 +47,7 @@ PAL = {
         sun='#f1edd8', cloud=['#5d6a8c', '#4b5677', '#3b4563', '#2d354e'],
         rock=['#4a5070', '#3e4462', '#333852', '#282c42'],
         sasa=['#3d4560', '#343b53', '#2b3146', '#22273a'],
-        forest=['#283044', '#222838', '#1b202e', '#151924'],
+        forest=['#1f2532', '#1a1f2a', '#151922', '#10131a'],
         glow=['#5a4e5e'],                                    # Jeju City / Seogwipo light on the cloud belt's base
         haze=['#2f3d62', '#29365a', '#233052', '#1e2a4a'],
         hill=['#262c36', '#20252e', '#1a1e26', '#14181f'],
@@ -158,15 +158,15 @@ class Scene:
         hz = int(min(H - 20, M.horizon_y))
         self.sky = layer()
         paint_sky(P, self.sky, hz, calm=150)          # hard bands all the way down (no dither rows)
-        # a waxing gibbous moon in the south-west at 21:00 (the view looks WSW), lit on its right (terminator ellipse),
+        # a nearly full waxing moon in the south-west sky at 21:00, its left limb just thinned (terminator ellipse),
         # in the upper left so the right corner stays calm for the title (set: no shared crescent)
-        self.orb = (58, 28, 5.2) if night else None
+        self.orb = (58, 28, 5.6) if night else None
         if night:
             cx, cy, rr = self.orb
             for y in range(int(cy - rr) - 1, int(cy + rr) + 2):
                 for x in range(int(cx - rr) - 1, int(cx + rr) + 2):
                     if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= rr and \
-                            x + 0.5 >= cx - 0.45 * math.sqrt(max(0.0, rr * rr - (y + 0.5 - cy) ** 2)):
+                            x + 0.5 >= cx - 0.9 * math.sqrt(max(0.0, rr * rr - (y + 0.5 - cy) ** 2)):
                         self.sky[y, x] = P('sun')
         self.skyset = set(P.ramp('sky'))
         self.land = layer()
