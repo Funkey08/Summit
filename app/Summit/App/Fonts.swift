@@ -98,6 +98,29 @@ enum FontPairing: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Faux-bold offset, pt, for hands that ship one weight (Patrick Hand, Shadows Into Light
+    /// Two have no bold in google/fonts): bold lines are drawn again this far right and half as
+    /// far up, about a pen stroke heavier (one device pixel on a 2x screen; text snaps to whole
+    /// pixels). Lifts the peak-name/note stroke ratio from 1.32-1.36 to 1.64-1.86 (classic 1.81).
+    /// 0 = the face has a real bold.
+    var handFauxBold: CGFloat {
+        switch self {
+        case .riviera, .alpine: 0.5
+        default: 0
+        }
+    }
+
+    /// Logbook row padding (top, bottom), pt, so every hand keeps classic's 75 pt row pitch and
+    /// sets its last line's baseline the same 14.5 pt above the rule (measured on snapshots).
+    var logRowInsets: (top: CGFloat, bottom: CGFloat) {
+        switch self {
+        case .classic: (9, 9)
+        case .fieldbook: (11.5, 6.5)
+        case .riviera: (11, 10)
+        case .alpine: (10, 10)
+        }
+    }
+
     /// Size factor that matches each hand's x-height to Caveat's (Caveat runs small).
     var handScale: CGFloat {
         switch self {

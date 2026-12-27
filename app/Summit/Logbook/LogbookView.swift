@@ -179,6 +179,7 @@ struct LogRow: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text(entry.name).font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
+                        .modifier(HandBold())
                     if entry.status == .turnedBack {
                         Text("turned back").font(Typo.hand(19)).foregroundStyle(Palette.accentDeep)
                     }
@@ -196,6 +197,7 @@ struct LogRow: View {
                 Text(SummitFormat.elevation(entry.reachedElevation ?? entry.elevation) + " m")
                     .font(Typo.hand(22, .bold))
                     .foregroundStyle(Palette.pen)
+                    .modifier(HandBold())
                 if let t = entry.gameTime {
                     Text("at \(t)").font(Typo.hand(18)).foregroundStyle(Palette.pen.opacity(0.7))
                 }
@@ -217,7 +219,8 @@ struct LogRow: View {
             }
         }
         .padding(.horizontal, 30)
-        .padding(.vertical, 9)
+        .padding(.top, FontPairing.current.logRowInsets.top)
+        .padding(.bottom, FontPairing.current.logRowInsets.bottom)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
     }
 }

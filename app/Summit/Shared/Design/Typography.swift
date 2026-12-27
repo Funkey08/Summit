@@ -39,6 +39,27 @@ enum Typo {
     static let button = body(14, .semibold)
 }
 
+/// Bold logbook hand for faces that ship one weight: the line drawn again a fraction of a
+/// point right and up (``FontPairing/handFauxBold``), like a pen going over it twice. A plain
+/// pass-through for classic and Field book, whose hands have a real bold.
+struct HandBold: ViewModifier {
+    var offset = FontPairing.current.handFauxBold
+    @Environment(\.displayScale) private var scale
+
+    func body(content: Content) -> some View {
+        if offset > 0 {
+            // Text lands on whole device pixels, so round to them (at least one) to keep the
+            // effect the same on 1x and 2x screens.
+            let d = max(1, (offset * scale).rounded()) / scale
+            content
+                .overlay { content.offset(x: d).accessibilityHidden(true) }
+                .overlay { content.offset(x: d / 2, y: -d / 2).accessibilityHidden(true) }
+        } else {
+            content
+        }
+    }
+}
+
 extension View {
     /// The small uppercase, letter-spaced label used above values and sections.
     func kickerStyle(_ color: Color = Palette.muted, size: CGFloat = 11) -> some View {
