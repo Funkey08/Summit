@@ -173,7 +173,11 @@ def massif(c):
             shade = bool(falls[xs_])
             needle_zone = x < 100 and y < top[x] + 12
             snowy = (y < sl[x] and not needle_zone) or (needle_zone and big[y, x] > 0.84 and y > top[x] + 3)
-            if x < 100 and y < 92 and big[y, x] < 0.42:
+            if x < 100:
+                # the needles (ref-1, ref-2): bare granite, snow only on the glacier bench below them and in
+                # narrow couloirs (drawn below); no round snow blobs on the spires
+                snowy = sl[x] - 7 <= y < sl[x]
+            if False:
                 snowy = False                             # bare granite faces among the needles
             if snowy:
                 n = 'sn1' if shade else 'sn0'
@@ -186,6 +190,31 @@ def massif(c):
                 if not shade and y - top[x] < 2 and x < 100:
                     n = 'gr0'
             c[y, x] = I[n]
+    # couloirs between the needles: from each notch down to the glacier bench, 2-3 px, drifting a little
+    nx_ = [n[0] for n in NEEDLES]
+    for a_, b_ in zip(nx_[:-1], nx_[1:]):
+        xn = (a_ + b_) // 2
+        y = top[xn] + 1
+        k = 0
+        while y < sl[xn] - 6 and k < 60:
+            xx = xn + (k // 5) * (1 if xn % 2 else -1) // 2
+            for dx in range(2 + (1 if k % 6 < 2 else 0)):
+                if 0 <= xx + dx < W and m[y, xx + dx]:
+                    c[y, xx + dx] = I['sn1']
+            y += 1
+            k += 1
+    # serac steps across the dome (ref-1): a few long broken bands of light shade, dipping gently right
+    for (x0, x1, y0) in ():      # (serac steps read as dash lines at this size; left off)
+        ev = vnoise(W, 6, x0 + 7, 1.0)
+        for x in range(x0, x1):
+            if (x - x0) % 23 > 19:
+                continue                                  # broken, not a ruled line
+            yb = y0 + (x - x0) // 14 + ev[x]
+            for k in range(2):
+                if c[yb + k, x] == I['sn0']:
+                    c[yb + k, x] = I['sn1']
+                elif c[yb + k, x] == I['sn1']:
+                    c[yb + k, x] = I['sn2']
     # glacier tongues reaching down toward the valley (ref-1: Bossons is the long one under the dome)
     for (x0, ln, w0, drift) in ((214, 30, 8, 0.12), (242, 24, 6, 0.18)):
         y0 = int(sl[x0]) - 2
