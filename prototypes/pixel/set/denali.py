@@ -377,18 +377,33 @@ class Scene:
                         img[y, x] = sp[1] if u < -0.35 else sp[2]
         # the braided river: channel slivers (sky-blue water, 1-2 rows) with a darker gravel shoulder under them,
         # at a depth that wanders, broken by willow islands into pieces of different lengths
-        for x in range(W):
-            v = n(x * 0.06 + 3)
-            if v < 0.46:
-                continue
-            yc = LB + 4.0 + (x / W) * 4.0 + 2.6 * math.sin(x * 0.027 + 0.4) + 1.3 * math.sin(x * 0.083 + 2.0)
-            wet = 1 + (1 if v > 0.66 else 0)
-            y0 = int(yc)
-            for j in range(wet):
-                img[y0 + j, x] = wt[1] if j == 0 else wt[2]
-            img[y0 + wet, x] = gr[1]
-            if v > 0.6:
+        # cycle 5: each channel piece is a lens (tapered ends, 1 -> 2-3 rows in the middle), the water mostly the
+        # darker blue with the bright sky reflection only in the lens core, gravel shoulders above and below, so the
+        # braids read as channels in a gravel bar and not as thin ruled strips
+        runs, x = [], 0
+        while x < W:
+            if n(x * 0.06 + 3) >= 0.46:
+                x2 = x
+                while x2 < W and n(x2 * 0.06 + 3) >= 0.46:
+                    x2 += 1
+                runs.append((x, x2))
+                x = x2
+            else:
+                x += 1
+        for (a, b) in runs:
+            L = b - a
+            mth = 1 + (1 if L > 10 else 0) + (1 if L > 26 else 0)
+            for x in range(a, b):
+                tt = (x + 0.5 - a) / L
+                th = max(1, int(round(mth * math.sin(math.pi * tt) + 0.2)))
+                yc = LB + 4.0 + (x / W) * 4.0 + 2.6 * math.sin(x * 0.027 + 0.4) + 1.3 * math.sin(x * 0.083 + 2.0)
+                y0 = int(round(yc - th / 2))
                 img[y0 - 1, x] = gr[0]
+                for j in range(th):
+                    img[y0 + j, x] = wt[1] if (th >= 2 and j == 0 and 0.2 < tt < 0.8) else wt[2]
+                img[y0 + th, x] = gr[1]
+                if th >= 2:
+                    img[y0 + th + 1, x] = gr[1]
         # spruce in groups on the flats, pointed, sized by depth, touching within a group
         r = rng(43)
         groups = [(10, 6, 129), (40, 4, 124), (86, 7, 131), (118, 3, 125), (150, 5, 128), (196, 4, 123),
