@@ -77,17 +77,19 @@ def interp(pts, xs=None):
 
 # the rock (ref-4, ref-5): flat top falling gently to the right, rounded prow at the left, shoulders at the
 # right; summit centred near 64 % of the width; cliff about 2.3x wider than tall
-TOP = interp([(118, 96), (121, 84), (124, 75), (128, 68), (134, 64), (142, 62), (160, 61), (185, 60), (205, 60),
-              (222, 61), (236, 63), (244, 66), (250, 72), (255, 75), (261, 78), (265, 85), (269, 92), (273, 100),
-              (277, 112)])
+TOP = interp([(118, 100), (120, 72), (122, 65), (126, 61), (132, 59), (150, 59), (175, 60), (200, 60), (222, 61),
+              (232, 62), (236, 64), (240, 65), (247, 66), (252, 70), (258, 76), (264, 84), (270, 92), (275, 101),
+              (279, 112)])
 TOP = TOP + (vnoise(11)(XS * 0.5) - 0.5) * 0.9
-FOOT = 122
+FOOT = 130                     # pm9: hidden under the canopy skirt (no sky holes at the cliff foot)
 
 
 def rock_mask():
     y = YC
-    # left prow: the wall bulges out (overhang) between rows 70 and 100, then tucks back to the foot
-    xl = 126 - 7 * np.sin(np.clip((y - 64) / 44, 0, 1) * math.pi) ** 0.8 + np.where(y > 100, (y - 100) * 0.15, 0)
+    # pm9 (ref-5): the left end is a near-vertical wall with a small rounded top corner and a slight
+    # overhang in its upper half, tucking back toward the foot
+    xl = 122 - 2.5 * np.sin(np.clip((y - 60) / 40, 0, 1) * math.pi) + np.where(y > 100, (y - 100) * 0.2, 0)
+    xl = xl + np.where(y < 64, (64 - y) * 0.9, 0)
     xr = 280 - np.where(y < 100, 0, (y - 100) * 0.2)
     return (y >= TOP[XX]) & (XC >= xl) & (XC <= xr) & (y < FOOT)
 
@@ -101,6 +103,10 @@ def paint_rock(P, img, night):
     u = n2(XC * 0.06, YC * 0.09)
     c = np.where(u > 0.6, rk[1], np.where(u < 0.32, rk[3], rk[2]))
     c = np.where((d < 3) & (u > 0.35), rk[0], c)                       # the lit rim under the flat top
+    # pm9 (ref-5): wavy horizontal strata across the whole face, 2-3 px, one step darker, broken
+    strat = (np.abs(((YC + (vnoise(30)(XC * 0.05) - 0.5) * 5) % 9) - 4.5) < 1.0) & \
+        (vnoise2(31)(XC * 0.08, YC * 0.2) > 0.4) & (d > 3)
+    c = np.where(strat & (c == rk[1]), rk[2], np.where(strat & (c == rk[2]), rk[3], c))
     band = (YC > 92) & (vnoise(22)(YC * 0.45 + np.floor(XC / 24) * 0.7) > 0.7)
     c = np.where(band & (c == rk[2]), rk[3], c)
     # rust-orange flaked patches (ref-4): blobs of varied size, mostly in the middle of the face
@@ -120,7 +126,7 @@ def paint_rock(P, img, night):
     c = np.where((XC < 134) & (YC > 84), np.where(c == rk[1], rk[3], np.where(c == rk[2], rk[3], c)), c)
     c = np.where((XC > 252) & (c == rk[1]), rk[2], c)
     # the Mirror Wall gallery: an orange-pink band low on the face, rising to the right (ref-2, ref-4)
-    my = 108 - (XC - 150) * 0.06 + np.round((vnoise(29)(XC * 0.08) - 0.5) * 2)   # follows the face's bulges
+    my = 113 - (XC - 150) * 0.05 + np.round((vnoise(29)(XC * 0.08) - 0.5) * 2)   # low, near the cliff foot (ref-5)
     mwm = (XC > 150) & (XC < 244) & (YC >= my) & (YC < my + 3 - (XC > 232))
     c = np.where(mwm, np.where(YC < my + 1.5, mw[0], mw[1]), c)
     img[m] = c[m]
@@ -228,12 +234,17 @@ class Scene:
         # nearer garden trees: mango domes (dark) and rain trees (light umbrellas) in loose groups
         lawn_top = 146
         lw = P.ramp('lawn')
-        for y in range(lawn_top, H):
-            for x in range(W):
-                land[y, x] = lw[0] if y < lawn_top + 3 else lw[1] if y < 172 else lw[2]
-        mow = vnoise2(37)
-        stripe = (mow(XC * 0.05, YC * 0.12) > 0.62) & (YY > lawn_top + 4)
-        land[stripe] = lw[3] if not night else lw[2]
+        # pm9: no stripe stack: one lawn tone with perspective mow patches (flatter toward the horizon), a lighter
+        # sunlit patchwork in the distance, and an uneven far edge where the lawn meets the tree line
+        ledge = np.round(lawn_top + (vnoise(38)(XS * 0.09) - 0.5) * 3).astype(int)
+        persp = 1.0 / np.maximum(1.0, (YC - lawn_top + 4) / 10)
+        mow = vnoise2(37)(XC * 0.035, (YC - lawn_top) * 0.05 + 1 / np.maximum(0.05, persp) * 0.0)
+        lawn = YY >= ledge[XX]
+        c = np.where(mow > 0.6, lw[2], lw[1])
+        far_lit = (YC < lawn_top + 12) & (vnoise2(39)(XC * 0.06, YC * 0.3) > 0.5)
+        c = np.where(far_lit, lw[0], c)
+        c = np.where((mow > 0.75) & (YC > lawn_top + 30), lw[3] if not night else lw[2], c)
+        land[lawn] = c[lawn]
         self.land = land
         self.near = near = layer()
         # groups: left (big rain tree + mangoes), right (mango group + palm); a gap on the axis
