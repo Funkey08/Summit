@@ -165,17 +165,26 @@ def build(mode, W, H):
     s.p(g.path(talus + [(1660, 1030), (-10, 1030)]), P.ink("earth", 1))
     wadi = [(x, 778 + 10 * math.sin(x / 90.0 + 1)) for x in range(-10, 1660, 20)]
     s.p(g.path(wadi + [(1660, 1030), (-10, 1030)]), P.ink("sand", 1))
+    # c5: the wadi track to the monastery gate (audit-c4: the sand bands were empty), with a few tamarisk tufts
+    s.add(f'<path d="{smooth_path([(-10, 846), (300, 830), (620, 842), (900, 826), (1180, 818), (1330, 812)], close=False)}" '
+          f'stroke="{P.ink("earth", 2)}" stroke-width="7" fill="none" stroke-linecap="round"/>')
+    for (tx_, ty_, r_) in [(240, 800, 16), (560, 812, 12), (700, 798, 18), (1010, 806, 14)]:
+        s.p(g.path([(tx_ - r_, ty_ + 3), (tx_ + r_, ty_ + 2), (tx_ + r_ * 0.7, ty_ + 6), (tx_ - r_ * 0.8, ty_ + 6)]),
+            P.ink("earth", 2))
+        s.p(smooth_path([(tx_ - r_, ty_ + 2), (tx_ - r_ * 0.5, ty_ - r_ * 0.7), (tx_ + r_ * 0.2, ty_ - r_),
+                         (tx_ + r_, ty_ + 1)]), P.ink("conifer", 1) if not night else P.ink("hill", 1))
     # the monastery garden: a dense block of dark pencil cypresses and olives beside the walls
     # (c4: the whole monastery drawn 1.45x about its gate so it reads as the fortress it is, not a low box)
     mx, my = 1240, 812
     MTF = f"translate({mx + 95},{my}) scale(1.45) translate({-(mx + 95)},{-my})"
     s.add(f'<g transform="{MTF}">')
-    for k in range(9):
-        v = g.vary(k + 70)
-        tx = mx - 130 + k * 15 + v["g"].uniform(-4, 4)
-        h = 70 * v["k"]
-        s.p(smooth_path([(tx - 6, my), (tx - 5, my - h * 0.6), (tx, my - h), (tx + 5, my - h * 0.6), (tx + 6, my)]),
-            P.ink("conifer", 2))
+    cg_ = random.Random(55)   # c5: cypresses of unequal height and spacing in two groups (audit-c4: a comb)
+    for k, (tx, hk) in enumerate([(mx - 128, 0.8), (mx - 112, 1.15), (mx - 101, 0.95), (mx - 62, 1.25),
+                                  (mx - 48, 0.85), (mx - 18, 1.05)]):
+        h = 70 * hk
+        w_ = 6 * cg_.uniform(0.85, 1.2)
+        s.p(smooth_path([(tx - w_, my), (tx - w_ + 1, my - h * 0.6), (tx, my - h), (tx + w_ - 1, my - h * 0.6),
+                         (tx + w_, my)]), P.ink("conifer", 2))
     # olives in front of the cypresses: three grey-green round crowns on short trunks (no lens)
     for (ox, oh, sd) in [(mx - 116, 30, 41), (mx - 70, 36, 42), (mx - 26, 28, 43)]:
         s.rect(ox - 2.5, my - oh * 0.5, 5, oh * 0.5, P.ink("wood", 2))
