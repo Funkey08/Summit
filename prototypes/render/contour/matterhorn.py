@@ -31,9 +31,12 @@ DAY = dict(
     g_wall=(238, 230, 214), g_window=(60, 56, 64), g_stone=(150, 146, 140), g_timber=(110, 64, 40),
     g_roof_ch=(96, 92, 96), g_tree=[(60, 112, 66)], g_larch=[(56, 104, 64), (78, 122, 66), (196, 162, 60)],
     g_trunk=(80, 56, 44), g_cow=(120, 72, 48), g_train=(196, 40, 36), g_pole=(220, 220, 220),
-    g_shadow=(30, 40, 60, 70), g_size=16)
+    g_shadow=(30, 40, 60, 70), g_size=16,
+    # the Riffelhorn above the lake is a dark rock crag in the photos, not a green slope (audit c2)
+    calm_near=dict(frac=0.3, h_min=2790, col=(98, 88, 86), amt=0.7))
 
-NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=240, sun_alt=35, g_flag_red=(150, 40, 48), g_flag_white=(206, 208, 226),
+NIGHT = dict(DAY, calm_near=dict(frac=0.3, h_min=2790, col=(30, 32, 50), amt=0.6),
+             hyps=HYPS_NIGHT, sun_az=240, sun_alt=35, g_flag_red=(150, 40, 48), g_flag_white=(206, 208, 226),
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
              snowrule=(3300, 24, (176, 190, 230), 0.8),
              water=(26, 40, 80), water_line=(110, 130, 196), water_alpha=0.55,
