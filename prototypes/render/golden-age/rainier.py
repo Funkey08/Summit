@@ -359,17 +359,22 @@ def build(mode, W, H):
         sm = lambda t: t * t * (3 - 2 * t)
         lk = sm(max(0.0, min(1.0, 1 - x / 520.0)))
         rk = sm(max(0.0, min(1.0, (x - 1080) / 520.0)))
-        return 948 + 6 * math.sin(x / 140.0) - 150 * lk - 200 * rk + (9 * math.sin(x / 37.0) + 6 * math.sin(x / 13.0 + 1)) * (lk + rk) ** 0.5
+        # c3 polish (calm foot 0.081 > 0.06): the middle shore raised 40 units so the boardwalk and walkers sit
+        # above the plan-line strip; the corners keep their heights
+        return 908 + 6 * math.sin(x / 140.0) - 110 * lk - 160 * rk + (9 * math.sin(x / 37.0) + 6 * math.sin(x / 13.0 + 1)) * (lk + rk) ** 0.5
 
     calm = lambda x, y: 240 < x < 1360 and y > 896
     bd = kr.bank_band(s, -10, 1610, bank_top, H + 10, M, 33, L, calm=calm)
+    # the calm strip keeps a quiet litho grain in a near ink (a flat empty field read as unfinished)
+    kp.crayon(s, bd, (230, 896, 1370, H + 10), galib.mix(M[1], M[2], 0.75), 37, step=14, ln=(14, 30), wd=3.0,
+              slope=0.04, density=0.5)
     # sedge and a lit lip along the knolls' waterline, so the shore edge is a living line, not a ruled ramp
     kp.sedge_row(s, -10, 240, lambda x: bank_top(x) + 2, M, 35, L, step=(9, 16), h=(8, 15))
     kp.sedge_row(s, 1360, 1610, lambda x: bank_top(x) + 2, M, 36, L, step=(9, 16), h=(8, 15))
     # the boardwalk along the shore from the left knoll onto the right knoll (drawn before the islands and rocks,
     # which overlap it), narrowing into the distance
-    bw_pts = [(-10, 905), (160, 925), (360, 948), (560, 958), (760, 962), (960, 958), (1120, 940), (1230, 912),
-              (1320, 878), (1380, 850)]
+    bw_pts = [(-10, 880), (160, 893), (360, 908), (560, 916), (760, 919), (960, 916), (1120, 902), (1230, 880),
+              (1320, 856), (1380, 834)]
     kr.boardwalk(s, bw_pts, 22, 9, K["board"], L)
     # tree islands: big spires on the knolls (right island taller, nearer), each seated by its own ground shadow
     for (x0_, x1_, hr, sd) in [(-30, 250, (150, 260), 61), (1260, 1640, (210, 360), 62)]:
@@ -442,12 +447,12 @@ def build(mode, W, H):
     # the boardwalk along the shore from the left knoll toward the right island, narrowing into the distance
     # (the boardwalk is drawn above, under the islands)
     with galib.mark(s, "trail-hikers", "people"):
-        for (hx, hy, hh, f, sd) in [(620, 958, 58, 1, 91), (690, 959, 52, 1, 92)]:
+        for (hx, hy, hh, f, sd) in [(620, 916, 58, 1, 91), (690, 917, 52, 1, 92)]:
             kp.hiker(s, hx, hy, hh, K["coat"], K["coat2"], KP["trunk"][3], K["skin"], sd, facing=f, L=L,
                      pack=KP["timber"][1], hat=KP["trunk"][2])
     if night:
         with galib.mark(s, "hiker-headlamps", "lights"):
-            for (hx, hy, hh) in [(620, 958, 58), (690, 959, 52)]:
+            for (hx, hy, hh) in [(620, 916, 58), (690, 917, 52)]:
                 galib.glow(s, hx + 1.5, hy - hh * 0.83, 12, K["lamp"], 0.45)
                 s.circle(hx + 2, hy - hh * 0.83, 2.2, K["lamp"])
         # climbers' headlamps strung up the Disappointment Cleaver route above Camp Muir (summit pushes start
