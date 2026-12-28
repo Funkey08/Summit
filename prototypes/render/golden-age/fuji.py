@@ -524,14 +524,23 @@ def build(mode, W, H):
     kj.reeds(s, 1070, 1150, lambda x: bank_y(x) + 2, 42, J["reeds"], 32, light=LT, n=7)
     kj.reeds(s, 10, 120, lambda x: bank_y(x) + 2, 70, J["reeds"], 33, light=LT, n=14)
     rd = random.Random(31)
-    # fallen maple leaves on the bank under the tree
+    # fallen maple leaves on the bank under the tree (g-details-b: palmate five-lobed leaves lying flat, foreshortened,
+    # each with a short stem; not diamonds)
     fl_ = random.Random(33)
     for _ in range(12):
         fx = fl_.uniform(1190, 1400)
         fy = fl_.uniform(bank_y(fx) + 10, H)
-        r = fl_.uniform(4.5, 7.5)
-        s.p(path([(fx, fy - r), (fx + r * 1.4, fy), (fx, fy + r * 0.8), (fx - r * 1.4, fy)]),
-            c["leaf"][fl_.randrange(4)])
+        r = fl_.uniform(4.5, 7.5) * 1.3
+        rot = fl_.uniform(0, 6.28)
+        pts = []
+        for q in range(10):
+            a = rot + q * math.pi / 5
+            rad = r if q % 2 == 0 else r * 0.45
+            pts.append((fx + math.cos(a) * rad, fy + math.sin(a) * rad * 0.55))
+        col = c["leaf"][fl_.randrange(4)]
+        s.p(path([(fx, fy), (fx + math.cos(rot + math.pi) * r * 1.2, fy + math.sin(rot + math.pi) * r * 0.66),
+                  (fx + math.cos(rot + math.pi) * r * 1.2 + 0.9, fy + math.sin(rot + math.pi) * r * 0.66 + 0.9)]), c["trunk"])
+        s.p(path(pts), col)
 
     # silver grass (susuki) clumps: thin curved blades and plumes
     def susuki(bx, by, n, hgt, seed):
