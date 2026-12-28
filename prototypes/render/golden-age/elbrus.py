@@ -48,8 +48,9 @@ def dome_ridge():
     pts = []
     for x in range(-20, 1641, 8):
         # two broad rounded humps (Gaussian bells) on a wide base cone; the saddle about a third of their height down
-        west_g = math.exp(-((x - 760) / 165.0) ** 2)
-        east_g = math.exp(-((x - 1080) / 165.0) ** 2)
+        # eve c3: a flatter-topped profile (exponent 2.4, not a Gaussian) so the domes read broad, not as bells
+        west_g = math.exp(-abs((x - 760) / 170.0) ** 2.4)
+        east_g = math.exp(-abs((x - 1080) / (170.0 if x < 1080 else 235.0)) ** 2.4)  # long east shoulder
         base = 640 - 180 * math.exp(-((x - 920) / 650.0) ** 2)
         pts.append((x, base - 230 * west_g - 236 * east_g))
     return pts
@@ -89,7 +90,10 @@ def build(mode, W, H):
     s.p(f"M1084,226 C1170,280 1240,420 1226,700 L1700,700 L1700,226 Z", c["snow_sh"])
     # the West dome's dark rock crown and the East dome's outcrops (anchored at the skyline)
     s.p(path([(726, 250), (744, 238), (770, 232), (792, 240), (800, 254), (782, 254), (770, 266), (750, 260), (736, 266)]), c["crown"])
-    for (x0, y0, w, h) in [(1128, 246, 30, 16), (1166, 286, 26, 14), (1196, 322, 22, 22)]:
+    def _sky(xq):  # eve c3: outcrops seated on the (reshaped) skyline, tops clipped by the dome
+        return min(rid, key=lambda p: abs(p[0] - xq))[1]
+    for (x0, w, h) in [(1128, 30, 26), (1166, 26, 24), (1196, 22, 30)]:
+        y0 = _sky(x0) - 3
         s.p(path([(x0, y0), (x0 + w, y0 + 4), (x0 + w * 0.7, y0 + h), (x0 + w * 0.2, y0 + h * 0.8)]), c["crown"])
     s.add("</g>")
     # lava base: a darker ash band low down (snow-streak posts dropped: they read as hanging sticks)
