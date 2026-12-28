@@ -90,7 +90,7 @@ def build(mode, W, H):
     if c["moon"]:
         moon = c["moon"]
         with galib.mark(s, "stars", "stars"):
-            stars(s, random.Random(47), 280, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+            stars(s, random.Random(47), 280, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70 or galib.in_title(x, y))
         galib.glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
 
