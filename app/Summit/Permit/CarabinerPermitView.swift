@@ -38,7 +38,7 @@ struct CarabinerPermitView: View {
     /// Clipped: the top bar inside the sling's bend.
     private static let clipPos = CGPoint(x: permitW, y: slingY - 14)
     /// At rest: hanging free beside the permit, turned a little.
-    private static let rest = CGPoint(x: permitW + 118, y: 132)
+    private static let rest = CGPoint(x: permitW + 98, y: 132)
     private static let restTurn: Double = -16
     /// Let go within this distance of the sling and it clips.
     private static let snapRadius: CGFloat = 74
@@ -69,7 +69,8 @@ struct CarabinerPermitView: View {
                     }
                 }
                 .frame(width: Self.permitW + Self.hardwareW, height: Self.cardH, alignment: .topLeading)
-                .offset(x: 30)
+                // the permit card sits centred over the footer; the hardware hangs to its right
+                .offset(x: (Self.hardwareW) / 2)
 
                 footer
                     .frame(height: 110, alignment: .top)
