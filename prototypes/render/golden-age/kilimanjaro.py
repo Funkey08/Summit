@@ -573,7 +573,7 @@ def build(mode, W, H):
         pts_.append((x_ + L_, y_ + sl * L_))
         pts_.append((x_ + L_ * 0.6, y_ + sl * L_ * 0.6 + th * 0.35))
         pts_.append((x_ + L_ * 0.25, y_ + sl * L_ * 0.25 + th * 0.3))
-        if mk0 == "night" and L_ < 70:   # small far drifts at night only add specks
+        if mk0 == "night":   # c4: thin drifts at night read as specks (check.py 816 -> 1372); the night plain stays quiet
             continue
         s.p(smooth_path(pts_), col)
     cpath = [(592, 858), (700, 866), (820, 874), (960, 872), (1060, 880), (1130, 886)]
