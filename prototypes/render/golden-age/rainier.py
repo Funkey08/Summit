@@ -183,7 +183,39 @@ def build(mode, W, H):
         bnd.append((bx, by))
         if 0 < k < 11:
             bnd.append((bx - rs.uniform(10, 22), by + rs.uniform(10, 20)))
-    s.p(smooth_path([(-60, sy - 40)] + bnd + [(-60, base + 30)]), c["snow_shade"])
+    shd = smooth_path([(-60, sy - 40)] + bnd + [(-60, base + 30)])
+    s.p(shd, c["snow_shade"])
+    # c3 (lead: the hero had become the flat part): the shaded west flank gets its own structure, spur by spur. Each
+    # spur falls from the crest down-left: a paler sunlit crest strip on its summit side, a deeper shade gully on
+    # the other, widening as it falls (no straight cuts; each spur its own length, lean and width)
+    shc = s.clip(shd)
+    s.add(f'<g clip-path="url(#{shc})">')
+    deep = galib.mix(c["snow_shade"], c["rock2"], 0.2)
+    pale = galib.mix(c["snow_shade"], c["snow"], 0.3)
+    rsp = random.Random(17)
+    # c3 polish: long straight parallel spurs read as stripes; now a few short spurs whose centre line steepens as it
+    # falls (radiating from the crown, curving to the fall line), widening from a point, kept out of the title area
+    for d in (60, 175, 300):
+        x0s = sx - d + rsp.uniform(-12, 12)
+        y0s = cf(x0s) + 4
+        ln = rsp.uniform(110, 170)
+        ang = rsp.uniform(0.5, 0.75) + d / 900
+        wd = rsp.uniform(16, 26)
+        cl = [(x0s - ln * ang * (t - 0.45 * t * t), y0s + ln * t) for t in [i / 8 for i in range(9)]]
+        wl = [wd * (i / 8) ** 0.7 for i in range(9)]
+        left = [(x - w, y + w * 0.2) for (x, y), w in zip(cl, wl)]
+        right = [(x + w * 0.45, y - w * 0.1) for (x, y), w in zip(cl, wl)]
+        s.p(smooth_path(cl + left[::-1]), deep)
+        s.p(smooth_path(right + [(x + 2, y + 1) for x, y in cl[::-1]]), pale)
+    out = []
+    for k in range(9):   # crevasse rows on the shaded flank, in the deep shade ink (outside the title area)
+        ax = sx - rsp.uniform(40, 300)
+        ay = cf(ax) + rsp.uniform(60, 170)
+        ww, bow, th = rsp.uniform(18, 34), rsp.uniform(4, 8), rsp.uniform(2.6, 3.4)
+        out.append(f"M{ax - ww:.1f},{ay + ww * 0.25:.1f} Q{ax:.1f},{ay + bow * 2:.1f} {ax + ww:.1f},{ay - ww * 0.25:.1f} "
+                   f"Q{ax:.1f},{ay + bow * 2 - th * 2:.1f} {ax - ww:.1f},{ay + ww * 0.25:.1f} Z")
+    s.p(" ".join(out), deep)
+    s.add("</g>")
     for (cx0, ln, ang, w0) in [(sx + 150, 170, 0.55, 26), (sx + 330, 150, 0.6, 30), (sx + 520, 120, 0.5, 24)]:
         cy0 = cf(cx0) + 2
         ex, ey = cx0 + ln * ang, cy0 + ln
@@ -359,7 +391,7 @@ def build(mode, W, H):
     # boulder no longer sits on top of it; the lower corners get near tufts and lily drifts (they were empty turf)
     items = []
     for (bx, dy, bw, sd) in [(200, 36, 74, 71), (120, 74, 40, 72), (1400, 26, 56, 73), (1580, 60, 70, 74),
-                             (60, 150, 120, 75), (1500, 170, 130, 76)]:
+                             (60, 150, 120, 75), (1500, 170, 130, 76), (18, 14, 84, 78)]:
         items.append((bank_top(bx) + dy, "rock", (bx, bw, sd)))
     rf = random.Random(81)
     for (x0_, x1_, n_) in [(0, 470, 24), (1150, 1600, 26)]:
