@@ -48,8 +48,8 @@ INK = dict(
               shadow=(96, 78, 46), people=[(196, 40, 40), (40, 92, 170), (236, 190, 40), (240, 236, 226)],
               skin=(70, 44, 32), tower=[(226, 214, 190), (170, 158, 144), (120, 60, 46)]),
     night=dict(forest=[(16, 20, 46), (26, 32, 64), (40, 48, 88)],
-               banana=[(20, 24, 50), (34, 40, 74), (54, 62, 104)],
-               coffee=[(18, 22, 46), (30, 36, 66)],
+               banana=[(16, 20, 46), (26, 32, 64), (40, 48, 88)],
+               coffee=[(16, 20, 46), (26, 32, 64)],
                acacia=[(22, 22, 50), (36, 36, 70), (56, 58, 100)], trunk=(16, 16, 36),
                near=[(10, 10, 26), (18, 18, 40), (40, 42, 80)],
                mango=[(16, 20, 44), (26, 32, 62), (44, 50, 92)],
@@ -132,7 +132,7 @@ def banana(dr, x, yb, h, ramp, sun=SUN, rng=None, s=2.0):
     _p(dr, [(x - sw, yb), (x - sw * 0.7, top), (x + sw * 0.7, top), (x + sw, yb)], ramp[0])
     n = int(rng.integers(5, 9))
     angs = sorted(rng.uniform(-2.7, -0.45, n))         # radians from +x, upward fan
-    torn = h >= 26 * s
+    torn = h >= 34 * s
     for k, a in enumerate(angs):
         ln = h * rng.uniform(0.42, 0.62)
         wd = max(1.4 * s, h * rng.uniform(0.07, 0.1))
@@ -222,7 +222,7 @@ def iron_house(img, x, base, w, ink, wall, sun=SUN, night=False, rng=None, s=2.0
             _p(dr, [(xa - s * 0.5, ry - rh), (xa + s * 0.5, ry - rh), (xb + s * 0.6, ry + ov * 0.3),
                     (xb - s * 0.6, ry + ov * 0.3)], D.mix(rc[1], rc[0], 0.55))
     # eave shadow on the wall
-    dr.rectangle([fx0, ry + ov * 0.3, fx1, ry + ov * 0.3 + max(1.6 * s, hw * 0.16)], fill=D.mix(wl, ink["open"], 0.45))
+    dr.rectangle([fx0, ry + ov * 0.3, fx1, ry + ov * 0.3 + max(2.2 * s, hw * 0.16)], fill=D.mix(wl, ink["open"], 0.45))
     # openings: door + 1-2 windows on the front wall
     win = ink.get("window") if night else None
     dwid = max(2.2 * s, fw * 0.14)
@@ -231,7 +231,7 @@ def iron_house(img, x, base, w, ink, wall, sun=SUN, night=False, rng=None, s=2.0
     if fw > 14 * s:
         for wx in (fx0 + fw * 0.18, fx1 - fw * 0.18):
             if abs(wx - dx) > dwid * 1.4:
-                ww = max(2.2 * s, fw * 0.1)
+                ww = max(2.8 * s, fw * 0.1)
                 dr.rectangle([wx - ww / 2, base - hw * 0.66, wx + ww / 2, base - hw * 0.3],
                              fill=win if (win and rng.random() < 0.75) else ink["open"])
 
@@ -315,7 +315,7 @@ def mid_marks(img, sc, style, tod, s):
     mp = style["mid"]
     a = np.asarray(img.convert("RGB"))
     yy = np.arange(H)[:, None]
-    lim = yy < 0.845 * H
+    lim = (yy < 0.845 * H) & (yy > 0.6 * H)           # below the belt only (night halo inks match the masses)
     masses = [[mp["forest"], mp["rims"][0]], [mp["ridges"][0], mp["rims"][1]], [mp["ridges"][1], mp["rims"][2]]]
     masks = []
     for cols in masses:
@@ -422,6 +422,13 @@ def mid_marks(img, sc, style, tod, s):
         for _ in range(int(cr.integers(1, 3))):
             acacia_a(dr, x + cr.uniform(-0.6, 0.6) * pw, y1 + cr.uniform(0, 6) * s, cr.uniform(18, 26) * s,
                      I["mango"], I["trunk"], rng=cr, s=s)
+    rws = np.nonzero(m2.any(axis=1))[0]                 # merge slivers in the coffee plots too
+    if len(rws):
+        y0_, y1_ = int(rws.min()), int(rws.max()) + 1
+        crop = img.crop((0, y0_, W, y1_)).filter(ImageFilter.ModeFilter(5))
+        a3 = np.array(img.convert("RGB"))
+        a3[y0_:y1_][m2[y0_:y1_]] = np.asarray(crop.convert("RGB"))[m2[y0_:y1_]]
+        img = Image.fromarray(a3)
     return img
 
 
@@ -518,10 +525,10 @@ def near_acacias(img, style, tod, s):
             h = s * rng.uniform(7, 13)
             for j in range(int(rng.integers(4, 7))):
                 ang = rng.uniform(-0.6, 0.6)
-                bw = s * rng.uniform(1.4, 2.0)
+                bw = s * rng.uniform(2.4, 3.2)
                 tx, ty = x + math.sin(ang) * h, yb - math.cos(ang) * h * rng.uniform(0.7, 1.0)
                 col = D.mix(style["bank"], I["near"][2], 0.55)
-                _p(dr, [(x - bw + j * s, yb), (tx, ty), (x + bw + j * s, yb)], col)
+                _p(dr, [(x - bw + j * s * 0.5, yb), (tx, ty), (x + bw + j * s * 0.5, yb)], col)
             x += s * rng.uniform(5, 9)
         x += W * rng.uniform(0.05, 0.12)
     for x, w, yb in [(0.06, 0.19, 0.95), (0.165, 0.11, 0.946), (0.865, 0.23, 0.956), (0.965, 0.12, 0.95)]:
