@@ -217,7 +217,7 @@ def extras(style):
         # ---- the Riffelhorn as a crag: lit ledges/top planes on the sun-facing rock, shade bands under them,
         # broken uneven lengths, a few fall-line ribbons tapering down (lead fault a) --------------------------
         crag = rock.copy()
-        crag[:, int(330 * sx_):] = False
+        crag[:, int(420 * sx_):] = False
         crag[:int(240 * sx_)] = False
         crag[int(600 * sx_):] = False
         if crag.any():
@@ -260,13 +260,15 @@ def extras(style):
             c2 = crag & (tone == 2)
             if c1.any() and c2.any():
                 m1 = a2[c1].mean(0)
-                a2[c2] = a2[c2] * 0.45 + m1 * 0.55
+                a2[c2] = a2[c2] * 0.2 + m1 * 0.8
             img = Image.fromarray(np.clip(a2, 0, 255).astype(np.uint8))
             img = D.hero_grain(img, sc, lab, style, 0.0, np.random.default_rng(31), n_strata=26, step=0.12,
                                mask=crag, tones_min=0, L_range=(34, 90), lip=0.1, width=(9.0, 6.0),
                                shade_k=0.88, strike=True)
             # cycle 4: no straight seam where the crag box ends: fade its tone work out over x 270-330 app
-            wx = np.clip((330 * sx_ - np.arange(W)) / (60 * sx_), 0, 1)[None, :, None]
+            yy_, xx_ = np.mgrid[0:H, 0:W]
+            ey = (412 - 30 * (yy_ / sx_ - 240) / 360 + 8 * np.sin(yy_ / (23 * sx_))) * sx_
+            wx = np.clip((ey - xx_) / (80 * sx_), 0, 1)[..., None]
             img = Image.fromarray(np.clip(np.asarray(img).astype(np.float32) * wx
                                           + np.asarray(img_c0).astype(np.float32) * (1 - wx), 0, 255).astype(np.uint8))
             for k, (y, x) in enumerate(zip(rys[5:5], rxs[5:5])):     # cycle 4: dark gullies off (read as vines)
