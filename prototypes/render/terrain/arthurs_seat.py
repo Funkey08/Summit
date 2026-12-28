@@ -710,7 +710,7 @@ def main():
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
-        T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/arthurs-seat.png", extras(DUSK, True))
+        T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/arthurs-seat.png", extras(DUSK, True, hour="wall"))
         settle_aa(f"{T.OUT}/wallpaper/arthurs-seat.png", share=0.0008, extra=_inks_of(DUSK["cult"]))
     print(f"total {time.time() - t0:.0f}s  layers: {sorted(LAYERS)}")
 
