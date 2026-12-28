@@ -31,8 +31,8 @@ PAL = {
     "night": dict(
         sky=[(0, "#080a28"), (0.6, "#1d1f5a"), (1, "#3c3a7c")],
         lit="#3b3d80", shade="#2c2e6c", ice="#dfe5fa", ice_shade="#9aa4d6", rim="#eef1ff",
-        cloud="#555a9a", cloud_under="#33366e", haze="#3e4184", forest="#121430", forest2="#0e1028",
-        plain="#24224a", plain2="#1c1b40", road="#34315a", road2="#2a284c",
+        cloud="#555a9a", cloud_under="#33366e", haze="#3e4184", forest="#131532", forest2="#0f112a",
+        plain="#383664", plain2="#2c2a56", road="#34315a", road2="#2a284c",
         wall="#2c2c58", roof=["#1a1a3a", "#20183a", "#1c1c40", "#221a3c"], win="#ffcf6a",
         tree="#141634", tree2="#0e0f2a", acacia="#07081c", banana="#131636", banana2="#0d0f2a", light="right"),
     "dawn": dict(
