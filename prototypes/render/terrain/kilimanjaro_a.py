@@ -370,15 +370,20 @@ def mid_marks(img, sc, style, tod, s):
     for m, col, lit in ((m0, f[1], f[2]), (m1, b[1], b[2])):
         top = np.where(m.any(axis=0), np.argmax(m, axis=0), -1)
         x = 0.0
+        run_left, cls = 0, 1.0
         while x < W:
             xi = int(x)
+            if run_left <= 0:                         # c5 (audit: even carpet): runs of 3-8 crowns, one size class
+                run_left = int(rng.integers(3, 9))     # per run (3 classes), open gaps between runs
+                cls = float(rng.choice([0.7, 1.0, 1.45], p=[0.35, 0.4, 0.25]))
             if top[xi] > 0:
-                h = s * rng.uniform(6.0, 9.5)
+                h = s * rng.uniform(6.0, 9.5) * cls
                 r = h * rng.uniform(0.7, 0.95)
                 dr.ellipse([x - r, top[xi] - h * 0.8, x + r, top[xi] + h * 0.5], fill=col)
                 if not nt and rng.random() < 0.6:
                     dr.ellipse([x - r * 0.2, top[xi] - h * 0.8, x + r * 0.9, top[xi] - h * 0.15], fill=lit)
-            x += s * rng.uniform(8, 16) * (1 if rng.random() < 0.85 else 3)
+            run_left -= 1
+            x += s * rng.uniform(8, 14) * cls * (1 if run_left > 0 else rng.uniform(2.5, 5))
     # 3) Chagga homesteads on the upper foothill: banana groves around thatch and iron-roof houses
     hr = np.random.default_rng(61)
     rows1 = np.nonzero(m1.any(axis=1))[0]
