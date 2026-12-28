@@ -30,7 +30,8 @@ struct ExpeditionView: View {
         ZStack(alignment: .bottomLeading) {
             if let m = model.planMountain {
                 SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look,
-                          starClearings: captionBox.map { [$0.insetBy(dx: -14, dy: -8)] } ?? [])
+                          starClearings: captionBox.map { [CGRect(x: $0.minX - 14, y: $0.minY - 8,
+                                                                   width: $0.width + 14 + 40, height: $0.height + 16)] } ?? [])
                     .id(m.id)
                     .transition(.opacity)
                     .ignoresSafeArea()
