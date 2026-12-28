@@ -282,9 +282,9 @@ def pagoda(svg, x, y, h, I, seed, light=-1, lit_rings=None):
         svg.p(path([(x - ew * 0.45, ey), (x + ew * 0.45, ey), (x + ew * 0.42, ey - 1.0 * k), (x - ew * 0.42, ey - 1.0 * k)]), I["roof2"])
         ys = ry
     # sorin: dark mast with rings and a gold top
-    svg.p(path([(x - 1.0 * k, ys), (x - 0.7 * k, ys - 20 * k), (x + 0.7 * k, ys - 20 * k), (x + 1.0 * k, ys)]), I["dark"])
-    for j in range(5):
-        ry_ = ys - 4 * k - j * 2.8 * k
+    svg.p(path([(x - 1.1 * k, ys), (x - 0.6 * k, ys - 27 * k), (x + 0.6 * k, ys - 27 * k), (x + 1.1 * k, ys)]), I["dark"])
+    for j in range(7):
+        ry_ = ys - 5 * k - j * 2.9 * k
         svg.p(path([(x - 2.4 * k, ry_), (x + 2.4 * k, ry_), (x + 2.0 * k, ry_ - 1.1 * k), (x - 2.0 * k, ry_ - 1.1 * k)]), I["gold"])
     return ys
 
