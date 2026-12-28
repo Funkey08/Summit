@@ -94,7 +94,7 @@ KI_NOON = dict(
     fir_mid=dict(lit="#5f8a5e", mid="#3f6a50", shade="#2c4c3c"),
     fir_near=dict(lit="#6e9a5a", mid="#3c6646", shade="#1e3a2c"),           # shore row and bank trees
     fir_bank=dict(lit="#7aa45e", mid="#40704a", shade="#1c3628"),
-    snag=dict(snag="#d8d2c2", snag2="#a8a294"),
+    snag=dict(snag="#bdb8aa", snag2="#8e8a80"),
     rock=dict(lit="#c2b8b2", mid="#948a92", shade="#6a6070", deep="#3a3442", lichen="#c8c27a", lichen2="#d89a5a"),
     lupine=dict(lit="#a08cd8", mid="#7a62b0", shade="#56448c", tip="#c8bce8", leaf="#6e8e4a", leaf2="#46602e"),
     brush=dict(lit="#ec6aa4", mid="#c83c7e", shade="#8e2a5c", leaf="#5e7a3a", leaf2="#46602e"),
@@ -357,14 +357,20 @@ def build(mode, W, H):
     # g-details-b-rainier (ref-1, ref-2): the wall is now layered stands of subalpine fir (narrow drooping-tier
     # spires) and mountain hemlock (nodding leaders): a hazy back row on the ridge crest, a middle row, and the
     # darkest shore row rooted on the far meadow with a few silver snags; a deep backing mass fills between rows.
-    s.p(path([(x, near_y(x) + 16) for x in range(-10, 1621, 20)] + [(1620, WATER + 2), (-10, WATER + 2)]),
-        c["fir2"])
-    kr.stand(s, -10, 1610, lambda x: near_y(x) + 22, KI["fir_far"], 41, h=(20, 44), step=(7, 13), hemlock_share=0.25,
-             gaps=0.05, taper=30)
-    kr.stand(s, -10, 1610, lambda x: near_y(x) + 0.5 * (WATER - 8 - near_y(x)) + 10, KI["fir_mid"], 42, h=(38, 72),
-             step=(9, 16), hemlock_share=0.3, gaps=0.06, taper=30)
-    kr.stand(s, -10, 1610, lambda x: WATER - 6, KI["fir_near"], 43, h=(55, 112), step=(11, 20), hemlock_share=0.35,
-             gaps=0.07, snags=3, Isnag=KI["snag"], taper=30)
+    # c3 polish (2x crop: sparse rows over a black slab, a smooth ridge line between the far tops): five rows,
+    # dense enough that neighbouring crowns overlap at their feet as in ref-1's continuous wall, the backing in
+    # the forest's own shade green, rows darkening and growing toward the shore
+    rbk = random.Random(61)
+    bk_top = []
+    for x in range(-10, 1621, 5):
+        bk_top.append((x, near_y(x) + 18 - (rbk.uniform(4, 12) if (x // 5) % 2 else rbk.uniform(0, 2))))
+    s.p(path(bk_top + [(1620, WATER + 2), (-10, WATER + 2)]), KI["fir_mid"]["shade"])
+    for (t, Ik, hh, st, hs, sd) in [(0.0, "fir_far", (18, 38), (4.5, 8), 0.2, 41), (0.28, "fir_far", (26, 50), (5.5, 9.5), 0.25, 44),
+                                     (0.52, "fir_mid", (36, 66), (6.5, 11), 0.3, 42), (0.76, "fir_mid", (46, 82), (7.5, 12.5), 0.3, 45)]:
+        kr.stand(s, -10, 1610, lambda x, t=t: near_y(x) + 22 + t * (WATER - 30 - near_y(x)), KI[Ik], sd, h=hh, step=st,
+                 hemlock_share=hs, gaps=0.04, taper=30)
+    kr.stand(s, -10, 1610, lambda x: WATER - 6, KI["fir_near"], 43, h=(58, 112), step=(9, 15), hemlock_share=0.35,
+             gaps=0.05, snags=3, Isnag=KI["snag"], taper=30)
     # the thin far-shore meadow at the water, with low shrub humps at the trees' feet
     s.p(path([(-10, WATER - 6)] + [(x, WATER - 7 + 1.5 * math.sin(x / 31.0)) for x in range(0, 1601, 40)]
              + [(1610, WATER - 6), (1610, WATER + 2), (-10, WATER + 2)]), c["meadow"])
@@ -421,7 +427,7 @@ def near_bank(s, c, KI, mode, W, H):
     s.p(path([(x, max(y + 60, 975 + 8 * math.sin(x / 210.0))) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["low"])
     kp.turf_texture(s, -20, 230, 830, 1020, B["low"], 81, slope=0.12, n=36, ln=(18, 46), th=(2.6, 4.6), grow=1.6)
     kp.turf_texture(s, 1300, 1620, 860, 1020, B["low"], 82, slope=-0.04, n=30, ln=(18, 46), th=(2.6, 4.6), grow=1.6)
-    kp.turf_texture(s, 330, 1250, 930, 1020, B["top"], 83, slope=0.0, n=7, ln=(30, 80), th=(2.4, 3.6), grow=1.3)
+    kp.turf_texture(s, 330, 1250, 930, 1020, B["top"], 83, slope=0.0, n=4, ln=(30, 80), th=(2.4, 3.6), grow=1.3)
     s.add("</g>")
     # shore stones along the lip, graded and of different habits (not one row of beads)
     g = random.Random(5)
@@ -442,7 +448,7 @@ def near_bank(s, c, KI, mode, W, H):
     walk = [(560, 908), (470, 893), (380, 875), (290, 862), (210, 880), (140, 930), (95, 1040)]
     # c3 (the boardwalk ended abruptly mid-meadow): past its far end the trail runs on as a worn dirt path along
     # the shore, narrowing away and fading out behind the deer
-    kp.path_strip(s, [(800, 930), (720, 922), (640, 914), (555, 907)], 4, 11, kr.galib.mix(B["body"], KI["walk"]["mid"], 0.45))
+    kp.path_strip(s, [(660, 912), (610, 909), (555, 906)], 4, 9, kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
     kr.boardwalk(s, walk, 12, 72, KI["walk"], 3)
     rk = KI["rock"]
     kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
