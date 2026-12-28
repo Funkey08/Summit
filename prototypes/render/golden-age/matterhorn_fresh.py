@@ -44,7 +44,7 @@ PAL = {
 # ---- the new near/middle inks (noon: warm lights, cool shadows; night: moonlit edges on near-black blues)
 INK = {
     "noon": dict(
-        crag="#4a504a", crag_lit="#727464", crag_ledge="#9a9682", crag_deep="#2a302e", crag_rust="#7a5a40",
+        crag="#4a504a", crag_lit="#60645a", crag_ledge="#82826e", crag_deep="#2a302e", crag_rust="#7a5a40",
         crag_sh="#3a4046", scree="#8e8c80", scree_sh="#6a6c6a",
         forest=dict(lit="#7f9a4c", mid="#4f6e3e", shade="#2f4a34", deep="#1b2e26", trunk="#4a3426", far="#43604a"),
         larch=dict(lit="#c2bc5c", mid="#97983e", shade="#66702e", deep="#2c3a26", trunk="#5a3a26"),
@@ -196,30 +196,27 @@ def build(mode, W, H):
     hr = random.Random(41)
     buttress = [(30, 522), (88, 492), (138, 486), (205, 520), (282, 566), (372, 616), (470, 676)]
     for k, (bx, by) in enumerate(buttress):
-        bw = hr.uniform(50, 80)
-        if lt < 0:
-            s.p(path([(bx, by - 2), (bx - bw * 0.25, by + 60), (bx + bw * 0.1, by + 150), (bx + bw * 0.45, by + 120), (bx + bw * 0.2, by + 30)]), I["crag_lit"])
-        else:
-            s.p(path([(bx, by - 2), (bx + bw * 0.7, by + 40), (bx + bw * 0.9, by + 140), (bx + bw * 0.35, by + 110), (bx + bw * 0.1, by + 40)]), I["crag_lit"])
-        # gully (dark) between buttresses: narrow at the top, wider at the foot
-        gx = bx + bw * 0.55
-        s.p(path([(gx, by + 14), (gx + 5, by + 50), (gx + 16, by + 120), (gx + 26, by + 175), (gx - 8, by + 175), (gx - 4, by + 110),
-                  (gx - 3, by + 50)]), I["crag_sh"])
-    # strata: ledges dipping down to the right (lit top strip + under-shadow), uneven lengths and gaps
-    y0 = 500
-    while y0 < 780:
-        x = hr.uniform(-20, 60)
-        while x < 700:
-            L = hr.uniform(40, 120)
-            if hr.random() < 0.6:
-                dip = 0.42
-                yA = y0 + (x - 0) * dip * 0.25
-                t = hr.uniform(4.5, 7)
-                L *= 0.55
-                s.p(path([(x, yA), (x + L, yA + L * dip * 0.6), (x + L * 0.6, yA + L * dip * 0.4 + t * 1.2), (x + 2, yA + t * 1.6)]), I["crag_sh"])
-                s.p(path([(x + 2, yA - t * 0.9), (x + L * 0.7, yA + L * dip * 0.35 - t * 0.2), (x + L, yA + L * dip * 0.6), (x, yA)]), I["crag_lit"])
-            x += L + hr.uniform(30, 90)
-        y0 += hr.uniform(26, 40)
+        bw = hr.uniform(60, 90)
+        sg = -lt          # +1: lit planes face left (noon); mirrored at night
+        hs = hr.uniform(0.6, 1.15)       # buttresses of different heights and widths (no stamped row)
+        tilt = hr.uniform(-0.12, 0.12)
+
+        def X(u):
+            return bx - sg * bw * u
+        # a broad buttress plane with a blunt, stepped top and notched sides (no spikes)
+        lit = [(X(-0.05), by + 6), (X(0.28 + tilt), by + 16 * hs), (X(0.36), by + 44 * hs), (X(0.30), by + 58 * hs),
+               (X(0.40 - tilt), by + 96 * hs), (X(0.32), by + 150 * hs), (X(-0.30), by + 150 * hs), (X(-0.22), by + 104 * hs),
+               (X(-0.34 + tilt), by + 70 * hs), (X(-0.24), by + 30 * hs)]
+        s.p(path(lit), I["crag_lit"])
+        # its sunlit top facet and two short rock steps (lit shelf over a shadow notch)
+        s.p(path([(X(-0.05), by + 6), (X(0.28), by + 16), (X(0.20), by + 30), (X(-0.18), by + 28)]), I["crag_ledge"])
+        for yy in [by + (58 + hr.uniform(-10, 10)) * hs] + ([by + (104 + hr.uniform(-8, 8)) * hs] if hr.random() < 0.5 else []):
+            s.p(path([(X(0.34), yy), (X(-0.26), yy + 6), (X(-0.22), yy + 12), (X(0.30), yy + 7)]), I["crag_sh"])
+            s.p(path([(X(0.34), yy), (X(-0.26), yy + 6), (X(-0.24), yy + 2.6), (X(0.32), yy - 3)]), I["crag_ledge"])
+        # gully (shade) beside the buttress: short, widening down, a blunt top
+        gx = X(-0.42)
+        s.p(path([(gx - 4, by + 40), (gx + 4, by + 38), (gx + 10, by + 120), (gx + 16, by + 170), (gx - 14, by + 170),
+                  (gx - 8, by + 110)]), I["crag_sh"])
     # a rust-stained band (iron) high on the face, broad
     s.add("</g>")
     # scree aprons at the foot of the gullies (pale, graded stones)
@@ -289,7 +286,6 @@ def build(mode, W, H):
     # field strips + a hedge-row of small trees behind the houses (middle ground texture)
     kf.ground_texture(s, 130, 540, WATER - 40, WATER - 2, I["shelf2"], seed=9, near_y=WATER + 10, far_mark=(5, 2.2),
                       near_mark=(7, 2.6), density=0.5, clip_fn=lambda x, y: y > gyf(x) + 3)
-    kf.dry_wall(s, [(150, WATER - 12), (260, WATER - 22), (370, WATER - 24), (470, WATER - 14)], 4.6, 6.0, I["wall"], lt, 5)
     smokes = []
     houses = [  # (x, ground y, w, storeys, facing, stadel)
         (205, WATER - 26, 30, 2, 1, True),
@@ -318,12 +314,15 @@ def build(mode, W, H):
         for k, (ax, ay) in enumerate(smokes[:2]):
             r_ = random.Random(90 + k)
             x_, y_ = ax + 8, ay - 4
-            for j in range(3):
-                rr = 4.2 + j * 1.6
-                s.p(smooth_path([(x_ - rr, y_), (x_ - rr * 0.3, y_ - rr * 0.9), (x_ + rr, y_ - rr * 0.5), (x_ + rr * 0.6, y_ + rr * 0.4)]),
-                    I["smoke"] if j % 2 == 0 else I["smoke_sh"])
-                x_ += 9 + r_.uniform(0, 3)
-                y_ -= 7
+            pts_l, pts_r = [], []
+            for j in range(7):
+                u = j / 6
+                cx_ = x_ + 20 * u ** 1.6 + 2.0 * math.sin(u * 7 + k)
+                cy_ = y_ - 26 * u
+                w_ = 1.4 + 2.6 * u
+                pts_l.append((cx_ - w_, cy_))
+                pts_r.append((cx_ + w_ * 0.8, cy_ + 1.5))
+            s.p(smooth_path(pts_l + pts_r[::-1]), I["smoke_sh"])
     if night:
         with galib.mark(s, "village-lamps", "lights"):
             for (lx, ly) in ((228, WATER - 22), (402, WATER - 30)):
