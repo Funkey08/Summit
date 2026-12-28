@@ -205,7 +205,7 @@ struct AtlasSheet: View {
         .accessibilityLabel("\(m.name) climb sheet")
     }
 
-    /// The close mark: a small paper disc with an ink cross on the sheet's top corner.
+    /// The close mark: a small paper disc with an ink cross beside the sheet's top corner.
     private var closeMark: some View {
         Button { close() } label: {
             Image(systemName: "xmark")
@@ -224,7 +224,8 @@ struct AtlasSheet: View {
         .buttonStyle(PressableStyle())
         .accessibilityLabel("Close the climb sheet")
         .help("Close (Esc)")
-        .offset(x: 12, y: -12)
+        // Beside the sheet's top corner, on the Atlas strip, clear of the tape.
+        .offset(x: 42, y: 0)
     }
 
     /// Begin: the plan sheet's Begin (flat accent block, ink type), on the same permit path.
