@@ -191,7 +191,10 @@ def build(p, night):
     sc.add(band(mx, my, my + 3 + 2 * np.sin(mx / 23.0) ** 2), p["river"])
     sc.add([scallop(780, 650, 40, 7, lobes=5, depth=0.12), scallop(930, 642, 30, 6, lobes=5, depth=0.12)], p["meadow"])
     if night:
-        sc.add([circle(880 + i * 9, 660 + (i % 2) * 3, 1.6, n=8) for i in range(6)], p["lamp"])
+        # valley lights far below: Curry Village and Yosemite Village, and a car's headlights on the valley road
+        sc.add([circle(880 + i * 9, 660 + (i % 2) * 3, 1.8, n=8) for i in range(6)], p["lamp"])
+        sc.add([circle(690 + i * 8, 650 + (i % 3) * 2.5, 1.7, n=8) for i in range(7)], p["lamp"])
+        sc.add([circle(774, 664, 1.5, n=8), circle(780, 664, 1.5, n=8)], p["lamp"])
     # Glacier Point: pale granite apron with slabs, the railing, pines, manzanita, visitors, ravens, a deer
     gx = np.linspace(-20, W + 20, 400)
     gy = 690 - 40 * np.clip((380 - gx) / 380, 0, 1) ** 1.3 + 4 * np.sin(gx / 37.0) + 2 * np.sin(gx / 11.0)
