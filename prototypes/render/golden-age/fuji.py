@@ -713,7 +713,10 @@ def build(mode, W, H):
         mopen(s, f"rowboat-{bx_}", "boats")
         s.p(path([(bx_ - bw / 2, by_ + 1), (bx_ + bw * 0.4, by_ + 1), (bx_ + bw * 0.45, by_ + 5), (bx_ - bw * 0.45, by_ + 5)]),
             dark, 'fill-opacity="0.25"')
-        kj.rowboat(s, bx_, by_, bw, J["boat"], bx_, flip=flip)
+        if bx_ == 1040:   # c4: the farther boat is a different type (no copy of the near rowboat)
+            kj.angler_boat(s, bx_, by_, bw * 0.9, J["boat"], bx_, flip=flip)
+        else:
+            kj.rowboat(s, bx_, by_, bw, J["boat"], bx_, flip=flip)
         mclose(s)
     mopen(s, "swan-boat", "boats")
     s.p(path([(588, 762), (628, 762), (624, 766), (592, 766)]), dark, 'fill-opacity="0.2"')

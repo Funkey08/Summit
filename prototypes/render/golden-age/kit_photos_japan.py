@@ -351,6 +351,29 @@ def rowboat(svg, x, y, L, I, seed, flip=1):
                     (ox + 1.2, y - 11 * k)]), I["oar"])
 
 
+def angler_boat(svg, x, y, L, I, seed, flip=1):
+    """g-details-b c4 (audit: the two rowboats were the same boat and boatman copied at two sizes): a second boat
+    type, drifting with its oars shipped: a squarer flat-bottomed punt seen more end-on (short and deep), a seated
+    figure with a sun hat at the stern and a second, smaller hatless figure at the bow; inks as rowboat."""
+    k = L / 40.0
+    f = flip
+    svg.p(path([(x - L / 2, y - 8 * k), (x + L / 2, y - 9 * k), (x + L * 0.46, y), (x - L * 0.4, y)]), I["hull2"])
+    svg.p(path([(x - L / 2, y - 8 * k), (x + L / 2, y - 9 * k), (x + L * 0.48, y - 6.5 * k), (x - L * 0.46, y - 5.6 * k)]), I["hull"])
+    svg.p(path([(x - L / 2, y - 8 * k), (x + L / 2, y - 9 * k), (x + L * 0.5, y - 8 * k), (x - L * 0.5, y - 7.1 * k)]), I["gunwale"])
+    # shipped oars lying along the gunwale
+    svg.p(path([(x - L * 0.38, y - 9.4 * k), (x + L * 0.42, y - 10.4 * k), (x + L * 0.42, y - 9.2 * k), (x - L * 0.38, y - 8.4 * k)]), I["oar"])
+    # stern figure, seated, broad sun hat
+    sx_ = x - f * L * 0.22
+    svg.p(path([(sx_ - 3.6 * k, y - 8 * k), (sx_ - 2.6 * k, y - 16 * k), (sx_ + 2.6 * k, y - 16 * k), (sx_ + 3.6 * k, y - 8 * k)]), I["man"])
+    svg.p(_lobe(sx_, y - 18 * k, 2.3 * k, 2.3 * k, _rng(seed), n=7, jit=0.05), I["man"])
+    svg.p(path([(sx_ - 5.4 * k, y - 18.6 * k), (sx_ - 2.4 * k, y - 21 * k), (sx_ + 2.4 * k, y - 21 * k), (sx_ + 5.4 * k, y - 18.6 * k)]), I["hat"])
+    # bow figure, smaller, bare head, leaning forward
+    bx_ = x + f * L * 0.24
+    svg.p(path([(bx_ - 2.8 * k, y - 9 * k), (bx_ - 1.2 * k + f * 1.2 * k, y - 14.5 * k), (bx_ + 2.2 * k + f * 1.2 * k, y - 14.5 * k),
+                (bx_ + 2.8 * k, y - 9 * k)]), I["man"])
+    svg.p(_lobe(bx_ + f * 1.6 * k, y - 16.4 * k, 1.9 * k, 1.9 * k, _rng(seed + 1), n=7, jit=0.05), I["man"])
+
+
 def swan_boat(svg, x, y, L, I, flip=1):
     """Kawaguchiko's white swan pedal boat: a round white hull-body, a raised folded wing with a shaded underside,
     an S-neck and head with an orange bill. I: white, white2, shade, bill, dark."""
