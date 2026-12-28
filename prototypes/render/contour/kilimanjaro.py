@@ -266,6 +266,9 @@ def bank(img, sc, st, ss, terr, wat):
     return img
 
 
+NIGHT["snow_hyps"] = HYPS_DAY   # c5: judge snow on the day ramp (no lines or band steps on night snow)
+
+
 def main():
     t0 = time.time()
     # poster licence: heights x1.3 so Kibo stands as the hero over the plain

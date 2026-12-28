@@ -125,6 +125,13 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
     band = np.floor(h / step)
     hb = (band + 0.5) * step
     col = ramp(st["hyps"], hb)                       # stepped hypsometric tint
+    # c5: on snow the band steps read as stripes: snow (judged on the day ramp, so night snow counts too) takes the
+    # smooth ramp colour instead of the stepped band
+    hyc = ramp(st.get("snow_hyps", st["hyps"]), hb)
+    snow_w0 = np.clip((hyc.min(axis=-1) - 185.0) / 25.0, 0, 1) * (terr if st.get("snow_nolines", True) else 0)
+    del hyc
+    if snow_w0.any():
+        col = mix(col, ramp(st["hyps"], h), snow_w0)
     # a little light/shade tint so forms read (shade leans to the shade hue, light to the light hue)
     lam = F.light(sc, st["sun_az"], st["sun_alt"])
     lam = np.clip(lam, -0.2, 1.0)
@@ -257,8 +264,7 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
             col[shd] = mix(col[shd], np.array(hero["shade"], float), hero.get("amt", 0.8))
     # c5: snow weight (0..1) so contour lines never stripe a snow cap: explicit cap/snowfield masks plus the hypsometric
     # bands that are already white (all three channels high)
-    hyc = ramp(st["hyps"], hb)
-    snow_w = np.clip((hyc.min(axis=-1) - 185.0) / 25.0, 0, 1)
+    snow_w = snow_w0.astype(float)
     if snow_mask is not None:
         snow_w = np.maximum(snow_w, m1.astype(float))
         snow_w = np.maximum(snow_w, m2 * 0.6)
@@ -268,7 +274,6 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
         snow_w = np.where(rk, 0.0, snow_w)
     snow_w *= terr
     snow_keep = (1.0 - 0.94 * snow_w) if st.get("snow_nolines", True) else 1.0
-    del hyc
     # distance haze in a few steps
     hz = np.digitize(dist, np.array(st["haze_km"]) * 1000.0)
     ha = np.array(st["haze_amt"])[hz]

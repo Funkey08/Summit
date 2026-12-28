@@ -221,6 +221,9 @@ def glyphs():
     return g
 
 
+NIGHT["snow_hyps"] = HYPS_DAY   # c5: judge snow on the day ramp (no lines or band steps on night snow)
+
+
 def main():
     t0 = time.time()
     C.F.PEAKS["table-mountain"]["water"] = dict(probe=(-33.86, 18.45))

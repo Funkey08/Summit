@@ -144,6 +144,9 @@ def bank(img, sc, st, ss, terr, wat):
     return img
 
 
+NIGHT["snow_hyps"] = HYPS_DAY   # c5: judge snow on the day ramp (no lines or band steps on night snow)
+
+
 def main():
     t0 = time.time()
     sc = C.F.Scene("fuji", fov=28.0, exag=1.3, summit_x=0.62, summit_y=0.20)

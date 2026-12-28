@@ -180,6 +180,9 @@ def post(img, sc, st, ss, terr, wat):
     return bank(face(img, sc, st, ss, terr, wat), sc, st, ss, terr, wat)
 
 
+NIGHT["snow_hyps"] = HYPS_DAY   # c5: judge snow on the day ramp (no lines or band steps on night snow)
+
+
 def main():
     t0 = time.time()
     # Glacier Point (the data view, references/half-dome/ref-1): the sheer face in profile reads at once; the valley
