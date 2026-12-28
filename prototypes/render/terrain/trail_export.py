@@ -30,7 +30,8 @@ MEDIA = os.environ.get("TRAIL_MEDIA")
 SCRATCH = os.environ.get("TRAIL_SCRATCH", "/Users/fmava/.hermes/cache/scratch/summit-night/F-terrain-eve/trail")
 MODS = {"fuji": "fuji", "matterhorn": "matterhorn", "kilimanjaro": "kilimanjaro", "everest": "everest",
         "ama-dablam": "ama_dablam", "table-mountain": "table_mountain", "half-dome": "half_dome",
-        "rainier": "rainier", "denali": "denali", "aoraki": "aoraki", "mount-kenya": "mount_kenya", "teide": "teide"}
+        "rainier": "rainier", "denali": "denali", "aoraki": "aoraki", "mount-kenya": "mount_kenya", "teide": "teide",
+        "kinabalu": "kinabalu"}
 # per-peak mask radius around the route (m) and extras-diff threshold
 RADIUS = {"default": 2500.0}
 # Per-peak route rules (evening cycle 3, lead's mask rule: white only where the route really shows on the hero):
