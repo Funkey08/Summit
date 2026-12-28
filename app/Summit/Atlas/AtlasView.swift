@@ -476,14 +476,17 @@ struct RoutePanel: View {
                             .lineLimit(1)
                     }
                     .padding(.top, 2)
-                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
-                        GridRow {
-                            rowLabel("Summit"); rowValue(f.summit)
-                            rowLabel("Set off"); rowValue(f.setOff)
+                    // Two fact pairs; the right pair starts on Begin's left edge (x 250 of the
+                    // 400 pt column, Begin is 150 wide) so it lines up with a real column.
+                    HStack(alignment: .top, spacing: 0) {
+                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
+                            GridRow { rowLabel("Summit"); rowValue(f.summit) }
+                            GridRow { rowLabel("Climb"); rowValue(f.gain) }
                         }
-                        GridRow {
-                            rowLabel("Climb"); rowValue(f.gain)
-                            rowLabel("Top"); rowValue(f.top)
+                        .frame(width: 250, alignment: .leading)
+                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
+                            GridRow { rowLabel("Set off"); rowValue(f.setOff) }
+                            GridRow { rowLabel("Top"); rowValue(f.top) }
                         }
                     }
                     .padding(.top, 10)
