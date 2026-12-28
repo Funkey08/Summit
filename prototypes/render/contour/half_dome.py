@@ -56,10 +56,10 @@ _HERO = dict(latlon=(37.7459, -119.5332), r=820, h_min=1750, sun_az=200, sun_alt
              # the sheer face as seen from Glacier Point (traced from the c4 first light test), offsets from the summit
              face_poly=[(-22, 3), (32, 0), (72, 18), (67, 103), (32, 183), (-28, 273), (-68, 363), (-78, 403),
                         (-168, 403), (-128, 273), (-68, 133)])
-DAY["hero"] = dict(_HERO, lit=(240, 230, 210), shade=(132, 134, 166), quiet=dict(col=(170, 168, 156), amt=0.45, h_min=1450))
-NIGHT["hero"] = dict(_HERO, lit=(168, 176, 222), shade=(54, 58, 98), quiet=dict(col=(50, 56, 86), amt=0.45, h_min=1450))
+DAY["hero"] = dict(_HERO, lit=(240, 230, 210), shade=(132, 134, 166), quiet=dict(col=(170, 168, 156), amt=0.45, h_min=1450, dfar=12.0))
+NIGHT["hero"] = dict(_HERO, lit=(168, 176, 222), shade=(54, 58, 98), quiet=dict(col=(50, 56, 86), amt=0.45, h_min=1450, dfar=12.0))
 DUSK["hero"] = dict(_HERO, sun_az=275, sun_alt=6, lit=(255, 192, 150), shade=(118, 100, 158),
-                    quiet=dict(col=(170, 150, 170), amt=0.4, h_min=1450))
+                    quiet=dict(col=(170, 150, 170), amt=0.4, h_min=1450, dfar=12.0))
 
 # raised valley-floor meadow (poster licence) with the Merced winding across it
 _CX = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
