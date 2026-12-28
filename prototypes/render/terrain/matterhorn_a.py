@@ -170,7 +170,7 @@ def land_detail(img, sc, lab, R, tod, s):
                    near_far_m=(250.0, 6500.0), keep=0.55, fade=0.6,
                    strength=0.55 if tod == "night" else 1.0,
                    lip_rgb=(170, 176, 230) if tod == "night" else (255, 236, 206), vary=True,
-                   bend=2.4, space_jit=0.45, min_px=40)     # c4: ledges curve with the face, uneven spacing
+                   bend=1.4, space_jit=0.22, min_px=24)     # c4: ledges curve with the face, uneven spacing
     fo = (mat == T.FOREST) & (d < 15000)
     # lichen and rust on the near crag (notes: Riffelhorn serpentinite with pale lichen patches and rust streaks):
     # small irregular clusters of 3 lobes, sized by nearness, by day only

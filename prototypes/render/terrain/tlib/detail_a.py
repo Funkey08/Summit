@@ -165,11 +165,10 @@ def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near
     warp = 0.22 * np.sin(xx / (70 * s) + ph[0]) + 0.12 * np.sin(xx / (29 * s) + yy / (90 * s) + ph[1])
     if bend != 1.0:
         warp = warp * bend
-    if space_jit:
-        st_s = st_s * (1.0 + space_jit * (0.6 * np.sin(xx / (83 * s) + yy / (61 * s) + ph[3])
-                                          + 0.4 * np.sin(xx / (37 * s) - yy / (113 * s) + ph[2])))
     es = ndi.uniform_filter(e, 9)
     u = (yy - tilt * xx) / st_s + warp + elev_w * es / np.maximum(ndi.uniform_filter(sp_m, 31), 0.5)
+    if space_jit:      # monotone remap of the contour coordinate: ledge spacing swells and pinches from ledge to ledge
+        u = u + space_jit * np.sin(2 * np.pi * u / 3.7 + ph[3]) + 0.5 * space_jit * np.sin(2 * np.pi * u / 1.9 + ph[2])
     fr = u - np.floor(u)
     band = np.floor(u).astype(np.int64)
     # segment breaks: per ledge a 1-D noise along x decides which stretches exist; with `vary` each ledge gets its
