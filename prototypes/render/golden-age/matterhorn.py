@@ -138,7 +138,7 @@ def build(mode, W, H):
     # redrawn foreground)
     import kit_posters as _kp
     _kp.crayon(s, east, (0, sy + 40, sx + 340, sy + 480), c["east_dark"], 701, step=14, ln=(22, 44), wd=3.2,
-               slope=-0.17, density=0.3)
+               slope=-0.17, density=0.22)
     y = sy + 78
     while y < sy + 380:
         x = sx - 330 + rng.uniform(0, 60)
@@ -161,7 +161,7 @@ def build(mode, W, H):
     # g-details-a: crayon grain on the shade face too (fall lines leaning down-right), under its snow bands
     _mk = [k_ for k_ in PAL if PAL[k_] is c][0]
     _kp.crayon(s, north, (sx - 20, sy + 20, 1600, 800), dict(noon="#36467f", night="#6068a6", dawn="#40428a")[_mk], 702,
-               step=14, ln=(22, 44), wd=3.2, slope=0.55, density=0.28)
+               step=14, ln=(22, 44), wd=3.2, slope=0.55, density=0.2)
     y = sy + 30
     while y < sy + 420:
         x = sx
@@ -281,6 +281,8 @@ def build(mode, W, H):
                   f'y2="{WATER + 150}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
                   f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.85"/></linearGradient>')
     s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
+    if not night:   # sparse sun glints on the open water (marked; longer near, shorter far)
+        galib.glints(s, {"glint": "#e6f0f4"}, 1170, WATER + 30, WATER + 130, 80, 200, 77, name="lake-glints", n=16)
 
     # ---- the village shelf on the left shore, drawn after the mirror (its mirrored lens read as a flat green band);
     # a short dark ragged reflection of its bank seats it on the water
