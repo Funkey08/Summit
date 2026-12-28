@@ -393,6 +393,20 @@ def extras(style, mo):
                      (pcx - pw, pcy + ph * 0.9)]
             dr.polygon(wall_, fill=ik["granite"][1])
             dr.polygon(lawn, fill=ik["kikuyu"][2])
+            # c3 (lead: 'plaza a flat box'): the plaza steps down in three level lawns (ref-1: sunken middle
+            # terrace), each with a lit granite riser on its front edge and a darker shade lawn band, plus the
+            # lone huayruro tree; the outline wavers with the saddle
+            for s, (fy, fx0, fx1) in enumerate(((-0.55, -0.72, 0.8), (0.0, -0.9, 0.9), (0.5, -0.85, 0.66))):
+                yy = pcy + ph * fy
+                xx0, xx1 = pcx + pw * fx0, pcx + pw * fx1
+                dr.polygon([(xx0, yy), (xx1, yy - ph * 0.08), (xx1 - pw * 0.04, yy + ph * 0.22),
+                            (xx0 + pw * 0.03, yy + ph * 0.3)], fill=ik["granite"][2] if tod != "night" else
+                           ik["granite"][1])
+                dr.polygon([(xx0 + pw * 0.03, yy + ph * 0.3), (xx1 - pw * 0.04, yy + ph * 0.22),
+                            (xx1 - pw * 0.1, yy + ph * 0.42), (xx0 + pw * 0.08, yy + ph * 0.48)], fill=ik["kikuyu"][1])
+            tx, ty = pcx + pw * 0.35, pcy - ph * 0.2
+            dr.rectangle([tx - 1.5, ty - ph * 0.9, tx + 1.5, ty], fill=ik["granite"][0])
+            dr.ellipse([tx - ph * 0.7, ty - ph * 1.6, tx + ph * 0.7, ty - ph * 0.6], fill=ik["kikuyu"][0])
             # the agricultural terraces stepping down the citadel's west flank (ref-1, left): broad treads with
             # lit granite risers, narrowing upward, each bowed with the slope; drawn top first
             kj = ik["kikuyu"]
@@ -452,8 +466,9 @@ def extras(style, mo):
         img = T.shore_bank(img, ik["bank"], 0.94, seed=5, tufts=False)
         dr = ImageDraw.Draw(img)
         # c2 (lead: 'hut far too big'): the Guardhouse at the citadel's house scale (x1.6 for its nearer row)
-        gw = 1.6 * max([w for _, _, w in placed] or [0.03 * W])
-        guardhouse(dr, 0.86 * W, 0.945 * H, gw, ik)
+        # c3 (lead: 'hut bottom right too big'): the Guardhouse at the nearest citadel house size, capped
+        gw = min(0.045 * W, 1.05 * max([w for _, _, w in placed] or [0.03 * W]))
+        guardhouse(dr, 0.9 * W, 0.945 * H, gw, ik)
         lay = mo.layer(img)
         dl = ImageDraw.Draw(lay)
         for lx, ly, lh, fc in ((0.12, 0.93, 0.045, 1), (0.17, 0.925, 0.04, -1), (0.55, 0.935, 0.042, 1)):
