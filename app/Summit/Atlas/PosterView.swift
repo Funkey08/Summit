@@ -37,6 +37,10 @@ struct PosterView: View {
     /// How far the panel has opened (0...1): the `shown` animation, or a snapshot frame of it.
     private var g: Double { model.snapshotPosterGrow ?? (shown ? 1 : 0) }
 
+    /// The form's own fade: it starts once the art is past the form's side (snapshot frames map
+    /// the grow's second half to 0...1; live, a delayed ease-out on `shown`).
+    private var formG: Double { model.snapshotPosterGrow.map { max(0, ($0 - 0.5) / 0.5) } ?? (shown ? 1 : 0) }
+
     var body: some View {
         GeometryReader { geo in
             let l = Self.layout(in: geo.size)
@@ -98,8 +102,10 @@ struct PosterView: View {
                     .accessibilityLabel("Poster of \(m.name)")
                 form(m, compact: l.compact)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .opacity(g)
-                    .offset(x: reduceMotion ? 0 : -10 * (1 - g))
+                    // The form waits until the growing art has passed over it (no art over half-faded type).
+                    .opacity(formG)
+                    .offset(x: reduceMotion ? 0 : -10 * (1 - formG))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.22).delay(0.16), value: shown)
             }
             .padding(pad)
             closeMark
