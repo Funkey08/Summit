@@ -320,6 +320,40 @@ def scene(pr, tod, d):
     larch(958, 706, 104)
     larch(1004, 706, 140)
     larch(1200, 700, 84)
+    # a Valais hamlet on the left bank under the Riffelhorn: white chapel with a steeple, two dark timber
+    # chalets on stone plinths, golden larches between them (the left hill was an empty brown mass)
+    def chalet(x, base, w, h):
+        pr.rect("K", x - w * 0.55, base - h * 0.25, x + w * 0.55, base, 0.5)  # plinth
+        for k in ("B", "R", "Y", "K"):
+            pr.rect(k, x - w * 0.5, base - h, x + w * 0.5, base - h * 0.25, 0.0)
+        if night:
+            pr.rect("K", x - w * 0.5, base - h, x + w * 0.5, base - h * 0.25, 0.8)
+        else:
+            pr.rect("R", x - w * 0.5, base - h, x + w * 0.5, base - h * 0.25, 0.85)
+            pr.rect("K", x - w * 0.5, base - h, x + w * 0.5, base - h * 0.25, 0.55)
+        pr.poly("K", [(x - w * 0.68, base - h + 2), (x + w * 0.68, base - h + 2), (x, base - h - w * 0.42)], 1.0)
+        for wx in (-0.28, 0.08):
+            win = (x + wx * w, base - h * 0.78, x + wx * w + w * 0.18, base - h * 0.55)
+            for k in ("R", "K"):
+                pr.rect(k, *win, val=0.0)
+            pr.rect("Y" if night else "K", *win, val=1.0 if night else 0.0)
+
+    chalet(205, LIP + 2, 34, 36)
+    chalet(420, LIP + 2, 30, 32)
+    larch(250, LIP + 2, 70)
+    larch(470, LIP + 2, 58)
+    larch(150, LIP + 2, 52)
+    chx, chb = 330, LIP + 2  # chapel: paper walls, steeple, slate roof
+    for k in ("B", "R", "Y", "K"):
+        pr.rect(k, chx - 18, chb - 34, chx + 18, chb, 0.0)
+        pr.rect(k, chx - 30, chb - 62, chx - 16, chb, 0.0)
+    if night:
+        pr.rect("B", chx - 30, chb - 62, chx + 18, chb, 0.55)
+        pr.rect("R", chx - 30, chb - 62, chx + 18, chb, 0.5)
+    pr.poly("K", [(chx - 22, chb - 32), (chx + 22, chb - 32), (chx + 14, chb - 48), (chx - 14, chb - 48)], 0.8)
+    pr.poly("K", [(chx - 32, chb - 60), (chx - 14, chb - 60), (chx - 23, chb - 86)], 1.0)
+    pr.rect("K", chx - 4, chb - 16, chx + 4, chb, 1.0)  # door
+    pr.rect("Y" if night else "K", chx - 26, chb - 52, chx - 20, chb - 44, 1.0)  # belfry window
     shore = [(-10, LB - 4), (400, LB - 10), (800, LB - 2), (1200, LB - 8), (1610, LB - 14), (1610, 900), (-10, 900)]
     for k in ("B", "R", "Y", "K"):
         pr.poly(k, shore, 0.0)
