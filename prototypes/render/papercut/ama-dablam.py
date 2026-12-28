@@ -17,7 +17,7 @@ from everest import flag_string, lodge, runs, slope_shade, smooth, stupa, yak
 NOON = dict(
     sky0="#e2e9ea", sky1="#bed6e4", sky2="#9cc1dc", sun="#fae3a0", sun2="#f6d27e",
     far="#b9c6d6", far_snow="#eef2f6",
-    rock="#a9afbb", rock_sh="#8e95a5", rock2="#c3c8d1", snow="#fbfbf8", snow_sh="#d5deea", flute="#e6ecf3", ice="#dfe9f1",
+    rock="#959cab", rock_sh="#7f8697", rock2="#b1b7c2", snow="#fbfbf8", snow_sh="#d5deea", flute="#e6ecf3", ice="#dfe9f1",
     spur="#6b5a45", spur2="#7f6a4c", spur_sh="#56483a", lspur="#5d5a58", lspur_sh="#4a4746", scrub="#4e4a36",
     fir="#2f4a3a", fir2="#3b5a45",
     meadow="#b89a5c", meadow2="#a68a50", meadow3="#8f7642", trail="#cdb684",
@@ -55,7 +55,7 @@ DAWN = dict(NOON,
 # skyline traced from ref-1 (960x720): (ref x, ref y)
 REF = [(-260, 640), (-40, 530), (0, 495), (60, 452), (110, 410), (150, 372), (190, 330), (222, 290), (248, 262), (268, 250),
        (296, 247), (318, 258), (346, 272), (372, 288), (400, 293), (428, 288), (448, 276), (458, 260), (476, 249),
-       (500, 236), (522, 214), (548, 182), (574, 152), (600, 130), (622, 118), (640, 116), (662, 122), (676, 145),
+       (500, 236), (522, 214), (548, 182), (574, 152), (600, 132), (620, 122), (634, 114), (650, 122), (666, 132), (678, 150),
        (690, 182), (704, 212), (722, 246), (746, 284), (772, 318), (800, 344), (830, 360), (870, 372), (930, 380),
        (1010, 392)]
 SUM_REF = (634, 116)
