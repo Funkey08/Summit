@@ -10,6 +10,9 @@ left margins; every file is <= 960 px wide, so vision_analyze shows it unscaled.
 of the before image is stacked above (BEFORE) the image (AFTER). Bands are taken from IMG (the after image).
 --tiles adds DIR/<prefix>-tile<i>-<score>.png: the 3 blockiest 96x96 foreground tiles of IMG (detail.py
 blocky_tiles) with 48 px of context, 2x.
+--carpets adds DIR/<prefix>-carpet-<band><i>-n<marks>.png: up to 2 flagged carpet tiles per band (detail.py carpet,
+STYLE 17.5), or the band's densest tile ("densest-...") when none is flagged, 48 px of context, 2x.
+Use --bands none to write only the tile crops.
 """
 import os
 import sys
@@ -69,6 +72,9 @@ def main():
     tiles = "--tiles" in args
     if tiles:
         args.remove("--tiles")
+    carpets = "--carpets" in args
+    if carpets:
+        args.remove("--carpets")
     img = args[0]
     os.makedirs(out_dir, exist_ok=True)
     im = load(img)
@@ -78,12 +84,21 @@ def main():
     bim = load(before) if before else None
     written = []
     windows = []
+    r = detail.measure(img) if (tiles or carpets) else None
     if tiles:                                   # the 3 blockiest 96x96 foreground tiles, 48 px of context around
-        r = detail.measure(img)
         for i, (x, y, s) in enumerate(r["blocky_tiles"]):
             x0, y0 = max(0, x - 48), max(0, y - 48)
             windows.append((f"tile{i + 1}-{s:.2f}", x0, y0, min(1280, x + 144), min(820, y + 144)))
+    if carpets:                                 # up to 2 flagged carpet tiles per band (else its densest tile)
+        for b, v in (r.get("carpet") or {}).items():
+            for i, row in enumerate((v["at"] or ([v["densest"]] if v.get("densest") else []))[:2]):
+                x, y = row[0], row[1]
+                x0, y0 = max(0, x - 48), max(0, y - 48)
+                tag = "carpet" if v["at"] else "densest"
+                windows.append((f"{tag}-{b}{i + 1}-n{row[2]}", x0, y0, min(1280, x + 144), min(820, y + 144)))
     for b in bands:
+        if b not in detail.REGIONS:
+            continue
         reg = lab == detail.REGIONS.index(b) + 1
         rows = np.nonzero(reg.any(1))[0]
         if not len(rows):
