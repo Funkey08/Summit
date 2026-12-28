@@ -183,8 +183,8 @@ def build(mode, W, H):
                     avoid=lambda x, y: math.hypot(x - 700, y - 150) < 100)
         # the Southern Cross with the Pointers (Alpha/Beta Centauri), upper right, outside the title box
         with g.mark(s, "southern-cross", "stars"):
-            for (x, y, r) in [(1250, 92, 5.2), (1262, 196, 5.6), (1206, 140, 4.6), (1306, 132, 4.2), (1276, 158, 2.6),
-                              (1420, 236, 5.6), (1376, 212, 4.6)]:
+            for (x, y, r) in [(1250, 92, 7.0), (1262, 196, 7.6), (1206, 140, 6.2), (1306, 132, 5.6), (1276, 158, 3.4),
+                              (1110, 206, 7.4), (1160, 180, 6.2)]:
                 s.circle(x, y, r, P["star"])
                 s.p(f"M{x - r * 2.6},{y} L{x},{y - 1.3} L{x + r * 2.6},{y} L{x},{y + 1.3} Z "
                     f"M{x},{y - r * 2.6} L{x + 1.3},{y} L{x},{y + r * 2.6} L{x - 1.3},{y} Z", P["star"], 'fill-opacity="0.8"')
