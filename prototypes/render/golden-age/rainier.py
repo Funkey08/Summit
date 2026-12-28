@@ -167,18 +167,7 @@ def build(mode, W, H):
     for side, x0_, x1_, slope_ in ((-1, -40, sx, -1.9), (1, sx, 1640, 1.9)):
         kp.crayon(s, dd, (x0_, sy + 60, x1_, 560), c["rock2"], 71 + side, step=13, ln=(16, 34), wd=3.2,
                   slope=slope_, density=0.55)
-    rl2 = random.Random(23)
-    for (fx_, fw_, ln_, line_, _, _) in ribs:
-        for q in range(rl2.randint(2, 4)):
-            ly_ = line_ + rl2.uniform(14, max(16.0, 500 - line_))
-            if ly_ > 520:
-                continue
-            lx_ = fx_ + fw_ * rl2.uniform(1.0, 2.4) * (1 if fx_ > sx else -1)
-            lw_ = rl2.uniform(14, 30)
-            s.p(path([(lx_ - lw_ / 2, ly_), (lx_ + lw_ / 2, ly_ - lw_ * 0.12), (lx_ + lw_ / 2 - 2, ly_ + 3.2),
-                      (lx_ - lw_ / 2 + 3, ly_ + 3.6)]), c["rock2"])
-            s.p(path([(lx_ - lw_ / 2 + 1, ly_ - 0.4), (lx_ + lw_ / 2 - 1, ly_ - lw_ * 0.12 - 0.4),
-                      (lx_ + lw_ / 2 - 3, ly_ - lw_ * 0.12 - 3.0), (lx_ - lw_ / 2 + 3, ly_ - 2.6)]), c["rock_lit"])
+    # (c3: ledge steps across the cleavers read as pasted shelves at app size; the fall-line ribs carry the grain)
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
@@ -299,10 +288,13 @@ def build(mode, W, H):
     kr.spire_stand(s, -20, 1630, lambda x: near_y(x) + 4, (13, 25), K["fir_far"], 41, L=1, step=(5, 10),
                    w=(0.22, 0.3), gaps=())
     base2 = lambda x: WATER - 18 + 5 * math.sin(x / 83.0) + 3 * math.sin(x / 29.0)
-    # mid stand between the two (c3 first render: an empty dark slab lay between the far and the near stand)
-    mid_b = lambda x: near_y(x) + 4 + (base2(x) - near_y(x) - 4) * 0.5 + 4 * math.sin(x / 57.0)
-    kr.spire_stand(s, -20, 1630, mid_b, (20, 38), K["fir_far"], 43, L=1, step=(5, 11), w=(0.2, 0.27), clump=0.25,
-                   bench=False)
+    # mid stands between the two (c3: an empty dark slab lay between the far and the near stand): three rows of
+    # spires stepping down the slope, each nearer row taller and greener, dense enough that crowns ride on crowns
+    for k, f in enumerate((0.22, 0.47, 0.72)):
+        bf = (lambda f_: (lambda x: near_y(x) + 4 + (base2(x) - near_y(x) - 4) * f_ + 4 * math.sin(x / (41.0 + 17 * f_))))(f)
+        Rk = [galib.mix(a, b, f * 0.8) for a, b in zip(K["fir_far"], K["fir"])]
+        kr.spire_stand(s, -20, 1630, bf, (15 + 18 * f, 27 + 30 * f), Rk, 43 + k, L=1, step=(4, 8 + 3 * f),
+                       w=(0.2, 0.27), clump=0.15, bench=False)
     s.p(path([(x, base2(x) - 20) for x in range(-20, 1641, 40)] + [(1640, WATER + 2), (-20, WATER + 2)]), K["fir"][3])
     kr.spire_stand(s, -20, 1630, base2, (30, 62), K["fir"], 42, L=1, step=(5, 11), w=(0.17, 0.24), clump=0.3,
                    hemlock=K["hemlock"], bench=False)
