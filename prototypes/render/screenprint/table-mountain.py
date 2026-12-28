@@ -10,7 +10,7 @@ import sys
 import sp
 
 INKS = {
-    "noon": dict(paper="#F2E8D0", Y="#F0BD48", R="#DA4A2E", B="#3381C4", K="#1D2236"),
+    "noon": dict(paper="#FAF7F0", Y="#F0BD48", R="#DA4A2E", B="#3381C4", K="#1D2236"),
     "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
 }
 
@@ -53,7 +53,7 @@ def scene(pr, tod, d):
         pr.rect("B", 0, 0, 1600, 900, 0.6)
         pr.ellipse("B", 1230, 120, 44, val=0.0)
         pr.ellipse("Y", 1230, 120, 44, val=1.0)
-        for i in range(12):
+        for i in range(0):  # (clip-art sun rays dropped: a plain printed disc)
             a = i * math.pi / 6
             c, s_ = math.cos(a), math.sin(a)
             ray = [(1230 + 56 * c - 6 * s_, 120 + 56 * s_ + 6 * c), (1230 + 78 * c, 120 + 78 * s_), (1230 + 56 * c + 6 * s_, 120 + 56 * s_ - 6 * c)]
