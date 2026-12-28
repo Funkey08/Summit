@@ -8,8 +8,8 @@ white McMurdo Ice Shelf to a very low horizon with White Island a pale swell; a 
 Midnight sun: there is no dark night in late December, so 21:00 is the low gold evening sun from the WNW
 (behind the viewer) with long shadows and lit windows (notes, "What the scene gets wrong" 6).
 
-Motion (marked layers, see MOTION): skua glide, flag flutter on the station mast, vehicle crawl on the ice road,
-smoke/steam from the power plant stack.
+Motion (tlib.motion layers + <peak>-<hour>-motion.json): skuas cross, windsock flutter, truck cross on the ice road,
+steam (smoke) from the power plant stack, red-parka walkers cross.
 
 Run: TERRAIN_OUT=... nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs \
      --with pyproj python observation_hill.py [app] [wall]
@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
 from geo import elevation_angle, inverse, local_xy  # noqa: E402
+from tlib import motion  # noqa: E402
 
 PID = "observation-hill"
 GRAVEL = T.GRASS          # the GRASS slot carries McMurdo's dark gravel flats (no plants at all here)
@@ -77,7 +78,8 @@ def materials(sc, m):
         lee = 0.5 + 0.5 * np.cos(th - math.radians(215))
         hh = h[ok] + st["amp"] * g * (0.4 + 0.9 * lee) + 40 * lee
         # streaks: thin fall-line gullies, more on the lee (south-west) half, ragged lower ends
-        rag = 25.0 * np.sin(rr / 37.0 + 5.0 * th) + 18.0 * np.sin(rr / 23.0 - 7.0 * th)
+        rag = 25.0 * np.sin(rr / 37.0 + 5.0 * th) + 18.0 * np.sin(rr / 23.0 - 7.0 * th) \
+            + 45.0 * np.sin(7.0 * th + 1.0) + 30.0 * np.sin(13.0 * th + 2.0)     # each gully its own length
         s = (hh + rag > st["above"] + 60 - 50 * lee) & (sl[ok] < 40) & (g > 0.5)
         sub = mat[ok]
         sub[s] = T.SNOW
@@ -226,7 +228,7 @@ def skua(dr, x, y, s, col):
                 width=max(1, int(s * 0.08)))
 
 
-def extras(style):
+def extras(style, mo):
     st = style["bld"]
 
     def f(img, sc, lab, ss):
@@ -317,57 +319,73 @@ def extras(style):
                    (cx + r * 0.8, cy - r * 0.7), (cx + r * 1.1, cy)]
             dr.polygon(pts, fill=st["block"])
             dr.polygon([pts[1], pts[2], (cx - r * 0.2, cy - r * 0.5)], fill=st["block_lit"])
-        # two people in red parkas walking the ridge road toward Ob Hill (true size at ~120 m, x1.6)
-        for j, px_ in enumerate((0.235, 0.252)):
-            x = px_ * W
-            y = H * (0.952 + 0.004 * j)
-            ph = H * 0.034
-            dr.rectangle([x - ph * 0.17, y - ph * 0.78, x + ph * 0.17, y - ph * 0.36], fill=st["parka"])
-            dr.rectangle([x - ph * 0.14, y - ph * 0.36, x + ph * 0.14, y], fill=(40, 40, 46))
-            dr.ellipse([x - ph * 0.12, y - ph, x + ph * 0.12, y - ph * 0.76], fill=(236, 200, 170))
-        mark("walkers", "walk", 20.0, [(0.235, 0.952), (0.30, 0.95)])
-        # an orange Delta-style truck on the ice road toward the shelf (moves)
-        tp = ground_pts(sc, lab, np.random.default_rng(17), 1, 900, 1400, 5, 40, 5, 0.66, 0.74)
-        if tp:
-            x, y, d = tp[0]
-            k = px_m(sc, d) * 1.5
-            dr.rectangle([x, y - 3.2 * k, x + 7 * k, y - 0.9 * k], fill=st["truck"])
-            dr.rectangle([x + 4.8 * k, y - 4.4 * k, x + 7 * k, y - 3.2 * k], fill=st["truck"])
-            for wx in (x + 1.2 * k, x + 5.6 * k):
-                dr.ellipse([wx - 0.9 * k, y - 1.8 * k, wx + 0.9 * k, y], fill=(30, 30, 34))
-            mark("truck", "drive", 40.0, [(x / W, y / H), ((x + 120) / W, y / H)])
         # --- Scott's cross on the summit -----------------------------------------------------------------
         scott_cross(dr, sc, st)
-        # --- motion layers -------------------------------------------------------------------------------
-        # an orange windsock on a mast at the station (moves with the wind)
+        # --- motion layers (tlib.motion: each moving thing in its own RGBA layer, marked) ----------------
+        def layer():
+            lay = mo.layer(img)
+            return lay, ImageDraw.Draw(lay)
+        # two people in red parkas walking the ridge road toward Ob Hill (true size at ~120 m, x1.6)
+        lay, ld = layer()
+        for j, px_ in enumerate((0.045, 0.062)):
+            x = px_ * W
+            y = H * (0.905 + 0.004 * j)
+            ph = H * 0.034
+            ld.rectangle([x - ph * 0.17, y - ph * 0.78, x + ph * 0.17, y - ph * 0.36], fill=st["parka"])
+            ld.rectangle([x - ph * 0.14, y - ph * 0.36, x + ph * 0.14, y], fill=(40, 40, 46))
+            ld.ellipse([x - ph * 0.12, y - ph, x + ph * 0.12, y - ph * 0.76], fill=(236, 200, 170))
+        img = mo.mark("walkers", lay, img, dict(kind="cross", period_s=60, path=[[0.045, 0.905], [0.11, 0.90]]),
+                      depth="foreground")
+        # an orange Delta-style truck on the ice road toward the shelf
+        tp = ground_pts(sc, lab, np.random.default_rng(17), 1, 900, 1400, 5, 40, 5, 0.66, 0.74)
+        if tp:
+            lay, ld = layer()
+            x, y, d = tp[0]
+            k = px_m(sc, d) * 1.5
+            ld.rectangle([x, y - 3.2 * k, x + 7 * k, y - 0.9 * k], fill=st["truck"])
+            ld.rectangle([x + 4.8 * k, y - 4.4 * k, x + 7 * k, y - 3.2 * k], fill=st["truck"])
+            for wx in (x + 1.2 * k, x + 5.6 * k):
+                ld.ellipse([wx - 0.9 * k, y - 1.8 * k, wx + 0.9 * k, y], fill=(30, 30, 34))
+            img = mo.mark("truck", lay, img, dict(kind="cross", period_s=40,
+                                                  path=[[x / W, y / H], [(x + 0.06 * W) / W, y / H]]), depth="land")
+        # an orange windsock on a mast at the station (mast still, sock flutters)
+        dr = ImageDraw.Draw(img)
         pts = ground_pts(sc, lab, np.random.default_rng(9), 1, 600, 900, 10, 50, 6, 0.40, 0.50)
         if pts:
             fx, fy, fd = pts[0]
             k = px_m(sc, fd) * 1.4
             top = fy - 10 * k
             dr.line([(fx, fy), (fx, top)], fill=st["pole"], width=max(2, int(ss)))
+            lay, ld = layer()
             sw, sh_ = 4.0 * k, 1.2 * k
             for i in range(4):
                 x0 = fx + i * sw / 4
                 a, b = 0.1 * i * sh_ / 2, 0.1 * (i + 1) * sh_ / 2
-                dr.polygon([(x0, top + a), (x0 + sw / 4, top + b), (x0 + sw / 4, top + sh_ - b),
+                ld.polygon([(x0, top + a), (x0 + sw / 4, top + b), (x0 + sw / 4, top + sh_ - b),
                             (x0, top + sh_ - a)], fill=st["sock"][i % 2])
-            mark("windsock", "flutter", 1.2, [(fx / W, top / H)])
-        # steam from the power plant
+            img = mo.mark("windsock", lay, img, dict(kind="flutter", period_s=1.2, path=[[fx / W, top / H]]),
+                          depth="land")
+        # steam from the power plant (stack still, plume smokes)
+        dr = ImageDraw.Draw(img)
         sp = ground_pts(sc, lab, np.random.default_rng(13), 1, 850, 1150, 8, 40, 6, 0.12, 0.45)
         if sp:
             x, y, d = sp[0]
             k = px_m(sc, d)
             dr.rectangle([x - 1.2 * k, y - 18 * k, x + 1.2 * k, y], fill=shade(BCOL[3], 0.2))
+            lay, ld = layer()
             for i in range(5):
                 r = (1.4 + i * 0.7) * k
                 cx, cy = x + i * 3.6 * k, y - 18 * k - r * 0.6 - i * 1.4 * k
-                dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=st["steam"])
-            mark("steam", "drift", 6.0, [(x / W, (y - 18 * k) / H), ((x + 20 * k) / W, (y - 40 * k) / H)])
+                ld.ellipse([cx - r, cy - r, cx + r, cy + r], fill=st["steam"])
+            img = mo.mark("steam", lay, img, dict(kind="smoke", period_s=6,
+                                                  path=[[x / W, (y - 18 * k) / H], [(x + 20 * k) / W, (y - 40 * k) / H]]),
+                          depth="land")
         # skuas over the station, in the sky right of the title area
+        lay, ld = layer()
         for (bx, by, bs) in [(0.82, 0.30, 0.016), (0.88, 0.26, 0.012), (0.70, 0.18, 0.010)]:
-            skua(dr, bx * W, by * H, bs * W, st["skua"])
-        mark("skuas", "glide", 9.0, [(0.80, 0.30), (0.90, 0.24)])
+            skua(ld, bx * W, by * H, bs * W, st["skua"])
+        img = mo.mark("skuas", lay, img, dict(kind="cross", period_s=30, path=[[0.70, 0.30], [0.95, 0.22]]),
+                      depth="sky")
         return img
     return f
 
@@ -384,14 +402,17 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which or "noon" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/{PID}-h12.00-app.png", extras(DAY))
+        mo = motion.Motion(PID, "h12.00")
+        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/{PID}-h12.00-app.png", extras(DAY, mo))
+        mo.save(T.OUT, scale_to=(1280, 820))
         if "noon" not in which:
-            T.render(sc, EVE, LAND, (1280, 820), 2, f"{T.OUT}/{PID}-h21.00-app.png", extras(EVE))
+            mo = motion.Motion(PID, "h21.00")
+            T.render(sc, EVE, LAND, (1280, 820), 2, f"{T.OUT}/{PID}-h21.00-app.png", extras(EVE, mo))
+            mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
-        T.render(sc, EVE, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/{PID}.png", extras(EVE))
-    print("MOTION", MOTION)
+        T.render(sc, EVE, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/{PID}.png", extras(EVE, motion.Motion(PID, "wall")))
     print(f"total {time.time() - t0:.0f}s")
 
 
