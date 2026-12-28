@@ -277,11 +277,16 @@ def boulder(img, x, yb, w, ramp, sun="left", seed=1, ground=None, tuft=None, lic
 
 
 def grass_tuft(dr, x, yb, h, ink, rng):
-    """A tuft: 3 flame blades fanning up (filled triangles, no hairlines)."""
-    for a in (-0.55, 0.0, 0.5):
+    """A tuft: 2-5 flame blades fanning up (filled triangles, no hairlines); cycle 3 (reviewers: 'one tuft stamp
+    repeated'): blade count, lean and spread vary per tuft."""
+    n = int(rng.integers(3, 6))
+    lean = rng.uniform(-0.3, 0.3)
+    fan = rng.uniform(0.35, 0.7)
+    for k in range(n):
+        a = lean + (k / max(1, n - 1) - 0.5) * 2 * fan if n > 1 else lean
         a2 = a + rng.uniform(-0.15, 0.15)
-        bw = max(1.6, h * 0.16)
-        _poly(dr, [(x - bw + a2 * h * 0.2, yb), (x + a2 * h * 0.55, yb - h * rng.uniform(0.75, 1.0)), (x + bw + a2 * h * 0.2, yb)], ink)
+        bw = max(1.6, h * rng.uniform(0.13, 0.2))
+        _poly(dr, [(x - bw + a2 * h * 0.2, yb), (x + a2 * h * 0.55, yb - h * rng.uniform(0.6, 1.0)), (x + bw + a2 * h * 0.2, yb)], ink)
 
 
 def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, shrub=None, patch=None):
@@ -316,7 +321,7 @@ def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, sh
             if not (0 <= int(y) < H and 0 <= int(x) < W and mask[int(y), int(x)]):
                 continue
             h = s * (4 + 9 * t) * rng.uniform(0.7, 1.2)
-            if h < 3 * s:
+            if h < 3 * s or y > 0.925 * H:            # cycle 3: the frame foot stays calm (foot_edge)
                 continue
             grass_tuft(dr, x, y, h, inks[0] if rng.random() < 0.85 else inks[1], rng)
     if shrub is not None:            # alpenrose / moss-campion cushions: dark mounds dotted with pink
@@ -348,12 +353,15 @@ def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, sh
                     col = c
                     break
             spread = s * (6 + 10 * t)
-            for _ in range(int(rng.integers(6, 12))):
-                x = cx + rng.normal(0, spread)
-                y = cy + rng.normal(0, spread * 0.25)
+            # cycle 3 (reviewers: "speckled 2-3 px flower dots"): one drift = a few overlapping flat lenses of the
+            # flower colour along the contour (each >= 3x3 app px), never loose heads
+            for _ in range(int(rng.integers(2, 5))):
+                x = cx + rng.normal(0, spread * 0.6)
+                y = cy + rng.normal(0, spread * 0.15)
                 if 0 <= int(y) < H and 0 <= int(x) < W and mask[int(y), int(x)]:
-                    q = s * (1.5 + 0.6 * t)
-                    dr.ellipse([x - q, y - q * 0.9, x + q, y + q * 0.9], fill=col)
+                    rw = max(3.6 * s, spread * rng.uniform(0.35, 0.6))
+                    rh = max(2.0 * s, rw * rng.uniform(0.22, 0.3))
+                    dr.ellipse([x - rw, y - rh, x + rw, y + rh], fill=col)
     return img
 
 
