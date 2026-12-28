@@ -316,6 +316,22 @@ def build(mode, W, H):
         x_ = sx + ox
         kr.crevasse_field(s, x_, cf(x_) + oy, w_, h_, I_ice["crev2"] if ox < -100 else I_ice["crev"], 60 + sd,
                           rows=2 + sd % 2, bow=0.08, lean=(x_ - sx) / 900.0, thick=(2.0, 3.0))
+    # c3 polish: the bergschrund under the summit crown (one long broken crack following the crest at a varied
+    # depth, thick in the middle of each run and tapering to points), a different habit from the tongue slits
+    rb = random.Random(404)
+    x = sx - 260
+    while x < sx + 330:
+        L = rb.uniform(60, 150)
+        pts_top, pts_bot = [], []
+        for i in range(9):
+            t = i / 8.0
+            xx = x + L * t
+            yy = cf(xx) + 34 + 10 * math.sin(xx / 90.0)
+            th = 3.2 * math.sin(math.pi * t) ** 0.8
+            pts_top.append((xx, yy))
+            pts_bot.append((xx, yy + th))
+        s.p(path(pts_top + pts_bot[::-1]), I_ice["crev2"] if x < sx - 120 else I_ice["crev"])
+        x += L + rb.uniform(18, 50)
     # (c3: an ice fall of stepped serac rows read as a ladder of boxes at app size; dropped)
     s.add("</g>")
     # Gibraltar Rock: a ragged dark rock band right of the crown, falling along its cleaver (no pasted slab)
