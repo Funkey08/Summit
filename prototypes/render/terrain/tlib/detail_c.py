@@ -171,14 +171,15 @@ def turf_patch(dr, x, y, w, ramp, rng):
     """Far/middle turf texture: a low flat clump of 2 tones (a darker underside, a lit crown), no speckle."""
     h = max(S_MIN, w * 0.32)
     poly(dr, blob(x, y - h * 0.4, w / 2, h / 2, 7, rng, 0.18, flat=y), ramp[0])
-    poly(dr, blob(x - w * 0.08, y - h * 0.62, w * 0.36, h * 0.3, 6, rng, 0.2), ramp[1])
+    if w * 0.36 >= S_MIN * 1.2:                     # the lit crown only where it stays >= 3 app px (no speckle)
+        poly(dr, blob(x - w * 0.08, y - h * 0.62, w * 0.36, h * 0.3, 6, rng, 0.2), ramp[1])
 
 
 def flower_drift(dr, x, y, s, cols, rng, n=6):
     """Meadow flowers as a drift of tiny marks (>= 3 app px), each with a darker underside."""
     for _ in range(n):
         fx, fy = x + rng.normal(0, s), y + rng.normal(0, s * 0.3)
-        r = max(S_MIN / 2, s * 0.12)
+        r = max(S_MIN * 0.8, s * 0.12)
         poly(dr, blob(fx, fy + r * 0.3, r, r * 0.8, 6, rng, 0.15), cols[0])
         poly(dr, blob(fx - r * 0.2, fy, r * 0.75, r * 0.6, 6, rng, 0.15), cols[1])
 
@@ -204,7 +205,7 @@ def scree(dr, x, y, w, inks, ramp, rng, n=8, lit=-1, ground=None):
     for i in range(n):
         t = rng.random()
         sx, sy = x + rng.normal(0, w * 0.5), y + (t - 0.5) * w * 0.25
-        r = max(S_MIN * 0.55, w * 0.07 * (0.5 + t))
+        r = max(S_MIN, w * 0.07 * (0.5 + t))
         stone(dr, sx, sy, r, ramp, rng, lit, ground)
 
 
@@ -259,7 +260,7 @@ def boulder(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts=None
         for _ in range(int(rng.integers(2, 4))):
             lx = cx + rng.uniform(-0.3, 0.3) * w
             ly = cy + rng.uniform(-0.25, 0.1) * h
-            r = max(S_MIN / 2, w * rng.uniform(0.02, 0.04))
+            r = max(S_MIN * 0.75, w * rng.uniform(0.02, 0.04))
             poly(dr, blob(lx, ly, r * 1.4, r, 6, rng, 0.25), li[int(rng.integers(0, 2))])
     if tufts is not None:
         for k in range(int(rng.integers(2, 5))):
@@ -305,7 +306,7 @@ def cushion(dr, x, y, s, ramp, rng, lit=-1, flowers=None, ground=None):
         for lx, ly, r in lobes[:: 2]:
             for _ in range(int(rng.integers(1, 3))):
                 fx, fy = lx + rng.normal(0, r * 0.4), ly - r * rng.uniform(0.2, 0.6)
-                rr = max(S_MIN / 2, r * 0.18)
+                rr = max(S_MIN * 0.8, r * 0.18)
                 poly(dr, blob(fx, fy, rr, rr * 0.8, 6, rng, 0.2), flowers[0])
                 poly(dr, blob(fx + lit * rr * 0.3, fy - rr * 0.25, rr * 0.55, rr * 0.45, 5, rng, 0.2), flowers[1])
 

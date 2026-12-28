@@ -160,7 +160,7 @@ def extras(style):
                           D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT, tl)))
         # far: fine low-contrast strata on the moraines and ranges under the hero (texture, not objects)
         far = rock & (dist >= 2200) & (dist < 4500) & (slope > 15) & (hgt < 3200)
-        ys, xs = sample(rng, far, 14, lambda y, x: np.full(len(y), 0.3))
+        ys, xs = sample(rng, far, 14, lambda y, x: np.full(len(y), 0.18))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
             w = float(np.clip(12.0 * ppm(sc, d), 14, 34))
