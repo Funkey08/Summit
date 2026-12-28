@@ -177,31 +177,35 @@ def far_range(s, P):
 
 
 # ======================================================================== the puna hills and the mine
-def hills(s, P, lt):
+def hills(s, P, lt, road_on=True):
     rr = random.Random(21)
     # the left puna hill (brown-olive) hiding the massif's foot, with a stone wall and the Zongo road
-    lh = [(-20, 452), (80, 462), (180, 488), (280, 520), (380, 556), (480, 590), (580, 618), (700, 640), (800, 652),
-          (800, 700), (-20, 700)]
+    # c5 (audit-c4 sev 1: the lake was a ruled rectangle laid over this hill): the hill's foot is now the lake's
+    # broken west shoreline, stepping down-left from the toe at the far waterline to the hut's bay
+    lh = [(-20, 452), (80, 462), (180, 488), (280, 520), (380, 556), (480, 590), (580, 618), (700, 640), (790, 650),
+          (812, 655), (760, 660), (690, 664), (640, 672), (560, 676), (500, 690), (430, 694), (370, 706),
+          (300, 712), (240, 728), (160, 734), (90, 748), (-20, 756)]
     s.p(smooth_path(lh), P.ink("hill", 1))
     hc = s.clip(smooth_path(lh))
     s.add(f'<g clip-path="url(#{hc})">')
     # a shaded east flank (light from the left) and darker scree gullies narrow at the top, blunt at the foot
-    s.p(smooth_path([(200, 500), (420, 568), (640, 630), (800, 660), (800, 700), (300, 700)]), P.ink("hill", 2))
-    for x0, w in []:  # (c2 draft: gully wedges read as spikes)
-        y0 = 470 + 0.3 * x0
-        s.p(path([(x0, y0), (x0 + 8, y0), (x0 + w + 20, 700), (x0 - w * 0.3, 700)]), P.ink("hill", 2))
-    # the Zongo road: a pale wedge zigzagging down the hill (>= grain thick, tapering ends)
-    road = [(150, 520), (330, 566), (230, 600), (520, 640), (760, 660)]
-    for (xa, ya), (xb, yb) in zip(road, road[1:]):
-        s.p(path([(xa, ya), (xb, yb), (xb, yb + 7), (xa, ya + 6)]), P.ink("stone", 1))
+    s.p(smooth_path([(200, 500), (420, 568), (640, 630), (800, 660), (800, 770), (300, 770)]), P.ink("hill", 2))
+    # the Zongo road: a cut track zigzagging down the hill, its shaded bank under the lit tread (audit-c4: a thin
+    # pale stroke); it ends at the shore track above the bay
+    road = [(150, 520), (330, 566), (230, 600), (470, 646), (610, 662)]
+    for (xa, ya), (xb, yb) in (zip(road, road[1:]) if road_on else []):
+        s.p(path([(xa, ya + 6), (xb, yb + 6), (xb, yb + 15), (xa, ya + 14)]), P.ink("hill", 3))
+        s.p(path([(xa, ya - 2), (xb, yb - 2), (xb, yb + 8), (xa, ya + 7)]), P.ink("stone", 1))
     s.add("</g>")
     # the right low puna hill with the mine tailings (ochre) and the Milluni headframe
-    rh = [(1180, 662), (1260, 630), (1360, 604), (1460, 590), (1540, 578), (1620, 570), (1620, 700), (1180, 700)]
+    # c5: its foot is the lake's broken east shoreline (spits and a small cove), no longer a flat line under water
+    rh = [(1150, 656), (1190, 646), (1260, 628), (1360, 604), (1460, 590), (1540, 578), (1620, 570), (1620, 728),
+          (1560, 722), (1500, 714), (1452, 716), (1400, 702), (1340, 684), (1290, 678), (1236, 672), (1196, 664)]
     s.p(smooth_path(rh), P.ink("hill", 0))
     rc = s.clip(smooth_path(rh))
     s.add(f'<g clip-path="url(#{rc})">')
-    s.p(smooth_path([(1240, 680), (1300, 640), (1380, 626), (1420, 660), (1400, 700), (1240, 700)]), P.ink("granite", 0))
-    s.p(smooth_path([(1500, 590), (1620, 580), (1620, 700), (1520, 700), (1470, 640)]), P.ink("hill", 2))
+    s.p(smooth_path([(1236, 700), (1290, 652), (1336, 640), (1376, 650), (1440, 712), (1300, 716)]), P.ink("granite", 0))
+    s.p(smooth_path([(1500, 590), (1620, 580), (1620, 740), (1520, 740), (1470, 640)]), P.ink("hill", 2))
     s.add("</g>")
 
 
@@ -345,11 +349,22 @@ def build(mode, W, H):
         g.cloud(s, P, 1250, 170, 170, 34, seed=27, name="high-cumulus", light=lt, tone=0)
     far_range(s, P)
     massif(s, P, lt)
+    hills(s, P, lt, road_on=False)
+    # the lake mirrors the sky, the pyramid and the hills (calm dry-season morning), tinted to the deep blue
+    # (c5: the mine is drawn after the mirror only; its mirrored headframe hung below the new shoreline)
+    g.lake(s, P, WY, H=H, mirror_from=m0, tint_alpha=0.5 if not P.night else 0.55)
+    # c5 (audit-c4 sev 1): the lake sits IN its basin: the two near hills and the mine are drawn again over the
+    # water, their feet the broken shorelines, so only their tops' reflections show in the open water
     hills(s, P, lt)
     mine(s, P, lt)
-    # the lake mirrors the sky, the pyramid and the hills (calm dry-season morning), tinted to the deep blue
-    g.lake(s, P, WY, H=H, mirror_from=m0, tint_alpha=0.5 if not P.night else 0.55)
-    # (c2 draft: a dark waterline read as a ruled line; the mirror edge carries the far shore)
+    # the far shore between them: a low foreshore with small spits and coves (never one ruled waterline)
+    rs = random.Random(52)
+    fs = [(780, WY - 3)]
+    x = 780
+    while x < 1200:
+        x += rs.uniform(22, 48)
+        fs.append((x, WY + rs.choice([1.5, 3, 5, 8])))
+    s.p(path(fs + [(1200, WY - 3)]), P.ink("hill", 1))
     rr = random.Random(41)
     # the copper-red / orange mine staining in the shallows (ref-5), hugging the right near shore
     s.p(smooth_path([(820, 800), (900, 772), (1060, 760), (1240, 756), (1400, 748), (1620, 744), (1620, 800)]),
@@ -358,7 +373,7 @@ def build(mode, W, H):
     if P.night:
         g.glints(s, P, 700, WY + 8, 780, 30, 120, seed=5, name="moon-glints", n=16)
     else:
-        g.glints(s, P, 560, WY + 8, 770, 60, 260, seed=5, name="sun-glints", n=14)
+        g.glints(s, P, 880, WY + 30, 770, 60, 240, seed=5, name="sun-glints", n=14)
     # the near shore: straw-gold puna with a bofedal green tongue where a stream comes in (left)
     near = [(-20, 786), (200, 780), (420, 790), (640, 784), (860, 796), (1080, 790), (1300, 798), (1620, 792)]
     s.p(smooth_path(near, close=False) + f" L1620,{H + 10} L-20,{H + 10} Z", P.ink("sand", 1))
