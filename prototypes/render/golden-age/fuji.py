@@ -596,8 +596,12 @@ def build(mode, W, H):
                     f"{x - ln / 2:.1f},{y:.1f} Z", "#e8e6f6", f'fill-opacity="{min(1.0, a * 1.15):.2f}"')  # c18: cool moonlight, not khaki
         # lit windows: at most a short soft glint each, just under the far shore (night only: at dusk they read
         # as grey dashes on the bright water)
-        for wx in (glints[:14] if mode == "night" else []):
-            s.rect(wx - 1.5, WATER + 3 + rr.uniform(0, 7), rr.uniform(3, 5), 1.2, c["win"], 'fill-opacity="0.35"')
+        # g-details-b c4 (audit: the night far shore sinks into one dark band, no reflected lights): more of the
+        # lit windows reflect, a little brighter, each a short broken pair of dashes
+        for wx in (glints[:26] if mode == "night" else []):
+            yy_ = WATER + 3 + rr.uniform(0, 7)
+            s.rect(wx - 1.5, yy_, rr.uniform(3, 5), 1.3, c["win"], 'fill-opacity="0.5"')
+            s.rect(wx - 1.0, yy_ + 3.2, rr.uniform(2, 3.5), 1.1, c["win"], 'fill-opacity="0.3"')
     mclose(s)
 
     # ---- near bank (Oishi Park): diagonal rising to the right, flat ochre masses
