@@ -212,10 +212,15 @@ def extras(style, mo):
         # --- Mid-Levels: white/cream residential slabs climbing the slope to about half its height ---------
         d = np.nan_to_num(sc.dist, nan=1e9)
         h = np.nan_to_num(sc.h, nan=-1)
-        okm = (h > 30) & (h < 260) & (d > 2000) & (d < 3600)
+        # Mid-Levels grown on tiers: slabs along the contour roads (Robinson ~60 m, Conduit ~110 m, Kotewall ~160 m,
+        # Peak-side ~215 m), denser low, thinning up the slope (STYLE 7.2)
+        tiers = np.array([60.0, 110.0, 160.0, 215.0])
+        near_tier = np.min(np.abs(h[..., None] - tiers), axis=-1) < 14
+        okm = (h > 30) & (h < 260) & (d > 2000) & (d < 3600) & near_tier
         okm[:, :int(0.04 * W)] = False
         ys, xs = np.nonzero(okm)
-        sl = rng.choice(len(ys), size=min(72, len(ys)), replace=False) if len(ys) else []
+        pw = (1.0 - h[ys, xs] / 300.0) ** 1.5 if len(ys) else None
+        sl = rng.choice(len(ys), size=min(72, len(ys)), replace=False, p=pw / pw.sum()) if len(ys) else []
         pts = sorted([(int(xs[i]), int(ys[i]), float(d[ys[i], xs[i]]), float(h[ys[i], xs[i]])) for i in sl],
                      key=lambda t: -t[2])
         res = [(236, 232, 220), (224, 218, 204), (206, 210, 212)] if not nt else [(54, 54, 96), (48, 48, 88), (40, 42, 80)]
@@ -346,7 +351,7 @@ def extras(style, mo):
             dr.rectangle([x, deck_top - H * 0.03, x + 4, deck_top], fill=rail)
         for lx in (0.08, 0.30, 0.86):
             if nt:
-                night.lamp(img, lx * W, deck_top, H * 0.12, post=(10, 10, 24))
+                night.lamp(img, lx * W, deck_top, H * 0.075, post=(10, 10, 24))
             else:
                 dr.rectangle([lx * W - ss, deck_top - H * 0.12, lx * W + ss, deck_top], fill=rail)
                 dr.ellipse([lx * W - 3 * ss, deck_top - H * 0.125, lx * W + 3 * ss, deck_top - H * 0.115], fill=(220, 220, 210))
