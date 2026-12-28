@@ -56,7 +56,9 @@ KI = {
         smoke="#5a5c92", earth="#34315a", earth2="#2a284c", field="#34325e", field2="#302e5a", furrow="#28264e",
     ),
 }
-KI["dawn"] = KI["noon"]
+KI["dawn"] = dict(KI["noon"], kibo_rib="#b88aa6", kibo_rib_sh="#4c4a80", kibo_bench="#8a6a92", ice_cliff="#c8a8c8",
+                  ice_crev="#f0d6d6", forest_dark="#1e2830", forest_shade="#243238", forest_mid="#2c3e3c",
+                  forest_lit="#3e5044", forest_em="#283836")
 
 PEAK = load_peak("kilimanjaro")
 HZ = PEAK["projection"]["horizonY"]
