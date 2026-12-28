@@ -78,7 +78,7 @@ NIGHT["shimmer_alpha"] = 0.1                  # a fainter moon shimmer (its dash
 NIGHT["ink"] = dict(DAY["ink"],
                     shingle=[(26, 26, 54), (40, 40, 74), (18, 18, 40)], weed=(30, 30, 50), grass=(24, 30, 56),
                     gorse=[(12, 14, 34), (22, 26, 52)], gorse_fl=(120, 116, 110), thrift=(96, 80, 120),
-                    birch_bark=(150, 150, 190), birch_mark=(20, 20, 44), birch_leaf=[(18, 20, 48), (18, 20, 48)],
+                    birch_bark=(150, 150, 190), birch_mark=(20, 20, 44), birch_leaf=[(44, 48, 92), (44, 48, 92)],
                     hull=(14, 14, 32), hull_rust=(60, 42, 64), hull_band=(130, 130, 170), cabin=(120, 122, 166),
                     cabin_dark=(20, 20, 44), mast=(20, 20, 42),
                     harl=(120, 124, 170), harl_shade=(80, 82, 130), slate=(30, 32, 64), spire=(40, 42, 80),
@@ -364,11 +364,11 @@ def birch(img, x, base, h, ink, rng):
         bx0 = x - h * 0.03 * (base - by) / h
         ex, ey = bx0 + side * L, by - L * 0.35
         d.line([(bx0, by), (ex, ey)], fill=ink["birch_bark"], width=max(2, int(h * 0.008)))
-        for k in range(12 if ink.get("window") is None else 0):   # a hanging curtain (day only: night flecks) of leaves from each branch
-            t = (k + 0.5) / 12
+        for k in range(12 if ink.get("window") is None else 4):   # a hanging curtain (night: 4 broad strands)
+            t = (k + 0.5) / (12 if ink.get("window") is None else 4)
             px, py = bx0 + (ex - bx0) * t + rng.uniform(-1, 1) * h * 0.01, by + (ey - by) * t
             ln = h * rng.uniform(0.03, 0.13) * (1.2 - 0.5 * t)
-            w = h * rng.uniform(0.006, 0.011)
+            w = h * rng.uniform(0.006, 0.011) * (1.0 if ink.get("window") is None else 2.4)
             d.ellipse([px - w, py - w * 0.5, px + w, py + ln], fill=ink["birch_leaf"][(b + k) % 2])
 
 
