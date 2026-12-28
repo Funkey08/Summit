@@ -602,6 +602,9 @@ struct PlanTicket: View {
                     if let m, !m.custom, let code = m.countryCode, !code.isEmpty {
                         HStack(alignment: .firstTextBaseline, spacing: KickerFlag.gap - 1) {
                             FlagView(code: code, height: PlanForm.flagHeight)
+                                // a hairline keyline, so a flag with a white field (Japan) keeps
+                                // its rectangle on the cream paper
+                                .overlay { Rectangle().strokeBorder(PlanForm.ink.opacity(0.32), lineWidth: 0.75) }
                                 .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 0.5 }
                                 .accessibilityHidden(true)
                             Text(m.country).formLabel(size: PlanForm.labelSize)
