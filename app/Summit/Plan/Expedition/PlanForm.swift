@@ -30,7 +30,7 @@ enum PlanForm {
     /// The flag on the peak row: a real rectangle at 1x (the 8.5 pt kicker flag shrank to a dot).
     static let flagHeight: CGFloat = 11
     /// A circled choice's ring reaches this far past its word on each side.
-    static let ringPad: CGFloat = 8
+    static let ringPad: CGFloat = 6
 
     /// Column starts (ring edges, from the row's pulled-in left edge) for options spread over the
     /// value line: the set-off words fill it, and the minutes and seasons take the same columns.
