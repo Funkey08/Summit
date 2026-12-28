@@ -538,6 +538,19 @@ class Scene:
                     trees.append((gx + 2, gy - 1))
                     trees.append((gx + gap - 2, gy + 5))
                 x += gap
+        rh2 = rng(23)                                                 # a back row behind each lane (ref-5 density)
+        for (xa, xb, f) in lanes[:4]:
+            x = xa + 2 + int(rh2.random() * 5)
+            while x < xb - 8:
+                kind = 'gable' if rh2.random() < 0.45 else 'side'
+                w = 5 + int(rh2.random() * 3)
+                h = 4
+                x0 = x + (5 if kind == 'side' else 0)
+                yb = int(round(f(x0))) - 6 - int(rh2.random() * 2)
+                ci = (0, 3, 0, 3, 0, 1, 3, 2)[int(rh2.random() * 8)]
+                if rh2.random() < 0.75:
+                    houses.append((x0, yb, w, h, ci, kind))
+                x = x0 + w + 2 + int(rh2.random() * 4)
         for (gx, gy, gw, gh) in gardens:                              # vegetable rows, 2-px beds
             for y in range(gy, gy + gh):
                 for x in range(gx, gx + gw):
