@@ -267,6 +267,18 @@ enum SnapshotRunner {
             frames.append(("clip-16", { m in m.snapshotClipped = true; m.openPermitForPlan() }))
             shots = frames
         }
+        // SUMMIT_SNAPSHOT_SHEETGIF=1: only the Atlas climb sheet sliding up, as motion frames (ease out).
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_SHEETGIF"] != nil {
+            var frames: [(String, (AppModel) -> Void)] = []
+            for i in 0...9 {
+                let r = 1 - pow(1 - Double(i) / 9, 3)
+                frames.append((String(format: "sheet-%02d", i), { m in
+                    m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                    m.look = SceneLook(timeOfDay: .morning); m.snapshotSheetRise = r; m.poster = "matterhorn"
+                }))
+            }
+            shots = frames
+        }
         // SUMMIT_SNAPSHOT_CARDS=1: only the Atlas with each peak's card (the card slip vs hiker check).
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_CARDS"] != nil {
             shots = freshModel().entries.map { e in

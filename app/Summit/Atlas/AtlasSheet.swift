@@ -31,13 +31,15 @@ struct AtlasSheet: View {
             let art = CGSize(width: (artH * 16 / 9).rounded(), height: artH)
             ZStack(alignment: .bottom) {
                 // The Atlas strip above the sheet: dimmed a little in flat ink, a click puts the sheet away.
-                Palette.ink.opacity(shown ? 0.34 : 0)
+                let rise = model.snapshotSheetRise
+                Palette.ink.opacity(rise.map { 0.34 * $0 } ?? (shown ? 0.34 : 0))
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
                     .onTapGesture { close() }
                     .accessibilityHidden(true)
                 if let m = model.mountain(id), shown {
                     sheet(m, art: art, compact: compact)
+                        .offset(y: rise.map { (1 - $0) * geo.size.height } ?? 0)
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                 }
             }
