@@ -97,12 +97,12 @@ def extras(style):
             w = W * rng.uniform(0.04, 0.11)
             xm = int(np.clip(x + w / 2, 0, W - 1))
             if c1[xm] - f_top(xm) > H * 0.02:
-                h = H * 0.012
+                h = H * 0.016
                 far.append(lambda dr, x0=x, x1=x + w, h=h, s=int(x): E.montane_stand(
                     dr, x0, x1, lambda q: f_top(q) + h * 0.3,
                     min(f_top(x0) + H * 0.075, c1[int(np.clip(x1, 0, W - 1))] - h * 0.3, c1[int(np.clip(x0, 0, W - 1))] - h * 0.3), h,
                     inks, np.random.default_rng(s), LIT, 0.25))
-            x += w + W * rng.choice([0.0, 0.006, 0.018])
+            x += w + W * rng.choice([0.008, 0.02, 0.035])
 
         # ---- 2. the Chagga home-garden belt on the forested spur (ridge 1): bananas, coffee, homesteads ---
         def spur_rows(crest, y_lo_fn, scale0, scale1, seed, dens, items):
@@ -125,13 +125,13 @@ def extras(style):
                 if kind == "grove":
                     ww = k * r.uniform(2.5, 5.0)
                     items.append((y, lambda dr, x=x, y=y, ww=ww, k=k, s=s: E.banana_grove(
-                        dr, x - ww / 2, x + ww / 2, lambda q: y, k * 1.3, inks, np.random.default_rng(s), LIT, 0.1)))
+                        dr, x - ww / 2, x + ww / 2, lambda q: y, k * 1.6, inks, np.random.default_rng(s), LIT, 0.1, 0.6)))
                 elif kind == "coffee":
                     for j in range(int(r.integers(2, 4))):
                         yy = y + j * k * 0.32
                         ww = k * r.uniform(2.5, 4.5)
                         items.append((yy, lambda dr, x=x + j * k * 0.3, yy=yy, ww=ww, k=k, s=s + j: E.coffee_row(
-                            dr, x - ww / 2, x + ww / 2, yy, k * 0.45, inks, np.random.default_rng(s), LIT, 0.05, g(x, yy))))
+                            dr, x - ww / 2, x + ww / 2, yy, k * 0.6, inks, np.random.default_rng(s), LIT, 0.05, g(x, yy))))
                 elif kind == "home":
                     hk = "hut" if r.random() < 0.4 else "house"
                     roof = r.choice(["iron_rust", "iron_red", "iron_grey", "iron_rust"])
@@ -226,7 +226,7 @@ def extras(style):
                                                LIT, g(x, y), face=-1)))
         # savanna tufts and grass patches on the plain (graded by row, clumped, not a carpet)
         sv = inks.ramp("savanna")
-        for _ in range(70):
+        for _ in range(28):
             x = rng.uniform(0, W)
             y = H * rng.uniform(0.845, 0.935)
             sz = ppm(y) * rng.uniform(1.0, 2.2)
@@ -297,7 +297,7 @@ def extras(style):
 
 def main():
     t0 = time.time()
-    sc = T.Scene(PEAK, fov=K.FRAME["fov"], exag=K.EXAG, summit_x=K.FRAME["summit_x"], summit_y=0.36, dmax_km=90, d0=40.0)
+    sc = T.Scene(PEAK, fov=K.FRAME["fov"], exag=K.EXAG, summit_x=0.56, summit_y=0.36, dmax_km=90, d0=40.0)
     sc.cast(2560, 1640)
     os.makedirs(T.OUT, exist_ok=True)
     which = sys.argv[1:] or ["app"]

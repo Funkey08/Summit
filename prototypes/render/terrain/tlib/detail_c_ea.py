@@ -125,6 +125,11 @@ def banana_grove(dr, x0, x1, y_of, h, inks, rng, lit=-1, t=0.0, density=0.8):
         row = rng.random()
         pts.append((y_of(x) - row * h * 0.18, x, row))
     pts.sort()
+    # the grove's seated body: a dark mass of back leaves with a ragged top, so the plants read as one clump
+    bn = D.hazed(inks, inks.ramp("banana"), t + 0.05)
+    xm, ym = (x0 + x1) / 2, y_of((x0 + x1) / 2)
+    poly(dr, blob(xm, ym - h * 0.28, span * 0.55 + h * 0.2, h * 0.3, 14, rng, 0.25, flat=ym + 2), bn[0])
+    poly(dr, blob(xm + lit * span * 0.12, ym - h * 0.38, span * 0.35 + h * 0.1, h * 0.16, 10, rng, 0.3), bn[1])
     for y, x, row in pts:
         banana(dr, x, y, h * rng.uniform(0.75, 1.15) * (1 - 0.2 * row), inks, rng, lit, None, t + row * 0.08)
 
@@ -146,7 +151,7 @@ def coffee_row(dr, x0, x1, y, h, inks, rng, lit=-1, t=0.0, ground=None):
         for _ in range(3):
             lx, ly = cx + lit * w * 0.1 + rng.normal(0, w * 0.15), y - h * rng.uniform(0.55, 0.75)
             poly(dr, blob(lx, ly, w * 0.24, h * 0.2, 8, rng, 0.2), cf[1])
-        if h * 0.12 >= S_MIN * 0.5:
+        if h * 0.07 >= S_MIN:
             for _ in range(int(rng.integers(1, 3))):
                 gx, gy = cx + lit * w * rng.uniform(0.05, 0.3), y - h * rng.uniform(0.7, 0.85)
                 poly(dr, blob(gx, gy, max(S_MIN * 0.6, w * 0.1), max(S_MIN * 0.5, h * 0.07), 6, rng, 0.2), cf[2])
@@ -167,7 +172,7 @@ def montane_stand(dr, x0, x1, ytop_of, ybot, h, inks, rng, lit=-1, t=0.0):
     for y, r0 in rows:                       # far rows first; the stand narrows (ragged sides) toward its foot
         x = x0 + rng.uniform(0, r0)
         while x < x1 - r0 * 0.5:
-            if rng.random() < 0.12:          # a clearing / gully gap
+            if rng.random() < 0.22:          # a clearing / gully gap
                 x += r0 * rng.uniform(1.2, 2.2)
                 continue
             r = r0 * rng.choice([rng.uniform(0.6, 0.85), rng.uniform(0.85, 1.1), rng.uniform(1.2, 1.5)], p=[0.35, 0.45, 0.2])
