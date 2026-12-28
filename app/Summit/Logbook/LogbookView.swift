@@ -13,6 +13,13 @@ struct LogbookView: View {
     /// The entry waiting for "Remove" in the confirmation dialog.
     @State private var pendingRemoval: LogEntry?
 
+    /// The left page's text inset inside the paper.
+    static let pageInset: CGFloat = 34
+    /// Three stamp columns (132 pt stamps in 140 pt cells), two 16 pt gaps and the page insets.
+    static let stampCell: CGFloat = 140
+    static let stampGap: CGFloat = 16
+    static let leftPageWidth: CGFloat = 3 * stampCell + 2 * stampGap + 2 * pageInset
+
     var body: some View {
         let entries = model.logbook
         let stats = Logbook.stats(entries)
@@ -27,7 +34,8 @@ struct LogbookView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .padding(.top, TopBar.height + 8)
-        .padding(.horizontal, 40)
+        // The left page's text (34 pt inside the paper) starts on the SUMMIT logo's left edge.
+        .padding(.horizontal, TopBar.leading - Self.pageInset)
         .padding(.bottom, 30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.kraft)
@@ -85,7 +93,7 @@ struct LogbookView: View {
                     .foregroundStyle(Palette.muted)
                     .padding(.top, 10)
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 18), count: 3), alignment: .leading, spacing: 14) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.stampCell), spacing: Self.stampGap), count: 3), alignment: .leading, spacing: 14) {
                     ForEach(Array(stamps.enumerated()), id: \.element.id) { i, e in
                         SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000),
                                     size: 132, angle: [-8, 5, -3, 7, -6, 2, -9, 4, -2][i % 9])
@@ -101,35 +109,26 @@ struct LogbookView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(34)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(Self.pageInset)
+        // The left page is as wide as its three stamp columns (it took half the spread before, which left
+        // a blank strip beside the stamps at 1280 and cut task lines short on the right page).
+        .frame(width: Self.leftPageWidth)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func rightPage(entries: [LogEntry]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            // Spacing 0, like LogRow: the default 8 pt put the Climb kicker 8 pt right of the names.
+            HStack(spacing: 0) {
                 Text("Date").frame(width: 92, alignment: .leading)
                 Text("Climb").frame(maxWidth: .infinity, alignment: .leading)
                 Text("Reached").frame(width: 92, alignment: .trailing)
                 if isEditing { Color.clear.frame(width: 34, height: 1) }
             }
             .kickerStyle(size: 10)
-            .padding(.horizontal, 30)
+            .padding(.horizontal, LogbookView.pageInset)
             .padding(.top, 34)
             .padding(.bottom, 8)
-            .overlay(alignment: .topTrailing) {
-                if !entries.isEmpty {
-                    Button(isEditing ? "Done" : "Edit") {
-                        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { editing.toggle() }
-                    }
-                    .buttonStyle(.plain)
-                    .font(Typo.body(12, .semibold))
-                    .foregroundStyle(isEditing ? Palette.accentDeep : Palette.muted)
-                    .padding(.top, 10)
-                    .padding(.trailing, 30)
-                    .help(editing ? "Finish removing entries" : "Remove entries from the logbook")
-                }
-            }
             Rectangle().fill(Palette.accent.opacity(0.55)).frame(height: 1.2)
             if entries.isEmpty {
                 Text("No climbs yet. Plan one and tear the permit.")
@@ -151,6 +150,25 @@ struct LogbookView: View {
                     }
                 }
                 .scrollIndicators(.never)
+                // Lines running under the foot fade into the paper (a flat gradient, no blur).
+                .overlay(alignment: .bottom) {
+                    LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 22)
+                        .allowsHitTesting(false)
+                }
+                // Edit sits at the page foot, under the last line, printed like the app's other small
+                // buttons (it stood alone above the column headings before).
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(isEditing ? "Done" : "Edit entries") {
+                        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { editing.toggle() }
+                    }
+                    .buttonStyle(OutlineButtonStyle(tint: isEditing ? Palette.accentInk : Palette.ink, height: 30))
+                    .help(editing ? "Finish removing entries" : "Remove entries from the logbook")
+                }
+                .padding(.horizontal, LogbookView.pageInset)
+                .padding(.top, 10)
+                .padding(.bottom, 20)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -183,11 +201,13 @@ struct LogRow: View {
                         .font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
                         .accessibilityLabel(entry.name)
                         .modifier(HandBold())
+                        // The peak's name keeps its room; a note beside it gives way first.
+                        .layoutPriority(1)
                     if entry.status == .turnedBack {
-                        Typo.handText("turned back", 19).foregroundStyle(Palette.accentDeep)
+                        Typo.handText("turned back", 19).foregroundStyle(Palette.accentInk).lineLimit(1)
                     }
                     if let note = look.note {
-                        Typo.handText(note, 19).foregroundStyle(Palette.pen.opacity(0.6)).lineLimit(1)
+                        Typo.handText(note, 19).foregroundStyle(Palette.pen.opacity(0.8)).lineLimit(1)
                     }
                 }
                 .modifier(WritingLine())
@@ -206,7 +226,7 @@ struct LogRow: View {
                     .modifier(HandBold(offset: FontPairing.current.handFigureBold.offset, up: FontPairing.current.handFigureBold.up))
                 if let t = entry.gameTime {
                     (Typo.handText("at \(t)", 18) + Text(".").font(Typo.hand(18)).foregroundColor(.clear))
-                        .foregroundStyle(Palette.pen.opacity(0.7))
+                        .foregroundStyle(Palette.pen.opacity(0.8))
                         .accessibilityLabel("at \(t)")
                 }
             }
@@ -226,7 +246,7 @@ struct LogRow: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
         }
-        .padding(.horizontal, 30)
+        .padding(.horizontal, LogbookView.pageInset)
         .padding(.top, FontPairing.current.logRowInsets.top)
         .padding(.bottom, FontPairing.current.logRowInsets.bottom)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }

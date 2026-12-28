@@ -56,16 +56,20 @@ struct AtlasView: View {
                     }
                 }
             }
-            HStack(alignment: .top, spacing: 28) {
-                TimeScale(minutes: model.plan.minutes) { m in
-                    withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectDuration(m) }
-                }
-                .frame(width: 360)
-                .padding(.top, 14)
-                Spacer(minLength: 0)
-                RoutePanel()
+            // The 1100 pt window has no room for the full 360 pt scale beside the route panel (the row
+            // overflowed and pushed the scale onto the window's left edge): narrow the scale there.
+            ViewThatFits(in: .horizontal) {
+                bottomRow(scaleWidth: 360)
+                bottomRow(scaleWidth: 288)
+                bottomRow(scaleWidth: 250)
+                // With the scale on the logo's 86 pt edge the 1100 pt window needs a tighter row.
+                bottomRow(scaleWidth: 250, gap: 18)
+                bottomRow(scaleWidth: 230, gap: 18)
             }
-            .padding(.horizontal, 32)
+            // The time scale starts on the SUMMIT logo's left edge and the route panel ends with the tabs'
+            // right edge (the map art itself does not move).
+            .padding(.leading, TopBar.leading)
+            .padding(.trailing, 24)
             .padding(.bottom, 24)
             .padding(.top, 8)
         }
@@ -82,6 +86,19 @@ struct AtlasView: View {
             } else {
                 withAnimation(.smooth(duration: 0.38)) { emphasis = Double(emphasisTarget) }
             }
+        }
+    }
+
+    /// The time scale and the route panel under the map.
+    private func bottomRow(scaleWidth: CGFloat, gap: CGFloat = 28) -> some View {
+        HStack(alignment: .top, spacing: gap) {
+            TimeScale(minutes: model.plan.minutes) { m in
+                withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectDuration(m) }
+            }
+            .frame(width: scaleWidth)
+            .padding(.top, 14)
+            Spacer(minLength: 0)
+            RoutePanel()
         }
     }
 
@@ -243,7 +260,7 @@ struct AtlasLabels: View {
                 let strong = chosen || l.id == hovered
                 Text(l.label)
                     .font(Typo.body(AtlasLayoutCache.fontSize, fits || chosen ? .semibold : .medium))
-                    .foregroundStyle(strong ? Palette.ink : (fits ? Palette.ink2 : Palette.muted))
+                    .foregroundStyle(strong ? Palette.ink : (fits ? Palette.ink2 : Palette.mutedOnSand))
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.leading, 2)
@@ -293,7 +310,7 @@ struct TimeScale: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Time scale · minutes of focus").kickerStyle(size: 10.5)
+            Text("Time scale · minutes of focus").kickerStyle(Palette.mutedOnSand, size: 10.5)
             HStack(spacing: 0) {
                 ForEach(Array(Durations.all.enumerated()), id: \.element) { i, d in
                     Button { choose(d) } label: {
@@ -325,12 +342,27 @@ struct TimeScale: View {
                     .buttonStyle(PressableStyle())
                 }
             }
-            HStack(spacing: 16) {
-                legend(fill: Palette.accent, stroke: nil, size: 6, "Chosen climb")
-                legend(fill: Palette.ink2, stroke: nil, size: 5, "Fits your time")
-                legend(fill: Palette.panel, stroke: Palette.ink2, size: 4, "Other peaks")
+            // Narrow scales (1100 pt window) tighten the legend instead of wrapping "Other peaks".
+            ViewThatFits(in: .horizontal) {
+                legendRow(spacing: 16)
+                legendRow(spacing: 9)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 16) {
+                        legend(fill: Palette.accent, stroke: nil, size: 6, "Chosen climb")
+                        legend(fill: Palette.ink2, stroke: nil, size: 5, "Fits your time")
+                    }
+                    legend(fill: Palette.panel, stroke: Palette.ink2, size: 4, "Other peaks")
+                }
             }
             .padding(.top, 6)
+        }
+    }
+
+    private func legendRow(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            legend(fill: Palette.accent, stroke: nil, size: 6, "Chosen climb")
+            legend(fill: Palette.ink2, stroke: nil, size: 5, "Fits your time")
+            legend(fill: Palette.panel, stroke: Palette.ink2, size: 4, "Other peaks")
         }
     }
 
@@ -347,7 +379,7 @@ struct TimeScale: View {
                 if let stroke { ctx.stroke(tri, with: .color(stroke), lineWidth: 0.9) }
             }
             .frame(width: 14, height: 14)
-            Text(text).font(Typo.body(11.5)).foregroundStyle(Palette.muted)
+            Text(text).font(Typo.body(11.5)).foregroundStyle(Palette.mutedOnSand).fixedSize()
         }
     }
 }
