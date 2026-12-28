@@ -267,19 +267,19 @@ def glow(svg, x, y, R, colour, a0=0.3, steps=3):
     like a printed halo. Replaces a radial-gradient circle glow (svg.rgrad stops a0 -> 0)."""
     # c3: even stepped rings read as soft blurred halos to image-only auditors (148-fault audit, most nights).
     # A light is now printed as ONE crisp flat disc: small lights (windows, lamps, tents, headlamps; R < 80) get a
-    # tight disc (<= 2.2x a lamp, never wider than 9 design units), big ones (moon, a lit town's sky) one faint
-    # disc at half the radius. `steps` is kept for the API and ignored.
+    # tight disc (<= 2.2x a lamp, never wider than 9 design units); big ones (R >= 80) draw nothing (see below).
+    # `steps` is kept for the API and ignored.
     if R < 80:
         svg.circle(x, y, min(R * 0.34, 9.0), colour, f'fill-opacity="{min(0.55, a0 * 1.4):.3f}"')
-    else:
-        svg.circle(x, y, R * 0.5, colour, f'fill-opacity="{a0 * 0.4:.3f}"')
+    # R >= 80 (moon halos, town/camp floodlight pools): nothing. A flat translucent disc that big reads as a pasted
+    # circle on the ground (K2 camp, c3); the moon draws its own tight halo in `moon()`.
 
 
 def moon(svg, P, x, y, r=34, crescent=True, halo=True):
     """The night moon: a flat disc (or a crescent drawn as one shape, lit side toward -x) with one faint halo of
     stepped crisp rings (`glow`; the user banned soft glows, so no radial gradient)."""
-    if halo:
-        glow(svg, x, y, r * 2.6, P["moon"], 0.21, steps=3)
+    if halo:   # c3: one tight crisp halo disc (no rings, no soft glow)
+        svg.circle(x, y, r * 1.32, P["moon"], 'fill-opacity="0.13"')
     if crescent:
         # outer arc on the lit side, inner arc of a larger radius back: one crescent path, no painted bite
         a = math.radians(62)

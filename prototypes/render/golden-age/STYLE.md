@@ -197,7 +197,8 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
 - Own palette (`palette("night")`), the moon on the side the facets are lit from (or the shading turns into long
   wedges), stars outside the title box.
 - **Lights are crisp, never haloed** (c3): a window is a flat warm dash, a lamp/tent/headlamp a flat dot or shape;
-  `galib.glow` now prints ONE tight flat disc (small lights) or one faint flat disc (moon); no radial gradients, no
+  `galib.glow` now prints ONE tight flat disc for small lights and nothing for big radii (a flat disc that size
+  reads as a pasted circle); the moon carries one tight crisp halo disc (`galib.moon`); no radial gradients, no
   stacked rings, no floodlit haze over buildings (audit c2 found soft halos on most nights). check.py `<scene>.py`
   lints `.rgrad(`.
 - **Moonlit snow is the brightest land value**; **>= 3 land value steps** (far ranges lightest, middle a step
