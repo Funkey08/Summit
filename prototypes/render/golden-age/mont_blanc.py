@@ -209,12 +209,12 @@ def build(mode, W, H):
     vt = [(x, 778 + 5 * math.sin(x / 70.0) + 3 * math.sin(x / 23.0)) for x in range(-10, 1000, 10)]
     s.p(g.path(vt + [(990, 830), (990, 900), (-10, 900)]), P.ink("meadow", 1))
     lights = g.settlement(s, P, "alpine_chalet", [
-        dict(y=788, x0=40, x1=880, w=12, n=16, centre=560),
-        dict(y=800, x0=60, x1=860, w=14, n=12, centre=520),
-        dict(y=814, x0=120, x1=760, w=16, n=8, centre=470, front_tree=False)],
+        dict(y=788, x0=80, x1=880, w=12, n=11, centre=560),
+        dict(y=800, x0=100, x1=840, w=14, n=9, centre=520),
+        dict(y=814, x0=160, x1=740, w=17, n=6, centre=470, front_tree=False)],
         seed=77, tree_kind="mb-spruce", landmark=lambda s_, P_: g.church(s_, P_, 590, 814, 30, "alpine"))
     # the Montenvers rack train on the valley floor (red cars, warm window dashes at night)
-    lights += g.train(s, P, 760, 822, cars=2, carw=26, h=10, body="#b82a2a" if not P.night else "#3a2448",
+    lights += g.train(s, P, 760, 822, cars=2, carw=26, h=10, body="#d22a2a" if not P.night else "#3a2448",
                       name="montenvers-train")
     if P.night:
         with g.mark(s, "town-lamps", "lights"):
@@ -240,7 +240,7 @@ def build(mode, W, H):
         body = [(x0, y0 + 18), (x0 + 12, y0), (x0 + w * 0.5, y0 + dy_ * 0.5 - 10), (x0 + w, y0 + dy_ - 6),
                 (x0 + w + 10, y0 + dy_ + 14), (x0 + w * 0.6, y0 + dy_ * 0.6 + 34), (x0 + 20, y0 + 40)]
         s.p(g.path(body), P.ink("stone", 2))
-        s.p(g.path([(x0 + 12, y0 + 2), (x0 + w * 0.5, y0 + dy_ * 0.5 - 8), (x0 + w - 4, y0 + dy_ - 4),
+        s.p(g.path([(x0 + 12, y0), (x0 + w * 0.5, y0 + dy_ * 0.5 - 10), (x0 + w, y0 + dy_ - 6),
                     (x0 + w * 0.6, y0 + dy_ * 0.6 + 20), (x0 + 18, y0 + 24)]), P.ink("stone", 0))
     for (x0, w) in [(-10, 260), (540, 200), (900, 160)]:
         y0 = eve.near_y(min(400, max(0, int(x0 / 4)))) + 4
@@ -251,22 +251,22 @@ def build(mode, W, H):
         s.p(g.smooth_path([(x0, y0), (x0 + w * 0.5, y0 - 10), (x0 + w, y0 - 16), (x0 + w * 0.7, y0 - 4)]),
             P.ink("snow", 1))
     br = random.Random(23)
-    for k in range(18):
+    for k in range(10):
         x0 = br.uniform(0, 1300)
         y0 = eve.near_y(min(400, int(x0 / 4))) + br.uniform(24, 200)
         if y0 > LW - 10:
             continue
-        r = max(5.0, 5 + 0.045 * (y0 - 800) + br.uniform(0, 4))
-        g.boulder(s, x0, y0, r, P.ink("stone", 0), P.ink("stone", 3), seed=k, light=lt)
+        r = max(7.0, 7 + 0.05 * (y0 - 800) + br.uniform(0, 4))
+        g.boulder(s, x0, y0, r, P.ink("stone", 0), P.ink("stone", 2), seed=k, light=lt)
     s.add("</g>")
 
     # ---- Lac Blanc: milky turquoise mirroring the near slope (partial reflection), broken lip, glints
     g.lake(s, P, LW, H, mirror_from=nmark, tint_alpha=0.9)
     g.waterline(s, P, LW, seed=41, ink=P.ink("stone", 2))
     if P.night:
-        g.glints(s, P, app_to_design(610, 84)[0], LW + 8, H, 30, 120, seed=6, name="moon-glints", n=26)
+        g.glints(s, P, app_to_design(610, 84)[0], LW + 8, H, 30, 120, seed=6, name="moon-glints", n=14)
     else:
-        g.glints(s, P, 760, LW + 8, H, 40, 160, seed=6, name="sun-glints", n=22)
+        g.glints(s, P, 760, LW + 8, H, 40, 160, seed=6, name="sun-glints", n=12)
 
     # ---- the path to the refuge with two hikers (bigger than true), an ibex on a boulder, alpenrose
     trail = [(120, 900), (360, 884), (560, 866), (700, 852), (860, 838), (980, 822), (1030, 812)]
@@ -274,7 +274,7 @@ def build(mode, W, H):
     right = [(x + 9 * (1 - i / 6) + 2, y + 3) for i, (x, y) in enumerate(trail)]
     s.p(g.smooth_path(left + right[::-1]), P.ink("stone", 0) if not P.night else P.ink("stone", 1))
     with g.mark(s, "hikers", "people"):
-        g.person(s, P, 560, 866, 30, coat="#c8302a" if not P.night else P.ink("stone", 3), light=lt)
+        g.person(s, P, 560, 866, 30, coat="#d22a2a" if not P.night else P.ink("stone", 3), light=lt)
         g.person(s, P, 720, 851, 27, coat="#2a4aa8" if not P.night else P.ink("stone", 3), light=lt)
     bx, by = 400, 850
     s.p(g.smooth_path([(bx - 70, by + 40), (bx - 60, by - 10), (bx - 10, by - 30), (bx + 50, by - 22), (bx + 80, by + 40)]),

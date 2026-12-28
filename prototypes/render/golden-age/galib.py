@@ -372,11 +372,12 @@ def glints(svg, P, cx, y0, y1, w0, w1, seed, name="glints", n=None):
 
 
 def streaks(svg, P, lights, wy, H=None, name="streaks", seed=3):
-    """Night: one broken vertical streak in the water under each lit window/lamp (x, y_light, brightness)."""
+    """Night: one broken vertical streak in the water under each lit window/lamp: lights = [(x, y) or (x, y, brightness)]."""
     H = H or svg.h
     g = random.Random(seed)
     with mark(svg, name, "glints"):
-        for x, yl, b in lights:
+        for lt_ in lights:
+            x, yl, b = (lt_ + (1.0,))[:3]
             ln = min(H - wy, (wy - yl) * 1.6 + 30) * b
             y = wy + 3
             while y < wy + ln:
@@ -549,12 +550,14 @@ def forest_band(svg, P, x0, x1, base, foot, seed, ramp="conifer", step=0, light=
     svg.p(path(body), P.ink(ramp, step + 1))
     cid = svg.clip(path(body))
     svg.add(f'<g clip-path="url(#{cid})">')
-    # lit faces of the tips: each tall spire's sun side
+    # lit faces of the tips: each tall spire's sun-side half, run down into the body (never a thin sliver)
     for (ax, ay), (bx, by) in zip(top, top[1:]):
         if by < ay - lit_min and light < 0:  # rising edge = left flank, lit from the left
-            svg.p(path([(ax, ay), (bx, by), (bx, by + (ay - by) * 1.6)]), P.ink(ramp, step))
+            d = ay - by
+            svg.p(path([(ax, ay), (bx, by), (bx, ay + d * 0.5), (ax + (bx - ax) * 0.4, ay + d * 0.5)]), P.ink(ramp, step))
         elif by > ay + lit_min and light > 0:
-            svg.p(path([(ax, ay), (bx, by), (ax, ay + (by - ay) * 1.6)]), P.ink(ramp, step))
+            d = by - ay
+            svg.p(path([(ax, ay), (bx, by), (bx - (bx - ax) * 0.4, by + d * 0.5), (ax, by + d * 0.5)]), P.ink(ramp, step))
     g = random.Random(seed + 7)
     for _ in range(gullies):
         # a crownless darker gully: narrow where it leaves the tips, widening to a blunt foot, never to the frame
@@ -674,9 +677,11 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
     sw = w * side                         # side wall width (perspective)
     sx = x + w if lt < 0 else x - sw      # side plane on the side away from the sun
     lit_front, shade_side = P.ink(wall, 0), P.ink(wall, 2)
+    small = w < GRAIN_D * 3               # far houses: fewer, bigger planes (no sub-grain slivers)
+    rise = 0.0 if small else sw * 0.25
     svg.rect(x, y - h, w, h, P.ink(wall, 1) if lt > 0 else lit_front)
-    svg.p(path([(sx, y - h) if lt < 0 else (sx + sw, y - h), (sx + sw, y - h - sw * 0.25) if lt < 0 else (sx, y - h - sw * 0.25),
-                (sx + sw, y - sw * 0.25) if lt < 0 else (sx, y - sw * 0.25), (sx, y) if lt < 0 else (sx + sw, y)]),
+    svg.p(path([(sx, y - h) if lt < 0 else (sx + sw, y - h), (sx + sw, y - h - rise) if lt < 0 else (sx, y - h - rise),
+                (sx + sw, y - rise) if lt < 0 else (sx, y - rise), (sx, y) if lt < 0 else (sx + sw, y)]),
           shade_side)
     e = w * eave
     rl, rs = P.ink(roofk, 0), P.ink(roofk, 2)
@@ -686,10 +691,11 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
         # the front gable triangle (eave line + ridge), roof plane running back over the side wall
         svg.p(path([(x - e, top + 1), (x + w / 2, top - ph), (x + w + e, top + 1)]), rl if lt < 0 else rs)
         bx = x + w + e if lt < 0 else x - e
-        svg.p(path([(x + w / 2, top - ph), (x + w / 2 - lt * sw, top - ph - sw * 0.25),
-                    (bx - lt * sw, top + 1 - sw * 0.25), (bx, top + 1)]), rs if lt < 0 else rl)
-        svg.p(path([(x + w * 0.12, top), (x + w / 2, top - ph * 0.72), (x + w * 0.88, top)]),
-              P.ink(wall, 1) if roof == "gable" else lit_front)  # the gable wall under the eaves
+        svg.p(path([(x + w / 2, top - ph), (x + w / 2 - lt * sw, top - ph - rise),
+                    (bx - lt * sw, top + 1 - rise), (bx, top + 1)]), rs if lt < 0 else rl)
+        if not small:
+            svg.p(path([(x + w * 0.12, top), (x + w / 2, top - ph * 0.72), (x + w * 0.88, top)]),
+                  P.ink(wall, 1) if roof == "gable" else lit_front)  # the gable wall under the eaves
     elif roof == "hip":
         ph = w * pitch * 0.8
         svg.p(path([(x - e, top + 1), (x + w * 0.25, top - ph), (x + w * 0.75, top - ph), (x + w + e, top + 1)]), rl)
@@ -722,11 +728,14 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
               f"L{x + w / 2 - r * 0.2:.1f},{top:.1f} Z", rs)
     # openings: window dashes on the front, a door
     lights = []
-    if wins and w >= GRAIN_D * 2:
+    # day: openings only on houses big enough to carry them (>= 3 GRAIN); night: lit windows on every house
+    if wins and (w >= GRAIN_D * 3 or (night and w >= GRAIN_D * 1.6)):
         ww, wh = max(ACCENT_D, w * 0.12), max(ACCENT_D, h * 0.22)
+        if w < GRAIN_D * 3:
+            wins = 1
         xs = [x + w * (k + 0.5) / wins - ww / 2 for k in range(wins)]
         lights += _wins(svg, P, xs, y - h * 0.68, ww, wh, night, rng)
-    if door and w >= GRAIN_D * 2.4:
+    if door and w >= GRAIN_D * 3:
         dw = max(ACCENT_D, w * 0.16)
         svg.rect(x + w * 0.5 - dw / 2 + rng.uniform(-0.2, 0.2) * w, y - h * 0.42, dw, h * 0.42,
                  P["win"] if night and rng.random() < 0.3 else P.deep(wall))
@@ -1067,7 +1076,7 @@ def train(svg, P, x, y, cars=3, carw=46, h=16, body=None, name="train", night=No
             for j in range(4):
                 wx = cx + 5 + j * (carw - 10) / 4
                 svg.rect(wx, y - h * 0.7, (carw - 10) / 4 - 3, h * 0.32, P["win"] if P.night else mix(body, "#ffffff", 0.7))
-                lights.append((wx, y - h * 0.55, 0.6))
+                lights.append((wx, y - h * 0.55))
     return lights
 
 
