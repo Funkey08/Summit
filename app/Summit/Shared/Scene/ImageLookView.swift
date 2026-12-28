@@ -80,6 +80,34 @@ nonisolated struct LookTrail: Sendable {
         return g[y * 1280 + x] >= 128
     }
 
+    /// The route up to progress `upto` (route t; nil = all of it) cut into the runs the mask lets show, in
+    /// image px. The route is walked in steps of at most `step` px and each sample tested against the mask,
+    /// so the walked line, the dashes and the hiker obey the same mask pixels (no view-level mask needed).
+    func shownRuns(upto: Double? = nil, step: Double = 1.0) -> [[CGPoint]] {
+        var pts = points.map { (p: CGPoint(x: $0.x, y: $0.y), t: $0.t) }
+        if let u = upto {
+            let end = point(at: u)
+            pts = pts.filter { $0.t < u } + [(end, u)]
+        }
+        var runs: [[CGPoint]] = []
+        var cur: [CGPoint] = []
+        func add(_ c: CGPoint) {
+            if shows(c) { cur.append(c) } else if !cur.isEmpty { runs.append(cur); cur = [] }
+        }
+        guard let first = pts.first else { return [] }
+        add(first.p)
+        for i in pts.indices.dropFirst() {
+            let a = pts[i - 1].p, b = pts[i].p
+            let n = max(1, Int((hypot(b.x - a.x, b.y - a.y) / step).rounded(.up)))
+            for s in 1...n {
+                let u = Double(s) / Double(n)
+                add(CGPoint(x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u))
+            }
+        }
+        if !cur.isEmpty { runs.append(cur) }
+        return runs.filter { $0.count > 1 }
+    }
+
     /// The climb's progress paced along the route stretches that show (both ends in the image and
     /// unmasked), as the Colour Block look paces its hiker along the dashes in view: the hiker never
     /// waits off-frame or under cover, and the walked line ends at it. Returns route t.
@@ -256,18 +284,9 @@ struct ImageLookView: View {
                     // progress paced along the stretches that show, so the hiker is always in view.
                     let p = lt.paced(p0)
                     let mapImg: (CGPoint) -> CGPoint = { CGPoint(x: ox + $0.x * k, y: oy + $0.y * k) }
+                    // Cut by the mask in geometry (LookTrail.shownRuns): a view-level luminance mask was not
+                    // applied in the app (walked lines crossed nearer land where the mask is black).
                     ImageTrailOverlay(trail: lt, progress: p, map: mapImg, scale: unit * k)
-                        .mask {
-                            if let m = lt.mask {
-                                Image(decorative: m, scale: 1).resizable().interpolation(.high)
-                                    .frame(width: drawn.width, height: drawn.height)
-                                    .offset(x: ox, y: oy)
-                                    .luminanceToAlpha()
-                                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                            } else {
-                                Color.white
-                            }
-                        }
                     ImageTrailHiker(trail: lt, progress: p, map: mapImg, scale: unit * k)
                 } else if let trail {
                     TrailOverlay(trail: trail, map: { x, y in
@@ -324,10 +343,9 @@ private struct ImageTrailOverlay: View {
         Canvas(rendersAsynchronously: false) { ctx, _ in
             let lw = max(1.4, 2.0 * scale)
             var all = Path()
-            all.addLines(trail.points.map { map(CGPoint(x: $0.x, y: $0.y)) })
+            for r in trail.shownRuns() { all.addLines(r.map(map)) }
             var walked = Path()
-            let done = trail.points.filter { $0.t <= progress }.map { CGPoint(x: $0.x, y: $0.y) } + [trail.point(at: progress)]
-            if done.count > 1 { walked.addLines(done.map(map)) }
+            for r in trail.shownRuns(upto: progress) { walked.addLines(r.map(map)) }
             ctx.stroke(all, with: .color(.white.opacity(0.78)),
                        style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round, dash: [lw * 1.6, lw * 2.2]))
             ctx.stroke(walked, with: .color(Palette.accent),
