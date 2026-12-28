@@ -321,11 +321,11 @@ def build(mode, W, H):
         for k in range(nwin):
             wx = x + (k + 0.5) * w / nwin - 2.5
             wy = yb - h * 0.66
-            lit = c["lamp"] and gh.random() < 0.7
+            lit = c.get("moon") and gh.random() < 0.7
             if lit:
                 s.circle(wx + 2.5, wy + 2.5, 7, s.rgrad([(0, c["win"], 0.35), (1, c["win"], 0)], wx + 2.5, wy + 2.5, 7))
             s.p(path([(wx - 1, wy - 0.5), (wx + 6, wy - 0.5), (wx + 5, wy + 5.5), (wx, wy + 5.5)]),
-                c["win"] if (lit or not c["lamp"]) else c["parapet"])
+                c["win"] if (lit or not c.get("moon")) else c["parapet"])
         if w > 26:
             s.rect(x + w * 0.62, yb - h * 0.44, 4, h * 0.44, c["door"])
         if flags:  # a bundle of sticks with prayer flags at a roof corner (darchor bundle, ref-6)
@@ -343,19 +343,22 @@ def build(mode, W, H):
                 s.circle(sx + ox, sy + oy, r, c["smoke"], f'fill-opacity="{0.75 - k * 0.15:.2f}"')
             mc(s, f"smoke-{seed}")
 
-    # stubble fields of harvested barley and their stone walls (autumn), laid first
-    for (x0, y0, x1, y1, sk) in [(260, 760, 520, 752, 0.02), (560, 772, 800, 766, -0.01), (120, 812, 400, 806, 0.0),
-                                 (440, 800, 700, 796, 0.01)]:
-        fq = [(x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2 - 2), (x1, y1), (x1 + 16, y1 + 24), ((x0 + x1) / 2 + 6, (y0 + y1) / 2 + 27),
-              (x0 - 8, y0 + 26)]
-        s.p(path(fq), mix(c["plain"], c["stubble"], 0.55))
-        for k in range(1, 4):  # stubble rows: faint furrows following the field
-            t = k / 4
-            s.p(path([(x0 - 8 * t, y0 + 26 * t), (x1 + 16 * t, y1 + 24 * t), (x1 + 16 * t, y1 + 24 * t + 1.4),
-                      (x0 - 8 * t, y0 + 26 * t + 1.4)]), c["grass"])
-        # a low field-stone wall along the lower edge, broken into stretches
-        s.p(path([(x0 - 8, y0 + 26), ((x0 + x1) / 2 - 20, (y0 + y1) / 2 + 26), ((x0 + x1) / 2 - 20, (y0 + y1) / 2 + 29),
-                  (x0 - 8, y0 + 29)]), c["dzong_sh"])
+    # stubble fields of harvested barley (autumn): a patchwork of strips that follow the gentle fall of the ground
+    # below the village, each with a soft curved edge, faint furrows and a low field-stone wall on its lower side
+    gf = random.Random(41)
+    for (x0, y0, w, h, tilt) in [(250, 758, 150, 22, -0.02), (412, 752, 120, 20, -0.03), (548, 766, 140, 18, -0.02),
+                                 (110, 806, 170, 26, -0.01), (296, 798, 130, 24, -0.02), (440, 794, 160, 22, -0.015),
+                                 (616, 790, 110, 20, -0.02)]:
+        tone = mix(c["plain"], c["stubble"], gf.uniform(0.3, 0.5))
+        top = [(x0 + w * t, y0 + w * t * tilt + 2 * math.sin(t * 3 + x0)) for t in (0, 0.33, 0.66, 1)]
+        bot = [(x + 6, y + h) for x, y in top][::-1]
+        s.p(smooth_path(top, close=False) + " L" + " L".join(f"{x:.1f},{y:.1f}" for x, y in bot) + " Z", tone)
+        for k in (1, 2):  # furrows
+            t = k / 3
+            fl = [(x + 3 * t, y + h * t) for x, y in top]
+            s.p(path(fl + [(x, y + 2) for x, y in fl][::-1]), mix(tone, c["grass"], 0.6))
+        fb = bot[::-1][:3]
+        s.p(path([(x, y - 1) for x, y in fb] + [(x, y + 2) for x, y in fb][::-1]), mix(tone, c["dzong_sh"], 0.35))
     # sheaf stacks on the stubble
     for (x, y) in [(330, 774), (380, 772), (610, 784), (200, 826), (520, 816)]:
         s.p(smooth_path([(x - 5, y), (x - 4, y - 7), (x, y - 10), (x + 4, y - 7), (x + 5, y)]), c["grass"])
@@ -377,6 +380,24 @@ def build(mode, W, H):
     s.p(smooth_path([(chx - 7, chy - 11), (chx - 6, chy - 19), (chx, chy - 22), (chx + 6, chy - 19), (chx + 7, chy - 11)]), c["wall"])
     s.p(path([(chx - 1.5, chy - 22), (chx + 1.5, chy - 22), (chx + 1, chy - 34), (chx - 1, chy - 34)]), c["band"])
     s.p(path([(chx + 1, chy - 6), (chx + 9, chy - 6), (chx + 9, chy), (chx + 1, chy)]), c["wall_sh"])
+
+    # a nomads' black yak-hair tent on the open plain (culture notes), with a flag pole and its smoke; poster scale
+    tx0, ty0 = 1290, 742
+    s.p(path([(tx0 - 22, ty0), (tx0 - 16, ty0 - 12), (tx0 - 4, ty0 - 16), (tx0 + 4, ty0 - 16), (tx0 + 16, ty0 - 12),
+              (tx0 + 22, ty0)]), c["yak"])
+    s.p(path([(tx0 + 4, ty0 - 16), (tx0 + 16, ty0 - 12), (tx0 + 22, ty0), (tx0 + 6, ty0)]), c["yak_hi"])
+    s.p(path([(tx0 - 4, ty0), (tx0 - 2, ty0 - 7), (tx0 + 2, ty0 - 7), (tx0 + 4, ty0)]), c["win"] if c.get("moon") else c["parapet"])
+    for (ax, bx) in [(-22, -34), (22, 34)]:  # guy ropes as thin dark wedges
+        s.p(path([(tx0 + ax * 0.75, ty0 - 12), (tx0 + bx, ty0 + 1), (tx0 + bx + (1.6 if bx > 0 else -1.6), ty0 + 1)]), c["yak"])
+    s.rect(tx0 + 30, ty0 - 30, 2.5, 31, c["pole"])
+    mo(s, "tent-flag", "flags")
+    for k, col in enumerate(c["flags"]):
+        s.rect(tx0 + 32.5, ty0 - 30 + k * 2.6, 8, 2.6, col)
+    mc(s, "tent-flag")
+    mo(s, "tent-smoke", "smoke")
+    for k, (ox, oy, r) in enumerate([(0, -20, 2.8), (4, -27, 3.6), (10, -35, 4.4)]):
+        s.circle(tx0 + ox, ty0 + oy, r, c["smoke"], f'fill-opacity="{0.7 - k * 0.15:.2f}"')
+    mc(s, "tent-smoke")
 
     # ---- yaks grazing on the plain, a herder in a maroon chuba
     def yak(x, y, sz, face, white):
@@ -429,7 +450,7 @@ def build(mode, W, H):
         s.p(smooth_path([(x0, y0 + 2), (x0 + 10, y0 - 22), (x0 + 40, y0 - 34), (x0 + w * 0.5, y0 - 38),
                          (x0 + w - 40, y0 - 34), (x0 + w - 6, y0 - 18), (x0 + w, y0 + 2)]), c["gravel"])
         s.p(smooth_path([(x0 + w * 0.45, y0 - 38), (x0 + w - 40, y0 - 34), (x0 + w - 6, y0 - 18), (x0 + w, y0 + 2),
-                         (x0 + w * 0.55, y0 + 2)]), c["dzong_sh"])
+                         (x0 + w * 0.55, y0 + 2)]), mix(c["gravel"], c["rock"], 0.3))
         gm = random.Random(2)
         x = x0 + 24
         while x < x0 + w - 36:
