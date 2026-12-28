@@ -432,6 +432,8 @@ def _gable_house(dr, x, y, w, dp, hb, ht, rh, inks, rng, lit, walls, upper, roof
         sx = xr + rx * u
         win_rects.append(("side", sx, ym + ry * u - ht * 0.42, fw * 0.6, fh))
     base_win = (xl + w * 0.62, ym + hb * 0.25, fw * 0.8, max(8.0, hb * 0.35))
+    if windows is None:                                     # a granary has no windows
+        win_rects = []
     for r in win_rects:
         if r[0] == "side":
             _, sx, sy, ww, hh = r
@@ -446,10 +448,11 @@ def _gable_house(dr, x, y, w, dp, hb, ht, rh, inks, rng, lit, walls, upper, roof
                  windows[2])
             c = windows[1] if lit_win(rng) else windows[0]
             poly(dr, [(fx, fy), (fx + ww, fy), (fx + ww, fy + hh), (fx, fy + hh)], c)
-            if not inks.night and ww > 12:                  # geranium box under the window
+            if not inks.night and ww > 12 and fy > yt:      # geranium box under the storey windows
                 poly(dr, blob(fx + ww / 2, fy + hh + 5, ww * 0.6, 4, 7, rng, 0.25), DAY["geranium"])
     bx, by, bw, bh = base_win
-    poly(dr, [(bx, by), (bx + bw, by), (bx + bw, by + bh), (bx, by + bh)], windows[0])
+    if windows is not None and hb > 0:
+        poly(dr, [(bx, by), (bx + bw, by), (bx + bw, by + bh), (bx, by + bh)], windows[0])
     # door in the stone base, a step
     dw = max(8.0, w * 0.18)
     poly(dr, [(xl + w * 0.16, yb), (xl + w * 0.16, ym + hb * 0.15), (xl + w * 0.16 + dw, ym + hb * 0.15),
@@ -528,7 +531,7 @@ def stadel(dr, x, y, s, inks, rng, lit=-1, ground=None):
             poly(dr, blob(sx, sy - stilt - 3, max(6.0, s * 0.11), max(4.0, s * 0.045), 8, rng, 0.1),
                  stone[2] if v == 0 else stone[1])
     _gable_house(dr, x, yy - stilt - 6, w, dp, 0, s * 0.6, s * 0.34, inks, rng, lit,
-                 wood, wood, slab, [wood[0], wood[0], wood[0]], None, lambda r: False,
+                 wood, wood, slab, None, None, lambda r: False,
                  logs=True, balcony=False, chimney=False)
 
 

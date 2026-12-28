@@ -154,16 +154,29 @@ def extras(style):
                 continue
             con = float(np.clip(0.8 - d / 3000, 0.25, 0.6))
             rr = local_ramp(gcol(y, x), con, night)
+            rr = [rr[0], rr[1], rr[3]]                      # a lit lip over a dark under-cut
             items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, seed=int(x * 5 + y):
+                          D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT)))
+        # far: fine low-contrast strata on the moraines and ranges under the hero (texture, not objects)
+        far = rock & (dist >= 2200) & (dist < 7000) & (slope > 15) & (hgt < 3300)
+        ys, xs = sample(rng, far, 14, lambda y, x: np.full(len(y), 0.3))
+        for y, x in zip(ys, xs):
+            d = float(dist[y, x])
+            w = float(np.clip(12.0 * ppm(sc, d), 14, 34))
+            if not (terr[y, max(0, int(x - w / 2))] and terr[y, min(W - 1, int(x + w / 2))]):
+                continue
+            rr = local_ramp(gcol(y, x), 0.22, night)
+            items.append((d, lambda dr, x=x, y=y, w=w, rr=[rr[0], rr[1], rr[3]], seed=int(x * 5 + y):
                           D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT)))
         mor = terr & ((mat == T.ROCK) | (mat == T.GRASS)) & ~under_bank & (slope > 14) & (slope < 38) & (dist < 1800) \
             & (hgt < 3100)
-        ys, xs = sample(rng, mor & (mat == T.ROCK), 22, lambda y, x: np.full(len(y), 0.22))
+        ys, xs = sample(rng, mor & (mat == T.ROCK), 22, lambda y, x: np.full(len(y), 0.15))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
             w = float(np.clip(3.0 * ppm(sc, d), 16, 90))
             con = float(np.clip(0.85 - d / 2500, 0.3, 0.7))
             rr = local_ramp(gcol(y, x), con, night)
+            rr = [rr[1], D.mix(rr[2], rr[1], 0.3), rr[3]]   # loose stones paler than the wall they fell from
             items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, g=gcol(y, x), seed=int(x * 3 + y * 11):
                           D.scree(dr, x, y, w, inks, rr, np.random.default_rng(seed), 6, LIT, g)))
         bld = terr & ~under_bank & (dist > 60) & (dist < 900) & (slope < 32) & ((mat == T.GRASS) | (mat == T.ROCK))
@@ -184,15 +197,15 @@ def extras(style):
             pick = rng.choice(len(ys), min(3, len(ys)), replace=False)
             for j in pick:
                 cy, cx = ys[j], xs[j]
-                for k in range(int(rng.integers(3, 6))):
-                    x = int(np.clip(cx + rng.normal(0, 40), 0, W - 1))
-                    y = int(cy)
-                    for _ in range(60):
-                        if flat[y, x]:
-                            break
-                        y += 1 if y < H - 1 else 0
-                    if not flat[y, x]:
-                        continue
+                near = np.nonzero((np.abs(xs - cx) < 150) & (np.abs(ys - cy) < 50))[0]
+                chosen = []
+                for jj in rng.permutation(near):
+                    y, x = int(ys[jj]), int(xs[jj])
+                    if all(abs(x - a) > 46 or abs(y - b) > 14 for a, b in chosen):
+                        chosen.append((x, y))
+                    if len(chosen) >= int(rng.integers(3, 6)):
+                        break
+                for x, y in chosen:
                     d = float(dist[y, x])
                     s = float(np.clip(1.3 * ppm(sc, d), 14, 60))
                     items.append((d - 2, lambda dr, x=x, y=y, s=s, g=gcol(y, x), seed=int(x + y):
@@ -236,8 +249,8 @@ def extras(style):
                     y += 1
                 return y
             # trees behind, one in front; buildings stepped on the flat at different ground rows
-            lay = [("pine", -1.9, -0.06), ("larch", -1.45, -0.1), ("larch", 2.4, -0.05), ("pine", 0.55, -0.12),
-                   ("stadel", -1.55, 0.1), ("chalet", 0.0, 0.0), ("chapel", 1.75, 0.06), ("pine", 2.05, 0.16)]
+            lay = [("pine", -1.9, -0.06), ("larch", -1.45, -0.1), ("larch", 2.6, -0.05), ("pine", 0.55, -0.12),
+                   ("stadel", -1.55, 0.1), ("chalet", 0.0, 0.0), ("chapel", 1.6, 0.06), ("pine", 2.9, 0.1)]
             for kind, ox, oy in lay:
                 x = hx + ox * u
                 y = ground_y(x, int(hy + oy * u))
