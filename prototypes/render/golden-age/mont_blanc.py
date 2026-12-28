@@ -121,7 +121,7 @@ def build(mode, W, H):
     gtop = top(gx) + 24 + 250 * math.exp(-((gx - (SX + 80)) / 300.0) ** 2) - 70
 
     def glacier():
-        gt = [(gx - 70, gtop), (gx + 60, gtop), (gx + 56, 560), (gx + 40, 630), (gx + 34, 690), (gx + 20, 742),
+        gt = [(gx - 70, gtop), (gx + 30, gtop + 6), (gx + 54, gtop + 40), (gx + 56, 560), (gx + 40, 630), (gx + 34, 690), (gx + 20, 742),
               (gx + 2, 752), (gx - 16, 744), (gx - 28, 690), (gx - 44, 610), (gx - 60, 540)]
         s.p(smooth_path(gt), c["snow"])  # lit like the dome above it, so its head merges into the snow
         gcl = s.clip(smooth_path(gt))
