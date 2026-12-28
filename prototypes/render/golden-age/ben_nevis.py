@@ -269,11 +269,11 @@ def build(mode, W, H):
         for (tx, ty) in top[1:-1]:
             if gr.random() < 0.8:
                 s.p(g.blob(tx, ty + 6, 9, 6, gr, n=7, jitter=0.2), P["flag_yellow"] if not P.night else P.ink("thatch", 1))
-    for (tx, ty) in [(480, 960), (540, 990), (430, 1000)]:
+    for (tx, ty) in []:  # c4: thrift cushions dropped (one ink too many, minor element)
         s.p(g.blob(tx, ty, 16, 8, gr, n=7, jitter=0.15), "#d88aa8" if not P.night else P.ink("roof", 0))
     # Highland cattle (shaggy red-brown, long horns) and sheep on the verge (marked: they graze)
     with g.mark(s, "cattle", "animals"):
-        coat = "#a0522d" if not P.night else g.mix("#a0522d", "#1a1e52", 0.65)
+        coat = P.ink("roof", 1) if not P.night else g.mix("#a0522d", "#1a1e52", 0.65)  # c4: shares the roof ink (inks <= 26)
         for (cx, cy, sc, f) in [(1000, 936, 46, -1), (1110, 922, 40, 1)]:
             g.quadruped(s, P, cx, cy, sc, coat, kind="cow", facing=f, lit=None)
             hx_ = cx + f * 0.95 * sc
