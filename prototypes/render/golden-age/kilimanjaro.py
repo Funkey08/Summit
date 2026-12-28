@@ -179,9 +179,9 @@ def build(mode, W, H):
         xw = sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80)
         lnw = lean * (1 if c["light"] == "left" else -1)
         st_ = gr.getstate()
-        wedge(xw, sy + dy0, ln * 1.8, w * 3.0, lnw, galib.mix(lit_col, far_col, 0.55))
+        wedge(xw, sy + dy0, ln * 1.8, w * 3.0, lnw, galib.mix(lit_col, far_col, 0.8))
         gr.setstate(st_)
-        wedge(xw - LX * w * 0.9, sy + dy0 + 6, ln * 1.7, w * 0.9, lnw, galib.mix(lit_col, mt["lit2"], 0.6))
+        wedge(xw - LX * w * 0.9, sy + dy0 + 6, ln * 1.7, w * 0.9, lnw, galib.mix(lit_col, mt["lit2"], 0.9))
         gr.setstate(st_)
         wedge(xw + LX * w * 0.35, sy + dy0 + 4, ln * 1.75, w * 0.9, lnw, far_col)
     # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
