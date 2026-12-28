@@ -262,8 +262,21 @@ def lagoon(s, c, cone_svg):
     s.p(shape, s.vgrad([(0, c["water_top"]), (1, c["water_bot"])], 726, 776))
     cid = s.clip(shape)
     kq = 0.11
-    s.add(f'<g clip-path="url(#{cid})"><g transform="translate(0,{wy}) scale(1,{-kq}) translate(0,-640)">'
-          f'{cone_svg}</g><rect x="0" y="720" width="1600" height="60" fill="{c["mirror_tint"]}" '
+
+    def m(x, y):
+        return x, wy + kq * (640 - y)
+    # a simplified mirror (silhouette, scoria and ice as three calm shapes): mirroring the full cone squeezed 0.11x
+    # turned every rib into 1-px slivers (check.py: ~1000 specks in the lagoon)
+    sil = [m(x, y) for x, y in SKY] + [m(1640, 640), m(-60, 640)]
+    red = [m(x, crest(x) + 4) for x in range(560, 1361, 40)] + \
+          [m(x, crest(x) + 70 + 110 * math.exp(-((x - SX) / 260.0) ** 4)) for x in range(1360, 559, -40)]
+    ice = [m(x, crest(x) - 2) for x in range(520, 1251, 30)] + \
+          [m(x, crest(x) + 8 + 92 * math.exp(-((x - SX) / 300.0) ** 2)) for x in range(1250, 519, -30)]
+    s.add(f'<g clip-path="url(#{cid})">')
+    s.p(path(sil), c["ash_mid"])
+    s.p(path(red), c["red_sh"])
+    s.p(path(ice), c["snow_sh"])
+    s.add(f'<rect x="0" y="720" width="1600" height="60" fill="{c["mirror_tint"]}" '
           f'fill-opacity="{c["mirror_a"]}"/></g>')
     s.add('<g id="motion-glints">')
     rg = random.Random(8)
@@ -276,12 +289,12 @@ def lagoon(s, c, cone_svg):
     # rush beds standing in the water (ref-1: dark tufts on the right): clusters of upright blades
     for (x, w) in [(1080, 40), (1150, 24), (1280, 52), (1360, 30), (1500, 44), (180, 30)]:
         y = 754 + rg.uniform(-4, 6)
-        n = int(w / 2.6)
+        n = int(w / 5)
         for k in range(n):
             bx = x - w / 2 + rg.uniform(0, w)
             hh = rg.uniform(6, 20) * (1 - 0.5 * abs(bx - x) / (w / 2))
             lean = rg.uniform(-4, 4)
-            s.p(path([(bx - 1.4, y), (bx + lean, y - hh), (bx + 1.4, y)]), c["rush"] if rg.random() < 0.65 else c["rush_sh"])
+            s.p(path([(bx - 2.6, y), (bx + lean, y - hh), (bx + 2.6, y)]), c["rush"] if rg.random() < 0.65 else c["rush_sh"])
         s.p(path([(x - w / 2 - 2, y), (x + w / 2 + 2, y), (x + w / 2, y + 2), (x - w / 2, y + 2)]), c["rush_sh"])
 
 
@@ -314,7 +327,7 @@ def chuquiragua(s, x, y, h, c, r):
     s.p(smooth_path(crown), c["chuq"])
     s.p(smooth_path([(x + w * 0.02, y), (x + w * 0.12, y - h), (x + w * 0.34, y - h * 0.86), (x + w * 0.5, y - h * 0.5),
                      (x + w * 0.48, y)]), c["chuq_sh"])
-    for k in range(r.randint(6, 9)):
+    for k in range(r.randint(6, 9) if h > 24 else r.randint(2, 3)):
         t = r.uniform(0.08, 0.92)
         fx = x - w * 0.5 + w * t
         fy = y - h * (0.5 + 0.48 * math.sin(math.pi * t)) + r.uniform(0, 0.15) * h
@@ -397,7 +410,7 @@ def foreground(s, c, H):
             continue  # STYLE 3: the calm foot under the app's plan line
         if 1100 < x < 1300 and 790 < y < 905:
             continue  # room for the rider
-        h = 8 + (y - 776) * 0.3
+        h = 13 + (y - 776) * 0.3
         if any(abs(x - x2) < (h + h2) * 0.5 and abs(y - y2) < (h + h2) * 0.28 for y2, x2, h2 in items):
             continue
         items.append((y, x, h))
@@ -409,7 +422,7 @@ def foreground(s, c, H):
             ichu(s, x, y, h, c, r)
         elif u < 0.8:
             chuquiragua(s, x, y, h * 1.1, c, r)
-        elif u < 0.92 and h > 14:
+        elif u < 0.92 and h > 22:
             lupine(s, x, y, h * 0.8, c)
         else:
             s.p(smooth_path([(x - h * 0.6, y), (x - h * 0.4, y - h * 0.3), (x + h * 0.4, y - h * 0.32), (x + h * 0.6, y)]),
