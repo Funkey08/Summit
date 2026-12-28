@@ -18,7 +18,7 @@ from pixlib import (W, H, layer, put, rng, vnoise, Palette, paint_sky, paint_orb
 PEAK = 'victoria-peak'
 FRAME_MS, NF = 90, 24
 WL = 150          # far waterline (harbourfront wall foot)
-RAIL = 183        # promenade railing top
+RAIL = 178        # promenade railing top
 HOURS = {'noon': '12.00', 'night': '21.00'}
 
 PAL = {
@@ -647,7 +647,7 @@ class Scene:
             put(img, wx, dy - 1, F[2] if not night else P('win'))
         rect(img, dx + 18, dy + 1, dx + 24, dy + 2, P('crest'))
         # a container barge entering at the left edge (lighter-type, with its derrick)
-        bx0, by = -6, 176
+        bx0, by = -6, 171
         rect(img, bx0, by, bx0 + 34, by + 3, P('steel', 2))
         rect(img, bx0, by + 2, bx0 + 34, by + 3, P('hull', 1))
         rc = P('red') if not night else P('sail', 1)
@@ -664,7 +664,7 @@ class Scene:
         rect(img, sx + 3, sy - 4, sx + 10, sy - 3, P('hull', 1))
         rect(img, sx + 12, sy + 1, sx + 18, sy + 2, P('crest'))
         # the red-sailed junk (Aqua Luna / Dukling): high stern, three battened fan sails
-        jx, jy = 214, 176
+        jx, jy = 214, 172
         H0, H1 = P('hull', 0), P('hull', 1)
         for i in range(44):
             sheer = 3 if i < 6 else 2 if i < 12 else 1 if i < 30 else 2 if i < 38 else 4
