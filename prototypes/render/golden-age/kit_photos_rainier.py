@@ -337,15 +337,19 @@ def huckleberry(svg, x, y, w, h, I, seed, light=1):
         svg.p(blob(cx, cy, r, r * 0.65, g, n=6, jitter=0.25), ink)
 
 
-def plants_drift(svg, kind, cx, cy, w, h, size, I, seed, n=12, light=1):
+def plants_drift(svg, kind, cx, cy, w, h, size, I, seed, n=12, light=1, floor=None):
     """A drift of one species: plants scattered in an ellipse, thinning from the core, drawn far to near with the
-    plant size growing toward the viewer (`size(y)`)."""
+    plant size growing toward the viewer (`size(y)`). `floor(x)` (optional) keeps every foot on the ground: a
+    plant whose foot would fall above the bank's edge (on the water) is pushed down onto the bank."""
     g = _rng(seed + 811)
     pts = []
     for _ in range(n):
         r = g.random() ** 0.75
         a = g.uniform(0, 2 * math.pi)
-        pts.append((cy + math.sin(a) * r * h / 2, cx + math.cos(a) * r * w / 2))
+        px_, py_ = cx + math.cos(a) * r * w / 2, cy + math.sin(a) * r * h / 2
+        if floor is not None:
+            py_ = max(py_, floor(px_) + 5)
+        pts.append((py_, px_))
     pts.sort()
     fn = {"lupine": lupine, "paintbrush": paintbrush, "lily": avalanche_lily}[kind]
     for k, (py, px) in enumerate(pts):

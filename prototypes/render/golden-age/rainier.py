@@ -509,10 +509,10 @@ def near_bank(s, c, KI, mode, W, H):
             kr.subalpine_fir(s, x, y, hh, KI["fir_bank"], 900 + sd, lt)
     for (x, w) in [(10, 70), (90, 60), (160, 80), (250, 54)]:
         kr.huckleberry(s, x, bank_y(x) + 14, w, w * 0.45, KI["huck"], int(x) + 3, lt)
-    kr.plants_drift(s, "lily", 300, bank_y(300) + 22, 100, 24, lambda y: 26 + (y - 800) * 0.2, KI["lily"], 7, n=9)
+    kr.plants_drift(s, "lily", 300, bank_y(300) + 22, 100, 24, lambda y: 26 + (y - 800) * 0.2, KI["lily"], 7, n=9, floor=bank_y)
     # c3 polish: drifts under the tree island too (lupine in the light gap, paintbrush by the big stone)
-    kr.plants_drift(s, "lupine", 150, 858, 110, 26, lambda y: 34 + (y - 840) * 0.5, KI["lupine"], 23, n=7)
-    kr.plants_drift(s, "paintbrush", 95, 930, 70, 16, lambda y: 38 + (y - 900) * 0.45, KI["brush"], 24, n=4)
+    kr.plants_drift(s, "lupine", 150, 858, 110, 26, lambda y: 34 + (y - 840) * 0.5, KI["lupine"], 23, n=7, floor=bank_y)
+    kr.plants_drift(s, "paintbrush", 95, 930, 70, 16, lambda y: 38 + (y - 900) * 0.45, KI["brush"], 24, n=4, floor=bank_y)
     # the lakeside trail: a boardwalk coming up from the bottom-left corner and running along the knoll
     walk = [(560, 908), (470, 893), (380, 875), (322, 865), (278, 864), (240, 871), (205, 887), (172, 910), (143, 942),
             (118, 985), (98, 1040)]
@@ -524,8 +524,8 @@ def near_bank(s, c, KI, mode, W, H):
     kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
     # (c3 calm foot: the drifts and the small stone sit above y 902 / left of x 240, out of the plan-line foot)
     kr.rock(s, 175, 1000, 70, 40, rk, 12, lt, sink=0.3, tufts=KI["tuft"])
-    kr.plants_drift(s, "lupine", 290, 900, 170, 40, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 21, n=11)
-    kr.plants_drift(s, "paintbrush", 500, 905, 120, 12, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=6)
+    kr.plants_drift(s, "lupine", 290, 900, 170, 40, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 21, n=11, floor=bank_y)
+    kr.plants_drift(s, "paintbrush", 500, 905, 120, 12, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=6, floor=bank_y)
     # two hikers on the boardwalk (bigger than true is fine) and a black-tailed deer grazing beyond the knoll
     kr.deer(s, 690, 920, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
     coats = KI["coats"]
@@ -541,7 +541,7 @@ def near_bank(s, c, KI, mode, W, H):
             s.p(smooth_path([(hx_ + hh_ * 0.15, hy_ + 2), (hx_ + hh_ * 0.45, hy_ - 2), (hx_ + hh_ * 0.75, hy_ + 1),
                              (hx_ + hh_ * 0.45, hy_ + 4)]), c["lamp"], 'fill-opacity="0.22"')
     # ---- right: a boulder spit with a marmot sentinel, a young fir and flower drifts
-    kr.plants_drift(s, "lupine", 1380, 905, 240, 70, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=13)
+    kr.plants_drift(s, "lupine", 1380, 905, 240, 70, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=13, floor=bank_y)
     kr.rock(s, 1290, 900, 130, 78, rk, 18, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
     kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
     kr.rock(s, 1520, 980, 160, 90, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
@@ -551,9 +551,9 @@ def near_bank(s, c, KI, mode, W, H):
     kr.nutcracker(s, ftop[0], ftop[1] + 6, 22, KI["bird"], 5, facing=-1)
     kr.hemlock(s, 1575, bank_y(1575) + 12, 230, KI["fir_bank"], 932, lt)
     kr.huckleberry(s, 1440, bank_y(1440) + 16, 70, 30, KI["huck"], 41, lt)
-    kr.plants_drift(s, "paintbrush", 1170, 898, 110, 14, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=6)
-    kr.plants_drift(s, "lily", 1420, 960, 120, 30, lambda y: 30 + (y - 880) * 0.3, KI["lily"], 33, n=8)
-    kr.plants_drift(s, "paintbrush", 1560, 1010, 90, 20, lambda y: 40 + (y - 880) * 0.45, KI["brush"], 34, n=4)
+    kr.plants_drift(s, "paintbrush", 1335, 884, 60, 10, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=6, floor=bank_y)
+    kr.plants_drift(s, "lily", 1420, 960, 120, 30, lambda y: 30 + (y - 880) * 0.3, KI["lily"], 33, n=8, floor=bank_y)
+    kr.plants_drift(s, "paintbrush", 1560, 1010, 90, 20, lambda y: 40 + (y - 880) * 0.45, KI["brush"], 34, n=4, floor=bank_y)
     for k, x in enumerate([560, 700, 860, 1010]):   # low sedge tufts in the calm foot (one ink pair, quiet)
         galib_tussock(s, x + g.uniform(-30, 30), bank_y(x) + g.uniform(18, 50), 14 + g.uniform(0, 6), B["top"], B["low"],
                       700 + k)
