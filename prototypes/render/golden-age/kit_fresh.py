@@ -649,3 +649,421 @@ def tussock(s, x, y, w, K, lt, rng):
         a = rng.uniform(-0.5, 0.5)
         bw = max(ACC * 0.8, w * 0.04)
         s.p(path([(bx - bw, by + 1), (bx + math.sin(a) * bh, by - bh), (bx + bw, by + 1)]), K["top"])
+
+
+# =============================================================================================== Japan (fuji_fresh)
+def _clump(cx, cy, rx, ry, rng, n=9, jag=False):
+    """One leaf cluster: an irregular rounded lobe (never a circle)."""
+    pts = []
+    a0 = rng.uniform(0, 6.28)
+    for i in range(n):
+        a = a0 + 2 * math.pi * i / n + rng.uniform(-0.18, 0.18)
+        rr = rng.uniform(0.72, 1.06) * (0.84 if (jag and i % 2) else 1.0)
+        pts.append((cx + math.cos(a) * rx * rr, cy + math.sin(a) * ry * rr))
+    return smooth_path(pts)
+
+
+def _taper(s, x0, y0, x1, y1, w0, w1, col):
+    dx, dy = x1 - x0, y1 - y0
+    L = math.hypot(dx, dy) or 1
+    nx, ny = -dy / L, dx / L
+    s.p(path([(x0 + nx * w0, y0 + ny * w0), (x1 + nx * w1, y1 + ny * w1), (x1 - nx * w1, y1 - ny * w1),
+              (x0 - nx * w0, y0 - ny * w0)]), col)
+
+
+CROWN = {   # kind: (width / h, crown top, crown bottom (fractions of h above the foot), cluster size, clusters, flat)
+    "maple": (1.15, 1.0, 0.36, 0.15, 26, 0.62),
+    "ginkgo": (0.62, 1.0, 0.22, 0.13, 22, 0.9),
+    "cherry": (1.4, 0.95, 0.42, 0.11, 34, 0.55),
+    "zelkova": (0.95, 1.0, 0.4, 0.14, 24, 0.75),
+}
+
+
+def broadleaf(s, x, y, h, K, lt, rng, kind="maple", ground=None):
+    """A broadleaf tree from many leaf clusters: shade clusters first (offset away from the light), the forked trunk
+    and branches drawn over them (they show through the gaps), then mid clusters and lit clusters on the light side.
+    Maples: a spreading layered crown; ginkgo: an upright ovoid; cherry: a wide umbrella of small clusters with the
+    dark branch lines showing; zelkova: a vase. K: lit, mid, shade, deep, trunk (+ ground shade `ground`)."""
+    wf, top, bot, cs, n, flat = CROWN[kind]
+    # big trees get many more, relatively smaller clusters (the grain stays fine at any size)
+    n = min(150, int(n * max(1.0, h / 60.0) ** 0.9))
+    cs = cs * min(1.0, (60.0 / h) ** 0.45)
+    W = h * wf
+    cy0, cy1 = y - h * top, y - h * bot
+    ccx, ccy = x, (cy0 + cy1) / 2
+    rx, ry = W / 2, (cy1 - cy0) / 2
+    if ground:
+        s.p(_clump(x + lt * -h * 0.06, y + 1, W * 0.42, max(2.0, h * 0.035), rng, n=10), ground)
+    # cluster centres inside the crown envelope (flattened layered tiers for maple/cherry)
+    cl = []
+    for i in range(n):
+        for _ in range(8):
+            u, v = rng.uniform(-1, 1), rng.uniform(-1, 1)
+            if u * u + v * v <= 1:
+                break
+        if kind in ("maple", "cherry"):
+            v = round(v * 2.5) / 2.5 * 0.9 + rng.uniform(-0.08, 0.08)   # tiers
+        if kind == "zelkova":
+            u *= 0.55 + 0.45 * (1 - v) / 2
+        r = h * cs * rng.uniform(0.7, 1.2)
+        cl.append((ccx + u * (rx - r * 0.6), ccy + v * (ry - r * 0.4), r))
+    cl.sort(key=lambda c: c[1])
+    # trunk + branches
+    tw = max(ACC * 0.75, h * 0.035)
+    fork = y - h * (0.3 if kind != "ginkgo" else 0.5)
+    s.p(path([(x - tw * 1.5, y + 1), (x - tw * 0.6, fork), (x + tw * 0.7, fork), (x + tw * 1.4, y + 1)]), K["trunk"])
+    for c_ in cl:
+        if c_[1] > cy1 - ry * 0.2:
+            continue
+    # shade mass
+    for cx_, cy_, r in cl:
+        s.p(_clump(cx_ - lt * r * 0.25, cy_ + r * 0.25, r, r * flat, rng, n=11, jag=r > 6), K["shade"])
+    # branches over the shade (show through the gaps)
+    nb = 5 if kind == "cherry" else 3
+    for i in range(nb):
+        u = (i + 0.5) / nb - 0.5
+        bx1 = x + u * W * (0.9 if kind != "ginkgo" else 0.4) + rng.uniform(-4, 4)
+        by1 = cy0 + (cy1 - cy0) * rng.uniform(0.25, 0.6)
+        _taper(s, x + u * tw, fork, bx1, by1, tw * 0.55, max(ACC * 0.4, tw * 0.22), K["trunk"])
+        if kind == "cherry":
+            _taper(s, bx1, by1, bx1 + u * W * 0.25, by1 - h * 0.08, max(ACC * 0.4, tw * 0.22), ACC * 0.35, K["trunk"])
+    # mid then lit clusters (a few deep pockets left between them)
+    for cx_, cy_, r in cl:
+        if rng.random() < (0.55 if kind == "cherry" else 0.72):
+            s.p(_clump(cx_, cy_, r * 0.85, r * flat * 0.85, rng, n=11, jag=r > 6), K["mid"])
+    for cx_, cy_, r in cl:
+        side = (cx_ - x) * lt < W * 0.12   # on the light side
+        upper = cy_ < ccy + ry * 0.2
+        if side and upper and rng.random() < 0.75:
+            s.p(_clump(cx_ + lt * r * 0.2, cy_ - r * 0.22, r * 0.55, r * flat * 0.5, rng, n=7), K["lit"])
+    if kind in ("maple", "cherry"):   # a few dark pockets in the crown's lower half
+        for cx_, cy_, r in cl[-4:]:
+            s.p(_clump(cx_ - lt * r * 0.3, cy_ + r * 0.45, r * 0.35, r * 0.2, rng, n=6), K["deep"])
+
+
+def willow(s, x, y, h, K, lt, rng, ground=None):
+    """A weeping willow: a short leaning trunk, a domed head of clusters and long hanging strands (tapered drops in
+    three tones, lit strands on the light side). K: lit, mid, shade, deep, trunk."""
+    W = h * 0.9
+    if ground:
+        s.p(_clump(x, y + 1, W * 0.4, max(2.0, h * 0.03), rng, n=10), ground)
+    tw = max(ACC, h * 0.04)
+    s.p(path([(x - tw * 1.4, y + 1), (x - tw * 0.4 + h * 0.05, y - h * 0.62), (x + tw * 0.6 + h * 0.05, y - h * 0.6), (x + tw * 1.3, y + 1)]),
+        K["trunk"])
+    top = y - h
+    hx = x + h * 0.05
+    for col, k0, off in ((K["deep"], 0, 0.06), (K["shade"], 1, 0.0), (K["mid"], 2, -0.03), (K["lit"], 3, -0.05)):
+        nn = (30, 36, 30, 20)[k0]
+        for i in range(nn):
+            u = rng.uniform(-1, 1)
+            if k0 == 3 and u * lt < -0.1:
+                continue
+            sx_ = hx + u * W * 0.5
+            sy_ = top + h * 0.12 + h * 0.25 * u * u + rng.uniform(-3, 3) + off * h
+            L = h * rng.uniform(0.35, 0.7) * (1 - 0.35 * abs(u)) * (0.75 if k0 == 3 else 1)
+            w = max(ACC * 0.5, h * rng.uniform(0.009, 0.016))
+            dr = u * h * 0.06
+            s.p(path([(sx_ - w, sy_), (sx_ + w, sy_), (sx_ + dr * 0.5 + w * 0.7, sy_ + L * 0.6), (sx_ + dr, sy_ + L),
+                      (sx_ + dr * 0.5 - w * 0.6, sy_ + L * 0.62)]), col)
+    for col, n_, sc in ((K["shade"], 16, 1.0), (K["mid"], 13, 0.8), (K["lit"], 8, 0.55)):   # a domed head of clusters
+        for i in range(n_):
+            u = rng.uniform(-1, 1)
+            if col == K["lit"] and u * lt < -0.2:
+                continue
+            cx_ = hx + u * W * 0.46
+            cy_ = top + h * 0.06 + h * 0.2 * u * u + rng.uniform(-h * 0.03, h * 0.05) - (h * 0.02 if col == K["lit"] else 0)
+            s.p(_clump(cx_, cy_, h * 0.075 * sc, h * 0.05 * sc, rng, n=11, jag=True), col)
+
+
+def susuki(s, x, y, h, K, rng, n=7, lt=-1):
+    """A clump of Japanese silver grass: arching blades (two tones) and silky plumes nodding downwind, each plume a
+    curved feather (lit top, shaded underside) on a thin stem. K: blade, blade_sh, stem, plume, plume_sh."""
+    for col, nb in ((K["blade_sh"], 7), (K["blade"], 6)):
+        for i in range(nb):
+            a = rng.uniform(-1.0, 1.0)
+            L = h * rng.uniform(0.35, 0.6)
+            bx = x + rng.uniform(-h * 0.06, h * 0.06)
+            w = max(ACC * 0.55, h * 0.018)
+            tx, ty = bx + math.sin(a) * L, y - math.cos(a) * L * 0.8
+            mx, my = bx + math.sin(a) * L * 0.4, y - math.cos(a) * L * 0.7
+            s.p(path([(bx - w, y + 0.5), (mx - w * 0.6, my), (tx + math.copysign(L * 0.15, a), ty + L * 0.12),
+                      (mx + w * 0.6, my), (bx + w, y + 0.5)]), col)
+    for i in range(n):
+        u = (i + 0.5) / n - 0.5
+        L = h * rng.uniform(0.75, 1.0) * (1 - 0.3 * abs(u))
+        bx = x + u * h * 0.2
+        lean = u * 0.5 + 0.18 + rng.uniform(-0.08, 0.08)
+        tx, ty = bx + math.sin(lean) * L, y - math.cos(lean) * L
+        sw = max(ACC * 0.45, h * 0.009)
+        s.p(path([(bx - sw, y), (tx - sw * 0.7, ty + L * 0.22), (tx + sw * 0.7, ty + L * 0.22), (bx + sw, y)]), K["stem"])
+        # plume: curved feather from (tx, ty + 0.22L) bending over toward +x
+        pl = L * rng.uniform(0.32, 0.42)
+        pw = max(ACC * 1.1, h * 0.05)
+        ax, ay = tx, ty + L * 0.22
+        pts_t, pts_b = [], []
+        for j in range(6):
+            t = j / 5
+            px_ = ax + (tx - ax) * t + pl * 0.45 * t * t
+            py_ = ay - (ay - ty) * t + pl * 0.35 * t * t
+            ww = pw * math.sin(math.pi * min(1, t * 1.2 + 0.1)) ** 0.8
+            pts_t.append((px_ - ww * 0.6, py_ - ww * 0.3))
+            pts_b.append((px_ + ww * 0.6, py_ + ww * 0.4))
+        s.p(path(pts_t + pts_b[::-1]), K["plume_sh"])
+        s.p(path(pts_t + [(x_ - 0.2 * (x_ - a_), y_ - 0.25 * (y_ - b_)) for (x_, y_), (a_, b_) in zip(pts_b[::-1], pts_t[::-1])]),
+            K["plume"])
+
+
+def reeds(s, x0, x1, y, h, K, seed, n=24):
+    """A reed bed at the waterline: slanting stems in two tones in uneven groups, a few dark seed heads."""
+    rng = random.Random(seed)
+    x = x0
+    while x < x1:
+        g = rng.randint(3, 7)
+        for j in range(g):
+            hh = h * rng.uniform(0.5, 1.0)
+            bx = x + j * rng.uniform(2.0, 3.5)
+            a = rng.uniform(-0.12, 0.25)
+            w = max(ACC * 0.45, h * 0.02)
+            col = K["reed"] if j % 2 else K["reed_sh"]
+            s.p(path([(bx - w, y), (bx + math.sin(a) * hh, y - hh), (bx + w, y)]), col)
+            if rng.random() < 0.3:
+                hx, hy = bx + math.sin(a) * hh * 0.85, y - hh * 0.85
+                s.p(path([(hx - 1.4, hy + 4), (hx - 0.6, hy - 3), (hx + 1.4, hy - 3), (hx + 0.8, hy + 4)]), K["reed_head"])
+        x += g * 3 + rng.uniform(6, 26)
+
+
+def jhouse(s, x, y, w, K, lt, rng, night=False, storeys=2, ground=None, lit_share=0.7):
+    """A Japanese lakeside house / ryokan in three-quarter view: dark timber ground floor, white plaster above with
+    timber bands and posts, shoji windows (lit at night), a grey-tiled hip-and-gable (irimoya) roof with deep eaves,
+    tile rows, ridge cap and slightly upturned corners, an eave shadow on both walls. The long wall faces the light.
+    K: plaster, plaster_sh, wood, wood_sh, roof_lit, roof, roof_sh, roof_edge, shoji, pane, win_lit."""
+    d = w * 0.42
+    Hs = w * 0.24
+    H = Hs * storeys
+    sk1, sk2 = w * 0.05, d * 0.28
+    L0, C0, R0 = (x - w, y - sk1), (x, y), (x + d, y - sk2)
+    up = lambda p, k: (p[0], p[1] - k)
+    if ground:
+        s.p(path([(L0[0] - 3, L0[1] + 1), (C0[0], C0[1] + 2.5), (R0[0] + 4, R0[1] + 1.5), (R0[0] + 2, R0[1] - 1), (L0[0], L0[1] - 1)]), ground)
+    lit_long = lt < 0
+    long_col = (K["plaster"] if lit_long else K["plaster_sh"])
+    end_col = (K["plaster_sh"] if lit_long else K["plaster"])
+    s.p(path([L0, C0, up(C0, H), up(L0, H)]), long_col)
+    s.p(path([C0, R0, up(R0, H), up(C0, H)]), end_col)
+    # ground floor timber (dark) up to the first band
+    gf = Hs * 0.92
+    s.p(path([L0, C0, up(C0, gf), up(L0, gf)]), K["wood"])
+    s.p(path([C0, R0, up(R0, gf), up(C0, gf)]), K["wood_sh"])
+    bw = max(ACC * 0.7, w * 0.022)
+    # storey bands and posts
+    for k in range(1, storeys + 1):
+        hh = Hs * k - bw * 0.5
+        s.p(path([up(L0, hh), up(C0, hh), up(R0, hh), up(R0, hh + bw), up(C0, hh + bw), up(L0, hh + bw)]), K["wood_sh"])
+    npost = max(2, int(w / 16))
+    for i in range(npost + 1):
+        t = i / npost
+        px_ = L0[0] + (C0[0] - L0[0]) * t
+        py_ = L0[1] + (C0[1] - L0[1]) * t
+        s.p(path([(px_ - bw * 0.5, py_), (px_ + bw * 0.5, py_ + 0.2), (px_ + bw * 0.5, py_ - H), (px_ - bw * 0.5, py_ - H)]), K["wood_sh"])
+    # windows: shoji on the upper storeys, sliding doors below
+    nwin = max(1, npost)
+    for k in range(1, storeys):
+        for i in range(nwin):
+            t = (i + 0.5) / nwin
+            px_ = L0[0] + (C0[0] - L0[0]) * t
+            py_ = L0[1] + (C0[1] - L0[1]) * t - Hs * k - Hs * 0.22
+            ww, wh = w / nwin * 0.52, Hs * 0.48
+            lit = night and rng.random() < lit_share
+            s.p(path([(px_ - ww / 2, py_), (px_ + ww / 2, py_ + ww * sk1 / w), (px_ + ww / 2, py_ - wh + ww * sk1 / w), (px_ - ww / 2, py_ - wh)]),
+                K["win_lit"] if lit else (K["shoji"] if not night else K["pane"]))
+            if not night or lit:
+                s.p(path([(px_ - bw * 0.3, py_ + 0.5), (px_ + bw * 0.3, py_ + 0.5), (px_ + bw * 0.3, py_ - wh), (px_ - bw * 0.3, py_ - wh)]),
+                    K["wood_sh"])
+    for i in range(nwin):
+        t = (i + 0.5) / nwin
+        px_ = L0[0] + (C0[0] - L0[0]) * t
+        py_ = L0[1] + (C0[1] - L0[1]) * t
+        ww = w / nwin * 0.5
+        lit = night and rng.random() < lit_share * 0.6
+        s.p(path([(px_ - ww / 2, py_), (px_ + ww / 2, py_), (px_ + ww / 2, py_ - Hs * 0.62), (px_ - ww / 2, py_ - Hs * 0.62)]),
+            K["win_lit"] if lit else K["pane"])
+    # roof (irimoya): eave corners E1 E2 E3, ridge R1 R2, gable triangle at the right end
+    ov = w * 0.12
+    rh = w * 0.3
+    E1 = (L0[0] - ov, L0[1] - H + ov * 0.25)
+    E2 = (C0[0] + ov * 0.35, C0[1] - H + ov * 0.35)
+    E3 = (R0[0] + ov, R0[1] - H + ov * 0.1)
+    R1 = (L0[0] + d * 0.45 + w * 0.08, L0[1] - sk2 * 0.5 - H - rh)
+    R2 = (C0[0] + d * 0.45 - w * 0.08, C0[1] - sk2 * 0.5 - H - rh)
+    Gl = (R2[0] - d * 0.06, R2[1] + rh * 0.42)
+    Gr = (R2[0] + d * 0.3, R2[1] + rh * 0.36)
+    # eave shadow on the walls
+    es = max(ACC, w * 0.06)
+    s.p(path([up(L0, H), up(C0, H), up(R0, H), up(R0, H - es * 0.8), up(C0, H - es), up(L0, H - es)]), K["roof_edge"])
+    front = [E1, E2, Gl, R2, R1]
+    s.p(path(front), K["roof_lit"] if lit_long else K["roof"])
+    s.p(path([E2, E3, Gr, Gl]), K["roof_sh"] if lit_long else K["roof"])
+    s.p(path([R2, Gl, Gr]), K["wood_sh"])   # the gable's timber face
+    # tile rows down the front slope
+    nt = max(3, int(w / 7))
+    for i in range(1, nt):
+        t = i / nt
+        a = (E1[0] + (E2[0] - E1[0]) * t, E1[1] + (E2[1] - E1[1]) * t)
+        b = (R1[0] + (R2[0] - R1[0]) * t, R1[1] + (R2[1] - R1[1]) * t)
+        if t > 0.86:
+            b = (b[0] + (Gl[0] - b[0]) * 0.5, b[1] + (Gl[1] - b[1]) * 0.5)
+        _taper(s, a[0], a[1] - 0.6, b[0], b[1] + 0.6, max(ACC * 0.32, w * 0.009), max(ACC * 0.28, w * 0.007), K["roof"] if lit_long else K["roof_sh"])
+    # eave lips (thick dark edge, corners lifted), ridge cap with raised ends
+    lip = max(ACC * 0.8, w * 0.03)
+    s.p(path([(E1[0] - lip, E1[1] - lip * 1.2), E1, E2, E3, (E3[0] + lip, E3[1] - lip * 1.1), (E3[0], E3[1] + lip * 0.6),
+              (E2[0], E2[1] + lip), (E1[0] + 1, E1[1] + lip * 0.7)]), K["roof_edge"])
+    s.p(path([(R1[0] - lip, R1[1] - lip * 1.1), (R2[0] + lip, R2[1] - lip * 1.1), (R2[0], R2[1] + lip * 0.5), (R1[0], R1[1] + lip * 0.5)]),
+        K["roof_edge"])
+    return (R2[0], R2[1])
+
+
+def pagoda(s, x, y, h, K, lt, rng, night=False, ground=None):
+    """A five-storey pagoda (Chureito type): stone plinth, five vermilion storeys shrinking upward, each with a
+    railing and dark door, deep grey roofs with upturned corners, dark rafters under the eaves, and the bronze
+    spire (sorin) of nine rings. Seen nearly front-on with a lit and a shaded side. K: verm, verm_lit, verm_sh,
+    roof_lit, roof, roof_sh, roof_edge, stone, stone_lit, deep, bronze, win_lit."""
+    if ground:
+        s.p(path([(x - h * 0.28, y + 1), (x + h * 0.3, y + 1), (x + h * 0.26, y + 3), (x - h * 0.24, y + 3)]), ground)
+    pw = h * 0.3
+    ph = h * 0.035
+    s.p(path([(x - pw / 2, y), (x + pw / 2, y), (x + pw / 2 - 1, y - ph), (x - pw / 2 + 1, y - ph)]), K["stone"])
+    s.p(path([(x - pw / 2, y), (x - pw / 2 + 1, y - ph), (x - pw * 0.1, y - ph), (x - pw * 0.1, y)]) if lt < 0 else
+        path([(x + pw / 2, y), (x + pw / 2 - 1, y - ph), (x + pw * 0.1, y - ph), (x + pw * 0.1, y)]), K["stone_lit"])
+    yb = y - ph
+    body_h = h * 0.085
+    roof_h = h * 0.055
+    for i in range(5):
+        bw = h * (0.2 - 0.022 * i)
+        rw = bw * 1.95
+        # body
+        s.p(path([(x - bw / 2, yb), (x + bw / 2, yb), (x + bw / 2, yb - body_h), (x - bw / 2, yb - body_h)]), K["verm"])
+        sd = bw * 0.22
+        s.p(path([(x + lt * -bw / 2, yb), (x + lt * -(bw / 2 - sd), yb), (x + lt * -(bw / 2 - sd), yb - body_h), (x + lt * -bw / 2, yb - body_h)]),
+            K["verm_sh"])
+        s.p(path([(x - lt * bw / 2, yb), (x - lt * (bw / 2 - sd * 0.6), yb), (x - lt * (bw / 2 - sd * 0.6), yb - body_h), (x - lt * bw / 2, yb - body_h)]),
+            K["verm_lit"])
+        dw = bw * 0.26
+        door = K["win_lit"] if (night and i == 0) else K["deep"]
+        s.p(path([(x - dw / 2, yb), (x + dw / 2, yb), (x + dw / 2, yb - body_h * 0.7), (x - dw / 2, yb - body_h * 0.7)]), door)
+        # railing (balcony) under each roof above the first
+        if i > 0:
+            s.p(path([(x - bw * 0.62, yb), (x + bw * 0.62, yb), (x + bw * 0.62, yb - body_h * 0.16), (x - bw * 0.62, yb - body_h * 0.16)]),
+                K["verm_sh"])
+        yr = yb - body_h
+        # rafters under the eave
+        s.p(path([(x - rw * 0.46, yr - roof_h * 0.15), (x + rw * 0.46, yr - roof_h * 0.15), (x + bw * 0.5, yr + roof_h * 0.2),
+                  (x - bw * 0.5, yr + roof_h * 0.2)]), K["roof_edge"])
+        # roof: upturned tips, concave eave, slope up to the next body
+        nbw = h * (0.2 - 0.022 * (i + 1)) if i < 4 else bw * 0.2
+        tip = roof_h * 0.75
+        rp = [(x - rw / 2, yr - roof_h * 0.15 - tip), (x - rw * 0.42, yr - roof_h * 0.2), (x - rw * 0.25, yr - roof_h * 0.1),
+              (x + rw * 0.25, yr - roof_h * 0.1), (x + rw * 0.42, yr - roof_h * 0.2), (x + rw / 2, yr - roof_h * 0.15 - tip),
+              (x + rw * 0.36, yr - roof_h * 0.75), (x + nbw * 0.6, yr - roof_h * 1.25), (x - nbw * 0.6, yr - roof_h * 1.25),
+              (x - rw * 0.36, yr - roof_h * 0.75)]
+        s.p(path(rp), K["roof"])
+        half = [p for p in rp if (p[0] - x) * lt >= -0.01]
+        s.p(path([(x, yr - roof_h * 0.1), (x, yr - roof_h * 1.25)] + [p for p in rp if (p[0] - x) * lt > 0][::-1]) if False else
+            path([(x - lt * 0.0, yr - roof_h * 0.1)] + [p for p in rp[:3]] [::-1 if lt > 0 else 1] if False else
+                 [(x, yr - roof_h * 0.1), (x - lt * rw * 0.25, yr - roof_h * 0.1), (x - lt * rw * 0.42, yr - roof_h * 0.2),
+                  (x - lt * rw / 2, yr - roof_h * 0.15 - tip), (x - lt * rw * 0.36, yr - roof_h * 0.75), (x - lt * nbw * 0.6, yr - roof_h * 1.25),
+                  (x, yr - roof_h * 1.25)]), K["roof_lit"])
+        # eave lip
+        s.p(path(rp[:6] + [(x + rw / 2 - 1, yr - roof_h * 0.15 - tip + 2.2), (x + rw * 0.42, yr - roof_h * 0.2 + 1.6),
+                           (x - rw * 0.42, yr - roof_h * 0.2 + 1.6), (x - rw / 2 + 1, yr - roof_h * 0.15 - tip + 2.2)][::-1][::-1]),
+            K["roof_sh"]) if False else None
+        yb = yr - roof_h * 1.25
+    # spire: a bronze pole with nine rings and a jewel
+    sp = h * 0.24
+    s.p(path([(x - h * 0.007 - 0.6, yb), (x + h * 0.007 + 0.6, yb), (x + 0.7, yb - sp), (x - 0.7, yb - sp)]), K["bronze"])
+    for k in range(9):
+        ry_ = yb - sp * (0.12 + 0.07 * k)
+        rr = h * 0.022 * (1 - 0.03 * k)
+        s.p(path([(x - rr, ry_), (x + rr, ry_), (x + rr * 0.8, ry_ - 1.3), (x - rr * 0.8, ry_ - 1.3)]), K["bronze"])
+    s.p(_clump(x, yb - sp - 1.6, 2.0, 2.4, rng, n=7), K["bronze"])
+
+
+def torii(s, x, y, h, K, lt):
+    """A vermilion torii: two slightly leaning pillars with black foot bands, the nuki tie beam passing through
+    them, the strut, and the kasagi lintel with upturned ends under a black cap; lit fronts on the light side.
+    K: verm, verm_lit, verm_sh, black."""
+    w = h * 0.86
+    pw = max(ACC, h * 0.07)
+    for sgn in (-1, 1):
+        bx, tx = x + sgn * w / 2, x + sgn * w * 0.45
+        s.p(path([(bx - pw, y), (bx + pw, y), (tx + pw * 0.85, y - h * 0.86), (tx - pw * 0.85, y - h * 0.86)]), K["verm"])
+        s.p(path([(bx + lt * pw, y), (bx + lt * pw * 0.2, y), (tx + lt * pw * 0.15, y - h * 0.86), (tx + lt * pw * 0.85, y - h * 0.86)]),
+            K["verm_lit"])
+        s.p(path([(bx - pw * 1.1, y + 0.5), (bx + pw * 1.1, y + 0.5), (bx + pw * 1.05, y - h * 0.08), (bx - pw * 1.05, y - h * 0.08)]),
+            K["black"])
+    nb = h * 0.06
+    s.p(path([(x - w * 0.62, y - h * 0.68), (x + w * 0.62, y - h * 0.68), (x + w * 0.6, y - h * 0.68 - nb), (x - w * 0.6, y - h * 0.68 - nb)]),
+        K["verm"])
+    s.p(path([(x - w * 0.62, y - h * 0.68), (x + w * 0.62, y - h * 0.68), (x + w * 0.6, y - h * 0.68 + nb * 0.35), (x - w * 0.6, y - h * 0.68 + nb * 0.35)]),
+        K["verm_sh"])
+    s.p(path([(x - pw * 0.7, y - h * 0.68 - nb), (x + pw * 0.7, y - h * 0.68 - nb), (x + pw * 0.7, y - h * 0.86), (x - pw * 0.7, y - h * 0.86)]),
+        K["verm"])
+    # shimaki + kasagi with upturned ends, black cap
+    kw = w * 0.74
+    s.p(path([(x - kw, y - h * 0.86), (x + kw, y - h * 0.86), (x + kw, y - h * 0.92), (x - kw, y - h * 0.92)]), K["verm_sh"])
+    s.p(path([(x - kw * 1.12, y - h * 1.02), (x - kw * 0.8, y - h * 0.93), (x + kw * 0.8, y - h * 0.93), (x + kw * 1.12, y - h * 1.02),
+              (x + kw * 1.1, y - h * 0.985), (x + kw * 0.8, y - h * 0.965), (x - kw * 0.8, y - h * 0.965), (x - kw * 1.1, y - h * 0.985)][::1]),
+        K["verm"]) if False else None
+    s.p(path([(x - kw * 1.15, y - h * 1.04), (x - kw * 0.75, y - h * 0.965), (x + kw * 0.75, y - h * 0.965), (x + kw * 1.15, y - h * 1.04),
+              (x + kw * 1.12, y - h * 0.995), (x + kw * 0.75, y - h * 0.915), (x - kw * 0.75, y - h * 0.915), (x - kw * 1.12, y - h * 0.995)]),
+        K["verm"])
+    s.p(path([(x - kw * 1.15, y - h * 1.04), (x - kw * 0.75, y - h * 0.965), (x + kw * 0.75, y - h * 0.965), (x + kw * 1.15, y - h * 1.04),
+              (x + kw * 1.18, y - h * 1.08), (x + kw * 0.75, y - h * 1.01), (x - kw * 0.75, y - h * 1.01), (x - kw * 1.18, y - h * 1.08)]),
+        K["black"])
+
+
+def lantern(s, x, y, h, K, lt, rng, night=False):
+    """A stone lantern (kasuga-doro): base, shaft, platform, firebox with its window (lit at night), a wide roof with
+    curled corners and the jewel; lit and shaded planes, moss on the roof. K: lit, mid, shade, deep, moss, win_lit."""
+    def blk(y0, y1, w0, w1, col_mid=None):
+        s.p(path([(x - w0, y0), (x + w0, y0), (x + w1, y1), (x - w1, y1)]), col_mid or K["mid"])
+        s.p(path([(x + lt * w0, y0), (x + lt * w0 * 0.25, y0), (x + lt * w1 * 0.25, y1), (x + lt * w1, y1)]), K["lit"])
+        s.p(path([(x - lt * w0, y0), (x - lt * w0 * 0.55, y0), (x - lt * w1 * 0.55, y1), (x - lt * w1, y1)]), K["shade"])
+    s.p(_clump(x - lt * h * 0.06, y + 1, h * 0.3, max(2, h * 0.04), rng), K["deep"])
+    blk(y, y - h * 0.1, h * 0.22, h * 0.18)
+    blk(y - h * 0.1, y - h * 0.4, h * 0.07, h * 0.06)
+    blk(y - h * 0.4, y - h * 0.48, h * 0.2, h * 0.17)
+    blk(y - h * 0.48, y - h * 0.68, h * 0.14, h * 0.13)
+    ww = h * 0.06
+    s.p(path([(x - ww, y - h * 0.52), (x + ww, y - h * 0.52), (x + ww, y - h * 0.64), (x - ww, y - h * 0.64)]),
+        K["win_lit"] if night else K["deep"])
+    # roof: wide, curled corners
+    rw = h * 0.3
+    s.p(path([(x - rw * 1.08, y - h * 0.74), (x - rw, y - h * 0.68), (x + rw, y - h * 0.68), (x + rw * 1.08, y - h * 0.74),
+              (x + rw * 0.5, y - h * 0.82), (x - rw * 0.5, y - h * 0.82)]), K["mid"])
+    s.p(path([(x + lt * rw * 1.08, y - h * 0.74), (x + lt * rw, y - h * 0.68), (x, y - h * 0.68), (x, y - h * 0.82), (x + lt * rw * 0.5, y - h * 0.82)]),
+        K["lit"])
+    s.p(path([(x - rw, y - h * 0.68), (x + rw, y - h * 0.68), (x + rw * 0.95, y - h * 0.655), (x - rw * 0.95, y - h * 0.655)]), K["deep"])
+    s.p(_clump(x - lt * rw * 0.35, y - h * 0.79, rw * 0.3, h * 0.025, rng, n=7), K["moss"])
+    blk(y - h * 0.82, y - h * 0.88, h * 0.05, h * 0.04)
+    s.p(_clump(x, y - h * 0.92, h * 0.045, h * 0.05, rng, n=7), K["mid"])
+    s.p(_clump(x + lt * h * 0.015, y - h * 0.93, h * 0.022, h * 0.025, rng, n=6), K["lit"])
+
+
+def wasen(s, x, y, L, K, lt, rng, rower=None):
+    """A Japanese rowing boat: long low hull with a raised bow, planks (a lit sheer strake), the dark inside, a
+    waterline shade, optionally a rower with a scull. K: hull, hull_lit, hull_sh, inside, water_sh; rower: coat, dark, hat."""
+    hh = L * 0.12
+    s.p(path([(x - L * 0.5, y - hh * 0.6), (x + L * 0.38, y - hh * 0.75), (x + L * 0.55, y - hh * 1.6), (x + L * 0.5, y - hh * 0.4),
+              (x + L * 0.36, y + hh * 0.3), (x - L * 0.46, y + hh * 0.25)]), K["hull"])
+    s.p(path([(x - L * 0.5, y - hh * 0.6), (x + L * 0.38, y - hh * 0.75), (x + L * 0.55, y - hh * 1.6), (x + L * 0.52, y - hh * 1.1),
+              (x + L * 0.37, y - hh * 0.35), (x - L * 0.48, y - hh * 0.25)]), K["hull_lit"])
+    s.p(path([(x - L * 0.44, y - hh * 0.62), (x + L * 0.34, y - hh * 0.75), (x + L * 0.3, y - hh * 0.95), (x - L * 0.42, y - hh * 0.85)]),
+        K["inside"])
+    s.p(path([(x - L * 0.48, y + hh * 0.3), (x + L * 0.4, y + hh * 0.35), (x + L * 0.3, y + hh * 0.9), (x - L * 0.4, y + hh * 0.85)]),
+        K["water_sh"])
+    if rower:
+        rx, ry = x - L * 0.18, y - hh * 0.8
+        s.p(path([(rx - L * 0.05, ry), (rx + L * 0.05, ry), (rx + L * 0.03, ry - L * 0.2), (rx - L * 0.035, ry - L * 0.2)]), rower["coat"])
+        s.p(_clump(rx, ry - L * 0.24, L * 0.03, L * 0.03, rng, n=6), rower["skin"])
+        s.p(path([(rx - L * 0.09, ry - L * 0.26), (rx + L * 0.09, ry - L * 0.26), (rx, ry - L * 0.33)]), rower["hat"])
+        _taper(s, rx - L * 0.02, ry - L * 0.12, x - L * 0.62, y + hh * 0.8, max(ACC * 0.4, L * 0.012), ACC * 0.4, rower["dark"])
