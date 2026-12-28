@@ -402,7 +402,7 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
 
         # (b) mid ground: granite boulders strewn over the bowl, graded by distance (none under 4 app px wide)
-        for k in range(220):
+        for k in range(320):
             x = rng.uniform(0, W)
             dist = rng.uniform(1200, 3400)
             y = ground_at(x, dist)
@@ -413,6 +413,11 @@ def extras(style, mo):
             if w < 4 * ss:
                 continue
             boulder(dr, x, y + w * 0.1, w, w * 0.6, ik, seed=k)
+        # c2 polish (weakest region: the flat straw bowl): mid-ground granite tors on the bowl's swells (ref-1:
+        # the tor field in front of the dome), sized at their row's scale
+        for k, (tx, ty, ts) in enumerate(((0.38, 0.66, 0.055), (0.71, 0.615, 0.045), (0.92, 0.645, 0.06),
+                                          (0.3, 0.615, 0.04))):
+            tor(dr, tx * W, ty * H, ts * H, ik, seed=40 + k)
         # the young Snowy River: a slim meandering creek on the bowl floor (frame coords; widening toward us),
         # a dark bank under it and two glints (marked)
         us = np.linspace(0, 1, 40)
