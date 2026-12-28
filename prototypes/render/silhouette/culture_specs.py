@@ -572,7 +572,7 @@ def denali(V, p, tod):
     pond = np.concatenate([np.stack([PX, V.cv.y0 + ptop * V.vh], 1),
                            [[V.cv.x0 + 0.7 * V.vw, V.cv.y0 + 1.05 * V.vh], [V.cv.x0 + 0.3 * V.vw, V.cv.y0 + 1.05 * V.vh]]])
     wat = p["water"]
-    out.append(("mirror", ([pond], V.cv.y0 + sv * V.vh, 0.3, 0.3), wat))
+    out.append(("mirror", ([pond], V.cv.y0 + sv * V.vh, 0.3, (0.6, 0.3)), wat))
     lip = np.concatenate([np.stack([PX, V.cv.y0 + ptop * V.vh - 0.8], 1),
                           np.stack([PX[::-1], V.cv.y0 + ptop[::-1] * V.vh + 1.3], 1)])
     out.append(("poly", [lip], T(tod, "#5a3a26", "#141a40", "#3e2a3a")))

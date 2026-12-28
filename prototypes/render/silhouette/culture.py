@@ -263,6 +263,8 @@ def draw(cv, p, tod, spec):
             refl = cv.img[src]
             t = np.clip((rows - rs) / max(1.0, cv.h - rs), 0, 1)[:, None, None]
             tint = col[0][None, None, :] * (1 - t) + col[1][None, None, :] * t
+            if isinstance(kt, tuple):              # (at the far shore, below): more water tint on the shore band
+                kt = kt[1] + (kt[0] - kt[1]) * np.clip(1 - (rows - rs) / (0.35 * max(1.0, cv.h - rs)), 0, 1)[:, None, None]
             refl = refl * (1 - kt) + tint * kt
             mm = m[:, :, None]
             cv.img = cv.img * (1 - mm) + refl * mm
