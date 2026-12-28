@@ -100,7 +100,7 @@ def cone(s, P, lt):
               (SX + 300, SY + 470), (SX + 110, SY + 300), (SX + 30, SY + 120)]), P.ink("rock", 2))
     r = random.Random(5)
     # c3 draft: five thin ribs read as ruled diagonal stripes; two broad shaded ribs on the left, one on the right
-    for (dx0, w, reach) in [(-230, 80, 0.9), (300, 60, 0.8)]:
+    for (dx0, w, reach) in [(-230, 80, 0.9)]:
         x0 = SX + dx0
         y0 = top(x0) + 6
         y1 = y0 + (640 - y0) * reach
@@ -111,8 +111,18 @@ def cone(s, P, lt):
     s.add("</g>")
     # the Jamapa glacier: a smooth dome cap over the top third, its foot in ragged blunt tongues between ribs; the
     # depth tapers to the skyline at both ends (c3 draft: a constant end depth cut the cap off in vertical walls)
-    cap = g.snow_cap(s, top, SX - 420, SX + 560, lambda x: max(4.0, 172 * math.exp(-((x - SX) / 240.0) ** 2) - 6),
-                     P.ink("snow", 0), seed=9, tongue=(8, 26), width=(34, 80), gap=(30, 60))
+    # c3 polish: galib.snow_edge (broad calm cosine lobes) -- snow_cap's tongues left rock teeth pointing up into
+    # the cap on the long right flank (read as spikes at 2x)
+    # the ends taper to the skyline over ~140 units (snow_edge's lobes otherwise end in a vertical step)
+    xa_, xb_ = SX - 420, SX + 560
+    tpl = [(x, top(x) - 2) for x in range(int(xa_), int(xb_) + 1, 6)] + \
+          [(x, top(x) + 420 * min(1.0, (x - xa_) / 140.0, (xb_ - x) / 140.0) ** 1.3)
+           for x in range(int(xb_), int(xa_) - 1, -6)]
+    tcid = s.clip(path(tpl))
+    s.add(f'<g clip-path="url(#{tcid})">')
+    cap = g.snow_edge(s, top, SX - 420, SX + 560, lambda x: max(4.0, 172 * math.exp(-((x - SX) / 240.0) ** 2) - 6),
+                      P.ink("snow", 0), seed=9, lobe=(60, 130), amp=(0.12, 0.22), maxamp=24)
+    s.add("</g>")
     kid = s.clip(path(cap))
     s.add(f'<g clip-path="url(#{kid})">')
     s.p(path([(SX + 4, SY), (SX + 160, SY + 110), (SX + 420, SY + 300), (SX + 160, SY + 330), (SX + 40, SY + 200)]),
