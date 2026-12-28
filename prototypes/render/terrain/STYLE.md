@@ -324,6 +324,7 @@ uv run --with numpy --with pillow --with scipy python detail_crops.py AFTER.png 
 - `grain_ratio` = near grain / hero grain (grain = pixel-weighted median size of one-ink marks 9 px .. 2 % of the
   band). `blocky_fg` = middle+near blockiness (straight axis-aligned border runs >= 6 grain px, plus flat convex
   one-ink objects). Pixel-set targets: grain_ratio <= 0.75, blocky_fg <= 0.15 (terrain-1228: 0.6-5.0 and
-  0.15-0.41). Edge density alone does not separate the sets.
+  0.16-0.55). Edge density alone does not separate the sets. `blocky_tiles` lists the 3 blockiest 96x96
+  foreground tiles (x, y, score): crop there first.
 - detail_crops writes 2x windows (<= 960 px wide, red frame ticks every 100 px) of the near and middle bands,
   BEFORE stacked over AFTER: look at them before and after every detail change.

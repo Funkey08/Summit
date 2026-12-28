@@ -34,16 +34,19 @@ Measures per region (hero, far, middle, near)
                tones = mean number of inks holding >= 4 k^2 px inside an object.
   straight     share of ink-border length (unit edges between two different inks) lying in horizontal or
                vertical runs >= 6 grain px
-  flat_prims   area share of objects that are a single flat primitive: one ink holds >= 90 % of it and its
-               solidity (area / convex hull area) > 0.93 (rectangles, ellipses, triangles, domes, bars)
+  flat_prims   area share of the region's one-ink marks (60 k^2 px .. 2 % of the region) that are a single flat
+               primitive: solidity (area / convex hull area) > 0.93 and a bbox fill of a rectangle (>= 0.90),
+               ellipse (pi/4 +- 0.05) or triangle (0.5 +- 0.05): box walls, bar roofs, lollipop crowns, domes
   blocky       0.5 * straight + 0.5 * flat_prims
 Ratios
   grain_ratio  near med_area / hero med_area (1 = same grain; > 1 = the foreground is coarser); also middle/hero
   edge_near_hero, edge_middle_hero  edge density ratios (< 1 = the foreground is plainer than the mountain)
   blocky_near_hero  near blocky / hero blocky;  blocky_fg = mean blocky of middle and near (absolute)
-Calibration (2026-12-28 pm, noons): terrain-1228 grain_ratio 0.7-5.0, blocky_fg 0.16-0.32; pixel set
-  grain_ratio 0.24-0.74, blocky_fg 0.07-0.17. Edge density does NOT separate them (posterized heroes are flat
-  planes; near houses and shores add edges), so read edge with the grain, not alone.
+  blocky_tiles the 3 blockiest non-overlapping 96x96 tiles of the far/middle/near land [x, y, score]: where to look
+Calibration (2026-12-28 pm, 4 peaks x noon/night): terrain-1228 grain_ratio 0.58-4.99, blocky_fg 0.16-0.55;
+  pixel set grain_ratio 0.24-0.74, blocky_fg 0.07-0.19; terrain > pixel on both for every peak and hour.
+  Edge density does NOT separate them (posterized heroes are flat planes; near houses and shores add edges),
+  so read edge with the grain, not alone.
 """
 import json
 import os
