@@ -51,8 +51,8 @@ DUSK = dict(DAY, sun_az=275, sun_alt=6,  # alpenglow on the face at sunset (the 
 
 # c4: Half Dome is the clear hero: two calm planes (one lit, one shaded) within ~650 m of the summit; the cliffs
 # around it pulled toward one quiet grey so the dome holds the strongest contrast
-_HERO = dict(latlon=(37.7459, -119.5332), r=650, h_min=1750, sun_az=200, sun_alt=50, smooth=0.03, amt=0.8,
-             lit_h=1850, lit_fade=380.0,
+_HERO = dict(latlon=(37.7459, -119.5332), r=820, h_min=1750, sun_az=200, sun_alt=50, smooth=0.03, amt=0.8,
+             lit_h=1750, lit_fade=420.0,
              # the sheer face as seen from Glacier Point (traced from the c4 first light test), offsets from the summit
              face_poly=[(-22, 3), (32, 0), (72, 18), (67, 103), (32, 183), (-28, 273), (-68, 363), (-78, 403),
                         (-168, 403), (-128, 273), (-68, 133)])
