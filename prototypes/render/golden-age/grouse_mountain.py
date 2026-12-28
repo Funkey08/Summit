@@ -462,7 +462,7 @@ def build(mode, W, H):
 
             def bpt(u):
                 return (cx + side * Lk * u, y + Lk * droop * math.sin(math.pi * u * 0.8) - 22 * u ** 3)
-            pts = [bpt(i / 12) for i in range(13)]
+            pts = [bpt(i / 12) for i in range(5)]  # only the bare stretch next to the trunk shows
             s.p(path([(x_, y_ - 2.5 * (1 - i / 12) - 1) for i, (x_, y_) in enumerate(pts)] +
                      [(x_, y_ + 2.5 * (1 - i / 12) + 1) for i, (x_, y_) in enumerate(pts)][::-1]), c["bark"])
             u = sp.uniform(0.18, 0.3)
@@ -473,7 +473,7 @@ def build(mode, W, H):
                 sh = [(bx - w / 2, by - 6), (bx + w / 2, by - 8), (bx + w * 0.44, by + h * 0.55), (bx + w * 0.18, by + h),
                       (bx - w * 0.16, by + h * 0.92), (bx - w * 0.46, by + h * 0.5)]
                 s.p(smooth_path(sh), c["cedar"])
-                if sp.random() < 0.4 or u > 0.8:
+                if sp.random() < 0.0 or u + 0.15 * 160 / max(Lk, 60) >= 1.02:  # lit cap on the tip spray only
                     s.p(smooth_path([(bx - w * 0.1, by - 7), (bx + w / 2, by - 8), (bx + w * 0.44, by + h * 0.4),
                                  (bx + w * 0.15, by + h * 0.2)]), c["cedar_lit"])
                 u += sp.uniform(0.09, 0.15) * 160 / max(Lk, 60)
