@@ -141,8 +141,9 @@ def mountain_structure(img, sc, lab, tod, s):
     x = sx - 300 * s
     while x < sx + 300 * s:
         w = rng.uniform(2.6, 4.4) * s
-        on = (dy > rng.uniform(60, 140) * s) & near
-        t2[forest & on & (np.abs(xr - x) < w)] = 0
+        d0 = rng.uniform(60, 140) * s
+        taper = np.clip((dy - d0) / (50 * s), 0, 1)              # gullies start as a point, never a flat bar
+        t2[forest & near & (np.abs(xr - x) < w * taper)] = 0
         x += rng.uniform(30, 60) * s
     # snow: frosted stands in the lower part of the cap, white runs between; ragged frosted edge
     snow_line = 880.0
