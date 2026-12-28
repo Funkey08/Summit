@@ -153,6 +153,40 @@ def build(mode, W, H):
     right_face = path(arete + [(1610, WATER + 10), (1610, sy - 5)])
     s.p(left_face, c["lit"] if c["light"] == "left" else c["shade"])
     s.p(right_face, c["shade"] if c["light"] == "left" else c["lit"])
+    # g-details-b c3 (lead: Fuji's cone is a few flat planes; the hero is the flat part): the cone's own grain
+    # from refs 1-3: radial lava ribs between the gullies, each a lit crest plane and a shade plane (existing
+    # inks only: lit/mid/shade), fanning from below the snow line to the forest, uneven spacing and length,
+    # broad shoulders and long feet (never needles), denser near the summit axis
+    rbf = random.Random(1307)
+    lt_left = c["light"] == "left"
+    xr = 420.0
+    while xr < 1200:
+        u = (xr - sx) / 420.0
+        y0 = 452 + 50 * abs(u) ** 1.6 + rbf.uniform(-6, 14)
+        ln = rbf.uniform(110, 200) * (1 - 0.25 * abs(u))
+        if y0 + ln > 650:
+            ln = 650 - y0 + rbf.uniform(0, 10)
+        wmx = rbf.uniform(9, 20) * (1 + 0.5 * abs(u))
+        step_ = rbf.uniform(30, 64) * (1 + 0.6 * abs(u))
+        wmx = max(wmx, step_ * rbf.uniform(0.4, 0.6))   # broad shade planes: the face reads as spurs, not streaks
+        lean = u * 0.85
+        on_left = xr < sx + 30
+        face_lit = on_left == lt_left
+        crest, sl_, ss_ = [], [], []
+        for k in range(9):
+            t = k / 8
+            cxr = xr + lean * ln * t
+            cyr = y0 + ln * t
+            ww = wmx * min(1.0, t * 2.4) ** 0.7 + 0.8
+            crest.append((cxr, cyr))
+            sun_ = -1 if lt_left else 1
+            sl_.append((cxr + sun_ * ww * 0.6, cyr + ww * 0.25))
+            ss_.append((cxr - sun_ * ww * 1.05, cyr + ww * 0.2))
+        if face_lit:
+            s.p(path(crest + ss_[::-1]), c["mid"])
+        else:
+            s.p(path(crest + sl_[::-1]), c["mid"])
+        xr += step_
     # forest skirt: a dark band with a gently scalloped tree-line
     fl = [(x, 628 + 7 * math.sin(x / 37.0) + 5 * math.sin(x / 13.0 + 1)) for x in range(-20, 1640, 20)]
     s.p(path(fl + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest"])
@@ -337,6 +371,30 @@ def build(mode, W, H):
     s.add(f'<g transform="translate(0,{WATER}) scale(1,1.13) translate(0,{-WATER})">')
     s.p(path(fl + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest"])
     s.p(path(fl2 + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest2"])
+    # g-details-b c3 (lead: the forest skirt is a flat band): the Aokigahara/Fuji-Yoshida forest skirt as tiers of
+    # tree tops (existing inks only: forest = sunlit crowns, forest2 = the shade under each tier): each tier a
+    # chain of small pointed and rounded crowns, tips growing with nearness, the sun side of each crown lit
+    tg = random.Random(77)
+    for ti, ty0 in enumerate([634, 645, 657, 670, 684]):
+        tip = 4.0 + ti * 1.4
+        xs_t, x_ = [], -20.0
+        while x_ < 1640:
+            xs_t.append(x_)
+            x_ += tip * tg.uniform(1.6, 2.6)
+        top = []
+        for xt in xs_t:
+            yb = ty0 + 2.5 * math.sin(xt / 41.0 + ti) + 1.5 * math.sin(xt / 11.0 + 2 * ti)
+            hgt = tip * tg.uniform(0.6, 1.1)
+            # rounded crowns (camphor/oak/fir mix seen from 15 km): domes of uneven height, no comb of spikes
+            top += [(xt, yb), (xt + tip * 0.25, yb - hgt * 0.85), (xt + tip * 0.55, yb - hgt), (xt + tip * 0.95, yb)]
+        s.p(smooth_path(top + [(1640, WATER + 10), (-20, WATER + 10)]), c["forest2"])
+        for k_ in range(0, len(top) - 3, 4):
+            (ax_, ay_), (dx_, dy_), (bx_, by_), (cx_, cy_) = top[k_], top[k_ + 1], top[k_ + 2], top[k_ + 3]
+            if tg.random() < 0.7:
+                if c["light"] == "left":
+                    s.p(smooth_path([(ax_ + tip * 0.08, ay_ + 1.0), (dx_, dy_ + 0.6), (bx_, by_ + 0.8), (bx_ - tip * 0.05, ay_ + tip * 0.6)]), c["forest"])
+                else:
+                    s.p(smooth_path([(cx_ - tip * 0.08, cy_ + 1.0), (bx_, by_ + 0.8), (bx_ + tip * 0.05, cy_ + tip * 0.6)]), c["forest"])
     s.add("</g>")
 
     # ---- far shore of Kodachi / Funatsu: dark wooded strip, small houses, hotels to the east (left)
