@@ -129,13 +129,26 @@ def build(mode, W, H):
         else:
             s.p(smooth_path([(x - 12, y + 1), (x - 6, y - 7), (x + 6, y - 8), (x + 12, y + 1)]), P.ink("hill", 2))
         x += tg.uniform(44, 80)  # sparser fringe (small-shape budget)
-    # ---- the lion's paws terrace at the north (left) foot: two great clawed brick paws flanking the stair
-    for (px, sc) in [(676, 1), (742, 1)]:
-        s.p(path([(px - 22, 560), (px - 22, 532), (px - 8, 520), (px + 18, 522), (px + 22, 540), (px + 22, 560)]),
-            P.ink("laterite", 1) if not night else P.ink("rock", 1))
-        for c in range(3):  # claws
-            s.p(path([(px - 20 + c * 14, 560), (px - 15 + c * 14, 550), (px - 10 + c * 14, 560)]), P.ink("rock", 0))
-    s.p(path([(696, 560), (722, 560), (714, 530), (704, 530)]), P.ink("laterite", 2) if not night else P.ink("rock", 2))  # the stair
+    # ---- the lion's paws terrace at the north (left) foot: a brick terrace, two great paws (rounded toes, pale
+    # claws) facing out, the stair rising between them into the rock
+    pw = P.ink("brick", 0) if not night else P.ink("rock", 1)
+    pws = P.ink("brick", 1) if not night else P.ink("rock", 2)
+    s.add('<g transform="translate(18,-10)">')  # seated on the rock's foot, toes clear of the forest skirt
+    s.p(path([(640, 566), (790, 562), (796, 552), (636, 556)]), pws)            # terrace edge
+    s.p(path([(700, 556), (730, 556), (722, 504), (708, 504)]), P.ink("rock", 3))  # the stair into the rock
+    for c in range(5):
+        s.p(path([(701 + c * 0.8, 548 - c * 10), (729 - c * 0.8, 548 - c * 10), (729 - c * 0.8, 545 - c * 10), (701 + c * 0.8, 545 - c * 10)]),
+            P.ink("rock", 1))
+    for (px, f) in [(668, -1), (762, 1)]:
+        # the paw: a rounded mass rising to the leg, toes to the front (toward the viewer)
+        s.p(smooth_path([(px - 30, 556), (px - 30, 530), (px - 16, 512), (px + 4, 506), (px + 22, 516), (px + 30, 536),
+                         (px + 30, 556)]), pw)
+        s.p(smooth_path([(px + 4 * -lt, 508), (px + 22 * -lt, 516), (px + 30 * -lt, 536), (px + 30 * -lt, 556), (px + 8 * -lt, 556)]), pws)
+        for c in range(3):  # toes with pale claws
+            tx = px - 18 + c * 18
+            s.p(smooth_path([(tx - 9, 557), (tx - 8, 546), (tx, 541), (tx + 8, 546), (tx + 9, 557)]), pw)
+            s.p(path([(tx - 3, 557), (tx, 549), (tx + 3, 557)]), P.ink("rock", 0))
+    s.add("</g>")
     # ---- the forest skirt: a LOW billowy band of canopy at the cliff foot, barely wider than the rock
     sk = random.Random(17)
     pts = [(470, HOR + 6)]
