@@ -208,15 +208,17 @@ def candi_bentar(dr, x, base, w, h, ink, sun, s):
             inset = half * 0.14 * k
             a = min(outer + (inset if side == 0 else -inset), inner)
             b = max(outer + (inset if side == 0 else -inset), inner)
-            col = bm if k % 2 == 0 else pm
+            col = bm
             dr.rectangle([a, y0, b, y1], fill=col)
+            dr.rectangle([a - (2 * s if side == 0 else 0), y0, b + (0 if side == 0 else 2 * s), y0 + 3 * s],
+                         fill=pl)                                   # paras cornice on each step
             # shade on the side away from the sun
             lit_left = sun == "left"
             sh_w = (b - a) * 0.3
             if lit_left:
-                dr.rectangle([b - sh_w, y0, b, y1], fill=bd if k % 2 == 0 else pd)
+                dr.rectangle([b - sh_w, y0 + 3 * s, b, y1], fill=bd)
             else:
-                dr.rectangle([a, y0, a + sh_w, y1], fill=bd if k % 2 == 0 else pd)
+                dr.rectangle([a, y0 + 3 * s, a + sh_w, y1], fill=bd)
         dr.rectangle([inner - 2 * s if side == 0 else inner, base - h * 1.08, inner + (0 if side == 0 else 2 * s),
                       base - h], fill=pl)
 
@@ -513,7 +515,7 @@ def extras(style, mo):
         dr.polygon([(tx0, ground(tx0) - 19 * s), (tx1, ground(tx1) - 19 * s), (tx1, ground(tx1) - 16 * s),
                     (tx0, ground(tx0) - 16 * s)], fill=wlit)
         gx = 0.205 * W
-        candi_bentar(dr, gx, ground(gx) + 1 * s, 58 * s, 72 * s, ink, SUN, s)
+        candi_bentar(dr, gx, ground(gx) + 1 * s, 66 * s, 74 * s, ink, SUN, s)
         # houses on two tiers to the right, among palms and bananas (lanes first, trees behind, houses)
         lane = rmp["lane"][0] if not nt else (24, 24, 48)
         dr.polygon([(0.52 * W, ground(0.52 * W) - 2 * s), (0.98 * W, ground(0.98 * W) - 26 * s),
