@@ -60,6 +60,8 @@ INK = {
         wall=dict(stone="#8e8e88", stone_lit="#bdb9ac", stone_sh="#55585a"),
         flowers=["#2f4cb4", "#ece4d0", "#c25082", "#dcb436"], smoke="#e6e2da", smoke_sh="#c4c4cc",
         bird="#2a2c40", flag_r="#d22a2a", flag_w="#ffffff", pole="#4a3a34",
+        hiker=dict(coat="#b8322a", coat_sh="#7e2422", dark="#2a2226", pack="#3e5a7a", pack_lit="#6a86a2", skin="#e0b090"),
+        cow=dict(body="#3a2a26", body_lit="#6e5242", dark="#22181a", horn="#e8dcc0", ground_sh="#56622e"),
     ),
     "night": dict(
         crag="#14173a", crag_lit="#262a5c", crag_ledge="#3c4282", crag_deep="#0a0b22", crag_rust="#1e1c40",
@@ -78,6 +80,8 @@ INK = {
         wall=dict(stone="#262a5a", stone_lit="#4a5090", stone_sh="#10122e"),
         flowers=["#3a3e80", "#7a80c0"], smoke="#4a4e88", smoke_sh="#33366a",
         bird="#0a0b20", flag_r="#5a2440", flag_w="#8a8cc0", pole="#0e0f2a",
+        hiker=dict(coat="#3a2040", coat_sh="#241634", dark="#0b0b20", pack="#1e2450", pack_lit="#3a4280", skin="#5a4a70"),
+        cow=dict(body="#12112c", body_lit="#2e3266", dark="#0a0a1e", horn="#5a5e96", ground_sh="#0c0e28"),
     ),
 }
 
@@ -401,9 +405,9 @@ def build(mode, W, H):
                       density=0.3, clip_fn=lambda x, y: y > shore_y(x) + 6 and not (192 < x < 1088 and y > 858))
     # the foot's middle: a calm, sparse, larger-grained crayon in a near-tone ink
     kf.ground_texture(s, 192, 1088, 880, 990, I["turf2"], seed=14, near_y=960, far_mark=(10, 2.8), near_mark=(18, 3.8),
-                      density=0.16, clip_fn=lambda x, y: y > shore_y(x) + 8)
+                      density=0.10, clip_fn=lambda x, y: y > shore_y(x) + 8)
     # the hikers' path along the shore, entering from the foot and running off toward the left
-    kf.foot_path(s, [(110, 995), (150, 955), (215, 920), (310, 894), (430, 879), (560, 871), (680, 869)], 36, 7,
+    kf.foot_path(s, [(110, 995), (150, 955), (215, 920), (310, 896), (430, 884), (540, 878), (640, 881)], 36, 7,
                  I["path"], seed=13, lt=lt, stones=False)
     # flower drifts (gentians blue, moss campion pink, white, yellow) in the middle-near turf
     fl = I["flowers"]
@@ -412,12 +416,12 @@ def build(mode, W, H):
     kf.flower_drift(s, 1020, 1100, 897, 6, I, seed=23, n=10, cols=fl[1:3] if not night else fl, r=(2.2, 3.0))
     # near rocks: faceted boulders at the sides (framing), smaller ones toward the middle
     R = I["rock"]
-    kf.boulder(s, 70, 925, 120, 52, R, lt, random.Random(1), cracks=2)
+    kf.boulder(s, 70, 925, 120, 52, R, lt, random.Random(1), cracks=1)
     kf.boulder(s, 150, 905, 44, 20, R, lt, random.Random(2))
     kf.boulder(s, 1170, 948, 112, 46, R, lt, random.Random(3), cracks=2)
     kf.boulder(s, 1255, 930, 60, 30, R, lt, random.Random(4))
     # cotton grass clumps: big near the sides, smaller toward the middle
-    for k, (x_, y_, h_, n_) in enumerate([(178, 932, 80, 7), (40, 952, 70, 5), (1100, 942, 74, 6), (1240, 905, 46, 4)]):
+    for k, (x_, y_, h_, n_) in enumerate([(40, 952, 70, 5), (1100, 942, 74, 6), (1240, 905, 46, 4)]):
         kf.cotton_grass(s, x_, y_, h_, R, random.Random(400 + k), n=n_, lt=lt)
     # tufts scattered in the near turf (bigger near)
     tr = random.Random(500)
@@ -427,10 +431,19 @@ def build(mode, W, H):
         t = (y_ - 870) / 100
         if 240 < x_ < 1060 and y_ > 905:
             # the foot's middle: a few quiet tufts in near-tone inks (calm, but never an empty field)
-            if tr.random() < 0.5:
+            if tr.random() < 0.25:
                 kf.tuft(s, x_, y_, 7 + 8 * t, dict(R, tuft_lit=I["turf2"], tuft_sh=I["turf3"]), lt, tr)
             continue
         kf.tuft(s, x_, y_, 6 + 12 * t, R, lt, tr)
+    # life: two hikers walking up the shore path (day only), Eringer cows grazing on the far bench
+    if not night:
+        with galib.mark(s, "hikers", "people"):
+            kf.hiker(s, 210, 934, 40, I["hiker"], lt, random.Random(700), facing=1, stride=0.6)
+            kf.hiker(s, 176, 962, 43, dict(I["hiker"], coat="#2f5a8a", coat_sh="#1f3c60"), lt, random.Random(701),
+                     facing=1, stride=-0.4)
+    with galib.mark(s, "cows", "animals"):
+        for j, (cx_, cy_, L_, f_, gz) in enumerate(((744, 757, 15, 1, True), (770, 754, 13, -1, False), (1150, 744, 13, 1, True))):
+            kf.cow(s, cx_, cy_, L_, I["cow"], lt, random.Random(710 + j), facing=f_, grazing=gz)
     # framing stone pine at the right edge (Cardinaux: an articulated dark framing silhouette)
     F = I["forest"]
     FK = dict(lit=F["mid"], mid=F["shade"], shade=F["deep"], deep=I["crag_deep"], trunk=F["trunk"])

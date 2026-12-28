@@ -545,3 +545,59 @@ def fence(s, pts, h, K, seed):
     for k in (0.35, 0.75):
         for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
             s.p(path([(xa, ya - h * k), (xb, yb - h * k), (xb, yb - h * k + 1.6), (xa, ya - h * k + 1.6)]), K["wood_lit"])
+
+
+# ----------------------------------------------------------------------------------------------- life
+def hiker(s, x, y, h, K, lt, rng, facing=1, stride=0.5):
+    """A walker in three tones: tapered coat (lit/shade split), legs mid-stride, a hat brim, a rucksack with a lit
+    flap, a walking stick. K keys: coat, coat_sh, dark, pack, pack_lit, skin."""
+    f = facing
+    u = h / 30.0
+    # legs (mid-stride, tapering), boots
+    for k, sgn in enumerate((-1, 1)):
+        fx = x + sgn * stride * 5 * u * f
+        s.p(path([(x - 1.6 * u + sgn * 0.6 * u, y - 11 * u), (x + 1.6 * u + sgn * 0.6 * u, y - 11 * u),
+                  (fx + 1.2 * u, y - 0.5), (fx - 1.4 * u, y - 0.5)]), K["dark"])
+        s.p(path([(fx - 1.6 * u, y + 0.5), (fx + 2.6 * u * f, y + 0.5), (fx + 1.6 * u * f, y - 1.8 * u), (fx - 1.4 * u, y - 1.8 * u)]),
+            K["dark"])
+    # coat: tapered, a little wider at the hem
+    coat = [(x - 3.0 * u, y - 23 * u), (x + 3.0 * u, y - 23 * u), (x + 4.2 * u, y - 10 * u), (x - 4.2 * u, y - 10 * u)]
+    s.p(path(coat), K["coat"])
+    half = [(x, y - 23 * u), (x + 3.0 * u * (-lt), y - 23 * u), (x + 4.2 * u * (-lt), y - 10 * u), (x, y - 10 * u)]
+    s.p(path(half), K["coat_sh"])
+    # rucksack on the back (behind = -f side)
+    px = x - f * 4.6 * u
+    s.p(path([(px - 2.6 * u, y - 23.5 * u), (px + 2.6 * u, y - 23.5 * u), (px + 2.9 * u, y - 13 * u), (px - 2.9 * u, y - 13 * u)]), K["pack"])
+    s.p(path([(px - 2.6 * u, y - 23.5 * u), (px + 2.6 * u, y - 23.5 * u), (px + 2.4 * u, y - 20 * u), (px - 2.4 * u, y - 20 * u)]), K["pack_lit"])
+    # head + hat with brim
+    s.circle(x + f * 0.4 * u, y - 26 * u, 2.7 * u, K["skin"])
+    s.p(path([(x - 4.0 * u, y - 27.6 * u), (x + 4.4 * u, y - 27.6 * u), (x + 2.4 * u, y - 29 * u), (x + 1.6 * u, y - 31.5 * u),
+              (x - 1.6 * u, y - 31.5 * u), (x - 2.2 * u, y - 29 * u)]), K["dark"])
+    # walking stick
+    sx_ = x + f * 4.5 * u
+    s.p(path([(sx_ - 0.6 * u, y - 18 * u), (sx_ + 0.6 * u, y - 18 * u), (sx_ + f * 3 * u + 0.6 * u, y + 0.5), (sx_ + f * 3 * u - 0.6 * u, y + 0.5)]),
+        K["dark"])
+
+
+def cow(s, x, y, L, K, lt, rng, facing=1, grazing=False):
+    """An Eringer cow (dark, compact, short horns) in profile: barrel body with a lit back, head down when grazing,
+    four legs, tail. K keys: body, body_lit, dark, horn. L = body length."""
+    f = facing
+    h = L * 0.42
+    by = y - L * 0.30
+    body = [(x - f * L * 0.5, by - h * 0.35), (x - f * L * 0.2, by - h * 0.55), (x + f * L * 0.3, by - h * 0.5),
+            (x + f * L * 0.5, by - h * 0.25), (x + f * L * 0.45, by + h * 0.35), (x - f * L * 0.45, by + h * 0.38)]
+    for k, lx in enumerate((-0.38, -0.22, 0.3, 0.42)):
+        xx = x + f * L * lx
+        s.p(path([(xx - L * 0.04, by + h * 0.2), (xx + L * 0.04, by + h * 0.2), (xx + L * 0.03, y), (xx - L * 0.035, y)]), K["dark"])
+    s.p(path(body), K["body"])
+    s.p(path(body[:4] + [(x + f * L * 0.3, by - h * 0.28), (x - f * L * 0.45, by - h * 0.15)]), K["body_lit"])
+    hx = x + f * L * 0.58
+    hy = by + (h * 0.55 if grazing else -h * 0.05)
+    s.p(path([(x + f * L * 0.42, by - h * 0.35), (hx + f * L * 0.12, hy - h * 0.15), (hx + f * L * 0.2, hy + h * 0.3),
+              (hx + f * L * 0.05, hy + h * 0.4), (x + f * L * 0.45, by + h * 0.15)]), K["body"])
+    s.p(path([(hx - f * L * 0.02, hy - h * 0.2), (hx + f * L * 0.06, hy - h * 0.48), (hx + f * L * 0.08, hy - h * 0.2)]), K["horn"])
+    tx = x - f * L * 0.5
+    s.p(path([(tx, by - h * 0.3), (tx - f * L * 0.06, by + h * 0.2), (tx - f * L * 0.04, by + h * 0.5), (tx + f * L * 0.01, by - h * 0.1)]),
+        K["dark"])
+    s.p(smooth_path([(x - L * 0.5, y + 1), (x, y - 1.5), (x + L * 0.6, y + 1), (x, y + 3)]), K["ground_sh"])
