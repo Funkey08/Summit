@@ -323,15 +323,43 @@ def build(mode, W, H):
     def ry(x):
         i = min(400, max(0, int(round(x / 4))))
         return ymap(near[i])
+    # the cog railway's track bed on the slope (static, outside the train's motion mark): pale ballast + dark rail
+    tb = [(1070, WATER - 1.3), (1100, WATER - 5.4), (1212, WATER - 20.9), (1300, WATER - 33), (1420, WATER - 50)]
+    s.p(path([(x, y + 1.2) for x, y in tb] + [(x, y - 1.4) for x, y in tb[::-1]]), I["path"]["stone"])
+    s.p(path([(x, y + 0.2) for x, y in tb] + [(x, y - 1.0) for x, y in tb[::-1]]), I["crag_deep"])
     mopen(s, "gornergrat-train", "trains")
+    # the red Gornergrat cog train: two cars, each a body with a lit upper flank and shaded skirt, a pale roof with a
+    # dark lip, framed windows (one band, dark mullions), a raked cab front on the leading car, dark bogies, pantograph
+    tr_lit = "#e0453a" if not night else "#4a2040"
+    tr_sh = "#8e1e1e" if not night else "#24102a"
+    tr_roof = "#d8d2c8" if not night else "#2a2c58"
+    tr_dk = "#2a2226" if not night else "#0a0a1c"
+    def sl(x):   # the right slope's top (the train runs on it, above the shore lip)
+        pts_ = [(1090, WATER - 4), (1140, WATER - 11), (1185, WATER - 18), (1240, WATER - 24), (1300, WATER - 30)]
+        for (xa, ya), (xb, yb) in zip(pts_, pts_[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / (xb - xa)
+        return pts_[-1][1]
     for k in range(2):
-        tx = 1110 + k * 56
-        ty = ry(tx) + 26
-        ang = math.degrees(math.atan2(ry(tx + 54) - ry(tx), 54))
-        s.add(f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f}) scale(1.55)">'
-              f'<rect x="0" y="-7" width="34" height="7" fill="{c["train"]}"/>'
-              + "".join(f'<rect x="{3 + j * 7}" y="-5.5" width="4" height="2.6" fill="{c["twin"]}"/>' for j in range(4))
-              + "</g>")
+        tx = 1100 + k * 56
+        ty = sl(1100) + (tx - 1100) * (sl(1212) - sl(1100)) / 112 + 0.5
+        ang = math.degrees(math.atan2(sl(1212) - sl(1100), 112))
+        lead = k == 0
+        g = [f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f}) scale(1.55)">']
+        body = "M0,-1.2 L34,-1.2 L34,-7.2 L1.6,-7.2 L0,-5 Z" if lead else "M0,-1.2 L34,-1.2 L34,-7.2 L0,-7.2 Z"
+        g.append(f'<path d="{body}" fill="{c["train"]}"/>')
+        g.append(f'<rect x="0.8" y="-7.2" width="33.2" height="1.6" fill="{tr_lit}"/>')
+        g.append(f'<rect x="0" y="-2.4" width="34" height="1.2" fill="{tr_sh}"/>')
+        g.append(f'<path d="M0.6,-7.2 L34,-7.2 L33.6,-8.2 L2,-8.2 Z" fill="{tr_roof}"/>')
+        g.append(f'<rect x="0.6" y="-7.4" width="33.4" height="0.5" fill="{tr_dk}"/>')
+        g.append(f'<rect x="3" y="-5.6" width="29" height="2.7" fill="{tr_dk}"/>')
+        for j in range(5):
+            g.append(f'<rect x="{3.5 + j * 5.7:.1f}" y="-5.3" width="4.4" height="2.1" fill="{c["twin"]}"/>')
+        g.append(f'<rect x="4" y="-1.2" width="7" height="1.4" fill="{tr_dk}"/><rect x="23" y="-1.2" width="7" height="1.4" fill="{tr_dk}"/>')
+        if lead:
+            g.append(f'<path d="M14,-8.2 L17,-10.6 L20,-8.2" fill="none" stroke="{tr_dk}" stroke-width="0.7"/>')
+        g.append("</g>")
+        s.add("".join(g))
     mclose(s)
 
     SHELF = [[(90, WATER + 4), (110, WATER - 16), (170, WATER - 30), (260, WATER - 38), (360, WATER - 40), (450, WATER - 32),
@@ -548,7 +576,7 @@ def build(mode, W, H):
             kf.hiker(s, 248, 914, 37, dict(I["hiker"], coat="#2f5a8a", coat_sh="#1f3c60"), lt, random.Random(701),
                      facing=1, stride=-0.4)
     with galib.mark(s, "cows", "animals"):
-        for j, (cx_, cy_, L_, f_, gz) in enumerate(((744, 757, 15, 1, True), (770, 754, 13, -1, False), (1150, 744, 13, 1, True))):
+        for j, (cx_, cy_, L_, f_, gz) in enumerate(((744, 757, 15, 1, True), (770, 754, 13, -1, False), (1050, 750, 13, 1, True))):
             kf.cow(s, cx_, cy_, L_, I["cow"], lt, random.Random(710 + j), facing=f_, grazing=gz)
     # framing stone pine at the right edge (Cardinaux: an articulated dark framing silhouette)
     F = I["forest"]
