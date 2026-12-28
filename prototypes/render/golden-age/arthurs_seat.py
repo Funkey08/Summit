@@ -294,12 +294,12 @@ def build(mode, W, H):
             for cx_ in (((x + 4, x + w - 10) if w > 30 else (x + w - 9,)) if wins else ()):
                 s.rect(cx_, top - rh - 9, 7, 12, c["chimney"])
             # windows: rows of small dark (or warm at night) panes
-            rows = int((h - 4) / (26 * k_win)) if (wins or c["lit"]) else 0
-            cols = max(1, int(w / (30 * k_win)))
+            rows = int((h - 4) / (32 * k_win)) if (wins or c["lit"]) else 0
+            cols = max(1, int(w / (40 * k_win)))
             for r in range(rows):
                 for q in range(cols):
                     wx = x + (q + 0.35) * w / cols
-                    wy = top + 8 * k_win + r * 26 * k_win
+                    wy = top + 9 * k_win + r * 32 * k_win
                     col = c["lit"] if (c["lit"] and gg.random() < 0.7) else c["win"]
                     s.rect(wx, wy, 8 * k_win, 13 * k_win, col)
             x += w + gg.uniform(0, 2)
@@ -314,7 +314,7 @@ def build(mode, W, H):
     # parapet, the Burns Monument, a sycamore at the right edge, people at the parapet
     s.p(smooth_path([(-30, 760), (400, 750), (900, 770), (1300, 756), (1650, 770)], close=False)
         + " L1650,1040 L-30,1040 Z", c["tree_sh"])
-    crowns(790, -20, 1660, 34, 3, c["tree"], c["tree_sh"])
+    crowns(792, -20, 1660, 44, 3, c["tree"], c["tree_sh"])
     # the road and its parapet (calm foot)
     s.rect(-30, 900, 1700, 140, c["parapet_sh"])
     s.rect(-30, 936, 1700, 110, c["setts"])  # the setts of Regent Road below the pavement (one calm band)
