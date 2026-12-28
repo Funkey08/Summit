@@ -133,11 +133,12 @@ def render(mode, out, OW, OH):
         tips = []
         x = -20
         while x < 1320:
-            base = 432 + 30 * math.sin(x / 260 + 1) - 20 * max(0, math.sin(x / 180))
-            h = fr.uniform(26, 60)
+            base = 432 + 30 * math.sin(x / 260 + 1) - 20 * max(0, math.sin(x / 180)) + 5 * math.sin(x / 23)
+            # (cycle 5: heights grouped into stands and spires overlapping, so the edge is not an even sawtooth)
+            h = fr.uniform(26, 60) * (0.7 + 0.55 * (0.5 + 0.5 * math.sin(x / 57 + 1.3)))
             w = h * fr.uniform(0.16, 0.22)
             tips += [(x - w, base), (x, base - h), (x + w, base)]
-            x += w * 2 + fr.uniform(-3, 2)
+            x += w * 1.55 + fr.uniform(-3, 2)
         poly(cv, [(-20, WL + 4)] + tips + [(1320, WL + 4)], P['fir'])
         for k in range(0, len(tips) - 2, 6):  # lit right sides on some spires
             (xa, ya), (xb, yb), (xc, yc) = tips[k:k + 3]
