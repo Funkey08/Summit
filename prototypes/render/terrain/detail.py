@@ -50,7 +50,9 @@ Ratios
                < 0.55 (an even crown carpet is noise even when the grain looks fine; STYLE 17.5). Target <= 0.10.
   hero2        the hero bounded by the mountain, not by rows (STYLE 17.3): `--hero-box x,y,w,h` (app px), else
                `hero_auto` = the bright (top 20 % luma) land connected to the skyline within 0.25 W of the summit,
-               down by 0.35 x its own height, within the columns where the skyline stands above it. Reported next to
+               down by 0.35 x its own height, within the columns where the skyline stands above it. A non-noon image
+               with a `<peak>-h12.00-app.png` sibling uses the noon's box (`noon-box`: moonlit land is bright
+               everywhere). Reported next to
                the row hero (both kept): grain_ratio_hero2, edge_near_hero2, edge_middle_hero2, shapes_near_hero2
                (hero2 shapes_10k counts components cut at the box, so compare it only with itself before/after).
                On Fuji the row hero ran down into the foothill forest, so finer forest detail LOWERED the hero grain
@@ -477,6 +479,28 @@ def region_stats(idx, L, reg, areas_reg, k):
     return r
 
 
+def noon_box(path):
+    """For a non-noon image (<peak>-hHH.MM-app.png, HH != 12) whose noon sibling sits next to it: the noon's
+    hero_auto box (moonlit land is bright everywhere, so a night's own bright region over-reaches)."""
+    m = re.match(r"(.+)-h(\d\d)\.(\d\d)-app(@2x)?\.png$", os.path.basename(path))
+    if not m or m.group(2) == "12":
+        return None
+    sib = os.path.join(os.path.dirname(path), f"{m.group(1)}-h12.00-app.png")
+    if not os.path.exists(sib):
+        return None
+    im = Image.open(sib).convert("RGB")
+    if im.size != (1280, 820):
+        im = im.resize((1280, 820), Image.LANCZOS)
+    a = np.asarray(im)
+    H, W, _ = a.shape
+    L = check.luma(a.astype(np.float32))
+    sk = check.skyline(a)
+    land = np.arange(H)[:, None] >= sk[None, :]
+    _, foot, _ = region_map(sib, sk, H, W)
+    _, box = hero_auto(L, land, sk, foot, H, W)
+    return box
+
+
 def measure(path, label=None, hero_box=None):
     t0 = time.time()
     im = Image.open(path).convert("RGB")
@@ -534,7 +558,13 @@ def measure(path, label=None, hero_box=None):
     out["blocky_tiles"], out["coarse_tiles"] = blocky_tiles(idx, lab, k)
     # carpets per band (STYLE 17.5)
     out["carpet"] = carpet_bands(idx, lab)
-    # the hero bounded by the mountain itself (STYLE 17.3): --hero-box x,y,w,h, else the bright/skyline hero
+    # the hero bounded by the mountain itself (STYLE 17.3): --hero-box x,y,w,h, else (a night/dawn image with a noon
+    # sibling) the noon's bright hero box, else the bright/skyline hero of this image
+    hsrc = "box"
+    if not hero_box:
+        nb = noon_box(path)
+        if nb:
+            hero_box, hsrc = nb, "noon-box"
     if hero_box:
         x, y, w, h = hero_box
         hm = land.copy()
@@ -542,7 +572,7 @@ def measure(path, label=None, hero_box=None):
         hm[y + h:] = False
         hm[:, :x] = False
         hm[:, x + w:] = False
-        box, hsrc = list(hero_box), "box"
+        box = list(hero_box)
     else:
         hm, box = hero_auto(L, land, sk, foot, H, W)
         hsrc = "auto"
