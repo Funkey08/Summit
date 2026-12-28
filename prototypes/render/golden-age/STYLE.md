@@ -217,3 +217,16 @@ busiest image of the set: 283 small shapes, 2054 specks) were the alternatives.
    size against the photos, fix, repeat. Commit after every green render.
 Requests for galib or this sheet go to the style keeper (slot 1) via your handoff; add helpers in your own scene
 file until they are merged into galib (galib names are only added, never renamed).
+
+## 17. Pitfalls found while building the reference (keep adding)
+- Sample data ridges with `galib.ridge_fn` (interpolated). A rounded index gives a staircase; two polylines started
+  at different x (rock body vs snow cap) then disagree and the rock peeks through as a dotted rim on the skyline.
+- Small-shape overruns are sub-grain slivers: forest lit-flank triangles, far-house gable walls and side-roof rises,
+  a lit slab top inset by 2 units. `check.py` + a red overlay of its small components finds them; galib now draws
+  far houses (< 3 GRAIN wide) without those planes and forest lit faces as half-spires.
+- A narrow lit wedge laid inside a big shade face reads as a pasted stripe; a needle's flank shade that stops
+  mid-face with a flat end reads as a pennant; run it to the foot narrowing into a gully instead.
+- Free-standing night lamps on open ground read as stray glows: place them beside lit houses (use the lights list
+  `settlement`/`house` return).
+- Snow lying between needles drawn as separate patches floats as white pills; hang it from the skyline at each col
+  (deepest at the col, tapering up both flanks) and leave some cols bare.
