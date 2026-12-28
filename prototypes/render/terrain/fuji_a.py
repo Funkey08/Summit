@@ -633,6 +633,10 @@ def main():
         for hour, st in shots:
             mo = motion.Motion(PEAK, hour)
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
+            if hour == "h12.00":     # c4: screen-print clean-up of the foothill crown field + near-identical inks
+                from tlib import print_a
+                print_a.print_pass(f"{T.OUT}/{PEAK}-{hour}-app.png", carpet=False, y_min=420, y_max=536)
+                print_a.merge_inks(f"{T.OUT}/{PEAK}-{hour}-app.png", target=47)
             mo.save(T.OUT, scale_to=(1280, 820))
             print(f"{hour} {time.time() - t0:.0f}s", flush=True)
     if "wall" in which:
