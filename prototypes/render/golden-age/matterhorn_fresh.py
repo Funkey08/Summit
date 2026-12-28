@@ -189,6 +189,19 @@ def build(mode, W, H):
         x_ = 620 + k * 70 + r_.uniform(-20, 20)
         kf.stone(s, x_, fg(x_) + r_.uniform(10, 30), r_.uniform(4.0, 5.0), dict(lit=I["crag_ledge"], mid=I["scree"],
                                                                                shade=I["scree_sh"]), lt, r_)
+    # the bench's own texture: darker turf hollows and pale scree patches (moraine), lying along the slope
+    pr = random.Random(36)
+    for k in range(9):
+        cx_ = 630 + k * 72 + pr.uniform(-20, 20)
+        cy_ = fg(cx_) + pr.uniform(14, 40)
+        w_, h_ = pr.uniform(30, 64), pr.uniform(4, 7)
+        col = I["turf2"] if k % 3 else I["scree"]
+        s.p(smooth_path([(cx_ - w_, cy_), (cx_ - w_ * 0.4, cy_ - h_), (cx_ + w_ * 0.5, cy_ - h_ * 0.8), (cx_ + w_, cy_ + 1),
+                         (cx_ + w_ * 0.3, cy_ + h_ * 0.6), (cx_ - w_ * 0.5, cy_ + h_ * 0.5)]), col)
+        if col == I["scree"]:
+            for j in range(3):
+                kf.stone(s, cx_ + pr.uniform(-w_ * 0.6, w_ * 0.6), cy_ + pr.uniform(-1, 3), pr.uniform(3.2, 4.4),
+                         dict(lit=I["crag_ledge"], mid=I["scree_sh"], shade=I["crag_sh"]), lt, pr)
     # the bench's middle-ground life: a zigzag path, rock outcrops seated in turf, clumps of stone pine and larch
     kf.foot_path(s, [(1010, 737), (930, 744), (860, 741), (790, 750), (720, 756), (660, 762)], 3.2, 5.0, I["path"], seed=33,
                  stones=False, lt=lt)
