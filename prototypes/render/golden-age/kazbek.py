@@ -227,7 +227,7 @@ def build(mode, W, H):
         s.rect(jx + 0, jy - 25, 12, 7, P["win"])
         s.circle(jx - 16, jy - 3, 6, P.deep("rock"))
         s.circle(jx + 16, jy - 3, 6, P.deep("rock"))
-    g.person(s, P, 492, 970, 46, light=lt)
+    g.person(s, P, 492, 970, 46, coat=None if not night else P.ink("wood", 1), light=lt)
     # a crooked Caucasian birch framing the right edge
     bx_, by_ = 1530, 990
     s.p(g.path([(bx_ - 9, by_), (bx_ + 9, by_), (bx_ + 2, by_ - 120), (bx_ + 26, by_ - 230), (bx_ + 18, by_ - 232),
