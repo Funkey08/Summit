@@ -243,7 +243,7 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{hc})">')
     # the sun-facing upper slope lit (a broad band hung from the crest), the lower flank toward the lake in shade
     lit_band = [(x, htop(x) - 2) for x in range(0, 761, 20)] + [(x, htop(x) + 34 + 18 * math.sin(x / 70.0)) for x in range(760, -1, -20)]
-    s.p(smooth_path(lit_band), H_[0] if not night else H_[1])
+    s.p(smooth_path(lit_band), H_[0])   # the slope faces the moon too (right): moonlit at night
     s.p(smooth_path([(-10, WATER + 4), (-10, 640), (120, 660), (260, 690), (420, 715), (560, 735), (700, 748), (780, WATER + 4)]), H_[2])
     # alp clearings: pale meadow lenses between the stands
     for (ax, ay, aw, ah) in [(150, 600, 120, 22), (330, 655, 90, 16), (60, 540, 70, 14)]:
