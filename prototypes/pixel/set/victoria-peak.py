@@ -95,7 +95,7 @@ class Scene:
             dict(x=x, y=y, spr=cloud_sprite(P, r, w, h, flat=0.3)) for (x, y, w, h) in ((168, 8, 46, 14), (284, 34, 30, 10))]
         if night:
             self.clouds = [dict(x=170, y=10, spr=cloud_sprite(P, r, 40, 11, flat=0.3))]
-        self.stars = star_field(5, 40, 60)
+        self.stars = [s for s in star_field(5, 46, 60) if not (s[0] < 142 and s[1] < 52)]   # title corner stays calm
         self.ridge = smooth_pts([(0, 100), (22, 92), (50, 82), (72, 86), (98, 78), (122, 83), (140, 80),
                                  (162, 70), (186, 56), (204, 59), (222, 68), (241, 63), (262, 75), (290, 92),
                                  (320, 106)])
