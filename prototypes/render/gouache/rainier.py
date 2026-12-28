@@ -16,6 +16,7 @@ PAL = {
         water='#3c6aa8', water_t='#24406e', rip='#a8c4e6', lupine='#7a5ad0', lupine2='#a08ae8', brush='#e0365a', lily='#f6f2e4',
         cloud='#ffffff', cloud_sh='#d6e0ee', marmot='#a89070', marmot2='#6a5a48', rockn='#8a8682', rockn2='#6e6a68',
         person=['#d23a2c', '#2d4a7a', '#e9b23f', '#3f8a5e'], skin='#c9926c', nut='#9aa0a4', nut2='#2a2a30',
+        fir4='#27482f', fir5='#30573a', cedar='#8a4e2e', cedar2='#6a3a24', roofg='#3f6e4a', roofg2='#2e5638', stone='#9a948c', win='#3a3a44', ranger='#8a8a5e', ranger2='#3e4a30', hat='#a08454', flag=dict(red='#b22234', white='#ffffff', blue='#3c3b6e'),
     ),
     'night': dict(
         sky=['#090f2a', '#0d1533', '#121c3e', '#182449', '#1f2d55', '#273761'],
@@ -25,6 +26,7 @@ PAL = {
         water='#121a38', water_t='#0a1028', rip='#4a5a8a', lupine='#2e2a50', lupine2='#3a3460', brush='#3e2238', lily='#5a6080',
         cloud='#33426e', cloud_sh='#2a3862', marmot='#2a2630', marmot2='#1c1a22', rockn='#2a2e44', rockn2='#20243a',
         person=['#4b2a3e', '#1d2a48', '#5a5560', '#24364a'], skin='#6a5a6a', nut='#3a3e50', nut2='#14141c',
+        fir4='#0e1520', fir5='#121a28', cedar='#2a1e24', cedar2='#1e161c', roofg='#18222c', roofg2='#121a22', stone='#2e3040', win='#ffcf6e', ranger='#2e2e30', ranger2='#1a1e20', hat='#3a3228', flag=dict(red='#4a2a3a', white='#7a80a0', blue='#1c2048'),
     ),
     'dusk': dict(
         sky=['#3a4890', '#5f5ca2', '#9068a6', '#c97c96', '#ec9a82', '#f6bb84'],
@@ -34,6 +36,7 @@ PAL = {
         water='#6a5a96', water_t='#4a4280', rip='#e8b8c0', lupine='#7a5ac0', lupine2='#a08ad8', brush='#e0365a', lily='#f6e2d8',
         cloud='#f7c6a2', cloud_sh='#d0909c', marmot='#a07a68', marmot2='#6a4a44', rockn='#8a6e70', rockn2='#6e5660',
         person=['#c8382c', '#2d3a6a', '#d9a83f', '#3f7a5a'], skin='#b07a62', nut='#a08890', nut2='#2a2030',
+        fir4='#2e2632', fir5='#3a3040', cedar='#7a4436', cedar2='#5a3028', roofg='#3a5040', roofg2='#2c3e34', stone='#8a7478', win='#ffd27a', ranger='#7a7058', ranger2='#3a3a2c', hat='#987456', flag=dict(red='#b22234', white='#f6e6e0', blue='#3c3b6e'),
     ),
 }
 
@@ -85,33 +88,32 @@ def render(mode, out, OW, OH):
                     if x0 <= x <= x1:
                         return y0 + (y1 - y0) * (x - x0) / max(1e-6, x1 - x0)
                 return MT[-1][1]
-            tongues = [(470, 150, 26), (640, 170, 34), (820, 160, 30), (1000, 150, 22)]
+            # the snow edge: parallel to the skyline, low over the forest, with many broad uneven tongues so the
+            # rock reads as a ragged band of cleavers (not one hill)
+            tongues = [(300, 70, 18), (410, 90, 26), (520, 60, 16), (610, 110, 30), (735, 70, 20), (830, 120, 30),
+                       (960, 80, 20), (1080, 100, 24), (1200, 80, 16)]
             def snow_y(x):
-                y = sky_y(x) + 214 + 6 * math.sin(x / 37)
+                y = sky_y(x) + 236 + 5 * math.sin(x / 37) + 3 * math.sin(x / 13 + 1)
                 for tc, tw, td in tongues:
                     u = (x - tc) / (tw / 2)
                     if abs(u) < 1:
                         y += td * (0.5 + 0.5 * math.cos(math.pi * u))
                 return y
-            sl = [(x, snow_y(x)) for x in range(-40, 1341, 6)]
-            poly(cv, sl + [(1340, 560), (-40, 560)], P['rock2'])
-            # Gibraltar Rock: the dark step on the right shoulder, anchored at the skyline (cut by it)
-            spoly(cv, [(918, 150), (972, 150), (1000, 190), (990, 214), (960, 206), (934, 196), (922, 176)], P['rock2'])
-            spoly(cv, [(950, 150), (972, 150), (1000, 190), (990, 214), (968, 200)], P['rock3'])
-            # a lighter rock tone on the sun side of each rib between tongues
-            for k in range(len(tongues) - 1):
-                xa = tongues[k][0] + tongues[k][1] / 2
-                xb = tongues[k + 1][0] - tongues[k + 1][1] / 2
-                xm = (xa + xb) / 2
-                poly(cv, [(xa, snow_y(xa)), (xm, snow_y(xm) + 2), (xm - 6, snow_y(xm) + 70), (xa - 8, snow_y(xa) + 60)], P['rock'])
+            sl = [(x, snow_y(x)) for x in range(-40, 1341, 4)]
+            rk = mix(P['rock'], P['snow_sh'], 0.25)
+            poly(cv, sl + [(1340, 560), (-40, 560)], rk)
+            # (cleaver spires read as fangs: the ragged snow edge alone carries the rock band)
             # shade on the right-hand (east) faces: a terminator that follows spurs, not a ruled line
             poly(cv, [(868, 112), (928, 164), (968, 164), (1028, 200), (1108, 224), (1268, 276), (1340, 300), (1340, 520), (1010, 520),
                       (960, 420), (975, 360), (930, 300), (940, 240), (895, 190), (885, 140)], P['snow_sh'], 0.85)
+            # Gibraltar Rock: a low-contrast sloping rock step on the right shoulder, cut by the skyline
+            spoly(cv, [(918, 152), (972, 160), (996, 186), (988, 200), (962, 192), (936, 180), (922, 166)], mix(P['rock'], P['snow_sh'], 0.35))
+            spoly(cv, [(956, 158), (972, 160), (996, 186), (988, 200), (970, 190)], mix(P['rock2'], P['snow_sh'], 0.3))
             # ice flutes and crevasse shadows: long, narrow, low-contrast strips falling from the crater rim
             for (x0, y0, x1, y1, w) in [(640, 150, 560, 330, 6), (700, 130, 660, 320, 5), (760, 120, 750, 300, 7),
                                         (820, 126, 850, 300, 5), (560, 190, 470, 340, 6), (480, 230, 380, 360, 5)]:
                 spoly(cv, [(x0 - 1, y0), (x0 + 1, y0), ((x0 + x1) / 2 + w, (y0 + y1) / 2), (x1 + w * 0.7, y1), (x1 - w * 0.7, y1),
-                           ((x0 + x1) / 2 - w, (y0 + y1) / 2)], P['snow_sh'])
+                           ((x0 + x1) / 2 - w, (y0 + y1) / 2)], P['snow_sh'], 0.55 if night else 0.8)
             # lower rock skirt above the forest
         # summer cloud on the flank at its real altitude
         if not night:
@@ -136,13 +138,50 @@ def render(mode, out, OW, OH):
         for k in range(0, len(tips) - 2, 6):  # lit right sides on some spires
             (xa, ya), (xb, yb), (xc, yc) = tips[k:k + 3]
             poly(cv, [(xb, yb), (xc, yc), (xb + 1, yc)], P['fir2'])
-        poly(cv, [(-20, WL + 4)] + [(x, WL - 30 + 6 * math.sin(x / 70)) for x in range(-20, 1321, 20)] + [(1320, WL + 4)], P['fir3'])
+        # a nearer row of lighter fir/hemlock spires along the shore, so the forest has two depths, not one band
+        fr2 = R(17)
+        x = -20
+        row = []
+        while x < 1320:
+            base = WL - 12
+            h = fr2.uniform(40, 96) * (0.75 + 0.35 * (0.5 + 0.5 * math.sin(x / 140 + 2)))
+            w = h * fr2.uniform(0.14, 0.19)
+            row.append((x, base, h, w))
+            x += w * 2.2 + fr2.uniform(0, 14)
+        for (x, base, h, w) in row:
+            poly(cv, [(x - w, base), (x, base - h), (x + w, base)], P['fir4'])
+            poly(cv, [(x, base - h), (x + w, base), (x + w * 0.15, base)], P['fir5'])
+        # (silver snags read as poles at app size; left out)
+        poly(cv, [(-20, WL + 4)] + [(x, WL - 22 + 5 * math.sin(x / 70)) for x in range(-20, 1321, 20)] + [(1320, WL + 4)], P['fir3'])
         # far-shore meadow strip with tree islands of younger firs (lighter), lupine dots
         poly(cv, [(-20, WL + 4)] + [(x, WL - 14 + 4 * math.sin(x / 53)) for x in range(-20, 1321, 20)] + [(1320, WL + 4)], P['meadow3'])
         ir = R(29)
         for _ in range(70):
             circle(cv, ir.uniform(0, W), WL - ir.uniform(2, 10), 1.6, P['lupine2'])
-        for (cx, n) in [(250, 5), (610, 4), (900, 6)]:
+        # Paradise Inn (1916 cedar lodge, steep green-shingled roof, dormers, stone chimney) on a meadow rise,
+        # with a US flag on its pole: the national-park cue
+        ix, iy = 300, WL - 8
+        spoly(cv, [(ix - 110, iy + 4), (ix - 60, iy - 6), (ix + 70, iy - 7), (ix + 130, iy + 4)], P['meadow3'])
+        rect(cv, ix - 66, iy - 18, 132, 18, P['cedar'])
+        rect(cv, ix + 30, iy - 18, 36, 18, P['cedar2'])
+        for k in range(10):
+            rect(cv, ix - 60 + k * 12.4, iy - 13, 5, 7, P['win'])
+        poly(cv, [(ix - 72, iy - 17), (ix - 44, iy - 52), (ix + 44, iy - 52), (ix + 72, iy - 17)], P['roofg'])
+        poly(cv, [(ix + 20, iy - 52), (ix + 44, iy - 52), (ix + 72, iy - 17), (ix + 40, iy - 17)], P['roofg2'])
+        for k in range(3):  # dormers
+            dx = ix - 34 + k * 28
+            rect(cv, dx - 6, iy - 38, 12, 10, P['cedar'])
+            rect(cv, dx - 3, iy - 35, 6, 6, P['win'])
+            poly(cv, [(dx - 9, iy - 37), (dx, iy - 47), (dx + 9, iy - 37)], P['roofg2'])
+        rect(cv, ix + 50, iy - 62, 8, 26, P['stone'])
+        rect(cv, ix + 49, iy - 64, 10, 3, P['cedar2'])
+        fx0, fy0, fw, fh = ix + 96, iy - 66, 26, 14
+        line(cv, [(fx0 - 1.5, fy0 - 2), (fx0 - 1.5, iy)], P['stone'], 1.6)
+        Fg = P['flag']
+        for k in range(7):
+            rect(cv, fx0, fy0 + k * fh / 7, fw, fh / 7 + 0.2, Fg['red'] if k % 2 == 0 else Fg['white'])
+        rect(cv, fx0, fy0, fw * 0.42, fh * 4 / 7, Fg['blue'])
+        for (cx, n) in [(150, 4), (610, 4), (900, 6)]:
             for k in range(n):
                 x = cx + k * 11 + ir.uniform(-3, 3)
                 h = ir.uniform(26, 46)
@@ -232,6 +271,16 @@ def render(mode, out, OW, OH):
             circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 1.2 * sc, P['glow'])
     person(150, 700, 2.5, P['person'][0], P['person'][2])
     person(196, 706, 2.4, P['person'][3], P['person'][1])
+    # an NPS ranger in the flat campaign hat, pointing at the mountain
+    rx, ry, sc = 262, 724, 2.6
+    rect(cv, rx - 2 * sc, ry - 9 * sc, 1.8 * sc, 9 * sc, P['ranger2'])
+    rect(cv, rx + 0.4 * sc, ry - 9 * sc, 1.8 * sc, 9 * sc, P['ranger2'])
+    poly(cv, [(rx - 3.4 * sc, ry - 8 * sc), (rx - 2.8 * sc, ry - 18 * sc), (rx + 2.8 * sc, ry - 18 * sc), (rx + 3.4 * sc, ry - 8 * sc)], P['ranger'])
+    line(cv, [(rx + 2.4 * sc, ry - 16.5 * sc), (rx + 8 * sc, ry - 21 * sc)], P['ranger'], 1.6 * sc)
+    circle(cv, rx, ry - 20.5 * sc, 2.5 * sc, P['skin'])
+    oval(cv, rx, ry - 22.6 * sc, 5.2 * sc, 1.1 * sc, P['hat'])
+    poly(cv, [(rx - 2.4 * sc, ry - 23 * sc), (rx - 1.6 * sc, ry - 26 * sc), (rx, ry - 25 * sc), (rx + 1.6 * sc, ry - 26 * sc),
+              (rx + 2.4 * sc, ry - 23 * sc)], P['hat'])
     # mid-ground: black-tailed deer grazing on the far-shore meadow, and a few hikers on the lakeside trail
     for (dx, dsc) in [(420, 1.0), (446, 0.8)]:
         dy = WL - 8
