@@ -25,7 +25,7 @@ PAL = {
         sky=[(0, "#3a5f9a"), (0.6, "#7fa3c8"), (1, "#d6e0e4")],
         grass="#8ea24e", grass_mid="#74883e", grass_sh="#56683a", far="#7a8e58",
         rock="#5a4842", rock_lit="#8a6e5c", rock_sh="#3e3034", scree="#9a9478", road="#d8ccb0",
-        gorse="#e8c22a", gorse_sh="#b8922a",
+        gorse="#e8c22a", gorse_sh="#b8922a", gorse_bush="#4e5e2c",
         stone="#b8a27a", stone_sh="#8a7658", stone_dk="#6a5a48", slate="#5a6270", slate_sh="#454c5a",
         chimney="#8a7258", win="#3a3e48", lit=None, white="#f2efe6", white_sh="#c8ccd4",
         tree="#4e6a34", tree_sh="#364c28", tree2="#6a7a38", trunk="#4a3a2e",
@@ -36,7 +36,7 @@ PAL = {
         sky=[(0, "#070b26"), (0.6, "#18224e"), (1, "#2e3a6a")],
         grass="#4a5488", grass_mid="#3a4276", grass_sh="#34407a", far="#1a1e42",
         rock="#262650", rock_lit="#5a5a8c", rock_sh="#16163a", scree="#46507e", road="#5a608c",
-        gorse="#46508a", gorse_sh="#343c72",
+        gorse="#46508a", gorse_sh="#343c72", gorse_bush="#2e3666",
         stone="#5c5a7e", stone_sh="#3c3a60", stone_dk="#24243e", slate="#262a50", slate_sh="#1a1c3c",
         chimney="#33335a", win="#2a2c4a", lit="#ffcf6a", white="#9aa0c8", white_sh="#5a6090",
         tree="#1e2448", tree_sh="#11142e", tree2="#272e58", trunk="#0e1028",
@@ -47,7 +47,7 @@ PAL = {
         sky=[(0, "#2e3470"), (0.5, "#7a6aa0"), (0.85, "#e8a08e"), (1, "#f6cc96")],
         grass="#8a7a4a", grass_mid="#6e6040", grass_sh="#504838", far="#7a6a58",
         rock="#5a3a3a", rock_lit="#c07a5a", rock_sh="#3e2a34", scree="#9a7a6a", road="#e0b898",
-        gorse="#e8a42a", gorse_sh="#b07a2a",
+        gorse="#e8a42a", gorse_sh="#b07a2a", gorse_bush="#4a4a2c",
         stone="#c09a78", stone_sh="#7e6458", stone_dk="#5a4448", slate="#4a4a62", slate_sh="#3a3a52",
         chimney="#7a5a50", win="#3a3040", lit="#ffd27a", white="#f4d8c8", white_sh="#b8a0b0",
         tree="#4a5030", tree_sh="#343a28", tree2="#6a6030", trunk="#3a2a28",
@@ -147,14 +147,26 @@ def build(mode, W, H):
                   (SX + dx - w / 2 + 4, SY + dy + 8)]), c["rock_sh"])
     # gorse: drifts of small rounded bushes along the slope contours, gold tops over a shaded underside
     def gorse_drift(gx, gy, n, sz, seed):
+        """c-7: one gorse thicket per drift: a dark spiny mound (its own green) with the flowering gold mass offset
+        toward the light and clipped to it, so each reads as a bush in flower, not a row of yellow lentils."""
         gg = random.Random(seed)
-        for k in range(n):
-            bx = gx + k * sz * 1.25 + gg.uniform(-3, 3)
-            by = gy + gg.uniform(-4, 4) + (k % 3) * 2
-            r = sz * gg.uniform(0.7, 1.15)
-            s.p(f"M{bx - r},{by} C{bx - r},{by - r * 1.1} {bx + r},{by - r * 1.1} {bx + r},{by} Z", c["gorse"])
-            s.p(f"M{bx - r},{by} C{bx - r * 0.6},{by + r * 0.35} {bx + r * 0.6},{by + r * 0.35} {bx + r},{by} "
-                f"C{bx + r * 0.6},{by - r * 0.15} {bx - r * 0.6},{by - r * 0.15} {bx - r},{by} Z", c["gorse_sh"])
+        w = n * sz * 1.25
+        top = []
+        m = max(4, n * 2)
+        for k in range(m + 1):
+            t = k / m
+            hump = math.sin(math.pi * t) ** 0.5
+            top.append((gx + w * t, gy - sz * (0.6 + 1.1 * hump) * gg.uniform(0.75, 1.1)))
+        bot = [(gx + w * 0.85, gy + sz * 0.3), (gx + w * 0.5, gy + sz * 0.42), (gx + w * 0.12, gy + sz * 0.3)]
+        d = smooth_path(top + bot)
+        s.p(d, c["gorse_bush"])
+        cid = s.clip(d)
+        s.add(f'<g clip-path="url(#{cid})">')
+        off = -sz * 0.35 if lit_left else sz * 0.35
+        s.p(smooth_path([(x + off, y - sz * 0.2) for x, y in top] + [(gx + w * (0.95 - 0.1 * q) + off, gy - sz * (0.5 + 0.3 * (q % 2))) for q in range(9)] + [
+                                                                         (gx + w * 0.04 + off, gy - sz * 0.6)]),
+            c["gorse"])
+        s.add("</g>")
     for (gx, gy, n, sz, sd) in [(60, 470, 6, 11, 1), (260, 430, 5, 10, 2), (420, 480, 7, 12, 3), (560, 440, 4, 9, 4),
                                 (120, 540, 8, 13, 5), (500, 550, 6, 13, 6), (860, 360, 3, 8, 7)]:
         if mode != "night":
