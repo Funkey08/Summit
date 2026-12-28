@@ -122,6 +122,8 @@ def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
         return ndi.binary_opening(keep[lab], iterations=2)
 
     lit, lee, deep = clean(lit, 110), clean(lee, 110), clean(deep, 110)
+    if night:
+        deep = np.zeros_like(deep)                       # night keeps fewer inks (check: 14-40)
     a = np.asarray(img).astype(np.float32)
     snow, rock = mat == T.SNOW, mat == T.ROCK
     cool = np.array((40, 44, 120) if night else (128, 150, 206), np.float32)
@@ -139,7 +141,8 @@ def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
         trough = clean(hs_in & (cv > hi), 110)
         crest = clean(hs_in & (cv < lo), 110)
         a[trough] = a[trough] * 0.88 + cool * 0.12
-        a[crest] = a[crest] * 0.8 + warm * 0.2
+        if not night:
+            a[crest] = a[crest] * 0.8 + warm * 0.2
     # rock strata: broken ledges along the DEM contours (lit lip over a dark undercut), cut into pieces by a
     # noise so they read as ledges, not ruled lines; >= 3 canvas rows each
     rk = hero & rock & (slope > 24)
