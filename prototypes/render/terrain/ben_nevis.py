@@ -324,16 +324,24 @@ def birch(img, x, base, h, ink, rng):
     """Downy birch at the right edge: white bark with dark marks, a loose drooping crown in two greens."""
     d = _Draw(img)
     tw = h * 0.025
-    d.polygon([(x - tw, base), (x + tw, base), (x + tw * 0.4 - h * 0.03, base - h * 0.95),
-               (x - tw * 0.4 - h * 0.03, base - h * 0.95)], fill=ink["birch_bark"])
+    d.polygon([(x - tw, base), (x + tw, base), (x + tw * 0.4 - h * 0.03, base - h * 0.9),
+               (x - h * 0.035, base - h * 1.0), (x - tw * 0.4 - h * 0.03, base - h * 0.9)], fill=ink["birch_bark"])
     for k in range(9):
         y = base - h * rng.uniform(0.08, 0.8)
         d.rectangle([x - tw - h * 0.03 * (base - y) / h, y, x + tw * 0.3, y + h * 0.008], fill=ink["birch_mark"])
-    for i in range(34):
-        cx = x - h * 0.03 + rng.normal(0, h * 0.11)
-        cy = base - h * rng.uniform(0.42, 1.0)
-        r = h * rng.uniform(0.025, 0.05)
-        d.ellipse([cx - r, cy - r * 0.8, cx + r, cy + r * 2.0], fill=ink["birch_leaf"][i % 2])
+    for b in range(12):
+        by = base - h * (0.46 + 0.045 * b)
+        side = -1 if b % 2 else 1
+        L = h * rng.uniform(0.12, 0.22)
+        bx0 = x - h * 0.03 * (base - by) / h
+        ex, ey = bx0 + side * L, by - L * 0.35
+        d.line([(bx0, by), (ex, ey)], fill=ink["birch_bark"], width=max(2, int(h * 0.008)))
+        for k in range(12):                              # a hanging curtain of leaves from each branch
+            t = (k + 0.5) / 12
+            px, py = bx0 + (ex - bx0) * t + rng.uniform(-1, 1) * h * 0.01, by + (ey - by) * t
+            ln = h * rng.uniform(0.03, 0.13) * (1.2 - 0.5 * t)
+            w = h * rng.uniform(0.006, 0.011)
+            d.ellipse([px - w, py - w * 0.5, px + w, py + ln], fill=ink["birch_leaf"][(b + k) % 2])
 
 
 def cattle(img, x, base, s, ink, face=1):

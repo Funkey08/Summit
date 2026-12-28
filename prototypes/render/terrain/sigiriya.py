@@ -433,11 +433,15 @@ def person(d, x, base, h, col, ink):
 
 def macaque(d, x, base, h, ink, face=1):
     """A toque macaque sitting on a pool rim, tail hanging."""
-    d.ellipse([x - h * 0.32, base - h * 0.75, x + h * 0.32, base], fill=ink["monkey"])
-    d.ellipse([x + face * h * 0.12 - h * 0.2, base - h * 1.05, x + face * h * 0.12 + h * 0.2, base - h * 0.65],
-              fill=ink["monkey"])
-    d.line([(x - face * h * 0.25, base - h * 0.1), (x - face * h * 0.4, base + h * 0.5),
-            (x - face * h * 0.3, base + h * 0.8)], fill=ink["monkey"], width=max(1, int(h * 0.09)))
+    d.polygon([(x - face * h * 0.35, base), (x + face * h * 0.3, base), (x + face * h * 0.28, base - h * 0.45),
+               (x + face * h * 0.05, base - h * 0.78), (x - face * h * 0.3, base - h * 0.55)], fill=ink["monkey"])
+    hx, hy = x + face * h * 0.2, base - h * 0.85
+    d.ellipse([hx - h * 0.17, hy - h * 0.17, hx + h * 0.17, hy + h * 0.17], fill=ink["monkey"])
+    d.ellipse([hx + face * h * 0.02 - h * 0.09, hy - h * 0.05, hx + face * h * 0.02 + h * 0.09, hy + h * 0.13],
+              fill=(min(255, ink["monkey"][0] + 60), min(255, ink["monkey"][1] + 40), min(255, ink["monkey"][2] + 40)))
+    d.line([(x - face * h * 0.3, base - h * 0.05), (x - face * h * 0.5, base + h * 0.25),
+            (x - face * h * 0.45, base + h * 0.6), (x - face * h * 0.3, base + h * 0.7)], fill=ink["monkey"],
+           width=max(2, int(h * 0.08)))
 
 
 def egret_standing(d, x, base, h, ink, face=1):
