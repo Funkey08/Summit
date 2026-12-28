@@ -279,15 +279,15 @@ class Scene:
                                    (308, 8, 120, 'steel'), (315, 5, 127, 'slab')):
             self._tower(x0, x0 + w, top, ramp, rr, density=0.2)
         # Sheung Wan / Central mid towers
-        for (x0, w, top, ramp, kw) in ((210, 9, 104, 'glass', {}), (220, 7, 98, 'slab', {}),
+        for (x0, w, top, ramp, kw) in ((210, 9, 104, 'glass', {}), (220, 7, 91, 'slab', {}),
                                        (228, 8, 108, 'steel', {'bands': True}), (250, 9, 100, 'glass', {}),
                                        (256, 6, 112, 'slab', {}), (175, 8, 112, 'glass', {}),
                                        (166, 7, 104, 'steel', {'cols': True}), (156, 8, 116, 'slab', {}),
                                        (118, 8, 96, 'steel', {'bands': True}), (128, 9, 106, 'glass', {}),
-                                       (138, 7, 112, 'slab', {}), (146, 8, 100, 'glass', {'cols': True}),
+                                       (138, 7, 121, 'slab', {}), (146, 8, 100, 'glass', {'cols': True}),
                                        (98, 9, 102, 'glass', {}), (108, 7, 110, 'slab', {}),
-                                       (0, 8, 106, 'glass', {}), (8, 7, 116, 'slab', {}), (15, 9, 100, 'steel', {}),
-                                       (24, 8, 110, 'glass', {}), (54, 8, 104, 'glass', {'cols': True}),
+                                       (0, 8, 106, 'glass', {}), (8, 7, 116, 'slab', {}), (15, 9, 94, 'steel', {}),
+                                       (24, 8, 110, 'glass', {}), (54, 9, 88, 'steel', {'cols': True}),
                                        (62, 7, 114, 'slab', {}), (88, 8, 108, 'steel', {})):
             self._tower(x0, x0 + w, top, ramp, rr, **kw)
         # The Center (Sheung Wan): dark steel, stepped diamond crown, red at night
