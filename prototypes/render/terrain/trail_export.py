@@ -46,7 +46,10 @@ ROUTE = {"everest": {"hide_below_t": 0.92},        # SE ridge to the summit only
          "denali": {"show_from_t": 0.94},          # summit ridge (Archdeacon's Tower -> summit) on the crest
          "half-dome": {"show_from_t": 0.985},      # summit lip; the cables face away from Glacier Point
          "mount-kenya": {"hide_below_t": 0.93},     # the moraine/scree climb to Lenana only, not the valley floor
-         "diamond-head": {"hide_below_t": 0.814}}  # T-3: rim stretch to Le'ahi only (inner-wall switchbacks knot)
+         "diamond-head": {"hide_below_t": 0.814},  # T-3: rim stretch to Le'ahi only (inner-wall switchbacks knot)
+         # the DEM smears the rock, so the gallery/Lion-terrace stairs project as a diagonal across the sheer
+         # west face: show the boulder-garden climb and the summit plateau only
+         "sigiriya": {"hide_t": [[0.53, 0.665]]}}
 ACCENT = (0xff, 0x6b, 0x3d)
 
 
@@ -291,6 +294,18 @@ def main():
                 for i in range(len(pts) - 1):
                     if pts[i][2] >= lo - 1e-9 and onm[i] and onm[i + 1]:
                         dk.line([tuple(pts[i][:2]), tuple(pts[i + 1][:2])], fill=255, width=5)
+                arr[(np.asarray(blk) > 0) & ~(np.asarray(keep) > 0)] = 0
+            for a, b in rule.get("hide_t", []):           # T-5 c1: hide a middle stretch (sheer face crossings)
+                blk = Image.new("L", (Wo, Ho), 0)
+                db = ImageDraw.Draw(blk)
+                keep = Image.new("L", (Wo, Ho), 0)
+                dk = ImageDraw.Draw(keep)
+                for i in range(len(pts) - 1):
+                    seg = [tuple(pts[i][:2]), tuple(pts[i + 1][:2])]
+                    if pts[i][2] >= a and pts[i + 1][2] <= b:
+                        db.line(seg, fill=255, width=17)
+                    elif onm[i] and onm[i + 1]:
+                        dk.line(seg, fill=255, width=5)
                 arr[(np.asarray(blk) > 0) & ~(np.asarray(keep) > 0)] = 0
             hi = rule.get("show_from_t")
             if hi is not None:
