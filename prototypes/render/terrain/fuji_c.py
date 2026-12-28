@@ -469,11 +469,11 @@ def main():
     if "noon" in which or "app" in which:
         p = f"{T.OUT}/fuji-h12.00-app.png"
         T.render(sc, DAY, LAND, (1280, 820), 2, p, extras(DAY))
-        P.screen_print(p, k=44, min_px=9)
+        P.screen_print(p, k=28, min_px=9, soft=(26, 5))
     if "night" in which or "app" in which:
         p = f"{T.OUT}/fuji-h21.00-app.png"
         T.render(sc, NIGHT, LAND, (1280, 820), 2, p, extras(NIGHT))
-        P.screen_print(p, k=34, min_px=9, protect=P.warm_lights)
+        P.screen_print(p, k=22, min_px=9, protect=P.warm_lights, soft=(16, 5))
     print(f"total {time.time() - t0:.0f}s")
 
 

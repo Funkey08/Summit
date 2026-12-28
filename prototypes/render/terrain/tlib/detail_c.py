@@ -273,32 +273,40 @@ def gneiss_block(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts
     if len(ramp) > 3 and w > 30:
         poly(dr, ring(0.96, 0, 0, t0 + 0.1, t0 + 0.55) + ring(0.75, lit * w * 0.05, -h * 0.1, t0 + 0.55, t0 + 0.1),
              ramp[3])
-    # foliation: 2-3 faint bands bending with the form (gneiss), mid-shade tone
-    fol = mix(ramp[1], ramp[0], 0.45)
-    dip = rng.uniform(-0.3, 0.3)
-    for k in range(int(rng.integers(2, 4)) if w > 40 else 0):
-        fy = cy + h * (-0.05 + 0.18 * k) + rng.uniform(-0.04, 0.04) * h
-        xa = cx + rng.uniform(-0.38, 0.0) * w
-        xs_ = np.linspace(xa, xa + w * rng.uniform(0.3, 0.55), 7)
-        ys_ = fy + dip * (xs_ - cx) + h * 0.08 * ((xs_ - cx) / (w * 0.4)) ** 2
-        th_ = max(4.0, h * 0.04) * np.sin(np.linspace(0.15, math.pi - 0.15, 7))
-        poly(dr, list(zip(xs_.tolist(), ys_.tolist())) + list(zip(xs_[::-1].tolist(), (ys_[::-1] + np.maximum(th_[::-1], 3.0)).tolist())),
+    # cycle 4 (lead fault: the broken arcs and short bands read as a face): no foliation dashes, no rings.
+    # Cracks follow the form as meridians: from the crown's edge down the body, roughly parallel to the shade
+    # crescent, continuous, tapering, one with a short branch; one faint long joint across the whole block.
+    fol = mix(ramp[1], ramp[0], 0.35)
+    if w > 40:
+        jy = cy + h * rng.uniform(0.08, 0.2)
+        xs_ = np.linspace(cx - w * 0.47, cx + w * 0.47, 11)
+        ys_ = jy + rng.uniform(-0.08, 0.08) * (xs_ - cx) + h * 0.12 * ((xs_ - cx) / (w * 0.47)) ** 2
+        th_ = max(4.0, h * 0.035) * np.sin(np.linspace(0.1, math.pi - 0.1, 11)) ** 0.5
+        poly(dr, list(zip(xs_.tolist(), ys_.tolist())) + list(zip(xs_[::-1].tolist(), (ys_ + th_)[::-1].tolist())),
              fol)
-    # cracks following the form: a curved arc offset inward from the outline, broken once
-    for _ in range(int(rng.integers(1, 3)) if w > 40 else 0):
-        a = rng.uniform(1.15, 1.75) * math.pi
-        arc = ring(rng.uniform(0.45, 0.7), rng.uniform(-0.1, 0.1) * w, 0, a, a + rng.uniform(0.5, 0.9) * math.pi * 0.6)
-        cut = len(arc) // 2
-        for seg in (arc[:cut - 1], arc[cut + 1:]):
-            for (xa, ya), (xb, yb) in zip(seg[:-1], seg[1:]):
-                band(dr, (xa, ya), (xb, yb), max(4.0, w * 0.022), ramp[0])
+    for kc in range(int(rng.integers(1, 3)) if w > 40 else 0):
+        u0 = rng.uniform(-0.3, 0.25) + 0.15 * kc * (-lit)
+        tt = np.linspace(0, 1, 9)
+        bow = 0.10 * np.sign(u0 or 1) * np.sin(tt * math.pi * 0.9)          # bows out with the form
+        xs_ = cx + w * u0 + w * (bow + tt * rng.uniform(-0.03, 0.03))
+        ys_ = cy - h * 0.38 + tt * h * rng.uniform(0.4, 0.6)
+        wd = max(4.0, w * 0.024) * np.linspace(1.0, 0.55, 9)
+        poly(dr, list(zip((xs_ - wd / 2).tolist(), ys_.tolist())) + list(zip((xs_ + wd / 2)[::-1].tolist(),
+                                                                          ys_[::-1].tolist())), ramp[0])
+        if kc == 0:
+            bi = 4
+            bx = np.linspace(xs_[bi], xs_[bi] - lit * w * 0.14, 4)
+            by = np.linspace(ys_[bi], ys_[bi] + h * 0.16, 4)
+            bw = max(4.0, w * 0.018) * np.linspace(1.0, 0.6, 4)
+            poly(dr, list(zip(bx.tolist(), (by - bw / 2).tolist())) + list(zip(bx[::-1].tolist(),
+                                                                          (by + bw / 2)[::-1].tolist())), ramp[0])
     if lichen and w > 36:
-        li = [mix(c, ramp[1], 0.62) for c in inks.ramp("lichen")]
+        li = [mix(c, ramp[2], 0.55) for c in inks.ramp("lichen")]
         for _ in range(int(rng.integers(3, 6))):
-            lx = cx + rng.uniform(-0.35, 0.3) * w
-            ly = cy + rng.uniform(-0.35, 0.05) * h
-            r = max(S_MIN * 0.8, w * rng.uniform(0.018, 0.034))
-            poly(dr, blob(lx, ly, r * 1.5, r, 7, rng, 0.3), li[int(rng.integers(0, len(li)))])
+            lx = cx + rng.uniform(-0.3, 0.25) * w + lit * w * 0.08
+            ly = cy + rng.uniform(-0.42, -0.2) * h                  # on the lit top plane
+            r = max(S_MIN * 0.8, w * rng.uniform(0.02, 0.038))
+            poly(dr, blob(lx, ly, r * 1.6, r * 0.9, 7, rng, 0.3), li[int(rng.integers(0, len(li)))])
     if tufts is not None:
         for k in range(int(rng.integers(4, 8))):
             tx = x + rng.uniform(-0.6, 0.6) * w
@@ -751,7 +759,7 @@ def birds(dr, pts, s, col):
 # ---------------------------------------------------------------------------------------------- the hero's own grain
 def hero_grain(img, sc, lab, style, dmin, rng, n_strata=260, step=0.09, strata=True, snow_step=True, log=print,
                mask=None, tones_min=1, L_range=(10, 30), lip=0.16, width=(6.0, 4.0), shade_k=0.92, slope_min=0.0,
-               snow_clear=0.0):
+               snow_clear=0.0, strike=False):
     """Fine, calm detail on the hero mountain from the DEM (cycle 3, lead + reviewers' fault: the hero read
     coarser than the foreground). Returns a new image.
     1. tone steps along the real ribs and faces: inside each posterized light band, the brightest third of the
@@ -801,6 +809,15 @@ def hero_grain(img, sc, lab, style, dmin, rng, n_strata=260, step=0.09, strata=T
     cool = np.array([60, 70, 120], np.float32)
     a = np.where(up[..., None], a + (255 - a) * k_up, a)
     a = np.where(dn[..., None], a + (cool - a) * k_dn, a)
+    if strike:                    # cycle 4: one more calm sub-step at each end of a band (follows the DEM ribs)
+        for thr, sgn in ((0.86, 1), (0.14, -1)):
+            m = hero & ((p > thr) if sgn > 0 else (p < thr)) & (mat != T.SNOW)
+            comp, n = ndi.label(m)
+            if n:
+                sz = np.bincount(comp.ravel())
+                sz[0] = 0
+                m &= (sz >= 48)[comp]
+            a = np.where(m[..., None], (a + (255 - a) * step * 0.6) if sgn > 0 else (a + (cool - a) * step * 0.6), a)
     out = _I.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     if strata:
         dr = ImageDraw.Draw(out)
@@ -810,7 +827,9 @@ def hero_grain(img, sc, lab, style, dmin, rng, n_strata=260, step=0.09, strata=T
         if snow_clear > 0:                                  # keep the snow edge clean (no notched rock tops)
             rock_lit &= ndi.distance_transform_edt(mat != T.SNOW) > snow_clear
         ys, xs = np.nonzero(rock_lit)
-        if len(ys):
+        if len(ys) and strike:
+            _strike_ledges(dr, rng, ys, xs, a, hh, dist, dmin, n_strata, L_range, lip, width, shade_k, cool)
+        elif len(ys):
             pick = rng.choice(len(ys), min(n_strata, len(ys)), replace=False)
             for j in pick:
                 y, x = int(ys[j]), int(xs[j])
@@ -836,6 +855,66 @@ def hero_grain(img, sc, lab, style, dmin, rng, n_strata=260, step=0.09, strata=T
                     band(dr, pa, pb, width[1], li)
     log(f"    hero_grain: {int(up.sum())} up / {int(dn.sum())} down px, {time_ms(t0)}")
     return out
+
+
+def _strike_ledges(dr, rng, ys, xs, a, hh, dist, dmin, n, L_range, lip, width, shade_k, cool):
+    """Cycle 4 (lead fault: uniform horizontal dashes read as masonry). A FEW broken ledges of uneven length that
+    follow the face's own strike: the contour of the broadly smoothed DEM, dipped 8-22 degrees toward the side
+    the face falls to (a face falling right dips right), tapered at both ends (no bricks), mostly a low-contrast
+    shade band, a pale lip on about a third; spaced apart (no rows)."""
+    from scipy import ndimage as ndi
+    hs = ndi.uniform_filter(hh, 41)
+    gy, gx = np.gradient(hs)
+    placed = []
+    order = rng.permutation(len(ys))
+    k = 0
+    for j in order:
+        if k >= n:
+            break
+        y, x = int(ys[j]), int(xs[j])
+        if any(abs(x - px) < 80 and abs(y - py) < 30 for px, py in placed):
+            continue
+        g = np.array([gx[y, x], gy[y, x]])
+        gn = float(np.hypot(*g)) or 1.0
+        ux, uy = -g[1] / gn, g[0] / gn
+        if ux < 0:
+            ux, uy = -ux, -uy
+        th0 = float(np.clip(math.atan2(uy, ux), -0.45, 0.45)) * 0.5
+        fall_right = gx[y, x] < 0
+        dip = math.radians(float(rng.uniform(8, 22))) * (1 if fall_right else -1)
+        th = th0 + dip
+        ux, uy = math.cos(th), math.sin(th)
+        L = float(np.clip(rng.lognormal(math.log(sum(L_range) / 2), 0.45), L_range[0] * 0.6, L_range[1] * 1.6))
+        if dist[y, x] > 2 * dmin + 3000:
+            L *= 0.7
+        c = a[y, x]
+        sh = tuple(int(v) for v in (c * 0.93 + cool * 0.07) * shade_k)
+        li = tuple(int(v) for v in c + (255 - c) * lip)
+        with_lip = rng.random() < 0.35
+        # one to three segments with uneven gaps
+        nseg = int(rng.choice([1, 2, 2, 3]))
+        cuts = np.sort(rng.uniform(0.15, 0.85, nseg - 1)) if nseg > 1 else np.array([])
+        bounds = [0.0] + list(cuts) + [1.0]
+        x0, y0 = x - ux * L / 2, y - uy * L / 2
+        for si in range(nseg):
+            sa, sb = bounds[si] + (0.05 if si else 0.0), bounds[si + 1] - (0.05 if si < nseg - 1 else 0.0)
+            if (sb - sa) * L < 8:
+                continue
+            m = 7
+            ts = np.linspace(sa, sb, m)
+            w = width[0] * (0.55 + 0.45 * np.clip(np.sin(np.pi * (ts - sa) / max(sb - sa, 1e-3)), 0, 1) ** 0.6)
+            w *= rng.uniform(0.8, 1.15)
+            px_ = x0 + ux * L * ts
+            py_ = y0 + uy * L * ts + rng.normal(0, 0.8, m)
+            top = list(zip(px_, py_))
+            bot = list(zip(px_[::-1], (py_ + w)[::-1]))
+            dr.polygon(top + bot, fill=sh)
+            if with_lip:
+                wl = np.maximum(width[1] * 0.5 * np.clip(np.sin(np.pi * (ts - sa) / max(sb - sa, 1e-3)), 0, 1) ** 0.8, 0)
+                lt = list(zip(px_, py_ - wl))
+                dr.polygon(lt + list(zip(px_[::-1], py_[::-1])), fill=li)
+        placed.append((x, y))
+        k += 1
 
 
 def time_ms(t0):

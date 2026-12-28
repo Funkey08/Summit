@@ -25,6 +25,29 @@ def _land(a):
 
 
 LAND_MASK = None
+SCOPE = None                 # cycle 4: app-size mask of where the print may act (far/middle land + lake)
+
+
+def set_scope(before, after, lab, dist, hero_dmin, near_d=350.0, item_d=2200.0, exclude=None, ss=2):
+    """Cycle 4 (the print pass regressed near detail): the print acts only on far/middle land and the lake.
+    Never on the hero (terrain beyond `hero_dmin`), the near ground (closer than `near_d`), `exclude` (the drawn
+    bank) or any pixel a drawn item changed closer than `item_d` (items keep their sub-shapes and tones: the
+    with-items minus without-items diff is their own layer, composited after the pass)."""
+    global SCOPE
+    from scipy import ndimage as ndi
+    b = np.asarray(before)[..., :3].astype(np.int16)
+    a = np.asarray(after)[..., :3].astype(np.int16)
+    drawn = np.abs(a - b).sum(-1) > 6
+    drawn = ndi.binary_dilation(drawn, iterations=2)
+    terr = (lab > 0) & (lab < 200)
+    hero = terr & (dist >= hero_dmin)
+    ok = terr & ~hero & (dist >= near_d) & ~(drawn & (dist < item_d))
+    if exclude is not None:
+        ok &= ~exclude
+    H, W = ok.shape
+    o = ok[:H // ss * ss, :W // ss * ss].reshape(H // ss, ss, W // ss, ss).all(axis=(1, 3))
+    SCOPE = o
+    return o
 
 
 def set_land(lab, ss=2):
@@ -103,11 +126,17 @@ def fold_small(idx, land, min_px, keep):
     return idx, int(small.sum())
 
 
-def screen_print(path, k=40, min_px=12, passes=3, protect=None, land=None, log=print):
+def screen_print(path, k=40, min_px=12, passes=3, protect=None, land=None, log=print, soft=None):
+    """`soft=(k2, min2)` (cycle 4): outside SCOPE (near ground, drawn items, the hero) a gentle pass of its own:
+    k2 inks chosen from that region only (so an item's lit/mid/shade sub-tones keep separate inks), no mode vote,
+    only islands under `min2` px (anti-alias slivers) folded. Sub-shapes and tones survive."""
     im = Image.open(path).convert("RGB")
     a = np.asarray(im).copy()
     if land is None:
         land = _land(a)
+    full_land = land
+    if SCOPE is not None and SCOPE.shape == land.shape:
+        land = land & SCOPE
     keep = protect(a) if protect is not None else np.zeros(land.shape, bool)
     cents = inks_of(a, land & ~keep, k)
     idx = np.zeros(land.shape, np.uint8)
@@ -121,6 +150,18 @@ def screen_print(path, k=40, min_px=12, passes=3, protect=None, land=None, log=p
     out = a.copy()
     m = land & ~keep & (idx > 0)
     out[m] = lut[idx[m]]
+    if soft is not None and SCOPE is not None:
+        k2, min2 = soft
+        sl = full_land & ~land
+        c2 = inks_of(a, sl & ~keep, k2, accents=6)
+        i2 = np.zeros(land.shape, np.uint8)
+        i2[sl] = nearest(a[sl].astype(np.float32), c2)
+        i2, n2 = fold_small(i2, sl, min2, keep)
+        lut2 = np.zeros((256, 3), np.uint8)
+        lut2[1:len(c2) + 1] = np.clip(np.round(c2), 0, 255).astype(np.uint8)
+        m2 = sl & ~keep & (i2 > 0)
+        out[m2] = lut2[i2[m2]]
+        log(f"    screen_print soft: {len(c2)} inks on {int(sl.mean() * 100)}% of the frame, folded {n2} px")
     Image.fromarray(out).save(path)
     log(f"    screen_print: {len(cents)} inks, last pass folded {n} px -> {os.path.basename(path)}")
     return out

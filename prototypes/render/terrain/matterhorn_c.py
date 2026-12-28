@@ -83,8 +83,11 @@ def extras(style):
     def fn(img, sc, lab, ss):
         t0 = time.time()
         P.set_land(lab, ss)
-        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=420, step=0.1, slope_min=32.0, snow_clear=8.0,
-                           L_range=(14, 46), lip=0.2, width=(8.0, 6.0), shade_k=0.88)
+        # cycle 4: few strike-following broken ledges instead of 420 horizontal dashes (they read as masonry)
+        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=60, step=0.17,
+                           slope_min=32.0, snow_clear=8.0, L_range=(40, 110), lip=0.12, width=(6.0, 4.0),
+                           shade_k=0.92, strike=True)
+        pre_items = img.copy()
         H, W = lab.shape
         rng = np.random.default_rng(1228)
         inks = D.Inks(night=night, haze=tuple(style["haze"]))
@@ -251,6 +254,7 @@ def extras(style):
             # band (it read as a pasted brown blob) is pulled halfway to the mid tone, then the crag gets the
             # hero's grain at near scale: sub-tones along its real faces, broken ledges along the contours on
             # every tone, and a few dark fall-line gullies.
+            img_c0 = img.copy()
             a2 = np.asarray(img).astype(np.float32)
             c1 = crag & (tone == 1)
             c2 = crag & (tone == 2)
@@ -258,10 +262,14 @@ def extras(style):
                 m1 = a2[c1].mean(0)
                 a2[c2] = a2[c2] * 0.45 + m1 * 0.55
             img = Image.fromarray(np.clip(a2, 0, 255).astype(np.uint8))
-            img = D.hero_grain(img, sc, lab, style, 0.0, np.random.default_rng(31), n_strata=90, step=0.12,
-                               mask=crag, tones_min=0, L_range=(40, 110), lip=0.12, width=(10.0, 6.0),
-                               shade_k=0.8)
-            for k, (y, x) in enumerate(zip(rys[5:12], rxs[5:12])):
+            img = D.hero_grain(img, sc, lab, style, 0.0, np.random.default_rng(31), n_strata=26, step=0.12,
+                               mask=crag, tones_min=0, L_range=(34, 90), lip=0.1, width=(9.0, 6.0),
+                               shade_k=0.88, strike=True)
+            # cycle 4: no straight seam where the crag box ends: fade its tone work out over x 270-330 app
+            wx = np.clip((330 * sx_ - np.arange(W)) / (60 * sx_), 0, 1)[None, :, None]
+            img = Image.fromarray(np.clip(np.asarray(img).astype(np.float32) * wx
+                                          + np.asarray(img_c0).astype(np.float32) * (1 - wx), 0, 255).astype(np.uint8))
+            for k, (y, x) in enumerate(zip(rys[5:5], rxs[5:5])):     # cycle 4: dark gullies off (read as vines)
                 g0 = gcol(y, x)
                 Lr = float(rng.uniform(60, 140))
                 yb = int(min(H - 1, y + Lr))
@@ -433,6 +441,7 @@ def extras(style):
             img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=30, path=[[0.78, 0.31], [1.05, 0.2]]),
                           depth="sky")
         mo.save(T.OUT, scale_to=(1280, 820))
+        P.set_scope(pre_items, img, lab, dist, HERO_DMIN, exclude=under_bank, ss=ss)
         return img
     return fn
 
@@ -567,6 +576,31 @@ def near_bank(img, sc, ytop, inks, night, style):
         x = rng.uniform(0, W)
         y = rng.uniform(float(ytop[int(x)]) + 30, H)
         rows.append((y, "flower", x, y, 0.06 * pm(y), int(rng.integers(0, 3))))
+    # cycle 4 (near ground was flat dark turf): tussock clumps of 3-6 tufts and small stone groups, graded by
+    # distance; own rng so the earlier draws stay put
+    r4 = np.random.default_rng(4040)
+    # the calm foot: broad, low-contrast tone patches (a value step, no tufts) so it is not one flat ink
+    for _ in range(70):
+        x = r4.uniform(0, W)
+        y = r4.uniform(max(float(ytop[int(x)]) + 20, 0.86 * H), H + 10)
+        sz = float(np.clip(0.4 * pm(min(y, H - 1)), 40, 110)) * r4.uniform(0.7, 1.3)
+        c1 = D.mix(turf[0], turf[1], 0.5)
+        c2 = D.mix(turf[0], (8, 12, 20), 0.32)
+        D.turf_patch(dr, x, y, sz, [c2, c1] if r4.random() < 0.5 else [c1, c2], np.random.default_rng(int(x + y)))
+    for _ in range(64):
+        x = r4.uniform(0, W)
+        y0 = float(ytop[int(x)]) + 12
+        if y0 > 0.9 * H:
+            continue
+        y = r4.uniform(y0, 0.905 * H)
+        s = float(np.clip(0.15 * pm(y), 12, 70))
+        for j in range(int(r4.integers(3, 7))):
+            yy = y + r4.normal(0, s * 0.12)
+            rows.append((yy, "tuft", x + r4.normal(0, s * 0.55), yy, s * r4.uniform(0.75, 1.25)))
+        if r4.random() < 0.45:
+            for j in range(int(r4.integers(1, 4))):
+                rows.append((y + 3, "stone", x + r4.normal(0, s * 0.8), y + 3 + r4.normal(0, 3),
+                             s * r4.uniform(0.45, 0.8)))
     rows.sort(key=lambda r: r[0])
     # the foot under the plan line stays calm: no tufts, flowers or cotton grass in the bottom 9 % of the frame
     rows = [r for r in rows if r[1] in ("boulder", "path", "cairn") or r[0] < 0.91 * H]
@@ -578,8 +612,19 @@ def near_bank(img, sc, ytop, inks, night, style):
             D.tuft(dr, r[2], r[3], r[4], tufts if rr.random() < 0.8 else [turf[1], turf[2], turf[3]], rr, LIT)
         elif k == "path":
             D.path(dr, r[2], inks, rr)
+            # cycle 4: the path's edge: pebbles and a darker worn rut (path ribbon was one flat ink)
+            pr = inks.ramp("path")
+            for (x, y, w) in r[2][1:-1]:
+                D.poly(dr, D.blob(x + rr.normal(0, w * 0.12), y + w * 0.05, w * 0.22, w * 0.04, 6, rr, 0.2),
+                       D.mix(pr[0], pr[1], 0.5))
+                for sgn in (-1, 1):
+                    if rr.random() < 0.6:
+                        D.boulder(dr, x + rr.normal(0, w * 0.3), y + sgn * w * 0.15 + 2, max(10.0, w * 0.09),
+                                  inks, rr, LIT, None, kind="rock", form="gneiss", lichen=False)
         elif k == "boulder":
             D.boulder(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1], kind="rock", tufts=tufts, form="gneiss")
+        elif k == "stone":
+            D.boulder(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1], kind="rock", form="gneiss", lichen=False)
         elif k == "cairn":
             D.cairn(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1])
         elif k == "cotton":
@@ -609,11 +654,11 @@ def main():
     if "noon" in which or "app" in which:
         p = f"{T.OUT}/matterhorn-h12.00-app.png"
         T.render(sc, DAY, LAND, (1280, 820), 2, p, extras(DAY))
-        P.screen_print(p, k=44, min_px=9)
+        P.screen_print(p, k=28, min_px=9, soft=(26, 5))
     if "night" in which or "app" in which:
         p = f"{T.OUT}/matterhorn-h21.00-app.png"
         T.render(sc, NIGHT, LAND, (1280, 820), 2, p, extras(NIGHT))
-        P.screen_print(p, k=34, min_px=9, protect=P.warm_lights)
+        P.screen_print(p, k=22, min_px=9, protect=P.warm_lights, soft=(16, 5))
     print(f"total {time.time() - t0:.0f}s")
 
 
