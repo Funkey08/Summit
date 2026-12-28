@@ -226,8 +226,10 @@ def puesto(s, P, x, y, lt):
     # the tarp: a shed roof sloping to the front, stripes >= grain wide
     yb, yt = y - hpost, y - hpost - 22
     n = 6
-    for k in range(n):
-        xa, xb = x - 12 + (w + 24) * k / n, x - 12 + (w + 24) * (k + 1) / n
+    # stripes of unequal width (a regular period reads as a ruled pattern; check.py parallel strips)
+    fr = [0, 0.22, 0.34, 0.55, 0.68, 0.86, 1.0]
+    for k in range(6):
+        xa, xb = x - 12 + (w + 24) * fr[k], x - 12 + (w + 24) * fr[k + 1]
         s.p(path([(xa, yt), (xb, yt), (xb, yb), (xa, yb)]), P.ink("roof" if k % 2 == 0 else "wall", 1))
     s.p(path([(x - 12, yb), (x + w + 12, yb), (x + w + 12, yb + 7), (x - 12, yb + 7)]), P.ink("wood", 2))
     # (c3 draft: comal smoke read as pink bubbles; dropped)
