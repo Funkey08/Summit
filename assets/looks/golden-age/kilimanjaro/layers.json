@@ -24,9 +24,9 @@
      "frames": [
       "h12.00/cloud-belt-back.png"
      ],
-     "x": 146.0,
+     "x": 98.0,
      "y": 791.0,
-     "w": 2414,
+     "w": 2462,
      "h": 205,
      "motion": {
       "type": "bob",
@@ -52,6 +52,45 @@
       "ay": 0,
       "period": 7.2,
       "phase": 0.337
+     }
+    },
+    {
+     "name": "chagga-smoke",
+     "z": "back",
+     "frames": [
+      "h12.00/chagga-smoke.png"
+     ],
+     "x": 2420.0,
+     "y": 1290.0,
+     "w": 34,
+     "h": 58,
+     "motion": {
+      "type": "breathe",
+      "amp": 0.07,
+      "anchor": [
+       0.5,
+       1.0
+      ],
+      "period": 2.4,
+      "phase": 0.167
+     }
+    },
+    {
+     "name": "road-walkers",
+     "z": "back",
+     "frames": [
+      "h12.00/road-walkers.png"
+     ],
+     "x": 950.0,
+     "y": 1371.0,
+     "w": 70,
+     "h": 62,
+     "motion": {
+      "type": "bob",
+      "ax": 0,
+      "ay": 1.5,
+      "period": 1.8,
+      "phase": 0.236
      }
     },
     {
@@ -581,9 +620,9 @@
      "frames": [
       "h21.00/cloud-belt-back.png"
      ],
-     "x": 147.0,
+     "x": 118.0,
      "y": 791.0,
-     "w": 2413,
+     "w": 2442,
      "h": 205,
      "motion": {
       "type": "bob",
@@ -641,40 +680,5 @@
   }
  },
  "peak": "kilimanjaro",
- "look": "golden-age",
- "route": {
-  "slot": "back",
-  "points": [
-   [
-    1440.0,
-    796.0,
-    0.0
-   ],
-   [
-    1468.0,
-    700.0,
-    0.215
-   ],
-   [
-    1500.0,
-    604.0,
-    0.4325
-   ],
-   [
-    1540.0,
-    512.0,
-    0.6482
-   ],
-   [
-    1590.0,
-    432.0,
-    0.851
-   ],
-   [
-    1640.0,
-    384.0,
-    1.0
-   ]
-  ]
- }
+ "look": "golden-age"
 }
