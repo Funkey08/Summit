@@ -76,6 +76,7 @@ def house(img, x, base, w, culture, inks, sun="left", night=False, lit=0.7, rng=
     front_lit = (not flip) == lit_side
     fcol = wall[2] if front_lit else wall[1]
     scol = wall[1] if front_lit else wall[0]
+    gcol = fcol                                         # gable-end triangle: the upper storey's material
     if culture == "east_african":                      # round hut: cylinder + thatch cone
         return _round_hut(dr, x, base, w, inks, lit_side, night, lit, rng, s)
     if "stilts" in P["extras"]:
@@ -96,6 +97,7 @@ def house(img, x, base, w, culture, inks, sun="left", night=False, lit=0.7, rng=
         tw_s = wood[1] if front_lit else wood[0]
         dr.rectangle([xs0, yt, xs1, yb1], fill=tw_s)
         dr.rectangle([xf0, yt, xf1, yb1], fill=tw_f)
+        gcol = tw_f
     # roof
     eave = w * P["eave"]
     rise = (wf / 2) * P["pitch"]
@@ -111,7 +113,7 @@ def house(img, x, base, w, culture, inks, sun="left", night=False, lit=0.7, rng=
         _poly(dr, [apex, (apex[0] + dxs, apex[1]), (far, yt + eave * 0.35), (near_e, yt + eave * 0.35)],
               rr_lit if lit_side == (not flip) else rr_mid)
         # gable wall triangle in the front face's ink, then the barge (roof edge) band
-        _poly(dr, [(xf0, yt + 0.5), apex, (xf1, yt + 0.5)], fcol)
+        _poly(dr, [(xf0, yt + 0.5), apex, (xf1, yt + 0.5)], gcol)
         bw = max(s * 1.2, w * 0.035)
         lo = (xf0 - eave * 0.6, yt + eave * 0.35)
         ro = (xf1 + eave * 0.6, yt + eave * 0.35)
@@ -249,6 +251,42 @@ def church_tower(img, x, base, h, inks, sun="left"):
     dr.rectangle([x - tw / 2, base - 0.6 * h, x, base] if L else [x, base - 0.6 * h, x + tw / 2, base], fill=wall[2])
     _poly(dr, [(x - tw / 2 - 0.01 * h, base - 0.6 * h), (x, base - h), (x + tw / 2 + 0.01 * h, base - 0.6 * h)], roof[1])
     _poly(dr, [(x, base - h), (x + (tw / 2 + 0.01 * h) * (1 if L else -1), base - 0.6 * h), (x, base - 0.6 * h)], roof[0])
+
+
+def stadel(img, x, base, w, inks, sun="left"):
+    """Valais Stadel / raccard granary: a dark larch-wood store on 4 stone stilts, each capped by a flat round
+    stone slab (the mouse stones), under a low slate gable with deep eaves (Zermatt Hinterdorf). Lit/shade faces
+    from the sun side; no windows (one small door)."""
+    dr = ImageDraw.Draw(img)
+    s = grain.scale_of(img)
+    wood, roof = inks["wood"], inks["roof"]
+    stone = inks["wall"]
+    L = sun == "left"
+    stilt_h = w * 0.28
+    sw = max(grain.MIN_STROKE * s, w * 0.07)
+    for k in (0.12, 0.38, 0.62, 0.88):
+        sx = x - w / 2 + w * k
+        dr.rectangle([sx - sw / 2, base - stilt_h, sx + sw / 2, base], fill=stone[1])
+        dr.ellipse([sx - sw * 1.4, base - stilt_h - sw * 0.6, sx + sw * 1.4, base - stilt_h + sw * 0.3], fill=stone[2])
+    yb = base - stilt_h - sw * 0.3
+    h = w * 0.55
+    wf = w * 0.5
+    x0 = x - w / 2
+    dr.rectangle([x0, yb - h, x0 + w, yb], fill=wood[0] if L else wood[1])
+    dr.rectangle([x0, yb - h, x0 + wf, yb], fill=wood[1] if L else wood[0])
+    for r in range(1, 4):                              # log courses as 2-tone bands (>= 2 app px apart)
+        yy = yb - h * r / 4
+        if h / 4 >= 3 * s:
+            dr.rectangle([x0, yy - s * 0.5, x0 + w, yy + s * 0.5], fill=wood[0])
+    dw = max(grain.WINDOW * s, wf * 0.2)
+    dr.rectangle([x0 + wf / 2 - dw / 2, yb - h * 0.55, x0 + wf / 2 + dw / 2, yb], fill=inks["opening"])
+    eave = w * 0.12
+    apex = (x0 + wf / 2, yb - h - wf * 0.38)
+    _poly(dr, [apex, (apex[0] + (w - wf), apex[1]), (x0 + w + eave, yb - h + eave * 0.3), (x0 + wf, yb - h + eave * 0.3)],
+          roof[2] if L else roof[1])
+    _poly(dr, [(x0 - eave * 0.6, yb - h + eave * 0.3), apex, (x0 + wf + eave * 0.6, yb - h + eave * 0.3)], roof[0])
+    _poly(dr, [(x0 + eave * 0.1, yb - h + eave * 0.3), (apex[0], apex[1] + max(s * 1.5, w * 0.05)),
+               (x0 + wf - eave * 0.1, yb - h + eave * 0.3)], wood[1] if L else wood[0])
 
 
 def roofs_far(img, x0, x1, base_fn, inks, sun="left", n=8, w=None, seed=1):

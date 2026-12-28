@@ -42,4 +42,11 @@ inks = P.culture_inks("nepali", "night")
 settle.grow(img, lambda x: 1500 + 40 * np.sin(x / 300), 0.55, 0.95, "nepali", inks, house_w=22, sun="left", seed=4,
             tree=("pine", P.RAMPS["night"]["forest_pine"]), night=True)
 img.resize((1280, 820), Image.LANCZOS).save(sys.argv[1])
+if len(sys.argv) > 2:                                  # zoom strip: the Stadel granary next to a chalet
+    z = Image.new("RGB", (800, 300), (120, 150, 90))
+    ai = P.culture_inks("alpine", "noon")
+    kit.house(z, 220, 260, 180, "alpine", ai, sun="left")
+    kit.stadel(z, 520, 260, 150, ai, sun="left")
+    kit.stadel(z, 700, 260, 60, ai, sun="left")
+    z.save(sys.argv[2])
 print("ok", sys.argv[1])
