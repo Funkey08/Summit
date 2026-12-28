@@ -632,7 +632,7 @@ catenary, each at its own angle, with gusts.
 ### Other
 
 `kites` (kitesurfers on the water: `lane` y values, `x: [from, to]`, `count`, `height` of the kite
-above the rider, `size`, `period`, `reach`), `headlamps` (`every`: climbers' lamps along the trail at night, with a small halo), `grass` (swaying tufts at the
+above the rider, `size`, `period`, `reach`), `headlamps` (`every`: climbers' lamps along the trail at night, with a small halo; `from`: no lamps before that route fraction, set it to the scene's `routeFrom` so no lamp glows on an undrawn stretch), `grass` (swaying tufts at the
 bottom edge, `count`, `h`, `material`), and `feature` (`{"type": "feature", "feature": {...}}`
 embeds one old landscape feature, such as a `rail` or `lavender` rows, for things the
 vocabulary does not cover yet. Use sparingly and check it.)

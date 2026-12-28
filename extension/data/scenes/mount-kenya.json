@@ -1087,7 +1087,8 @@
   "elements": [
     {
       "type": "headlamps",
-      "every": 3
+      "every": 3,
+      "from": 0.89
     },
     {
       "type": "bank",
