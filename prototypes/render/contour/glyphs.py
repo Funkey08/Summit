@@ -292,13 +292,26 @@ def g_banana(d, x, y, s, st, rng):
 
 
 def g_chagga(d, x, y, s, st, rng):
-    """Chagga farm house: whitewashed or mud walls under a corrugated tin roof."""
-    w = s * 1.2
-    wall = st.get("g_wall_tz", [(226, 214, 190), (176, 120, 84)])[int(rng.integers(2))]
-    _R(d, x - w / 2, y - s * 0.5, x + w / 2, y, wall)
-    _P(d, [(x - w * 0.6, y - s * 0.48), (x - w * 0.42, y - s * 0.78), (x + w * 0.42, y - s * 0.78),
-           (x + w * 0.6, y - s * 0.48)], st.get("g_tin", (150, 156, 164)))
-    _R(d, x - w * 0.08, y - s * 0.32, x + w * 0.08, y, st["g_window"])
+    """Chagga farm house: whitewashed or mud walls under a corrugated tin roof. c5: varied width, wall height, roof
+    pitch and tin colour (new grey, rusted red-brown, painted blue/green), some with a lean-to."""
+    s = s * rng.uniform(0.8, 1.15)
+    w = s * rng.uniform(0.95, 1.7)
+    wh = s * rng.uniform(0.42, 0.6)
+    rh = s * rng.uniform(0.2, 0.36)
+    walls = st.get("g_wall_tz", [(226, 214, 190), (176, 120, 84)])
+    wall = walls[int(rng.integers(len(walls)))]
+    tins = st.get("g_tins", [st.get("g_tin", (150, 156, 164))])
+    tin = tins[int(rng.integers(len(tins)))]
+    _R(d, x - w / 2, y - wh, x + w / 2, y, wall)
+    _P(d, [(x - w * 0.6, y - wh + s * 0.02), (x - w * 0.42, y - wh - rh), (x + w * 0.42, y - wh - rh),
+           (x + w * 0.6, y - wh + s * 0.02)], tin)
+    if rng.random() < 0.35:                          # lean-to on one side
+        sd = 1 if rng.random() < 0.5 else -1
+        x0 = x + sd * w / 2
+        x1 = x0 + sd * w * 0.45
+        _R(d, min(x0, x1), y - wh * 0.7, max(x0, x1), y, wall)
+        _P(d, [(x0, y - wh - s * 0.02), (x1 + sd * s * 0.06, y - wh * 0.62), (x0, y - wh * 0.62)], tin)
+    _R(d, x - w * 0.08, y - wh * 0.64, x + w * 0.08, y, st["g_window"])
 
 
 def g_gompa(d, x, y, s, st, rng):

@@ -55,6 +55,11 @@ DAWN = dict(DAY, sun_az=95, sun_alt=10, shade=(110, 90, 150), light=(255, 210, 1
                  (252, 238, 206)], haze=(218, 196, 204),
             cloud_lit=(255, 236, 222), cloud_shade=(214, 190, 208), cloud_line=(196, 168, 190))
 
+# c5: varied tin roofs (new grey, rusted, painted blue and green) and walls (whitewash, mud, ochre)
+DAY["g_tins"] = DAWN["g_tins"] = [(150, 158, 168), (160, 92, 64), (84, 120, 150), (96, 132, 96), (176, 180, 186)]
+DAY["g_wall_tz"] = DAWN["g_wall_tz"] = [(230, 220, 196), (178, 122, 86), (204, 160, 104), (240, 236, 224)]
+NIGHT["g_tins"] = [(70, 76, 100), (78, 56, 64), (52, 66, 96), (60, 76, 80)]
+NIGHT["g_wall_tz"] = [(80, 82, 104), (60, 52, 66), (72, 64, 76)]
 
 import numpy as _np
 
@@ -125,7 +130,8 @@ def cloud_belt(img, sc, st, ss, terr):
         g = _np.zeros(len(xi))
         for _ in range(5):
             c, w, a = r_.uniform(-0.05, 1.05) * W, r_.uniform(0.05, 0.11) * W, r_.uniform(0.5, 1.0)
-            g = _np.maximum(g, a * _np.exp(-((xi - c) / w) ** 2))
+            # c5: flat-topped (super-Gaussian) heap lifts: rounded heap tops instead of a peaked crown
+            g = _np.maximum(g, a * _np.exp(-((xi - c) / (1.15 * w)) ** 4))
         return g
 
     def tier(seed, gseed, lift, rmul):

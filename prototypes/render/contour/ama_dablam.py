@@ -129,8 +129,61 @@ def tooth(img, sc, st, ss, terr, wat):
     return _I.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
+def dablam(img, sc, st, ss, terr, wat):
+    """c5: the Dablam, the hanging glacier on the face below the summit. A calm white ice bulge across the face (clipped
+    to the mountain at both ridges, so it is tied to the face, never a free lens), a thin blue serac front under it, a
+    band of grey rock below and a faint grey-violet rock zone above so the white ice reads on the white spire."""
+    from PIL import Image as _I, ImageDraw as _D
+    a = np.asarray(img).astype(np.float32)
+    H, W = terr.shape
+    u = W / 1280.0
+    x0, x1 = int((sc.summit_x - 0.12) * W), int((sc.summit_x + 0.12) * W)
+    rows = np.nonzero(terr[:, x0:x1].any(1))[0]
+    if not len(rows):
+        return img
+    yt = float(rows[0])
+    xt = float(np.mean(np.nonzero(terr[int(yt) + 2, x0:x1])[0]) + x0) + st.get("tooth_lean", 0.014) * W
+    # not-sky: compare each row to its sky colour far right of the spire (open sky there at these heights)
+    xr = min(W - 1, int(xt + 0.25 * W))
+    land = np.linalg.norm(a - a[:, xr:xr + 1, :], axis=-1) > 18.0
+    xs = np.arange(-140, 81, 3)
+
+    def poly(top, bot, xa=-140, xb=80):
+        xx = xs[(xs >= xa) & (xs <= xb)]
+        return [(xt + x * u, yt + top(x) * u) for x in xx] + [(xt + x * u, yt + bot(x) * u) for x in xx[::-1]]
+
+    def mask(pts):
+        m = _I.new("L", (W, H), 0)
+        _D.Draw(m).polygon(pts, fill=255)
+        return (np.asarray(m) > 0) & land
+
+    # the ice: anchored on the left ridge (runs past it into the sky mask), thickest left of the fall line, tapering
+    # to nothing at x ~ +28 on the face (not a full-width band)
+    xa, xb = -130, 30
+    thick = lambda x: 22.0 * max(0.0, math.sin(math.pi * min(1.0, max(0.0, (x + 110) / 140.0)))) ** 0.7
+    g_top = lambda x: 72 + 0.1 * (x + 40) - 0.25 * thick(x)
+    g_bot = lambda x: g_top(x) + thick(x)
+    ice = mask(poly(g_top, g_bot, xa, xb))
+    front = mask(poly(lambda x: g_bot(x) - min(3.5, thick(x) * 0.3), g_bot, xa, xb))
+    # steep rock under the ice: an apron that fades out downward and toward the taper
+    rock_bot = lambda x: g_bot(x) + 4 + 0.9 * thick(x) + 4 * math.sin(x / 11.0 + 1.0)
+    rock = mask(poly(g_bot, rock_bot, xa, xb))
+    yy = np.arange(H, dtype=np.float32)[:, None]
+    night = st.get("line_mul", 0.7) > 1.0
+    rk_c = np.array((72, 72, 106) if night else (150, 140, 146), float)
+    ic_c = np.array((214, 222, 250) if night else (253, 254, 255), float)
+    fr_c = np.array((86, 98, 144) if night else (172, 186, 218), float)
+    fade = np.clip(1.0 - (yy - (yt + 80 * u)) / (34 * u), 0.25, 1.0)
+    fade = np.broadcast_to(fade, (H, W))
+    for m_, c_, t_ in ((rock, rk_c, 0.45), (ice, ic_c, 0.9), (front, fr_c, 0.7)):
+        tt = (t_ * (fade[m_] if m_ is rock else 1.0))
+        tt = np.asarray(tt, dtype=np.float32).reshape(-1, 1) if np.ndim(tt) else tt
+        a[m_] = a[m_] * (1 - tt) + c_ * tt
+    return _I.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
 def post(img, sc, st, ss, terr, wat):
-    return bank(tooth(img, sc, st, ss, terr, wat), sc, st, ss, terr, wat)
+    return bank(dablam(tooth(img, sc, st, ss, terr, wat), sc, st, ss, terr, wat), sc, st, ss, terr, wat)
 
 
 def bank(img, sc, st, ss, terr, wat):
