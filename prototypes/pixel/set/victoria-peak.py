@@ -700,6 +700,9 @@ class Scene:
         for i in range(8):
             put(img, bx0 + 28 - i, by - 9 + i // 2, P('warm', 1) if not night else P('steel', 1))
         rect(img, bx0 + 34, by + 2, bx0 + 40, by + 3, P('crest'))
+        if night:                                            # masthead and cabin lights
+            put(img, bx0 + 27, by - 10, P('litw'))
+            rect(img, bx0 + 29, by - 2, bx0 + 31, by - 1, P('win'))
         # a sampan: low wooden hull rising to the stern, arched woven canopy, a standing sculler
         sx, sy = 150, 159
         rect(img, sx, sy, sx + 13, sy + 2, P('hull', 0))
