@@ -50,7 +50,7 @@ DAY = dict(
     # a bright May morning after rain: cool blue sky with high fair cumulus, sun from the south-west
     # c3 (audit sev 1: washed-out grey/khaki, no light and shade): the sun rakes from the south (right of the
     # view east up the glen), lower, so the west faces we see split into lit spurs and cool shaded corries
-    sun_az=168, sun_alt=30, tone_edges=[0.42, 0.74],
+    sun_az=190, sun_alt=22, tone_edges=[0.36, 0.66],
     sky=[(232, 236, 236), (212, 224, 232), (184, 208, 228), (156, 190, 222), (130, 172, 214),
          (108, 154, 204), (90, 138, 196), (76, 124, 188)],
     sky_grad=[(232, 236, 234), (188, 210, 228), (118, 162, 212), (70, 116, 186)], sky_stops=[0, 0.1, 0.45, 1],
