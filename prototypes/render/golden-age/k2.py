@@ -224,12 +224,11 @@ def build(mode, W, H):
             + " Z", c["ice"][1])
     # ice sails: pale pinnacles on the mid glacier, shaded on one side (5-30 m; big ones nearer)
     for (x, y, h, w) in [(470, 872, 120, 46), (1250, 866, 136, 50), (1320, 872, 80, 30)]:
-        # eve c2: a short cast shadow on the ice to the right of each sail grounds it
-        s.p(smooth_path([(x - w * 0.2, y + 1), (x + w * 0.8, y - 2), (x + w * 1.9, y + 2), (x + w * 0.9, y + 6)]), c["ice"][1])
-        s.p(path([(x - w, y), (x - w * 0.5, y - h * 0.55), (x - w * 0.1, y - h), (x + w * 0.2, y - h * 0.8),
-                  (x + w * 0.6, y - h * 0.4), (x + w, y)]), c["ice"][0])
-        s.p(path([(x - w * 0.1, y - h), (x + w * 0.2, y - h * 0.8), (x + w * 0.6, y - h * 0.4), (x + w, y), (x + w * 0.05, y)]),
-            c["ice"][2] if lit_left else c["ice"][1])
+        # eve c3: stepped seracs in the ice's shade tones (white-bodied fins showed only their blue side: sails)
+        s.p(path([(x - w, y), (x - w * 0.85, y - h * 0.5), (x - w * 0.5, y - h * 0.58), (x - w * 0.32, y - h),
+                  (x + w * 0.02, y - h * 0.8), (x + w * 0.28, y - h * 0.84), (x + w * 0.6, y - h * 0.4), (x + w, y)]), c["ice"][1])
+        s.p(path([(x + w * 0.02, y - h * 0.8), (x + w * 0.28, y - h * 0.84), (x + w * 0.6, y - h * 0.4), (x + w, y),
+                  (x + w * 0.1, y), (x - w * 0.02, y - h * 0.38)]), c["ice"][2] if lit_left else c["ice"][1])
 
     # ---- Concordia: rubble hummocks in front; a calm, dark rubble band at the frame foot
     rub = [(x, 900 + 18 * math.sin(x / 140.0) + 10 * math.sin(x / 47.0)) for x in range(-20, 1641, 20)]
