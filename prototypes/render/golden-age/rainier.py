@@ -216,12 +216,17 @@ def build(mode, W, H):
                    f"Q{ax:.1f},{ay + bow * 2 - th * 2:.1f} {ax - ww:.1f},{ay + ww * 0.25:.1f} Z")
     s.p(" ".join(out), deep)
     s.add("</g>")
+    # g-details-a-rainier: the three lit-side cleaver shadows were straight wedges (read as pasted stripes); each is
+    # now a spur whose centre line steepens as it falls, its shade on the side away from the sun widening downhill,
+    # with a thin pale crest strip on the lit side
     for (cx0, ln, ang, w0) in [(sx + 150, 170, 0.55, 26), (sx + 330, 150, 0.6, 30), (sx + 520, 120, 0.5, 24)]:
         cy0 = cf(cx0) + 2
-        ex, ey = cx0 + ln * ang, cy0 + ln
-        s.p(smooth_path([(cx0 - 3, cy0 - 4), (cx0 + 5, cy0 - 2), (cx0 + ln * ang * 0.5 + 4, cy0 + ln * 0.5),
-                         (ex + w0 * 0.3, ey), (ex - w0, ey + 4), (cx0 + ln * ang * 0.45 - w0 * 0.55, cy0 + ln * 0.55)]),
-            c["snow_shade"])
+        ln *= 1.9   # run each spur down to the rock below (ends mid-face read as hanging claws)
+        cl = [(cx0 + ln * ang * 0.8 * (t - 0.25 * t * t), cy0 + ln * t) for t in [i / 8 for i in range(9)]]
+        wl = [w0 * 1.2 * (i / 8) ** 0.6 for i in range(9)]
+        s.p(smooth_path(cl + [(x - w, y + w * 0.15) for (x, y), w in zip(cl[::-1], wl[::-1])]), c["snow_shade"])
+        s.p(smooth_path([(x - w * 0.45, y + w * 0.1) for (x, y), w in zip(cl, wl)] +
+                        [(x - 2, y) for x, y in cl[::-1]]), galib.mix(c["snow_shade"], c["rock2"], 0.2))
     # g-details-a-rainier: glacier grain. Crevasse arcs bowed downhill in staggered rows on each tongue (ice falls
     # where the tongue steepens) and a bergschrund under the crown; each arc a tapering lens (>= 3 units thick),
     # in the snow-shade ink, sized by its own seed (no stamped comma).
