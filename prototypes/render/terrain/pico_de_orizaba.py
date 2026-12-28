@@ -180,23 +180,33 @@ def extras(style, mo):
         y0 = np.array([top(x) for x in xs])
         dr.polygon(list(zip(xs, y0)) + [(W, H), (0, H)], fill=ink["soil"][1])
         vx, vy = 0.60 * W, top(0.6 * W) - 30 * u
-        bounds = [-3.2, -2.5, -2.0, -1.6, -1.2, -0.85, -0.55, -0.3, -0.05, 0.25, 0.5, 0.8, 1.1, 1.5, 2.0, 2.6, 3.4]
-        for i in range(len(bounds) - 1):
-            a, b = bounds[i], bounds[i + 1]
-            ya = top(0) + 4 * u
-            pts = []
-            for (k, yy) in [(a, ya), (b, ya), (b, H + 40 * u), (a, H + 40 * u)]:
-                pts.append((vx + k * (yy - vy), max(yy, ya)))
-            col = [ink["soil"][0], ink["soil"][2], ink["stub"], ink["soil"][1], ink["soil"][0]][i % 5]
-            dr.polygon(pts, fill=col)
-            if col == ink["stub"] and not is_night:                     # maize stooks on the stubble field
-                for j in range(5):
-                    yy = ya + (H - ya) * (0.12 + 0.18 * j)
-                    k = a + (b - a) * rng.uniform(0.25, 0.75)
-                    sxx = vx + k * (yy - vy)
-                    hh = (yy - vy) * 0.11
-                    dr.polygon([(sxx - hh * 0.35, yy), (sxx, yy - hh), (sxx + hh * 0.35, yy)], fill=ink["stook"][1])
-                    dr.polygon([(sxx, yy - hh), (sxx + hh * 0.35, yy), (sxx + hh * 0.05, yy)], fill=ink["stook"][0])
+        # plots: three depth bands, each with its own irregular field bounds (a patchwork, not one runway of
+        # strips running to a single vanishing point), lanes along the band edges
+        rng3 = np.random.default_rng(31)
+        ya = top(0) + 4 * u
+        cols = [ink["soil"][0], ink["soil"][2], ink["stub"], ink["soil"][1], ink["soil"][0], ink["stub"], ink["soil"][2]]
+        bands_y = [ya, ya + 0.20 * (H - ya), ya + 0.50 * (H - ya), H + 40 * u]
+        for bi in range(3):
+            y_a, y_b = bands_y[bi], bands_y[bi + 1]
+            bounds = [-4.0]
+            while bounds[-1] < 4.0:
+                bounds.append(bounds[-1] + rng3.uniform(0.25, 0.9) * (1.0 + 0.5 * bi))
+            for i in range(len(bounds) - 1):
+                a, b = bounds[i], bounds[i + 1]
+                pts = [(vx + a * (y_a - vy), y_a), (vx + b * (y_a - vy), y_a), (vx + b * (y_b - vy), y_b),
+                       (vx + a * (y_b - vy), y_b)]
+                col = cols[(i + 2 * bi) % len(cols)]
+                dr.polygon(pts, fill=col)
+                if col == ink["stub"] and not is_night:                 # maize stooks on the stubble field
+                    for j in range(3):
+                        yy = y_a + (min(y_b, H) - y_a) * (0.25 + 0.3 * j)
+                        k = a + (b - a) * rng.uniform(0.25, 0.75)
+                        sxx = vx + k * (yy - vy)
+                        hh = (yy - vy) * 0.11
+                        dr.polygon([(sxx - hh * 0.35, yy), (sxx, yy - hh), (sxx + hh * 0.35, yy)], fill=ink["stook"][1])
+                        dr.polygon([(sxx, yy - hh), (sxx + hh * 0.35, yy), (sxx + hh * 0.05, yy)], fill=ink["stook"][0])
+            if bi > 0:
+                dr.rectangle([0, y_a - 1 * u * (1 + bi), W, y_a + 1 * u * (1 + bi)], fill=ink["track"])
         # dirt track
         dr.polygon([(vx - 2 * u, top(vx) + 2 * u), (vx + 2 * u, top(vx) + 2 * u), (vx + 0.20 * (H - vy) + 60 * u, H),
                     (vx + 0.05 * (H - vy) - 10 * u, H)], fill=ink["track"])
