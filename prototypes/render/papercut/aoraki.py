@@ -17,13 +17,14 @@ from everest import runs, slope_shade, smooth
 
 NOON = dict(
     sky0="#e4edf0", sky1="#c3dae6", sky2="#9fc2de", sun="#fae3a0", sun2="#f6d27e",
-    far="#c6d0de", snow="#fbfbf8", snow_sh="#d0dbea", snow_sh2="#b9c6da", rock="#6f7688",
+    far="#c6d0de", snow="#fbfbf8", snow_sh="#d0dbea", snow_sh2="#b9c6da", rock="#7c8496",
     bush="#2f4a36", bush2="#24402e", bush3="#1c3424", canopy="#3d5c40",
     lake="#2a2520", refl_snow="#8a8f98", refl_sh="#6f7580", refl_bush="#1a2018",
     flax="#4f6a32", flax2="#3f5828", stalk="#5a3a2a", flower="#c8372d", fern="#3f6a3a", fern2="#2f5530", trunk="#3a2a22",
     boards="#8a6a4c", boards2="#6a4e38", person="#2f3440", jacket="#d0452f", jacket2="#e0a030",
     pukeko="#3a3f8a", beak="#d0302a", tui="#1f2a2a", tui2="#f4f4ee", lamp="#5f6672", raupo="#8a7a4a",
     shadow=(22, 30, 58), shadow_alpha=80,
+    rock_lit="#8a90a0", sky_refl="#46525e", emergent="#263e2c",
 )
 NIGHT = dict(NOON,
     sky0="#2f3b69", sky1="#25305a", sky2="#1b2447", sun="#f4e8c2", sun2="#f4e8c2",
@@ -34,11 +35,12 @@ NIGHT = dict(NOON,
     boards="#2a2626", boards2="#201c1c", person="#0f1014", jacket="#5c2530", jacket2="#7a6a34",
     pukeko="#1a1c30", beak="#3a1a20", tui="#0c0e0e", tui2="#55535a", lamp="#f5c75a", raupo="#22201a",
     shadow=(4, 6, 16), shadow_alpha=120,
+    rock_lit="#323a5a", sky_refl="#161c30", emergent="#0c1014",
 )
 DAWN = dict(NOON,
     sky0="#f7d6b0", sky1="#e8b8b4", sky2="#a3a2cc", sun="#fff0cf", sun2="#ffd99a",
     far="#c7b8c8", snow="#ffe1cc", snow_sh="#e9bfbd", snow_sh2="#d3a8b0", refl_snow="#9a8088", refl_sh="#7a6a74",
-    shadow=(40, 22, 48))
+    shadow=(40, 22, 48), rock_lit="#a08a98", rock="#7a6a80", sky_refl="#6a5a66", dawn=True)
 
 MOON = (1170.0, 94.0)
 
@@ -119,19 +121,24 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        sc.add(circle(1196, 326, 84, n=90), p["sky0"])
+        sc.add(circle(1196, 326, 46, n=72), p["sun2"], sh=2)
+        sc.add(circle(1196, 326, 33, n=60), p["sun"])
     else:
         sc.add(circle(1190, 92, 30), p["sun"], sh=3.5)
         sc.add(circle(1190, 92, 20), p["sun2"], sh=1.5)
-    # the Divide: one white sheet with shade cut along falling edges, a stacked lower snow ridge, rock below
+    # the Divide: rock card, a snow mantle whose lower edge runs parallel to the skyline with broad glacier tongues
+    # down to the bush (Fox/Franz Josef side), shade faces cut as one plane per summit
     dx, dy = divide()
     sc.add(band(dx, dy, 560.0), p["rock"], sh=4.5)
-    bot = np.full_like(dy, 560.0)
-    sc.add(band(dx, dy, bot), p["snow"], sh=2)
-    slope_shade(sc, dx, dy, 90, p["snow_sh"], thresh=0.3)
-    t2 = smooth(dy, 101) + 110 + 10 * np.sin(dx / 37.0)
-    t2 = np.maximum(t2, dy + 60)
-    sc.add(band(dx, t2, np.full_like(dx, 560.0)), p["snow_sh"], sh=2.5)
-    slope_shade(sc, dx, t2, 30, p["snow_sh2"], thresh=0.2)
+    sl = smooth(dy, 151) + 146 + 5 * np.sin(dx / 41.0) + 2 * np.sin(dx / 13.0)
+    for gx, gd, gw in ((470, 60, 46), (690, 70, 52), (905, 64, 48), (1120, 50, 40)):
+        sl = sl + gd * np.maximum(0.0, 1 - np.abs(dx - gx) / gw)
+    sc.add(band(dx, dy, sl), p["snow"], sh=2)
+    sc.add([(774, 156), (824, 190), (870, 214), (920, 244), (980, 276), (1050, 304), (990, 316), (900, 296),
+            (830, 258)], p["snow_sh"])
+    sc.add([(566, 186), (584, 204), (606, 224), (640, 238), (626, 262), (600, 284), (586, 240)], p["snow_sh"])
     # dark rainforest foothills: two sheets with scalloped canopy tops
     for k, (base, col, amp, seed) in enumerate(((440, "bush", 22, 157), (488, "bush2", 14, 159))):
         fx, fy = wavy(-20, W + 20, base, amp, 1.8 + k, seed=seed)
@@ -141,11 +148,21 @@ def build(p, night):
     crowns = [scallop(rnd.uniform(-10, 1290), rnd.uniform(500, 548), r, r * 0.6, lobes=6, phase=rnd.random() * 3, depth=0.16)
               for r in [rnd.uniform(10, 18) for _ in range(46)]]
     sc.add(crowns, p["canopy"], sh=1.2)
+    # emergent kahikatea/rimu poking above the bush rim (narrow, round-topped columns)
+    em = []
+    fx0, fy0 = wavy(-20, W + 20, 440, 22, 1.8, seed=157)
+    fy0 = fy0 - 5 * np.abs(np.sin(fx0 / 11.0))
+    for x, hh in ((150, 46), (176, 34), (392, 40), (860, 52), (884, 38), (1180, 44), (640, 36)):
+        y0 = float(np.interp(x, fx0, fy0)) + 14
+        w = hh * 0.2
+        em.append([(x - w, y0), (x - w * 1.1, y0 - hh * 0.6), (x - w * 0.6, y0 - hh * 0.92), (x, y0 - hh),
+                   (x + w * 0.6, y0 - hh * 0.92), (x + w * 1.1, y0 - hh * 0.6), (x + w, y0)])
+    sc.add(em, p["emergent"], sh=1.5)
     sx_, sy_ = wavy(-20, W + 20, 556, 4, 3, seed=163)
     sc.add(band(sx_, sy_, 600.0), p["bush3"], sh=2)
     # Lake Matheson: black mirror with the bush band and the two white peaks squeezed upside down
     ly0 = 566.0
-    sc.add(rect(-20, ly0, W + 20, 745), p["lake"], sh=0)
+    sc.add(rect(-20, ly0, W + 20, 745), p["sky_refl"], sh=0)
     sc.add(band(sx_, np.full_like(sx_, ly0), ly0 + 30 + 4 * np.sin(sx_ / 23.0)), p["refl_bush"], sh=0)
     dep = np.maximum(0.0, 300 - dy) * 0.9
     top_ = ly0 + 30 + 4 * np.sin(dx / 23.0)
@@ -158,6 +175,10 @@ def build(p, night):
         L = rnd.uniform(180, 380)
         rip.append([(x0, y), (x0 + L / 2, y - 1.0), (x0 + L, y), (x0 + L / 2, y + 0.7)])
     sc.add(rip, p["refl_bush"])
+    if night:
+        # sparse moon glints on the black water under the moon
+        sc.add([[(1150 + d, y), (1172 + d * 0.5, y - 1.2), (1196 - d, y), (1172 + d * 0.5, y + 1.2)]
+                for d, y in ((0, 626), (8, 648), (14, 672), (6, 700))], p["sun"])
     # jetty / viewing platform into the lake with visitors
     jx0, jx1 = 470.0, 760.0
     sc.add([(jx0, 716), (jx1, 708), (jx1, 714), (jx0, 724)], p["boards"], sh=2.5)
