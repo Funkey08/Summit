@@ -374,7 +374,7 @@ def _sedge_drift(s, x, y, w, h, ink, seed, tilt=0.0):
     for k in range(m + 1):
         t = k / m
         px = x - w / 2 + w * t
-        bot.append((px, y + h * (0.1 * math.sin(math.pi * t) + 0.12 * math.sin(t * 9 + ph)) + tilt * (px - x)))
+        bot.append((px, y + h * 0.1 * math.sin(math.pi * t) + (0.12 * h + 1.6) * math.sin(t * 9 + ph) + tilt * (px - x)))
     s.p(path(top + bot[::-1]), ink)
 
 
@@ -388,11 +388,11 @@ def meadow_drifts(s, x0, x1, top_fn, y_bot, M, seed, calm, heather=None, n=70):
         yt = top_fn(x)
         t = g.random() ** 0.8
         y = yt + 10 + (y_bot - yt - 14) * t
-        w = (40 + 300 * t) * g.uniform(0.5, 1.3)
+        w = (36 + 200 * t) * g.uniform(0.5, 1.2)
         h = (4 + 26 * t) * g.uniform(0.6, 1.3)
         if calm(x, y) or calm(x - w / 2, y) or calm(x + w / 2, y) or y - h < top_fn(x) + 2:
             continue
         ink = tones[g.choices([0, 1, 2], [4, 3, 2])[0]]
-        tl = (top_fn(x + 30) - top_fn(x - 30)) / 60.0 * (1 - t) * 0.8
+        tl = max(-0.25, min(0.25, (top_fn(x + 30) - top_fn(x - 30)) / 60.0 * (1 - t) * 0.4))   # gentle: steep tilts read as shingles
         _sedge_drift(s, x + w * 0.04, y + h * 0.22, w * 1.02, h * 0.5, M[3], g.randint(0, 99999), tl)
         _sedge_drift(s, x, y, w, h, ink, g.randint(0, 99999), tl)
