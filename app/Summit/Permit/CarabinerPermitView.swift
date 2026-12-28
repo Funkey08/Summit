@@ -70,15 +70,15 @@ struct CarabinerPermitView: View {
             // trail stay in view above and beside it (the footer under the card).
             GeometryReader { geo in
                 let left = (summit?.x ?? geo.size.width * 0.6) >= geo.size.width / 2
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 10) {
                     permitStack(m: m, facts: facts, number: number)
                     footer
-                        .frame(width: Self.permitW, height: 88, alignment: .top)
+                        .frame(width: Self.permitW, height: 72, alignment: .top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: left ? .bottomLeading : .bottomTrailing)
                 .padding(.leading, left ? 44 : 0)
                 .padding(.trailing, left ? 0 : 44)
-                .padding(.bottom, 22)
+                .padding(.bottom, 14)
             }
 
             Button {
@@ -309,7 +309,7 @@ struct CarabinerPermitView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 10) {
             if issued {
                 Text("Permit issued. The trail is yours.")
                     .font(Typo.body(15, .medium))
