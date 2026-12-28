@@ -128,12 +128,7 @@ class Scene:
                     v = 0 if d < 26 else 1
                 elif slope > 1.6:
                     v = 2
-                # crown clumps: 2x2-quantised noise
-                q = n2(((x // 3) * 7 + (y // 2) * 13) * 0.21)
-                if q > 0.72 and v > 0:
-                    v -= 1
-                elif q < 0.22 and v < 3:
-                    v += 1
+                # (canopy texture: crown domes scattered below)
                 # gullies falling from the saddles
                 for s in saddles:
                     gx = s + (y - self.ridge[s]) * 0.18 + (n3(y * 0.08 + s) - 0.5) * 4
@@ -141,6 +136,29 @@ class Scene:
                         v = 3
                 img[y, x] = F[v]
             img[top, x] = F[1 if slope < -1.2 else 2]
+        # canopy: rounded tree-crown domes (lit cap, base, shaded foot) scattered over the slopes
+        base_img = img.copy()
+        cr = rng(83)
+        domes = []
+        for k in range(460):
+            x = int(cr.random() * W)
+            y = int(self.ridge[x] + 3 + cr.random() * (WL - self.ridge[x] - 5))
+            domes.append((y, x))
+        domes.sort()
+        inv = {c: i for i, c in enumerate(F)}
+        for (y, x) in domes:
+            v = inv.get(int(base_img[y, x]), None)
+            if v is None:
+                continue
+            w = 7 if cr.random() < 0.6 else 9
+            lit, mid, sh = max(0, v - 1), v, min(3, v + 1)
+            shape = ((3, w - 3, lit), (1, w - 1, lit), (0, w, mid), (0, w, mid), (1, w - 1, sh)) if w == 9 else \
+                    ((2, w - 2, lit), (1, w - 1, mid), (0, w, mid), (1, w - 1, sh))
+            for j, (a, b, vv) in enumerate(shape):
+                yy = y + j - 1
+                for xx in range(x + a - w // 2, x + b - w // 2):
+                    if 0 <= xx < W and self.ridge[xx] + 1 < yy < WL and base_img[yy, xx] in inv:
+                        img[yy, xx] = F[vv]
         # roads lined with white buildings (Peak Road, Conduit/Barker Road, Old Peak Road)
         S = P.ramp('slab')
         roads = [[(8, 108), (40, 101), (70, 98), (100, 96), (130, 94), (140, 85)],
