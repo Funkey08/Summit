@@ -124,7 +124,9 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   `svg.mark()` taken before the things to mirror; before the sky to mirror the sky). A partial mirror is fine.
 - The waterline is broken (`galib.waterline`): short calm runs at varied heights, never one ruled line.
 - Glints: sparse thin lens dashes under the sun or moon, denser and smaller far, longer near (`galib.glints`,
-  marked `glints`). Never rows of bars (a ladder), never a long tapering column.
+  marked `glints`). Never rows of bars (a ladder), never a long tapering column. **Moon on water**:
+  `galib.moon_glitter` (c3) only — 12-20 thin flat dashes in a narrow cone, many gaps, no body (audit c2: Diamond
+  Head and Grouse moon columns read as a stray pillar); `poster.moon_path` and tapering columns are retired.
 - Night: one broken vertical light streak under each lit window or lamp near water (`galib.streaks`).
 - Open sea (bays): no mirror; value bands dark horizon -> lighter shore, a few whitecaps, a foam line of shapes.
 
@@ -138,9 +140,22 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   hand-traced from the photo, anchored at the skyline with feet hidden in the next layer; ledges/strata where the
   photo shows them, uneven gaps, tapering ends; scree as one pale apron per gully (never cones); near stones as
   slab/block/lump with a lit top facet. **Never noise speckle**, never fangs or flat-topped pillars.
-- **Snow: calm caps** (`galib.snow_cap`): a mantle hung from the skyline, its lower edge in blunt trapezoid tongues
-  with >= 24 px of rock between, by the climb's season. Shade planes run spur by spur from the skyline; **no
-  pointed icicles, no drips, no dark slashes, no scary spikes**; a summit dome is one calm white.
+- **Cliffs, crags, pillars and walls are a FEW BIG FACETS OF UNEQUAL WIDTH** (`galib.cliff_face`, c3): 3-7 facets
+  per wall, no two neighbours within 20 % of each other's width, boundaries leaning diagonally (never vertical
+  rules), tops broken by a notch step, diagonal bedding ledges crossing 1-2 facets. **Never equal parallel strips**
+  (organ pipes, combed valley walls, a crag drawn as a striped log or palisade), never radial stripes fanning from a
+  summit (Ararat/Cotopaxi/Diamond Head): shade a cone with 2-4 broad spur faces instead. Measured: check.py
+  `stripes` (periodic column-edge profile; flag > 0.35). Forests the same: stands of unequal width, never a comb.
+- **Snow: calm caps** (`galib.snow_cap`, or `galib.snow_edge` for the calmest edge): a mantle hung from the
+  skyline, its lower edge in BROAD lobes (`snow_edge`: cosine lobes 70-160 units wide, depth <= 0.22 x width,
+  smooth joins) or blunt trapezoid tongues with >= 24 px of rock between, by the climb's season. Shade planes run
+  spur by spur from the skyline; **no pointed icicles, no teeth, no drips, no dark slashes, no scary spikes**
+  (audit c2: Ararat and Grouse snow edges read as icicle teeth); a summit dome is one calm white.
+- **No stamps** (c3): every kit item drawn more than twice in a frame varies by its own seed (`galib.vary(seed)`:
+  size 0.85-1.15, lean, lobe count); tussocks via `galib.tussock(..., seed, culture=puna|alpine|tropic|heath)`,
+  never one starburst copied (Aconcagua and Carstensz shared one); `quadruped` varies length/height/grazing head
+  by position, `building(seed=...)` varies width/height/pitch. Measured: check.py `repeats` (identical shapes;
+  flag a group of >= 5).
 - Meadows: flat bands with a path and flower dots (accents) where the photos show them.
 
 ## 11. Settlements and buildings (`galib.settlement`, `building`, `CULTURES`)
@@ -181,6 +196,11 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
 ## 13. Night (designed, never a darkened day)
 - Own palette (`palette("night")`), the moon on the side the facets are lit from (or the shading turns into long
   wedges), stars outside the title box.
+- **Lights are crisp, never haloed** (c3): a window is a flat warm dash, a lamp/tent/headlamp a flat dot or shape;
+  `galib.glow` now prints ONE tight flat disc for small lights and nothing for big radii (a flat disc that size
+  reads as a pasted circle); the moon carries one tight crisp halo disc (`galib.moon`); no radial gradients, no
+  stacked rings, no floodlit haze over buildings (audit c2 found soft halos on most nights). check.py `<scene>.py`
+  lints `.rgrad(`.
 - **Moonlit snow is the brightest land value**; **>= 3 land value steps** (far ranges lightest, middle a step
   darker, near darkest but not black); moonlit rims on the hero.
 - **Lit windows where people live: 60-80 %** (`galib.WINDOW_LIT_SHARE` = 0.7, `settlement`/`house` do it), lamps

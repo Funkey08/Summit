@@ -9,6 +9,10 @@ reference scene (the eve version is `mont_blanc_eve.py`); `check.py` and `balanc
 `export_looks.py <scene>` exports a finished scene to the app's layered format (`assets/looks/golden-age/<peak>/`,
 summit-looks/2: back layer + one moving sprite per `galib.mark`, route from `trails.py`) and writes loop GIFs;
 `check.py <scene>.py` lists soft radial glows still in a scene's source.
+c3 library helpers for the audit's cross-set faults: `galib.cliff_face` (walls/crags/pillars as a few unequal
+diagonal facets, never organ pipes), `galib.snow_edge` (calm lobed snow edge), `galib.moon_glitter` (sparse
+moon glints; `poster.moon_path` now does the same), `galib.vary` / `galib.tussock` (seeded variation, no stamps);
+check.py reports `stripes` and `repeats`.
 
 Each mountain is drawn as an SVG written from Python, in the manner of the Swiss and French golden-age
 travel posters (Emil Cardinaux's 1908 *Zermatt* Matterhorn, Roger Broders' PLM posters): a few large flat

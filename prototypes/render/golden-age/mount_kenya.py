@@ -58,7 +58,7 @@ def build(mode, W, H):
     if c["moon"]:
         moon = c["moon"]
         stars(s, random.Random(41), 240, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
 
     # ---- far: the left valley wall's distant end, low and pale
@@ -163,7 +163,7 @@ def build(mode, W, H):
     s.p(path([(hx - 4, hy - 12), (hx + 8, hy - 20), (hx + 62, hy - 20), (hx + 74, hy - 12)]), c["roof"])
     if c["lamp"]:
         for wx in (hx + 12, hx + 30, hx + 50):
-            s.circle(wx + 2, hy - 6, 9, s.rgrad([(0, c["lamp"], 0.4), (1, c["lamp"], 0)], wx + 2, hy - 6, 9))
+            __import__("galib").glow(s, wx + 2, hy - 6, 9, c["lamp"], 0.4)
             s.rect(wx, hy - 8, 4, 4, c["lamp"])
     for (tx, col) in [(450, "tent1"), (470, "tent2"), (330, "tent1")]:
         s.p(smooth_path([(tx - 7, hy), (tx, hy - 6), (tx + 7, hy)], close=False) + " Z", c[col])
@@ -250,7 +250,7 @@ def build(mode, W, H):
             t = k / 5
             x = 470 + 90 * t
             y = 540 - 190 * t
-            s.circle(x, y, 9, s.rgrad([(0, c["lamp"], 0.4), (1, c["lamp"], 0)], x, y, 9))
+            __import__("galib").glow(s, x, y, 9, c["lamp"], 0.4)
             s.circle(x, y, 2.2, c["lamp"])
     return s.text()
 
