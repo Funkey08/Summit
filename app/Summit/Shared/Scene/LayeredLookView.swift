@@ -261,31 +261,13 @@ private struct LayeredPhaseCanvas: View {
                         }
                     }
                 case .route:
-                    if let trail, let p0 = progress { drawRoute(&ctx, trail: trail, progress: trail.paced(p0)) }
+                    // Dashed ahead with a keyline, the walked line, the hiker: as the v1 image looks draw it.
+                    if let trail, let p0 = progress {
+                        LookRouteInk.draw(&ctx, trail: trail, progress: p0, map: place.image, scale: place.routeScale)
+                    }
                 }
             }
         }
         .allowsHitTesting(false)
-    }
-
-    /// Dashed ahead, the accent walked line, the hiker (as the v1 image looks draw a method's own route).
-    private func drawRoute(_ ctx: inout GraphicsContext, trail: LookTrail, progress: Double) {
-        let scale = place.routeScale
-        let lw = max(1.4, 2.0 * scale)
-        var all = Path()
-        for r in trail.shownRuns() { all.addLines(r.map(place.image)) }
-        var walked = Path()
-        for r in trail.shownRuns(upto: progress) { walked.addLines(r.map(place.image)) }
-        ctx.stroke(all, with: .color(.white.opacity(0.78)),
-                   style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round, dash: [lw * 1.6, lw * 2.2]))
-        ctx.stroke(walked, with: .color(Palette.accent),
-                   style: StrokeStyle(lineWidth: lw * 1.2, lineCap: .round, lineJoin: .round))
-        let p = trail.point(at: progress)
-        guard trail.shows(p) else { return }
-        let c = place.image(p)
-        let r = max(4.5, 7 * scale)
-        let dot = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-        ctx.fill(dot, with: .color(Palette.accent))
-        ctx.stroke(dot, with: .color(.white), lineWidth: max(1.5, 2.2 * scale))
     }
 }

@@ -140,6 +140,48 @@ nonisolated struct LookTrail: Sendable {
         }
         return points[segs.last!.a + 1].t
     }
+
+    /// The climb's progress along the WHOLE route by its real t (visible and hidden stretches alike) and how
+    /// the hiker is drawn there (solid in view, outlined under nearer ground, hidden off the picture).
+    /// Replaces `paced` for drawing: pacing only along the stretches in view put the hiker at the summit at
+    /// 40% when only the top of the route shows (Half Dome / Denali Terrain).
+    func pacedWhole(_ p: Double) -> (t: Double, hiker: LookRoute.Hiker) {
+        LookRoute.pace(p, points: points.map { LookRoute.Point(x: $0.x, y: $0.y, t: $0.t) },
+                       shows: { shows(CGPoint(x: $0, y: $1)) })
+    }
+}
+
+/// One way to ink a picture look's own route (v1 stills and v2 layered looks share it): the dashes ahead with
+/// a crisp dark keyline (the same dash drawn darker and 1 pt wider underneath, so white dashes read on snow and
+/// pale sky alike; no blur), the accent walked line on the stretches in view up to the hiker, and the hiker
+/// (solid in view, an accent ring under nearer ground, as Colour Block draws it behind a ridge).
+enum LookRouteInk {
+    static func draw(_ ctx: inout GraphicsContext, trail: LookTrail, progress p0: Double,
+                     map: (CGPoint) -> CGPoint, scale: CGFloat) {
+        let pace = trail.pacedWhole(p0)
+        let lw = max(1.4, 2.0 * scale)
+        var all = Path()
+        for r in trail.shownRuns() { all.addLines(r.map(map)) }
+        var walked = Path()
+        for r in trail.shownRuns(upto: pace.t) { walked.addLines(r.map(map)) }
+        let dash: [CGFloat] = [lw * 1.6, lw * 2.2]
+        ctx.stroke(all, with: .color(.white.opacity(0.78)),
+                   style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round, dash: dash))
+        ctx.stroke(walked, with: .color(Palette.accent),
+                   style: StrokeStyle(lineWidth: lw * 1.2, lineCap: .round, lineJoin: .round))
+        let c = map(trail.point(at: pace.t))
+        let r = max(4.5, 7 * scale)
+        let dot = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+        switch pace.hiker {
+        case .solid:
+            ctx.fill(dot, with: .color(Palette.accent))
+            ctx.stroke(dot, with: .color(.white), lineWidth: max(1.5, 2.2 * scale))
+        case .outlined:
+            ctx.stroke(dot, with: .color(Palette.accent), lineWidth: max(1.5, 2.0 * scale))
+        case .hidden:
+            break
+        }
+    }
 }
 
 @MainActor
@@ -289,14 +331,12 @@ struct ImageLookView: View {
                     phaseImage(look.phases[b.b].url, drawn: drawn, at: CGPoint(x: ox, y: oy)).opacity(b.t)
                 }
                 if let lt = look.trail, let p0 = progress {
-                    // The method's own route (image px), hidden where its mask says nearer ground covers it;
-                    // progress paced along the stretches that show, so the hiker is always in view.
-                    let p = lt.paced(p0)
+                    // The method's own route (image px), hidden where its mask says nearer ground covers it.
                     let mapImg: (CGPoint) -> CGPoint = { CGPoint(x: ox + $0.x * k, y: oy + $0.y * k) }
                     // Cut by the mask in geometry (LookTrail.shownRuns): a view-level luminance mask was not
-                    // applied in the app (walked lines crossed nearer land where the mask is black).
-                    ImageTrailOverlay(trail: lt, progress: p, map: mapImg, scale: unit * k)
-                    ImageTrailHiker(trail: lt, progress: p, map: mapImg, scale: unit * k)
+                    // applied in the app (walked lines crossed nearer land where the mask is black). Progress
+                    // walks the whole route by its real t (LookRouteInk / LookTrail.pacedWhole).
+                    ImageTrailOverlay(trail: lt, progress: p0, map: mapImg, scale: unit * k)
                 } else if let trail {
                     TrailOverlay(trail: trail, map: { x, y in
                         CGPoint(x: ox + (x - crop.minX) * unit * k, y: oy + (y - crop.minY) * unit * k)
@@ -350,36 +390,7 @@ private struct ImageTrailOverlay: View {
 
     var body: some View {
         Canvas(rendersAsynchronously: false) { ctx, _ in
-            let lw = max(1.4, 2.0 * scale)
-            var all = Path()
-            for r in trail.shownRuns() { all.addLines(r.map(map)) }
-            var walked = Path()
-            for r in trail.shownRuns(upto: progress) { walked.addLines(r.map(map)) }
-            ctx.stroke(all, with: .color(.white.opacity(0.78)),
-                       style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round, dash: [lw * 1.6, lw * 2.2]))
-            ctx.stroke(walked, with: .color(Palette.accent),
-                       style: StrokeStyle(lineWidth: lw * 1.2, lineCap: .round, lineJoin: .round))
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-/// The hiker on a look's own route; hidden where the mask says the route is covered.
-private struct ImageTrailHiker: View {
-    var trail: LookTrail
-    var progress: Double
-    var map: (CGPoint) -> CGPoint
-    var scale: CGFloat
-
-    var body: some View {
-        Canvas(rendersAsynchronously: false) { ctx, _ in
-            let p = trail.point(at: progress)
-            guard trail.shows(p) else { return }
-            let c = map(p)
-            let r = max(4.5, 7 * scale)
-            let dot = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-            ctx.fill(dot, with: .color(Palette.accent))
-            ctx.stroke(dot, with: .color(.white), lineWidth: max(1.5, 2.2 * scale))
+            LookRouteInk.draw(&ctx, trail: trail, progress: progress, map: map, scale: scale)
         }
         .allowsHitTesting(false)
     }
