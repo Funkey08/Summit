@@ -97,7 +97,7 @@ def traced(pr, tod, sx, rng):
     snow_inks = {"R": 0.5, "B": 0.38} if night else ({"R": 0.38, "Y": 0.34} if dusk else {})
     fill(AP(snow), snow_inks)
     # snow shade faces (sun from the right: faces left of each summit spur are in shade), straight-edged planes
-    for (lx, px, depth) in [(470, 520, 95), (600, 712, 120), (870, 905, 50), (790, 830, 46), (392, 440, 50), (300, 345, 40)]:
+    for (lx, px, depth) in [(470, 520, 95), (600, 712, 98), (870, 905, 50), (790, 830, 46), (392, 440, 50), (300, 345, 40)]:
         py, ly = sky_y(px), sky_y(lx)
         face = [(lx, ly + 1), (px, py + 1), (px - 8, py + depth), (lx + (px - lx) * 0.35, ly + depth * 0.55)]
         pr.poly("B", AP(face), 0.5 if night else 0.3)
@@ -149,10 +149,10 @@ def traced(pr, tod, sx, rng):
             pr.ellipse(k, *A(ax, y + 3), r, r * 0.72, v)
         if frng.random() < 0.34:  # kahikatea: tall straight trunk, small tiered dark crowns
             h = frng.uniform(46, 96) * (1.25 if ax > 800 else 1.0)
-            for t, (ox, rx_, ry_) in enumerate([(0, 5, 0.13), (-4, 6, 0.1), (4, 6, 0.1), (0, 7, 0.09)]):
-                cy = y - h + 6 + t * h * 0.1
+            for t, (ox, rx_, ry_) in enumerate([(0, 4, 0.07), (-5, 6, 0.07), (5, 6, 0.07), (-4, 7, 0.08), (4, 7, 0.08), (0, 8, 0.09)]):
+                cy = y - h + 5 + t * h * 0.085
                 for k, v in wall_inks.items():
-                    pr.ellipse(k, *A(ax + ox, cy), rx_, max(6, h * ry_), min(1.0, v + 0.05))
+                    pr.ellipse(k, *A(ax + ox, cy), rx_, max(5, h * ry_), min(1.0, v + 0.05))
             pr.line("K", AP([(ax, y), (ax, y - h * 0.75)]), 2.2, 0.8)
         ax += frng.uniform(13, 26)
     # a pale morning mist strip at the forest foot (flat band, crisp edge)
