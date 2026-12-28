@@ -743,6 +743,8 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
         ww, wh = max(ACCENT_D, w * 0.12), max(ACCENT_D, h * 0.22)
         if w < GRAIN_D * 3:
             wins = 1
+            if night:   # c2: a small far house at night shows ONE clear warm window (a 2 px dot vanished)
+                ww, wh = max(ACCENT_D * 1.6, w * 0.32), max(ACCENT_D * 1.3, h * 0.26)
         xs = [x + w * (k + 0.5) / wins - ww / 2 for k in range(wins)]
         lights += _wins(svg, P, xs, y - h * 0.68, ww, wh, night, rng)
     if door and w >= GRAIN_D * 3:
