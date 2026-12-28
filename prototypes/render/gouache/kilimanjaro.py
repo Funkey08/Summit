@@ -223,10 +223,24 @@ def render(mode, out, OW, OH):
             oval(cv, x, hz - 24, w, 3.2, P['acacia3'] if not night else P['acacia'])
             line(cv, [(x, hz - 24), (x, hz - 14)], P['trunk'], 0.8)
         x += tr.uniform(14, 40)
-    # plain in stepped bands
+    # plain in stepped bands whose edges wander (two waves of their own) instead of ruled stripes
     pb = [hz - 14, hz + 18, hz + 58, hz + 110]
     for i, c in enumerate(P['plain']):
-        spoly(cv, [(-20, H + 10), (-20, pb[i])] + [(x, pb[i] + 4 * math.sin(x / (110 + i * 30) + i)) for x in range(0, 1320, 40)] + [(1320, pb[i]), (1320, H + 10)], c)
+        a1, p1, a2, p2 = 2 + 3 * i, 150 + 70 * i, 1.5 + i, 47 + 9 * i
+        edge = [(x, pb[i] + a1 * math.sin(x / p1 + i * 1.7) + a2 * math.sin(x / p2 + i)) for x in range(-20, 1340, 20)]
+        spoly(cv, [(-20, H + 10)] + edge + [(1320, H + 10)], c)
+    # break the bands: darker grass swales and pale dry pans as soft patches of different sizes, a few per band
+    pr = R(41)
+    for (cx, cy, rx, ry, k) in [(120, hz + 40, 130, 7, 2), (900, hz + 66, 170, 8, 3), (300, hz + 132, 220, 12, 3),
+                                (1040, hz + 140, 180, 11, 1), (640, hz + 190, 260, 14, 2), (160, hz + 205, 150, 10, 1),
+                                (1150, hz + 236, 170, 12, 3), (720, hz + 12, 120, 4, 1)]:
+        c = P['plain'][min(3, k)] if k != 1 else mix(P['plain'][2], P['dust'], 0.35)
+        pts = []
+        for j in range(14):
+            a = j / 14 * 2 * math.pi
+            rr = 1 + 0.18 * math.sin(3 * a + cx) + pr.uniform(-0.08, 0.08)
+            pts.append((cx + rx * rr * math.cos(a), cy + ry * rr * math.sin(a)))
+        spoly(cv, pts, c)
 
     # Amboseli swamp with reeds and the mountain's partial reflection
     sw = [(380, hz + 30), (520, hz + 22), (760, hz + 20), (980, hz + 26), (1100, hz + 36), (980, hz + 52), (700, hz + 58), (480, hz + 52)]
@@ -245,6 +259,16 @@ def render(mode, out, OW, OH):
         y = hz + gr.uniform(20, 58)
         for j in range(3):
             blade(cv, x + j * 2, y + 4, gr.uniform(4, 9), gr.uniform(-2, 2), 1.4, P['reed'] if j % 2 else P['reed2'])
+    # green marsh fringe where the swamp spills onto the plain (Amboseli's spring-fed swamps)
+    marsh = mix(P['reed'], P['plain'][1], 0.45)
+    for (cx, cy, rx, ry) in [(360, hz + 44, 60, 6), (1110, hz + 40, 70, 5), (720, hz + 64, 150, 6)]:
+        spoly(cv, [(cx - rx, cy), (cx - rx * 0.5, cy - ry), (cx + rx * 0.4, cy - ry * 0.8), (cx + rx, cy), (cx + rx * 0.3, cy + ry),
+                   (cx - rx * 0.6, cy + ry * 0.8)], marsh)
+    # game trails: thin dusty paths meandering to the water, narrowing with distance, soft (not ruled lines)
+    for pts, w in [([(-20, hz + 186), (70, hz + 170), (150, hz + 160), (210, hz + 138), (290, hz + 124), (340, hz + 100),
+                     (400, hz + 84), (430, hz + 60)], 2.4),
+                   ([(1300, hz + 160), (1230, hz + 150), (1160, hz + 124), (1100, hz + 116), (1050, hz + 92), (1010, hz + 62)], 2.2)]:
+        curve(cv, pts, P['dust'], w, 0.75)
 
     # ------------------------------------------------------------- animals and people
     def elephant(x, yb, sc, flip=1, calf=False):
@@ -345,6 +369,12 @@ def render(mode, out, OW, OH):
             circle(cv, x + 22 * sc, yb - 10 * sc, 9 * sc, P['glow'], 0.15)
             circle(cv, x + 22 * sc, yb - 10 * sc, 1.6 * sc, P['glow'])
 
+    # acacia groves at several depths (small, clustered) so the plain reads as savanna, not stripes
+    for (gx, gy, n, sc0, seed) in [(150, hz + 30, 4, 0.32, 61), (1150, hz + 22, 3, 0.3, 62), (360, hz + 140, 3, 0.45, 63),
+                                   (820, hz + 104, 2, 0.45, 64)]:
+        g = R(seed)
+        for k in range(n):
+            acacia(gx + k * 46 * sc0 * 2 + g.uniform(-8, 8), gy + g.uniform(-3, 3), sc0 * g.uniform(0.8, 1.15), seed * 10 + k)
     # far band (on the swamp edge): elephants wading, egrets, a manyatta, acacias
     manyatta(230, hz + 6, 0.9)
     for (x, sc) in [(300, 0.45), (1180, 0.5), (90, 0.5)]:
