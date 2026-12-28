@@ -335,9 +335,9 @@ def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, sh
                 rr = r * rng.uniform(0.45, 0.8)
                 oy = -abs(ox) * 0.15
                 dr.ellipse([x + ox - rr, y + oy - rr * 0.9, x + ox + rr, y + oy + rr * 0.25], fill=shrub[0])
-            for k in range(int(3 + 4 * t)):
+            for k in range(int(2 + 2 * t)):
                 fx, fy = x + rng.uniform(-1.4, 1.4) * r, y - rng.uniform(0.2, 0.7) * r
-                q = max(1.6 * s, r * 0.14)
+                q = max(3.2 * s, r * 0.2)
                 dr.ellipse([fx - q, fy - q * 0.8, fx + q, fy + q * 0.8], fill=shrub[1])
     if flowers:
         for _ in range(int(9 * density)):             # drifts: a tight cluster of heads along the slope
