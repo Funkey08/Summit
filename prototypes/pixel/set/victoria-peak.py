@@ -190,7 +190,7 @@ class Scene:
                         if self.night and roll < 0.55:
                             put(self.lights, x + (1 if w > 2 else 0), y - h + 1, P('win'))
         # building clusters on the high ground: Peak houses around Victoria Gap, Mount Kellett, Pok Fu Lam side
-        for (ccx, n, spread) in ((126, 9, 12), (156, 7, 9), (232, 5, 8), (276, 4, 10)):
+        for (ccx, n, spread) in ((126, 6, 10), (156, 5, 8), (232, 3, 6), (276, 3, 8)):   # few, clustered
             for _ in range(n):
                 x = int(ccx + (rr.random() * 2 - 1) * spread)
                 y = int(self.ridge[x] + 4 + rr.random() * 9)
