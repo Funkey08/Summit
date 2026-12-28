@@ -75,8 +75,9 @@ def conifer(s, x, y, h, K, lt, rng, kind="arolla", lean=0.0):
             lp = [top, (cx + tw_ * 0.08, ty - th * 0.15), (cx - tw_ * 0.15, ty + d * 0.35), ltip, shoulder_l]
         else:
             lp = [top, shoulder_r, rtip, (cx + tw_ * 0.15, ty + d * 0.35), (cx - tw_ * 0.08, ty - th * 0.15)]
-        s.p(path(lp), K["mid"])
-        if tw_ > 5 and kind != "spruce" or tw_ > 7:
+        if tw_ > 4:
+            s.p(path(lp), K["mid"])
+        if tw_ > 8 and kind != "spruce" or tw_ > 10:
             # a lit crest on the outer upper edge of the light side
             if lt < 0:
                 cp = [(cx - tw_ * 0.25, ty - th * 0.38), shoulder_l, ltip, (cx - tw_ * 0.62, ty - th * 0.02)]
