@@ -25,6 +25,7 @@ import terrain as T  # noqa: E402
 import kilimanjaro as K  # noqa: E402  (land, framing, belt, night)
 from tlib import detail_c as D  # noqa: E402
 from tlib import detail_c_ea as E  # noqa: E402
+from tlib import detail_c_jp as J  # noqa: E402
 from tlib import motion  # noqa: E402
 
 PEAK = "kilimanjaro"
@@ -96,9 +97,10 @@ def extras(style):
             w = W * rng.uniform(0.04, 0.11)
             xm = int(np.clip(x + w / 2, 0, W - 1))
             if c1[xm] - f_top(xm) > H * 0.02:
-                h = H * 0.016
+                h = H * 0.012
                 far.append(lambda dr, x0=x, x1=x + w, h=h, s=int(x): E.montane_stand(
-                    dr, x0, x1, lambda q: f_top(q) + h * 0.2, min(H * 0.84, c1[int(np.clip(x1, 0, W - 1))] + 4), h,
+                    dr, x0, x1, lambda q: f_top(q) + h * 0.3,
+                    min(f_top(x0) + H * 0.075, c1[int(np.clip(x1, 0, W - 1))] - h * 0.3, c1[int(np.clip(x0, 0, W - 1))] - h * 0.3), h,
                     inks, np.random.default_rng(s), LIT, 0.25))
             x += w + W * rng.choice([0.0, 0.006, 0.018])
 
@@ -147,12 +149,23 @@ def extras(style):
                         dr, x, y, k * 4.0, inks, np.random.default_rng(s), LIT, g(x, y), 0.08)))
                 x += k * r.uniform(1.6, 3.2) * dens
 
-        spur_rows(c1, lambda xi: min(c2[xi], H * 0.835), 14.0, 24.0, 11, 1.0, mid)
-        spur_rows(c2, lambda xi: H * 0.835, 18.0, 28.0, 23, 1.15, mid)
+        spur_rows(c1, lambda xi: min(c2[xi], H * 0.835), 24.0, 40.0, 11, 0.75, mid)
+        spur_rows(c2, lambda xi: H * 0.835, 28.0, 44.0, 23, 0.8, mid)
 
         # ---- 3. Moshi town on the plain (rows y 0.835-0.94): ppm = H * 0.40 * (y/H - 0.815) / 7 ---------------
         def ppm(y):
-            return max(0.8, H * 0.40 * (y / H - 0.815) / 7.0)
+            return 1.5 * max(0.8, H * 0.40 * (y / H - 0.815) / 7.0)     # poster licence: town drawn 1.5x
+
+        # field strips (maize, cane) between the town clusters, in perspective lanes
+        fsv = inks.ramp("savanna")
+        fgr = inks.ramp("banana")
+        for k, (fx, fy, fw) in enumerate([(0.2, 0.848, 0.08), (0.4, 0.862, 0.07), (0.6, 0.846, 0.06), (0.77, 0.852, 0.07),
+                                          (0.95, 0.875, 0.06), (0.05, 0.87, 0.05)]):
+            x, y = fx * W, fy * H
+            w_, h_ = fw * W, ppm(y) * 2.2
+            pts = [(x - w_ / 2, y - h_), (x + w_ / 2, y - h_), (x + w_ / 2 + h_ * 0.6, y), (x - w_ / 2 + h_ * 0.6, y)]
+            rp = [fgr[1], fgr[2]] if k % 2 else [fsv[1], fsv[2]]
+            bld.append((y - 40, lambda dr, pts=pts, rp=rp, k=k: J.field_strip(dr, pts, rp, np.random.default_rng(k))))
 
         town = [(0.12, 0.86, 0.07), (0.30, 0.875, 0.09), (0.50, 0.855, 0.06), (0.66, 0.88, 0.1), (0.86, 0.862, 0.07)]
         for ci, (fx, fy, rx) in enumerate(town):

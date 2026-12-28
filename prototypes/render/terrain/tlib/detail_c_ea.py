@@ -157,15 +157,23 @@ def montane_stand(dr, x0, x1, ytop_of, ybot, h, inks, rng, lit=-1, t=0.0):
     """Montane forest stand: a dark mass seated low, a ragged top of crowns of graded sizes (bigger emergent
     camphor crowns, smaller under-crowns), crowns lit on the sun side, a dark gully where the stand splits."""
     mf = D.hazed(inks, inks.ramp("montane"), t)
-    xs = np.linspace(x0, x1, 12)
-    top = [ytop_of(x) + h * 0.35 for x in xs]
-    poly(dr, [(x, y) for x, y in zip(xs, top)] + [(x1, ybot), (x0, ybot)], mf[0])
-    x = x0
-    while x < x1:
-        r = h * rng.choice([rng.uniform(0.25, 0.4), rng.uniform(0.4, 0.6), rng.uniform(0.7, 1.0)], p=None)
-        cy = ytop_of(x) + h * rng.uniform(0.0, 0.3) - r * 0.2
-        crown(dr, x, cy, r, r * 0.7, max(3, int(r / 5)), mf, rng, lit, rmin=S_MIN * 0.9, gaps=0.05)
-        x += r * rng.uniform(0.9, 1.4)
+    y0 = ytop_of((x0 + x1) / 2)
+    rows = []
+    y = y0
+    while y < ybot:
+        f = (y - y0) / max(1.0, ybot - y0)
+        rows.append((y, h * (0.55 + 0.9 * f)))
+        y += h * (0.5 + 0.7 * f)
+    for y, r0 in rows:                       # far rows first; the stand narrows (ragged sides) toward its foot
+        x = x0 + rng.uniform(0, r0)
+        while x < x1 - r0 * 0.5:
+            if rng.random() < 0.12:          # a clearing / gully gap
+                x += r0 * rng.uniform(1.2, 2.2)
+                continue
+            r = r0 * rng.choice([rng.uniform(0.6, 0.85), rng.uniform(0.85, 1.1), rng.uniform(1.2, 1.5)], p=[0.35, 0.45, 0.2])
+            cy = y + rng.normal(0, r0 * 0.15)
+            crown(dr, x, cy, r, r * 0.7, max(3, int(r / 5)), mf, rng, lit, rmin=S_MIN * 0.9, gaps=0.05)
+            x += r * rng.uniform(1.0, 1.5)
 
 
 def grevillea(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0):
