@@ -418,6 +418,18 @@ def build(mode, W, H):
     for (x, y) in [(120, 758), (1250, 760), (1560, 770)]:
         k = (y - 730) * 0.07
         crown(x, y - k * 4.0, k * 4.2, c["tree"])
+    # g-details-b c3 (notes.md: Moshi's flame trees and jacarandas): two flame trees (Delonix regia, a broad crown
+    # of scarlet blossom clumps) and a jacaranda (violet) among the town clusters, sized for their depth
+    FL = dict(noon=dict(trunk="#4a3a2a", shade="#8a2a1e", mid="#c43a22", lit="#e8642e", ground_sh="#b08c48"),
+              night=dict(trunk="#0e0f2a", shade="#1a1236", mid="#2a1a44", lit="#3e2a5c", ground_sh="#141334"))
+    JA = dict(noon=dict(trunk="#4a3a2a", shade="#4e3a7a", mid="#7a5ab0", lit="#a488d4", ground_sh="#b08c48"),
+              night=dict(trunk="#0e0f2a", shade="#16143a", mid="#221e4e", lit="#34306a", ground_sh="#141334"))
+    mk0 = "night" if mode == "night" else "noon"
+    for (x, y, I_, sd_) in [(392, 762, FL[mk0], 501), (905, 776, FL[mk0], 502), (1488, 756, JA[mk0], 503)]:
+        k = (y - 730) * 0.07
+        # Delonix/jacaranda crowns spread wide and flat (umbrella form), so they use the umbrella kit shape
+        I2 = dict(I_, trunk_lit=I_["trunk"])
+        KA.umbrella_thorn(s, x, y, k * 9.0, I2, sd_, light=fsun, spread=1.0)
     # dry field strips on the plain (flat, few, ruled like a lithograph's colour plates)
     for (x0, y0, x1, y1, w) in [(-10, 870, 300, 850, 40), (700, 900, 1500, 860, 34), (1000, 960, 1610, 925, 50), (-10, 960, 200, 945, 30)]:
         s.p(path([(x0, y0), (x1, y1), (x1, y1 + w * 0.5), (x0, y0 + w * 0.5)]), c["plain2"])
