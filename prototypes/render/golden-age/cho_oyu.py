@@ -407,7 +407,15 @@ def build(mode, W, H):
         if face < 0:
             body = [(2 * x - px, py) for px, py in body]
         s.p(smooth_path(body), c["yak"])
-        # the long skirt of hair and four short legs
+        # the long skirt of hair (a ragged fringe hanging from the belly to the knees) and four short legs
+        fr = [(x - 15 * k, y - 4 * k)]
+        for j in range(9):
+            t = j / 8
+            fr.append((x - 15 * k + 28 * k * t, y + (1.5 if j % 2 else 0.2) * k))
+        fr.append((x + 13 * k, y - 3 * k))
+        if face < 0:
+            fr = [(2 * x - px, py) for px, py in fr]
+        s.p(path(fr), c["yak"])
         for lx in (-12, -7, 6, 11):
             lx = lx * k * (1 if face > 0 else -1)
             s.rect(x + lx - 1.3 * k, y - 3 * k, 2.6 * k, 6 * k, c["yak"])
@@ -427,9 +435,14 @@ def build(mode, W, H):
         yak(x, y, sz, face, wh)
     # the herder: maroon chuba, one sleeve off the shoulder, a sling
     px, py = 1440, 960
-    s.p(smooth_path([(px - 7, py), (px - 8, py - 24), (px, py - 32), (px + 8, py - 24), (px + 7, py)]), c["chuba"])
+    s.p(smooth_path([(px - 8, py - 2), (px - 9, py - 24), (px, py - 32), (px + 8, py - 24), (px + 8, py - 2)]), c["chuba"])
+    s.rect(px - 9, py - 16, 17, 3, c["band"] if mode != "noon" else "#d8a030")  # the sash (a gold/striped belt)
+    s.rect(px - 6, py - 3, 4, 5, c["person"])  # boots
+    s.rect(px + 2, py - 3, 4, 5, c["person"])
+    s.p(path([(px + 6, py - 27), (px + 18, py - 16), (px + 16, py - 13), (px + 5, py - 21)]), c["chuba"])  # arm to the herd
+    s.p(path([(px - 4, py - 31), (px + 4, py - 31), (px + 3, py - 28), (px - 3, py - 28)]), c["mani"])  # khata-white collar
     s.circle(px, py - 36, 5, c["person"])
-    s.rect(px - 6, py - 42, 12, 3, c["person"])
+    s.rect(px - 7, py - 42, 14, 3, c["person"])
     mc(s, "yaks")
 
     # ---- foreground: the gravel edge with tussocks and a short mani wall of white carved stones (left)
@@ -438,7 +451,7 @@ def build(mode, W, H):
     for _ in range(40):
         x = gt.uniform(0, 1600)
         y = gt.uniform(860, 1020)
-        if 560 < x < 1100:
+        if 560 < x < 1100 or (1290 < x < 1580 and 870 < y < 1000):  # calm foot; never over the near yaks
             continue
         r = 4 + (y - 840) * 0.05
         s.p(path([(x - r, y), (x - r * 0.6, y - r * 0.9), (x - r * 0.1, y - r * 0.4), (x + r * 0.2, y - r * 1.1),
