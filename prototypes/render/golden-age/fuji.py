@@ -137,7 +137,7 @@ def build(mode, W, H):
             u += rb.uniform(0.2, 0.4)
             continue
         sun_face = ((left_side and Lf < 0) or (not left_side and Lf > 0)) and face != c["mid"]
-        crest = galib.mix(face, c["snow_mid"] if sun_face else c["lit"], 0.2 if sun_face else 0.18)
+        crest = galib.mix(face, c["snow_mid"] if sun_face else c["lit"], (0.08 if mode == "night" else 0.2) if sun_face else 0.18)
         flank = galib.mix(face, c["forest"], 0.32 if sun_face else 0.38)
         C_, Lp, Fp = [], [], []
         for k in range(11):
