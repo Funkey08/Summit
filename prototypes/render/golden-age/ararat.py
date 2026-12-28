@@ -273,7 +273,7 @@ def build(mode, W, H):
             w = fr.uniform(220, 480) * (1 + (y - HORIZON) / 120)
             s.rect(x, y, w - 2, h, c["field"][(row + int(x / 97)) % 5])
             x += w
-        y += h + 1.2
+        y += h  # (a 1.2-unit gap between strips read as 1-px hairlines)
         row += 1
     # poplar rows along the irrigation ditches, and village clusters with tin roofs among orchards
     def poplar(x, yb, h):
@@ -392,13 +392,26 @@ def build(mode, W, H):
         for j, (ox, sc) in enumerate([(-0.22, 0.30), (0.2, 0.22), (0.02, 0.16)][: 2 + kb % 2]):
             galib.boulder(s, bx + ox * bw, by + 2, bw * sc, c["ledge"], c["hill_sh"], seed=kb * 7 + j,
                           light=-1 if lit_left else 1)
-    for k in range(40):
+    # c-9: thorn cushions (Astragalus/Acantholimon, the notes' steppe plants) instead of repeated twin-spike tufts:
+    # low rounded mounds, sage lit top over a shaded underside, larger toward the viewer, in loose groups
+    cush = {"noon": ("#9aa266", "#66703e"), "night": (c["hill_sh"], c["hill_dk"]), "dusk": ("#a08a58", "#6a5a3e")}[mode]
+    for k in range(30):
         tx_, ty_ = g.uniform(-20, 900), g.uniform(720, 1000)
         if ty_ < 700 + 0.25 * max(0, tx_ - 700):
             continue
-        sz = 4 + (ty_ - 700) * 0.035
-        s.p(path([(tx_ - sz * 1.4, ty_), (tx_ - sz * 0.6, ty_ - sz * 1.4), (tx_, ty_ - sz * 0.5), (tx_ + sz * 0.5, ty_ - sz * 1.6),
-                  (tx_ + sz * 1.4, ty_)]), c["vine2"] if mode != "night" else c["hill_dk"])
+        sz = (5 + (ty_ - 700) * 0.05) * g.uniform(0.7, 1.3)
+        s.p(f"M{tx_ - sz * 1.5:.1f},{ty_:.1f} C{tx_ - sz * 1.4:.1f},{ty_ - sz * 1.3:.1f} {tx_ + sz * 1.4:.1f},"
+            f"{ty_ - sz * 1.3:.1f} {tx_ + sz * 1.5:.1f},{ty_:.1f} Z", cush[1])
+        dm = (f"M{tx_ - sz * 1.5:.1f},{ty_:.1f} C{tx_ - sz * 1.4:.1f},{ty_ - sz * 1.3:.1f} {tx_ + sz * 1.4:.1f},"
+              f"{ty_ - sz * 1.3:.1f} {tx_ + sz * 1.5:.1f},{ty_:.1f} Z")
+        cid_ = s.clip(dm)
+        lx = -0.45 if lit_left else 0.45
+        # the lit top: a larger lens offset toward the light and clipped to the mound (no 1-px shade rim on top)
+        s.add(f'<g clip-path="url(#{cid_})">')
+        s.p(f"M{tx_ - sz * 2 + lx * sz:.1f},{ty_ - sz * 0.55:.1f} Q{tx_ + lx * sz:.1f},{ty_ - sz * 0.9:.1f} "
+            f"{tx_ + sz * 2 + lx * sz:.1f},{ty_ - sz * 0.6:.1f} L{tx_ + sz * 2 + lx * sz:.1f},{ty_ - sz * 3:.1f} "
+            f"L{tx_ - sz * 2 + lx * sz:.1f},{ty_ - sz * 3:.1f} Z", cush[0])
+        s.add("</g>")
     # the calm foot: a broad shaded slope at the bottom
     s.p(smooth_path([(-40, 952), (300, 940), (700, 950), (1000, 946), (1300, 944)], close=False) + " L1300,1040 L-40,1040 Z",
         c["foot"])
