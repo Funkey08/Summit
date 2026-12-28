@@ -181,7 +181,10 @@ enum BackdropTone {
                 }
                 if !moved { break }
             }
-            for x in 0..<w { if let j = jumps[x] { sky[x] = min(sky[x], CGFloat(j.y) / scale) } }
+            // The picture covers the whole window, so its own skyline replaces the Colour Block scene's
+            // (whose ridges are drawn elsewhere and squeezed titles to 40 pt, e.g. Matterhorn); a column
+            // where the picture shows no land keeps the scene's.
+            for x in 0..<w { if let j = jumps[x] { sky[x] = CGFloat(j.y) / scale } }
         }
         var imageMoon: CGRect?
         if paintedLook {
