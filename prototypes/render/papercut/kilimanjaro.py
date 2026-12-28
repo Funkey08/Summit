@@ -120,16 +120,28 @@ def hut(sc, x, y, w, p, lit=False):
 
 
 def zebra(sc, x, y, s, p, facing=1):
+    """Plains zebra: barrel body, arched neck with an upright mane, long head angled down with ears and a dark
+    muzzle, legs, and bold stripes (body bands, neck chevrons, leg rings)."""
     f = facing
-    body = circle(x, y - 15 * s, 11 * s, n=30, ry=5.5 * s)
-    neck = [(x + f * 6 * s, y - 18 * s), (x + f * 13 * s, y - 27 * s), (x + f * 17 * s, y - 25 * s), (x + f * 11 * s, y - 14 * s)]
-    head = [(x + f * 13 * s, y - 28 * s), (x + f * 21 * s, y - 21 * s), (x + f * 19 * s, y - 19 * s), (x + f * 12 * s, y - 24 * s)]
-    legs = [rect(x + f * dx * s - 1.1 * s, y - 12 * s, x + f * dx * s + 1.1 * s, y) for dx in (-8, -5, 5, 8)]
-    sc.add([body, neck, head] + legs, p["zebra"], sh=2)
-    stripes = [rect(x + f * dx * s - 0.8 * s, y - 20 * s, x + f * dx * s + 0.8 * s, y - 10 * s) for dx in (-7, -3.5, 0, 3.5, 7)]
-    stripes += [[(x + f * (9 + k * 2.5) * s, y - (19 + k * 2.5) * s), (x + f * (11 + k * 2.5) * s, y - (21 + k * 2.5) * s),
-                 (x + f * (12 + k * 2.5) * s, y - (19.5 + k * 2.5) * s), (x + f * (10 + k * 2.5) * s, y - (17.5 + k * 2.5) * s)] for k in range(2)]
-    sc.add(stripes, p["zebra2"])
+
+    def T(pts):
+        return [(x + f * px * s, y + py * s) for px, py in pts]
+    body = T([(-12, -12), (-13, -18), (-9, -21), (0, -21), (7, -20), (11, -17), (11, -12), (6, -10), (-8, -10)])
+    neck = T([(7, -20), (11, -29), (14, -31), (16, -28), (12, -17)])
+    head = T([(12, -31), (15, -33), (20, -27), (22, -22), (20, -21), (16, -25), (13, -27)])
+    ears = T([(13, -32), (13.5, -36), (15, -32.5)])
+    legs = [T([(dx - 1.2, -11), (dx + 1.2, -11), (dx + 1.0, 0), (dx - 1.0, 0)]) for dx in (-10, -7, 6, 9)]
+    tail = T([(-12, -17), (-14.5, -11), (-13.5, -11), (-11.5, -16)])
+    sc.add([body, neck, head, ears, tail] + legs, p["zebra"], sh=2)
+    st = [T([(dx - 0.9, -20.6), (dx + 0.9, -20.6), (dx + 1.6, -13), (dx + 0.2, -11), (dx - 0.4, -13)])
+          for dx in (-8.5, -5, -1.5, 2, 5.5)]
+    st += [T([(-12.5, -17 + k * 2.2), (-8, -16.2 + k * 2.2), (-8, -15.2 + k * 2.2), (-12.6, -15.8 + k * 2.2)]) for k in range(2)]
+    st += [T([(8 + k * 1.6, -22 - k * 2.6), (12 + k * 1.2, -24 - k * 2.6), (12.4 + k * 1.2, -23 - k * 2.6),
+              (8.6 + k * 1.6, -21 - k * 2.6)]) for k in range(3)]
+    st += [T([(11.2, -31.5), (14.6, -33.6), (14, -34.6), (10.8, -32.6)])]
+    st += [T([(19.4, -24), (22, -22), (20, -21), (18.6, -22.4)])]
+    st += [T([(dx - 1.2, -6), (dx + 1.2, -6), (dx + 1.2, -4.8), (dx - 1.2, -4.8)]) for dx in (-10, -7, 6, 9)]
+    sc.add(st, p["zebra2"])
 
 
 def build(p, night):
