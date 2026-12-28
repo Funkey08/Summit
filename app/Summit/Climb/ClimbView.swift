@@ -52,7 +52,7 @@ struct ClimbView: View {
                            crowns: { r in
                             BackdropTone.crownShare(mountain: m, library: libs.library, look: model.climbLook, size: w,
                                                     focusX: Self.focusX, rect: r, progress: p)
-                        }, label: "climb \(m.id)") : nil
+                        }, calmWins: BackdropTone.imageLook != nil, label: "climb \(m.id)") : nil
                     let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: $0.gap, tuck: $0.tuck) } ?? fit0
                     // Span order: readout, trail, facts, footer, task.
                     let inks = placed.map { r in
@@ -589,14 +589,17 @@ struct PrintKeyline: ViewModifier {
 /// from the shoreline fit) when it raises the weakest line's worst contrast (relative to its
 /// target: 4.5:1 small print, 3:1 the big readout) by at least 0.1.
 enum PrintPlacement {
-    struct Result { var dy: CGFloat; var inks: [Bool]; var score: Double; var gap: CGFloat = 0; var tuck: CGFloat = 0 }
+    struct Result { var dy: CGFloat; var inks: [Bool]; var score: Double; var gap: CGFloat = 0; var tuck: CGFloat = 0
+                    var crown: Double = 0 }
     /// Room kept between the title's foot and the printed block's top when the block rises.
     static let titleGap: CGFloat = 36
 
+    /// `calmWins` (image looks): a move off busy ground (crown/busy share of the worst line down by >= 0.12)
+    /// is kept even when it does not lift the weakest contrast by 0.1; Colour Block passes false (unchanged).
     static func place(spans: [PrintClearance.Span], fit: PrintClearance.Fit, window w: CGSize,
                       bigGroup: Int = 1, widths: [CGFloat] = [], extremes: (CGRect) -> (lo: Double, hi: Double)?,
                       ceiling: CGFloat? = nil, summit: CGPoint? = nil, crowns: ((CGRect) -> Double?)? = nil,
-                      label: String) -> Result {
+                      calmWins: Bool = false, label: String) -> Result {
         let x = ClimbView.printMargin, width = min(500, w.width - 2 * x)
         var crownMax = 0.0
         func eval(_ lift: CGFloat, _ f: PrintClearance.Fit = fit) -> Result {
@@ -614,7 +617,7 @@ enum PrintPlacement {
                 inks.append(dark >= cream)
                 score = min(score, max(dark, cream) / (s.group == bigGroup ? 3 : 4.5))
             }
-            return Result(dy: f.dy + lift, inks: inks, score: score, gap: f.gap, tuck: f.tuck)
+            return Result(dy: f.dy + lift, inks: inks, score: score, gap: f.gap, tuck: f.tuck, crown: crownMax)
         }
         var best = eval(0)
         // Small moves only: a big lift (88 pt at 1100x720) put the task and readout on the
@@ -648,11 +651,11 @@ enum PrintPlacement {
                     if c > bestCost + 0.02 { best = r; bestCost = c }
                 }
             }
-            if best.score < near.score + 0.1 { best = near }
+            if best.score < near.score + 0.1, !(calmWins && near.crown - best.crown >= 0.12) { best = near }
         }
         if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
-            let line = String(format: "printplaced %@ %dx%d dy=%.0f gap=%.0f tuck=%.0f score=%.2f ceiling=%.0f inks=%@", label, Int(w.width), Int(w.height),
-                              best.dy, best.gap, best.tuck, best.score, ceiling ?? -1, best.inks.map { $0 ? "ink" : "cream" }.joined(separator: ","))
+            let line = String(format: "printplaced %@ %dx%d dy=%.0f gap=%.0f tuck=%.0f score=%.2f crown=%.2f ceiling=%.0f inks=%@", label, Int(w.width), Int(w.height),
+                              best.dy, best.gap, best.tuck, best.score, best.crown, ceiling ?? -1, best.inks.map { $0 ? "ink" : "cream" }.joined(separator: ","))
             FileHandle.standardError.write((line + "\n").data(using: .utf8)!)
         }
         return best

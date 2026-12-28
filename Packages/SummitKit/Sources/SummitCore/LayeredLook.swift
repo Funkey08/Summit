@@ -115,7 +115,36 @@ public struct LayeredLook: Codable, Sendable {
     public var look: String?
     public var route: Route?
     public var phases: [String: Phase]
+    /// Drifting sprites (`drift` with vx, i.e. cloud belts) keep out of the poster title's band
+    /// (`titleBand`, canvas y): nil/true = on (the app default), false = drawn where the art put them.
+    public var cloudsClearTitle: Bool?
 
+    /// Canvas y range of the app's poster title (top left, about y 120-330 at 2560 x 1640).
+    public static let titleBand = (top: 120.0, bottom: 330.0)
+
+    /// The y a drifting sprite of height `h` at `y` moves to so it stays out of `titleBand`: unchanged when it
+    /// misses the band, else just below it, or just above it when that is the smaller move and fits on the
+    /// canvas. Same as layers.py `clear_title_y`.
+    public static func clearTitleY(_ y: Double, h: Double) -> Double {
+        let b = titleBand
+        guard y < b.bottom, y + h > b.top else { return y }
+        let down = b.bottom - y, up = y + h - b.top
+        return (up < down && b.top - h >= 0) ? b.top - h : b.bottom
+    }
+
+    /// This look with every drifting sprite moved out of the title band (when `cloudsClearTitle` is not false).
+    public func clearingTitle() -> LayeredLook {
+        guard cloudsClearTitle != false else { return self }
+        var out = self
+        for (k, ph) in phases {
+            guard var sps = ph.sprites else { continue }
+            for i in sps.indices where sps[i].motion?.type == "drift" && (sps[i].motion?.vx ?? 0) != 0 {
+                sps[i].y = Self.clearTitleY(sps[i].y, h: sps[i].h)
+            }
+            out.phases[k]?.sprites = sps
+        }
+        return out
+    }
     /// `hHH.MM` -> hours (nil when the key is not a phase tag).
     public static func hour(ofPhase key: String) -> Double? {
         let p = key.split(separator: ".")
