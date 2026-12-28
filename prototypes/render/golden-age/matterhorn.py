@@ -303,7 +303,7 @@ def build(mode, W, H):
     # g-details-a c2: wind lanes on the near water (Broders' Thonon water: a few irregular lighter patches, src-9):
     # broken tapered dashes, longer and wider toward the viewer, low contrast; never a full-width ruled stripe
     rl = random.Random(4417)
-    ri = "#3e6380" if not night else "#222a5e"
+    ri = {"noon": "#3e6380", "night": "#222a5e", "dawn": "#4e4c8c"}.get(mode, "#3e6380")   # c2: dawn lanes in the violet water
     for (lx0, lx1, ly) in [(330, 760, 826), (560, 1060, 842), (210, 620, 856), (760, 1180, 862)]:
         x = lx0 + rl.uniform(0, 30)
         while x < lx1:
