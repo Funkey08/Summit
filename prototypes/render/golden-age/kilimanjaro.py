@@ -138,8 +138,10 @@ def build(mode, W, H):
             right.append((px + nx * ww * 0.7, py + ny * ww * 0.7 + g.uniform(-2, 2)))
         s.p(path(left + right[::-1]), col)
     lit_side = c["light"] == "left"
-    for (dx, ln, w, ang, sd) in [(-40, 220, 20, 0.95, 1), (25, 180, 15, 0.9, 2), (-120, 95, 10, 1.0, 3),
-                                 (80, 75, 9, 0.85, 4), (-175, 60, 7, 1.05, 5), (125, 45, 6, 0.8, 6)]:
+    # eve c3: on the broad new top the long diagonal bands read as streaks; the southern icefields as seen from
+    # Moshi are short, broad glacier steps hanging from the rim along the whole summit line (ref-1, ref-6)
+    for (dx, ln, w, ang, sd) in [(-200, 80, 18, 1.2, 5), (-130, 115, 27, 1.14, 1), (-55, 130, 30, 1.1, 2),
+                                 (20, 105, 24, 1.18, 3), (90, 78, 19, 1.22, 4), (150, 52, 14, 1.28, 6)]:
         band(sx + dx, ln, w, ang, c["ice"] if (lit_side or dx > -30) else c["ice_shade"], sd)
     for _ in range(0):  # loose snow flecks (dropped: they read as stray pixels) on the south face, thinning out with distance from the bands
         fx = sx + ir.uniform(-160, 60)
