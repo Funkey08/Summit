@@ -9,7 +9,7 @@ import os
 import random
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-OUT = os.environ.get("GA_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/f-golden-age")
+OUT = os.environ.get("GA_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age")
 
 APP = (1600, 1025, 1280, 820)
 WALL = (1600, 1000, 2560, 1600)

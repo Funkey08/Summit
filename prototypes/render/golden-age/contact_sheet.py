@@ -7,7 +7,7 @@ import os
 import sys
 from PIL import Image
 
-R = "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-golden-age"
+R = "/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age"
 S = "/Users/fmava/.hermes/cache/scratch/summit-night/F-golden-age"
 ALL = ["fuji", "matterhorn", "kilimanjaro", "everest", "ama-dablam", "table-mountain", "half-dome", "denali", "rainier"]
 

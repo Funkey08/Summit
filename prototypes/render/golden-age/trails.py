@@ -6,7 +6,7 @@ import math
 import os
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-NIGHT = "/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve"
+NIGHT = "/Users/fmava/overnight-runs/summit/nights/2026-12-28"
 R = f"{NIGHT}/renders/f-golden-age"
 MEDIA = f"{NIGHT}/media"
 SCR = "/Users/fmava/.hermes/cache/scratch/summit-night/F-golden-age-eve"
