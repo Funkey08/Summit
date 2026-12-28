@@ -475,6 +475,15 @@ def near_bank(s, c, KI, mode, W, H):
     coats = KI["coats"]
     kr.hiker(s, 395, 879, 66, KI["hike"], 1, coats[0][0], coats[0][1], facing=1, light=lt)
     kr.hiker(s, 318, 866, 60, KI["hike"], 2, coats[1][0], coats[1][1], facing=1, light=lt)
+    if c["lamp"]:
+        # c3 night: the two hikers walk back by headlamp: a small warm lamp on each brow with a soft glow and a
+        # faint pool of light on the planks ahead (lights only where a person carries them)
+        for (hx_, hy_, hh_) in [(395, 879, 66), (318, 866, 60)]:
+            lx_, ly_ = hx_ + hh_ * 0.11, hy_ - hh_ * 0.92
+            kr.galib.glow(s, lx_, ly_, 9, c["lamp"], 0.3)
+            s.p(blob(lx_, ly_, 1.9, 1.5, random.Random(hx_), n=6, jitter=0.05), c["lamp"])
+            s.p(smooth_path([(hx_ + hh_ * 0.15, hy_ + 2), (hx_ + hh_ * 0.45, hy_ - 2), (hx_ + hh_ * 0.75, hy_ + 1),
+                             (hx_ + hh_ * 0.45, hy_ + 4)]), c["lamp"], 'fill-opacity="0.22"')
     # ---- right: a boulder spit with a marmot sentinel, a young fir and flower drifts
     kr.plants_drift(s, "lupine", 1380, 905, 240, 70, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=13)
     kr.rock(s, 1290, 900, 130, 78, rk, 18, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
