@@ -33,7 +33,7 @@ LAND = dict(
               sun_az=120, aspect_m=10, seed=3),
     haze_km=[1.2, 3.2, 9.0], lake_tol=0.01, lake_max_m=1, mode=9, min_area=900,
     tone_smooth=dict(k=0.08, mats=[T.ROCK]),
-    shade_clean=dict(area=0.02, elong=3.0, lit_area=0.003, mats=[T.ROCK]),
+    shade_clean=dict(area=0.02, elong=3.0, lit_area=0.02, mats=[T.ROCK]),
 )
 
 # named scene ramps (STYLE.md sec. 2: start from a house ramp, hue-shift toward the photos)
@@ -57,7 +57,7 @@ def _pal(tod):
 
 
 DAY = dict(
-    sun_az=120, sun_alt=48, tone_edges=[0.50, 0.80],
+    sun_az=112, sun_alt=34, tone_edges=[0.50, 0.80],
     sky=[(236, 226, 206)] * 8,
     sky_grad=[(240, 228, 206), (196, 212, 226), (96, 150, 214), (44, 96, 182)], sky_stops=[0, 0.12, 0.45, 1],
     haze=(214, 196, 200), haze_amt=[0.0, 0.18, 0.34, 0.52], snow_haze=0.2,
