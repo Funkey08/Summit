@@ -368,7 +368,8 @@ def build(mode, W, H):
     # alp clearings: pale meadow lenses between the stands
     for (ax, ay, aw, ah) in [(150, 600, 120, 22), (330, 655, 90, 16), (60, 540, 70, 14)]:
         s.p(smooth_path([(ax - aw / 2, ay), (ax - aw * 0.2, ay - ah * 0.7), (ax + aw * 0.3, ay - ah * 0.6), (ax + aw / 2, ay + ah * 0.2), (ax, ay + ah * 0.4)]), K["alp"][1])
-    kp.crayon(s, hd, (0, 420, 770, 770), H_[3] if not night else H_[2], 801, step=10, ln=(14, 26), slope=0.32, density=0.36)
+    kp.crayon(s, hd, (0, 420, 770, 770), H_[3] if not night else H_[2], 801, step=10, ln=(8, 30), slope=0.32, density=0.62,
+              fade=lambda x, y: 0.08 + 0.92 * max(0.0, math.sin(x / 61.0 + y / 37.0) * math.sin(y / 53.0 - x / 97.0 + 1.3)))   # c4: dashes in drifts, quiet pasture between (were an even pepper)
     s.add("</g>")
     # one rock outcrop breaking through the hill's lower face, in the hill's own dark inks (grey read as a tent)
     Kh = dict(K, rock=[H_[0], H_[2], H_[3], "#262e20" if not night else "#0c0e26"], lichen=[H_[0], H_[1]])
