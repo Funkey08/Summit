@@ -84,6 +84,8 @@ struct CircledChoices<ID: Hashable>: View {
     var items: [Item]
     var selection: ID
     var spacing: CGFloat = 2
+    /// The group's name for VoiceOver ("Minutes", "Set off", "Season").
+    var title: String = ""
     var choose: (ID) -> Void
     @Namespace private var ns
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -123,6 +125,8 @@ struct CircledChoices<ID: Hashable>: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 }
 

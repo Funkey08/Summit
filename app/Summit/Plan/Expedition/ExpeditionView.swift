@@ -598,19 +598,19 @@ struct PlanTicket: View {
             }
             FormRow(label: "Minutes", compact: compact) {
                 CircledChoices(items: Durations.all.map { .init(id: $0, label: "\($0)", help: "\($0) minutes", spoken: "\($0) minutes") },
-                               selection: model.plan.minutes, spacing: 6) { model.selectDuration($0) }
+                               selection: model.plan.minutes, spacing: 6, title: "Minutes") { model.selectDuration($0) }
                     .padding(.leading, -7)
             }
             if let m {
                 FormRow(label: "Set off", compact: compact) {
-                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 4) { t in
+                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 4, title: "Set off") { t in
                         model.look.timeOfDay = t
                     }
                     .padding(.leading, -7)
                 }
                 if SeasonRule.applies(to: m) {
                     FormRow(label: "Season", compact: compact) {
-                        CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6) { s in
+                        CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6, title: "Season") { s in
                             model.look.season = s == SeasonRule.typical(for: m) ? nil : s
                         }
                         .padding(.leading, -7)
