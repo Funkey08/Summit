@@ -218,16 +218,26 @@ def build(mode, W, H):
     # a tangerine orchard (gamgyul) in its walled plot: rows of round dark trees hung with orange fruit
     # c4: painted as two broad hedge rows, each ONE orange band of fruit over a dark row edge (the old dozens of
     # fruit dots read as a too-fine polka-dot field)
+    go = random.Random(44)
     for r_, y in enumerate((748, 784)):
         rr = 12 + r_ * 4
-        xs = list(range(1080 + r_ * 10, 1380, int(rr * 2.2)))
-        crown = [(xs[0] - rr, y)]
-        for x in xs:  # one hedge row of touching crowns
-            crown += [(x - rr * 0.7, y - rr * 1.5), (x, y - rr * 2.0), (x + rr * 0.7, y - rr * 1.5)]
-        crown += [(xs[-1] + rr, y)]
-        s.p(g.smooth_path(crown), ORANGE[mode])   # the fruit-hung crowns: one orange band per row
-        s.p(g.path([(xs[0] - rr, y), (xs[0] - rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 0.8, y - rr * 0.7), (xs[-1] + rr, y)]),
-            P.ink("broadleaf", 3))                # the darker row edge (leaves in shade at the foot of the row)
+        xs_all = list(range(1080 + r_ * 10, 1380, int(rr * 2.2)))
+        segs, i0 = [], 0
+        while i0 < len(xs_all):  # c5: each row broken into 2-3 hedges of unequal length (one even band read as a stamp)
+            n_ = go.randint(3, 6)
+            segs.append(xs_all[i0:i0 + n_])
+            i0 += n_ + 1
+        for xs in segs:
+            if len(xs) < 2:
+                continue
+            crown = [(xs[0] - rr, y)]
+            for x in xs:  # one hedge of touching crowns, each its own size
+                k_ = go.uniform(0.75, 1.25)
+                crown += [(x - rr * 0.7, y - rr * 1.5 * k_), (x, y - rr * 2.0 * k_), (x + rr * 0.7, y - rr * 1.5 * k_)]
+            crown += [(xs[-1] + rr, y)]
+            s.p(g.smooth_path(crown), ORANGE[mode])   # the fruit-hung crowns
+            s.p(g.path([(xs[0] - rr, y), (xs[0] - rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 0.8, y - rr * 0.7), (xs[-1] + rr, y)]),
+                P.ink("broadleaf", 3))                # the darker row edge (leaves in shade at the foot of the row)
     pass
     # Jeju horses (small, chestnut) on the pasture -- marked: they graze/move
     with g.mark(s, "horses", "animals"):
