@@ -202,7 +202,7 @@ def extras(style):
                 gy0 = int(ys.max())
                 d0 = float(dist[gy0, cx])
                 pm = float(ppm(sc, d0))
-                s = float(np.clip(11.0 * pm, 22, 44))
+                s = float(np.clip(12.0 * pm, 28, 48))     # cycle 5: far houses a little larger (readable)
                 nh = int(rng.integers(3, 7))
                 fr = np.random.default_rng(ci + 40)
                 # field strips first (behind/beside the houses), on the flat ground in perspective
@@ -235,7 +235,7 @@ def extras(style):
                     g = gcol(hy, hx)
                     seed = int(hx * 13 + hy)
                     bld.append((hy, lambda dr, hx=hx, hy=hy, ss_=ss_, hz=hz, g=g, seed=seed:
-                                J.jhouse(dr, hx - ss_ / 2, hy, ss_, hz, np.random.default_rng(seed), LIT, g)))
+                                _far_house(dr, hx - ss_ / 2, hy, ss_, hz, np.random.default_rng(seed), LIT, g)))
                     if fr.random() < 0.55:
                         tx = hx + fr.choice([-1, 1]) * ss_ * fr.uniform(0.7, 1.2)
                         ty = hy - fr.uniform(2, 0.3 * s)
@@ -502,6 +502,45 @@ def near_bank(img, sc, ytop, inks, night, style):
         elif k == "tuft":
             D.tuft(dr, r[2], r[3], r[4], turf[1:4], rr, LIT)
     return img
+
+
+def _far_house(dr, x, y, s, inks, rng, lit, ground):
+    """cycle 5 (audit: far-shore houses read as grey smudges): a far Japanese house drawn in few, clear values:
+    a white plaster front, a shaded end wall, a dark eave line, a hipped tile roof in two values (lit front
+    plane, dark end hip + ridge), one or two dark windows (lit at night), a dark seat line on the ground. No
+    tile courses or posts at this size (they blurred into stripes)."""
+    pl, tl, tb = inks.ramp("plaster"), inks.ramp("tile"), inks.ramp("timber")
+    w = s
+    hw = max(7.0, s * rng.uniform(0.3, 0.42))
+    rx, ry = s * rng.uniform(0.3, 0.4), -s * 0.12
+    xl, xr, yt = x, x + w, y - hw
+    if ground is not None:
+        D.poly(dr, [(xl - 3, y - 1), (xr + rx + 3, y + ry - 1), (xr + rx + 4, y + ry + 4), (xl - 2, y + 4)],
+               D.mix(ground, (18, 24, 40), 0.45))
+    D.poly(dr, [(xr, y), (xr + rx, y + ry), (xr + rx, yt + ry), (xr, yt)], pl[0])
+    D.poly(dr, [(xl, y), (xr, y), (xr, yt), (xl, yt)], pl[-1])
+    eh = max(4.0, hw * 0.22)
+    D.poly(dr, [(xl, yt), (xr, yt), (xr + rx, yt + ry), (xr + rx, yt + ry + eh), (xr, yt + eh), (xl, yt + eh)],
+           D.mix(pl[0], (30, 36, 70), 0.5))
+    lw = J._lit_win(inks.night, 0.75)
+    if not inks.night:                       # by day one dark sliding door (two squares read as eyes)
+        fx = xl + w * rng.uniform(0.15, 0.3)
+        D.poly(dr, [(fx - 3, y - hw * 0.62), (fx + 4, y - hw * 0.62), (fx + 4, y), (fx - 3, y)], tb[0])
+    for i in range((1 if w < 34 else 2) if inks.night else 0):
+        fx = xl + w * (0.25 + 0.45 * i) + rng.uniform(-2, 2)
+        fy = y - hw * 0.45
+        c = D.WINDOW_LIT if lw(rng) else tb[0]
+        D.poly(dr, [(fx - 3, fy - 3), (fx + 4, fy - 3), (fx + 4, fy + 4), (fx - 3, fy + 4)], c)
+    o = max(5.0, s * 0.12)
+    rh = s * rng.uniform(0.26, 0.34)
+    el, er = (xl - o, yt + o * 0.3), (xr + o, yt + o * 0.3)
+    erb = (xr + o + rx, yt + o * 0.3 + ry)
+    rl = (xl + w * 0.22, yt - rh)
+    rr = (xr - w * 0.08 + rx * 0.5, yt - rh + ry * 0.5)
+    D.poly(dr, [er, erb, rr], tl[0])
+    D.poly(dr, [(el[0] - o * 0.3, el[1] - o * 0.4), el, er, (er[0] + o * 0.3, er[1] - o * 0.3), rr, rl], tl[-1])
+    D.poly(dr, [(rl[0] - 2, rl[1] - 3), (rr[0] + 2, rr[1] - 3), (rr[0] + 2, rr[1] + 2), (rl[0] - 2, rl[1] + 2)],
+           tl[0])
 
 
 def _jetty(dr, x, y, inks, rng, night):
