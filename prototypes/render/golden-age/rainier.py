@@ -241,11 +241,15 @@ def build(mode, W, H):
                 continue
             ww = fw_ * (1.2 - 0.6 * max(0.0, t)) * rc.uniform(0.5, 0.9)
             ax = fx_ + ln_ * max(0.0, t) + rc.uniform(-0.25, 0.25) * fw_
-            arcs.append((ax, ay, ww, rc.uniform(5, 10), rc.uniform(2.6, 3.8), (ax - sx) * 0.002))
+            arcs.append((ax, ay, ww, rc.uniform(5, 10), rc.uniform(2.6, 3.8), max(-0.3, min(0.3, (ax - sx) * 0.002))))
     for k in range(5):   # bergschrund + the upper ice-fall rows under the crown (Nisqually / Ingraham heads)
         ax = sx + rc.uniform(-260, 380)
         arcs.append((ax, cf(ax) + rc.uniform(40, 80), rc.uniform(26, 48), rc.uniform(5, 9), rc.uniform(2.8, 3.6),
-                     (ax - sx) * 0.002))
+                     max(-0.3, min(0.3, (ax - sx) * 0.002))))
+    for k in range(8):   # c3 polish: the Emmons / Fryingpan snow under Little Tahoma was a flat white field
+        ax = rc.uniform(1330, 1600)
+        arcs.append((ax, cf(ax) + rc.uniform(45, 135), rc.uniform(18, 36), rc.uniform(4, 8), rc.uniform(2.6, 3.4),
+                     0.12 + 0.08 * math.sin(ax)))   # gentle tilt (far from the summit the radial tilt made scratches)
     out = []
     for ax, ay, ww, bow, th, tilt in arcs:
         p0, p1 = (ax - ww, ay - ww * tilt), (ax + ww, ay + ww * tilt)
