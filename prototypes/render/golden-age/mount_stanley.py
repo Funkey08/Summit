@@ -96,21 +96,39 @@ def lobelia(s, P, x, yb, h, lt):
 
 
 def groundsel(s, P, x, yb, h, seed, lt):
-    """A giant groundsel (Dendrosenecio adnivalis): a fat shaggy brown column (dead leaves) forking once, each
-    stem topped by an upright cabbage rosette ~2x the stem width (not an acacia, not Kenya's)."""
+    """A giant groundsel (Dendrosenecio adnivalis): a FAT shaggy column of dead leaves (one shape, ragged edges) that
+    splits only near its top into 2-3 short upright stems, each crowned by an upright cabbage rosette about twice
+    the stem width (a candelabra, not a Y-tree or an acacia; pixel set pitfall: never thin diagonal arms)."""
     q = random.Random(seed)
     stem, shag, ros, roslit = P.ink("earth", 1), P.ink("earth", 2), P.ink("broadleaf", 2), P.ink("broadleaf", 0)
-    w = h * 0.09
-    s.p(g.path([(x - w, yb), (x - w * 0.9, yb - h * 0.55), (x + w * 0.9, yb - h * 0.55), (x + w, yb)]), shag)
-    s.p(g.path([(x + lt * w, yb), (x + lt * w * 0.9, yb - h * 0.55), (x + lt * w * 0.1, yb - h * 0.55), (x + lt * w * 0.2, yb)]), stem)
-    tops = [(x - w * 1.3, yb - h * 0.92), (x + w * 1.4, yb - h * q.uniform(0.8, 0.9))]
+    w = h * 0.13
+    fork = yb - h * 0.62
+    n = q.choice([2, 3])
+    offs = [-1.0, 1.0] if n == 2 else [-1.25, 0.0, 1.25]
+    tops = [(x + o * w * 1.05, fork - h * q.uniform(0.14, 0.26)) for o in offs]
+    # the shaggy column with ragged sides (alternating notches, >= grain deep), widening a little to the ground
+    left, right = [], []
+    k = 0
+    for yy in range(int(yb), int(fork) - 1, -14):
+        jag = 3.5 if k % 2 else 0
+        t = (yb - yy) / max(1, yb - fork)
+        ww = w * (1.15 - 0.2 * t)
+        left.append((x - ww - jag, yy))
+        right.append((x + ww + jag, yy))
+        k += 1
+    s.p(g.path(left + [(x - w * 1.0, fork)] + [(x + w * 1.0, fork)] + right[::-1]), shag)
+    # the lit side of the column (sun side), one long plane
+    s.p(g.path([(x + lt * w * 1.1, yb), (x + lt * w * 0.95, fork), (x + lt * w * 0.35, fork), (x + lt * w * 0.4, yb)]), stem)
     for (tx, ty) in tops:
-        s.p(g.path([(x - w * 0.8, yb - h * 0.5), (x + w * 0.8, yb - h * 0.5), (tx + w * 0.7, ty + w), (tx - w * 0.7, ty + w)]), shag)
-        r = w * 2.3
-        s.p(g.smooth_path([(tx - r * 0.8, ty + r * 0.4), (tx - r * 0.9, ty - r * 0.3), (tx - r * 0.4, ty - r * 1.0), (tx, ty - r * 1.2),
-                           (tx + r * 0.4, ty - r * 1.0), (tx + r * 0.9, ty - r * 0.3), (tx + r * 0.8, ty + r * 0.4)]), ros)
-        s.p(g.smooth_path([(tx + lt * r * 0.8, ty + r * 0.3), (tx + lt * r * 0.85, ty - r * 0.35), (tx + lt * r * 0.3, ty - r * 1.0),
-                           (tx, ty - r * 1.1), (tx + lt * r * 0.15, ty - r * 0.2)]), roslit)
+        sw = w * 0.6
+        s.p(g.path([(tx - sw, fork + 4), (tx + sw, fork + 4), (tx + sw * 0.9, ty + 4), (tx - sw * 0.9, ty + 4)]), shag)
+        r = w * 1.25
+        # upright cabbage rosette: taller than wide, leaf tips as a few blunt points on top
+        s.p(g.path([(tx - r * 0.9, ty + r * 0.3), (tx - r * 1.0, ty - r * 0.5), (tx - r * 0.55, ty - r * 0.8), (tx - r * 0.35, ty - r * 1.25),
+                    (tx, ty - r * 0.95), (tx + r * 0.35, ty - r * 1.3), (tx + r * 0.55, ty - r * 0.8), (tx + r * 1.0, ty - r * 0.5),
+                    (tx + r * 0.9, ty + r * 0.3)]), ros)
+        s.p(g.path([(tx + lt * r * 0.9, ty + r * 0.25), (tx + lt * r * 1.0, ty - r * 0.5), (tx + lt * r * 0.55, ty - r * 0.8),
+                    (tx + lt * r * 0.35, ty - r * 1.2), (tx + lt * r * 0.1, ty - r * 0.5), (tx + lt * r * 0.2, ty + r * 0.2)]), roslit)
 
 
 def tussock(s, P, x, y, w, lt):
@@ -168,6 +186,11 @@ def build(mode, W, H):
 
     # ---------------- mist: the Rwenzori's torn cloud bank across the massif's foot, edge to edge (marked)
     g.belt(s, P, 700, h=50, seed=9, light=lt, fill_to=820, name="mist-belt", tiers=2)
+    # the far valley floor under the mist (upper Bigo, its heather edge a step lighter than the near walls), so the
+    # belt's filled body never shows as a flat grey 'lake' between the cloud and the bog
+    vf = [(380, 820), (470, 750)] + [(x, 726 + 5 * math.sin(x / 23.0) + 3 * math.sin(x / 9.0)) for x in range(520, 1181, 12)] + \
+        [(1210, 750), (1300, 820)]
+    s.p(g.path(vf), P.ink("conifer", 1))
 
     # ---------------- the valley walls: Mount Baker (left) and Mount Speke (right), drowned in heather forest
     baker = [(-20, 470), (120, 500), (260, 560), (420, 650), (560, 740), (700, 800)]
@@ -259,8 +282,8 @@ def build(mode, W, H):
             g.person(s, P, 545, 862, 30, coat="#c83a2e", light=lt)
         g.birds(s, P, [(1180, 380), (1214, 368)], s=12, name="ravens")
     # ---------------- framing at the left: giant heather hung with moss and beard lichen (crowns below the title box)
-    heather(s, P, 96, 1040, 400, 3, lt)
-    heather(s, P, 1530, 1040, 360, 8, lt)
+    heather(s, P, 120, 1040, 400, 3, lt)
+    heather(s, P, 1510, 1040, 360, 8, lt)
     # a Rwenzori turaco in the left heather (green body, red flight feathers)
     with g.mark(s, "turaco", "birds"):
         tx_, ty_ = 150, 640
