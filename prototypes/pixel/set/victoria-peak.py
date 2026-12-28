@@ -682,7 +682,8 @@ class Scene:
         rect(img, fx - 12, fy + 4, fx - 4, fy + 5, P('crest'))
         # a second Star Ferry farther out (smaller), crossing to Central
         dx, dy = 92, 156
-        rect(img, dx, dy, dx + 18, dy + 2, F[1])
+        rect(img, dx, dy, dx + 18, dy + 1, F[1])
+        rect(img, dx + 1, dy + 1, dx + 17, dy + 2, F[2])
         rect(img, dx + 2, dy - 2, dx + 16, dy, F[0])
         rect(img, dx + 3, dy - 4, dx + 15, dy - 2, F[1])
         for wx in range(dx + 3, dx + 15, 3):
