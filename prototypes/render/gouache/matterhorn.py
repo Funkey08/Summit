@@ -287,11 +287,14 @@ def render(mode, out, OW, OH):
     poly(cv, rf, P['rifel'])
     with Clip(cv, path_of(rf)):
         rr = R(29)
-        for _ in range(30):
+        for k in range(30):  # (cycle 5: half as many facets, larger, so the crag is not peppered with chips)
             x = rr.uniform(-10, 300)
             y = rr.uniform(H * 0.28, near_y)
             w = rr.uniform(10, 40)
-            poly(cv, [(x, y), (x + w, y + w * 0.4), (x + w * 0.6, y + w * 0.5)], rr.choice([P['rifel_lit'], P['rifel2']]))
+            c = rr.choice([P['rifel_lit'], P['rifel2']])
+            if k % 2 == 0:
+                w *= 1.6
+                poly(cv, [(x, y), (x + w, y + w * 0.4), (x + w * 0.6, y + w * 0.5)], c)
         for _ in range(0):  # (cycle 5: the small snow specks on the crag read as confetti)
             y = rr.uniform(H * 0.3, lip_y)
             spoly(cv, [(x, y), (x + 8, y + 2), (x + 6, y + 4), (x - 1, y + 2)], P['snow_sh'] if not night else P['snow_sh'])
