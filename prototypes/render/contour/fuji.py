@@ -55,6 +55,7 @@ DAWN = dict(DAY, sun_az=80, sun_alt=10, shade=(110, 90, 150), light=(255, 214, 1
 _CAP = dict(h=3060, edge=60, dmin=0.5, amt=0.93, mode="sines",
             waves=[(0.137, 0.10, 170), (0.083, 0.31, 110), (0.051, 0.57, 60)])
 DAY["snowcap"] = dict(_CAP, col=(248, 249, 252))
+DAY["ridge_hmin"] = NIGHT["ridge_hmin"] = DAWN["ridge_hmin"] = 1000.0
 NIGHT["snowcap"] = dict(_CAP, col=(190, 200, 236), amt=0.85)
 DAWN["snowcap"] = dict(_CAP, col=(255, 238, 236))
 
