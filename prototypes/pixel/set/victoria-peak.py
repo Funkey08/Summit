@@ -457,10 +457,15 @@ class Scene:
                     if abs(t) < 1:
                         hw = int(round(16 * math.sqrt(1 - t * t)))
                         rect(fg, lx + 1 - hw, y, lx + 1 + hw, y + 1, P('people', 3))
-            rect(fg, lx, 150, lx + 2, RAIL + 9, P('lamp'))
-            rect(fg, lx - 2, 148, lx + 4, 152, P('lamp'))
-            rect(fg, lx - 1, 149, lx + 3, 151, P('lampg'))
-            rect(fg, lx - 1, RAIL + 8, lx + 3, RAIL + 10, P('lamp'))
+            top = 146
+            rect(fg, lx, top + 6, lx + 2, RAIL + 9, P('lamp'))
+            rect(fg, lx, top + 6, lx + 1, RAIL + 9, P('rail', 0))            # lit side of the pole
+            rect(fg, lx - 1, RAIL + 2, lx + 3, RAIL + 9, P('lamp'))          # base collar
+            rect(fg, lx - 2, RAIL + 8, lx + 4, RAIL + 10, P('lamp'))
+            rect(fg, lx - 2, top + 1, lx + 4, top + 6, P('lamp'))             # lantern: cap, glass, sill
+            rect(fg, lx - 1, top + 2, lx + 3, top + 5, P('lampg'))
+            rect(fg, lx - 3, top, lx + 5, top + 1, P('lamp'))
+            rect(fg, lx, top - 1, lx + 2, top, P('lamp'))
         # planter trees (orchid trees in round planters)
         B = P.ramp('banyan')
         rr = rng(93)
