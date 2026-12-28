@@ -110,6 +110,13 @@ def build(mode, W, H):
         s.circle(mx, my, 110, s.rgrad([(0, "#cfc9f0", 0.3), (1, "#cfc9f0", 0)], mx, my, 110))
         s.circle(mx, my, 36, "#fbf3d6")
 
+    if not c.get("moon"):  # bar-headed geese flying a loose V over the plateau (right of the summit, outside the title)
+        mo(s, "geese", "birds")
+        for (bx, by, b) in [(1330, 150, 8), (1312, 160, 7), (1350, 162, 7), (1294, 170, 6.5), (1370, 175, 6.5)]:
+            s.p(f"M{bx - b},{by - b * 0.25} Q{bx - b * 0.45},{by - b * 0.55} {bx},{by} Q{bx + b * 0.45},{by - b * 0.55} {bx + b},{by - b * 0.25} "
+                f"Q{bx + b * 0.4},{by - b * 0.1} {bx},{by + b * 0.3} Q{bx - b * 0.4},{by - b * 0.1} {bx - b},{by - b * 0.25} Z", c["yak"])
+        mc(s, "geese")
+
     # ---- the massif: one white whaleback
     md = path(CREST + [(1610, BASE + 40), (-10, BASE + 40)])
     s.p(md, c["snow"])
