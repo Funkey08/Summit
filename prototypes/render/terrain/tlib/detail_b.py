@@ -705,13 +705,13 @@ def minka(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fli
     for xx in (e0, e1 - pw):
         dr.rectangle([xx, yt, xx + pw, base], fill=wood[0])
     dr.rectangle([e0, yt + hw * 0.18, e1, yt + hw * 0.18 + pw], fill=wood[0])
-    nposts = max(1, int(abs(far_x - near_x) / (w * 0.17)))
+    nposts = max(1, int(abs(far_x - near_x) / (w * 0.17))) if w >= 32 * s else 1   # far houses: one panel (calm grain)
     for i in range(1, nposts + 1):
         xx = near_x + (far_x - near_x) * i / (nposts + 0.5)
         dr.rectangle([xx - pw / 2, yt - rec * i / nposts, xx + pw / 2, base - rec * 0.6 * i / nposts], fill=wood[0])
     # windows / shoji: on the end face a small barred window, on the long face sliding panels behind the engawa
     out = []
-    if w >= 10 * s:
+    if w >= 32 * s or (night and w >= 10 * s):
         ww = max(grain.WINDOW * s * 1.5, w * 0.09)
         cx = (e0 + e1) / 2
         cy = yt + hw * 0.5
@@ -755,7 +755,7 @@ def minka(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fli
     for k in (0.4, 0.7):
         a = (ridge_a[0] + (long_near[0] - ridge_a[0]) * k, ridge_a[1] + (long_near[1] - ridge_a[1]) * k)
         b = (ridge_b[0] + (long_far[0] - ridge_b[0]) * k, ridge_b[1] + (long_far[1] - ridge_b[1]) * k)
-        if (long_near[1] - ridge_a[1]) * 0.25 >= 2 * s:
+        if (long_near[1] - ridge_a[1]) * 0.25 >= 2 * s and w >= 32 * s:
             _poly(dr, [a, b, (b[0], b[1] + max(1.5, 1.1 * s)), (a[0], a[1] + max(1.5, 1.1 * s))], roof[0] if not end_lit else _mix(roof[0], roof[1], 0.4))
     # hipped end plane (trapezoid below the small gable)
     gtop = gy + rise * 0.18
@@ -773,7 +773,7 @@ def minka(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fli
     # ridge: dark stacked tiles with raised onigawara ends
     rw_ = max(2 * s, w * 0.035)
     dr.line([(ecx, gy), ridge_b], fill=roof[0], width=int(round(rw_)))
-    for (px_, py_) in ((ecx, gy), ridge_b):
+    for (px_, py_) in (((ecx, gy), ridge_b) if w >= 32 * s else ()):
         dr.rectangle([px_ - rw_ * 0.7, py_ - rw_ * 1.3, px_ + rw_ * 0.7, py_ + rw_ * 0.3], fill=roof[0])
     # seat
     dr.rectangle([min(e0, l0) - ov * 0.4, base, max(e1, l1) + ov * 0.4, base + max(2 * s, w * 0.02)],

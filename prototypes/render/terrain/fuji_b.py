@@ -139,7 +139,7 @@ def skirt_stands(img, lab, R, tod, s, line):
             ld.polygon(list(zip(cx_, cy_)) + [(cx_[-1] - sl * 0.4, cy_.max() + rise * s * 0.35), (cx_[0], cy_[0] + rise * s * 0.25)],
                        fill=lit_c)
         img.paste(lay, mask=mk)                                # clipped to the spur's own outline
-    forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=22 if tod != "night" else 24, seed=17,
+    forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=27 if tod != "night" else 28, seed=17,
                   clearings=0.32 if tod != "night" else 0.35, gullies=5)
 
 
@@ -264,8 +264,17 @@ def extras(style, mo):
             if not nt:
                 far_inks["wall"] = [P.mix(c, haze, 0.45) for c in P.ramp("#c8bca8", 3, 0.10, 0.06)]
             # onsen town (east = left): one calm band of joined facades, hotels 4-8 storeys
-            lit += kit.town_band(img, 0.04 * W, 0.20 * W, ground, 12 * s, far_inks, sun=SUN, night=nt,
-                                 lit=0.7 if not nt else 0.4, seed=8, blocks=(10, 24))
+            # onsen town (east = left): ryokan and hotels as stepped irimoya blocks of 2-4 storeys (photos: grey
+            # tile roofs, pale walls), hazed one step toward the far shore (was one white band of joined facades)
+            fin = dict(far_inks, wall=[P.mix(c, haze, 0.35 if not nt else 0.0) for c in plaster],
+                       roof=[P.mix(c, haze, 0.30 if not nt else 0.0) for c in tiles],
+                       wood=[P.mix(c, haze, 0.30 if not nt else 0.0) for c in timber], opening=(70, 70, 80) if not nt else (18, 16, 30))
+            rng_t = np.random.default_rng(81)
+            for k_, fx in enumerate(np.linspace(0.05, 0.19, 7)):
+                hx = (fx + rng_t.uniform(-0.006, 0.006)) * W
+                st = int(rng_t.integers(2, 5))
+                lit += detail_b.minka(img, hx, ground(hx) + 1 * s, rng_t.uniform(20, 28) * s, fin, sun=SUN, night=nt,
+                                      lit=0.6, rng=rng_t, flip=k_ % 2 == 1, storeys=st, tone=k_ % 3 == 2)
             # Kodachi village: irimoya houses grown on tiers among (spring-green) broadleaf trees
             green = [tuple(c) for c in R["_dem_forest"]]
             lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=10, sun=SUN, seed=9, tiers=2,
