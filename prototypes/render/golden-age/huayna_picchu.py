@@ -117,7 +117,8 @@ def canopy_rows(s, P, ramp, topf, x0, x1, rows, seed, lt, step=1, bump=(20, 32))
 def gorge(s, P, lt):
     """The far ridges of the Urubamba gorge (silhouettes), the river ribbon deep on the left, the PeruRail train."""
     # far ridges: steep forested spurs falling into the gorge, two value steps
-    f1 = [(-20, 250), (90, 228), (200, 262), (300, 248), (420, 300), (540, 340), (640, 400), (700, 440), (700, 800),
+    # c5 (audit-c4 #35: the far range climbed into the title box): its left end lowered below the title area
+    f1 = [(-20, 372), (90, 364), (200, 384), (300, 376), (420, 392), (540, 380), (640, 410), (700, 440), (700, 800),
           (-20, 800)]
     s.p(smooth_path(f1), P.ink("far", 1))
     for xa, xb, ya in []:  # (c2 draft: shaded spur wedges read as panels)
@@ -158,10 +159,16 @@ def horn(s, P, lt):
     s.p(smooth_path(face), P.ink("granite", 1))
     # c4: the parallel water-streak strips read as organ pipes (style c3 sev 3): two unequal facets split by one
     # diagonal, the lower-right in shade, and two diagonal ledges anchored at the face's left edge
+    # c5 (audit-c4 #29: a pale strip with two thin pale ledges read as organ pipes and sticks): four unequal facets
+    # with leaning boundaries -- a lit upper slab, the mid face, the lower-right in shade -- a notch step, and one
+    # broad diagonal ledge carrying cloud-forest green
     s.p(path([(1046, 304), (1062, 346), (1082, 386), (1100, 420), (1090, 520), (1070, 600), (1046, 650), (1040, 560),
               (1050, 440)]), P.ink("granite", 2))
-    for (xa, ya, xb, yb, th) in [(1006, 300, 1052, 360, 11), (1016, 430, 1078, 500, 13)]:
-        s.p(path([(xa, ya), (xb, yb), (xb, yb + th), (xa, ya + th * 0.6)]), P.ink("granite", 0))
+    s.p(path([(1012, 226), (1030, 262), (1044, 300), (1040, 352), (1026, 396), (1016, 372), (1006, 290)]),
+        P.ink("granite", 0))
+    s.p(path([(1050, 440), (1072, 470), (1094, 470), (1090, 520), (1064, 500)]), P.ink("granite", 1))
+    s.p(path([(1022, 452), (1046, 474), (1072, 504), (1092, 524), (1090, 544), (1064, 530), (1040, 506),
+              (1024, 484)]), P.ink("broadleaf", 1))
     # canopy: the sunlit crowns along the west skyline and the east ridge as scalloped bands hung from the skyline
     # (each scallop a crown >= grain), the canopy's lumpy texture without loose squiggles
     scallop_band(s, top, 790, 968, 34, P.ink("broadleaf", 0), seed=3)
@@ -319,18 +326,23 @@ def terraces_near(s, P, H, lt):
     retaining walls (lit faces, a shaded run where the wall turns), the lowest tread the calm foot."""
     # c4: three equal parallel bands read as ruled strips (style c3 sev 2): unequal tread depths, each terrace its
     # own curvature and wall height
+    # c5 (audit-c4 #32: still three straight parallel bands): four terraces of unequal depth, each a curved contour
+    # (flat under the Guardhouse, bending down to the left), with its own sway and a wall that grows toward the bend
     def edge(i):
-        y0 = 744 + (0, 74, 196)[i]
-        k = (1.0, 1.18, 1.4)[i]
-        return [(1640, y0 - 30), (1400, y0), (1100, y0 + 30 * k), (800, y0 + 70 * k), (500, y0 + 120 * k),
-                (200, y0 + 180 * k), (-40, y0 + 240 * k)]
-    for i in range(3):
+        y0 = 744 + (0, 58, 150, 236)[i]
+        k = (1.0, 1.12, 1.3, 1.5)[i]
+        pts = []
+        for x in range(1640, -41, -60):
+            t = (1640 - x) / 1680.0
+            pts.append((x, y0 - 30 + 270 * k * t ** 1.7 + 7 * math.sin(x / 140.0 + i * 1.7)))
+        return pts
+    for i in range(4):
         e = edge(i)
         s.p(smooth_path(e, close=False) + f" L-40,{H + 20} L1640,{H + 20} Z", P.ink("meadow", 1))
-        wall = [(x, y + (22, 30, 18)[i]) for x, y in e]
+        wall = [(x, y + (14, 22, 16, 26)[i] * (0.7 + 0.7 * (1640 - x) / 1680.0)) for x, y in e]
         s.p(smooth_path(e, close=False) + " " + " ".join(f"L{x:.1f},{y:.1f}" for x, y in wall[::-1]) + " Z",
             P.ink("stone", 1))
-        s.p(smooth_path(wall, close=False) + f" L-40,{H + 20} L1640,{H + 20} Z", P.ink("meadow", 1 if i < 2 else 0))
+        s.p(smooth_path(wall, close=False) + f" L-40,{H + 20} L1640,{H + 20} Z", P.ink("meadow", 1 if i < 3 else 0))
 
 
 def build(mode, W, H):
