@@ -536,10 +536,22 @@ def build(mode, W, H):
         with galib.mark(s, "lantern-glow", "lights"):
             galib.glow(s, 186, 918 - 92 * 0.58, 12, "#ffcf6a", 0.3, steps=2)
     # framing Japanese maple at the right edge (Cardinaux's dark articulated frame, here in autumn red)
-    # fallen maple leaves drifting on the turf under it (outside the calm foot)
-    kf.flower_drift(s, 1195, 1390, 935, 22, I, seed=610, n=40, cols=[I["maple"]["mid"], I["maple"]["shade"], I["maple2"]["mid"]],
-                    r=(2.4, 3.4))
-    kf.flower_drift(s, 1190, 1300, 972, 10, I, seed=611, n=20, cols=[I["maple"]["mid"], I["maple"]["shade"]], r=(3.0, 4.0))
+    # fallen maple leaves drifting on the turf under it (outside the calm foot): small five-pointed leaves
+    lq = random.Random(610)
+    for k in range(46):
+        u = lq.random()
+        x_ = 1195 + 200 * u + lq.gauss(0, 10)
+        y_ = 930 + 55 * lq.random() ** 0.8 + lq.gauss(0, 3)
+        if x_ < 1188:
+            continue
+        r_ = lq.uniform(2.6, 3.8) * (1 + 0.3 * (y_ - 930) / 55)
+        a0 = lq.uniform(0, 6.28)
+        pts = []
+        for j in range(10):
+            a = a0 + math.pi * j / 5
+            rr = r_ if j % 2 == 0 else r_ * 0.45
+            pts.append((x_ + math.cos(a) * rr, y_ + math.sin(a) * rr * 0.6))
+        s.p(path(pts), lq.choice([I["maple"]["mid"], I["maple"]["shade"], I["maple2"]["mid"]]))
     kf.broadleaf(s, 1345, 990, 380, I["frame"], lt, random.Random(600), kind="maple")
 
     # ---- birds (motion) over the lake
