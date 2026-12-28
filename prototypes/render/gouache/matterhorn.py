@@ -31,7 +31,7 @@ PAL = {
         sky=['#0b1130', '#0f1738', '#141f43', '#1a284f', '#21315b', '#283b67'],
         sun=None, cloud='#34446f', cloud_sh='#2b3963', cloud_sh2='#243158',
         far='#2b3a63', far_sh='#24325a', far_snow='#7b8ab8',
-        lit='#3a3f68', lit2='#33385f', shade='#262c52', shade2='#212749', top='#2c2f55',
+        lit='#4f5689', lit2='#474d7f', shade='#262c52', shade2='#212749', top='#3d4173',
         snow='#d9e2f6', snow_sh='#8e9dcc', glacier='#b9c6e8', glacier_sh='#7c8bbd',
         lip='#1f2640', lip2='#1a2038', rifel='#121a2c', rifel2='#0d1422', rifel_lit='#182238',
         slope='#1d2540', slope2='#192038', slope3='#151b31',
