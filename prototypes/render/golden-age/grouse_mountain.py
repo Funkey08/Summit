@@ -231,9 +231,10 @@ def build(mode, W, H):
                 xx = x + hr.uniform(0, 20)
                 while xx < x + run - 12:
                     n = hr.randint(2, 5)
+                    hc = hr.uniform(6, 8)  # one wall height per cluster: a calm sloped eave line, no sliver steps
                     hs = []
                     for j in range(n):
-                        w, h = hr.uniform(8, 11), hr.uniform(6, 8)
+                        w, h = hr.uniform(8, 11), hc + 0 * hr.uniform(6, 8)
                         hs.append((xx, w, h, yb_of(xx)))
                         xx += w
                     # one facade polygon and one roof polygon per cluster (no seams between touching houses)
@@ -319,7 +320,7 @@ def build(mode, W, H):
     s.rect(180, SHORE - 44, 40, 26, c["deck"])
     s.rect(194, SHORE - 56, 8, 12, c["hull_red"])
     for x in (30, 80, 130):
-        s.p(path([(x, SHORE - 18), (x + 2, SHORE - 18), (x + 18, SHORE - 48), (x + 16, SHORE - 48)]), c["steel_dk"])
+        s.p(path([(x, SHORE - 18), (x + 4, SHORE - 18), (x + 20, SHORE - 48), (x + 16, SHORE - 48)]), c["steel_dk"])
     # SeaBus crossing (34 m at ~1 km: 70 px): the low white double-ended ferry
     sbx, sby = 1120, 678
     s.p(smooth_path([(sbx - 40, sby), (sbx + 40, sby), (sbx + 36, sby + 8), (sbx - 36, sby + 8)]), c["deck"] if not night else "#3a4070")
