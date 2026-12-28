@@ -257,7 +257,7 @@ def build(mode, W, H):
         x_ = sx + ox
         kr.crevasse_field(s, x_, cf(x_) + oy, w_, h_, I_ice["crev2"] if ox < -100 else I_ice["crev"], 60 + sd,
                           rows=2 + sd % 2, bow=0.08, lean=(x_ - sx) / 900.0, thick=(2.0, 3.0))
-    kr.icefall(s, sx + 30, cf(sx + 30) + 120, cf(sx + 30) + 190, 40, 70, I_ice["ser"], I_ice["sers"], 7)
+    # (c3: an ice fall of stepped serac rows read as a ladder of boxes at app size; dropped)
     s.add("</g>")
     # Gibraltar Rock: a ragged dark rock band right of the crown, falling along its cleaver (no pasted slab)
     gx = dxm(875)
@@ -333,7 +333,7 @@ def build(mode, W, H):
     kr.stand(s, -10, 1610, lambda x: near_y(x) + 0.5 * (WATER - 8 - near_y(x)) + 10, KI["fir_mid"], 42, h=(38, 72),
              step=(9, 16), hemlock_share=0.3, gaps=0.06, taper=30)
     kr.stand(s, -10, 1610, lambda x: WATER - 6, KI["fir_near"], 43, h=(55, 112), step=(11, 20), hemlock_share=0.35,
-             gaps=0.07, snags=6, Isnag=KI["snag"], taper=30)
+             gaps=0.07, snags=3, Isnag=KI["snag"], taper=30)
     # the thin far-shore meadow at the water, with low shrub humps at the trees' feet
     s.p(path([(-10, WATER - 6)] + [(x, WATER - 7 + 1.5 * math.sin(x / 31.0)) for x in range(0, 1601, 40)]
              + [(1610, WATER - 6), (1610, WATER + 2), (-10, WATER + 2)]), c["meadow"])
@@ -415,7 +415,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.plants_drift(s, "lupine", 330, 945, 190, 60, lambda y: 40 + (y - 880) * 0.55, KI["lupine"], 21, n=11)
     kr.plants_drift(s, "paintbrush", 470, 925, 130, 26, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=7)
     # two hikers on the boardwalk (bigger than true is fine) and a black-tailed deer grazing beyond the knoll
-    kr.deer(s, 640, 912, 46, KI["deer"], 4, facing=1, light=lt, grazing=True)
+    kr.deer(s, 690, 920, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
     coats = KI["coats"]
     kr.hiker(s, 395, 879, 66, KI["hike"], 1, coats[0][0], coats[0][1], facing=1, light=lt)
     kr.hiker(s, 318, 866, 60, KI["hike"], 2, coats[1][0], coats[1][1], facing=1, light=lt)
@@ -424,7 +424,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.rock(s, 1290, 900, 130, 78, rk, 13, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
     kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
     kr.rock(s, 1520, 980, 160, 90, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
-    kr.marmot(s, 1300, 900 - 78 * 0.8 + 6, 44, KI["marmot"], 9, facing=-1, light=lt)
+    kr.marmot(s, 1296, 852, 44, KI["marmot"], 9, facing=-1, light=lt)
     kr.subalpine_fir(s, 1480, bank_y(1480) + 10, 300, KI["fir_bank"], 931, lt)
     kr.hemlock(s, 1575, bank_y(1575) + 12, 230, KI["fir_bank"], 932, lt)
     kr.huckleberry(s, 1440, bank_y(1440) + 16, 70, 30, KI["huck"], 41, lt)

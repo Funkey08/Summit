@@ -253,15 +253,20 @@ def paintbrush(svg, x, y, h, I, seed, light=1):
             ly = y - hh * g.uniform(0.2, 0.5)
             d = 1 if (j + k) % 2 else -1
             svg.p(path([(sx, ly), (sx + d * hh * 0.16, ly - hh * 0.12), (sx + d * hh * 0.05, ly - hh * 0.02)]), I["leaf2"])
-        bw, bh = hh * 0.14, hh * 0.38
-        cy = y - hh * 0.8
-        svg.p(smooth_path([(tx - bw, cy + bh * 0.35), (tx - bw * 0.9, cy - bh * 0.1), (tx - bw * 0.3, cy - bh * 0.5),
-                           (tx, cy - bh * 0.62), (tx + bw * 0.35, cy - bh * 0.45), (tx + bw, cy), (tx + bw * 0.7, cy + bh * 0.4)]),
-              I["shade"])
-        for (ox, oy, rr, ink) in [(-0.4, 0.05, 0.55, "mid"), (0.35, -0.05, 0.5, "mid"), (0.1 * light, -0.3, 0.45, "lit"),
-                                  (0.45 * light, -0.12, 0.35, "lit")]:
-            svg.p(path([(tx + ox * bw - bw * rr * 0.6, cy + oy * bh + bh * 0.15), (tx + ox * bw, cy + oy * bh - bh * rr * 0.5),
-                        (tx + ox * bw + bw * rr * 0.6, cy + oy * bh + bh * 0.15)]), I[ink])
+        # c3 (2x look: round bract heads read as tulips): a slim spike of small pointed bracts in tiers, green
+        # below turning magenta upward, the top tuft brightest
+        bw = hh * 0.075
+        nb = 5
+        for k in range(nb):
+            t = k / (nb - 1)
+            by = y - hh * (0.62 + 0.36 * t)
+            ww = bw * (1.0 - 0.45 * t)
+            bl = hh * 0.13 * (1.0 - 0.3 * t)
+            for d in (-1, 1):
+                ink = I["shade"] if t < 0.3 else (I["lit"] if d == light else I["mid"])
+                ax = tx + d * ww * 0.25
+                svg.p(path([(ax - ww * 0.5, by + bl * 0.3), (ax + d * ww * 0.8, by - bl * 0.75), (ax + ww * 0.5, by + bl * 0.3)]), ink)
+        svg.p(path([(tx - bw * 0.35, y - hh * 0.95), (tx, y - hh * 1.06), (tx + bw * 0.35, y - hh * 0.95)]), I["lit"])
 
 
 def avalanche_lily(svg, x, y, h, I, seed, light=1):
@@ -358,19 +363,22 @@ def deer(svg, x, y, s, I, seed, facing=1, light=1, grazing=False):
         ink = I["dark"] if k else I["mid"]
         svg.p(path([(px_ - lw, y - s * 0.55), (px_ + lw, y - s * 0.55), (px_ + lw * 0.6 + f * k * s * 0.1, y),
                     (px_ - lw * 0.6 + f * k * s * 0.1, y)]), ink)
-    body = [(x - f * bl * 0.48, y - s * 0.95), (x - f * bl * 0.1, y - s * 1.0), (x + f * bl * 0.4, y - s * 1.02),
-            (x + f * bl * 0.47, y - s * 0.7), (x + f * bl * 0.25, y - s * 0.52), (x - f * bl * 0.3, y - s * 0.52),
-            (x - f * bl * 0.5, y - s * 0.7)]
+    # c3 (a flat slab read as a table): a barrel body with a dipped back, a deep chest and a rounded rump
+    body = [(x - f * bl * 0.5, y - s * 0.92), (x - f * bl * 0.2, y - s * 1.0), (x + f * bl * 0.1, y - s * 0.94),
+            (x + f * bl * 0.36, y - s * 1.0), (x + f * bl * 0.5, y - s * 0.82), (x + f * bl * 0.36, y - s * 0.5),
+            (x + f * bl * 0.05, y - s * 0.54), (x - f * bl * 0.3, y - s * 0.56), (x - f * bl * 0.52, y - s * 0.72)]
     svg.p(smooth_path(body), I["mid"])
     svg.p(smooth_path([(x - f * bl * 0.45, y - s * 0.94), (x + f * bl * 0.38, y - s * 1.0), (x + f * bl * 0.3, y - s * 0.86),
                        (x - f * bl * 0.35, y - s * 0.84)]), I["lit"])
     svg.p(smooth_path([(x - f * bl * 0.3, y - s * 0.6), (x + f * bl * 0.25, y - s * 0.56), (x + f * bl * 0.1, y - s * 0.52),
                        (x - f * bl * 0.28, y - s * 0.53)]), I["dark"])
     # neck + head (raised, or lowered when grazing)
-    nx, ny = x + f * bl * 0.42, y - s * 0.95
-    hx, hy = (nx + f * s * 0.25, ny - s * 0.45) if not grazing else (nx + f * s * 0.35, y - s * 0.2)
-    svg.p(path([(nx - f * s * 0.08, ny + s * 0.05), (nx + f * s * 0.1, ny + s * 0.15), (hx + f * s * 0.05, hy + s * 0.08),
-                (hx - f * s * 0.08, hy - s * 0.05)]), I["mid"])
+    nx, ny = x + f * bl * 0.4, y - s * 0.9
+    hx, hy = (nx + f * s * 0.22, ny - s * 0.5) if not grazing else (nx + f * s * 0.35, y - s * 0.2)
+    svg.p(smooth_path([(nx - f * s * 0.14, ny + s * 0.02), (nx + f * s * 0.16, ny + s * 0.2), (hx + f * s * 0.07, hy + s * 0.1),
+                       (hx - f * s * 0.06, hy - s * 0.04), (nx - f * s * 0.04, ny - s * 0.12)]), I["mid"])
+    svg.p(smooth_path([(nx + f * s * 0.02, ny + s * 0.12), (nx + f * s * 0.14, ny + s * 0.18), (hx + f * s * 0.06, hy + s * 0.14),
+                       (hx + f * s * 0.02, hy + s * 0.1)]), I["lit"] if f == light else I["dark"])
     svg.p(path([(hx - f * s * 0.08, hy - s * 0.06), (hx + f * s * 0.28, hy + s * 0.04), (hx + f * s * 0.27, hy + s * 0.1),
                 (hx - f * s * 0.02, hy + s * 0.12)]), I["mid"])
     svg.p(blob(hx + f * s * 0.28, hy + s * 0.07, s * 0.035, s * 0.03, g, n=6, jitter=0.05), I["dark"])
@@ -476,15 +484,19 @@ def crevasse_field(svg, cx, cy, w, h, ink, seed, rows=4, bow=0.12, lean=0.0, thi
         xx = cx - w / 2 + lean * (yy - cy)
         end = cx + w / 2 + lean * (yy - cy)
         while xx < end:
-            L = g.uniform(0.18, 0.4) * w * (0.7 + 0.5 * t)
+            # c3 (lead look: short deep arcs read as rows of smiles): long, shallow, tapering slits of unequal
+            # length, each with a slight tilt, their row y jittered so they never line up
+            L = g.uniform(0.3, 0.65) * w * (0.7 + 0.5 * t)
             if xx + L > end:
                 L = end - xx
-            if L > 7:
-                th = g.uniform(*thick) * (0.75 + 0.4 * t)
-                b = bow * L * g.uniform(0.7, 1.3)
-                svg.p(f"M{xx:.1f},{yy:.1f} Q{xx + L / 2:.1f},{yy + b * 2:.1f} {xx + L:.1f},{yy:.1f} "
-                      f"Q{xx + L / 2:.1f},{yy + b * 2 + th * 2:.1f} {xx:.1f},{yy:.1f} Z", ink)
-            xx += L + g.uniform(0.06, 0.2) * w
+            if L > 10:
+                th = g.uniform(*thick) * (0.7 + 0.4 * t)
+                b = bow * 0.5 * L * g.uniform(0.5, 1.2)
+                y0_ = yy + g.uniform(-4, 4)
+                tl = g.uniform(-0.06, 0.06) * L
+                svg.p(f"M{xx:.1f},{y0_:.1f} Q{xx + L / 2:.1f},{y0_ + b * 2:.1f} {xx + L:.1f},{y0_ + tl:.1f} "
+                      f"Q{xx + L * 0.55:.1f},{y0_ + b * 2 + th * 2:.1f} {xx:.1f},{y0_:.1f} Z", ink)
+            xx += L + g.uniform(0.1, 0.3) * w
 
 
 def icefall(svg, cx, y0, y1, w0, w1, lit, shade, seed):
