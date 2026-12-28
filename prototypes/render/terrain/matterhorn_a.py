@@ -298,6 +298,13 @@ def extras(style, mo):
         # the hero from the DEM (rib crests one lit step, gullies one shade step, sparse lit strata)
         from tlib import hero_a
         img = hero_a.hero_detail(img, sc, lab, style, box=(0.30, 0.18, 1.0, 0.64), dmin=2500.0, seed=5, log=print)
+        # c5 (audit-c4: a pale see-through rectangle on the left slope, x 0-90 y 395-585): the near crag crossed a
+        # haze-band border there; one haze step for the whole left slope
+        _sel = np.zeros(lab.shape, bool)
+        _sel[int(0.47 * H):int(0.72 * H), : int(0.115 * W)] = True
+        _ref = np.zeros(lab.shape, bool)
+        _ref[int(0.44 * H):int(0.74 * H), : int(0.30 * W)] = True
+        img = hero_a.unify_haze(img, lab, _sel, ref=_ref & ~_sel, log=print)
         GROUND_SH["tod"] = tod
         GROUND_SH["ground"] = P.mix(R["meadow_alpine"][0], (20, 24, 52), 0.45)
         GROUND_SH["tuft"] = R["meadow_alpine"][0]
@@ -427,7 +434,9 @@ def extras(style, mo):
                 night.lamp(img, hx - hw * 0.9, hb + 2 * s, 16 * s)
         # --- water: broken waterline + glints (day) / streaks under lit windows (night)
         lay = mo.layer(img)
-        water.waterline(lay, wat, R["water_lake"][2], R["water_lake"][0], seed=3, calm=0.6)
+        # c5 (audit-c4: a pale hairline outlined the peninsula at night): the night waterline in the lake's mid ink
+        water.waterline(lay, wat, R["water_lake"][2] if not is_night else R["water_lake"][1], R["water_lake"][0],
+                        seed=3, calm=0.6)
         if not is_night:
             water.glints(lay, wat, 0.42 * W, (250, 250, 240), n=12, spread=0.08, seed=5, depth=(0.3, 1.0))
         else:

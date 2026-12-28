@@ -48,6 +48,69 @@ def _clean(m, s, min_app=40, open_app=2):
     return m
 
 
+def unify_haze(img, lab, sel, log=None, mats=(T.ROCK,), ref=None):
+    """Land pixels of `mats` in `sel` take the colour of the region's dominant (tone, haze) label of the same
+    material: a near crag cut by a band border (a ray-cast distance/normal jump where the near DEM was pressed flat)
+    reads as a pale see-through box otherwise."""
+    W, H = img.size
+    terr = (lab > 0) & (lab < T.SKY0) & (lab != T.WATER_L)
+    li = lab.astype(np.int32) - 1
+    mat = np.where(terr, li // (3 * T.NH), -1)
+    sel = sel & terr & np.isin(mat, mats)
+    if sel.sum() < 100:
+        return img
+    a = np.array(img.convert("RGB"))
+    pal = _palette(a, lab, np.unique(lab[terr]))
+    n = 0
+    for mi in mats:
+        ms = sel & (mat == mi)
+        if ms.sum() < 100:
+            continue
+        L0 = int(np.bincount(lab[ms if ref is None else (ref & terr & (mat == mi))].astype(np.int64)).argmax())
+        if L0 not in pal:
+            continue
+        for L in np.unique(lab[ms]):
+            L = int(L)
+            if L == L0 or L not in pal:
+                continue
+            m = ms & (lab == L) & np.all(a == np.array(pal[L], np.uint8)[None, None, :], axis=2)
+            a[m] = pal[L0]
+            n += int(m.sum())
+    if log:
+        log(f"    hero_detail unify: {n} px")
+    return Image.fromarray(a)
+
+
+def _unused_unify_haze(img, lab, sel, log=None):
+    """Land pixels in `sel` take the colour of their (material, tone) at the region's dominant haze step: a near
+    crag cut by a haze-band border (a ray-cast distance jump) reads as a pale see-through box otherwise."""
+    W, H = img.size
+    terr = (lab > 0) & (lab < T.SKY0) & (lab != T.WATER_L)
+    sel = sel & terr
+    if sel.sum() < 100:
+        return img
+    a = np.array(img.convert("RGB"))
+    li = lab.astype(np.int32) - 1
+    hz = li % T.NH
+    h0 = int(np.bincount(hz[sel], minlength=T.NH).argmax())
+    labs = np.unique(lab[sel])
+    pal = _palette(a, lab, np.unique(lab[terr]))
+    n = 0
+    for L in labs:
+        L = int(L)
+        if (L - 1) % T.NH == h0 or L not in pal:
+            continue
+        L2 = L - ((L - 1) % T.NH) + h0
+        if L2 not in pal:
+            continue
+        m = sel & (lab == L) & np.all(a == np.array(pal[L], np.uint8)[None, None, :], axis=2)
+        a[m] = pal[L2]
+        n += int(m.sum())
+    if log:
+        log(f"    unify_haze: {n} px to haze step {h0}")
+    return Image.fromarray(a)
+
+
 def hero_detail(img, sc, lab, style, box=None, mats=(T.SNOW, T.ROCK), dmin=0.0, rib_q=(13.0, 86.0),
                 sigma_app=5.5, strata=True, stride_app=(9.0, 6.0), strata_keep=0.42, snow_lit=False, seed=5,
                 min_app=40, log=None, extra=None):
