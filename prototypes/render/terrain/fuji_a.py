@@ -451,7 +451,7 @@ def extras(style, mo):
         # c5 (audit-c4: Fuji was flat planes, coarser than the houses): Berann's calm fine detail on the cone from
         # the DEM (gully shade steps in the snow, lit rib crests and sparse strata on the scree cone)
         from tlib import hero_a
-        img = hero_a.hero_detail(img, sc, lab, style, box=(0.30, 0.14, 1.0, 0.52), dmin=8000.0, seed=7, snow_lit=True, log=print)
+        img = hero_a.hero_detail(img, sc, lab, style, box=(0.30, 0.14, 1.0, 0.52), dmin=8000.0, seed=7, snow_lit=True, rib_q=(18.0, 80.0), log=print)
         line = far_shore(img, lab, R, tod, s)
         img = middle_ground(img, sc, lab, R, style, tod, s, line)
         # (fuji.py's library skirt stands are replaced by the middle-ground tree field)
