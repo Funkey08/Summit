@@ -403,6 +403,18 @@ def mountain_steps(img, sc, lab, style, s):
     a = np.array(img.convert("RGB")).astype(np.float32)
     a[m] = a[m] * 0.68 + np.array((238, 214, 196), np.float32) * 0.32
     a[sh] = a[sh] * 0.75 + np.array((58, 42, 70), np.float32) * 0.25
+    # c4: one shade step on the glaciers' turned-away faces (broad, smoothed, large pieces only: no blobs)
+    snow = matl == T.SNOW
+    if snow.any():
+        nl2 = ndi.uniform_filter(nl, int(13 * s))
+        q2 = np.percentile(nl2[snow], 26)
+        gs = snow & (nl2 < q2)
+        gs = ndi.binary_opening(gs, np.ones((int(6 * s), int(6 * s)), bool))
+        lb, n = ndi.label(gs)
+        if n:
+            sz = ndi.sum(np.ones_like(lb), lb, np.arange(1, n + 1))
+            gs = np.isin(lb, np.nonzero(sz >= 500 * s * s)[0] + 1)
+        a[gs] = a[gs] * 0.86 + np.array((120, 140, 196), np.float32) * 0.14
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
