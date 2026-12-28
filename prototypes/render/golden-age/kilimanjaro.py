@@ -416,6 +416,18 @@ def build(mode, W, H):
         yy = fr_.uniform(fb0 + 6, fb1 - 4)
         ka.forest_crown(s, gx_, yy, fr_.uniform(3.6, 6.0), [A["banana"][1], A["banana"][2], A["banana"][3], A["forest"][3], A["forest"][4]], fr_, LX)
         gx_ += fr_.uniform(7, 16)
+    # c4 polish (the farm belt read as an empty dark band at 2x): banana and coffee groves as clumps of many small
+    # crowns in two greens round the homesteads, lit on the sun side, gaps of open field between (own rng)
+    gr2 = random.Random(5150)
+    gpal = [[A["banana"][0], A["banana"][1], A["banana"][2], A["forest"][3], A["forest"][4]],
+            [A["coffee"][0], A["coffee"][1], A["coffee"][2], A["forest"][3], A["forest"][4]]]
+    for _ in range(64):
+        cx_, cy_ = gr2.uniform(-10, 1610), gr2.uniform(fb0 + 10, fb1 - 4)
+        k_ = (cy_ - fb0) / max(1.0, fb1 - fb0)
+        pal_ = gpal[gr2.random() < 0.45]
+        for _j in range(gr2.randint(8, 18)):
+            ka.forest_crown(s, cx_ + gr2.gauss(0, 16 + 14 * k_), cy_ + gr2.uniform(-4, 4),
+                            gr2.uniform(3.6, 5.8) * (0.8 + 0.5 * k_), pal_, gr2, LX)
     for k in range(16):
         hx_ = fr_.uniform(20, 1580)
         hy_ = fr_.uniform(fb0 + 16, fb1 - 2)
@@ -443,6 +455,18 @@ def build(mode, W, H):
     crowns = ([(x, 727 - max(0.0, 5 * math.sin(x / 7.3) + 4 * math.sin(x / 23.0) + 5 * math.sin(x / 97.0))) for x in range(-16, 1617, 8)]
               + [(x, 745 + 3 * math.sin(x / 13.0) + 2 * math.sin(x / 41.0)) for x in range(1616, -17, -16)])
     s.p(path(crowns), A["forest"][3])   # c3: in the farm belt's own ink (tree2 read as a dark ruled stripe at dawn)
+    # c4 polish: the hedge read as an empty dark strip at 2x; it now carries broken runs of lit grove crowns
+    gr3 = random.Random(5151)
+    hx3 = -10.0
+    while hx3 < 1610:
+        run = gr3.uniform(30, 120)
+        if gr3.random() < 0.7:
+            pal_ = gpal[gr3.random() < 0.4]
+            xq = hx3
+            while xq < hx3 + run:
+                ka.forest_crown(s, xq, gr3.uniform(728, 740), gr3.uniform(3.8, 5.6), pal_, gr3, LX)
+                xq += gr3.uniform(4, 9)
+        hx3 += run + gr3.uniform(20, 90)
 
     def crown(x, y, r, col):
         for dx, dy, k in [(-r * 0.7, 0.15, 0.75), (r * 0.7, 0.2, 0.7), (0, -0.55, 1.0)]:
