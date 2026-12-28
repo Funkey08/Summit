@@ -49,6 +49,18 @@ DUSK = dict(DAY, sun_az=275, sun_alt=6,  # alpenglow on the face at sunset (the 
             sky=[(84, 96, 172), (150, 136, 196), (226, 170, 180), (250, 202, 168), (252, 230, 200)],
             haze=(214, 190, 206), river=(150, 140, 190), river_line=(252, 214, 196))
 
+# c4: Half Dome is the clear hero: two calm planes (one lit, one shaded) within ~650 m of the summit; the cliffs
+# around it pulled toward one quiet grey so the dome holds the strongest contrast
+_HERO = dict(latlon=(37.7459, -119.5332), r=650, h_min=1750, sun_az=200, sun_alt=50, smooth=0.03, amt=0.8,
+             lit_h=1850, lit_fade=380.0,
+             # the sheer face as seen from Glacier Point (traced from the c4 first light test), offsets from the summit
+             face_poly=[(-22, 3), (32, 0), (72, 18), (67, 103), (32, 183), (-28, 273), (-68, 363), (-78, 403),
+                        (-168, 403), (-128, 273), (-68, 133)])
+DAY["hero"] = dict(_HERO, lit=(240, 230, 210), shade=(132, 134, 166), quiet=dict(col=(170, 168, 156), amt=0.45, h_min=1450))
+NIGHT["hero"] = dict(_HERO, lit=(168, 176, 222), shade=(54, 58, 98), quiet=dict(col=(50, 56, 86), amt=0.45, h_min=1450))
+DUSK["hero"] = dict(_HERO, sun_az=275, sun_alt=6, lit=(255, 192, 150), shade=(118, 100, 158),
+                    quiet=dict(col=(170, 150, 170), amt=0.4, h_min=1450))
+
 # raised valley-floor meadow (poster licence) with the Merced winding across it
 _CX = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 _CY = [0.79, 0.80, 0.805, 0.80, 0.795, 0.79]

@@ -192,6 +192,52 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
         # hero pyramid keeps the strongest value contrast (lower contrast, smaller visual share)
         m = terr & (dist < sc.d_s * cn["frac"]) & (h > cn["h_min"])
         col[m] = mix(col[m], np.array(cn["col"], float), cn["amt"])
+    hero = st.get("hero")
+    if hero:
+        # c4 (Half Dome): the landmark as two calm planes (one lit, one shaded, by a smoothed sun term) inside a radius
+        # of its summit; the rest of the rock is pulled toward one quiet tone so the hero has the strongest contrast
+        from scipy import ndimage as ndi
+        lat0, lon0 = hero["latlon"]
+        la, lo = np.nan_to_num(sc.lat, nan=0.0), np.nan_to_num(sc.lon, nan=0.0)
+        rr_ = np.hypot((lo - lon0) * math.cos(math.radians(lat0)) * 111320.0, (la - lat0) * 110540.0)
+        dome = terr & (rr_ < hero["r"]) & (h > hero["h_min"])
+        lam_h = F.light(sc, hero["sun_az"], hero["sun_alt"])
+        k_ = max(3, int(hero.get("smooth", 0.012) * W))
+        lam_h = ndi.uniform_filter(np.nan_to_num(lam_h).astype(np.float32), k_)
+        sp = hero.get("split", "median")
+        thr = float(np.median(lam_h[dome])) if (sp == "median" and dome.any()) else float(sp if sp != "median" else 0.5)
+        print(f"    hero px {dome.sum()}, split {thr:.2f}")
+        lit = dome & (lam_h >= thr)
+        shd = dome & ~lit
+        fp = hero.get("face_poly")
+        if fp:
+            # hand-traced face (offsets from the summit pixel in 1280-wide units): shade inside, lit dome outside;
+            # both fade in with height (no horizontal cut where the hero region ends)
+            from PIL import Image as _I, ImageDraw as _D
+            u_ = W / 1280.0
+            sx_, sy_ = sc.summit_x * W, sc.summit_y * H
+            pm = _I.new("L", (W, H), 0)
+            _D.Draw(pm).polygon([(sx_ + a * u_, sy_ + b * u_) for a, b in fp], fill=255)
+            inside = np.asarray(pm) > 0
+            wl = np.clip((h - hero.get("lit_h", 2050)) / hero.get("lit_fade", 250.0), 0, 1)
+            ws = np.clip((h - hero["h_min"]) / 200.0, 0, 1)
+            q = hero.get("quiet")
+            if q:
+                qm = terr & (h > q["h_min"]) & (dist < sc.d_s * q.get("dfar", 3.0))
+                col[qm] = mix(col[qm], np.array(q["col"], float), q["amt"])
+            a = hero.get("amt", 0.8)
+            sm = dome & inside
+            lm = dome & ~inside
+            col[sm] = mix(col[sm], np.array(hero["shade"], float), a * ws[sm])
+            col[lm] = mix(col[lm], np.array(hero["lit"], float), a * wl[lm])
+            hero = None
+        q = hero.get("quiet") if hero else None
+        if q:
+            qm = terr & ~dome & (h > q["h_min"]) & (dist < sc.d_s * q.get("dfar", 3.0))
+            col[qm] = mix(col[qm], np.array(q["col"], float), q["amt"])
+        if hero:
+            col[lit] = mix(col[lit], np.array(hero["lit"], float), hero.get("amt", 0.8))
+            col[shd] = mix(col[shd], np.array(hero["shade"], float), hero.get("amt", 0.8))
     # distance haze in a few steps
     hz = np.digitize(dist, np.array(st["haze_km"]) * 1000.0)
     ha = np.array(st["haze_amt"])[hz]
