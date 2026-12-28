@@ -9,8 +9,11 @@ moon, stars and warm yellow paper behind window holes. Matches the app's field-n
 - `paper.py`: shared library (Scene of polygon pieces, supersampled render with per-piece shadow
   masks, geometry helpers, ridge loader from extension/data/mountains/<id>.json).
 - `fuji.py`, `matterhorn.py`, `kilimanjaro.py`, `everest.py`, `ama-dablam.py`, `table-mountain.py`, `half-dome.py`,
-  `denali.py`, `rainier.py`, `aoraki.py`: one script per peak with NOON, NIGHT and DAWN palettes (later peaks reuse
-  helpers from `everest.py`/`denali.py`: `smooth`, `runs`, `slope_shade`, `yak`, `spruce`).
+  `denali.py`, `rainier.py`, `aoraki.py`, `mount-kenya.py`, `teide.py`: one script per peak with NOON, NIGHT and DAWN
+  palettes (later peaks reuse helpers from `everest.py`/`denali.py`: `smooth`, `runs`, `slope_shade`, `yak`, `spruce`).
+  `DAWN` carries `dawn=True`, which draws a low sun at the horizon glow (behind the land on some peaks).
+- Shading rule: shade is cut as straight-edged planes per face, snow ends parallel to the skyline with blunt
+  triangular glacier tongues; round shade lobes and sine-modulated rock cards read as blobs.
 - `export_look.py`: copies the app crops into `assets/looks/g-papercut/` (summit-looks/1).
 
 Run (deterministic, ~1-3 s per peak):
