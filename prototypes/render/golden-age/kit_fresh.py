@@ -145,7 +145,9 @@ def stand(s, x0, x1, ground, K, lt, seed, h=(26, 44), rows=4, kinds=("arolla", "
                     kind, KK = "larch", Kl
                 hh = rng.uniform(*h) * sc
                 if depth > 0.5:     # back rows: a step darker (aerial depth in shade)
-                    KK = dict(KK, lit=KK["mid"], mid=KK["shade"], shade=KK["deep"])
+                    # back rows: one-ink spires on the dark under-mass (only their silhouettes read at this depth;
+                    # lit facets this small turned into specks)
+                    KK = dict(KK, lit=KK["shade"], mid=KK["shade"], shade=KK["shade"])
                 conifer(s, x, ground(x) + dy + rng.uniform(-2, 3) + (front_drop if r == rows - 1 else 0) * 0.3, hh, KK, lt, rng,
                         kind=kind, lean=rng.uniform(-0.03, 0.03))
             x += step * rng.uniform(0.7, 1.25)
@@ -407,7 +409,7 @@ def tuft(s, x, y, h, K, lt, rng, blades=None):
             a = rng.uniform(-0.75, 0.75) + (0.1 * lt if layer else 0)
             hh = h * rng.uniform(0.6, 1.0) * (0.85 if layer else 1)
             bx = x + rng.uniform(-h * 0.18, h * 0.18)
-            bw = max(ACC * 0.6, h * 0.09)
+            bw = max(ACC * 0.9, h * 0.10)
             tx, ty = bx + math.sin(a) * hh, y - math.cos(a) * hh
             s.p(path([(bx - bw, y + 0.5), (tx, ty), (bx + bw, y + 0.5)]), col)
 

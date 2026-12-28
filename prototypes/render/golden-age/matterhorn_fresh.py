@@ -149,7 +149,15 @@ def build(mode, W, H):
             t = r2.uniform(4, 8)
             tilt = r2.uniform(-0.24, -0.1)
             if r2.random() < 0.55:
-                s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
+                # g-details-c: a snow LEDGE, not a slash: fewer, a touch thicker, tapered ends, and a shadow lip under
+                # it in the face's own dark ink so it sits on a rock step
+                if r2.random() < 0.72:
+                    t = t * 1.25
+                    top_ = [(x, y + t * 0.5), (x + w * 0.22, y + w * 0.22 * tilt - t * 0.1), (x + w * 0.75, y + w * 0.75 * tilt),
+                            (x + w, y + w * tilt + t * 0.3)]
+                    bot_ = [(x + w * 0.72, y + w * 0.72 * tilt + t * 0.95), (x + w * 0.3, y + w * 0.3 * tilt + t * 0.9)]
+                    s.p(path([(px, py + t * 0.55) for px, py in top_ + bot_]), c["east_dark"])
+                    s.p(path(top_ + bot_), c["east_snow"])
             x += w + r2.uniform(30, 70)
         y += r2.uniform(28, 44)
     s.add("</g>")
@@ -398,9 +406,9 @@ def build(mode, W, H):
                       density=0.3, clip_fn=lambda x, y: y > shore_y(x) + 6 and not (192 < x < 1088 and y > 858))
     # the foot's middle: a calm, sparse, larger-grained crayon in a near-tone ink
     kf.ground_texture(s, 192, 1088, 880, 990, I["turf2"], seed=14, near_y=960, far_mark=(10, 2.8), near_mark=(18, 3.8),
-                      density=0.22, clip_fn=lambda x, y: y > shore_y(x) + 8)
+                      density=0.16, clip_fn=lambda x, y: y > shore_y(x) + 8)
     # the hikers' path along the shore, entering from the foot and running off toward the left
-    kf.foot_path(s, [(860, 990), (820, 960), (740, 925), (620, 900), (470, 884), (330, 872), (200, 865)], 40, 8,
+    kf.foot_path(s, [(110, 995), (150, 955), (215, 920), (310, 894), (430, 879), (560, 871), (680, 869)], 36, 7,
                  I["path"], seed=13, lt=lt, stones=False)
     # flower drifts (gentians blue, moss campion pink, white, yellow) in the middle-near turf
     fl = I["flowers"]
@@ -424,7 +432,8 @@ def build(mode, W, H):
         t = (y_ - 870) / 100
         if 240 < x_ < 1060 and y_ > 905:
             # the foot's middle: a few quiet tufts in near-tone inks (calm, but never an empty field)
-            kf.tuft(s, x_, y_, 7 + 8 * t, dict(R, tuft_lit=I["tex_lit"], tuft_sh=I["turf3"]), lt, tr)
+            if tr.random() < 0.5:
+                kf.tuft(s, x_, y_, 7 + 8 * t, dict(R, tuft_lit=I["turf2"], tuft_sh=I["turf3"]), lt, tr)
             continue
         kf.tuft(s, x_, y_, 6 + 12 * t, R, lt, tr)
     # framing stone pine at the right edge (Cardinaux: an articulated dark framing silhouette)
