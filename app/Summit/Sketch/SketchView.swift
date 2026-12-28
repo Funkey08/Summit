@@ -413,7 +413,7 @@ struct SketchControls: View {
             // The chart box runs from one rule to another (its lid is the rule the label is written on).
             let chart = (compact ? 1 : 2) * Notebook.rule
             // Inset inside its box so the summit dot at the right end is not cut in half.
-            TrailProfile(mountain: m, inset: 6)
+            TrailProfile(mountain: m, inset: 12)
                 .frame(height: chart)
                 .background(Palette.paper)
                 .overlay(Rectangle().strokeBorder(Palette.ink.opacity(0.14), lineWidth: 1))

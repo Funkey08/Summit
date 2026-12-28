@@ -17,8 +17,11 @@ struct TrailProfile: View {
             guard pts.count > 1 else { return }
             let lo = pts.map(\.elevation).min() ?? 0
             let hi = max(lo + 1, pts.map(\.elevation).max() ?? 1)
+            // With an inset the summit is also held down from the box's lid, so the end dot sits
+            // clear inside the corner (top 4 pt with no inset: the original drawing).
+            let lid: CGFloat = inset > 0 ? max(4, inset * 0.75) : 4
             func p(_ t: Double, _ e: Double) -> CGPoint {
-                CGPoint(x: inset + t * (size.width - 2 * inset), y: size.height - 2 - (e - lo) / (hi - lo) * (size.height - 6))
+                CGPoint(x: inset + t * (size.width - 2 * inset), y: size.height - 2 - (e - lo) / (hi - lo) * (size.height - 2 - lid))
             }
             var area = Path()
             area.move(to: CGPoint(x: inset, y: size.height))
