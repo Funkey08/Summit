@@ -4,6 +4,7 @@ noon and night, so builders can see the kit before using it (and the style keepe
     nice uv run --with numpy --with pillow --with skia-python python kit_sheet.py [out_dir]
 Writes <out_dir>/golden-age-kit-noon.png and -night.png (default $NIGHT/media).
 """
+import math
 import os
 import sys
 
@@ -25,6 +26,14 @@ def build(mode, W, H):
     for name in g.CULTURES:
         g.building(s, P, name, x, 300, 44, seed=len(name))
         x += 78
+    # row 1b (c3): cliff_face (unequal facets), snow_edge (calm lobes), tussocks by habit (seeded, never stamps)
+    g.cliff_face(s, lambda x: 380 + 30 * math.sin(x / 60.0) - 0.08 * x, 20, 420, 545, P.body("rock"), P.shade("rock"),
+                 seed=3)
+    cone = lambda x: 360 + abs(x - 610) * 0.75
+    s.p(g.path([(460, 545)] + [(x, cone(x)) for x in range(460, 761, 4)] + [(760, 545)]), P.body("rock"))
+    g.snow_edge(s, cone, 480, 740, lambda x: 40 + 0.3 * abs(x - 610), P.lit("snow"), seed=5)
+    for k, hab in enumerate(["puna", "alpine", "tropic", "heath"] * 3):
+        g.tussock(s, 820 + k * 62, 545, 40, P.ink("meadow", 0), P.ink("meadow", 2), seed=k, culture=hab)
     # row 2: landmarks + far town + cable car
     s.rect(0, 560, W, 40, P.ink("meadow", 2))
     g.church(s, P, 30, 560, 70, "alpine")
@@ -60,6 +69,7 @@ def build(mode, W, H):
     g.boat(s, P, 700, 980, 60, sail="#f6ecd6")
     g.glints(s, P, 1100, 905, 1020, 40, 160, seed=2)
     if P.night:
+        g.moon_glitter(s, P, 1250, 905, 1020, seed=4)
         g.lamp(s, P, 1400, 800)
         g.headlamps(s, P, [(1450, 760), (1470, 744)])
     return s.text()

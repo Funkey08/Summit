@@ -197,7 +197,8 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
 - Own palette (`palette("night")`), the moon on the side the facets are lit from (or the shading turns into long
   wedges), stars outside the title box.
 - **Lights are crisp, never haloed** (c3): a window is a flat warm dash, a lamp/tent/headlamp a flat dot or shape;
-  `galib.glow` now prints ONE tight flat disc (small lights) or one faint flat disc (moon); no radial gradients, no
+  `galib.glow` now prints ONE tight flat disc for small lights and nothing for big radii (a flat disc that size
+  reads as a pasted circle); the moon carries one tight crisp halo disc (`galib.moon`); no radial gradients, no
   stacked rings, no floodlit haze over buildings (audit c2 found soft halos on most nights). check.py `<scene>.py`
   lints `.rgrad(`.
 - **Moonlit snow is the brightest land value**; **>= 3 land value steps** (far ranges lightest, middle a step
@@ -215,6 +216,10 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   Limits: day inks 15-26 (16-level bins), night 6-20 (32-level bins); small shapes <= 125; specks <= 800; hairlines <= 3; title <= 0.010 day /
   0.015 night; foot <= 0.06. @2x and wallpaper images are measured after halving; their small-shape and speck
   limits are x1.15 (halving residue).
+- c3: `stripes` (flag > 0.35: equal parallel strips found as a periodic column-edge profile; prayer flags and fences
+  also score, so look at the `where` window; radial/diagonal stripes are NOT caught, judge them by eye) and
+  `repeats` (flag a group of >= 5 identical non-rectangular shapes = stamps). Set scan 05:34:
+  tracks/G/stripes-repeats-c3.json.
 - `python balance.py [renders dir]` (~1-5 min): every finished mountain vs the set median (+-35 %) on edge density
   per band, small shapes per band, inks and a motif proxy; writes `$NIGHT/tracks/G/balance-auto.json` and the
   contact sheets `$NIGHT/media/golden-age-sheet-noon.png` / `-night.png`. First run (03:45, 27 mountains): noon
