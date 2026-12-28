@@ -195,20 +195,31 @@ enum SnapshotRunner {
                 m.poster = "fuji"
             }),
             // The Atlas card (c-atlas-card-a): closed, hovered and grown into the poster panel,
-            // with a day (morning) and a night look behind.
-            ("04c-atlas-card", { m in m.tab = .atlas; m.look = SceneLook(timeOfDay: .morning, season: nil) }),
-            ("04cn-atlas-card-night", { m in m.tab = .atlas; m.look = SceneLook(timeOfDay: .night, season: nil) }),
+            // with a day (morning) and a night look behind. The Matterhorn is selected exactly as in
+            // 04-atlas-peak-selected (same focus, same plan length), so the card compares with the base's 04.
+            ("04c-atlas-card", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: nil)
+            }),
+            ("04cn-atlas-card-night", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night, season: nil)
+            }),
             ("04h-atlas-card-hover", { m in
-                m.tab = .atlas; m.snapshotAtlasCardHover = true; m.look = SceneLook(timeOfDay: .morning, season: nil)
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.snapshotAtlasCardHover = true; m.look = SceneLook(timeOfDay: .morning, season: nil)
             }),
             ("04hn-atlas-card-hover-night", { m in
-                m.tab = .atlas; m.snapshotAtlasCardHover = true; m.look = SceneLook(timeOfDay: .night, season: nil)
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.snapshotAtlasCardHover = true; m.look = SceneLook(timeOfDay: .night, season: nil)
             }),
             ("04o-atlas-card-open", { m in
-                m.tab = .atlas; m.look = SceneLook(timeOfDay: .morning, season: nil); m.poster = "fuji"
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: nil); m.poster = "matterhorn"
             }),
             ("04on-atlas-card-open-night", { m in
-                m.tab = .atlas; m.look = SceneLook(timeOfDay: .night, season: nil); m.poster = "fuji"
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night, season: nil); m.poster = "matterhorn"
             }),
             ("04oo-atlas-card-open-other-time", { m in
                 // An inspected peak of another length: Begin plans its length too.
@@ -273,12 +284,16 @@ enum SnapshotRunner {
         // SUMMIT_SNAPSHOT_GROWGIF=1: only the Atlas card growing into the poster panel, as motion frames.
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_GROWGIF"] != nil {
             var frames: [(String, (AppModel) -> Void)] = []
-            frames.append(("grow-00", { m in m.tab = .atlas; m.look = SceneLook(timeOfDay: .morning, season: nil) }))
+            frames.append(("grow-00", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: nil)
+            }))
             for i in 1...10 {
                 let q = 1 - pow(1 - Double(i) / 10, 3)
                 frames.append((String(format: "grow-%02d", i), { m in
-                    m.tab = .atlas; m.look = SceneLook(timeOfDay: .morning, season: nil)
-                    m.snapshotPosterGrow = q; m.poster = "fuji"
+                    m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                    m.look = SceneLook(timeOfDay: .morning, season: nil)
+                    m.snapshotPosterGrow = q; m.poster = "matterhorn"
                 }))
             }
             shots = frames
