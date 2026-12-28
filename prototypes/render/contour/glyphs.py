@@ -342,6 +342,16 @@ def g_oak(d, x, y, s, st, rng):
         _E(d, x + s * (ox - r), y + s * (oy - r * 0.8), x + s * (ox + r), y + s * (oy + r * 0.8), c)
 
 
+def g_usflag(d, x, y, s, st, rng):
+    """US flag on a pole (park ranger station): flat red/white stripes and a blue canton, no stars at this size."""
+    _R(d, x - s * 0.03, y - s * 1.5, x + s * 0.03, y, st.get("g_pole", (200, 200, 200)))
+    fx0, fy0, fw, fh = x + s * 0.03, y - s * 1.5, s * 0.75, s * 0.42
+    red, white = st.get("g_flag_red", (190, 40, 50)), st.get("g_flag_white", (250, 250, 250))
+    for i in range(5):
+        _R(d, fx0, fy0 + fh * i / 5, fx0 + fw, fy0 + fh * (i + 1) / 5, red if i % 2 == 0 else white)
+    _R(d, fx0, fy0, fx0 + fw * 0.42, fy0 + fh * 0.6, st.get("g_flag_blue", (40, 56, 120)))
+
+
 SHAPES = {k[2:]: v for k, v in globals().items() if k.startswith("g_")}
 
 
