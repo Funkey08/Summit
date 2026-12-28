@@ -527,7 +527,7 @@ def build(mode, W, H):
     kj.minka(s, 1290, bank_y(1290) + 20, 62, HK, 622, Lj, light=win)
 
     # ---- stone lantern on the bank's left corner (night: lit), seated with stones and grass
-    lx, ly = 262, 982
+    lx, ly = 214, 984   # c2: at the calm foot's left edge (app x ~197)
     if night:
         with galib.mark(s, "lantern-glow", "lights"):  # c2: stepped crisp rings (no soft glow)
             galib.glow(s, lx - 2, ly - 70, 50, "#ffc56a", 0.34, steps=3)
