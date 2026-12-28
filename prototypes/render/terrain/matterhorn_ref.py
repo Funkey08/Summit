@@ -238,7 +238,7 @@ def extras(style, mo):
         img = mo.mark("chimney-smoke", lay, img, dict(kind="smoke", period_s=8), depth="foreground")
         # black-nosed Valais sheep on the knoll's sun-side meadow, walkers on the lane (above the calm foot)
         wool = (238, 232, 218) if not is_night else (96, 98, 140)
-        for i, (x, d) in enumerate([(0.655, 1), (0.672, -1), (0.688, 1), (0.64, 1)]):
+        for i, (x, d) in enumerate([(0.600, 1), (0.618, -1), (0.643, 1), (0.585, 1)]):
             life.sheep(img, x * W, top(x * W) + 40 * s + i * 2 * s, 9 * s, wool, (30, 28, 34) if not is_night else (14, 14, 30), face=d)
         if not is_night:
             lay = mo.layer(img)
