@@ -1,4 +1,6 @@
 {
+ "routeLeadup": [[579, 596, 1], [578, 584, 1], [576, 571, 1]],
+ "routeEdits": [{"from": 1, "to": 27, "points": [[568, 555, 1], [557, 549, 1], [547, 542, 1], [541, 534, 1], [536, 528, 1], [534, 523, 1], [538, 520, 1], [546, 522, 1]]}, {"from": 31, "to": 37, "points": [[589, 523, 1], [600, 522, 1], [607, 520, 1], [610, 517, 1], [608, 513, 1], [602, 511, 1], [596, 509, 1]]}, {"from": 53, "to": 59, "points": [[505, 463, 1], [498, 462, 1], [492, 461, 1], [487, 459, 1], [484, 455, 1], [486, 450, 1], [492, 447, 1]]}],
  "note": "Victoria Peak from the Avenue of Stars, Tsim Sha Tsui, across Victoria Harbour. The Peak dominates: a wooded ridge of soft crown rows over the city. The city is not one strip: Admiralty's cluster (Bank of China Tower) on the left, the low open harbourfront of Tamar and the Observation Wheel below the summit with the green slope coming down behind it, Central's towers (Two IFC) right of the summit, The Center in Sheung Wan, lower Western further right, each with a hazed Mid-Levels cluster climbing a little behind it. Star Ferries, a sampan and a red-sailed junk cross the harbour; a big banyan on the Avenue of Stars frames the right edge. Black kites circle. At night the towers light sparsely and the lights shimmer in the water.",
  "mountain": {
   "material": "leaf",

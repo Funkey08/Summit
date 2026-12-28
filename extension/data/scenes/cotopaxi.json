@@ -1,4 +1,6 @@
 {
+ "routeLeadup": [[549, 493, 1], [550, 479, 1], [552, 468, 1]],
+ "routeEdits": [{"from": 1, "to": 10, "points": [[558, 458, 1], [563, 457, 1], [568, 456.5, 1]]}, {"from": 30, "to": 47, "points": [[628, 435.5, 1], [632, 433, 1], [636, 430.4, 1], [640, 427.9, 1], [644, 425.4, 1], [648, 422.9, 1]]}],
  "note": "Cotopaxi from the north shore of Laguna de Limpiopungo (3,855 m): the lagoon with its totora reed beds, the golden páramo of ichu bunchgrass on the plain beyond, the dark ash slopes at the volcano's foot and its glacier cap with long tongues. On the near bank: ichu tussocks, chuquiragua in flower, lupines, lahar boulders, a few of the park's wild horses grazing; a big tussock and a boulder frame the right edge. An Andean condor circles; gulls cross the lagoon.",
  "mountain": {
   "snow": {

@@ -17,13 +17,13 @@ def ry(r, x):
 #  shade = paint a darker shade side on the side away from the light, the right)
 ribs = [
     # Shinn's face: one broad buttress and a short stub left of it
-    (232, 170, -70, 112, 30, 0.6, True), (128, 58, -22, 18, 11, 0.4, False),
+    (232, 150, -62, 112, 40, 0.6, True), (128, 58, -22, 18, 11, 0.4, False),
     # the wall left of the summit: a medium buttress, a short stub further right
-    (515, 150, -62, 78, 24, 0.5, True), (648, 52, -18, 16, 10, 0.4, False),
+    (515, 130, -54, 78, 34, 0.5, True), (648, 52, -18, 16, 10, 0.4, False),
     # under the summit: the dominant buttress, then one long thin diagonal rib (ref-1's right rib)
-    (902, 228, 96, 132, 34, 0.62, True), (1048, 165, 100, 30, 18, 0.3, False),
+    (902, 172, 80, 132, 52, 0.62, True), (1048, 120, 76, 30, 24, 0.3, False),
     # the long right wall: one medium buttress, one short rib far right
-    (1196, 122, 56, 66, 22, 0.5, True), (1452, 78, 34, 30, 13, 0.4, False),
+    (1196, 105, 48, 66, 30, 0.5, True), (1452, 78, 34, 30, 13, 0.4, False),
 ]
 bands = []
 shades = []
@@ -54,7 +54,7 @@ for k, (x0, length, lean, wt, wb, neck, shaded) in enumerate(ribs):
         L1[3] = (L1[3][0], L1[3][1] + cut)
         R1[3] = (R1[3][0], R1[3][1] - cut * 0.4)
     pts = [(L1[0][0] - 6, min(top, ry(hero, L1[0][0] - 6)) - 60), (R1[0][0] + 6, min(top, ry(hero, R1[0][0] + 6)) - 60)] + R1 + L1[::-1]
-    bands.append({"points": [[round(a, 1), round(b, 1)] for a, b in pts], "material": "cinder", "haze": 0.22, "over": "snow"})
+    bands.append({"points": [[round(a, 1), round(b, 1)] for a, b in pts], "material": "cinder", "haze": 0.34, "over": "snow"})
     if shaded:
         # shade side: from an angular spine just right of the middle to the right edge, same foot
         sp = [at(u, 0.15 if u < 0.5 else 0.05) for u in (0.0, 0.45, 0.8)]
@@ -62,7 +62,7 @@ for k, (x0, length, lean, wt, wb, neck, shaded) in enumerate(ribs):
         foot = ((R1[3][0] + L1[3][0]) / 2 + 2, (R1[3][1] + L1[3][1]) / 2)
         top_pts = [(sp[0][0], top - 60), (R1[0][0] + 6, min(top, ry(hero, R1[0][0] + 6)) - 60)]
         sh = top_pts + R1 + [foot, sp[2], sp[1]]
-        shades.append({"points": [[round(a, 1), round(b, 1)] for a, b in sh], "material": "cinder", "haze": 0.04, "over": "snow"})
+        shades.append({"points": [[round(a, 1), round(b, 1)] for a, b in sh], "material": "cinder", "haze": 0.18, "over": "snow"})
 bands += shades
 
 p = f"{WT}/extension/data/scenes/vinson.json"
