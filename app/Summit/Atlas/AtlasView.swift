@@ -66,9 +66,10 @@ struct AtlasView: View {
                 bottomRow(scaleWidth: 250, gap: 18)
                 bottomRow(scaleWidth: 230, gap: 18)
             }
-            // The time scale starts on the SUMMIT logo's left edge (the map art itself does not move).
+            // The time scale starts on the SUMMIT logo's left edge and the route panel ends with the tabs'
+            // right edge (the map art itself does not move).
             .padding(.leading, TopBar.leading)
-            .padding(.trailing, 32)
+            .padding(.trailing, 24)
             .padding(.bottom, 24)
             .padding(.top, 8)
         }

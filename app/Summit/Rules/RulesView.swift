@@ -26,9 +26,9 @@ struct RulesView: View {
                 }
             }
             .padding(.top, compact ? 22 : TopBar.height + 10)
-            // The page's text starts on the SUMMIT logo's left edge; the right edge stays with the tabs.
+            // The page's text starts on the SUMMIT logo's left edge and ends with the tabs' right edge.
             .padding(.leading, compact ? 32 : TopBar.leading)
-            .padding(.trailing, 32)
+            .padding(.trailing, compact ? 32 : 24)
             .padding(.bottom, 28)
         }
         .scrollIndicators(.never)
@@ -72,7 +72,7 @@ struct SiteGroupCard: View {
                     .toggleStyle(TrailSwitchStyle(locked: model.isClimbing && on > 0))
                     .disabled(all && model.isClimbing)
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 8) {
                 ForEach(group.sites, id: \.domain) { s in
                     RuleRow(icon: AnyView(SiteLogoView(domain: s.domain, name: s.name, size: 26)), title: s.name, detail: s.domain,
                             isOn: model.isSiteBlocked(s.domain), locked: !model.canRemove(site: s.domain)) { v in
@@ -101,7 +101,7 @@ struct AppGroupCard: View {
                     .toggleStyle(TrailSwitchStyle(locked: model.isClimbing && on > 0))
                     .disabled(on == ids.count && model.isClimbing)
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 8) {
                 ForEach(group.apps) { a in
                     RuleRow(icon: AnyView(AppIconView(bundleID: a.bundleID, name: a.name, size: 26)), title: a.name, detail: nil,
                             isOn: model.isAppBlocked(a.bundleID), locked: !model.canRemove(app: a.bundleID)) { v in
@@ -181,7 +181,10 @@ struct RuleRow: View {
         HStack(spacing: 10) {
             icon
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(Typo.body(13, .medium)).foregroundStyle(Palette.ink).lineLimit(1)
+                // A long app name with no detail line takes a second line rather than an ellipsis
+                // ("Epic Games Launcher" in the 1100 pt window).
+                Text(title).font(Typo.body(13, .medium)).foregroundStyle(Palette.ink).lineLimit(detail == nil ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail { Text(detail).font(Typo.body(11)).foregroundStyle(Palette.muted).lineLimit(1) }
             }
             Spacer(minLength: 4)
