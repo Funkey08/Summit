@@ -535,7 +535,7 @@ def build(mode, W, H):
     for (h0, h1, hy, hh) in [(232, 366, 1, 19), (396, 562, 1, 17), (588, 776, 1, 18), (790, 846, 1, 13),
                              (934, 1008, 1, 8)]:
         ka.coffee_row(s, (h0, ty_at(h0) + 5), (h1, ty_at(h1) + 5), hh * 1.15, hh * 1.1, A["coffee"], hz.randint(0, 999), LX,
-                      shadow=A["grass"][3], berries="#b8302a" if mode == "noon" else None, gap=1.0)
+                      shadow=A["grass"][3], berries="#b8302a" if mode == "noon" else None, gap=1.0, vary=True)
     # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
     mx, my = 1190, 870
     ka.umbrella_thorn(s, mx, my, 118, A["acacia"], A["trunk"], 31, LX, wide=1.85, layers=3, shadow=A["grass"][3],

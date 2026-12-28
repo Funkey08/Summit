@@ -185,15 +185,23 @@ def coffee_bush(s, x, y, h, R, seed, lx=-1, berries=None):
             s.circle(x + g.uniform(-0.3, 0.3) * w, y - g.uniform(0.2, 0.5) * h, max(0.9, h * 0.04), berries)
 
 
-def coffee_row(s, a, b, h0, h1, R, seed, lx=-1, shadow=None, berries=None, gap=0.85):
+def coffee_row(s, a, b, h0, h1, R, seed, lx=-1, shadow=None, berries=None, gap=0.85, vary=False):
     """A row of coffee bushes from a (far) to b (near), sizes and spacing growing with nearness; a ground shadow
-    strip under the row."""
+    strip under the row. `vary` (c4): bush sizes 0.6-1.25x, a few gaps and pairs, small set-backs, so a long row
+    never reads as a string of identical beads."""
     g = random.Random(seed)
     (ax, ay), (bx, by) = a, b
     t = 0.0
     pts = []
     while t <= 1.0:
         h = h0 + (h1 - h0) * t
+        if vary:
+            hv = h * g.uniform(0.6, 1.25)
+            if g.random() > 0.12:
+                pts.append((ax + (bx - ax) * t + g.uniform(-1.5, 1.5), ay + (by - ay) * t + g.uniform(-2.0, 1.5), hv))
+            L = math.hypot(bx - ax, by - ay) or 1.0
+            t += hv * gap * (g.uniform(0.55, 0.9) if g.random() < 0.3 else g.uniform(0.9, 1.4)) / L
+            continue
         pts.append((ax + (bx - ax) * t, ay + (by - ay) * t, h * g.uniform(0.85, 1.1)))
         L = math.hypot(bx - ax, by - ay) or 1.0
         t += h * gap * g.uniform(0.85, 1.15) / L
