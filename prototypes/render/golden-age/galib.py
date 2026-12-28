@@ -438,7 +438,8 @@ def cloud(svg, P, cx, cy, w, h, seed, name, light=-1, tone=0, kind="cumulus"):
                 for k in range(m + 1):
                     t = k / m
                     env = math.sin(math.pi * t ** 0.8) ** 0.7 * (1 - 0.4 * t)  # blunt head, long thinning tail
-                    top.append((x0 + L * t, yy - th * env * (0.8 + 0.2 * math.sin(t * 7 + ph))))
+                    bump = 0.75 + 0.35 * max(0.0, math.cos(t * L / 46.0 + ph)) ** 2  # broad billows on the top only
+                    top.append((x0 + L * t, yy - th * env * bump))
                     bot.append((x0 + L * t, yy + th * env * (0.25 + 0.15 * math.sin(t * 11 + ph * 2))))
                 d = smooth_path(top + bot[::-1])
                 svg.p(d, P.ink("cloud", min(2, tone + (0 if i == 0 else 1))))
