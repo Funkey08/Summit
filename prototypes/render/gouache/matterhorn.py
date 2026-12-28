@@ -292,8 +292,7 @@ def render(mode, out, OW, OH):
             y = rr.uniform(H * 0.28, near_y)
             w = rr.uniform(10, 40)
             poly(cv, [(x, y), (x + w, y + w * 0.4), (x + w * 0.6, y + w * 0.5)], rr.choice([P['rifel_lit'], P['rifel2']]))
-        for _ in range(6):
-            x = rr.uniform(0, 260)
+        for _ in range(0):  # (cycle 5: the small snow specks on the crag read as confetti)
             y = rr.uniform(H * 0.3, lip_y)
             spoly(cv, [(x, y), (x + 8, y + 2), (x + 6, y + 4), (x - 1, y + 2)], P['snow_sh'] if not night else P['snow_sh'])
 
@@ -311,20 +310,23 @@ def render(mode, out, OW, OH):
             rh = [(x, lake_top + (lip_y + 10 - y) * k) for x, y in hr]
             poly(cv, rh + [(1340, lake_top - 8), (1340, lake_top + (lip_y + 10 - sy) * k + 4)], P['shade2'], 0.6)
             lr = R(17)
-            for _ in range(80):
-                band = lr.randint(0, 13)
-                y = sy + 16 + band * 24 + lr.uniform(-3, 3)
-                spread = (y - sy) * 1.0 + 10
-                x = sx + lr.uniform(-1, 1) * spread
-                frac = (y - sy) / (lip_y - sy)
-                if lr.random() < frac * 0.8:
+            for band in range(12):  # (cycle 5) the same long strata ledges as the face, mirrored and squeezed
+                y0 = sy + 22 + band * 24
+                frac = (y0 - sy) / (lip_y - sy)
+                nseg = 2 if frac < 0.35 else 1
+                if frac > 0.55 and band % 2:
                     continue
-                Lw = lr.uniform(14, 34) * (1 - frac * 0.5)
-                th = lr.uniform(2.0, 3.6) * k
-                right = x > sx + (y - sy) * 0.55
-                ang = (0.18 if not right else -0.14) * k
-                ry = lake_top + (lip_y + 10 - y) * k
-                spoly(cv, [(x, ry), (x + Lw, ry - Lw * ang), (x + Lw * 0.6, ry - Lw * ang * 0.6 - th), (x + 2, ry - th * 0.8)], P['reflect_snow'], 0.85)
+                for j in range(nseg):
+                    spread = (y0 - sy) * 0.95 + 8
+                    u = lr.uniform(-0.85, 0.75) if nseg == 1 else (lr.uniform(-0.9, -0.25) if j == 0 else lr.uniform(0.0, 0.7))
+                    x0 = sx + u * spread
+                    y = y0 + lr.uniform(-3, 3)
+                    right = x0 > sx + (y - sy) * 0.3
+                    Lw = lr.uniform(40, 90) * (1 - frac * 0.45)
+                    th = max(1.2, lr.uniform(2.2, 3.4) * (1 - frac * 0.3) * k)
+                    ang = (0.12 if not right else 0.18) * k
+                    ry = lake_top + (lip_y + 10 - y) * k
+                    spoly(cv, [(x0, ry), (x0 + Lw, ry - Lw * ang), (x0 + Lw, ry - Lw * ang - th), (x0, ry - th)], P['reflect_snow'], 0.85)
             # reflected summit crest
             spoly(cv, [(sx - 14, lake_top + (lip_y + 10 - sy - 12) * k), (sx, lake_top + (lip_y + 10 - sy + 2) * k),
                        (sx + 16, lake_top + (lip_y + 10 - sy - 10) * k), (sx + 30, lake_top + (lip_y + 10 - sy - 34) * k),
