@@ -509,10 +509,60 @@ class Scene:
             for dy in range(1, bh + (3 if horse else 1)):     # tail
                 put(img, x - s, top + dy, rk[3])
 
-        beast(fg, 96, 180, 15, 6, 4, rk[1], P('bark', 0), True, True)
-        beast(fg, 160, 181, 15, 6, 4, P('bark', 0), rk[2], False, False)
-        beast(fg, 196, 181, 14, 6, 4, rk[2], None, True, True)
-        beast(fg, 62, 177, 15, 6, 6, rk[1], None, False, True, horse=True)
+        # Caucasian cattle and a horse from pixel templates: deep barrel body with a sagging belly, short 2-px
+        # legs, head low and forward with pale horns, a tail; B body, L lit back, P patch, S belly shade,
+        # D far legs, K hooves, H head, N neck, M muzzle, h horns, T tail
+        COW_STAND = ["..................h..h",
+                     ".LLLLLLLLLLLL.....HHHH",
+                     "TBBBBBPPPPBBBBNNNNHHHH",
+                     "TBBBBPPPPPPBBBBBNNHHHH",
+                     "TBBBBPPPPPBBBBBBN.HHHH",
+                     "TBBBBBPPPBBBBBBB...MMM",
+                     "T.BBBBBBBBBBBBBB......",
+                     "K.SSSSSSSSSSSSS.......",
+                     "..BB.DDSSSS.DDBB......",
+                     "..BB.DD.....DDBB......",
+                     "..KK.KK.....KKKK......"]
+        COW_GRAZE = ["......................",
+                     ".LLLLLLLLLLLLL........",
+                     "TBBBBBPPPPBBBBB.......",
+                     "TBBBBPPPPPPBBBBB......",
+                     "TBBBBPPPPPBBBBBNN.....",
+                     "TBBBBBPPPBBBBBBNNh....",
+                     "T.BBBBBBBBBBBBBNNHHh..",
+                     "K.SSSSSSSSSSSSS.HHHH..",
+                     "..BB.DDSSSS.DDBBHHHH..",
+                     "..BB.DD.....DDBB.HHM..",
+                     "..KK.KK.....KKKK..MM.."]
+        HORSE_GRAZE = [".LLLLLLLLLLLL.......",
+                       "TBBBBBBBBBBBBBM.....",
+                       "TBBBBBBBBBBBBBBM....",
+                       "TBBBBBBBBBBBBBBNM...",
+                       "T.SSSSSSSSSSSSBNNM..",
+                       "T.BB.DD...DD.BB.NNM.",
+                       "..BB.DD...DD.BB..NHH",
+                       "..BB.DD...DD.BB..HHH",
+                       "..BB.DD...DD.BB...HH",
+                       "..KK.KK...KK.KK...KK"]
+
+        def sprite(img, rows, x0, yb, cm, flip=False):
+            n = len(rows[0])
+            for r, row in enumerate(rows):
+                for c, ch_ in enumerate(row):
+                    col = cm.get(ch_)
+                    if col is not None:
+                        put(img, x0 + ((n - 1 - c) if flip else c), yb - len(rows) + r, col)
+
+        def cmap(body, lit, belly, patch=None, head=None, muzzle=None, dark=None):
+            dk = rk[3] if dark is None else dark
+            return dict(B=body, L=lit, P=patch if patch is not None else body, S=belly, D=dk, K=dk,
+                        H=head if head is not None else body, N=body, M=muzzle if muzzle is not None else dk,
+                        h=P('bark', 0), T=dk)
+        wh = P('bark', 0)
+        sprite(fg, COW_GRAZE, 90, 181, cmap(rk[1], rk[0], rk[2], patch=wh, muzzle=P.ramp('wall')[0]))
+        sprite(fg, COW_STAND, 150, 182, cmap(wh, wh, P.ramp('wall')[1], patch=rk[1], head=rk[1]), flip=True)
+        sprite(fg, COW_GRAZE, 192, 182, cmap(rk[2], rk[1], rk[3], muzzle=P.ramp('wall')[1]))
+        sprite(fg, HORSE_GRAZE, 44, 178, cmap(rk[1], rk[0], rk[2], dark=P('bark', 1), muzzle=rk[3]), flip=True)
         # the crooked Caucasian birch framing the right edge: white bark with dark marks, a leaning trunk
         tb = P.ramp('bark')
         for y in range(86, H):                                  # the trunk top hides inside the crown
