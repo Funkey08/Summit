@@ -47,7 +47,7 @@ struct RulesView: View {
                 }
             }
             .font(Typo.body(13))
-            .foregroundStyle(Palette.muted)
+            .foregroundStyle(Palette.mutedOnSand)
         }
     }
 }

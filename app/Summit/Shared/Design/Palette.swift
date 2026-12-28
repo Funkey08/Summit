@@ -9,6 +9,10 @@ enum Palette {
     static let ink2 = Color(hex: 0x2B2F3A)
     /// Secondary labels.
     static let muted = Color(hex: 0x6B6F78)
+    /// Secondary labels printed straight on the sand sheet (muted is 4.1:1 there; this is 4.8:1).
+    static let mutedOnSand = Color(hex: 0x5E626B)
+    /// Accent for small type on paper (accentDeep is 3.3:1 there; this is 4.9:1).
+    static let accentInk = Color(hex: 0xB8431C)
     /// The paper card.
     static let paper = Color(hex: 0xF7F3EA)
     /// Panels on the Atlas.

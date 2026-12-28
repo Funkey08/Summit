@@ -184,10 +184,10 @@ struct LogRow: View {
                         .accessibilityLabel(entry.name)
                         .modifier(HandBold())
                     if entry.status == .turnedBack {
-                        Typo.handText("turned back", 19).foregroundStyle(Palette.accentDeep)
+                        Typo.handText("turned back", 19).foregroundStyle(Palette.accentInk)
                     }
                     if let note = look.note {
-                        Typo.handText(note, 19).foregroundStyle(Palette.pen.opacity(0.6)).lineLimit(1)
+                        Typo.handText(note, 19).foregroundStyle(Palette.pen.opacity(0.8)).lineLimit(1)
                     }
                 }
                 .modifier(WritingLine())
@@ -206,7 +206,7 @@ struct LogRow: View {
                     .modifier(HandBold(offset: FontPairing.current.handFigureBold.offset, up: FontPairing.current.handFigureBold.up))
                 if let t = entry.gameTime {
                     (Typo.handText("at \(t)", 18) + Text(".").font(Typo.hand(18)).foregroundColor(.clear))
-                        .foregroundStyle(Palette.pen.opacity(0.7))
+                        .foregroundStyle(Palette.pen.opacity(0.8))
                         .accessibilityLabel("at \(t)")
                 }
             }

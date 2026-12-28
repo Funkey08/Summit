@@ -293,7 +293,7 @@ struct TimeScale: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Time scale · minutes of focus").kickerStyle(size: 10.5)
+            Text("Time scale · minutes of focus").kickerStyle(Palette.mutedOnSand, size: 10.5)
             HStack(spacing: 0) {
                 ForEach(Array(Durations.all.enumerated()), id: \.element) { i, d in
                     Button { choose(d) } label: {
@@ -347,7 +347,7 @@ struct TimeScale: View {
                 if let stroke { ctx.stroke(tri, with: .color(stroke), lineWidth: 0.9) }
             }
             .frame(width: 14, height: 14)
-            Text(text).font(Typo.body(11.5)).foregroundStyle(Palette.muted)
+            Text(text).font(Typo.body(11.5)).foregroundStyle(Palette.mutedOnSand)
         }
     }
 }
