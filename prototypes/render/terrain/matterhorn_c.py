@@ -413,7 +413,7 @@ def near_bank(img, sc, ytop, inks, night, style):
                         (0.83, 0.985, 5), (0.15, 0.86, 4), (0.5, 0.985, 3)]:
         for _ in range(n):
             x = cx * W + rng.normal(0, 30)
-            y = cy * H + rng.normal(0, 10)
+            y = min(cy, 0.9) * H + rng.normal(0, 8)
             if y > ytop[int(np.clip(x, 0, W - 1))] + 30:
                 rows.append((y, "cotton", x, y, 0.32 * pm(y)))
     for _ in range(26):
@@ -422,7 +422,7 @@ def near_bank(img, sc, ytop, inks, night, style):
         rows.append((y, "flower", x, y, 0.06 * pm(y), int(rng.integers(0, 3))))
     rows.sort(key=lambda r: r[0])
     # the foot under the plan line stays calm: no tufts, flowers or cotton grass in the bottom 9 % of the frame
-    rows = [r for r in rows if r[1] in ("boulder", "path", "cairn", "cotton") or r[0] < 0.91 * H]
+    rows = [r for r in rows if r[1] in ("boulder", "path", "cairn") or r[0] < 0.91 * H]
     tufts = [turf[0], turf[1], turf[2]]
     for r in rows:
         k = r[1]
