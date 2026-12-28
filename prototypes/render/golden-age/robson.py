@@ -369,6 +369,28 @@ def build(mode, W, H):
         w = hgt * 0.07
         s.p(path([(x - w, gy(x)), (x - w, gy(x) - hgt), (x + w, gy(x) - hgt * 1.03), (x + w, gy(x))]), c["rail_sh"])
     # (c12: a near fireweed clump in the bottom-left corner was tried and dropped: spindly stems and twig leaves)
+    # eve c4 (lead/taste: the meadow's lower half was empty): a small herd of elk (wapiti) on the meadow right of
+    # the fence, sized by the fence's own rule (px/m = (y - 700) * 0.625), a bull with antlers, a cow, a calf
+    ek = {"noon": ("#b08a5a", "#5a3a24", "#e6d6b0", "#dccca4"), "dusk": ("#8a6450", "#3e2a26", "#c8a890", "#c0a888"),
+          "night": ("#22224a", "#16163a", "#2c2c58", "#3a3a68")}.get(mode, ("#b08a5a", "#5a3a24", "#e6d6b0", "#dccca4"))
+    for (ex, ey, sz, flip, bull) in [(735, 790, 1.0, 1, True), (920, 808, 0.88, 1, False), (1125, 800, 0.6, -1, False)]:
+        k = (ey - 700) * 0.625 * sz
+
+        def P(pts, ex=ex, ey=ey, k=k, flip=flip):  # metres -> absolute design px (path() rounds to 0.1 px)
+            return [(ex + flip * k * a, ey + k * b) for a, b in pts]
+        s.p(path(P([(-1.2, 0.02), (1.05, 0.02), (0.95, 0.08), (-1.1, 0.08)])), ek[1], 'fill-opacity="0.3"')  # shadow
+        for lx in (-0.95, -0.72, 0.72, 0.94):
+            s.p(path(P([(lx - 0.07, -1.0), (lx + 0.07, -1.0), (lx + 0.05, 0.0), (lx - 0.05, 0.0)])), ek[1])
+        s.p(path(P([(-1.2, -1.15), (-1.12, -1.55), (0.9, -1.66), (1.12, -1.0), (0.85, -0.74), (-0.95, -0.78)])), ek[0])
+        s.p(path(P([(-1.2, -1.15), (-1.12, -1.53), (-0.88, -1.55), (-0.88, -0.86), (-1.02, -0.8)])), ek[2])  # pale rump
+        s.p(path(P([(0.7, -1.58), (1.05, -1.66), (1.45, -2.12), (1.62, -2.02), (1.28, -1.18), (0.95, -1.0)])), ek[1])
+        s.p(path(P([(1.4, -2.18), (1.98, -1.96), (1.98, -1.84), (1.5, -1.86)])), ek[1])
+        if bull:
+            for seg in ([(1.48, -2.16), (1.32, -2.62), (1.05, -2.98), (0.62, -3.15)], [(1.38, -2.5), (1.62, -2.72)],
+                        [(1.2, -2.8), (1.38, -3.05)], [(0.95, -2.98), (1.02, -3.3)]):
+                q = P(seg)
+                s.add(f'<path d="M' + " L".join(f"{a:.1f},{b:.1f}" for a, b in q) + f'" stroke="{ek[3]}" '
+                      f'stroke-width="{0.07 * k:.1f}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
     return s.text()
 
 
