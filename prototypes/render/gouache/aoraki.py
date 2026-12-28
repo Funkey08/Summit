@@ -140,8 +140,8 @@ def render(mode, out, OW, OH):
         spoly(cv, [(-20, 560)] + f1 + [(1320, 560)], P['hill3'])
         # form on the far foothills: a few broad shade faces on the east side of each rise (soft, one tone)
         for (x0, x1) in [(300, 470), (700, 860), (1010, 1180)]:
-            top = [(x, 386 + 26 * math.sin(x / 150 + 1) + 10 * math.sin(x / 47) + 2) for x in range(x0, x1 + 1, 10)]
-            cv.drawPath(smooth_path(top + [(x1 + 30, 470), (x0 + 60, 470), (x0 + 20, top[0][1] + 30)]), paint(mix(P['hill3'], P['hill2'], 0.45)))
+            top = [(x, 386 + 26 * math.sin(x / 150 + 1) + 10 * math.sin(x / 47) + 1) for x in range(x0, x1 + 1, 10)]
+            poly(cv, top + [(x1 + 30, 470), (x0 + 60, 470), (x0 + 24, top[0][1] + 34), (x0 + 6, top[0][1] + 10)], mix(P['hill3'], P['hill2'], 0.45))
         f2 = [(x, 420 + 18 * math.sin(x / 120 + 3) + 8 * math.sin(x / 37)) for x in range(-20, 1321, 20)]
         spoly(cv, [(-20, 560)] + f2 + [(1320, 560)], P['hill'])
         # a thin wisp of valley cloud lying in the foothills, below the snow
