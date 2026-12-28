@@ -32,7 +32,7 @@ PAL = {
         ifc=['#d8e3ea', '#b5c6d3', '#93a8ba'],
         warm=['#d8b88a', '#b8956a'], red='#b8423a', green='#5f8f5a',
         win='#6a7890', lit='#6a7890', litw='#9fb1c6', redlit='#b8423a', refl='#8fb3ad', ledm='#6a7890', ledc='#6a7890', ledg='#6a7890',
-        water=['#8fb3ad', '#77a19c', '#628f8b', '#4f7c7a', '#3e6968'], crest='#c4dad3',
+        water=['#8ab2aa', '#71a099', '#5a8d88', '#467a77', '#366765'], crest='#c4dad3',
         ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#b8402c', '#7e2820'], hull=['#5a3a2a', '#3a261e'],
         deck=['#aca396', '#a49b8e', '#857e74'], rail=['#7f8790', '#4f5660'],
         banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#5e5246', '#463c34'],
@@ -713,6 +713,7 @@ class Scene:
                 for d in range(0, w):
                     put(img, mx - d, int(round(yb - d * 0.3 * (1 - (yb - top) / hgt))), S1)
             rect(img, mx, top - 4, mx + 1, jy - 2, H1)               # mast
+            rect(img, mx + 1, top - 4, mx + 4, top - 2, P('warm', 0) if mx == jx + 27 else S1)   # pennants
         # its reflection: a broken red streak
         rect(img, jx + 1, jy + 3, jx + 43, jy + 5, P('water', 4))       # hull shadow on the water
         for (a, b) in ((jx + 6, jx + 12), (jx + 17, jx + 25), (jx + 31, jx + 36)):
