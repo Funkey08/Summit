@@ -169,7 +169,7 @@ class Scene:
         mt = profile(crest, 98, W, 1.0, 13, amp=1.2, sc=2.0)
         self.skyline = np.minimum(far, mt)
         # spurs fan down from the crest (xr bends fall lines outward with depth, never inward), uneven gaps
-        gullies = [116, 139, 151, 172, 197, 213, 241, 252, 281, 306]
+        gullies = [121, 146, 166, 209, 236, 291]                 # uneven gaps: buttresses of different widths
         SX, LF = 200.0, 70.0
         ridges_ = [150, 200, 247, 292]
         sv = vnoise(17)
@@ -182,13 +182,13 @@ class Scene:
                 xr = SX + (x - SX) / (1.0 + d / LF)
                 g = min(gullies, key=lambda s: abs(s - xr))
                 u = xr - g                                         # signed px from the nearest gully
-                lit = u > 0                                        # spur faces turned right take the noon sun
+                lit = u > 0 or abs(u) > 7 + sv(xr / 3.0 + 80) * 5     # broad buttress faces take the noon sun
                 gw = 1.2 + d * 0.025                               # gully half-width grows down the face
                 ing = abs(u) < gw
                 # calm snow mantle: smooth lower edge, broad blunt couloir tongues (depth < half width)
                 depth = 13 + (sv(x / 14.0) - 0.5) * 7 + max(0, 55 - mt[x]) * 0.3
                 tongue = max(0.0, math.cos(min(1.0, abs(u) / (gw * 1.6)) * math.pi / 2)) ** 1.5 * 7
-                for (bg_, bw_, bd_) in ((151, 12.0, 11.0), (197, 13.0, 13.0), (241, 12.0, 10.0)):   # broad snow bays
+                for (bg_, bw_, bd_) in ((151, 12.0, 11.0), (197, 15.0, 17.0), (241, 13.0, 15.0)):   # broad snow bays
                     if abs(xr - bg_) < bw_:
                         tongue = max(tongue, math.cos(abs(xr - bg_) / bw_ * math.pi / 2) ** 1.3 * bd_)
                 if d < depth + tongue:
@@ -241,18 +241,33 @@ class Scene:
                     if 116 < y < 150 and d > 8 and ns(x / 11.0 + 70, y / 9.0) > 0.58 and int(yt) % 6 in (0, 1):
                         c = oc[3] if int(yt) % 6 == 1 else oc[0]        # old terrace walls on the lower slopes
                     land[y, x] = c
-            # junipers and holm oaks: dark olive dots (2-3 px) with a shadow, spread over the whole slope
-            for _ in range(70):
-                x = int(r.random() * W)
-                if top[x] >= 999:
+            # junipers and holm oaks: grouped in stands strung down gullies and along old terrace edges, bare
+            # ground between the stands (never an even sprinkle)
+            stands = [(0.05, 0.3), (0.14, 0.55), (0.24, 0.2), (0.31, 0.7), (0.4, 0.35), (0.52, 0.6), (0.63, 0.25),
+                      (0.72, 0.5), (0.83, 0.3), (0.93, 0.6)]
+            for si, (fx, fy) in enumerate(stands):
+                sx_ = int(fx * W + (r.random() - 0.5) * 16)
+                if sx_ < 0 or sx_ >= W or top[sx_] >= 999:
                     continue
-                y = int(top[x] + 4 + r.random() * 46)
-                if y >= H - 1:
-                    continue
-                for (dx, dy) in ((0, 0), (1, 0), (0, -1), (1, -1)):
-                    put(land, x + dx, y + dy, jun)
-                put(land, x + 2, y, rk[3])
-                put(land, x + 2, y - 1, rk[3])
+                sy_ = top[sx_] + 6 + fy * 34
+                along_gully = si % 3 != 1
+                vx, vy = ((0.35, 1.0) if along_gully else (1.0, 0.12))
+                ln = 10 + r.random() * 12
+                for k in range(9 + int(r.random() * 7)):
+                    t_ = r.random()
+                    j = (r.random() - 0.5) * (4.0 if along_gully else 2.5) * (1 - abs(t_ - 0.5))
+                    x = int(sx_ + vx * t_ * ln + (-vy) * j)
+                    y = int(sy_ + vy * t_ * ln + vx * j * 0.5)
+                    if x < 0 or x >= W - 4 or y >= H - 1 or top[min(max(x, 0), W - 1)] >= 999:
+                        continue
+                    if y < top[x] + 3:
+                        continue
+                    sz = 2 + (1 if r.random() < 0.45 else 0)
+                    for dx in range(sz):
+                        for dy in range(sz - (1 if dx in (0, sz - 1) and sz == 3 else 0)):
+                            put(land, x + dx, y - dy, jun)
+                    put(land, x + sz, y, rk[3])
+                    put(land, x + sz, y - 1, rk[3])
         self.skyline = np.minimum(self.skyline, np.minimum(lm, rm))
         # drop tiny shade islands on the slopes (2-8 px specks read as glyphs at app size)
         slope = np.zeros((H, W), dtype=bool)
@@ -261,6 +276,27 @@ class Scene:
             if t_ < 999:
                 slope[int(t_) + 2:, x] = True
         drop_small(land, slope, set(oc), 18)
+        # a stony mule track zigzagging up the big left slope, and a herd of black Berber goats grazing on it
+        for (xa, ya, xb, yb_) in ((150, 138, 112, 128), (112, 128, 136, 118), (136, 118, 98, 108),
+                                  (98, 108, 118, 99)):
+            n_ = max(abs(xb - xa), abs(yb_ - ya))
+            for i in range(n_ + 1):
+                xx = int(round(xa + (xb - xa) * i / float(n_)))
+                yy = int(round(ya + (yb_ - ya) * i / float(n_)))
+                if land[yy, xx] in oc:
+                    put(land, xx, yy, oc[0])
+                    put(land, xx, yy + 1, oc[2])
+        for gi, (gx_, gy_) in enumerate(((62, 116), (67, 118), (71, 115), (76, 119), (80, 116), (70, 122),
+                                         (85, 121))):
+            if night or land[gy_, gx_] not in oc:                       # at night the herd is penned
+                continue
+            f_ = 1 if gi % 3 else -1
+            for (dx, dy) in ((0, 0), (1, 0), (2, 0), (3, 0), (0, 1), (1, 1), (2, 1), (3, 1)):
+                put(land, gx_ + dx, gy_ + dy, P('trunk'))
+            hx_ = gx_ + (4 if f_ > 0 else -1)
+            put(land, hx_, gy_ + 1, P('trunk'))                       # head down to the scrub
+            put(land, hx_, gy_ + 2, P('trunk'))
+            put(land, gx_ + (0 if f_ > 0 else 3), gy_ - 1, P('trunk'))       # a short upturned tail
 
         # 4. the irrigated valley floor: a green ribbon of terraces, walnuts and poplars under the ochre slopes
         vf = profile([(20, 150), (60, 144), (110, 140), (150, 138), (190, 140), (230, 146), (270, 150),
