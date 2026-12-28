@@ -359,6 +359,10 @@ def scene(pr, tod, d):
     bank = [(0, LB - 6), (300, LB - 12), (700, LB - 4), (1100, LB - 8), (1600, LB - 14), (1600, 900), (0, 900)]
     for k, v in ({"Y": 1.0, "B": 0.45, "R": 0.15} if not night else {"B": 1.0, "R": 0.7, "K": 0.15}).items():
         pr.poly(k, bank, v)
+    # depth: darker grassy knolls in both near corners (a third bank value), the middle of the foot stays calm
+    for knoll in ([(-10, 788), (110, 780), (230, 788), (300, 830), (340, 900), (-10, 900)],
+                  [(1230, 900), (1290, 820), (1380, 790), (1500, 780), (1610, 778), (1610, 900)]):
+        pr.poly("K", knoll, 0.22 if not night else 0.35)
     # lavender rows (violet = blue+red tints) receding along the bank: uneven lengths and gaps (an even row of
     # slabs read as a dashed road marking at night)
     # (lavender rows dropped: at app size, as slabs, pills or bead rows, they read as a dashed line on the bank)
