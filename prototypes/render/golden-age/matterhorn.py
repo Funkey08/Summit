@@ -328,7 +328,7 @@ def build(mode, W, H):
         with galib.mark(s, "village-lights", "lights"):
             for (lx_, ly_) in lights:
                 s.rect(lx_ - 1.5, ly_ - 1.5, 3.0, 3.0, K["winlit"])
-        galib.streaks(s, {"glow": K["winlit"]}, [(x_, y_, 0.6) for x_, y_ in lights[::3]], WATER, name="village-streaks")
+        galib.streaks(s, {"glow": K["winlit"]}, [(x_, y_, 0.6) for x_, y_ in lights[::4]], WATER, name="village-streaks")
     # Swiss flag on a pole at the shelf's lake end
     roof_ = K["timber"][3]
     flag_r = "#d22a2a" if not night else "#4a2440"
@@ -369,6 +369,10 @@ def build(mode, W, H):
         else:
             kp.hiker(s, 420, 911, 34, "#c8302a", "#8e2426", "#2e2a2a", "#e8c09a", 41, facing=1, L=L, pack="#6a5a3a", hat="#3a3a40")
             kp.hiker(s, 452, 913, 31, "#2e5a8a", "#1e3e66", "#2e2a2a", "#e8c09a", 42, facing=1, L=L, pack="#7a6a44", hat="#6a4a2a")
+    if night:   # the leading walker's lantern (a flat warm light with its handle, no glow; marks never nest)
+        with galib.mark(s, "walker-lantern", "lights"):
+            s.rect(427.6, 898.5, 1.6, 3.0, "#14142e")
+            s.p(path([(425.6, 901.5), (431.4, 901.5), (430.8, 907.5), (426.2, 907.5)]), K["winlit"])
     # the stone pine framing the left corner
     kp.stone_pine(s, 64, 952, 290, K, 861, L, lean=0.05)
     kp.rock(s, 168, 906, 74, 40, K, 862, L, cracks=3)
