@@ -502,6 +502,24 @@ def build(mode, W, H):
             xx = x + j * sr.uniform(7, 12)
             kf.stone(s, xx, nb(xx) + 4, r_, I["stone"], lt, sr)
         x += sr.uniform(50, 150)
+    # a small timber landing stage reaching into the lake beside the moored boat (planks, posts, shadow)
+    jx, jy0, jy1 = 852, nb(852) + 2, WATER + 128
+    s.p(path([(jx - 13, jy0 + 3), (jx + 13, jy0 + 3), (jx + 10, jy1 + 4), (jx - 10, jy1 + 4)]), I["boat"]["water_sh"])
+    for px_ in (-9, 0, 9):
+        for t_ in (0.25, 0.6, 0.95):
+            yy = jy0 + (jy1 - jy0) * t_
+            s.p(path([(jx + px_ * (1 - 0.25 * t_) - 1.2, yy), (jx + px_ * (1 - 0.25 * t_) + 1.2, yy),
+                      (jx + px_ * (1 - 0.25 * t_) + 1.2, yy + 6 - 2 * t_), (jx + px_ * (1 - 0.25 * t_) - 1.2, yy + 6 - 2 * t_)]),
+                I["boat"]["hull_sh"])
+    s.p(path([(jx - 12, jy0), (jx + 12, jy0), (jx + 9, jy1), (jx - 9, jy1)]), I["boat"]["hull"])
+    for k in range(1, 4):
+        t_ = k / 4
+        yy = jy0 + (jy1 - jy0) * t_
+        w_ = 12 - 3 * t_
+        s.p(path([(jx - w_, yy - 0.8), (jx + w_, yy - 0.8), (jx + w_, yy + 0.8), (jx - w_, yy + 0.8)]), I["boat"]["hull_sh"])
+    s.p(path([(jx - 12 * lt * -1 if False else jx + lt * 12, jy0), (jx + lt * 9, jy1), (jx + lt * 7, jy1), (jx + lt * 9.5, jy0)]),
+        I["boat"]["hull_lit"])
+    # the near bank (turf over the earth lip)
     s.p(path([(x, nb(x) + 6 + 2 * math.sin(x / 13.0) + 1.2 * math.sin(x / 5.0)) for x in range(-20, 1421, 8)] + [(1420, 1000), (-20, 1000)]),
         I["turf"])
     s.p(smooth_path([(-20, 905), (400, 914), (800, 922), (1420, 930)], close=False) + " L1420,1000 L-20,1000 Z", I["turf2"])
