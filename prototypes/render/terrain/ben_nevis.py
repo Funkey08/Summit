@@ -80,7 +80,7 @@ NIGHT["shimmer_alpha"] = 0.1                  # a fainter moon shimmer (its dash
 NIGHT["ink"] = dict(DAY["ink"],
                     shingle=[(26, 26, 54), (40, 40, 74), (18, 18, 40)], weed=(30, 30, 50), grass=(24, 30, 56),
                     gorse=[(12, 14, 34), (22, 26, 52)], gorse_fl=(120, 116, 110), thrift=(96, 80, 120),
-                    birch_bark=(150, 150, 190), birch_mark=(20, 20, 44), birch_leaf=[(14, 16, 38), (26, 30, 62)],
+                    birch_bark=(150, 150, 190), birch_mark=(20, 20, 44), birch_leaf=[(18, 20, 48), (18, 20, 48)],
                     hull=(14, 14, 32), hull_rust=(60, 42, 64), hull_band=(130, 130, 170), cabin=(120, 122, 166),
                     cabin_dark=(20, 20, 44), mast=(20, 20, 42),
                     harl=(120, 124, 170), harl_shade=(80, 82, 130), slate=(30, 32, 64), spire=(40, 42, 80),
