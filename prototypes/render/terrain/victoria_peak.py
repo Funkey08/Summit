@@ -264,7 +264,7 @@ def extras(style, mo):
             win_lit += r
         # --- the Peak Tower (wok) on Victoria Gap and masts on the summit -----------------------------------
         gx, gy = to_px(sc, *[float(v) for v in inverse(sc.view["lat"], sc.view["lon"], 22.27145, 114.14956)], 400.0)
-        k = math.degrees(1.0 / 3300.0) * sc.ppy * 1.6
+        k = math.degrees(1.0 / 3300.0) * sc.ppy * 1.2
         pt_ink = (226, 222, 210) if not nt else (90, 88, 140)
         dr.rectangle([gx - 9 * k, gy - 22 * k, gx + 9 * k, gy + 2 * ss], fill=tuple(int(c * 0.8) for c in pt_ink))
         dr.polygon([(gx - 26 * k, gy - 34 * k), (gx + 26 * k, gy - 34 * k), (gx + 14 * k, gy - 22 * k),
