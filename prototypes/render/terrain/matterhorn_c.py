@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
 import matterhorn as MH  # noqa: E402
 from tlib import detail_c as D  # noqa: E402
+from tlib import detail_c_print as P  # noqa: E402
 from tlib import motion, sky, water  # noqa: E402
 
 PEAK = "matterhorn"
@@ -271,12 +272,13 @@ def extras(style):
                         chosen.append((x, y))
                     if len(chosen) >= int(rng.integers(3, 6)):
                         break
-                for x, y in chosen:
+                for i, (x, y) in enumerate(chosen):
                     d = float(dist[y, x])
-                    s = float(np.clip(1.3 * ppm(sc, d), 14, 60))
-                    items.append((d - 2, lambda dr, x=x, y=y, s=s, g=gcol(y, x), seed=int(x + y):
+                    s = float(np.clip(1.3 * ppm(sc, d), 14, 60)) * (0.8, 1.05, 0.7, 1.15, 0.9)[i % 5]
+                    pose = ("graze", "stand", "lie", "graze", "stand")[(i + int(x)) % 5]
+                    items.append((d - 2, lambda dr, x=x, y=y, s=s, g=gcol(y, x), seed=int(x + y), pose=pose, i=i:
                                   D.sheep(dr, x, y, s, inks, np.random.default_rng(seed), LIT, g,
-                                          face=1 if seed % 2 else -1)))
+                                          face=1 if (seed + i) % 2 else -1, pose=pose)))
         # walkers on the far shore (the lake path), true positions on the lake lip
         shore = np.zeros_like(terr)
         wat = lab == T.WATER_L
@@ -396,14 +398,15 @@ def extras(style):
             [(70, 72, 132), (104, 106, 168), (150, 152, 208)]
         sky.banner(lay, (sxp + 6, syp + 18), 150, 20, cinks, toward="right", seed=4)
         img = mo.mark("banner-cloud", lay, img, dict(kind="puff", period_s=40), depth="sky")
-        lay = mo.layer(img)
-        bd = ImageDraw.Draw(lay)
-        bc = (40, 36, 44, 255) if not night else (12, 12, 30, 255)
-        pts = [(W * 0.80, H * 0.31, 1.0), (W * 0.835, H * 0.295, 0.8), (W * 0.86, H * 0.325, 0.9),
-               (W * 0.30, H * 0.36, 0.7)]
-        D.birds(bd, pts, 22, bc)
-        img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=30, path=[[0.78, 0.31], [1.05, 0.2]]),
-                      depth="sky")
+        if not night:                                   # no choughs flying at night
+            lay = mo.layer(img)
+            bd = ImageDraw.Draw(lay)
+            bc = (40, 36, 44, 255)
+            pts = [(W * 0.80, H * 0.31, 1.0), (W * 0.835, H * 0.295, 0.8), (W * 0.86, H * 0.325, 0.9),
+                   (W * 0.30, H * 0.36, 0.7)]
+            D.birds(bd, pts, 22, bc)
+            img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=30, path=[[0.78, 0.31], [1.05, 0.2]]),
+                          depth="sky")
         mo.save(T.OUT, scale_to=(1280, 820))
         return img
     return fn
@@ -564,9 +567,13 @@ def main():
     os.makedirs(T.OUT, exist_ok=True)
     which = sys.argv[1:] or ["app"]
     if "noon" in which or "app" in which:
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/matterhorn-h12.00-app.png", extras(DAY))
+        p = f"{T.OUT}/matterhorn-h12.00-app.png"
+        T.render(sc, DAY, LAND, (1280, 820), 2, p, extras(DAY))
+        P.screen_print(p, k=44, min_px=9)
     if "night" in which or "app" in which:
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/matterhorn-h21.00-app.png", extras(NIGHT))
+        p = f"{T.OUT}/matterhorn-h21.00-app.png"
+        T.render(sc, NIGHT, LAND, (1280, 820), 2, p, extras(NIGHT))
+        P.screen_print(p, k=36, min_px=9, protect=P.warm_lights)
     print(f"total {time.time() - t0:.0f}s")
 
 

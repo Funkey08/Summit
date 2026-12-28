@@ -230,9 +230,10 @@ def broadleaf(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, kind="broad"):
     _crown_clusters(dr, x, y - h * 0.64, h * 0.36, h * 0.3, max(5, int(h / 6)), rp, rng, lit, S_MIN * 0.9, gaps=0.12)
 
 
-def redpine(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, lean=None):
+def redpine(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, lean=None, bold=False):
     """Japanese red pine: a leaning, kinked red-brown trunk (lit side orange), flat layered pads of needles
-    (dark undersides, lit flat tops) on short limbs, the topmost pad small."""
+    (dark undersides, lit flat tops) on short limbs, the topmost pad small. bold=True (the near hero pine): a
+    thicker kinked trunk and deeper cloud-pads of many tufts, lit tops and shaded undersides."""
     bk = D.hazed(inks, inks.ramp("pinebark"), t)
     pn = D.hazed(inks, inks.ramp("pine"), t)
     lean = rng.uniform(-0.25, 0.25) if lean is None else lean
@@ -241,8 +242,9 @@ def redpine(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, lean=None):
     pts = [(x, y)]
     for i in range(1, 5):
         f = i / 4
-        pts.append((x + lean * h * f + rng.normal(0, h * 0.025), y - h * 0.9 * f))
-    w0 = max(6.0, h * 0.06)
+        kink = (h * 0.05 * (1 if i % 2 else -1)) if bold else 0.0
+        pts.append((x + lean * h * f + kink + rng.normal(0, h * 0.025), y - h * 0.9 * f))
+    w0 = max(6.0, h * (0.1 if bold else 0.06))
     for i in range(4):
         wa, wb = w0 * (1 - i * 0.2), w0 * (1 - (i + 1) * 0.2)
         taper(dr, pts[i], pts[i + 1], wa, max(4.0, wb), bk[1])
@@ -260,13 +262,15 @@ def redpine(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, lean=None):
         pw = h * (0.24 - 0.12 * f) * rng.uniform(0.8, 1.2)
         px = bx + side * pw * 0.45
         taper(dr, (bx, by), (px, by - h * 0.02), max(4.0, w0 * 0.45), 4.0, bk[0])
-        ph = max(S_MIN * 1.2, pw * 0.34)
+        ph = max(S_MIN * 1.2, pw * (0.5 if bold else 0.34))
         # a pad = several overlapping needle tufts (ragged, not a disc): dark undersides, mid body, lit flat tops
-        m = max(3, int(pw / 14))
-        tufts = [(px + pw * (i / (m - 1) - 0.5) * 1.5 + rng.normal(0, pw * 0.06), by - ph * rng.uniform(0.1, 0.5),
+        m = max(3, int(pw / 14)) + (3 if bold else 0)
+        tufts = [(px + pw * (i / (m - 1) - 0.5) * 1.5 + rng.normal(0, pw * 0.08),
+                  by - ph * rng.uniform(0.1, 0.5) - (ph * 0.5 * math.sin(math.pi * i / (m - 1)) if bold else 0),
                   pw * rng.uniform(0.3, 0.45)) for i in range(m)]
+        dep = 0.6 if bold else 0.36
         for tx, ty, tw in tufts:
-            poly(dr, blob(tx, ty, tw, tw * 0.36, 11, rng, 0.25), pn[0])
+            poly(dr, blob(tx, ty, tw, tw * dep, 11, rng, 0.3), pn[0])
         for tx, ty, tw in tufts:
             poly(dr, blob(tx + lit * tw * 0.08, ty - tw * 0.14, tw * 0.86, tw * 0.24, 10, rng, 0.25), pn[1])
         for tx, ty, tw in tufts:

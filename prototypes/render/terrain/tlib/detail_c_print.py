@@ -1,0 +1,109 @@
+"""detail_c_print: the screen-print pass for approach C (Track T, 2026-12-28 pm, t-details).
+
+A real screen print has a fixed set of inks and no shape smaller than the stencil allows. After the app-size
+downsample, `screen_print(path)` maps every land pixel to one of the image's K dominant inks, runs a 3x3 mode
+vote and folds every ink island smaller than `min_px` into its neighbours, so anti-alias slivers, 1-px lines and
+stray dots become part of the designed shape they belong to (a crown, a ledge, a roof). The sky (above the
+skyline) is untouched. `protect(a)` -> bool mask keeps deliberate tiny marks (lit night windows, stars).
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _land(a):
+    import check
+    sk = check.skyline(a)
+    rows = np.arange(a.shape[0])[:, None]
+    return rows >= sk[None, :]
+
+
+def inks_of(a, land, k):
+    """The K dominant 12-level colour bins of the land; centre = mean colour of each bin's pixels."""
+    q = (a // 12).astype(np.int32)
+    key = (q[..., 0] * 32 + q[..., 1]) * 32 + q[..., 2]
+    kl = key[land]
+    u, inv, c = np.unique(kl, return_inverse=True, return_counts=True)
+    order = np.argsort(-c)[:k]
+    pix = a[land].astype(np.float64)
+    cents = []
+    for j in order:
+        m = inv == j
+        cents.append(pix[m].mean(0))
+    return np.array(cents, np.float32)
+
+
+def nearest(pix, cents):
+    best = np.full(pix.shape[0], 1e12, np.float32)
+    lab = np.zeros(pix.shape[0], np.uint8)
+    for i, c in enumerate(cents):
+        d = ((pix - c) ** 2).sum(1)
+        m = d < best
+        best[m] = d[m]
+        lab[m] = i + 1
+    return lab
+
+
+def fold_small(idx, land, min_px, keep):
+    from scipy import ndimage as ndi
+    small = np.zeros(idx.shape, bool)
+    for v in np.unique(idx[land]):
+        if v == 0:
+            continue
+        comp, n = ndi.label(idx == v)
+        if not n:
+            continue
+        sz = np.bincount(comp.ravel())
+        sz[0] = 10 ** 9
+        small |= (sz < min_px)[comp]
+    small &= land & ~keep
+    if small.any():
+        src = ~small & land
+        _, (iy, ix) = ndi.distance_transform_edt(~src, return_indices=True)
+        idx = idx.copy()
+        idx[small] = idx[iy[small], ix[small]]
+    return idx, int(small.sum())
+
+
+def screen_print(path, k=40, min_px=12, passes=3, protect=None, land=None, log=print):
+    im = Image.open(path).convert("RGB")
+    a = np.asarray(im).copy()
+    if land is None:
+        land = _land(a)
+    keep = protect(a) if protect is not None else np.zeros(land.shape, bool)
+    cents = inks_of(a, land & ~keep, k)
+    idx = np.zeros(land.shape, np.uint8)
+    idx[land] = nearest(a[land].astype(np.float32), cents)
+    for p in range(passes):
+        mf = np.asarray(Image.fromarray(idx, "L").filter(ImageFilter.ModeFilter(3)))
+        idx = np.where(land & ~keep, mf, idx)
+        idx, n = fold_small(idx, land, min_px, keep)
+    lut = np.zeros((256, 3), np.uint8)
+    lut[1:len(cents) + 1] = np.clip(np.round(cents), 0, 255).astype(np.uint8)
+    out = a.copy()
+    m = land & ~keep & (idx > 0)
+    out[m] = lut[idx[m]]
+    Image.fromarray(out).save(path)
+    log(f"    screen_print: {len(cents)} inks, last pass folded {n} px -> {os.path.basename(path)}")
+    return out
+
+
+def warm_lights(a):
+    """Lit windows/lamps at night: bright warm pixels."""
+    r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+    return (r > 170) & (g > 110) & (r - b > 60)
+
+
+if __name__ == "__main__":
+    # trial on copies: python -m tlib.detail_c_print IN OUT [k] [min_px]
+    import shutil
+    src, dst = sys.argv[1], sys.argv[2]
+    shutil.copy(src, dst)
+    kk = int(sys.argv[3]) if len(sys.argv) > 3 else 40
+    mp = int(sys.argv[4]) if len(sys.argv) > 4 else 12
+    night = "-h21" in src
+    screen_print(dst, k=kk, min_px=mp, protect=warm_lights if night else None)

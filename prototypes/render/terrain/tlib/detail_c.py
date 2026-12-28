@@ -583,17 +583,21 @@ def path(dr, pts_w, inks, rng):
     return left, right, L, R
 
 
-def sheep(dr, x, y, s, inks, rng, lit=-1, ground=None, face=1):
+def sheep(dr, x, y, s, inks, rng, lit=-1, ground=None, face=1, pose="stand"):
     """Valais Blacknose sheep: a woolly body of many lobes (shade underside, mid, lit sun-side curls), black face,
-    black knees and feet, curled horns."""
+    black knees and feet, curled horns. pose: "stand", "graze" (head down to the turf) or "lie" (no legs)."""
     wool = inks.ramp("wool")
     blk = inks.ink("black")
     if ground is not None:
         ground_shadow(dr, x, y, s * 1.3, ground, lit, h=s * 0.12)
     bw, bh = s, s * 0.55
-    by = y - s * 0.32
-    for lx in (-0.3, -0.15, 0.2, 0.32):                     # legs
-        band(dr, (x + lx * bw, by), (x + lx * bw, y), max(4.0, s * 0.08), blk)
+    by = y - (s * 0.06 if pose == "lie" else s * 0.32)
+    if pose != "lie":
+        for lx in (-0.3, -0.15, 0.2, 0.32):                     # legs
+            band(dr, (x + lx * bw, by), (x + lx * bw, y), max(4.0, s * 0.08), blk)
+    if pose == "graze":
+        hx, hy = x + face * bw * 0.62, y - s * 0.12
+        band(dr, (x + face * bw * 0.36, by - bh * 0.55), (hx, hy), max(5.0, s * 0.16), blk)
     lobes = [(x + u * bw * 0.42, by - bh * 0.5 + rng.normal(0, bh * 0.08), bh * rng.uniform(0.35, 0.48))
              for u in np.linspace(-1, 1, 6)]
     for lx, ly, r in lobes:
@@ -603,8 +607,11 @@ def sheep(dr, x, y, s, inks, rng, lit=-1, ground=None, face=1):
     for lx, ly, r in lobes:
         if (lx - x) * lit > -bw * 0.1:
             poly(dr, blob(lx + lit * r * 0.3, ly - r * 0.35, r * 0.4, r * 0.32, 6, rng, 0.2), wool[3] if len(wool) > 3 else wool[2])
-    hx = x + face * bw * 0.58
-    hy = by - bh * 0.62
+    if pose == "graze":
+        hx, hy = x + face * bw * 0.62, y - s * 0.12
+    else:
+        hx = x + face * bw * 0.58
+        hy = by - bh * 0.62
     poly(dr, blob(hx, hy, s * 0.17, s * 0.14, 8, rng, 0.12), blk)
     poly(dr, [(hx + face * s * 0.1, hy - s * 0.04), (hx + face * s * 0.26, hy + s * 0.08), (hx + face * s * 0.06, hy + s * 0.12)], blk)
     poly(dr, blob(hx - face * s * 0.04, hy - s * 0.1, s * 0.11, s * 0.07, 7, rng, 0.2), wool[0])     # horn curl

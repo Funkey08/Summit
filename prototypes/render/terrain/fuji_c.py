@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
 import fuji_eve as FE  # noqa: E402  (settings + framing only)
 from tlib import detail_c as D  # noqa: E402
+from tlib import detail_c_print as P  # noqa: E402
 from tlib import detail_c_jp as J  # noqa: E402
 from tlib import motion, sky, water  # noqa: E402
 
@@ -97,33 +98,82 @@ def extras(style):
         def haze_t(d):
             return float(np.clip((d - 1500) / 9000, 0, 0.55))
 
-        # ---- forest skirt and far-shore slopes: crowns of broadleaf, maple, red pine (no conifer carpet) ----
-        cell = 12
-        gy, gx = np.mgrid[cell // 2:H:cell, cell // 2:W:cell]
-        jy = np.clip(gy + rng.integers(-cell // 2, cell // 2 + 1, gy.shape), 0, H - 1).ravel()
-        jx = np.clip(gx + rng.integers(-cell // 2, cell // 2 + 1, gx.shape), 0, W - 1).ravel()
-        for y, x in zip(jy, jx):
-            if not (skirt[y, x] or (shore_band[y, x] and slope[y, x] >= 7)):
+        # ---- forest skirt and far-shore slopes: STANDS (cycle 3), not an even carpet --------------------------
+        # a low-frequency 2-D value noise cuts the belt into stands with clearings; crowns are graded by camera
+        # distance (spacing ~ crown size), the ragged top thins out, the DEM light band (tone) picks lit or
+        # shaded crowns, gullies (DEM tone 0 runs) stay crownless, and maples/cherries come in groups (a
+        # second noise patch), never as single dots. Under each stand a dark canopy mass joins the crowns.
+        def vnoise(scale, seed):
+            r = np.random.default_rng(seed)
+            gh, gw = H // scale + 3, W // scale + 3
+            g = r.random((gh, gw))
+            yy, xx = np.mgrid[0:H, 0:W] / scale
+            y0, x0 = yy.astype(int), xx.astype(int)
+            fy, fx = yy - y0, xx - x0
+            fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+            a = g[y0, x0] * (1 - fx) + g[y0, x0 + 1] * fx
+            b = g[y0 + 1, x0] * (1 - fx) + g[y0 + 1, x0 + 1] * fx
+            return a * (1 - fy) + b * fy
+        stand_n = 0.65 * vnoise(70, 11) + 0.35 * vnoise(26, 12)
+        group_n = vnoise(90, 13)
+        belt = skirt | (shore_band & (slope >= 7))
+        stands = belt & (stand_n > 0.42)
+        # canopy masses under the stands: one dark silhouette per stand (crowns sit on it)
+        can = D.hazed(inks, inks.ramp("pine"), 0.25)
+        y = 0
+        mass_items = []
+        cols_b = np.nonzero(stands.any(axis=0))[0]
+        for x0 in range(0, W, 10):
+            col = stands[:, x0]
+            ys_ = np.nonzero(col)[0]
+            if not len(ys_):
                 continue
-            d = float(dist[y, x])
-            h = float(np.clip(16.0 * ppm(sc, d), 18, 46))
-            p = 0.55 if shore_band[y, x] else 0.42
-            if rng.random() > p:
-                continue
-            t = haze_t(d) * 0.45
-            r = rng.random()
-            if skirt[y, x]:
-                kind = "maple" if r < 0.01 else ("pine" if r < 0.15 else "broad")
-            else:
-                kind = "maple" if r < 0.1 else ("pine" if r < 0.3 else "broad")
-            seed = int(x * 31 + y * 7)
-            g = gcol(y, x)
-            if kind == "pine":
-                items.append((d, lambda dr, x=x, y=y, h=h, t=t, g=g, seed=seed:
-                              J.redpine(dr, x, y, h * 1.2, inks, np.random.default_rng(seed), LIT, None, t)))
-            else:
-                items.append((d, lambda dr, x=x, y=y, h=h, t=t, seed=seed, kind=kind:
-                              J.broadleaf(dr, x, y, h, inks, np.random.default_rng(seed), LIT, None, t, kind)))
+            # vertical runs in this column
+            br = np.split(ys_, np.nonzero(np.diff(ys_) > 1)[0] + 1)
+            for run in br:
+                if len(run) < 6:
+                    continue
+                mass_items.append((x0, int(run[0]), int(run[-1])))
+        for x0, ya, yb in mass_items:
+            d = float(dist[yb, x0])
+            items.append((d + 50, lambda dr, x0=x0, ya=ya, yb=yb, c=can[0]:
+                          D.poly(dr, [(x0 - 1, ya + 4), (x0 + 11, ya + 4), (x0 + 11, yb), (x0 - 1, yb)], c)))
+        yy = 0
+        while yy < H:
+            row_y = yy
+            xx = float(rng.uniform(0, 8))
+            hrow = None
+            while xx < W:
+                x = int(xx)
+                y = int(np.clip(row_y + rng.integers(-3, 4), 0, H - 1))
+                d = float(dist[y, x])
+                h = float(np.clip(16.0 * ppm(sc, d), 14, 46))
+                step = h * rng.uniform(0.45, 0.7)
+                if belt[y, x] and stands[y, x]:
+                    edge = stand_n[y, x] < 0.48                  # ragged stand edges thin out
+                    if not (edge and rng.random() < 0.5):
+                        t = haze_t(d) * 0.45 + (0.0 if tone[y, x] >= 1 else 0.12)
+                        hh = h * (0.75 if edge else 1.0) * rng.uniform(0.85, 1.15)
+                        gsel = group_n[y, x]
+                        if gsel > 0.78 and rng.random() < 0.7:
+                            kind = "maple"
+                        elif gsel < 0.16 and rng.random() < 0.6 and shore_band[y, x]:
+                            kind = "cherry"
+                        else:
+                            kind = "pine" if (stand_n[y, x] > 0.62 and rng.random() < 0.35) else "broad"
+                        seed = int(x * 31 + y * 7)
+                        if kind == "pine":
+                            items.append((d, lambda dr, x=x, y=y, h=hh, t=t, seed=seed:
+                                          J.redpine(dr, x, y, h * 1.2, inks, np.random.default_rng(seed), LIT, None, t)))
+                        elif kind == "cherry":
+                            items.append((d, lambda dr, x=x, y=y, h=hh, t=t, seed=seed:
+                                          J.cherry(dr, x, y, h, inks, np.random.default_rng(seed), LIT, None, t)))
+                        else:
+                            items.append((d, lambda dr, x=x, y=y, h=hh, t=t, seed=seed, kind=kind:
+                                          J.broadleaf(dr, x, y, h, inks, np.random.default_rng(seed), LIT, None, t, kind)))
+                xx += step
+                hrow = h
+            yy += max(6, int((hrow or 16) * 0.38))
 
         # ---- far-shore flats: house clusters with field strips, cherries among them ----------------------
         flat = shore_band & (slope < 7)
@@ -298,11 +348,20 @@ def near_bank(img, sc, ytop, inks, night, style):
         y = float(ytop[int(x)]) + 10
         rows.append((y, "boulder", x, y, 46 * bs))
     # reeds along the water's edge, in clumps
-    for cx in [0.22, 0.27, 0.38, 0.52, 0.64, 0.69, 0.8]:
-        for _ in range(int(rng.integers(2, 4))):
-            x = cx * W + rng.normal(0, 22)
+    for cx in [0.22, 0.27, 0.38, 0.52, 0.64, 0.69, 0.8, 0.31, 0.45, 0.75]:
+        for _ in range(int(rng.integers(3, 6))):
+            x = cx * W + rng.normal(0, 18)
             y = float(ytop[int(np.clip(x, 0, W - 1))]) + rng.uniform(4, 12)
-            rows.append((y, "reeds", x, y, rng.uniform(40, 70)))
+            rows.append((y, "reeds", x, y, rng.uniform(40, 80)))
+    # shore stones in small groups at the reed feet
+    for cx in [0.25, 0.41, 0.56, 0.73]:
+        for _ in range(4):
+            x = cx * W + rng.normal(0, 16)
+            y = float(ytop[int(np.clip(x, 0, W - 1))]) + rng.uniform(6, 16)
+            rows.append((y + 0.5, "stone", x, y, rng.uniform(7, 15)))
+    # a small timber jetty with a moored boat (lake life at the near shore)
+    jx = 0.34 * W
+    rows.append((float(ytop[int(jx)]) + 8, "jetty", jx, float(ytop[int(jx)]) + 8, 0.0))
     # walkers
     for k, u in enumerate([0.55, 0.6]):
         i = int(u * 11)
@@ -335,7 +394,7 @@ def near_bank(img, sc, ytop, inks, night, style):
         elif k == "walker":
             D.walker(dr, r[2], r[3], 0.9 * pm(r[3]) * 1.2, inks, rr, LIT, g, jacket=r[5], face=1, pole=False)
         elif k == "pine":
-            J.redpine(dr, r[2], r[3], r[4], inks, rr, LIT, g, 0.0, lean=0.16)
+            J.redpine(dr, r[2], r[3], r[4], inks, rr, LIT, g, 0.0, lean=0.16, bold=True)
         elif k == "torii":
             J.torii(dr, r[2], r[3], r[4], inks, rr, LIT, g)
         elif k == "maple":
@@ -344,7 +403,37 @@ def near_bank(img, sc, ytop, inks, night, style):
             J.cherry(dr, r[2], r[3], r[4], inks, rr, LIT, g)
         elif k == "willow":
             J.willow(dr, r[2], r[3], r[4], inks, rr, LIT, g)
+        elif k == "jetty":
+            _jetty(dr, r[2], r[3], inks, rr, night)
     return img
+
+
+def _jetty(dr, x, y, inks, rng, night):
+    """A timber jetty running out from the shore: plank deck (lit top, dark front edge), posts into the water,
+    a rowboat moored at its side."""
+    wood = inks.ramp("pinebark") if hasattr(inks, "ramp") else None
+    dk, md, lt = wood[0], wood[1], wood[2]
+    L = 120.0
+    w0, w1 = 40.0, 22.0
+    yb, yt = y, y - L * 0.55
+    xt = x + 30
+    # posts first (under the deck), pairs at three stations
+    for f in (0.15, 0.5, 0.85):
+        px = x + (xt - x) * f
+        py = yb + (yt - yb) * f
+        w = w0 + (w1 - w0) * f
+        for s in (-0.5, 0.5):
+            D.band(dr, (px + s * w, py), (px + s * w, py + 18 - 8 * f), max(4.0, 7 - 3 * f), dk)
+    deck = [(x - w0 / 2, yb), (x + w0 / 2, yb), (xt + w1 / 2, yt), (xt - w1 / 2, yt)]
+    D.poly(dr, [(a, b + 6) for a, b in deck], dk)              # front edge / shadow
+    D.poly(dr, deck, md)
+    for i in range(1, 7):                                       # plank joints as lit/mid alternating strips
+        f0, f1 = (i - 1) / 6, (i - 0.5) / 6
+        q = [(x + (xt - x) * f - (w0 + (w1 - w0) * f) / 2 + 2, yb + (yt - yb) * f) for f in (f0, f1)]
+        r_ = [(x + (xt - x) * f + (w0 + (w1 - w0) * f) / 2 - 2, yb + (yt - yb) * f) for f in (f1, f0)]
+        if i % 2:
+            D.poly(dr, q + r_, lt)
+    J.rowboat(dr, xt + 34, yt + 26, 52, inks, rng, LIT, False, None)
 
 
 def scene():
@@ -358,9 +447,13 @@ def main():
     os.makedirs(T.OUT, exist_ok=True)
     which = sys.argv[1:] or ["app"]
     if "noon" in which or "app" in which:
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/fuji-h12.00-app.png", extras(DAY))
+        p = f"{T.OUT}/fuji-h12.00-app.png"
+        T.render(sc, DAY, LAND, (1280, 820), 2, p, extras(DAY))
+        P.screen_print(p, k=44, min_px=9)
     if "night" in which or "app" in which:
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/fuji-h21.00-app.png", extras(NIGHT))
+        p = f"{T.OUT}/fuji-h21.00-app.png"
+        T.render(sc, NIGHT, LAND, (1280, 820), 2, p, extras(NIGHT))
+        P.screen_print(p, k=36, min_px=9, protect=P.warm_lights)
     print(f"total {time.time() - t0:.0f}s")
 
 
