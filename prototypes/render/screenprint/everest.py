@@ -111,8 +111,9 @@ def scene(pr, tod, d):
         pr.poly("Y", band, 1.0)
     else:
         pr.poly("K", cap, 0.4)
-        pr.poly("B", band, 0.6)
-        pr.poly("Y", band, 0.75)
+        pr.poly("B", band, 0.45)
+        pr.poly("R", band, 0.6)
+        pr.poly("Y", band, 1.0)
     # snow: ledge bands anchored on the lit right skyline, slanting down-left into the face and tapering (free
     # triangles read as pasted stickers at night)
     for (ua, ln, wd, sl) in [(24, 48, 8, 0.62), (76, 128, 12, 0.36), (146, 78, 10, 0.5)]:
