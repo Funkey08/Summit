@@ -515,7 +515,7 @@ class Scene:
         beast(fg, 62, 177, 15, 6, 6, rk[1], None, False, True, horse=True)
         # the crooked Caucasian birch framing the right edge: white bark with dark marks, a leaning trunk
         tb = P.ramp('bark')
-        for y in range(70, H):
+        for y in range(86, H):                                  # the trunk top hides inside the crown
             t = (H - y) / float(H - 70)
             cx = 306 - math.sin(t * 3.6) * 9 - t * 4
             hw = 3.2 - t * 1.6
@@ -535,7 +535,7 @@ class Scene:
                 put(fg, xx, yy + 1, tb[0])
                 put(fg, xx, yy + 2, P.ramp('wall')[1])
         birch_g = [gr[0], gr[1], gr[1], gr[2]]
-        for (cx, cb, rr, sd) in ((300, 84, 10, 805), (288, 118, 11, 801), (314, 102, 12, 802),
+        for (cx, cb, rr, sd) in ((304, 96, 9, 805), (288, 118, 11, 801), (314, 106, 11, 802),
                                  (318, 132, 9, 803), (282, 146, 7, 804), (302, 122, 8, 806)):
             crown(fg, cx, cb, rr, sd, ramp=birch_g, stub=False)
         despeckle(fg, mask=fg >= 0)
