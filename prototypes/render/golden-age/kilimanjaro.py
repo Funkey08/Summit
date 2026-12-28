@@ -174,8 +174,16 @@ def build(mode, W, H):
     # gullies on the near face, fanning out from the crater rim, of uneven length
     for (dx, dy0, ln, w, lean) in [(-120, 40, 150, 14, -0.45), (-260, 100, 170, 16, -0.7), (-40, 120, 200, 12, -0.25),
                                    (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5)]:
-        wedge(sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80), sy + dy0, ln * 1.8, w,
-              lean * (1 if c["light"] == "left" else -1), far_col)
+        # c3 polish: broad barranco planes (a valley in a tone between the lit and shade faces) with a lit far wall,
+        # instead of narrow dark streaks: larger-scale structure on the hero at the scene's grain
+        xw = sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80)
+        lnw = lean * (1 if c["light"] == "left" else -1)
+        st_ = gr.getstate()
+        wedge(xw, sy + dy0, ln * 1.8, w * 3.0, lnw, galib.mix(lit_col, far_col, 0.55))
+        gr.setstate(st_)
+        wedge(xw - LX * w * 0.9, sy + dy0 + 6, ln * 1.7, w * 0.9, lnw, galib.mix(lit_col, mt["lit2"], 0.6))
+        gr.setstate(st_)
+        wedge(xw + LX * w * 0.35, sy + dy0 + 4, ln * 1.75, w * 0.9, lnw, far_col)
     # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
     # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
     # them, and the rim ice only in broken pieces; the east shoulder stays bare rock.
