@@ -153,13 +153,14 @@ def umbrella_thorn(svg, x, y, h, I, seed, light=-1, spread=1.0):
     if h > 60:
         tiers.append((cy - h * 0.17, w * 0.2, h * 0.06))
     for (ty, hw, th) in tiers:
-        nclu = max(6, int(hw / max(3.0, h * 0.035)))
+        big = h > 200                       # a near framing tree: many smaller clusters, not a few big pads
+        nclu = max(6, int(hw / max(3.0, h * (0.018 if big else 0.035))))
         cl = []
         for k in range(nclu):
             u = -1 + 2 * (k + g.uniform(0.1, 0.9)) / nclu
             cx = x + u * hw
-            r = th * g.uniform(0.55, 0.95) * (1 - 0.35 * u * u)
-            cl.append((cx, ty + g.uniform(-0.25, 0.2) * th * (1 - u * u), r * 1.6, r))
+            r = th * g.uniform(0.55, 0.95) * (1 - 0.35 * u * u) * (g.uniform(0.4, 0.7) if big else 1.0)
+            cl.append((cx, ty + g.uniform(-0.25, 0.2) * th * (1 - u * u) + (g.uniform(-0.3, 0.3) * th if big else 0), r * 1.6, r))
         # underside shade mass (flat-ish bottom), then the mid body, then lit tops on the sun side
         for cx, cy_, rx, ry in cl:
             svg.p(_lobe(cx, cy_ + ry * 0.35, rx * 1.05, ry * 0.7, g, n=8), I["shade"])

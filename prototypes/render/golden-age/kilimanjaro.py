@@ -182,7 +182,7 @@ def build(mode, W, H):
         x_ += (58 if abs(x_ - sx) < 240 else 92) * rb.uniform(0.6, 1.5)
     for x0 in xs_r:
         y0 = ridge_y(x0) + rb.uniform(4, 16) + (8 if abs(x0 - sx) < 200 else 0)
-        ln = (110 + 0.3 * abs(x0 - sx)) * rb.uniform(0.6, 1.35)
+        ln = (ymap(560) - y0) * rb.uniform(0.72, 1.08)   # most spurs run into the cloud belt (no feet mid-face)
         lean = (x0 - sx) / 520.0 + rb.uniform(-0.12, 0.12)
         wmax = (9 + 0.02 * abs(x0 - sx)) * rb.uniform(0.7, 1.6)
         in_lit = (x0 < split_x) == light_left
@@ -197,7 +197,7 @@ def build(mode, W, H):
             cx_ = x0 + lean * ln * t + 5 * math.sin(t * 3.0 + x0) * t
             cy_ = y0 + ln * t
             # a spur: narrow at the rim, broad shoulder a third down, then a long even foot (never a needle)
-            ww = wmax * (min(1.0, t * 2.6) ** 0.7) * (1.0 - 0.25 * t) + 0.8
+            ww = wmax * (min(1.0, t * 2.6) ** 0.7) * (1.0 - 0.55 * max(0.0, t - 0.55) / 0.45) + 0.8
             crest.append((cx_, cy_))
             side_l.append((cx_ + sun * ww * rb.uniform(0.55, 0.8), cy_ + ww * 0.3))
             side_s.append((cx_ - sun * ww * rb.uniform(0.9, 1.25), cy_ + ww * 0.2))
@@ -258,7 +258,9 @@ def build(mode, W, H):
     # Moshi are short, broad glacier steps hanging from the rim along the whole summit line (ref-1, ref-6)
     for (dx, ln, w, ang, sd) in [(-200, 80, 18, 1.2, 5), (-130, 115, 27, 1.14, 1), (-55, 130, 30, 1.1, 2),
                                  (20, 105, 24, 1.18, 3), (90, 78, 19, 1.22, 4), (150, 52, 14, 1.28, 6)]:
-        band(sx + dx, ln, w, ang, c["ice"] if (lit_side or dx > -30) else c["ice_shade"], sd)
+        # g-details-b c3: the southern icefields (Heim, Kersten, Decken, Rebmann) read larger from Moshi in ref-1/ref-6:
+        # longer, broader glacier bodies, each seated on its ice cliff
+        band(sx + dx, ln * 1.45, w * 1.25, ang - 0.06, c["ice"] if (lit_side or dx > -30) else c["ice_shade"], sd)
     for _ in range(0):  # loose snow flecks (dropped: they read as stray pixels) on the south face, thinning out with distance from the bands
         fx = sx + ir.uniform(-160, 60)
         fy = rim_y(fx) + ir.uniform(10, 45) * (1 - abs(fx - sx + 40) / 330)
