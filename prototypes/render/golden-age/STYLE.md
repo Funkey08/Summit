@@ -226,6 +226,21 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   median edge 0.032, small 99, inks 19, motifs 110. Busy: grouse-mountain +0.93, matterhorn +0.84, arthurs-seat
   +0.74, cotopaxi +0.74, diamond-head +0.64, toubkal +0.64, aconcagua +0.49, fuji +0.42; sparse: aoraki -0.75,
   mount-kenya -0.52. Night land steps < 3: aoraki (1, black 0.74), grouse-mountain (2), robson (2).
+- Detail grain by depth (`detail.py`, style-agnostic, any PNG; ~3 s per image):
+  `nice uv run --with numpy --with pillow --with scipy python detail.py imgs... --json out [--foot Y | --foots f.json]
+  [--split 0.4] [--masks DIR] [--debug DIR]`. Bands: sky (flood from the top), hero (summit inks + the falling
+  skyline; foot auto, override with --foot / --foots {"<path part>": Y}), far (land above the foot, not hero),
+  middle (foot .. +40 % of the rest), near (the rest); night images borrow the noon sibling's bands. Per band:
+  shapes per 10k px, median shape px, edge density, local tones (inks per 24 px tile), straight-edge share
+  (`blockiness`: axis-aligned runs >= 16 px), experimental primitive share; plus near/hero and middle/hero ratios.
+  Always open `--debug` overlays once (hero red, far yellow, middle green, near blue) and pass --foot when the
+  auto foot is wrong (golden-age fuji: 490). Before numbers (noon means, 4 focus peaks): last night's golden-age
+  near 6.2 shapes/10k, tones 1.5, straight 0.28 vs pixel set 17.7, 2.3, 0.22; hero 3.0 vs 15.4
+  (`$NIGHT/tracks/G/detail-before.md`). Target: near and middle at least the pixel set's grain, straight share
+  not above the hero's + 0.1.
+- `crops.py IMG --out PREFIX [--hero]` writes 2x crops of the middle and near ground (from the @2x sibling when
+  present) with 1280-frame ticks every 100 px; `crops.py pair BEFORE AFTER --out PREFIX` crops the same boxes from
+  both, stacked and labelled Before / After (boxes from BEFORE's bands; --x/--w/--foot fix them by hand).
 
 ## 14. Finish checklist (each image at full size and in crops)
 1. Silhouette matches the viewpoint photo (name it). 2. Snow by season, rock colour, vegetation by altitude match the
