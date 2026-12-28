@@ -711,7 +711,15 @@ def broadleaf(s, x, y, h, K, lt, rng, kind="maple", ground=None):
     # trunk + branches
     tw = max(ACC * 0.75, h * 0.035)
     fork = y - h * (0.3 if kind != "ginkgo" else 0.5)
-    s.p(path([(x - tw * 1.5, y + 1), (x - tw * 0.6, fork), (x + tw * 0.7, fork), (x + tw * 1.4, y + 1)]), K["trunk"])
+    if h > 150:   # a big tree: a root flare, a gentle S-bend and a lit flank on the light side
+        bend = h * 0.03
+        L_ = [(x - tw * 2.6, y + 1), (x - tw * 1.3, y - h * 0.05), (x - tw * 0.9 + bend, y - h * 0.16),
+              (x - tw * 0.7 - bend * 0.5, fork)]
+        R_ = [(x + tw * 0.7 - bend * 0.5, fork), (x + tw * 0.9 + bend, y - h * 0.16), (x + tw * 1.2, y - h * 0.05),
+              (x + tw * 2.4, y + 1)]
+        s.p(smooth_path(L_ + R_), K["trunk"])
+    else:
+        s.p(path([(x - tw * 1.5, y + 1), (x - tw * 0.6, fork), (x + tw * 0.7, fork), (x + tw * 1.4, y + 1)]), K["trunk"])
     for c_ in cl:
         if c_[1] > cy1 - ry * 0.2:
             continue
