@@ -312,7 +312,7 @@ def extras(style, mo):
         a = np.asarray(lay).copy()                       # the belt hides behind nearer ground (oreum, plain)
         terr_near = (lab >= 1) & (lab < T.WATER_L) & (np.nan_to_num(sc.dist, nan=1e12) < 13000)
         a[terr_near, 3] = 0
-        a[int(sy + 143 * s):, :int(0.5 * W), 3] = 0     # the belt's flat foot never shows through ridge gaps
+        a[int(sy + 137 * s):, :int(0.5 * W), 3] = 0     # the belt's flat foot never shows through ridge gaps
         a[int(sy + 122 * s):, int(0.75 * W):, 3] = 0
         from scipy import ndimage as _ndi                # drop the belt's 1-px rim lines (box edges at its ends)
         a[~_ndi.binary_opening(a[..., 3] > 0, np.ones((3, 3), bool), iterations=max(1, int(s))), 3] = 0
