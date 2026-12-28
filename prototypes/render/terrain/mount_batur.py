@@ -365,7 +365,7 @@ def extras(style, mo):
             landm = (lab < T.SKY0) & (lab != T.WATER_L)
             drs = ImageDraw.Draw(img)
             cr = P.RAMPS[tod]["forest_pine"] if not nt else [(12, 16, 40), (16, 20, 46), (22, 26, 54)]
-            for k, cont in enumerate((1180.0, 1320.0)):
+            for k, cont in enumerate((1180.0, 1320.0, 1250.0)):
                 ok = landm & (np.abs(hh_ - cont) < 4) & (dd_ > 3000) & (dd_ < 8000)
                 ys_, xs_ = np.nonzero(ok)
                 if not len(xs_):
