@@ -599,7 +599,8 @@ def build(mode, W, H):
             s.p(path([(425.6, 901.5), (431.4, 901.5), (430.8, 907.5), (426.2, 907.5)]), K["winlit"])
     # the stone pine framing the left corner
     # g-details-a c4 (audit: the padded clumps read as a Japanese/umbrella pine): a Zermatt larch in drooping tiers
-    kp.tiered_conifer(s, 70, 956, 300, K["larch"], K["trunk"], 861, L, w=0.27)
+    import kit_posters_alps as kpa
+    kpa.larch_near(s, 70, 956, 300, K["larch"], K["trunk"], 861, L, w=0.3, tiers=13)
     kp.rock(s, 168, 906, 74, 40, K, 862, L, cracks=3)
     kp.rock(s, 248, 902, 34, 18, K, 863, L, cracks=1)
     kp.rock(s, 1196, 962, 150, 50, K, 864, L, tufts=False, cracks=3)
