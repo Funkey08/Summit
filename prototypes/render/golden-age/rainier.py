@@ -126,18 +126,43 @@ def build(mode, W, H):
         crest = cf(x)
         # c8 (lead: 'rows of teeth along the dome'): fewer, broader cleavers whose snow line sits at varied heights
         line = crest + 96 + 50 * max(0.0, 1 - abs(x - sx) / 600) + r2.uniform(-34, 46)
+        # c4 (lead: the fins read as a row of near-identical pyramids): each cleaver head gets its own form: a tall
+        # buttress, a broad shoulder with a notch, a twin head, or a low knob half buried in the ice
+        kind = r2.choices(["peak", "shoulder", "twin", "buried"], [3, 3, 2, 2])[0]
         tip = r2.uniform(10, 34) * (r2.uniform(0.3, 0.7) if r2.random() < 0.4 else 1.0)
+        if kind == "peak":
+            tip *= r2.uniform(1.0, 1.4)
+        elif kind == "buried":
+            line += r2.uniform(24, 46)
+            tip = r2.uniform(6, 14)
         tpx, tpy = x - (x - sx) * tip / 900.0, line - tip
-        # asymmetric shoulder: a long gentle rise on the shaded (left) side, a short steep drop on the lit side
-        edge.append((x + 8, line + 6))
-        edge.append((tpx + 2, tpy))
-        edge.append((x - 10, line - tip * 0.45))
-        edge.append((x - 22, line + 4))
-        gap = r2.uniform(120, 250)
+        ws = r2.uniform(0.6, 1.8)   # head width
+        if kind == "shoulder":
+            # a long, nearly level shoulder ending in a notch before the head (asymmetric, broad)
+            edge.append((x + 8 * ws, line + 6))
+            edge.append((tpx + 2, tpy))
+            edge.append((x - 14 * ws, tpy + tip * 0.22))
+            edge.append((x - 26 * ws, tpy + tip * 0.38))
+            edge.append((x - 34 * ws, tpy + tip * 0.3))
+            edge.append((x - 48 * ws, line + 4))
+        elif kind == "twin":
+            t2 = tip * r2.uniform(0.45, 0.75)
+            edge.append((x + 10 * ws, line + 6))
+            edge.append((tpx + 2, tpy))
+            edge.append((x - 9 * ws, line - tip * 0.35))
+            edge.append((x - 18 * ws, line - t2))
+            edge.append((x - 30 * ws, line + 4))
+        else:
+            # asymmetric shoulder: a long gentle rise on the shaded (left) side, a short steep drop on the lit side
+            edge.append((x + 8 * ws, line + 6))
+            edge.append((tpx + 2, tpy))
+            edge.append((x - 10 * ws, line - tip * 0.45))
+            edge.append((x - 22 * ws, line + 4))
+        gap = r2.uniform(100, 290)
         fx = x - gap * r2.uniform(0.42, 0.58)
         floor = 508.0  # the forest wall's tops
         if r2.random() < 0.85 or abs(fx - sx) < 380:
-            fw = r2.uniform(40, 64) * max(0.6, 1 - abs(fx - sx) / 1400)
+            fw = r2.uniform(26, 96) * max(0.6, 1 - abs(fx - sx) / 1400)   # c4: tongues of very different widths
             depth = max(30.0, (floor - line) * r2.uniform(0.55, 1.05))
             lean = (fx - sx) * 0.12
             ribs.append((fx, fw, lean, line, tpx, tpy))
@@ -159,7 +184,7 @@ def build(mode, W, H):
         if ax_ - cx > 360:
             continue
         cl = (cx - sx) * 0.13
-        mid = (cx + cl * 0.5 + rl.uniform(-6, 6), ay_ + (520 - ay_) * 0.5)
+        mid = (cx + cl * 0.5 + rl.uniform(-22, 22), ay_ + (520 - ay_) * rl.uniform(0.35, 0.65))
         s.p(path([(tx_ + 3, ty_ + 6), (ax_ + aw * 0.3, ay_), (ax_ + al, 520), (cx + cl, 520), mid, (cx, ay_ + 4)]),
             c["rock_lit"])
     # g-details-a-rainier: the cleavers' own grain (Krollmann src-27 rock as fall-line crayon ribs): rock ribs in the
@@ -273,11 +298,11 @@ def build(mode, W, H):
     # plane with a kinked edge, and two snow ledges lie across the band (seated on the rock, tilted with it)
     mid_e = [((l[0] + r_[0] * 2) / 3 + rg.uniform(-1.5, 1.5), (l[1] + r_[1] * 2) / 3) for l, r_ in zip(left_e, right_e)]
     s.p(path(mid_e + right_e[::-1]), c["rock_lit"])
-    for k_, t_ in ((2, 0.55), (5, 0.6)):
+    for k_, t_, th_ in ((2, 0.7, 5.0), (4, 0.5, 3.5), (6, 0.75, 4.5)):   # c4: three thicker ledges (read at app size)
         (lx0, ly0), (rx0, ry0) = left_e[k_], right_e[k_]
         wx = (rx0 - lx0) * t_
-        s.p(path([(lx0 + 1, ly0 - 1), (lx0 + wx, ly0 + (ry0 - ly0) * t_ - 2.5), (lx0 + wx - 2, ly0 + (ry0 - ly0) * t_ + 0.5),
-                  (lx0 + 2, ly0 + 2.4)]), c["snow"])
+        s.p(path([(lx0 + 1, ly0 - 1), (lx0 + wx, ly0 + (ry0 - ly0) * t_ - th_), (lx0 + wx - 3, ly0 + (ry0 - ly0) * t_ + 1.0),
+                  (lx0 + 2, ly0 + th_)]), c["snow"])
     for (ox, oy, ln) in []:  # c8: the two small outcrops read as floating slashes in the snow; dropped
         px0, py0 = gx + ox, cf(gx + ox) + oy
         s.p(path([(px0, py0), (px0 + 8, py0 - 3), (px0 + ln * 0.5 + 5, py0 + ln * 0.6), (px0 + ln * 0.45 + 1, py0 + ln),
@@ -391,6 +416,10 @@ def build(mode, W, H):
     # sedge and a lit lip along the knolls' waterline, so the shore edge is a living line, not a ruled ramp
     kp.sedge_row(s, -10, 240, lambda x: bank_top(x) + 2, M, 35, L, step=(9, 16), h=(8, 15))
     kp.sedge_row(s, 1360, 1610, lambda x: bank_top(x) + 2, M, 36, L, step=(9, 16), h=(8, 15))
+    # c4 (lead: the near meadow read flat green with tiny dots): sedge, rush and heather drifts in perspective on
+    # the knolls and corners, outside the calm strip
+    kr.meadow_drifts(s, -10, 1610, bank_top, H, M, 44, calm, n=320,
+                     heather=None if night else "#9a8048")
     # the boardwalk along the shore from the left knoll onto the right knoll (drawn before the islands and rocks,
     # which overlap it), narrowing into the distance
     bw_pts = [(-10, 880), (160, 893), (360, 908), (560, 916), (760, 919), (960, 916), (1120, 902), (1230, 880),
@@ -455,7 +484,7 @@ def build(mode, W, H):
             if r < 0.45:
                 kr.lupine(s, x, y, sz, K["lupine"], M, sd, L)
             elif r < 0.75:
-                kr.paintbrush(s, x, y, sz * 1.25, K["brush"], M, sd, L)
+                kr.paintbrush(s, x, y, sz * 1.7, K["brush"], M, sd, L)   # c4: larger (small at app size)
             else:
                 kr.lily_drift(s, x, y, 40 + sz, 8 + sz * 0.3, K["lily"], sd, n=6)
         elif kind == "lily":
