@@ -641,7 +641,12 @@
     30,
     110
    ],
-   "species": "flowers"
+   "species": "flowers",
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
   },
   {
    "type": "clump",
@@ -849,7 +854,12 @@
     30,
     100
    ],
-   "species": "flowers"
+   "species": "flowers",
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
   },
   {
    "type": "rocks",
