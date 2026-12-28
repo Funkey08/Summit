@@ -178,6 +178,13 @@ def dablam(img, sc, st, ss, terr, wat):
     for m_, c_, t_ in ((rock, rk_c, 0.45), (ice, ic_c, 0.9), (front, fr_c, 0.7)):
         tt = (t_ * (fade[m_] if m_ is rock else 1.0))
         tt = np.asarray(tt, dtype=np.float32).reshape(-1, 1) if np.ndim(tt) else tt
+        if m_ is ice:
+            # the ice keeps the spire's own hue at every hour (dawn pink, night blue): a step lighter, not paper white
+            a[m_] = np.minimum(255.0, a[m_] * 1.06 + 10.0)
+            continue
+        if m_ is front:
+            a[m_] = a[m_] * 0.8 + np.array((0, 4, 14), float)   # serac front: the face's own colour in shade
+            continue
         a[m_] = a[m_] * (1 - tt) + c_ * tt
     return _I.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
