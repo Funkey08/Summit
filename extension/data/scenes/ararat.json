@@ -5,12 +5,60 @@
    "line": {
     "winter": 0.7,
     "spring": 0.5,
-    "default": 0.28
+    "default": 0.24
    },
    "seed": 41,
-   "streaks": 4,
+   "streaks": 0,
    "wander": 22,
-   "streakLength": 2.6
+   "streakLength": 2.6,
+   "lobes": {
+    "winter": {
+     "wander": 6,
+     "at": [
+      [
+       580,
+       110,
+       30
+      ]
+     ]
+    },
+    "default": {
+     "wander": 5,
+     "taper": 32,
+     "at": [
+      [
+       300,
+       90,
+       40
+      ],
+      [
+       580,
+       115,
+       34
+      ],
+      [
+       810,
+       75,
+       46
+      ],
+      [
+       450,
+       55,
+       -30
+      ],
+      [
+       930,
+       50,
+       -22
+      ],
+      [
+       690,
+       40,
+       -20
+      ]
+     ]
+    }
+   }
   },
   "near": {
    "material": "dry",
@@ -21,8 +69,9 @@
    {
     "x": 640,
     "side": "auto",
-    "strength": 0.42,
-    "depth": 0.62
+    "strength": 0.24,
+    "depth": 0.36,
+    "lean": 0.9
    },
    {
     "x": 1560,

@@ -3,24 +3,112 @@
  "mountain": {
   "snow": {
    "line": {
-    "winter": 0.52,
+    "winter": 0.42,
     "spring": 0.4,
-    "autumn": 0.27,
-    "default": 0.24
+    "autumn": 0.25,
+    "default": 0.3
    },
    "seed": 41,
-   "streaks": {
-    "winter": 8,
-    "default": 6
-   },
+   "streaks": 0,
    "streakLength": 1.3,
-   "wander": 15
+   "wander": 15,
+   "lobes": {
+    "winter": {
+     "wander": 4,
+     "at": [
+      [
+       560,
+       60,
+       22
+      ],
+      [
+       700,
+       56,
+       30
+      ],
+      [
+       830,
+       70,
+       34
+      ],
+      [
+       960,
+       60,
+       26
+      ],
+      [
+       1080,
+       56,
+       20
+      ],
+      [
+       630,
+       34,
+       -16
+      ],
+      [
+       900,
+       36,
+       -18
+      ],
+      [
+       1020,
+       34,
+       -12
+      ]
+     ]
+    },
+    "default": {
+     "wander": 3,
+     "at": [
+      [
+       690,
+       50,
+       24
+      ],
+      [
+       830,
+       64,
+       36
+      ],
+      [
+       960,
+       50,
+       26
+      ],
+      [
+       765,
+       32,
+       -18
+      ],
+      [
+       895,
+       32,
+       -16
+      ]
+     ],
+     "fields": [
+      [
+       560,
+       1090
+      ]
+     ]
+    }
+   }
   },
   "faceProminence": 60,
   "near": {
    "material": "leafDark",
    "rock": false
-  }
+  },
+  "faces": [
+   {
+    "x": 830,
+    "side": "auto",
+    "strength": 0.4,
+    "lean": 0.6
+   }
+  ]
  },
  "water": {
   "reflect": true,

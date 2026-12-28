@@ -2,11 +2,81 @@
  "note": "Denali from the north shore of Reflection Pond by Wonder Lake: the snow-covered north side of the massif above the brown-grey outer foothills; the McKinley River lowlands as open taiga (thin black spruce, dwarf birch and willow tundra already turning red and gold in late August); the kettle pond mirroring the mountain; a cloud belt low on the massif, the summit clear; ravens and a skein of sandhill cranes.",
  "mountain": {
   "snow": {
-   "line": 0.6,
+   "line": {
+    "winter": 0.6,
+    "default": 0.46
+   },
    "seed": 23,
    "streaks": 4,
    "wander": 16,
-   "streakLength": 1.2
+   "streakLength": 1.2,
+   "lobes": {
+    "winter": {
+     "wander": 5,
+     "at": [
+      [
+       560,
+       90,
+       30
+      ],
+      [
+       1250,
+       90,
+       30
+      ]
+     ]
+    },
+    "default": {
+     "wander": 5,
+     "at": [
+      [
+       250,
+       70,
+       30
+      ],
+      [
+       560,
+       130,
+       60
+      ],
+      [
+       905,
+       80,
+       40
+      ],
+      [
+       1250,
+       120,
+       50
+      ],
+      [
+       1110,
+       40,
+       20
+      ],
+      [
+       420,
+       60,
+       -30
+      ],
+      [
+       745,
+       110,
+       -62
+      ],
+      [
+       1040,
+       50,
+       -24
+      ],
+      [
+       1420,
+       80,
+       -40
+      ]
+     ]
+    }
+   }
   },
   "shade": 0.3,
   "faces": [

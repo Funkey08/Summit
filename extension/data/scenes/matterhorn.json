@@ -1,20 +1,168 @@
 {
  "note": "The Matterhorn from the north-east shore of the Riffelsee (2,757 m), above the treeline, the classic mirror view: the east face and the Hörnli ridge lit, the north face in shade, snow in the gullies and on the summit; the dark serpentine of the Riffelhorn on the left; the lake with the peak reflected in it; a low rocky lip on the far shore; glacier-polished boulders, cotton grass, sedge and a few yellow alpine flowers on the near shore, a walkers' cairn by the path; the red Gornergrat cog railway crossing the slope on the right; a small banner cloud streaming off the lee side of the summit, cumulus over the far ranges; alpine choughs and a bearded vulture.",
- "routeLeadup": [[1172, 704, 1], [1148, 692, 1], [1120, 672, 1], [1095, 648, 1], [1073, 626, 1], [1040, 612, 1], [1010, 600, 1], [985, 592, 1], [962, 585, 1], [937, 572, 1], [913, 559, 1], [892, 543, 1], [880, 534, 1]],
+ "routeLeadup": [
+  [
+   1172,
+   704,
+   1
+  ],
+  [
+   1148,
+   692,
+   1
+  ],
+  [
+   1120,
+   672,
+   1
+  ],
+  [
+   1095,
+   648,
+   1
+  ],
+  [
+   1073,
+   626,
+   1
+  ],
+  [
+   1040,
+   612,
+   1
+  ],
+  [
+   1010,
+   600,
+   1
+  ],
+  [
+   985,
+   592,
+   1
+  ],
+  [
+   962,
+   585,
+   1
+  ],
+  [
+   937,
+   572,
+   1
+  ],
+  [
+   913,
+   559,
+   1
+  ],
+  [
+   892,
+   543,
+   1
+  ],
+  [
+   880,
+   534,
+   1
+  ]
+ ],
  "mountain": {
   "snow": {
    "line": {
     "winter": 0.62,
     "spring": 0.45,
-    "default": 0.3
+    "default": 0.26
    },
    "seed": 41,
-   "streaks": {
-    "winter": 6,
-    "default": 4
-   },
+   "streaks": 0,
    "wander": 12,
-   "streakLength": 1.8
+   "streakLength": 1.8,
+   "lobes": {
+    "winter": {
+     "wander": 4,
+     "at": [
+      [
+       560,
+       64,
+       26
+      ],
+      [
+       690,
+       50,
+       -18
+      ],
+      [
+       790,
+       56,
+       30
+      ],
+      [
+       880,
+       44,
+       -14
+      ],
+      [
+       640,
+       40,
+       14
+      ]
+     ],
+     "islands": [
+      [
+       664,
+       318,
+       24,
+       70,
+       0.45
+      ]
+     ]
+    },
+    "default": {
+     "wander": 3,
+     "at": [
+      [
+       650,
+       36,
+       14
+      ],
+      [
+       694,
+       30,
+       -14
+      ],
+      [
+       744,
+       42,
+       16
+      ],
+      [
+       806,
+       50,
+       20
+      ],
+      [
+       870,
+       40,
+       14
+      ],
+      [
+       776,
+       30,
+       -8
+      ]
+     ],
+     "islands": [
+      [
+       706,
+       304,
+       16,
+       50,
+       0.5
+      ]
+     ]
+    }
+   }
   },
   "near": {
    "material": "alpine",
