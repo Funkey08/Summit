@@ -215,6 +215,12 @@ def export(peak, look_dir, trail, gif_path=None):
             continue
         for g in ([False, True] if gif_path and mo.hour == "h12.00" else [False]):
             back = Image.open(p).convert("RGB")
+            if back.size != LY.SIZE:                   # an ss=1 render: lift everything to the @2x canvas
+                back = back.resize(LY.SIZE, Image.LANCZOS)
+                for k_ in list(mo.layers):
+                    mo.layers[k_] = mo.layers[k_].resize(LY.SIZE, Image.LANCZOS)
+                for k_ in list(mo.before):
+                    mo.before[k_] = mo.before[k_].resize(LY.SIZE, Image.LANCZOS)
             W, H = back.size
             ex = LY.LookExport(peak, "terrain", mo.hour)
             star = None
@@ -230,7 +236,9 @@ def export(peak, look_dir, trail, gif_path=None):
                        min(0.999, round(float(rng.random()), 3))] for sl in cells]
                 ex.add_sprite("stars", cr, motion=dict(type="twinkle", period=4.5, min=0.3, max=1.0, cells=cl),
                               x=bb[0], y=bb[1], z="back")
-            final = Image.open(p)
+            final = Image.open(p).convert("RGB")
+            if final.size != LY.SIZE:
+                final = final.resize(LY.SIZE, Image.LANCZOS)
             for name, frames, m in sprite_specs(mo, final, W, H, gif=g):
                 x, y = m.pop("x"), m.pop("y")
                 ex.add_sprite(name, frames, motion=m, x=x, y=y, z="back")
