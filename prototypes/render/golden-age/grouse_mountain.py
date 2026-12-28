@@ -180,9 +180,8 @@ def build(mode, W, H):
                          (xb_ - w * 0.6, SHORE)]), c["gro_sh"])
     # the frosted top: rime and snow on the trees over the top ~300 m -- a calm pale cap whose lower edge hangs in
     # a few blunt tongues down the gullies with dark forest between (galib.snow_cap; no icicle teeth, no frost band)
-    GL.snow_cap(s, lambda x: interp(GROUSE, x) - 3, 640, 1440,
-                lambda x: 58 * math.exp(-((x - 1000) / 260.0) ** 2) + 18, c["snow"], 11, step=8,
-                tongue=(10, 22), width=(56, 96), gap=(44, 76))
+    GL.snow_edge(s, lambda x: interp(GROUSE, x) - 3, 640, 1440,
+                lambda x: 58 * math.exp(-((x - 1000) / 260.0) ** 2) + 24, c["snow"], 11)
     # shade on the cap left of the summit (the spur faces turned away from the sun)
     s.p(path([(1000, 290), (960, 298), (900, 324), (840, 360), (780, 404), (740, 440), (700, 470), (760, 470),
               (830, 410), (900, 370), (960, 336), (990, 310)]), c["snow_sh"])
@@ -335,7 +334,7 @@ def build(mode, W, H):
         mk_end(s, "plane")
     else:
         # moon glints (sparse lenses, no column) and one broken streak under each terminal lamp
-        GL.glints(s, P, 1300, SHORE + 10, WALL - 10, 30, 120, 93, name="moon-glints", n=26)
+        GL.moon_glitter(s, P, 1300, SHORE + 8, WALL - 10, 93, n=18, spread=60)
         GL.streaks(s, P, lights, SHORE + 2, H=WALL, name="lamp-streaks")
     if not night:
         GL.glints(s, P, 760, SHORE + 14, WALL - 14, 200, 900, 31, name="sun-glints", n=18)

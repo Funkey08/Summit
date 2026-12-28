@@ -503,8 +503,8 @@ def build(mode, W, H):
         for bxo in (-40, 30):
             s.p(path([(ox + bxo, oy - 2), (ox + bxo + 4, oy - 2), (ox + bxo - 14, oy - 22), (ox + bxo - 18, oy - 22)]), c["ink"])
         s.p(smooth_path([(ox - 90, oy - 24), (ox + 40, oy - 24), (ox + 46, oy - 20), (ox - 84, oy - 20)]), c["canoe2"])
-        for k in range(6):
-            px_ = ox - 92 + k * 36
+        for k, dx_ in enumerate((-88, -46, 2, 58)):  # four paddlers, uneven spacing (six even ones read as stripes)
+            px_ = ox + dx_
             s.p(path([(px_ - 4, oy - 1), (px_ + 4, oy - 1), (px_ + 3, oy - 18), (px_ - 3, oy - 18)]), c["ink"])
             s.circle(px_, oy - 22, 4.2, c["skin"])
             s.p(path([(px_ + 2, oy - 14), (px_ + 4, oy - 14), (px_ + 12, oy + 10), (px_ + 10, oy + 10)]), c["ink"])
