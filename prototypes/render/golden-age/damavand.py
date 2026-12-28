@@ -222,7 +222,7 @@ def build(mode, W, H):
             s.circle(bx + 8, by - 1, 3.2, P.deep("rock"))
             s.circle(bx + w - 8, by - 1, 3.2, P.deep("rock"))
             if P.night:
-                s.circle(bx + w + 2, by - 6, 9, s.rgrad([(0, P["lamp"], 0.6), (1, P["lamp"], 0)], bx + w + 2, by - 6, 9))
+                g.glow(s, bx + w + 2, by - 6, 9, P["lamp"], 0.6)
 
     # ---- Reyneh: flat-roofed mud-brick houses stepped up the near slope (left of centre), poplar groves in
     # the gaps and along the stream below, terraces and a lane
@@ -291,7 +291,7 @@ def build(mode, W, H):
     if P.night:
         with g.mark(s, "village-lights", "lights"):
             for (x, y) in lights:
-                s.circle(x, y, 10, s.rgrad([(0, P["glow"], 0.35), (1, P["glow"], 0)], x, y, 10))
+                s.rect(x - 3.2, y - 3.5, 6.4, 7, P["win"])   # (stepped glows on small windows made specks)
     else:
         g.birds(s, P, [(640, 330), (676, 350), (1180, 300)], s=10, name="choughs")
     return s.text()

@@ -99,11 +99,11 @@ def build(mode, W, H):
         stars(s, random.Random(17), 170, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80
               or y > sky_y(HILL_D, x) - 8 or (x < 640 and y < 360 and int(x * 7 + y) % 3 != 0))  # thin the title box
         mclose(s)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.3), (1, "#c9c3ef", 0)], *moon, 120))
+        galib.glow(s, *moon, 120, "#c9c3ef", 0.3)
         s.circle(*moon, 38, c["moon"])
     else:
         if mode == "dusk":
-            s.circle(1560, 420, 280, s.rgrad([(0, "#ffe2b0", 0.4), (1, "#ffe2b0", 0)], 1560, 420, 280))
+            galib.glow(s, 1560, 420, 280, "#ffe2b0", 0.4)
         mopen(s, "clouds", "clouds")
         cloud_mass(s, 1360, 110, 240, 50, 4, *c["cloud"], light=lt)
         cloud_mass(s, 1530, 210, 150, 34, 9, *c["cloud"], light=lt)
@@ -467,7 +467,7 @@ def build(mode, W, H):
     if c["lit"]:
         mopen(s, "lights", "lights")
         for lx in (160, 620, 1080, 1460):
-            s.circle(lx, 820, 60, s.rgrad([(0, c["lit"], 0.35), (1, c["lit"], 0)], lx, 820, 60))
+            galib.glow(s, lx, 820, 60, c["lit"], 0.35)
         mclose(s)
     for lx in (160, 620, 1080, 1460):  # cast-iron street lamps
         s.rect(lx - 2, 820, 4, 50, c["rail"])
@@ -520,6 +520,7 @@ def build(mode, W, H):
 
 HILL_D = catmull(HILL)
 CRAGS_D = catmull(CRAGS)
+PEAK_ID = "arthurs-seat"
 
 if __name__ == "__main__":
     if "GA_OUT" not in os.environ:
