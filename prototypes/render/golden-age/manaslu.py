@@ -79,12 +79,29 @@ def build(mode, W, H):
     lit = [(x, top(x)) for x in range(-10, SX + 1, 8)] + [(SX + 10, 240), (SX + 40, 320), (SX + 30, 420), (SX + 70, 520),
                                                           (SX + 50, 640), (SX + 90, 780), (-10, 780)]
     s.p(g.path(lit if sd > 0 else [(2 * SX - x, y) for x, y in lit]), P.ink("snow", 0))
+    # c5: ONE grey rock band across the lower shade face (ref-1's rock-and-ice wall), its edge diving at both ends,
+    # cut by snow couloirs narrow at the top and blunt at the foot; the snow spurs run over it
+    def bandtop(x):
+        return 540 + 0.07 * (x - 1100) + 16 * math.sin((x - 1100) / 95.0) + 6 * math.sin((x - 1100) / 31.0)
+    tongues = []  # c5b: blunt tongues cut the band into pillars; a gently waving band edge instead
+    bt = [(1050, 640), (1075, 580)]
+    for x in range(1090, 1650, 10):
+        y = bandtop(x)
+        for (tx, hw, dp) in tongues:
+            if abs(x - tx) < hw:
+                y += dp * min(1.0, (hw - abs(x - tx)) / 10.0)
+        bt.append((x, y))
+    s.p(g.path(bt + [(1650, 760), (1050, 760)]), P.ink("rock", 0))
+    # spur by spur: each buttress carries ONE broad shade face leaning down-right (no vertical strips)
+    for cx_ in (1210, 1400):
+        top_y = bandtop(cx_)
+        s.p(g.path([(cx_, top_y + 4), (cx_ + 40, bandtop(cx_ + 40) + 2), (cx_ + 150, 700), (cx_ + 60, 700)]), P.ink("rock", 1))
     # the shade face's spurs: two lit ribs of snow running down-right from the second tip (asymmetric shoulders)
     for (x0, y0, pts) in [(1034, 206, [(1060, 250), (1120, 330), (1150, 420), (1210, 520), (1180, 524), (1110, 430), (1080, 334), (1040, 250)]),
                           (1130, 282, [(1170, 330), (1260, 420), (1300, 500), (1270, 504), (1220, 430), (1150, 340)])]:
         s.p(g.path([(x0, y0)] + pts), P.ink("snow", 0))
     # deep shade in the couloirs between the spurs
-    s.p(g.path([(1046, 212), (1070, 236), (1090, 300), (1060, 390), (1100, 470), (1060, 470), (1030, 380), (1052, 300)]), P.ink("snow", 2))
+    # (c5: the narrow deep-shade couloir strip dropped -- it read as a hanging ribbon; the spurs carry the face)
     # the lit west flank: one broad spur face in light shade, cut at the skyline, its foot hidden by the forest
     s.p(g.path([(700, top(700) - 2), (790, top(790) - 2), (820, 420), (800, 520), (840, 640), (700, 640), (690, 520), (720, 430)]),
         P.ink("snow", 1))
@@ -127,8 +144,11 @@ def build(mode, W, H):
     gt = random.Random(21)
     s.p(g.path([(-10, 790), (1620, 790), (1620, 1040), (-10, 1040)]), P.ink("meadow", 2))
 
-    def tedge(ti, x):  # each terrace edge curves with the hillside, never a ruled line across the frame
-        return ter[ti] + 12 * math.sin((x + ti * 170) / 240.0) - 0.025 * (x - 800)
+    def tedge(ti, x):  # each terrace edge curves and steps with the hillside (c5: deeper, unequal curves per tier)
+        amp = (10, 16, 14, 18, 14)[ti]
+        wl = (240, 180, 300, 210, 260)[ti]
+        tilt = (-0.015, 0.0, -0.012, 0.005, -0.01)[ti]
+        return ter[ti] + amp * math.sin((x + ti * 170) / wl) + tilt * (x - 800)
     for ti in range(len(ter) - 1):
         x = -10 + gt.uniform(0, 60)
         while x < 1620:
