@@ -16,6 +16,7 @@ let package = Package(
         .executable(name: "summit-blockctl", targets: ["summit-blockctl"]),
         .library(name: "SummitScene", targets: ["SummitScene"]),
         .library(name: "SummitPosterTheme", targets: ["SummitPosterTheme"]),
+        .library(name: "SummitPixelTheme", targets: ["SummitPixelTheme"]),
         .executable(name: "summit-scene-snap", targets: ["summit-scene-snap"]),
     ],
     targets: [
@@ -60,10 +61,22 @@ let package = Package(
             dependencies: ["SummitCore", "SummitScene"],
             swiftSettings: swift6
         ),
+        // The pixel theme's engine: indexed canvas, keyframe palettes, integer scaling, frame clock, motion
+        // (docs/pixel-engine.md). Reads SummitCore/SummitScene, changes nothing in them.
+        .target(
+            name: "SummitPixelTheme",
+            dependencies: ["SummitCore", "SummitScene"],
+            swiftSettings: swift6
+        ),
         // Renders scenes to PNG for visual checks and contact sheets.
         .executableTarget(
             name: "summit-scene-snap",
-            dependencies: ["SummitCore", "SummitScene", "SummitPosterTheme"],
+            dependencies: ["SummitCore", "SummitScene", "SummitPosterTheme", "SummitPixelTheme"],
+            swiftSettings: swift6
+        ),
+        .testTarget(
+            name: "SummitPixelThemeTests",
+            dependencies: ["SummitPixelTheme", "SummitScene", "SummitCore"],
             swiftSettings: swift6
         ),
         .testTarget(

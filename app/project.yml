@@ -51,6 +51,16 @@ targets:
         type: folder
         buildPhase: resources
         optional: true
+      # Pixel look layer folders (docs/pixel-layers.md), one per peak: assets/pixel/<peak>/.
+      - path: ../assets/pixel
+        type: folder
+        buildPhase: resources
+        optional: true
+      # Image looks (docs/looks-format.md): assets/looks/<look>/look.json + <peak>/hHH.MM.jpg.
+      - path: ../assets/looks
+        type: folder
+        buildPhase: resources
+        optional: true
       # Caveat (SIL OFL), the logbook handwriting; registered at launch (Fonts.swift).
       - path: ../extension/lib/fonts/caveat.woff2
         buildPhase: resources
@@ -73,6 +83,9 @@ targets:
         product: SummitScene
       - package: SummitKit
         product: SummitPosterTheme
+      # The Pixel look (Settings > Look): PixelLayerScene plays assets/pixel/<peak>/.
+      - package: SummitKit
+        product: SummitPixelTheme
       - target: Summit Extension
         embed: true
     preBuildScripts: []

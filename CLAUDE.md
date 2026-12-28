@@ -102,6 +102,10 @@ open "$APP"                                   # or Xcode: Summit scheme, My Mac,
 tools/overnight/build_app.sh <worktree> <label> <out-dir>
 tools/overnight/render.sh <worktree> <out-dir> [peaks|all] [hours]   # a branch's scenes, app crops + full frames
 python3 tools/overnight/morning.py <night-dir>                        # the morning review page
+# pixel look (SummitPixelTheme, docs/pixel-engine.md: indexed 320x205 canvas, keyframe palettes, x4 nearest
+# neighbour, frame clock, colour cycling; not wired into the app yet). Stills, then a loop as MP4 + GIF:
+summit-scene-snap --pixel --peaks fuji --hours 12,21 --out DIR          # --direction craft: CraftFujiScene (Fuji only)
+summit-scene-snap --pixel-frames 96 --fps 12 --peaks fuji --hours 12 --out DIR && tools/overnight/pixel_anim.sh DIR/fuji-h12.00-frames OUT/fuji-loop 12
 python3 tools/overnight/audit_assets.py .                             # asset reuse between peaks
 ```
 
@@ -283,6 +287,37 @@ visual work.
   whole `Mountain` (so every sketch toggle, the village included, rebuilds at once)
   plus the look; a change of content or look crossfades (old scene under, new one
   fading in, driven by a paused-when-idle TimelineView). Hiker progress never fades.
+- **Look: Colour Block | Pixel** (Settings > Look; `settings.sceneStyle` in state.json,
+  `"colour-block"` or `"pixel"`, an optional key: older files decode as Colour Block).
+  RootView (and the trail-closed panel) put it in the environment (`\.sceneStyle`);
+  SceneHost draws `PixelSceneView` when it is Pixel AND the bundle has a layer folder for
+  the peak (`pixel/<id>-set/`, the pixel set's export, else `pixel/<id>/`; from
+  `assets/pixel` as a folder resource; `PixelLayerScene.directory(forPeak:in:)`), else the
+  block view, so every peak without pixel art and
+  every sketch stays Colour Block. The art (320x205) is drawn at k whole points per art
+  pixel, k = ceil(max(W/320, H/205)), nearest-neighbour, bottom-aligned, centred (or held at
+  `focusX`) and cropped (k = 4 at 1280x820). A TimelineView ticks at the layer set's fps
+  capped at 12, paused when the view is gone, the app is inactive or Reduce Motion is on.
+  The route and hiker come from the folder's `trail` item, drawn from the session's progress
+  (docs/pixel-layers.md; Rainier has one; hidden where the block look hides its trail).
+  Snapshots: `SUMMIT_SNAPSHOT_LOOK=pixel` renders every shot in Pixel;
+  `SUMMIT_SNAPSHOT_PEAK=<id>` changes the plan peak (default Fuji).
+- **Look: image looks** (Terrain, Golden-age, Silhouette, + any folder with a manifest):
+  `SceneStyle` is a string-backed struct (`.colourBlock`, `.pixel`, else an image look id);
+  `SceneStyle.allCases` = Colour Block, Pixel, then `ImageLooks.manifests` (bundled
+  `looks/<look>/look.json`, format `summit-looks/1`, docs/looks-format.md), so Track G adds a
+  look by adding a folder. SceneHost draws `ImageLookView` when the peak has >= 2 phase images
+  (`looks/<look>/<peak>/hHH.MM.jpg`), else Colour Block. Images are the 1280x820 app crop
+  (SceneBuilder.viewport at focus 0.66), drawn cover, bottom-aligned, summit held at `focusX`;
+  phases on a 24 h ring, each holds until 1.5 h before the next, then crossfades
+  (`ImageLooks.blend`). Looks with `"projection": true` (terrain, silhouette) get the route,
+  walked line and hiker drawn over them from the scene builder's `TrailModel` at the images' own
+  crop (1280x820, focus 0.66: same visible runs, `routeFrom` cuts and walk pacing as Colour
+  Block); golden-age (hand-composed) gets none. Re-import a
+  method's renders with `python3 tools/looks/import_renders.py <renders dir> <look>` (JPEG q89
+  4:4:4, ~70 KB each). Snapshots: `SUMMIT_SNAPSHOT_LOOK=<id>` (also `colourblock`,
+  `goldenage`), `SUMMIT_SNAPSHOT_HOUR=<h>` (with `--snapshot` only) shifts every scene to
+  in-game hour h.
 - **Atlas:** labels are placed once per map size for all peaks (`AtlasLayoutCache`,
   highest peaks first) and never move; a time or selection change only animates
   marker size and colour (`AtlasMarkers`, one animatable value). Land dots are one

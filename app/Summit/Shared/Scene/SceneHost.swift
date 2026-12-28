@@ -32,10 +32,20 @@ private struct SceneLibrariesKey: EnvironmentKey {
     static let defaultValue = SceneLibraries(library: nil)
 }
 
+private struct SceneStyleKey: EnvironmentKey {
+    static let defaultValue = SceneStyle.colourBlock
+}
+
 extension EnvironmentValues {
     var sceneLibraries: SceneLibraries {
         get { self[SceneLibrariesKey.self] }
         set { self[SceneLibrariesKey.self] = newValue }
+    }
+
+    /// The look chosen in Settings (RootView sets it from `settings.sceneStyle`).
+    var sceneStyle: SceneStyle {
+        get { self[SceneStyleKey.self] }
+        set { self[SceneStyleKey.self] = newValue }
     }
 }
 
@@ -97,16 +107,69 @@ struct SceneHost: View {
     }
 
     @Environment(\.sceneLibraries) private var libs
+    @Environment(\.sceneStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var memo = SceneHostMemo()
     @State private var start = Date()
     /// Bumped when a crossfade ends, so the old scene is dropped.
     @State private var fadeDone = 0
 
+    /// Snapshot-only: `SUMMIT_SNAPSHOT_HOUR=<h>` with `--snapshot` shifts every scene so its in-game hour is h.
+    static let snapshotHour: Double? = {
+        guard CommandLine.arguments.contains("--snapshot") else { return nil }
+        return ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_HOUR"].flatMap(Double.init)
+    }()
+
     var body: some View {
+        if let h = Self.snapshotHour {
+            var copy = self
+            copy.hourShift = h - mountain.trail.hour(at: max(0, min(1, progress)))
+            return AnyView(copy.content)
+        }
+        return AnyView(content)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         let _ = fadeDone
+        ZStack {
         Group {
-            if let assets = libs.assets {
+            if style != .colourBlock, style != .pixel, let images = ImageLooks.phases(look: style.rawValue, mountain: mountain) {
+                // An image look (assets/looks), where the peak has images; every other peak keeps the block look.
+                // The route comes from the scene builder at the images' own crop (1280 x 820, summit at 0.66), so it
+                // matches the Colour Block trail; only looks that share the app projection draw it.
+                let trail: TrailModel? = (showTrail && images.look.projection == true)
+                    ? libs.assets.flatMap { memo.scene(mountain: mountain, library: libs.library, assets: $0, progress: progress,
+                                                       size: CGSize(width: 1280, height: 820), focusX: 0.66,
+                                                       hourShift: hourShift, season: season, fades: false)?.trail }
+                    : nil
+                ImageLookView(mountain: mountain, look: images,
+                              hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
+                              trail: trail, progress: showTrail ? max(0, min(1, progress)) : nil, focusX: focusX)
+                    .overlay(alignment: .topTrailing) {
+                        if posterLabel {
+                            Text(mountain.name.uppercased())
+                                .font(Typo.display(22))
+                                .tracking(2)
+                                .foregroundStyle(.white.opacity(0.92))
+                                .padding(.top, 26).padding(.trailing, 28)
+                        }
+                    }
+            } else if style == .pixel, let pixel = PixelLook.scene(for: mountain, library: libs.library) {
+                // The Pixel look, where the peak has a layer folder; every other peak keeps the block look.
+                PixelSceneView(scene: pixel, hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
+                               progress: showTrail ? max(0, min(1, progress)) : nil,
+                               focusX: focusX, start: start, animated: !reduceMotion)
+                    .overlay(alignment: .topTrailing) {
+                        if posterLabel {
+                            Text(mountain.name.uppercased())
+                                .font(Typo.display(22))
+                                .tracking(2)
+                                .foregroundStyle(.white.opacity(0.92))
+                                .padding(.top, 26).padding(.trailing, 28)
+                        }
+                    }
+            } else if let assets = libs.assets {
                 GeometryReader { geo in
                     if let scene = memo.scene(mountain: mountain, library: libs.library, assets: assets, progress: progress,
                                               size: geo.size, focusX: focusX, hourShift: hourShift, season: season,
@@ -157,6 +220,11 @@ struct SceneHost: View {
                 placeholder
             }
         }
+        // Switching Settings > Look crossfades the old picture into the new one (a new id per look).
+        .id(style.rawValue)
+        .transition(.opacity)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: SceneHostMemo.fadeDuration), value: style.rawValue)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(mountain.name), \(mountain.trail.name)")
     }

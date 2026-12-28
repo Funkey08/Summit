@@ -10,6 +10,34 @@ enum MenuStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     var label: String { self == .expedition ? "Expedition" : "Atlas" }
 }
 
+/// How scenes are drawn (Settings > Look). Stored as `sceneStyle` in `settings` (a string).
+/// Colour Block and Pixel are built in; every other look is a folder of pre-rendered images
+/// (`assets/looks/<id>/look.json`, docs/looks-format.md), so a new look needs no code.
+/// A peak without art in the chosen look (or an unknown stored look) draws in Colour Block.
+nonisolated struct SceneStyle: RawRepresentable, Codable, Hashable, Identifiable, Sendable {
+    var rawValue: String
+    init(rawValue: String) { self.rawValue = rawValue }
+
+    /// The flat colour-block poster look (SummitPosterTheme), the default.
+    static let colourBlock = SceneStyle(rawValue: "colour-block")
+    /// Pixel art from pre-rendered layers (assets/pixel/<peak>/) where a peak has them.
+    static let pixel = SceneStyle(rawValue: "pixel")
+
+    var id: String { rawValue }
+    @MainActor var label: String {
+        switch self {
+        case .colourBlock: "Colour Block"
+        case .pixel: "Pixel"
+        default: ImageLooks.manifest(rawValue)?.name ?? rawValue.capitalized
+        }
+    }
+
+    /// Colour Block, Pixel, then the bundled image looks in manifest order.
+    @MainActor static var allCases: [SceneStyle] {
+        [.colourBlock, .pixel] + ImageLooks.manifests.map { SceneStyle(rawValue: $0.id) }
+    }
+}
+
 /// Settings, stored under `settings` with the extension's own key
 /// (`openTabOnSummit`) plus the app's additions.
 struct StoredSettings: Codable, Equatable, Sendable {
@@ -22,6 +50,8 @@ struct StoredSettings: Codable, Equatable, Sendable {
     var fontPairing: FontPairing = .classic
     /// The Expedition's layout (ticket by default; old state files without the key give ticket).
     var expeditionLayout: ExpeditionLayout = .ticket
+    /// Scene look; an optional key, so files written before it decode as Colour Block.
+    var sceneStyle: SceneStyle = .colourBlock
 
     init() {}
 
@@ -32,6 +62,7 @@ struct StoredSettings: Codable, Equatable, Sendable {
         summitSound = try c.decodeIfPresent(Bool.self, forKey: .summitSound) ?? true
         fontPairing = (try? c.decodeIfPresent(FontPairing.self, forKey: .fontPairing)) ?? .classic
         expeditionLayout = (try? c.decodeIfPresent(ExpeditionLayout.self, forKey: .expeditionLayout)) ?? .ticket
+        sceneStyle = (try? c.decodeIfPresent(SceneStyle.self, forKey: .sceneStyle)) ?? .colourBlock
     }
 }
 

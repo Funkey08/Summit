@@ -34,17 +34,44 @@ enum BackdropTone {
 
     private static var samples: [String: Sample] = [:]
     private static let scale: CGFloat = 0.25
+    /// The image look chosen in Settings (nil for Colour Block and Pixel): the ink and the title's tone
+    /// are then measured on that look's image, where the peak has one (RootView sets it every update).
+    private(set) static var imageLook: String?
+
+    static func useImageLook(_ style: SceneStyle) {
+        let id: String? = (style == .colourBlock || style == .pixel) ? nil : style.rawValue
+        if id != imageLook { imageLook = id }
+    }
+
+    /// Paint the image look's picture (the phase in force at `hour`) over the sample bitmap, placed as
+    /// ImageLookView places it (cover, bottom-aligned, summit at focusX).
+    private static func paintImageLook(_ ctx: CGContext, mountain: Mountain, hour: Double, small: CGSize, focusX: CGFloat) -> Bool {
+        guard let id = imageLook, let look = ImageLooks.phases(look: id, mountain: mountain) else { return false }
+        let b = ImageLooks.blend(hour: hour, phases: look.phases.map(\.hour))
+        guard let img = ImageLooks.image(look.phases[b.t > 0.5 ? b.b : b.a].url) else { return false }
+        let crop = appCropRect(mountain)
+        let k = max(small.width / 1280, small.height / 820)
+        let drawn = CGSize(width: 1280 * k, height: 820 * k)
+        let summitX = (mountain.summit.x - crop.minX) * (1280 / crop.width) * k
+        let ox = min(0, max(small.width - drawn.width, focusX * small.width - summitX))
+        // Bottom-aligned: in the bitmap's bottom-left coordinates the image's foot sits at y 0.
+        ctx.interpolationQuality = .high
+        ctx.draw(img, in: CGRect(x: ox, y: 0, width: drawn.width, height: drawn.height))
+        return true
+    }
 
     private static func sample(mountain: Mountain, library: MountainLibrary?, look: SceneLook,
                                size: CGSize, focusX: CGFloat, progress: Double = 0) -> Sample? {
         guard let assets = SceneLibraries.bundledAssets, size.width > 1, size.height > 1 else { return nil }
-        let shift = look.hourShift(for: mountain)
         let season = look.season(for: mountain)
         // The climb samples its scene at the climb's progress (the in-game hour moves with it),
         // in 5% steps so a running climb redraws the small sample at most 20 times.
         let pb = (min(1, max(0, progress)) * 20).rounded(.down) / 20
+        // Snapshot-only SUMMIT_SNAPSHOT_HOUR: sample the scene at the same in-game hour SceneHost draws.
+        let shift = SceneHost.snapshotHour.map { $0 - mountain.trail.hour(at: pb) } ?? look.hourShift(for: mountain)
         let key = "\(mountain.id)|\(mountain.hashValue)|\(Int((shift * 100).rounded()))|\(season.map { "\($0)" } ?? "-")|"
             + "\(Int(size.width))x\(Int(size.height))|\(focusX)" + (pb > 0 ? "|p\(Int(pb * 100))" : "")
+            + (imageLook.map { "|look:\($0)" } ?? "")
         if let s = samples[key] { return s }
 
         var m = mountain
@@ -62,6 +89,8 @@ enum BackdropTone {
               let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        // An image look measures its own picture (tone, edges, and below its skyline incl. its moon and clouds).
+        let paintedLook = paintImageLook(ctx, mountain: m, hour: m.trail.hour(at: pb) + shift, small: small, focusX: focusX)
 
         // The moon as the renderer places it (it draws it at night or when the sun is down).
         var moonRect: CGRect?
@@ -118,8 +147,113 @@ enum BackdropTone {
             if v.intersects(CGRect(origin: .zero, size: size)) { cloudRects.append(v) }
         }
         let top = scene.trail.summit.applying(ft)
-        var s = Sample(pixels: px, w: w, h: h, moon: moonRect, skyline: sky,
-                       summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: sunRect, clouds: cloudRects)
+        if paintedLook {
+            // The look's own picture: its land, moon and clouds start where a column's colour first jumps
+            // from the sky above it and stays changed (stars and birds are a row or two and do not count).
+            // The title keeps out of both the scene's skyline and the picture's.
+            func d(_ a: Int, _ b: Int) -> Int {
+                abs(Int(px[a]) - Int(px[b])) + abs(Int(px[a + 1]) - Int(px[b + 1])) + abs(Int(px[a + 2]) - Int(px[b + 2]))
+            }
+            // A painted sky can be laid in soft stepped bands (gouache, golden-age): a soft jump (< 72) that
+            // many columns share within +-3 rows is a band edge of the sky, not land; skip it and look on.
+            func firstJump(_ x: Int, from y0: Int) -> (y: Int, soft: Bool)? {
+                var y = max(1, y0)
+                while y + 3 < h {
+                    let prev = ((y - 1) * w + x) * 4
+                    let j = d((y * w + x) * 4, prev)
+                    if j > 36, d(((y + 2) * w + x) * 4, prev) > 36, d(((y + 3) * w + x) * 4, prev) > 36 {
+                        return (y, j < 72)
+                    }
+                    y += 1
+                }
+                return nil
+            }
+            var start = [Int](repeating: 1, count: w)
+            var jumps = (0..<w).map { firstJump($0, from: 1) }
+            for _ in 0..<4 {
+                var soft = [Int](repeating: 0, count: h)
+                for x in 0..<w { if let j = jumps[x], j.soft { soft[j.y] += 1 } }
+                var moved = false
+                for x in 0..<w {
+                    guard let j = jumps[x], j.soft else { continue }
+                    let near = soft[max(0, j.y - 3)...min(h - 1, j.y + 3)].reduce(0, +)
+                    if near * 4 > w {
+                        start[x] = j.y + 4
+                        jumps[x] = firstJump(x, from: start[x])
+                        moved = true
+                    }
+                }
+                if !moved { break }
+            }
+            // The picture covers the whole window, so its own skyline replaces the Colour Block scene's
+            // (whose ridges are drawn elsewhere and squeezed titles to 40 pt, e.g. Matterhorn); a column
+            // where the picture shows no land keeps the scene's.
+            var pic = jumps.map { $0.map { CGFloat($0.y) } }
+            // At night, stars with their glow pass the 3-row test and one star column squeezed every night
+            // title (to the top 12 px): drop land features narrower than 7 columns (28 pt) by an opening of
+            // the skyline (max then min over +-3 columns). Days keep the raw skyline.
+            var topLum = 0.0
+            for x in 0..<w { let i = x * 4; topLum += Double(px[i]) + Double(px[i + 1]) + Double(px[i + 2]) }
+            if topLum / Double(w * 3) < 90 {
+                let raw = pic.map { $0 ?? CGFloat(h) }
+                let r = 3
+                let mx = (0..<w).map { i in raw[max(0, i - r)...min(w - 1, i + r)].max()! }
+                let op = (0..<w).map { i in mx[max(0, i - r)...min(w - 1, i + r)].min()! }
+                pic = op.map { $0 >= CGFloat(h) ? nil : $0 }
+            }
+            for x in 0..<w { if let y = pic[x] { sky[x] = y / scale } }
+        }
+        var imageMoon: CGRect?
+        if paintedLook {
+            // The picture's own moon at night: the box of bright pixels whose four neighbours are bright too
+            // (stars are a pixel or two at this size), in the upper half, when the sky is dark.
+            func bright(_ x: Int, _ y: Int) -> Bool {
+                let i = (y * w + x) * 4
+                return px[i] > 205 && px[i + 1] > 195 && px[i + 2] > 150
+            }
+            var topLum = 0.0
+            for x in 0..<w { let i = x * 4; topLum += Double(px[i]) + Double(px[i + 1]) + Double(px[i + 2]) }
+            if topLum / Double(w * 3) < 90 {
+                // Bright cores, split into connected blobs: the moon is the biggest round, compact one
+                // (lit snow on a summit is bright too, but wide and ragged; stars are a pixel or two).
+                var core = [Bool](repeating: false, count: w * h)
+                for y in 1..<(h / 2) {
+                    for x in 1..<(w - 1) where bright(x, y) && bright(x - 1, y) && bright(x + 1, y) && bright(x, y - 1) && bright(x, y + 1) {
+                        core[y * w + x] = true
+                    }
+                }
+                var seen = [Bool](repeating: false, count: w * h)
+                var box = CGRect.null
+                var bestArea = 0
+                for i0 in 0..<(w * h) where core[i0] && !seen[i0] {
+                    var stack = [i0], area = 0
+                    var x0 = w, x1 = 0, y0 = h, y1 = 0
+                    seen[i0] = true
+                    while let i = stack.popLast() {
+                        area += 1
+                        let x = i % w, y = i / w
+                        x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
+                        for n in [i - 1, i + 1, i - w, i + w] where n >= 0 && n < w * h && core[n] && !seen[n] {
+                            seen[n] = true
+                            stack.append(n)
+                        }
+                    }
+                    let bw = x1 - x0 + 1, bh = y1 - y0 + 1
+                    let round = bw * 2 >= bh && bh * 2 >= bw && area * 2 >= bw * bh
+                    if area >= 4, round, bw * 8 < w, area > bestArea {
+                        bestArea = area
+                        box = CGRect(x: x0, y: y0, width: bw, height: bh)
+                    }
+                }
+                if !box.isNull, box.width < CGFloat(w) / 4 {
+                    imageMoon = CGRect(x: box.minX / scale, y: box.minY / scale, width: box.width / scale,
+                                       height: box.height / scale).insetBy(dx: -14, dy: -14)
+                }
+            }
+        }
+        var s = Sample(pixels: px, w: w, h: h, moon: paintedLook ? imageMoon : moonRect, skyline: sky,
+                       summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: paintedLook ? nil : sunRect,
+                       clouds: paintedLook ? [] : cloudRects)
         // The drawn walked line: runs of consecutive visible points up to the progress, so the
         // keep-out follows the segments between route points, not only the points.
         let toView = { (p: CGPoint) -> CGPoint in let q = p.applying(ft); return CGPoint(x: q.x / scale, y: q.y / scale) }
