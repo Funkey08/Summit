@@ -104,7 +104,7 @@ def build(mode, W, H):
         left, right = [], []
         for k in range(9):
             t = k / 8
-            ww = w * 0.5 * math.sin(math.pi * min(1.0, t ** 0.75)) + 0.3
+            ww = w * 0.5 * min(1.0, t * 1.6) ** 0.7 + 0.3  # eve c4: widens down the fall line, foot hidden in the belt
             cx_ = x0 + lean * ln * t + 6 * math.sin(t * 2.2) * lean
             left.append((cx_ - ww + gr.uniform(-1, 1), y0 + ln * t))
             right.append((cx_ + ww * 0.8 + gr.uniform(-1, 1), y0 + ln * t))
@@ -112,7 +112,7 @@ def build(mode, W, H):
     # gullies on the near face, fanning out from the crater rim, of uneven length
     for (dx, dy0, ln, w, lean) in [(-120, 40, 150, 14, -0.45), (-260, 100, 170, 16, -0.7), (-40, 120, 200, 12, -0.25),
                                    (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5)]:
-        wedge(sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80), sy + dy0, ln, w,
+        wedge(sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80), sy + dy0, ln * 1.8, w,
               lean * (1 if c["light"] == "left" else -1), far_col)
     # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
     # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
