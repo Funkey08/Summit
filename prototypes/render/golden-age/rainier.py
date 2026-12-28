@@ -576,7 +576,8 @@ def near_bank(s, c, KI, mode, W, H):
             (118, 985), (98, 1040)]
     # c3 (the boardwalk ended abruptly mid-meadow): past its far end the trail runs on as a worn dirt path along
     # the shore, narrowing away and fading out behind the deer
-    kp.path_strip(s, [(660, 912), (610, 909), (555, 906)], 4, 9, kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
+    # c4 b2: the shore path lay above the bank lip (read as a plank on the water): seat it on the bank
+    kp.path_strip(s, [(660, bank_y(660) + 9), (610, bank_y(610) + 8), (548, bank_y(548) + 7)], 4, 9, kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
     kr.boardwalk(s, walk, 12, 72, KI["walk"], 3)
     rk = KI["rock"]
     kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
