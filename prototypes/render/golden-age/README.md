@@ -1,5 +1,12 @@
 # golden-age: hand-composed vector travel posters
 
+**Set rules and kit (2026-12-28, Track G):** `STYLE.md` is the binding style sheet (inks per time of day, grain of
+detail with numbers, detail budget, night, motion marks); `galib.py` is the shared library (named ramps per time of
+day, sky, clouds/belts, water/mirror/glints/streaks, forests by species, rock, snow caps, a building kit per culture,
+settlements grown on tiers, people/animals/props, night lights, `mark(svg, name, group)` for moving layers,
+`render_set` writing 1280, @2x and wallpaper); `_template.py` starts a new mountain; `mont_blanc.py` is the
+reference scene (the eve version is `mont_blanc_eve.py`); `check.py` and `balance.py` measure every image and the set.
+
 Each mountain is drawn as an SVG written from Python, in the manner of the Swiss and French golden-age
 travel posters (Emil Cardinaux's 1908 *Zermatt* Matterhorn, Roger Broders' PLM posters): a few large flat
 colour masses, smooth gradients only in the sky and water, the peak cut into two or three big lit and shaded

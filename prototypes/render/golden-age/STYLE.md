@@ -176,6 +176,21 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   (Kilimanjaro, Fuji, Everest, Mount Kenya, Whitney, Elbrus, Rainier, Mont Blanc's Goûter route).
 - Birds at night: left out or pale.
 
+## 14a. Measuring (check.py, balance.py)
+- `nice uv run --with numpy --with pillow --with scipy python check.py $GA_OUT/<peak>-h*-app*.png [--json f]`:
+  inks (16-level bins of flat pixels, gradients merged), small shapes (4-24 px) and specks (1-3 px) per band,
+  strict hairlines, title/foot edge density, night land values (`steps` >= 3, `black_share` <= 0.5) and an
+  `ink_list` (mean colour, px, centre) to find minor inks to merge. Flags print at the end of each line.
+  Limits: day inks 15-26, night 6-16; small shapes <= 125; specks <= 800; hairlines <= 3; title <= 0.010 day /
+  0.015 night; foot <= 0.06. @2x and wallpaper images are measured after halving; their small-shape and speck
+  limits are x1.15 (halving residue).
+- `python balance.py [renders dir]` (~1-5 min): every finished mountain vs the set median (+-35 %) on edge density
+  per band, small shapes per band, inks and a motif proxy; writes `$NIGHT/tracks/G/balance-auto.json` and the
+  contact sheets `$NIGHT/media/golden-age-sheet-noon.png` / `-night.png`. First run (03:45, 27 mountains): noon
+  median edge 0.032, small 99, inks 19, motifs 110. Busy: grouse-mountain +0.93, matterhorn +0.84, arthurs-seat
+  +0.74, cotopaxi +0.74, diamond-head +0.64, toubkal +0.64, aconcagua +0.49, fuji +0.42; sparse: aoraki -0.75,
+  mount-kenya -0.52. Night land steps < 3: aoraki (1, black 0.74), grouse-mountain (2), robson (2).
+
 ## 14. Finish checklist (each image at full size and in crops)
 1. Silhouette matches the viewpoint photo (name it). 2. Snow by season, rock colour, vegetation by altitude match the
 photos. 3. Summit at 55-70 %, calm title box, calm foot, far light / near dark. 4. `check.py` numbers in range
