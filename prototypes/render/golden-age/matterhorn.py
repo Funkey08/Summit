@@ -231,7 +231,7 @@ def build(mode, W, H):
     kp.crayon(s, hd, (0, 420, 770, 770), H_[3] if not night else H_[2], 801, step=10, ln=(14, 26), slope=0.32, density=0.36)
     s.add("</g>")
     # one rock outcrop breaking through the hill's lower face, in the hill's own dark inks (grey read as a tent)
-    Kh = dict(K, rock=[H_[0], H_[2], H_[3], "#262e20" if not night else "#0c0e26"])
+    Kh = dict(K, rock=[H_[0], H_[2], H_[3], "#262e20" if not night else "#0c0e26"], lichen=[H_[0], H_[1]])
     kp.rock(s, 96, htop(96) + 150, 46, 18, Kh, 901, L, tufts=False, cracks=2, shadow=False)
     # forest stands of spruce and larch in bands along the hill, gullies left open
     kp.stand(s, 0, 300, lambda x: htop(x) + 70 + 0.05 * x, (16, 26), K["spruce"], K["trunk"], 811, L, gaps=[(110, 140), (220, 236)])
@@ -301,11 +301,13 @@ def build(mode, W, H):
     kp.rail_fence(s, [(404, 763), (416, 762), (428, 761.5), (440, 761)], K, L, h=9)
     kp.tiered_conifer(s, 528, 762, 58, S_, T_, 879, L, w=0.32)  # one larch in front, at the shelf's end
     for k, (cx_, cy_) in enumerate(smokes):
-        galib.smoke(s, {"smoke": K["smoke"]}, cx_, cy_, h=26, seed=880 + k, name=f"chalet-smoke-{k}")
+        with galib.mark(s, f"chalet-smoke-{k}", "smoke"):
+            kp.plume(s, cx_, cy_ + 2, 40, "#f4f1ea" if not night else "#6a6ea0", "#c9cfda" if not night else "#4a4e80", 880 + k, drift=1)
     if night and lights:
-        with galib.mark(s, "village-windows", "lights"):
-            for (lx_, ly_) in lights[:0]:
-                pass
+        # the lit windows again as one lights mark (twinkle in the app; the still is unchanged underneath)
+        with galib.mark(s, "village-lights", "lights"):
+            for (lx_, ly_) in lights:
+                s.rect(lx_ - 1.5, ly_ - 1.5, 3.0, 3.0, K["winlit"])
         galib.streaks(s, {"glow": K["winlit"]}, [(x_, y_, 0.6) for x_, y_ in lights[::3]], WATER, name="village-streaks")
     # Swiss flag on a pole at the shelf's lake end
     roof_ = K["timber"][3]

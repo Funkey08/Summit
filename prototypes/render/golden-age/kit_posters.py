@@ -559,3 +559,20 @@ def hiker(s, x, y, h, coat, coat_shade, dark, skin, seed, facing=1, L=-1, pack=N
     # alpenstock in the forward hand
     sx_ = x + f * 6.5 * u
     s.p(path([(sx_ - 1.1, y + 0.5), (sx_ + f * 2 * u - 1.1, y - 27 * u), (sx_ + f * 2 * u + 1.1, y - 27 * u), (sx_ + 1.1, y + 0.5)]), dark)
+
+
+def plume(s, x, y, h, lit, shade, seed, drift=1):
+    """Chimney smoke as one flat wavy ribbon that widens and bends downwind (shade underside + lit upper side),
+    instead of stacked translucent puffs (they read as soap bubbles at 2x)."""
+    g = random.Random(seed)
+    n = 9
+    left, right = [], []
+    for i in range(n + 1):
+        t = i / n
+        cx = x + drift * (h * 0.55 * t ** 1.6) + 2.2 * math.sin(t * 7 + g.uniform(0, 1))
+        cy = y - h * t
+        w = 1.8 + 7.5 * t ** 0.9
+        left.append((cx - w / 2, cy))
+        right.append((cx + w / 2, cy))
+    s.p(smooth_path(left + right[::-1]), shade)
+    s.p(smooth_path([(px + drift * 1.2, py - 1.0) for px, py in left[2:]] + [((a[0] + b[0]) / 2 + drift * 0.8, a[1] - 0.5) for a, b in zip(left[::-1][:-2], right[::-1][:-2])]), lit)
