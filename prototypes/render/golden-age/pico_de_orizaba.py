@@ -123,8 +123,15 @@ def cone(s, P, lt):
            for x in range(int(xb_), int(xa_) - 1, -6)]
     tcid = s.clip(path(tpl))
     s.add(f'<g clip-path="url(#{tcid})">')
-    cap = g.snow_edge(s, top, SX - 420, SX + 560, lambda x: max(4.0, 172 * math.exp(-((x - SX) / 240.0) ** 2) - 6),
-                      P.ink("snow", 0), seed=9, lobe=(60, 130), amp=(0.12, 0.22), maxamp=24)
+    # c5 (audit-c4 #85: an even row of equal scallops all round, a ruffle): broader, flatter lobes of mixed width
+    # and three blunt (flat-ended) tongues down the north-flank gullies (ref-4), one short one on the right
+    tongues = [(SX - 250, 80, 46), (SX - 110, 60, 24)]
+
+    def cap_depth(x):
+        d = max(4.0, 172 * math.exp(-((x - SX) / 240.0) ** 2) - 6)
+        return d + sum(a * math.exp(-((x - c) / w) ** 2) for c, w, a in tongues)
+    cap = g.snow_edge(s, top, SX - 420, SX + 560, cap_depth,
+                      P.ink("snow", 0), seed=9, lobe=(90, 210), amp=(0.05, 0.14), maxamp=20)
     s.add("</g>")
     kid = s.clip(path(cap))
     s.add(f'<g clip-path="url(#{kid})">')
