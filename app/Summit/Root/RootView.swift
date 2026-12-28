@@ -66,6 +66,10 @@ struct SectionsView: View {
                 .id(model.tab)
                 .transition(pageTransition)
             TopBar()
+                // The Atlas climb sheet rises over the top bar's height: the bar steps out (no
+                // half-covered tabs); Esc, the close mark or a click outside bring it back.
+                .opacity(model.poster != nil && model.tab == .atlas ? 0 : 1)
+                .allowsHitTesting(!(model.poster != nil && model.tab == .atlas))
             // The poster sits over everything, the top bar included.
             if let id = model.poster {
                 if model.tab == .atlas {

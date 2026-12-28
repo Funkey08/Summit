@@ -19,17 +19,22 @@ struct AtlasSheet: View {
 
     enum Field: Hashable { case task, close }
 
-    /// The poster's widest size (16:9) and the space kept above the sheet for the Atlas strip.
-    static let maxArt = CGSize(width: 704, height: 396)
-    static let minTop: CGFloat = 96
+    /// The poster's largest size (16:9).
+    static let maxArt = CGSize(width: 782, height: 440)
+    /// The paper's band above the poster (the printed heading line and the close mark).
+    static func topBand(compact: Bool) -> CGFloat { compact ? 42 : 48 }
+    /// Window space kept around the whole sheet, so its four edges show.
+    static func edge(compact: Bool) -> CGFloat { compact ? 18 : 22 }
 
     var body: some View {
         GeometryReader { geo in
             let compact = geo.size.height < 780
             let form = Self.formHeight(compact: compact, season: model.mountain(id).map { SeasonRule.applies(to: $0) } ?? true)
-            let artH = max(220, min(Self.maxArt.height, geo.size.height - Self.minTop - form)).rounded()
+            let byHeight = geo.size.height - 2 * Self.edge(compact: compact) - Self.topBand(compact: compact) - form
+            let byWidth = (geo.size.width - 2 * Self.edge(compact: compact) - PlanForm.margin * 2) * 9 / 16
+            let artH = max(200, min(Self.maxArt.height, byHeight, byWidth)).rounded(.down)
             let art = CGSize(width: (artH * 16 / 9).rounded(), height: artH)
-            ZStack(alignment: .bottom) {
+            ZStack(alignment: .center) {
                 // The Atlas strip above the sheet: dimmed a little in flat ink, a click puts the sheet away.
                 let rise = model.snapshotSheetRise
                 Palette.ink.opacity(rise.map { 0.34 * $0 } ?? (shown ? 0.34 : 0))
@@ -56,8 +61,9 @@ struct AtlasSheet: View {
         let row = compact ? PlanForm.compactRowHeight : PlanForm.rowHeight
         let rows = CGFloat(season ? 5 : 4) * row
         let head: CGFloat = compact ? 44 : 50
-        let begin: CGFloat = compact ? 47 : 52
-        let pads: CGFloat = compact ? 20 + 16 + 14 : 24 + 20 + 18
+        let begin: CGFloat = 34
+        // Gap under the poster, the Begin row's top gap, the paper's bottom margin.
+        let pads: CGFloat = compact ? 16 + 13 + 16 : 20 + 18 + 20
         return rows + head + begin + pads
     }
 
@@ -80,14 +86,14 @@ struct AtlasSheet: View {
                 if !m.custom, let code = m.countryCode, !code.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: KickerFlag.gap - 1) {
                         KickerFlag(code: code)
-                        Text(m.country).formLabel(size: 10)
+                        Text(m.country).formLabel(size: 10.5)
                     }
                     .fixedSize()
                 }
                 Spacer(minLength: 12)
                 if !m.custom {
                     Text(PlanForm.coordinates(m))
-                        .formLabel(size: 9)
+                        .formLabel(size: 10.5)
                         .monospacedDigit()
                         .fixedSize()
                         .accessibilityLabel("Summit position \(PlanForm.coordinates(m))")
@@ -125,9 +131,9 @@ struct AtlasSheet: View {
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text("Summit").formLabel(size: 9)
+                        Text("Summit").formLabel(size: 10.5)
                         Text(f.summit).font(Typo.body(12.5, .semibold)).monospacedDigit().foregroundStyle(PlanForm.ink)
-                        Text("Climb").formLabel(size: 9).padding(.leading, 8)
+                        Text("Climb").formLabel(size: 10.5).padding(.leading, 8)
                         Text(f.gain).font(Typo.body(12.5, .semibold)).monospacedDigit().foregroundStyle(PlanForm.ink)
                     }
                     .fixedSize()
@@ -185,7 +191,7 @@ struct AtlasSheet: View {
                 .help("Put the sheet away (Esc)")
                 Spacer(minLength: 12)
                 Text("Set off \(f.setOff) · top \(f.topMarked)")
-                    .formLabel(size: 9.5)
+                    .formLabel(size: 10.5)
                     .monospacedDigit()
                     .lineLimit(1)
                 begin(m)
@@ -193,41 +199,56 @@ struct AtlasSheet: View {
             .padding(.top, compact ? 13 : 18)
         }
         .padding(.horizontal, PlanForm.margin)
-        .padding(.top, compact ? 20 : 24)
+        .padding(.top, Self.topBand(compact: compact))
         .padding(.bottom, compact ? 16 : 20)
         .frame(width: art.width + PlanForm.margin * 2)
-        // The sheet runs on past the window's foot, so it reads as paper slid up from below.
-        .padding(.bottom, 40)
+        // The whole sheet sits inside the window with its four edges showing.
         .background { FormPaper() }
-        .overlay(alignment: .topTrailing) { closeMark }
-        .offset(y: 40)
+        .overlay(alignment: .top) { headBand(compact: compact) }
         .contentShape(Rectangle())
         .onTapGesture { focus = nil }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(m.name) climb sheet")
     }
 
-    /// The close mark: a small paper disc with an ink cross beside the sheet's top corner.
+    /// The paper's band above the poster: a printed form heading on the left and, on the paper's
+    /// top-right corner, the close mark with its printed Esc hint (clear of the poster's tape).
+    private func headBand(compact: Bool) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            Text("Climb sheet").formLabel(size: 10.5)
+                .accessibilityHidden(true)
+            Spacer(minLength: 12)
+            Text("Esc")
+                .formLabel(size: 10.5)
+                .padding(.horizontal, 5)
+                .frame(height: 18)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 3, style: .circular)
+                        .strokeBorder(PlanForm.pencil.opacity(0.7), lineWidth: 1)
+                }
+                .accessibilityHidden(true)
+            closeMark
+        }
+        .padding(.horizontal, PlanForm.margin)
+        .frame(height: Self.topBand(compact: compact) - 10)
+        .padding(.top, compact ? 3 : 4)
+    }
+
+    /// The close mark: a small ink cross in a ruled circle, printed on the paper.
     private var closeMark: some View {
         Button { close() } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(PlanForm.ink)
-                .frame(width: 28, height: 28)
-                .background {
-                    ZStack {
-                        Circle().fill(Color.black.opacity(0.26)).offset(x: 2, y: 2)
-                        Circle().fill(PlanForm.paper)
-                        Circle().strokeBorder(PlanForm.ink.opacity(0.28), lineWidth: 1)
-                    }
+                .frame(width: 26, height: 26)
+                .overlay {
+                    Circle().strokeBorder(PlanForm.ink.opacity(focus == .close ? 0.9 : 0.35), lineWidth: 1)
                 }
                 .contentShape(Circle())
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel("Close the climb sheet")
         .help("Close (Esc)")
-        // Beside the sheet's top corner, on the Atlas strip, clear of the tape.
-        .offset(x: 42, y: 0)
     }
 
     /// Begin: the plan sheet's Begin (flat accent block, ink type), on the same permit path.
@@ -277,7 +298,7 @@ struct TapedPoster: View {
     var size: CGSize
 
     var body: some View {
-        ScaledScene(renderSize: size, scene: SceneHost(mountain: mountain, progress: 0, showTrail: false, look: look))
+        ScaledScene(renderSize: size, scene: SceneHost(mountain: mountain, progress: 0, look: look))
             .frame(width: size.width, height: size.height)
             .clipped()
             .overlay { Rectangle().strokeBorder(PlanForm.ink.opacity(0.22), lineWidth: 1) }

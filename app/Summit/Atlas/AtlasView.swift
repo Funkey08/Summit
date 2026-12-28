@@ -39,6 +39,8 @@ struct AtlasView: View {
                     AtlasMarkers(labels: labels, from: from, to: state, hovered: hovered,
                                  emphasis: emphasis, target: emphasisTarget, rect: rect)
                     AtlasLabels(labels: labels, state: state, hovered: hovered)
+                        // Under the climb sheet the names would be cut at its edges: they step out.
+                        .opacity(model.poster == nil ? 1 : 0)
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .coordinateSpace(.named(Self.space))
@@ -72,6 +74,10 @@ struct AtlasView: View {
             .padding(.trailing, 24)
             .padding(.bottom, 24)
             .padding(.top, 8)
+            // While the climb sheet is open it replaces the time scale and the route panel (one Begin,
+            // nothing cut at the sheet's edges); the map stays behind the dimmed scrim.
+            .opacity(model.poster == nil ? 1 : 0)
+            .accessibilityHidden(model.poster != nil)
         }
         .background(Palette.sand)
         .onAppear {
@@ -387,6 +393,9 @@ struct TimeScale: View {
 /// The route panel: the chosen (or inspected) peak with its scene card and facts.
 /// The scene card opens the poster (a large postcard of the art).
 struct RoutePanel: View {
+    /// The card's details and row labels: darker than Palette.muted (3.5-3.9:1 measured on the
+    /// panel at 12 pt) to read at >= 4.5:1.
+    static let detailInk = Color(hex: 0x4E525B)
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.posterNamespace) private var posterNS
@@ -454,7 +463,7 @@ struct RoutePanel: View {
                         FlagView(code: m.countryCode, height: 10)
                         Text("\(m.country) · \(m.trail.name) · \(m.minutes) min")
                             .font(Typo.body(12))
-                            .foregroundStyle(Palette.muted)
+                            .foregroundStyle(RoutePanel.detailInk)
                             .lineLimit(1)
                     }
                     .padding(.top, 2)
@@ -489,7 +498,7 @@ struct RoutePanel: View {
                         HStack(spacing: 10) {
                             Text("A \(m.minutes)-minute climb.")
                                 .font(Typo.body(12.5))
-                                .foregroundStyle(Palette.muted)
+                                .foregroundStyle(RoutePanel.detailInk)
                             Spacer()
                             Button("Choose \(m.minutes) min to climb it") {
                                 withAnimation(Motion.respecting(reduceMotion, Motion.standard)) {
@@ -516,7 +525,7 @@ struct RoutePanel: View {
     }
 
     private func rowLabel(_ s: String) -> some View {
-        Text(s).font(Typo.body(12.5)).foregroundStyle(Palette.muted)
+        Text(s).font(Typo.body(12.5)).foregroundStyle(RoutePanel.detailInk)
     }
 
     private func rowValue(_ s: String) -> some View {
