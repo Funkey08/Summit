@@ -93,7 +93,7 @@ def build(mode, W, H):
     # the prow's and the right shoulder's turned-away sides (shade), following the bulging outline
     s.p(path([(1300, 296), (1350, 304), (1384, 322), (1398, 346), (1404, 372), (1432, 392), (1460, 420), (1474, 460),
               (1470, 500), (1456, 540), (1440, FOOT + 20), (1380, FOOT + 20), (1390, 470), (1370, 400), (1330, 340)]),
-        P.ink("rock", 2) if lt < 0 else P.ink("rock", 0))
+        P.ink("rock", 0) if (lt > 0 or night) else P.ink("rock", 2))  # c5: at night the moon (right) lights this flank
     # sheet joints: long, gently curving bands across the face (ref-4), uneven spacing, tapering ends
     rg = random.Random(13)
     for (y0, x0, x1, th, bow) in [(404, 700, 1010, 15, 12), (398, 1080, 1380, 13, 10), (452, 650, 900, 16, -6)]:  # c5
