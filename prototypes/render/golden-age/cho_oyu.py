@@ -29,7 +29,7 @@ PAL = {
         hill_far="#a88e78", hill_far2="#8e7868", hill="#b48a5a", hill2="#94704a", moraine="#8a8480",
         plain="#b09a72", plain2="#978462", gravel="#a49a8a", grass="#c8ac6a", stubble="#d8b866",
         river=[(0, "#7cc4c8"), (1, "#4aa0b0")], river_hi="#d8f0ee", salt="#d8d0bc", bar="#c4b89e", shrub="#6a5a3a",
-        dzong="#a8865e", dzong_sh="#7e6248", wall="#f4f0e4", wall_sh="#c8c2b4", win="#1e1a1c", band="#7a2a2a",
+        dzong="#a8865e", dzong_sh="#7e6248", dzong_lit="#cbab7e", wall="#f4f0e4", wall_sh="#c8c2b4", win="#1e1a1c", band="#7a2a2a",
         parapet="#4a3a30", door="#6a2a24", road="#8a8278", car="#f0eee6", car_sh="#a8a49c", truck="#2a6aa8",
         yak="#2a2422", yak_hi="#5a4a40", yak_w="#e8e2d6", person="#3a2422", chuba="#7a2a2a",
         flags=["#2f62c4", "#f4f2ea", "#d23a2a", "#3e9a50", "#f2c230"], pole="#3a2c24", mani="#ece8de",
@@ -41,7 +41,7 @@ PAL = {
         hill_far="#3a3868", hill_far2="#302e5c", hill="#2e2c58", hill2="#24224a", moraine="#383a6a",
         plain="#22244a", plain2="#1c1e40", gravel="#2c2e56", grass="#363660", stubble="#3c3c66",
         river=[(0, "#6a74b8"), (1, "#3a4488")], river_hi="#c8ccf0", salt="#3a3c66", bar="#30325a", shrub="#16183a",
-        dzong="#2c2a50", dzong_sh="#201e40", wall="#7a7ea8", wall_sh="#4e5280", win="#ffc860", band="#3a2440",
+        dzong="#2c2a50", dzong_sh="#201e40", dzong_lit="#44426e", wall="#7a7ea8", wall_sh="#4e5280", win="#ffc860", band="#3a2440",
         parapet="#1a1830", door="#2a1a30", road="#30325a", car="#5a5e8c", car_sh="#3a3e6c", truck="#24305a",
         yak="#0e0e20", yak_hi="#1e1e36", yak_w="#4a4e78", person="#0e0e20", chuba="#241830",
         flags=["#2a3a6a", "#6a6e98", "#4a2a50", "#2a4a50", "#5a5430"], pole="#0e0e20", mani="#7a7ea8",
@@ -53,7 +53,7 @@ PAL = {
         hill_far="#8a6a74", hill_far2="#74586a", hill="#9a6a56", hill2="#7a5248", moraine="#7a6a72",
         plain="#8a7060", plain2="#745e52", gravel="#8a7a74", grass="#b08a62", stubble="#c49a62",
         river=[(0, "#f0b8a0"), (1, "#a88aa8")], river_hi="#fff0dc", salt="#c0a6a0", bar="#a08a84", shrub="#4a3a3a",
-        dzong="#94664e", dzong_sh="#6a4a42", wall="#f6dcc8", wall_sh="#b49aa0", win="#2a1e24", band="#7a2a2a",
+        dzong="#94664e", dzong_sh="#6a4a42", dzong_lit="#c08a68", wall="#f6dcc8", wall_sh="#b49aa0", win="#2a1e24", band="#7a2a2a",
         parapet="#3a2a2a", door="#6a2a24", road="#7a6a6a", car="#f0dcd0", car_sh="#a08a8a", truck="#2a5a98",
         yak="#241c1e", yak_hi="#4a3a3a", yak_w="#e8d2c6", person="#2a1c1e", chuba="#7a2a2a",
         flags=["#2f5ab4", "#f4e6dc", "#c83a2a", "#3e8a50", "#e8b030"], pole="#2a1e1e", mani="#f0dccc",
@@ -300,13 +300,16 @@ def build(mode, W, H):
     mc(s, "highway")
 
     # ---- the dzong hill at the left with the ruined fort along its crest
-    hd = smooth_path([(-10, 650), (60, 616), (150, 596), (250, 598), (330, 616), (420, 650), (520, 700), (600, 740)], close=False) \
-        + " L600,800 L-10,800 Z"
+    hd = smooth_path([(-10, 650), (60, 616), (150, 596), (250, 598), (330, 616), (420, 650), (520, 700), (610, 742),
+                      (700, 768), (760, 790)], close=False) + " L760,830 L-10,830 Z"
     s.p(hd, c["dzong"])
     hcl = s.clip(hd)
     s.add(f'<g clip-path="url(#{hcl})">')
-    s.p(smooth_path([(250, 598), (330, 616), (420, 650), (520, 700), (600, 740), (600, 800), (380, 800), (300, 700)]), c["dzong_sh"])
-    s.p(smooth_path([(-10, 700), (200, 680), (420, 706), (600, 760), (600, 800), (-10, 800)]), mix(c["dzong"], c["plain"], 0.35))
+    # the hill's right flank in shade, narrowing to nothing at its foot (a full-length band read as a ramp)
+    s.p(smooth_path([(250, 596), (330, 614), (420, 648), (520, 698), (610, 740), (700, 768), (610, 768), (500, 748),
+                     (400, 712), (320, 672), (262, 626)]), c["dzong_sh"])
+    s.p(smooth_path([(-10, 700), (200, 680), (420, 712), (620, 766), (780, 790), (780, 830), (-10, 830)]),
+        mix(c["dzong"], c["plain"], 0.35))
     s.add("</g>")
     # ruined rammed-earth walls and towers: broken tops, gaps, a lit and a shade face each
     for (x, w, h, broken) in [(40, 30, 34, 1), (78, 56, 20, 0), (140, 26, 44, 1), (172, 74, 18, 1), (252, 24, 30, 0),
@@ -314,7 +317,7 @@ def build(mode, W, H):
         yb = 612 - 0.0 + (abs(x - 170) * 0.08)
         top = [(x, yb - h), (x + w * 0.4, yb - h), (x + w * 0.5, yb - h + 5 * broken), (x + w * 0.7, yb - h + 2 * broken),
                (x + w, yb - h * (0.7 if broken else 1))]
-        s.p(path([(x, yb + 4)] + top + [(x + w, yb + 4)]), c["dzong"])
+        s.p(path([(x, yb + 4)] + top + [(x + w, yb + 4)]), c["dzong_lit"])
         s.p(path([(x + w * 0.62, yb - h + 2 * broken), (x + w * 0.7, yb - h + 2 * broken), (x + w, yb - h * (0.7 if broken else 1)),
                   (x + w, yb + 4), (x + w * 0.62, yb + 4)]), c["dzong_sh"])
         if w > 30:
@@ -390,7 +393,7 @@ def build(mode, W, H):
         for hi, (ox, oy, w, h) in enumerate(sorted(hs, key=lambda t: t[1])):
             house(cx0 + ox, cy0 + oy, w, h, 6 + h * 0.15, ci * 10 + hi, flags=hi != 1, smoke=(ci == 1 and hi == 0))
         # a walled yard in front of each cluster: a low mud wall
-        s.rect(cx0 - 10, cy0 + max(o[1] for o in hs) + 4, 150, 3, c["wall_sh"])
+        s.rect(cx0 - 6, cy0 + max(o[1] for o in hs) + 4, 120, 3.5, mix(c["plain"], c["dzong_sh"], 0.5))
     house(560, 790, 36, 16, 6, 99)
     # a whitewashed chorten beside the village (maroon spire tip)
     chx, chy = 270, 742
