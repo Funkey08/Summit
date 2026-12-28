@@ -237,8 +237,24 @@ def build(mode, W, H):
     # ---- near: the dark scoria of Hut Point Ridge (calm foot), angular basalt blocks, drift in a hollow
     near = [(x, 930 - 0.05 * x + 10 * math.sin(x / 120.0)) for x in range(-10, 1110, 20)] + [(1090, 1030)]
     s.p(g.path(near + [(-10, 1030)]), P.ink("rock", 2))
-    for k, (x, y, r) in enumerate([(60, 960, 46), (420, 990, 30), (900, 930, 34), (1010, 960, 40)]):
-        g.boulder(s, x, y, r, P.ink("rock", 1), P.ink("rock", 3), seed=k, light=-1)
+    # angular basalt blocks (ref notes: dark lava, never rounded pale boulders): a shade body and a lit top facet
+    for (x, y, w, h, sd) in [(40, 1000, 130, 90, 1), (190, 1010, 70, 40, 2), (880, 940, 80, 44, 3), (1000, 975, 110, 70, 4)]:
+        q = random.Random(sd)
+        body = [(x - w / 2, y), (x - w * 0.45, y - h * q.uniform(0.55, 0.7)), (x - w * 0.12, y - h),
+                (x + w * 0.3, y - h * q.uniform(0.8, 0.95)), (x + w / 2, y - h * 0.35), (x + w * 0.48, y)]
+        s.p(g.path(body), P.ink("rock", 3))
+        s.p(g.path([body[1], body[2], body[3], (x + w * 0.05, y - h * 0.55)]), P.ink("rock", 1))
+    # the McMurdo signpost on the ridge: a pole with flat arrow boards pointing to the world (poster colours, no text)
+    px, py = 780, 942
+    s.rect(px - 3.5, py - 122, 7, 122, P.deep("rock"))
+    sc = ["#d8402a", "#e0b43a", "#3a62a0", P.ink("snow", 0), P.ink("hut", 0)] if not night else \
+        ["#e86a3a", P.ink("wall", 0), P.ink("snow", 2), P.ink("ice", 0), P.ink("hut", 0)]
+    for k, (dy, L, d, c) in enumerate([(114, 70, 1, sc[0]), (96, 60, -1, sc[1]), (78, 76, 1, sc[2]),
+                                       (60, 56, -1, sc[3]), (42, 66, 1, sc[4])]):
+        y0 = py - dy
+        x0 = px + (4 if d > 0 else -4)
+        tip = x0 + d * L
+        s.p(g.path([(x0, y0), (tip - d * 9, y0), (tip, y0 + 7), (tip - d * 9, y0 + 14), (x0, y0 + 14)]), c)
     # the sea ice of Winter Quarters Bay meeting the ridge in a diagonal shore, one pressure crack
     s.p(g.path([(1040, 1030), (1090, 930), (1140, 884), (1320, 850), (1620, 840), (1620, 1030)]), P.ink("ice", 0))
     s.p(g.path([(1090, 930), (1140, 884), (1170, 880), (1112, 940), (1070, 1030), (1040, 1030)]), P.ink("ice", 2))
