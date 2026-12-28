@@ -716,11 +716,12 @@ struct PlanSentenceSheet: View {
                 .focused(focus, equals: .task)
                 .frame(width: min(taskWidth(model.task), textWidth), alignment: .leading)
                 .overlay(alignment: .bottom) {
-                    // Writing: a quiet accent line under the words being typed. Blank: a fine
-                    // pencil rule, so the empty task reads as a place to write.
+                    // Writing: a quiet accent line under the words being typed. Blank: the same
+                    // quiet hairline as the sentence's value words, so the empty task reads as a
+                    // place to write.
                     let writing = focus.wrappedValue == .task
-                    Rectangle().fill(writing ? Palette.accent : Self.pencil)
-                        .frame(height: writing ? 2 : 1.5)
+                    Rectangle().fill(writing ? Palette.accent : Self.rule)
+                        .frame(height: writing ? 2 : 1)
                         .offset(y: 3)
                         .opacity(writing || model.task.isEmpty ? 1 : 0)
                 }
