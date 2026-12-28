@@ -339,7 +339,7 @@ def bank(pr, tod):
         pr.line("Y", pts, 3.0, 0.75 if not night else 0.0)
         pr.line("K", pts, 3.0, 0.3 if not night else 0.7)
     # the jetty ("View of Views") on the right with two visitors
-    jx0, jx1, jy = 1080, 1400, 852
+    jx0, jx1, jy = 1080, 1520, 800  # (raised out of the plan-line strip; runs off the right edge toward the shore)
     deck = [(jx0, jy - 6), (jx1, jy - 10), (jx1, jy - 2), (jx0, jy + 2)]
     for k in ("B", "R", "Y", "K"):
         pr.poly(k, deck, 0.0)
