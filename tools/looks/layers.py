@@ -730,7 +730,7 @@ def _water_band(a, ya, yb, x1):
     for y in range(ya, yb):
         row = a[y, :x1].astype(int)
         med = np.median(row, axis=0)
-        m[y, :x1] = np.abs(row - med).sum(axis=1) < 40
+        m[y, :x1] = np.abs(row - med).sum(axis=1) < 18
     return m
 
 
