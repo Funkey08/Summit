@@ -62,22 +62,26 @@ def main():
                     rows.append(o)
                     continue
                 box = HERO_BOX[peak]["pixel" if ver == "pixel" else "terrain"]
+                mt = os.path.getmtime(p)
                 dm = detail.measure(p, f"{ver}", list(box))
                 ck = check.check(p)
                 r = key_row(peak, ver, hour, p, dm, ck)
+                r["mtime"] = mt
                 rows.append(r)
                 print(f"{peak:11s} {ver:6s} {hour} blocky {fmt(r['blocky_fg'])} grain {fmt(r['grain_near_hero2'])} "
                       f"edge {fmt(r['edge_near_hero2'])} carpet {fmt(r['carpet_max'])}/{r['carpet_band']} "
                       f"check {'PASS' if not r['check_fail'] else 'FAIL'}", flush=True)
     json.dump(dict(format="terrain-detail-final/1", hero_boxes=HERO_BOX, rows=rows), open(jout, "w"), indent=1)
-    L = ["| peak | version | hour | render | blocky_fg (<=0.15) | near grain / hero (<=0.75) | edge near/hero (0.7-1.6) "
-         "| carpet (<=0.10) | check.py |", "|---|---|---|---|---|---|---|---|---|"]
+    L = ["| peak | version | hour | render | blocky_fg (<=0.15) | near grain / hero box | near grain / hero rows "
+         "(<=0.75) | edge near/hero box (0.7-1.6) | carpet (<=0.10) | check.py |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
     import time
     for r in rows:
         ck = "PASS" if not r["check_fail"] else "FAIL: " + "; ".join(r["check_fail"])
         L.append(f"| {r['peak']} | {r['version']} | {r['hour'][:2]} | "
                  f"{time.strftime('%H:%M', time.localtime(r['mtime']))} | {fmt(r['blocky_fg'])} | "
-                 f"{fmt(r['grain_near_hero2'], 2)} | {fmt(r['edge_near_hero2'], 2)} | "
+                 f"{fmt(r['grain_near_hero2'], 2)} | {fmt(r['grain_near_hero_rows'], 2)} | "
+                 f"{fmt(r['edge_near_hero2'], 2)} | "
                  f"{fmt(r['carpet_max'], 2)} {r['carpet_band'] if r['carpet_max'] else ''} | {ck} |")
     with open(mout, "w") as f:
         f.write("\n".join(L) + "\n")
