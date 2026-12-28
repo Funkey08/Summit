@@ -17,7 +17,7 @@ from everest import runs, slope_shade, smooth
 from denali import spruce
 
 NOON = dict(
-    sky0="#e4edf0", sky1="#c3dae6", sky2="#9fc2de", sun="#fae3a0", sun2="#f6d27e",
+    sky0="#cfe0ee", sky1="#b4d0e6", sky2="#92badc", sun="#fae3a0", sun2="#f6d27e",
     far="#c6d0de", rock="#9a8f9c", rock_sh="#83788a", snow="#fbfbf8", snow_sh="#d3dceb", tahoma="#7d7282",
     ridge="#4d6a58", ridge2="#3c5848", fir="#2c4636", fir2="#23392c", snag="#e8e2d6",
     lake="#6f9cbc", refl="#9db8cc", refl_snow="#d1dee8", refl_fir="#3f5a4c",

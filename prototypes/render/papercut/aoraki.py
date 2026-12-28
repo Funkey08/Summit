@@ -16,7 +16,7 @@ from paper import Scene, W, H, band, circle, crescent, rect, scallop, wavy
 from everest import runs, slope_shade, smooth
 
 NOON = dict(
-    sky0="#e4edf0", sky1="#c3dae6", sky2="#9fc2de", sun="#fae3a0", sun2="#f6d27e",
+    sky0="#cfe0ee", sky1="#b4d0e6", sky2="#92badc", sun="#fae3a0", sun2="#f6d27e",
     far="#c6d0de", snow="#fbfbf8", snow_sh="#d0dbea", snow_sh2="#b9c6da", rock="#7c8496",
     bush="#2f4a36", bush2="#24402e", bush3="#1c3424", canopy="#3d5c40",
     lake="#2a2520", refl_snow="#8a8f98", refl_sh="#6f7580", refl_bush="#1a2018",
