@@ -111,6 +111,8 @@ def build(mode, W, H):
     else:
         sh = [(940, 282), (880, 340), (840, 420), (800, 480), (600, 520), (600, 240)]
     s.p(path(sh), P.ink("rock", 2))
+    if False:  # (a shaded riser under Carn Dearg read as a pasted panel)
+        s.p(path([(836, ben(836) + 1), (876, ben(876) + 1), (902, 360), (896, 450), (842, 450), (850, 390)]), P.ink("rock", 2))
     # snow: the plateau mantle with blunt tongues, then gullies (narrow at the top, blunt foot)
     cap = g.snow_cap(s, ben, 800, 1330, lambda x: 12 + 26 * math.exp(-((x - 990) / 170.0) ** 2), P.ink("snow", 0), 11,
                      tongue=(5, 14), width=(40, 90), gap=(36, 70))
