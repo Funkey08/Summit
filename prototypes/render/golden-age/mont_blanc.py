@@ -50,6 +50,17 @@ for _i in range(SI + 1, 401):
     if _v is not None:
         RAW2[_i] = max(_v, RAW2[SI] + 0.5)
 
+# eve c4 (lead: the Aiguilles were dark slabs with ruled stripes): the Chamonix Aiguilles as a row of granite needles
+# on a common plinth -- (centre index, half width in indices, height in raw px); the tallest near the snow is the
+# Aiguille du Midi (station on top), then Plan, Blaitière, Grépon, Charmoz to the left
+RAW_SMOOTH = list(RAW2)
+NEEDLES = [(12, 5, 22), (24, 7, 44), (36, 3, 20), (47, 6, 58), (58, 3, 26), (68, 5, 40), (80, 7, 62), (92, 4, 30),
+           (103, 6, 48), (113, 3, 24), (124, 5, 70)]
+for _c, _hw, _h in NEEDLES:
+    for _i in range(max(0, _c - _hw), min(401, _c + _hw + 1)):
+        _u = abs(_i - _c) / (_hw + 0.5)
+        RAW2[_i] = min(RAW2[_i], RAW_SMOOTH[_c] - _h * (1 - _u) ** 1.15)
+
 
 def my(y):
     """massif: raised 1.12x about the foot, whole frame shifted down 60 (1600x900 data -> 1600x1025 view)."""
@@ -71,17 +82,20 @@ PAL = {
                  rock="#4a4f66", rock_sh="#2e3148", snow="#fbfaf4", snow_sh="#b9c6e2", ice="#d6e4f2",
                  forest="#2c4a3c", forest2="#1f3a30", aval="#5f7a5c", gneiss="#7d8578", gneiss2="#5f675e",
                  gneiss3="#9aa294", grass="#6d7d4a", patch="#f4f6f4", wood="#5a3a28", roofc="#5e6270",
-                 stonec="#9a9484", win=None, rose="#d8507a", ibex="#3a3028", light="left"),
+                 stonec="#9a9484", win=None, rose="#d8507a", ibex="#3a3028", light="left",
+                 gran="#b48e74", gran_sh="#5e4a5a", meadow="#7d9450", wall="#ece2cc", roof2="#8a4a3a"),
     "night": dict(sky=[(0, "#070a26"), (0.6, "#1a1d55"), (1, "#3a3a7a")],
                   rock="#23264e", rock_sh="#15173a", snow="#c4cbf0", snow_sh="#6a72b0", ice="#9aa4d8",
                   forest="#0e1030", forest2="#0a0b26", aval="#1a1c44", gneiss="#1c1e44", gneiss2="#121434",
                   gneiss3="#2a2c5c", grass="#15173a", patch="#8a90c8", wood="#14122e", roofc="#24264e",
-                  stonec="#2a2a54", win="#ffcf6a", rose="#3a2a50", ibex="#08081a", light="left"),
+                  stonec="#2a2a54", win="#ffcf6a", rose="#3a2a50", ibex="#08081a", light="left",
+                  gran="#3a3a6c", gran_sh="#1c1c46", meadow="#16183e", wall="#3a3c6c", roof2="#2a2448"),
     "dawn": dict(sky=[(0, "#2a2f7c"), (0.5, "#7a62a6"), (0.85, "#e8a090"), (1, "#f7c891")],
                  rock="#6a4a62", rock_sh="#3e3052", snow="#ffe0cc", snow_sh="#a596c8", ice="#f0c8c0",
                  forest="#2c2c4a", forest2="#22223e", aval="#4a4462", gneiss="#6a5a6a", gneiss2="#4e4458",
                  gneiss3="#8a7684", grass="#5a5260", patch="#ffe6d8", wood="#4a2c30", roofc="#4a4060",
-                 stonec="#8a7478", win=None, rose="#e0607a", ibex="#2a1e2a", light="left"),
+                 stonec="#8a7478", win=None, rose="#e0607a", ibex="#2a1e2a", light="left",
+                 gran="#b0786e", gran_sh="#4e3a56", meadow="#5e5a5e", wall="#e8c8c0", roof2="#6a3a44"),
 }
 
 
@@ -90,7 +104,7 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 760))
     if mode == "night":
-        moon = (560, 240)  # inside the reframed view (k 1.27 about y 800)
+        moon = (768, 236)  # eve c4: app (780, 70), high over the summit, halo right of app x 640 (title area clear)
         stars(s, random.Random(21), 260, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 42, "#fbf3d6")
@@ -104,10 +118,33 @@ def build(mode, W, H):
         i = min(400, max(0, int(round(x / 4))))
         return my(RAW2[i])
 
+    # eve c4: the needles in warm granite above a darker plinth; each needle's right flank in shade down to the col,
+    # converging into a short gully (a spire body, not a ruled stripe to the forest)
+    def plinth(x):
+        base = 588 + 12 * math.sin(x / 53.0) + 7 * math.sin(x / 17.0 + 1.0)
+        if x > 500:  # the granite narrows to a ridge toward the Midi col (rock and snow beyond)
+            base = max(top(x) + 4, min(base, top(x) + 70 - (x - 500) * 0.66))
+        return base
+    GX1 = 604
+    gr_pts = [(x, top(x)) for x in range(-10, GX1, 4)]
+    s.p(path(gr_pts + [(x, plinth(x)) for x in range(GX1, -14, -8)]), c["gran"])
+    gcl_ = s.clip(path(gr_pts + [(x, plinth(x)) for x in range(GX1, -14, -8)]))
+    s.add(f'<g clip-path="url(#{gcl_})">')
+    for ci, hw, h in NEEDLES:
+        px_ = ci * 4.0
+        py_ = top(px_)
+        rx_ = (ci + hw + 1) * 4.0
+        ry_ = top(rx_)
+        seg = [(xx, top(xx)) for xx in range(int(px_), int(rx_) + 1, 4)]
+        # shade = the spire's own body: from the col it closes back under the tip half-way down the wall
+        foot = ry_ + 0.72 * (plinth(rx_) - ry_)
+        s.p(path(seg + [(rx_ + 2, foot), (px_ + 4, foot + 14), (px_ + 1, py_ + 0.5 * (foot - py_))]), c["gran_sh"])
+    s.add("</g>")
+
     # shade facets on the rock: from each local peak a fall line down-right (light from the left)
     for i in range(2, len(pts) - 2):
         x, y = pts[i]
-        if y < pts[i - 1][1] and y < pts[i + 1][1] and (x < 640 or x > 1110):
+        if y < pts[i - 1][1] and y < pts[i + 1][1] and x > 1110:
             j = i
             while j < len(pts) - 1 and pts[j + 1][1] > pts[j][1]:
                 j += 1
@@ -121,41 +158,54 @@ def build(mode, W, H):
     gtop = top(gx) + 24 + 250 * math.exp(-((gx - (SX + 80)) / 300.0) ** 2) - 70
 
     def glacier():
-        gt = [(gx - 70, gtop), (gx + 30, gtop + 6), (gx + 54, gtop + 40), (gx + 56, 560), (gx + 40, 630), (gx + 34, 690), (gx + 20, 742),
-              (gx + 2, 752), (gx - 16, 744), (gx - 28, 690), (gx - 44, 610), (gx - 60, 540)]
+        # eve c4 (lead: a melting tooth dripping into the forest): a broad tongue that keeps its width and ends just
+        # above the forest line in a blunt serac front in ice blues; its foot hides behind the spruce tips
+        gt = [(gx - 70, gtop), (gx + 30, gtop + 6), (gx + 54, gtop + 40), (gx + 60, 560), (gx + 66, 620), (gx + 62, 700),
+              (gx - 50, 700), (gx - 56, 620), (gx - 62, 560), (gx - 68, 500)]
         s.p(smooth_path(gt), c["snow"])  # lit like the dome above it, so its head merges into the snow
         gcl = s.clip(smooth_path(gt))
         s.add(f'<g clip-path="url(#{gcl})">')
-        s.p(path([(gx + 46, 600), (gx + 90, 640), (gx + 60, 760), (gx + 6, 760), (gx + 26, 680)]), c["snow_sh"])
-        cr_ = random.Random(15)
+        s.p(path([(gx + 22, gtop + 40), (gx + 90, gtop), (gx + 90, 720), (gx + 34, 720)]), midc)
+        # the serac front: a calm stepped ice front, lit tops in ice, shaded faces below
+        sr = random.Random(15)
+        xs = gx - 70.0
+        while xs < gx + 70:
+            bw = sr.uniform(22, 34)
+            ty = 642 + sr.uniform(-3, 3) + 0.06 * (xs - gx)
+            s.p(path([(xs, ty + 3), (xs + 4, ty), (xs + bw - 3, ty), (xs + bw, ty + 3), (xs + bw, 720), (xs, 720)]),
+                c["ice"])
+            s.p(path([(xs, ty + 9), (xs + bw, ty + 10), (xs + bw, 720), (xs, 720)]), c["snow_sh"])
+            xs += bw
         for k in range(3):
-            yy = 672 + k * 26
-            hw = 60 - k * 6
-            x0 = gx - hw * cr_.uniform(0.5, 0.9) - 10
-            x1 = gx + hw * cr_.uniform(0.2, 0.6)
-            s.add(f'<path d="M{x0:.1f},{yy} Q{(x0 + x1) / 2:.1f},{yy + 9} {x1:.1f},{yy - 2}" '
+            yy = 578 + k * 20
+            hw = 52 - k * 4
+            x0 = gx - hw * sr.uniform(0.5, 0.9)
+            x1 = gx + hw * sr.uniform(0.3, 0.6)
+            s.add(f'<path d="M{x0:.1f},{yy} Q{(x0 + x1) / 2:.1f},{yy + 7} {x1:.1f},{yy - 2}" '
                   f'stroke="{c["ice"] if k % 2 else c["snow_sh"]}" stroke-width="3" fill="none" stroke-linecap="round"/>')
         s.add("</g>")
 
     # snow: a mantle under the skyline, thin on the needles, deep on the domes (Tacul, Maudit, Mont Blanc, Goûter)
     def depth(x):
         dome = 250 * math.exp(-((x - (SX + 80)) / 300.0) ** 2) + 90 * math.exp(-((x - 1180) / 170.0) ** 2)
-        d = 1 + (dome + 24) / (1 + math.exp(-(x - 560) / 22.0))  # the needles (x < 560) stay bare granite
+        d = 1 + (dome + 24) / (1 + math.exp(-(x - 610) / 22.0))  # the needles (x < 600) stay bare granite
         d = (1 + (d - 1)) / (1 + math.exp((x - 1075) / 16.0))  # eve c3: the Goûter rock right of x ~1100 stays bare
         return d
     sn = random.Random(4)
     # eve c3: the mantle stops at x 1146 (the Goûter rock beyond stays bare; a sliver rim showed to the edge)
-    snow_top = [(x, top(x) - 1) for x in range(-10, 1147, 8)]
+    snow_top = [(x, top(x) - 1) for x in range(540, 1147, 8)]
     edge = []
     x = 1146.0
-    while x > -10:
+    while x > 540:
         d = depth(x)
         w = sn.uniform(30, 90)
         # blunt tongues: a short drop, a flat foot, a short rise (never pointed)
         bare = 1 / (1 + math.exp((x - 1075) / 16.0))  # eve c3: tongues shrink with the mantle on the Goûter rock
+        bare *= min(1.0, max(0.0, (d - 1) / 30.0))  # eve c4: no snow tongues on the bare needles
         edge += [(x, top(x) + d), (x - w * 0.25, top(x - w * 0.25) + d + sn.uniform(8, 26) * bare),
                  (x - w * 0.7, top(x - w * 0.7) + d + sn.uniform(6, 24) * bare), (x - w, top(x - w) + d)]
         x -= w + sn.uniform(20, 70)
+    edge = [(max(540.0, ex), ey) for ex, ey in edge]  # eve c4: no wedge back over the Midi needle
     snow_poly = snow_top + edge
     s.p(path(snow_poly), c["snow"])
     sc = s.clip(path(snow_poly))
@@ -216,15 +266,57 @@ def build(mode, W, H):
         wv += [(xw, bw), (xw + 4, bw - tw.uniform(7, 13)), (xw + 8, bw)]
         xw += tw.uniform(9, 14)
     s.p(path(wv + [(1630, 1030), (-10, 1030)]), c["forest2"])
+    # eve c4 (lead: a few chalets is thin): Chamonix on the valley floor below the forest wall -- a meadow strip, the
+    # main lane, chalet clusters grown along it with spruces in the gaps, and the Saint-Michel church with its
+    # Savoyard bulb spire; smaller toward the back row
+    tr = random.Random(77)
+    vt = [(x_, 776 + 5 * math.sin(x_ / 70.0) + 3 * math.sin(x_ / 23.0)) for x_ in range(-10, 1000, 10)]
+    s.p(path(vt + [(990, 830), (990, 900), (-10, 900)]), c["meadow"])
+    s.p(path([(-10, 801), (300, 797), (620, 795), (990, 793), (990, 797), (620, 799), (300, 801), (-10, 805)]),
+        c["gneiss3"])
+
+    def spruce(x_, y_, h_):
+        s.p(path([(x_ - h_ * 0.28, y_), (x_, y_ - h_), (x_ + h_ * 0.28, y_)]), c["forest2"])
+
+    def house(x_, y_, w_, h_, roofcol):
+        s.rect(x_ - w_ / 2, y_ - h_, w_, h_, c["wall"])
+        s.rect(x_ + w_ * 0.1, y_ - h_, w_ * 0.4, h_, "#000000", 'fill-opacity="0.16"')
+        s.p(path([(x_ - w_ / 2 - 2, y_ - h_ + 1), (x_, y_ - h_ - w_ * 0.38), (x_ + w_ / 2 + 2, y_ - h_ + 1)]), roofcol)
+        if c["win"] and tr.random() < 0.7:
+            s.rect(x_ - w_ * 0.25, y_ - h_ * 0.6, 2.2, 2.2, c["win"])
+            s.rect(x_ + w_ * 0.12, y_ - h_ * 0.6, 2.2, 2.2, c["win"])
+    clusters = [(90, 7), (230, 9), (380, 12), (520, 10), (660, 8), (800, 6), (900, 4)]
+    for cx_, n_ in clusters:
+        items = []
+        for _ in range(n_):
+            row = tr.random()
+            yb = 786 + row * 22
+            sc_ = 0.75 + row * 0.5
+            items.append((yb, cx_ + tr.uniform(-55, 55), sc_, tr.random()))
+        for _ in range(n_ // 2 + 2):
+            row = tr.random()
+            items.append((784 + row * 22, cx_ + tr.uniform(-75, 75), 0.75 + row * 0.5, -1))
+        for yb, x_, sc_, kind in sorted(items):
+            if kind < 0:
+                spruce(x_, yb, 22 * sc_)
+            else:
+                house(x_, yb, 14 * sc_, 8 * sc_, c["roofc"] if kind < 0.75 else c["roof2"])
+    # Saint-Michel church: nave, tower, onion bulb and needle
+    chx, chy = 590, 798
+    s.rect(chx - 16, chy - 12, 30, 12, c["wall"])
+    s.p(path([(chx - 18, chy - 11), (chx - 2, chy - 20), (chx + 16, chy - 11)]), c["roofc"])
+    s.rect(chx + 10, chy - 30, 8, 30, c["wall"])
+    s.rect(chx + 14, chy - 30, 4, 30, "#000000", 'fill-opacity="0.16"')
+    s.p(smooth_path([(chx + 9, chy - 30), (chx + 9, chy - 34), (chx + 14, chy - 40), (chx + 19, chy - 34), (chx + 19, chy - 30)]),
+        c["roofc"])
+    s.p(path([(chx + 12.5, chy - 39), (chx + 14, chy - 50), (chx + 15.5, chy - 39)]), c["roofc"])
+    if c["win"]:
+        s.rect(chx + 12.5, chy - 24, 3, 4, c["win"])
     for lx0 in []:  # larch patches read as lenses; dropped
         s.p(smooth_path([(lx0, 700 + 0.04 * (lx0 - 800)), (lx0 + 50, 690 + 0.04 * (lx0 - 800)), (lx0 + 110, 702 + 0.04 * (lx0 - 800)),
                          (lx0 + 80, 730 + 0.04 * (lx0 - 800)), (lx0 + 20, 728 + 0.04 * (lx0 - 800))]), c["aval"])
     s.add("</g>")
-    # the glacier's lower reach again, in front of the forest (its upper part was drawn under the snow mantle)
-    gclip = s.clip(path([(x_, y_ - 5) for x_, y_ in forest]))  # the forest, raised 5 px so no anti-aliased seam shows at the tips
-    s.add(f'<g clip-path="url(#{gclip})">')
-    glacier()
-    s.add("</g>")
+    # eve c4: the glacier is no longer redrawn in front of the forest (its snout stops above the tree line)
     if False:
         yy = 600 + k * 38
         s.p(path([(gx - 55 + k * 8, yy), (gx + 50 - k * 4, yy - 6), (gx + 48 - k * 4, yy - 2), (gx - 52 + k * 8, yy + 4)]),
@@ -295,7 +387,7 @@ def build(mode, W, H):
     lake = {"noon": [(0, "#6cbab4"), (1, "#3d8f94")], "night": [(0, "#1e2c62"), (1, "#0c143a")],
             "dawn": [(0, "#8c94c4"), (1, "#5a5a92")]}[mode]
     s.rect(-10, LW, W + 20, H - LW + 10, s.vgrad(lake, LW, H))
-    mirror(s, nmark, LW, lake[1][1], 0.72)
+    mirror(s, nmark, LW, lake[1][1], 0.93)  # eve c4: calmer water (the slabs' mirror read as stripes at 0.72)
     lp = random.Random(41)
     lip = [(-10, LW + 2)]
     x = -10.0
