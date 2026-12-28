@@ -520,6 +520,32 @@ def thorn_bush(svg, x0, x1, ybase, h, I, seed, light=-1):
         x += r * g.uniform(1.0, 1.7)
 
 
+def church_tz(svg, x, y, w, I, seed, light=-1, night=False, lights=None):
+    """A Kilimanjaro Lutheran/Catholic mission church (Moshi, Marangu): a white rendered nave under a red iron roof in
+    3/4 view (chagga_house) and a square west tower with lit/shade faces, a belfry opening, a pyramid roof and a cross.
+    I: chagga_house keys + tower, tower_sh."""
+    nave = dict(I)
+    nave["wall"], nave["wall_sh"], nave["brick"] = I["tower"], I["tower_sh"], I["tower"]
+    chagga_house(svg, x, y, w, nave, seed, light=light, night=night, lights=lights, side=1)
+    tw, th = w * 0.32, w * 0.95
+    tx = x - tw * 0.6
+    svg.p(path([(tx, y), (tx, y - th), (tx + tw, y - th), (tx + tw, y)]), I["tower"] if light < 0 else I["tower_sh"])
+    svg.p(path([(tx + tw, y), (tx + tw, y - th), (tx + tw * 1.45, y - th - tw * 0.12), (tx + tw * 1.45, y - tw * 0.12)]),
+          I["tower_sh"] if light < 0 else I["tower"])
+    # belfry opening and door
+    svg.p(smooth_path([(tx + tw * 0.32, y - th * 0.72), (tx + tw * 0.32, y - th * 0.84), (tx + tw * 0.5, y - th * 0.88),
+                       (tx + tw * 0.68, y - th * 0.84), (tx + tw * 0.68, y - th * 0.72)]), I["door"])
+    svg.p(smooth_path([(tx + tw * 0.3, y), (tx + tw * 0.3, y - th * 0.2), (tx + tw * 0.5, y - th * 0.24), (tx + tw * 0.7, y - th * 0.2),
+                       (tx + tw * 0.7, y)]), I["door"])
+    # pyramid roof (lit and shade halves) and a cross
+    ap = (tx + tw * 0.72, y - th - tw * 1.1)
+    svg.p(path([(tx - tw * 0.08, y - th), (tx + tw * 1.0, y - th), ap]), I["roof"])
+    svg.p(path([(tx + tw * 1.0, y - th), (tx + tw * 1.52, y - th - tw * 0.14), ap]), I["roof_sh"])
+    cw = max(1.0, tw * 0.06)
+    svg.rect(ap[0] - cw / 2, ap[1] - tw * 0.4, cw, tw * 0.4, I["door"])
+    svg.rect(ap[0] - tw * 0.13, ap[1] - tw * 0.3, tw * 0.26, cw, I["door"])
+
+
 def grass_tuft(svg, x, y, h, I, seed, light=-1, n=7):
     """Dry savanna tuft: arching filled blades in two tones over a small shadow. I: blade, blade_sh, ground_sh."""
     g = _rng(seed)

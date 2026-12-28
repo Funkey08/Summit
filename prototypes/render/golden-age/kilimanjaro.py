@@ -430,6 +430,10 @@ def build(mode, W, H):
         # Delonix/jacaranda crowns spread wide and flat (umbrella form), so they use the umbrella kit shape
         I2 = dict(I_, trunk_lit=I_["trunk"])
         KA.umbrella_thorn(s, x, y, k * 9.0, I2, sd_, light=fsun, spread=1.0)
+    # g-details-b c3 (notes.md: Moshi's church towers): a mission church with a square tower among the houses
+    chI = dict(KI_["house"], **KI_["house_red"])
+    chI.update(tower=("#f2ead8" if mode != "night" else "#5a5a92"), tower_sh=("#c8bca4" if mode != "night" else "#2c2c5e"))
+    KA.church_tz(s, 968, 772, 30, chI, 77, light=fsun, night=(mode == "night"), lights=[] if mode == "night" else None)
     # dry field strips on the plain (flat, few, ruled like a lithograph's colour plates)
     for (x0, y0, x1, y1, w) in [(-10, 870, 300, 850, 40), (700, 900, 1500, 860, 34), (1000, 960, 1610, 925, 50), (-10, 960, 200, 945, 30)]:
         s.p(path([(x0, y0), (x1, y1), (x1, y1 + w * 0.5), (x0, y0 + w * 0.5)]), c["plain2"])
@@ -496,7 +500,7 @@ def build(mode, W, H):
     # the plain's perspective (small and tight far, longer near), and a few far umbrella thorns at their depth
     import kit_photos as kp_
     kp_.turf_texture(s, 230, 1400, 760, 900, c["plain2"], 211, slope=-0.01, n=46, ln=(18, 60), th=(2.2, 3.6), grow=1.8)
-    for (tx_, ty_, th_, sd_) in [(402, 768, 36, 82), (1012, 774, 40, 83), (1408, 790, 48, 84)]:
+    for (tx_, ty_, th_, sd_) in [(402, 768, 36, 82), (1408, 790, 48, 84)]:
         KA.umbrella_thorn(s, tx_, ty_, th_, KI_["thorn"], sd_, light=fsun, spread=1.15)
     s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
     # g-details-b c3: Vachellia tortilis from photographs: forked zig-zag trunk, flat tiers of many leaf clusters
