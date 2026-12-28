@@ -185,3 +185,14 @@ Evening cycle 2:
   3,700 m, exaggeration 1.3. Fuji: far-shore fields, wooded knolls, house clusters (`fuji.lowlands`). Ama Dablam:
   Tengboche (`motifs.gompa`, chorten, flags, rhododendron, yaks, lodges). Table Mountain night/dusk: ships, hut,
   kites. Half Dome and Rainier night/dusk: the noon's conifers / wildflowers in each time's inks.
+
+## Evening cycle 3 (c21)
+- `trail_export.ROUTE` per-peak rules: `hide_below_t` (t or "last_run": every stretch before it black, so the line
+  starts where the path comes into view on the hero) and `show_from_t` (summit stretch white on the hero's land even
+  when the cast hides it). Everest 0.92, Ama Dablam last_run, Denali show 0.94, Half Dome show 0.985, Mount Kenya
+  0.93. Check images are now made over the noon AND the night (`-night.png`).
+- New peaks `mount_kenya.py` (Mackinder Valley; matterhorn.NearFlat lowers the near walls; rock pipes, groundsels,
+  lobelias, Shipton's Camp), `teide.py` (El Portillo; retama, tajinaste rojo, lava blocks, El Piton cap),
+  `kinabalu.py` (Kundasang; vegetable beds, tin-roof clusters, Araucaria).
+- Table Mountain `city_bowl` (noon + dusk): flat facades on the night lights' own ground. Everest night: deep indigo
+  snow, `lamp` glows on the crest only. Fuji night: automatic window specks off; the lowland houses carry the lights.
