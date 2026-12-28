@@ -592,17 +592,25 @@ def plume(s, x, y, h, lit, shade, seed, drift=1):
     """Chimney smoke as one flat wavy ribbon that widens and bends downwind (shade underside + lit upper side),
     instead of stacked translucent puffs (they read as soap bubbles at 2x)."""
     g = random.Random(seed)
-    n = 9
-    left, right = [], []
+    n = 12
+    ph = g.uniform(0, 6.28)
+    cs, ws = [], []
     for i in range(n + 1):
         t = i / n
-        cx = x + drift * (h * 0.55 * t ** 1.6) + 2.2 * math.sin(t * 7 + g.uniform(0, 1))
-        cy = y - h * t
-        w = 1.8 + 7.5 * t ** 0.9
-        left.append((cx - w / 2, cy))
-        right.append((cx + w / 2, cy))
+        # c2: a billowing ribbon that widens fast, bulges unevenly and thins at its torn end, offset along its
+        # normal (x-only offsets made the downwind part a thin horn at 2x)
+        cs.append((x + drift * (h * 0.8 * t ** 1.7) + 2.2 * math.sin(t * 7 + g.uniform(0, 1)), y - h * t * (1 - 0.18 * t)))
+        ws.append((1.8 + 8.5 * t ** 0.8) * (1 + 0.28 * math.sin(t * 13 + ph)) * (1 - 0.8 * max(0.0, (t - 0.7) / 0.3)))
+    left, right = [], []
+    for i, ((cx, cy), w) in enumerate(zip(cs, ws)):
+        a, b = cs[min(i + 1, n)], cs[max(i - 1, 0)]
+        dx, dy = a[0] - b[0], a[1] - b[1]
+        ln = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / ln, dx / ln
+        left.append((cx - nx * w / 2, cy - ny * w / 2))
+        right.append((cx + nx * w / 2, cy + ny * w / 2))
     s.p(smooth_path(left + right[::-1]), shade)
-    s.p(smooth_path([(px + drift * 1.2, py - 1.0) for px, py in left[2:]] + [((a[0] + b[0]) / 2 + drift * 0.8, a[1] - 0.5) for a, b in zip(left[::-1][:-2], right[::-1][:-2])]), lit)
+    s.p(smooth_path(left[1:] + [((a[0] * 0.45 + b[0] * 0.55), (a[1] * 0.45 + b[1] * 0.55)) for a, b in zip(left[::-1][:-1], right[::-1][:-1])]), lit)
 
 
 def hummock(s, x, y, w, h, R, shadow, seed, L=-1):
