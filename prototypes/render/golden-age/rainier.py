@@ -240,7 +240,32 @@ def build(mode, W, H):
         bnd.append((bx, by))
         if 0 < k < 11:
             bnd.append((bx - rs.uniform(10, 22), by + rs.uniform(10, 20)))
-    s.p(smooth_path([(-60, sy - 40)] + bnd + [(-60, base + 30)]), c["snow_shade"])
+    shade_d = smooth_path([(-60, sy - 40)] + bnd + [(-60, base + 30)])
+    s.p(shade_d, c["snow_shade"])
+    # g-details-b-rainier: the shaded west flank was one flat plane; shade it spur by spur (ref-1: the Success
+    # Cleaver side): long deeper-shade gullies fall down-left from the crest between broad paler spurs, widening
+    # as they fall, their edges stepped; clipped to the shade so they never cross onto the lit snow
+    shc = s.clip(shade_d)
+    s.add(f'<g clip-path="url(#{shc})">')
+    deep_sh = kr.galib.mix(c["snow_shade"], c["rock"], 0.15)
+    rsp = random.Random(23)
+    for k, (x0, ln, wb) in enumerate([(sx - 70, 280, 40), (sx - 210, 190, 30), (sx - 330, 240, 52), (sx - 480, 150, 34),
+                                      (sx - 600, 110, 26)]):
+        y0 = cf(x0) + 4
+        ang = 0.75 + 0.1 * k
+        Lp, Rp = [], []
+        for i in range(9):
+            t = i / 8.0
+            # the fall line on a dome bends steeper as it descends (curved, never a ruled beam)
+            px_, py_ = x0 - ln * ang * (t - 0.45 * t * t), y0 + ln * t
+            w = 4 + wb * t ** 0.7 * (1 + 0.25 * math.sin(i * 1.7 + k))
+            Lp.append((px_ - w * 0.5 - rsp.uniform(0, 7) * (i % 2), py_ + rsp.uniform(-3, 3)))
+            Rp.append((px_ + w * 0.5 + rsp.uniform(0, 7) * ((i + 1) % 2), py_ - w * 0.25))
+        s.p(path(Lp + Rp[::-1]), deep_sh)
+        if k < 4:
+            kr.crevasse_field(s, x0 - ln * ang * 0.55 - 30, y0 + ln * 0.5, 60, 40, deep_sh, 80 + k, rows=2, bow=0.08,
+                              lean=-ang, thick=(1.8, 2.6))
+    s.add("</g>")
     for (cx0, ln, ang, w0) in [(sx + 150, 170, 0.55, 26), (sx + 330, 150, 0.6, 30), (sx + 520, 120, 0.5, 24)]:
         cy0 = cf(cx0) + 2
         ex, ey = cx0 + ln * ang, cy0 + ln
