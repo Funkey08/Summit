@@ -203,15 +203,26 @@ def ridge(s, c):
     s.p(d, c["ridge"])
     cid = s.clip(d)
     s.add(f'<g clip-path="url(#{cid})">')
-    # stands of shrub: rounded crowns lit on the left, shaded on the right, in gullies down the ridge face
-    for _ in range(140):
-        x = rr.uniform(-10, 1650)
-        ty = 604 + 24 * math.sin(x / 260.0 + 0.6) - 0.03 * x
-        y = rr.uniform(ty + 6, 740)
-        rad = rr.uniform(5, 10) * (0.8 + (y - 600) / 300.0)
-        s.p(smooth_path([(x - rad, y + rad * 0.3), (x - rad * 0.9, y - rad * 0.4), (x - rad * 0.2, y - rad * 0.8),
-                         (x + rad * 0.6, y - rad * 0.6), (x + rad, y + rad * 0.3)]), c["ridge_lit"],
-            '')
+    # shrub stands as lit crown rows following the ridge (c1 polish: scattered single crowns read as polka dots):
+    # each row is one shape -- a run of 3-7 rounded crowns of varied size, then a gap -- lit on top, its body
+    # sinking into the ridge ink below, so the face reads as tiers of scrub with clearings between
+    for k, dy in enumerate((16, 44, 76, 110)):
+        x = rr.uniform(-40, 0)
+        while x < 1640:
+            m = rr.randint(3, 7)
+            top = []
+            for j in range(m):
+                rad = rr.uniform(7, 13) * (0.85 + 0.12 * k)
+                cx = x + rad
+                ty = 604 + 24 * math.sin(cx / 260.0 + 0.6) - 0.03 * cx + dy + rr.uniform(-3, 3)
+                if 1150 < cx < 1450:
+                    ty -= 22 * math.sin((cx - 1150) / 300.0 * math.pi)
+                top += [(cx - rad, ty), (cx - rad * 0.7, ty - rad * 0.75), (cx, ty - rad), (cx + rad * 0.7, ty - rad * 0.7)]
+                x += rad * 1.7
+            x0, x1 = top[0][0], top[-1][0] + 6
+            base = max(p[1] for p in top) + rr.uniform(8, 14)
+            s.p(smooth_path(top + [(x1, base), (x0, base)]), c["ridge_lit"])
+            x += rr.uniform(30, 120)
     # (c1 draft: shaded gully wedges on the ridge read as dark cypresses; the shrub crowns carry the texture)
     # the ridge's foot in shade toward the shore (depth: a darker lower band with a lumpy top)
     s.p(smooth_path([(x, 690 + 10 * math.sin(x / 90.0) + rr.uniform(-3, 3)) for x in range(-20, 1661, 50)],
