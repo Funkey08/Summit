@@ -26,6 +26,8 @@ struct CarabinerPermitView: View {
     @State private var issued = false
     @State private var stamped = false
     @FocusState private var focused: Bool
+    /// The summit's point in the view (SceneHost publishes it), to keep the permit off the peak.
+    @State private var summit: CGPoint?
 
     private static let permitW: CGFloat = 570
     private static let hardwareW: CGFloat = 190
@@ -57,57 +59,27 @@ struct CarabinerPermitView: View {
         let number = PermitNumber.make(m.id + model.plan.task)
         ZStack {
             SceneHost(mountain: m, progress: 0, focusX: 0.6, look: pending.look)
+                .onPreferenceChange(SceneSummitKey.self) { value in
+                    MainActor.assumeIsolated { if value != summit { summit = value } }
+                }
                 .ignoresSafeArea()
             Palette.ink.opacity(0.55).ignoresSafeArea()
                 .onTapGesture { if !clipped && !dragging { model.cancelPermit() } }
 
-            VStack(spacing: 30) {
-                Spacer()
-                ZStack(alignment: .topLeading) {
-                    permitMain(m: m, facts: facts, number: number)
-                        .frame(width: Self.permitW, height: Self.cardH)
-                    // The sling is sewn onto the permit's right edge.
-                    Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR, part: .whole)
-                        .allowsHitTesting(false)
-                    carabiner
-                    if clipped {
-                        // The front strand's shadow falls on the carabiner beneath it (on it only).
-                        Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR,
-                              part: .frontShadow(Self.frontStrand.0, Self.frontStrand.1))
-                            .mask(alignment: .topLeading) {
-                                CarabinerMark(gate: gate)
-                                    .frame(width: Self.size.width, height: Self.size.height)
-                                    .rotationEffect(.degrees(turn), anchor: UnitPoint(x: 36.0 / 64, y: 6.0 / 120))
-                                    .offset(x: pos.x, y: pos.y)
-                            }
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                        // Once clipped, the lower strand passes in front of the carabiner's spine
-                        // (and behind its nose), so the carabiner hangs through the loop.
-                        Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR,
-                              part: .front(Self.frontStrand.0, Self.frontStrand.1))
-                            .allowsHitTesting(false)
-                        // ...and the nose side of the carabiner lies over the tape again.
-                        CarabinerMark(gate: gate)
-                            .frame(width: Self.size.width, height: Self.size.height)
-                            .mask(alignment: .topLeading) {
-                                Rectangle().padding(.leading, Self.noseSide)
-                            }
-                            .rotationEffect(.degrees(turn), anchor: UnitPoint(x: 36.0 / 64, y: 6.0 / 120))
-                            .offset(x: pos.x, y: pos.y)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
+            // The permit sits low on the side away from the summit, so the peak and the upper
+            // trail stay in view above and beside it (the footer under the card).
+            GeometryReader { geo in
+                let left = (summit?.x ?? geo.size.width * 0.6) >= geo.size.width / 2
+                VStack(alignment: .leading, spacing: 20) {
+                    permitStack(m: m, facts: facts, number: number)
+                    footer
+                        .frame(width: Self.permitW, height: 88, alignment: .top)
                 }
-                .frame(width: Self.permitW + Self.hardwareW, height: Self.cardH, alignment: .topLeading)
-                // the permit card sits centred over the footer; the hardware hangs to its right
-                .offset(x: (Self.hardwareW) / 2)
-
-                footer
-                    .frame(height: 110, alignment: .top)
-                Spacer()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: left ? .bottomLeading : .bottomTrailing)
+                .padding(.leading, left ? 44 : 0)
+                .padding(.trailing, left ? 0 : 44)
+                .padding(.bottom, 22)
             }
-            .padding(40)
 
             Button {
                 model.cancelPermit()
@@ -157,6 +129,48 @@ struct CarabinerPermitView: View {
     }
 
     // MARK: Parts
+
+    /// The paper permit with the sling sewn to its right edge and the carabiner hanging beside it.
+    private func permitStack(m: Mountain, facts: PeakFacts, number: String) -> some View {
+        ZStack(alignment: .topLeading) {
+            permitMain(m: m, facts: facts, number: number)
+                .frame(width: Self.permitW, height: Self.cardH)
+            // The sling is sewn onto the permit's right edge.
+            Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR, part: .whole)
+                .allowsHitTesting(false)
+            carabiner
+            if clipped {
+                // The front strand's shadow falls on the carabiner beneath it (on it only).
+                Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR,
+                      part: .frontShadow(Self.frontStrand.0, Self.frontStrand.1))
+                    .mask(alignment: .topLeading) {
+                        CarabinerMark(gate: gate)
+                            .frame(width: Self.size.width, height: Self.size.height)
+                            .rotationEffect(.degrees(turn), anchor: UnitPoint(x: 36.0 / 64, y: 6.0 / 120))
+                            .offset(x: pos.x, y: pos.y)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                // Once clipped, the lower strand passes in front of the carabiner's spine
+                // (and behind its nose), so the carabiner hangs through the loop.
+                Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR,
+                      part: .front(Self.frontStrand.0, Self.frontStrand.1))
+                    .allowsHitTesting(false)
+                // ...and the nose side of the carabiner lies over the tape again.
+                CarabinerMark(gate: gate)
+                    .frame(width: Self.size.width, height: Self.size.height)
+                    .mask(alignment: .topLeading) {
+                        Rectangle().padding(.leading, Self.noseSide)
+                    }
+                    .rotationEffect(.degrees(turn), anchor: UnitPoint(x: 36.0 / 64, y: 6.0 / 120))
+                    .offset(x: pos.x, y: pos.y)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(width: Self.permitW + Self.hardwareW, height: Self.cardH, alignment: .topLeading)
+    }
+
 
     private var carabiner: some View {
         CarabinerMark(gate: gate, shadow: true)
@@ -226,11 +240,19 @@ struct CarabinerPermitView: View {
                 .padding(.top, 14)
                 Spacer(minLength: 6)
                 FormRow(label: "For") {
-                    Text(model.plan.task)
-                        .font(Typo.body(13.5, .semibold))
+                    // a long task wraps to two smaller lines instead of losing its end
+                    ViewThatFits(in: .horizontal) {
+                        Text(model.plan.task)
+                            .font(Typo.body(13.5, .semibold))
+                            .lineLimit(1)
+                        Text(model.plan.task)
+                            .font(Typo.body(12, .semibold))
+                            .lineSpacing(-1)
+                            .lineLimit(2)
+                            .truncationMode(.tail)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                         .foregroundStyle(PlanForm.ink)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
                         // the stamp lands at the line's right end: the task stops short of it
                         .padding(.trailing, Self.stampRoom)
                         .accessibilityLabel(model.plan.task.isEmpty ? "No task" : "For \(model.plan.task)")
@@ -248,9 +270,11 @@ struct CarabinerPermitView: View {
                     Text("\(facts.gain) · \(m.trail.camps.count) stops")
                         .font(Typo.body(11.5))
                         .foregroundStyle(PlanForm.pencil)
+                        .padding(.trailing, 20)
                 }
-                .padding(.top, 62)
-                .padding(.trailing, PlanForm.margin + 20)
+                .padding(.top, 58)
+                // the chart runs to the heading rule's end; its caption stays clear of the sling's sewn end
+                .padding(.trailing, PlanForm.margin)
             }
 
             // The stamp lands on the form's last line when the carabiner clicks shut.
@@ -266,7 +290,8 @@ struct CarabinerPermitView: View {
                 .scaleEffect(stamped ? 1 : 1.6)
                 .opacity(stamped ? 1 : 0)
                 .padding(.trailing, PlanForm.margin + 4)
-                .padding(.bottom, 18)
+                // above the For rule (the tilt adds ~6 pt below the box), over the line's blank end
+                .padding(.bottom, 26)
                 .animation(Motion.respecting(reduceMotion, .spring(response: 0.28, dampingFraction: 0.55)), value: stamped)
                 .accessibilityHidden(!stamped)
         }
@@ -290,16 +315,22 @@ struct CarabinerPermitView: View {
                     .font(Typo.body(15, .medium))
                     .foregroundStyle(.white)
                     .transition(.opacity)
+                // the paper form's Begin: a square accent block with ink type (4.7:1)
                 Button {
                     model.startClimb()
                 } label: {
-                    HStack(spacing: 10) {
-                        Text("Ready to go")
-                        Image(systemName: "arrow.right").font(.system(size: 13, weight: .bold))
+                    HStack(spacing: 8) {
+                        Text("Ready to go").font(Typo.body(15, .bold))
+                        Image(systemName: "arrow.right").font(.system(size: 12, weight: .heavy))
                     }
+                    .foregroundStyle(PlanForm.ink)
+                    .padding(.horizontal, 24)
+                    .frame(height: 42)
+                    .background(Rectangle().fill(Palette.accent))
+                    .fixedSize()
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(FilledButtonStyle(height: 52, font: Typo.body(16, .semibold)))
-                .frame(width: 280)
+                .buttonStyle(PressableStyle())
                 .keyboardShortcut(.defaultAction)
                 .transition(.offset(y: 12).combined(with: .opacity))
             } else {

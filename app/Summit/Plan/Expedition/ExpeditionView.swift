@@ -11,6 +11,8 @@ struct ExpeditionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.sceneLibraries) private var libs
     @State private var ticketOpen = false
+    /// The poster caption's box (window points): no star is drawn behind it, so none reads as a stray dot after the type.
+    @State private var captionBox: CGRect?
 
     /// Dark print ink when the scene behind the plan line is bright, cream when it is dark:
     /// whichever has the higher contrast against the drawn pixels under the line's band.
@@ -27,7 +29,8 @@ struct ExpeditionView: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             if let m = model.planMountain {
-                SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look)
+                SceneHost(mountain: m, progress: 0, focusX: 0.66, look: model.look,
+                          starClearings: captionBox.map { [$0.insetBy(dx: -14, dy: -8)] } ?? [])
                     .id(m.id)
                     .transition(.opacity)
                     .ignoresSafeArea()
@@ -36,6 +39,9 @@ struct ExpeditionView: View {
                 PosterTitle(maxWidth: max(280, geo.size.width * 0.44 - Layout.margin), window: geo.size)
                     .padding(.leading, Layout.margin)
                     .padding(.top, TopBar.height + 22)
+            }
+            .onPreferenceChange(PosterCaptionKey.self) { value in
+                MainActor.assumeIsolated { if value != captionBox { captionBox = value } }
             }
 
             GeometryReader { geo in
@@ -266,6 +272,11 @@ struct PosterTitle: View {
                         .foregroundStyle(fill)
                         .lineLimit(1)
                         .contentTransition(.opacity)
+                }
+                .background {
+                    GeometryReader { g in
+                        Color.clear.preference(key: PosterCaptionKey.self, value: g.frame(in: .global))
+                    }
                 }
                 Text(m.name)
                     .font(.custom(Self.titleFace, size: place.size))
@@ -582,11 +593,19 @@ struct PlanTicket: View {
                         .opacity(printed ? 0 : 1)
                         .accessibilityLabel("Today I'm working on")
                     if printed {
-                        Text(model.task)
-                            .font(Typo.body(14, .semibold))
+                        // a task too long for the line wraps to two smaller lines (no ellipsis)
+                        ViewThatFits(in: .horizontal) {
+                            Text(model.task)
+                                .font(Typo.body(14, .semibold))
+                                .lineLimit(1)
+                            Text(model.task)
+                                .font(Typo.body(12, .semibold))
+                                .lineSpacing(-1)
+                                .lineLimit(2)
+                                .truncationMode(.tail)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                             .foregroundStyle(PlanForm.ink)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
@@ -746,4 +765,10 @@ struct PrintedDurations: View {
             }
         }
     }
+}
+
+/// The poster caption line's box in window points (the scene keeps its stars out of it).
+struct PosterCaptionKey: PreferenceKey {
+    static let defaultValue: CGRect? = nil
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) { value = nextValue() ?? value }
 }
