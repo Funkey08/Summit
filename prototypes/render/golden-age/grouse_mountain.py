@@ -305,8 +305,8 @@ def build(mode, W, H):
     # ---------------- Burrard Inlet
     s.rect(0, SHORE, W, H - SHORE, s.vgrad(c["sea"], SHORE, WALL))
     cr_ = random.Random(31)
-    for i in range(16):
-        y = SHORE + 8 + (i ** 1.35) * 8.5
+    for i in range(10):
+        y = SHORE + 10 + (i ** 1.35) * 14
         if y > WALL - 8:
             break
         x0 = cr_.uniform(-40, 1560)
