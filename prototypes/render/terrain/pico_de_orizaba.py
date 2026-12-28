@@ -205,8 +205,11 @@ def extras(style, mo):
                         hh = (yy - vy) * 0.11
                         dr.polygon([(sxx - hh * 0.35, yy), (sxx, yy - hh), (sxx + hh * 0.35, yy)], fill=ink["stook"][1])
                         dr.polygon([(sxx, yy - hh), (sxx + hh * 0.35, yy), (sxx + hh * 0.05, yy)], fill=ink["stook"][0])
-            if bi > 0:
-                dr.rectangle([0, y_a - 1 * u * (1 + bi), W, y_a + 1 * u * (1 + bi)], fill=ink["track"])
+            if bi > 0:                   # lanes: gently curving, not ruler lines
+                lx = np.linspace(-10 * u, W + 10 * u, 40)
+                ly = y_a + 4 * u * np.sin(lx / W * 2.4 + 1.7 * bi) + (lx - vx) * 0.012 * (1 if bi == 1 else -1)
+                lw = 1.2 * u * (1 + bi)
+                dr.polygon(list(zip(lx, ly - lw)) + list(zip(lx[::-1], ly[::-1] + lw)), fill=ink["track"])
         # dirt track
         dr.polygon([(vx - 2 * u, top(vx) + 2 * u), (vx + 2 * u, top(vx) + 2 * u), (vx + 0.20 * (H - vy) + 60 * u, H),
                     (vx + 0.05 * (H - vy) - 10 * u, H)], fill=ink["track"])
