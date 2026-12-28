@@ -19,6 +19,7 @@ RINKS = {
     "noon": dict(
         fir=["#6c9056", "#44664a", "#2c4a3c", "#1a2e2a"],
         fir_far=["#5e8064", "#4a6a5a", "#3a5650", "#2e4646"],
+        fir_sun=["#8aa45a", "#62804a", "#3e5c40", "#24382c"],
         hemlock=["#5f8268", "#3e5e52", "#2a4442", "#182c2e"],
         meadow=["#9cac52", "#7e9040", "#627334", "#46542a"],
         lupine=["#8c78cc", "#5f4f9e"], brush=["#d0466a", "#a03054"], lily=["#fbf8ec", "#f0cc48"],
@@ -29,6 +30,7 @@ RINKS = {
     "night": dict(
         fir=["#3c4c80", "#252e5c", "#181d44", "#0e112e"],
         fir_far=["#343e70", "#283062", "#1e2452", "#161a44"],
+        fir_sun=["#46548a", "#2c3462", "#1c2148", "#10132e"],
         hemlock=["#384678", "#222a56", "#161a40", "#0d102a"],
         meadow=["#30386a", "#242a5a", "#1a1f4a", "#12153a"],
         lupine=["#55559a", "#3a3a78"], brush=["#5c3e7a", "#43305e"], lily=["#b8bee8", "#8a8cbc"],
@@ -104,7 +106,7 @@ def fir_spire(s, x, y, h, R, seed, L=1, w=0.2, nod=0.0):
 
 
 def spire_stand(s, x0, x1, base_fn, h_rng, R, seed, L=1, step=(6, 13), w=(0.17, 0.24), gaps=(), clump=0.0,
-                hemlock=None, bench=True):
+                hemlock=None, bench=True, groups=None):
     """A layered stand of spires (src-27/src-24): a bench mass under the crowns, then spires of uneven spacing and
     height in two sub-rows; trees cluster into groups with clearings when `clump` > 0; every ~5th is a hemlock."""
     g = random.Random(seed)
@@ -131,7 +133,13 @@ def spire_stand(s, x0, x1, base_fn, h_rng, R, seed, L=1, step=(6, 13), w=(0.17, 
             x += g.uniform(*step)
     for row, x, yb, hh, sd, r in trees:
         Rr = R if row else [R[1], R[2], R[3], R[3]]
-        hem = hemlock is not None and r < 0.2
+        if groups is not None:   # stands by species/light in groups along the slope, not per-tree confetti
+            gv = math.sin(x / 83.0 + seed * 1.7) + 0.6 * math.sin(x / 31.0 + seed)
+            if gv > 1.05 and groups.get("sunlit"):
+                Rr = groups["sunlit"] if row else [groups["sunlit"][1], R[2], R[3], R[3]]
+            hem = hemlock is not None and (gv < -0.95 or r < 0.06)
+        else:
+            hem = hemlock is not None and r < 0.2
         fir_spire(s, x, yb, hh, (hemlock if row else [hemlock[1], hemlock[2], hemlock[3], hemlock[3]]) if hem else Rr,
                   sd, L, w=random.Random(sd).uniform(*w), nod=(1.0 if hem else 0.0))
     return trees

@@ -333,10 +333,12 @@ def build(mode, W, H):
         Rk = [galib.mix(a, b, f * 0.8) for a, b in zip(K["fir_far"], K["fir"])]
         gaps = [(gx_ + lean * 60 * f - (5 + 16 * f), gx_ + lean * 60 * f + (5 + 16 * f)) for gx_, lean in gul]
         kr.spire_stand(s, -20, 1630, bf, (15 + 18 * f, 27 + 30 * f), Rk, 43 + k, L=1, step=(4, 8 + 3 * f),
-                       w=(0.2, 0.27), clump=0.15, bench=False, gaps=gaps)
+                       w=(0.2, 0.27), clump=0.15, bench=False, gaps=gaps,
+                       hemlock=[galib.mix(a, b, 0.5) for a, b in zip(K["hemlock"], Rk)],
+                       groups={"sunlit": [galib.mix(a, b, 0.4 + 0.5 * f) for a, b in zip(Rk, K["fir_sun"])]})
     s.p(path([(x, base2(x) - 20) for x in range(-20, 1641, 40)] + [(1640, WATER + 2), (-20, WATER + 2)]), K["fir"][3])
     kr.spire_stand(s, -20, 1630, base2, (30, 62), K["fir"], 42, L=1, step=(5, 11), w=(0.17, 0.24), clump=0.3,
-                   hemlock=K["hemlock"], bench=False)
+                   hemlock=K["hemlock"], bench=False, groups={"sunlit": K["fir_sun"]})
     # (white snags were dropped: at this size they read as stray vertical lines)
     # the thin far-shore meadow at the water
     s.p(path([(-10, WATER - 6)] + [(x, WATER - 7 + 1.5 * math.sin(x / 31.0)) for x in range(0, 1601, 40)]
