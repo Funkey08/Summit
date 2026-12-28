@@ -222,13 +222,16 @@ def boulder(s, x, y, w, h, K, seed, L=1, shadow_ink=None):
                            (cx + g.uniform(0.05, 0.2) * w, y - h * g.uniform(0.65, 0.8)),
                            (cx + g.uniform(-0.05, 0.08) * w, y - 2)):
                 s.p(path([(cx - 1.2, cy), (ex, ey), (cx + 1.4, cy + 0.6)]), R[3])
-        elif kind == "ledge":
-            ly = y - h * g.uniform(0.35, 0.5)
-            x0_, x1_ = x - w * g.uniform(0.3, 0.42), x + w * g.uniform(0.1, 0.3)
-            tl = g.uniform(-0.12, 0.05)
-            s.p(path([(x0_, ly), (x1_, ly + (x1_ - x0_) * tl), (x1_ - 3, ly + (x1_ - x0_) * tl + 2.4), (x0_ + 4, ly + 2.8)]), R[3])
-            s.p(path([(x0_ + 3, ly - 0.2), (x1_ - 2, ly + (x1_ - x0_) * tl - 0.2), (x1_ - 5, ly + (x1_ - x0_) * tl - 2.2),
-                      (x0_ + 6, ly - 2.0)]), R[0])
+        elif kind == "ledge":   # a bedding step on the front plane: a tapering dark wedge under a tapering lit lip
+            ly = y - h * g.uniform(0.38, 0.52)
+            x0_ = x - w * g.uniform(0.38, 0.45)
+            x1_ = x0_ + w * g.uniform(0.28, 0.4)
+            tl = g.uniform(-0.1, 0.02)
+            y1_ = ly + (x1_ - x0_) * tl
+            s.p(path([(x0_, ly - 0.5), ((x0_ + x1_) / 2, (ly + y1_) / 2 + 0.6), (x1_, y1_ + 1.2),
+                      ((x0_ + x1_) / 2 - 2, (ly + y1_) / 2 + 3.4), (x0_ + 1, ly + 4.6)]), R[2])
+            s.p(path([(x0_ + 1, ly - 0.6), (x1_ - 2, y1_ + 0.4), ((x0_ + x1_) / 2, (ly + y1_) / 2 - 1.8),
+                      (x0_ + 2, ly - 2.6)]), R[0])
         else:
             nx = x + g.uniform(-0.15, 0.15) * w
             ny = y - h * g.uniform(0.8, 0.92)
