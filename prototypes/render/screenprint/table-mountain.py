@@ -122,24 +122,21 @@ def scene(pr, tod, d):
             pr.poly("R", face, 0.85)
         else:
             pr.poly("B", face, 0.52)
-    # bedding bands: two faint horizontal paper-ish lines across the cliffs
-    for by in (330, 372):
-        pts = [(x, by + 3 * math.sin(x / 50.0)) for x in range(560, 1120, 20) if rid(x) < by - 6]
-        if len(pts) > 1:
-            pr.line("B", pts, 1.6, 0.25 if not night else 0.45)
+    # bedding bands dropped: two thin lines across the whole cliff read as ruled lines
     # the tablecloth: paper cloud lying on the plateau, spilling over the front edge
     top_line = [(626, 300), (644, 284), (676, 276), (712, 280), (752, 272), (800, 278), (846, 270), (896, 276), (944, 270),
                 (992, 278), (1030, 286), (1052, 298)]
-    # the spill: rounded lobes pouring over the front edge (arcs, not icicles)
+    # the spill: broad rounded lobes pouring over the front edge (depth at most a third of the width: narrow deep
+    # lobes read as icicles)
     lobes = []
     lrng = random.Random(21)
     x = 1046
     while x > 640:
-        w = lrng.uniform(30, 90)
-        dep = lrng.choice([0, 6, 12, 22, 34, 44])
-        for i in range(9):
-            t = i / 8
-            lobes.append((x - w * t, 304 + dep * math.sin(math.pi * t)))
+        w = min(lrng.uniform(45, 170), x - 632)
+        dep = min(lrng.choice([4, 10, 18, 28, 40]), w * 0.34)
+        for i in range(11):
+            t = i / 10
+            lobes.append((x - w * t, 304 + dep * math.sin(math.pi * t) ** 0.6))
         x -= w
     tc = top_line + lobes + [(632, 304)]
     knock(tc)
