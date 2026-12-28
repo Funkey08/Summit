@@ -125,7 +125,8 @@ def scene(pr, tod, d):
         t = i / n
         x = xr - t * (xr - xl)
         w = math.sin(t * math.pi)  # deepest tongues in the middle of the cap
-        teeth.append((x, snow_y - 6 + w * (16 + 16 * max(0.0, math.sin(t * math.pi * 9.0)) ** 2)))
+        w = 0.45 + 0.55 * w  # but scalloped to the ends too (a flat stretch read as a ruled cut at the cap's sides)
+        teeth.append((x, snow_y - 6 + w * (8 + 12 * abs(math.sin(t * math.pi * 7.0)) ** 0.8 + 7 * abs(math.sin(t * math.pi * 3.1 + 0.6)))))
     snow = top + teeth
     snow_vals = {"B": 0.0, "R": 0.0, "Y": 0.0} if not night else {"B": 0.0, "R": 1.0}
     if tod == "dusk":  # alpenglow: a red tint on the paper snow prints pink
