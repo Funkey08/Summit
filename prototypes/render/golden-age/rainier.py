@@ -466,7 +466,8 @@ def build(mode, W, H):
                 galib.glow(s, lx_, ly_, 5, K["lamp"], 0.4)
                 s.circle(lx_, ly_, 1.4, K["lamp"])
     with galib.mark(s, "marmot", "animals"):
-        kr.marmot(s, 196, bank_top(200) + 36 - 74 * 0.55 + 4, 40, K["marmot"], 5, L, facing=1)
+        # sits on the near corner boulder's lit top (on the small knoll boulder, drifts in front hid its seat)
+        kr.marmot(s, 52, bank_top(60) + 150 - 120 * 0.55 + 7, 52, K["marmot"], 5, L, facing=1)
     # (a grazing deer was tried and dropped: its flat-topped body read as a table at app size)
     return s.text()
 

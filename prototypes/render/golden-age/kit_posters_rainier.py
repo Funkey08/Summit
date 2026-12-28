@@ -165,16 +165,16 @@ def paintbrush(s, x, y, h, cols, leaf, seed, L=1):
         sx = x + g.uniform(-0.35, 0.35) * h
         sh = h * g.uniform(0.75, 1.1)
         s.p(path([(sx - 1.2, y), (sx - 0.6, y - sh * 0.62), (sx + 0.6, y - sh * 0.62), (sx + 1.2, y)]), leaf[2])
-        hw = h * 0.08 + 1.4
+        hw = h * 0.05 + 1.2
         top = y - sh
-        hl = sh * 0.45   # head: an upright ragged spike of bracts (a smooth cup read as a tulip)
+        hl = sh * 0.55   # head: an upright ragged spike of bracts (a smooth cup read as a tulip)
         lft, rgt = [], []
-        for q in range(5):
-            u = q / 4.0
+        for q in range(7):
+            u = q / 6.0
             yy = top + hl * u
-            ww = hw * (0.35 + 0.65 * math.sin(math.pi * min(1.0, 0.25 + u * 0.75)))
-            lft.append((sx - ww - (1.2 if q % 2 else 0), yy))
-            rgt.append((sx + ww + (1.2 if q % 2 == 0 else 0), yy + 0.8))
+            ww = hw * (0.3 + 0.7 * math.sin(math.pi * min(1.0, 0.2 + u * 0.6)))
+            lft.append((sx - ww - (1.6 if q % 2 else 0), yy))
+            rgt.append((sx + ww + (1.6 if q % 2 == 0 else 0), yy + 0.8))
         s.p(path([(sx, top - 2)] + rgt + [(sx, top + hl + 1)] + lft[::-1]), cols[1])
         s.p(path([(sx, top - 2)] + ([(x_, y_) for x_, y_ in (rgt if L > 0 else lft)][:4]) + [(sx + L * 0.3, top + hl * 0.8)]), cols[0])
 
