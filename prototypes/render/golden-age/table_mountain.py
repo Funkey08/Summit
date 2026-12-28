@@ -127,21 +127,35 @@ def build(mode, W, H):
     # ---- the city ribbon at the waterline: harbour cranes left, the CBD towers, Green Point stadium right
     s.p(path([(80, SEA - 6)] + [(x, SEA - 8 - 2 * math.sin(x / 11.0)) for x in range(100, 1560, 20)] + [(1580, SEA - 4), (1580, SEA + 2), (80, SEA + 2)]), c["city2"])
     tr = random.Random(12)
-    for k in range(40):
+    for k in range(40):  # (eve c4: the old speckle boxes keep their draws so later items stay put, drawn nowhere)
         x = tr.uniform(120, 1540)
         h = tr.uniform(3, 7)
         w = tr.uniform(5, 12)
-        s.rect(x, SEA - 6 - h, w, h + 6, c["city"])
-    # CBD: 60-139 m towers at ~13 km -> ~0.3-0.6 deg -> 23-47 px at this scale (x0.72)
+    # CBD: 60-139 m towers at ~13 km -> ~0.3-0.6 deg -> 23-47 px at this scale (x0.72); eve c4: a little taller and
+    # standing behind the waterfront row, so the city reads as a city at app size
     for k in range(14):
         x = 700 + k * 11 + tr.uniform(-3, 3)
-        h = tr.uniform(14, 34) * (1 - abs(k - 7) / 12)
+        h = tr.uniform(14, 34) * (1 - abs(k - 7) / 12) * 1.35
         w = tr.uniform(6, 10)
         s.rect(x, SEA - 4 - h, w, h + 4, c["tower"])
+        s.rect(x + w * 0.62, SEA - 4 - h, w * 0.38, h + 4, c["city2"])
         if c["win"]:
             for r_ in range(int(h // 4)):
                 if tr.random() < 0.6:
                     s.rect(x + 1.5, SEA - h + r_ * 4, w - 3, 1.4, c["win"])
+    # eve c4 (lead: the city was a thin pale speckle line): one calm band of flat facades along the whole shore, a
+    # few tones, rising gently into the City Bowl behind the CBD; shade sides one step darker
+    fr_ = random.Random(44)
+    x = 96.0
+    while x < 1560:
+        w = fr_.uniform(10, 24)
+        h = 7 + 6 * fr_.random() + (9 * math.exp(-((x - 760) / 220.0) ** 2))
+        col = fr_.choice([c["city"], c["city"], c["tower"]])
+        s.rect(x, SEA - 6 - h, w, h + 8, col)
+        s.rect(x + w * 0.7, SEA - 6 - h, w * 0.3, h + 8, c["city2"])
+        if c["win"] and fr_.random() < 0.7:
+            s.rect(x + 2, SEA - 6 - h * 0.6, w * 0.5, 1.4, c["win"])
+        x += w + (fr_.uniform(0, 8) if fr_.random() < 0.3 else 0)
     # harbour cranes (booms up)
     for k in range(3):
         x = 420 + k * 22
@@ -176,6 +190,22 @@ def build(mode, W, H):
             s.rect(xw, SEA + 3 + sr.uniform(0, 14), sr.uniform(2, 5), 1.3, c["win"], 'fill-opacity="0.5"')
 
     # ---- breakers: three crisp white lines of surf, each a wave crest with a foam skirt
+    # eve c4 (a travel poster is full of life): Blouberg's kitesurfers on the bay -- a crescent kite (thick arc, not
+    # a dome) on two fine lines over a small rider on a board, bigger nearer
+    if mode != "night":
+        for (kx, ky, sc_, kc) in [(330, 800, 1.5, "#d8402e"), (660, 772, 1.1, "#f2b632"), (1020, 806, 1.6, "#1f8a8a"),
+                                  (1340, 780, 1.2, "#e0702a")]:
+            ax, ay = kx + 30 * sc_, ky - 72 * sc_
+            s.add(f'<path d="M{ax - 28 * sc_:.1f},{ay + 10 * sc_:.1f} Q{ax:.1f},{ay - 20 * sc_:.1f} {ax + 28 * sc_:.1f},{ay + 10 * sc_:.1f}" '
+                  f'stroke="{kc}" stroke-width="{7 * sc_:.1f}" fill="none" stroke-linecap="round"/>')
+            for ex in (-26, 26):
+                s.add(f'<path d="M{ax + ex * sc_:.1f},{ay + 12 * sc_:.1f} L{kx + 2:.1f},{ky - 14 * sc_:.1f}" '
+                      f'stroke="#2a2a3a" stroke-width="0.7" stroke-opacity="0.6"/>')
+            s.p(path([(kx - 10 * sc_, ky), (kx + 12 * sc_, ky), (kx + 9 * sc_, ky + 3 * sc_), (kx - 8 * sc_, ky + 3 * sc_)]), "#2a2a3a")
+            s.p(path([(kx - 3 * sc_, ky), (kx - 2 * sc_, ky - 16 * sc_), (kx + 4 * sc_, ky - 16 * sc_), (kx + 4 * sc_, ky)]), "#1e2030")
+            s.circle(kx + 1 * sc_, ky - 19 * sc_, 3 * sc_, "#1e2030")
+            s.p(smooth_path([(kx - 18 * sc_, ky + 3 * sc_), (kx - 4 * sc_, ky + 1), (kx + 6 * sc_, ky + 4 * sc_), (kx - 6 * sc_, ky + 6 * sc_)]),
+                c["cap"], 'fill-opacity="0.8"')  # spray off the board's tail
     for k, (yb, amp, a) in enumerate([(820, 5, 0.9), (865, 7, 0.95), (905, 6, 1.0)]):
         g = random.Random(30 + k)
         topl = [(x, yb + amp * math.sin(x / 70.0 + k) + g.uniform(-2, 2)) for x in range(-20, 1641, 40)]
