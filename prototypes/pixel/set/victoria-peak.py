@@ -227,11 +227,11 @@ class Scene:
         rect(img, x0, top, x1, WL - 1, R[lit_k])
         rect(img, x1 - max(1, (x1 - x0) // 3), top, x1, WL - 1, R[sh_k])
         if bands and not night:
-            for y in range(top + 2, WL - 2, 4):
-                rect(img, x0, y, x1, y + 1, R[min(len(R) - 1, sh_k + 1)])
+            for y in range(top + 2, WL - 3, 5):
+                rect(img, x0, y, x1, y + 2, R[min(len(R) - 1, sh_k + 1)])
         if cols and not night:
-            for x in range(x0 + 1, x1 - 1, 3):
-                rect(img, x, top + 1, x + 1, WL - 2, R[min(len(R) - 1, sh_k)])
+            for x in range(x0 + 1, x1 - 2, 4):
+                rect(img, x, top + 1, x + 2, WL - 2, R[min(len(R) - 1, sh_k)])
         if night:
             for y in range(top + 1, WL - 2, 2):
                 for x in range(x0, x1 - 1):
@@ -266,7 +266,7 @@ class Scene:
         rect(img, 242, ct - 11, 244, ct - 6, P('steel', 2))
         if night:
             for y in range(ct, WL - 2, 5):
-                rect(self.lights, cx0, y, cx1, y + 1, P('redlit'))
+                rect(self.lights, cx0, y, cx1, y + 2, P("redlit"))
             for k, (a, b) in enumerate(((240, 245), (241, 244))):
                 rect(self.lights, a, ct - 2 - 2 * k, b, ct - 1 - 2 * k, P('redlit'))
         # Two IFC: the tallest, tapering in setbacks, crowned with fins
@@ -372,7 +372,7 @@ class Scene:
         R = P.ramp('rail')
         rect(fg, 0, RAIL, W, RAIL + 1, R[0])
         rect(fg, 0, RAIL + 1, W, RAIL + 2, R[1])
-        rect(fg, 0, RAIL + 4, W, RAIL + 5, R[1])
+        pass
         for x in range(2, W, 10):
             rect(fg, x, RAIL, x + 2, RAIL + 7, R[1])
             put(fg, x, RAIL + 2, R[0])
