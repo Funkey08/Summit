@@ -250,7 +250,7 @@ def pagoda(s, x, y, h, V, Rf, D, L=-1, light=None, seed=5):
     s.p(path([(x - base_w * 0.9, y + 1), (x - base_w * 0.8, y - 3 * u), (x + base_w * 0.8, y - 3 * u), (x + base_w * 0.9, y + 1)]), D)  # stone podium
     yy -= 3 * u
     for i in range(5):
-        w = base_w * (1 - 0.11 * i)
+        w = base_w * (1 - 0.13 * i)
         sh = 9.5 * u * (1 - 0.06 * i)
         sw = w * 0.3
         fx0, fx1 = (x - w / 2, x + w / 2 - sw) if f > 0 else (x - w / 2 + sw, x + w / 2)
@@ -264,19 +264,19 @@ def pagoda(s, x, y, h, V, Rf, D, L=-1, light=None, seed=5):
                 s.rect(fx0 + bw * b + bw * 0.25, yy - sh * 0.92, bw * 0.5, sh * 0.42, light if (light and b == 1) else D)
         yy -= sh
         # the roof: eave line sweeping up at both ends, lit/shade slopes, dark underside band
-        ew = w * 0.95 + 8 * u
-        rise = 5.5 * u
-        tip = 3.2 * u
-        under = [(x - ew, yy - tip), (x - ew * 0.75, yy - 0.6 * u), (x + ew * 0.75, yy - 0.6 * u), (x + ew, yy - tip),
-                 (x + ew * 0.78, yy + 1.4 * u), (x - ew * 0.78, yy + 1.4 * u)]
-        s.p(smooth_path(under), D)
+        ew = w * 0.9 + 8 * u
+        rise = 5.0 * u
+        tip = 4.6 * u
+        # c2: angular, concave eaves with sharp upturned corners (the smoothed outline read as grey saucers)
+        s.p(path([(x - ew, yy - tip), (x - ew * 0.82, yy - 0.3 * u), (x + ew * 0.82, yy - 0.3 * u), (x + ew, yy - tip),
+                  (x + ew * 0.86, yy + 1.5 * u), (x - ew * 0.86, yy + 1.5 * u)]), D)
         top = yy - rise - tip * 0.3
-        s.p(smooth_path([(x - ew - 0.5 * u, yy - tip - 0.4 * u), (x - ew * 0.7, yy - tip * 0.7), (x - w * 0.42, top), (x + w * 0.42, top),
-                         (x + ew * 0.7, yy - tip * 0.7), (x + ew + 0.5 * u, yy - tip - 0.4 * u), (x + ew * 0.75, yy - 0.6 * u),
-                         (x - ew * 0.75, yy - 0.6 * u)]), Rf[1])
-        ridge = x + f * w * 0.12
-        s.p(smooth_path([(x - f * ew - f * 0.5 * u, yy - tip - 0.4 * u), (x - f * ew * 0.7, yy - tip * 0.7), (x - f * w * 0.42, top),
-                         (ridge, top), (ridge + f * ew * 0.1, yy - 0.8 * u), (x - f * ew * 0.75, yy - 0.6 * u)]), Rf[0])
+        s.p(path([(x - ew - 0.8 * u, yy - tip - 0.9 * u), (x - ew * 0.8, yy - tip * 0.42), (x - w * 0.34, top), (x + w * 0.34, top),
+                  (x + ew * 0.8, yy - tip * 0.42), (x + ew + 0.8 * u, yy - tip - 0.9 * u), (x + ew * 0.82, yy - 0.3 * u),
+                  (x - ew * 0.82, yy - 0.3 * u)]), Rf[1])
+        ridge = x + f * w * 0.1
+        s.p(path([(x - f * (ew + 0.8 * u), yy - tip - 0.9 * u), (x - f * ew * 0.8, yy - tip * 0.42), (x - f * w * 0.34, top),
+                  (ridge, top), (ridge + f * ew * 0.12, yy - 0.5 * u), (x - f * ew * 0.82, yy - 0.3 * u)]), Rf[0])
         yy = top
     # sorin spire: base, nine rings, finial
     s.rect(x - 1.6 * u, yy - 24 * u, 3.2 * u, 24 * u, D)
