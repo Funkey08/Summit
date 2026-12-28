@@ -623,8 +623,8 @@
    "type": "foreground",
    "name": "afg-leftlip",
    "side": "left",
-   "rise": 64,
-   "reach": 0.42,
+   "rise": 104,
+   "reach": 0.46,
    "ink": "ground1",
    "mix": [
     "ground3",
@@ -634,42 +634,48 @@
    "points": [
     [
      -60,
-     92
+     140
     ],
     [
      0,
-     88
+     134
     ],
     [
-     140,
-     80
+     150,
+     122
     ],
     [
-     300,
-     62
+     320,
+     96
     ],
     [
-     440,
-     38
+     470,
+     60
     ],
     [
-     560,
-     12
+     600,
+     22
     ],
     [
-     660,
+     720,
      -30
     ]
    ],
    "items": [
     {
      "species": "aspen",
-     "h": 270,
+     "h": 330,
      "x": 70
     },
     {
+     "species": "aspen",
+     "h": 210,
+     "x": 150,
+     "lean": -1
+    },
+    {
      "asset": "rock/boulder-a",
-     "h": 46,
+     "h": 62,
      "x": 190
     },
     {
@@ -688,6 +694,11 @@
      "asset": "rock/boulder-b",
      "h": 26,
      "x": 420
+    },
+    {
+     "asset": "rock/boulder-b",
+     "h": 40,
+     "x": 240
     }
    ]
   }
