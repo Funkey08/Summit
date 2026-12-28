@@ -84,7 +84,10 @@ def tod_over(mode):
     if mode == "dawn":
         out = {k: ([g.mix(c, "#d8907a", 0.2) for c in v] if isinstance(v, list) else v) for k, v in DAY.items()
                if k != "sky"}
-        out["snow"] = ["#ffe2d0", "#f4bcb0", "#a896c8", "#7a72a8"]   # alpenglow on the cap
+        out["snow"] = ["#ffe2d0", "#f4bcb0", "#a896c8", "#a896c8"]   # alpenglow on the cap (c5: 3 snow inks)
+        # c5 (dawn inks 30 > 26): in the low pink light the Talavera tiles share the turquoise house's ramp
+        out["tin"] = [out["palm"][1], out["palm"][1], out["palm"][2], out["palm"][3]]
+        out["wood"] = [out["wood"][0], out["wood"][1], out["wood"][2], out["wood"][2]]
         return out
     return dict(DAY)
 
@@ -135,8 +138,8 @@ def sierra_negra(s, P, lt):
     s.p(path(pts + [(1660, 660), (1180, 660)]), P.ink("conifer", 1))
     s.p(path([(1440, 440), (1480, 443), (1560, 470), (1660, 520), (1660, 660), (1500, 660)]), P.ink("conifer", 2))
     # the Large Millimeter Telescope: a white dish on a block on the summit (a landmark, poster scale)
-    s.rect(1432, 424, 16, 16, P.ink("stone", 2))
-    s.p(path([(1418, 418), (1462, 418), (1456, 408), (1424, 408)]), P.ink("stone", 0))
+    s.rect(1432, 424, 16, 16, P.ink("rock", 2))
+    s.p(path([(1418, 418), (1462, 418), (1456, 408), (1424, 408)]), P.ink("snow", 0))
 
 
 def foothills(s, P, lt):
@@ -368,7 +371,8 @@ def build(mode, W, H):
         g.night_sky(s, P, seed=17, n=210, ymax=540, moon_xy=(700, 120),
                     avoid=lambda x, y: math.hypot(x - 700, y - 120) < 90 or y > top(x) - 8)
     else:
-        g.cloud(s, P, 1360, 250, 260, 54, seed=41, name="cumulus-right", light=lt)
+        if mode != "dawn":  # c5: no cloud at dawn (its shade ink pushed dawn to 30 inks; clear dawn skies)
+            g.cloud(s, P, 1360, 250, 260, 54, seed=41, name="cumulus-right", light=lt)
         g.birds(s, P, [(640, 300), (668, 290)], s=8, name="hawks")
     cone(s, P, lt)
     sierra_negra(s, P, lt)
@@ -409,7 +413,7 @@ def build(mode, W, H):
                                             (534, 940, 74, 46, "wall")]):
         casa(s, P, x, y, w, h, ramp, seed=10 + k, lights=lights)
     g.flag(s, P, 380, 900, 150, [P["flag_green"], P["flag_white"], P["flag_red"]], vertical=True, w=54,
-           name="mexican-flag")
+           name="mexican-flag", pole=DARK(P))
     burro_and_man(s, P, 600, 890, lt)
     # the near right: a big flowering maguey and its neighbours, a nopal
     maguey(s, P, 1380, 1000, 120, seed=5, quiote=True)

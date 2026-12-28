@@ -19,24 +19,6 @@
    ],
    "sprites": [
     {
-     "name": "cumulus-right",
-     "z": "back",
-     "frames": [
-      "h06.00/cumulus-right.png"
-     ],
-     "x": 1948.0,
-     "y": 259.0,
-     "w": 456,
-     "h": 165,
-     "motion": {
-      "type": "bob",
-      "ax": 26,
-      "ay": 0,
-      "period": 7.2,
-      "phase": 0.553
-     }
-    },
-    {
      "name": "hawks",
      "z": "back",
      "frames": [
