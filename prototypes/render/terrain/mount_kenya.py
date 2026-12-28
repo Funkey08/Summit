@@ -128,6 +128,7 @@ def extras(style):
         L = lab.astype(np.int32)
         mat = np.where((L >= 1) & (L < T.SKY0) & (L != T.WATER_L), (L - 1) // (3 * T.NH), -1)
         a = np.asarray(img).copy()
+        a0 = a.copy()
         rng0 = np.random.default_rng(7)
         hh = np.nan_to_num(sc.h, nan=0)
         # columnar rock: broad vertical organ pipes on the high rock (a lit edge strip on each pipe), widths vary
@@ -158,24 +159,93 @@ def extras(style):
         ice = rock & icecol[None, :] & (yy > top[None, :] + 0.02 * H) & (yy < top[None, :] + 0.09 * H)
         if style.get("ice_streaks"):                       # off: they read as white sticks on the face
             a[ice] = np.asarray(style["pal"]["snow"][1], np.uint8)
-        # the moorland walls carry thousands of groundsels: groves of small dark dots (clusters, not an even
-        # sprinkle) on the far grass
-        grass = (mat == T.GRASS) & (np.arange(H)[:, None] < 0.77 * H)
+        # c22 (lead: "the moorland is one flat olive plane with speckle dots"): the moor repainted in value steps by
+        # depth (far wall hazier/lighter, near floor deeper), lit/shade voted from the DEM over ~4% of the width
+        from scipy import ndimage as ndi
+        dist = np.nan_to_num(sc.dist, nan=1e9)
+        moor = mat == T.GRASS
+        li = L - 1
+        tone = np.where(moor, (li // T.NH) % 3, 0)
+        gp, hz = style["pal"]["grass"], style["haze"]
+
+        def mx(p, q, t):
+            return tuple(int(round(p[i] * (1 - t) + q[i] * t)) for i in range(3))
+        kk = max(3, int(0.04 * W))
+        litv = ndi.uniform_filter(((tone == 2) & moor).astype(np.float32), kk, mode="nearest")
+        shv = ndi.uniform_filter(((tone < 2) & moor).astype(np.float32), kk, mode="nearest")
+        is_lit = litv > shv
+        zones = [(dist >= 3500, mx(gp[1], hz, 0.22), mx(gp[2], hz, 0.22)),
+                 ((dist >= 1700) & (dist < 3500), mx(gp[1], gp[0], 0.3), mx(gp[1], gp[2], 0.45)),
+                 (dist < 1700, mx(gp[0], gp[1], 0.35), gp[1])]
+        for zsel, sh_c, lit_c in zones:
+            a[moor & zsel & ~is_lit] = sh_c
+            a[moor & zsel & is_lit] = lit_c
+        a0[moor] = a[moor]
+        sc.paint_base = a0                               # trail exporter: the moor repaint is land
+        # groundsel stands on the far walls: dense groups of small stems with dark rosette tops (not dots)
+        grass = moor & (np.arange(H)[:, None] < 0.77 * H)
         ys, xs = np.nonzero(grass)
+        stands = []
         if len(ys):
-            dot = (np.asarray(c["trunk"]) * 0.8).astype(np.uint8)
-            r = max(1, int(H / 820 * 1.2))
-            for ci in rng0.choice(len(ys), size=min(len(ys), 26), replace=False):
+            for ci in rng0.choice(len(ys), size=min(len(ys), 16), replace=False):
                 cy, cx = ys[ci], xs[ci]
-                for _ in range(int(rng0.integers(12, 40))):
-                    yy_ = int(cy + rng0.normal(0, 0.012 * H))
-                    xx_ = int(cx + rng0.normal(0, 0.035 * W))
+                for _ in range(int(rng0.integers(18, 46))):
+                    yy_ = int(cy + rng0.normal(0, 0.008 * H))
+                    xx_ = int(cx + rng0.normal(0, 0.025 * W))
                     if 0 <= yy_ < H and 0 <= xx_ < W and grass[yy_, xx_]:
-                        a[max(0, yy_ - r):yy_ + r, max(0, xx_ - r):xx_ + r] = dot
+                        stands.append((yy_, xx_))
         from PIL import Image as _I
         img = _I.fromarray(a)
         dr = ImageDraw.Draw(img)
         rng = np.random.default_rng(31)
+        rs = np.random.default_rng(77)
+        moor_d = moor
+        # the stream from the valley head down the floor, its marsh of brighter sedge round it (wider near us)
+        sky_c = style["sky"]
+        wat_c = style.get("stream", mx(sky_c[3], gp[0], 0.25) if not night else (92, 100, 164))
+        marsh_c = style.get("marsh", mx(gp[1], (70, 120, 60), 0.45) if not night else mx(gp[1], (30, 50, 70), 0.3))
+        sp = []
+        for i in range(60):
+            u = i / 59
+            y = (0.7 + 0.31 * u) * H
+            x = (0.47 - 0.07 * u + 0.04 * np.sin(u * 8.0) * (0.3 + u)) * W
+            sp.append((x, y, u))
+        for x, y, u in sp:                                  # marsh: flat lenses along the stream
+            if rs.random() < 0.55:
+                rw, rh = (0.02 + 0.06 * u) * W * rs.uniform(0.6, 1.3), (0.004 + 0.012 * u) * H
+                if 0 <= int(y) < H and 0 <= int(x) < W and moor_d[int(y), int(x)]:
+                    dr.ellipse([x - rw, y - rh, x + rw, y + rh], fill=marsh_c)
+        for j in range(len(sp) - 1):
+            x0, y0, u = sp[j]
+            x1, y1, _ = sp[j + 1]
+            wdt = max(2, int((0.002 + 0.02 * u ** 1.3) * H))
+            if 0 <= int(y0) < H and 0 <= int(x0) < W and moor_d[int(y0), int(x0)]:
+                dr.line([(x0, y0), (x1, y1)], fill=wat_c, width=wdt)
+                if u > 0.3:
+                    dr.line([(x0 - wdt * 0.2, y0 - wdt * 0.3), (x1 - wdt * 0.2, y1 - wdt * 0.3)],
+                            fill=mx(wat_c, (255, 255, 255), 0.35 if not night else 0.15), width=max(1, wdt // 3))
+        # tussock grass on the floor: small domes in 3 tones, rows growing with depth (none on the far walls)
+        tus = [mx(gp[0], gp[1], 0.2), gp[1], mx(gp[1], gp[2], 0.6)]
+        y = 0.70 * H
+        while y < 0.975 * H:
+            u = (y - 0.7 * H) / (0.275 * H)
+            r = (0.002 + 0.008 * u) * H
+            for _ in range(int(W / (r * 12))):
+                x = rs.uniform(0, W)
+                if not (0 <= int(y) < H and moor_d[int(y), int(min(W - 1, x))]):
+                    continue
+                if abs(x - np.interp(y, [p[1] for p in sp], [p[0] for p in sp])) < (0.03 + 0.06 * u) * W:
+                    continue                                # keep the stream and marsh clear
+                rr = r * rs.uniform(0.7, 1.3)
+                dr.pieslice([x - rr * 1.4, y - rr, x + rr * 1.4, y + rr], 180, 360, fill=tus[0])
+                dr.pieslice([x - rr * 1.1, y - rr * 0.8, x + rr * 0.6, y + rr * 0.6], 180, 360, fill=tus[2])
+            y += r * 2.2 * rs.uniform(0.9, 1.3)
+        # groundsel stands: stems + dark rosettes, far first
+        ros = c.get("rosette", mx(c["trunk"], (40, 70, 40), 0.5))
+        for yy_, xx_ in sorted(stands):
+            s_ = max(2.0, H / 820 * (2.0 + 3.0 * (yy_ / H - 0.45)))
+            dr.rectangle([xx_ - s_ * 0.18, yy_ - s_ * 1.6, xx_ + s_ * 0.18, yy_], fill=c["trunk"])
+            dr.ellipse([xx_ - s_ * 0.55, yy_ - s_ * 2.1, xx_ + s_ * 0.55, yy_ - s_ * 1.4], fill=ros)
         # valley floor groves: far (small, many) to near (big, few), drawn far first; px size grows with depth
         for yb0, n, h0 in [(0.80, 26, 0.035), (0.86, 16, 0.06), (0.93, 9, 0.1)]:
             for _ in range(n):
