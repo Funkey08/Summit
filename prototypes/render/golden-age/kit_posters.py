@@ -601,3 +601,32 @@ def hummock(s, x, y, w, h, R, shadow, seed, L=-1):
     s.p(smooth_path([(x - w / 2, y + 1), (x - w * 0.25, y - h * 0.8), (x + w * 0.1, y - h), (x + w * 0.35, y - h * 0.6), (x + w / 2, y + 1)]), R[1])
     s.p(smooth_path([(x + L * w * 0.42, y - 0.5), (x + L * w * 0.2, y - h * 0.82), (x - L * w * 0.05, y - h * 0.95),
                      (x - L * w * 0.12, y - h * 0.7), (x + L * w * 0.1, y - h * 0.35)]), R[0])
+
+
+def cairn(s, x, y, h, K, seed, L=-1):
+    """A stone cairn (steinmann): 5-7 flat stones stacked, narrowing upward, each with a shade body, a mid front and
+    a lit top edge, slightly offset so the stack leans by its own seed."""
+    g = random.Random(seed)
+    R = K["rock"]
+    n = g.randint(5, 7)
+    yy = y
+    off = 0.0
+    for i in range(n):
+        t = i / (n - 1)
+        w = h * (0.62 - 0.38 * t) * g.uniform(0.85, 1.12)
+        th = h / n * g.uniform(0.85, 1.15)
+        off += g.uniform(-0.06, 0.06) * w
+        cx = x + off
+        s.p(smooth_path([(cx - w / 2, yy), (cx - w * 0.45, yy - th * 0.7), (cx, yy - th), (cx + w * 0.48, yy - th * 0.65), (cx + w / 2, yy)]), R[2])
+        s.p(smooth_path([(cx + L * w * 0.48, yy - 0.5), (cx + L * w * 0.42, yy - th * 0.7), (cx, yy - th), (cx - L * w * 0.1, yy - th * 0.55), (cx, yy - 0.5)]), R[1])
+        s.p(smooth_path([(cx - w * 0.38, yy - th * 0.72), (cx, yy - th - 0.4), (cx + w * 0.4, yy - th * 0.68), (cx, yy - th * 0.62)]), R[0])
+        yy -= th * 0.88
+
+
+def sedge_row(s, x0, x1, y_fn, R, seed, L=-1, step=(10, 18), h=(7, 12)):
+    """Sedge tufts along a waterline: uneven spacing and heights, each its own seed (never a comb)."""
+    g = random.Random(seed)
+    x = x0 + g.uniform(0, step[0])
+    while x < x1:
+        tuft(s, x, y_fn(x) + 1, g.uniform(*h), R, g.randint(0, 99999), L)
+        x += g.uniform(*step) * (2.2 if g.random() < 0.25 else 1.0)

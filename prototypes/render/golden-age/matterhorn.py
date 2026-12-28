@@ -368,6 +368,9 @@ def build(mode, W, H):
     kp.rock(s, 248, 902, 34, 18, K, 863, L, cracks=1)
     kp.rock(s, 1196, 962, 150, 50, K, 864, L, tufts=False, cracks=3)
     kp.rock(s, 1112, 958, 54, 20, K, 865, L, tufts=False, cracks=1)
+    kp.cairn(s, 1172, 918, 30, K, 869, L)   # a steinmann on the polished slab (the walkers' way-mark)
+    shore_y = lambda x: interp(shore, x)
+    kp.sedge_row(s, -6, 186, shore_y, Tf, 871, L)
     fl = K["flowers"]
     kp.flowers(s, 110, 920, 90, 14, [fl[1], fl[0]], 866, n=10)
     kp.flowers(s, 230, 926, 70, 10, [fl[2], fl[3]], 867, n=7)
