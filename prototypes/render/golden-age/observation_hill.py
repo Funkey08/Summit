@@ -169,10 +169,16 @@ def build(mode, W, H):
     # ---- far: the ice shelf's low horizon, White Island as a pale swell on the right; Erebus low on the left
     s.p(g.path([(-10, HZ)] + [(x, HZ - 8 - 10 * math.exp(-((x - 1480) / 90.0) ** 2)) for x in range(1100, 1630, 20)]
                + [(1620, HZ + 60), (-10, HZ + 60)]), P.ink("far", 0))
-    ere = [(x, HZ - 6 - 128 * math.exp(-((x - 300) / 190.0) ** 2) + 10 * math.exp(-((x - 300) / 30.0) ** 2))
-           for x in range(-10, 760, 8)]
+    # c5: Erebus's summit carries its crater as a flat-floored notch between two rims, and the shade facet starts at
+    # the east rim and steps down the flank (a plain straight wedge read as a cut-out)
+    def ere_y(x):
+        return (HZ - 6 - 128 * math.exp(-((x - 300) / 190.0) ** 2) + 13 * math.exp(-((x - 300) / 20.0) ** 4)
+                - 4 * math.exp(-((x - 330) / 10.0) ** 2) - 3 * math.exp(-((x - 268) / 10.0) ** 2))
+    ere = [(x, ere_y(x)) for x in range(-10, 760, 4)]
     s.p(g.path(ere + [(760, HZ + 10), (-10, HZ + 10)]), P.ink("far", 1))
-    s.p(g.path([(300, HZ - 128), (300 + 18, HZ - 124), (520, HZ - 20), (430, HZ - 10)]), P.ink("far", 2))
+    s.p(g.path([(x, ere_y(x) - 0.5) for x in range(326, 541, 4)] +
+               [(520, HZ - 4), (452, HZ - 6), (430, HZ - 26), (396, HZ - 40), (380, HZ - 66), (352, HZ - 84), (344, HZ - 108)]),
+        P.ink("far", 2) if not night else P.ink("ice", 2))
     with g.mark(s, "plume", "smoke"):
         # a plume leaning right with the wind: one smooth tapered body with a few soft bulges on its upper edge
         up, lo = [], []
@@ -202,12 +208,25 @@ def build(mode, W, H):
     for (xa, xb, w) in [(SX - 40, 700, 30), (SX - 20, 860, 26), (SX + 60, 1180, 34), (SX + 120, 1330, 30)]:
         ya = top(xa) + 50
         s.p(g.path([(xa, ya), (xb + w, 650), (xb - w, 650)]), P.ink("rock", 2 if xb < SX else 3))
+    # c5 (ref-1): a few dark basalt crags break through the scoria near the top -- broad ledges whose top edge runs
+    # with the flank (rooted in the slope, not pasted blocks), a thin lit lip on the upper edge (existing rock inks
+    # only: the night is at its ink limit)
+    for (ox, oy, L, t, d) in [(952, 300, 64, 24, -1), (1030, 300, 70, 22, 1), (900, 372, 56, 20, -1)]:
+        sl = 0.72 if d < 0 else 0.6
+        n = 6
+        topE = [(ox + d * L * i / n, oy + sl * L * i / n + (2 if i % 2 else 0)) for i in range(n + 1)]
+        botE = [(px - d * 4, py + t * (0.55 + 0.45 * math.sin(math.pi * i / n)) + (3 if i % 2 == 0 else 0))
+                for i, (px, py) in enumerate(topE)]
+        s.p(g.path(topE + botE[::-1]), P.ink("rock", 2 if d < 0 else 3))
+        s.p(g.path(topE + [(px, py + 6) for px, py in topE][::-1]), P.ink("rock", 0 if d < 0 else 1))
     # the lower apron: old drift snow lying along the foot, rising in low rounded fans into the gully mouths
-    # (drifts drawn as separate tongues read as white arches with rock pillars between them)
-    fans = [(700, 26, 70), (860, 38, 60), (1170, 44, 80), (1330, 28, 70)]
+    # (drifts drawn as separate tongues read as white arches with rock pillars between them); c5: fans of uneven
+    # height and width with small swells between, so the rim no longer reads as a regular wave
+    fans = [(560, 16, 46), (700, 30, 76), (790, 12, 34), (870, 42, 54), (1010, 18, 40), (1170, 50, 92), (1286, 20, 36),
+            (1350, 32, 60), (1480, 14, 52)]
 
     def apron(x):
-        return (640 - 7 * math.sin(x / 130.0) + 0.02 * abs(x - 900)
+        return (640 - 6 * math.sin(x / 130.0) - 3 * math.sin(x / 41.0 + 1.3) + 0.02 * abs(x - 900)
                 - sum(hh * math.exp(-((x - c) / w) ** 2) for c, hh, w in fans))
     s.p(g.path([(240, 690)] + [(x, apron(x)) for x in range(300, 1621, 8)] + [(1620, 760), (240, 760)]), P.ink("snow", 1))
     s.add("</g>")
