@@ -68,12 +68,18 @@ def tor(s, P, x, y, r, seed, lt):
         rr = r * (1 - 0.18 * k) * q.uniform(0.85, 1.1)
         cx = x + q.uniform(-0.35, 0.35) * r
         ax, ay = rr * q.uniform(1.15, 1.5), rr * q.uniform(0.7, 0.9)
-        s.p(g.smooth_path([(cx - ax, cy), (cx - ax * 0.9, cy - ay * 0.7), (cx - ax * 0.3, cy - ay), (cx + ax * 0.5, cy - ay * 0.92),
-                           (cx + ax, cy - ay * 0.4), (cx + ax * 0.95, cy)]), P.ink("granite", 2))
+        block = g.smooth_path([(cx - ax, cy), (cx - ax * 0.9, cy - ay * 0.7), (cx - ax * 0.3, cy - ay), (cx + ax * 0.5, cy - ay * 0.92),
+                               (cx + ax, cy - ay * 0.4), (cx + ax * 0.95, cy)])
+        s.p(block, P.ink("granite", 2))
         lx = -1 if lt < 0 else 1
-        s.p(g.smooth_path([(cx + lx * ax * 0.85, cy - ay * 0.55), (cx + lx * ax * 0.35, cy - ay * 0.98), (cx - lx * ax * 0.35, cy - ay * 0.9),
-                           (cx - lx * ax * 0.1, cy - ay * 0.62), (cx + lx * ax * 0.45, cy - ay * 0.4)]), P.ink("granite", 0))
-        cy -= ay * q.uniform(0.95, 1.2)
+        # the lit cap runs past the block's outline and is clipped to it, so no shade sliver is left along the top
+        # (those slivers were the scene's speck source); blocks overlap (step < 1) so no gap opens between them
+        bid = s.clip(block)
+        s.add(f'<g clip-path="url(#{bid})">')
+        s.p(g.path([(cx + lx * ax * 1.3, cy - ay * 0.5), (cx + lx * ax * 0.5, cy - ay * 1.4), (cx - lx * ax * 0.5, cy - ay * 1.4),
+                    (cx - lx * ax * 0.15, cy - ay * 0.62), (cx + lx * ax * 0.45, cy - ay * 0.4)]), P.ink("granite", 0))
+        s.add("</g>")
+        cy -= ay * q.uniform(0.8, 0.92)
 
 
 def snow_gum(s, P, x, yb, h, seed, night):
@@ -219,6 +225,14 @@ def build(mode, W, H):
     # the summit cairn-less top; tor bands on the left flank (rows of granite, uneven gaps)
     # (no tors on the far dome itself: at that distance they read as pasted dashes; its heath stays one calm plane)
     s.add("</g>")
+    # the summit's own granite: a tor knot on the top and a lower one on each shoulder, standing on the skyline,
+    # with the walkers who made it (ref-1, ref-5: the summit is a low granite crown, people on it all summer)
+    for (x, r, sd) in [(SX - 18, 18, 61), (SX - 170, 15, 63)]:
+        tor(s, P, x, top(x) + r * 0.45, r, sd, lt)
+    if not night:
+        with g.mark(s, "summit-walkers", "people"):
+            for (x, h, c) in [(SX + 54, 15, "#c8402e"), (SX + 72, 14, "#2a6ab0"), (SX - 70, 14, "#e0a020")]:
+                g.person(s, P, x, top(x) + 2, h, coat=c, light=lt)
 
     # ---------------- Etheridge Ridge right, beyond Rawson Pass: a rocky, nearer, lower ridge (lighter value step)
     eth = [(1340, 462), (1400, 452), (1470, 440), (1540, 446), (1620, 438)]
@@ -324,11 +338,12 @@ def build(mode, W, H):
         with g.mark(s, "kangaroo", "animals"):
             kangaroo(s, P, 1010, 930, 1.5, facing=-1)
         g.birds(s, P, [(840, 236), (884, 220)], s=14, name="eagles")
-    # ---------------- framing at the right: a snow gum on the near slope (they grow just below; poster licence)
-    snow_gum(s, P, 1500, 1040, 760, 5, night)
+    # ---------------- framing at the right: a snow gum on the near slope (they grow just below; poster licence),
+    # kept to the right edge so it frames the view instead of taking a third of it
+    snow_gum(s, P, 1560, 1040, 480, 5, night)
     with g.mark(s, "rosellas", "birds"):
-        rosella(s, 1590, 368, 1.6, facing=-1, night=night)
-        rosella(s, 1342, 308, 1.4, facing=1, night=night)
+        rosella(s, 1500, 548, 1.4, facing=-1, night=night)
+        rosella(s, 1408, 566, 1.3, facing=1, night=night)
 
     if night:
         # the lookout's lamp and walkers' torches on the walkway (it is walked at night for sunrise)
@@ -339,4 +354,4 @@ def build(mode, W, H):
 if __name__ == "__main__":
     if not os.environ.get("GA_OUT"):
         sys.exit("export GA_OUT=/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age first")
-    g.render_set(build, PEAK, hours=("noon", "night"), wall_mode="noon", layers=True)
+    g.render_set(build, PEAK, hours=("noon", "night"), wall_mode="noon", out=os.environ["GA_OUT"], layers=True)

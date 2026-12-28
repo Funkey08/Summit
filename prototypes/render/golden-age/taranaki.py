@@ -44,26 +44,52 @@ g.species("cabbage-tree", g.palm, "palm")
 OVER = {
     "noon": dict(meadow=["#9cc860", "#74ac4c", "#548c40", "#3c6a36"], conifer=["#4a6a40", "#2e5034", "#20402e", "#163024"],
                  rock=["#8a8a9e", "#66687e", "#4a4c64", "#34364c"]),
-    "night": dict(),
+    # designed night: moonlit snow brightest, the cone's andesite a mid blue, the paddocks a pale moonlit sea-green
+    # (three steps), the bush ring and the near bank the darkest
+    "night": dict(rock=["#4e5488", "#3a3f72", "#2c305e", "#20244c"],
+                  meadow=["#4c6284", "#3e5276", "#324468", "#26365a"],
+                  conifer=["#1c2248", "#141a3e", "#0e1434", "#0a0e2a"],
+                  earth=["#24264c", "#1c1e42", "#16183a", "#101230"]),
     "dusk": dict(meadow=["#a8a060", "#86844e", "#646440", "#484a36"]),
 }
 OVER["dawn"] = OVER["dusk"]
 
 
 def pou(s, P, x, y, h, night):
-    """A carved pou whenua: a tall red-ochre post, a few figures as stacked heads (eyes as pale paua discs by day),
-    a pointed top; flat poster shapes, no fine carving texture."""
-    wood = "#8a2e22" if not night else "#2e1e3a"
+    """A carved pou whenua in poster shapes: a red-ochre post with two stacked figures -- a big head with paua-shell
+    eyes in dark rings and an out-thrust tongue, hands on the belly drawn as dark chevrons, bent legs at the foot --
+    a shade side toward the light's far side; no fine carving texture."""
+    wood = "#8a2e22" if not night else "#3a2440"
     dark = "#3a1a16" if not night else "#140e24"
-    w = h * 0.16
-    s.p(g.path([(x - w / 2, y), (x + w / 2, y), (x + w / 2, y - h * 0.86), (x, y - h), (x - w / 2, y - h * 0.86)]), wood)
-    s.p(g.path([(x + w * 0.12, y), (x + w / 2, y), (x + w / 2, y - h * 0.86), (x + w * 0.12, y - h * 0.92)]), dark)
-    for k, fy in enumerate((0.78, 0.5, 0.24)):
-        cy = y - h * fy
+    paua = "#4aa89a" if not night else "#5a6aa0"
+    w = h * 0.2
+    L, R = x - w / 2, x + w / 2
+    # the post with a rounded head-top and a narrow pointed crest
+    s.p(g.path([(L, y), (R, y), (R, y - h * 0.82), (x + w * 0.42, y - h * 0.9), (x + w * 0.12, y - h * 0.94),
+                (x, y - h), (x - w * 0.12, y - h * 0.94), (x - w * 0.42, y - h * 0.9), (L, y - h * 0.82)]), wood)
+    s.p(g.path([(x + w * 0.18, y), (R, y), (R, y - h * 0.82), (x + w * 0.42, y - h * 0.9), (x + w * 0.18, y - h * 0.92)]),
+        g.mix(wood, dark, 0.45))
+    for (top, hs) in ((0.9, 1.0), (0.46, 0.8)):
+        hy = y - h * top                     # the head's top
+        er, pr = w * 0.15 * hs, w * 0.075 * hs
+        ey = hy + w * 0.34 * hs
+        for ex in (-1, 1):                   # eyes: a dark ring and a paua centre
+            s.circle(x + ex * w * 0.22, ey, er, dark)
+            s.circle(x + ex * w * 0.22, ey, pr, paua)
+        my = ey + w * 0.38 * hs              # mouth: a wide dark figure-eight with the tongue out
+        s.p(g.path([(x - w * 0.36 * hs, my), (x + w * 0.36 * hs, my), (x + w * 0.26 * hs, my + w * 0.18 * hs),
+                    (x - w * 0.26 * hs, my + w * 0.18 * hs)]), dark)
+        s.p(g.path([(x - w * 0.1 * hs, my + w * 0.1 * hs), (x + w * 0.1 * hs, my + w * 0.1 * hs),
+                    (x + w * 0.06 * hs, my + w * 0.42 * hs), (x - w * 0.06 * hs, my + w * 0.42 * hs)]),
+            "#c8402e" if not night else wood)
+        by = my + w * 0.6 * hs               # hands on the belly: two dark chevrons meeting at the middle
         for ex in (-1, 1):
-            s.circle(x + ex * w * 0.2, cy, w * 0.13, "#d8e0d0" if not night else "#4a4a72")
-        s.p(g.path([(x - w * 0.3, cy + w * 0.34), (x + w * 0.3, cy + w * 0.34), (x + w * 0.2, cy + w * 0.5),
-                    (x - w * 0.2, cy + w * 0.5)]), dark)
+            s.p(g.path([(x + ex * w * 0.5, by), (x + ex * w * 0.06, by + w * 0.34 * hs), (x + ex * w * 0.06, by + w * 0.5 * hs),
+                        (x + ex * w * 0.5, by + w * 0.18 * hs)]), dark)
+    # bent legs at the foot: two dark notches
+    for ex in (-1, 1):
+        s.p(g.path([(x + ex * w * 0.5, y - h * 0.12), (x + ex * w * 0.12, y - h * 0.06), (x + ex * w * 0.12, y),
+                    (x + ex * w * 0.3, y), (x + ex * w * 0.5, y - h * 0.05)]), dark)
 
 
 def flax(s, P, x, y, h, seed):

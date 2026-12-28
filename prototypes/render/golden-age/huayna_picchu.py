@@ -156,21 +156,18 @@ def horn(s, P, lt):
     face = [(1012, 226), (1030, 262), (1046, 304), (1062, 346), (1082, 386), (1100, 420), (1090, 520), (1070, 600),
             (1046, 650), (1030, 560), (1020, 460), (1012, 360), (1004, 280)]
     s.p(smooth_path(face), P.ink("granite", 1))
-    for xa, ya, ln in [(1022, 300, 160), (1046, 340, 220), (1066, 390, 150)]:
-        s.p(path([(xa, ya), (xa + 6, ya), (xa + 2, ya + ln), (xa - 8, ya + ln * 0.9)]), P.ink("granite", 2))
+    # c4: the parallel water-streak strips read as organ pipes (style c3 sev 3): two unequal facets split by one
+    # diagonal, the lower-right in shade, and two diagonal ledges anchored at the face's left edge
+    s.p(path([(1046, 304), (1062, 346), (1082, 386), (1100, 420), (1090, 520), (1070, 600), (1046, 650), (1040, 560),
+              (1050, 440)]), P.ink("granite", 2))
+    for (xa, ya, xb, yb, th) in [(1006, 300, 1052, 360, 11), (1016, 430, 1078, 500, 13)]:
+        s.p(path([(xa, ya), (xb, yb), (xb, yb + th), (xa, ya + th * 0.6)]), P.ink("granite", 0))
     # canopy: the sunlit crowns along the west skyline and the east ridge as scalloped bands hung from the skyline
     # (each scallop a crown >= grain), the canopy's lumpy texture without loose squiggles
     scallop_band(s, top, 790, 968, 34, P.ink("broadleaf", 0), seed=3)
     scallop_band(s, top, 1110, 1620, 22, P.ink("broadleaf", 1), seed=5)
-    # granite cliff bands on the lit west flank: anchored at the skyline (cut by it), tapering inward and down
-    # (c2 polish: free-floating oval slabs read as pasted stones)
-    for xs, ln, th, dip in [(908, 44, 24, 8), (852, 36, 20, 6)]:
-        ys = top(xs)
-        s.p(smooth_path([(xs - 4, ys - 2), (xs + 8, ys - 1), (xs + ln, ys + dip), (xs + ln - 10, ys + dip + th * 0.7),
-                  (xs + 6, ys + th)]), P.ink("granite", 1))
-    # the Inca terraces under the summit: a few thin lit lines across the crown (>= accent thick)
-    for k, (xa, xb, ya) in enumerate([(950, 996, 240), (940, 1006, 258)]):
-        s.p(path([(xa, ya), (xb, ya - 2), (xb, ya + 3), (xa, ya + 5)]), P.ink("granite", 1))
+    # c4: the two granite slabs on the west flank and the summit terrace bars read as floating stones / antennas
+    # at app size: dropped (the canopy carries the flank)
     s.add("</g>")
     # Huchuy Picchu: the small dark cone in front, its east side in shade, canopy masses
     hb = [(x, htop(x)) for x in range(470, 881, 6)]
@@ -320,14 +317,17 @@ def guardhouse(s, P, lt):
 def terraces_near(s, P, H, lt):
     """The near agricultural terraces curving down to the left from the Guardhouse: grass treads over 2-3 m dry-stone
     retaining walls (lit faces, a shaded run where the wall turns), the lowest tread the calm foot."""
+    # c4: three equal parallel bands read as ruled strips (style c3 sev 2): unequal tread depths, each terrace its
+    # own curvature and wall height
     def edge(i):
-        y0 = 744 + i * 96
-        return [(1640, y0 - 30), (1400, y0), (1100, y0 + 30), (800, y0 + 70), (500, y0 + 120), (200, y0 + 180),
-                (-40, y0 + 240)]
+        y0 = 744 + (0, 74, 196)[i]
+        k = (1.0, 1.18, 1.4)[i]
+        return [(1640, y0 - 30), (1400, y0), (1100, y0 + 30 * k), (800, y0 + 70 * k), (500, y0 + 120 * k),
+                (200, y0 + 180 * k), (-40, y0 + 240 * k)]
     for i in range(3):
         e = edge(i)
         s.p(smooth_path(e, close=False) + f" L-40,{H + 20} L1640,{H + 20} Z", P.ink("meadow", 1))
-        wall = [(x, y + 26 - i * 2) for x, y in e]
+        wall = [(x, y + (22, 30, 18)[i]) for x, y in e]
         s.p(smooth_path(e, close=False) + " " + " ".join(f"L{x:.1f},{y:.1f}" for x, y in wall[::-1]) + " Z",
             P.ink("stone", 1))
         s.p(smooth_path(wall, close=False) + f" L-40,{H + 20} L1640,{H + 20} Z", P.ink("meadow", 1 if i < 2 else 0))
@@ -345,8 +345,8 @@ def build(mode, W, H):
         g.cloud(s, P, 1360, 170, 260, 46, seed=14, name="cumulus-right", light=lt)
         g.cloud(s, P, 780, 120, 150, 28, seed=33, name="cumulus-small", light=lt, tone=0)
     river = gorge(s, P, lt)
-    # the morning mist lying in the gorge (ref-6): one belt edge to edge on the left, filled down behind Huchuy
-    g.belt(s, P, 640, x0=-80, x1=560, h=26, seed=7, light=lt, fill_to=None, name="gorge-mist", tiers=1)
+    # c4: the mist strip with a ruled base (style c3 sev 2) dropped: the gorge stays calm
+    pass
     # the PeruRail train (blue and gold) along the river, and the lights of Aguas Calientes at night
     lights = g.train(s, P, 40, 868, cars=3, carw=24, h=10, body="#1f3d7a" if not P.night else "#232a5a",
                      name="perurail")
@@ -359,8 +359,16 @@ def build(mode, W, H):
     nf = [(-20, 830), (120, 836), (260, 870), (370, 930), (430, 1000), (450, 1040), (-20, 1040)]
     s.p(smooth_path(nf), P.ink("conifer", 2))
     scallop_band(s, fn(nf[:6]), -20, 440, 30, P.ink("conifer", 0), seed=23)
+    # c4: the Guardhouse at 0.66 about its foot (style c3: far bigger than the citadel's houses at that distance)
+    s.add('<g transform="translate(1435,742) scale(0.66) translate(-1435,-742)">')
     guardhouse(s, P, lt)
-    # llamas on the terraces and visitors on the path
+    s.add("</g>")
+    if P.night:
+        # c4 (style c3 sev 2: no light anywhere): the Guardhouse doorway lit, lamps along the visitors' path
+        with g.mark(s, "guardhouse-lights", "lights"):
+            s.p(path([(1424, 742), (1427, 713), (1440, 713), (1443, 742)]), P["lamp"])
+            for (lx, ly) in [(1290, 752), (1560, 760), (1180, 770)]:
+                g.lamp(s, P, lx, ly, r=3.0)
     with g.mark(s, "terrace-llamas", "animals"):
         llama(s, P, 1150, 850, 80, "wall", facing=-1, tassel=P["flag_red"], lt=lt)
         llama(s, P, 1260, 842, 74, "wood", facing=1, tassel=P["flag_yellow"], lt=lt)

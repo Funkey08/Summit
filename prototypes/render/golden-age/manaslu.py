@@ -109,9 +109,7 @@ def build(mode, W, H):
     right_top = lambda x: 690 - 0.18 * (x - 1100) + 10 * math.sin(x / 50.0)  # noqa: E731
     g.forest_band(s, P, 1060, 1620, right_top, lambda x: 1030, seed=12, step=1, light=lt, gullies=0, width=(18, 26), height=(18, 34), gap=(30, 80), lit_min=26)
     g.forest_band(s, P, -10, 640, left_top, lambda x: 1030, seed=4, step=1, light=lt, gullies=0, width=(18, 26), height=(18, 34), gap=(30, 80), lit_min=26)
-    for (cx, cy, n) in [(140, 650, 3), (1440, 690, 3)]:  # larch stands at the forest edge, crowns overlapping
-        for k in range(n):
-            g.tree(s, P, "larch", cx + (k - n / 2) * 22, cy + 40 + (k % 2) * 10, 52 + (k * 7) % 16, step=0)
+    # (c4: the two copied larch pairs dropped -- the busiest-scene outlier; the forest bands carry the sides)
     # Ribung Gompa on its forested hill just west of the village, the peak behind (ref-2): the hero landmark
     hill = [(560, 800), (640, 740), (720, 716), (800, 720), (880, 760), (920, 800)]
     s.p(g.smooth_path(hill + [(920, 820), (560, 820)]), P.ink("conifer", 1))
@@ -159,23 +157,9 @@ def build(mode, W, H):
     # lodges with blue tin roofs (ref-2) and firewood stacked on the flat roofs
     for (hx, hy, hw) in [(1300, 888, 54), (1380, 890, 48)]:
         lights += g.house(s, P, hx, hy, hw, hw * 0.5, roof="gable", wall="stone", roofk="slate", pitch=0.3, eave=0.14, side=0.4, seed=hx)
-    for (fx, fy, fw) in [(900, 776, 22), (1090, 770, 26)]:
-        s.p(g.path([(fx, fy), (fx + fw, fy), (fx + fw - 2, fy - 7), (fx + 2, fy - 7)]), P.ink("wood", 1))
-    # the white-and-gold gateway stupa at the village edge, a mani wall and a tall prayer-flag pole (darchor)
+    # the white-and-gold gateway stupa at the village edge and a tall prayer-flag pole (darchor); c4: the mani
+    # wall (read as a striped train carriage) and the firewood stacks dropped, leaving open pasture in the foot
     g.stupa(s, P, 1500, 960, 120)
-    mw0, mw1, my0 = 560, 960, 900
-    s.p(g.path([(mw0, my0), (mw0 + 8, my0 - 34), (mw1 - 10, my0 - 34), (mw1, my0)]), P.ink("stone", 1))
-    s.p(g.path([(mw0 + 8, my0 - 34), (mw0 + 24, my0 - 42), (mw1 - 2, my0 - 42), (mw1 - 10, my0 - 34)]), P.ink("stone", 0))
-    s.p(g.path([(mw1 - 10, my0 - 34), (mw1 - 2, my0 - 42), (mw1 + 12, my0 - 10), (mw1 + 12, my0 + 2), (mw1, my0)]), P.ink("stone", 2))
-    gm = random.Random(2)
-    x = mw0 + 28
-    while x < mw1 - 30:  # carved mani stones set along the top, one lit band of script each
-        sw, sh = gm.uniform(34, 46), gm.uniform(12, 16)
-        s.p(g.path([(x, my0 - 40), (x + 2, my0 - 40 - sh), (x + sw - 2, my0 - 40 - sh * 0.9), (x + sw, my0 - 40)]), P.ink("wall", 0))
-        s.p(g.path([(x + 4, my0 - 40 - sh * 0.55), (x + sw - 4, my0 - 40 - sh * 0.55), (x + sw - 4, my0 - 40 - sh * 0.55 + 5),
-                    (x + 4, my0 - 40 - sh * 0.55 + 5)]), "#8e2a2a" if not night else P.ink("wall", 2))
-        x += sw + gm.uniform(5, 10)
-    s.p(g.path([(mw0 - 10, my0 + 2), (mw1 + 12, my0 + 2), (mw1 + 40, my0 + 12), (mw0, my0 + 12)]), P.ink("meadow", 3))
     s.rect(470, 760, 5, 236, P.ink("wood", 2))
     with g.mark(s, "darchor", "flags"):  # one long white prayer banner down the pole, a narrow coloured hem
         hem = "#2f62c4" if not night else "#24306a"
@@ -197,7 +181,7 @@ def build(mode, W, H):
         g.person(s, P, 1168, 894, 40, coat="#8e2a2a" if not night else P.ink("rock", 2), pack=False, light=lt)
     with g.mark(s, "yaks", "animals"):  # Nubri yaks: humped shaggy body, a hair skirt to the knees, pale horns
         ink, hi, horn = P.ink("wood", 3), P.ink("wood", 1), P.ink("wall", 1)
-        for (x, y, k, f) in [(100, 1004, 2.3, 1), (200, 1014, 2.0, -1), (1420, 1010, 1.9, -1)]:
+        for (x, y, k, f) in [(150, 1008, 2.3, 1)]:  # c4: one yak on the open pasture (the pair + third dropped)
             body = [(x - 18 * k, y - 4 * k), (x - 16 * k, y - 13 * k), (x - 6 * k, y - 15 * k), (x + 6 * k, y - 17 * k),
                     (x + 12 * k, y - 13 * k), (x + 16 * k, y - 8 * k), (x + 13 * k, y - 2 * k), (x - 14 * k, y - 1 * k)]
             fr = [(x - 15 * k, y - 4 * k)] + [(x - 15 * k + 28 * k * j / 6, y + (1.6 if j % 2 else 0.3) * k) for j in range(7)] + \

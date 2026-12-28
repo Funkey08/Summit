@@ -30,10 +30,12 @@ PAL = {
         flags=["#2f62c4", "#f4f2ea", "#d23a2a", "#3e9a50", "#f2c230"], string="#3a3030", light="right"),
     "night": dict(
         sky=[(0, "#060822"), (0.6, "#16184e"), (1, "#2f2f6e")],
-        far="#a7b0e0", far_shade="#5c64a6", far_rock="#3c4280",
-        pyr="#4a5088", pyr_shade="#262a5c", band="#7a7498", band_shade="#46426e", plume="#9aa2d8",
-        near="#c4cbf0", near_shade="#5a62a4", near_rock="#30356e",
-        sea="#4a4f92", sea_under="#2e3270", crest="#0d0d24", crest2="#08081a", crest_lit="#1c1c3c",
+        # G-s1 c4: designed night (balance-c3 sev 3: snow nearly as bright as noon read as a blue day): the
+        # hero's moonlit snow is the brightest land value, Nuptse's wall one step down, shade faces hard
+        far="#bcc4ee", far_shade="#3e4684", far_rock="#2c3270",
+        pyr="#3a4078", pyr_shade="#1c2050", band="#6a6488", band_shade="#3a365e", plume="#8a92c8",
+        near="#7e86bc", near_shade="#30366e", near_rock="#22265a",
+        sea="#3a3e7a", sea_under="#242862", crest="#0d0d24", crest2="#08081a", crest_lit="#1c1c3c",
         flags=["#24306a", "#5a5e94", "#4a2a50", "#244a50", "#5a5230"], string="#05050f", light="left"),
     "dusk": dict(
         sky=[(0, "#26307a"), (0.5, "#6c5aa0"), (0.85, "#e09a8c"), (1, "#f2be8c")],
@@ -387,7 +389,7 @@ def build(mode, W, H):
     # prayer-flag strings tied to its gilt spire; two yaks with a red saddle cloth stand on the crest against
     # the cloud sea (bigger than true: they give life, as on the posters).
     ch = dict(noon=("#f8efd6", "#8d93b6", "#d6a640", "#9c7428", "#b8452e"),
-              night=("#9ea6d8", "#5a609c", "#6e6a7c", "#46425c", "#3c2a4a"),
+              night=("#8a92c8", "#4a5090", "#6e6a7c", "#46425c", "#3c2a4a"),
               dusk=("#ffe2cc", "#b89cbc", "#f0b850", "#a8743a", "#b8452e"))
     mode_key = [k for k in PAL if PAL[k] is c][0]
     wh, wsh, gold, gold2, red = ch[mode_key]
@@ -446,6 +448,48 @@ def build(mode, W, H):
             s.p(path([(x - 12 * f, y - 40), (x + 12 * f, y - 44), (x + 13 * f, y - 26), (x - 12 * f, y - 24)]), red)
             s.p(path([(x - 12 * f, y - 40), (x + 12 * f, y - 44), (x + 11 * f, y - 41), (x - 11 * f, y - 37)]), gold)
         s.add("</g>")
+    # G-s1 c4: a trekkers' camp on the crest (Gorak Shep / Kala Patthar tents: orange and yellow domes by day,
+    # glowing from inside at night) and a low stone lodge with a lit window: the night's people and lights.
+    # inks reused from the scene's palette (flags, rock, plume), so the camp adds ~2 inks, not 10
+    fl = c["flags"]
+    tc = dict(noon=[(fl[4], c["band_shade"]), (fl[2], c["band_shade"]), (fl[4], c["band_shade"])],
+              dusk=[(fl[4], c["band_shade"]), (fl[2], c["band_shade"]), (fl[4], c["band_shade"])],
+              night=[("#f0a850", "#b86a30")] * 3)[mode_key]
+    # lodge: dry-stone walls, a low blue tin roof, the window warm only at night
+    lx, lw = 120, 92
+    ly = crest_y(lx + lw / 2) + 8
+    wall, wall_sh = (c["near_rock"], c["pyr"]) if mode != "night" else (c["near_rock"], c["pyr_shade"])
+    roof, roof_sh = (fl[0], c["pyr_shade"]) if mode != "night" else (c["sea"], c["sea_under"])
+    s.p(path([(lx, ly), (lx, ly - 34), (lx + lw, ly - 34), (lx + lw, ly)]), wall)
+    s.p(path([(lx + lw * 0.62, ly), (lx + lw * 0.62, ly - 34), (lx + lw, ly - 34), (lx + lw, ly)]), wall_sh)
+    s.p(path([(lx - 8, ly - 32), (lx + 10, ly - 50), (lx + lw - 6, ly - 50), (lx + lw + 8, ly - 32)]), roof)
+    s.p(path([(lx + lw * 0.58, ly - 32), (lx + lw * 0.66, ly - 50), (lx + lw - 6, ly - 50), (lx + lw + 8, ly - 32)]), roof_sh)
+    wc = "#ffcf6a" if mode == "night" else c["string"]
+    for wx in (lx + 14, lx + 36):
+        s.rect(wx, ly - 26, 12, 10, wc)
+    s.rect(lx + 64, ly - 24, 12, 24, wc)
+    with galib.mark(s, "lodge-smoke", "smoke"):
+        sm = c["plume"] if mode != "night" else c["sea"]
+        # one tapering wisp leaning downwind (circles read as bubbles)
+        cxs, cys = lx + 22, ly - 52
+        left_, right_ = [], []
+        for k in range(7):
+            t = k / 6
+            xc = cxs + 30 * t ** 1.4 + 3 * math.sin(t * 5)
+            yc = cys - 52 * t
+            w = 4.5 + 3 * math.sin(math.pi * min(t * 1.3, 1)) - 3 * t
+            left_.append((xc - w, yc))
+            right_.append((xc + w, yc))
+        s.p(smooth_path(left_ + right_[::-1]), sm)
+    for k, (tx, tw) in enumerate([(262, 52), (330, 44), (392, 56)]):
+        ty = crest_y(tx) + 6 + (k % 2) * 4
+        lit_, sh2 = tc[k % 3]
+        s.p(f"M{tx - tw / 2},{ty} Q{tx - tw / 2 + 2},{ty - tw * 0.62} {tx},{ty - tw * 0.64} "
+            f"Q{tx + tw / 2 - 2},{ty - tw * 0.62} {tx + tw / 2},{ty} Z", lit_)
+        sx_ = 1 if c["light"] == "right" else -1
+        s.p(f"M{tx},{ty} L{tx},{ty - tw * 0.64} Q{tx - sx_ * (tw / 2 - 2)},{ty - tw * 0.62} {tx - sx_ * tw / 2},{ty} Z", sh2)
+        door = "#ffcf6a" if mode == "night" else c["string"]
+        s.p(path([(tx - 6, ty), (tx, ty - tw * 0.34), (tx + 6, ty)]), door)
     yak(640, False, 3, True)
     yak(770, False, 4, False)
 
@@ -461,9 +505,9 @@ def build(mode, W, H):
         s.add(f'<path d="{smooth_path(pts_, close=False)}" stroke="{c["string"]}" stroke-width="1.6" fill="none"/>')
         for k in range(1, nflags):
             x, y = pts_[k]
-            w, h = 15, 19
+            w, h = 13 + (k % 3) * 2, 17 + (k % 2) * 4
             sk = g.uniform(-3, 3)
-            col = c["flags"][k % 5]
+            col = c["flags"][(2 * k + seed) % 5]  # G-s1 c4: own colour order (balance-c3: same line as Ama Dablam)
             s.p(path([(x - w / 2, y), (x + w / 2, y + 1), (x + w / 2 + sk, y + h), (x - w / 2 + sk, y + h - 1)]), col)
     for k_, a_ in enumerate([(860, 744, 40, 22, 1), (1600, 640, 30, 14, 2), (1040, 716, 22, 10, 3)]):
         with galib.mark(s, f"prayer-flags-{k_}", "flags"):

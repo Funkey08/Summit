@@ -125,7 +125,7 @@ def build(mode, W, H):
         g.sun_disc(s, P, 1520, 380, 30)
     if not P.night:
         g.cloud(s, P, 1360, 150, 260, 60, 7, "cloud-high", light=lt)
-    g.cloud(s, P, 420, 420, 230, 40, 12, "cloud-alborz", light=lt, tone=1)
+    # c4: the low Alborz cloud removed (calmer sky; the set's busiest-image list)
 
     # ---- the far Alborz ridges either side (light, low contrast)
     far = [(-40, 470), (120, 440), (260, 456), (360, 430), (470, 452), (560, 470), (700, 500)]
@@ -220,7 +220,7 @@ def build(mode, W, H):
     s.add("</g>")
     lights = []
     with g.mark(s, "haraz-traffic", "trains"):
-        for (bx, by, w, col) in [(560, 646, 44, "#d8a02a"), (1220, 630, 34, "#2a6aa8")]:
+        for (bx, by, w, col) in [(1220, 630, 40, "#2a6aa8")]:  # c4: one bus only
             col = col if not P.night else g.mix(col, "#1a1e52", 0.6)
             s.rect(bx, by - 15, w, 13, col)
             s.rect(bx, by - 15, w, 3, g.mix(col, "#ffffff", 0.4))
@@ -238,8 +238,8 @@ def build(mode, W, H):
     rg = random.Random(21)
     tiers = [(706, 120, 520, 34, 30), (730, 60, 560, 40, 34), (756, 20, 600, 46, 38), (784, -10, 640, 54, 44)]
     # poplars behind the tiers first
-    for (ty, x0, x1, w, hh) in tiers[:2]:
-        for _ in range(6):
+    for (ty, x0, x1, w, hh) in tiers[:1]:   # c4: one grove of poplars behind the village, not a row
+        for _ in range(4):
             g.tree(s, P, "lombardy-poplar", rg.uniform(x0, x1), ty - hh * 0.3, rg.uniform(90, 130), seed=rg.randrange(999))
     for ti, (ty, x0, x1, w, hh) in enumerate(tiers):
         # the tier's terrace ground
@@ -252,7 +252,7 @@ def build(mode, W, H):
                 mudbrick(s, P, x, ty + rg.uniform(-4, 3), ww, hh * rg.uniform(0.85, 1.2), lt, lights, rg.randrange(999))
                 x += ww + rg.uniform(-2, 3)
             x += rg.uniform(30, 70)
-            if ti >= 1 and x < x1:
+            if ti == 2 and x < x1:
                 g.tree(s, P, "lombardy-poplar", x - 26, ty + 6, rg.uniform(110, 150), seed=rg.randrange(999))
     # the mosque's small dome and a green flag of the shrine (marked)
     mx, my = 380, 732
@@ -266,14 +266,12 @@ def build(mode, W, H):
     np_ = [(x, lerp_pts(NEAR, x)) for x in range(-40, 1661, 8)]
     s.p(path(np_ + [(1660, 1040), (-40, 1040)]), P.ink("meadow", 2))
     s.p(smooth_path([(-40, 900), (400, 880), (900, 910), (1300, 880), (1660, 870), (1660, 1040), (-40, 1040)]), P.ink("meadow", 3))
-    for (cx, cy, r) in [(700, 800, 22), (840, 830, 28), (1320, 800, 24), (1480, 820, 30), (220, 820, 26), (1100, 900, 34),
-                        (420, 930, 30)]:
+    for (cx, cy, r) in [(700, 800, 22), (1480, 820, 30), (220, 820, 26), (1100, 900, 34)]:
         top = [(cx - r, cy), (cx - r * 0.7, cy - r * 0.55), (cx, cy - r * 0.72), (cx + r * 0.7, cy - r * 0.5), (cx + r, cy)]
         s.p(smooth_path(top), g.mix(P.ink("meadow", 3), P.ink("earth", 3), 0.5))
         s.p(smooth_path([(cx - r * 0.9 * (-lt), cy - 2), (cx - r * 0.6 * (-lt), cy - r * 0.5), (cx, cy - r * 0.68), (cx, cy - 2)]),
             P.ink("meadow", 1))
-    if not P.night:
-        for _ in range(8):  # c3: fewer, bigger drifts (grain)
+    if False:  # c4: the poppy clumps read as coarse red hearts (style-review-c3); removed whole
             px = rg.uniform(560, 1560)
             py = lerp_pts(NEAR, px) + rg.uniform(40, 200)
             for q in range(5):
