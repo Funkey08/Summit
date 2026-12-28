@@ -23,8 +23,9 @@ struct PosterView: View {
         let lead: CGFloat = 24, trail: CGFloat = 24, bottom: CGFloat = 24
         let pad: CGFloat = 16
         let width = size.width - lead - trail
-        // The art takes about 56% of the panel, 16:9, and never more than half the window's height.
-        var artW = ((width - pad * 2) * 0.56).rounded()
+        // The art takes about 56% of the panel (52% in the minimum window, so the six set-off
+        // choices fit on one ruled line), 16:9, and never more than half the window's height.
+        var artW = ((width - pad * 2) * (compact ? 0.52 : 0.56)).rounded()
         let maxH = (size.height * 0.5).rounded()
         if artW * 9 / 16 > maxH { artW = (maxH * 16 / 9).rounded() }
         let art = CGSize(width: artW, height: (artW * 9 / 16).rounded())
@@ -37,7 +38,7 @@ struct PosterView: View {
             let l = Self.layout(in: geo.size)
             ZStack(alignment: .topLeading) {
                 // The map above stays readable under a light ink veil; a click there closes.
-                Palette.ink.opacity(shown ? 0.30 : 0)
+                Palette.ink.opacity(shown ? 0.24 : 0)
                     .contentShape(Rectangle())
                     .onTapGesture { close() }
                     .accessibilityHidden(true)
@@ -62,7 +63,7 @@ struct PosterView: View {
             // The paper: flat, crisp edge, a print shadow offset down-right (no blur).
             FormPaper()
                 .opacity(shown ? 1 : 0)
-            HStack(alignment: .top, spacing: 28) {
+            HStack(alignment: .top, spacing: l.compact ? 24 : 28) {
                 ScaledScene(renderSize: l.art, scene: SceneHost(mountain: m, progress: 0, look: model.look))
                     .frame(width: l.art.width, height: l.art.height)
                     .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
@@ -152,11 +153,14 @@ struct PosterView: View {
                     .accessibilityLabel("Minutes: \(m.minutes)")
                 }
                 FormRow(label: "Set off", compact: compact) {
-                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay,
-                                   spacing: 0, title: "Set off") { t in
-                        var look = model.look
-                        look.timeOfDay = t
-                        model.look = look
+                    // If the six words do not fit the line, the first one shortens to "Real".
+                    ViewThatFits(in: .horizontal) {
+                        setOffChoices(m, LookControls.timeChoices(m))
+                        setOffChoices(m, LookControls.timeChoices(m).map { i in
+                            var i = i
+                            if i.id == .real { i.label = "Real" }
+                            return i
+                        })
                     }
                 }
                 if SeasonRule.applies(to: m) {
@@ -189,6 +193,14 @@ struct PosterView: View {
                 .help("Begin the climb (Return)")
                 .accessibilityLabel("Begin the climb of \(m.name)")
             }
+        }
+    }
+
+    private func setOffChoices(_ m: Mountain, _ items: [CircledChoices<TimeOfDay>.Item]) -> some View {
+        CircledChoices(items: items, selection: model.look.timeOfDay, spacing: 0, title: "Set off") { t in
+            var look = model.look
+            look.timeOfDay = t
+            model.look = look
         }
     }
 
