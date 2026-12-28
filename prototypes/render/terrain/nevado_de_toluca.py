@@ -55,12 +55,12 @@ def day_style(tod="noon"):
 
 
 DAY = day_style("noon")
-LAND_NIGHT = dict(LAND, flat_tone={T.FOREST: 1, T.ROCK: 1, T.GRASS: 1})
+LAND_NIGHT = dict(LAND, flat_tone={T.FOREST: 1, T.GRASS: 1})
 NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=60, moon=(0.0, 20.0, 10.0), moon_xy=(0.84, 0.14)),
                   moon_light=False, tod="night")
 
 # Metepec wall colours (painted concrete): ochre, terracotta, pink, cream, blue, unfinished grey
-WALLS = ["#dcb878", "#c88462", "#d49a9c", "#e6dcc4", "#b0a8a0"]
+WALLS = ["#dcb878", "#c88462", "#d49a9c", "#e6dcc4"]
 JACARANDA = [(96, 70, 128), (132, 100, 170), (168, 136, 204)]
 EUCALYPT = [(52, 74, 70), (78, 104, 94), (112, 136, 118)]
 ASH = [(52, 78, 44), (80, 110, 62), (116, 142, 82)]
@@ -142,9 +142,11 @@ def extras(style, mo):
             lane_w = W * 0.05 * (1.0 + 0.6 * np.sin(ring * 1.7))                  # plot width varies by ring
             lane = np.floor((fx + ring * 97.0) / lane_w).astype(np.int64)
             k = ((lane * 73856093) ^ (ring * 19349663)) % 7
-            tones = np.array(tr([(196, 170, 118), (176, 152, 102), (158, 140, 94), (204, 184, 136),
-                                 (128, 128, 82), (184, 160, 110), (146, 120, 84)]), np.float32)
+            tones = np.array(tr([(196, 170, 118), (170, 148, 100), (204, 184, 136), (136, 132, 86),
+                                 (196, 170, 118), (170, 148, 100), (204, 184, 136)]), np.float32)
             hz = np.clip((dist[fz] - 2500) / 15000, 0, 1)[:, None] * 0.55
+            if nt:
+                tones = np.clip(tones * 1.7, 0, 255)                  # moonlit dry fields: a lighter land step
             hcol = np.array(tr([style["haze"]])[0], np.float32)
             arr = np.asarray(img).copy()
             arr[fz] = (tones[k] * (1 - hz) + hcol * hz).astype(np.uint8)
@@ -180,7 +182,7 @@ def extras(style, mo):
         y_far = np.nanmedian(row_at(dist, land & (hh < 2750), 3600.0))
         y = float(y_far)
         church_done = False
-        while y < H * 0.98:
+        while y < H * 0.90:
             row_land = land[int(min(H - 1, y))]
             dd_row = dist[int(min(H - 1, y))][row_land]
             d = float(np.median(dd_row)) if len(dd_row) else 1300.0
@@ -195,14 +197,14 @@ def extras(style, mo):
                 if rng.random() < 0.10:                         # a plaza / yard gap with trees
                     for xx in np.arange(x + 6 * s, x + seg - 6 * s, max(4 * s, hpx * 0.9)):
                         th = hpx * rng.uniform(1.4, 2.1)
-                        sp, rp = (("broadleaf", JACARANDA) if rng.random() < 0.3 else ("broadleaf", ASH))
+                        sp, rp = (("broadleaf", JACARANDA) if rng.random() < 0.3 else ("broadleaf", EUCALYPT))
                         if rng.random() < 0.25:
                             sp, rp, th = "cypress", EUCALYPT, hpx * 3.0
                         forests.tree(dr, xx, y + 1, th, sp, tr(rp), sun=SUN, rng=rng, s=s)
                 else:
                     lit += kit.town_band(img, x, x + seg, lambda _x, _y=y: _y, hpx,
                                          wall_inks(WALLS[int(rng.integers(len(WALLS)))]), sun=SUN, night=nt, lit=0.7,
-                                         seed=int(rng.integers(1 << 30)),
+                                         seed=int(rng.integers(1 << 30)), roofs=False,
                                          blocks=(max(5, hpx / s * 1.2), max(9, hpx / s * 2.6)))
                     # black rooftop water tanks on the nearer rows
                     if hpx >= 13 * s:
@@ -220,9 +222,23 @@ def extras(style, mo):
                 church_done = True
             dr = ImageDraw.Draw(img)
             y += max(3 * s, hpx * 0.72)
+        # (c2) no 1-px slivers between overlapping town rows: a pixel run 1 app px tall whose rows above and
+        # below agree takes that colour (canvas offsets of 2 = 1 app px)
+        arr = np.asarray(img).copy()
+        y0b, y1b = int(max(2, y_far - 40 * s)), H - 3
+        for _ in range(2):
+            up = arr[y0b - 2:y1b - 2].astype(np.int16)
+            dn = arr[y0b + 2:y1b + 2].astype(np.int16)
+            me = arr[y0b:y1b].astype(np.int16)
+            m = (np.abs(up - dn).sum(-1) < 12) & (np.abs(me - up).sum(-1) > 24)
+            sub = arr[y0b:y1b]
+            sub[m] = arr[y0b - 2:y1b - 2][m]
+        from PIL import Image
+        img = Image.fromarray(arr)
+        dr = ImageDraw.Draw(img)
         # (d) the Calvario hill's own slope across the foot: dry grass, magueys, nopal, two cypresses (calm foot)
         xs = np.linspace(0, W, 64)
-        top = H * (0.935 - 0.05 * np.clip((xs / W - 0.55) / 0.45, 0, 1) ** 1.3) + 4 * s * np.sin(xs / W * 9)
+        top = H * (0.875 - 0.05 * np.clip((xs / W - 0.55) / 0.45, 0, 1) ** 1.3) + 4 * s * np.sin(xs / W * 9)
         gr = tr(DRYGRASS)
         dr.polygon([(0, H)] + list(zip(xs, top)) + [(W, H)], fill=gr[1])
         dr.polygon([(0, H)] + list(zip(xs, top + 10 * s)) + [(W, H)], fill=gr[0])
