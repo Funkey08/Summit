@@ -1177,6 +1177,20 @@ def cable_car(svg, P, a, b, cabins=(0.35,), sag=0.06, cabin=10, body=None, name=
 
 
 # ======================================================================== render
+def ridge_fn(ridge, ymap=lambda y: y, step=4.0):
+    """A data ridge (samples every `step` design units) as a function x -> y, linearly interpolated. Never sample
+    a ridge with a rounded index: the staircase differs between polylines started at different x and the layer
+    under it peeks through as a dotted rim (Mont Blanc, 2026-12-28)."""
+    n = len(ridge) - 1
+
+    def f(x):
+        u = min(float(n), max(0.0, x / step))
+        i = min(n - 1, int(u))
+        t = u - i
+        return ymap(ridge[i] * (1 - t) + ridge[i + 1] * t)
+    return f
+
+
 def render_set(build, peak, hours=("noon", "night"), wall_mode=None, frame=None, out=None, layers=False,
                scratch="/Users/fmava/.hermes/cache/scratch/G-svg"):
     """Render a scene to STYLE.md's outputs: for each hour <peak>-hHH.MM-app.png (1280x820) and

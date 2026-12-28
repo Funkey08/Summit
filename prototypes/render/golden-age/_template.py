@@ -30,6 +30,7 @@ HERO = D["layers"][2]["ridge"]          # pick the hero layer by looking at the 
 SI = min(range(len(HERO)), key=lambda i: HERO[i])
 K = 1.0                                  # scale about the summit (x and y together)
 SX, SY = SI * 4.0, HERO[SI]
+HERO_Y = g.ridge_fn(HERO)                # interpolated: never sample a ridge with a rounded index
 # a hand-traced profile in design units overrides the data where the photo disagrees (None = use the data)
 PROFILE = None                           # e.g. [(600, 420), (820, 190), (980, 300), ...]
 
@@ -43,8 +44,7 @@ def top(x):
                 return ya + (yb - ya) * (0.5 - 0.5 * math.cos(math.pi * t))
         return PROFILE[0][1] if x < PROFILE[0][0] else PROFILE[-1][1]
     xs = SX + (x - SX) / K
-    i = min(len(HERO) - 1, max(0, int(round(xs / 4))))
-    return SY + (HERO[i] - SY) * K + 40   # +40: the data frame is 900 tall, the app view 1025
+    return SY + (HERO_Y(xs) - SY) * K + 40   # +40: the data frame is 900 tall, the app view 1025
 
 
 # ---- STEP 2. Snow by the climb's season (notes.md: when is it climbed? what does the photo show then?).
