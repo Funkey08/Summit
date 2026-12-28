@@ -230,13 +230,13 @@ def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
                     w = max(14.0, h * 0.3 * rng.uniform(0.8, 1.25))
                 u = (xx + w / 2 - a) / max(1.0, b - a)
                 core = 0.72 + 0.4 * math.sin(math.pi * min(1.0, max(0.0, u)))
-                hh = h * core * rng.uniform(0.75, 1.1) if r else rng.uniform(5, 12)
+                hh = h * core * rng.uniform(0.75, 1.1) if r else rng.uniform(7, 15)
                 emerg = r >= 1 and rng.random() < 0.06
                 if emerg:
                     hh *= 1.5
                     w *= 1.5
                 by = rowy(xx + w / 2)
-                tipw = 3.0 if r else 6.0
+                tipw = 3.0 if r else 1.5
                 top += [(xx, by - hh * 0.25), (xx + w / 2 - tipw, by - hh), (xx + w / 2 + tipw, by - hh)]
                 spires.append((xx, w, by, hh, emerg))
                 xx += w * rng.uniform(0.75, 0.95)
@@ -252,7 +252,10 @@ def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
             if len(sh_pts) >= 2:
                 y0 = min(p[1] for p in sh_pts)
                 if lit < 0:
-                    poly(dr, sh_pts + [(sh_pts[-1][0], bot_y[-1]), (cut - h * 0.2, bot_y[-1]), (cut, y0 + h * 0.3)], shade)
+                    yb = bot_y[-1]
+                    poly(dr, sh_pts + [(sh_pts[-1][0], yb), (cut - h * 0.9, yb),
+                                       (cut - h * 0.45 + rng.normal(0, h * 0.08), (y0 + yb) / 2),
+                                       (cut, y0 + h * 0.2)], shade)
             # lit flanks on the bigger spires (>= 4 app px wide), in the lit tone: the spire's sun-side half
             for x0, w, by, hh, emerg in spires:
                 if (w * 0.5 >= 13 and (x0 - cut) * lit >= 0 and rng.random() < 0.7) or emerg:

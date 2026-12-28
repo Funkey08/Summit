@@ -61,24 +61,24 @@ def crevasses(dr, arr, terr, mat, hgt, slope, rng, night):
     H, W = mat.shape
     snow = terr & (mat == T.SNOW)
     nz = U.value_noise(W, H, cell=90, seed=31)
-    cell = 30
+    cell = 32
     n = 0
     for gy in range(cell, H - cell, cell):
         for gx in range(cell, W - cell, cell):
             y = gy + int(rng.integers(-cell // 3, cell // 3 + 1))
             x = gx + int(rng.integers(-cell // 3, cell // 3 + 1))
             hh = hgt[y, x]
-            if not (2500 < hh < 3900 and 10 < slope[y, x] < 38):
+            if not (2300 < hh < 4100 and 8 < slope[y, x] < 40):
                 continue
-            if not snow[y - 10:y + 10, x - 40:x + 40].all():
+            if not snow[y - 8:y + 8, x - 30:x + 30].all():
                 continue
-            band_ph = (hh / 260.0) % 1.0
-            if band_ph > 0.3 or nz[y, x] < 0.42:
+            band_ph = (hh / 220.0) % 1.0
+            if band_ph > 0.3 or nz[y, x] < 0.45:
                 continue
             c = tuple(int(v) for v in arr[y, x])
-            shade = D.mix(c, (40, 44, 120) if night else (118, 138, 188), 0.17)
+            shade = D.mix(c, (40, 44, 120) if night else (110, 130, 184), 0.24)
             lip = D.mix(c, (255, 255, 255), 0.3)
-            L = rng.uniform(44, 76)
+            L = rng.uniform(30, 60)
             bow = rng.uniform(3, 6)
             tilt = rng.uniform(-0.08, 0.08)
             pieces = 2
@@ -107,9 +107,10 @@ def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
     asp = np.radians(np.nan_to_num(sc.aspect, nan=0.0))
     sl = np.radians(np.clip(slope, 0, 70))
     il = np.sin(sl) * np.cos(asp - math.radians(215))
-    il = ndi.uniform_filter(np.where(hero, il, 0.0), 11) / np.maximum(ndi.uniform_filter(hero.astype(float), 11), 1e-3)
+    il = ndi.uniform_filter(np.where(hero, il, 0.0), 5) / np.maximum(ndi.uniform_filter(hero.astype(float), 5), 1e-3)
     lit = hero & (il > 0.22)
     lee = hero & (il < -0.06)
+    deep = hero & (il < -0.3)
 
     def clean(m, mn):
         lab, n = ndi.label(m)
@@ -120,15 +121,34 @@ def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
         keep[1:] = sz >= mn
         return ndi.binary_opening(keep[lab], iterations=2)
 
-    lit, lee = clean(lit, 260), clean(lee, 260)
+    lit, lee, deep = clean(lit, 110), clean(lee, 110), clean(deep, 110)
     a = np.asarray(img).astype(np.float32)
     snow, rock = mat == T.SNOW, mat == T.ROCK
     cool = np.array((40, 44, 120) if night else (128, 150, 206), np.float32)
     warm = np.array((150, 156, 220) if night else (255, 252, 244), np.float32)
     dark = np.array((24, 20, 54) if night else (64, 50, 66), np.float32)
-    for m, c, k in ((lee & snow, cool, 0.20), (lit & snow, warm, 0.45), (lee & rock, dark, 0.32),
-                    (lit & rock, warm, 0.22)):
+    for m, c, k in ((lee & snow, cool, 0.18), (deep & snow, cool, 0.14), (lit & snow, warm, 0.3),
+                    (lee & rock, dark, 0.28), (deep & rock, dark, 0.18), (lit & rock, warm, 0.22)):
         a[m] = a[m] * (1 - k) + c * k
+    # glacier troughs / cleaver crests from the DEM curvature: troughs one cool step, crests one warm step
+    hs = ndi.gaussian_filter(np.where(hero, hgt, 0.0), 3)
+    cv = ndi.laplace(hs)
+    hs_in = hero & snow
+    if hs_in.any():
+        hi, lo = np.percentile(cv[hs_in], 82), np.percentile(cv[hs_in], 18)
+        trough = clean(hs_in & (cv > hi), 110)
+        crest = clean(hs_in & (cv < lo), 110)
+        a[trough] = a[trough] * 0.88 + cool * 0.12
+        a[crest] = a[crest] * 0.8 + warm * 0.2
+    # rock strata: broken ledges along the DEM contours (lit lip over a dark undercut), cut into pieces by a
+    # noise so they read as ledges, not ruled lines; >= 3 canvas rows each
+    rk = hero & rock & (slope > 24)
+    ph = (hgt / 95.0) % 1.0
+    brk = ndi.uniform_filter(np.random.default_rng(4).random((H, W)), 9) > 0.5
+    lip = rk & (ph < 0.09) & brk
+    und = rk & (ph >= 0.09) & (ph < 0.2) & brk
+    a[lip] = a[lip] * 0.72 + warm * 0.28
+    a[und] = a[und] * 0.7 + dark * 0.3
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
@@ -428,6 +448,8 @@ def fringe_snap(path, passes=4):
         mode = np.take_along_axis(nb, cnt.argmax(0)[None], 0)[0]
         fix = (same <= 1) & (cnt.max(0) >= 3)
         fix[: int(H * 0.25)] = False                     # sky clouds/birds keep their anti-aliased edges
+        lum = ((code >> 16) & 255) + ((code >> 8) & 255) + (code & 255)
+        fix[: int(H * 0.58)] &= lum[: int(H * 0.58)] < 330   # the snowy mountain keeps its fine drawing
         code = np.where(fix, mode, code)
     out = np.stack([(code >> 16) & 255, (code >> 8) & 255, code & 255], -1).astype(np.uint8)
     Image.fromarray(out).save(path)
