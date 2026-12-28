@@ -34,7 +34,7 @@ PAL = {
         win='#6a7890', lit='#6a7890', litw='#9fb1c6', redlit='#b8423a', refl='#8fb3ad', ledm='#6a7890', ledc='#6a7890', ledg='#6a7890',
         water=['#8ab2aa', '#71a099', '#5a8d88', '#467a77', '#366765'], crest='#c4dad3',
         ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#b8402c', '#7e2820'], hull=['#5a3a2a', '#3a261e'],
-        deck=['#aca396', '#aca396', '#857e74'], rail=['#7f8790', '#4f5660'],
+        deck=['#9e9588', '#9e9588', '#7c756b'], rail=['#7f8790', '#4f5660'],
         banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#5e5246', '#463c34'],
         people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', kite2='#3e3a36', bloom='#d0709e', lamp='#4a5058', lampg='#e9e4d2',
         star='#ffffff', star2='#ffffff',
