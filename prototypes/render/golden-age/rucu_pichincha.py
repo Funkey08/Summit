@@ -172,12 +172,10 @@ def far_barrios(s, P, lights):
     """The barrios climbing the foot in irregular fingers (ref-2): roof masses on the lower slope, bounded by the
     quebradas' forest tongues; at night a field of sodium dots."""
     r = random.Random(21)
-    # c4 draft: a hand-made crenellated roofline read as fortress walls; galib.far_town's roof-cluster masses
-    for k, (x0, x1, y, h) in enumerate([(-20, 120, 628, 22), (200, 380, 620, 20), (480, 640, 630, 26),
-                                        (780, 1120, 624, 28), (1230, 1380, 628, 22), (1480, 1640, 622, 24)]):
-        for (lx, ly) in g.far_town(s, P, x0, x1, y, h, seed=40 + k, ramp="wall", roofk="roof",
-                                   name=f"barrio-lights-{k}"):
-            pass
+    # c4 draft: a crenellated roofline read as fortress walls; then far_town's teeth were small shapes: roof masses
+    for k, (x0, x1, y, h) in enumerate([(-20, 120, 628, 20), (200, 380, 620, 18), (480, 640, 630, 22),
+                                        (780, 1120, 624, 24), (1230, 1380, 628, 20), (1480, 1640, 622, 22)]):
+        roof_mass(s, P, x0, x1, y, h, 40 + k, lights, roofk=2)
     if P.night:
         for _ in range(60):
             lights.append((r.uniform(0, 1600), r.uniform(606, 636), 1.6))
@@ -286,19 +284,39 @@ def san_francisco(s, P, x, y, w, lights):
         lights += [(x + w * 0.1, y - w * 0.6, 2.2), (x + w * 0.9, y - w * 0.6, 2.2)]
 
 
+def roof_mass(s, P, x0, x1, yb, h, seed, lights, roofk=1):
+    """A far quarter as one roof mass (c4 polish: galib.far_town's narrow gable teeth were half the scene's small
+    shapes): broad low hip humps 30-70 units wide over a whitewashed wall strip; at night a scatter of sodium dots."""
+    r = random.Random(seed)
+    s.rect(x0, yb - h * 0.45, x1 - x0, h * 0.45 + 4, P.ink("wall", 1))
+    pts = [(x0, yb - h * 0.4)]
+    x = x0
+    while x < x1:
+        w = r.uniform(30, 70)
+        hh = h * r.uniform(0.75, 1.0)
+        pts += [(x + w * 0.22, yb - hh), (x + w * 0.78, yb - hh), (x + w, yb - h * 0.4)]
+        x += w
+    s.p(path(pts + [(x1, yb - h * 0.4)]), P.ink("roof", roofk))
+    if P.night:
+        for _ in range(int((x1 - x0) / 9)):
+            if r.random() < 0.7:
+                lights.append((r.uniform(x0 + 4, x1 - 4), yb - r.uniform(0.1, 0.35) * h, 1.7))
+
+
 def tiers(s, P, lights, landmarks):
     """The colonial city on stepped tiers, back to front: rows closer than a house is tall, so each row's roofs
     cover the walls behind and the city reads as grown-in roofs (c4 draft: box rows with full white walls); house
     width by distance, clusters with garden gaps, the landmarks drawn in their row order."""
     r = random.Random(33)
-    s.rect(-20, 636, 1680, 420, P.ink("far", 1))           # the city ground (no sky under the roofs)
+    # the city ground (c4 polish: the deep tile colour read as a mud slab; beige + tighter clusters instead)
+    s.rect(-20, 636, 1680, 420, P.ink("far", 1))
     # the far rows as roof-cluster masses (c4 draft: rows of 13-20 unit houses doubled the small-shape count)
-    for k, (x0, x1, yb, hh) in enumerate([(-20, 520, 690, 30), (560, 960, 684, 26), (1010, 1640, 690, 30)]):
-        g.far_town(s, P, x0, x1, yb, hh, seed=60 + k, ramp="wall", roofk="roof", name=f"old-town-lights-{k}")
+    for k, (x0, x1, yb, hh) in enumerate([(-20, 520, 696, 40), (560, 960, 690, 36), (1010, 1640, 696, 40)]):
+        roof_mass(s, P, x0, x1, yb, hh, 60 + k, lights)
     pending = sorted(landmarks, key=lambda t: t[0])
     y = 700.0
     while y < 872:
-        w = (y - HZ) * K * 3.0
+        w = (y - HZ) * K * 3.6                           # c4 polish: bigger, fewer houses (small 251 at 3.0)
         x = -30 + r.uniform(0, w * 2)
         while x < 1640:
             k = r.randint(3, 7)                          # a cluster
@@ -309,7 +327,7 @@ def tiers(s, P, lights, landmarks):
                     continue
                 colonial_house(s, P, xx, yy, w * r.uniform(0.85, 1.2), r.randrange(99999), lights)
             x += k * w * 0.98
-            gw = w * r.uniform(0.6, 2.0)
+            gw = w * r.uniform(0.3, 1.3)
             if r.random() < 0.35:                        # a garden tree in the gap
                 cx = x + gw / 2
                 th = w * r.uniform(0.8, 1.1)
