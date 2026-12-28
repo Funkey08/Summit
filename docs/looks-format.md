@@ -289,8 +289,41 @@ preview_gif("assets/looks/golden-age/fuji", "fuji.gif", seconds=9, fps=11, phase
   (positions rounded to the preview pixel; the route as a plain accent line + hiker at 0.4) with
   90 ms frames (GIF delays are whole centiseconds), and returns per-step changed-pixel counts.
 - Demo / self-test: `uv run --with pillow --with numpy python tools/looks/layers.py demo
-  assets/looks <gif dir>` splits golden-age Fuji into back + near layers, adds two drifting cloud
-  belts, a bobbing summit cloud and twinkling night stars (look `demo-motion`, hidden in Settings),
+  assets/looks <gif dir>` splits golden-age Fuji into back + near layers and adds the motion kit's
+  pieces (cloud belts, summit plume, birds at noon; stars, town lights, lake glints at night; look
+  `demo-motion`, hidden in Settings),
   validates with seams and writes both GIFs.
 - `tools/looks/import_renders.py` (v1) re-imports stills only and leaves `layers.json` and phase
   folders alone.
+- `layers.py validate-all assets/looks [--seam]` checks every v2 peak folder and names the failing
+  file and error per line (exit 1 on any failure); the SummitKit tests run the same checks.
+
+### Motion kit (`tools/looks/motion_kit.py`)
+
+One line each gives a scene life. Every helper returns a list of sprite specs for
+`ex.add_sprites(specs, z="<layer>")`; all motion is periodic in the loop (periods are multiples of
+0.9 s; pick `loop` 72 or 144) and every pixel is hard-edged (no blur, no glow: alpha only fades whole
+dots and dashes).
+
+```python
+import motion_kit as mk                                   # tools/looks/motion_kit.py
+sky = mk.sky_mask(night_rgb)                              # or your own bool (H, W) sky mask
+ex.add_sprites(mk.stars_from_sky(night_rgb, sky, n=80, seed=3, moon=(2100, 220, 84)), z="sky")
+ex.add_sprites(mk.windows_twinkle([(452, 1092), (470, 1090)]), z="town")   # YOUR lit windows only
+ex.add_sprites(mk.water_glints(night_rgb, lake_mask, seed=5, along=(1830, 2070)), z="water")
+ex.add_sprites(mk.bird_flock([(-90, 560), (900, 470), (2680, 430)], n=4, period=36), z="sky")
+ex.add_sprites(mk.cloud_drift(mk.poster_cloud(520, 150, light, shade, seed=1), y=170, period=72), z="sky")
+ex.add_sprites(mk.summit_plume((1446, 214), length=170), z="hero")
+```
+
+| helper | what moves | notes |
+|---|---|---|
+| `stars_from_sky(rgb, sky_mask, n, seed, moon=(cx, cy, r), margin=10, period=4.5)` | 3 twinkle sprites (one 4 px @2x class, two 2 px @2x classes, different peak alpha), per-star phase | only on the sky mask eroded by `margin` px, never within 2.2 r of the moon; denser in darker sky; >= 28 px apart |
+| `windows_twinkle(points, color, size=4, flicker=0.18, period=3.6)` | a steady static sprite of hard squares + a few (18%) that fade 45-100% | the points must be windows the art drew (a light with no house under it at noon is a fault) |
+| `water_glints(rgb, water_mask, seed, along=(x0, x1), frames=3, fps=10/3)` | a 3-frame `frames` sprite (0.9 s) of 2 px tall dashes on irregular fine rows | each dash lies wholly on the mask; with `along`, densest and longest at the column's middle, sparse at its edges (not a ladder); colour = its own water pixel lifted toward `tint` |
+| `bird_flock(path_points, n=4, period=36, span=26)` | n birds on `path` with 2 angular wing frames, a loose V, half beating in counter-step | start and end the path off-screen; the flock crosses once per period |
+| `cloud_drift(cloud_rgba, y, period, canvas_w=2560, start=0, direction=1)` | one `drift` sprite, span = canvas + sprite width | leaves one side exactly as its copy enters the other: no seam; `poster_cloud(w, h, light, shade, seed)` makes a hard-edged poster cloud |
+| `summit_plume(summit, length=150, direction=1, period=7.2, amp=0.06)` | a low wedge of angular snow tongues that breathes about the summit end | `summit` = the tip in canvas px |
+
+The demo Fuji (`layers.py demo`, look `demo-motion`) uses all six; preview GIFs of each are in the
+night's `media/m-looks-motion-kit-*.gif`.
