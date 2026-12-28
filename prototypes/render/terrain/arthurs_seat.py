@@ -571,7 +571,8 @@ def draw_town(img, sc, ss, style, night):
     tree_clump(dr, 1.0 * W, py, 0.11 * H, c, np.random.default_rng(5))
     for lx in (0.33, 0.62, 0.9):
         x0 = lx * W
-        dr.line([(x0, py - 0.012 * H), (x0, py - 0.13 * H)], fill=c["rail"], width=max(4, int(2.5 * ss)))
+        x0i = float(int(x0 / 2) * 2)
+        dr.rectangle([x0i - max(4, 2 * ss), py - 0.13 * H, x0i + max(4, 2 * ss) - 1, py - 0.012 * H], fill=c["rail"])
         dr.rectangle([x0 - 0.008 * H, py - 0.145 * H, x0 + 0.008 * H, py - 0.128 * H],
                      fill=c.get("lamp", c["rail"]) if night else c["rail"])
         if night:
@@ -647,16 +648,31 @@ def scene():
                    summit_y=FRAME["summit_y"], dmax_km=15, d0=120)
 
 
-def settle_aa(path, y0=0.66, share=0.0002):
+def _inks_of(d):
+    out = []
+    for v in d.values():
+        if isinstance(v, (list, tuple)) and len(v) == 3 and all(isinstance(t, (int, np.integer)) for t in v):
+            out.append(tuple(int(t) for t in v))
+        elif isinstance(v, (list, tuple)):
+            for t in v:
+                if isinstance(t, (list, tuple)) and len(t) == 3:
+                    out.append(tuple(int(q) for q in t))
+    return out
+
+
+def settle_aa(path, y0=0.69, share=0.0002, extra=()):
     """c2 (check.py specks 3000+ from AA slivers at every house/tree edge in the town band): every pixel of the
-    band whose colour is not one of the band's drawn inks (share >= 0.15%) takes the colour of a neighbouring
-    ink pixel, so edges stay crisp between their two inks instead of leaving off-ink slivers."""
+    band whose colour is not one of the band's drawn inks (share >= `share`, plus every scene ink in `extra`)
+    takes the colour of a neighbouring ink pixel, so edges stay crisp between their two inks instead of leaving
+    off-ink slivers."""
     im = np.asarray(Image.open(path).convert("RGB")).copy()
     H = im.shape[0]
     band = im[int(y0 * H):]
     key = (band[..., 0].astype(np.int64) << 16) | (band[..., 1].astype(np.int64) << 8) | band[..., 2]
     u, cnt = np.unique(key, return_counts=True)
     keep = u[cnt >= share * key.size]
+    if extra:
+        keep = np.union1d(keep, np.array([(a << 16) | (b << 8) | c for a, b, c in extra], np.int64))
     isk = np.isin(key, keep)
     for _ in range(4):
         if isk.all():
@@ -688,13 +704,14 @@ def main():
             ex = extras(st, nt, hour=hour)
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/arthurs-seat-{hour}-app.png", ex)
             if hour != "h21.00":
-                settle_aa(f"{T.OUT}/arthurs-seat-{hour}-app.png", share=0.0002 if hour == "h12.00" else 0.0008)
+                settle_aa(f"{T.OUT}/arthurs-seat-{hour}-app.png", share=0.0002 if hour == "h12.00" else 0.0015,
+                          extra=_inks_of(st["cult"]))
             ex.mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
         T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/arthurs-seat.png", extras(DUSK, True))
-        settle_aa(f"{T.OUT}/wallpaper/arthurs-seat.png", share=0.0008)
+        settle_aa(f"{T.OUT}/wallpaper/arthurs-seat.png", share=0.0008, extra=_inks_of(DUSK["cult"]))
     print(f"total {time.time() - t0:.0f}s  layers: {sorted(LAYERS)}")
 
 
