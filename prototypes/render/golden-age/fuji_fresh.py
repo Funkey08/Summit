@@ -112,6 +112,9 @@ for _m in INK.values():
     _m["cherry"] = dict(_m["maple2"], trunk=_m["cherry"]["trunk"])
     _m["zelkova"] = dict(_m["zelkova"], deep=_m["willow"]["deep"], trunk=_m["willow"]["trunk"])
     _m["zelkova"] = dict(_m["willow"])
+    _m["ginkgo"] = dict(_m["ginkgo"], shade=_m["maple2"]["shade"], deep=_m["maple2"]["deep"], trunk=_m["maple"]["trunk"])
+    _m["willow"] = dict(_m["willow"], trunk=_m["maple"]["trunk"])
+    _m["zelkova"] = dict(_m["zelkova"], trunk=_m["maple"]["trunk"])
     _m["reed"] = dict(reed=_m["susuki"]["blade"], reed_sh=_m["susuki"]["blade_sh"], reed_head=_m["maple"]["deep"])
     _m["far_aut"] = _m["maple2"]["shade"]
     _m["knoll_gr"] = _m["far_dk"]
