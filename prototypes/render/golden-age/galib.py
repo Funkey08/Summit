@@ -542,11 +542,16 @@ def stand_edge(x0, x1, base, seed, height=(14, 28), width=(9, 14), group=(3, 7),
     x = x0
     while x < x1:
         n = g.randint(*group)
+        prev = 0.0
         for k in range(n):
-            w = g.uniform(*width)
+            # c3 (audit: forest edges read as an even sawtooth comb): unequal crown widths, and the notch between
+            # two crowns only 30-65 % down the shorter one (crowns overlap in a mass), full depth only at a group end
+            w = g.uniform(*width) * g.choice([0.8, 1.0, 1.0, 1.3, 1.7])
             u = math.sin(math.pi * (k + 0.5) / n) ** 0.5
             hh = g.uniform(*height) * (0.55 + 0.45 * u)
-            pts += [(x, base(x)), (x + w / 2, base(x + w / 2) - hh)]
+            notch = 0.0 if k == 0 else min(prev, hh) * g.uniform(0.35, 0.7)
+            pts += [(x, base(x) - notch), (x + w / 2, base(x + w / 2) - hh)]
+            prev = hh
             x += w
         pts.append((x, base(x)))
         x += g.uniform(*gap)
@@ -566,12 +571,12 @@ def forest_band(svg, P, x0, x1, base, foot, seed, ramp="conifer", step=0, light=
     svg.add(f'<g clip-path="url(#{cid})">')
     # lit faces of the tips: each tall spire's sun-side half, run down into the body (never a thin sliver)
     for (ax, ay), (bx, by) in zip(top, top[1:]):
+        # c3: the lit half ends on a slanted terminator at valley height (a vertical lit edge under each tip read
+        # as a ratchet of steps once crowns overlap)
         if by < ay - lit_min and light < 0:  # rising edge = left flank, lit from the left
-            d = ay - by
-            svg.p(path([(ax, ay), (bx, by), (bx, ay + d * 0.5), (ax + (bx - ax) * 0.4, ay + d * 0.5)]), P.ink(ramp, step))
+            svg.p(path([(ax, ay), (bx, by), (bx + (bx - ax) * 0.2, ay + 2), (ax, ay + 2)]), P.ink(ramp, step))
         elif by > ay + lit_min and light > 0:
-            d = by - ay
-            svg.p(path([(ax, ay), (bx, by), (bx - (bx - ax) * 0.4, by + d * 0.5), (ax, by + d * 0.5)]), P.ink(ramp, step))
+            svg.p(path([(ax, ay), (bx, by), (bx, by + 2), (ax - (bx - ax) * 0.2, by + 2)]), P.ink(ramp, step))
     g = random.Random(seed + 7)
     for _ in range(gullies):
         # a crownless darker gully: narrow where it leaves the tips, widening to a blunt foot, never to the frame
