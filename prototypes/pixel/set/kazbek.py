@@ -786,6 +786,12 @@ class Scene:
         hm['M'] = P('bark', 1)                                     # dark mane along the neck
         hm['T'] = P('bark', 1)
         sprite(fg, HORSE_GRAZE, 42, 178, hm, flip=True)
+        SMALL_COW = ["TBBBBBB...",
+                     "TBPPBBBNHH",
+                     ".SSSSSS.HM",
+                     ".B.D..DB.."]
+        sprite(fg, SMALL_COW, 248, 172, cmap(rk[1], rk[0], rk[2], patch=wh))   # cattle on the Terek meadow
+        sprite(fg, SMALL_COW, 262, 175, cmap(wh, wh, P.ramp('wall')[1], patch=rk[1], head=rk[1]), flip=True)
         # the crooked Caucasian birch framing the right edge: white bark with dark marks, a leaning trunk
         tb = P.ramp('bark')
         for y in range(86, H):                                  # the trunk top hides inside the crown
