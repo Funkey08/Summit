@@ -106,6 +106,22 @@ enum SnapshotRunner {
                 m.task = ""
                 m.look = SceneLook(timeOfDay: .evening, season: nil)
             }),
+            ("01h-plan-sheet-long", { m in
+                // The form with a long peak name and task on a peak without seasons (no season
+                // row): the first such peak of any duration, by day.
+                m.snapshotTicketOpen = true
+                m.task = "Draft the full methods section of the CARE paper and send it to both reviewers"
+                outer: for d in Durations.all {
+                    for e in m.peaks(for: d) {
+                        if let mt = m.mountain(e.id), !SeasonRule.applies(to: mt), mt.name.count >= 12 {
+                            m.selectDuration(d)
+                            m.selectPeak(e.id)
+                            break outer
+                        }
+                    }
+                }
+                m.look = SceneLook(timeOfDay: .morning, season: nil)
+            }),
             ("01e-expedition-day", { m in
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)

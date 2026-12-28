@@ -569,13 +569,28 @@ struct PlanTicket: View {
             .padding(.bottom, compact ? 7 : 9)
             Rectangle().fill(PlanForm.ink).frame(height: 1.5).accessibilityHidden(true)
             FormRow(label: "Task", firm: focus == .task, compact: compact) {
-                TextField("", text: $model.task,
-                          prompt: Text("Write the task you want to finish").foregroundStyle(PlanForm.pencil))
-                    .textFieldStyle(.plain)
-                    .font(Typo.body(14, .semibold))
-                    .foregroundStyle(PlanForm.ink)
-                    .focused($focus, equals: .task)
-                    .accessibilityLabel("Today I'm working on")
+                // Unfocused, the task prints as text with an ellipsis (a plain field cuts a long
+                // task mid-letter at the sheet's edge); the field takes over on click or Tab.
+                let printed = focus != .task && !model.task.isEmpty
+                ZStack(alignment: .leading) {
+                    TextField("", text: $model.task,
+                              prompt: Text("Write the task you want to finish").foregroundStyle(PlanForm.pencil))
+                        .textFieldStyle(.plain)
+                        .font(Typo.body(14, .semibold))
+                        .foregroundStyle(PlanForm.ink)
+                        .focused($focus, equals: .task)
+                        .opacity(printed ? 0 : 1)
+                        .accessibilityLabel("Today I'm working on")
+                    if printed {
+                        Text(model.task)
+                            .font(Typo.body(14, .semibold))
+                            .foregroundStyle(PlanForm.ink)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
             FormRow(label: "Peak", compact: compact) {
                 HStack(spacing: 8) {
