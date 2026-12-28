@@ -410,6 +410,8 @@ struct CarabinerMark: View {
     static let alloy = Color(hex: 0xD9DCE1)
     static let alloyDeep = Color(hex: 0x8A909A)
     static let alloyInk = Color(hex: 0x5F6570)
+    /// The gate on paper: 3.2:1 against the cream card.
+    static let alloyPrint = Color(hex: 0x80868F)
 
     var body: some View {
         GeometryReader { geo in
@@ -425,7 +427,7 @@ struct CarabinerMark: View {
                 CarabinerBody().stroke(Self.body, style: StrokeStyle(lineWidth: 9 * s, lineCap: .round, lineJoin: .round))
                 CarabinerSpineShade().stroke(Self.shade, style: StrokeStyle(lineWidth: 4 * s, lineCap: .round))
                 CarabinerNotch().stroke(Self.shade, style: StrokeStyle(lineWidth: 2.2 * s, lineCap: .round))
-                CarabinerGate(open: gate).stroke(onPaper ? Self.alloyDeep : Self.alloy, style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round))
+                CarabinerGate(open: gate).stroke(onPaper ? Self.alloyPrint : Self.alloy, style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round))
                 CarabinerGate(open: gate, inner: true).stroke(onPaper ? Self.alloy : Self.alloyDeep, style: StrokeStyle(lineWidth: 1.6 * s, lineCap: .round))
                 // the gate's hinge rivet
                 Circle().fill(onPaper ? Self.alloyInk : Self.alloyDeep)
