@@ -93,14 +93,28 @@ struct SummitView: View {
                                        caption: "Summit reached  ·  " + date.formatted(.dateTime.day().month(.abbreviated).year()))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         }
-                        let fit = m.map { mm in
+                        let spans = PrintClearance.summitSpans(task: e.task)
+                        let fit0 = m.map { mm in
                             PrintClearance.fit(
                                 edges: BackdropTone.horizontalEdges(mountain: mm, library: libs.library, look: look, size: w,
                                                                     focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: 1),
-                                window: w, spans: PrintClearance.summitSpans(task: e.task), fewerMisses: true, label: "summit \(mm.id)")
+                                window: w, spans: spans, fewerMisses: true, label: "summit \(mm.id)")
                         } ?? PrintClearance.Fit()
-                        printed(e, fg, date, taskGap: fit.gap, tuck: fit.tuck, keyline: day, darkInk: darkInk)
-                            .padding(.leading, ExpeditionView.Layout.margin)
+                        // DayPrint.placed: each line's own ink, block lifted onto calmer ground.
+                        // Span order: readout (+ stamp), facts, links, task.
+                        let placed: PrintPlacement.Result? = m.flatMap { mm in
+                            day && DayPrint.current == .placed
+                                ? PrintPlacement.place(spans: spans, fit: fit0, window: w, extremes: { r in
+                                    BackdropTone.extremes(mountain: mm, library: libs.library, look: look, size: w,
+                                                          focusX: Self.focusX, rect: r, progress: 1)
+                                }, label: "summit \(mm.id)") : nil
+                        }
+                        let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: fit0.gap, tuck: fit0.tuck) } ?? fit0
+                        let lineInk: [Bool] = placed?.inks ?? []
+                        printed(e, fg, date, taskGap: fit.gap, tuck: fit.tuck, keyline: day, darkInk: darkInk, lineInk: lineInk)
+                            // Snapshot-only: the bare art under the block, for the contrast measures.
+                            .opacity(ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_NO_PRINT"] == nil ? 1 : 0)
+                            .padding(.leading, ClimbView.printMargin)
                             .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
                 }
@@ -116,15 +130,21 @@ struct SummitView: View {
     }
 
     private func printed(_ e: LogEntry, _ fg: Color, _ date: Date, taskGap: CGFloat = 0, tuck: CGFloat = 0,
-                         keyline: Bool = false, darkInk: Bool = false) -> some View {
-        // By day every printed row carries the 1 pt keyline; the stamp keeps its own rings.
+                         keyline: Bool = false, darkInk: Bool = false, lineInk: [Bool] = []) -> some View {
+        // By day every printed row carries the day print's edge (DayPrint); the stamp keeps its own rings.
         let k = PrintKeyline(on: keyline, darkInk: darkInk)
+        // DayPrint.placed: per row ink (spans: readout, facts, links, task); else one ink.
+        func row(_ i: Int) -> Color {
+            guard i < lineInk.count else { return fg }
+            return lineInk[i] ? PosterTitle.printInk : PosterTitle.cream
+        }
         return VStack(alignment: .leading, spacing: 0) {
             if let task = e.task {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.good)
                     Text(task).font(Typo.body(17, .medium)).lineLimit(2)
                 }
+                .foregroundStyle(row(3))
                 .modifier(k)
                 .frame(maxWidth: 520, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -140,9 +160,10 @@ struct SummitView: View {
                     Text(" M CLIMBED")
                         .font(.custom(PosterTitle.titleFace, size: 24))
                 }
+                .foregroundStyle(row(0))
                 .modifier(k)
                 .accessibilityElement(children: .combine)
-                SummitStamp(name: e.name, elevation: e.elevation, date: date, size: 88, print: fg)
+                SummitStamp(name: e.name, elevation: e.elevation, date: date, size: 88, print: row(0))
                     .scaleEffect(stamped ? 1 : 1.7)
                     .opacity(stamped ? 1 : 0)
                     .animation(Motion.respecting(reduceMotion, .spring(response: 0.3, dampingFraction: 0.55)), value: stamped)
@@ -153,6 +174,7 @@ struct SummitView: View {
                 fact(SummitFormat.minutes(e.minutes), "focused")
                 fact(e.gameTime ?? "--:--", "at the top")
             }
+            .foregroundStyle(row(1))
             .modifier(k)
             .padding(.top, 4)
             HStack(alignment: .firstTextBaseline, spacing: 28) {
@@ -160,7 +182,7 @@ struct SummitView: View {
                     Text("Open the logbook")
                         .font(Typo.body(14, .semibold))
                         .padding(.vertical, 6)
-                        .overlay(alignment: .bottom) { Rectangle().fill(fg.opacity(0.6)).frame(height: 1.5) }
+                        .overlay(alignment: .bottom) { Rectangle().fill(row(2).opacity(0.6)).frame(height: 1.5) }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
@@ -176,6 +198,7 @@ struct SummitView: View {
                 .buttonStyle(PressableStyle())
                 .keyboardShortcut(.defaultAction)
             }
+            .foregroundStyle(row(2))
             .modifier(k)
             .padding(.top, 14)
         }

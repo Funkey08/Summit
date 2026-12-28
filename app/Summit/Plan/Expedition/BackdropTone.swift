@@ -171,6 +171,31 @@ enum BackdropTone {
         return worst
     }
 
+    /// The darkest and brightest `share` (1%) of the scene's luminances under `rect` (window
+    /// points): what decides a printed line's worst contrast (dark ink against `lo`, cream
+    /// against `hi`) over busy ground, where the mean hides a dark tree crown or a pale shore.
+    static func extremes(mountain: Mountain, library: MountainLibrary?, look: SceneLook, size: CGSize,
+                         focusX: CGFloat, rect: CGRect, progress: Double = 0, share: Double = 0.01) -> (lo: Double, hi: Double)? {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
+                             progress: progress) else { return nil }
+        let x0 = max(0, Int(rect.minX * scale)), x1 = min(s.w, Int(rect.maxX * scale))
+        let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h, Int(rect.maxY * scale))
+        guard x1 > x0, y1 > y0 else { return nil }
+        var v: [Double] = []
+        v.reserveCapacity((x1 - x0) * (y1 - y0))
+        for y in y0..<y1 {
+            let row = y * s.w * 4
+            for x in x0..<x1 {
+                let i = row + x * 4
+                v.append(relativeLuminance(Double(s.pixels[i]) / 255, Double(s.pixels[i + 1]) / 255,
+                                           Double(s.pixels[i + 2]) / 255))
+            }
+        }
+        v.sort()
+        let k = min(v.count - 1, Int(Double(v.count) * share))
+        return (v[k], v[v.count - 1 - k])
+    }
+
     /// Mean relative luminance (0...1) of the scene under `rect` (window points), or nil
     /// when the scenery could not be drawn.
     static func luminance(mountain: Mountain, library: MountainLibrary?, look: SceneLook,

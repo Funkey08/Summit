@@ -16,6 +16,9 @@ struct ClimbView: View {
     @State private var rulesOpen = false
 
     static let focusX: CGFloat = 0.64
+    /// The climb and summit pages' one left edge: the logo's (it sits right of the window's
+    /// traffic lights), shared by the kicker, the title and the printed block.
+    static let printMargin: CGFloat = TopBar.leading
 
     var body: some View {
         if let s = model.session, let m = model.climbMountain {
@@ -26,17 +29,29 @@ struct ClimbView: View {
                 GeometryReader { geo in
                     let w = geo.size
                     let topInk = dark(m, p, w, CGRect(x: 0, y: 0, width: w.width, height: TopBar.height))
-                    let block = CGRect(x: ExpeditionView.Layout.margin, y: w.height - 250,
-                                       width: min(560, w.width - 2 * ExpeditionView.Layout.margin), height: 230)
+                    let block = CGRect(x: Self.printMargin, y: w.height - 250,
+                                       width: min(560, w.width - 2 * Self.printMargin), height: 230)
                     // By day there is no wash at all (the user: no "white fog" in the bottom left): the
-                    // block prints in the ink the ground under it needs, with a crisp 1 pt offset
-                    // shadow in the opposite ink (no blur). At night cream over the dusk wash.
+                    // block prints in the ink the ground under it needs, with the day print's edge
+                    // treatment (`DayPrint`: one flat 1 pt offset plate, no blur). At night cream over the dusk wash.
                     let day = topInk
                     let bottomInk = dark(m, p, w, block)
-                    let fit = PrintClearance.fit(
+                    let spans = PrintClearance.climbSpans(task: s.task)
+                    let fit0 = PrintClearance.fit(
                         edges: BackdropTone.horizontalEdges(mountain: m, library: libs.library, look: model.climbLook, size: w,
                                                             focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: p),
-                        window: w, spans: PrintClearance.climbSpans(task: s.task), tucks: [0, 8, 12], label: "climb \(m.id)")
+                        window: w, spans: spans, tucks: [0, 8, 12], label: "climb \(m.id)")
+                    let placed = day && DayPrint.current == .placed
+                        ? PrintPlacement.place(spans: spans, fit: fit0, window: w, extremes: { r in
+                            BackdropTone.extremes(mountain: m, library: libs.library, look: model.climbLook, size: w,
+                                                  focusX: Self.focusX, rect: r, progress: p)
+                        }, label: "climb \(m.id)") : nil
+                    let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: fit0.gap, tuck: fit0.tuck) } ?? fit0
+                    // Span order: readout, trail, facts, footer, task.
+                    let inks = placed.map { r in
+                        ClimbPrint.Inks(task: r.inks.count > 4 ? r.inks[4] : bottomInk, readout: r.inks[0], trail: r.inks[1],
+                                        facts: r.inks[2], footer: r.inks[3])
+                    }
                     ZStack(alignment: .bottomLeading) {
                         // The wash rises with the block when it moves up off a shoreline.
                         if !day {
@@ -69,8 +84,8 @@ struct ClimbView: View {
                         .frame(maxHeight: .infinity, alignment: .top)
 
                         ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk, taskGap: fit.gap, tuck: fit.tuck,
-                                   offsetShadow: day)
-                            .padding(.leading, ExpeditionView.Layout.margin)
+                                   offsetShadow: day, inks: inks)
+                            .padding(.leading, Self.printMargin)
                             .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
                 }
@@ -302,8 +317,8 @@ struct ClimbTitle: View {
 
     private func placement() -> Placement {
         let m = mountain, look = self.look ?? model.climbLook, f = focusX
-        let margin = ExpeditionView.Layout.margin
-        let maxWidth = max(260, window.width * 0.42 - margin)
+        let margin = ClimbView.printMargin
+        let maxWidth = max(260, window.width * 0.42 - ExpeditionView.Layout.margin)
         let keepOut = BackdropTone.sky(mountain: m, library: libs.library, look: look, size: window, focusX: f, progress: progress)
         let summit = BackdropTone.summit(mountain: m, library: libs.library, look: look, size: window, focusX: f, progress: progress)
         func ink(_ r: CGRect) -> Bool {
@@ -401,11 +416,20 @@ struct ClimbPrint: View {
     /// By day (no wash): a crisp 1 pt keyline in the opposite ink round every glyph (four
     /// offset copies, no blur), so each line holds its contrast over busy ground.
     var offsetShadow = false
+    /// `DayPrint.placed`: each line's own ink (true = print ink, false = cream).
+    struct Inks { var task, readout, trail, facts, footer: Bool }
+    var inks: Inks? = nil
 
     private var fg: Color { darkInk ? PosterTitle.printInk : PosterTitle.cream }
+    private func ink(_ k: KeyPath<Inks, Bool>) -> Color {
+        guard let inks else { return fg }
+        return inks[keyPath: k] ? PosterTitle.printInk : PosterTitle.cream
+    }
 
     var body: some View {
         content.modifier(PrintKeyline(on: offsetShadow, darkInk: darkInk))
+            // Snapshot-only: the bare art under the block, for the contrast measures.
+            .opacity(ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_NO_PRINT"] == nil ? 1 : 0)
     }
 
     @ViewBuilder private var content: some View {
@@ -417,7 +441,7 @@ struct ClimbPrint: View {
             if let task = session.task {
                 Text(task)
                     .font(Typo.body(17, .medium))
-                    .foregroundStyle(fg)
+                    .foregroundStyle(ink(\.task))
                     .lineLimit(2)
                     .frame(maxWidth: 520, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -435,10 +459,10 @@ struct ClimbPrint: View {
                     .font(Typo.body(13.5, .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(fg)
+            .foregroundStyle(ink(\.readout))
             .accessibilityElement(children: .combine)
             .padding(.bottom, -tuck)
-            TrailProgress(mountain: mountain, progress: progress, rail: fg.opacity(0.35), campAhead: fg.opacity(0.7))
+            TrailProgress(mountain: mountain, progress: progress, rail: ink(\.trail).opacity(0.35), campAhead: ink(\.trail).opacity(0.7))
                 .frame(width: 400, height: 14)
                 .padding(.top, 2)
             HStack(alignment: .firstTextBaseline, spacing: 22) {
@@ -452,8 +476,8 @@ struct ClimbPrint: View {
                     Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold))
                     Text(blockedSummary).font(Typo.body(13, .semibold)).lineLimit(1)
                 }
-                .foregroundStyle(fg)
-                HoldButton(title: "Hold to turn back", duration: 1.4, action: { model.turnBack() }, ink: fg)
+                .foregroundStyle(ink(\.footer))
+                HoldButton(title: "Hold to turn back", duration: 1.4, action: { model.turnBack() }, ink: ink(\.footer))
             }
             .padding(.top, 8)
         }
@@ -464,7 +488,7 @@ struct ClimbPrint: View {
             Text(value).font(Typo.body(15, .semibold)).monospacedDigit()
             Text(caption.uppercased()).font(Typo.body(11.5, .bold)).tracking(1.2)
         }
-        .foregroundStyle(fg)
+        .foregroundStyle(ink(\.facts))
         .accessibilityElement(children: .combine)
     }
 
@@ -476,23 +500,81 @@ struct ClimbPrint: View {
     }
 }
 
-/// A crisp 1 pt keyline in the opposite ink round every glyph of a printed block (four
-/// offset copies, no blur): what keeps day print legible on the art without a cream wash.
+/// How the climb and summit pages print by day, with no wash (the user: no "white fog").
+/// Production uses `standard`; the snapshot-only env `SUMMIT_SNAPSHOT_PRINT=keyline|placed|shadow`
+/// renders the others so a blind review can compare them.
+enum DayPrint: String {
+    /// A 1 pt keyline round every glyph (four offset copies in the opposite ink).
+    case keyline
+    /// Plain ink, no keyline: each line takes the ink its own ground needs (worst 1%), and the
+    /// block rises a little when that puts the weakest line on calmer ground.
+    case placed
+    /// Plain ink plus ONE flat copy 1 pt down-right in the opposite ink (a misregistered plate).
+    case shadow
+
+    static let standard: DayPrint = .shadow
+    static let current: DayPrint = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_PRINT"]
+        .flatMap(DayPrint.init(rawValue:)) ?? standard
+}
+
+/// The day print's edge treatment (no blur): `keyline` = four 1 pt copies round the glyph,
+/// `shadow` = one 1 pt copy down-right at 45%, `placed` = none.
 struct PrintKeyline: ViewModifier {
     var on: Bool
     var darkInk: Bool
+    var style: DayPrint = .current
 
     func body(content: Content) -> some View {
-        let shade = darkInk ? PosterTitle.cream.opacity(0.88) : PosterTitle.printInk.opacity(0.85)
-        if on {
+        if on, style == .keyline {
+            let shade = darkInk ? PosterTitle.cream.opacity(0.88) : PosterTitle.printInk.opacity(0.85)
             content
                 .shadow(color: shade, radius: 0, x: 1, y: 0)
                 .shadow(color: shade, radius: 0, x: -1, y: 0)
                 .shadow(color: shade, radius: 0, x: 0, y: 1)
                 .shadow(color: shade, radius: 0, x: 0, y: -1)
+        } else if on, style == .shadow {
+            let shade = darkInk ? PosterTitle.cream.opacity(0.45) : PosterTitle.printInk.opacity(0.45)
+            content.shadow(color: shade, radius: 0, x: 1, y: 1)
         } else {
             content
         }
+    }
+}
+
+/// `DayPrint.placed`: per printed line, the ink (print or cream) with the better worst-1%
+/// contrast over the ground under that line, and a small lift of the whole block (0...32 pt
+/// above the shoreline fit) when it raises the weakest line's worst contrast (relative to its
+/// target: 4.5:1 small print, 3:1 the big readout) by at least 0.1.
+enum PrintPlacement {
+    struct Result { var dy: CGFloat; var inks: [Bool]; var score: Double }
+
+    static func place(spans: [PrintClearance.Span], fit: PrintClearance.Fit, window w: CGSize,
+                      bigGroup: Int = 1, extremes: (CGRect) -> (lo: Double, hi: Double)?, label: String) -> Result {
+        let x = ClimbView.printMargin, width = min(500, w.width - 2 * x)
+        func eval(_ lift: CGFloat) -> Result {
+            var inks: [Bool] = [], score = Double.infinity
+            for s in spans {
+                let off = fit.dy + lift - (s.group >= 1 ? fit.tuck : 0) + (s.group == 2 ? fit.gap : 0)
+                let r = CGRect(x: x, y: w.height - (s.hi + off), width: width, height: s.hi - s.lo)
+                guard let e = extremes(r) else { inks.append(true); continue }
+                let dark = BackdropTone.contrast(PosterTitle.printInkLuminance, e.lo)
+                let cream = BackdropTone.contrast(PosterTitle.creamLuminance, e.hi)
+                inks.append(dark >= cream)
+                score = min(score, max(dark, cream) / (s.group == bigGroup ? 3 : 4.5))
+            }
+            return Result(dy: fit.dy + lift, inks: inks, score: score)
+        }
+        var best = eval(0)
+        for lift in stride(from: CGFloat(4), through: 32, by: 4) {
+            let r = eval(lift)
+            if r.score > best.score + 0.1 { best = r }
+        }
+        if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
+            let line = String(format: "printplaced %@ %dx%d dy=%.0f score=%.2f inks=%@", label, Int(w.width), Int(w.height),
+                              best.dy, best.score, best.inks.map { $0 ? "ink" : "cream" }.joined(separator: ","))
+            FileHandle.standardError.write((line + "\n").data(using: .utf8)!)
+        }
+        return best
     }
 }
 
