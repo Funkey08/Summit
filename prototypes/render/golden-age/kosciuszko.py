@@ -131,8 +131,9 @@ def wombat(s, P, x, y, sz, facing=1):
     s.p(g.smooth_path([(x - 14 * sz * f, y - 16 * sz), (x - 4 * sz * f, y - 20 * sz), (x + 10 * sz * f, y - 18 * sz),
                        (x - 2 * sz * f, y - 14 * sz)]), lit)
     s.circle(x + 22 * sz * f, y - 14 * sz, 3.6 * sz, body)   # ear
+    s.circle(x + 26 * sz * f, y - 6 * sz, 3.4 * sz, P.ink("earth", 3))   # the broad dark nose
     for lx in (-14, -4, 10, 18):
-        s.rect(x + lx * sz * f - 2.6 * sz, y - 2, 5.2 * sz, 5 * sz, P.ink("earth", 3))
+        s.rect(x + lx * sz * f - 2.8 * sz, y - 5 * sz, 5.6 * sz, 7 * sz, P.ink("earth", 3))
 
 
 def kangaroo(s, P, x, y, sz, facing=-1):
