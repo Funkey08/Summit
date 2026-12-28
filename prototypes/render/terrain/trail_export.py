@@ -31,9 +31,10 @@ SCRATCH = os.environ.get("TRAIL_SCRATCH", "/Users/fmava/.hermes/cache/scratch/su
 MODS = {"fuji": "fuji", "matterhorn": "matterhorn", "kilimanjaro": "kilimanjaro", "everest": "everest",
         "ama-dablam": "ama_dablam", "table-mountain": "table_mountain", "half-dome": "half_dome",
         "rainier": "rainier", "denali": "denali", "aoraki": "aoraki", "mount-kenya": "mount_kenya", "teide": "teide",
-        "kinabalu": "kinabalu"}
+        "kinabalu": "kinabalu", "diamond-head": "diamond_head", "grouse-mountain": "grouse_mountain"}
 # per-peak mask radius around the route (m) and extras-diff threshold
-RADIUS = {"default": 2500.0}
+RADIUS = {"default": 2500.0, "diamond-head": 120.0}   # Diamond Head: the trail runs inside the crater; only the
+                                                     # rim stretch to Le'ahi is really seen from Waikiki
 # Per-peak route rules (evening cycle 3, lead's mask rule: white only where the route really shows on the hero):
 #  hide_below_t: every stretch before this route t is black (approaches that the cast puts over nearer ground,
 #                icefall/valley haze at the frame foot); the line starts where the path comes into view.
@@ -43,7 +44,8 @@ ROUTE = {"everest": {"hide_below_t": 0.92},        # SE ridge to the summit only
          "ama-dablam": {"hide_below_t": "last_run"},  # SW ridge only; nothing over the near hills
          "denali": {"show_from_t": 0.94},          # summit ridge (Archdeacon's Tower -> summit) on the crest
          "half-dome": {"show_from_t": 0.985},      # summit lip; the cables face away from Glacier Point
-         "mount-kenya": {"hide_below_t": 0.93}}    # the moraine/scree climb to Lenana only, not the valley floor
+         "mount-kenya": {"hide_below_t": 0.93},     # the moraine/scree climb to Lenana only, not the valley floor
+         "diamond-head": {"hide_below_t": 0.814}}  # T-3: rim stretch to Le'ahi only (inner-wall switchbacks knot)
 ACCENT = (0xff, 0x6b, 0x3d)
 
 
