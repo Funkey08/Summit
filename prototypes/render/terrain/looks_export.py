@@ -124,6 +124,8 @@ def sprite_specs(mo, final, W, H, gif=False):
         elif kind in ("puff", "smoke"):
             P = 7.2 if kind == "puff" else 3.6
             anchor = [0.0, 0.5] if kind == "puff" else [0.5, 1.0]
+            if kind == "puff" and w > 0.5 * W:             # a full-width belt breathes about its centre (anchored at
+                anchor = [0.5, 0.5]                        # x 0 its right end slid ~40 px: Kilimanjaro c4)
             # phase 0.25: the size is at rest (derivative 0) at t = 0, so the loop seam, where every `frames`
             # sprite restarts at once, does not also carry a breathe step (keeps last->first <= ordinary steps)
             m = dict(type="breathe", amp=0.035 if kind == "puff" else 0.07, anchor=anchor, period=P, phase=0.25,
