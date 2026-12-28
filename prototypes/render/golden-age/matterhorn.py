@@ -158,6 +158,10 @@ def build(mode, W, H):
     s.add("</g>")
     nc = s.clip(north)
     s.add(f'<g clip-path="url(#{nc})">')
+    # g-details-a: crayon grain on the shade face too (fall lines leaning down-right), under its snow bands
+    _mk = [k_ for k_ in PAL if PAL[k_] is c][0]
+    _kp.crayon(s, north, (sx - 20, sy + 20, 1600, 800), dict(noon="#36467f", night="#6068a6", dawn="#40428a")[_mk], 702,
+               step=14, ln=(22, 44), wd=3.2, slope=0.55, density=0.28)
     y = sy + 30
     while y < sy + 420:
         x = sx
@@ -170,6 +174,10 @@ def build(mode, W, H):
         y += rng.uniform(30, 48)
     s.add("</g>")
     s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    # g-details-a: the foot band carries a fine low-contrast crayon (far grain: finer, calmer than the near ground)
+    _fd = path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)])
+    _kp.crayon(s, _fd, (0, 680, 1600, WATER + 6), dict(noon="#4e5a86", night="#23265a", dawn="#524e88")[_mk], 703,
+               step=9, ln=(14, 26), wd=3.0, slope=0.02, density=0.45)
     # the valley wedge under the pyramid: two moraine spurs closing in a V toward the lake (Zmutt side),
     # the near spur's lit flank and the gorge in shadow, so the foot band reads as land in depth
     s.p(path([(470, 684), (640, 690), (790, WATER + 6), (330, WATER + 6)]), c["glacier_shade"])
