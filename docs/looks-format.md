@@ -96,8 +96,10 @@ Night here means the designed night (moon or stars, lit windows): renders at 21:
   the climb's progress, hiker dot at the interpolated point). Methods export it as
   `<renders>/<peak>-trail.json`; `import_renders.py` copies it to `<peak>/trail.json`.
 - `trail-mask.png` (optional, read with `trail.json`): 1280 x 820, 8-bit grey; white = the trail
-  may show, black = hidden (near ground, trees, a foreground drawn over the route). The route's
-  strokes are drawn through it as a luminance mask; the hiker is drawn only where the mask is
+  may show, black = hidden (near ground, trees, a foreground drawn over the route). The app walks
+  the route in 1 px steps and keeps only the samples on mask >= 128, so the dashes, the walked
+  (accent) line and the hiker all obey the same mask pixels (a view-level luminance mask was not
+  applied in the app); the hiker is drawn only where the mask is
   >= 128 at its point (never half-cut). Without a mask the whole route shows. Exported as
   `<renders>/<peak>-trail-mask.png`, imported to `<peak>/trail-mask.png`.
 - `projection: true` without `trail.json`: the app draws the route from the mountain data's trail
@@ -110,7 +112,8 @@ Night here means the designed night (moon or stars, lit windows): renders at 21:
 The UI's ink choice (dark print vs cream) and its contrast/edge checks sample the look's own
 image (the phase in force, at quarter size, placed like the view) instead of the Colour Block
 render. Title keep-outs come from the picture too: its skyline per column (first colour jump from
-the sky that lasts 3+ rows: land, clouds, moon) joins the scene's ridge line. A soft jump (colour
+the sky that lasts 3+ rows: land, clouds, moon) replaces the scene's ridge line wherever the
+picture shows land (the picture covers the window; the scene's own ridges squeezed titles). A soft jump (colour
 distance under 72) that more than a quarter of the columns share within +-3 rows is a painted sky
 band (gouache, paper-cut stepped skies), not land, and the search goes on below it. At night the
 picture's moon is the largest round, compact blob of bright pixels in the upper half (lit snow is
