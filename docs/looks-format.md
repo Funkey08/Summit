@@ -1,4 +1,8 @@
-# Looks: pre-rendered scene images in the app (`summit-looks/1`)
+# Looks: pre-rendered scene images in the app (`summit-looks/1`, layered + animated `summit-looks/2`)
+
+`summit-looks/1` (still images, below) keeps working unchanged. A peak folder that also holds a
+`layers.json` is played as `summit-looks/2` (layers + moving sprites, see
+[the summit-looks/2 section](#summit-looks2-layered-animated-looks) at the end).
 
 A **look** is an art style the app can draw the scene in (Settings > Look). Colour Block (the
 SummitPosterTheme renderer) is built in and the default; Pixel has its own layer format
@@ -45,9 +49,10 @@ the two required phases is ignored (the peak stays Colour Block).
   hand-fitted one, see Trail).
 - `order`: sort key in the Settings picker (Colour Block 0, Pixel 10, then by order).
 - A look appears in Settings when its manifest parses; Track G can add a direction by dropping
-  in a folder with a manifest. Bundled tonight: Terrain (30), Golden-age (40), Silhouette (50),
-  Gouache (60), Contour (70), Screen print (80), Paper cut (90); the Track G looks are
-  `projection: false` (no route unless their method exports a `trail.json`).
+  in a folder with a manifest. Bundled on this branch (night 2026-12-28, Track M): Terrain (30) and
+  Golden Age (40), plus the hidden `demo-motion` (summit-looks/2 demo); Silhouette, Gouache, Contour,
+  Screen print and Paper cut stay on their own branches to keep the app small. A manifest with
+  `"hidden": true` is left out of Settings.
 - Switching the look crossfades the old picture into the new one (0.42 s, off with Reduce Motion).
 
 ## Image frame and crop
@@ -149,4 +154,143 @@ Run `app/generate.sh` only when adding the `looks` resource the first time.
 `SUMMIT_SNAPSHOT_LOOK=<look id>` (`colourblock`, `pixel`, `terrain`, `golden-age`/`goldenage`,
 `silhouette`, or any manifest id) renders every `--snapshot` shot in that look;
 `SUMMIT_SNAPSHOT_PEAK=<id>` picks the plan peak; `SUMMIT_SNAPSHOT_HOUR=<h>` shifts the set-off
-time so the climb shot's in-game hour is `h`.
+time so the climb shot's in-game hour is `h`. `SUMMIT_SNAPSHOT_FRAMES=n,fps` (summit-looks/2) writes
+n PNG frames of the climb screen's scene playing at fps (clock t = i / fps).
+
+## summit-looks/2: layered, animated looks
+
+Same look folder, same `look.json` (its `format` may say `summit-looks/2`; a v1 manifest is fine;
+`"hidden": true` keeps a look out of Settings, reachable only through `SUMMIT_SNAPSHOT_LOOK`).
+A peak folder is v2 when it holds `layers.json`; it then wins over the v1 stills for that peak. The
+exporter writes the v1 stills too (`hHH.MM.jpg`, 1280x820, the composition at t = 0 without the
+route), so the gallery, the UI ink sampling and older builds keep working from the same folder.
+
+Exporter, validator and preview: `tools/looks/layers.py` (run with
+`uv run --with pillow --with numpy python`). Its `sprite_draws` and `phase_weights` ARE the spec;
+the app mirrors them line by line (tests check both on the same sample values).
+
+```
+assets/looks/<look>/<peak>/
+  layers.json            # below
+  h12.00.jpg  h21.00.jpg # flattened v1 stills (written by the exporter)
+  h12.00/                # one folder per phase: back.jpg, <layer>.png, <sprite>.png | <sprite>-NN.png
+  h21.00/
+```
+
+### Canvas
+
+2560 x 1640 px = the v1 `app-1280x820` frame at @2x (same crop: summit at 0.66, same cover /
+bottom-aligned / focusX fit in the app). Every coordinate below is canvas px, origin top-left.
+
+### layers.json (Fuji, noon + night, shortened)
+
+```json
+{
+ "format": "summit-looks/2", "size": [2560, 1640], "peak": "fuji", "look": "golden-age",
+ "route": {"slot": "back", "points": [[1630, 960, 0.0], [1560, 584, 0.5113], [1436, 220, 1.0]]},
+ "phases": {
+  "h12.00": {
+   "loop": 144,
+   "layers": [
+    {"name": "back", "file": "h12.00/back.jpg", "x": 0, "y": 0, "w": 2560, "h": 1640},
+    {"name": "near", "file": "h12.00/near.png", "x": 0, "y": 1312, "w": 2560, "h": 328}
+   ],
+   "sprites": [
+    {"name": "cloud-high", "z": "back", "frames": ["h12.00/cloud-high.png"], "x": -560, "y": 170,
+     "w": 487, "h": 122, "motion": {"type": "drift", "vx": 43.333, "period": 72}},
+    {"name": "cloud-cap", "z": "back", "frames": ["h12.00/cloud-cap.png"], "x": 1330, "y": 150,
+     "w": 280, "h": 77, "motion": {"type": "bob", "ax": 10, "ay": 4, "period": 9}},
+    {"name": "flag", "z": "near", "frames": ["h12.00/flag-00.png", "h12.00/flag-01.png", "h12.00/flag-02.png"],
+     "x": 300, "y": 1400, "w": 40, "h": 30, "motion": {"type": "frames", "fps": 6, "period": 1.5}}
+   ]
+  },
+  "h21.00": {"loop": 144, "layers": ["..."], "sprites": [
+    {"name": "stars", "z": "back", "frames": ["h21.00/stars.png"], "x": 0, "y": 0, "w": 10, "h": 10,
+     "motion": {"type": "twinkle", "period": 4.5, "min": 0.2, "max": 1.0,
+                "points": [[212.5, 88.0, 0.31], [1880.0, 140.2, 0.77]]}}]}
+ }
+}
+```
+
+- `phases`: keys `hHH.MM` = the in-game hour (dawn `h06.00`, noon `h12.00`, dusk `h18.00`, night
+  `h21.00`; noon and night required, any other hour allowed). Each phase is self-contained.
+- `layers`: still layers, back to front, names free (sky, far, hero, middle, water, near,
+  foreground...). The first is the back layer: full canvas, opaque JPEG (q88, 4:4:4). Every other
+  layer is a PNG with alpha, cropped to its alpha bbox, placed at `x, y` with size `w, h`.
+- `sprites`: moving items. `z` = the layer it is drawn just above. `frames` = one or more
+  equal-size RGBA PNGs (`w`, `h`); `x, y` = top-left at t = 0; `alpha` (optional, default 1).
+- Draw order: for each layer in order: the layer, then the route + hiker if `route.slot` is that
+  layer, then the sprites whose `z` is that layer (file order: clouds above the slot pass in front of
+  the route). Nearer layers then hide the route with no mask.
+- `route` (optional, peak-wide, every phase must have a layer named `slot`): `points` =
+  `[x, y, t]` in canvas px, t = route progress 0..1 ascending (terrain: from its trail export x 2;
+  golden-age: hand-fitted or omitted). The app draws dashes ahead, the accent walked line and the
+  hiker there, paced along the route like the v1 `trail.json`. Without `route`: no trail.
+- `loop` (s): every sprite's `period` divides it, so the whole phase repeats seamlessly after
+  `loop` seconds. Pick periods so that `loop` is a whole number of 90 ms GIF frames (a multiple of
+  0.9 s: 9, 18, 36, 72, 144) for exact GIF loops.
+
+### Motion (t = seconds since the scene appeared; u = frac(t / period + phase), phase default 0)
+
+Every sprite yields draws (frame, x, y, w, h, alpha); positions are floats, the app draws sub-pixel.
+If a sprite has n > 1 frames, frame = floor(u_0 * period * fps + 1e-6) mod n with u_0 = frac(t / period)
+(`period * fps` must be a whole multiple of n), for any motion type; else frame 0.
+
+| type | keys | draws |
+|---|---|---|
+| `static` | - | (x, y) |
+| `frames` | `fps`, `period` | (x, y), frames cycling: flags, smoke, glints, waterfalls |
+| `drift` | `vx`, `vy` (px/s), `period` | p = (x, y) + u * (vx, vy) * period, plus a copy at p - (vx, vy) * period. Span = v * period = frame width + sprite width (+ margin) so the item leaves on one side as its copy enters: cloud belts |
+| `bob` | `ax`, `ay` (px), `period`, `phase` | (x, y) + (ax, ay) * sin(2 pi u): summit clouds, boats |
+| `breathe` | `amp` (0.03), `anchor` ([0.5, 1] of the sprite), `period`, `phase` | scale k = 1 + amp * sin(2 pi u) about the anchor: size (w k, h k) at anchor - anchor_frac * size: billowing clouds |
+| `path` | `points` [[x, y], ...], `period`, `phase` | sprite centre at arc-length fraction u of the polyline: trains, cable cars, birds, boats. Start and end off-screen (or `closed` with first = last) or the item jumps at the seam (validate warns) |
+| `twinkle` | `period`, `min` (0.15), `max` (1), `points` [[x, y, phase]] and/or `cells` [[sx, sy, w, h, phase]] | alpha = min + (max - min) * (0.5 - 0.5 cos(2 pi frac(t / period + phase))). `points`: the sprite stamped centred on each point (stars, lamps). `cells`: sub-rects of the sprite drawn in place at (x + sx, y + sy), each with its own phase (windows of a lit town: one mask PNG) |
+
+Phase crossfade (exactly the v1 ring, `ImageLooks.blend`): phases sorted by hour on a 24 h ring; at
+in-game hour h (the climb's look hour from the trail clock, **mod 24**) the phase in force a is the last
+whose hour is <= h (else the day's last), b the next; span = hours from a to b (wrapping),
+f = min(1.5, span / 2), s = clamp((h - (b - f)) / f, 0, 1), w = s^2 (3 - 2 s): a draws at full under b
+at opacity w. Both phases play their motion on the same clock t.
+
+### Budgets
+
+- Size: <= 6 MB per peak per look, all phases and files (validate fails above). Keep sprites
+  small; a near layer that spans the width is the biggest PNG (~0.3-0.5 MB).
+- Memory on screen: layers and sprite frames are decoded once per phase as CGImages (w x h x 4
+  bytes); <= 48 MB decoded per phase (validate fails above; the demo Fuji is 20 MB), and the app
+  keeps only the phases with weight > 0 (at most 2, while crossfading) plus nothing else: <= 96 MB.
+- Frame rate: the app ticks motion at <= 30 fps (TimelineView), paused when the window is hidden
+  or minimised, and draws t = 0 (static) with Reduce Motion.
+
+### Exporter (Python)
+
+```python
+from layers import LookExport, validate, preview_gif   # tools/looks/layers.py
+ex = LookExport("fuji", "golden-age", "noon")          # or "night", "dawn", "dusk", "h07.30"
+ex.add_layer("back", back_rgb, opaque=True)             # full 2560x1640 array or PIL image
+ex.add_layer("near", near_rgba)                         # full size; auto-cropped to its alpha bbox
+ex.add_sprite("cloud", cloud_rgba, motion={"type": "drift", "x": -560, "y": 170, "vx": 3120 / 72, "period": 72}, z="back")
+ex.set_route([[1630, 960], [1436, 220]], slot="back")  # [x, y] (t by arc length) or [x, y, t]
+# or ex.set_route_from_trail("<renders>/fuji-trail.json", slot="middle")  # a 1280x820 trail export, x2
+ex.write("assets/looks/golden-age/fuji")                # merges with the peak's other phases
+print(validate("assets/looks/golden-age/fuji", seam=True))
+preview_gif("assets/looks/golden-age/fuji", "fuji.gif", seconds=9, fps=11, phase="h12.00", scale=0.5)
+```
+
+- `write` replaces that phase's folder, merges `layers.json`, writes the flattened still and a
+  `look.json` if none exists. `set_loop(s)` sets `loop` (default: the smallest common multiple of the
+  periods).
+- `validate(dir, seam=False)`: schema, files and their sizes, alpha, canvas bounds, z/slot names,
+  required phases, budgets, periods dividing `loop`, frame counts, twinkle phases in [0, 1), open
+  paths on screen (warning). With `seam=True` it also plays every phase over its whole loop at 1/8
+  scale in 90 ms steps and fails if t = loop differs from t = 0 or the last->first step changes
+  more pixels than the largest ordinary step.
+- `preview_gif` composes exactly the app's draw list (`draw_order` + `sprite_draws`) at `scale`
+  (positions rounded to the preview pixel; the route as a plain accent line + hiker at 0.4) with
+  90 ms frames (GIF delays are whole centiseconds), and returns per-step changed-pixel counts.
+- Demo / self-test: `uv run --with pillow --with numpy python tools/looks/layers.py demo
+  assets/looks <gif dir>` splits golden-age Fuji into back + near layers, adds two drifting cloud
+  belts, a bobbing summit cloud and twinkling night stars (look `demo-motion`, hidden in Settings),
+  validates with seams and writes both GIFs.
+- `tools/looks/import_renders.py` (v1) re-imports stills only and leaves `layers.json` and phase
+  folders alone.

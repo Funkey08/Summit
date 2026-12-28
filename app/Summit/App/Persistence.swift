@@ -32,9 +32,9 @@ nonisolated struct SceneStyle: RawRepresentable, Codable, Hashable, Identifiable
         }
     }
 
-    /// Colour Block, Pixel, then the bundled image looks in manifest order.
+    /// Colour Block, Pixel, then the bundled image looks in manifest order (hidden ones left out).
     @MainActor static var allCases: [SceneStyle] {
-        [.colourBlock, .pixel] + ImageLooks.manifests.map { SceneStyle(rawValue: $0.id) }
+        [.colourBlock, .pixel] + ImageLooks.manifests.filter { $0.hidden != true }.map { SceneStyle(rawValue: $0.id) }
     }
 }
 
