@@ -406,7 +406,7 @@ def build(mode, W, H):
             # (the side plane's own roof piece made slivers: the side wall ends at the eave)
             if w >= 40 and int(x) % 2 == 0:
                 chims += [(x + w - 1 - w * 0.2, top - rh, w * 0.2)]
-        for (cx_, cy_, cw) in chims:
+        for (cx_, cy_, cw) in (chims if wins else []):
             cw = max(cw, galib.GRAIN_D * 1.4)
             chh = max(galib.GRAIN_D * 1.4, w * 0.2)
             s.rect(cx_, cy_ - chh, cw, chh + 2, c["stone_mid"])
@@ -414,11 +414,11 @@ def build(mode, W, H):
             for q in range(0):
                 s.rect(cx_ + cw * (0.15 + 0.45 * q), cy_ - chh - 3.2, max(galib.ACCENT_D, cw * 0.25), 3.2, c["chimney"])
         # windows: one dash per bay per storey
-        sto = 2 if h < 80 else 3
+        sto = 2
         bays = 2
         ww = max(galib.GRAIN_D * 1.3, w * 0.13)
         wh = ww * 1.6
-        if wins and (w >= 44 or c["lit"]):
+        if wins and (c["lit"] or g.random() < 0.55):
             for r in range(sto):
                 yy = top + h * (r + 0.3) / sto
                 xs_ = [x + w * (q + 0.5) / bays - ww / 2 for q in range(bays)]
@@ -460,18 +460,18 @@ def build(mode, W, H):
             for px2 in (tx - 3, tx + tw - 3):
                 s.p(path([(px2, y - th - 6), (px2 + 3, y - th - 22), (px2 + 6, y - th - 6)]), c["stone_mid"])
 
-    tier(644, 420, 1500, (64, 104), (40, 58), 7, gaps=[(700, 760), (1110, 1170)], crow_share=0.0,
+    tier(644, 420, 1500, (100, 150), (40, 58), 7, gaps=[(700, 760), (1110, 1170)], crow_share=0.0,
          spire=(1010, 22, 92), wins=False, kmax=3)
     tree_mass(735, 640, 70, 40, 31)
     tree_mass(1140, 640, 70, 36, 32)
-    tier(704, -20, 1360, (58, 86), (60, 90), 8, gaps=[(250, 300), (560, 640), (880, 940)], crow_share=0.3,
+    tier(704, -20, 1360, (80, 118), (60, 90), 8, gaps=[(250, 300), (560, 640), (880, 940)], crow_share=0.3,
          wins=False, kmax=4)
     tree_mass(275, 700, 60, 44, 33)
     tree_mass(600, 704, 90, 50, 34)
     tree_mass(910, 700, 70, 46, 35)
-    tier(758, -20, 470, (62, 84), (80, 116), 9, gaps=[(180, 230)], crow_share=0.4)
+    tier(758, -20, 470, (70, 96), (80, 116), 9, gaps=[(180, 230)], crow_share=0.4)
     tree_mass(650, 770, 200, 60, 36)
-    tier(762, 840, 1340, (62, 84), (76, 110), 10, gaps=[(1060, 1110)], crow_share=0.4)
+    tier(762, 840, 1340, (70, 96), (76, 110), 10, gaps=[(1060, 1110)], crow_share=0.4)
     tree_mass(205, 762, 60, 50, 37)
     tree_mass(1085, 766, 60, 50, 38)
 
