@@ -239,7 +239,7 @@ def extras(style, mo):
         if nt:                                         # calm night mirror: a 5x5 mode pass over the lake drops the
             from PIL import Image as _I, ImageFilter   # mirror's 1-2 px slivers (check.py specks; last night 2512)
             a_ = snap0.copy()
-            a_[wat] = np.asarray(img.convert("RGB").filter(ImageFilter.ModeFilter(5)))[wat]
+            a_[wat] = np.asarray(img.convert("RGB").filter(ImageFilter.ModeFilter(7)))[wat]
             img.paste(_I.fromarray(a_))
             snap0 = a_.copy()
         line = far_shore(img, lab, R, tod, s)
