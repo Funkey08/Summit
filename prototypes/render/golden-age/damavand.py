@@ -91,20 +91,20 @@ def mudbrick(s, P, x, y, w, h, lt, lights, seed):
     else:
         s.p(path([(x, y - h), (x - sw, y - h - sw * 0.3), (x - sw, y + 30), (x, y + 30)]), side)
         s.p(path([(x, y - h), (x + w, y - h), (x + w - sw, y - h - sw * 0.3), (x - sw, y - h - sw * 0.3)]), P.ink("earth", 1))
-    s.rect(x - 1, y - h, w + 2, 3, P.ink("earth", 3))     # the parapet shadow line under the roof lip
+    s.rect(x - 1, y - h, w + 2, 5, P.ink("earth", 3))     # the parapet shadow line under the roof lip (>= grain)
     if rg.random() < 0.35 and w > 30:
         rw = w * 0.4
         s.rect(x + w * 0.1, y - h - rw * 0.7, rw, rw * 0.7, front)
-        s.rect(x + w * 0.1 - 1, y - h - rw * 0.7, rw + 2, 2.6, P.ink("earth", 3))
+        s.rect(x + w * 0.1 - 1, y - h - rw * 0.7, rw + 2, 5, P.ink("earth", 3))
     if w >= g.GRAIN_D * 3:
         n = 2 if w > 34 else 1
         for k in range(n):
             wx = x + w * (k + 0.5) / n - 3.2
             if P.night and rg.random() < 0.7:
-                s.rect(wx, y - h * 0.62, 6.4, 7, P["win"])
+                s.rect(wx, y - h * 0.62, 8, 9, P["win"])
                 lights.append((wx + 3, y - h * 0.6))
             else:
-                s.rect(wx, y - h * 0.62, 6.4, 7, P["win"] if not P.night else P.deep("earth"))
+                s.rect(wx, y - h * 0.62, 8, 9, P["win"] if not P.night else P.deep("earth"))
 
 
 def build(mode, W, H):
@@ -192,6 +192,12 @@ def build(mode, W, H):
     s.p(fbody, P.ink("hill", 1))
     fc = s.clip(fbody)
     s.add(f'<g clip-path="url(#{fc})">')
+    # c2 polish: each foothill hump's far side in shade, a broad wedge slanting away from the light from its crest
+    # down to the valley (hidden under the valley slope; never a vertical strip)
+    for xc in ():  # (evenly slanted fold wedges read as a row of stripes; the band stays one calm plane)
+        side = -lt
+        run = [(xc + side * u, lerp_pts(FOOT, xc + side * u) + 1) for u in range(0, 131, 10)]
+        s.p(path(run + [(xc + side * 260, 700), (xc + side * 70, 700)]), P.ink("hill", 2))
     for (x0, x1) in []:  # (vertical fold shades read as pillars)
         a0 = lerp_pts(FOOT, x0)
         s.p(path([(x0, a0), (x1, lerp_pts(FOOT, x1)), (x1 + 60 * (-lt), 760), (x0 + 30 * (-lt), 760)]) if False else
@@ -292,7 +298,7 @@ def build(mode, W, H):
     if P.night:
         with g.mark(s, "village-lights", "lights"):
             for (x, y) in lights:
-                s.rect(x - 3.2, y - 3.5, 6.4, 7, P["win"])   # (stepped glows on small windows made specks)
+                s.rect(x - 3.2, y - 3.5, 8, 9, P["win"])   # (stepped glows on small windows made specks)
     else:
         g.birds(s, P, [(640, 330), (676, 350), (1180, 300)], s=10, name="choughs")
     return s.text()
