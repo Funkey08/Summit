@@ -41,10 +41,17 @@ struct AtlasView: View {
                     AtlasLabels(labels: labels, state: state, hovered: hovered)
                     if let id = model.atlasSlip, let l = labels.first(where: { $0.id == id }) {
                         // The slip is laid out in the whole map area (inset a little), beside its pin.
-                        PinSlipPlacement(anchor: l.point, keepClear: Self.pinBox(l.point).union(l.rect.insetBy(dx: -6, dy: -3)), margin: 10) {
+                        PinSlipPlacement(anchor: l.point, keepClear: Self.pinBox(l.point).union(l.rect.insetBy(dx: -6, dy: -3)),
+                                         label: l.rect, margin: 10) {
                             AtlasSlip(id: id, close: { closeSlip() })
                                 .contentShape(Rectangle())
                                 .onTapGesture {}
+                            PinSlipString(leftward: false).stroke(Palette.ink2.opacity(0.6), lineWidth: 1).allowsHitTesting(false)
+                            PinSlipString(leftward: true).stroke(Palette.ink2.opacity(0.6), lineWidth: 1).allowsHitTesting(false)
+                            Rectangle().fill(Palette.ink2.opacity(0.6)).allowsHitTesting(false)
+                            Circle().fill(Palette.sand)
+                                .overlay(Circle().strokeBorder(Palette.kraftDeep, lineWidth: 1.4))
+                                .allowsHitTesting(false)
                         }
                         .frame(width: geo.size.width, height: geo.size.height)
                         .id(id)
@@ -549,11 +556,28 @@ enum AtlasPin {
     }
 }
 
+/// The slip's string: from the pin's head (bottom corner) straight up, then over to the eyelet
+/// (top corner), as one quadratic curve so it clears the pin's own label.
+nonisolated struct PinSlipString: Shape {
+    var leftward: Bool
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        guard r.width > 0.5, r.height > 0.5 else { return p }
+        let start = CGPoint(x: leftward ? r.maxX : r.minX, y: r.maxY)
+        let end = CGPoint(x: leftward ? r.minX : r.maxX, y: r.minY)
+        p.move(to: start)
+        p.addQuadCurve(to: end, control: CGPoint(x: start.x, y: end.y))
+        return p
+    }
+}
+
 /// Places one view (the slip) beside an anchor inside the container: right of the pin when
 /// there is room, else left, else above or below; always clamped inside, never over `keepClear`.
 struct PinSlipPlacement: Layout {
     var anchor: CGPoint
     var keepClear: CGRect
+    var label: CGRect
     var margin: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -563,15 +587,43 @@ struct PinSlipPlacement: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let v = subviews.first else { return }
         let s = v.sizeThatFits(.unspecified)
-        let r = Self.frame(size: s, keepClear: keepClear.offsetBy(dx: bounds.minX, dy: bounds.minY),
-                           area: bounds.insetBy(dx: margin, dy: margin))
+        let k = keepClear.offsetBy(dx: bounds.minX, dy: bounds.minY)
+        let r = Self.frame(size: s, keepClear: k, area: bounds.insetBy(dx: margin, dy: margin))
         v.place(at: r.origin, proposal: ProposedViewSize(s))
+        // The tag string runs from the pin to an eyelet (subview 4) on the slip's near edge: subviews 1 and 2
+        // (rising right / rising left) go up from the pin's head and over the pin's label when the label sits
+        // between pin and slip; subview 3 is a level string at the pin's height when nothing is in between.
+        guard subviews.count >= 5 else { return }
+        let p = CGPoint(x: anchor.x + bounds.minX, y: anchor.y + bounds.minY)
+        let lab = label.offsetBy(dx: bounds.minX, dy: bounds.minY)
+        let right = r.minX >= k.maxX
+        let left = r.maxX <= k.minX
+        let none = ProposedViewSize(width: 0, height: 0)
+        for i in 1...4 { subviews[i].place(at: r.origin, proposal: none) }
+        guard right || left else { return }
+        let ex = right ? r.minX + 7 : r.maxX - 7
+        let between = right ? lab.minX > p.x + 2 : lab.maxX < p.x - 2
+        if between {
+            let head = CGPoint(x: p.x, y: p.y - 9)
+            let ey = min(max(lab.minY - 10, r.minY + 7), r.maxY - 7)
+            guard ey < head.y - 6 else { return }
+            let box = CGRect(x: min(head.x, ex), y: ey, width: abs(ex - head.x), height: head.y - ey)
+            subviews[right ? 1 : 2].place(at: box.origin, proposal: ProposedViewSize(box.size))
+            subviews[4].place(at: CGPoint(x: ex, y: ey), anchor: .center, proposal: ProposedViewSize(width: 7, height: 7))
+        } else {
+            let y = p.y - 4
+            guard y > r.minY + 7, y < r.maxY - 7 else { return }
+            let x0 = right ? p.x + 6 : ex
+            let x1 = right ? ex : p.x - 6
+            subviews[3].place(at: CGPoint(x: x0, y: y - 0.5), proposal: ProposedViewSize(width: max(0, x1 - x0), height: 1))
+            subviews[4].place(at: CGPoint(x: ex, y: y), anchor: .center, proposal: ProposedViewSize(width: 7, height: 7))
+        }
     }
 
     static func frame(size s: CGSize, keepClear k: CGRect, area: CGRect, gap: CGFloat = 14) -> CGRect {
         let clampY = { (y: CGFloat) in min(max(area.minY, y), area.maxY - s.height) }
         // Beside the pin, its top a little above the pin so the slip reads as hung from it.
-        let y = clampY(k.minY - 22)
+        let y = clampY(k.minY - 30)
         if k.maxX + gap + s.width <= area.maxX { return CGRect(x: k.maxX + gap, y: y, width: s.width, height: s.height) }
         if k.minX - gap - s.width >= area.minX { return CGRect(x: k.minX - gap - s.width, y: y, width: s.width, height: s.height) }
         let x = min(max(area.minX, k.midX - s.width / 2), area.maxX - s.width)
