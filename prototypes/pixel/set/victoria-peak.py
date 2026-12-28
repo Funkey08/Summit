@@ -33,7 +33,7 @@ PAL = {
         warm=['#d8b88a', '#b8956a'], red='#b8423a', green='#5f8f5a',
         win='#6a7890', lit='#6a7890', litw='#9fb1c6', redlit='#b8423a', refl='#8fb3ad',
         water=['#8fb3ad', '#77a19c', '#628f8b', '#4f7c7a', '#3e6968'], crest='#c4dad3',
-        ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#c8402e', '#8e2a22'], hull=['#5a3a2a', '#3a261e'],
+        ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#b8402c', '#7e2820'], hull=['#5a3a2a', '#3a261e'],
         deck=['#aca396', '#a49b8e', '#857e74'], rail=['#7f8790', '#4f5660'],
         banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#5e5246', '#463c34'],
         people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', kite2='#3e3a36', lamp='#4a5058', lampg='#e9e4d2',
@@ -638,24 +638,29 @@ class Scene:
         rect(img, jx + 2, jy + 1, jx + 42, jy + 3, H1)
         rect(img, jx + 4, jy - 2, jx + 40, jy - 1, P('warm', 0) if not night else P('lit'))
         S0, S1 = P('sail', 0), P('sail', 1)
-        for (mx, top, bw, tw) in ((jx + 13, jy - 27, 14, 8), (jx + 27, jy - 35, 17, 10), (jx + 40, jy - 24, 12, 7)):
-            hgt = jy - 3 - top
-            for y in range(top, jy - 3):
-                t = (y - top) / hgt
-                w = int(round(tw + (bw - tw) * math.sqrt(t)))       # fan: the leech bellies out
-                yard = int(round((1 - t) * 3)) if t < 0.2 else 0
-                rect(img, mx - w + 1, y, mx + 1, y + 1, S0)
-                put(img, mx - w + 1, y, S1)                          # leech edge
-                put(img, mx - w + 2, y, S1) if t < 0.08 else None
-            for y in range(top, top + 2):                            # yard
-                rect(img, mx - tw - 1, y, mx + 1, y + 1, S1)
-            for y in range(top + 4, jy - 4, 4):                      # battens, rising toward the leech
-                t = (y - top) / hgt
-                w = int(round(tw + (bw - tw) * math.sqrt(t)))
-                for x in range(mx - w + 1, mx + 1):
-                    dy = -1 if x < mx - w * 0.55 else 0
-                    put(img, x, y + dy, S1)
-            rect(img, mx, top - 3, mx + 1, jy - 2, H1)               # mast
+        for (mx, top, wt, wb) in ((jx + 13, jy - 26, 14, 9), (jx + 27, jy - 33, 17, 11), (jx + 40, jy - 23, 12, 8)):
+            # ref-3: the battened fan is widest near the top; the yard rises toward the leech; the foot is narrow
+            bot = jy - 3
+            hgt = bot - top
+            def width(y):
+                t = max(0.0, (y - top) / hgt)
+                return int(round(wt - (wt - wb) * t ** 1.4))
+            for d in range(0, wt + 1):
+                ytop = int(round(top - d * 0.3))
+                for y in range(ytop, bot):
+                    if d < width(y):
+                        put(img, mx - d, y, S0)
+            for y in range(int(top - wt * 0.3), bot):                # leech edge
+                w = width(y)
+                if y >= int(round(top - (w - 1) * 0.3)):
+                    put(img, mx - w + 1, y, S1)
+            for d in range(0, wt):                                   # yard
+                put(img, mx - d, int(round(top - d * 0.3)), S1)
+            for k, yb in enumerate(range(top + 4, bot - 1, 4)):      # battens, rising toward the leech
+                w = width(yb)
+                for d in range(0, w):
+                    put(img, mx - d, int(round(yb - d * 0.3 * (1 - (yb - top) / hgt))), S1)
+            rect(img, mx, top - 4, mx + 1, jy - 2, H1)               # mast
         # its reflection: a broken red streak
         rect(img, jx + 1, jy + 3, jx + 43, jy + 5, P('water', 4))       # hull shadow on the water
         for (a, b) in ((jx + 6, jx + 12), (jx + 17, jx + 25), (jx + 31, jx + 36)):
