@@ -70,17 +70,65 @@ struct StartChoice: View {
             CarabinerMark(gate: 0)
                 .frame(width: 26, height: 44)
         case .tear:
-            // a small orange tag with its dashed perforation
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Palette.accent)
-                    .frame(width: 24, height: 38)
-                    .offset(x: 6)
-                Rectangle().fill(Palette.paper)
-                    .frame(width: 2, height: 30)
-                    .mask(VStack(spacing: 2) { ForEach(0..<8, id: \.self) { _ in Rectangle().frame(height: 2) } })
-                    .offset(x: 8)
+            // the pack tag just torn along its perforation: a stub left on the pack, a jagged gap,
+            // and the tag itself dropping away a little
+            ZStack(alignment: .topLeading) {
+                TornTagPiece(tornEdge: .trailing)
+                    .fill(Palette.accentDeep)
+                    .frame(width: 8, height: 38)
+                    .offset(x: 2, y: 4)
+                TornTagPiece(tornEdge: .leading)
+                    .fill(Palette.accent)
+                    .frame(width: 19, height: 38)
+                    .rotationEffect(.degrees(5), anchor: .topLeading)
+                    .offset(x: 14, y: 4)
+                Circle().fill(Palette.paper)
+                    .frame(width: 4.5, height: 4.5)
+                    .offset(x: 25, y: 10)
             }
-            .frame(width: 34, height: 46)
+            .frame(width: 34, height: 46, alignment: .topLeading)
         }
+    }
+}
+
+/// One half of a torn pack tag: a rounded tile with one side ragged where the perforation tore.
+nonisolated struct TornTagPiece: Shape {
+    enum Side: Sendable { case leading, trailing }
+    var tornEdge: Side
+
+    func path(in r: CGRect) -> Path {
+        let teeth = 7
+        let step = r.height / CGFloat(teeth)
+        let depth: CGFloat = 2.2
+        let rad: CGFloat = 4
+        var p = Path()
+        switch tornEdge {
+        case .leading:
+            p.move(to: CGPoint(x: r.minX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX - rad, y: r.minY))
+            p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + rad), control: CGPoint(x: r.maxX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - rad))
+            p.addQuadCurve(to: CGPoint(x: r.maxX - rad, y: r.maxY), control: CGPoint(x: r.maxX, y: r.maxY))
+            p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+            for i in stride(from: teeth - 1, through: 0, by: -1) {
+                let y0 = r.minY + CGFloat(i) * step
+                p.addLine(to: CGPoint(x: r.minX + (i % 2 == 0 ? depth : depth * 0.4), y: y0 + step / 2))
+                p.addLine(to: CGPoint(x: r.minX, y: y0))
+            }
+        case .trailing:
+            p.move(to: CGPoint(x: r.minX + rad, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+            for i in 0..<teeth {
+                let y0 = r.minY + CGFloat(i) * step
+                p.addLine(to: CGPoint(x: r.maxX - (i % 2 == 0 ? depth * 0.4 : depth), y: y0 + step / 2))
+                p.addLine(to: CGPoint(x: r.maxX, y: y0 + step))
+            }
+            p.addLine(to: CGPoint(x: r.minX + rad, y: r.maxY))
+            p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - rad), control: CGPoint(x: r.minX, y: r.maxY))
+            p.addLine(to: CGPoint(x: r.minX, y: r.minY + rad))
+            p.addQuadCurve(to: CGPoint(x: r.minX + rad, y: r.minY), control: CGPoint(x: r.minX, y: r.minY))
+        }
+        p.closeSubpath()
+        return p
     }
 }

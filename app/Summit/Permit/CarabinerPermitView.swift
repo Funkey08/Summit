@@ -35,10 +35,17 @@ struct CarabinerPermitView: View {
     private static let slingR: CGFloat = 22
     /// The carabiner's box (it is drawn in a 64 x 120 design space).
     private static let size = CGSize(width: 80, height: 150)
-    /// Clipped: the top bar inside the sling's bend.
-    private static let clipPos = CGPoint(x: permitW, y: slingY - 14)
+    /// The sling's sewn ends (on the paper) and its bend's centre.
+    private static let slingEnd: CGFloat = permitW - 22
+    private static let slingBend: CGFloat = permitW + 66
+    /// Clipped: hanging through the loop, the top bar resting on the lower strand.
+    private static let clipPos = CGPoint(x: permitW + 2, y: slingY + slingR - Sling.w / 2 - 13)
+    /// The piece of the lower strand in front of the clipped carabiner: over its spine and across the
+    /// basket; its end hides under the nose, which is drawn over the tape again from `noseSide` on.
+    private static let frontStrand = (permitW + 8, permitW + 66)
+    private static let noseSide: CGFloat = 45   // the top bar's apex (design x 36)
     /// At rest: hanging free beside the permit, turned a little.
-    private static let rest = CGPoint(x: permitW + 98, y: 132)
+    private static let rest = CGPoint(x: permitW + 106, y: 132)
     private static let restTurn: Double = -16
     /// Let go within this distance of the sling and it clips.
     private static let snapRadius: CGFloat = 40
@@ -56,16 +63,28 @@ struct CarabinerPermitView: View {
             VStack(spacing: 30) {
                 Spacer()
                 ZStack(alignment: .topLeading) {
-                    // The sling comes out from under the permit's right edge.
-                    Sling(left: Self.permitW - 60, right: Self.permitW + 52, y: Self.slingY, r: Self.slingR, part: .whole)
-                        .allowsHitTesting(false)
                     permitMain(m: m, facts: facts, number: number)
                         .frame(width: Self.permitW, height: Self.cardH)
+                    // The sling is sewn onto the permit's right edge.
+                    Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR, part: .whole)
+                        .allowsHitTesting(false)
                     carabiner
                     if clipped {
-                        // Once clipped, the sling's lower strand passes in front of the carabiner.
-                        Sling(left: Self.permitW - 60, right: Self.permitW + 52, y: Self.slingY, r: Self.slingR, part: .lowerStrand)
+                        // Once clipped, the lower strand passes in front of the carabiner's spine
+                        // (and behind its nose), so the carabiner hangs through the loop.
+                        Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR,
+                              part: .front(Self.frontStrand.0, Self.frontStrand.1))
                             .allowsHitTesting(false)
+                        // ...and the nose side of the carabiner lies over the tape again.
+                        CarabinerMark(gate: gate)
+                            .frame(width: Self.size.width, height: Self.size.height)
+                            .mask(alignment: .topLeading) {
+                                Rectangle().padding(.leading, Self.noseSide)
+                            }
+                            .rotationEffect(.degrees(turn), anchor: UnitPoint(x: 36.0 / 64, y: 6.0 / 120))
+                            .offset(x: pos.x, y: pos.y)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
                 .frame(width: Self.permitW + Self.hardwareW, height: Self.cardH, alignment: .topLeading)
@@ -475,34 +494,51 @@ nonisolated struct CarabinerGate: Shape {
     }
 }
 
-/// The webbing sling sewn under the permit's edge: a flat loop (sand with a pen-blue centre weave)
-/// whose bend sticks out on the right. `.lowerStrand` draws only the strand that passes in front
-/// of a clipped carabiner.
+/// The webbing sling sewn onto the permit's right edge: one flat tape loop in a dusty blue, its two
+/// ends stitched down on the paper with a bartack each, the loop's bend sticking out on the right with
+/// the tape's darker inner face showing where it turns. Crisp edges, an offset shadow, no blur.
+/// `.front(x0, x1)` draws only the piece of the lower strand that passes in front of a clipped
+/// carabiner's spine (its nose stays in front of the tape on the other side).
 struct Sling: View {
-
-    var left: CGFloat
+    var end: CGFloat
     var right: CGFloat
     var y: CGFloat
     var r: CGFloat
     var part: SlingPart
 
+    /// Tape width.
+    static let w: CGFloat = 11
+    static let tape = Color(hex: 0xA9BCD4)
+    static let face = Color(hex: 0x8499B6)
+    static let thread = Palette.pen
+
     var body: some View {
+        let shape = SlingPath(end: end, right: right, y: y, r: r, part: part)
         ZStack(alignment: .topLeading) {
-            SlingPath(left: left, right: right, y: y, r: r, part: part)
-                .stroke(Palette.shadow, style: StrokeStyle(lineWidth: 10, lineCap: .butt, lineJoin: .round))
-                .offset(x: 2, y: 4)
-            SlingPath(left: left, right: right, y: y, r: r, part: part)
-                .stroke(Palette.sand, style: StrokeStyle(lineWidth: 10, lineCap: .butt, lineJoin: .round))
-            SlingPath(left: left, right: right, y: y, r: r, part: part)
-                .stroke(Palette.pen, style: StrokeStyle(lineWidth: 3, lineCap: .butt, lineJoin: .round))
+            if case .whole = part {
+                shape.stroke(Palette.shadow, style: StrokeStyle(lineWidth: Self.w, lineCap: .butt, lineJoin: .round))
+                    .offset(x: 1.5, y: 3)
+            }
+            shape.stroke(Self.tape, style: StrokeStyle(lineWidth: Self.w, lineCap: .butt, lineJoin: .round))
+            if case .whole = part {
+                // where the loop turns, the tape's inner face shows a step darker
+                SlingTurnFace(right: right, y: y, inner: r - Self.w / 2, depth: Self.w * 0.6)
+                    .fill(Self.face)
+                // the two sewn ends: a bartack across each strand just inside the paper's edge
+                SlingBartacks(end: end, y: y, r: r, w: Self.w)
+                    .stroke(Self.thread, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+            }
         }
     }
 }
 
-nonisolated enum SlingPart: Sendable { case whole, lowerStrand }
+nonisolated enum SlingPart: Sendable {
+    case whole
+    case front(CGFloat, CGFloat)
+}
 
 nonisolated struct SlingPath: Shape {
-    var left: CGFloat
+    var end: CGFloat
     var right: CGFloat
     var y: CGFloat
     var r: CGFloat
@@ -512,14 +548,66 @@ nonisolated struct SlingPath: Shape {
         var p = Path()
         switch part {
         case .whole:
-            p.move(to: CGPoint(x: left, y: y - r))
+            p.move(to: CGPoint(x: end, y: y - r))
             p.addLine(to: CGPoint(x: right, y: y - r))
             p.addArc(center: CGPoint(x: right, y: y), radius: r, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-            p.addLine(to: CGPoint(x: left, y: y + r))
-        case .lowerStrand:
-            p.move(to: CGPoint(x: right + r * cos(.pi / 3), y: y + r * sin(.pi / 3)))
-            p.addArc(center: CGPoint(x: right, y: y), radius: r, startAngle: .degrees(60), endAngle: .degrees(90), clockwise: false)
-            p.addLine(to: CGPoint(x: left + 60, y: y + r))
+            p.addLine(to: CGPoint(x: end, y: y + r))
+        case let .front(x0, x1):
+            p.move(to: CGPoint(x: x0, y: y + r))
+            p.addLine(to: CGPoint(x: x1, y: y + r))
+        }
+        return p
+    }
+}
+
+/// The tape's inner face where the loop turns: a crescent against the bend's inner edge, widest at
+/// the turn's apex and tapering to nothing where the strands run straight.
+nonisolated struct SlingTurnFace: Shape {
+    var right: CGFloat
+    var y: CGFloat
+    /// The bend's inner edge radius and the crescent's widest point.
+    var inner: CGFloat
+    var depth: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let span = 78.0 * .pi / 180
+        let n = 28
+        var p = Path()
+        for i in 0...n {
+            let a = -span + 2 * span * Double(i) / Double(n)
+            if i == 0 { p.move(to: point(a, inner)) } else { p.addLine(to: point(a, inner)) }
+        }
+        for i in stride(from: n, through: 0, by: -1) {
+            let a = -span + 2 * span * Double(i) / Double(n)
+            let t = cos(a / span * .pi / 2)
+            p.addLine(to: point(a, inner + depth * CGFloat(t * t)))
+        }
+        p.closeSubpath()
+        return p
+    }
+
+    private func point(_ a: Double, _ rad: CGFloat) -> CGPoint {
+        CGPoint(x: right + rad * CGFloat(cos(a)), y: y + rad * CGFloat(sin(a)))
+    }
+}
+
+/// A bartack per strand: a short run of tight stitches straight across the tape, sewing it to the
+/// permit a few points in from the tape's cut end.
+nonisolated struct SlingBartacks: Shape {
+    var end: CGFloat
+    var y: CGFloat
+    var r: CGFloat
+    var w: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let half = w / 2 - 2
+        for cy in [y - r, y + r] {
+            for i in 0..<5 {
+                let x = end + 6 + CGFloat(i) * 2
+                p.move(to: CGPoint(x: x, y: cy - half))
+                p.addLine(to: CGPoint(x: x + 0.6, y: cy + half))
+            }
         }
         return p
     }
