@@ -84,7 +84,7 @@ def scene(pr, tod, d):
     dense = sp.densify(p2, 3)
     rim = [(x, y) for x, y in dense if y < sy + 26 and abs(x - sx) < 190]
     rim_lo = [(x, y + 6) for x, y in rim[::-1]]
-    gl_vals = {"B": 0.0, "R": 0.0} if not night else {"B": 0.0, "R": 1.0}
+    gl_vals = {"B": 0.0, "R": 0.0} if not night else {"B": 0.45, "R": 0.75}
     if tod == "dusk":  # alpenglow on the ice
         gl_vals = {"B": 0.0, "R": 0.3, "Y": 0.1}
     for k, v in gl_vals.items():
@@ -107,6 +107,17 @@ def scene(pr, tod, d):
         r = rng.uniform(22, 44)
         lumps.append((x, cb_top + rng.uniform(-6, 14), r))
         x += r * 1.4
+    # (the loop above only keeps rng's draw sequence for later items) billowed belt: three lobe size classes,
+    # uneven steps, big lobes lifted higher, so the belt does not read as one even row of scallops
+    lrng = random.Random(41)
+    lumps = []
+    x = -30.0
+    while x < 1640:
+        cls = lrng.random()
+        r = lrng.uniform(14, 20) if cls < 0.35 else (lrng.uniform(26, 36) if cls < 0.75 else lrng.uniform(44, 62))
+        lift = (r - 14) * lrng.uniform(0.35, 0.7)
+        lumps.append((x, cb_top + 12 - lift + lrng.uniform(-4, 4), r))
+        x += r * lrng.uniform(0.8, 1.35)
     belt = [(-10, cb_top + 20), (1610, cb_top + 20), (1610, 548), (-10, 548)]
     vals = {"B": 0.0, "R": 0.0, "Y": 0.0} if not night else {"B": 0.6, "R": 0.0, "Y": 0.0}
     for k, v in vals.items():
@@ -338,6 +349,8 @@ def scene(pr, tod, d):
         for hx in (1080, 1140):
             pr.ellipse("K", hx, fy - 4, 26, 22, 0.8)
             pr.rect("K", hx - 26, fy - 4, hx + 26, fy + 2, 0.8)
+            pr.rect("B", hx - 4, fy - 12, hx + 4, fy, 0.0)
+            pr.rect("R", hx - 4, fy - 12, hx + 4, fy, 0.0)
             pr.rect("Y", hx - 4, fy - 12, hx + 4, fy, 1.0)
             pr.rect("K", hx - 4, fy - 12, hx + 4, fy, 0.0)
 
