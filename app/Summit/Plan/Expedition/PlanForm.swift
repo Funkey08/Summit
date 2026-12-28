@@ -8,7 +8,7 @@ import SwiftUI
 /// accent. Paper #f8f1e4 with an offset print shadow (no blur).
 enum PlanForm {
     /// The sheet's width and inner margin.
-    static let width: CGFloat = 540
+    static let width: CGFloat = 552
     static let margin: CGFloat = 28
     /// The label column (TASK, PEAK, MINUTES, SET OFF, SEASON) and the ruled rows' height.
     static let labelWidth: CGFloat = 78
@@ -50,7 +50,7 @@ struct FormRow<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        HStack(alignment: .center, spacing: 0) {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(label)
                 .formLabel()
                 .frame(width: PlanForm.labelWidth, alignment: .leading)

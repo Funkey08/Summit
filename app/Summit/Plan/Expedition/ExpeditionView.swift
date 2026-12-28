@@ -599,7 +599,7 @@ struct PlanTicket: View {
             }
             if let m {
                 FormRow(label: "Set off") {
-                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay) { t in
+                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 4) { t in
                         model.look.timeOfDay = t
                     }
                     .padding(.leading, -7)
