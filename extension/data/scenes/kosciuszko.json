@@ -598,35 +598,35 @@
    "points": [
     [
      -20,
-     830
+     800
     ],
     [
      300,
-     826
+     796
     ],
     [
      600,
-     826
+     796
     ],
     [
      800,
-     818
+     788
     ],
     [
      1000,
-     806
+     776
     ],
     [
      1200,
-     792
+     762
     ],
     [
      1400,
-     784
+     754
     ],
     [
      1620,
-     780
+     750
     ]
    ]
   },
@@ -636,12 +636,17 @@
    "x": 1010,
    "n": 9,
    "spread": 110,
-   "scale": 85,
+   "scale": 98,
    "sink": [
     30,
     110
    ],
-   "species": "flowers"
+   "species": "flowers",
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
   },
   {
    "type": "clump",
@@ -649,7 +654,7 @@
    "x": 820,
    "n": 5,
    "spread": 70,
-   "scale": 70,
+   "scale": 80,
    "sink": [
     30,
     100
@@ -662,7 +667,7 @@
    "x": 1260,
    "n": 4,
    "spread": 60,
-   "scale": 70,
+   "scale": 80,
    "sink": [
     30,
     100
@@ -692,7 +697,7 @@
    "type": "foreground",
    "name": "tor",
    "side": "right",
-   "rise": 118,
+   "rise": 146,
    "reach": 0.33,
    "ink": "ground2",
    "mix": [
@@ -702,35 +707,35 @@
    "points": [
     [
      -60,
-     132
+     156
     ],
     [
      0,
-     128
+     152
     ],
     [
      70,
-     124
+     148
     ],
     [
      150,
-     110
+     134
     ],
     [
      230,
-     88
+     112
     ],
     [
      320,
-     60
+     84
     ],
     [
      420,
-     30
+     54
     ],
     [
      520,
-     4
+     28
     ],
     [
      600,
@@ -770,7 +775,7 @@
    "type": "foreground",
    "name": "herbs",
    "side": "left",
-   "rise": 64,
+   "rise": 92,
    "reach": 0.45,
    "ink": "ground1",
    "mix": [
@@ -780,27 +785,27 @@
    "points": [
     [
      -60,
-     70
+     98
     ],
     [
      0,
-     66
+     94
     ],
     [
      120,
-     62
+     90
     ],
     [
      260,
-     52
+     80
     ],
     [
      400,
-     36
+     64
     ],
     [
      520,
-     16
+     44
     ],
     [
      640,
@@ -836,6 +841,125 @@
      ]
     }
    ]
+  },
+  {
+   "type": "clump",
+   "name": "afg-lookleft",
+   "on": "lookout",
+   "x": 560,
+   "n": 5,
+   "spread": 80,
+   "scale": 74,
+   "sink": [
+    30,
+    100
+   ],
+   "species": "flowers",
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "lookout",
+   "species": "smalltors",
+   "at": [
+    [
+     640,
+     18
+    ],
+    [
+     700,
+     10
+    ]
+   ],
+   "sink": [
+    8,
+    36
+   ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-looktors",
+   "on": "lookout",
+   "species": "smalltors",
+   "at": [
+    [
+     430,
+     20
+    ],
+    [
+     478,
+     11
+    ],
+    [
+     860,
+     14
+    ]
+   ],
+   "sink": [
+    8,
+    34
+   ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-midtors",
+   "on": "lookout",
+   "species": "tors",
+   "at": [
+    [
+     300,
+     38
+    ],
+    [
+     352,
+     24
+    ],
+    [
+     640,
+     30
+    ]
+   ],
+   "sink": [
+    6,
+    20
+   ]
+  },
+  {
+   "type": "clump",
+   "name": "afg-midheath",
+   "on": "lookout",
+   "x": 470,
+   "n": 4,
+   "spread": 70,
+   "scale": 70,
+   "sink": [
+    10,
+    40
+   ],
+   "species": [["shrub/heather", "heather", 1]],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "clump",
+   "name": "afg-midgrass",
+   "on": "lookout",
+   "x": 250,
+   "n": 3,
+   "spread": 50,
+   "scale": 70,
+   "sink": [
+    20,
+    60
+   ],
+   "species": "grass"
   }
  ],
  "winterGround": "snow"

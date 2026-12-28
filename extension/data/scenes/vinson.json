@@ -1099,8 +1099,8 @@
    "type": "foreground",
    "name": "nunatak",
    "side": "right",
-   "rise": 112,
-   "reach": 0.33,
+   "rise": 170,
+   "reach": 0.36,
    "ink": "snow0",
    "mix": [
     "snow1",
@@ -1144,7 +1144,7 @@
     {
      "asset": "rock/nunatak-a",
      "tint": "mat.ash",
-     "h": 150,
+     "h": 210,
      "x": 105
     },
     {
@@ -1161,7 +1161,7 @@
     },
     {
      "asset": "rock/snowy-a",
-     "h": 104,
+     "h": 120,
      "x": 372,
      "stand": "front",
      "rotation": -3
@@ -1172,8 +1172,8 @@
    "type": "foreground",
    "name": "drift",
    "side": "left",
-   "rise": 56,
-   "reach": 0.46,
+   "rise": 120,
+   "reach": 0.5,
    "ink": "snow0",
    "mix": [
     "snow1",
@@ -1183,7 +1183,7 @@
     {
      "asset": "rock/sastrugi-a",
      "h": 30,
-     "x": 150
+     "x": 190
     },
     {
      "asset": "rock/sastrugi-b",
@@ -1192,11 +1192,256 @@
     },
     {
      "asset": "rock/lava-b",
-     "h": 58,
-     "x": 250,
+     "h": 80,
+     "x": 70,
      "stand": "front",
      "rotation": 2
+    },
+    {
+     "species": [
+      [
+       "rock/nunatak-a",
+       "mat.ash",
+       1
+      ]
+     ],
+     "h": 84,
+     "x": 300
     }
+   ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-camp0",
+   "on": "glacier",
+   "species": [
+    [
+     "tent/mess-a",
+     "cloth.2",
+     1
+    ]
+   ],
+   "at": [
+    [
+     580,
+     0.25,
+     6.25
+    ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-camp1",
+   "on": "glacier",
+   "species": [
+    [
+     "tent/dome-a",
+     "cloth.4",
+     1
+    ]
+   ],
+   "at": [
+    [
+     628,
+     0.27,
+     9.23
+    ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-camp2",
+   "on": "glacier",
+   "species": [
+    [
+     "tent/dome-b",
+     "cloth.4",
+     1
+    ]
+   ],
+   "at": [
+    [
+     655,
+     0.24,
+     7.33
+    ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-camp3",
+   "on": "glacier",
+   "species": [
+    [
+     "tent/tunnel-a",
+     "cloth.2",
+     1
+    ]
+   ],
+   "at": [
+    [
+     708,
+     0.28,
+     10.0
+    ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "rocks",
+   "name": "afg-camp4",
+   "on": "glacier",
+   "species": [
+    [
+     "tent/dome-a",
+     "cloth.4",
+     1
+    ]
+   ],
+   "at": [
+    [
+     800,
+     0.255,
+     8.46
+    ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
+  },
+  {
+   "type": "bank",
+   "name": "afg-midbank",
+   "ink": "snow0",
+   "mix": [
+    "snow1",
+    0.26
+   ],
+   "scale": 26.0,
+   "points": [
+    [
+     -20,
+     756.0
+    ],
+    [
+     90,
+     754.0
+    ],
+    [
+     200,
+     758.0
+    ],
+    [
+     320,
+     762.0
+    ],
+    [
+     450,
+     766.0
+    ],
+    [
+     560,
+     764.0
+    ],
+    [
+     680,
+     768.0
+    ],
+    [
+     800,
+     771.0
+    ],
+    [
+     920,
+     767.0
+    ],
+    [
+     1040,
+     762.0
+    ],
+    [
+     1150,
+     759.0
+    ],
+    [
+     1260,
+     761.0
+    ],
+    [
+     1380,
+     764.0
+    ],
+    [
+     1500,
+     760.0
+    ],
+    [
+     1620,
+     757.0
+    ]
+   ]
+  },
+  {
+   "type": "rocks",
+   "on": "afg-midbank",
+   "species": [
+    [
+     "rock/snowy",
+     null,
+     2
+    ],
+    [
+     "rock/lava",
+     null,
+     1
+    ]
+   ],
+   "at": [
+    [
+     430,
+     4
+    ],
+    [
+     505,
+     6
+    ],
+    [
+     640,
+     5
+    ],
+    [
+     930,
+     4
+    ],
+    [
+     1010,
+     6
+    ]
+   ],
+   "sink": [
+    2,
+    5
    ]
   }
  ],

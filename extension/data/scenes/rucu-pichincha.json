@@ -1748,6 +1748,97 @@
      "x": 430
     }
    ]
+  },
+  {
+   "type": "clump",
+   "on": "slope",
+   "x": 620,
+   "n": 3,
+   "spread": 60,
+   "scale": 22,
+   "sink": [
+    30,
+    90
+   ],
+   "species": "scrub"
+  },
+  {
+   "type": "foreground",
+   "name": "afg-leftlip",
+   "side": "left",
+   "rise": 128,
+   "reach": 0.42,
+   "ink": "mat.tussock",
+   "mix": [
+    "ground3",
+    0.3
+   ],
+   "shade": 0.2,
+   "points": [
+    [
+     -60,
+     136.5
+    ],
+    [
+     0,
+     130.8
+    ],
+    [
+     130,
+     119.5
+    ],
+    [
+     270,
+     93.9
+    ],
+    [
+     400,
+     59.7
+    ],
+    [
+     520,
+     19.9
+    ],
+    [
+     620,
+     -42.7
+    ]
+   ],
+   "items": [
+    {
+     "species": [
+      [
+       "tree/eucalyptus",
+       "eucalyptus",
+       1
+      ]
+     ],
+     "h": 220,
+     "x": 24
+    },
+    {
+     "species": "penco",
+     "h": 112,
+     "x": 90
+    },
+    {
+     "species": "scrub",
+     "h": 73,
+     "x": 190,
+     "n": 2,
+     "spread": 40
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 48,
+     "x": 290
+    },
+    {
+     "species": "penco",
+     "h": 64,
+     "x": 380
+    }
+   ]
   }
  ]
 }
