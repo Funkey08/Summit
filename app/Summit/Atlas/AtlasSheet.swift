@@ -17,7 +17,7 @@ struct AtlasSheet: View {
     @State private var shown = false
     @FocusState private var focus: Field?
 
-    enum Field: Hashable { case task, close }
+    enum Field: Hashable { case task, close, closeMark }
 
     /// The poster's largest size (16:9).
     static let maxArt = CGSize(width: 782, height: 440)
@@ -242,11 +242,12 @@ struct AtlasSheet: View {
                 .foregroundStyle(PlanForm.ink)
                 .frame(width: 26, height: 26)
                 .overlay {
-                    Circle().strokeBorder(PlanForm.ink.opacity(focus == .close ? 0.9 : 0.35), lineWidth: 1)
+                    Circle().strokeBorder(PlanForm.ink.opacity(focus == .closeMark ? 0.9 : 0.35), lineWidth: focus == .closeMark ? 1.5 : 1)
                 }
                 .contentShape(Circle())
         }
         .buttonStyle(PressableStyle())
+        .focused($focus, equals: .closeMark)
         .accessibilityLabel("Close the climb sheet")
         .help("Close (Esc)")
     }
