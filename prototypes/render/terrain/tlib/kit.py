@@ -22,7 +22,7 @@ CULTURES = dict(
                   win="slats", extras=("upswept",)),
     korean=dict(roof="giwa", pitch=0.70, wall_h=0.42, storeys=1, timber=False, front=0.40, eave=0.12,
                 win="lattice", extras=("upswept", "pale_ridge")),
-    alpine=dict(roof="gable", pitch=0.55, wall_h=0.78, storeys=3, timber=True, front=0.55, eave=0.12,
+    alpine=dict(roof="gable", pitch=0.78, wall_h=0.78, storeys=3, timber=True, front=0.55, eave=0.14,
                 win="rows", extras=("balcony", "stone_base", "chimney")),
     nepali=dict(roof="hip_low", pitch=0.35, wall_h=0.62, storeys=2, timber=False, front=0.45, eave=0.06,
                 win="small", extras=("flags",)),

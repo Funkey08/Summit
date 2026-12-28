@@ -28,7 +28,7 @@ from geo import destination, elevation_angle, inverse  # noqa: E402
 REPO = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 MEDIA = os.environ.get("TRAIL_MEDIA")
 SCRATCH = os.environ.get("TRAIL_SCRATCH", "/Users/fmava/.hermes/cache/scratch/summit-night/T-terrain-1228/trail")
-MODS = {"fuji": "fuji", "matterhorn": "matterhorn", "kilimanjaro": "kilimanjaro", "everest": "everest",
+MODS = {"fuji": "fuji", "matterhorn": "matterhorn_ref", "kilimanjaro": "kilimanjaro", "everest": "everest",
         "ama-dablam": "ama_dablam", "table-mountain": "table_mountain", "half-dome": "half_dome",
         "rainier": "rainier", "denali": "denali", "aoraki": "aoraki", "mount-kenya": "mount_kenya", "teide": "teide",
         "kinabalu": "kinabalu", "diamond-head": "diamond_head", "grouse-mountain": "grouse_mountain"}
@@ -102,6 +102,7 @@ def capture(pid):
 
     T.render = render
     T.squash_land = squash
+    os.environ["TRAIL_CAPTURE"] = "1"                    # tlib.motion.save: no manifests from the replay
     modname = MODS.get(pid, pid.replace("-", "_"))      # night 12-28: new peaks need no MODS entry
     mod = importlib.import_module(modname)
     sys.argv = [modname, "app"]
