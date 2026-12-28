@@ -10,7 +10,7 @@ import sys
 import sp
 
 INKS = {
-    "noon": dict(paper="#F2E8D0", Y="#F0BD48", R="#DE3B30", B="#3A8CCB", K="#1D2236"),
+    "noon": dict(paper="#FAF7F0", Y="#F0BD48", R="#DE3B30", B="#3A8CCB", K="#1D2236"),
     "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
 }
 
@@ -45,12 +45,8 @@ def scene(pr, tod, d):
             pr.line("K", [(x - 8, y - 3), (x, y + 1), (x + 8, y - 3)], 1.6)
     else:
         pr.rect("B", 0, 0, 1600, LIP, 0.42)
-        pr.ellipse("B", 1200, 120, 50, val=0.0)
-        pr.ellipse("Y", 1200, 120, 50, val=1.0)
-        for i in range(12):
-            a = i * math.pi / 6
-            c, s_ = math.cos(a), math.sin(a)
-            pr.poly("Y", [(1200 + 64 * c - 6 * s_, 120 + 64 * s_ + 6 * c), (1200 + 86 * c, 120 + 86 * s_), (1200 + 64 * c + 6 * s_, 120 + 64 * s_ - 6 * c)], 1.0)
+        pr.ellipse("B", 1200, 120, 42, val=0.0)  # a plain printed sun disc (no clip-art rays)
+        pr.ellipse("Y", 1200, 120, 42, val=0.9)
         # alpine choughs (key plate)
         for (x, y) in [(980, 210), (1010, 196), (1040, 220), (1300, 260)]:
             pr.line("K", [(x - 8, y - 3), (x, y + 1), (x + 8, y - 3)], 1.6)
@@ -146,16 +142,14 @@ def scene(pr, tod, d):
     elif tod == "dawn":
         pr.poly("R", crest + crest_lo, 0.3)
     # Theodul glacier shoulder at the foot (paper) with blue crevasse lines
-    gl = [(470, 610), (560, 585), (660, 598), (760, 590), (860, 612), (900, 660), (440, 660)]
+    gl = [(470, 610), (560, 585), (660, 598), (760, 590), (860, 612), (905, 680), (930, 740), (430, 740)]
     gl = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in gl]
     for k in ("B", "R", "Y", "K"):
         pr.poly(k, gl, 0.0)
     pr.poly("B", gl, 0.15 if not night else 0.7)
     if night:
         pr.poly("R", gl, 0.9)
-    for i in range(6):
-        x = 500 + i * 60
-        pr.line("B", [(x, 625), (x + 24, 640)], 2.0, 0.6)
+    # (the six parallel crevasse ticks read as pasted dashes; the glacier now runs down behind the lake bank)
     # Hörnli hut on the ridge foot (key with windows)
     hux, huy = sx + 84, 588
     if night:
