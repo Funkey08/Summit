@@ -104,15 +104,33 @@ def containers(s, x0, y, n, rng, cols):
 
 
 def hagglunds(s, P, x, y, sc, body, night):
-    """A Hagglunds BV206: two boxy cabs linked, on dark track bands, windows as a dark strip."""
+    """A Hagglunds BV206 (nose to the left): two boxy cabs on rubber tracks with rounded ends, joined by the
+    articulation; each cab has a lit upper body and a shaded lower band, the front cab a raked windscreen, the
+    rear one a roof rack; windows as one dark strip."""
     dark = P.deep("rock")
-    for (dx, L, hh) in ((0, 34, 17), (38, 28, 15)):
+    shade = g.mix(body, "#000000", 0.28) if not night else P.ink("wall", 2)
+    glass = "#2a3448" if not night else P.ink("rock", 2)
+    for i, (dx, L, hh) in enumerate(((0, 34, 17), (38, 28, 15))):
         x0 = x + dx * sc
-        s.rect(x0, y - 7 * sc, L * sc, 7 * sc, dark)                       # track
-        s.p(g.path([(x0 + 1 * sc, y - 7 * sc), (x0 + (L - 1) * sc, y - 7 * sc), (x0 + (L - 1) * sc, y - (7 + hh) * sc),
-                    (x0 + 5 * sc, y - (7 + hh) * sc), (x0 + 1 * sc, y - (7 + hh * 0.5) * sc)]), body)
-        s.rect(x0 + 6 * sc, y - (5 + hh) * sc, (L - 10) * sc, 4.5 * sc, "#2a3448" if not night else P.ink("rock", 2))
-    s.rect(x + 34 * sc, y - 12 * sc, 4 * sc, 3 * sc, dark)
+        r = 3.5 * sc
+        # the track: one band with rounded ends
+        s.p(f"M{x0 + r:.1f},{y - 7 * sc:.1f} L{x0 + L * sc - r:.1f},{y - 7 * sc:.1f} "
+            f"A{r:.1f},{r:.1f} 0 0 1 {x0 + L * sc - r:.1f},{y:.1f} L{x0 + r:.1f},{y:.1f} "
+            f"A{r:.1f},{r:.1f} 0 0 1 {x0 + r:.1f},{y - 7 * sc:.1f} Z", dark)
+        top = y - (7 + hh) * sc
+        nose = 6 if i == 0 else 2
+        s.p(g.path([(x0 + 1 * sc, y - 7 * sc), (x0 + (L - 1) * sc, y - 7 * sc), (x0 + (L - 1) * sc, top),
+                    (x0 + nose * sc, top), (x0 + 1 * sc, y - (7 + hh * 0.45) * sc)]), body)
+        s.rect(x0 + 1 * sc, y - 12 * sc, (L - 2) * sc, 5 * sc, shade)
+        # windows: a raked windscreen on the front cab, a straight strip on the rear
+        wy = top + 2.5 * sc
+        if i == 0:
+            s.p(g.path([(x0 + (nose + 1.2) * sc, wy), (x0 + (L - 4) * sc, wy), (x0 + (L - 4) * sc, wy + 5 * sc),
+                        (x0 + (nose - 1.6) * sc, wy + 5 * sc)]), glass)
+        else:
+            s.rect(x0 + 4 * sc, wy, (L - 8) * sc, 5 * sc, glass)
+            s.rect(x0 + 3 * sc, top - 3 * sc, (L - 6) * sc, 3 * sc, dark)    # roof rack
+    s.rect(x + 34 * sc, y - 12 * sc, 4 * sc, 3.5 * sc, dark)                  # articulation
 
 
 def penguin(s, P, x, y, h, facing=1, night=False):
