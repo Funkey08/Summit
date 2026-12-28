@@ -359,6 +359,30 @@ def scene(pr, tod, d):
             pr.ellipse("Y", tx, ty, 2.4, val=1.0)
             pr.ellipse("K", tx, ty, 2.4, val=0.0)
             pr.ellipse("B", tx, ty, 2.4, val=0.0)
+    # trekkers in bright down jackets with packs, climbing toward the cairn (left), and mani stones
+    for (tx_, tb_, s_, jk) in [(420, 742, 1.45, {"R": 1.0}), (468, 736, 1.35, {"B": 1.0}), (505, 732, 1.25, {"Y": 1.0, "R": 0.5})]:
+        def T(u, v):
+            return (tx_ + u * s_, tb_ + v * s_)
+        pr.ellipse("K", tx_, tb_ - 38 * s_, 4.5 * s_, 5 * s_, 1.0)
+        jacket = [T(-8, -32), T(7, -32), T(8, -12), T(-8, -12)]
+        knock(jacket)
+        for k, v in (jk.items() if not night else {"K": 0.6}.items()):
+            pr.poly(k, jacket, v)
+        pr.poly("K", [T(-15, -32), T(-7, -32), T(-7, -16), T(-15, -18)], 1.0)  # pack (they walk left)
+        pr.poly("K", [T(-5, -12), T(-1, -12), T(-3, 0), T(-7, 0)], 1.0)
+        pr.poly("K", [T(1, -12), T(5, -12), T(7, 0), T(3, 0)], 1.0)
+        pr.line("K", [T(-11, 0), T(-12, -26)], 1.2)
+        if night:
+            pr.ellipse("Y", tx_ - 4 * s_, tb_ - 40 * s_, 2.6, 2.6, 1.0)
+    for (mx_, mb_) in [(205, 728), (232, 730), (258, 727)]:  # mani stones: flat slabs with carved paper lines
+        slab = [(mx_ - 13, mb_), (mx_ - 11, mb_ - 16), (mx_ + 12, mb_ - 18), (mx_ + 14, mb_)]
+        knock(slab)
+        pr.poly("B", slab, 0.55 if not night else 1.0)
+        pr.poly("R", slab, 0.25 if not night else 0.6)
+        pr.poly("K", slab, 0.25)
+        for j in range(2):
+            pr.rect("K", mx_ - 7, mb_ - 12 + j * 5, mx_ + 8, mb_ - 11 + j * 5, 0.0)
+            pr.rect("B", mx_ - 7, mb_ - 12 + j * 5, mx_ + 8, mb_ - 11 + j * 5, 0.0)
     # rhododendron-free scree: a few lichen flecks (yellow) for texture by marks, not noise
     for i in range(24):
         x, y = rng.uniform(0, 1600), rng.uniform(706, 760)
