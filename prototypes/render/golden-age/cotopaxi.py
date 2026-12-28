@@ -179,9 +179,7 @@ def cone(s, c):
     s.p(path([(x, crest(x) + 1) for x in range(int(SX + 12), int(SX + 288), 12)]
              + [(SX + 288, crest(SX + 288) + 5), (SX + 220, crest(SX + 220) + 40), (SX + 150, crest(SX + 150) + 66),
                 (SX + 80, crest(SX + 80) + 80), (SX + 30, crest(SX + 30) + 54)]), c["snow_sh"])
-    for (x0, dy, w) in [(SX - 120, 50, 60), (SX - 40, 72, 44), (SX + 70, 40, 50), (SX - 200, 30, 36)]:
-        y0 = crest(x0) + dy
-        s.p(path([(x0, y0), (x0 + w, y0 + w * 0.18), (x0 + w * 0.9, y0 + w * 0.26), (x0 - 4, y0 + 4)]), c["snow_sh"])
+    # (c1 polish: four thin crevasse wedges on the lit ice read as stray pale dashes at full size; dropped)
     # the flat crater rim: a short darker lip at the apex
     s.p(path([(SX - 18, crest(SX - 18) + 1), (SX + 22, crest(SX + 22) + 1), (SX + 16, SY + 6), (SX - 14, SY + 6)]),
         c["snow_sh"])
