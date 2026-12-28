@@ -105,15 +105,16 @@ def render(mode, out, OW, OH):
             for pts in [[(598, 200), (640, 214), (684, 236), (694, 400), (640, 400), (618, 300)],
                         [(950, 204), (1006, 214), (1054, 234), (1064, 400), (1000, 400), (978, 300)]]:
                 cv.drawPath(smooth_path(pts), paint(P['rock2']))
-            low = [(x, 0.25 * sky_y(x) + 0.75 * 336 + 10 * math.sin(x / 41) + 6 * math.sin(x / 13)) for x in range(-20, 1321, 12)]
+            low = [(x, 0.25 * sky_y(x) + 0.75 * 336 + 9 * math.sin(x / 97) + 4 * math.sin(x / 37 + 1)) for x in range(-20, 1321, 12)]
             cv.drawPath(smooth_path(low + [(1320, 560), (-20, 560)]), paint(mix(P['rock2'], P['hill2'], 0.6)))
             # snow: parallel to the skyline, deepest under the two summits, broad blunt tongues
             def depth(x):
                 d = 40
                 for cx, amp, wd in [(594, 48, 90), (946, 46, 110), (780, 16, 80), (1150, 14, 120), (420, 10, 100)]:
                     d += amp * math.exp(-((x - cx) / wd) ** 2)
-                d += 7 * math.sin(x / 29 + 1) + 5 * math.sin(x / 11.3 + 2) + 3 * math.sin(x / 5.1)
-                for cx, amp, wd in [(520, 12, 34), (660, 16, 40), (760, 10, 30), (870, 14, 36), (1020, 15, 40), (1130, 10, 30), (1230, 12, 34)]:
+                d += 5 * math.sin(x / 61 + 1) + 3 * math.sin(x / 23 + 2)
+                # a few broad tongues of different widths and depths (not an even lacy wave)
+                for cx, amp, wd in [(470, 14, 46), (650, 30, 96), (800, 12, 38), (880, 22, 64), (1040, 34, 120), (1190, 16, 52)]:
                     u = (x - cx) / wd
                     if abs(u) < 1:
                         d += amp * (0.5 + 0.5 * math.cos(math.pi * u))
@@ -310,10 +311,18 @@ def render(mode, out, OW, OH):
     circle(cv, px + 1, py - 51, 6, P['skin'])
     oval(cv, px + 1, py - 56, 7.5, 2.6, P['person'][2])
 
-    # the Reflection Island jetty: weathered timber deck with posts and braced rails, visitors and a kea on the rail
-    jx0, jy = 880, 724
-    poly(cv, [(jx0, jy), (1300, jy - 8), (1300, 820), (jx0 - 60, 820)], P['wood2'])
-    poly(cv, [(jx0, jy), (1300, jy - 8), (1300, jy + 6), (jx0 - 4, jy + 14)], P['wood'])
+    # the Reflection Island jetty: a timber pier running out from the right bank on piles, seen from the side,
+    # kept above the bottom 90 px (the plan-line strip stays calm water)
+    jx0, jy = 860, 690
+    spoly(cv, [(1130, 716), (1190, 694), (1300, 672), (1320, 820), (1250, 820), (1180, 760)], P['flax2'])
+    for k in range(10):  # piles with short broken reflections
+        x = jx0 + 8 + k * 46
+        yy = jy - 8 * (x - jx0) / 420
+        rect(cv, x - 3, yy + 14, 6, 26, P['wood3'])
+        rrect(cv, x - 2.5, yy + 44, 5, 8, 1, P['wood3'], 0.45)
+        rrect(cv, x - 2, yy + 56, 4, 5, 1, P['wood3'], 0.25)
+    poly(cv, [(jx0, jy), (1300, jy - 8), (1300, jy + 6), (jx0, jy + 14)], P['wood'])
+    poly(cv, [(jx0, jy + 14), (1300, jy + 6), (1300, jy + 16), (jx0, jy + 24)], P['wood2'])
     for k in range(9):
         x = jx0 + 6 + k * 52
         yy = jy - 8 * (x - jx0) / 420
@@ -323,8 +332,10 @@ def render(mode, out, OW, OH):
             line(cv, [(x, yy - 44), (nx, ny - 44)], P['wood'], 4)
             line(cv, [(x, yy - 22), (nx, ny - 22)], P['wood'], 3)
             line(cv, [(x + 2, yy - 4), (nx - 2, ny - 42)], P['wood2'], 2.4)
-    for k in range(9):  # deck boards
-        line(cv, [(jx0 - 6 * k, jy + 14 + k * 11), (1300, jy + 6 + k * 13)], P['wood3'], 1.2, 0.6)
+    for k in range(24):  # plank ends on the fascia
+        x = jx0 + 10 + k * 18
+        yy = jy + 14 - 8 * (x - jx0) / 420
+        line(cv, [(x, yy + 1), (x, yy + 9)], P['wood3'], 1.0, 0.6)
     # NZ flag on the jetty's corner post
     fx, fy = 900, jy - 150
     line(cv, [(fx - 2, fy - 2), (fx - 2, jy - 6)], P['wood3'], 2.6)
@@ -353,9 +364,9 @@ def render(mode, out, OW, OH):
         if lamp and P['lamp']:
             circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 3.2 * sc, P['lamp'], 0.2)
             circle(cv, x + 1.5 * sc, yb - 21.5 * sc, 1.2 * sc, P['lamp'])
-    person(980, jy + 30, 2.6, P['person'][0], P['person'][2], lamp=True)
-    person(1030, jy + 34, 2.4, P['person'][3], P['person'][1], lamp=True)
-    person(1052, jy + 38, 1.7, P['person'][2], P['person'][0])
+    person(960, jy + 10, 2.6, P['person'][0], P['person'][2], lamp=True)
+    person(1010, jy + 9, 2.4, P['person'][3], P['person'][1], lamp=True)
+    person(1034, jy + 9, 1.7, P['person'][2], P['person'][0])
     # kea on the rail: olive parrot with a hooked beak and an orange underwing
     kx, ky = 1140, jy - 52
     cv.save()
@@ -369,8 +380,8 @@ def render(mode, out, OW, OH):
     poly(cv, [(kx - 2, ky - 6), (kx - 8, ky - 2), (kx + 2, ky - 2)], P['kea_u'])
     cv.restore()
     # tree ferns and flax on the right bank behind the jetty
-    tree_fern(1236, 700, 165, 4)
-    flax(1180, 734, 70, 5)
+    tree_fern(1250, 690, 165, 4)
+    flax(1196, 704, 70, 5)
     tx, ty = 1222, 526
     oval(cv, tx, ty, 7, 5, P['duck'] if not night else P['kea2'])
     circle(cv, tx + 6, ty - 5, 3.6, P['duck'] if not night else P['kea2'])
