@@ -343,18 +343,39 @@ def foreground(img, tod, s, mo):
     # bigleaf maple, right edge
     forests.tree(dr, 0.97 * W, gy(0.97 * W) + 6 * s, 170 * s, "broadleaf", R["forest_broadleaf"], SUN,
                  np.random.default_rng(9), s)
-    # totem pole: carved red cedar with black/red/turquoise formline bands and spread wings on top
-    tx, tb, th = 0.2 * W, gy(0.2 * W) + 6 * s, 120 * s
+    # totem pole: carved red cedar, three stacked crest figures (bear, frog, raven) in black/red/turquoise
+    # formline: each figure a broad face (wider than the pole) with ovoid eyes, a red mouth and a brow; the
+    # thunderbird on top with spread wings
+    tx, tb, th = 0.2 * W, gy(0.2 * W) + 6 * s, 130 * s
     wood = (150, 84, 58) if not nightm else (46, 34, 56)
+    black, red, teal = [(28, 34, 40), (180, 52, 44), (40, 150, 150)] if not nightm else [(14, 14, 30), (54, 30, 56), (30, 50, 70)]
+    eye = (240, 236, 220) if not nightm else (90, 90, 130)
     dr.rectangle([tx - 7 * s, tb - th, tx + 7 * s, tb], fill=wood)
-    bands = [(28, 34, 40), (180, 52, 44), (40, 150, 150)] if not nightm else [(14, 14, 30), (54, 30, 56), (30, 50, 70)]
-    for i, f in enumerate(np.linspace(0.08, 0.85, 8)):
-        y = tb - th * f
-        dr.rectangle([tx - 7 * s, y - 6 * s, tx + 7 * s, y], fill=bands[i % 3])
-        dr.ellipse([tx - 3 * s, y - 4 * s, tx - 0.5 * s, y - 1.5 * s], fill=(240, 236, 220) if not nightm else (90, 90, 130))
-        dr.ellipse([tx + 0.5 * s, y - 4 * s, tx + 3 * s, y - 1.5 * s], fill=(240, 236, 220) if not nightm else (90, 90, 130))
-    dr.polygon([(tx - 26 * s, tb - th + 4 * s), (tx, tb - th - 6 * s), (tx + 26 * s, tb - th + 4 * s), (tx, tb - th + 2 * s)],
-               fill=bands[0])
+    for i, (f, hd) in enumerate([(0.0, 34), (0.3, 30), (0.56, 28)]):
+        y0 = tb - th * f
+        y1 = y0 - hd * s
+        hw = (11 - i) * s
+        dr.rectangle([tx - hw, y1, tx + hw, y0], fill=wood)                          # the figure's head/body
+        dr.rectangle([tx - hw, y1, tx + hw, y1 + 5 * s], fill=black)                 # brow
+        for sx in (-1, 1):                                                           # ovoid eyes
+            dr.ellipse([tx + sx * hw * 0.55 - 3.5 * s, y1 + 6 * s, tx + sx * hw * 0.55 + 3.5 * s, y1 + 12 * s], fill=black)
+            dr.ellipse([tx + sx * hw * 0.55 - 1.5 * s, y1 + 7.5 * s, tx + sx * hw * 0.55 + 1.5 * s, y1 + 10.5 * s], fill=eye)
+        dr.rectangle([tx - hw * 0.6, y1 + hd * s * 0.62, tx + hw * 0.6, y1 + hd * s * 0.62 + 4 * s], fill=red)   # mouth
+        dr.rectangle([tx - 2 * s, y1 + 12 * s, tx + 2 * s, y1 + hd * s * 0.55], fill=teal)                      # nose/beak
+        dr.rectangle([tx - hw - 3 * s, y0 - 8 * s, tx - hw, y0 - 2 * s], fill=teal if i % 2 else red)          # paws
+        dr.rectangle([tx + hw, y0 - 8 * s, tx + hw + 3 * s, y0 - 2 * s], fill=teal if i % 2 else red)
+    # thunderbird on top: spread wings (black with red and turquoise feather bands), head with a curved beak
+    yt = tb - th
+    for sx in (-1, 1):
+        dr.polygon([(tx, yt + 6 * s), (tx + sx * 34 * s, yt - 4 * s), (tx + sx * 34 * s, yt + 4 * s), (tx + sx * 8 * s, yt + 14 * s)],
+                   fill=black)
+        dr.polygon([(tx + sx * 12 * s, yt + 7 * s), (tx + sx * 30 * s, yt + 1 * s), (tx + sx * 30 * s, yt + 4 * s),
+                    (tx + sx * 14 * s, yt + 10 * s)], fill=red)
+        dr.rectangle([tx + sx * 30 * s - (4 * s if sx > 0 else 0), yt - 3 * s, tx + sx * 30 * s + (0 if sx > 0 else 4 * s), yt + 4 * s],
+                     fill=teal)
+    dr.rectangle([tx - 6 * s, yt - 4 * s, tx + 6 * s, yt + 16 * s], fill=wood)
+    dr.ellipse([tx - 2 * s, yt, tx + 2 * s, yt + 4 * s], fill=eye)
+    dr.polygon([(tx - 2 * s, yt + 6 * s), (tx + 2 * s, yt + 6 * s), (tx, yt + 14 * s)], fill=red)
     # Brockton Point lighthouse on the seawall: square white tower on an arch, red lantern + gallery
     lx, lb = 0.8 * W, float(np.interp(0.8 * W, xs, path_top))
     white = (244, 242, 236) if not nightm else (124, 126, 176)
