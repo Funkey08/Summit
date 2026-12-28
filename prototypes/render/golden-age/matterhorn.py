@@ -137,7 +137,7 @@ def build(mode, W, H):
     # g-details-a: litho crayon grain down the east face's fall lines, under the snow ledges (one grain with the
     # redrawn foreground)
     import kit_posters as _kp
-    _kp.crayon(s, east, (sx - 360, sy + 40, sx + 340, sy + 440), c["east_dark"], 701, step=14, ln=(22, 44), wd=3.2,
+    _kp.crayon(s, east, (0, sy + 40, sx + 340, sy + 480), c["east_dark"], 701, step=14, ln=(22, 44), wd=3.2,
                slope=-0.17, density=0.3)
     y = sy + 78
     while y < sy + 380:
@@ -245,7 +245,7 @@ def build(mode, W, H):
     sc = s.clip(sd)
     s.add(f'<g clip-path="url(#{sc})"><path d="{path([(1000, 772), (1180, 740), (1400, 700), (1600, 660), (1600, 800), (1000, 800)])}" fill="{c["slope2"]}"/></g>')
     kp.crayon(s, sd, (1000, 640, 1600, 775), c["slope2"], 821, step=9, ln=(8, 16), slope=-0.2, density=0.6)
-    for k, (rx, rw, rh) in enumerate([(1060, 16, 8), (1240, 22, 10)]):
+    for k, (rx, rw, rh) in enumerate([]):  # (slope stones read as tiny huts with a window; dropped)
         kp.rock(s, rx, WATER - 4 - (rx - 1020) * 0.08, rw, rh, K, 830 + k, L, tufts=False, cracks=1, shadow=False)
 
     def ry(x):

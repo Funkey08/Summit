@@ -33,7 +33,7 @@ INKS = {
         alp=["#8c9846", "#77843c", "#606d36", "#4b5830"],
         turf=["#727e3a", "#5d6930", "#485229", "#343c20"],
         rock=["#bcc4b2", "#8e988c", "#646c7c", "#40465a"],
-        lichen=["#c8c07a", "#9a9258"],
+        lichen=["#c2c49a", "#9a9258"],
         mason=["#f6f0e2", "#ddd5c6", "#b4b2bc", "#8a8a98"],
         timber=["#8c5634", "#6a3e26", "#4a2c22", "#2e1c1a"],
         slab=["#b0aca6", "#8c8a8c", "#686874", "#4a4a56"],
@@ -203,7 +203,18 @@ def tiered_conifer(s, x, y, h, R, T, seed, L=-1, w=0.36, tiers=None, trunk=True)
         left = [(2 * x - px, py) for px, py in right[1:][::-1]]
         s.p(path(right + left), R[2])
         half = right if L > 0 else [(2 * x - px, py) for px, py in right]
-        s.p(path(half + [(x, y + 1)]), R[0])
+        s.p(path(half + [(x, y + 1)]), R[1])
+        # Cardinaux chevron stand (researcher notes rule 1, src-3): the top tiers carry lit inverted-V chevrons,
+        # the brightest on top, so the stand reads as many lit tips over a dark mass
+        for i, ink in ((0, R[0]), (1, R[0]), (2, R[1])):
+            if i >= n - 1:
+                break
+            t = (i + 1) / n
+            yt = y - h + h * t - h / n * 0.55
+            ww = hw * (0.3 + 0.7 * t) * 0.9
+            th = 2.8
+            s.p(path([(x - ww, yt + h / n * 0.5), (x, yt - 1), (x + ww, yt + h / n * 0.5), (x + ww - 1.6, yt + h / n * 0.5 + th * 0.6),
+                      (x, yt - 1 + th), (x - ww + 1.6, yt + h / n * 0.5 + th * 0.6)]), ink)
         return
     if trunk:
         s.p(path([(x - max(1.4, h * 0.02), y + 1), (x, y - h * 0.97), (x + max(1.4, h * 0.02), y + 1)]), T[2])
@@ -273,14 +284,15 @@ def rock(s, x, y, w, h, K, seed, L=-1, tufts=True, cracks=2, shadow=True):
     shade_poly = [ridge, tr if f > 0 else tl, rs if f > 0 else ls, rf if f > 0 else lf, (x + f * w * 0.05, y + 2)]
     s.p(path(shade_poly), R[2])
     s.p(path([ls if f > 0 else rs, tl, tr, ridge, (x - f * w * 0.3, y - h * 0.58)]), R[0])
-    for k in range(cracks):   # cracks: thin dark wedges running down the faces
+    for k in range(cracks):   # cracks: tapering dark wedges from the top edge down the face (never slits)
         cx_ = x + g.uniform(-0.3, 0.3) * w
-        cy_ = y - h * g.uniform(0.45, 0.6)
-        ln = h * g.uniform(0.3, 0.5)
-        s.p(path([(cx_ - 1.3, cy_), (cx_ + 1.3, cy_), (cx_ + g.uniform(-4, 4) + 0.4, cy_ + ln), (cx_ + g.uniform(-4, 4) - 0.6, cy_ + ln * 0.9)]), R[3])
-    if w > 40 and g.random() < 0.7:   # a lichen patch on the lit top
+        cy_ = y - h * g.uniform(0.62, 0.8)
+        ln = h * g.uniform(0.45, 0.7)
+        ex = cx_ + g.uniform(-0.35, 0.35) * ln
+        s.p(path([(cx_ - 1.7, cy_), (cx_ + 1.7, cy_ - 0.6), ((cx_ + ex) / 2 + 0.9, cy_ + ln * 0.5), (ex, cy_ + ln)]), R[3])
+    if w > 40 and g.random() < 0.7:   # a lichen crust on the lit top: ragged, low contrast
         lx, ly = x - f * w * 0.12, y - h * 0.82
-        s.p(smooth_path([(lx - 6, ly), (lx - 2, ly - 3), (lx + 7, ly - 2), (lx + 5, ly + 2.5), (lx - 3, ly + 2.5)]), K["lichen"][0])
+        s.p(path([(lx - 7, ly + 0.5), (lx - 4, ly - 2.5), (lx - 1, ly - 1), (lx + 3, ly - 3), (lx + 8, ly - 0.5), (lx + 4, ly + 2.5), (lx - 1, ly + 1.5), (lx - 4, ly + 2.8)]), K["lichen"][0])
     if tufts:
         for k in range(g.randint(2, 4)):
             tx = x + g.uniform(-0.55, 0.55) * w
