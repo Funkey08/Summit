@@ -1,4 +1,3 @@
-import AppKit
 import SummitCore
 import SummitScene
 import SwiftUI
@@ -31,23 +30,6 @@ enum PlanForm {
     static let flagHeight: CGFloat = 11
     /// A circled choice's ring reaches this far past its word on each side.
     static let ringPad: CGFloat = 6
-
-    /// Column starts (ring edges, from the row's pulled-in left edge) for options spread over the
-    /// value line: the set-off words fill it, and the minutes and seasons take the same columns.
-    /// Each column is as wide as its widest option over all the rows, so a long season word never
-    /// runs into the next column.
-    static func grid(_ rows: [[String]]) -> [CGFloat] {
-        let font = NSFont(name: "AvenirNext-DemiBold", size: 12.5) ?? .systemFont(ofSize: 12.5, weight: .semibold)
-        let n = rows.map(\.count).max() ?? 0
-        let labels = (0..<n).map { i in rows.compactMap { i < $0.count ? $0[i] : nil } }
-        let widths = labels.map { col in
-            (col.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 0) + 2 * ringPad
-        }
-        let line = width - 2 * margin - labelWidth + 2 * ringPad
-        let gap = labels.count > 1 ? max(2, (line - widths.reduce(0, +)) / CGFloat(labels.count - 1)) : 0
-        var x: CGFloat = 0
-        return widths.map { w in defer { x += w + gap }; return x }
-    }
 
     /// The peak's position in tiny print for the sheet's corner ("35.3606° N  138.7274° E").
     static func coordinates(_ m: Mountain) -> String {
@@ -119,12 +101,6 @@ struct CircledChoices<ID: Hashable>: View {
     var spacing: CGFloat = 2
     /// The group's name for VoiceOver ("Minutes", "Set off", "Season").
     var title: String = ""
-    /// Spread the options over the whole ruled line (first at the column, last at the rule's end),
-    /// so no row stops halfway with an empty right half.
-    var spread = false
-    /// Or set each option at a shared column (``PlanForm/grid(_:)``), so the rows' choices stand
-    /// in one grid instead of ragged runs.
-    var columns: [CGFloat]? = nil
     var choose: (ID) -> Void
     @Namespace private var ns
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -132,14 +108,10 @@ struct CircledChoices<ID: Hashable>: View {
     static var ringHeight: CGFloat { 24 }
 
     var body: some View {
-        HStack(spacing: spread || columns != nil ? 0 : spacing) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                if let c = columns, i + 1 < items.count, i + 1 < c.count {
-                    choice(item).frame(width: c[i + 1] - c[i], alignment: .leading)
-                } else {
-                    if spread && i > 0 { Spacer(minLength: spacing) }
-                    choice(item)
-                }
+        // Compact rhythm: each option at its natural width, one even gap between them.
+        HStack(spacing: spacing) {
+            ForEach(items, id: \.id) { item in
+                choice(item)
             }
         }
         .accessibilityElement(children: .contain)

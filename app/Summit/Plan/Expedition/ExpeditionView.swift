@@ -633,33 +633,29 @@ struct PlanTicket: View {
                         }
                         .padding(.leading, 4)
                     }
-                    // The pager sits with the peak it pages, not at the far end of the line.
+                    Spacer(minLength: 8)
                     PeakStepper(onPaper: true, cream: false)
-                        .padding(.leading, 6)
-                    Spacer(minLength: 0)
+                        .padding(.trailing, -6)
                 }
             }
             FormRow(label: "Minutes", compact: compact) {
                 CircledChoices(items: Durations.all.map { .init(id: $0, label: "\($0)", help: "\($0) minutes", spoken: "\($0) minutes") },
-                               selection: model.plan.minutes, spacing: 6, title: "Minutes", spread: m == nil,
-                               columns: m.map { Self.formGrid($0) }) { model.selectDuration($0) }
-                    .padding(.horizontal, -PlanForm.ringPad)
+                               selection: model.plan.minutes, spacing: 6, title: "Minutes") { model.selectDuration($0) }
+                    .padding(.leading, -PlanForm.ringPad)
             }
             if let m {
                 FormRow(label: "Set off", compact: compact) {
-                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 2, title: "Set off",
-                                   columns: Self.formGrid(m)) { t in
+                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 4, title: "Set off") { t in
                         model.look.timeOfDay = t
                     }
-                    .padding(.horizontal, -PlanForm.ringPad)
+                    .padding(.leading, -PlanForm.ringPad)
                 }
                 if SeasonRule.applies(to: m) {
                     FormRow(label: "Season", compact: compact) {
-                        CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6, title: "Season",
-                                       columns: Self.formGrid(m)) { s in
+                        CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6, title: "Season") { s in
                             model.look.season = s == SeasonRule.typical(for: m) ? nil : s
                         }
-                        .padding(.horizontal, -PlanForm.ringPad)
+                        .padding(.leading, -PlanForm.ringPad)
                     }
                 }
             }
@@ -696,13 +692,6 @@ struct PlanTicket: View {
         .padding(.bottom, compact ? 16 : 20)
         .frame(width: PlanForm.width)
         .background { FormPaper() }
-    }
-
-    /// One column grid for the form's circled rows (minutes, set off, season).
-    static func formGrid(_ m: Mountain) -> [CGFloat] {
-        PlanForm.grid([Durations.all.map { "\($0)" },
-                       LookControls.timeChoices(m).map(\.label),
-                       LookControls.seasonChoices(m).map(\.label)])
     }
 
     /// Begin on the form: the sheet's one accent, a flat accent block with ink type
