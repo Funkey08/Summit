@@ -569,7 +569,7 @@ def denali(V, p, tod):
     # caribou on the left knoll
     cb = V.place(_caribou(9.5, 1), 0.15, K.ground(pl, 0.16) + 0.004) + \
         V.place(_caribou(8.0, -1), 0.225, K.ground(pl, 0.225) + 0.004)
-    out.append(("poly", cb, T(tod, "#4a3624", "#141a40", "#3a2838")))
+    out.append(("poly", cb, T(tod, "#4a3624", "#3a4486", "#3a2838")))   # moonlit at night (was lost on the knoll)
     # the park road (gravel) across the right knoll with the green park bus
     ru = np.linspace(0.6, 1.03, 30)
     rv = np.array([K.ground(pr, float(u_)) + 0.012 + 0.01 * (u_ - 0.6) for u_ in ru])
