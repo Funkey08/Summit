@@ -184,7 +184,20 @@ enum BackdropTone {
             // The picture covers the whole window, so its own skyline replaces the Colour Block scene's
             // (whose ridges are drawn elsewhere and squeezed titles to 40 pt, e.g. Matterhorn); a column
             // where the picture shows no land keeps the scene's.
-            for x in 0..<w { if let j = jumps[x] { sky[x] = CGFloat(j.y) / scale } }
+            var pic = jumps.map { $0.map { CGFloat($0.y) } }
+            // At night, stars with their glow pass the 3-row test and one star column squeezed every night
+            // title (to the top 12 px): drop land features narrower than 7 columns (28 pt) by an opening of
+            // the skyline (max then min over +-3 columns). Days keep the raw skyline.
+            var topLum = 0.0
+            for x in 0..<w { let i = x * 4; topLum += Double(px[i]) + Double(px[i + 1]) + Double(px[i + 2]) }
+            if topLum / Double(w * 3) < 90 {
+                let raw = pic.map { $0 ?? CGFloat(h) }
+                let r = 3
+                let mx = (0..<w).map { i in raw[max(0, i - r)...min(w - 1, i + r)].max()! }
+                let op = (0..<w).map { i in mx[max(0, i - r)...min(w - 1, i + r)].min()! }
+                pic = op.map { $0 >= CGFloat(h) ? nil : $0 }
+            }
+            for x in 0..<w { if let y = pic[x] { sky[x] = y / scale } }
         }
         var imageMoon: CGRect?
         if paintedLook {
