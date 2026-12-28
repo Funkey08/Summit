@@ -24,7 +24,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
-
+from tlib import kit  # noqa: E402
 LAYERS = {}          # name -> kind/period/path note (motion layers are drawn by their own functions below)
 
 
@@ -208,6 +208,26 @@ def repaint_hill(img, sc, lab, ss, style):
     rk = ink("rock", np.zeros_like(tone))
     sel = cliff & rib[None, :] & (tone >= 1) & (np.arange(W)[None, :] > (sc.summit_x + 0.05) * W)
     arr[sel] = rk[sel]
+    # c2 (lead: crags need real structure): a lit top rim on the crag edge, and a pale scree apron fanning under
+    # the cliff foot (ref-3), tapered at both ends, with the Radical Road along its foot
+    crag = cliff & (np.arange(W)[None, :] > (sc.summit_x + 0.05) * W)
+    cols = np.nonzero(crag.any(axis=0))[0]
+    if len(cols) > 4:
+        rows_ = np.arange(H)[:, None]
+        bot = np.where(crag.any(axis=0), H - 1 - np.argmax(crag[::-1], axis=0), -1)
+        topr = np.where(crag.any(axis=0), np.argmax(crag, axis=0), -1)
+        c0, c1 = cols.min(), cols.max()
+        u = np.clip((np.arange(W) - c0) / max(1, c1 - c0), 0, 1)
+        ln = (0.03 * H * np.sin(np.pi * u) ** 0.6 * (0.8 + 0.2 * np.sin(np.arange(W) / (0.02 * W)))).astype(int)
+        ap = (rows_ > bot[None, :]) & (rows_ <= (bot + ln)[None, :]) & (bot[None, :] > 0) & terr
+        scol = np.array(c["scree"], np.float32)
+        arr[ap & (tone >= 2)] = scol.astype(np.uint8)
+        arr[ap & (tone < 2)] = (scol * 0.86).astype(np.uint8)
+        rd = (rows_ > (bot + ln)[None, :]) & (rows_ <= (bot + ln + max(2, int(2 * ss)))[None, :]) & \
+            (bot[None, :] > 0) & terr & (ln[None, :] > 3)
+        arr[rd] = _mix(c["scree"], (255, 255, 255), 0.3)
+        rim = (rows_ >= topr[None, :]) & (rows_ < (topr + max(2, int(2 * ss)))[None, :]) & (topr[None, :] >= 0) & crag
+        arr[rim] = ink("rock", np.full_like(tone, 2))[rim]
     # the Radical Road: a pale path along the foot of the scree apron
     foot = scree & ~np.roll(scree, -max(1, int(ss)), axis=0)
     foot = ndi.binary_dilation(foot, structure=np.ones((max(1, int(ss)), 1), bool))
@@ -284,6 +304,35 @@ def bh(yb, H):
     return H * 0.27 * (yb / H - HY + 0.04)
 
 
+def kit_inks(c):
+    """The scene's sandstone/slate as kit inks (wall/roof/wood ramps dark->lit, trim, opening, accent); the
+    roof's lit plane reuses the slate mid (no new ink: check.py ink budget)."""
+    st, sl = c["stone"], c["slate"]
+    return dict(wall=list(st), roof=[sl[0], sl[1], sl[1]], wood=list(st),
+                trim=c["chimney"], opening=c["window"], accent=c["chimney"],
+                lit=c.get("lit_window") or c["window"])
+
+
+# day: flat facades (taste.md: 'Victoria Peak and Diamond Head skylines were the ideal (flat facades, few colours)';
+# check.py: every small day window ringed by AA slivers was a speck); night keeps the lit window rows
+kit.CULTURES["british_day"] = dict(kit.CULTURES["british"], win="door")
+
+
+def abbey(dr, x, yb, s, c):
+    """Holyrood Abbey: the roofless nave's west gable with a tall pointed (lancet) window and two buttresses,
+    a broken side wall running back."""
+    st = c["stone"]
+    w, h = 0.55 * s, 0.85 * s
+    dr.polygon([(x + w, yb), (x + w, yb - h * 0.55), (x + w + 0.5 * s, yb - h * 0.45), (x + w + 0.5 * s, yb - h * 0.3),
+                (x + w + 0.62 * s, yb - h * 0.32), (x + w + 0.62 * s, yb)], fill=st[0])           # broken side wall
+    dr.polygon([(x, yb), (x, yb - h * 0.72), (x + w / 2, yb - h), (x + w, yb - h * 0.72), (x + w, yb)], fill=st[1])
+    lw = w * 0.26
+    dr.polygon([(x + w / 2 - lw / 2, yb - h * 0.12), (x + w / 2 - lw / 2, yb - h * 0.6), (x + w / 2, yb - h * 0.78),
+                (x + w / 2 + lw / 2, yb - h * 0.6), (x + w / 2 + lw / 2, yb - h * 0.12)], fill=c["window"])
+    for bx in (x - 0.05 * s, x + w - 0.02 * s):
+        dr.polygon([(bx, yb), (bx, yb - h * 0.62), (bx + 0.07 * s, yb - h * 0.66), (bx + 0.07 * s, yb)], fill=st[2])
+
+
 def tenement(dr, x0, yb, w, hgt, c, rng, night, lit_roof=True):
     """An Old Town tenement: ashlar facade (mid stone), a lit return wall on the sun side (right), a slate roof
     with a lit and a shaded plane, chimney stacks along the ridge, sash windows in storey rows."""
@@ -350,7 +399,7 @@ def tree_clump(dr, x, yb, s, c, rng):
     for cx, cy, r in crowns:
         dr.ellipse([cx - r * 0.55, cy - r * 0.95, cx + r * 0.85, cy + r * 0.25], fill=tr[1])
     for cx, cy, r in crowns:
-        if r > 0.022 * dr.im.size[1]:
+        if r > 0.05 * dr.im.size[1]:          # c2: caps only on the big framing crowns (cap rims were specks)
             dr.ellipse([cx - r * 0.1, cy - r * 0.9, cx + r * 0.7, cy - r * 0.2], fill=tr[2])
 
 
@@ -371,9 +420,9 @@ def palace(dr, x, yb, s, c, night, rng):
     fx, fy = x + 0.32 * s, yb - 0.98 * s - 0.26 * s
     dr.line([(fx, fy), (fx, fy - 0.3 * s)], fill=c["rail"], width=max(1, int(0.02 * s)))
     FLAG[:] = [fx, fy, s]                 # the cloth is drawn into its own motion layer (saltire_layer)
-    # windows in rows
+    # windows in rows (night only: lit rows; by day the long range reads as one flat facade)
     n = 14
-    for r in range(3):
+    for r in range(3 if night else 0):
         for k in range(n):
             wx = x + 0.4 * s + k * (w - 0.45 * s) / n
             wy = yb - h + 0.1 * s + r * 0.17 * s
@@ -457,15 +506,18 @@ def draw_town(img, sc, ss, style, night):
             yb = yb0 + rng.normal(0, 0.004 * H)
             hgt = bh(yb, H)
             # landmarks in the far tier, at the positions the refs give
-            if ti == 1 and x > 0.36 * W and "p" not in lm_done:
+            if ti == 2 and x > 0.36 * W and "p" not in lm_done:
                 lm_done.add("p")
-                palace(dr, x, yb, hgt * 1.3, c, night, rng)
-                x += hgt * 2.7
+                # c2 (lead: palace too small): Holyroodhouse at the near tier's house scale x1.9 with the roofless
+                # Holyrood Abbey nave gable beside it (the landmark pair), on an open lawn
+                abbey(dr, x, yb, hgt * 1.7, c)
+                palace(dr, x + hgt * 0.75, yb, hgt * 1.9, c, night, rng)
+                x += hgt * 4.6
                 continue
-            if ti == 1 and x > 0.49 * W and "q" not in lm_done:
+            if ti == 2 and x > 0.55 * W and "q" not in lm_done:
                 lm_done.add("q")
-                parliament(dr, x, yb, hgt * 1.1, c)
-                x += hgt * 1.9
+                parliament(dr, x, yb, hgt * 1.5, c)
+                x += hgt * 2.5
                 continue
             if ti == 1 and x > 0.58 * W and "e" not in lm_done:
                 lm_done.add("e")
@@ -481,9 +533,14 @@ def draw_town(img, sc, ss, style, night):
                 tree_clump(dr, x + hgt * 0.5, yb + 0.004 * H, hgt * 0.45, c, rng)
                 x += hgt * rng.uniform(0.6, 1.0)
                 continue
-            w = hgt * rng.uniform(0.7, 1.3)
-            tenement(dr, x, yb, w, hgt, c, rng, night)
-            x += w + hgt * 0.12 + (hgt * rng.uniform(0.0, 0.25) if rng.random() < 0.4 else 0)
+            w = hgt * (rng.uniform(1.5, 2.3) if ti <= 1 else rng.uniform(0.9, 1.5))   # far tiers: fewer, wider
+            # c2 (lead: scene-local tenement rows): the kit's british house in the scene's sandstone/slate inks,
+            # 3-5 storeys (Old Town tenements), gable ends alternating so rows are not repeats
+            kit.house(img, x + w / 2, yb, w, "british" if night else "british_day", kit_inks(c), sun="right",
+                      night=night, lit=0.68, rng=rng,
+                      flip=bool(rng.random() < 0.5), storeys=int(rng.integers(3, 6)))
+            dr = ImageDraw.Draw(img)
+            x += w + hgt * 0.06 + (hgt * rng.uniform(0.0, 0.25) if rng.random() < 0.4 else 0)
         if ti == 2:
             spire(dr, 0.18 * W, tiers[2] * H + 0.002 * H, bh(tiers[2] * H, H) * 1.05, c)
         if ti == 1:
@@ -496,7 +553,7 @@ def draw_town(img, sc, ss, style, night):
     py = 0.94 * H
     dr.rectangle([0, py, W, H], fill=c["wall"])
     dr.rectangle([0, py - 0.012 * H, W, py], fill=c["wall_top"])
-    for k in range(int(W / (0.04 * H))):
+    for k in range(0):          # c2: the vertical joints crossing the coursing line made a row of specks
         bx = k * 0.04 * H
         dr.line([(bx, py + 0.004 * H), (bx, H)], fill=_mix(c["wall"], (0, 0, 0), 0.12), width=max(1, int(ss)))
     for k in range(int(W / (0.06 * H)) + 1):          # coursing lines
