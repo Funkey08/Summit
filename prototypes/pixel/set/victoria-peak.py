@@ -172,7 +172,7 @@ class Scene:
                 for i in range(0, n, 1):
                     x = int(x0 + (x1 - x0) * i / max(1, n))
                     y = int(round(y0 + (y1 - y0) * i / max(1, n)))
-                    if rr.random() < 0.34 and y > self.ridge[x] + 2:
+                    if rr.random() < 0.26 and y > self.ridge[x] + 2:
                         w = 2 + int(rr.random() * 2)
                         h = 2 + int(rr.random() * 2)
                         rect(img, x, y - h, x + w, y, S[1] if not self.night else S[2])
