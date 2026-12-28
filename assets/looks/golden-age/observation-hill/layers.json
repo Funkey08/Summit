@@ -1,0 +1,267 @@
+{
+ "format": "summit-looks/2",
+ "size": [
+  2560,
+  1640
+ ],
+ "phases": {
+  "h12.00": {
+   "loop": 7.2,
+   "layers": [
+    {
+     "name": "back",
+     "file": "h12.00/back.jpg",
+     "x": 0,
+     "y": 0,
+     "w": 2560,
+     "h": 1640
+    }
+   ],
+   "sprites": [
+    {
+     "name": "plume",
+     "z": "back",
+     "frames": [
+      "h12.00/plume.png"
+     ],
+     "x": 480.0,
+     "y": 628.0,
+     "w": 400,
+     "h": 187,
+     "motion": {
+      "type": "breathe",
+      "amp": 0.07,
+      "anchor": [
+       0.5,
+       1.0
+      ],
+      "period": 2.4,
+      "phase": 0.939
+     }
+    },
+    {
+     "name": "flag-nz-pole",
+     "z": "back",
+     "frames": [
+      "h12.00/flag-nz-pole.png"
+     ],
+     "x": 2402.0,
+     "y": 1232.0,
+     "w": 25,
+     "h": 16,
+     "motion": {
+      "type": "bob",
+      "ax": 2,
+      "ay": 1.5,
+      "period": 0.9,
+      "phase": 0.468
+     }
+    },
+    {
+     "name": "hagglunds",
+     "z": "back",
+     "frames": [
+      "h12.00/hagglunds.png"
+     ],
+     "x": 240.0,
+     "y": 1368.0,
+     "w": 233,
+     "h": 85,
+     "motion": {
+      "type": "bob",
+      "ax": 22,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "name": "people",
+     "z": "back",
+     "frames": [
+      "h12.00/people.png"
+     ],
+     "x": 665.0,
+     "y": 1282.0,
+     "w": 862,
+     "h": 110,
+     "motion": {
+      "type": "bob",
+      "ax": 0,
+      "ay": 1.5,
+      "period": 1.8,
+      "phase": 0.365
+     }
+    },
+    {
+     "name": "skuas",
+     "z": "back",
+     "frames": [
+      "h12.00/skuas.png"
+     ],
+     "x": 1980.0,
+     "y": 494.0,
+     "w": 136,
+     "h": 53,
+     "motion": {
+      "type": "bob",
+      "ax": 34,
+      "ay": 10,
+      "period": 7.2,
+      "phase": 0.487
+     }
+    }
+   ]
+  },
+  "h21.00": {
+   "loop": 7.2,
+   "layers": [
+    {
+     "name": "back",
+     "file": "h21.00/back.jpg",
+     "x": 0,
+     "y": 0,
+     "w": 2560,
+     "h": 1640
+    }
+   ],
+   "sprites": [
+    {
+     "name": "plume",
+     "z": "back",
+     "frames": [
+      "h21.00/plume.png"
+     ],
+     "x": 480.0,
+     "y": 628.0,
+     "w": 400,
+     "h": 187,
+     "motion": {
+      "type": "breathe",
+      "amp": 0.07,
+      "anchor": [
+       0.5,
+       1.0
+      ],
+      "period": 2.4,
+      "phase": 0.939
+     }
+    },
+    {
+     "name": "flag-nz-pole",
+     "z": "back",
+     "frames": [
+      "h21.00/flag-nz-pole.png"
+     ],
+     "x": 2402.0,
+     "y": 1232.0,
+     "w": 25,
+     "h": 16,
+     "motion": {
+      "type": "bob",
+      "ax": 2,
+      "ay": 1.5,
+      "period": 0.9,
+      "phase": 0.468
+     }
+    },
+    {
+     "name": "hagglunds",
+     "z": "back",
+     "frames": [
+      "h21.00/hagglunds.png"
+     ],
+     "x": 240.0,
+     "y": 1368.0,
+     "w": 233,
+     "h": 85,
+     "motion": {
+      "type": "bob",
+      "ax": 22,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "name": "people",
+     "z": "back",
+     "frames": [
+      "h21.00/people.png"
+     ],
+     "x": 665.0,
+     "y": 1282.0,
+     "w": 862,
+     "h": 110,
+     "motion": {
+      "type": "bob",
+      "ax": 0,
+      "ay": 1.5,
+      "period": 1.8,
+      "phase": 0.365
+     }
+    },
+    {
+     "name": "skuas",
+     "z": "back",
+     "frames": [
+      "h21.00/skuas.png"
+     ],
+     "x": 1980.0,
+     "y": 494.0,
+     "w": 136,
+     "h": 53,
+     "motion": {
+      "type": "bob",
+      "ax": 34,
+      "ay": 10,
+      "period": 7.2,
+      "phase": 0.487
+     }
+    },
+    {
+     "name": "glints",
+     "z": "back",
+     "frames": [
+      "h21.00/glints.png"
+     ],
+     "x": 1984.0,
+     "y": 1408.0,
+     "w": 535,
+     "h": 181,
+     "motion": {
+      "type": "twinkle",
+      "period": 2.4,
+      "min": 0.25,
+      "max": 1.0,
+      "cells": [
+       [
+        288,
+        0,
+        72,
+        28,
+        0.877
+       ],
+       [
+        0,
+        28,
+        72,
+        28,
+        0.349
+       ],
+       [
+        504,
+        168,
+        31,
+        13,
+        0.79
+       ]
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "peak": "observation-hill",
+ "look": "golden-age"
+}

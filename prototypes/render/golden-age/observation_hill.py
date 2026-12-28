@@ -1,0 +1,263 @@
+"""Observation Hill (Ob Hill), Ross Island, Antarctica, from Hut Point Ridge above McMurdo Station, as a golden-age
+travel poster.
+
+Run: export GA_OUT=$NIGHT/renders/golden-age; nice uv run --with numpy --with pillow --with skia-python python observation_hill.py
+References: references/observation-hill/notes.md + ref-1 (the viewpoint: a straight-flanked dark cinder cone with a
+slightly rounded top, a long shoulder to the right, white fuel tanks on terraces at its foot, the station's boxy
+sheds and container yards in front, the flat white ice shelf to a very low horizon), ref-2/3 (tan and green sheds),
+ref-4 (tanks with people), ref-5 (late-summer: the cone nearly bare and black, snow only in gullies);
+_culture/notes.md (Scott's jarrah cross on the summit, orange/red vehicles, Weddell seals, Adelie penguins, Erebus
+with its plume, Scott Base's green huts, skuas; colours: black scoria, white snow, ice blue, USAP red parkas).
+
+Late December: the hill keeps snow only in lee streaks and hollows. Noon: sun high in the north behind the viewer,
+deep clean polar blue. "Night" (21:00) is the midnight sun: low gold light from the west behind-left, long blue
+shadows, a pale gold-rose horizon -- never darkness, no stars, no moon (the palette is built on galib's dusk ramps).
+Poetic licence (noted): Erebus (really behind the viewer) stands low on the far left with its plume, and Scott Base's
+green huts sit on the right shore by the sea ice, so both read in one poster.
+Moving parts are marked: plume (smoke), skuas (birds), flag, hagglunds (trains), glints, people.
+"""
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import galib as g  # noqa: E402
+
+PEAK = "observation-hill"
+SX, SY = 990, 258          # summit (62 %)
+FOOT = 700                 # the cone's foot behind the tank terraces
+HZ = 640                   # the ice shelf's horizon
+
+# hand-traced from ref-1 (summit at 57 % there; scaled about the summit): straight flanks, a slightly rounded top,
+# a long shoulder on the right running out to the ice shelf
+PROFILE = [(250, FOOT + 10), (430, 600), (640, 452), (850, 330), (950, 272), (978, 260), (1004, 259), (1036, 270),
+           (1130, 330), (1250, 420), (1330, 470), (1420, 500), (1520, 540), (1620, 590)]
+
+
+def top(x):
+    for (xa, ya), (xb, yb) in zip(PROFILE, PROFILE[1:]):
+        if xa <= x <= xb:
+            t = (x - xa) / (xb - xa)
+            return ya + (yb - ya) * t
+    return PROFILE[0][1] if x < PROFILE[0][0] else PROFILE[-1][1]
+
+
+NOON = dict(
+    sky=["#2a5a9e", "#4a7cc0", "#7aa4d8", "#b4cce8"],
+    rock=["#6e625e", "#4c4240", "#383030", "#282222"],          # charcoal-brown scoria
+    snow=["#f8fbff", "#dce8f6", "#b4c8e4", "#8aa4cc"],
+    ice=["#eef4fc", "#cddcf0", "#a8bedc"],
+    far=["#c8d6ec", "#b0c2e0", "#98aed4"],
+    earth=["#5a5250", "#463e3c", "#342e2e", "#242020"],          # gravel roads and pads
+    wall=["#d8bc8a", "#b89a6c", "#8a7050", "#5e4a36"],           # tan sheds
+    hut=["#6a9a5a", "#4e7c44", "#3a6034", "#284426"],            # Scott Base green
+    roof=["#8a8f98", "#6a707a", "#4e5460", "#383c46"],
+    tin=["#5a7ca0", "#46648a", "#344c6e", "#243652"],            # blue-grey cladding
+)
+NIGHT = dict(            # the midnight sun at 21:00, on the dusk base
+    sky=["#24407e", "#4a64a0", "#9a9cc0", "#f0c8a4"],
+    rock=["#8a5e4a", "#4e3a3c", "#3a2c32", "#2a2028"],           # lit flank warm umber, shade plum
+    snow=["#fff0dc", "#f4c8b0", "#a8a4cc", "#7a7aac"],
+    ice=["#f8e4d0", "#c8c0dc", "#9a9ac4"],
+    far=["#e8c4b4", "#c8acb8", "#a89ab4"],
+    earth=["#5a4446", "#44363a", "#32282e", "#221c22"],
+    wall=["#e8b47a", "#b4825c", "#7a5444", "#4e3632"],
+    hut=["#7a9a5a", "#546e44", "#3c5036", "#28382a"],
+    roof=["#a08c88", "#76686c", "#54485a", "#3a3244"],
+    tin=["#7a7aa0", "#5a5a84", "#42426a", "#2e2e50"],
+    light="left",
+)
+NOON["light"] = "left"
+
+
+def pal(mode):
+    if mode == "night":
+        return g.palette("dusk", **NIGHT)
+    return g.palette(mode, **NOON)
+
+
+def tank(s, P, x, y, w, h):
+    """A squat white fuel tank: lit drum, shade side, a pale lid ellipse, one rim line."""
+    s.rect(x - w / 2, y - h, w, h, P.ink("snow", 1))
+    s.p(g.path([(x + w * 0.18, y - h), (x + w / 2, y - h), (x + w / 2, y), (x + w * 0.18, y)]), P.ink("snow", 2))
+    s.add(f'<ellipse cx="{x:.1f}" cy="{y - h:.1f}" rx="{w / 2:.1f}" ry="{w * 0.12:.1f}" fill="{P.ink("snow", 0)}"/>')
+    s.add(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{w / 2:.1f}" ry="{w * 0.12:.1f}" fill="{P.ink("snow", 2)}"/>')
+    s.rect(x - w / 2, y - h * 0.55, w, max(g.ACCENT_D, 2.6), P.ink("snow", 2))
+
+
+def shed(s, P, x, y, w, h, wall, seed, roof="roof"):
+    """A McMurdo shed: a long flat-faced box with a very low gable, small square windows in rows."""
+    return g.house(s, P, x, y, w, h, roof="gable", wall=wall, roofk=roof, pitch=0.10, eave=0.02, side=0.18,
+                   wins=max(2, int(w / 40)), door=True, seed=seed, light=-1)
+
+
+def containers(s, x0, y, n, rng, cols):
+    """A yard row of shipping containers: coloured blocks with a darker end."""
+    x = x0
+    for k in range(n):
+        w = rng.choice((10, 10, 18))
+        c = rng.choice(cols)
+        s.rect(x, y - 8, w, 8, c)
+        x += w + rng.choice((1.5, 1.5, 7))
+
+
+def hagglunds(s, P, x, y, sc, body, night):
+    """A Hagglunds BV206: two boxy cabs linked, on dark track bands, windows as a dark strip."""
+    dark = P.deep("rock")
+    for (dx, L, hh) in ((0, 34, 17), (38, 28, 15)):
+        x0 = x + dx * sc
+        s.rect(x0, y - 7 * sc, L * sc, 7 * sc, dark)                       # track
+        s.p(g.path([(x0 + 1 * sc, y - 7 * sc), (x0 + (L - 1) * sc, y - 7 * sc), (x0 + (L - 1) * sc, y - (7 + hh) * sc),
+                    (x0 + 5 * sc, y - (7 + hh) * sc), (x0 + 1 * sc, y - (7 + hh * 0.5) * sc)]), body)
+        s.rect(x0 + 6 * sc, y - (5 + hh) * sc, (L - 10) * sc, 4.5 * sc, "#2a3448" if not night else "#3a2e3a")
+    s.rect(x + 34 * sc, y - 12 * sc, 4 * sc, 3 * sc, dark)
+
+
+def penguin(s, P, x, y, h, facing=1, night=False):
+    """An Adelie penguin: black back, white front on the viewer side, white eye ring as one accent."""
+    back = "#1e2230" if not night else "#2a2234"
+    front = P.ink("snow", 0)
+    w = h * 0.42
+    s.p(g.path([(x - w / 2, y), (x - w * 0.55, y - h * 0.55), (x - w * 0.25, y - h * 0.9), (x + w * 0.1, y - h),
+                (x + w * 0.45, y - h * 0.82), (x + w * 0.5, y - h * 0.4), (x + w / 2, y)]), back)
+    s.p(g.path([(x - w * 0.1 * facing, y), (x - w * 0.02 * facing, y - h * 0.6), (x + w * 0.4 * facing, y - h * 0.58),
+                (x + w * 0.46 * facing, y)]), front)
+    s.p(g.path([(x + w * 0.4 * facing, y - h * 0.86), (x + w * 0.85 * facing, y - h * 0.8),
+                (x + w * 0.4 * facing, y - h * 0.76)]), back)
+
+
+def seal(s, P, x, y, L, facing=1, night=False):
+    """A Weddell seal hauled out on the ice: a long grey slug, lit back, darker belly, flippers as small wedges."""
+    body = "#5a6074" if not night else "#5a4a5a"
+    lit = "#8a90a4" if not night else "#a07a70"
+    f = facing
+    pts = [(x - L / 2 * f, y), (x - L * 0.55 * f, y - L * 0.06), (x - L * 0.3 * f, y - L * 0.2),
+           (x + L * 0.15 * f, y - L * 0.22), (x + L * 0.42 * f, y - L * 0.16), (x + L * 0.52 * f, y - L * 0.08),
+           (x + L * 0.5 * f, y)]
+    s.p(g.path(pts), body)
+    s.p(g.path([(x - L * 0.3 * f, y - L * 0.2), (x + L * 0.15 * f, y - L * 0.22), (x + L * 0.42 * f, y - L * 0.16),
+                (x + L * 0.1 * f, y - L * 0.14), (x - L * 0.25 * f, y - L * 0.13)]), lit)
+    s.p(g.path([(x - L * 0.5 * f, y - L * 0.03), (x - L * 0.68 * f, y - L * 0.12), (x - L * 0.62 * f, y)]), body)
+
+
+def build(mode, W, H):
+    P = pal(mode)
+    night = mode == "night"
+    s = g.Svg(W, H)
+    rng = random.Random(5)
+    g.sky(s, P, horizon=HZ)
+    # ---- far: the ice shelf's low horizon, White Island as a pale swell on the right; Erebus low on the left
+    s.p(g.path([(-10, HZ)] + [(x, HZ - 8 - 10 * math.exp(-((x - 1480) / 90.0) ** 2)) for x in range(1100, 1630, 20)]
+               + [(1620, HZ + 60), (-10, HZ + 60)]), P.ink("far", 0))
+    ere = [(x, HZ - 6 - 128 * math.exp(-((x - 300) / 190.0) ** 2) + 10 * math.exp(-((x - 300) / 30.0) ** 2))
+           for x in range(-10, 760, 8)]
+    s.p(g.path(ere + [(760, HZ + 10), (-10, HZ + 10)]), P.ink("far", 1))
+    s.p(g.path([(300, HZ - 128), (300 + 18, HZ - 124), (520, HZ - 20), (430, HZ - 10)]), P.ink("far", 2))
+    with g.mark(s, "plume", "smoke"):
+        # a plume leaning right with the wind: one smooth tapered body with a few soft bulges on its upper edge
+        up, lo = [], []
+        for j in range(0, 41):
+            t = j / 40
+            x = 300 + 250 * t
+            y = HZ - 134 - 92 * t + 14 * t * t
+            r = 6 + 26 * t
+            up.append((x, y - r * (1 + 0.22 * math.sin(t * 13))))
+            lo.append((x, y + r * 0.5))
+        s.p(g.path(up + lo[::-1]), g.mix(P.ink("far", 0), P.ink("snow", 0), 0.4))
+    # ---- the ice shelf plain in front of the horizon, one blue sastrugi band
+    s.p(g.path([(-10, HZ + 4), (1620, HZ + 2), (1620, 760), (-10, 760)]), P.ink("ice", 0))
+    s.p(g.path([(-10, HZ + 22), (600, HZ + 18), (1620, HZ + 24), (1620, HZ + 32), (-10, HZ + 30)]), P.ink("ice", 1))
+    # ---- the hero cone: scoria body, the lit north-west flank, a shaded east face, late-December snow streaks
+    sky_line = [(x, top(x)) for x in range(240, 1621, 4)]
+    hero = sky_line + [(1620, 760), (240, 760)]
+    face = [(SX + 14, SY + 2), (SX + 150, SY + 80), (SX + 360, 760), (SX + 70, 760), (SX + 6, SY + 200)]
+    g.rock_face(s, hero, P.ink("rock", 1), P.ink("rock", 2), faces=[face])
+    cid = s.clip(g.path(hero))
+    s.add(f'<g clip-path="url(#{cid})">')
+    # lit west flank: one warm plane from the summit
+    s.p(g.path([(SX - 10, SY), (SX - 30, SY + 40), (640, 520), (430, 660), (250, FOOT + 10), (640, 452)]),
+        P.ink("rock", 0))
+    # snow in the lee gullies and hollows: broad blunt patches, wide at the foot, never posts
+    # gully shade: a few narrow darker wedges fanning down from below the summit (the ribbed scree of ref-1/5)
+    for (xa, xb, w) in [(SX - 40, 700, 30), (SX - 20, 860, 26), (SX + 60, 1180, 34), (SX + 120, 1330, 30)]:
+        ya = top(xa) + 50
+        s.p(g.path([(xa, ya), (xb + w, 650), (xb - w, 650)]), P.ink("rock", 2 if xb < SX else 3))
+    # snow lying in the lee gullies: drifts climbing from the apron, wide at the foot, blunt tops (never floating)
+    for (xb, w, yt, k) in [(690, 130, 596, 1), (860, 110, 584, 1), (1160, 150, 570, 2), (1320, 130, 590, 2), (1450, 100, 604, 1)]:
+        xt = xb + (SX - xb) * 0.12
+        s.p(g.path([(xb - w / 2, 660), (xt - 22, yt + 12), (xt - 6, yt), (xt + 14, yt + 4), (xt + 26, yt + 16), (xb + w / 2, 660)]),
+            P.ink("snow", k))
+    # the lower apron: old drift snow lying flat along the foot
+    s.p(g.path([(240, 690)] + [(x, 640 - 18 * math.sin(x / 90.0) + 0.02 * abs(x - 900)) for x in range(300, 1620, 30)]
+               + [(1620, 760), (240, 760)]), P.ink("snow", 1))
+    s.add("</g>")
+    # Scott's cross on the summit (jarrah, dark), bigger than true so it reads
+    cx = SX - 2
+    s.rect(cx - 2.6, SY - 30, 5.2, 32, "#2a1e1a")
+    s.rect(cx - 10, SY - 22, 20, 4.6, "#2a1e1a")
+    # ---- the fuel-tank farm on terraces at the cone's foot (white cylinders, the most eye-catching built thing)
+    s.p(g.path([(380, 712), (1180, 700), (1190, 722), (370, 734)]), P.ink("earth", 1))
+    for (x, y, w, h) in [(450, 712, 58, 28), (530, 716, 50, 26), (640, 708, 62, 30), (720, 714, 52, 26),
+                         (830, 706, 66, 30), (915, 712, 56, 28), (1010, 704, 64, 30), (1100, 708, 52, 26)]:
+        tank(s, P, x, y, w, h)
+    # ---- the station: gravel ground, long sheds at two depths, container yards, the road
+    s.p(g.path([(-10, 738), (600, 728), (1260, 736), (1620, 750), (1620, 1030), (-10, 1030)]), P.ink("earth", 0))
+    s.p(g.path([(-10, 820), (500, 806), (900, 770), (980, 770), (700, 830), (-10, 850)]), P.ink("earth", 2))  # road
+    lights = []
+    cols = ["#c8402e", "#d8742a", "#e0b43a", "#3a62a0", "#c8402e", "#8a8f98"] if not night else ["#c8503a", "#e0a048"]
+    for (x0, y, n) in [(170, 760, 16), (560, 752, 10), (720, 790, 12), (260, 800, 9)]:
+        containers(s, x0, y, n, rng, cols)
+    for (x, y, w, h, wall, sd) in [(40, 770, 150, 32, "wall", 1), (420, 776, 120, 30, "tin", 2), (980, 760, 170, 34, "wall", 3),
+                                   (100, 842, 190, 44, "wall", 4), (560, 860, 150, 40, "tin", 5), (860, 840, 140, 42, "wall", 6)]:
+        lights += shed(s, P, x, y, w, h, wall, sd) or []
+    # Crary Lab: stepped tan blocks down the slope
+    for k in range(3):
+        g.house(s, P, 1180 + k * 56, 792 + k * 12, 60, 26, roof="shed", wall="wall", roofk="roof", pitch=0.08,
+                eave=0.02, side=0.15, wins=2, door=False, seed=10 + k, light=-1)
+    # utility poles and the pipeline along the road
+    for x in (330, 520, 700):
+        y = 812 - (x - 330) * 0.05
+        s.rect(x, y - 52, 3.4, 52, P.deep("rock"))
+        s.rect(x - 9, y - 50, 21, 3, P.deep("rock"))
+    s.p(g.path([(-10, 862), (980, 776), (982, 781), (-10, 868)]), P.ink("roof", 1))
+    # ---- right: the shore down to the sea ice of Winter Quarters Bay, Scott Base's green huts on it
+    s.p(g.path([(1120, 880), (1320, 846), (1620, 836), (1620, 846), (1330, 858), (1140, 892)]), P.ink("ice", 2))
+    for (x, y, w, h, sd) in [(1330, 846, 70, 26, 21), (1410, 842, 90, 30, 22), (1510, 840, 60, 24, 23)]:
+        lights += g.house(s, P, x, y, w, h, roof="gable", wall="hut", roofk="hut", pitch=0.22, eave=0.04, side=0.3,
+                          wins=2, door=True, seed=sd, light=-1) or []
+    g.flag(s, P, 1500, 840 - 24, 46, ["#1a2a6a", "#1a2a6a", "#1a2a6a"], vertical=True, name="flag-nz-pole")
+    # ---- the Hagglunds on the road, people in red parkas
+    with g.mark(s, "hagglunds", "trains"):
+        hagglunds(s, P, 150, 908, 2.2, "#d8402a" if not night else "#e86a3a", night)
+    with g.mark(s, "people", "people"):
+        for (x, y, h) in [(420, 838, 36), (452, 834, 34), (950, 870, 36)]:
+            g.person(s, P, x, y, h, coat="#d8342a", pack=False, light=-1)
+    # ---- near: the dark scoria of Hut Point Ridge (calm foot), angular basalt blocks, drift in a hollow
+    near = [(x, 930 - 0.05 * x + 10 * math.sin(x / 120.0)) for x in range(-10, 1110, 20)] + [(1090, 1030)]
+    s.p(g.path(near + [(-10, 1030)]), P.ink("rock", 2))
+    for k, (x, y, r) in enumerate([(60, 960, 46), (420, 990, 30), (900, 930, 34), (1010, 960, 40)]):
+        g.boulder(s, x, y, r, P.ink("rock", 1), P.ink("rock", 3), seed=k, light=-1)
+    # the sea ice of Winter Quarters Bay meeting the ridge in a diagonal shore, one pressure crack
+    s.p(g.path([(1040, 1030), (1090, 930), (1140, 884), (1320, 850), (1620, 840), (1620, 1030)]), P.ink("ice", 0))
+    s.p(g.path([(1090, 930), (1140, 884), (1170, 880), (1112, 940), (1070, 1030), (1040, 1030)]), P.ink("ice", 2))
+    s.p(g.path([(1200, 950), (1330, 930), (1460, 938), (1620, 922), (1620, 928), (1460, 945), (1330, 937),
+                (1200, 956)]), P.ink("ice", 1))
+    # ---- life on the sea ice: Weddell seals hauled out, Adelie penguins (bigger than true: poster life)
+    for (x, y, L, f) in [(1300, 912, 120, 1), (1480, 990, 140, -1)]:
+        seal(s, P, x, y, L, f, night)
+    for (x, y, h, f) in [(1384, 996, 50, 1), (1424, 1004, 46, -1), (1560, 900, 40, 1), (1590, 906, 36, 1)]:
+        penguin(s, P, x, y, h, f, night)
+    g.birds(s, P, [(1250, 330), (1284, 314), (1310, 340)], s=11, name="skuas")
+    # sea-ice glints by the shore
+    if night:
+        with g.mark(s, "glints", "glints"):
+            for (x, y) in [(1240, 900), (1420, 880), (1560, 990)]:
+                s.rect(x, y, 14, 3, P["glint"])
+    return s.text()
+
+
+if __name__ == "__main__":
+    if not os.environ.get("GA_OUT"):
+        sys.exit("export GA_OUT=/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age first")
+    g.render_set(build, PEAK, hours=("noon", "night"), wall_mode="noon", out=os.environ["GA_OUT"], layers=True)
