@@ -380,6 +380,9 @@ def settle_land(path, mask, share=0.0003, extra=()):
     size) instead of a band below y0, so the sky gradient is never touched: land pixels whose colour is not one
     of the land's drawn inks take a neighbouring land ink."""
     im = np.asarray(Image.open(path).convert("RGB")).copy()
+    if mask.shape != im.shape[:2]:      # looks_export renders at other sizes: resample the land mask (nearest)
+        mask = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).resize(
+            (im.shape[1], im.shape[0]), Image.NEAREST)) > 127
     key = (im[..., 0].astype(np.int64) << 16) | (im[..., 1].astype(np.int64) << 8) | im[..., 2]
     u, cnt = np.unique(key[mask], return_counts=True)
     keep = u[cnt >= share * mask.sum()]
@@ -420,7 +423,7 @@ def main():
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
             from arthurs_seat import _inks_of
             lm = LANDMASK.get("m")
-            settle_land(f"{T.OUT}/{PEAK}-{hour}-app.png", lm[::2, ::2][:820, :1280], share=0.004,
+            settle_land(f"{T.OUT}/{PEAK}-{hour}-app.png", lm, share=0.004,
                         extra=_inks_of(inks("night" if hour == "h21.00" else "noon")) +
                         [(40, 28, 22), (18, 14, 30), tuple(night.WINDOW[:3]), (70, 56, 50)])
             if mo.items:
