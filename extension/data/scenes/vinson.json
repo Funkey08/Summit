@@ -1227,6 +1227,11 @@
      0.25,
      6.25
     ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
    ]
   },
   {
@@ -1246,6 +1251,11 @@
      0.27,
      9.23
     ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
    ]
   },
   {
@@ -1265,6 +1275,11 @@
      0.24,
      7.33
     ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
    ]
   },
   {
@@ -1284,6 +1299,11 @@
      0.28,
      10.0
     ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
    ]
   },
   {
@@ -1303,6 +1323,11 @@
      0.255,
      8.46
     ]
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
    ]
   }
  ],
