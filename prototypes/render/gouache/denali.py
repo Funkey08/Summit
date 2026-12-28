@@ -144,7 +144,7 @@ def render(mode, out, OW, OH):
         if (th <= 2.5 or x >= 1340) and len(run) > 2:
             top = [(px, py + 1.5) for px, py, _ in run]
             bot = [(px, py + 1.5 + t) for px, py, t in run[::-1]]
-            spoly(cv, top + bot, P['river'])
+            spoly(cv, top + bot, mix(P['river'], P['hill2'], 0.3))
             run = []
         elif th <= 2.5:
             run = []
