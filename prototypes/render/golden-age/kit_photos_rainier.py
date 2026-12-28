@@ -331,8 +331,8 @@ def marmot(svg, x, y, s, I, seed, facing=1, light=1):
     black-and-white face, small paws held in front. `s` = sitting height."""
     g = _rng(seed + 919)
     f = facing
-    svg.p(smooth_path([(x - s * 0.45, y + 1), (x - s * 0.2, y - s * 0.05), (x + s * 0.35, y - s * 0.04), (x + s * 0.5, y + 2),
-                       (x, y + s * 0.07)]), I["deep"])
+    svg.p(smooth_path([(x - s * 0.32, y + 1), (x - s * 0.15, y - s * 0.04), (x + s * 0.22, y - s * 0.03), (x + s * 0.34, y + 1.5),
+                       (x, y + s * 0.04)]), I["deep"])
     # tail behind
     svg.p(smooth_path([(x - f * s * 0.2, y - s * 0.08), (x - f * s * 0.55, y - s * 0.02), (x - f * s * 0.62, y + s * 0.04),
                        (x - f * s * 0.2, y + s * 0.02)]), I["dark"])
@@ -346,9 +346,14 @@ def marmot(svg, x, y, s, I, seed, facing=1, light=1):
     hx, hy = x + f * s * 0.1, y - s * 0.9
     svg.p(blob(hx, hy, s * 0.17, s * 0.14, g, n=8, jitter=0.06), I["mid"])
     svg.p(path([(hx - f * s * 0.08, hy - s * 0.11), (hx - f * s * 0.13, hy - s * 0.18), (hx - f * s * 0.02, hy - s * 0.13)]), I["dark"])
-    svg.p(blob(hx + f * s * 0.07, hy - s * 0.02, s * 0.1, s * 0.07, g, n=7, jitter=0.05), I["dark"])  # black face band
-    svg.p(blob(hx + f * s * 0.12, hy + s * 0.06, s * 0.07, s * 0.045, g, n=6, jitter=0.05), I["white"])  # white muzzle
-    svg.p(blob(x + f * s * 0.2, y - s * 0.52, s * 0.07, s * 0.05, g, n=6, jitter=0.1), I["dark"])  # paws
+    # c3 (blob face band + paws read as spots): a dark mask over the front of the face and a white muzzle/brow
+    svg.p(smooth_path([(hx + f * s * 0.02, hy - s * 0.1), (hx + f * s * 0.17, hy - s * 0.04), (hx + f * s * 0.17, hy + s * 0.05),
+                       (hx + f * s * 0.04, hy + s * 0.06)]), I["dark"])
+    svg.p(smooth_path([(hx + f * s * 0.08, hy + s * 0.03), (hx + f * s * 0.19, hy + s * 0.04), (hx + f * s * 0.16, hy + s * 0.1),
+                       (hx + f * s * 0.06, hy + s * 0.09)]), I["white"])
+    svg.p(path([(hx + f * s * 0.0, hy - s * 0.12), (hx + f * s * 0.12, hy - s * 0.1), (hx + f * s * 0.03, hy - s * 0.07)]), I["white"])
+    svg.p(smooth_path([(x + f * s * 0.05, y - s * 0.6), (x + f * s * 0.26, y - s * 0.52), (x + f * s * 0.22, y - s * 0.44),
+                       (x + f * s * 0.06, y - s * 0.5)]), I["dark"])  # forearms held in front
 
 
 def deer(svg, x, y, s, I, seed, facing=1, light=1, grazing=False):

@@ -10,7 +10,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cloud_mass, moon_path)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, blob, mirror, stars, render_all, cloud_mass, moon_path)
 from everest import facets
 
 PEAK = load_peak("rainier")
@@ -412,6 +412,7 @@ def near_bank(s, c, KI, mode, W, H):
     top = [(x, bank_y(x)) for x in range(-10, 1621, 10)]
     # wet dark lip at the water, then the turf body, a lit upper band following the knoll, a lower darker band
     s.p(path([(x, y - 3) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["wet"])
+    # (c3: a brown shallow band with submerged stones at the lip was hidden by the bank items; dropped)
     body = path([(x, y) for x, y in top] + [(1620, H + 10), (-10, H + 10)])
     s.p(body, B["body"])
     bc = s.clip(body)
@@ -439,6 +440,9 @@ def near_bank(s, c, KI, mode, W, H):
     kr.plants_drift(s, "lily", 300, bank_y(300) + 22, 100, 24, lambda y: 26 + (y - 800) * 0.2, KI["lily"], 7, n=9)
     # the lakeside trail: a boardwalk coming up from the bottom-left corner and running along the knoll
     walk = [(560, 908), (470, 893), (380, 875), (290, 862), (210, 880), (140, 930), (95, 1040)]
+    # c3 (the boardwalk ended abruptly mid-meadow): past its far end the trail runs on as a worn dirt path along
+    # the shore, narrowing away and fading out behind the deer
+    kp.path_strip(s, [(800, 930), (720, 922), (640, 914), (555, 907)], 4, 11, kr.galib.mix(B["body"], KI["walk"]["mid"], 0.45))
     kr.boardwalk(s, walk, 12, 72, KI["walk"], 3)
     rk = KI["rock"]
     kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
@@ -453,7 +457,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.hiker(s, 318, 866, 60, KI["hike"], 2, coats[1][0], coats[1][1], facing=1, light=lt)
     # ---- right: a boulder spit with a marmot sentinel, a young fir and flower drifts
     kr.plants_drift(s, "lupine", 1380, 905, 240, 70, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=13)
-    kr.rock(s, 1290, 900, 130, 78, rk, 13, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
+    kr.rock(s, 1290, 900, 130, 78, rk, 18, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
     kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
     kr.rock(s, 1520, 980, 160, 90, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
     kr.marmot(s, 1296, 852, 44, KI["marmot"], 9, facing=-1, light=lt)
