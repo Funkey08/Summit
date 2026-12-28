@@ -634,11 +634,13 @@ struct PlanSentenceSheet: View {
                     .focused(focus, equals: .task)
                     .frame(width: taskWidth(model.task))
                     .overlay(alignment: .bottom) {
-                        // Only while writing: a quiet accent line under the words being typed.
-                        Rectangle().fill(Palette.accent)
-                            .frame(height: 2)
-                            .offset(y: 4)
-                            .opacity(focus.wrappedValue == .task ? 1 : 0)
+                        // Writing: a quiet accent line under the words being typed. Blank: a fine
+                        // pencil rule, so the empty task reads as a place to write.
+                        let writing = focus.wrappedValue == .task
+                        Rectangle().fill(writing ? Palette.accent : Self.pencil.opacity(0.55))
+                            .frame(height: writing ? 2 : 1)
+                            .offset(y: 2)
+                            .opacity(writing || model.task.isEmpty ? 1 : 0)
                     }
                     .accessibilityLabel("Today I'm working on")
                 plain("\u{2014}")

@@ -113,6 +113,7 @@ enum SnapshotRunner {
                 m.selectPeak("villarrica")
                 m.task = ""
             }),
+            ("01j-plan-sheet-peak", { m in m.snapshotTicketOpen = true; m.snapshotExpeditionMenu = "peak" }),
             ("01e-expedition-day", { m in
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
