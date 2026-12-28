@@ -301,6 +301,11 @@ def extras(style):
                 w = W * rng.uniform(0.012, 0.03) * (0.5 + y0 / H)
                 hh = max(2.0, 0.004 * H * (0.5 + y0 / H))
                 if x0 + w < 0.97 * W and x0 > 0.03 * W and beds[y0, int(x0 + w)]:
+                    # rain shelter: a pale arched plastic roof over its own dark shade strip (not a floating bar)
+                    sh_c = tuple(int(v * 0.55) for v in c["beds"][0])
+                    dr.rectangle([x0, y0, x0 + w, y0 + hh * 0.7], fill=sh_c)
+                    dr.rounded_rectangle([x0, y0 - hh, x0 + w, y0 + hh * 0.15], radius=hh * 0.5, fill=c["shelter"])
+                    continue
                     dr.rectangle([x0, y0 - hh, x0 + w, y0], fill=c["shelter"])
         ys = []
         if False:
