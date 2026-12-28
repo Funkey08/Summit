@@ -108,6 +108,9 @@ enum SnapshotRunner {
             ("03-atlas", { m in m.tab = .atlas }),
             ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
+            // The gazetteer's paper slip open on a peak of the chosen time, and on one of another length.
+            ("04g-atlas-gazetteer-slip", { m in m.tab = .atlas; m.selectPeak("matterhorn"); m.atlasSlip = "matterhorn" }),
+            ("05g-atlas-gazetteer-slip-other", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro"; m.atlasSlip = "kilimanjaro" }),
             ("06-permit-before-tear", { m in m.openPermitForPlan() }),
             ("07-permit-after-tear", { m in m.snapshotPermitTorn = true; m.openPermitForPlan() }),
             ("07b-permit-mid-tear", { m in m.snapshotPermitTear = 0.55; m.openPermitForPlan() }),

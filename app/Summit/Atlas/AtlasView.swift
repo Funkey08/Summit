@@ -28,6 +28,11 @@ struct AtlasView: View {
 
     var body: some View {
         let state = MarkerState(minutes: model.plan.minutes, selected: model.plan.peakID, focused: model.atlasFocus)
+        GeometryReader { outer in
+        // The printed gazetteer beside the map; the map scales into the rest (labels are laid out once
+        // per map size and never move with the time).
+        let gw: CGFloat = outer.size.width < 1200 ? 300 : 330
+        HStack(alignment: .top, spacing: 0) {
         VStack(spacing: 0) {
             Color.clear.frame(height: TopBar.height)
             GeometryReader { geo in
@@ -56,22 +61,26 @@ struct AtlasView: View {
                     }
                 }
             }
-            // The 1100 pt window has no room for the full 360 pt scale beside the route panel (the row
-            // overflowed and pushed the scale onto the window's left edge): narrow the scale there.
-            ViewThatFits(in: .horizontal) {
-                bottomRow(scaleWidth: 360)
-                bottomRow(scaleWidth: 288)
-                bottomRow(scaleWidth: 250)
-                // With the scale on the logo's 86 pt edge the 1100 pt window needs a tighter row.
-                bottomRow(scaleWidth: 250, gap: 18)
-                bottomRow(scaleWidth: 230, gap: 18)
+            // The time scale starts on the SUMMIT logo's left edge; the climb's settings live in the
+            // gazetteer's paper slip, so the row under the map holds only the scale.
+            HStack(alignment: .top, spacing: 0) {
+                TimeScale(minutes: model.plan.minutes) { m in
+                    withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectDuration(m) }
+                }
+                .frame(width: 360)
+                Spacer(minLength: 0)
             }
-            // The time scale starts on the SUMMIT logo's left edge and the route panel ends with the tabs'
-            // right edge (the map art itself does not move).
             .padding(.leading, TopBar.leading)
             .padding(.trailing, 24)
             .padding(.bottom, 24)
             .padding(.top, 8)
+        }
+        Gazetteer(hovered: $hovered) { id in tapPeak(id) }
+            .frame(width: gw)
+            .padding(.top, TopBar.height + 6)
+            .padding(.bottom, 24)
+            .padding(.trailing, 24)
+        }
         }
         .background(Palette.sand)
         .onAppear {
@@ -116,13 +125,21 @@ struct AtlasView: View {
     /// time); a click on open map goes back to the chosen climb. Never zooms.
     private func tap(at loc: CGPoint) {
         let anim = Motion.respecting(reduceMotion, Motion.standard)
-        if let id = cache.hit(loc), let e = model.entry(id) {
-            withAnimation(anim) {
-                model.selectPeak(id)
-                model.atlasFocus = e.minutes == model.plan.minutes ? nil : id
-            }
-        } else if model.atlasFocus != nil {
-            withAnimation(anim) { model.atlasFocus = nil }
+        if let id = cache.hit(loc) {
+            tapPeak(id)
+        } else if model.atlasFocus != nil || model.atlasSlip != nil {
+            withAnimation(anim) { model.atlasFocus = nil; model.atlasSlip = nil }
+        }
+    }
+
+    /// A peak picked on the map or in the gazetteer: selects it (inspects it if it is another
+    /// length) and opens its paper slip in the gazetteer. Never zooms.
+    private func tapPeak(_ id: String) {
+        guard let e = model.entry(id) else { return }
+        withAnimation(Motion.respecting(reduceMotion, Motion.standard)) {
+            model.selectPeak(id)
+            model.atlasFocus = e.minutes == model.plan.minutes ? nil : id
+            model.atlasSlip = id
         }
     }
 }

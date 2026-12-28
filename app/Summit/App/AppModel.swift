@@ -68,6 +68,8 @@ final class AppModel {
     var now = Date()
     /// The peak inspected on the Atlas (may be outside the chosen time).
     var atlasFocus: String?
+    /// The Atlas gazetteer row whose paper slip (climb settings) is open, if any (UI only).
+    var atlasSlip: String?
     /// The peak shown large in the poster view (opened from the Atlas route panel), if any.
     var poster: String?
     /// Whether the Expedition's plan rail is slid out (UI only; never stored).
