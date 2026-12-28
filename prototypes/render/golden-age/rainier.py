@@ -162,6 +162,7 @@ def build(mode, W, H):
     # snow above a ragged line: long glacier tongues (Nisqually, Wilson, Kautz) with rock ribs between
     r2 = random.Random(6)
     r3 = random.Random(4409)  # c4 b2: fin habits
+    fins = []
     edge = []
     ribs = []
     x = 1610.0
@@ -184,6 +185,7 @@ def build(mode, W, H):
         # and its own height: some fins sink to low knobs above the forest, some stand tall into the snow
         line += r3.choice((-28, -10, 0, 22, 48, 70))
         tpx, tpy = x - (x - sx) * tip / 900.0, line - tip
+        fins.append((tpx, tpy, tip, wk, hab))
         edge.append((x + 8 * wk, line + 6))
         if hab == "pyr":
             edge.append((tpx + 2, tpy))
@@ -273,6 +275,17 @@ def build(mode, W, H):
             ink = c["rock2"] if lx_ > cx - 10 else c["rock_lit"]
             s.p(path([(lx_, ly_), (lx_ + ll * 0.5, ly_ + dd * ll * 0.5 - 1.5), (lx_ + ll, ly_ + dd * ll),
                       (lx_ + ll * 0.55, ly_ + dd * ll * 0.55 + 2.6)]), ink)
+    # c4 b2 polish: each fin's own lava bedding (ref-1: the cleavers are layered andesite flows): two or three short
+    # tilted ledges under its crest, dark on the rock, of unequal length, cut by the snow drawn next
+    lz = random.Random(5150)
+    for (fx_, fy_, ftip, fwk, fhab) in fins:
+        for j in range(lz.randint(2, 3)):
+            ly_ = fy_ + ftip * 0.35 + j * lz.uniform(9, 16) + 4
+            lx_ = fx_ + lz.uniform(-14, 6) * fwk
+            ll = lz.uniform(10, 26) * fwk
+            dd = lz.uniform(0.1, 0.3) * (1 if fx_ > sx else -1)
+            s.p(path([(lx_, ly_), (lx_ + ll * 0.5, ly_ + dd * ll * 0.5 - 1.4), (lx_ + ll, ly_ + dd * ll),
+                      (lx_ + ll * 0.5, ly_ + dd * ll * 0.5 + 1.8)]), c["rock2"])
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
