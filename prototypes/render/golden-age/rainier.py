@@ -433,7 +433,7 @@ def build(mode, W, H):
     # c4 (lead: the near meadow read flat green with tiny dots): sedge, rush and heather drifts in perspective on
     # the knolls and corners, outside the calm strip
     kr.meadow_drifts(s, -10, 1610, bank_top, H, M, 44, calm, n=320,
-                     heather=None if night else "#9a8048")
+                     heather=galib.mix(M[0], "#8a8cc4", 0.35) if night else "#9a8048")
     # the boardwalk along the shore from the left knoll onto the right knoll (drawn before the islands and rocks,
     # which overlap it), narrowing into the distance
     bw_pts = [(-10, 880), (160, 893), (360, 908), (560, 916), (760, 919), (960, 916), (1120, 902), (1230, 880),
