@@ -370,9 +370,21 @@ def near_slabs(img, W, H, R, u, rng):
     for bx, bw, bh in [(0.04, 0.10, 0.07), (0.15, 0.06, 0.04), (0.88, 0.09, 0.08), (0.97, 0.07, 0.10)]:
         x, w, h = bx * W, bw * W, bh * H
         b = top(x) + 0.01 * H
-        d.ellipse([x - w / 2, b - h, x + w / 2, b + h * 0.3], fill=rk[1])
-        d.ellipse([x - w / 2, b - h, x + w * 0.15, b - h * 0.35], fill=rk[2])
-        d.chord([x - w / 2, b - h, x + w / 2, b + h * 0.3], -60, 90, fill=rk[0])
+        d.ellipse([x - w / 2, b - h, x + w / 2, b + h * 0.3], fill=rk[0])                  # shade body
+        d.ellipse([x - w / 2, b - h * 0.98, x + w * 0.28, b + h * 0.25], fill=rk[1])        # crescent left in shade
+        d.ellipse([x - w * 0.44, b - h * 0.95, x + w * 0.08, b - h * 0.4], fill=rk[2])       # sunlit cap
+    # granite exfoliation: a few long shallow crack arcs across the near slab (above the calm foot rows)
+    crack = P.mix(rk[0], R["dyke"], 0.25)
+    for cx, cy, rw, a0, a1 in [(0.30, 0.935, 0.20, 200, 290), (0.62, 0.945, 0.16, 215, 320), (0.86, 0.93, 0.12, 205, 300)]:
+        d.arc([cx * W - rw * W, cy * H - 0.05 * H, cx * W + rw * W, cy * H + 0.05 * H], a0, a1, fill=crack,
+              width=int(3 * u))
+    # a rock garden on the middle slope behind the camels (boulders in two sizes, grounded by a shade foot)
+    for bx, by, br in [(0.58, 0.845, 16), (0.615, 0.852, 10), (0.25, 0.85, 12), (0.73, 0.84, 9), (0.205, 0.856, 8)]:
+        x, y, r = bx * W, by * H, br * u
+        d.ellipse([x - r * 1.3, y - r * 0.2, x + r * 1.3, y + r * 0.35], fill=rk[0])
+        d.ellipse([x - r, y - r * 1.2, x + r, y + r * 0.2], fill=rk[0])
+        d.ellipse([x - r, y - r * 1.2, x + r * 0.45, y + r * 0.1], fill=rk[1])
+        d.ellipse([x - r * 0.8, y - r * 1.15, x + r * 0.05, y - r * 0.55], fill=rk[2])
     return top
 
 
