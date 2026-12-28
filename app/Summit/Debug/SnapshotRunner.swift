@@ -100,6 +100,20 @@ enum SnapshotRunner {
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
             }),
+            // The open plan sheet with no task yet on a peak without seasons (evening), and with a
+            // long peak name and a long task.
+            ("01g-plan-sheet-no-task-tropical", { m in
+                m.snapshotTicketOpen = true
+                m.task = ""
+                m.selectDuration(90)
+                m.selectPeak("kilimanjaro")
+                m.look = SceneLook(timeOfDay: .evening, season: .winter)
+            }),
+            ("01h-plan-sheet-long-name", { m in
+                m.snapshotTicketOpen = true
+                m.selectPeak("villarrica")
+                m.task = "Draft the full methods section of the CARE paper and send it to both reviewers"
+            }),
             ("01e-expedition-day", { m in
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
