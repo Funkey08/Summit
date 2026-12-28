@@ -425,6 +425,42 @@ def build(mode, W, H):
     for (x0, y0, w, h) in []:
         s.p(path([(x0, y0), (x0 + w, y0 + h * 0.4), (x0 + w - 10, y0 + h), (x0 + 8, y0 + h * 0.8)]), c["crag_lichen"])
     s.add("</g>")
+    # g-details-b c4 (audit: the left hill still reads as a flat slab with one smooth ruled skyline): the
+    # Riffelhorn's crest is broken into rock steps and knobs (ref-4/ref-5: a rugged serpentinite crest, each
+    # bed ending in a small cliff): blocks seated on the skyline, of different widths and heights, a lit top
+    # plane toward the sun, a shaded drop face, and a dark undercut where the step meets the slope below
+    crest_pts = [(x, y) for x, y in npts if x <= 760]
+
+    def ctop(x):
+        for (ax, ay), (bx, by) in zip(crest_pts, crest_pts[1:]):
+            if ax <= x <= bx:
+                return ay + (by - ay) * (x - ax) / max(1e-6, bx - ax)
+        return crest_pts[-1][1]
+    gk = random.Random(4646)
+    xk = 30.0
+    while xk < 700:
+        w_ = gk.uniform(30, 80)
+        h_ = gk.uniform(14, 40) * (1.0 - 0.4 * xk / 760)
+        if gk.random() < 0.72:
+            ya, yb = ctop(xk), ctop(xk + w_)
+            sl_ = (yb - ya) / w_
+            # block: rises steeply on the uphill (left) side, a top that dips gently with the beds, sheer drop right
+            top_l = (xk + w_ * 0.18, ya + w_ * 0.18 * sl_ - h_)
+            top_r = (xk + w_ * 0.78, ya + w_ * 0.78 * sl_ - h_ * gk.uniform(0.55, 0.85))
+            body = [(xk, ya + 4), top_l, (xk + w_ * gk.uniform(0.4, 0.55), top_l[1] + gk.uniform(-3, 4)), top_r,
+                    (xk + w_ * 0.86, yb - (yb - ya) * 0.1 + 2), (xk + w_, yb + 4)]
+            s.p(path(body + [(xk + w_, yb + 30), (xk, ya + 30)]), K["mid"])
+            # shaded drop face on the right (sun from the left)
+            s.p(path([top_r, (xk + w_ * 0.86, yb - (yb - ya) * 0.1 + 2), (xk + w_, yb + 4), (xk + w_, yb + 26),
+                      (xk + w_ * 0.8, top_r[1] + h_ * 0.5)]), K["shade"])
+            # lit top plane, thinner than the block, with a stepped edge
+            s.p(path([(xk + 2, ya + 3), top_l, (xk + w_ * 0.5, top_l[1] + (top_r[1] - top_l[1]) * 0.4),
+                      top_r, (top_r[0] - 4, top_r[1] + h_ * 0.22), (xk + w_ * 0.4, top_l[1] + h_ * 0.35),
+                      (xk + 4, ya + 12)]), K["lit"] if gk.random() < 0.6 else K["bed"])
+            # dark undercut where the block's foot meets the slope
+            s.p(path([(xk + w_ * 0.3, ya + w_ * 0.3 * sl_ + 18), (xk + w_, yb + 14), (xk + w_, yb + 24),
+                      (xk + w_ * 0.35, ya + w_ * 0.35 * sl_ + 26)]), K["deep"])
+        xk += w_ + gk.uniform(10, 50)
     s.add("</g>")
     slope = [(1100, WATER + 3)] + [(x, y) for x, y in npts if x >= 1120] + [(1600, WATER + 3)]
     slope = [(1020, WATER + 3), (1090, WATER - 4), (1140, WATER - 11), (1185, WATER - 18)] + [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
