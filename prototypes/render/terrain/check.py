@@ -143,6 +143,42 @@ def is_night(path):
     return bool(m) and (int(m.group(1)) >= 19 or int(m.group(1)) <= 4)
 
 
+def summit_x(path, sk, W):
+    """The hero's summit column / width, never a cloud, star, moon or tower:
+    1. the scene's own trail export (<peak>-trail.json next to the image; its t = 1 point IS the summit as the
+       app projects it);
+    2. else the land mask's highest pixel after dropping raised skyline segments that are not land: a run of
+       columns that jumps UP > 25 px from both neighbours and is narrower than 22 % of the width (cloud belt,
+       banner, tower, moon on the skyline) is replaced by the lower of its neighbours, and narrow spikes
+       (< 61 px: stars, birds, masts) are removed by a max filter."""
+    import json
+    import re
+    from scipy.ndimage import maximum_filter1d
+    m = re.match(r"(.+?)-h\d\d\.\d\d-app(@2x)?\.png$", os.path.basename(path))
+    if m:
+        tj = os.path.join(os.path.dirname(path), f"{m.group(1)}-trail.json")
+        if os.path.exists(tj):
+            try:
+                pts = json.load(open(tj))["points"]
+                top = max(pts, key=lambda p: p[2])
+                return round(float(top[0]) / 1280, 3), "trail"
+            except Exception:
+                pass
+    s = maximum_filter1d(sk.astype(float), 61, mode="nearest")
+    for _ in range(4):
+        d = np.diff(s)
+        jumps = np.nonzero(np.abs(d) > 25)[0]
+        changed = False
+        for a, b in zip(jumps[:-1], jumps[1:]):
+            if d[a] < 0 < d[b] and (b - a) < 0.22 * W:   # up at a, down at b: a raised segment
+                s[a + 1:b + 1] = min(s[a], s[b + 1])
+                changed = True
+        if not changed:
+            break
+    lo = np.nonzero(s == s.min())[0]
+    return round(float(lo.mean()) / W, 3), "land"
+
+
 def check(path):
     im = Image.open(path).convert("RGB")
     if im.size != (1280, 820):
@@ -163,7 +199,7 @@ def check(path):
     from scipy.ndimage import maximum_filter1d
     sko = maximum_filter1d(sk, 61, mode="nearest")      # drop narrow sky objects (stars, birds, moon) from the skyline
     lo = np.nonzero(sko == sko.min())[0]
-    out["summit_x"] = round(float(lo.mean()) / W, 3)
+    out["summit_x"], out["summit_from"] = summit_x(path, sk, W)
     bands = {}
     edges = np.linspace(top, H, 4).astype(int)
     for name, y0, y1 in zip(("far", "middle", "near"), edges[:-1], edges[1:]):
