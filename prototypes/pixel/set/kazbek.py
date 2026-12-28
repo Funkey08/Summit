@@ -727,16 +727,17 @@ class Scene:
                      "..BB.DDSSSS.DDBBHHHH..",
                      "..BB.DD.....DDBB.HHM..",
                      "..KK.KK.....KKKK..MM.."]
-        HORSE_GRAZE = [".LLLLLLLLLLLL.......",
-                       "TBBBBBBBBBBBBBM.....",
-                       "TBBBBBBBBBBBBBBM....",
-                       "TBBBBBBBBBBBBBBNM...",
-                       "T.SSSSSSSSSSSSBNNM..",
-                       "T.BB.DD...DD.BB.NNM.",
-                       "..BB.DD...DD.BB..NHH",
-                       "..BB.DD...DD.BB..HHH",
-                       "..BB.DD...DD.BB...HH",
-                       "..KK.KK...KK.KK...KK"]
+        HORSE_GRAZE = ["..LLLL....LLL.........",
+                       ".LBBBBLLLLBBBM........",
+                       "TBBBBBBBBBBBBBM.......",
+                       "TBBBBBBBBBBBBBNM......",
+                       "TBBBBBBBBBBBBBNNM.....",
+                       "TBBBBBBBBBBBBB.NNM....",
+                       "T.SSSSSSSSSSS...NNM...",
+                       "T.BB.DD...DD.BB..NHH..",
+                       "..BB.DD...DD.BB..HHH..",
+                       "..BB.DD...DD.BB...HHH.",
+                       "..KK.KK...KK.KK...HHM."]
 
         def sprite(img, rows, x0, yb, cm, flip=False):
             n = len(rows[0])
@@ -764,7 +765,11 @@ class Scene:
                 "..BB.DD.DDBB..",
                 "..KK.KK.KKKK.."]
         sprite(fg, CALF, 129, 183, cmap(rk[0], P('bark', 0), rk[1], patch=wh, muzzle=P.ramp('wall')[0]))
-        sprite(fg, HORSE_GRAZE, 44, 178, cmap(rk[1], rk[0], rk[2], dark=P('bark', 1), muzzle=rk[3]), flip=True)
+        hm = cmap(rk[1], rk[0], rk[2], dark=rk[3], muzzle=rk[3])
+        hm['K'] = P('bark', 1)
+        hm['M'] = P('bark', 1)                                     # dark mane along the neck
+        hm['T'] = P('bark', 1)
+        sprite(fg, HORSE_GRAZE, 42, 178, hm, flip=True)
         # the crooked Caucasian birch framing the right edge: white bark with dark marks, a leaning trunk
         tb = P.ramp('bark')
         for y in range(86, H):                                  # the trunk top hides inside the crown
