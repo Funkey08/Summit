@@ -1196,6 +1196,17 @@
      "x": 70,
      "stand": "front",
      "rotation": 2
+    },
+    {
+     "species": [
+      [
+       "rock/nunatak-a",
+       "mat.ash",
+       1
+      ]
+     ],
+     "h": 84,
+     "x": 300
     }
    ]
   },
