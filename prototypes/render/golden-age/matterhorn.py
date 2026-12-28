@@ -366,7 +366,7 @@ def build(mode, W, H):
     kp.crayon(s, bank, (-10, 860, 1300, 1000), Tf[0], 851, step=12, ln=(16, 30), slope=0.07,
               density=0.75, fade=lambda x, y: max(0.0, 1 - x / 700.0))
     # the shore path along the bank, two walkers on it (poster scale, bigger than true)
-    kp.path_ribbon(s, [(-10, 884), (160, 894), (330, 904), (470, 913), (600, 922)], 10, 6, K["earth"][2] if not night else Tf[2])
+    kp.path_ribbon(s, [(-10, 884), (160, 894), (330, 904), (470, 913), (600, 922)], 10, 3, K["earth"][2] if not night else Tf[2])  # tapers out instead of a blunt end
     with galib.mark(s, "shore-walkers", "people"):
         if night:
             kp.hiker(s, 420, 911, 34, "#4a4c80", "#30325e", "#14142e", "#8a86b0", 41, facing=1, L=L, pack="#262850", hat="#262850")
