@@ -297,7 +297,8 @@ def extras(style, mo):
         # c5 (audit-c4: the peak was flat planes, coarser than the foreground): Berann's calm fine rock detail on
         # the hero from the DEM (rib crests one lit step, gullies one shade step, sparse lit strata)
         from tlib import hero_a
-        img = hero_a.hero_detail(img, sc, lab, style, box=(0.30, 0.18, 1.0, 0.64), dmin=2500.0, seed=5, log=print)
+        img = hero_a.hero_detail(img, sc, lab, style, box=(0.30, 0.18, 1.0, 0.64), dmin=2500.0, seed=5, log=print,
+                                 strata_keep=0.32, dip=0.35)      # ref-3: east-face ledges dip, not ruled rows
         # c5 (audit-c4: a pale see-through rectangle on the left slope, x 0-90 y 395-585): the near crag crossed a
         # haze-band border there; one haze step for the whole left slope
         _sel = np.zeros(lab.shape, bool)

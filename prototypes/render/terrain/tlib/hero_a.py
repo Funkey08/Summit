@@ -113,7 +113,7 @@ def _unused_unify_haze(img, lab, sel, log=None):
 
 def hero_detail(img, sc, lab, style, box=None, mats=(T.SNOW, T.ROCK), dmin=0.0, rib_q=(13.0, 86.0),
                 sigma_app=5.5, strata=True, stride_app=(9.0, 6.0), strata_keep=0.42, snow_lit=False, seed=5,
-                min_app=40, log=None, extra=None):
+                min_app=40, log=None, extra=None, dip=0.0):
     """box = (x0, y0, x1, y1) as fractions of the frame (the hero mountain). rib_q = (gully, rib) percentiles of the
     high-pass inside the hero. stride_app = strata stride near/far in app px. extra: list of extra materials that
     take ribs/gullies only (e.g. Fuji's scree cone, Kibo's moorland)."""
@@ -186,6 +186,8 @@ def hero_detail(img, sc, lab, style, box=None, mats=(T.SNOW, T.ROCK), dmin=0.0, 
             yy, xx = np.mgrid[0:H, 0:W]
             ph = rng.uniform(0, 6.28, 4)
             u = e / np.maximum(sp_m, 0.5)
+            if dip:          # ledges dip across the face (fraction of a stride per stride of x)
+                u = u + dip * xx / np.maximum(stride, 1.0)
             u = u + 0.18 * np.sin(2 * np.pi * u / 3.3 + ph[0])          # spacing swells and pinches
             fr = u - np.floor(u)
             band = np.floor(u).astype(np.int64)
