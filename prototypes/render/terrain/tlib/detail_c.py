@@ -218,11 +218,11 @@ def stone(dr, x, y, r, ramp, rng, lit=-1, ground=None):
     cx, cy = x, y - r * 0.55
     a0 = math.pi * (0.75 if lit < 0 else 1.6)
     arc = _arc(pts, cx, cy, a0, a0 + math.pi * 0.85)
-    if arc:
+    if arc and r > S_MIN * 1.5:
         poly(dr, arc + [(cx + lit * -r * 0.05, cy + r * 0.05)], ramp[2])
     arc2 = _arc(pts, cx, cy, -0.2 * math.pi if lit < 0 else 0.6 * math.pi,
                 0.55 * math.pi if lit < 0 else 1.2 * math.pi)
-    if arc2 and r > S_MIN:
+    if arc2 and r > S_MIN * 2:
         poly(dr, arc2 + [(cx, cy)], ramp[0])
 
 
@@ -300,7 +300,7 @@ def cushion(dr, x, y, s, ramp, rng, lit=-1, flowers=None, ground=None):
     for lx, ly, r in lobes:
         poly(dr, blob(lx + lit * r * 0.15, ly - r * 0.1, r * 0.85, r * 0.65, 8, rng, 0.22), ramp[1])
     for lx, ly, r in lobes:
-        if (lx - x) * lit > -w * 0.1:
+        if (lx - x) * lit > -w * 0.1 and r * 0.5 >= S_MIN * 0.8:
             poly(dr, blob(lx + lit * r * 0.35, ly - r * 0.3, r * 0.5, r * 0.35, 7, rng, 0.25), ramp[2])
     if flowers:
         for lx, ly, r in lobes[:: 2]:
