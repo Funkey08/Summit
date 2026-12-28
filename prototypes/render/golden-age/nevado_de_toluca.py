@@ -190,8 +190,10 @@ def hartweg_pine(s, P, x, y, h, seed, lt=-1):
         pts = [(tx + math.cos(a) * rr * 1.25 * r.uniform(0.8, 1.15), ty + math.sin(a) * rr * 0.95 * r.uniform(0.8, 1.15))
                for a in [i * math.pi / 5 for i in range(10)]]
         s.p(smooth_path(pts), P.ink("conifer", 1))
-        s.p(smooth_path([(tx - rr * 1.4, ty), (tx - rr * 0.9, ty - rr * 0.7), (tx + rr * 0.1, ty - rr * 0.8),
-                         (tx - rr * 0.2, ty - rr * 0.2)]), P.ink("conifer", 0))
+        # the lit cap: the upper-left part of the same tuft outline (c3 polish: a separate wedge read as a leaf)
+        lit = [(px, py) for px, py in pts if py < ty + rr * 0.1 and px < tx + rr * 0.5]
+        if len(lit) >= 3:
+            s.p(smooth_path(lit + [(tx + rr * 0.2, ty + rr * 0.1)]), P.ink("conifer", 0))
 
 
 def horse(s, P, x, y, h, facing=1):
@@ -269,7 +271,7 @@ def build(mode, W, H):
     cid = s.clip(f"M-10,{WY} H{W + 10} V{H} H-10 Z")
     s.add(f'<g clip-path="url(#{cid})"><g transform="translate(0,{WY}) scale(1,{-KQ}) translate(0,{-WY})">{content}'
           f'</g><rect x="-10" y="{WY}" width="{W + 20}" height="{H - WY}" fill="{P.ink("water", 1)}" '
-          f'fill-opacity="{0.66 if not P.night else 0.6}"/></g>')
+          f'fill-opacity="{0.74 if not P.night else 0.66}"/></g>')
     if P.night:
         g.glints(s, P, 700, WY + 8, 780, 30, 120, seed=5, name="moon-glints", n=16)
     else:
