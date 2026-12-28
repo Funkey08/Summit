@@ -77,7 +77,7 @@ def build(mode, W, H):
                     avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 90 or y > top(x) - 10
                     or (x < 640 and y < 330 and int(x * 7 + y) % 3 != 0))
     else:
-        g.cloud(s, P, 330, 150, 230, 52, seed=4, name="cloud-west", light=lt)
+        g.cloud(s, P, 790, 88, 200, 44, seed=4, name="cloud-west", light=lt)  # c5: out of the title box
         g.cloud(s, P, 1430, 110, 150, 34, seed=9, name="cloud-east", light=lt)
 
     # ---- the far snowy massif at the left (Ortsveri / Sabertse): pale, low contrast, under the hero

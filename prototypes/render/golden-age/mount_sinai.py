@@ -32,7 +32,8 @@ PROFILE = [(-10, 690), (120, 650), (220, 600), (280, 540), (330, 500), (380, 430
            (990, 196), (1020, 202), (1050, 224), (1090, 232), (1130, 256), (1180, 250), (1230, 276), (1290, 300),
            (1350, 340), (1420, 396), (1500, 452), (1600, 520), (1660, 560)]
 
-_DAY = dict(rock=g.ramp_from("#c8806a", spread=0.5), earth=g.ramp_from("#d8a888", spread=0.45))
+# c5: ochre-tan/rose granite with a violet-brown shade (audit-c4: the brick red read as flat and saturated)
+_DAY = dict(rock=["#e2b898", "#c9967c", "#a0726c", "#74525c"], earth=g.ramp_from("#d8a888", spread=0.45))
 OVER = {
     "noon": _DAY,
     "night": {},
@@ -102,11 +103,12 @@ def build(mode, W, H):
         s.p(smooth_path(crest + foot), lit_ink)
     for i in sads:
         qx_, qy_ = PROFILE[i]
-        w = dg.uniform(44, 76)
+        w = dg.uniform(70, 110)
         ln = 770 - qy_
-        s.p(smooth_path([(qx_ - 3, qy_ + 2), (qx_ + 5, qy_ + 4), (qx_ + w * 0.5 - 14 * lt, qy_ + ln * 0.6),
-                         (qx_ + w * 0.4 - 20 * lt, qy_ + ln), (qx_ - w * 0.6 - 20 * lt, qy_ + ln * 0.95),
-                         (qx_ - w * 0.4 - 10 * lt, qy_ + ln * 0.5)]), sh_ink)
+        lean = 0.28 * ln * -lt   # c5: gullies lean down-slope (vertical dark strips read as organ pipes)
+        s.p(smooth_path([(qx_ - 3, qy_ + 2), (qx_ + 5, qy_ + 4), (qx_ + w * 0.5 + lean * 0.6, qy_ + ln * 0.6),
+                         (qx_ + w * 0.5 + lean, qy_ + ln), (qx_ - w * 0.6 + lean, qy_ + ln * 0.95),
+                         (qx_ - w * 0.3 + lean * 0.5, qy_ + ln * 0.5)]), sh_ink)
     # the shaded side of the whole massif beyond the summit (away from the light): one broad plane
     if lt < 0:
         s.p(smooth_path([(SX + 30, top(SX + 30) + 10), (SX + 120, 400), (SX + 200, 560), (SX + 260, 760), (1700, 760),
@@ -136,9 +138,12 @@ def build(mode, W, H):
     for pth, wd in [(cam, 4.4), (steps, 3.4)]:
         s.add(f'<path d="{smooth_path(pth, close=False)}" stroke="{P["trail"] if not night else P.ink("earth", 2)}" '
               f'stroke-width="{wd}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
-    # a stone tea hut on the Camel Path
-    s.rect(604, 430, 26, 14, P.ink("stone", 1))
-    s.rect(600, 426, 34, 5, P.ink("wood", 2))
+    # a stone tea hut on the Camel Path, cut into the slope (c5: lit front, shade side, roof slab, contact shadow)
+    s.p(g.path([(594, 446), (640, 446), (634, 451), (598, 451)]), P.ink("rock", 3))
+    s.rect(602, 426, 30, 20, P.ink("stone", 1))
+    s.rect(622 if lt < 0 else 602, 426, 10, 20, P.ink("stone", 2))
+    s.p(g.path([(598, 426), (636, 426), (633, 419), (601, 419)]), P.ink("wood", 2))
+    s.rect(608, 433, 6, 8, P["win"])
     if night:
         # the night climb: pilgrims' headlamps strung along the Camel Path and the Steps to the summit
         pts = []
@@ -215,13 +220,20 @@ def build(mode, W, H):
                                      (40, 960, 86), (150, 990, 62), (-30, 1010, 70), (230, 1010, 40),
                                      (1560, 950, 92), (1440, 990, 64), (1650, 1000, 70), (1360, 1012, 38)]):
         g.boulder(s, bx, by, r, P.ink("rock", 0), P.ink("rock", 2), seed=k + 5, light=lt)
-    # broom (Retama): grey-green whippy domes
-    for k, (rx, ry, rw) in enumerate([(150, 862, 90), (1590, 850, 100), (760, 930, 70)]):
+    # broom (Retama): whippy grey-green sprays rising from a contact shadow (c5: smooth lens pads read as cushions)
+    for k, (rx, ry, rw) in enumerate([(150, 862, 64), (1590, 850, 70), (760, 930, 50)]):
         v = g.vary(k + 120)
         gg = v["g"]
-        s.p(blob(rx, ry - rw * 0.32, rw * 0.6 * v["k"], rw * 0.34, gg, n=9, jitter=0.18), P.ink("conifer", 1)
-            if not night else P.ink("hill", 2))
-        s.p(blob(rx + lt * rw * 0.12, ry - rw * 0.42, rw * 0.38, rw * 0.2, gg, n=8, jitter=0.2), P.ink("hill", 1))
+        s.p(g.path([(rx - rw * 0.45, ry + 2), (rx + rw * 0.5, ry + 1), (rx + rw * 0.35, ry + 7), (rx - rw * 0.3, ry + 7)]),
+            P.ink("rock", 3))
+        n_ = 7
+        for q in range(n_):
+            a = -0.9 + 1.8 * q / (n_ - 1) + gg.uniform(-0.12, 0.12)
+            L = rw * gg.uniform(0.55, 0.9) * (1 - 0.35 * abs(a))
+            bx0 = rx + a * rw * 0.18
+            tx_, ty_ = bx0 + math.sin(a) * L, ry - math.cos(a) * L
+            ink = P.ink("hill", 1) if (a * lt > 0) == (lt < 0) else (P.ink("conifer", 1) if not night else P.ink("hill", 2))
+            s.p(g.path([(bx0 - 4, ry), (bx0 + 4, ry), (tx_ + 1.5, ty_), (tx_ - 1.5, ty_)]), ink)
     # a Bedouin leading two camels along the path across the slabs
     with g.mark(s, "camels", "animals"):
         for k, (qx, qy, sc) in enumerate([(820, 920, 1.0), (920, 914, 0.92)]):
