@@ -467,6 +467,21 @@ def build(mode, W, H):
     with galib.mark(s, "boats", "boats"):
         kf.wasen(s, 640, 770, 62, I["boat"], lt, random.Random(70), rower=I["rower"] if not night else None)
         kf.wasen(s, 905, 848, 54, I["boat"], lt, random.Random(71))
+        # two white swan pedal boats near the far shore (Lake Kawaguchi's own, culture notes [V])
+        for (bx, by, L) in ((735, WATER + 22, 20), (768, WATER + 27, 22)):
+            wh, sh = (I["house"]["plaster"], I["house"]["plaster_sh"])
+            s.p(path([(bx - L * 0.5, by - L * 0.12), (bx + L * 0.3, by - L * 0.18), (bx + L * 0.45, by - L * 0.05),
+                      (bx + L * 0.35, by + L * 0.08), (bx - L * 0.4, by + L * 0.08)]), wh)
+            s.p(path([(bx - L * 0.45, by + L * 0.02), (bx + L * 0.4, by + L * 0.02), (bx + L * 0.35, by + L * 0.08),
+                      (bx - L * 0.4, by + L * 0.08)]), sh)
+            s.p(path([(bx - L * 0.2, by - L * 0.14), (bx + L * 0.15, by - L * 0.16), (bx + L * 0.12, by - L * 0.32),
+                      (bx - L * 0.18, by - L * 0.3)]), I["verm"]["verm"])          # the canopy
+            s.p(path([(bx + L * 0.3, by - L * 0.16), (bx + L * 0.4, by - L * 0.55), (bx + L * 0.52, by - L * 0.6),
+                      (bx + L * 0.58, by - L * 0.53), (bx + L * 0.47, by - L * 0.5), (bx + L * 0.42, by - L * 0.15)]), wh)
+            s.p(path([(bx + L * 0.56, by - L * 0.58), (bx + L * 0.66, by - L * 0.55), (bx + L * 0.57, by - L * 0.52)]),
+                I["verm"]["verm_lit"])                                         # the beak
+            s.p(path([(bx - L * 0.45, by + L * 0.12), (bx + L * 0.4, by + L * 0.12), (bx + L * 0.3, by + L * 0.22),
+                      (bx - L * 0.35, by + L * 0.22)]), I["boat"]["water_sh"])
 
     # ---- the near bank (Oishi Park shore): earth lip, shore stones, reeds, turf, silver grass, lantern, trees
     nb = lambda x: 864 + 7 * math.sin(x / 140.0) + 3 * math.sin(x / 41.0 + 2) - 0.008 * (x - 700)
