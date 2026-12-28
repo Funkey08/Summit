@@ -431,7 +431,8 @@ def build(mode, W, H):
     # turf bands by nearness (lit swell, mid, darker foot)
     s.p(smooth_path([(-10, 905), (400, 920), (800, 935), (1310, 945)], close=False) + " L1310,990 L-10,990 Z", I["turf2"])
     # broad lit swells in the turf (big soft shapes: the foot stays calm but is never one flat field)
-    s.p(smooth_path([(240, 932), (420, 918), (640, 916), (860, 926), (980, 940), (700, 946), (420, 944)]), I["swell"])
+    if not night:   # at night the swell read as a pale puddle
+        s.p(smooth_path([(240, 932), (420, 918), (640, 916), (860, 926), (980, 940), (700, 946), (420, 944)]), I["swell"])
     s.p(smooth_path([(-10, 945), (500, 955), (1310, 968)], close=False) + " L1310,990 L-10,990 Z", I["turf3"])
     # crayon texture growing with nearness (calm in the foot's middle: low-contrast ink)
     kf.ground_texture(s, -10, 1310, 870, 990, I["tex_dk"], seed=11, near_y=960, far_mark=(7, 2.6), near_mark=(14, 3.6),
