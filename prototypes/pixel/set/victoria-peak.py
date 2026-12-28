@@ -226,6 +226,20 @@ class Scene:
         R = P.ramp(ramp)
         rect(img, x0, top, x1, WL - 1, R[lit_k])
         rect(img, x1 - max(1, (x1 - x0) // 3), top, x1, WL - 1, R[sh_k])
+        hsh = (x0 * 2654435761 + top * 40503) % 997
+        if not bands and not cols and not night:            # floor bands: low-contrast 2-row spandrels
+            step = 5 + hsh % 3
+            for y in range(top + 3, WL - 3, step):
+                rect(img, x0, y, x1 - max(1, (x1 - x0) // 3), y + 2, R[sh_k])
+        kind = hsh % 4                                       # roof: crown block, antenna, chamfer, flat
+        wsh = P('slab', 2) if not night else P('steel', 2)
+        if kind == 0 and x1 - x0 >= 6:
+            rect(img, x0 + 1, top - 3, x1 - 1, top, R[lit_k])
+            rect(img, x1 - 2, top - 3, x1 - 1, top, R[sh_k])
+        elif kind == 1:
+            rect(img, x0 + (x1 - x0) // 2, top - 5, x0 + (x1 - x0) // 2 + 1, top, wsh)
+        elif kind == 2:
+            rect(img, x0 + 1, top - 2, x1 - 1, top, R[lit_k])
         if bands and not night:
             for y in range(top + 2, WL - 3, 5):
                 rect(img, x0, y, x1, y + 2, R[min(len(R) - 1, sh_k + 1)])
