@@ -38,8 +38,9 @@ struct AtlasView: View {
                         .equatable()
                     AtlasMarkers(labels: labels, from: from, to: state, hovered: hovered,
                                  emphasis: emphasis, target: emphasisTarget, rect: rect)
+                        .opacity(1 - model.atlasSheetStepOut)
                     AtlasLabels(labels: labels, state: state, hovered: hovered)
-                        // Under the climb sheet the names would be cut at its edges: they step out.
+                        // Under the climb sheet the names and markers would be cut at its edges: they step out.
                         .opacity(1 - model.atlasSheetStepOut)
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
