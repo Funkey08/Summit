@@ -1,0 +1,411 @@
+"""The Matterhorn from the Riffelsee, golden-age poster, with plants, rocks, buildings and ground drawn fresh
+(g-details-c, kit_fresh.py). Sky, far ranges, the pyramid, water and camera come from matterhorn.py unchanged;
+everything nearer than the pyramid's foot is new.
+
+Run: export GA_OUT=...; nice uv run --with numpy --with pillow --with skia-python python matterhorn_fresh.py
+"""
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import galib  # noqa: E402
+import kit_fresh as kf  # noqa: E402
+from s3marks import mopen, mclose  # noqa: E402
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, moon_path)  # noqa: E402
+
+PEAK = load_peak("matterhorn")
+DY = 40.0
+FRAME = (1.25, 700)      # visible design area: x 0..1280, y 140..960
+
+
+def ymap(y):
+    return y + DY
+
+
+PAL = {
+    "noon": dict(
+        sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
+        far="#9db2d6", far_snow="#e9f0f9", far_shade="#c4d3ea",
+        east="#a8978a", east_dark="#867469", east_snow="#fbf8f2", north="#3e4f8c", north_snow="#a8bce0",
+        block="#6c5a52", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
+        lake=[(0, "#2e6a78"), (1, "#173f4c")], lake_tint="#174150", lake_a=0.42, streak="#c6e0ea",
+        train="#c8302a", twin="#f6efe0", light="left"),
+    "night": dict(
+        sky=[(0, "#070a26"), (0.55, "#1a1d55"), (0.9, "#323475"), (1, "#3f3f80")],
+        far="#2a2e66", far_snow="#7d86c2", far_shade="#565e9e",
+        east="#0e1032", east_dark="#0a0b28", east_snow="#4e5694", north="#6a72b0", north_snow="#dde4fa",
+        block="#0c0d2c", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
+        lake=[(0, "#1c2258"), (1, "#10143a")], lake_tint="#10143a", lake_a=0.45, streak="#f1e2ad",
+        train="#3a1830", twin="#ffcf6a", light="right"),
+}
+
+# ---- the new near/middle inks (noon: warm lights, cool shadows; night: moonlit edges on near-black blues)
+INK = {
+    "noon": dict(
+        crag="#4a504a", crag_lit="#727464", crag_ledge="#9a9682", crag_deep="#2a302e", crag_rust="#7a5a40",
+        crag_sh="#3a4046", scree="#8e8c80", scree_sh="#6a6c6a",
+        forest=dict(lit="#7f9a4c", mid="#4f6e3e", shade="#2f4a34", deep="#1b2e26", trunk="#4a3426", far="#43604a"),
+        larch=dict(lit="#c2bc5c", mid="#97983e", shade="#66702e", deep="#2c3a26", trunk="#5a3a26"),
+        house=dict(wall_lit="#f4eee2", wall_sh="#b9b6b8", wood_lit="#8c5634", wood_sh="#52301f", roof_lit="#a4a2a6",
+                   roof_sh="#666870", roof_edge="#3e3c44", deep="#2a1e1e", frame="#efe6d4", pane="#30262a",
+                   win_lit="#ffcf6a", stone="#8a8a88", ground_sh="#3e4a24", clock="#c8a040"),
+        rock=dict(lit="#d0ccbc", mid="#a09e96", shade="#6c7076", deep="#3a3c42", lichen="#cbb960",
+                  tuft_lit="#93a24a", tuft_sh="#56632c", ground_sh="#3e4a24", stem="#c9b98a",
+                  tuft_head="#fbf8f0", tuft_head_sh="#d6d8de"),
+        turf="#76803c", turf2="#627034", turf3="#4c5a2c", turf_far="#86884e", tex_lit="#8d9850", tex_dk="#56622e",
+        tex_far="#93945a", shelf="#7f8a42", shelf2="#66743a",
+        path=dict(path="#c6b48a", path_sh="#9a8862", stone="#9a9a94", stone_lit="#cfcbbd", stone_sh="#6c7076"),
+        wall=dict(stone="#8e8e88", stone_lit="#bdb9ac", stone_sh="#55585a"),
+        flowers=["#3a5ad0", "#f2ead8", "#d84a8a", "#f0c030"], smoke="#e6e2da", smoke_sh="#c4c4cc",
+        bird="#2a2c40", flag_r="#d22a2a", flag_w="#ffffff", pole="#4a3a34",
+    ),
+    "night": dict(
+        crag="#14173a", crag_lit="#262a5c", crag_ledge="#3c4282", crag_deep="#0a0b22", crag_rust="#1e1c40",
+        crag_sh="#10122e", scree="#2a2e60", scree_sh="#1a1d44",
+        forest=dict(lit="#323a78", mid="#1a1f4c", shade="#11143a", deep="#0a0c24", trunk="#0c0d26", far="#181c48"),
+        larch=dict(lit="#3e4478", mid="#22264e", shade="#151838", deep="#0a0c24", trunk="#0c0d26"),
+        house=dict(wall_lit="#6a70ac", wall_sh="#2c2e62", wood_lit="#2e2852", wood_sh="#1a1838", roof_lit="#7076b0",
+                   roof_sh="#2a2c58", roof_edge="#141430", deep="#0b0b20", frame="#3c3e74", pane="#141432",
+                   win_lit="#ffcf6a", stone="#33366a", ground_sh="#0a0b22", clock="#8a7a5a"),
+        rock=dict(lit="#6a70a8", mid="#30346a", shade="#1c1f48", deep="#0a0b22", lichen="#4a4c7c",
+                  tuft_lit="#343c76", tuft_sh="#14173a", ground_sh="#0a0b22", stem="#4a4a80",
+                  tuft_head="#b8bce8", tuft_head_sh="#6a6ea8"),
+        turf="#15183c", turf2="#111334", turf3="#0c0e28", turf_far="#1c1f48", tex_lit="#232858", tex_dk="#0d0f2a",
+        tex_far="#20244e", shelf="#1a1d46", shelf2="#131638",
+        path=dict(path="#3a3e74", path_sh="#22254e", stone="#2a2d5e", stone_lit="#5a60a0", stone_sh="#14163a"),
+        wall=dict(stone="#262a5a", stone_lit="#4a5090", stone_sh="#10122e"),
+        flowers=["#3a3e80", "#7a80c0"], smoke="#4a4e88", smoke_sh="#33366a",
+        bird="#0a0b20", flag_r="#5a2440", flag_w="#8a8cc0", pole="#0e0f2a",
+    ),
+}
+
+
+def hill_top(x):
+    """The left hill's (Riffelhorn side) skyline: a craggy summit near the frame edge, a stepped ridge down to the
+    shore. Kept under y 440 inside the title box (x < 512)."""
+    pts = [(-10, 540), (30, 522), (62, 506), (88, 492), (112, 500), (138, 486), (168, 503), (205, 520), (238, 548),
+           (282, 566), (330, 600), (372, 616), (420, 650), (470, 676), (520, 706), (575, 735), (640, 760), (700, 770)]
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        if xa <= x <= xb:
+            return ya + (yb - ya) * (x - xa) / (xb - xa)
+    return pts[-1][1] if x > 0 else pts[0][1]
+
+
+def build(mode, W, H):
+    c = PAL[mode]
+    I = INK[mode]
+    night = mode == "night"
+    lt = -1 if c["light"] == "left" else 1
+    s = Svg(W, H)
+    WATER = ymap(PEAK["water"]["y"])  # ~765
+    rng = random.Random(7)
+
+    # ================================================================ sky (as matterhorn.py)
+    s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
+    if night:
+        moon = (1150, 262)
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)
+        galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=40, phase=0.5, tilt=180)
+    else:
+        with galib.mark(s, "cloud-high", "clouds"):
+            from poster import cloud_mass
+            cloud_mass(s, 1150, 300, 150, 44, 5, "#fbfaf6", "#c9d6ea", light=lt)
+
+    mark = s.mark()
+    # ================================================================ far ranges + the pyramid (as matterhorn.py)
+    far = ridge_pts(PEAK["layers"][1]["ridge"], ymap, tol=3.0)
+    fd = path(far + [(1600, WATER + 6), (0, WATER + 6)])
+    s.p(fd, c["far"])
+    fc = s.clip(fd)
+    s.add(f'<g clip-path="url(#{fc})">')
+    s.p(path([(x, y - 2) for x, y in far] + [(x, y + 18 + 10 * math.sin(x / 23.0)) for x, y in far[::-1]]), c["far_snow"])
+    s.add("</g>")
+    pts = ridge_pts(PEAK["layers"][2]["ridge"], ymap, tol=2.5)
+    sx, sy = min(pts, key=lambda p: p[1])
+    m = path(pts + [(1600, WATER + 6), (0, WATER + 6)])
+    mc = s.clip(m)
+    s.add(f'<g clip-path="url(#{mc})">')
+    s.p(m, c["glacier"])
+    s.p(path([(0, 600), (300, 575), (520, 560), (640, 600), (700, 640), (0, 700)]), c["glacier_shade"])
+    s.p(path([(0, 650), (400, 640), (700, 665), (1600, 700), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    hornli = [(sx + 4, sy + 6), (sx + 40, sy + 70), (sx + 95, sy + 165), (sx + 160, sy + 262), (sx + 250, sy + 360), (sx + 330, sy + 420)]
+    foot = [(sx + 330, sy + 420)] + [(x, 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0)) for x in range(int(sx + 230), 300, -24)] + [(300, 640)]
+    east = path([(sx - 2, sy - 2)] + hornli[1:] + foot[1:] + [(170, 610), (40, 560), (40, sy)])
+    north = path(hornli + [(sx + 560, 780), (1600, 780), (1600, sy - 10), (sx + 4, sy - 12), (sx - 6, sy - 12)])
+    s.p(east, c["east"])
+    s.p(north, c["north"])
+    s.p(path([(300, sy + 330), (sx + 160, sy + 262)] + hornli[4:] + foot[1:]), c["east_dark"])
+    s.p(path([(sx - 2, sy - 2), (sx - 40, sy + 62), (sx + 10, sy + 52), (sx + 40, sy + 70), (sx + 4, sy + 6)]), c["block"])
+    r2 = random.Random(31)
+    ec = s.clip(east)
+    s.add(f'<g clip-path="url(#{ec})">')
+    y = sy + 78
+    while y < sy + 380:
+        x = sx - 330 + r2.uniform(0, 60)
+        while x < sx + 300:
+            w = r2.uniform(40, 110)
+            t = r2.uniform(4, 8)
+            tilt = r2.uniform(-0.24, -0.1)
+            if r2.random() < 0.55:
+                s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
+            x += w + r2.uniform(30, 70)
+        y += r2.uniform(28, 44)
+    s.add("</g>")
+    nc = s.clip(north)
+    s.add(f'<g clip-path="url(#{nc})">')
+    y = sy + 30
+    while y < sy + 420:
+        x = sx
+        while x < sx + 560:
+            w = r2.uniform(40, 150)
+            t = r2.uniform(4, 14)
+            if r2.random() < 0.65:
+                s.p(path([(x, y), (x + w * 0.4, y + w * 0.02), (x + w, y + w * 0.14), (x + w * 0.6, y + w * 0.12 + t), (x + 6, y + t)]), c["north_snow"])
+            x += w + r2.uniform(6, 30)
+        y += r2.uniform(30, 48)
+    s.add("</g>")
+    s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    s.add("</g>")
+
+    # ================================================================ NEW: far ground under the pyramid's foot
+    # moraine benches with fine low-contrast texture (far grain): two terraces of rock and turf
+    fg = lambda x: 712 + 6 * math.sin(x / 70.0) + 0.012 * (x - 600)
+    s.p(path([(560, 760)] + [(x, fg(x)) for x in range(560, 1610, 20)] + [(1610, 770), (560, 770)]), I["scree_sh"])
+    s.p(path([(560, 760)] + [(x, fg(x) + 4 + 3 * math.sin(x / 23.0)) for x in range(560, 1610, 16)] + [(1610, 770), (560, 770)]), I["turf_far"])
+    kf.ground_texture(s, 600, 1610, 724, 760, I["tex_far"], seed=3, near_y=780, density=0.5)
+    # a far stand of stone pines on the bench (two inks, small spires)
+    kf.far_stand(s, 640, 860, lambda x: 742 + 0.03 * (x - 640), I["forest"], seed=4, h=12, step=6)
+
+    # ================================================================ NEW: the left hill (crag + forest)
+    hill = [(x, hill_top(x)) for x in range(-10, 711, 6)]
+    hd = path(hill + [(710, WATER + 3), (-10, WATER + 3)])
+    s.p(hd, I["crag"])
+    hc = s.clip(hd)
+    s.add(f'<g clip-path="url(#{hc})">')
+    # big lit planes on the light side of each crag step, shade planes on the far side
+    hr = random.Random(41)
+    buttress = [(30, 522), (88, 492), (138, 486), (205, 520), (282, 566), (372, 616), (470, 676)]
+    for k, (bx, by) in enumerate(buttress):
+        bw = hr.uniform(50, 80)
+        if lt < 0:
+            s.p(path([(bx, by - 2), (bx - bw * 0.25, by + 60), (bx + bw * 0.1, by + 150), (bx + bw * 0.45, by + 120), (bx + bw * 0.2, by + 30)]), I["crag_lit"])
+        else:
+            s.p(path([(bx, by - 2), (bx + bw * 0.7, by + 40), (bx + bw * 0.9, by + 140), (bx + bw * 0.35, by + 110), (bx + bw * 0.1, by + 40)]), I["crag_lit"])
+        # gully (dark) between buttresses: narrow at the top, wider at the foot
+        gx = bx + bw * 0.55
+        s.p(path([(gx, by + 8), (gx + 8, by + 40), (gx + 22, by + 170), (gx - 6, by + 170), (gx - 3, by + 40)]), I["crag_deep"])
+    # strata: ledges dipping down to the right (lit top strip + under-shadow), uneven lengths and gaps
+    y0 = 500
+    while y0 < 780:
+        x = hr.uniform(-20, 60)
+        while x < 700:
+            L = hr.uniform(40, 120)
+            if hr.random() < 0.6:
+                dip = 0.42
+                yA = y0 + (x - 0) * dip * 0.25
+                t = hr.uniform(4.5, 7)
+                s.p(path([(x, yA), (x + L, yA + L * dip * 0.6), (x + L - 6, yA + L * dip * 0.6 + t), (x + 4, yA + t * 0.8)]), I["crag_deep"])
+                s.p(path([(x + 2, yA - t * 0.75), (x + L - 4, yA + L * dip * 0.6 - t * 0.6), (x + L, yA + L * dip * 0.6), (x, yA)]), I["crag_ledge"])
+            x += L + hr.uniform(30, 90)
+        y0 += hr.uniform(26, 40)
+    # a rust-stained band (iron) high on the face, broad
+    s.p(path([(60, 540), (150, 520), (210, 560), (170, 600), (90, 590)]), I["crag_rust"])
+    s.add("</g>")
+    # scree aprons at the foot of the gullies (pale, graded stones)
+    for k, (ax, ay) in enumerate([(160, 640), (330, 680), (450, 712)]):
+        s.p(path([(ax - 10, ay), (ax + 12, ay), (ax + 48, ay + 58), (ax - 40, ay + 58)]), I["scree_sh"])
+        kf.scree(s, ax - 34, ax + 40, ay + 6, ay + 54, dict(lit=I["crag_ledge"], mid=I["scree"], shade=I["crag_deep"]), lt,
+                 seed=50 + k, size=(2.6, 6.5), n=14)
+    # the forest climbing the hill's lower flank: an upper open stand, a dense shore stand (larches mixed in)
+    kf.stand(s, -10, 470, lambda x: min(WATER - 22, hill_top(x) + 150), I["forest"], lt, seed=61, h=(24, 36), rows=3,
+             kinds=("arolla", "spruce"), Kl=I["larch"], larch_share=0.2, gullies=2, density=0.85)
+    kf.stand(s, -10, 610, lambda x: min(WATER - 2, hill_top(x) + 210), I["forest"], lt, seed=62, h=(30, 46), rows=4,
+             kinds=("arolla", "spruce", "spruce"), Kl=I["larch"], larch_share=0.22, gullies=2, density=1.0)
+
+    # ================================================================ right slope + train (slope shape as before)
+    near = PEAK["layers"][3]["ridge"]
+    npts = ridge_pts(near, ymap, tol=3.0)
+    slope = [(1020, WATER + 3), (1090, WATER - 4), (1140, WATER - 11), (1185, WATER - 18)] + \
+            [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
+    sd = path(slope)
+    s.p(sd, I["turf"])
+    sc = s.clip(sd)
+    s.add(f'<g clip-path="url(#{sc})">')
+    s.p(path([(1000, 772), (1180, 740), (1400, 700), (1600, 660), (1600, 800), (1000, 800)]), I["turf2"])
+    kf.ground_texture(s, 1020, 1610, min(y for _, y in slope) - 5, WATER + 3, I["tex_dk"], seed=8, near_y=800,
+                      far_mark=(3, 1.8), near_mark=(6, 2.4), density=0.55, slope=-0.25)
+    s.add("</g>")
+    for k, (bx, by) in enumerate([(1100, WATER - 3), (1240, WATER - 18), (1150, WATER - 9)]):
+        kf.boulder(s, bx, by, 16 + 4 * k, 9 + 2 * k, I["rock"], lt, random.Random(70 + k), tufts=False, lichen=False, cracks=0)
+
+    def ry(x):
+        i = min(400, max(0, int(round(x / 4))))
+        return ymap(near[i])
+    mopen(s, "gornergrat-train", "trains")
+    for k in range(2):
+        tx = 1110 + k * 56
+        ty = ry(tx) + 26
+        ang = math.degrees(math.atan2(ry(tx + 54) - ry(tx), 54))
+        s.add(f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f}) scale(1.55)">'
+              f'<rect x="0" y="-7" width="34" height="7" fill="{c["train"]}"/>'
+              + "".join(f'<rect x="{3 + j * 7}" y="-5.5" width="4" height="2.6" fill="{c["twin"]}"/>' for j in range(4))
+              + "</g>")
+    mclose(s)
+
+    # ---- the shore shelf the village stands on (a meadow lens with a stone-wall edge; reflected)
+    shelf = [(90, WATER + 4), (110, WATER - 16), (170, WATER - 30), (260, WATER - 38), (360, WATER - 40), (450, WATER - 32),
+             (520, WATER - 18), (560, WATER + 4)]
+    s.p(smooth_path(shelf), I["shelf"])
+    s.p(smooth_path([(360, WATER - 40), (450, WATER - 32), (520, WATER - 18), (560, WATER + 4), (470, WATER + 4), (430, WATER - 18)]),
+        I["shelf2"])
+
+    # ================================================================ the Riffelsee mirrors everything above
+    s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
+    mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
+    gid = s.uid("lg")
+    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 30}" x2="0" '
+                  f'y2="{WATER + 150}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
+                  f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.85"/></linearGradient>')
+    s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
+    if night:
+        with galib.mark(s, "moon-path", "glints"):
+            moon_path(s, 1170, WATER + 6, WATER + 110, 16, 46, c["streak"], 0.6, random.Random(95))
+
+    # ================================================================ NEW: the village on the shelf (after the mirror)
+    H_ = I["house"]
+    hrng = random.Random(81)
+    gyf = lambda x: WATER - 40 + 0.0004 * (x - 330) ** 2      # shelf ground (approx.)
+    # field strips + a hedge-row of small trees behind the houses (middle ground texture)
+    kf.ground_texture(s, 130, 540, WATER - 40, WATER - 2, I["shelf2"], seed=9, near_y=WATER + 10, far_mark=(5, 2.2),
+                      near_mark=(7, 2.6), density=0.5, clip_fn=lambda x, y: y > gyf(x) + 3)
+    kf.dry_wall(s, [(150, WATER - 12), (260, WATER - 22), (370, WATER - 24), (470, WATER - 14)], 3.2, 4.2, I["wall"], lt, 5)
+    smokes = []
+    houses = [  # (x, ground y, w, storeys, facing, stadel)
+        (205, WATER - 26, 30, 2, 1, True),
+        (250, WATER - 30, 38, 2, 1, False),
+        (300, WATER - 36, 34, 3, 1, False),
+        (430, WATER - 30, 36, 2, -1, False),
+        (475, WATER - 22, 28, 2, -1, True),
+    ]
+    for (hx, hy, hw, st, fac, stadel) in houses:
+        a = kf.chalet(s, hx, hy, hw, H_, lt, hrng, night=night, storeys=st, facing=fac, stadel=stadel)
+        if not stadel:
+            smokes.append(a)
+    sp = kf.church(s, 372, WATER - 40, 46, H_, lt, hrng, night=night)
+    # one stone pine in front of the cluster, one larch at its end (trees mostly behind, one in front)
+    kf.conifer(s, 520, WATER - 8, 44, I["forest"], lt, random.Random(83), kind="arolla")
+    kf.conifer(s, 160, WATER - 18, 40, I["larch"], lt, random.Random(84), kind="larch")
+    # Swiss flag on its pole by the church
+    fx_, fgy = 345, WATER - 42
+    s.rect(fx_ - 1.3, fgy - 64, 2.6, 64, I["pole"])
+    with galib.mark(s, "swiss-flag", "flags"):
+        s.rect(fx_ + 1.3, fgy - 64, 18, 18, I["flag_r"])
+        s.rect(fx_ + 8.5, fgy - 60.4, 3.6, 10.8, I["flag_w"])
+        s.rect(fx_ + 4.9, fgy - 56.8, 10.8, 3.6, I["flag_w"])
+    # chimney smoke (day: soft drifts leaning downwind) / lamps at night beside lit houses
+    with galib.mark(s, "chimney-smoke", "smoke"):
+        for k, (ax, ay) in enumerate(smokes[:2]):
+            r_ = random.Random(90 + k)
+            x_, y_ = ax + 8, ay - 4
+            for j in range(3):
+                rr = 4.2 + j * 1.6
+                s.p(smooth_path([(x_ - rr, y_), (x_ - rr * 0.3, y_ - rr * 0.9), (x_ + rr, y_ - rr * 0.5), (x_ + rr * 0.6, y_ + rr * 0.4)]),
+                    I["smoke"] if j % 2 == 0 else I["smoke_sh"])
+                x_ += 9 + r_.uniform(0, 3)
+                y_ -= 7
+    if night:
+        with galib.mark(s, "village-lamps", "lights"):
+            for (lx, ly) in ((228, WATER - 22), (402, WATER - 30)):
+                s.rect(lx - 0.9, ly - 14, 1.8, 14, H_["deep"])
+                galib.glow(s, lx, ly - 15, 9, "#ffcf6a", 0.28, steps=2)
+                s.rect(lx - 2, ly - 17, 4, 4, "#ffcf6a")
+        with galib.mark(s, "window-reflections", "glints"):
+            for (hx, hy, hw, st, fac, stadel) in houses:
+                if not stadel:
+                    s.rect(hx - 3, WATER + 8 + (WATER - hy) * 0.6, 6, 3, "#c8a050")
+    # shore lip strip over the feet of the shelf (wet stones and turf at the waterline)
+    lip = [(80, WATER + 3)] + [(x, WATER - 1 - 2.5 * abs(math.sin(x / 9.0))) for x in range(90, 571, 6)] + [(570, WATER + 3)]
+    s.p(path(lip), I["crag_deep"])
+    for k in range(18):
+        r_ = random.Random(200 + k)
+        kf.stone(s, 95 + k * 26 + r_.uniform(-6, 6), WATER + 1.5, r_.uniform(2.6, 4.2),
+                 dict(lit=I["path"]["stone_lit"], mid=I["path"]["stone"], shade=I["path"]["stone_sh"]), lt, r_)
+    # the right shore lip
+    s.p(path([(1010, WATER + 3), (1030, WATER - 1), (1300, WATER - 2), (1300, WATER + 3)]), I["crag_deep"])
+
+    # ================================================================ NEW: the near shore (foreground meadow)
+    shore = [(-10, 852), (250, 862), (600, 878), (900, 890), (1300, 900)]
+    def shore_y(x):
+        for (xa, ya), (xb, yb) in zip(shore, shore[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / (xb - xa)
+        return shore[-1][1]
+    # wet-stone shoreline under the turf edge
+    s.p(path([(x, shore_y(x) - 2 + 2 * math.sin(x / 7.0)) for x in range(-10, 1311, 10)] + [(1310, 990), (-10, 990)]),
+        I["crag_deep"])
+    for k in range(40):
+        r_ = random.Random(300 + k)
+        x_ = -5 + k * 33 + r_.uniform(-8, 8)
+        kf.stone(s, x_, shore_y(x_) + 1, r_.uniform(3.2, 5.5), dict(lit=I["path"]["stone_lit"], mid=I["path"]["stone"],
+                                                                   shade=I["path"]["stone_sh"]), lt, r_)
+    s.p(path([(x, shore_y(x) + 3 + 2.5 * math.sin(x / 13.0) + 1.5 * math.sin(x / 5.0)) for x in range(-10, 1311, 8)]
+             + [(1310, 990), (-10, 990)]), I["turf"])
+    # turf bands by nearness (lit swell, mid, darker foot)
+    s.p(smooth_path([(-10, 905), (400, 920), (800, 935), (1310, 945)], close=False) + " L1310,990 L-10,990 Z", I["turf2"])
+    s.p(smooth_path([(-10, 945), (500, 955), (1310, 968)], close=False) + " L1310,990 L-10,990 Z", I["turf3"])
+    # crayon texture growing with nearness (calm in the foot's middle: low-contrast ink)
+    kf.ground_texture(s, -10, 1310, 870, 990, I["tex_dk"], seed=11, near_y=960, far_mark=(5, 2.0), near_mark=(12, 3.4),
+                      density=0.42, clip_fn=lambda x, y: y > shore_y(x) + 6)
+    kf.ground_texture(s, -10, 1310, 868, 940, I["tex_lit"], seed=12, near_y=960, far_mark=(5, 1.9), near_mark=(10, 3.0),
+                      density=0.3, clip_fn=lambda x, y: y > shore_y(x) + 6)
+    # the hikers' path along the shore, entering from the foot and running off toward the left
+    kf.foot_path(s, [(860, 990), (820, 960), (740, 925), (620, 900), (470, 884), (330, 872), (200, 865)], 40, 8,
+                 I["path"], seed=13, lt=lt)
+    # flower drifts (gentians blue, moss campion pink, white, yellow) in the middle-near turf
+    fl = I["flowers"]
+    kf.flower_drift(s, 120, 330, 888, 10, I, seed=21, n=34, cols=fl[:2], r=(1.4, 2.1))
+    kf.flower_drift(s, 930, 1080, 905, 9, I, seed=22, n=28, cols=[fl[0], fl[-1]], r=(1.4, 2.1))
+    kf.flower_drift(s, 380, 560, 935, 8, I, seed=23, n=22, cols=fl[1:3] if not night else fl, r=(1.6, 2.4))
+    # near rocks: faceted boulders at the sides (framing), smaller ones toward the middle
+    R = I["rock"]
+    kf.boulder(s, 70, 925, 120, 52, R, lt, random.Random(1), cracks=2)
+    kf.boulder(s, 150, 905, 44, 20, R, lt, random.Random(2))
+    kf.boulder(s, 1170, 948, 112, 46, R, lt, random.Random(3), cracks=2)
+    kf.boulder(s, 1255, 930, 60, 30, R, lt, random.Random(4))
+    kf.boulder(s, 1010, 905, 34, 15, R, lt, random.Random(5), cracks=1)
+    kf.boulder(s, 560, 887, 22, 10, R, lt, random.Random(6), cracks=0, lichen=False)
+    # cotton grass clumps: big near the sides, smaller toward the middle
+    for k, (x_, y_, h_, n_) in enumerate([(205, 930, 80, 7), (40, 952, 70, 5), (1090, 940, 74, 6), (965, 918, 50, 4),
+                                          (300, 905, 46, 4), (690, 920, 40, 3)]):
+        kf.cotton_grass(s, x_, y_, h_, R, random.Random(400 + k), n=n_, lt=lt)
+    # tufts scattered in the near turf (bigger near)
+    tr = random.Random(500)
+    for k in range(46):
+        x_ = tr.uniform(-10, 1300)
+        y_ = tr.uniform(shore_y(x_) + 10, 975)
+        t = (y_ - 870) / 100
+        if 240 < x_ < 1060 and y_ > 905:
+            continue     # keep the foot's middle calm
+        kf.tuft(s, x_, y_, 6 + 12 * t, R, lt, tr)
+    # framing stone pine at the right edge (Cardinaux: an articulated dark framing silhouette)
+    FK = dict(I["forest"])
+    kf.conifer(s, 1262, 975, 300, FK, lt, random.Random(600), kind="arolla", lean=-0.02)
+
+    # ---- birds (motion) over the lake
+    with galib.mark(s, "birds", "birds"):
+        for (bx, by, bs) in ((930, 520, 8), (958, 508, 7), (985, 526, 6)):
+            s.p(path([(bx - bs, by - bs * 0.2), (bx - bs * 0.45, by - bs * 0.55), (bx, by), (bx + bs * 0.45, by - bs * 0.55),
+                      (bx + bs, by - bs * 0.2), (bx + bs * 0.45, by - bs * 0.3), (bx, by + bs * 0.32), (bx - bs * 0.45, by - bs * 0.3)]),
+                I["bird"])
+    return s.text()
+
+
+if __name__ == "__main__":
+    if not os.environ.get("GA_OUT"):
+        sys.exit("export GA_OUT=<this night's renders/<slug>> first")
+    galib.render_set(build, "matterhorn", hours=("noon", "night"), wall_mode="noon", frame=FRAME, out=os.environ["GA_OUT"],
+                     layers=True, scratch="/Users/fmava/.hermes/cache/scratch/G-4/svg")
