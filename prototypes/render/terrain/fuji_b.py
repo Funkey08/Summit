@@ -160,6 +160,33 @@ def route_pts(W, H, t0=0.45, t1=0.98, n=9):
     return [(sel[i, 0] / 1280 * W, sel[i, 1] / 820 * H) for i in idx]
 
 
+def _snap_night(img, snap0):
+    """Night (t-details-b): every px the foreground detail changed is mapped to the nearest of the inks last
+    night's Fuji night used (check.py quantization, >= 0.2 % of the land), so the night keeps its designed few inks;
+    warm window lights are left alone. Reference: renders/terrain-1228/fuji-h21.00-app.png next to TERRAIN_OUT."""
+    from PIL import Image as _I
+    ref = os.path.join(os.path.dirname(os.path.abspath(T.OUT)), "terrain-1228", f"{PEAK}-h21.00-app.png")
+    if not os.path.exists(ref):
+        return img
+    import check
+    r = np.asarray(_I.open(ref).convert("RGB"))
+    sk = check.skyline(r)
+    land = np.arange(r.shape[0])[:, None] >= sk[None, :]
+    key, keep, _ = check.inks_of(r, land)
+    pal = np.array([r[(key == k) & land].mean(0) for k in keep], np.float32)
+    a = np.asarray(img.convert("RGB")).copy()
+    ch = np.any(a != snap0, axis=2)
+    warm = (a[..., 0].astype(int) > 170) & (a[..., 0].astype(int) > a[..., 2].astype(int) + 40)
+    ch &= ~warm
+    px = a[ch].astype(np.float32)
+    d = ((px[:, None, :] - pal[None, :, :]) ** 2).sum(2)
+    a[ch] = pal[np.argmin(d, 1)].astype(np.uint8)
+    from PIL import ImageFilter
+    mf = np.asarray(_I.fromarray(a).filter(ImageFilter.ModeFilter(5)))   # drop 1-2 px slivers (check.py specks)
+    a[ch] = mf[ch]
+    return _I.fromarray(a)
+
+
 def extras(style, mo):
     tod = style.get("tod", "noon")
     nt = tod == "night"
@@ -179,7 +206,7 @@ def extras(style, mo):
     # white plaster, grey kawara tiles, dark timber (Kawaguchi/Funatsu houses)
     if nt:
         cherry_b = list(cherry)                          # night: reuse the scene inks (check.py ink count)
-        bark = (22, 18, 38)
+        bark = (16, 14, 34)
         plaster = list(_inks(CULTURE, "night")["wall"])
         tiles = [(16, 14, 34), (28, 26, 50), (44, 42, 72)]
         timber = [(16, 14, 34), (16, 14, 34), (28, 26, 50)]
@@ -197,6 +224,7 @@ def extras(style, mo):
         W, H = img.size
         s = grain.scale_of(img)
         wat = lab == T.WATER_L
+        snap0 = np.asarray(img.convert("RGB")).copy() if nt else None
         line = far_shore(img, lab, R, tod, s)
         skirt_stands(img, lab, R, tod, s, line)
         # --- cloud belt on the lower flank, under the 5th station (drift)
@@ -272,7 +300,7 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
         body = R["forest_broadleaf"][0] if tod != "noon" else P.mix(R["meadow_alpine"][0], R["forest_broadleaf"][0], 0.5)
         dr.polygon([(-0.02 * W, H + 4)] + [(a * W, b * H) for a, b in zip(kx, ky)] + [(0.40 * W, H + 4)], fill=body)
-        green = [tuple(c) for c in R["forest_broadleaf"]]
+        green = [tuple(c) for c in (R["forest_broadleaf"] if not nt else R["_dem_forest"])]
         if tod == "noon":
             green = [P.mix(green[0], (40, 60, 70), 0.2), green[1], P.mix(green[2], (200, 220, 120), 0.25)]
         mapl = [tuple(c) for c in maple]
@@ -322,6 +350,8 @@ def extras(style, mo):
         for x, h in [(0.665, 54), (0.705, 42), (0.905, 40)]:
             detail_b.cherry(dr, x * W, rt(x * W) + 18 * s, h * s, cherry_b, bark, sun=SUN, rng=rng, s=s)
         detail_b.cherry(dr, 0.975 * W, rt(0.975 * W) + 22 * s, 44 * s, cherry_b, bark, sun=SUN, rng=rng, s=s)
+        if nt:                                         # designed few-ink night: snap the new detail to the set's inks
+            img = _snap_night(img, snap0)
         lay = mo.layer(img)
         if not nt:
             for (x, coat, f_) in [(0.635, (200, 60, 40, 255), 1), (0.65, (240, 200, 60, 255), -1)]:
