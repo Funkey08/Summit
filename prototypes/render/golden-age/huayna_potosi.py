@@ -102,19 +102,25 @@ def massif(s, P, lt):
     rr = random.Random(5)
     MOR = 560
 
-    def face(xa, xb, spur, ink, out=40, steps=5):
+    def face(xa, xb, spur, ink, out=40, steps=5, notch=0.0):
         crest = [(x, top(x) - 2) for x in range(int(xa), int(xb) + 1, 6)]
         ya = top(xa)
         edge = []
         for k in range(steps, -1, -1):
             t = k / steps
-            edge.append((xa + spur * t + rr.uniform(-7, 7) * t * (1 - t) * 2, ya + (MOR + 30 - ya) * t))
+            # c5: a notch step part-way down (a ledge where the face changes angle), so the boundary leans and breaks
+            nx = notch if t >= 0.55 else 0.0
+            edge.append((xa + spur * t + nx + rr.uniform(-7, 7) * t * (1 - t) * 2, ya + (MOR + 30 - ya) * t))
         s.p(path(crest + [(xb + out, MOR + 30)] + edge), ink)
-    face(X(272), X(318), 60, P.ink("rock", 2))                  # the left satellite
-    face(X(425), X(512), 150, P.ink("rock", 2), out=120)        # the summit pyramid's east face
-    face(X(668), X(712), 70, P.ink("rock", 2), out=50)          # the dark rock tower
-    face(X(760), X(1000), 90, P.ink("rock", 2), out=0)          # the long east shoulder
-    face(X(0), X(110), 70, P.ink("rock", 2), out=30)            # the far-left Charquini ridge
+    # c5 (audit-c4 #37: a curtain of tall similar facets, organ pipes): fewer, unequal faces leaning much more
+    # (wide spurs), each broken by a notch; ochre streaks on the lit rock below
+    face(X(272), X(318), 120, P.ink("rock", 2), notch=18)                  # the left satellite
+    face(X(425), X(512), 230, P.ink("rock", 2), out=150, notch=-26)        # the summit pyramid's east face
+    face(X(668), X(712), 150, P.ink("rock", 2), out=60, notch=22)          # the dark rock tower
+    face(X(760), X(1000), 200, P.ink("rock", 2), out=0, notch=-30)         # the long east shoulder
+    face(X(0), X(110), 70, P.ink("rock", 2), out=30)                       # the far-left Charquini ridge
+    # (c5 draft: ochre streak parallelograms on the lit rock read as stuck-on patches; the moraine's ochre bands
+    # carry the rust colour)
     # a few broad lit slabs on the west flanks (the low sun on pale slate), triangles under the skyline
     for xa, xb, foot in []:  # (c2: the lit slab was a 33rd ink; the snow carries the lit side)
         crest = [(x, top(x) - 2) for x in range(int(xa), int(xb) + 1, 6)]
