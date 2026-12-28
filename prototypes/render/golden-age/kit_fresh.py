@@ -238,7 +238,7 @@ def chalet(s, x, y, w, K, lt, rng, night=False, storeys=2, facing=1, stadel=Fals
             wx = gx1 + f * sw * u
             wins.append((wx - ww * 0.4, yy - rise * u, ww * 0.8, wh, "s"))
     for (wx, wy, w_, h_, side) in wins:
-        lit = night and rng.random() < lit_share
+        lit = night and rng.random() < lit_share and not stadel   # granaries hold hay, not people
         s.rect(wx - 1.1, wy - 1.1, w_ + 2.2, h_ + 2.2, K["frame"])            # white frame
         s.rect(wx, wy, w_, h_, K["win_lit"] if lit else K["pane"])
         if not night:
