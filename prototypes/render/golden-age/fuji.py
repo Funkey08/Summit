@@ -332,6 +332,33 @@ def build(mode, W, H):
     s.p(path(shore + [(1600, WATER + 2), (0, WATER + 2)]), c["shore2"])
     s.p(path([(0, WATER - 9)] + [(x, WATER - 9 + 2 * math.sin(x / 9)) for x in range(0, 1601, 16)] + [(1600, WATER + 2), (0, WATER + 2)]),
         c["shore"])
+    # g-details-b (ref-1/ref-4: the Kodachi/Funatsu shore is a patchwork of fields, orchards and hedgerows behind
+    # the houses): field strips in two near tones of the shore green, split by hedgerow lines of small deciduous
+    # crowns; low contrast, so the far shore keeps its fine grain under the mountain
+    FS = {"noon": ("#42634f", "#4a6a4e", "#56724e"), "night": ("#16193e", "#181b42", "#1b1e46"),
+          "dusk": ("#3c3a60", "#423e66", "#48406a")}[mode]
+    shc_ = s.clip(path(shore + [(1600, WATER - 8), (0, WATER - 8)]))
+    s.add(f'<g clip-path="url(#{shc_})">')
+    fr = random.Random(606)
+    y1_ = WATER - 8.0
+    while y1_ > WATER - 64:
+        th_ = fr.uniform(6, 10) * (0.7 + 0.3 * (y1_ - (WATER - 64)) / 56)
+        y0_ = y1_ - th_
+        x = -20.0 - fr.uniform(0, 80)
+        while x < 1620:
+            fw = fr.uniform(60, 210)
+            s.p(path([(x, y1_), (x + 3, y0_), (x + fw + 3, y0_), (x + fw, y1_)]), FS[fr.randrange(3)])
+            # a hedgerow of small crowns along part of the strip's far edge, lit cap on the sun side
+            if fr.random() < 0.3:
+                hx = x + fr.uniform(0, fw * 0.4)
+                for q in range(int(fw * fr.uniform(0.2, 0.45) / 5)):
+                    rw = fr.uniform(2.2, 3.2)
+                    s.p(smooth_path([(hx - rw, y0_ + rw * 0.7), (hx - rw * 0.8, y0_ - rw * 0.2), (hx, y0_ - rw * 0.7),
+                                     (hx + rw * 0.8, y0_ - rw * 0.2), (hx + rw, y0_ + rw * 0.7)]), c["shore"])
+                    hx += rw * fr.uniform(1.5, 2.1)
+            x += fw
+        y1_ = y0_
+    s.add("</g>")
     # Far-shore villages (Kodachi, Funatsu hotels to the east): ~1.5 km away, so a 7 m house is ~9 px tall.
     # Each village is a compact clump grown into the shore: two or three overlapping tiers stepping up the slope,
     # roofs touching, trees between them; a hotel or two at the east end. Never one row of evenly spaced boxes.
