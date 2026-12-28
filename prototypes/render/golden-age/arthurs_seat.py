@@ -29,7 +29,7 @@ PAL = {
         stone="#b8a27a", stone_sh="#8a7658", stone_dk="#6a5a48", slate="#5a6270", slate_sh="#454c5a",
         chimney="#8a7258", win="#3a3e48", lit=None, white="#f2efe6", white_sh="#c8ccd4",
         tree="#4e6a34", tree_sh="#364c28", tree2="#6a7a38", trunk="#4a3a2e",
-        parapet="#c4ae84", parapet_sh="#94805e", rail="#2a2a2e", setts="#7a6c5a",
+        parapet="#c4ae84", parapet_sh="#94805e", rail="#2a2a2e", setts="#7a6c5a", mon="#ddd2ba", mon_sh="#a49880",
         cloud=("#ffffff", "#c8d0dc"), gull="#f4f4f0", gull_dk="#3a3a40", flag=("#1a4fa0", "#ffffff"),
         person=["#2a3a6a", "#8a2a2a", "#3a5a3a"], skin="#d8a888", light="left"),
     "night": dict(
@@ -40,7 +40,7 @@ PAL = {
         stone="#78708e", stone_sh="#4a4466", stone_dk="#24243e", slate="#2a2e5c", slate_sh="#1a1c3c",
         chimney="#33335a", win="#2a2c4a", lit="#ffcf6a", white="#9aa0c8", white_sh="#5a6090",
         tree="#1e2448", tree_sh="#11142e", tree2="#272e58", trunk="#0e1028",
-        parapet="#8480a4", parapet_sh="#4c4a72", rail="#0a0a1a", setts="#22223e",
+        parapet="#8480a4", parapet_sh="#4c4a72", rail="#0a0a1a", setts="#22223e", mon="#9894b8", mon_sh="#5a5678",
         cloud=("#4a5288", "#2a3062"), gull="#8a90b8", gull_dk="#1a1a30", flag=("#1a2a5a", "#8a90b8"),
         person=["#141430", "#1a1430", "#141a30"], skin="#4a4060", light="right"),
     "dusk": dict(
@@ -51,7 +51,7 @@ PAL = {
         stone="#c09a78", stone_sh="#7e6458", stone_dk="#5a4448", slate="#4a4a62", slate_sh="#3a3a52",
         chimney="#7a5a50", win="#3a3040", lit="#ffd27a", white="#f4d8c8", white_sh="#b8a0b0",
         tree="#4a5030", tree_sh="#343a28", tree2="#6a6030", trunk="#3a2a28",
-        parapet="#c8a07c", parapet_sh="#8a6a5a", rail="#2a1e24", setts="#6a5050",
+        parapet="#c8a07c", parapet_sh="#8a6a5a", rail="#2a1e24", setts="#6a5050", mon="#ecccb4", mon_sh="#9a7c78",
         cloud=("#ffd8c0", "#b08ab0"), gull="#ffe8d8", gull_dk="#3a2a30", flag=("#1a4fa0", "#ffffff"),
         person=["#2a3a6a", "#8a2a2a", "#3a5a3a"], skin="#c09078", light="right"),
 }
@@ -332,18 +332,18 @@ def build(mode, W, H):
         s.p(path([(lx - 7, 820), (lx + 7, 820), (lx + 4, 806), (lx - 4, 806)]), c["lit"] or c["rail"])
     # the Burns Monument: a Greek round temple (columns, a stepped base and a ribbed cupola)
     bx, by = 320, 862
-    s.rect(bx - 70, by - 30, 140, 30, c["stone_sh"])
-    s.rect(bx - 60, by - 48, 120, 18, c["stone"])
+    s.rect(bx - 70, by - 30, 140, 30, c["mon_sh"])
+    s.rect(bx - 60, by - 48, 120, 18, c["mon"])
     s.rect(bx - 50, by - 140, 100, 92, c["stone_dk"])
     for k in range(6):
         cx_ = bx - 46 + k * 18.4
-        s.rect(cx_, by - 140, 8, 92, c["stone"] if (k < 4) == lit_left else c["stone_sh"])
-    s.rect(bx - 56, by - 156, 112, 16, c["stone"])
-    s.p(f"M{bx - 48},{by - 156} C{bx - 46},{by - 196} {bx + 46},{by - 196} {bx + 48},{by - 156} Z", c["stone"])
+        s.rect(cx_, by - 140, 8, 92, c["mon"] if (k < 4) == lit_left else c["mon_sh"])
+    s.rect(bx - 56, by - 156, 112, 16, c["mon"])
+    s.p(f"M{bx - 48},{by - 156} C{bx - 46},{by - 196} {bx + 46},{by - 196} {bx + 48},{by - 156} Z", c["mon"])
     s.p(f"M{bx},{by - 186} C{bx + 30},{by - 184} {bx + 46},{by - 176} {bx + 48},{by - 156} L{bx},{by - 156} Z"
         if lit_left else f"M{bx},{by - 186} C{bx - 30},{by - 184} {bx - 46},{by - 176} {bx - 48},{by - 156} L{bx},{by - 156} Z",
-        c["stone_sh"])
-    s.p(path([(bx - 6, by - 186), (bx + 6, by - 186), (bx + 3, by - 206), (bx - 3, by - 206)]), c["stone"])
+        c["mon_sh"])
+    s.p(path([(bx - 6, by - 186), (bx + 6, by - 186), (bx + 3, by - 206), (bx - 3, by - 206)]), c["mon"])
     # sycamore at the right edge: a broad domed crown built of leaf masses (each a shade mass with a lit mass
     # offset toward the light and clipped to it), a forked trunk showing through a gap, cut by the frame
     tx, ty = 1520, 900
