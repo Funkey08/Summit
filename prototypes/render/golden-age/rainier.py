@@ -265,6 +265,15 @@ def build(mode, W, H):
         left_e.append((px - w * 0.7 + rg.uniform(-3, 3), py + rg.uniform(-3, 3)))
         right_e.append((px + w + rg.uniform(-3, 3), py - 4 + rg.uniform(-3, 3)))
     s.p(path(left_e + right_e[::-1]), c["rock2"])
+    # g-details-a-rainier: Gibraltar Rock was one flat dark blade; its sun-facing (right) third is now a lit rock
+    # plane with a kinked edge, and two snow ledges lie across the band (seated on the rock, tilted with it)
+    mid_e = [((l[0] + r_[0] * 2) / 3 + rg.uniform(-1.5, 1.5), (l[1] + r_[1] * 2) / 3) for l, r_ in zip(left_e, right_e)]
+    s.p(path(mid_e + right_e[::-1]), c["rock_lit"])
+    for k_, t_ in ((2, 0.55), (5, 0.6)):
+        (lx0, ly0), (rx0, ry0) = left_e[k_], right_e[k_]
+        wx = (rx0 - lx0) * t_
+        s.p(path([(lx0 + 1, ly0 - 1), (lx0 + wx, ly0 + (ry0 - ly0) * t_ - 2.5), (lx0 + wx - 2, ly0 + (ry0 - ly0) * t_ + 0.5),
+                  (lx0 + 2, ly0 + 2.4)]), c["snow"])
     for (ox, oy, ln) in []:  # c8: the two small outcrops read as floating slashes in the snow; dropped
         px0, py0 = gx + ox, cf(gx + ox) + oy
         s.p(path([(px0, py0), (px0 + 8, py0 - 3), (px0 + ln * 0.5 + 5, py0 + ln * 0.6), (px0 + ln * 0.45 + 1, py0 + ln),
