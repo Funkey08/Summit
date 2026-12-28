@@ -677,12 +677,12 @@ def build(mode, W, H):
     hl = []
     KA.chagga_house(s, gx0 - 52, gy0 - 1, 70, KI_["house"], 9, light=fsun, night=(mk == "night"),
                     lights=hl if mk == "night" else None, side=1)
-    KA.chagga_house(s, gx0 + 50, gy0 - 4, 40, KI_["house"], 10, light=fsun, roof="thatch")
+    KA.chagga_house(s, gx0 + 40, gy0 - 4, 42, KI_["house"], 10, light=fsun, roof="thatch")
     with galib.mark(s, "homestead-smoke", "smoke"):
         sm = random.Random(4)
         for k in range(5):
             r_ = 4.5 + k * 2.4
-            px_ = gx0 + 52 + k * sm.uniform(4, 8) + 4 * math.sin(k * 1.3)
+            px_ = gx0 + 42 + k * sm.uniform(4, 8) + 4 * math.sin(k * 1.3)
             py_ = gy0 - 48 - k * 13
             s.p(smooth_path([(px_ - r_, py_), (px_ - r_ * 0.4, py_ - r_ * 0.9), (px_ + r_ * 0.5, py_ - r_ * 0.8),
                              (px_ + r_, py_ + r_ * 0.1), (px_ + r_ * 0.2, py_ + r_ * 0.6), (px_ - r_ * 0.6, py_ + r_ * 0.5)]),
@@ -692,7 +692,7 @@ def build(mode, W, H):
             for (lx, ly, lw) in hl:
                 galib.glow(s, lx, ly, lw * 2.2, "#ffb85a", 0.3, steps=2)
     KA.coffee_rows(s, gx0 - 150, gx0 + 120, gy0 + 6, gy0 + 22, KI_["coffee"], 12, light=fsun, rows=2)
-    for (x_, y_, h_, sd_) in [(gx0 - 78, gy0 + 2, 128, 3), (gx0 + 62, gy0 + 4, 150, 4), (gx0 + 104, gy0 - 2, 104, 6),
+    for (x_, y_, h_, sd_) in [(gx0 - 78, gy0 + 2, 128, 3), (gx0 + 92, gy0 + 4, 146, 4), (gx0 + 122, gy0 - 2, 104, 6),
                               (gx0 - 40, gy0 + 9, 118, 7)]:
         KA.banana(s, x_, y_, h_, KI_["ban"], sd_, light=fsun)
     if mk != "night":
