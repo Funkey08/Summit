@@ -366,7 +366,7 @@ def scene(pr, tod, d):
         pr.ellipse("K", tx_, tb_ - 38 * s_, 4.5 * s_, 5 * s_, 1.0)
         jacket = [T(-8, -32), T(7, -32), T(8, -12), T(-8, -12)]
         knock(jacket)
-        for k, v in (jk.items() if not night else {"K": 0.6}.items()):
+        for k, v in (jk.items() if not night else {"K": 0.92}.items()):
             pr.poly(k, jacket, v)
         pr.poly("K", [T(-15, -32), T(-7, -32), T(-7, -16), T(-15, -18)], 1.0)  # pack (they walk left)
         pr.poly("K", [T(-5, -12), T(-1, -12), T(-3, 0), T(-7, 0)], 1.0)
@@ -383,6 +383,16 @@ def scene(pr, tod, d):
         for j in range(2):
             pr.rect("K", mx_ - 7, mb_ - 12 + j * 5, mx_ + 8, mb_ - 11 + j * 5, 0.0)
             pr.rect("B", mx_ - 7, mb_ - 12 + j * 5, mx_ + 8, mb_ - 11 + j * 5, 0.0)
+    # trekkers' camp on the moraine flat (left): dome tents in orange and yellow with key doors and guy lines
+    for (tx_, tb_, w_, col) in [(90, 784, 44, {"R": 0.8, "Y": 1.0}), (190, 790, 50, {"Y": 1.0}), (290, 782, 40, {"R": 1.0, "Y": 0.6})]:
+        dome = [(tx_ - w_, tb_)] + [(tx_ + w_ * math.cos(math.pi * (1 - t / 12)), tb_ - w_ * 0.85 * math.sin(math.pi * t / 12)) for t in range(13)]
+        knock(dome)
+        for k, v in (col.items() if not night else {"R": 0.5, "Y": 0.9}.items()):
+            pr.poly(k, dome, v)
+        pr.poly("K", [(tx_ - w_ * 0.2, tb_), (tx_, tb_ - w_ * 0.55), (tx_ + w_ * 0.2, tb_)], 0.85)  # door
+        pr.line("K", [(tx_ - w_ * 0.7, tb_ - w_ * 0.55), (tx_ - w_ * 1.25, tb_)], 0.8)
+        pr.line("K", [(tx_ + w_ * 0.7, tb_ - w_ * 0.55), (tx_ + w_ * 1.25, tb_)], 0.8)
+        pr.rect("K", tx_ - w_ - 2, tb_ - 1, tx_ + w_ + 2, tb_ + 2, 0.4)  # contact shadow
     # rhododendron-free scree: a few lichen flecks (yellow) for texture by marks, not noise
     for i in range(24):
         x, y = rng.uniform(0, 1600), rng.uniform(706, 760)
