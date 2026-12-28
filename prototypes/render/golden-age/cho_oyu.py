@@ -301,7 +301,7 @@ def build(mode, W, H):
 
     # ---- the dzong hill at the left with the ruined fort along its crest
     hd = smooth_path([(-10, 650), (60, 616), (150, 596), (250, 598), (330, 616), (420, 650), (520, 700), (610, 742),
-                      (700, 768), (760, 790)], close=False) + " L760,830 L-10,830 Z"
+                      (700, 768), (760, 790)], close=False) + " Q700,812 560,824 Q380,836 -10,846 Z"
     s.p(hd, c["dzong"])
     hcl = s.clip(hd)
     s.add(f'<g clip-path="url(#{hcl})">')
