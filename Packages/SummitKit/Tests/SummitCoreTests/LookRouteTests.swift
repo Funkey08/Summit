@@ -46,4 +46,35 @@ struct LookRouteTests {
         #expect(LookRoute.routeT(0.95, points: pts) == 0.9)
         #expect(LookRoute.routeT(0.5, points: pts) == 0.5)
     }
+
+    // Item: "40 % climbed" read with no walker and no walked line on a hidden stretch.
+
+    @Test func hiddenHikerIsMarkedWhereLastSeen() {
+        // Bottom 30% shows (y > 620), middle hidden, top shows: at 0.5 the walker passed the lower stretch.
+        let shows: (Double, Double) -> Bool = { _, y in y > 620 || y < 300 }
+        let m = LookRoute.lastSeen(t: 0.5, points: Self.route, shows: shows)
+        #expect(m != nil)
+        #expect(m?.passed == true)
+        #expect(abs((m?.y ?? 0) - 622) < 3)      // the last visible point below the hidden middle
+        #expect((m?.t ?? 1) <= 0.5)
+    }
+
+    @Test func hiddenHikerBeforeTheRouteShowsWaitsWhereItWillAppear() {
+        // Only the top 30% shows: at 0.4 nothing has been passed in view, so the marker waits at y < 380.
+        let m = LookRoute.lastSeen(t: 0.4, points: Self.route, shows: Self.topOnly)
+        #expect(m?.passed == false)
+        #expect(abs((m?.y ?? 0) - 380) < 3)
+        #expect((m?.t ?? 0) > 0.4)
+    }
+
+    @Test func routeThatNeverShowsHasNoMarker() {
+        #expect(LookRoute.lastSeen(t: 0.4, points: Self.route, shows: { _, _ in false }) == nil)
+    }
+
+    @Test func lastSeenOnAShownPointIsThatPoint() {
+        let m = LookRoute.lastSeen(t: 0.9, points: Self.route, shows: Self.topOnly)
+        let c = LookRoute.point(at: 0.9, points: Self.route)
+        #expect(m?.passed == true)
+        #expect(abs((m?.y ?? 0) - c.y) < 2.5)
+    }
 }

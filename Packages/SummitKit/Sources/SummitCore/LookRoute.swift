@@ -50,4 +50,36 @@ public enum LookRoute {
         let c = point(at: t, points: points)
         return (t, hiker(x: c.x, y: c.y, shows: shows))
     }
+
+    /// How a hiker on a stretch that does not show is marked.
+    public enum HiddenMark: String, Sendable { case lastSeen, ring }
+
+    /// Default: `lastSeen` (a small outlined marker where the hiker was last in view, the walked line ending
+    /// there). `ring` = the Colour Block way (an outlined ring at the true, covered position; nothing when the
+    /// position is off the picture). Snapshot env `SUMMIT_HIDDEN_WALKER=ring` shows the other for review.
+    public static let hiddenMark: HiddenMark =
+        ProcessInfo.processInfo.environment["SUMMIT_HIDDEN_WALKER"].flatMap(HiddenMark.init(rawValue:)) ?? .lastSeen
+
+    /// Where to mark a hiker at route t whose own point does not show: the last route point at or before t
+    /// that shows (walking back along the route in `step` px samples), else the first one after t (the route
+    /// has not come into view yet: the marker waits where the hiker will appear), else nil (nothing shows).
+    public static func lastSeen(t: Double, points: [Point], shows: (Double, Double) -> Bool,
+                                step: Double = 2) -> (x: Double, y: Double, t: Double, passed: Bool)? {
+        guard points.count > 1 else {
+            if let p = points.first, shows(p.x, p.y) { return (p.x, p.y, p.t, true) }
+            return nil
+        }
+        var samples: [(x: Double, y: Double, t: Double)] = [(points[0].x, points[0].y, points[0].t)]
+        for i in 1..<points.count {
+            let a = points[i - 1], b = points[i]
+            let n = max(1, Int((hypot(b.x - a.x, b.y - a.y) / step).rounded(.up)))
+            for s in 1...n {
+                let u = Double(s) / Double(n)
+                samples.append((a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.t + (b.t - a.t) * u))
+            }
+        }
+        if let s = samples.last(where: { $0.t <= t && shows($0.x, $0.y) }) { return (s.x, s.y, s.t, true) }
+        if let s = samples.first(where: { $0.t > t && shows($0.x, $0.y) }) { return (s.x, s.y, s.t, false) }
+        return nil
+    }
 }
