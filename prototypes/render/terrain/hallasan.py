@@ -33,7 +33,7 @@ CULTURE = "korean"
 SUN = "left"                    # December noon sun in the south: the view looks WSW, so the left (south) flank is lit
 
 # one enlargement factor in x and y (fov), exaggeration 1.0: the shield keeps its true low angle
-FRAME = dict(fov=13.0, exag=1.0, summit_x=0.62, summit_y=0.33, dmax_km=40, d0=3.0)
+FRAME = dict(fov=13.0, exag=1.0, summit_x=0.645, summit_y=0.33, dmax_km=40, d0=3.0)
 
 LAND = dict(
     treeline=2100, forest_slope=60,
@@ -118,7 +118,7 @@ def stone_walls(img, sc, lab, tod, s):
     y = float(y0 + 4 * s)
     while y < y1:
         t = (y - y0) / max(1, y1 - y0)
-        th = max(2, int(round((1.0 + 1.2 * t) * s)))
+        th = max(2, int(round((2.0 + 1.0 * t) * s)))
         yi = int(y)
         row = np.zeros(W, bool)
         x = 0.0
@@ -137,7 +137,7 @@ def stone_walls(img, sc, lab, tod, s):
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     u = (xx - vx) / np.clip(yy - vy, 1, None)
     for ub in np.sort(rng.uniform(-6, 6, 26)):
-        seg = (np.abs(u - ub) * (yy - vy) < 1.0 * s * (1 + (yy - y0) / max(1, y1 - y0)))
+        seg = (np.abs(u - ub) * (yy - vy) < 1.6 * s * (1 + (yy - y0) / max(1, y1 - y0)))
         band = rng.uniform(0, 1)
         seg &= (yy > y0 + band * (y1 - y0) * 0.6) & (yy < y0 + (band * 0.6 + 0.35) * (y1 - y0))
         walls |= seg
