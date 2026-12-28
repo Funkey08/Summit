@@ -105,14 +105,24 @@ def gompa(sc, x, y, s, p, night):
     sc.add(rect(x - w / 2, y - h, x + w / 2, y - h + 8 * s), p["frieze"])
     sc.add([(x - w / 2 - 8 * s, y - h + 1), (x - w / 2 + 10 * s, y - h - 14 * s), (x + w / 2 - 10 * s, y - h - 14 * s),
             (x + w / 2 + 8 * s, y - h + 1)], p["roof_r"] if not night else p["frieze"], sh=3)
-    sc.add([rect(x - 4 * s, y - h - 26 * s, x + 4 * s, y - h - 14 * s), [(x - 6 * s, y - h - 26 * s), (x, y - h - 36 * s), (x + 6 * s, y - h - 26 * s)]],
+    # upper shrine tier: maroon walls with a gilded roof (Tibetan style), the finial on top
+    uw, uh = w * 0.42, 18 * s
+    sc.add(rect(x - uw / 2, y - h - 14 * s - uh, x + uw / 2, y - h - 12 * s), p["maroon"], sh=2)
+    sc.add([rect(x - uw / 2 + 6 * s + i * (uw - 18 * s) / 2, y - h - 14 * s - uh + 5 * s,
+                 x - uw / 2 + 12 * s + i * (uw - 18 * s) / 2, y - h - 14 * s - uh + 12 * s) for i in range(3)],
+           p["window"])
+    sc.add([(x - uw / 2 - 7 * s, y - h - 14 * s - uh + 1), (x - uw / 2 + 4 * s, y - h - 14 * s - uh - 9 * s),
+            (x + uw / 2 - 4 * s, y - h - 14 * s - uh - 9 * s), (x + uw / 2 + 7 * s, y - h - 14 * s - uh + 1)], p["gold"], sh=2)
+    fy = y - h - 14 * s - uh - 9 * s
+    sc.add([rect(x - 3.5 * s, fy - 10 * s, x + 3.5 * s, fy), [(x - 5 * s, fy - 10 * s), (x, fy - 19 * s), (x + 5 * s, fy - 10 * s)]],
            p["gold"], sh=1.5)
     wins = []
     for row in range(2):
         yy = y - h + 18 * s + row * 20 * s
         for i in range(5):
             xx = x - w / 2 + 14 * s + i * (w - 28 * s) / 4
-            wins.append(rect(xx - 4 * s, yy, xx + 4 * s, yy + 10 * s))
+            # Tibetan window: dark frame wider at the bottom
+            wins.append([(xx - 4 * s, yy), (xx + 4 * s, yy), (xx + 5.5 * s, yy + 11 * s), (xx - 5.5 * s, yy + 11 * s)])
     sc.add(wins, p["window"])
     # painted gate (kani) in front, left
     gx = x - w / 2 - 46 * s
