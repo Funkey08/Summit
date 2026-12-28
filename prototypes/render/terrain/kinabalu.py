@@ -20,7 +20,7 @@ import terrain as T  # noqa: E402
 
 LAND = dict(
     # montane rainforest up to ~3,300 m, then the bare granite crown; farm hills (grass) near Kundasang
-    treeline=3300, forest_slope=55, grass_slope=30, grass_below=1900,
+    treeline=3300, forest_slope=80, grass_slope=30, grass_below=1900,
     snow=dict(line=6000, amp=60, wavelength_m=600, slope_lo=46, slope_max=58, slope_m_per_deg=20,
               sun_az=180, aspect_m=120, seed=3),
     haze_km=[3.0, 8.0, 14.0], mode=9, min_area=3000,
