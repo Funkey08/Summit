@@ -69,6 +69,7 @@ def subalpine_fir(svg, x, y, h, I, seed, light=1, lean=0.0):
             svg.p(path([(x + light * 0.6, ny - 0.5), (nx, ny), (px_, py_), (x + (px_ - x) * 0.45, py_ - (py_ - ny) * 0.15)]),
                   I["lit"])
     svg.p(path([top, (x + light * hw * 0.25, y - h * 0.84), (x + light * 0.4, y - h * 0.82)]), I["lit"])
+    return top
 
 
 def hemlock(svg, x, y, h, I, seed, light=1):
@@ -354,6 +355,26 @@ def marmot(svg, x, y, s, I, seed, facing=1, light=1):
     svg.p(path([(hx + f * s * 0.0, hy - s * 0.12), (hx + f * s * 0.12, hy - s * 0.1), (hx + f * s * 0.03, hy - s * 0.07)]), I["white"])
     svg.p(smooth_path([(x + f * s * 0.05, y - s * 0.6), (x + f * s * 0.26, y - s * 0.52), (x + f * s * 0.22, y - s * 0.44),
                        (x + f * s * 0.06, y - s * 0.5)]), I["dark"])  # forearms held in front
+
+
+def nutcracker(svg, x, y, s, I, seed, facing=1):
+    """A Clark's nutcracker perched on a fir leader: pale grey body, black wings with a white flash, black tail
+    with white edges, long dark bill. (x, y) = the perch point under its feet; `s` = body length."""
+    g = _rng(seed + 1601)
+    f = facing
+    svg.p(smooth_path([(x - f * s * 0.45, y - s * 0.3), (x - f * s * 0.1, y - s * 0.62), (x + f * s * 0.3, y - s * 0.6),
+                       (x + f * s * 0.36, y - s * 0.32), (x + f * s * 0.05, y - s * 0.05), (x - f * s * 0.3, y - s * 0.12)]), I["body"])
+    svg.p(path([(x - f * s * 0.35, y - s * 0.4), (x + f * s * 0.15, y - s * 0.5), (x + f * s * 0.05, y - s * 0.25),
+                (x - f * s * 0.55, y - s * 0.05)]), I["wing"])
+    svg.p(path([(x - f * s * 0.05, y - s * 0.36), (x + f * s * 0.08, y - s * 0.4), (x + f * s * 0.02, y - s * 0.3)]), I["flash"])
+    svg.p(path([(x - f * s * 0.45, y - s * 0.12), (x - f * s * 0.8, y + s * 0.15), (x - f * s * 0.7, y + s * 0.22),
+                (x - f * s * 0.35, y - s * 0.02)]), I["wing"])
+    hx, hy = x + f * s * 0.32, y - s * 0.62
+    svg.p(blob(hx, hy, s * 0.16, s * 0.14, g, n=7, jitter=0.05), I["body"])
+    svg.p(path([(hx + f * s * 0.12, hy - s * 0.03), (hx + f * s * 0.42, hy + s * 0.02), (hx + f * s * 0.12, hy + s * 0.05)]), I["wing"])
+    svg.p(blob(hx + f * s * 0.05, hy - s * 0.02, s * 0.035, s * 0.035, g, n=5, jitter=0.0), I["wing"])
+    for d in (-1, 1):
+        svg.p(path([(x + d * s * 0.05, y - s * 0.08), (x + d * s * 0.08 + 0.8, y), (x + d * s * 0.08 - 0.8, y)]), I["wing"])
 
 
 def deer(svg, x, y, s, I, seed, facing=1, light=1, grazing=False):

@@ -103,6 +103,7 @@ KI_NOON = dict(
     tuft=("#a4b05a", "#5e6a2a"),
     marmot=dict(lit="#e0d8c4", mid="#a89a86", dark="#4a3c32", white="#f4f0e4", deep="#3a3442"),
     deer=dict(lit="#b4946a", mid="#8a6c4c", dark="#4a3626", deep="#2e2a24"),
+    bird=dict(body="#b8b6b0", wing="#26262c", flash="#f2f0ea"),
     walk=dict(lit="#c8a476", mid="#a48058", mid2="#b89062", gap="#5a4430", deep="#3a2c22"),
     hike=dict(trouser="#4a4a58", trouser2="#33333e", pack="#3e5a3a", skin="#e0a880", hat="#c8a060", deep="#2e3424"),
     coats=[("#c0442e", "#8a2c22"), ("#2e64a8", "#1e4478")],
@@ -490,7 +491,9 @@ def near_bank(s, c, KI, mode, W, H):
     kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
     kr.rock(s, 1520, 980, 160, 90, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
     kr.marmot(s, 1296, 852, 44, KI["marmot"], 9, facing=-1, light=lt)
-    kr.subalpine_fir(s, 1480, bank_y(1480) + 10, 300, KI["fir_bank"], 931, lt)
+    ftop = kr.subalpine_fir(s, 1480, bank_y(1480) + 10, 300, KI["fir_bank"], 931, lt)
+    # a Clark's nutcracker on the young fir's leader (notes.md: nutcrackers and ravens at the lake)
+    kr.nutcracker(s, ftop[0], ftop[1] + 6, 22, KI["bird"], 5, facing=-1)
     kr.hemlock(s, 1575, bank_y(1575) + 12, 230, KI["fir_bank"], 932, lt)
     kr.huckleberry(s, 1440, bank_y(1440) + 16, 70, 30, KI["huck"], 41, lt)
     kr.plants_drift(s, "paintbrush", 1170, 898, 110, 14, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=6)
