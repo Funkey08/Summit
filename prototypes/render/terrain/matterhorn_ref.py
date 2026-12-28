@@ -216,6 +216,9 @@ def extras(style, mo):
                            else [P.mix(c, SHADE_DAWN, 0.35) for c in P.ramp("#f2eee4", 3, 0.12, 0.06)] if tod == "dawn"
                            else [(60, 62, 110), (96, 98, 150), (140, 142, 196)])
         kit.chapel(img, cx_, top(cx_) + 34 * s, 70 * s, chapel_inks, sun=SUN, night=is_night)
+        # a Stadel granary on stone stilts at the hamlet's right edge (Zermatt Hinterdorf; kit.stadel)
+        for sx_, sw_ in ((0.945, 34),):
+            kit.stadel(img, sx_ * W, top(sx_ * W) + 46 * s, sw_ * s, inks, sun=SUN)
         # Swiss flag on a pole by the chapel (motion: flutter); moonlit (dimmed) at night
         lay = mo.layer(img)
         fx = 0.748 * W
