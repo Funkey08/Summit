@@ -21,8 +21,8 @@ def scene(pr, tod, d):
     L = [l["ridge"] for l in d["layers"]]
     sx, sy = d["summit"]["x"], d["summit"]["y"]
     HZ = 640.0
-    # the mountain is the hero: Kibo scaled 1.3x about (summit x, the cloud belt), true shape kept
-    KZ, YB = 1.3, 500.0
+    # the mountain is the hero: Kibo scaled 1.5x about (summit x, the cloud belt), true shape kept
+    KZ, YB = 1.5, 500.0
     r2 = L[2]
     L[2] = [YB - (YB - sp.ridge_y(r2, sx + (i * 1600.0 / (len(r2) - 1) - sx) / KZ)) * KZ for i in range(len(r2))]
     sy = YB - (YB - sy) * KZ
