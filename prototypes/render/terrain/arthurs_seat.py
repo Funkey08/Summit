@@ -77,7 +77,7 @@ NIGHT = T.moonlit(NIGHT, tone_edges=[0.44, 0.76], moon_light=False, sun_az=235, 
 NIGHT = dict(NIGHT, pal=dict(NIGHT["pal"], grass=[(30, 36, 70), (44, 50, 92), (64, 70, 120)],
                              rock=[(22, 20, 50), (36, 34, 72), (58, 56, 104)]),
              cult=dict(
-                 gorse=(26, 30, 62), gorse_lit=(36, 40, 78), gorse_bloom=(40, 44, 70), bracken=(44, 40, 76),
+                 gorse=(34, 38, 76), gorse_lit=(42, 46, 88), gorse_bloom=(40, 44, 70), bracken=(44, 40, 76),
                  stone=[(40, 40, 78), (58, 58, 100), (76, 76, 124)], stone_dark=(28, 28, 60), scree=(60, 60, 100),
                  slate=[(22, 22, 52), (34, 34, 70)], chimney=(34, 34, 66),
                  window=(36, 36, 70), lit_window=(255, 206, 130), tent=(150, 150, 206), tent_shade=(104, 104, 164),
@@ -196,7 +196,9 @@ def repaint_hill(img, sc, lab, ss, style):
         + 0 * (np.interp(xs_, np.arange(W), _vnoise2(1, W, 0.008 * W, 42)[0]) - 0.5)
     rockish = terr & (mat == T.ROCK)
     xcol = np.arange(W)[None, :]
-    regrass = rockish & ((h < foot_h[None, :] + 4) | ((xcol > (sc.summit_x + 0.06) * W) & (xcol < 0.82 * W) & (h < 170)))
+    yrow = np.arange(H)[:, None]
+    xb = 0.80 * W + 1.6 * (yrow - 0.42 * H)            # the crag's north end tapers on a slant, never a square cut
+    regrass = rockish & ((h < foot_h[None, :] + 4) | ((xcol > (sc.summit_x + 0.06) * W) & (xcol < xb) & (h < 170)))
     arr[regrass] = allg[regrass]
     mat = np.where(regrass, T.GRASS, mat)
     cliff = terr & (mat == T.ROCK) & (h >= 100) & (h < 170) & (d > 600)
@@ -513,17 +515,28 @@ def draw_town(img, sc, ss, style, night):
             mark("motion_lamps", kind="glow", period_s=0, note="Regent Road lamps (static glow)")
 
 
-def extras(style, night=False):
+def extras(style, night=False, mo=None, hour="h12.00"):
+    """Moving things go into their own RGBA layers registered with tlib.motion (STYLE.md sec. 10)."""
+    from tlib import motion as _motion
+    mo = mo if mo is not None else _motion.Motion("arthurs-seat", hour)
+
     def f(img, sc, lab, ss):
         global HY
         W, H = img.size
         HY = float(sc.hy) / H
         img, _ = repaint_hill(img, sc, lab, ss, style)
         mark("still_land", kind="still")
-        draw_clouds(img, style, ss)
+        lay = mo.layer(img)
+        draw_clouds(lay, style, ss)
+        img = mo.mark("cumulus", lay, img, dict(kind="drift", period_s=90, path=dict(dx=0.06)), depth="sky")
         draw_town(img, sc, ss, style, night)
-        draw_gulls(img, style, ss)
+        if not night:                                  # STYLE.md sec. 9: birds at night are left out
+            lay = mo.layer(img)
+            draw_gulls(lay, style, ss)
+            img = mo.mark("gulls", lay, img, dict(kind="cross", period_s=12,
+                                                  path=[[0.3, 0.5], [0.75, 0.42], [1.05, 0.38]]), depth="sky")
         return img
+    f.mo = mo
     return f
 
 
@@ -546,9 +559,10 @@ def main():
         T.render(sc, NIGHT, LAND, (1280, 820), 1, f"{out}/arthurs-seat-fast-night.png", extras(NIGHT, True))
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/arthurs-seat-h12.00-app.png", extras(DAY))
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/arthurs-seat-h21.00-app.png", extras(NIGHT, True))
-        T.render(sc, DUSK, LAND, (1280, 820), 2, f"{T.OUT}/arthurs-seat-h18.00-app.png", extras(DUSK, True))
+        for hour, st, nt in (("h12.00", DAY, False), ("h21.00", NIGHT, True), ("h18.00", DUSK, True)):
+            ex = extras(st, nt, hour=hour)
+            T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/arthurs-seat-{hour}-app.png", ex)
+            ex.mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
