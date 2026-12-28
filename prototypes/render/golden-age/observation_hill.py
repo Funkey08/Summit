@@ -226,6 +226,7 @@ def build(mode, W, H):
     lights = []
     cols = ["#c8402e", "#d8742a", "#e0b43a", "#3a62a0", "#c8402e", "#8a8f98"] if not night else ["#e86a3a"]
     for (x0, y, n) in [(170, 760, 16), (560, 752, 10), (720, 790, 12), (260, 800, 9)]:
+        containers(s, x0 + 8, y - 10, n - 4, rng, cols)       # a second tier stacked behind (yards, ref-1)
         containers(s, x0, y, n, rng, cols)
     for (x, y, w, h, wall, sd) in [(40, 770, 150, 32, "wall", 1), (420, 776, 120, 30, "tin", 2), (980, 760, 170, 34, "wall", 3),
                                    (100, 842, 190, 44, "wall", 4), (560, 860, 150, 40, "tin", 5), (860, 840, 140, 42, "wall", 6)]:
