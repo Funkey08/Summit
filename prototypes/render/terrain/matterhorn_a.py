@@ -294,6 +294,10 @@ def extras(style, mo):
         W, H = img.size
         s = grain.scale_of(img)
         wat = lab == T.WATER_L
+        # c5 (audit-c4: the peak was flat planes, coarser than the foreground): Berann's calm fine rock detail on
+        # the hero from the DEM (rib crests one lit step, gullies one shade step, sparse lit strata)
+        from tlib import hero_a
+        img = hero_a.hero_detail(img, sc, lab, style, box=(0.30, 0.18, 1.0, 0.64), dmin=2500.0, seed=5, log=print)
         GROUND_SH["tod"] = tod
         GROUND_SH["ground"] = P.mix(R["meadow_alpine"][0], (20, 24, 52), 0.45)
         GROUND_SH["tuft"] = R["meadow_alpine"][0]
@@ -516,6 +520,9 @@ def main():
             if hour == "h12.00":                            # c4: near-identical inks merged (ink_count <= 48)
                 from tlib import print_a
                 print_a.merge_inks(f"{T.OUT}/{PEAK}-{hour}-app.png", target=47)
+            else:                                           # c5: fold sub-9-px islands on the hero and hamlet rows
+                from tlib import print_a
+                print_a.print_pass(f"{T.OUT}/{PEAK}-{hour}-app.png", carpet=False, y_min=180, y_max=700)
             mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:

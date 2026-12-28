@@ -549,6 +549,11 @@ def extras(style, tod, hour=None):
                  & (h > 2600) & (h < 3700))
             a[m] = a[m] * (1 - amt) + np.array(col, np.float32) * amt
             img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
+        # c5 (audit-c4: Kibo was flat planes, coarser than the town): Berann's calm fine detail on Kibo and its
+        # shoulders from the DEM (lit rib crests, gully shade steps, sparse strata; moorland ribs below)
+        from tlib import hero_a
+        img = hero_a.hero_detail(img, sc, lab, style, box=(0.10, 0.30, 1.0, 0.615), dmin=15000.0, seed=9, snow_lit=True,
+                                 extra=(T.GRASS,), log=print)
         st = style if belt else dict(style, cloud_belt=False)
         img = K._base_extras(st)(img, sc, lab, ss)
         if belt:
@@ -576,6 +581,8 @@ def main():
                  dmax_km=90, d0=40.0)
     sc.cast(2560, 1640)
     T.render(sc, DAY, K.LAND, (1280, 820), 2, f"{T.OUT}/kilimanjaro-h12.00-app.png", extras(DAY, "noon", hour="h12.00"))
+    from tlib import print_a                           # c5: fold sub-9-px islands on Kibo's rows (hero detail AA)
+    print_a.print_pass(f"{T.OUT}/kilimanjaro-h12.00-app.png", carpet=False, y_min=240, y_max=505)
     T.render(sc, NIGHT, K.LAND, (1280, 820), 2, f"{T.OUT}/kilimanjaro-h21.00-app.png", extras(NIGHT, "night", hour="h21.00"))
     print(f"app done {time.time() - t0:.0f}s")
 
