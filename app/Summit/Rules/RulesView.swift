@@ -26,7 +26,9 @@ struct RulesView: View {
                 }
             }
             .padding(.top, compact ? 22 : TopBar.height + 10)
-            .padding(.horizontal, 32)
+            // The page's text starts on the SUMMIT logo's left edge; the right edge stays with the tabs.
+            .padding(.leading, compact ? 32 : TopBar.leading)
+            .padding(.trailing, 32)
             .padding(.bottom, 28)
         }
         .scrollIndicators(.never)

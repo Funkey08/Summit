@@ -62,8 +62,13 @@ struct AtlasView: View {
                 bottomRow(scaleWidth: 360)
                 bottomRow(scaleWidth: 288)
                 bottomRow(scaleWidth: 250)
+                // With the scale on the logo's 86 pt edge the 1100 pt window needs a tighter row.
+                bottomRow(scaleWidth: 250, gap: 18)
+                bottomRow(scaleWidth: 230, gap: 18)
             }
-            .padding(.horizontal, 32)
+            // The time scale starts on the SUMMIT logo's left edge (the map art itself does not move).
+            .padding(.leading, TopBar.leading)
+            .padding(.trailing, 32)
             .padding(.bottom, 24)
             .padding(.top, 8)
         }
@@ -84,8 +89,8 @@ struct AtlasView: View {
     }
 
     /// The time scale and the route panel under the map.
-    private func bottomRow(scaleWidth: CGFloat) -> some View {
-        HStack(alignment: .top, spacing: 28) {
+    private func bottomRow(scaleWidth: CGFloat, gap: CGFloat = 28) -> some View {
+        HStack(alignment: .top, spacing: gap) {
             TimeScale(minutes: model.plan.minutes) { m in
                 withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectDuration(m) }
             }
