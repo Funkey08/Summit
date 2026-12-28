@@ -169,7 +169,7 @@ def render(mode, out, OW, OH):
         for k in range(n + 1):  # one narrow crown with a lumpy, uneven outline (bunched foliage), not stacked balls
             f = k / n
             y = yb - h * (0.16 + 0.8 * f)
-            w = h * 0.085 * (1 - 0.55 * f) + 1.5
+            w = h * 0.12 * (1 - 0.45 * f) * (1 - 0.6 * max(0, f - 0.8)) + 1.5
             rs.append((x + w * kr.uniform(0.55, 1.2), y))
             ls.append((x - w * kr.uniform(0.55, 1.2), y - h * 0.04))
         cv.drawPath(smooth_path(rs + [(x + 0.5, yb - h)] + ls[::-1]), paint(c))
@@ -179,6 +179,13 @@ def render(mode, out, OW, OH):
         # continuous podocarp swamp forest along the far shore, kahikatea spires breaking its top edge
         edge = [(x, WL - 22 - 8 * math.sin(x / 90 + 1) - 4 * math.sin(x / 31)) for x in range(-20, 1321, 16)]
         spoly(cv, [(-20, WL + 2)] + edge + [(1320, WL + 2)], P['bush3'])
+        cr2 = R(21)
+        for k in range(70):  # rimu / kamahi canopy bumps along the shore forest top
+            x = k * 19 + cr2.uniform(-6, 6)
+            y = WL - 22 - 8 * math.sin(x / 90 + 1) - 4 * math.sin(x / 31) + cr2.uniform(0, 6)
+            r = cr2.uniform(7, 13)
+            circle(cv, x, y, r, P['bush3'])
+            circle(cv, x - r * 0.3, y - r * 0.35, r * 0.45, mix(P['bush3'], P['bush2'], 0.6))
         sr = R(9)
         x = -10
         while x < 1300:
@@ -284,6 +291,18 @@ def render(mode, out, OW, OH):
     flax(60, 760, 120, 1)
     flax(170, 790, 90, 2)
     tree_fern(30, 700, 190, 3)
+    # a photographer with a tripod on the left bank (the 'View of Views')
+    px, py = 132, 714
+    for dx in (-9, 0, 9):
+        line(cv, [(px + 30, py - 34), (px + 30 + dx, py)], P['wood3'], 1.6)
+    rrect(cv, px + 24, py - 42, 14, 9, 2, '#2a2a30')
+    circle(cv, px + 39, py - 38, 3, '#55606a')
+    rect(cv, px - 5, py - 23, 4.6, 23, P['person'][1])
+    rect(cv, px + 1, py - 23, 4.6, 23, P['person'][1])
+    poly(cv, [(px - 8, py - 21), (px - 6, py - 46), (px + 8, py - 46), (px + 10, py - 21)], P['person'][3])
+    line(cv, [(px + 7, py - 42), (px + 24, py - 38)], P['person'][3], 4.2)
+    circle(cv, px + 1, py - 51, 6, P['skin'])
+    oval(cv, px + 1, py - 56, 7.5, 2.6, P['person'][2])
 
     # the Reflection Island jetty: weathered timber deck with posts and braced rails, visitors and a kea on the rail
     jx0, jy = 880, 724
