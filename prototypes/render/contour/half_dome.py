@@ -113,6 +113,59 @@ def bank(img, sc, st, ss, terr, wat):
     return img
 
 
+def face(img, sc, st, ss, terr, wat):
+    """Half Dome's face: long dark water streaks down the steep granite (2-px stripes of uneven length, x quantized),
+    and small conifer stands on the gentler ledges of the dome's flanks."""
+    from PIL import Image as _I, ImageDraw
+    W, H = img.size
+    sl = np.nan_to_num(sc.slope, nan=0.0)
+    h = np.nan_to_num(sc.h, nan=0.0)
+    dist = np.nan_to_num(sc.dist, nan=1e9)
+    near_dome = terr & (np.abs(dist - sc.d_s) < 1500)
+    steep = terr & (np.abs(dist - sc.d_s) < 700) & (sl > 52) & (h > 1900)
+    arr = np.asarray(img).astype(np.float32)
+    rng = np.random.default_rng(31)
+    q = max(3, int(5 * ss))
+    ncol = W // q + 1
+    on = rng.random(ncol) < 0.3
+    on &= ~np.roll(on, 1)                              # never two neighbouring stripes (no comb)
+    y_end = rng.uniform(0.25, 1.0, ncol)
+    wcol = np.repeat(rng.uniform(0.35, 0.8, ncol), q)[:W]   # stripe width inside its cell
+    cell = (np.arange(W) % q) / q
+    cols = np.repeat(on, q)[:W] & (cell < wcol)
+    yfrac = np.repeat(y_end, q)[:W]
+    rows = np.arange(H)[:, None] / H
+    top = np.where(steep.any(0), steep.argmax(0), H) / H
+    reach = top[None, :] + yfrac[None, :] * 0.2
+    m1 = steep & cols[None, :] & (rows < reach - 0.04)  # upper, darker part of each streak
+    m2 = steep & cols[None, :] & (rows >= reach - 0.04) & (rows < reach)   # a lighter step at its foot
+    k = np.array(st.get("streak", (0.84, 0.84, 0.88)), np.float32)
+    if st.get("streaks", False):   # off: from Glacier Point the sheer face is edge-on, streaks came out as stray marks
+        arr[m1] *= k
+        arr[m2] *= (1 + k) / 2
+    img = _I.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+    # conifer stands on ledges: a dozen clustered stands on the gentler ground of the dome's flanks (never a sprinkle)
+    d = ImageDraw.Draw(img)
+    ledge = near_dome & (sl > 18) & (sl < 38) & (h > 1300) & (h < 2250)
+    ys, xs = np.nonzero(ledge[::4, ::4])
+    trees = []
+    if len(ys):
+        for ci in rng.choice(len(ys), size=min(14, len(ys)), replace=False):
+            cx, cy = xs[ci] * 4, ys[ci] * 4
+            for _ in range(int(rng.integers(10, 18))):
+                x = int(cx + rng.normal(0, 12 * ss))
+                y = int(cy + rng.normal(0, 4 * ss))
+                if 0 <= x < W and 0 <= y < H and ledge[y, x]:
+                    trees.append((y, x, (3.6 + 2.0 * rng.random()) * ss))
+    for y, x, s in sorted(trees):
+        d.polygon([(x - s * 0.45, y), (x + s * 0.45, y), (x, y - s * 1.5)], fill=st["g_pine"])
+    return img
+
+
+def post(img, sc, st, ss, terr, wat):
+    return bank(face(img, sc, st, ss, terr, wat), sc, st, ss, terr, wat)
+
+
 def main():
     t0 = time.time()
     # Glacier Point (the data view, references/half-dome/ref-1): the sheer face in profile reads at once; the valley
@@ -127,13 +180,13 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        C.render(sc, DAY, 2, (1280, 820), f"{C.OUT}/half-dome-h12.00-app.png", glyphs(), bank)
-        C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/half-dome-h21.00-app.png", glyphs(), bank)
+        C.render(sc, DAY, 2, (1280, 820), f"{C.OUT}/half-dome-h12.00-app.png", glyphs(), post)
+        C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/half-dome-h21.00-app.png", glyphs(), post)
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.summit_y = 0.25
         sc.cast(3840, 2400)
-        C.render(sc, DUSK, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/half-dome.png", glyphs(), bank)
+        C.render(sc, DUSK, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/half-dome.png", glyphs(), post)
     print(f"total {time.time() - t0:.0f}s")
 
 
