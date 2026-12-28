@@ -1,1 +1,1 @@
---summit 202,37 --pin alt2362,214,130 --rock-box 185,40,218,128 --sky-to 35 --max-y 138 --no-near
+--summit 202,37 --pin alt2362,214,130 --rock-box 185,40,218,128 --sky-to 35 --max-y 138 --min-x 193 --no-near
