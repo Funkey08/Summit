@@ -259,7 +259,7 @@ def paint_route(img, sx, sy, hc, ink):
     u = img.size[0] / 1280.0
     X = lambda uu: sx + uu * hc          # noqa: E731
     Y = lambda vv: sy + vv * hc          # noqa: E731
-    pale = ink["path"] if ink.get("lamp") is None else ink["rock_lit"]
+    pale = ink["path"] if ink.get("lamp") is None else P.mix(ink["rock_lit"], ink["rock_mid"], 0.5)
     pts = [(X(uu), Y(0.72 - 0.06 * (uu + 0.7) / 1.5 + 0.05 - 0.015 * (uu + 0.72) / 1.6 + 0.02))
            for uu in np.linspace(-0.72, 0.86, 9)]
     d.line(pts, fill=pale, width=int(2.4 * u))
@@ -273,8 +273,8 @@ def paint_route(img, sx, sy, hc, ink):
         for k in range(3):                                   # claws
             cx = px - pw / 2 + pw * (k + 0.5) / 3
             d.rectangle([cx - 0.9 * u, ty - 2.5 * u, cx + 0.9 * u, ty], fill=ink["rock_shade"])
-    zz = [(-0.865, 0.84), (-0.865, 0.74), (-0.98, 0.62), (-0.90, 0.48), (-1.00, 0.34), (-0.92, 0.20),
-          (-0.98, 0.10), (-0.88, 0.03)]
+    zz = [(-0.865, 0.84), (-0.865, 0.74), (-0.93, 0.66), (-0.89, 0.57), (-0.95, 0.47), (-0.91, 0.38),
+          (-0.97, 0.29), (-0.93, 0.20), (-0.97, 0.12), (-0.90, 0.04)]     # tight switchbacks (not a bolt)
     d.line([(X(a), Y(b)) for a, b in zz], fill=pale, width=int(2.2 * u))
     d.line([pts[0], (X(-0.76), Y(0.80)), (X(-0.865), Y(0.84))], fill=pale, width=int(2.2 * u))
     return img
