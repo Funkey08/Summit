@@ -84,7 +84,7 @@ def LY(y):
     return 600 - (600 - y) * 0.93
 
 
-SUMMIT = (1030, GY(222))
+SUMMIT = (1040, GY(231))
 
 
 def catmull(ctrl, step=4):
@@ -111,9 +111,9 @@ def catmull(ctrl, step=4):
 # its shoulder (Kip Gol) and the fall to the plain at the right edge
 LITTLE = [(-30, 596), (120, 590), (250, 560), (340, 480), (410, 380), (452, 318), (472, 302), (492, 318),
           (540, 380), (600, 438), (660, 466), (720, 470)]
-GREATER = [(560, 524), (660, 486), (720, 468), (790, 440), (850, 392), (900, 336), (945, 284), (985, 244), (1012, 226),
-           (1040, 221), (1072, 226), (1110, 238), (1170, 258), (1232, 270), (1290, 276), (1330, 292), (1400, 320),
-           (1470, 352), (1540, 388), (1640, 436)]
+GREATER = [(560, 524), (660, 482), (720, 456), (790, 416), (850, 368), (900, 318), (945, 278), (985, 250), (1012, 236),
+           (1040, 231), (1072, 233), (1110, 240), (1170, 256), (1232, 270), (1290, 278), (1330, 292), (1400, 320),
+           (1470, 352), (1540, 388), (1640, 436)]  # c3: the west shoulder bulges (a broad dome, not a leaning apex)
 # the dome is the hero: relief raised 1.2x about the plain (summit at y ~150)
 GREATER = [(x, 600 - (600 - y) * 1.19) for x, y in GREATER]
 LITTLE = [(x, 600 - (600 - y) * 0.93) for x, y in LITTLE]
@@ -193,8 +193,8 @@ def build(mode, W, H):
     # lace of blunt gully fingers (angular trapezoids, >= 30 px of rock between)
     def depth(x):
         d = x - SUMMIT[0]
-        k = 150.0 if d < 0 else 300.0  # the west ridge sheds its snow sooner (steeper, sunlit)
-        base = max(0.0, 156 * math.exp(-(abs(d) / k) ** 1.6) - 12)  # c-6: no thin rim down the ridges
+        k = 200.0 if d < 0 else 330.0  # the west ridge sheds its snow sooner (steeper, sunlit)
+        base = max(0.0, 196 * math.exp(-(abs(d) / k) ** 1.6) - 12)  # c3: the cap reaches about halfway down
         # lace: blunt tongues in the gullies (flat-bottomed bumps >= 30 px apart), only where the cap is deep
         lace = 0.0
         if base > 40:
@@ -228,7 +228,7 @@ def build(mode, W, H):
         s.p(md, c[rock])
         if hi:
             s.p(hi_d(), c[hi])
-        for r in ribs:
+        for r in ribs[:0]:  # c3: no dark vertical slashes on the face (the lit/shade planes carry it)
             s.p(rib_d(r), c[rib])
         s.p(snow_all, c[snow])
         s.p(haze_d, c["haze"]) if False else None
@@ -524,10 +524,10 @@ LITTLE_D = catmull(LITTLE)
 GREATER_D = catmull(GREATER)
 _tr = random.Random(8)
 TONGUES = []
-_x = 850.0
+_x = 820.0
 while _x < 1500:
-    TONGUES.append((_x, _tr.uniform(16, 30), _tr.uniform(14, 64)))  # gully tongues: centre, width, length
-    _x += _tr.uniform(40, 74)
+    TONGUES.append((_x, _tr.uniform(64, 110), _tr.uniform(16, 38)))  # c3: few broad blunt tongues (no icicles)
+    _x += _tr.uniform(120, 180)
 
 PEAK_ID = "ararat"
 
