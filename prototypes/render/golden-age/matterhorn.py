@@ -390,7 +390,42 @@ def build(mode, W, H):
     # planes): a field of short bedding steps dipping right, each a lit top over a dark undercut, graded in length,
     # with lichen flecks on a few; own rng so the planes above stay put
     gb2 = random.Random(7707)
-    for k_ in range(90):
+    # g-details-b c4 (audit: the left slope is covered in evenly spaced parallel dark dashes, one mark repeated):
+    # the steps now lie along a few bedding planes (uneven spacing, each plane's dip a little different), in
+    # chains of steps of very different length with rock gaps, and the field thins upward; fewer, more varied marks
+    beds = []
+    yb_ = 60.0
+    while yb_ < 760:
+        beds.append((yb_, 0.42 + gb2.uniform(-0.1, 0.1)))
+        yb_ += gb2.uniform(55, 120)
+    for k_, (yb0, dip_b) in enumerate(beds):
+        x0 = gb2.uniform(-40, 60)
+        yb0 += x0 * dip_b
+        xmax = min(760, 80 + (yb0 - 40) * 1.1 + 200)
+        j_ = 0
+        while x0 < xmax:
+            if gb2.random() < 0.45:
+                gap = gb2.uniform(30, 110)
+                x0 += gap
+                yb0 += gap * dip_b
+                continue
+            yy0 = yb0 + gb2.uniform(-4, 4)
+            L = (gb2.uniform(18, 45) if gb2.random() < 0.6 else gb2.uniform(60, 130)) * (0.7 + 0.5 * max(0, yb0) / 800)
+            dip = dip_b + gb2.uniform(-0.03, 0.03)
+            t1 = gb2.uniform(6, 12)
+            t2 = gb2.uniform(5, 11)
+            s.p(path([(x0 + 4, yy0 + 2), (x0 + L, yy0 + L * dip + 2), (x0 + L - 10, yy0 + L * dip + t2), (x0 + 8, yy0 + t2 + 2)]),
+                K["deep"] if (j_ + k_) % 3 else K["shade"])
+            s.p(path([(x0 + 10, yy0 - t1), (x0 + L * 0.85, yy0 + L * dip - t1 * 0.6), (x0 + L, yy0 + L * dip), (x0, yy0)]),
+                K["bed"] if (j_ + k_) % 4 else K["lit"])
+            if (j_ + 2 * k_) % 7 == 0:
+                s.p(blob(x0 + L * 0.4, yy0 + L * dip * 0.4 - t1 * 0.3, 7, 4, gb2, n=6, jitter=0.3), K["lichen"])
+            # the next step on this bed starts past a rock gap, lower by the bed's dip
+            gap = gb2.uniform(12, 60)
+            yb0 = yy0 + L * dip + gap * dip_b
+            x0 += L + gap
+            j_ += 1
+    for k_ in range(0):   # (pre-c4 uniform scatter of 90 steps, kept off)
         y0 = gb2.uniform(40, 760)
         x0 = gb2.uniform(-20, min(740, 80 + (y0 - 40) * 1.1))  # the crag widens downward: keep steps on the rock
         L = gb2.uniform(28, 90) * (0.7 + 0.5 * max(0, y0) / 800)
