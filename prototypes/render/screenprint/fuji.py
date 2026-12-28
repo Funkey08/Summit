@@ -447,7 +447,7 @@ def main():
     ink = dict(INKS[tod])
     paper = ink.pop("paper")
     ss = 3 if W <= 1600 else 2
-    pr = sp.Print(W, H, ink, paper, ss=ss)
+    pr = sp.Print(W, H, ink, paper, ss=ss)  # (a summit-at-55% focus cut the maple and sun at the right edge)
     scene(pr, tod, d)
     sp.save(pr.render(), out)
 
