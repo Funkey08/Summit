@@ -2115,6 +2115,87 @@
      "spread": 40
     }
    ]
+  },
+  {
+   "type": "foreground",
+   "name": "afg-leftlip",
+   "side": "left",
+   "rise": 96,
+   "reach": 0.36,
+   "ink": "ground2",
+   "mix": [
+    "ground3",
+    0.36
+   ],
+   "shade": 0.15,
+   "points": [
+    [
+     -60,
+     102
+    ],
+    [
+     0,
+     98
+    ],
+    [
+     130,
+     90
+    ],
+    [
+     260,
+     74
+    ],
+    [
+     380,
+     50
+    ],
+    [
+     480,
+     22
+    ],
+    [
+     580,
+     -26
+    ]
+   ],
+   "items": [
+    {
+     "asset": "plant/maguey-b",
+     "h": 96,
+     "x": 90
+    },
+    {
+     "asset": "plant/nopal-a",
+     "h": 84,
+     "x": 200
+    },
+    {
+     "species": "hill",
+     "h": 40,
+     "x": 290,
+     "n": 2,
+     "spread": 40
+    },
+    {
+     "asset": "rock/boulder-c",
+     "h": 30,
+     "x": 360
+    }
+   ]
+  },
+  {
+   "type": "clump",
+   "name": "afg-calvmaguey",
+   "on": "calvario",
+   "x": 420,
+   "n": 3,
+   "spread": 80,
+   "scale": 30,
+   "species": "maguey",
+   "sink": [
+    4,
+    20
+   ]
   }
  ]
 }
