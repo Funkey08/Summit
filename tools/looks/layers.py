@@ -51,29 +51,36 @@ def phase_hour(key):
 
 # ---------------------------------------------------------------------------------------------- shared maths
 
-def phase_weights(hours, h):
+def phase_weights(hours, h, fade=CROSSFADE_H):
     """[(index, weight)] of the phases to draw at in-game hour h (any real; taken mod 24).
 
-    Phases sit on a 24 h ring. Each holds from its hour until CROSSFADE_H before the next phase's hour, then
-    crossfades linearly into it. Returns one entry (weight 1) or two (old phase weight 1-w, next phase w)."""
-    hs = sorted(range(len(hours)), key=lambda i: hours[i])
-    hh = h % 24.0
+    Same as summit-looks/1 (ImageLooks.blend / LookMaths.blend in Swift): phases sit on a 24 h ring sorted
+    by hour; the phase in force is the last one whose hour is <= h (else the day's last); it holds until
+    f = min(fade, span / 2) hours before the next phase, then crossfades into it with a smoothstep weight
+    w = s * s * (3 - 2 s), s = clamp((h - (next - f)) / f, 0, 1). Returns [(a, 1 - w), (b, w)] or [(a, 1)]."""
+    order = sorted(range(len(hours)), key=lambda i: hours[i])
+    hs = [hours[i] for i in order]
     n = len(hs)
-    if n == 1:
-        return [(hs[0], 1.0)]
-    for k in range(n):
-        i, j = hs[k], hs[(k + 1) % n]
-        a, b = hours[i], hours[j]
-        span = (b - a) % 24.0 or 24.0
-        d = (hh - a) % 24.0
-        if d < span:
-            fade = min(CROSSFADE_H, span)
-            start = span - fade
-            if d <= start:
-                return [(i, 1.0)]
-            w = (d - start) / fade
-            return [(i, 1.0 - w), (j, w)]
-    return [(hs[0], 1.0)]
+    if n < 2:
+        return [(order[0], 1.0)] if n else []
+    hh = h % 24.0
+    i = n - 1
+    for k, ph in enumerate(hs):
+        if ph <= hh:
+            i = k
+    j = (i + 1) % n
+    nxt = hs[j]
+    if nxt <= hs[i]:
+        nxt += 24.0
+    if hh < hs[i]:
+        hh += 24.0
+    span = nxt - hs[i]
+    f = min(fade, span / 2.0)
+    s = max(0.0, min(1.0, (hh - (nxt - f)) / f))
+    w = s * s * (3.0 - 2.0 * s)
+    if w <= 0.0:
+        return [(order[i], 1.0)]
+    return [(order[i], 1.0 - w), (order[j], w)]
 
 
 def frac(v):

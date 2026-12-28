@@ -245,11 +245,11 @@ If a sprite has n > 1 frames, frame = floor(u_0 * period * fps + 1e-6) mod n wit
 | `path` | `points` [[x, y], ...], `period`, `phase` | sprite centre at arc-length fraction u of the polyline: trains, cable cars, birds, boats. Start and end off-screen (or `closed` with first = last) or the item jumps at the seam (validate warns) |
 | `twinkle` | `period`, `min` (0.15), `max` (1), `points` [[x, y, phase]] and/or `cells` [[sx, sy, w, h, phase]] | alpha = min + (max - min) * (0.5 - 0.5 cos(2 pi frac(t / period + phase))). `points`: the sprite stamped centred on each point (stars, lamps). `cells`: sub-rects of the sprite drawn in place at (x + sx, y + sy), each with its own phase (windows of a lit town: one mask PNG) |
 
-Phase crossfade (same ring as v1): phases sorted by hour on a 24 h ring; at in-game hour h (the
-climb's look hour from the trail clock, **mod 24**), with a the hour of the phase last passed and b
-the next, span = (b - a) mod 24, d = (h - a) mod 24, fade = min(1.5, span): if d <= span - fade the
-phase a shows alone, else w = (d - span + fade) / fade and a draws at 1 - w under b at w. Both phases
-play their motion on the same clock t.
+Phase crossfade (exactly the v1 ring, `ImageLooks.blend`): phases sorted by hour on a 24 h ring; at
+in-game hour h (the climb's look hour from the trail clock, **mod 24**) the phase in force a is the last
+whose hour is <= h (else the day's last), b the next; span = hours from a to b (wrapping),
+f = min(1.5, span / 2), s = clamp((h - (b - f)) / f, 0, 1), w = s^2 (3 - 2 s): a draws at full under b
+at opacity w. Both phases play their motion on the same clock t.
 
 ### Budgets
 
