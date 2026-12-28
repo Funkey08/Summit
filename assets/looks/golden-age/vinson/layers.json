@@ -1,0 +1,221 @@
+{
+ "format": "summit-looks/2",
+ "size": [
+  2560,
+  1640
+ ],
+ "phases": {
+  "h12.00": {
+   "loop": 7.2,
+   "layers": [
+    {
+     "name": "back",
+     "file": "h12.00/back.jpg",
+     "x": 0,
+     "y": 0,
+     "w": 2560,
+     "h": 1640
+    }
+   ],
+   "sprites": [
+    {
+     "name": "lenticular",
+     "z": "back",
+     "frames": [
+      "h12.00/lenticular.png"
+     ],
+     "x": 1648.0,
+     "y": 192.0,
+     "w": 480,
+     "h": 63,
+     "motion": {
+      "type": "bob",
+      "ax": 26,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.275
+     }
+    },
+    {
+     "name": "plume",
+     "z": "back",
+     "frames": [
+      "h12.00/plume.png"
+     ],
+     "x": 1598.0,
+     "y": 338.0,
+     "w": 418,
+     "h": 35,
+     "motion": {
+      "type": "bob",
+      "ax": 26,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.939
+     }
+    },
+    {
+     "name": "tent-flags",
+     "z": "back",
+     "frames": [
+      "h12.00/tent-flags.png"
+     ],
+     "x": 1088.0,
+     "y": 1120.0,
+     "w": 32,
+     "h": 64,
+     "motion": {
+      "type": "bob",
+      "ax": 2,
+      "ay": 1.5,
+      "period": 0.9,
+      "phase": 0.781
+     }
+    },
+    {
+     "name": "twin-otter",
+     "z": "back",
+     "frames": [
+      "h12.00/twin-otter.png"
+     ],
+     "x": 1357.0,
+     "y": 1187.0,
+     "w": 471,
+     "h": 129,
+     "motion": {
+      "type": "bob",
+      "ax": 8,
+      "ay": 2,
+      "period": 3.6,
+      "phase": 0.261
+     }
+    },
+    {
+     "name": "climbers",
+     "z": "back",
+     "frames": [
+      "h12.00/climbers.png"
+     ],
+     "x": 1913.0,
+     "y": 1373.0,
+     "w": 339,
+     "h": 128,
+     "motion": {
+      "type": "bob",
+      "ax": 0,
+      "ay": 1.5,
+      "period": 1.8,
+      "phase": 0.313
+     }
+    }
+   ]
+  },
+  "h21.00": {
+   "loop": 7.2,
+   "layers": [
+    {
+     "name": "back",
+     "file": "h21.00/back.jpg",
+     "x": 0,
+     "y": 0,
+     "w": 2560,
+     "h": 1640
+    }
+   ],
+   "sprites": [
+    {
+     "name": "lenticular",
+     "z": "back",
+     "frames": [
+      "h21.00/lenticular.png"
+     ],
+     "x": 1648.0,
+     "y": 192.0,
+     "w": 480,
+     "h": 63,
+     "motion": {
+      "type": "bob",
+      "ax": 26,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.275
+     }
+    },
+    {
+     "name": "plume",
+     "z": "back",
+     "frames": [
+      "h21.00/plume.png"
+     ],
+     "x": 1598.0,
+     "y": 338.0,
+     "w": 418,
+     "h": 35,
+     "motion": {
+      "type": "bob",
+      "ax": 26,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.939
+     }
+    },
+    {
+     "name": "tent-flags",
+     "z": "back",
+     "frames": [
+      "h21.00/tent-flags.png"
+     ],
+     "x": 1088.0,
+     "y": 1120.0,
+     "w": 32,
+     "h": 64,
+     "motion": {
+      "type": "bob",
+      "ax": 2,
+      "ay": 1.5,
+      "period": 0.9,
+      "phase": 0.781
+     }
+    },
+    {
+     "name": "twin-otter",
+     "z": "back",
+     "frames": [
+      "h21.00/twin-otter.png"
+     ],
+     "x": 1357.0,
+     "y": 1187.0,
+     "w": 471,
+     "h": 129,
+     "motion": {
+      "type": "bob",
+      "ax": 8,
+      "ay": 2,
+      "period": 3.6,
+      "phase": 0.261
+     }
+    },
+    {
+     "name": "climbers",
+     "z": "back",
+     "frames": [
+      "h21.00/climbers.png"
+     ],
+     "x": 1913.0,
+     "y": 1373.0,
+     "w": 339,
+     "h": 128,
+     "motion": {
+      "type": "bob",
+      "ax": 0,
+      "ay": 1.5,
+      "period": 1.8,
+      "phase": 0.313
+     }
+    }
+   ]
+  }
+ },
+ "peak": "vinson",
+ "look": "golden-age"
+}
