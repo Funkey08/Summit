@@ -940,7 +940,7 @@
     10,
     40
    ],
-   "species": "heath"
+   "species": [["shrub/heather", "heather", 1]]
   },
   {
    "type": "clump",
