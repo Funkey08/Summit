@@ -185,7 +185,7 @@ def turf_life(img, lab, R, tod, s, seed=31):
     tm[: int(0.63 * H)] = False
     if pmask.any():                                       # keep the walkers' path clear of tufts
         tm &= ~ndi.binary_dilation(pmask, iterations=int(4 * s))
-    D.turf_texture(img, tm, B["turf"], 0.60 * H, H, seed=seed, density=0.22 if tod != "night" else 0.1,
+    D.turf_texture(img, tm, B["turf"], 0.60 * H, H, seed=seed, density=0.22 if tod != "night" else 0.2,
                    flowers=B["flowers"] or None, shrubs=B["shrub"], sun=SUN)
     dr = ImageDraw.Draw(img)
     for ci in rng.choice(len(ys), size=min(6, len(ys)), replace=False):
@@ -271,7 +271,7 @@ def extras(style, mo):
             lb = lit_band + [(p[0], p[1] + 26 * s) for p in lit_band[::-1]]
             dr.polygon(lb, fill=R["meadow_alpine"][0])
         # tone bands along the knoll's slope (fault d: one flat green): lower bands step darker toward the foot
-        for (d0, d1, k) in [(62, 96, 0.18), (120, 170, 0.32)]:
+        for (d0, d1, k) in ([(62, 96, 0.18), (120, 170, 0.32)] if not is_night else []):
             band = [(a * W, b * H + (d0 + 5 * np.sin(a * 31)) * s) for a, b in zip(kx, ky)]
             band += [(a * W, b * H + (d1 + 7 * np.sin(a * 19 + 1)) * s) for a, b in zip(kx[::-1], ky[::-1])]
             dr.polygon(band, fill=P.mix(body, R["forest_spruce"][0] if not is_night else (10, 12, 30), k))
