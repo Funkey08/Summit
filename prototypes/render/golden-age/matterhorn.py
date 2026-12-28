@@ -343,6 +343,22 @@ def build(mode, W, H):
     for (tx0, ty0, tl) in [(420, 690, 160), (600, 740, 160), (250, 740, 140)]:  # turf benches near the shore
         s.p(smooth_path([(tx0, ty0), (tx0 + tl * 0.5, ty0 + tl * 0.18), (tx0 + tl, ty0 + tl * 0.42), (tx0 + tl * 0.4, ty0 + tl * 0.34)]),
             K["turf"])
+    # g-details-b c3 (review: 'left hill still a flat slab'): ref-4/ref-5 show grass lying on the Riffelhorn's bedding
+    # ledges all the way up, thinning with height; turf bands on the step tops (dipping right with the beds, ragged
+    # upper edge, uneven lengths), more and longer low down, a few high; plus two dark chimneys cutting the beds
+    gt3 = random.Random(3303)
+    for k_ in range(26):
+        y0 = gt3.uniform(160, 720)
+        x0 = gt3.uniform(-10, min(700, 60 + (y0 - 40) * 1.0))
+        L = gt3.uniform(30, 120) * (0.5 + 0.7 * y0 / 760)
+        dip = 0.42 + gt3.uniform(-0.06, 0.06)
+        th = gt3.uniform(9, 16)
+        top = [(x0 + L * u, y0 + L * u * dip - th * (0.5 + 0.5 * math.sin(math.pi * u)) * gt3.uniform(0.7, 1.1))
+               for u in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]
+        s.p(path(top + [(x0 + L, y0 + L * dip + 3), (x0, y0 + 3)]), K["turf"])
+    for (cx0, cy0, cl, cw) in []:   # (tried: dark chimneys read as a pasted black post; dropped)
+        s.p(path([(cx0 - cw * 0.3, cy0), (cx0 + cw * 0.3, cy0), (cx0 + cw * 0.7 - 20, cy0 + cl), (cx0 - cw * 0.7 - 24, cy0 + cl * 0.96)]),
+            K["deep"])
     for (x0, y0, x1, y1, w) in []:  # c13: the thin rust streaks read as stray brown strokes; dropped
         s.p(path([(x0, y0), (x0 + w, y0), (x1 + w, y1), (x1, y1)]), c["crag_rust"])
     for (x0, y0, w, h) in []:
