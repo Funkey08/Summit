@@ -84,8 +84,53 @@ PAL = {
 }
 
 
+import kit_photos as kp  # noqa: E402
+import kit_photos_rainier as kr  # noqa: E402  (g-details-b-rainier: details redrawn from photographs)
+
+# g-details-b-rainier: kit inks per time of day (noon from ref-1/ref-3 and the species photos; night = a designed
+# moonlit set via kr.night_set, lit inks pulled less so the moon side keeps a step; dawn = a warm pull of noon)
+KI_NOON = dict(
+    fir_far=dict(lit="#6f8f86", mid="#55766e", shade="#46625e"),            # hazy back rows on the ridge
+    fir_mid=dict(lit="#5f8a5e", mid="#3f6a50", shade="#2c4c3c"),
+    fir_near=dict(lit="#6e9a5a", mid="#3c6646", shade="#1e3a2c"),           # shore row and bank trees
+    fir_bank=dict(lit="#7aa45e", mid="#40704a", shade="#1c3628"),
+    snag=dict(snag="#d8d2c2", snag2="#a8a294"),
+    rock=dict(lit="#c2b8b2", mid="#948a92", shade="#6a6070", deep="#3a3442", lichen="#c8c27a", lichen2="#d89a5a"),
+    lupine=dict(lit="#a08cd8", mid="#7a62b0", shade="#56448c", tip="#c8bce8", leaf="#6e8e4a", leaf2="#46602e"),
+    brush=dict(lit="#ec6aa4", mid="#c83c7e", shade="#8e2a5c", leaf="#5e7a3a", leaf2="#46602e"),
+    lily=dict(white="#fbf8ee", shade="#d8d4e2", centre="#e0b838", leaf="#6e8e4a", leaf2="#46602e"),
+    huck=dict(lit="#7c9a46", mid="#56722e", shade="#34481e", red="#b0482e"),
+    tuft=("#a4b05a", "#5e6a2a"),
+    marmot=dict(lit="#e0d8c4", mid="#a89a86", dark="#4a3c32", white="#f4f0e4", deep="#3a3442"),
+    deer=dict(lit="#b4946a", mid="#8a6c4c", dark="#4a3626", deep="#2e2a24"),
+    walk=dict(lit="#c8a476", mid="#a48058", mid2="#b89062", gap="#5a4430", deep="#3a2c22"),
+    hike=dict(trouser="#4a4a58", trouser2="#33333e", pack="#3e5a3a", skin="#e0a880", hat="#c8a060", deep="#2e3424"),
+    coats=[("#c0442e", "#8a2c22"), ("#2e64a8", "#1e4478")],
+    bank=dict(top="#8c9e48", body="#6e7a36", low="#566028", lit="#a2b458", wet="#3e4626"),
+    ice=dict(crev="#b8c4e0", crev2="#94a2cc", ser="#fbfbf6", sers="#a8b6d8", rib="#5e5468", riblit="#a2969e"),
+)
+
+
+def kit_inks(mode):
+    K = KI_NOON
+    if mode == "noon":
+        return K
+    k, lk, to = (0.74, 0.58, "#0c1036") if mode == "night" else (0.32, 0.22, "#6a3a5a")
+    out = {}
+    for key, v in K.items():
+        if isinstance(v, dict):
+            out[key] = {a: kr.galib.mix(b, to, lk if a.startswith("lit") or a in ("white", "ser", "snag") else k)
+                        for a, b in v.items()}
+        elif key == "coats":
+            out[key] = [(kr.galib.mix(a, to, k), kr.galib.mix(b, to, k)) for a, b in v]
+        else:
+            out[key] = tuple(kr.galib.mix(b, to, lk if i == 0 else k) for i, b in enumerate(v))
+    return out
+
+
 def build(mode, W, H):
     c = PAL[mode]
+    KI = kit_inks(mode)
     s = Svg(W, H)
     WATER = 640.0
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
@@ -159,6 +204,21 @@ def build(mode, W, H):
         mid = (cx + cl * 0.5 + rl.uniform(-6, 6), ay_ + (520 - ay_) * 0.5)
         s.p(path([(tx_ + 3, ty_ + 6), (ax_ + aw * 0.3, ay_), (ax_ + al, 520), (cx + cl, 520), mid, (cx, ay_ + 4)]),
             c["rock_lit"])
+        # g-details-b-rainier: the cleaver's own grain (ref-1): two or three dark gully ribs down the fall line
+        # of unequal length and width, and tilted lava-flow ledges across the lit flank
+        for j in range(rl.randint(2, 3)):
+            gx0 = cx + rl.uniform(-0.6, 0.6) * max(20.0, (ax_ - bx_) * 0.3)
+            gy0 = ay_ + rl.uniform(6, 30)
+            gl = rl.uniform(0.5, 1.0) * (520 - gy0)
+            lean_ = (gx0 - sx) * 0.1
+            kr.rib(s, [(gx0 + lean_ * t * t, gy0 + gl * t) for t in (0, 0.25, 0.5, 0.75, 1.0)], rl.uniform(2.5, 4),
+                   rl.uniform(5, 9), c["rock2"], 300 + j + int(cx))
+        for j in range(rl.randint(1, 3)):
+            ly_ = ay_ + rl.uniform(25, 90)
+            lx_ = cx + rl.uniform(-10, 25)
+            ll = rl.uniform(18, 40)
+            s.p(path([(lx_, ly_), (lx_ + ll, ly_ - ll * 0.18), (lx_ + ll - 2, ly_ - ll * 0.18 + 3.2), (lx_ + 2, ly_ + 3)]),
+                c["rock2"])
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
@@ -181,6 +241,23 @@ def build(mode, W, H):
         s.p(smooth_path([(cx0 - 3, cy0 - 4), (cx0 + 5, cy0 - 2), (cx0 + ln * ang * 0.5 + 4, cy0 + ln * 0.5),
                          (ex + w0 * 0.3, ey), (ex - w0, ey + 4), (cx0 + ln * ang * 0.45 - w0 * 0.55, cy0 + ln * 0.55)]),
             c["snow_shade"])
+    # g-details-b-rainier: glacier grain (ref-1): crevasse bands bowed downhill across each tongue (paler on the
+    # lit snow, deeper on the shaded west flank), and the Nisqually ice fall as stepped serac rows
+    I_ice = dict(crev=c["snow_shade"], crev2=kr.galib.mix(c["snow_shade"], c["rock"], 0.3), ser=c["snow"],
+                 sers=c["snow_shade"])
+    for i, (fx, fw, lean, line, _, _) in enumerate(ribs):
+        if abs(fx - sx) > 700:
+            continue
+        shaded = fx < sx - 120
+        cyy = line - 30 + (i % 3) * 8
+        kr.crevasse_field(s, fx + lean * 0.3, cyy, fw * 2.3, 70, I_ice["crev2"] if shaded else I_ice["crev"], 40 + i,
+                          rows=3 + i % 2, bow=0.1 + 0.03 * (i % 3), lean=lean / 120.0)
+    for (ox, oy, w_, h_, sd) in [(-60, 70, 120, 46, 1), (95, 60, 90, 40, 2), (250, 96, 130, 52, 3), (-260, 120, 150, 60, 4),
+                                 (430, 120, 110, 44, 5)]:
+        x_ = sx + ox
+        kr.crevasse_field(s, x_, cf(x_) + oy, w_, h_, I_ice["crev2"] if ox < -100 else I_ice["crev"], 60 + sd,
+                          rows=2 + sd % 2, bow=0.08, lean=(x_ - sx) / 900.0, thick=(2.0, 3.0))
+    kr.icefall(s, sx + 30, cf(sx + 30) + 120, cf(sx + 30) + 190, 40, 70, I_ice["ser"], I_ice["sers"], 7)
     s.add("</g>")
     # Gibraltar Rock: a ragged dark rock band right of the crown, falling along its cleaver (no pasted slab)
     gx = dxm(875)
@@ -246,25 +323,28 @@ def build(mode, W, H):
                 return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
         return near[-1][1]
 
-    # c5 (auditor set01: a uniform comb; lone spikes cut by the frame edges): spires of mixed heights, now and then a
-    # taller one, tapering to the forest height near both edges; the far row is lighter so the rows separate.
-    for (shift, col, hmin, hmax, seed) in [(0, "fir", 12, 34, 41), (46, "fir2", 18, 52, 42)]:
-        fr = random.Random(seed)
-        top = []
-        x = -10.0
-        while x < 1620:
-            y = near_y(x) + shift + (WATER - 30 - near_y(x) - shift) * (0.0 if shift == 0 else 0.6)
-            step = fr.uniform(6, 17)
-            edge_k = max(0.25, min(1.0, min(x, 1600 - x) / 40.0))
-            hh = fr.uniform(hmin, hmax) * (fr.uniform(1.3, 1.7) if fr.random() < 0.12 else fr.uniform(0.7, 1.0))
-            top.append((x, y - fr.uniform(0, 4)))
-            top.append((x + step * 0.5, y - hh * edge_k))
-            x += step
-        s.p(path(top + [(1620, WATER + 2), (-10, WATER + 2)]), c[col])
-    # (white snags were dropped: at this size they read as stray vertical lines)
-    # the thin far-shore meadow at the water
+    # g-details-b-rainier (ref-1, ref-2): the wall is now layered stands of subalpine fir (narrow drooping-tier
+    # spires) and mountain hemlock (nodding leaders): a hazy back row on the ridge crest, a middle row, and the
+    # darkest shore row rooted on the far meadow with a few silver snags; a deep backing mass fills between rows.
+    s.p(path([(x, near_y(x) + 16) for x in range(-10, 1621, 20)] + [(1620, WATER + 2), (-10, WATER + 2)]),
+        c["fir2"])
+    kr.stand(s, -10, 1610, lambda x: near_y(x) + 22, KI["fir_far"], 41, h=(20, 44), step=(7, 13), hemlock_share=0.25,
+             gaps=0.05, taper=30)
+    kr.stand(s, -10, 1610, lambda x: near_y(x) + 0.5 * (WATER - 8 - near_y(x)) + 10, KI["fir_mid"], 42, h=(38, 72),
+             step=(9, 16), hemlock_share=0.3, gaps=0.06, taper=30)
+    kr.stand(s, -10, 1610, lambda x: WATER - 6, KI["fir_near"], 43, h=(55, 112), step=(11, 20), hemlock_share=0.35,
+             gaps=0.07, snags=6, Isnag=KI["snag"], taper=30)
+    # the thin far-shore meadow at the water, with low shrub humps at the trees' feet
     s.p(path([(-10, WATER - 6)] + [(x, WATER - 7 + 1.5 * math.sin(x / 31.0)) for x in range(0, 1601, 40)]
              + [(1610, WATER - 6), (1610, WATER + 2), (-10, WATER + 2)]), c["meadow"])
+    hs = random.Random(51)
+    x = 0.0
+    while x < 1600:
+        w_ = hs.uniform(14, 40)
+        if hs.random() < 0.55:
+            s.p(smooth_path([(x, WATER - 4), (x + w_ * 0.3, WATER - 9 - hs.uniform(0, 4)), (x + w_ * 0.7, WATER - 8),
+                             (x + w_, WATER - 4)]), KI["huck"]["mid"])
+        x += w_ + hs.uniform(10, 70)
 
     # ---- the lake mirrors the forest and the mountain
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
@@ -274,43 +354,90 @@ def build(mode, W, H):
         # c10: one continuous broken moon path (the separate bars read as a ladder)
         moon_path(s, 1300, WATER + 10, WATER + 170, 18, 60, c["streak"], 0.6, random.Random(99))
 
-    # ---- near bank: a meadow strip with huckleberry turning red, lupine, and one small subalpine fir
-    bk = [(-10, 948), (400, 962), (900, 972), (1300, 962), (1610, 948)]
-    s.p(smooth_path(bk, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank"])
-    s.p(smooth_path([(-10, 985), (600, 996), (1200, 992), (1610, 980)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z",
-        c["bank2"])
-    hb = random.Random(33)
-
-    def bank_y(x):
-        for (xa, ya), (xb, yb) in zip(bk, bk[1:]):
-            if xa <= x <= xb:
-                return ya + (yb - ya) * (x - xa) / (xb - xa)
-        return bk[-1][1]
-    for (x0, x1) in [(60, 330), (1010, 1150), (1380, 1560)]:  # huckleberry thickets in three patches
-        x = x0
-        while x < x1:
-            w = hb.uniform(30, 80)
-            y = bank_y(x) + hb.uniform(8, 22)
-            h = w * hb.uniform(0.3, 0.55)
-            # c5 (auditor: the most saturated thing in the frame): muted red with a darker underside
-            s.p(smooth_path([(x - w / 2, y), (x - w * 0.3, y - h * 0.8), (x, y - h), (x + w * 0.3, y - h * 0.75), (x + w / 2, y)]),
-                c["berry"])
-            s.p(smooth_path([(x - w * 0.45, y), (x - w * 0.1, y - h * 0.3), (x + w * 0.35, y - h * 0.25), (x + w * 0.48, y)]),
-                c["bank2"], 'fill-opacity="0.55"')
-            x += w * hb.uniform(0.35, 0.6)
-    for k in range(7):  # lupine in clumps: a leafy base and a few tapered flower spikes
-        cx = 440 + k * 72 + hb.uniform(-18, 18)
-        cy = bank_y(cx) + hb.uniform(14, 28)
-        s.p(smooth_path([(cx - 16, cy), (cx - 8, cy - 9), (cx + 6, cy - 10), (cx + 16, cy)]), c["bank2"])
-        for j in range(hb.randint(3, 5)):
-            x = cx + hb.uniform(-11, 11)
-            y = cy - 6
-            h = hb.uniform(18, 30)
-            s.p(smooth_path([(x - 4, y), (x - 3.5, y - h * 0.6), (x, y - h), (x + 3.5, y - h * 0.6), (x + 4, y)]), c["lupine"])
-    # one young subalpine fir on the bank at the right (a narrow spire, ~4 m at ~25 m away)
-    fx, fy = 1480, bank_y(1480) + 8
-    s.p(path([(fx - 34, fy), (fx - 6, fy - 120), (fx, fy - 150), (fx + 6, fy - 120), (fx + 34, fy)]), c["fir2"])
+    near_bank(s, c, KI, mode, W, H)
     return s.text()
+
+
+# g-details-b-rainier: the near bank raised and articulated (ref-1: grassy spits and shore stones; notes.md:
+# tree islands, lupine, paintbrush, avalanche lily, huckleberry; marmot, deer, hikers on the lakeside trail).
+# Left: a meadow knoll with a tree island and the boardwalk with two hikers; right: a boulder spit with a marmot
+# sentinel and a young fir; the calm foot (bottom 12 %, middle 70 %) carries only low-contrast turf.
+BK = [(-10, 800), (120, 806), (260, 838), (400, 884), (560, 920), (800, 934), (1060, 928), (1220, 904), (1330, 872),
+      (1460, 846), (1610, 838)]
+
+
+def bank_y(x):
+    for (xa, ya), (xb, yb) in zip(BK, BK[1:]):
+        if xa <= x <= xb:
+            u = (x - xa) / (xb - xa)
+            u = u * u * (3 - 2 * u)
+            return ya + (yb - ya) * u
+    return BK[-1][1] if x > 0 else BK[0][1]
+
+
+def near_bank(s, c, KI, mode, W, H):
+    lt = 1
+    B = KI["bank"]
+    top = [(x, bank_y(x)) for x in range(-10, 1621, 10)]
+    # wet dark lip at the water, then the turf body, a lit upper band following the knoll, a lower darker band
+    s.p(path([(x, y - 3) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["wet"])
+    body = path([(x, y) for x, y in top] + [(1620, H + 10), (-10, H + 10)])
+    s.p(body, B["body"])
+    bc = s.clip(body)
+    s.add(f'<g clip-path="url(#{bc})">')
+    s.p(path([(x, y) for x, y in top] + [(x, y + 10 + 14 * math.sin(x / 140.0) ** 2) for x, y in top[::-1]]), B["top"])
+    s.p(path([(x, max(y + 60, 975 + 8 * math.sin(x / 210.0))) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["low"])
+    kp.turf_texture(s, -20, 230, 830, 1020, B["low"], 81, slope=0.12, n=36, ln=(18, 46), th=(2.6, 4.6), grow=1.6)
+    kp.turf_texture(s, 1300, 1620, 860, 1020, B["low"], 82, slope=-0.04, n=30, ln=(18, 46), th=(2.6, 4.6), grow=1.6)
+    kp.turf_texture(s, 330, 1250, 930, 1020, B["top"], 83, slope=0.0, n=18, ln=(30, 80), th=(2.4, 3.6), grow=1.3)
+    s.add("</g>")
+    # shore stones along the lip, graded and of different habits (not one row of beads)
+    g = random.Random(5)
+    for k, x in enumerate([300, 342, 470, 515, 640, 1110, 1180, 1260]):
+        w = g.uniform(14, 30)
+        kr.rock(s, x + g.uniform(-10, 10), bank_y(x) + 4, w, w * g.uniform(0.4, 0.6), KI["rock"], 500 + k, lt, sink=0.3)
+    # ---- left: the knoll's tree island (subalpine fir + hemlock, huckleberry at their feet)
+    for (x, hh, kind, sd) in [(40, 330, "f", 1), (118, 250, "h", 2), (182, 300, "f", 3), (232, 190, "f", 4)]:
+        y = bank_y(x) + 6
+        if kind == "h":
+            kr.hemlock(s, x, y, hh, KI["fir_bank"], 900 + sd, lt)
+        else:
+            kr.subalpine_fir(s, x, y, hh, KI["fir_bank"], 900 + sd, lt)
+    for (x, w) in [(10, 70), (90, 60), (160, 80), (250, 54)]:
+        kr.huckleberry(s, x, bank_y(x) + 14, w, w * 0.45, KI["huck"], int(x) + 3, lt)
+    kr.plants_drift(s, "lily", 300, bank_y(300) + 22, 100, 24, lambda y: 26 + (y - 800) * 0.2, KI["lily"], 7, n=9)
+    # the lakeside trail: a boardwalk coming up from the bottom-left corner and running along the knoll
+    walk = [(560, 908), (470, 893), (380, 875), (290, 862), (210, 880), (140, 930), (95, 1040)]
+    kr.boardwalk(s, walk, 12, 72, KI["walk"], 3)
+    rk = KI["rock"]
+    kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
+    kr.rock(s, 250, 1002, 70, 40, rk, 12, lt, sink=0.3, tufts=KI["tuft"])
+    kr.plants_drift(s, "lupine", 330, 945, 190, 60, lambda y: 40 + (y - 880) * 0.55, KI["lupine"], 21, n=11)
+    kr.plants_drift(s, "paintbrush", 470, 925, 130, 26, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=7)
+    # two hikers on the boardwalk (bigger than true is fine) and a black-tailed deer grazing beyond the knoll
+    kr.deer(s, 640, 912, 46, KI["deer"], 4, facing=1, light=lt, grazing=True)
+    coats = KI["coats"]
+    kr.hiker(s, 395, 879, 66, KI["hike"], 1, coats[0][0], coats[0][1], facing=1, light=lt)
+    kr.hiker(s, 318, 866, 60, KI["hike"], 2, coats[1][0], coats[1][1], facing=1, light=lt)
+    # ---- right: a boulder spit with a marmot sentinel, a young fir and flower drifts
+    kr.plants_drift(s, "lupine", 1380, 905, 240, 70, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=13)
+    kr.rock(s, 1290, 900, 130, 78, rk, 13, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
+    kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
+    kr.rock(s, 1520, 980, 160, 90, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
+    kr.marmot(s, 1300, 900 - 78 * 0.8 + 6, 44, KI["marmot"], 9, facing=-1, light=lt)
+    kr.subalpine_fir(s, 1480, bank_y(1480) + 10, 300, KI["fir_bank"], 931, lt)
+    kr.hemlock(s, 1575, bank_y(1575) + 12, 230, KI["fir_bank"], 932, lt)
+    kr.huckleberry(s, 1440, bank_y(1440) + 16, 70, 30, KI["huck"], 41, lt)
+    kr.plants_drift(s, "paintbrush", 1160, 930, 120, 24, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=6)
+    kr.plants_drift(s, "lily", 1420, 960, 120, 30, lambda y: 30 + (y - 880) * 0.3, KI["lily"], 33, n=8)
+    kr.plants_drift(s, "paintbrush", 1560, 1010, 90, 20, lambda y: 40 + (y - 880) * 0.45, KI["brush"], 34, n=4)
+    for k, x in enumerate([560, 700, 860, 1010]):   # low sedge tufts in the calm foot (one ink pair, quiet)
+        galib_tussock(s, x + g.uniform(-30, 30), bank_y(x) + g.uniform(18, 50), 14 + g.uniform(0, 6), B["top"], B["low"],
+                      700 + k)
+
+
+def galib_tussock(s, x, y, h, lit, shade, seed):
+    kr.galib.tussock(s, x, y, h, lit, shade, seed, light=-1, culture="alpine")
 
 
 if __name__ == "__main__":
