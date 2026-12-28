@@ -661,7 +661,7 @@ class Scene:
             f = rr.random() ** 0.7                      # more crests toward the viewer
             y = int(WL + 6 + f * (RAIL - WL - 8))
             x = int(rr.random() * W)
-            if lane((x + 2.2 * y) * 0.02) < (0.45 if night else 0.6):   # noon: fewer lanes, larger quiet water
+            if lane((x + 2.2 * y) * 0.02) < (0.45 if night else 0.66):   # noon: fewer lanes, larger quiet water
                 continue
             if not night and rr.random() < 0.35:
                 continue
