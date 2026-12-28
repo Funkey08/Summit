@@ -77,7 +77,7 @@ BLD = dict(  # building inks (granite walls, lead roof, orange tile, white tower
     dawn=dict(wall=P.ramp("#c8866c", 3, 0.10, 0.06), lead=P.ramp("#8a7a90", 3, 0.10, 0.04),
               tile=P.ramp("#c85a3c", 3, 0.10, 0.06), white=P.ramp("#f2cfc0", 3, 0.08, 0.04),
               opening=P.hexrgb("#3a2230"), window=(255, 210, 132)),
-    night=dict(wall=P.ramp("#5c5486", 3, 0.07, 0.04), lead=P.ramp("#3a3a66", 3, 0.06, 0.04),
+    night=dict(wall=P.ramp("#8a6e86", 3, 0.08, 0.04), lead=P.ramp("#3a3a66", 3, 0.06, 0.04),
                tile=P.ramp("#5a3a5e", 3, 0.06, 0.04), white=P.ramp("#8c8cbc", 3, 0.07, 0.04),
                opening=P.hexrgb("#16142e"), window=(255, 210, 132)),
 )
@@ -225,7 +225,7 @@ def draw_path(img, pts, ink, u):
     st = []
     for k in range(16):
         t = k / 15.0
-        st.append((x0 + 0.17 * img.size[0] * (1 - t) ** 1.4 + 3 * u * np.sin(t * 9), y0 + 0.27 * img.size[1] * (1 - t)))
+        st.append((x0 + 0.215 * img.size[0] * (1 - t) ** 1.4 + 3 * u * np.sin(t * 9), y0 + 0.285 * img.size[1] * (1 - t)))
     d.line(st, fill=ink, width=int(2 * u))
 
 
@@ -502,6 +502,12 @@ def extras(style, mo):
         camel(img, 0.38 * W, ntop(0.38 * W) + 10 * u, 58 * u, L["camel"], L["rug"], face=-1)
         camel(img, 0.46 * W, ntop(0.46 * W) + 12 * u, 46 * u, L["camel"], L["rug"], face=1, sitting=True)
         bedouin(img, 0.415 * W, ntop(0.415 * W) + 11 * u, 50 * u, L)
+        if is_night:                       # the guide's lantern on the rock beside the camels (warm, flat glow)
+            d_ = _D(img)
+            lx, ly = 0.437 * W, ntop(0.437 * W) + 10 * u
+            d_.ellipse([lx - 16 * u, ly - 22 * u, lx + 16 * u, ly + 4 * u], fill=night.GLOW)
+            d_.rectangle([lx - 3 * u, ly - 9 * u, lx + 3 * u, ly], fill=night.LAMP)
+            d_.rectangle([lx - 3.5 * u, ly - 11 * u, lx + 3.5 * u, ly - 9 * u], fill=(30, 26, 46))
         if is_night:
             night.glows(img, lit, k=1.2)
             lay = mo.layer(img)
