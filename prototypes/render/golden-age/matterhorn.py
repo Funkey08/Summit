@@ -482,7 +482,18 @@ def build(mode, W, H):
     s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
     if mode == "night":
         with galib.mark(s, "moon-path", "glints"):
-            moon_path(s, 1270, WATER + 6, WATER + 126, 18, 56, c["streak"], 0.6, random.Random(95))
+            # g-details-b c3 (review: 'column of yellow light dashes at the right frame edge'): the old path sat at the
+            # right edge and read as a ladder; now sparse thin cool glints scattered broadly under the moon (x 1150)
+            gr_ = random.Random(95)
+            for _ in range(22):
+                t_ = gr_.random() ** 1.3
+                y_ = WATER + 8 + 110 * t_
+                x_ = 1150 + gr_.gauss(0, 18 + 50 * t_)
+                ln_ = (5 + 14 * t_) * gr_.uniform(0.5, 1.3)
+                th_ = 0.6 + 0.8 * t_
+                a_ = 0.5 * (1 - 0.55 * t_) * gr_.uniform(0.5, 1.0)
+                s.p(f"M{x_ - ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},{y_ - th_:.1f} {x_ + ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},{y_ + th_ * 0.7:.1f} "
+                    f"{x_ - ln_ / 2:.1f},{y_:.1f} Z", "#e8e6f6", f'fill-opacity="{a_:.2f}"')
 
 
     if night:
