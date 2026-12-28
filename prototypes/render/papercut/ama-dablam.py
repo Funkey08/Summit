@@ -50,7 +50,7 @@ DAWN = dict(NOON,
     sky0="#f6d7b8", sky1="#d8b1c0", sky2="#9c9fcc", sun="#fff0cf", sun2="#ffe1a6",
     far="#c7b8c8", far_snow="#fbe0cf",
     rock="#b99aa0", rock_sh="#94788a", rock2="#cfb0b0", snow="#ffe1cc", snow_sh="#e6b9b6", flute="#f6cfc0", ice="#f0d2cc",
-    spur="#6e5446", spur2="#82634c", meadow="#bf955c", meadow2="#ab824f", shadow=(40, 22, 48))
+    spur="#6e5446", spur2="#82634c", meadow="#bf955c", meadow2="#ab824f", shadow=(40, 22, 48), dawn=True)
 
 # skyline traced from ref-1 (960x720): (ref x, ref y)
 REF = [(-260, 640), (-40, 530), (0, 495), (60, 452), (110, 410), (150, 372), (190, 330), (222, 290), (248, 262), (268, 250),
@@ -142,6 +142,10 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        sc.add(circle(1140, 340, 88, n=90), p["sky0"])
+        sc.add(circle(1140, 340, 46, n=72), p["sun2"], sh=2)
+        sc.add(circle(1140, 340, 33, n=60), p["sun"])
     else:
         sc.add(circle(1190, 88, 32), p["sun"], sh=3.5)
         sc.add(circle(1190, 88, 21), p["sun2"], sh=1.5)
@@ -161,12 +165,11 @@ def build(p, night):
     depth = smooth(depth, 31)
     bot = np.minimum(smooth(ay + depth, 25), 700.0)
     bot = np.maximum(bot, ay + 8)
-    # lit rock facets on the lower massif: lighter card under the snow apron on the sun side
-    lit = (ax > cx - 330) & (ax < cx - 20)
-    for r in runs(lit):
-        top_ = bot[r] - 2
-        env = np.sin(np.linspace(0, math.pi, len(r))) ** 0.7
-        sc.add(band(ax[r], top_, np.minimum(top_ + env * (50 + 40 * np.sin((ax[r] - ax[r[0]]) / 47.0) ** 2), 700.0)), p["rock2"])
+    # lit rock facets on the lower massif: straight-edged planes under the snow crust on the sun side (left of each
+    # ridge line), cut as one card each
+    for x0, x1, fx0, fx1 in ((170, 420, 150, 480), (560, 700, 520, 640)):
+        m = (ax >= x0) & (ax <= x1)
+        sc.add(list(zip(ax[m], bot[m] - 2)) + [(fx1, 660.0), (fx0, 660.0)], p["rock2"])
     sc.add(band(ax, bot - 1, np.minimum(bot + 8, 700)), p["rock_sh"], sh=0)
     sc.add(band(ax, ay, bot), p["snow"], sh=2)
     # face shade: the right flank of the tooth, cut along its ridge (pale blue), and the left arm's rock towers
