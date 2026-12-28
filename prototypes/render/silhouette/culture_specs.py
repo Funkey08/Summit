@@ -630,7 +630,7 @@ def denali(V, p, tod):
                     f = tr.uniform(-0.45, 0.45)
                     u_ = cu + f * span * 0.8
                     g = gv + f * dg - tr.uniform(0.004, 0.012) * sz
-                    fw.append((V.cv.x0 + u_ * V.vw, V.cv.y0 + g * V.vh, 0.17 * sz * V.k, tr.uniform(0.5, 0.9) * sz * V.k))
+                    fw.append((V.cv.x0 + u_ * V.vw, V.cv.y0 + g * V.vh, 0.24 * sz * V.k, tr.uniform(0.7, 1.2) * sz * V.k))
     out.append(("ell", wil, T(tod, "#7c5e2a", "#1c2452", "#4a3c4a")))
     out.append(("ell", bir, T(tod, "#b98236", "#262e60", "#7a4e50")))
     out.append(("ell", fw, T(tod, "#b8456e", "#323068", "#9a4a70")))
