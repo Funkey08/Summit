@@ -222,7 +222,7 @@ def build(mode, W, H):
     # ---- the near scree crest (3,479 m): dark broken volcanic rock, flat angular slabs, old snow, a cairn
     def crest(x):   # c5: raised (the belt's flat body showed under it; a bigger foreground frames the domes)
         return (712 + 0.012 * x + 20 * math.sin(x / 210.0 + 0.4) + 5 * math.sin(x / 47.0)
-                - 44 * min(1.0, max(0.0, (x - 950) / 500.0)))   # c5: right end raised over the belt body
+                - 44 * min(1.0, max(0.0, (x - 950) / 500.0)) - 16 * max(0.0, (320 - x) / 320.0))  # c5: ends raised over the belt body
     cr = [(x, crest(x)) for x in range(-10, 1620, 6)]
     s.p(g.path(cr + [(1620, 1030), (-10, 1030)]), P.ink("stone", 2))
     s.p(g.path([(x, y + 96 + 14 * math.sin(x / 90.0)) for x, y in cr] + [(1620, 1030), (-10, 1030)]),
