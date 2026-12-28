@@ -195,13 +195,13 @@ def citadel(s, P, lt):
     # terraces stepping down the left (west) side and the right (east) side: grass tops over lit stone faces,
     # curving with the slope, uneven lengths (never a ruled ladder)
     r = random.Random(17)
-    for k in range(5):
+    for k in range(4):
         ya = 620 + k * 24
         xa, xb = 560 - k * 18 + r.uniform(-6, 6), 700 - k * 6 + r.uniform(-10, 10)
         s.p(smooth_path([(xa, ya + 10), (xa + 20, ya), (xb, ya - 6), (xb + 12, ya + 2), (xb, ya + 6), (xa + 20, ya + 12)]),
             P.ink("meadow", 0))
         s.p(smooth_path([(xa + 10, ya + 12), (xb, ya + 6), (xb + 6, ya + 12), (xa + 22, ya + 20)]), P.ink("stone", 1))
-    for k in range(4):
+    for k in range(3):
         ya = 640 + k * 26
         xa, xb = 1120 + k * 20 + r.uniform(-6, 6), 1280 + k * 26 + r.uniform(-8, 8)
         s.p(smooth_path([(xa, ya + 2), (xa + 14, ya - 6), (xb, ya - 4), (xb + 10, ya + 6), (xa + 10, ya + 8)]),
@@ -218,6 +218,35 @@ def citadel(s, P, lt):
              (712, [(700, 5), (860, 6), (1100, 5)], 36, 24),
              (752, [(780, 4), (1000, 5)], 38, 26)]
     for y, clusters, w, h in tiers:
+        for cx, n in clusters:
+            # c2 polish: one walled block per cluster (stepped roofline of 2-n shells, 1-2 gables, 1-2 doorways,
+            # one shaded end) -- separate shells with their own sides pushed the edge density to 0.041
+            x0 = cx - n * w * 0.46
+            yy = y + r.uniform(-4, 4)
+            tops = []
+            xx = x0
+            for j in range(n):
+                ww = w * r.uniform(0.8, 1.1)
+                hh = h * r.uniform(0.85, 1.2)
+                tops.append((xx, ww, hh))
+                xx += ww
+            x1 = xx
+            outline = [(x0, yy)]
+            for (tx, ww, hh) in tops:
+                outline += [(tx, yy - hh), (tx + ww, yy - hh)]
+            outline += [(x1, yy)]
+            s.p(path(outline), P.ink("stone", 1))
+            sw = w * 0.3
+            s.p(path([(x1, yy - tops[-1][2]), (x1 + sw, yy - tops[-1][2] - sw * 0.25), (x1 + sw, yy - sw * 0.25),
+                      (x1, yy)]), P.ink("stone", 2))
+            for (tx, ww, hh) in r.sample(tops, min(len(tops), r.choice([0, 1, 1]))):
+                s.p(path([(tx + ww * 0.15, yy - hh + 1), (tx + ww * 0.5, yy - hh - ww * 0.55),
+                          (tx + ww * 0.85, yy - hh + 1)]), P.ink("stone", 1))
+            for (tx, ww, hh) in r.sample(tops, 1):
+                dx = tx + ww * 0.5
+                s.p(path([(dx - ww * 0.13, yy), (dx - ww * 0.09, yy - hh * 0.62), (dx + ww * 0.09, yy - hh * 0.62),
+                          (dx + ww * 0.13, yy)]), P.ink("stone", 3))
+    for y, clusters, w, h in []:
         for cx, n in clusters:
             for j in range(n):
                 xx = cx + (j - n / 2) * w * r.uniform(0.85, 1.0)
@@ -306,7 +335,7 @@ def build(mode, W, H):
     # the near forest corner falling into the gorge (bottom left, ref-1): darkest band, canopy masses lit on top
     nf = [(-20, 830), (120, 836), (260, 870), (370, 930), (430, 1000), (450, 1040), (-20, 1040)]
     s.p(smooth_path(nf), P.ink("conifer", 2))
-    canopy_rows(s, P, "conifer", fn(nf[:6]), -20, 440, [(14, 34), (90, 40)], seed=23, lt=lt, step=0)
+    canopy_rows(s, P, "conifer", fn(nf[:6]), -20, 440, [(14, 34)], seed=23, lt=lt, step=0)
     guardhouse(s, P, lt)
     # llamas on the terraces and visitors on the path
     with g.mark(s, "terrace-llamas", "animals"):
