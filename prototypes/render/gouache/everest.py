@@ -14,7 +14,7 @@ PAL = {
         far='#a9bde0', far_snow='#eef3fb', far_sh='#8ea6d2',
         rock='#4a4458', rock2='#3b3648', snow='#ffffff', snow_sh='#c6d3ee', snow_sh2='#a8b8e0',
         nup='#6f7aa8', nup2='#5c6797', nup_snow='#e8eef9', nup_snow_sh='#b9c7e8',
-        glacier='#9a958e', glacier2='#857f78', serac='#f2f6fc', serac_sh='#c5d2ea',
+        glacier='#b8bcc4', glacier2='#776d62', serac='#f2f6fc', serac_sh='#c5d2ea',
         moraine='#8a7a68', moraine2='#76685a', moraine3='#625649', near='#5a4e44', near2='#4a4038', near3='#3a322c',
         foot='#2f2924', wall='#d8d0c0', wall_sh='#aca392', roof_blue='#3f78b8', roof_green='#3f8a5e', roof_red='#b8453a',
         window='#3e4660', litw=None, tent=['#f2c230', '#e8762c', '#d23a2c', '#3f78b8'],
@@ -29,7 +29,7 @@ PAL = {
         far='#273560', far_snow='#7d8cba', far_sh='#202c55',
         rock='#1a1c36', rock2='#14162e', snow='#dbe3f6', snow_sh='#8f9dcc', snow_sh2='#7584b8',
         nup='#242c52', nup2='#1e2548', nup_snow='#b6c3e6', nup_snow_sh='#7c8bbe',
-        glacier='#2a3050', glacier2='#242a48', serac='#8a98c6', serac_sh='#5e6c9c',
+        glacier='#343c60', glacier2='#1e2238', serac='#8a98c6', serac_sh='#5e6c9c',
         moraine='#22283f', moraine2='#1d2237', moraine3='#181c30', near='#171a2c', near2='#131626', near3='#0f1120',
         foot='#0b0d1a', wall='#454a6e', wall_sh='#363a5c', roof_blue='#1f3256', roof_green='#1f3a3e', roof_red='#3e2438',
         window='#ffcf6e', litw='#ffcf6e', tent=['#ffcf6e', '#f0a050', '#c87040', '#ffcf6e'],
@@ -44,7 +44,7 @@ PAL = {
         far='#9a86b0', far_snow='#f6d0cc', far_sh='#7c6ca0',
         rock='#5a3e58', rock2='#4a3250', snow='#ffd9c6', snow_sh='#c49ac0', snow_sh2='#a684b4',
         nup='#7a5e90', nup2='#664f82', nup_snow='#fbd0c4', nup_snow_sh='#b893b8',
-        glacier='#8a7086', glacier2='#765f78', serac='#f4d4d0', serac_sh='#c0a0c0',
+        glacier='#a690a6', glacier2='#664e62', serac='#f4d4d0', serac_sh='#c0a0c0',
         moraine='#86636c', moraine2='#72545e', moraine3='#5e4652', near='#4e3a44', near2='#40303a', near3='#342630',
         foot='#271d26', wall='#e0c2b6', wall_sh='#ad94a2', roof_blue='#4a6aa8', roof_green='#4a7a68', roof_red='#b0443a',
         window='#ffd27a', litw='#ffd27a', tent=['#f2c230', '#e8762c', '#d23a2c', '#3f78b8'],
@@ -207,10 +207,16 @@ def render(mode, out, OW, OH):
     with Clip(cv, smooth_path(gl2)):
         ir = R(23)
         # medial moraines: two tapering rubble stripes curving down-glacier from the icefall foot
-        for k, (y0, w0) in enumerate([(516, 9), (534, 7)]):
+        for k, (y0, w0) in enumerate([(516, 11), (534, 9)]):
             top = [(x, y0 + (700 - x) * (0.07 + 0.02 * k) + 3 * math.sin(x / 61 + k)) for x in range(-20, 760, 20)]
             wid = [w0 * (0.4 + 0.6 * (760 - x) / 780) for x, _ in top]
-            poly(cv, top + [(x, y + w) for (x, y), w in zip(top[::-1], wid[::-1])], P['glacier2'])
+            # a ragged rubble stripe (chain of flattened stones of two tones), not a ruled line
+            mr = R(70 + k)
+            for (x, y), w in zip(top, wid):
+                for j in range(2):
+                    xx = x + mr.uniform(-6, 10)
+                    oval(cv, xx, y + w * 0.5 + mr.uniform(-1.5, 1.5), w * mr.uniform(0.9, 1.6), w * mr.uniform(0.35, 0.6),
+                         P['moraine3'] if mr.random() < 0.6 else P['moraine2'])
         # lateral moraine crest along the near edge, lit top
         rb = R(57)
         for _ in range(60):  # rubble on the ice, flattened stones in two tones
