@@ -124,8 +124,7 @@ def render(mode, out, OW, OH):
         for (x0, w, L) in []:  # (gully mounds read as pyramids; left out)
             spoly(cv, [(x0 - w, 452), (x0 - w * 0.4, 452 - L * 0.7), (x0, 452 - L), (x0 + w * 0.5, 452 - L * 0.6), (x0 + w, 452)], P['hill3'])
         # cloud belt low on the massif's shoulder (summit clear), day and dusk
-        if not night:
-            for (x, y, sc) in [(260, 330, 1.0), (380, 336, 0.8), (1060, 324, 1.1), (1180, 334, 0.8)]:
+        if False:  # (cycle 5: the small puffs at the snow's foot read as stickers; the summit and shoulders stay clear)
                 for dx, dy, r in [(-30, 0, 16), (-8, -8, 20), (16, -6, 18), (36, 0, 14)]:
                     circle(cv, x + dx * sc, y + dy * sc + 3, r * sc, P['cloud_sh'])
                     circle(cv, x + dx * sc - 2, y + dy * sc, r * sc * 0.85, P['cloud'])
@@ -135,8 +134,20 @@ def render(mode, out, OW, OH):
     massif()
 
     # ------------------------------------------------------------- the McKinley River bar and the taiga lowland
-    rb = [(x, HZ - 9 + 3 * math.sin(x / 90) + 2 * math.sin(x / 31)) for x in range(-20, 1321, 20)]
-    poly(cv, rb + [(x, y + 12 + 2 * math.sin(x / 47)) for x, y in rb[::-1]], P['river'])
+    # braided river: runs of different widths with gaps (a full-width level band read as a ruled stripe)
+    run = []
+    for x in range(-20, 1341, 10):
+        th = 5 + 6 * math.sin(x / 131 + 0.7) + 4 * math.sin(x / 47 + 2)
+        y = HZ - 9 + 3 * math.sin(x / 90) + 2 * math.sin(x / 31)
+        if th > 2.5:
+            run.append((x, y, th))
+        if (th <= 2.5 or x >= 1340) and len(run) > 2:
+            top = [(px, py + 1.5) for px, py, _ in run]
+            bot = [(px, py + 1.5 + t) for px, py, t in run[::-1]]
+            spoly(cv, top + bot, P['river'])
+            run = []
+        elif th <= 2.5:
+            run = []
     poly(cv, [(-20, HZ + 2)] + [(x, HZ + 2 + 3 * math.sin(x / 80)) for x in range(0, 1321, 40)] + [(1320, WL + 20), (-20, WL + 20)], P['taiga'])
     tr = R(31)
     for k in range(60):  # tundra patches turning gold (every other one drawn, longer and flatter; rng draws kept)
@@ -234,10 +245,13 @@ def render(mode, out, OW, OH):
         spoly(cv, [(x + 15 * sc, yb - 32 * sc), (x + 21 * sc, yb - 33 * sc), (x + 30 * sc, yb - 24 * sc), (x + 31 * sc, yb - 19 * sc),
                    (x + 27 * sc, yb - 18 * sc), (x + 19 * sc, yb - 24 * sc)], c)
         poly(cv, [(x + 18 * sc, yb - 24 * sc), (x + 20 * sc, yb - 15 * sc), (x + 22 * sc, yb - 23 * sc)], c)
-        ant = mix(P['antler'], P['moose2'], 0.35)
-        for side in (-1, 1):
-            spoly(cv, [(x + 18 * sc, yb - 32 * sc), (x + (18 + side * 3) * sc, yb - 37 * sc), (x + (18 + side * 9) * sc, yb - 39 * sc),
-                       (x + (18 + side * 10) * sc, yb - 35 * sc), (x + (18 + side * 4) * sc, yb - 33 * sc)], ant)
+        ant = mix(P['antler'], P['moose2'], 0.15)
+        for side in (-1, 1):  # broad palmate antlers with a few tines (they read too small to be a moose)
+            ax, ay = x + 19 * sc, yb - 33 * sc
+            palm = [(ax, ay), (ax + side * 4 * sc, ay - 3 * sc), (ax + side * 9 * sc, ay - 4 * sc), (ax + side * 12 * sc, ay - 9 * sc),
+                    (ax + side * 13 * sc, ay - 6 * sc), (ax + side * 15 * sc, ay - 8 * sc), (ax + side * 15 * sc, ay - 4 * sc),
+                    (ax + side * 17 * sc, ay - 4 * sc), (ax + side * 14 * sc, ay - 1 * sc), (ax + side * 7 * sc, ay + 0.5 * sc)]
+            poly(cv, palm, ant)
     mx0, my0 = 980, WL + 66
     moose(mx0, my0, 2.0)
     cv.save()
