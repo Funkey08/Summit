@@ -729,7 +729,7 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
     # openings: window dashes on the front, a door
     lights = []
     # day: openings only on houses big enough to carry them (>= 3 GRAIN); night: lit windows on every house
-    if wins and (w >= GRAIN_D * 3 or (night and w >= GRAIN_D * 1.6)):
+    if wins and (w >= GRAIN_D * 3 or (night and w >= GRAIN_D * 1.2)):
         ww, wh = max(ACCENT_D, w * 0.12), max(ACCENT_D, h * 0.22)
         if w < GRAIN_D * 3:
             wins = 1
