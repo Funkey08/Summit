@@ -149,6 +149,8 @@ def sprite_specs(mo, final, W, H, gif=False):
             m = dict(type="twinkle", period=P, min=lo, max=1.0, cells=cells[:400], x=x0, y=y0)
         elif kind == "cross":
             p = it.get("path") or [[0, 0], [1, 0]]
+            if isinstance(p, dict):                        # path=dict(dx=.., dy=..[, along=..]): a direction only
+                p = [[0, 0], [float(p.get("dx", 1.0)) or 1.0, float(p.get("dy", 0.0))]]
             p0 = np.array([p[0][0] * W, p[0][1] * H])
             p1 = np.array([p[-1][0] * W, p[-1][1] * H])
             c = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
