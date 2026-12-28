@@ -101,6 +101,56 @@ def build(mode, W, H):
     right_face = path(arete + [(1610, WATER + 10), (1610, sy - 5)])
     s.p(left_face, c["lit"] if c["light"] == "left" else c["shade"])
     s.p(right_face, c["shade"] if c["light"] == "left" else c["lit"])
+    # g-details-a c3 (lead: the hero had become the flat part): scoria ribs and gullies down the fall line, radiating
+    # from the summit at uneven spacing, each a lit crest sliver on its sun side and a darker flank, in both faces'
+    # own tones (low contrast: the cone stays calmer than the shore), their heads hidden under the snow cap
+    import kit_posters as kp
+    Lf = -1 if c["light"] == "left" else 1
+    lit_f = c["lit"] if Lf < 0 else c["shade"]      # left face colour
+    rt_f = c["shade"] if Lf < 0 else c["lit"]
+    rb = random.Random(29)
+
+    def arete_x(y):
+        for (xa, ya), (xb, yb) in zip(arete, arete[1:]):
+            if ya <= y <= yb:
+                return xa + (xb - xa) * (y - ya) / (yb - ya)
+        return arete[-1][0]
+    u = -2.3
+    while u < 2.3:
+        uu = u + rb.uniform(-0.05, 0.05)
+        y0 = rb.uniform(420, 500)
+        y1 = rb.uniform(600, 660) if rb.random() < 0.65 else rb.uniform(530, 590)
+        w0 = rb.uniform(11, 22)
+        ym = (y0 + y1) / 2
+        left_side = (sx + uu * (ym - sy)) < arete_x(ym) - 6
+        if abs((sx + uu * (ym - sy)) - arete_x(ym)) < 14:
+            u += rb.uniform(0.2, 0.4)
+            continue
+        face = lit_f if left_side else rt_f
+        lfp = [(sx - 30, sy - 5), (sx - 38, sy + 60), (sx - 72, sy + 130), (sx - 66, sy + 190), (sx - 118, sy + 280),
+               (sx - 150, sy + 360), (sx - 200, WATER + 10)]
+        lx_ = next((xa + (xb - xa) * (ym - ya) / (yb - ya) for (xa, ya), (xb, yb) in zip(lfp, lfp[1:]) if ya <= ym <= yb), sx - 200)
+        xm_ = sx + uu * (ym - sy)
+        if left_side and xm_ > lx_ + 8:
+            face = c["mid"]
+        elif left_side and abs(xm_ - lx_) <= 8:
+            u += rb.uniform(0.2, 0.4)
+            continue
+        sun_face = ((left_side and Lf < 0) or (not left_side and Lf > 0)) and face != c["mid"]
+        crest = galib.mix(face, c["snow_mid"] if sun_face else c["lit"], 0.2 if sun_face else 0.18)
+        flank = galib.mix(face, c["forest"], 0.32 if sun_face else 0.38)
+        C_, Lp, Fp = [], [], []
+        for k in range(11):
+            t = k / 10
+            y = y0 + (y1 - y0) * t
+            x = sx + uu * (y - sy) + 3 * math.sin(t * 4 + uu * 3)
+            ww = w0 * (0.3 + 0.7 * math.sin(math.pi * min(1.0, 0.1 + 0.85 * t)) ** 0.8) * (y - sy) / 380
+            C_.append((x, y))
+            Lp.append((x + Lf * ww, y))
+            Fp.append((x - Lf * ww * 0.7, y))
+        s.p(smooth_path(C_ + Fp[::-1]), flank)
+        s.p(smooth_path(C_ + Lp[::-1]), crest)
+        u += rb.uniform(0.2, 0.45)
     # forest skirt: a dark band with a gently scalloped tree-line
     fl = [(x, 628 + 7 * math.sin(x / 37.0) + 5 * math.sin(x / 13.0 + 1)) for x in range(-20, 1640, 20)]
     s.p(path(fl + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest"])
@@ -167,10 +217,14 @@ def build(mode, W, H):
         ln = ln - off * 0.5
         x1, y1 = x0 + ln * math.sin(ang) * 1.3, y0 + ln
         # eve c2 (known fault: gully hairlines): broader couloir bands, widest a third of the way down, blunt foot
-        w0 = [5, 4, 7, 5, 6, 4, 5][i_]
+        w0 = [5, 4, 7, 5, 6, 4, 5][i_] * 1.9   # c3 (g-details-a): broader couloirs give the cap its own grain
         xm, ym = x0 + (x1 - x0) * 0.35, y0 + (y1 - y0) * 0.35
-        s.p(path([(x0 - w0 * 0.3, y0), (xm - w0 * 0.6, ym), (x1 - 1.5, y1), (x1 + 1.5, y1), (xm + w0 * 0.6, ym),
+        s.p(path([(x0 - w0 * 0.3, y0), (xm - w0 * 0.6, ym), (x1 - 2.5, y1), (x1 + 2.5, y1), (xm + w0 * 0.6, ym),
                   (x0 + w0 * 0.3, y0)]), c["gully"], 'fill-opacity="0.6"')
+        # a lit lip on the couloir's sun side (one designed shape, same fall line)
+        sgn = 1 if c["light"] == "left" else -1   # the groove's far wall faces the light
+        s.p(path([(x0 + sgn * w0 * 0.3, y0), (xm + sgn * w0 * 0.6, ym), (x1 + sgn * 2.5, y1), (xm + sgn * w0 * 0.95, ym + 4)]),
+            c["snow_lit"], 'fill-opacity="0.85"')
     s.add("</g>")
     s.add("</g>")
     s.add("</g>")
@@ -285,28 +339,17 @@ def build(mode, W, H):
     s.add(f'<g transform="translate(0,{WATER}) scale(1,1.13) translate(0,{-WATER})">')
     s.p(path(fl + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest"])
     s.p(path(fl2 + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest2"])
-    # g-details-a c2: the far forest skirt's edge as a fine comb of tiny tick spires (Cardinaux ex-1 / src-22: far
-    # forest = tick texture, one tone step), plus sparse ticks inside the band; low contrast, no single trees
-    tk = random.Random(626)
-    tick = {"noon": "#38506e", "night": "#1d2050", "dusk": "#3c3e6a"}[mode]
-    combs = []
-    for (line, dens) in ((fl, 1.0), (fl2, 0.6)):
-        x = -20.0
-        while x < 1640:
-            i_ = min(len(line) - 2, max(0, int((x + 20) // 20)))
-            (xa, ya), (xb, yb) = line[i_], line[i_ + 1]
-            yl = ya + (yb - ya) * (x - xa) / (xb - xa)
-            if tk.random() < dens:
-                hh = tk.uniform(2.5, 6.5)
-                ww = tk.uniform(1.6, 2.6)
-                combs.append(path([(x - ww, yl + 1.2), (x, yl - hh), (x + ww, yl + 1.2)]))
-            x += tk.uniform(3.5, 7.5)
-    for _ in range(260):
-        x = tk.uniform(-20, 1620)
-        y = tk.uniform(640, 700)
-        hh = tk.uniform(2, 4.5)
-        combs.append(path([(x - 1.3, y), (x, y - hh), (x + 1.3, y)]))
-    s.p(" ".join(combs), tick)
+    # g-details-a c3 (lead: the cone and its foot read flat): the skirt as TIERS of tree tops (Cardinaux stands,
+    # src-3): three rows of small notched spires lit on the sun side ride the tree-line and step down the slope,
+    # gaps at the gullies (uneven spacing, so no stamped diagonal rows); far rows smaller and duller
+    Lf2 = -1 if c["light"] == "left" else 1
+    FR = [galib.mix(c["forest"], c["lit"], 0.38), galib.mix(c["forest"], c["lit"], 0.18), c["forest"], c["forest2"]]
+    FRb = [FR[1], FR[2], FR[3], FR[3]]
+    flf = lambda x: 628 + 7 * math.sin(x / 37.0) + 5 * math.sin(x / 13.0 + 1)
+    for (dy, hr_, sd, gaps, R_) in [(3, (8, 13), 71, [(250, 264), (700, 718), (1120, 1132)], FRb),
+                                    (24, (10, 15), 72, [(420, 438), (930, 952)], FR),
+                                    (46, (11, 17), 73, [(150, 162), (600, 622), (1300, 1314)], FR)]:
+        kp.stand(s, -20, 1620, lambda x, dy=dy: flf(x) + dy, hr_, R_, R_, sd, Lf2, density=0.75, gaps=gaps)
     s.add("</g>")
 
     # ---- far shore of Kodachi / Funatsu: dark wooded strip, small houses, hotels to the east (left)
@@ -512,6 +555,34 @@ def build(mode, W, H):
     kp.crayon(s, _bk, (-10, 890, 1610, H + 10), {"noon": "#bb9552", "night": "#19173a", "dusk": "#96584a"}[mode], 451,
               step=12, ln=(18, 34), wd=3.0, slope=-0.035, density=0.32,
               fade=lambda x, y: min(1.0, max(0.0, (abs(x - 696) - 420) / 140.0)))   # the calm foot stays plain
+    # g-details-a c3 (lead: the near bank was a flat tan strip): the bank articulated at the nearest grain, kept low
+    # in contrast under the plan line: a gravel promenade with a worn edge, turf hummocks with lit caps and their own
+    # shade, grass tufts, pebbles growing with nearness, fallen leaves; denser at the two corners
+    BR = [galib.mix(c["bank"], c["grass"], 0.45), c["bank"], galib.mix(c["bank"], c["bank2"], 0.5), c["bank2"]]
+    walk = [(-10, bank_y(-10) + 30), (400, bank_y(400) + 27), (800, bank_y(800) + 24), (1200, bank_y(1200) + 21), (1610, bank_y(1610) + 18)]
+    kp.path_ribbon(s, walk, 22, 15, galib.mix(c["bank"], c["grass"], 0.3), edge=c["bank2"])
+    hb = random.Random(808)
+    for k in range(34):
+        x_ = hb.uniform(-10, 1610)
+        corner = abs(x_ - 696) > 520
+        if not corner and hb.random() < 0.55:
+            continue
+        y_ = hb.uniform(bank_y(x_) + 40, H - 4)
+        sc_ = 0.6 + (y_ - 930) / 120
+        kp.hummock(s, x_, y_, 46 * sc_, 9 * sc_, BR, c["bank3"] if corner else c["bank2"], hb.randint(0, 9999), Lj)
+    for k in range(70):
+        x_ = hb.uniform(-10, 1610)
+        corner = abs(x_ - 696) > 500
+        if not corner and hb.random() < 0.6:
+            continue
+        y_ = hb.uniform(bank_y(x_) + 6, H - 2)
+        kp.tuft(s, x_, y_, 6 + (y_ - 900) * 0.09, [BR[0], BR[1], c["bank3"], c["bank3"]], hb.randint(0, 9999), Lj)
+    for k in range(22):
+        x_ = hb.uniform(-10, 1610)
+        y_ = hb.uniform(bank_y(x_) + 34, H - 6)
+        w_ = 4 + (y_ - 920) * 0.08
+        s.p(smooth_path([(x_ - w_, y_ + 1), (x_ - w_ * 0.5, y_ - w_ * 0.55), (x_ + w_ * 0.4, y_ - w_ * 0.6), (x_ + w_, y_ + 1)]), J["stone"][1])
+        s.p(smooth_path([(x_ - w_ * 0.8, y_ - w_ * 0.2), (x_ - w_ * 0.4, y_ - w_ * 0.58), (x_ + w_ * 0.2, y_ - w_ * 0.62), (x_ - w_ * 0.1, y_ - w_ * 0.3)]), J["stone"][0])
     # reeds in the shallows (fine dark strokes), mostly at the two ends of the bank; a low stand mid-way
     kj.reeds(s, 1130, 1260, bank_y, J["reed"], J["reed2"], 31, h=(18, 40), step=(7, 15))
     kj.reeds(s, 600, 660, bank_y, J["reed"], J["reed2"], 32, h=(8, 15), step=(14, 26))   # a sparse low stand (calm foot)
