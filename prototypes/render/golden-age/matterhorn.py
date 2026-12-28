@@ -382,6 +382,12 @@ def build(mode, W, H):
     kp.rock(s, 1196, 962, 150, 50, K, 864, L, tufts=False, cracks=3)
     kp.rock(s, 1112, 958, 54, 20, K, 865, L, tufts=False, cracks=1)
     kp.cairn(s, 1172, 918, 30, K, 869, L)   # a steinmann on the polished slab (the walkers' way-mark)
+    if not night:   # (at night its new moonlit ink split the dark turf into specks: check.py 646 -> 831)
+        kp.rock(s, 1266, 972, 62, 26, K, 868, L, tufts=True, cracks=2)
+    for k, tx in enumerate((1098, 1128, 1236, 1278) if not night else ()):
+        kp.tuft(s, tx, 966 + (k % 2) * 4, 9 + k % 3 * 2, Tf, 940 + k, L)
+    if not night:
+        kp.flowers(s, 1205, 968, 40, 6, [K["flowers"][3], K["flowers"][1]], 948, n=5)
     shore_y = lambda x: interp(shore, x)
     kp.sedge_row(s, -6, 186, shore_y, Tf, 871, L)
     fl = K["flowers"]
