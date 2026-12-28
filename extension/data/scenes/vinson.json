@@ -82,7 +82,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.22,
+    "haze": 0.34,
     "over": "snow"
    },
    {
@@ -129,7 +129,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.22,
+    "haze": 0.34,
     "over": "snow"
    },
    {
@@ -176,7 +176,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.22,
+    "haze": 0.34,
     "over": "snow"
    },
    {
@@ -223,7 +223,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.22,
+    "haze": 0.34,
     "over": "snow"
    },
    {
@@ -270,7 +270,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.22,
+    "haze": 0.34,
     "over": "snow"
    },
    {
@@ -317,7 +317,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.22,
+    "haze": 0.34,
     "over": "snow"
    },
    {
@@ -364,7 +364,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.22,
+    "haze": 0.34,
     "over": "snow"
    },
    {
@@ -411,7 +411,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.22,
+    "haze": 0.34,
     "over": "snow"
    },
    {
@@ -454,7 +454,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.04,
+    "haze": 0.18,
     "over": "snow"
    },
    {
@@ -497,7 +497,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.04,
+    "haze": 0.18,
     "over": "snow"
    },
    {
@@ -540,7 +540,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.04,
+    "haze": 0.18,
     "over": "snow"
    },
    {
@@ -583,7 +583,7 @@
      ]
     ],
     "material": "cinder",
-    "haze": 0.04,
+    "haze": 0.18,
     "over": "snow"
    }
   ]

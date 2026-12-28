@@ -54,7 +54,7 @@ for k, (x0, length, lean, wt, wb, neck, shaded) in enumerate(ribs):
         L1[3] = (L1[3][0], L1[3][1] + cut)
         R1[3] = (R1[3][0], R1[3][1] - cut * 0.4)
     pts = [(L1[0][0] - 6, min(top, ry(hero, L1[0][0] - 6)) - 60), (R1[0][0] + 6, min(top, ry(hero, R1[0][0] + 6)) - 60)] + R1 + L1[::-1]
-    bands.append({"points": [[round(a, 1), round(b, 1)] for a, b in pts], "material": "cinder", "haze": 0.22, "over": "snow"})
+    bands.append({"points": [[round(a, 1), round(b, 1)] for a, b in pts], "material": "cinder", "haze": 0.34, "over": "snow"})
     if shaded:
         # shade side: from an angular spine just right of the middle to the right edge, same foot
         sp = [at(u, 0.15 if u < 0.5 else 0.05) for u in (0.0, 0.45, 0.8)]
@@ -62,7 +62,7 @@ for k, (x0, length, lean, wt, wb, neck, shaded) in enumerate(ribs):
         foot = ((R1[3][0] + L1[3][0]) / 2 + 2, (R1[3][1] + L1[3][1]) / 2)
         top_pts = [(sp[0][0], top - 60), (R1[0][0] + 6, min(top, ry(hero, R1[0][0] + 6)) - 60)]
         sh = top_pts + R1 + [foot, sp[2], sp[1]]
-        shades.append({"points": [[round(a, 1), round(b, 1)] for a, b in sh], "material": "cinder", "haze": 0.04, "over": "snow"})
+        shades.append({"points": [[round(a, 1), round(b, 1)] for a, b in sh], "material": "cinder", "haze": 0.18, "over": "snow"})
 bands += shades
 
 p = f"{WT}/extension/data/scenes/vinson.json"
