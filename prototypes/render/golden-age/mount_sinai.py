@@ -161,23 +161,30 @@ def build(mode, W, H):
     wadi = [(x, 778 + 10 * math.sin(x / 90.0 + 1)) for x in range(-10, 1660, 20)]
     s.p(g.path(wadi + [(1660, 1030), (-10, 1030)]), P.ink("sand", 1))
     # the monastery garden: a dense block of dark pencil cypresses and olives beside the walls
+    # (c4: the whole monastery drawn 1.45x about its gate so it reads as the fortress it is, not a low box)
     mx, my = 1240, 812
+    MTF = f"translate({mx + 95},{my}) scale(1.45) translate({-(mx + 95)},{-my})"
+    s.add(f'<g transform="{MTF}">')
     for k in range(9):
         v = g.vary(k + 70)
         tx = mx - 130 + k * 15 + v["g"].uniform(-4, 4)
         h = 70 * v["k"]
         s.p(smooth_path([(tx - 6, my), (tx - 5, my - h * 0.6), (tx, my - h), (tx + 5, my - h * 0.6), (tx + 6, my)]),
             P.ink("conifer", 2))
-    s.p(blob(mx - 70, my - 12, 70, 18, random.Random(4), n=9, jitter=0.12), P.ink("broadleaf", 2))
+    # olives in front of the cypresses: three grey-green round crowns on short trunks (no lens)
+    for (ox, oh, sd) in [(mx - 116, 30, 41), (mx - 70, 36, 42), (mx - 26, 28, 43)]:
+        s.rect(ox - 2.5, my - oh * 0.5, 5, oh * 0.5, P.ink("wood", 2))
+        s.p(blob(ox, my - oh * 0.8, oh * 0.62, oh * 0.42, random.Random(sd), n=8, jitter=0.12), P.ink("broadleaf", 2))
     # the fortress: tan granite walls with a lit front and shaded side, the basilica's grey lead roof, the
     # dark-orange tiled north wing, the white bell tower and the minaret
     wall, wall_sh = P.ink("stone", 1), P.ink("stone", 2)
     s.rect(mx, my - 58, 190, 58, wall)
     s.rect(mx + (150 if lt < 0 else 0), my - 58, 40, 58, wall_sh)
-    for k in range(9):  # crenellation as a stepped top (three broad steps, not a comb)
-        pass
+    # the wall top in three broad steps (battlements as masses, never a comb) and two corner buttresses
     s.rect(mx - 4, my - 64, 70, 8, wall)
     s.rect(mx + 120, my - 64, 74, 8, wall)
+    for bx_ in (mx - 6, mx + 182):
+        s.p(g.path([(bx_, my), (bx_ + 14, my), (bx_ + 12, my - 66), (bx_ + 2, my - 66)]), wall_sh if bx_ > mx else wall)
     s.p(g.path([(mx + 44, my - 58), (mx + 132, my - 58), (mx + 122, my - 78), (mx + 54, my - 78)]), P.ink("slate", 0))
     s.p(g.path([(mx + 12, my - 58), (mx + 44, my - 58), (mx + 40, my - 70), (mx + 16, my - 70)]), P.ink("roof", 1))
     s.rect(mx + 134, my - 108, 16, 50, P.ink("wall", 0))
@@ -186,10 +193,13 @@ def build(mode, W, H):
     s.rect(mx + 92, my - 112, 8, 34, P.ink("wall", 0))
     s.p(g.path([(mx + 90, my - 112), (mx + 102, my - 112), (mx + 96, my - 126)]), P.ink("wall", 1))
     s.rect(mx + 80, my - 22, 14, 22, P["win"])  # the gate
+    s.add("</g>")
     if night:
         with g.mark(s, "monastery-lights", "lights"):
+            s.add(f'<g transform="{MTF}">')
             for (lx, ly) in [(mx + 30, my - 40), (mx + 100, my - 40), (mx + 160, my - 36), (mx + 142, my - 96)]:
                 g.lamp(s, P, lx, ly)
+            s.add("</g>")
 
     # ---- the foreground: pink granite slabs and boulders of Jebel ed-Deir, broom bushes, camels and Bedouin
     near = [(x, 900 - 0.05 * (x - 800) + 16 * math.sin(x / 110.0)) for x in range(-10, 1660, 16)]
@@ -206,7 +216,7 @@ def build(mode, W, H):
                                      (1560, 950, 92), (1440, 990, 64), (1650, 1000, 70), (1360, 1012, 38)]):
         g.boulder(s, bx, by, r, P.ink("rock", 0), P.ink("rock", 2), seed=k + 5, light=lt)
     # broom (Retama): grey-green whippy domes
-    for k, (rx, ry, rw) in enumerate([(150, 862, 90), (1450, 840, 110), (760, 930, 70)]):
+    for k, (rx, ry, rw) in enumerate([(150, 862, 90), (1590, 850, 100), (760, 930, 70)]):
         v = g.vary(k + 120)
         gg = v["g"]
         s.p(blob(rx, ry - rw * 0.32, rw * 0.6 * v["k"], rw * 0.34, gg, n=9, jitter=0.18), P.ink("conifer", 1)
@@ -233,7 +243,7 @@ def build(mode, W, H):
             P.ink("wall", 0) if not night else P.ink("wall", 2))
     # the Egyptian flag at the monastery's guard post
     with g.mark(s, "flag", "flags"):
-        fx, fy = 1470, 700
+        fx, fy = 1520, 690
         s.rect(fx - 2, fy, 4, 100, P.deep("rock"))
         for k, col in enumerate([P["flag_red"], P["flag_white"], "#1a1a1a"]):
             s.rect(fx + 2, fy + k * 14, 60, 14, col)

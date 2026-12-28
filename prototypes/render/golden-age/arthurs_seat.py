@@ -61,7 +61,7 @@ def PAL(mode):
         mon=P.ink("wall", 0), mon_sh=P.ink("wall", 2),
         cloud=(P.ink("cloud", 0), P.ink("cloud", 2)), gull=P.ink("cloud", 0), gull_dk=P["bird"],
         flag=(P["flag_blue"], P["flag_white"]),
-        person=[P["flag_blue"], P["hiker"], P.ink("conifer", 1)], skin=P.ink("wall", 1) if not night else P.ink("wall", 2),
+        person=[P["flag_blue"], P["hiker"] if not night else P.ink("wall", 2), P.ink("conifer", 1)], skin=P.ink("wall", 1) if not night else P.ink("wall", 2),
         moon=P["moon"], light="right" if mode in ("night", "dusk") else "left")
     c["P"] = P
     return c
@@ -105,11 +105,15 @@ def build(mode, W, H):
         if mode == "dusk":
             galib.glow(s, 1560, 420, 280, "#ffe2b0", 0.4)
         mopen(s, "clouds", "clouds")
-        cloud_mass(s, 1360, 110, 240, 50, 4, *c["cloud"], light=lt)
-        cloud_mass(s, 1530, 210, 150, 34, 9, *c["cloud"], light=lt)
+        cloud_mass(s, 1300, 70, 220, 46, 4, *c["cloud"], light=lt)
         mclose(s)
 
     SX, SY = SUMMIT
+    # c4: the hill is the hero: the whole park (crown, crags, slopes) drawn 1.2x about the summit, the summit moved
+    # to (920, 150) (57 % of the width), the town lowered beneath it
+    HK, HX, HY = 1.2, 920, 150
+    TF = f"translate({HX},{HY}) scale({HK}) translate({-SX},{-SY})"
+    s.add(f'<g transform="{TF}">')
 
     # ---------------------------------------------------------------- the Lion's Head crown (knuckled basalt)
     # rock knuckles stand a little above the smooth hill skyline, so they are drawn first and the hill under them
@@ -200,12 +204,16 @@ def build(mode, W, H):
     # boulders spilled below the crown
     for (bx, by, br) in []:  # (boulders below the crown read as floating specks)
         galib.boulder(s, bx, by, br, c["rock_lit"], c["rock"], seed=int(bx), light=lt)
+    s.add("</g>")
     with galib.mark(s, "walkers", "people"):
+        s.add(f'<g transform="{TF}">')
         for (wx, wy, hh, col) in [(700, 426, 16, c["person"][1]), (905, 274, 13, c["person"][0])]:
             s.rect(wx - 2.6, wy - hh, 5.2, hh * 0.72, col)
             s.rect(wx - 2.2, wy - hh * 0.3, 1.8, hh * 0.3, c["rail"])
             s.rect(wx + 0.4, wy - hh * 0.3, 1.8, hh * 0.3, c["rail"])
             s.circle(wx, wy - hh - 2.4, 2.6, c["skin"])
+        s.add("</g>")
+    s.add(f'<g transform="{TF}">')
 
     # gorse: few big ragged thickets seated on the slope (foot follows the ground, short tongues down), dark spiny
     # body, the flowering gold on its sun-side top in broken patches
@@ -303,10 +311,9 @@ def build(mode, W, H):
     s.add("</g>")
 
     # gorse thickets, few and big, on both slopes (seated on their ground lines)
-    for (gx, gy, w, hg, sd, sl) in [(40, 520, 230, 34, 1, -0.06), (420, 486, 170, 28, 3, -0.04),
-                                    (1150, 470, 200, 32, 12, -0.05), (1390, 446, 150, 26, 13, 0.0),
-                                    (960, 520, 120, 26, 14, 0.05)]:
+    for (gx, gy, w, hg, sd, sl) in [(300, 470, 200, 30, 3, -0.04), (1150, 470, 200, 32, 12, -0.05)]:
         gorse(gx, gy, w, hg, sd, sl)
+    s.add("</g>")  # end of the hill group
 
     # ---------------------------------------------------------------- Holyrood: palace, Dynamic Earth, trees
     def crowns(y0, x0, x1, size, seed, col, sh):
@@ -337,12 +344,12 @@ def build(mode, W, H):
             s.p(blob(lx + lt * r * 0.3, ly - r * 0.25, r * 0.75, r * 0.6, gg, n=7, jitter=0.14), c["tree"])
 
     # the park's wooded foot behind the town: an uneven dark woodland edge (never a ruled band), a few stands
-    wood = [(-30, 574)] + [(x, 574 + 10 * math.sin(x / 90.0) + 6 * math.sin(x / 37.0 + 1)) for x in range(0, 1700, 40)]
+    wood = [(-30, 650)] + [(x, 650 + 10 * math.sin(x / 90.0) + 6 * math.sin(x / 37.0 + 1)) for x in range(0, 1700, 40)]
     s.p(smooth_path(wood, close=False) + " L1700,1040 L-30,1040 Z", c["tree_sh"])
-    for (tx_, tw_, th_, sd_) in [(60, 220, 40, 41), (520, 160, 34, 42), (1300, 260, 40, 43), (1560, 140, 36, 44)]:
-        tree_mass(tx_, 586, tw_, th_, sd_)
+    for (tx_, tw_, th_, sd_) in [(60, 220, 40, 41), (1300, 260, 40, 43)]:
+        tree_mass(tx_, 662, tw_, th_, sd_)
     # Holyrood Palace (grey stone, round corner towers with conical caps), left of centre
-    px0, py0 = 300, 590
+    px0, py0 = 300, 670
     s.rect(px0, py0 - 40, 180, 40, c["stone"])
     s.rect(px0 + (120 if lit_left else 0), py0 - 40, 60, 40, c["stone_sh"])
     for tx_ in (px0 - 8, px0 + 30):
@@ -359,7 +366,7 @@ def build(mode, W, H):
     s.add(f'<path d="M{fx},{fy} L{fx + 30},{fy + 19} M{fx + 30},{fy} L{fx},{fy + 19}" stroke="{c["flag"][1]}" stroke-width="3.6"/>')
     mclose(s)
     # Our Dynamic Earth: the white tent roof on its masts
-    dx0, dy0 = 860, 584
+    dx0, dy0 = 820, 664
     s.p(path([(dx0 - 90, dy0), (dx0 - 70, dy0 - 18), (dx0 - 45, dy0 - 10), (dx0 - 20, dy0 - 26), (dx0 + 5, dy0 - 12),
               (dx0 + 30, dy0 - 28), (dx0 + 55, dy0 - 12), (dx0 + 80, dy0 - 20), (dx0 + 96, dy0)]), c["white"])
     s.p(path([(dx0 + 30, dy0 - 28), (dx0 + 55, dy0 - 12), (dx0 + 80, dy0 - 20), (dx0 + 96, dy0), (dx0 + 30, dy0)])
@@ -424,7 +431,7 @@ def build(mode, W, H):
                 xs_ = [x + w * (q + 0.5) / bays - ww / 2 for q in range(bays)]
                 galib._wins(s, P, xs_, yy, ww, wh, P.night, g)
 
-    def tier(y, x0, x1, wr, hr, seed, gaps, crow_share=0.35, spire=None, wins=True, kmax=5):
+    def tier(y, x0, x1, wr, hr, seed, gaps, crow_share=0.35, spire=None, wins=True, kmax=5, win_share=1.0):
         g = random.Random(seed)
         x = x0
         items = []
@@ -446,7 +453,8 @@ def build(mode, W, H):
         for (xx, w, h, crow, r) in items:
             if spire and xx <= spire[0] <= xx + w:
                 continue
-            tenement(xx, y + g.uniform(-3, 3), w, h, g, crow, c["stone"] if r < 0.6 else c["stone_mid"], wins=wins)
+            tenement(xx, y + g.uniform(-3, 3), w, h, g, crow, c["stone"] if r < 0.6 else c["stone_mid"],
+                     wins=wins and r < win_share)
         if spire:
             tx, tw, th = spire
             s.rect(tx, y - th, tw, th + 60, c["stone"])
@@ -460,20 +468,18 @@ def build(mode, W, H):
             for px2 in (tx - 3, tx + tw - 3):
                 s.p(path([(px2, y - th - 6), (px2 + 3, y - th - 22), (px2 + 6, y - th - 6)]), c["stone_mid"])
 
-    tier(644, 420, 1500, (100, 150), (40, 58), 7, gaps=[(700, 760), (1110, 1170)], crow_share=0.0,
-         spire=(1010, 22, 92), wins=False, kmax=3)
-    tree_mass(735, 640, 70, 40, 31)
-    tree_mass(1140, 640, 70, 36, 32)
-    tier(704, -20, 1360, (80, 118), (60, 90), 8, gaps=[(250, 300), (560, 640), (880, 940)], crow_share=0.3,
-         wins=False, kmax=4)
-    tree_mass(275, 700, 60, 44, 33)
-    tree_mass(600, 704, 90, 50, 34)
-    tree_mass(910, 700, 70, 46, 35)
-    tier(758, -20, 470, (70, 96), (80, 116), 9, gaps=[(180, 230)], crow_share=0.4)
-    tree_mass(650, 770, 200, 60, 36)
-    tier(762, 840, 1340, (70, 96), (76, 110), 10, gaps=[(1060, 1110)], crow_share=0.4)
-    tree_mass(205, 762, 60, 50, 37)
-    tree_mass(1085, 766, 60, 50, 38)
+    tier(730, 380, 1560, (130, 180), (32, 44), 7, gaps=[(690, 740), (1150, 1200)], crow_share=0.0,
+         spire=(1010, 24, 96), wins=bool(c["lit"]), win_share=0.6, kmax=2)
+    tree_mass(715, 726, 80, 36, 31)
+    tree_mass(1175, 726, 70, 32, 32)
+    # the near tier: a few big tenement masses, windows on a handful only (c4: the town is a calm band); at night
+    # more of the near houses are lit (STYLE.md 10)
+    ws = 0.85 if c["lit"] else 0.35
+    tier(812, -20, 470, (100, 136), (52, 70), 9, gaps=[(180, 230)], crow_share=0.4, win_share=ws, kmax=3)
+    tree_mass(650, 812, 220, 50, 36)
+    tier(816, 840, 1340, (100, 136), (50, 66), 10, gaps=[(1060, 1110)], crow_share=0.4, win_share=ws, kmax=3)
+    tree_mass(205, 812, 60, 42, 37)
+    tree_mass(1085, 816, 60, 42, 38)
 
     # ---------------------------------------------------------------- foreground: Calton Hill's own slope with
     # gorse and its gravel path, a short stretch of Regent Road's parapet (people leaning on it), the Burns
