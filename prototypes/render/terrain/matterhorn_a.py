@@ -169,7 +169,8 @@ def land_detail(img, sc, lab, R, tod, s):
     img = D.strata(img, rock, sc.h, dist, ppr, None, seed=3, stride_px=(40.0, 16.0),
                    near_far_m=(250.0, 6500.0), keep=0.55, fade=0.6,
                    strength=0.55 if tod == "night" else 1.0,
-                   lip_rgb=(170, 176, 230) if tod == "night" else (255, 236, 206), vary=True)
+                   lip_rgb=(170, 176, 230) if tod == "night" else (255, 236, 206), vary=True,
+                   bend=2.4, space_jit=0.45, min_px=40)     # c4: ledges curve with the face, uneven spacing
     fo = (mat == T.FOREST) & (d < 15000)
     # lichen and rust on the near crag (notes: Riffelhorn serpentinite with pale lichen patches and rust streaks):
     # small irregular clusters of 3 lobes, sized by nearness, by day only
@@ -179,7 +180,7 @@ def land_detail(img, sc, lab, R, tod, s):
         ys, xs = np.nonzero(near_rock)
         dr = ImageDraw.Draw(img)
         a_ = np.asarray(img)
-        for i in rng.choice(len(ys), size=min(16, len(ys)), replace=False):
+        for i in rng.choice(len(ys), size=min(7, len(ys)), replace=False):
             y, x = ys[i], xs[i]
             base_c = tuple(int(v) for v in a_[y, x])
             col = P.mix(base_c, (206, 192, 120), 0.32) if rng.random() < 0.7 else P.mix(base_c, (176, 92, 52), 0.30)
@@ -233,7 +234,7 @@ def turf_life(img, lab, R, tod, s, seed=31):
     px_ = (0.02 + 0.47 * t + 0.035 * np.sin(t * np.pi * 3.2)) * W
     py_ = (0.80 - 0.15 * t ** 0.8 + 0.012 * np.sin(t * np.pi * 5)) * H
     for i in range(len(t) - 1):
-        wd = max(2 * s, (4.2 - 2.4 * t[i]) * s)
+        wd = max(5 * s, (9.0 - 3.5 * t[i]) * s)          # c4: >= 2.5 app px (a thinner lane frayed into specks)
         pd.line([(px_[i], py_[i]), (px_[i + 1], py_[i + 1])], fill=255, width=int(round(wd)))
     turf = (lab >= g0) & (lab < g0 + 3 * T.NH)
     pmask = (np.asarray(pm) > 0) & turf
@@ -377,8 +378,9 @@ def extras(style, mo):
         # cycle 3 (reviewers: "chalets in a tight row"): three stepped clusters with meadow gaps between, each at
         # its own height on the knoll (Cardinaux's Zermatt groups), instead of one hamlet band
         lit = []
-        for (a_, b_, ins_, tr_, sd_) in [(0.748, 0.79, 40, 2, 12), (0.812, 0.852, 54, 1, 13), (0.868, 0.905, 30, 2, 14)]:
-            lit += settle.grow(img, top, a_, b_, CULTURE, inks, house_w=47, sun=SUN, seed=sd_, tiers=tr_, clusters=1,
+        for (a_, b_, ins_, tr_, sd_, hw_) in [(0.748, 0.79, 40, 2, 12, 47), (0.812, 0.852, 54, 1, 13, 47),
+                                              (0.868, 0.905, 30, 2, 14, 47)]:
+            lit += settle.grow(img, top, a_, b_, CULTURE, inks, house_w=hw_, sun=SUN, seed=sd_, tiers=tr_, clusters=1,
                                tree=("spruce", R["forest_spruce"]), lane=R["lane"][1], night=is_night, lit=0.72,
                                inset=ins_, tier_rise=22, houses_out=houses, density=1.0)
         # the white Riffelalp chapel: the scene's one landmark, on the knoll's sun-side shoulder
@@ -433,6 +435,21 @@ def extras(style, mo):
             img = mo.mark("windows", lay, img, dict(kind="twinkle", period_s=7, rate=0.05), depth="foreground")
         # --- near bank: shore bank, two polished boulders, cottongrass (motion: sway)
         img = T.shore_bank(img, style["bank"], 0.95, seed=8, tuft_color=style["tuft"], tufts=False)
+        # c4 (reviewers: "flat dark bottom band"): the bank carries low-contrast tussock/moss tone patches (2-D
+        # value noise stretched along the shore, one value step under the edge threshold, so the foot stays calm)
+        from PIL import Image as _I2
+        bank_c0 = np.array(style["bank"], np.int16)
+        ab = np.array(img.convert("RGB"))
+        on_bank = (np.abs(ab.astype(np.int16) - bank_c0[None, None, :]).sum(axis=2) <= 6)
+        on_bank[: int(0.94 * H)] = False
+        nrng = np.random.default_rng(31)
+        g = (nrng.random((5, 16)) * 255).astype(np.uint8)
+        nz = np.asarray(_I2.fromarray(g, "L").resize((W, int(0.07 * H) + 1), _I2.BICUBIC)).astype(np.float32) / 255
+        nzf = np.zeros((H, W), np.float32)
+        nzf[H - nz.shape[0]:] = nz[: H - (H - nz.shape[0])]
+        lt = P.mix(tuple(style["bank"]), R["meadow_alpine"][1], 0.16 if not is_night else 0.1)
+        ab[on_bank & (nzf > 0.6)] = lt
+        img = _I2.fromarray(ab)
         # the near bank articulated (Cardinaux's dark framing foreground: detail in the edge silhouette): 16
         # tussocks and stones standing on the bank's top edge in the bank's own ink (silhouette only), a few with
         # one lit value step on the sun side; the strip below stays one calm ink
@@ -496,6 +513,9 @@ def main():
         for hour, st in shots:
             mo = motion.Motion(PEAK, hour)
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
+            if hour == "h12.00":                            # c4: near-identical inks merged (ink_count <= 48)
+                from tlib import print_a
+                print_a.merge_inks(f"{T.OUT}/{PEAK}-{hour}-app.png", target=47)
             mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:

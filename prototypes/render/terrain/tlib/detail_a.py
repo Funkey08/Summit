@@ -140,9 +140,13 @@ def forest_texture(img, mask, dist, ppy, ramp, sun="left", seed=5, tree_m=14.0, 
 
 # ------------------------------------------------------------------------------------------------ rock
 def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near_far_m=(300.0, 3500.0), keep=0.5,
-           tilt=0.22, fade=0.55, strength=1.0, lip_rgb=(255, 236, 206), vary=False):
+           tilt=0.22, fade=0.55, strength=1.0, lip_rgb=(255, 236, 206), vary=False, bend=1.0, space_jit=0.0,
+           elev_w=0.04, min_px=16):
     """Lit ledges on rock: contours of the real DEM elevation, broken into segments, a pale lip over a dark band.
-    inks = (shadow, lip). stride_px: the screen spacing near/far (canvas px)."""
+    inks = (shadow, lip). stride_px: the screen spacing near/far (canvas px). c4 (reviewers: 'evenly spaced
+    parallel dashes'): `bend` scales the slow warp so ledges curve with the face, `space_jit` swells and pinches the
+    spacing across the face (smooth 2-D field) so neighbouring ledges converge and part, `elev_w` = share of the
+    true elevation in the contour coordinate. Defaults keep the old drawing."""
     H, W = mask.shape
     s = grain.scale_of(img)
     rng = np.random.default_rng(seed)
@@ -159,8 +163,13 @@ def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near
     from scipy import ndimage as ndi
     st_s = ndi.uniform_filter(np.where(mask, stride, np.nanmedian(stride[mask]) if mask.any() else 20.0), 61)
     warp = 0.22 * np.sin(xx / (70 * s) + ph[0]) + 0.12 * np.sin(xx / (29 * s) + yy / (90 * s) + ph[1])
+    if bend != 1.0:
+        warp = warp * bend
+    if space_jit:
+        st_s = st_s * (1.0 + space_jit * (0.6 * np.sin(xx / (83 * s) + yy / (61 * s) + ph[3])
+                                          + 0.4 * np.sin(xx / (37 * s) - yy / (113 * s) + ph[2])))
     es = ndi.uniform_filter(e, 9)
-    u = (yy - tilt * xx) / st_s + warp + 0.04 * es / np.maximum(ndi.uniform_filter(sp_m, 31), 0.5)
+    u = (yy - tilt * xx) / st_s + warp + elev_w * es / np.maximum(ndi.uniform_filter(sp_m, 31), 0.5)
     fr = u - np.floor(u)
     band = np.floor(u).astype(np.int64)
     # segment breaks: per ledge a 1-D noise along x decides which stretches exist; with `vary` each ledge gets its
@@ -193,7 +202,7 @@ def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near
         lab, n = ndi.label(m)
         if n:
             sz = ndi.sum(np.ones_like(lab), lab, index=np.arange(1, n + 1))
-            keep_ids = np.nonzero(sz >= 16 * s * s)[0] + 1
+            keep_ids = np.nonzero(sz >= min_px * s * s)[0] + 1
             m = np.isin(lab, keep_ids)
         out.append(m)
     a = np.array(img.convert("RGB"))

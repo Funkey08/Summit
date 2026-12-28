@@ -42,7 +42,13 @@ def print_pass(path, iters=3, protect_rgb=None, boxes=(), y_min=0, tip=24, carpe
                 continue
             comp, k = ndi.label(idx == v)
             for i, sl in enumerate(ndi.find_objects(comp)):
-                if sl is not None and sl[0].stop - sl[0].start < 6 and sl[1].stop - sl[1].start < 6:
+                if sl is None:
+                    continue
+                hh_, ww_ = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+                if carpet == "thin":       # anti-aliased fringe only: thinner than the 3 px smallest designed mark
+                    if min(hh_, ww_) <= 2 and hh_ * ww_ <= 12:
+                        small[sl] |= comp[sl] == i + 1
+                elif hh_ < 6 and ww_ < 6:
                     small[sl] |= comp[sl] == i + 1
         small &= land
         small[:y_min] = False
