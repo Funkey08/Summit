@@ -422,7 +422,7 @@ def build(mode, W, H):
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
     if night:
-        galib.moon_glitter(s, {}, 1100, WATER + 6, WATER + 140, 110, n=14, spread=40, name="moon-glints", colour=c["streak"])
+        galib.moon_glitter(s, {}, 1100, WATER + 6, WATER + 140, 110, n=10, spread=70, name="moon-glints", colour=c["streak"])
 
     # ---- far-shore villages (after the mirror: houses reflect as boxes): onsen ryokan to the left, houses to the right
     hr = random.Random(44)
@@ -519,6 +519,10 @@ def build(mode, W, H):
         with galib.mark(s, "lantern-glow", "lights"):
             galib.glow(s, 186, 918 - 92 * 0.58, 12, "#ffcf6a", 0.3, steps=2)
     # framing Japanese maple at the right edge (Cardinaux's dark articulated frame, here in autumn red)
+    # fallen maple leaves drifting on the turf under it (outside the calm foot)
+    kf.flower_drift(s, 1195, 1390, 935, 22, I, seed=610, n=40, cols=[I["maple"]["mid"], I["maple"]["shade"], I["maple2"]["mid"]],
+                    r=(2.4, 3.4))
+    kf.flower_drift(s, 1190, 1300, 972, 10, I, seed=611, n=20, cols=[I["maple"]["mid"], I["maple"]["shade"]], r=(3.0, 4.0))
     kf.broadleaf(s, 1345, 990, 380, I["frame"], lt, random.Random(600), kind="maple")
 
     # ---- birds (motion) over the lake

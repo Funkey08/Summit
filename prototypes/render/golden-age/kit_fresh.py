@@ -686,8 +686,8 @@ def broadleaf(s, x, y, h, K, lt, rng, kind="maple", ground=None):
     dark branch lines showing; zelkova: a vase. K: lit, mid, shade, deep, trunk (+ ground shade `ground`)."""
     wf, top, bot, cs, n, flat = CROWN[kind]
     # big trees get many more, relatively smaller clusters (the grain stays fine at any size)
-    n = min(150, int(n * max(1.0, h / 60.0) ** 0.9))
-    cs = cs * min(1.0, (60.0 / h) ** 0.45)
+    n = min(220, int(n * max(1.0, h / 60.0) ** 1.05))
+    cs = cs * min(1.0, (60.0 / h) ** 0.6)
     W = h * wf
     cy0, cy1 = y - h * top, y - h * bot
     ccx, ccy = x, (cy0 + cy1) / 2
@@ -719,14 +719,17 @@ def broadleaf(s, x, y, h, K, lt, rng, kind="maple", ground=None):
     for cx_, cy_, r in cl:
         s.p(_clump(cx_ - lt * r * 0.25, cy_ + r * 0.25, r, r * flat, rng, n=11, jag=r > 6), K["shade"])
     # branches over the shade (show through the gaps)
-    nb = 5 if kind == "cherry" else 3
+    nb = 5 if (kind == "cherry" or h > 150) else 3
     for i in range(nb):
         u = (i + 0.5) / nb - 0.5
         bx1 = x + u * W * (0.9 if kind != "ginkgo" else 0.4) + rng.uniform(-4, 4)
         by1 = cy0 + (cy1 - cy0) * rng.uniform(0.25, 0.6)
         _taper(s, x + u * tw, fork, bx1, by1, tw * 0.55, max(ACC * 0.4, tw * 0.22), K["trunk"])
-        if kind == "cherry":
+        if kind == "cherry" or h > 150:
             _taper(s, bx1, by1, bx1 + u * W * 0.25, by1 - h * 0.08, max(ACC * 0.4, tw * 0.22), ACC * 0.35, K["trunk"])
+            mx_, my_ = x + u * tw + (bx1 - x) * 0.55, fork + (by1 - fork) * 0.55
+            _taper(s, mx_, my_, mx_ - u * W * 0.18 + rng.uniform(-6, 6), my_ - h * 0.1, max(ACC * 0.4, tw * 0.3), ACC * 0.35,
+                   K["trunk"])
     # mid then lit clusters (a few deep pockets left between them)
     for cx_, cy_, r in cl:
         if rng.random() < (0.55 if kind == "cherry" else 0.72):
