@@ -181,7 +181,7 @@ def build(mode, W, H):
         st_ = gr.getstate()
         wedge(xw, sy + dy0, ln * 1.8, w * 3.0, lnw, galib.mix(lit_col, far_col, 0.8))
         gr.setstate(st_)
-        wedge(xw - LX * w * 0.9, sy + dy0 + 6, ln * 1.7, w * 0.9, lnw, galib.mix(lit_col, mt["lit2"], 0.9))
+        wedge(xw - LX * w * 0.9, sy + dy0 + 6, ln * 1.7, w * 0.9, lnw, galib.mix(lit_col, mt["lit2"], 0.9 if LX < 0 else 0.3))
         gr.setstate(st_)
         wedge(xw + LX * w * 0.35, sy + dy0 + 4, ln * 1.75, w * 0.9, lnw, far_col)
     # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
@@ -654,6 +654,14 @@ def build(mode, W, H):
     for (x_, y_, w_) in [(270, 996, 26), (300, 1004, 14), (1372, 1000, 30), (1408, 1010, 16), (60, 955, 12)]:
         ka.stone(s, x_, y_, w_, A["stone"], int(x_), LX, shadow=A["grass"][3])
     ka.termite_mound(s, 1060, 905, 30, [A["earth"][1], A["earth"][2], A["earth"][3], A["earth"][0]], 3, LX, shadow=A["grass"][3])
+    # c3 polish: two seated lava boulders in the near corners (kit_posters 3-tone blocks in warm stone) with tall dry
+    # tufts at their feet, so the nearest ground carries the most articulated detail
+    import kit_posters as _kp2
+    Kb = dict(rock=A["stone"], lichen=[galib.mix(A["stone"][0], "#c8c890", 0.4), A["stone"][1]], turf=A["grass"])
+    for (bx_, by_, bw_, bh_, sd_) in [(70, 1008, 78, 40, 11), (1548, 1012, 92, 46, 12)]:
+        _kp2.rock(s, bx_, by_, bw_, bh_, Kb, sd_, LX, tufts=False, cracks=2, shadow_ink=A["grass"][3])
+        for k in range(5):
+            ka.grass_tuft(s, bx_ + gt.uniform(-0.7, 0.7) * bw_, by_ + gt.uniform(1, 6), gt.uniform(26, 42), A["grass"], gt.randint(0, 9999), LX)
     if mk != "night":   # c2: a pair of storks and a hornbill over the plain (marked: they glide in the app)
         galib.birds(s, {"bird": "#2a2630" if mk == "noon" else "#3a2a34"},
                     [(1450, 300), (1486, 284), (1516, 310)], s=10, name="birds")
