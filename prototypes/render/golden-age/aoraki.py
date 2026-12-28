@@ -290,6 +290,8 @@ def build(mode, W, H):
     # ---- the tannin-dark lake: a calm crisp mirror (sky included) with a few horizontal breaks
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["tint"], c["tint_a"])
+    if c["moon"]:  # G-s1 c4: the mirrored moon read as a grey coin under the tint; a pale moon tint instead
+        s.circle(c["moon"][0], 2 * WATER - c["moon"][1], 42, "#d8d2b4")
     rp = random.Random(9)
     # (c7: the random pale streaks were dropped: they read as stray white lines on the water)
     # (the moon's reflection comes from the mirror itself: one crisp disc on the calm lake, notes fault 9)
