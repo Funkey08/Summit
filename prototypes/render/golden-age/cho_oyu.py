@@ -395,6 +395,12 @@ def build(mode, W, H):
         # a walled yard in front of each cluster: a low mud wall
         s.rect(cx0 - 6, cy0 + max(o[1] for o in hs) + 4, 120, 3.5, mix(c["plain"], c["dzong_sh"], 0.5))
     house(560, 790, 36, 16, 6, 99)
+    if c.get("moon"):  # night: lamps by the yard gates and the tent door glow (STYLE 13: lamps where people live)
+        mo(s, "village-lamps", "lights")
+        for (lx, ly) in [(95, 694), (392, 736), (688, 720), (1336, 742)]:  # beside doors
+            s.circle(lx, ly, 12, s.rgrad([(0, c["lamp"], 0.45), (1, c["lamp"], 0)], lx, ly, 12))
+            s.circle(lx, ly, 2.6, c["lamp"])
+        mc(s, "village-lamps")
     # a whitewashed chorten beside the village (maroon spire tip)
     chx, chy = 270, 742
     s.rect(chx - 9, chy - 6, 18, 6, c["wall"])
