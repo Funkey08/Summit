@@ -460,6 +460,15 @@ def build(mode, W, H):
     cone(s, c)
     cone_svg = s.since(m0)
     # (c1 drafts: a cloud belt on the right flank and a crater plume both read as floating lenses; dropped)
+    # c1 polish: the ref-1 cumulus belt at the base of the ice on the right (west) flank, as galib.belt -- two
+    # billowed tiers run off the right edge, the body filled down behind the shrub ridge so nothing floats; its
+    # left end tucks into the ice foot under the summit
+    if not c["moon"]:
+        import galib
+        P = galib.palette(mode)
+        # (c1 polish draft: a filled body under the belt read as a fog slab; the belt floats on the flank as in
+        # ref-1, its undersides shaped by cloud_mass)
+        galib.belt(s, P, 462, x0=1000, x1=1720, h=38, seed=17, light=-1, fill_to=None, name="flank-belt")
     if c["lamp"]:
         # Refugio Jose Rivas (4,864 m) lit on the north face, and climbers' headlamps leaving for the summit
         s.add('<g id="motion-headlamps">')
