@@ -208,6 +208,87 @@ def solidity(mask):
     return area / max(1.0, hull.volume)
 
 
+def primitives(idx, reg, k=1):
+    """Area share of the region's one-ink marks (60 k^2 px .. 2 % of the region) that are a single flat
+    primitive: solidity > 0.93 and a bbox fill of a rectangle (>= 0.90), an ellipse (pi/4 +- 0.05) or a
+    triangle (0.5 +- 0.05)."""
+    n = int(reg.sum())
+    rows = np.nonzero(reg.any(1))[0]
+    sl0 = slice(int(rows.min()), int(rows.max()) + 1)
+    I, R = idx[sl0], reg[sl0]
+    tot, prim = 0, 0
+    for v in np.unique(I[R]):
+        comp, m = ndi.label((I == v) & R)
+        if not m:
+            continue
+        sz = np.bincount(comp.ravel())
+        for j, sl in enumerate(ndi.find_objects(comp)):
+            a_ = int(sz[j + 1])
+            if sl is None or not 60 * k * k <= a_ <= 0.02 * n:
+                continue
+            tot += a_
+            fill = a_ / ((sl[0].stop - sl[0].start) * (sl[1].stop - sl[1].start))
+            if fill >= 0.90 or abs(fill - np.pi / 4) <= 0.05 or abs(fill - 0.5) <= 0.05:
+                if solidity(comp[sl] == j + 1) > 0.93:
+                    prim += a_
+    return prim / tot if tot else None
+
+
+def blocky_tiles(idx, lab, k=1, T=96, top=3):
+    """Where the foreground is blockiest: 96x96 tiles (step 48) of the far/middle/near land, each scored like
+    `blocky` (0.5 straight share of its ink borders + 0.5 area share of flat primitives among its 60 k^2 - 6000 px
+    one-ink marks); tiles with < 150 border units are skipped. Returns the `top` tiles as [x, y, score]."""
+    fgm = lab >= 2
+    st = np.array([[0, 0, 0], [1, 1, 1], [0, 0, 0]])
+    bh = np.zeros(idx.shape, bool)
+    bh[:-1] = (idx[1:] != idx[:-1]) & fgm[1:] & fgm[:-1]
+    bv = np.zeros(idx.shape, bool)
+    bv[:, :-1] = (idx[:, 1:] != idx[:, :-1]) & fgm[:, 1:] & fgm[:, :-1]
+    straight = np.zeros(idx.shape, bool)
+    for b, s in ((bh, st), (bv, st.T)):
+        comp, n = ndi.label(b, structure=s)
+        if n:
+            sz = np.bincount(comp.ravel())
+            sz[0] = 0
+            straight |= (sz >= 6 * k)[comp] & b
+    border = bh.astype(np.int32) + bv
+    strl = (straight & bh).astype(np.int32) + (straight & bv)
+    cand = np.zeros(idx.shape, bool)
+    prim = np.zeros(idx.shape, bool)
+    for v in np.unique(idx[fgm]):
+        comp, n = ndi.label((idx == v) & fgm)
+        if not n:
+            continue
+        sz = np.bincount(comp.ravel())
+        for j, sl in enumerate(ndi.find_objects(comp)):
+            a_ = int(sz[j + 1])
+            if sl is None or not 60 * k * k <= a_ <= 6000:
+                continue
+            m = comp[sl] == j + 1
+            cand[sl] |= m
+            fill = a_ / m.size
+            if (fill >= 0.90 or abs(fill - np.pi / 4) <= 0.05 or abs(fill - 0.5) <= 0.05) and solidity(m) > 0.93:
+                prim[sl] |= m
+    H, W = idx.shape
+    res = []
+    for y in range(0, H - T + 1, T // 2):
+        for x in range(0, W - T + 1, T // 2):
+            b = border[y:y + T, x:x + T].sum()
+            if b < 150:
+                continue
+            c = cand[y:y + T, x:x + T].sum()
+            p = prim[y:y + T, x:x + T].sum() / c if c else 0.0
+            res.append([x, y, round(float(0.5 * strl[y:y + T, x:x + T].sum() / b + 0.5 * p), 3)])
+    res.sort(key=lambda r: -r[2])
+    out = []
+    for r in res:                      # non-overlapping best tiles
+        if all(abs(r[0] - o[0]) >= T or abs(r[1] - o[1]) >= T for o in out):
+            out.append(r)
+        if len(out) == top:
+            break
+    return out
+
+
 def objects(idx, reg, k=1):
     """Objects in one region: tones per object and single flat primitive share (see module doc)."""
     inks = idx[reg]
@@ -261,7 +342,8 @@ def measure(path, label=None):
         ys = np.nonzero(reg.any(1))[0]
         ar = areas[regs == i + 1]
         st, blen = straight_share(idx, reg, k)
-        tones, prims, nobj = objects(idx, reg, k)
+        tones, _, nobj = objects(idx, reg, k)
+        prims = primitives(idx, reg, k)
         ra = region_components(idx, reg)
         r9 = ra[ra >= 9]
         rc = r9[r9 <= 0.02 * n]
@@ -289,6 +371,7 @@ def measure(path, label=None):
     out["blocky_near_hero"] = ratio("near", "hero", "blocky")
     fg = [R[b]["blocky"] for b in ("middle", "near") if R.get(b)]
     out["blocky_fg"] = round(float(np.mean(fg)), 3) if fg else None
+    out["blocky_tiles"] = blocky_tiles(idx, lab, k)
     out["seconds"] = round(time.time() - t0, 1)
     return out
 
@@ -311,6 +394,7 @@ def table(rows):
                      f"edge near/hero {r['edge_near_hero']}  middle/hero {r['edge_middle_hero']}  "
                      f"blocky fg {r['blocky_fg']} near/hero {r['blocky_near_hero']}  "
                      f"(block {r['block']}, foot {r['foot']} {r['regions_from']}, {r['seconds']} s)")
+        lines.append(f"{'':32s} -> blockiest foreground tiles (x, y, score; 96x96): {r['blocky_tiles']}")
     return "\n".join(lines)
 
 
