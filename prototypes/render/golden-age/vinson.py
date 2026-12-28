@@ -163,16 +163,23 @@ def build(mode, W, H):
     with g.mark(s, "twin-otter", "boats"):
         px, py, L = 1000, 806, 230
         s.p(g.path([(px - L * 0.62, py + 12), (px + L * 0.62, py + 12), (px + L * 0.6, py + 16), (px - L * 0.6, py + 16)]), sn(2))  # shadow
-        s.p(g.smooth_path([(px - L * 0.5, py - 22), (px + L * 0.36, py - 26), (px + L * 0.5, py - 16), (px + L * 0.48, py - 4),
-                           (px + L * 0.3, py), (px - L * 0.3, py - 4), (px - L * 0.5, py - 14)]), pl[0])
-        s.p(g.path([(px - L * 0.3, py - 4), (px + L * 0.3, py), (px + L * 0.48, py - 4), (px + L * 0.48, py - 10), (px - L * 0.4, py - 12)]), pl[1])
-        s.p(g.path([(px - L * 0.5, py - 22), (px - L * 0.62, py - 64), (px - L * 0.52, py - 64), (px - L * 0.38, py - 24)]), pl[2])  # tail fin
-        s.p(g.path([(px - L * 0.66, py - 26), (px - L * 0.42, py - 28), (px - L * 0.42, py - 22), (px - L * 0.64, py - 21)]), pl[2])  # tailplane
-        s.p(g.path([(px + L * 0.4, py - 25), (px + L * 0.5, py - 16), (px + L * 0.48, py - 6), (px + L * 0.42, py - 8)]), pl[2])  # red nose
-        s.p(g.path([(px - L * 0.2, py - 30), (px + L * 0.34, py - 30), (px + L * 0.34, py - 24), (px - L * 0.2, py - 24)]), pl[1])  # wing
-        s.p(g.path([(px + L * 0.04, py - 26), (px + L * 0.2, py - 26), (px + L * 0.22, py - 16), (px + L * 0.04, py - 16)]), pl[1])  # engine
+        # c4 polish: a boxy fuselage (blunt nose, straight underside rising to the tail), a red cheatline under the
+        # windows so the white body reads on white snow, a straight high wing with an engine nacelle and a propeller
+        # disc, an upright tail fin (not a swept jet fin)
+        body = [(px - L * 0.52, py - 30), (px + L * 0.34, py - 34), (px + L * 0.46, py - 26), (px + L * 0.5, py - 14),
+                (px + L * 0.46, py - 2), (px - L * 0.2, py - 2), (px - L * 0.52, py - 22)]
+        s.p(g.path(body), pl[0])
+        s.p(g.path([(px - L * 0.2, py - 2), (px + L * 0.46, py - 2), (px + L * 0.5, py - 10), (px - L * 0.3, py - 10),
+                    (px - L * 0.52, py - 22), (px - L * 0.52, py - 18)]), pl[1])                       # shaded belly
+        s.p(g.path([(px - L * 0.5, py - 22), (px + L * 0.48, py - 20), (px + L * 0.49, py - 14), (px - L * 0.5, py - 17)]), pl[2])  # cheatline
+        s.p(g.path([(px + L * 0.4, py - 30), (px + L * 0.46, py - 26), (px + L * 0.5, py - 14), (px + L * 0.42, py - 14)]), pl[2])  # red nose
+        s.p(g.path([(px - L * 0.52, py - 30), (px - L * 0.58, py - 76), (px - L * 0.46, py - 76), (px - L * 0.38, py - 31)]), pl[2])  # tail fin
+        s.p(g.path([(px - L * 0.66, py - 26), (px - L * 0.42, py - 27), (px - L * 0.42, py - 21), (px - L * 0.64, py - 21)]), pl[2])  # tailplane
+        s.p(g.path([(px - L * 0.16, py - 42), (px + L * 0.3, py - 42), (px + L * 0.3, py - 34), (px - L * 0.16, py - 34)]), P.ink("rock", 1))  # wing
+        s.p(g.path([(px + L * 0.06, py - 38), (px + L * 0.26, py - 38), (px + L * 0.28, py - 30), (px + L * 0.06, py - 28)]), pl[1])  # nacelle
+        s.rect(px + L * 0.28, py - 48, 4, 26, P.ink("rock", 2))                                          # propeller disc
         for k in range(4):
-            s.rect(px - L * 0.24 + k * 18, py - 18, 10, 6, P.ink("rock", 3))
+            s.rect(px - L * 0.24 + k * 20, py - 30, 11, 7, P.ink("rock", 3))
         for (gx, gw) in [(px + L * 0.28, 40), (px - L * 0.04, 60)]:  # skis on struts
             s.rect(gx, py, 4, 10, P.ink("rock", 3))
             s.p(g.path([(gx - gw / 2, py + 10), (gx + gw / 2, py + 10), (gx + gw / 2 + 6, py + 6), (gx + gw / 2 + 6, py + 13),
