@@ -124,6 +124,8 @@ def bank(img, sc, st, ss, terr, wat):
 def main():
     t0 = time.time()
     fov = float(os.environ.get("FOV", "29"))
+    # a narrower summit lift keeps the photo's pointed tooth (the default 90 m smear rounded it); LIFT_SIGMA to try
+    C.F.PEAKS["ama-dablam"]["lift_sigma"] = float(os.environ.get("LIFT_SIGMA", "90"))
     sc = C.F.Scene("ama-dablam", fov=fov, exag=1.1, summit_x=0.6, summit_y=0.2, dmax_km=40, d0=25.0)
     C.lift_eye(sc, float(os.environ.get("EYE", "150")))
     which = sys.argv[1:] or ["app", "wall"]
