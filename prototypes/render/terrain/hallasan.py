@@ -33,14 +33,14 @@ CULTURE = "korean"
 SUN = "left"                    # December noon sun in the south: the view looks WSW, so the left (south) flank is lit
 
 # one enlargement factor in x and y (fov), exaggeration 1.0: the shield keeps its true low angle
-FRAME = dict(fov=13.0, exag=1.0, summit_x=0.645, summit_y=0.33, dmax_km=40, d0=3.0)
+FRAME = dict(fov=11.0, exag=1.0, summit_x=0.645, summit_y=0.30, dmax_km=40, d0=3.0)   # c3: hero forward
 
 LAND = dict(
     treeline=2100, forest_slope=60,
     grass_slope=7, grass_below=620, grass_rock_below=650,  # steeper tableland bits are pasture too, not rock;                # the tableland's pastures (straw in December)
-    snow=dict(line=1400, amp=60, wavelength_m=1400, slope_lo=30, slope_max=55, slope_m_per_deg=10,
+    snow=dict(line=1550, amp=60, wavelength_m=1400, slope_lo=30, slope_max=55, slope_m_per_deg=10,
               sun_az=200, aspect_m=60, seed=7),
-    haze_km=[4.0, 9.0, 14.0], lake_tol=1.0, lake_max_m=10, mode=9, min_area=900,
+    haze_km=[6.0, 14.0, 26.0], lake_tol=1.0, lake_max_m=10, mode=9, min_area=900,
     forest_smooth=dict(k=0.03, thr=0.5),
     # broad faces: vote the light over a wide window on every material (no radial gully fan)
     tone_smooth=dict(k=0.06, mats=[T.SNOW, T.FOREST, T.GRASS, T.ROCK]),
@@ -69,7 +69,7 @@ def day_style(tod="noon"):
     return dict(
         sun_az=170 if tod == "noon" else 240, sun_alt=34 if tod == "noon" else 6, tone_edges=[0.5, 0.8],
         sky_grad=[(236, 234, 222), (190, 212, 228), (126, 170, 214), (78, 126, 196)], sky_stops=[0, 0.14, 0.45, 1],
-        sky=[(236, 234, 222)] * 8, haze=(176, 194, 214), haze_amt=[0.0, 0.18, 0.32, 0.48], snow_haze=0.12,
+        sky=[(236, 234, 222)] * 8, haze=(176, 194, 214), haze_amt=[0.0, 0.14, 0.24, 0.30], snow_haze=0.04,
         pal=dict(snow=r["snow"], rock=r["rock_volcanic"], forest=r["forest_broadleaf"] if tod != "night" else r["forest_broadleaf"],
                  grass=r["pasture"]),
         water=r["water_sea"][1], water_mix=0.6, water_dark=0.95, ripple=(230, 236, 240), tod=tod,
@@ -251,14 +251,23 @@ def silver_grass(layer, x0, x1, yb_fn, tod, s, seed=3, n=26, hmin=50, hmax=110):
             a = rng.uniform(-0.45, 0.45)
             tx, ty = x + a * h, yb - h * rng.uniform(0.75, 1.0)
             dr.line([(x, yb), (tx, ty)], fill=blade, width=max(2, int(2 * s)))
-            # plume: a drooping feather toward the wind (right): a stem + 3-4 short barbs, 2-px strokes
+            # plume (c3: the old stem+barbs read as hooks): a fluffy spindle continuing the blade, nodding
+            # slightly downwind; lit half + shade half (two inks, no 1-px strokes)
             pc = plume[2 if a < 0.1 else 1]
-            lw2 = max(2, int(2 * s))
-            ex, ey = tx + h * 0.15, ty + h * 0.12
-            dr.line([(tx, ty), (tx + h * 0.08, ty - h * 0.02), (ex, ey)], fill=pc, width=lw2)
-            for q in (0.25, 0.5, 0.75):
-                bx, by = tx + (ex - tx) * q, ty + (ey - ty) * q - h * 0.02 * (1 - q)
-                dr.line([(bx, by), (bx + h * 0.05, by + h * 0.07)], fill=pc, width=lw2)
+            ux, uy = (tx - x) / h, (ty - yb) / h
+            n_ = (ux * ux + uy * uy) ** 0.5
+            ux, uy = ux / n_, uy / n_
+            L, wd = h * rng.uniform(0.34, 0.44), h * 0.032 + 1.2 * s
+            px_, py_ = -uy, ux
+            pts_l, pts_r = [], []
+            for q in np.linspace(0, 1, 7):
+                cx_ = tx + ux * L * q + h * 0.06 * q * q        # nod toward the wind (right)
+                cy_ = ty + uy * L * q + h * 0.04 * q * q
+                ww = wd * np.sin(np.pi * min(1.0, q * 1.15 + 0.05)) ** 0.7
+                pts_l.append((cx_ + px_ * ww, cy_ + py_ * ww))
+                pts_r.append((cx_ - px_ * ww, cy_ - py_ * ww))
+            dr.polygon(pts_l + pts_r[::-1], fill=pc)
+            dr.polygon([(tx, ty)] + pts_r[1:], fill=plume[1 if a < 0.1 else 0])
 
 
 def jeju_horse(img, x, yb, h, coat, dark, face=1, graze=False):
@@ -305,15 +314,15 @@ def extras(style, mo):
         sy = top[sxp]
         lay = mo.layer(img)
         if not is_night:
-            sky.cloud_belt(lay, -0.05 * W, 0.42 * W, sy + 158 * s, 30 * s, r["cloud"], SUN, seed=4, lobe=18)
-            sky.cloud_belt(lay, 0.80 * W, 1.05 * W, sy + 136 * s, 22 * s, r["cloud"], SUN, seed=5, lobe=14)
+            sky.cloud_belt(lay, -0.05 * W, 0.42 * W, sy + 200 * s, 30 * s, r["cloud"], SUN, seed=4, lobe=18)
+            sky.cloud_belt(lay, 0.80 * W, 1.05 * W, sy + 172 * s, 22 * s, r["cloud"], SUN, seed=5, lobe=14)
         else:
-            sky.cloud_belt(lay, -0.05 * W, 0.36 * W, sy + 158 * s, 26 * s, r["cloud"], SUN, seed=4, lobe=16)
+            sky.cloud_belt(lay, -0.05 * W, 0.36 * W, sy + 200 * s, 26 * s, r["cloud"], SUN, seed=4, lobe=16)
         a = np.asarray(lay).copy()                       # the belt hides behind nearer ground (oreum, plain)
         terr_near = (lab >= 1) & (lab < T.WATER_L) & (np.nan_to_num(sc.dist, nan=1e12) < 13000)
         a[terr_near, 3] = 0
-        a[int(sy + 137 * s):, :int(0.5 * W), 3] = 0     # the belt's flat foot never shows through ridge gaps
-        a[int(sy + 122 * s):, int(0.75 * W):, 3] = 0
+        a[int(sy + 179 * s):, :int(0.5 * W), 3] = 0     # the belt's flat foot never shows through ridge gaps
+        a[int(sy + 158 * s):, int(0.75 * W):, 3] = 0
         from scipy import ndimage as _ndi                # drop the belt's 1-px rim lines (box edges at its ends)
         a[~_ndi.binary_opening(a[..., 3] > 0, np.ones((3, 3), bool), iterations=max(1, int(s))), 3] = 0
         lay = Image.fromarray(a)
