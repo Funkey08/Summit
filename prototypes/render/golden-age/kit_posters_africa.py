@@ -205,7 +205,7 @@ def coffee_row(s, a, b, h0, h1, R, seed, lx=-1, shadow=None, berries=None, gap=0
 
 # ---------------------------------------------------------------- umbrella thorn acacia
 def umbrella_thorn(s, x, y, h, R, T, seed, lx=-1, wide=1.9, layers=3, shadow=None, quiet=False,
-                   crown_off=0.22, crown_step=0.16, leaf=1.0, th_k=0.11, trunk_k=0.045):
+                   crown_off=0.22, crown_step=0.16, leaf=1.0, th_k=0.11, trunk_k=0.045, fork=None, bend=0.0):
     """Vachellia tortilis: a short trunk forking into 3-4 spreading limbs, crown 1.5-2x as wide as tall made of 2-3 FLAT
     STACKED LAYERS, each a jigsaw of many small leaf clusters with sky gaps; deep underside, mid body, lit tops on the
     sun side; twig lines visible in the gaps. (x, y) = foot of the trunk."""
@@ -213,6 +213,8 @@ def umbrella_thorn(s, x, y, h, R, T, seed, lx=-1, wide=1.9, layers=3, shadow=Non
     W = h * wide
     tw = max(2.0, h * trunk_k)
     fy = y - h * g.uniform(0.32, 0.42)        # fork
+    if fork:
+        fy = y - h * fork
     top = y - h
     if shadow:
         s.p(smooth_path([(x - W * 0.42, y + 3), (x - lx * W * 0.1, y - 3), (x - lx * W * 0.5, y + 2), (x - lx * W * 0.3, y + 7),
@@ -230,13 +232,28 @@ def umbrella_thorn(s, x, y, h, R, T, seed, lx=-1, wide=1.9, layers=3, shadow=Non
     s.p(path([(x - tw * 1.3, y + 1), (x - tw * 0.8 + lean, fy), (x + tw * 0.8 + lean, fy), (x + tw * 1.3, y + 1)]), T[2])
     s.p(path([(x + lx * tw * 1.3, y + 1), (x + lx * tw * 0.8 + lean, fy), (x + lean, fy), (x, y + 1)]), T[1] if quiet else T[0])
     for (ex, ey) in limbs:
-        lw = tw * 0.55
+        lw = tw * (0.85 if bend else 0.55)
         mx, my = (x + lean + ex) / 2 + g.uniform(-6, 6), (fy + ey) / 2 - h * 0.03
+        if bend:   # gnarled limbs: they first spread outward, then rise to the crown (Broders' bent trunks)
+            mx += (ex - x) * bend
+            my += h * bend * 0.4
         s.p(f"M{x + lean - lw:.1f},{fy + 4:.1f} Q{mx - lw:.1f},{my:.1f} {ex - 0.8:.1f},{ey:.1f} L{ex + 0.8:.1f},{ey:.1f} "
             f"Q{mx + lw:.1f},{my:.1f} {x + lean + lw:.1f},{fy + 4:.1f} Z", T[2])
         if (ex - x) * lx < 0:    # sun-side limbs get a lit streak
             s.p(f"M{x + lean - lw * 0.2:.1f},{fy + 2:.1f} Q{mx:.1f},{my - 1:.1f} {ex:.1f},{ey:.1f} "
                 f"Q{mx + lw * 0.6:.1f},{my:.1f} {x + lean + lw * 0.5:.1f},{fy + 2:.1f} Z", T[1] if quiet else T[0])
+        if bend:   # two short side branches off each limb, forking up toward the plates (no straight sticks)
+            for tt in (0.45, 0.7):
+                bx_ = (1 - tt) ** 2 * (x + lean) + 2 * (1 - tt) * tt * mx + tt * tt * ex
+                by_ = (1 - tt) ** 2 * fy + 2 * (1 - tt) * tt * my + tt * tt * ey
+                ox = (ex - x) * 0.18 + (12 if ex >= x else -12)
+                tx_, ty_ = bx_ + ox, ey + h * 0.02
+                bw = lw * 0.45
+                s.p(f"M{bx_ - bw:.1f},{by_:.1f} Q{bx_ + ox * 0.6:.1f},{by_ - (by_ - ty_) * 0.3:.1f} {tx_:.1f},{ty_:.1f} "
+                    f"Q{bx_ + ox * 0.6 + bw:.1f},{by_ - (by_ - ty_) * 0.3:.1f} {bx_ + bw:.1f},{by_:.1f} Z", T[2])
+    if bend:   # bark: a crease and two knots on the trunk in the deep ink
+        s.p(path([(x - tw * 0.1, y + 1), (x - tw * 0.05 + lean * 0.6, (y + fy) / 2), (x + tw * 0.12 + lean, fy + 6),
+                  (x + tw * 0.25 + lean, fy + 6), (x + tw * 0.1 + lean * 0.6, (y + fy) / 2), (x + tw * 0.08, y + 1)]), T[3])
     # crown layers, lowest (largest, behind) first? The upper layer sits behind/above; draw upper first so the
     # lower, wider layer overlaps its underside like the photos' stacked plates.
     for i, ly in sorted(enumerate(layer_y), key=lambda q: q[1]):

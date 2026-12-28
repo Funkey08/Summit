@@ -578,7 +578,7 @@ def build(mode, W, H):
     fr_ink = [galib.mix(v, "#141c14" if mk != "night" else "#05061a", 0.42) for v in A["acacia"]]
     ft_ink = [galib.mix(v, "#1c1414" if mk != "night" else "#05061a", 0.35) for v in A["trunk"]]
     ka.umbrella_thorn(s, 196, H + 10, 470, fr_ink, ft_ink, 7, LX, wide=1.25, layers=3,
-                      crown_off=0.0, crown_step=0.055, leaf=0.42, th_k=0.04, trunk_k=0.034)
+                      crown_off=0.0, crown_step=0.055, leaf=0.42, th_k=0.04, trunk_k=0.034, fork=0.5, bend=0.35)
 
     # ---- eve c2 (lead: the big corner leaf read as a sticker): a Chagga home garden standing ON the plain at the
     # right: a small house with a rust tin roof among banana plants, each plant a pseudostem with arching leaves,
