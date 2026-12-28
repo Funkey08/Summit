@@ -541,14 +541,6 @@ def near_bank(img, sc, ytop, inks, night, style):
         y = float(ytop[int(x)]) + rng.uniform(30, H - float(ytop[int(x)]))
         w = 0.35 * pm(y) * rng.uniform(1, 2.5)
         D.poly(dr, D.blob(x, y, w, w * 0.16, 16, rng, 0.3), D.mix(turf[1], turf[2], 0.5))
-    # the bottom band (cycle 3): calm but textured: a few long low swells one half-step off the dark turf,
-    # with their own rng so the seeded items above keep their places
-    r2 = np.random.default_rng(4242)
-    for _ in range(9):
-        x = r2.uniform(-0.05, 1.05) * W
-        y = r2.uniform(0.925, 0.995) * H
-        w = r2.uniform(120, 320)
-        D.poly(dr, D.blob(x, y, w, w * 0.05, 18, r2, 0.25), D.mix(turf[0], turf[1], r2.uniform(0.25, 0.4)))
     # path along the shore (left to right, curving toward the foot)
     pts = []
     for i in range(14):
