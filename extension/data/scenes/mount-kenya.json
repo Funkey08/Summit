@@ -755,7 +755,7 @@
   "clouds": [
     {
       "asset": "cloud/stratus-b",
-      "alt": 4760,
+      "alt": 5700.0,
       "f": 1.0,
       "x": 1250,
       "front": true,
