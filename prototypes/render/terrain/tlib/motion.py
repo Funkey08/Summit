@@ -22,6 +22,13 @@ import numpy as np
 from PIL import Image
 
 KINDS = {"drift", "puff", "shimmer", "glint", "twinkle", "flutter", "smoke", "cross", "bob", "sway", "blink"}
+REGISTRY = []          # every Motion made in this process (looks_export.py reads them back after main())
+
+
+def exporting():
+    """TERRAIN_LOOKS=1 (set by looks_export.py): marks are NOT composited into the still, so the still is the
+    clean back layer, and each mark keeps the image as it was before it (occlusion by later drawing)."""
+    return os.environ.get("TERRAIN_LOOKS") == "1"
 
 
 class Motion:
@@ -29,7 +36,9 @@ class Motion:
         self.peak, self.hour = peak, hour
         self.items = []
         self.layers = {}
+        self.before = {}
         self.size = size
+        REGISTRY.append(self)
 
     def layer(self, img):
         return Image.new("RGBA", img.size, (0, 0, 0, 0))
@@ -45,9 +54,12 @@ class Motion:
         bb = layer.getbbox()
         self.items.append(dict(name=name, depth=depth, bbox=list(bb) if bb else None, **spec))
         self.layers[name] = layer
+        self.size = img.size
+        if exporting():
+            self.before[name] = img.convert("RGB").copy()
+            return img
         base = img.convert("RGBA")
         base.alpha_composite(layer)
-        self.size = img.size
         return base.convert("RGB")
 
     def manifest(self):
