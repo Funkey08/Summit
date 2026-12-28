@@ -753,7 +753,7 @@ def willow(s, x, y, h, K, lt, rng, ground=None):
     top = y - h
     hx = x + h * 0.05
     for col, k0, off in ((K["deep"], 0, 0.06), (K["shade"], 1, 0.0), (K["mid"], 2, -0.03), (K["lit"], 3, -0.05)):
-        nn = (30, 36, 30, 20)[k0]
+        nn = (24, 30, 26, 12)[k0]
         for i in range(nn):
             u = rng.uniform(-1, 1)
             if k0 == 3 and u * lt < -0.1:
@@ -763,8 +763,17 @@ def willow(s, x, y, h, K, lt, rng, ground=None):
             L = h * rng.uniform(0.35, 0.7) * (1 - 0.35 * abs(u)) * (0.75 if k0 == 3 else 1)
             w = max(ACC * 0.5, h * rng.uniform(0.009, 0.016))
             dr = u * h * 0.06
-            s.p(path([(sx_ - w, sy_), (sx_ + w, sy_), (sx_ + dr * 0.5 + w * 0.7, sy_ + L * 0.6), (sx_ + dr, sy_ + L),
-                      (sx_ + dr * 0.5 - w * 0.6, sy_ + L * 0.62)]), col)
+            # a frond: a chain of small narrow leaves along a drooping line (no solid bar)
+            m = max(5, int(L / (h * 0.045)))
+            ll, lw = h * rng.uniform(0.04, 0.055), max(ACC * 0.5, h * 0.011)
+            for j in range(m):
+                t = (j + 0.5) / m
+                px_ = sx_ + dr * t * t + (lw * 0.6 if j % 2 else -lw * 0.6)
+                py_ = sy_ + L * t
+                a = (0.35 if j % 2 else -0.35) + u * 0.2
+                ex, ey = math.sin(a) * ll * 0.5, math.cos(a) * ll * 0.5
+                nx_, ny_ = math.cos(a) * lw, -math.sin(a) * lw
+                s.p(path([(px_ - ex, py_ - ey), (px_ + nx_, py_ + ny_), (px_ + ex, py_ + ey), (px_ - nx_, py_ - ny_)]), col)
     for col, n_, sc in ((K["shade"], 16, 1.0), (K["mid"], 13, 0.8), (K["lit"], 8, 0.55)):   # a domed head of clusters
         for i in range(n_):
             u = rng.uniform(-1, 1)
@@ -796,21 +805,24 @@ def susuki(s, x, y, h, K, rng, n=7, lt=-1):
         tx, ty = bx + math.sin(lean) * L, y - math.cos(lean) * L
         sw = max(ACC * 0.45, h * 0.009)
         s.p(path([(bx - sw, y), (tx - sw * 0.7, ty + L * 0.22), (tx + sw * 0.7, ty + L * 0.22), (bx + sw, y)]), K["stem"])
-        # plume: curved feather from (tx, ty + 0.22L) bending over toward +x
-        pl = L * rng.uniform(0.32, 0.42)
-        pw = max(ACC * 1.1, h * 0.05)
+        # plume: 3-4 narrow silky fingers from the stem top, rising along the stem then nodding downwind
+        Lp = L * rng.uniform(0.28, 0.36)
+        pw = max(ACC * 0.55, h * 0.016)
         ax, ay = tx, ty + L * 0.22
-        pts_t, pts_b = [], []
-        for j in range(6):
-            t = j / 5
-            px_ = ax + (tx - ax) * t + pl * 0.45 * t * t
-            py_ = ay - (ay - ty) * t + pl * 0.35 * t * t
-            ww = pw * math.sin(math.pi * min(1, t * 1.2 + 0.1)) ** 0.8
-            pts_t.append((px_ - ww * 0.6, py_ - ww * 0.3))
-            pts_b.append((px_ + ww * 0.6, py_ + ww * 0.4))
-        s.p(path(pts_t + pts_b[::-1]), K["plume_sh"])
-        s.p(path(pts_t + [(x_ - 0.2 * (x_ - a_), y_ - 0.25 * (y_ - b_)) for (x_, y_), (a_, b_) in zip(pts_b[::-1], pts_t[::-1])]),
-            K["plume"])
+        nf = rng.randint(3, 4)
+        for f in range(nf):
+            fl_ = lean + (f - (nf - 1) / 2) * 0.22 + rng.uniform(-0.05, 0.05)
+            Lf = Lp * rng.uniform(0.8, 1.05)
+            dr = Lf * rng.uniform(0.35, 0.55)
+            pts_t, pts_b = [], []
+            for j in range(7):
+                t = j / 6
+                px_ = ax + math.sin(fl_) * Lf * t + dr * t * t
+                py_ = ay - math.cos(fl_) * Lf * t + dr * 0.9 * t * t
+                ww = pw * (0.35 + math.sin(math.pi * min(1.0, t * 0.85 + 0.1))) * 0.75
+                pts_t.append((px_ - ww * 0.7, py_ - ww * 0.35))
+                pts_b.append((px_ + ww * 0.7, py_ + ww * 0.35))
+            s.p(path(pts_t + pts_b[::-1]), K["plume_sh"] if f % 2 else K["plume"])
 
 
 def reeds(s, x0, x1, y, h, K, seed, n=24):

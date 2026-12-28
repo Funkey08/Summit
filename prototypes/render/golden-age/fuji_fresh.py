@@ -384,18 +384,29 @@ def build(mode, W, H):
                 return ya + (yb - ya) * (x - xa) / (xb - xa)
         return KN[-1][1] if x > 0 else KN[0][1]
     s.p(smooth_path(KN + [(404, WATER + 2), (-20, WATER + 2)]), I["knoll"])
+    # the knoll's canopy behind the trees: overlapping crowns in the shade inks, so no bare slope shows between trunks
+    cq = random.Random(34)
+    for yy in range(0, 120, 9):
+        x = -24 + cq.uniform(0, 10)
+        while x < 400:
+            g = knoll(x) + 6 + yy
+            if g < WATER - 3:
+                r = cq.uniform(9, 15)
+                ink = cq.choice((I["maple"]["shade"], I["zelkova"]["shade"], I["maple2"]["shade"], I["maple"]["deep"]))
+                s.p(kf._clump(x, g, r, r * 0.7, cq, n=11, jag=True), ink)
+            x += cq.uniform(12, 20)
     kr = random.Random(33)
     trees = []
     kinds = [("maple", "maple"), ("maple2", "maple"), ("ginkgo", "ginkgo"), ("zelkova", "zelkova"), ("cherry", "cherry"),
              ("maple", "maple"), ("zelkova", "zelkova")]
-    for row, (dy, hr_) in enumerate(((10, (38, 50)), (40, (44, 58)), (75, (48, 64)), (115, (52, 70)))):
+    for row, (dy, hr_) in enumerate(((10, (38, 50)), (32, (42, 54)), (56, (44, 58)), (82, (48, 64)), (112, (52, 70)))):
         x = -30 + kr.uniform(0, 20)
         while x < 400:
             g = knoll(x) + dy + kr.uniform(-6, 6)
             if g < WATER - 2 and not (row == 0 and 140 < x < 210):    # a clearing for the pagoda on the top
                 ink, kind = kr.choice(kinds)
                 trees.append((g, x, kr.uniform(*hr_), ink, kind, kr.random()))
-            x += kr.uniform(28, 44)
+            x += kr.uniform(22, 34)
     trees.sort()
     PG = (176, knoll(176) + 4)
     pagoda_drawn = False
@@ -471,15 +482,15 @@ def build(mode, W, H):
     for (xa, xb) in ((300, 470), (590, 760), (840, 960)):
         x_ = xa + kq.uniform(0, 10)
         while x_ < xb:
-            grp = kq.randint(2, 4)
+            grp = kq.randint(5, 8)
             for j in range(grp):
-                r_ = kq.uniform(8.0, 13.0) * (1.0 if j else 1.15)
-                xx = x_ + j * r_ * 1.5
-                y_ = nb(xx) + 12 + (j % 2) * 4 + kq.uniform(-1, 1)
+                r_ = kq.uniform(6.0, 9.0) * (1.0 if j % 3 else 1.15)
+                xx = x_ + j * r_ * 1.15
+                y_ = nb(xx) + 12 + (j % 2) * 3 + kq.uniform(-1, 1)
                 s.p(kf._clump(xx - lt * 2, y_ + 0.5, r_ * 1.05, 2.4, kq, n=8), I["ground_sh"])
-                s.p(kf._clump(xx, y_ - r_ * 0.55, r_, r_ * 0.62, kq, n=13, jag=True), KO["shade"])
-                s.p(kf._clump(xx + lt * r_ * 0.12, y_ - r_ * 0.72, r_ * 0.78, r_ * 0.46, kq, n=13, jag=True), KO["mid"])
-                s.p(kf._clump(xx + lt * r_ * 0.35, y_ - r_ * 0.9, r_ * 0.4, r_ * 0.26, kq, n=9, jag=True), KO["lit"])
+                s.p(kf._clump(xx, y_ - r_ * 0.8, r_ * 0.85, r_ * 0.9, kq, n=15, jag=True), KO["shade"])
+                s.p(kf._clump(xx + lt * r_ * 0.12, y_ - r_ * 1.0, r_ * 0.66, r_ * 0.68, kq, n=15, jag=True), KO["mid"])
+                s.p(kf._clump(xx + lt * r_ * 0.3, y_ - r_ * 1.3, r_ * 0.38, r_ * 0.3, kq, n=9, jag=True), KO["lit"])
             x_ += grp * 16 + kq.uniform(20, 60)
     # the park's promenade: a pale gravel path curving in from the foot to the shore (low contrast, calm)
     kf.foot_path(s, [(260, 1000), (330, 950), (430, 915), (560, 897), (720, 893), (880, 896)], 40, 9, I["path"], seed=13,
