@@ -174,8 +174,9 @@ def build(mode, W, H):
         yt = interp(GROUSE, xt) + 20
         s.p(path([(xt - w * 0.5, yt), (xt + w * 0.5, yt), (xb_ + w * 0.6, yb_), (xb_ - w * 0.6, yb_)]), c["run"])
         if night:
-            s.p(path([(xt - w * 1.3, yt), (xt + w * 1.3, yt), (xb_ + w * 1.6, yb_), (xb_ - w * 1.6, yb_)]),
-                "#fff2c0", 'fill-opacity="0.22"')
+            # lit for night skiing: the run itself glows warm white, with lamp dots along its edge
+            for t in (0.15, 0.4, 0.65, 0.9):
+                s.circle(xt + (xb_ - xt) * t - w * 0.7, yt + (yb_ - yt) * t, 2.2, "#ffe7a0")
     s.add("</g>")
     # Eye of the Wind on the summit (65 m at 9.9 km ~ 19 px) and the Skyride
     tx, ty = 1012, interp(GROUSE, 1012)
