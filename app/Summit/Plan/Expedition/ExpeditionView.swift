@@ -41,6 +41,15 @@ struct ExpeditionView: View {
             GeometryReader { geo in
                 // The plan prints straight on the art, on the title's left margin at every size.
                 let darkInk = ticketInk(geo.size)
+                // Image looks on busy ground (the look's busy map under the plan block, open or closed): a crisp
+                // 1 pt keyline in the opposite ink, as on the climb screen. Colour Block: busyShare is nil.
+                let busyRect = CGRect(x: Layout.margin, y: geo.size.height - (ticketOpen ? 230 : 150),
+                                      width: min(720, geo.size.width - Layout.margin * 2), height: ticketOpen ? 210 : 130)
+                let busy = model.planMountain.flatMap { m in
+                    BackdropTone.busyShare(mountain: m, library: libs.library, look: model.look, size: geo.size,
+                                           focusX: 0.66, rect: busyRect)
+                }
+                let keyline = (busy ?? 0) >= BackdropTone.busyKeyline
                 ZStack(alignment: .bottomLeading) {
                     // A soft wash rising from the bottom edge (no edge, no box) so the small type
                     // holds on busy foregrounds: cream under dark ink, dusk under cream ink.
@@ -52,6 +61,7 @@ struct ExpeditionView: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                     PlanTicket(darkInk: darkInk, open: $ticketOpen)
+                        .modifier(PrintKeyline(on: keyline, darkInk: darkInk, style: .keyline))
                         .padding(.leading, Layout.margin)
                         .padding(.bottom, Layout.ticketInset)
                 }
