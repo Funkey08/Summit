@@ -83,15 +83,16 @@ def scene(pr, tod, d, mirror=False):
     pr.poly("B", shade, 0.3 if not night else 0.5)
     if dusk:
         pr.poly("R", shade, 0.45)
-    # rock cleavers between the glaciers: dark tapering wedges climbing toward the summit
-    for (x0, y0, x1, y1, w) in [(560, 470, 690, 300, 16), (700, 480, 760, 330, 12), (900, 470, 870, 310, 14),
-                                (1010, 450, 960, 330, 12), (1120, 450, 1060, 360, 14), (470, 480, 560, 400, 12)]:
+    # rock cleavers between the glaciers: a few soft tapering wedges climbing toward the summit (six dark ones
+    # read as slashes on the dome: "over-realistic snow, dark patches, looks scary")
+    for (x0, y0, x1, y1, w) in [(560, 470, 670, 330, 20), (900, 470, 878, 340, 18), (1120, 450, 1070, 375, 18)]:
         if y1 < rid(x1) + 12:
             y1 = rid(x1) + 12
-        wedge = [(x0 - w, y0), (x0 + w, y0), (x1 + 2, y1), (x1 - 2, y1)]
-        pr.poly("K", wedge, 0.55 if not night else 0.6)
-        pr.poly("R", wedge, 0.25 if not night else 0.0)
-        pr.poly("Y", wedge, 0.2 if not night else 0.0)
+        wedge = [(x0 - w, y0), (x0 + w, y0), (x1 + 3, y1), (x1 - 3, y1)]
+        pr.poly("K", wedge, 0.3 if not night else 0.45)
+        pr.poly("R", wedge, 0.06 if not night else 0.0)
+        pr.poly("Y", wedge, 0.04 if not night else 0.0)
+        pr.poly("B", wedge, 0.22 if not night else 0.6)
 
     # ---- the forested ridge across the lake: dark green with fir spires on its crest ----------
     p3, b3 = layer(L[3], 2.0)
