@@ -330,4 +330,5 @@ ex.add_sprites(mk.summit_plume((1446, 214), length=170), z="hero")
 | `summit_plume(summit, length=150, direction=1, period=7.2, amp=0.06)` | a low wedge of angular snow tongues that breathes about the summit end | `summit` = the tip in canvas px |
 
 The demo Fuji (`layers.py demo`, look `demo-motion`) uses all six; preview GIFs of each are in the
-night's `media/m-looks-motion-kit-*.gif`.
+night's `media/m-looks-motion-kit-*.gif`. Self-checks (each helper's promise on a synthetic scene, plus
+validate-all on assets/looks): `uv run --with pillow --with numpy python tools/looks/test_motion_kit.py`.
