@@ -86,10 +86,11 @@ def _quad(p):
 
 # ---------------------------------------------------------------- banana (segmented, torn fronds)
 def _frond(s, x, y, ang, ln, droop, wd, R, g, lit, torn=0.45):
-    """One banana frond: a midrib curving out and down, carrying segments on both sides; some segments are torn
-    apart to the rib (a slit), the upper half of the blade lit, the lower half mid/shade, the midrib pale."""
+    """One banana frond: a midrib curving out and down carrying a broad oblong blade (blunt tip); each half blade is
+    ONE shape whose outer edge is torn in 1-3 places by V slits running in to the rib (the wind-torn leaves of a real
+    plant), the upper half lit, the lower half mid/shade, the midrib pale. (c3: per-segment quads read as palm pleats)"""
     ca, sa = math.cos(ang), math.sin(ang)
-    n = 9
+    n = 16
     cen = []
     for k in range(n + 1):
         t = k / n
@@ -98,26 +99,27 @@ def _frond(s, x, y, ang, ln, droop, wd, R, g, lit, torn=0.45):
         cen.append((px, py))
     up_ink = R[0] if lit else R[1]
     lo_ink = R[1] if lit else R[2]
-    for k in range(n):
-        (ax, ay), (bx, by) = cen[k], cen[k + 1]
-        t0, t1 = k / n, (k + 1) / n
-        dx, dy = bx - ax, by - ay
-        dl = math.hypot(dx, dy) or 1.0
-        nx, ny = dy / dl, -dx / dl          # normal pointing "up" from the rib (for a frond going right)
-        if ca < 0:
-            nx, ny = -nx, -ny
-        w0 = wd * math.sin(math.pi * min(1.0, 0.08 + t0 * 0.95)) ** 0.55
-        w1 = wd * math.sin(math.pi * min(1.0, 0.08 + t1 * 0.95)) ** 0.55
-        for side, ink in ((1, up_ink), (-1, lo_ink)):
-            tear = g.random() < torn and 0 < k < n - 1
-            # a torn segment: its outer edge pulls back along the rib and slants, opening a slit to the rib
-            sh0 = 0.28 * dl if tear else 0.0
-            sh1 = -0.05 * dl
-            ox0 = ax + side * nx * w0 + dx / dl * sh0
-            oy0 = ay + side * ny * w0 + dy / dl * sh0
-            ox1 = bx + side * nx * w1 * g.uniform(0.85, 1.05) + dx / dl * sh1
-            oy1 = by + side * ny * w1 * g.uniform(0.85, 1.05) + dy / dl * sh1
-            s.p(_quad([(ax, ay), (bx, by), (ox1, oy1), (ox0, oy0)]), ink)
+    for side, ink in ((1, up_ink), (-1, lo_ink)):
+        tears = set(k for k in range(3, n - 2) if g.random() < torn * 0.28)
+        outer = []
+        for k in range(n + 1):
+            t = k / n
+            a = cen[max(0, k - 1)]
+            b = cen[min(n, k + 1)]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            dl = math.hypot(dx, dy) or 1.0
+            nx, ny = dy / dl, -dx / dl
+            if ca < 0:
+                nx, ny = -nx, -ny
+            # oblong blade: full width for most of its length, rounding off at both ends (blunt tip)
+            w = wd * min(1.0, (t / 0.18)) ** 0.6 * min(1.0, ((1 - t) / 0.22)) ** 0.5
+            px, py = cen[k]
+            if k in tears:   # a V slit: the edge dives to near the rib, then springs back out, slightly offset
+                outer.append((px + side * nx * w * 0.12 - dx / dl * 1.5, py + side * ny * w * 0.12 - dy / dl * 1.5))
+                outer.append((px + side * nx * w * 0.95 + dx / dl * 2.0, py + side * ny * w * 0.95 + dy / dl * 2.0))
+            else:
+                outer.append((px + side * nx * w, py + side * ny * w))
+        s.p(path(cen + outer[::-1]), ink)
     # midrib: a thin tapering lens in the pale ink
     rib = [(px, py - 0.6) for px, py in cen] + [(px, py + 0.6) for px, py in cen[::-1]]
     s.p(path(rib), R[0] if not lit else mix(R[0], "#f4f0c8", 0.35))
@@ -150,7 +152,7 @@ def banana(s, x, y, h, R, D, seed, lx=-1, shadow=None):
         a = math.radians(adeg + g.uniform(-6, 6))
         ang = a if sd > 0 else math.pi - a
         lit = (sd < 0) == (lx < 0)
-        _frond(s, x, cy, ang, ln, droop * g.uniform(0.8, 1.2), ln * 0.29, R, g, lit, torn=g.uniform(0.12, 0.3))
+        _frond(s, x, cy, ang, ln, droop * g.uniform(0.8, 1.2), ln * 0.19, R, g, lit, torn=g.uniform(0.35, 0.65))
     # the young rolled leaf: a narrow upright spike
     s.p(path([(x - sw * 0.25, cy), (x + lx * 1.5, cy - h * 0.42), (x + sw * 0.35, cy)]), R[0])
 

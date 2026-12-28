@@ -150,14 +150,14 @@ def build(mode, W, H):
         ln = (belt_y - 20 - y0) * (rr_.uniform(0.4, 0.65) if short else rr_.uniform(0.85, 1.05))
         if ln > 30:
             lean = (x0 - sx) / 300.0 + rr_.uniform(-0.08, 0.08)
-            w = rr_.uniform(16, 38)
+            w = rr_.uniform(12, 46)
             lit_here = face_lit(x0, y0 + ln * 0.3)
             if lit_here:
-                crest = galib.mix(lit_col, mt["lit2"], rr_.uniform(0.45, 0.75))
-                flank = galib.mix(lit_col, far_col, rr_.uniform(0.55, 0.8))
+                crest = galib.mix(lit_col, mt["lit2"], rr_.uniform(0.3, 0.6))
+                flank = galib.mix(lit_col, far_col, rr_.uniform(0.4, 0.7))
             else:
-                crest = galib.mix(far_col, lit_col, rr_.uniform(0.18, 0.32))
-                flank = galib.mix(far_col, mt["deep"], rr_.uniform(0.4, 0.7))
+                crest = galib.mix(far_col, lit_col, rr_.uniform(0.14, 0.28))
+                flank = galib.mix(far_col, mt["deep"], rr_.uniform(0.3, 0.6))
             cs_, ls_, fs_ = [], [], []
             ph = rr_.uniform(0, 6)
             for k in range(13):
