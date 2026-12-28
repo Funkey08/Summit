@@ -137,16 +137,29 @@ def wombat(s, P, x, y, sz, facing=1):
 
 
 def kangaroo(s, P, x, y, sz, facing=-1):
-    """An eastern grey kangaroo sitting up: long tail on the ground, big feet, upright body, small head, tall ears."""
+    """An eastern grey kangaroo resting upright: a big haunch, long flat hind foot forward, a thick tapering tail
+    along the ground behind, slim chest, short forearms, a long-snouted head and tall ears (facing = +1 right)."""
     body, lit, dk = P.ink("stone", 2), P.ink("stone", 1), P.ink("stone", 3)
     f = facing
-    s.p(g.smooth_path([(x - 30 * sz * f, y), (x - 8 * sz * f, y - 4 * sz), (x + 10 * sz * f, y - 2 * sz), (x + 12 * sz * f, y)]), dk)  # tail+feet
-    s.p(g.smooth_path([(x - 4 * sz * f, y - 2 * sz), (x - 12 * sz * f, y - 22 * sz), (x - 6 * sz * f, y - 44 * sz), (x + 2 * sz * f, y - 52 * sz),
-                       (x + 8 * sz * f, y - 40 * sz), (x + 12 * sz * f, y - 18 * sz), (x + 10 * sz * f, y - 2 * sz)]), body)
-    s.p(g.smooth_path([(x - 8 * sz * f, y - 40 * sz), (x - 2 * sz * f, y - 50 * sz), (x + 4 * sz * f, y - 38 * sz), (x - 2 * sz * f, y - 24 * sz)]), lit)
-    s.p(g.smooth_path([(x + 0 * sz * f, y - 50 * sz), (x + 6 * sz * f, y - 60 * sz), (x + 14 * sz * f, y - 56 * sz), (x + 10 * sz * f, y - 48 * sz)]), body)
-    s.p(g.path([(x + 3 * sz * f, y - 58 * sz), (x + 2 * sz * f, y - 68 * sz), (x + 6 * sz * f, y - 59 * sz)]), dk)
-    s.p(g.path([(x + 7 * sz * f, y - 59 * sz), (x + 8 * sz * f, y - 69 * sz), (x + 10 * sz * f, y - 58 * sz)]), dk)
+
+    def X(u):
+        return x + u * sz * f
+    # tail: thick at the haunch, tapering along the ground behind
+    s.p(g.path([(X(-6), y - 10 * sz), (X(-40), y - 2 * sz), (X(-42), y), (X(-4), y)]), body)
+    # haunch + body: wide at the bottom, slim chest, leaning forward
+    s.p(g.smooth_path([(X(-14), y), (X(-16), y - 16 * sz), (X(-8), y - 32 * sz), (X(2), y - 46 * sz), (X(9), y - 48 * sz),
+                       (X(10), y - 36 * sz), (X(6), y - 22 * sz), (X(12), y - 8 * sz), (X(10), y)]), body)
+    s.p(g.smooth_path([(X(-10), y - 6 * sz), (X(-12), y - 18 * sz), (X(-4), y - 28 * sz), (X(0), y - 18 * sz), (X(-2), y - 6 * sz)]), lit)
+    # long hind foot forward along the ground
+    s.p(g.path([(X(-2), y), (X(22), y - 1 * sz), (X(22), y + 2.5 * sz), (X(-2), y + 2.5 * sz)]), dk)
+    # short forearm hanging from the chest
+    s.p(g.path([(X(7), y - 36 * sz), (X(10), y - 36 * sz), (X(14), y - 26 * sz), (X(11), y - 25 * sz)]), dk)
+    # head with a long snout, and two tall ears
+    s.p(g.smooth_path([(X(2), y - 46 * sz), (X(4), y - 54 * sz), (X(10), y - 56 * sz), (X(20), y - 52 * sz), (X(20), y - 49 * sz),
+                       (X(10), y - 47 * sz)]), body)
+    s.circle(X(21), y - 50.5 * sz, 1.6 * sz, dk)
+    s.p(g.path([(X(4), y - 54 * sz), (X(1), y - 66 * sz), (X(7), y - 56 * sz)]), dk)
+    s.p(g.path([(X(8), y - 56 * sz), (X(7), y - 67 * sz), (X(11), y - 56 * sz)]), dk)
 
 
 def rosella(s, x, y, sz, facing=1, night=False):
