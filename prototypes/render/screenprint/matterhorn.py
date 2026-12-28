@@ -112,24 +112,24 @@ def scene(pr, tod, d):
         pr.poly("B", north, 1.0)
         pr.poly("Y", north, 0.0)
         pr.poly("R", north, 0.18)
-    # snow: paper ledges on the east face (a lattice, not a cap), blue-white bands on the north face
-    for i, (yy, x_l, x_r, t) in enumerate([(sy + 28, -14, 0, 6), (sy + 70, -30, 10, 7), (sy + 120, -52, 30, 8), (sy + 170, -78, 52, 8),
-                                           (sy + 225, -100, 70, 9), (sy + 285, -130, 82, 10)]):
+    # snow: a few paper ledges on the east face of uneven spacing, length and slant (an even stack of six read as a
+    # ladder at thumbnail size), blue-white bands on the north face
+    for i, (yy, x_l, x_r, t, sl) in enumerate([(sy + 30, -14, 0, 6, 10), (sy + 92, -36, 18, 9, 16), (sy + 116, -44, -14, 5, 6),
+                                               (sy + 214, -96, 66, 11, 22), (sy + 248, -110, 20, 6, 8)]):
         # ledge across the east face: thin slanted paper strip, clipped to the face by construction
         xl = sx + x_l + 6
         xr = sx + x_r + (34 + i * 10) * 0.6 - 30
         if xr <= xl + 8:
             xr = xl + 20
-        pts = [(xl, yy), (xr, yy + 10), (xr - 6, yy + 10 + t), (xl + 4, yy + t + 2)]
+        pts = [(xl, yy), (xr, yy + sl), (xr - 6, yy + sl + t), (xl + 4, yy + t + 2)]
         for k in ("B", "R", "Y"):
             pr.poly(k, pts, 0.0 if not night else (1.0 if k == "R" else 0.0))
         if tod == "dawn":
             pr.poly("R", pts, 0.3)
     # north-face snow bands (shade tint over paper)
-    for i, (y0, h) in enumerate([(sy + 60, 12), (sy + 130, 16), (sy + 200, 16), (sy + 275, 18)]):
-        xa = sx + 30 + i * 18
-        Lb = 120 + i * 40
-        top_e = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in sp.densify([(xa, y0), (xa + Lb, y0 + Lb * 0.42)], 6)]
+    for i, (y0, h, Lb, sl) in enumerate([(sy + 64, 12, 110, 0.42), (sy + 168, 20, 190, 0.36), (sy + 262, 14, 150, 0.48)]):
+        xa = sx + 30 + i * 22
+        top_e = [(x, max(y, sp.ridge_y(L[2], x) + 2)) for x, y in sp.densify([(xa, y0), (xa + Lb, y0 + Lb * sl)], 6)]
         pts = top_e + [(xa - 4, y0 + h)]
         for k in ("B", "R", "Y", "K"):
             pr.poly(k, pts, 0.0)
@@ -211,12 +211,14 @@ def scene(pr, tod, d):
         Lr = rng.uniform(80, 300)
         for k in ("B", "R", "Y"):
             pr.rect(k, x0, y, x0 + Lr, y + 1.8, 0.0 if not night else 0.3)
-    if night:
-        for i in range(8):
-            y = LIP + 10 + i * 9
-            w = 22 - i * 1.5
-            pr.rect("B", 1150 - w, y, 1150 + w, y + 2.2, 0.0)
-            pr.rect("Y", 1150 - w, y, 1150 + w, y + 2.2, 1.0)
+    if night:  # the chalet's light on the water: a few uneven, offset glints (an even stack read as a ladder)
+        grng = random.Random(23)
+        for i, dy in enumerate([10, 21, 27, 44, 58]):
+            y = LIP + dy
+            w = grng.uniform(5, 16) * (1 - i / 8)
+            cx_ = 1150 + grng.uniform(-14, 14)
+            pr.rect("B", cx_ - w, y, cx_ + w, y + 1.6, 0.0)
+            pr.rect("Y", cx_ - w, y, cx_ + w, y + 1.6, 0.85)
 
     # ---- near ground (0.1-3.2 km): Riffelhorn left (held low for the title), Gornergrat slope right
     p3 = sp.ridge_points(L[3], 4)
