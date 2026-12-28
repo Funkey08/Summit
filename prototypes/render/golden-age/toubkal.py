@@ -89,7 +89,7 @@ def build(mode, W, H):
     if c["moon"]:
         moon = c["moon"]
         stars(s, random.Random(47), 280, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
 
     # ---- the massif: dark grey-brown rock, shaded spur by spur (light from the right), snow in couloirs and ledges
@@ -274,8 +274,8 @@ def build(mode, W, H):
 
     if c["lamp"]:
         # designed night: the Kasbah and Aroumd lit, the massif moonlit from the right
-        s.circle(kx, ky - 22, 60, s.rgrad([(0, c["lamp"], 0.28), (1, c["lamp"], 0)], kx, ky - 22, 60))
-        s.circle(1120, 610, 120, s.rgrad([(0, c["lamp"], 0.12), (1, c["lamp"], 0)], 1120, 610, 120))
+        __import__("galib").glow(s, kx, ky - 22, 60, c["lamp"], 0.28)
+        __import__("galib").glow(s, 1120, 610, 120, c["lamp"], 0.12)
     return s.text()
 
 

@@ -146,7 +146,7 @@ def build(mode, W, H):
     if c["moon"]:
         moon = c["moon"]
         stars(s, random.Random(53), 280, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
 
     # ---- the escarpment (far): pale granite crest, buttresses of varied width shaded on their left, snow lying in
@@ -286,9 +286,9 @@ def build(mode, W, H):
         # designed night: a line of headlamps climbing the Mountaineers' route toward the crest, and a camper's light
         for k in range(6):
             hx, hy = 1046 - k * 7, 452 - k * 24
-            s.circle(hx, hy, 6, s.rgrad([(0, c["lamp"], 0.5), (1, c["lamp"], 0)], hx, hy, 6))
+            __import__("galib").glow(s, hx, hy, 6, c["lamp"], 0.5)
             s.circle(hx, hy, 1.6, c["lamp"])
-        s.circle(1180, 742, 26, s.rgrad([(0, c["lamp"], 0.3), (1, c["lamp"], 0)], 1180, 742, 26))
+        __import__("galib").glow(s, 1180, 742, 26, c["lamp"], 0.3)
         s.rect(1170, 734, 18, 9, c["road_sh"])
         s.rect(1174, 736, 4, 3, c["lamp"])
     return s.text()

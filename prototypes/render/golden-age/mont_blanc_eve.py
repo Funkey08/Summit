@@ -106,7 +106,7 @@ def build(mode, W, H):
     if mode == "night":
         moon = (768, 236)  # eve c4: app (780, 70), high over the summit, halo right of app x 640 (title area clear)
         stars(s, random.Random(21), 260, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
 
     # ---- the massif: data ridge raised about its foot; needles left of x 560 stay dark granite
@@ -328,7 +328,7 @@ def build(mode, W, H):
     s.rect(mi - 5, my_ - 8, 10, 9, c["rock_sh"])
     s.rect(mi - 1, my_ - 22, 2, 14, c["rock_sh"])
     if c["win"]:
-        s.circle(mi, my_ - 4, 10, s.rgrad([(0, c["win"], 0.6), (1, c["win"], 0)], mi, my_ - 4, 10))
+        __import__("galib").glow(s, mi, my_ - 4, 10, c["win"], 0.6)
 
     nmark = s.mark()
     # ---- the near slope of the Aiguilles Rouges (gneiss slabs, grass, snow patches), pressed down
