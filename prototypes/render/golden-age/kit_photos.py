@@ -129,10 +129,13 @@ def boulder(svg, x, y, w, h, I, seed, light=-1, sink=0.18, lichen=True, tufts=No
     if len(top_plane) >= 2:
         a, b = top_plane[0], top_plane[-1]
         svg.p(path(top_plane + [(b[0] - w * 0.08, b[1] + h * 0.18), (a[0] + w * 0.12 + light * w * 0.05, a[1] + h * 0.22)]), I["lit"])
-    # crack: a short tapering wedge from the top edge into the body (never a stick through the stone)
+    # crack: a short zigzag wedge from the top edge into the body, tapering (never a straight stick through the stone)
     cx = x + g.uniform(-0.05, 0.25) * w
     cy0 = hi + h * 0.1
-    svg.p(path([(cx - 1.6, cy0), (cx + 1.6, cy0), (cx - w * 0.05 + 1.2, cy0 + h * 0.5), (cx - w * 0.05 - 1.2, cy0 + h * 0.5)]), I["deep"])
+    cw = min(1.6, max(0.9, w * 0.012))
+    j1, j2 = g.uniform(0.03, 0.07) * w, g.uniform(-0.06, -0.02) * w
+    svg.p(path([(cx - cw, cy0), (cx + cw, cy0), (cx + j1 + cw * 0.7, cy0 + h * 0.2), (cx + j1 + j2 + cw * 0.4, cy0 + h * 0.42),
+                (cx + j1 + j2, cy0 + h * 0.45), (cx + j1 - cw * 0.5, cy0 + h * 0.2)]), I["deep"])
     if lichen and w > 30:
         for _ in range(g.randint(2, 3)):
             lx = x + g.uniform(-0.35, 0.3) * w
@@ -222,8 +225,10 @@ def cotton_grass(svg, x, y, h, I, seed, n=5, spread=26, light=-1):
         hx, hy = tx + d * r * 0.4, ty + r * 0.4
         svg.p(smooth_path([(tx - d * r * 0.6, ty - r * 0.5), (tx + d * r * 1.2, ty - r * 1.0), (hx + d * r * 1.9, hy + r * 0.6),
                            (hx + d * r * 1.3, hy + r * 2.6), (hx + d * r * 0.1, hy + r * 1.8), (tx - d * r * 0.9, ty + r * 0.6)]), I["head2"])
-        svg.p(smooth_path([(tx - d * r * 0.7, ty - r * 0.4), (tx + d * r * 0.9, ty - r * 1.15), (hx + d * r * 1.5, hy + r * 0.2),
-                           (hx + d * r * 0.9, hy + r * 1.9), (tx - d * r * 0.4, ty + r * 0.6)]), I["head"])
+        # c2 (2x crops: one smooth tear-drop read as a white spoon): the tuft is a cluster of small fluffy lobes of
+        # uneven size hanging off the tip, the lowest one wispy
+        for (ox, oy, rr) in [(-0.2, -0.3, 0.95), (0.8, -0.4, 0.8), (1.2, 0.6, 0.75), (0.35, 0.75, 0.85), (1.0, 1.6, 0.55)]:
+            svg.p(blob(tx + d * r * ox, ty + r * oy, r * rr, r * rr * 0.85, g, n=7, jitter=0.25), I["head"])
 
 
 def path_strip(svg, pts, w0, w1, ink, edge=None):
