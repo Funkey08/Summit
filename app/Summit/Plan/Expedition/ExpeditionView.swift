@@ -56,7 +56,7 @@ struct ExpeditionView: View {
                             .accessibilityHidden(true)
                             .transition(.opacity)
                     }
-                    PlanTicket(darkInk: darkInk, open: $ticketOpen)
+                    PlanTicket(darkInk: darkInk, open: $ticketOpen, compact: geo.size.height < 780)
                         .padding(.leading, Layout.margin)
                         .padding(.bottom, Layout.ticketInset)
                 }
@@ -383,6 +383,8 @@ struct PlanTicket: View {
     /// Dark print ink (bright scene behind) or cream (dark scene).
     var darkInk: Bool = true
     @Binding var open: Bool
+    /// A short window: the open sheet takes its compact size.
+    var compact = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focus: Field?
@@ -400,7 +402,7 @@ struct PlanTicket: View {
     var body: some View {
         Group {
             if open {
-                PlanSheet { setOpen(false); focus = nil }
+                PlanSheet(compact: compact) { setOpen(false); focus = nil }
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 28)))
             } else {
                 foldedLine
@@ -591,6 +593,8 @@ struct PrintedDurations: View {
 /// one in print ink on a 1 pt rule, the others in pencil grey. The accent is used twice:
 /// the chosen duration's rule and Begin.
 struct PlanSheet: View {
+    /// The window is short (1100 x 720): a narrower sheet with tighter lines.
+    var compact = false
     var fold: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -601,11 +605,13 @@ struct PlanSheet: View {
     static let paper = Color(hex: 0xF8F1E4)
     static let print = Color(hex: 0x2B2F3A)
     static let pencil = Color(hex: 0x6A645C)
-    /// The sheet's outer width; the label column; one typed line's height.
-    static let width: CGFloat = 600
-    static let labelWidth: CGFloat = 92
-    static let lineHeight: CGFloat = 32
-    static let margin: CGFloat = 40
+    /// The sheet's outer width, its side margin, the label column, one typed line's height
+    /// and the gap between typed choices.
+    private var width: CGFloat { compact ? 548 : 588 }
+    private var margin: CGFloat { compact ? 32 : 40 }
+    private var labelWidth: CGFloat { compact ? 82 : 90 }
+    private var lineHeight: CGFloat { compact ? 27 : 30 }
+    private var gap: CGFloat { compact ? 12 : 14 }
 
     var body: some View {
         let m = model.planMountain
@@ -616,8 +622,8 @@ struct PlanSheet: View {
                 .foregroundStyle(Self.pencil)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 6)
-            rule.padding(.top, 18).padding(.bottom, 8)
+                .padding(.top, compact ? 2 : 4)
+            rule.padding(.top, compact ? 12 : 16).padding(.bottom, compact ? 4 : 6)
 
             line("Task") { taskField }
             line("Duration") { durationWords }
@@ -629,13 +635,13 @@ struct PlanSheet: View {
                 }
             }
 
-            rule.padding(.top, 10)
-            footer.padding(.top, 14)
+            rule.padding(.top, compact ? 6 : 8)
+            footer.padding(.top, compact ? 10 : 12)
         }
-        .padding(.horizontal, Self.margin)
-        .padding(.top, 30)
-        .padding(.bottom, 26)
-        .frame(width: Self.width, alignment: .leading)
+        .padding(.horizontal, margin)
+        .padding(.top, compact ? 22 : 28)
+        .padding(.bottom, compact ? 18 : 22)
+        .frame(width: width, alignment: .leading)
         .background(Rectangle().fill(Self.paper))
         // An offset paper shadow, no blur.
         .background(Rectangle().fill(Color.black.opacity(0.22)).offset(x: 7, y: 7))
@@ -645,7 +651,7 @@ struct PlanSheet: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: compact ? 0 : 2) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Planning the climb").kickerStyle(Self.pencil, size: 10)
                 Spacer(minLength: 12)
@@ -668,7 +674,7 @@ struct PlanSheet: View {
                 .accessibilityHint("Hides the settings")
             }
             Text("Itinerary")
-                .font(Typo.body(30, .semibold))
+                .font(Typo.body(compact ? 25 : 28, .semibold))
                 .foregroundStyle(Self.print)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -716,12 +722,12 @@ struct PlanSheet: View {
             Text(label)
                 .font(Typo.body(13))
                 .foregroundStyle(Self.pencil)
-                .frame(width: Self.labelWidth, alignment: .leading)
+                .frame(width: labelWidth, alignment: .leading)
                 .accessibilityHidden(true)
             value()
             Spacer(minLength: 0)
         }
-        .frame(minHeight: Self.lineHeight)
+        .frame(minHeight: lineHeight)
     }
 
     /// A typed choice: the chosen word in print ink on a rule (the accent for the duration),
@@ -763,7 +769,7 @@ struct PlanSheet: View {
     }
 
     private var durationWords: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
+        HStack(alignment: .firstTextBaseline, spacing: gap) {
             ForEach(Durations.all, id: \.self) { (d: Int) in
                 word("\(d)", on: d == model.plan.minutes, accent: true, help: "\(d) minutes", label: "\(d) minutes") {
                     withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { model.selectDuration(d) }
@@ -791,7 +797,7 @@ struct PlanSheet: View {
     }
 
     private func setOffWords(_ m: Mountain) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
+        HStack(alignment: .firstTextBaseline, spacing: gap) {
             ForEach(TimeOfDay.allCases, id: \.self) { (t: TimeOfDay) in
                 word(t.label, on: model.look.timeOfDay == t, help: setOffHelp(m, t), label: t.label) {
                     setLook { $0.timeOfDay = t }
@@ -805,7 +811,7 @@ struct PlanSheet: View {
     private func seasonWords(_ m: Mountain) -> some View {
         let usual: Season = SeasonRule.typical(for: m)
         let shown: Season = model.look.shownSeason(for: m)
-        return HStack(alignment: .firstTextBaseline, spacing: 14) {
+        return HStack(alignment: .firstTextBaseline, spacing: gap) {
             ForEach(Season.allCases, id: \.self) { (s: Season) in
                 let help: String = s == usual ? "\(s.lookLabel), the season of the real climb" : s.lookLabel
                 word(s.lookLabel, on: shown == s, help: help, label: s.lookLabel) {
