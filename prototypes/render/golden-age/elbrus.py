@@ -1,11 +1,17 @@
-"""Mount Elbrus from the Azau valley, as a golden-age travel poster (eve c2).
+"""Mount Elbrus from the Peak of Three Seas crest above Azau, as a golden-age travel poster (night 2026-12-28, slot 3,
+cycle 5: rebuilt on galib from the photos; last evening's poster.py meadow/forest version replaced).
 
-Run: export GA_OUT=<night>/renders/golden-age; nice uv run --with numpy --with pillow --with skia-python python elbrus.py
-References: references/elbrus/notes.md (twin snow domes of equal height on a wide saddle, a dark lava-and-ash lower
-half, the Azau cable car with red cabins, the Bochki barrel huts, pine and birch in the Azau valley), ref-2 (the
-domes from the south), ref-6 (Azau pines); _culture/notes.md (Balkar stone houses with metal roofs, horsemen in
-papakha and burka). Poster licence: the viewpoint is lowered into the Azau glade so the valley's pines, a Balkar
-farmstead and horses join the domes; the domes are drawn large (the mountain is the hero).
+Run: export GA_OUT=/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age
+     nice uv run --with numpy --with pillow --with skia-python python elbrus.py
+References: references/elbrus/notes.md (near: a dark scree crest of broken volcanic rock with flat angular slabs, a
+cairn of stacked slabs, old snow patches, no vegetation but lichen and moss campion; middle: the Azau trough filled
+with cloud, the dark Azaubashi ridge, the black-brown lava south slopes with the Mir station, the Garabashi "Bochki"
+barrel huts and Priyut 11; far: the twin snow domes of almost equal height on a wide saddle, a dark lava-and-ash
+lower half), ref-1 (domes, shaded east faces, crevassed glacier on the left, snow line in lobes), ref-2 (clean white
+summits, deep blue sky), ref-4 (angular dark slabs and old snow on the crest). _culture/notes.md: red gondolas, the
+barrel huts, a red piste-basher, choughs, a lammergeier, Caucasian tur, the Russian tricolour, Intourist posters.
+Elbrus is climbed at night: headlamps on the south route above the Barrels. Moving parts marked: clouds, birds,
+flag, lights, headlamps, stars, gondola, snowcat.
 """
 import math
 import os
@@ -13,251 +19,280 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import Svg, path, smooth_path, stars, render_all, cumulus
+import galib as g  # noqa: E402
+from poster import smooth_path  # noqa: E402
 
-PAL = {
-    "noon": dict(
-        sky=[(0, "#13348a"), (0.55, "#3270c2"), (1, "#a8cbe8")],
-        snow="#fbfbf8", snow_sh="#bfcbe6", snow_mid="#e2e9f5", crown="#4a3a38",
-        lava="#4a3c3a", lava2="#3a2e30", ash="#6e5a4e", streak="#d6deee",
-        far_hill="#5c6a5a", meadow="#a7a24e", meadow2="#8c8a3e", meadow3="#75743a",
-        pine="#24382c", pine2="#1a2a22", birch="#e3b23e", birch2="#b8842a", trunk="#e8e2d4",
-        wall="#9a8c7a", wall2="#7a6c5c", roof=["#3f7a5a", "#a8442e", "#4a6a9a"], win=None,
-        cable="#2a2a2a", cabin="#c8302a", horse=["#6a3e24", "#2a1e18", "#c8b8a0"], burka="#1e1a1c", light="left"),
-    "night": dict(
-        sky=[(0, "#050822"), (0.6, "#151a4e"), (1, "#2e3472")],
-        snow="#d6dcf6", snow_sh="#7c84c0", snow_mid="#aab2e0", crown="#1a1a36",
-        lava="#16162e", lava2="#101026", ash="#1e1e3a", streak="#5a62a0",
-        far_hill="#121430", meadow="#22244a", meadow2="#1c1e40", meadow3="#161836",
-        pine="#0b0d24", pine2="#08091c", birch="#2e2c48", birch2="#22203c", trunk="#4a4a72",
-        wall="#2a2c52", wall2="#1e2044", roof=["#1c2a3c", "#2a1e34", "#1e2440"], win="#ffcf6a",
-        cable="#0a0a1c", cabin="#3a2440", horse=["#14142c", "#0c0c22", "#2a2a4a"], burka="#0a0a1c", light="left"),
-    "dusk": dict(
-        sky=[(0, "#202a6c"), (0.5, "#5e4e9a"), (0.85, "#de8e96"), (1, "#f4bc8e")],
-        snow="#ffd8c0", snow_sh="#a890c4", snow_mid="#f2c0b4", crown="#3a2634",
-        lava="#2e2232", lava2="#241a28", ash="#4a3440", streak="#c4a0b8",
-        far_hill="#3a3048", meadow="#a8784e", meadow2="#8c6044", meadow3="#6e4a3c",
-        pine="#1e2030", pine2="#16182a", birch="#e0903a", birch2="#a05a2a", trunk="#d8c0b0",
-        wall="#8a6a68", wall2="#6a4e54", roof=["#3a5a52", "#984030", "#4a5280"], win="#ffd27a",
-        cable="#1c1420", cabin="#b8382e", horse=["#5a3424", "#241a1a", "#b09888"], burka="#1a1418", light="left"),
+PEAK = "elbrus"
+WEST = (880.0, 174.0)   # West summit (5,642 m): the focal point at 55 % of the width
+EAST = (1166.0, 184.0)  # East summit (5,621 m)
+# skyline hand-traced from ref-1/ref-2 (the wide "M": two broad rounded domes, a saddle ~70 units down, long shoulders)
+PROFILE = [(-10, 528), (140, 500), (300, 462), (430, 418), (540, 366), (640, 304), (720, 250), (780, 212),
+           (830, 188), (880, 174), (926, 180), (966, 200), (1000, 226), (1022, 240), (1048, 238), (1078, 220),
+           (1112, 198), (1140, 187), (1166, 184), (1200, 190), (1250, 210), (1320, 248), (1400, 296), (1480, 344),
+           (1560, 388), (1640, 424)]
+# the south route (design units): Barrels -> Priyut 11 -> Pastukhov rocks -> traverse under the East dome -> saddle
+# -> West dome
+ROUTE = [(1300, 540), (1264, 484), (1226, 430), (1186, 374), (1138, 322), (1088, 288), (1046, 264), (1004, 246),
+         (962, 216), (920, 192), (882, 178)]
+
+_ROCK_DAY = ["#7a6662", "#5a4846", "#3e3236", "#2a2228"]     # black-brown lava and ash (ref-1)
+_STONE_DAY = ["#8e847e", "#665c5c", "#4a4246", "#322c32"]    # the crest's dark grey-brown schist (ref-4)
+OVER = {
+    "noon": dict(rock=_ROCK_DAY, stone=_STONE_DAY, sky=["#173f94", "#3a72c0", "#8db6de", "#d8e6ee"]),
+    "night": dict(sky=["#090a2c", "#1a1a56", "#2e2c6e", "#463e84"]),           # navy-violet
+    "dawn": dict(rock=[g.mix(c, "#9a5a78", 0.3) for c in _ROCK_DAY],
+                 stone=[g.mix(c, "#9a5a78", 0.3) for c in _STONE_DAY]),
 }
 
 
-def dome_ridge():
-    """Skyline of the two domes (West left, East right, saddle between), sampled every 8 units."""
-    pts = []
-    for x in range(-20, 1641, 8):
-        # two broad rounded humps (Gaussian bells) on a wide base cone; the saddle about a third of their height down
-        # eve c3: a flatter-topped profile (exponent 2.4, not a Gaussian) so the domes read broad, not as bells
-        west_g = math.exp(-abs((x - 760) / 170.0) ** 2.4)
-        east_g = math.exp(-abs((x - 1080) / (170.0 if x < 1080 else 235.0)) ** 2.4)  # long east shoulder
-        base = 640 - 180 * math.exp(-((x - 920) / 650.0) ** 2)
-        pts.append((x, base - 230 * west_g - 236 * east_g))
-    return pts
+def _lin(x):
+    for (xa, ya), (xb, yb) in zip(PROFILE, PROFILE[1:]):
+        if xa <= x <= xb:
+            return ya + (yb - ya) * (x - xa) / (xb - xa)
+    return PROFILE[0][1] if x < PROFILE[0][0] else PROFILE[-1][1]
+
+
+# c5: the traced polyline smoothed by a moving average (cosine easing between close vertices made stair-steps)
+_TOP = {x: sum(_lin(x + d) for d in range(-36, 37, 4)) / 19.0 for x in range(-60, 1700, 2)}
+
+
+def top(x):
+    x0 = int(math.floor(x / 2.0) * 2)
+    x0 = max(-60, min(1696, x0))
+    t = (x - x0) / 2.0
+    return _TOP[x0] * (1 - t) + _TOP[x0 + 2] * t
+
+
+def snow_line(x):
+    """Summer snow line (~3,900 m): higher on the lava ribs, lower in the glacier (Bolshoi Azau, left)."""
+    return 500 + 22 * math.sin(x / 140.0 + 0.6) + 12 * math.sin(x / 61.0) - 26 * math.exp(-((x - 420) / 160.0) ** 2)
+
+
+def slab(s, x, y, w, h, lit, front, rng, lt=-1):
+    """One flat angular slab: a lit top plane and a shaded front, tilted a little (ref-4)."""
+    a = rng.uniform(-0.18, 0.18)
+    t0 = (x, y)
+    t1 = (x + w * 0.55, y - h * 0.38 + a * w * 0.3)
+    t2 = (x + w, y - h * 0.08 + a * w * 0.5)
+    t3 = (x + w * 0.42, y + h * 0.22)
+    s.p(g.path([t0, t1, t2, (t2[0] - 2, t2[1] + h * 0.55), (x + w * 0.38, y + h * 0.82), (x + 2, y + h * 0.5)]), front)
+    s.p(g.path([t0, t1, t2, t3]), lit)
+
+
+def snow_patch(s, P, x, y, w, rng):
+    """Old snow lying in a hollow: a flat-bottomed lens with a scalloped top and a shaded underside."""
+    hgt = w * rng.uniform(0.16, 0.22)
+    top_ = [(x + w * t, y - hgt * math.sin(math.pi * t) ** 0.7 * rng.uniform(0.8, 1.0)) for t in (0, .2, .4, .6, .8, 1)]
+    s.p(smooth_path(top_ + [(x + w * 0.8, y + 4), (x + w * 0.2, y + 5)]), P.ink("snow", 1))
+    s.p(g.path([(x + w * 0.12, y), (x + w * 0.9, y - 1), (x + w * 0.78, y + 4), (x + w * 0.22, y + 5)]),
+        P.ink("snow", 2))
 
 
 def build(mode, W, H):
-    c = PAL[mode]
-    s = Svg(W, H)
-    s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 700))
-    if mode == "night":
-        moon = (1240, 170)
-        stars(s, random.Random(31), 260, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
-        s.circle(*moon, 42, "#fbf3d6")
-    elif mode == "noon":
-        cumulus(s, 1220, 230, 150, 52, 7, "#ffffff", "#d0dcee", light=-1, flat=0.35, aspect=1.4)
+    P = g.palette(mode, **OVER[mode])
+    s = g.Svg(W, H)
+    lt = -1 if P["light"] == "left" else 1
+    night = P.night
+    g.sky(s, P, horizon=700)
+    moon = (700, 110)   # c5: right of the title box, on the lit side
+    if night:
+        g.night_sky(s, P, seed=23, n=190, ymax=520, moon_xy=moon,
+                    avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80 or y > top(x) - 8
+                    or (x < 620 and y < 340 and int(x * 7 + y) % 3 != 0))
+    else:
+        # the banner cloud streaming east off the East dome (wind; ref-1), low and long, never a round puff
+        g.cloud(s, P, 1440, 150, 360, 34, seed=12, name="banner-cloud", light=lt)
 
-    # ---- the twin domes: smooth white mass over a dark lava base
-    rid = dome_ridge()
-    md = path(rid + [(1640, 900), (-20, 900)])
-    s.p(md, c["lava"])
-    mc = s.clip(md)
-    s.add(f'<g clip-path="url(#{mc})">')
-    # snow mantle: everything above a gently waving snow line (broad cosine lobes, calm)
-    sl = [(x, 560 + 22 * math.sin(x / 90.0) + 14 * math.sin(x / 37.0 + 1)) for x in range(-20, 1641, 10)]
-    snow_d = smooth_path([(-20, 0)] + sl + [(1640, 0)])
-    s.p(snow_d, c["snow"])
-    sc_ = s.clip(snow_d)
-    s.add(f'<g clip-path="url(#{sc_})">')
-    # the saddle's broad south slope: one solid mid-tone trough falling from the saddle and widening (breaks the
-    # plain lit field; edges smooth, no translucent overlay)
-    s.p("M925,300 C900,360 860,440 800,560 C860,580 1000,585 1090,560 C1020,460 960,380 925,300 Z", c["snow_mid"])
-    # shade (lit from the left): the West dome's east face is only a wedge on the saddle slope under the skyline;
-    # the East dome carries one broad shaded east face (two equal lit lobes read as a pair of bulbs)
-    rid_pts = [p for p in rid if 760 <= p[0] <= 935]
-    s.p(smooth_path(rid_pts + [(940, 300), (918, 350), (880, 336), (830, 292), (790, 258)]), c["snow_sh"])
-    s.p(f"M1084,226 C1170,280 1240,420 1226,700 L1700,700 L1700,226 Z", c["snow_sh"])
-    # the West dome's dark rock crown and the East dome's outcrops (anchored at the skyline)
-    s.p(path([(726, 250), (744, 238), (770, 232), (792, 240), (800, 254), (782, 254), (770, 266), (750, 260), (736, 266)]), c["crown"])
-    def _sky(xq):  # eve c3: outcrops seated on the (reshaped) skyline, tops clipped by the dome
-        return min(rid, key=lambda p: abs(p[0] - xq))[1]
-    for (x0, w, h) in [(1128, 30, 26), (1166, 26, 24), (1196, 22, 30)]:
-        y0 = _sky(x0) - 3
-        s.p(path([(x0, y0), (x0 + w, y0 + 4), (x0 + w * 0.7, y0 + h), (x0 + w * 0.2, y0 + h * 0.8)]), c["crown"])
+    # ---- the far ridge of the Main Caucasus at the left edge (pale, low contrast, under the hero's west flank)
+    far = [(x, 548 - 60 * math.exp(-((x - 140) / 120.0) ** 2) - 30 * math.exp(-((x - 330) / 80.0) ** 2)
+            + 6 * math.sin(x / 23.0)) for x in range(-10, 520, 6)]
+    s.p(g.path(far + [(520, 720), (-10, 720)]), P.ink("far", 1))
+    s.p(g.path([(x, y - 1) for x, y in far] + [(x, y + 18 + 8 * math.sin(x / 37.0)) for x, y in far[::-1]]),
+        P.ink("far", 0) if not night else P.ink("snow", 2))
+
+    # ---- Elbrus: the dark lava-and-ash body, the snow mantle with blunt lobes
+    sky_line = [(x, top(x)) for x in range(-10, 1650, 4)]
+    hero = sky_line + [(1650, 1030), (-10, 1030)]
+    s.p(g.path(hero), P.ink("rock", 1))
+    hc = s.clip(g.path(hero))
+    s.add(f'<g clip-path="url(#{hc})">')
+    g.cliff_face(s, lambda x: snow_line(x) - 10, 140, 1640, lambda x: 1030, P.ink("rock", 1), P.ink("rock", 2),
+                 seed=8, light=lt, n=5, dip=0.06, beds=1)
+    # grey moraine ridges low on the slope (paler ash, broad shapes)
+    for (xa, xb, y0) in [(560, 900, 640)]:
+        s.p(smooth_path([(xa, y0 + 30), (xa + (xb - xa) * 0.3, y0 - 6), (xa + (xb - xa) * 0.7, y0 + 2),
+                         (xb, y0 + 34), (xa + (xb - xa) * 0.5, y0 + 40)]), P.ink("rock", 0))
+    cap = g.snow_edge(s, top, -10, 1650, lambda x: max(16.0, snow_line(x) - top(x)), P.ink("snow", 0), seed=6,
+                      lobe=(90, 170), maxamp=24)
+    cc = s.clip(g.path(cap))
+    s.add(f'<g clip-path="url(#{cc})">')
+    # the lower snow slope one step under the domes (the domes keep the purest white): a wavy terrace line
+    low = [(x, 372 + 30 * math.sin(x / 170.0 + 1.2) + 10 * math.sin(x / 53.0)) for x in range(-10, 1660, 10)]
+    s.p(smooth_path(low + [(1660, 760), (-10, 760)]), P.ink("snow", 1))
+    # the Bolshoi Azau glacier on the left: crevasse bands as broad blue arcs (ice), calm and few
+    for k, (cx, cy, w) in enumerate([(330, 470, 150), (470, 430, 130), (250, 500, 110), (600, 410, 90)]):
+        s.p(smooth_path([(cx - w / 2, cy + 6), (cx, cy - 4), (cx + w / 2, cy + 8), (cx + w / 2 - 6, cy + 15),
+                         (cx, cy + 6), (cx - w / 2 + 6, cy + 14)]), P.ink("ice", 1))
+    # West dome: only a saddle wedge on its east side (shade), broad and blunt (c5: a pointed tongue read as a drip)
+    wedge = [(x, top(x)) for x in range(920, 1040, 4)] + [(1044, 268), (1026, 300), (992, 306), (968, 270),
+                                                            (946, 222)]
+    s.p(g.path(wedge), P.ink("snow", 2))
+    # East dome: one broad shaded east face (zigzag terminator down to the snow line)
+    face = [(EAST[0] + 2, EAST[1] - 4), (EAST[0] + 16, EAST[1] + 56), (EAST[0] + 6, EAST[1] + 120),
+            (EAST[0] + 40, EAST[1] + 190), (EAST[0] + 30, EAST[1] + 260), (EAST[0] + 70, 560), (1700, 560),
+            (1700, 60)]
+    s.p(g.path(face), P.ink("snow", 2))
+    # the shaded face's lower half one step deeper (ref-1: the east flank's blue shadow under the ridge)
+    s.p(g.path([(EAST[0] + 120, 330), (EAST[0] + 96, 400), (EAST[0] + 130, 470), (EAST[0] + 112, 560), (1700, 560),
+                (1700, 300), (1400, 296)]), P.ink("snow", 3))
+    # (c5: a separate Pastukhov rock island read as a floating blob: the rocks show in the snow-edge bays instead)
     s.add("</g>")
-    # eve c4 (lead: the lava band is plain): the band's sunlit facets -- under each dome's lit face a broad zone of
-    # paler ash scree whose lower edge waves and whose right edge falls along the fall line (lit from the left,
-    # like the snow faces above); the shaded sides stay dark lava (thin ledges read as worms, so: big shapes)
-    def _sly(x):
-        return 560 + 22 * math.sin(x / 90.0) + 14 * math.sin(x / 37.0 + 1)
-    for (xa, xb, drop, ph) in [(-20, 770, 56, 0.4)]:  # a second zone under the East dome read as a pasted box
-        top_ = [(x, _sly(x) + 2) for x in range(xa, xb + 1, 8)]
-        bot_ = [(x, _sly(x) + drop + 10 * math.sin(x / 47.0 + ph) + 6 * math.sin(x / 19.0 + ph))
-                for x in range(xa, xb - 60, 8)]
-        s.p(path(top_ + [(xb - 60, _sly(xb - 60) + drop + 18)] + bot_[::-1]), c["ash"])
-    # lava base: a darker ash band low down (snow-streak posts dropped: they read as hanging sticks)
-    s.p(smooth_path([(-20, 640), (300, 620), (700, 650), (1100, 630), (1640, 646), (1640, 700), (-20, 700)]), c["lava2"])
     s.add("</g>")
 
-    # ---- cable car: from the valley at the right up to the Mir station and the Bochki barrel huts on the slope
-    mir = (1290, 616)
-    bochki = (1150, 592)
-    if mode == "night":
-        __import__("galib").glow(s, mir[0], mir[1] - 10, 40, c["win"], 0.35)
-    # Mir station: a blocky 2-3 storey concrete-and-glass building
-    s.rect(mir[0] - 26, mir[1] - 22, 52, 22, "#b8b8b0" if mode == "noon" else c["wall"])
-    s.rect(mir[0] - 26, mir[1] - 22, 52, 5, "#6a7a8a" if mode == "noon" else c["wall2"])
+    # ---- the huts on the south slope: Priyut 11 on the snow, the Bochki (Garabashi) on a levelled shelf, Mir lower
+    lights = []
+    px, py = 1246, 446   # Priyut 11 / Diesel hut: a three-storey stone hut
+    s.p(g.path([(px - 26, py + 6), (px + 24, py + 6), (px + 18, py + 10), (px - 20, py + 10)]), P.ink("snow", 2))
+    s.rect(px - 18, py - 20, 34, 24, P.ink("stone", 1))
+    s.rect(px + (5 if lt < 0 else -18), py - 20, 13, 24, P.ink("stone", 2))
+    s.p(g.path([(px - 21, py - 20), (px + 19, py - 20), (px + 12, py - 29), (px - 14, py - 29)]), P.ink("tin", 1))
+    for wx in (px - 12, px - 3):
+        s.rect(wx, py - 13, 5, 4, P["win"])
+        lights.append((wx + 2, py - 11))
+    # the Bochki: barrel huts lying on a levelled ash shelf, lit tops, shaded bellies, a contact shadow
+    bx, by = 1300, 548
+    s.p(smooth_path([(bx - 74, by + 10), (bx - 40, by - 2), (bx + 30, by - 4), (bx + 78, by + 8), (bx + 10, by + 16)]),
+        P.ink("rock", 0))
+    rg = random.Random(5)
+    for k, (dx, dy) in enumerate([(-50, 2), (-24, -1), (2, -2), (28, 0), (54, 4), (-36, 12), (-8, 11), (20, 12)]):
+        x0, y0 = bx + dx, by + dy
+        s.p(g.path([(x0 - 11, y0 + 1), (x0 + 12, y0 + 1), (x0 + 10, y0 + 4), (x0 - 9, y0 + 4)]), P.ink("rock", 3))
+        s.p(f"M{x0 - 11},{y0 - 9} L{x0 + 11},{y0 - 9} A4,5 0 0 1 {x0 + 11},{y0} L{x0 - 11},{y0} "
+            f"A4,5 0 0 1 {x0 - 11},{y0 - 9} Z", P.ink("tin", 2))
+        s.rect(x0 - 11, y0 - 9, 22, 4.2, P.ink("tin", 0))
+        if k % 3 != 1:
+            s.rect(x0 - 2, y0 - 4, 4, 3, P["win"])
+            lights.append((x0, y0 - 2))
+    # a red piste-basher on the snow above the Barrels (marked: it crawls)
+    with g.mark(s, "snowcat", "trains"):
+        sx_, sy_ = 1226, 506
+        s.rect(sx_ - 16, sy_ - 6, 32, 7, P.ink("rock", 3))
+        s.rect(sx_ - 12, sy_ - 16, 22, 10, "#c8302a" if not night else g.mix("#c8302a", "#1a1e52", 0.6))
+        s.rect(sx_ - 8, sy_ - 14, 9, 5, P["win"] if night else "#e8eef4")
+        s.rect(sx_ + 10, sy_ - 9, 10, 4, P.ink("tin", 1))
+    # Mir station: two-three storey concrete and glass on a rock step, the gondola line falling to Azau (lower right)
+    mx, my = 1452, 622
+    s.p(smooth_path([(mx - 60, my + 10), (mx - 20, my - 2), (mx + 40, my - 2), (mx + 70, my + 12), (mx, my + 18)]),
+        P.ink("rock", 2))
+    s.rect(mx - 32, my - 28, 64, 28, P.ink("stone", 0) if not night else P.ink("wall", 2))
+    s.rect(mx + (10 if lt < 0 else -32), my - 28, 22, 28, P.ink("stone", 1) if not night else P.ink("wall", 3))
+    s.rect(mx - 34, my - 32, 68, 5, P.ink("slate", 2))
     for k in range(4):
-        s.rect(mir[0] - 20 + k * 12, mir[1] - 14, 7, 6, c["win"] or "#5a6a7a")
-    # Bochki: barrel huts lying on a levelled rock shelf (rounded cylinders, lit top, a ground shadow)
-    s.p(smooth_path([(bochki[0] - 60, bochki[1] + 6), (bochki[0] - 20, bochki[1] - 2), (bochki[0] + 40, bochki[1] - 4),
-                     (bochki[0] + 70, bochki[1] + 6), (bochki[0], bochki[1] + 12)]), c["lava2"])
-    for k, (dx, dy) in enumerate([(-38, 0), (-12, -4), (14, -2), (40, -5), (-24, 9), (4, 8)]):
-        bx, by = bochki[0] + dx, bochki[1] + dy
-        body = "#d8d4cc" if mode == "noon" else c["wall"]
-        s.p(f"M{bx - 10},{by - 12} L{bx + 10},{by - 12} A5,6 0 0 1 {bx + 10},{by} L{bx - 10},{by} A5,6 0 0 1 {bx - 10},{by - 12} Z", body)
-        s.rect(bx - 10, by - 6, 20, 6, "#9a968c" if mode == "noon" else c["wall2"])
-        if c["win"] and k % 2 == 0:
-            s.rect(bx - 2, by - 10, 4, 4, c["win"])
-    # the cable line falls toward the valley at the lower right; pylons on the slope
-    line = [(mir[0] + 20, mir[1] - 20), (1600, 760)]
-    s.add(f'<path d="M{line[0][0]},{line[0][1]} Q1440,{mir[1] + 30} {line[1][0]},{line[1][1]}" stroke="{c["cable"]}" stroke-width="1.6" fill="none"/>')
-    for (px, py, ph) in [(1380, 640, 40), (1500, 700, 56)]:
-        s.p(path([(px - 6, py), (px - 1.5, py - ph), (px + 1.5, py - ph), (px + 6, py)]), c["cable"])
-        s.rect(px - 8, py - ph - 3, 16, 3, c["cable"])
-    for (gx, gy) in [(1335, 600), (1455, 661)]:
-        s.add(f'<path d="M{gx},{gy} L{gx},{gy + 8}" stroke="{c["cable"]}" stroke-width="1.4"/>')
-        s.rect(gx - 9, gy + 8, 18, 14, c["cabin"])
-        s.rect(gx - 6, gy + 11, 12, 5, c["win"] or "#e8eef4")
+        s.rect(mx - 26 + k * 13, my - 20, 8, 6, P["win"])
+        if k != 2:
+            lights.append((mx - 22 + k * 13, my - 17))
+    # pylons and the gondola up to the Barrels and down to Azau (red cabins)
+    for (qx, qy, qh) in [(1378, 586, 34), (1560, 700, 46)]:
+        s.p(g.path([(qx - 6, qy), (qx - 1.6, qy - qh), (qx + 1.6, qy - qh), (qx + 6, qy)]), P.deep("rock"))
+        s.rect(qx - 9, qy - qh - 3, 18, 3.4, P.deep("rock"))
+    g.cable_car(s, P, (mx + 30, my - 30), (1650, 742), cabins=(0.45,), sag=0.04, cabin=14, body="#c8302a",
+                name="gondola-azau")
+    g.cable_car(s, P, (bx + 70, by - 8), (mx - 30, my - 30), cabins=(0.5,), sag=0.03, cabin=12, body="#2a4aa8",
+                name="gondola-mir")
 
-    # ---- the Azau valley: a dark pine forest band with birch gold, then the glade
-    fr = random.Random(4)
-    ftop = []
-    x = -20.0
-    while x < 1650:
-        ftop.append((x, 700 + 10 * math.sin(x / 120.0)))
-        ftop.append((x + 9, 700 + 10 * math.sin(x / 120.0) - fr.uniform(22, 44)))
-        x += 18
-    s.p(path(ftop + [(1650, 1100), (-20, 1100)]), c["pine"])
-    # a nearer, darker tier of spires below the first (depth in the forest band instead of one flat wall)
-    ftop2 = []
-    x = -20.0
-    while x < 1650:
-        base2 = 752 + 8 * math.sin(x / 90.0 + 1)
-        ftop2.append((x, base2))
-        ftop2.append((x + 11, base2 - fr.uniform(26, 50)))
-        x += 22
-    s.p(path(ftop2 + [(1650, 1100), (-20, 1100)]), c["pine2"])
-    for k in range(0):  # birch blobs dropped (read as balls stuck on the forest top)
-        bx = fr.uniform(60, 1560)
-        by = 730 + fr.uniform(-4, 10)
-        cumulus(s, bx, by - 20, 26, 20, k, c["birch"], c["birch2"], light=-1, flat=0.25, aspect=0.8)
-    # meadow glade with a lane
-    s.p(smooth_path([(-20, 790), (400, 770), (900, 784), (1300, 772), (1650, 790)], close=False) + " L1650,1100 L-20,1100 Z", c["meadow"])
-    s.p(smooth_path([(-20, 880), (500, 866), (1100, 884), (1650, 870)], close=False) + " L1650,1100 L-20,1100 Z", c["meadow2"])
-    s.p(smooth_path([(-20, 960), (700, 950), (1650, 958)], close=False) + " L1650,1100 L-20,1100 Z", c["meadow3"])
-    s.p("M560,1100 C600,960 720,860 900,800 L920,802 C760,870 680,960 680,1100 Z", c["meadow3"])
+    # ---- the Azaubashi ridge beyond the trough: dark ash-brown, one lit plane on its left-facing slopes, old snow
+    # in two gullies; its right end dives into the valley cloud (no cut end)
+    def az(x):
+        return 610 + 0.10 * x + 14 * math.sin(x / 70.0) + 8 * math.sin(x / 29.0 + 2) + 0.0009 * max(0.0, x - 640) ** 2
+    azr = [(x, az(x)) for x in range(-10, 1100, 6)] + [(1100, 900), (-10, 900)]
+    s.p(g.path(azr), P.ink("rock", 2))
+    ac = s.clip(g.path(azr))
+    s.add(f'<g clip-path="url(#{ac})">')
+    lit_pl = [(x, az(x) - 1) for x in range(-10, 520, 6)] + [(520, az(520) + 14), (380, 700), (240, 760), (-10, 800)]
+    s.p(g.path(lit_pl), P.ink("rock", 1))
+    for (xg, yg, w) in [(230, 650, 44), (560, 700, 38)]:
+        s.p(g.path([(xg - w / 2, yg - 4), (xg + w / 2, yg + 2), (xg + w * 0.3, yg + 10), (xg - w * 0.3, yg + 6)]),
+            P.ink("snow", 1) if not night else P.ink("snow", 2))
+    s.add("</g>")
 
-    # ---- a Balkar farmstead: stone houses with metal roofs, a hay stack, birches between
-    def house(x, y, w, h, roof, shade_right=True):
-        s.rect(x, y - h, w, h, c["wall"])
-        s.rect(x + w * 0.68, y - h, w * 0.32, h, c["wall2"])
-        s.p(path([(x - 5, y - h + 1), (x + w + 5, y - h + 1), (x + w - 6, y - h - h * 0.5), (x + 6, y - h - h * 0.5)]), roof)
-        s.rect(x + w * 0.15, y - h * 0.62, w * 0.14, h * 0.3, c["win"] or "#3a3030")
-        s.rect(x + w * 0.42, y - h * 0.62, w * 0.14, h * 0.3, c["win"] or "#3a3030")
-    s.p(smooth_path([(940, 812), (1010, 800), (1150, 802), (1210, 814), (1080, 822)]), c["meadow2"])
-    house(980, 810, 70, 40, c["roof"][0])
-    house(1070, 806, 90, 48, c["roof"][1])
-    house(1180, 818, 56, 34, c["roof"][2])
-    if c["win"]:
-        __import__("galib").glow(s, 1110, 790, 120, c["win"], 0.14)
-    # hay stack
-    s.p("M1240,822 C1240,790 1270,782 1282,800 C1290,806 1292,816 1290,822 Z", c["birch2"] if mode != "night" else c["meadow3"])
-    # birches at the glade's edge beside the farmstead (white trunks, gold autumn crowns, grounded) and a rail fence
-    for (bx, by, h) in [(1250, 840, 120), (1300, 850, 150), (1352, 842, 110), (880, 822, 96)]:
-        s.p(path([(bx - 3, by), (bx + 3, by), (bx + 1.5, by - h * 0.75), (bx - 1.5, by - h * 0.75)]), c["trunk"])
-        cumulus(s, bx, by - h * 0.74, h * 0.26, h * 0.3, int(bx), c["birch"], c["birch2"], light=-1, flat=0.25, aspect=0.75)
-        s.p(smooth_path([(bx - 16, by + 1), (bx, by - 2), (bx + 22, by + 1), (bx + 4, by + 4)]), c["meadow3"])
-    fence = c["horse"][1] if mode != "night" else c["pine2"]
-    for k in range(6):
-        fx = 1100 + k * 40
-        fy = 880 + k * 4
-        s.rect(fx - 1.5, fy - 26, 3, 26, fence)
-    s.add(f'<path d="M1100,{880 - 20} L{1100 + 5 * 40},{880 + 20 - 20}" stroke="{fence}" stroke-width="2.4"/>')
-    s.add(f'<path d="M1100,{880 - 10} L{1100 + 5 * 40},{880 + 20 - 10}" stroke="{fence}" stroke-width="2.4"/>')
-    # horses grazing in the glade, a horseman in papakha and burka
-    def horse(x, y, sc, col, flip=False):
-        f = -1 if flip else 1
-        s.add(f'<g transform="translate({x},{y}) scale({sc * f},{sc})">')
-        s.p("M-22,-30 C-22,-40 -10,-42 8,-42 C18,-42 22,-38 22,-30 L20,-22 C6,-20 -10,-20 -20,-22 Z", col)
-        s.p("M14,-40 C20,-50 26,-58 32,-60 L38,-54 C34,-50 26,-44 22,-34 Z", col)
-        s.p("M30,-61 L42,-54 L40,-49 L33,-52 Z", col)
-        for lx in (-18, -13, 12, 17):
-            s.rect(lx, -23, 3.2, 23, col)
-        s.p("M-22,-36 C-30,-30 -30,-20 -27,-12 L-25,-12 C-26,-20 -25,-28 -20,-32 Z", c["horse"][1])
-        s.add("</g>")
-    horse(520, 900, 1.25, c["horse"][0])
-    horse(640, 884, 1.05, c["horse"][1], flip=True)
-    horse(330, 930, 1.4, c["horse"][2] if mode == "noon" else c["horse"][0])
-    # the horseman (papakha hat, felt burka cloak) beside the near horse
-    hx, hy = 420, 936
-    s.p(path([(hx - 14, hy), (hx - 8, hy - 52), (hx + 8, hy - 52), (hx + 14, hy)]), c["burka"])
-    s.circle(hx, hy - 58, 7, "#c89a78" if mode == "noon" else c["burka"])
-    s.p(path([(hx - 9, hy - 62), (hx + 9, hy - 62), (hx + 8, hy - 74), (hx - 8, hy - 74)]), "#ece6da" if mode == "noon" else c["wall2"])
-    # a tall pine framing the right edge (Pinus sylvestris hamata: flat-topped crown in layers, orange upper trunk)
-    # a grey schist outcrop in the left of the glade with two Caucasian tur (heavy back-curved horns; bigger than
-    # true), lit from the left with a shade side and a ground shadow
-    rock = {"noon": ("#8a8478", "#6a645a"), "night": ("#2a2c50", "#1c1e40"), "dusk": ("#7a5a5a", "#5a4048")}[mode]
-    ox, oy = 150, 872
-    s.p(smooth_path([(ox - 90, oy + 6), (ox - 20, oy - 4), (ox + 80, oy - 2), (ox + 120, oy + 8), (ox + 10, oy + 14)]), c["meadow3"])
-    s.p(path([(ox - 80, oy + 4), (ox - 62, oy - 40), (ox - 20, oy - 62), (ox + 30, oy - 58), (ox + 70, oy - 30), (ox + 100, oy + 6)]), rock[0])
-    s.p(path([(ox + 30, oy - 58), (ox + 70, oy - 30), (ox + 100, oy + 6), (ox + 18, oy + 6), (ox + 22, oy - 30)]), rock[1])
-    tur = {"noon": ("#7a5a3a", "#4a3422"), "night": ("#141430", "#0c0c22"), "dusk": ("#5a3a2e", "#30201c")}[mode]
+    # ---- the Azau trough filled with afternoon cloud (one belt edge to edge, its body hidden by the near crest)
+    g.belt(s, P, 694, x0=-60, x1=1660, h=30, seed=9, light=lt, fill_to=800, name="azau-cloud")
 
-    def tur_(x, y, sc, flip):
-        f = -1 if flip else 1
-        s.add(f'<g transform="translate({x},{y}) scale({sc * f},{sc})">')
-        s.p("M-16,-22 C-16,-30 -6,-32 8,-31 C16,-30 19,-26 18,-20 L16,-14 C4,-12 -8,-12 -14,-14 Z", tur[0])
-        for lx in (-13, -9, 10, 14):
-            s.rect(lx, -15, 2.6, 15, tur[1])
-        s.p("M14,-30 L24,-36 L28,-30 L20,-24 Z", tur[0])                      # head
-        s.p("M22,-36 C20,-46 10,-50 4,-44 C10,-46 16,-42 19,-34 Z", tur[1])    # horn curving back
-        s.add("</g>")
-    tur_(ox - 18, oy - 59, 1.3, False)
-    tur_(ox + 58, oy - 38, 1.0, False)
-    # a lammergeier soaring past the East dome and two choughs (the notes' birds; bigger than true)
-    bird = {"noon": "#2a2226", "night": "#0a0a1c", "dusk": "#241a22"}[mode]
-    for (bx, by, sc) in [(1180, 360, 1.6), (1090, 410, 0.7), (1130, 395, 0.6)]:
-        s.p(f"M{bx - 16 * sc},{by - 2 * sc} Q{bx - 7 * sc},{by - 7 * sc} {bx},{by} Q{bx + 7 * sc},{by - 7 * sc} {bx + 16 * sc},{by - 3 * sc} "
-            f"Q{bx + 7 * sc},{by - 3 * sc} {bx},{by + 3 * sc} Q{bx - 7 * sc},{by - 2 * sc} {bx - 16 * sc},{by - 2 * sc} Z", bird)
-    # (a tall framing pine at the right edge was dropped: a bare pole cut by the frame, its crown against the dome)
-    return s.text()
-    tx, ty = 1520, 1000
-    s.p(f"M{tx - 9},{ty + 30} L{tx - 5},{ty - 330} L{tx + 5},{ty - 330} L{tx + 10},{ty + 30} Z", "#8a4a2a" if mode == "noon" else c["pine2"])
-    for (dx, dy, rx, ry) in [(-60, -330, 110, 32), (40, -370, 120, 34), (-20, -420, 100, 30), (70, -280, 80, 24), (-90, -250, 70, 22)]:
-        rr = random.Random(int(dx * 7 + dy))
-        top = [(tx + dx - rx, ty + dy + ry * 0.3)]
-        for k in range(1, 8):
-            t = k / 8
-            top.append((tx + dx - rx + 2 * rx * t, ty + dy - ry * math.sin(math.pi * t) ** 0.6 * rr.uniform(0.75, 1.05)))
-        top.append((tx + dx + rx, ty + dy + ry * 0.3))
-        s.p(smooth_path(top, close=False) + f" L{tx + dx + rx * 0.7:.1f},{ty + dy + ry * 0.5:.1f} L{tx + dx - rx * 0.7:.1f},{ty + dy + ry * 0.55:.1f} Z", c["pine"])
+    # ---- the near scree crest (3,479 m): dark broken volcanic rock, flat angular slabs, old snow, a cairn
+    def crest(x):   # c5: raised (the belt's flat body showed under it; a bigger foreground frames the domes)
+        return 712 + 0.012 * x + 20 * math.sin(x / 210.0 + 0.4) + 5 * math.sin(x / 47.0)
+    cr = [(x, crest(x)) for x in range(-10, 1620, 6)]
+    s.p(g.path(cr + [(1620, 1030), (-10, 1030)]), P.ink("stone", 2))
+    s.p(g.path([(x, y + 96 + 14 * math.sin(x / 90.0)) for x, y in cr] + [(1620, 1030), (-10, 1030)]),
+        P.ink("stone", 3))
+    # rusty scree aprons (ref-4: rust and purple-grey)
+    for (xa, w) in [(120, 220), (880, 260)]:
+        s.p(smooth_path([(xa, crest(xa) + 6), (xa + w * 0.5, crest(xa + w * 0.5) + 2), (xa + w, crest(xa + w) + 8),
+                         (xa + w * 0.7, crest(xa + w * 0.7) + 40), (xa + w * 0.25, crest(xa + w * 0.25) + 36)]),
+            g.mix(P.ink("stone", 2), P.ink("earth", 2), 0.55 if not night else 0.2))
+    for (x, w) in [(560, 120), (1060, 150), (1330, 100), (40, 110)]:
+        snow_patch(s, P, x, crest(x + w / 2) + 30, w, random.Random(int(x) + 1))
+    sr = random.Random(17)
+    for k in range(26):
+        x = sr.uniform(-10, 1560)
+        if 250 < x < 470:
+            continue     # room for the cairn
+        y = crest(x) + sr.uniform(10, 190)
+        w = sr.uniform(40, 96) * (0.7 + (y - 720) / 260)
+        slab(s, x, y, w, w * sr.uniform(0.34, 0.5), P.ink("stone", 1), P.ink("stone", 3 if y > crest(x) + 90 else 2),
+             sr, lt)
+    # moss campion cushions (the only flowers at 3,500 m), a few, noon/dawn only
+    if not night:
+        for (cx_, dy_) in [(720, 70), (1180, 100), (180, 110), (860, 160)]:
+            cy_ = crest(cx_) + dy_
+            s.p(smooth_path([(cx_ - 10, cy_), (cx_, cy_ - 7), (cx_ + 10, cy_), (cx_, cy_ + 2)]), "#c86a92")
+    # the cairn: stacked flat slabs narrowing upward, lit from the left, with the Russian tricolour on a pole
+    cx, cy = 360, crest(360) + 40
+    widths = [124, 108, 92, 76, 58, 40]
+    yy = cy
+    cg = random.Random(3)
+    for k, w in enumerate(widths):
+        hgt = cg.uniform(22, 30)
+        off = cg.uniform(-9, 9)
+        x0 = cx - w / 2 + off
+        s.p(g.path([(x0, yy), (x0 + 4, yy - hgt), (x0 + w - 2, yy - hgt + cg.uniform(-3, 3)), (x0 + w + 2, yy)]),
+            P.ink("stone", 2))
+        s.p(g.path([(x0 + 4, yy - hgt), (x0 + w - 2, yy - hgt), (x0 + w - 8, yy - hgt + 5), (x0 + 8, yy - hgt + 5)]),
+            P.ink("stone", 1))
+        s.p(g.path([(x0 + w * 0.66, yy - hgt + 5), (x0 + w - 6, yy - hgt + 5), (x0 + w + 2, yy), (x0 + w * 0.62, yy)]),
+            P.ink("stone", 3))
+        yy -= hgt - 1
+    with g.mark(s, "tricolour", "flags"):
+        fx, fy = cx + 2, yy - 70
+        s.rect(fx - 2, fy, 4, 74, P.deep("rock"))
+        fw, fh = 60, 39
+        s.rect(fx + 2, fy, fw, fh / 3, P["flag_white"])
+        s.rect(fx + 2, fy + fh / 3, fw, fh / 3, P["flag_blue"])
+        s.rect(fx + 2, fy + 2 * fh / 3, fw, fh / 3, P["flag_red"])
+    # two climbers resting on the crest (packs, poles), a third arriving
+    with g.mark(s, "climbers", "people"):
+        g.person(s, P, 640, crest(640) + 34, 58, coat="#c8302a" if not night else P.ink("wall", 2), light=lt)
+        g.person(s, P, 690, crest(690) + 30, 52, coat="#2a4aa8" if not night else P.ink("wall", 3), light=lt)
+        g.person(s, P, 1460, crest(1460) + 52, 48, coat="#e0b040" if not night else P.ink("wall", 2), light=lt)
+    # Caucasian tur on a slab at the right, heavy back-curved horns (bigger than true)
+    with g.mark(s, "tur", "animals"):
+        g.quadruped(s, P, 1240, crest(1240) + 4, 26, P.ink("wood", 1), "ibex", facing=-1, lit=P.ink("wood", 0))
+        g.quadruped(s, P, 1290, crest(1290) + 10, 21, P.ink("wood", 2), "ibex", facing=-1, lit=P.ink("wood", 1))
+    # birds: a lammergeier soaring over the saddle and choughs over the crest (bigger than true)
+    if not night:
+        g.birds(s, P, [(1010, 330), (720, 600), (752, 588), (786, 604)], name="choughs")
+    if night:
+        with g.mark(s, "hut-lights", "lights"):
+            for x, y in lights:
+                g.lamp(s, P, x, y, r=2.4)
+        g.headlamps(s, P, [(1270, 494), (1258, 476), (1240, 452), (1216, 418), (1204, 402), (1178, 366),
+                           (1160, 346)])
     return s.text()
 
 
 if __name__ == "__main__":
-    if "GA_OUT" not in os.environ:
-        sys.exit("export GA_OUT=<night>/renders/golden-age first")
-    t = render_all(build, "elbrus", "dusk", frame=(1.15, 700))  # the domes larger and right of centre (hero)
-    print("mean s", sum(t) / len(t))
+    if not os.environ.get("GA_OUT"):
+        sys.exit("export GA_OUT=/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age first")
+    if "2026-12-28" not in os.environ["GA_OUT"]:
+        sys.exit("GA_OUT must point at tonight's folder (2026-12-28)")
+    g.render_set(build, PEAK, hours=("noon", "night", "dawn"), wall_mode="noon", layers=True)
