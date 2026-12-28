@@ -387,7 +387,17 @@ class Scene:
         rect(img, wx - 1, wy - 1, wx + 2, wy + 2, P('steel', 0))
         # harbourfront wall
         rect(img, 0, WL - 3, W, WL, P('steel', 1) if not night else P('steel', 2))
-        rect(img, 0, WL - 3, W, WL - 2, P('slab', 2) if not night else P('slab', 1))
+        wn = vnoise(171)
+        for x in range(W):                                   # the quay's lit edge comes and goes (no ruled line)
+            if wn(x * 0.09) > 0.42:
+                put(img, x, WL - 3, P('slab', 2) if not night else P('slab', 1))
+        rect(img, 74, WL - 3, 100, WL - 1, P('green'))       # Tamar lawn down to the water
+        # Central Ferry Piers: long low pier halls with pale roofs and dark arched openings
+        for (a, b) in ((166, 182), (196, 210)):
+            rect(img, a, WL - 7, b, WL, P('slab', 1) if not night else P('slab', 2))
+            rect(img, a - 1, WL - 8, b + 1, WL - 6, P('ferry', 1) if not night else P('ferry', 2))
+            for x in range(a + 1, b - 1, 3):
+                rect(img, x, WL - 4, x + 2, WL, P('steel', 2) if not night else P('lit'))
         if night:                                            # promenade lamps along the Central waterfront
             for x in range(3, W, 7):
                 put(self.lights, x, WL - 3, P('lit'))
