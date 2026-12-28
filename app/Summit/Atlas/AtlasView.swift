@@ -391,6 +391,8 @@ struct RoutePanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.posterNamespace) private var posterNS
     @State private var cardHover = false
+    /// The hiker's point on the card's scene (to keep the slip off it).
+    @State private var cardHiker: CGPoint?
 
     static let card = CGSize(width: 236, height: 176)
 
@@ -405,13 +407,18 @@ struct RoutePanel: View {
                     // up: a flat offset shadow (no blur) that deepens as the card lifts on hover, the
                     // pointing hand, and a printed "Plan this climb" slip that turns accent.
                     let lifted = cardHover || model.snapshotCardHover
+                    // The slip sits bottom-left, or bottom-right when the hiker stands in that corner.
+                    let slipRight = cardHiker.map { $0.x < Self.card.width * 0.5 && $0.y > Self.card.height - 64 } ?? false
                     Button {
                         withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.42))) { model.poster = m.id }
                     } label: {
                         ScaledScene(renderSize: Self.card, scene: SceneHost(mountain: m, progress: 0, look: model.look))
+                            .onPreferenceChange(SceneHikerKey.self) { value in
+                                MainActor.assumeIsolated { if value != cardHiker { cardHiker = value } }
+                            }
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(alignment: .bottomLeading) {
-                                CardOpenSlip(lifted: lifted).padding(.leading, 10).padding(.bottom, 10)
+                            .overlay(alignment: slipRight ? .bottomTrailing : .bottomLeading) {
+                                CardOpenSlip(lifted: lifted).padding(.horizontal, 10).padding(.bottom, 10)
                             }
                     }
                     .buttonStyle(PressableStyle())

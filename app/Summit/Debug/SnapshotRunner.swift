@@ -267,6 +267,12 @@ enum SnapshotRunner {
             frames.append(("clip-16", { m in m.snapshotClipped = true; m.openPermitForPlan() }))
             shots = frames
         }
+        // SUMMIT_SNAPSHOT_CARDS=1: only the Atlas with each peak's card (the card slip vs hiker check).
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_CARDS"] != nil {
+            shots = freshModel().entries.map { e in
+                ("card-" + e.id, { m in m.tab = .atlas; m.atlasFocus = e.id; m.selectPeak(e.id) })
+            }
+        }
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
             let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]!.split(separator: ",").map(String.init)
             shots = shots.filter { s in only.contains { s.0.hasPrefix($0) } }

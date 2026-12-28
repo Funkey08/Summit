@@ -198,6 +198,7 @@ struct SceneHost: View {
                         }
                         .preference(key: SceneDiscsKey.self, value: SceneDiscsKey.discs(of: scene, size: geo.size))
                         .preference(key: SceneSummitKey.self, value: SceneSummitKey.summit(of: scene, size: geo.size))
+                        .preference(key: SceneHikerKey.self, value: SceneHikerKey.hiker(of: scene, size: geo.size))
                         .preference(key: SceneSkylineKey.self, value: SceneSkylineKey.skyline(of: scene, size: geo.size))
                         .preference(key: SceneCloudsKey.self,
                                     value: SceneCloudsKey.clouds(of: scene, assets: assets, size: geo.size,
@@ -291,6 +292,20 @@ struct SceneSummitKey: PreferenceKey {
         let k = size.width / vp.width
         let s = scene.trail.summit
         return CGPoint(x: (s.x - vp.minX) * k, y: (s.y - vp.minY) * k)
+    }
+}
+
+/// The hiker's point in the view's coordinates (nil when hidden), so a label on a small
+/// card can keep clear of it (the Atlas card's slip).
+struct SceneHikerKey: PreferenceKey {
+    static let defaultValue: CGPoint? = nil
+    static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) { value = nextValue() ?? value }
+
+    static func hiker(of scene: SceneModel, size: CGSize) -> CGPoint? {
+        let vp = scene.viewport
+        guard vp.width > 0, let h = scene.trail.hiker else { return nil }
+        let k = size.width / vp.width
+        return CGPoint(x: (h.x - vp.minX) * k, y: (h.y - vp.minY) * k)
     }
 }
 
