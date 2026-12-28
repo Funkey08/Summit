@@ -1,0 +1,379 @@
+"""Carstensz Pyramid (Puncak Jaya, 4,884 m) from the Lakes Valley base camp, as a golden-age travel poster.
+
+Run: GA_OUT=... nice uv run --with numpy --with pillow --with skia-python python carstensz.py
+References: references/carstensz/notes.md; ref-4 (the serrated, fluted crest: a long saw-toothed wall, the summit
+one tooth near its left end), ref-2 (pale limestone fluted into vertical ribs with black water streaks, tussock at
+its foot), ref-1/ref-3 (the valley closed by dark bare karst ridges, a tarn below the walls), ref-5 inset (base camp:
+coloured dome tents, a helicopter pad, a turquoise tarn). Culture (_culture/notes.md): expedition tents, helicopter
+drops, Dani porters with bilum string bags, the Indonesian red-and-white flag; no trees at 4,240 m, only tussock.
+The skyline is hand-traced from ref-4/notes (the data ridge, seen from 1.3 km, draws a smooth pyramid).
+Moving elements are separate groups: motion-mist, motion-birds, motion-flag, motion-rotor, motion-glints,
+motion-stars, motion-lights.
+"""
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from poster import Svg, path, smooth_path, stars, cloud_mass, rasterise, APP, WALL, OUT
+
+PAL = {
+    "noon": dict(
+        sky=[(0, "#1d4f9c"), (0.55, "#5d93cf"), (1, "#cfe0ea")],
+        wall="#b9bcc0", wall_sh="#8d929c", wall_lit="#e6e4dc", streak="#4a4c56", rust="#a88468",
+        ledge="#f2efe6", karst="#5a5c62", karst2="#46484f", karst_lit="#7e7f84",
+        scree="#a9a69e", scree_sh="#8a8880", moraine="#6e6c66",
+        floor="#7a7a3e", floor2="#646632", straw="#c8b46a", gravel="#b8b2a2", path="#c9c2ae",
+        tarn=[(0, "#7fb8b0"), (1, "#4f8e8c")], tarn_tint="#5aa29c", shore="#d6d0bc",
+        mist="#f6f6f2", mist_sh="#c9ced8",
+        tents=["#e07a22", "#f0c230", "#3f8a4a", "#d8452e"], tent_sh="#00000033",
+        heli="#d8d4cc", heli_sh="#8a8a8a", heli_band="#c8382c", glass="#2a3a4a",
+        person="#3a3030", bilum=["#c8382c", "#e0a830", "#3f7a4a"], flag=("#d42a2a", "#f6f4ee"), pole="#3a3434",
+        bird="#2c2a30", lamp=None, moon=None, light="left", glint="#e8f4f0"),
+    "night": dict(
+        sky=[(0, "#070b2c"), (0.6, "#18205a"), (1, "#36407e")],
+        wall="#8a90bc", wall_sh="#555c92", wall_lit="#c8cdea", streak="#272c5a", rust="#6a6a96",
+        ledge="#dfe2f6", karst="#1c1f46", karst2="#14163a", karst_lit="#2e3262",
+        scree="#5c6294", scree_sh="#454a80", moraine="#2a2e5c",
+        floor="#262a4e", floor2="#1e2244", straw="#4a4e78", gravel="#4a4e7a", path="#565a86",
+        tarn=[(0, "#3a4682"), (1, "#1c2452")], tarn_tint="#202a60", shore="#5a5e8c",
+        mist="#8a90c4", mist_sh="#5c6298",
+        tents=["#ffb84a", "#ffd36a", "#e6a84a", "#ff9c4a"], tent_sh="#00000055",
+        heli="#4a4e7c", heli_sh="#2e325e", heli_band="#4a2e50", glass="#141838",
+        person="#0e0e22", bilum=["#3a2440", "#4a4030", "#243a3a"], flag=("#4a2440", "#7a7ea8"), pole="#0e0e22",
+        bird=None, lamp="#ffcf6a", moon=(1420, 118), light="right", glint="#e9e6c8"),
+    "dawn": dict(
+        sky=[(0, "#2a3480"), (0.45, "#7a62a6"), (0.8, "#eca486"), (1, "#f8d29a")],
+        wall="#c8a49a", wall_sh="#8a7690", wall_lit="#f6c6a0", streak="#4e3e52", rust="#b0745a",
+        ledge="#ffe2c8", karst="#4a3a4c", karst2="#3a2e40", karst_lit="#6a5060",
+        scree="#a88a8c", scree_sh="#88707e", moraine="#5a4a56",
+        floor="#5e5a3a", floor2="#4c4832", straw="#d0a870", gravel="#a8908a", path="#c0a496",
+        tarn=[(0, "#e8b4a0"), (1, "#8a7a9a")], tarn_tint="#b08a98", shore="#d0b4a4",
+        mist="#ffe0c8", mist_sh="#c89aaa",
+        tents=["#e07a22", "#f0c230", "#3f8a4a", "#d8452e"], tent_sh="#00000033",
+        heli="#d8c4bc", heli_sh="#8a7a84", heli_band="#c03a30", glass="#3a3048",
+        person="#2e2428", bilum=["#c8382c", "#e0a830", "#3f7a4a"], flag=("#d42a2a", "#f6eee6"), pole="#2e2428",
+        bird="#2e2630", lamp=None, moon=None, light="left", glint="#fff0d8"),
+}
+
+# hand-traced crest (design px, 1600 wide) from ref-4 + notes: the wall's east end falls away to the left, the
+# summit is one tooth near the left of the climbing section, then a long, roughly level saw-toothed crest
+CREST = [(330, 470), (400, 420), (452, 380), (498, 350), (530, 318), (556, 326), (596, 276), (628, 286), (664, 244),
+         (694, 254), (728, 214), (760, 224), (796, 186), (826, 196), (858, 162), (888, 172), (918, 138), (944, 148),
+         (966, 114), (986, 100), (1004, 116), (1028, 106), (1054, 134), (1082, 126), (1112, 152), (1150, 144),
+         (1180, 168), (1214, 160), (1250, 184), (1290, 178), (1330, 202), (1370, 196), (1410, 222), (1460, 218),
+         (1510, 244), (1560, 240), (1610, 262)]
+FOOT = 560
+
+
+def mix(a, b, t):
+    pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{int(round(x + (y - x) * t)):02x}" for x, y in zip(pa, pb))
+
+
+def crest_y(x):
+    for (x0, y0), (x1, y1) in zip(CREST, CREST[1:]):
+        if x0 <= x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return CREST[-1][1] if x > CREST[-1][0] else CREST[0][1]
+
+
+def build(mode, W, H):
+    c = PAL[mode]
+    s = Svg(W, H)
+    lt = -1 if c["light"] == "left" else 1  # side the light comes from
+    m0 = s.mark()
+    s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 620))
+    if c["moon"]:
+        mx, my = c["moon"]
+        s.add('<g id="motion-stars">')
+        stars(s, random.Random(11), 230, 430,
+              avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or y > crest_y(x) - 8)
+        s.add("</g>")
+        s.circle(mx, my, 110, s.rgrad([(0, "#cfc9f0", 0.30), (1, "#cfc9f0", 0)], mx, my, 110))
+        s.circle(mx, my, 38, "#fbf3d6")
+
+    # ---- the wall: pale limestone, fluted into vertical ribs and gullies, black water streaks (ref-2, ref-4)
+    wd = path(CREST + [(1610, FOOT + 60), (330, FOOT + 60)])
+    s.p(wd, c["wall"])
+    wc = s.clip(wd)
+    s.add(f'<g clip-path="url(#{wc})">')
+    g = random.Random(5)
+    # gullies in shade: each tooth's shaded flank runs as a tapering groove all the way to the foot
+    for i in range(1, len(CREST) - 1):
+        x, y = CREST[i]
+        if y < CREST[i - 1][1] and y < CREST[i + 1][1]:
+            nb = CREST[i + 1] if lt < 0 else CREST[i - 1]
+            w = abs(nb[0] - x) * g.uniform(0.55, 0.8)
+            fx = x - lt * w * 0.25
+            s.p(path([(x, y - 2), (nb[0], nb[1] - 2), (nb[0] - lt * w * 0.1, FOOT + 60),
+                      (fx - lt * w * 0.55, FOOT + 60), (x - lt * 4, y + 60)]), c["wall_sh"])
+    # minor flutes between: narrow shade grooves of varied length starting under the crest
+    x = 360.0
+    while x < 1600:
+        top = crest_y(x) + g.uniform(18, 60)
+        ln = g.uniform(140, 420)
+        w = g.uniform(5, 13)
+        s.p(path([(x, top), (x + w, top + 10), (x + w * 0.7, min(FOOT + 60, top + ln)), (x + w * 0.2, min(FOOT + 60, top + ln * 0.9))]),
+            c["wall_sh"])
+        x += g.uniform(26, 58)
+    # lit rib crests: thin pale planes on the light side of the ribs, broad near the summit block
+    x = 380.0
+    while x < 1600:
+        top = crest_y(x) + g.uniform(4, 26)
+        ln = g.uniform(120, 360)
+        w = g.uniform(6, 16) * (1.5 if 880 < x < 1060 else 1.0)
+        s.p(path([(x, top), (x + w, top - 4), (x + w * 0.8, min(FOOT + 60, top + ln)), (x + w * 0.1, min(FOOT + 60, top + ln * 0.85))]),
+            c["wall_lit"])
+        x += g.uniform(40, 80)
+    # black water streaks: long thin dark stripes hanging from ledges, a few rust stains (ref-2)
+    for k in range(26):
+        x = g.uniform(380, 1580)
+        top = crest_y(x) + g.uniform(60, 220)
+        ln = g.uniform(90, 300)
+        w = g.uniform(3, 7)
+        col = c["rust"] if k % 6 == 0 else c["streak"]
+        s.p(path([(x, top), (x + w, top), (x + w * 0.6 + 2, min(FOOT, top + ln)), (x + 2, min(FOOT, top + ln * 0.95))]),
+            col, 'fill-opacity="0.85"')
+    # a few short broken ledges: lit steps only (a shaded underside read as floating shelves)
+    for (x0, y0, x1, y1) in []:  # ledges dropped: at poster scale they read as stray white dashes
+        segs = 9
+        for k in range(segs):
+            if g.random() < 0.45:
+                continue
+            ta, tb = k / segs, (k + g.uniform(0.3, 0.6)) / segs
+            ax, ay = x0 + (x1 - x0) * ta, y0 + (y1 - y0) * ta + g.uniform(-6, 6)
+            bx, by = x0 + (x1 - x0) * tb, ay + (y1 - y0) * (tb - ta)
+            s.p(path([(ax, ay), (bx, by), (bx - 4, by + 3), (ax + 3, ay + 3.5)]), c["ledge"])
+    s.add("</g>")
+
+    # ---- the scree apron at the foot: broad, low talus cones with rounded crowns that run up into the gullies
+    s.p(smooth_path([(300, 610), (420, 566), (560, 548), (720, 546), (900, 540), (1080, 546), (1260, 540), (1440, 548),
+                     (1610, 544), (1610, 660), (300, 660)]), c["scree"])
+    for (ax, ay, half) in [(560, 526, 190), (846, 516, 240), (1112, 520, 220), (1392, 530, 190)]:
+        fan = [(ax - half, 604), (ax - half * 0.6, 584), (ax - half * 0.3, 556), (ax - 24, ay + 6), (ax, ay),
+               (ax + 24, ay + 6), (ax + half * 0.3, 556), (ax + half * 0.6, 584), (ax + half, 604)]
+        s.p(smooth_path(fan, close=False) + " Z", c["scree"])
+        sh = [(ax + 4, ay + 1), (ax + 24, ay + 6), (ax + half * 0.3, 556), (ax + half * 0.6, 584), (ax + half, 604),
+              (ax + half * 0.3, 606), (ax + 10, ay + 40)] if lt < 0 else \
+             [(ax - 4, ay + 1), (ax - 24, ay + 6), (ax - half * 0.3, 556), (ax - half * 0.6, 584), (ax - half, 604),
+              (ax - half * 0.3, 606), (ax - 10, ay + 40)]
+        s.p(smooth_path(sh), c["scree_sh"])
+    # dark moraine and fallen blocks closing the valley head
+    s.p(smooth_path([(300, 616), (520, 600), (760, 606), (1000, 596), (1240, 604), (1610, 590)], close=False)
+        + " L1610,664 L300,664 Z", c["moraine"])
+    gb = random.Random(14)
+    for k in range(22):
+        bx, by = gb.uniform(330, 1300), gb.uniform(600, 640)
+        r = gb.uniform(4, 10)
+        s.p(path([(bx - r, by), (bx - r * 0.7, by - r * 0.8), (bx + r * 0.3, by - r), (bx + r, by - r * 0.3), (bx + r * 0.9, by)]),
+            c["scree"] if gb.random() < 0.5 else c["karst_lit"])
+
+    # ---- the valley sides: dark bare karst ridges and cliffs (ref-1, ref-3), nearer than the wall; bedded
+    # limestone in irregular broken steps, not even stripes
+    def karst(pts, seed, dip):
+        d = path(pts)
+        s.p(d, c["karst"])
+        kc = s.clip(d)
+        s.add(f'<g clip-path="url(#{kc})">')
+        gk = random.Random(seed)
+        xs = [p[0] for p in pts]
+        xa, xb = min(xs), max(xs)
+        y = min(p[1] for p in pts) + 20
+        while y < 680:
+            x = gk.uniform(xa - 60, xb - 80)
+            ln = gk.uniform(80, 260)
+            t = gk.uniform(5, 12)
+            s.p(path([(x, y), (x + ln, y + ln * dip), (x + ln - 8, y + ln * dip + t), (x + 10, y + t * 0.8)]),
+                c["karst_lit"] if gk.random() < 0.55 else c["karst2"])
+            y += gk.uniform(10, 26)
+        s.add("</g>")
+    karst([(-10, 336), (40, 322), (90, 330), (150, 352), (200, 346), (260, 376), (330, 418), (380, 446), (430, 490),
+           (480, 540), (560, 612), (620, 664), (-10, 664)], 8, 0.22)
+    karst([(1610, 430), (1566, 438), (1520, 468), (1470, 480), (1420, 516), (1370, 550), (1320, 590), (1270, 640),
+           (1250, 664), (1610, 664)], 12, -0.2)
+    mirror_src = s.since(m0)
+
+    # ---- mist wrapping the crest at the right (ref-4, ref-6): late-morning cloud against the face
+    s.add('<g id="motion-mist">')
+    # one mass lying ON the crest at the wall's west end (it hides the crest, so it never floats free)
+    # (the noon/night mist mass read as a floating flat-bottomed lens: dropped; the mornings are clear)
+    if mode == "dawn":
+        cloud_mass(s, 1500, 252, 360, 64, 23, c["mist"], c["mist_sh"], light=lt)
+    s.add("</g>")
+
+    # ---- the valley floor: olive tussock, straw tips, gravel flats
+    fl = smooth_path([(-10, 640), (300, 646), (620, 652), (900, 648), (1200, 652), (1610, 640)], close=False) \
+        + f" L1610,{H + 10} L-10,{H + 10} Z"
+    s.p(fl, c["floor"])
+    fcl = s.clip(fl)
+    s.add(f'<g clip-path="url(#{fcl})">')
+    g2 = random.Random(9)
+    # patches of straw-tipped tussock and darker wet moss: irregular lenses, wider and taller nearer
+    for k in range(60):
+        y = 650 + (g2.random() ** 1.3) * 380
+        x = g2.uniform(-60, 1620)
+        sc = 0.5 + (y - 650) / 200
+        w, h = g2.uniform(30, 90) * sc, g2.uniform(3, 6) * sc
+        col = c["straw"] if g2.random() < 0.45 else c["floor2"]
+        s.p(smooth_path([(x - w, y), (x - w * 0.4, y - h), (x + w * 0.3, y - h * 0.8), (x + w, y), (x + w * 0.2, y + h * 0.5),
+                         (x - w * 0.5, y + h * 0.4)]), col, 'fill-opacity="0.6"')
+    # a stream on gravel leaving the tarn toward the left (notes: streams on gravel flats)
+    s.p(smooth_path([(300, 736), (240, 770), (150, 790), (60, 830), (-10, 850), (-10, 864), (70, 846), (166, 804), (258, 782), (316, 744)]),
+        c["gravel"])
+    s.p(smooth_path([(296, 742), (236, 774), (150, 796), (60, 836), (-10, 856), (-10, 860), (64, 842), (160, 802), (252, 780), (306, 746)]),
+        c["tarn"][1][1])
+    s.add("</g>")
+
+    # ---- the tarn: milky turquoise, gravel shore, a squeezed mirror of the wall (only its rows above the foot)
+    td = smooth_path([(250, 712), (330, 694), (470, 690), (560, 682), (700, 688), (800, 684), (930, 698), (1010, 716),
+                      (970, 734), (860, 744), (780, 740), (640, 758), (520, 752), (420, 756), (300, 740)])
+    s.p(smooth_path([(236, 714), (320, 688), (470, 684), (560, 676), (700, 682), (800, 678), (946, 694), (1030, 716),
+                     (984, 742), (870, 752), (780, 750), (640, 770), (520, 762), (410, 768), (286, 748)]), c["shore"])
+    s.p(td, s.vgrad(c["tarn"], 684, 760))
+    tc = s.clip(td)
+    wy, K = 686, 0.16
+    s.add(f'<g clip-path="url(#{tc})"><g transform="translate(0,{wy + K * 600:.1f}) scale(1,{-K})">{mirror_src}</g>'
+          f'<rect x="0" y="{wy}" width="{W}" height="100" fill="{c["tarn_tint"]}" fill-opacity="0.45"/></g>')
+    s.add('<g id="motion-glints">')
+    gg = random.Random(3)
+    for k in range(14):
+        x = gg.uniform(320, 960)
+        y = gg.uniform(712, 748)
+        ln = gg.uniform(8, 22)
+        s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - 1.2:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + 0.9:.1f} {x - ln / 2:.1f},{y:.1f} Z",
+            c["glint"], 'fill-opacity="0.7"')
+    s.add("</g>")
+
+    # ---- gravel path from the foot of the frame to the camp
+    s.p(smooth_path([(600, H + 10), (640, 940), (760, 860), (900, 800), (1040, 770), (1110, 752), (1124, 756),
+                     (1060, 780), (930, 820), (810, 878), (712, 950), (700, H + 10)]), c["path"])
+
+    # ---- base camp: dome tents, a long mess tent, the helicopter on its gravel pad, the flag (ref-5 inset)
+    s.p(smooth_path([(1060, 752), (1200, 736), (1420, 740), (1500, 760), (1380, 776), (1150, 774)]), c["gravel"])
+
+    def dome(x, y, w, col):
+        h = w * 0.55
+        s.p(f"M{x - w / 2:.1f},{y:.1f} C{x - w / 2:.1f},{y - h * 1.2:.1f} {x + w / 2:.1f},{y - h * 1.2:.1f} {x + w / 2:.1f},{y:.1f} Z", col)
+        sx = x + (w * 0.05 if lt < 0 else -w * 0.45)
+        s.p(f"M{x:.1f},{y - h * 0.9:.1f} C{x + w * 0.4 * -lt:.1f},{y - h * 0.8:.1f} {x + w / 2 * -lt:.1f},{y - h * 0.3:.1f} {x + w / 2 * -lt:.1f},{y:.1f} L{x:.1f},{y:.1f} Z",
+            "#000000", 'fill-opacity="0.18"')
+        s.p(f"M{x - w * 0.12:.1f},{y:.1f} Q{x:.1f},{y - h * 0.7:.1f} {x + w * 0.12:.1f},{y:.1f} Z", "#000000", 'fill-opacity="0.35"')
+        if c["lamp"]:
+            s.circle(x, y - h * 0.4, w * 0.9, s.rgrad([(0, c["lamp"], 0.35), (1, c["lamp"], 0)], x, y - h * 0.4, w * 0.9))
+    # mess tent: a long ridge tent, pale yellow
+    mx0, my0 = 1150, 752
+    s.p(path([(mx0, my0), (mx0 + 6, my0 - 18), (mx0 + 56, my0 - 20), (mx0 + 64, my0)]), c["tents"][1])
+    s.p(path([(mx0 + 30, my0 - 19), (mx0 + 56, my0 - 20), (mx0 + 64, my0), (mx0 + 34, my0)]), "#000000", 'fill-opacity="0.16"')
+    s.rect(mx0 + 12, my0 - 10, 10, 10, "#000000", 'fill-opacity="0.35"')
+    tents = [(1100, 760, 24, 0), (1240, 748, 20, 2), (1268, 754, 22, 0), (1300, 746, 18, 3), (1334, 758, 24, 1), (1372, 752, 20, 2)]
+    if c["lamp"]:
+        s.add('<g id="motion-lights">')
+    for (tx, ty, tw, ci) in tents:
+        dome(tx, ty, tw, c["tents"][ci])
+    if c["lamp"]:
+        s.rect(mx0 + 12, my0 - 10, 10, 10, c["lamp"])
+        s.add("</g>")
+    # the flag on its pole by the mess tent (Indonesian red over white)
+    s.rect(1226, 690, 2.2, 60, c["pole"])
+    s.add('<g id="motion-flag">')
+    s.p("M1228,691 Q1240,688 1254,692 L1254,700 Q1240,697 1228,700 Z", c["flag"][0])
+    s.p("M1228,700 Q1240,697 1254,700 L1254,708 Q1240,705 1228,708 Z", c["flag"][1])
+    s.add("</g>")
+    # helicopter (a light single-rotor machine, 13 m = ~60 px here) on the pad
+    hx, hy = 1440, 762
+    s.p(smooth_path([(hx - 30, hy - 6), (hx - 22, hy - 22), (hx + 2, hy - 26), (hx + 18, hy - 20), (hx + 20, hy - 8),
+                     (hx + 4, hy - 4)]), c["heli"])
+    s.p(path([(hx + 16, hy - 18), (hx + 58, hy - 16), (hx + 60, hy - 24), (hx + 64, hy - 24), (hx + 62, hy - 12),
+              (hx + 18, hy - 10)]), c["heli"])
+    s.p(path([(hx - 28, hy - 12), (hx + 60, hy - 16), (hx + 60, hy - 13), (hx - 26, hy - 9)]), c["heli_band"])
+    s.p(smooth_path([(hx - 26, hy - 9), (hx - 20, hy - 20), (hx - 6, hy - 22), (hx - 8, hy - 9)]), c["glass"])
+    s.rect(hx - 26, hy - 1, 44, 2, c["heli_sh"])
+    s.rect(hx - 1, hy - 30, 2, 5, c["heli_sh"])
+    s.add('<g id="motion-rotor">')
+    s.rect(hx - 44, hy - 31, 88, 2, c["heli_sh"])
+    s.add("</g>")
+
+    # ---- Dani porters with bilum string bags walking the path to camp (_culture: Dani/Moni porters, bilum)
+    def person(x, y, h, bag):
+        s.p(smooth_path([(x - h * 0.12, y), (x - h * 0.14, y - h * 0.6), (x, y - h * 0.72), (x + h * 0.14, y - h * 0.6),
+                         (x + h * 0.12, y)]), c["person"])
+        s.circle(x, y - h * 0.84, h * 0.12, c["person"])
+        s.p(smooth_path([(x - h * 0.05, y - h * 0.78), (x - h * 0.34, y - h * 0.62), (x - h * 0.36, y - h * 0.3),
+                         (x - h * 0.1, y - h * 0.28)]), bag)
+    for k, (x, y, h) in enumerate([(924, 812, 22), (968, 795, 20), (1010, 782, 18), (850, 852, 26)]):
+        person(x, y, h, c["bilum"][k % 3])
+
+    # ---- foreground: big tussock clumps (Deschampsia klossii) and an angular fluted limestone block at the right
+    def tussock(x, y, r, seed):
+        gt = random.Random(seed)
+        n = 26
+        for layer, col in ((0, c["floor2"]), (1, c["floor"]), (2, c["straw"])):
+            pts = [(x - r, y)]
+            for k in range(n + 1):
+                a = math.pi * (1 - k / n)
+                rr = r * (1.0 - 0.18 * layer) * (1.15 if k % 2 == 0 else 0.7) * gt.uniform(0.85, 1.1)
+                pts.append((x + rr * math.cos(a) * 1.25 + (layer - 1) * r * 0.06 * -lt, y - rr * math.sin(a) * 1.1 - layer * 2))
+            pts.append((x + r, y))
+            s.p(path(pts), col)
+    rt = random.Random(77)
+    for k in range(18):  # mid tussocks across the floor, sized by depth
+        x = rt.uniform(0, 1600)
+        y = rt.uniform(780, 900)
+        if 560 < x < 1000 or (1040 < x < 1520 and y < 800):
+            continue
+        tussock(x, y, 8 + (y - 760) * 0.09, rt.randint(0, 999))
+    for (x, y, r) in [(90, 1000, 110), (250, 1030, 80), (-20, 900, 70), (1180, 1010, 70)]:
+        tussock(x, y, r, int(x + 1000))
+    # the near limestone block (karren: grooved, sharp, pale with a dark shade face)
+    bd = path([(1300, H + 10), (1318, 940), (1352, 884), (1410, 852), (1452, 846), (1500, 822), (1556, 818),
+               (1610, 806), (1610, H + 10)])
+    s.p(bd, c["wall"])
+    bcl = s.clip(bd)
+    s.add(f'<g clip-path="url(#{bcl})">')
+    s.p(path([(1300, H + 10), (1318, 940), (1352, 884), (1410, 852), (1420, 880), (1396, H + 10)]), c["wall_sh"])
+    gk = random.Random(31)
+    x = 1420.0
+    while x < 1610:  # karren grooves of varied width and length running down the slab
+        w = gk.uniform(4, 9)
+        top = 852 - (x - 1410) * 0.24 + gk.uniform(4, 14)
+        s.p(path([(x, top), (x + w, top + 2), (x + w * 1.4, top + gk.uniform(90, 200)), (x + w * 0.4, top + gk.uniform(80, 180))]),
+            c["wall_sh"] if gk.random() < 0.6 else c["streak"], 'fill-opacity="0.75"')
+        x += gk.uniform(14, 30)
+    s.p(path([(1410, 852), (1452, 846), (1500, 822), (1556, 818), (1610, 806), (1610, 813), (1556, 826), (1502, 830),
+              (1454, 854), (1414, 860)]), c["wall_lit"])
+    s.add("</g>")
+    tussock(1300, H + 4, 90, 4242)
+
+    # ---- birds: a few alpine pipits crossing below the wall (noon/dawn)
+    if c["bird"]:
+        s.add('<g id="motion-birds">')
+        for (bx, by, b) in [(660, 470, 7), (690, 458, 6), (720, 476, 5)]:
+            s.p(f"M{bx - b},{by - b * 0.3} Q{bx - b * 0.4},{by - b * 0.6} {bx},{by} Q{bx + b * 0.4},{by - b * 0.6} {bx + b},{by - b * 0.3} "
+                f"Q{bx + b * 0.4},{by - b * 0.2} {bx},{by + b * 0.25} Q{bx - b * 0.4},{by - b * 0.2} {bx - b},{by - b * 0.3} Z", c["bird"])
+        s.add("</g>")
+    return s.text()
+
+
+def render(peak, build_fn, wall_mode):
+    sd = os.path.expanduser("~/.hermes/cache/scratch/G-4")
+    os.makedirs(sd, exist_ok=True)
+    jobs = [("noon", "h12.00"), ("night", "h21.00")] + ([("dawn", "h06.00")] if wall_mode == "dawn" else [])
+    for mode, hh in jobs:
+        svg = build_fn(mode, APP[0], APP[1])
+        with open(f"{sd}/{peak}-{mode}.svg", "w") as f:
+            f.write(svg)
+        for (ow, oh, suf) in [(1280, 820, ""), (2560, 1640, "@2x")]:
+            out = f"{OUT}/{peak}-{hh}-app{suf}.png"
+            rasterise(svg, APP[0], APP[1], ow, oh, out)
+            print(out)
+    svg = build_fn(wall_mode, WALL[0], WALL[1])
+    out = f"{OUT}/wallpaper/{peak}.png"
+    rasterise(svg, WALL[0], WALL[1], WALL[2], WALL[3], out)
+    print(out)
+
+
+if __name__ == "__main__":
+    render("carstensz", build, "dawn")
