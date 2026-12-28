@@ -418,6 +418,10 @@ class Scene:
             if wn(x * 0.09) > 0.42:
                 put(img, x, WL - 3, P('slab', 2) if not night else P('slab', 1))
         rect(img, 74, WL - 3, 100, WL - 1, P('green'))       # Tamar lawn down to the water
+        for fx_ in (88, 93):                                 # flagpoles at the Tamar waterfront (HK and PRC flags)
+            rect(img, fx_, WL - 14, fx_ + 1, WL - 3, P('steel', 0) if not night else P('steel', 1))
+            rect(img, fx_ + 1, WL - 14, fx_ + 5, WL - 11, P('red') if not night else P('sail', 1))
+            put(img, fx_ + 2, WL - 13, P('slab', 0) if fx_ == 88 else P('warm', 0))
         # Central Ferry Piers: long low pier halls with pale roofs and dark arched openings
         for (a, b) in ((166, 182), (196, 210)):
             rect(img, a, WL - 7, b, WL, P('slab', 1) if not night else P('slab', 2))
