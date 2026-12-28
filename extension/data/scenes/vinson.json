@@ -1099,8 +1099,8 @@
    "type": "foreground",
    "name": "nunatak",
    "side": "right",
-   "rise": 112,
-   "reach": 0.33,
+   "rise": 170,
+   "reach": 0.36,
    "ink": "snow0",
    "mix": [
     "snow1",
@@ -1144,7 +1144,7 @@
     {
      "asset": "rock/nunatak-a",
      "tint": "mat.ash",
-     "h": 150,
+     "h": 210,
      "x": 105
     },
     {
@@ -1161,7 +1161,7 @@
     },
     {
      "asset": "rock/snowy-a",
-     "h": 104,
+     "h": 120,
      "x": 372,
      "stand": "front",
      "rotation": -3
@@ -1172,8 +1172,8 @@
    "type": "foreground",
    "name": "drift",
    "side": "left",
-   "rise": 56,
-   "reach": 0.46,
+   "rise": 120,
+   "reach": 0.5,
    "ink": "snow0",
    "mix": [
     "snow1",
@@ -1183,7 +1183,7 @@
     {
      "asset": "rock/sastrugi-a",
      "h": 30,
-     "x": 150
+     "x": 190
     },
     {
      "asset": "rock/sastrugi-b",
@@ -1192,12 +1192,52 @@
     },
     {
      "asset": "rock/lava-b",
-     "h": 58,
-     "x": 250,
+     "h": 80,
+     "x": 70,
      "stand": "front",
      "rotation": 2
     }
    ]
+  },
+  {
+   "type": "landmark",
+   "on": "glacier",
+   "asset": "tent/mess-a",
+   "x": 580,
+   "t": 0.25,
+   "h": 15
+  },
+  {
+   "type": "landmark",
+   "on": "glacier",
+   "asset": "tent/dome-a",
+   "x": 628,
+   "t": 0.27,
+   "h": 12
+  },
+  {
+   "type": "landmark",
+   "on": "glacier",
+   "asset": "tent/dome-b",
+   "x": 655,
+   "t": 0.24,
+   "h": 11
+  },
+  {
+   "type": "landmark",
+   "on": "glacier",
+   "asset": "tent/tunnel-a",
+   "x": 708,
+   "t": 0.28,
+   "h": 12
+  },
+  {
+   "type": "landmark",
+   "on": "glacier",
+   "asset": "tent/dome-a",
+   "x": 800,
+   "t": 0.255,
+   "h": 11
   }
  ],
  "species": {
