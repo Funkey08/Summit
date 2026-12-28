@@ -513,7 +513,8 @@ def build(mode, W, H):
     # rowboats on Kawaguchiko (marked: they drift), each with a short dim reflection
     for (bx_, by_, bw, flip) in [(905, 800, 66, 1), (1040, 772, 45, -1)]:
         mopen(s, f"rowboat-{bx_}", "boats")
-        kj.rowboat(s, bx_, by_, bw, J["wood"], J["deep"], bx_, flip, rower=(J["coat"], J["hat"]), refl=c["lake_tint"])
+        kj.rowboat(s, bx_, by_, bw, J["wood"], J["deep"], bx_, flip, rower=(J["coat"], J["hat"]),
+                   refl={"noon": "#1a3a66", "night": "#0a0c2a", "dusk": "#3a3466"}[mode])
         mclose(s)
     # the torii in the shallows with a broken reflection under each pillar
     kj.torii(s, 730, 902, 92, J["verm"], J["deep"], Lj, refl={"noon": "#6a3a52", "night": "#24183a", "dusk": "#6a3a50"}[mode],

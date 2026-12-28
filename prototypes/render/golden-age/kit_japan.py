@@ -326,21 +326,27 @@ def rowboat(s, x, y, w, Wd, D, seed, flip=1, rower=None, refl=None):
     g = random.Random(seed)
     k = w / 40.0
     bow, stern = x + flip * w / 2, x - flip * w / 2
-    hull = [(stern, y - 6 * k), (bow + flip * 2 * k, y - 8.5 * k), (x + flip * w * 0.38, y + 0.5 * k), (x - flip * w * 0.4, y + 0.5 * k)]
-    if refl:
-        s.p(path([(x - w * 0.45, y + 1), (x + w * 0.45, y + 1), (x + w * 0.38, y + 4 * k), (x - w * 0.38, y + 4 * k)]), refl)
-    s.p(path([(stern, y - 6 * k), (bow + flip * 2 * k, y - 8.5 * k), (x + flip * w * 0.3, y - 9.5 * k), (x - flip * w * 0.4, y - 8 * k)]), Wd[0])  # inside
-    s.p(path(hull), Wd[2])
-    s.p(path([(stern, y - 6 * k), (bow + flip * 2 * k, y - 8.5 * k), (bow + flip * 0.5 * k, y - 6.6 * k), (stern + flip * 1 * k, y - 4.4 * k)]), Wd[1])  # gunwale strake
-    s.p(path([(stern + flip * 2 * k, y - 2.4 * k), (x + flip * w * 0.42, y - 3.5 * k), (x + flip * w * 0.4, y - 2.4 * k), (stern + flip * 2.5 * k, y - 1.5 * k)]), Wd[1])
-    s.p(path([(x - 1.2 * k, y - 9.2 * k), (x + 1.2 * k, y - 9.2 * k), (x + 1.2 * k, y - 5.5 * k), (x - 1.2 * k, y - 5.5 * k)]), D)
+    # c2: a wasen-like hull: sheer rising to a raised pointed bow, a low square stern, a rounded bottom; the rower sits
+    # INSIDE (drawn before the hull side, so the gunwale hides his lower body; he floated above it before)
+    gun = [(stern, y - 6 * k), (x, y - 6.8 * k), (x + flip * w * 0.32, y - 8.0 * k), (bow + flip * 4 * k, y - 12 * k)]
+    hull = gun + [(bow - flip * 1 * k, y - 4.5 * k), (x + flip * w * 0.3, y + 0.6 * k), (x - flip * w * 0.36, y + 0.8 * k),
+                  (stern + flip * 0.5 * k, y - 1.5 * k)]
+    if refl:   # the hull's dark reflection, short and broken
+        s.p(path([(x - w * 0.42, y + 1.2), (x + w * 0.4, y + 1.2), (x + w * 0.32, y + 3.6 * k), (x - w * 0.34, y + 3.6 * k)]), refl)
+        s.p(path([(x - w * 0.22, y + 4.6 * k), (x + w * 0.2, y + 4.6 * k), (x + w * 0.14, y + 5.8 * k), (x - w * 0.16, y + 5.8 * k)]), refl)
+    s.p(path([(stern, y - 6 * k), (x, y - 6.8 * k), (x + flip * w * 0.32, y - 8.0 * k), (bow + flip * 2 * k, y - 10 * k),
+              (x + flip * w * 0.25, y - 10.2 * k), (x - flip * w * 0.38, y - 8.4 * k)]), Wd[0])  # the pale inside
     if rower:
         coat, hat = rower
         rx = x - flip * w * 0.08
-        s.p(smooth_path([(rx - 3.5 * k, y - 8 * k), (rx - 3 * k, y - 16 * k), (rx, y - 18 * k), (rx + 3 * k, y - 16 * k), (rx + 3.5 * k, y - 8 * k)]), coat)
+        s.p(path([(rx + flip * 1 * k, y - 14 * k), (rx + flip * 2.4 * k, y - 15 * k), (x + flip * w * 0.62, y + 3 * k), (x + flip * w * 0.6, y + 3.8 * k)]), D)
+        s.p(smooth_path([(rx - 3.5 * k, y - 6 * k), (rx - 3 * k, y - 16 * k), (rx, y - 18 * k), (rx + 3 * k, y - 16 * k), (rx + 3.5 * k, y - 6 * k)]), coat)
         s.circle(rx, y - 20 * k, 2.3 * k, D)
         s.p(path([(rx - 5.5 * k, y - 20 * k), (rx, y - 24.5 * k), (rx + 5.5 * k, y - 20 * k)]), hat)
-        s.p(path([(rx + flip * 1 * k, y - 14 * k), (rx + flip * 2.4 * k, y - 15 * k), (x + flip * w * 0.62, y + 3 * k), (x + flip * w * 0.6, y + 3.8 * k)]), D)
+    s.p(path(hull), Wd[2])
+    s.p(path(gun + [(bow + flip * 2.2 * k, y - 9.4 * k), (x + flip * w * 0.32, y - 5.8 * k), (x, y - 4.6 * k), (stern + flip * 0.6 * k, y - 3.9 * k)]), Wd[1])  # gunwale strake
+    s.p(path([(stern + flip * 1.5 * k, y - 2.2 * k), (x, y - 2.8 * k), (x + flip * w * 0.34, y - 3.4 * k), (x + flip * w * 0.33, y - 2.4 * k),
+              (x, y - 1.8 * k), (stern + flip * 1.8 * k, y - 1.3 * k)]), Wd[1])  # a lower plank line
 
 
 def minka(s, x, y, w, K, seed, L=-1, light=None, storeys=1):
