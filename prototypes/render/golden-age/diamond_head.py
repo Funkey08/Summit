@@ -310,8 +310,8 @@ def build(mode, W, H):
     for (x, rw, hh) in lit_cap:
         s.p(path([(x + rw * 0.9, SHORE - 4 - hh * 0.98), (x + rw * 1.5, SHORE - 4 - hh * 0.75), (x + rw * 1.9, SHORE - 6),
                   (x + rw * 1.4, SHORE - 8), (x + rw * 1.1, SHORE - 4 - hh * 0.6)]), c["dome_lit"])
-    for k in range(30):
-        x = 250 + k * 46 * 1.36 + pr.uniform(-16, 16)
+    for k in range(19):
+        x = 250 + k * 46 * 1.57 + pr.uniform(-16, 16)
         if 1286 < x < 1470:
             continue
         h = pr.uniform(40, 54)
@@ -374,9 +374,9 @@ def build(mode, W, H):
         cx, cy = 610, 618
         s.p(path([(cx - 30, cy), (cx + 30, cy), (cx + 26, cy + 5), (cx - 26, cy + 5)]), c["canoe2"])
         s.rect(cx - 1, cy - 82, 2.2, 82, c["ink"])
-        stripes = [c["sail"][0], c["sail"][1]] * 4
-        for k in range(8):
-            ya, yb = cy - 80 + k * 9.5, cy - 80 + (k + 1) * 9.5
+        stripes = [c["sail"][0], c["sail"][1]] * 3
+        for k in range(6):
+            ya, yb = cy - 80 + k * 12.6, cy - 80 + (k + 1) * 12.6
             fa, fb = 4 + (ya - cy + 80) * 0.42, 4 + (yb - cy + 80) * 0.42
             s.p(path([(cx + 2, ya), (cx + 2 + fa, ya), (cx + 2 + fb, yb), (cx + 2, yb)]), stripes[k])
         # outrigger canoe ~150 m out: 13 m hull, six paddlers, the ama float on its booms

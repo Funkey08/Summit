@@ -218,7 +218,7 @@ def build(mode, W, H):
         pts += [(pts[-1][0], yfun(pts[-1][0]) + 14), (x0, yfun(x0) + 14)]
         s.p(path(pts), ink)
 
-    for tier, (y0, dens) in enumerate([(570, 0.35), (590, 0.6), (610, 0.8)]):
+    for tier, (y0, dens) in enumerate([(578, 0.5), (606, 0.8)]):
         def yb_of(xx, y0=y0):
             return y0 + 3 * math.sin(xx / 61.0) + interp(bench, xx) - 556
         x = -10.0
@@ -371,7 +371,7 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 990), (800, 1000), (1610, 984)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["lawn2"])
     # cyclists and walkers on the seawall path
     if not night:
-        for (x, col) in [(560, "#c8392e"), (760, "#2a5a8a"), (980, "#e8b832")]:
+        for (x, col) in []:  # (cyclists dropped: sub-grain wheels in the calm foot)
             yb = WALL + 42
             s.circle(x - 9, yb - 4, 5, "none", f'stroke="{c["ink"]}" stroke-width="1.6"')
             s.circle(x + 9, yb - 4, 5, "none", f'stroke="{c["ink"]}" stroke-width="1.6"')
@@ -389,7 +389,7 @@ def build(mode, W, H):
             s.p(path([(hx - 1.6 * k, y - 4 * k), (hx + 1.6 * k, y - 4 * k), (hx + fl * -2 * k + 1.6 * k, y - 18 * k), (hx + fl * -2 * k - 1.6 * k, y - 18 * k)]), "#1c1c22")
             s.circle(hx - fl * 2 * k, y - 19 * k, 3 * k, "#1c1c22")
             s.rect(hx - fl * 2 * k - 2 * k, y - 19 * k, 4 * k, 2 * k, "#f4f2ea")
-            s.rect(x - 1, y + 2, 2, 5 * k, "#1c1c22")
+            pass  # (legs dropped: sub-grain)
         # (the park bench was dropped: it broke the calm foot band under the app's plan line)
 
     # Brockton Point lighthouse (10.5 m): a square white tower on an arch over the path, red lantern
@@ -425,13 +425,13 @@ def build(mode, W, H):
                     f"L{ex + w * 0.22:.1f},{y0 + seg * 0.26:.1f} Q{ex:.1f},{y0 + seg * 0.12:.1f} {ex - w * 0.22:.1f},{y0 + seg * 0.26:.1f} Z", blk)
                 s.p(f"M{ex - w * 0.2:.1f},{y0 + seg * 0.36:.1f} Q{ex:.1f},{y0 + seg * 0.24:.1f} {ex + w * 0.2:.1f},{y0 + seg * 0.36:.1f} "
                     f"Q{ex:.1f},{y0 + seg * 0.48:.1f} {ex - w * 0.2:.1f},{y0 + seg * 0.36:.1f} Z", blk)
-                s.circle(ex, y0 + seg * 0.36, w * 0.08, eye_w)
+                pass  # (white eye dots dropped: sub-grain specks)
             if kind == 0:   # raven / eagle: a beak
                 s.p(path([(x - w * 0.14, y0 + seg * 0.45), (x + w * 0.14, y0 + seg * 0.45), (x + w * 0.05, y0 + seg * 0.82), (x - w * 0.05, y0 + seg * 0.82)]), red)
             elif kind == 1:  # bear: a broad nose and a mouth of teeth
                 s.rect(x - w * 0.16, y0 + seg * 0.46, w * 0.32, seg * 0.12, teal)
                 s.rect(x - w * 0.36, y0 + seg * 0.66, w * 0.72, seg * 0.14, blk)
-                s.rect(x - w * 0.28, y0 + seg * 0.69, w * 0.56, seg * 0.05, eye_w)
+                pass  # (teeth strip dropped: sub-grain)
             else:           # human / frog: a red mouth
                 s.rect(x - w * 0.3, y0 + seg * 0.66, w * 0.6, seg * 0.1, red)
             # the figure's arms/paws on its sides, painted teal
