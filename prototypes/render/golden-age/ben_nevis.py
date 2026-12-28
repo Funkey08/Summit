@@ -140,8 +140,8 @@ def build(mode, W, H):
         s.p(smooth_path([(890, 420), (780, 470), (700, 560), (640, 700), (-50, 700), (-50, 400)]), P.ink("hill", 2))
     # bracken-rust lower slopes and a broad gully
     s.p(smooth_path([(-40, 620), (300, 600), (700, 600), (1100, 610), (1460, 640), (1460, 760), (-40, 760)]),
-        g.mix(P.ink("hill", 1), P.ink("earth", 2), 0.45))
-    pass  # (a dark gully on the dome read as a black spike)
+        P.ink("hill", 2))
+    # (a dark gully on the dome read as a black spike)
     s.add("</g>")
 
     # ---- right: Cow Hill with plantation blocks (flat tops, straight edges)
@@ -183,16 +183,16 @@ def build(mode, W, H):
         s.rect(tx0 + 150, ty0 - 13, 34, 13, loco)
         s.rect(tx0 + 150, ty0 - 19, 12, 7, loco)          # cab
         s.rect(tx0 + 176, ty0 - 20, 5, 8, loco)           # chimney
-        s.rect(tx0 + 150, ty0 - 13, 34, 2.4, g.mix(loco, "#ffffff", 0.25))
+        s.rect(tx0 + 150, ty0 - 13, 34, 2.4, P.ink("rock", 2))
         maroon = "#7a1e2a" if not P.night else g.mix("#7a1e2a", "#1a1e52", 0.62)
         for k in range(4):
             cx = tx0 + 112 - k * 38
             s.rect(cx, ty0 - 12, 35, 12, maroon)
-            s.rect(cx, ty0 - 12, 35, 2.4, g.mix(maroon, "#e0c080", 0.45))
+            s.rect(cx, ty0 - 12, 35, 2.4, loco)
             for j in range(3):
                 wx = cx + 4 + j * 11
-                s.rect(wx, ty0 - 8.5, 7, 4, P["win"] if P.night else g.mix(maroon, "#ffffff", 0.55))
                 if P.night:
+                    s.rect(wx, ty0 - 8.5, 7, 4, P["win"])
                     lights.append((wx + 3, ty0 - 6))
     g.smoke(s, P, tx0 + 178, SHORE - 22, h=46, seed=4, name="jacobite-smoke")
     g.waterline(s, P, SHORE + 3, seed=5, ink=P.ink("water", 3))
@@ -202,7 +202,7 @@ def build(mode, W, H):
     else:
         g.glints(s, P, 600, SHORE + 30, NEAR - 10, 80, 260, seed=9, name="loch-glints", n=26)
     g.boat(s, P, 760, 742, 46, sail=P.ink("wall", 0), name="yacht-1")
-    g.boat(s, P, 1080, 700, 30, sail=P.ink("wall", 1), name="yacht-2")
+    g.boat(s, P, 1080, 700, 30, sail=P.ink("wall", 0), name="yacht-2")
 
     # ---- the near shore: shingle with the Golden Harvest wreck at the left, a grass verge rising to the right with
     # Highland cattle, sheep, gorse, thrift, a whitewashed cottage, a Scots pine and a birch at the right edge
@@ -218,9 +218,9 @@ def build(mode, W, H):
         P.ink("earth", 3))
     # the wreck: rusting hull aground, listing, wheelhouse, mast
     wx, wy = 170, NEAR + 46
-    rust = g.mix(P.ink("roof", 2), P.ink("earth", 2), 0.4)
+    rust = P.ink("roof", 2)
     s.p(path([(wx - 120, wy - 40), (wx + 110, wy - 52), (wx + 140, wy - 66), (wx + 120, wy - 18), (wx - 96, wy)]), rust)
-    s.p(path([(wx - 120, wy - 40), (wx + 110, wy - 52), (wx + 108, wy - 42), (wx - 112, wy - 32)]), P.ink("roof", 0)
+    s.p(path([(wx - 120, wy - 40), (wx + 110, wy - 52), (wx + 108, wy - 42), (wx - 112, wy - 32)]), P.ink("roof", 1)
         if not P.night else P.ink("roof", 1))
     s.p(path([(wx - 60, wy - 44), (wx - 10, wy - 48), (wx - 12, wy - 84), (wx - 56, wy - 80)]), P.ink("wall", 1))
     s.p(path([(wx - 56, wy - 80), (wx - 12, wy - 84), (wx - 8, wy - 92), (wx - 60, wy - 88)]), rust)
@@ -239,9 +239,9 @@ def build(mode, W, H):
         lights += hl
     # Scots pine (orange-red upper trunk, flat-topped dark crowns in shelves) and a birch at the right edge
     px, py = 1330, 880
-    s.p(path([(px - 6, py), (px + 6, py), (px + 4, py - 200), (px - 3, py - 200)]), g.mix(P.ink("wood", 0), P.ink("roof", 0), 0.4))
+    s.p(path([(px - 6, py), (px + 6, py), (px + 4, py - 200), (px - 3, py - 200)]), P.ink("roof", 1))
     for (dx, dy, w, h) in [(-36, -196, 96, 44), (30, -226, 120, 52), (-20, -258, 130, 56), (14, -292, 84, 40)]:
-        s.add(f'<path d="M{px},{py - 150} L{px + dx * 0.8:.1f},{py + dy + 8:.1f}" stroke="{P.ink("wood", 2)}" '
+        s.add(f'<path d="M{px},{py - 150} L{px + dx * 0.8:.1f},{py + dy + 8:.1f}" stroke="{P.ink("conifer", 2)}" '
               f'stroke-width="5" fill="none"/>')
         s.p(smooth_path([(px + dx - w / 2, py + dy + h * 0.5), (px + dx - w * 0.4, py + dy - h * 0.2), (px + dx, py + dy - h * 0.5),
                          (px + dx + w * 0.42, py + dy - h * 0.3), (px + dx + w / 2, py + dy + h * 0.5)]), P.ink("conifer", 2))
@@ -273,7 +273,7 @@ def build(mode, W, H):
     with g.mark(s, "cattle", "animals"):
         coat = "#a0522d" if not P.night else g.mix("#a0522d", "#1a1e52", 0.65)
         for (cx, cy, sc, f) in [(1000, 936, 46, -1), (1110, 922, 40, 1)]:
-            g.quadruped(s, P, cx, cy, sc, coat, kind="cow", facing=f, lit=g.mix(coat, "#ffd8a0", 0.3) if not P.night else None)
+            g.quadruped(s, P, cx, cy, sc, coat, kind="cow", facing=f, lit=None)
             hx_ = cx + f * 0.95 * sc
             s.add(f'<path d="M{hx_ - 10:.1f},{cy - 0.98 * sc:.1f} Q{hx_:.1f},{cy - 1.1 * sc:.1f} {hx_ + 10:.1f},{cy - 0.98 * sc:.1f}" '
                   f'stroke="{P.ink("wall", 0)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>')
