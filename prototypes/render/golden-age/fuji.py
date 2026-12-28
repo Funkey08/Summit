@@ -507,8 +507,8 @@ def build(mode, W, H):
     J = JI[mode]
     kj.revetment(s, [(-10, 956), (130, 953), (215, 951)], J["rev"], 1, light=LT, size=(9, 15))
     kj.revetment(s, [(1190, 917), (1400, 906), (1610, 896)], J["rev"], 2, light=LT, size=(8, 13))
-    kj.reeds(s, 560, 760, lambda x: bank_y(x) + 2, 46, J["reeds"], 31, light=LT, n=9)
-    kj.reeds(s, 1040, 1180, lambda x: bank_y(x) + 2, 40, J["reeds"], 32, light=LT, n=7)
+    kj.reeds(s, 610, 700, lambda x: bank_y(x) + 2, 50, J["reeds"], 31, light=LT, n=9)
+    kj.reeds(s, 1070, 1150, lambda x: bank_y(x) + 2, 42, J["reeds"], 32, light=LT, n=7)
     kj.reeds(s, 10, 120, lambda x: bank_y(x) + 2, 70, J["reeds"], 33, light=LT, n=14)
     rd = random.Random(31)
     # fallen maple leaves on the bank under the tree

@@ -156,7 +156,7 @@ def reeds(svg, x0, x1, y_at, h, I, seed, light=-1, n=None):
                            (tx + d * pw * 1.6, ty - pl * 0.5), (tx + pw * 0.4, ty + 1)]), I["plume2"])
         svg.p(smooth_path([(tx - pw * 0.2, ty - pl * 0.1), (tx - pw * 0.6, ty - pl * 0.45), (tx + d * pw * 0.5, ty - pl * 0.9),
                            (tx + d * pw * 1.0, ty - pl * 0.5)]), I["plume"])
-        if i % 2 == 0:  # a blade arching off the stem foot
+        if i % 3 != 2:  # a blade arching off the stem foot (most stems: the stand reads as a clump)
             bl = hh * 0.35
             bd = 1 if g.random() < 0.5 else -1
             svg.p(f"M{x:.1f},{y - bl * 0.15:.1f} Q{x + bd * bl * 0.5:.1f},{y - bl:.1f} {x + bd * bl * 0.8:.1f},{y - bl * 0.6:.1f} "
