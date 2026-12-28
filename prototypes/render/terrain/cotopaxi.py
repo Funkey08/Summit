@@ -67,7 +67,7 @@ def inks(tod):
             gully=(40, 40, 72), cloud=[(60, 62, 110), (84, 86, 136), (110, 112, 160)])
     return dict(
         scoria=[(124, 66, 70), (156, 88, 84), (186, 118, 106)], ridge=[(50, 70, 44), (84, 108, 62)],
-        pa=[(88, 68, 34), (146, 116, 54), (184, 154, 82)], rush=(82, 92, 46), water=(120, 150, 196),
+        pa=[(82, 64, 32), (146, 116, 54), (184, 154, 82)], rush=(82, 92, 46), water=(120, 150, 196),
         wmix=0.32, wdark=0.9, glint=(252, 252, 244), wood=[(106, 76, 52), (158, 120, 80)], roof=(122, 84, 56),
         horse=[(92, 56, 36), (132, 86, 52)], car=[(220, 220, 222), (176, 44, 40)], chuq=(230, 120, 40),
         gully=(96, 92, 98), cloud=[(200, 208, 222), (232, 236, 244), (252, 252, 250)])
@@ -286,7 +286,7 @@ def extras(style, mo):
         # the páramo in front: gold sward, a shade band toward the foot (value bands for depth)
         dr.polygon([(x, near_edge(x)) for x in xs] + [(W, H), (0, H)], fill=pa[1])
         dr.polygon([(x, near_edge(x)) for x in xs] + [(x, near_edge(x) + 0.01 * H) for x in xs[::-1]], fill=pa[2])
-        dr.polygon([(x, H * (0.83 + 0.02 * np.sin(x / W * 4.7))) for x in xs] + [(W, H), (0, H)], fill=pa[0])
+        dr.polygon([(x, H * (0.86 + 0.02 * np.sin(x / W * 4.7))) for x in xs] + [(W, H), (0, H)], fill=pa[0])
         # rush clumps along the water (ref-1: dark tufts standing in the lagoon at the right)
         for j in range(16):
             x = rng.uniform(0.25, 0.98) * W
