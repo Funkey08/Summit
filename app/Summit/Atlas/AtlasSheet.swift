@@ -293,10 +293,10 @@ struct AtlasSheet: View {
             .background(Rectangle().fill(Palette.accent))
             .fixedSize()
             .contentShape(Rectangle())
-            // Keyboard focus: a printed ink ring 3 pt outside the block (square, like the block).
+            // Keyboard focus: a printed 2 pt ink border on the block's own edge (keeps the form's right column edge).
             .overlay {
                 if focused(.begin) {
-                    Rectangle().strokeBorder(PlanForm.ink, lineWidth: 1.5).padding(-4)
+                    Rectangle().strokeBorder(PlanForm.ink, lineWidth: 2)
                 }
             }
         }
