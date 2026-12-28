@@ -31,9 +31,9 @@ INKS = {
         trunk=["#a06e44", "#6e4630", "#47302a", "#2e2020"],
         hill=["#6a7838", "#55622f", "#434f2c", "#323c26"],
         alp=["#8c9846", "#77843c", "#606d36", "#4b5830"],
-        turf=["#7f8a40", "#6a7636", "#525d2c", "#3c4622"],
-        rock=["#cfc6b4", "#a39b8e", "#757685", "#4c4c5c"],
-        lichen=["#b8b070", "#9a9258"],
+        turf=["#727e3a", "#5d6930", "#485229", "#343c20"],
+        rock=["#bcc4b2", "#8e988c", "#646c7c", "#40465a"],
+        lichen=["#c8c07a", "#9a9258"],
         mason=["#f6f0e2", "#ddd5c6", "#b4b2bc", "#8a8a98"],
         timber=["#8c5634", "#6a3e26", "#4a2c22", "#2e1c1a"],
         slab=["#b0aca6", "#8c8a8c", "#686874", "#4a4a56"],
@@ -303,7 +303,8 @@ def tuft(s, x, y, h, R, seed, L=-1):
 
 
 def flowers(s, cx, cy, w, h, cols, seed, n=8, r=(1.6, 2.4)):
-    """A flower drift: clusters of tiny marks in one or two colours within a lens (not scattered noise)."""
+    """A flower drift: clusters of tiny marks in one or two colours within a lens (not scattered noise); each
+    cluster is 4-7 touching marks so it reads as one drift, not confetti."""
     g = random.Random(seed)
     for k in range(n):
         u, v = g.uniform(-1, 1), g.uniform(-1, 1)
@@ -311,8 +312,8 @@ def flowers(s, cx, cy, w, h, cols, seed, n=8, r=(1.6, 2.4)):
             continue
         x, y = cx + u * w / 2, cy + v * h / 2
         c = cols[0] if g.random() < 0.75 else cols[-1]
-        for q in range(g.randint(2, 4)):
-            s.circle(x + g.uniform(-3, 3), y + g.uniform(-1.5, 1.5), g.uniform(*r), c)
+        for q in range(g.randint(4, 7)):
+            s.circle(x + g.uniform(-3.5, 3.5), y + g.uniform(-1.2, 1.2), g.uniform(*r), c)
 
 
 def path_ribbon(s, pts, w0, w1, ink, edge=None):
@@ -526,3 +527,35 @@ def church_z(s, x, y, w, K, seed, L=-1, night=False, lights=None):
     s.p(path([(tx - 1.5, ty - th - 2.5), (tx + tw * 0.45, ty - th - sh), (tx + tw * 0.55, ty - th - 2.5)]), S[0] if front_lit else S[1])
     s.p(path([(tx + tw * 0.45, ty - th - sh), (tx + tw + 1.5, ty - th - 2.5 - tw * 0.06), (tx + tw * 0.55, ty - th - 2.5)]), S[2] if front_lit else S[0])
     return tx + tw / 2, ty - th - sh
+
+
+# ---------------------------------------------------------------- figures
+def hiker(s, x, y, h, coat, coat_shade, dark, skin, seed, facing=1, L=-1, pack=None, hat=None):
+    """A 1920s walker in the posters' flat language (Broders/Cardinaux): hat, head, a belted coat in a lit and a
+    shade half, a rucksack, legs mid-stride, an alpenstock, a short cast shadow. (x, y) = feet."""
+    g = random.Random(seed)
+    u = h / 34.0
+    f = facing
+    st = g.uniform(0.6, 1.0)
+    # cast shadow on the ground (away from the light)
+    s.p(path([(x - 4 * u, y + 0.5), (x - L * 14 * u, y + 1), (x - L * 12 * u, y + 2.8), (x - 3 * u, y + 2.8)]), dark)
+    # legs (breeches + socks), striding
+    s.p(path([(x - 1.8 * u, y - 14 * u), (x + 0.4 * u, y - 14 * u), (x - 3.5 * u * st * f, y), (x - 5.6 * u * st * f, y)]), dark)
+    s.p(path([(x - 0.4 * u, y - 14 * u), (x + 2.0 * u, y - 14 * u), (x + 4.6 * u * st * f, y), (x + 2.6 * u * st * f, y)]), coat_shade)
+    # coat: a tapered body, lit half toward the light
+    body = [(x - 4.2 * u, y - 13 * u), (x - 3.4 * u, y - 25 * u), (x + 3.4 * u, y - 25 * u), (x + 4.4 * u, y - 13 * u)]
+    s.p(path(body), coat_shade)
+    half = [(x, y - 25 * u), (x - L * -3.4 * u * 0 + (-3.4 * u if L < 0 else 3.4 * u), y - 25 * u),
+            ((-4.2 * u if L < 0 else 4.4 * u) + x, y - 13 * u), (x, y - 13 * u)]
+    s.p(path(half), coat)
+    s.rect(x - 4.2 * u, y - 17 * u, 8.6 * u, 1.8 * u, dark)  # belt
+    # rucksack on the back
+    bx = x - f * 6.2 * u
+    s.p(smooth_path([(bx - 2.6 * u, y - 15 * u), (bx - 3.0 * u, y - 22 * u), (bx + 2.6 * u, y - 24 * u), (bx + 3.0 * u, y - 15.5 * u)]), pack or dark)
+    # head + hat
+    s.circle(x + f * 0.6 * u, y - 28 * u, 2.9 * u, skin)
+    s.p(path([(x - 4.4 * u + f * 0.6 * u, y - 29.2 * u), (x + 5.0 * u + f * 0.6 * u, y - 29.2 * u), (x + 3.0 * u + f * 0.6 * u, y - 31 * u),
+              (x + 2.0 * u + f * 0.6 * u, y - 34 * u), (x - 2.2 * u + f * 0.6 * u, y - 34 * u), (x - 2.8 * u + f * 0.6 * u, y - 31 * u)]), hat or dark)
+    # alpenstock in the forward hand
+    sx_ = x + f * 6.5 * u
+    s.p(path([(sx_ - 1.1, y + 0.5), (sx_ + f * 2 * u - 1.1, y - 27 * u), (sx_ + f * 2 * u + 1.1, y - 27 * u), (sx_ + 1.1, y + 0.5)]), dark)

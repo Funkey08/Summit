@@ -333,6 +333,15 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 866), (220, 884), (520, 906), (520, 911), (220, 891), (-10, 874)]), Tf[0] if not night else K["alp"][2])
     kp.crayon(s, bank, (-10, 860, 1300, 1000), Tf[0], 851, step=12, ln=(16, 30), slope=0.07,
               density=0.75, fade=lambda x, y: max(0.0, 1 - x / 700.0))
+    # the shore path along the bank, two walkers on it (poster scale, bigger than true)
+    kp.path_ribbon(s, [(-10, 884), (160, 894), (330, 904), (470, 913), (600, 922)], 10, 6, K["earth"][2] if not night else Tf[2])
+    with galib.mark(s, "shore-walkers", "people"):
+        if night:
+            kp.hiker(s, 420, 911, 34, "#4a4c80", "#30325e", "#14142e", "#8a86b0", 41, facing=1, L=L, pack="#262850", hat="#262850")
+            kp.hiker(s, 452, 913, 31, "#5a4a70", "#3a3058", "#14142e", "#8a86b0", 42, facing=1, L=L, pack="#262850", hat="#262850")
+        else:
+            kp.hiker(s, 420, 911, 34, "#c8302a", "#8e2426", "#2e2a2a", "#e8c09a", 41, facing=1, L=L, pack="#6a5a3a", hat="#3a3a40")
+            kp.hiker(s, 452, 913, 31, "#2e5a8a", "#1e3e66", "#2e2a2a", "#e8c09a", 42, facing=1, L=L, pack="#7a6a44", hat="#6a4a2a")
     # the stone pine framing the left corner
     kp.stone_pine(s, 64, 952, 290, K, 861, L, lean=0.05)
     kp.rock(s, 168, 906, 74, 40, K, 862, L, cracks=3)
@@ -357,7 +366,7 @@ def build(mode, W, H):
             a = g.uniform(-0.22, 0.26)
             h = hgt * g.uniform(0.5, 0.82) * scale
             tx, ty = x0 + math.sin(a) * h, y0 - h
-            sw = 1.4 * scale
+            sw = 1.1 * scale
             s.p(path([(x0 - sw, y0), (tx - sw * 0.6, ty), (tx + sw * 0.6, ty), (x0 + sw, y0)]), c["stem"])
             r = 4.6 * scale * g.uniform(0.85, 1.15)
             d = 1 if a > 0 else -1
