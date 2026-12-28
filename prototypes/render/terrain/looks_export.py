@@ -251,7 +251,8 @@ def main():
     peak = sys.argv[1]
     gif = sys.argv[sys.argv.index("--gif") + 1] if "--gif" in sys.argv else None
     renders = os.environ.get("TERRAIN_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/terrain")
-    look_dir = os.path.join(ROOT, "assets", "looks", "terrain", peak)
+    look_dir = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else \
+        os.path.join(ROOT, "assets", "looks", "terrain", peak)
     r = export(peak, look_dir, os.path.join(renders, f"{peak}-trail.json"), gif)
     print(json.dumps(r, indent=1, default=str)[:4000])
 
