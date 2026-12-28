@@ -368,14 +368,28 @@ def build(mode, W, H):
         i = min(400, max(0, int(round(x / 4))))
         return ymap(near[i])
     mopen(s, "gornergrat-train", "trains")
+    # c3 (review-c2: the train read as a flat red bar): two cars in the posters' language: a curved pale roof with a
+    # lit plane, the red body with a darker lower band, framed windows, a dark underframe on two bogies, a coupling,
+    # and a pantograph on the lead car
+    _tr_dark = _mix0(c["train"], "#1a1020", 0.45)
+    _tr_lit = _mix0(c["train"], "#ffffff", 0.18)
+    _roof = _mix0(c["twin"], "#8a8a98", 0.35) if c["light"] == "left" else _mix0(c["train"], "#8088c0", 0.4)
     for k in range(2):
         tx = 1110 + k * 56
         ty = ry(tx) + 26
         ang = math.degrees(math.atan2(ry(tx + 54) - ry(tx), 54))
-        s.add(f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f}) scale(1.55)">'
-              f'<rect x="0" y="-7" width="34" height="7" fill="{c["train"]}"/>'
-              + "".join(f'<rect x="{3 + j * 7}" y="-5.5" width="4" height="2.6" fill="{c["twin"]}"/>' for j in range(4))
-              + "</g>")
+        body = (f'<path d="M0.5,-1.6 L0.5,-7.2 Q0.6,-8.6 2,-8.8 L32,-8.8 Q33.4,-8.6 33.5,-7.2 L33.5,-1.6 Z" fill="{c["train"]}"/>'
+                f'<path d="M0.5,-3.2 L33.5,-3.2 L33.5,-1.6 L0.5,-1.6 Z" fill="{_tr_dark}"/>'
+                f'<path d="M1.2,-8.8 Q2,-10.4 6,-10.6 L28,-10.6 Q32,-10.4 32.8,-8.8 Z" fill="{_roof}"/>'
+                f'<path d="M1.2,-8.8 Q2,-10.4 6,-10.6 L17,-10.6 L17,-9.6 L4,-9.4 Z" fill="{_mix0(_roof, "#ffffff", 0.35)}"/>'
+                f'<path d="M0.5,-7.0 L33.5,-7.0 L33.5,-6.4 L0.5,-6.4 Z" fill="{_tr_lit}"/>'
+                + "".join(f'<rect x="{2.6 + j * 6.4:.1f}" y="-6.1" width="4.4" height="2.5" fill="{_tr_lit}"/>'
+                          f'<rect x="{3.0 + j * 6.4:.1f}" y="-5.8" width="3.6" height="1.9" fill="{c["twin"]}"/>' for j in range(5))
+                + f'<path d="M2,-1.6 L32,-1.6 L31,0 L3,0 Z" fill="#1c1a24"/>'
+                + "".join(f'<circle cx="{bx:.1f}" cy="0.3" r="1.1" fill="#2a2830"/>' for bx in (5, 8, 26, 29))
+                + (f'<path d="M14,-10.6 L18,-13.6 L22,-10.6 L21,-10.6 L18,-12.6 L15,-10.6 Z" fill="#2a2830"/>' if k == 0 else
+                   f'<path d="M-3,-4 L0.5,-4 L0.5,-3.4 L-3,-3.4 Z" fill="#2a2830"/>'))
+        s.add(f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f}) scale(1.55)">' + body + "</g>")
     mclose(s)
 
     # ---- the Riffelsee mirrors everything above
