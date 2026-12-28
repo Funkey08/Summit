@@ -295,7 +295,7 @@ class Scene:
         # Sheung Wan / Central mid towers
         for (x0, w, top, ramp, kw) in ((210, 9, 104, 'glass', {}), (220, 7, 91, 'slab', {}),
                                        (228, 8, 108, 'steel', {'bands': True}), (250, 9, 100, 'glass', {}),
-                                       (256, 6, 112, 'slab', {}), (175, 8, 112, 'glass', {}),
+                                       (256, 6, 112, 'slab', {}), (175, 8, 112, 'glass', {}), (183, 6, 106, 'slab', {}),
                                        (166, 7, 104, 'steel', {'cols': True}), (156, 8, 116, 'slab', {}),
                                        (118, 8, 96, 'steel', {'bands': True}), (128, 9, 106, 'glass', {}),
                                        (138, 7, 121, 'slab', {}), (146, 8, 100, 'glass', {'cols': True}),
