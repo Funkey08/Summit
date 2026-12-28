@@ -553,8 +553,8 @@ struct CompositionTests {
         let near = try #require(s.ridges.first { $0.role == .near })
         let y = { (x: Double) in Double(Geo.yAt(near.points, x)) }
         #expect(y(848) < y(796) && y(796) < y(820) - 10 && y(848) < y(820) - 20)
-        // ice only in the two couloir heads, the couloirs themselves dark (roofDark)
-        #expect(near.bands.filter { $0.material == "ice" }.count == 2)
+        // no pale ice blobs in the couloir heads; the couloirs a calm step darker than the rock (roofDark, hazed)
+        #expect(near.bands.filter { $0.material == "ice" }.isEmpty)
         #expect(near.bands.filter { $0.material == "roofDark" }.count == 2)
     }
 
