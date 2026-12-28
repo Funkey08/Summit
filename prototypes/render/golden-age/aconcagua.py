@@ -321,22 +321,20 @@ def lagoon(s, c, massif_svg):
 def tussock(s, x, y, h, c, r):
     """A coiron tussock as ONE spiky fan silhouette (blade tips and valleys in one outline, so the near band
     carries no swarm of tiny blade shapes, STYLE 6), its left/lower part in shade (light from the right)."""
-    n = max(3, min(7, int(h / 7)))  # teeth >= ~5 app px wide (STYLE 6 grain)
+    n = max(5, min(9, int(h / 6)))  # teeth >= ~5 app px wide (STYLE 6 grain)
     w = h * 1.0
-    pts = [(x - w * 0.42, y)]
-    shade = [(x - w * 0.42, y)]
-    for i in range(n):
-        t = (i + 0.5) / n
-        a = (t - 0.5) * 2.0 + r.uniform(-0.1, 0.1)
-        L = h * (0.7 + 0.35 * math.cos(a)) * r.uniform(0.85, 1.05)
-        bx = x + (t - 0.5) * w * 0.5
-        tip = (bx + math.sin(a) * L, y - math.cos(a) * L)
-        val = (x + (t - 0.5 + 0.5 / n) * w * 0.55, y - h * 0.58)
-        pts += [tip, val] if i < n - 1 else [tip]
-    pts.append((x + w * 0.42, y))
+    # a sunburst dome: blade tips and valleys alternating round a half-circle fan from the base (a poster tuft,
+    # not a pot), squashed a little so the tuft is wider than tall
+    pts = [(x - w * 0.5, y)]
+    for i in range(2 * n + 1):
+        t = i / (2 * n)
+        a = math.radians(-82 + 164 * t)
+        R = h * (r.uniform(0.92, 1.08) if i % 2 == 1 else 0.58)
+        pts.append((x + math.sin(a) * R * 0.62 * (1.25 if i % 2 else 1.0), y - math.cos(a) * R))
+    pts.append((x + w * 0.5, y))
     s.p(path(pts), c["gold"])
     # the shaded heart at the base (tips stay one connected lit ink: shaded tips leave tiny lit slivers)
-    s.p(smooth_path([(x - w * 0.4, y), (x - w * 0.3, y - h * 0.2), (x + w * 0.02, y - h * 0.26), (x + w * 0.12, y)]),
+    s.p(smooth_path([(x - w * 0.4, y), (x - w * 0.3, y - h * 0.12), (x + w * 0.02, y - h * 0.16), (x + w * 0.12, y)]),
         c["gold_sh"])
 
 
@@ -373,7 +371,7 @@ def foreground(s, c, H):
             continue  # STYLE 3: the calm foot under the app's plan line
         h = 10 + (y - 860) * 0.4
         # spaced, never piled: overlapping tussocks leave tiny lit/shade slivers (check.py small shapes)
-        if any(abs(x - x2) < (h + h2) * 0.45 and abs(y - y2) < (h + h2) * 0.25 for y2, x2, h2 in items):
+        if any(abs(x - x2) < (h + h2) * 0.5 and abs(y - y2) < (h + h2) * 0.42 for y2, x2, h2 in items):
             continue
         items.append((y, x, h))
         if len(items) >= 80:
@@ -458,7 +456,7 @@ def guanaco(s, x, y, h, c, facing=1, grazing=False):
     # one rounded body: deep chest, sloping rump, short tail; white underside and inner legs
     s.p(smooth_path(P([(-33, 54), (-30, 64), (-14, 69), (8, 68), (24, 66), (31, 56), (28, 44), (14, 40), (-10, 41),
                        (-26, 43)])), c["guan"])
-    s.p(smooth_path(P([(-20, 44), (-6, 42), (14, 42), (22, 46), (10, 48), (-8, 48)])), c["belly"])
+    s.p(smooth_path(P([(-26, 43.5), (-10, 41.5), (14, 40.5), (27, 44.5), (22, 49), (8, 47), (-10, 47.5), (-22, 49)])), c["belly"])
     s.p(smooth_path(P([(-31, 60), (-38, 56), (-36, 50), (-31, 53)])), c["guan_sh"])
     s.p(smooth_path(P(neck)), c["guan"])
     s.p(smooth_path(P(head)), c["guan_sh"])
