@@ -144,8 +144,9 @@ def wall_stands(img, sc, lab, style, tod, s):
         t = float(np.clip((y - yt0) / max(1.0, ysh - yt0), 0, 1))
         return s * (12.0 + 20.0 * t ** 1.2), t
 
+    pre = np.asarray(img.convert("RGB")).copy()
     y = yt0 + 6 * s
-    while y < ysh - 4 * s:
+    while y < ysh + 2 * s:
         h, t = hpx(y)
         far = round((1 - t) * 2) / 2                         # three depth steps (fewer inks)
         cm = D.mix(mid_d, I["haze"], 0.2 * far) if not nt else mid_d
@@ -156,6 +157,7 @@ def wall_stands(img, sc, lab, style, tod, s):
         while x < W:
             xi = int(min(W - 1, x))
             yi = int(y)
+            yi = int(min(yi, bot[xi] - 1)) if has[xi] else yi
             if yi >= H or not fo[yi, xi] or in_gully(x, t):
                 x += w * rng.uniform(0.8, 1.6)
                 continue
@@ -166,7 +168,7 @@ def wall_stands(img, sc, lab, style, tod, s):
             xx = x
             for k in range(run):
                 xk = int(min(W - 1, xx))
-                if xk >= W - 1 or not fo[min(H - 1, yi), xk] or in_gully(xx, t):
+                if xk >= W - 1 or not fo[int(min(H - 1, yi, bot[xk] - 1)), xk] or in_gully(xx, t):
                     break
                 spires_.append((xx, h * rng.uniform(0.8, 1.3)))
                 xx += w * rng.uniform(0.55, 0.8)
@@ -189,6 +191,12 @@ def wall_stands(img, sc, lab, style, tod, s):
                        cs if c == 2 else shadow)
             x = spires_[-1][0] + w * rng.uniform(0.7, 1.7)
         y += h * 0.5
+    # the shore rows reach the waterline; whatever spills below the forest's foot goes back to the water
+    a_ = np.asarray(img.convert("RGB")).copy()
+    below = np.arange(H)[:, None] > np.where(has, bot, H)[None, :]
+    a_[below] = pre[below]
+    img = Image.fromarray(a_)
+    dr = ImageDraw.Draw(img)
     # merge slivers between overlapping rows (designed shapes only)
     from PIL import ImageFilter
     rws = np.nonzero(fo.any(axis=1))[0]
