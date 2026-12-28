@@ -47,7 +47,7 @@ NIGHT = dict(
     pal=dict(snow=[(0, 0, 0)] * 3, rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
     # moon upper left; moon_spread 150 swings its light round to the north-east (az ~60) so it falls on the
     # north faces we see (with the default spread it came from the south-east, behind the massif)
-    moon=(120.0, 20.0, 10.0), moon_xy=(0.14, 0.14), moon_spread=150.0,
+    moon=(120.0, 20.0, 10.0), moon_xy=(0.86, 0.14), moon_spread=150.0,
     bank=(14, 18, 28), tuft=(24, 30, 42),
     water=(30, 44, 64), water_mix=0.4, water_dark=1.0, ripple=(150, 170, 190),
 )

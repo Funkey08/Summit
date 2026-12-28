@@ -56,7 +56,7 @@ NIGHT = dict(
     stars=True, star=(250, 246, 226), n_stars=80,
     sky=DAY["sky"], haze=(56, 80, 104), haze_amt=[0.0, 0.16, 0.3, 0.4], snow_haze=0.25,
     pal=dict(snow=[(0, 0, 0)] * 3, rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
-    moon=(120.0, 20.0, 10.0), moon_xy=(0.16, 0.14),
+    moon=(120.0, 20.0, 10.0), moon_xy=(0.86, 0.14),
     moon_path=False,     # c16: the glitter ladder read as a white conifer; Lake Matheson is a calm mirror (ref-1)
     bank=(12, 18, 24), tuft=(22, 32, 40),
     water=(22, 32, 46), water_mix=0.4, water_dark=1.0, ripple=(150, 170, 190), ripple_every=1e9,   # c16: no strokes (ref-1 mirror)

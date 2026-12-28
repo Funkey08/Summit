@@ -55,7 +55,7 @@ NIGHT = dict(
     stars=True, star=(250, 246, 226), n_stars=80,
     sky=DAY["sky"], haze=(56, 80, 104), haze_amt=[0.0, 0.16, 0.3, 0.4], snow_haze=0.25,
     pal=dict(snow=[(0, 0, 0)] * 3, rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
-    moon=(120.0, 20.0, 10.0), moon_xy=(0.14, 0.14),
+    moon=(120.0, 20.0, 10.0), moon_xy=(0.86, 0.14),
     # cycle 11 (night had many dark round patches on the summit: the default spread lit the dome from behind,
     # north-west): swing the moon's light round to the west-south-west (az ~235, near the day's 215), so the
     # faces we see take the moonlit snow ink, as Denali does (poster licence)

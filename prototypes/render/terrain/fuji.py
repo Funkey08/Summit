@@ -56,7 +56,7 @@ NIGHT = dict(
              grass=[(26, 32, 56), (34, 42, 68), (44, 52, 80)]),
     water=(44, 50, 104), water_mix=0.4, water_dark=1.0, ripple=(176, 180, 226),
     stars=True, star=(250, 246, 226),
-    moon=(110.0, 11.6, 11.0), moon_xy=(0.12, 0.14), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
+    moon=(110.0, 11.6, 11.0), moon_xy=(0.86, 0.14), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
     bank=(14, 16, 36), tuft=(22, 24, 48),
     # Fujikawaguchiko's lake-shore houses: a few warm windows in irregular clusters on the far shore
     lights=dict(n=46, clusters=6, dmin=900, dmax=7000, hmax=1050, slope_max=9, radius=34, seed=4,

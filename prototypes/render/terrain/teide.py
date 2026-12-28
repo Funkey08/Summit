@@ -49,7 +49,7 @@ NIGHT = dict(
     stars=True, star=(250, 246, 226), n_stars=200,      # Teide's famously dark sky
     sky=DAY["sky"], haze=(56, 64, 110), haze_amt=[0.0, 0.14, 0.26, 0.36], snow_haze=0.2,
     pal=dict(snow=[(0, 0, 0)] * 3, rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
-    moon=(150.0, 40.0, 10.0), moon_xy=(0.16, 0.13),
+    moon=(150.0, 40.0, 10.0), moon_xy=(0.84, 0.13),
     bank=(16, 14, 32), tuft=(34, 36, 60),
 )
 NIGHT = T.moonlit(NIGHT, tone_edges=[0.45, 0.78], moon_light=False, sun_az=150, sun_alt=50)

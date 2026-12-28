@@ -51,7 +51,7 @@ NIGHT = dict(
     sky=DAY["sky"], haze=(56, 80, 104), haze_amt=[0.0, 0.18, 0.32, 0.46], snow_haze=0.25,
     near=[(10, 16, 24), (28, 38, 50)],
     pal=dict(rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
-    moon=(150.0, 20.0, 10.0), moon_xy=(0.14, 0.14),
+    moon=(150.0, 20.0, 10.0), moon_xy=(0.86, 0.14),
 )
 # moonlit granite: the moon over the west rim lights the sheer north-west face pale (the face reads as the
 # night's brightest plane), the shoulder and canyon stay deep blue
