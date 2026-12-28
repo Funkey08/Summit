@@ -54,7 +54,7 @@ PAL = {
     "night": dict(
         sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3c3c7e")],
         rock="#5a5e96", rock_mid="#52568c", rock_sh="#272a5c", rock_sh2="#232552", snow="#e2e6fa", snow_sh="#7078b2",
-        wall="#1c2048", wall_rock="#34386c", forest="#0e1030", forest2="#080a22",
+        wall="#343a78", wall_rock="#40457e", forest="#0e1030", forest2="#080a22",
         meadow="#2c3266", meadow2="#272c5c", lawn="#232a58", lawn2="#1f2550", river="#262e64", river_hi="#3e4a8e",
         fireweed="#3a2a5a", rail="#24203e", rail_sh="#16142c",
         hut="#2a2448", hut_roof="#1a1636", win="#ffcf6a", moon=(1300, 120)),
