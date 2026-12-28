@@ -346,6 +346,57 @@ def ragged_treeline(img, sc, lab, s, tl=1450.0, seed=9):
     return Image.fromarray(a)
 
 
+def forest_gullies(img, sc, lab, s, sxy, tod, seed=21):
+    """Break the cone's broad forest plane into stands: uneven radial lava/scrub gullies fanning down from the
+    summit (tapered, wobbling, each its own length; sun-side half lighter) and darker stand patches from a smooth
+    2-D noise (no 1-D stripes)."""
+    a = np.asarray(img).astype(np.float32).copy()
+    H, W = lab.shape
+    h = np.nan_to_num(sc.h, nan=-1)
+    dd = np.nan_to_num(sc.dist, nan=1e9)
+    land = (lab < T.SKY0) & (lab != T.WATER_L)
+    fz = land & (h < 1440) & (h > 1020) & (dd > 2500) & (dd < 9000)
+    if not fz.any():
+        return img
+    ys, xs = np.nonzero(fz)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    Y, X = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    sx, sy = sxy
+    rng = np.random.default_rng(seed)
+    dy = np.maximum(1.0, Y - sy)
+    gul = np.zeros(Y.shape, np.int8)
+    # uneven fan of gullies (screen slope dx/dy), wide and narrow, different reach
+    for slope, w0, reach in ((-1.05, 5, 0.55), (-0.62, 4, 0.7), (-0.3, 6, 0.45), (0.18, 4, 0.62),
+                             (0.5, 6, 0.4), (0.92, 4, 0.58)):
+        ph = rng.uniform(0, 6.3)
+        cx = sx + slope * dy + 9 * s * np.sin(dy / (37 * s) + ph) + 4 * s * np.sin(dy / (13 * s) + 2 * ph)
+        span = (y1 - sy) * reach
+        q = np.clip((Y - (sy + 0.0)) / max(1.0, span), 0, 1)
+        w = w0 * s * (0.5 + 1.2 * q) * (1 - np.clip((q - 0.8) / 0.2, 0, 1))    # widen, then taper off at its end
+        off = X - cx
+        inside = (np.abs(off) < w) & (q < 1)
+        gul[inside & (off >= 0)] = 1      # sun-side (right) half lit
+        gul[inside & (off < 0)] = 2
+    # darker stands: smooth 2-D value noise
+    gy, gx = np.mgrid[0:(y1 - y0) // int(24 * s) + 3, 0:(x1 - x0) // int(24 * s) + 3]
+    g = rng.random(gy.shape).astype(np.float32)
+    from scipy.ndimage import zoom
+    n = zoom(g, (24 * s, 24 * s), order=3)[: y1 - y0, : x1 - x0]
+    sub = a[y0:y1, x0:x1]
+    m = fz[y0:y1, x0:x1]
+    nt = tod == "night"
+    k_dark = 0.9 if nt else 0.8
+    dark = m & (n > 0.62) & (gul == 0) & False      # camouflage blobs at app size: off (gullies alone)
+    sub[dark] = sub[dark] * k_dark
+    lit_ink = np.array((52, 54, 72) if nt else ((150, 132, 96) if tod != "dawn" else (176, 128, 104)), np.float32)
+    sh_ink = np.array((36, 38, 58) if nt else ((112, 102, 78) if tod != "dawn" else (124, 92, 86)), np.float32)
+    sub[m & (gul == 1)] = sub[m & (gul == 1)] * 0.35 + lit_ink * 0.65
+    sub[m & (gul == 2)] = sub[m & (gul == 2)] * 0.35 + sh_ink * 0.65
+    a[y0:y1, x0:x1] = sub
+    from PIL import Image
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
 def extras(style, mo):
     tod = style.get("tod", "noon")
     nt = tod == "night"
@@ -357,6 +408,7 @@ def extras(style, mo):
         W, H = img.size
         s = grain.scale_of(img)
         img = ragged_treeline(img, sc, lab, s)
+        img = forest_gullies(img, sc, lab, s, to_px(sc, sc.az_s, sc.d_s, sc.summit_h), tod)
         rng = np.random.default_rng(7)
         # casuarina stands on the cone's lower flanks: groups of slender crowns along two contours (middle band)
         if True:
