@@ -165,7 +165,16 @@ def build(mode, W, H):
                 # g-details-b (ref-1/ref-3: snow lies ON rock steps): each ledge seated on the dark step under it
                 s.p(path([(x + w * 0.08, y + t * 0.5 + 1), (x + w, y + w * tilt + t * 0.3), (x + w * 0.96, y + w * tilt + t * 1.05),
                           (x + w * 0.45, y + w * 0.5 * tilt + t * 1.75), (x + w * 0.12, y + t * 1.2)]), c["east_dark"])
-                s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
+                # c2 (lead: identical horizontal lens slashes read as pasted): each ledge is a snow band with a
+                # stepped upper edge and a ragged, blunt lower edge of its own, thicker at its sheltered (left) end
+                kk = rng.uniform(0.3, 0.7)
+                t2 = t * rng.uniform(1.2, 1.7)
+                s.p(path([(x, y + t * 0.5), (x + w * 0.05, y - 1), (x + w * kk, y + w * kk * tilt - 1),
+                          (x + w * kk + 3, y + w * kk * tilt + t * 0.25), (x + w * 0.98, y + w * tilt - 0.5),
+                          (x + w, y + w * tilt + t * 0.55),
+                          (x + w * 0.82, y + w * 0.82 * tilt + t * 0.75), (x + w * 0.6, y + w * 0.6 * tilt + t * 0.7),
+                          (x + w * 0.4, y + w * 0.4 * tilt + t2), (x + w * 0.18, y + w * 0.18 * tilt + t2 * 0.85),
+                          (x + w * 0.06, y + t2 * 0.9)]), c["east_snow"])
             x += w + rng.uniform(30, 70)
         y += rng.uniform(28, 44)
     pass  # (no long gully wedge: it read as a sliver)
