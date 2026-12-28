@@ -35,7 +35,7 @@ PAL = {
         water=['#8fb3ad', '#77a19c', '#628f8b', '#4f7c7a', '#3e6968'], crest='#c4dad3',
         ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#c8402e', '#8e2a22'], hull=['#5a3a2a', '#3a261e'],
         deck=['#aca396', '#a49b8e', '#857e74'], rail=['#7f8790', '#4f5660'],
-        banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#54483e'],
+        banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#5e5246', '#463c34'],
         people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', kite2='#3e3a36', lamp='#4a5058', lampg='#e9e4d2',
         star='#ffffff', star2='#ffffff',
     ),
@@ -52,7 +52,7 @@ PAL = {
         water=['#24304a', '#1c2740', '#162036', '#111a2e', '#0c1424'], crest='#3a4868',
         ferry=['#d8dccc', '#1f4a30', '#14301f'], sail=['#d8503a', '#8a2a22'], hull=['#24181a', '#170f12'],
         deck=['#4a4a56', '#3e3e4a', '#33333e'], rail=['#5a6070', '#262a34'],
-        banyan=['#2a3a2a', '#1f2c22', '#16201a', '#0e1612'], trunk=['#2a2420', '#1c1816'],
+        banyan=['#2a3a2a', '#1f2c22', '#16201a', '#0e1612'], trunk=['#2a2420', '#1f1a18', '#151210'],
         people=['#141418', '#5a2a20', '#1f3050', '#6a6050'], kite='#141418', kite2='#141418', lamp='#20242c', lampg='#ffe6a0',
         star='#fff8e6', star2='#9aa6c8',
     ),
@@ -425,17 +425,34 @@ class Scene:
             rect(fg, px + 2, base - 4, px + 3, base, PP[0])
             rect(fg, px, base - h, px + 3, base - h + 3, P('trunk', 1) if not night else PP[0])   # head (hair)
         # the banyan framing the right edge: wide crown, aerial roots, thick trunk
-        bx = 296
-        rect(fg, bx - 4, 130, bx + 5, RAIL + 9, P('trunk', 0))
-        rect(fg, bx + 2, 130, bx + 5, RAIL + 9, P('trunk', 1))
-        rect(fg, bx - 8, RAIL + 4, bx + 9, RAIL + 9, P('trunk', 1))
-        for k, (a, b) in enumerate(((bx - 12, bx - 4), (bx + 5, bx + 14))):    # limbs
+        bx = 298
+        T0, T1, T2 = P('trunk', 0), P('trunk', 1), P('trunk', 2)
+        tn = vnoise(131)
+        base = RAIL + 9
+        for y in range(124, base):                       # fluted trunk of fused stems, flaring at the foot
+            flare = max(0, y - (base - 8)) * 1.2
+            hw = 6 + flare
+            for x in range(int(bx - hw), int(bx + hw) + 1):
+                strand = ((x - bx + 20) // 2 + int(tn(y * 0.06 + (x // 2) * 0.9) * 2)) % 3
+                c = (T0, T1, T0)[strand]
+                if x > bx + hw - 3:
+                    c = T2 if strand else T1
+                put(fg, x, y, c)
+        for (a, b, up) in ((bx - 20, bx - 3, True), (bx + 3, bx + 20, False)):      # limbs into the crown
             for i in range(b - a):
-                y = 128 - (i if a < bx else (b - a - i)) // 2
-                rect(fg, a + i, y, a + i + 1, y + 3, P('trunk', 0))
-        for k, rx in enumerate((bx - 14, bx - 9, bx + 10, bx + 15, bx + 19)):
-            rect(fg, rx, 118, rx + 2, RAIL + 2 - (k % 2) * 30, P('trunk', 1))
-        for (cx, cy, rx_, ry) in ((300, 96, 26, 16), (276, 108, 16, 11), (316, 116, 14, 14), (296, 120, 20, 9)):
+                t = i / (b - a)
+                y = int(round(124 - (1 - t if up else t) * 12))
+                rect(fg, a + i, y, a + i + 1, y + 4, T0 if up else T1)
+        rr2 = rng(137)
+        for rx in (bx - 26, bx - 22, bx - 17, bx - 12, bx + 9, bx + 13, bx + 18):    # aerial roots in bundles
+            top = 116 + int(rr2.random() * 6)
+            bot = base - 1 if rr2.random() < 0.5 else top + 18 + int(rr2.random() * 22)
+            rect(fg, rx, top, rx + 2, bot, T1)
+            put(fg, rx, top + 3 + int(rr2.random() * 8), T0)
+            if bot == base - 1:
+                rect(fg, rx - 1, base - 2, rx + 3, base, T1)
+        for (cx, cy, rx_, ry) in ((302, 92, 24, 14), (276, 104, 16, 10), (316, 112, 14, 14), (292, 116, 22, 8),
+                                  (262, 114, 10, 6), (310, 80, 14, 8), (284, 90, 12, 8)):
             self._crown(fg, cx, cy, rx_, ry, B, rr)
 
     def _crown(self, img, cx, cy, rx, ry, B, rr):
