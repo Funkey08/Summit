@@ -3393,9 +3393,9 @@
  "clouds": [
   {
    "asset": "cloud/stratus-b",
-   "alt": 2900,
+   "alt": 2700,
    "f": 1.0,
-   "x": 1060,
+   "x": 1280,
    "front": true,
    "night": true,
    "scale": 0.7
