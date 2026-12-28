@@ -36,15 +36,20 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   **Night**: its own moonlit palette (navy -> violet sky, snow pale lavender = brightest land value), never a
   darkened day (section 11).
 - **Ink budget (measured)**: a frame shows **16-26 flat inks at noon** (measured 12-25, median 19) and
-  **6-16 at night** (measured 3-14; nights below 6 read as one dark mass); a sky or water gradient counts as one
+  **6-20 at night, counted in 32-level bins** (dark moonlit inks merge in 16-level bins; measured 5-27, median 12 on
+  the 27 nights of 04:20; nights below 6 read as one dark mass); a sky or water gradient counts as one
   ink. Accents (windows, flags, flowers, hiker) are inks too and count. More than 26 at noon = a busy, un-poster
   look; fewer than 15 = a flat, unfinished look (Aoraki 12, Mount Kenya 14, Half Dome 14, Kinabalu 15).
-- Alpha: only for the moon halo, lamp glows, glints/streaks and the mirror tint. Never translucent shade overlays
+- Alpha: only for the moon halo and lamp glows (STEPPED crisp rings, `galib.glow`; never a radial-gradient glow:
+  the user banned blur and soft glows in scenery), glints/streaks and the mirror tint. Never translucent shade overlays
   on land (draw the shade plane as its own opaque ink).
 
 ## 3. Sky and title area
 - **Smooth gradients only in the sky and in water** (`galib.sky`); everything else is flat inks.
-- Sun: a crisp flat disc, no halo. Moon: a flat disc or crescent with ONE faint radial halo (`galib.moon`).
+- Sun: a crisp flat disc, no halo. Moon: a flat disc or crescent with ONE faint halo of 3 stepped crisp rings
+  (`galib.moon` -> `galib.glow`); a soft radial-gradient glow (`svg.rgrad` around a moon, lamp, window or fire) is a
+  soft glow and is NOT allowed: replace `svg.circle(x, y, R, svg.rgrad([(0, c, a), (1, c, 0)], ...))` by
+  `galib.glow(svg, x, y, R, c, a)`.
 - Stars (night): small dots and a few four-point sparkles (`galib.night_sky`), sparser toward the horizon, never
   over land, marked as `stars`.
 - **Title area = upper-left 40 % x 35 %** (`galib.title_box`): sky gradient only, no cloud, no peak, no birds,
@@ -165,6 +170,13 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   `render_set(..., layers=True)` writes them to `<out>/layers/<peak>/<hour>/` for Track M's layered format.
 - Motion design: drifting cloud belts, water glints, smoke, flags, birds, trains or cable cars, boats, twinkling
   stars and windows. Not allowed: moving mountains, swaying land.
+- **App export (summit-looks/2)**: `export_looks.py <scene> [--gif $NIGHT/media]` (GA_OUT set) writes
+  `assets/looks/golden-age/<peak>/` (back = static picture, one sprite per mark with the motion of its group, the
+  route from `<peak>-trail.json`, a `near` layer only where the trail mask hides the route; phases noon + night +
+  dawn/dusk where rendered; loop 7.2 s), validates with seams and writes the noon/night loop GIFs. A sprite keeps
+  only the pixels the full picture shows (occluded parts are cut), so motions stay small (bob/twinkle/breathe);
+  marks must hold ONLY the moving thing (no ground under a train, no house under its lit windows), and the static
+  picture must look finished without them. Override per mark with `MOTION = {name: {...}}` in the scene.
 
 ## 13. Night (designed, never a darkened day)
 - Own palette (`palette("night")`), the moon on the side the facets are lit from (or the shading turns into long
@@ -181,7 +193,7 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   inks (16-level bins of flat pixels, gradients merged), small shapes (4-24 px) and specks (1-3 px) per band,
   strict hairlines, title/foot edge density, night land values (`steps` >= 3, `black_share` <= 0.5) and an
   `ink_list` (mean colour, px, centre) to find minor inks to merge. Flags print at the end of each line.
-  Limits: day inks 15-26, night 6-16; small shapes <= 125; specks <= 800; hairlines <= 3; title <= 0.010 day /
+  Limits: day inks 15-26 (16-level bins), night 6-20 (32-level bins); small shapes <= 125; specks <= 800; hairlines <= 3; title <= 0.010 day /
   0.015 night; foot <= 0.06. @2x and wallpaper images are measured after halving; their small-shape and speck
   limits are x1.15 (halving residue).
 - `python balance.py [renders dir]` (~1-5 min): every finished mountain vs the set median (+-35 %) on edge density

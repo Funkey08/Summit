@@ -261,11 +261,21 @@ def sun_disc(svg, P, x, y, r=34):
     svg.circle(x, y, r, P["sun"])
 
 
+def glow(svg, x, y, R, colour, a0=0.3, steps=3):
+    """A light's glow as STEPPED crisp rings (STYLE.md 3: no blur, no soft radial glows in scenery): `steps`
+    concentric flat discs out to radius R, each adding a little alpha, so the light falls off in hard-edged steps
+    like a printed halo. Replaces `svg.circle(x, y, R, svg.rgrad([(0, c, a0), (1, c, 0)], ...))`."""
+    per = a0 / steps
+    for i in range(steps):
+        rr = R * (1 - i / steps) * (0.92 if i == 0 else 1.0)
+        svg.circle(x, y, max(rr, 1.0), colour, f'fill-opacity="{per:.3f}"')
+
+
 def moon(svg, P, x, y, r=34, crescent=True, halo=True):
-    """The night moon: a flat disc (or a crescent drawn as one shape, lit side toward -x) with one faint radial
-    halo (the only halo allowed)."""
+    """The night moon: a flat disc (or a crescent drawn as one shape, lit side toward -x) with one faint halo of
+    stepped crisp rings (`glow`; the user banned soft glows, so no radial gradient)."""
     if halo:
-        svg.circle(x, y, r * 3.2, svg.rgrad([(0, P["moon"], 0.22), (1, P["moon"], 0)], x, y, r * 3.2))
+        glow(svg, x, y, r * 2.6, P["moon"], 0.21, steps=3)
     if crescent:
         # outer arc on the lit side, inner arc of a larger radius back: one crescent path, no painted bite
         a = math.radians(62)
@@ -1097,9 +1107,10 @@ def boat(svg, P, x, y, w, hull=None, sail=None, name="boat"):
 
 
 def lamp(svg, P, x, y, r=3.2, glow=True, name=None):
-    """A street/hut lamp: a warm dot with a small radial glow. Night only; collect (x, y) for streaks."""
+    """A street/hut lamp: a warm dot with a small stepped glow (two crisp rings). Night only; collect (x, y) for
+    streaks."""
     if glow:
-        svg.circle(x, y, r * 4, svg.rgrad([(0, P["glow"], 0.35), (1, P["glow"], 0)], x, y, r * 4))
+        globals()["glow"](svg, x, y, r * 3.4, P["glow"], 0.32, steps=2)
     svg.circle(x, y, r, P["lamp"])
 
 
@@ -1107,7 +1118,7 @@ def headlamps(svg, P, pts, name="headlamps"):
     """Climbers' headlamps on the route at night (where the real climb starts in the dark), marked (they blink)."""
     with mark(svg, name, "lights"):
         for x, y in pts:
-            svg.circle(x, y, 7, svg.rgrad([(0, P["lamp"], 0.4), (1, P["lamp"], 0)], x, y, 7))
+            glow(svg, x, y, 6.5, P["lamp"], 0.36, steps=2)
             svg.circle(x, y, 2.2, P["lamp"])
 
 
