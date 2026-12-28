@@ -149,15 +149,7 @@ def build(mode, W, H):
             t = r2.uniform(4, 8)
             tilt = r2.uniform(-0.24, -0.1)
             if r2.random() < 0.55:
-                # g-details-c: a snow LEDGE, not a slash: fewer, a touch thicker, tapered ends, and a shadow lip under
-                # it in the face's own dark ink so it sits on a rock step
-                if r2.random() < 0.72:
-                    t = t * 1.25
-                    top_ = [(x, y + t * 0.5), (x + w * 0.22, y + w * 0.22 * tilt - t * 0.1), (x + w * 0.75, y + w * 0.75 * tilt),
-                            (x + w, y + w * tilt + t * 0.3)]
-                    bot_ = [(x + w * 0.72, y + w * 0.72 * tilt + t * 0.95), (x + w * 0.3, y + w * 0.3 * tilt + t * 0.9)]
-                    s.p(path([(px, py + t * 0.55) for px, py in top_ + bot_]), c["east_dark"])
-                    s.p(path(top_ + bot_), c["east_snow"])
+                s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
             x += w + r2.uniform(30, 70)
         y += r2.uniform(28, 44)
     s.add("</g>")
