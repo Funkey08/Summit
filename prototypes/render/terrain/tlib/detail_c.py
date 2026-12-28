@@ -238,10 +238,13 @@ def gneiss_block(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts
         ground_shadow(dr, x - lit * w * 0.08, y + h * 0.03, w * 1.4, ground, lit, h=h * 0.16)
     cx, cy = x + rng.uniform(-0.04, 0.04) * w, y - h * 0.5
     th = np.linspace(0, 2 * math.pi, 40, endpoint=False)
-    p = rng.uniform(0.55, 0.75)
-    wob = 1 + 0.05 * np.sin(th * 2 + rng.uniform(0, 6)) + 0.03 * np.sin(th * 3 + rng.uniform(0, 6))
+    p = rng.uniform(0.7, 0.88)
+    wob = 1 + 0.07 * np.sin(th * 2 + rng.uniform(0, 6)) + 0.05 * np.sin(th * 3 + rng.uniform(0, 6)) + \
+        0.03 * np.sin(th * 5 + rng.uniform(0, 6))
+    shear = rng.uniform(-0.16, 0.16)
     ct, st = np.cos(th), np.sin(th)
-    ox = cx + w / 2 * np.sign(ct) * np.abs(ct) ** p * wob
+    up = np.clip(-st, 0, 1)                                       # 0 at the waist, 1 at the crown
+    ox = cx + w / 2 * np.sign(ct) * np.abs(ct) ** p * wob * (1 - 0.18 * up) + shear * w * up
     oy = cy + h / 2 * np.sign(st) * np.abs(st) ** p * wob
     oy = np.minimum(oy, y)
     pts = list(zip(ox.tolist(), oy.tolist()))
@@ -252,7 +255,9 @@ def gneiss_block(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts
         tt = np.linspace(a0, a1, 16)
         c, s_ = np.cos(tt), np.sin(tt)
         wb = 1 + 0.05 * np.sin(tt * 2)
-        return list(zip((cx + dx + k * w / 2 * np.sign(c) * np.abs(c) ** p * wb).tolist(),
+        u_ = np.clip(-s_, 0, 1)
+        return list(zip((cx + dx + k * w / 2 * np.sign(c) * np.abs(c) ** p * wb * (1 - 0.18 * u_)
+                         + shear * w * u_ * k).tolist(),
                         np.minimum(cy + dy + k * h / 2 * np.sign(s_) * np.abs(s_) ** p * wb, y).tolist()))
     # shade side: a crescent on the side away from the light (lit = -1: the right side is in shade)
     sgn = -lit
@@ -270,12 +275,14 @@ def gneiss_block(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts
              ramp[3])
     # foliation: 2-3 faint bands bending with the form (gneiss), mid-shade tone
     fol = mix(ramp[1], ramp[0], 0.45)
+    dip = rng.uniform(-0.3, 0.3)
     for k in range(int(rng.integers(2, 4)) if w > 40 else 0):
         fy = cy + h * (-0.05 + 0.18 * k) + rng.uniform(-0.04, 0.04) * h
-        xs_ = np.linspace(cx - w * 0.36, cx + w * 0.36, 9)
-        ys_ = fy + h * 0.1 * ((xs_ - cx) / (w * 0.4)) ** 2 + h * 0.06 * (xs_ - cx) / w * rng.uniform(-1, 1)
-        th_ = max(4.0, h * 0.045)
-        poly(dr, list(zip(xs_.tolist(), ys_.tolist())) + list(zip(xs_[::-1].tolist(), (ys_[::-1] + th_).tolist())),
+        xa = cx + rng.uniform(-0.38, 0.0) * w
+        xs_ = np.linspace(xa, xa + w * rng.uniform(0.3, 0.55), 7)
+        ys_ = fy + dip * (xs_ - cx) + h * 0.08 * ((xs_ - cx) / (w * 0.4)) ** 2
+        th_ = max(4.0, h * 0.04) * np.sin(np.linspace(0.15, math.pi - 0.15, 7))
+        poly(dr, list(zip(xs_.tolist(), ys_.tolist())) + list(zip(xs_[::-1].tolist(), (ys_[::-1] + np.maximum(th_[::-1], 3.0)).tolist())),
              fol)
     # cracks following the form: a curved arc offset inward from the outline, broken once
     for _ in range(int(rng.integers(1, 3)) if w > 40 else 0):

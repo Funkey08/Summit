@@ -36,13 +36,20 @@ def set_land(lab, ss=2):
     LAND_MASK = ndi.binary_erosion(m, iterations=1)
 
 
-def inks_of(a, land, k):
-    """The K dominant 12-level colour bins of the land; centre = mean colour of each bin's pixels."""
+def inks_of(a, land, k, accents=8):
+    """The K dominant 12-level colour bins of the land; centre = mean colour of each bin's pixels. `accents`
+    of the K slots are reserved for the most used saturated bins (torii vermilion, maple red, blossom pink,
+    jackets) so a small accent never collapses into a dominant ink."""
     q = (a // 12).astype(np.int32)
     key = (q[..., 0] * 32 + q[..., 1]) * 32 + q[..., 2]
     kl = key[land]
     u, inv, c = np.unique(kl, return_inverse=True, return_counts=True)
-    order = np.argsort(-c)[:k]
+    order = list(np.argsort(-c)[:k - accents])
+    ub = np.stack([u // 1024, (u // 32) % 32, u % 32], 1) * 12 + 6
+    chroma = ub.max(1) - ub.min(1)
+    sat = [j for j in np.argsort(-c) if chroma[j] >= 70 and j not in order and c[j] >= 12]
+    order += sat[:accents]
+    order += [j for j in np.argsort(-c) if j not in order][:max(0, k - len(order))]
     pix = a[land].astype(np.float64)
     cents = []
     for j in order:

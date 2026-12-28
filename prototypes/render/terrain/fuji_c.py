@@ -75,7 +75,8 @@ def extras(style):
     def fn(img, sc, lab, ss):
         t0 = time.time()
         P.set_land(lab, ss)
-        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5))
+        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=320, step=0.1,
+                           slope_min=24.0, L_range=(16, 50), lip=0.12, width=(8.0, 6.0), shade_k=0.95)
         H, W = lab.shape
         rng = np.random.default_rng(1228)
         inks = D.Inks(night=night, haze=tuple(style["haze"]))
@@ -158,7 +159,7 @@ def extras(style):
                         t = haze_t(d) * 0.45 + (0.0 if tone[y, x] >= 1 else 0.12)
                         hh = h * (0.75 if edge else 1.0) * rng.uniform(0.85, 1.15)
                         gsel = group_n[y, x]
-                        if gsel > 0.78 and rng.random() < 0.7:
+                        if gsel > 0.84 and rng.random() < 0.6:
                             kind = "maple"
                         elif gsel < 0.16 and rng.random() < 0.6 and shore_band[y, x]:
                             kind = "cherry"
@@ -269,7 +270,7 @@ def extras(style):
         lay = mo.layer(img)
         bd = ImageDraw.Draw(lay)
         wcol = tuple(int(v) for v in style["water"])
-        for (bx, fy, bs) in [(0.33, 0.35, 34), (0.71, 0.6, 46)]:
+        for (bx, fy, bs) in [(0.33, 0.35, 34), (0.71, 0.6, 46), (0.5, 0.18, 28), (0.88, 0.42, 38)]:
             x = int(W * bx)
             y0 = top_w[x]
             y1 = int(ytop[x]) - 10
@@ -364,7 +365,7 @@ def near_bank(img, sc, ytop, inks, night, style):
             rows.append((y + 0.5, "stone", x, y, rng.uniform(7, 15)))
     # a small timber jetty with a moored boat (lake life at the near shore)
     jx = 0.34 * W
-    rows.append((float(ytop[int(jx)]) + 8, "jetty", jx, float(ytop[int(jx)]) + 8, 0.0))
+    # (the jetty trial read as a tilted slab at app size: off; the lake gets two more boats instead)
     # walkers
     for k, u in enumerate([0.55, 0.6]):
         i = int(u * 11)
@@ -415,9 +416,9 @@ def _jetty(dr, x, y, inks, rng, night):
     """A timber jetty running out from the shore: plank deck (lit top, dark front edge), posts into the water,
     a rowboat moored at its side."""
     wood = inks.ramp("pinebark") if hasattr(inks, "ramp") else None
-    dk, md, lt = wood[0], wood[1], wood[2]
-    L = 120.0
-    w0, w1 = 40.0, 22.0
+    dk, md, lt = [D.mix(c, (118, 116, 112), 0.55) for c in wood[:3]]
+    L = 170.0
+    w0, w1 = 52.0, 28.0
     yb, yt = y, y - L * 0.55
     xt = x + 30
     # posts first (under the deck), pairs at three stations
