@@ -18,6 +18,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import Svg, path, smooth_path, stars, rasterise, cloud_mass, OUT  # noqa: E402
+import galib as g  # noqa: E402
+from andes_marks import mo, mc  # noqa: E402
 
 PEAK = "cotopaxi"
 SXR, SYR, K = 510.0, 248.0, 1.7
@@ -88,6 +90,44 @@ PAL = {
         car4="#b42c2a", condor="#1e1620", condor_w="#ecd8d0", cloud="#ffe0cc", cloud_sh="#c49cbc",
         moon=None, lamp=None),
 }
+
+
+# c2: on galib (STYLE.md 2): each drawing key reads one step of a named galib ramp built around the photo colour
+RAMPS = {  # galib ramp: (mid key in PAL, {drawing key: step})
+    "rock": ("ash", dict(ash=1, gully=2, ash_mid=2, ash_sh=3)),
+    "granite": ("ash_lo", dict(ash_lo=1)),
+    "roof": ("red", dict(red=1, red_sh=2, poncho_sh=2)),
+    "wood": ("wood", dict(wood=1, wood_sh=2, roof=3)),
+    "conifer": ("ridge", dict(ridge_lit=0, ridge=1, ridge_sh=2, hill=2, hill_sh=3)),
+    "sand": ("shore", dict(shore=1)),
+    "ice": ("water_top", dict(water_top=0, water_bot=1, mirror_tint=1)),
+    "meadow": ("rush", dict(rush=1, rush_sh=2, chuq=2, chuq_sh=3)),
+    "thatch": ("paramo", dict(paramo=1, paramo2=2, paramo3=2)),
+    "hill": ("ichu", dict(ichu=1, ichu_sh=2)),
+    "slate": ("lupine", dict(lupine=1, lupine_sh=2)),
+    "earth": ("horse", dict(skin=0, horse=1, horse_sh=2, mane=3, hat=3)),
+    "wall": ("horse2", dict(car2=0, horse2=1, horse2_sh=2)),
+}
+
+
+# c2: narrow, low-shift ramps where the c1 inks were close (a full shift turned the paramo orange)
+KW = dict(thatch=dict(spread=0.2, hue_shift=0.0, sat_shift=-0.05), conifer=dict(spread=0.24, sat_shift=0.0),
+          hill=dict(spread=0.3, hue_shift=0.0, sat_shift=-0.04), rock=dict(spread=0.3))
+
+
+def inks(mode):
+    old = PAL[mode]
+    over = {r: g.ramp_from(old[mid], n=len(g._BASE[mode][r]), **(KW.get(r, {}) if mode != "night" else {})) for r, (mid, _) in RAMPS.items()}
+    if mode != "night":
+        over.update(flag_red=old["poncho"], flag_yellow=old["car1"], flag_blue=old["car3"])
+    over["flower"] = old["flower"]
+    P = g.palette(mode, **over)
+    c = {k: P.ink(r, st) for r, (_, keys) in RAMPS.items() for k, st in keys.items()}
+    c.update(snow=P.ink("snow", 0), snow_sh=P.ink("snow", 2), cloud=P.ink("cloud", 0), cloud_sh=P.ink("cloud", 2),
+             mirror_a=old["mirror_a"], poncho=P["flag_red"], car1=P["flag_yellow"], car3=P["flag_blue"],
+             car4=P["flag_red"], flower=P["flower"], condor=P["bird"], condor_w=P.ink("cloud", 0),
+             moon=old["moon"], lamp=P["lamp"] if P.night else None)
+    return P, c
 
 
 def cone(s, c):
@@ -204,24 +244,36 @@ def ridge(s, c):
     # shrub stands as lit crown rows following the ridge (c1 polish: scattered single crowns read as polka dots):
     # each row is one shape -- a run of 3-7 rounded crowns of varied size, then a gap -- lit on top, its body
     # sinking into the ridge ink below, so the face reads as tiers of scrub with clearings between
-    for k, dy in enumerate((16, 44, 76, 110)):
-        x = rr.uniform(-40, 0)
+    # c2: paramo scrub as MASSES (ref-1: dark polylepis/shrub thickets): each mass a ragged top of irregular bumps
+    # (each >= the grain), its east side lit and its west side in one shade plane, clearings of ridge ink between
+    # (c1's crown rows read as stylised leaves)
+    def ry(cx):
+        y = 604 + 24 * math.sin(cx / 260.0 + 0.6) - 0.03 * cx
+        if 1150 < cx < 1450:
+            y -= 22 * math.sin((cx - 1150) / 300.0 * math.pi)
+        return y
+    for k, dy in enumerate((30, 78)):
+        x = rr.uniform(-60, 20)
         while x < 1640:
-            m = rr.randint(3, 7)
-            top = []
-            for j in range(m):
-                rad = rr.uniform(7, 13) * (0.85 + 0.12 * k)
-                cx = x + rad
-                ty = 604 + 24 * math.sin(cx / 260.0 + 0.6) - 0.03 * cx + dy + rr.uniform(-3, 3)
-                if 1150 < cx < 1450:
-                    ty -= 22 * math.sin((cx - 1150) / 300.0 * math.pi)
-                top += [(cx - rad, ty), (cx - rad * 0.7, ty - rad * 0.75), (cx, ty - rad), (cx + rad * 0.7, ty - rad * 0.7)]
-                x += rad * 1.7
-            x0, x1 = top[0][0], top[-1][0] + 6
-            # the row's underside follows its crowns (a flat base read as a cloud), sinking into the ridge ink
-            bot = [(px, py + rr.uniform(9, 15)) for px, py in top[::3]][::-1]
-            s.p(smooth_path(top + [(x1, top[-1][1] + 8)] + bot), c["ridge_lit"])
-            x += rr.uniform(30, 120)
+            w = rr.uniform(90, 220)
+            hh = rr.uniform(18, 30) * (1 + 0.25 * k)
+            topl = []
+            xx = x
+            while xx < x + w:
+                bw = rr.uniform(12, 22)
+                env = math.sin(math.pi * min(1.0, max(0.0, (xx - x) / w))) ** 0.9
+                topl += [(xx, ry(xx) + dy - hh * env * rr.uniform(0.75, 1.0)),
+                         (xx + bw * 0.5, ry(xx) + dy - hh * env * rr.uniform(0.85, 1.1) - 7)]
+                xx += bw
+            base = [(x + w - j * w / 4, ry(x + w - j * w / 4) + dy + rr.uniform(14, 30)) for j in range(5)]
+            # one dark thicket mass (the scrub's shade body) with a lit crown edge on its sun side (left): the lit
+            # band follows the ragged top over the left 60 % and tapers out, so each mass is a rounded clump
+            s.p(smooth_path(topl + base), c["ridge_sh"])
+            n_lit = max(3, int(len(topl) * rr.uniform(0.5, 0.65)))
+            lit_top = topl[:n_lit]
+            lit_bot = [(px + 4, py + 9 * math.sin(math.pi * (i + 0.5) / n_lit) + 3) for i, (px, py) in enumerate(lit_top)]
+            s.p(smooth_path(lit_top + lit_bot[::-1]), c["ridge_lit"])
+            x += w + rr.uniform(40, 140)
     # (c1 draft: shaded gully wedges on the ridge read as dark cypresses; the shrub crowns carry the texture)
     # the ridge's foot in shade toward the shore (depth: a darker lower band with a lumpy top)
     s.p(smooth_path([(x, 690 + 10 * math.sin(x / 90.0) + rr.uniform(-3, 3)) for x in range(-20, 1661, 50)],
@@ -244,7 +296,7 @@ def ridge(s, c):
 def far_shore(s, c):
     # the gravel strip of the far shore, the park road and the car park (4x4s), the timber pavilion
     s.p(path([(-20, 712), (1640, 704), (1640, 730), (-20, 736)]), c["shore"])
-    s.add('<g id="motion-cars">')
+    mo(s, "cars")
     rc = random.Random(4)
     x = 820.0
     for k in range(11):
@@ -254,7 +306,7 @@ def far_shore(s, c):
                   (x, 711)]), col)
         s.rect(x + 2, 715.5, w - 4, 1.6, c["ash_sh"])
         x += w + rc.uniform(4, 14)
-    s.add("</g>")
+    mc(s)
     # the pavilion: open timber posts under a pyramidal roof, on the boardwalk
     px, py = 420, 720
     s.p(path([(px - 50, py), (px + 80, py - 2), (px + 80, py + 3), (px - 50, py + 5)]), c["wood"])
@@ -267,8 +319,8 @@ def far_shore(s, c):
 def lagoon(s, c, cone_svg):
     """Laguna de Limpiopungo: a thin silver strip with rush clumps, mirroring the cone (squeezed)."""
     wy = 732.0
-    shape = path([(-20, 734), (300, 731), (700, 729), (1100, 728), (1640, 726), (1640, 772), (1200, 768), (900, 774),
-                  (500, 770), (200, 776), (-20, 772)])
+    shape = path([(-20, 734), (300, 731), (700, 729), (1100, 728), (1640, 726), (1640, 784), (1200, 780), (900, 786),
+                  (500, 782), (200, 788), (-20, 784)])
     s.p(shape, s.vgrad([(0, c["water_top"]), (1, c["water_bot"])], 726, 776))
     cid = s.clip(shape)
     kq = 0.11
@@ -288,23 +340,26 @@ def lagoon(s, c, cone_svg):
     s.p(smooth_path([(SX - 120, wy + 6), (SX + 130, wy + 6), (SX + 60, wy + 14), (SX - 60, wy + 14)]), c["red_sh"])
     s.add(f'<rect x="0" y="720" width="1600" height="60" fill="{c["mirror_tint"]}" '
           f'fill-opacity="{c["mirror_a"]}"/></g>')
-    s.add('<g id="motion-glints">')
+    mo(s, "glints")
     rg = random.Random(8)
-    for _ in range(18):
+    for _ in range(6):
         x, y = rg.uniform(0, 1600), rg.uniform(738, 768)
-        ln = rg.uniform(8, 24)
+        ln = rg.uniform(16, 34)
         s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - 1:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + 0.7:.1f} "
             f"{x - ln / 2:.1f},{y:.1f} Z", "#ffffff" if not c["moon"] else "#f4e6b0", 'fill-opacity="0.6"')
-    s.add("</g>")
+    mc(s)
     # rush beds standing in the water (ref-1: dark tufts on the right): clusters of upright blades
     for (x, w) in [(1080, 40), (1150, 24), (1280, 52), (1360, 30), (1500, 44), (180, 30)]:
         y = 754 + rg.uniform(-4, 6)
         n = int(w / 5)
+        # c2: one spiky outline per bed (separate blades left a swarm of sub-grain slivers) + a shaded foot
+        pts = [(x - w / 2 - 2, y)]
         for k in range(n):
-            bx = x - w / 2 + rg.uniform(0, w)
-            hh = rg.uniform(6, 20) * (1 - 0.5 * abs(bx - x) / (w / 2))
-            lean = rg.uniform(-4, 4)
-            s.p(path([(bx - 2.6, y), (bx + lean, y - hh), (bx + 2.6, y)]), c["rush"] if rg.random() < 0.65 else c["rush_sh"])
+            bx = x - w / 2 + (k + 0.5) * w / n
+            hh = rg.uniform(10, 20) * (1 - 0.5 * abs(bx - x) / (w / 2))
+            pts += [(bx - w / n * 0.3, y - hh * 0.35), (bx + rg.uniform(-2, 2), y - hh)]
+        pts.append((x + w / 2 + 2, y))
+        s.p(path(pts), c["rush"])
         s.p(path([(x - w / 2 - 2, y), (x + w / 2 + 2, y), (x + w / 2, y + 2), (x - w / 2, y + 2)]), c["rush_sh"])
 
 
@@ -337,19 +392,18 @@ def chuquiragua(s, x, y, h, c, r):
     s.p(smooth_path(crown), c["chuq"])
     s.p(smooth_path([(x + w * 0.02, y), (x + w * 0.12, y - h), (x + w * 0.34, y - h * 0.86), (x + w * 0.5, y - h * 0.5),
                      (x + w * 0.48, y)]), c["chuq_sh"])
-    for k in range(r.randint(6, 9) if h > 24 else r.randint(2, 3)):
+    for k in range(r.randint(3, 4) if h > 40 else 0):
         t = r.uniform(0.08, 0.92)
         fx = x - w * 0.5 + w * t
         fy = y - h * (0.5 + 0.48 * math.sin(math.pi * t)) + r.uniform(0, 0.15) * h
-        fr = max(2.8, h * 0.06)
+        fr = max(3.6, h * 0.08)
         s.circle(fx, fy, fr, c["flower"])
 
 
 def lupine(s, x, y, h, c):
-    for k in range(5):
-        t = k / 5
-        s.p(smooth_path([(x - h * 0.12 * (1 - t), y - h * t), (x, y - h * t - h * 0.2), (x + h * 0.12 * (1 - t), y - h * t)]),
-            c["lupine"] if k % 2 else c["lupine_sh"])
+    # c2: one tapered spike (lit) with its shaded east half, on a leaf rosette (5 alternating florets were slivers)
+    s.p(smooth_path([(x - h * 0.13, y - h * 0.15), (x - h * 0.08, y - h * 0.7), (x, y - h * 1.15),
+                     (x + h * 0.08, y - h * 0.7), (x + h * 0.13, y - h * 0.15)]), c["lupine"])
     s.p(path([(x - h * 0.3, y), (x, y - h * 0.2), (x + h * 0.3, y)]), c["chuq"])
 
 
@@ -367,9 +421,9 @@ def horse(s, x, y, h, c, facing=1, grazing=False, pale=False, rider=False):
         s.p(path(P(lg)), body_sh if k in (1, 3) else body_c)
     s.p(smooth_path(P([(-56, 80), (-50, 96), (-20, 100), (20, 98), (44, 98), (54, 86), (50, 60), (20, 56), (-20, 56),
                        (-48, 62)])), body_c)
-    s.add('<g id="motion-tail">')
+    mo(s, "tail")
     s.p(smooth_path(P([(-54, 94), (-66, 80), (-68, 50), (-62, 40), (-58, 60), (-54, 80)])), c["mane"])
-    s.add("</g>")
+    mc(s)
     if grazing:
         neck = [(40, 96), (56, 98), (74, 60), (80, 30), (70, 26), (58, 56), (40, 76)]
         head = [(66, 34), (82, 34), (92, 10), (84, 4), (70, 14)]
@@ -391,7 +445,7 @@ def horse(s, x, y, h, c, facing=1, grazing=False, pale=False, rider=False):
 
 
 def condor(s, x, y, w, c):
-    s.add('<g id="motion-condor">')
+    mo(s, "condor")
     s.p(path([(x - w / 2, y + w * 0.06), (x - w * 0.3, y - w * 0.05), (x - w * 0.06, y), (x, y - w * 0.03),
               (x + w * 0.06, y), (x + w * 0.3, y - w * 0.05), (x + w / 2, y + w * 0.06), (x + w * 0.3, y + w * 0.04),
               (x + w * 0.05, y + w * 0.08), (x, y + w * 0.12), (x - w * 0.05, y + w * 0.08), (x - w * 0.3, y + w * 0.04)]),
@@ -399,7 +453,7 @@ def condor(s, x, y, w, c):
     for sg in (-1, 1):
         s.p(path([(x + sg * w * 0.1, y + w * 0.02), (x + sg * w * 0.28, y - w * 0.02), (x + sg * w * 0.3, y + w * 0.015),
                   (x + sg * w * 0.12, y + w * 0.05)]), c["condor_w"])
-    s.add("</g>")
+    mc(s)
 
 
 def foreground(s, c, H):
@@ -422,11 +476,11 @@ def foreground(s, c, H):
             continue  # room for the rider
         if 230 < x < 470 and 800 < y < 860:
             continue  # room for the grazing horses (a nearer tuft drawn before them sat behind their legs)
-        h = 13 + (y - 776) * 0.3
+        h = 18 + (y - 776) * 0.36
         if any(abs(x - x2) < (h + h2) * 0.5 and abs(y - y2) < (h + h2) * 0.28 for y2, x2, h2 in items):
             continue
         items.append((y, x, h))
-        if len(items) >= 85:
+        if len(items) >= 52:
             break
     for y, x, h in sorted(items):
         u = r.random()
@@ -434,7 +488,7 @@ def foreground(s, c, H):
             ichu(s, x, y, h, c, r)
         elif u < 0.8:
             chuquiragua(s, x, y, h * 1.1, c, r)
-        elif u < 0.92 and h > 22:
+        elif u < 0.88 and h > 34:
             lupine(s, x, y, h * 0.8, c)
         else:
             s.p(smooth_path([(x - h * 0.6, y), (x - h * 0.4, y - h * 0.3), (x + h * 0.4, y - h * 0.32), (x + h * 0.6, y)]),
@@ -442,20 +496,20 @@ def foreground(s, c, H):
 
 
 def build(mode, W, H):
-    c = PAL[mode]
+    P, c = inks(mode)
     s = Svg(W, H)
-    s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 760))
+    g.sky(s, P, horizon=760)
     if c["moon"]:
         mx, my = c["moon"]
-        s.add('<g id="motion-stars">')
-        stars(s, random.Random(31), 260, 600, avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or y > crest(x) - 6)
-        s.add("</g>")
-        s.circle(mx, my, 130, s.rgrad([(0, "#c9c3ef", 0.32), (1, "#c9c3ef", 0)], mx, my, 130))
-        s.circle(mx, my, 40, "#fbf3d6")
+        mo(s, "stars")
+        stars(s, random.Random(31), 260, 600, avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or y > crest(x) - 6
+              or (g.in_title(x, y, W, H) and int(x * 7 + y * 13) % 5 < 3))
+        mc(s)
+        g.moon(s, P, mx, my, r=40, crescent=False)
     else:
-        s.add('<g id="motion-clouds">')
+        mo(s, "clouds")
         cloud_mass(s, 1350, 170, 220, 30, 12, c["cloud"], c["cloud_sh"], light=-1)
-        s.add("</g>")
+        mc(s)
         condor(s, 1210, 120, 58, c)
     m0 = s.mark()
     cone(s, c)
@@ -465,20 +519,18 @@ def build(mode, W, H):
     # billowed tiers run off the right edge, the body filled down behind the shrub ridge so nothing floats; its
     # left end tucks into the ice foot under the summit
     if not c["moon"]:
-        import galib
-        P = galib.palette(mode)
         # (c1 polish draft: a filled body under the belt read as a fog slab; the belt floats on the flank as in
         # ref-1, its undersides shaped by cloud_mass)
-        galib.belt(s, P, 462, x0=1000, x1=1720, h=38, seed=17, light=-1, fill_to=None, name="flank-belt")
+        g.belt(s, P, 462, x0=1000, x1=1720, h=38, seed=17, light=-1, fill_to=None, name="flank-belt")
     if c["lamp"]:
         # Refugio Jose Rivas (4,864 m) lit on the north face, and climbers' headlamps leaving for the summit
-        s.add('<g id="motion-headlamps">')
+        mo(s, "headlamps")
         rx, ry = SX - 30, 500
         s.circle(rx, ry, 26, s.rgrad([(0, c["lamp"], 0.45), (1, c["lamp"], 0)], rx, ry, 26))
         s.rect(rx - 5, ry - 4, 10, 6, c["lamp"])
         for k, (hx, hy) in enumerate([(SX - 22, 470), (SX - 34, 448), (SX - 18, 430)]):
             s.circle(hx, hy, 1.8, "#fff2c0")
-        s.add("</g>")
+        mc(s)
     ridge(s, c)
     far_shore(s, c)
     lagoon(s, c, cone_svg)
@@ -488,31 +540,19 @@ def build(mode, W, H):
     horse(s, 400, 838, 56, c, facing=-1, pale=True)
     horse(s, 1200, 900, 92, c, facing=-1, rider=True)
     if c["lamp"]:
-        s.add('<g id="motion-windows">')
+        mo(s, "windows")
         s.circle(421, 706, 40, s.rgrad([(0, c["lamp"], 0.35), (1, c["lamp"], 0)], 421, 706, 40))
         s.rect(417, 700, 8, 8, c["lamp"])
-        s.add("</g>")
+        mc(s)
     return s.text()
 
 
 def render():
-    import time
-    os.makedirs(f"{OUT}/wallpaper", exist_ok=True)
-    jobs = [("noon", 1600, 1025, 1280, 820, f"{OUT}/{PEAK}-h12.00-app.png"),
-            ("noon", 1600, 1025, 2560, 1640, f"{OUT}/{PEAK}-h12.00-app@2x.png"),
-            ("night", 1600, 1025, 1280, 820, f"{OUT}/{PEAK}-h21.00-app.png"),
-            ("night", 1600, 1025, 2560, 1640, f"{OUT}/{PEAK}-h21.00-app@2x.png"),
-            ("dawn", 1600, 1025, 1280, 820, f"{OUT}/{PEAK}-h06.00-app.png"),
-            ("dawn", 1600, 1025, 2560, 1640, f"{OUT}/{PEAK}-h06.00-app@2x.png"),
-            ("dawn", 1600, 1000, 2560, 1600, f"{OUT}/wallpaper/{PEAK}.png")]
-    only = sys.argv[1] if len(sys.argv) > 1 else None
-    for mode, vw, vh, ow, oh, out in jobs:
-        if only and mode != only:
-            continue
-        t = time.time()
-        svg = build(mode, vw, vh)
-        rasterise(svg, vw, vh, ow, oh, out)
-        print(f"{out}  {time.time() - t:.1f}s")
+    if not os.environ.get("GA_OUT"):
+        sys.exit("export GA_OUT first")
+    hours = (sys.argv[1],) if len(sys.argv) > 1 else ("noon", "night", "dawn")
+    g.render_set(build, PEAK, hours=hours, wall_mode="dawn" if len(hours) > 1 else None,
+                 out=os.environ["GA_OUT"], layers=True)
 
 
 if __name__ == "__main__":
