@@ -940,7 +940,12 @@
     10,
     40
    ],
-   "species": [["shrub/heather", "heather", 1]]
+   "species": [["shrub/heather", "heather", 1]],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ]
   },
   {
    "type": "clump",
