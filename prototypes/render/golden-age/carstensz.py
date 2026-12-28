@@ -24,7 +24,7 @@ PAL = {
         wall="#b9bcc0", wall_sh="#8d929c", wall_lit="#e6e4dc", streak="#4a4c56", rust="#a88468",
         ledge="#f2efe6", karst="#5a5c62", karst2="#46484f", karst_lit="#7e7f84",
         scree="#a9a69e", scree_sh="#8a8880", moraine="#6e6c66",
-        floor="#7a7a3e", floor2="#646632", straw="#c8b46a", gravel="#b8b2a2", path="#c9c2ae",
+        floor="#7a7a3e", floor2="#646632", straw="#c8b46a", gravel="#b8b2a2", moss="#5e8a3a", path="#c9c2ae",
         tarn=[(0, "#7fb8b0"), (1, "#4f8e8c")], tarn_tint="#5aa29c", shore="#d6d0bc",
         mist="#f6f6f2", mist_sh="#c9ced8",
         tents=["#e07a22", "#f0c230", "#3f8a4a", "#d8452e"], tent_sh="#00000033",
@@ -36,7 +36,7 @@ PAL = {
         wall="#8a90bc", wall_sh="#555c92", wall_lit="#c8cdea", streak="#272c5a", rust="#6a6a96",
         ledge="#dfe2f6", karst="#1c1f46", karst2="#14163a", karst_lit="#2e3262",
         scree="#5c6294", scree_sh="#454a80", moraine="#2a2e5c",
-        floor="#262a4e", floor2="#1e2244", straw="#4a4e78", gravel="#4a4e7a", path="#565a86",
+        floor="#262a4e", floor2="#1e2244", straw="#4a4e78", gravel="#4a4e7a", moss="#1e2a4c", path="#565a86",
         tarn=[(0, "#3a4682"), (1, "#1c2452")], tarn_tint="#202a60", shore="#5a5e8c",
         mist="#8a90c4", mist_sh="#5c6298",
         tents=["#ffb84a", "#ffd36a", "#e6a84a", "#ff9c4a"], tent_sh="#00000055",
@@ -48,7 +48,7 @@ PAL = {
         wall="#c8a49a", wall_sh="#8a7690", wall_lit="#f6c6a0", streak="#4e3e52", rust="#b0745a",
         ledge="#ffe2c8", karst="#4a3a4c", karst2="#3a2e40", karst_lit="#6a5060",
         scree="#a88a8c", scree_sh="#88707e", moraine="#5a4a56",
-        floor="#5e5a3a", floor2="#4c4832", straw="#d0a870", gravel="#a8908a", path="#c0a496",
+        floor="#5e5a3a", floor2="#4c4832", straw="#d0a870", gravel="#a8908a", moss="#5a6a3a", path="#c0a496",
         tarn=[(0, "#e8b4a0"), (1, "#8a7a9a")], tarn_tint="#b08a98", shore="#d0b4a4",
         mist="#ffe0c8", mist_sh="#c89aaa",
         tents=["#e07a22", "#f0c230", "#3f8a4a", "#d8452e"], tent_sh="#00000033",
@@ -224,7 +224,7 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{fcl})">')
     g2 = random.Random(9)
     # patches of straw-tipped tussock and darker wet moss: irregular lenses, wider and taller nearer
-    for k in range(34):
+    for k in range(20):
         y = 650 + (g2.random() ** 1.3) * 380
         x = g2.uniform(-60, 1620)
         sc = 0.5 + (y - 650) / 200
@@ -233,10 +233,22 @@ def build(mode, W, H):
         s.p(smooth_path([(x - w, y), (x - w * 0.4, y - h), (x + w * 0.3, y - h * 0.8), (x + w, y), (x + w * 0.2, y + h * 0.5),
                          (x - w * 0.5, y + h * 0.4)]), mix(c["floor"], col, 0.6))
     # a stream on gravel leaving the tarn toward the left (notes: streams on gravel flats)
-    s.p(smooth_path([(300, 736), (240, 770), (150, 790), (60, 830), (-10, 850), (-10, 864), (70, 846), (166, 804), (258, 782), (316, 744)]),
+    s.p(smooth_path([(300, 734), (238, 766), (150, 786), (60, 826), (-10, 846), (-10, 868), (72, 850), (168, 808), (260, 786), (318, 744)]),
         c["gravel"])
-    s.p(smooth_path([(296, 742), (236, 774), (150, 796), (60, 836), (-10, 856), (-10, 860), (64, 842), (160, 802), (252, 780), (306, 746)]),
+    s.p(smooth_path([(298, 740), (236, 772), (150, 794), (60, 834), (-10, 854), (-10, 862), (66, 845), (162, 803), (254, 781), (308, 746)]),
         c["tarn"][1][1])
+    # two small tarns further down the valley floor with gravel shores, and green moss cushions by the water
+    for (x, y, w, h) in [(1190, 828, 70, 12), (1010, 872, 50, 9)]:
+        s.p(smooth_path([(x - w - 8, y), (x - w * 0.4, y - h - 4), (x + w * 0.5, y - h - 3), (x + w + 8, y), (x + w * 0.3, y + h + 4),
+                         (x - w * 0.5, y + h + 3)]), c["shore"])
+        s.p(smooth_path([(x - w, y), (x - w * 0.4, y - h), (x + w * 0.5, y - h + 1), (x + w, y), (x + w * 0.3, y + h),
+                         (x - w * 0.5, y + h - 1)]), s.vgrad(c["tarn"], y - h, y + h))
+    gm_ = random.Random(61)
+    for _ in range(16):
+        x = gm_.choice([1190, 1010, 330, 120]) + gm_.uniform(-110, 110)
+        y = {1190: 846, 1010: 886, 330: 760, 120: 830}.get(min((1190, 1010, 330, 120), key=lambda v: abs(v - x)), 800) + gm_.uniform(-8, 14)
+        r = 5 + (y - 700) * 0.04
+        s.p(smooth_path([(x - r * 1.4, y), (x - r, y - r * 0.8), (x, y - r), (x + r, y - r * 0.8), (x + r * 1.4, y)]), c["moss"])
     s.add("</g>")
 
     # ---- the tarn: milky turquoise, gravel shore, a squeezed mirror of the wall (only its rows above the foot)
@@ -323,8 +335,8 @@ def build(mode, W, H):
     # ---- foreground: big tussock clumps (Deschampsia klossii) and an angular fluted limestone block at the right
     def tussock(x, y, r, seed):
         gt = random.Random(seed)
-        n = 14
-        for layer, col in ((0, c["floor2"]), (1, c["floor"]), (2, c["straw"])):
+        n = 10
+        for layer, col in ((0, c["floor2"]), (2, c["straw"])):
             pts = [(x - r, y)]
             for k in range(n + 1):
                 a = math.pi * (1 - k / n)
