@@ -367,6 +367,8 @@ struct CardOpenSlip: View {
                 Rectangle().fill(lifted ? PlanForm.ink : PlanForm.paper)
             }
         }
+        // Hovered over a night picture the ink slip keeps its edge with a 1 pt paper keyline.
+        .overlay { if lifted { Rectangle().strokeBorder(PlanForm.paper.opacity(0.85), lineWidth: 1) } }
         .accessibilityHidden(true)
     }
 }
