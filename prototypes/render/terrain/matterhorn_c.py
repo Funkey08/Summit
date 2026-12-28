@@ -385,7 +385,7 @@ def near_bank(img, sc, ytop, inks, night, style):
         y = yb
         while y < H + 10:
             s = float(np.clip(0.17 * pm(y), 14, 90))
-            if rng.random() < 0.2:
+            if rng.random() < 0.3:
                 rows.append((y, "tuft", x + rng.normal(0, 8), y, s))
             y += s * rng.uniform(0.7, 1.1)
     # sunny hummocks: a few broad, ragged lit swells one half-step above the turf (not lenses)
