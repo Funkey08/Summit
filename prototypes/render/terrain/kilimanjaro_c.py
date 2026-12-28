@@ -254,11 +254,13 @@ def _bank_edge(dr, W, H, inks, night):
     for x in np.linspace(W * 0.3, W * 0.74, 30):
         y = edge(x) + 4 + 12 * math.sin(x / W * 9.0) + 3 * math.sin(x / W * 41.0)
         pts_t.append((x, y))
-        pts_b.append((x + 12, y + 26 + 6 * math.sin(x / W * 17.0) + 3 * math.sin(x / W * 53.0)))
+        pts_b.append((x + 12, y + 8 + 22 * (0.5 + 0.5 * math.sin(x / W * 13.0 + 1.0)) ** 1.5 + 3 * math.sin(x / W * 53.0)))
     D.poly(dr, pts_t + pts_b[::-1], D.mix(er[0], bank, 0.3))
     D.poly(dr, pts_t + [(x + 4, y + 11 + 3 * math.sin(x / W * 29.0)) for x, y in pts_t[::-1]], D.mix(er[1], bank, 0.15))
     for x, y in pts_t[2:-2:3]:                         # ruts / gravel on the path
-        D.poly(dr, D.blob(x + 8, y + 16, rr.uniform(8, 14), rr.uniform(3.5, 5), 6, rr, 0.2), D.mix(er[2], bank, 0.2))
+        D.poly(dr, D.blob(x + 8, y + 9, rr.uniform(8, 14), rr.uniform(3.5, 5), 6, rr, 0.2), D.mix(er[2], bank, 0.2))
+    for (x, y), (xb, yb) in list(zip(pts_t, pts_b))[1:-1:4]:   # grass spilling over the path's lower edge
+        D.tuft(dr, xb + rr.uniform(-10, 10), yb + 2, rr.uniform(18, 30), [D.mix(c, bank, 0.5) for c in inks.ramp("savanna")], rr, LIT)
     sv = [D.mix(c, bank, 0.45) for c in inks.ramp("savanna")]
     rk = [D.mix(D.nightify(c) if night else c, bank, 0.3) for c in [(90, 84, 80), (130, 122, 112), (172, 162, 146)]]
     x = 10.0
