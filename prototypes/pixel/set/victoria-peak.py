@@ -401,7 +401,12 @@ class Scene:
             rect(img, mx, 64, mx + 1, 74, P('slab', 0) if not night else P('litw'))
         # Hong Kong Observation Wheel on the Central harbourfront
         wx, wy, wr = 160, 138, 9
-        ring = P('steel', 1) if not night else P('litw')
+        ring = P('steel', 2) if not night else P('litw')
+        for a in range(0, 360, 30):                           # spokes
+            for rr_ in range(2, wr):
+                xx = int(round(wx + rr_ * math.cos(math.radians(a + 15))))
+                yy = int(round(wy + rr_ * math.sin(math.radians(a + 15))))
+                put(img, xx, yy, P('steel', 1) if not night else P('steel', 0))
         for a in range(0, 360, 4):
             xx = wx + wr * math.cos(math.radians(a))
             yy = wy + wr * math.sin(math.radians(a))
@@ -409,12 +414,12 @@ class Scene:
         for a in range(0, 360, 30):
             xx = int(round(wx + (wr + 1) * math.cos(math.radians(a))))
             yy = int(round(wy + (wr + 1) * math.sin(math.radians(a))))
-            rect(img, xx, yy, xx + 2, yy + 2, P('slab', 1) if not night else P('lit'))
-        for (dx0, dx1) in ((-5, -1), (1, 5)):
+            rect(img, xx, yy, xx + 2, yy + 2, P('slab', 0) if not night else P('lit'))
+        for (dx0, dx1) in ((-7, -1), (1, 7)):
             for y in range(wy, WL - 1):
                 t = (y - wy) / (WL - 1 - wy)
-                put(img, int(round(wx + dx0 * t * 0.6)), y, P('steel', 1))
-                put(img, int(round(wx + dx1 * t * 0.6)), y, P('steel', 1))
+                put(img, int(round(wx + dx0 * t * 0.8)), y, P('steel', 2))
+                put(img, int(round(wx + dx1 * t * 0.8)), y, P('steel', 2))
         rect(img, wx - 1, wy - 1, wx + 2, wy + 2, P('steel', 0))
         # harbourfront wall
         rect(img, 0, WL - 3, W, WL, P('steel', 1) if not night else P('steel', 2))
