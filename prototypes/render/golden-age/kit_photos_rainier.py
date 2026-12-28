@@ -69,7 +69,31 @@ def subalpine_fir(svg, x, y, h, I, seed, light=1, lean=0.0):
             svg.p(path([(x + light * 0.6, ny - 0.5), (nx, ny), (px_, py_), (x + (px_ - x) * 0.45, py_ - (py_ - ny) * 0.15)]),
                   I["lit"])
     svg.p(path([top, (x + light * hw * 0.25, y - h * 0.84), (x + light * 0.4, y - h * 0.82)]), I["lit"])
+    if h >= 110:
+        _sprays(svg, x, y, h, R if light > 0 else L, L if light > 0 else R, I, g, light)
     return top
+
+
+def _sprays(svg, x, y, h, lit_side, shade_side, I, g, light):
+    """Near trees (c3, 2x crops: big flat lit lenses on the tiers): needle sprays along each tier: small drooping
+    tufts in lit on the sun side (cut by a shade notch), mid tufts on the shade side, so a near tree carries the
+    grain of the stand behind it."""
+    s = h / 300.0
+    for side, ink, notch in ((lit_side, I["lit"], I["shade"]), (shade_side, I["mid"], None)):
+        for i in range(0, len(side) - 1, 2):
+            (nx, ny), (px_, py_) = side[i], side[i + 1]
+            for u in (0.35, 0.62, 0.88):
+                if g.random() < 0.25:
+                    continue
+                tx = x + (px_ - x) * u
+                ty = ny + (py_ - ny) * u
+                d = 1 if px_ > x else -1
+                ln = (5 + 7 * u) * (0.6 + s)
+                svg.p(path([(tx - d * ln * 0.3, ty - 1), (tx + d * ln * 0.55, ty + ln * 0.35), (tx + d * ln * 0.3, ty + ln * 0.55),
+                            (tx - d * ln * 0.1, ty + ln * 0.25)]), ink)
+                if notch and g.random() < 0.45:
+                    svg.p(path([(tx + d * ln * 0.2, ty + ln * 0.5), (tx + d * ln * 0.65, ty + ln * 0.75),
+                                (tx + d * ln * 0.35, ty + ln * 0.85)]), notch)
 
 
 def hemlock(svg, x, y, h, I, seed, light=1):
@@ -91,6 +115,8 @@ def hemlock(svg, x, y, h, I, seed, light=1):
         if g.random() < 0.55:
             (nx, ny), (px_, py_) = sideL[i], sideL[i + 1]
             svg.p(smooth_path([(x + light, ny), (nx, ny), (px_, py_), (x + (px_ - x) * 0.5, py_ - 1)]), I["lit"])
+    if h >= 110:
+        _sprays(svg, x, y, h * 0.9, sideL, L if light > 0 else R, I, g, light)
 
 
 def snag(svg, x, y, h, I, seed):
@@ -132,7 +158,7 @@ def stand(svg, x0, x1, base, I, seed, light=1, h=(40, 90), step=(9, 18), hemlock
     snag_at = set(g.sample(range(len(trees)), min(snags, len(trees)))) if snags and trees else set()
     for j, (tx, ty, hh, kind, sd) in enumerate(trees):
         if j in snag_at and Isnag:
-            snag(svg, tx, ty, hh * 0.95, Isnag, sd)
+            snag(svg, tx, ty, hh * 0.72, Isnag, sd)
             continue
         if kind == "h":
             hemlock(svg, tx, ty, hh, I, sd, light)
