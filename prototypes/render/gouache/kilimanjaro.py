@@ -232,13 +232,15 @@ def render(mode, out, OW, OH):
     # break the bands: darker grass swales and pale dry pans as soft patches of different sizes, a few per band
     pr = R(41)
     for (cx, cy, rx, ry, k) in [(120, hz + 40, 130, 7, 2), (900, hz + 66, 170, 8, 3), (300, hz + 132, 220, 12, 3),
-                                (1040, hz + 140, 180, 11, 1), (640, hz + 190, 260, 14, 2), (160, hz + 205, 150, 10, 1),
+                                (1040, hz + 140, 180, 11, 1), (640, hz + 190, 260, 14, 2), (160, hz + 205, 150, 10, 4),
                                 (1150, hz + 236, 170, 12, 3), (720, hz + 12, 120, 4, 1)]:
         c = P['plain'][min(3, k)] if k != 1 else mix(P['plain'][2], P['dust'], 0.35)
+        if k == 4:  # a darker grassy swale in the near band
+            c = mix(P['plain'][3], P['grass2'], 0.35)
         pts = []
         for j in range(14):
             a = j / 14 * 2 * math.pi
-            rr = 1 + 0.18 * math.sin(3 * a + cx) + pr.uniform(-0.08, 0.08)
+            rr = 1 + 0.18 * math.sin(3 * a + cx) + 0.1 * math.sin(5 * a + cy) + pr.uniform(-0.08, 0.08)
             pts.append((cx + rx * rr * math.cos(a), cy + ry * rr * math.sin(a)))
         spoly(cv, pts, c)
 
