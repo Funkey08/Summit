@@ -74,6 +74,9 @@ def measure(pid, noon, night, d):
     m["motifs"] = motifs_in(noon)
     m["check_fail_noon"] = rn["fail"]
     m["check_fail_night"] = rt["fail"]
+    m["grain_noon"] = rn.get("grain")
+    m["warn_noon"] = rn.get("warn", [])
+    m["noon_mtime"] = os.path.getmtime(noon)
     return m
 
 
