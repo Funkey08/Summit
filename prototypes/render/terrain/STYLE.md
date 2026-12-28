@@ -115,6 +115,23 @@ grid, so the grain is set here and measured:
    and small-shape counts per band with the set's median and flags outliers beyond +-35 %.
 - Checks: `check.py` `min_shape` (count of land components under 9 app px after the downsample: speck count),
   `hairlines` (1-px runs >= 6 px), and the per-band edge densities; `balance.py` against the set.
+4. **Grain of repeats (binding, cycle 4).** A carpet of tiny copies reads as noise, not as detail (Robson's spruce
+   carpet, Rucu's stipple):
+   a. **No repeated element smaller than 6 x 6 app px in carpets.** A stand of trees, a field of stones or flowers,
+      a town's windows: each repeated unit is >= 6 px in its larger side at 1280 (12 at @2x), or the units merge
+      into one stand shape with a ragged edge. `check.py grain.carpet_tiles`: 64x64 land tiles holding >= 18 ink
+      shapes under 6 x 6 px (and >= 4 px); limit **<= 25 tiles** (set median 10).
+   b. **No ruled patterns.** 1-2 px lines (strata, streaks, flutes, furrows, window rows) never repeat more than
+      ~6 times in parallel in one place: draw strata as 3+ px ledges of uneven length and gap, streaks as tapering
+      wedges. `grain.ruled_tiles`: 64x64 tiles crossed by > 6 parallel 1-2 px lines >= 10 px long; limit **<= 2**.
+   c. **Near props <= 150 app px tall** (trees, poles, towers, flags, people and animals standing in the near
+      band); a framing tree may run off the frame's side or foot (exempt). `grain.tall_props` counts tall narrow
+      ink shapes with their foot in the near third that touch neither side edge: a **WARN** (rock streaks can
+      match), look at the shape before acting.
+   d. **The middle band is textured, never a flat slab**: stands, fields, gullies, light bands or a settlement
+      break it; one ink never covers more than 45 % of the middle third's land across more than half the width.
+      `grain.mid_slab` (share) + `mid_slab_w` (width share); FAIL when > 0.45 and wider than 0.5 (water with a
+      mirror counts as several inks).
 
 ## 5. Land: value bands, forests, rock
 ### 5.1 Value bands by depth (binding)
@@ -290,4 +307,8 @@ village (Riffelalp / Zermatt side) for the designed night.
 | value bands (sec. 5.1) | `bands` mean luma per land third (top/middle/bottom) | noon far > near |
 | night values (sec. 9) | `night` land L* steps >= 3 % share, spread, black share | steps >= 3, black <= 0.5 |
 | summit place (sec. 1) | `summit_x` = the t = 1 point of `<peak>-trail.json` next to the image (`summit_from: trail`), else the land skyline's top with clouds/towers/moons (raised segments < 22 % wide) and spikes removed (`land`) | 0.55-0.70 |
+| carpets (sec. 4.4a) | `grain.carpet_tiles` 64x64 tiles with >= 18 ink shapes under 6 x 6 px (`carpet_at` = worst tile xy) | <= 25 (set median 10) |
+| ruled lines (sec. 4.4b) | `grain.ruled_tiles` 64x64 tiles crossed by > 6 parallel 1-2 px lines >= 10 px (`ruled_at`) | <= 2 |
+| near props (sec. 4.4c) | `grain.tall_props` tall narrow shapes footed in the near third, not at a side edge, > 150 px | WARN only |
+| middle texture (sec. 4.4d) | `grain.mid_slab` largest one-ink share of the middle third's land, `mid_slab_w` its width | FAIL if > 0.45 and w > 0.5 |
 | balance (sec. 4.3) | `balance.py` edge density + small shapes per band, inks, motifs vs set median | within +-35 % |
