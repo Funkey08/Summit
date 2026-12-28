@@ -405,7 +405,15 @@ def compose(dir, phase, t, scale=0.5, route=True, progress=0.4, doc=None):
     ph = doc["phases"][phase_key(phase)]
     W, H = round(SIZE[0] * scale), round(SIZE[1] * scale)
     canvas = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-    for kind, it in draw_order(ph, doc.get("route") if route else None):
+    rt = doc.get("route") if route else None
+    tj = os.path.join(dir, "trail.json")
+    if route and rt is None and os.path.isfile(tj):
+        # As the app: no route of its own -> the v1 trail.json at the default slot (preview ignores its mask).
+        with open(tj) as fh:
+            pts = [[p[0] * 2, p[1] * 2, p[2]] for p in json.load(fh)["points"] if len(p) >= 3]
+        if len(pts) > 1:
+            rt = dict(slot=default_route_slot(ph["layers"]), points=pts)
+    for kind, it in draw_order(ph, rt):
         if kind == "layer":
             _paste(canvas, _load(os.path.join(dir, it["file"]), scale), it["x"] * scale, it["y"] * scale)
         elif kind == "sprite":
