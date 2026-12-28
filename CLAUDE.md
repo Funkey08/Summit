@@ -275,7 +275,7 @@ visual work.
 - **Carabiner start (default)** (`Permit/CarabinerPermitView.swift`): the same permit card with a
   webbing sling under its right edge and a flat-block carabiner (`CarabinerMark`: offset-D accent
   body, darker spine face, nose notch, alloy gate hinged at the bottom, drawn in a 64x120 space).
-  Dragging it toward the sling opens the gate (fully inside the 74 pt snap radius); let go there and it
+  Dragging it toward the sling opens the gate (fully inside the 40 pt snap radius); let go there and it
   snaps over (0.14 s) and the gate shuts with a spring settle (~0.26 s), then `issue()` runs the tear's
   follow-up (stamp, "Ready to go" -> `startClimb`). Released short it springs back. Space/Return and the
   accessibility action "Clip in" play it; Reduce Motion jumps to clipped. Once clipped the sling's
