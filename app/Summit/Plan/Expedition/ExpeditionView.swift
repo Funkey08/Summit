@@ -567,7 +567,7 @@ struct PlanTicket: View {
                 RoundedRectangle(cornerRadius: 5, style: .circular)
                     .strokeBorder(Palette.accent, lineWidth: 2)
                     .padding(-4)
-                    .opacity(beginFocused ? 1 : 0)
+                    .opacity(beginFocused || model.snapshotFocus == "begin" ? 1 : 0)
             }
             .contentShape(Rectangle())
             .fixedSize()
@@ -613,6 +613,15 @@ struct PlanTicket: View {
             .onAppear {
                 if model.snapshotTicketOpen, let w = model.snapshotExpeditionMenu { word = PlanWord(rawValue: w) }
             }
+    }
+}
+
+extension AppModel {
+    /// Snapshot runs only: the plan sheet's control drawn in its keyboard-focus state
+    /// ("focus-peak", "focus-begin" in snapshotExpeditionMenu; nil otherwise).
+    var snapshotFocus: String? {
+        guard snapshotTicketOpen, let w = snapshotExpeditionMenu, w.hasPrefix("focus-") else { return nil }
+        return String(w.dropFirst(6))
     }
 }
 
@@ -824,7 +833,7 @@ struct PlanSentenceSheet: View {
     /// turns solid accent; keyboard focus turns it solid ink.
     private func wordButton(_ w: PlanWord, _ text: String, label: String, value: String) -> some View {
         let on = word == w
-        let focused = focusedWord == w
+        let focused = focusedWord == w || model.snapshotFocus == w.rawValue
         return Button {
             withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { word = on ? nil : w }
         } label: {
