@@ -15,6 +15,11 @@ hairlines: strict 1-px runs (pixel's ink differs from both side neighbours, whic
           >= 6 px and horizontal runs >= 12 px.
 calm:     edge density (share of pixels whose max channel step to the right/down neighbour > 24) in the title box
           (upper-left 40 % x 35 %) and the foot (bottom 12 %, middle 70 % of the width); plus per row band.
+stripes:  (c3) repeated parallel strips (organ pipes, combed walls, palisade crags): per 320x160 land window the
+          high-passed column profile of vertical edges is autocorrelated; score = min(ac[L], ac[2L]) at a periodic
+          peak; flag > 0.35. Radial/diagonal stripes are not caught (judge those by eye).
+repeats:  (c3) identical repeated shapes (stamps): per-ink components of 40-4000 px, not rectangles, keyed by bbox
+          (3-px steps) + 6x6 occupancy; flag a group of >= 5.
 """
 import json
 import sys
