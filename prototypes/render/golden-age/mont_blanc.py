@@ -181,7 +181,7 @@ def build(mode, W, H):
         a, b = a.lstrip("#"), b.lstrip("#")
         return "#" + "".join(f"{round(int(a[k:k + 2], 16) * (1 - t) + int(b[k:k + 2], 16) * t):02x}" for k in (0, 2, 4))
     midc = mix(c["snow"], c["snow_sh"], 0.38)
-    s.p(path([(570, 330), (640, 315), (692, 583), (668, 760), (606, 760), (600, 613)]), midc)
+    # eve c3: the Tacul face dropped -- between two lit strips it made the massif read as parallel stripes
     s.p(path([(984, 410), (1046, 412), (1142, 633), (1150, 760), (1080, 760), (1073, 652)]), midc)
     s.add("</g>")
     glacier()  # over the snow's shade (same colour), so its head merges with no edge line
