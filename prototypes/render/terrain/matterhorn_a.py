@@ -391,25 +391,6 @@ def extras(style, mo):
         bank_lit = P.mix(tuple(style["bank"]), R["meadow_alpine"][1], 0.35)
         img = D.meadow(img, bk, 0.94 * H, 0.95 * H, [bank_lit, P.mix(tuple(style["bank"]), (0, 0, 0), 0.25)], seed=23,
                        density=0.25)
-        # the bank's top edge as a silhouette of tussocks in the bank's own ink (Cardinaux: detail on the edge,
-        # interior calm): groups of blades with gaps, never an even comb
-        rng_b = np.random.default_rng(29)
-        dr = ImageDraw.Draw(img)
-        bank_c = tuple(style["bank"])
-        a_b = np.asarray(img)
-        xb = 0.0
-        while xb < W:
-            n = int(rng_b.integers(2, 6))
-            for _ in range(n):
-                yb_ = None
-                col_x = int(np.clip(xb, 0, W - 1))
-                colm = np.all(np.abs(a_b[int(0.90 * H):, col_x].astype(int) - np.array(bank_c)) < 6, axis=1)
-                if colm.any():
-                    yb_ = int(0.90 * H) + int(np.argmax(colm)) + 2 * s
-                if yb_ is not None:
-                    D.grass_tuft(dr, xb, yb_, s * rng_b.uniform(5, 11), bank_c, rng_b)
-                xb += s * rng_b.uniform(3, 6)
-            xb += s * rng_b.uniform(10, 34)
         rk = R["rock_granite"]
         for i, (x, w) in enumerate([(0.07, 54), (0.125, 26)]):
             boulder(img, x * W, H * 0.99, w * s, rk, SUN, seed=i)
