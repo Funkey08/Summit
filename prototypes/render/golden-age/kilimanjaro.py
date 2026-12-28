@@ -147,7 +147,7 @@ def build(mode, W, H):
         x0 = xr + rr_.uniform(-10, 10)
         y0 = rim_y(x0) + rr_.uniform(18, 70) + (0 if abs(x0 - sx) < 250 else rr_.uniform(10, 40))
         short = rr_.random() < 0.35
-        ln = (belt_y - 20 - y0) * (rr_.uniform(0.4, 0.65) if short else rr_.uniform(0.85, 1.05))
+        ln = (belt_y - 20 - y0) * (rr_.uniform(0.72, 0.88) if short else rr_.uniform(0.85, 1.05))   # c4: no ribs ending mid-face (read as lenses)
         if ln > 30:
             lean = (x0 - sx) / 300.0 + rr_.uniform(-0.2, 0.2)   # c4: varied lean (the ribs read combed)
             w = rr_.uniform(8, 26) if rr_.random() < 0.55 else rr_.uniform(34, 72)
