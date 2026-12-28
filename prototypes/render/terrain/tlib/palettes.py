@@ -146,6 +146,8 @@ CULTURE_INKS_NOON = dict(
     korean=_b("#ece6d8", "#3e4248", "#6a2e28", wood="#7a4e34", accent="#2c7a6a"),
     middle_eastern=_b("#d8c4a0", "#c0aa84", "#5a4a3a", wood="#6a5038", accent="#2e7aa0"),
     caucasus=_b("#c8b49a", "#8a5a44", "#4a3a30", wood="#6a4a34", accent="#a83a30"),
+    # Inca: Machu Picchu granite (warm grey) and golden ichu thatch, dark doorways
+    inca=_b("#a49e92", "#b8954e", "#3a3430", wood="#6a5232", opening="#2a2624", accent="#c8a030"),
 )
 
 

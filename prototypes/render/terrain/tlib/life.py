@@ -86,3 +86,36 @@ def smoke(layer, x, y, h, ink, seed=1):
         r = h * (0.08 + 0.1 * t)
         cx, cy = x + h * 0.35 * t ** 1.4, y - h * t
         dr.ellipse([cx - r, cy - r * 0.8, cx + r, cy + r * 0.8], fill=tuple(ink) + (int(200 * (1 - 0.7 * t)),))
+
+
+def llama(img, x, yb, h, wool, dark=None, face=1, lit=None):
+    """An Andean llama, side view, feet at yb, h = height to the ear tips (canvas px; >= 8 app px in the near
+    band). Long upright neck, small head with two banana ears, a short raised tail, 4 thin legs (>= 2 app px),
+    wool in one flat ink with a lighter sun-side back (`lit`) and darker legs/face (`dark`). Often in a pair or
+    with a herder; tassels (red/pink yarn in the ears) are the Andean accent: pass `tassel`-free for wild."""
+    dr = ImageDraw.Draw(img)
+    s = grain.scale_of(img)
+    dark = dark or tuple(int(c * 0.62) for c in wool[:3])
+    lw = max(grain.MIN_STROKE * s, h * 0.06)
+    bl = h * 0.62                                   # body length
+    by0, by1 = yb - h * 0.62, yb - h * 0.34         # body top/bottom
+    bx0 = x - bl / 2
+    for lx in (0.10, 0.26, 0.74, 0.90):              # legs
+        dr.rectangle([bx0 + bl * lx - lw / 2, by1 - lw, bx0 + bl * lx + lw / 2, yb], fill=dark)
+    dr.rounded_rectangle([bx0, by0, bx0 + bl, by1], radius=(by1 - by0) * 0.45, fill=wool)
+    if lit:
+        dr.rounded_rectangle([bx0 + bl * 0.1, by0, bx0 + bl * 0.9, by0 + (by1 - by0) * 0.35],
+                             radius=(by1 - by0) * 0.17, fill=lit)
+    tx = bx0 if face > 0 else bx0 + bl                 # tail on the back end
+    dr.rectangle([tx - face * h * 0.07 - lw / 2, by0 - h * 0.02, tx - face * h * 0.07 + lw / 2, by0 + h * 0.12], fill=wool)
+    nx = bx0 + bl if face > 0 else bx0               # neck at the front end, upright
+    nw = h * 0.13
+    _poly(dr, [(nx - face * nw * 1.2, by0 + h * 0.08), (nx - face * nw * 0.1, by0 + h * 0.05),
+               (nx + face * nw * 0.25, yb - h * 0.9), (nx - face * nw * 0.75, yb - h * 0.9)], wool)
+    hx, hy = nx + face * nw * 0.2, yb - h * 0.88     # head: a short muzzle forward
+    _poly(dr, [(hx - face * nw * 0.95, hy - h * 0.04), (hx + face * nw * 1.3, hy - h * 0.01),
+               (hx + face * nw * 1.3, hy + h * 0.07), (hx - face * nw * 0.95, hy + h * 0.09)], wool)
+    dr.rectangle([hx + face * nw * 0.95 - lw / 2, hy + h * 0.0, hx + face * nw * 1.3, hy + h * 0.06], fill=dark)
+    for ex in (-0.7, -0.2):                          # two banana ears
+        ex_ = hx + face * nw * ex
+        dr.rectangle([ex_ - lw / 2, yb - h, ex_ + lw / 2, hy - h * 0.02], fill=wool)

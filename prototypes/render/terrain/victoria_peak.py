@@ -29,7 +29,11 @@ from tlib import life, motion, night, palettes as P, water  # noqa: E402
 
 PEAK = "victoria-peak"
 SUN = "left"                   # November noon: the sun in the south, left of the view (az 235)
-FRAME = dict(fov=30.0, exag=1.0, summit_x=0.60, summit_y=0.37, dmax_km=20, d0=40.0)
+FRAME = dict(fov=36.0, exag=1.6, summit_x=0.60, summit_y=0.23, dmax_km=20, d0=40.0)
+# cycle 2 (lead: "the towers wall off the Peak"): the Peak is the hero, exaggerated 1.55x, and the city is ONE calm
+# band of flat facades drawn at CITY of its true angular height (poster licence), no day windows (taste: "flat
+# facades, no visible windows by day, few colours, one calm band").
+CITY = 0.30
 
 LAND = dict(
     treeline=2000, forest_slope=80, grass_slope=0, grass_below=0,
@@ -47,7 +51,7 @@ def day_style(tod="noon"):
     return dict(
         sun_az=150, sun_alt=40, tone_edges=[0.62, 0.86],
         sky_grad=[(226, 230, 222), (190, 212, 226), (128, 170, 212), (86, 132, 196)], sky_stops=[0, 0.12, 0.45, 1],
-        sky=[(226, 230, 222)] * 8, haze=(176, 196, 208), haze_amt=[0.0, 0.14, 0.26, 0.45], snow_haze=0.2,
+        sky=[(226, 230, 222)] * 8, haze=(176, 196, 208), haze_amt=[0.0, 0.2, 0.32, 0.5], snow_haze=0.2,
         pal=P.style_pal(tod, **MATS),
         water=P.RAMPS[tod]["water_sea"][1], water_mix=0.86, water_dark=0.95, ripple=(214, 232, 230),
         ripple_every=1e9, tod=tod,      # no 1-px engine ripples; wind lanes drawn in extras
@@ -55,8 +59,10 @@ def day_style(tod="noon"):
 
 
 DAY = day_style("noon")
-NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=60, moon=(0.0, 20.0, 9.0), moon_xy=(0.86, 0.12)),
+NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=60, moon=(0.0, 20.0, 9.0), moon_xy=(0.9, 0.09)),
                   moon_light=False, tod="night", water_mix=0.9)
+# cycle 2: a brighter violet sky behind the ridge so the dark Peak reads as a silhouette (the hero at night too)
+NIGHT = dict(NIGHT, sky_grad=[(92, 84, 156), (58, 58, 128), (36, 38, 96), (18, 20, 54)], sky_stops=[0, 0.45, 0.8, 1])
 
 # real towers (bearing deg from the viewpoint, distance m, height m, width m, kind) from notes "Real sizes"
 LANDMARKS = [
@@ -65,7 +71,9 @@ LANDMARKS = [
     (225.4, 2150, 260, 45, "glass"), (230.8, 2200, 150, 40, "glass"), (243.0, 2100, 210, 42, "glass"),
     (248.5, 2400, 180, 40, "glass"), (251.0, 2550, 150, 40, "glass"), (224.0, 2300, 200, 40, "glass"),
 ]
-GLASS = dict(noon=[(150, 170, 188), (184, 200, 212), (118, 140, 162)], night=[(40, 44, 86), (58, 62, 108), (30, 32, 70)])
+# few inks: one glass ramp and one cream ramp (lit face, shade face); night: one indigo body + one window ink
+GLASS = dict(noon=[(176, 192, 208), (176, 192, 208), (130, 148, 170)], night=[(44, 48, 92), (44, 48, 92), (32, 34, 74)])
+CREAM = dict(noon=[(234, 230, 218), (234, 230, 218), (192, 192, 192)], night=GLASS["night"])
 
 
 def to_px(sc, az, d, h):
@@ -104,7 +112,7 @@ def tower(dr, x, yb, w, hpx, body, sun, rows, win, lit=None, rng=None, crown=Non
                         rects.append(r)
                     xx += seg
             else:
-                dr.rectangle([q(x + w * 0.06), yy, q(x + w * 0.94) - 1, yy + bh - 1], fill=win)
+                pass                                       # day: flat facades, no windows (taste.md)
             yy += step
     if crown:
         cw = w * 0.5
@@ -137,7 +145,7 @@ def ifc(dr, x, yb, w, hpx, ink, night_):
     """Two IFC: a tall tapering shaft with stepped set-backs and a split crown."""
     lit_c, mid_c, sh_c = ink
     if night_:
-        lit_c, mid_c, sh_c = (226, 232, 246), (182, 192, 222), (120, 128, 176)
+        lit_c, mid_c, sh_c = (206, 212, 236), (170, 180, 216), (120, 128, 176)
     for i, (f0, f1, ww) in enumerate([(0, 0.62, 1.0), (0.62, 0.82, 0.86), (0.82, 0.93, 0.72), (0.93, 1.0, 0.56)]):
         a, b = x + w * (1 - ww) / 2, x + w * (1 + ww) / 2
         dr.rectangle([a, yb - hpx * f1, a + (b - a) * 0.62, yb - hpx * f0], fill=lit_c)
@@ -230,35 +238,33 @@ def extras(style, mo):
         # Peak-side ~215 m), denser low, thinning up the slope (STYLE 7.2)
         tiers = np.array([60.0, 110.0, 160.0, 215.0])
         near_tier = np.min(np.abs(h[..., None] - tiers), axis=-1) < 14
-        okm = (h > 30) & (h < 260) & (d > 2000) & (d < 3600) & near_tier
+        okm = (h > 30) & (h < 140) & (d > 2000) & (d < 3600) & near_tier
         okm[:, :int(0.04 * W)] = False
         ys, xs = np.nonzero(okm)
         pw = (1.0 - h[ys, xs] / 300.0) ** 1.5 if len(ys) else None
-        sl = rng.choice(len(ys), size=min(72, len(ys)), replace=False, p=pw / pw.sum()) if len(ys) else []
+        sl = rng.choice(len(ys), size=min(30, len(ys)), replace=False, p=pw / pw.sum()) if len(ys) else []
         pts = sorted([(int(xs[i]), int(ys[i]), float(d[ys[i], xs[i]]), float(h[ys[i], xs[i]])) for i in sl],
                      key=lambda t: -t[2])
-        res = [(236, 232, 220), (224, 218, 204), (206, 210, 212)] if not nt else [(54, 54, 96), (48, 48, 88), (40, 42, 80)]
         if nt:
             # Mid-Levels and Peak lights speckle the dark hill up to the ridge along the roads (ref-6)
             okl = (h > 200) & (h < 540) & (d > 2400) & (d < 4200) & (lab < T.SKY0)
             ly, lx = np.nonzero(okl)
             if len(ly):
-                for i in rng.choice(len(ly), size=min(90, len(ly)), replace=False):
-                    r = ss * rng.uniform(1.4, 2.2)
-                    dr.rectangle([lx[i] - r, ly[i] - r, lx[i] + r, ly[i] + r],
-                                 fill=night.WINDOW if rng.random() < 0.7 else (236, 240, 255))
+                for i in rng.choice(len(ly), size=min(28, len(ly)), replace=False):
+                    r = ss * 1.5
+                    dr.rectangle([lx[i] - r, ly[i] - r, lx[i] + r, ly[i] + r], fill=night.WINDOW)
         for (x, y, dd, hh) in pts:
             k = math.degrees(1.0 / dd) * sc.ppy
-            th = rng.uniform(70, 150) * (1 - hh / 500.0)
-            w = rng.uniform(18, 30) * k
-            body = (res[0], res[1], tuple(int(c * 0.8) for c in res[2]))
-            win = (180, 186, 196) if not nt else night.WINDOW
-            r = tower(dr, x - w / 2, y + 2 * ss, w, th * k, body, SUN, int(th / 22), win,
-                      lit=0.55 if nt else None, rng=rng)
+            th = rng.uniform(70, 150) * (1 - hh / 500.0) * CITY * 1.3
+            w = rng.uniform(22, 34) * k
+            win = night.WINDOW
+            hp_ = (wl + 1 - y) + th * k                    # grounded: each slab runs down to the waterfront band
+            r = tower(dr, x - w / 2, wl + 1, w, hp_, CREAM["night" if nt else "noon"], SUN, max(2, int(hp_ / k / 12)),
+                      win, lit=0.7 if nt else None, rng=rng)
             win_lit += r
         # --- the Peak Tower (wok) on Victoria Gap and masts on the summit -----------------------------------
         gx, gy = to_px(sc, *[float(v) for v in inverse(sc.view["lat"], sc.view["lon"], 22.27145, 114.14956)], 400.0)
-        k = math.degrees(1.0 / 3300.0) * sc.ppy * 1.6
+        k = math.degrees(1.0 / 3300.0) * sc.ppy * 1.2
         pt_ink = (226, 222, 210) if not nt else (90, 88, 140)
         dr.rectangle([gx - 9 * k, gy - 22 * k, gx + 9 * k, gy + 2 * ss], fill=tuple(int(c * 0.8) for c in pt_ink))
         dr.polygon([(gx - 26 * k, gy - 34 * k), (gx + 26 * k, gy - 34 * k), (gx + 14 * k, gy - 22 * k),
@@ -294,35 +300,32 @@ def extras(style, mo):
             x, yb = to_px(sc, az, dd, 2.0)
             yb = max(yb, wl - 1)
             kpx = math.degrees(1.0 / dd) * sc.ppy
-            w, hp = wm * kpx, hm * kpx
+            w, hp = wm * kpx, hm * kpx * CITY
             if kind == "boc":
                 boc(dr, x - w / 2, yb, w, hp, ink, nt)
             elif kind == "ifc":
                 ifc(dr, x - w / 2, yb, w, hp, ink, nt)
             elif kind == "wheel":
-                wheel(dr, x - w / 2, yb, w, (230, 232, 236) if not nt else (240, 200, 120), SUN)
+                wheel(dr, x - w * 0.35, yb, w * 0.7, (230, 232, 236) if not nt else (240, 200, 120), SUN)
             elif kind == "center":
-                body = ink if not nt else ((150, 40, 60), (120, 30, 52), (90, 24, 44))
-                win_lit += tower(dr, x - w / 2, yb, w, hp, body, SUN, 20, (200, 210, 220) if not nt else (255, 120, 120),
+                body = ink if not nt else ((150, 40, 60), (150, 40, 60), (110, 30, 52))
+                win_lit += tower(dr, x - w / 2, yb, w, hp, body, SUN, 8, (255, 120, 120),
                                  lit=0.8 if nt else None, rng=rng, crown=hp * 0.06)
             elif kind == "jardine":
-                body = ((232, 230, 220), (214, 210, 200), (180, 178, 172)) if not nt else ((70, 70, 110),) * 2 + ((50, 50, 90),)
-                win_lit += tower(dr, x - w / 2, yb, w, hp, body, SUN, 14, (120, 130, 140) if not nt else night.WINDOW,
+                win_lit += tower(dr, x - w / 2, yb, w, hp, CREAM["night" if nt else "noon"], SUN, 6, night.WINDOW,
                                  lit=0.7 if nt else None, rng=rng)
             else:
-                win_lit += tower(dr, x - w / 2, yb, w, hp, ink, SUN, int(hm / 18),
-                                 (120, 140, 160) if not nt else night.WINDOW, lit=0.7 if nt else None, rng=rng,
-                                 crown=hp * 0.04)
+                win_lit += tower(dr, x - w / 2, yb, w, hp, ink, SUN, max(3, int(hm * CITY / 14)),
+                                 night.WINDOW, lit=0.7 if nt else None, rng=rng, crown=hp * 0.04)
             lights.append((x, yb - hp * 0.5))
         # low waterfront blocks along the island's shore (one calm band, flat facades)
-        xs_ = np.arange(0, W, 34 * ss)
+        xs_ = np.arange(0, W, 30 * ss)
         for x in xs_:
             if shore[min(W - 1, int(x))] >= H:
                 continue
-            hp = rng.uniform(30, 70) * ss
-            body = ((214, 214, 208), (196, 198, 196), (160, 166, 172)) if not nt else ((46, 48, 90),) * 2 + ((36, 38, 78),)
-            win_lit += tower(dr, x, wl + 1, 22 * ss, hp, body, SUN, 4, (130, 140, 150) if not nt else night.WINDOW,
-                             lit=0.6 if nt else None, rng=rng)
+            hp = rng.uniform(14, 26) * ss
+            win_lit += tower(dr, x, wl + 1, 24 * ss, hp, CREAM["night" if nt else "noon"], SUN, 2, night.WINDOW,
+                             lit=0.7 if nt else None, rng=rng)
         if nt and win_lit:
             pass
         # --- harbour life: Star Ferries, a junk, sampans ------------------------------------------------------
@@ -351,8 +354,13 @@ def extras(style, mo):
         # night: streaks under the towers on the water
         if nt:
             lay = mo.layer(img)
-            water.streaks(lay, wat, lights[:14] + [((a + c) / 2, b) for a, b, c, dd in win_lit[::40]],
+            water.streaks(lay, wat, lights[:10] + [((a + c) / 2, b) for a, b, c, dd in win_lit[::90]],
                           night.WINDOW, length=0.5)
+            # grain: the library's streak dashes are 1 canvas px tall; thicken to 2 app px (no hairlines)
+            from PIL import Image as _I
+            la_ = np.asarray(lay)
+            la_ = np.maximum.reduce([la_, np.roll(la_, 1, 0), np.roll(la_, 2, 0), np.roll(la_, 3, 0)])
+            lay = _I.fromarray(la_, "RGBA")
             img = mo.mark("tower-streaks", lay, img, dict(kind="shimmer", period_s=4), depth="water")
             dr = ImageDraw.Draw(img)
         # --- the promenade deck: dark deck band with railing, lamps and visitors (foot stays calm) ---------

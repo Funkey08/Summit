@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
-from tlib import motion  # noqa: E402
+from tlib import motion, palettes as P  # noqa: E402
 
 FRAME = dict(fov=44.0, exag=1.0, summit_x=0.60, summit_y=0.33)
 
@@ -91,6 +91,26 @@ DAWN["ink"] = dict(DAY["ink"],
                    lawn=[(96, 124, 72), (110, 138, 80), (84, 112, 64)], path=(200, 120, 92),
                    water=(196, 170, 170), water_far=(226, 196, 180),
                    cloud=[(252, 222, 196), (226, 176, 170)])
+
+# ---- onto the library (STYLE.md sec. 2): the rock from the house rock_gneiss ramp (hue-shifted toward the photos'
+# warm grey-orange by name), every canopy from forest_tropical; the far forest a hazed tropical light ink.
+def _onlib(ink, tod, k, haze):
+    g, ft = P.RAMPS[tod]["rock_gneiss"], P.RAMPS[tod]["forest_tropical"]
+    out = dict(ink)
+    for i, n in enumerate(("rock_shade", "rock_mid", "rock_lit")):
+        out[n] = P.mix(g[i], ink[n], k)                     # rock_sigiriya = rock_gneiss -> photo, by name
+    out["skirt"], out["garden_tree"], out["palm"], out["top_tree"] = list(ft), list(ft), [ft[0], ft[1]], ft[0]
+    out["far_forest"] = [P.mix(ft[2], haze, 0.62), P.mix(ft[1], haze, 0.45)]
+    return out
+
+
+DAY["ink"] = _onlib(DAY["ink"], "noon", 0.8, DAY["haze"])
+DAY["ink"]["lawn"] = [tuple(int(c * 0.92) for c in col) for col in DAY["ink"]["lawn"]]   # near a step darker
+DAWN["ink"] = _onlib(DAWN["ink"], "dawn", 0.8, DAWN["haze"])
+NIGHT["ink"] = _onlib(NIGHT["ink"], "night", 0.75, (40, 42, 92))
+for _st, _tod in ((DAY, "noon"), (NIGHT, "night")):
+    _st["pal"] = dict(_st["pal"], forest=list(P.RAMPS[_tod]["forest_tropical"]),
+                      grass=list(P.RAMPS[_tod]["forest_tropical"]))
 
 # The rock outline in units of the cliff height Hc (x right, y down) from the summit pixel. Traced from ref-4
 # (west face telephoto) and ref-1/ref-5: flat top dipping gently north, rounded overhanging prow on the left,
@@ -190,8 +210,7 @@ def paint_rock(img, sc, ink, ss):
     sh_r = rock & (u > 1.05) & (v > 0.32)
     arr[sh_r] = np.array(ink["rock_lit"]) * 0.6 + np.array(ink["rock_mid"]) * 0.4
     # rust-orange flaked patches (fixed shapes from ref-4: left-centre, centre-right, low right)
-    for cx, cy, rw, rh, ph in [(-0.50, 0.47, 0.16, 0.14, 0.3), (0.25, 0.40, 0.24, 0.10, 1.7),
-                                (0.80, 0.50, 0.12, 0.15, 2.6)]:
+    for cx, cy, rw, rh, ph in [(0.25, 0.40, 0.24, 0.10, 1.7)]:   # one rust flake (far band calm)
         ang = np.arctan2(v - cy, u - cx)
         rr = np.hypot((u - cx) / rw, (v - cy) / rh)
         edge = 1 + 0.18 * np.sin(3 * ang + ph) + 0.1 * np.sin(5 * ang + 2 * ph)
@@ -200,7 +219,7 @@ def paint_rock(img, sc, ink, ss):
     # black water streaks hanging from the rim and from the overhang line (tapering, slightly wavy)
     rng = np.random.default_rng(17)
     dk = np.array(ink["rock_dark"], np.float32)
-    for fx in np.linspace(-1.0, 1.15, 24) + rng.uniform(-0.03, 0.03, 24):
+    for fx in np.linspace(-1.0, 1.15, 11) + rng.uniform(-0.03, 0.03, 11):   # 11 streaks (far band: silhouettes)
         y0 = rng.choice([0.0, 0.0, 0.34]) + rng.uniform(0, 0.03)
         ln = rng.uniform(0.25, 0.65)
         w = rng.uniform(0.006, 0.014)
@@ -209,7 +228,7 @@ def paint_rock(img, sc, ink, ss):
         tt = np.clip((v - y0) / ln, 0, 1)
         half = w * (1 - tt) ** 0.7
         cov = np.clip((half - np.abs(u - cx)) * hc + 0.5, 0, 1) * ((v >= y0) & (tt < 1))
-        cov = (cov * rock)[..., None] * 0.45
+        cov = (cov * rock)[..., None] * 0.38
         arr[:] = arr * (1 - cov) + dk * cov
     # the Mirror Wall gallery: a bright orange-pink band a third of the way up the cliff, rising to the right
     mw_y = 0.72 - 0.06 * (u + 0.7) / 1.5 + 0.008 * np.sin(u * 7.0)
@@ -218,16 +237,46 @@ def paint_rock(img, sc, ink, ss):
     arr[band] = ink["mirror"]
     arr[rock & (u > -0.72) & (u < 0.86) & (v >= mw_y + mw_t) & (v < mw_y + mw_t + 0.016)] = ink["mirror_shade"]
     img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+    img = paint_route(img, sx, sy, hc, ink)
     # summit fringe: small trees on the flat top (domes)
     d = _Draw(img)
     rng = np.random.default_rng(3)
-    for fx in np.concatenate([rng.uniform(-0.9, -0.6, 5), rng.uniform(-0.35, 0.05, 7), rng.uniform(0.3, 0.55, 5),
+    for fx in np.concatenate([rng.uniform(-0.9, -0.6, 3), rng.uniform(-0.35, 0.05, 3), rng.uniform(0.3, 0.55, 2),
                               rng.uniform(0.75, 0.92, 3)]):
         top = min(y for x, y in [(sx + fx * hc, sy + hc * np.interp(fx, [p[0] for p in ROCK[7:15]],
                                                                     [p[1] for p in ROCK[7:15]]))])
         r = hc * rng.uniform(0.018, 0.05)
         d.chord([sx + fx * hc - r * 1.2, top - r * 1.4, sx + fx * hc + r * 1.2, top + r * 0.9], 180, 360,
                 fill=ink["top_tree"])
+    return img
+
+
+def paint_route(img, sx, sy, hc, ink):
+    """The climb, painted short and readable: the gallery walkway behind the Mirror Wall (a pale ledge line
+    under the band), the stair up to it at its north end, the Lion Terrace at the prow's foot with the two
+    plastered lion paws flanking the stair, and the iron stairway zigzagging up the north prow to the top."""
+    d = _Draw(img)
+    u = img.size[0] / 1280.0
+    X = lambda uu: sx + uu * hc          # noqa: E731
+    Y = lambda vv: sy + vv * hc          # noqa: E731
+    pale = ink["path"] if ink.get("lamp") is None else P.mix(ink["rock_lit"], ink["rock_mid"], 0.5)
+    pts = [(X(uu), Y(0.72 - 0.06 * (uu + 0.7) / 1.5 - 0.014))      # the gallery ledge just above the wall's coping
+           for uu in np.linspace(-0.72, 0.86, 9)]
+    d.line(pts, fill=pale, width=int(2.4 * u))
+    tx0, tx1, ty = X(-1.02), X(-0.70), Y(0.84)
+    d.polygon([(tx0, ty), (tx1, ty - 0.01 * hc), (tx1, ty + 0.035 * hc), (tx0, ty + 0.04 * hc)], fill=ink["brick"])
+    d.line([(tx0, ty), (tx1, ty - 0.01 * hc)], fill=ink["brick_top"], width=int(2 * u))
+    for px in (X(-0.93), X(-0.80)):
+        pw, ph = 0.055 * hc, 0.07 * hc
+        d.polygon([(px - pw / 2, ty), (px + pw / 2, ty), (px + pw / 2, ty - ph * 0.6), (px + pw * 0.2, ty - ph),
+                   (px - pw / 2, ty - ph * 0.8)], fill=ink["rock_lit"])
+        for k in range(3):                                   # claws
+            cx = px - pw / 2 + pw * (k + 0.5) / 3
+            d.rectangle([cx - 0.9 * u, ty - 2.5 * u, cx + 0.9 * u, ty], fill=ink["rock_shade"])
+    zz = [(-0.865, 0.84), (-0.865, 0.74), (-0.93, 0.66), (-0.89, 0.57), (-0.95, 0.47), (-0.91, 0.38),
+          (-0.97, 0.29), (-0.93, 0.20), (-0.97, 0.12), (-0.90, 0.04)]     # tight switchbacks (not a bolt)
+    d.line([(X(a), Y(b)) for a, b in zz], fill=pale, width=int(2.2 * u))
+    d.line([pts[0], (X(-0.76), Y(0.80)), (X(-0.865), Y(0.84))], fill=pale, width=int(2.2 * u))
     return img
 
 
@@ -260,7 +309,7 @@ def paint_skirt(img, sc, ink, ss):
             continue
     # lit domes scattered in the front row (sun from the upper right)
     crowns = []
-    for _ in range(26):
+    for _ in range(12):
         uu = rng.uniform(-2.2, 2.4)
         prof = np.interp(uu, [-2.6, -1.3, -0.9, 1.1, 1.6, 2.8], [1.55, 1.12, 0.96, 0.92, 1.18, 1.6])
         crowns.append((sy + (prof + rng.uniform(0.12, 0.3)) * hc, sx + uu * hc, hc * rng.uniform(0.06, 0.1)))
@@ -432,7 +481,19 @@ def person(d, x, base, h, col, ink):
 
 
 def macaque(d, x, base, h, ink, face=1):
-    """A toque macaque sitting on a pool rim, tail hanging."""
+    """A toque macaque sitting on a pool rim: folded legs, an arm to the rim, pale face under its parted
+    'toque' cap, an ear, the long tail hanging over the rim."""
+    dark = tuple(int(c * 0.72) for c in ink["monkey"])
+    d.ellipse([x - h * 0.30, base - h * 0.30, x + h * 0.26, base + h * 0.02], fill=dark)
+    _macaque0(d, x, base, h, ink, face)
+    d.line([(x + face * h * 0.18, base - h * 0.50), (x + face * h * 0.32, base - h * 0.22), (x + face * h * 0.30, base)],
+           fill=dark, width=max(2, int(h * 0.09)))
+    hx, hy = x + face * h * 0.2, base - h * 0.85
+    d.ellipse([hx - face * h * 0.2 - h * 0.05, hy - h * 0.08, hx - face * h * 0.2 + h * 0.05, hy + h * 0.02], fill=dark)
+    d.chord([hx - h * 0.18, hy - h * 0.22, hx + h * 0.18, hy + h * 0.06], 180, 360, fill=dark)
+
+
+def _macaque0(d, x, base, h, ink, face=1):
     d.polygon([(x - face * h * 0.35, base), (x + face * h * 0.3, base), (x + face * h * 0.28, base - h * 0.45),
                (x + face * h * 0.05, base - h * 0.78), (x - face * h * 0.3, base - h * 0.55)], fill=ink["monkey"])
     hx, hy = x + face * h * 0.2, base - h * 0.85
@@ -625,7 +686,7 @@ def extras(style, mo=None):
             h = 0.004 * H + (y - g0) * 0.09
             person(d, vx + off * (y - g0) * 0.5, y, h, ink["people"][i % 4], ink)
         my = g0 + (H - g0) * 0.10
-        macaque(d, 0.46 * W, my + 0.004 * H, 0.03 * H, ink, face=1)
+        macaque(d, 0.46 * W, my + 0.004 * H, 0.042 * H, ink, face=1)
         for ex, et in [(0.80, 0.62), (0.835, 0.70), (0.22, 0.66)]:
             y = g0 + (H - g0) * et
             egret_standing(d, ex * W, y, 0.035 * H, ink, face=1 if ex < 0.5 else -1)

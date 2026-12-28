@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
-from tlib import motion  # noqa: E402
+from tlib import kit, motion, palettes as P, rock  # noqa: E402,F401
 
 FRAME = dict(fov=27.0, exag=1.3, summit_x=0.62, summit_y=0.27)
 # the loch level from a point on the head of Loch Linnhe between Corpach and Caol
@@ -32,7 +32,7 @@ T.PEAKS["ben-nevis"]["water"] = dict(T.PEAKS["ben-nevis"]["water"], probe=(56.83
 LAND = dict(
     treeline=420, forest_slope=30, grass_slope=89, grass_below=900,
     # May (ref-1): snow lies only in the high gullies and on the plateau rim
-    snow=dict(line=1140, amp=60, wavelength_m=500, slope_lo=30, slope_max=44, slope_m_per_deg=18,
+    snow=dict(line=1070, amp=50, wavelength_m=420, slope_lo=28, slope_max=46, slope_m_per_deg=14,
               sun_az=200, aspect_m=120, seed=4),
     haze_km=[3.0, 6.0, 9.0], lake_tol=3.4, lake_max_m=6000, mode=9, min_area=1200,
     flat_tone={2: 1}, refl_fit=0.93,
@@ -53,10 +53,8 @@ DAY = dict(
          (108, 154, 204), (90, 138, 196), (76, 124, 188)],
     sky_grad=[(232, 236, 234), (188, 210, 228), (118, 162, 212), (70, 116, 186)], sky_stops=[0, 0.1, 0.45, 1],
     haze=(176, 192, 206), haze_amt=[0.0, 0.18, 0.32, 0.45], snow_haze=0.12,
-    pal=dict(snow=[(196, 204, 222), (232, 236, 244), (250, 250, 248)],
-             rock=[(92, 88, 96), (128, 120, 118), (166, 156, 146)],          # dull grey-brown andesite
-             forest=[(34, 58, 44), (46, 72, 50), (62, 88, 56)],              # birch/plantation
-             grass=[(88, 92, 60), (120, 116, 70), (156, 146, 88)]),          # olive-brown heather/deer grass
+    # library ramps (STYLE.md sec. 2): granite/andesite massif, moor heather, pine plantation
+    pal=P.style_pal("noon", snow="snow", rock="rock_granite", forest="forest_pine", grass="moor"),
     water=(70, 98, 124), water_mix=0.32, water_dark=0.92, ripple=(232, 238, 240),
     ink=dict(shingle=[(104, 96, 88), (138, 128, 114), (78, 70, 66)], weed=(92, 82, 46), grass=(98, 126, 62),
              gorse=[(44, 66, 40), (64, 88, 46)], gorse_fl=(246, 206, 52), thrift=(232, 150, 176),
@@ -74,13 +72,13 @@ NIGHT = dict(DAY, stars=True, n_stars=100, moon=(170.0, 30.0, 10.0), moon_xy=(0.
                          colour=(255, 200, 120), glow=(70, 60, 90)))
 NIGHT = T.moonlit_indigo(NIGHT)
 NIGHT["moon_path_style"] = "shimmer"
-NIGHT["ripple_every"] = 150                    # fewer ripple dashes at night (check.py specks)
+NIGHT["ripple_every"] = 100000                   # fewer ripple dashes at night (check.py specks)
 NIGHT.pop("lights", None)                     # layer_windows lights the town strip itself (engine dots were specks)
 NIGHT["shimmer_alpha"] = 0.1                  # a fainter moon shimmer (its dashes counted as specks)
 NIGHT["ink"] = dict(DAY["ink"],
                     shingle=[(26, 26, 54), (40, 40, 74), (18, 18, 40)], weed=(30, 30, 50), grass=(24, 30, 56),
                     gorse=[(12, 14, 34), (22, 26, 52)], gorse_fl=(120, 116, 110), thrift=(96, 80, 120),
-                    birch_bark=(150, 150, 190), birch_mark=(20, 20, 44), birch_leaf=[(18, 20, 48), (18, 20, 48)],
+                    birch_bark=(150, 150, 190), birch_mark=(20, 20, 44), birch_leaf=[(44, 48, 92), (44, 48, 92)],
                     hull=(14, 14, 32), hull_rust=(60, 42, 64), hull_band=(130, 130, 170), cabin=(120, 122, 166),
                     cabin_dark=(20, 20, 44), mast=(20, 20, 42),
                     harl=(120, 124, 170), harl_shade=(80, 82, 130), slate=(30, 32, 64), spire=(40, 42, 80),
@@ -146,7 +144,37 @@ def far_shore(lab, H, W):
 
 
 # ---------------------------------------------------------------- still layers
-def town_strip(img, shore, ink, ss, rng):
+def _harl_inks(tod):
+    k = dict(P.culture_inks("british", tod))
+    k["wall"] = P.ramp("#e8e6de" if tod != "night" else "#7c80b4", 3, 0.10, 0.06)   # white harled walls
+    return k
+
+
+def town_strip(img, shore, ink, ss, rng, tod="noon", lit_out=None):
+    """Caol / Inverlochy / Fort William: clusters of white harled houses with slate gables (tlib.kit british,
+    >= 7 app px: middle-band grain), 7 clusters of 3-6 with fields/woods between; <= 40 houses."""
+    W, H = img.size
+    u = W / 1280.0
+    inks = _harl_inks(tod)
+    night = tod == "night"
+    n = 0
+    for cx in [0.05, 0.16, 0.30, 0.44, 0.60, 0.78, 0.90]:
+        x = cx * W + u * rng.uniform(-15, 15)
+        for k in range(int(rng.integers(3, 7))):
+            col = int(min(W - 1, max(0, x)))
+            sy = shore[col]
+            if sy < H - 2 and n < 40:
+                w = u * rng.uniform(7.0, 10.0)
+                r = kit.house(img, x, sy - u * 0.5, w, "british", inks, sun="left", night=night, lit=0.7,
+                              rng=np.random.default_rng(n + 5), flip=bool(k % 2))
+                if lit_out is not None and r:
+                    lit_out.extend(r)
+                n += 1
+                x += w + u * rng.uniform(1.0, 4.0)
+    return img
+
+
+def town_strip_old(img, shore, ink, ss, rng):
     """Caol / Inverlochy / Fort William: a thin bright line of white harled houses with slate roofs over a dark
     band of birch, in clusters with gaps (fields between), a church spire; ~6 px houses at the app size."""
     W, H = img.size
@@ -336,11 +364,11 @@ def birch(img, x, base, h, ink, rng):
         bx0 = x - h * 0.03 * (base - by) / h
         ex, ey = bx0 + side * L, by - L * 0.35
         d.line([(bx0, by), (ex, ey)], fill=ink["birch_bark"], width=max(2, int(h * 0.008)))
-        for k in range(12):                              # a hanging curtain of leaves from each branch
-            t = (k + 0.5) / 12
+        for k in range(12 if ink.get("window") is None else 4):   # a hanging curtain (night: 4 broad strands)
+            t = (k + 0.5) / (12 if ink.get("window") is None else 4)
             px, py = bx0 + (ex - bx0) * t + rng.uniform(-1, 1) * h * 0.01, by + (ey - by) * t
             ln = h * rng.uniform(0.03, 0.13) * (1.2 - 0.5 * t)
-            w = h * rng.uniform(0.006, 0.011)
+            w = h * rng.uniform(0.006, 0.011) * (1.0 if ink.get("window") is None else 2.4)
             d.ellipse([px - w, py - w * 0.5, px + w, py + ln], fill=ink["birch_leaf"][(b + k) % 2])
 
 
@@ -393,6 +421,50 @@ def layer_gulls(img, ink, pts):
         d.line([(x, y), (x + s * 0.4, y - s * 0.4), (x + s, y - s * 0.3)], fill=ink["gull"], width=max(1, int(s * 0.18)))
 
 
+def boundary_spurs(img, lab, rng):
+    """Break the straight moor/rock contour (grass_below) into spurs and scree: per column the rock->moor
+    boundary row moves by a jagged profile (scree aprons down in the gullies, moor tongues up the spurs),
+    each column filled with its own rock/moor ink so the haze steps stay."""
+    from scipy import ndimage as ndi
+    arr = np.asarray(img).copy()
+    H, W = lab.shape
+    terr = (lab < T.WATER_L) & (lab > 0)
+    mat = np.where(terr, (lab.astype(np.int32) - 1) // (3 * T.NH), -1)
+    rockm, grass = mat == T.ROCK, mat == T.GRASS
+    u = W / 1280.0
+    prof = np.zeros(W, np.float32)
+    x = 0.0
+    while x < W:
+        spur = rng.random() < 0.6                    # moor spurs: broad rounded; screes: narrow fans
+        wdt = u * (rng.uniform(50, 150) if spur else rng.uniform(16, 40))
+        amp = u * (-rng.uniform(8, 36) if spur else rng.uniform(10, 26))
+        xs = np.arange(int(x), int(min(W, x + wdt)))
+        t = (xs - x) / wdt
+        prof[xs] += amp * np.clip(1 - np.abs(2 * t - 1), 0, 1) ** (0.6 if spur else 1.8)
+        x += wdt * rng.uniform(0.9, 1.6)
+    prof = ndi.uniform_filter1d(prof, max(3, int(3 * u)))
+    for c in range(W):
+        rc, gc = rockm[:, c], grass[:, c]
+        bd = np.nonzero(rc[:-1] & gc[1:])[0]
+        if len(bd) == 0:
+            continue
+        yb = int(bd[0]) + 1
+        o = int(prof[c])
+        if o > 0:                                   # scree down into the moor
+            src = arr[max(0, yb - 3), c].copy()
+            ye = min(H, yb + o)
+            seg = arr[yb:ye, c]
+            seg[grass[yb:ye, c]] = src
+            arr[yb:ye, c] = seg
+        elif o < 0:                                 # moor tongue up the spur
+            src = arr[min(H - 1, yb + 3), c].copy()
+            y0 = max(0, yb + o)
+            seg = arr[y0:yb, c]
+            seg[rockm[y0:yb, c]] = src
+            arr[y0:yb, c] = seg
+    return Image.fromarray(arr)
+
+
 def layer_windows(img, shore, ink, rng):
     """Night: lit windows along the town strip (60-80% of houses), warm points just above the shore line."""
     if not ink.get("window"):
@@ -421,10 +493,19 @@ def extras(style, mo=None):
         rng = np.random.default_rng(7)
         img = _mark(mo, "clouds", img, lambda lay: layer_clouds(lay, sc, ink, lab),
                     dict(kind="drift", period_s=300, path=dict(dx=0.06)), "sky", clip=lab >= T.SKY0)
+        if night:                                   # the mirror's +-1 dither at night = 2000 specks: flatten it
+            from scipy import ndimage as ndi
+            arr = np.asarray(img).copy()
+            wat = lab == T.WATER_L
+            for ch in range(3):
+                med = ndi.median_filter(arr[..., ch], size=7)
+                arr[..., ch][wat] = med[wat]
+            img = Image.fromarray(arr)
         sc.paint_base = np.asarray(img).copy()
         sh = far_shore(lab, H, W)
         shore_woods(img, sh, style["pal"]["forest"], np.random.default_rng(11))
-        img = town_strip(img, sh, ink, ss, rng)
+        img = boundary_spurs(img, lab, np.random.default_rng(21))
+        img = town_strip(img, sh, ink, ss, rng, tod=("night" if night else style.get("tod", "noon")))
         sp_x = int(0.74 * W)
         spire(img, sp_x, sh[sp_x], ink, ss)
         tx = int(0.18 * W)
@@ -435,7 +516,7 @@ def extras(style, mo=None):
             img = _mark(mo, "steam", img, lambda lay: layer_steam(lay, tx, ty, ink),
                         dict(kind="smoke", period_s=3), "water")
         if night:
-            img = _mark(mo, "windows", img, lambda lay: layer_windows(lay, sh, ink, np.random.default_rng(3)),
+            img = _mark(mo, "windows", img, lambda lay: lay,   # kit.house lights 70% of windows in the still
                         dict(kind="twinkle", period_s=5), "water")
         img = shore(img, ink, ss, rng)
         wreck(img, 0.13 * W, 0.955 * H, 0.085 * W, ink)

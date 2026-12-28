@@ -86,3 +86,49 @@ def stars(layer, sky_mask, n, colour, seed=11, top=0.75):
         r = s * (0.7 + 0.8 * rng.random() ** 3)
         if sky_mask[min(H - 1, int(y + r + 1)), x] and sky_mask[max(0, int(y - r - 1)), x]:
             dr.ellipse([x - r, y - r, x + r, y + r], fill=tuple(colour) + (int(150 + 105 * rng.random()),))
+
+
+def wisps(layer, x0, x1, y, inks, n=3, length=(160, 320), thick=(6, 12), slope=-0.04, seed=1, sun="left"):
+    """Thin high cloud wisps (cirrus / mare's tails, Huayna Picchu / Sigiriya / tropical noons): NOT loaves.
+    Each wisp is a long crisp strand tapering to a point at both ends (one end longer: the tail drawn by the
+    wind), slightly bowed, in 2-3 tones: the body ink, a lit sliver along its upper sun-side edge and, for the
+    thicker ones, a shade sliver under the belly. A strand may carry 1-2 thinner strands branching from it.
+    inks = [shade, body, lit] (pass 2 to skip the shade). length / thick in APP px; y = mean row (canvas px);
+    slope = rise per run (negative: tails lift to the right). Draw into its own layer (motion: drift)."""
+    rng = np.random.default_rng(seed)
+    s = grain.scale_of(layer)
+    dr = ImageDraw.Draw(layer)
+    inks = [tuple(c[:3]) + (255,) for c in inks]
+    shade, body, lit = (inks if len(inks) == 3 else [None] + inks)
+    d = 1 if sun == "left" else -1
+
+    def strand(cx, cy, L, T, bow, k=48):
+        t = np.linspace(0, 1, k)
+        head = 0.30 + 0.15 * rng.random()             # the thickest point sits near one end (the head)
+        prof = np.where(t < head, (t / head) ** 0.6, ((1 - t) / (1 - head)) ** 1.6)
+        half = np.maximum(T * prof / 2, 0)
+        xs = cx - L / 2 + L * t
+        ys = cy + slope * L * (t - 0.5) - bow * np.sin(np.pi * t)
+        top = [(float(a), float(b - h)) for a, b, h in zip(xs, ys, half)]
+        bot = [(float(a), float(b + h * 0.8)) for a, b, h in zip(xs[::-1], ys[::-1], half[::-1])]
+        dr.polygon(top + bot, fill=body)
+        if T >= 4 * s:                                  # crisp lit sliver along the top (>= 1.5 app px)
+            ins = np.maximum(half * 0.45, 0)
+            lt = [(float(a), float(b - h)) for a, b, h in zip(xs, ys, half)]
+            lb = [(float(a), float(b - h + max(1.5 * s, i))) for a, b, h, i in zip(xs[::-1], ys[::-1], half[::-1], ins[::-1])]
+            dr.polygon(lt + lb, fill=lit)
+        if shade is not None and T >= 6 * s:            # shade sliver under the belly, inner 60 % only
+            m = (t > 0.2) & (t < 0.8)
+            st = [(float(a), float(b + h * 0.8)) for a, b, h in zip(xs[m], ys[m], half[m])]
+            sb = [(float(a), float(b + h * 0.8 - max(1.5 * s, h * 0.5))) for a, b, h in zip(xs[m][::-1], ys[m][::-1], half[m][::-1])]
+            dr.polygon(st + sb, fill=shade)
+
+    for i in range(n):
+        L = rng.uniform(*length) * s
+        T = rng.uniform(*thick) * s
+        cx = x0 + (x1 - x0) * (i + 0.5) / n + rng.uniform(-0.15, 0.15) * (x1 - x0) / n
+        cy = y + rng.uniform(-14, 14) * s
+        strand(cx, cy, L, T, bow=rng.uniform(-6, 10) * s)
+        for _ in range(int(rng.integers(0, 3))):        # thinner branches trailing off the tail
+            strand(cx + d * L * rng.uniform(0.15, 0.4), cy + rng.uniform(5, 12) * s, L * rng.uniform(0.35, 0.6),
+                   max(3 * s, T * 0.5), bow=rng.uniform(-3, 5) * s)

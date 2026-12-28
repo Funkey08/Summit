@@ -97,6 +97,25 @@ def turf_life(img, lab, R, tod, s, seed=31):
         return img
     dr = ImageDraw.Draw(img)
     rk = R["rock_granite"]
+    # the Riffelsee walkers' path winding across the turf (brief 6: meadows with paths): a pale lane ribbon
+    # tapering with depth (4 -> 2 app px), drawn into a mask and kept only on the turf so it never crosses rock
+    from PIL import Image as _I
+    pm = _I.new("L", (W, H), 0)
+    pd = ImageDraw.Draw(pm)
+    t = np.linspace(0, 1, 60)
+    px_ = (0.02 + 0.47 * t + 0.035 * np.sin(t * np.pi * 3.2)) * W
+    py_ = (0.80 - 0.15 * t ** 0.8 + 0.012 * np.sin(t * np.pi * 5)) * H
+    for i in range(len(t) - 1):
+        wd = max(2 * s, (4.2 - 2.4 * t[i]) * s)
+        pd.line([(px_[i], py_[i]), (px_[i + 1], py_[i + 1])], fill=255, width=int(round(wd)))
+    turf = (lab >= g0) & (lab < g0 + 3 * T.NH)
+    pmask = (np.asarray(pm) > 0) & turf
+    if pmask.any():
+        a = np.array(img.convert("RGB"))
+        lane = R["lane"][1] if tod != "night" else P.mix(R["lane"][0], (40, 40, 92), 0.5)
+        a[pmask] = lane
+        img = _I.fromarray(a)
+        dr = ImageDraw.Draw(img)
     for ci in rng.choice(len(ys), size=min(6, len(ys)), replace=False):
         cy, cx = ys[ci], xs[ci]
         depth = (cy / H - 0.62) / 0.3                    # 0 far .. 1 near
