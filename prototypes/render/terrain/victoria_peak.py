@@ -50,7 +50,7 @@ def day_style(tod="noon"):
         sky=[(226, 230, 222)] * 8, haze=(176, 196, 208), haze_amt=[0.0, 0.14, 0.26, 0.45], snow_haze=0.2,
         pal=P.style_pal(tod, **MATS),
         water=P.RAMPS[tod]["water_sea"][1], water_mix=0.86, water_dark=0.95, ripple=(214, 232, 230),
-        ripple_every=26, tod=tod,
+        ripple_every=40, tod=tod,
     )
 
 
@@ -77,31 +77,34 @@ def to_px(sc, az, d, h):
 def tower(dr, x, yb, w, hpx, body, sun, rows, win, lit=None, rng=None, crown=None):
     """A flat-faced tower in planes: lit face + narrower shade face, window bands, a set-back crown."""
     lw = w * 0.68
+    q0 = lambda v: 2.0 * round(v / 2.0)                    # noqa: E731  whole app px (ss 2): no 1-px slivers
+    x, w, lw, yb = q0(x), max(6.0, q0(w)), q0(lw), q0(yb)
     lit_c, mid_c, sh_c = body
     if sun == "left":
-        dr.rectangle([x, yb - hpx, x + lw, yb], fill=lit_c)
-        dr.rectangle([x + lw, yb - hpx, x + w, yb], fill=sh_c)
+        dr.rectangle([x, yb - hpx, x + lw - 1, yb], fill=lit_c)
+        dr.rectangle([x + lw, yb - hpx, x + w - 1, yb], fill=sh_c)
     else:
-        dr.rectangle([x, yb - hpx, x + w - lw, yb], fill=sh_c)
-        dr.rectangle([x + w - lw, yb - hpx, x + w, yb], fill=lit_c)
+        dr.rectangle([x, yb - hpx, x + w - lw - 1, yb], fill=sh_c)
+        dr.rectangle([x + w - lw, yb - hpx, x + w - 1, yb], fill=lit_c)
     rects = []
     if rows:
-        step = max(4.0, hpx / rows)
-        bh = max(2.0, step * 0.32)
-        yy = yb - hpx + step * 0.6
+        q = lambda v: 2.0 * round(v / 2.0)                 # noqa: E731  snap to whole app px (ss 2)
+        step = max(10.0, q(hpx / rows))
+        bh = max(4.0, q(step * 0.4))
+        yy = q(yb - hpx + step * 0.6)
         while yy < yb - step * 0.4:
             if lit is not None:
                 # night: each floor band in short lit runs (60-80 % of windows)
-                xx = x + w * 0.08
-                seg = max(3.0, w * 0.18)
-                while xx < x + w * 0.92:
+                xx = q(x + w * 0.08)
+                seg = max(8.0, q(w * 0.18))
+                while xx < x + w * 0.92 - 4:
                     if rng.random() < lit:
-                        r = (xx, yy, min(x + w * 0.92, xx + seg * 0.8), yy + bh)
+                        r = (xx, yy, q(min(x + w * 0.92, xx + seg * 0.75)) - 1, yy + bh - 1)
                         dr.rectangle(r, fill=win)
                         rects.append(r)
                     xx += seg
             else:
-                dr.rectangle([x + w * 0.06, yy, x + w * 0.94, yy + bh], fill=win)
+                dr.rectangle([q(x + w * 0.06), yy, q(x + w * 0.94) - 1, yy + bh - 1], fill=win)
             yy += step
     if crown:
         cw = w * 0.5
@@ -118,7 +121,7 @@ def boc(dr, x, yb, w, hpx, ink, night_):
     dr.polygon([(x + w * 0.5, yb - hpx), (x + w, yb - hpx * 0.70), (x + w, yb - hpx * 0.86),
                 (x + w * 0.5, yb - hpx * 0.86)], fill=sh_c)
     edge = (236, 240, 248) if night_ else (206, 214, 224)
-    t = max(2.0, w * 0.05)
+    t = max(4.0, w * 0.05)
     for k in range(4):                                  # the X bracing in the faces (white lines at night)
         y0 = yb - hpx * (0.70 - 0.17 * k)
         y1 = yb - hpx * (0.53 - 0.17 * k)
@@ -148,12 +151,12 @@ def ifc(dr, x, yb, w, hpx, ink, night_):
 def wheel(dr, x, yb, w, ink, sun):
     r = w / 2
     cx, cy = x + r, yb - r * 1.1
-    t = max(2.0, r * 0.08)
+    t = max(4.0, r * 0.08)
     dr.ellipse([cx - r, cy - r, cx + r, cy + r], outline=ink, width=int(t))
     for k in range(8):
         a = k * math.pi / 8
         dr.line([(cx - r * math.cos(a), cy - r * math.sin(a)), (cx + r * math.cos(a), cy + r * math.sin(a))],
-                fill=ink, width=max(1, int(t * 0.5)))
+                fill=ink, width=max(4, int(t * 0.5)))
     dr.polygon([(cx, cy), (cx - r * 0.5, yb), (cx + r * 0.5, yb)], fill=ink)
 
 
@@ -231,7 +234,7 @@ def extras(style, mo):
             w = rng.uniform(18, 30) * k
             body = (res[0], res[1], tuple(int(c * 0.8) for c in res[2]))
             win = (180, 186, 196) if not nt else night.WINDOW
-            r = tower(dr, x - w / 2, y + 2 * ss, w, th * k, body, SUN, int(th / 12), win,
+            r = tower(dr, x - w / 2, y + 2 * ss, w, th * k, body, SUN, int(th / 22), win,
                       lit=0.55 if nt else None, rng=rng)
             win_lit += r
         # --- the Peak Tower (wok) on Victoria Gap and masts on the summit -----------------------------------
@@ -248,7 +251,7 @@ def extras(style, mo):
         km = math.degrees(1.0 / d_s) * sc.ppy * 1.4
         mast = (70, 74, 84) if not nt else (30, 30, 60)
         for off, mh in ((-6, 40), (8, 55), (22, 32)):
-            dr.line([(sx + off * km, sy + 4 * km), (sx + off * km, sy - mh * km)], fill=mast, width=max(2, int(ss)))
+            dr.line([(sx + off * km, sy + 4 * km), (sx + off * km, sy - mh * km)], fill=mast, width=4)
             if nt:
                 dr.ellipse([sx + off * km - 2 * ss, sy - mh * km - 2 * ss, sx + off * km + 2 * ss,
                             sy - mh * km + 2 * ss], fill=(255, 70, 60))
@@ -256,7 +259,7 @@ def extras(style, mo):
         bx, by = to_px(sc, *[float(v) for v in inverse(sc.view["lat"], sc.view["lon"], 22.2777, 114.1594)], 60.0)
         lay = mo.layer(img)
         ld = ImageDraw.Draw(lay)
-        ld.line([(bx, by), (gx, gy)], fill=(60, 50, 50, 255) if not nt else (200, 180, 120, 255), width=max(2, int(ss)))
+        ld.line([(bx, by), (gx, gy)], fill=(60, 50, 50, 255) if not nt else (200, 180, 120, 255), width=4)
         tx, ty = bx + (gx - bx) * 0.55, by + (gy - by) * 0.55
         tl = 16 * ss
         ld.polygon([(tx - tl / 2, ty - tl * 0.25 + 3 * ss), (tx + tl / 2, ty - tl * 0.25 - 3 * ss),
@@ -287,7 +290,7 @@ def extras(style, mo):
                 win_lit += tower(dr, x - w / 2, yb, w, hp, body, SUN, 14, (120, 130, 140) if not nt else night.WINDOW,
                                  lit=0.7 if nt else None, rng=rng)
             else:
-                win_lit += tower(dr, x - w / 2, yb, w, hp, ink, SUN, int(hm / 14),
+                win_lit += tower(dr, x - w / 2, yb, w, hp, ink, SUN, int(hm / 18),
                                  (120, 140, 160) if not nt else night.WINDOW, lit=0.7 if nt else None, rng=rng,
                                  crown=hp * 0.04)
             lights.append((x, yb - hp * 0.5))
@@ -339,7 +342,7 @@ def extras(style, mo):
         rail = (40, 40, 44) if not nt else (10, 10, 24)
         dr.rectangle([0, deck_top - H * 0.03, W, deck_top - H * 0.026], fill=rail)
         for x in np.arange(0, W, W * 0.02):
-            dr.rectangle([x, deck_top - H * 0.03, x + 2 * ss, deck_top], fill=rail)
+            dr.rectangle([x, deck_top - H * 0.03, x + 4, deck_top], fill=rail)
         for lx in (0.08, 0.30, 0.86):
             if nt:
                 night.lamp(img, lx * W, deck_top, H * 0.12, post=(10, 10, 24))
