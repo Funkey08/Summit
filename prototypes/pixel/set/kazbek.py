@@ -576,7 +576,7 @@ class Scene:
         wa_ = P.ramp('wall')
         for r, row in enumerate([".WWWWW.", "WWGGGGW", "WWWWWWL", "SDDSDDS"]):
             for c, ch_ in enumerate(row):
-                col = dict(W=wa_[0], G=P('bark', 1) if not night else P('win'), L=hy[0] if not night else P('win'),
+                col = dict(W=wa_[0], G=P('bark', 1), L=hy[0] if not night else P('win'),
                            D=P('bark', 1), S=wa_[1]).get(ch_)
                 if col is not None:
                     put(land, 151 + c, 133 + r, col)
