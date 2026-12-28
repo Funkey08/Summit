@@ -574,7 +574,16 @@ def build(mode, W, H):
 
     # ---- the Riffelsee mirrors everything above
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
-    mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
+    # g-details-b c4 (audit: the lake reflects the village and range but not the Matterhorn standing above it;
+    # ref-1 shows the peak mirrored): a true mirror about the waterline puts the peak's reflection below the near
+    # bank, so the reflection is squeezed (K) to fit the visible water band, as the woodblock lakes do
+    K_M = 0.3
+    content_ = s.since(mark)
+    wc_ = s.clip(f"M0,{WATER} H{W} V{H} H0 Z")
+    s.add(f'<g clip-path="url(#{wc_})"><g transform="translate(0,{WATER * (1 + K_M):.1f}) scale(1,{-K_M})">{content_}</g>'
+          f'<rect x="0" y="{WATER}" width="{W}" height="{H - WATER}" fill="{c["lake_tint"]}" fill-opacity="{c["lake_a"]}"/></g>')
+    if False:
+        mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
     # c3 calm (balance: foot edge 0.135 vs 0.06): the near water fades the mirrored facets out toward the shore
     gid = s.uid("lg")
     s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 30}" x2="0" '
