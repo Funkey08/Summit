@@ -303,6 +303,23 @@ def scene_dem(pid, d0, tod, cfg):
                 # trail mask export: the peak's own faces in one key colour (everything nearer paints over it)
                 lit = sh = snl = snsh = lit_b = sh_b = C("#ff00ff")
             cv.fill(m, lit, lit_b, yt, yb)
+            cf = cfg.get("crest_firs")
+            if cf and i > pk and not mirror:
+                # c22 (Rainier): a crest of fir spires along each near ridge in the band's own tones (the
+                # forested ridges read as flat green planes); spires shrink with distance (nearer bands taller)
+                spc, hh = cf
+                fr_ = np.random.default_rng(70 + i)
+                hk_ = hh * (0.55 + 0.45 * (i - pk) / max(1, n - 1 - pk))
+                spires, xq = [], float(lx[0])
+                while xq < float(lx[-1]):
+                    h = hk_ * fr_.uniform(0.5, 1.15)
+                    g = float(np.interp(xq, lx, ly)) + 0.25 * h
+                    w = h * fr_.uniform(0.17, 0.24)
+                    spires.append(np.array([[xq - w, g], [xq - w * 0.35, g - h * 0.55], [xq - w * 0.6, g - h * 0.5],
+                                            [xq, g - h], [xq + w * 0.6, g - h * 0.5], [xq + w * 0.35, g - h * 0.55],
+                                            [xq + w, g]]))
+                    xq += spc * fr_.uniform(0.45, 1.6) * (3.0 if fr_.random() < 0.08 else 1.0)
+                cv.fill(cv.mask(spires), lit, lit_b, yt, yb)
             shade, snow = band_maps(i)
             mw = wy if mirror else None
             sub = m[r0:r1]
