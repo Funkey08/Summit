@@ -63,7 +63,7 @@ OVER = {
     "dawn": dict(sand=["#6a5a6a", "#4e4258", "#383046"]),
 }
 # dawn: the land keeps its own hues pushed toward the rose light (one value step apart from the purple sky)
-for _k in ("meadow", "conifer", "hill", "rock"):
+for _k in ("meadow", "conifer", "hill", "rock", "water"):
     OVER["dawn"][_k] = [g.mix(c, "#8a5a8a", 0.38) for c in OVER["noon"][_k]]
 
 
@@ -186,6 +186,8 @@ def build(mode, W, H):
                     avoid=lambda x, y: y > top(x) - 8 or math.hypot(x - moon_xy[0], y - moon_xy[1]) < 80
                     or math.hypot(x - SX + 150, y - SY + 70) < 150)
     else:
+        if dawn:   # the sun coming up behind the eastern (left) ridges
+            g.sun_disc(s, P, 200, 478, 30)
         g.cloud(s, P, 1260, 96, 220, 44, seed=6, name="cloud", light=lt, tone=0 if not dawn else 1)
 
     # ---- far: the dark forested ridges left of the cone (Quetrupillán side), a low ridge right
