@@ -606,7 +606,7 @@ struct PlanTicket: View {
     // choices under the sentence. Begin and Fold close the page.
     private var settings: some View {
         PlanSentenceSheet(word: $word, focus: $focus, fold: { setOpen(false) }, begin: AnyView(beginButton(onPaper: true)),
-                          compact: compact)
+                          compact: compact, night: !darkInk)
             .padding(.leading, indent)
             // Lifted off the window's foot so the bottom margin answers the left one.
             .padding(.bottom, compact ? 12 : 22)
@@ -637,11 +637,15 @@ struct PlanSentenceSheet: View {
     var fold: () -> Void
     var begin: AnyView
     var compact: Bool = false
+    /// A night poster behind: the paper is a step dimmer.
+    var night: Bool = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedWord: PlanWord?
 
     static var paper: Color { PosterTitle.cream }
+    /// The night sheet (#ECE3D2): pencil 4.6:1, deep pencil 6.9:1, ink 10.5:1 on it.
+    static let nightPaper = Color(hex: 0xECE3D2)
     static var ink: Color { PosterTitle.printInk }
     /// Pencil grey for the quiet words (5.3:1 on the paper).
     static let pencil = Color(hex: 0x6A645C)
@@ -764,8 +768,10 @@ struct PlanSentenceSheet: View {
         .background {
             // The sheet: flat paper with an offset print shadow (no blur).
             ZStack {
-                Rectangle().fill(Color.black.opacity(0.24)).offset(x: 6, y: 6)
-                Rectangle().fill(Self.paper)
+                Rectangle().fill(Color.black.opacity(night ? 0.42 : 0.24)).offset(x: 6, y: 6)
+                // By night the sheet is a step dimmer (paper in lamplight), so it doesn't glare
+                // as the brightest thing on a dark poster; every ink keeps >= 4.5:1 on it.
+                Rectangle().fill(night ? Self.nightPaper : Self.paper)
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.quick), value: word)
