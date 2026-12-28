@@ -51,6 +51,21 @@ public enum LookRoute {
         return (t, hiker(x: c.x, y: c.y, shows: shows))
     }
 
+    /// Shortest shown stretch (image px at 1280 x 820) of a projected route worth drawing: anything shorter
+    /// reads as a stub (a few dashes ending mid-air or on a roof), so it is dropped.
+    public static let minRun = 48.0
+
+    /// Length of a polyline in px.
+    public static func length(_ run: [(x: Double, y: Double)]) -> Double {
+        guard run.count > 1 else { return 0 }
+        return (1..<run.count).reduce(0) { $0 + hypot(run[$1].x - run[$1 - 1].x, run[$1].y - run[$1 - 1].y) }
+    }
+
+    /// The runs at least `minLength` px long (in order); empty = draw no route at all.
+    public static func longRuns(_ runs: [[(x: Double, y: Double)]], minLength: Double = minRun) -> [[(x: Double, y: Double)]] {
+        runs.filter { length($0) >= minLength }
+    }
+
     /// How a hiker on a stretch that does not show is marked.
     public enum HiddenMark: String, Sendable { case lastSeen, ring }
 

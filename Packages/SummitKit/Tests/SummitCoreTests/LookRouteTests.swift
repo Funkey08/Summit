@@ -47,6 +47,19 @@ struct LookRouteTests {
         #expect(LookRoute.routeT(0.5, points: pts) == 0.5)
     }
 
+    // Item: projected routes without a trail export left stubs (Aconcagua, Diamond Head GA).
+
+    @Test func stubsShorterThanTheMinimumAreDropped() {
+        let stub: [(x: Double, y: Double)] = [(0, 0), (20, 0), (20, 15)]          // 35 px
+        let route: [(x: Double, y: Double)] = [(100, 500), (130, 460), (160, 420)] // 100 px
+        #expect(abs(LookRoute.length(stub) - 35) < 1e-9)
+        let kept = LookRoute.longRuns([stub, route])
+        #expect(kept.count == 1)
+        #expect(kept.first?.first?.x == 100)
+        #expect(LookRoute.longRuns([stub]).isEmpty)                                // no route rather than a stub
+        #expect(LookRoute.length([(5, 5)]) == 0)
+    }
+
     // Item: "40 % climbed" read with no walker and no walked line on a hidden stretch.
 
     @Test func hiddenHikerIsMarkedWhereLastSeen() {

@@ -155,6 +155,42 @@ enum LayeredLooks {
 
     /// The app's projected route (frame units, at the 1280 x 820 crop) as a LookTrail in image px; the
     /// stretches the scene builder hides (behind ridges or art) are cut out through the mask.
+    /// `sky` (the picture's skyline per 4 image px column, `ImageLooks.skyline`) clips the route to land: no
+    /// dashes over the picture's sky. Stretches left shorter than `LookRoute.minRun` image px are dropped (no
+    /// route rather than a stub ending mid-air or on a roof).
+    static func projected(_ trail: TrailModel, crop: CGRect, sky: [CGFloat]?) -> LookTrail? {
+        guard var out = projected(trail, crop: crop) else { return nil }
+        guard var grey = out.maskGrey else { return out }
+        let w = 1280, h = 820
+        if let sky, !sky.isEmpty {
+            for x in 0..<w {
+                let top = min(h, max(0, Int((sky[min(sky.count - 1, x / 4)] + 4).rounded(.up))))
+                for y in 0..<top { grey[y * w + x] = 0 }
+            }
+            out.maskGrey = grey
+        }
+        // Keep only stretches long enough to read as a route.
+        let runs = out.shownRuns().map { $0.map { (x: Double($0.x), y: Double($0.y)) } }
+        let keep = LookRoute.longRuns(runs, minLength: LookRoute.minRun)
+        guard !keep.isEmpty else { return nil }
+        if keep.count < runs.count {
+            var kept = [UInt8](repeating: 0, count: w * h)
+            if let ctx = CGContext(data: &kept, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                   space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) {
+                ctx.translateBy(x: 0, y: CGFloat(h)); ctx.scaleBy(x: 1, y: -1)
+                ctx.setStrokeColor(gray: 1, alpha: 1)
+                ctx.setLineWidth(6); ctx.setLineCap(.round); ctx.setLineJoin(.round)
+                for r in keep {
+                    ctx.move(to: CGPoint(x: r[0].x, y: r[0].y))
+                    for p in r.dropFirst() { ctx.addLine(to: CGPoint(x: p.x, y: p.y)) }
+                }
+                ctx.strokePath()
+            }
+            out.maskGrey = zip(kept, grey).map { min($0, $1) }
+        }
+        return out
+    }
+
     static func projected(_ trail: TrailModel, crop: CGRect) -> LookTrail? {
         let unit = 1280.0 / crop.width
         let pts = trail.points.map { (x: Double(($0.point.x - crop.minX) * unit), y: Double(($0.point.y - crop.minY) * unit), t: $0.t) }
