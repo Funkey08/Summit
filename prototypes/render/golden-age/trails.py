@@ -7,9 +7,9 @@ import os
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 NIGHT = "/Users/fmava/overnight-runs/summit/nights/2026-12-28"
-R = f"{NIGHT}/renders/f-golden-age"
+R = f"{NIGHT}/renders/golden-age"
 MEDIA = f"{NIGHT}/media"
-SCR = "/Users/fmava/.hermes/cache/scratch/summit-night/F-golden-age-eve"
+SCR = "/Users/fmava/.hermes/cache/scratch/summit-night/G-1"
 
 ROUTES = {
     # Yoshida trail up the north face from between the cloud banks to the crater rim
@@ -86,8 +86,8 @@ for peak, pts in ROUTES.items():
         json.dump(doc, f)
     m = mask_for(pts)
     m.save(f"{R}/{peak}-trail-mask.png")
-    overlay(f"{R}/{peak}-h12.00-app.png", pts, m, f"{MEDIA}/f-golden-age-trail-{peak}.png")
-    overlay(f"{R}/{peak}-h21.00-app.png", pts, m, f"{MEDIA}/f-golden-age-trail-{peak}-night.png")
-    im = Image.open(f"{MEDIA}/f-golden-age-trail-{peak}.png")
+    overlay(f"{R}/{peak}-h12.00-app.png", pts, m, f"{MEDIA}/golden-age-trail-{peak}.png")
+    overlay(f"{R}/{peak}-h21.00-app.png", pts, m, f"{MEDIA}/golden-age-trail-{peak}-night.png")
+    im = Image.open(f"{MEDIA}/golden-age-trail-{peak}.png")
     im.save(f"{SCR}/trail-{peak}.png")
     print(peak, len(pts))

@@ -350,13 +350,18 @@ def render_2x(build, peak, modes=("noon", "night"), frame=None):
 def render_all(build, peak, wall_mode, frame=None):
     import time
     times = []
+    # 2026-12-28 (STYLE.md): the @2x app image (2560x1640) is always written next to the 1280 one
     jobs = [("noon", APP, f"{OUT}/{peak}-h12.00-app.png"),
+            ("noon", (APP[0], APP[1], 2560, 1640), f"{OUT}/{peak}-h12.00-app@2x.png"),
             ("night", APP, f"{OUT}/{peak}-h21.00-app.png"),
+            ("night", (APP[0], APP[1], 2560, 1640), f"{OUT}/{peak}-h21.00-app@2x.png"),
             (wall_mode, WALL, f"{OUT}/wallpaper/{peak}.png")]
+    scr = "/Users/fmava/.hermes/cache/scratch/G-svg"
+    os.makedirs(scr, exist_ok=True)
     for mode, (vw, vh, ow, oh), out in jobs:
         t = time.time()
         svg = build(mode, vw, vh)
-        with open(f"/Users/fmava/.hermes/cache/scratch/summit-night/F-golden-age/{peak}-{mode}-{ow}.svg", "w") as f:
+        with open(f"{scr}/{peak}-{mode}-{ow}.svg", "w") as f:
             f.write(svg)
         rasterise(svg, vw, vh, ow, oh, out, frame)
         times.append(time.time() - t)
