@@ -146,6 +146,15 @@ enum SnapshotRunner {
                 m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .night); m.poster = "matterhorn"
             }),
+            // The climb sheet with keyboard focus on Begin (its printed focus ring), day and night.
+            ("04of-atlas-card-open-focus", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning); m.snapshotSheetFocus = "begin"; m.poster = "matterhorn"
+            }),
+            ("04ofn-atlas-card-open-focus-night", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night); m.snapshotSheetFocus = "begin"; m.poster = "matterhorn"
+            }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
             // The torn-tag start (Settings > Start a climb by: Tearing the tag), unchanged.
             ("06-permit-before-tear", { m in m.snapshotStartGesture = .tear; m.openPermitForPlan() }),

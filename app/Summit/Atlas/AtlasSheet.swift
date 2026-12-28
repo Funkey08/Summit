@@ -17,7 +17,18 @@ struct AtlasSheet: View {
     @State private var shown = false
     @FocusState private var focus: Field?
 
-    enum Field: Hashable { case task, close, closeMark }
+    enum Field: Hashable { case task, close, closeMark, begin }
+
+    /// The control showing keyboard focus: the real focus, or the snapshot hook's.
+    private func focused(_ f: Field) -> Bool {
+        if focus == f { return true }
+        switch model.snapshotSheetFocus {
+        case "begin": return f == .begin
+        case "putaway": return f == .close
+        case "close": return f == .closeMark
+        default: return false
+        }
+    }
 
     /// The poster's largest size (16:9).
     static let maxArt = CGSize(width: 782, height: 440)
@@ -181,7 +192,7 @@ struct AtlasSheet: View {
                     .foregroundStyle(PlanForm.ink)
                     .padding(.vertical, 3)
                     .overlay(alignment: .bottom) {
-                        Rectangle().fill(PlanForm.ink.opacity(focus == .close ? 0.9 : 0.3)).frame(height: 1)
+                        Rectangle().fill(PlanForm.ink.opacity(focused(.close) ? 0.9 : 0.3)).frame(height: 1)
                     }
                     .fixedSize()
                     .contentShape(Rectangle())
@@ -244,7 +255,7 @@ struct AtlasSheet: View {
                 .foregroundStyle(PlanForm.ink)
                 .frame(width: 26, height: 26)
                 .overlay {
-                    Circle().strokeBorder(PlanForm.ink.opacity(focus == .closeMark ? 0.9 : 0.35), lineWidth: focus == .closeMark ? 1.5 : 1)
+                    Circle().strokeBorder(PlanForm.ink.opacity(focused(.closeMark) ? 0.9 : 0.35), lineWidth: focused(.closeMark) ? 1.5 : 1)
                 }
                 .contentShape(Circle())
         }
@@ -273,8 +284,15 @@ struct AtlasSheet: View {
             .background(Rectangle().fill(Palette.accent))
             .fixedSize()
             .contentShape(Rectangle())
+            // Keyboard focus: a printed ink ring 3 pt outside the block (square, like the block).
+            .overlay {
+                if focused(.begin) {
+                    Rectangle().strokeBorder(PlanForm.ink, lineWidth: 1.5).padding(-4)
+                }
+            }
         }
         .buttonStyle(PressableStyle())
+        .focused($focus, equals: .begin)
         .keyboardShortcut(.defaultAction)
         .help("Begin the climb (Return)")
         .accessibilityLabel("Begin the climb of \(m.name)")
