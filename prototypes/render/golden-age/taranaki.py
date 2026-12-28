@@ -139,7 +139,9 @@ def build(mode, W, H):
     g.forest_band(s, P, -10, 1620, lambda x: 612 + 0.00012 * (x - SX) ** 2, lambda x: HZ + 40, seed=7, step=1,
                   light=lt, ramp="conifer", gullies=3, name=None)
     # paddocks: emerald fields in perspective bands, shelter belts as dark strips of varied length
-    for k, (y0, y1, step) in enumerate([(HZ - 4, 760, 1), (760, 840, 0), (840, 930, 1)]):
+    # c5: at night the bands step DOWN toward the viewer (far moonlit, near dark), so depth reads by value
+    steps = [(1, 0, 1), (0, 1, 2)][1 if night else 0]
+    for k, (y0, step) in enumerate(zip([HZ - 4, 760, 840], steps)):
         s.p(g.path([(-10, y0 + 6 * math.sin(k)), (1620, y0 - 4), (1620, 1040), (-10, 1040)]), P.ink("meadow", step))
     belts = [(-10, 380, 712, 20), (620, 940, 720, 18), (120, 560, 790, 30)]  # few, tall macrocarpa shelter belts
     for (xa, xb, y, h) in belts:
