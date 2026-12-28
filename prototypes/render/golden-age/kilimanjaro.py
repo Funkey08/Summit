@@ -190,6 +190,22 @@ def build(mode, W, H):
             xs_r.append((x_, base_f * gr.uniform(0.82, 1.08), (j - (k_ - 1) / 2.0) * 0.16))
             x_ += gr.uniform(18, 34) * (1.4 if abs(x_ - sx) > 240 else 1.0)
         x_ += gr.uniform(70, 170) * (1.25 if abs(x_ - sx) > 240 else 0.9)
+    # c4 b2 polish: the same stepped lava-flow benches on the long east shoulder (ref-1: the shoulder toward the
+    # Mawenzi saddle is banded too), in the shade face's own dark ink, own rng so the west benches stay put
+    eb = random.Random(6620)
+    for _ in range(18):
+        bx = eb.uniform(sx + 220, 1560)
+        by = ridge_y(bx) + eb.uniform(24, 150)
+        if by > ymap(540):
+            continue
+        slope = (ridge_y(min(1599, bx + 20)) - ridge_y(bx - 20)) / 40.0
+        L_ = eb.uniform(22, 70)
+        th = eb.uniform(2.0, 3.2)
+        p0 = (bx, by)
+        p1 = (bx + L_, by + slope * L_ * 0.3)   # along the contour, not down the fall line
+        s.p(path([p0, (p0[0] + L_ * 0.15, p0[1] - th), (p1[0] - L_ * 0.1, p1[1] - th * 0.8), p1,
+                  (p1[0] - L_ * 0.2, p1[1] + th * 0.6), (p0[0] + L_ * 0.25, p0[1] + th * 0.5)]),
+              KI_["kibo_rib_sh"] if light_left else KI_["kibo_bench"])
     for x0, lf, spl in xs_r:   # spl: a group fans out from the rim (no parallel comb)
         y0 = ridge_y(x0) + rb.uniform(4, 16) + (8 if abs(x0 - sx) < 200 else 0)
         ln = (ymap(560) - y0) * min(1.08, lf) * rb.uniform(0.95, 1.0)   # long spurs into the belt, short ones mid-face
