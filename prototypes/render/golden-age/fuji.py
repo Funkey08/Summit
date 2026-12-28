@@ -560,25 +560,28 @@ def build(mode, W, H):
     # shade, grass tufts, pebbles growing with nearness, fallen leaves; denser at the two corners
     BR = [galib.mix(c["bank"], c["grass"], 0.45), c["bank"], galib.mix(c["bank"], c["bank2"], 0.5), c["bank2"]]
     walk = [(-10, bank_y(-10) + 30), (400, bank_y(400) + 27), (800, bank_y(800) + 24), (1200, bank_y(1200) + 21), (1610, bank_y(1610) + 18)]
-    kp.path_ribbon(s, walk, 22, 15, galib.mix(c["bank"], c["grass"], 0.3), edge=c["bank2"])
+    if False:   # a full-width promenade read as a ruled stripe in cycle 2 and busies the calm foot: kept out
+        kp.path_ribbon(s, walk, 22, 15, galib.mix(c["bank"], c["grass"], 0.3), edge=c["bank2"])
     hb = random.Random(808)
     for k in range(34):
         x_ = hb.uniform(-10, 1610)
-        corner = abs(x_ - 696) > 520
-        if not corner and hb.random() < 0.55:
+        corner = x_ < 250 or x_ > 1350      # the calm foot (middle 70 %, under the plan line) stays open
+        if not corner:
             continue
         y_ = hb.uniform(bank_y(x_) + 40, H - 4)
         sc_ = 0.6 + (y_ - 930) / 120
         kp.hummock(s, x_, y_, 46 * sc_, 9 * sc_, BR, c["bank3"] if corner else c["bank2"], hb.randint(0, 9999), Lj)
     for k in range(70):
         x_ = hb.uniform(-10, 1610)
-        corner = abs(x_ - 696) > 500
-        if not corner and hb.random() < 0.6:
+        corner = x_ < 250 or x_ > 1350
+        if not corner and hb.random() < 0.9:
             continue
         y_ = hb.uniform(bank_y(x_) + 6, H - 2)
         kp.tuft(s, x_, y_, 6 + (y_ - 900) * 0.09, [BR[0], BR[1], c["bank3"], c["bank3"]], hb.randint(0, 9999), Lj)
     for k in range(22):
         x_ = hb.uniform(-10, 1610)
+        if 250 < x_ < 1350 and hb.random() < 0.7:
+            continue
         y_ = hb.uniform(bank_y(x_) + 34, H - 6)
         w_ = 4 + (y_ - 920) * 0.08
         s.p(smooth_path([(x_ - w_, y_ + 1), (x_ - w_ * 0.5, y_ - w_ * 0.55), (x_ + w_ * 0.4, y_ - w_ * 0.6), (x_ + w_, y_ + 1)]), J["stone"][1])
