@@ -201,7 +201,7 @@ def pagoda(img, x, base, w, tiers, inks, sun="left", night=False):
         bw, bh = w * 0.52 * f, w * 0.30
         dr.rectangle([x - bw / 2, y - bh, x + bw / 2, y], fill=red)
         dr.rectangle([x + (bw * 0.1 if L else -bw / 2), y - bh, x + (bw / 2 if L else -bw * 0.1), y], fill=redd)
-        if night:
+        if night and k in (0, 2):                        # lanterns on two storeys only (a stack read as beads)
             ww = max(grain.WINDOW * s, bw * 0.16)
             r = [x - ww, y - bh * 0.7, x + ww * 0.2, y - bh * 0.25]
             dr.rectangle(r, fill=(255, 196, 120))

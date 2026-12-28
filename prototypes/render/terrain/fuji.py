@@ -279,7 +279,7 @@ def extras(style, mo):
         img = mo.mark("smoke", lay, img, dict(kind="smoke", period_s=8), depth="foreground")
         if nt:
             lay = mo.layer(img)
-            water.streaks(lay, wat, [((a + c) / 2, d) for a, b, c, d in lit], night.WINDOW, length=0.45)
+            water.streaks(lay, wat, [((a + c) / 2, d) for a, b, c, d in lit[::4]], night.WINDOW, length=0.35)
             img = mo.mark("window-streaks", lay, img, dict(kind="shimmer", period_s=4), depth="water")
             lay = mo.layer(img)
             night.glows(lay, lit, glow=(72, 62, 96, 170))
