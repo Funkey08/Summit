@@ -106,9 +106,13 @@ def render(mode, out, OW, OH):
             # shade on the right-hand (east) faces: a terminator that follows spurs, not a ruled line
             poly(cv, [(868, 112), (928, 164), (968, 164), (1028, 200), (1108, 224), (1268, 276), (1340, 300), (1340, 520), (1010, 520),
                       (960, 420), (975, 360), (930, 300), (940, 240), (895, 190), (885, 140)], P['snow_sh'], 0.85)
-            # Gibraltar Rock: a low-contrast sloping rock step on the right shoulder, cut by the skyline
-            spoly(cv, [(918, 152), (972, 160), (996, 186), (988, 200), (962, 192), (936, 180), (922, 166)], mix(P['rock'], P['snow_sh'], 0.35))
-            spoly(cv, [(956, 158), (972, 160), (996, 186), (988, 200), (970, 190)], mix(P['rock2'], P['snow_sh'], 0.3))
+            # Gibraltar Rock: a thin sloping rock step running down the right shoulder from the skyline (cycle 5: the
+            # compact blob read as a floating pebble)
+            gx = list(range(922, 1047, 6))
+            gtop = [(x, sky_y(x) - 2) for x in gx]
+            gbot = [(x, sky_y(x) + 7 + 5 * math.sin(math.pi * (x - 922) / 124)) for x in gx][::-1]
+            spoly(cv, gtop + gbot, mix(P['rock'], P['snow_sh'], 0.35))
+            spoly(cv, [(x, y + 4) for x, y in gtop[8:]] + [(x, y) for x, y in gbot[:len(gtop) - 8]], mix(P['rock2'], P['snow_sh'], 0.3))
             # ice flutes and crevasse shadows: long, narrow, low-contrast strips falling from the crater rim
             for (x0, y0, x1, y1, w) in [(640, 150, 560, 330, 6), (700, 130, 660, 320, 5), (760, 120, 750, 300, 7),
                                         (820, 126, 850, 300, 5), (560, 190, 470, 340, 6), (480, 230, 380, 360, 5)]:
