@@ -204,11 +204,25 @@ def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
     gully = mix(fr[0], (4, 10, 18) if not night else (6, 6, 22), 0.35)
     sn = inks.ramp("snag")
     n = 0
+    # row values from inks the wall already uses: far rows one step lighter, the nearest row one step darker
+    trip = []
     for r in range(nrows):
         f = r / nrows
-        t = 0.24 * (1 - f)                                          # far rows hazier
-        rp = hazed(inks, inks.ramp("fir" if r % 2 == 0 else "hemlock"), t)
-        shade, body, litc = rp[0], mix(rp[0], rp[1], 0.55), rp[2] if r >= 1 else mix(rp[1], rp[2], 0.5)
+        rp = hazed(inks, inks.ramp("fir" if r % 2 == 0 else "hemlock"), 0.24 * (1 - f))
+        trip.append(tuple(tuple(int(v) for v in c) for c in
+                          (rp[0], mix(rp[0], rp[1], 0.55), rp[2] if r >= 1 else mix(rp[1], rp[2], 0.5))))
+    ladder = sorted({c for t3 in trip for c in t3} | {tuple(int(v) for v in gully)}, key=lambda c: sum(c))
+
+    def step(c, k):
+        i = ladder.index(c)
+        return ladder[int(np.clip(i + k, 0, len(ladder) - 1))]
+    for r in range(nrows):
+        f = r / nrows
+        shade, body, litc = trip[r]
+        if r == 0:                                                  # far rows: one light value (+ lit flanks)
+            shade, body, litc = litc, litc, step(litc, 1)
+        elif r == nrows - 1:                                        # nearest row: one dark value (+ lit flanks)
+            shade, body, litc = shade, shade, body
         def rowy(x):
             xi = int(np.clip(x, 0, W - 1))
             return cv[xi] + (sv[xi] - cv[xi]) * f * 0.92 + (4 if r == 0 else 0)
@@ -217,7 +231,7 @@ def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
             yi = int(np.clip(rowy(x), 0, H - 1))
             h = height_of(yi, int(np.clip(x, 0, W - 1))) * (0.45 if r == 0 else 0.8 + 0.25 * f)
             sw = rng.uniform(6, 14) * h * 0.3                     # stand width: 6-14 spires
-            gap = rng.uniform(0.25, 1.2) * h * 0.32 if r > 0 else rng.uniform(0, 0.4) * h * 0.3
+            gap = rng.uniform(0.0, 0.25) * h * 0.32 if r > 0 else rng.uniform(0, 0.4) * h * 0.3
             a, b = x, min(W + 20, x + sw)
             # the ragged spire top
             top = []
@@ -280,14 +294,14 @@ def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
                     tip = (x0 + w / 2, by - hh)
                     poly(dr, [tip, (x0 - (2 if emerg else 0), by - hh * 0.22), (x0 + w * 0.2, by - hh * 0.1),
                               (x0 + w * 0.5, by - hh * 0.3)], litc)
-            # snags: white, near rows only, sparse
-            if r >= 2 and rng.random() < 0.1:
+            # snags: none (thin pale verticals read as streaks across the wall)
+            if False:
                 sx = a + rng.uniform(0.2, 0.8) * (b - a)
                 sy = rowy(sx)
                 shh = h * rng.uniform(0.9, 1.25)
                 taper(dr, (sx, sy + h * 0.1), (sx + rng.normal(0, 2), sy - shh), 8.0, 6.0, sn[1])
             # the gully to the next stand: a shade wedge narrowing downward
-            if r > 0 and gap > 14 and rng.random() < 0.6:
+            if r > 0 and gap > 14 and rng.random() < 0.3:
                 gy = rowy(b + gap / 2)
                 poly(dr, [(b - 2, gy - h * 0.2), (b + gap + 2, gy - h * 0.2), (b + gap * 0.62, gy + h * 0.9),
                           (b + gap * 0.38, gy + h * 0.9)], mix(gully, shade, 0.5))
@@ -541,9 +555,13 @@ def photographer(dr, x, y, s, inks, rng, lit=-1, ground=None, jacket=1, face=1):
     if ground is not None:
         ground_shadow(dr, x + face * s * 0.15, y, s * 0.9, ground, lit, h=s * 0.05)
     hip = (x, y - s * 0.46)
-    taper(dr, hip, (x - s * 0.06, y), max(4.0, s * 0.1), max(4.0, s * 0.08), pants)
-    taper(dr, hip, (x + s * 0.06, y), max(4.0, s * 0.1), max(4.0, s * 0.08), mix(pants, (0, 0, 0), 0.3))
-    for dx in (-0.06, 0.06):                                 # boots
+    # a relaxed stance: feet apart, knees a touch forward (toward the camera), far leg in shade
+    for k, c in ((1, mix(pants, (0, 0, 0), 0.3)), (-1, pants)):
+        foot = (x + k * s * 0.08, y)
+        knee = (x + k * s * 0.035 + face * s * 0.045, y - s * 0.24)
+        taper(dr, (hip[0] + k * s * 0.03, hip[1]), knee, max(4.0, s * 0.1), max(4.0, s * 0.085), c)
+        taper(dr, knee, foot, max(4.0, s * 0.085), max(4.0, s * 0.07), c)
+    for dx in (-0.08, 0.08):                                 # boots
         poly(dr, blob(x + dx * s + face * s * 0.02, y, max(S_MIN * 0.6, s * 0.06), max(S_MIN * 0.5, s * 0.03), 6, rng,
                       0.1, flat=y), inks.ink("black"))
     sh = (x + face * s * 0.03, y - s * 0.82)
