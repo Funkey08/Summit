@@ -35,7 +35,7 @@ def larch(svg, x, y, h, I, seed, light=-1):
     # a sparse shade underlay: the cone the sprays hang in, narrower than the sprays, broken at the foot
     svg.p(path([(x, y - h * 0.92), (x + hw * 0.55, y - h * 0.18), (x + hw * 0.2, y - h * 0.12), (x, y - h * 0.2),
                 (x - hw * 0.2, y - h * 0.12), (x - hw * 0.55, y - h * 0.18)]), I["shade"])
-    n = max(7, int(h / 8))
+    n = max(6, int(h / 10))
     for i in range(n):
         t = (i + 0.6) / n                         # 0 top -> 1 bottom
         yy = y - h * (0.95 - 0.8 * t)
@@ -50,7 +50,7 @@ def larch(svg, x, y, h, I, seed, light=-1):
                      (x + sd * LL * 1.04, yy2 + droop), (x + sd * LL * 0.6, yy2 + th * 0.55), (x, yy2 + th * 0.4)]
             lit = (sd == light)
             svg.p(smooth_path(spray), I["mid"] if lit else I["shade"])
-            if lit:   # lit upper half of a sun-side spray
+            if lit and LL > G * 1.5:   # lit upper half of a sun-side spray (only where big enough to read)
                 svg.p(smooth_path([(x + sd * 1, yy2 - th * 0.5), (x + sd * LL * 0.55, yy2 - th * 0.33),
                                    (x + sd * LL * 0.95, yy2 + droop * 0.35), (x + sd * LL * 0.45, yy2 + th * 0.05)]), I["lit"])
     # ragged leader
@@ -339,8 +339,8 @@ def chalet(svg, x, y, w, I, seed, light=-1, depth=None, storeys=2, night=False, 
     # gable front
     svg.p(path([(gx0, y), (gx1, y), (gx1, y - hb), (gx0, y - hb)]), fw)
     svg.p(path([(gx0, y - hb), (gx1, y - hb), (gx1, y - H), apex, (gx0, y - H)]), tw)
-    for k in range(1, int((ht + w * p) / 7)):
-        yy = y - hb - k * 7
+    for k in range(1, int((ht + w * p) / 9)):
+        yy = y - hb - k * 9
         if yy < apex[1] + 3:
             break
         # course spans the gable width at that height
@@ -398,7 +398,7 @@ def chalet(svg, x, y, w, I, seed, light=-1, depth=None, storeys=2, night=False, 
         b = (a[0] + back[0], a[1] + back[1])
         svg.p(path([a, b, (b[0], b[1] + 2.6), (a[0], a[1] + 2.6)]), I["roof3"])
         # a few slab joints along the course
-        for q in range(1, 4):
+        for q in range(1, 4 if w >= 30 else 1):
             u = (q + g.uniform(-0.2, 0.2) + (0.5 if r_ % 2 else 0)) / 4
             jx, jy = a[0] + back[0] * u, a[1] + back[1] * u
             nx, ny = (ex - ap_f[0]) / rows, (ey - ap_f[1]) / rows

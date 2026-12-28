@@ -269,7 +269,7 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{sc})"><path d="{path([(1000, 772), (1180, 740), (1400, 700), (1600, 660), (1600, 800), (1000, 800)])}" fill="{c["slope2"]}"/>')
     kp.turf_texture(s, 1020, 1300, WATER - 40, WATER + 2, KI["turf_tex2"], 61, slope=-0.18, n=9, ln=(26, 50), th=(3.0, 4.0))
     s.add('</g>')
-    kp.scree(s, 1050, 1290, WATER - 22, WATER + 1, KI["scree"], 62, light=LT, n=14, s0=5, s1=9)
+    kp.scree(s, 1050, 1290, WATER - 22, WATER + 1, KI["scree"], 62, light=LT, n=8, s0=6, s1=10)
     # scree at the Riffelhorn's foot (ref-5: pale talus where the crag meets the shore), graded by size
     cpts = [(x, WATER * (1 - ck) + ck * y) for x, y in npts if x <= 760]
 
@@ -278,7 +278,7 @@ def build(mode, W, H):
             if ax <= x <= bx:
                 return ay + (by - ay) * (x - ax) / max(1e-6, bx - ax)
         return WATER
-    kp.scree(s, 590, 760, WATER - 30, WATER + 1, KI["scree"], 63, light=LT, n=26, s0=4, s1=10, top=crag_top)
+    kp.scree(s, 590, 760, WATER - 30, WATER + 1, KI["scree"], 63, light=LT, n=14, s0=6, s1=12, top=crag_top)
     # the red Gornergrat train on the slope (lit windows at night)
     def ry(x):
         i = min(400, max(0, int(round(x / 4))))
@@ -350,7 +350,7 @@ def build(mode, W, H):
     kp.path_strip(s, [(350, shore_y - 40), (330, shore_y - 30), (296, shore_y - 18), (250, shore_y - 8), (205, WATER + 2)], 4, 8,
                   KI["path"], KI["path_edge"])
     kp.larch(s, 522, shore_y - 16, 64, KI["larch"], 9, light=LT)   # one tree in front of the houses
-    kp.flower_drift(s, 470, shore_y - 18, 60, 10, KI["flowers"][:3], 31, n=10, size=3.0)
+    kp.flower_drift(s, 470, shore_y - 18, 60, 10, KI["flowers"][:3], 31, n=7, size=3.8)
     if night:
         with galib.mark(s, "hamlet-lights", "lights"):
             kp.draw_lights(s, lights, HI["lamp"])
