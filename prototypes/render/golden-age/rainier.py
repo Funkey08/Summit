@@ -332,6 +332,11 @@ def build(mode, W, H):
             pts_bot.append((xx, yy + th))
         s.p(path(pts_top + pts_bot[::-1]), I_ice["crev2"] if x < sx - 120 else I_ice["crev"])
         x += L + rb.uniform(18, 50)
+    # c3 polish: the Ingraham/Cowlitz snow around Little Tahoma was blank; crevasse fields below and right of it
+    li_, ly_ = dxm(1327), dym(raw[int(round(1327 / 4))])
+    for (ox, oy, w_, h_, sd) in [(-70, 120, 110, 40, 11), (70, 95, 120, 44, 12), (170, 70, 90, 36, 13), (10, 165, 140, 40, 14)]:
+        kr.crevasse_field(s, li_ + ox, ly_ + oy, w_, h_, I_ice["crev"], sd, rows=2 + sd % 2, bow=0.08,
+                          lean=(ox) / 600.0, thick=(2.0, 2.8))
     # (c3: an ice fall of stepped serac rows read as a ladder of boxes at app size; dropped)
     s.add("</g>")
     # Gibraltar Rock: a ragged dark rock band right of the crown, falling along its cleaver (no pasted slab)
