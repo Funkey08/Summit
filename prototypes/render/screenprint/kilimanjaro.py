@@ -47,9 +47,9 @@ def scene(pr, tod, d):
         for y0, y1, inks in [(0, 170, dict(B=0.75)), (170, 320, dict(B=0.22, R=0.45)), (320, 450, dict(R=0.4, Y=0.5)), (450, HZ + 40, dict(Y=0.75, R=0.25))]:
             for k, v in inks.items():
                 pr.rect(k, 0, y0, 1600, y1, v)
-        pr.ellipse("Y", 330, 455, 46, val=1.0)
-        pr.ellipse("R", 330, 455, 46, val=0.45)
-        pr.ellipse("B", 330, 455, 46, val=0.0)
+        pr.ellipse("Y", 300, 365, 46, val=1.0)  # low sun clear of the (enlarged) west flank
+        pr.ellipse("R", 300, 365, 46, val=0.45)
+        pr.ellipse("B", 300, 365, 46, val=0.0)
         for (x, y, w) in []:  # (the flat dusk wisps read as sticker strips and were dropped)
             wisp = [(x - w, y), (x + w, y - 6), (x + w * 0.8, y + 6), (x - w * 0.7, y + 8)]
             pr.poly("B", wisp, 0.0)
