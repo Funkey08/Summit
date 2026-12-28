@@ -10,10 +10,27 @@ import sys
 import sp
 
 INKS = {
-    "noon": dict(paper="#F2E8D0", Y="#F1BE45", R="#E2513A", B="#3A8CCB", K="#1D2236"),
+    "noon": dict(paper="#FAF7F0", Y="#F1BE45", R="#E2513A", B="#3A8CCB", K="#1D2236"),
     "dusk": dict(paper="#F0DEC4", Y="#F0A848", R="#D9506A", B="#3E5FA6", K="#1B1A33"),
     "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
 }
+
+
+K_CONE = 1.32  # the cone is the hero: one factor in x and y about the summit's x at the forest line
+
+
+def enlarge(d, k, yb):
+    """Scale the ridge by one factor k about (summit x, yb): keeps the true shape, larger."""
+    r = d["_ridge"]
+    n = len(r)
+    sx = d["summit"]["x"]
+    out = []
+    for i in range(n):
+        x = i * 1600.0 / (n - 1)
+        y0 = sp.ridge_y(r, sx + (x - sx) / k)
+        out.append(yb - (yb - y0) * k)
+    d["_ridge"] = out
+    d["summit"] = dict(d["summit"], y=yb - (yb - d["summit"]["y"]) * k)
 
 
 def scene(pr, tod, d):
@@ -46,16 +63,17 @@ def scene(pr, tod, d):
         for y0, y1, inks in bands:
             for k, v in inks.items():
                 pr.rect(k, 0, y0, 1600, y1, v)
-        pr.ellipse("Y", 1300, 470, 60, val=1.0)
-        pr.ellipse("R", 1300, 470, 60, val=0.0)
+        pr.ellipse("Y", 1290, 300, 56, val=1.0)  # low sun clear of the right flank (it hid as a sliver)
+        pr.ellipse("R", 1290, 300, 56, val=0.0)
+        pr.ellipse("B", 1290, 300, 56, val=0.0)
     else:
+        # a printed sun disc low in the right sky, sitting in the composition (no clip-art rays):
+        # a yellow disc with a paper halo ring knocked out of the sky blue
         pr.rect("B", 0, 0, 1600, HZ, 0.40)
-        pr.ellipse("B", 1300, 150, 62, val=0.0)
-        pr.ellipse("Y", 1300, 150, 62, val=1.0)
-        for i in range(12):  # sun rays as a ring of paper triangles in the yellow
-            a = i * math.pi / 6
-            c, s_ = math.cos(a), math.sin(a)
-            pr.poly("Y", [(1300 + 78 * c - 7 * s_, 150 + 78 * s_ + 7 * c), (1300 + 104 * c, 150 + 104 * s_), (1300 + 78 * c + 7 * s_, 150 + 78 * s_ - 7 * c)], 1.0)
+        pr.ellipse("B", 1365, 205, 64, val=0.0)
+        pr.ellipse("B", 1365, 205, 54, val=0.40)
+        pr.ellipse("B", 1365, 205, 46, val=0.0)
+        pr.ellipse("Y", 1365, 205, 46, val=0.85)
 
     # clouds: flat-bottomed mid-century cumulus, knocked out to paper
     def cloud(cx, cy, w, h, ink_vals):
@@ -70,10 +88,10 @@ def scene(pr, tod, d):
 
     if not night:
         cv = {"B": 0.0, "R": 0.0, "Y": 0.0} if tod == "noon" else {"B": 0.0, "R": 0.35, "Y": 0.2}
-        cloud(1380, 330, 150, 52, cv)
-        cloud(930, 215, 120, 40, cv)
+        cloud(1330, 395, 140, 42, cv)
+        cloud(250, 420, 110, 34, cv)
     else:
-        cloud(1380, 330, 150, 52, {"B": 0.55})
+        cloud(1330, 395, 140, 42, {"B": 0.55})
 
     # ---- Fuji -------------------------------------------------------------------
     pts = sp.stylize(sp.ridge_points(ridge), 2.5)
@@ -113,7 +131,7 @@ def scene(pr, tod, d):
         pr.poly("R", facet, 0.12 if tod == "noon" else 0.3)
 
     # snow cap: paper knocked out of the mountain, lower edge as geometric gully teeth
-    snow_y = 405.0
+    snow_y = 600.0 - (600.0 - 405.0) * K_CONE
     dense = sp.densify(pts, 2.0)
     top = [(x, y) for x, y in dense if y < snow_y]
     xl = min(x for x, _ in top)
@@ -135,13 +153,11 @@ def scene(pr, tod, d):
         pr.poly(k, snow, v)
     # shaded (east, left) facet of the snow: a lavender overprint (red+blue tints)
     shade = [(x, y) for x, y in top if x <= sx - 4] + [(sx - 4, sy + 1), (sx - 60, snow_y - 8)] + [p for p in teeth if p[0] < sx - 60]
-    if not night:
-        pr.poly("B", shade, 0.16)
-        pr.poly("R", shade, 0.16)
+    if not night:  # cool blue-grey shade on white snow (the red+blue tint printed beige-pink)
+        pr.poly("B", shade, 0.22)
     else:
         pr.poly("B", shade, 0.35)
-    # kasa cloud on the east flank
-    cloud(640, 470, 150, 40, {"B": 0.0, "R": 0.0, "Y": 0.0} if not night else {"B": 0.45, "R": 0.0})
+    # (the kasa cloud across the east flank was dropped: it read as a cloud pasted on the face)
 
     # ---- left hill with the Chureito pagoda ------------------------------------------
     hill = [(0, HZ + 4), (0, 540), (90, 528), (190, 540), (300, 566), (420, 608), (520, 642), (600, HZ + 4)]
@@ -276,7 +292,11 @@ def scene(pr, tod, d):
     # torii in the water (east shore shrine gate), with its broken reflection
     tx, tb = 1110, 742
     gate_ink = "R"
-    for k, v in ({"R": 1.0, "Y": 0.6} if not night else {"K": 1.0}).items():
+    if not night:  # knock the lake blue out under the gate so it prints vermilion, not brown
+        for (a0, b0, a1, b1) in [(tx - 30, tb - 70, tx - 23, tb), (tx + 23, tb - 70, tx + 30, tb), (tx - 34, tb - 58, tx + 34, tb - 53)]:
+            pr.rect("B", a0, b0, a1, b1, 0.0)
+        pr.poly("B", [(tx - 46, tb - 74), (tx + 46, tb - 74), (tx + 40, tb - 66), (tx - 40, tb - 66)], 0.0)
+    for k, v in ({"R": 1.0, "Y": 0.35} if not night else {"K": 1.0}).items():
         pr.rect(k, tx - 30, tb - 70, tx - 23, tb, v)
         pr.rect(k, tx + 23, tb - 70, tx + 30, tb, v)
         pr.rect(k, tx - 34, tb - 58, tx + 34, tb - 53, v)
@@ -301,6 +321,13 @@ def scene(pr, tod, d):
         for i in range(4):
             pr.rect("Y", bx - 40 + i, by + 6 + i * 6, bx - 28 - i, by + 8 + i * 6, 1.0)
     # swan pedal boat, far
+    for (fbx, fby, fs) in [(790, 676, 0.45), (1300, 682, 0.5), (420, 700, 0.55)]:  # far rowboats with one rower
+        pr.poly("K", [(fbx - 30 * fs, fby - 6 * fs), (fbx + 32 * fs, fby - 6 * fs), (fbx + 24 * fs, fby + 2 * fs), (fbx - 22 * fs, fby + 2 * fs)], 1.0)
+        pr.ellipse("K", fbx, fby - 22 * fs, 4.5 * fs)
+        pr.poly("K", [(fbx - 5 * fs, fby - 17 * fs), (fbx + 5 * fs, fby - 17 * fs), (fbx + 6 * fs, fby - 6 * fs), (fbx - 6 * fs, fby - 6 * fs)], 1.0)
+        pr.line("K", [(fbx - 26 * fs, fby + 4 * fs), (fbx + 20 * fs, fby - 14 * fs)], 1.2)
+        if night:
+            pr.ellipse("Y", fbx + 20 * fs, fby - 12 * fs, 3.2, 3.2, 1.0)
     sbx, sby = 860, 688
     pr.ellipse("B", sbx, sby, 10, 5, 0.0)
     pr.ellipse("R" if night else "K", sbx, sby, 10, 5, 0.2 if not night else 0.0)
@@ -359,7 +386,7 @@ def scene(pr, tod, d):
     # layered flat tiers, each fed by a key branch from the trunk
     canopy = [(1395, 560, 85, 28), (1500, 515, 100, 30), (1430, 470, 75, 24), (1545, 590, 75, 24), (1360, 615, 62, 20), (1555, 455, 62, 22)]
     for (cx, cy, rx, ry) in canopy:
-        for k, v in ({"R": 1.0, "Y": 0.85, "B": 0.0} if not night else {"R": 1.0, "B": 1.0, "Y": 0.0}).items():
+        for k, v in ({"R": 1.0, "Y": 0.85, "B": 0.0} if not night else {"R": 1.0, "B": 0.55, "Y": 0.0}).items():
             pr.ellipse(k, cx, cy, rx, ry, v)
             pr.ellipse(k, cx - rx * 0.35, cy - ry * 0.55, rx * 0.5, ry * 0.7, v)
             pr.ellipse(k, cx + rx * 0.3, cy - ry * 0.45, rx * 0.45, ry * 0.6, v)
@@ -390,6 +417,7 @@ def scene(pr, tod, d):
 def main():
     out, W, H, tod = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
     d = sp.load("fuji")
+    enlarge(d, K_CONE, 600.0)
     ink = dict(INKS[tod])
     paper = ink.pop("paper")
     ss = 3 if W <= 1600 else 2
