@@ -543,7 +543,15 @@ def photographer(dr, x, y, s, inks, rng, lit=-1, ground=None, jacket=1, face=1):
     hip = (x, y - s * 0.46)
     taper(dr, hip, (x - s * 0.06, y), max(4.0, s * 0.1), max(4.0, s * 0.08), pants)
     taper(dr, hip, (x + s * 0.06, y), max(4.0, s * 0.1), max(4.0, s * 0.08), mix(pants, (0, 0, 0), 0.3))
+    for dx in (-0.06, 0.06):                                 # boots
+        poly(dr, blob(x + dx * s + face * s * 0.02, y, max(S_MIN * 0.6, s * 0.06), max(S_MIN * 0.5, s * 0.03), 6, rng,
+                      0.1, flat=y), inks.ink("black"))
     sh = (x + face * s * 0.03, y - s * 0.82)
+    # day pack on the back: shade body + lit flap
+    pk = mix(inks.ramp("jacket")[(jacket + 1) % 3], (40, 40, 60), 0.35)
+    poly(dr, blob(sh[0] - face * s * 0.15, y - s * 0.66, s * 0.1, s * 0.16, 9, rng, 0.06), pk)
+    poly(dr, blob(sh[0] - face * s * 0.15 + lit * s * 0.03, y - s * 0.77, s * 0.07, s * 0.05, 6, rng, 0.06),
+         mix(pk, (255, 250, 235), 0.3))
     poly(dr, [(hip[0] - s * 0.12, hip[1] + 2), (sh[0] - s * 0.12, sh[1]), (sh[0] + s * 0.12, sh[1]),
               (hip[0] + s * 0.12, hip[1] + 2)], jk)
     poly(dr, [(hip[0] + lit * s * 0.12, hip[1] + 2), (sh[0] + lit * s * 0.12, sh[1]), (sh[0] + lit * s * 0.02, sh[1]),
