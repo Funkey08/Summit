@@ -127,7 +127,8 @@ def build(mode, W, H):
     # darker lower band of the east face and the hooked summit block
     s.p(path([(300, sy + 330), (sx + 160, sy + 262)] + hornli[4:] + foot[1:]), c["east_dark"])
     s.p(path([(sx - 2, sy - 2), (sx - 40, sy + 62), (sx + 10, sy + 52), (sx + 40, sy + 70), (sx + 4, sy + 6)]), c["block"])
-    # snow ledges: a lattice of tapered near-horizontal bands broken by the rock ribs
+    # snow ledges: a few broad tapered near-horizontal bands broken by the rock ribs (c3 calm: fewer, thicker, wider
+    # spaced -- the thin lattice read as a ruled stack of white slashes)
     rng = random.Random(31)
     ec = s.clip(east)
     s.add(f'<g clip-path="url(#{ec})">')
@@ -135,13 +136,13 @@ def build(mode, W, H):
     while y < sy + 380:
         x = sx - 330 + rng.uniform(0, 60)
         while x < sx + 300:
-            w = rng.uniform(25, 90)
-            t = rng.uniform(2.5, 6)
+            w = rng.uniform(40, 110)
+            t = rng.uniform(4, 8)
             tilt = rng.uniform(-0.24, -0.1)
-            if rng.random() < 0.5:
+            if rng.random() < 0.55:
                 s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
-            x += w + rng.uniform(20, 60)
-        y += rng.uniform(18, 34)
+            x += w + rng.uniform(30, 70)
+        y += rng.uniform(28, 44)
     pass  # (no long gully wedge: it read as a sliver)
     s.add("</g>")
     nc = s.clip(north)
@@ -155,7 +156,7 @@ def build(mode, W, H):
             if rng.random() < 0.65:
                 s.p(path([(x, y), (x + w * 0.4, y + w * 0.02), (x + w, y + w * 0.14), (x + w * 0.6, y + w * 0.12 + t), (x + 6, y + t)]), c["north_snow"])
             x += w + rng.uniform(6, 30)
-        y += rng.uniform(18, 34)
+        y += rng.uniform(30, 48)
     s.add("</g>")
     s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
     # the valley wedge under the pyramid: two moraine spurs closing in a V toward the lake (Zmutt side),
