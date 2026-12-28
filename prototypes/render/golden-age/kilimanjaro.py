@@ -585,7 +585,7 @@ def build(mode, W, H):
             bx_ = x_ + L_ * t
             by_ = y_ + sl * L_ * t
             hump = th * math.sin(math.pi * t) ** 0.7
-            tip = (th * 0.5 + 1.2) * tr.uniform(0.6, 1.3) if i % 2 and 0 < i < nb else 0.0
+            tip = (th * 0.3 + 0.7) * tr.uniform(0.6, 1.3) if i % 2 and 0 < i < nb else 0.0
             top.append((bx_ + tr.uniform(-0.8, 0.8), by_ - hump - tip))
             bot.append((bx_, by_ + th * 0.3 * math.sin(math.pi * t) + tr.uniform(-0.4, 0.4)))
         s.p(path(top + bot[::-1]), col)
@@ -716,6 +716,12 @@ def build(mode, W, H):
             if mk == "night" and ww_ < 7:   # small stones vanish at night (specks)
                 continue
             KA.field_stone(s, xx, yy, ww_, stI[mk], sd_, light=fsun)
+    # c4 b2: termite mounds, the savanna's own landmark (Commons photos of the Moshi/Amboseli plains): laterite
+    # spires at their depth, one by the cattle path, one on the far plain, one on the left side bank
+    for (mx_, my_, mh_, msd) in [(1010, 884, 26, 7), (690, 826, 15, 8), (120, 900, 34, 9)]:
+        # a lower side turret leaning on the main spire (a lone cone read as a little pyramid)
+        KA.termite_mound(s, mx_ - fsun * mh_ * 0.4, my_ + 0.5, mh_ * 0.55, stI[mk], msd + 50, light=fsun)
+        KA.termite_mound(s, mx_, my_, mh_, stI[mk], msd, light=fsun)
     if mk != "night":
         herd2 = dict(noon=[("#8a5a36", "#5e3a22"), ("#e8dcc4", "#b8a68a"), ("#3a2a22", "#241a16")],
                      dawn=[("#7a4a38", "#4e2e26"), ("#d8b8a0", "#a8887a"), ("#3a2228", "#24161a")])[mk]

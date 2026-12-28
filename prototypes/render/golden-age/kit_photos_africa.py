@@ -524,6 +524,36 @@ def field_stone(svg, x, y, w, I, seed, light=-1):
         svg.p(path([(bx - 0.8, y + 0.4), (bx + k * 2, y - w * 0.35), (bx + 0.8, y + 0.4)]), I["blade"])
 
 
+def termite_mound(svg, x, y, h, I, seed, light=-1):
+    """c4 b2: an East African termite mound (Commons savanna photos): a lumpy laterite spire with one or two side
+    turrets, lit on the sun side, a shaded flank with vertical runnels, a cast shadow and grass at its foot.
+    I: lit, mid, shade, ground_sh, blade."""
+    g = _rng(seed)
+    w = h * g.uniform(0.55, 0.75)
+    sd = -light
+    svg.p(smooth_path([(x - w * 0.6, y + 0.5), (x + sd * w * 0.5, y - 0.8), (x + sd * w * 1.4, y + 1.0),
+                       (x, y + h * 0.08)]), I["ground_sh"])
+    tx = x + g.uniform(-0.1, 0.1) * w
+    out = [(x - w * 0.55, y), (x - w * 0.42, y - h * 0.35), (x - w * 0.5, y - h * 0.52), (x - w * 0.36, y - h * 0.6),
+           (x - w * 0.22, y - h * 0.82), (tx - w * 0.08, y - h), (tx + w * 0.1, y - h * 0.97), (x + w * 0.2, y - h * 0.7),
+           (x + w * 0.38, y - h * 0.45), (x + w * 0.5, y - h * 0.2), (x + w * 0.58, y)]
+    out = [(px + g.uniform(-0.6, 0.6), py) for px, py in out]
+    svg.p(path(out), I["mid"])
+    # shaded flank (away from the light) and the lit flank, both following the lumps
+    half = [p for p in out if (p[0] - tx) * sd >= -w * 0.05]
+    svg.p(path([(tx + sd * w * 0.02, y - h * 0.96)] + sorted(half, key=lambda p: p[1]) + [(tx + sd * w * 0.05, y)]),
+          I["shade"])
+    svg.p(path([(tx - sd * w * 0.04, y - h * 0.95), (x - sd * w * 0.3, y - h * 0.62), (x - sd * w * 0.42, y - h * 0.3),
+                (x - sd * w * 0.2, y - h * 0.45)]), I["lit"])
+    for k in range(2):
+        rx = tx + sd * w * (0.15 + 0.15 * k)
+        svg.p(path([(rx, y - h * (0.7 - 0.1 * k)), (rx + 0.9, y - h * (0.7 - 0.1 * k)), (rx + 1.4, y - h * 0.12),
+                    (rx + 0.3, y - h * 0.12)]), I["mid"])
+    for k in (-0.6, -0.35, 0.45, 0.62):
+        bx = x + k * w
+        svg.p(path([(bx - 0.9, y + 0.5), (bx + k * 3, y - h * 0.16), (bx + 0.9, y + 0.5)]), I["blade"])
+
+
 def thorn_bush(svg, x0, x1, ybase, h, I, seed, light=-1):
     """A low thorn/euphorbia hedge along a field edge: a ragged shade mass of small twiggy clusters with dark gaps,
     lit clusters on top toward the sun. I: shade, mid, lit."""
