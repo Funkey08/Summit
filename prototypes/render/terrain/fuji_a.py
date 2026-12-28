@@ -462,7 +462,11 @@ def extras(style, mo):
             ci = R["cloud"] if not nt else [(70, 74, 128), (98, 102, 156), (134, 138, 190)]
             near = np.zeros((H, W), bool)
             near[int(np.median(line) - 30 * s):] = True
-            sky.cloud_belt(lay, 0.46 * W, 1.10 * W, yb, 30, ci, sun=SUN, seed=6, lobe=24, near=near)
+            # c5 (audit-c4: "a chain of identical round puffs, cut by the right edge"): three banks of different
+            # length, heap height and lobe size with open gaps between, the last one ending inside the frame
+            for (a_, b_, lf_, lb_, sd_, dy_) in [(0.45, 0.565, 22, 18, 6, 4), (0.665, 0.81, 40, 28, 8, 0),
+                                                 (0.895, 0.955, 16, 14, 9, 7)]:
+                sky.cloud_belt(lay, a_ * W, b_ * W, yb + dy_ * s, lf_, ci, sun=SUN, seed=sd_, lobe=lb_, near=near)
             img = mo.mark("cloud-belt", lay, img, dict(kind="drift", period_s=150, path=dict(dx=0.04)), depth="hero")
         lit = []
         dr = ImageDraw.Draw(img)
