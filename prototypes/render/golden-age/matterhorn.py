@@ -331,6 +331,18 @@ def build(mode, W, H):
         # now a thin torn streamer in the summit's lee
         pass
 
+    # g-details-b c4 (audit: the middle range is flat violet faces with tiny tick marks): ref-1 shows the moraine
+    # ending in green alpine turf above the lake; a ragged turf skirt along the spurs' feet (its top climbs the
+    # gullies between spurs, drops on the spur noses), lit and shade tones, so the middle has a value/colour break
+    # and depth between moraine and water
+    tg4 = random.Random(4747)
+    tt = []
+    for x in range(520, 1621, 14):
+        lift = 24 + 9 * math.sin(x / 61.0 + 1.3) + 5 * math.sin(x / 23.0) + tg4.uniform(-2, 2)
+        tt.append((x, WATER - max(4, lift)))
+    s.p(path(tt + [(1620, WATER + 6), (520, WATER + 6)]), c["turf2"])
+    tl = [(x, y + 3 + tg4.uniform(0, 2)) for x, y in tt]
+    s.p(path([(x, y) for x, y in tl] + [(1620, WATER + 6), (520, WATER + 6)]), c["turf"])
     # Hornli hut and Hotel Belvedere at the foot of the ridge (a tiny lit speck at night)
     # g-details-b c4 (audit: a lit window floating on the ridge at night with no hut by day): the hut is drawn in
     # every mode, a small stone house in three-quarter view seated on its ledge (lit wall, shaded gable, dark roof
