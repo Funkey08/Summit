@@ -138,7 +138,7 @@ def build(mode, W, H):
         w = g.uniform(9, 18) * (1.5 if 880 < x < 1060 else 1.0)
         s.p(path([(x, top), (x + w, top - 4), (x + w * 0.8, min(FOOT + 60, top + ln)), (x + w * 0.1, min(FOOT + 60, top + ln * 0.85))]),
             c["wall_lit"])
-        x += g.uniform(100, 160)
+        x += g.uniform(120, 180)
     # black water streaks: long thin dark stripes hanging from ledges, a few rust stains (ref-2)
     for k in range(10):
         x = g.uniform(380, 1580)
@@ -329,7 +329,8 @@ def build(mode, W, H):
         s.circle(x, y - h * 0.84, h * 0.12, c["person"])
         s.p(smooth_path([(x - h * 0.05, y - h * 0.78), (x - h * 0.34, y - h * 0.62), (x - h * 0.36, y - h * 0.3),
                          (x - h * 0.1, y - h * 0.28)]), bag)
-    for k, (x, y, h) in enumerate([(924, 812, 22), (968, 795, 20), (1010, 782, 18), (850, 852, 26)]):
+    porters = [] if c["lamp"] else [(924, 812, 22), (968, 795, 20), (1010, 782, 18), (850, 852, 26)]  # at 21:00 they are in camp
+    for k, (x, y, h) in enumerate(porters):
         person(x, y, h, c["bilum"][k % 3])
 
     # ---- foreground: big tussock clumps (Deschampsia klossii) and an angular fluted limestone block at the right
