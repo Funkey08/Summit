@@ -698,12 +698,16 @@ class Scene:
         for i in range(8):
             put(img, bx0 + 28 - i, by - 9 + i // 2, P('warm', 1) if not night else P('steel', 1))
         rect(img, bx0 + 34, by + 2, bx0 + 40, by + 3, P('crest'))
-        # a sampan / tug
+        # a sampan: low wooden hull rising to the stern, arched woven canopy, a standing sculler
         sx, sy = 150, 159
-        rect(img, sx, sy, sx + 12, sy + 2, P('hull', 0))
-        rect(img, sx + 3, sy - 3, sx + 9, sy, P('ferry', 0) if not night else P('slab', 1))
-        rect(img, sx + 3, sy - 4, sx + 10, sy - 3, P('hull', 1))
-        rect(img, sx + 12, sy + 1, sx + 18, sy + 2, P('crest'))
+        rect(img, sx, sy, sx + 13, sy + 2, P('hull', 0))
+        rect(img, sx, sy - 1, sx + 2, sy, P('hull', 0))                   # raised stern
+        rect(img, sx + 1, sy + 1, sx + 13, sy + 2, P('hull', 1))
+        rect(img, sx + 4, sy - 3, sx + 10, sy, P('warm', 1) if not night else P('hull', 1))   # canopy
+        rect(img, sx + 5, sy - 4, sx + 9, sy - 3, P('warm', 1) if not night else P('hull', 1))
+        rect(img, sx + 5, sy - 2, sx + 9, sy, P('hull', 1) if not night else P('win'))        # dark mouth / lamp
+        rect(img, sx + 1, sy - 5, sx + 3, sy - 1, P('people', 0))                             # sculler
+        rect(img, sx + 13, sy + 1, sx + 19, sy + 2, P('crest'))
         # the red-sailed junk (Aqua Luna / Dukling): high stern, three battened fan sails
         jx, jy = 214, 172
         H0, H1 = P('hull', 0), P('hull', 1)
