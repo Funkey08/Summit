@@ -58,7 +58,7 @@ class MotionKitTests(unittest.TestCase):
                 self.assertTrue(sky[int(y), int(x)], (x, y))
                 self.assertGreater(math.hypot(x - moon[0], y - moon[1]), 2.2 * moon[2])
                 self.assertTrue(0 <= ph < 1)
-            self.assertLessEqual(max(s["image_or_frames"].size), 4)   # 1-2 pt dots
+            self.assertLessEqual(max(s["image_or_frames"].size), 2)   # 1-2 px @2x dots
         self.assertGreater(n, 40)
 
     def test_glints_stay_on_water(self):

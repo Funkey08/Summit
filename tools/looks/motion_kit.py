@@ -79,11 +79,10 @@ def _erode(mask, r):
 # ------------------------------------------------------------------------------------------------ stars
 
 def stars_from_sky(night_rgb, sky_mask, n=80, seed=0, moon=None, margin=10, color=(255, 246, 222),
-                   period=4.5, levels=((4, 1.0), (2, 0.85), (2, 0.55)), name="stars"):
+                   period=4.5, levels=((2, 1.0), (2, 0.7), (1, 0.9)), name="stars"):
     """Twinkling stars placed only in open night sky: never over land (sky_mask eroded by `margin` px), never under
-    or beside the moon disc (`moon` = (cx, cy, r) canvas px; stars keep 2.2 r away). 1-2 px @2x... dots in
-    `levels` = ((size px @2x, peak alpha), ...) brightness classes (default one bright 4 px @2x = 2 pt class and two
-    small ones); each class is one twinkle sprite with its own per-star phases. Darker sky gets more stars
+    or beside the moon disc (`moon` = (cx, cy, r) canvas px; stars keep 2.2 r away). Hard 1-2 px @2x dots in
+    `levels` = ((size px @2x, peak alpha), ...) brightness classes (default: bright 2 px, dim 2 px, fine 1 px); each class is one twinkle sprite with its own per-star phases. Darker sky gets more stars
     (density follows 1 - luminance). Returns sprite specs for add_sprites.
 
     Example: ex.add_sprites(stars_from_sky(rgb, sky_mask(rgb), n=90, seed=3, moon=(2100, 220, 84)), z="back")"""

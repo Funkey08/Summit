@@ -328,7 +328,7 @@ ex.add_sprites(mk.summit_plume((1446, 214), length=170), z="hero")
 
 | helper | what moves | notes |
 |---|---|---|
-| `stars_from_sky(rgb, sky_mask, n, seed, moon=(cx, cy, r), margin=10, period=4.5)` | 3 twinkle sprites (one 4 px @2x class, two 2 px @2x classes, different peak alpha), per-star phase | only on the sky mask eroded by `margin` px, never within 2.2 r of the moon; denser in darker sky; >= 28 px apart |
+| `stars_from_sky(rgb, sky_mask, n, seed, moon=(cx, cy, r), margin=10, period=4.5)` | 3 twinkle sprites (hard 1-2 px @2x dots: bright 2 px, dim 2 px, fine 1 px), per-star phase | only on the sky mask eroded by `margin` px, never within 2.2 r of the moon; denser in darker sky; >= 28 px apart |
 | `windows_twinkle(points, color, size=4, flicker=0.18, period=3.6)` | a steady static sprite of hard squares + a few (18%) that fade 45-100% | the points must be windows the art drew (a light with no house under it at noon is a fault) |
 | `water_glints(rgb, water_mask, seed, along=(x0, x1), frames=3, fps=10/3)` | a 3-frame `frames` sprite (0.9 s) of 2 px tall dashes on irregular fine rows | each dash lies wholly on the mask; with `along`, densest and longest at the column's middle, sparse at its edges (not a ladder); colour = its own water pixel lifted toward `tint` |
 | `bird_flock(path_points, n=4, period=36, span=26)` | n birds on `path` with 2 angular wing frames, a loose V, half beating in counter-step | start and end the path off-screen; the flock crosses once per period |
