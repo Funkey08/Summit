@@ -260,7 +260,7 @@ struct PosterView: View {
 
     /// When the plan's length is not this peak's: a pencil note naming the peak's own length.
     private func minutesNote(_ m: Mountain) -> some View {
-        Text("this climb takes \(m.minutes)")
+        Text("this climb takes \(m.minutes) min")
             .font(Typo.body(12))
             .foregroundStyle(PlanForm.pencil)
             .lineLimit(1)
