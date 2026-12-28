@@ -127,7 +127,7 @@ def scene(pr, tod, d):
            (sx - 10, sy + 130), (sx - 50, sy + 160), (sx - 90, sy + 105), (sx - 150, rid(sx - 150) + 26)]
     snow(top + low)
     # the Dablam: a bulging hanging-glacier apron under the summit
-    apron = [(sx - 70, sy + 150), (sx + 10, sy + 138), (sx + 80, sy + 150), (sx + 96, sy + 196), (sx + 60, sy + 226),
+    apron = [(sx - 70, sy + 140), (sx + 10, sy + 124), (sx + 80, sy + 140), (sx + 96, sy + 196), (sx + 60, sy + 226),
              (sx - 10, sy + 232), (sx - 70, sy + 212), (sx - 92, sy + 180)]
     snow(apron)
     pr.poly("B", [(sx - 70, sy + 212), (sx - 10, sy + 232), (sx + 60, sy + 226), (sx + 40, sy + 214), (sx - 20, sy + 218)], 0.35 if not night else 0.6)
@@ -139,8 +139,9 @@ def scene(pr, tod, d):
     # shaded right (south-east) face: a key tint facet; rock ribs on the lit face
     shade = [(sx, sy)] + [(x, y) for x, y in p2 if sx < x < sx + 260] + [(sx + 170, sy + 330), (sx + 70, sy + 330)]
     pr.poly("K", shade, 0.22 if not night else 0.35)
-    # rock ribs showing through the lit face's snow: thin tapering grey shards
-    for (u, v, ln, w) in [(-56, 108, 84, 14), (26, 92, 70, 10), (-12, 150, 52, 10)]:
+    # (rock ribs as shards on the lit face read as slashes in two tries: the lit face stays calm white snow,
+    # per "over-realistic snow, dark patches, looks scary")
+    for (u, v, ln, w) in []:
         if sy + v < rid(sx + u) + 8:
             continue
         shard = [(sx + u, sy + v), (sx + u + w, sy + v + 6), (sx + u - 8, sy + v + ln), (sx + u - 11, sy + v + ln - 8)]
