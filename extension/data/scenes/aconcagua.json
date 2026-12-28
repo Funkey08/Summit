@@ -1,6 +1,6 @@
 {
  "note": "Aconcagua from Mirador Horcones (2,990 m), the lookout on the Laguna de Horcones trail at the park entrance: bare moraine walls close the Horcones valley on both sides, the valley floor runs up toward Confluencia with the trail and the milky river along it, green vegas by the water, and the glaciated south face fills the head of the valley with its summit plume. In front: coirón tussocks and cushion shrubs between moraine stones, a pair of guanacos on the slope, a big boulder at the right edge. Condors circle.",
- "routeEdits": [{"from": 133, "to": 148, "points": [[1030, 795, 1], [1023, 772, 1], [1014, 750, 1], [1002, 731, 1], [988, 714, 1], [970, 700, 1], [950, 688, 1], [930, 676, 1], [909, 664, 1], [890, 651, 1], [874, 636, 1], [860, 619, 1], [848, 599, 1], [838, 578, 1], [829, 557, 1]]}, {"from": 163, "to": 287, "points": [[715, 537, 0], [670, 530, 0], [630, 520, 0], [603, 509, 0], [592, 500, 0]]}],
+ "routeEdits": [{"from": 133, "to": 153, "points": [[1030, 795, 1], [1023, 772, 1], [1014, 750, 1], [1002, 731, 1], [988, 714, 1], [970, 700, 1], [950, 688, 1], [930, 676, 1], [909, 664, 1], [890, 651, 1], [874, 636, 1], [861, 619, 1], [850, 601, 1], [840, 585, 1], [830, 571, 1], [819, 561, 1], [806, 554, 1], [792, 550, 1]]}, {"from": 163, "to": 287, "points": [[715, 537, 0], [670, 530, 0], [630, 520, 0], [603, 509, 0], [592, 500, 0]]}],
  "routeFrom": 0.137,
  "mountain": {
   "snow": {
