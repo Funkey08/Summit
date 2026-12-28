@@ -551,7 +551,7 @@ def render():
     if not os.environ.get("GA_OUT"):
         sys.exit("export GA_OUT first")
     hours = (sys.argv[1],) if len(sys.argv) > 1 else ("noon", "night", "dawn")
-    g.render_set(build, PEAK, hours=hours, wall_mode="dawn" if len(hours) > 1 else None,
+    g.render_set(build, PEAK, hours=hours, wall_mode="noon" if len(hours) > 1 else None,
                  out=os.environ["GA_OUT"], layers=True)
 
 
