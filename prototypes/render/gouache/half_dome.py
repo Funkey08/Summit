@@ -123,9 +123,11 @@ def render(mode, out, OW, OH):
         # a few tapering, slightly slanted varnish streaks of different lengths (not an even curtain)
         for k, (x0, w, y0, y1, dx) in enumerate([(60, 14, 318, 560, 10), (150, 9, 306, 470, 6), (236, 18, 318, 600, 16)]):
             poly(cv, [(x0, y0), (x0 + w, y0), (x0 + w * 0.6 + dx, y1), (x0 + w * 0.3 + dx, y1)], P['wall_l2'], 0.7)
-        # the arches: two calm curved bands on the lit wall
-        for k in range(3):
-            curve(cv, [(20, 400 + k * 22), (120, 372 + k * 22), (220, 390 + k * 22)], P['wall_l2'], 5)
+        # the Royal Arches: two nested arch shadows, thickest at the crown and tapering into the forest (ends hidden)
+        for (cx, cy, rx, ry, t) in [(124, 486, 122, 120, 9), (130, 490, 88, 84, 7)]:
+            outer = [(cx - rx * math.cos(a), cy - ry * math.sin(a)) for a in [math.pi * k / 24 for k in range(25)]]
+            inner = [(cx - rx * math.cos(a), cy - ry * math.sin(a) + t * math.sin(a) ** 1.5) for a in [math.pi * k / 24 for k in range(25)]][::-1]
+            spoly(cv, outer + inner, P['wall_l2'], 0.5)
         tips = [(x, 470 + 40 * math.sin(x / 160) - R(int(x)).uniform(0, 14)) for x in range(-20, 440, 10)]
         poly(cv, [(-20, 660)] + tips + [(440, 660)], P['forest2'])
 
