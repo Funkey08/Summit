@@ -1,0 +1,49 @@
+import Foundation
+import Testing
+@testable import SummitCore
+
+// A picture look's own route: progress walks the whole route by its real t (visible and hidden stretches),
+// the hiker is solid in view, outlined under nearer ground, hidden off the picture.
+
+@Suite("Looks: route pacing")
+struct LookRouteTests {
+    /// A route from the frame foot (t 0) to the summit (t 1) in 1280 x 820 image px, straight up.
+    static let route: [LookRoute.Point] = (0...10).map { i in
+        let t = Double(i) / 10
+        return LookRoute.Point(x: 640, y: 800 - 600 * t, t: t)
+    }
+    /// Only the top 30% of the route shows (y < 380), as on Half Dome / Denali Terrain.
+    static func topOnly(_ x: Double, _ y: Double) -> Bool { y < 380 }
+
+    @Test func progressWalksTheWholeRouteByRealT() {
+        for p in [0.0, 0.1, 0.4, 0.55, 0.9, 1.0] {
+            let r = LookRoute.pace(p, points: Self.route, shows: Self.topOnly)
+            #expect(abs(r.t - p) < 1e-12)
+        }
+    }
+
+    @Test func hikerAtFortyPercentIsNotAtTheSummitWhenOnlyTheTopShows() {
+        let r = LookRoute.pace(0.4, points: Self.route, shows: Self.topOnly)
+        let c = LookRoute.point(at: r.t, points: Self.route)
+        #expect(abs(c.y - 560) < 1e-9)          // 40% of the way up, not near y 200
+        #expect(r.hiker == .outlined)            // covered by nearer ground inside the picture
+    }
+
+    @Test func hikerIsSolidOnTheVisibleStretch() {
+        let r = LookRoute.pace(0.9, points: Self.route, shows: Self.topOnly)
+        #expect(r.hiker == .solid)
+    }
+
+    @Test func hikerOffThePictureIsHidden() {
+        let pts = [LookRoute.Point(x: -200, y: 900, t: 0), LookRoute.Point(x: 640, y: 200, t: 1)]
+        let r = LookRoute.pace(0.05, points: pts, shows: { x, y in x >= 0 && y < 820 })
+        #expect(r.hiker == .hidden)
+    }
+
+    @Test func progressIsClampedToTheRoutesOwnTRange() {
+        let pts = [LookRoute.Point(x: 100, y: 700, t: 0.2), LookRoute.Point(x: 640, y: 200, t: 0.9)]
+        #expect(LookRoute.routeT(0.05, points: pts) == 0.2)
+        #expect(LookRoute.routeT(0.95, points: pts) == 0.9)
+        #expect(LookRoute.routeT(0.5, points: pts) == 0.5)
+    }
+}

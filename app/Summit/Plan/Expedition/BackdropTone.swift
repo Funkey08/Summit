@@ -30,6 +30,8 @@ enum BackdropTone {
         /// Every cloud's drawn box (its silhouette paths) in window points, where the scene
         /// draws it when the screen appears (animation time 0; clouds drift slowly after).
         var clouds: [CGRect] = []
+        /// The pixels are an image look's picture (Terrain, Golden Age ...), not the Colour Block render.
+        var fromLook = false
     }
 
     private static var samples: [String: Sample] = [:]
@@ -254,6 +256,7 @@ enum BackdropTone {
         var s = Sample(pixels: px, w: w, h: h, moon: paintedLook ? imageMoon : moonRect, skyline: sky,
                        summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: paintedLook ? nil : sunRect,
                        clouds: paintedLook ? [] : cloudRects)
+        s.fromLook = paintedLook
         // The drawn walked line: runs of consecutive visible points up to the progress, so the
         // keep-out follows the segments between route points, not only the points.
         let toView = { (p: CGPoint) -> CGPoint in let q = p.applying(ft); return CGPoint(x: q.x / scale, y: q.y / scale) }
@@ -378,9 +381,40 @@ enum BackdropTone {
                 let i = row + x * 4
                 let r = Int(s.pixels[i]), g = Int(s.pixels[i + 1]), b = Int(s.pixels[i + 2])
                 let mx = max(r, g, b), mn = min(r, g, b)
-                if mx > 64, Double(mx - mn) > 0.45 * Double(mx) { n += 1 }
+                if mx > 64, Double(mx - mn) > 0.45 * Double(mx) { n += 1; continue }
+                // An image look's picture: also the busy ground, where the colour jumps to the next pixel right
+                // or below (palm fronds, rock teeth, roofs, kites; calm sky, snow, water and lawns stay
+                // under it). Colour Block keeps its saturation-only measure (fromLook is false there).
+                if s.fromLook, isBusy(s, x: x, y: y) { n += 1 }
             }
         }
+        return Double(n) / Double((x1 - x0) * (y1 - y0))
+    }
+
+    /// The busy test of `crownShare` on an image look (quarter-size sample): an RGB jump >= `busyJump` to the
+    /// right or lower neighbour.
+    static let busyJump = 84
+    private static func isBusy(_ s: Sample, x: Int, y: Int) -> Bool {
+        let i = (y * s.w + x) * 4
+        for j in [x + 1 < s.w ? i + 4 : -1, y + 1 < s.h ? i + s.w * 4 : -1] where j >= 0 {
+            var d = 0
+            for c in 0..<3 { d += abs(Int(s.pixels[i + c]) - Int(s.pixels[j + c])) }
+            if d >= busyJump { return true }
+        }
+        return false
+    }
+
+    /// Share (0...1) of busy pixels under `rect` on an image look's picture (the colour jumps of `crownShare`'s
+    /// busy test), nil for Colour Block / Pixel: the look's "busy map" a printed line should keep off.
+    static func busyShare(mountain: Mountain, library: MountainLibrary?, look: SceneLook, size: CGSize,
+                          focusX: CGFloat, rect: CGRect, progress: Double = 0) -> Double? {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
+                             progress: progress), s.fromLook else { return nil }
+        let x0 = max(0, Int(rect.minX * scale)), x1 = min(s.w, Int(rect.maxX * scale))
+        let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h, Int(rect.maxY * scale))
+        guard x1 > x0, y1 > y0 else { return nil }
+        var n = 0
+        for y in y0..<y1 { for x in x0..<x1 where isBusy(s, x: x, y: y) { n += 1 } }
         return Double(n) / Double((x1 - x0) * (y1 - y0))
     }
 

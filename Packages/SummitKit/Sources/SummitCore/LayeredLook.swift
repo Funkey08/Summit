@@ -115,7 +115,36 @@ public struct LayeredLook: Codable, Sendable {
     public var look: String?
     public var route: Route?
     public var phases: [String: Phase]
+    /// Drifting sprites (`drift` with vx, i.e. cloud belts) keep out of the poster title's band
+    /// (`titleBand`, canvas y): nil/true = on (the app default), false = drawn where the art put them.
+    public var cloudsClearTitle: Bool?
 
+    /// Canvas y range of the app's poster title (top left, about y 120-330 at 2560 x 1640).
+    public static let titleBand = (top: 120.0, bottom: 330.0)
+
+    /// The y a drifting sprite of height `h` at `y` moves to so it stays out of `titleBand`: unchanged when it
+    /// misses the band, else just below it, or just above it when that is the smaller move and fits on the
+    /// canvas. Same as layers.py `clear_title_y`.
+    public static func clearTitleY(_ y: Double, h: Double) -> Double {
+        let b = titleBand
+        guard y < b.bottom, y + h > b.top else { return y }
+        let down = b.bottom - y, up = y + h - b.top
+        return (up < down && b.top - h >= 0) ? b.top - h : b.bottom
+    }
+
+    /// This look with every drifting sprite moved out of the title band (when `cloudsClearTitle` is not false).
+    public func clearingTitle() -> LayeredLook {
+        guard cloudsClearTitle != false else { return self }
+        var out = self
+        for (k, ph) in phases {
+            guard var sps = ph.sprites else { continue }
+            for i in sps.indices where sps[i].motion?.type == "drift" && (sps[i].motion?.vx ?? 0) != 0 {
+                sps[i].y = Self.clearTitleY(sps[i].y, h: sps[i].h)
+            }
+            out.phases[k]?.sprites = sps
+        }
+        return out
+    }
     /// `hHH.MM` -> hours (nil when the key is not a phase tag).
     public static func hour(ofPhase key: String) -> Double? {
         let p = key.split(separator: ".")
@@ -137,12 +166,46 @@ public struct LayeredLook: Codable, Sendable {
         case route
     }
 
-    public func drawOrder(_ key: String) -> [Item] {
+    /// The layer the route + hiker sit above when `layers.json` has no `route` (the app then draws the look's
+    /// v1 `trail.json` or its own projected route): the layer just before the nearest (last) layer, so the
+    /// nearest land hides them; the back layer when a phase has only one layer.
+    public static func defaultSlot(_ layers: [Layer]) -> String? {
+        guard let last = layers.last else { return nil }
+        return layers.count >= 2 ? layers[layers.count - 2].name : last.name
+    }
+
+    /// Where the route is drawn in a phase: `route.slot`, else (with `fallback`) `defaultSlot`.
+    public func routeSlot(_ key: String, fallback: Bool = false) -> String? {
+        if let r = route { return r.slot }
+        guard fallback, let ph = phases[key] else { return nil }
+        return Self.defaultSlot(ph.layers)
+    }
+
+    /// Runs of still layers that can be pre-composed into one image per phase: consecutive layers with no
+    /// route and no sprites between them (the route/sprites drawn above a layer end its run). Each run is a
+    /// list of layer indices, back to front; a run of one needs no compositing. Draw items per frame drop from
+    /// layers + sprites + route to runs + sprites + route.
+    public func staticRuns(_ key: String, fallbackRoute: Bool = false) -> [[Int]] {
         guard let ph = phases[key] else { return [] }
+        let slot = routeSlot(key, fallback: fallbackRoute)
+        var runs: [[Int]] = []
+        var cur: [Int] = []
+        for (i, l) in ph.layers.enumerated() {
+            cur.append(i)
+            let hasSprites = (ph.sprites ?? []).contains { $0.z == l.name }
+            if slot == l.name || hasSprites { runs.append(cur); cur = [] }
+        }
+        if !cur.isEmpty { runs.append(cur) }
+        return runs
+    }
+
+    public func drawOrder(_ key: String, fallbackRoute: Bool = false) -> [Item] {
+        guard let ph = phases[key] else { return [] }
+        let slot = routeSlot(key, fallback: fallbackRoute)
         var out: [Item] = []
         for l in ph.layers {
             out.append(.layer(l))
-            if route?.slot == l.name { out.append(.route) }
+            if slot == l.name { out.append(.route) }
             for s in ph.sprites ?? [] where s.z == l.name { out.append(.sprite(s)) }
         }
         return out
