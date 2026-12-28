@@ -185,15 +185,16 @@ def build(mode, W, H):
         s.p(path([(x0 - 40, 760), (x0 + 40, 760), (x0 + 46, 766), (x0 - 46, 766)]), P.ink("brick", 0))
     # garden trees by species: rain trees (wide umbrella crowns, high trunks) framing, mango domes, palms
     def rain_tree(x, y, h, w, seed):
+        # Samanea saman: a SHORT thick trunk forking low, a huge spreading dome crown drooping at its rim
         r = random.Random(seed)
-        s.p(path([(x - 13, y), (x - 9, y - h * 0.6), (x - w * 0.25, y - h * 0.82), (x - w * 0.2, y - h * 0.86), (x, y - h * 0.66),
-                  (x + w * 0.22, y - h * 0.86), (x + w * 0.26, y - h * 0.82), (x + 9, y - h * 0.6), (x + 13, y)]), P.ink("wood", 2))
-        s.p(g.blob(x, y - h * 0.88, w * 0.55, h * 0.2, r, n=11, jitter=0.16), P.ink("broadleaf", 2))
-        for j in range(4):  # lit crown lobes on the sun side, uneven
-            lx_ = x + (j - 1.5) * w * 0.2 + lt * w * 0.06
-            s.p(g.blob(lx_, y - h * (0.95 + 0.03 * (j % 2)), w * r.uniform(0.14, 0.2), h * 0.08, r, n=8, jitter=0.18),
-                P.ink("broadleaf", 1))
         s.p(g.blob(x, y + 4, w * 0.4, 12, r, n=8, jitter=0.1), P.ink("lawn", 2))  # its shadow on the lawn
+        s.p(path([(x - 16, y), (x - 11, y - h * 0.4), (x - w * 0.3, y - h * 0.62), (x - w * 0.24, y - h * 0.66), (x, y - h * 0.48),
+                  (x + w * 0.26, y - h * 0.66), (x + w * 0.31, y - h * 0.62), (x + 11, y - h * 0.4), (x + 16, y)]), P.ink("wood", 2))
+        s.p(g.blob(x, y - h * 0.74, w * 0.56, h * 0.24, r, n=12, jitter=0.14), P.ink("broadleaf", 2))
+        for j in range(5):  # lit crown lobes on the sun side, uneven
+            lx_ = x + (j - 2) * w * 0.17 + lt * w * 0.08
+            s.p(g.blob(lx_, y - h * (0.86 + 0.04 * (j % 2)), w * r.uniform(0.12, 0.18), h * 0.09, r, n=8, jitter=0.18),
+                P.ink("broadleaf", 1))
     rain_tree(150, 900, 330, 380, 4)
     rain_tree(1470, 880, 310, 340, 5)
     for k, (mx, my, mr) in enumerate([(420, 712, 34), (520, 706, 26), (1560, 706, 30), (1320, 716, 36)]):
