@@ -83,8 +83,8 @@ NIGHT = dict(
     water=["#1e3a6a", "#16305c", "#10244a", "#0a1838"],
     pink=["#4a3e68", "#3a3058", "#241c3c"],                     # flamingos in the mulas/muerto steps
     vic=["#3e3058", "#30264a"],
-    red=["#5a3456", "#442846"],
-    snow=["#e0e6fa", "#b4bce6", "#7a82b8"],
+    red=["#3e3058", "#30264a"],                                 # night ink budget: = muerto steps
+    snow=["#e0e6fa", "#b4bce6", "#7c84b8"],
     win="#ffcf6a", lamp="#ffe09a", glow="#ffcf6a", smoke="#6a6ea0", bird="#8a90c4", moon="#fbf3d6", star="#f4efd8",
     glint="#fbf3d6", flag_blue="#1c2050",
 )

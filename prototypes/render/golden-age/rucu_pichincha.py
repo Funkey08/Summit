@@ -436,12 +436,7 @@ def build(mode, W, H):
         with g.mark(s, "city-lights", "lights"):
             for (lx, ly, rr) in lights:
                 s.circle(lx, ly, rr, P["lamp"])
-            r = random.Random(8)
-            for (ax, ay, bx, by) in [(40, 860, 360, 650), (520, 880, 760, 640), (880, 870, 1100, 650),
-                                     (1300, 860, 1520, 640)]:
-                for k in range(12):
-                    t = k / 11.0
-                    g.lamp(s, P, ax + (bx - ax) * t + r.uniform(-3, 3), ay + (by - ay) * t, r=2.2)
+            # (c4 polish: four straight lamp lines also put lamps on the garden trees and the park; dropped)
         with g.mark(s, "antenna-lights", "lights"):
             for (_, ax, ay) in alights:
                 g.glow(s, ax, ay, 7, "#ff3a2a", 0.4, steps=2)
