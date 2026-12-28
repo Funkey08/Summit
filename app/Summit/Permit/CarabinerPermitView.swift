@@ -71,6 +71,17 @@ struct CarabinerPermitView: View {
                         .allowsHitTesting(false)
                     carabiner
                     if clipped {
+                        // The front strand's shadow falls on the carabiner beneath it (on it only).
+                        Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR,
+                              part: .frontShadow(Self.frontStrand.0, Self.frontStrand.1))
+                            .mask(alignment: .topLeading) {
+                                CarabinerMark(gate: gate)
+                                    .frame(width: Self.size.width, height: Self.size.height)
+                                    .rotationEffect(.degrees(turn), anchor: UnitPoint(x: 36.0 / 64, y: 6.0 / 120))
+                                    .offset(x: pos.x, y: pos.y)
+                            }
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                         // Once clipped, the lower strand passes in front of the carabiner's spine
                         // (and behind its nose), so the carabiner hangs through the loop.
                         Sling(end: Self.slingEnd, right: Self.slingBend, y: Self.slingY, r: Self.slingR,
@@ -510,19 +521,21 @@ struct Sling: View {
     /// Tape width, and how far the bend sags below the sewn ends.
     static let w: CGFloat = 11
     static let drop: CGFloat = 9
-    static let tape = Color(hex: 0xA9BCD4)
+    /// Pale enough to hold 3:1 against the dimmed day sky behind the permit (the night sky is far darker).
+    static let tape = Color(hex: 0xBFCFE2)
+    /// The woven edge stripes along both selvedges, and the inner face where the tape turns.
+    static let stripe = Color(hex: 0x6F86A8)
     static let face = Color(hex: 0x8499B6)
     static let thread = Palette.pen
 
     var body: some View {
         let shape = SlingPath(end: end, right: right, y: y, r: r, drop: Self.drop)
-        let tapeStyle = StrokeStyle(lineWidth: Self.w, lineCap: .butt, lineJoin: .round)
         switch part {
         case .whole:
             ZStack(alignment: .topLeading) {
-                shape.stroke(Palette.shadow, style: tapeStyle)
+                shape.stroke(Palette.shadow, style: Self.style(Self.w))
                     .offset(x: 1.5, y: 3)
-                shape.stroke(Self.tape, style: tapeStyle)
+                tape(shape)
                 // where the loop turns, the tape's inner face shows a step darker
                 SlingTurnFace(right: right, y: y + Self.drop, inner: r - Self.w / 2, depth: Self.w * 0.6)
                     .fill(Self.face)
@@ -531,19 +544,40 @@ struct Sling: View {
                     .stroke(Self.thread, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
             }
         case let .front(x0, x1):
-            shape.stroke(Self.tape, style: tapeStyle)
-                .mask(alignment: .topLeading) {
-                    Rectangle()
-                        .frame(width: x1 - x0, height: Self.w + Self.drop + 2)
-                        .offset(x: x0, y: y + r - Self.w / 2 - 1)
-                }
+            tape(shape)
+                .mask(alignment: .topLeading) { strandBox(x0, x1) }
+        case let .frontShadow(x0, x1):
+            // the front strand's offset shadow, laid on the carabiner beneath it (masked to it by the caller)
+            shape.stroke(Palette.shadow, style: Self.style(Self.w))
+                .offset(x: 1.5, y: 3)
+                .mask(alignment: .topLeading) { strandBox(x0, x1 + 1.5, extra: 4) }
         }
+    }
+
+    /// The tape: a solid band with a thin woven stripe inset along each edge, as on sewn slings.
+    private func tape(_ shape: SlingPath) -> some View {
+        ZStack(alignment: .topLeading) {
+            shape.stroke(Self.tape, style: Self.style(Self.w))
+            shape.stroke(Self.stripe, style: Self.style(Self.w - 3))
+            shape.stroke(Self.tape, style: Self.style(Self.w - 4.6))
+        }
+    }
+
+    private func strandBox(_ x0: CGFloat, _ x1: CGFloat, extra: CGFloat = 0) -> some View {
+        Rectangle()
+            .frame(width: x1 - x0, height: Self.w + Self.drop + 2 + extra)
+            .offset(x: x0, y: y + r - Self.w / 2 - 1)
+    }
+
+    private static func style(_ w: CGFloat) -> StrokeStyle {
+        StrokeStyle(lineWidth: w, lineCap: .butt, lineJoin: .round)
     }
 }
 
 nonisolated enum SlingPart: Sendable {
     case whole
     case front(CGFloat, CGFloat)
+    case frontShadow(CGFloat, CGFloat)
 }
 
 /// The loop's centre line: straight where it is sewn on the paper, then each strand eases down to
