@@ -25,7 +25,7 @@ def ymap(y):
 PAL = {
     "noon": dict(
         sky=[(0, "#2a5ca6"), (0.55, "#6b9ccf"), (1, "#d7e4e6")],
-        lit="#6f6fa6", shade="#55578e", ice="#fbf9f2", ice_shade="#c9d2ea", rim="#ffffff",
+        lit="#7b7bb3", shade="#4d4f88", ice="#fbf9f2", ice_shade="#c9d2ea", rim="#ffffff",
         cloud="#fbfaf4", cloud_under="#cfd3e6", haze="#9799c6", forest="#2f4038", forest2="#263530",
         plain="#d6b46a", plain2="#c29a52", road="#b9572f", road2="#9a4426",
         wall="#f1e9d8", roof=["#b5452a", "#8a4a36", "#9aa0a2", "#c46a3a"], win=None,
@@ -50,7 +50,7 @@ PAL = {
 # g-details-a c3: the mountain's own grain (ridge crests, deep gullies, the heath/moor zone under the rock) and
 # the East-African detail kit for plants, houses, people and ground
 MT = {
-    "noon": dict(lit2="#8584b8", deep="#47497e", moor="#5a6584", moor2="#6a7792", scree="#7c7aac"),
+    "noon": dict(lit2="#9190c2", deep="#3d3f74", moor="#5a6584", moor2="#6a7792", scree="#7c7aac"),
     "night": dict(lit2="#4c4e94", deep="#21235a", moor="#22265a", moor2="#2c3170", scree="#34367a"),
     "dawn": dict(lit2="#b8849e", deep="#4a4880", moor="#5e4f7e", moor2="#7a628c", scree="#9a7896"),
 }
@@ -149,8 +149,8 @@ def build(mode, W, H):
         short = rr_.random() < 0.35
         ln = (belt_y - 20 - y0) * (rr_.uniform(0.4, 0.65) if short else rr_.uniform(0.85, 1.05))
         if ln > 30:
-            lean = (x0 - sx) / 300.0 + rr_.uniform(-0.08, 0.08)
-            w = rr_.uniform(12, 46)
+            lean = (x0 - sx) / 300.0 + rr_.uniform(-0.2, 0.2)   # c4: varied lean (the ribs read combed)
+            w = rr_.uniform(8, 26) if rr_.random() < 0.55 else rr_.uniform(34, 72)
             lit_here = face_lit(x0, y0 + ln * 0.3)
             if lit_here:
                 crest = galib.mix(lit_col, mt["lit2"], rr_.uniform(0.3, 0.6))
@@ -170,7 +170,7 @@ def build(mode, W, H):
                 fs_.append((cxk - LX * ww * 0.45, cyk))
             s.p(smooth_path(cs_ + fs_[::-1]), flank)
             s.p(smooth_path(cs_ + ls_[::-1]), crest)
-        xr += rr_.uniform(55, 120)
+        xr += rr_.uniform(28, 64) if rr_.random() < 0.45 else rr_.uniform(95, 200)   # c4: clustered ribs, open gaps
     # gullies on the near face, fanning out from the crater rim, of uneven length
     for (dx, dy0, ln, w, lean) in [(-120, 40, 150, 14, -0.45), (-260, 100, 170, 16, -0.7), (-40, 120, 200, 12, -0.25),
                                    (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5)]:
@@ -213,14 +213,14 @@ def build(mode, W, H):
     mo = [(x, belt_y - 92 + 10 * math.sin(x / 37.0) + 6 * math.sin(x / 13.0 + 1) + 12 * math.sin(x / 91.0))
           for x in range(-10, 1611, 8)]
     mpoly = smooth_path(mo, close=False) + " L1610,800 L-10,800 Z"
-    s.p(mpoly, galib.mix(far_col, A["forest"][3], 0.22))
+    s.p(mpoly, galib.mix(far_col, A["forest"][3], 0.4))   # c4: a distinct moorland band under the cloud
     if LX < 0:
         lface = path(line + [(-20, 800), (-20, sy - 20)])
     else:
         lface = path(line + [(1620, 800), (1620, sy - 20)])
     fc = s.clip(lface)
     s.add(f'<g clip-path="url(#{fc})">')
-    s.p(mpoly, galib.mix(lit_col, A["forest"][2], 0.2))
+    s.p(mpoly, galib.mix(lit_col, A["forest"][2], 0.38))
     s.add("</g>")
     hz_ = random.Random(91)
     for row in range(0):   # (tussock dashes read as stamped holes; dropped)
@@ -402,6 +402,16 @@ def build(mode, W, H):
     # ---- dry-season plains with the red laterite road, and Moshi under its shade trees
     s.p(path([(-10, 735), (1610, 728), (1610, H + 10), (-10, H + 10)]), c["plain"])
     s.p(smooth_path([(-10, 820), (500, 805), (1000, 790), (1610, 780)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["plain2"])
+    # g-details-a c4 (lead: the near savanna was still a large empty tan plain): grass drifts in three tones in
+    # perspective rows, red-earth scrapes and worn footpaths; the calm foot (bottom 12%, middle 70%) stays open
+    def _calm(x, y):
+        return y > 0.88 * H - 6 and 0.15 * W - 10 < x < 0.85 * W + 10
+    ka.savanna_ground(s, c, A["grass"], A["earth"], A["stone"], LX, _calm, seed=28, horizon=735, foot=H,
+                      night=c is PAL["night"])
+    _pth = galib.mix(A["earth"][3], c["plain"], 0.45) if c is not PAL["night"] else galib.mix(c["plain"], "#5a5890", 0.35)
+    for pts_, w0_, w1_ in [([(360, 770), (330, 800), (352, 832), (300, 866), (226, 900), (120, 950), (40, 1030)], 1.5, 9),
+                           ([(1010, 760), (1070, 790), (1050, 812), (1120, 846), (1250, 878), (1340, 900), (1470, 960), (1560, 1030)], 1.4, 10)]:
+        ka.ribbon(s, pts_, w0_, w1_, _pth)
     hr = random.Random(8)
     # far town band: one continuous scalloped band of shade-tree crowns, roofs in front
     # c17 (audit: the village was still one even row of white boxes along a line): the forest foot keeps only a
@@ -685,6 +695,22 @@ def build(mode, W, H):
         _kp2.rock(s, bx_, by_, bw_, bh_, Kb, sd_, LX, tufts=False, cracks=2, shadow_ink=A["grass"][3])
         for k in range(5):
             ka.grass_tuft(s, bx_ + gt.uniform(-0.7, 0.7) * bw_, by_ + gt.uniform(1, 6), gt.uniform(26, 42), A["grass"], gt.randint(0, 9999), LX)
+    # g-details-a c4: a wildebeest herd grazing far out on the plain (loose, not a row: a few strays and calves),
+    # more termite mounds of different sizes and stones seated with shadows across the middle ground
+    hg = random.Random(905)
+    hk = galib.mix(A["stone"][3], "#2a2018", 0.4) if mk != "night" else "#151438"
+    hl = galib.mix(A["stone"][2], A["grass"][1], 0.3) if mk != "night" else "#2a2a5a"
+    for _ in range(17):
+        hx_ = 420 + hg.gauss(0, 45) + (hg.uniform(-70, 60) if hg.random() < 0.2 else 0)
+        hy_ = 774 + hg.uniform(-6, 10)
+        ka.wildebeest(s, hx_, hy_, (hy_ - 735) * 0.2 * hg.uniform(0.75, 1.05), hk, hl, hg.randint(0, 9999),
+                      facing=hg.choice([-1, 1]), graze=hg.random() < 0.6)
+    for (mx_, my_, mh_) in [(205, 812, 14), (760, 840, 19), (1475, 852, 22), (560, 878, 26), (1600 - 70, 908, 34)]:
+        ka.termite_mound(s, mx_, my_, mh_, [A["earth"][1], A["earth"][2], A["earth"][3], A["earth"][0]], int(mx_), LX,
+                         shadow=A["grass"][3])
+    for (sx_, sy_, sw_) in [(470, 860, 9), (486, 864, 5), (980, 880, 11), (1120, 812, 6), (690, 818, 5), (140, 880, 10),
+                            (1540, 880, 12), (1200, 896, 8)]:
+        ka.stone(s, sx_, sy_, sw_, A["stone"], int(sx_), LX, shadow=A["grass"][3])
     if mk != "night":   # c2: a pair of storks and a hornbill over the plain (marked: they glide in the app)
         galib.birds(s, {"bird": "#2a2630" if mk == "noon" else "#3a2a34"},
                     [(1450, 300), (1486, 284), (1516, 310)], s=10, name="birds")

@@ -617,3 +617,71 @@ def walker_seated(s, x, y, h, coat, coat_shade, dark, skin, seed, ground_shade, 
               (x + 2.0 * u + f * 0.6 * u, y - 34 * u), (x - 2.2 * u + f * 0.6 * u, y - 34 * u), (x - 2.8 * u + f * 0.6 * u, y - 31 * u)]), hat or dark)
     sx_ = x + f * 6.5 * u
     s.p(path([(sx_ - 0.55, y + 0.3), (sx_ + f * 2 * u - 0.5, y - 26 * u), (sx_ + f * 2 * u + 0.5, y - 26 * u), (sx_ + 0.55, y + 0.3)]), staff)
+
+
+# ---------------------------------------------------------------- g-details-a c4: the near savanna articulated
+def _drift(s, x, y, w, h, ink, seed):
+    """A grass drift: a long low lens with a ragged, tufted top edge and a flat-ish foot (poster grass masses)."""
+    g = random.Random(seed)
+    top, bot = [], []
+    # a fringe of blade tips along the top (grass, not a smooth lens): tips every few units, valleys between
+    n = max(8, int(w / max(3.0, h * 0.45)))
+    for k in range(n + 1):
+        t = k / n
+        env = math.sin(math.pi * t) ** 0.6
+        hh = h * env * (g.uniform(0.75, 1.0) if k % 2 == 0 else g.uniform(0.35, 0.6))
+        top.append((x - w / 2 + w * t + g.uniform(-0.3, 0.3) * w / n + (h * 0.25 if k % 2 == 0 else 0), y - hh))
+    m = max(6, int(w / 9))
+    for k in range(m + 1):
+        t = k / m
+        bot.append((x - w / 2 + w * t, y + h * 0.12 * math.sin(math.pi * t) + g.uniform(-1.2, 1.2) * min(1.0, h / 8)))
+    s.p(path(top + bot[::-1]), ink)
+
+
+def wildebeest(s, x, y, sz, ink, lit, seed, facing=1, graze=False):
+    """A far wildebeest/zebra-sized grazer as the posters draw herds: dark body, humped shoulders, head down, 4 legs."""
+    g = random.Random(seed)
+    f = facing
+    bl, bh = sz, sz * 0.42
+    ly = y - sz * 0.42
+    for lxo in (-0.38, -0.22, 0.24, 0.4):
+        lx_ = x + f * lxo * bl + g.uniform(-0.4, 0.4)
+        s.p(path([(lx_ - sz * 0.05, ly), (lx_ + sz * 0.05, ly), (lx_ + sz * 0.03, y), (lx_ - sz * 0.03, y)]), ink)
+    s.p(smooth_path([(x - f * bl * 0.5, ly - bh * 0.2), (x - f * bl * 0.3, ly - bh * 0.9), (x + f * bl * 0.25, ly - bh * 1.15),
+                     (x + f * bl * 0.45, ly - bh * 0.6), (x + f * bl * 0.4, ly + bh * 0.05), (x - f * bl * 0.45, ly + bh * 0.05)]), ink)
+    hy = ly + (bh * 0.4 if graze else -bh * 0.6)
+    s.p(path([(x + f * bl * 0.38, ly - bh * 0.9), (x + f * bl * 0.62, hy - sz * 0.06), (x + f * bl * 0.66, hy + sz * 0.1),
+              (x + f * bl * 0.4, ly - bh * 0.2)]), ink)
+    s.p(path([(x - f * bl * 0.3, ly - bh * 0.85), (x + f * bl * 0.25, ly - bh * 1.12), (x + f * bl * 0.1, ly - bh * 0.85)]), lit)
+
+
+def savanna_ground(s, P, G, E, St, lx, calm, seed=4, horizon=730, foot=1025, night=False):
+    """The dry-season plain as a designed ground: grass drifts in three tones (pale lit, straw, olive) in perspective
+    rows with a shade lip, worn footpaths, bare red-earth patches, stones with shadows and termite mounds of
+    different sizes. `calm(x, y)` is True where the calm foot must stay open (nothing is drawn there)."""
+    g = random.Random(seed)
+    tones = [mix(G[0], "#fff4cc", 0.25), mix(G[1], G[2], 0.25), mix(G[2], "#6f7a3a", 0.5)]
+    if night:   # moonlit: drifts only a step off the plain (pale and olive drifts glowed at night)
+        tones = [mix(P["plain"], "#8a88c0", 0.5), mix(P["plain"], "#1c1a40", 0.6), mix(P["plain"], "#8a88c0", 0.5)]
+    # drifts: far ones thin and short, near ones long and tall; never in the calm strip
+    for k in range(110):
+        y = horizon + 14 + (foot - horizon - 20) * (g.random() ** 1.25)
+        d = (y - horizon) / (foot - horizon)
+        w = (50 + 380 * d) * g.uniform(0.5, 1.3)
+        h = (3.5 + 30 * d) * g.uniform(0.6, 1.3)
+        x = g.uniform(-60, 1660)
+        if calm(x - w / 2, y) or calm(x + w / 2, y) or calm(x, y):
+            continue
+        ink = tones[g.choices([0, 1, 2], [3, 4, 2])[0]]
+        _drift(s, x + lx * w * 0.04, y + h * 0.22, w * 1.02, h * 0.5, mix(P["plain2"], G[3], 0.4), g.randint(0, 99999))
+        _drift(s, x, y, w, h, ink, g.randint(0, 99999))
+    # bare red-earth scrapes (game wallows, cattle paths' ends)
+    for k in range(9):
+        y = horizon + 30 + (foot - horizon - 140) * g.random()
+        d = (y - horizon) / (foot - horizon)
+        x = g.uniform(0, 1600)
+        w = (40 + 200 * d) * g.uniform(0.6, 1.2)
+        if calm(x - w / 2, y) or calm(x + w / 2, y):
+            continue
+        _drift(s, x, y, w, 3 + 10 * d, mix(E[3], P["plain"], 0.55), g.randint(0, 99999))
+    return g
