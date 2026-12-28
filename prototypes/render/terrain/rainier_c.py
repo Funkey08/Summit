@@ -161,9 +161,9 @@ def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
             a[crest] = a[crest] * 0.8 + warm * 0.2
     # rock strata: broken ledges along the DEM contours (lit lip over a dark undercut), cut into pieces by a
     # noise so they read as ledges, not ruled lines; >= 3 canvas rows each
-    rk = hero & rock & (slope > 24)
-    ph = (hgt / 95.0) % 1.0
-    brk = ndi.uniform_filter(np.random.default_rng(4).random((H, W)), 9) > 0.5
+    rk = hero & rock & (slope > 20)
+    ph = (hgt / 70.0) % 1.0
+    brk = ndi.uniform_filter(np.random.default_rng(4).random((H, W)), 9) > 0.47
     lip = rk & (ph < 0.09) & brk
     und = rk & (ph >= 0.09) & (ph < 0.2) & brk
     a[lip] = a[lip] * 0.72 + warm * 0.28
