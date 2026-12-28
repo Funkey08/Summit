@@ -95,6 +95,12 @@ def project(sc, lat, lon, h=None):
 def render(sc, st, ss, out_size, path, glyphs=(), post=None):
     """st: style dict (palette, lines, sky ...). Returns the PIL image (also saved to path)."""
     H, W = sc.dist.shape
+    lite = st.get("lines", os.environ.get("CONTOUR_LINES", "lite")) == "lite"
+    st_in = st                                       # peak post() hooks test identity (st is NIGHT)
+    if lite:
+        # cycle 4 (shared): fewer, lighter lines. No lines in water or the hand-made ground banks; the colour fills
+        # carry the image and the contours are only a texture on the mountain itself.
+        st = dict(st)
     terr = ~np.isnan(sc.dist)
     h = np.nan_to_num(sc.h, nan=0.0).astype(np.float64)
     dist = np.nan_to_num(sc.dist, nan=sc.dmax).astype(np.float64)
@@ -146,6 +152,30 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
                     small = (sz_ < st.get("snow_min", 0.002) * H * W)[lab_] & m_
                     sn = (sn & ~small) if not inv else (sn | small)
         col[sn] = mix(col[sn], np.array(sr[2], float), sr[3] if len(sr) > 3 else 0.85)
+    cap = st.get("snowcap")
+    if cap:
+        # a calm white cap: snow above a line that rises and falls in a few broad cosine tongues across the frame
+        # (screen x), so it reads at thumbnail size with no spikes; a soft 2-step edge avoids a cut-out look
+        xs = np.arange(W) / W
+        line = np.full(W, float(cap["h"]))
+        dip = np.zeros(W)
+        for per, ph, amp in cap.get("waves", []):
+            if cap.get("mode") == "sines":       # sum of plain sines: uneven, broad, never pointed
+                dip += amp * np.sin(2 * np.pi * (xs - ph) / per)
+            else:
+                dip = np.maximum(dip, amp * (0.5 + 0.5 * np.cos(2 * np.pi * (xs - ph) / per)) ** 2)
+        if cap.get("mode") == "sines":
+            dip = np.maximum(dip, 0.0)               # tongues only reach DOWN; between them the edge follows a contour
+        line = line - dip
+        over = h - line[None, :]
+        m1 = terr & (over > 0) & (dist > sc.d_s * cap.get("dmin", 0.5))
+        m2 = terr & (over > -cap.get("edge", 60)) & ~m1 & (dist > sc.d_s * cap.get("dmin", 0.5))
+        c = np.array(cap["col"], float)
+        col[m1] = mix(col[m1], c, cap.get("amt", 0.92))
+        col[m2] = mix(col[m2], c, cap.get("amt", 0.92) * 0.55)
+        snow_mask = m1 | m2
+    else:
+        snow_mask = None
     rr = st.get("rockrule")
     if rr:
         # steep walls above a height stay bare rock (darker, cooler) inside the snow bands
@@ -180,6 +210,22 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
     lc = np.clip(col * st["line_mul"] + np.array(st.get("line_add", (0, 0, 0))), 0, 255)
     ic = np.clip(col * st["index_mul"] + np.array(st.get("index_add", (0, 0, 0))), 0, 255)
     a1 = c1 * st.get("line_alpha", 0.85)
+    if lite:
+        # the mountain only: index lines fade in above ~45% of the visible relief, intermediates only on the hero's
+        # upper slopes (top ~30%); both one tone off their fill instead of dark ink
+        hv = h[terr]
+        hlo = float(np.percentile(hv, 10)) if hv.size else 0.0
+        rel = max(1.0, sc.summit_h - hlo)
+        q = (h - hlo) / rel
+        near_ok = (dist > sc.d_s * st.get("line_dmin", 0.45)).astype(float)
+        m_idx = np.clip((q - st.get("idx_q", 0.42)) / 0.1, 0, 1) * near_ok
+        m_int = np.clip((q - st.get("int_q", 0.68)) / 0.08, 0, 1) * near_ok
+        night = st.get("line_mul", 0.7) > 1.0
+        lc = np.clip(col * (1.10 if night else 0.90) + (np.array((6, 8, 14)) if night else 0), 0, 255)
+        ic = np.clip(col * (1.18 if night else 0.84) + (np.array((10, 12, 20)) if night else 0), 0, 255)
+        a1 = c1 * m_int * st.get("lite_int_alpha", 0.45)
+        c5 = c5 * m_idx
+        st = dict(st, sub=False, index_alpha=st.get("lite_idx_alpha", 0.6))
     if st.get("sub", True):
         # form lines at a quarter step, only where they are far apart (near ground), so close slopes still read
         c4 = line_cov(fm * 4.0, ss, st.get("lw", 0.8) * lu * 0.8, min_sp=st.get("sub_min_sp", 7.0), fade=4.0, mask=okc)
@@ -196,7 +242,7 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
     rc = np.clip(col * st.get("ridge_mul", 0.6) + np.array(st.get("ridge_add", (0, 0, 0))), 0, 255)
     col = np.where(occ2[..., None], rc, col)
     # water lines: even steps of log-distance read as calm ripple rows
-    if wat.any():
+    if wat.any() and not lite:
         fw = np.log(dist) * st.get("water_k", 16.0)
         cw = line_cov(fw, ss, st.get("water_lw", 0.7), min_sp=3.0, fade=2.0, mask=wat.astype(float))
         col = mix(col, st["water_line"], cw * st.get("water_alpha", 0.6))
@@ -223,10 +269,19 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
             dr.ellipse([mx - rr, my - rr, mx + rr, my + rr], fill=c)
         dr.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=st.get("moon_col", (250, 244, 220)))
     if post:
-        img = post(img, sc, st, ss, terr, wat)
+        saved = st_in.get("bank_line", "__none__")
+        if lite:
+            st_in["bank_line"] = None                # PIL draws nothing for fill=None: banks keep fills, lose lines
+        try:
+            img = post(img, sc, st_in, ss, terr, wat)
+        finally:
+            if saved == "__none__":
+                st_in.pop("bank_line", None)
+            else:
+                st_in["bank_line"] = saved
     from glyphs import draw_glyphs
     ug = ss * out_size[0] / 1280.0              # glyph scale: same share of the frame at any output size
-    img = draw_glyphs(img, sc, st, ug, glyphs, terr, wat)
+    img = draw_glyphs(img, sc, st_in, ug, glyphs, terr, wat)
     img = img.resize(out_size, Image.LANCZOS)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)

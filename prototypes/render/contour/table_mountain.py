@@ -180,7 +180,8 @@ def bank(img, sc, st, ss, terr, wat):
         v = k / 8
         c = tuple(int(c_hi[i] + (c_lo[i] - c_hi[i]) * v ** 0.7) for i in range(3))
         d.polygon([(0, H)] + ln + [(W, H)], fill=c)
-        d.line(ln, fill=st["bank_line"], width=max(1, int(0.9 * ss)))
+        if st.get("bank_line") is not None:      # lite lines (c4): bank keeps fills only
+            d.line(ln, fill=st["bank_line"], width=max(1, int(0.9 * ss)))
     # kitesurfers on the bay: an arc kite on lines over a small rider
     for i, (fx, fy, s) in enumerate([] if st.get("night") else [(0.62, 0.83, 1.0), (0.71, 0.815, 0.8), (0.38, 0.84, 1.15)]):
         x = fx * W

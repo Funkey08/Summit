@@ -50,6 +50,14 @@ DAWN = dict(DAY, sun_az=80, sun_alt=10, shade=(110, 90, 150), light=(255, 214, 1
             sky=[(118, 142, 196), (150, 158, 200), (190, 172, 198), (226, 186, 190), (246, 204, 180), (252, 222, 186),
                  (252, 236, 206)], water=(110, 130, 180), water_line=(250, 214, 200), haze=(214, 196, 210))
 
+# cycle 4: a clear white snow cap that reads at thumbnail size. The cap line sits near 3000 m and dips in broad,
+# uneven cosine tongues down the gullies (no spikes); the soft second step keeps the edge from reading as a cut-out.
+_CAP = dict(h=3060, edge=60, dmin=0.5, amt=0.93, mode="sines",
+            waves=[(0.137, 0.10, 170), (0.083, 0.31, 110), (0.051, 0.57, 60)])
+DAY["snowcap"] = dict(_CAP, col=(248, 249, 252))
+NIGHT["snowcap"] = dict(_CAP, col=(190, 200, 236), amt=0.85)
+DAWN["snowcap"] = dict(_CAP, col=(255, 238, 236))
+
 
 def glyphs():
     import numpy as np

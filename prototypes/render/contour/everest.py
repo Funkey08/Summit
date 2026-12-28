@@ -186,6 +186,8 @@ def bank(img, sc, st, ss, terr, wat):
         c = tuple(int(c_hi[i] + (c_lo[i] - c_hi[i]) * u ** 0.7) for i in range(3))
         d.polygon([(0, H)] + ln + [(W, H)], fill=c)
     for ln in lines:
+        if st.get("bank_line", 1) is None:
+            break
         d.line(ln, fill=lc, width=max(1, int(0.9 * ss)))
     # crest ridge line, lighter band just under it (lit edge)
     d.line(list(zip(xs, top)), fill=(56, 62, 98) if night else (70, 60, 56), width=max(1, int(1.3 * ss)))

@@ -254,7 +254,7 @@ def bank(img, sc, st, ss, terr, wat):
         c = tuple(int(c_hi[i] + (c_lo[i] - c_hi[i]) * v ** 0.7) for i in range(3))
         d.polygon([(0, H)] + ln + [(W, H)], fill=c)
     lc = st["bank_line"]
-    for ln in lines:
+    for ln in lines if lc is not None else []:   # lite lines (c4): bank keeps fills only
         d.line(ln, fill=lc, width=max(1, int(0.9 * ss)))
     d.line(list(zip(xs, top)), fill=st["bank_ridge"], width=max(1, int(1.3 * ss)))
     return img
