@@ -154,7 +154,7 @@ def city(img, sc, lab, tod, s, W, H):
         side = fr < 0.35 if SUN == "right" else fr > 0.65
         out = np.where(side[..., None], sh, lit)
         # trees in the gaps (park trees, ravines): ~16 % of cells, more toward the city's upper edge
-        tree = (_vnoise(H, W, 14 * s, 18 * s, 41) > 0.66 - 0.2 * np.clip((h - 2950) / 200, 0, 1))   # parks, ravines
+        tree = (_vnoise(H, W, 5 * s, 7 * s, 41) > 0.80 - 0.12 * np.clip((h - 2950) / 200, 0, 1))   # parks, ravines
         out = np.where(tree[..., None], tree_ink, out)
         arr[cm] = out[cm].astype(np.uint8)
     lights = []
@@ -169,6 +169,43 @@ def city(img, sc, lab, tod, s, W, H):
                 if hsh[ys[i], xs[i]] < 0.78 and rng.random() < 0.85:
                     lights.append((float(xs[i]), float(ys[i]), float(d[ys[i], xs[i]])))
     return Image.fromarray(arr), cm, lights
+
+
+def quebradas(img, sc, lab, s):
+    """The páramo wall's vertical ravines (notes: 'deep ravines cut the face vertically'; the photos' vertical gully
+    shading) instead of the DEM's broad light blobs: at label level, the grass tone is voted with a tall, narrow
+    fall-line field (x quantised to 2 app px), inks read from the print (no new inks), box-voted to the grain."""
+    from scipy import ndimage as ndi
+    W, H = img.size
+    arr = np.asarray(img).copy()
+    terr = (lab >= 1) & (lab < T.WATER_L)
+    v = lab.astype(np.int32) - 1
+    mat = (v // T.NH) // 3
+    tone = (v // T.NH) % 3
+    hz = v % T.NH
+    gr = terr & (mat == T.GRASS)
+    ink = {}
+    for t_ in range(3):
+        for z in range(T.NH):
+            sel = gr & (tone == t_) & (hz == z)
+            if sel.sum() > 30:
+                ys, xs = np.nonzero(sel)
+                vals, cnt = np.unique(arr[ys, xs, :3].reshape(-1, 3), axis=0, return_counts=True)
+                ink[(t_, z)] = vals[cnt.argmax()]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xq = np.floor((xx - 0.12 * yy) / (2 * s)) * 2 * s
+    rib = _vnoise(H, W, 110 * s, 11 * s, 23)
+    rib = rib[np.clip(yy.astype(np.int32), 0, H - 1), np.clip((xq - xq.min()).astype(np.int32), 0, W - 1)]
+    rt = np.where(rib > 0.66, 2, np.where(rib < 0.28, 0, 1))
+    nt = np.clip(np.round(0.5 * tone + 0.5 * rt), 0, 2).astype(np.int32)
+    k = max(3, int(4 * s))
+    votes = np.stack([ndi.uniform_filter(((nt == q) & gr).astype(np.float32), k) for q in range(3)])
+    nv = np.argmax(votes, axis=0)
+    for z in range(T.NH):
+        for q in range(3):
+            if (q, z) in ink:
+                arr[gr & (nv == q) & (hz == z)] = ink[(q, z)]
+    return Image.fromarray(arr)
 
 
 def towers(img, base_y, x0, x1, tod, s, is_night, seed=8):
@@ -273,6 +310,7 @@ def extras(style, mo):
     def f(img, sc, lab, ss):
         W, H = img.size
         s = grain.scale_of(img)
+        img = quebradas(img, sc, lab, s)
         # (a) Quito, painted over the valley floor and the mountain's foot
         img, cm, lights = city(img, sc, lab, tod, s, W, H)
         if is_night:                    # the city's sodium-orange carpet, under every nearer layer

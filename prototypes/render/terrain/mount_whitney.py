@@ -105,13 +105,13 @@ def boulder_pile(dr, cx, yb, w, h, ramp, varnish, rng, s, night_=False):
     xs = np.sort(rng.uniform(-0.45, 0.45, nb))
     for u in xs:
         bw = w * rng.uniform(0.42, 0.62)
-        bh = bw * rng.uniform(0.38, 0.5)
+        bh = bw * rng.uniform(0.62, 0.8)
         blocks.append((cx + u * w * 0.7, yb, bw, bh))
     top = yb - max(b[3] for b in blocks) * 0.75
     for i in range(int(rng.integers(2, 5))):              # pillows stacked on the base, narrowing upward
         k = i + 1
         bw = w * rng.uniform(0.22, 0.4) * (1 - 0.12 * k)
-        bh = bw * rng.uniform(0.45, 0.62)
+        bh = bw * rng.uniform(0.66, 0.86)
         u = rng.uniform(-0.3, 0.3) * (1 - 0.15 * k)
         y = top - (k - 1) * bh * 0.7
         if yb - y + bh > h:
@@ -271,12 +271,6 @@ def extras(style, mo):
         dr.polygon([(c - w, y) for c, y, w in road] + [(c + w, y) for c, y, w in road[::-1]], fill=r["road"][1])
         dr.polygon([(c + w * 0.55, y) for c, y, w in road] + [(c + w, y) for c, y, w in road[::-1]],
                    fill=r["road"][2])                                         # the sunlit berm side
-        varnish = _snap(tuple(int(c * 0.62) for c in r["boulder"][0]))
-        # far piles (the brown Alabama Hills ridges) then near piles, back to front
-        for x, w, h in ((0.07, 150, 120), (0.24, 110, 70), (0.80, 130, 90), (0.95, 120, 140)):
-            boulder_pile(dr, x * W, gy(x * W) + 4 * s, w * s, h * s, r["boulder"], varnish, rng, s, is_night)
-        for x, w, h in ((0.03, 260, 230), (0.90, 300, 260)):
-            boulder_pile(dr, x * W, H * 0.98, w * s, h * s, r["boulder"], varnish, rng, s, is_night)
         for i in range(26):
             x = rng.uniform(0, W)
             yb = rng.uniform(gy(x) + 10 * s, H * 0.99)
@@ -285,6 +279,12 @@ def extras(style, mo):
             if any(abs(x - c) < w + wd for c, y_, w in road if abs(y_ - yb) < 8 * s):
                 continue
             sagebrush(dr, x, yb, wd, r["rabbit"] if i % 5 == 0 else r["shrub"], s)
+        varnish = _snap(tuple(int(c * 0.62) for c in r["boulder"][0]))
+        # far piles (the brown Alabama Hills ridges) then near piles, back to front
+        for x, w, h in ((0.07, 150, 120), (0.24, 110, 70), (0.80, 130, 90), (0.95, 120, 140)):
+            boulder_pile(dr, x * W, gy(x * W) + 4 * s, w * s, h * s, r["boulder"], varnish, rng, s, is_night)
+        for x, w, h in ((0.04, 300, 300), (0.90, 330, 330)):
+            boulder_pile(dr, x * W, H * 0.98, w * s, h * s, r["boulder"], varnish, rng, s, is_night)
         # (d) life: the camper van on the road, a rider, ravens and a hawk
         lit_rects = []
         c, y_, w = road[24]
