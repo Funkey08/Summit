@@ -45,6 +45,32 @@ enum BackdropTone {
         if id != imageLook { imageLook = id }
     }
 
+    /// View rects of the image look's anchored moving sprites (prayer flags, banners, surf: every sprite
+    /// that is not a drifting cloud or a flying path), in any phase, placed as LayeredLookView places them
+    /// (cover, bottom-aligned, summit at focusX). nil on Colour Block, Pixel or a still-only look.
+    static func anchoredSprites(mountain: Mountain, size: CGSize, focusX: CGFloat) -> [CGRect]? {
+        guard let id = imageLook, let look = ImageLooks.phases(look: id, mountain: mountain), let layered = look.layered
+        else { return nil }
+        let crop = appCropRect(mountain)
+        let k = max(size.width / 1280, size.height / 820)
+        let drawn = CGSize(width: 1280 * k, height: 820 * k)
+        let summitX = (mountain.summit.x - crop.minX) * (1280 / crop.width) * k
+        let ox = min(0, max(size.width - drawn.width, focusX * size.width - summitX))
+        let oy = size.height - drawn.height
+        var out: [CGRect] = []
+        for ph in layered.phases.values {
+            for s in ph.sprites ?? [] {
+                let type = s.motion?.type ?? ""
+                if type == "drift" || type == "path" { continue }
+                // Canvas px are 2x the 1280 image; pad by a bob's amplitude.
+                let pad = (s.motion?.amp ?? 0) * k / 2
+                out.append(CGRect(x: ox + s.x * k / 2, y: oy + s.y * k / 2, width: s.w * k / 2, height: s.h * k / 2)
+                    .insetBy(dx: -pad, dy: -pad))
+            }
+        }
+        return out
+    }
+
     /// Paint the image look's picture (the phase in force at `hour`) over the sample bitmap, placed as
     /// ImageLookView places it (cover, bottom-aligned, summit at focusX).
     private static func paintImageLook(_ ctx: CGContext, mountain: Mountain, hour: Double, small: CGSize, focusX: CGFloat) -> Bool {

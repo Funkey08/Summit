@@ -61,7 +61,14 @@ struct ClimbView: View {
                     let busy = BackdropTone.busyShare(mountain: m, library: libs.library, look: model.climbLook, size: w,
                                                       focusX: Self.focusX, rect: block.offsetBy(dx: 0, dy: -fit.dy),
                                                       progress: p)
-                    let keyline = (busy ?? 0) >= BackdropTone.busyKeyline
+                    // Anchored moving sprites (prayer flags, banners, surf) under the block switch the keyline on
+                    // too: their motion is not in the still the busy map reads.
+                    let blockNow = block.offsetBy(dx: 0, dy: -fit.dy)
+                    let spriteUnder = BackdropTone.anchoredSprites(mountain: m, size: w, focusX: Self.focusX)?
+                        .contains { $0.intersects(blockNow) } ?? false
+                    let _ = (spriteUnder && ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil)
+                        ? FileHandle.standardError.write("sprites under climb block \(m.id)\n".data(using: .utf8)!) : ()
+                    let keyline = (busy ?? 0) >= BackdropTone.busyKeyline || spriteUnder
                     // Span order: readout, trail, facts, footer, task.
                     let inks = placed.map { r in
                         ClimbPrint.Inks(task: r.inks.count > 4 ? r.inks[4] : bottomInk, readout: r.inks[0], trail: r.inks[1],
