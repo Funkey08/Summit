@@ -98,7 +98,7 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
                                                    [hx + w * 0.7, g - h - 3.2 * sc * hs], [hx - w * 0.7, g - h - 3.2 * sc * hs]]))
                             if cr.random() < 0.75:
                                 wins.append((hx + cr.uniform(-0.45, 0.45) * w, g - h * 0.42, 1.5 * sc * hs, 1.4 * sc * hs))
-                        for _b in range(nh * 3 + 2):
+                        for _b in range(nh * 3 + 2 if (len(canopy) < 5 or canopy[4] != "no_fans") else 0):
                             bx = cx + cr.uniform(-1, 1) * (14 + 11 * nh) * sc * hs
                             g = float(np.interp(bx, xs_, gl)) + cr.uniform(1.0, 3.5) * sc
                             hb = cr.uniform(9, 15) * sc * hs
@@ -203,7 +203,8 @@ PEAKS = {
         seed=11, sky_mid=320, snow_max_layer=4, shade_max_layer=4, snow_calm=(4, 4, 900),
         moon=(1060.0, 140.0, 14.0), nstars=150,   # eve c2: lights_front dropped (stray glows on bare bank)
         birds=[(1120, 170, 6), (1143, 181, 4.5), (1100, 188, 4.5)],
-        foreground=acacia_bank(748.0, 3.0, 80, [], seed=12, canopy=(712.0, 10, 1.3)),
+        foreground=acacia_bank(748.0, 3.0, 80, [], seed=12, canopy=(712.0, 10, 1.3,
+                               [(0.475, 0, 2), (0.555, 0, 3), (0.64, 0, 2)], "no_fans")),   # c22: Deboche lodges in clusters
         # cycle 6: brown spurs pressed into a low band under a valley haze; the Dablam wall is the focus
         squash={5: (0.45, 730.0), 6: (0.45, 730.0), 7: (0.15, 740.0), 8: (0.15, 745.0), 9: (0.12, 750.0)},
         reveal={5: (4,), 6: (4, 5), 7: (4, 5, 6), 8: (4, 5, 6, 7), 9: (4, 5, 6, 7, 8)},
