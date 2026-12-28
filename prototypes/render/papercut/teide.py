@@ -39,7 +39,7 @@ NIGHT = dict(NOON,
 DAWN = dict(NOON,
     sky0="#f7d6b0", sky1="#e8b8b4", sky2="#a3a2cc", sun="#fff0cf", sun2="#ffd99a",
     far="#c7b0c0", cone="#8a5a50", cone_sh="#6a4448", pumice="#f6d6b8", pumice_sh="#e0b89c", blanca="#f0d0b0",
-    floor="#d8a06a", floor2="#c88c58", shadow=(40, 22, 48), cone_lit="#a86a58", cloud="#ffe6d8", dawn=True)
+    floor="#d8a06a", floor2="#c88c58", shadow=(40, 22, 48), cone_lit="#97604f", cloud="#ffe6d8", dawn=True)
 
 MOON = (1170.0, 94.0)
 
