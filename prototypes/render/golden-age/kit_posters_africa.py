@@ -591,3 +591,29 @@ def termite_mound(s, x, y, h, E, seed, lx=-1, shadow=None):
     for _ in range(3):
         vx, vy = x + g.uniform(-0.25, 0.25) * w, y - g.uniform(0.2, 0.7) * h
         s.p(path([(vx - 1.2, vy), (vx, vy - 1.6), (vx + 1.2, vy), (vx, vy + 1.2)]), E[2])
+
+
+def walker_seated(s, x, y, h, coat, coat_shade, dark, skin, seed, ground_shade, staff, facing=1, L=-1, pack=None, hat=None):
+    """kit_posters.hiker re-drawn so it sits on the ground (review-c2: the black bar shadows looked pasted/offset):
+    a soft contact shadow in the ground's own shade ink that starts under both feet and fades away from the light,
+    a thinner alpenstock in a wood ink instead of a black post. Same figure otherwise. (x, y) = feet."""
+    g = random.Random(seed)
+    u = h / 34.0
+    f = facing
+    st = g.uniform(0.6, 1.0)
+    s.p(smooth_path([(x - 6.0 * u, y + 0.6), (x - 2 * u, y - 0.6), (x - L * 11 * u, y + 0.4), (x - L * 9 * u, y + 2.2),
+                     (x - 1 * u, y + 2.4)]), ground_shade)
+    s.p(path([(x - 1.8 * u, y - 14 * u), (x + 0.4 * u, y - 14 * u), (x - 3.5 * u * st * f, y), (x - 5.6 * u * st * f, y)]), dark)
+    s.p(path([(x - 0.4 * u, y - 14 * u), (x + 2.0 * u, y - 14 * u), (x + 4.6 * u * st * f, y), (x + 2.6 * u * st * f, y)]), coat_shade)
+    body = [(x - 4.2 * u, y - 13 * u), (x - 3.4 * u, y - 25 * u), (x + 3.4 * u, y - 25 * u), (x + 4.4 * u, y - 13 * u)]
+    s.p(path(body), coat_shade)
+    half = [(x, y - 25 * u), ((-3.4 * u if L < 0 else 3.4 * u) + x, y - 25 * u), ((-4.2 * u if L < 0 else 4.4 * u) + x, y - 13 * u), (x, y - 13 * u)]
+    s.p(path(half), coat)
+    s.rect(x - 4.2 * u, y - 17 * u, 8.6 * u, 1.8 * u, dark)
+    bx = x - f * 6.2 * u
+    s.p(smooth_path([(bx - 2.6 * u, y - 15 * u), (bx - 3.0 * u, y - 22 * u), (bx + 2.6 * u, y - 24 * u), (bx + 3.0 * u, y - 15.5 * u)]), pack or dark)
+    s.circle(x + f * 0.6 * u, y - 28 * u, 2.9 * u, skin)
+    s.p(path([(x - 4.4 * u + f * 0.6 * u, y - 29.2 * u), (x + 5.0 * u + f * 0.6 * u, y - 29.2 * u), (x + 3.0 * u + f * 0.6 * u, y - 31 * u),
+              (x + 2.0 * u + f * 0.6 * u, y - 34 * u), (x - 2.2 * u + f * 0.6 * u, y - 34 * u), (x - 2.8 * u + f * 0.6 * u, y - 31 * u)]), hat or dark)
+    sx_ = x + f * 6.5 * u
+    s.p(path([(sx_ - 0.55, y + 0.3), (sx_ + f * 2 * u - 0.5, y - 26 * u), (sx_ + f * 2 * u + 0.5, y - 26 * u), (sx_ + 0.55, y + 0.3)]), staff)

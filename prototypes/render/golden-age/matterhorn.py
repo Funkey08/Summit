@@ -508,13 +508,16 @@ def build(mode, W, H):
               density=0.75, fade=lambda x, y: max(0.0, 1 - x / 700.0))
     # the shore path along the bank, two walkers on it (poster scale, bigger than true)
     kp.path_ribbon(s, [(-10, 884), (160, 894), (330, 904), (470, 913), (600, 922)], 10, 3, K["earth"][2] if not night else Tf[2], edge=K["earth"][3] if not night else Tf[3])  # tapers out instead of a blunt end
+    import kit_posters_africa as _ka   # c3: walkers seated on the path (soft path-shade shadows, wood staffs)
+    _gsh = K["earth"][3] if not night else Tf[3]
+    _stf = K["timber"][1] if not night else K["timber"][0]
     with galib.mark(s, "shore-walkers", "people"):
         if night:
-            kp.hiker(s, 420, 911, 34, "#4a4c80", "#30325e", "#14142e", "#8a86b0", 41, facing=1, L=L, pack="#262850", hat="#262850")
-            kp.hiker(s, 452, 913, 31, "#5a4a70", "#3a3058", "#14142e", "#8a86b0", 42, facing=1, L=L, pack="#262850", hat="#262850")
+            _ka.walker_seated(s, 420, 911, 34, "#4a4c80", "#30325e", "#14142e", "#8a86b0", 41, _gsh, _stf, facing=1, L=L, pack="#262850", hat="#262850")
+            _ka.walker_seated(s, 452, 913, 31, "#5a4a70", "#3a3058", "#14142e", "#8a86b0", 42, _gsh, _stf, facing=1, L=L, pack="#262850", hat="#262850")
         else:
-            kp.hiker(s, 420, 911, 34, "#c8302a", "#8e2426", "#2e2a2a", "#e8c09a", 41, facing=1, L=L, pack="#6a5a3a", hat="#3a3a40")
-            kp.hiker(s, 452, 913, 31, "#2e5a8a", "#1e3e66", "#2e2a2a", "#e8c09a", 42, facing=1, L=L, pack="#7a6a44", hat="#6a4a2a")
+            _ka.walker_seated(s, 420, 911, 34, "#c8302a", "#8e2426", "#2e2a2a", "#e8c09a", 41, _gsh, _stf, facing=1, L=L, pack="#6a5a3a", hat="#3a3a40")
+            _ka.walker_seated(s, 452, 913, 31, "#2e5a8a", "#1e3e66", "#2e2a2a", "#e8c09a", 42, _gsh, _stf, facing=1, L=L, pack="#7a6a44", hat="#6a4a2a")
     if night:   # the leading walker's lantern (a flat warm light with its handle, no glow; marks never nest)
         with galib.mark(s, "walker-lantern", "lights"):
             s.rect(427.6, 898.5, 1.6, 3.0, "#14142e")
