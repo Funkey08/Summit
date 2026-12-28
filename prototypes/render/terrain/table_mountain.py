@@ -216,6 +216,10 @@ DAY = dict(DAY, city=dict(cols=[(246, 244, 238), (236, 226, 206), (214, 198, 172
                                 (226, 214, 196)],
                           shade=0.86, cbd=(0.33, 0.47), seed=21, xmax=0.71))
 _eve2_beach = beach
+# the dusk wallpaper gets the same city band in warm dusk inks (rose-lit facades, violet shade)
+DUSK = dict(DUSK, city=dict(cols=[(244, 214, 200), (232, 196, 184), (214, 176, 170), (198, 176, 186),
+                                  (226, 200, 190)],
+                            shade=0.8, cbd=(0.33, 0.47), seed=21, xmax=0.71))
 
 
 def city_bowl(img, sc, lab, ss, spec):
