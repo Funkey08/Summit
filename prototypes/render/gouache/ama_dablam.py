@@ -124,19 +124,20 @@ def render(mode, out, OW, OH):
             # snow mantle along the arm's crest (thin, tapering, cut by the skyline)
             crest = [(169, 484), (284, 369), (353, 271), (399, 265), (456, 300), (514, 317), (549, 311), (577, 271), (606, 254)]
             poly(cv, crest + [(x + 3, y + 11 + 7 * abs(math.sin(x / 17))) for x, y in crest[::-1]], P["snow"])
-            # small snow ledges along three strata lines (light on the lit plane, shade-blue on the shaded one)
+            # snow lying along three strata lines: a few long, thin, tapering streaks (small wedges read as confetti)
             lr = R(17)
             for (xa, ya, xb, yb) in [(150, 520, 560, 360), (210, 470, 600, 320), (260, 410, 590, 290)]:
-                for k in range(9):
-                    u = (k + lr.uniform(0.1, 0.8)) / 9
+                for k in range(4):
+                    u = (k + lr.uniform(0.05, 0.6)) / 4
                     x0 = xa + (xb - xa) * u
-                    y0 = ya + (yb - ya) * u + lr.uniform(-6, 6)
+                    y0 = ya + (yb - ya) * u + lr.uniform(-4, 4)
                     if y0 < (ridge_y(AMA, x0) or 0) + 14:
                         continue
-                    L = lr.uniform(12, 24)
+                    L = lr.uniform(28, 58)
+                    s = (yb - ya) / (xb - xa)
                     shaded = x0 > 400 and y0 > 300 + (x0 - 400) * 0.1 and x0 < 560
-                    poly(cv, [(x0, y0), (x0 + L, y0 + L * 0.3), (x0 + L * 0.55, y0 + L * 0.3 + 3), (x0 + 3, y0 + 8), (x0 - 3, y0 + 6)],
-                         P['snow_sh'] if shaded else P['snow'])
+                    c = mix(P['snow_sh'], P['rock2'], 0.35) if shaded else mix(P['snow'], P['rock'], 0.3)
+                    spoly(cv, [(x0, y0), (x0 + L * 0.5, y0 + L * 0.5 * s - 1.6), (x0 + L, y0 + L * s), (x0 + L * 0.5, y0 + L * 0.5 * s + 3.2)], c)
         # ice flutes: long narrow shade strips down the fall lines (low contrast, no pillars or fangs)
         for (x0, y0, x1, y1, w) in [(720, 170, 690, 420, 5), (760, 140, 740, 300, 4), (680, 230, 650, 430, 6),
                                     (800, 330, 790, 470, 6), (845, 300, 850, 470, 7)]:
