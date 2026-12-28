@@ -767,7 +767,8 @@ struct PlanSheet: View {
         // ellipsis (a plain field cuts it mid-word); the field itself takes every click and key.
         let showTyped = focus != .task && !model.task.isEmpty
         return TextField("", text: $model.task,
-                         prompt: Text("Write the task you want to finish").foregroundStyle(Self.pencil))
+                         prompt: Text("Write the task you want to finish").font(Typo.body(15).italic())
+                            .foregroundStyle(Self.pencil))
             .textFieldStyle(.plain)
             .font(Typo.body(15, .medium))
             .foregroundStyle(Self.print)
