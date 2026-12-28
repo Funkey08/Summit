@@ -379,6 +379,8 @@ def build(mode, W, H):
                       (x + R * math.cos(a1), y - 56 * sc_ + R * 0.3 * math.sin(a1 + math.pi))]), colk)
         s.p(smooth_path([(x - 30 * sc_, y + 4), (x + 34 * sc_, y + 2), (x + 30 * sc_, y + 8), (x - 26 * sc_, y + 9)]), c["wet"], 'fill-opacity="0.6"')
     for (x, y, col) in [(560, 940, "#f2b632"), (578, 944, "#e05a4a"), (1040, 930, "#2ea0a0")]:
+        if night:
+            col = c["umb"][1]
         s.p(smooth_path([(x - 4, y), (x - 5, y - 60), (x, y - 70), (x + 5, y - 60), (x + 4, y)]), col)
     # an outrigger canoe drawn up on the sand
     s.p(smooth_path([(250, 1000), (380, 1004), (480, 996), (470, 1010), (262, 1012)]), c["canoe"])

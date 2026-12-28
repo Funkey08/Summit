@@ -1,0 +1,466 @@
+"""Grouse Mountain from Brockton Point, Stanley Park, across Burrard Inlet, as a golden-age travel poster
+(Canadian Pacific Vancouver posters).
+
+Run: GA_OUT=... nice uv run --with numpy --with pillow --with skia-python python grouse_mountain.py
+References: references/grouse-mountain/notes.md, ref-1/ref-2 (Vancouver Wharves: the yellow sulphur pile,
+conveyor galleries and a bulk carrier under the snowy North Shore; Crown Mountain's jagged top left of Grouse's
+rounded hump), ref-3/ref-4 (summer forest, houses climbing the lower slopes, the Lonsdale towers, float planes),
+ref-6 (the Brockton Point lawn and its conifers), _culture/notes.md (Brockton Point lighthouse, the totem poles,
+SeaBus, float planes, redcedar and Douglas-fir, bald eagle; forest green, sea grey-blue, cedar red).
+
+Skyline drawn from the notes' bearings (Crown 8.6 deg, Grouse 17.4, Fromme 25.7; Crown and Grouse both ~7 deg up)
+corrected against ref-1/ref-2: Crown is pushed back with haze so Grouse is the one focal point. Season: early
+winter, the top ~400 m frosted (ref-1, ref-2) so the dome carries the poster's purest white; lit ski runs at night.
+Scale: 1 m ~ 1.25 design px at the far shore (3 km): houses 8-10 px, Lonsdale towers 60-110 px.
+
+Moving elements are grouped with ids `motion-*` (clouds, boats, plane, eagle, gondola, glints, lights, stars).
+"""
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from poster import Svg, path, smooth_path, stars, cloud_mass, moon_path, rasterise, OUT  # noqa: E402
+from diamond_head import render_set  # noqa: E402  (writes app, app@2x and wallpaper)
+
+PEAK = "grouse-mountain"
+SHORE = 636.0
+WALL = 884.0
+
+CROWN = [(-20, 446), (60, 432), (150, 420), (230, 408), (290, 392), (340, 376), (378, 362), (398, 346), (408, 332),
+         (418, 344), (430, 340), (444, 326), (456, 318), (466, 328), (476, 322), (490, 336), (520, 352), (560, 372),
+         (610, 398), (670, 430), (730, 462), (790, 492), (840, 515)]
+GROUSE = [(560, 600), (640, 540), (700, 488), (760, 432), (820, 380), (876, 336), (930, 308), (972, 294),
+          (1000, 290), (1034, 291), (1080, 298), (1130, 312), (1190, 334), (1250, 356), (1310, 376), (1370, 400),
+          (1430, 430)]
+FROMME = [(1180, 420), (1250, 372), (1310, 348), (1370, 338), (1440, 334), (1520, 338), (1580, 346), (1620, 352)]
+
+
+def interp(pts, x):
+    if x <= pts[0][0]:
+        return pts[0][1]
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        if xa <= x <= xb:
+            return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
+    return pts[-1][1]
+
+
+PAL = {
+    "noon": dict(
+        sky=[(0, "#3c6eb4"), (0.6, "#7aa6d4"), (1, "#d4e2e8")], cloud=("#ffffff", "#c4d0e0"),
+        far="#7590ac", far_sh="#62809e", far_snow="#e4ecf4", far_snow_sh="#bccbdc",
+        fro="#4e6e78", fro_sh="#425e6c", fro_snow="#dce6ee",
+        gro="#2c4c48", gro_lit="#3c6458", gro_sh="#22403e", snow="#f8fafa", snow_sh="#c6d4e2", run="#eef2f2", frost="#8aa2ac",
+        bench="#2a4a3e", bench2="#22402f", tree="#1a3428", house="#d8d0bc", house_sh="#aca492", roof="#5a5450",
+        sulphur="#f0d860", sulphur_sh="#d4b440", steel="#6c8ca0", steel_dk="#4c6478", whf="#c8c4b8", whf_sh="#9c988c",
+        tower="#d6d4cc", tower_sh="#a8a8a4", hull="#26324a", hull_red="#a83a30", deck="#f2f0e6",
+        sea=[(0, "#4a6c86"), (0.4, "#3a5a78"), (1, "#28465e")], chop="#8eaac0",
+        wall="#9a988e", wall_sh="#7a786e", walk="#d8d0bc", lawn="#5a8a44", lawn2="#4a7a3a",
+        lh="#f6f4ee", lh_sh="#c8c8c4", lh_red="#c8392e", cedar="#2c4a2a", cedar_lit="#46683a", bark="#8a4a32",
+        ink="#1c2228", gondola="#c8392e", win=None),
+    "night": dict(
+        sky=[(0, "#060a22"), (0.6, "#16205a"), (1, "#2e3a78")], cloud=("#4a5290", "#2a306a"),
+        far="#2a3466", far_sh="#222a58", far_snow="#7a84bc", far_snow_sh="#5a6498",
+        fro="#18204a", fro_sh="#141c42", fro_snow="#6a74ac",
+        gro="#101838", gro_lit="#162048", gro_sh="#0c1430", snow="#b4bce6", snow_sh="#7e88c0", run="#fff8e0", frost="#3a4678",
+        bench="#0e1634", bench2="#0a122c", tree="#080e24", house="#1c2448", house_sh="#141a3a", roof="#10162e",
+        sulphur="#c89a48", sulphur_sh="#8a6a3a", steel="#2a3460", steel_dk="#1c2448", whf="#222a54", whf_sh="#181e44",
+        tower="#1e2650", tower_sh="#161c42", hull="#0c1028", hull_red="#2a1a30", deck="#2a3058",
+        sea=[(0, "#141e4c"), (0.4, "#101a44"), (1, "#0a1238")], chop="#3a4a84",
+        wall="#2c3058", wall_sh="#20244a", walk="#3e4270", lawn="#141e3a", lawn2="#101830",
+        lh="#6a70a4", lh_sh="#40467c", lh_red="#3a2440", cedar="#060a1c", cedar_lit="#0e1430", bark="#140e20",
+        ink="#06081a", gondola="#ffcf6a", win="#ffcf6a"),
+    "dusk": dict(
+        sky=[(0, "#33408c"), (0.5, "#8a78b4"), (0.85, "#eaa49a"), (1, "#f6cc9c")], cloud=("#ffd8c4", "#b888a8"),
+        far="#9a8cb4", far_sh="#7e74a0", far_snow="#f6d0d0", far_snow_sh="#c0a4c0",
+        fro="#5a5a80", fro_sh="#4c4c72", fro_snow="#ecc4c8",
+        gro="#363e5a", gro_lit="#4a4e6a", gro_sh="#2c3450", snow="#ffe4dc", snow_sh="#d4a8bc", run="#fff0e8", frost="#8a84a4",
+        bench="#303a4e", bench2="#283246", tree="#1e2634", house="#e8c8b0", house_sh="#b89c98", roof="#5a4650",
+        sulphur="#f4cc70", sulphur_sh="#d0a050", steel="#7a7c9c", steel_dk="#5a5c7c", whf="#d8b8a8", whf_sh="#a88c90",
+        tower="#e8c8b8", tower_sh="#b49ca4", hull="#2c2a44", hull_red="#9a4038", deck="#f4dccc",
+        sea=[(0, "#6a6a9a"), (0.4, "#4e5484"), (1, "#343c66")], chop="#b4a4c0",
+        wall="#9a8c90", wall_sh="#7a6c78", walk="#dcc4b4", lawn="#5a6a44", lawn2="#4a5a3c",
+        lh="#fbe8dc", lh_sh="#cfb4b4", lh_red="#c8463a", cedar="#2a3028", cedar_lit="#4a4a38", bark="#7a4434",
+        ink="#1e1c28", gondola="#d8463a", win="#ffd27a"),
+}
+
+
+def conifer(s, x, yb, h, col, lit=None, w=None):
+    """A Pacific conifer as a narrow spire with a drooping leader (hemlock / fir at distance)."""
+    w = w or h * 0.32
+    s.p(path([(x - w / 2, yb), (x - w * 0.12, yb - h * 0.55), (x - w * 0.28, yb - h * 0.5), (x, yb - h),
+              (x + w * 0.28, yb - h * 0.5), (x + w * 0.12, yb - h * 0.55), (x + w / 2, yb)]), col)
+    if lit:
+        s.p(path([(x, yb - h), (x + w * 0.28, yb - h * 0.5), (x + w * 0.12, yb - h * 0.55), (x + w / 2, yb), (x + w * 0.1, yb)]), lit)
+
+
+def build(mode, W, H):
+    c = PAL[mode]
+    night = mode == "night"
+    s = Svg(W, H)
+    s.rect(0, 0, W, SHORE + 2, s.vgrad(c["sky"], 0, SHORE))
+    if night:
+        moon = (1300, 140)
+        s.open_group('id="motion-stars"')
+        stars(s, random.Random(17), 280, 380, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80)
+        s.close_group()
+        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        s.circle(*moon, 38, "#fbf3d6")
+    s.open_group('id="motion-clouds"')
+    cloud_mass(s, 1360, 262, 300, 64, 4, c["cloud"][0], c["cloud"][1], light=1)
+    s.close_group()
+
+    # ---------------- Crown Mountain and the Capilano side: far, hazy, a jagged snowy top (the Camel at its left)
+    s.p(path(CROWN + [(860, SHORE), (-20, SHORE)]), c["far"])
+    cr = s.clip(path(CROWN + [(860, SHORE), (-20, SHORE)]))
+    s.add(f'<g clip-path="url(#{cr})">')
+    snow_top = [(x, y - 4) for x, y in CROWN if 300 <= x <= 620]
+    g = random.Random(3)
+    snow_bot = [(x, y + 14 + 16 * math.exp(-((x - 450) / 80.0) ** 2) + g.uniform(-3, 3)) for x, y in snow_top[::-1]]
+    s.p(path(snow_top + snow_bot), c["far_snow"])
+    # rock of the Camel and Crown's summit block, shaded faces turned west (light from the south-west, right)
+    s.p(path([(408, 332), (400, 350), (386, 372), (398, 372), (412, 352), (418, 344)]), c["far_sh"])
+    s.p(path([(456, 318), (448, 340), (436, 366), (452, 366), (462, 340), (466, 328)]), c["far_sh"])
+    # (the flank shade planes were dropped: on a far hazy ridge they read as ski-run stripes)
+    s.add("</g>")
+
+    # ---------------- Mount Fromme (right, a broad flat-topped forest ridge, mid haze)
+    fro = FROMME + [(1620, SHORE), (1180, SHORE)]
+    s.p(path(fro), c["fro"])
+    fc = s.clip(path(fro))
+    s.add(f'<g clip-path="url(#{fc})">')
+    s.p(smooth_path([(x, y - 3) for x, y in FROMME[1:]] + [(x, y + 18 + 8 * math.sin(x / 37.0)) for x, y in FROMME[1:][::-1]]),
+        c["fro_snow"])
+    for x in [1290, 1380, 1470, 1550]:
+        s.p(path([(x, interp(FROMME, x) + 10), (x + 10, interp(FROMME, x) + 10), (x - 30, SHORE), (x - 70, SHORE)]), c["fro_sh"])
+    s.add("</g>")
+
+    # ---------------- Grouse: the rounded hump, frosted forest on top, ski runs, gondola, the turbine
+    gro = GROUSE + [(1450, SHORE), (540, SHORE)]
+    s.p(path(gro), c["gro"])
+    gc = s.clip(path(gro))
+    s.add(f'<g clip-path="url(#{gc})">')
+    # broad lit face to the right of the summit fall line, spur shadows to the left (light from the right)
+    s.p(smooth_path([(1000, 292), (1120, 310), (1260, 360), (1420, 440), (1440, SHORE), (1060, SHORE), (1010, 470)]), c["gro_lit"])
+    for (xt, xb_, w) in [(840, 700, 60), (930, 840, 46), (1160, 1110, 50)]:
+        s.p(smooth_path([(xt, interp(GROUSE, xt) + 30), (xt + 14, interp(GROUSE, xt) + 40), (xb_ + w * 0.4, SHORE),
+                         (xb_ - w * 0.6, SHORE)]), c["gro_sh"])
+    # the frosted top: rime and snow on the trees over the top ~300 m -- a pale cap whose lower edge breaks into
+    # stands of frosted firs (rows of small spires, thinning downward), not a white blanket
+    sr = random.Random(11)
+    capt = [(x, interp(GROUSE, x) - 4) for x in range(640, 1441, 8)]
+    capd = {}
+    capb = []
+    for x, y in capt[::-1]:
+        d = 62 * math.exp(-((x - 1000) / 260.0) ** 2) + 16 + 5 * math.sin(x / 29.0) + sr.uniform(-2, 2)
+        capd[x] = d
+        capb.append((x, y + 4 + d))
+    s.p(path(capt + capb), c["snow"])
+    # shade on the cap left of the summit (the spur faces turned away from the sun)
+    s.p(path([(1000, 290), (960, 298), (900, 324), (840, 360), (780, 404), (740, 440), (700, 470), (760, 470),
+              (830, 410), (900, 370), (960, 336), (990, 310)]), c["snow_sh"])
+    # frosted firs: spires in the cap's lower half and a scatter of rimed spires below its edge
+    for x, y in capt[1:-1]:
+        d = capd.get(x, 30)
+        for k in range(3):
+            yy = y + 4 + d * sr.uniform(0.45, 1.0)
+            conifer(s, x + sr.uniform(-4, 4), yy + 3, sr.uniform(8, 13), c["frost"])
+        if sr.random() < 0.5:
+            yy = y + 4 + d + sr.uniform(4, 22)
+            conifer(s, x + sr.uniform(-4, 4), yy, sr.uniform(8, 12), c["snow_sh"])
+    # ski runs: three long straight-sided cuts from the cap down through the forest, square feet
+    for (xt, xb_, yb_, w) in [(975, 930, 486, 11), (1030, 1040, 500, 9), (1090, 1130, 470, 8)]:
+        yt = interp(GROUSE, xt) + 20
+        s.p(path([(xt - w * 0.5, yt), (xt + w * 0.5, yt), (xb_ + w * 0.6, yb_), (xb_ - w * 0.6, yb_)]), c["run"])
+        if night:
+            s.p(path([(xt - w * 1.3, yt), (xt + w * 1.3, yt), (xb_ + w * 1.6, yb_), (xb_ - w * 1.6, yb_)]),
+                "#fff2c0", 'fill-opacity="0.22"')
+    s.add("</g>")
+    # Eye of the Wind on the summit (65 m at 9.9 km ~ 19 px) and the Skyride
+    tx, ty = 1012, interp(GROUSE, 1012)
+    s.p(path([(tx - 1.6, ty + 2), (tx + 1.6, ty + 2), (tx + 0.9, ty - 18), (tx - 0.9, ty - 18)]), "#f4f4f0" if not night else "#c8ccf0")
+    for a in (90, 210, 330):
+        r_ = math.radians(a)
+        s.p(path([(tx, ty - 18), (tx + 10 * math.cos(r_) + 1, ty - 18 - 10 * math.sin(r_)), (tx + 10 * math.cos(r_) - 1, ty - 18 - 10 * math.sin(r_))]),
+            "#f4f4f0" if not night else "#c8ccf0")
+    if night:
+        s.circle(tx, ty - 18, 3, "#ff6a5a")
+    s.open_group('id="motion-gondola"')
+    s.add(f'<path d="M905,560 L986,{interp(GROUSE, 986) + 8:.1f}" stroke="{c["ink"] if not night else "#5a6098"}" stroke-width="1.4" fill="none"/>')
+    for t in (0.35, 0.7):
+        gx_, gy_ = 905 + (986 - 905) * t, 560 + (interp(GROUSE, 986) + 8 - 560) * t
+        s.rect(gx_ - 3.5, gy_ + 1, 7, 6, c["gondola"])
+    s.close_group()
+
+    # ---------------- the North Shore benches: houses among conifers on stepped tiers, thinning upward
+    bench = [(x, 556 + 14 * math.sin(x / 140.0) + 8 * math.sin(x / 53.0)) for x in range(-20, 1641, 20)]
+    s.p(smooth_path(bench + [(1640, SHORE), (-20, SHORE)]), c["bench"])
+    hr = random.Random(21)
+    for tier, (y0, dens) in enumerate([(612, 0.85), (596, 0.7), (580, 0.5), (566, 0.3)]):
+        x = -10.0
+        while x < 1610:
+            run = hr.uniform(40, 140)
+            if hr.random() < dens and not (230 < x < 430 and tier < 2):
+                xx = x
+                while xx < x + run:
+                    yb = y0 + 3 * math.sin(xx / 61.0) + interp(bench, xx) - 556
+                    w, h = hr.uniform(8, 11), hr.uniform(5, 7)
+                    s.rect(xx, yb - h, w * 0.7, h, c["house"])
+                    s.rect(xx + w * 0.7, yb - h, w * 0.3, h, c["house_sh"])
+                    s.p(path([(xx - 1, yb - h), (xx + w / 2, yb - h - 3.5), (xx + w + 1, yb - h)]), c["roof"])
+                    if night and hr.random() < 0.7:
+                        s.rect(xx + 2, yb - h + 2, 3, 2.2, c["win"])
+                    xx += w + hr.uniform(2, 9)
+            # trees in the gaps and behind each tier
+            for k in range(int(run / 14)):
+                tx_ = x + hr.uniform(0, run)
+                yb = y0 + interp(bench, tx_) - 556 - 3
+                conifer(s, tx_, yb + 2, hr.uniform(12, 22), c["tree"], c["bench2"] if not night else None)
+            x += run + hr.uniform(10, 60)
+
+    # ---------------- the waterfront: Vancouver Wharves (left), St Paul's, warehouses, the Lonsdale towers (right)
+    s.rect(-10, SHORE - 14, W + 20, 16, c["whf_sh"])
+    # sulphur pile and conveyor galleries on trestles (ref-1)
+    s.p(smooth_path([(250, SHORE - 6), (300, SHORE - 34), (330, SHORE - 50), (360, SHORE - 50), (392, SHORE - 30), (440, SHORE - 6)]), c["sulphur"])
+    s.p(path([(345, SHORE - 50), (360, SHORE - 50), (392, SHORE - 30), (440, SHORE - 6), (380, SHORE - 6)]), c["sulphur_sh"])
+    for (xa, ya, xb, yb) in [(120, SHORE - 30, 330, SHORE - 64), (330, SHORE - 64, 470, SHORE - 64), (200, SHORE - 44, 280, SHORE - 74)]:
+        s.p(path([(xa, ya), (xb, yb), (xb, yb + 4), (xa, ya + 4)]), c["steel"])
+    for x in (150, 220, 330, 400, 470):
+        s.rect(x - 1.5, SHORE - 64 + (330 - min(x, 330)) * 0.15, 3, 60, c["steel_dk"])
+    s.rect(458, SHORE - 80, 14, 76, c["steel_dk"])  # loading tower
+    # warehouses and sheds: long low flat facades in two tones
+    wr = random.Random(8)
+    x = 480.0
+    while x < 1320:
+        w, h = wr.uniform(30, 70), wr.uniform(9, 16)
+        s.rect(x, SHORE - 6 - h, w * 0.78, h, c["whf"])
+        s.rect(x + w * 0.78, SHORE - 6 - h, w * 0.22, h, c["whf_sh"])
+        if night and wr.random() < 0.6:
+            s.rect(x + 4, SHORE - 6 - h * 0.6, w * 0.4, 2.4, c["win"])
+        x += w + wr.uniform(6, 30)
+    # St Paul's church (Ustlawn): white facade, two spires
+    chx = 690
+    s.rect(chx, SHORE - 30, 34, 24, "#f4f2ea" if not night else "#2a3060")
+    for sx_ in (chx + 2, chx + 26):
+        s.rect(sx_, SHORE - 46, 6, 40, "#f4f2ea" if not night else "#2a3060")
+        s.p(path([(sx_ - 1, SHORE - 46), (sx_ + 3, SHORE - 62), (sx_ + 7, SHORE - 46)]), c["roof"])
+    s.p(path([(chx, SHORE - 30), (chx + 17, SHORE - 40), (chx + 34, SHORE - 30)]), c["roof"])
+    # the Lonsdale towers at the right edge (40-95 m: 50-110 px), in front of the benches' houses
+    tr = random.Random(5)
+    for (x, w, h) in [(1312, 24, 70), (1340, 30, 104), (1376, 22, 82), (1402, 28, 92), (1436, 22, 60), (1462, 30, 76)]:
+        s.rect(x, SHORE - 8 - h, w * 0.3, h, c["tower_sh"])
+        s.rect(x + w * 0.3, SHORE - 8 - h, w * 0.7, h, c["tower"])
+        s.rect(x - 1, SHORE - 10 - h, w + 2, 3, c["tower"])
+        for yy in range(int(SHORE - 8 - h + 5), int(SHORE - 12), 6):
+            if night:
+                if tr.random() < 0.7:
+                    s.rect(x + w * 0.35, yy, w * 0.58, 2.2, c["win"], f'fill-opacity="{tr.uniform(0.7, 1):.2f}"')
+            else:
+                s.rect(x + w * 0.36, yy, w * 0.56, 2.0, c["tower_sh"], 'fill-opacity="0.5"')
+    if night:
+        # floodlit terminal: an amber glow over the wharves
+        s.circle(330, SHORE - 30, 140, s.rgrad([(0, "#ffb060", 0.45), (1, "#ffb060", 0)], 330, SHORE - 30, 140))
+        lr = random.Random(9)
+        for k in range(26):
+            s.circle(lr.uniform(110, 480), SHORE - lr.uniform(10, 80), 1.6, "#ffd890")
+
+    # ---------------- Burrard Inlet
+    s.rect(0, SHORE, W, H - SHORE, s.vgrad(c["sea"], SHORE, WALL))
+    cr_ = random.Random(31)
+    for i in range(30):
+        y = SHORE + 8 + (i ** 1.35) * 3.4
+        if y > WALL - 8:
+            break
+        x0 = cr_.uniform(-40, 1560)
+        w = cr_.uniform(40, 170) * (1 + i / 14)
+        s.rect(x0, y, w, 1.6 + i * 0.06, c["chop"], 'fill-opacity="0.3"')
+    # bulk carrier loading at the wharves (200 m ~ 250 px), hull dark over red boot-top
+    s.open_group('id="motion-boats"')
+    s.p(path([(-30, SHORE - 18), (250, SHORE - 18), (262, SHORE - 8), (250, SHORE + 6), (-30, SHORE + 6)]), c["hull"])
+    s.rect(-30, SHORE + 1, 286, 5, c["hull_red"])
+    s.rect(180, SHORE - 44, 40, 26, c["deck"])
+    s.rect(194, SHORE - 56, 8, 12, c["hull_red"])
+    for x in (30, 80, 130):
+        s.p(path([(x, SHORE - 18), (x + 2, SHORE - 18), (x + 18, SHORE - 48), (x + 16, SHORE - 48)]), c["steel_dk"])
+    # SeaBus crossing (34 m at ~1 km: 70 px): the low white double-ended ferry
+    sbx, sby = 1120, 678
+    s.p(smooth_path([(sbx - 40, sby), (sbx + 40, sby), (sbx + 36, sby + 8), (sbx - 36, sby + 8)]), c["deck"] if not night else "#3a4070")
+    s.rect(sbx - 30, sby - 9, 60, 9, c["deck"] if not night else "#2a3060")
+    s.rect(sbx - 30, sby - 6, 60, 3, "#2a3a58" if not night else c["win"])
+    s.p(smooth_path([(sbx - 52, sby + 8), (sbx + 50, sby + 9), (sbx, sby + 12)]), c["chop"], 'fill-opacity="0.6"')
+    # sailboat nearer (mast 15 m at ~350 m: ~120 px)
+    bx, by = 470, 780
+    s.p(smooth_path([(bx - 40, by), (bx + 46, by - 2), (bx + 36, by + 12), (bx - 32, by + 12)]), c["deck"] if not night else "#2a3060")
+    s.rect(bx - 1, by - 122, 2.4, 122, c["ink"])
+    s.p(path([(bx + 2, by - 118), (bx + 50, by - 8), (bx + 2, by - 8)]), c["deck"] if not night else "#3a4070")
+    s.p(path([(bx - 2, by - 110), (bx - 36, by - 10), (bx - 2, by - 10)]), "#c8392e" if not night else "#2a2a54")
+    if night:
+        s.circle(bx, by - 122, 2.2, "#ff6a5a")
+    s.close_group()
+    if not night:
+        # a Harbour Air Beaver taking off toward Coal Harbour, spray at its floats
+        s.open_group('id="motion-plane"')
+        px_, py_ = 860, 706
+        s.p(smooth_path([(px_ - 44, py_ - 14), (px_ + 30, py_ - 16), (px_ + 42, py_ - 12), (px_ + 30, py_ - 6), (px_ - 40, py_ - 8)]), "#f4f2ea")
+        s.rect(px_ - 50, py_ - 26, 100, 5, "#2a5a8a")
+        s.p(path([(px_ - 44, py_ - 14), (px_ - 52, py_ - 30), (px_ - 44, py_ - 30), (px_ - 34, py_ - 14)]), "#2a5a8a")
+        s.rect(px_ - 30, py_ - 16, 50, 3, "#e8b832")
+        for dx in (-20, 20):
+            s.rect(px_ + dx - 1, py_ - 8, 2, 6, c["ink"])
+        s.p(smooth_path([(px_ - 40, py_ - 2), (px_ + 36, py_ - 2), (px_ + 30, py_ + 2), (px_ - 34, py_ + 2)]), c["ink"])
+        s.p(smooth_path([(px_ - 90, py_ + 2), (px_ - 30, py_ - 4), (px_ + 40, py_ + 2), (px_ - 20, py_ + 6)]), "#ffffff", 'fill-opacity="0.8"')
+        s.close_group()
+    else:
+        s.open_group('id="motion-glints"')
+        moon_path(s, 1300, SHORE + 6, WALL - 6, 22, 130, "#f3e3ae", 0.6, random.Random(93))
+        gl = random.Random(4)
+        for k in range(90):  # shore lights trembling on the inlet
+            x = gl.uniform(0, 1500)
+            y = SHORE + 4 + gl.random() ** 1.8 * 110
+            col = "#ffb060" if x < 480 else c["win"]
+            s.rect(x, y, gl.uniform(3, 9), 1.8, col, f'fill-opacity="{0.6 - 0.4 * (y - SHORE) / 120:.2f}"')
+        s.close_group()
+
+    # a bald eagle soaring and gulls (day)
+    if not night:
+        s.open_group('id="motion-eagle"')
+        ex, ey = 1160, 170
+        s.p(f"M{ex - 46},{ey + 6} Q{ex - 22},{ey - 10} {ex},{ey} Q{ex + 22},{ey - 10} {ex + 46},{ey + 6} "
+            f"Q{ex + 22},{ey - 2} {ex},{ey + 6} Q{ex - 22},{ey - 2} {ex - 46},{ey + 6} Z", "#2a221c")
+        s.circle(ex, ey - 1, 4, "#f4f2ea")
+        s.p(path([(ex - 5, ey + 5), (ex + 5, ey + 5), (ex, ey + 14)]), "#f4f2ea")
+        for (gx, gy, k) in [(600, 760, 1.0), (640, 740, 0.8), (1000, 800, 1.2)]:
+            s.add(f'<path d="M{gx - 9 * k},{gy} Q{gx - 4 * k},{gy - 5 * k} {gx},{gy} Q{gx + 4 * k},{gy - 5 * k} {gx + 9 * k},{gy}" '
+                  f'stroke="#f4f4f0" stroke-width="{2.2 * k:.1f}" fill="none" stroke-linecap="round"/>')
+        s.close_group()
+
+    # ---------------- the seawall (granite blocks), the path and the Brockton Point lawn
+    s.rect(0, WALL, W, 26, c["wall"])
+    s.rect(0, WALL, W, 4, c["wall_sh"])
+    br = random.Random(2)
+    x = 0
+    while x < W:
+        x += br.uniform(60, 110)
+        s.rect(x, WALL + 6, 2.4, 20, c["wall_sh"])
+    s.rect(0, WALL + 26, W, 22, c["walk"])
+    s.p(smooth_path([(-10, WALL + 48), (600, WALL + 50), (1200, WALL + 46), (1610, WALL + 50)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["lawn"])
+    s.p(smooth_path([(-10, 990), (800, 1000), (1610, 984)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["lawn2"])
+    # cyclists and walkers on the seawall path
+    if not night:
+        for (x, col) in [(560, "#c8392e"), (760, "#2a5a8a"), (980, "#e8b832")]:
+            yb = WALL + 42
+            s.circle(x - 9, yb - 4, 5, "none", f'stroke="{c["ink"]}" stroke-width="1.6"')
+            s.circle(x + 9, yb - 4, 5, "none", f'stroke="{c["ink"]}" stroke-width="1.6"')
+            s.p(path([(x - 4, yb - 6), (x + 4, yb - 6), (x + 2, yb - 22), (x - 2, yb - 22)]), col)
+            s.circle(x, yb - 26, 3.5, "#8a5a3a")
+
+    # Canada geese grazing on the lawn and a park bench (day); the lawn stays calm along the foot
+    if not night:
+        gg = random.Random(6)
+        for (x, y, k) in [(420, 968, 1.0), (452, 974, 1.1), (486, 966, 0.95), (760, 980, 1.15), (800, 972, 1.0)]:
+            fl = 1 if gg.random() < 0.5 else -1
+            s.p(smooth_path([(x - 12 * k, y), (x - 4 * k, y - 7 * k), (x + 10 * k, y - 6 * k), (x + 14 * k, y - 1), (x, y + 3 * k)]), "#7a6a58")
+            s.p(smooth_path([(x - 6 * k, y - 3 * k), (x + 6 * k, y - 5 * k), (x + 12 * k, y - 1), (x, y + 1)]), "#5a4c40")
+            hx = x - fl * 12 * k
+            s.p(path([(hx - 1.6 * k, y - 4 * k), (hx + 1.6 * k, y - 4 * k), (hx + fl * -2 * k + 1.6 * k, y - 18 * k), (hx + fl * -2 * k - 1.6 * k, y - 18 * k)]), "#1c1c22")
+            s.circle(hx - fl * 2 * k, y - 19 * k, 3 * k, "#1c1c22")
+            s.rect(hx - fl * 2 * k - 2 * k, y - 19 * k, 4 * k, 2 * k, "#f4f2ea")
+            s.rect(x - 1, y + 2, 2, 5 * k, "#1c1c22")
+        bx_ = 620
+        s.rect(bx_ - 40, 958, 80, 6, "#7a5a3a")
+        s.rect(bx_ - 40, 944, 80, 5, "#7a5a3a")
+        for lx_ in (bx_ - 34, bx_ + 30):
+            s.rect(lx_, 964, 4, 14, "#3a3a3a")
+        for (px2, col) in [(bx_ - 16, "#c8392e"), (bx_ + 12, "#2a5a8a")]:
+            s.p(path([(px2 - 7, 958), (px2 + 7, 958), (px2 + 6, 930), (px2 - 6, 930)]), col)
+            s.circle(px2, 924, 6, "#8a5a3a")
+
+    # Brockton Point lighthouse (10.5 m): a square white tower on an arch over the path, red lantern
+    lx, ly = 250, WALL + 26
+    s.rect(lx - 26, ly - 70, 52, 70, c["lh"])
+    s.rect(lx - 26, ly - 70, 14, 70, c["lh_sh"])
+    s.p(f"M{lx - 14},{ly} L{lx - 14},{ly - 30} Q{lx},{ly - 46} {lx + 14},{ly - 30} L{lx + 14},{ly} Z", c["ink"] if not night else "#0a0c20")
+    s.rect(lx - 18, ly - 150, 36, 80, c["lh"])
+    s.rect(lx - 18, ly - 150, 10, 80, c["lh_sh"])
+    s.rect(lx - 24, ly - 156, 48, 6, c["lh_red"])
+    s.rect(lx - 10, ly - 178, 20, 22, c["lh_red"])
+    s.rect(lx - 6, ly - 174, 12, 10, "#f4f0e0" if not night else "#2a2c58")
+    s.p(path([(lx - 12, ly - 178), (lx, ly - 190), (lx + 12, ly - 178)]), c["lh_red"])
+
+    # the totem poles on the lawn: carved red cedar, black/red/turquoise formline, thunderbird wings on top
+    for (x, h, w, seed) in [(1150, 310, 36, 1), (1250, 260, 30, 2)]:
+        yb = 1000
+        tr2 = random.Random(seed)
+        s.rect(x - w / 2, yb - h, w, h, c["bark"] if not night else "#1a1430")
+        seg = h / 4.4
+        wood = c["bark"] if not night else "#1a1430"
+        blk = "#1c1c22" if not night else "#06081a"
+        red = "#c8392e" if not night else "#2a1a38"
+        teal = "#2a8a8a" if not night else "#16244a"
+        eye_w = "#f4f0e0" if not night else "#3a3c6c"
+        for k in range(4):
+            y0 = yb - h + 18 + k * seg
+            kind = (k + seed) % 3
+            # brows: black U-forms; eyes: black ovoids with a pale inner ovoid; then a beak, a nose or a mouth
+            for ex_ in (-1, 1):
+                ex = x + ex_ * w * 0.24
+                s.p(f"M{ex - w * 0.22:.1f},{y0 + seg * 0.2:.1f} Q{ex:.1f},{y0 + seg * 0.04:.1f} {ex + w * 0.22:.1f},{y0 + seg * 0.2:.1f} "
+                    f"L{ex + w * 0.22:.1f},{y0 + seg * 0.26:.1f} Q{ex:.1f},{y0 + seg * 0.12:.1f} {ex - w * 0.22:.1f},{y0 + seg * 0.26:.1f} Z", blk)
+                s.p(f"M{ex - w * 0.2:.1f},{y0 + seg * 0.36:.1f} Q{ex:.1f},{y0 + seg * 0.24:.1f} {ex + w * 0.2:.1f},{y0 + seg * 0.36:.1f} "
+                    f"Q{ex:.1f},{y0 + seg * 0.48:.1f} {ex - w * 0.2:.1f},{y0 + seg * 0.36:.1f} Z", blk)
+                s.circle(ex, y0 + seg * 0.36, w * 0.08, eye_w)
+            if kind == 0:   # raven / eagle: a beak
+                s.p(path([(x - w * 0.14, y0 + seg * 0.45), (x + w * 0.14, y0 + seg * 0.45), (x + w * 0.05, y0 + seg * 0.82), (x - w * 0.05, y0 + seg * 0.82)]), red)
+            elif kind == 1:  # bear: a broad nose and a mouth of teeth
+                s.rect(x - w * 0.16, y0 + seg * 0.46, w * 0.32, seg * 0.12, teal)
+                s.rect(x - w * 0.36, y0 + seg * 0.66, w * 0.72, seg * 0.14, blk)
+                s.rect(x - w * 0.28, y0 + seg * 0.69, w * 0.56, seg * 0.05, eye_w)
+            else:           # human / frog: a red mouth
+                s.rect(x - w * 0.3, y0 + seg * 0.66, w * 0.6, seg * 0.1, red)
+            # the figure's arms/paws on its sides, painted teal
+            s.rect(x - w / 2, y0 + seg * 0.82, w * 0.22, seg * 0.12, teal)
+            s.rect(x + w / 2 - w * 0.22, y0 + seg * 0.82, w * 0.22, seg * 0.12, teal)
+        _ = wood
+        wing = "#1c1c22" if not night else "#0c0c20"
+        s.p(path([(x - w / 2, yb - h + 10), (x - w * 2.2, yb - h - 4), (x - w * 2.0, yb - h + 8), (x - w / 2, yb - h + 22)]), wing)
+        s.p(path([(x + w / 2, yb - h + 10), (x + w * 2.2, yb - h - 4), (x + w * 2.0, yb - h + 8), (x + w / 2, yb - h + 22)]), wing)
+        s.p(path([(x - w * 0.4, yb - h), (x, yb - h - 16), (x + w * 0.4, yb - h)]), "#c8392e" if not night else "#2a1a38")
+
+    # ---------------- framing at the right: a western redcedar, fluted reddish trunk, drooping J-shaped sprays
+    cx = 1560
+    s.p(path([(cx - 34, H + 10), (cx - 20, 700), (cx - 12, 200), (cx - 6, -10), (cx + 6, -10), (cx + 14, 200), (cx + 26, 700), (cx + 44, H + 10)]), c["bark"])
+    s.p(path([(cx - 8, H + 10), (cx - 4, 400), (cx, -10), (cx + 3, -10), (cx + 4, 400), (cx + 8, H + 10)]), c["cedar"], 'fill-opacity="0.35"')
+    sp = random.Random(13)
+    y = -30.0
+    k = 0
+    while y < 700:
+        L = 90 + min(k, 8) * 16 + sp.uniform(-30, 30)
+        for side in (-1, 1):
+            if side == 1 and sp.random() < 0.45:
+                continue
+            Lk = L * (1.0 if side == -1 else sp.uniform(0.35, 0.55))
+            thk = sp.uniform(0.65, 1.35)
+            droop = sp.uniform(0.12, 0.32)
+            # a J spray: the branch droops from the trunk and its tip turns up; foliage hangs under it in a
+            # fringe of broad scallops (>= 18 px), with a lit band along the top edge
+            n_ = 14
+            top, bot, lit = [], [], []
+            for i in range(n_ + 1):
+                u = i / n_
+                xx = cx + side * Lk * u
+                yt_ = y + Lk * droop * math.sin(math.pi * u * 0.85) - 16 * u ** 4
+                th = (14 + 24 * math.sin(math.pi * min(1.0, u * 1.1))) * thk + 4
+                sc = 7 * abs(math.sin(u * Lk / 22.0 * math.pi))
+                top.append((xx, yt_))
+                bot.append((xx, yt_ + th + sc))
+                lit.append((xx, yt_ + 6 + 3 * math.sin(u * 5)))
+            s.p(path(top + bot[::-1]), c["cedar"])
+            s.p(path(top + lit[::-1]), c["cedar_lit"])
+        y += sp.uniform(46, 78)
+        k += 1
+    return s.text()
+
+
+if __name__ == "__main__":
+    render_set(build, PEAK)
