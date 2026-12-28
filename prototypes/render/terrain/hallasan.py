@@ -37,7 +37,7 @@ FRAME = dict(fov=13.0, exag=1.0, summit_x=0.645, summit_y=0.33, dmax_km=40, d0=3
 
 LAND = dict(
     treeline=2100, forest_slope=60,
-    grass_slope=7, grass_below=620,                 # the tableland's pastures (straw in December)
+    grass_slope=7, grass_below=620, grass_rock_below=650,  # steeper tableland bits are pasture too, not rock;                # the tableland's pastures (straw in December)
     snow=dict(line=1400, amp=60, wavelength_m=1400, slope_lo=30, slope_max=55, slope_m_per_deg=10,
               sun_az=200, aspect_m=60, seed=7),
     haze_km=[4.0, 9.0, 14.0], lake_tol=1.0, lake_max_m=10, mode=9, min_area=900,
@@ -45,6 +45,7 @@ LAND = dict(
     # broad faces: vote the light over a wide window on every material (no radial gully fan)
     tone_smooth=dict(k=0.06, mats=[T.SNOW, T.FOREST, T.GRASS, T.ROCK]),
     shade_clean=dict(area=0.01, lit_area=0.004),
+    flat_tone={T.GRASS: 1},                          # calm straw pastures: the batdam walls carry the structure
 )
 
 # named ramps, hue-shifted toward the photos by name
