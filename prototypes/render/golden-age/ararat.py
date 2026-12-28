@@ -27,7 +27,7 @@ PAL = {
         snow="#fbfaf5", snow_mid="#dfe6f2", snow_sh="#a9b6d8",
         rock_hi="#a8826c", rock="#8a6a62", rock_mid="#74585a", rock_sh="#5a4a5e", rib="#4c3e54",
         haze="#9c8ea8", haze2="#b4a9b8",
-        plain_far="#a7ab7a", plain="#8f9a52", field=["#b9a85a", "#7d8c46", "#a89850", "#6f8040"],
+        plain_far="#a7ab7a", plain="#8f9a52", field=["#b9a85a", "#7d8c46", "#a89850", "#6f8040", "#cdb878"],
         poplar="#3e5a32", poplar_sh="#2c4228",
         hill="#b8955e", hill_sh="#8c6a48", hill_dk="#6a4e3c", ledge="#d2b27a",
         stone="#c49a6c", stone_sh="#8e6a50", stone_dk="#6e5040", roof_c="#7e5e4a", slit="#3a2a26",
@@ -43,7 +43,7 @@ PAL = {
         snow="#dfe4fa", snow_mid="#aeb6e2", snow_sh="#7a82bc",
         rock_hi="#565686", rock="#3a3660", rock_mid="#2e2c54", rock_sh="#23224a", rib="#1c1c40",
         haze="#2a2c5a", haze2="#303466",
-        plain_far="#1e2450", plain="#1a2048", field=["#20264e", "#181e44", "#1e2450", "#161c40"],
+        plain_far="#1e2450", plain="#1a2048", field=["#20264e", "#181e44", "#1e2450", "#161c40", "#262c58"],
         poplar="#0e1230", poplar_sh="#0a0d26",
         hill="#3a3660", hill_sh="#2a2850", hill_dk="#1c1c3e", ledge="#4a4670",
         stone="#c08a52", stone_sh="#7a5a48", stone_dk="#3a3050", roof_c="#5a4048", slit="#ffd27a",
@@ -59,7 +59,7 @@ PAL = {
         snow="#ffe0c8", snow_mid="#f4c0b0", snow_sh="#b496c4",
         rock_hi="#d08a6c", rock="#b0705e", rock_mid="#8e5a5a", rock_sh="#6a4a62", rib="#563c58",
         haze="#8a6a8e", haze2="#a8849e",
-        plain_far="#9a7a6e", plain="#7a6a52", field=["#a8804e", "#6e6a42", "#98724a", "#62603e"],
+        plain_far="#9a7a6e", plain="#7a6a52", field=["#a8804e", "#6e6a42", "#98724a", "#62603e", "#b8905e"],
         poplar="#3a3a3a", poplar_sh="#2a2a30",
         hill="#b07850", hill_sh="#7e5444", hill_dk="#5a3c3c", ledge="#d8a070",
         stone="#c88a60", stone_sh="#7e5650", stone_dk="#5a3c44", roof_c="#704a48", slit="#ffd27a",
@@ -271,7 +271,7 @@ def build(mode, W, H):
         x = -30 - fr.uniform(0, 80)
         while x < 1650:
             w = fr.uniform(220, 480) * (1 + (y - HORIZON) / 120)
-            s.rect(x, y, w - 2, h, c["field"][(row + int(x / 97)) % 4])
+            s.rect(x, y, w - 2, h, c["field"][(row + int(x / 97)) % 5])
             x += w
         y += h + 1.2
         row += 1

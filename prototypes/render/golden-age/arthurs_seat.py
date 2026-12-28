@@ -29,7 +29,7 @@ PAL = {
         stone="#b8a27a", stone_sh="#8a7658", stone_dk="#6a5a48", slate="#5a6270", slate_sh="#454c5a",
         chimney="#8a7258", win="#3a3e48", lit=None, white="#f2efe6", white_sh="#c8ccd4",
         tree="#4e6a34", tree_sh="#364c28", tree2="#6a7a38", trunk="#4a3a2e",
-        parapet="#c4ae84", parapet_sh="#94805e", rail="#2a2a2e",
+        parapet="#c4ae84", parapet_sh="#94805e", rail="#2a2a2e", setts="#7a6c5a",
         cloud=("#ffffff", "#c8d0dc"), gull="#f4f4f0", gull_dk="#3a3a40", flag=("#1a4fa0", "#ffffff"),
         person=["#2a3a6a", "#8a2a2a", "#3a5a3a"], skin="#d8a888", light="left"),
     "night": dict(
@@ -40,7 +40,7 @@ PAL = {
         stone="#5c5a7e", stone_sh="#3c3a60", stone_dk="#24243e", slate="#262a50", slate_sh="#1a1c3c",
         chimney="#33335a", win="#2a2c4a", lit="#ffcf6a", white="#9aa0c8", white_sh="#5a6090",
         tree="#1e2448", tree_sh="#11142e", tree2="#272e58", trunk="#0e1028",
-        parapet="#62628a", parapet_sh="#40406a", rail="#0a0a1a",
+        parapet="#62628a", parapet_sh="#40406a", rail="#0a0a1a", setts="#2c2c50",
         cloud=("#4a5288", "#2a3062"), gull="#8a90b8", gull_dk="#1a1a30", flag=("#1a2a5a", "#8a90b8"),
         person=["#141430", "#1a1430", "#141a30"], skin="#4a4060", light="right"),
     "dusk": dict(
@@ -51,7 +51,7 @@ PAL = {
         stone="#c09a78", stone_sh="#7e6458", stone_dk="#5a4448", slate="#4a4a62", slate_sh="#3a3a52",
         chimney="#7a5a50", win="#3a3040", lit="#ffd27a", white="#f4d8c8", white_sh="#b8a0b0",
         tree="#4a5030", tree_sh="#343a28", tree2="#6a6030", trunk="#3a2a28",
-        parapet="#c8a07c", parapet_sh="#8a6a5a", rail="#2a1e24",
+        parapet="#c8a07c", parapet_sh="#8a6a5a", rail="#2a1e24", setts="#6a5050",
         cloud=("#ffd8c0", "#b08ab0"), gull="#ffe8d8", gull_dk="#3a2a30", flag=("#1a4fa0", "#ffffff"),
         person=["#2a3a6a", "#8a2a2a", "#3a5a3a"], skin="#c09078", light="right"),
 }
@@ -317,6 +317,7 @@ def build(mode, W, H):
     crowns(790, -20, 1660, 34, 3, c["tree"], c["tree_sh"])
     # the road and its parapet (calm foot)
     s.rect(-30, 900, 1700, 140, c["parapet_sh"])
+    s.rect(-30, 936, 1700, 110, c["setts"])  # the setts of Regent Road below the pavement (one calm band)
     s.rect(-30, 860, 1700, 44, c["parapet"])
     s.rect(-30, 860, 1700, 8, c["parapet_sh"])
     for k in range(0, 1700, 90):
