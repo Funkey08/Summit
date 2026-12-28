@@ -56,7 +56,9 @@ NIGHT = T.moonlit(NIGHT, tone_edges=[0.45, 0.78], moon_light=False, sun_az=150, 
 NIGHT = dict(NIGHT, pal=dict(NIGHT["pal"], grass=[(40, 36, 70), (54, 50, 88), (72, 66, 108)],
                              rock=[(30, 28, 62), (60, 56, 102), (104, 100, 156)]),
              cult=dict(retama=(40, 48, 72), retama_lit=(62, 72, 102), taj=(70, 40, 72), taj_lit=(96, 56, 92),
-                       block=(18, 16, 36), block_lit=(36, 34, 64), flow=(22, 20, 46), piton=(170, 172, 220)))
+                       block=(18, 16, 36), block_lit=(36, 34, 64), flow=(22, 20, 46), piton=(170, 172, 220),
+                       road=(26, 24, 46), car1=(96, 98, 136), car2=(72, 40, 70), glass=(20, 20, 40),
+                       lamp=(255, 214, 140)))
 
 DUSK = dict(
     sun_az=290, sun_alt=6, tone_edges=[0.3, 0.6],
@@ -70,7 +72,8 @@ DUSK = dict(
              grass=[(96, 70, 78), (140, 100, 90), (180, 130, 104)]),
     bank=(50, 36, 50), tuft=(100, 90, 90),
     cult=dict(retama=(84, 80, 84), retama_lit=(130, 116, 104), taj=(176, 56, 66), taj_lit=(220, 100, 90),
-              block=(54, 36, 50), block_lit=(98, 64, 66), flow=(46, 32, 48), piton=(250, 214, 190)),
+              block=(54, 36, 50), block_lit=(98, 64, 66), flow=(46, 32, 48), piton=(250, 214, 190),
+              road=(76, 58, 72), car1=(240, 220, 210), car2=(176, 56, 60), lamp=(255, 220, 160)),
 )
 
 
@@ -131,9 +134,63 @@ def extras(style):
             # El Piton's pale sulphur-stained cap: the top ~3% of the cone's height
             cap = cone & (np.arange(H)[:, None] < top + 0.035 * H)
             a[cap] = (0.55 * a[cap] + 0.45 * np.asarray(c["piton"])).astype(np.uint8)
+            # c22 (lead: "the cone's lit face is one flat brown plane"): lava-flow levees and pumice banding from the
+            # DEM: gullies between flow lobes (local lows, drawn long along the fall line) one step darker, flow
+            # crests one step lighter, and a pale pumice band of La Rambleta's shoulder with a ragged lower edge
+            from scipy import ndimage as ndi
+            cone_all = (mat == T.ROCK) & (hh > 2300) & ~cap
+            tm = (mat >= 0).astype(np.float32)
+            rel = hh - ndi.gaussian_filter(hh * tm, 0.02 * W) / np.maximum(ndi.gaussian_filter(tm, 0.02 * W), 1e-3)
+            k_t, k_w = max(3, int(0.05 * H)), max(3, int(0.008 * W))
+            low = ndi.uniform_filter((cone_all & (rel < -9)).astype(np.float32), (k_t, k_w)) > 0.55
+            high = ndi.uniform_filter((cone_all & (rel > 9)).astype(np.float32), (k_t, k_w)) > 0.55
+            low &= cone_all
+            high &= cone_all & ~low
+            for mk in (low, high):
+                lb_, n_ = ndi.label(mk)
+                if n_:
+                    sz_ = ndi.sum(mk, lb_, range(1, n_ + 1))
+                    mk &= np.isin(lb_, 1 + np.nonzero(sz_ > 0.003 * W * H)[0])
+            fl = np.asarray(c["flow"], np.float32)
+            pm = np.asarray(c["piton"], np.float32)
+            af = a.astype(np.float32)
+            af[low] = af[low] * 0.86 + fl * 0.14
+            af[high] = af[high] * 0.78 + pm * 0.22
+            xs_n = np.arange(W)
+            wob = 60 * np.sin(xs_n / (0.031 * W)) + 35 * np.sin(xs_n / (0.013 * W) + 1.3)
+            band = cone_all & (hh > (3380 + wob)[None, :]) & (hh < (3560 + wob)[None, :])
+            band = ndi.uniform_filter(band.astype(np.float32), max(3, int(0.006 * W))) > 0.5
+            band &= cone_all
+            af[band] = af[band] * 0.78 + pm * 0.22
+            a = np.clip(np.round(af), 0, 255).astype(np.uint8)
+            sc.paint_base = a.copy()                     # trail exporter: the cone banding is land, not a motif
         from PIL import Image as _I
         img = _I.fromarray(a)
         dr = ImageDraw.Draw(img)
+        # c22: one cultural marker: the TF-21 road across the caldera floor with two cars (El Portillo gate road),
+        # drawn on the floor's own (grass-label) pixels only, under the plants
+        floor = (mat == T.GRASS) | (mat == T.FOREST)
+        rd = _I.new("L", (W, H), 0)
+        rdr = ImageDraw.Draw(rd)
+        pts = [(x, H * (0.752 - 0.034 * x / W + 0.006 * np.sin(x / W * 5.0))) for x in np.linspace(-20, W + 20, 80)]
+        rdr.line(pts, fill=255, width=max(2, int(0.009 * H)))
+        road = (np.asarray(rd) > 127) & floor
+        a2 = np.asarray(img).copy()
+        a2[road] = np.asarray(c.get("road", (96, 92, 96)), np.uint8)
+        img = _I.fromarray(a2)
+        dr = ImageDraw.Draw(img)
+        for xf, col in ((0.115, c.get("car1", (236, 236, 232))), (0.62, c.get("car2", (190, 46, 44)))):
+            x = xf * W
+            y = H * (0.752 - 0.034 * xf + 0.006 * np.sin(xf * 5.0))
+            if floor[int(y), int(x)]:
+                cw, ch = 0.022 * W, 0.008 * H
+                dr.rounded_rectangle([x - cw / 2, y - ch * 1.2, x + cw / 2, y + ch * 0.2], radius=ch * 0.3, fill=col)
+                dr.rounded_rectangle([x - cw * 0.28, y - ch * 2.0, x + cw * 0.22, y - ch * 1.0], radius=ch * 0.3,
+                                     fill=col)
+                dr.rectangle([x - cw * 0.2, y - ch * 1.85, x + cw * 0.15, y - ch * 1.25],
+                             fill=c.get("glass", (60, 70, 90)))
+                if c.get("lamp"):
+                    dr.ellipse([x + cw * 0.42, y - ch * 0.9, x + cw * 0.62, y - ch * 0.5], fill=c["lamp"])
         rng = np.random.default_rng(41)
         # the caldera floor: lava blocks, retama domes and tajinaste spires, far (small) to near (big)
         for yb0, n, s0 in [(0.74, 60, 0.010), (0.79, 44, 0.015), (0.84, 34, 0.022), (0.9, 18, 0.04),
