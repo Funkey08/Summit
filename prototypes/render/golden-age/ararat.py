@@ -30,7 +30,7 @@ PAL = {
         plain_far="#a7ab7a", plain="#8f9a52", field=["#b9a85a", "#7d8c46", "#a89850", "#6f8040", "#cdb878"],
         poplar="#3e5a32", poplar_sh="#2c4228",
         hill="#b8955e", hill_sh="#8c6a48", hill_dk="#6a4e3c", ledge="#d2b27a",
-        stone="#c49a6c", stone_sh="#8e6a50", stone_dk="#6e5040", roof_c="#7e5e4a", slit="#3a2a26",
+        stone="#cf9f8a", stone_sh="#946a62", stone_dk="#6e5040", roof_c="#7e5e4a", slit="#3a2a26",
         soil="#c2985e", vine="#4f6e2e", vine2="#3c5826",
         house=["#e0cfae", "#c9b48e"], roof=["#9aa2a8", "#a8503a", "#5e7a6a"],
         sheep="#f2ecdc", sheep_sh="#cbbfa8", dark="#2a2224", skin="#b98a68",
