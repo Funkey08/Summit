@@ -280,7 +280,20 @@ def build(mode, W, H):
     # g-details-a: the moraine wedges carry the far crayon too (their big flat planes read as cut paper)
     _wd = path([(640, 690), (1120, 700), (980, WATER + 6), (790, WATER + 6)])
     _kp.crayon(s, _wd, (630, 680, 1120, WATER + 6), dict(noon="#36467f", night="#23265a", dawn="#40428a")[_mk], 704,
-               step=10, ln=(14, 28), wd=3.0, slope=0.35, density=0.35)
+               step=10, ln=(10, 30), wd=3.0, slope=0.35, density=0.55,
+               fade=lambda x, y: 0.1 + 0.9 * max(0.0, math.sin(x / 47.0 - y / 23.0) * math.sin(x / 113.0 + 0.7)))
+    # g-details-a c4 (audit: a flat blue slab with dash texture): the slab carries moraine structure: three lateral
+    # moraine crests of different length curving down toward the lake, each a lit crest over its own shaded flank
+    _mc = s.clip(_wd)
+    s.add(f'<g clip-path="url(#{_mc})">')
+    _lit_m = _mix(c["north"], c["north_snow"], 0.38)
+    _sh_m = _mix(c["north"], c["block"], 0.45)
+    for (mx0, my0, mx1, my1, mw) in [(700, 694, 905, WATER - 2, 13.0), (812, 697, 1040, 742, 10.0), (930, 699, 1100, 716, 7.0)]:
+        pts_ = [(mx0 + (mx1 - mx0) * u, my0 + (my1 - my0) * u ** 1.25 + 3 * math.sin(u * 9.0 + mx0)) for u in [k / 14 for k in range(15)]]
+        wid_ = [mw * math.sin(math.pi * min(1.0, 0.08 + u)) for u in [k / 14 for k in range(15)]]
+        s.p(path([(x, y) for x, y in pts_] + [(x + 1.5, y + w_ * 1.3) for (x, y), w_ in reversed(list(zip(pts_, wid_)))]), _sh_m)
+        s.p(path([(x, y) for x, y in pts_] + [(x - 0.5, y - w_ * 0.55) for (x, y), w_ in reversed(list(zip(pts_, wid_)))]), _lit_m)
+    s.add("</g>")
     _wp = path([(470, 684), (640, 690), (790, WATER + 6), (330, WATER + 6)])
     _kp.crayon(s, _wp, (330, 680, 800, WATER + 6), dict(noon="#aebfdc", night="#434b88", dawn="#9d90c0")[_mk], 705,
                step=10, ln=(14, 28), wd=3.0, slope=-0.3, density=0.35)
