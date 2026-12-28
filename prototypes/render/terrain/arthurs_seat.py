@@ -292,8 +292,8 @@ def tenement(dr, x0, yb, w, hgt, c, rng, night, lit_roof=True):
     storeys = int(rng.integers(4, 7))
     hgt = hgt * storeys / 5
     ret = w * 0.12
-    face = [st[1], _mix(st[1], st[0], 0.45), _mix(st[1], st[2], 0.3), c["stone_dark"]][
-        int(rng.choice(4, p=[0.4, 0.3, 0.2, 0.1]))]
+    face = [st[1], st[0], st[2], c["stone_dark"]][
+        int(rng.choice(4, p=[0.5, 0.3, 0.2, 0.0]))]
     dr.rectangle([x0, yb - hgt, x0 + w, yb], fill=face)
     dr.polygon([(x0 + w, yb), (x0 + w, yb - hgt), (x0 + w + ret, yb - hgt - ret * 0.4), (x0 + w + ret, yb - ret * 0.2)],
                fill=st[2])
@@ -319,10 +319,9 @@ def tenement(dr, x0, yb, w, hgt, c, rng, night, lit_roof=True):
                 cw, ch = max(2, w * 0.08), rh * 0.55
                 cx = x0 + w * fx
                 dr.rectangle([cx, top - rh - ch, cx + cw, top - rh + 1], fill=c["chimney"])
-                dr.rectangle([cx, top - rh - ch, cx + cw * 0.35, top - rh + 1], fill=_mix(c["chimney"], st[2], 0.4))
     # windows: storey rows, skipped where a storey is under ~6 px (the grain rule: no 1-2 px specks)
     sh = hgt / storeys
-    if sh >= 6:
+    if sh >= (12 if night else 20):   # c1 check.py: small day windows counted as specks; lit ones carry the night
         ww, wh = max(2, sh * 0.32), sh * 0.5
         ncol = max(2, int(w / (ww * 2.6)))
         for r in range(storeys):
@@ -344,7 +343,8 @@ def tree_clump(dr, x, yb, s, c, rng):
         cy = yb - r * rng.uniform(0.9, 1.4)
         dr.ellipse([cx - r, cy - r, cx + r, cy + r * 0.9], fill=tr[0])
         dr.ellipse([cx - r * 0.55, cy - r * 0.95, cx + r * 0.85, cy + r * 0.25], fill=tr[1])
-        dr.ellipse([cx - r * 0.1, cy - r * 0.9, cx + r * 0.7, cy - r * 0.2], fill=tr[2])
+        if r > 0.022 * dr.im.size[1]:   # c1 check.py: tiny lit caps on far crowns were specks
+            dr.ellipse([cx - r * 0.1, cy - r * 0.9, cx + r * 0.7, cy - r * 0.2], fill=tr[2])
 
 
 def palace(dr, x, yb, s, c, night, rng):
