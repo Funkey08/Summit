@@ -556,6 +556,10 @@ class Scene:
                 put(land, bx, by - dy, P('bark', 0))
                 put(land, bx + 1, by - dy, P.ramp('wall')[1])
             crown(land, bx, by - 2, rr, 900 + bx, ramp=[gr[0], gr[0], gr[1], gr[2]], stub=False)
+        gm = np.zeros((H, W), dtype=bool)                               # clean the groves' crown noise
+        for (bx, by, rr) in self.hill_groves:
+            gm[int(by - 2 * rr - 4):by - 2, int(bx - rr * 1.3 - 2):int(bx + rr * 1.3 + 3)] = True
+        despeckle(land, mask=gm & (land >= 0))
         for i, (sx, sy) in enumerate(self.hill_sheep):                  # a grazing flock, 3x2 fleeces
             f = -1 if i % 3 == 0 else 1
             for (dx, dy, cc) in ((0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 1), (1, 1, 0), (2, 1, 1)):
