@@ -258,7 +258,7 @@ struct CarabinerPermitView: View {
                     .foregroundStyle(.white.opacity(0.92))
                 Text("Drag it, or press Space")
                     .font(Typo.body(12.5))
-                    .foregroundStyle(.white.opacity(0.72))
+                    .foregroundStyle(.white.opacity(0.84))
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.standard), value: issued)
