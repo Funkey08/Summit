@@ -82,6 +82,24 @@ def maple(svg, x, y, h, I, seed, light=-1):
         sp = [(cx + g.uniform(-r, r) * 0.9, cy + g.uniform(-r, r) * 0.4, r * g.uniform(0.32, 0.5)) for _ in range(9)]
         for sx_, sy_, rr in sp:
             svg.p(_lobe(sx_, sy_ + rr * 0.4, rr * 1.15, rr * 0.75, g), I["shade"])
+        if h > 60:
+            # g-details-b c4 (audit: the crown is flat orange blobs): the shade sprays end in drooping pointed leaf
+            # tips (ref-3: maple sprays hang in tiers of pointed leaves), uneven count and depth, own rng
+            tg = random.Random(int(cx * 7 + cy * 3) + seed)
+            for sx_, sy_, rr in sp:
+                if tg.random() < 0.35:
+                    continue
+                n_t = tg.randint(3, 6)
+                x0_, x1_ = sx_ - rr * 1.0, sx_ + rr * 1.0
+                yb_ = sy_ + rr * 0.4 + rr * 0.55
+                pts_ = [(x0_, yb_ - rr * 0.35)]
+                for q in range(n_t):
+                    ua = (q + 0.15) / n_t
+                    ub = (q + 0.55 + tg.uniform(-0.1, 0.1)) / n_t
+                    dep = rr * tg.uniform(0.18, 0.42) * (1 - abs(ub - 0.5))
+                    pts_ += [(x0_ + (x1_ - x0_) * ua, yb_), (x0_ + (x1_ - x0_) * ub + tg.uniform(-0.6, 0.6), yb_ + dep)]
+                pts_ += [(x1_, yb_), (x1_, yb_ - rr * 0.35)]
+                svg.p(path(pts_), I["shade"])
         for sx_, sy_, rr in sp:
             svg.p(_lobe(sx_, sy_, rr, rr * 0.62, g), I["mid"])
         for sx_, sy_, rr in sp:
