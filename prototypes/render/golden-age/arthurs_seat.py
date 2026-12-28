@@ -63,7 +63,7 @@ def R(x, y):
 
 
 # the whole hill's skyline traced from ref-1: Whinny Hill, Hunter's Bog saddle, the Lion's Head, the Haunch
-HILL = [R(x, y) for x, y in [(-20, 132), (60, 118), (140, 104), (220, 96), (300, 95), (360, 99), (400, 96),
+HILL = [R(x, y) for x, y in [(-90, 146), (-20, 132), (60, 118), (140, 104), (220, 96), (300, 95), (360, 99), (400, 96),
                               (440, 88), (480, 76), (515, 66), (540, 62), (562, 64), (590, 74), (625, 90),
                               (660, 100), (720, 104), (780, 104), (980, 110)]]
 # Salisbury Crags: the near-level cliff top rising gently to the prow, then the steep north end
