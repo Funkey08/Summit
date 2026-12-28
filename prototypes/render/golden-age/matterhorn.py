@@ -199,6 +199,9 @@ def build(mode, W, H):
             # c2: one warm window dash, no glow (a stepped glow around two square windows read as a face)
             s.rect(hx - 4.5, hy - 5, 9, 3, c["hutwin"])
 
+    # alpine choughs wheeling in the summit's lee (noon only; birds are left out at night)
+    if mode != "night":
+        galib.birds(s, {"bird": "#1e1c26"}, [(1040, 336), (1072, 322), (1010, 356), (1098, 344)], s=7, name="choughs")
     # ==== g-details-a: ground, village and near details redrawn after real golden-age posters (kit_posters.py) ====
     import kit_posters as kp
     K = kp.INKS[mode]
