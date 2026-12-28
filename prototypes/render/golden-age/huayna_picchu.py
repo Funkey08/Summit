@@ -71,6 +71,24 @@ NIGHT = dict(
 )
 
 
+def scallop_band(s, topf, x0, x1, depth, ink, seed):
+    """A band hung from a skyline with a scalloped lower edge (rounded crowns 18-32 units wide, uneven depth)."""
+    r = random.Random(seed)
+    up = [(x, topf(x) - 2) for x in range(int(x0), int(x1) + 1, 6)]
+    lo = []
+    x = float(x1)
+    while x > x0:
+        w = r.uniform(18, 32)
+        d = depth * r.uniform(0.6, 1.2)
+        xm = max(x0, x - w)
+        for k in range(5):
+            t = k / 4
+            xx = x - (x - xm) * t
+            lo.append((xx, topf(xx) + d * (0.55 + 0.45 * math.sin(math.pi * t))))
+        x = xm
+    s.p(path(up + lo), ink)
+
+
 def canopy_rows(s, P, ramp, topf, x0, x1, rows, seed, lt, step=1, bump=(20, 32)):
     """Cloud-forest canopy as rows of crown masses following the slope: each mass a ragged top of rounded crowns
     (>= grain), its sun side lit, the rest in the body ink, gaps of the darker slope between (STYLE.md 10)."""
@@ -138,16 +156,19 @@ def horn(s, P, lt):
     s.p(smooth_path(face), P.ink("granite", 1))
     for xa, ya, ln in [(1022, 300, 160), (1046, 340, 220), (1066, 390, 150)]:
         s.p(path([(xa, ya), (xa + 6, ya), (xa + 2, ya + ln), (xa - 8, ya + ln * 0.9)]), P.ink("granite", 2))
-    # granite cliff bands on the lit west flank (ledges where the forest cannot hold), uneven, tapering
-    for xa, xb, ya in [(880, 940, 300), (905, 965, 420)]:
-        s.p(smooth_path([(xa, ya + 6), (xa + 10, ya), (xb, ya - 4), (xb + 6, ya + 4), (xb - 6, ya + 14),
-                         (xa + 14, ya + 16)]), P.ink("granite", 1))
+    # canopy: the sunlit crowns along the west skyline and the east ridge as scalloped bands hung from the skyline
+    # (each scallop a crown >= grain), the canopy's lumpy texture without loose squiggles
+    scallop_band(s, top, 790, 968, 34, P.ink("broadleaf", 0), seed=3)
+    scallop_band(s, top, 1110, 1620, 22, P.ink("broadleaf", 1), seed=5)
+    # granite cliff bands on the lit west flank: anchored at the skyline (cut by it), tapering inward and down
+    # (c2 polish: free-floating oval slabs read as pasted stones)
+    for xs, ln, th, dip in [(908, 44, 24, 8), (852, 36, 20, 6)]:
+        ys = top(xs)
+        s.p(smooth_path([(xs - 4, ys - 2), (xs + 8, ys - 1), (xs + ln, ys + dip), (xs + ln - 10, ys + dip + th * 0.7),
+                  (xs + 6, ys + th)]), P.ink("granite", 1))
     # the Inca terraces under the summit: a few thin lit lines across the crown (>= accent thick)
     for k, (xa, xb, ya) in enumerate([(950, 996, 240), (940, 1006, 258)]):
         s.p(path([(xa, ya), (xb, ya - 2), (xb, ya + 3), (xa, ya + 5)]), P.ink("granite", 1))
-    # canopy masses on the lit west flank and down the ridge
-    canopy_rows(s, P, "broadleaf", top, 780, 1000, [(80, 30), (200, 34)], seed=3, lt=lt, step=0)
-    canopy_rows(s, P, "broadleaf", top, 1110, 1620, [(60, 34)], seed=5, lt=lt, step=1)
     s.add("</g>")
     # Huchuy Picchu: the small dark cone in front, its east side in shade, canopy masses
     hb = [(x, htop(x)) for x in range(470, 881, 6)]
@@ -157,8 +178,8 @@ def horn(s, P, lt):
     s.add(f'<g clip-path="url(#{hc})">')
     s.p(path([(724, 414), (748, 424), (778, 446), (808, 470), (840, 500), (880, 540), (880, 760), (760, 760),
               (740, 560), (730, 470)]), P.ink("conifer", 2))
-    canopy_rows(s, P, "conifer", htop, 500, 880, [(40, 16), (110, 20)], seed=9, lt=lt, step=0)
-    s.p(smooth_path([(690, 470), (708, 462), (726, 470), (720, 486), (698, 486)]), P.ink("granite", 1))
+    scallop_band(s, htop, 560, 722, 30, P.ink("conifer", 0), seed=9)
+    pass  # (c2 polish: the floating granite oval on Huchuy dropped)
     s.add("</g>")
 
 
