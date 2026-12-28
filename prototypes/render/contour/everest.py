@@ -61,7 +61,7 @@ import numpy as _np
 # raised foreground: the Kala Patthar crest (left, high) falling to the Gorak Shep moraine flat (right), drawn as a
 # contoured knoll in front of the real terrain so no wide empty moraine band is left (poster licence)
 _CX = [0.0, 0.08, 0.18, 0.30, 0.42, 0.55, 0.70, 0.85, 1.0]
-_CY = [0.735, 0.725, 0.75, 0.80, 0.835, 0.845, 0.842, 0.835, 0.82]
+_CY = [0.69, 0.68, 0.70, 0.765, 0.825, 0.845, 0.842, 0.835, 0.82]   # c3: left crest raised, less of the near mass
 
 
 def crest(fx):
