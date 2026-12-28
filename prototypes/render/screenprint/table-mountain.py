@@ -232,7 +232,7 @@ def scene(pr, tod, d):
         if night:
             pr.rect("B", x, y, x + L_, y + 1.4, 0.5)
     # ships at anchor: dark hulls with red bottoms, white bridge
-    for (sx_, sy_, L_) in [(150, WY + 5, 70), (520, WY + 8, 90), (1380, WY + 6, 60)]:
+    for (sx_, sy_, L_) in [(150, WY + 5, 70), (520, WY + 8, 90), (1290, WY + 6, 60)]:  # (right one moved in: the frame cut it)
         hull = [(sx_, sy_ - 6), (sx_ + L_, sy_ - 6), (sx_ + L_ - 5, sy_), (sx_ + 4, sy_)]
         pr.poly("K", hull, 0.85)
         pr.rect("R", sx_ + 4, sy_ - 1.5, sx_ + L_ - 5, sy_, 1.0 if not night else 0.0)
