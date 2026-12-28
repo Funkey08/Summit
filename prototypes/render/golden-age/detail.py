@@ -21,6 +21,8 @@ Regions
   --masks DIR uses DIR/<image stem>-{hero,far,middle,near}.png (white = in) instead, where present.
   Night images (-h21 ... -h04) take sky, hero and foot from their -h12.00 sibling when it exists (same frame; dark
   skies meet dark mountains in steps too small to flood reliably); "geometry_from" in the JSON says which.
+  --geometry REF.png takes sky, hero and foot from REF for every image (compare variants of one frame on the SAME
+  bands: builders' versions of a scene against last night's; a variant's own hero flood can swallow a new hill).
 
 Per band
   shapes_per_10k  8-connected one-ink components of >= 4 px whose centre lies in the band, per 10,000 band px.
@@ -254,7 +256,7 @@ def r4(x):
     return None if x is None else round(float(x), 4)
 
 
-def measure(path, foot=None, split=0.4, masks=None, debug=None):
+def measure(path, foot=None, split=0.4, masks=None, debug=None, geo_ref=None):
     a = check.load(path)
     H, W = a.shape[:2]
     lab, _, _ = check.ink_map(a, 32 if is_night(path) else 16)
@@ -265,6 +267,8 @@ def measure(path, foot=None, split=0.4, masks=None, debug=None):
             if sib != path and os.path.exists(sib):
                 geo = sib
                 break
+    if geo_ref:
+        geo = geo_ref
     if geo != path:
         ga = check.load(geo)
         glab, _, _ = check.ink_map(ga, 16)
@@ -359,7 +363,7 @@ def line(r):
 
 
 def main(argv):
-    out, foot, foots, split, masks, quiet, debug, files = None, None, {}, 0.4, None, False, None, []
+    out, foot, foots, split, masks, quiet, debug, geo_ref, files = None, None, {}, 0.4, None, False, None, None, []
     it = iter(argv)
     for x in it:
         if x == "--json":
@@ -375,6 +379,8 @@ def main(argv):
             masks = next(it)
         elif x == "--quiet":
             quiet = True
+        elif x == "--geometry":
+            geo_ref = next(it)
         elif x == "--debug":
             debug = next(it)
         else:
@@ -385,7 +391,11 @@ def main(argv):
         for k, v in foots.items():
             if k in p:
                 fo = v
-        r = measure(p, fo, split, masks, debug)
+        try:
+            r = measure(p, fo, split, masks, debug, geo_ref)
+        except (OSError, ValueError) as ex:      # a render still being written: skip it, say so
+            print(f"{p}: skipped ({type(ex).__name__}: {ex})", flush=True)
+            continue
         res.append(r)
         if not quiet:
             print(line(r), flush=True)

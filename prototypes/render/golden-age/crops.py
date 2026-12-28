@@ -6,8 +6,8 @@
         [--foot Y] [--x X] [--w 640]
 
 Writes PREFIX-near.png, PREFIX-middle.png (and PREFIX-hero.png with --hero). Regions come from detail.py's bands
-of the (BEFORE) image: middle = rows foot .. middle_end, near = middle_end .. bottom (each capped at 260 rows,
-taken from the top of the band for the middle and from the band's centre for the near ground), hero = summit ..
+of the (BEFORE) image: middle = rows foot - 120 .. foot + 100 (the ground around the mountain's foot: villages,
+forests, far shore), near = the band below middle_end (capped at 260 rows, from its centre), hero = summit ..
 foot (capped at 330 rows). Width `--w` (default 640 of 1280) centred on the band's busiest column span (most edge
 pixels) unless --x gives the left edge. The pixels come from the @2x sibling when it exists (true 2x detail),
 else a nearest-neighbour 2x enlargement. Ticks and labels every 100 px are in 1280x820 frame coordinates.
@@ -49,7 +49,8 @@ def boxes(path, foot=None, x=None, w=640, hero=False):
     e = check.edges(a)
     f, me = r["foot"], r["middle_end"]
     out = {}
-    spans = {"middle": (f, min(me, f + 260))}
+    # middle ground in a poster sits around the mountain's foot (villages, forests, the far shore): centre on it
+    spans = {"middle": (max(0, f - 120), min(H, f + 100))}
     nh = min(260, H - me)
     ny0 = me + max(0, (H - me - nh) // 2)
     spans["near"] = (ny0, ny0 + nh)
