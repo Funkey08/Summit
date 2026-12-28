@@ -73,7 +73,7 @@ def _hero_tones(img, sc, lab, night):
     sl = np.radians(np.nan_to_num(sc.slope, nan=0.0))
     asp = np.radians(np.nan_to_num(sc.aspect, nan=0.0))
     nx, ny, nz = np.sin(sl) * np.sin(asp), np.sin(sl) * np.cos(asp), np.cos(sl)
-    k = 17
+    k = 13
     nx, ny, nz = (ndi.uniform_filter(v, k) for v in (nx, ny, nz))
     saz, salt = math.radians(165.0), math.radians(40.0)
     lam = nx * math.cos(salt) * math.sin(saz) + ny * math.cos(salt) * math.cos(saz) + nz * math.sin(salt)
@@ -88,7 +88,7 @@ def _hero_tones(img, sc, lab, night):
         if n:
             sz = np.bincount(comp.ravel())
             sz[0] = 10 ** 9
-            step[(sz < 1600)[comp] & (comp > 0)] = 1
+            step[(sz < 800)[comp] & (comp > 0)] = 1
     snow = hero & (mat == T.SNOW)
     rock = hero & (mat != T.SNOW)
     # steps reuse the scene's own tone inks (the label one tone darker / lighter, same material and haze), so the
@@ -115,27 +115,89 @@ def _hero_tones(img, sc, lab, night):
     shifted(rock & (step == 0), True)
     shifted(rock & (step == 2) & (lam > np.percentile(lam[hero], 76)), False)
     shifted(snow & (step == 0), True)
-    # strata ledges: broken contour-following ledges (every 120 m on the dome rock, 160 m on the flank), 2 app px,
-    # one tone down, dashed by a smooth noise so they read as rock steps, not map contours
+    # finer DEM relief on the dome rock: the slope's own shade facets at ~half the plane scale (no stripes)
+    nxf, nyf, nzf = (ndi.uniform_filter(v, 5) for v in (np.sin(sl) * np.sin(asp), np.sin(sl) * np.cos(asp), np.cos(sl)))
+    lamf = nxf * math.cos(salt) * math.sin(saz) + nyf * math.cos(salt) * math.cos(saz) + nzf * math.sin(salt)
+    fz = rock & (step >= 1)
+    if fz.sum() > 500:
+        ff = fz & (lamf < np.percentile(lamf[fz], 22))
+        ff = ndi.binary_opening(ff, structure=np.ones((3, 3), bool))
+        comp, n = ndi.label(ff)
+        if n:
+            sz = np.bincount(comp.ravel())
+            sz[0] = 0
+            ff = (sz >= 120)[comp] & (comp > 0)
+            shifted(ff, True)
+    # DEM gullies: the slope's own valleys (positive Laplacian of the smoothed height) as fall-line shade grooves,
+    # long components only, so the dome carries radial structure instead of horizontal hatching
+    hs = ndi.gaussian_filter(np.where(h > 0, h, 0).astype(np.float32), 4)
+    curv = ndi.laplace(hs)
+    zone_g = land & (h > 3600) & (mat != T.SNOW)
+    if zone_g.any():
+        gl = zone_g & (curv > np.percentile(curv[zone_g], 80))
+        gl = ndi.binary_opening(gl, structure=np.ones((3, 2), bool))
+        comp, n = ndi.label(gl)
+        if n:
+            sl_ = ndi.find_objects(comp)
+            keep = np.zeros(n + 1, bool)
+            for i, s_ in enumerate(sl_):
+                hh_, ww_ = s_[0].stop - s_[0].start, s_[1].stop - s_[1].start
+                keep[i + 1] = hh_ >= 14 and hh_ >= 0.8 * ww_
+            shifted(keep[comp] & gl, True)
+    # summit ice: white fields ending in ice cliffs (ref-6). The lowest rows of each snow field (where rock lies a
+    # few rows below) are one shade step down, broken into uneven cliff segments with white notches between them
     rr_ = np.random.default_rng(91)
     Hh, Ww = h.shape
-    gn = ndi.zoom(rr_.random((Hh // 10 + 2, Ww // 40 + 2)).astype(np.float32), (10, 40), order=1)[:Hh, :Ww]
+    rr_.random(Ww // 14 + 2)                  # (ice cliffs moved to _ice_cliffs, after the base snow is painted)
+    # sparse broken ledges of uneven length, only near the crater rim (upper rock): a few rock steps, no hatching
+    gn = ndi.zoom(rr_.random((Hh // 8 + 2, Ww // 70 + 2)).astype(np.float32), (8, 70), order=1)[:Hh, :Ww]
     gw2 = ndi.zoom(rr_.random((Hh // 60 + 2, Ww // 90 + 2)).astype(np.float32), (60, 90), order=1)[:Hh, :Ww]
-    for zone, step_m in ((rock, 120.0), (land & (h > 2900) & (h <= 3900) & (mat != T.SNOW), 130.0)):
-        ci = np.floor((h + 0.4 * step_m * gw2) / step_m)
-        edge_ = np.zeros_like(zone)
-        edge_[:-3] = ci[:-3] != ci[3:]
-        edge_ = ndi.binary_dilation(edge_, structure=np.ones((3, 1), bool))
-        shifted(zone & edge_ & (gn > 0.32), True)
-    # heath / moorland flank: sparse low patches one tone down, wider than tall (fine low-contrast texture)
+    rim = rock & (h > 5050)
+    step_m = 170.0
+    ci = np.floor((h + 0.5 * step_m * gw2) / step_m)
+    edge_ = np.zeros_like(rim)
+    edge_[:-3] = ci[:-3] != ci[3:]
+    edge_ = ndi.binary_dilation(edge_, structure=np.ones((3, 1), bool))
+    shifted(rim & edge_ & (gn > 0.55), True)
+    # heath / moorland flank: a few broad soft patches one tone down (calm, not striped)
     fl = land & (h > 2700) & (h <= 3900) & (mat != T.SNOW)
     if fl.any():
         r = np.random.default_rng(55)
-        Hh, Ww = h.shape
-        g = r.random((Hh // 6 + 2, Ww // 26 + 2)).astype(np.float32)
-        n = ndi.zoom(g, (6, 26), order=1)[:Hh, :Ww]
-        pat = ndi.median_filter((n > 0.8).astype(np.uint8), 5).astype(bool)
+        g = r.random((Hh // 18 + 2, Ww // 40 + 2)).astype(np.float32)
+        n = ndi.zoom(g, (18, 40), order=1)[:Hh, :Ww]
+        pat = ndi.median_filter((n > 0.74).astype(np.uint8), 9).astype(bool)
         shifted(fl & pat, True)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
+
+
+def _ice_cliffs(img, sc, lab, night):
+    """Summit ice as white fields ending in ice cliffs (ref-6): the lowest rows of each snow field over bare rock are
+    drawn as a cliff face one shade step under the ice's own shade, in uneven segments with white notches."""
+    from scipy import ndimage as ndi
+    a = np.asarray(img).astype(np.float32)
+    h = np.nan_to_num(sc.h, nan=-1)
+    lab = lab.astype(np.int16)
+    land = (lab >= 1) & (lab < T.SKY0)
+    Hh, Ww = h.shape
+    lum = a @ np.array([0.299, 0.587, 0.114], np.float32)
+    if night:
+        snow = land & (h > 4300) & (lum > 95) & (a[..., 2] > a[..., 0] + 25)
+    else:
+        snow = land & (h > 4300) & (lum > 205) & ((a.max(-1) - a.min(-1)) < 40)
+    if snow.sum() < 200:
+        return img
+    rock = land & ~snow & (h > 3900)
+    ch = max(5, Hh // 120)
+    below = np.zeros_like(snow)
+    below[:-ch] = rock[ch:]
+    edge = snow & below
+    cliff = ndi.binary_dilation(edge, structure=np.ones((ch, 1), bool), origin=(-(ch // 2), 0)) & snow
+    rr = np.random.default_rng(92)
+    seg = np.repeat(rr.random(Ww // 18 + 2), 18)[:Ww]
+    cm = cliff & (seg > 0.3)[None, :]
+    shade = snow & (lum < np.percentile(lum[snow], 25))
+    base = np.median(a[shade], axis=0) if shade.sum() > 50 else np.median(a[snow], axis=0)
+    a[cm] = base * (0.84 if not night else 0.8)
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
 
 
@@ -221,7 +283,7 @@ def _belt(a, b, style, W, H):
         dr.polygon(pts, fill=sh)
         for cy, lx, r, yb in sorted(lobes):                   # higher lobes first; lower lobes overlap them
             rx_ = r * 1.18
-            dr.ellipse([lx - rx_, cy - r, lx + rx_, cy + r], fill=mid if (yb - cy) < band * 0.6 else sh)
+            dr.ellipse([lx - rx_, cy - r, lx + rx_, cy + r], fill=mid)   # one body tone (dark lobes read as holes)
             # sun-side crescent (sun from the right / above)
             bx_, by_ = int(lx - rx_ - 2), int(cy - r - 2)
             m = Image.new("L", (int(2 * rx_) + 5, int(2 * r) + 5), 0)
@@ -296,6 +358,8 @@ def extras(style):
             img = _heath(style, img, sc, lab)
             a = base_on(img.copy(), sc, lab, ss)
             b = base_off(img.copy(), sc, lab, ss)
+            a = _ice_cliffs(a, sc, lab, night)
+            b = _ice_cliffs(b, sc, lab, night)
         finally:
             K.acacia = save_ac
         a, b = _belt(a, b, style, W, H)
@@ -329,7 +393,7 @@ def extras(style):
         # coffee / clearing between them; only the nearest row gets articulated bananas at its front edge -----
         def spur_rows(crest, y_lo_fn, scale0, scale1, seed, dens, items):
             r = np.random.default_rng(seed)
-            for f in (0.12, 0.38, 0.62, 0.86):
+            for f in (0.15, 0.5, 0.86):
                 x = r.uniform(0, W * 0.05)
                 while x < W - 10:
                     xi = int(x)
@@ -343,7 +407,7 @@ def extras(style):
                     gw = k * r.choice([r.uniform(1.6, 2.6), r.uniform(2.6, 4.0), r.uniform(4.0, 6.0)], p=[0.35, 0.45, 0.2])
                     s = int(x * 3 + y)
                     gnd = g(x + gw / 2, y)
-                    kind = r.choice(["grove", "coffee", "home", "gap"], p=[0.55, 0.12, 0.13, 0.2])
+                    kind = r.choice(["grove", "coffee", "home", "gap"], p=[0.5, 0.1, 0.1, 0.3])
                     if kind in ("grove", "home"):
                         gh = k * r.uniform(1.5, 2.1)
                         pl = int(r.integers(1, 3)) if (f > 0.8 and gh > 50) else 0
@@ -375,15 +439,15 @@ def extras(style):
         # field strips (maize, cane) between the town clusters, in perspective lanes
         fsv = inks.ramp("savanna")
         fgr = inks.ramp("banana")
-        for k, (fx, fy, fw) in enumerate([(0.2, 0.848, 0.08), (0.4, 0.862, 0.07), (0.6, 0.846, 0.06), (0.77, 0.852, 0.07),
-                                          (0.95, 0.875, 0.06), (0.05, 0.87, 0.05)]):
+        for k, (fx, fy, fw) in enumerate([(0.3, 0.856, 0.1), (0.68, 0.85, 0.09), (0.97, 0.875, 0.06)]):
             x, y = fx * W, fy * H
             w_, h_ = fw * W, ppm(y) * 2.2
             pts = [(x - w_ / 2, y - h_), (x + w_ / 2, y - h_), (x + w_ / 2 + h_ * 0.6, y), (x - w_ / 2 + h_ * 0.6, y)]
             rp = [fgr[1], fgr[2]] if k % 2 else [fsv[1], fsv[2]]
             bld.append((y - 40, lambda dr, pts=pts, rp=rp, k=k: J.field_strip(dr, pts, rp, np.random.default_rng(k))))
 
-        town = [(0.12, 0.86, 0.07), (0.30, 0.875, 0.09), (0.50, 0.855, 0.06), (0.66, 0.88, 0.1), (0.86, 0.862, 0.07)]
+        # three larger groups with quiet ground between them (calmer than five even clusters)
+        town = [(0.13, 0.866, 0.055), (0.51, 0.862, 0.065), (0.83, 0.87, 0.06)]
         for ci, (fx, fy, rx) in enumerate(town):
             r = np.random.default_rng(300 + ci)
             # shade trees mostly behind the roofs
@@ -395,7 +459,7 @@ def extras(style):
                 s = int(x + y)
                 bld.append((y, lambda dr, x=x, y=y, hm=hm, kind=kind, s=s: E.shade_tree(
                     dr, x, y, hm * ppm(y), inks, np.random.default_rng(s), LIT, g(x, y), 0.0, kind)))
-            nh = int(r.integers(5, 9))
+            nh = int(r.integers(8, 12))
             for k in range(nh):
                 x = (fx + r.uniform(-rx, rx)) * W
                 y = (fy + r.uniform(-0.006, 0.01)) * H
@@ -442,7 +506,7 @@ def extras(style):
                                                LIT, g(x, y), face=-1)))
         # savanna tufts and grass patches on the plain (graded by row, clumped, not a carpet)
         sv = inks.ramp("savanna")
-        for _ in range(16):
+        for _ in range(10):
             x = rng.uniform(0, W)
             y = H * rng.uniform(0.845, 0.935)
             sz = ppm(y) * rng.uniform(1.0, 2.2)
@@ -451,7 +515,7 @@ def extras(style):
             near.append((y - 2, lambda dr, x=x, y=y, sz=sz, s=int(x): [D.tuft(
                 dr, x + j * sz * 0.8, y + (j % 2) * 2, sz, sv, np.random.default_rng(s + j), LIT) for j in range(2)]))
         # umbrella thorns: two framing trees on the bank, three on the plain at the row scale
-        for fx, fy, hm in [(0.055, 0.985, 9.0), (0.93, 0.99, 8.5), (0.21, 0.905, 7.5), (0.76, 0.915, 8.0), (0.42, 0.895, 7.0)]:
+        for fx, fy, hm in [(0.055, 0.985, 9.0), (0.93, 0.99, 8.5), (0.21, 0.905, 7.5), (0.76, 0.915, 8.0), (0.42, 0.9, 8.5)]:
             x, y = fx * W, fy * H
             hh = hm * ppm(min(y, H * 0.94)) * (1.6 if fy > 0.95 else 1.0)
             near.append((y, lambda dr, x=x, y=y, hh=hh, s=int(x): E.acacia(
@@ -484,8 +548,9 @@ def extras(style):
         _bank_edge(dr, W, H, inks, night)
         for _, f in sorted(near, key=lambda t: t[0]):
             f(dr)
-        # town lights (night): warm lamp glows on poles and porches
-        if night and lamps:
+        # town lights (night): only the lit windows / doors of the houses (no free lamp glows: they floated in the
+        # acacia crowns)
+        if False and night and lamps:
             lay = mo.layer(img)
             ld = ImageDraw.Draw(lay)
             for (x, y, pm) in lamps:

@@ -61,24 +61,25 @@ def crevasses(dr, arr, terr, mat, hgt, slope, rng, night):
     H, W = mat.shape
     snow = terr & (mat == T.SNOW)
     nz = U.value_noise(W, H, cell=90, seed=31)
-    cell = 34
+    cell = 64
     n = 0
     for gy in range(cell, H - cell, cell):
         for gx in range(cell, W - cell, cell):
             y = gy + int(rng.integers(-cell // 3, cell // 3 + 1))
             x = gx + int(rng.integers(-cell // 3, cell // 3 + 1))
             hh = hgt[y, x]
+            pick = rng.random()
             if not (2300 < hh < 4100 and 8 < slope[y, x] < 40):
                 continue
             if not snow[y - 8:y + 8, x - 30:x + 30].all():
                 continue
-            band_ph = (hh / 220.0) % 1.0
-            if band_ph > 0.3 or nz[y, x] < 0.45:
+            # scattered, not in rows: a noise-gated sparse set (no contour-phase bands)
+            if nz[y, x] < 0.5 or pick > 0.45:
                 continue
             c = tuple(int(v) for v in arr[y, x])
             shade = D.mix(c, (40, 44, 120) if night else (110, 130, 184), 0.24)
             lip = D.mix(c, (255, 255, 255), 0.3)
-            L = rng.uniform(50, 110)
+            L = rng.uniform(26, 52)
             # follow the DEM contour through the seed (crevasses open across the flow = along the contour)
             h0 = hh
             pts = []
@@ -93,12 +94,12 @@ def crevasses(dr, arr, terr, mat, hgt, slope, rng, night):
                 if not snow[yc, xi] or col.min() > 25:
                     break
                 pts.append((float(xx), float(yc)))
-            if len(pts) < 8:
+            if len(pts) < 6:
                 continue
-            # 2-3 broken pieces along the traced arc: a pale lip above a cool shade lens
+            # 1-2 short broken pieces along the traced arc: a pale lip above a cool shade lens
             k0 = 0
             while k0 < len(pts) - 3:
-                k1 = min(len(pts), k0 + int(rng.integers(4, 9)))
+                k1 = min(len(pts), k0 + int(rng.integers(3, 6)))
                 seg = pts[k0:k1]
                 if len(seg) >= 3:
                     D.poly(dr, [(p[0], p[1] - 4) for p in seg] + [(p[0], p[1] - 1) for p in seg[::-1]], lip)
@@ -142,6 +143,12 @@ def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
         deep = np.zeros_like(deep)                       # night keeps fewer inks (check: 14-40)
     a = np.asarray(img).astype(np.float32)
     snow, rock = mat == T.SNOW, mat == T.ROCK
+    # calm the base rock first: thin ruled rib lines (<= 3 rows) vote away into their plane (vertical median),
+    # so the cleavers read as a few lit / shade planes, not hatching
+    hr = hero & rock
+    if hr.any():
+        med = np.stack([ndi.median_filter(a[..., k], size=(9, 3)) for k in range(3)], -1)
+        a[hr] = med[hr]
     cool = np.array((40, 44, 120) if night else (128, 150, 206), np.float32)
     warm = np.array((150, 156, 220) if night else (255, 252, 244), np.float32)
     dark = np.array((24, 20, 54) if night else (64, 50, 66), np.float32)
@@ -161,11 +168,18 @@ def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
             a[crest] = a[crest] * 0.8 + warm * 0.2
     # rock strata: broken ledges along the DEM contours (lit lip over a dark undercut), cut into pieces by a
     # noise so they read as ledges, not ruled lines; >= 3 canvas rows each
-    rk = hero & rock & (slope > 20)
-    ph = (hgt / 70.0) % 1.0
-    brk = ndi.uniform_filter(np.random.default_rng(4).random((H, W)), 9) > 0.47
-    lip = rk & (ph < 0.09) & brk
-    und = rk & (ph >= 0.09) & (ph < 0.2) & brk
+    # sparse broken ledges: a few per cleaver (180 m apart), short pieces only
+    rk = hero & rock & (slope > 24)
+    ph = (hgt / 180.0) % 1.0
+    brk = U.value_noise(W, H, cell=26, seed=4) > 0.56
+    def keep_big(m, mn):
+        lab_, n_ = ndi.label(m)
+        if n_ == 0:
+            return m
+        sz_ = ndi.sum(np.ones_like(lab_), lab_, index=np.arange(1, n_ + 1))
+        return np.concatenate([[False], sz_ >= mn])[lab_]
+    lip = keep_big(rk & (ph < 0.045) & brk, 40)
+    und = keep_big(rk & (ph >= 0.045) & (ph < 0.095) & brk, 40)
     a[lip] = a[lip] * 0.72 + warm * 0.28
     a[und] = a[und] * 0.7 + dark * 0.3
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
@@ -217,6 +231,31 @@ def lake_detail(img, wall, top_w, has_w, wat_open, H, W, night, rng):
         D.poly(dr, [(x0, y + 3), (x0 + L * 0.2, y), (x0 + L * 0.8, y), (x0 + L, y + 3), (x0 + L * 0.8, y + 7),
                     (x0 + L * 0.2, y + 7)], lane)
     return out
+
+
+def dim_mirror(img, wat_open):
+    """Night: the snow's mirror in the lake is a dim ghost, well under the moonlit peak. Each bright water colour
+    goes ~45 % toward the dark water and snaps to the nearest ink already in the picture (no new inks)."""
+    a = np.asarray(img).copy()
+    code = (a[..., 0].astype(np.int64) << 16) | (a[..., 1].astype(np.int64) << 8) | a[..., 2]
+    u, cnt = np.unique(code, return_counts=True)
+    pal = u[cnt > 400]
+    prgb = np.stack([(pal >> 16) & 255, (pal >> 8) & 255, pal & 255], -1).astype(np.float32)
+    wv = a[wat_open].astype(np.float32)
+    lum = wv.sum(-1)
+    if not len(wv):
+        return img
+    dark = np.percentile(wv, 25, axis=0)
+    bright = lum > dark.sum() + 90
+    wc = code[wat_open]
+    out = wv.copy()
+    uc, inv = np.unique(wc, return_inverse=True)
+    urgb = np.stack([(uc >> 16) & 255, (uc >> 8) & 255, uc & 255], -1).astype(np.float32)
+    tgt = urgb * 0.55 + dark[None] * 0.45
+    j = np.argmin(((prgb[None] - tgt[:, None]) ** 2).sum(-1), axis=1)
+    out[bright] = prgb[j[inv.reshape(-1)[bright]]]
+    a[wat_open] = out.astype(np.uint8)
+    return Image.fromarray(a)
 
 
 def extras(style):
@@ -287,6 +326,8 @@ def extras(style):
         under_bank = rows >= ytop[None, :] - 4
         wat_open = wat & ~under_bank
         img = lake_detail(img, wall, top_w, has_w, wat_open, H, W, night, np.random.default_rng(21))
+        if night:
+            img = dim_mirror(img, wat_open)
         dr = ImageDraw.Draw(img)
         lay = mo.layer(img)
         water.glints(lay, wat_open, W * sc.summit_x, (232, 240, 238) if not night else (190, 196, 240), n=18,
@@ -407,15 +448,16 @@ def near_bank(img, sc, ytop, inks, night, style):
             i = int(u * 13)
             x, y, _ = pts[i]
             items.append((y + 1, "walker", x + k * 44, y + 2, 84.0 - 6 * k, k))
-    x, y, _ = pts[4]
+    x, y, _ = pts[3]                                     # clear of the big boulder (it hid the photographer)
     items.append((y + 2, "photo", x, y + 2, 74.0, 1))
-    # keep the trail clear in front of the people (flowers there hid the hikers)
-    ppl = [(it[2], it[3]) for it in items if it[1] in ("walker", "photo")]
-    items[:] = [it for it in items if not (it[1] in U.FLOWERS and
-                                           any(abs(it[2] - px) < 46 and it[3] > py - 12 for px, py in ppl))]
-    # ---- life: a deer grazing at the right rise, a jay on the big boulder (day)
+    # ---- life: a deer at the right rise (black-tailed deer ~1 m at the shoulder vs hikers ~1.75 m: drawn a
+    # little big, shoulder ~0.7 of a hiker), a jay on the big boulder (day)
     x = 0.82 * W
-    items.append((float(ytop[int(x)]) + 40, "deer", x, float(ytop[int(x)]) + 40, 120.0, 0))
+    items.append((float(ytop[int(x)]) + 40, "deer", x, float(ytop[int(x)]) + 40, 74.0, 0))
+    # keep the trail clear in front of the people and the deer (flowers there hid them)
+    ppl = [(it[2], it[3]) for it in items if it[1] in ("walker", "photo", "deer")]
+    items[:] = [it for it in items if not (it[1] in U.FLOWERS and
+                                           any(abs(it[2] - px) < 56 and it[3] > py - 12 for px, py in ppl))]
     # ---- framing conifers
     x = 0.035 * W
     items.append((H + 5, "fir", x, H - 10, 0.62 * H, 0))

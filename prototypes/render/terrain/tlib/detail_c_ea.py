@@ -132,6 +132,10 @@ def banana(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0):
     bn = _bn(inks, t)
     st = _dim(inks, D.hazed(inks, inks.ramp("bstem"), t))
     dry = _dim(inks, D.hazed(inks, inks.ramp("banana_dry"), t))
+    if inks.night:                       # night: dark silhouettes (pale stems read as bones)
+        st = [mix(st[0], (8, 8, 20), 0.45), mix(st[0], (8, 8, 20), 0.3)]
+        dry = [mix(dry[0], (8, 8, 20), 0.4), mix(dry[0], (8, 8, 20), 0.3)]
+        bn = [mix(c, (8, 8, 20), 0.3) for c in bn]
     if ground is not None:
         ground_shadow(dr, x, y + 2, h * 0.7, ground, lit, h=max(4, h * 0.05))
     top = (x + rng.normal(0, h * 0.03), y - h * 0.55)

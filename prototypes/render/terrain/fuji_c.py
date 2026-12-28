@@ -452,7 +452,7 @@ def near_bank(img, sc, ytop, inks, night, style):
     x = 0.07 * W
     # cycle 5: the owner's standing rule for this scene, NO evergreens around Lake Kawaguchi: the framing tree on
     # the headland is a big autumn maple (the small one at the edge becomes a green broadleaf beside it)
-    rows.append((float(ytop[int(x)]) + 40, "maple", x, float(ytop[int(x)]) + 40, 300.0))
+    rows.append((float(ytop[int(x)]) + 40, "nmaple", x, float(ytop[int(x)]) + 40, 300.0))
     x = 0.17 * W
     rows.append((float(ytop[int(x)]) + 30, "torii", x, float(ytop[int(x)]) + 30, 96.0))
     x = 0.015 * W
@@ -491,6 +491,8 @@ def near_bank(img, sc, ytop, inks, night, style):
             J.torii(dr, r[2], r[3], r[4], inks, rr, LIT, g)
         elif k == "maple":
             J.broadleaf(dr, r[2], r[3], r[4], inks, rr, LIT, g, 0.0, "maple")
+        elif k == "nmaple":
+            _near_maple(dr, r[2], r[3], r[4], inks, rr, LIT, g)
         elif k == "broad":
             J.broadleaf(dr, r[2], r[3], r[4], inks, rr, LIT, g, 0.0, "broad")
         elif k == "cherry":
@@ -502,6 +504,20 @@ def near_bank(img, sc, ytop, inks, night, style):
         elif k == "tuft":
             D.tuft(dr, r[2], r[3], r[4], turf[1:4], rr, LIT)
     return img
+
+
+def _near_maple(dr, x, y, h, inks, rng, lit, ground):
+    """cycle 5: the headland's framing maple (it replaced the banned red pine): a stout forked trunk, three crown
+    masses (low on the water side, high, back) of many leaf clusters with a deep red shade under each, so the
+    crown reads as clumps with gaps where branches show, not one red disc."""
+    rp = inks.ramp("maple")
+    tk = inks.ramp("trunk")
+    rp2 = [D.mix(rp[0], (50, 16, 24), 0.4)] + list(rp[1:])
+    D.ground_shadow(dr, x, y + 2, h * 0.8, ground, lit, h=max(5, h * 0.06))
+    top, tips = J._branches(dr, x, y, h, h * 0.34, tk[0], tk[1], rng, 4, w0=max(7.0, h * 0.065))
+    for (dx, dy, rx, ry, n) in [(-0.2, -0.54, 0.24, 0.17, 24), (0.16, -0.64, 0.26, 0.18, 26),
+                                (-0.02, -0.8, 0.24, 0.15, 22)]:
+        J._crown_clusters(dr, x + dx * h, y + dy * h, rx * h, ry * h, n, rp2, rng, lit, D.S_MIN * 0.9, gaps=0.1)
 
 
 def _far_house(dr, x, y, s, inks, rng, lit, ground):
