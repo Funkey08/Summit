@@ -31,7 +31,7 @@ struct AtlasView: View {
         GeometryReader { outer in
         // The printed gazetteer beside the map; the map scales into the rest (labels are laid out once
         // per map size and never move with the time).
-        let gw: CGFloat = outer.size.width < 1200 ? 300 : 330
+        let gw: CGFloat = outer.size.width < 1200 ? 300 : 312
         HStack(alignment: .top, spacing: 0) {
         VStack(spacing: 0) {
             Color.clear.frame(height: TopBar.height)
@@ -115,7 +115,8 @@ struct AtlasView: View {
     static func mapRect(in size: CGSize) -> CGRect {
         let latSpan = WorldDots.latTop - WorldDots.latBottom
         let aspect = 360 / latSpan
-        let avail = CGRect(x: 32, y: 4, width: size.width - 64, height: size.height - 8)
+        // The gazetteer sheet already frames the right side, so the map keeps a narrower right margin.
+        let avail = CGRect(x: 32, y: 4, width: size.width - 52, height: size.height - 8)
         var w = avail.width, h = w / aspect
         if h > avail.height { h = avail.height; w = h * aspect }
         return CGRect(x: avail.midX - w / 2, y: avail.minY + (avail.height - h) / 2, width: w, height: h)
