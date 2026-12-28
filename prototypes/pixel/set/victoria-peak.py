@@ -25,7 +25,7 @@ PAL = {
     'noon': dict(
         sky=['#4f86c6', '#5e95cf', '#72a5d6', '#8ab5dc', '#a3c4df', '#bccfdd'],
         sun='#fffbea', cloud=['#ffffff', '#e4ebf1', '#c3d0de', '#a2b3c8'],
-        forest=['#6f927f', '#56796b', '#42645a', '#30504a'],
+        forest=['#6c9084', '#53786e', '#3f635c', '#2e4d4a'],
         slab=['#f2eee4', '#d9d4c8', '#b7b4ae', '#9a9ca0'],
         glass=['#a9bfd0', '#8aa4bb', '#6e88a2', '#55708c', '#3f5874'],
         steel=['#8c8f96', '#6c707a', '#53586a'],
