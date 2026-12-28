@@ -25,7 +25,9 @@ ROUTES = {
     # the south route: from the Bochki up the south slope to the saddle, then up the West dome (reframed 1.15x)
     "elbrus": [(1058, 454), (1021, 394), (975, 330), (929, 275), (883, 220), (851, 189), (791, 165), (745, 149), (704, 139)],
     # the Goûter route: up the snow right of the Bossons to the Goûter ridge and the summit dome
-    "mont-blanc": [(1010, 430), (990, 380), (960, 330), (920, 292), (880, 264), (840, 238), (800, 205), (760, 182), (718, 160)],
+    # c2 (rebuilt reference picture): up the Bossons serac foot and the lit Goûter face to the Dôme du Goûter
+    # shoulder, then along the Bosses ridge (shade plane) to the summit dome
+    "mont-blanc": [(975, 442), (966, 392), (951, 342), (930, 292), (905, 252), (870, 229), (830, 213), (790, 197), (754, 173), (714, 154)],
     # eve c2 (read off grid sheets): up each drawn face to its summit
     "ama-dablam": [(690, 380), (676, 330), (660, 290), (636, 250), (620, 200), (604, 146)],
     # eve c3: starts where the gorge leaves the nearer dark ridge (it ran over that ridge down to y 450)
@@ -79,13 +81,24 @@ def overlay(src, pts, m, out):
 
 os.makedirs(MEDIA, exist_ok=True)
 os.makedirs(SCR, exist_ok=True)
+import sys  # noqa: E402
+ONLY = sys.argv[1:]   # c2: python trails.py mont-blanc  (only these peaks; default all)
 for peak, pts in ROUTES.items():
+    if ONLY and peak not in ONLY:
+        continue
     doc = {"format": "summit-trail/1", "points": with_t(pts),
            "note": "golden-age: hand-fitted along the drawn mountain's visible faces (projection false); "
                    "mask = corridor along those points, black elsewhere"}
     with open(f"{R}/{peak}-trail.json", "w") as f:
         json.dump(doc, f)
     m = mask_for(pts)
+    # c2: never let the corridor reach the sky (the route hugs the skyline near the summit): drop pixels of the
+    # noon picture that are sky blue (b - r > 70) and above the route's lowest point
+    import numpy as np  # noqa: E402
+    a = np.asarray(Image.open(f"{R}/{peak}-h12.00-app.png").convert("RGB")).astype(int)
+    sky = (a[..., 2] - a[..., 0]) > 70
+    sky[int(max(y for _, y in pts)):] = False
+    m = Image.fromarray(np.where(sky, 0, np.asarray(m)).astype(np.uint8), "L")
     m.save(f"{R}/{peak}-trail-mask.png")
     overlay(f"{R}/{peak}-h12.00-app.png", pts, m, f"{MEDIA}/golden-age-trail-{peak}.png")
     overlay(f"{R}/{peak}-h21.00-app.png", pts, m, f"{MEDIA}/golden-age-trail-{peak}-night.png")

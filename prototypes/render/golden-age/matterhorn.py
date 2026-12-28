@@ -8,6 +8,8 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
+import galib  # noqa: E402  (c2: motion marks + stepped halos)
+from s3marks import mopen, mclose  # noqa: E402
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cumulus, moon_path)
 
 PEAK = load_peak("matterhorn")
@@ -63,8 +65,9 @@ def build(mode, W, H):
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if mode == "night":
         moon = (1150, 262)  # eve c1: inside the reframed view (k 1.25 about y 700)
-        stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
         s.circle(*moon, 44, "#fbf3d6")
     if mode == "noon" and BANNER:
         # (c14: off, read as a sticker) a banner cloud in the summit's lee (right): a soft body hugging the summit that tears into ragged
@@ -172,9 +175,9 @@ def build(mode, W, H):
     if c["hutwin"]:
         s.rect(hx - 6, hy - 6, 12, 7, c["hut"])
     if c["hutwin"]:
-        s.circle(hx, hy - 3, 16, s.rgrad([(0, c["hutwin"], 0.55), (1, c["hutwin"], 0)], hx, hy - 3, 16))
-        s.rect(hx - 5, hy - 5, 3, 3, c["hutwin"])
-        s.rect(hx + 1, hy - 5, 3, 3, c["hutwin"])
+        with galib.mark(s, "hornli-hut-light", "lights"):
+            # c2: one warm window dash, no glow (a stepped glow around two square windows read as a face)
+            s.rect(hx - 4.5, hy - 5, 9, 3, c["hutwin"])
 
     # ---- near ground (layer 3): the Riffelhorn crag (left) and the turf slope (right)
     near = PEAK["layers"][3]["ridge"]
@@ -213,6 +216,7 @@ def build(mode, W, H):
     def ry(x):
         i = min(400, max(0, int(round(x / 4))))
         return ymap(near[i])
+    mopen(s, "gornergrat-train", "trains")
     for k in range(2):
         tx = 1110 + k * 56
         ty = ry(tx) + 26
@@ -221,6 +225,7 @@ def build(mode, W, H):
               f'<rect x="0" y="-7" width="34" height="7" fill="{c["train"]}"/>'
               + "".join(f'<rect x="{3 + j * 7}" y="-5.5" width="4" height="2.6" fill="{c["twin"]}"/>' for j in range(4))
               + "</g>")
+    mclose(s)
 
     # eve c1 (culture at a glance): the little white Riffelberg chapel with its steep roof and belfry, two
     # larch-wood chalets on stone bases, and a Swiss flag on a pole, grounded on the slope (bigger than true)
@@ -259,14 +264,17 @@ def build(mode, W, H):
     s.p(path([(cx_ - 22, gy - 46), (cx_ - 15.5, gy - 66), (cx_ - 9, gy - 46)]), roof_)
     s.p(f"M{cx_ - 4},{gy + 4} L{cx_ - 4},{gy - 12} Q{cx_},{gy - 17} {cx_ + 4},{gy - 12} L{cx_ + 4},{gy + 4} Z", roof_)
     if lit_win:
-        s.circle(cx_, gy - 14, 18, s.rgrad([(0, win, 0.4), (1, win, 0)], cx_, gy - 14, 18))
+        with galib.mark(s, "chapel-light", "lights"):
+            galib.glow(s, cx_, gy - 14, 13, win, 0.3, steps=2)
+            s.rect(cx_ - 2.5, gy - 19, 5, 8, win)   # the lit window the glow belongs to
     # Swiss flag on a pole: a square red flag with the white cross
     fx_ = 420
     fgy = shore_y - 34
     s.rect(fx_ - 1.2, fgy - 62, 2.4, 62, roof_)
-    s.rect(fx_ + 1.2, fgy - 62, 18, 18, flag_r)
-    s.rect(fx_ + 8.4, fgy - 58.4, 3.6, 10.8, flag_w)
-    s.rect(fx_ + 4.8, fgy - 54.8, 10.8, 3.6, flag_w)
+    with galib.mark(s, "swiss-flag", "flags"):
+        s.rect(fx_ + 1.2, fgy - 62, 18, 18, flag_r)
+        s.rect(fx_ + 8.4, fgy - 58.4, 3.6, 10.8, flag_w)
+        s.rect(fx_ + 4.8, fgy - 54.8, 10.8, 3.6, flag_w)
 
     # ---- the Riffelsee mirrors everything above
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
@@ -274,7 +282,8 @@ def build(mode, W, H):
     # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
     if mode == "night":
         # c10: one continuous broken moon path (the separate bars read as a ladder)
-        moon_path(s, 1270, WATER + 6, WATER + 126, 18, 56, c["streak"], 0.6, random.Random(95))
+        with galib.mark(s, "moon-path", "glints"):
+            moon_path(s, 1270, WATER + 6, WATER + 126, 18, 56, c["streak"], 0.6, random.Random(95))
 
     # ---- near shore: turf, glacier-polished boulders and cotton grass, a diagonal rising to the left
     shore = [(-10, 880), (300, 900), (700, 930), (1100, 955), (1610, 975)]
