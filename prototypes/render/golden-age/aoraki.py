@@ -181,6 +181,7 @@ def build(mode, W, H):
     for pts_ in [[(-10, 318 + FL), (140, 306 + FL), (320, 334 + FL), (470, 384 + FL * 0.6), (600, 440 + FL * 0.3), (700, WATER + 2)],
                  [(1610, 322 + FL), (1460, 318 + FL), (1300, 344 + FL), (1160, 390 + FL * 0.6), (1040, 440 + FL * 0.3), (940, WATER + 2)]]:
         s.p(smooth_path(pts_, close=False) + f" L{pts_[-1][0]},{WATER + 2} L{pts_[0][0]},{WATER + 2} Z", c["hill2"])
+    # (c4 tried: two shade spurs on the right foothill from mid-slope; read as dark fingers pointing up, removed)
     s.add("</g>")
     # (no mist lens: at this size a thin white wisp in the V read as a floating disc)
 
@@ -234,14 +235,16 @@ def build(mode, W, H):
              night=dict(lit="#2a2e62", rimu="#13163a", rimu_lit="#262a5a", kahi_lit="#1e2250"))[mode]
     tg = random.Random(44)
 
-    def crown(cx, cy, r, base_col, lit_col):
+    def crown(cx, cy, r, base_col, lit_col, foot=None):
         n = 11
         pts_ = []
         for j in range(n):
             a = math.pi + math.pi * j / (n - 1)
             rr = r * tg.uniform(0.82, 1.08)
             pts_.append((cx + rr * math.cos(a) * 1.15, cy + rr * math.sin(a)))
-        pts_ += [(cx + r * 1.1, cy + r * 0.5), (cx - r * 1.1, cy + r * 0.5)]
+        fy = max(cy + r * 0.5, foot) if foot else cy + r * 0.5  # shore stands: the foot runs down to the shore
+        fl_ = 1.1 if not foot else 1.9  # shore stands flare to a wide foot (vertical sides read as hedge blocks)
+        pts_ += [(cx + r * 1.15, cy + r * 0.3), (cx + r * fl_, fy), (cx - r * fl_, fy), (cx - r * 1.15, cy + r * 0.3)]
         s.p(path(pts_), base_col)
         # lit: the upper-right of the crown, cut by a slanted terminator
         lit = [p for p in pts_[:n] if p[0] > cx - r * 0.15] + [(cx + r * 1.1, cy + r * 0.2), (cx + r * 0.2, cy + r * 0.05)]
@@ -268,7 +271,7 @@ def build(mode, W, H):
             yb = near_y(x) + 18
             if kind == "crown":
                 r = tg.uniform(22, 32) * (1.0 + max(0.0, (x - 900) / 1800))
-                crown(x, yb - r * 0.35, r, T["rimu"], T["lit"])
+                crown(x, yb - r * 0.35, r, T["rimu"], T["lit"], foot=WATER - 2)
             else:
                 rimu(x, yb, tg.uniform(42, 62) * (1.0 + max(0.0, (x - 900) / 1800)))
     # bush stands along the two near spur crests (rata/kamahi canopy as bumps with lit tops), in loose groups
