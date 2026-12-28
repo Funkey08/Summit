@@ -230,12 +230,12 @@ def park_band(img, sc, lab, ss, st, shore):
         if rng.random() < 0.5:
             dr.ellipse([x - r * 0.9, yb - h - r * 0.7, x + r * 0.5, yb - h + r * 0.1], fill=mid)
         x += r * rng.uniform(1.3, 2.0)
-    for xf in np.sort(rng.uniform(0.0, 0.32, 9)):
+    for xf in np.sort(rng.uniform(0.0, 0.32, 4)):
         xi = int(xf * W)
         palm(dr, xi, shore[xi], rng.uniform(80, 110) * k, rng.uniform(-0.12, 0.12), dark, dark, mid, k,
              int(rng.integers(1e6)))
     # small far palms standing over the band (25 m -> ~28 px)
-    for xf in np.sort(rng.uniform(0.33, 0.8, 12)):
+    for xf in np.sort(rng.uniform(0.33, 0.8, 8)):
         xi = int(xf * W)
         palm(dr, xi, shore[xi], rng.uniform(22, 32) * k, rng.uniform(-0.15, 0.15), dark, dark, mid, k,
              int(rng.integers(1e6)))
