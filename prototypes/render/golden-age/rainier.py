@@ -12,6 +12,9 @@ import os
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cloud_mass, moon_path)
 from everest import facets
+import galib
+import kit_posters as kp
+import kit_posters_rainier as kr
 
 PEAK = load_peak("rainier")
 HZ = PEAK["projection"]["horizonY"]
@@ -159,6 +162,23 @@ def build(mode, W, H):
         mid = (cx + cl * 0.5 + rl.uniform(-6, 6), ay_ + (520 - ay_) * 0.5)
         s.p(path([(tx_ + 3, ty_ + 6), (ax_ + aw * 0.3, ay_), (ax_ + al, 520), (cx + cl, 520), mid, (cx, ay_ + 4)]),
             c["rock_lit"])
+    # g-details-a-rainier: the cleavers' own grain (Krollmann src-27 rock as fall-line crayon ribs): rock ribs in the
+    # dark ink following the fall line away from the summit, then ledge steps across them (lit lip over a shade step)
+    for side, x0_, x1_, slope_ in ((-1, -40, sx, -1.9), (1, sx, 1640, 1.9)):
+        kp.crayon(s, dd, (x0_, sy + 60, x1_, 560), c["rock2"], 71 + side, step=13, ln=(16, 34), wd=3.2,
+                  slope=slope_, density=0.55)
+    rl2 = random.Random(23)
+    for (fx_, fw_, ln_, line_, _, _) in ribs:
+        for q in range(rl2.randint(2, 4)):
+            ly_ = line_ + rl2.uniform(14, max(16.0, 500 - line_))
+            if ly_ > 520:
+                continue
+            lx_ = fx_ + fw_ * rl2.uniform(1.0, 2.4) * (1 if fx_ > sx else -1)
+            lw_ = rl2.uniform(14, 30)
+            s.p(path([(lx_ - lw_ / 2, ly_), (lx_ + lw_ / 2, ly_ - lw_ * 0.12), (lx_ + lw_ / 2 - 2, ly_ + 3.2),
+                      (lx_ - lw_ / 2 + 3, ly_ + 3.6)]), c["rock2"])
+            s.p(path([(lx_ - lw_ / 2 + 1, ly_ - 0.4), (lx_ + lw_ / 2 - 1, ly_ - lw_ * 0.12 - 0.4),
+                      (lx_ + lw_ / 2 - 3, ly_ - lw_ * 0.12 - 3.0), (lx_ - lw_ / 2 + 3, ly_ - 2.6)]), c["rock_lit"])
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
@@ -181,6 +201,31 @@ def build(mode, W, H):
         s.p(smooth_path([(cx0 - 3, cy0 - 4), (cx0 + 5, cy0 - 2), (cx0 + ln * ang * 0.5 + 4, cy0 + ln * 0.5),
                          (ex + w0 * 0.3, ey), (ex - w0, ey + 4), (cx0 + ln * ang * 0.45 - w0 * 0.55, cy0 + ln * 0.55)]),
             c["snow_shade"])
+    # g-details-a-rainier: glacier grain. Crevasse arcs bowed downhill in staggered rows on each tongue (ice falls
+    # where the tongue steepens) and a bergschrund under the crown; each arc a tapering lens (>= 3 units thick),
+    # in the snow-shade ink, sized by its own seed (no stamped comma).
+    rc = random.Random(31)
+    arcs = []
+    for (fx_, fw_, ln_, line_, _, _) in ribs:
+        depth_ = 508.0 - line_
+        for q in range(rc.randint(3, 6)):
+            t = rc.uniform(-0.6, 0.85)
+            ay = line_ + depth_ * t
+            if ay < cf(fx_) + 30 or ay > 505:
+                continue
+            ww = fw_ * (1.2 - 0.6 * max(0.0, t)) * rc.uniform(0.5, 0.9)
+            ax = fx_ + ln_ * max(0.0, t) + rc.uniform(-0.25, 0.25) * fw_
+            arcs.append((ax, ay, ww, rc.uniform(5, 10), rc.uniform(2.6, 3.8), (ax - sx) * 0.002))
+    for k in range(5):   # bergschrund + the upper ice-fall rows under the crown (Nisqually / Ingraham heads)
+        ax = sx + rc.uniform(-260, 380)
+        arcs.append((ax, cf(ax) + rc.uniform(40, 80), rc.uniform(26, 48), rc.uniform(5, 9), rc.uniform(2.8, 3.6),
+                     (ax - sx) * 0.002))
+    out = []
+    for ax, ay, ww, bow, th, tilt in arcs:
+        p0, p1 = (ax - ww, ay - ww * tilt), (ax + ww, ay + ww * tilt)
+        out.append(f"M{p0[0]:.1f},{p0[1]:.1f} Q{ax:.1f},{ay + bow * 2:.1f} {p1[0]:.1f},{p1[1]:.1f} "
+                   f"Q{ax:.1f},{ay + bow * 2 - th * 2:.1f} {p0[0]:.1f},{p0[1]:.1f} Z")
+    s.p(" ".join(out), c["snow_shade"])
     s.add("</g>")
     # Gibraltar Rock: a ragged dark rock band right of the crown, falling along its cleaver (no pasted slab)
     gx = dxm(875)
@@ -246,21 +291,21 @@ def build(mode, W, H):
                 return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
         return near[-1][1]
 
-    # c5 (auditor set01: a uniform comb; lone spikes cut by the frame edges): spires of mixed heights, now and then a
-    # taller one, tapering to the forest height near both edges; the far row is lighter so the rows separate.
-    for (shift, col, hmin, hmax, seed) in [(0, "fir", 12, 34, 41), (46, "fir2", 18, 52, 42)]:
-        fr = random.Random(seed)
-        top = []
-        x = -10.0
-        while x < 1620:
-            y = near_y(x) + shift + (WATER - 30 - near_y(x) - shift) * (0.0 if shift == 0 else 0.6)
-            step = fr.uniform(6, 17)
-            edge_k = max(0.25, min(1.0, min(x, 1600 - x) / 40.0))
-            hh = fr.uniform(hmin, hmax) * (fr.uniform(1.3, 1.7) if fr.random() < 0.12 else fr.uniform(0.7, 1.0))
-            top.append((x, y - fr.uniform(0, 4)))
-            top.append((x + step * 0.5, y - hh * edge_k))
-            x += step
-        s.p(path(top + [(1620, WATER + 2), (-10, WATER + 2)]), c[col])
+    # g-details-a-rainier: the forest across the water as layered stands of subalpine fir and mountain hemlock
+    # spires (Krollmann src-27 / Powell src-24): a far stand of small notched spires with lit chevron tips riding a
+    # dark bench rooted at the dome's foot, then a nearer, taller stand in groups with clearings, lit on the sun side.
+    K = kr.RINKS[mode]
+    s.p(path([(x, near_y(x) + 3) for x in range(-20, 1641, 20)] + [(1640, WATER + 2), (-20, WATER + 2)]), K["fir_far"][2])
+    kr.spire_stand(s, -20, 1630, lambda x: near_y(x) + 4, (13, 25), K["fir_far"], 41, L=1, step=(5, 10),
+                   w=(0.22, 0.3), gaps=())
+    base2 = lambda x: WATER - 18 + 5 * math.sin(x / 83.0) + 3 * math.sin(x / 29.0)
+    # mid stand between the two (c3 first render: an empty dark slab lay between the far and the near stand)
+    mid_b = lambda x: near_y(x) + 4 + (base2(x) - near_y(x) - 4) * 0.5 + 4 * math.sin(x / 57.0)
+    kr.spire_stand(s, -20, 1630, mid_b, (20, 38), K["fir_far"], 43, L=1, step=(5, 11), w=(0.2, 0.27), clump=0.25,
+                   bench=False)
+    s.p(path([(x, base2(x) - 20) for x in range(-20, 1641, 40)] + [(1640, WATER + 2), (-20, WATER + 2)]), K["fir"][3])
+    kr.spire_stand(s, -20, 1630, base2, (30, 62), K["fir"], 42, L=1, step=(5, 11), w=(0.17, 0.24), clump=0.3,
+                   hemlock=K["hemlock"], bench=False)
     # (white snags were dropped: at this size they read as stray vertical lines)
     # the thin far-shore meadow at the water
     s.p(path([(-10, WATER - 6)] + [(x, WATER - 7 + 1.5 * math.sin(x / 31.0)) for x in range(0, 1601, 40)]
@@ -274,42 +319,94 @@ def build(mode, W, H):
         # c10: one continuous broken moon path (the separate bars read as a ladder)
         moon_path(s, 1300, WATER + 10, WATER + 170, 18, 60, c["streak"], 0.6, random.Random(99))
 
-    # ---- near bank: a meadow strip with huckleberry turning red, lupine, and one small subalpine fir
-    bk = [(-10, 948), (400, 962), (900, 972), (1300, 962), (1610, 948)]
-    s.p(smooth_path(bk, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank"])
-    s.p(smooth_path([(-10, 985), (600, 996), (1200, 992), (1610, 980)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z",
-        c["bank2"])
-    hb = random.Random(33)
+    # ---- near bank (g-details-a-rainier): the Reflection Lakes shore as the posters draw it. A meadow bank rising
+    # into both corners (calm low strip in the middle), tree islands of fir and hemlock spires on the knolls,
+    # boulders with lit tops and tufts, lupine / paintbrush / avalanche-lily drifts, the Wonderland Trail boardwalk
+    # along the shore with two hikers, a marmot on the left boulder and a deer at the right island.
+    KP = kp.INKS[mode]
+    night = mode == "night"
+    L = 1
+    M = K["meadow"]
 
-    def bank_y(x):
-        for (xa, ya), (xb, yb) in zip(bk, bk[1:]):
-            if xa <= x <= xb:
-                return ya + (yb - ya) * (x - xa) / (xb - xa)
-        return bk[-1][1]
-    for (x0, x1) in [(60, 330), (1010, 1150), (1380, 1560)]:  # huckleberry thickets in three patches
-        x = x0
-        while x < x1:
-            w = hb.uniform(30, 80)
-            y = bank_y(x) + hb.uniform(8, 22)
-            h = w * hb.uniform(0.3, 0.55)
-            # c5 (auditor: the most saturated thing in the frame): muted red with a darker underside
-            s.p(smooth_path([(x - w / 2, y), (x - w * 0.3, y - h * 0.8), (x, y - h), (x + w * 0.3, y - h * 0.75), (x + w / 2, y)]),
-                c["berry"])
-            s.p(smooth_path([(x - w * 0.45, y), (x - w * 0.1, y - h * 0.3), (x + w * 0.35, y - h * 0.25), (x + w * 0.48, y)]),
-                c["bank2"], 'fill-opacity="0.55"')
-            x += w * hb.uniform(0.35, 0.6)
-    for k in range(7):  # lupine in clumps: a leafy base and a few tapered flower spikes
-        cx = 440 + k * 72 + hb.uniform(-18, 18)
-        cy = bank_y(cx) + hb.uniform(14, 28)
-        s.p(smooth_path([(cx - 16, cy), (cx - 8, cy - 9), (cx + 6, cy - 10), (cx + 16, cy)]), c["bank2"])
-        for j in range(hb.randint(3, 5)):
-            x = cx + hb.uniform(-11, 11)
-            y = cy - 6
-            h = hb.uniform(18, 30)
-            s.p(smooth_path([(x - 4, y), (x - 3.5, y - h * 0.6), (x, y - h), (x + 3.5, y - h * 0.6), (x + 4, y)]), c["lupine"])
-    # one young subalpine fir on the bank at the right (a narrow spire, ~4 m at ~25 m away)
-    fx, fy = 1480, bank_y(1480) + 8
-    s.p(path([(fx - 34, fy), (fx - 6, fy - 120), (fx, fy - 150), (fx + 6, fy - 120), (fx + 34, fy)]), c["fir2"])
+    def bank_top(x):
+        # rounded knolls (smoothstep shoulders), not straight ramps
+        sm = lambda t: t * t * (3 - 2 * t)
+        lk = sm(max(0.0, min(1.0, 1 - x / 520.0)))
+        rk = sm(max(0.0, min(1.0, (x - 1080) / 520.0)))
+        return 948 + 6 * math.sin(x / 140.0) - 150 * lk - 200 * rk + (9 * math.sin(x / 37.0) + 6 * math.sin(x / 13.0 + 1)) * (lk + rk) ** 0.5
+
+    bd = kr.bank_band(s, -10, 1610, bank_top, H + 10, M, 33, L)
+    # sedge and a lit lip along the knolls' waterline, so the shore edge is a living line, not a ruled ramp
+    kp.sedge_row(s, -10, 520, lambda x: bank_top(x) + 2, M, 35, L, step=(9, 16), h=(8, 15))
+    kp.sedge_row(s, 1080, 1610, lambda x: bank_top(x) + 2, M, 36, L, step=(9, 16), h=(8, 15))
+    # the boardwalk along the shore from the left knoll onto the right knoll (drawn before the islands and rocks,
+    # which overlap it), narrowing into the distance
+    bw_pts = [(-10, 905), (160, 925), (360, 948), (560, 958), (760, 962), (960, 958), (1120, 940), (1230, 912),
+              (1320, 878), (1380, 850)]
+    kr.boardwalk(s, bw_pts, 22, 9, K["board"], L)
+    # tree islands: big spires on the knolls (right island taller, nearer), each seated by its own ground shadow
+    for (x0_, x1_, hr, sd) in [(-30, 250, (150, 260), 61), (1260, 1640, (210, 360), 62)]:
+        g_ = random.Random(sd)
+        xs_ = sorted(g_.uniform(x0_ + 20, x1_ - 20) for _ in range(5))
+        for i, x in enumerate(xs_):
+            hh = g_.uniform(*hr) * (0.65 if i % 2 else 1.0)
+            hem = i == 2
+            yb = bank_top(x) + g_.uniform(4, 12)
+            sw = hh * 0.2
+            s.p(smooth_path([(x - sw, yb + 1), (x - sw * 0.2, yb - 4), (x + sw * 1.6, yb - 1), (x + sw * 1.2, yb + 5),
+                             (x - sw * 0.4, yb + 5)]), M[3])
+            kr.fir_spire(s, x, yb, hh, K["hemlock"] if hem else K["fir"], g_.randint(0, 99999),
+                         L, w=g_.uniform(0.17, 0.22), nod=1.0 if hem else 0.0)
+    # boulders seated in the bank (bigger toward the corners and the viewer)
+    for (bx, dy, bw, sd) in [(300, 36, 74, 71), (380, 40, 34, 72), (1120, 28, 60, 73), (1210, 52, 92, 74),
+                             (90, 150, 120, 75), (1500, 170, 130, 76), (860, 30, 26, 77)]:
+        kp.rock(s, bx, bank_top(bx) + dy, bw, bw * 0.55, KP, sd, L, tufts=True, cracks=2 if bw > 40 else 1,
+                shadow_ink=M[3])
+    # flower drifts on the slopes (outside the calm middle strip): lupine clumps, paintbrush, avalanche lilies
+    rf = random.Random(81)
+    for (x0_, x1_, n_) in [(0, 470, 14), (1150, 1600, 16)]:
+        for q in range(n_):
+            x = rf.uniform(x0_, x1_)
+            y = bank_top(x) + rf.uniform(25, 120) * (1.0 + 0.6 * abs(x - 800) / 800)
+            if y > H - 30:
+                continue
+            r = rf.random()
+            sz = 16 + 18 * (y - 760) / 260
+            if r < 0.45:
+                kr.lupine(s, x, y, sz, K["lupine"], M, rf.randint(0, 99999), L)
+            elif r < 0.75:
+                kr.paintbrush(s, x, y, sz * 0.9, K["brush"], M, rf.randint(0, 99999), L)
+            else:
+                kr.lily_drift(s, x, y, 40 + sz, 8 + sz * 0.3, K["lily"], rf.randint(0, 99999), n=6)
+    for q in range(60):   # tufts over the feet, denser and larger toward the viewer
+        x = rf.uniform(-10, 1610)
+        t = rf.random() ** 0.7
+        y = bank_top(x) + 4 + (H - 20 - bank_top(x)) * t * (0.35 if 320 < x < 1150 else 1.0)
+        kp.tuft(s, x, y, 7 + 13 * t, M, rf.randint(0, 99999), L)
+    # the boardwalk along the shore from the left knoll toward the right island, narrowing into the distance
+    # (the boardwalk is drawn above, under the islands)
+    with galib.mark(s, "trail-hikers", "people"):
+        for (hx, hy, hh, f, sd) in [(620, 958, 58, 1, 91), (690, 959, 52, 1, 92)]:
+            kp.hiker(s, hx, hy, hh, K["coat"], K["coat2"], KP["trunk"][3], K["skin"], sd, facing=f, L=L,
+                     pack=KP["timber"][1], hat=KP["trunk"][2])
+    if night:
+        with galib.mark(s, "hiker-headlamps", "lights"):
+            for (hx, hy, hh) in [(620, 958, 58), (690, 959, 52)]:
+                galib.glow(s, hx + 1.5, hy - hh * 0.83, 12, K["lamp"], 0.45)
+                s.circle(hx + 2, hy - hh * 0.83, 2.2, K["lamp"])
+        # climbers' headlamps strung up the Disappointment Cleaver route above Camp Muir (summit pushes start
+        # near midnight): a short broken line of tiny lamps, never a ruled row
+        with galib.mark(s, "route-headlamps", "lights"):
+            rh = random.Random(5)
+            for k in range(6):
+                t = k / 5.0
+                lx_ = gx - 22 + 40 * t + rh.uniform(-3, 3)
+                ly_ = gy + 112 - 70 * t + rh.uniform(-2, 2)
+                galib.glow(s, lx_, ly_, 5, K["lamp"], 0.4)
+                s.circle(lx_, ly_, 1.4, K["lamp"])
+    with galib.mark(s, "marmot", "animals"):
+        kr.marmot(s, 296, bank_top(300) + 36 - 74 * 0.55 + 4, 40, K["marmot"], 5, L, facing=1)
+    # (a grazing deer was tried and dropped: its flat-topped body read as a table at app size)
     return s.text()
 
 
