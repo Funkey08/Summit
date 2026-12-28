@@ -390,7 +390,7 @@ def build(mode, W, H):
         s.p(smooth_path(top + [(1640, WATER + 10), (-20, WATER + 10)]), c["forest2"])
         for k_ in range(0, len(top) - 3, 4):
             (ax_, ay_), (dx_, dy_), (bx_, by_), (cx_, cy_) = top[k_], top[k_ + 1], top[k_ + 2], top[k_ + 3]
-            if tg.random() < 0.7:
+            if tg.random() < 0.38 + 0.25 * math.sin(ax_ / 97.0 + ti):   # lit stands and darker hollows, no even rain
                 if c["light"] == "left":
                     s.p(smooth_path([(ax_ + tip * 0.08, ay_ + 1.0), (dx_, dy_ + 0.6), (bx_, by_ + 0.8), (bx_ - tip * 0.05, ay_ + tip * 0.6)]), c["forest"])
                 else:
