@@ -151,6 +151,8 @@ def build(mode, W, H):
         if ln > 30:
             lean = (x0 - sx) / 300.0 + rr_.uniform(-0.2, 0.2)   # c4: varied lean (the ribs read combed)
             w = rr_.uniform(8, 26) if rr_.random() < 0.55 else rr_.uniform(34, 72)
+            if short:
+                w = min(w, 24.0)   # c4 polish: a short wide rib read as a floating rounded lens
             lit_here = face_lit(x0, y0 + ln * 0.3)
             if lit_here:
                 crest = galib.mix(lit_col, mt["lit2"], rr_.uniform(0.3, 0.6))
@@ -173,7 +175,8 @@ def build(mode, W, H):
         xr += rr_.uniform(28, 64) if rr_.random() < 0.45 else rr_.uniform(95, 200)   # c4: clustered ribs, open gaps
     # gullies on the near face, fanning out from the crater rim, of uneven length
     for (dx, dy0, ln, w, lean) in [(-120, 40, 150, 14, -0.45), (-260, 100, 170, 16, -0.7), (-40, 120, 200, 12, -0.25),
-                                   (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5)]:
+                                   (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5),
+                                   (-215, 30, 185, 15, -0.12), (-95, 190, 120, 10, -0.05)]:   # c4: the empty lit centre
         # c3 polish: broad barranco planes (a valley in a tone between the lit and shade faces) with a lit far wall,
         # instead of narrow dark streaks: larger-scale structure on the hero at the scene's grain
         xw = sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80)
@@ -210,17 +213,36 @@ def build(mode, W, H):
     lit_side = c["light"] == "left"
     # g-details-a c3: the heath/moor zone above the cloud belt (Kibo's lower slopes are heath, not rock): a band
     # whose top edge reaches up the gullies and dips on the ribs, lit half on the sun face, tussock ridges in it
-    mo = [(x, belt_y - 92 + 10 * math.sin(x / 37.0) + 6 * math.sin(x / 13.0 + 1) + 12 * math.sin(x / 91.0))
-          for x in range(-10, 1611, 8)]
+    # c4 polish: the band's sine top read as a ruled slab; heath tongues now reach up the gullies (narrow fingers of
+    # uneven height) and the edge dips on the ribs
+    _hr = random.Random(212)
+    _tongues = [(_hr.uniform(-10, 1610), _hr.uniform(34, 80), _hr.uniform(8, 22)) for _ in range(22)]
+
+    def _moor_top(x):
+        y = belt_y - 92 + 10 * math.sin(x / 37.0) + 6 * math.sin(x / 13.0 + 1) + 12 * math.sin(x / 91.0)
+        for (tx, tw, th) in _tongues:
+            u = (x - tx) / tw
+            if abs(u) < 1.0:
+                y -= th * 0.5 * (1 + math.cos(math.pi * u))   # broad cosine swells (narrow fingers read as flames)
+        return y
+    mo = [(x, _moor_top(x)) for x in range(-10, 1611, 4)]
     mpoly = smooth_path(mo, close=False) + " L1610,800 L-10,800 Z"
-    s.p(mpoly, galib.mix(far_col, A["forest"][3], 0.4))   # c4: a distinct moorland band under the cloud
+    s.p(mpoly, galib.mix(far_col, A["forest"][3], 0.32))   # c4: a distinct moorland band under the cloud
     if LX < 0:
         lface = path(line + [(-20, 800), (-20, sy - 20)])
     else:
         lface = path(line + [(1620, 800), (1620, sy - 20)])
     fc = s.clip(lface)
     s.add(f'<g clip-path="url(#{fc})">')
-    s.p(mpoly, galib.mix(lit_col, A["forest"][2], 0.38))
+    s.p(mpoly, galib.mix(lit_col, A["forest"][2], 0.3))
+    s.add("</g>")
+    # c4 polish: the heath band read as one flat slab; its lower half (giant-heather scrub toward the forest) is a
+    # darker zone with its own wavering edge, so the band has a lit upper heath and a dark lower scrub
+    mo2 = [(x, _moor_top(x) + max(4.0, 24 + 18 * math.sin(x / 71.0 + 2) + 9 * math.sin(x / 23.0) - 0.6 * (_moor_top(x) - (belt_y - 92))))
+           for x in range(-10, 1611, 6)]
+    s.p(smooth_path(mo2, close=False) + " L1610,800 L-10,800 Z", galib.mix(far_col, A["forest"][3], 0.5))
+    s.add(f'<g clip-path="url(#{fc})">')
+    s.p(smooth_path(mo2, close=False) + " L1610,800 L-10,800 Z", galib.mix(lit_col, A["forest"][2], 0.5))
     s.add("</g>")
     hz_ = random.Random(91)
     for row in range(0):   # (tussock dashes read as stamped holes; dropped)
