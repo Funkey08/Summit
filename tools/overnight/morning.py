@@ -9,6 +9,7 @@ base renders in renders/base/. Writes <night-dir>/morning.html.
 The page leads with each record's `summary` (one plain sentence) and its `decisions`
 ([{id, question, options, recommended}]; an older plain-string `decision` is shown as an open question).
 `display`: compare (default: before/after against the night base), gallery (a grid of the record's peaks), solo.
+`before`: optional renders/<dir> name to compare against instead of renders/base (e.g. last night's art images).
 Other fields (problem, idea, costs, measures, evidence, review, tests, media, app, commits) sit in a details fold.
 """
 import html, json, os, re, sys
@@ -104,7 +105,7 @@ def compare_figs(r):
         new = img_rel(slug, p, hours[0])
         if not new:
             continue
-        base = img_rel("base", p, hours[0])
+        base = img_rel(r.get("before") or "base", p, hours[0])  # `before`: another renders/<dir> to compare against
         if not base:
             figs.append(f"<figure class='solo'><img class='timed zoom' src='{E(new)}' alt='{E(pretty(p))}' data-title='{E(pretty(p))}'>"
                         f"<figcaption>{E(pretty(p))}</figcaption></figure>")
@@ -123,7 +124,7 @@ def gallery_figs(r):
         new = img_rel(slug, p, hours[0])
         if not new:
             continue
-        base = img_rel("base", p, hours[0]) or ""
+        base = img_rel(r.get("before") or "base", p, hours[0]) or ""
         figs.append(f"<figure class='g'><img class='timed zoom' src='{E(new)}' alt='{E(pretty(p))}' data-title='{E(pretty(p))}' "
                     f"data-base='{E(base)}' loading='lazy'><figcaption>{E(pretty(p))}</figcaption></figure>")
     return f"<div class='gallery'>{''.join(figs)}</div>" if figs else ""
