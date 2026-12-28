@@ -52,7 +52,7 @@ PAL = {
         far="#7590ac", far_sh="#62809e", far_snow="#e4ecf4", far_snow_sh="#bccbdc",
         fro="#4e6e78", fro_sh="#425e6c", fro_snow="#dce6ee",
         gro="#2c4c48", gro_lit="#3c6458", gro_sh="#22403e", snow="#f8fafa", snow_sh="#c6d4e2", run="#eef2f2", frost="#8aa2ac",
-        bench="#2a4a3e", bench2="#22402f", tree="#1a3428", house="#d8d0bc", house_sh="#aca492", roof="#5a5450",
+        bench="#2a4a3e", bench2="#22402f", tree="#1a3428", house="#cfc6b0", house_sh="#aca492", roof="#5e5650",
         sulphur="#f0d860", sulphur_sh="#d4b440", steel="#6c8ca0", steel_dk="#4c6478", whf="#c8c4b8", whf_sh="#9c988c",
         tower="#d6d4cc", tower_sh="#a8a8a4", hull="#26324a", hull_red="#a83a30", deck="#f2f0e6",
         sea=[(0, "#4a6c86"), (0.4, "#3a5a78"), (1, "#28465e")], chop="#8eaac0",
@@ -163,10 +163,9 @@ def build(mode, W, H):
     # frosted firs: the cap's lower half is a band of frosted spires (one ragged edge of tips), and under the cap
     # edge the forest's own spire tips stand rimed (a second ragged band in the shade snow ink)
     def tips(xs, ybase, hmin, hmax):
-        pts = []
-        for x in xs:
-            pts += [(x, ybase(x) - sr.uniform(hmin, hmax)), (x + 7, ybase(x + 7) - sr.uniform(0, 3))]
-        return pts
+        # galib.stand_edge: spires in groups with bare gaps, every tree its own height (never a regular zigzag)
+        return GL.stand_edge(xs[0], xs[-1], ybase, sr.randrange(10 ** 6), height=(hmin, hmax), width=(8, 13),
+                             group=(2, 6), gap=(4, 26))
     xs = list(range(644, 1436, 14))
     capy = dict(capt)
     rim = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30) + 14, 10, 18)
@@ -180,7 +179,7 @@ def build(mode, W, H):
     lt_ = [(x, y) for x, y in ft if x >= 1044]
     s.p(path(lt_ + [(1440, SHORE), (1044, SHORE)]), c["gro_lit"])
     for (xt, xb_, w) in [(820, 700, 60), (920, 840, 46), (1170, 1110, 50)]:
-        yt = max(y for x, y in ft if abs(x - xt) < 12) + 6
+        yt = max([y for x, y in ft if abs(x - xt) < 16] or [interp(GROUSE, xt) + 100]) + 6
         s.p(smooth_path([(xt, yt), (xt + 14, yt + 6), (xb_ + w * 0.4, SHORE), (xb_ - w * 0.6, SHORE)]), c["gro_sh"])
     # ski runs: three long straight-sided cuts from the cap down through the forest, square feet
     for (xt, xb_, yb_, w) in [(975, 930, 486, 11), (1030, 1040, 500, 9), (1090, 1130, 470, 8)]:
@@ -213,15 +212,10 @@ def build(mode, W, H):
     hr = random.Random(21)
 
     def tree_line(x0, x1, yfun, hmin, hmax, ink):
-        """Trees behind a tier as ONE ragged band of spire tips (a shape edge, not a scatter of small shapes)."""
-        pts = [(x0, yfun(x0))]
-        x = x0
-        while x < x1:
-            w = hr.uniform(9, 15)
-            h = hr.uniform(hmin, hmax)
-            pts += [(x + w * 0.5, yfun(x + w * 0.5) - h), (x + w, yfun(x + w) - h * hr.uniform(0.2, 0.45))]
-            x += w
-        pts += [(x1, yfun(x1)), (x1, yfun(x1) + 14), (x0, yfun(x0) + 14)]
+        """Trees behind a tier as ONE ragged band of spires in groups with gaps (galib.stand_edge)."""
+        pts = GL.stand_edge(x0, x1, yfun, hr.randrange(10 ** 6), height=(hmin, hmax), width=(8, 13), group=(2, 6),
+                            gap=(6, 30))
+        pts += [(pts[-1][0], yfun(pts[-1][0]) + 14), (x0, yfun(x0) + 14)]
         s.p(path(pts), ink)
 
     for tier, (y0, dens) in enumerate([(566, 0.3), (580, 0.5), (596, 0.7), (612, 0.85)]):
