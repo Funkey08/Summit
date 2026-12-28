@@ -131,17 +131,21 @@ def extras(style):
         rng0 = np.random.default_rng(7)
         hh = np.nan_to_num(sc.h, nan=0)
         # columnar rock: broad vertical organ pipes on the high rock (a lit edge strip on each pipe), widths vary
-        rock = (mat == T.ROCK) & (hh > 4500) & (np.nan_to_num(sc.dist, nan=1e9) < 7000)
+        rock = (mat == T.ROCK) & (hh > 4750) & (np.nan_to_num(sc.dist, nan=1e9) < 7000)
         x, cols = 0, np.zeros(W, np.int8)
+        clen = np.zeros(W)
         while x < W:
             w = int(rng0.uniform(7, 16) * H / 820)
             if rng0.random() < 0.55:
                 cols[x:x + max(2, w // 3)] = 1                # a lit pipe edge
             elif rng0.random() < 0.5:
                 cols[x:x + max(2, w // 2)] = -1               # a dark couloir
+            clen[x:x + w] = rng0.uniform(0.05, 0.2) * H       # each pipe runs down from the crest, own length
             x += w
-        lit = rock & (cols[None, :] == 1)
-        drk = rock & (cols[None, :] == -1)
+        rtop = np.argmax(rock, axis=0)
+        inpipe = np.arange(H)[:, None] < (rtop + clen)[None, :]
+        lit = rock & (cols[None, :] == 1) & inpipe
+        drk = rock & (cols[None, :] == -1) & inpipe
         a[lit] = np.clip(a[lit].astype(int) * 1.14 + 6, 0, 255).astype(np.uint8)
         a[drk] = (a[drk].astype(int) * 0.84).astype(np.uint8)
         # thin ice in a few couloirs: pale streaks hanging from notches in the upper rock (no snow cap)

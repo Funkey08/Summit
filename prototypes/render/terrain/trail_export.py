@@ -41,7 +41,8 @@ RADIUS = {"default": 2500.0}
 ROUTE = {"everest": {"hide_below_t": 0.92},        # SE ridge to the summit only (Cwm/icefall/col hidden)
          "ama-dablam": {"hide_below_t": "last_run"},  # SW ridge only; nothing over the near hills
          "denali": {"show_from_t": 0.94},          # summit ridge (Archdeacon's Tower -> summit) on the crest
-         "half-dome": {"show_from_t": 0.985}}      # summit lip; the cables face away from Glacier Point
+         "half-dome": {"show_from_t": 0.985},      # summit lip; the cables face away from Glacier Point
+         "mount-kenya": {"hide_below_t": 0.93}}    # the moraine/scree climb to Lenana only, not the valley floor
 ACCENT = (0xff, 0x6b, 0x3d)
 
 
