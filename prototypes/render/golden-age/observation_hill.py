@@ -59,11 +59,11 @@ NIGHT = dict(            # the midnight sun at 21:00, on the dusk base
     sky=["#24407e", "#4a64a0", "#9a9cc0", "#f0c8a4"],
     rock=["#8a5e4a", "#4e3a3c", "#3a2c32", "#2a2028"],           # lit flank warm umber, shade plum
     snow=["#fff0dc", "#f4c8b0", "#a8a4cc", "#7a7aac"],
-    ice=["#f8e4d0", "#c8c0dc", "#9a9ac4"],
-    far=["#e8c4b4", "#c8acb8", "#a89ab4"],
+    ice=["#f8e4d0", "#c8acb8", "#9a9ac4"],
+    far=["#f8e4d0", "#c8acb8", "#a8a4cc"],
     earth=["#5a4446", "#44363a", "#32282e", "#221c22"],
     wall=["#e8b47a", "#b4825c", "#7a5444", "#4e3632"],
-    hut=["#7a9a5a", "#546e44", "#3c5036", "#28382a"],
+    hut=["#7a9a5a", "#3c5036", "#3c5036", "#28382a"],
     roof=["#a08c88", "#76686c", "#54485a", "#3a3244"],
     tin=["#7a7aa0", "#5a5a84", "#42426a", "#2e2e50"],
     light="left",
@@ -80,12 +80,11 @@ def pal(mode):
 
 
 def tank(s, P, x, y, w, h):
-    """A squat white fuel tank: lit drum, shade side, a pale lid ellipse, one rim line."""
+    """A squat white fuel tank: lit drum, shade side, a pale lid ellipse (no rim line: it broke into slivers)."""
     s.rect(x - w / 2, y - h, w, h, P.ink("snow", 1))
     s.p(g.path([(x + w * 0.18, y - h), (x + w / 2, y - h), (x + w / 2, y), (x + w * 0.18, y)]), P.ink("snow", 2))
     s.add(f'<ellipse cx="{x:.1f}" cy="{y - h:.1f}" rx="{w / 2:.1f}" ry="{w * 0.12:.1f}" fill="{P.ink("snow", 0)}"/>')
     s.add(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{w / 2:.1f}" ry="{w * 0.12:.1f}" fill="{P.ink("snow", 2)}"/>')
-    s.rect(x - w / 2, y - h * 0.55, w, max(g.ACCENT_D, 2.6), P.ink("snow", 2))
 
 
 def shed(s, P, x, y, w, h, wall, seed, roof="roof"):
@@ -101,7 +100,7 @@ def containers(s, x0, y, n, rng, cols):
         w = rng.choice((13, 15, 22, 27))
         c = rng.choice(cols)
         s.rect(x, y - 10, w, 10, c)
-        x += w + rng.choice((1.5, 1.5, 7))
+        x += w + rng.choice((0, 0, 8))
 
 
 def hagglunds(s, P, x, y, sc, body, night):
@@ -112,13 +111,13 @@ def hagglunds(s, P, x, y, sc, body, night):
         s.rect(x0, y - 7 * sc, L * sc, 7 * sc, dark)                       # track
         s.p(g.path([(x0 + 1 * sc, y - 7 * sc), (x0 + (L - 1) * sc, y - 7 * sc), (x0 + (L - 1) * sc, y - (7 + hh) * sc),
                     (x0 + 5 * sc, y - (7 + hh) * sc), (x0 + 1 * sc, y - (7 + hh * 0.5) * sc)]), body)
-        s.rect(x0 + 6 * sc, y - (5 + hh) * sc, (L - 10) * sc, 4.5 * sc, "#2a3448" if not night else "#3a2e3a")
+        s.rect(x0 + 6 * sc, y - (5 + hh) * sc, (L - 10) * sc, 4.5 * sc, "#2a3448" if not night else P.ink("rock", 2))
     s.rect(x + 34 * sc, y - 12 * sc, 4 * sc, 3 * sc, dark)
 
 
 def penguin(s, P, x, y, h, facing=1, night=False):
     """An Adelie penguin: black back, white front on the viewer side, white eye ring as one accent."""
-    back = "#1e2230" if not night else "#2a2234"
+    back = "#1e2230" if not night else P.ink("rock", 3)
     front = P.ink("snow", 0)
     w = h * 0.42
     s.p(g.path([(x - w / 2, y), (x - w * 0.55, y - h * 0.55), (x - w * 0.25, y - h * 0.9), (x + w * 0.1, y - h),
@@ -131,8 +130,8 @@ def penguin(s, P, x, y, h, facing=1, night=False):
 
 def seal(s, P, x, y, L, facing=1, night=False):
     """A Weddell seal hauled out on the ice: a long grey slug, lit back, darker belly, flippers as small wedges."""
-    body = "#5a6074" if not night else "#5a4a5a"
-    lit = "#8a90a4" if not night else "#a07a70"
+    body = "#5a6074" if not night else P.ink("rock", 1)
+    lit = "#8a90a4" if not night else P.ink("rock", 0)
     f = facing
     pts = [(x - L / 2 * f, y), (x - L * 0.55 * f, y - L * 0.06), (x - L * 0.3 * f, y - L * 0.2),
            (x + L * 0.15 * f, y - L * 0.22), (x + L * 0.42 * f, y - L * 0.16), (x + L * 0.52 * f, y - L * 0.08),
@@ -166,7 +165,7 @@ def build(mode, W, H):
             r = 6 + 26 * t
             up.append((x, y - r * (1 + 0.22 * math.sin(t * 13))))
             lo.append((x, y + r * 0.5))
-        s.p(g.path(up + lo[::-1]), g.mix(P.ink("far", 0), P.ink("snow", 0), 0.4))
+        s.p(g.path(up + lo[::-1]), P.ink("ice", 0) if night else g.mix(P.ink("far", 0), P.ink("snow", 0), 0.4))
     # ---- the ice shelf plain in front of the horizon, one blue sastrugi band
     s.p(g.path([(-10, HZ + 4), (1620, HZ + 2), (1620, 760), (-10, 760)]), P.ink("ice", 0))
     s.p(g.path([(-10, HZ + 22), (600, HZ + 18), (1620, HZ + 24), (1620, HZ + 32), (-10, HZ + 30)]), P.ink("ice", 1))
@@ -178,7 +177,7 @@ def build(mode, W, H):
     cid = s.clip(g.path(hero))
     s.add(f'<g clip-path="url(#{cid})">')
     # lit west flank: one warm plane from the summit
-    s.p(g.path([(SX - 10, SY), (SX - 30, SY + 40), (640, 520), (430, 660), (250, FOOT + 10), (640, 452)]),
+    s.p(g.path([(SX - 10, SY), (SX - 30, SY + 40), (640, 520), (430, 660), (250, FOOT + 10)] + [(x, top(x) - 3) for x in range(250, int(SX - 10), 4)]),
         P.ink("rock", 0))
     # snow in the lee gullies and hollows: broad blunt patches, wide at the foot, never posts
     # gully shade: a few narrow darker wedges fanning down from below the summit (the ribbed scree of ref-1/5)
@@ -196,8 +195,8 @@ def build(mode, W, H):
     s.add("</g>")
     # Scott's cross on the summit (jarrah, dark), bigger than true so it reads
     cx = SX - 2
-    s.rect(cx - 2.6, SY - 30, 5.2, 32, "#2a1e1a")
-    s.rect(cx - 10, SY - 22, 20, 4.6, "#2a1e1a")
+    s.rect(cx - 3.2, SY - 32, 6.4, 34, P.ink("rock", 3) if night else "#2a1e1a")
+    s.rect(cx - 11, SY - 24, 22, 6.4, P.ink("rock", 3) if night else "#2a1e1a")
     # ---- the fuel-tank farm on terraces at the cone's foot (white cylinders, the most eye-catching built thing)
     s.p(g.path([(380, 712), (1180, 700), (1190, 722), (370, 734)]), P.ink("earth", 1))
     for (x, y, w, h) in [(450, 712, 58, 28), (530, 716, 50, 26), (640, 708, 62, 30), (720, 714, 52, 26),
@@ -207,7 +206,7 @@ def build(mode, W, H):
     s.p(g.path([(-10, 738), (600, 728), (1260, 736), (1620, 750), (1620, 1030), (-10, 1030)]), P.ink("earth", 0))
     s.p(g.path([(-10, 820), (500, 806), (900, 770), (980, 770), (700, 830), (-10, 850)]), P.ink("earth", 2))  # road
     lights = []
-    cols = ["#c8402e", "#d8742a", "#e0b43a", "#3a62a0", "#c8402e", "#8a8f98"] if not night else ["#c8503a", "#e0a048"]
+    cols = ["#c8402e", "#d8742a", "#e0b43a", "#3a62a0", "#c8402e", "#8a8f98"] if not night else ["#e86a3a"]
     for (x0, y, n) in [(170, 760, 16), (560, 752, 10), (720, 790, 12), (260, 800, 9)]:
         containers(s, x0, y, n, rng, cols)
     for (x, y, w, h, wall, sd) in [(40, 770, 150, 32, "wall", 1), (420, 776, 120, 30, "tin", 2), (980, 760, 170, 34, "wall", 3),
@@ -220,14 +219,14 @@ def build(mode, W, H):
     # utility poles and the pipeline along the road
     for x in (330, 520, 700):
         y = 812 - (x - 330) * 0.05
-        s.rect(x, y - 52, 3.4, 52, P.deep("rock"))
-        s.rect(x - 9, y - 50, 21, 3, P.deep("rock"))
+        s.rect(x, y - 52, 5, 52, P.deep("rock"))
+        s.rect(x - 9, y - 50, 23, 5, P.deep("rock"))
     s.p(g.path([(-10, 858), (980, 772), (984, 781), (-10, 868)]), P.ink("roof", 1))
     # ---- right: the shore down to the sea ice of Winter Quarters Bay, Scott Base's green huts on it
-    s.p(g.path([(1120, 880), (1320, 846), (1620, 836), (1620, 846), (1330, 858), (1140, 892)]), P.ink("ice", 2))
+    s.p(g.path([(1120, 880), (1320, 846), (1620, 836), (1620, 852), (1330, 866), (1140, 898)]), P.ink("ice", 2))
     for (x, y, w, h, sd) in [(1330, 846, 70, 26, 21), (1410, 842, 90, 30, 22), (1510, 840, 60, 24, 23)]:
         lights += g.house(s, P, x, y, w, h, roof="gable", wall="hut", roofk="hut", pitch=0.22, eave=0.04, side=0.3,
-                          wins=2, door=True, seed=sd, light=-1) or []
+                          wins=1, door=True, seed=sd, light=-1) or []
     g.flag(s, P, 1500, 840 - 24, 46, ["#1a2a6a", "#1a2a6a", "#1a2a6a"], vertical=True, name="flag-nz-pole")
     # ---- the Hagglunds on the road, people in red parkas
     with g.mark(s, "hagglunds", "trains"):
@@ -255,7 +254,7 @@ def build(mode, W, H):
     if night:
         with g.mark(s, "glints", "glints"):
             for (x, y) in [(1240, 900), (1420, 880), (1560, 990)]:
-                s.rect(x, y, 14, 3, P["glint"])
+                s.rect(x, y, 24, 5, P["glint"])
     return s.text()
 
 
