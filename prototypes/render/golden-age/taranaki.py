@@ -44,7 +44,12 @@ g.species("cabbage-tree", g.palm, "palm")
 OVER = {
     "noon": dict(meadow=["#9cc860", "#74ac4c", "#548c40", "#3c6a36"], conifer=["#4a6a40", "#2e5034", "#20402e", "#163024"],
                  rock=["#8a8a9e", "#66687e", "#4a4c64", "#34364c"]),
-    "night": dict(),
+    # designed night: moonlit snow brightest, the cone's andesite a mid blue, the paddocks a pale moonlit sea-green
+    # (three steps), the bush ring and the near bank the darkest
+    "night": dict(rock=["#4e5488", "#3a3f72", "#2c305e", "#20244c"],
+                  meadow=["#4c6284", "#3e5276", "#324468", "#26365a"],
+                  conifer=["#1c2248", "#141a3e", "#0e1434", "#0a0e2a"],
+                  earth=["#24264c", "#1c1e42", "#16183a", "#101230"]),
     "dusk": dict(meadow=["#a8a060", "#86844e", "#646440", "#484a36"]),
 }
 OVER["dawn"] = OVER["dusk"]
