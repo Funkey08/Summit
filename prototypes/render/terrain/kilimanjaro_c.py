@@ -115,6 +115,19 @@ def _hero_tones(img, sc, lab, night):
     shifted(rock & (step == 0), True)
     shifted(rock & (step == 2) & (lam > np.percentile(lam[hero], 76)), False)
     shifted(snow & (step == 0), True)
+    # finer DEM relief on the dome rock: the slope's own shade facets at ~half the plane scale (no stripes)
+    nxf, nyf, nzf = (ndi.uniform_filter(v, 5) for v in (np.sin(sl) * np.sin(asp), np.sin(sl) * np.cos(asp), np.cos(sl)))
+    lamf = nxf * math.cos(salt) * math.sin(saz) + nyf * math.cos(salt) * math.cos(saz) + nzf * math.sin(salt)
+    fz = rock & (step >= 1)
+    if fz.sum() > 500:
+        ff = fz & (lamf < np.percentile(lamf[fz], 22))
+        ff = ndi.binary_opening(ff, structure=np.ones((3, 3), bool))
+        comp, n = ndi.label(ff)
+        if n:
+            sz = np.bincount(comp.ravel())
+            sz[0] = 0
+            ff = (sz >= 120)[comp] & (comp > 0)
+            shifted(ff, True)
     # DEM gullies: the slope's own valleys (positive Laplacian of the smoothed height) as fall-line shade grooves,
     # long components only, so the dome carries radial structure instead of horizontal hatching
     hs = ndi.gaussian_filter(np.where(h > 0, h, 0).astype(np.float32), 4)
