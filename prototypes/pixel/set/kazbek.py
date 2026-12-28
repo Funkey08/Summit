@@ -593,13 +593,16 @@ class Scene:
                            D=P('bark', 1), S=wa_[1]).get(ch_)
                 if col is not None:
                     put(land, 151 + c, 133 + r, col)
-        for i, (sx, sy) in enumerate(self.hill_sheep):                  # a grazing flock, 3x2 fleeces
+        for i, (sx, sy) in enumerate(self.hill_sheep):                  # a grazing flock, 4x2 fleeces
             f = -1 if i % 3 == 0 else 1
-            for (dx, dy, cc) in ((0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 1), (1, 1, 0), (2, 1, 1)):
-                put(land, sx + dx, sy + dy, P.ramp('wall')[cc] if not night else P.ramp('wall')[cc])
-            put(land, sx + (3 if f > 0 else -1), sy + 1, P('bark', 1))   # dark head down in the grass
-            put(land, sx + 1, sy + 2, gr[3])                             # a shadow under the fleece
-            put(land, sx + 2, sy + 2, gr[3])
+            for (dx, dy, cc) in ((0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (0, 1, 1), (1, 1, 0), (2, 1, 0),
+                                 (3, 1, 1)):
+                put(land, sx + dx, sy + dy, P.ramp('wall')[cc])
+            hx_ = sx + (4 if f > 0 else -1)
+            put(land, hx_, sy + 1, P('bark', 1))                         # dark head down in the grass
+            put(land, hx_, sy + 2, P('bark', 1))
+            for dx in range(4):
+                put(land, sx + dx, sy + 2, gr[3])                        # a shadow under the fleece
 
         # 6. the near hay meadow: flowers in drifts, haystacks, cattle and a horse grazing, a crooked birch
         fg = self.fg = layer()
