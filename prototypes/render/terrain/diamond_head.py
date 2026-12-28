@@ -40,6 +40,17 @@ R_NIGHT = dict(
     cloud=P.RAMPS["night"]["cloud"],
 )
 
+
+def _snap(c):
+    """Centre an ink in check.py's 12-level bins (12k+6): an ink sitting on a bin edge splits into two 'inks' under
+    the downsample's +-1 ringing and every flat area turns to speckle in the measure (cycle 2 finding)."""
+    return tuple(int(min(246, (v // 12) * 12 + 6)) for v in c)
+
+
+for _R in (R_NOON, R_NIGHT):
+    for _k in [k for k in _R if k != "cloud"]:      # clouds are sky, not land inks
+        _R[_k] = [_snap(c) for c in _R[_k]]
+
 PID = "diamond-head"
 
 # Motion (STYLE.md sec. 10): every moving thing is drawn into its own RGBA layer in extras_for() and registered
