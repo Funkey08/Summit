@@ -1,4 +1,4 @@
-# Writes Vinson's rock buttresses (mountain.bands over snow), snow line and faces into scenes/vinson.json.
+# Writes Vinson's rock ribs (mountain.bands over snow), snow line and faces into scenes/vinson.json.
 import json, os
 WT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 m = json.load(open(f"{WT}/extension/data/mountains/vinson.json"))
@@ -9,63 +9,59 @@ def ry(r, x):
     f = x / step; i = max(0, min(len(r) - 2, int(f))); t = f - i
     return r[i] * (1 - t) + r[i + 1] * t
 
-# Rock buttresses rising out of the snow foot (their feet sink into drift tongues, so the rock reads as running
-# on under the snow; the hero's own foot cannot hide them), broad at the foot and narrowing upward to a blunt,
-# slanted top, like the dark spurs of ref-1/ref-2.
-# A few broad ones of different widths and some narrow short ones, at uneven gaps; none hangs from the crest
-# as a thin finger. Tops that reach the crest are cut by the skyline (wide); the rest stop mid-face, blunt.
-# (x of the foot centre, foot width, x of the top centre, top width, top height as a fraction of the way from
-#  the foot up to the crest (1 = reaches the crest), shade side)
+# Rock buttresses: long strips leaving the crest and running down the fall line, parallel within a face,
+# with snow gullies between, ending blunt and cut on a slant (ref-1, ref-2; notes: "diagonal dark ribs").
+# Like ref-1: a few dominant buttresses (broad rock masses under the crest, of different widths) and some thin
+# or short ribs, at uneven gaps, so the face never reads as an even curtain.
+# (x at crest, length, lean = dx over the length, top width, foot width, neck = where the mass has narrowed,
+#  shade = paint a darker shade side on the side away from the light, the right)
 ribs = [
-    (190, 230, 236, 78, 1.0, True),     # Shinn's face: a broad buttress to the crest
-    (600, 190, 576, 62, 0.6, True),     # the wall left of the summit, stops below the crest
-    (765, 120, 752, 44, 0.26, False),   # a low, blunt spur
-    (930, 280, 892, 90, 1.0, True),     # the dominant buttress under the summit
-    (1125, 140, 1108, 48, 0.36, False), # a medium spur
-    (1262, 200, 1240, 70, 0.66, True),  # the long right wall
-    (1472, 130, 1462, 44, 0.3, False),  # a short spur far right
+    # Shinn's face: one broad buttress and a short stub left of it
+    (232, 150, -62, 112, 40, 0.6, True), (128, 58, -22, 18, 11, 0.4, False),
+    # the wall left of the summit: a medium buttress, a short stub further right
+    (515, 130, -54, 78, 34, 0.5, True), (648, 52, -18, 16, 10, 0.4, False),
+    # under the summit: the dominant buttress, then one long thin diagonal rib (ref-1's right rib)
+    (902, 172, 80, 132, 52, 0.62, True), (1048, 120, 76, 30, 24, 0.3, False),
+    # the long right wall: one medium buttress, one short rib far right
+    (1196, 105, 48, 66, 30, 0.5, True), (1452, 78, 34, 30, 13, 0.4, False),
 ]
-FOOT = int(os.environ.get("VFOOT", "-50"))
 bands = []
 shades = []
-for xf, wf, xt, wt, frac, shaded in ribs:
-    foot = ry(near, xf) + FOOT        # just above the hero foot (bands are clipped there)
-    crest = ry(hero, xt)
-    ty = foot - (foot - crest) * frac
-    reach = frac >= 0.999
-    def edge(u, side):
-        # u 0 = foot, 1 = top; width narrows faster near the top (a buttress, not a wedge)
-        x = xf + (xt - xf) * u
-        w = wf + (wt - wf) * (u ** 0.6)
-        return x + side * w / 2, foot + (ty - foot) * u
-    Lp = [edge(u, -1) for u in (0.0, 0.35, 0.7, 1.0)]
-    Rp = [edge(u, 1) for u in (0.0, 0.3, 0.65, 1.0)]
-    # one angular ledge step on each edge (uneven), so the sides are not ruled
-    Lp[1] = (Lp[1][0] + 6, Lp[1][1]); Rp[2] = (Rp[2][0] - 5, Rp[2][1])
-    if reach:
-        top = [(Lp[3][0] - 4, min(ty, ry(hero, Lp[3][0])) - 60), (Rp[3][0] + 4, min(ty, ry(hero, Rp[3][0])) - 60)]
+for k, (x0, length, lean, wt, wb, neck, shaded) in enumerate(ribs):
+    top = ry(hero, x0)
+    floor = ry(near, x0 + lean) - 40
+    yb = min(top + length, floor)
+    lr = yb - top
+    xb = x0 + lean * lr / length
+    sgn = 1 if lean > 0 else -1
+    # spine at fractions with a small bend; widths taper from wt to wb, one angular step per edge
+    def at(u, side):
+        x = x0 + (xb - x0) * (u ** 1.15)
+        # a rock face under the crest that narrows into a rib by ~40% of the way down
+        w = wt + (wb * 1.3 - wt) * (u / neck) if u < neck else wb * 1.3 + (wb - wb * 1.3) * (u - neck) / (1 - neck)
+        return x + side * w / 2, top + lr * u
+    L1 = [at(u, -1) for u in (0.0, 0.38, 0.62, 1.0)]
+    R1 = [at(u, 1) for u in (0.0, 0.3, 0.7, 1.0)]
+    # angular notch: a ledge step on the gully side
+    R1[2] = (R1[2][0] - 5 * sgn, R1[2][1])
+    L1[1] = (L1[1][0] + 4 * sgn, L1[1][1])
+    # blunt foot cut on a slant (downhill corner lower)
+    cut = 9 if k % 2 else 6
+    if sgn > 0:
+        R1[3] = (R1[3][0], R1[3][1] + cut)
+        L1[3] = (L1[3][0], L1[3][1] - cut * 0.4)
     else:
-        # blunt slanted top: the left corner a little higher, a short shoulder
-        top = [(Lp[3][0], ty - 6), (xt + wt * 0.1, ty - 8), (Rp[3][0], ty + 4)]
-    pts = Lp[:3] + top + Rp[:3][::-1]
-    # the foot sinks into the snow: two drift tongues reach up into the rock between three toes of different
-    # depth, so the base reads as rock running on under the snow, not a cut edge
-    fl, fr = Lp[0], Rp[0]
-    hgt = foot - ty
-    def fp(a, dy):
-        return (fl[0] + (fr[0] - fl[0]) * a, foot + dy)
-    toes = [fp(0.82, -6), fp(0.66, -min(34, hgt * 0.22)), fp(0.52, 4), fp(0.33, -min(26, hgt * 0.17)), fp(0.18, -3)]
-    if len(bands) % 2:
-        # every other buttress: one deep drift tongue off-centre and a shallow one, mirrored, so the feet differ
-        toes = [fp(0.86, -3), fp(0.72, -min(18, hgt * 0.12)), fp(0.6, 2), fp(0.42, -min(38, hgt * 0.26)), fp(0.24, -5)]
-    pts = pts + toes
-    pts = [(x, y) for x, y in pts]
+        L1[3] = (L1[3][0], L1[3][1] + cut)
+        R1[3] = (R1[3][0], R1[3][1] - cut * 0.4)
+    pts = [(L1[0][0] - 6, min(top, ry(hero, L1[0][0] - 6)) - 60), (R1[0][0] + 6, min(top, ry(hero, R1[0][0] + 6)) - 60)] + R1 + L1[::-1]
     bands.append({"points": [[round(a, 1), round(b, 1)] for a, b in pts], "material": "cinder", "haze": 0.22, "over": "snow"})
     if shaded:
-        # shade side: from a spine right of the middle to the right edge
-        sp = [(xf + wf * 0.12, foot), (xf + (xt - xf) * 0.5 + 8, foot + (ty - foot) * 0.5), (xt + wt * 0.1, ty)]
-        stop = [(Rp[3][0] + 4, min(ty, ry(hero, Rp[3][0])) - 60)] if reach else [(Rp[3][0], ty + 4)]
-        sh = sp[1:] + ([(sp[2][0], ty - 60)] if reach else []) + stop + Rp[:3][::-1] + [toes[0], toes[1], toes[2]]
+        # shade side: from an angular spine just right of the middle to the right edge, same foot
+        sp = [at(u, 0.15 if u < 0.5 else 0.05) for u in (0.0, 0.45, 0.8)]
+        sp[1] = (sp[1][0] + 6, sp[1][1])
+        foot = ((R1[3][0] + L1[3][0]) / 2 + 2, (R1[3][1] + L1[3][1]) / 2)
+        top_pts = [(sp[0][0], top - 60), (R1[0][0] + 6, min(top, ry(hero, R1[0][0] + 6)) - 60)]
+        sh = top_pts + R1 + [foot, sp[2], sp[1]]
         shades.append({"points": [[round(a, 1), round(b, 1)] for a, b in sh], "material": "cinder", "haze": 0.04, "over": "snow"})
 bands += shades
 
@@ -81,4 +77,4 @@ mo["faces"] = [
 ]
 json.dump(s, open(p, "w"), indent=1, ensure_ascii=False)
 open(p, "a").write("\n")
-print("wrote", len(bands), "bands")
+print("wrote", len(bands), "ribs")
