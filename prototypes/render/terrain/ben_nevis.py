@@ -178,6 +178,42 @@ def town_strip(img, shore, ink, ss, rng):
     return img
 
 
+def shore_woods(img, shore, cols, rng):
+    """Birch/alder woods behind the far-shore houses: a dark band with a billowed crown edge, rising a little
+    toward Cow Hill, plus flat-topped Sitka plantation blocks with straight edges on the right (notes: Cow Hill),
+    so Meall an t-Suidhe's foot is not one flat olive slab."""
+    W, H = img.size
+    u = W / 1280.0
+    d = _Draw(img)
+    pts = []
+    x = 0.0
+    while x < W:
+        w = u * rng.uniform(6, 14)
+        col = int(min(W - 1, x))
+        top = shore[col] - u * (7 + 10 * max(0.0, (x / W - 0.55)) / 0.45 * 2.2)
+        a = u * rng.uniform(1.5, 3.5)
+        for i in range(7):
+            t = i / 6
+            pts.append((x + w * t, top - a * math.sin(math.pi * t) ** 0.8))
+        x += w * rng.uniform(0.75, 0.95)
+    base = [(xx, shore[int(min(W - 1, xx))] + u) for xx in np.linspace(W, 0, 64)]
+    d.polygon(pts + base, fill=cols[1])
+    # Cow Hill: the darker Sitka plantation as the band's own rising right end (free-standing blocks read as
+    # floating billboards in the c1 draft)
+    pts2 = []
+    x = 0.62 * W
+    while x < W:
+        w = u * rng.uniform(5, 9)
+        col = int(min(W - 1, x))
+        top = shore[col] - u * (9 + 30 * (x / W - 0.62) / 0.38)
+        for i in range(5):
+            t = i / 4
+            pts2.append((x + w * t, top - u * 2.5 * (1 - abs(2 * t - 1))))
+        x += w
+    base2 = [(xx, shore[int(min(W - 1, xx))] - u * 4) for xx in np.linspace(W, 0.62 * W, 32)]
+    d.polygon(pts2 + base2, fill=cols[0])
+
+
 def spire(img, x, shore_y, ink, ss):
     W, H = img.size
     u = W / 1280.0
@@ -379,6 +415,7 @@ def extras(style, mo=None):
                     dict(kind="drift", period_s=300, path=dict(dx=0.06)), "sky", clip=lab >= T.SKY0)
         sc.paint_base = np.asarray(img).copy()
         sh = far_shore(lab, H, W)
+        shore_woods(img, sh, style["pal"]["forest"], np.random.default_rng(11))
         img = town_strip(img, sh, ink, ss, rng)
         sp_x = int(0.74 * W)
         spire(img, sp_x, sh[sp_x], ink, ss)
