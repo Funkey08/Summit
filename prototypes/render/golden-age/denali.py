@@ -307,6 +307,63 @@ def build(mode, W, H):
     s.p(path([(tx - 13, ty), (tx, ty - 15), (tx + 13, ty)]), c["tent"])
     s.p(path([(tx - 3, ty), (tx, ty - 7), (tx + 3, ty)]), c["tundra2"] if not c["lamp"] else "#fff0c0")
 
+    # eve c3 (lead: Denali refresh -- Wonder Lake, a park bus, caribou, fireweed): autumn-red dwarf birch patches on
+    # the tundra, the gravel park road along the far shore with a green park bus, and three caribou grazing; all
+    # drawn before the mirror, so they reflect in Wonder Lake (poster licence: bus and caribou bigger than true)
+    ev = {"noon": dict(red=["#b5532e", "#c98a2e"], road="#9a8a68", bus="#3f6e3a", bus2="#2e5430", roof="#e8e2cc",
+                       win="#2a3038", wheel="#1c1c22", car="#7d6450", car2="#e8e0cc", ant="#4a3424"),
+          "night": dict(red=["#3a2a4a", "#3e3050"], road="#3a3a64", bus="#1c2a3a", bus2="#14202e", roof="#4a4e7a",
+                        win="#ffcf6a", wheel="#0a0a1c", car="#2e305c", car2="#4a4e80", ant="#22244a"),
+          "dawn": dict(red=["#b04a34", "#c0783a"], road="#a88a7a", bus="#3a5a44", bus2="#2c4636", roof="#e8c8b8",
+                       win="#3a3040", wheel="#1c1622", car="#7a5a50", car2="#d8b8a8", ant="#3a2428")}[mode]
+    rr = random.Random(41)
+    def tundra_top(x):
+        ctl = [(-10, 512), (300, 509), (700, 514), (1100, 508), (1610, 512)]
+        for (xa, ya), (xb, yb) in zip(ctl, ctl[1:]):
+            if xa <= x <= xb:
+                t = (x - xa) / (xb - xa)
+                return ya + (yb - ya) * (0.5 - 0.5 * math.cos(math.pi * t))
+        return 512
+    # autumn dwarf birch: long ragged stretches of red/orange hanging from the tundra's top edge (separate flat
+    # patches read as lens stickers)
+    for (x0, x1, dep, ci) in [(-10, 150, 13, 0), (330, 520, 10, 1), (600, 760, 14, 0), (1150, 1330, 12, 1),
+                              (1380, 1610, 15, 0), (820, 900, 8, 1)]:
+        topl = [(x, tundra_top(x) + 1.5 - rr.uniform(0, 3.2)) for x in range(int(x0), int(x1) + 1, 7)]
+        bot = [(x, tundra_top(x) + 2 + dep * (0.35 + 0.45 * math.sin(math.pi * (x - x0) / (x1 - x0))) * rr.uniform(0.5, 1.25))
+               for x in range(int(x1), int(x0) - 1, -9)]
+        s.p(path(topl + bot), ev["red"][ci])
+    # the park bus on a short gravel pull-out by the shore
+    s.p(path([(906, 549), (958, 549), (962, 552), (902, 552)]), ev["road"])
+    bx, by = 930.0, 550.0
+    bw, bh = 46.0, 15.0
+    s.rect(bx - bw / 2, by - bh, bw, bh, ev["bus"])
+    s.rect(bx - bw / 2, by - bh, bw, 3, ev["roof"])
+    s.p(path([(bx + bw / 2, by - bh + 3), (bx + bw / 2 + 6, by - bh + 7), (bx + bw / 2 + 6, by), (bx + bw / 2, by)]), ev["bus2"])
+    for k in range(6):
+        s.rect(bx - bw / 2 + 3 + k * 6.8, by - bh + 5, 4.6, 4, ev["win"])
+    for wx in (bx - bw / 2 + 8, bx + bw / 2 - 4):
+        s.circle(wx, by + 0.5, 2.6, ev["wheel"])
+
+    def caribou(x, y, sc, flip, graze):
+        f = -1 if flip else 1
+        s.add(f'<g transform="translate({x},{y}) scale({sc * f},{sc})">')
+        for lx in (-7, -4.5, 5, 7.5):
+            s.rect(lx - 0.6, -8, 1.3, 8, ev["car"])
+        s.p(path([(-9, -15), (8, -16), (10, -9), (-9, -8)]), ev["car"])
+        s.p(path([(-9, -14), (-6, -15), (-6, -9), (-9, -9)]), ev["car2"])  # pale rump
+        if graze:
+            s.p(path([(7, -15), (11, -14), (15, -4), (12, -3)]), ev["car"])
+            s.p(path([(8, -14), (11, -13), (13, -8), (10, -9)]), ev["car2"])  # pale neck
+            s.add(f'<path d="M13,-6 q2,-6 -1,-10 M13,-6 q4,-4 4,-9" stroke="{ev["ant"]}" stroke-width="0.9" fill="none"/>')
+        else:
+            s.p(path([(7, -15), (11, -22), (15, -21), (11, -13)]), ev["car"])
+            s.p(path([(8, -15), (11, -20), (12, -18), (10, -13)]), ev["car2"])
+            s.add(f'<path d="M12,-22 q-1,-6 -5,-9 M12,-22 q3,-6 1,-11 M13,-22 q4,-4 6,-4" stroke="{ev["ant"]}" '
+                  f'stroke-width="0.9" fill="none"/>')
+        s.add("</g>")
+    caribou(178, 531, 2.3, False, True)
+    caribou(236, 535, 2.5, True, False)
+    caribou(296, 530, 2.1, False, True)
     # ---- the pond: everything mirrored about the shoreline itself (c5: the axis is the waterline)
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["tint"], c["tint_a"])
@@ -329,7 +386,7 @@ def build(mode, W, H):
         lean = gr.uniform(-6, 8)
         col = c["sedge"] if gr.random() < 0.6 else c["gold"]
         s.p(path([(x - 1.3, yb), (x + lean, yb - h), (x + 1.3, yb)]), col)
-    for _ in range(6):  # fireweed stems with red tops (late August)
+    for _ in range(14):  # fireweed stems with red tops (late August); eve c3: a fuller stand
         x = gr.uniform(30, 330)
         yb = 950 + x * 0.22 + gr.uniform(10, 30)
         h = gr.uniform(50, 80)
