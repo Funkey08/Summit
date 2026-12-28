@@ -293,11 +293,11 @@ def gneiss_block(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts
             for (xa, ya), (xb, yb) in zip(seg[:-1], seg[1:]):
                 band(dr, (xa, ya), (xb, yb), max(4.0, w * 0.022), ramp[0])
     if lichen and w > 36:
-        li = [mix(c, ramp[1], 0.4) for c in inks.ramp("lichen")]
+        li = [mix(c, ramp[1], 0.62) for c in inks.ramp("lichen")]
         for _ in range(int(rng.integers(3, 6))):
             lx = cx + rng.uniform(-0.35, 0.3) * w
             ly = cy + rng.uniform(-0.35, 0.05) * h
-            r = max(S_MIN * 0.8, w * rng.uniform(0.025, 0.05))
+            r = max(S_MIN * 0.8, w * rng.uniform(0.018, 0.034))
             poly(dr, blob(lx, ly, r * 1.5, r, 7, rng, 0.3), li[int(rng.integers(0, len(li)))])
     if tufts is not None:
         for k in range(int(rng.integers(4, 8))):
@@ -764,6 +764,9 @@ def hero_grain(img, sc, lab, style, dmin, rng, n_strata=260, step=0.09, strata=T
     from scipy import ndimage as ndi
     from PIL import Image as _I
     t0 = __import__("time").time()
+    if style.get("stars"):                    # night: moonlit lips stay faint (no scattered white dashes)
+        lip *= 0.25
+        n_strata = int(n_strata * 0.6)
     H, W = lab.shape
     terr = (lab > 0) & (lab < T.WATER_L)
     v = lab.astype(np.int32) - 1

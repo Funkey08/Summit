@@ -83,7 +83,7 @@ def extras(style):
     def fn(img, sc, lab, ss):
         t0 = time.time()
         P.set_land(lab, ss)
-        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=420, step=0.1, slope_min=32.0,
+        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=420, step=0.1, slope_min=32.0, snow_clear=8.0,
                            L_range=(14, 46), lip=0.2, width=(8.0, 6.0), shade_k=0.88)
         H, W = lab.shape
         rng = np.random.default_rng(1228)

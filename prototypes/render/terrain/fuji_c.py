@@ -289,11 +289,13 @@ def extras(style):
             [(66, 66, 130), (96, 98, 164), (140, 142, 204)]
         sky.wisps(lay, int(W * 0.68), int(W * 0.98), int(H * 0.2), cinks, n=3, seed=5)
         img = mo.mark("clouds", lay, img, dict(kind="drift", period_s=90, dx=0.03), depth="sky")
-        lay = mo.layer(img)
-        bd = ImageDraw.Draw(lay)
-        bc = (40, 36, 44, 255) if not night else (12, 12, 30, 255)
-        D.birds(bd, [(W * 0.22, H * 0.44, 0.8), (W * 0.25, H * 0.425, 0.7), (W * 0.27, H * 0.45, 0.6)], 20, bc)
-        img = mo.mark("birds", lay, img, dict(kind="cross", period_s=30, path=[[0.2, 0.44], [0.5, 0.36]]), depth="sky")
+        if not night:                                   # no birds flying at night
+            lay = mo.layer(img)
+            bd = ImageDraw.Draw(lay)
+            bc = (40, 36, 44, 255)
+            D.birds(bd, [(W * 0.22, H * 0.44, 0.8), (W * 0.25, H * 0.425, 0.7), (W * 0.27, H * 0.45, 0.6)], 20, bc)
+            img = mo.mark("birds", lay, img, dict(kind="cross", period_s=30, path=[[0.2, 0.44], [0.5, 0.36]]),
+                          depth="sky")
         mo.save(T.OUT, scale_to=(1280, 820))
         return img
     return fn
