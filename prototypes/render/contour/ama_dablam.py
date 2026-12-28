@@ -171,8 +171,8 @@ def dablam(img, sc, st, ss, terr, wat):
     yy = np.arange(H, dtype=np.float32)[:, None]
     night = st.get("line_mul", 0.7) > 1.0
     rk_c = np.array((72, 72, 106) if night else (150, 140, 146), float)
-    ic_c = np.array((214, 222, 250) if night else (253, 254, 255), float)
-    fr_c = np.array((86, 98, 144) if night else (172, 186, 218), float)
+    ic_c = np.array((178, 188, 228) if night else (253, 254, 255), float)
+    fr_c = np.array((80, 90, 134) if night else (172, 186, 218), float)
     fade = np.clip(1.0 - (yy - (yt + 80 * u)) / (34 * u), 0.25, 1.0)
     fade = np.broadcast_to(fade, (H, W))
     for m_, c_, t_ in ((rock, rk_c, 0.45), (ice, ic_c, 0.9), (front, fr_c, 0.7)):

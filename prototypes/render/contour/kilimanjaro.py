@@ -20,7 +20,7 @@ HYPS_NIGHT = [(700, (34, 50, 62)), (2000, (24, 50, 66)), (3300, (44, 62, 82)), (
 DAY = dict(
     step=100, hyps=HYPS_DAY, sun_az=80, sun_alt=50, sub=True, occ_ratio=1.6, occ_add=2000,
     shade=(96, 92, 150), light=(255, 244, 214), shade_amt=0.4, light_amt=0.25,
-    snowrule=(5450, 30, (248, 250, 252), 0.9),
+    snowrule=(5300, 30, (248, 250, 252), 0.9),
     haze=(200, 214, 226), haze_km=[8, 20, 40], haze_amt=[0.0, 0.06, 0.14, 0.24],
     line_mul=0.68, index_mul=0.56, lw=0.85, lw_index=1.25, ridge_mul=0.55, line_alpha=0.9, sky_steps=14,
     sky=[(96, 150, 210), (114, 164, 216), (136, 180, 222), (160, 196, 226), (186, 210, 228), (210, 222, 226),
@@ -35,7 +35,7 @@ DAY = dict(
 
 NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=250, sun_alt=35,
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.45, light_amt=0.3,
-             snowrule=(5450, 30, (196, 206, 240), 0.9),
+             snowrule=(5300, 30, (196, 206, 240), 0.9),
              haze=(52, 60, 108), haze_amt=[0.0, 0.06, 0.14, 0.22],
              line_mul=1.25, line_add=(14, 22, 34), index_mul=1.45, index_add=(30, 40, 60), ridge_mul=1.0,
              ridge_add=(40, 50, 80), line_alpha=0.7,
@@ -50,7 +50,7 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=250, sun_alt=35,
              g_banana2=(30, 52, 54), g_banana_stem=(24, 34, 36))
 
 DAWN = dict(DAY, sun_az=95, sun_alt=10, shade=(110, 90, 150), light=(255, 210, 170), light_amt=0.4, shade_amt=0.35,
-            snowrule=(5450, 30, (255, 226, 214), 0.9),
+            snowrule=(5300, 30, (255, 226, 214), 0.9),
             sky=[(110, 124, 186), (150, 146, 196), (196, 166, 194), (236, 184, 176), (250, 204, 166), (252, 224, 182),
                  (252, 238, 206)], haze=(218, 196, 204),
             cloud_lit=(255, 236, 222), cloud_shade=(214, 190, 208), cloud_line=(196, 168, 190))
