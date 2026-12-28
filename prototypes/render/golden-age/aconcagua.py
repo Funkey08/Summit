@@ -258,9 +258,12 @@ def crag_left(s, c):
     cid = s.clip(smooth_path(pts))
     s.add(f'<g clip-path="url(#{cid})">')
     r = random.Random(3)
-    for k in range(7):  # gullies on the crag, shaded to the left of each rib
-        x0 = 20 + k * 55 + r.uniform(-10, 10)
-        s.p(path([(x0, 300), (x0 + 30, 300), (x0 + 60 + r.uniform(0, 30), 700), (x0 + 10, 700)]), c["crag_sh"])
+    # c3: three gullies of different width, lean and reach plus one lit rib (audit/style: seven evenly spaced
+    # gullies read as ruled organ-pipe stripes; ref-1 shows a smooth brown slope with a few breaks)
+    for (x0, w0, dx, y1) in [(28, 18, 70, 640), (150, 46, 120, 700), (300, 26, 60, 560)]:
+        s.p(path([(x0, 300), (x0 + w0, 300), (x0 + w0 + dx + r.uniform(0, 20), y1), (x0 + dx * 0.6, y1 + 30)]),
+            c["crag_sh"])
+    s.p(path([(214, 340), (236, 350), (262, 520), (240, 600), (226, 520)]), c["crag_sh"])
     s.add("</g>")
 
 
@@ -390,17 +393,23 @@ def lagoon(s, c, massif_svg):
 def tussock(s, x, y, h, c, r):
     """A coiron tussock as ONE spiky fan silhouette (blade tips and valleys in one outline, so the near band
     carries no swarm of tiny blade shapes, STYLE 6), its left/lower part in shade (light from the right)."""
-    n = max(4, min(6, int(h / 9)))  # teeth >= ~5 app px wide (STYLE 6 grain)
-    w = h * 1.0
-    # a sunburst dome: blade tips and valleys alternating round a half-circle fan from the base (a poster tuft,
-    # not a pot), squashed a little so the tuft is wider than tall
-    pts = [(x - w * 0.5, y)]
-    for i in range(2 * n + 1):
-        t = i / (2 * n)
-        a = math.radians(-82 + 164 * t)
-        R = h * (r.uniform(0.92, 1.08) if i % 2 == 1 else 0.58)
-        pts.append((x + math.sin(a) * R * 0.62 * (1.25 if i % 2 else 1.0), y - math.cos(a) * R))
-    pts.append((x + w * 0.5, y))
+    n = r.randint(4, 7)  # teeth >= ~5 app px wide (STYLE 6 grain)
+    w = h * r.uniform(0.85, 1.45)
+    lean = r.uniform(-18, 26)  # c3: the Andean wind combs each clump its own way (audit: one starburst stamp)
+    # an irregular wind-combed clump: blade tips at uneven angles and lengths, valleys at uneven depths, one side
+    # often taller (never the even half-circle fan of c2)
+    angs = sorted(r.uniform(-75, 75) for _ in range(n))
+    tall = r.choice([-1, 1])
+    pts = [(x - w * 0.5, y), (x - w * 0.46, y - h * r.uniform(0.15, 0.35))]
+    for i, a0 in enumerate(angs):
+        a = math.radians(a0 * 0.85 + lean)
+        R = h * r.uniform(0.6, 1.05) * (1 + 0.18 * tall * a0 / 75)
+        pts.append((x + math.sin(a) * R * 0.62 * w / h, y - math.cos(a) * R))
+        if i < n - 1:
+            am = math.radians((a0 + angs[i + 1]) * 0.5 * 0.85 + lean)
+            Rv = h * r.uniform(0.32, 0.55)
+            pts.append((x + math.sin(am) * Rv * 0.62 * w / h, y - math.cos(am) * Rv))
+    pts += [(x + w * 0.46, y - h * r.uniform(0.15, 0.35)), (x + w * 0.5, y)]
     s.p(path(pts), c["gold"])
     # the shaded heart at the base (tips stay one connected lit ink: shaded tips leave tiny lit slivers)
     s.p(smooth_path([(x - w * 0.4, y), (x - w * 0.3, y - h * 0.12), (x + w * 0.02, y - h * 0.16), (x + w * 0.12, y)]),
