@@ -100,6 +100,12 @@ enum SnapshotRunner {
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
             }),
+            ("01g-plan-sheet-blank", { m in
+                // The form with no task written yet (its prompt on the line), at evening.
+                m.snapshotTicketOpen = true
+                m.task = ""
+                m.look = SceneLook(timeOfDay: .evening, season: nil)
+            }),
             ("01e-expedition-day", { m in
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)

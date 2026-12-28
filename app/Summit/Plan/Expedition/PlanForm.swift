@@ -12,7 +12,7 @@ enum PlanForm {
     static let margin: CGFloat = 28
     /// The label column (TASK, PEAK, MINUTES, SET OFF, SEASON) and the ruled rows' height.
     static let labelWidth: CGFloat = 78
-    static let rowHeight: CGFloat = 38
+    static let rowHeight: CGFloat = 35
 
     static let paper = Color(hex: 0xF8F1E4)
     static let ink = Color(hex: 0x2B2F3A)

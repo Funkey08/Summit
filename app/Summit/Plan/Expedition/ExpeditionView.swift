@@ -581,7 +581,11 @@ struct PlanTicket: View {
                         .lineLimit(1)
                         .contentTransition(.opacity)
                     if let m, !m.custom, let code = m.countryCode, !code.isEmpty {
-                        Text(m.country).formLabel(size: 10)
+                        HStack(alignment: .firstTextBaseline, spacing: KickerFlag.gap - 1) {
+                            KickerFlag(code: code)
+                            Text(m.country).formLabel(size: 10)
+                        }
+                        .padding(.leading, 4)
                     }
                     Spacer(minLength: 8)
                     PeakStepper(onPaper: true, cream: false)
