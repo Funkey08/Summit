@@ -247,15 +247,37 @@ def scene(pr, tod, d):
     lake = [(0, HZ + 4), (1600, HZ + 4), (1600, LB), (0, LB)]
     for k in ("R", "Y", "K"):
         pr.poly(k, lake, 0.0)
-    pr.poly("B", lake, 0.55 if not night else 0.72)
-    # partial reflection of the cone (lower body only), cut by ripple lines
-    refl = [(x, 2 * HZ - y) for x, y in pts]
-    refl = [(0, HZ + 4)] + [(x, min(LB, max(HZ + 4, y))) for x, y in refl] + [(1600, HZ + 4)]
-    pr.poly("B", refl, 0.95 if not night else 1.0)
+    pr.poly("B", lake, 0.55 if not night else 0.95)
+    if night:  # the open water mirrors the night sky (a pale lake read as a light band at the corners)
+        pr.poly("R", lake, 0.4)
+    # partial mirror of the cone, squashed (a far peak's mirror must fit the lake): dark body, then the
+    # snow cap's mirror near the bank, cut by the bank and the ripple lines
+    Q = 0.3
+
+    def mir(p):
+        return [(x, HZ + 4 + (HZ - y) * Q) for x, y in p]
+    refl = [(0, HZ + 4)] + [(x, min(LB, max(HZ + 4, y))) for x, y in mir(pts)] + [(1600, HZ + 4)]
+    pr.poly("B", refl, 0.85 if not night else 1.0)
     if night:
         pr.poly("R", refl, 0.85)
     else:
         pr.poly("R", refl, 0.25)
+    msnow = [(x, min(LB, y)) for x, y in mir(snow)]
+    pr.poly("R", msnow, 0.0 if not night else 0.55)
+    pr.poly("B", msnow, 0.3 if not night else 0.6)
+    # the forest skirt's mirror under the far shore: a dark green strip with a crowned lower edge
+    fr = random.Random(12)
+    edge = []
+    x = -20.0
+    while x < 1620:
+        edge.append((x, HZ + 4 + (HZ - 592 + fr.uniform(-3, 3)) * Q * 1.3))
+        x += 14
+    skm = [(-20, HZ + 4)] + edge + [(1620, HZ + 4)]
+    if not night:
+        pr.poly("Y", skm, 0.7)
+        pr.poly("B", skm, 0.9)
+    else:
+        pr.poly("K", skm, 0.3)
     # ripple cuts (paper lines) across the lake
     for i in range(18):
         y = HZ + 12 + i * 7
@@ -263,7 +285,7 @@ def scene(pr, tod, d):
             break
         x0 = rng.uniform(100, 1300)
         L = rng.uniform(60, 260)
-        for k in ("B", "R"):
+        for k in ("B", "R", "Y"):
             pr.rect(k, x0, y, x0 + L, y + 1.6, 0.0 if not night else 0.4)
     if night:  # moon path: one continuous tapering streak with broken edges, plus sparse glints
         mrng = random.Random(77)
