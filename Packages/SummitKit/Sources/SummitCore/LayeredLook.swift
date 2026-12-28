@@ -152,6 +152,24 @@ public struct LayeredLook: Codable, Sendable {
         return Self.defaultSlot(ph.layers)
     }
 
+    /// Runs of still layers that can be pre-composed into one image per phase: consecutive layers with no
+    /// route and no sprites between them (the route/sprites drawn above a layer end its run). Each run is a
+    /// list of layer indices, back to front; a run of one needs no compositing. Draw items per frame drop from
+    /// layers + sprites + route to runs + sprites + route.
+    public func staticRuns(_ key: String, fallbackRoute: Bool = false) -> [[Int]] {
+        guard let ph = phases[key] else { return [] }
+        let slot = routeSlot(key, fallback: fallbackRoute)
+        var runs: [[Int]] = []
+        var cur: [Int] = []
+        for (i, l) in ph.layers.enumerated() {
+            cur.append(i)
+            let hasSprites = (ph.sprites ?? []).contains { $0.z == l.name }
+            if slot == l.name || hasSprites { runs.append(cur); cur = [] }
+        }
+        if !cur.isEmpty { runs.append(cur) }
+        return runs
+    }
+
     public func drawOrder(_ key: String, fallbackRoute: Bool = false) -> [Item] {
         guard let ph = phases[key] else { return [] }
         let slot = routeSlot(key, fallback: fallbackRoute)

@@ -77,6 +77,28 @@ struct LayeredLookParserTests {
         #expect(throws: LayeredLookError.self) { _ = try LayeredLook.parse(Data("{".utf8)) }
     }
 
+    @Test func staticRunsStopAtTheRouteAndSprites() throws {
+        // back (route + cloud above) | near
+        let look = try LayeredLook.parse(Self.data())
+        #expect(look.staticRuns("h12.00") == [[0], [1]])
+        #expect(look.staticRuns("h21.00") == [[0]])
+        // Five layers, sprites above "far", route at "hero": sky+far | mid+hero | near+fore.
+        let five = try LayeredLook.parse(Self.data { d in
+            var p = d["phases"] as! [String: Any]; var n = p["h12.00"] as! [String: Any]
+            let L = { (s: String, y: Int) -> [String: Any] in ["name": s, "file": s + ".png", "x": 0, "y": y, "w": 2560, "h": 100] }
+            n["layers"] = [["name": "sky", "file": "sky.jpg", "x": 0, "y": 0, "w": 2560, "h": 1640],
+                           L("far", 300), L("mid", 500), L("hero", 700), L("near", 900), L("fore", 1100)]
+            n["sprites"] = [["name": "c", "z": "far", "frames": ["c.png"], "x": 0, "y": 0, "w": 9, "h": 9,
+                             "motion": ["type": "drift", "vx": 1, "period": 72]]]
+            p["h12.00"] = n; d["phases"] = p
+            d["route"] = ["slot": "hero", "points": [[0, 0, 0.0], [1, 1, 1.0]]]
+            var night = p["h21.00"] as! [String: Any]
+            night["layers"] = n["layers"]; p["h21.00"] = night; d["phases"] = p
+        })
+        #expect(five.staticRuns("h12.00") == [[0, 1], [2, 3], [4, 5]])
+        #expect(five.staticRuns("h21.00") == [[0, 1, 2, 3], [4, 5]])
+    }
+
     @Test func routeFallsBackToTheLayerBeforeTheNearest() throws {
         // No route in layers.json: the app's route (v1 trail.json or its projection) goes just before the last layer.
         let look = try LayeredLook.parse(Self.data { $0["route"] = nil })
