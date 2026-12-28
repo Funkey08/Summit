@@ -258,14 +258,14 @@ def render(mode, out, OW, OH):
 
     def tree_fern(x, yb, h, seed):
         fr = R(seed)
-        poly(cv, [(x - 5, yb), (x - 3.5, yb - h), (x + 3.5, yb - h), (x + 5, yb)], P['trunk'])
+        poly(cv, [(x - 8, yb), (x - 6, yb - h), (x + 6, yb - h), (x + 8, yb)], P['trunk'])
         for k in range(6):  # shaggy old frond bases on the trunk
             y = yb - h * (0.55 + 0.07 * k)
             poly(cv, [(x - 6, y), (x, y - 8), (x + 6, y)], P['trunk2'])
         cx, cy = x, yb - h
         for k in range(14):  # a domed rosette of arching fronds (not palm droops)
             a = -1.5 + 3.0 * k / 13
-            L = h * fr.uniform(0.3, 0.38)
+            L = h * fr.uniform(0.42, 0.5)
             ex, ey = cx + math.sin(a) * L, cy - math.cos(a) * L * 0.5 + abs(math.sin(a)) ** 2 * L * 0.12
             mid = (cx + math.sin(a) * L * 0.5, cy - math.cos(a) * L * 0.42 - 5)
             col = P['fern'] if k % 2 else P['fern2']
@@ -292,7 +292,7 @@ def render(mode, out, OW, OH):
         blade(cv, x, y, br.uniform(10, 24), br.uniform(-4, 4), 2, P['flax3'] if br.random() < 0.5 else P['flax'])
     flax(60, 760, 120, 1)
     flax(170, 790, 90, 2)
-    tree_fern(30, 700, 190, 3)
+    tree_fern(78, 700, 150, 3)
     # a photographer with a tripod on the left bank (the 'View of Views')
     px, py = 132, 714
     for dx in (-9, 0, 9):
@@ -365,9 +365,9 @@ def render(mode, out, OW, OH):
     poly(cv, [(kx - 2, ky - 6), (kx - 8, ky - 2), (kx + 2, ky - 2)], P['kea_u'])
     cv.restore()
     # tree ferns and flax on the right bank behind the jetty
-    tree_fern(1262, 690, 210, 4)
+    tree_fern(1236, 700, 165, 4)
     flax(1180, 734, 70, 5)
-    tx, ty = 1236, 486
+    tx, ty = 1222, 526
     oval(cv, tx, ty, 7, 5, P['duck'] if not night else P['kea2'])
     circle(cv, tx + 6, ty - 5, 3.6, P['duck'] if not night else P['kea2'])
     circle(cv, tx + 6, ty, 1.6, P['duck_h'])
