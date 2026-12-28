@@ -238,7 +238,8 @@ def export(peak, look_dir, trail, gif_path=None):
             W, H = back.size
             ex = LY.LookExport(peak, "terrain", mo.hour)
             star = None
-            if mo.hour == "h21.00":
+            if mo.hour == "h21.00" and not any(it["name"] == "stars" and it["bbox"] for it in mo.items):
+                # (a scene that marks its own `stars` sprite keeps them out of the back already: Rainier)
                 import motion_kit as mk
                 back, star, cells = lift_stars(back, mk.sky_mask(np.asarray(back)))
             ex.add_layer("back", back, opaque=True)
