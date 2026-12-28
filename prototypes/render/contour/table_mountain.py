@@ -18,8 +18,8 @@ HYPS_DAY = [(0, (196, 190, 160)), (60, (124, 152, 92)), (250, (88, 122, 78)), (4
 HYPS_NIGHT = [(0, (40, 46, 70)), (300, (34, 48, 64)), (700, (60, 66, 100)), (1086, (96, 104, 150))]
 
 DAY = dict(
-    step=50, hyps=HYPS_DAY, sun_az=330, sun_alt=50, sub=True, occ_ratio=1.3, occ_add=400,
-    shade=(90, 96, 160), light=(255, 246, 224), shade_amt=0.4, light_amt=0.25,
+    step=50, hyps=HYPS_DAY, sun_az=40, sun_alt=38, sub=True, occ_ratio=1.3, occ_add=400,
+    shade=(90, 96, 160), light=(255, 246, 224), shade_amt=0.55, light_amt=0.3,
     haze=(196, 212, 232), haze_km=[10, 15, 22], haze_amt=[0.0, 0.08, 0.14, 0.2],
     line_mul=0.7, index_mul=0.58, lw=0.85, lw_index=1.25, ridge_mul=0.55, line_alpha=0.9, sky_steps=14,
     sky=[(70, 130, 206), (88, 146, 212), (110, 162, 218), (134, 178, 224), (160, 196, 228), (188, 212, 232),
