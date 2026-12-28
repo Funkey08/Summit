@@ -287,8 +287,8 @@ def build(mode, W, H):
                   f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.85"/></linearGradient>')
     s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
     if night:
-        with galib.mark(s, "moon-path", "glints"):
-            moon_path(s, 1170, WATER + 6, WATER + 110, 16, 46, c["streak"], 0.6, random.Random(95))
+        # sparse thin glints in a cone under the moon (a stacked moon path read as a ladder), left of the framing pine
+        galib.moon_glitter(s, {}, 1110, WATER, WATER + 105, 95, n=12, spread=46, name="moon-glints", colour=c["streak"])
 
     # ================================================================ NEW: the village on the shelf (after the mirror)
     H_ = I["house"]
