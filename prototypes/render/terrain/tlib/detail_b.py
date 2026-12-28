@@ -168,7 +168,7 @@ def boulder(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, lichen=None, seat=N
     if len(top) >= 2:
         _poly(dr, [(rx, ry)] + top[::-1 if L > 0 else 1] + [(top[0][0] + w * 0.05, yb - h * 0.45)], lit)
     # crack in the dark ink (2 app px, a kinked line), only when the block is big enough
-    if w > 14 * s:
+    if w > 30 * s:
         cx0 = x - L * w * rng.uniform(0.05, 0.25)
         dr.line([(cx0, yb - h * 0.75), (cx0 + w * 0.06, yb - h * 0.45), (cx0 - w * 0.03, yb - h * 0.15)],
                 fill=dark, width=max(2, int(round(1.6 * s))))
@@ -282,7 +282,8 @@ def chalet(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fl
         rows = storeys
         for r in range(rows):
             cy = yt + h_wood * (r + 0.55) / (rows + 0.25)
-            for face, (a, b), n in ((0, (xf0, xf1), 2 if w > 36 * s else 1), (1, (xs0, xs1), 1 if w > 36 * s else 0)):
+            for face, (a, b), n in ((0, (xf0, xf1), 2 if w > 36 * s else 1),
+                                    (1, (xs0, xs1), 1 if (w > 36 * s and not night) else 0)):
                 for i in range(n):
                     cx = a + (b - a) * (i + 0.5) / n
                     if face == 1:

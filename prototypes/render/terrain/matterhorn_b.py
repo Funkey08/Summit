@@ -264,7 +264,7 @@ def extras(style, mo):
         kmask = np.asarray(km) > 0
         kmask[int(0.915 * H):] = False                 # the foot stays calm (check.py foot_edge)
         kturf = [P.mix(c, body, 0.45) for c in B["turf"]]
-        D.turf_texture(img, kmask, kturf, top(0.8 * W), H, seed=17, density=0.38,
+        D.turf_texture(img, kmask, kturf, top(0.8 * W), H, seed=17, density=0.38 if not is_night else 0.0001,
                        flowers=B["flowers"][1:2] or None, shrubs=[P.mix(c, body, 0.3) for c in B["shrub"]], sun=SUN)
         # trees from the photos: a ragged stand of larch (light, drooping tiers) and Arolla (dark clump crowns)
         # behind the hamlet, sized by nearness (lower foot = nearer = taller), one larch in front
@@ -313,13 +313,13 @@ def extras(style, mo):
         houses = []
         lit = []
         rngH = np.random.default_rng(12)
-        for tier, (fx0, fx1, dy, hw0, n) in enumerate([(0.77, 0.95, 46, 32, 5), (0.79, 0.97, 74, 42, 4)]):
+        for tier, (fx0, fx1, dy, hw0, n) in enumerate([(0.77, 0.95, 46, 32, 5), (0.79, 0.965, 70, 42, 4)]):
             xs_h = np.linspace(fx0, fx1, n) + rngH.uniform(-0.012, 0.012, n)
             for i, fx in enumerate(xs_h):
                 hx = fx * W
                 hb = top(hx) + (dy + rngH.uniform(-5, 5)) * s
                 hw = hw0 * s * rngH.uniform(0.88, 1.12)
-                r = D.chalet(img, hx, hb, hw, B, sun=SUN, night=is_night, lit=0.72, rng=rngH,
+                r = D.chalet(img, hx, hb, hw, B, sun=SUN, night=is_night, lit=0.62, rng=rngH,
                              flip=bool(rngH.random() < 0.3), storeys=2 if rngH.random() < 0.7 else 3)
                 lit += [(a, b, c, d) for a, b, c, d in r]
                 houses.append((hx - hw / 2, hb, hw))
@@ -327,7 +327,7 @@ def extras(style, mo):
                 pass
         # one larch and an Arolla in front of the hamlet (trees mostly behind, one in front: depth)
         dr = ImageDraw.Draw(img)
-        D.larch(dr, 0.935 * W, top(0.935 * W) + 92 * s, 58 * s, B["larch"], sun=SUN, s=s, trunk=B["trunk"])
+        D.larch(dr, 0.935 * W, top(0.935 * W) + 62 * s, 58 * s, B["larch"], sun=SUN, s=s, trunk=B["trunk"])
         D.arolla(dr, 0.765 * W, top(0.765 * W) + 88 * s, 34 * s, B["arolla"], sun=SUN, s=s, trunk=B["trunk"])
         # the white Riffelalp chapel: the scene's one landmark, on the knoll's sun-side shoulder
         cx_ = 0.715 * W
@@ -385,7 +385,7 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
         for i, (x, w) in enumerate([(0.07, 54), (0.125, 26)]):
             D.boulder(dr, x * W, H * 0.99, w * s, B["boulder"], SUN, rng=np.random.default_rng(40 + i), s=s,
-                      lichen=B["lichen"], seat=B["seat"], grass=None)
+                      lichen=B["lichen"] if i == 0 else None, seat=B["seat"], grass=None)
         # (bank tufts dropped: the foot under the plan line stays calm, check.py foot_edge <= 0.08)
         lay = mo.layer(img)
         lay = MH.cottongrass(lay, dict(tuft=tuple(style["tuft"]) + (255,), heads=tuple(style["heads"]) + (255,)), seed=21)
