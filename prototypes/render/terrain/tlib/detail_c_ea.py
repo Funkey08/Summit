@@ -105,10 +105,10 @@ def grove_mass(dr, x0, x1, ybase, h, inks, rng, lit=-1, t=0.0, plants=0, ground=
             poly(dr, blob(lx + lit * r * 0.45, ly - r * 0.45, r * 0.42, r * 0.28, 7, rng, 0.2), bn[2])
     # torn frond tips breaking the top outline (two segments with a tear)
     for lx, ly, r in lobes:
-        if r < S_MIN * 2.6 or rng.random() > 0.45:
+        if r < S_MIN * 2.6 or rng.random() > 0.7:
             continue
         a = -math.pi / 2 + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1)
-        L, w = r * 1.5, max(S_MIN, r * 0.32)
+        L, w = r * 1.7, max(S_MIN, r * 0.4)
         p0 = (lx, ly - r * 0.5)
         for s, (f0, f1) in enumerate(((0.0, 0.48), (0.58, 1.0))):
             q0 = (p0[0] + math.cos(a) * L * f0, p0[1] + math.sin(a) * L * f0 + (f0 ** 2) * L * 0.4)
@@ -411,9 +411,9 @@ def house(dr, x, y, s, inks, rng, lit=-1, ground=None, frac=0.7, roof="iron_red"
         vx0, vx1 = (xl, xl + w * 0.55) if rx > 0 else (xr - w * 0.55, xr)
         vh = hw * 0.62
         poly(dr, [(vx0, y - pl), (vx1, y - pl), (vx1, yt), (vx0, yt)], mix(wl[0], (24, 26, 48), 0.5))
-        for k in range(3):
-            px = vx0 + (vx1 - vx0) * (0.08 + 0.42 * k)
-            band(dr, (px, y - pl), (px, yt), max(4.0, w * 0.035), wl[2])
+        for k in range(2):
+            px = vx0 + (vx1 - vx0) * (0.1 + 0.8 * k)
+            band(dr, (px, y - pl), (px, yt), max(4.0, w * 0.035), wl[1])
         poly(dr, [(vx0 - 2, y), (vx1 + 2, y), (vx1 + 2, y - pl), (vx0 - 2, y - pl)], mix(wl[1], (90, 90, 90), 0.3))
         del vh
     # eave shadow on the walls

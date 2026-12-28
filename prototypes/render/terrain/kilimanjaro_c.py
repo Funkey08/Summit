@@ -114,12 +114,13 @@ def _hero_tones(img, sc, lab, night):
     rr_ = np.random.default_rng(91)
     Hh, Ww = h.shape
     gn = ndi.zoom(rr_.random((Hh // 10 + 2, Ww // 40 + 2)).astype(np.float32), (10, 40), order=1)[:Hh, :Ww]
+    gw2 = ndi.zoom(rr_.random((Hh // 60 + 2, Ww // 90 + 2)).astype(np.float32), (60, 90), order=1)[:Hh, :Ww]
     for zone, step_m in ((rock, 120.0), (land & (h > 2900) & (h <= 3900) & (mat != T.SNOW), 130.0)):
-        ci = np.floor(h / step_m)
+        ci = np.floor((h + 0.4 * step_m * gw2) / step_m)
         edge_ = np.zeros_like(zone)
         edge_[:-3] = ci[:-3] != ci[3:]
         edge_ = ndi.binary_dilation(edge_, structure=np.ones((3, 1), bool))
-        shifted(zone & edge_ & (gn > 0.36), True)
+        shifted(zone & edge_ & (gn > 0.32), True)
     # heath / moorland flank: sparse low patches one tone down, wider than tall (fine low-contrast texture)
     fl = land & (h > 2700) & (h <= 3900) & (mat != T.SNOW)
     if fl.any():
