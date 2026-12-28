@@ -140,6 +140,13 @@ def build(mode, W, H):
     s.p(g.path(sh + [(1200, 1030), (700, 1030)]) if lt < 0 else
         g.path([(x, cr(x) + 4) for x in range(-10, 560, 8)] + [(560, 1030), (-10, 1030)]), P.ink("hill", 2))
     s.add("</g>")
+    # c3 polish: the plantation's body hangs down the slope below the spire tips (forest_band only closes its foot
+    # at the two ends), a ragged lower edge of tongues and clearings
+    fb_top = [(x, cr(x) + 44 + 0.04 * abs(x - 560)) for x in range(380, 861, 10)]
+    fr = random.Random(31)
+    fb_bot = [(x, cr(x) + 40 + 84 * math.sin(math.pi * (x - 380) / 480.0) ** 0.8 + fr.uniform(-6, 6))
+              for x in range(860, 379, -40)]
+    s.p(smooth_path(fb_top + fb_bot), P.ink("conifer", 2))
     g.forest_band(s, P, 380, 860, lambda x: cr(x) + 34 + 0.04 * abs(x - 560),
                   lambda x: cr(x) + 40 + 230 * math.sin(math.pi * max(0.0, min(1.0, (x - 380) / 480.0))) ** 0.7,
                   seed=7, step=1, light=lt, ramp="conifer", gullies=0, name=None)
@@ -187,6 +194,14 @@ def build(mode, W, H):
     s.p(smooth_path(road + [(1620, 900), (1450, 910), (1200, 930), (900, 954), (620, 970), (300, 982), (-10, 996)]),
         P.ink("earth", 1))
     # haystacks (conical, after the August mowing) with a lit side
+    if not night:  # c3 polish: July hay-meadow flowers in a few drifts (yellow Inula, violet scabious), below the road
+        fl = random.Random(77)
+        for k in range(6):
+            fx_ = fl.uniform(80, 1400)
+            fy_ = 936 - 0.045 * fx_ + fl.uniform(-10, 0)
+            col = P["flag_yellow"]
+            for q in range(fl.randint(4, 6)):
+                s.circle(fx_ + q * 9 - 20, fy_ + (q % 2) * 4, 7.2, col)
     for k, (hx, hy, hh) in enumerate([(150, 930, 64), (250, 926, 50), (1460, 884, 56)]):
         v = g.vary(k + 30)
         hh *= v["k"]
