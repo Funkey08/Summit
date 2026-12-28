@@ -23,7 +23,7 @@ GLY_COMMON = dict(g_trunk=(84, 60, 48), g_pampas_stem=(170, 150, 110), g_boat=(1
 DAY = dict(
     step=100, hyps=HYPS_DAY, sun_az=120, sun_alt=40,
     shade=(96, 96, 150), light=(255, 244, 214), shade_amt=0.4, light_amt=0.25,
-    water=(92, 150, 182), water_line=(196, 226, 236), water_k=26.0, water_alpha=0.7,
+    water=(92, 150, 182), water_line=(196, 226, 236), water_k=9.0, water_alpha=0.7,
     haze=(196, 214, 226), haze_km=[3, 9, 16], haze_amt=[0.0, 0.08, 0.16, 0.26],
     line_mul=0.68, index_mul=0.56, lw=0.85, lw_index=1.25, ridge_mul=0.55, line_alpha=0.9, sky_steps=14,
     sky=[(112, 166, 218), (126, 176, 222), (142, 186, 226), (160, 198, 230), (180, 210, 232), (200, 220, 232),
