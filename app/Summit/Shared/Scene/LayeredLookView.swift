@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import SummitCore
+import SummitScene
 import SwiftUI
 
 // summit-looks/2 playback (docs/looks-format.md): a peak folder with `layers.json` is played as still
@@ -69,15 +70,23 @@ enum LayeredLooks {
     private static var trailCache: [String: LookTrail] = [:]
 
     /// The route as a LookTrail in 1280 x 820 image px, masked where the layers above its slot (in the
-    /// noon phase, else the first) cover it, so the hiker is paced along the stretches in view.
-    static func trail(dir: URL, look: LayeredLook) -> LookTrail? {
-        guard let r = look.route else { return nil }
+    /// noon phase, else the first) cover it, so the hiker is paced along the stretches in view. Without a
+    /// `route` in layers.json, `fallback` (the look's v1 `trail.json`, or the app's projected route) is used at
+    /// `LayeredLook.defaultSlot`, keeping its own mask too.
+    static func trail(dir: URL, look: LayeredLook, fallback: () -> LookTrail? = { nil }) -> LookTrail? {
         if let hit = trailCache[dir.path] { return hit }
-        let pts = r.points.filter { $0.count >= 3 }.map { (x: $0[0] / 2, y: $0[1] / 2, t: $0[2]) }
-        guard pts.count > 1 else { return nil }
-        var t = LookTrail(points: pts)
+        var t: LookTrail
+        if let r = look.route {
+            let pts = r.points.filter { $0.count >= 3 }.map { (x: $0[0] / 2, y: $0[1] / 2, t: $0[2]) }
+            guard pts.count > 1 else { return nil }
+            t = LookTrail(points: pts)
+        } else {
+            guard let f = fallback() else { return nil }
+            t = f
+        }
         let key = look.phases["h12.00"] != nil ? "h12.00" : (look.phaseKeys.first ?? "")
-        if let ph = look.phases[key], let slot = ph.layers.firstIndex(where: { $0.name == r.slot }) {
+        if let ph = look.phases[key], let slotName = look.routeSlot(key, fallback: true),
+           let slot = ph.layers.firstIndex(where: { $0.name == slotName }) {
             let w = 1280, h = 820
             var px = [UInt8](repeating: 0, count: w * h * 4)
             if let cs = CGColorSpace(name: CGColorSpace.sRGB),
@@ -90,11 +99,39 @@ enum LayeredLooks {
                     // CG's origin is bottom-left; memory row 0 is the top row.
                     ctx.draw(img, in: CGRect(x: l.x / 2, y: Double(h) - (l.y + l.h) / 2, width: l.w / 2, height: l.h / 2))
                 }
-                t.maskGrey = (0..<(w * h)).map { px[$0 * 4 + 3] >= 128 ? 0 : 255 }
+                let own = t.maskGrey
+                t.maskGrey = (0..<(w * h)).map { i in
+                    px[i * 4 + 3] >= 128 ? 0 : (own.map { $0[i] } ?? 255)
+                }
             }
         }
         trailCache[dir.path] = t
         return t
+    }
+
+    /// The app's projected route (frame units, at the 1280 x 820 crop) as a LookTrail in image px; the
+    /// stretches the scene builder hides (behind ridges or art) are cut out through the mask.
+    static func projected(_ trail: TrailModel, crop: CGRect) -> LookTrail? {
+        let unit = 1280.0 / crop.width
+        let pts = trail.points.map { (x: Double(($0.point.x - crop.minX) * unit), y: Double(($0.point.y - crop.minY) * unit), t: $0.t) }
+        guard pts.count > 1 else { return nil }
+        var out = LookTrail(points: pts)
+        let w = 1280, h = 820
+        var grey = [UInt8](repeating: 0, count: w * h)
+        if let ctx = CGContext(data: &grey, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                               space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) {
+            // Flip so path y runs down like the image rows.
+            ctx.translateBy(x: 0, y: CGFloat(h)); ctx.scaleBy(x: 1, y: -1)
+            ctx.setStrokeColor(gray: 1, alpha: 1)
+            ctx.setLineWidth(6); ctx.setLineCap(.round); ctx.setLineJoin(.round)
+            for i in pts.indices.dropFirst() where trail.points[i - 1].visible && trail.points[i].visible {
+                ctx.move(to: CGPoint(x: pts[i - 1].x, y: pts[i - 1].y))
+                ctx.addLine(to: CGPoint(x: pts[i].x, y: pts[i].y))
+            }
+            ctx.strokePath()
+            out.maskGrey = grey
+        }
+        return out
     }
 }
 
@@ -135,6 +172,8 @@ struct LayeredLookView: View {
     /// When the animation clock started.
     var start: Date
     var animated: Bool
+    /// The route when layers.json has none: the look's v1 `trail.json` or the app's projected route.
+    var fallback: () -> LookTrail? = { nil }
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var onScreen = false
@@ -153,7 +192,7 @@ struct LayeredLookView: View {
             let oy = geo.size.height - drawn.height
             let keys = layered.phaseKeys
             let b = LookMaths.blend(hour: hour, phases: keys.compactMap(LayeredLook.hour(ofPhase:)))
-            let trail = progress != nil ? LayeredLooks.trail(dir: dir, look: layered) : nil
+            let trail = progress != nil ? LayeredLooks.trail(dir: dir, look: layered, fallback: fallback) : nil
             let place = Placement(ox: ox, oy: oy, k: k, routeScale: unit * k)
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running)) { tl in
                 let t = clock ?? (animated ? max(0, tl.date.timeIntervalSince(start)) : 0)
@@ -203,7 +242,7 @@ private struct LayeredPhaseCanvas: View {
     var body: some View {
         let imgs = LayeredLooks.images(dir: dir, look: look, phase: key)
         Canvas(rendersAsynchronously: false) { ctx, _ in
-            for item in look.drawOrder(key) {
+            for item in look.drawOrder(key, fallbackRoute: trail != nil) {
                 switch item {
                 case .layer(let l):
                     guard let img = imgs.images[l.file] else { continue }

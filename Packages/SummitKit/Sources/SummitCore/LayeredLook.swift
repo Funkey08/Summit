@@ -137,12 +137,46 @@ public struct LayeredLook: Codable, Sendable {
         case route
     }
 
-    public func drawOrder(_ key: String) -> [Item] {
+    /// The layer the route + hiker sit above when `layers.json` has no `route` (the app then draws the look's
+    /// v1 `trail.json` or its own projected route): the layer just before the nearest (last) layer, so the
+    /// nearest land hides them; the back layer when a phase has only one layer.
+    public static func defaultSlot(_ layers: [Layer]) -> String? {
+        guard let last = layers.last else { return nil }
+        return layers.count >= 2 ? layers[layers.count - 2].name : last.name
+    }
+
+    /// Where the route is drawn in a phase: `route.slot`, else (with `fallback`) `defaultSlot`.
+    public func routeSlot(_ key: String, fallback: Bool = false) -> String? {
+        if let r = route { return r.slot }
+        guard fallback, let ph = phases[key] else { return nil }
+        return Self.defaultSlot(ph.layers)
+    }
+
+    /// Runs of still layers that can be pre-composed into one image per phase: consecutive layers with no
+    /// route and no sprites between them (the route/sprites drawn above a layer end its run). Each run is a
+    /// list of layer indices, back to front; a run of one needs no compositing. Draw items per frame drop from
+    /// layers + sprites + route to runs + sprites + route.
+    public func staticRuns(_ key: String, fallbackRoute: Bool = false) -> [[Int]] {
         guard let ph = phases[key] else { return [] }
+        let slot = routeSlot(key, fallback: fallbackRoute)
+        var runs: [[Int]] = []
+        var cur: [Int] = []
+        for (i, l) in ph.layers.enumerated() {
+            cur.append(i)
+            let hasSprites = (ph.sprites ?? []).contains { $0.z == l.name }
+            if slot == l.name || hasSprites { runs.append(cur); cur = [] }
+        }
+        if !cur.isEmpty { runs.append(cur) }
+        return runs
+    }
+
+    public func drawOrder(_ key: String, fallbackRoute: Bool = false) -> [Item] {
+        guard let ph = phases[key] else { return [] }
+        let slot = routeSlot(key, fallback: fallbackRoute)
         var out: [Item] = []
         for l in ph.layers {
             out.append(.layer(l))
-            if route?.slot == l.name { out.append(.route) }
+            if slot == l.name { out.append(.route) }
             for s in ph.sprites ?? [] where s.z == l.name { out.append(.sprite(s)) }
         }
         return out

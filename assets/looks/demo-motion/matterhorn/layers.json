@@ -1,0 +1,89 @@
+{
+ "format": "summit-looks/2",
+ "size": [
+  2560,
+  1640
+ ],
+ "phases": {
+  "h12.00": {
+   "loop": 72.0,
+   "layers": [
+    {
+     "name": "back",
+     "file": "h12.00/back.jpg",
+     "x": 0,
+     "y": 0,
+     "w": 2560,
+     "h": 1640
+    },
+    {
+     "name": "near",
+     "file": "h12.00/near.png",
+     "x": 0,
+     "y": 1410,
+     "w": 2560,
+     "h": 230
+    }
+   ],
+   "sprites": [
+    {
+     "name": "cloud",
+     "z": "back",
+     "frames": [
+      "h12.00/cloud.png"
+     ],
+     "x": 415.9,
+     "y": 260.0,
+     "w": 503,
+     "h": 121,
+     "motion": {
+      "type": "drift",
+      "vx": 42.541667,
+      "period": 72.0
+     }
+    }
+   ]
+  },
+  "h21.00": {
+   "loop": 72.0,
+   "layers": [
+    {
+     "name": "back",
+     "file": "h21.00/back.jpg",
+     "x": 0,
+     "y": 0,
+     "w": 2560,
+     "h": 1640
+    },
+    {
+     "name": "near",
+     "file": "h21.00/near.png",
+     "x": 0,
+     "y": 1410,
+     "w": 2560,
+     "h": 230
+    }
+   ],
+   "sprites": [
+    {
+     "name": "cloud",
+     "z": "back",
+     "frames": [
+      "h21.00/cloud.png"
+     ],
+     "x": 415.9,
+     "y": 260.0,
+     "w": 503,
+     "h": 121,
+     "motion": {
+      "type": "drift",
+      "vx": 42.541667,
+      "period": 72.0
+     }
+    }
+   ]
+  }
+ },
+ "peak": "matterhorn",
+ "look": "demo-motion"
+}
