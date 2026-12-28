@@ -244,6 +244,21 @@ def build(mode, W, H):
                       (xt + L * (q + 0.03), yt + hh_ * q + 4), (xt + L * 0.24, yt + hh_ * 0.2 + 2), (xt + 9, yt + 9)]
             s.p(path([(x_, y_ + 3) for x_, y_ in sn]), MO["snow2"])
             s.p(path(sn), MO["snow"])
+    # a second, nearer row of short low spurs (smaller, darker, uneven spacing) breaks the even rhythm of the ridges
+    MO2 = dict(noon=("#6c6d8c", "#3c4468"), night=("#262a5e", "#141740"), dawn=("#7c6080", "#3e3870"))[mode]
+    for (xt, yt, L) in [(250, 728, 90), (470, 736, 120), (760, 724, 70), (980, 738, 140), (1180, 730, 85), (1480, 734, 110)]:
+        hh_ = WATER + 6 - yt
+        crest = [(xt, yt), (xt + L * 0.25, yt + hh_ * 0.2), (xt + L * 0.6, yt + hh_ * 0.6), (xt + L, WATER + 6)]
+        left = [(xt - hh_ * 0.6, WATER + 6), (xt - hh_ * 0.3, yt + hh_ * 0.45), (xt - 4, yt + 4)]
+        right = [(xt + L * 1.15, WATER + 6), (xt + L * 0.55, yt + hh_ * 0.62), (xt + L * 0.25, yt + hh_ * 0.25)]
+        s.p(path(crest + left), MO2[0] if lit_e else MO2[1])
+        s.p(path(crest + right), MO2[1] if lit_e else MO2[0])
+        br2 = random.Random(int(xt))
+        for j in range(4):
+            u = br2.uniform(0.3, 0.9)
+            bw_ = 4 + 5 * u
+            kp.boulder(s, xt + L * 0.45 * u - hh_ * 0.2 * (1 - u), yt + hh_ * u * 0.85, bw_, bw_ * 0.5,
+                       dict(lit=MO2[0], mid=MO["mid"], shade=MO2[1], deep=MO["deep"]), int(xt) + j, light=LT, lichen=False)
     s.add("</g>")  # layer 2
     if banner:
         s.add(banner)
