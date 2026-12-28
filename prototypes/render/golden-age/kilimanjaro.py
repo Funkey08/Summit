@@ -1,0 +1,505 @@
+"""Kilimanjaro (Kibo) from Moshi, as a golden-age travel poster.
+
+Run: nice uv run --with numpy --with pillow --with skia-python python kilimanjaro.py
+"""
+import math
+import random
+import sys
+import os
+
+sys.path.insert(0, os.path.dirname(__file__))
+import galib  # noqa: E402  (c2: motion marks + stepped halos)
+from s3marks import mopen, mclose  # noqa: E402
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
+
+PEAK = load_peak("kilimanjaro")
+HZ = PEAK["projection"]["horizonY"]
+
+
+def ymap(y):
+    return 720 + (y - HZ) * 1.35
+
+
+PAL = {
+    "noon": dict(
+        sky=[(0, "#2a5ca6"), (0.55, "#6b9ccf"), (1, "#d7e4e6")],
+        lit="#6f6fa6", shade="#55578e", ice="#fbf9f2", ice_shade="#c9d2ea", rim="#ffffff",
+        cloud="#fbfaf4", cloud_under="#cfd3e6", haze="#9799c6", forest="#2f4038", forest2="#263530",
+        plain="#d6b46a", plain2="#c29a52", road="#b9572f", road2="#9a4426",
+        wall="#f1e9d8", roof=["#b5452a", "#8a4a36", "#9aa0a2", "#c46a3a"], win=None,
+        tree="#3d4e34", tree2="#2e3d29", acacia="#2a2e22", banana="#4f7a3a", banana2="#3b5f2c", light="left"),
+    "night": dict(
+        sky=[(0, "#080a28"), (0.6, "#1d1f5a"), (1, "#3c3a7c")],
+        lit="#3b3d80", shade="#2c2e6c", ice="#dfe5fa", ice_shade="#9aa4d6", rim="#eef1ff",
+        cloud="#555a9a", cloud_under="#33366e", haze="#3e4184", forest="#131532", forest2="#0f112a",
+        plain="#383664", plain2="#2c2a56", road="#34315a", road2="#2a284c",
+        wall="#2c2c58", roof=["#1a1a3a", "#20183a", "#1c1c40", "#221a3c"], win="#ffcf6a",
+        tree="#141634", tree2="#0e0f2a", acacia="#07081c", banana="#131636", banana2="#0d0f2a", light="right"),
+    "dawn": dict(
+        sky=[(0, "#2c3480"), (0.5, "#8a6aa4"), (0.85, "#eea08c"), (1, "#f8c88a")],
+        lit="#a27290", shade="#5a5790", ice="#ffdcc6", ice_shade="#a8a6d6", rim="#fff0e0",
+        cloud="#ffd8b8", cloud_under="#c58ba6", haze="#a886a8", forest="#2e2e50", forest2="#25264a",
+        plain="#c98a5a", plain2="#a86a48", road="#b04a30", road2="#8a3a2a",
+        wall="#f0d2b8", roof=["#a8402a", "#7a3a30", "#8a7a8a", "#b8603a"], win="#ffd27a",
+        tree="#3a3448", tree2="#2c283c", acacia="#1c1a2c", banana="#3e4a3a", banana2="#2e382c", light="right"),
+}
+
+
+def build(mode, W, H):
+    c = PAL[mode]
+    s = Svg(W, H)
+    s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 720))
+    if mode == "night":
+        moon = (1362, 119)  # eve c4: app (1090, 95); at app 560 it sat in the title sky
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(13), 240, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
+        s.circle(*moon, 44, "#fbf3d6")
+
+    # ---- Kibo: the true ridge, simplified; a flat-topped dome, never a point
+    ridge = [max(v, 302.0) for v in PEAK["layers"][2]["ridge"]]  # the crater rim reads as a level crest, never a point
+    # eve c3 (lead: Kibo still read pointed): from Moshi Kibo is a broad dome with a long, nearly level summit line
+    # (ref-1, ref-6). Raise the shoulders (never lower the summit) into one long gentle crest from x 840 to 1250,
+    # highest near Uhuru, rounding off convexly into the old flanks; the mountain grows, it never shrinks.
+    def _raw(yd):
+        return HZ + (yd - 720) / 1.35
+    for i in range(len(ridge)):
+        x = i * 4.0
+        if 840 <= x <= 1250:
+            yd = 237 + 13 * ((1040 - x) / 200) ** 2 if x < 1040 else 237 + 20 * ((x - 1040) / 210) ** 2
+            yd += 1.6 * math.sin(x / 23.0) + 1.0 * math.sin(x / 9.0)
+        elif 530 <= x < 840:
+            yd = 250 + 200 * ((840 - x) / 310) ** 1.7
+        elif 1250 < x <= 1450:
+            yd = 257 + 85 * ((x - 1250) / 200) ** 1.6
+        else:
+            continue
+        ridge[i] = min(ridge[i], _raw(yd))
+    # the long eastern shoulder descends inside the frame (ref-1: the shoulder falls away toward Mawenzi's saddle)
+    for i in range(len(ridge)):
+        x = i * 4.0
+        if x > 1250:
+            ridge[i] += ((x - 1250) / 350.0) ** 1.5 * 95
+    pts = ridge_pts(ridge, ymap, tol=2.0)
+    sx = 1035.0
+    sy = min(y for _, y in pts)
+    dome = smooth_path(pts, close=False) + " L1600,760 L0,760 Z"
+    dc = s.clip(dome)
+    s.add(f'<g clip-path="url(#{dc})">')
+    s.p(dome, c["lit"] if c["light"] == "left" else c["shade"])
+    # the face toward the light: one big facet split along a fall line that kinks around spurs (never ruled)
+    # c14: the split zig-zags round spurs and gullies (it read as one straight diagonal): a stepped polyline,
+    # then shade gullies (barrancos) cut into the lit face and lit spurs pushing into the shade face
+    kink = [(0, -20), (-6, 30), (16, 62), (4, 104), (34, 140), (22, 188), (60, 226), (44, 270), (88, 312),
+            (70, 360), (120, 420), (150, 760 - sy)]
+    if c["light"] == "left":
+        line = [(sx + 40 + dx, sy + dy) for dx, dy in kink]
+        s.p(path(line + [(1610, 760), (1610, sy - 20)]), c["shade"])
+    else:
+        line = [(sx - 30 + dx * 0.8, sy + dy) for dx, dy in kink]
+        s.p(path(line + [(1610, 760), (1610, sy - 20)]), c["lit"])
+    lit_col = c["lit"] if c["light"] == "left" else c["shade"]
+    far_col = c["shade"] if c["light"] == "left" else c["lit"]
+    gr = random.Random(141)
+
+    def wedge(x0, y0, ln, w, lean, col):
+        # a gully: pointed at both ends, widest a third of the way down, gently curving down the fall line
+        left, right = [], []
+        for k in range(9):
+            t = k / 8
+            ww = w * 0.5 * min(1.0, t * 1.6) ** 0.7 + 0.3  # eve c4: widens down the fall line, foot hidden in the belt
+            cx_ = x0 + lean * ln * t + 6 * math.sin(t * 2.2) * lean
+            left.append((cx_ - ww + gr.uniform(-1, 1), y0 + ln * t))
+            right.append((cx_ + ww * 0.8 + gr.uniform(-1, 1), y0 + ln * t))
+        s.p(smooth_path(left + right[::-1]), col)
+    # gullies on the near face, fanning out from the crater rim, of uneven length
+    for (dx, dy0, ln, w, lean) in [(-120, 40, 150, 14, -0.45), (-260, 100, 170, 16, -0.7), (-40, 120, 200, 12, -0.25),
+                                   (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5)]:
+        wedge(sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80), sy + dy0, ln * 1.8, w,
+              lean * (1 if c["light"] == "left" else -1), far_col)
+    # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
+    # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
+    # them, and the rim ice only in broken pieces; the east shoulder stays bare rock.
+    ir = random.Random(17)
+
+    def rim_y(x0):
+        i = min(400, max(0, int(round(x0 / 4))))
+        return ymap(ridge[i])
+
+    def band(x0, ln, w, ang, col, seed):
+        g = random.Random(seed)
+        y0 = rim_y(x0) - 3
+        dx, dy = -math.sin(ang), math.cos(ang) * 0.62
+        nx, ny = dy, -dx
+        left, right = [], []
+        n = 7
+        for k in range(n + 1):
+            t = k / n
+            ww = w * (1 - t) ** 0.8 * g.uniform(0.65, 1.2) + 1.0
+            px, py = x0 + dx * ln * t, y0 + dy * ln * t
+            left.append((px - nx * ww + g.uniform(-2, 2), py - ny * ww))
+            right.append((px + nx * ww * 0.7, py + ny * ww * 0.7 + g.uniform(-2, 2)))
+        s.p(path(left + right[::-1]), col)
+    lit_side = c["light"] == "left"
+    # eve c3: on the broad new top the long diagonal bands read as streaks; the southern icefields as seen from
+    # Moshi are short, broad glacier steps hanging from the rim along the whole summit line (ref-1, ref-6)
+    for (dx, ln, w, ang, sd) in [(-200, 80, 18, 1.2, 5), (-130, 115, 27, 1.14, 1), (-55, 130, 30, 1.1, 2),
+                                 (20, 105, 24, 1.18, 3), (90, 78, 19, 1.22, 4), (150, 52, 14, 1.28, 6)]:
+        band(sx + dx, ln, w, ang, c["ice"] if (lit_side or dx > -30) else c["ice_shade"], sd)
+    for _ in range(0):  # loose snow flecks (dropped: they read as stray pixels) on the south face, thinning out with distance from the bands
+        fx = sx + ir.uniform(-160, 60)
+        fy = rim_y(fx) + ir.uniform(10, 45) * (1 - abs(fx - sx + 40) / 330)
+        r = ir.uniform(2, 5)
+        s.p(path([(fx - r, fy), (fx - r * 0.2, fy - r * 0.5), (fx + r * 0.8, fy + r * 0.3), (fx - r * 0.3, fy + r * 0.8)]),
+            c["ice"] if lit_side else c["ice_shade"])
+    rim = [(x, y) for x, y in pts if abs(x - sx - 10) < 190]
+    # broken rim ice: runs of the rim line with gaps (each run one polygon, so no seams)
+    runs, cur = [], []
+    for k in range(len(rim) - 1):
+        (xa, ya), (xb, yb) = rim[k], rim[k + 1]
+        steps = max(1, int((xb - xa) / 6))
+        for j in range(steps + 1):
+            t = j / steps
+            xm, ym = xa + (xb - xa) * t, ya + (yb - ya) * t
+            if math.sin(xm / 23.0 + 1.3) + 0.5 * math.sin(xm / 7.0) > -0.2:
+                cur.append((xm, ym))
+            elif cur:
+                runs.append(cur)
+                cur = []
+    if cur:
+        runs.append(cur)
+    for run in runs:
+        if len(run) < 2:
+            continue
+        s.p(path([(x, y - 1.5) for x, y in run] + [(x, y + 2.5) for x, y in run[::-1]]), c["rim"])
+    s.add("</g>")
+
+    # ---- forest and farm belt: the long dark ramp below the clouds (drawn first; the belt's base sits on it)
+    belt_y = ymap(560)
+    s.p(path([(-10, belt_y + 30), (600, belt_y + 34), (1600, belt_y + 28), (1610, 760), (-10, 760)]), c["forest"])
+    s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
+
+    # ---- the cloud belt at the mountain's waist (2,500-3,000 m, ref-1, ref-6): separate masses at different
+    # heights wrapping Kibo's lower slopes, shaded undersides, the mountain's foot showing between belt and forest
+    lt = -1 if c["light"] == "left" else 1
+
+    # c15: the belt masses read as cotton puffs (big smooth half-domes). Belt cloud here is a stratocumulus
+    # bank: a broad low plateau (flat-ish top) carrying many small billows of uneven size with their cusps kept,
+    # lit cap on top, shaded body below; bases hidden by the forest, masses overlapping each other
+    def belt_cloud(cx, cy, w, h, sd, lit, shade):
+        g = random.Random(sd)
+        x0, x1 = cx - w / 2, cx + w / 2
+        bl = []
+        x = x0 + g.uniform(0, 10)
+        while x < x1:
+            r = h * g.uniform(0.1, 0.32) * (1.6 if g.random() < 0.18 else 1.0)
+            bl.append((x, r, g.uniform(-0.06, 0.1) * h))
+            x += r * g.uniform(1.1, 1.9)
+        m = 120
+        xs = [x0 + (x1 - x0) * k / m for k in range(m + 1)]
+        tilt = g.uniform(-0.12, 0.12)
+
+        def top_at(x):
+            t = (x - x0) / (x1 - x0)
+            plat = math.sin(math.pi * t) ** 0.5          # flat plateau, tapering ends
+            base_top = cy - h * 0.62 * plat - tilt * h * (t - 0.5)
+            best = base_top
+            for lx, r, off in bl:
+                u = (x - lx) / (r * 1.25)
+                if abs(u) < 1:
+                    best = min(best, base_top + off - r * math.sqrt(1 - u * u) * plat)
+            return best
+        ys = [top_at(x) for x in xs]
+        ys = [ys[0]] + [(ys[k - 1] + 4 * ys[k] + ys[k + 1]) / 6 for k in range(1, m)] + [ys[-1]]
+        top = [(xs[k], min(ys[k], cy - 1)) for k in range(m + 1)]
+        bot = [(x1 + 4, cy + 30), (x0 - 4, cy + 30)]
+        d = path(top + bot)
+        s.p(d, shade)
+        cid = s.clip(d)
+        s.add(f'<g clip-path="url(#{cid})">')
+        dx, dy = lt * h * 0.05, -h * 0.05
+        ph = g.uniform(0, 6)
+        lower = []
+        ysm = [sum(ys[max(0, k - 10):k + 11]) / len(ys[max(0, k - 10):k + 11]) for k in range(m + 1)]
+        for k in range(m, -1, -4):
+            t = k / m
+            # the lit cap's lower edge: a slow scalloped line under the billows (not parallel to the top)
+            lower.append((xs[k] + dx, ysm[k] + h * (0.4 + 0.09 * math.sin(t * 11 + ph) + 0.05 * math.sin(t * 29 + ph))))
+        s.p(path([(x + dx, y + dy) for x, y in top] + lower), lit)
+        s.add("</g>")
+
+    # c14: two rows; the back row higher and smaller, the front row seated in the forest (the forest edge is
+    # redrawn over its bases), so no mass shows a flat lens underside floating over the slope
+    mopen(s, "cloud-belt-back", "clouds")   # c2: the two tiers sway apart (parallax drift in the app)
+    for (cx, dy, w, h, sd) in [(1480, 40, 300, 96, 34), (250, 40, 340, 92, 31), (1120, 40, 340, 112, 33),
+                               (700, 40, 380, 122, 32), (470, 40, 260, 86, 35), (920, 40, 240, 90, 36)]:
+        belt_cloud(cx, belt_y + dy, w * 1.15, h * 1.25, sd, c["cloud_under"], c["cloud_under"])
+    mclose(s)
+    mopen(s, "cloud-belt-front", "clouds")
+    for (cx, dy, w, h, sd) in [(1500, 46, 300, 64, 24), (110, 50, 360, 70, 21), (1200, 44, 380, 74, 23),
+                               (790, 44, 480, 84, 22), (430, 50, 280, 58, 25), (1000, 50, 220, 52, 26)]:
+        belt_cloud(cx, belt_y + dy, w * 1.1, h * 1.45, sd, c["cloud"], c["cloud_under"])
+    mclose(s)
+    s.p(path([(x, belt_y + 31 + 3.5 * math.sin(x / 17.0) + 2.5 * math.sin(x / 6.3)) for x in range(-10, 1611, 10)] + [(1610, 760), (-10, 760)]), c["forest"])
+    s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
+
+    # ---- dry-season plains with the red laterite road, and Moshi under its shade trees
+    s.p(path([(-10, 735), (1610, 728), (1610, H + 10), (-10, H + 10)]), c["plain"])
+    s.p(smooth_path([(-10, 820), (500, 805), (1000, 790), (1610, 780)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["plain2"])
+    hr = random.Random(8)
+    # far town band: one continuous scalloped band of shade-tree crowns, roofs in front
+    # c17 (audit: the village was still one even row of white boxes along a line): the forest foot keeps only a
+    # thin broken hedge of far crowns; the town is a few clusters at different depths on the plain, each one a
+    # knot of shade trees with houses among them, every house and crown sized for its distance (px per metre grows
+    # with depth below the plain's horizon at y 730), drawn back to front
+    crowns = ([(x, 727 - max(0.0, 5 * math.sin(x / 7.3) + 4 * math.sin(x / 23.0) + 5 * math.sin(x / 97.0))) for x in range(-16, 1617, 8)]
+              + [(x, 745 + 3 * math.sin(x / 13.0) + 2 * math.sin(x / 41.0)) for x in range(1616, -17, -16)])
+    s.p(path(crowns), c["tree2"])
+
+    def crown(x, y, r, col):
+        for dx, dy, k in [(-r * 0.7, 0.15, 0.75), (r * 0.7, 0.2, 0.7), (0, -0.55, 1.0)]:
+            s.circle(x + dx, y + dy * r, r * k, col)
+
+    # (centre x, ground y, houses, trees); far clusters small and tight, nearer ones larger and looser
+    clusters = [(1450, 750, 4, 4), (330, 754, 6, 5), (860, 766, 5, 4), (590, 802, 4, 3), (1060, 786, 3, 3)]
+    for (cx, cy, nh, nt) in sorted(clusters, key=lambda q: q[1]):
+        k = (cy - 730) * 0.07             # px per metre at this depth
+        items = []
+        for q in range(nt):
+            # shade trees stand mostly behind the houses; one in front breaks the row
+            dyt = k * hr.uniform(0.5, 1.5) if q == 0 else -k * hr.uniform(1.5, 4.0)
+            items.append(("t", cx + hr.gauss(0, k * 17), cy + dyt, k * hr.uniform(3.0, 4.2)))
+        for _ in range(nh):
+            items.append(("h", cx + hr.gauss(0, k * 13), cy + hr.uniform(-k * 1.0, k * 1.0), k * hr.uniform(6, 10)))
+        items.sort(key=lambda it: it[2])
+        for it in items:
+            if it[0] == "t":
+                _, x, y, r = it
+                crown(x, y - r * 0.9, r, c["tree"])
+            else:
+                _, x, y, w = it
+                h = w * hr.uniform(0.5, 0.65)
+                rf = h * 0.35
+                s.rect(x, y - h, w, h, c["wall"])
+                s.p(path([(x - w * 0.08, y - h), (x + w * 1.08, y - h), (x + w * 0.92, y - h - rf), (x + w * 0.08, y - h - rf)]), hr.choice(c["roof"]))
+                if c["win"] and hr.random() < 0.7:
+                    ws = max(2.0, w * 0.16)
+                    s.rect(x + w * 0.18, y - h * 0.7, ws, ws, c["win"])
+                    if w > 18:
+                        s.rect(x + w * 0.62, y - h * 0.7, ws, ws, c["win"])
+    # a few lone shade trees between the clusters, sized for their depth
+    for (x, y) in [(120, 758), (1250, 760), (1560, 770)]:
+        k = (y - 730) * 0.07
+        crown(x, y - k * 4.0, k * 4.2, c["tree"])
+    # dry field strips on the plain (flat, few, ruled like a lithograph's colour plates)
+    for (x0, y0, x1, y1, w) in [(-10, 870, 300, 850, 40), (700, 900, 1500, 860, 34), (1000, 960, 1610, 925, 50), (-10, 960, 200, 945, 30)]:
+        s.p(path([(x0, y0), (x1, y1), (x1, y1 + w * 0.5), (x0, y0 + w * 0.5)]), c["plain2"])
+    # eve c3 (lead: the road was still one big diagonal swoosh leading the eye): a modest dirt track, a few units
+    # wide, that winds from behind the acacia trunk past the boma and the farms up to the town, mostly hidden by
+    # thorn hedges and banana groves; only short stretches show between them
+    def ribbon(pts, w0, w1, col):
+        n = len(pts)
+        left, right = [], []
+        for k_, (px_, py_) in enumerate(pts):
+            a_ = pts[max(0, k_ - 1)]
+            b_ = pts[min(n - 1, k_ + 1)]
+            dx_, dy_ = b_[0] - a_[0], b_[1] - a_[1]
+            dl = math.hypot(dx_, dy_) or 1.0
+            ww = (w0 + (w1 - w0) * k_ / (n - 1)) / 2
+            left.append((px_ - dy_ / dl * ww, py_ + dx_ / dl * ww))
+            right.append((px_ + dy_ / dl * ww, py_ - dx_ / dl * ww))
+        s.p(smooth_path(left + right[::-1]), col)
+    track = [(212, 922), (300, 918), (380, 906), (460, 896), (560, 892), (640, 889), (720, 878), (780, 862),
+             (812, 846), (850, 832), (905, 816), (950, 798), (975, 786), (992, 778)]
+    ribbon(track, 9, 2.5, c["road"])
+    ribbon([(x_, y_ + 1.6) for x_, y_ in track[:8]], 4, 1.5, c["road2"])
+    # thorn and euphorbia hedges along the field strips hide most of the track (low lumps, mid green)
+    hz = random.Random(77)
+    hcol = c["tree"]
+
+    def ty_at(x):
+        for (xa, ya), (xb, yb) in zip(track, track[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / (xb - xa)
+        return track[-1][1] if x > track[-1][0] else track[0][1]
+    for (h0, h1, hy, hh) in [(232, 366, 1, 19), (396, 562, 1, 17), (588, 776, 1, 18), (790, 846, 1, 13),
+                             (934, 1008, 1, 8)]:
+        x_ = h0
+        while x_ < h1:
+            w_ = hz.uniform(10, 22) * hh / 10
+            h_ = hz.uniform(0.7, 1.1) * hh
+            yb_ = ty_at(x_ + w_ * 0.5) + 5 + hz.uniform(-1, 1) if hy > 0 else -hy
+            s.p(smooth_path([(x_, yb_), (x_ + w_ * 0.2, yb_ - h_ * 0.8), (x_ + w_ * 0.5, yb_ - h_), (x_ + w_ * 0.8, yb_ - h_ * 0.7),
+                             (x_ + w_, yb_)]), c["tree2"] if int(x_ / 23) % 3 == 0 else hcol)
+            x_ += w_ * hz.uniform(0.55, 0.85)
+    # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
+    mx, my = 1190, 870
+    s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
+    s.p(f"M{mx - 5},{my} C{mx - 4},{my - 40} {mx - 8},{my - 70} {mx - 18},{my - 98} L{mx - 10},{my - 100} C{mx + 3},{my - 70} {mx + 5},{my - 40} {mx + 6},{my} Z", c["acacia"])
+    s.p(f"M{mx + 2},{my - 50} C{mx + 14},{my - 70} {mx + 30},{my - 86} {mx + 44},{my - 96} L{mx + 47},{my - 92} C{mx + 30},{my - 78} {mx + 14},{my - 60} {mx + 5},{my - 40} Z", c["acacia"])
+    for (cx, cy, rx, ry) in [(mx, my - 98, 105, 13), (mx + 10, my - 110, 70, 11)]:
+        s.p(smooth_path([(cx - rx, cy + ry * 0.4), (cx - rx * 0.5, cy - ry * 0.8), (cx, cy - ry), (cx + rx * 0.55, cy - ry * 0.8), (cx + rx, cy + ry * 0.3)], close=False)
+            + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.6:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.6:.1f} Z", c["acacia"])
+
+    # eve c1 (culture at a glance): a Maasai boma of round thatched huts inside a thorn fence on the left plain,
+    # and two giraffes browsing by the mid acacia (bigger than true, as on the posters; sized near the tree)
+    mk = [k_ for k_ in PAL if PAL[k_] is c][0]
+    gcol = dict(noon=("#c4842e", "#6e3a1a", "#b98440"), night=("#3c3a6c", "#3c3a6c", "#4a4a80"),
+                dawn=("#c98a5a", "#7a4a38", "#a8704a"))[mk]
+    hutc = dict(noon=("#b98a5a", "#7e5a38", "#d8b880", "#a68450"), night=("#1c1e44", "#121434", "#2a2c5c", "#1e2048"),
+                dawn=("#a8745a", "#6e4c44", "#d0a07a", "#9a7060"))[mk]
+    bx, byy = 470, 846
+    kb = (byy - 730) * 0.07 * 1.35  # poster licence: the boma a little larger than its depth
+    s.p(smooth_path([(bx - 115, byy + 6), (bx - 60, byy - 6), (bx + 60, byy - 7), (bx + 118, byy + 5), (bx + 60, byy + 14),
+                     (bx - 60, byy + 14)]), c["plain2"])
+    huts = [(-78, -3), (-30, -7), (22, -6), (74, -2), (-52, 8), (44, 9)]
+    for (dx, dy) in sorted(huts, key=lambda q: q[1]):
+        hx, hy = bx + dx, byy + dy
+        hw, hh = kb * 2.3, kb * 1.5
+        s.p(f"M{hx - hw},{hy} L{hx - hw},{hy - hh} L{hx + hw},{hy - hh} L{hx + hw},{hy} Q{hx},{hy + 3} {hx - hw},{hy} Z", hutc[0])
+        s.p(f"M{hx + hw * 0.25},{hy + 1.5} L{hx + hw * 0.25},{hy - hh} L{hx + hw},{hy - hh} L{hx + hw},{hy} Z", hutc[1])
+        s.p(path([(hx - hw * 1.18, hy - hh + 1), (hx - hw * 0.2, hy - hh - kb * 2.0), (hx + hw * 0.2, hy - hh - kb * 2.0),
+                  (hx + hw * 1.18, hy - hh + 1)]), hutc[2])
+        s.p(path([(hx + hw * 0.05, hy - hh - kb * 2.0), (hx + hw * 0.2, hy - hh - kb * 2.0), (hx + hw * 1.18, hy - hh + 1),
+                  (hx + hw * 0.4, hy - hh + 1)]), hutc[3])
+        s.rect(hx - hw * 0.55, hy - hh * 0.7, hw * 0.4, hh * 0.7, hutc[1])
+    # the thorn fence: a low ragged ring in front
+    fz = random.Random(5)
+    # (a thorn hedge of small irregular bushes in a mid brown, not a ruled black line)
+    fcol = dict(noon="#8a6a3a", night="#14163a", dawn="#7a5248")[mk]
+    x_ = bx - 122
+    while x_ < bx + 122:
+        w_ = fz.uniform(9, 20)
+        h_ = fz.uniform(5, 10)
+        yb_ = byy + 15 + fz.uniform(-1, 1)
+        s.p(smooth_path([(x_, yb_), (x_ + w_ * 0.2, yb_ - h_ * 0.8), (x_ + w_ * 0.5, yb_ - h_), (x_ + w_ * 0.8, yb_ - h_ * 0.7),
+                         (x_ + w_, yb_)]), fcol)
+        x_ += w_ * fz.uniform(0.6, 0.9)
+    # a Maasai herder in a red shuka with his cattle beside the boma; at night a fire glows inside the hedge
+    if mk == "night":
+        with galib.mark(s, "boma-fire", "lights"):  # c2: stepped crisp rings (no soft glow)
+            galib.glow(s, bx - 5, byy - 4, 30, "#ffb85a", 0.36, steps=3)
+            s.rect(bx - 7, byy - 8, 4, 4, "#ffcf6a")
+    else:
+        shuka = dict(noon="#c8302a", dawn="#b8403a")[mk]
+        skin = "#3a2620"
+        hx_, hy_ = bx + 150, byy + 18
+        s.rect(hx_ - 3.5, hy_ - 19, 7, 15, shuka)
+        s.p(path([(hx_ - 3.5, hy_ - 19), (hx_ + 3.5, hy_ - 19), (hx_ + 5, hy_ - 4), (hx_ - 5, hy_ - 4)]), shuka)
+        s.rect(hx_ - 3, hy_ - 4, 2, 4, skin)
+        s.rect(hx_ + 1, hy_ - 4, 2, 4, skin)
+        s.circle(hx_, hy_ - 22, 3, skin)
+        s.add(f'<path d="M{hx_ + 6},{hy_} L{hx_ + 8},{hy_ - 28}" stroke="{skin}" stroke-width="1.4"/>')
+        cows = dict(noon=("#e8dcc4", "#6a4a32", "#3a2a22"), dawn=("#d8b8a0", "#6a4238", "#3a2228"))[mk]
+        for i, (dx, dy, col) in enumerate([(178, 14, 0), (204, 19, 1), (232, 12, 2), (196, 26, 0)]):
+            cx2, cy2 = bx + dx, byy + dy
+            cc_ = cows[col]
+            s.p(path([(cx2 - 11, cy2 - 13), (cx2 + 9, cy2 - 14), (cx2 + 11, cy2 - 7), (cx2 - 11, cy2 - 6)]), cc_)
+            s.p(path([(cx2 + 9, cy2 - 15), (cx2 + 15, cy2 - 13), (cx2 + 15, cy2 - 9), (cx2 + 10, cy2 - 9)]), cc_)
+            s.add(f'<path d="M{cx2 + 10},{cy2 - 15} q2,-4 5,-4" stroke="#e8e0cc" stroke-width="1" fill="none"/>')
+            for lx in (-9, -6, 6, 9):
+                s.rect(cx2 + lx - 0.8, cy2 - 7, 1.6, 7, cc_ if col else cows[1])
+
+    def giraffe(gx, gy, sc, flip, browse):
+        f = -1 if flip else 1
+        s.add(f'<g transform="translate({gx},{gy}) scale({sc * f},{sc})">')
+        body, spot, lit = gcol
+        # legs, body sloping down to the rump, long neck rising to the head
+        for lx in (-14, -9, 13, 18):
+            s.rect(lx - 0.5, -34, 4, 34, body)  # a touch thicker (thin legs read as sticks)
+        s.p("M-18,-36 C-18,-46 -8,-50 6,-52 C16,-53 22,-50 24,-44 L22,-34 C10,-32 -6,-31 -16,-33 Z", body)
+        neck_top = (34, -96) if not browse else (40, -92)
+        s.p(f"M14,-50 C20,-64 26,-80 {neck_top[0] - 4},{neck_top[1]} L{neck_top[0] + 5},{neck_top[1] + 2} "
+            f"C34,-78 28,-60 24,-44 Z", body)
+        hx_, hy_ = neck_top
+        s.p(f"M{hx_ - 4},{hy_ - 2} L{hx_ + 12},{hy_ + 2} L{hx_ + 13},{hy_ + 6} L{hx_ + 2},{hy_ + 6} Z", body)
+        s.rect(hx_ - 1, hy_ - 8, 1.6, 6, spot)
+        s.rect(hx_ + 3, hy_ - 8, 1.6, 6, spot)
+        sp = random.Random(int(gx))
+        for _ in range(9):
+            px_, py_ = sp.uniform(-14, 18), sp.uniform(-49, -37)
+            s.p(path([(px_, py_), (px_ + 4, py_ - 1), (px_ + 5, py_ + 3), (px_ + 1, py_ + 4)]), spot)
+        for (nx, ny) in [(18, -58), (22, -68), (26, -78), (30, -87)]:
+            s.p(path([(nx, ny), (nx + 3, ny - 1), (nx + 4, ny + 3), (nx + 1, ny + 3)]), spot)
+        s.add("</g>")
+    giraffe(1300, 880, 1.2, True, True)  # browsing the mid acacia
+    giraffe(1095, 892, 1.05, False, False)
+    # ---- umbrella thorn acacia framing the left: flat layered crown on a forked trunk
+    a = c["acacia"]
+    s.p(f"M190,{H + 10} C200,900 205,780 170,640 L186,636 C222,760 222,880 226,{H + 10} Z", a)
+    s.p("M196,760 C240,700 300,640 360,600 L366,610 C310,650 252,712 206,780 Z", a)
+    s.p("M184,700 C150,660 110,620 60,590 L52,600 C100,630 140,670 176,716 Z", a)
+    for (cx, cy, rx, ry) in [(220, 610, 250, 30), (330, 590, 150, 26), (100, 588, 140, 24), (235, 568, 160, 24), (190, 548, 90, 18)]:
+        rr = random.Random(int(cx + cy))
+        top = [(cx - rx, cy + ry * 0.35)]
+        n = 9
+        for k in range(1, n):
+            t = k / n
+            hump = math.sin(math.pi * t) ** 0.6
+            top.append((cx - rx + 2 * rx * t, cy - ry * hump * rr.uniform(0.7, 1.05)))
+        top.append((cx + rx, cy + ry * 0.3))
+        s.p(smooth_path(top, close=False) + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.5:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.55:.1f} Z", a)
+
+    # ---- eve c2 (lead: the big corner leaf read as a sticker): a Chagga home garden standing ON the plain at the
+    # right: a small house with a rust tin roof among banana plants, each plant a pseudostem with arching leaves,
+    # lit on the sun side and shaded on the other, with a ground shadow; sized for its depth (poster licence 1.4x)
+    lit_left = c["light"] == "left"
+    sh_col = c["plain2"]
+
+    def banana(x, y, hgt, seed):
+        rb = random.Random(seed)
+        cw = hgt * 0.07
+        cy_ = y - hgt * 0.4
+        s.p(f"M{x - cw * 1.3},{y} C{x - cw},{y - hgt * 0.2} {x - cw * 0.8},{cy_ + 6} {x - cw * 0.6},{cy_} "
+            f"L{x + cw * 0.6},{cy_} C{x + cw * 0.8},{cy_ + 6} {x + cw},{y - hgt * 0.2} {x + cw * 1.3},{y} Z", c["banana2"])
+        s.p(f"M{x - cw * 1.3},{y} C{x - cw},{y - hgt * 0.2} {x - cw * 0.8},{cy_ + 6} {x - cw * 0.6},{cy_} "
+            f"L{x},{cy_} L{x},{y} Z", c["banana"] if lit_left else c["banana2"])
+        L = hgt * 0.62
+        leaves = [(-1, 18, 0.28), (1, 14, 0.3), (-1, 48, 0.12), (1, 52, 0.12), (-1, 80, 0.0), (1, 74, 0.04)]
+        for (sd, adeg, droop) in leaves:
+            ln = L * rb.uniform(0.85, 1.05)
+            a_ = math.radians(adeg)
+            tx_ = x + sd * math.cos(a_) * ln
+            ty_ = cy_ - math.sin(a_) * ln + droop * ln
+            mx_ = x + sd * math.cos(a_) * ln * 0.5
+            my_ = cy_ - math.sin(a_) * ln * 0.5 - 0.22 * ln
+            wv = ln * 0.3
+            dl = math.hypot(tx_ - x, ty_ - cy_) or 1.0
+            nx_, ny_ = -(ty_ - cy_) / dl, (tx_ - x) / dl
+            lit = (sd < 0) == lit_left
+            col = c["banana"] if lit else c["banana2"]
+            s.p(f"M{x:.1f},{cy_:.1f} Q{mx_ + nx_ * wv:.1f},{my_ + ny_ * wv:.1f} {tx_:.1f},{ty_:.1f} Q{mx_ - nx_ * wv * 0.8:.1f},{my_ - ny_ * wv * 0.8:.1f} {x:.1f},{cy_ + 2:.1f} Z", col)
+            s.add(f'<path d="M{x:.1f},{cy_:.1f} Q{mx_:.1f},{my_:.1f} {tx_:.1f},{ty_:.1f}" stroke="{c["banana2"] if lit else c["banana"]}" '
+                  f'stroke-width="{max(1.0, hgt * 0.012):.1f}" fill="none"/>')
+
+    gx0, gy0 = 1500, 902
+    s.p(smooth_path([(gx0 - 120, gy0 + 4), (gx0 - 40, gy0 - 6), (gx0 + 80, gy0 - 6), (gx0 + 130, gy0 + 3), (gx0 + 40, gy0 + 12),
+                     (gx0 - 60, gy0 + 12)]), sh_col)
+    # the house behind the plants (wall lit/shade split, rust tin roof)
+    hx0, hy0, hw0, hh0 = gx0 - 30, gy0 - 2, 74, 34
+    wall = "#e6d6b4" if mk == "noon" else ("#1e2048" if mk == "night" else "#c8a088")
+    wall2 = "#b8a080" if mk == "noon" else ("#16183c" if mk == "night" else "#9a7468")
+    roof = "#a5482a" if mk == "noon" else ("#2a2850" if mk == "night" else "#8a4030")
+    s.rect(hx0, hy0 - hh0, hw0, hh0, wall)
+    s.rect(hx0 + hw0 * 0.7, hy0 - hh0, hw0 * 0.3, hh0, wall2)
+    s.p(path([(hx0 - 6, hy0 - hh0 + 1), (hx0 + hw0 + 6, hy0 - hh0 + 1), (hx0 + hw0 - 4, hy0 - hh0 - 16), (hx0 + 4, hy0 - hh0 - 16)]), roof)
+    s.rect(hx0 + 14, hy0 - 20, 10, 20, wall2)
+    s.rect(hx0 + 36, hy0 - 24, 9, 9, "#ffcf6a" if mk == "night" else wall2)
+    for (x_, y_, h_, sd_) in [(gx0 - 78, gy0 + 2, 128, 3), (gx0 + 62, gy0 + 4, 150, 4), (gx0 + 104, gy0 - 2, 104, 6),
+                              (gx0 - 40, gy0 + 9, 118, 7)]:
+        gsh = dict(noon="#a9813f", night="#141334", dawn="#94583c")[mk]
+        s.p(smooth_path([(x_ - h_ * 0.16, y_ + 1), (x_, y_ - 3), (x_ + h_ * 0.3, y_ + 1), (x_ + h_ * 0.12, y_ + 5), (x_ - h_ * 0.08, y_ + 5)]), gsh)
+        banana(x_, y_, h_, sd_)
+    # eve c3: a small banana grove (Chagga shamba) on the plain that hides the track's middle stretch
+    for (x_, y_, h_, sd_) in [(842, 842, 46, 11), (872, 838, 54, 12), (905, 828, 50, 13), (930, 830, 42, 14),
+                              (858, 850, 58, 15), (892, 846, 52, 16)]:
+        banana(x_, y_, h_, sd_)
+    if mk != "night":   # c2: a pair of storks and a hornbill over the plain (marked: they glide in the app)
+        galib.birds(s, {"bird": "#2a2630" if mk == "noon" else "#3a2a34"},
+                    [(1450, 300), (1486, 284), (1516, 310)], s=10, name="birds")
+    return s.text()
+
+
+if __name__ == "__main__":
+    t = render_all(build, "kilimanjaro", "dawn")
+    print("mean s", sum(t) / len(t))
