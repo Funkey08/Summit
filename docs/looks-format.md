@@ -172,9 +172,9 @@ time so the climb shot's in-game hour is `h`. `SUMMIT_SNAPSHOT_FRAMES=n,fps[,sta
 t = start + i * span / n when `span` is given. A clip that loops seamlessly: every motion repeats
 after the phase's `loop` (144 s), so either time-lapse one whole loop (`n,fps,0,144`: frame n would
 equal frame 0; clouds then cross fast) or, for real-time clips, capture a sub-loop whose length every
-NON-drift period divides (kit periods 7.2/9/18 s: `80,11,0,7.2`... at 90 ms frames use n x 0.09 = a
-multiple of 9 s, e.g. `100,11.111,0` = 9 s) and accept that drifting clouds move on (they never
-seam-pop, they just don't return). `SUMMIT_NO_PRECOMPOSE=1` draws every still layer per frame (for
+NON-drift period divides (demo Fuji: 0.9, 3.6, 4.5, 7.2 and 36 s -> 36 s = `400,11.111,0` at 90 ms
+frames) and accept that drifting clouds (72/144 s) move on (they never seam-pop, they just don't
+return). `start` begins the clip anywhere. `SUMMIT_NO_PRECOMPOSE=1` draws every still layer per frame (for
 timing the pre-compose).
 
 ## summit-looks/2: layered, animated looks
@@ -360,7 +360,7 @@ ex.add_sprites(mk.summit_plume((1446, 214), length=170), z="hero")
 | `windows_twinkle(points, color, size=4, flicker=0.18, period=3.6)` | a steady static sprite of hard squares + a few (18%) that fade 45-100% | the points must be windows the art drew (a light with no house under it at noon is a fault) |
 | `water_glints(rgb, water_mask, seed, along=(x0, x1), frames=3, fps=10/3)` | a 3-frame `frames` sprite (0.9 s) of 2 px tall dashes on irregular fine rows | each dash lies wholly on the mask; with `along`, densest and longest at the column's middle, sparse at its edges (not a ladder); colour = its own water pixel lifted toward `tint` |
 | `bird_flock(path_points, n=4, period=36, span=26)` | n birds on `path` with 2 angular wing frames, a loose V, half beating in counter-step | start and end the path off-screen; the flock crosses once per period |
-| `cloud_drift(cloud_rgba, y, period, canvas_w=2560, start=0, direction=1)` | one `drift` sprite, span = canvas + sprite width | leaves one side exactly as its copy enters the other: no seam; `poster_cloud(w, h, light, shade, seed)` makes a hard-edged poster cloud. The app's poster title sits top left (about canvas y 120-330, x < 1100) and is placed on the still at t = 0, so a cloud with y < ~330 drifts across it (decision pending) |
+| `cloud_drift(cloud_rgba, y, period, canvas_w=2560, start=0, direction=1)` | one `drift` sprite, span = canvas + sprite width | leaves one side exactly as its copy enters the other: no seam; `poster_cloud(w, h, light, shade, seed)` makes a hard-edged poster cloud. The app's poster title sits top left (about canvas y 120-330, x < 1100) and is placed on the still at t = 0. By default (`cloudsClearTitle`) a drifting cloud overlapping canvas y 120-330 is moved just below/above that band on load |
 | `summit_plume(summit, length=150, direction=1, period=7.2, amp=0.06)` | a low wedge of angular snow tongues that breathes about the summit end | `summit` = the tip in canvas px |
 
 The demo Fuji (`layers.py demo`, look `demo-motion`) uses all six; preview GIFs of each are in the
