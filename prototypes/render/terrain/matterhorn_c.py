@@ -100,7 +100,7 @@ def extras(style):
         # ---- middle/far turf texture on grass, by distance -------------------------------------------------
         grass = terr & (mat == T.GRASS) & ~under_bank & (dist < 4000)
         ys, xs = sample(rng, grass, 10, lambda y, x: np.clip((10.0 / np.maximum(1.4 * ppm(sc, dist[y, x]), 9)) ** 2
-                                                             * 1.0, 0, 0.9))
+                                                             * 0.55, 0, 0.6))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
             con = float(np.clip(1.15 - d / 1500.0, 0.22, 1.0))
@@ -135,7 +135,7 @@ def extras(style):
                           D.cushion(dr, x, y, sz, ramp, np.random.default_rng(seed), LIT, fl, g)))
         # flowers on the near-middle turf
         fls = grass & (dist < 350) & (slope < 25)
-        ys, xs = sample(rng, fls, 24, lambda y, x: np.full(len(y), 0.18))
+        ys, xs = sample(rng, fls, 24, lambda y, x: np.full(len(y), 0.08))
         cols = [inks.ramp("yellow"), inks.ramp("gentian")]
         for i, (y, x) in enumerate(zip(ys, xs)):
             d = float(dist[y, x])
@@ -321,8 +321,8 @@ def extras(style):
         # ---- banner cloud and choughs ------------------------------------------------------------------------
         terr_cols = terr.any(axis=0)
         topy = np.where(terr_cols, np.argmax(terr, axis=0), H)
-        xs0 = int(W * 0.38)
-        xs1 = int(W * 0.56)
+        xs0 = int(W * (sc.summit_x - 0.08))
+        xs1 = int(W * (sc.summit_x + 0.1))
         sxp = xs0 + int(np.argmin(topy[xs0:xs1]))
         syp = int(topy[sxp])
         lay = mo.layer(img)
@@ -333,10 +333,10 @@ def extras(style):
         lay = mo.layer(img)
         bd = ImageDraw.Draw(lay)
         bc = (40, 36, 44, 255) if not night else (12, 12, 30, 255)
-        pts = [(W * 0.70, H * 0.22, 1.0), (W * 0.735, H * 0.205, 0.8), (W * 0.76, H * 0.235, 0.9),
-               (W * 0.205, H * 0.17, 0.7)]
+        pts = [(W * 0.80, H * 0.31, 1.0), (W * 0.835, H * 0.295, 0.8), (W * 0.86, H * 0.325, 0.9),
+               (W * 0.30, H * 0.36, 0.7)]
         D.birds(bd, pts, 22, bc)
-        img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=30, path=[[0.68, 0.22], [1.05, 0.12]]),
+        img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=30, path=[[0.78, 0.31], [1.05, 0.2]]),
                       depth="sky")
         mo.save(T.OUT, scale_to=(1280, 820))
         return img
@@ -417,6 +417,8 @@ def near_bank(img, sc, ytop, inks, night, style):
         y = rng.uniform(float(ytop[int(x)]) + 30, H)
         rows.append((y, "flower", x, y, 0.06 * pm(y), int(rng.integers(0, 3))))
     rows.sort(key=lambda r: r[0])
+    # the foot under the plan line stays calm: no tufts, flowers or cotton grass in the bottom 9 % of the frame
+    rows = [r for r in rows if r[1] in ("boulder", "path", "cairn") or r[0] < 0.91 * H]
     tufts = [turf[0], turf[1], turf[2]]
     for r in rows:
         k = r[1]
@@ -437,8 +439,13 @@ def near_bank(img, sc, ytop, inks, night, style):
     return img
 
 
+SUMMIT_X = 0.60              # the before's framing (check.py summit_x 0.55-0.70), so the compare slider lines up
+
+
 def scene():
-    return MH.scene()
+    sc = MH.scene()
+    sc.summit_x = SUMMIT_X
+    return sc
 
 
 def main():
