@@ -109,7 +109,12 @@ Night here means the designed night (moon or stars, lit windows): renders at 21:
   (accent) line and the hiker all obey the same mask pixels (a view-level luminance mask was not
   applied in the app). The hiker is solid where the mask is >= 128 at its point, an accent ring
   (outlined, as Colour Block draws it behind a ridge) where it is under nearer ground inside the
-  picture, and not drawn off the picture. Without a mask the whole route shows. Exported as
+  picture, and not drawn off the picture. Once the hiker has walked a stretch in view and gone out
+  of view again, a small outlined marker (white centre, accent ring, dark keyline) stays at the last
+  point in view it passed, and the walked line ends there (`LookRoute.lastSeen`); before it has been
+  in view at all, the ring/no-marker rule above holds (snapshot env `SUMMIT_HIDDEN_WALKER=ahead`
+  marks where it will come into view instead, which is the summit on Half Dome at 40%; `ring` keeps
+  the plain Colour Block rule). Without a mask the whole route shows. Exported as
   `<renders>/<peak>-trail-mask.png`, imported to `<peak>/trail-mask.png`.
 - `projection: true` without `trail.json`: the app draws the route from the mountain data's trail
   points through the image transform above (the Colour Block visible runs; no mask).
@@ -135,9 +140,12 @@ A route from the app projection (no `trail.json`) is clipped below the picture's
 Busy ground: an image look's "busy map" = pixels of the quarter-size picture (placed as the view
 places it) whose colour jumps by >= 84 (RGB sum) to the next pixel right or below (palm fronds, rock
 teeth, roofs, kites, people on a beach; `BackdropTone.busyShare` gives the share under any rect).
-By day, when the climb's printed block (readout, trail line, facts, task) sits where that share is
->= 0.10, the block prints in one ink with a crisp 1 pt keyline in the opposite ink (`PrintKeyline`,
-four radius-0 copies, no blur) instead of the bare per-line inks. Colour Block never does (no map).
+By day and at night, when the climb's printed block (readout, trail line, facts, task) sits where that
+share is >= 0.10, or where an anchored moving sprite (anything but a `drift` cloud or a `path` flyer:
+prayer flags, banners, surf; `BackdropTone.anchoredSprites`) overlaps it, every line keeps its own
+placed ink and gets a crisp 1 pt keyline in that ink's opposite (`PrintKeyline` per line, four
+radius-0 copies, no blur). The plan ticket (open or closed) reads the same map under its block.
+Colour Block never does (no map).
 A first try that moved the block to the calmest band made Diamond Head worse (it climbed onto the
 palms and towers, contrast 0.57 -> 0.28 of target): water ripples and beach people count as busy too.
 
@@ -247,7 +255,9 @@ bottom-aligned / focusX fit in the app). Every coordinate below is canvas px, or
   golden-age: hand-fitted or omitted). The app draws dashes ahead, the accent walked line and the
   hiker there, paced along the route like the v1 `trail.json`. Without `route`, the app still draws a
   route: the peak folder's v1 `trail.json` (+ `trail-mask.png`) when present, else its own projected
-  route (cut where the scene hides it), at the default slot = the layer just before the nearest (last)
+  route (cut where the scene hides it, clipped below the noon still's skyline so no dash crosses the
+  picture's sky, and with stretches under 96 image px dropped: no route rather than a stub;
+  `LookRoute.longRuns`), at the default slot = the layer just before the nearest (last)
   layer (the back layer when a phase has one layer; `layers.py default_route_slot`), masked by the
   layers above that slot.
 - `cloudsClearTitle` (optional, top level, default true): every `drift` sprite with `vx` (cloud
