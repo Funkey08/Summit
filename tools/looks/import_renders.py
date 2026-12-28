@@ -28,7 +28,7 @@ except ImportError:  # re-run under uv with Pillow
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULTS = {  # look id -> (display name, shares the app projection, picker order)
     "terrain": ("Terrain", True, 30),
-    "golden-age": ("Golden-age", False, 40),
+    "golden-age": ("Golden Age", False, 40),
     "silhouette": ("Silhouette", True, 50),
     # Track G directions: hand-composed, projection unknown -> no route unless a trail.json ships.
     "gouache": ("Gouache", False, 60),

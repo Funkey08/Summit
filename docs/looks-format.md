@@ -49,9 +49,10 @@ the two required phases is ignored (the peak stays Colour Block).
   hand-fitted one, see Trail).
 - `order`: sort key in the Settings picker (Colour Block 0, Pixel 10, then by order).
 - A look appears in Settings when its manifest parses; Track G can add a direction by dropping
-  in a folder with a manifest. Bundled tonight: Terrain (30), Golden-age (40), Silhouette (50),
-  Gouache (60), Contour (70), Screen print (80), Paper cut (90); the Track G looks are
-  `projection: false` (no route unless their method exports a `trail.json`).
+  in a folder with a manifest. Bundled on this branch (night 2026-12-28, Track M): Terrain (30) and
+  Golden Age (40), plus the hidden `demo-motion` (summit-looks/2 demo); Silhouette, Gouache, Contour,
+  Screen print and Paper cut stay on their own branches to keep the app small. A manifest with
+  `"hidden": true` is left out of Settings.
 - Switching the look crossfades the old picture into the new one (0.42 s, off with Reduce Motion).
 
 ## Image frame and crop

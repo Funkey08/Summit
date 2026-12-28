@@ -302,7 +302,8 @@ visual work.
   (docs/pixel-layers.md; Rainier has one; hidden where the block look hides its trail).
   Snapshots: `SUMMIT_SNAPSHOT_LOOK=pixel` renders every shot in Pixel;
   `SUMMIT_SNAPSHOT_PEAK=<id>` changes the plan peak (default Fuji).
-- **Look: image looks** (Terrain, Golden-age, Silhouette, + any folder with a manifest):
+- **Look: image looks** (Terrain, Golden Age, + any folder with a manifest; other explorations' folders
+  live on their branches; `"hidden": true` manifests stay out of Settings):
   `SceneStyle` is a string-backed struct (`.colourBlock`, `.pixel`, else an image look id);
   `SceneStyle.allCases` = Colour Block, Pixel, then `ImageLooks.manifests` (bundled
   `looks/<look>/look.json`, format `summit-looks/1`, docs/looks-format.md), so Track G adds a
