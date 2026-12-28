@@ -154,7 +154,7 @@ def city(img, sc, lab, tod, s, W, H):
         side = fr < 0.35 if SUN == "right" else fr > 0.65
         out = np.where(side[..., None], sh, lit)
         # trees in the gaps (park trees, ravines): ~16 % of cells, more toward the city's upper edge
-        tree = (_vnoise(H, W, 5 * s, 7 * s, 41) > 0.80 - 0.12 * np.clip((h - 2950) / 200, 0, 1))   # parks, ravines
+        tree = (_vnoise(H, W, 6 * s, 8 * s, 41) > 0.86 - 0.12 * np.clip((h - 2950) / 200, 0, 1))   # parks, ravines
         out = np.where(tree[..., None], tree_ink, out)
         arr[cm] = out[cm].astype(np.uint8)
     lights = []
@@ -198,7 +198,7 @@ def quebradas(img, sc, lab, s):
     rib = rib[np.clip(yy.astype(np.int32), 0, H - 1), np.clip((xq - xq.min()).astype(np.int32), 0, W - 1)]
     rt = np.where(rib > 0.66, 2, np.where(rib < 0.28, 0, 1))
     nt = np.clip(np.round(0.5 * tone + 0.5 * rt), 0, 2).astype(np.int32)
-    k = max(3, int(4 * s))
+    k = max(3, int(7 * s))
     votes = np.stack([ndi.uniform_filter(((nt == q) & gr).astype(np.float32), k) for q in range(3)])
     nv = np.argmax(votes, axis=0)
     for z in range(T.NH):
@@ -311,6 +311,7 @@ def extras(style, mo):
         W, H = img.size
         s = grain.scale_of(img)
         img = quebradas(img, sc, lab, s)
+        sc.paint_base = np.asarray(img).copy()          # trail exporter: the ravine repaint is land, not a motif
         # (a) Quito, painted over the valley floor and the mountain's foot
         img, cm, lights = city(img, sc, lab, tod, s, W, H)
         if is_night:                    # the city's sodium-orange carpet, under every nearer layer

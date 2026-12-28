@@ -231,6 +231,7 @@ def extras(style, mo):
         W, H = img.size
         s = grain.scale_of(img)
         img = wall_ribs(img, sc, lab, s)
+        sc.paint_base = np.asarray(img).copy()          # trail exporter: the rib repaint is land, not a motif
         terr = (lab >= 1) & (lab < T.WATER_L)
         col_top = np.where(terr.any(axis=0), terr.argmax(axis=0), H)
         sx = sc.summit_x * W
