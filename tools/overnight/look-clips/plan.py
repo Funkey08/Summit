@@ -34,9 +34,11 @@ def spec(look, peak, hour):
     # 80,11.111,0,7.2 (t = i * 0.09 s exactly, same frames as live 90 ms capture without clock jitter: c3/c4 near-miss
     # seams like Grouse 1026 vs 993 came from live timing).
     bad = [(t, p, n) for t, p, n in ps if p and abs(7.2 / p - round(7.2 / p)) > 1e-6]
+    # c5: start half a loop in: the clip still covers exactly one loop; at start 0 the seam step often landed on the
+    # loop's busiest step and failed by a few px (Grouse 452, Hallasan 5048), while the same step inside the clip is ordinary
     if not bad:
-        return "80,11.111111111111,0,7.2", "loop", bad
-    return f"80,11.111111111111,0,{loop:g}", "timelapse", bad
+        return "80,11.111111111111,3.6,7.2", "loop", bad
+    return f"80,11.111111111111,{loop / 2:g},{loop:g}", "timelapse", bad
 
 
 if __name__ == "__main__":

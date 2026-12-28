@@ -23,7 +23,7 @@ while IFS=: read -u 3 L P H SPEC KIND; do
   # whole-loop clips: on a near-miss retry once with the start shifted half a loop (the seam step lands elsewhere)
   N=$(echo "$SPEC" | cut -d, -f1); F=$(echo "$SPEC" | cut -d, -f2); SPAN=$(echo "$SPEC" | cut -d, -f4)
   case "$R" in *FAIL*) if [ -n "$SPAN" ]; then
-      SPEC2="$N,$F,$(python3 $S/half.py $SPAN),$SPAN"
+      SPEC2="$N,$F,0,$SPAN"
       python3 $S/m-looks-in-app-capture.py frames $L $P $SPEC2 $H >> $LOG 2>&1 </dev/null
       bash $S/m-looks-in-app-gif.sh $L $P $H >> $LOG 2>&1 </dev/null
       R=$(uv run -q --with pillow --with numpy python $S/m-looks-in-app-seam.py $S/snap/frames-$L-$P-h$H/frames 2>&1 </dev/null)
