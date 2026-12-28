@@ -196,3 +196,14 @@ Evening cycle 2:
   `kinabalu.py` (Kundasang; vegetable beds, tin-roof clusters, Araucaria).
 - Table Mountain `city_bowl` (noon + dusk): flat facades on the night lights' own ground. Everest night: deep indigo
   snow, `lamp` glows on the crest only. Fuji night: automatic window specks off; the lowland houses carry the lights.
+
+## Evening cycle 4 (c22)
+- Whole-land repaints after the label render: `kinabalu.repaint` (contour terraces = floor(h / 16 m) rows x 7%-W
+  parcels, forest stands in gullies/on ridge tops with crown edges, montane slope 2 inks x 3 distance zones, granite
+  crown voted with a tall narrow kernel, stretched 1.6x about its foot with jagged spires), Teide cone banding (flow
+  crests, soft gullies, pumice band 3380-3560 m), Mount Kenya moor depth zones + tussocks + groundsel stands + stream
+  with a sedge ribbon. Teide's TF-21 road and cars; Table Mountain's city blocks taller.
+- Trail export: a peak that repaints land sets `sc.paint_base` (the image after the repaint, before motifs) so the
+  mask does not treat the repaint as a motif; Kinabalu sets `sc.crown_warp` and `trail_export.warp_mask`/`warp_y`
+  move the mask and route points with the crown stretch.
+- Night moons moved right of the title area (x 0.84-0.86) on seven peaks.
