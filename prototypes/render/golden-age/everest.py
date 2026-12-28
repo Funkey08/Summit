@@ -505,9 +505,9 @@ def build(mode, W, H):
         s.add(f'<path d="{smooth_path(pts_, close=False)}" stroke="{c["string"]}" stroke-width="1.6" fill="none"/>')
         for k in range(1, nflags):
             x, y = pts_[k]
-            w, h = 15, 19
+            w, h = 13 + (k % 3) * 2, 17 + (k % 2) * 4
             sk = g.uniform(-3, 3)
-            col = c["flags"][k % 5]
+            col = c["flags"][(2 * k + seed) % 5]  # G-s1 c4: own colour order (balance-c3: same line as Ama Dablam)
             s.p(path([(x - w / 2, y), (x + w / 2, y + 1), (x + w / 2 + sk, y + h), (x - w / 2 + sk, y + h - 1)]), col)
     for k_, a_ in enumerate([(860, 744, 40, 22, 1), (1600, 640, 30, 14, 2), (1040, 716, 22, 10, 3)]):
         with galib.mark(s, f"prayer-flags-{k_}", "flags"):
