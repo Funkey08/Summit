@@ -657,6 +657,16 @@ def build(mode, W, H):
     # c3 polish: two seated lava boulders in the near corners (kit_posters 3-tone blocks in warm stone) with tall dry
     # tufts at their feet, so the nearest ground carries the most articulated detail
     import kit_posters as _kp2
+    # c3 polish: the open plain read empty at 2x: dry grass tufts in loose clumps, size growing with nearness,
+    # thinning toward the horizon, plus a few low stones (clumped, not an even sprinkle, so they never read as a stamp)
+    _pg = random.Random(4711)
+    for _c in range(14):
+        cx_, cy_ = _pg.uniform(300, 1420), _pg.uniform(752, 1000)
+        for _k in range(_pg.randint(2, 5)):
+            tx_, ty_ = cx_ + _pg.uniform(-40, 40), cy_ + _pg.uniform(-8, 8)
+            ka.grass_tuft(s, tx_, ty_, 6 + (ty_ - 740) * 0.11 * _pg.uniform(0.7, 1.3), A["grass"], _pg.randint(0, 9999), LX)
+        if _pg.random() < 0.35:
+            ka.stone(s, cx_ + _pg.uniform(-30, 30), cy_ + 4, 4 + (cy_ - 740) * 0.04, A["stone"], _pg.randint(0, 9999), LX, shadow=A["grass"][3])
     Kb = dict(rock=A["stone"], lichen=[galib.mix(A["stone"][0], "#c8c890", 0.4), A["stone"][1]], turf=A["grass"])
     for (bx_, by_, bw_, bh_, sd_) in [(70, 1008, 78, 40, 11), (1548, 1012, 92, 46, 12)]:
         _kp2.rock(s, bx_, by_, bw_, bh_, Kb, sd_, LX, tufts=False, cracks=2, shadow_ink=A["grass"][3])
