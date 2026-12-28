@@ -34,6 +34,8 @@ _forest_tree = forests.tree
 
 def _house(img, x, base, w, culture, inks, **kw):
     if culture == "alpine":
+        # sun-blackened larch (notes: 'dark sun-blackened larch chalets'): the culture's wood a step darker
+        inks = dict(inks, wood=[P.mix(c, (34, 22, 20), 0.28) for c in inks["wood"]])
         return D.chalet(img, x, base, w, inks, **kw)
     return _kit_house(img, x, base, w, culture, inks, **kw)
 
