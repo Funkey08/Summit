@@ -425,7 +425,7 @@ def chalet(s, x, y, w, K, seed, L=-1, night=False, storeys=2, lights=None, smoke
         s.rect(x, y - hb - ht * 0.55, w, 2.6, Tm[3])
     wins.append((x + w * 0.22, y - hb * 0.62))
     for wx, wy in wins:
-        if w >= 30:   # frames only where they stay >= 2 px (small chalets: plain dark openings)
+        if w >= 30:   # frames only where they stay >= 2 px (framed at 24-28 they read as eyes and add specks: 780 -> 807)
             s.rect(wx - 1.6, wy - 1.6, ww + 3.2, ww + 3.2, K["frame"])
         litw = night and g.random() < 0.72
         s.rect(wx, wy, ww, ww, K["winlit"] if litw else K["win"])
