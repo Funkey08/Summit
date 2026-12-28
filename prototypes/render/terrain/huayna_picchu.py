@@ -433,7 +433,15 @@ def extras(style, mo):
                 continue
             placed.append((y, x, w))
         for y, x, w in sorted(placed):
-            inca_house(dr, x - w / 2, y, w, ik, rng, SUN, thatch=rng.random() < 0.3)
+            if rng.random() < 0.3:
+                # c2: re-thatched houses from the kit's Inca preset (landed with the 05:00 style merge), in the
+                # scene's granite/ichu inks; the roofless ruins stay scene-local (the kit has no roofless form)
+                ki = dict(P.culture_inks("inca", tod), wall=list(ik["granite"]), roof=list(ik["thatch"]))
+                kit.house(img, x, y, w * 1.1, "inca", ki, sun=SUN, night=(tod == "night"), lit=0.0, rng=rng,
+                          flip=bool(rng.random() < 0.4))
+                dr = ImageDraw.Draw(img)
+            else:
+                inca_house(dr, x - w / 2, y, w, ik, rng, SUN, thatch=False)
         # llamas grazing on the terraces (mid ground)
         tl = []
         if len(placed) > 4:
@@ -448,7 +456,7 @@ def extras(style, mo):
         guardhouse(dr, 0.86 * W, 0.945 * H, gw, ik)
         lay = mo.layer(img)
         dl = ImageDraw.Draw(lay)
-        for lx, ly, lh, fc in ((0.12, 0.93, 0.045, 1), (0.17, 0.925, 0.04, -1), (0.66, 0.935, 0.042, 1)):
+        for lx, ly, lh, fc in ((0.12, 0.93, 0.045, 1), (0.17, 0.925, 0.04, -1), (0.55, 0.935, 0.042, 1)):
             llama(dl, lx * W, ly * H, lh * H, ik, fc)
         for k, (x, y, h_) in enumerate(tl):
             llama(dl, x, y, h_, ik, 1 if k % 2 else -1)
