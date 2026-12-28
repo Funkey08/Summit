@@ -38,7 +38,7 @@ KI = {
     "night": dict(
         kibo_rib="#46488c", kibo_rib_sh="#262862", kibo_scree="#41437e", kibo_bench="#30326e", ice_cliff="#8a94c8",
         ice_crev="#b8c0e6",
-        forest_dark="#0c0d24", forest_shade="#10122c", forest_mid="#14163a", forest_lit="#1e2150", forest_em="#13152f",
+        forest_dark="#0c0d24", forest_shade="#0f1129", forest_mid="#121433", forest_lit="#1a1d46", forest_em="#13152f",
         ban=dict(stem="#262a58", stem_sh="#10122e", leaf="#1a1e44", leaf_sh="#0e1028", leaf_lit="#363a78", dry="#2c2c58",
                  bell="#1a1434", ground_sh="#141334"),
         thorn=dict(trunk="#0c0d22", trunk_lit="#2a2c5a", shade="#0d0f28", mid="#181b40", lit="#30346c", ground_sh="#141334"),
