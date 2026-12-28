@@ -32,10 +32,10 @@ def scene(pr, tod, d):
             pr.ellipse("B", x, y, rng.choice([1.1, 1.1, 1.4, 1.8]), val=0.0)
         for (x, y) in [(1010, 90), (360, 380), (1220, 300)]:
             pr.poly("B", [(x, y - 9), (x + 2, y - 2), (x + 9, y), (x + 2, y + 2), (x, y + 9), (x - 2, y + 2), (x - 9, y), (x - 2, y - 2)], 0.0)
-        pr.ellipse("B", 1150, 140, 40, val=0.0)
-        pr.ellipse("Y", 1150, 140, 40, val=0.45)
-        pr.ellipse("B", 1168, 128, 36, val=1.0)   # crescent: blue plate covers part of the disc
-        pr.ellipse("Y", 1168, 128, 36, val=0.0)
+        pr.ellipse("B", 1120, 225, 40, val=0.0)  # (lowered with the 1.15x zoom so it stays in the frame)
+        pr.ellipse("Y", 1120, 225, 40, val=0.45)
+        pr.ellipse("B", 1138, 213, 36, val=1.0)   # crescent: blue plate covers part of the disc
+        pr.ellipse("Y", 1138, 213, 36, val=0.0)
     elif tod == "dawn":
         pr.rect("Y", 0, 0, 1600, LIP, 0.0)
         for y0, y1, inks in [(0, 200, dict(B=0.7)), (200, 380, dict(B=0.2, R=0.42)), (380, 540, dict(R=0.3, Y=0.35)), (540, LIP, dict(Y=0.55, R=0.2))]:
@@ -45,8 +45,8 @@ def scene(pr, tod, d):
             pr.line("K", [(x - 8, y - 3), (x, y + 1), (x + 8, y - 3)], 1.6)
     else:
         pr.rect("B", 0, 0, 1600, LIP, 0.42)
-        pr.ellipse("B", 1200, 120, 42, val=0.0)  # a plain printed sun disc (no clip-art rays)
-        pr.ellipse("Y", 1200, 120, 42, val=0.9)
+        pr.ellipse("B", 1120, 215, 40, val=0.0)  # a plain printed sun disc (no clip-art rays), inside the zoomed frame
+        pr.ellipse("Y", 1120, 215, 40, val=0.9)
         # alpine choughs (key plate)
         for (x, y) in [(980, 210), (1010, 196), (1040, 220), (1300, 260)]:
             pr.line("K", [(x - 8, y - 3), (x, y + 1), (x + 8, y - 3)], 1.6)
@@ -248,7 +248,7 @@ def scene(pr, tod, d):
     trk = [(x, gy(x) + 14) for x, y in trk]
     pr.line("K", trk, 2.2)
     # the train runs alone, higher up the slope (further away, smaller), apart from the chalet group
-    tx0 = 1318
+    tx0 = 1240  # (moved left so the cars stay inside the 1.15x-zoomed frame)
     ty0 = trk[1][1] + (trk[2][1] - trk[1][1]) * (tx0 - trk[1][0]) / (trk[2][0] - trk[1][0])
     ang = math.atan2(trk[2][1] - trk[1][1], trk[2][0] - trk[1][0])
     ca, sa = math.cos(ang), math.sin(ang)
@@ -424,11 +424,15 @@ def scene(pr, tod, d):
 
 
 def main():
+    # the mountain is the hero: the whole print zoomed 1.15x about a point on the frame foot right of the
+    # summit (the foreground grows with it, the foot stays anchored)
+    MZ = 1.15
     out, W, H, tod = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
     d = sp.load("matterhorn")
     ink = dict(INKS["night" if tod == "night" else "noon"])
     paper = ink.pop("paper")
-    pr = sp.Print(W, H, ink, paper, ss=3 if W <= 1600 else 2, focus_x=d["summit"]["x"])
+    pr = sp.Print(W, H, ink, paper, ss=3 if W <= 1600 else 2, focus_x=d["summit"]["x"],
+                  zoom=(MZ, d["summit"]["x"] + 60, 900.0))
     scene(pr, tod, d)
     sp.save(pr.render(), out)
 

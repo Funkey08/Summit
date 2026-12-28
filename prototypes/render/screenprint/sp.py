@@ -45,9 +45,11 @@ def hexrgb(h):
 
 
 class Print:
-    def __init__(self, W, H, inks, paper, ss=3, frame_w=1600, frame_h=900, focus_x=None):
+    def __init__(self, W, H, inks, paper, ss=3, frame_w=1600, frame_h=900, focus_x=None, zoom=None):
         self.W, self.H, self.ss = W, H, ss
         self.s = H / frame_h
+        # optional whole-print zoom (k, zx, zy) about a frame point: the hero larger, the foot anchored
+        self.zoom = zoom
         sw = frame_w * self.s
         off = (sw - W) / 2.0
         if focus_x is not None:  # put the focus (summit) at about 55% of the width
@@ -61,9 +63,14 @@ class Print:
 
     # frame -> supersampled pixel coords
     def P(self, x, y):
+        if self.zoom is not None:
+            k, zx, zy = self.zoom
+            x, y = zx + (x - zx) * k, zy + (y - zy) * k
         return ((x * self.s - self.off) * self.ss, y * self.s * self.ss)
 
     def L(self, v):
+        if self.zoom is not None:
+            v = v * self.zoom[0]
         return v * self.s * self.ss
 
     def _v(self, val):
