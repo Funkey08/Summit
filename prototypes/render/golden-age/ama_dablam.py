@@ -87,21 +87,29 @@ def build(mode, W, H):
         yb = 395 + 30 * math.sin(x / 140.0) + 70 * max(0.0, 1 - abs(x - sx + 40) / 300)
         line.append((x, yb))
         dip = sr.uniform(30, 90)
-        line += [(x + 8, yb + dip * 0.6), (x + 12, yb + dip), (x + 16, yb + dip * 0.5)]
-        x += sr.uniform(30, 60)
+        # eve c4 (shared: snow read as spiky fingers): broad blunt tongues (depth <= ~0.45 of their width) with
+        # rock between, instead of 8-16 px pointed spikes
+        w_ = sr.uniform(40, 70)
+        d_ = min(dip * 0.4, w_ * 0.45)
+        line += [(x + w_ * 0.12, yb + d_ * 0.75), (x + w_ * 0.35, yb + d_), (x + w_ * 0.68, yb + d_ * 0.9),
+                 (x + w_ * 0.9, yb + d_ * 0.4), (x + w_, yb)]
+        x += w_ + sr.uniform(30, 60)
     snow = path([(-10, 0)] + line + [(1620, 0)])
     s.p(snow, c["snow"])
     facets(s, am, base + 40, c["snow_shade"], lt, lean=0.18)
-    # granite ribs between the flutes: thin dark wedges down from the crest
+    # granite ribs between the flutes: dark wedges down from the crest (eve c4: fewer, broader, shorter -- 16 thin
+    # streaks read as scratches/fingers)
     rr = random.Random(5)
     for k in range(16):
         x0 = sx + rr.uniform(-480, 330)
         i = min(400, max(0, int(round(x0 / 4))))
         y0 = ymap(PEAK["layers"][2]["ridge"][i]) + rr.uniform(16, 60)
-        ln = rr.uniform(50, 150)
-        w = rr.uniform(4, 10)
+        ln = rr.uniform(50, 150) * 0.6
+        w = rr.uniform(4, 10) * 1.6
         lean = (x0 - sx) * 0.08
-        s.p(path([(x0 - 1, y0), (x0 + 1.5, y0), (x0 + w + lean, y0 + ln), (x0 - w * 0.5 + lean, y0 + ln * 0.85)]), c["rock2"])
+        if k % 2:
+            continue
+        s.p(path([(x0 - 2, y0), (x0 + 2.5, y0), (x0 + w + lean, y0 + ln), (x0 - w * 0.5 + lean, y0 + ln * 0.85)]), c["rock2"])
     # the Dablam: a bulging apron of ice below-left of the summit, seen as white on white, so it is drawn by
     # its blue ice-cliff lip (a crescent) and a faint shadow under the bulge, attached to the face
     dx_, dy_ = sx - 40, sy + 200
