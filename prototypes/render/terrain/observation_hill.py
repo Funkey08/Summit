@@ -69,18 +69,24 @@ def materials(sc, m):
         th = np.arctan2(x, y)
         rr = np.hypot(x, y)
         rng = np.random.default_rng(st["seed"])
-        ph = np.zeros_like(th)
-        for kk in (2, 3, 5):
-            ph = ph + rng.uniform(0.3, 0.7) * np.sin(kk * th + rng.uniform(0, 6.3))
-        ph = ph + 0.3 * np.sin(rr / 160.0)
-        g = (0.5 + 0.5 * np.cos(st["n"] * th + 2.0 * ph)) ** st["sharp"]
-        # lee (south-west) side of the cone keeps more snow; the sunny north face is nearly bare
+        # irregular drifts: 2-D smooth noise in local metres (no radial period), more snow on the lee (SW) side
+        # and in hollows; dark scree ribs = the fall-line maxima left bare between drift tongues
+        nz = np.zeros_like(th)
+        for lam, amp in ((170.0, 1.0), (95.0, 0.7), (55.0, 0.45), (33.0, 0.3)):
+            for _ in range(2):
+                a = rng.uniform(0, math.pi)
+                nz = nz + amp * np.sin((x * math.cos(a) + y * math.sin(a)) / lam * 2 * math.pi / 2.2
+                                       + rng.uniform(0, 6.3))
+        nz = nz / 2.6
+        # fall-line ribs: a few uneven radial rock ribs (irregular angles, broad and narrow), not a period
+        rib = np.zeros_like(th)
+        for ang, wdt in ((200, 0.06), (228, 0.035), (251, 0.05), (276, 0.03), (310, 0.045), (165, 0.04),
+                         (140, 0.03), (330, 0.035)):
+            dth = np.angle(np.exp(1j * (th - math.radians(ang) + 0.15 * nz)))
+            rib = np.maximum(rib, np.exp(-(dth / wdt) ** 2))
         lee = 0.5 + 0.5 * np.cos(th - math.radians(215))
-        hh = h[ok] + st["amp"] * g * (0.4 + 0.9 * lee) + 40 * lee
-        # streaks: thin fall-line gullies, more on the lee (south-west) half, ragged lower ends
-        rag = 25.0 * np.sin(rr / 37.0 + 5.0 * th) + 18.0 * np.sin(rr / 23.0 - 7.0 * th) \
-            + 45.0 * np.sin(7.0 * th + 1.0) + 30.0 * np.sin(13.0 * th + 2.0)     # each gully its own length
-        s = (hh + rag > st["above"] + 60 - 50 * lee) & (sl[ok] < 40) & (g > 0.5)
+        score = 0.55 * nz + 0.9 * lee - 0.9 * rib + (h[ok] - st["above"]) / 260.0
+        s = (score > 0.42) & (sl[ok] < 42) & (lee > 0.3)
         sub = mat[ok]
         sub[s] = T.SNOW
         mat[ok] = sub
@@ -109,23 +115,24 @@ DAY = dict(
 )
 
 EVE = dict(
-    # 21:00 NZDT: the midnight-sun evening; the sun ~17 deg high in the WNW (az ~285) behind the viewer: the
-    # hill's facing flank glows gold, the shelf turns peach, shadows long and blue (no darkness in December)
-    sun_az=290, sun_alt=17, tone_edges=[0.38, 0.66],
-    sky=[(246, 222, 196), (226, 214, 214), (188, 196, 222), (148, 172, 220), (112, 146, 208),
-         (86, 120, 194), (66, 98, 178), (50, 80, 160)],
-    sky_grad=[(236, 206, 190), (206, 204, 220), (110, 142, 206), (44, 70, 150)], sky_stops=[0, 0.08, 0.4, 1],
-    haze=(232, 206, 196), haze_amt=[0.0, 0.12, 0.3, 0.5], snow_haze=0.5,
-    pal=dict(snow=[(150, 156, 206), (236, 206, 196), (255, 236, 212)],
-             rock=[(42, 34, 48), (82, 58, 56), (140, 92, 70)],
-             forest=[(255, 232, 214)] * 3,
-             grass=[(70, 58, 66), (88, 72, 76), (110, 88, 82)]),
-    water=(60, 70, 120),
-    bld=dict(lit=0.18, shade=0.4, roof=(232, 210, 190), win=(255, 206, 120), tank=(255, 234, 210),
-             tank_sh=(160, 150, 190), cross=(36, 26, 30), pole=(58, 44, 50), skua=(76, 54, 44),
-             sock=[(250, 120, 50), (252, 236, 220)], steam=(255, 232, 214), parka=(220, 50, 44),
-             road=(52, 40, 50), truck=(246, 160, 40), drift=(244, 214, 200), block=(34, 26, 36), block_lit=(132, 86, 66),
-             lit_win=True),
+    # 21:00 NZDT: the midnight-sun "night" (real: no darkness in late December). Designed as a low-sun night:
+    # the sun low in the WNW (alt ~9) rakes gold across the facing flank, long blue shadows, a deep cool sky
+    # overhead and a darker land than noon (warm-cool split)
+    sun_az=292, sun_alt=9, tone_edges=[0.46, 0.74],
+    sky=[(236, 196, 170), (204, 176, 184), (150, 140, 180), (110, 112, 168), (80, 88, 150),
+         (60, 68, 132), (44, 52, 112), (32, 40, 94)],
+    sky_grad=[(232, 190, 162), (186, 160, 178), (78, 90, 152), (26, 34, 84)], sky_stops=[0, 0.08, 0.36, 1],
+    haze=(206, 170, 170), haze_amt=[0.0, 0.12, 0.3, 0.5], snow_haze=0.5,
+    pal=dict(snow=[(112, 118, 170), (196, 168, 172), (244, 214, 186)],
+             rock=[(28, 24, 38), (58, 42, 48), (118, 76, 58)],
+             forest=[(214, 180, 176)] * 3,
+             grass=[(44, 38, 52), (62, 50, 60), (92, 70, 66)]),
+    water=(44, 50, 96),
+    bld=dict(lit=0.0, shade=0.5, roof=(196, 170, 160), win=(255, 206, 120), tank=(236, 206, 180),
+             tank_sh=(120, 114, 156), cross=(24, 18, 26), pole=(40, 30, 40), skua=(60, 42, 40),
+             sock=[(236, 110, 44), (230, 210, 196)], steam=(226, 200, 192), parka=(200, 44, 40),
+             road=(36, 30, 40), truck=(236, 150, 40), drift=(196, 172, 182), block=(22, 18, 28), block_lit=(104, 66, 52),
+             lit_win=True, dim=0.72),
 )
 
 
@@ -177,6 +184,8 @@ def box_building(dr, x, yb, w, hpx, col, st, rng, lit_side, windows):
     end = max(2, int(w * rng.uniform(0.14, 0.22)))
     roof_h = max(2, int(hpx * 0.18))
     face = col if st["lit"] == 0 else tuple(min(255, int(v * (1 + st["lit"]))) for v in col)
+    face = tuple(int(v * st.get("dim", 1.0)) for v in face)
+    col = face
     sh = shade(col, st["shade"])
     if lit_side > 0:
         fx0, fx1, ex0, ex1 = x, x + w - end, x + w - end, x + w
@@ -193,7 +202,7 @@ def box_building(dr, x, yb, w, hpx, col, st, rng, lit_side, windows):
             wy = yb - hpx + (s + 0.5) * hpx / storeys - ws / 2
             gap = ws * 3
             for wx in np.arange(fx0 + ws * 1.5, fx1 - ws * 1.5, gap):
-                lit = st.get("lit_win") and rng.random() < 0.7
+                lit = st.get("lit_win") and (int(wx * 7.3 + wy * 13.1) % 10) < 7   # no rng draw
                 dr.rectangle([wx, wy, wx + ws, wy + ws], fill=st["win"] if (lit or not st.get("lit_win"))
                              else shade(face, 0.45))
 
