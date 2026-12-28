@@ -144,7 +144,7 @@ def extras(style):
     return f
 
 
-FRAME = dict(fov=42.0, exag=1.2, summit_x=0.46, summit_y=0.30)
+FRAME = dict(fov=46.0, exag=1.2, summit_x=0.40, summit_y=0.32)
 
 
 def main():
