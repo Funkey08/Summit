@@ -208,17 +208,23 @@ def scene(pr, tod, d):
     lobelia(430, 770, 90, 1.2)
     lobelia(1350, 772, 100, 1.2)
     lobelia(1100, 740, 70, 0.9)
-    # silver helichrysum bushes: pale domed cushions of overlapping lobes with blue-grey dabs
-    for (bx, by, r) in [(520, 772, 26), (600, 780, 20), (1420, 786, 30), (556, 806, 38)]:
+    # silver helichrysum bushes: sage-silver domed cushions (pale blue ones read as foam bubbles)
+    for (bx, by, r) in [(520, 772, 26), (600, 780, 20), (1255, 788, 28), (470, 794, 32)]:
         lobes = [(bx - r * 0.5, by - r * 0.32, r * 0.55), (bx + r * 0.45, by - r * 0.3, r * 0.58), (bx, by - r * 0.5, r * 0.62)]
         base_ = [(bx - r, by), (bx + r, by), (bx + r * 0.9, by - r * 0.3), (bx - r * 0.9, by - r * 0.3)]
         knock(base_)
         pr.poly("B", base_, 0.3 if not night else 0.7)
+        if not night:
+            pr.poly("Y", base_, 0.35)
+            pr.poly("K", base_, 0.25)
         for (lx_, ly_, lr) in lobes:
             for k in ("B", "R", "Y", "K"):
                 pr.ellipse(k, lx_, ly_, lr, lr * 0.75, 0.0)
-            pr.ellipse("B", lx_, ly_, lr, lr * 0.75, 0.3 if not night else 0.7)
-            pr.ellipse("B", lx_ + lr * 0.2, ly_ + lr * 0.25, lr * 0.55, lr * 0.4, 0.45 if not night else 0.85)
+            pr.ellipse("B", lx_, ly_, lr, lr * 0.75, 0.24 if not night else 0.7)
+            if not night:
+                pr.ellipse("Y", lx_, ly_, lr, lr * 0.75, 0.32)
+                pr.ellipse("K", lx_, ly_, lr, lr * 0.75, 0.1)
+            pr.ellipse("B", lx_ + lr * 0.2, ly_ + lr * 0.25, lr * 0.55, lr * 0.4, 0.4 if not night else 0.85)
 
     # ---- porters with loads on their heads, walking up the valley; a rock hyrax --------------
     # the trail they walk: a pale footpath from the frame foot up to Shipton's Camp
