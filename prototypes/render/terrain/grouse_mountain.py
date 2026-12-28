@@ -28,7 +28,7 @@ PEAK = "grouse-mountain"
 CULTURE = "north_american"
 SUN = "left"                   # winter noon sun from the south-south-west, behind-left of the viewer (rakes the faces)
 
-FRAME = dict(fov=27.0, exag=1.15, summit_x=0.60, summit_y=0.30, dmax_km=40, d0=40.0)
+FRAME = dict(fov=27.0, exag=1.15, summit_x=0.68, summit_y=0.30, dmax_km=40, d0=40.0)
 
 LAND = dict(
     treeline=1600, forest_slope=60, grass_slope=0, grass_below=0,
