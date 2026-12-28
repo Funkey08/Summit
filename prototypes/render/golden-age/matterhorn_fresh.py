@@ -476,7 +476,7 @@ def build(mode, W, H):
         t = (y_ - 870) / 100
         if 240 < x_ < 1060 and y_ > 905:
             # the foot's middle: a few quiet tufts in near-tone inks (calm, but never an empty field)
-            if tr.random() < 0.25:
+            if tr.random() < 0.12:
                 kf.tuft(s, x_, y_, 7 + 8 * t, dict(R, tuft_lit=I["turf2"], tuft_sh=I["turf3"]), lt, tr)
             continue
         kf.tuft(s, x_, y_, 6 + 12 * t, R, lt, tr)
@@ -484,7 +484,7 @@ def build(mode, W, H):
     if not night:
         with galib.mark(s, "hikers", "people"):
             kf.hiker(s, 210, 934, 40, I["hiker"], lt, random.Random(700), facing=1, stride=0.6)
-            kf.hiker(s, 176, 962, 43, dict(I["hiker"], coat="#2f5a8a", coat_sh="#1f3c60"), lt, random.Random(701),
+            kf.hiker(s, 248, 914, 37, dict(I["hiker"], coat="#2f5a8a", coat_sh="#1f3c60"), lt, random.Random(701),
                      facing=1, stride=-0.4)
     with galib.mark(s, "cows", "animals"):
         for j, (cx_, cy_, L_, f_, gz) in enumerate(((744, 757, 15, 1, True), (770, 754, 13, -1, False), (1150, 744, 13, 1, True))):
