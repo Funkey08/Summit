@@ -45,6 +45,10 @@ Ratios
   blocky_tiles the 3 blockiest non-overlapping 96x96 tiles of the far/middle/near land [x, y, score]: where to look
 Calibration (2026-12-28 pm, 4 peaks x noon/night): terrain-1228 grain_ratio 0.58-4.99, blocky_fg 0.16-0.55;
   pixel set grain_ratio 0.24-0.74, blocky_fg 0.07-0.19; terrain > pixel on both for every peak and hour.
+  Validation on Denali and Everest (noon + night): blocky_fg still separates (terrain 0.22-0.38, pixel
+  0.11-0.15, 4 of 4 pairs) but grain_ratio does NOT (terrain 0.35-1.82, pixel 0.66-1.38: the pixel set's near
+  ground there is big lake and spruce masses). So blocky_fg is the primary measure; grain_ratio compares an
+  image with its own before, never across styles.
   Edge density does NOT separate them (posterized heroes are flat planes; near houses and shores add edges),
   so read edge with the grain, not alone.
 """
