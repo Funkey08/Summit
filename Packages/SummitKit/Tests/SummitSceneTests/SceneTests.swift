@@ -537,6 +537,27 @@ struct CompositionTests {
         #expect(abs(Double(c.midX) - max(Double(c.width) / 2, min(1600 - Double(c.width) / 2, m.summit.x))) < 0.01)
     }
 
+    @Test func viewShiftIsOptIn() throws {
+        // `view.shift` slides the app crop sideways (opt-in, no scene on this branch uses it); a scene without
+        // the option keeps the old crop
+        let size = CGSize(width: 1280, height: 820), s = CGPoint(x: 640, y: 292)
+        #expect(SceneBuilder.viewport(for: size, summit: s) == SceneBuilder.viewport(for: size, summit: s, shift: 0))
+        #expect(SceneBuilder.viewport(for: size, summit: s, shift: 100).midX > SceneBuilder.viewport(for: size, summit: s).midX)
+    }
+
+    @Test func nearProfileRedrawsMountKenyasSpires() throws {
+        // `mountain.near.profile` draws Batian and Nelion on the near layer: two summits with the Gate of the Mists
+        // notch between them, Batian (right) the higher; `near.bands` adds the ice in their gullies
+        let m = try Repo.library.mountainWithLandscape(id: "mount-kenya")
+        let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0.4, hour: 12)
+        let near = try #require(s.ridges.first { $0.role == .near })
+        let y = { (x: Double) in Double(Geo.yAt(near.points, x)) }
+        #expect(y(848) < y(796) && y(796) < y(820) - 10 && y(848) < y(820) - 20)
+        // no pale ice blobs in the couloir heads; the couloirs a calm step darker than the rock (roofDark, hazed)
+        #expect(near.bands.filter { $0.material == "ice" }.isEmpty)
+        #expect(near.bands.filter { $0.material == "roofDark" }.count == 2)
+    }
+
     @Test func framingTreeSitsAtTheVisibleEdge() throws {
         let m = try Repo.library.mountainWithLandscape(id: "fuji")
         let s = SceneBuilder(assets: Repo.assets).build(mountain: m, progress: 0, hour: 12, size: CGSize(width: 1280, height: 820), focusX: 0.66)

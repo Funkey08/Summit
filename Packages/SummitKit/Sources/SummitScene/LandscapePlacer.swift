@@ -717,10 +717,13 @@ extension BuildContext {
 
     func headlampsFeature(_ f: LandscapeFeature) {
         let every = max(1, Int(f.num("every") ?? 3))
+        // `from` (0...1, opt-in): no lamps before that route fraction, e.g. the scene's `routeFrom`, so lamps never
+        // glow on a stretch of route that is not drawn (Mount Kenya's valley approach)
+        let from = f.num("from") ?? 0
         let pts = m.trail.points
         var i = 1
         while i < pts.count {
-            if pts[i].visible { headlamps.append(CGPoint(x: pts[i].x, y: pts[i].y)) }
+            if pts[i].visible && pts[i].t >= from { headlamps.append(CGPoint(x: pts[i].x, y: pts[i].y)) }
             i += every
         }
     }

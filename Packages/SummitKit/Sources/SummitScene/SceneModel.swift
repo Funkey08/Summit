@@ -540,6 +540,8 @@ public struct WaterModel: Sendable {
     public var moonlit: Bool
     /// City lights mirrored in the water at night (short warm dashes under a skyline).
     public var lights: [GlitterBar] = []
+    /// How far the mirrored mountain is mixed toward the water ink (`water.mirrorTint`; 0.36 by default).
+    public var mirrorTint: Double = 0.36
 }
 
 public struct GlitterBar: Sendable {

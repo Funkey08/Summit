@@ -1,5 +1,16 @@
 {
- "routeEdits": [{"from": 123, "to": 143, "points": []}, {"from": 163, "to": 169, "points": []}],
+ "routeEdits": [
+  {
+   "from": 123,
+   "to": 143,
+   "points": []
+  },
+  {
+   "from": 163,
+   "to": 169,
+   "points": []
+  }
+ ],
  "note": "Mount Rainier (Tahoma) from Reflection Lakes: the south side's glaciers mirrored in the lake; the forested ridge across the water in layers of subalpine fir and mountain hemlock spires; a meadow bank in front with tree islands of subalpine fir, lupine and paintbrush in summer, red huckleberry in autumn; a cloud on the flank at its real altitude; ravens and a flock of Clark's nutcrackers.",
  "mountain": {
   "snow": {
@@ -37,16 +48,317 @@
     "default": "conifer",
     "winter": "coniferWinter"
    },
-   "crown": 13,
-   "grow": 0.4,
-   "haze": 0.2,
-   "wander": 24
+   "crown": 10,
+   "grow": 0.35,
+   "haze": 0.04,
+   "wander": 24,
+   "kind": "conifer"
   },
-  "farShade": 0.28
+  "farShade": 0.28,
+  "bands": [
+   {
+    "material": "heather",
+    "over": true,
+    "haze": 0.44,
+    "points": [
+     [
+      984,
+      382
+     ],
+     [
+      994,
+      398
+     ],
+     [
+      1001,
+      411
+     ],
+     [
+      1012,
+      423
+     ],
+     [
+      1020,
+      439
+     ],
+     [
+      1033,
+      451
+     ],
+     [
+      1042,
+      469
+     ],
+     [
+      1055,
+      485
+     ],
+     [
+      1062,
+      500
+     ],
+     [
+      1142,
+      500
+     ],
+     [
+      1120,
+      479
+     ],
+     [
+      1105,
+      469
+     ],
+     [
+      1092,
+      449
+     ],
+     [
+      1077,
+      436
+     ],
+     [
+      1066,
+      418
+     ],
+     [
+      1050,
+      404
+     ],
+     [
+      1032,
+      387
+     ],
+     [
+      1010,
+      376
+     ],
+     [
+      998,
+      374
+     ],
+     [
+      990,
+      375
+     ]
+    ]
+   },
+   {
+    "material": {
+     "default": "heather",
+     "winter": null
+    },
+    "over": true,
+    "haze": 0.48,
+    "points": [
+     [
+      770,
+      382.8
+     ],
+     [
+      760,
+      384.5
+     ],
+     [
+      746,
+      393.8
+     ],
+     [
+      727,
+      414.0
+     ],
+     [
+      708,
+      441.0
+     ],
+     [
+      690,
+      471.3
+     ],
+     [
+      676,
+      500
+     ],
+     [
+      790,
+      500
+     ],
+     [
+      787,
+      471.3
+     ],
+     [
+      784,
+      441.0
+     ],
+     [
+      782,
+      417.4
+     ],
+     [
+      780,
+      400.5
+     ],
+     [
+      777,
+      388.7
+     ],
+     [
+      774,
+      383.7
+     ]
+    ]
+   },
+   {
+    "material": "heather",
+    "over": true,
+    "haze": 0.56,
+    "points": [
+     [
+      1248,
+      470
+     ],
+     [
+      1262,
+      452
+     ],
+     [
+      1277,
+      433
+     ],
+     [
+      1289,
+      414
+     ],
+     [
+      1301,
+      399
+     ],
+     [
+      1314,
+      387
+     ],
+     [
+      1327,
+      379
+     ],
+     [
+      1338,
+      376
+     ],
+     [
+      1346,
+      394
+     ],
+     [
+      1356,
+      420
+     ],
+     [
+      1366,
+      470
+     ]
+    ]
+   },
+   {
+    "material": "heather",
+    "over": true,
+    "haze": 0.34,
+    "points": [
+     [
+      1338,
+      376
+     ],
+     [
+      1349,
+      381
+     ],
+     [
+      1362,
+      393
+     ],
+     [
+      1375,
+      404
+     ],
+     [
+      1392,
+      417
+     ],
+     [
+      1408,
+      432
+     ],
+     [
+      1424,
+      449
+     ],
+     [
+      1440,
+      470
+     ],
+     [
+      1366,
+      470
+     ],
+     [
+      1356,
+      420
+     ],
+     [
+      1346,
+      394
+     ]
+    ]
+   }
+  ],
+  "profile": [
+   [
+    1288,
+    403
+   ],
+   [
+    1302,
+    396
+   ],
+   [
+    1316,
+    386
+   ],
+   [
+    1326,
+    378
+   ],
+   [
+    1334,
+    374
+   ],
+   [
+    1342,
+    378
+   ],
+   [
+    1356,
+    390
+   ],
+   [
+    1372,
+    404
+   ],
+   [
+    1390,
+    418
+   ],
+   [
+    1420,
+    436
+   ]
+  ]
  },
  "water": {
   "reflect": true,
-  "wind": 8
+  "wind": 8,
+  "mirrorTint": 0.62
  },
  "species": {
   "fir": {
@@ -67,9 +379,9 @@
      1.5
     ],
     [
-     "tree/spruce-c",
-     "coniferBlue",
-     0.6
+     "tree/snag",
+     null,
+     0.8
     ]
    ],
    "winter": [
@@ -87,25 +399,25 @@
      "tree/fir-b",
      "coniferWinter",
      1.5
+    ],
+    [
+     "tree/snag",
+     null,
+     0.8
     ]
    ]
   },
   "meadow": {
    "spring": [
     [
-     "plant/wildflowers-c",
+     "plant/wildflowers-a",
      null,
      3
     ],
     [
-     "plant/wildflowers-a",
+     "shrub/heather",
      null,
-     1
-    ],
-    [
-     "shrub/shrub-b",
-     "fresh",
-     1
+     1.5
     ]
    ],
    "summer": [
@@ -120,36 +432,31 @@
      3
     ],
     [
-     "plant/wildflowers-c",
+     "shrub/heather",
      null,
      1
     ]
    ],
    "autumn": [
     [
-     "shrub/shrub-b",
+     "shrub/heather",
      "mapleRed",
      3
     ],
     [
-     "shrub/shrub-b",
+     "shrub/heather",
      "mapleOrange",
      1.5
     ],
     [
-     "plant/tussock-a",
+     "plant/paintbrush",
      null,
-     2
-    ],
-    [
-     "plant/tussock-d",
-     null,
-     1
+     0.6
     ]
    ],
    "winter": [
     [
-     "plant/tussock-b",
+     "plant/tussock-c",
      "winterBare",
      1
     ]
@@ -158,24 +465,19 @@
   "huck": {
    "summer": [
     [
-     "shrub/shrub-b",
+     "shrub/heather",
      "deep",
-     1
-    ],
-    [
-     "shrub/shrub-a",
-     "green",
      1
     ]
    ],
    "autumn": [
     [
-     "shrub/shrub-b",
+     "shrub/heather",
      "mapleRed",
      2
     ],
     [
-     "shrub/shrub-a",
+     "shrub/heather",
      "mapleOrange",
      1
     ]
@@ -183,8 +485,44 @@
    "winter": [
     [
      "plant/tussock-c",
-     null,
+     "winterBare",
      1
+    ]
+   ]
+  },
+  "firlive": {
+   "summer": [
+    [
+     "tree/fir-a",
+     "conifer",
+     3
+    ],
+    [
+     "tree/mountain-hemlock",
+     "coniferBlue",
+     3
+    ],
+    [
+     "tree/fir-b",
+     "conifer",
+     1.5
+    ]
+   ],
+   "winter": [
+    [
+     "tree/fir-a",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/mountain-hemlock",
+     "coniferWinter",
+     3
+    ],
+    [
+     "tree/fir-b",
+     "coniferWinter",
+     1.5
     ]
    ]
   }
@@ -447,7 +785,7 @@
    "n": 6,
    "spread": 70,
    "scale": 15,
-   "species": "fir",
+   "species": "firlive",
    "sink": [
     2,
     14
@@ -460,7 +798,7 @@
    "n": 3,
    "spread": 36,
    "scale": 13,
-   "species": "fir",
+   "species": "firlive",
    "sink": [
     2,
     10
@@ -473,7 +811,7 @@
    "n": 1,
    "spread": 10,
    "scale": 9,
-   "species": "fir"
+   "species": "firlive"
   },
   {
    "type": "clump",
@@ -601,26 +939,27 @@
    ],
    "items": [
     {
-     "species": "fir",
+     "species": "firlive",
      "h": 440,
      "x": 40
     },
     {
-     "species": "fir",
+     "species": "firlive",
      "h": 300,
      "x": 120
     },
     {
-     "species": "fir",
+     "species": "firlive",
      "h": 190,
      "x": 190
     },
     {
      "species": "huck",
-     "h": 56,
+     "h": 26,
      "x": 280,
      "n": 3,
-     "spread": 50
+     "spread": 50,
+     "sink": 4
     },
     {
      "asset": "rock/boulder-a",
