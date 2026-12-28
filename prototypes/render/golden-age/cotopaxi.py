@@ -47,9 +47,9 @@ def crest(x):
 PAL = {
     "noon": dict(
         sky=[(0, "#1e4cb4"), (0.6, "#3c7ad0"), (1, "#a8c8e6")],
-        ash="#8a7c78", ash_sh="#6c5e60", ash_lo="#8e8a74", gully="#6a5a5c",
+        ash="#8a7c78", ash_sh="#6c5e60", ash_mid="#7d6f6d", ash_lo="#8e8a74", gully="#6a5a5c",
         red="#9a4a4a", red_sh="#7e3e48", snow="#fbfaf4", snow_sh="#cad6ee",
-        ridge="#3e5a3a", ridge_sh="#2c4430", ridge_lit="#5a7444", hill="#34502e", hill_sh="#243a24",
+        ridge="#3e5a3a", ridge_sh="#2c4430", ridge_lit="#4f6a40", hill="#34502e", hill_sh="#243a24",
         shore="#c8b48a", water_top="#b8cce0", water_bot="#8aa8c8", mirror_tint="#a8c0dc", mirror_a=0.45,
         rush="#6e7a3a", rush_sh="#525e2c",
         paramo="#c2a050", paramo2="#a8883e", paramo3="#8e7034", ichu="#e2c46a", ichu_sh="#a88a40",
@@ -61,9 +61,9 @@ PAL = {
         moon=None, lamp=None),
     "night": dict(
         sky=[(0, "#060a26"), (0.6, "#16225a"), (1, "#30407e")],
-        ash="#34325e", ash_sh="#26244c", ash_lo="#2e3056", gully="#22203e",
+        ash="#34325e", ash_sh="#26244c", ash_mid="#2e2c56", ash_lo="#2e3056", gully="#22203e",
         red="#3a2a52", red_sh="#2a2044", snow="#dfe4fa", snow_sh="#8c96cc",
-        ridge="#1a2438", ridge_sh="#121a2c", ridge_lit="#24304a", hill="#141e30", hill_sh="#0e1626",
+        ridge="#1a2438", ridge_sh="#121a2c", ridge_lit="#202c43", hill="#141e30", hill_sh="#0e1626",
         shore="#4a4a72", water_top="#2a3a74", water_bot="#18255a", mirror_tint="#1a2860", mirror_a=0.5,
         rush="#1e2840", rush_sh="#161e34",
         paramo="#34324e", paramo2="#2a2a44", paramo3="#22223a", ichu="#5e5a78", ichu_sh="#3a3854",
@@ -75,9 +75,9 @@ PAL = {
         moon=(1360, 150), lamp="#ffcf6a"),
     "dawn": dict(
         sky=[(0, "#2a3480"), (0.5, "#8a6aa8"), (0.85, "#eeaa8a"), (1, "#f8d29a")],
-        ash="#8a6670", ash_sh="#644a5a", ash_lo="#8a7268", gully="#5e4654",
+        ash="#8a6670", ash_sh="#644a5a", ash_mid="#7a5a66", ash_lo="#8a7268", gully="#5e4654",
         red="#a8464a", red_sh="#7a3444", snow="#ffdcc6", snow_sh="#aa9ccc",
-        ridge="#3e4a3a", ridge_sh="#2c3630", ridge_lit="#5e6244", hill="#323e2e", hill_sh="#242e24",
+        ridge="#3e4a3a", ridge_sh="#2c3630", ridge_lit="#525840", hill="#323e2e", hill_sh="#242e24",
         shore="#c0a088", water_top="#e8b8a8", water_bot="#a890b8", mirror_tint="#d0a8b0", mirror_a=0.45,
         rush="#6a6a3a", rush_sh="#4e4e2e",
         paramo="#c09050", paramo2="#a27840", paramo3="#866036", ichu="#eab468", ichu_sh="#a87a40",
@@ -101,6 +101,10 @@ def cone(s, c):
     # lower apron: paler olive-grey ash
     lo = [(x, 560 + 20 * math.sin(x / 160.0) - 0.04 * abs(x - SX)) for x in range(-60, 1661, 80)]
     s.p(smooth_path(lo, close=False) + " L1640,780 L-60,780 Z", c["ash_lo"])
+    # the right (west) flank in broad shade: one calm opaque face from the summit down the right half, drawn
+    # before the ribs so they still read across it (STYLE 2: no translucent shade overlays on land)
+    s.p(path([(SX + 14, SY + 2), (SX + 140, SY + 90), (SX + 330, SY + 210), (SX + 470, SY + 330), (SX + 620, SY + 420),
+              (SX + 300, SY + 440), (SX + 160, SY + 300), (SX + 60, SY + 120)]), c["ash_mid"])
     # ribs fanning from above the apex: each casts a shade band on its right (light from the left), wider below;
     # uneven widths and reaches so the flank is never a comb
     r = random.Random(7)
@@ -121,11 +125,8 @@ def cone(s, c):
             w = wmax * (0.1 + 0.9 * t ** 0.7) * (min(1.0, (1 - t) * 3) if reach < 1 else 1.0)
             ln.append((xx, yy))
             sh.append((xx + w, yy + 2))
-        s.p(path(ln + sh[::-1]), c["ash_sh"] if x > SX - 40 else c["gully"], 'fill-opacity="0.85"')
+        s.p(path(ln + sh[::-1]), c["ash_sh"] if x > SX - 40 else c["gully"])
         x += r.uniform(40, 110) if abs(x - SX) < 500 else r.uniform(80, 170)
-    # the right (west) flank in broad shade: one calm face from the summit down the right half
-    s.p(path([(SX + 14, SY + 2), (SX + 140, SY + 90), (SX + 330, SY + 210), (SX + 470, SY + 330), (SX + 620, SY + 420),
-              (SX + 300, SY + 440), (SX + 160, SY + 300), (SX + 60, SY + 120)]), c["ash_sh"], 'fill-opacity="0.45"')
 
     # the scoria band: maroon under the ice, ragged lower edge
     def band(depth0, depth1, seed):
@@ -210,7 +211,7 @@ def ridge(s, c):
         rad = rr.uniform(5, 10) * (0.8 + (y - 600) / 300.0)
         s.p(smooth_path([(x - rad, y + rad * 0.3), (x - rad * 0.9, y - rad * 0.4), (x - rad * 0.2, y - rad * 0.8),
                          (x + rad * 0.6, y - rad * 0.6), (x + rad, y + rad * 0.3)]), c["ridge_lit"],
-            'fill-opacity="0.6"')
+            '')
     # (c1 draft: shaded gully wedges on the ridge read as dark cypresses; the shrub crowns carry the texture)
     # the ridge's foot in shade toward the shore (depth: a darker lower band with a lumpy top)
     s.p(smooth_path([(x, 690 + 10 * math.sin(x / 90.0) + rr.uniform(-3, 3)) for x in range(-20, 1661, 50)],
@@ -226,7 +227,7 @@ def ridge(s, c):
         y = rr.uniform(520, 760)
         rad = rr.uniform(6, 12)
         s.p(smooth_path([(x - rad, y), (x - rad * 0.6, y - rad * 0.8), (x + rad * 0.4, y - rad * 0.9), (x + rad, y)]),
-            c["hill_sh"], 'fill-opacity="0.7"')
+            c["hill_sh"])
     s.add("</g>")
 
 
@@ -285,21 +286,23 @@ def lagoon(s, c, cone_svg):
 
 
 def ichu(s, x, y, h, c, r):
-    """An ichu tussock: a soft fountain of pale straw blades, tips drooping outward."""
-    w = h * 1.1
-    s.p(smooth_path([(x - w * 0.45, y), (x - w * 0.25, y - h * 0.4), (x + w * 0.25, y - h * 0.4), (x + w * 0.45, y)]),
-        c["ichu_sh"])
-    n = r.randint(6, 9)
+    """An ichu tussock as ONE soft fountain outline (rounded blade tips, drooping outward), with a shaded heart at
+    the base: one connected lit ink, so the near band carries no swarm of tiny blade fragments (STYLE 6)."""
+    w = h * 1.25
+    n = max(3, min(6, int(h / 8)))
+    pts = [(x - w * 0.5, y), (x - w * 0.46, y - h * 0.3)]
     for i in range(n):
         t = (i + 0.5) / n
-        a = (t - 0.5) * 2.2
-        L = h * r.uniform(0.8, 1.05)
-        bx = x + (t - 0.5) * w * 0.4
-        mx, my = bx + math.sin(a) * L * 0.5, y - L * 0.95
-        tx, ty = bx + math.sin(a) * L * 1.0, y - L * (0.55 + 0.3 * math.cos(a))
-        bw = max(1.5, h * 0.05)
-        s.p(f"M{bx - bw:.1f},{y:.1f} Q{mx:.1f},{my:.1f} {tx:.1f},{ty:.1f} Q{mx + bw:.1f},{my + bw * 2:.1f} "
-            f"{bx + bw:.1f},{y:.1f} Z", c["ichu"] if (t < 0.65 or r.random() < 0.3) else c["ichu_sh"])
+        a = (t - 0.5) * 2.2 + r.uniform(-0.1, 0.1)
+        L = h * (0.78 + 0.25 * math.cos(a)) * r.uniform(0.9, 1.05)
+        pts.append((x + math.sin(a) * L * 0.55, y - L * (0.55 + 0.45 * math.cos(a))))  # a blade tip, drooping out
+        if i < n - 1:
+            pts.append((x + (t - 0.5 + 0.5 / n) * w * 0.62, y - h * (0.62 + 0.12 * math.cos(a))))
+    pts += [(x + w * 0.46, y - h * 0.3), (x + w * 0.5, y)]
+    s.p(path(pts), c["ichu"])
+    # the shaded right flank (light from the left, the east): one broad plane inside the outline
+    s.p(path([(x + w * 0.05, y), (x + w * 0.12, y - h * 0.45), (x + w * 0.38, y - h * 0.4), (x + w * 0.5, y)]),
+        c["ichu_sh"])
 
 
 def chuquiragua(s, x, y, h, c, r):
@@ -315,7 +318,7 @@ def chuquiragua(s, x, y, h, c, r):
         t = r.uniform(0.08, 0.92)
         fx = x - w * 0.5 + w * t
         fy = y - h * (0.5 + 0.48 * math.sin(math.pi * t)) + r.uniform(0, 0.15) * h
-        fr = max(2.0, h * 0.06)
+        fr = max(2.8, h * 0.06)
         s.circle(fx, fy, fr, c["flower"])
 
 
@@ -387,18 +390,26 @@ def foreground(s, c, H):
                                                                                  (1, c["water_bot"])], 776, 1030))
     r = random.Random(61)
     items = []
-    for _ in range(190):
+    for _ in range(1200):
         x = r.uniform(-10, 1650)
         y = r.uniform(784, H + 24)
-        items.append((y, x))
-    for y, x in sorted(items):
-        h = 5 + (y - 776) * 0.26
+        if y > 896 * H / 1025 and 220 < x < 1380:
+            continue  # STYLE 3: the calm foot under the app's plan line
+        if 1100 < x < 1300 and 790 < y < 905:
+            continue  # room for the rider
+        h = 8 + (y - 776) * 0.3
+        if any(abs(x - x2) < (h + h2) * 0.5 and abs(y - y2) < (h + h2) * 0.28 for y2, x2, h2 in items):
+            continue
+        items.append((y, x, h))
+        if len(items) >= 110:
+            break
+    for y, x, h in sorted(items):
         u = r.random()
-        if u < 0.66:
+        if u < 0.62:
             ichu(s, x, y, h, c, r)
-        elif u < 0.82:
+        elif u < 0.8:
             chuquiragua(s, x, y, h * 1.1, c, r)
-        elif u < 0.94:
+        elif u < 0.92 and h > 14:
             lupine(s, x, y, h * 0.8, c)
         else:
             s.p(smooth_path([(x - h * 0.6, y), (x - h * 0.4, y - h * 0.3), (x + h * 0.4, y - h * 0.32), (x + h * 0.6, y)]),
@@ -441,7 +452,7 @@ def build(mode, W, H):
     # wild horses grazing by the lagoon, and a chagra rider in his red poncho (sizes: ~45 px at 30 m, drawn larger)
     horse(s, 300, 830, 52, c, facing=1, grazing=True)
     horse(s, 400, 838, 56, c, facing=-1, pale=True)
-    horse(s, 1180, 960, 104, c, facing=-1, rider=True)
+    horse(s, 1200, 900, 92, c, facing=-1, rider=True)
     if c["lamp"]:
         s.add('<g id="motion-windows">')
         s.circle(421, 706, 40, s.rgrad([(0, c["lamp"], 0.35), (1, c["lamp"], 0)], 421, 706, 40))
