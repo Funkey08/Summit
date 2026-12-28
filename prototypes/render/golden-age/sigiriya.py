@@ -154,6 +154,12 @@ def build(mode, W, H):
         s.p(g.blob(cx + 6 * lt, cy - r * 0.25, r * 0.7, r * 0.35, sk, n=7, jitter=0.2), P.ink("hill", 0))
     # ---- the garden: lawns either side of the red laterite axis, converging on the rock
     s.p(path([(-10, HOR), (1620, HOR), (1620, H + 10), (-10, H + 10)]), P.ink("lawn", 1))
+    # mown lawn bands converging on the axis (broad perspective wedges, alternate tone): the lawn reads as a lawn
+    for k, (u0, u1) in enumerate([(-1.0, -0.78), (-0.56, -0.38), (0.42, 0.6), (0.82, 1.02)]):
+        def lx(u, y):
+            return VX + u * 1400 * (0.02 + (y - HOR) / (H - HOR))
+        s.p(path([(lx(u0, HOR + 4), HOR + 4), (lx(u1, HOR + 4), HOR + 4), (lx(u1, H + 10), H + 10), (lx(u0, H + 10), H + 10)]),
+            P.ink("lawn", 0))
     s.p(path([(VX - 6, HOR), (VX + 6, HOR), (VX + 200, H + 10), (VX - 230, H + 10)]), P.ink("laterite", 0))
     s.p(path([(VX + 3, HOR), (VX + 6, HOR), (VX + 200, H + 10), (VX + 150, H + 10)]), P.ink("laterite", 1))
     # sunken pools: flat water in perspective with low brick kerbs (thin rims, steps down at the ends)
@@ -221,7 +227,8 @@ def build(mode, W, H):
     else:
         g.moon_glitter(s, P, 1380, my0, H - 6, seed=5, n=14, spread=80)
     # ---- life: visitors on the axis, toque macaques on a pool kerb, a tuk-tuk at the moat road, birds
-    for (px, py, ph, coat) in [(980, 790, 30, P["flag_red"]), (1030, 820, 34, P.ink("frangi", 1)), (940, 868, 40, P["flag_blue"])]:
+    for (px, py, ph, coat) in [(980, 790, 30, P["flag_red"]), (1030, 820, 34, P.ink("frangi", 1)), (940, 868, 40, P["flag_blue"]),
+                               (560, 820, 38, P.ink("frangi", 0)), (586, 824, 36, P["flag_red"]), (1380, 800, 34, P.ink("mirror", 0))]:
         g.person(s, P, px, py, ph, coat=coat if not night else P.ink("rock", 3), pack=False, light=lt)
     with g.mark(s, "macaques", "animals"):
         for k, (mx, my, ms) in enumerate([(830, 771, 20), (866, 773, 15), (900, 770, 18)]):  # on the pool's far kerb
