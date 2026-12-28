@@ -411,6 +411,12 @@ struct RoutePanel: View {
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .posterMatch(m.id, in: reduceMotion ? nil : posterNS)
                             .overlay(alignment: .bottomLeading) { openTab(lifted: lifted) }
+                            // Hovered: a 2 pt accent keyline round the picture, so the whole card reads as the target.
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(Palette.accent, lineWidth: 2)
+                                    .opacity(lifted ? 1 : 0)
+                            }
                             // The card lifts off the panel on hover: a deeper offset print shadow, no blur.
                             .background {
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
