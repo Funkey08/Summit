@@ -5,7 +5,7 @@ KIT = {
     "noon": dict(
         larch=dict(lit="#bcc45c", mid="#8d9c40", shade="#4f6a3c", trunk="#7a4a30"),
         pine=dict(lit="#76904a", mid="#46683c", shade="#22403a", trunk="#5a3a2a"),
-        rock=dict(lit="#c9c9b9", mid="#9aa09a", shade="#687284", deep="#333c3a", lichen="#b0b67c"),
+        rock=dict(lit="#c9c9b9", mid="#9aa09a", shade="#687284", deep="#333c3a", lichen="#b9bb98"),
         scree=dict(lit="#b4ada0", shade="#6e6c78"),
         tuft=("#8f9a44", "#4a5828"),
         cotton=dict(leaf="#7f8a3a", leaf2="#46542a", stem="#c2b27e", head="#fdfaf2", head2="#c6cede"),
@@ -14,7 +14,7 @@ KIT = {
                    roof_edge="#4a4652", stone="#aaa69c", stone2="#77757f", deep="#231d24", ground_sh="#3a4422",
                    ochre="#c89a58", door="#4a3020", lamp="#ffd27a"),
         chapel_eave="#a9a7ba",
-        crag=dict(lit="#4e5646", mid="#3a4a40", shade="#1c2630", deep="#121a1e", bed="#5e6654", lichen="#8a9672",
+        crag=dict(lit="#55554b", mid="#3b4240", shade="#1c2630", deep="#121a1e", bed="#67685c", lichen="#7c8272",
                   rust="#6e4c36", turf="#56602e"),
         turf_tex="#7f8a42", turf_tex2="#455228", path="#b6a47e", path_edge="#7c6c50",
         flowers=("#2f4fd0", "#f2cc34", "#d4507c", "#fdfaf2"),

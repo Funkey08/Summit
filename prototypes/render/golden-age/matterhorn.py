@@ -190,7 +190,7 @@ def build(mode, W, H):
         yb = 688 + (x0 / 1600) * 18
         s.p(path([(x0, yb - 3), (x0 + w0, yb - 1), (x0 + w0 * 0.82, yb + d0), (x0 + w0 * 0.55, yb + d0 * 1.15),
                   (x0 + w0 * 0.2, yb + d0 * 0.8)]), c["glacier_shade"])
-    for (x0, w0, h0) in [(500, 70, 40), (820, 95, 32), (1150, 80, 44)]:
+    for (x0, w0, h0) in [(500, 70, 40), (820, 95, 32)]:
         yb = 690 + (x0 / 1600) * 18
         s.p(path([(x0, yb + 2), (x0 + w0 * 0.62, yb - h0), (x0 + w0 * 0.8, yb - h0 * 0.86), (x0 + w0, yb + 2)]), c["foot"])
     # the valley wedge under the pyramid: two moraine spurs closing in a V toward the lake (Zmutt side),
@@ -248,7 +248,7 @@ def build(mode, W, H):
     for (x0, y0, L) in [(20, 220, 170), (150, 360, 210), (30, 470, 150), (280, 540, 190), (420, 640, 160)]:
         dip = 0.42 + gb.uniform(-0.06, 0.06)
         t1, t2 = gb.uniform(24, 32), gb.uniform(16, 22)
-        s.p(path([(x0 + 8, y0), (x0 + L, y0 + L * dip), (x0 + L - 30, y0 + L * dip + t2), (x0 + 24, y0 + t2 + 4)]), K["shade"])
+        s.p(path([(x0 + 8, y0), (x0 + L, y0 + L * dip), (x0 + L - 30, y0 + L * dip + t2), (x0 + 24, y0 + t2 + 4)]), K["mid"])
         s.p(path([(x0 + 22, y0 - t1), (x0 + L * 0.8, y0 + L * dip - t1 * 0.5), (x0 + L, y0 + L * dip), (x0, y0)]), K["bed"])
     for (lx, ly, lw, lh) in [(80, 300, 40, 26), (210, 440, 30, 22)]:
         s.p(blob(lx, ly, lw / 2, lh / 2, gb, n=7, jitter=0.3), K["lichen"])
@@ -330,7 +330,7 @@ def build(mode, W, H):
     ch_lights = kp.chapel(s, 318, shore_y - 40, 28, CH, 13, light=LT, night=night)
     _, chim = kp.chalet(s, 398, shore_y - 36, 28, HI, 14, light=LT, night=night, lights=lights, storeys=2)
     WR = dict(lit=KI["rock"]["mid"], shade=KI["rock"]["shade"], deep=KI["rock"]["deep"])
-    kp.dry_wall(s, [(150, shore_y - 8), (220, shore_y - 14), (280, shore_y - 20)], 8, WR, 21, light=LT)
+    kp.dry_wall(s, [(168, shore_y - 10), (232, shore_y - 16)], 7, dict(lit=KI["rock"]["shade"], shade=KI["rock"]["deep"], deep=KI["rock"]["deep"]), 21, light=LT)
     kp.path_strip(s, [(350, shore_y - 40), (330, shore_y - 30), (296, shore_y - 18), (250, shore_y - 8), (205, WATER + 2)], 4, 8,
                   KI["path"], KI["path_edge"])
     kp.larch(s, 522, shore_y - 16, 64, KI["larch"], 9, light=LT)   # one tree in front of the houses
@@ -381,7 +381,19 @@ def build(mode, W, H):
     kp.path_strip(s, [(330, 860), (250, 872), (150, 892), (40, 922), (-20, 945)], 8, 26, KI["path"], KI["path_edge"])
     kp.cairn(s, 262, 857, 40, KI["rock"], 3, light=LT)
     kp.flower_drift(s, 210, 870, 120, 16, KI["flowers"], 51, n=12, size=4.2)
-    kp.flower_drift(s, 1130, 906, 100, 18, KI["flowers"], 52, n=12, size=4.4)
+    kp.flower_drift(s, 1100, 932, 100, 18, KI["flowers"], 52, n=12, size=4.4)
+    # sedge tussocks and pebbles across the near turf, thinning into the calm foot
+    gt = random.Random(808)
+    for i in range(16):
+        side = i % 2
+        tx_ = gt.uniform(-10, 190) if side == 0 else gt.uniform(1090, 1300)
+        ty_ = 860 + gt.uniform(10, 95) + (tx_ / 1600) * 30
+        galib.tussock(s, tx_, ty_, gt.uniform(14, 24) * (1 + (ty_ - 860) / 160), KI["tuft"][0], KI["tuft"][1], 500 + i,
+                      light=LT, culture="alpine")
+    for i in range(7):
+        px_ = gt.choice([gt.uniform(0, 190), gt.uniform(1090, 1290), gt.uniform(400, 900)])
+        py_ = 870 + gt.uniform(0, 30) + (px_ / 1600) * 20
+        kp.boulder(s, px_, py_, gt.uniform(14, 22), gt.uniform(6, 9), KI["rock"], 700 + i, light=LT, lichen=False)
     # (centre drift dropped: the calm foot)
     T = KI["tuft"]
     for (bx, by, bw, bh, sd) in [(1150, 912, 130, 56, 1), (1250, 926, 64, 28, 2), (980, 900, 52, 20, 3),

@@ -131,14 +131,14 @@ def boulder(svg, x, y, w, h, I, seed, light=-1, sink=0.18, lichen=True, tufts=No
         svg.p(path(top_plane + [(b[0] - w * 0.08, b[1] + h * 0.18), (a[0] + w * 0.12 + light * w * 0.05, a[1] + h * 0.22)]), I["lit"])
     # crack: a short tapering wedge from the top edge into the body (never a stick through the stone)
     cx = x + g.uniform(-0.05, 0.25) * w
-    cy0 = hi + h * 0.12
-    svg.p(path([(cx - 2.2, cy0), (cx + 2.2, cy0), (cx + w * 0.06, cy0 + h * 0.42)]), I["deep"])
+    cy0 = hi + h * 0.1
+    svg.p(path([(cx - 1.6, cy0), (cx + 1.6, cy0), (cx - w * 0.05 + 1.2, cy0 + h * 0.5), (cx - w * 0.05 - 1.2, cy0 + h * 0.5)]), I["deep"])
     if lichen and w > 30:
         for _ in range(g.randint(2, 3)):
             lx = x + g.uniform(-0.35, 0.3) * w
             ly = hi + g.uniform(0.25, 0.55) * h
-            r = max(A * 1.2, w * g.uniform(0.03, 0.05))
-            svg.p(blob(lx, ly, r * 1.4, r * 0.8, g, n=6, jitter=0.25), I.get("lichen", I["lit"]))
+            r = max(A * 1.2, w * g.uniform(0.022, 0.034))
+            svg.p(blob(lx, ly, r * 1.6, r * 0.7, g, n=7, jitter=0.3), I.get("lichen", I["lit"]))
     if tufts:
         lit_t, sh_t = tufts
         for j in range(g.randint(2, 3)):
