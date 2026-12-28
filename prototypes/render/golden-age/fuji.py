@@ -55,7 +55,7 @@ def build(mode, W, H):
     # ---- sky (smooth gradient, as on Broders' PLM skies)
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if mode == "night":
-        moon = (560, 170)  # eve c1: moved right, out of the title sky
+        moon = (1141, 217)  # eve c4: app (1050, 110), right of the cone, out of the title sky
         stars(s, random.Random(11), 230, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 46, "#fbf3d6")
@@ -384,7 +384,7 @@ def build(mode, W, H):
             for _ in range(46):
                 t = gr.random() ** 1.3
                 y = WATER + 10 + 110 * t
-                x = 300 + gr.gauss(0, 26 + 60 * t)
+                x = 1080 + gr.gauss(0, 26 + 60 * t)  # eve c4: under the moon's new place (was 300)
                 ln = (5 + 16 * t) * gr.uniform(0.5, 1.3)
                 th = 0.6 + 0.9 * t
                 a = 0.42 * (1 - 0.6 * t) * gr.uniform(0.5, 1.0)

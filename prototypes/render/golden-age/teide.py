@@ -28,7 +28,7 @@ PAL = {
         cone="#2c2850", cone_sh="#1e1c3e", lava="#17152e", snow="#c8d0f0", snow_sh="#7e86bc", piton="#8a88b4",
         blanca="#6a6a9c", blanca_sh="#52527e", band="#141228", band2="#0e0d20", rust="#2c2240", floor="#3e3a62",
         floor2="#322e54", floor3="#262246", ret="#2e3458", ret_sh="#22274a", ret_lit="#40487a", block="#3a2a48",
-        block_sh="#241a32", spike="#1e1a34", house="#4a4870", roof="#2a2846", lamp="#ffcf6a", moon=(330, 150)),
+        block_sh="#241a32", spike="#1e1a34", house="#4a4870", roof="#2a2846", lamp="#ffcf6a", moon=(1350, 125)),  # eve c4: app (1080, 100)
     "dawn": dict(
         sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
         cone="#8a5248", cone_sh="#523844", lava="#3a2632", snow="#ffd6c2", snow_sh="#a696c8", piton="#f2c49a",

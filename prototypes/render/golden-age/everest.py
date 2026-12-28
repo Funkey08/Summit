@@ -67,7 +67,7 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 640))
     if mode == "night":
-        moon = (690, 75)  # eve c1: out of the title sky at the upper left
+        moon = (1052, 89)  # eve c4: app (1010, 85); the halo at app 662 still reached the title sky
         stars(s, random.Random(14), 300, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 42, "#fbf3d6")

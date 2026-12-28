@@ -48,7 +48,7 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 720))
     if mode == "night":
-        moon = (700, 95)  # eve c1: out of the title sky at the upper left
+        moon = (1362, 119)  # eve c4: app (1090, 95); at app 560 it sat in the title sky
         stars(s, random.Random(13), 240, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 44, "#fbf3d6")

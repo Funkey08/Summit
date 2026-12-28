@@ -31,7 +31,7 @@ PAL = {
         scree2="#3a3c72", bench="#1c1c40", bench2="#16163a", wall="#1a1a3c", wall2="#141434", floor="#3a3a6a",
         floor2="#2c2c58", stream="#8a90c8", trunk="#1e1c3a", skirt="#18162e", ros="#1c2244", ros2="#2a3258",
         roof="#1e2446", hut="#3c3c6a", tent1="#3a2e40", tent2="#1e2448", mist="#7a80b8", mist2="#585e96",
-        lob="#2a2e54", lamp="#ffcf6a", light="left", moon=(300, 140)),
+        lob="#2a2e54", lamp="#ffcf6a", light="left", moon=(1375, 125)),  # eve c4: app (1100, 100)
     "dawn": dict(
         sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
         far="#7a6a8e", rock="#6a4656", rock_lit="#e2905e", col="#523644", ice="#ffd8c4", scree="#b88e86",
