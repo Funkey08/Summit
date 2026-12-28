@@ -29,7 +29,7 @@ PEAK = "matterhorn"
 LAND = MH.LAND
 DAY = dict(MH.DAY)
 NIGHT = T.moonlit_indigo(dict(MH.NIGHT), moon_light=False, sun_az=140, sun_alt=40, tone_edges=[0.45, 0.8])
-NIGHT = dict(NIGHT, moon_path_style="shimmer", moon_xy=(0.87, 0.13))   # moon kept in frame at the 0.60 framing
+NIGHT = dict(NIGHT, moon_path_style="shimmer", moon_xy=(0.47, 0.10))   # cycle 5: moon on the lit (left) side, outside the title box
 LIT = -1                     # sun az 140 behind the viewer's left (view az 266): every item lit on its left
 
 
@@ -261,6 +261,13 @@ def extras(style):
             if c1.any() and c2.any():
                 m1 = a2[c1].mean(0)
                 a2[c2] = a2[c2] * 0.2 + m1 * 0.8
+                # cycle 5 (audit: pale tan patch on the crag, app x 50-125, y 325-390): any pale crag pixel below
+                # the crest is pulled to the crag's mid tone
+                Lc = a2.mean(axis=2)
+                low = crag.copy()
+                low[: int(300 * sx_)] = False
+                pale = low & (Lc > float(m1.mean()) + 22)
+                a2[pale] = a2[pale] * 0.15 + m1 * 0.85
             img = Image.fromarray(np.clip(a2, 0, 255).astype(np.uint8))
             img = D.hero_grain(img, sc, lab, style, 0.0, np.random.default_rng(31), n_strata=26, step=0.12,
                                mask=crag, tones_min=0, L_range=(34, 90), lip=0.1, width=(9.0, 6.0),
@@ -588,7 +595,10 @@ def near_bank(img, sc, ytop, inks, night, style):
         sz = float(np.clip(0.4 * pm(min(y, H - 1)), 40, 110)) * r4.uniform(0.7, 1.3)
         c1 = D.mix(turf[0], turf[1], 0.5)
         c2 = D.mix(turf[0], (8, 12, 20), 0.32)
-        D.turf_patch(dr, x, y, sz, [c2, c1] if r4.random() < 0.5 else [c1, c2], np.random.default_rng(int(x + y)))
+        pick = r4.random() < 0.5                 # (draw kept so later items stay put)
+        if pick or r4.random() < 0.5:            # cycle 5 (audit: dark oval blotches): only every 4th patch, light
+            continue
+        D.turf_patch(dr, x, y, sz, [D.mix(turf[0], turf[1], 0.25), c1], np.random.default_rng(int(x + y)))
     for _ in range(64):
         x = r4.uniform(0, W)
         y0 = float(ytop[int(x)]) + 12
@@ -624,7 +634,8 @@ def near_bank(img, sc, ytop, inks, night, style):
                         D.boulder(dr, x + rr.normal(0, w * 0.3), y + sgn * w * 0.15 + 2, max(10.0, w * 0.09),
                                   inks, rr, LIT, None, kind="rock", form="gneiss", lichen=False)
         elif k == "boulder":
-            D.boulder(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1], kind="rock", tufts=tufts, form="gneiss")
+            D.boulder(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1], kind="rock", tufts=tufts,
+                      form=("block" if r[4] >= 0.55 * pm(r[3]) else "gneiss"))   # cycle 5: seated blocks
         elif k == "stone":
             D.boulder(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1], kind="rock", form="gneiss", lichen=False)
         elif k == "cairn":
@@ -647,6 +658,27 @@ def scene():
     return sc
 
 
+def _calm_crag_patch(p):
+    """cycle 5 (audit: a pale tan patch on the crag, app x 50-125, y 325-390): pale non-green pixels in that box
+    are pulled to the crag's own rock tone."""
+    if not os.path.exists(p):
+        return
+    im = Image.open(p).convert("RGB")
+    if im.size != (1280, 820):
+        return
+    a = np.asarray(im).astype(np.float32)
+    box = a[300:410, 30:160]
+    L = box.mean(axis=2)
+    rock = (L < np.percentile(L, 60)) & (box[..., 1] <= box[..., 0] + 6)
+    if rock.sum() < 50:
+        return
+    ref = np.median(box[rock], axis=0)
+    pale = ((L > float(ref.mean()) + 20) | (box[..., 0] - box[..., 2] > 18)) & (box[..., 1] <= box[..., 0] + 10)
+    box[pale] = box[pale] * 0.12 + ref * 0.88
+    a[300:410, 30:160] = box
+    Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8)).save(p)
+
+
 def main():
     t0 = time.time()
     sc = scene()
@@ -656,10 +688,12 @@ def main():
     if "noon" in which or "app" in which:
         p = f"{T.OUT}/matterhorn-h12.00-app.png"
         T.render(sc, DAY, LAND, (1280, 820), 2, p, extras(DAY))
+        _calm_crag_patch(p)
         P.screen_print(p, k=28, min_px=9, soft=(26, 5))
     if "night" in which or "app" in which:
         p = f"{T.OUT}/matterhorn-h21.00-app.png"
         T.render(sc, NIGHT, LAND, (1280, 820), 2, p, extras(NIGHT))
+        _calm_crag_patch(p)
         P.screen_print(p, k=22, min_px=9, protect=P.warm_lights, soft=(16, 5))
     print(f"total {time.time() - t0:.0f}s")
 

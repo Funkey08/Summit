@@ -313,10 +313,88 @@ def gneiss_block(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts
             tuft(dr, tx, y + rng.uniform(0, h * 0.06), max(S_MIN * 1.3, w * rng.uniform(0.1, 0.2)), tufts, rng, lit)
 
 
+def seated_block(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts=None, lichen=True):
+    """A seated gneiss block in three-quarter view (cycle 5, audit-c4: the near boulder read as a flat round grey
+    blob). Three planes with glacier-rounded edges: a lit top plane tilted toward the light, the front face in the
+    mid tone, the side away from the light in shade; a pale lip along the top's lit edge, a dark undercut where it
+    sits in the turf, 2-3 tapered cracks that follow the planes (one runs over the top edge), lichen on the top,
+    tufts over the foot."""
+    ramp = inks.ramp(kind)
+    sg = -lit                                    # +1: shade side on the right
+    w, h = s, s * rng.uniform(0.50, 0.56)
+
+    def P(u, v):                                 # u across (-0.5..0.5, toward the shade side), v up (0 ground..1)
+        return (x + sg * u * w, y - v * h)
+
+    def edge(a, b, n=5, amp=0.02):
+        (ax, ay), (bx, by) = P(*a), P(*b)
+        dx, dy = bx - ax, by - ay
+        L = max(1.0, math.hypot(dx, dy))
+        nx, ny = -dy / L, dx / L
+        out = []
+        for i in range(n):
+            t = i / n
+            bulge = math.sin(math.pi * t) * amp * w * (1 + rng.uniform(-0.4, 0.4))
+            out.append((ax + dx * t + nx * bulge, ay + dy * t + ny * bulge))
+        return out
+    j = lambda a: (a[0] + rng.uniform(-0.03, 0.03), a[1] + rng.uniform(-0.04, 0.04))
+    FL, FR, BR, BL = j((-0.46, 0.50)), j((0.14, 0.58)), j((0.40, 0.95)), j((-0.22, 1.0))
+    FLb, FRb, BRb = (-0.50, -0.02), (0.22, -0.03), (0.50, -0.02)
+    if ground is not None:
+        ground_shadow(dr, x + sg * w * 0.12, y + h * 0.02, w * 1.5, ground, lit, h=h * 0.15)
+    # body silhouette (front + side) in the mid tone, then the planes (edges bulge: glacier-rounded arrises)
+    front = edge(FLb, FL, 4, -0.05) + edge(FL, FR, 5, 0.03) + edge(FR, FRb, 4, 0.03) + edge(FRb, FLb, 4, 0.0)
+    poly(dr, front, ramp[1])
+    side = edge(FRb, FR, 4, -0.03) + edge(FR, BR, 4, 0.03) + edge(BR, BRb, 4, 0.07) + edge(BRb, FRb, 3, 0.0)
+    poly(dr, side, ramp[0])
+    top = edge(FL, BL, 4, 0.07) + edge(BL, BR, 5, 0.05) + edge(BR, FR, 4, -0.03) + edge(FR, FL, 5, -0.03)
+    poly(dr, top, mix(ramp[2], ramp[3], 0.45) if len(ramp) > 3 else ramp[2])
+    # a broad lit band on the top plane's far half toward the light (the plane tilts to the sun)
+    if len(ramp) > 3:
+        poly(dr, edge(BL, (-0.05, 0.98), 4, 0.03) + edge((-0.05, 0.98), (-0.20, 0.62), 4, 0.03)
+             + edge((-0.20, 0.62), (-0.40, 0.58), 3, 0.0) + edge((-0.40, 0.58), BL, 4, -0.05), ramp[3])
+    # the front face's lower third a half-step darker (curving away under the bulge), dark undercut at the seat
+    poly(dr, edge(FLb, (-0.49, 0.26), 3, -0.02) + edge((-0.49, 0.26), (0.20, 0.22), 4, -0.03)
+         + edge((0.20, 0.22), FRb, 2, 0.0) + edge(FRb, FLb, 3, 0.0), mix(ramp[1], ramp[0], 0.45))
+    poly(dr, edge(FLb, (0.05, 0.09), 4, -0.01) + edge((0.05, 0.09), BRb, 4, -0.01) + [P(0.5, -0.05), P(-0.5, -0.05)],
+         mix(ramp[0], (12, 14, 24), 0.35))
+    # cracks: tapered wedges following the planes; the first runs over the top edge and down the front
+    dk = mix(ramp[0], (12, 14, 24), 0.25)
+    for kc, (u0, v0, u1, v1) in enumerate([(-0.10, 0.93, -0.16, 0.18), (0.06, 0.78, 0.12, 0.30),
+                                           (0.33, 0.88, 0.36, 0.20)][: 2 + int(rng.random() < 0.7)]):
+        tt = np.linspace(0, 1, 8)
+        uu = u0 + (u1 - u0) * tt + 0.025 * np.sin(tt * math.pi * rng.uniform(1.2, 2.2))
+        vv = v0 + (v1 - v0) * tt
+        wd = max(4.0, w * (0.022 if kc < 2 else 0.016)) * np.linspace(1.0, 0.4, 8)
+        pts = [P(a, b) for a, b in zip(uu, vv)]
+        poly(dr, [(px - d / 2, py) for (px, py), d in zip(pts, wd)] +
+             [(px + d / 2, py) for (px, py), d in zip(pts, wd)][::-1], ramp[0] if kc < 2 else dk)
+        if kc == 0:                                  # a short branch toward the lit side
+            bi = 3
+            b0 = pts[bi]
+            b1 = P(uu[bi] - 0.12, vv[bi] - 0.12)
+            poly(dr, [(b0[0] - 2.5, b0[1]), (b0[0] + 2.5, b0[1]), (b1[0] + 1.5, b1[1]), (b1[0] - 1.5, b1[1])],
+                 ramp[0])
+    # lichen: pale green-grey and ochre crusts on the top plane and the upper front
+    if lichen:
+        li = [mix(c, ramp[2], 0.6) for c in inks.ramp("lichen")]
+        for _ in range(int(rng.integers(4, 7))):
+            u, v = rng.uniform(-0.36, 0.2), rng.uniform(0.66, 0.92)
+            lx, ly = P(u, v)
+            r = max(S_MIN * 0.9, w * rng.uniform(0.018, 0.03))
+            poly(dr, blob(lx, ly, r * 2.0, r * 0.7, 9, rng, 0.35), li[int(rng.integers(0, len(li)))])
+    if tufts is not None:
+        for k in range(int(rng.integers(6, 10))):
+            tx = x + rng.uniform(-0.62, 0.62) * w
+            tuft(dr, tx, y + rng.uniform(0, h * 0.06), max(S_MIN * 1.3, w * rng.uniform(0.08, 0.16)), tufts, rng, lit)
+
+
 def boulder(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts=None, lichen=True, form="facet"):
     """A glacier-polished boulder seated in the turf: irregular 9-12 sided body, a lit top plane, a shaded side
     plane, a darker under-band, 1-2 cracks in the dark ink, lichen accents, a contact shadow, grass at its feet.
     form="gneiss": the rounded-angular gneiss block (cycle 3)."""
+    if form == "block":
+        return seated_block(dr, x, y, s, inks, rng, lit, ground, kind, tufts, lichen)
     if form == "gneiss":
         return gneiss_block(dr, x, y, s, inks, rng, lit, ground, kind, tufts, lichen)
     ramp = inks.ramp(kind)
