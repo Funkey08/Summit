@@ -144,6 +144,15 @@ def massif(s, c):
             sh = sorted(sh, key=lambda p: p[0])
             inner = [(px + (cx - px) * 0.25, py + (cy - py) * 0.45) for px, py in sh][::-1]
             s.p(path(sh + inner), c["snow_sh"])
+    # c1 polish: the big hanging glacier right of the summit curls over its lower lip -- its lower third in shade
+    # under a wavy serac line (clipped to the glacier), so the white field has a top plane and a front
+    gl = field(fields[1])
+    gc = s.clip(path(gl))
+    gy = [(x, 0) for x in range(int(min(p[0] for p in gl)) - 10, int(max(p[0] for p in gl)) + 20, 24)]
+    wave = [(x, SY + (300 - SYR) * K + 12 * math.sin(x / 37.0) + 0.06 * (x - SX)) for x, _ in gy]
+    s.add(f'<g clip-path="url(#{gc})">')
+    s.p(path(wave + [(wave[-1][0], 700), (wave[0][0], 700)]), c["snow_sh"])
+    s.add("</g>")
     # snow shade: the west-facing sides of the summit block, the second hump and the left peak, each hung from the
     # skyline itself (a shade facet that stops short of the crest reads as a floating panel)
     def lee(xr, xl, depth):
