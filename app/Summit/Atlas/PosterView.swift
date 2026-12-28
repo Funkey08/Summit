@@ -199,6 +199,17 @@ struct PosterView: View {
                         }
                         .padding(.leading, -7)
                     }
+                } else {
+                    // No choice here, but the line stays: every panel keeps the same four ruled rows
+                    // (no ~40 pt gaps of free paper), and the note says why there is nothing to circle.
+                    FormRow(label: "Season", compact: compact) {
+                        Text(Self.seasonNote(m))
+                            .font(Typo.body(12))
+                            .foregroundStyle(PlanForm.pencil)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .accessibilityLabel("Season: \(Self.seasonNote(m))")
+                    }
                 }
             }
             .padding(.top, 0)
@@ -256,6 +267,15 @@ struct PosterView: View {
         CircledChoices(items: Durations.all.map { .init(id: $0, label: "\($0)", help: "\($0) minutes", spoken: "\($0) minutes") },
                        selection: model.plan.minutes, spacing: 6, title: "Minutes") { model.selectDuration($0) }
             .padding(.leading, -7)
+    }
+
+    /// Why a peak has no season choice (SeasonRule's reasons, in plain words).
+    static func seasonNote(_ m: Mountain) -> String {
+        let lat = abs(m.lat)
+        if lat < 23.5 { return "the same all year in the tropics" }
+        if lat > 66 { return "the same all year past the polar circle" }
+        if m.biome == "desert" { return "the same all year in the desert" }
+        return "the same all year on the ice"
     }
 
     /// When the plan's length is not this peak's: a pencil note naming the peak's own length.
