@@ -1,6 +1,6 @@
 """K2 from Concordia, as a golden-age travel poster (eve c2).
 
-Run: export GA_OUT=<night>/renders/f-golden-age; nice uv run --with numpy --with pillow --with skia-python python k2.py
+Run: export GA_OUT=<night>/renders/golden-age; nice uv run --with numpy --with pillow --with skia-python python k2.py
 References: references/k2/notes.md, ref-1/ref-3 (the pyramid at the head of the Godwin-Austen Glacier framed by the
 dark bedded walls of Marble Peak (left) and Broad Peak's flank (right)), ref-2/ref-5 (Concordia camp on the rubble),
 ref-6 (sunset on the pyramid, walls black); _culture/notes.md (tents, Balti porters in pakol caps, Pakistani flag).
@@ -369,6 +369,6 @@ def build(mode, W, H):
 
 if __name__ == "__main__":
     if "GA_OUT" not in os.environ:
-        sys.exit("export GA_OUT=<night>/renders/f-golden-age first")
+        sys.exit("export GA_OUT=<night>/renders/golden-age first")
     t = render_all(build, "k2", "dawn")
     print("mean s", sum(t) / len(t))
