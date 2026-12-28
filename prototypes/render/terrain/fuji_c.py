@@ -368,6 +368,18 @@ def near_bank(img, sc, ytop, inks, night, style):
     # a small timber jetty with a moored boat (lake life at the near shore)
     jx = 0.34 * W
     # (the jetty trial read as a tilted slab at app size: off; the lake gets two more boats instead)
+    # grouped tufts (cycle 3): clumps of 4-8 tufts graded by nearness, on the turf between the lip and the foot
+    for _ in range(26):
+        cx_ = rng.uniform(0.02, 0.98) * W
+        yl = float(ytop[int(cx_)])
+        cy_ = yl + rng.uniform(18, max(24.0, 0.96 * H - yl))
+        if cy_ > 0.97 * H:
+            continue
+        for _k in range(int(rng.integers(4, 9))):
+            s_ = float(np.clip(0.2 * pm(cy_), 14, 70)) * rng.uniform(0.7, 1.3)
+            x_ = cx_ + rng.normal(0, s_ * 1.1)
+            y_ = cy_ + rng.normal(0, s_ * 0.25)
+            rows.append((y_, "tuft", x_, y_, s_))
     # walkers
     for k, u in enumerate([0.55, 0.6]):
         i = int(u * 11)
@@ -411,6 +423,8 @@ def near_bank(img, sc, ytop, inks, night, style):
             J.willow(dr, r[2], r[3], r[4], inks, rr, LIT, g)
         elif k == "jetty":
             _jetty(dr, r[2], r[3], inks, rr, night)
+        elif k == "tuft":
+            D.tuft(dr, r[2], r[3], r[4], turf[1:4], rr, LIT)
     return img
 
 
