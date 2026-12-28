@@ -714,7 +714,7 @@ class Scene:
         rect(img, sx + 1, sy - 5, sx + 3, sy - 1, P('people', 0))                             # sculler
         rect(img, sx + 13, sy + 1, sx + 19, sy + 2, P('crest'))
         # the red-sailed junk (Aqua Luna / Dukling): high stern, three battened fan sails
-        jx, jy = 214, 172
+        jx, jy = 214, 168
         H0, H1 = P('hull', 0), P('hull', 1)
         for i in range(44):
             sheer = 3 if i < 6 else 2 if i < 12 else 1 if i < 30 else 2 if i < 38 else 4
