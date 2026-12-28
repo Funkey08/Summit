@@ -483,7 +483,7 @@ def build(mode, W, H):
     # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
     mx, my = 1190, 870
     ka.umbrella_thorn(s, mx, my, 118, A["acacia"], A["trunk"], 31, LX, wide=1.85, layers=3, shadow=A["grass"][3],
-                      crown_off=0.06, crown_step=0.1, leaf=0.8, th_k=0.08)
+                      crown_off=0.06, crown_step=0.1, leaf=0.8, th_k=0.08, fork=0.42, bend=0.22)
 
     # eve c1 (culture at a glance): a Maasai boma of round thatched huts inside a thorn fence on the left plain,
     # and two giraffes browsing by the mid acacia (bigger than true, as on the posters; sized near the tree)
