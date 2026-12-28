@@ -81,7 +81,10 @@ def build(mode, W, H):
         g.sun_disc(s, P, 1500, 360, 30)
     # clouds: a broad cumulus right, a cloud band clinging to the Ben's right flank (its usual state)
     if not P.night:
-        g.cloud(s, P, 1330, 150, 300, 70, 5, "cloud-high", light=lt)
+        # c5 (audit-c4: the one helmet cloud repeated across the set): Scottish broken cumulus, three uneven lobes
+        g.cloud(s, P, 1190, 118, 170, 40, 11, "cloud-high", light=lt)
+        g.cloud(s, P, 1410, 168, 250, 54, 23, "cloud-mid", light=lt)
+        g.cloud(s, P, 1540, 86, 120, 30, 37, "cloud-far", light=lt, tone=1)
         pass  # (a low cloud behind the Mamores was hidden)
     else:
         g.cloud(s, P, 1100, 160, 240, 44, 5, "cloud-high", light=lt, tone=1)
@@ -274,10 +277,11 @@ def build(mode, W, H):
     # Highland cattle (shaggy red-brown, long horns) and sheep on the verge (marked: they graze)
     with g.mark(s, "cattle", "animals"):
         coat = P.ink("roof", 1) if not P.night else g.mix("#a0522d", "#1a1e52", 0.65)  # c4: shares the roof ink (inks <= 26)
-        for (cx, cy, sc, f) in [(1000, 936, 46, -1), (1110, 922, 40, 1)]:
+        for k, (cx, cy, sc, f) in enumerate([(1000, 936, 32, -1), (1100, 922, 27, 1)]):   # c5: ~half the cottage width
             g.quadruped(s, P, cx, cy, sc, coat, kind="cow", facing=f, lit=None)
-            hx_ = cx + f * 0.95 * sc
-            s.add(f'<path d="M{hx_ - 10:.1f},{cy - 0.98 * sc:.1f} Q{hx_:.1f},{cy - 1.1 * sc:.1f} {hx_ + 10:.1f},{cy - 0.98 * sc:.1f}" '
+            # c5: horns scaled with the beast and seated on the poll (the first one grazes, head low)
+            hx_, hy_ = (cx + f * 1.12 * sc, cy - 0.36 * sc) if k == 0 else (cx + f * 0.95 * sc, cy - 0.84 * sc)
+            s.add(f'<path d="M{hx_ - 0.32 * sc:.1f},{hy_:.1f} Q{hx_:.1f},{hy_ - 0.13 * sc:.1f} {hx_ + 0.32 * sc:.1f},{hy_:.1f}" '
                   f'stroke="{P.ink("wall", 0)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>')
         for (cx, cy, sc, f) in [(850, 948, 24, 1), (1250, 916, 20, -1)]:
             g.quadruped(s, P, cx, cy, sc, P.ink("wall", 0), kind="sheep", facing=f)
