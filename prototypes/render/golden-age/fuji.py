@@ -581,6 +581,15 @@ def build(mode, W, H):
     kp.tuft(s, lx - 32, ly + 5, 12, [J["grass"], J["reed"], J["reed2"], J["reed2"]], 54, Lj)
     kp.tuft(s, lx + 27, ly + 6, 10, [J["grass"], J["reed"], J["reed2"], J["reed2"]], 55, Lj)
     fl_ = random.Random(33)
+    # fallen cherry petals on the bank under the cherry (left corner, outside the calm foot): small pink flecks in drifts
+    pt_ = random.Random(34)
+    for _ in range(9):
+        cx_, cy_ = pt_.uniform(-5, 190), pt_.uniform(bank_y(100) + 14, H - 4)
+        for q in range(pt_.randint(3, 6)):
+            px_, py_ = cx_ + pt_.gauss(0, 7), cy_ + pt_.gauss(0, 2)
+            r_ = pt_.uniform(1.6, 2.6)
+            s.p(path([(px_ - r_, py_), (px_, py_ - r_ * 0.6), (px_ + r_, py_), (px_, py_ + r_ * 0.6)]),
+                J["cherry"][pt_.choice((0, 1, 1, 2))])
     for _ in range(16):
         fx = fl_.uniform(1190, 1400)
         fy = fl_.uniform(bank_y(fx) + 30, H)
