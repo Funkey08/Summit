@@ -363,6 +363,19 @@ def build(mode, W, H):
     # ================================================================ NEW (g-details-c): everything nearer
     I = INK[mode]
     night = mode == "night"
+    # ---- far texture on the forest skirt (fine, low-contrast crowns along both bands; Fuji's far forest)
+    skirt_lit = "#3a5476" if not night else "#1d2150"
+    skirt_dk = "#223652" if not night else "#0f1234"
+    tq = random.Random(19)
+    for band, ybase, amp in ((fl, 0, 1), (fl2, 0, 1)):
+        for xx, yy in band:
+            for k in range(4):
+                x_ = xx + tq.uniform(-10, 10)
+                y_ = WATER + (yy + (tq.uniform(1, 8) if k < 3 else tq.uniform(14, 24)) - WATER) * 1.13
+                if y_ > WATER - 8:
+                    continue
+                r = tq.uniform(3.0, 4.6)
+                s.p(kf._clump(x_, y_, r, r * 0.8, tq, n=7), skirt_lit if (k < 3 and tq.random() < 0.6) else skirt_dk)
     # ---- the far shore (Kodachi / Funatsu): a low wooded strip of broadleaf crowns, mirrored with the cone
     fs = lambda x: WATER - 9 - 3 * math.sin(x / 53.0) - 2 * math.sin(x / 17.0 + 1)
     s.p(path([(x, fs(x)) for x in range(330, 1621, 10)] + [(1620, WATER + 1), (330, WATER + 1)]), I["far_dk"])
@@ -427,12 +440,13 @@ def build(mode, W, H):
     # ---- far-shore villages (after the mirror: houses reflect as boxes): onsen ryokan to the left, houses to the right
     hr = random.Random(44)
     village = [  # (x front corner, w, storeys)
-        (470, 30, 4), (500, 18, 2), (545, 26, 3), (580, 14, 2),
-        (760, 15, 2), (790, 12, 2), (835, 16, 2),
-        (1050, 13, 2), (1085, 17, 2), (1180, 13, 2), (1230, 24, 3),
+        (470, 30, 4), (500, 18, 2), (545, 26, 3), (580, 14, 2), (640, 12, 2), (672, 22, 3), (705, 13, 2),
+        (760, 15, 2), (790, 12, 2), (835, 16, 2), (935, 14, 2), (968, 24, 3), (1002, 12, 2),
+        (1050, 13, 2), (1085, 17, 2), (1145, 15, 2), (1180, 13, 2), (1230, 24, 3), (1290, 14, 2), (1335, 20, 3),
     ]
-    smalltrees = [(455, 12, "maple"), (528, 13, "ginkgo"), (606, 11, "zelkova"), (815, 12, "maple2"), (862, 13, "zelkova"),
-                  (1068, 11, "maple"), (1112, 13, "ginkgo"), (1205, 12, "maple2")]
+    smalltrees = [(455, 12, "maple"), (528, 13, "ginkgo"), (606, 11, "zelkova"), (625, 12, "maple"), (688, 13, "ginkgo"),
+                  (815, 12, "maple2"), (862, 13, "zelkova"), (905, 12, "maple"), (950, 11, "zelkova"), (1020, 12, "maple2"),
+                  (1068, 11, "maple"), (1112, 13, "ginkgo"), (1205, 12, "maple2"), (1265, 12, "zelkova"), (1310, 13, "maple")]
     for (tx, th, ink) in smalltrees:
         kind = ink if ink in kf.CROWN else "maple"
         kf.broadleaf(s, tx, fs(tx) + 7, th * 1.6, I[ink], lt, random.Random(tx), kind=kind)
