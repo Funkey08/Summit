@@ -436,14 +436,14 @@ def extras(style):
                                                LIT, g(x, y), face=-1)))
         # savanna tufts and grass patches on the plain (graded by row, clumped, not a carpet)
         sv = inks.ramp("savanna")
-        for _ in range(28):
+        for _ in range(16):
             x = rng.uniform(0, W)
             y = H * rng.uniform(0.845, 0.935)
             sz = ppm(y) * rng.uniform(1.0, 2.2)
             if sz < 7:
                 continue
             near.append((y - 2, lambda dr, x=x, y=y, sz=sz, s=int(x): [D.tuft(
-                dr, x + j * sz * 0.8, y + (j % 2) * 2, sz, sv, np.random.default_rng(s + j), LIT) for j in range(3)]))
+                dr, x + j * sz * 0.8, y + (j % 2) * 2, sz, sv, np.random.default_rng(s + j), LIT) for j in range(2)]))
         # umbrella thorns: two framing trees on the bank, three on the plain at the row scale
         for fx, fy, hm in [(0.055, 0.985, 9.0), (0.93, 0.99, 8.5), (0.21, 0.905, 7.5), (0.76, 0.915, 8.0), (0.42, 0.895, 7.0)]:
             x, y = fx * W, fy * H
