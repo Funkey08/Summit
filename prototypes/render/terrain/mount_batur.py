@@ -56,6 +56,8 @@ MATS = dict(snow="snow", rock="rock_volcanic", forest="forest_pine", grass="padd
 def cone_pal(tod):
     pal = P.style_pal(tod, **MATS)
     pal["rock"] = [P.mix(a, b, 0.5) for a, b in zip(P.RAMPS[tod]["moor"], P.RAMPS[tod]["rock_volcanic"])]
+    # onion/chilli fields on the lava flats: a muted olive green, not paddy lime
+    pal["grass"] = [P.mix(a, b, 0.45) for a, b in zip(P.RAMPS[tod]["paddy"], P.RAMPS[tod]["moor"])]
     return pal
 
 
