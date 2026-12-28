@@ -550,7 +550,9 @@ def build(mode, W, H):
         with galib.mark(s, "chapel-light", "lights"):
             kp.draw_lights(s, ch_lights, HI["lamp"])
     else:
-        galib.smoke(s, GP, chim[0], chim[1], h=34, seed=4, name="chalet-smoke")
+        import kit_photos_alps_c4 as ka4   # c4 (audit: the smoke was a column of grey beads): one drifting ribbon
+        ka4.wood_smoke(s, GP["smoke"], chim[0], chim[1], h=26, seed=4, name="chalet-smoke", wind=1,
+                       lit={"noon": "#fbf8f2", "dawn": "#fff1e6"}.get(mode))
     # Valais Blacknose sheep grazing at the shelf's edge and on the far slope (culture notes; bigger than true)
     SH = dict(noon=dict(fleece="#f4ecd8", fleece2="#c2bcbc", face="#1e1a1e"),
               night=dict(fleece="#8a8ec4", fleece2="#4a4e88", face="#0a0a1e"),
