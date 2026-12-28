@@ -480,18 +480,21 @@ def extras_for(st, mo=None):
     return f
 
 
+#  one accent set for the whole beach (STYLE sec. 2 ink budget): red, yellow, teal + white, reused by swimwear,
+#  umbrellas, boards, the sail, the canoe and the lighthouse lantern
+_RED, _YEL, _TEAL, _WHT = (226, 74, 60), (248, 198, 72), (40, 150, 170), (248, 248, 242)
 DAY_ST = dict(
-    towers=[(238, 228, 206), (228, 214, 190), (244, 238, 226), (232, 196, 176)],     # cream, sand, white, coral pink
+    towers=[(238, 228, 206), (238, 228, 206), (246, 242, 232), (232, 196, 176)],     # cream, white, coral pink
     park=((40, 82, 56), (62, 110, 64)),
-    light_tower=(246, 246, 240), light_top=(196, 70, 52),
+    light_tower=_WHT, light_top=_RED,
     water_bands=[(3, (84, 196, 200)), (20, (60, 184, 196)), (52, (34, 160, 182))],
     foam=(250, 252, 246), foam_shade=(186, 232, 230),
-    canoe=[(196, 64, 48), (40, 46, 58)], people=(70, 46, 38), paddle=(120, 84, 54),
-    boards=[(250, 196, 70), (230, 90, 80), (250, 250, 244)],
-    cat_hull=(244, 244, 238), mast=(90, 80, 72), sail=[(232, 70, 58), (250, 200, 70), (40, 150, 170), (250, 248, 240)],
+    canoe=[_RED, (40, 46, 58)], people=(52, 36, 30), paddle=(132, 104, 76),
+    boards=[_YEL, _RED, _WHT],
+    cat_hull=_WHT, mast=(90, 80, 72), sail=[_RED, _YEL, _TEAL, _WHT],
     trunk=(132, 104, 76), frond=(52, 120, 60), frond_dark=(34, 88, 50),
-    umbrella=[(232, 80, 64), (250, 200, 80), (40, 150, 170)],
-    skin=(176, 118, 84), hair=(52, 36, 30), swim=[(230, 84, 96), (40, 120, 176), (250, 196, 70), (60, 150, 110)],
+    umbrella=[_RED, _YEL, _TEAL],
+    skin=(176, 118, 84), hair=(52, 36, 30), swim=[_RED, _TEAL, _YEL, (52, 120, 60)],
     sand=DAY["sand"], wet=DAY["wet"],
     cloud=((252, 252, 248), (204, 220, 232)),
 )
