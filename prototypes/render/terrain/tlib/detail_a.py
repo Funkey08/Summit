@@ -140,7 +140,7 @@ def forest_texture(img, mask, dist, ppy, ramp, sun="left", seed=5, tree_m=14.0, 
 
 # ------------------------------------------------------------------------------------------------ rock
 def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near_far_m=(300.0, 3500.0), keep=0.5,
-           tilt=0.22, fade=0.55, strength=1.0, lip_rgb=(255, 236, 206)):
+           tilt=0.22, fade=0.55, strength=1.0, lip_rgb=(255, 236, 206), vary=False):
     """Lit ledges on rock: contours of the real DEM elevation, broken into segments, a pale lip over a dark band.
     inks = (shadow, lip). stride_px: the screen spacing near/far (canvas px)."""
     H, W = mask.shape
@@ -163,11 +163,24 @@ def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near
     u = (yy - tilt * xx) / st_s + warp + 0.04 * es / np.maximum(ndi.uniform_filter(sp_m, 31), 0.5)
     fr = u - np.floor(u)
     band = np.floor(u).astype(np.int64)
-    # segment breaks: per ledge a 1-D noise along x decides which stretches exist
-    seg = np.sin(xx / (31 * s) + band * 1.7 + ph[2]) * 0.6 + np.sin(xx / (13 * s) + band * 3.1 + ph[3]) * 0.4
-    on = seg > (1 - 2 * keep)
-    sh = mask & on & (fr < 0.22)
-    lip = mask & on & (fr >= 0.22) & (fr < 0.50)
+    # segment breaks: per ledge a 1-D noise along x decides which stretches exist; with `vary` each ledge gets its
+    # own run length (short and long ledges), its own shadow thickness, and fall-line gullies cut through the set
+    if vary:
+        bh = (band * 2654435761) % 1000 / 1000.0                       # per-ledge hash in [0, 1)
+        runlen = (8 + 34 * bh) * s
+        seg = np.sin(xx / runlen + band * 1.7 + ph[2]) * 0.6 + np.sin(xx / (11 * s) + band * 3.1 + ph[3]) * 0.4
+        on = seg > (1 - 2 * keep * (0.6 + 0.8 * ((band * 40503) % 997 / 997.0)))
+        th_ = 0.12 + 0.20 * ((band * 7919) % 101 / 101.0)              # shade band thickness per ledge
+        fall = xx + 0.55 * yy                                          # fall-line coordinate (down-left)
+        gp = (fall / (47 * s) + 0.3 * np.sin(yy / (37 * s))) % 1.0
+        gully = (gp < 0.07) & False                                    # (fall-line gullies read as scratches)
+        sh = mask & ((on & (fr < th_)) | (gully & (fr < 0.85)))
+        lip = mask & on & (fr >= th_) & (fr < th_ + 0.18) & ~gully
+    else:
+        seg = np.sin(xx / (31 * s) + band * 1.7 + ph[2]) * 0.6 + np.sin(xx / (13 * s) + band * 3.1 + ph[3]) * 0.4
+        on = seg > (1 - 2 * keep)
+        sh = mask & on & (fr < 0.22)
+        lip = mask & on & (fr >= 0.22) & (fr < 0.50)
     import os
     if os.environ.get("DA_DEBUG"):
         print("  strata mask", int(mask.sum()), "sh", int(sh.sum()), "lip", int(lip.sum()),

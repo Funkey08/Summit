@@ -17,7 +17,7 @@ import sys
 import time
 
 import numpy as np
-from PIL import ImageDraw
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import matterhorn as MH  # noqa: E402  (land rules, NearFlat, cottongrass; its module code only defines styles)
@@ -101,6 +101,50 @@ def boulder(img, x, yb, w, ramp, sun="left", seed=1):
               lichen=None if night_ else (196, 186, 120))
 
 
+def turf_bands(img, sc, mat, d, tod, s):
+    """The turf slopes left of the tarn (lead's fault c1: large flat green planes). Poster grammar: tone bands
+    along the TRUE DEM contours (iso-lines of elevation, one shared metre step so they converge and spread with the
+    slope), each band a value step darker with a notched, broken top edge; then a few seated boulders with cast
+    shadows on the slope. Relative inks (the turf's own hues), so lit/shade planes of the land survive."""
+    from scipy import ndimage as ndi
+    H, W = mat.shape
+    reg = (mat == T.GRASS) & (d < 3500)
+    reg[: int(0.56 * H)] = False
+    reg[int(0.86 * H):] = False
+    reg[:, int(0.56 * W):] = False
+    if reg.sum() < 1000:
+        return img
+    h = ndi.gaussian_filter(np.nan_to_num(sc.h, nan=0.0), 14 * s)   # DEM cells magnified: smooth or they print squares
+    gy = np.abs(np.gradient(h, axis=0))
+    mpp = float(np.median(gy[reg]))                       # metres per canvas row on the turf
+    step = max(1.0, mpp * 22 * s)                         # one band ~22 app px apart on a median slope
+    yy, xx = np.mgrid[0:H, 0:W]
+    notch = 0.12 * ((xx / (6.5 * s)) % 1.0) + 0.08 * np.sin(xx / (19 * s) + yy / (40 * s))   # leaning teeth
+    u = h / step + notch
+    fr = u - np.floor(u)
+    band = np.floor(u).astype(np.int64)
+    brk = np.sin(xx / ((26 + 9 * (band % 3)) * s) + band * 2.3) > -0.55   # broken bands, varied run lengths
+    dark = reg & (fr < 0.36) & brk
+    dark = ndi.binary_opening(dark, structure=np.ones((int(3 * s), int(3 * s)), bool))
+    lip = reg & (fr >= 0.36) & (fr < 0.47) & brk & ~dark & False      # one tone step only (ink budget)
+    lip = ndi.binary_opening(lip, structure=np.ones((int(2 * s), int(2 * s)), bool))
+    a = np.asarray(img.convert("RGB")).astype(np.float32)
+    nt = tod == "night"
+    a[dark] = a[dark] * (0.86 if not nt else 0.88) + np.array([6, 10, 26], np.float32) * (0.14 if not nt else 0.12)
+    a[lip] = a[lip] * 0.86 + (np.array([236, 240, 170], np.float32) if not nt else np.array([120, 130, 190], np.float32)) * 0.14
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    # a few glacier-polished boulders seated on the turf (lit top, shade face, crack, flat cast shadow, tufts)
+    rng = np.random.default_rng(57)
+    ys, xs = np.nonzero(reg & (yy > 0.64 * H))
+    if len(ys):
+        rk = P.RAMPS[tod if tod in P.RAMPS else "noon"]["rock_granite"]
+        for i in rng.choice(len(ys), size=min(5, len(ys)), replace=False):
+            y, x = ys[i], xs[i]
+            w = s * (10 + 22 * (y - 0.64 * H) / (0.22 * H))
+            boulder(img, x, y, w, rk, SUN, seed=int(i))
+    return img
+
+
 def land_detail(img, sc, lab, R, tod, s):
     """Detail kit A on the real land (DEM): lit strata/ledges on the near rock (Riffelhorn, moraine) from the true
     elevation contours, Berann stands of small larch/Arolla spires on the forest label, tufts and flower drifts on
@@ -125,7 +169,7 @@ def land_detail(img, sc, lab, R, tod, s):
     img = D.strata(img, rock, sc.h, dist, ppr, None, seed=3, stride_px=(40.0, 16.0),
                    near_far_m=(250.0, 6500.0), keep=0.55, fade=0.6,
                    strength=0.55 if tod == "night" else 1.0,
-                   lip_rgb=(170, 176, 230) if tod == "night" else (255, 236, 206))
+                   lip_rgb=(170, 176, 230) if tod == "night" else (255, 236, 206), vary=True)
     fo = (mat == T.FOREST) & (d < 15000)
     # lichen and rust on the near crag (notes: Riffelhorn serpentinite with pale lichen patches and rust streaks):
     # small irregular clusters of 3 lobes, sized by nearness, by day only
@@ -154,6 +198,7 @@ def land_detail(img, sc, lab, R, tod, s):
     # near grass (left turf and slopes within 2.5 km): tufts in the shade ink, flowers by day
     gr = (mat == T.GRASS) & (d < 1500)
     gr[: int(0.55 * H)] = False
+    img = turf_bands(img, sc, mat, d, tod, s)
     if gr.any():
         ys = np.nonzero(gr)[0]
         fl = None if tod == "night" else [((44, 60, 172), 0.4), ((236, 196, 48), 0.3), ((226, 112, 160), 0.15), ((246, 244, 236), 0.15)]
@@ -329,9 +374,9 @@ def extras(style, mo):
                           depth="middle")
         # the hamlet: chalets + Stadel on tiers stepping up the knoll, trees behind each tier
         houses = []
-        lit = settle.grow(img, top, 0.75, 0.93, CULTURE, inks, house_w=42, sun=SUN, seed=12, tiers=2, clusters=1,
+        lit = settle.grow(img, top, 0.75, 0.905, CULTURE, inks, house_w=47, sun=SUN, seed=12, tiers=2, clusters=2,
                           tree=("spruce", R["forest_spruce"]), lane=R["lane"][1], night=is_night, lit=0.72,
-                          inset=58, tier_rise=24, houses_out=houses)
+                          inset=52, tier_rise=22, houses_out=houses, density=1.1)
         # the white Riffelalp chapel: the scene's one landmark, on the knoll's sun-side shoulder
         cx_ = 0.715 * W
         chapel_inks = dict(inks, wall=P.ramp("#f2eee4", 3, 0.12, 0.06) if tod == "noon"
@@ -384,13 +429,42 @@ def extras(style, mo):
             img = mo.mark("windows", lay, img, dict(kind="twinkle", period_s=7, rate=0.05), depth="foreground")
         # --- near bank: shore bank, two polished boulders, cottongrass (motion: sway)
         img = T.shore_bank(img, style["bank"], 0.95, seed=8, tuft_color=style["tuft"], tufts=False)
+        # the near bank articulated (Cardinaux's dark framing foreground: detail in the edge silhouette): 16
+        # tussocks and stones standing on the bank's top edge in the bank's own ink (silhouette only), a few with
+        # one lit value step on the sun side; the strip below stays one calm ink
+        bank_c = tuple(style["bank"])
+        bank_lit = P.mix(bank_c, R["meadow_alpine"][1], 0.22 if not is_night else 0.12)
+        brng = np.random.default_rng(29)
+        abk = np.asarray(img.convert("RGB"))
+        col_ok = np.all(np.abs(abk.astype(int) - np.array(bank_c)[None, None, :]) < 6, axis=2)
+        dr = ImageDraw.Draw(img)
+        xs_n = np.sort(brng.uniform(0.02, 0.98, 13)) * W
+        for k, x in enumerate(xs_n):
+            col = col_ok[int(0.93 * H):, int(x)]
+            if not col.any():
+                continue
+            yb = int(0.93 * H) + int(np.argmax(col)) + 2 * s       # the bank's top at this column
+            if k % 3 == 1:                                       # a half-sunk stone: rounded hump + lit cap
+                w = s * brng.uniform(14, 22)
+                dr.ellipse([x - w / 2, yb - w * 0.4, x + w / 2, yb + w * 0.3], fill=bank_c)
+                pass                                             # (no lit cap: the foot stays calm)
+            else:                                                # a tussock: a fan of blades in the bank ink
+                hgt = s * brng.uniform(9, 15)
+                for b in range(int(brng.integers(5, 8))):
+                    lean = brng.normal(0, 0.45)
+                    bw = s * brng.uniform(1.6, 2.4)
+                    bx = x + brng.normal(0, 4 * s)
+                    hb = hgt * brng.uniform(0.55, 1.0)
+                    tip = (bx + lean * hb * 0.6, yb - hb)
+                    dr.polygon([(bx - bw, yb + 2 * s), (bx + bw, yb + 2 * s), tip], fill=bank_c)
         # the near bank articulated (Cardinaux's dark framing foreground still has silhouettes): tufts along the
         # bank's top edge in the bank's lit ink, a few stones half sunk
         bk = np.zeros((H, W), bool)
         bk[int(0.952 * H):int(0.975 * H)] = True
         bank_lit = P.mix(tuple(style["bank"]), R["meadow_alpine"][1], 0.35)
-        img = D.meadow(img, bk, 0.94 * H, 0.95 * H, [bank_lit, P.mix(tuple(style["bank"]), (0, 0, 0), 0.25)], seed=23,
-                       density=0.25)
+        if False:                                              # c2: the lone tufts gave way to edge tussocks
+            img = D.meadow(img, bk, 0.94 * H, 0.95 * H, [bank_lit, P.mix(tuple(style["bank"]), (0, 0, 0), 0.25)], seed=23,
+                           density=0.25)
         rk = R["rock_granite"]
         for i, (x, w) in enumerate([(0.07, 54), (0.125, 26)]):
             boulder(img, x * W, H * 0.99, w * s, rk, SUN, seed=i)
