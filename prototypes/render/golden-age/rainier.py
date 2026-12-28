@@ -161,6 +161,8 @@ def build(mode, W, H):
     sx, sy = min(pts, key=lambda p: p[1])
     # snow above a ragged line: long glacier tongues (Nisqually, Wilson, Kautz) with rock ribs between
     r2 = random.Random(6)
+    r3 = random.Random(4409)  # c4 b2: fin habits
+    fins = []
     edge = []
     ribs = []
     x = 1610.0
@@ -175,15 +177,40 @@ def build(mode, W, H):
         tip = r2.uniform(10, 34) * (r2.uniform(0.3, 0.7) if r2.random() < 0.4 else 1.0)
         tpx, tpy = x - (x - sx) * tip / 900.0, line - tip
         # asymmetric shoulder: a long gentle rise on the shaded (left) side, a short steep drop on the lit side
-        edge.append((x + 8, line + 6))
-        edge.append((tpx + 2, tpy))
-        edge.append((x - 10, line - tip * 0.45))
-        edge.append((x - 22, line + 4))
+        # c4 b2 (lead: the fins at y 300-420 read as a row of near-identical pyramids): each fin gets its own habit
+        # from ref-1 (own rng so the tongues stay put): a pyramid, a notched double crest, a long low ramp, a
+        # stepped crest, a blunt flat-topped buttress; widths vary 0.7-1.6x
+        hab = r3.choice(("pyr", "notch", "ramp", "step", "flat"))
+        wk = r3.uniform(0.7, 1.6)
+        # and its own height: some fins sink to low knobs above the forest, some stand tall into the snow
+        line += r3.choice((-28, -10, 0, 22, 48, 70))
+        tpx, tpy = x - (x - sx) * tip / 900.0, line - tip
+        fins.append((tpx, tpy, tip, wk, hab))
+        edge.append((x + 8 * wk, line + 6))
+        if hab == "pyr":
+            edge.append((tpx + 2, tpy))
+        elif hab == "notch":
+            edge.append((tpx + 6 * wk, tpy + tip * 0.15))
+            edge.append((tpx + 1, tpy + tip * 0.38))
+            edge.append((tpx - 5 * wk, tpy - tip * 0.1))
+        elif hab == "ramp":
+            edge.append((tpx + 4, tpy + tip * 0.35))
+            edge.append((x - 30 * wk, line - tip * 0.25))
+        elif hab == "step":
+            edge.append((tpx + 3, tpy))
+            edge.append((tpx - 4 * wk, tpy + tip * 0.08))
+            edge.append((tpx - 7 * wk, tpy + tip * 0.32))
+            edge.append((x - 16 * wk, line - tip * 0.3))
+        else:
+            edge.append((tpx + 7 * wk, tpy + tip * 0.2))
+            edge.append((tpx - 6 * wk, tpy + tip * 0.12))
+        edge.append((x - 10 * wk, line - tip * 0.45))
+        edge.append((x - 22 * wk - (12 if hab == "ramp" else 0), line + 4))
         gap = r2.uniform(120, 250)
         fx = x - gap * r2.uniform(0.42, 0.58)
         floor = 508.0  # the forest wall's tops
         if r2.random() < 0.85 or abs(fx - sx) < 380:
-            fw = r2.uniform(40, 64) * max(0.6, 1 - abs(fx - sx) / 1400)
+            fw = r2.uniform(40, 64) * max(0.6, 1 - abs(fx - sx) / 1400) * r3.uniform(0.75, 1.45)
             depth = max(30.0, (floor - line) * r2.uniform(0.55, 1.05))
             lean = (fx - sx) * 0.12
             ribs.append((fx, fw, lean, line, tpx, tpy))
@@ -248,6 +275,17 @@ def build(mode, W, H):
             ink = c["rock2"] if lx_ > cx - 10 else c["rock_lit"]
             s.p(path([(lx_, ly_), (lx_ + ll * 0.5, ly_ + dd * ll * 0.5 - 1.5), (lx_ + ll, ly_ + dd * ll),
                       (lx_ + ll * 0.55, ly_ + dd * ll * 0.55 + 2.6)]), ink)
+    # c4 b2 polish: each fin's own lava bedding (ref-1: the cleavers are layered andesite flows): two or three short
+    # tilted ledges under its crest, dark on the rock, of unequal length, cut by the snow drawn next
+    lz = random.Random(5150)
+    for (fx_, fy_, ftip, fwk, fhab) in fins:
+        for j in range(lz.randint(2, 3)):
+            ly_ = fy_ + ftip * 0.35 + j * lz.uniform(9, 16) + 4
+            lx_ = fx_ + lz.uniform(-14, 6) * fwk
+            ll = lz.uniform(10, 26) * fwk
+            dd = lz.uniform(0.1, 0.3) * (1 if fx_ > sx else -1)
+            s.p(path([(lx_, ly_), (lx_ + ll * 0.5, ly_ + dd * ll * 0.5 - 1.4), (lx_ + ll, ly_ + dd * ll),
+                      (lx_ + ll * 0.5, ly_ + dd * ll * 0.5 + 1.8)]), c["rock2"])
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
@@ -455,7 +493,27 @@ def build(mode, W, H):
     # (c7: the random pale day streaks were dropped: they read as stray white lines on the water)
     if mode == "night":
         # c10: one continuous broken moon path (the separate bars read as a ladder)
-        moon_path(s, 1300, WATER + 10, WATER + 170, 18, 60, c["streak"], 0.6, random.Random(99))
+        # c4 b2 (lead: the glints under the moon still read as a ladder): a few sparse pointed glints scattered
+        # across a wide, short cone (no column of equal bars), longer near the far shore where the moon's
+        # reflection lies, ending well above the marmot's rock
+        gr_ = random.Random(99)
+        placed = []
+        for _ in range(40):
+            if len(placed) >= 9:
+                break
+            t = gr_.random()
+            y = WATER + 14 + 120 * t
+            hw = 26 + 70 * t
+            x = 1300 + gr_.uniform(-1, 1) * hw
+            if any(abs(y - py) < 7 and abs(x - px) < 40 for px, py, *_ in placed) or \
+                    sum(1 for px, py, *_ in placed if abs(x - px) < 14) >= 2:
+                continue
+            placed.append((x, y, t, gr_.uniform(5, 16), gr_.uniform(1.2, 2.0), gr_.uniform(0.45, 0.75)))
+        with __import__("galib").mark(s, "moon-glints", "glints"):   # they shimmer in the app
+            for (x, y, t, l0, th, a) in placed:
+                ln = l0 * (1.2 - 0.5 * t)
+                s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - th:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + th * 0.7:.1f} "
+                    f"{x - ln / 2:.1f},{y:.1f} Z", c["streak"], f'fill-opacity="{a:.2f}"')
 
     near_bank(s, c, KI, mode, W, H)
     return s.text()
@@ -518,7 +576,8 @@ def near_bank(s, c, KI, mode, W, H):
             (118, 985), (98, 1040)]
     # c3 (the boardwalk ended abruptly mid-meadow): past its far end the trail runs on as a worn dirt path along
     # the shore, narrowing away and fading out behind the deer
-    kp.path_strip(s, [(660, 912), (610, 909), (555, 906)], 4, 9, kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
+    # c4 b2: the shore path lay above the bank lip (read as a plank on the water): seat it on the bank
+    kp.path_strip(s, [(660, bank_y(660) + 9), (610, bank_y(610) + 8), (548, bank_y(548) + 7)], 4, 9, kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
     kr.boardwalk(s, walk, 12, 72, KI["walk"], 3)
     rk = KI["rock"]
     kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
