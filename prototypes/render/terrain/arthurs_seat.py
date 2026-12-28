@@ -337,13 +337,20 @@ def tenement(dr, x0, yb, w, hgt, c, rng, night, lit_roof=True):
 def tree_clump(dr, x, yb, s, c, rng):
     """Sycamore/ash crowns: a few overlapping domes, shade under, lit cap on the sun side."""
     tr = c["tree"]
+    crowns = []
     for i in range(int(rng.integers(2, 5))):
         cx = x + rng.uniform(-0.8, 0.8) * s
         r = s * rng.uniform(0.55, 0.9)
         cy = yb - r * rng.uniform(0.9, 1.4)
+        crowns.append((cx, cy, r))
+    # c1 check.py: per-crown 3-tone stacks left slivers between overlapping crowns (specks); draw the clump as
+    # one shade silhouette, then one mid body per crown, lit caps only on big crowns
+    for cx, cy, r in crowns:
         dr.ellipse([cx - r, cy - r, cx + r, cy + r * 0.9], fill=tr[0])
+    for cx, cy, r in crowns:
         dr.ellipse([cx - r * 0.55, cy - r * 0.95, cx + r * 0.85, cy + r * 0.25], fill=tr[1])
-        if r > 0.022 * dr.im.size[1]:   # c1 check.py: tiny lit caps on far crowns were specks
+    for cx, cy, r in crowns:
+        if r > 0.022 * dr.im.size[1]:
             dr.ellipse([cx - r * 0.1, cy - r * 0.9, cx + r * 0.7, cy - r * 0.2], fill=tr[2])
 
 
