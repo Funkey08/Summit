@@ -313,7 +313,7 @@ def chalet(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fl
 
 
 # --------------------------------------------------------------------------------------------- ground
-def turf_texture(img, mask, ramp, y0, y1, seed=3, density=1.0, flowers=None, shrubs=None, sun="left"):
+def turf_texture(img, mask, ramp, y0, y1, seed=3, density=1.0, flowers=None, shrubs=None, sun="left", clumps=False):
     """Tufts over a turf mask, sized by nearness (y between y0 far and y1 near): far rows get short 2-tone dashes
     in clumps (fine tone texture), near rows get full tufts; never a flat field. Clumps follow a 2-D value
     noise so the turf has patches and bare runs. flowers = list of colours for drifts; shrubs = ramp."""
@@ -357,10 +357,16 @@ def turf_texture(img, mask, ramp, y0, y1, seed=3, density=1.0, flowers=None, shr
                 dr.ellipse([xx + o - hw * 0.7, y - hh * 1.05, xx + o + hw * 0.6, y - hh * 0.1], fill=rp[2])
                 out += 1
                 continue
-            if False:
-                hw = th * rng.uniform(0.9, 1.4)
-                dr.ellipse([xx - hw, y - th * 0.45, xx + hw, y + th * 0.1], fill=rp[0])
-                dr.ellipse([xx - hw * 0.8, y - th * 0.5, xx + hw * 0.3, y - th * 0.15], fill=rp[2])
+            if clumps:                                   # tussock clump (Matterhorn fault a): a low domed mound,
+                hw = th * rng.uniform(1.3, 1.8)              # shade body, lit cap on the sun side, 3 blade tips
+                L_ = -1 if sun == "left" else 1
+                dr.ellipse([xx - hw, y - th * 0.55, xx + hw, y + th * 0.12], fill=rp[0])
+                dr.ellipse([xx - hw * 0.85 + L_ * hw * 0.1, y - th * 0.62, xx + hw * 0.45 + L_ * hw * 0.1, y - th * 0.2],
+                           fill=rp[2])
+                for k in (-0.5, 0.0, 0.45):
+                    bx = xx + k * hw
+                    _poly(dr, [(bx - th * 0.12, y - th * 0.45), (bx + k * th * 0.3, y - th * 0.95), (bx + th * 0.12, y - th * 0.45)],
+                          rp[0] if k > 0 else rp[1])
             else:
                 tuft(dr, xx, y, th, rp, rng=rng, s=s)
             out += 1

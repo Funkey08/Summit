@@ -185,7 +185,7 @@ def turf_life(img, lab, R, tod, s, seed=31):
     tm[: int(0.63 * H)] = False
     if pmask.any():                                       # keep the walkers' path clear of tufts
         tm &= ~ndi.binary_dilation(pmask, iterations=int(4 * s))
-    D.turf_texture(img, tm, B["turf"], 0.60 * H, H, seed=seed, density=0.22 if tod != "night" else 0.2,
+    D.turf_texture(img, tm, B["turf"], 0.60 * H, H, seed=seed, density=0.16 if tod != "night" else 0.14, clumps=True,
                    flowers=B["flowers"] or None, shrubs=B["shrub"], sun=SUN)
     dr = ImageDraw.Draw(img)
     for ci in rng.choice(len(ys), size=min(6, len(ys)), replace=False):
