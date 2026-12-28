@@ -15,22 +15,27 @@ def shore_rows(wat):
     return top
 
 
-def waterline(layer, wat, lit_ink, dark_ink, seed=3, calm=0.35):
-    """A BROKEN waterline: short sky-lit runs and the shore's dark reflection elsewhere (never one ruled line).
-    Runs are >= 6 app px long, 2 app px tall; `calm` = share of the shore that gets a lit run."""
+def waterline(layer, wat, lit_ink, dark_ink, seed=3, calm=0.35, dark=False):
+    """A BROKEN waterline: a few long sky-lit runs along the far shore (and, with dark=True, the shore's dark
+    reflection between them). Runs 20-90 app px long, 2 app px tall, separated by 30-160 px: never a dashed rule.
+    `calm` = chance that a run is drawn at all."""
     rng = np.random.default_rng(seed)
     s = grain.scale_of(layer)
     dr = ImageDraw.Draw(layer)
     top = shore_rows(wat)
     W = len(top)
-    x = 0
+    x = int(rng.uniform(0, 60) * s)
     while x < W:
-        run = int(rng.uniform(6, 40) * s)
-        if top[x] >= 0:
-            ink = lit_ink if rng.random() < calm else dark_ink
+        run = int(rng.uniform(20, 90) * s)
+        if top[x] >= 0 and rng.random() < calm:
+            seg = top[x:min(W, x + run)]
+            if (seg >= 0).all() and seg.max() - seg.min() <= 2 * s:     # only along a level stretch of shore
+                y = int(np.median(seg)) + 1
+                dr.rectangle([x, y, min(W - 1, x + run), y + 2 * s - 1], fill=tuple(lit_ink) + (255,))
+        elif top[x] >= 0 and dark:
             y = top[x] + 1
-            dr.rectangle([x, y, min(W - 1, x + run), y + 2 * s - 1], fill=tuple(ink) + (255,))
-        x += run + int(rng.uniform(4, 30) * s)
+            dr.rectangle([x, y, min(W - 1, x + run), y + 2 * s - 1], fill=tuple(dark_ink) + (255,))
+        x += run + int(rng.uniform(30, 160) * s)
 
 
 def glints(layer, wat, centre_x, colour, n=40, spread=0.12, seed=5, depth=(0.0, 1.0)):

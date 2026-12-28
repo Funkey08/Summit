@@ -55,7 +55,10 @@ class Motion:
                 "size": list(self.size) if self.size else None, "items": self.items}
 
     def save(self, out_dir, scale_to=None):
-        """Write the manifest; with TERRAIN_LAYERS=1 also each layer as PNG (resized to `scale_to`)."""
+        """Write the manifest; with TERRAIN_LAYERS=1 also each layer as PNG (resized to `scale_to`).
+        Skipped while trail_export.py replays the scene (TRAIL_CAPTURE=1), which renders the noon only."""
+        if os.environ.get("TRAIL_CAPTURE") == "1":
+            return None
         os.makedirs(out_dir, exist_ok=True)
         man = self.manifest()
         if scale_to and self.size and tuple(scale_to) != tuple(self.size):

@@ -50,18 +50,29 @@ def cloud_belt(layer, x0, x1, base, lift, inks, sun="left", seed=1, lobe=40.0, a
 
 def banner(layer, summit_xy, length, height, inks, toward="right", seed=1):
     """A banner cloud streaming from a summit (Matterhorn, Everest): lobes shrinking and thinning downwind."""
+    # ONE tapering mass (separate puffs read as a string of beads): a lobed top envelope, a flatter underside,
+    # thick at the summit and thinning downwind, the underside in the shade ink, a lit crescent on the top lobes
     rng = np.random.default_rng(seed)
     s = grain.scale_of(layer)
     dr = ImageDraw.Draw(layer)
     sx, sy = summit_xy
     d = 1 if toward == "right" else -1
-    n = 9
-    for i in range(n):
-        t = i / (n - 1)
-        r = height * s * (1 - 0.65 * t) * rng.uniform(0.8, 1.1)
-        cx = sx + d * length * s * t
-        cy = sy + height * s * (0.2 + 0.5 * t)
-        dr.ellipse([cx - r * 1.5, cy - r, cx + r * 1.5, cy + r * 0.6], fill=tuple(inks[1]) + (int(235 - 120 * t),))
+    n = 60
+    t = np.linspace(0, 1, n)
+    hh = height * s * (1 - t) ** 0.8 * (0.35 + 0.65 * np.minimum(1, t * 8))
+    lobes = 0.25 * np.abs(np.sin(t * np.pi * rng.uniform(4.5, 6.5) + rng.uniform(0, 3)))
+    top = sy - hh * (0.75 + lobes) + height * s * 0.9 * t
+    bot = sy + hh * 0.45 + height * s * 0.9 * t + height * s * 0.15 * t
+    xs = sx + d * length * s * t
+    poly = [(float(x), float(y)) for x, y in zip(xs, top)] + [(float(x), float(y)) for x, y in zip(xs[::-1], bot[::-1])]
+    dr.polygon(poly, fill=tuple(inks[0]) + (255,))
+    mid = top + (bot - top) * 0.55
+    poly2 = [(float(x), float(y)) for x, y in zip(xs, top)] + [(float(x), float(y)) for x, y in zip(xs[::-1], mid[::-1])]
+    dr.polygon(poly2, fill=tuple(inks[1]) + (255,))
+    lit = top + (bot - top) * 0.22
+    k = int(n * 0.7)
+    poly3 = [(float(x), float(y)) for x, y in zip(xs[:k], top[:k])] + [(float(x), float(y)) for x, y in zip(xs[:k][::-1], lit[:k][::-1])]
+    dr.polygon(poly3, fill=tuple(inks[2]) + (255,))
 
 
 def stars(layer, sky_mask, n, colour, seed=11, top=0.75):
