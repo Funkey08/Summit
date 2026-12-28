@@ -20,6 +20,8 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import Svg, path, smooth_path, stars, rasterise, cloud_mass, OUT  # noqa: E402
 from denali import flutes  # noqa: E402
+import galib as g  # noqa: E402
+from andes_marks import mo, mc  # noqa: E402
 
 PEAK = "aconcagua"
 SXR, SYR, K = 392.0, 211.0, 1.7   # summit in ref-1 px, scale to the design frame
@@ -99,6 +101,49 @@ PAL = {
 }
 
 
+# c2: on galib. Every scene colour is a step of a named, hue-shifted galib ramp (STYLE.md 2): the ramp is built
+# with galib.ramp_from around the photo colour (the c1 hand inks above are kept only as the ramps' mid colours),
+# and each drawing key reads one step of it.
+RAMPS = {  # galib ramp: (mid key in PAL, {drawing key: step})
+    "rock": ("rock", dict(rock_lit=0, rock=1, rock_sh=2, crag_sh=3)),
+    "granite": ("rock_lo", dict(rock_lo=1, crag=2)),
+    "slate": ("wr", dict(wr=1, wr_sh=2)),
+    "earth": ("wl", dict(wl=1, wl_sh=2, wr_front=1, wr_front_sh=2)),
+    "roof": ("wl_band", dict(wl_band=1, rust_stone=1, wr_rust=2, pack2=2, roof=3)),
+    "thatch": ("terr", dict(terr=1, terr2=2)),
+    "sand": ("floor", dict(floor=1)),
+    "stone": ("stone", dict(moraine=1, stone=1, floor2=1, stone_sh=3)),
+    "meadow": ("vega", dict(vega=1, vega_sh=2)),
+    "hill": ("gold", dict(gold=1, gold_sh=2)),
+    "broadleaf": ("cush", dict(cush=1, cush_sh=2)),
+    "wall": ("hut", dict(belly=0, hut=1, hut_sh=2)),
+    "wood": ("wood", dict(wood=1, wood_sh=2, mule=3)),
+    "palm": ("guan", dict(guan=1, guan_sh=2)),
+    "tin": ("pack", dict(pack=0)),
+}
+
+
+def inks(mode):
+    """-> (galib Palette, the drawing-key dict) for one time of day."""
+    old = PAL[mode]
+    over = {}
+    for ramp, (mid, _) in RAMPS.items():
+        over[ramp] = g.ramp_from(old[mid], n=len(g._BASE[mode][ramp]), spread={"night": 0.22, "dawn": 0.32}.get(mode, 0.42))
+    if mode != "night":
+        over.update(flag_blue="#74acdf", flag_yellow="#f6b40e")
+    P = g.palette(mode, **over)
+    c = {}
+    for ramp, (_, keys) in RAMPS.items():
+        for k, st in keys.items():
+            c[k] = P.ink(ramp, st)
+    c.update(snow=P.ink("snow", 0), snow_sh=P.ink("snow", 2), cloud=P.ink("cloud", 0), cloud_sh=P.ink("cloud", 2),
+             river=P.ink("ice", 0), water_top=P.ink("water", 1), water_bot=P.ink("water", 2),
+             mirror_tint=P.ink("water", 2), mirror_a=old["mirror_a"], win=P["win"], condor=P["bird"],
+             condor_w=P.ink("cloud", 0), flag_b=P["flag_blue"], flag_w=P["flag_white"], sun=P["flag_yellow"],
+             moon=old["moon"], lamp=P["lamp"] if P.night else None)
+    return P, c
+
+
 def massif(s, c):
     """The south face: violet-grey rock shaded flute by flute (morning light from the right), a crest crust of snow,
     the big slanting snowfield left of the summit, the hanging glacier right, ice ledges lower down."""
@@ -111,6 +156,23 @@ def massif(s, c):
     lo = [(x, 470 + 30 * math.sin(x / 140.0) + 0.04 * abs(x - SX)) for x in range(-20, 1641, 60)]
     s.p(smooth_path(lo, close=False) + f" L1620,{FOOT + 40} L-20,{FOOT + 40} Z", c["rock_lo"])
     flutes(s, crest, SX, SY, FOOT, dict(snow_shade=c["rock_sh"], snow=c["rock"]), random.Random(11))
+    # c2: the lower face's ribbed structure (ref-1/ref-4): broad buttresses pointing UP from the moraine, each a
+    # lit east plane (light from the right) and a narrower shaded west plane, zigzag outer edges, their feet hidden
+    # in the moraine; bays of the plain lower-face ink between them (never streaks, never panels ending mid-face)
+    rbt = random.Random(41)
+    for ax, ay, wl, wr_, lean in [(470, 500, 60, 150, -30), (690, 470, 70, 170, 0), (900, 456, 60, 150, 20),
+                                  (1120, 480, 60, 160, 40)]:
+        foot = FOOT + 30
+        ts = (0, 0.25, 0.5, 0.75, 1)
+        ridge_pts = [(ax + lean * t + rbt.uniform(-4, 4) * (0 < t < 1), ay + (foot - ay) * t) for t in ts]
+        # blunt asymmetric shoulder on top (long gentle rise on the lit side, short drop on the shade side):
+        # pointed apexes read as pyramids
+        lit_edge = [(px + 34 + (wr_ - 34) * t ** 0.8 + rbt.uniform(-6, 6) * (0 < t < 1), py + 10 + 14 * t)
+                    for (px, py), t in zip(ridge_pts, ts)]
+        sh_edge = [(px - 12 - (wl - 12) * t ** 0.8 + rbt.uniform(-5, 5) * (0 < t < 1), py + 8 + 10 * t)
+                   for (px, py), t in zip(ridge_pts, ts)]
+        s.p(path(ridge_pts + lit_edge[::-1]), c["rock"])
+        s.p(path(ridge_pts + sh_edge[::-1]), c["crag"])
     # (c1 drafts: separate lit rib planes ending mid-face read as hanging panels; dropped)
     r = random.Random(5)
     # the crest crust: deeper under the summit, thin on the wings, ragged blunt lower edge
@@ -282,7 +344,7 @@ def floor(s, c):
 
 def mules(s, c, show):
     """The arrieros' mule train on the trail to Confluencia (motion: walks along the valley floor)."""
-    s.add('<g id="motion-mules">')
+    mo(s, "mules")
     if show:
         for k in range(5):
             x, y = 790 + k * 22, 786 - k * 4
@@ -294,7 +356,7 @@ def mules(s, c, show):
             else:  # the arriero riding in front, red poncho
                 s.p(path([(x - 1, y - 18), (x + 4, y - 18), (x + 6, y - 10), (x - 3, y - 10)]), c["pack2"])
                 s.circle(x + 1.5, y - 21, 2.6, c["mule"])
-    s.add("</g>")
+    mc(s)
 
 
 def lagoon(s, c, massif_svg):
@@ -314,23 +376,21 @@ def lagoon(s, c, massif_svg):
     s.add(f'<g clip-path="url(#{cid})"><g transform="translate(0,{wy - 40}) scale(1,{-kq}) translate(0,{-FOOT})">'
           f'{massif_svg}</g><rect x="0" y="840" width="1600" height="100" fill="{c["mirror_tint"]}" '
           f'fill-opacity="{c["mirror_a"]}"/></g>')
-    # a far-shore vega lip over the water's edge
-    s.p(smooth_path([(120, 862), (260, 853), (400, 852), (520, 854), (640, 861), (520, 858), (400, 857),
-                     (260, 858)]), c["vega_sh"])
-    s.add('<g id="motion-glints">')
+    # (c2: the far-shore vega lip left slivers along the waterline; the vega rim alone carries the shore)
+    mo(s, "glints")
     r = random.Random(9)
     for _ in range(14):
         x, y = r.uniform(150, 620), r.uniform(850, 905)
         ln = r.uniform(8, 22)
         s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - 1.2:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + 0.8:.1f} "
             f"{x - ln / 2:.1f},{y:.1f} Z", "#ffffff" if not c["moon"] else "#f4e6b0", 'fill-opacity="0.55"')
-    s.add("</g>")
+    mc(s)
 
 
 def tussock(s, x, y, h, c, r):
     """A coiron tussock as ONE spiky fan silhouette (blade tips and valleys in one outline, so the near band
     carries no swarm of tiny blade shapes, STYLE 6), its left/lower part in shade (light from the right)."""
-    n = max(5, min(9, int(h / 6)))  # teeth >= ~5 app px wide (STYLE 6 grain)
+    n = max(4, min(6, int(h / 9)))  # teeth >= ~5 app px wide (STYLE 6 grain)
     w = h * 1.0
     # a sunburst dome: blade tips and valleys alternating round a half-circle fan from the base (a poster tuft,
     # not a pot), squashed a little so the tuft is wider than tall
@@ -378,12 +438,12 @@ def foreground(s, c, H):
             continue  # the lagoon
         if y > 896 * H / 1025 and 220 < x < 1380:
             continue  # STYLE 3: the calm foot under the app's plan line
-        h = 10 + (y - 860) * 0.4
+        h = 24 + (y - 860) * 0.5  # c2: fewer, bigger clumps (small shapes 176 > 125)
         # spaced, never piled: overlapping tussocks leave tiny lit/shade slivers (check.py small shapes)
         if any(abs(x - x2) < (h + h2) * 0.5 and abs(y - y2) < (h + h2) * 0.42 for y2, x2, h2 in items):
             continue
         items.append((y, x, h))
-        if len(items) >= 80:
+        if len(items) >= 38:
             break
     for y, x, h in sorted(items):
         kind = r.random()
@@ -414,17 +474,17 @@ def hut(s, c):
         s.rect(x + 46 + k * 16, y + 3, 2, 6, c["wood_sh"])
     # flag pole and flag (light blue / white / light blue, the gold Sun of May)
     s.rect(x + 54, y - 96, 2.4, 96, c["wood_sh"])
-    s.add('<g id="motion-flag">')
+    mo(s, "flag")
     fx, fy, fw, fh = x + 56.4, y - 95, 40, 24
     s.rect(fx, fy, fw, fh, c["flag_b"])
     s.rect(fx, fy + fh / 3, fw, fh / 3, c["flag_w"])
     s.circle(fx + fw / 2, fy + fh / 2, 3.0, c["sun"])
-    s.add("</g>")
+    mc(s)
 
 
 def fence_sign(s, c):
     """Log-rail fence along the lookout and the carved park sign (no lettering)."""
-    for k, (x0, x1, y0, y1) in enumerate([(1060, 1620, 896, 870)]):
+    for k, (x0, x1, y0, y1) in enumerate([(1380, 1620, 880, 870)]):
         for px in range(int(x0), int(x1), 92):
             py = y0 + (y1 - y0) * (px - x0) / (x1 - x0)
             s.rect(px - 4, py - 46, 8, 52, c["wood_sh"])
@@ -473,7 +533,7 @@ def guanaco(s, x, y, h, c, facing=1, grazing=False):
 
 
 def condor(s, x, y, w, c):
-    s.add('<g id="motion-condor">')
+    mo(s, "condor")
     s.p(path([(x - w / 2, y + w * 0.06), (x - w * 0.3, y - w * 0.05), (x - w * 0.06, y), (x, y - w * 0.03),
               (x + w * 0.06, y), (x + w * 0.3, y - w * 0.05), (x + w / 2, y + w * 0.06), (x + w * 0.3, y + w * 0.04),
               (x + w * 0.05, y + w * 0.08), (x, y + w * 0.12), (x - w * 0.05, y + w * 0.08), (x - w * 0.3, y + w * 0.04)]),
@@ -481,21 +541,20 @@ def condor(s, x, y, w, c):
     for sg in (-1, 1):
         s.p(path([(x + sg * w * 0.1, y + w * 0.02), (x + sg * w * 0.28, y - w * 0.02), (x + sg * w * 0.3, y + w * 0.015),
                   (x + sg * w * 0.12, y + w * 0.05)]), c["condor_w"])
-    s.add("</g>")
+    mc(s)
 
 
 def build(mode, W, H):
-    c = PAL[mode]
+    P, c = inks(mode)
     s = Svg(W, H)
-    s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 700))
+    g.sky(s, P, horizon=700)
     if c["moon"]:
         mx, my = c["moon"]
-        s.add('<g id="motion-stars">')
+        mo(s, "stars")
         stars(s, random.Random(47), 260, 520, avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or
-              (360 < x < 1600 and y > crest(x) - 6))
-        s.add("</g>")
-        s.circle(mx, my, 130, s.rgrad([(0, "#c9c3ef", 0.32), (1, "#c9c3ef", 0)], mx, my, 130))
-        s.circle(mx, my, 40, "#fbf3d6")
+              (360 < x < 1600 and y > crest(x) - 6) or (g.in_title(x, y, W, H) and int(x * 7 + y * 13) % 5 < 3))
+        mc(s)
+        g.moon(s, P, mx, my, r=40, crescent=False)
     m0 = s.mark()
     massif(s, c)
     massif_svg = s.since(m0)
@@ -518,34 +577,22 @@ def build(mode, W, H):
     guanaco(s, 1300, 888, 84, c, facing=1, grazing=True)
     guanaco(s, 930, 884, 50, c, facing=-1)
     if c["lamp"]:
-        s.add('<g id="motion-windows">')
-        s.circle(124, 830, 60, s.rgrad([(0, c["lamp"], 0.3), (1, c["lamp"], 0)], 124, 830, 60))
+        mo(s, "windows")
+        g.glow(s, 124, 826, 26, c["lamp"], 0.3, steps=2)
         # the arrieros' camp up the valley floor (Confluencia direction): three lit tents
-        s.circle(1060, 748, 34, s.rgrad([(0, c["lamp"], 0.28), (1, c["lamp"], 0)], 1060, 748, 34))
+        g.glow(s, 1060, 748, 20, c["lamp"], 0.28, steps=2)
         for tx, ty in ((1048, 750), (1062, 746), (1075, 751)):
             s.p(path([(tx - 5, ty), (tx, ty - 6), (tx + 5, ty)]), c["lamp"])
-        s.add("</g>")
+        mc(s)
     return s.text()
 
 
 def render():
-    import time
-    os.makedirs(f"{OUT}/wallpaper", exist_ok=True)
-    jobs = [("noon", 1600, 1025, 1280, 820, f"{OUT}/{PEAK}-h12.00-app.png"),
-            ("noon", 1600, 1025, 2560, 1640, f"{OUT}/{PEAK}-h12.00-app@2x.png"),
-            ("night", 1600, 1025, 1280, 820, f"{OUT}/{PEAK}-h21.00-app.png"),
-            ("night", 1600, 1025, 2560, 1640, f"{OUT}/{PEAK}-h21.00-app@2x.png"),
-            ("dawn", 1600, 1025, 1280, 820, f"{OUT}/{PEAK}-h06.00-app.png"),
-            ("dawn", 1600, 1025, 2560, 1640, f"{OUT}/{PEAK}-h06.00-app@2x.png"),
-            ("dawn", 1600, 1000, 2560, 1600, f"{OUT}/wallpaper/{PEAK}.png")]
-    only = sys.argv[1] if len(sys.argv) > 1 else None
-    for mode, vw, vh, ow, oh, out in jobs:
-        if only and mode != only:
-            continue
-        t = time.time()
-        svg = build(mode, vw, vh)
-        rasterise(svg, vw, vh, ow, oh, out)
-        print(f"{out}  {time.time() - t:.1f}s")
+    if not os.environ.get("GA_OUT"):
+        sys.exit("export GA_OUT first")
+    hours = (sys.argv[1],) if len(sys.argv) > 1 else ("noon", "night", "dawn")
+    g.render_set(build, PEAK, hours=hours, wall_mode="dawn" if len(hours) > 1 else None,
+                 out=os.environ["GA_OUT"], layers=True)
 
 
 if __name__ == "__main__":
