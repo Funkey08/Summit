@@ -266,12 +266,20 @@ def build(mode, W, H):
             kr.crevasse_field(s, x0 - ln * ang * 0.55 - 30, y0 + ln * 0.5, 60, 40, deep_sh, 80 + k, rows=2, bow=0.08,
                               lean=-ang, thick=(1.8, 2.6))
     s.add("</g>")
+    # c3 polish (2x: the three cleaver shadows were smooth sausages with round drip feet): each is now an angular
+    # stepped shadow widening downhill from the crest, with a blunt slanting foot
+    rsh = random.Random(31)
     for (cx0, ln, ang, w0) in [(sx + 150, 170, 0.55, 26), (sx + 330, 150, 0.6, 30), (sx + 520, 120, 0.5, 24)]:
         cy0 = cf(cx0) + 2
-        ex, ey = cx0 + ln * ang, cy0 + ln
-        s.p(smooth_path([(cx0 - 3, cy0 - 4), (cx0 + 5, cy0 - 2), (cx0 + ln * ang * 0.5 + 4, cy0 + ln * 0.5),
-                         (ex + w0 * 0.3, ey), (ex - w0, ey + 4), (cx0 + ln * ang * 0.45 - w0 * 0.55, cy0 + ln * 0.55)]),
-            c["snow_shade"])
+        Lp, Rp = [], []
+        for i in range(9):
+            t = i / 8.0
+            px_, py_ = cx0 + ln * ang * t, cy0 + ln * t
+            w = 3 + w0 * t ** 0.8
+            Lp.append((px_ - w * 0.55 - rsh.uniform(0, 5) * (i % 2), py_ + 2))
+            Rp.append((px_ + w * 0.45 + rsh.uniform(0, 4) * ((i + 1) % 2), py_ - 2))
+        foot = [(Rp[-1][0] - w0 * 0.1, Rp[-1][1] + w0 * 0.35), (Lp[-1][0] + w0 * 0.3, Lp[-1][1] + w0 * 0.55)]
+        s.p(path(Lp + foot[::-1] + Rp[::-1]), c["snow_shade"])
     # g-details-b-rainier: glacier grain (ref-1): crevasse bands bowed downhill across each tongue (paler on the
     # lit snow, deeper on the shaded west flank), and the Nisqually ice fall as stepped serac rows
     I_ice = dict(crev=c["snow_shade"], crev2=kr.galib.mix(c["snow_shade"], c["rock"], 0.3), ser=c["snow"],
@@ -284,7 +292,7 @@ def build(mode, W, H):
         kr.crevasse_field(s, fx + lean * 0.3, cyy, fw * 2.3, 70, I_ice["crev2"] if shaded else I_ice["crev"], 40 + i,
                           rows=3 + i % 2, bow=0.1 + 0.03 * (i % 3), lean=lean / 120.0)
     for (ox, oy, w_, h_, sd) in [(-60, 70, 120, 46, 1), (95, 60, 90, 40, 2), (250, 96, 130, 52, 3), (-260, 120, 150, 60, 4),
-                                 (430, 120, 110, 44, 5)]:
+                                 (430, 120, 110, 44, 5), (640, 95, 120, 40, 6), (560, 40, 90, 30, 7)]:
         x_ = sx + ox
         kr.crevasse_field(s, x_, cf(x_) + oy, w_, h_, I_ice["crev2"] if ox < -100 else I_ice["crev"], 60 + sd,
                           rows=2 + sd % 2, bow=0.08, lean=(x_ - sx) / 900.0, thick=(2.0, 3.0))
@@ -302,6 +310,12 @@ def build(mode, W, H):
         left_e.append((px - w * 0.7 + rg.uniform(-3, 3), py + rg.uniform(-3, 3)))
         right_e.append((px + w + rg.uniform(-3, 3), py - 4 + rg.uniform(-3, 3)))
     s.p(path(left_e + right_e[::-1]), c["rock2"])
+    # c3 polish: Gibraltar Rock's sun-side face (a paler rock plane along its right edge) and two snow ledges
+    midl = [((a[0] + b[0]) / 2 + 1, (a[1] + b[1]) / 2) for a, b in zip(left_e, right_e)]
+    s.p(path(midl[1:-1] + right_e[-2:0:-1]), c["rock"])
+    for k in (3, 5):
+        (lx_, ly_), (rx_, ry_) = left_e[k], right_e[k]
+        s.p(path([(lx_ + 1, ly_), (rx_ - 1, ry_ + 1), (rx_ - 3, ry_ + 4), (lx_ + 3, ly_ + 3)]), c["snow_shade"])
     for (ox, oy, ln) in []:  # c8: the two small outcrops read as floating slashes in the snow; dropped
         px0, py0 = gx + ox, cf(gx + ox) + oy
         s.p(path([(px0, py0), (px0 + 8, py0 - 3), (px0 + ln * 0.5 + 5, py0 + ln * 0.6), (px0 + ln * 0.45 + 1, py0 + ln),
