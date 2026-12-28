@@ -254,7 +254,7 @@ def build(mode, W, H):
             s.p(path([(x_, y_ + 3) for x_, y_ in sn]), MO["snow2"])
             s.p(path(sn), MO["snow"])
     # a second, nearer row of short low spurs (smaller, darker, uneven spacing) breaks the even rhythm of the ridges
-    MO2 = dict(noon=("#6c6d8c", "#3c4468"), night=("#262a5e", "#141740"), dawn=("#7c6080", "#3e3870"))[mode]
+    MO2 = dict(noon=("#8a8aa6", "#3c4468"), night=("#262a5e", "#141740"), dawn=("#7c6080", "#3e3870"))[mode]
     for (xt, yt, L) in [(250, 728, 90), (470, 736, 120), (760, 724, 70), (980, 738, 140), (1180, 730, 85), (1480, 734, 110)]:
         hh_ = WATER + 6 - yt
         crest = [(xt, yt), (xt + L * 0.25, yt + hh_ * 0.2), (xt + L * 0.6, yt + hh_ * 0.6), (xt + L, WATER + 6)]
