@@ -578,9 +578,9 @@ def build(mode, W, H):
     guanaco(s, 930, 884, 50, c, facing=-1)
     if c["lamp"]:
         mo(s, "windows")
-        s.circle(124, 830, 60, s.rgrad([(0, c["lamp"], 0.3), (1, c["lamp"], 0)], 124, 830, 60))
+        g.glow(s, 124, 826, 26, c["lamp"], 0.3, steps=2)
         # the arrieros' camp up the valley floor (Confluencia direction): three lit tents
-        s.circle(1060, 748, 34, s.rgrad([(0, c["lamp"], 0.28), (1, c["lamp"], 0)], 1060, 748, 34))
+        g.glow(s, 1060, 748, 20, c["lamp"], 0.28, steps=2)
         for tx, ty in ((1048, 750), (1062, 746), (1075, 751)):
             s.p(path([(tx - 5, ty), (tx, ty - 6), (tx + 5, ty)]), c["lamp"])
         mc(s)

@@ -526,7 +526,7 @@ def build(mode, W, H):
         # Refugio Jose Rivas (4,864 m) lit on the north face, and climbers' headlamps leaving for the summit
         mo(s, "headlamps")
         rx, ry = SX - 30, 500
-        s.circle(rx, ry, 26, s.rgrad([(0, c["lamp"], 0.45), (1, c["lamp"], 0)], rx, ry, 26))
+        g.glow(s, rx, ry, 16, c["lamp"], 0.4, steps=2)
         s.rect(rx - 5, ry - 4, 10, 6, c["lamp"])
         for k, (hx, hy) in enumerate([(SX - 22, 470), (SX - 34, 448), (SX - 18, 430)]):
             s.circle(hx, hy, 1.8, "#fff2c0")
@@ -541,7 +541,7 @@ def build(mode, W, H):
     horse(s, 1200, 900, 92, c, facing=-1, rider=True)
     if c["lamp"]:
         mo(s, "windows")
-        s.circle(421, 706, 40, s.rgrad([(0, c["lamp"], 0.35), (1, c["lamp"], 0)], 421, 706, 40))
+        g.glow(s, 421, 704, 18, c["lamp"], 0.35, steps=2)
         s.rect(417, 700, 8, 8, c["lamp"])
         mc(s)
     return s.text()
