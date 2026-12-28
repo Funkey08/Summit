@@ -124,8 +124,8 @@ def build(mode, W, H):
     # ---- forested ridges framing both sides: blue pine and fir, golden larch stands (October)
     left_top = lambda x: 560 + 0.22 * x + 18 * math.sin(x / 70.0)  # noqa: E731
     right_top = lambda x: 690 - 0.18 * (x - 1100) + 10 * math.sin(x / 50.0)  # noqa: E731
-    g.forest_band(s, P, 1060, 1620, right_top, lambda x: 1030, seed=12, step=1, light=lt, gullies=0, width=(18, 26), height=(18, 34), gap=(30, 80), lit_min=26)
-    g.forest_band(s, P, -10, 640, left_top, lambda x: 1030, seed=4, step=1, light=lt, gullies=0, width=(18, 26), height=(18, 34), gap=(30, 80), lit_min=26)
+    g.forest_band(s, P, 1060, 1620, right_top, lambda x: 1030, seed=12, step=1, light=lt, gullies=0, width=(16, 30), height=(16, 52), group=(5, 11), gap=(6, 30), lit_min=26)  # c5
+    g.forest_band(s, P, -10, 640, left_top, lambda x: 1030, seed=4, step=1, light=lt, gullies=0, width=(16, 30), height=(16, 52), group=(5, 11), gap=(6, 30), lit_min=26)  # c5
     # (c4: the two copied larch pairs dropped -- the busiest-scene outlier; the forest bands carry the sides)
     # Ribung Gompa on its forested hill just west of the village, the peak behind (ref-2): the hero landmark
     hill = [(560, 800), (640, 740), (720, 716), (800, 720), (880, 760), (920, 800)]
