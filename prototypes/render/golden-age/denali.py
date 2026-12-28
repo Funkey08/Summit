@@ -373,13 +373,40 @@ def build(mode, W, H):
         moon_path(s, 1250, WATER + 10, WATER + 150, 18, 60, c["streak"], 0.6, random.Random(97))
         s.rect(466, WATER + 6, 8, 1.6, c["lamp"], 'fill-opacity="0.7"')
     # ---- near bank: a low tussocky sedge shore in the bottom-left corner with fireweed gone to seed
-    bk = [(-10, 930), (180, 950), (360, 985), (470, H + 10)]
+    # eve c4 (lead: the near bank was a small corner over a lake that filled the lower half): a wider shore sweeping
+    # in from the left with clumps of autumn dwarf willow on it, a few shore stones, sedge and fireweed
+    bk = [(-10, 878), (200, 892), (420, 922), (600, 962), (720, H + 10)]
+
+    def bank_top(x):
+        for (xa, ya), (xb, yb_) in zip(bk, bk[1:]):
+            if xa <= x <= xb:
+                return ya + (yb_ - ya) * (x - xa) / (xb - xa)
+        return H + 10
     s.p(smooth_path(bk, close=False) + f" L-10,{H + 10} Z", c["bank"])
-    s.p(smooth_path([(-10, 975), (200, 990), (330, H + 10)], close=False) + f" L-10,{H + 10} Z", c["bank2"])
+    s.p(smooth_path([(-10, 950), (260, 968), (520, H + 10)], close=False) + f" L-10,{H + 10} Z", c["bank2"])
+    # shore stones at the water's edge (flat, half sunk)
+    for (x, w) in [(470, 16), (512, 10), (560, 22), (640, 12)]:
+        y = bank_top(x) + 3
+        s.p(path([(x - w, y + 2), (x - w * 0.7, y - w * 0.45), (x + w * 0.4, y - w * 0.55), (x + w, y + 2)]), c["bank2"])
+    # dwarf willow clumps: bumpy-topped low masses, flat feet on the bank, lit top-left, shade below
+    wr = random.Random(57)
+    for (x0, w, hgt, col) in [(40, 150, 46, "gold"), (230, 110, 36, "sedge"), (330, 90, 30, "gold"), (150, 70, 26, "red")]:
+        yb = bank_top(x0 + w / 2) + 14
+        top = []
+        n = 14
+        for k in range(n + 1):
+            u = k / n
+            env = math.sin(math.pi * u) ** 0.45
+            lobe = 0.82 + 0.18 * (k % 2) + wr.uniform(-0.08, 0.08)  # small twiggy lobes, not one smooth dome
+            top.append((x0 + w * u, yb - hgt * env * lobe))
+        s.p(path([(x0, yb)] + top + [(x0 + w, yb)]), c[col])
+        sh = [(x0 + w * k / 10, yb - hgt * (0.28 + 0.08 * math.sin(k * 1.9)) * math.sin(math.pi * k / 10) ** 0.45)
+              for k in range(11)]
+        s.p(path(sh + [(x0 + w, yb), (x0, yb)]), c["tundra"])  # the shaded lower stems, one solid tone
     gr = random.Random(31)
     for _ in range(46):
-        x = gr.uniform(0, 400)
-        yb = 940 + x * 0.22 + gr.uniform(4, 40)
+        x = gr.uniform(0, 560)
+        yb = bank_top(x) + gr.uniform(10, 46)
         if yb > H:
             continue
         h = gr.uniform(16, 40)
@@ -387,8 +414,8 @@ def build(mode, W, H):
         col = c["sedge"] if gr.random() < 0.6 else c["gold"]
         s.p(path([(x - 1.3, yb), (x + lean, yb - h), (x + 1.3, yb)]), col)
     for _ in range(14):  # fireweed stems with red tops (late August); eve c3: a fuller stand
-        x = gr.uniform(30, 330)
-        yb = 950 + x * 0.22 + gr.uniform(10, 30)
+        x = gr.uniform(30, 480)
+        yb = bank_top(x) + gr.uniform(24, 50)
         h = gr.uniform(50, 80)
         s.rect(x - 1, yb - h, 2, h, c["bank2"])
         s.p(smooth_path([(x - 4, yb - h + 18), (x, yb - h - 4), (x + 4, yb - h + 18)]), c["red"])
