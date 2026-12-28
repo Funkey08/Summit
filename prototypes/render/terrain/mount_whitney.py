@@ -97,24 +97,30 @@ DAWN = dict(day_style("dusk"),
 
 # ------------------------------------------------------------------ the near desert
 def boulder_pile(dr, cx, yb, w, h, ramp, varnish, rng, s, night_=False):
-    """A pile of rounded, weathered granite blocks (Alabama Hills): stacked domes and pillows, each with a lit left
-    side, a shaded right side in the varnish tone and a dark crack between blocks; never angular."""
+    """A pile of rounded, weathered granite blocks (Alabama Hills, ref-2/4/6): a few big base blocks and smaller
+    pillows on top, each a matte two-tone body (shade ink, lit body shifted toward the sun) over a varnish crack
+    line along its lower edge; no gloss highlights (those read as fruit), no angular faces."""
     blocks = []
-    n = int(rng.integers(5, 9))
-    for i in range(n):
-        u = rng.uniform(-0.5, 0.5)
-        bw = w * rng.uniform(0.28, 0.48)
-        lvl = (1 - abs(u) * 1.6) * rng.uniform(0.4, 1.0)
-        by = yb - lvl * (h - bw * 0.5)
-        blocks.append((cx + u * w * 0.7, by, bw, bw * rng.uniform(0.55, 0.8)))
-    blocks.sort(key=lambda b: b[1])                         # back (higher) first, front over
+    nb = int(rng.integers(2, 4))                            # base blocks resting on the ground line
+    xs = np.sort(rng.uniform(-0.45, 0.45, nb))
+    for u in xs:
+        bw = w * rng.uniform(0.42, 0.62)
+        bh = bw * rng.uniform(0.38, 0.5)
+        blocks.append((cx + u * w * 0.7, yb, bw, bh))
+    top = yb - max(b[3] for b in blocks) * 0.75
+    for i in range(int(rng.integers(2, 5))):              # pillows stacked on the base, narrowing upward
+        k = i + 1
+        bw = w * rng.uniform(0.22, 0.4) * (1 - 0.12 * k)
+        bh = bw * rng.uniform(0.45, 0.62)
+        u = rng.uniform(-0.3, 0.3) * (1 - 0.15 * k)
+        y = top - (k - 1) * bh * 0.7
+        if yb - y + bh > h:
+            break
+        blocks.append((cx + u * w * 0.7, y, bw, bh))
     for (x, y, bw, bh) in blocks:
-        bh = bh * 0.62                                      # pillows, wider than tall (not balls)
-        # varnish rim (the crack between blocks), shade body offset right, lit body offset left, a lit cap
-        dr.ellipse([x - bw / 2, y - bh, x + bw / 2, y + bh * 0.3], fill=varnish)
-        dr.ellipse([x - bw / 2 + 1.5 * s, y - bh + 1 * s, x + bw / 2 - 1 * s, y + bh * 0.22], fill=ramp[0])
-        dr.ellipse([x - bw / 2 + 1.5 * s, y - bh + 1 * s, x + bw * 0.26, y + bh * 0.12], fill=ramp[1])
-        dr.chord([x - bw / 2 + 1.5 * s, y - bh + 1 * s, x + bw * 0.26, y + bh * 0.12], 180, 300, fill=ramp[2])
+        dr.ellipse([x - bw / 2, y - bh * 1.05, x + bw / 2, y + bh * 0.06 + 1.5 * s], fill=varnish)
+        dr.ellipse([x - bw / 2 + 1 * s, y - bh, x + bw / 2 - 1 * s, y], fill=ramp[0])
+        dr.ellipse([x - bw / 2 + 1 * s, y - bh, x + bw * 0.22, y - bh * 0.16], fill=ramp[1])
 
 
 def sagebrush(dr, x, yb, w, ramp, s):
@@ -291,8 +297,7 @@ def extras(style, mo):
             for bx, by, sp in ((0.30, 0.20, 16), (0.34, 0.24, 12), (0.80, 0.14, 22)):
                 life.bird(lay, bx * W, by * H, sp * s, (30, 28, 34, 255))
             img = mo.mark("ravens_hawk", lay, img, dict(kind="cross", period_s=40, path=dict(dx=0.2)), depth="sky")
-        if is_night and lit_rects:
-            night.glows(img, lit_rects)
+        # (no night.glows on the van: at this size the glow reads as a brown blob; the lit window alone reads)
         return img
     return f
 
