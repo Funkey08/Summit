@@ -579,8 +579,8 @@ struct PlanTicket: View {
             }
             .padding(.bottom, compact ? 7 : 9)
             Rectangle().fill(PlanForm.ink).frame(height: 1).accessibilityHidden(true)
-            FormRow(label: "Task", firm: focus == .task, compact: compact) {
-                // Unfocused, the task prints as text with an ellipsis (a plain field cuts a long
+            FormRow(label: "Task", firm: focus == .task, compact: compact, grows: true) {
+                // Unfocused, the task prints as text (two smaller lines when long; a plain field cuts a long
                 // task mid-letter at the sheet's edge); the field takes over on click or Tab.
                 let printed = focus != .task && !model.task.isEmpty
                 ZStack(alignment: .leading) {
@@ -604,6 +604,8 @@ struct PlanTicket: View {
                                 .lineLimit(2)
                                 .truncationMode(.tail)
                                 .fixedSize(horizontal: false, vertical: true)
+                                // the row grows: air above and below the two lines
+                                .padding(.vertical, 6)
                         }
                             .foregroundStyle(PlanForm.ink)
                             .allowsHitTesting(false)

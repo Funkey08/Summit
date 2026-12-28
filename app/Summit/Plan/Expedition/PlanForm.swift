@@ -78,6 +78,8 @@ struct FormRow<Content: View>: View {
     var compact = false
     /// The label column's width (the permit's single For line uses a narrower one).
     var labelWidth: CGFloat = PlanForm.labelWidth
+    /// The row may grow past the rhythm to fit its content (a two-line task).
+    var grows = false
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -89,7 +91,10 @@ struct FormRow<Content: View>: View {
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(height: compact ? PlanForm.compactRowHeight : PlanForm.rowHeight)
+        // a fixed rhythm; a row that `grows` (the task, when it wraps to two lines) takes the
+        // height its content needs
+        .frame(minHeight: grows ? (compact ? PlanForm.compactRowHeight : PlanForm.rowHeight) : nil)
+        .frame(height: grows ? nil : (compact ? PlanForm.compactRowHeight : PlanForm.rowHeight))
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(firm ? PlanForm.ink : PlanForm.rule)
