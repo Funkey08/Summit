@@ -616,16 +616,25 @@ enum PrintPlacement {
             return Result(dy: f.dy + lift, inks: inks, score: score, gap: f.gap, tuck: f.tuck)
         }
         var best = eval(0)
+        // Small moves only: a big lift (88 pt at 1100x720) put the task and readout on the
+        // mountain's flank, which the mountain-first rule forbids.
+        for lift in stride(from: CGFloat(-8), through: 12, by: 4) where lift != 0 {
+            let r = eval(lift)
+            if r.score > best.score + 0.1 { best = r }
+        }
         if let ceiling {
+            let near = best
             // Calm ground (c-ui-picked cycle 4): a poster never prints over busy foliage, so the
             // block may move anywhere between the window's foot and the title (`ceiling`), off
             // the summit, to the band where its weakest line reads best. Crown-coloured ground
             // under any line and the size of the move cost a little, so a tie stays low. Away
             // from the shoreline fit's own range the block drops its gap/tuck (plain spacing).
+            // A move must lift the weakest line by 0.1 (of its target) or the block stays put.
             func cost(_ r: Result) -> Double {
                 r.score - 3 * crownMax - 0.0004 * Double(abs(r.dy - fit.dy))
             }
-            var bestCost = cost(best)
+            _ = eval(near.dy - fit.dy)
+            var bestCost = cost(near)
             for f in [fit, PrintClearance.Fit()] {
                 let top = spans.map { $0.hi + ($0.group == 2 ? f.gap : 0) - ($0.group >= 1 ? f.tuck : 0) }.max() ?? 240
                 let maxDy = w.height - ceiling - top
@@ -638,13 +647,7 @@ enum PrintPlacement {
                     if c > bestCost + 0.02 { best = r; bestCost = c }
                 }
             }
-        } else {
-            // Small moves only: a big lift (88 pt at 1100x720) put the task and readout on the
-            // mountain's flank, which the mountain-first rule forbids.
-            for lift in stride(from: CGFloat(-8), through: 12, by: 4) where lift != 0 {
-                let r = eval(lift)
-                if r.score > best.score + 0.1 { best = r }
-            }
+            if best.score < near.score + 0.1 { best = near }
         }
         if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
             let line = String(format: "printplaced %@ %dx%d dy=%.0f gap=%.0f tuck=%.0f score=%.2f ceiling=%.0f inks=%@", label, Int(w.width), Int(w.height),
