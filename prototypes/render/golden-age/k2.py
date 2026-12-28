@@ -168,8 +168,37 @@ def build(mode, W, H):
         s.p(smooth_path(lft + rgt[::-1]), col)
 
     # (the outer belts join from the side glaciers below the pyramid's foot, so the three never meet in one point)
-    for (x0, y0, xb, wb, bend, sd) in [(862, 694, 150, 190, -90, 1), (975, 664, 700, 120, 30, 2),
-                                       (1080, 700, 1520, 200, 70, 3)]:
+    # eve c4 (lead: the stripes still converged symmetrically on one point): the belts follow ONE valley centreline
+    # with the Baltoro's S-bend (left below the pyramid, back right toward Concordia), offset from it by uneven
+    # amounts that grow with perspective; the outer belts join from the side glaciers at different distances
+    def clx(t):
+        return 930 - 210 * math.sin(math.pi * t) + 90 * math.sin(2 * math.pi * t)
+    mid_cen = []
+    for (off, wb, sd, ts) in [(-0.95, 150, 1, 0.1), (0.12, 84, 2, 0.0), (1.08, 210, 3, 0.2)]:
+        y0 = 664
+        yb = 990
+        n = 24
+        cen, wd, core, cw = [], [], [], []
+        for k in range(n + 1):
+            t = ts + (1 - ts) * k / n
+            u = k / n
+            spread = 30 + 560 * t ** 1.25
+            x = clx(t) + off * spread + 18 * u * math.sin(u * 7.5 + sd) + (-70 * math.sin(math.pi * u) if sd == 1 else 0)
+            y = y0 + (yb - y0) * t ** 1.6
+            cen.append((x, y))
+            wd.append(3 + wb * t ** 1.3 * (0.85 + 0.25 * math.sin(t * 9 + sd)))
+            core.append((x + wb * 0.26 * t * math.sin(t * 10 + sd * 2), y))
+            cw.append(1.5 + wb * 0.3 * t ** 1.6 * (0.55 + 0.6 * abs(math.sin(t * 8.3 + sd))))
+        if sd == 2:
+            mid_cen = cen
+        belt(cen, wd, deb[0], 40 + sd)
+        belt(core, cw, c["mor"][0], 50 + sd, 0.35)
+        g = random.Random(60 + sd)
+        for _ in range(26):
+            t = g.uniform(0.25, 1.0)
+            k = min(n, int(t * n))
+            stones.append((cen[k][0] + g.uniform(-0.42, 0.42) * wd[k], cen[k][1] + g.uniform(-4, 4), 2 + 9 * t ** 1.4))
+    for (x0, y0, xb, wb, bend, sd) in []:  # eve c3 fan (converged on the pyramid), replaced above
         yb = 990
         n = 22
         cen, wd, core, cw = [], [], [], []
@@ -294,6 +323,7 @@ def build(mode, W, H):
     if mode != "night":
         for (x, y, sc) in [(1020, 930, 1.0), (1068, 924, 0.95), (1120, 918, 0.9), (1172, 914, 0.86)]:
             s.add(f'<g transform="translate({x},{y}) scale({sc})">')
+            s.p(path([(-11, 1), (13, 1), (10, 4), (-8, 4)]), c["rub"][2])  # eve c4: ground shadow seats the porter
             s.p(path([(-6, -34), (6, -34), (8, -12), (-8, -12)]), c["porter"][1])   # kameez
             s.rect(-6, -12, 5, 12, c["porter"][2])
             s.rect(1, -12, 5, 12, c["porter"][2])
@@ -304,7 +334,12 @@ def build(mode, W, H):
             s.add("</g>")
     # a far porter caravan coming up the middle moraine (small with distance; walkers + a pack mule), day only
     if mode != "night":
-        for i, (x, y) in enumerate([(872, 764), (882, 752), (891, 741), (899, 731), (907, 722)]):
+        def _on_mid(y):  # eve c4: the caravan walks on the middle belt's centre wherever the S-bend puts it
+            for (xa, ya), (xb_, yb_) in zip(mid_cen, mid_cen[1:]):
+                if ya <= y <= yb_:
+                    return xa + (xb_ - xa) * (y - ya) / max(1e-6, yb_ - ya)
+            return mid_cen[0][0]
+        for i, (x, y) in enumerate([(_on_mid(yy), yy) for yy in (764, 752, 741, 731, 722)]):
             sc = 0.42 - i * 0.03
             s.add(f'<g transform="translate({x},{y}) scale({sc:.2f})">')
             if i == 2:   # the mule: body, legs, head, load
