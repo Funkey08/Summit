@@ -96,14 +96,22 @@ def render(mode, out, OW, OH):
         mp = path_of(MASSIF + [(1400, HZ), (-104, HZ)])
         cv.drawPath(mp, paint(P['snow']))
         with Clip(cv, mp):
-            # shade planes on the right-hand faces (broad, few), stepped in two tones
-            poly(cv, [(768, 150), (800, 158), (824, 163), (888, 163), (952, 198), (1016, 235), (1112, 283), (1176, 315), (1240, 331), (1352, 307), (1400, 320), (1400, 400), (860, 400), (800, 260)], P['snow_sh'])
-            poly(cv, [(952, 198), (1016, 235), (1112, 283), (1176, 315), (1240, 331), (1352, 307), (1400, 320), (1400, 400), (1000, 400), (980, 300)], P['snow_sh2'])
-            for (a, b, c) in [((312, 246), (424, 267), (380, 340)), ((88, 259), (184, 299), (150, 330)), ((664, 187), (720, 166), (640, 300))]:
-                poly(cv, [a, b, c], P['snow_sh'])
-            # Wickersham-style ribs: a few long low-contrast spurs down the north face
-            for (x0, y0, x1, y1, w) in [(700, 190, 640, 360, 10), (790, 170, 760, 360, 8), (880, 180, 900, 360, 12), (520, 240, 480, 360, 9)]:
-                spoly(cv, [(x0, y0), (x0 + w * 0.4, y0 + 10), (x1 + w, y1), (x1 - w, y1), (x0 - w * 0.4, y0 + 10)], P['snow_sh'])
+            # shade on the right-hand (east) faces as soft stepped planes: each plane hangs from the skyline and its
+            # terminator wanders down along a spur (smooth, no straight wedge edges)
+            sky_pts = [p for p in MASSIF if p[0] >= 768]
+            term1 = [(1400, 400), (900, 400), (872, 352), (846, 318), (838, 280), (816, 238), (800, 200), (782, 168)]
+            cv.drawPath(smooth_path(sky_pts + term1), paint(P['snow_sh']))
+            sky_pts2 = [p for p in MASSIF if p[0] >= 952]
+            term2 = [(1400, 400), (1022, 400), (1008, 352), (994, 300), (984, 262), (968, 226)]
+            cv.drawPath(smooth_path(sky_pts2 + term2), paint(P['snow_sh2'], 0.8))
+            # the lesser summits west of the peak: a soft shade plane on each east slope, run down behind the foothills
+            # (planes that end mid-face read as drips)
+            for top, right, lobe in [((88, 259), (184, 299), [(184, 330), (176, 400), (124, 400), (114, 330), (98, 284)]),
+                                     ((312, 246), (424, 267), [(430, 320), (436, 400), (366, 400), (346, 330), (324, 276)])]:
+                cv.drawPath(smooth_path([top, right] + lobe), paint(P['snow_sh'], 0.85))
+            # Wickersham-style ribs: a few long, blunt, low-contrast flutes down the north face
+            for (x0, y0, x1, y1, w) in [(640, 220, 610, 360, 9), (560, 236, 530, 360, 8), (470, 270, 450, 360, 8)]:
+                spoly(cv, [(x0 - w * 0.5, y0), (x0 + w * 0.5, y0 - 2), (x1 + w, y1), (x1 - w, y1)], P['snow_sh'], 0.6)
             # lower edge of the snow: blunt tongues into the dark foothills
             edge = [(x, SNOW_FOOT - 18 * (0.5 + 0.5 * math.cos(x / 53)) - 12 * max(0, math.sin(x / 131))) for x in range(-110, 1410, 10)]
             poly(cv, edge + [(1410, HZ + 10), (-110, HZ + 10)], P['rock'])
