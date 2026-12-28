@@ -126,13 +126,15 @@ def scene(pr, tod, d):
     belt = []
     brng = random.Random(23)
     x = -10
+    prev = 516.0
     while x < 1620:
         w = brng.uniform(40, 170)
         top = 516 + brng.uniform(-18, 14)
         bump = brng.choice([6, 12, 18, 26])
-        for i in range(9):
+        for i in range(9):  # the base runs from the previous lobe's end to this one's (no vertical steps)
             t = i / 8
-            belt.append((x + w * t, top - bump * math.sin(math.pi * t)))
+            belt.append((x + w * t, prev + (top - prev) * t - bump * math.sin(math.pi * t)))
+        prev = top
         x += w
     belt = belt + [(1610, 580), (-10, 580)]
     knock(belt)
@@ -142,9 +144,10 @@ def scene(pr, tod, d):
     elif dusk:
         pr.poly("R", belt, 0.22)
         pr.poly("Y", belt, 0.3)
-    pr.poly("B", [(-10, 566), (1610, 566), (1610, 580), (-10, 580)], 0.18 if not night else 0.35)
+    # (the flat tint stripe under the belt read as a ruled band; the moraine's hummocky top now breaks the line)
     # the massif's lower slopes under the belt: blue-grey rock and moraine
-    low = [(-10, 580), (1610, 580), (1610, 900), (-10, 900)]
+    low = [(x, 584 - 12 * abs(math.sin(x / 97.0)) - 5 * math.sin(x / 31.0)) for x in range(-10, 1621, 8)]
+    low = low + [(1610, 900), (-10, 900)]
     knock(low)
     if night:
         pr.poly("B", low, 1.0)
