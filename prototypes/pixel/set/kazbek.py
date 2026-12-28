@@ -319,9 +319,10 @@ class Scene:
             put(land, x, y, c1 if not night else P('win'))
         # floodlight pool on the crest at night
         if night:
-            for x in range(96, 122):
+            for x in range(98, 120):                          # floodlight spilling on the crest grass
                 for y in range(cb, cb + 2):
-                    put(land, x, y, gr[0])
+                    if land[y, x] in (gr[0], gr[1], gr[2]) and (y == cb or 101 <= x <= 117):
+                        put(land, x, y, c1)
 
         # 5. the valley floor and Gergeti: hay plots in irregular slope-following shapes, tin-roofed houses in
         #    clusters with trees in the gaps, the grey braided Terek at the right
@@ -550,6 +551,9 @@ class Scene:
             put(self.bird, bx + 1, by - 2, P.ramp('hay')[0])
             put(self.bird, bx, by - 1, col)
             put(self.bird, bx + 1, by - 1, col)
+            for (sx, sy, up) in ((120, 66, 0), (131, 61, 1), (142, 69, 0)):   # alpine swifts over the valley
+                for (dx, dy) in (((0, 0), (1, 1), (2, 1), (3, 0)) if up else ((0, 1), (1, 0), (2, 0), (3, 1))):
+                    put(self.bird, sx + dx, sy + dy, col)
         self.stars = star_field(5, 120, 100)
 
     def frame(self, fi):
