@@ -389,7 +389,7 @@ def near_bank(s, c, KI, mode, W, H):
     s.p(path([(x, max(y + 60, 975 + 8 * math.sin(x / 210.0))) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["low"])
     kp.turf_texture(s, -20, 230, 830, 1020, B["low"], 81, slope=0.12, n=36, ln=(18, 46), th=(2.6, 4.6), grow=1.6)
     kp.turf_texture(s, 1300, 1620, 860, 1020, B["low"], 82, slope=-0.04, n=30, ln=(18, 46), th=(2.6, 4.6), grow=1.6)
-    kp.turf_texture(s, 330, 1250, 930, 1020, B["top"], 83, slope=0.0, n=18, ln=(30, 80), th=(2.4, 3.6), grow=1.3)
+    kp.turf_texture(s, 330, 1250, 930, 1020, B["top"], 83, slope=0.0, n=7, ln=(30, 80), th=(2.4, 3.6), grow=1.3)
     s.add("</g>")
     # shore stones along the lip, graded and of different habits (not one row of beads)
     g = random.Random(5)
@@ -411,9 +411,10 @@ def near_bank(s, c, KI, mode, W, H):
     kr.boardwalk(s, walk, 12, 72, KI["walk"], 3)
     rk = KI["rock"]
     kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
-    kr.rock(s, 250, 1002, 70, 40, rk, 12, lt, sink=0.3, tufts=KI["tuft"])
-    kr.plants_drift(s, "lupine", 330, 945, 190, 60, lambda y: 40 + (y - 880) * 0.55, KI["lupine"], 21, n=11)
-    kr.plants_drift(s, "paintbrush", 470, 925, 130, 26, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=7)
+    # (c3 calm foot: the drifts and the small stone sit above y 902 / left of x 240, out of the plan-line foot)
+    kr.rock(s, 175, 1000, 70, 40, rk, 12, lt, sink=0.3, tufts=KI["tuft"])
+    kr.plants_drift(s, "lupine", 290, 900, 170, 40, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 21, n=11)
+    kr.plants_drift(s, "paintbrush", 500, 905, 120, 12, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=6)
     # two hikers on the boardwalk (bigger than true is fine) and a black-tailed deer grazing beyond the knoll
     kr.deer(s, 690, 920, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
     coats = KI["coats"]
@@ -428,7 +429,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.subalpine_fir(s, 1480, bank_y(1480) + 10, 300, KI["fir_bank"], 931, lt)
     kr.hemlock(s, 1575, bank_y(1575) + 12, 230, KI["fir_bank"], 932, lt)
     kr.huckleberry(s, 1440, bank_y(1440) + 16, 70, 30, KI["huck"], 41, lt)
-    kr.plants_drift(s, "paintbrush", 1160, 930, 120, 24, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=6)
+    kr.plants_drift(s, "paintbrush", 1170, 898, 110, 14, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=6)
     kr.plants_drift(s, "lily", 1420, 960, 120, 30, lambda y: 30 + (y - 880) * 0.3, KI["lily"], 33, n=8)
     kr.plants_drift(s, "paintbrush", 1560, 1010, 90, 20, lambda y: 40 + (y - 880) * 0.45, KI["brush"], 34, n=4)
     for k, x in enumerate([560, 700, 860, 1010]):   # low sedge tufts in the calm foot (one ink pair, quiet)
