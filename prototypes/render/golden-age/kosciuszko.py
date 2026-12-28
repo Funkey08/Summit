@@ -247,7 +247,7 @@ def build(mode, W, H):
     s.add("</g>")
     # the summit's own granite: a tor knot on the top and a lower one on each shoulder, standing on the skyline,
     # with the walkers who made it (ref-1, ref-5: the summit is a low granite crown, people on it all summer)
-    for (x, r, sd) in [(SX - 18, 18, 61), (SX - 170, 15, 63)]:
+    for (x, r, sd) in [(SX - 18, 18, 61), (SX - 170, 15, 63), (SX + 26, 12, 65), (SX - 96, 11, 67)]:
         tor(s, P, x, top(x) + r * 0.45, r, sd, lt)
     if not night:
         with g.mark(s, "summit-walkers", "people"):
