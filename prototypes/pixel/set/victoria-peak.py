@@ -36,7 +36,7 @@ PAL = {
         ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#c8402e', '#8e2a22'], hull=['#5a3a2a', '#3a261e'],
         deck=['#aca396', '#a49b8e', '#857e74'], rail=['#7f8790', '#4f5660'],
         banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#54483e'],
-        people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', lamp='#4a5058', lampg='#e9e4d2',
+        people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', kite2='#3e3a36', lamp='#4a5058', lampg='#e9e4d2',
         star='#ffffff', star2='#ffffff',
     ),
     'night': dict(
@@ -53,7 +53,7 @@ PAL = {
         ferry=['#d8dccc', '#1f4a30', '#14301f'], sail=['#d8503a', '#8a2a22'], hull=['#24181a', '#170f12'],
         deck=['#4a4a56', '#3e3e4a', '#33333e'], rail=['#5a6070', '#262a34'],
         banyan=['#2a3a2a', '#1f2c22', '#16201a', '#0e1612'], trunk=['#2a2420', '#1c1816'],
-        people=['#141418', '#5a2a20', '#1f3050', '#6a6050'], kite='#141418', lamp='#20242c', lampg='#ffe6a0',
+        people=['#141418', '#5a2a20', '#1f3050', '#6a6050'], kite='#141418', kite2='#141418', lamp='#20242c', lampg='#ffe6a0',
         star='#fff8e6', star2='#9aa6c8',
     ),
 }
@@ -599,23 +599,26 @@ class Scene:
 
     def _kites(self, img):
         P = self.P
-        for (x, y, s) in ((236, 58, 1), (262, 74, 0), (150, 46, 0), (290, 58, 1), (112, 64, 0)):
+        KITE = ('##.......##',
+                '.###...###.',
+                '..#######..',
+                '....###....',
+                '.....#.....',
+                '....#.#....')
+        KITE2 = ('...........',
+                 '###.....###',
+                 '.#########.',
+                 '....###....',
+                 '.....#.....',
+                 '....#.#....')
+        for (x, y, s) in ((236, 58, 1), (264, 76, 0), (152, 50, 0), (292, 56, 1), (118, 68, 1), (205, 92, 0)):
             if self.night:
                 continue
-            c = P('kite')
-            # black kite gliding: bent wings, forked tail
-            rect(img, x - 4, y - 1 + s, x - 2, y + s, c)
-            rect(img, x - 2, y, x + 3, y + 1, c)
-            rect(img, x + 3, y - 1 + s, x + 5, y + s, c)
-            rect(img, x, y + 1, x + 1, y + 2, c)
-            put(img, x - 1, y + 2, c)
-            put(img, x + 1, y + 2, c)
-            if False:
-                put(img, x - 3, y - 1, c)
-                rect(img, x - 2, y, x, y + 1, c)
-                rect(img, x, y + 1, x + 1, y + 2, c)
-                rect(img, x + 1, y, x + 3, y + 1, c)
-                put(img, x + 3, y - 1, c)
+            c = P('kite2') if y > 70 else P('kite')
+            for j, row in enumerate(KITE2 if s else KITE):
+                for i, ch in enumerate(row):
+                    if ch == '#':
+                        put(img, x - 5 + i, y - 2 + j, c)
 
     def frame(self, fi):
         P, night = self.P, self.night
