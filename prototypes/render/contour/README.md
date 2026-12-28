@@ -13,7 +13,10 @@ are placed by real lat/lon (hidden when occluded) or by screen position on the g
 - `fuji.py`, `matterhorn.py`, `kilimanjaro.py`, `everest.py`, `ama_dablam.py`: per-peak palettes, framing and glyph
   lists. Near ground that the DEM leaves empty is a raised, contoured foreground bank (`crest()` + `bank()` in the
   peak script: stepped bands with parallel contour lines) carrying the big glyphs, so the frame foot stays calm;
-  Kilimanjaro adds a cloud belt on its 2500-3000 m forest zone, Everest a wind plume from the drawn summit.
+  Kilimanjaro adds a cloud belt on its 2500-3000 m forest zone (two billowed tiers), Everest a wind plume from the drawn
+  summit, a calmed Nuptse mass (`calm_near`) and the Khumbu glacier with Base Camp; Table Mountain its tablecloth
+  pouring over the edge; `half_dome.py` is the Glacier Point view over a raised Merced meadow.
+- Sky: one smooth monotone gradient with fine dither (`sky_smooth`, default on; False gives the old stepped sky).
 - App look: `assets/looks/g-contour/` (summit-looks/1, JPEG 90) is exported from the renders by the builder's
   export script; re-export after re-rendering.
 
