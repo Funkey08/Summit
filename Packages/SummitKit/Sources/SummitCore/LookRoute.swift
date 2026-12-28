@@ -52,8 +52,9 @@ public enum LookRoute {
     }
 
     /// Shortest shown stretch (image px at 1280 x 820) of a projected route worth drawing: anything shorter
-    /// reads as a stub (a few dashes ending mid-air or on a roof), so it is dropped.
-    public static let minRun = 48.0
+    /// reads as a stub (a few dashes ending mid-air or on a roof), so it is dropped. 96 px = 7.5% of the
+    /// picture's width: 48 kept Aconcagua Golden Age's ~67 px mid-face stub.
+    public static let minRun = 96.0
 
     /// Length of a polyline in px.
     public static func length(_ run: [(x: Double, y: Double)]) -> Double {
@@ -67,11 +68,24 @@ public enum LookRoute {
     }
 
     /// How a hiker on a stretch that does not show is marked.
-    public enum HiddenMark: String, Sendable { case lastSeen, ring }
+    /// `lastSeen` (default): once the hiker has passed a stretch in view, a small outlined marker where it was
+    /// last seen (the walked line ends there); before any stretch in view, the Colour Block way (`ring`).
+    /// `ahead`: as `lastSeen`, but before any stretch in view the marker waits where the hiker will come into
+    /// view (on Half Dome / Denali that is at the summit at 40%, which reads as nearly there).
+    /// `ring`: always the Colour Block way (an outlined ring at the true, covered position; nothing when the
+    /// position is off the picture).
+    public enum HiddenMark: String, Sendable { case lastSeen, ahead, ring }
 
-    /// Default: `lastSeen` (a small outlined marker where the hiker was last in view, the walked line ending
-    /// there). `ring` = the Colour Block way (an outlined ring at the true, covered position; nothing when the
-    /// position is off the picture). Snapshot env `SUMMIT_HIDDEN_WALKER=ring` shows the other for review.
+    /// Whether to draw the last-seen marker for a result of `lastSeen(t:points:shows:)` under `mode`.
+    public static func marksLastSeen(passed: Bool, mode: HiddenMark = hiddenMark) -> Bool {
+        switch mode {
+        case .lastSeen: return passed
+        case .ahead: return true
+        case .ring: return false
+        }
+    }
+
+    /// Default: `lastSeen`. Snapshot env `SUMMIT_HIDDEN_WALKER=ahead|ring` shows the others for review.
     public static let hiddenMark: HiddenMark =
         ProcessInfo.processInfo.environment["SUMMIT_HIDDEN_WALKER"].flatMap(HiddenMark.init(rawValue:)) ?? .lastSeen
 
