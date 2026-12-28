@@ -204,6 +204,23 @@ def build(mode, W, H):
         s.p(" ".join(out), ink)
         s.add("</g>")
     strata(east, (0, sy + 40, sx + 300, sy + 470), c["east_dark"], 701, -0.17, 46)
+    # g-details-a c4 polish (the Zmutt-side shoulder read as one flat plane at 2x): its lower slope steps one value
+    # down under a broad buttressed edge (cosine bumps of different widths, depth < half the width), so the
+    # shoulder has a lit upper band and a shaded lower band like the face beside it
+    def _ry(xq):
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+            if xa <= xq <= xb:
+                return ya + (yb - ya) * (xq - xa) / max(1e-6, xb - xa)
+        return pts[-1][1]
+    _bumps = [(120, 90, 16), (215, 70, 11), (300, 110, 20), (420, 80, 13)]
+    def _edge(xq):
+        d = 46 + 8 * math.sin(xq / 41.0)
+        for (bx, bw, bd) in _bumps:
+            if abs(xq - bx) < bw / 2:
+                d -= bd * 0.5 * (1 + math.cos(2 * math.pi * (xq - bx) / bw))
+        return _ry(xq) + d
+    _xs = list(range(60, 531, 6))
+    s.p(path([(x_, _edge(x_)) for x_ in _xs] + [(530, 760), (60, 760)]), _mix0(c["east"], c["east_dark"], 0.55))
     # g-details-a c2: fewer, varied snow ledges, each seated on its rock step (the 30-odd identical lens slashes read
     # as pasted stickers): 9 ledges on a jittered grid, width 36-150, thickness 4-11, tilt following the strata
     def _mix(a, b, t):
