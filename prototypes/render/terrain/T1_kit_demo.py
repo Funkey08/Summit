@@ -28,5 +28,7 @@ for tod, yb, night in (("noon", H // 2 + 260, False), ("night", H - 120, True)):
     for i, (x, f, h) in enumerate(((1760, 1, 40), (1840, -1, 32), (1940, 1, 24))):
         life.llama(img, x, yb, h, wool, face=f, lit=(250, 246, 236) if not night else None)
     life.llama(img, 2100, yb, 40, (120, 82, 54), face=1)
+    kit.town_band(img, 200, 2400, lambda x: yb - 150, 22, br, sun="left", night=night, seed=5)
+    kit.town_band(img, 200, 1200, lambda x: yb - 70, 40, P.culture_inks("north_american", tod), night=night, seed=6)
 img.save(OUT)
 print(OUT)

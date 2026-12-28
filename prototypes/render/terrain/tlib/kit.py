@@ -348,6 +348,60 @@ def terrace(img, x0, x1, base, unit_w, inks, storeys=2, sun="left", night=False,
     return lit_rects
 
 
+def town_band(img, x0, x1, base_fn, h, inks, sun="left", night=False, lit=0.7, seed=1, roofs=True, blocks=(10, 26)):
+    """A far or middle-distance TOWN as one calm band (the Victoria Peak / Diamond Head ideal: flat facades, few
+    inks, one band) instead of specks or a grid of boxes: joined blocks of varied width (blocks, APP px) and
+    height (0.6-1.0 h) standing on base_fn(x), each a flat facade in one of 2 wall inks with its sun-side end a
+    value lighter, a roof band (pitched slate/tile line or flat parapet) only when the band is >= 6 app px tall,
+    and NO day windows below 8 app px of height (windows are what turn a band into speckle). At night: lit
+    windows as aligned rows of 2x2 app px squares with >= 2 px gaps (never random dots), `lit` share on.
+    Returns lit window rects (for glows / water streaks)."""
+    rng = np.random.default_rng(seed)
+    s = grain.scale_of(img)
+    dr = ImageDraw.Draw(img)
+    wall, roof = inks["wall"], inks["roof"]
+    L = sun == "left"
+    x = float(x0)
+    out = []
+    while x < x1:
+        bw = min(rng.uniform(*blocks) * s, x1 - x)
+        if bw < grain.MIN_SHAPE * s:
+            break
+        b = float(base_fn(x + bw / 2))
+        bh = h * rng.uniform(0.6, 1.0)
+        tone = wall[2] if rng.random() < 0.5 else wall[1]
+        dr.rectangle([x, b - bh, x + bw + 0.5, b], fill=tone)
+        ew = max(grain.MIN_SHAPE * s, bw * 0.18)        # the sun-side end of each block a value lighter/darker
+        if L:
+            dr.rectangle([x, b - bh, x + ew, b], fill=wall[2] if tone != wall[2] else P_lift(wall[2]))
+        else:
+            dr.rectangle([x + bw - ew, b - bh, x + bw, b], fill=wall[0])
+        if roofs and h >= 6 * s:
+            rh = max(grain.MIN_SHAPE * s * 0.7, bh * 0.16)
+            if rng.random() < 0.6:
+                _poly(dr, [(x - 0.5, b - bh), (x + bw * 0.2, b - bh - rh), (x + bw * 0.8, b - bh - rh),
+                           (x + bw + 0.5, b - bh)], roof[1])
+            else:
+                dr.rectangle([x, b - bh - grain.MIN_SHAPE * s * 0.5, x + bw, b - bh], fill=roof[0])
+        if night or bh >= 14 * s:
+            ws = grain.WINDOW * s
+            gap = ws * 2
+            for yy in np.arange(b - bh + ws * 1.5, b - ws * 1.5, gap):
+                for xx in np.arange(x + ws, x + bw - ws * 1.5, gap):
+                    on = night and rng.random() < lit
+                    if not night or on:
+                        r = [xx, yy, xx + ws, yy + ws]
+                        dr.rectangle(r, fill=(255, 210, 132) if on else inks["opening"])
+                        if on:
+                            out.append(r)
+        x += bw
+    return out
+
+
+def P_lift(c, k=14):
+    return tuple(min(255, int(v) + k) for v in c)
+
+
 # ---- landmarks (one hero landmark per scene, STYLE.md sec. 4.3) -------------------------------------------
 def chapel(img, x, base, h, inks, sun="left", night=False):
     """White Alpine chapel: nave + tower with an onion-less pointed spire (Valais), lit/shade faces."""

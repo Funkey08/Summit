@@ -165,7 +165,13 @@ grid, so the grain is set here and measured:
   (timber house, gable, chimney), **british** (grey stone cottage, slate gable, chimneys), **hawaiian**
   (plantation house, hip roof, lanai), **mediterranean** (white cube, shallow tile roof, wooden balcony:
   Canarian), **malay** (Bornean house on stilts, steep gable), **middle_eastern** (flat-roofed stone with
-  parapet, arched windows), **caucasus** (stone house, low gable, balcony: Georgian/Armenian). Landmarks:
+  parapet, arched windows), **caucasus** (stone house, low gable, balcony: Georgian/Armenian), **inca** (fitted
+  granite walls leaning in, steep ichu-thatch gable, trapezoid door and niche: Machu Picchu / Huayna Picchu).
+  **British towns** are rows, not cottages: `kit.terrace(img, x0, x1, base, unit_w, inks, sun, night, lit,
+  tenement=False, step=0)` draws a joined terrace (Fort William / Caol: 2 storeys, 2-3 alternating harled wall
+  inks, one slate roof band, stacks on party walls, regular sash windows, coloured doors) or with
+  `tenement=True` a 4-storey Old Town tenement block (flat ashlar front, crow-stepped gable on the sun side):
+  one calm facade band like the Victoria Peak / Diamond Head skylines. Landmarks:
   `kit.chapel`, `kit.church_tower`, `motifs.pagoda`, `motifs.chorten`, `motifs.gompa` (one per scene).
 - Scale: **one scale per distance band**; every house of a settlement derives from its cluster's `house_w`
   (tier k: x (1 - 0.1 k)); a city is never smaller than the houses beside it.
@@ -173,12 +179,18 @@ grid, so the grain is set here and measured:
 - Lanes and fields first, then trees **behind** each tier, then houses in **clusters of 2-5 on 2-3 stepped
   tiers**, denser toward the centre, thinning to lone roofs. Never rows of identical icons, never specks.
   Grounded: every house on its ground line (`ground(x)`), nothing floating, drawing order back to front.
+- **Far and city bands** (a town across a loch or bay, a city under the peak): `kit.town_band(img, x0, x1,
+  base_fn, h, inks, sun, night, lit, seed)`: joined flat facades of varied width/height in 2 wall inks, a
+  roof line, no day windows under 14 app px of height, night windows in aligned 2x2 px rows. Never hundreds of
+  1-2 px specks (Grouse, Ben Nevis cycle 1) and never a grid of separate boxes each with windows (Arthur's
+  Seat, McMurdo cycle 1): the Victoria Peak / Diamond Head band is the measure.
 
 ## 8. People, animals, life (`tlib.life`)
 - 3-6 kinds of life per scene at poster scale: people (walkers 5-14 px, hiker with pack), animals of the place
   (cows/sheep in the Alps, yaks in Khumbu, giraffes/elephants in East Africa, deer, birds), boats on the water
   (hull + shadow row on the waterline), flags (clean rectangles, >= 2 px pole), smoke from chimneys. Everything
-  stands on something; lit side toward the sun.
+  stands on something; lit side toward the sun. `life.llama(img, x, yb, h, wool, dark, face, lit)` for the Andes
+  (upright neck, banana ears; in pairs or with a herder, near band only).
 
 ## 9. Designed nights (binding)
 - Never a darkened day: the house indigo night (`terrain.moonlit` -> `moonlit_indigo`) or `RAMPS["night"]`,
@@ -203,12 +215,42 @@ grid, so the grain is set here and measured:
   (birds, boats, trains, cable cars along a path, off-frame at the seam), `bob` (boats), `sway` (grass, leaves),
   `blink` (headlamps). Clouds never sway; nothing sub-pixel is promised in a still.
 - Budget: each scene marks **>= 3 moving things** (one in the sky, one on water or land, one living thing).
+- **Per-hour side files** (motion manifests, layer dumps, debug crops, anything written inside `main()` per hour):
+  `trail_export.py` replays your `main()` for the NOON only with `TRAIL_CAPTURE=1`, so a side file written there
+  is overwritten by the noon's. Guard every such write: `if os.environ.get("TRAIL_CAPTURE") != "1": ...`
+  (`Motion.save` already does; `_template.py` shows the pattern).
+
+### 10.1 Export a finished mountain to the app's layered format (two commands)
+```
+cd prototypes/render/terrain
+TERRAIN_OUT=$NIGHT/renders/terrain nice uv run --with numpy --with pillow --with scipy --with tifffile \
+  --with imagecodecs --with pyproj python looks_export.py <peak_id> --gif $NIGHT/media/terrain-<peak_id>-loop.gif
+uv run --with pillow --with numpy python ../../../tools/looks/layers.py validate-all ../../../assets/looks --seam
+```
+`looks_export.py` replays your scene (noon, night, dawn) with `TERRAIN_LOOKS=1`: marks are left OUT of the
+still (the still becomes the clean `back` layer; your renders folder is never written), every mark becomes a
+sprite above `back` with its alpha cut where later still drawing covers it, the night's painted stars are lifted
+out of the back into one twinkle sprite, the route comes from `<peak>-trail.json`, and it writes
+`assets/looks/terrain/<peak>/` (summit-looks/2: layers.json, hHH.MM/ folders, flattened stills) and validates
+with seams. Loop = 72 s; every period is snapped to a divisor of 72 that is a whole number of 90 ms frames.
+Kind mapping: drift -> `drift` (span = canvas + sprite, one pass per 72 s; one-way, so it cannot repeat inside a
+short GIF); puff -> `breathe` (anchor at the summit root, 7.2 s); smoke -> `breathe` (anchor at the chimney,
+3.6 s); flutter -> 3 `frames` (wave grows away from the pole, 1.8 s); shimmer -> 4 `frames` (rows shifted +-2 px,
+3.6 s); sway -> 4 `frames` (lean grows with height, 3.6 s); twinkle/glint/blink -> `twinkle` with one cell per
+connected piece (random phases); cross -> `path`: sky items cross off-screen at both ends, land/water items
+(trains, walkers, boats) shuttle along their track and back (closed path, >= 36 s); bob -> `bob`.
+The GIF is 7.2 s (80 x 90 ms) of the noon: items slower than 7.2 s (crossings, drift) are held still in it so it
+loops exactly; the app plays them on the 72 s loop. Draw moving things so they read when held still.
 
 ## 11. Clouds
 - Cloud belts (`tlib.sky.cloud_belt`): scalloped semicircle lobes of 3 size classes with small shoulder lobes,
   step < lobe width, lift tapered (`lift*q**0.35`), lit only in a sun-side crescent, lower lobes dimmer
   (cosine bumps read as meringue). Banner/cap clouds (`sky.banner`) attached to the summit, motion `puff`.
   A flat DEM middle ground under a belt gets a dark forest band and foothill spurs (Kilimanjaro).
+- **No loaves**: a single flat-bottomed cumulus with a bumpy white top (the cartoon cloud) is not in this style.
+  Tropical / high noons get **wisps** (`tlib.sky.wisps(layer, x0, x1, y, [shade, body, lit], n=2-4)`): long
+  crisp strands tapering to points at both ends, slightly bowed, a lit sliver on the sun side, 2-3 tones, a
+  thinner branch or two; never identical horizontal bars, never across the summit; motion `drift`.
 
 ## 12. Finish checklist (check at full size, 1280x820)
 1. Silhouette matches the viewpoint photo (name it); the summit at 55-70 % of the width.
@@ -247,4 +289,5 @@ village (Riffelalp / Zermatt side) for the designed night.
 | foot calm (sec. 1) | `foot_edge` same, bottom 8 % of rows | <= 0.08 |
 | value bands (sec. 5.1) | `bands` mean luma per land third (top/middle/bottom) | noon far > near |
 | night values (sec. 9) | `night` land L* steps >= 3 % share, spread, black share | steps >= 3, black <= 0.5 |
+| summit place (sec. 1) | `summit_x` = the t = 1 point of `<peak>-trail.json` next to the image (`summit_from: trail`), else the land skyline's top with clouds/towers/moons (raised segments < 22 % wide) and spikes removed (`land`) | 0.55-0.70 |
 | balance (sec. 4.3) | `balance.py` edge density + small shapes per band, inks, motifs vs set median | within +-35 % |

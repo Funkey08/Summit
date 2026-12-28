@@ -103,7 +103,10 @@ def main():
         for hour, st in shots:
             mo = motion.Motion(PEAK, hour)
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
-            mo.save(T.OUT, scale_to=(1280, 820))
+            mo.save(T.OUT, scale_to=(1280, 820))      # skipped automatically under TRAIL_CAPTURE=1
+            # any other per-hour side file you write here MUST be guarded: trail_export.py replays main() for
+            # the noon only (TRAIL_CAPTURE=1) and would overwrite it, e.g.
+            # if os.environ.get("TRAIL_CAPTURE") != "1": crop.save(f"{T.OUT}/{PEAK}-{hour}-debug.png")
     if "wall" in which:                                   # wallpaper 2560x1600 (noon unless the scene has a dawn)
         sc.cast(3840, 2400)
         st = DAWN or DAY
