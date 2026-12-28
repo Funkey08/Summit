@@ -45,10 +45,13 @@ POTATO = {"noon": ["#8aa858", "#6a8a44"], "dawn": ["#8a8064", "#6a6458"], "dusk"
           "night": ["#262c58", "#1e244c"]}
 BARLEY = {"noon": ["#dcc07a", "#c0a05a"], "dawn": ["#dca888", "#b88a76"], "dusk": ["#e0a87a", "#bc8a6a"],
           "night": ["#34345e", "#2a2a52"]}
+# Lho's blue corrugated-tin roofs (ref-2): the roof ramp for flat-roofed houses and lodges alike
+TIN = {"noon": ["#6a9ad0", "#4a7ab8", "#36609a", "#284a78"], "dawn": ["#8a8ab8", "#6a6aa0", "#4e4e86", "#38386a"],
+       "dusk": ["#8e88b0", "#6e6898", "#524c80", "#3a3664"], "night": ["#3a4278", "#2c3466", "#222856", "#181e46"]}
 
 
 def build(mode, W, H):
-    P = g.palette(mode, larch=LARCH[mode], stone=(["#a8a49c", "#8a867e", "#64605a", "#46423e"] if mode == "noon" else None)
+    P = g.palette(mode, larch=LARCH[mode], slate=TIN[mode], stone=(["#a8a49c", "#8a867e", "#64605a", "#46423e"] if mode == "noon" else None)
                   or g.palette(mode)["stone"])
     s = g.Svg(W, H)
     lt = -1 if P["light"] == "left" else 1
@@ -112,7 +115,7 @@ def build(mode, W, H):
         yy = 800 - 70 * math.sin(math.pi * (x - 560) / 360)
         if 690 < x < 790:
             continue
-        g.tree(s, P, "fir" if k % 3 else "larch", x, yy + 14, 34 + (k % 3) * 6, step=1)
+        g.tree(s, P, "fir", x, yy + 14, 34 + (k % 3) * 6, step=1)
     glights = g.gompa(s, P, 690, 726, 84, seed=3)
     g.chorten(s, P, 790, 726, 26)
     g.prayer_flags(s, P, (690, 690), (640, 744), sag=0.06, size=9, name="gompa-flags")
@@ -151,7 +154,7 @@ def build(mode, W, H):
                           seed=19, tree_kind="birch", lanes=False)
     # lodges with blue tin roofs (ref-2) and firewood stacked on the flat roofs
     for (hx, hy, hw) in [(1300, 888, 54), (1380, 890, 48)]:
-        lights += g.house(s, P, hx, hy, hw, hw * 0.5, roof="gable", wall="stone", roofk="tin", pitch=0.3, eave=0.14, side=0.4, seed=hx)
+        lights += g.house(s, P, hx, hy, hw, hw * 0.5, roof="gable", wall="stone", roofk="slate", pitch=0.3, eave=0.14, side=0.4, seed=hx)
     for (fx, fy, fw) in [(900, 776, 22), (1090, 770, 26)]:
         s.p(g.path([(fx, fy), (fx + fw, fy), (fx + fw - 2, fy - 7), (fx + 2, fy - 7)]), P.ink("wood", 1))
     # the white-and-gold gateway stupa at the village edge, a mani wall and a tall prayer-flag pole (darchor)
@@ -175,22 +178,23 @@ def build(mode, W, H):
         cloth = P.ink("wall", 0)
         s.p(g.path([(475, 766), (506, 772), (502, 900), (475, 904)]), cloth)
         s.p(g.path([(500, 771), (506, 772), (502, 900), (497, 900)]), hem)
-    g.prayer_flags(s, P, (472, 764), (760, 860), sag=0.05, size=8, name="village-flags")
+    g.prayer_flags(s, P, (472, 764), (600, 800), sag=0.05, size=10, name="village-flags")
     # a mule train with bells on the trail and a Nubri woman in a chuba; yaks and dzo at the field edge
     with g.mark(s, "mules", "animals"):  # pack mules: barrel body, low head, long ears, a load on each side
         for k, (x, y) in enumerate([(1010, 884), (1064, 888), (1118, 892)]):
             mk, ml = P.ink("wood", 2), P.ink("wood", 1)
             s.p(g.smooth_path([(x - 16, y - 12), (x - 12, y - 22), (x + 10, y - 23), (x + 16, y - 16), (x + 12, y - 10), (x - 12, y - 9)]), mk)
             s.p(g.path([(x + 12, y - 20), (x + 22, y - 18), (x + 27, y - 10), (x + 23, y - 7), (x + 15, y - 12)]), mk)  # neck + head
-            s.p(g.path([(x + 18, y - 19), (x + 19, y - 27), (x + 21, y - 19)]), mk)  # ears
+            s.p(g.path([(x + 16, y - 18), (x + 19, y - 30), (x + 23, y - 18)]), mk)  # ears
             for lx in (-12, -7, 7, 12):
-                s.rect(x + lx - 1.6, y - 11, 3.2, 11, mk)
+                s.rect(x + lx - 2.6, y - 12, 5.2, 12, mk)
             s.p(g.path([(x - 12, y - 23), (x + 8, y - 24), (x + 10, y - 14), (x - 12, y - 13)]), "#8e2a2a" if not night else P.ink("wall", 2))
             s.rect(x - 12, y - 30, 20, 7, ml)  # the load lashed on top
         g.person(s, P, 1168, 894, 40, coat="#8e2a2a" if not night else P.ink("rock", 2), pack=False, light=lt)
     with g.mark(s, "yaks", "animals"):
         for (x, y, sz, f) in [(100, 1004, 46, 1), (200, 1014, 40, -1), (1420, 1010, 38, -1)]:
-            g.quadruped(s, P, x, y, sz, P.ink("wood", 3), "yak", facing=f, lit=P.ink("wood", 1))
+            g.quadruped(s, P, x, y, sz, P.ink("wood", 3), "yak", facing=f)
+            s.p(g.path([(x - f * 0.7 * sz, y - 0.98 * sz), (x + f * 0.3 * sz, y - 1.04 * sz), (x + f * 0.5 * sz, y - 0.8 * sz), (x - f * 0.6 * sz, y - 0.78 * sz)]), P.ink("wood", 1))  # one broad lit back
     g.smoke(s, P, 1080, 760, h=40, seed=4, name="smoke")
     if not night:
         g.birds(s, P, [(1150, 250), (1176, 238), (1200, 256)], s=8)
@@ -206,4 +210,4 @@ def build(mode, W, H):
 if __name__ == "__main__":
     if not os.environ.get("GA_OUT"):
         sys.exit("export GA_OUT=/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age first")
-    g.render_set(build, PEAK, hours=("noon", "night", "dawn"), wall_mode="noon", out=os.environ["GA_OUT"], layers=True)
+    g.render_set(build, PEAK, hours=("noon", "night"), wall_mode="noon", out=os.environ["GA_OUT"], layers=True)
