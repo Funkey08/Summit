@@ -727,7 +727,9 @@ struct PlanSheet: View {
             value()
             Spacer(minLength: 0)
         }
-        .frame(minHeight: lineHeight)
+        // A fixed pitch: every value ends 4 pt under its text, so the rows' baselines fall on one
+        // regular grid like typed lines.
+        .frame(height: lineHeight, alignment: .bottomLeading)
     }
 
     /// A typed choice: the chosen word in print ink on a rule (the accent for the duration),
@@ -755,11 +757,27 @@ struct PlanSheet: View {
 
     private var taskField: some View {
         @Bindable var model = model
+        // While the field is not being edited, a long task reads as a typed line that ends in an
+        // ellipsis (a plain field cuts it mid-word); the field itself takes every click and key.
+        let showTyped = focus != .task && !model.task.isEmpty
         return TextField("", text: $model.task,
                          prompt: Text("Write the task you want to finish").foregroundStyle(Self.pencil))
             .textFieldStyle(.plain)
             .font(Typo.body(15, .medium))
             .foregroundStyle(Self.print)
+            .opacity(showTyped ? 0.001 : 1)
+            .overlay(alignment: .leading) {
+                if showTyped {
+                    Text(model.task)
+                        .font(Typo.body(15, .medium))
+                        .foregroundStyle(Self.print)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .focused($focus, equals: .task)
             .padding(.bottom, 4)
             .overlay(alignment: .bottom) {
@@ -785,7 +803,10 @@ struct PlanSheet: View {
                 .font(Typo.body(15, .medium))
                 .foregroundStyle(Self.print)
                 .lineLimit(1)
+                .padding(.bottom, 4)
+            // The pager's 26 pt buttons must not set the line's height.
             PeakStepper(onPaper: true, cream: false)
+                .frame(height: 18)
                 .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 4 }
         }
     }
