@@ -76,10 +76,9 @@ NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=70, moon=(0.0, 20.0, 10.0), moon
 # dawn: the sun just up behind the viewer (az 88, behind right): rose first light on the cone, violet west sky
 DAWN = dict(day_style("dawn"), sun_az=80, sun_alt=5, tone_edges=[0.35, 0.7],
             sky_grad=[(246, 206, 186), (226, 186, 196), (160, 150, 198), (92, 100, 168)], sky_stops=[0, 0.16, 0.5, 1],
-            sky=[(246, 206, 186)] * 8, haze=(214, 178, 196), haze_amt=[0.06, 0.3, 0.44, 0.56],
-            water=(176, 156, 196), water_mix=0.5, water_dark=0.95)
-DAWN["pal"] = dict(DAWN["pal"], grass=[P.mix(c, (150, 120, 156), 0.4) for c in DAWN["pal"]["grass"]],
-                   forest=[P.mix(c, (120, 100, 140), 0.18) for c in DAWN["pal"]["forest"]])
+            sky=[(246, 206, 186)] * 8, haze=(214, 178, 196), haze_amt=[0.03, 0.24, 0.4, 0.52],
+            water=(150, 136, 184), water_mix=0.45, water_dark=0.95)
+DAWN["pal"] = dict(DAWN["pal"], grass=[P.mix(c, (150, 120, 156), 0.4) for c in DAWN["pal"]["grass"]])
 
 # Balinese building inks (noon; dawn/night derived): walls, roofs, stone
 BALI = dict(
