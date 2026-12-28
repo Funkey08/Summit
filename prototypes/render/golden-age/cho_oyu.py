@@ -155,14 +155,20 @@ def build(mode, W, H):
     top, bot = [], []
     xa, xb = 740, 1200
     n = 46
+    # c3: broken into outcrops of varied depth with snow lying between them (audit: one even hat-band strip)
+    segs = [(740, 826, 20), (846, 968, 34), (990, 1074, 24), (1098, 1200, 14)]
     for k in range(n + 1):
         t = k / n
         x = xa + (xb - xa) * t
         yb_ = 262 + 0.32 * (crest_y(x) - 216)
-        th = 30 * math.sin(math.pi * t) ** 0.55
-        top.append((x, yb_ - th * 0.35 + (1.5 if (k // 3) % 2 else -1.5)))
+        th = 0.0
+        for (sa, sb, tm) in segs:
+            if sa <= x <= sb:
+                th = tm * math.sin(math.pi * (x - sa) / (sb - sa)) ** 0.5
+        top.append((x, yb_ - th * 0.35 + (1.5 if (k // 3) % 2 else -1.5) * (th > 0)))
         bot.append((x, yb_ + th * 0.65))
-    band = smooth_path(top + bot[::-1])
+    band = " ".join(smooth_path([p for p in top if sa <= p[0] <= sb] + [p for p in bot if sa <= p[0] <= sb][::-1])
+                    for (sa, sb, tm) in segs)  # separate outcrops (no zero-width hairline between them)
     s.p(band, c["rock"])
     bcl = s.clip(band)
     s.add(f'<g clip-path="url(#{bcl})">')
@@ -218,8 +224,8 @@ def build(mode, W, H):
     fh_far = notched([(-10, 560), (120, 540), (260, 552), (380, 532), (520, 548), (640, 530), (780, 546), (900, 536),
                       (1040, 550), (1180, 534), (1320, 548), (1460, 530), (1610, 546)], 70)
     s.p(path(fh_far + [(1610, 700), (-10, 700)]), c["hill_far"])
-    fh = [(-10, 600), (90, 582), (220, 590), (360, 572), (500, 590), (620, 580), (760, 596), (880, 586), (1010, 600),
-          (1150, 584), (1290, 598), (1420, 580), (1530, 590), (1610, 582)]
+    fh = [(-10, 598), (70, 586), (250, 594), (330, 562), (540, 592), (610, 584), (800, 600), (1000, 568), (1080, 596),
+          (1160, 590), (1350, 604), (1450, 574), (1610, 590)]  # c3: humps of varied height and width (audit: one loaf x8)
     fd = smooth_path(fh, close=False) + " L1610,720 L-10,720 Z"
     s.p(fd, c["hill"])
     fcl = s.clip(fd)
@@ -441,9 +447,24 @@ def build(mode, W, H):
     mc(s, "tent-smoke")
 
     # ---- yaks grazing on the plain, a herder in a maroon chuba
+    yi = [0]
+
     def yak(x, y, sz, face, white):
+        # c3: no two yaks alike (audit: one stamp x6): per-yak body length, pose (grazing head down / head up /
+        # lying), hump height
+        pose = [0, 1, 0, 2, 1, 0, 1, 0][yi[0] % 8]
+        L = [1.0, 0.88, 1.12, 1.05, 0.94, 1.08, 0.9, 1.15][yi[0] % 8]
+        yi[0] += 1
+        s.add(f'<g transform="translate({x:.1f},{y:.1f}) scale({L:.2f},1) translate({-x:.1f},{-y:.1f})">')
+        if pose == 2:
+            y += 4 * sz
+        yak_(x, y, sz, face, white, pose)
+        s.add("</g>")
+
+    def yak_(x, y, sz, face, white, pose):
         k = sz
-        body = [(x - 18 * k, y - 4 * k), (x - 16 * k, y - 13 * k), (x - 6 * k, y - 15 * k), (x + 6 * k, y - 17 * k),
+        hump = [-17, -15, -19, -16][int(x) % 4]
+        body = [(x - 18 * k, y - 4 * k), (x - 16 * k, y - 13 * k), (x - 6 * k, y - 15 * k), (x + 6 * k, y + hump * k),
                 (x + 12 * k, y - 13 * k), (x + 16 * k, y - 8 * k), (x + 13 * k, y - 2 * k), (x - 14 * k, y - 1 * k)]
         if face < 0:
             body = [(2 * x - px, py) for px, py in body]
@@ -457,13 +478,14 @@ def build(mode, W, H):
         if face < 0:
             fr = [(2 * x - px, py) for px, py in fr]
         s.p(path(fr), c["yak"])
-        for lx in (-12, -7, 6, 11):
+        for lx in ((-12, -7, 6, 11) if pose != 2 else ()):
             lx = lx * k * (1 if face > 0 else -1)
             s.rect(x + lx - 1.3 * k, y - 3 * k, 2.6 * k, 6 * k, c["yak"])
         hx = x + 17 * k * face
-        s.p(smooth_path([(hx - 3 * k * face, y - 12 * k), (hx + 2 * k * face, y - 11 * k), (hx + 4 * k * face, y - 5 * k),
-                         (hx, y - 4 * k), (hx - 4 * k * face, y - 7 * k)]), c["yak"])
-        s.p(f"M{hx - 1 * k * face:.1f},{y - 11 * k:.1f} Q{hx + 4 * k * face:.1f},{y - 16 * k:.1f} {hx + 1 * k * face:.1f},{y - 17 * k:.1f}",
+        hd = {0: 7 * k, 1: -2 * k, 2: 0}[pose]  # grazing: head down at the grass; alert: head up
+        s.p(smooth_path([(hx - 3 * k * face, y - 12 * k + hd * 0.4), (hx + 2 * k * face, y - 11 * k + hd), (hx + 4 * k * face, y - 5 * k + hd),
+                         (hx, y - 4 * k + hd), (hx - 4 * k * face, y - 7 * k + hd * 0.4)]), c["yak"])
+        s.p(f"M{hx - 1 * k * face:.1f},{y - 11 * k + hd:.1f} Q{hx + 4 * k * face:.1f},{y - 16 * k + hd:.1f} {hx + 1 * k * face:.1f},{y - 17 * k + hd:.1f}",
             "none", f'stroke="{c["yak_w"]}" stroke-width="{1.2 * k:.1f}"')
         s.p(smooth_path([(x - 6 * k * face, y - 15 * k), (x + 6 * k * face, y - 17 * k), (x + 10 * k * face, y - 14 * k),
                          (x, y - 13 * k)]), c["yak_hi"])
@@ -471,7 +493,7 @@ def build(mode, W, H):
             s.p(smooth_path([(x - 4 * k, y - 10 * k), (x + 4 * k, y - 11 * k), (x + 3 * k, y - 5 * k), (x - 5 * k, y - 5 * k)]), c["yak_w"])
     mo(s, "yaks", "animals")
     for (x, y, sz, face, wh) in [(1020, 806, 0.8, 1, False), (1080, 816, 0.85, -1, True), (1150, 800, 0.75, 1, False),
-                                 (1220, 824, 0.9, 1, False), (940, 790, 0.6, -1, False), (1300, 810, 0.8, -1, True),
+                                 (1220, 824, 0.9, 1, False), (1300, 810, 0.8, -1, True),
                                  (1360, 930, 1.6, -1, False), (1490, 952, 1.75, 1, True)]:
         sz = sz * 1.18 if sz < 1.2 else sz  # mid herd at poster scale (bigger than true gives life; STYLE 12)
         yak(x, y, sz, face, wh)

@@ -20,6 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import Svg, path, smooth_path, stars, cloud_mass, moon_path  # noqa: E402
 import galib as g  # noqa: E402  (STYLE.md: render_set, motion marks, title box)
+import galib as GLB  # noqa: E402  (build() shadows `g` with a Random)
 GL = g
 
 
@@ -103,7 +104,7 @@ def pal(mode):
         "dusk": dict(hill=g.ramp_from("#a07c4a"), earth=g.ramp_from("#d0744a"), pink=g.ramp_from("#f0a094"),
                      water=["#d4c8b0", "#7ab0b4", "#5a8ab0", "#4a5aa0"], palm=g.ramp_from("#5a6440"),
                      broadleaf=g.ramp_from("#56603e")),
-        "night": dict(hill=["#5a5c8e", "#3e4274", "#2a2e5e", "#1c2048"], earth=["#9088c8", "#5c5890", "#444278", "#302e60"],
+        "night": dict(hill=["#5a5c8e", "#3e4274", "#2a2e5e", "#1c2048"], earth=["#6e6498", "#564e84", "#423c70", "#302c5c"], sand=["#3e3e6c", "#34345e", "#2a2a50"],
                       pink=["#6a5a8a", "#54487a", "#3e3664", "#2c2850"], water=["#22407a", "#18306a", "#142458", "#0c1440"],
                       palm=["#1a2048", "#121838", "#0c1030", "#080c24"], broadleaf=["#182044", "#121838", "#0e1430", "#0a0e26"]),
     }[tod]
@@ -146,8 +147,8 @@ PAL = {
         sea=[(0, "#1a6aa8"), (0.18, "#1f8db4"), (0.55, "#2cb3b8"), (1, "#7fdccc")],
         reef="#2a8a8e", surf="#ffffff", sand="#f3e2b8", sand2="#e6cf9c", wet="#d6c49c",
         ink="#24323a", skin="#9a5a3a", win=None,
-        canoe="#c8432e", canoe2="#f2ead6", sail=("#f6f0e2", "#d8402e"), umb=("#e05a4a", "#f6f0e2", "#2ea0a0"),
-        hib="#d8302a", hib_leaf="#2f6a38", near_palm="#24482c", near_lit="#3c6a34", near_trunk="#6a5038"),
+        canoe="#d8402e", canoe2="#f2ead6", sail=("#f6f0e2", "#d8402e"), umb=("#d8402e", "#f6f0e2", "#2ea0a0"),
+        hib="#d8402e", hib_leaf="#2f6a38", near_palm="#24482c", near_lit="#3c6a34", near_trunk="#6a5038"),
     "night": dict(
         sky=[(0, "#060a24"), (0.55, "#18205a"), (1, "#3a3a7e")],
         cloud=("#6a70aa", "#363c78"),
@@ -338,16 +339,12 @@ def build(mode, W, H):
         mk(s, "stars", "stars")
         stars(s, random.Random(31), 300, 470, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80 or GL.in_title(x, y))
         mk_end(s, "stars")
-        s.circle(*moon, 130, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 130))
-        s.circle(*moon, 40, "#fbf3d6")
-    if mode == "dusk":
-        s.circle(1500, 470, 200, s.rgrad([(0, "#fff2c8", 0.6), (1, "#fff2c8", 0)], 1500, 470, 200))
+        GLB.moon(s, c["P"], *moon, r=38, crescent=False)
 
     # trade-wind cumulus low over the sea at the right, behind the seaward shoulder (calm sky upper left)
     mk(s, "clouds", "clouds")
     cloud_mass(s, 1480, 548, 260, 56, 5, c["cloud"][0], c["cloud"][1], light=1)
     cloud_mass(s, 1210, 520, 220, 46, 8, c["cloud"][0], c["cloud"][1], light=1)
-    cloud_mass(s, 1180, 190, 200, 40, 11, c["cloud"][0], c["cloud"][1], light=1)
     mk_end(s, "clouds")
 
     # ---------------- the cone: level rim with cliffs, raised seaward summit, long shoulder to the sea
@@ -390,9 +387,7 @@ def build(mode, W, H):
     # blunt foot about a third of the way down; below them the lower slope is smooth, cut by only three broad
     # planes (lit spur faces toward the sun on the right, one shade hollow), never full-height stripes
     lower_top = {}
-    for (gx_, ln, wb, col) in [(330, 70, 30, "gully"), (452, 92, 36, "gully"), (575, 64, 26, "gully"),
-                               (660, 86, 34, "gully"), (778, 70, 30, "gully"), (850, 96, 38, "gully"),
-                               (955, 60, 26, "gully")]:
+    for (gx_, ln, wb, col) in []:  # (the short clefts were cut: they read as hanging tear-drops; the notches carry the rim)
         yt = sky_y(gx_) + 3 + depth.get(int(gx_ - (gx_ - x0) % 6), 30) - 12
         lean = (gx_ - SX) * 0.03
         ln *= 0.72
@@ -403,12 +398,12 @@ def build(mode, W, H):
     # the summit's seaward shoulder: Le'ahi's lit seaward face (sun from the right) and the shaded hollow below
     s.p(path([(SX - 6, SY + 8), (SX + 40, sky_y(SX + 40) + 2), (SX + 150, sky_y(SX + 150) + 4), (1330, foot), (1180, foot),
               (SX + 30, SY + 70)]), c["flank_lit"])
-    s.p(smooth_path([(SX - 14, SY + 66), (SX + 26, SY + 96), (1150, foot), (990, foot), (SX - 50, SY + 150)]), c["gully"])
+    # (the shaded hollow under the summit was cut: it read as one dark lens on the face)
     s.add("</g>")
 
     # ---------------- Gold Coast condos under the seaward slope (8-15 storeys: 25-45 px) and the lighthouse
     r = random.Random(12)
-    for (x, w, h) in [(1290, 26, 34), (1320, 18, 26), (1342, 30, 44), (1378, 22, 30), (1404, 34, 40), (1444, 20, 26)]:
+    for (x, w, h) in [(1300, 30, 36), (1338, 34, 44), (1400, 32, 38)]:
         base = SHORE - 2
         s.rect(x, base - h, w * 0.3, h, c["condo_sh"])
         s.rect(x + w * 0.3, base - h, w * 0.7, h, c["condo"])
@@ -448,12 +443,9 @@ def build(mode, W, H):
     for (x, rw, hh) in lit_cap:
         s.p(path([(x + rw * 0.9, SHORE - 4 - hh * 0.98), (x + rw * 1.5, SHORE - 4 - hh * 0.75), (x + rw * 1.9, SHORE - 6),
                   (x + rw * 1.4, SHORE - 8), (x + rw * 1.1, SHORE - 4 - hh * 0.6)]), c["dome_lit"])
-    for k in range(9):
-        x = 400 + k * 46 * 3.1 + pr.uniform(-16, 16)
-        if 1286 < x < 1470:
-            continue
-        h = pr.uniform(40, 54)
-        palm(s, x, SHORE - 2, h, pr.uniform(-7, 7), c, pr, n=7)
+    cr = random.Random(22)
+    for (x, h) in [(520, 54), (546, 44), (1010, 50), (1036, 58)]:  # two clumps (the even palm row was cut)
+        palm(s, x, SHORE - 2, h, cr.uniform(-7, 7), c, cr, n=7)
     s.rect(0, SHORE - 2, W, 4, c["dome"])
 
     # ---------------- the Kuhio Beach hotels at the left, in front of the cone's foot (ref-1, ref-3), the white
@@ -478,8 +470,7 @@ def build(mode, W, H):
         botl = [(px, y + h / 2 * math.sin(math.pi * (px - xa) / (xb - xa)) + rr.uniform(-1.5, 1.5)) for px, _ in topl][::-1]
         s.p(smooth_path(topl + botl), c["reef"], 'fill-opacity="0.35"')
     mk(s, "surf", "water")
-    for (x, y, w) in [(300, 614, 210), (560, 610, 150), (760, 618, 240), (1080, 612, 190), (1300, 620, 170),
-                      (980, 650, 160), (480, 668, 120)]:
+    for (x, y, w) in [(330, 614, 120), (790, 618, 150), (1120, 612, 90)]:
         g2 = random.Random(int(x))
         topl = [(x + w * t, y - 2.6 * math.sin(math.pi * t) + g2.uniform(-0.6, 0.6)) for t in [k / 8 for k in range(9)]]
         botl = [(px, py + 4.5 + 3 * math.sin(math.pi * (px - x) / w)) for px, py in topl][::-1]
@@ -488,18 +479,9 @@ def build(mode, W, H):
 
     if night:
         # Kalakaua's lights trembling in the water under the hotels, and the moon's path
-        mk(s, "glints", "glints")
-        lr = random.Random(41)
-        for k in range(70):
-            x = lr.uniform(0, 260)
-            y = SHORE + 4 + lr.random() ** 1.4 * 120
-            s.rect(x, y, lr.uniform(3, 10), 1.6, c["win"], f'fill-opacity="{0.25 + 0.5 * (1 - (y - SHORE) / 130):.2f}"')
-        for k in range(30):
-            x = lr.uniform(1290, 1470)
-            y = SHORE + 3 + lr.random() ** 1.6 * 40
-            s.rect(x, y, lr.uniform(2, 6), 1.4, c["win"], 'fill-opacity="0.45"')
-        moon_path(s, 1350, SHORE + 6, BEACH - 6, 24, 150, "#f3e3ae", 0.7, random.Random(93))
-        mk_end(s, "glints")
+        GLB.glints(s, c["P"], 1350, SHORE + 10, BEACH - 20, 30, 140, 93, name="moon-glints", n=28)
+        GLB.streaks(s, c["P"], [(30, SHORE - 60, 0.7), (110, SHORE - 50, 0.6), (200, SHORE - 40, 0.5),
+                              (1320, SHORE - 20, 0.4), (1420, SHORE - 20, 0.4)], SHORE + 2, H=BEACH, name="lamp-streaks")
 
     # boats and surfers (day): a striped-sail catamaran far out, surfers on the reef break, an outrigger canoe
     if not night:
@@ -521,16 +503,15 @@ def build(mode, W, H):
         for bxo in (-40, 30):
             s.p(path([(ox + bxo, oy - 2), (ox + bxo + 4, oy - 2), (ox + bxo - 14, oy - 22), (ox + bxo - 18, oy - 22)]), c["ink"])
         s.p(smooth_path([(ox - 90, oy - 24), (ox + 40, oy - 24), (ox + 46, oy - 20), (ox - 84, oy - 20)]), c["canoe2"])
-        for k in range(6):
-            px_ = ox - 92 + k * 36
+        for k, dx_ in enumerate((-88, -46, 2, 58)):  # four paddlers, uneven spacing (six even ones read as stripes)
+            px_ = ox + dx_
             s.p(path([(px_ - 4, oy - 1), (px_ + 4, oy - 1), (px_ + 3, oy - 18), (px_ - 3, oy - 18)]), c["ink"])
             s.circle(px_, oy - 22, 4.2, c["skin"])
             s.p(path([(px_ + 2, oy - 14), (px_ + 4, oy - 14), (px_ + 12, oy + 10), (px_ + 10, oy + 10)]), c["ink"])
-        s.p(smooth_path([(ox - L / 2 - 10, oy + 6), (ox + L / 2 + 10, oy + 8), (ox, oy + 11)]), c["surf"], 'fill-opacity="0.5"')
+        s.p(smooth_path([(ox - L / 2 - 10, oy + 6), (ox + L / 2 + 10, oy + 8), (ox, oy + 11)]), c["surf"])
         mk_end(s, "boats")
         mk(s, "surfers", "people")
-        for (x, y, sc_, board) in [(770, 616, 1.15, "#f2b632"), (1105, 614, 1.05, "#e05a4a"), (990, 652, 1.35, "#f6f0e2"),
-                                   (330, 612, 1.0, "#2ea0a0")]:
+        for (x, y, sc_, board) in [(800, 616, 1.15, "#f2b632"), (1130, 614, 1.05, "#d8402e")]:
             s.p(path([(x - 12 * sc_, y), (x + 14 * sc_, y - 1), (x + 12 * sc_, y + 2.5), (x - 10 * sc_, y + 2.5)]), board)
             s.p(path([(x - 4 * sc_, y), (x + 4 * sc_, y), (x + 3 * sc_, y - 16 * sc_), (x - 2 * sc_, y - 16 * sc_)]), c["ink"])
             s.circle(x + 0.5 * sc_, y - 19 * sc_, 3 * sc_, c["skin"])
@@ -539,11 +520,15 @@ def build(mode, W, H):
 
     # ---------------- the near shore break and the beach
     mk(s, "shorebreak", "water")
-    for k, (yb, a) in enumerate([(838, 0.8), (858, 1.0)]):
-        g3 = random.Random(60 + k)
-        topl = [(x, yb + 4 * math.sin(x / 90.0 + k) + g3.uniform(-1.5, 1.5)) for x in range(-20, 1641, 40)]
-        botl = [(x, y + 5 + g3.uniform(0, 5)) for x, y in topl][::-1]
-        s.p(smooth_path(topl + botl), c["surf"], f'fill-opacity="{a}"')
+    g3 = random.Random(60)
+    xa = -20.0
+    while xa < 1640:
+        ln = g3.uniform(140, 380)
+        yb = 852 + 4 * math.sin(xa / 90.0)
+        topl = [(xa + ln * t, yb - 3 * math.sin(math.pi * t) + g3.uniform(-1, 1)) for t in [k / 8 for k in range(9)]]
+        botl = [(x, y + 4 + 4 * math.sin(math.pi * (x - xa) / ln)) for x, y in topl][::-1]
+        s.p(smooth_path(topl + botl), c["surf"])
+        xa += ln + g3.uniform(40, 120)
     mk_end(s, "shorebreak")
     s.p(smooth_path([(-10, BEACH), (600, BEACH + 4), (1200, BEACH + 2), (1610, BEACH - 2)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["wet"])
     s.p(smooth_path([(-10, BEACH + 14), (600, BEACH + 20), (1200, BEACH + 16), (1610, BEACH + 10)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sand"])
@@ -551,7 +536,7 @@ def build(mode, W, H):
 
     # beach life (day): striped umbrellas, longboards stood in the sand, a canoe drawn up, people; tiki torches at night
     ur = random.Random(77)
-    for (x, y, sc_, col) in [(170, 930, 1.0, c["umb"][0]), (420, 950, 1.15, c["umb"][2]), (760, 928, 0.95, c["umb"][0])]:
+    for (x, y, sc_, col) in [(380, 940, 1.1, c["umb"][0]), (470, 926, 0.95, c["umb"][2])]:
         s.rect(x - 1.2, y - 62 * sc_, 2.4, 62 * sc_, c["ink"])
         R = 40 * sc_
         for k in range(6):
@@ -559,43 +544,36 @@ def build(mode, W, H):
             colk = col if k % 2 == 0 else c["umb"][1]
             s.p(path([(x, y - 70 * sc_), (x + R * math.cos(a0), y - 56 * sc_ + R * 0.3 * math.sin(a0 + math.pi)),
                       (x + R * math.cos(a1), y - 56 * sc_ + R * 0.3 * math.sin(a1 + math.pi))]), colk)
-        s.p(smooth_path([(x - 30 * sc_, y + 4), (x + 34 * sc_, y + 2), (x + 30 * sc_, y + 8), (x - 26 * sc_, y + 9)]), c["wet"], 'fill-opacity="0.6"')
-    for (x, y, col) in [(560, 940, "#f2b632"), (578, 944, "#e05a4a"), (1040, 930, "#2ea0a0")]:
+        s.p(smooth_path([(x - 30 * sc_, y + 4), (x + 34 * sc_, y + 2), (x + 30 * sc_, y + 8), (x - 26 * sc_, y + 9)]), c["wet"])
+    for (x, y, col) in [(560, 940, "#f2b632"), (578, 944, "#d8402e")]:
         if night:
             col = c["umb"][1]
         s.p(smooth_path([(x - 4, y), (x - 5, y - 60), (x, y - 70), (x + 5, y - 60), (x + 4, y)]), col)
-    # an outrigger canoe drawn up on the sand
-    s.p(smooth_path([(250, 1000), (380, 1004), (480, 996), (470, 1010), (262, 1012)]), c["canoe"])
-    s.rect(262, 998, 212, 2.4, c["canoe2"])
-    s.p(smooth_path([(300, 980), (420, 980), (424, 984), (296, 984)]), c["canoe2"])
-    for bxo in (320, 400):
-        s.p(path([(bxo, 1000), (bxo + 7, 1000), (bxo - 6, 980), (bxo - 13, 980)]), c["ink"])
+    # (the beach canoe was cut: it sat in the calm foot under the plan line)
     if not night:
-        for (x, y, h, sh) in [(640, 905, 38, "#e05a4a"), (660, 906, 34, "#2a6a9a"), (900, 915, 40, "#f2b632"),
-                              (300, 900, 36, "#f6f0e2"), (1120, 892, 34, "#2ea0a0")]:
+        for (x, y, h, sh) in [(640, 905, 38, "#d8402e"), (662, 908, 34, "#f2b632"), (700, 900, 36, "#2ea0a0")]:
             s.p(path([(x - 5, y), (x + 5, y), (x + 4, y - h * 0.55), (x - 4, y - h * 0.55)]), c["skin"])
             s.p(path([(x - 5, y - h * 0.4), (x + 5, y - h * 0.4), (x + 5, y - h * 0.8), (x - 5, y - h * 0.8)]), sh)
             s.circle(x, y - h * 0.9, h * 0.11, c["skin"])
     else:
         mk(s, "lights", "lights")
-        for (x, y) in [(120, 905), (360, 912), (620, 906), (880, 910), (1140, 900)]:
+        for (x, y) in [(330, 908), (520, 912), (600, 906)]:
             s.rect(x - 1.5, y - 50, 3, 50, c["ink"])
-            s.circle(x, y - 56, 16, s.rgrad([(0, "#ffd27a", 0.7), (1, "#ffd27a", 0)], x, y - 56, 16))
+            GLB.glow(s, x, y - 56, 12, "#ffd27a", 0.3, steps=2)
             s.p(path([(x - 3, y - 50), (x, y - 62), (x + 3, y - 50)]), "#ffcf6a")
         mk_end(s, "lights")
 
     # ---------------- framing at the right: a near coconut palm leaning in over a hibiscus bush
     nr = random.Random(55)
-    palm(s, 1570, 1040, 760, -190, c, nr, trunk=c["near_trunk"], frond=c["near_palm"], lit=c["near_lit"], n=10, w=20, feather=True)
+    palm(s, 1585, 1040, 560, -90, c, nr, trunk=c["near_trunk"], frond=c["near_palm"], lit=c["near_lit"], n=10, w=20, feather=True)
     hb = random.Random(19)
-    s.p(smooth_path([(1330, 1030), (1350, 960), (1420, 930), (1500, 924), (1580, 940), (1620, 1030)]), c["hib_leaf"])
-    for k in range(14):
-        x, y = hb.uniform(1360, 1590), hb.uniform(940, 1010)
+    s.p(smooth_path([(1420, 1030), (1440, 975), (1500, 956), (1580, 962), (1620, 1030)]), c["hib_leaf"])
+    for k in range(5):
+        x, y = hb.uniform(1450, 1590), hb.uniform(975, 1010)
         r_ = hb.uniform(6, 10)
         for j in range(5):
             a = j * 2 * math.pi / 5 + hb.uniform(0, 0.4)
             s.circle(x + r_ * 0.55 * math.cos(a), y + r_ * 0.55 * math.sin(a), r_ * 0.5, c["hib"])
-        s.circle(x, y, r_ * 0.22, "#f2c84a" if not night else "#2a2040")
     return s.text()
 
 

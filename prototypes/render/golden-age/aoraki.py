@@ -88,11 +88,11 @@ PAL = {
         forest="#2a5634", forest2="#204528", canopy="#2f5236", kahi="#173020", lake=[(0, "#2a3436"), (1, "#141a1c")],
         tint="#2a2418", tint_a=0.38, streak="#9fb8c8", flax="#3e5a2a", flax2="#2a4220", stalk="#3a2a22",
         cloud="#fbfaf6", cloud_under="#c8d2e2", light="right", moon=None),
-    "night": dict(
+    "night": dict(  # c3: land lifted into 3 value steps (was 1 step, black share 0.75)
         sky=[(0, "#070a28"), (0.6, "#1b1e58"), (1, "#3a3c7c")],
-        snow="#d4daf6", snow_shade="#878fc6", rock="#33366e", rock2="#272a5c", hill="#1e2050", hill2="#181a44",
-        forest="#0c0e2a", forest2="#090b22", canopy="#12143a", kahi="#06071a", lake=[(0, "#12143a"), (1, "#07081e")],
-        tint="#08091e", tint_a=0.45, streak="#f2e2ac", flax="#141838", flax2="#0e112c", stalk="#0a0a20",
+        snow="#d4daf6", snow_shade="#878fc6", rock="#33366e", rock2="#272a5c", hill="#34387c", hill2="#2d3172",
+        forest="#15183e", forest2="#111434", canopy="#1c1f4c", kahi="#10122e", lake=[(0, "#23275e"), (1, "#161a46")],
+        tint="#0e1030", tint_a=0.45, streak="#f2e2ac", flax="#232860", flax2="#1a1e4c", stalk="#141634",
         cloud="#8e94cc", cloud_under="#5c629e", light="right", moon=(1430, 176)),  # c10: lower and right so its lake disc sits clear of the bottom edge
     "dawn": dict(
         sky=[(0, "#2c3482"), (0.45, "#7c5ea2"), (0.8, "#eaa08a"), (1, "#f8cc90")],
@@ -110,8 +110,8 @@ def build(mode, W, H):
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if c["moon"]:
         moon = c["moon"]
-        stars(s, random.Random(37), 240, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        stars(s, random.Random(37), 240, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70 or __import__("galib").in_title(x, y))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
     lt = c["light"]
 

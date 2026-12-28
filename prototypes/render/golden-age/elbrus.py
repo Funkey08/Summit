@@ -63,7 +63,7 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1240, 170)
         stars(s, random.Random(31), 260, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
     elif mode == "noon":
         cumulus(s, 1220, 230, 150, 52, 7, "#ffffff", "#d0dcee", light=-1, flat=0.35, aspect=1.4)
@@ -114,7 +114,7 @@ def build(mode, W, H):
     mir = (1290, 616)
     bochki = (1150, 592)
     if mode == "night":
-        s.circle(mir[0], mir[1] - 10, 40, s.rgrad([(0, c["win"], 0.35), (1, c["win"], 0)], mir[0], mir[1] - 10, 40))
+        __import__("galib").glow(s, mir[0], mir[1] - 10, 40, c["win"], 0.35)
     # Mir station: a blocky 2-3 storey concrete-and-glass building
     s.rect(mir[0] - 26, mir[1] - 22, 52, 22, "#b8b8b0" if mode == "noon" else c["wall"])
     s.rect(mir[0] - 26, mir[1] - 22, 52, 5, "#6a7a8a" if mode == "noon" else c["wall2"])
@@ -181,7 +181,7 @@ def build(mode, W, H):
     house(1070, 806, 90, 48, c["roof"][1])
     house(1180, 818, 56, 34, c["roof"][2])
     if c["win"]:
-        s.circle(1110, 790, 120, s.rgrad([(0, c["win"], 0.14), (1, c["win"], 0)], 1110, 790, 120))
+        __import__("galib").glow(s, 1110, 790, 120, c["win"], 0.14)
     # hay stack
     s.p("M1240,822 C1240,790 1270,782 1282,800 C1290,806 1292,816 1290,822 Z", c["birch2"] if mode != "night" else c["meadow3"])
     # birches at the glade's edge beside the farmstead (white trunks, gold autumn crowns, grounded) and a rail fence

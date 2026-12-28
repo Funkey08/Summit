@@ -63,18 +63,18 @@ PAL = {
         moon=None, lamp=None),
     "night": dict(
         sky=[(0, "#060a26"), (0.6, "#16225a"), (1, "#30407e")],
-        ash="#34325e", ash_sh="#26244c", ash_mid="#2e2c56", ash_lo="#2e3056", gully="#22203e",
+        ash="#423f72", ash_sh="#26244c", ash_mid="#2e2c56", ash_lo="#2e3056", gully="#22203e",
         red="#3a2a52", red_sh="#2a2044", snow="#dfe4fa", snow_sh="#8c96cc",
         ridge="#1a2438", ridge_sh="#121a2c", ridge_lit="#202c43", hill="#141e30", hill_sh="#0e1626",
         shore="#4a4a72", water_top="#2a3a74", water_bot="#18255a", mirror_tint="#1a2860", mirror_a=0.5,
         rush="#1e2840", rush_sh="#161e34",
-        paramo="#2c2a46", paramo2="#24223c", paramo3="#1c1c34", ichu="#3c3a5e", ichu_sh="#2a2846",
+        paramo="#24223c", paramo2="#24223c", paramo3="#1c1c34", ichu="#3c3a5e", ichu_sh="#2a2846",
         chuq="#20283e", chuq_sh="#161c30", flower="#8a6a52", lupine="#3a3a74", lupine_sh="#2a2a5a",
         horse="#2a2236", horse_sh="#1c1628", horse2="#5a5a7a", horse2_sh="#3e3e5c", mane="#120e1c",
         poncho="#4a2a44", poncho_sh="#341e36", hat="#141020", skin="#3a2e3e",
         wood="#2e2a46", wood_sh="#1e1c36", roof="#221e38", car1="#4a4660", car2="#5a5a7a", car3="#2a3058",
         car4="#3e2a44", condor="#0e0c1e", condor_w="#5a5a7a", cloud="#b8bee0", cloud_sh="#4e5488",
-        moon=(1360, 150), lamp="#ffcf6a"),
+        moon=(690, 140), lamp="#ffcf6a"),
     "dawn": dict(
         sky=[(0, "#2a3480"), (0.5, "#8a6aa8"), (0.85, "#eeaa8a"), (1, "#f8d29a")],
         ash="#8a6670", ash_sh="#644a5a", ash_mid="#7a5a66", ash_lo="#8a7268", gully="#5e4654",
@@ -158,18 +158,19 @@ def cone(s, c):
         dxdy = (x - ax) / max(60.0, y0 - ay)
         reach = r.choice([0.5, 0.75, 1.0])
         y1 = y0 + (780 - y0) * reach
-        wmax = r.choice([r.uniform(6, 12), r.uniform(14, 26), r.uniform(28, 46)]) * (1.4 if x > SX else 0.8)
+        # c3: few broad lahar gullies widening downward (audit: c2's many thin ribs read as ruled radial stripes)
+        wmax = r.choice([r.uniform(22, 34), r.uniform(36, 60)]) * (1.4 if x > SX else 1.0)
         n = 8
         ln, sh = [], []
         for k in range(n + 1):
             t = k / n
             yy = y0 + (y1 - y0) * t
             xx = x + dxdy * (yy - y0) * (1 + 0.45 * t) + r.uniform(-5, 5) * (0 < k < n)  # flaring, concave flank
-            w = wmax * (0.1 + 0.9 * t ** 0.7) * (min(1.0, (1 - t) * 3) if reach < 1 else 1.0)
+            w = wmax * (0.04 + 0.96 * t ** 1.3) * (min(1.0, (1 - t) * 3) if reach < 1 else 1.0)
             ln.append((xx, yy))
             sh.append((xx + w, yy + 2))
         s.p(path(ln + sh[::-1]), c["ash_sh"] if x > SX - 40 else c["gully"])
-        x += r.uniform(40, 110) if abs(x - SX) < 500 else r.uniform(130, 240)
+        x += r.uniform(150, 260) if abs(x - SX) < 500 else r.uniform(220, 340)
 
     # the scoria band: maroon under the ice, ragged lower edge
     def band(depth0, depth1, seed):
@@ -287,11 +288,10 @@ def ridge(s, c):
     s.p(smooth_path(hp), c["hill"])
     hc = s.clip(smooth_path(hp))
     s.add(f'<g clip-path="url(#{hc})">')
-    for _ in range(60):
-        x = rr.uniform(-10, 360)
-        y = rr.uniform(520, 760)
-        rad = rr.uniform(6, 12)
-        s.p(smooth_path([(x - rad, y), (x - rad * 0.6, y - rad * 0.8), (x + rad * 0.4, y - rad * 0.9), (x + rad, y)]),
+    # c3: the scrub as a few shaded gullies running down the hill (audit: 60 small dark domes read as camouflage dots)
+    for (gx, gy, gw, gl) in [(30, 528, 26, 240), (130, 556, 40, 210), (235, 610, 30, 160)]:
+        s.p(smooth_path([(gx, gy), (gx + gw * 0.5, gy + 10), (gx + gw * 0.9 + 30, gy + gl * 0.6),
+                         (gx + gw + 46, gy + gl), (gx + 10, gy + gl), (gx - gw * 0.2 + 10, gy + gl * 0.5)]),
             c["hill_sh"])
     s.add("</g>")
 
@@ -301,14 +301,14 @@ def far_shore(s, c):
     s.p(path([(-20, 712), (1640, 704), (1640, 730), (-20, 736)]), c["shore"])
     mo(s, "cars")
     rc = random.Random(4)
-    x = 820.0
-    for k in range(11):
-        col = rc.choice([c["car1"], c["car2"], c["car3"], c["car4"], c["car2"]])
-        w = rc.uniform(13, 17)
+    x = 840.0
+    # c3: three 4x4s parked irregularly (audit: eleven evenly spaced cars read as a row of icons)
+    for k, (col, gap) in enumerate([(c["car1"], 3), (c["car3"], 46), (c["car2"], 0)]):
+        w = rc.uniform(14, 17)
         s.p(path([(x, 716), (x + w, 716), (x + w, 711), (x + w * 0.75, 711), (x + w * 0.65, 707), (x + w * 0.1, 707),
                   (x, 711)]), col)
         s.rect(x + 2, 715.5, w - 4, 1.6, c["ash_sh"])
-        x += w + rc.uniform(4, 14)
+        x += w + gap
     mc(s)
     # the pavilion: open timber posts under a pyramidal roof, on the boardwalk
     px, py = 420, 720
@@ -369,14 +369,15 @@ def lagoon(s, c, cone_svg):
 def ichu(s, x, y, h, c, r):
     """An ichu tussock as ONE soft fountain outline (rounded blade tips, drooping outward), with a shaded heart at
     the base: one connected lit ink, so the near band carries no swarm of tiny blade fragments (STYLE 6)."""
-    w = h * 1.25
-    n = max(3, min(6, int(h / 8)))
+    w = h * r.uniform(0.95, 1.6)  # c3: each tussock its own width, blade count and lean (not one stamp)
+    lean = r.uniform(-0.25, 0.25)
+    n = max(3, min(7, int(h / r.uniform(6, 10))))
     pts = [(x - w * 0.5, y), (x - w * 0.46, y - h * 0.3)]
     for i in range(n):
         t = (i + 0.5) / n
         a = (t - 0.5) * 2.2 + r.uniform(-0.1, 0.1)
-        L = h * (0.78 + 0.25 * math.cos(a)) * r.uniform(0.9, 1.05)
-        pts.append((x + math.sin(a) * L * 0.55, y - L * (0.55 + 0.45 * math.cos(a))))  # a blade tip, drooping out
+        L = h * (0.78 + 0.25 * math.cos(a)) * r.uniform(0.8, 1.1)
+        pts.append((x + math.sin(a) * L * 0.55 + lean * L, y - L * (0.55 + 0.45 * math.cos(a))))  # a blade tip
         if i < n - 1:
             pts.append((x + (t - 0.5 + 0.5 / n) * w * 0.62, y - h * (0.62 + 0.12 * math.cos(a))))
     pts += [(x + w * 0.46, y - h * 0.3), (x + w * 0.5, y)]
@@ -386,7 +387,7 @@ def ichu(s, x, y, h, c, r):
         c["ichu_sh"])
 
 
-def chuquiragua(s, x, y, h, c, r):
+def chuquiragua(s, x, y, h, c, r, flowers=True):
     """A chuquiragua: a dense rounded shrub of stiff spiny stems, a lumpy crown lit on the left, orange flower
     heads along its upper edge (never a cactus column)."""
     w = h * 1.2
@@ -395,7 +396,7 @@ def chuquiragua(s, x, y, h, c, r):
     s.p(smooth_path(crown), c["chuq"])
     s.p(smooth_path([(x + w * 0.02, y), (x + w * 0.12, y - h), (x + w * 0.34, y - h * 0.86), (x + w * 0.5, y - h * 0.5),
                      (x + w * 0.48, y)]), c["chuq_sh"])
-    for k in range(r.randint(3, 4) if h > 40 else 0):
+    for k in range(r.randint(3, 4) if (h > 40 and flowers) else 0):
         t = r.uniform(0.08, 0.92)
         fx = x - w * 0.5 + w * t
         fy = y - h * (0.5 + 0.48 * math.sin(math.pi * t)) + r.uniform(0, 0.15) * h
@@ -470,6 +471,43 @@ def foreground(s, c, H):
                                                                                  (1, c["water_bot"])], 776, 1030))
     r = random.Random(64)
     items = []
+    # c3: the paramo in a few loose clumps with calm golden grass between (audit severity 1: 46 items edge to edge
+    # broke the calm foot and read as one stamp); clusters at the frame edges and by the far shore
+    clusters = [(60, 900, 150, 7), (330, 800, 70, 3), (960, 796, 80, 3), (1470, 900, 170, 7), (1560, 800, 60, 2)]
+    for (cx, cy, rad, n) in clusters:
+        for _ in range(60):
+            if sum(1 for it in items if it[3] == cx) >= n:
+                break
+            x = cx + r.gauss(0, rad * 0.6)
+            y = cy + r.gauss(0, rad * 0.35)
+            if y < 786 or y > H + 20:
+                continue
+            if y > 896 * H / 1025 and 220 < x < 1380:
+                continue  # STYLE 3: the calm foot under the app's plan line
+            if 1100 < x < 1300 and 790 < y < 905:
+                continue  # room for the rider
+            if 230 < x < 470 and 800 < y < 860:
+                continue
+            h = (18 + (y - 776) * 0.36) * r.uniform(0.7, 1.25)
+            if any(abs(x - x2) < (h + h2) * 0.45 and abs(y - y2) < (h + h2) * 0.25 for y2, x2, h2, _ in items):
+                continue
+            items.append((y, x, h, cx))
+    nflower = 0
+    for y, x, h, _ in sorted(items):
+        u = r.random()
+        if u < 0.66:
+            ichu(s, x, y, h, c, r)
+        elif u < 0.84:
+            # only the two biggest flowering shrubs carry the orange heads (dots on every bush read as lollipops)
+            fl = h > 60 and nflower < 2
+            nflower += fl
+            chuquiragua(s, x, y, h * 1.1, c, r, flowers=fl)
+        elif u < 0.92 and h > 34:
+            lupine(s, x, y, h * 0.8, c)
+        else:
+            s.p(smooth_path([(x - h * 0.6, y), (x - h * 0.4, y - h * 0.3), (x + h * 0.4, y - h * 0.32), (x + h * 0.6, y)]),
+                c["paramo3"])
+    return
     for _ in range(1200):
         x = r.uniform(-10, 1650)
         y = r.uniform(784, H + 24)

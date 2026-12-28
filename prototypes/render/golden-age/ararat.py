@@ -46,7 +46,7 @@ PAL = {
         plain_far="#1e2450", plain="#1a2048", field=["#20264e", "#181e44", "#1e2450", "#161c40", "#262c58"],
         poplar="#0e1230", poplar_sh="#0a0d26",
         hill="#3a3660", hill_sh="#2a2850", hill_dk="#1c1c3e", ledge="#4a4670",
-        stone="#c08a52", stone_sh="#7a5a48", stone_dk="#3a3050", roof_c="#5a4048", slit="#ffd27a",
+        stone="#7a7096", stone_sh="#4e4670", stone_dk="#3a3050", roof_c="#5a4048", slit="#ffd27a",
         soil="#24244a", vine="#141838", vine2="#10132e",
         house=["#3a3a62", "#2c2c52"], roof=["#22264a", "#2a2040", "#1e2a40"],
         sheep="#6a6c98", sheep_sh="#4a4c7a", dark="#0c0c20", skin="#4a4060",
@@ -84,7 +84,7 @@ def LY(y):
     return 600 - (600 - y) * 0.93
 
 
-SUMMIT = (1030, GY(222))
+SUMMIT = (1040, GY(231))
 
 
 def catmull(ctrl, step=4):
@@ -111,9 +111,9 @@ def catmull(ctrl, step=4):
 # its shoulder (Kip Gol) and the fall to the plain at the right edge
 LITTLE = [(-30, 596), (120, 590), (250, 560), (340, 480), (410, 380), (452, 318), (472, 302), (492, 318),
           (540, 380), (600, 438), (660, 466), (720, 470)]
-GREATER = [(560, 524), (660, 486), (720, 468), (790, 440), (850, 392), (900, 336), (945, 284), (985, 244), (1012, 226),
-           (1040, 221), (1072, 226), (1110, 238), (1170, 258), (1232, 270), (1290, 276), (1330, 292), (1400, 320),
-           (1470, 352), (1540, 388), (1640, 436)]
+GREATER = [(560, 524), (660, 482), (720, 456), (790, 416), (850, 368), (900, 318), (945, 278), (985, 250), (1012, 236),
+           (1040, 231), (1072, 233), (1110, 240), (1170, 256), (1232, 270), (1290, 278), (1330, 292), (1400, 320),
+           (1470, 352), (1540, 388), (1640, 436)]  # c3: the west shoulder bulges (a broad dome, not a leaning apex)
 # the dome is the hero: relief raised 1.2x about the plain (summit at y ~150)
 GREATER = [(x, 600 - (600 - y) * 1.19) for x, y in GREATER]
 LITTLE = [(x, 600 - (600 - y) * 0.93) for x, y in LITTLE]
@@ -193,8 +193,8 @@ def build(mode, W, H):
     # lace of blunt gully fingers (angular trapezoids, >= 30 px of rock between)
     def depth(x):
         d = x - SUMMIT[0]
-        k = 150.0 if d < 0 else 300.0  # the west ridge sheds its snow sooner (steeper, sunlit)
-        base = max(0.0, 156 * math.exp(-(abs(d) / k) ** 1.6) - 12)  # c-6: no thin rim down the ridges
+        k = 200.0 if d < 0 else 330.0  # the west ridge sheds its snow sooner (steeper, sunlit)
+        base = max(0.0, 196 * math.exp(-(abs(d) / k) ** 1.6) - 12)  # c3: the cap reaches about halfway down
         # lace: blunt tongues in the gullies (flat-bottomed bumps >= 30 px apart), only where the cap is deep
         lace = 0.0
         if base > 40:
@@ -228,7 +228,7 @@ def build(mode, W, H):
         s.p(md, c[rock])
         if hi:
             s.p(hi_d(), c[hi])
-        for r in ribs:
+        for r in ribs[:0]:  # c3: no dark vertical slashes on the face (the lit/shade planes carry it)
             s.p(rib_d(r), c[rib])
         s.p(snow_all, c[snow])
         s.p(haze_d, c["haze"]) if False else None
@@ -340,16 +340,20 @@ def build(mode, W, H):
     vc = s.clip(field)
     s.add(f'<g clip-path="url(#{vc})">')
     vp = (1320, 610)
-    # c-2 (check.py: edge 0.063, foot 0.070): fewer, broader rows, no trellis posts, and a calm near headland
-    for k in range(-5, 7):  # (a0 + width must stay under pi/2 or the wedge flips and floods the field)
-        a0 = k * 0.22   # c2: broader, fewer rows (noon edge 0.038 -> under 0.036)
-        ax = vp[0] + math.tan(a0) * 600
-        ax2 = vp[0] + math.tan(a0 + 0.1) * 600
-        s.p(path([vp, (ax, vp[1] + 600), (ax2, vp[1] + 600)]), c["vine"])
-        # the shaded side of each row (leaf mass away from the light)
-        ax3 = vp[0] + math.tan(a0 + (0.1 if lit_left else 0.0)) * 600
-        ax4 = vp[0] + math.tan(a0 + (0.064 if lit_left else 0.036)) * 600
-        s.p(path([vp, (ax4, vp[1] + 600), (ax3, vp[1] + 600)]), c["vine2"])
+    # c3 (audit + style review: converging striped rows out-shouted the hero): a few field patches of different
+    # crops split along lines toward the vanishing point -- golden wheat stubble, ONE vineyard with a few low-contrast
+    # rows, green alfalfa -- each a flat plane
+    def ray(a):
+        return vp[0] + math.tan(a) * 600
+
+    s.p(path([vp, (ray(-1.3), 1210), (ray(-0.62), 1210)]), galib.mix(c["field"][1], c["soil"], 0.3))
+    s.p(path([vp, (ray(0.34), 1210), (ray(1.3), 1210)]), galib.mix(c["vine"], c["soil"], 0.35))
+    vine_soft, vine_soft2 = galib.mix(c["vine"], c["soil"], 0.5), galib.mix(c["vine2"], c["soil"], 0.35)
+    for k in range(-2, 2):
+        a0 = k * 0.2 - 0.12
+        s.p(path([vp, (ray(a0), vp[1] + 600), (ray(a0 + 0.09), vp[1] + 600)]), vine_soft)
+        s.p(path([vp, (ray(a0 + (0.09 if lit_left else 0.0)), vp[1] + 600),
+                  (ray(a0 + (0.06 if lit_left else 0.03)), vp[1] + 600)]), vine_soft2)
     s.p(smooth_path([(700, 948), (1000, 936), (1300, 944), (1660, 932)], close=False) + " L1660,1040 L700,1040 Z",
         c["foot"])
     s.add("</g>")
@@ -424,8 +428,12 @@ def build(mode, W, H):
     # the small chapel of St Gregory; stone lit from the scene's light, slits and arched doors
     def wall_seg(x0, x1, yb, h):
         s.rect(x0, yb - h, x1 - x0, h, c["stone"])
-        for k in range(int((x1 - x0) / 14)):  # crenels as a row of small notches: the parapet
-            s.rect(x0 + 4 + k * 14, yb - h - 4, 7, 4, c["stone"])
+        for k in range(int((x1 - x0) / 30)):  # c3: fewer, broader merlons (the notch comb was a row of specks)
+            s.rect(x0 + 6 + k * 30, yb - h - 6, 14, 6, c["stone"])
+        # c3: the wall turns away from the light at its far end (a shaded return plane), shade along its foot
+        rw = (x1 - x0) * 0.16
+        rx = x1 - rw if lit_left else x0
+        s.rect(rx, yb - h - 6, rw, h + 6, c["stone_sh"])
         s.rect(x0, yb - 6, x1 - x0, 6, c["stone_sh"])
 
     def tower(x, yb, r, h):
@@ -438,7 +446,7 @@ def build(mode, W, H):
 
     yb = 690
     if c["win"]:
-        galib.glow(s, 500, 620, 260, "#ffc060", 0.22)
+        pass  # c3: no floodlight disc over the monastery (audit: orange mass + halo); only windows and the gate are lit
     wall_seg(240, 760, yb, 44)
     # the church: nave and transepts with gables, an octagonal drum and the conical dome; cross on top
     cx0 = 520
@@ -524,10 +532,10 @@ LITTLE_D = catmull(LITTLE)
 GREATER_D = catmull(GREATER)
 _tr = random.Random(8)
 TONGUES = []
-_x = 850.0
+_x = 820.0
 while _x < 1500:
-    TONGUES.append((_x, _tr.uniform(16, 30), _tr.uniform(14, 64)))  # gully tongues: centre, width, length
-    _x += _tr.uniform(40, 74)
+    TONGUES.append((_x, _tr.uniform(64, 110), _tr.uniform(16, 38)))  # c3: few broad blunt tongues (no icicles)
+    _x += _tr.uniform(120, 180)
 
 PEAK_ID = "ararat"
 
